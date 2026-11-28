@@ -16,7 +16,7 @@ anterior y se sube el número que corresponde:
 - **Y (menor):** contenido o funciones nuevas (modos, aviones, mecánicas, pantallas).
 - **Z (parche):** solo arreglos y ajustes, sin nada nuevo.
 
-## 0.6.2 — 28/11/2026 (Steam BuildID 26988922)
+## 0.6.2 — 28/11/2026 (Steam BuildID 26988922 en el Playtest; 27001460 en RASANTE)
 
 - **La poscombustión con carga:** dura 10 s y tarda 10 s en recargarse. Se ve con la aguja y el arco azules en el reloj del gas, y es gratis con el poder RASANTE.
 - **Seis cartas nuevas del Turco:** POSCOMBUSTIÓN LARGA (hasta 35 s) y ENCENDIDO RÁPIDO (hasta 1 s).
