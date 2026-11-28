@@ -20,6 +20,22 @@ import { OLA_WZ, SEA_WIND_AMP, RESACA_K, RESACA_V, RESACA_MAX, RESACA_P } from '
  *
  *  `t` es el reloj de la corrida (run.t). Entra por parametro y no por import a proposito: es lo
  *  que deja probar esta funcion sin levantar el juego. */
+/** LA PARTE DE `seaH` QUE SOLO DEPENDE DE LA FILA (28/11, PLAN_OPTIMIZACION P4): los dos senos que corren solo en z.
+ *  `seaHConFila(fila, …)` termina la cuenta con EL MISMO ORDEN de sumas que `seaH`, asi que da el mismo numero hasta
+ *  el ultimo bit: el mar punteado la calcula una vez por fila en vez de una por punto. */
+export function seaHFila(wz, t) {
+  return 1.0
+    + Math.sin(wz * 0.035 - t * 1.1) * 0.9
+    + Math.sin(wz * 0.22 + t * 2.2) * 0.65;
+}
+export function seaHConFila(fila, wx, wz, t, clima) {
+  const base = fila
+    + Math.sin(wz * 0.09 - t * 1.5 + wx * 0.15) * 0.5
+    + Math.sin(wx * 0.30 + wz * 0.05 + t * 1.9) * 0.35;
+  if (!clima || clima === 'calm') return base;
+  const amp = SEA_WIND_AMP * (clima === 'storm' ? 1.6 : 1);
+  return base + Math.sin(wx * 0.115 + wz * 0.165 - t * 2.4) * amp;
+}
 export function seaH(wx, wz, t, clima) {
   const base = 1.0
     + Math.sin(wz * 0.035 - t * 1.1) * 0.9           // marejada larga que rueda hacia la camara

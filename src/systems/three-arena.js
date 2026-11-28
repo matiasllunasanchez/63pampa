@@ -215,7 +215,10 @@ export function frame(w) {
   // (LAS ISLAS corren sobre el PASILLO: `w.islas` las deja pasar en 'play', 'relevo' y 'dead')
   if ((w.state !== 'arena' && w.state !== 'pasada' && !w.islas) || !w.arena) return false;
   if (!init()) { window.__a3 = 'init false'; return false; }
-  const r = useRenderer(AW, AH);
+  // (28/11, PLAN_OPTIMIZACION P1): EL TAMAÑO DEL CUADRO SE PIDE UNA VEZ. En las vistas del pasillo de las islas se pedia
+  // primero el del arena y despues el de la isla: el renderer se redimensionaba DOS veces por cuadro (setSize rehace el
+  // bufer de WebGL) y eso era el 30 % del cuadro de las islas. Ahora se pide directo el que se va a usar
+  const r = w.islas && w.vistaPasillo ? useRenderer(islasCam.RENDER_W, islasCam.RENDER_H) : useRenderer(AW, AH);
   if (!r) { window.__a3 = 'no renderer'; return false; }
   window.__a3 = 'ok';
   palette(w);

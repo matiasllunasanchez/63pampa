@@ -1643,12 +1643,12 @@ function pintaFino(x, y, filas, pal) {
   }
 }
 /** Un trazo RADIAL de `grosor` pixeles reales, de r0 a r1 del centro: las marcas de la escala. */
-function marcaFina(cx, cy, a, r0, r1, grosor, col) {
+function marcaFina(cx, cy, a, r0, r1, grosor, col, g = ctx) {
   const c = Math.cos(a), sn = Math.sin(a);
-  ctx.fillStyle = col;
+  g.fillStyle = col;
   for (let d = r0; d <= r1 + 1e-6; d += FINO) {
     const fx = Math.round((cx + c * d) / FINO - grosor / 2) * FINO, fy = Math.round((cy + sn * d) / FINO - grosor / 2) * FINO;
-    ctx.fillRect(fx, fy, grosor * FINO, grosor * FINO);
+    g.fillRect(fx, fy, grosor * FINO, grosor * FINO);
   }
 }
 /** LA AGUJA CON PUNTA: ancha al pie (`gordo` de medio ancho) y afinada hasta `largo`, con una cola
@@ -1662,11 +1662,31 @@ function aguja(cx, cy, a, largo, pal, gordo) {
   const R = largo + 1;
   const i0 = Math.floor((cx - R) / FINO), i1 = Math.ceil((cx + R) / FINO);
   const j0 = Math.floor((cy - R) / FINO), j1 = Math.ceil((cy + R) / FINO);
+  // (28/11, PLAN_OPTIMIZACION P4) CADA FILA RECORRE SOLO DONDE PUEDE HABER AGUJA: el eje (un circulo de radio EJE + FINO)
+  // y la franja de la aguja (|d| hasta su ancho maximo + FINO, t de -COLA a largo + FINO), con dos pixeles de margen.
+  // Afuera de eso todos los pixeles daban `null` (no se pintaban): son los mismos rectangulos, sin recorrer el cuadrado
+  // entero de ~57 x 57 por aguja.
+  const HUB = EJE + FINO, WMAX = gordo * Math.max(1, run.aguAncho || 1) + FINO, MARG = 2 * FINO;
+  const T0 = -COLA, T1 = largo + FINO;
   for (let j = j0; j < j1; j++) {
-    let tramo = null, desde = i0;
-    for (let i = i0; i <= i1; i++) {
+    const dy = (j + 0.5) * FINO - cy;
+    let lo = Infinity, hi = -Infinity;
+    if (dy * dy <= HUB * HUB) { const h = Math.sqrt(HUB * HUB - dy * dy); lo = -h; hi = h; }
+    // la franja: |-dx·sn + dy·c| <= WMAX  y  T0 <= dx·c + dy·sn <= T1 (dos intervalos de dx; con coeficiente ~0, todo)
+    let a1 = -Infinity, b1 = Infinity, a2 = -Infinity, b2 = Infinity, vacia = false;
+    if (Math.abs(sn) > 1e-9) { const p = (dy * c - WMAX) / sn, q = (dy * c + WMAX) / sn; a1 = Math.min(p, q); b1 = Math.max(p, q); }
+    else if (Math.abs(dy * c) > WMAX) vacia = true;
+    if (Math.abs(c) > 1e-9) { const p = (T0 - dy * sn) / c, q = (T1 - dy * sn) / c; a2 = Math.min(p, q); b2 = Math.max(p, q); }
+    else if (dy * sn < T0 || dy * sn > T1) vacia = true;
+    if (!vacia) { const a = Math.max(a1, a2), b = Math.min(b1, b2); if (a <= b) { lo = Math.min(lo, a); hi = Math.max(hi, b); } }
+    if (!(lo <= hi)) continue;                                     // nada de aguja en esta fila
+    const ia = Math.max(i0, Math.floor((cx + lo - MARG) / FINO - 0.5));
+    const ib = Math.min(i1 - 1, Math.ceil((cx + hi + MARG) / FINO - 0.5));
+    if (ia > ib) continue;
+    let tramo = null, desde = ia;
+    for (let i = ia; i <= ib + 1; i++) {
       let col = null;
-      if (i < i1) {
+      if (i <= ib) {
         const dx = (i + 0.5) * FINO - cx, dy = (j + 0.5) * FINO - cy;
         const t = dx * c + dy * sn, d = -dx * sn + dy * c, rr = Math.hypot(dx, dy);
         if (rr <= 0.45) col = X;                                   // el perno del eje
@@ -1765,6 +1785,70 @@ function marcaFalla(x, y, g) {
   });
 }
 const RADAR_BANDA_A = 0.72;   // la banda verde del radar, un poco transparente (23/11)
+/** LA ESCALA DE UN RELOJ: las marcas (en el color de su zona), las marcas largas y las franjas de adentro. */
+function escalaReloj(cx, cy, r, ang, zonas, met, o, R0, radarHasta, g = ctx) {
+  for (let i = 0; i <= 12; i++) {
+    const f = i / 12, larga = i % 3 === 0;
+    const z = zonas.find(([d, h]) => f >= d && f <= h);
+    const col = z ? z[2] : larga ? (met ? met.h : ESCALA_LARGA) : (met ? met.s : ESCALA_COL);
+    marcaFina(cx, cy, ang(f), larga ? r - 1.6 : r - 0.7, r + 0.6, larga ? 2 : 1, col, g);
+  }
+  // LAS MARCAS LARGAS: un punto de la escala que importa por si solo (Mach 1, el techo del radar).
+  // Cruzan el aro para afuera y para adentro: se ven aunque caigan entre dos marcas comunes.
+  for (const [f, col] of o.marcas || []) marcaFina(cx, cy, ang(f), r - 2.6, r + 1.2, 2, col, g);
+  // LAS FRANJAS (ver el comentario en relojFila): una banda continua por dentro de la escala
+  for (let k = 0; k <= 96; k++) {
+    const f = k / 96, z = (o.franjas || []).find(([d, h]) => f >= d && f <= h);
+    if (!z || (R0 && f >= R0.desde && f <= radarHasta)) continue;   // (donde esta la banda del radar, va ella)
+    g.globalAlpha = z[3] === false ? 0.35 : typeof z[3] === 'number' ? z[3] : 1;   // (un numero: su alfa)
+    marcaFina(cx, cy, ang(f), r - 4.3, r - 2.9, 2, z[2], g);
+  }
+  g.globalAlpha = 1;
+}
+// EL LIENZO DE LAS ESCALAS (P4): una por reloj y por estado (la clave lleva todo lo que la cambia). Se pega al pixel del
+// buffer, sin escalar: por eso solo vale con la escala exacta del tablero (U·SC, sin giro), un corrimiento entero, el
+// alfa en 1 y fuera de la cabina (alla el reloj va llevado y escalado a su hueco).
+const ESCALAS = new Map(), ESC_MARGEN = 2;
+let escalaApagada = false;   // (sonda para comparar: window.__sinEscala)
+if (typeof window !== 'undefined') window.__sinEscala = v => { escalaApagada = !!v; ESCALAS.clear(); return escalaApagada; };
+function escalaGuardable() {
+  if (escalaApagada || enTablero || ctx.globalAlpha !== 1 || ctx.globalCompositeOperation !== 'source-over') return false;
+  const m = ctx.getTransform(), K = U * SC;
+  return m.a === K && m.d === K && m.b === 0 && m.c === 0 && Number.isInteger(m.e) && Number.isInteger(m.f);
+}
+function escalaGuardada(clave, x, y, pinta) {
+  const K = U * SC, m = ctx.getTransform();
+  const X = x * K, Y = y * K;
+  if (!Number.isInteger(X) || !Number.isInteger(Y)) return false;
+  let c = ESCALAS.get(clave);
+  if (!c) {
+    if (ESCALAS.size > 80) ESCALAS.clear();
+    c = document.createElement('canvas');
+    c.width = (CUADRO + ESC_MARGEN * 2) * K; c.height = (CUADRO + ESC_MARGEN * 2) * K;
+    const g = c.getContext('2d');
+    g.setTransform(K, 0, 0, K, (ESC_MARGEN - x) * K, (ESC_MARGEN - y) * K);
+    pinta(g);   // el MISMO codigo de siempre, sobre el lienzo
+    ESCALAS.set(clave, c);
+  }
+  const bx = m.e + X - ESC_MARGEN * K, by = m.f + Y - ESC_MARGEN * K;
+  // (sonda `__escalaComparar`: la misma escala pintada directo y pegada, sobre el MISMO fondo, pixel por pixel)
+  const cmp = escalaCmp && ctx.getImageData(bx, by, c.width, c.height);
+  if (cmp) {
+    pinta(ctx); const A = ctx.getImageData(bx, by, c.width, c.height).data; ctx.putImageData(cmp, bx, by);
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(c, bx, by); ctx.restore();
+    const B = ctx.getImageData(bx, by, c.width, c.height).data;
+    escalaCmp.relojes++; let d = 0;
+    for (let i = 0; i < A.length; i++) { const q = Math.abs(A[i] - B[i]); if (q) { d++; if (q > escalaCmp.max) escalaCmp.max = q; } }
+    escalaCmp.valores += d; if (d) escalaCmp.distintos++;
+    return true;
+  }
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(c, bx, by);
+  ctx.restore();
+  return true;
+}
+let escalaCmp = null;
+if (typeof window !== 'undefined') window.__escalaComparar = on => { if (on) { escalaCmp = { relojes: 0, distintos: 0, valores: 0, max: 0 }; return 'ok'; } const r = JSON.stringify(escalaCmp); escalaCmp = null; return r; };
 function relojFila(x, y, o) {
   if (o.roto) plateRota(x, y, CUADRO, CUADRO); else plate(x, y, CUADRO, CUADRO);
   const cx = x + 13, cy = y + 16, r = 10;
@@ -1819,15 +1903,14 @@ function relojFila(x, y, o) {
       ctx.restore();
     }
   }
-  for (let i = 0; i <= 12; i++) {
-    const f = i / 12, larga = i % 3 === 0;
-    const z = zonas.find(([d, h]) => f >= d && f <= h);
-    const col = z ? z[2] : larga ? (met ? met.h : ESCALA_LARGA) : (met ? met.s : ESCALA_COL);
-    marcaFina(cx, cy, ang(f), larga ? r - 1.6 : r - 0.7, r + 0.6, larga ? 2 : 1, col);
+  // LA ESCALA SE PINTA UNA VEZ (28/11, PLAN_OPTIMIZACION P4): las marcas, las marcas largas y las franjas no cambian de
+  // un cuadro al otro (son ~110 marquitas por reloj); se dibujan en un lienzo aparte la primera vez y despues se pega
+  // ese lienzo. Solo cuando se puede pegar al pixel exacto (ver `escalaGuardada`); si no, como siempre.
+  const claveEscala = escalaGuardable() ? JSON.stringify([x, y, o.metal || '', zonas, o.marcas || 0, o.franjas || 0,
+    R0 ? [R0.desde, radarHasta] : 0]) : null;
+  if (!claveEscala || !escalaGuardada(claveEscala, x, y, g => escalaReloj(cx, cy, r, ang, zonas, met, o, R0, radarHasta, g))) {
+    escalaReloj(cx, cy, r, ang, zonas, met, o, R0, radarHasta);
   }
-  // LAS MARCAS LARGAS: un punto de la escala que importa por si solo (Mach 1, el techo del radar).
-  // Cruzan el aro para afuera y para adentro: se ven aunque caigan entre dos marcas comunes.
-  for (const [f, col] of o.marcas || []) marcaFina(cx, cy, ang(f), r - 2.6, r + 1.2, 2, col);
   // (la franja del radar ya no va por fuera: es el color de la escala, arriba)
   // LAS FRANJAS: un arco POR DENTRO de la escala, para zonas que no son peligro sino regimen (las
   // tres zonas de gasto del altimetro). Van adentro para no pisar las marcas de la escala, que en el
@@ -1836,13 +1919,6 @@ function relojFila(x, y, o) {
   // quedar claro"). Es una banda CONTINUA, y la zona en la que estas va prendida y las otras a media
   // luz (el 4to elemento, `on`: false la apaga; sin el, prendida): lo que el ojo tiene que encontrar
   // de reojo es DONDE ESTOY, no el mapa entero.
-  for (let k = 0; k <= 96; k++) {
-    const f = k / 96, z = (o.franjas || []).find(([d, h]) => f >= d && f <= h);
-    if (!z || (R0 && f >= R0.desde && f <= radarHasta)) continue;   // (donde esta la banda del radar, va ella)
-    ctx.globalAlpha = z[3] === false ? 0.35 : typeof z[3] === 'number' ? z[3] : 1;   // (un numero: su alfa)
-    marcaFina(cx, cy, ang(f), r - 4.3, r - 2.9, 2, z[2]);
-  }
-  ctx.globalAlpha = 1;
   // LO IMPRESO EN LA CARA va ANTES que la aguja, asi la aguja le pasa por encima: la unidad, el icono
   // del final de la escala, el del instrumento y el numero.
   // LA UNIDAD VA PEGADA AL NUMERO (18/11, el autor: "que sea parte del 25"): chica, en la misma linea de

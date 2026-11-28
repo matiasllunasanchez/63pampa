@@ -253,6 +253,9 @@ export const SHEET4_FW = 126, SHEET4_FH = 126, SHEET4_K = 1.5;
 // Todo lo que se dibuje PEGADO al avion (llama de la turbina, fogonazos) tiene que medirse contra
 // ESTO y no contra SHEET_FH — si no, queda flotando a 18 px de la cola.
 export const SHEET_BODY_H = 48;
+// (los campos de las hojas que se piden al primer uso: ver `hojasPerezosas`, mas abajo)
+const CAMPOS_HOJAS = ['sheetOk', 'sheetImg', 'sheet2Ok', 'sheet2Img', 'sheet3Ok', 'sheet3Img', 'sheet4Ok', 'sheet4Img', 'capas',
+  'tren', 'sheet5Ok', 'sheet5Img', 'tren5', 'sheet6Ok', 'sheet6Img', 'sheet7Ok', 'sheet7Img', 'variantes'];
 PLANES.forEach(pl => {
   // EL HORNO VIEJO (data/horno.js): con `?horno=three` las hojas son las que horneaba three.js,
   // guardadas en <carpeta>/three/. Las capas de carga lo siguen solas: se piden de la carpeta de
@@ -268,6 +271,28 @@ PLANES.forEach(pl => {
   pl.img = new Image(); pl.ready = false; pl.w = 977; pl.h = 471;
   pl.img.onload = () => { pl.ready = true; pl.w = pl.img.naturalWidth; pl.h = pl.img.naturalHeight; };
   pl.img.src = pl.src;
+  // LAS HOJAS SE PIDEN AL PRIMER USO (28/11, PLAN_OPTIMIZACION P2): antes se pedian las de los 27 aviones al arrancar —unas
+  // 600 imagenes— y el arranque tardaba ~40 s. Los campos son los mismos de siempre (`sheetImg`, `sheet2Ok`, `capas`…),
+  // pero el primero que lee cualquiera de ellos dispara `cargarHojas` de ESE avion; mientras cargan valen lo que valia
+  // una hoja que todavia no llego (los `…Ok` en false, el render cae a su respaldo). game.js las precarga al elegir el
+  // avion y al armar la corrida, asi que en vuelo ya estan.
+  hojasPerezosas(pl);
+});
+
+function hojasPerezosas(pl) {
+  const h = { sheetOk: false, capas: {}, tren: null, tren5: null, variantes: [] };
+  Object.defineProperty(pl, '_hojas', { value: h, enumerable: false });
+  Object.defineProperty(pl, '_cargado', { value: false, writable: true, enumerable: false });
+  for (const k of CAMPOS_HOJAS) Object.defineProperty(pl, k, {
+    get() { if (!pl._cargado) cargarHojas(pl); return h[k]; },
+    set(v) { h[k] = v; },
+    enumerable: true, configurable: true,
+  });
+}
+/** Pide las hojas de `pl` (una sola vez). Lo llama el primer acceso, o game.js para precargar. */
+export function cargarHojas(pl) {
+  if (!pl || pl._cargado !== false) return;
+  pl._cargado = true;
   // la hoja es OPCIONAL: un avion sin `sheet` vuela con la ilustracion. Sin este guard se pediria
   // una imagen inexistente y quedaria un 404 en la consola.
   pl.sheetOk = false;
@@ -349,4 +374,6 @@ PLANES.forEach(pl => {
     // menu dibuja la ilustracion quieta — "deja de moverlos, que floten nomas" — y ya no se piden)
     pl.variantes = HORNO_VIEJO || pl.sinVariantes ? [] : [1, 2, 3, 4].map(n => { const im = new Image(); im.src = dir + 'variante' + n + '.png'; return im; });
   }
-});
+}
+/** Precarga las hojas del avion de clave `key` (o del objeto). */
+export const cargarAvion = k => cargarHojas(typeof k === 'string' ? PLANES.find(p => p.key === k) : k);

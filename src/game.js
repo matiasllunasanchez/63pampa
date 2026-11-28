@@ -164,7 +164,7 @@ import { cv, ctx, W, H, DW, DH, HOR, F, PZ, SC, px, panel, U, pxFino, avisoFont,
 import * as screens from './render/screens.js';
 import { drawMando, drawDemoRasante, drawDemoBomba } from './render/mando.js';
 import { decir as decirRadio, apuntar as apuntarRadio, callar as callarRadio, tickRadio, radio as radioBox, restante as radioRest, visible as radioVis, log as radioLog, retener as retenerRadio, ocupada as radioOcupada } from './core/radioVN.js';
-import { PLANES, SHEET_FW, SHEET_FH, SHEET_NF, SHEET_ROWS } from './data/planes.js';
+import { PLANES, SHEET_FW, SHEET_FH, SHEET_NF, SHEET_ROWS, cargarHojas } from './data/planes.js';
 import { TIP_DBG } from './render/plane.js';   // QUITAR con __tipdbg
 import { drawDesenfoque, BLUR_DBG } from './render/desenfoque.js';   // BLUR_DBG: QUITAR con __blurdbg
 import { drawBrillo, inicioLuz, luz } from './render/brillo.js';
@@ -10869,6 +10869,8 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     // ---------- loop ----------
     let last = performance.now();
     function frameCuerpo(now) {
+      // (28/11, PLAN_OPTIMIZACION P2) las hojas del avion elegido, apenas se elige: en vuelo ya estan (una vez; despues no hace nada)
+      cargarHojas(PLANES[selPlane]);
       // el telon del cordon: se arma al entrar al climax y se abre solo (raw: es cinematica, no
       // la toca la camara lenta del MOMENTUM)
       // EL PISO EN CERO NO ES ADORNO: `last` se siembra con performance.now() y el `now` del PRIMER

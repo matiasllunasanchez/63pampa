@@ -31,8 +31,10 @@ const ARCHIVO = {
   VASCO: 'vasco', PICHON: 'pichon',
 };
 
+// (28/11, PLAN_OPTIMIZACION P2) las skins se piden la PRIMERA vez que se dibuja ese piloto, no al arrancar
 const cache = {};
-for (const nombre in ARCHIVO) {
+function cargarSkin(nombre) {
+  if (cache[nombre] || !ARCHIVO[nombre]) return;
   const s = { img: new Image(), img2: new Image(), img3: new Image(), img4: new Image(), img5: new Image(), img6: new Image(), img7: new Image() };
   s.img.src = DIR_HOJAS + ARCHIVO[nombre] + '.png';
   s.img2.src = DIR_HOJAS + ARCHIVO[nombre] + '2.png';
@@ -56,6 +58,7 @@ const lista = im => im.complete && im.naturalWidth > 0;
  *  el A-4: las skins son de esa celula, y un Dagger de las pruebas no puede volar con chapa de A-4. */
 export function skinOf(nombre, pl) {
   if (pl && !/a4-skyhawk\//.test(pl.sheet || '')) return null;
+  cargarSkin(nombre);
   const s = cache[nombre];
   if (!s || !lista(s.img)) return null;
   return { sheetImg: s.img, sheet2Img: lista(s.img2) ? s.img2 : null,

@@ -6,7 +6,7 @@
 // sol, nubes, islas) y los loops de entidades del jugador siguen inline en el orquestador.
 
 import { luz } from './brillo.js';
-import { ctx, px, pxFino, W, H, HOR, F, PZ } from './ctx.js';
+import { ctx, px, pxFino, W, H, HOR, F, PZ, SC } from './ctx.js';
 import { theme, applyTheme } from './theme.js';
 import * as veg from './vegetacion.js';
 import * as soldierArt from './soldiers.js';
@@ -23,7 +23,7 @@ import { drawColinas } from './colinas.js';   // las lomadas de afuera del carri
 import { drawDerribado, drawEstacionado } from './squad.js';   // el avion propio que se pierde (16/10)
 // EL MAR VIVE EN core/sea.js — puro, sin canvas ni stores — porque la colision de las olas tiene
 // que evaluar la MISMA superficie que se dibuja, y un sistema no puede importar del render.
-import { seaH as seaBase, olaBump, climaDe, resaca } from '../core/sea.js';
+import { seaH as seaBase, seaHFila, seaHConFila, olaBump, climaDe, resaca } from '../core/sea.js';
 // EL RELIEVE (T3): hermano de core/sea.js. Lo que levanta el pasto y las estructuras aca es lo
 // mismo que decide el choque contra el suelo en systems/flight.js.
 import { tierraH, tierraPend, hayRelieve, pedreroAt, turbalAt, ruido } from '../core/tierra.js';
@@ -1647,6 +1647,15 @@ function drawSeaDots(landVisible, coastMode, geoOn) {
   const desdeAlto = pasoFila < 0.0019;   // …y entonces cada punto se corre en z dentro de su fila: sin renglones
   // EL RELLENO DE LEJOS va primero: los puntos de cerca se pintan encima (21/11, ver marLejano)
   marLejano(dv, farZ, clima, landVisible, coastMode, geoOn);
+  // (28/11, PLAN_OPTIMIZACION P4) EL MISMO DIBUJO, MAS BARATO: en este bucle no se pinta otra cosa que los puntos,
+  // asi que el color y la opacidad se fijan solo cuando CAMBIAN (fijar `fillStyle` interpreta el color cada vez,
+  // aunque sea el mismo). Mismos rectangulos que `pxFino`, mismos pixeles.
+  let fsUlt = null, gaUlt = -1;
+  const alfaA = a => { if (a !== gaUlt) { ctx.globalAlpha = a; gaUlt = a; } };
+  const punto = (x, y, w, h, c) => {
+    if (c !== fsUlt) { ctx.fillStyle = c; fsUlt = c; }
+    ctx.fillRect(Math.round(x * SC) / SC, Math.round(y * SC) / SC, Math.max(1, Math.round(w * SC)) / SC, Math.max(1, Math.round(h * SC)) / SC);
+  };
   let wz = startZ;
   while (wz < dv + farZ) {
     const camZ = wz - dv, wzFila = wz;
@@ -1699,12 +1708,13 @@ function drawSeaDots(landVisible, coastMode, geoOn) {
     const hondoLargo = ruido(cx / MAR_HONDO.CELDA[0], wzFila / MAR_HONDO.CELDA[0], 811);
     const x0 = Math.ceil(xL / sx3) * sx3;
     const portRow2 = landVisible && wz < cfg.coast + PORT_AMP + PORT_FOAM;
+    const filaMar = seaHFila(wz, run.t);   // (P4: los senos de la fila, una vez)
     for (let wx = x0; wx < xR; wx += sx3) {
       if (portRow2 && wz < cfg.coast + portJut(wx) + PORT_FOAM) continue;
       if (playa && playaClase(wx, wz, playa) >= 1) continue;
       // LA OLA NO ES UN SPRITE: los puntos del mar SE LEVANTAN solos donde pasa el bulto, con la
       // misma funcion contra la que resuelve la colision. Sin olas vivas esto es el mar de siempre.
-      const hBase = seaBase(wx, wz, run.t, clima);
+      const hBase = seaHConFila(filaMar, wx, wz, run.t, clima);
       let hOla = 0, olaDom = null, aporteDom = 0;
       for (let i = 0; i < olas.length; i++) {
         const o = olas[i];
@@ -1747,8 +1757,8 @@ function drawSeaDots(landVisible, coastMode, geoOn) {
       // cresta (hn 0..1) + 0.15 si lo cruza una banda de luz → rango 12%..50%
       const alfa = Math.min(1, G.ALFA * SEA_ALPHA2D * fade * (0.25 + hn * 0.6 + (shimmer > 0.6 ? 0.15 : 0))
         * Math.max(0.3, 1 + hondo * G.HONDO_ALFA) * (1 - lejosK * G.LEJOS_ALFA));
-      ctx.globalAlpha = alfa;
-      pxFino(s.x - dotW / 2, s.y, dotW, dotW, col);
+      alfaA(alfa);
+      punto(s.x - dotW / 2, s.y, dotW, dotW, col);
       // LOS GRANOS: donde dos muestras quedan a mas de G.PX pixeles (cerca de la camara), se siembran
       // granos en la celda, con la altura de la muestra. Deterministas por celda de mundo (no
       // titilan), cada uno con su brillo; en lo alto de la cresta, algunos salen ESPUMA.
@@ -1763,16 +1773,16 @@ function drawSeaDots(landVisible, coastMode, geoOn) {
           const sg = proj(wx + (h1 - 0.5) * sx3, h, zG);
           const hnG = hnT + (h3 - 0.5) * G.JIT;
           const espuma = hn + (h3 - 0.5) * G.JIT > G.ESPUMA && h3 > 0.6;
-          ctx.globalAlpha = espuma ? Math.min(1, alfa * 1.3) : alfa * (0.6 + h3 * 0.5);
+          alfaA(espuma ? Math.min(1, alfa * 1.3) : alfa * (0.6 + h3 * 0.5));
           const wG = dotW * (0.6 + h2 * 0.6);
-          pxFino(sg.x - wG / 2, sg.y, wG, wG, espuma ? theme.water.crest : rampa[Math.max(0, Math.min(OLA_TONOS - 1, (hnG * OLA_TONOS) | 0))]);
+          punto(sg.x - wG / 2, sg.y, wG, wG, espuma ? theme.water.crest : rampa[Math.max(0, Math.min(OLA_TONOS - 1, (hnG * OLA_TONOS) | 0))]);
         }
       }
       // ESPUMA DE LA OLA: motas extra sobre el lomo. Determinista por celda (trampa §1.3 — con
       // Math.random() por cuadro esto seria un hervidero que titila), y sin depender de `k`: la
       // ola tiene que verse de LEJOS, que es justamente donde el destello normal no se dibuja.
       if (olaAqui > 0.42 && Math.sin(wx * 5.3 + wz * 3.1) > -0.15) {
-        ctx.globalAlpha = SEA_ALPHA2D * fade * 1.35;
+        alfaA(SEA_ALPHA2D * fade * 1.35);
         // LA CRESTA SE ENRULA (F4.2). Cuando la rompiente rompe, su espuma deja de estar sobre
         // el lomo y CAE HACIA ADELANTE: la mota se corre hacia la camara (abajo en pantalla) y
         // se agranda con el tiempo desde que rompio. Es la diferencia entre una pared de agua
@@ -1783,7 +1793,7 @@ function drawSeaDots(landVisible, coastMode, geoOn) {
           cy += rot * 3.2 * Math.min(3, k);        // cae hacia adelante, mas al estar cerca
           cw += rot * 1.6;
         }
-        pxFino(s.x - dotW / 2 - 0.5, cy, cw, Math.max(0.5, dotW * 0.8), theme.water.spark);
+        punto(s.x - dotW / 2 - 0.5, cy, cw, Math.max(0.5, dotW * 0.8), theme.water.spark);
       }
       // ESPUMA DEL MAR (F2). Distinta del destello de abajo en las dos cosas que importan:
       // NO titila (no lleva `run.t`, asi que la mota se queda pegada a la cresta mientras la
@@ -1802,8 +1812,8 @@ function drawSeaDots(landVisible, coastMode, geoOn) {
         if (hn > foamTh + (0.5 - mancha) * EV.VAR && Math.sin(wx * 3.7 + wz * 2.9) > foamGate(wx, wz)) {
           const hf = hash2(Math.round(wx * 4), Math.round(wzFila * 4));
           const fw = dotW * (EV.TAM[0] + hf * (EV.TAM[1] - EV.TAM[0])) * (mancha > EV.TIRA ? EV.LARGO : 1);
-          ctx.globalAlpha = SEA_ALPHA2D * fade * (clima === 'storm' ? 1.15 : 0.85) * (0.7 + mancha * 0.5);
-          pxFino(s.x - fw / 2, s.y - 0.5, fw, Math.max(0.5, dotW * 0.7), hf > 0.75 ? P.foam : theme.water.spark);
+          alfaA(SEA_ALPHA2D * fade * (clima === 'storm' ? 1.15 : 0.85) * (0.7 + mancha * 0.5));
+          punto(s.x - fw / 2, s.y - 0.5, fw, Math.max(0.5, dotW * 0.7), hf > 0.75 ? P.foam : theme.water.spark);
         }
       }
       // destello en las crestas cercanas (titileo determinista, sin flicker feo)
@@ -1820,13 +1830,13 @@ function drawSeaDots(landVisible, coastMode, geoOn) {
       const enSol = astro && Math.abs(wx - cx) < SUN_GLINT_HALF * (camZ / F);
       if (hn > 0.78 && (enSol || k > 1.6)
           && Math.sin(wx * 12.9 + wz * 7.3 + run.t * 6) > (enSol ? -0.5 : 0.7)) {
-        ctx.globalAlpha = Math.min(1, SEA_ALPHA2D * fade * (enSol ? 1.6 : 0.55));
+        alfaA(Math.min(1, SEA_ALPHA2D * fade * (enSol ? 1.6 : 0.55)));
         // EL DESTELLO DEL CAMINO DEL SOL VA GRUESO (autor, 4/10). Con el grano fino del 3/10 (dea79ff)
         // los destellos se achicaron a medio pixel como el resto del mar, y el camino —que es un
         // fenomeno de motas SUELTAS— se perdio entre el grano. Adentro del cono vuelven a pixel
         // entero y un poco mas grandes que antes del grano; afuera, el destello fino de siempre.
-        if (enSol) px(s.x - dotW / 2 - 1.5, s.y - 1, dotW + 3, Math.max(1.5, dotW * 0.8), theme.water.spark);
-        else pxFino(s.x - dotW / 2 - 0.5, s.y - 0.5, dotW + 1, Math.max(0.5, dotW * 0.6), theme.water.spark);
+        if (enSol) { px(s.x - dotW / 2 - 1.5, s.y - 1, dotW + 3, Math.max(1.5, dotW * 0.8), theme.water.spark); fsUlt = theme.water.spark; }
+        else punto(s.x - dotW / 2 - 0.5, s.y - 0.5, dotW + 1, Math.max(0.5, dotW * 0.6), theme.water.spark);
       }
     }
   }

@@ -31,17 +31,32 @@ export function tonos(col) {
 }
 /** Un icono fino centrado en (cx, cy) de DISEÑO, con la paleta `pal` (ver `tonos`). Junta los pixeles
  *  seguidos del mismo color de cada fila en un solo rectangulo. */
-function iconoFino(cx, cy, filas, pal) {
-  const w = filas[0].length, h = filas.length;
-  const x0 = Math.round(cx / FINO - w / 2) * FINO, y0 = Math.round(cy / FINO - h / 2) * FINO;
-  for (let j = 0; j < h; j++) {
+// (28/11, PLAN_OPTIMIZACION P4) LOS TRAMOS DE CADA ICONO se arman una vez (fila, columna, largo, letra) y se guardan:
+// antes se recorria el dibujo letra por letra en cada cuadro. Mismos rectangulos, en el mismo orden.
+const TRAMOS = new WeakMap();
+function tramosDe(filas) {
+  let t = TRAMOS.get(filas);
+  if (t) return t;
+  t = [];
+  const w = filas[0].length;
+  for (let j = 0; j < filas.length; j++) {
     const f = filas[j];
     for (let i = 0; i < w;) {
       const c = f[i]; let k = i + 1;
       while (k < w && f[k] === c) k++;
-      if (c !== '.') { ctx.fillStyle = pal[c]; ctx.fillRect(x0 + i * FINO, y0 + j * FINO, (k - i) * FINO, FINO); }
+      if (c !== '.') t.push(j, i, k - i, c);
       i = k;
     }
+  }
+  TRAMOS.set(filas, t);
+  return t;
+}
+function iconoFino(cx, cy, filas, pal) {
+  const w = filas[0].length, h = filas.length;
+  const x0 = Math.round(cx / FINO - w / 2) * FINO, y0 = Math.round(cy / FINO - h / 2) * FINO;
+  const t = tramosDe(filas);
+  for (let n = 0; n < t.length; n += 4) {
+    ctx.fillStyle = pal[t[n + 3]]; ctx.fillRect(x0 + t[n + 1] * FINO, y0 + t[n] * FINO, t[n + 2] * FINO, FINO);
   }
 }
 
