@@ -16,6 +16,12 @@ anterior y se sube el número que corresponde:
 - **Y (menor):** contenido o funciones nuevas (modos, aviones, mecánicas, pantallas).
 - **Z (parche):** solo arreglos y ajustes, sin nada nuevo.
 
+## 0.7.0 — 28/11/2026
+
+- **El tonel de verdad:** al dar la vuelta se ve la panza del avión con la bomba y los tanques, en los 26 aviones y sus skins. Antes giraba la imagen y siempre se veía el lomo.
+- **La bomba nueva:** negra, ojiva roma, banda naranja y aletas en caja. Se ve en todas las vistas, en el 3D de las islas y en el ícono del estante.
+- **Carga nueva en el hangar: 2 BOMBAS: ALA Y CENTRO**, con una bomba sola en un ala.
+
 ## 0.6.3 — 28/11/2026 (Steam BuildID 27001717 en RASANTE)
 
 - **Más liviano y más fluido, con el mismo dibujo:**
