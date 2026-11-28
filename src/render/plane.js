@@ -37,7 +37,7 @@ import { ALA_PX, ROCIADA_ABRE, ROCIADA_BAJA, ROCIADA_RAS_ABRE, ROCIADA_ALT,
          CORTINA_ABRE, CORTINA_ANCHO, CORTINA_BAJA, CORTINA_RAS_ABRE, CORTINA_N, CORTINA_ALT,
          ROCIADA_TURBO, CORTINA_TURBO, CANTO_AGUA,
          ROCIADA_VERTICE, ROCIADA_FILAS, ROCIADA_REVUELTO, ROCIADA_REVUELTO_V,
-         ROCIADA_RAS_CORTE, AVERIA_TAMBALEO, PIQUE, DERRAPE, METRALLAS } from '../data/tuning.js';
+         ROCIADA_RAS_CORTE, AVERIA_TAMBALEO, PIQUE, DERRAPE, METRALLAS, TEMPO_ESTELA } from '../data/tuning.js';
 import { skinOf } from '../data/skins.js';
 import { mezclaHd, encimaHd } from './hojaHd.js';
 import { alMando } from '../core/squad.js';
@@ -85,7 +85,8 @@ const FINO_NF = 13, FINO_GRADOS = [14, 10.5, 7, 3.5, 0, -3.5, -7, -10.5, -14], F
 // LA HOJA DEL PODER RASANTE (25/11, el autor: "las poses del poder RASANTE tienen que ser muchas"): 25 alabeos (uno cada 5°)
 // x los 5 cabeceos de la fina — la ULTI esquiva y dispara sola, siempre moviendose
 const RAS_NF = 25;
-const RT_DESDE = 0.2;   // rad de giro libre a partir de los cuales el poder dibuja el tonel de la hoja 7 (~11°)
+const RT_DESDE = 0.2;
+const TP_DESDE = 67.5 * Math.PI / 180;   // (hoja 8) el giro libre del pasillo pasa a la hoja 8 recien al salir de la base (±60°)   // rad de giro libre a partir de los cuales el poder dibuja el tonel de la hoja 7 (~11°)
 let finoFila = 2, finoAnt = 2, finoCambioT = -1, finoPrev = 2;
 // LA TREPADA SOSTENIDA SE ASIENTA (21/11, el autor: "el dibujo del avion cambia… se ve mas feo — trepando, arriba"):
 // con W sostenido el cabeceo quedaba clavado en el tope (la fila de 14°, la que muestra el lomo plano) toda la trepada y
@@ -851,8 +852,37 @@ function hieloAlas(img, sx, sy, fw, fh, dW, dH, nivel) {
  *  render/noche.js la usa de mascara (23/11, el autor: "la ola negra se superpone con el avion"). */
 let silueta = null;
 export const siluetaAvion = () => silueta;
+// LA ESTELA ESTROBOSCOPICA DEL MOMENTUM (28/11, el autor: "debe tener un efecto motion blur / estroboscopico, y el
+// nivel 2 mas todavia"): el avion deja COPIAS donde estuvo —una cada TEMPO_ESTELA.PASO s de reloj de pared—, en frio y
+// apagandose. Se guarda la posicion de MUNDO y se proyecta con la camara de ahora: la estela es el camino del avion.
+const estelaHist = [];   // [{x, y}], la mas nueva primero
+let estelaReloj = 0, estelaBase = null;   // (estelaBase: la transformada del mundo al entrar a drawPlane)
+function estelaMomentum(img, sx, sy, sw, sh, dW, dH, s, zP) {
+  const nv = S.state === 'play' ? (run.tempoNivel || 0) : 0;
+  if (!nv) { estelaHist.length = 0; estelaReloj = 0; return; }
+  const E = TEMPO_ESTELA, N = E.N[nv];
+  estelaReloj += Math.min(0.05, run.dtReal || 0.016);
+  if (!estelaHist.length || estelaReloj >= E.PASO[nv]) {
+    estelaReloj = 0; estelaHist.unshift({ x: plane.x, y: plane.y });
+    if (estelaHist.length > N + 1) estelaHist.length = N + 1;
+  }
+  const m = ctx.getTransform(), a0 = ctx.globalAlpha;
+  for (let i = Math.min(N, estelaHist.length - 1); i >= 1; i--) {
+    const h = estelaHist[i], q = proj(h.x, h.y, zP);
+    const dx = q.x - s.x, dy = q.y - s.y;
+    if (dx * dx + dy * dy < 1) continue;   // quieto: no hay estela que mostrar
+    const b = estelaBase || m;
+    ctx.setTransform(m.a, m.b, m.c, m.d, m.e + b.a * dx + b.c * dy, m.f + b.b * dx + b.d * dy);
+    ctx.globalAlpha = a0 * E.ALFA[nv] * (1 - (i - 1) / N);
+    ctx.filter = 'brightness(1.25) hue-rotate(160deg) saturate(0.6)';
+    ctx.drawImage(img, sx, sy, sw, sh, -dW / 2, -dH / 2, dW, dH);
+  }
+  ctx.filter = 'none'; ctx.globalAlpha = a0; ctx.setTransform(m);
+}
+
 export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
   silueta = null;
+  estelaBase = ctx.getTransform();
   // `dz` (solo DIBUJO, la fisica no se entera): en el CAMBIO DE PILOTO el que entra viene DESDE ATRAS
   // —mas cerca de la camara, o sea mas grande y mas abajo— hasta su puesto (core/squad.js,
   // cambioEntraDz). Detras del plano de la camara no se dibuja: todavia no llego.
@@ -1141,8 +1171,17 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
   // (28/11, el autor: "las piruetas en rasante estan mal, como la de stick derecho 2 veces rapido"): el TONEL, el TONEL
   // BARRIL, el BREAK TURN y el DERRAPE rolan con `mvGiro` —antes eso giraba el cuadro en pantalla, de punta—; ahora entra
   // en la columna de la hoja 7, como el giro libre
-  const giroRT = (run.mvRoll || 0) + (run.mvGiro || 0) + gl.rot + hz;
-  const imgRT = hoja7D && (rolling || run.mvRoll || run.mvGiro || Math.abs(giroRT) > RT_DESDE) ? hoja7D : null;
+  // EL TONEL DEL PASILLO (hoja 8, 28/11 — el autor: "el avion da vuelta y debajo en el centro NO TIENE LA BOMBA"): sin el
+  // poder, el tonel giraba la imagen en pantalla y se seguia viendo el lomo — nunca la panza ni lo que cuelga. La hoja 8 es
+  // la vuelta entera sobre su eje desde la camara del pasillo; entra cuando el avion ROLA (el tonel, una pirueta que rola)
+  // o cuando el giro pasa lo que cubre la hoja base (±60°). Suma el ALABEO de la base (bank ±1 = ±60°): al entrar no salta.
+  const skTP = !ras && rosterActive() ? skinOf(pilotName(alMando(run)), pl) : null;
+  const hoja8D = !ras && useSheet && !HORNO_VIEJO && !imgTV && !steepV && !(run.mvCobra > 0.05) && !enMortalF && run.mv !== 'derrape'
+    ? (skTP && skTP.sheet8Img ? skTP.sheet8Img : (pl.sheet8Ok ? pl.sheet8Img : null)) : null;
+  const giroRT = (run.mvRoll || 0) + (run.mvGiro || 0) + gl.rot + hz + (hoja8D ? bank * Math.PI / 3 : 0);
+  const imgRT = hoja7D && (rolling || run.mvRoll || run.mvGiro || Math.abs(giroRT) > RT_DESDE) ? hoja7D
+    : hoja8D && (rolling || run.mvRoll || run.mvGiro || Math.abs(giroRT) > TP_DESDE) ? hoja8D : null;
+  const rtPasillo = !!imgRT && imgRT === hoja8D;
   const pir13 = !HORNO_VIEJO && useSheet && (((enMortalF || run.mvCobra > 0.05) && !!(hoja4D || hoja2D)) || !!(steepV && hoja2D));
   const ancho13 = fino || pir13;
   // (la hoja 3, la del poder RASANTE, tambien va con 13 alabeos desde el 15/10; sus tres cabeceos, los de siempre)
@@ -1246,12 +1285,13 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
   } else if (imgRT) {
     // EL TONEL DEL PODER (ver imgRT): una fila de 24 columnas, 0 = nivelado desde la camara del poder, + = hacia [E].
     // Al tamaño de la hoja 3 (cuadro de 168 dibujado como el de 84). Sin tobera, parches ni estelas, como la hoja 6
+    // (…y EL TONEL DEL PASILLO, `rtPasillo`: la hoja 8, cuadro de 84 como la base, y sus capas de carga — la '8')
     ctx.imageSmoothingEnabled = false;
     const colRT = ((Math.round(giroRT * 180 / Math.PI / 15) % 24) + 24) % 24;
-    const FWr = SHEET3_FW * PX, FHr = SHEET3_FH * PX, sxR = colRT * FWr;
+    const FWr = (rtPasillo ? SHEET_FW : SHEET3_FW) * PX, FHr = (rtPasillo ? SHEET_FH : SHEET3_FH) * PX, sxR = colRT * FWr;
     ctx.drawImage(imgRT, sxR, 0, FWr, FHr, -spW / 2, -spH / 2, spW, spH);
     drawBorde(ctx, imgRT, sxR, 0, FWr, FHr, -spW / 2, -spH / 2, spW, spH);
-    dibujarCarga(pl, 6, sxR, 0, FWr, FHr, spW, spH);
+    dibujarCarga(pl, rtPasillo ? 7 : 6, sxR, 0, FWr, FHr, spW, spH);
   } else if (useSheet) {
     ctx.imageSmoothingEnabled = false;   // pixel art nítido (el save/restore de afuera lo repone)
     // COLUMNA por alabeo. bank>0 = va a la DERECHA → tiene que banquear a la derecha, pero
@@ -1328,6 +1368,7 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
     if (!(conBase && drawTren(pl, run.gear, col, row, -dW / 2, -dH / 2, dW, dH, fino))) drawGear(run.gear, 1);
     // LAS HELICES QUE GIRAN (el Neptune): DETRAS del avion — ver `rotores`
     if (AN.rot && !hoja4 && img !== hoja2) rotores(dW, dH, AN.rot[rowPose] && AN.rot[rowPose][colPose], AN.rotn, true);
+    estelaMomentum(img, sx4, sy4, FW4, FH4, dW, dH, s, zP);
     ctx.drawImage(img, sx4, sy4, FW4, FH4, -dW / 2, -dH / 2, dW, dH);
     // (la silueta, para que la NOCHE no le pase el oscurecido de la ola gigante por encima — render/noche.js)
     silueta = { img, sx: sx4, sy: sy4, sw: FW4, sh: FH4, dx: -dW / 2, dy: -dH / 2, dw: dW, dh: dH, m: ctx.getTransform() };
@@ -1550,6 +1591,7 @@ function dibujarCarga(pl, vista, sx4, sy4, FW4, FH4, dW, dH) {
     if (blanco.on) {
       if (nom === 'carga_bomba_centro' && blanco.centroN <= 0) continue;
       if (nom === 'carga_bombas_ala') { if (blanco.alaN <= 0) continue; if (blanco.alaN === 1) mitad = 1; }
+      if (nom === 'carga_bomba_ala_der' && blanco.alaN <= 0) continue;   // (28/11: la del ala sola)
       // el ala media de la India: son las del buque (blanco.centroN cuenta dos), y salen de a una
       if (nom === 'carga_bombas_ext') { if (blanco.centroN <= 0) continue; if (blanco.centroN === 1) mitad = 1; }
     }

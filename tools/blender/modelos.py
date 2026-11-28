@@ -27,7 +27,10 @@ CELESTE, BLANCO = '#7fb2d8', '#e8eef0'
 # el A-4Q de la Armada: plateado / gris claro arriba, panza casi blanca (tools/models/planes.js)
 ARMADA, ARMADA_PANZA = '#b9c1c7', '#dfe3e6'
 # la carga (tools/models/planes.js: BOMBA, BOMBA_ANILLO, BOMBA_COLA; el tanque va del color de la panza)
-BOMBA, BOMBA_ANILLO, BOMBA_COLA, PILON = '#9a9c6c', '#d8c25a', '#6f7250', '#3a3f38'
+# LA BOMBA (28/11, el autor manda la foto de una de propósito general bajo un A-4: "la bomba es la que te mando"): cuerpo NEGRO
+# mate, la ojiva roma con la BANDA NARANJA en su base, la cola cónica y las aletas en caja del mismo negro. Antes era oliva
+# claro con un anillo amarillo y se perdía contra la panza.
+BOMBA, BOMBA_ANILLO, BOMBA_COLA, PILON = '#26282a', '#d9852c', '#1d1f21', '#3a3f38'
 
 def _obj(nombre, me, padre, mat):
     me.materials.append(mat)
@@ -144,17 +147,22 @@ def tanque(nombre, c, r, largo, padre, mat, mat_aleta):
     return ob
 
 def bomba(nombre, c, r, largo, padre, cuerpo, anillo, cola):
+    # (28/11, la foto del autor) LA DE PROPOSITO GENERAL: ojiva ROMA y gorda (la espoleta asoma apenas), el cuerpo parejo,
+    # y atras el CONO de la cola que se angosta hasta el tubo de las aletas. La BANDA NARANJA va en la base de la ojiva
     x, y, z0 = c[0], c[1], c[2] - largo / 2
-    perfil_ = [(0.00, 0.20), (0.07, 0.65), (0.20, 0.95), (0.30, 1.0), (0.66, 1.0), (0.86, 0.62), (1.00, 0.40)]
+    perfil_ = [(0.00, 0.16), (0.03, 0.55), (0.09, 0.82), (0.18, 0.97), (0.26, 1.0), (0.60, 1.0), (0.74, 0.86), (0.88, 0.50), (1.00, 0.34)]
     ob = loft(nombre, [(z0 + f * largo, r * k, r * k, y) for f, k in perfil_], padre, cuerpo, n=14, expo=2.0, cerrar=(True, True), x0=x)
     _subdiv(ob, 1)
-    _subdiv(loft(nombre + '_anillo', [(z0 + 0.17 * largo, r * 1.03, r * 1.03, y), (z0 + 0.24 * largo, r * 1.03, r * 1.03, y)],
+    _subdiv(loft(nombre + '_anillo', [(z0 + 0.13 * largo, r * 0.95, r * 0.95, y), (z0 + 0.20 * largo, r * 1.02, r * 1.02, y)],
                  padre, anillo, n=14, expo=2.0, cerrar=(False, False), x0=x), 1)
-    # las aletas de cola en X: lo que hace que una bomba no se lea como un tanque chico
+    # las aletas de cola en X, en CAJA (dos chapas cruzadas y el anillo que las une): lo que hace que una bomba no se lea
+    # como un tanque chico
     for a in (math.pi / 4, -math.pi / 4):
-        f = caja(nombre + '_aleta', (0, 0, 0), (r * 3.0, 0.03, largo * 0.20), padre, cola)
+        f = caja(nombre + '_aleta', (0, 0, 0), (r * 2.7, 0.03, largo * 0.20), padre, cola)
         f.rotation_euler = (0, 0, a)
         f.location = (x, y, z0 + 0.90 * largo)
+    _subdiv(loft(nombre + '_caja', [(z0 + 0.84 * largo, r * 0.98, r * 0.98, y), (z0 + 0.97 * largo, r * 0.98, r * 0.98, y)],
+                 padre, cola, n=14, expo=2.0, cerrar=(False, False), x0=x), 1)
     return ob
 
 def exocet(nombre, c, r, largo, padre, cuerpo, aleta):
@@ -204,7 +212,7 @@ def cargas(raiz, K, S):
     pi_ = K['mat_cel']('pilon', PILON)
     piezas = {k: [] for k in ('pilon_ala', 'tanques_ala', 'bombas_ala', 'pilon_centro', 'tanque_centro', 'bomba_centro',
                               'pilon_exocet', 'exocet', 'pilon_babor', 'tanque_babor',
-                              'pilon_ext', 'bombas_ext')}
+                              'pilon_ext', 'bombas_ext', 'pilon_ala_der', 'bomba_ala_der')}
     def antes(lista):
         n0 = set(o.name for o in raiz.children)
         return lambda: lista.extend(o for o in raiz.children if o.name not in n0)
@@ -214,6 +222,11 @@ def cargas(raiz, K, S):
         f = antes(piezas['pilon_ala']); pilon('pilon_ala%d' % sg, x, yb + 0.03, yb - 0.14, zp, 0.85, raiz, pi_); f()
         f = antes(piezas['tanques_ala']); tanque('tanque_ala%d' % sg, (x, yb - 0.14 - 0.17, zp - 0.15), 0.17, 1.95, raiz, tq, tq_aleta); f()
         f = antes(piezas['bombas_ala']); bomba('bomba_ala%d' % sg, (x, yb - 0.14 - 0.15, zp - 0.05), 0.15, 1.35, raiz, cu, an, co); f()
+        # UNA BOMBA EN UN ALA SOLA (28/11, el autor: "una bomba en el centro, o en un ala, o en ambas, o las 3"): la de
+        # ESTRIBOR (+x) con su pilon, en su capa propia (`bomba_ala_der`, asimetrica: armar_juego.py no la simetriza)
+        if sg == 1:
+            f = antes(piezas['pilon_ala_der']); pilon('pilon_ala_der', x, yb + 0.03, yb - 0.14, zp, 0.85, raiz, pi_); f()
+            f = antes(piezas['bomba_ala_der']); bomba('bomba_ala_der', (x, yb - 0.14 - 0.15, zp - 0.05), 0.15, 1.35, raiz, cu, an, co); f()
     # EL ALA MEDIA (12/10, la «configuracion India» del Dagger): un segundo par de pilones, un poco mas
     # afuera que el de los tanques, con las bombas de 250 kg — tanque y bomba en el mismo ala, cada uno
     # en su soporte. Solo la celula que declara `ext_x`; la capa es `bombas_ext` (data/cargas.js).
@@ -240,7 +253,8 @@ def cargas(raiz, K, S):
     if S.get('tren'): piezas['tren'] = tren(raiz, K, S)
     if K.get('controles'):
         reglas = {'pilon_ala': ('carga_ala', 'v == 0'), 'tanques_ala': ('carga_ala', 'v != 1'), 'bombas_ala': ('carga_ala', 'v != 2'),
-                  'pilon_centro': ('carga_centro', 'v == 0'), 'tanque_centro': ('carga_centro', 'v != 1'), 'bomba_centro': ('carga_centro', 'v != 2')}
+                  'pilon_centro': ('carga_centro', 'v == 0'), 'tanque_centro': ('carga_centro', 'v != 1'), 'bomba_centro': ('carga_centro', 'v != 2'),
+                  'pilon_ala_der': ('carga_ala', 'v != 3'), 'bomba_ala_der': ('carga_ala', 'v != 3')}
         for k, obs in piezas.items():
             if k not in reglas: continue
             prop, expr = reglas[k]

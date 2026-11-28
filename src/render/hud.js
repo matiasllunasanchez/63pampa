@@ -1430,7 +1430,7 @@ function drawCartel() {
   const lista = cartelesAhora(performance.now() / 1000);
   if (enCabina()) {
     let alto = 0;
-    for (const a of lista) if (a.k > 0) alto += ((a.c.glifos && a.c.glifos.length) || a.c.okF != null ? FILA_H + 2 : (a.c.sub ? 12 + (a.c.alerta ? 8 : 4) + 2 : 12) + 2) * a.k;
+    for (const a of lista) if (a.k > 0) alto += ((a.c.glifos && a.c.glifos.length) || a.c.okF != null || a.c.espera ? FILA_H + 2 : (a.c.sub ? 12 + (a.c.alerta ? 8 : 4) + 2 : 12) + 2) * a.k;
     techo = H - 3 - pisoCabina.alto - alto;
   }
   for (const a of lista) {
@@ -1465,8 +1465,8 @@ function drawUnCartel(a, techo) {
   // …Y EN UNA SOLA FILA, A LA IZQUIERDA DEL TEXTO (21/11, el autor: "el icono o el stick va del lado izquierdo del texto
   // que me indica que tengo que hacer, se pone VERDE y despues es un CHECK cuando cumplo"): [mando] TEXTO cuenta
   const gl = a.c.glifos && a.c.glifos.length ? a.c.glifos : null;
-  const fila = !!gl || c.okF != null;
-  const wIco = gl ? glifos.medir(gl, GLIFO_H) : c.okF != null ? 8 : 0;
+  const fila = !!gl || c.okF != null || !!c.espera;
+  const wIco = gl ? glifos.medir(gl, GLIFO_H) : c.okF != null || c.espera ? 8 : 0;
   const wCuenta = fila && c.sub ? (ctx.font = GLIFO_CUENTA, ctx.measureText(c.sub).width + 4) : 0;
   const w3 = fila ? wIco + 5 + w1 + wCuenta : 0;
   const wIcoC = !fila && a.c.ico ? 11 : 0;   // el icono a la izquierda del titulo (`o.ico`)
@@ -1511,6 +1511,7 @@ function drawUnCartel(a, techo) {
     }
   }
   bordePlaca(x, y, w, h, col);
+  if (c.espera && c.okF == null) loaderBorde(x, y, w, h, col);
   if (c.prog != null) {
     const bw = w - 8, p = Math.max(0, Math.min(1, c.prog));
     ctx.fillStyle = '#16222e'; ctx.fillRect(x + 4, y + h - 6, bw, 3);
@@ -1547,7 +1548,8 @@ function drawUnCartel(a, techo) {
       }
       ctx.restore();
     }
-    if (checkK > 0 || !gl) {
+    if (c.espera && ok == null) relojito(gcx, gcy, col);
+    else if (checkK > 0 || !gl) {
       // EL CHECK, dibujado a mano (el palito corto y el largo), creciendo desde el centro del mando
       const k = gl ? checkK : 1, esc = 0.5 + 0.5 * k;
       ctx.save(); ctx.globalAlpha = a0 * k;
@@ -4231,3 +4233,30 @@ export function drawHUD(h) {
   if (enCabina()) { ctx.save(); ctx.scale(1 / U, 1 / U); ctx.globalAlpha = 1; drawManos(); ctx.restore(); }
 }
 
+
+// LA ESPERA (28/11, el autor: "el cartel de AHORA ESPERA deberia tener un icono de relojito y un efecto loader en el borde
+// y en el relojito"): un tramo brillante que da la vuelta al borde de la caja, y un reloj con las agujas girando
+function loaderBorde(x, y, w, h, col) {
+  const per = 2 * (w + h), t = performance.now() / 1000, largo = Math.max(18, per * 0.18);
+  const p0 = (t * per / 1.6) % per;
+  const punto = d => { d = ((d % per) + per) % per;
+    if (d < w) return [x + d, y]; d -= w; if (d < h) return [x + w, y + d]; d -= h; if (d < w) return [x + w - d, y + h]; d -= w; return [x, y + h - d]; };
+  ctx.save(); ctx.fillStyle = col;
+  for (let i = 0; i < largo; i++) {
+    const [px1, py1] = punto(p0 - i);
+    ctx.globalAlpha = (1 - i / largo) * 0.95; ctx.fillRect(Math.round(px1) - 1, Math.round(py1) - 1, 2, 2);
+  }
+  ctx.restore();
+}
+function relojito(cx, cy, col) {
+  const t = performance.now() / 1000;
+  ctx.save(); ctx.translate(cx, cy);
+  ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.arc(0, 0, 4, 0, Math.PI * 2); ctx.stroke();
+  // el arco de carga sobre el aro, girando
+  ctx.globalAlpha *= 0.55; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, 4, t * 4, t * 4 + 1.6); ctx.stroke();
+  ctx.globalAlpha /= 0.55; ctx.lineWidth = 1;
+  const ag = (a, r) => { ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.sin(a) * r, -Math.cos(a) * r); ctx.stroke(); };
+  ag(t * 3, 3); ag(t * 0.25, 2);
+  ctx.restore();
+}

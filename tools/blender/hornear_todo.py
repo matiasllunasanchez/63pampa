@@ -11,12 +11,12 @@ from concurrent.futures import ThreadPoolExecutor
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 BLENDER = '/Applications/Blender.app/Contents/MacOS/Blender'
-VISTAS = ('base', 'empinada', 'ras', 'cobra', 'fino', 'tonelv', 'rastonel')   # + la FINA (14/10): 13 alabeos x 5 cabeceos
+VISTAS = ('base', 'empinada', 'ras', 'cobra', 'fino', 'tonelv', 'rastonel', 'tonelp')   # + el TONEL DEL PASILLO (28/11, hoja 8)   # + la FINA (14/10): 13 alabeos x 5 cabeceos
 # + EL TONEL EN VERTICAL (21/11, hoja 6): trompa al cielo, la vuelta entera sobre su eje cada 15°
 # `VISTAS=cobra python3 hornear_todo.py`: hornea SOLO esas vistas (la cobra se sumo el 4/10 y no hacia
 # falta rehornear las otras tres para estrenarla)
 if os.environ.get('VISTAS'): VISTAS = tuple(os.environ['VISTAS'].split(','))
-CAPAS = ('tanques_ala', 'bombas_ala', 'tanque_centro', 'bomba_centro')
+CAPAS = ('tanques_ala', 'bombas_ala', 'tanque_centro', 'bomba_centro', 'bomba_ala_der')   # + una bomba en un ala sola (28/11)
 CELULAS = ('sky', 'a4q', 'dagger', 'supere', 'pampa', 'mirage')   # las que llevan capas de carga
 # LAS CAPAS PROPIAS DE UNA CELULA (12/10): el ala media de la «configuracion India», solo el Dagger
 CAPAS_EXTRA = {'dagger': ('bombas_ext',), 'supere': ('exocet', 'tanque_babor')}   # + el Exocet (14/10)
@@ -34,7 +34,7 @@ NUEVOS_1811 = ('chinook_faa', 'chinook_ej', 'uh1h', 'bell212', 'puma_ej', 'puma_
 for _k in NUEVOS_1811: CAPAS_SOLO[_k] = ()
 CELULAS = CELULAS + NUEVOS_1811
 PX = {'herc': 2, 'neptune': 2, 'guarani': 2, 'chinook_faa': 2, 'chinook_ej': 2, 'skyvan': 2}
-PX_VISTA = {'base': 84, 'empinada': 84, 'fino': 84, 'ras': 168, 'cobra': 126, 'tonelv': 126, 'rastonel': 168}
+PX_VISTA = {'base': 84, 'empinada': 84, 'fino': 84, 'ras': 168, 'cobra': 126, 'tonelv': 126, 'rastonel': 168, 'tonelp': 84}
 capas_de = lambda k: CAPAS_SOLO[k] if k in CAPAS_SOLO else CAPAS + CAPAS_EXTRA.get(k, ())
 TODAS = CELULAS + ('skin_tero', 'skin_puma', 'skin_gitano', 'skin_pichon', 'skin_vasco')
 
@@ -46,9 +46,17 @@ SONDA_LATERAL = lambda k: k in ('sky', 'a4q') or k.startswith(('skin_', 'var_sky
 VISTAS_SIM = ('base', 'empinada', 'cobra', 'fino')
 SIN = 'sinsonda'
 
+# `SOLO_CAPAS=bomba_centro,bombas_ala`: hornea SOLO esas capas de carga, sin el avion (28/11: la bomba nueva se rehornea
+# en todas las vistas sin repetir los aviones, que no cambiaron)
+SOLO_CAPAS = tuple(os.environ['SOLO_CAPAS'].split(',')) if os.environ.get('SOLO_CAPAS') else None
 def trabajos(claves):
     for k in claves:
         for v in VISTAS:
+            if SOLO_CAPAS:
+                if k in CELULAS:
+                    for c in capas_de(k):
+                        if c in SOLO_CAPAS: yield [k, v, c]
+                continue
             if k.startswith('var_') and v != 'base': continue      # las variantes: solo la base
             yield [k, v, None]
             if SONDA_LATERAL(k) and v in VISTAS_SIM: yield [k, v, SIN]

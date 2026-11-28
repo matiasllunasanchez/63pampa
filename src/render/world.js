@@ -2337,6 +2337,41 @@ function drawSeaSlug(o, k) {
   ctx.restore();
 }
 
+// LOS FIRULETES DEL VIENTO (28/11, el autor: "el efecto viento es horrible… hacer firuletes blancos cada tanto"):
+// tres trazos blancos por globo que nacen del lado de donde sopla, corren de costado y rematan en un RULO, como el
+// viento de historieta. Cada uno sale cada tanto (su propio ciclo, desfasado), se dibuja como una cola que avanza por
+// la curva y se apaga; con la racha fuerte salen mas largos y mas opacos.
+const FIR_N = 3, FIR_PER = 2.6, FIR_VIVE = 1.5, FIR_PASOS = 22;
+function firPunto(p, dir, D, r) {
+  // tramo recto ondulado (0..0.62) y despues un rulo de una vuelta que sube
+  if (p < 0.62) { const q = p / 0.62; return [dir * q * D, 0.35 * Math.sin(q * Math.PI * 2)]; }
+  const th = (p - 0.62) / 0.38 * Math.PI * 2;
+  return [dir * (D + r * Math.sin(th)), r * (1 - Math.cos(th))];
+}
+function firuletesViento(o, oy, k) {
+  const racha = o.racha === undefined ? 0.5 : o.racha, dir = o.viento;
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = Math.max(1, 0.22 * k);
+  for (let i = 0; i < FIR_N; i++) {
+    const c = (run.t + i * FIR_PER / FIR_N + o.ph * 0.7) / FIR_PER, u = (c % 1) * FIR_PER / FIR_VIVE;
+    if (u >= 1) continue;
+    const semilla = (Math.floor(c) * 7.31 + i * 3.17 + o.ph) % 1;
+    const D = 6 + 4 * racha, r = 1.1 + 0.6 * semilla;
+    const x0 = (o.xa !== undefined ? o.xa : o.x) - dir * (8 + 3 * semilla), y0 = oy - 2.5 + 4 * ((semilla * 1.7 + i * 0.33) % 1);
+    const zw = o.z + (i - 1) * 3;
+    const cabeza = Math.min(1, u * 1.35), cola = Math.max(0, cabeza - (0.38 + 0.25 * racha));
+    const env = Math.sin(Math.PI * Math.min(1, u)) * (0.45 + 0.4 * racha);
+    ctx.globalAlpha = env; ctx.beginPath();
+    for (let j = 0; j <= FIR_PASOS; j++) {
+      const p = cola + (cabeza - cola) * j / FIR_PASOS, [dx, dy] = firPunto(p, dir, D, r);
+      const q = proj(x0 + dx, y0 + dy, zw);
+      if (j) ctx.lineTo(q.x, q.y); else ctx.moveTo(q.x, q.y);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 function dibujarObstaculo(o) {
   const k = F / o.z;
   if (o.type === 'mast') {
@@ -2385,17 +2420,7 @@ function dibujarObstaculo(o) {
     const s = proj(o.x, oy, o.z), base = proj(o.xa !== undefined ? o.xa : o.x, 0, o.z);
     // LA RAFAGA (26/11, el globo con `viento` del tutorial): rayitas blancas que cruzan de costado, a la altura del globo
     // y del avion, para el lado que sopla
-    if (o.viento) {
-      ctx.save(); ctx.lineWidth = Math.max(1, 0.25 * k); ctx.strokeStyle = '#ffffff';
-      for (let i = 0; i < 6; i++) {
-        const u = (run.t * 1.4 + i * 0.37 + o.ph) % 1, a = Math.sin(Math.PI * u) * 0.55;
-        const xw = (o.xa || o.x) - o.viento * 7 + o.viento * 14 * u, yw = oy - 2.2 + (i % 3) * 1.6 + (i > 2 ? 0.7 : 0);
-        const zw = o.z + (i - 2.5) * 2.5;
-        const p0 = proj(xw, yw, zw), p1 = proj(xw + o.viento * 2.6, yw, zw);
-        ctx.globalAlpha = a; ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
-      }
-      ctx.restore();
-    }
+    if (o.viento) firuletesViento(o, oy, k);
     ctx.strokeStyle = P.bodyDark; ctx.beginPath();
     ctx.moveTo(s.x, s.y + 1.6 * k); ctx.lineTo(base.x, base.y); ctx.stroke();
     // LOS GLOBOS DEL TUTORIAL llevan CARITAS de aerosol (18/11: "Vos les dibujaste las caritas"): una de las

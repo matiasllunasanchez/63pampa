@@ -35,7 +35,7 @@ const ARCHIVO = {
 const cache = {};
 function cargarSkin(nombre) {
   if (cache[nombre] || !ARCHIVO[nombre]) return;
-  const s = { img: new Image(), img2: new Image(), img3: new Image(), img4: new Image(), img5: new Image(), img6: new Image(), img7: new Image() };
+  const s = { img: new Image(), img2: new Image(), img3: new Image(), img4: new Image(), img5: new Image(), img6: new Image(), img7: new Image(), img8: new Image() };
   s.img.src = DIR_HOJAS + ARCHIVO[nombre] + '.png';
   s.img2.src = DIR_HOJAS + ARCHIVO[nombre] + '2.png';
   // la 3 es la del PODER RASANTE (otro punto de vista). La skin del piloto tiene que existir
@@ -46,6 +46,7 @@ function cargarSkin(nombre) {
   if (!HORNO_VIEJO) s.img5.src = DIR_HOJAS + ARCHIVO[nombre] + '5.png';   // LA HOJA FINA (14/10: 13 x 5 poses)
   if (!HORNO_VIEJO) s.img6.src = DIR_HOJAS + ARCHIVO[nombre] + '6.png';   // EL TONEL EN VERTICAL (21/11)
   if (!HORNO_VIEJO) s.img7.src = DIR_HOJAS + ARCHIVO[nombre] + '7.png';   // EL TONEL DEL PODER RASANTE (27/11)
+  if (!HORNO_VIEJO) s.img8.src = DIR_HOJAS + ARCHIVO[nombre] + '8.png';   // EL TONEL DEL PASILLO (28/11)
   cache[nombre] = s;
 }
 
@@ -63,5 +64,5 @@ export function skinOf(nombre, pl) {
   if (!s || !lista(s.img)) return null;
   return { sheetImg: s.img, sheet2Img: lista(s.img2) ? s.img2 : null,
            sheet3Img: lista(s.img3) ? s.img3 : null, sheet4Img: lista(s.img4) ? s.img4 : null,
-           sheet5Img: lista(s.img5) ? s.img5 : null, sheet6Img: lista(s.img6) ? s.img6 : null, sheet7Img: lista(s.img7) ? s.img7 : null };
+           sheet5Img: lista(s.img5) ? s.img5 : null, sheet6Img: lista(s.img6) ? s.img6 : null, sheet7Img: lista(s.img7) ? s.img7 : null, sheet8Img: lista(s.img8) ? s.img8 : null };
 }

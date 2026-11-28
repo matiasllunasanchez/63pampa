@@ -24,7 +24,7 @@ const TOPE = 2;
 // …Y CONTADOS POR RENGLONES (23/11, el autor: "maximo un cartel de 2 lineas o 2 de una linea en la parte de arriba, para
 // que no se apilen y sea legible"): uno con segunda linea vale dos. Lo que sobra sale el mas viejo que no este sostenido
 const RENGLONES = 2;
-const renglones = c => (c.sub && !(c.glifos && c.glifos.length) && c.okF == null ? 2 : 1);
+const renglones = c => (c.sub && !(c.glifos && c.glifos.length) && c.okF == null && !c.espera ? 2 : 1);
 function recortar(v) {
   while (v.length > TOPE || (v.length > 1 && v.reduce((n, c) => n + renglones(c), 0) > RENGLONES)) {
     let i = v.length - 1;
@@ -55,8 +55,8 @@ export function cartelSostenido(id, on, txt, col, o, sub) {
   const v = carteles.vivos, ya = v.find(x => x.id === id);
   if (on) {
     // (sigue arriba, pero lo que dice puede cambiar mientras tanto: la consigna del tutorial cuenta)
-    if (ya) { ya.sostenido = true; ya.txt = txt; ya.col = col || null; ya.sub = sub || null; ya.glifos = (o && o.glifos) || null; ya.okF = o && o.okF != null ? o.okF : null; ya.prog = o && o.prog != null ? o.prog : null; return; }
-    v.unshift({ txt, col: col || null, sub: sub || null, alerta: !!(o && o.alerta), subCol: (o && o.subCol) || null, glifos: (o && o.glifos) || null, okF: o && o.okF != null ? o.okF : null, prog: o && o.prog != null ? o.prog : null, t0: -1, id, sostenido: true, y: null });
+    if (ya) { ya.sostenido = true; ya.txt = txt; ya.col = col || null; ya.sub = sub || null; ya.glifos = (o && o.glifos) || null; ya.okF = o && o.okF != null ? o.okF : null; ya.espera = !!(o && o.espera); ya.prog = o && o.prog != null ? o.prog : null; return; }
+    v.unshift({ txt, col: col || null, sub: sub || null, alerta: !!(o && o.alerta), subCol: (o && o.subCol) || null, glifos: (o && o.glifos) || null, okF: o && o.okF != null ? o.okF : null, espera: !!(o && o.espera), prog: o && o.prog != null ? o.prog : null, t0: -1, id, sostenido: true, y: null });
     recortar(v);
   } else if (ya && ya.sostenido) { ya.sostenido = false; ya.soltar = true; }
 }

@@ -25,7 +25,7 @@ import { ALBUM, ALBUM_KEY, ALBUM_CATS, ALBUM_AVION_S } from './data/album.js';
 import { descPlano } from './data/desc_iconos.js';
 import { perfilDe, puedeManiobra, capacidadesDe, frenaAlRas } from './data/perfiles.js';
 import * as frio from './systems/frio.js';
-import { ALTO, VERT_MODOS, SALITRE, FALLA_ALERTA, PENA_MUERTE, TEMPO_SUAVE } from './data/tuning.js';
+import { ALTO, VERT_MODOS, SALITRE, FALLA_ALERTA, PENA_MUERTE, TEMPO_SUAVE, TEMPO_MANO } from './data/tuning.js';
 import { BUSQ } from './data/busqueda.js';
 import { DMG_MODES } from './core/damage.js';
 import { L, T, getLang, setLang, applyChrome } from './core/i18n.js';
@@ -1994,7 +1994,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     /** El epilogo de la mision que se acaba de volar. */
     function irAlEpilogo() {
       // EL TUTORIAL no cuenta nada al final: la etapa queda tildada y se vuelve a su menu
-      if (libro && libro.tut) { libro.desde = 0; marcarEtapa(libro.k); if (tutorialHecho(TUTORIAL_ETAPAS.length)) albumDescubrir('cabina_a4'); pedirReintento(reintentarLibro, volverAlLibro); return; }   // (…con REINTENTAR, 23/11; terminada, se reintenta de cero)
+      if (libro && libro.tut) { libro.desde = 0; libro.hundio = false; marcarEtapa(libro.k); if (tutorialHecho(TUTORIAL_ETAPAS.length)) albumDescubrir('cabina_a4'); pedirReintento(reintentarLibro, volverAlLibro); return; }   // (…con REINTENTAR, 23/11; terminada, se reintenta de cero)
       // EL LIBRO DE VUELO cuenta lo que pasó SIEMPRE, y lo que pasó es de la salida en curso — no
       // depende de que la corrida haya llegado a armar su recuento.
       if (libro && curMission() && curMission().epi) { initStory(curMission().epi); setState('epilogue'); return; }
@@ -2136,8 +2136,20 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       }
     }
     function albumBack() { modeSel = MODES.indexOf('album'); setState('modeselect'); beep(400, 0.06, 'square', 0.05); }
-    function confirmMode() {
+    // EL AVISO DE TUTORIAL PENDIENTE (28/11, el autor: "que el juego avise con algun modal antes de entrar a otro modo que no
+    // sea tutorial si el jugador no paso las primeras 3 etapas"): HISTORIA y JUEGO RAPIDO lo piden; IR AL TUTORIAL (de
+    // entrada) o JUGAR IGUAL. Salta cada vez que se entra mientras falten — esa es la idea (render/menus.js drawAvisoTut)
+    let avisoTut = null;   // { m, sel } mientras esta abierto
+    const TUT_BASICO = 3;
+    const tutFaltan = () => [...Array(TUT_BASICO).keys()].filter(k => !etapaHecha(k));
+    function avisoTutElegir(sel) {
+      const a = avisoTut; avisoTut = null; if (!a) return;
+      if (sel === 0) { modeSel = MODES.indexOf('tutorial'); confirmMode(); }
+      else { modeSel = MODES.indexOf(a.m); confirmMode(true); }
+    }
+    function confirmMode(igual = false) {
       const m = MODES[modeSel];
+      if (!igual && !DEV && (m === 'campaign' || m === 'quick') && tutFaltan().length) { avisoTut = { m, sel: 0 }; beep(300, 0.1, 'square', 0.05); return; }
       // HISTORIA ya no arranca directo: pasa por su submenu (CONTINUAR / campañas)
       if (m === 'tutorial') { campIr('tutorial'); setState('campmenu'); beep(600, 0.08, 'square', 0.05); }
       else if (m === 'campaign') { campIr('raiz'); setState('campmenu'); beep(600, 0.08, 'square', 0.05); }
@@ -3007,13 +3019,16 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     /** UNA ETAPA DEL TUTORIAL: sin contexto ni eleccion — despega derecho, TERO solo en el A-4B. */
     /** `desde` (25/11, el autor: "si perdes contra un Harrier tenes que empezarlo todo otra vez; deberias empezar por la parte
      *  donde moriste"): el paso desde el que se retoma — ya en el aire, sin repetir el despegue ni lo anterior. */
-    function abrirTutorial(k, desde = 0) {
+    function abrirTutorial(k, desde = 0, hundio = false) {
       if (!TUTORIAL_ETAPAS[k]) return;
       // (27/11, el autor: "mori en el escape y al reiniciar no hay enemigos"): lo que viene DESPUES de la suelta (el escape, la
       // nafta, la Chancha) necesita el buque hundido y la fase de escape; la corrida nueva arranca sin eso. Se retoma desde el
       // paso del buque, que ya arranca cerca (ver mas abajo)
+      // (28/11, el autor: "si ya bombardee al barco y salio bien, y me matan escapando, que reinicie en escapar, no el
+      // bombardeo"): con el buque ya hundido (`hundio`) se retoma donde se murio, del otro lado del buque (mas abajo)
+      let trasBuque = 0;
       { const ps = TUTORIAL_ETAPAS[k].pasos || [], kb = ps.findIndex(p => p.cuando && p.cuando.faltan != null);
-        if (kb >= 0 && desde > kb) desde = kb; }
+        if (kb >= 0 && desde > kb) { if (hundio) trasBuque = desde - kb; else desde = kb; } }
       libro = { k, av: null, tut: true, desde };
       gameMode = 'cycle'; S.test = false;
       // LA ETAPA 4 (20/11) se vuela sobre LAS ISLAS; las otras, en el pasillo (y apagan las islas que hubiera dejado PRUEBAS)
@@ -3030,6 +3045,13 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       // hacer"): si el paso donde se retoma espera el buque (`cuando.faltan`), se arranca casi ahi — no a 9 km de vuelo vacio
       { const pd = (TUTORIAL_ETAPAS[k].pasos || [])[desde], q = pd && pd.cuando;
         if (desde > 0 && q && q.faltan != null && objectiveDist > 0) run.dist = Math.max(run.dist, objectiveDist * (1 - q.faltan) - 250); }
+      // …EL BUQUE YA HUNDIDO: la vuelta, pasado el buque, con sus enemigos (la fase `vuelta`). En el escape mismo, recien
+      // pasado; si se murio despues (la nafta, la Chancha), ya lejos, en el mar calmo
+      if (trasBuque && objectiveDist > 0) {
+        blancoSys.terminarEscape(); run.climaxHecho = 1;
+        run.dist = trasBuque > 1 ? objectiveDist * 1.36 : objectiveDist + 1;
+        run.nextSpawn = 320; run.nextBomb = 260;
+      }
       // LA ETAPA 4 SALE DE PUERTO ARGENTINO SIN SECUENCIA (25/11): ya en el aire, a la altura de salida sobre la cabecera de
       // la BAM MALVINAS y con el tren abajo, que se guarda solo — como si recien hubiera levantado. Ahi reaparece tambien
       if (TUTORIAL_ETAPAS[k].desdePuerto && cfg.start === 'air') {
@@ -3721,7 +3743,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     function reintentarLibro() {
       const k = libro.k, av = libro.av, tut = !!libro.tut;
       paused = false; soltarMision();
-      if (tut) { abrirTutorial(k, libro.desde || 0); return; }
+      if (tut) { abrirTutorial(k, libro.desde || 0, !!libro.hundio); return; }
       if (!prepararLibro(k)) return;
       libroAvSel = av || 0;
       libroDespegar();
@@ -5251,12 +5273,14 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
 
     initInput(cv, {
       bloqueado: arranqueActivo,   // el arranque del fichin se queda con el mando (render/arranque.js)
-      modeNav: dir => { modeSel = (modeSel + dir + MODES.length) % MODES.length; beep(520, 0.05, 'square', 0.04); },
+      modeNav: dir => { if (avisoTut) { avisoTut.sel = 1 - avisoTut.sel; beep(520, 0.05, 'square', 0.04); return; } modeSel = (modeSel + dir + MODES.length) % MODES.length; beep(520, 0.05, 'square', 0.04); },
       albumNav, albumBack, albumCat, albumToque,
-      confirm: () => confirmMode(),
+      confirm: () => (avisoTut ? avisoTutElegir(avisoTut.sel) : confirmMode()),
+      modeBack: () => { if (avisoTut) { avisoTut = null; beep(400, 0.06, 'square', 0.05); } },
       // el tap y el menu estan los dos en coordenadas de MUNDO (480x270), asi que no hay
       // conversion. La geometria sale de menus.MODE_ROWS, la misma que usa el dibujo.
-      modeSelect: py => {
+      modeSelect: (py, pxT) => {
+        if (avisoTut) { const i = menus.AVISO_TUT_HIT.findIndex(b => py >= b.y && py < b.y + b.h && (pxT == null || (pxT >= b.x && pxT < b.x + b.w))); if (i >= 0) avisoTutElegir(i); return; }
         // (16/10: las filas son compactas y la marcada se despliega — el rango de cada una lo anota el dibujo)
         const row = menus.MODE_HIT.findIndex(h => py >= h.a && py < h.b);
         if (row >= 0 && row < MODES.length) { modeSel = row; confirmMode(); }
@@ -5265,6 +5289,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       // donde se vino — mandarlo al selector principal obligaria a bajar el mismo escalon otra vez.
       // Desde cualquier otro lado (historia, submenu de campaña, modo camara) va al selector.
       escToMenu: () => {
+        if (avisoTut) { avisoTut = null; beep(400, 0.06, 'square', 0.05); return; }
         // en PRUEBAS la salida es el CATALOGO, no el menu principal: el modo es elegir momento
         // tras momento, y hacerte volver a entrar por la puerta cada vez lo vuelve inutilizable.
         if (S.test) { salirTest(); beep(400, 0.06, 'square', 0.05); return; }
@@ -6465,6 +6490,8 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
 
     function die(cause) {
       if (libro && libro.tut) libro.desde = tutSys.estado().paso;   // (25/11: REINTENTAR retoma el tutorial en este paso)
+      // (28/11: …y si el buque ya cayo, el reintento retoma el ESCAPE sin volver a bombardear — ver abrirTutorial)
+      if (libro && libro.tut) libro.hundio = !!run.climaxHecho || blancoSys.escapando() || !!blancoSys.estado().hundido;
       setState('dead'); deathCause = cause; deathT = 0; retrySel = 0;   // (REINTENTAR arranca siempre en SI)
       // …y POR QUE: la bomba errada se explica por su ultimo veredicto sobre el buque
       deathPorque = derrota(cause, blancoSys.estado().res, blancoSys.estado().bomba);
@@ -6830,7 +6857,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       }
       for (const o of obstacles) {
         // LA RAFAGA DEL GLOBO (26/11): pasando cerca de un globo con viento, el avion tambien se va para ese lado
-        if (o.viento && !o.done && S.state === 'play' && Math.abs(o.z - PZ) < 22) plane.x += o.viento * TUT_RAFAGA * dt;
+        if (o.viento && !o.done && S.state === 'play' && Math.abs(o.z - PZ) < 22) plane.x += o.viento * TUT_RAFAGA * (0.4 + 0.6 * (o.racha ?? 0.5)) * dt;
         if (o.practica && !o._tutRoto && o.hp <= 0) { o._tutRoto = true; tutRotos++; }
         if (!o._tutPaso && o.z < PZ - 3) {
           o._tutPaso = true;
@@ -9581,7 +9608,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       // PORTADA y MODOS van en coordenadas NATIVAS (fuera del scale): mas pixeles por letra.
       // El fondo (drawPpalBg) si va escalado — es la grilla de diseño y cubre toda la pantalla.
       if (S.state === 'title') menus.drawTitle({ t: run.t });
-      if (S.state === 'modeselect') menus.drawModeSelect({ modeSel, t: run.t, albumNuevos: albumNuevos.size });
+      if (S.state === 'modeselect') { menus.drawModeSelect({ modeSel, t: run.t, albumNuevos: albumNuevos.size }); if (avisoTut) menus.drawAvisoTut({ sel: avisoTut.sel, faltan: tutFaltan(), t: performance.now() / 1000 }); }
       if (S.state === 'album') menus.drawAlbum({ entradas: albumLista(), cat: albumCatI, cats: ALBUM_CATS, todas: ALBUM, vistos: TODO ? albumTodo : albumVistos, nuevos: albumNuevos, sel: albumSel, t: run.t, lee: leeDe, planes: PLANES, joy: padActivo(), padTxt: padActivo() ? padTexto : null });
       // submenu de HISTORIA y lista de partidas: nativas como el selector de modos (puro texto)
       if (S.state === 'campmenu') menus.drawCampMenu({ sel: campSel, rows: campRows(), t: run.t, vista: campVista, dT: deathT, rT: retryT, diaFecha: campVista === 'dia' ? (diasLibro()[campDia] || {}).fecha : null });
@@ -10112,7 +10139,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     if (typeof window !== 'undefined') window.__escSin = v => { escoltaSinAmenazas = v !== 0; return escoltaSinAmenazas; };
     // sonda: donde va el tutorial (el fixture la lee para saber que hacer)
     // SONDA (21/11): abrir una etapa del tutorial (0..), como desde el menu
-    if (typeof window !== 'undefined') window.__tutorial = (k, desde) => { abrirTutorial(k | 0, desde | 0); return S.state; };   // (desde: el paso, 27/11)
+    if (typeof window !== 'undefined') window.__tutorial = (k, desde, hundio) => { abrirTutorial(k | 0, desde | 0, !!hundio); return S.state; };   // (desde: el paso, 27/11)
     if (typeof window !== 'undefined') window.__tutdbg = () => JSON.stringify(Object.assign({ st: S.state, dlg: dlgPausa,
       alt: +plane.y.toFixed(1), x: +plane.x.toFixed(1), pasados: tutPasados, rotos: tutRotos, over: !!run.overheat,
       blanco: (() => { let b = null; for (const o of obstacles) if (o.practica && !o.done && o.hp > 0 && o.z > PZ + 4 && (!b || o.z < b.z)) b = o;
@@ -10896,13 +10923,15 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
         // cumplida, la primera mitad del tilde los mandos en verde; la segunda, el check
         // (…"un poco mas transicional, no tan duro": `okF` 1→0 a lo largo del tilde, y hud.js funde mando → verde → check)
         const okF = tc && tc.hecho ? tc.ok : null;
+        // (28/11: la espera de la Chancha va con RELOJITO y el borde cargando, sin mandos — render/hud.js)
+        const espera = !!tc && tc.clave === 'tutC_chanchaEspera';
         const gl = tc && tc.teclas && tc.teclas.length
           ? tc.teclas.flatMap((id, k) => [...(k ? [{ k: 'sep' }] : []), ...glifosDe(pad ? padTexto(T('ctrl' + id + 'P')) : T('ctrl' + id + 'K'), pad)]) : null;
         // (21/11, el autor: "el texto BIEN es innecesario: un icono de CHECK a la izquierda del texto")
         const sub = !tc || tc.hecho ? null : tc.prog == null ? null
           : Math.floor(tc.prog) + ' / ' + tc.n + (tc.segs ? ' ' + T('tutSegs') : '');
         // (21/11, el autor: "el cartel de PRACTICA LIBRE no tiene que quedar para siempre: se va a los 5 s")
-        cartelSostenido('tut', !!tc && !(tutSys.libre() && tc.tp > 5) && (S.state === 'play' || S.state === 'landing' || (S.state === 'takeoff' && !!carrera)) && !dlgPausa && !paused, tc ? T(tc.clave, { n: tc.n }) : '', tc && tc.hecho ? '#8fd16a' : P.accent, { glifos: gl, okF }, sub); }
+        cartelSostenido('tut', !!tc && !(tutSys.libre() && tc.tp > 5) && (S.state === 'play' || S.state === 'landing' || (S.state === 'takeoff' && !!carrera)) && !dlgPausa && !paused, tc ? T(tc.clave, { n: tc.n }) : '', tc && tc.hecho ? '#8fd16a' : P.accent, { glifos: espera ? null : gl, okF, espera }, sub); }
       // ¡PELIGRO! BAJA ALTURA ARRIBA, APAGADO PARA PROBAR (19/11, el autor: "por ahora quitemos el cartel de peligro
       // baja altura arriba y dejemos solo el que sale de cada control (comentemoslo, no lo borremos)"). Queda el del
       // altimetro (render/hud.js `avisoSostenido('alt', …)`). Para volver: descomentar la linea de abajo.
@@ -11013,7 +11042,9 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       // tiempo es el doble de lento"): en el LENTO el avion va, en segundos de verdad, IGUAL que en el suave — la
       // velocidad de costado Y la respuesta al mando (`tempoRel`, systems/flight.js). Antes iba al ~80 % (2,8× con tope 3)
       run.tempoRel = tempo.active() ? TEMPO_SUAVE / tempo.scale() : 1;
-      run.tempoMano = tempo.active() ? Math.pow(1 / TEMPO_SUAVE, 0.6) * run.tempoRel : 1;
+      // (28/11): y de COSTADO va MAS RAPIDO que sin momentum —TEMPO_MANO por nivel, en segundos de verdad— y mas en el 2
+      run.tempoNivel = tempo.nivelFase();
+      run.tempoMano = tempo.active() ? TEMPO_MANO[run.tempoNivel] / tempo.scale() : 1;
       // LA CHANCHA (SPEC_PODER_CHANCHA) va ACA y no adentro de update(): con el dt del MUNDO —el
       // ETA es tiempo de mision, asi que pedirla en camara lenta tiene que tardar lo mismo en
       // tiempo de juego— y en TODOS los estados, que es lo que le permite despedirse sola cuando

@@ -61,11 +61,11 @@ SOLO_BASE = lambda clave: clave.startswith('var_')
 if os.environ.get('CLAVES'):
     _q = os.environ['CLAVES'].split(',')
     DESTINO = {k: v for k, v in DESTINO.items() if k in _q}
-CAPAS = ('tanques_ala', 'bombas_ala', 'tanque_centro', 'bomba_centro')
+CAPAS = ('tanques_ala', 'bombas_ala', 'tanque_centro', 'bomba_centro', 'bomba_ala_der')   # + una bomba en un ala sola (28/11)
 CAPAS_EXTRA = {'dagger': ('bombas_ext',),   # el ala media de la «configuracion India» (12/10)
                'supere': ('exocet', 'tanque_babor')}   # el Exocet y el tanque del 4 de mayo (14/10)
 # las capas de UN SOLO LADO no se simetrizan: la simetria copiaria el Exocet bajo el ala izquierda
-ASIMETRICAS = ('exocet', 'tanque_babor')
+ASIMETRICAS = ('exocet', 'tanque_babor', 'bomba_ala_der')
 NUEVAS = ('hercules-bombardero', 'learjet-35a', 'cessna-citation', 'swearingen-merlin', 'mitsubishi-mu2', 'aerostar-601',
           'turbo-commander', 'ia50-guarani', 'ia58-pucara', 'mb-339a', 'sp2h-neptune') + ('ch47c-chinook-faa', 'ch47c-chinook-ejercito', 'uh-1h', 'bell-212', 'sa330-puma-ejercito', 'sa330-puma-prefectura', 'a109-hirundo', 't34c-turbo-mentor', 'sc7-skyvan')
 PX = {'herc': 2, 'neptune': 2, 'guarani': 2, 'chinook_faa': 2, 'chinook_ej': 2, 'skyvan': 2}   # las claves horneadas al doble de resolucion (hornear_todo.py)   # las que nacieron en Blender: three.js nunca las horneo, no hay que archivar
@@ -88,8 +88,11 @@ VISTAS = {  # vista -> (filas, lado del cuadro, sufijo, simetrizar)
     # EL TONEL DEL PODER RASANTE (27/11, hornear.py --vista rastonel): la vuelta entera sobre su eje desde la camara de la
     # hoja 3, cada 15° (24 columnas), cuadro de 168. Sin simetria ni anclas propias, como la hoja 6. sheet7.png
     'rastonel': (1, 168, '7', False),
+    # EL TONEL DEL PASILLO (28/11, hornear.py --vista tonelp): la vuelta entera sobre su eje desde la camara del pasillo, cada
+    # 15° (24 columnas), cuadro de 84 como la base. Sin simetria. sheet8.png
+    'tonelp': (1, 84, '8', False),
 }
-COLS_DE = {'fino': 13, 'empinada': 13, 'cobra': 13, 'ras': 25, 'tonelv': 24, 'rastonel': 24}   # (piruetas y poder desde el 15/10); la base: 9
+COLS_DE = {'fino': 13, 'empinada': 13, 'cobra': 13, 'ras': 25, 'tonelv': 24, 'rastonel': 24, 'tonelp': 24}   # (piruetas y poder desde el 15/10); la base: 9
 # `VISTAS=cobra .venv-art/bin/python3 armar_juego.py`: arma SOLO esas vistas (las anclas de las otras
 # se leen de lo que ya escribio la ultima armada completa — ver escribir_anclas)
 if os.environ.get('VISTAS'): VISTAS = {k: v for k, v in VISTAS.items() if k in os.environ['VISTAS'].split(',')}

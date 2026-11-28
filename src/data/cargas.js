@@ -21,6 +21,10 @@ export const CARGAS = [
   { id: 'dos_bombas',    ala: 'bomba',  centro: null,     es: '2 BOMBAS',          en: '2 BOMBS' },
   { id: 'bombas_tanque', ala: 'bomba',  centro: 'tanque', es: '2 BOMBAS + TANQUE', en: '2 BOMBS + TANK' },
   { id: 'tanque',        ala: null,     centro: 'tanque', es: '1 TANQUE',          en: '1 TANK' },
+  // UNA BOMBA EN UN ALA SOLA (28/11, el autor: "las configuraciones puede ser una bomba en el centro, o en un ala o en
+  // ambas, o las 3"): la de estribor, en su capa propia (`der`). Y con la del centro, dos.
+  { id: 'bomba_ala',     ala: null,     centro: null,     der: 'bomba', es: '1 BOMBA EN EL ALA', en: '1 WING BOMB' },
+  { id: 'bomba_ala_centro', ala: null,  centro: 'bomba',  der: 'bomba', es: '2 BOMBAS: ALA Y CENTRO', en: '2 BOMBS: WING + CENTER' },
   // LA «CONFIGURACION INDIA» DEL DAGGER (12/10, el autor: "llevaban 3 tanques y bombas en un mismo
   // espacio"): los tanques en el ala interna y en la panza, y las dos bombas de 250 kg en el ala MEDIA,
   // al lado de los tanques, cada una en su soporte. Es el TERCER punto (`ext`, el par del ala media),
@@ -62,7 +66,10 @@ export const CARGA_BASE = 'tanques_bomba';
 /** LAS QUE SE ELIGEN EN EL HANGAR (PLAN_NAFTA_ALCANCE N7), en el orden de la pantalla. Son las tres
  *  configuraciones reales que trajo el autor: "3 bombas, o solo una bomba sin tanques, o solo una
  *  bomba con 2 tanques". Las tres llevan la bomba del centro, asi que la del buque nunca falta. */
-export const CARGAS_ELEGIBLES = ['tanques_bomba', 'tres_bombas', 'bomba'];
+export const CARGAS_ELEGIBLES = ['tanques_bomba', 'tres_bombas', 'bomba', 'bomba_ala_centro'];   // (+ ala y centro, 28/11)
+// (28/11, el autor: "una bomba en el centro, o en un ala, o en ambas, o las 3") — las de bombas, de una a tres. Fuera de
+// un buque se cuelgan tal cual; contra un buque la del centro se fuerza (conBombaCentral): un ala sola pasa a ala y centro
+export const CARGAS_BOMBAS = ['bomba', 'bomba_ala', 'dos_bombas', 'tres_bombas'];
 
 /** DESDE QUE MISION DE CAMPAÑA se elige (indice: 2 = M3, decision del autor 24/9). Antes sale la
  *  BASE: en M1 no hay bombas propias y en M2 el objetivo se revienta a cañon. */
@@ -70,7 +77,7 @@ export const CARGA_ELEGIBLE_DESDE = 2;
 
 /** Las cuatro capas horneadas, en el orden en que se pintan (primero lo del ala, despues lo del
  *  centro: el pilon central cuelga del fuselaje y queda por delante de las alas). */
-export const CAPAS_CARGA = ['carga_tanques_ala', 'carga_bombas_ala', 'carga_tanque_centro', 'carga_bomba_centro'];
+export const CAPAS_CARGA = ['carga_tanques_ala', 'carga_bombas_ala', 'carga_bomba_ala_der', 'carga_tanque_centro', 'carga_bomba_centro'];
 /** Las capas que solo hornea un avion (tools/blender/hornear_todo.py, CAPAS_EXTRA): el ala media del Dagger. */
 export const CAPAS_EXTRA = { dagger: ['carga_bombas_ext'], supere: ['carga_tanque_babor', 'carga_exocet'] };
 /** Los aviones que NO tienen los pilones de los cazas: solo cuelgan sus capas propias (el Hercules). */
@@ -91,6 +98,7 @@ export const cargaDe = id => CARGAS.find(c => c.id === id) || CARGAS.find(c => c
 export function capasDe(id) {
   const c = cargaDe(id), out = [];
   if (c.ala) out.push(c.ala === 'tanque' ? 'carga_tanques_ala' : 'carga_bombas_ala');
+  if (c.der === 'bomba') out.push('carga_bomba_ala_der');   // una bomba en el ala de estribor sola (28/11)
   if (c.ext === 'bomba') out.push('carga_bombas_ext');   // el ala media va despues del ala, antes del centro
   if (c.babor === 'tanque') out.push('carga_tanque_babor');   // la carga del Super Etendard (un ala cada una)
   if (c.exocet) out.push('carga_exocet');
@@ -100,7 +108,7 @@ export function capasDe(id) {
 }
 
 /** Cuantas bombas lleva la carga `id`: el par de ala cuenta dos. */
-export const bombasDe = id => { const c = cargaDe(id); if (c.bombasN) return c.bombasN; return (c.ala === 'bomba' ? 2 : 0) + (c.ext === 'bomba' ? 2 : 0) + (c.centro === 'bomba' ? 1 : 0); };
+export const bombasDe = id => { const c = cargaDe(id); if (c.bombasN) return c.bombasN; return (c.ala === 'bomba' ? 2 : 0) + (c.der === 'bomba' ? 1 : 0) + (c.ext === 'bomba' ? 2 : 0) + (c.centro === 'bomba' ? 1 : 0); };
 /** Cuantos tanques lleva la carga `id`. */
 export const tanquesDe = id => { const c = cargaDe(id); return (c.ala === 'tanque' ? 2 : 0) + (c.babor === 'tanque' ? 1 : 0) + (c.centro === 'tanque' ? 1 : 0); };
 
@@ -118,6 +126,6 @@ export function conBombaCentral(id) {
   if (c.exocet) return c.id;
   // …Y EL HERCULES lleva las del buque en sus racks (`buqueN`)
   if (c.herc) return c.id;
-  const x = CARGAS.find(k => k.ala === c.ala && k.centro === 'bomba');
+  const x = CARGAS.find(k => k.ala === c.ala && (k.der || null) === (c.der || null) && k.centro === 'bomba');
   return x ? x.id : CARGA_BASE;
 }

@@ -238,7 +238,14 @@ export function collisionSystem(dt) {
     // (los blancos de PRACTICA del tutorial se mueven siempre: el tutorial no lleva la llave — 26/11, "los globos no se mueven")
     if (cfg.enemyMove || o.practica) {
       // (el globo con RAFAGA del tutorial: tirado siempre para el lado del viento, a rachas)
-      if (o.viento) o.x = o.xa + o.viento * o.mvA * (0.55 + 0.45 * Math.sin(run.t * o.mvW * 2.2 + o.ph));
+      // (28/11, "el efecto viento es horrible, hacelo mas fluido"): la racha es una envolvente LENTA (dos senos de
+      // periodo ~5 s y ~8 s) y el globo la sigue con inercia — deriva y vuelve, nunca da tirones. o.racha (0..1) la
+      // leen el dibujo (firuletes) y el empuje al avion
+      if (o.viento) {
+        const g = 0.5 + 0.32 * Math.sin(run.t * o.mvW * 1.25 + o.ph) + 0.18 * Math.sin(run.t * o.mvW * 0.77 + o.ph * 2.3);
+        o.racha = o.racha === undefined ? g : o.racha + (g - o.racha) * Math.min(1, dt * 1.6);
+        o.x = o.xa + o.viento * o.mvA * (0.25 + 0.75 * o.racha);
+      }
       else if (o.mvA) o.x = o.xa + Math.sin(run.t * o.mvW + o.ph) * o.mvA;   // oscila alrededor del ancla
       if (o.home && o.z > PZ + 10) {
         // el caza corrige el ANCLA hacia tu carril (tope o.home u/s). El tejido sinusoidal va

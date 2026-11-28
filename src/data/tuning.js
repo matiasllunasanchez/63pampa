@@ -584,6 +584,13 @@ export const CH_SALIDA = 2.6;    // s que tarda en irse por arriba una vez que t
 export const TEMPO_SCALE = 0.175;   // el mundo a ~1/6: el lento de verdad
 // EL PRIMER NIVEL (21/11, systems/tempo.js): mas suave que el de siempre; el segundo toque baja a TEMPO_SCALE
 export const TEMPO_SUAVE = 0.3;
+// EL AVION GANA AL TIEMPO, por nivel (28/11, el autor: "en el momentum 1 el avion solo debe moverse mas rapido… y el
+// nivel 2 mas todavia"): la velocidad de COSTADO del avion en segundos de verdad, contra la normal. El mundo va lento;
+// el avion, mas rapido que sin momentum. (game.js run.tempoMano, systems/vuelo.js)
+export const TEMPO_MANO = [1, 1.25, 1.55];
+// LA ESTELA ESTROBOSCOPICA del avion con momentum (render/plane.js): copias que quedan donde estuvo, cada PASO s de
+// reloj de pared, N por nivel, con alfa que se apaga
+export const TEMPO_ESTELA = { PASO: [0, 0.055, 0.045], N: [0, 3, 5], ALFA: [0, 0.32, 0.4] };
 // MOMENTUM SE CARGA CON TIEMPO, NO CON PUNTOS (pedido del autor, 26/9/2026): "tiene que ser por
 // tiempo de casteo, y mejorar con cada mejora — tiene que tener un tiempo de casteo, no por puntos".
 //

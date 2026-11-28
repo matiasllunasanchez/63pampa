@@ -2455,3 +2455,33 @@ function drawAlbumDetalle(e, visto, w) {
   ctx.fillStyle = '#b9a77e'; ctx.font = cartaFontChica();
   for (const l of lineasDe(L.historia, ancho)) { if (yy > y + ph - 4) break; ctx.fillText(l, x + pad, yy); yy += 9; }
 }
+
+// EL AVISO DE TUTORIAL PENDIENTE (28/11, el autor: "que el juego rompa las bolas o avise con algun modal antes de entrar
+// a otro modo que no sea tutorial si el jugador no paso las primeras 3 etapas"): sobre el menu de modos, una caja con
+// las etapas que faltan y dos botones — IR AL TUTORIAL (el marcado de entrada) o JUGAR IGUAL. game.js `avisoTut`.
+export const AVISO_TUT_HIT = [];   // [{ x, y, w, h }] de cada boton, para el tap
+export function drawAvisoTut({ sel, faltan, t }) {
+  ctx.fillStyle = 'rgba(4,7,10,0.72)'; ctx.fillRect(0, 0, NW, NH);
+  const w = 300, h = 120, x = Math.round((NW - w) / 2), y = Math.round((NH - h) / 2);
+  ctx.fillStyle = '#0d1418'; ctx.fillRect(x, y, w, h);
+  const late = 0.6 + 0.4 * Math.sin(t * 4);
+  ctx.globalAlpha = late; ctx.fillStyle = P.warn; ctx.fillRect(x, y, w, 2); ctx.globalAlpha = 1;
+  ctx.strokeStyle = P.warn; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = P.warn; ctx.font = menuFont(14); ctx.fillText(T('avisoTutTitulo'), NW / 2, y + 26);
+  ctx.fillStyle = P.ink; ctx.font = descFont(9);
+  ctx.fillText(T('avisoTutTexto'), NW / 2, y + 46);
+  ctx.fillStyle = P.dim || P.ink; ctx.font = filaFont(8);
+  ctx.fillText(T('avisoTutFaltan', { n: faltan.map(k => k + 1).join(' · ') }), NW / 2, y + 62);
+  AVISO_TUT_HIT.length = 0;
+  const bw = 118, bh = 22, by = y + h - bh - 12;
+  ['avisoTutIr', 'avisoTutIgual'].forEach((id, i) => {
+    const bx = Math.round(NW / 2 + (i ? 6 : -6 - bw)), on = sel === i;
+    ctx.fillStyle = on ? (i ? P.dim || '#3a4650' : P.accent) : '#18222a'; ctx.fillRect(bx, by, bw, bh);
+    ctx.strokeStyle = on ? P.ink : '#3a4650'; ctx.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
+    ctx.fillStyle = on ? '#0d1216' : P.ink; ctx.font = menuFont(10);
+    ctx.fillText(T(id), bx + bw / 2, by + 15);
+    AVISO_TUT_HIT.push({ x: bx, y: by, w: bw, h: bh });
+  });
+  ctx.textAlign = 'left';
+}

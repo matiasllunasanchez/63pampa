@@ -38,6 +38,8 @@ PIEZAS_CAPA = {'tanques_ala': ('tanques_ala', 'pilon_ala'), 'bombas_ala': ('bomb
                'tanque_centro': ('tanque_centro', 'pilon_centro'), 'bomba_centro': ('bomba_centro', 'pilon_centro'),
                # EL ALA MEDIA del Dagger (12/10, «configuracion India»): las bombas al lado de los tanques
                'bombas_ext': ('bombas_ext', 'pilon_ext'),
+               # UNA BOMBA EN UN ALA SOLA (28/11): la de estribor con su pilon
+               'bomba_ala_der': ('bomba_ala_der', 'pilon_ala_der'),
                # LA CARGA DEL 4 DE MAYO del Super Etendard (14/10): el Exocet a estribor, el tanque a babor
                'exocet': ('exocet', 'pilon_exocet'), 'tanque_babor': ('tanque_babor', 'pilon_babor'),
                # EL TREN (9/10): sin oclusor — el juego lo dibuja DEBAJO del avion y lo sube al recogerlo,
@@ -107,6 +109,13 @@ if VISTA == 'cobra':
 # compensaciones (RAS_PITCH/RAS_ROLL), cada 15° (24 columnas, una fila). Columna c = rolido c*15° en el sentido de
 # [E], como la hoja 6. El juego la dibuja con la escala de la hoja 3.
 if VISTA == 'rastonel':
+    PITCHES = [0]
+    ANGLES = [-t for t in range(0, 360, 15)]
+# `--vista tonelp`: LA HOJA 8 (sheet8.png), EL TONEL DEL PASILLO (28/11, el autor: "el avion da vuelta y debajo en el centro
+# NO TIENE LA BOMBA"): el tonel del pasillo giraba la imagen en la pantalla, y asi nunca se le ve la panza ni lo que
+# cuelga. Es la vuelta entera sobre su eje desde la camara del pasillo (la de la hoja base, sin compensaciones), cada 15°
+# (24 columnas, una fila). Columna c = rolido c*15° en el sentido de [E], como las hojas 6 y 7.
+if VISTA == 'tonelp':
     PITCHES = [0]
     ANGLES = [-t for t in range(0, 360, 15)]
 if VISTA == 'tonelv':

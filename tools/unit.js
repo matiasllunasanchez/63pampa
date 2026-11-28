@@ -3164,7 +3164,8 @@ test('chapitas: el sistema gasta cargas, engancha a los de radar y de calor, y a
 test('hangar: las cargas elegibles existen, llevan la bomba del buque y tienen sus textos', async () => {
   const { CARGAS_ELEGIBLES, CARGA_ELEGIBLE_DESDE, CARGA_BASE, cargaDe, CARGAS } = await import('../src/data/cargas.js');
   const { STRINGS } = await import('../src/data/strings.js');
-  assert.deepEqual(CARGAS_ELEGIBLES, ['tanques_bomba', 'tres_bombas', 'bomba'], 'las tres del autor');
+  // (28/11, el autor: "una bomba en el centro, o en un ala o en ambas, o las 3") + ala y centro
+  assert.deepEqual(CARGAS_ELEGIBLES, ['tanques_bomba', 'tres_bombas', 'bomba', 'bomba_ala_centro'], 'las del autor');
   assert.equal(CARGAS_ELEGIBLES[0], CARGA_BASE, 'la base primero: es donde arranca el cursor');
   assert.equal(CARGA_ELEGIBLE_DESDE, 2, 'desde M3');
   for (const id of CARGAS_ELEGIBLES) {

@@ -22,12 +22,12 @@ const BORDE = '#7f9099', TINTA = '#1c2226';
 //   k: 'gat' gatillo · 'bum' bomper · 'cara' boton de color · 'stick' · 'cruz' cruceta · 'menu' START
 const PAD = [
   { k: 'gat', t: 'LT', x: 30, y: 40, ac: ['Mant'] },
-  { k: 'bum', t: 'LB', x: 30, y: 51, ac: [] },   // (27/11: LB ya no suelta el secundario)
+  { k: 'bum', t: 'LB', x: 30, y: 51, ac: ['Tempo'] },   // (28/11: LB = momentum)
   { k: 'stick', t: 'L', x: 30, y: 66, dirs: 'udlr', ac: ['Fly', 'Gas', 'Dive'], l3: true },
   { k: 'cruz', x: 30, y: 92, ac: ['Secund', 'Chancha', 'Eyecta'] },
   { k: 'menu', t: 'START', x: 160, y: 40, ac: ['Pause'], centro: true },
   { k: 'gat', t: 'RT', x: 232, y: 40, ac: ['Boost'] },
-  { k: 'bum', t: 'RB', x: 232, y: 51, ac: ['Tempo'] },
+  { k: 'bum', t: 'RB', x: 232, y: 51, ac: [] },   // (28/11: RB sin uso por ahora)
   { k: 'cara', t: 'Y', c: '#f2c230', x: 232, y: 62, ac: ['Radar'] },
   { k: 'cara', t: 'B', c: '#e8463a', x: 232, y: 71, ac: ['Chapitas'] },
   { k: 'cara', t: 'X', c: '#3a8ee8', x: 232, y: 80, ac: ['Msl'] },
@@ -240,7 +240,7 @@ IMG_MANDO.src = '../assets/ui/mando_xbox.png';
 const MI = { s: 0.095, y: 37 };   // escala del PNG en la lamina (320x180) y su borde de arriba; se centra a lo ancho
 const PUNTAS = [
   { n: 'LT', px: 122, py: 72, al: 'izq', ac: ['Mant'] },                       // LT: mantener la altura (22/11)
-  { n: 'LB', px: 53, py: 163, al: 'izq', ac: [] },                            // LB (27/11: ya no suelta el secundario)
+  { n: 'LB', px: 53, py: 163, al: 'izq', ac: ['Tempo'] },                     // LB (28/11: momentum)
   // (23/11, el autor: "reduzcamos el ESQUIVAR y todo el resto solo por DIRECCION DE VUELO"): un renglon
   // (23/11, el autor: "el texto de los botones se esta superponiendo, el de las direcciones y cortar rasante"): el bloque
   // de dos renglones del stick sube y los de la cruceta bajan, para que las placas no se pisen
@@ -250,7 +250,7 @@ const PUNTAS = [
   { n: 'BACK', px: 527, py: 45, al: 'arr', ac: ['Cam'], dx: -14 },                // BACK / SELECT (23/11: la camara)
   { n: 'START', px: 733, py: 45, al: 'arr', ac: ['Pause'], dx: 6 },                      // START
   { n: 'RT', px: 1138, py: 76, al: 'der', ac: ['Boost'] },                     // RT
-  { n: 'RB', px: 1186, py: 158, al: 'der', ac: ['Tempo'] },                    // RB (23/11: momentum)
+  { n: 'RB', px: 1186, py: 158, al: 'der', ac: [] },                          // RB (28/11: sin uso por ahora)
   { n: 'Y', px: 1176, py: 237, al: 'der', ac: ['Especial'] },                 // Y (23/11: el radar; el autor: "la Y seria ACTIVAR ESPECIAL (si tiene)")
   { n: 'B', px: 1250, py: 295, al: 'der', ac: ['Chapitas'] },                 // B
   { n: 'X', px: 1253, py: 355, al: 'der', ac: ['Msl'] },                      // X (23/11: soltar secundaria)

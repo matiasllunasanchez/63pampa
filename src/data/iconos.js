@@ -195,13 +195,15 @@ export const ICONOS = {
   // crema, bandas rojas, cola dorada). La silueta es la misma de arriba; lo que cambia es que ahora
   // se PINTA: la cola en oro, el cuerpo crema con luz arriba y sombra abajo, dos bandas rojas y la
   // espoleta amarilla. Apagada o en señal se sigue pintando de un solo color (`mono`).
-  bomba: { letra: 'B', png: null, col2: '#f2cf4a', pix: [
+  // …Y NEGRA (28/11, la foto del autor de la bomba bajo el A-4): cuerpo negro con luz arriba, la banda naranja en la base de
+  // la ojiva, la espoleta clara en la punta y las aletas gris oscuro.
+  bomba: { letra: 'B', png: null, col2: '#da842c', pix: [
     'gg........',
-    'ggWWRRWWR.',
-    'ggwwrrwwro',
-    'ggbbRRbbR.',
+    'ggWWWWWRW.',
+    'ggwwwwwrwo',
+    'ggbbbbbRb.',
     'gg........',
-  ], pal: { g: '#e0a92e', W: '#fffaf0', w: '#efe3c6', b: '#c4b28e', r: '#d93a22', R: '#9e2414', o: '#f2cf4a' } },
+  ], pal: { g: '#5e6468', W: '#6d7378', w: '#363a3d', b: '#1d2022', r: '#da842c', R: '#9c5519', o: '#c6cacc' } },
   // EL EXOCET (23/11): el lugar de la bomba en el estante; el dibujo de verdad es el FINO (data/iconos_finos.js)
   exocet: { letra: 'X', png: null, col2: '#d8e0e4', pix: [
     'f.........',

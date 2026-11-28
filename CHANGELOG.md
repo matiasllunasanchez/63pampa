@@ -16,7 +16,7 @@ anterior y se sube el número que corresponde:
 - **Y (menor):** contenido o funciones nuevas (modos, aviones, mecánicas, pantallas).
 - **Z (parche):** solo arreglos y ajustes, sin nada nuevo.
 
-## 0.6.3 — 28/11/2026
+## 0.6.3 — 28/11/2026 (Steam BuildID 27001717 en RASANTE)
 
 - **Más liviano y más fluido, con el mismo dibujo:**
   - En las islas, el 3D ya no se redimensiona dos veces por cuadro. Los cuadros más lentos bajan de ~25 a ~17 ms en una PC lenta.

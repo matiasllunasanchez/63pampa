@@ -255,7 +255,7 @@ export const SHEET4_FW = 126, SHEET4_FH = 126, SHEET4_K = 1.5;
 export const SHEET_BODY_H = 48;
 // (los campos de las hojas que se piden al primer uso: ver `hojasPerezosas`, mas abajo)
 const CAMPOS_HOJAS = ['sheetOk', 'sheetImg', 'sheet2Ok', 'sheet2Img', 'sheet3Ok', 'sheet3Img', 'sheet4Ok', 'sheet4Img', 'capas',
-  'tren', 'sheet5Ok', 'sheet5Img', 'tren5', 'sheet6Ok', 'sheet6Img', 'sheet7Ok', 'sheet7Img', 'variantes'];
+  'tren', 'sheet5Ok', 'sheet5Img', 'tren5', 'sheet6Ok', 'sheet6Img', 'sheet7Ok', 'sheet7Img', 'sheet8Ok', 'sheet8Img', 'variantes'];
 PLANES.forEach(pl => {
   // EL HORNO VIEJO (data/horno.js): con `?horno=three` las hojas son las que horneaba three.js,
   // guardadas en <carpeta>/three/. Las capas de carga lo siguen solas: se piden de la carpeta de
@@ -333,7 +333,7 @@ export function cargarHojas(pl) {
     pl.capas = {};
     for (const nom of capasAvion(pl.key)) {
       // (la '5' es la de la HOJA FINA; el horno viejo no la tiene)
-      pl.capas[nom] = ['', '2', '3', '4', ...(!HORNO_VIEJO ? ['5', '6', '7'] : [])].map(suf => { const im = new Image(); im.src = dir + nom + suf + '.png'; return im; });
+      pl.capas[nom] = ['', '2', '3', '4', ...(!HORNO_VIEJO ? ['5', '6', '7', '8'] : [])].map(suf => { const im = new Image(); im.src = dir + nom + suf + '.png'; return im; });
     }
     // LAS VARIANTES DEL ESCUADRON (autor, 8/10: "todos tienen el mismo avion — deberian tener
     // variantes"): cuatro hojas base por avion, una por numeral — otro reparto y tono del camuflaje,
@@ -369,6 +369,14 @@ export function cargarHojas(pl) {
       pl.sheet7Img = new Image();
       pl.sheet7Img.onload = () => { pl.sheet7Ok = true; };
       pl.sheet7Img.src = dir + 'sheet7.png';
+    }
+    // LA HOJA 8 (28/11): EL TONEL DEL PASILLO — la vuelta entera sobre su eje desde la camara del pasillo, cada 15° (24
+    // columnas, cuadro de 84; hornear.py --vista tonelp). Al dar vuelta se ve la panza y lo que cuelga. Sin ella, el giro de siempre.
+    pl.sheet8Ok = false;
+    if (!HORNO_VIEJO) {
+      pl.sheet8Img = new Image();
+      pl.sheet8Img.onload = () => { pl.sheet8Ok = true; };
+      pl.sheet8Img.src = dir + 'sheet8.png';
     }
     // (EL SELECTOR ANIMADO, 16/10: las hojas seleccion_anim / seleccion_tonel siguen en cada carpeta, pero el
     // menu dibuja la ilustracion quieta — "deja de moverlos, que floten nomas" — y ya no se piden)

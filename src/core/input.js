@@ -321,6 +321,7 @@ export function initInput(cv, a) {
       if (isUp(e.code) || isLeft(e.code)) { a.modeNav(-1); e.preventDefault(); return; }
       if (isDown(e.code) || isRight(e.code)) { a.modeNav(1); e.preventDefault(); return; }
       if (isConfirm(e.code)) { a.confirm(); e.preventDefault(); return; }
+      if (isBack(e.code) && a.modeBack) { a.modeBack(); e.preventDefault(); return; }   // (cierra el aviso de tutorial, 28/11)
       return;
     }
     // REINTENTAR SI / NO (23/11): el pie del DERRIBADO y la pantalla tras ganar. Las flechas cambian, ENTER elige,
@@ -606,7 +607,7 @@ export function initInput(cv, a) {
     // EL MAPA DE LAS ISLAS (pausa): click izquierdo = marcar el objetivo; derecho o RUEDITA = ir ahi (teletransporte)
     if (a.mapaAbierto && a.mapaAbierto()) { a.mapaClick(p.x, p.y, e.button); return; }
     // se pasa la Y CRUDA: la fila la resuelve game.js con la geometria real del menu
-    if (S.state === 'modeselect') { a.modeSelect(p.y); return; }
+    if (S.state === 'modeselect') { a.modeSelect(p.y, p.x); return; }
     if (S.state === 'dead' || S.state === 'reintentar') { a.retryPuntero(p.x, p.y, true); return; }   // (REINTENTAR SI / NO)
     if (S.state === 'album') { a.albumToque(p.x, p.y, true); return; }   // (el ALBUM: la figurita o la pestaña)
     if (S.state === 'menu') {
@@ -934,7 +935,9 @@ export function initInput(cv, a) {
       // dispara la racha, y la tecla solo lo corta). △ = MOMENTUM; el corte de RASANTE pasa a SELECT.
       // (23/11, el autor: "el cañon del trigger de arriba, momentum"): MOMENTUM paso a R1 (RB) y △ (Y) quedo para el RADAR,
       // que dejo libre a □ (X) — ahora SOLTAR SECUNDARIA, como L1 (ver `l1` mas abajo)
-      if (hit(5) && S.state === 'play' && !down(4)) a.tempoToggle();   // (con L1 apretado, R1 es la eyeccion)
+      // (28/11, el autor: "cambiar el momentum al L1, o LB, y dejar el RB sin uso por ahora"): MOMENTUM = L1 (LB); R1 (RB)
+      // no hace nada en vuelo (solo la eyeccion L1+R1)
+      if (hit(4) && S.state === 'play' && !down(5)) a.tempoToggle();   // (con R1 apretado, L1 es la eyeccion)
       if (hit(3) && S.state === 'play' && a.radarToggle) a.radarToggle();
       // (y se SOSTIENE: soltar △ / Y lo apaga — 23/11)
       if (!down(3) && padHeld.radar && a.radarSoltar) a.radarSoltar();
@@ -1051,6 +1054,7 @@ export function initInput(cv, a) {
         if ((nu && !nav.u) || (nl && !nav.l)) a.modeNav(-1);
         if ((nd && !nav.d) || (nr && !nav.r)) a.modeNav(1);
         if (confirm) a.confirm();
+        if (hit(1) && a.modeBack) a.modeBack();
       } else if (S.state === 'campmenu') {
         if (nu && !nav.u) a.campNav(-1);
         if (nd && !nav.d) a.campNav(1);
