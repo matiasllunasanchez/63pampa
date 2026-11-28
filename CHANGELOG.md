@@ -16,6 +16,20 @@ anterior y se sube el número que corresponde:
 - **Y (menor):** contenido o funciones nuevas (modos, aviones, mecánicas, pantallas).
 - **Z (parche):** solo arreglos y ajustes, sin nada nuevo.
 
+## 0.6.2 — 28/11/2026
+
+- **La poscombustión con carga:** dura 10 s y tarda 10 s en recargarse. Se ve con la aguja y el arco azules en el reloj del gas, y es gratis con el poder RASANTE.
+- **Seis cartas nuevas del Turco:** POSCOMBUSTIÓN LARGA (hasta 35 s) y ENCENDIDO RÁPIDO (hasta 1 s).
+- **CICLO DE MUERTE:** si errás pasás al próximo blanco; si le pegás se abre el ESCAPÁ. El clima ya no cambia al pasar el buque.
+- **El libro siempre despega,** y el arranque del tutorial ya no queda pegado.
+- **Las columnas de agua nuevas:** en la artillería, en la bomba al agua o a tierra, en los piques y en la rompiente. En las islas son en 3D.
+- **El rebobinado:** las municiones quedan en el mundo.
+- **Las piruetas del poder** rolan con la hoja 7.
+- **En las islas:** el aro y la curva de la mira siguen el relieve, y solo ahí salta la aguja del gas.
+- **El tutorial:** en la Chancha dice EN LA MIRA, AHORA ESPERA. Ya no aparecen los textos de radio flotantes y se sacó la consigna del rasante perfecto. La poscombustión dura el triple.
+- **El indicativo PATRIA pasa a HALCÓN** (HALCÓN 1, HALCÓN 2…): son los Halcones del Atlántico Sur.
+- **La demo de Steam** (versión NO FULL): el libro abre una salida por avión. Los puntos de la cuenta se van acumulando para más adelante.
+
 ## 0.6.1 — 27/11/2026 (Steam BuildID 26985670)
 
 - **Arreglo: el juego quedaba en gris al arrancar** si ya habías terminado el tutorial (lo rompía la estampita del Skyhawk de la 0.6.0).
