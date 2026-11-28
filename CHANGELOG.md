@@ -16,6 +16,13 @@ anterior y se sube el número que corresponde:
 - **Y (menor):** contenido o funciones nuevas (modos, aviones, mecánicas, pantallas).
 - **Z (parche):** solo arreglos y ajustes, sin nada nuevo.
 
+## 0.6.3 — 28/11/2026
+
+- **Más liviano y más fluido, con el mismo dibujo:**
+  - En las islas, el 3D ya no se redimensiona dos veces por cuadro. Los cuadros más lentos bajan de ~25 a ~17 ms en una PC lenta.
+  - Las hojas de cada avión y las skins se cargan recién cuando se usan: al arrancar se abren 217 archivos en vez de 728, con unos 100 MB menos de memoria.
+  - El mar punteado, las agujas y las escalas de los relojes y los íconos del tablero se dibujan con mucho menos trabajo.
+
 ## 0.6.2 — 28/11/2026 (Steam BuildID 26988922 en el Playtest; 27001460 en RASANTE)
 
 - **La poscombustión con carga:** dura 10 s y tarda 10 s en recargarse. Se ve con la aguja y el arco azules en el reloj del gas, y es gratis con el poder RASANTE.
