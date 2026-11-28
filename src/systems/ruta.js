@@ -7,7 +7,7 @@
 //
 // UNA MISION SIN `ruta` ES TODAS LAS DE HOY: `hay()` da falso, nadie lee nada, y el juego es el de
 // siempre hasta el ultimo decimal.
-import { anclas, validarRuta, posKm, kmPorMetro, lineasRadar, techoAlcance } from '../core/ruta.js';
+import { anclas, validarRuta, posKm, kmPorMetro, lineasRadar, techoAlcance, fraccionDeKm } from '../core/ruta.js';
 import { run } from '../core/run.js';
 import { FLY_TOP, RUTA_RADAR_RAMPA_M } from '../data/tuning.js';
 
@@ -51,6 +51,10 @@ export function soltarRadar() {
   retenido = false;
   lineas = { ...lineas, entra: Math.max(lineas.entra, Math.max(0, run.dist) / objetivo) };
 }
+
+/** LA FRACCION DEL PASILLO en la que cae el km `km` de la ida (la inversa de `kmEn`). La cinta de arriba dibuja en
+ *  fracciones del pasillo —en TIEMPO de vuelo— y no en km: ver hud.js drawObjectiveBar. */
+export const frDeKm = km => (ruta ? fraccionDeKm(Math.max(0, Math.min(ruta.blancoKm, km)), marcas) : 0);
 
 /** Km recorridos desde la base, ahora. */
 export const pos = () => (ruta ? posKm(Math.max(0, run.dist) / objetivo, marcas) : 0);

@@ -210,7 +210,7 @@ export function collisionSystem(dt) {
       // (sin `boom`: los golpes cada 0,42 s se oian como choques. Lo que sigue rompiendo es espuma que salta en la cresta)
       if (o.roarT <= 0) { o.roarT = 0.42; if (o.z > 30) espumaRompe(o.x, o.h * 0.9, o.z); }
     }
-    if (o.type === 'boom' || o.type === 'airboom') o.boomT += dt;   // el hongo / la bola crecen y se disipan
+    if (o.type === 'boom' || o.type === 'airboom' || o.type === 'salpica') o.boomT += dt;   // el hongo / la bola / la columna de agua
     // LA BANDADA VUELA EN LOS TRES EJES. Antes solo derivaba de costado, asi que todas las aves del
     // juego hacian lo mismo en el mismo eje. El rumbo se sortea al nacer (`rumboAve` en
     // data/tuning.js) y aca solo se APLICA — mismo reparto que el movimiento propio de los
@@ -352,7 +352,7 @@ export function collisionSystem(dt) {
         }
         continue;
       }
-      if (o.type === 'airboom') continue;                             // ya detonada: solo dibujo
+      if (o.type === 'airboom' || o.type === 'salpica') continue;     // ya detonada / la columna de agua: solo dibujo
       if (o.type === 'boom') {                                        // meterse en el hongo: daño
         // zona de daño acompaña al dibujo (que ahora es TRIPLE): alto 9→36, ancho ±10
         const top = 9 + Math.min(1, o.boomT / 1.1) * 27;
@@ -509,6 +509,7 @@ export function collisionSystem(dt) {
     }
   }
   prune(obstacles, o => (o.z > 2 || (o.kind === 'gigante' && o.z > 0.3)) && !((o.type === 'boom' || o.type === 'airboom') && o.boomT > 6)
+    && !(o.type === 'salpica' && o.boomT > o.dur)
     && !(o.type === 'chunk' && (o.chunkT > (o.vida || CHUNK_LIFE) || o.z > 235))
     && !(o.type === 'humo' && o.humoT > o.humoMax)
     && !(o.type === 'onda' && o.ondaT > ONDA_T));

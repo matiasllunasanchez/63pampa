@@ -10,26 +10,14 @@ import { run } from '../core/run.js';
 import { blanco, zVista } from '../core/blanco.js';
 import { BL } from '../data/blanco.js';
 import { luzNoche } from './noche.js';
+import { drawColumna } from './columna.js';
 
+// LA COLUMNA, REHECHA (28/11): el dibujo vive en render/columna.js (lo comparten la bomba, los piques y la rompiente).
 export function drawArtilleria(a) {
   if (!a) return;
-  for (const c of a.cols) {
-    if (c.z <= PZ * 0.6) continue;
-    const z = zVista(c.z);
-    const b = proj(c.x, 1, z), k = b.k;
-    const fin = Math.max(0, Math.min(1, (c.vida - c.t) / 0.45));   // se derrumba al final
-    const h = a.alto * c.u * k * (0.55 + 0.45 * fin), w = Math.max(2, 2.6 * k);
-    ctx.globalAlpha = 0.85 * fin;
-    px(b.x - w / 2, b.y - h, w, h, '#dde8e6');
-    ctx.globalAlpha = 0.6 * fin;
-    px(b.x - w * 0.8, b.y - h * 0.35, w * 1.6, h * 0.35, '#9fbcb8');            // la falda de espuma
-    // la corona: gotas que se abren arriba
-    for (let j = 0; j < 4; j++) {
-      const dx = Math.sin(j * 2.1 + c.x) * w * (0.5 + c.u), r = Math.max(1, w * 0.35);
-      ctx.globalAlpha = 0.7 * fin;
-      px(b.x + dx - r / 2, b.y - h - r * (1 + j % 2), r, r, '#f2f7f5');
-    }
-  }
+  // de atras para adelante: la columna cercana tapa a la lejana
+  const cols = a.cols.filter(c => c.z > PZ * 0.6).sort((p, q) => q.z - p.z);
+  for (const c of cols) drawColumna(proj(c.x, 1, zVista(c.z)), c, a.alto);
   if (blanco.on && a.fog.length) {
     const z = zVista(blanco.z);
     for (const f of a.fog) {

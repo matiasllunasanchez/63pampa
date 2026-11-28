@@ -1138,8 +1138,11 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
   // que corresponde a ese angulo (la vuelta entera sobre su eje desde esa camara, cada 15°) y la pantalla no gira.
   const hoja7D = ras && useSheet && !HORNO_VIEJO && !imgTV && !steepV && !(run.mvCobra > 0.05) && !enMortalF
     ? (skRas && skRas.sheet7Img ? skRas.sheet7Img : (pl.sheet7Ok ? pl.sheet7Img : null)) : null;
-  const giroRT = (run.mvRoll || 0) + gl.rot + hz;
-  const imgRT = hoja7D && (rolling || run.mvRoll || Math.abs(giroRT) > RT_DESDE) ? hoja7D : null;
+  // (28/11, el autor: "las piruetas en rasante estan mal, como la de stick derecho 2 veces rapido"): el TONEL, el TONEL
+  // BARRIL, el BREAK TURN y el DERRAPE rolan con `mvGiro` —antes eso giraba el cuadro en pantalla, de punta—; ahora entra
+  // en la columna de la hoja 7, como el giro libre
+  const giroRT = (run.mvRoll || 0) + (run.mvGiro || 0) + gl.rot + hz;
+  const imgRT = hoja7D && (rolling || run.mvRoll || run.mvGiro || Math.abs(giroRT) > RT_DESDE) ? hoja7D : null;
   const pir13 = !HORNO_VIEJO && useSheet && (((enMortalF || run.mvCobra > 0.05) && !!(hoja4D || hoja2D)) || !!(steepV && hoja2D));
   const ancho13 = fino || pir13;
   // (la hoja 3, la del poder RASANTE, tambien va con 13 alabeos desde el 15/10; sus tres cabeceos, los de siempre)
@@ -1204,7 +1207,7 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
   // (`mvGiro`: la diagonal del derrape), que el horizonte giratorio no se come como al `mvRoll`
   // + el GIRO LIBRE de [Q]/[E] (`freeRoll`, core/horizon.js): tambien solo del dibujo — el mundo queda quieto
   // (el TONEL EN VERTICAL gira solo con `mvGiro`: el giro sobre el eje ya lo trae la columna de la hoja 6)
-  ctx.rotate(imgTV || imgRT ? (run.mvGiro || 0) : spinTot + (run.senalT > 0 ? run.senalRot : 0) + (run.mvGiro || 0) + gl.rot);
+  ctx.rotate(imgRT ? 0 : imgTV ? (run.mvGiro || 0) : spinTot + (run.senalT > 0 ? run.senalRot : 0) + (run.mvGiro || 0) + gl.rot);
   if (rolling && !imgTV && !imgRT) ctx.scale(0.94 + 0.06 * Math.cos(prRoll * Math.PI * 2), 1);   // leve pulso: vende el giro
   else if (!run.mvRoll && !useSheet) ctx.scale(1 - Math.abs(bank) * 0.26, 1 - plane.pitch * 0.05);
   // Todo este bloque esta authorado para la grilla de 320x180 (fogonazos, fallback de rects,
@@ -1468,7 +1471,7 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
     // OJO CON EL ESPACIO: esto corre DESPUES del `restore()`, o sea en pixeles de MUNDO, y el
     // sprite se dibujo con `spW`/`spH`. Las fracciones van contra ESO y nada mas.
     const T = imgTV || imgRT ? [0, 0, 0, 0] : AN.tips[rowPose][colPose];
-    const giroT = imgTV || imgRT ? (run.mvGiro || 0) : spinTot + (run.mvGiro || 0) + giroLibre().rot;   // con los giros del dibujo, igual que el sprite
+    const giroT = imgRT ? 0 : imgTV ? (run.mvGiro || 0) : spinTot + (run.mvGiro || 0) + giroLibre().rot;   // con los giros del dibujo, igual que el sprite
     const cs = Math.cos(giroT), sn = Math.sin(giroT);
     const gx = (fx, fy) => cx + fx * spW * cs - fy * spH * sn;
     const gy = (fx, fy) => cy + fx * spW * sn + fy * spH * cs;

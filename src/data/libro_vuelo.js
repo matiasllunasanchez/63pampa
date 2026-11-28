@@ -294,7 +294,10 @@ const r3 = {
   // LA RUTA: mar, LA BOCA SUR DEL ESTRECHO con mal tiempo (niebla), el estrecho entre acantilados y la
   // bahia San Carlos con el desembarco: antiaerea, misiles de hombro, lanchas y helicopteros. EN LA
   // VUELTA, los dos Sea Harrier (LA COLA) y la cita real.
-  fases: fases({ lejos: MAR, cerca: DESEMBARCO, grito: { radio: 'libro_r3_harrier' }, vuelta: [
+  // (28/11, el autor: "en la mision del Skyhawk de la Armada hay MUCHISIMOS pajaros… aflojale"): como en las otras de
+  // mar pero menos ("que sea real": en mar abierto, con temporal, una bandada cada tanto), un decimo de las bandadas de
+  // la ida y mas olas para que no quede vacia
+  fases: fases({ lejos: MAR, cerca: DESEMBARCO, grito: { radio: 'libro_r3_harrier' }, ida: { aves: 0.1, olas: 1.8 }, vuelta: [
     { hasta: 1.4, obstacles: 0.8, caza: 1 },
     { hasta: 2.0, obstacles: 0.5, caza: 0 },
   ] }),
@@ -608,13 +611,15 @@ export const LIBRO_SCENES = {
   // (26/11, el autor: "hagamos laminas y horneemos todo lo necesario"): las laminas de EL SHEFFIELD, como las de EL
   // INVINCIBLE — el mapa, el Neptune, el Belgrano, el avion con el misil, el Hercules y la zona azul. El texto es el de
   // siempre (aprobado el 23/11); solo se le cuelgan los dibujos
+  // (28/11, el autor: "EL PLAN… en FUTURO, con suposiciones… lo mismo para todas las misiones"): el plan se cuenta antes
+  // de salir — saldrán, cargarán, debería estar —; lo que nadie podía saber (el pájaro del Dagger) va a LO QUE PASÓ
   R1_CONTEXTO: tarjeta('R1_CONTEXTO', r1.name, [
     hoyCtx(r1, 'Un Neptune de la Armada encontró esta mañana a la flota británica, al este de las islas.', 'neptune', 'SP-2H NEPTUNE · LA EXPLORACIÓN'),
     ['ANTES. El 2 de mayo un submarino británico hundió al crucero General Belgrano. La Argentina tiene cinco Exocet y no van a llegar más.', 'belgrano', 'ARA GENERAL BELGRANO'],
     ['El Super Étendard es de la Armada y el único avión argentino que puede lanzar el Exocet: un misil antibuque que se suelta a 20 o 30 millas y llega solo, rozando el agua.', 'supere_exocet', 'SUPER ÉTENDARD · EXOCET AM39'],
-    ['EL PLAN. Salen dos Super Étendard, con un Exocet cada uno. Cargan nafta de un Hércules en la ida y siguen al ras, sin radar, hasta la posición que pasó el Neptune.', 'kc130', 'KC-130 · LA CARGA EN LA IDA'],
+    ['EL PLAN. Saldrán dos Super Étendard, con un Exocet cada uno. Cargarán nafta de un Hércules en la ida y seguirán al ras, sin radar, hasta la posición que pasó el Neptune.', 'kc130', 'KC-130 · LA CARGA EN LA IDA'],
     // (26/11, el autor: "ajustalo" — decia "prenden el radar una sola vez" y en el juego se prende las veces que haga falta)
-    ['Ahí suben y prenden el radar lo justo para encontrar al blanco: cada barrido los delata. Lanzan a 20 o 30 millas y vuelven al ras a Río Grande. Si un misil falla, queda el otro.', 'ui_busca', 'LA ZONA DE BÚSQUEDA'],
+    ['La flota debería seguir por ahí. Subirán y prenderán el radar lo justo para encontrar al blanco: cada barrido los delatará. Lanzarán a 20 o 30 millas y volverán al ras a Río Grande. Si un misil falla, quedará el otro.', 'ui_busca', 'LA ZONA DE BÚSQUEDA'],
   ]),
   R1_LO_QUE_PASO: tarjeta('R1_LO_QUE_PASO', r1.name, [
     hoy(r1, 'A las 11:04 los dos Super Étendard lanzaron sus Exocet desde 20 a 30 millas, y volvieron al ras a Río Grande.', 'exocet', 'EXOCET AM39'),
@@ -624,23 +629,23 @@ export const LIBRO_SCENES = {
     hoyCtx(r2, 'Dos buques británicos, la Glasgow y la Brilliant, bombardean desde el mar las posiciones de Puerto Argentino. Es el último día de niebla.'),
     'ANTES. En mayo las espoletas fallan seguido: muchas bombas atraviesan el buque sin estallar.',
     'El A-4B Skyhawk de la Fuerza Aérea no tiene misiles antibuque: ataca con una bomba, y para soltarla tiene que pasar por encima del buque, adentro de su antiaérea.',
-    'EL PLAN. Dos escuadrillas de A-4B desde Río Gallegos: CUÑA sale a las 12:20 contra la Brilliant y ORO a las 12:30 contra la Glasgow.',
-    'Al ras sobre el agua, una pasada por encima de cada buque, bombas y afuera. La Brilliant tiene Sea Wolf: no quedarse cerca.']),
+    'EL PLAN. Saldrán dos escuadrillas de A-4B desde Río Gallegos: CUÑA a las 12:20 contra la Brilliant y ORO a las 12:30 contra la Glasgow.',
+    'Irán al ras sobre el agua: una pasada por encima de cada buque, bombas y afuera. La Brilliant tendría Sea Wolf: no habrá que quedarse cerca.']),
   R2_LO_QUE_PASO: tarjeta('R2_LO_QUE_PASO', r2.name, [hoy(r2, 'De ocho A-4B volvieron cuatro: los Sea Wolf de la Brilliant bajaron a tres de CUÑA.'), 'Una bomba de ORO atravesó a la Glasgow de lado a lado y estalló en el agua: el destructor quedó fuera de combate el resto de la guerra.', 'Al volver, uno de ORO cruzó Pradera del Ganso y lo derribó la antiaérea propia.'], 'rot_lqp'),
   R3_CONTEXTO: tarjeta('R3_CONTEXTO', r3.name, [
     hoyCtx(r3, 'Los británicos desembarcan en San Carlos, y sus fragatas cubren el estrecho.'),
     'ANTES. Después del Belgrano la flota argentina se quedó en el continente: los A-4Q de la Armada, hechos para el portaaviones, vuelan desde Río Grande.',
     'Sus bombas tienen cola retardadora: frenan en el aire y dan tiempo a escapar de la explosión, así que se pueden soltar más bajo.',
-    'EL PLAN. La primera sección de la Tercera Escuadrilla despega a las 14:10: tres A-4Q con cuatro bombas cada uno.',
-    'No hay Hércules: la nafta es la que se lleva. Entrar al ras por la boca del estrecho, con mal tiempo, buscar una fragata y soltar bajo.']),
+    'EL PLAN. La primera sección de la Tercera Escuadrilla despegará a las 14:10: tres A-4Q con cuatro bombas cada uno.',
+    'No habrá Hércules: la nafta será la que se lleve. Entrarán al ras por la boca del estrecho, con mal tiempo; ahí debería haber fragatas. Buscarán una y soltarán bajo.']),
   R3_LO_QUE_PASO: tarjeta('R3_LO_QUE_PASO', r3.name, [hoy(r3, 'Los tres A-4Q le pegaron a la HMS Ardent; la segunda sección, ocho minutos después, también. La fragata se hundió.'), 'A la salida, dos Sea Harrier derribaron a los tres: dos pilotos se eyectaron y sobrevivieron; el tercero no volvió.'], 'rot_lqp'),
   R4_CONTEXTO: tarjeta('R4_CONTEXTO', r4.name, [
     hoyCtx(r4, 'Los británicos siguen en el estrecho de San Carlos y mueven tropas hacia Bahía Agradable.'),
     'ANTES. Desde el desembarco del 21 de mayo, las fragatas británicas cuidan el estrecho.',
     'El Dagger es la versión israelí del Mirage 5, de la Fuerza Aérea: más rápido que el Skyhawk, pero sin sonda para cargar nafta en vuelo.',
-    'EL PLAN. Dos escuadrillas de Dagger, PERRO y GATO, salen de Río Grande con tres tanques y dos bombas de 250 kg cada uno: el alcance justo para ir, atacar y volver.',
-    'No hay carga en vuelo: lo que se lleva es lo que hay. Uno vuelve al rato porque un pájaro le rompe el parabrisas: siguen cinco.']),
-  R4_LO_QUE_PASO: tarjeta('R4_LO_QUE_PASO', r4.name, [hoy(r4, 'Cinco Dagger encontraron sola a la HMS Plymouth en el estrecho de San Carlos.'), 'Cuatro bombas la alcanzaron: una atravesó la chimenea y otra hizo estallar una carga de profundidad. Quedó fuera de combate. Volvieron todos.'], 'rot_lqp'),
+    'EL PLAN. Saldrán de Río Grande dos escuadrillas de Dagger, PERRO y GATO, con tres tanques y dos bombas de 250 kg cada uno: el alcance justo para ir, atacar y volver.',
+    'No habrá carga en vuelo: lo que se lleve será lo que haya. En el estrecho debería quedar alguna fragata.']),
+  R4_LO_QUE_PASO: tarjeta('R4_LO_QUE_PASO', r4.name, [hoy(r4, 'Uno volvió al rato porque un pájaro le rompió el parabrisas. Los otros cinco encontraron sola a la HMS Plymouth en el estrecho de San Carlos.'), 'Cuatro bombas la alcanzaron: una atravesó la chimenea y otra hizo estallar una carga de profundidad. Quedó fuera de combate. Volvieron todos.'], 'rot_lqp'),
   // UNA HOJA POR TIPO DE AVION (23/11, el autor: "en la explicacion de la mision del Invincible, explicar los roles de cada
   // tipo de avion y como funciona; una hoja para cada tipo de avion"): el que lanza, el que escolta y la cisterna, cada uno
   // con su lamina y lo que se hace con el en el juego
@@ -648,10 +653,10 @@ export const LIBRO_SCENES = {
     hoyCtx(r5, 'El portaaviones Invincible navega con su grupo al este de las islas. Desde ahí despegan los Harrier.', 'invincible', 'HMS INVINCIBLE'),
     ['ANTES. De los cinco Exocet se usaron cuatro: dos contra el Sheffield el 4 de mayo y dos contra el Atlantic Conveyor el 25. Queda uno.', 'exocet', 'EXOCET AM39 · EL ÚLTIMO'],
     // (las hojas del plan llevan los dibujos de los aviones; la del radar, la barra con la zona donde se lo busca)
-    ['EL PLAN. Despegan juntos dos Super Étendard, uno con el último Exocet, y cuatro A-4C de la Fuerza Aérea. Un Hércules los carga en la ida.', 'kc130', 'KC-130 · LA CARGA EN LA IDA'],
-    ['Los Super Étendard buscan al Invincible con el radar antes de tenerlo a la vista, en la zona donde debería estar. Subir lo encuentra antes, pero los delata.', 'ui_busca', 'LA ZONA DE BÚSQUEDA'],
-    ['Encontrado, lanzan el Exocet a distancia y vuelven al ras a Río Grande.', 'supere_exocet', 'SUPER ÉTENDARD · EL LANZAMIENTO'],
-    ['Los A-4C los custodian hasta el lanzamiento. Después siguen al misil hasta el portaaviones, bajan lo que se le cruce y sueltan sus bombas.', 'a4c', 'A-4C · LA ESCOLTA'],
+    ['EL PLAN. Despegarán juntos dos Super Étendard, uno con el último Exocet, y cuatro A-4C de la Fuerza Aérea. Un Hércules los cargará en la ida.', 'kc130', 'KC-130 · LA CARGA EN LA IDA'],
+    ['Los Super Étendard buscarán al Invincible con el radar antes de tenerlo a la vista, en la zona donde debería estar. Subir lo encontrará antes, pero los delatará.', 'ui_busca', 'LA ZONA DE BÚSQUEDA'],
+    ['Si lo encuentran, lanzarán el Exocet a distancia y volverán al ras a Río Grande.', 'supere_exocet', 'SUPER ÉTENDARD · EL LANZAMIENTO'],
+    ['Los A-4C los custodiarán hasta el lanzamiento. Después seguirán al misil hasta el portaaviones, bajarán lo que se les cruce y soltarán sus bombas.', 'a4c', 'A-4C · LA ESCOLTA'],
   ]),
   // (25/11: las hojas del ANTES y del PLAN, texto propuesto — espera el OK del autor; la lamina del Belgrano hundiendose
   // con las balsas, tools/blender/modelos_libro.py `belgrano_hundiendose`)
@@ -666,7 +671,7 @@ export const LIBRO_SCENES = {
     hoyCtx(r6, 'Ayer a las 16:02 un submarino británico torpedeó al crucero General Belgrano.\n\nLo último que sabemos es que navegaba hacia el oeste, de vuelta al continente.', 'belgrano', 'ARA GENERAL BELGRANO', ' · MADRUGADA'),
     ['El crucero se hundió en alrededor de una hora. Hay reportes de balsas en el agua, pero nadie sabe dónde están: en la oscuridad y el mal tiempo, los destructores que lo escoltaban perdieron el contacto.', 'balsas', 'LAS BALSAS'],
     'EL TEMPORAL. Viento, lluvia, mar embravecido y agua helada.\n\nLas nubes están a 150 metros del mar: para ver algo hay que volar debajo de ellas, entre el agua y los 150 metros. No hace falta ir rasante.\n\nCada hora que pasa, el viento y las olas arrastran las balsas más lejos.',
-    ['NUESTRO PLAN. No tenemos la posición exacta del hundimiento.\n\nLos Neptune de la Armada salen de Río Grande a buscar en distintas zonas del trayecto, con el radar de búsqueda.', 'ui_busca', 'LAS ZONAS DE BÚSQUEDA'],
+    ['NUESTRO PLAN. No tenemos la posición exacta del hundimiento.\n\nLos Neptune de la Armada saldrán de Río Grande a buscar en distintas zonas del trayecto, con el radar de búsqueda. Las balsas deberían estar en alguna de ellas.', 'ui_busca', 'LAS ZONAS DE BÚSQUEDA'],
     // (26/11, el autor: "no se si es necesario volar rasante por las dudas, y no siento que este bien explicado, claro y conciso")
     // (26/11, el autor, con su texto: "La barra de arriba marca el trayecto…")
     ['EN EL CAMINO. La barra de arriba marca el trayecto. Encontrarás zonas de búsqueda marcadas en ella.\n\nLa nafta es justa: cubrí bien las zonas y no dejes ninguna sin revisar.', 'ui_busca', 'LAS ZONAS DE BÚSQUEDA'],

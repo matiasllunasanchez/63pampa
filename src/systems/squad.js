@@ -221,7 +221,9 @@ export function startRelevo(cause, spent, perdido) {
     spent: spent || null,
     fallen, next,
     wx, wy, side,                                       // donde cayo el lider (la camara arranca aca)
-    x0: sano ? wx : wx + side * 30, y0: sano ? wy : Math.min(FLY_TOP - 10, wy + 13),
+    // (28/11: caido ALTO —en las nubes—, el compañero entra de costado a SU altura, abajo: no baja del cielo cruzando
+    // la camara como si fuera el mismo avion — ver RELEVO_DY_RESTOS)
+    x0: sano ? wx : wx + side * 30, y0: sano ? wy : wy > Math.max(6, Math.min(11, wy)) + RELEVO_DY_RESTOS ? Math.max(6, Math.min(11, wy)) : Math.min(FLY_TOP - 10, wy + 13),
     x2: sano ? wx : wx * 0.5, y2: Math.max(6, Math.min(11, wy)),   // punto de asentado (carril + altura sana)
     said: false,
   };
@@ -274,6 +276,8 @@ const PILOT_DUCK = 3.0;
  *  hacia el lado contrario al que entra el companero: se abre lo justo para no chocarlo — el
  *  t² anterior era un codazo, playtest 4/8) y encima lleva el TAMBALEO del avion roto: bamboleo
  *  vertical y lateral que crece con el tiempo. La comparte el render y la estela de humo. */
+const RELEVO_DY_RESTOS = 12;   // m: mas lejos que esto en altura, el que entra no pasa por los restos
+
 export function fallenPos(r) {
   // EN EL CAMBIO el reloj arranca en `t0` (ver startCambio), el avion va SANO y "BAJA LA VELOCIDAD Y
   // PASA ATRAS" (pedido del autor, 27/9): cae derecho hacia la camara hasta pasarla, apenas corrido
@@ -353,7 +357,12 @@ export function updateRelevo(dt) {
     const u = Math.min(1, (rv.t - RELEVO_WRECK) / RELEVO_GRACE);
     const e = u * u * (3 - 2 * u), a = 1 - e;
     // en el CAMBIO no hay restos por los que pasar: la curva va derecho de la entrada al puesto
-    const mx = rv.cambio ? (rv.x0 + rv.x2) / 2 : rv.wx, my = rv.cambio ? (rv.y0 + rv.y2) / 2 : rv.wy + 0.5;
+    // (28/11, el autor: "me mataron alto en las nubes… mi avion paso por frente a la camara desde las nubes hacia abajo,
+    // como si reutilizara el mismo avion"): el compañero vuela ABAJO y la curva lo subia hasta los restos del lider y lo
+    // volvia a bajar. Con los restos lejos en altura (RELEVO_DY_RESTOS) va derecho a su puesto, como en el cambio
+    const lejos = Math.abs(rv.wy - (rv.y0 + rv.y2) / 2) > RELEVO_DY_RESTOS;
+    const recto = rv.cambio || lejos;
+    const mx = recto ? (rv.x0 + rv.x2) / 2 : rv.wx, my = recto ? (rv.y0 + rv.y2) / 2 : rv.wy + 0.5;
     const bx = a * a * rv.x0 + 2 * a * e * mx + e * e * rv.x2;
     const by = a * a * rv.y0 + 2 * a * e * my + e * e * rv.y2;
     // el zigzag del esquive va ENCIMA de la curva y se apaga al asentarse

@@ -37,7 +37,7 @@ const topeSube = y => 18 + (ALTO.VY_SUBE - 18) * kAlto(y);
 const topeBaja = y => -(20 + (ALTO.VY_BAJA - 20) * kAlto(y));
 import { MSL_MAX, MSL_REGEN_HERC, FLY_X, FLY_TOP, ZZ_PARED_TALUD, ZZ_PARED_LIBRE, GEO_ISLA_IMPACTO,
          METRALLAS, calorTiro, GUN_COOL_FIRE, GUN_COOL_IDLE, GUN_RESET, shoreAt, RADAR_ALT,
-         FUEL_RATE, VERT_FIJA, VERT_PLANEO, VERT_LATERAL, VERT_STICK, VERT_SOSTEN, BANDA_ALT, PERF_ALT, CHV_FUEL_FREEZE, RAS_GASTO_F, COBRA } from '../data/tuning.js';
+         FUEL_RATE, VERT_FIJA, VERT_PLANEO, VERT_LATERAL, VERT_STICK, VERT_SOSTEN, AB_CARGA, BANDA_ALT, PERF_ALT, CHV_FUEL_FREEZE, RAS_GASTO_F, COBRA } from '../data/tuning.js';
 // LAS FASES (PLAN_MISION_CINCO_FASES §11). Se LEEN, nunca se escriben, igual que los tramos en el
 // sembrador: `fsVal` contesta lo que rige a esta altura del vuelo y cae al valor de siempre cuando
 // la mision no declara fases — que es como se cumple la regla suprema (sin fases, este archivo se
@@ -171,7 +171,8 @@ function vertLibre(dt, G, TH, DIVE) {
       let sv = Math.max(0, (run.sosten ?? 1) - dt / S0.DURA_S);
       // (26/11, el autor: "mantengo gas, carga desde 1% LENTO aunque tenga la barra ahi, y recien luego de cargar puedo
       // controlar el avion"): al apretar, la aguja arranca DESDE LA BARRA — sostiene en el acto y la sigue subiendo
-      if (inp.mant && run.fuel > 0 && (run.throttle || 0) < sv) run.throttle = sv;
+      // (28/11, el autor: "eso pasaba en ISLA solamente"): el salto queda solo en las islas; en el resto la aguja sube pareja
+      if (islasEnPasillo() && inp.mant && run.fuel > 0 && (run.throttle || 0) < sv) run.throttle = sv;
       const aguja = run.throttle || 0;
       if (inp.mant && run.fuel > 0 && aguja >= sv - S0.ALCANZA) sv = Math.max(sv, Math.min(1, aguja));
       run.sosten = sv;
@@ -259,7 +260,17 @@ export function flightSystem(dt, deps) {
   // modo de siempre ('squad') y en el visual, `av` es nominal y esto no cambia nada.
   const av = dmg.fx();
   // (el DASH del break turn la prende solo: moves.mvTurboForzado)
-  run.boost = ((inp.turbo && mvAllowsTurbo()) || mvTurboForzado()) && run.fuel > 0 && av.turbo;
+  // (28/11) LA CARGA DE LA POSCOMBUSTION (AB_CARGA): el turbo del jugador la gasta; vacia, espera a VUELVE
+  const abQuiere = inp.turbo && mvAllowsTurbo();
+  if (run.abVacio && run.abCarga >= AB_CARGA.VUELVE) run.abVacio = false;
+  // (28/11, el autor: "el poder rasante puede ir en postcombustion sin gastar barra"): con el poder, libre y gratis
+  const abGratis = rasante.active();
+  const abPuede = abGratis || (!run.abVacio && run.abCarga > 0);
+  run.boost = ((abQuiere && abPuede) || mvTurboForzado()) && run.fuel > 0 && av.turbo;
+  if (run.boost && abQuiere && !mvTurboForzado() && !abGratis) {
+    run.abCarga = Math.max(0, run.abCarga - dt / (run.abDuraS || AB_CARGA.DURA_S));
+    if (run.abCarga <= 0) run.abVacio = true;
+  } else if (!run.boost || abGratis) run.abCarga = Math.min(1, run.abCarga + dt / (run.abEsperaS || AB_CARGA.RECARGA_S));   // (las cartas: banco_suelto)
   // viento en contra: cuanto más tiempo arriba, más resistencia (hasta -35%)
   // SOLO DONDE UN TRAMO O UNA FASE LO DECLARA (`viento: true`, pedido del autor 23/9). Soplaba en
   // todo el cielo, y con la nafta como alcance (PLAN_NAFTA_ALCANCE) el crucero ALTO pasa a ser el
@@ -530,7 +541,9 @@ export function flightSystem(dt, deps) {
   } else if (cfg.fuelOn) {
     const fase = fsVal('nafta', 1);
     const base = FUEL_RATE * (ras ? Math.min(fase, RAS_GASTO_F) : fase);
-    run.fuel -= (base + (run.boost ? extraTurboPorSeg(base, turboR) : 0)) * (cfg.fuelScale || 1) * dt
+    // (28/11, el autor: "el triple de hoy"): en el tutorial el extra del turbo se multiplica por `cfg.turboGastoX` (game.js)
+    const extraT = run.boost ? extraTurboPorSeg(base, turboR) * (cfg.turboGastoX || 1) : 0;
+    run.fuel -= (base + extraT) * (cfg.fuelScale || 1) * dt
       * (CHV_FUEL_FREEZE ? cvAvance() : 1) * naftaSys.escalaGasto();
     // …y el % pasa al tanque (externos primero): asi quemarlos aliviana, como con ruta (30/9)
     naftaSys.sincronizar();

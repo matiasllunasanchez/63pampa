@@ -235,7 +235,8 @@ const ETAPA3 = [
   // LA NAFTA Y LA CHANCHA (18/11, "falta explicar combustible y recarga"): el tanque baja y la Chancha lo llena
   { dice: 'TUT3_NAFTA', foco: ['nafta'], nafta: 35 },
   { dice: 'TUT3_CHANCHA', foco: ['chancha'], teclas: ['Chancha'], llena: ['chancha'],
-    sigue: [{ chancha: true, consigna: 'tutC_chancha' }], remate: 'TUT3_CHANCHA_OK' },
+    // (28/11: pedida, en verde, y AHORA ESPERÁ)
+    sigue: [{ chanchaPedida: true, consigna: 'tutC_chancha' }, { chancha: true, consigna: 'tutC_chanchaEspera' }], remate: 'TUT3_CHANCHA_OK' },
   // (21/11, el autor: "las demas piruetas no hace falta que me abras opciones; que las busque en controles y listo"):
   // se nombran y nada mas — sin abrir la pausa ni esperar a que la cierre
   // (27/11, el autor: "Pichon me avisa en la etapa 3 que hay mas piruetas, ya me lo aviso en otro tutorial"): sin TUT3_PIRUETAS
@@ -486,7 +487,7 @@ const LISTA = [
     // (27/11, el autor, textual)
     T(PICHON, 'pichon_radio_alerta', 'Ahí está el buque. Ponete a su altura, apuntá la caída y, cuando la mira del buque se ponga amarilla y titile, ¡soltá la bomba con R3!'),
     // (27/11, el autor: "y eso ponerlo en el tutorial, en la explicacion"): la flecha BAJÁ/SUBÍ y el EXCELENTE verde (render/blanco.js)
-    B(PICHON, 'pichon_radio_explicando', 'La flecha te dice BAJÁ o SUBÍ. Corchete verde y EXCELENTE: estás bien. La mira titilando: ¡soltá!'),
+    B(PICHON, 'pichon_radio_explicando', 'La flecha te dice BAJÁ o SUBÍ. Corchete verde y EN LA MIRA: estás bien. La mira titilando: ¡soltá!'),
     B(PICHON, 'pichon_radio_preocupado', 'Si errás, otra pasada. El casco no se va.')),
   escena('TUT3_ESCAPE',
     T(TURCO, 'turco_radio_grito', '¡Le diste! Ahora escapá rasante, que te tiran.')),

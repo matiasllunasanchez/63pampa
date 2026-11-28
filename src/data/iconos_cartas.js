@@ -24,6 +24,7 @@ const DE = {
   tallerLiv: 'caja_herr', tallerPes: 'motor', vuelta: 'reloj', municion: 'cajon',
   tanques: 'tanques', chancha1: 'bidon', kc130: 'bidon',
   momentum1: 'arena', momentum2: 'arena', momentum3: 'arena', rasante1: 'rasante', radar1: 'radar',
+  abLargo1: 'motor', abLargo2: 'motor', abLargo3: 'motor', abRapido1: 'reloj', abRapido2: 'reloj', abRapido3: 'reloj',   // (28/11: la poscombustion)
   radarMalvinas: 'radar', neptune: 'neptune', tracker: 'auriculares', guerraElec: 'antena', mirage: 'mirage',
   fenix: 'learjet', coordinado: 'pinza', terreno: 'terreno', itb: 'itb', siliconado: 'aerosol',
   // las PIRUETAS, cada una su camino (25/11)

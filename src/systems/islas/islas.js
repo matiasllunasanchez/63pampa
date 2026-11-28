@@ -1050,11 +1050,33 @@ function addBala(o) {
 /** EL ARO DE LA CAIDA EN EL SUELO (27/11, el autor: "no es claro como apuntar con la caida en ISLAS… marcar LITERALMENTE UN
  *  CIRCULO EN EL SUELO que es donde deberia caer, y a una altura minima para que la espoleta funcione"): game.js le pasa el
  *  final de la caida (en el carril) y si llegaria ARMADA; aca se pone en el mapa, apoyado en el relieve. */
+// (28/11, el autor: "en islas no queda claro donde va a caer la bomba con la mira"): el final de la caida del pasillo es
+// contra un piso PLANO a la altura del suelo de abajo del avion, pero la bomba de las islas pega contra el RELIEVE
+// (objetivo.js `paso`: altura P3.g + y contra sueloH). En las sierras el aro caia lejos de donde pegaba: ahora se recorre
+// la caida punto por punto y el aro va donde la cruza el relieve, como la cuenta de la bomba de verdad
 let ARO = null;
-export function aroBomba(fin, armada) {
-  if (!fin || !enPasillo() || !I.puesto) { ARO = null; return; }
-  const p = aMundo(fin.x, 0.4, fin.z, {});
-  ARO = { x: p.x, y: p.y, z: p.z, armada: !!armada };
+const _aro = {};
+// Devuelve la caida RECORTADA donde pega (en el marco del pasillo), para que la curva y el aro blanco de la mira
+// (render/trayectoria.js) terminen en el mismo lugar que el aro del suelo — antes eran dos marcas en dos lugares
+export function aroBomba(tr, armaT = 0) {
+  if (!tr || !enPasillo() || !I.puesto) { ARO = null; return tr; }
+  let hit = null, t = tr.t, out = tr;
+  const pts = tr.pts || [];
+  for (let k = 0; k < pts.length; k++) {
+    const p = pts[k];
+    aMundo(p.x, 0, p.z, _aro);
+    if (_aro.y > 0.3 && P3.g + p.y <= _aro.y + 0.3) {
+      hit = { x: _aro.x, y: _aro.y, z: _aro.z }; t = (k * 3 + 1) / 60;
+      out = { ...tr, pts: pts.slice(0, k + 1), fin: { x: p.x, y: _aro.y - P3.g, z: p.z }, buque: false, t };
+      break;
+    }
+  }
+  if (!hit) {
+    if (!tr.fin) { ARO = null; return tr; }
+    aMundo(tr.fin.x, 0, tr.fin.z, _aro); hit = { x: _aro.x, y: _aro.y, z: _aro.z };
+  }
+  ARO = { x: hit.x, y: hit.y + 0.4, z: hit.z, armada: (t || 0) >= armaT };
+  return out;
 }
 export const aro = () => (enPasillo() ? ARO : null);
 /** LA MIRA de la vista de arriba: adelante del avion, en su rumbo (la dibuja proyectiles3d.js). */

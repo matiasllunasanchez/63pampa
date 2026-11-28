@@ -119,6 +119,20 @@ export const CARTAS = [
   { id: 'momentum3', grupo: 'poderes', name: 'MOMENTUM III', tecla: '4', requiere: 'momentum2',
     desc: '{momentum} al máximo', quote: 'Como si el mundo te esperara. No lo puedo explicar. Me molesta.' },
 
+  // LA POSCOMBUSTION (28/11, el autor: "tiempo de uso mas largo, llegando a 30 o 40 segs, y esperando 1 segundo nomas" —
+  // "si tiene tanto margen quiza convenga cartas separadas"): tres que la alargan y tres que acortan la espera (AB_CARGA)
+  { id: 'abLargo1', grupo: 'poderes', name: 'POSCOMBUSTIÓN LARGA', tecla: 'C / RT',
+    desc: 'Poscombustión dura 18 s', quote: 'Le he agrandao la tobera. Ahora sopla má, vago.' },
+  { id: 'abLargo2', grupo: 'poderes', name: 'POSCOMBUSTIÓN LARGA II', tecla: 'C / RT', requiere: 'abLargo1',
+    desc: 'Poscombustión dura 26 s', quote: 'Un tanquecito aparte pa\'l after. Idea mía, ura.' },
+  { id: 'abLargo3', grupo: 'poderes', name: 'POSCOMBUSTIÓN LARGA III', tecla: 'C / RT', requiere: 'abLargo2',
+    desc: 'Poscombustión dura 35 s', quote: 'Treinta y cinco segundo prendío. Si se funde, no me llamé.' },
+  { id: 'abRapido1', grupo: 'poderes', name: 'ENCENDIDO RÁPIDO', tecla: 'C / RT',
+    desc: 'Poscombustión vuelve en 6 s', quote: 'Le he limpiao lo inyectore. Prende ligero ahora.' },
+  { id: 'abRapido2', grupo: 'poderes', name: 'ENCENDIDO RÁPIDO II', tecla: 'C / RT', requiere: 'abRapido1',
+    desc: 'Poscombustión vuelve en 3 s', quote: 'Bujía nueva, vino en el Hercules. No pregunté de quién era.' },
+  { id: 'abRapido3', grupo: 'poderes', name: 'ENCENDIDO RÁPIDO III', tecla: 'C / RT', requiere: 'abRapido2',
+    desc: 'Poscombustión vuelve en 1 s', quote: 'Prende al toque, changuito. Ni pestañeé.' },
   { id: 'rasante1', grupo: 'poderes', name: 'RASANTE FINO', tecla: '5',
     desc: '{rasante} banda más ancha', quote: 'Ensanche la banda azul. No es trampa, es ingeniería. Un poco.' },
   { id: 'radar1', grupo: 'poderes', name: 'RADAR DE GUARDIA', tecla: 'Y', necesita: 'radar',
@@ -248,5 +262,9 @@ export function bombaSuelta(owned) {
   for (let i = l.length - 1; i >= 0; i--) if (l[i] === 'brp' || l[i] === 'snakeye') return l[i];
   return 'mk17';
 }
+/** LA POSCOMBUSTION de la libreta (28/11): cuanto dura llena y cuanto tarda en volver vaciada, en s (null = la de fabrica). */
+const AB_DURA = [null, 18, 26, 35], AB_ESPERA = [null, 6, 3, 1];
+export const abDuraDe = owned => AB_DURA[['abLargo1', 'abLargo2', 'abLargo3'].filter(id => tiene(owned, id)).length];
+export const abEsperaDe = owned => AB_ESPERA[['abRapido1', 'abRapido2', 'abRapido3'].filter(id => tiene(owned, id)).length];
 /** Cuantas bombas de mas cuelga el SOPORTE MULTIPLE (0 a 2). */
 export const soporteDe = owned => ['soporte1', 'soporte2'].filter(id => tiene(owned, id)).length;

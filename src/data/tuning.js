@@ -2805,6 +2805,13 @@ export const VERT_STICK = { ACEL0: 10, ACEL1: 70, RAMPA: 0.5, TOPE: 0.75, POSE_D
 // la caida sube en PICA_RAMPA s hasta PICADA m/s
 // (25/11, feedback del playtest: "el gas dura entre 5 y 6 seg y cargarlo casi 2 seg… esquivar, que no te vuelen, mirar los
 // relojes: es demasiado apretar el gas cada 5 seg"): DURA_S 6 → 10. La carga sigue igual (la aguja, AGUJA_SUBE)
+// LA CARGA DE LA POSCOMBUSTION (28/11, el autor: "una aguja de POST COMBUSTION mas chica que funcione similar al gas, solo que
+// al reves: carga cuando no lo usas, se descarga cuando lo usas, color azul"): run.abCarga 0..1. Llena dura DURA_S s de turbo y
+// se recarga entera en RECARGA_S s sin usarlo. Vacia, el turbo no prende hasta que vuelva a VUELVE.
+// (…y el autor: "solo 15 segundos de postcombustion y esperar otros 10 para activarlos"): 15 s llena; vaciada, 10 s de espera
+// hasta llenarse entera (VUELVE 1) para volver a prender. Soltarlo antes de vaciarla la deja recargar y se puede volver a usar
+// Las piruetas que fuerzan el turbo (el dash del break turn) no la gastan. Se dibuja en el reloj del gas (render/hud.js)
+export const AB_CARGA = { DURA_S: 10, RECARGA_S: 10, VUELVE: 1 };   // (y despues: "quiza 10 y 10 mejor")
 export const VERT_SOSTEN = { LLENA_S: 0.45, DURA_S: 10, CAIDA: 3.4, SUBE_SIN: 0.6, DEMORA: 0.8, AGUJA_SUBE: 1.0, AGUJA_BAJA: 0.35, ALCANZA: 0.03,
   PLANEA_S: 7, PICA_RAMPA: 1.5, PICADA: 16 };
 export const VERT_FIJA = { SUBE: 16, BAJA: 20, RESP: 6 };          // m/s al apretar, y que tan rapido llega / se clava

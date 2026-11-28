@@ -46,6 +46,7 @@ import { hitbox, planeBox, hullReach, HULL_Y, SOLDIER, globoY } from '../core/hi
 import { inBank, fogVis, fogTop, fogFade, alfaCielo } from '../systems/fog.js';
 import { mvTight } from '../data/moves.js';
 import * as boomArt from './boom.js';
+import { drawColumna, PAL_AGUA, PAL_TIERRA } from './columna.js';
 import * as blastArt from './blast.js';
 import * as enemyArt from './enemies.js';
 import * as momentum from '../legacy/momentum.js';
@@ -1898,6 +1899,30 @@ export function sombraGigante() {
 const GIG_AGUA = 0.6;
 const GIG_TRANSICION = 14;   // m de altura de camara en que el filo de lejos pasa de levantarse a verse por arriba
 const hexRgb = c => [1, 3, 5].map(i => parseInt(String(c).slice(i, i + 2), 16) || 0);
+// el agua ya pintada justo debajo del pie de la ola (con el giro del mundo: se lee por la transformada del contexto)
+let aguaPie = null;
+function aguaAlPie(bots) {
+  let yp = -Infinity;
+  for (const b of bots) if (b.y > yp) yp = b.y;
+  yp += 2;
+  if (!(yp < H - 2) || yp <= HOR) return aguaPie;            // el pie fuera de la pantalla: el ultimo que se leyo
+  const T = ctx.getTransform(), pts = [];
+  for (let i = 0; i <= 8; i++) { const p = T.transformPoint({ x: 40 + (W - 80) * i / 8, y: yp }); pts.push([p.x | 0, p.y | 0]); }
+  const x0 = Math.max(0, Math.min(...pts.map(p => p[0]))), y0 = Math.max(0, Math.min(...pts.map(p => p[1])));
+  const x1 = Math.min(ctx.canvas.width - 1, Math.max(...pts.map(p => p[0]))), y1 = Math.min(ctx.canvas.height - 1, Math.max(...pts.map(p => p[1])));
+  if (x1 <= x0) return aguaPie;
+  const img = ctx.getImageData(x0, y0, x1 - x0 + 1, y1 - y0 + 1), d = img.data, s = [0, 0, 0];
+  let n = 0;
+  for (const [x, y] of pts) {
+    const ix = x - x0, iy = y - y0;
+    if (ix < 0 || iy < 0 || ix >= img.width || iy >= img.height) continue;
+    // cada punto, el promedio de 9 pixeles a lo ancho (los puntos del oleaje no deciden solos)
+    for (let dx = -4; dx <= 4; dx++) { const xx = Math.max(0, Math.min(img.width - 1, ix + dx)), k = (iy * img.width + xx) * 4; s[0] += d[k]; s[1] += d[k + 1]; s[2] += d[k + 2]; n++; }
+  }
+  if (!n) return aguaPie;
+  aguaPie = s.map(v => v / n | 0);
+  return aguaPie;
+}
 function olasGigantes(dv) {
   gigVis.length = 0;
   for (const o of obstacles) {
@@ -1946,8 +1971,10 @@ function olasGigantes(dv) {
     gigVis.push({ z, tops, bots });
     const rv = o.revelada ? Math.min(1, (run.t - (o.reveladaT ?? run.t)) / 0.6) : 0;   // 0 negro … 1 descubierta
     const cara = rv * fg;
-    // (23/11: no negro literal — EL AGUA MAS OSCURA: el tono hondo del mar, a GIG_AGUA de su luz)
-    const hondo = hexRgb(theme.water.base0 || '#151d1c').map(v => v * GIG_AGUA | 0);
+    // (28/11, el autor: "la ola gigante es diferente al color del agua del juego"): EL COLOR DEL AGUA DE VERDAD —
+    // el que quedo pintado en el mar al pie de la ola (raster, hondura y puntos), promediado a lo ancho. Antes era
+    // el tono hondo a GIG_AGUA de su luz y se leia como una franja gris aparte
+    const hondo = aguaAlPie(bots) || hexRgb(theme.water.base0 || '#151d1c').map(v => v * GIG_AGUA | 0);
     ctx.fillStyle = cara > 0.02 ? `rgb(${hondo[0] + 16 * cara | 0},${hondo[1] + 22 * cara | 0},${hondo[2] + 34 * cara | 0})` : `rgb(${hondo[0]},${hondo[1]},${hondo[2]})`;
     ctx.fill();
     // LA ESPUMA DEL FILO, solo una vez descubierta: una linea FINA y cortada, y el rocio en puntos de un pixel
@@ -2869,6 +2896,10 @@ function dibujarObstaculo(o) {
       px(base.x - capW * 0.34, capY - capH * 0.4, capW * 0.68, capH * 0.55, hot ? '#e8b06a' : '#9c978a');
       ctx.globalAlpha = 1;
     }
+  } else if (o.type === 'salpica') {
+    // LA COLUMNA DE AGUA (o de tierra) de la bomba, el pique y la rompiente (28/11, render/columna.js)
+    drawColumna(proj(o.x, o.y, o.z), { t: o.boomT, vida: o.dur, x: o.x + o.sem }, o.alto,
+      { ancho: o.ancho, pal: o.tierra ? PAL_TIERRA : PAL_AGUA, gotasN: o.gotas, subeT: o.subeT, caeT: o.caeT, rocio: o.rocio });
   } else if (o.type === 'airboom') {
     // AIRBURST: la bomba reventada EN EL AIRE, y tambien el fogonazo de cada blanco que revienta.
     // Es la explosion DE FRENTE (hoja explosions_front.png); el hongo de perfil es otra cosa y
@@ -3967,7 +3998,7 @@ export function drawHitboxes() {
       hbBox(o.x, top / 2, o.z, 10, top / 2, HB_SOFT); continue;
     }
     if (o.type === 'bomb') { hbBox(o.x, o.y, o.z, 2.2, 2.4, HB); continue; }
-    if (o.type === 'airboom' || o.type === 'chunk' || o.type === 'sec' || o.type === 'humo'
+    if (o.type === 'airboom' || o.type === 'salpica' || o.type === 'chunk' || o.type === 'sec' || o.type === 'humo'
       || o.type === 'resto') continue;   // FX puros: no colisionan
     const { hw, hh, oy } = hitbox(o);
     hbBox(o.x, oy, o.z, hw, hh, HB);

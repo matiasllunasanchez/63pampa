@@ -447,10 +447,11 @@ function corchetes(listo, alt, previa, lado) {
   // es el corchete en verde y la mira. Que desaparezcan ES la señal.
   if (!cerca) return;
   if (bienAlto) {
-    // EXCELENTE donde estaba la palabra de la flecha (arriba del corchete), en verde, mientras la altura este bien
+    // EN LA MIRA (era EXCELENTE) donde estaba la palabra de la flecha (arriba del corchete), en verde, mientras la altura este bien
     ctx.globalAlpha = apM;
-    ctx.font = 'bold 5px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    const yTxt = top - 3 - 13;
+    // (28/11, el autor: "EN LA MIRA, mas chico y mas cerca del barco"): 4 px, pegado arriba del corchete
+    ctx.font = 'bold 4px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const yTxt = top - 5;
     ctx.fillStyle = '#0a0e11'; ctx.fillText(T('bl_excelente'), cx + 0.6, yTxt + 0.6);
     ctx.fillStyle = CORCHETE_VERDE; ctx.fillText(T('bl_excelente'), cx, yTxt);
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';

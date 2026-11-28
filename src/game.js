@@ -19,7 +19,7 @@ import { UPGRADES, nextUpgrades, moveAllowed, loadoutAt, ofertaTrasMision, chafi
 import { stepSalitre } from './systems/salitre.js';
 import { drawSalitre, drawLavado } from './render/salitre.js';
 import { tirarFallas, esquirla as tirarEsquirla, estadoAvion, reparar as repararFallas, textoFallas, BASE_T, FALLAS_K } from './data/fallas.js';
-import { ofertaSuelta, precioDe, TIENDA_N, CARTAS as CARTAS_SUELTAS, BANCO_KM, momentumDe, soporteDe, espoletasDe, potenciaDe, escudoDe, bombaSuelta } from './data/banco_suelto.js';
+import { ofertaSuelta, precioDe, TIENDA_N, CARTAS as CARTAS_SUELTAS, BANCO_KM, momentumDe, soporteDe, espoletasDe, potenciaDe, escudoDe, bombaSuelta, abDuraDe, abEsperaDe } from './data/banco_suelto.js';
 import { leeDe } from './data/cartas_lee.js';
 import { ALBUM, ALBUM_KEY, ALBUM_CATS, ALBUM_AVION_S } from './data/album.js';
 import { descPlano } from './data/desc_iconos.js';
@@ -411,7 +411,18 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     const pesado = lista => { const tot = lista.reduce((a, [, p]) => a + p, 0); let r = Math.random() * tot;
       for (const [v, p] of lista) { if ((r -= p) < 0) return v; } return lista[0][0]; };
     /** EL MUNDO AL AZAR: cielo (y con el, la hora), terreno, lluvia, niebla y viento. */
+    let climaLleva = null;   // CICLO: el clima del blanco vencido, que el siguiente conserva (siguienteBlanco)
     function sortearEntorno() {
+      // EL CLIMA NO CAMBIA AL PASAR EL BUQUE (28/11, el autor: "el clima NO DEBE CAMBIAR TAN REPENTINAMENTE AL PASAR POR EL
+      // BARCO BOMBARDEADO"): el blanco encadenado sigue con el cielo, el mar, el terreno, la lluvia, la niebla y el viento
+      // de antes — la lluvia y el viento igual se re-sortean de a poco con los km (CLIMA.cadaKm)
+      if (encadena && climaLleva) {
+        Object.assign(cfg, climaLleva); climaLleva = null; gigNivel = false;
+        for (const k in PERILLAS) cfg[k] = PERILLAS[k].base * DIFICULTADES[dificultad].k;
+        climaKm = CLIMA.cadaKm[0] + Math.random() * (CLIMA.cadaKm[1] - CLIMA.cadaKm[0]);
+        applyCfg();
+        return;
+      }
       if (!cfgPersec) cfgPersec = { sky: cfg.sky, water: cfg.water, terrain: cfg.terrain, wind: cfg.wind, rain: cfg.rain,
         fog: cfg.fog, obstacles: cfg.obstacles, bombs: cfg.bombs, caza: cfg.caza };
       const cielo = pesado(ENTORNO.cielos);
@@ -648,6 +659,8 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       const s = suelto(), t = id => s && pichon.includes(id);
       run.potencia = s ? potenciaDe(pichon) : 1;
       run.escudoK = 1 + (s ? escudoDe(pichon) : 0);
+      run.abDuraS = s ? abDuraDe(pichon) : null;       // (28/11) la poscombustion: cuanto dura y cuanto tarda en volver
+      run.abEsperaS = s ? abEsperaDe(pichon) : null;
       run.aguAncho = t('rasante1') ? 1.4 : 1;
       run.relevoK = t('veterano') ? 2 : 1;
       run.chafRecarga = t('chafRecarga') ? 25 : 0;
@@ -1251,7 +1264,9 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
      *  Y va ARRIBA (38) y no en el medio: a media altura tapaba justo al Hercules, que con el
      *  avion enganchado cae cerca de y=49. La franja de arriba, entre la placa del escuadron y el
      *  reproductor, es la unica que esta libre durante la cita. */
-    function radioCh(key, args) { popup(W / 2, 38, T(key, args), P.crest, true); }
+    // (28/11, el autor: "sacalos todos"): los textos de radio que pasaban arriba al centro (los gritos del RASANTE, la manguera,
+    // la canasta, la sonda, la Chancha que no baja) ya no se muestran; el bip de cada uno queda
+    function radioCh(key, args) { void key; void args; }
     /** LA VOZ DE LA CHANCHA (27/9, el autor: "la Chancha no es manejada por Condor, es otro que no
      *  conocemos"). Habla su piloto, por la caja de radio y con el INDICATIVO del avion. Desde el 24/10
      *  tiene CARA: la Chancha es el unico personaje cruzado (campaña y modos sueltos) y en el aire
@@ -1445,7 +1460,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       if (r === 'nofuel') return;                                    // sin combustible el poder no existe
       if (r === 'nozone' && chancha.meterVal() < 1) { avisoCh('chAv_noLista'); beep(150, 0.09, 'square', 0.05); return; }   // ni siquiera la tenia lista
       if (r === 'ok' && enIslas) islasChanchaT = run.t;
-      if (r === 'ok') { cobrar('chancha'); avisoCh('chAv_viene', true); beep(520, 0.07, 'square', 0.05, 120); if (conRuta) chanchaDice('ch_viene'); else radioCh('ch_call'); return; }
+      if (r === 'ok') { cobrar('chancha'); avisoCh('chAv_viene', true); beep(520, 0.07, 'square', 0.05, 120); if (conRuta) chanchaDice('ch_viene'); return; }   // (28/11, el autor: el VENGO SECO que pasa atras, quitarlo)
       // las otras dos lineas del ritual (Condor y la Chancha) las dispara el sistema por dt:
       // ver el bloque 'ack'/'come' de chancha.tick — aca solo suena el pedido.
       beep(150, 0.09, 'square', 0.05);
@@ -2984,6 +2999,9 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       islas.activar(false);   // (la busqueda del mar abierto las prende sola cuando llega a la zona)
       startCiclo = null;   // (lo mismo que el tutorial: el arranque guardado de CICLO no es de esta salida)
       loadLevel(nivelLibro(k));
+      // TODA SALIDA DEL LIBRO DESPEGA (21/11, el autor). 28/11: "las misiones TODAS NO DESPEGAN" — el `start` en vuelo que
+      // dejaba el tutorial (la etapa 4, el reintentar) o la opcion ARRANQUE se colaba aca y se salia volando
+      cfg.start = 'runway';
       return true;
     }
     /** UNA ETAPA DEL TUTORIAL: sin contexto ni eleccion — despega derecho, TERO solo en el A-4B. */
@@ -3434,7 +3452,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       // (26/11, el autor: "todas las zonas del pasillo donde hay una chancha, al momento de aparecer sola, tiene que marcarse
       // ahi arriba con la gota"): la de la IDA por km de la ruta (`chanchaIda`, la que se pide sola) tambien, donde entra
       const rd = rutaSys.hay() ? rutaSys.dato() : null;
-      if (rd && rd.chanchaIda && rd.blancoKm > 0) return chIdaLlena ? null : Math.max(0, 1 - rd.chanchaIda[0] / rd.blancoKm);
+      if (rd && rd.chanchaIda && rd.blancoKm > 0) return chIdaLlena ? null : rutaSys.frDeKm(rd.blancoKm - rd.chanchaIda[0]);   // (28/11: en fraccion del pasillo, como toda la cinta)
       if (fases.hayZonaChancha() && !chancha.gastada()) return fases.zonaChanchaDesde();
       return null;
     }
@@ -3874,7 +3892,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       escapeSys.resetFuga(); senas = null;
       blancoSys.preparar(hayBlanco, objectiveShip, objectiveDist, { PZ, W }, cfg.carga,
         // (en el TUTORIAL pegarle no abre el escape: sin radar no hay estrellas que perder, y la vuelta arranca de corrido)
-        { pasadas: curMission() && curMission().pasadas, vuelta: fases.hayVuelta() || !!(curMission() && curMission().escape), unGolpe: !!(curMission() && curMission().unGolpe),
+        { pasadas: curMission() && curMission().pasadas, vuelta: fases.hayVuelta() || !!(curMission() && curMission().escape) || (gameMode === 'cycle' && suelto()),   /* (CICLO: el ESCAPÁ, 28/11) */ unGolpe: !!(curMission() && curMission().unGolpe),
           dificultad: curMission() && curMission().dificultad, bomba: bombaDeLaMision(),
           espoletas: suelto() ? espoletasDe(pichon) : 0,   // las del banco suelto
           // el piso de una ESTRUCTURA: la explanada que la geografia le aplana debajo (0 sin geografia)
@@ -5013,7 +5031,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       if (!suelto()) { cfg.detCargaS = null; cfg.bidonSolo = null; }   // (los pone aplicarPresion, solo en los modos sueltos)
       // EL TUTORIAL SE PUEDE ESCAPAR (27/11, el autor: "el escape, al menos en el tutorial, es MUY dificil: MUCHOS MISILES,
       // MUCHOS HELICOPTEROS"): el radar tarda 2,2 veces mas en cargar (la oleada llega la mitad de seguido) y cada oleada es UN misil (systems/flight.js)
-      if (libro && libro.tut) { cfg.detCargaS = 1.4 * 2.2; cfg.oleadaMax = 1; } else cfg.oleadaMax = null;
+      if (libro && libro.tut) { cfg.detCargaS = 1.4 * 2.2; cfg.oleadaMax = 1; cfg.turboGastoX = 3; } else cfg.oleadaMax = cfg.turboGastoX = null;   // (28/11: en el tutorial la poscombustion gasta el triple — flight.js)
       // …y CON COMBUSTIBLE (autor, 16/10): la nafta es el reloj, y sin ella la Chancha no existe
       if (suelto()) { cfg.fuelOn = true; cfg.fuelScale = islas.activa() ? NAFTA_ISLAS : NAFTA_ESCALA; }   // (27/11: en las islas, mas)
       kmPrevios = 0;
@@ -5770,26 +5788,29 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     /** CICLO DE MUERTE (16/10): el blanco cayo y ya hay otro. Sin recuento ni briefing: otro buque al
      *  azar, otro mundo al azar, y el pasillo sigue EN VUELO. Lo que se lleva la corrida: el puntaje, las
      *  vidas, las estrellas y los km (la rampa los cuenta todos). */
-    function siguienteBlanco() {
+    function siguienteBlanco(errado = false) {
       const lleva = { score: run.score, lives: run.lives, squad: run.squad, est: run.estrellas,
         km: kmPrevios + Math.max(0, run.dist) / 1000, gratis: run.chanchaGratis || 0,
         // …y la ESCUADRILLA como esta: sus fallas, quien va en la fila y quien esta en la base (PLAN_FALLAS)
         fallas: run.fallasFlota, orden: (run.orden || []).slice(), base: run.enBase };
       const start = startCiclo !== null ? startCiclo : cfg.start;
+      climaLleva = { sky: cfg.sky, water: cfg.water, terrain: cfg.terrain, rain: cfg.rain, fog: cfg.fog, wind: cfg.wind };
       randomMission();
       encadena = true; reset(); setRunObjective(true); encadena = false;
       run.chanchaGratis = lleva.gratis;
-      bancoPend++;   // EL OBJETIVO VENCIDO PAGA UNA CARTA (PLAN_ROGUELIKE_SUELTOS §4)
+      if (!errado) bancoPend++;   // EL OBJETIVO VENCIDO PAGA UNA CARTA (PLAN_ROGUELIKE_SUELTOS §4) — el errado no
+      if (errado) caza.despejar();   // (al errar, los Harriers que te seguian pasaron el buque con vos: no siguen)
       startCiclo = start; cfg.start = 'air'; resetPlane();
       // EL ESCAPE: del objetivo vencido se sale con la alarma alta, y baja a medida que te escondes
-      run.score = lleva.score; run.lives = lleva.lives; run.squad = lleva.squad; run.estrellas = Math.max(lleva.est, 3);
+      run.score = lleva.score; run.lives = lleva.lives; run.squad = lleva.squad;
+      run.estrellas = lleva.est;   // (28/11: el ESCAPÁ ya se jugo antes —se llega sin estrellas—; antes se arrancaba con 3)
       if (lleva.orden.length === run.lives) run.orden = lleva.orden;
       run.enBase = lleva.base; run.fallasFlota = lleva.fallas;
       tirarFlota(); esquirlasVistas = run.esquirlas || 0;   // salida nueva: cada uno tira de nuevo (suma)
       kmPrevios = lleva.km;
       setState(afterBrief()); fadeT = 0.55;
       beep(700, 0.15, 'square', 0.06, 1000);
-      cartel(T('cicloBlanco'), P.accent, nombreObjetivo());
+      cartel(T(errado ? 'cicloErrado' : 'cicloBlanco'), errado ? '#c9ced3' : P.accent, nombreObjetivo());
     }
     /** LLEGASTE A CASA: arranca la aproximacion final (PLAN_MISION_CINCO_FASES §4).
      *
@@ -6873,7 +6894,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
         pasados: tutPasados, rotos: tutRotos, esquivados: tutEsquivados, misEsq: run.misEsq || {}, overheat: !!run.overheat, enVuelo: S.state === 'play',
         mv: run.mv || null, bombasVuelo: pmissiles.filter(p => !p.tanque).length, climaxHecho: !!run.climaxHecho, termina: tutTermina, pego: blancoSys.alarma() || !!run.climaxHecho,
         faltan: objectiveDist > 0 ? (objectiveDist - run.dist) / objectiveDist : 1, aterrizando: S.state === 'landing', tren: landDown, aterrizo: tutAterrizo,
-        pausado: paused, secundaria: run.secundaria, momentum: tempo.active(), momentumLleno: !tempo.active() && tempo.meterVal() >= 1, chancha: tutChanchaOK,   /* (27/11: el paso se cumple con la carga HECHA, no al llamarla — "esperar a la chancha para seguir") */
+        pausado: paused, secundaria: run.secundaria, momentum: tempo.active(), momentumLleno: !tempo.active() && tempo.meterVal() >= 1, chancha: tutChanchaOK, chanchaPedida: chancha.enCurso(),   /* (27/11: el paso se cumple con la carga HECHA, no al llamarla — "esperar a la chancha para seguir") */
         aguante: run.aguante === 1, aguN: run.aguN | 0, rasante: rasante.active(), sal: run.sal || 0, hielo: run.hielo || 0, temp: run.temp,
         chafitas: chapitasSys.nubesEnElAire().length > 0,
         marca: islas.marcado(), objIslas: !!islas.objetivoDe() && !islas.objetivoDe().vivo,
@@ -7454,7 +7475,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
         // las explosiones siguen VIVAS fuera de 'play' (su reloj lo lleva collisionSystem, que
         // aca no corre): sin esto la bola de fuego del derribado quedaria congelada en el frame 0
         for (const o of obstacles) {
-          if (o.type === 'airboom' || o.type === 'boom') o.boomT += dt;
+          if (o.type === 'airboom' || o.type === 'boom' || o.type === 'salpica') o.boomT += dt;
           // INERCIA del derribo (ver die): la bola de fuego viaja hacia adelante frenando
           if (o.vz && o.type !== 'chunk') { o.z += o.vz * dt; o.vz *= Math.max(0, 1 - dt * 1.3); if (o.vy2) o.y = Math.max(0.5, o.y + o.vy2 * dt); }
           // pedazo: sigue de largo (vz), cae, rebota corto y humea. La fisica vive en core/fx.js
@@ -7462,7 +7483,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
           // de collision.js, porque ahora tambien hay escombro AJENO cayendo.
           stepDestruccion(o, dt);
         }
-        prune(obstacles, o => !((o.type === 'airboom' || o.type === 'boom') && o.boomT > 6)
+        prune(obstacles, o => !((o.type === 'airboom' || o.type === 'boom') && o.boomT > 6) && !(o.type === 'salpica' && o.boomT > o.dur)
           && !(o.type === 'chunk' && (o.chunkT > (o.vida || CHUNK_LIFE) || o.z > 235))
           && !(o.type === 'humo' && o.humoT > o.humoMax)
           && !(o.type === 'onda' && o.ondaT > ONDA_T));
@@ -7666,6 +7687,15 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
             }
             run.dist += dd; rr.off = off;
             if (!rr.solo && dd) { for (const o of obstacles) o.z -= dd; for (const sd of soldiers) sd.z -= dd; }
+            // …Y LAS MUNICIONES TAMBIEN (28/11, el autor: "me mataron unas municiones del barco y para atras fueron tambien —
+            // TODO EL MAPA QUEDA EN SU LUGAR, LA CAMARA VA PARA ATRAS"): las trazadoras y misiles del buque, los tuyos, las
+            // balas y las columnas de la artilleria se quedan donde estaban en el mundo
+            if (!rr.solo && dd) {
+              for (const m of missiles) m.z -= dd;
+              for (const m of pmissiles) m.z -= dd;
+              for (const bl of bullets) bl.z -= dd;
+              artilleria.correr(dd);
+            }
             blancoSys.alOdometro();
           }
           // EL SEÑUELO DEL CAMBIO DE PILOTO (28/9): los misiles que venian hacia vos persiguen al que
@@ -8239,6 +8269,10 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
         // (el negro lo pinta el propio sistema —blancoSys.negro()— debajo de la radio: aca solo se
         // cierra lo que el negro ya tapo)
         if (b === 'hundido') { finishObjective(); return; }
+        // CICLO DE MUERTE: ERRAR NO SE REPITE (28/11, el autor: "esta bien fallar, no hay que repetir, se sigue al proximo
+        // objetivo y asi infinitamente; el que le haya pegado a todos gana mas puntos"). Ni relevo ni derrota: el blanco
+        // siguiente, sin los puntos del hundido ni la carta del objetivo vencido. (Las misiones siguen reintentando.)
+        if (gameMode === 'cycle' && suelto() && (b === 'errado' || (b && b.fallo))) { siguienteBlanco(true); return; }
         if (b && b.fallo) { die(b.fallo); return; }
         // ERRASTE, EN UNA MISION: el ataque era de la escuadrilla EN FILA. Si queda un avion vivo y
         // sano —y todos llevan la bomba del centro—, el de atras toma la pasada; si no, derrota.
@@ -8286,6 +8320,12 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
         // (EL SHEFFIELD, 26/11: escape SIN vuelta — la ruta no tiene linea de salida del radar; se sale perdiendo las estrellas)
         const salio = rutaSys.hay() && fases.hayVuelta() ? !rutaSys.enAlcance() : run.estrellas <= 0;
         // (en el TUTORIAL el escape no lo narra el elenco de la campaña: el video del viraje y listo)
+        // CICLO DE MUERTE (28/11, el autor: "tiene que tener la parte de ESCAPA para perder las alarmas y esquivar enemigos"):
+        // sin viraje ni video — perdidas las estrellas, el blanco siguiente, en vuelo
+        if (blancoSys.escapando() && salio && !vir && gameMode === 'cycle' && suelto()) {
+          escapeSys.terminar(); fases.tapar(null); blancoSys.terminarEscape(); missiles.length = 0;
+          finishObjective(); return;
+        }
         if (blancoSys.escapando() && salio && !vir) { vir = { fase: 'perdimos', t: 0 }; if (!(libro && libro.tut)) radioTramo('vir_perdimos'); missiles.length = 0; }
         // LA LINEA RECTA (V2): la artilleria de popa tira mientras escapas. Un tiro que pega es un
         // golpe de chapa; si el avion no aguanta, entra el siguiente — y el escape sigue.
@@ -9129,10 +9169,11 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
         // EL EXOCET (16/10): no cae — la mira es una RECTA celeste al ras, y encuadra lo que cruza
         if (run.apuntaBomba && exocetElegido()) drawLineaExocet(plane.x, plane.y, PZ, exocetLanzable() ? exocetATiro() : true, marcaExocet());
         else if (run.apuntaBomba) {
-          const trB = trayectoria(bombaSale(), run.spd, suelo);
-          drawTrayectoria(trB, hayBomba() || (run.apuntaTanque && hayTanque), verdeBlanco);
+          let trB = trayectoria(bombaSale(), run.spd, suelo);
           // EN LAS ISLAS, EL ARO EN EL SUELO donde cae (27/11), y si cae ARMADA (la espoleta pide `armaT` s de caida)
-          if (islas.enPasillo()) islas.aroBomba(trB && trB.fin, trB && trB.t >= blanco.armaT);
+          // (28/11: sigue el relieve, y la curva de la mira se corta ahi mismo — islas.js)
+          if (islas.enPasillo()) trB = islas.aroBomba(trB, blanco.armaT);
+          drawTrayectoria(trB, hayBomba() || (run.apuntaTanque && hayTanque), verdeBlanco);
         }
         else if (run.apuntaTanque) drawTrayectoria(trayectoria(Object.assign(tanquesSalen('centro', 1)[0], { x: plane.x }), run.spd, suelo), hayTanque);
         if (hzW) ctx.restore();
@@ -9364,7 +9405,14 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
         informe: (() => { const bh = run.bengalaHumo ? islas.busquedaHud() : null; if (bh && bh.fase === 'informar' && bh.cerca && bh.alto >= BUSQ.CIRCULO_ALT) return { p: bh.prog || 0, on: radarP.on };
           return run.t - informeFinT < 2 ? { p: 1, on: true } : null; })(),   // (completo, en azul, 2 s)
         contador: (() => { const bh = run.bengalaHumo ? islas.busquedaHud() : null; return bh && bh.grupos ? { rot: T('busq_contador'), n: bh.marcadas, de: bh.grupos } : null; })(),   // (las bengalas de humo de la busqueda: el estante)
-        ruta: rutaSys.hay() ? { pos: blancoSys.escapando() ? rutaSys.dato().blancoKm : rutaSys.pos(), blanco: rutaSys.dato().blancoKm, radarKm: rutaSys.dato().radarKm || 0 } : null,
+        // (28/11, el autor, la cinta del Sheffield: "la zona azul se hace RAPIDISIMO y desde la naranja al barco tarda MILLONES
+        // DE AÑOS… poner consistente"): el avion de la cinta caminaba en KM —el tramo alto vale mil km en un rato, el rasante
+        // doscientos en el resto— y la zona azul en metros de pasillo. Ahora TODO va en fraccion del pasillo (`fr`, `radarFr`):
+        // la cinta avanza parejo con el tiempo, y los km reales quedan en el numero
+        ruta: rutaSys.hay() ? { pos: blancoSys.escapando() ? rutaSys.dato().blancoKm : rutaSys.pos(), blanco: rutaSys.dato().blancoKm, radarKm: rutaSys.dato().radarKm || 0,
+          fr: blancoSys.escapando() ? 1 : Math.max(0, run.dist) / objectiveDist,
+          radarFr: rutaSys.dato().radarKm ? rutaSys.frDeKm(rutaSys.dato().blancoKm - rutaSys.dato().radarKm) : null,
+          casaFr: rutaSys.frDeKm(Math.max(0, 2 * rutaSys.dato().blancoKm - rutaSys.pos())) } : null,
         // fuera del horizonte de radar: la placa FUERA DE RADAR y sin marca de techo en el altimetro
         fueraRadar: S.state === 'play' && !radarAlcance(),
         // (islas: en la zona de NUESTRO radar la placa dice ZONA RADAR en azul)

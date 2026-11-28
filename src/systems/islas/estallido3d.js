@@ -218,6 +218,8 @@ function nuevo(e, suelo) {
   const imp = IMPACTOS[e.tipo];
   if (imp) { imp(e, e.esc || 1, suelo); return; }
   const k = e.esc || 1, agua = e.tipo === 'agua';
+  // EL AGUA: la columna (28/11), no la bola de rocio
+  if (agua) { columnaAgua(e, k * 1.1); return; }
   if (e.tipo === 'avion') despiece(e);
   if (!agua) {
     // EL FOGONAZO: blanco, enorme y cortito
@@ -331,11 +333,34 @@ function pasoEmisores(dt) {
   }
 }
 /** El chapuzon de lo que pega en la linea de flotacion. */
-function salpicadura(e, k, n) {
-  for (let i = 0; i < n; i++) bola({ x: e.x + rnd(-2, 2) * k, y: Math.max(e.y, 0.5), z: e.z + rnd(-2, 2) * k, vx: rnd(-3, 3), vy: rnd(10, 20) * k, vz: rnd(-3, 3),
-    t: 0, d: i * 0.03, vida: rnd(0.8, 1.3), r0: rnd(2, 3) * k, r1: rnd(6, 11) * k, c0: [0.95, 0.97, 1], c1: [0.8, 0.85, 0.88], a0: 0.9, a1: 0, suma: false, g: 16 });
-  for (let i = 0; i < n * 3; i++) { const a = rnd(0, 6.283), v = rnd(4, 12) * k;
-    punto(e.x, Math.max(e.y, 0.5), e.z, Math.cos(a) * v, rnd(8, 22) * k, Math.sin(a) * v, rnd(0.6, 1.2), [0.9, 0.95, 1]); }
+function salpicadura(e, k, n) { columnaAgua(e, k * 0.55, n / 12); }
+/** LA COLUMNA DE AGUA EN 3D (28/11, el autor: "las tres del agua en pasillo e isla"): la misma que dibuja el pasillo
+ *  (render/columna.js), hecha de bocanadas — un TALLO angosto que sube de golpe, la CORONA que se abre arriba y cae, el
+ *  ANILLO de espuma que se abre en el agua y las GOTAS con gravedad. `k` la escala (1 = la de una bomba), `m` cuanto. */
+const BLANCO_AGUA = [0.96, 0.98, 1], GRIS_AGUA = [0.78, 0.84, 0.86];
+function columnaAgua(e, k, m = 1) {
+  const y0 = Math.max(e.y, 0.5), alto = 22 * k, g = 22;
+  const vSube = Math.sqrt(2 * g * alto);                                 // la velocidad que llega justo al alto
+  const vB = vSube * 1.4;                                                // (las bocanadas frenan con el aire: salen mas rapido)
+  // EL TALLO: bocanadas apiladas que salen casi derecho, escalonadas, y caen
+  const nt = Math.max(4, Math.round(14 * m));
+  for (let i = 0; i < nt; i++) bola({ x: e.x + rnd(-0.8, 0.8) * k, y: y0, z: e.z + rnd(-0.8, 0.8) * k,
+    vx: rnd(-1.2, 1.2) * k, vy: vB * rnd(0.55, 1), vz: rnd(-1.2, 1.2) * k, t: 0, d: i * 0.012, vida: rnd(1.4, 2.1),
+    r0: rnd(1.6, 2.4) * k, r1: rnd(5, 8) * k, c0: BLANCO_AGUA, c1: GRIS_AGUA, a0: 0.95, a1: 0, suma: false, g });
+  // LA CORONA: arriba se abre en hongo y cae por los costados
+  const nc = Math.max(3, Math.round(9 * m));
+  for (let i = 0; i < nc; i++) { const a = rnd(0, 6.283), v = rnd(4, 9) * k;
+    bola({ x: e.x, y: y0, z: e.z, vx: Math.cos(a) * v, vy: vB * rnd(0.9, 1.05), vz: Math.sin(a) * v, t: 0, d: 0.05 + i * 0.01, vida: rnd(1.6, 2.3),
+      r0: rnd(2.5, 3.5) * k, r1: rnd(9, 14) * k, c0: BLANCO_AGUA, c1: GRIS_AGUA, a0: 0.85, a1: 0, suma: false, g }); }
+  // EL ANILLO DE ESPUMA: rueda hacia afuera sobre el agua y se apaga despacio
+  const na = Math.max(4, Math.round(12 * m));
+  for (let i = 0; i < na; i++) { const a = i / na * 6.283 + rnd(-0.2, 0.2), v = rnd(5, 8) * k;
+    bola({ x: e.x + Math.cos(a) * 1.5 * k, y: y0 + 0.3, z: e.z + Math.sin(a) * 1.5 * k, vx: Math.cos(a) * v, vy: rnd(0.5, 1.5), vz: Math.sin(a) * v,
+      t: 0, d: 0.08, vida: rnd(1.8, 2.6), r0: rnd(2, 3) * k, r1: rnd(7, 11) * k, c0: BLANCO_AGUA, c1: [0.7, 0.8, 0.82], a0: 0.7, a1: 0, suma: false, g: 0 }); }
+  // LAS GOTAS: un chorro de puntos que sube con el tallo y llueve alrededor
+  const ng = Math.round(70 * m);
+  for (let i = 0; i < ng; i++) { const a = rnd(0, 6.283), v = rnd(1, 10) * k;
+    punto(e.x, y0, e.z, Math.cos(a) * v, vSube * rnd(0.4, 1.1), Math.sin(a) * v, rnd(1, 2.2), Math.random() < 0.6 ? BLANCO_AGUA : GRIS_AGUA, g); }
 }
 const enAgua = (e, suelo) => suelo(e.x, e.z) <= 0.5 && e.y < 4 * (e.esc || 1) + 1;
 

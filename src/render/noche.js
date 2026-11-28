@@ -53,12 +53,11 @@ function sortearLejanas() {
  *  la posicion en pantalla de la luna (o null); `giro` = { a, cx, cy } el giro del horizonte (o null):
  *  todo lo que esta EN el mundo —la franja clara del horizonte, las luces lejanas, el reflejo— rola
  *  con el (4/10, el autor: "si doblo, las luces se giran"). */
-const OLA_NOCHE = 0.55;
 let MASC = null;   // la mascara de la ola gigante (sin el avion), del tamaño del lienzo
 function mascara() {
   if (!MASC || MASC.c.width !== D.width || MASC.c.height !== D.height) { const c = document.createElement('canvas'); c.width = D.width; c.height = D.height; MASC = { c, g: c.getContext('2d') }; }
   return MASC;
-}   // cuanto de la luz del velo de la noche le queda a la cara de la ola gigante
+}
 export function drawNoche(n, astro, giro) {
   if (!n) return;
   lienzo();
@@ -121,7 +120,9 @@ export function drawNoche(n, astro, giro) {
       M.g.setTransform(1, 0, 0, 1, 0, 0);
       gd.save(); gd.setTransform(1, 0, 0, 1, 0, 0);
       gd.globalCompositeOperation = 'destination-out'; gd.drawImage(M.c, 0, 0);
-      M.g.globalCompositeOperation = 'source-in'; M.g.fillStyle = `rgba(${r * OLA_NOCHE | 0},${g * OLA_NOCHE | 0},${b * OLA_NOCHE | 0},${a})`; M.g.fillRect(0, 0, M.c.width, M.c.height);
+      // (28/11, el autor: "la ola gigante es diferente al color del agua"): sobre la mole, el MISMO velo que lleva el
+      // mar lejano al pie (el de la franja del horizonte), no uno mas negro — la ola se lee como el agua que se levanta
+      M.g.globalCompositeOperation = 'source-in'; M.g.fillStyle = `rgba(${r},${g},${b},${a * n.horiz * 0.97})`; M.g.fillRect(0, 0, M.c.width, M.c.height);
       gd.globalCompositeOperation = 'source-over'; gd.drawImage(M.c, 0, 0);
       gd.restore();
       const og = oscuroGigante();

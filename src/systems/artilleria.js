@@ -30,6 +30,8 @@ let salvas = 0, rumbo = 0;
 const gauss = s => s * Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(2 * Math.PI * rnd());
 const reloj = (k, ini) => { if (!relojes.has(k)) relojes.set(k, ini); return relojes.get(k); };
 
+/** EL REBOBINADO DEL RELEVO (28/11): las columnas de agua quedan en el MUNDO mientras la camara va para atras (game.js). */
+export function correr(dz) { for (const c of cols) { c.z -= dz; c.zPrev -= dz; } }
 export function reset() { cols.length = 0; fogonazos.length = 0; relojes.clear(); salvas = 0; rumbo = 0; }
 
 /** UNA SALVA del 4,5" `sis`. Apunta a donde vas a estar, con la horquilla de las primeras. */

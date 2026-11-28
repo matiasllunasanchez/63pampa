@@ -36,7 +36,9 @@ export const CFG_SIN_MISION = { radar: 'normal', poderes: true, globos: true, ma
 // OPCIONES DEL JUGADOR QUE UNA MISION PUEDE PISAR (COMBUSTIBLE: SI/NO y su escala). No van en los
 // defaults de `C` —eso le pisaria la opcion al jugador en TODAS las misiones—: la mision que las
 // declara las pisa, y al irse se devuelven (ver `loadLevel` en game.js).
-export const PREFS_QUE_PISA_UNA_MISION = ['fuelOn', 'fuelScale'];
+// (28/11, el autor: "las misiones TODAS NO DESPEGAN"): y el ARRANQUE (`start`) — el tutorial lo pisa (pista, o en vuelo la
+// etapa 4 y el reintentar) y se quedaba asi para lo que se jugara despues
+export const PREFS_QUE_PISA_UNA_MISION = ['fuelOn', 'fuelScale', 'start'];
 
 const C = over => ({
   sky: 'dusk', water: 'sea', terrain: 'sea', wind: true, obstacles: 1, coast: 230,

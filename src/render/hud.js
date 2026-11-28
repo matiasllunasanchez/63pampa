@@ -272,7 +272,7 @@ export function drawObjectiveBar(objectiveDist, objectiveShip, kind, vuelta, sol
     // con ruta, lo que falta para casa en km reales: la base esta a blanco km del buque
     const fR = ruta ? Math.max(0, 2 * ruta.blanco - ruta.pos) : 0;
     cinta({
-      rot: T('hud_home'), prog: Math.max(0, Math.min(1, ruta ? fR / ruta.blanco : falta / vuelta.total)),
+      rot: T('hud_home'), prog: Math.max(0, Math.min(1, ruta ? ruta.casaFr : falta / vuelta.total)),
       meta: 'distancia', flip,
       a: ruta ? kmTxt(fR) : (falta / 1000).toFixed(1), b: '/ ' + (ruta ? kmTxt(ruta.blanco) : (vuelta.total / 1000).toFixed(1)),
       uni: 'km', uniCol: P.warn, boost: run.boost, radar: radarFr(ruta),
@@ -287,7 +287,7 @@ export function drawObjectiveBar(objectiveDist, objectiveShip, kind, vuelta, sol
   const esBuque = kind !== 'distance';
   cinta({
     nombre: esBuque ? objectiveShip : null,
-    prog: Math.max(0, Math.min(1, reg != null ? reg : ruta ? ruta.pos / ruta.blanco : run.dist / objectiveDist)),
+    prog: Math.max(0, Math.min(1, reg != null ? reg : ruta ? ruta.fr : run.dist / objectiveDist)),
     meta: esBuque ? 'buque' : 'distancia',
     buque: esBuque ? (ICONO_BUQUE_NOMBRE[objectiveShip] || ICONO_BUQUE[SHIP_CLASS[objectiveShip]] || 'buque_t42') : null,
     a: ruta ? kmTxt(Math.min(ruta.pos, ruta.blanco)) : km.toFixed(1),
@@ -300,7 +300,8 @@ export function drawObjectiveBar(objectiveDist, objectiveShip, kind, vuelta, sol
 }
 /** La linea del radar en fraccion de la cinta: `radarKm` antes del blanco. En la vuelta la cinta
  *  cuenta lo que falta para casa y el radar se termina a `radarKm` del blanco: cae en el mismo punto. */
-const radarFr = ruta => (ruta && ruta.radarKm && ruta.blanco > 0 ? (ruta.blanco - ruta.radarKm) / ruta.blanco : null);
+// (28/11: en fraccion del pasillo, como el avion y la zona azul — game.js `ruta.radarFr`)
+const radarFr = ruta => (ruta && ruta.radarFr != null ? ruta.radarFr : null);
 
 /** POR LA PATRIA: LOS PUNTOS, Y NADA MAS (16/10, el autor: "por la patria no tiene final, cambiar esta
  *  barrita objetivo, quitarla y mostrar puntos acumulados con icono de avioncito"). Era una RUTA contra
@@ -2023,7 +2024,31 @@ function naftaArco(x, y, o) {
   if (o.cargando) bordePlaca(x, y, CUADRO, CUADRO, SUELTA_COL);
   else if (o.bajo) bordeCritico(x, y, CUADRO, CUADRO);
 }
-function gasArco(x, y, gas, sosten, suave, sinNafta) {
+// LA POSCOMBUSTION EN EL RELOJ DEL GAS (28/11, el autor: "una aguja de POST COMBUSTION mas chica… color azul, similar al
+// radioactivo pero azul, barra mas chica y por debajo de la de gas"): un arco por dentro del del gas, neon azul que respira,
+// y su aguja corta. Carga sin turbo, se gasta con el (flight.js, AB_CARGA)
+const AB_NEON = '#3fa9ff', AB_HALO = '#1f6dff', AB_CLARO = '#cdeeff';
+function abArco(cx, cy, r, ang, carga) {
+  const t = run.t, usa = !!run.boost, vacio = !!run.abVacio;
+  ctx.save(); ctx.lineCap = 'butt';
+  ctx.strokeStyle = '#1a2630'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(cx, cy, r, ang(0), ang(1)); ctx.stroke();
+  if (carga > 0.005) {
+    const a0 = ang(0), a1 = ang(carga), resp = 0.5 + 0.5 * Math.sin(t * (usa ? 10 : 3.2));
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.strokeStyle = AB_HALO; ctx.globalAlpha = (usa ? 0.35 : 0.2) + resp * (usa ? 0.3 : 0.15);
+    ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(cx, cy, r, a0, a1); ctx.stroke();
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+    ctx.strokeStyle = usa && Math.sin(t * 14) > 0 ? AB_CLARO : AB_NEON;
+    ctx.lineWidth = 0.9; ctx.beginPath(); ctx.arc(cx, cy, r, a0, a1); ctx.stroke();
+  }
+  // la aguja corta: azul; vacia (esperando para volver a prender), titila apagada
+  const a = ang(carga);
+  ctx.globalAlpha = 1; ctx.lineCap = 'round'; ctx.lineWidth = 0.7;
+  ctx.strokeStyle = vacio ? (Math.sin(t * 10) > 0 ? AB_NEON : '#2a4a66') : AB_CLARO;
+  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * (r + 0.6), cy + Math.sin(a) * (r + 0.6)); ctx.stroke();
+  ctx.restore();
+}
+function gasArco(x, y, gas, sosten, suave, sinNafta, ab = 1) {
   plate(x, y, CUADRO, CUADRO);
   const cx = x + CUADRO / 2, cy = y + ARCO_CY, R = 10.8;
   const A0 = Math.PI * 1.13, A1 = Math.PI * 1.87;
@@ -2045,6 +2070,7 @@ function gasArco(x, y, gas, sosten, suave, sinNafta) {
     ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); ctx.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R); ctx.stroke();
   }
   ctx.restore();
+  abArco(cx, cy, R - 4.6, ang, Math.max(0, Math.min(1, ab)));   // (28/11) la poscombustion, por dentro
   // el icono abajo a la izquierda y el porcentaje en la linea de los demas
   icono(x + 2, y + CUADRO - 9, 7, 'gas', P.dim);
   ctx.textAlign = 'right'; ctx.font = uiFont(NUMEROS.fam, 5.5, '');
@@ -3781,7 +3807,11 @@ export function drawHUD(h) {
   // gasto en la que volas, y la marca larga es el BINGO: cuando la aguja la cruza hacia abajo, lo que
   // queda ya no alcanza para terminar la mision ni volando perfecto. Ese es el critico, no el 25%.
   const nf = h.nafta;
-  const bajo = nf ? nf.km < nf.bingo : run.fuel < 25;
+  // (28/11, el autor, el Sheffield con el tanque lleno: "qué es esto, por qué está en rojo y lleno"): con la Chancha
+  // TODAVIA POR USAR el bingo no manda — la salida esta pensada para cargar en el camino y el viaje entero no entra en
+  // un tanque—: ahi el critico es el 25 % de siempre, y la marca del bingo aparece cuando la Chancha ya paso
+  const chPend = !!nf && cfg.fuelOn && h.chanchaViva !== false && !chGastada();
+  const bajo = nf && !chPend ? nf.km < nf.bingo : run.fuel < 25;
   // …Y MIENTRAS LA CHANCHA PASA NAFTA (pedido del autor 24/9): borde y aguja en verde. Es el mismo
   // verde de la caja de conexion, asi que los dos lugares dicen lo mismo a la vez.
   const chS = chSnap(), cargando = !!chS && !!chS.cargando;
@@ -3796,13 +3826,13 @@ export function drawHUD(h) {
   // LA ZONA DE GASTO va ADENTRO del cuadrado, como flechas (27/9, el autor): dos rojas para arriba
   // = mayor gasto, un guion = normal, dos verdes para abajo = ahorro. Antes era el NOMBRE de la zona
   // escrito arriba del reloj ("GASTO MEDIO"): una palabra mas que leer en el tablero.
-  if (pide(run.fuel < 60 || (nf && nf.km < nf.bingo * 1.3) || verdeC > 0, 'nafta')) {
+  if (pide(run.fuel < 60 || (nf && !chPend && nf.km < nf.bingo * 1.3) || verdeC > 0, 'nafta')) {
     const colAguja = bajo ? (Math.sin(run.t * 10) > 0 ? P.warn : P.dim) : nf && h.zonaGasto ? GASTO_COL[h.zonaGasto] : P.foam;
     // (23/11, el autor: "la nafta: una barra verde que indique la nafta, tal como hicimos con el gas, y que la aguja
     // represente eso literal; el 100 % mas chico para quitarle ruido"): el mismo arco ancho que el gas (naftaArco)
     alTablero(xNafta, CUADROS_Y, () => naftaArco(xNafta, CUADROS_Y, {
       val: run.fuel / 100, bajo, cargando,
-      bingo: nf ? Math.min(1, nf.bingo / nf.cap) : null,
+      bingo: nf && !chPend ? Math.min(1, nf.bingo / nf.cap) : null,
       carga: verdeC > 0 ? [cargaDesde / 100, Math.max(cargaDesde, cargaHasta) / 100, verdeC] : null,
       colAguja: verdeC > 0 ? mezclaCol(colAguja, SUELTA_COL, verdeC) : colAguja,
       txt: nf ? Math.round(nf.km) + 'km' : Math.round(run.fuel) + '%' }));
@@ -3879,20 +3909,25 @@ export function drawHUD(h) {
   // lugar fijo en la fila —el hueco de la Chancha, entre el gas y el cañon— y el RADAR PROPIO, si el avion lo lleva, sube
   // arriba del grupo de la derecha
   const brujulaFila = !enCabina() && !!(h.brujula || h.brujulaPasillo);
-  const radarEnFila = !enCabina() && !brujulaFila;
+  // (28/11, el autor, con la captura del Super Etendard en el Sheffield: "40 veces dije lo mismo"): sin termometro
+  // —el Super Etendard— la fila quedaba con un HUECO en el lugar del termometro y el radar colgado arriba. La fila no
+  // tiene huecos: el radar propio va en ESE lugar, como un reloj mas
+  const radarEnTemp = !enCabina() && !h.temp;
+  const X_RADAR = radarEnTemp ? X_MACH : X_CHANCHA;
+  const radarEnFila = !enCabina() && (radarEnTemp || !brujulaFila);
   // (25/11, el autor: "el icono del radar en ISLAS de cualquier avion debe ser el mismo de pasillo, mismo tamaño y todo"):
   // con el hueco tomado (las islas: brujula y termometro) va EL MISMO RELOJ, arriba del grupo de la derecha. La placa
   // chica queda solo para la cabina.
   const radarArriba = !radarEnFila && !enCabina();
   const yRadarArriba = CUADROS_Y - AIRE - CUADRO;
-  cajaRadarP = !radarP.tiene ? null : radarEnFila ? { x: X_CHANCHA, y: CUADROS_Y, w: CUADRO, h: CUADRO }
+  cajaRadarP = !radarP.tiene ? null : radarEnFila ? { x: X_RADAR, y: CUADROS_Y, w: CUADRO, h: CUADRO }
     : radarArriba ? { x: X_CARGA, y: yRadarArriba, w: CUADRO, h: CUADRO } : { x: X_CARGA, y: CUADROS_Y - AIRE - ALERTA_H, w: RADAR_W, h: ALERTA_H };
   if (radarP.tiene) {
-    if (radarEnFila) radarReloj(X_CHANCHA, CUADROS_Y);
+    if (radarEnFila) radarReloj(X_RADAR, CUADROS_Y);
     else if (radarArriba) radarReloj(X_CARGA, yRadarArriba);
     else radarPropio(X_CARGA, CUADROS_Y - AIRE - ALERTA_H);
   }
-  donde.radar = radarEnFila ? [X_CHANCHA + CUADRO / 2, CUADROS_Y] : radarArriba ? [X_CARGA + CUADRO / 2, yRadarArriba]
+  donde.radar = radarEnFila ? [X_RADAR + CUADRO / 2, CUADROS_Y] : radarArriba ? [X_CARGA + CUADRO / 2, yRadarArriba]
     : [X_CARGA + Math.round(RADAR_W / 2), CUADROS_Y - AIRE - ALERTA_H];
   donde.chancha = [X_CHANCHA + CUADRO / 2, CUADROS_Y];
   donde.chapitas = [X_RACK + RACK_W / 2, CUADROS_Y];
@@ -4059,7 +4094,7 @@ export function drawHUD(h) {
   // derecho; sin nafta, la aguja parpadea (el reloj de nafta, a la izquierda, dice por que).
   // (SIN BORDE CRITICO, por pedido del autor: el gas se opera, no avisa. Sin nafta avisa la nafta.)
   const suaveG = cfg.vert === 'planeo' || cfg.vert === 'planeo_m';
-  alTablero(xVuelo(3), CUADROS_Y, () => gasArco(xVuelo(3), CUADROS_Y, run.throttle, run.sosten ?? 1, suaveG, run.fuel <= 0));
+  alTablero(xVuelo(3), CUADROS_Y, () => gasArco(xVuelo(3), CUADROS_Y, run.throttle, run.sosten ?? 1, suaveG, run.fuel <= 0, run.abCarga ?? 1));
 
   // ---- EL PODER DEL JUGADOR, arriba de su cara (ver barraPoder) ---------------------------------
   // QUEDO UNO SOLO (13/9). La barra del RASANTE se fue entera, y con ella su lengueta LISTO y su

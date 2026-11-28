@@ -139,46 +139,26 @@ export function explodeAt(x, y, z, big, noBall, noShake) {
  *  que revienta: un chorro ANGOSTO y ALTO que sube derecho y se desploma — espuma sobre el agua,
  *  tierra sobre el suelo. La bola de fuego de `explodeAt` va aparte; esto es lo que levanta. */
 export function columnaBomba(x, y, z, agua) {
-  const s = proj(x, y, z), e = Math.min(1.3, s.k / 3 + 0.4);
-  for (let i = 0; i < 26; i++) {
-    const claro = Math.random() < 0.6;
-    parts.push({
-      x: s.x + (Math.random() - 0.5) * 5 * e, y: s.y,
-      vx: (Math.random() - 0.5) * 26 * e, vy: -(55 + Math.random() * 60) * e,
-      life: 0.7 + Math.random() * 0.5,
-      c: agua ? (claro ? '#e6efec' : '#8fb0ad') : (claro ? '#5c4b36' : '#342b20'),
-      r: Math.max(1, s.k * (0.35 + Math.random() * 0.35)),
-    });
-  }
+  // (28/11, el autor: "las tres del agua en pasillo e isla"): la columna de render/columna.js, alta y blanca en el agua;
+  // en el suelo, de TIERRA —mas baja, mas ancha y mas rapida—. Objeto del mundo (`salpica`): avanza con el pasillo
+  obstacles.push(agua
+    ? { type: 'salpica', x, y, z, boomT: 0, dur: 2.4, alto: 20, h: 20, ancho: 3.4, gotas: 44, subeT: 0.22, caeT: 0.9, sem: Math.random() * 99, done: true }
+    : { type: 'salpica', x, y, z, boomT: 0, dur: 2.0, alto: 12, h: 12, ancho: 3.8, gotas: 30, subeT: 0.18, caeT: 0.8, tierra: true, sem: Math.random() * 99, done: true });
 }
 
 /** UN PIQUE: la columna chica de una trazadora que cae al agua (el escape, PLAN_VUELTA_REAL V2).
  *  La hermana menor de `columnaBomba`: pocas gotas, baja, y se va rapido. */
 export function piqueAgua(x, y, z) {
-  const s = proj(x, y, z), e = Math.min(1.1, s.k / 3 + 0.35);
-  for (let i = 0; i < 7; i++) {
-    parts.push({
-      x: s.x + (Math.random() - 0.5) * 2 * e, y: s.y,
-      vx: (Math.random() - 0.5) * 10 * e, vy: -(25 + Math.random() * 30) * e,
-      life: 0.35 + Math.random() * 0.25, c: Math.random() < 0.6 ? '#e6efec' : '#8fb0ad',
-      r: Math.max(1, s.k * 0.3),
-    });
-  }
+  // (28/11) la columna chica de render/columna.js, como objeto del mundo: avanza con el agua y se queda en el rebobinado
+  obstacles.push({ type: 'salpica', x, y, z, boomT: 0, dur: 0.75, alto: 3.2, h: 3.2, ancho: 0.6, gotas: 8, subeT: 0.1, caeT: 0.4, sem: Math.random() * 99, done: true });
 }
 
 /** LA ESPUMA DE LA ROMPIENTE CUANDO REVIENTA (23/11, el autor: "se escucha y salen chispas como si las cosas chocaran
  *  algo invisible"): era `explodeAt` sin bola — chispas NARANJAS de impacto con su golpe. Esto es agua: un abanico ancho
  *  de gotas blancas y verde espuma que sube a lo largo de la cresta y cae pesado, sin un solo color de fuego. */
 export function espumaRompe(x, y, z) {
-  const s = proj(x, y, z), e = Math.min(1.4, s.k / 3 + 0.4);
-  for (let i = 0; i < 26; i++) {
-    parts.push({
-      x: s.x + (Math.random() - 0.5) * 40 * e, y: s.y + Math.random() * 3 * e,
-      vx: (Math.random() - 0.5) * 22 * e, vy: -(18 + Math.random() * 36) * e,
-      life: 0.45 + Math.random() * 0.45, c: Math.random() < 0.55 ? '#eef5f2' : Math.random() < 0.6 ? '#bcd3cf' : '#8fb0ad',
-      r: Math.max(1, s.k * (0.25 + Math.random() * 0.2)),
-    });
-  }
+  // (28/11) una cortina ancha y baja de rocio que salta de la cresta (render/columna.js), del agua y no del fuego
+  obstacles.push({ type: 'salpica', x: x + (Math.random() - 0.5) * 6, y, z, boomT: 0, dur: 1.0, alto: 4.5, h: 4.5, ancho: 3, rocio: 0.1, gotas: 26, subeT: 0.15, caeT: 0.55, sem: Math.random() * 99, done: true });
 }
 
 /** EL PIQUE DE UNA MUNICION QUE CAE (2/10: "volando rasante cerca de los Sea Wolf o Sea Cat, que las

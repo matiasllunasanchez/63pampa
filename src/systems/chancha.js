@@ -72,7 +72,14 @@ let base = 0;
 const CANASTA_SOBRE = 9;    // m de la canasta por encima del avion al llegar (la caja es de 6: hay que trepar un poco a buscarla)
 const CANASTA_PISO = 15;    // la canasta nunca a menos de esto sobre el suelo
 export function corrimiento(dy) { if (centrada && fase !== 'idle') base = Math.max(base + dy, CANASTA_PISO - (CH_ALT - CH_HOSE_Y)); }
-function ponerBase(planeY) { base = centrada || rasa ? Math.max(rasa ? RASA_PISO : CANASTA_PISO, planeY + (rasa ? RASA_SOBRE : CANASTA_SOBRE)) - (CH_ALT - CH_HOSE_Y) : 0; }
+// (28/11, el autor: "llamé a la Chancha a 900 metros, arriba de las nubes, y apareció demasiado arriba y no llegó nunca a
+// cargar"): en el pasillo la cita era SIEMPRE a CH_ALT, volaras donde volaras. Pedida bien arriba de esa altura (ALTA_SOBRE),
+// viene a la tuya, como en las islas: la canasta CANASTA_SOBRE arriba del avion
+const ALTA_SOBRE = 20;
+function ponerBase(planeY) {
+  const alta = !centrada && !rasa && planeY > CH_ALT + ALTA_SOBRE;
+  base = centrada || rasa || alta ? Math.max(rasa ? RASA_PISO : CANASTA_PISO, planeY + (rasa ? RASA_SOBRE : CANASTA_SOBRE)) - (CH_ALT - CH_HOSE_Y) : 0;
+}
 // LA CHANCHA AL RAS (23/11, el autor: "si estoy en radar debe venir desde el costado en rasante… bajo el radar tambien"):
 // pedida adentro de la zona del radar o volando por debajo de su techo, no baja de arriba a 48 m —que es lo que el
 // radar ve— sino que ENTRA DE COSTADO, a la altura del avion (la canasta CANASTA_SOBRE arriba), y se va de costado

@@ -170,6 +170,7 @@ function cumple(c, s, dt) {
   if (c.objIslas) return !!s.objIslas;                               // …y la BASE COSTERA rota
   // LEJOS DEL BUQUE (25/11): `pasado` = fraccion del camino al blanco recorrida MAS ALLA de el, ya en la vuelta
   if (c.pasado != null) return !!s.climaxHecho && 1 - s.faltan >= 1 + c.pasado;
+  if (c.chanchaPedida) return !!s.chanchaPedida || !!s.chancha;   // (28/11) ya viene en camino
   if (c.chancha) return !!s.chancha;
   if (c.chafitas) return !!s.chafitas;                               // LAS CHAFITAS: una nube en el aire
   return true;
