@@ -25,7 +25,7 @@ export const APELLIDOS = [
 import { PILOTOS_GENERALES } from './pilotos_generales.js';
 const SORTEADOS = new Map();
 const GENERALES = new Set(PILOTOS_GENERALES.map(p => p.nombre).concat(['ESTEBAN']));
-const generico = n => /^PATRIA \d+$/.test(n) || n === 'PILOTO' || GENERALES.has(n);
+const generico = n => /^HALCÓN \d+$/.test(n) || n === 'PILOTO' || GENERALES.has(n);
 export function apellidoDe(nombre) {
   if (!nombre || !generico(nombre)) return nombre;
   if (!SORTEADOS.has(nombre)) {

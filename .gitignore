@@ -29,6 +29,8 @@ trailer/
 # Steam: el contenido de los depots y lo que genera tools/steam.js (se rehace con npm run steam:build)
 steam/contenido/
 steam/generado/
+steam/contenido_demo/
+steam/generado_demo/
 
 # las imagenes en webp sin perdida que saca tools/webp.js de los PNG (se rehacen con npm run build:game)
 assets/webp/

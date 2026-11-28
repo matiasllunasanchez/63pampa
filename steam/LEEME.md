@@ -60,6 +60,21 @@ Mientras el juego no se lanza, la prueba cerrada va por **Steam Playtest**: es u
 su propio App ID y sus propios depots, y vos elegís quién entra. En `config.json` van los números
 del **Playtest**, no los de RASANTE. Lo que sube a `default` del Playtest es lo que bajan ellos.
 
+## La demo pública (colgada de RASANTE)
+
+La demo es otra app de Steam, **hija de RASANTE (5176190)**: sale como botón "Descargar demo" en la página de
+RASANTE aunque el juego siga en Próximamente, y es gratis siempre. Lleva la versión **NO FULL**: aviones con
+candado (solo el A-4B en elección libre), el tutorial en orden y en el libro de vuelo una salida por avión.
+
+1. **Crearla:** Steamworks → RASANTE → *Todos los paquetes, DLC, demos y herramientas asociados* → **Crear demo**.
+   Te da un App ID nuevo. En esa app, *SteamPipe → Depósitos*: un depot para Windows y otro para macOS
+   (como en el Playtest).
+2. **Los números:** en `steam/config.json`, el bloque `demo` (`appId`, `depotWindows`, `depotMac`).
+3. **Armar y subir:** `npm run steam:build:demo` y `npm run steam:subir:demo` (van a `steam/contenido_demo`,
+   no pisan el del Playtest). Después, en la demo, el build se pone en `default` a mano.
+4. **Revisión:** en la demo, completar la lista para publicar (opciones de lanzamiento, plataformas, mandos),
+   pedir la revisión del build y de la página. Aprobada, **no sale sola**: se lanza con el botón, el día que se elija.
+
 ## Qué hace Steam dentro del juego
 
 `electron/steam.js`:

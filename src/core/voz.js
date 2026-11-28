@@ -26,7 +26,7 @@ export const CARA_DE_RADIO = {
 // detras, con su apodo y su cara (data/pilotos_generales.js). Sin amigo en el aire, esa voz se calla.
 // TERO / ESTEBAN no pasan al numeral: desde el 17/11 Esteban es el que vuela al mando en el libro.
 // game.js prende esto al armar una salida (`setVozLibro`) y lo apaga en cualquier otro modo.
-const DEL_ELENCO = new Set(['PATRIA 2', 'PUMA', 'GITANO', 'VASCO', 'PICHON', 'PICHÓN', 'PILOTO', 'EL TURCO', 'TURCO']);
+const DEL_ELENCO = new Set(['HALCÓN 2', 'PUMA', 'GITANO', 'VASCO', 'PICHON', 'PICHÓN', 'PILOTO', 'EL TURCO', 'TURCO']);
 let libro = null;   // { numeral: () => nombre | null, piloto: () => nombre }
 
 /** `ctx` = { numeral, piloto } (funciones) para el libro de vuelo; null fuera de el. */
@@ -47,8 +47,8 @@ export function caraDe(n) {
 /** Dice una linea entera ('QUIEN: texto'). En el libro, el elenco pasa al numeral (o se calla si no hay). */
 export function decirLinea(raw) {
   // 'PATRIA 2' lleva un numero y partirHablante no lo toma por nombre: se mira a mano
-  const m = /^PATRIA 2:\s*/.exec(raw || '');
-  let { personaje, txt } = m ? { personaje: 'PATRIA 2', txt: raw.slice(m[0].length) } : partirHablante(raw);
+  const m = /^HALCÓN 2:\s*/.exec(raw || '');
+  let { personaje, txt } = m ? { personaje: 'HALCÓN 2', txt: raw.slice(m[0].length) } : partirHablante(raw);
   if (libro && personaje && DEL_ELENCO.has(personaje)) {
     const quien = libro.numeral();
     if (!quien) return false;

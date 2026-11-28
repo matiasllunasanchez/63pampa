@@ -130,8 +130,8 @@ test('escuadron: el descuento de vidas nombra al piloto correcto', () => {
   assert.equal(pilotIdx(4, 3), 1);
   assert.equal(pilotIdx(4, 1), 3);
   assert.equal(pilotIdx(4, 0), 4);     // ya no queda nadie: el "siguiente" no existe
-  assert.equal(callsign(0), 'PATRIA 1');
-  assert.equal(callsign(3), 'PATRIA 4');
+  assert.equal(callsign(0), 'HALCÓN 1');
+  assert.equal(callsign(3), 'HALCÓN 4');
 });
 
 test('relevo: la ventana de gracia cubre TODA la cinematica y expira al final', () => {

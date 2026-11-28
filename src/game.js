@@ -8,7 +8,7 @@ import { SHIPS, MISSIONS, SHIP_MISSIONS, climaxOf, CFG_SIN_MISION, PREFS_QUE_PIS
 import * as director from './systems/director.js';
 import { DIFICULTADES, DIF_DEFAULT, RAMPA, ALARMA, DETECCION, nivelCorrida, PERILLAS, ENTORNO, COSTOS, NAFTA_ESCALA, NAFTA_ISLAS, MAPA, CLIMA, ARRANQUE, oleadaDe } from './data/modos_sueltos.js';
 import { MISIONES_PRUEBA } from './data/pruebas_misiones.js';
-import { LIBRO_VUELO, LIBRO_PROXIMAS, LIBRO_SCENES, CAMPANA_BLOQUEADA, LIBRO_ABIERTAS } from './data/libro_vuelo.js';
+import { LIBRO_VUELO, LIBRO_PROXIMAS, LIBRO_SCENES, CAMPANA_BLOQUEADA, LIBRO_ABIERTAS, LIBRO_ABIERTAS_DEMO } from './data/libro_vuelo.js';
 import { TUTORIAL_ETAPAS, TUT_SCENES } from './data/tutorial.js';
 import { CTRL_CATEGORIAS } from './data/controles.js';
 import * as tutSys from './systems/tutorial.js';
@@ -1289,7 +1289,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
           : ev.tipo === 'canon_45' ? 'sis_r_45' : /_lanz$/.test(ev.tipo) ? 'sis_r_lanz' : 'sis_r_aa';
         sisRadioT = run.t;
         beep(430, 0.06, 'square', 0.04);
-        decirLinea((libro ? 'PATRIA 2' : 'PUMA') + ': ' + T(key).replace('{n}', ev.nombre));
+        decirLinea((libro ? 'HALCÓN 2' : 'PUMA') + ': ' + T(key).replace('{n}', ev.nombre));
       }
     }
     /** LA PLACA DEL SIGUIENTE DE LA FILA: como encuentra el buque. Es el momento en que se entiende que
@@ -1308,7 +1308,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       if (suelto()) return;   // SIN DIALOGOS en los modos sueltos (autor, 16/10: "al menos por ahora")
       // EL PILOTO AMIGO (PATRIA 2, el libro de vuelo) habla SOLO SI HAY AMIGO: volando solo —se cayeron
       // los demas— esa voz no existe y la linea se calla (autor, 14/10: "siempre que haya al menos uno").
-      if (String(T(key)).startsWith('PATRIA 2:') && run.lives < 2) return;
+      if (String(T(key)).startsWith('HALCÓN 2:') && run.lives < 2) return;
       beep(430, 0.06, 'square', 0.04);
       decirLinea(T(key));
     }
@@ -2081,6 +2081,20 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
         if (albumHar >= ALBUM_HARRIERS) albumDescubrir('cabina_harrier');
       }
       albumHarPrev = h;   // (al reiniciar la corrida vuelve a 0: se sigue contando desde ahi)
+    }
+    // LOS PUNTOS DE LA CUENTA (27/11, el autor: "a futuro metemos sistema de puntos… por ahora dejalos acumulados,
+    // mantenerlos internamente en la instalacion"): todo lo que sube `run.score` se suma aca, entre partidas, sin mostrarse.
+    // Es la plata del sistema que viene (desbloquear aviones). Las herramientas (sinRastro) no suman.
+    const PUNTOS_KEY = 'rasante_puntos';
+    let puntosCuenta = (() => { try { return +localStorage.getItem(PUNTOS_KEY) || 0; } catch (e) { return 0; } })();
+    let puntosPrev = 0;
+    function puntosAcumular() {
+      const sc = run.score || 0;
+      if (sc > puntosPrev && !sinRastro()) {
+        puntosCuenta += sc - puntosPrev;
+        try { localStorage.setItem(PUNTOS_KEY, String(Math.round(puntosCuenta))); } catch (e) { }
+      }
+      puntosPrev = sc;   // (al arrancar otra corrida vuelve a 0: se sigue contando desde ahi)
     }
     /** MISION COMPLETADA: el avion con que se volo, y en el libro de vuelo la salida y su buque. */
     function albumMisionCumplida() {
@@ -2868,7 +2882,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     function diasLibro() {
       if (diasCache) return diasCache;
       const items = [
-        ...LIBRO_VUELO.map((m, k) => ({ id: 'libro', k, fecha: m.fecha, disabled: !DEV && !TODO && !LIBRO_ABIERTAS.includes(m.id) })),
+        ...LIBRO_VUELO.map((m, k) => ({ id: 'libro', k, fecha: m.fecha, disabled: !DEV && !TODO && !(FULL ? LIBRO_ABIERTAS : LIBRO_ABIERTAS_DEMO).includes(m.id) })),   // (la demo, NO FULL: una salida por avion)
         ...LIBRO_PROXIMAS.map((m, k) => ({ id: 'proxima', k, fecha: m.fecha ? m.fecha.es : '', disabled: true })),
       ];
       const dias = [];
@@ -3289,7 +3303,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     function pasoZonaLanza() {
       if (!zonaLanzamiento() || S.state !== 'play') return false;
       const falta = lanzaM() - run.dist;
-      const amigo = (k, sub) => { beep(430, 0.06, 'square', 0.04); if (!decirLinea(T(k))) cartel(T(k).replace(/^PATRIA 2:\s*/, ''), '#5ab4ff', sub); };
+      const amigo = (k, sub) => { beep(430, 0.06, 'square', 0.04); if (!decirLinea(T(k))) cartel(T(k).replace(/^HALCÓN 2:\s*/, ''), '#5ab4ff', sub); };
       if (!exoZona.aviso && falta > 0 && falta / Math.max(1, run.spd) <= EXO_AVISO_S) { exoZona.aviso = true; amigo(curMission().exoAviso || 'exo_aviso'); }
       if (exoZona.t0 < 0 && falta / Math.max(1, run.spd) <= EXO_ABRE_S) {
         exoZona.t0 = run.t; exoZona.aviso = true;
@@ -10845,6 +10859,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       // cartelSostenido('peligro', S.state === 'play' && run.scrapeVib > 0.6, T('scrape'), P.warn, { alerta: true, subCol: P.ink }, T('scrapeSub'));
       tickCarteles(now / 1000);   // los carteles del pasillo (core/cartel.js): reloj de pared
       albumCabinas();   // (el ALBUM: la cabina del Sea Harrier, a los 20 Harrier bajados)
+      puntosAcumular();   // (los puntos de la cuenta: se juntan para el sistema de desbloqueos que viene)
       // PAUSA: se saltea update() ENTERO (y el reloj del momentum, y el del telon) — el mundo
       // queda clavado tal cual se ve. draw() sigue corriendo: dibuja el frame congelado y el
       // menu encima. pauseT es el unico reloj vivo (parpadeos del overlay).

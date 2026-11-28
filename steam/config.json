@@ -4,5 +4,6 @@
   "depotWindows": 5699271,
   "depotMac": 5699272,
   "rama": "",
-  "usuario": "mycrystalstyle"
+  "usuario": "mycrystalstyle",
+  "demo": { "appId": 0, "depotWindows": 0, "depotMac": 0 }
 }
