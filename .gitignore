@@ -35,3 +35,5 @@ steam/generado_demo/
 # las imagenes en webp sin perdida que saca tools/webp.js de los PNG (se rehacen con npm run build:game)
 assets/webp/
 src/data/webp_lista.js
+steam/contenido_rasante/
+steam/generado_rasante/

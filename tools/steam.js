@@ -10,28 +10,34 @@
 // `npm run steam:subir:demo` hacen lo mismo con el bloque `demo` de steam/config.json — su App ID, sus depots, y la
 // version NO FULL (candados, una salida por avion: src/core/dev.js FULL). Va a sus propias carpetas
 // (steam/contenido_demo, steam/generado_demo), asi armar una no pisa a la otra.
+// RASANTE (28/11, el autor: que Valve vaya revisando el build de la app de verdad): `steam:build:rasante` /
+// `steam:subir:rasante`, version FULL con el bloque `rasante` (5176190), en steam/contenido_rasante.
 const { execSync, spawnSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 
 const RAIZ = path.join(__dirname, '..');
 const STEAM = path.join(RAIZ, 'steam');
-const DEMO = process.argv[3] === 'demo';
-const SUF = DEMO ? '_demo' : '';
+// el destino: nada = el Playtest (los numeros de arriba de config.json); `demo` o `rasante` = su bloque
+const DESTINO = ['demo', 'rasante'].includes(process.argv[3]) ? process.argv[3] : '';
+const DEMO = DESTINO === 'demo';
+const SUF = DESTINO ? '_' + DESTINO : '';
+const SCRIPT = DESTINO ? ':' + DESTINO : '';
 const CONTENIDO = path.join(STEAM, 'contenido' + SUF);
 const GENERADO = path.join(STEAM, 'generado' + SUF);
 const SALIDA = path.join(RAIZ, 'dist', 'steam' + SUF);
 
 const cfgTodo = JSON.parse(fs.readFileSync(path.join(STEAM, 'config.json'), 'utf8'));
 // la demo hereda `usuario` y `rama` del general y pone sus numeros; la FULL solo fuera de la demo
-const cfg = DEMO ? { ...cfgTodo, rama: '', ...(cfgTodo.demo || {}), full: false } : { ...cfgTodo, full: true };
+// RASANTE (5176190, la app de verdad): FULL como el Playtest, con su bloque `rasante`
+const cfg = DESTINO ? { ...cfgTodo, rama: '', ...(cfgTodo[DESTINO] || {}), full: !DEMO } : { ...cfgTodo, full: true };
 const version = require('../package.json').version;
 
 function falta(msg) { console.error('\n  ✗ ' + msg + '\n    (ver steam/LEEME.md)\n'); process.exit(1); }
 function correr(cmd) { console.log('\n$ ' + cmd); execSync(cmd, { cwd: RAIZ, stdio: 'inherit' }); }
 function chequearIds() {
   for (const k of ['appId', 'depotWindows', 'depotMac'])
-    if (!Number(cfg[k])) falta('falta `' + (DEMO ? 'demo.' : '') + k + '` en steam/config.json');
+    if (!Number(cfg[k])) falta('falta `' + (DESTINO ? DESTINO + '.' : '') + k + '` en steam/config.json');
 }
 
 // el VDF de la app: descripcion, rama y los dos depots
@@ -90,15 +96,15 @@ function build() {
   fs.writeFileSync(path.join(GENERADO, 'app_build.vdf'), appVdf());
   fs.writeFileSync(path.join(GENERADO, 'depot_windows.vdf'), depotVdf(cfg.depotWindows, 'windows'));
   fs.writeFileSync(path.join(GENERADO, 'depot_mac.vdf'), depotVdf(cfg.depotMac, 'mac'));
-  console.log(`\n  ✓ ${DEMO ? 'LA DEMO (app ' + cfg.appId + '), ' : ''}listo para subir: steam/contenido${SUF}/windows (RASANTE.exe) y steam/contenido${SUF}/mac (RASANTE.app)`);
-  console.log(`    siguiente: npm run steam:subir${DEMO ? ':demo' : ''}\n`);
+  console.log(`\n  ✓ ${DESTINO ? (DEMO ? 'LA DEMO' : 'RASANTE') + ' (app ' + cfg.appId + '), ' : ''}listo para subir: steam/contenido${SUF}/windows (RASANTE.exe) y steam/contenido${SUF}/mac (RASANTE.app)`);
+  console.log(`    siguiente: npm run steam:subir${SCRIPT}\n`);
 }
 
 function subir() {
   chequearIds();
   if (!cfg.usuario) falta('falta `usuario` (tu usuario de Steam) en steam/config.json');
   const vdf = path.join(GENERADO, 'app_build.vdf');
-  if (!fs.existsSync(vdf)) falta('primero npm run steam:build' + (DEMO ? ':demo' : ''));
+  if (!fs.existsSync(vdf)) falta('primero npm run steam:build' + SCRIPT);
   fs.writeFileSync(vdf, appVdf());   // la descripcion con la hora de ahora
   // primero el de Valve bajado a mano en ~/steamcmd (el de Homebrew lo traba el Gatekeeper de macOS)
   const aMano = path.join(require('os').homedir(), 'steamcmd', 'steamcmd.sh');

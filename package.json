@@ -64,6 +64,8 @@
     "steam:subir": "node tools/steam.js subir",
     "steam:build:demo": "node tools/steam.js build demo",
     "steam:subir:demo": "node tools/steam.js subir demo",
+    "steam:build:rasante": "node tools/steam.js build rasante",
+    "steam:subir:rasante": "node tools/steam.js subir rasante",
     "steam:probar": "npm run build:game && electron . --prod --full --steam",
     "webp": "node tools/webp.js"
   },
