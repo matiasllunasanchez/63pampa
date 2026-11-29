@@ -16,6 +16,12 @@ anterior y se sube el número que corresponde:
 - **Y (menor):** contenido o funciones nuevas (modos, aviones, mecánicas, pantallas).
 - **Z (parche):** solo arreglos y ajustes, sin nada nuevo.
 
+## 0.8.0 — 29/11/2026
+
+- **El juego en inglés:** el guion, el tutorial, el libro de vuelo, las cartas, el álbum, el HUD y los menús. Se elige en **OPCIONES → LENGUAJE** (ESPAÑOL / ENGLISH): cambia al momento y queda guardado. Malvinas, nunca Falklands.
+- **La caja de diálogo de la historia:** ANTERIOR y SIGUIENTE van en su propia fila y ya no pisan el nombre ni el texto.
+- **El reloj de la nafta:** muestra cortes donde termina el tanque interno y entre cada tanque externo.
+
 ## 0.7.0 — 28/11/2026 (Steam BuildID 27005831 en RASANTE)
 
 - **El tonel de verdad:** al dar la vuelta se ve la panza del avión con la bomba y los tanques, en los 26 aviones y sus skins. Antes giraba la imagen y siempre se veía el lomo.
