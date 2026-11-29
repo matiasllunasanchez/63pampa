@@ -8,7 +8,8 @@ import { ctx, U, DW as W, DH as H, W as NW, H as NH, px, panel, titleFont, menuF
 import { drawMira } from './miras.js';
 import { P } from '../data/palette.js';
 import { PLANES, UNIDADES } from '../data/planes.js';
-import { T, getLang } from '../core/i18n.js';
+import { T, getLang, tx } from '../core/i18n.js';
+import { tx as txDato } from '../core/i18n.js';   // (el ingles de las cartas y del album: ver txCarta)
 import { CAMPAIGNS } from '../data/campaigns.js';
 import { MISSIONS, climaxOf } from '../data/missions.js';
 import { LIBRO_VUELO, LIBRO_PROXIMAS } from '../data/libro_vuelo.js';
@@ -806,11 +807,12 @@ function drawMejCard(r) {
   ctx.fillRect(x, y, cw, h); ctx.globalAlpha = 1;
   ctx.strokeStyle = '#3a464c'; ctx.strokeRect(x + 0.5, y + 0.5, cw, h);
   if (!r || !r.card) return;
+  const card = txCarta(r.card);
 
   const px0 = x + 12, maxW = cw - 24;
   ctx.textAlign = 'left';
   ctx.fillStyle = P.accent; ctx.font = menuFont(12);
-  ctx.fillText(r.card.name, px0, y + 20);
+  ctx.fillText(card.name, px0, y + 20);
   ctx.strokeStyle = P.accent; ctx.globalAlpha = 0.25;
   ctx.beginPath(); ctx.moveTo(px0, y + 26.5); ctx.lineTo(x + cw - 12, y + 26.5); ctx.stroke();
   ctx.globalAlpha = 1;
@@ -819,18 +821,18 @@ function drawMejCard(r) {
   ctx.fillStyle = P.dim; ctx.globalAlpha = 0.7; ctx.font = labelFont(7);
   ctx.fillText(T('mejWhat'), px0, yy); ctx.globalAlpha = 1;
   ctx.fillStyle = P.body; ctx.font = descFont(10);
-  yy = wrapText(descPlano(r.card.desc), px0, yy + 12, maxW, 11) + 5;
+  yy = wrapText(descPlano(card.desc, txDato), px0, yy + 12, maxW, 11) + 5;
 
   ctx.fillStyle = P.dim; ctx.globalAlpha = 0.7; ctx.font = labelFont(7);
   ctx.fillText(T('mejHowto'), px0, yy); ctx.globalAlpha = 1;
   ctx.fillStyle = P.foam; ctx.font = descFont(10);
-  yy = wrapText(r.card.seq, px0, yy + 12, maxW, 11) + 4;
+  yy = wrapText(card.seq, px0, yy + 12, maxW, 11) + 4;
 
   // LA VOZ. Va al pie y apagada porque no es información de la opción: es de quién salió. Solo la
   // tienen las piruetas — el puesto de piloto no lo inventó nadie.
-  if (r.card.quote) {
+  if (card.quote) {
     ctx.fillStyle = P.dim; ctx.globalAlpha = 0.8; ctx.font = descFont(9);
-    wrapText('"' + r.card.quote + '"', px0, Math.max(yy + 6, y + h - 34), maxW, 10);
+    wrapText('"' + card.quote + '"', px0, Math.max(yy + 6, y + h - 34), maxW, 10);
     ctx.globalAlpha = 1;
   }
 }
@@ -849,32 +851,32 @@ function campText(r) {
   // HECHA (18/11, el autor). La que todavia no se abrio dice que hay que terminar la anterior.
   if (r.id === 'tut') {
     const m = TUTORIAL_ETAPAS[r.k];
-    return { name: T('tutEtapa', { n: m.etapa }) + '  ·  ' + m.name,
+    return { name: T('tutEtapa', { n: m.etapa }) + '  ·  ' + tx(m.name),
       desc: r.disabled ? T('tutCerrada') : (getLang() === 'en' ? m.desc.en : m.desc.es), compacta: true };
   }
   // LAS DOS PUERTAS de HISTORIA (16/10): cada una dice que hay adentro
   if (r.id === 'secCampanas') return { name: T('campSecCampanas'), desc: T('campCampanasDesc') };
   if (r.id === 'secLibro') return { name: T('campSecLibro'), desc: T('campLibroDesc') };
   if (r.id === 'continue') return { name: T('campContinue'), desc: T('campContinueDesc') };
-  if (r.id === 'c1') return { name: CAMPAIGNS[0].name, desc: r.disabled ? T('campBloqueada') : T('campC1Desc') };
+  if (r.id === 'c1') return { name: tx(CAMPAIGNS[0].name), desc: r.disabled ? T('campBloqueada') : T('campC1Desc') };
   // UNA SALIDA DEL LIBRO DE VUELO (16/10, el autor: "solo nombre"): la fila es el NOMBRE, y la marcada
   // se DESPLIEGA hacia abajo y escribe, a maquina, los tres datos por los que se la reconoce — el dia, la
   // hora (y de que) y el avion (`compacta`, ver drawRowMenu). La escuadrilla y el texto largo ya no van
   // aca: son del detalle de la mision, al entrar.
   // UN DIA DEL LIBRO CON VARIAS SALIDAS (26/11, el agrupador por dia): la fecha, y cuantas pasaron ese dia
-  if (r.id === 'dia') return { name: r.fecha, marca: r.disabled ? T('libroProximamente') : null,
+  if (r.id === 'dia') return { name: tx(r.fecha), marca: r.disabled ? T('libroProximamente') : null,
     desc: T('libroSalidasDia', { n: r.n }) + (r.disabled ? '  ·  ' + T('libroEnDesarrollo') : ''), compacta: true };
   if (r.id === 'libro') {
     const m = LIBRO_VUELO[r.k], av = PLANES.find(p => p.key === m.aviones[0].plane);
     // ADENTRO DE SU DIA (`enDia`): el titulo es el NOMBRE (la fecha ya esta arriba)
-    if (r.enDia) return { name: m.name, marca: r.disabled ? T('libroProximamente') : null,
+    if (r.enDia) return { name: tx(m.name), marca: r.disabled ? T('libroProximamente') : null,
       desc: r.disabled ? T('libroEnDesarrollo') : m.hora + ' ' + T('libroHora_' + m.horaQue) + '  ·  ' + (av ? av.name : ''), compacta: true };
     // (la bloqueada, EN DESARROLLO como las que vienen: 23/11)
     // (26/11, el autor: "en vez de los nombres de cosas, pongamos fechas"): la FECHA es el titulo de la fila y el nombre
     // de la salida baja a la linea chica, con la hora y el avion
     // (…"y los nombres adentro": la fila no los dice — se ven al entrar, en el contexto)
-    if (r.disabled) return { name: m.fecha, marca: T('libroProximamente'), desc: T('libroEnDesarrollo'), compacta: true };
-    return { name: m.fecha, desc: m.hora + ' ' + T('libroHora_' + m.horaQue) + '  ·  ' + (av ? av.name : ''),
+    if (r.disabled) return { name: tx(m.fecha), marca: T('libroProximamente'), desc: T('libroEnDesarrollo'), compacta: true };
+    return { name: tx(m.fecha), desc: m.hora + ' ' + T('libroHora_' + m.horaQue) + '  ·  ' + (av ? av.name : ''),
       compacta: true };
   }
   // LAS QUE VIENEN (17/10): el nombre y, pegado a la fecha, EN DESARROLLO
@@ -1071,8 +1073,8 @@ function libroAvText(m) {
     // (23/11, el autor: "el amarillo muestra el avion a seleccionar y el blanco te dice las cantidades"): abajo
     // ya no va la carga sino cuantos vuelan y que llevan lo mismo; lo del avion lo dicen los iconos de la derecha
     const n = a.squad || m.cfg.squad || 1;
-    return { name: a.chapa + '  ·  ' + (pl ? pl.name : a.plane),
-      desc: (a.hora ? (a.fecha || m.fecha).replace(/ DE \d{4}$/, '').replace(' DE ', ' ') + ' · ' + a.hora + ' · ' : '')   // (la fecha corta: entera no entraba)
+    return { name: a.chapa + '  ·  ' + (pl ? txDato(pl.name) : a.plane),
+      desc: (a.hora ? tx(a.fecha || m.fecha).replace(/ (DE )?\d{4}$/, '').replace(' DE ', ' ') + ' · ' + a.hora + ' · ' : '')   // (la fecha corta: entera no entraba; en ingles, «3 MAY»)
         + (n > 1 ? T('libroCant', { n }) : T('libroCant1')) };
   };
 }
@@ -1118,13 +1120,13 @@ export function drawLibroAvion(w) {
   drawRowMenu({ sel: w.sel, rows, t: w.t }, 'libroElegir', libroAvText(m), G);
   ctx.textAlign = 'left';
   ctx.font = menuFont(17); ctx.fillStyle = P.foam;
-  ctx.fillText(m.name, 40, 54);
+  ctx.fillText(tx(m.name), 40, 54);
   ctx.font = labelFont(8.5); ctx.fillStyle = P.dim;
-  ctx.fillText(m.fecha + '  ·  ' + m.hora, 40, 67);
+  ctx.fillText(tx(m.fecha) + '  ·  ' + m.hora, 40, 67);
   // LA ESCUADRILLA, con la salida y antes de la lista (23/11, el autor: "el nombre de la escuadrilla y demas tiene que
   // estar arriba, antes de ELEGI TU AVION"): de quien es la salida y cuantos volaron (el del avion marcado)
   const a0 = m.aviones[w.sel], nA = (a0 && a0.squad) || m.cfg.squad || 1;
-  ctx.fillText(m.escuadrilla, 40, 81);
+  ctx.fillText(tx(m.escuadrilla), 40, 81);
   ctx.fillText(nA > 1 ? T('libroPie', { n: nA }) : T('libroPie1'), 40, 92);
   ctx.fillStyle = P.accent;
   ctx.fillText(T('libroElegir'), 40, G.y0 - 22);
@@ -1244,8 +1246,8 @@ function misionText(r) {
   const m = MISSIONS[r.i], cl = climaxOf(m);
   const blanco = m.goal.kind === 'ship' ? m.goal.ship : m.goal.meters + ' m';
   return {
-    name: (r.i + 1) + '.  ' + m.name,
-    desc: m.date + '   ·   ' + blanco + '   ·   ' + (cl ? cl.toUpperCase() : T('misClimaxNo')),
+    name: (r.i + 1) + '.  ' + tx(m.name),
+    desc: tx(m.date) + '   ·   ' + blanco + '   ·   ' + (cl ? cl.toUpperCase() : T('misClimaxNo')),
   };
 }
 // LA LIBRETA DE LA FILA ELEGIDA: con que piruetas se va a volar esa mision. Va abajo de todo y
@@ -1261,7 +1263,7 @@ function drawLoadout(i) {
   ctx.font = descFont(9); ctx.fillStyle = ids.length ? P.foam : P.ink;
   // los nombres completos no entran (doce mejoras de hasta 15 caracteres): va la lista corta y,
   // pasadas unas cuantas, se corta con puntos suspensivos — el numero de arriba dice el total.
-  const nombres = ids.map(id => (BANCO.find(u => u.id === id) || {}).name || id);
+  const nombres = ids.map(id => txDato((BANCO.find(u => u.id === id) || {}).name) || id);
   let txt = nombres.length ? nombres.join(' · ') : T('misLibretaVacia');
   while (txt.length > 88 && nombres.length > 1) { nombres.pop(); txt = nombres.join(' · ') + ' …'; }
   ctx.fillText(txt, 40, NH - 19);
@@ -1306,7 +1308,7 @@ export function drawMisionesMenu(w) {
 
 // una fila de partida guardada: 'EL CUADERNO DE MATEO · MISION 2 · 1234 PTS · 05/08 21:33'
 function saveLabel(r) {
-  const camp = (CAMPAIGNS[r.camp] || CAMPAIGNS[0]).name;
+  const camp = tx((CAMPAIGNS[r.camp] || CAMPAIGNS[0]).name);
   return camp + '  ·  ' + T('missionShort', { n: (r.level || 0) + 1 })
     + '  ·  ' + (r.score || 0) + ' PTS  ·  ' + fmtDate(r.ts);
 }
@@ -1379,7 +1381,7 @@ function teclas(txt, xDer, y) {
   let x = xDer;
   for (let i = alts.length - 1; i >= 0; i--) {
     x -= teclaCaja(alts[i], x, y, false);
-    if (i > 0) { ctx.textAlign = 'center'; ctx.fillStyle = P.dim; ctx.font = labelFont(7); ctx.fillText('o', x - 6, y - 1); x -= 12; }
+    if (i > 0) { ctx.textAlign = 'center'; ctx.fillStyle = P.dim; ctx.font = labelFont(7); ctx.fillText(T('glO'), x - 6, y - 1); x -= 12; }
   }
 }
 export function drawControles(w) {
@@ -1442,7 +1444,7 @@ export function drawControles(w) {
       const fuente = joy && COMBO_PAD[id] ? padTxt(COMBO_PAD[id]) : COMBO[id];
       const cg = glifos.comboGlifos(fuente, joy);
       ctx.textAlign = 'left'; ctx.fillStyle = P.foam; ctx.font = menuFont(10);
-      ctx.fillText(MOVES[id].name, xa, y + 10, 140);
+      ctx.fillText(txDato(MOVES[id].name), xa, y + 10, 140);
       ctx.fillStyle = P.dim; ctx.font = labelFont(6.5);
       ctx.fillText(ritmoPirueta(fuente, cg), xa, y + 18, 140);
       const gw = glifos.dibujar(cg.gl, xg, y + 4, 13, tt + i * 0.37, P.body, true);
@@ -1515,7 +1517,7 @@ function ritmoPirueta(fuente, cg) {
   if (/\+/.test(s)) partes.push(T('ritJuntas'));
   const toques = c1.gl.filter(g => (g.k === 'tecla' || g.k === 'stick') && !g.hold).length;
   if (toques > 1 && !/\+/.test(s)) partes.push(T('ritRapidos', { n: toques }));
-  if (cg.cond) partes.push(cg.cond);
+  if (cg.cond) partes.push(txDato(cg.cond));
   return partes.join(' · ') || T('ritToque');
 }
 
@@ -1549,7 +1551,7 @@ export function drawUpgrade(w) {
   // dos tarjetas apiladas: nombre + que hace + el combo + la voz del guion
   const x = 52, wCard = NW - 104, hCard = 62, y0 = 100;
   for (let i = 0; i < w.offer.length; i++) {
-    const u = w.offer[i], y = y0 + i * (hCard + 10), on = i === w.sel;
+    const u = txCarta(w.offer[i]), y = y0 + i * (hCard + 10), on = i === w.sel;
     ctx.globalAlpha = on ? 0.16 : 0.06; ctx.fillStyle = on ? P.accent : P.body;
     ctx.fillRect(x, y, wCard, hCard); ctx.globalAlpha = 1;
     ctx.strokeStyle = on ? P.accent : '#3a464c'; ctx.strokeRect(x + 0.5, y + 0.5, wCard, hCard);
@@ -1561,10 +1563,10 @@ export function drawUpgrade(w) {
     ctx.fillStyle = on ? P.accent : P.body; ctx.font = menuFont(12);
     ctx.fillText(u.name, x + 12, y + 18);
     ctx.fillStyle = P.body; ctx.font = descFont(10);
-    ctx.fillText(descPlano(u.desc), x + 12, y + 33);
+    ctx.fillText(descPlano(u.desc, txDato), x + 12, y + 33);
     ctx.fillStyle = P.dim; ctx.font = descFont(10);
     // las CHAFITAS no son un combo: se sueltan con su tecla
-    ctx.fillText(u.tecla ? T('upgTecla') + ' ' + u.tecla : T('upgCombo') + ' ' + u.seq, x + 12, y + 46);
+    ctx.fillText(u.tecla ? T('upgTecla') + ' ' + u.teclaTxt : T('upgCombo') + ' ' + u.seq, x + 12, y + 46);
     ctx.fillText('"' + u.quote + '"', x + 12, y + 58);
     ctx.textAlign = 'center';
   }
@@ -1585,6 +1587,12 @@ export function drawUpgrade(w) {
 // data/cartas_lee.js: el DATO, QUE HACE y EN 1982. Al final del carrusel, si la hay, la ROTA: lo que tu
 // avion no puede llevar, en gris y con el motivo — se ve y se lee, no se elige (PLAN_ROGUELIKE §2.6).
 // Devuelve { leerMax }: cuanto se puede bajar en la carta elegida.
+// EL INGLES DE LAS CARTAS Y DEL ALBUM (29/11): el dato viene en castellano (o { es, en }, o en trozos) y se traduce AL
+// DIBUJAR con tx() (core/i18n.js; el diccionario, data/en/cartas.js), asi el idioma cambia en vivo desde OPCIONES.
+// `tecla` queda cruda (la busca TECLA_CTRL); la que se lee es `teclaTxt`.
+const txTexto = v => { const r = txDato(v); return Array.isArray(r) ? r.join('') : (r == null ? '' : r); };
+const txCarta = u => u && ({ ...u, name: txTexto(u.name), desc: txTexto(u.desc), quote: txDato(u.quote), motivo: txDato(u.motivo), seq: txDato(u.seq), teclaTxt: txDato(u.tecla) });
+const txLee = L => L && ({ ...L, que: txTexto(L.que), dato: txTexto(L.dato), historia: txTexto(L.historia) });
 const GRUPO_COL = { armas: '#e8a34a', defensa: '#7fc8a0', alcance: '#6fb3e0', poderes: '#c79be8', piruetas: '#e0d070', taller: '#d08a6a', inteligencia: '#9fc0d8' };
 const CARTAS_IMG = new Image();
 
@@ -1730,6 +1738,7 @@ function iconoGrupo(g, cx, cy, col) {
 }
 /** Una carta en (x, y) = su esquina, a escala `k`. `on` = la elegida; `leer` = cuanto se bajo. */
 function drawCartaBanco(u, x, y, k, on, leer, t, lee, rota) {
+  u = txCarta(u);
   // `rota` = el SELLO de una carta en gris: el texto (NO SE PUEDE en el banco, USADA en VER CARTAS), o nada
   // USADA (VER MEJORAS) va en color y lo dice chiquito arriba, en naranja (la mini ya lleva el sello);
   // NO SE PUEDE, en gris y con el sello cruzado
@@ -2008,7 +2017,7 @@ export function drawPause(w) {
           dibujoCarta(c, Math.round(x + mw / 2 - 20), yy + 3, 40);
         }
         ctx.textAlign = 'center'; ctx.fillStyle = P.ink; ctx.font = uiFont('JosefinSans', 7, '');
-        const nl = lineasDe(c.name, mw - 8).slice(0, 2);
+        const nl = lineasDe(txTexto(c.name), mw - 8).slice(0, 2);
         nl.forEach((l, k) => ctx.fillText(l, x + mw / 2, yy + 50 + k * 7 - (nl.length - 1) * 3.5));
         if (c.n > 1) {                                                     // la cantidad
           ctx.font = labelFont(8); const t2 = '×' + c.n, w2 = ctx.measureText(t2).width + 6;
@@ -2260,7 +2269,7 @@ export function drawEstampitaAviso(a, ahora, planes) {
   const tx = x + 4 + s + 5, tw = A.w - (tx - x) - 4;
   ctx.textAlign = 'left';
   ctx.fillStyle = P.dim; ctx.font = labelFont(4); ctx.fillText(T('albumNuevo'), tx, yy + 6.5);
-  ctx.fillStyle = P.ink; ctx.font = menuFont(5.5); ctx.fillText(a.e.name, tx, yy + 13.5, tw);
+  ctx.fillStyle = P.ink; ctx.font = menuFont(5.5); ctx.fillText(txTexto(a.e.name), tx, yy + 13.5, tw);
   ctx.restore();
   return true;
 }
@@ -2382,6 +2391,7 @@ function albumIcono(e, cx, cy, lado) {
 }
 function drawAlbumDetalle(e, visto, w) {
   if (!e) return;
+  e = txCarta(e);
   const { px: x, py: y, pw, ph } = ALB, col = GRUPO_COL[e.grupo] || P.dim;
   ctx.fillStyle = '#0d1317'; ctx.fillRect(x, y, pw, ph);
   ctx.strokeStyle = visto ? col : '#2a343b'; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, pw - 1, ph - 1);
@@ -2427,7 +2437,7 @@ function drawAlbumDetalle(e, visto, w) {
   const tx = x + pad + A + 6, tw = pw - pad * 2 - A - 6;
   ctx.fillStyle = P.ink; ctx.font = cartaFont();
   let yy = ay + 10;
-  for (const l of lineasDe(descPlano(e.desc), tw)) { ctx.fillText(l, tx, yy); yy += 11; }
+  for (const l of lineasDe(descPlano(e.desc, txDato), tw)) { ctx.fillText(l, tx, yy); yy += 11; }
   if (e.quote) {
     const cara = caraDe(e.id); yy += 2;
     if (cara) {
@@ -2440,7 +2450,7 @@ function drawAlbumDetalle(e, visto, w) {
     }
   }
   // LO QUE SE APRENDE: que hace, el dato y la historia (data/cartas_lee.js para las cartas; data/album.js los temas)
-  const L = e.tipo === 'carta' ? (w.lee && w.lee(e.id)) : e;
+  const L = txLee(e.tipo === 'carta' ? (w.lee && w.lee(e.id)) : e);
   // los rotulos de cada seccion: la carta y el tema dicen QUE HACE / EN 1982; el avion, el buque y la salida, lo suyo
   const ROT = { avion: ['albumRotGuerra', 'albumRotFicha'], buque: ['albumRotBuque', 'albumRotPaso'], mision: ['albumRotSalida', 'albumRotContexto'] }[e.tipo];
   yy = ay + A + 12;

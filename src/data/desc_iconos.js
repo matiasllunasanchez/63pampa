@@ -7,7 +7,8 @@ export const PALABRA_ICONO = {
   tanque: 'tanque', chancha: 'Chancha', momentum: 'momentum', rasante: 'rasante', nafta: 'nafta', turbo: 'turbo',
 };
 export const ICONO_RE = /\{(\w+)\}/g;
-export const descPlano = d => String(d || '').replace(ICONO_RE, (_, k) => PALABRA_ICONO[k] || k);
+// `tr` (opcional): traduce cada palabra (render/menus.js le pasa tx() de core/i18n.js; los datos no importan el idioma)
+export const descPlano = (d, tr = x => x) => String(d || '').replace(ICONO_RE, (_, k) => tr(PALABRA_ICONO[k] || k));
 /** El `desc` en trozos: { t } texto, { ico } un icono. */
 export const descTrozos = d => {
   const out = []; let i = 0, m;

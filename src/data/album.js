@@ -118,11 +118,15 @@ import { SHIP_CLASS } from './ships.js';
 // carta de info"). El texto NO se escribe aca: sale de lo que el juego ya tiene aprobado —la ficha y la linea de la
 // guerra de cada avion (data/planes.js), las tarjetas CONTEXTO y LO QUE PASO del libro de vuelo— asi no hay dos
 // versiones de la misma historia. Una salida del libro con texto PENDIENTE no entra.
-const es = v => (v && typeof v === 'object' ? v.es : v) || '';
+// (29/11, el ingles: el texto va CRUDO —el { es, en } del avion, el castellano del libro, o una lista de trozos— y lo
+// traduce render/menus.js con tx() al dibujar, asi el idioma cambia en vivo; ver data/en/cartas.js)
 const ARMA = { faa: 'FUERZA AÉREA', armada: 'ARMADA', ejercito: 'EJERCITO', pna: 'PREFECTURA', civil: 'CIVIL' };
 const lineas = id => ((LIBRO_SCENES[id] && LIBRO_SCENES[id].lineas) || []).map(l => l.es).filter(t => t && t !== PENDIENTE);
 const DEF = { canon_45: 'cañón de 4,5"', seadart_lanz: 'Sea Dart', seacat_lanz: 'Sea Cat', seawolf_lanz: 'Sea Wolf', oerlikon: '20 mm' };
-const defensas = n => [...new Set(((ARMAMENTO[n] || {}).sistemas || []).map(x => DEF[x.tipo]).filter(Boolean))].join(', ');
+const defensas = n => [...new Set(((ARMAMENTO[n] || {}).sistemas || []).map(x => DEF[x.tipo]).filter(Boolean))];
+/** Una lista con separadores entre los trozos (cada trozo se traduce aparte). */
+const conComas = l => l.flatMap((x, i) => (i ? [', ', x] : [x]));
+const conEspacios = l => l.flatMap((x, i) => (i ? [' ', x] : [x]));
 const LIBRO_OK = LIBRO_VUELO.filter(m => m.desc && m.desc !== PENDIENTE && lineas(m.id.toUpperCase() + '_LO_QUE_PASO').length);
 
 /** Cuanto hay que volar un avion para destaparlo sin completar una mision con el (segundos acumulados). */
@@ -130,21 +134,22 @@ export const ALBUM_AVION_S = 300;
 
 export const AVIONES = PLANES.map(pl => ({
   id: 'avion:' + pl.key, tipo: 'avion', cat: 'aviones', grupo: 'alcance', plane: pl.key,
-  name: es(pl.nombre) || pl.name, desc: es(pl.desc),
-  que: es(pl.guerra) || es(pl.desc), dato: ARMA[pl.arma] || '', historia: es(pl.ficha),
+  name: pl.nombre || pl.name, desc: pl.desc || '',
+  que: pl.guerra || pl.desc || '', dato: ARMA[pl.arma] || '', historia: pl.ficha || '',
 }));
 export const BUQUES = LIBRO_OK.filter(m => m.goal && m.goal.ship).map(m => {
   const n = m.goal.ship, a = ARMAMENTO[n] || {};
   return { id: 'buque:' + n, tipo: 'buque', cat: 'buques', grupo: 'defensa', name: n, buque: SHIP_CLASS[n] || 't21',
     desc: a.clase ? (a.clase === 'Invincible' ? 'Portaaviones clase Invincible' : a.clase) : '',
-    que: (a.clase ? a.clase + '. ' : '') + (defensas(n) ? 'Defensas: ' + defensas(n) + '.' : ''),
-    dato: m.fecha, historia: lineas(m.id.toUpperCase() + '_LO_QUE_PASO').join(' ') };
+    // `que` y `historia` van en TROZOS (se traducen de a uno y se juntan al dibujar)
+    que: [...(a.clase ? [a.clase, '. '] : []), ...(defensas(n).length ? ['Defensas: ', ...conComas(defensas(n)), '.'] : [])],
+    dato: m.fecha, historia: conEspacios(lineas(m.id.toUpperCase() + '_LO_QUE_PASO')) };
 });
 export const MISIONES = LIBRO_OK.map(m => ({
   id: 'mision:' + m.id, tipo: 'mision', cat: 'misiones', grupo: 'inteligencia', name: m.name, plane: m.aviones && m.aviones[0] && m.aviones[0].plane,
   desc: m.fecha, que: m.desc, dato: m.fecha,
   // (la primera linea de CONTEXTO es el dato de la salida —fecha, hora—: ya va en `dato`)
-  historia: lineas(m.id.toUpperCase() + '_CONTEXTO').slice(1).join(' '),
+  historia: conEspacios(lineas(m.id.toUpperCase() + '_CONTEXTO').slice(1)),
 }));
 
 /** EL NIVEL DE UNA MEJORA (25/11/2026, el autor: "en las que son mejoras, cambiar los colores, los bordes, el material:

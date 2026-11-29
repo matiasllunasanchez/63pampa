@@ -7,6 +7,7 @@
 // codigo. Si falta una clave en el idioma activo, T() cae al español y despues a la clave cruda,
 // asi que un idioma incompleto nunca deja la pantalla en blanco.
 import { STRINGS } from '../data/strings.js';
+import { EN } from '../data/en/index.js';
 
 let LANG = 'es';
 
@@ -33,6 +34,33 @@ export function T(key, p) {
   return s;
 }
 
+/** Traduce un TEXTO DE DATOS (cartas, album, libro, tutorial...) que se escribio en castellano en su
+ *  propio archivo. Acepta: un string (lo busca en data/en/), un { es, en } (elige), un array (traduce
+ *  cada uno) o cualquier otra cosa (la devuelve igual). En castellano devuelve el texto tal cual; si
+ *  falta la traduccion, cae al castellano. Ver data/en/index.js. */
+export function tx(v) {
+  if (v == null) return v;
+  if (Array.isArray(v)) return v.map(tx);
+  if (typeof v === 'object') return (v[LANG] != null && v[LANG] !== '') ? v[LANG] : (v.es != null ? v.es : v);
+  if (typeof v !== 'string' || LANG === 'es') return v;
+  const t = EN[v];
+  if (t != null) return t;
+  // los datos a veces se muestran en mayusculas o con espacios de mas: se prueba la forma limpia
+  const k = v.trim();
+  return EN[k] != null ? EN[k] : v;
+}
+
+/** Las escenas del guion (data/story.js) listas para el idioma activo: el texto de cada linea ya
+ *  trae su `en` (lo elige core/dialogue.js); aca se traducen el titulo, el que habla (los que no son
+ *  nombres propios: MECANICO, TODOS...) y la acotacion. Copias: SCENES no se toca. */
+export function txEscenas(scenes) {
+  if (LANG === 'es') return scenes;
+  return (scenes || []).map(sc => sc && Object.assign({}, sc, {
+    titulo: tx(sc.titulo),
+    lineas: sc.lineas && sc.lineas.map(ln => Object.assign({}, ln, { personaje: tx(ln.personaje), accion: tx(ln.accion) })),
+  }));
+}
+
 export function setLang(l) {
   if (STRINGS[l]) { LANG = l; try { localStorage.setItem('rasante_lang', l); } catch (e) { } }
 }
@@ -53,5 +81,10 @@ export function applyChrome() {
   // de que game.js le pase nada: asi se puede importar desde cualquier lado
   const cv = document.getElementById('g');
   if (cv) cv.setAttribute('aria-label', L().aria);
+  // el reproductor de musica de arriba (src/index.html): su ayuda al pasar el mouse y la accesibilidad
+  const at = (id, a, k) => { const el = document.getElementById(id); if (el) el.setAttribute(a, T(k)); };
+  at('player', 'aria-label', 'htmlPlayer'); at('player', 'title', 'htmlPlayerTit');
+  at('pprev', 'aria-label', 'htmlPrev'); at('pnext', 'aria-label', 'htmlNext');
+  at('snd', 'aria-label', 'htmlSnd'); at('snd', 'title', 'htmlSndTit');
   document.documentElement.lang = LANG;
 }

@@ -56,6 +56,10 @@ export function soltarRadar() {
  *  fracciones del pasillo —en TIEMPO de vuelo— y no en km: ver hud.js drawObjectiveBar. */
 export const frDeKm = km => (ruta ? fraccionDeKm(Math.max(0, Math.min(ruta.blancoKm, km)), marcas) : 0);
 
+/** LOS CORTES DE SECTOR de la ida, en km (29/11, la cinta por sectores: ver game.js `cintaRuta`): los km de cada
+ *  ancla entre la base y el blanco, sin las puntas. Cada sector tiene su propia compresion (km por metro). */
+export const cortesIda = () => (ruta ? marcas.filter(a => a.p > 0 && a.p < 1).map(a => a.km) : []);
+
 /** Km recorridos desde la base, ahora. */
 export const pos = () => (ruta ? posKm(Math.max(0, run.dist) / objetivo, marcas) : 0);
 

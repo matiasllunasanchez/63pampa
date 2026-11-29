@@ -21,7 +21,7 @@ const ASSETS = path.join(RAIZ, 'assets');
 const SALIDA = path.join(ASSETS, 'webp');
 const LISTA = path.join(RAIZ, 'src', 'data', 'webp_lista.js');
 // las carpetas de imagenes que van en el juego (package.json `build.files`)
-const CARPETAS = ['planes', 'ui', 'world', 'photos', 'portraits', 'ammo'];
+const CARPETAS = ['planes', 'ui', 'world', 'photos', 'portraits', 'ammo', 'libro'];   // (libro: las laminas del libro de vuelo, 29/11)
 const MAX_LADO = 16383;   // el tope de webp
 
 const todo = process.argv.includes('--todo'), exigir = process.argv.includes('--exigir');

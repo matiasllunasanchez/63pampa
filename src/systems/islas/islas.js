@@ -12,7 +12,7 @@
 // usa Dusk Patrol para 1982 y estan A VERIFICAR (ver LUGARES).
 import { popup, explodeAt, columnaBomba, proj } from '../../core/fx.js';
 import { cartel, cartelSostenido, carteles } from '../../core/cartel.js';
-import { T, getLang } from '../../core/i18n.js';
+import { T, getLang, tx } from '../../core/i18n.js';
 import { sfxOne } from '../audio.js';
 import * as objetivo from './objetivo.js';
 import * as teatro from './teatro.js';
@@ -584,13 +584,13 @@ export function mapaDatos(cursor) {
   const lug = LUGARES.map(l => { const [x, z] = mundo.lonLatAbs(l.lon, l.lat); return { n: l.n, ...mapa.aUV(x, z), d: Math.hypot(x - ax, z - az), r: Math.atan2(x - ax, -(z - az)) }; });
   const cerca = lug.reduce((a, b) => (b.d < a.d ? b : a), lug[0]);
   const O = objetivo.OBJ;
-  const obj = O.on ? { ...mapa.aUV(O.x + o[0], O.z + o[1]), vivo: O.vivo, n: O.nombre, d: Math.hypot(O.x - P3.x, O.z - P3.z) } : null;
+  const obj = O.on ? { ...mapa.aUV(O.x + o[0], O.z + o[1]), vivo: O.vivo, n: tx(O.nombre), d: Math.hypot(O.x - P3.x, O.z - P3.z) } : null;
   let cur = null;
   if (cursor) { const [cx, cz] = mapa.deUV(cursor.u, cursor.v); const [clon, clat] = mapa.lonLat(cx, cz); cur = { ...cursor, lat: mapa.gm(clat, 'N', 'S'), lon: mapa.gm(clon, 'E', 'O'), h: Math.round(mundo.mapH(cx, cz)) }; }
   // EL TEATRO (teatro.js): lo nuestro siempre; lo britanico, cuando ya lo pasaste cerca (era dificil encontrarlos)
   const E = teatro.escena(), teat = [];
   if (E) {
-    for (const b of teatro.bases()) if (b.visto) teat.push({ k: 'base', bando: b.bando, n: b.n, ...mapa.aUV(b.x + o[0], b.z + o[1]) });
+    for (const b of teatro.bases()) if (b.visto) teat.push({ k: 'base', bando: b.bando, n: tx(b.n), ...mapa.aUV(b.x + o[0], b.z + o[1]) });
     // (SIN IDENTIFICADOR: un buque visto es un trazo gris, sin nombre ni bando — data/islas_teatro.js BUQUES)
     for (const b of E.buques) if (b.visto) teat.push({ k: 'buque', bando: null, vivo: b.vivo, n: null, ...mapa.aUV(b.x + o[0], b.z + o[1]) });
     for (const c of E.pac) if (c.vista && c.estado !== 'muerta') teat.push({ k: 'pac', bando: 'gb', n: c.n, ...mapa.aUV(c.x + o[0], c.z + o[1]), r: c.r / mundo.MAP_W });
@@ -848,11 +848,11 @@ function avisosRadar(dt) {
     else if (e.k === 'le_diste') {
       const amigo = e.bando === 'arg';
       const sub = amigo ? T('islasEraNuestro') : T('islasGolpe_' + e.res, { d: e.dano || 0 });
-      cartel(T(e.res === 'cerca' ? 'islasCasiA' : 'islasLeDiste', { n: e.n }), amigo ? P.warn : e.res === 'detona' || e.res === 'exocet_hunde' ? '#7fe07a' : P.accent, sub, { alerta: e.res !== 'balas' && e.res !== 'cerca' });
+      cartel(T(e.res === 'cerca' ? 'islasCasiA' : 'islasLeDiste', { n: tx(e.n) }), amigo ? P.warn : e.res === 'detona' || e.res === 'exocet_hunde' ? '#7fe07a' : P.accent, sub, { alerta: e.res !== 'balas' && e.res !== 'cerca' });
       if (!amigo && e.res !== 'balas' && e.res !== 'cerca') run.score += e.res === 'detona' || e.res === 'exocet_hunde' ? 6000 : 800;
     }
-    else if (e.k === 'hundido') cartel(T('islasHundido', { n: e.n }), e.bando === 'arg' ? P.warn : '#7fe07a', e.bando === 'arg' ? T('islasEraNuestro') : null, { alerta: true });
-    else if (e.k === 'fuego_amigo') cartel(T('islasFuegoAmigo'), P.warn, T('islasFuegoAmigoSub', { n: e.n }), { alerta: true });
+    else if (e.k === 'hundido') cartel(T('islasHundido', { n: tx(e.n) }), e.bando === 'arg' ? P.warn : '#7fe07a', e.bando === 'arg' ? T('islasEraNuestro') : null, { alerta: true });
+    else if (e.k === 'fuego_amigo') cartel(T('islasFuegoAmigo'), P.warn, T('islasFuegoAmigoSub', { n: tx(e.n) }), { alerta: true });
     else if (e.k === 'vienen' && e.avisa) cartel(T('islasVienen'), P.warn, T('islasVienenSub', { d: (e.d / 1000).toFixed(0) }));
   }
   // (los puntos ya no salen como cartel: suben al marcador de arriba — render/hud.js `ptsEn`, 23/11)

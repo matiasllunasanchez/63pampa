@@ -17,7 +17,7 @@ import { estructura } from '../data/estructuras.js';
 import { PERFIL } from '../data/blanco.js';
 import { mez } from './paredes.js';
 import { flechaIn, flechaLado } from './rotulo.js';
-import { T } from '../core/i18n.js';
+import { T, tx } from '../core/i18n.js';
 import * as enemyArt from './enemies.js';
 import { drawMira } from './miras.js';
 import * as fuego from './fuego.js';
@@ -202,8 +202,8 @@ function drawSistemas(z, apE) {
       // el nombre, chico, arriba del corchete: solo cuando ya se lo puede leer
       if (k > 0.55) {
         ctx.font = 'bold 6px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
-        ctx.fillStyle = '#0a0e11'; ctx.fillText(sis.nombre, p.x + 1, yt);
-        ctx.fillStyle = col; ctx.fillText(sis.nombre, p.x, yt - 1);
+        ctx.fillStyle = '#0a0e11'; ctx.fillText(tx(sis.nombre), p.x + 1, yt);
+        ctx.fillStyle = col; ctx.fillText(tx(sis.nombre), p.x, yt - 1);
         ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
       }
     }

@@ -11,6 +11,11 @@
 //
 // Todo en la grilla del HUD (320x180): `h` es el alto de la fila (8-10 px). Sin estado: se parsea y se dibuja.
 import { ctx } from './ctx.js';
+import { T } from '../core/i18n.js';
+// las palabras sueltas entre mandos («o», «y») se escriben en el idioma activo AL DIBUJAR: adentro la lista sigue
+// diciendo 'o' / 'y', que es lo que miran los separadores de `apretados`
+const VIS = { o: 'glO', y: 'glY' };
+const vis = t => (VIS[t] ? T(VIS[t]) : t);
 
 const PALABRAS_TECLA = new Set(['ESPACIO', 'SPACE', 'SHIFT', 'TAB', 'ENTER', 'ESC', 'SUPR', 'DEL', 'ALT', 'CTRL', 'RUEDITA', 'WHEEL', 'BACKSPACE']);
 const FLECHA = { '←': 'l', '→': 'r', '↑': 'u', '↓': 'd' };
@@ -202,14 +207,14 @@ export function teclaGenerica(x, y, h, t, pad) {
 const AIRE = 1;   // (21/11, "linea visual mas corta": menos aire entre mandos)
 /** Cuanto mide cada glifo de ancho, con el alto `h`. */
 function ancho(g, h) {
-  if (g.k === 'sep') return 6;   // la «ó» entre alternativas (22/11, el autor: "la letra ó con acento en vez del |")
+  if (g.k === 'sep') { ctx.font = `bold ${Math.max(4, Math.round(h * 0.6))}px monospace`; return Math.max(6, Math.ceil(ctx.measureText(T('glOacc')).width + 2)); }   // la «ó» entre alternativas (22/11, el autor: "la letra ó con acento en vez del |")
   if (g.k === 'stick') return h + (g.dirs.length ? 2 : 0) + (g.veces > 1 ? 8 : 0);
   if (g.k === 'cara' || g.k === 'cruceta' || g.k === 'rola') return h;
   ctx.font = FUENTE(h);
   if (g.k === 'tecla') return Math.max(h, Math.ceil((FLECHA[g.t] ? 0 : ctx.measureText(g.t).width) + 5));
   if (g.k === 'hombro') return Math.ceil(ctx.measureText(g.t).width + 6);
   ctx.font = `${Math.max(4, Math.round(h * 0.5))}px monospace`;
-  return Math.ceil(ctx.measureText(g.t).width);
+  return Math.ceil(ctx.measureText(vis(g.t)).width);
 }
 export function medir(lista, h) { return lista.reduce((a, g, i) => a + ancho(g, h) + (i ? AIRE : 0), 0); }
 
@@ -243,7 +248,7 @@ export function dibujar(lista, x, y, h, t = 0, col = '#e8eef0', ritmo = false) {
     const my = y + h / 2;
     if (g.k === 'sep') {
       ctx.font = `bold ${Math.max(4, Math.round(h * 0.6))}px monospace`; ctx.fillStyle = '#9aa7ad';
-      ctx.fillText('ó', cx + w / 2, my + 0.5);
+      ctx.fillText(T('glOacc'), cx + w / 2, my + 0.5);
     } else if (g.k === 'tecla') {
       // LA TECLA: la tapa clara, el borde de abajo mas oscuro (la profundidad) y la letra
       ctx.fillStyle = '#5b666c'; redondo(cx, y + 1, w, h - 1, 1.6); ctx.fill();
@@ -303,7 +308,7 @@ export function dibujar(lista, x, y, h, t = 0, col = '#e8eef0', ritmo = false) {
       ctx.fillStyle = aprieta ? '#ffd27a' : '#e8a33d'; ctx.fillRect(ox + p[0] * a, oy + p[1] * a, a, a);
     } else {
       ctx.font = `${Math.max(4, Math.round(h * 0.5))}px monospace`; ctx.fillStyle = col;
-      ctx.fillText(g.t, cx + w / 2, my + 0.5);
+      ctx.fillText(vis(g.t), cx + w / 2, my + 0.5);
     }
     if (aprieta && g.k !== 'stick') y -= 1;
     cx += w;

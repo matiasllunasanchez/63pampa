@@ -43,6 +43,7 @@ const CONC_MIN = 7;
 const CARGA_PERF = 4;   // = AGU.CARGA (core/aguante.js): los segundos de PERFECTO (va como numero por el lint de capas)
 import { CAMPAIGN_CFG } from './missions.js';
 import { NAFTA_ISLAS } from './modos_sueltos.js';   // (27/11: la nafta de la etapa 4, en las islas)
+import { EN_MISIONES } from './en/misiones.js';      // (el ingles de cada linea: core/dialogue.js elige `es` o `en` al decirla)
 
 // sin nafta, sin globos, sin cazas, sin bombas y SIN RADAR (subir arriba del techo es un ejercicio, no
 // tiene que traer a nadie), Esteban solo
@@ -322,7 +323,7 @@ export const TUTORIAL_ETAPAS = [
 
 // ---------------------------------------------------------------------------------------------
 // LO QUE DICEN (borrador). Mismo formato que data/story.js; game.js las suma a SCENES.
-const T = (personaje, cara, es) => ({ personaje, cara, hold: 0, es, en: '' });
+const T = (personaje, cara, es) => ({ personaje, cara, hold: 0, es, en: EN_MISIONES[es] || '' });
 // LA CHARLA QUE NO ENSEÑA (21/11, el autor: "los dialogos que no son importantes y son solo pelea entre el Turco y el
 // Pichon, que sean INGAME"): la linea va por la radio en vuelo, sin frenar el juego (systems/tutorial.js `ingame`)
 const B = (personaje, cara, es) => ({ ...T(personaje, cara, es), ingame: true });

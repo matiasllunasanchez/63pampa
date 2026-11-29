@@ -19,6 +19,7 @@ import { P } from '../data/palette.js';
 import { PZ, W, H } from '../render/ctx.js';
 import { FLY_X, FUEL_PIRUETA, SALTO, COBRA, DERRAPE, MORTAL, COBRA_INV, POPUP, QUIEBRE, JINK, PIQUE, ALTO, CIELO } from '../data/tuning.js';
 import { MOVES } from '../data/moves.js';
+import { tx } from '../core/i18n.js';
 
 const MV_CD = 1.15;          // cooldown compartido con el tonel (mismo valor que startRoll)
 const STEER_F = 0.55;        // autoridad del eje libre durante la maniobra (media palanca)
@@ -72,7 +73,7 @@ export function startMove(id, dir, tgt, act) {
   // JUGADOR: el rotulo y el sonido dicen "vos hiciste esto". Un actor los apaga (`act.mudo`) o la
   // escena se llenaria de carteles anunciando piruetas que no hizo nadie.
   if (!(act && act.mudo)) {
-    popup(W / 2, H - 30, M.name, P.accent);
+    popup(W / 2, H - 30, tx(M.name), P.accent);
     sfxOne('waveFly');
     beep(430, 0.14, 'triangle', 0.05, 820);
   }

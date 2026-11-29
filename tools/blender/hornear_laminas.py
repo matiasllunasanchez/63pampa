@@ -112,6 +112,63 @@ def m_balsas(T):
     L_ = cargar('modelos_libro_lam', 'modelos_libro.py')
     return L_.balsas_grupo(T, K_nuevo(cargas=False))
 
+def m_glasgow_brilliant(T):
+    L_ = cargar('modelos_libro_lam', 'modelos_libro.py')
+    return L_.glasgow_brilliant(T, K_nuevo(cargas=False))
+
+# LA ESPOLETA (29/11, el autor: "la imagen de la espoleta, poner imagen representativa"): "muchas bombas atraviesan el buque
+# sin estallar" — el Tipo 42 de costado, la bomba saliendo por el costado cercano con su recorrido de puntos desde el lejano,
+# y del otro lado la columna de agua donde estallo (lo que le paso a la Glasgow el 12/5)
+def m_espoleta(T):
+    L_ = cargar('modelos_libro_lam', 'modelos_libro.py')
+    K = K_nuevo(cargas=False)
+    raiz = L_.B.t42(T, K)
+    gris = H.mat_cel('gris', '#8e9a95')
+    piv = bpy.data.objects.new('bomba_piv', None); bpy.context.scene.collection.objects.link(piv); piv.parent = raiz
+    MOD.bomba('bomba', (0, 0, 0), 0.26, 1.7, piv, gris, gris, gris)
+    piv.rotation_euler = (0, -math.pi / 2, 0)            # la trompa hacia +x (sale por estribor, hacia la camara)
+    piv.location = (1.25, 0.45, -0.4)
+    for i in range(10):
+        u = i / 9.0
+        MOD.elipsoide('pasa', (-3.2 + 4.0 * u, 2.0 - 1.6 * u, -0.4), (0.06, 0.06, 0.06), raiz, gris, seg=6, anillos=4)
+    for k in range(3):
+        MOD.elipsoide('columna', (3.1, 0.35 + k * 0.45, 1.6 + (k - 1) * 0.15), (0.26 - k * 0.04, 0.4 + k * 0.12, 0.26 - k * 0.04), raiz, gris, seg=12, anillos=8)
+    for i in range(6):
+        u = (i + 1) / 7.0
+        MOD.elipsoide('sigue', (1.9 + 1.1 * u, 0.42 - 0.25 * u, -0.4 + 2.0 * u), (0.05, 0.05, 0.05), raiz, gris, seg=6, anillos=4)
+    L_._cortar_agua(raiz, 0.0)
+    return raiz
+
+# EL A-4B Y LA BOMBA (29/11, el autor: "el buque, el avion y el tiro oblicuo, la caida de la bomba y el trayecto, para mostrar
+# la dificultad de embocarle al buque"): el Skyhawk pasando al ras por popa y tres caidas desde el mismo punto — CORTA (al
+# agua antes), la que PEGA y LARGA (al agua despues): la ventana es angosta. El avion exagerado (si no, es un punto)
+def m_a4b_bomba(T):
+    L_ = cargar('modelos_libro_lam', 'modelos_libro.py')
+    K = K_nuevo(cargas=False)
+    raiz = L_.B.t42(T, K)
+    gris = H.mat_cel('gris', '#8e9a95')
+    K2 = K_nuevo(cargas=False)
+    piv = bpy.data.objects.new('a4_piv', None); bpy.context.scene.collection.objects.link(piv); piv.parent = raiz
+    MOD.construir('sky', piv, K2)
+    k = 0.45; piv.scale = (k, k, k); piv.location = (0, 4.6, 11.0)
+    x0, y0, z0 = 0, 4.1, 9.6
+    for (zf, yf, n) in ((6.4, 0.0, 10), (0.0, 0.75, 16), (-7.0, 0.0, 22)):
+        for i in range(1, n):
+            u = i / n
+            z = z0 + (zf - z0) * u; y = y0 + (yf - y0) * u * u
+            MOD.elipsoide('caida', (x0, y, z), (0.06, 0.06, 0.06), raiz, gris, seg=6, anillos=4)
+    bp = bpy.data.objects.new('bomba_piv', None); bpy.context.scene.collection.objects.link(bp); bp.parent = raiz
+    MOD.bomba('bomba', (0, 0, 0), 0.16, 1.0, bp, gris, gris, gris)
+    bp.location = (0, 2.6, 3.4); bp.rotation_euler = (math.radians(-30), 0, 0)
+    for zz in (6.4, -7.0):
+        MOD.elipsoide('pique', (0, 0.25, zz), (0.35, 0.6, 0.35), raiz, gris, seg=10, anillos=6)
+    L_._cortar_agua(raiz, 0.0)
+    return raiz
+
+def m_seawolf_seacat(T):
+    L_ = cargar('modelos_libro_lam', 'modelos_libro.py')
+    return L_.seawolf_seacat(T, K_nuevo(cargas=False))
+
 def m_balsas_humo(T):
     L_ = cargar('modelos_libro_lam', 'modelos_libro.py')
     return L_.balsas_grupo(T, K_nuevo(cargas=False), humo=True)
@@ -131,6 +188,10 @@ LAMINAS = {
     'neptune':       (m_neptune, 30, -12, 0.06),
     'balsas':        (m_balsas, 20, 16, 0.06),
     'balsas_humo':   (m_balsas_humo, 20, 14, 0.05),
+    'glasgow_brilliant': (m_glasgow_brilliant, -50, 16, 0.04),
+    'espoleta':      (m_espoleta, 25, 22, 0.05),
+    'a4b_bomba':     (m_a4b_bomba, 2, 6, 0.05),
+    'seawolf_seacat': (m_seawolf_seacat, 55, 14, 0.06),
 }
 
 # ============================ LA ESCENA ============================

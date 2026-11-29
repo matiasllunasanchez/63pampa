@@ -11,7 +11,7 @@ import { plane, cfg } from '../core/state.js';
 import { run } from '../core/run.js';
 import { pmissiles, missiles, obstacles } from '../core/world.js';
 import { popup, explodeAt, columnaBomba, proj, onda, estallido } from '../core/fx.js';
-import { T } from '../core/i18n.js';
+import { T, tx } from '../core/i18n.js';
 import { P } from '../data/palette.js';
 import { BL } from '../data/blanco.js';
 import { BOMBA_PANZA, BOMBA_DERIVA } from '../data/tuning.js';
@@ -103,7 +103,7 @@ function dañar(sis, d, via) {
   const pts = (antes === 'vivo' ? S.pts[0] : 0) + (sis.estado === 'fuera' ? S.pts[1] : 0);
   run.score += pts;
   const c = cajaSistema(sis), p = proj(c.x, c.y + c.hy, zVista(blanco.z));
-  popup(Math.max(40, Math.min(W - 40, p.x)), p.y - 10, sis.nombre + ' ' + T('sis_' + sis.estado), sis.estado === 'fuera' ? P.accent : P.warn);
+  popup(Math.max(40, Math.min(W - 40, p.x)), p.y - 10, tx(sis.nombre) + ' ' + T('sis_' + sis.estado), sis.estado === 'fuera' ? P.accent : P.warn);
   if (pts) popup(Math.max(40, Math.min(W - 40, p.x)), p.y - 20, '+' + pts, P.accent);
   if (sis.estado === 'fuera') { boom(0.1); run.shake = Math.min(6, run.shake + 1.2); beep(220, 0.18, 'sawtooth', 0.05, -120); }
   else beep(520, 0.07, 'square', 0.045, -200);

@@ -26,11 +26,11 @@ import { shown as dmgShown } from '../systems/damage.js';
 import { proj } from '../core/fx.js';
 import { scrapeLimit, speedTarget } from '../core/physics.js';
 import { effects } from '../core/damage.js';
-import { T } from '../core/i18n.js';
+import { T, tx } from '../core/i18n.js';
 import { AGU, ancho as anchoSector, pos as posInd, ventana as ventanaAgu,
   concentracion as concSeg } from '../core/aguante.js';
 import { P, RADAR_VERDE, RADAR_OPACO, RADAR_GRIS, colDefensa } from '../data/palette.js';
-import { ALTO, FALLA_ALERTA, VIENTO_ALTO } from '../data/tuning.js';
+import { ALTO, FALLA_ALERTA, VIENTO_ALTO, TANQUE_INTERNO_KM, TANQUE_EXTRA_KM } from '../data/tuning.js';
 import { va as vientoAltoEst } from '../core/vientoAlto.js';
 import { MSL_MAX, RADAR_ALT, EST_MAX, VOZ_COLS, KMH_U, A_MAR, M_CONO, FLY_TOP, BANDA_ALT, PERF_ALT, ZONAS_GASTO, METRALLAS } from '../data/tuning.js';
 import { machNow } from '../core/mach.js';
@@ -71,6 +71,7 @@ import { radarP } from '../core/radarPropio.js';
 // EL ANCHO SALE DEL CONTENIDO y la placa se centra como un bloque: con el rotulo a la izquierda y
 // el numero a la derecha, centrar la LINEA dejaba el instrumento visiblemente corrido.
 const CINTA_LINEA = 44;   // el recorrido, adentro de la placa
+let zoomVisto = 0, zoomT = 0;   // el ultimo corte desde el que se mide la cinta con zoom (para el destello)
 
 /** `o` = { rot, prog, meta, a, b, uni, boost }
  *    rot    texto de contexto a la izquierda (o null)
@@ -196,8 +197,17 @@ function cinta(o) {
     // LAS PUNTAS. Con buque: el muelle y la silueta de SU clase. Por distancia: el muelle y una
     // BANDERA — antes terminaba en un destructor aunque no hubiera barco. En POR LA PATRIA: el cero
     // y la bandera de la marca a batir (ver drawCorridaBar).
+    // LOS CORTES DE SECTOR (29/11): una rayita apagada donde la ruta cambia de compresion
+    if (o.cortes) for (const c of o.cortes) if (c > 0 && c < 1) px(Math.round(x0 + linea * c), y - 1, 1, 3, P.dim);
     if (o.meta === 'record') px(x0, y - 2, 1, 5, P.dim);
-    else iconoEn(x0, y, 'puerto', P.foam, P.dim);
+    // CON ZOOM la punta izquierda ya no es el puerto: es el corte desde donde se mide el resto — un tope con un «‹»
+    // que avisa que la barra viene de mas atras (y destella un momento al hacer el zoom)
+    else if (o.zoom) {
+      if (o.zoom !== zoomVisto) { zoomVisto = o.zoom; zoomT = performance.now(); }
+      const fl = Math.max(0, 1 - (performance.now() - zoomT) / 700), col = fl > 0 && Math.floor(fl * 7) % 2 ? P.accent : P.dim;
+      px(x0, y - 2, 1, 5, col); px(x0 - 3, y, 1, 1, col); px(x0 - 2, y - 1, 1, 1, col); px(x0 - 2, y + 1, 1, 1, col);
+    }
+    else { zoomVisto = 0; iconoEn(x0, y, 'puerto', P.foam, P.dim); }
     if (o.meta === 'buque') iconoEn(x1, y, o.buque || 'buque_t42', P.warn);
     else if (o.busca && o.busca.pregunta) pregunta(x1 - 1, y - 2, o.metaCol || P.warn);   // (r6: no se sabe donde estan)
     else iconoEn(x1 + 1.5, y, 'bandera', o.metaCol || P.warn);   // +1,5: el mastil cae justo en x1
@@ -296,6 +306,7 @@ export function drawObjectiveBar(objectiveDist, objectiveShip, kind, vuelta, sol
     // correcto del kilometro (el SI no lo escribe en mayuscula)
     uni: 'km', uniCol: P.warn,
     boost: run.boost, solta, radar: radarFr(ruta), chancha: chanchaFr, busca,
+    zoom: ruta && ruta.zoom ? ruta.zoom : 0, cortes: ruta ? ruta.cortes : null,
   });
 }
 /** La linea del radar en fraccion de la cinta: `radarKm` antes del blanco. En la vuelta la cinta
@@ -380,7 +391,8 @@ export const ROTULO_CPS = 26, ROTULO_PAUSA = 0.25;
 /** Los renglones del rotulo (21/11, el autor: "arriba a la izquierda: FECHA, HORA, LUGAR — sin fondo, letra amarilla"). */
 export function lineasRotulo(fecha, hora, lugar) {
   // (21/11, el autor: "literalmente el lugar, sin el texto LUGAR"): los datos solos, sin rotulos
-  return [fecha && String(fecha).toUpperCase(), hora && hora + ' HS', lugar && String(lugar).toUpperCase()].filter(Boolean);
+  // (la fecha y el lugar vienen en castellano de la mision: tx() los pasa al idioma activo ANTES de las mayusculas)
+  return [fecha && String(tx(fecha)).toUpperCase(), hora && hora + T('rotHs'), lugar && String(tx(lugar)).toUpperCase()].filter(Boolean);
 }
 export function drawRotuloDespegue(rot, sale = 0) {
   if (!rot || sale >= 1) return;
@@ -1780,7 +1792,7 @@ function marcaFalla(x, y, g) {
     if (g >= 3) {
       ctx.globalAlpha = 0.55; px(x + 1, y + 1, CUADRO - 2, CUADRO - 2, '#0b0f12'); ctx.globalAlpha = 1;
       ctx.font = 'bold 4px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#e0503a';
-      ctx.fillText('NO', x + CUADRO / 2, y + CUADRO - 9); ctx.fillText('FUNCIONA', x + CUADRO / 2, y + CUADRO - 4);
+      ctx.fillText(T('fallaNo'), x + CUADRO / 2, y + CUADRO - 9); ctx.fillText(T('fallaFunciona'), x + CUADRO / 2, y + CUADRO - 4);
       ctx.textAlign = 'left';
       bordePlaca(x, y, CUADRO, CUADRO, '#8a2a1e');
     } else bordePlaca(x, y, CUADRO, CUADRO, Math.sin(run.t * 6) > 0 ? '#d08a2e' : '#7a5120');
@@ -2053,6 +2065,13 @@ const RADAR_NEON = '#6dff3c', RADAR_NEON_CLARO = '#e4ffb8', RADAR_NEON_HALO = '#
 const NAFTA_COL = '#5fc46a', NAFTA_ALFA = 0.5;
 /** LA NAFTA EN ARCO (23/11): la franja de adentro es la nafta que queda (verde; con poca, roja titilando), la aguja la
  *  marca a la misma altura, la carga de la Chancha en el verde claro de la suelta y el BINGO como marca. */
+/** Donde termina cada tanque sobre la escala (0..1 de la capacidad de ahora): el interno abajo, los externos arriba. */
+function cortesTanques() {
+  const t = run.tanque; if (!t || !t.tanques.length) return null;
+  const cap = TANQUE_INTERNO_KM + t.tanques.length * TANQUE_EXTRA_KM, c = [];
+  for (let i = 0; i < t.tanques.length; i++) c.push((TANQUE_INTERNO_KM + i * TANQUE_EXTRA_KM) / cap);
+  return c;
+}
 function naftaArco(x, y, o) {
   plate(x, y, CUADRO, CUADRO);
   const cx = x + CUADRO / 2, cy = y + ARCO_CY, R = 10.8;
@@ -2069,6 +2088,14 @@ function naftaArco(x, y, o) {
     ctx.strokeStyle = avisa ? (Math.sin(run.t * 10) > 0 ? P.warn : '#7d2f1e') : NAFTA_COL;
     ctx.beginPath(); ctx.arc(cx, cy, R - 1.7, A0, ang(v)); ctx.stroke();
     ctx.globalAlpha = 1;
+  }
+  // LOS TANQUES (29/11, el autor: "dibujar sobre la barra verde los sectores de los tanques adicionales y el resto el
+  // interno"): un corte oscuro donde termina el interno y entre cada externo. Los externos se vacian primero (y a la par),
+  // asi que la franja baja por sus sectores antes de entrar al del interno
+  if (o.cortes) {
+    ctx.strokeStyle = '#0d1418'; ctx.lineWidth = 0.7;
+    for (const f of o.cortes) { const a = ang(f);
+      ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * (R - 2.9), cy + Math.sin(a) * (R - 2.9)); ctx.lineTo(cx + Math.cos(a) * (R - 0.5), cy + Math.sin(a) * (R - 0.5)); ctx.stroke(); }
   }
   // lo que entro de la Chancha, encima y mas claro
   if (o.carga && o.carga[1] > o.carga[0]) {
@@ -2235,7 +2262,7 @@ function drawBrujula(x, y, b) {
       marcaFina(cx, cy, angDe(i * Math.PI / 6), larga ? r - 1.6 : r - 0.7, r + 0.6, larga ? 2 : 1, larga ? ESCALA_LARGA : ESCALA_COL);
     }
     ctx.font = 'bold 4px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    [['N', 0], ['E', Math.PI / 2], ['S', Math.PI], ['O', Math.PI * 1.5]].forEach(([l, a]) => {
+    [['N', 0], ['E', Math.PI / 2], ['S', Math.PI], [T('brujula_oeste'), Math.PI * 1.5]].forEach(([l, a]) => {
       const t = angDe(a);
       ctx.fillStyle = l === 'N' ? P.accent : P.dim;
       ctx.fillText(l, cx + Math.cos(t) * (r - 4.2), cy + Math.sin(t) * (r - 4.2));
@@ -3909,7 +3936,7 @@ export function drawHUD(h) {
     // (23/11, el autor: "la nafta: una barra verde que indique la nafta, tal como hicimos con el gas, y que la aguja
     // represente eso literal; el 100 % mas chico para quitarle ruido"): el mismo arco ancho que el gas (naftaArco)
     alTablero(xNafta, CUADROS_Y, () => naftaArco(xNafta, CUADROS_Y, {
-      val: run.fuel / 100, bajo, cargando,
+      val: run.fuel / 100, bajo, cargando, cortes: cortesTanques(),
       bingo: nf && !chPend ? Math.min(1, nf.bingo / nf.cap) : null,
       carga: verdeC > 0 ? [cargaDesde / 100, Math.max(cargaDesde, cargaHasta) / 100, verdeC] : null,
       colAguja: verdeC > 0 ? mezclaCol(colAguja, SUELTA_COL, verdeC) : colAguja,

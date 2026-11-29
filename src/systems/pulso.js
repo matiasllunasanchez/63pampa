@@ -22,7 +22,7 @@ import { popup } from '../core/fx.js';
 import { popups } from '../core/world.js';
 import { W } from '../render/ctx.js';
 import { P } from '../data/palette.js';
-import { T } from '../core/i18n.js';
+import { T, tx } from '../core/i18n.js';
 import { MOVES } from '../data/moves.js';
 import { SHIP_CLASS } from '../data/ships.js';
 import { horizonRoll, spriteRoll } from '../core/horizon.js';
@@ -110,7 +110,7 @@ function compas(seq) {
     toks: seq.split(''),
     // si el combo no existe en el catalogo se degrada al string crudo en vez de romper: el modo
     // tiene que poder correr aunque alguien renombre una pirueta (P2 del juego: nada bloquea)
-    label: mv ? mv.name : seq.toUpperCase(),
+    label: mv ? tx(mv.name) : seq.toUpperCase(),
     move: c ? c.move : null,
     dir: c ? c.dir : 1,
   };

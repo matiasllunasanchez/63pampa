@@ -291,3 +291,109 @@ def balsas_grupo(T, K, humo=False):
             elipsoide('humo', (x, 0.35 + k * 0.55, hz - 0.5 * u + 0.35 * math.cos(k * 1.7) * u), (r * 1.15, r * 0.75, r), raiz, mh, seg=12, anillos=6)
     _cortar_agua(raiz, 0.0)
     return raiz
+
+
+# LA GLASGOW Y LA BRILLIANT FRENTE A PUERTO ARGENTINO (29/11, el autor: "dibujar los dos buques britanicos y la bandera,
+# Glasgow y Brilliant bombardeando desde el mar Puerto Argentino"): el TIPO 42 del juego (la Glasgow) tirando con su 4,5"
+# —el fogonazo y la trayectoria de los proyectiles, de puntos, hasta la costa—, la BRILLIANT (Tipo 22 Batch 1: casco
+# largo SIN CAÑON, los cuatro Exocet a proa, los dos Sea Wolf sextuples y la chimenea grande en el medio) un poco mas
+# atras, la costa con las lomas, y en la popa de cada una la BANDERA (la White Ensign: la cruz de San Jorge).
+# (Historico: el 12/5 la que bombardeaba era la Glasgow; la Brilliant, sin cañon, la escoltaba con el Sea Wolf.)
+def _bandera(raiz, mat, x, y, z, k=1.0):
+    caja('asta', (x, y + 0.35 * k, z), (0.03 * k, 0.7 * k, 0.03 * k), raiz, mat)
+    caja('pano', (x, y + 0.55 * k, z + 0.28 * k), (0.012, 0.32 * k, 0.5 * k), raiz, mat)
+    caja('cruz_v', (x + 0.012, y + 0.55 * k, z + 0.28 * k), (0.012, 0.32 * k, 0.07 * k), raiz, mat)
+    caja('cruz_h', (x + 0.012, y + 0.55 * k, z + 0.28 * k), (0.012, 0.06 * k, 0.5 * k), raiz, mat)
+
+def t22(T, K, padre):
+    """La Brilliant: Tipo 22 Batch 1 (131 m), sin cañon."""
+    raiz = padre
+    Lb = B.L * 1.05
+    franco, manga = 0.66, 1.15
+    B.casco(raiz, B.pintura_casco(K, franco=franco), Lb, manga, franco, 0.05, 0.03)
+    sup = K['mat_cel']('sup', B.GRIS_SUP)
+    # los cuatro EXOCET a proa (las cajas de a pares, abiertas hacia adelante) y el SEA WOLF de proa
+    for sg in (-1, 1):
+        for k in (0, 1):
+            caja('exocet', (sg * 0.16, franco + 0.12 + k * 0.13, -Lb * 0.36), (0.14, 0.12, 0.62), raiz, sup)
+    caja('seawolf_proa', (0, franco + 0.22, -Lb * 0.25), (0.42, 0.30, 0.34), raiz, sup)
+    # la isla: caseta, puente y el palo de proa
+    caja('caseta', (0, franco + 0.22, -Lb * 0.06), (manga * 0.86, 0.44, Lb * 0.28), raiz, sup)
+    caja('puente', (0, franco + 0.60, -Lb * 0.13), (manga * 0.62, 0.34, Lb * 0.12), raiz, sup)
+    B.ventanal(raiz, K, 0, franco + 0.65, -Lb * 0.192, manga * 0.5)
+    B.mastil(raiz, K, 0, franco + 0.78, -Lb * 0.10, 1.2, 'somier')
+    # la CHIMENEA grande (Olympus y Tyne), ancha y baja
+    B.chimenea(raiz, K, 0, franco + 0.44, Lb * 0.04, manga * 0.34, 0.95, 0.62, inclina=0.05)
+    B.mastil(raiz, K, 0, franco + 0.44, Lb * 0.13, 0.95, 'barra')
+    # el hangar con el SEA WOLF de popa arriba
+    caja('hangar', (0, franco + 0.24, Lb * 0.24), (manga * 0.7, 0.48, Lb * 0.16), raiz, sup)
+    caja('seawolf_popa', (0, franco + 0.62, Lb * 0.21), (0.40, 0.28, 0.32), raiz, sup)
+    return raiz
+
+def glasgow_brilliant(T, K):
+    raiz = B._raiz(T, 'Glasgow y Brilliant')
+    mat = K['mat_cel']('gris', '#6a7378')
+    # LA COSTA: Puerto Argentino al fondo (hacia -x): las casitas en la orilla y las lomas atras
+    XC = -11.0
+    for i, (zz, h, w, dx) in enumerate([(-9.5, 1.3, 2.6, 0), (-6.0, 2.2, 3.0, -1.2), (-1.5, 1.6, 2.8, -0.6), (2.5, 2.6, 3.2, -1.6), (6.5, 1.5, 2.6, -0.4)]):
+        elipsoide('loma', (XC - 2.4 + dx, -0.3, zz), (2.4, h, w), raiz, mat, seg=18, anillos=8)
+    for k in range(9):
+        zz = -5.0 + k * 0.9; hh = 0.28 + (k % 3) * 0.08
+        caja('casa', (XC + 0.4 + (k % 2) * 0.5, hh / 2, zz), (0.45, hh, 0.55), raiz, mat)
+        caja('techo', (XC + 0.4 + (k % 2) * 0.5, hh + 0.06, zz), (0.5, 0.12, 0.6), raiz, mat)
+    # LA GLASGOW, adelante (estribor a la camara, la proa hacia -z) y su bandera en la popa
+    g = B._vacio(raiz, 'glasgow')
+    B.t42(T, K, padre=g)
+    _bandera(g, mat, 0, 0.62, B.L * 0.44, 2.2)
+    # EL FOGONAZO del 4,5" (la torreta mira a la costa: -x) y LA TRAYECTORIA de los proyectiles, de puntos, en arco
+    x0, y0, z0 = -0.6, 0.95, -B.L * 0.33
+    elipsoide('fogonazo', (x0 - 0.3, y0, z0), (0.4, 0.2, 0.2), g, mat, seg=10, anillos=6)
+    xc, zc = XC + 0.6, -1.0
+    for i in range(1, 22):
+        u = i / 22.0
+        x = x0 + (xc - x0) * u; z = z0 + (zc - z0) * u; y = y0 + 3.6 * 4 * u * (1 - u)
+        elipsoide('obus', (x, y, z), (0.07, 0.07, 0.07), g, mat, seg=6, anillos=4)
+    for k in range(3):
+        elipsoide('impacto', (xc + (k - 1) * 0.4, 0.5 + k * 0.35, zc + (k - 1) * 0.6), (0.35, 0.45 + k * 0.15, 0.35), raiz, mat, seg=10, anillos=6)
+    # LA BRILLIANT, mas atras (hacia la costa) y corrida hacia popa: las dos se ven enteras
+    b = B._vacio(raiz, 'brilliant')
+    t22(T, K, b)
+    _bandera(b, mat, 0, 0.66, B.L * 1.05 * 0.44, 2.2)
+    b.location = (-4.0, 0, 7.5)
+    _cortar_agua(raiz, 0.0)
+    return raiz
+
+
+# EL SEA CAT Y EL SEA WOLF (29/11, el autor: "graficar el Sea Wolf y el Sea Cat y poner la diferencia"): a la izquierda el
+# SEA CAT (de los '60: corto y gordo, alas grandes en cruz, sobre su lanzador de cuatro rieles, guiado a mano por un operador)
+# y a la derecha el SEA WOLF (1979: largo y fino, aletas chicas, el lanzador de SEIS cajas, guiado solo por radar), uno
+# saliendo. A escala entre ellos (1,48 m y 1,9 m)
+def _misil(nombre, raiz, mat, x, y, z, largo, r, alas, alas_z, giro=0.0):
+    piv = B._vacio(raiz, nombre)
+    est = [(-largo / 2, 0.02, 0.02, 0), (-largo / 2 + r * 2.2, r, r, 0), (largo / 2, r, r, 0)]
+    loft(nombre + '_cuerpo', est, piv, mat, n=12, expo=2.0, cerrar=(True, True))
+    for a in (math.pi / 4, -math.pi / 4):
+        for (zc, env, cuerda) in ((alas_z, alas, largo * 0.22), (largo * 0.42, r * 2.6, largo * 0.10)):
+            f = caja(nombre + '_ala', (0, 0, 0), (env * 2, 0.012, cuerda), piv, mat)
+            f.rotation_euler = (0, 0, a); f.location = (0, 0, zc)
+    piv.location = (x, y, z); piv.rotation_euler = (giro, 0, 0)
+    return piv
+
+def seawolf_seacat(T, K):
+    raiz = B._raiz(T, 'Sea Cat y Sea Wolf')
+    mat = K['mat_cel']('gris', '#6a7378')
+    k = 1.0
+    # EL SEA CAT: el pedestal, la mesa giratoria y los cuatro rieles con sus misiles (de a dos por lado)
+    caja('cat_pedestal', (-2.2, 0.35, 0), (0.5, 0.7, 0.5), raiz, mat)
+    caja('cat_mesa', (-2.2, 0.75, 0), (1.3, 0.12, 0.5), raiz, mat)
+    for sx in (-1, 1):
+        for sy in (0, 1):
+            _misil('seacat', raiz, mat, -2.2 + sx * 0.42, 0.95 + sy * 0.42, 0, 1.48 * k, 0.095 * k, 0.32 * k, 0.05, giro=0.45)
+    # EL SEA WOLF: la caja del lanzador sextuple (2 x 3 celdas) y un misil SALIENDO, mas largo y fino
+    caja('wolf_base', (1.8, 0.35, 0), (0.6, 0.7, 0.6), raiz, mat)
+    caja('wolf_caja', (1.8, 1.05, -0.1), (1.0, 0.7, 2.0), raiz, mat)
+    for cx in (-1, 0, 1):
+        for cy in (0, 1):
+            caja('wolf_celda', (1.8 + cx * 0.31, 0.86 + cy * 0.36, -1.11), (0.27, 0.3, 0.02), raiz, mat)
+    _misil('seawolf', raiz, mat, 1.8, 2.3, -1.9, 1.9 * k, 0.09 * k, 0.15 * k, 0.1, giro=0.6)
+    return raiz

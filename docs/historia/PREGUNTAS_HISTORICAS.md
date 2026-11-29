@@ -1785,3 +1785,11 @@ Reescritas en `src/data/libro_vuelo.js` (`R1_CONTEXTO` … `R5_CONTEXTO`) como e
 - **Las espoletas:** según la Presidencia, ninguna de las cuatro explotó de forma normal; en el juego la BRP-250 detona casi siempre (desde el 25/5). ¿Se refleja?
 - **El punto de quiebre:** «sobre isla Jorge, a unos 128 km». ¿128 km de dónde: de la base o del blanco? Decide dónde bajar al ras en la ruta.
 - **El clima:** despejado en la base, lluvia en otra zona y tormenta a la vuelta. El pasillo no cambia el clima por tramo: hoy se vuela despejado de punta a punta.
+
+## La Glasgow (r2) — 29/11
+
+- **¿Bombardeaban las dos?** El texto dice que la Glasgow y la Brilliant "bombardean desde el mar". La Brilliant (Tipo 22 Batch 1) no tenía cañón: tiraba la Glasgow con su 4,5" y la Brilliant la escoltaba con el Sea Wolf. La lámina dibuja eso; el texto sigue igual hasta que lo decidas.
+
+## El reloj de combustible — 29/11
+
+- **¿Un reloj o varios?** El juego muestra un solo reloj (interno + externos) con un corte por tanque, y los externos se vacían primero, a la par. ¿El A-4 tenía un solo indicador del interno y los externos solo con luz de vacío o selector? ¿El orden de transferencia era externos → interno?

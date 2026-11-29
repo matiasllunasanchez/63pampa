@@ -23,12 +23,13 @@ import { ofertaSuelta, precioDe, TIENDA_N, CARTAS as CARTAS_SUELTAS, BANCO_KM, m
 import { leeDe } from './data/cartas_lee.js';
 import { ALBUM, ALBUM_KEY, ALBUM_CATS, ALBUM_AVION_S } from './data/album.js';
 import { descPlano } from './data/desc_iconos.js';
+import { tx as txDato } from './core/i18n.js';   // (el ingles de las cartas al elegirlas: data/en/cartas.js)
 import { perfilDe, puedeManiobra, capacidadesDe, frenaAlRas } from './data/perfiles.js';
 import * as frio from './systems/frio.js';
 import { ALTO, VERT_MODOS, SALITRE, FALLA_ALERTA, PENA_MUERTE, TEMPO_SUAVE, TEMPO_MANO } from './data/tuning.js';
 import { BUSQ } from './data/busqueda.js';
 import { DMG_MODES } from './core/damage.js';
-import { L, T, getLang, setLang, applyChrome } from './core/i18n.js';
+import { L, T, getLang, setLang, applyChrome, txEscenas } from './core/i18n.js';
 import { multOf } from './core/util.js';
 import { pos as aguPos, ancho as aguAncho, margen as aguMargen, ventana as aguVentana } from './core/aguante.js';
 import { armadoDbg as aguArmado } from './systems/aguante.js';
@@ -603,7 +604,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
         bancoOffer.cartas.splice(bancoSel, 1);
         bancoSel = Math.max(0, Math.min(bancoSel, bancoTotal() - 1));
         beep(880, 0.12, 'square', 0.06);
-        cartel(c.name, P.accent, T('tiendaComprada', { n: precio }));
+        cartel(txDato(c.name), P.accent, T('tiendaComprada', { n: precio }));
         if (!bancoOffer.cartas.length) salirTienda();
         return;
       }
@@ -615,7 +616,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       bancoOffer = null; bancoPend = Math.max(0, bancoPend - 1);
       setState('play');
       beep(880, 0.12, 'square', 0.06);
-      cartel(c.name, P.accent, descPlano(c.desc));   // (la estampita nueva sale en su aviso de abajo a la derecha)
+      cartel(txDato(c.name), P.accent, descPlano(txDato(c.desc), txDato));   // (la estampita nueva sale en su aviso de abajo a la derecha)
       void nuevaAlbum;
     }
     /** LO QUE LA CARTA HACE EN EL ACTO. Las que leen la libreta (piruetas, MOMENTUM, BRP…) no necesitan nada:
@@ -695,7 +696,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
         rescates[i] -= dt;
         if (rescates[i] > 0) continue;
         rescates.splice(i, 1);
-        if (run.lives + (run.enBase || []).length < run.squad) { squad.sumarAvion(); cartel('KIT DE SUPERVIVENCIA', P.accent, 'Lo rescataron: vuelve a la escuadrilla'); }
+        if (run.lives + (run.enBase || []).length < run.squad) { squad.sumarAvion(); cartel(T('kitSuperv'), P.accent, T('kitSupervSub')); }
       }
     }
     let chafRepuestoT = 0;
@@ -1831,7 +1832,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       const escenas = LIBRO_SCENES[key] ? [LIBRO_SCENES[key]]
                     : ids ? ids.map(id => SCENES[id]).filter(Boolean)
                           : seqFromScreens(L()[key] || STRINGS.es[key] || [], key);
-      dialogue.startSeq(escenas, getLang());
+      dialogue.startSeq(txEscenas(escenas), getLang());
     }
     /** Un cuadro del motor de historia. Devuelve la señal de pressDialogue() ('complete', 'next',
      *  'scene', 'end') o null; QUIEN DECIDE A DONDE IR es el que llama, no el motor. */
@@ -1940,7 +1941,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
         // EL MOTOR DE SIEMPRE, con la escena que pidio el tramo. `startSeq` deja `dlg` listo; el
         // auto-avance lo prende `stepCharla` en el cuadro siguiente.
         charlaFin = false;
-        dialogue.startSeq([SCENES[charla.escena()]], getLang());
+        dialogue.startSeq(txEscenas([SCENES[charla.escena()]]), getLang());
       }
       if (cv.sig === 'fin') charlaFin = false;
     }
@@ -2625,7 +2626,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
           run.spd = 62;
           pulso.enter(false);
         },
-        escena: id => { if (SCENES[id]) { dialogue.startSeq([SCENES[id]], getLang()); setState('story'); } },
+        escena: id => { if (SCENES[id]) { dialogue.startSeq(txEscenas([SCENES[id]]), getLang()); setState('story'); } },
         // lo que se resuelve AL CARGAR (has3D con ?no3d, el idioma) no se puede cambiar en vivo:
         // el unico momento honesto es recargar con el parametro puesto.
         recarga: qs => { location.search = qs; },
@@ -3468,6 +3469,40 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     /** LA CHANCHA EN LA CINTA DE ARRIBA (23/11, el autor: "si la Chancha en la mision ya tiene aparicion definida, ponerla
      *  arriba en la barra, el iconito con la gotita de nafta"): la fraccion del objetivo donde aparece —el rojo de la nafta
      *  en EL INVINCIBLE, el comienzo de su zona en las misiones que la declaran—, o null si no hay o ya paso. */
+    /** LA CINTA DE LA RUTA, POR SECTORES (29/11, el autor: "las barras de kilometros avanzan MUY rapido al inicio y despues
+     *  lentisimo; hagamos sectores: cuando empieza a ir lento hacerle zoom y convertir la barra principal en el resto").
+     *  La ruta tiene tramos de compresion distinta (el alto vale cientos de km en un rato, el rasante pocos en el resto).
+     *  La cinta va en KM —el avion y el numero avanzan juntos— pero solo sobre el SECTOR VIGENTE en adelante: al cruzar un
+     *  corte la barra hace zoom y lo que queda (de ese corte al blanco) pasa a ser la barra entera. Todo lo que va sobre la
+     *  via (radar, gota de la Chancha, zonas de busqueda) se lleva de fraccion del pasillo a esa misma escala. */
+    function cintaRuta(chFr, busca) {
+      if (!rutaSys.hay()) return { chanchaFr: chFr, busca, ruta: null };
+      const rd = rutaSys.dato(), B = rd.blancoKm, esc = blancoSys.escapando();
+      const reg = busca && busca.regreso != null ? busca.regreso : null;
+      const pf = esc ? 1 : reg != null ? reg : Math.max(0, run.dist) / objectiveDist;
+      const kmAhora = esc ? B : rutaSys.kmEn(Math.min(1, pf));
+      const cortes = rutaSys.cortesIda();
+      let k0 = 0;
+      for (const c of cortes) if (c <= kmAhora + 1e-6 && c < B) k0 = Math.max(k0, c);
+      const enKm = km => (km - k0) / Math.max(1e-6, B - k0);
+      const deFr = f => (f == null ? null : enKm(rutaSys.kmEn(Math.min(1, Math.max(0, f)))));
+      const vis = f => (f != null && f > 0 && f < 1 ? f : null);
+      const b2 = busca && {
+        ...busca,
+        regreso: reg != null ? deFr(reg) : busca.regreso,
+        ...(busca.zonas ? { zonas: busca.zonas.map(z => ({ ...z, f0: deFr(z.f0), f1: deFr(z.f1) })).filter(z => z.f1 > 0) } : {}),
+        ...(busca.f0 != null ? { f0: deFr(busca.f0), f1: deFr(busca.f1) } : {}),
+      };
+      return {
+        chanchaFr: vis(deFr(chFr)), busca: b2,
+        ruta: { pos: esc ? B : rutaSys.pos(), blanco: B, radarKm: rd.radarKm || 0,
+          fr: Math.max(0, Math.min(1, enKm(kmAhora))),
+          radarFr: rd.radarKm ? vis(enKm(B - rd.radarKm)) : null,
+          // la vuelta, como siempre (en fraccion del pasillo: alli manda la distancia a casa)
+          casaFr: rutaSys.frDeKm(Math.max(0, 2 * B - rutaSys.pos())),
+          zoom: k0 > 0 ? k0 : 0, cortes: cortes.filter(c => c > k0 && c < B).map(enKm) },
+      };
+    }
     function chanchaEnCinta() {
       if (!cfg.fuelOn || chancha.activa()) return null;
       if (alRojo()) return chIdaLlena ? null : finTransito() * CH_ROJO_EN;
@@ -3997,7 +4032,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     /** EL NOMBRE QUE SE MUESTRA del objetivo: en CICLO DE MUERTE no tiene nombre ("al azar, sin nombre e
      *  infinitos", PLAN_ROGUELIKE_SUELTOS §4); en lo demas, el del buque. (`objectiveShip` sigue siendo la
      *  clave del buque: de ella salen su perfil, su defensa y su Pulso.) */
-    const nombreObjetivo = () => (gameMode === 'cycle' && suelto() ? T('ciclo_objetivo') : objectiveShip);
+    const nombreObjetivo = () => (gameMode === 'cycle' && suelto() ? T('ciclo_objetivo') : txDato(objectiveShip));   // (el CASCO DE PRÁCTICA del tutorial: data/en/misiones.js)
     function setRunObjective(keepMusic) {
       if (gameMode === 'campaign' || gameMode === 'cycle' || gameMode === 'arena' || gameMode === 'pasadas') {
         const m = curMission(), g = goalOf(m);
@@ -4359,7 +4394,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       { label: () => T('optCoast'), opts: [120, 230, 400],
         names: () => [T('optCoastShort'), T('optCoastMid'), T('optCoastLong')],
         get: () => cfg.coast, set: v => cfg.coast = v, save: 'rasante_costa' },
-      { label: () => T('optRunway'), opts: RUNWAYS.map((r, i) => i), names: () => RUNWAYS.map(r => r.name),
+      { label: () => T('optRunway'), opts: RUNWAYS.map((r, i) => i), names: () => RUNWAYS.map(r => T('pista_' + r.id)),
         get: () => cfg.runway, set: v => cfg.runway = v, save: 'rasante_pista' },
       // ACANTILADO y ARRANQUE cambian dónde NACE el avión, así que hay que recolocarlo.
       { label: () => T('optCliff'), opts: [false, true], names: () => [T('optNo'), T('optYes')],
@@ -4509,7 +4544,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
      *  Pichon te dio HASTA AHORA se cuenta en el banco entre misiones, que es su lugar. */
     function mejUpgrades() { return UPGRADES; }
     const mejMoveRow = u => ({
-      label: () => u.name, opts: [true, false], names: onOff, sw: true,
+      label: () => txDato(u.name), opts: [true, false], names: onOff, sw: true,
       get: () => !cfg.movesOff[u.id],
       set: v => { if (v) delete cfg.movesOff[u.id]; else cfg.movesOff[u.id] = 1; saveMovesOff(); },
       card: () => u,
@@ -4973,7 +5008,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       if (!libro || libro.tut || carrera || cfg.start === 'air') return null;
       const m = libroDef(), av = m.aviones[libro.av || 0] || {}, d = m.despegue || {};
       const hora = av.hora || m.horaDespegue;
-      return { t: 0, lineas: hud.lineasRotulo(av.fecha || m.fecha, hora, [d.desde, d.zona].filter(Boolean).join(', ')) };
+      return { t: 0, lineas: hud.lineasRotulo(av.fecha || m.fecha, hora, [d.desde, d.zona].filter(Boolean).map(txDato).join(', ')) };
     }
     // EL DESPEGUE JUGABLE (core/despegue.js): la carrera en curso, o null si el despegue es la animacion
     // de siempre. Lo pide la mision con `despegueJugable: true` (hoy la etapa 1 del tutorial).
@@ -5551,7 +5586,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
         if (islas.enPasillo()) {
           const v = islas.cambiarVista();
           beep(520 + v * 120, 0.05, 'square', 0.04);
-          cartel(['DESDE ARRIBA', 'DE ATRÁS', 'CABINA'][v], P.accent);
+          cartel(T(['camArriba', 'camAtras', 'camCabina'][v]), P.accent);
           return;
         }
         if (S.state === 'play' || S.state === 'takeoff') {
@@ -5559,7 +5594,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
           if (!DEV && !FULL) { beep(440, 0.05, 'square', 0.04); cartel(T('cabinaProx'), P.dim); return; }
           cabina.on = !cabina.on;
           beep(cabina.on ? 660 : 440, 0.05, 'square', 0.04);
-          cartel(cabina.on ? 'CABINA' : 'TERCERA', P.accent);
+          cartel(T(cabina.on ? 'camCabina' : 'camTercera'), P.accent);
           return;
         }
         camMode = (camMode + 1) % CAM_ZOOMS.length;
@@ -9427,7 +9462,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
           : null,
         // …Y LOS KM REALES, si la mision declara `ruta` (PLAN_NAFTA_ALCANCE N1): la barra cuenta
         // 520 / 700 km en vez de los metros del pasillo. null = la barra de siempre.
-        chanchaFr: chanchaEnCinta(), busca: zonasCinta() || buscaCinta(),
+        ...cintaRuta(chanchaEnCinta(), zonasCinta() || buscaCinta()),
         humosBengala: run.bengalaHumo ? islas.humosQuedan() : null,
         informe: (() => { const bh = run.bengalaHumo ? islas.busquedaHud() : null; if (bh && bh.fase === 'informar' && bh.cerca && bh.alto >= BUSQ.CIRCULO_ALT) return { p: bh.prog || 0, on: radarP.on };
           return run.t - informeFinT < 2 ? { p: 1, on: true } : null; })(),   // (completo, en azul, 2 s)
@@ -9436,10 +9471,6 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
         // DE AÑOS… poner consistente"): el avion de la cinta caminaba en KM —el tramo alto vale mil km en un rato, el rasante
         // doscientos en el resto— y la zona azul en metros de pasillo. Ahora TODO va en fraccion del pasillo (`fr`, `radarFr`):
         // la cinta avanza parejo con el tiempo, y los km reales quedan en el numero
-        ruta: rutaSys.hay() ? { pos: blancoSys.escapando() ? rutaSys.dato().blancoKm : rutaSys.pos(), blanco: rutaSys.dato().blancoKm, radarKm: rutaSys.dato().radarKm || 0,
-          fr: blancoSys.escapando() ? 1 : Math.max(0, run.dist) / objectiveDist,
-          radarFr: rutaSys.dato().radarKm ? rutaSys.frDeKm(rutaSys.dato().blancoKm - rutaSys.dato().radarKm) : null,
-          casaFr: rutaSys.frDeKm(Math.max(0, 2 * rutaSys.dato().blancoKm - rutaSys.pos())) } : null,
         // fuera del horizonte de radar: la placa FUERA DE RADAR y sin marca de techo en el altimetro
         fueraRadar: S.state === 'play' && !radarAlcance(),
         // (islas: en la zona de NUESTRO radar la placa dice ZONA RADAR en azul)
@@ -10506,7 +10537,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       window.__bancoAbrir = (ids, rotaId) => {
         abrirBanco();
         if (bancoOffer && ids) bancoOffer.cartas = ids.map(id => CARTAS_SUELTAS.find(x => x.id === id)).filter(Boolean);
-        if (bancoOffer && rotaId) { const c = CARTAS_SUELTAS.find(x => x.id === rotaId); bancoOffer.rota = c && { ...c, motivo: c.rota || 'Tu avión no puede llevarla' }; }
+        if (bancoOffer && rotaId) { const c = CARTAS_SUELTAS.find(x => x.id === rotaId); bancoOffer.rota = c && { ...c, motivo: c.rota || T('bancoNoLleva') }; }
         return window.__banco();
       };
       // EL ALBUM (22/11): abrirlo ya, en la figurita `i` (para mirarlo)
@@ -11177,7 +11208,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     reset();
     // ?scene=<ID>: arranca DENTRO de esa escena, sin pasar por el menu ni por una mision. Es como
     // se corre el fixture de aceptacion del locker (SPEC_MODO_HISTORIA §6).
-    if (sceneProbe) { dialogue.startSeq([sceneProbe], getLang()); setState('story'); }
+    if (sceneProbe) { dialogue.startSeq(txEscenas([sceneProbe]), getLang()); setState('story'); }
     // ?pasada=<n>: el climax PASADA, por sonda. Con &pasillo se vuela el nivel y la pasada llega
     // sola al final (RF-01); sin el, se entra derecho a la zona. El modo es CICLO DE MUERTE porque
     // es el que juega una mision suelta y encadena por el embudo normal (results → epilogo).

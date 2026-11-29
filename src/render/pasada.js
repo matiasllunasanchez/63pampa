@@ -555,7 +555,7 @@ export function drawPasada(w) {
   ctx.fillStyle = bandaCol;
   ctx.fillText(T('pasada_band_' + (A.banda || 'dormida')), 52, H - 4);
   ctx.fillStyle = P.dim;
-  ctx.fillText('VEL ' + ((A.spd * 3.6) | 0) + ' km/h', 100, H - 4);
+  ctx.fillText(T('hudVel') + ((A.spd * 3.6) | 0) + ' km/h', 100, H - 4);
   ctx.fillText(T('pasada_run') + ' ' + A.corrida, 156, H - 4);
   // LA RISTRA: una casilla por bomba, pegada al numero de corrida — las dos cuentan lo mismo,
   // cuanto te queda de ESTA pasada. El renglon es de 480 px y esta medido: ALT 6 · banda 52 ·

@@ -372,7 +372,7 @@ export function drawArena(w) {
   // a 480x270 sin comerse el tablero.
   const sweet = turnGain(A.spd) > 1.15;
   ctx.fillStyle = sweet ? P.accent : P.dim;
-  ctx.fillText('VEL ' + ((A.spd * 3.6) | 0) + ' km/h', 66, H - 4);
+  ctx.fillText(T('hudVel') + ((A.spd * 3.6) | 0) + ' km/h', 66, H - 4);
   if (sweet) { ctx.fillStyle = P.accent; ctx.fillText(T('arena_sweet'), 66, H - 10); }
   ctx.fillStyle = P.dim;
 

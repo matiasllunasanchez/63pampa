@@ -22,6 +22,7 @@
 //   · De dia. El avion es el del hecho. Lo que no existe en el juego (el Sea Wolf de la Brilliant,
 //     la antiaerea propia de Pradera del Ganso, la Snakeye) NO se finge: se anota como pendiente.
 import { CAMPAIGN_CFG } from './missions.js';
+import { EN_MISIONES } from './en/misiones.js';   // (el ingles de las tarjetas: core/dialogue.js elige `es` o `en`)
 
 /** LA CAMPAÑA, BLOQUEADA EN LA DEMO. Es la unica perilla: con `true` la fila de EL CUADERNO DE MATEO
  *  se ve en gris con su candado y CONTINUAR desaparece (no hay partidas que retomar de una campaña
@@ -227,10 +228,11 @@ const r2 = {
   // (26/11, el autor: "le falta quitar tanto pajaro, y no entiendo por que hay helicopteros cerca de la Glasgow"): el
   // rasante y el blanco son MAR —olas y pocas bandadas, como el Sheffield—; lo que defiende es el buque (Sea Wolf,
   // Sea Dart, 4,5"), no helicopteros sembrados. Las bandadas, a un cuarto en la ida y a la mitad en la vuelta.
-  fases: fases({ lejos: MAR, cerca: MAR, ida: { aves: 0.25, olas: 1.8 }, vuelta: [
-    { hasta: 1.12, obstacles: 0.7, caza: 0, aves: 0.5 },
-    { hasta: 1.30, obstacles: 1.2, caza: 0, aves: 0.5, solo: ['aa', 'birds', 'poles'] },   // Pradera del Ganso
-    { hasta: 2.0, obstacles: 0.5, caza: 0, aves: 0.5 },
+  // (29/11, el autor: "en la Glasgow hay demasiados pajaros"): de un cuarto a menos de un decimo en la ida, y a un quinto en la vuelta
+  fases: fases({ lejos: MAR, cerca: MAR, ida: { aves: 0.08, olas: 1.8 }, vuelta: [
+    { hasta: 1.12, obstacles: 0.7, caza: 0, aves: 0.2 },
+    { hasta: 1.30, obstacles: 1.2, caza: 0, aves: 0.2, solo: ['aa', 'birds', 'poles'] },   // Pradera del Ganso
+    { hasta: 2.0, obstacles: 0.5, caza: 0, aves: 0.2 },
   ] }).map(f => (f.tipo === 'filo' ? { ...f, solo: MAR } : f)),   // (el filo del radar no tenia `solo`: sorteaba de todo)
   geografia: {
     ida: [
@@ -576,7 +578,13 @@ export const LIBRO_PROXIMAS = [
 // tools/blender/hornear_laminas.py) y se dibuja a la derecha de la tarjeta mientras se tipea (render/screens.js
 // drawTarjeta); el `rotulo` va chico debajo. Con lamina el texto se angosta a LAMINA_WRAP caracteres.
 const LAMINA_WRAP = 38;
-const tarjeta = (id, titulo, lineas, rotulo) => ({
+/** Un renglon de la cabeza en ingles: la fecha (con su « · MADRUGADA») o el lugar, por el diccionario. */
+const cabezaEn = c => {
+  if (EN_MISIONES[c]) return EN_MISIONES[c];
+  const k = c.indexOf(' · ');
+  return k > 0 && EN_MISIONES[c.slice(0, k)] ? EN_MISIONES[c.slice(0, k)] + (EN_MISIONES[c.slice(k)] || c.slice(k)) : c;
+};
+const tarjeta =(id, titulo, lineas, rotulo) => ({
   id, tipo: 'TARJETA', titulo, rotulo,
   lineas: lineas.map((l, i) => {
     // (una linea puede ser texto, [texto, lamina, rotulo] o { es, lamina, laminaTxt, fecha })
@@ -589,7 +597,11 @@ const tarjeta = (id, titulo, lineas, rotulo) => ({
     // LA CABEZA (26/11, el autor: "que se escriba primero la fecha y luego abajo todo, y el lugar debajo de la fecha"): sus
     // renglones van primero en el texto tipeado, y render/screens.js drawTarjeta los pinta chicos y finos (`nCabeza`)
     const es = cabeza ? cabeza.join('\n') + '\n\n' + es0 : es0;
-    return { id: id + '_' + String((i + 1) * 10).padStart(3, '0'), personaje: null, cara: null, hold: 0, es, en: '',
+    // EL INGLES (data/en/misiones.js): el mismo armado sobre la traduccion — su subtitulo («THE PLAN.») sale igual del
+    // texto, y el subtitulo y el rotulo de la lamina los traduce render/screens.js al dibujarlos. Sin traduccion, '' (cae al es)
+    const en1 = EN_MISIONES[es1], subEn = en1 && /^([A-Z][A-Z ]{2,})\. /.exec(en1), en0 = en1 && (subEn ? en1.slice(subEn[0].length) : en1);
+    const en = !en1 ? '' : cabeza ? cabeza.map(c => cabezaEn(c)).join('\n') + '\n\n' + en0 : en0;
+    return { id: id + '_' + String((i + 1) * 10).padStart(3, '0'), personaje: null, cara: null, hold: 0, es, en,
       ...(sub ? { subtitulo: sub[1] } : {}),
       ...(cabeza ? { nCabeza: cabeza.length } : {}),
       ...(mando ? { mando } : {}),   // (el mando dibujado ENCIMA de la lamina: render/screens.js drawLamina)
@@ -615,7 +627,7 @@ export const LIBRO_SCENES = {
   // de salir — saldrán, cargarán, debería estar —; lo que nadie podía saber (el pájaro del Dagger) va a LO QUE PASÓ
   R1_CONTEXTO: tarjeta('R1_CONTEXTO', r1.name, [
     hoyCtx(r1, 'Un Neptune de la Armada encontró esta mañana a la flota británica, al este de las islas.', 'neptune', 'SP-2H NEPTUNE · LA EXPLORACIÓN'),
-    ['ANTES. El 2 de mayo un submarino británico hundió al crucero General Belgrano. La Argentina tiene cinco Exocet y no van a llegar más.', 'belgrano', 'ARA GENERAL BELGRANO'],
+    ['El 2 de mayo un submarino británico hundió al crucero General Belgrano. La Argentina tiene cinco Exocet y no van a llegar más.', 'belgrano', 'ARA GENERAL BELGRANO'],
     ['El Super Étendard es de la Armada y el único avión argentino que puede lanzar el Exocet: un misil antibuque que se suelta a 20 o 30 millas y llega solo, rozando el agua.', 'supere_exocet', 'SUPER ÉTENDARD · EXOCET AM39'],
     ['EL PLAN. Saldrán dos Super Étendard, con un Exocet cada uno. Cargarán nafta de un Hércules en la ida y seguirán al ras, sin radar, hasta la posición que pasó el Neptune.', 'kc130', 'KC-130 · LA CARGA EN LA IDA'],
     // (26/11, el autor: "ajustalo" — decia "prenden el radar una sola vez" y en el juego se prende las veces que haga falta)
@@ -626,22 +638,27 @@ export const LIBRO_SCENES = {
     ['Uno alcanzó al HMS Sheffield. Murieron 20 tripulantes. Se hundió seis días después, mientras lo remolcaban.', 'sheffield', 'HMS SHEFFIELD · TIPO 42'],
   ], 'rot_lqp'),
   R2_CONTEXTO: tarjeta('R2_CONTEXTO', r2.name, [
-    hoyCtx(r2, 'Dos buques británicos, la Glasgow y la Brilliant, bombardean desde el mar las posiciones de Puerto Argentino. Es el último día de niebla.'),
-    'ANTES. En mayo las espoletas fallan seguido: muchas bombas atraviesan el buque sin estallar.',
-    'El A-4B Skyhawk de la Fuerza Aérea no tiene misiles antibuque: ataca con una bomba, y para soltarla tiene que pasar por encima del buque, adentro de su antiaérea.',
-    'EL PLAN. Saldrán dos escuadrillas de A-4B desde Río Gallegos: CUÑA a las 12:20 contra la Brilliant y ORO a las 12:30 contra la Glasgow.',
-    'Irán al ras sobre el agua: una pasada por encima de cada buque, bombas y afuera. La Brilliant tendría Sea Wolf: no habrá que quedarse cerca.']),
+    // (29/11, el autor: "agregar imagen en el primer texto: los dos buques britanicos y la bandera, Glasgow y Brilliant
+    // bombardeando desde el mar Puerto Argentino" — tools/blender/modelos_libro.py `glasgow_brilliant`)
+    hoyCtx(r2, 'Dos buques británicos, la Glasgow y la Brilliant, bombardean desde el mar las posiciones de Puerto Argentino. Es el último día de niebla.', 'glasgow_brilliant', 'HMS GLASGOW · HMS BRILLIANT'),
+    // (29/11, el autor: "la imagen de la espoleta, representativa" y "el A-4B: el buque, el avion y la caida de la bomba, para mostrar
+    // la dificultad de embocarle" — hornear_laminas.py `espoleta` y `a4b_bomba`)
+    ['En mayo las espoletas fallan seguido: muchas bombas atraviesan el buque sin estallar.', 'espoleta', 'LA BOMBA QUE NO ESTALLA'],
+    ['El A-4B Skyhawk de la Fuerza Aérea no tiene misiles antibuque: ataca con una bomba, y para soltarla tiene que pasar por encima del buque, adentro de su antiaérea.', 'a4b_bomba', 'A-4B · LA CAÍDA DE LA BOMBA'],
+    'EL PLAN. Dos escuadrillas de A-4B despegan de Río Gallegos: la escuadrilla CUÑA, a las 12:20, contra la Brilliant, y la escuadrilla ORO, a las 12:30, contra la Glasgow.',
+    // (29/11, el autor: "graficar el Sea Wolf y el Sea Cat y poner la diferencia, explicar")
+    ['Irán al ras sobre el agua: una pasada por encima de cada buque, bombas y afuera.\n\nLa Brilliant tendría Sea Wolf: nuevo, guiado por radar y muy rápido. El Sea Cat, más viejo, lo guía a mano un operador. No habrá que quedarse cerca.', 'seawolf_seacat', 'SEA WOLF · SEA CAT']]),
   R2_LO_QUE_PASO: tarjeta('R2_LO_QUE_PASO', r2.name, [hoy(r2, 'De ocho A-4B volvieron cuatro: los Sea Wolf de la Brilliant bajaron a tres de CUÑA.'), 'Una bomba de ORO atravesó a la Glasgow de lado a lado y estalló en el agua: el destructor quedó fuera de combate el resto de la guerra.', 'Al volver, uno de ORO cruzó Pradera del Ganso y lo derribó la antiaérea propia.'], 'rot_lqp'),
   R3_CONTEXTO: tarjeta('R3_CONTEXTO', r3.name, [
     hoyCtx(r3, 'Los británicos desembarcan en San Carlos, y sus fragatas cubren el estrecho.'),
-    'ANTES. Después del Belgrano la flota argentina se quedó en el continente: los A-4Q de la Armada, hechos para el portaaviones, vuelan desde Río Grande.',
+    'Después del Belgrano la flota argentina se quedó en el continente: los A-4Q de la Armada, hechos para el portaaviones, vuelan desde Río Grande.',
     'Sus bombas tienen cola retardadora: frenan en el aire y dan tiempo a escapar de la explosión, así que se pueden soltar más bajo.',
     'EL PLAN. La primera sección de la Tercera Escuadrilla despegará a las 14:10: tres A-4Q con cuatro bombas cada uno.',
     'No habrá Hércules: la nafta será la que se lleve. Entrarán al ras por la boca del estrecho, con mal tiempo; ahí debería haber fragatas. Buscarán una y soltarán bajo.']),
   R3_LO_QUE_PASO: tarjeta('R3_LO_QUE_PASO', r3.name, [hoy(r3, 'Los tres A-4Q le pegaron a la HMS Ardent; la segunda sección, ocho minutos después, también. La fragata se hundió.'), 'A la salida, dos Sea Harrier derribaron a los tres: dos pilotos se eyectaron y sobrevivieron; el tercero no volvió.'], 'rot_lqp'),
   R4_CONTEXTO: tarjeta('R4_CONTEXTO', r4.name, [
     hoyCtx(r4, 'Los británicos siguen en el estrecho de San Carlos y mueven tropas hacia Bahía Agradable.'),
-    'ANTES. Desde el desembarco del 21 de mayo, las fragatas británicas cuidan el estrecho.',
+    'Desde el desembarco del 21 de mayo, las fragatas británicas cuidan el estrecho.',
     'El Dagger es la versión israelí del Mirage 5, de la Fuerza Aérea: más rápido que el Skyhawk, pero sin sonda para cargar nafta en vuelo.',
     'EL PLAN. Saldrán de Río Grande dos escuadrillas de Dagger, PERRO y GATO, con tres tanques y dos bombas de 250 kg cada uno: el alcance justo para ir, atacar y volver.',
     'No habrá carga en vuelo: lo que se lleve será lo que haya. En el estrecho debería quedar alguna fragata.']),
@@ -651,7 +668,7 @@ export const LIBRO_SCENES = {
   // con su lamina y lo que se hace con el en el juego
   R5_CONTEXTO: tarjeta('R5_CONTEXTO', r5.name, [
     hoyCtx(r5, 'El portaaviones Invincible navega con su grupo al este de las islas. Desde ahí despegan los Harrier.', 'invincible', 'HMS INVINCIBLE'),
-    ['ANTES. De los cinco Exocet se usaron cuatro: dos contra el Sheffield el 4 de mayo y dos contra el Atlantic Conveyor el 25. Queda uno.', 'exocet', 'EXOCET AM39 · EL ÚLTIMO'],
+    ['De los cinco Exocet se usaron cuatro: dos contra el Sheffield el 4 de mayo y dos contra el Atlantic Conveyor el 25. Queda uno.', 'exocet', 'EXOCET AM39 · EL ÚLTIMO'],
     // (las hojas del plan llevan los dibujos de los aviones; la del radar, la barra con la zona donde se lo busca)
     ['EL PLAN. Despegarán juntos dos Super Étendard, uno con el último Exocet, y cuatro A-4C de la Fuerza Aérea. Un Hércules los cargará en la ida.', 'kc130', 'KC-130 · LA CARGA EN LA IDA'],
     ['Los Super Étendard buscarán al Invincible con el radar antes de tenerlo a la vista, en la zona donde debería estar. Subir lo encontrará antes, pero los delatará.', 'ui_busca', 'LA ZONA DE BÚSQUEDA'],

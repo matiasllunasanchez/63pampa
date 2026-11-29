@@ -6,7 +6,7 @@
 import * as glifos from './glifos.js';
 import { ctx, DW as W, DH as H, px, panel, wrapText, titleFont, menuFont, descFont, labelFont, handFont, rotuloChicoFont, avisoFont, uiFont } from './ctx.js';
 import { P } from '../data/palette.js';
-import { T, L } from '../core/i18n.js';
+import { T, L, tx } from '../core/i18n.js';
 import { wrapChars } from '../core/util.js';
 import { clamp01 } from '../core/physics.js';
 import { radio, restante, visible, log, bloque as radioBloque } from '../core/radioVN.js';
@@ -225,7 +225,7 @@ export function drawResults(w) {
     const stT2 = w.resT - 0.3;
     ctx.textAlign = 'center'; ctx.fillStyle = P.accent; ctx.font = titleFont(18);
     ctx.fillText(T(R.tut.titulo), W / 2, 22);
-    ctx.font = finFont(9); bloque([R.mission.name], 36, 11, P.ink);
+    ctx.font = finFont(9); bloque([tx(R.mission.name)], 36, 11, P.ink);
     drawAward(W / 2, 64, R.stars, stT2, w.t, 1.6);
     ctx.font = labelFont(7); ctx.fillStyle = P.dim;
     ctx.fillText(R.tut.golpes ? T('tutGolpes', { n: R.tut.golpes }) : T('tutSinGolpes'), W / 2, 96);
@@ -244,7 +244,7 @@ export function drawResults(w) {
   ctx.textAlign = 'center';
   ctx.fillStyle = P.accent; ctx.font = titleFont(20);
   ctx.fillText(T(R.puntos === false ? 'res_fin' : R.salvo ? 'res_salvo' : 'res_title'), W / 2, 22);
-  ctx.font = finFont(9); bloque([R.mission.name], 36, 11, P.ink);   // legible: ver FIN_TXT
+  ctx.font = finFont(9); bloque([tx(R.mission.name)], 36, 11, P.ink);   // legible: ver FIN_TXT
 
   const done = w.resRow >= R.rows.length;
   const stT = w.resT - (R.rows.length * 0.45 + 0.15);
@@ -295,9 +295,9 @@ export function drawBrief(w) {
   ctx.fillStyle = P.dim; ctx.font = '6px monospace';
   ctx.fillText(T('brief_title'), W / 2, 30);
   ctx.fillStyle = P.accent; ctx.font = 'bold 12px monospace';
-  ctx.fillText(m.name, W / 2, 48);
+  ctx.fillText(tx(m.name), W / 2, 48);
   ctx.fillStyle = '#5c6e73'; ctx.font = '6px monospace';
-  ctx.fillText(m.date, W / 2, 60);
+  ctx.fillText(tx(m.date), W / 2, 60);
   // contexto corto de la mision (2-3 lineas, envueltas)
   ctx.fillStyle = P.ink; ctx.font = '7px monospace';
   const txt = T(m.brief);
@@ -305,8 +305,8 @@ export function drawBrief(w) {
   lines.forEach((l, i) => ctx.fillText(l, W / 2, 84 + i * 11));
   // objetivo, en el lenguaje del tipo de meta. Si coincide con el titulo (misiones de buque,
   // donde el blanco ES la mision) no se repite: solo aporta en metas de otro tipo (distancia...)
-  const goalTxt = w.goalLabel;
-  if (goalTxt !== m.name) {
+  const goalTxt = tx(w.goalLabel);
+  if (w.goalLabel !== m.name) {
     ctx.fillStyle = P.warn; ctx.font = 'bold 7px monospace';
     ctx.fillText(T('brief_goal') + '  ' + goalTxt, W / 2, 84 + lines.length * 11 + 14);
   }
@@ -530,7 +530,7 @@ export function drawVictory(w) {
   ctx.fillStyle = P.accent; ctx.font = titleFont(20);
   ctx.fillText(T('vic_titulo'), W / 2, 34);
   ctx.fillStyle = P.dim; ctx.font = descFont(10);
-  ctx.fillText('(2 niveles de prueba - se agregarán más)', W / 2, 52);
+  ctx.fillText(T('vic_prueba'), W / 2, 52);
   ctx.fillStyle = P.ink; ctx.font = menuFont(12);
   ctx.fillText(T('vic_puntaje', { n: Math.floor(w.score) }), W / 2, 84);
 
@@ -633,7 +633,7 @@ export function interstitial(txt, p, t) {
   // espacio de DISEÑO y quedan cortados contra los bordes. El bloque se centra de verdad: con dos
   // renglones, uno queda arriba y otro abajo del medio, no los dos por debajo.
   // (y respeta los saltos de linea del texto: los cortes de fase traen dos renglones, 15/10)
-  const ls = String(txt).toUpperCase().split('\n').flatMap(r => wrapChars(r, 32));
+  const ls = String(tx(txt)).toUpperCase().split('\n').flatMap(r => wrapChars(r, 32));
   const y0 = H / 2 + 4 - (ls.length - 1) * 7;
   ls.forEach((t2, i) => ctx.fillText(t2, W / 2, y0 + i * 14));
   ctx.globalAlpha = 1; ctx.textAlign = 'left';
@@ -931,7 +931,7 @@ function drawLamina(ln, d, yTop) {
   if (ln.laminaTxt && (k >= 1 || mando)) {
     ctx.globalAlpha = 0.9; ctx.font = 'bold 5px monospace'; ctx.textAlign = 'center';
     ctx.fillStyle = TARJ.fosforo; ctx.shadowColor = TARJ.brillo; ctx.shadowBlur = 4;
-    ctx.fillText(ln.laminaTxt, x + w / 2, y + h + 11);
+    ctx.fillText(tx(ln.laminaTxt), x + w / 2, y + h + 11);
   }
   ctx.restore();
 }
@@ -972,7 +972,7 @@ function drawTarjeta(w, d, sc, ln) {
   if (ln && ln.subtitulo && palabrasVisibles() > 0) {
     ctx.font = 'bold 10px monospace'; ctx.fillStyle = TARJ.fosforo;
     ctx.shadowColor = TARJ.brillo; ctx.shadowBlur = 9;
-    ctx.fillText(ln.subtitulo, TARJ.x, yText0 + 2);
+    ctx.fillText(tx(ln.subtitulo), TARJ.x, yText0 + 2);
     ctx.shadowBlur = 0; ctx.shadowColor = 'transparent';
   }
   ctx.font = 'bold 7px monospace'; ctx.fillStyle = TARJ.fosforo;
@@ -1459,7 +1459,11 @@ export function cajaVN(o) {
   const FILA = 8;                                // alto de renglon del cuerpo
   const bx = 6, bw = W - 12;
   const accN = o.accion ? wrapChars(o.accion, 70).length : 0;
-  const bh = Math.max(conCara ? PAD_R * 2 + PS + ALTO_NOMBRE : 30, 12 + rows * FILA + accN * 7);
+  // EL PIE (29/11, el autor: ANTERIOR se pisaba con el nombre bajo el busto y con el tercer renglon): en el modo
+  // historia la caja suma una fila propia abajo para ANTERIOR / SIGUIENTE (promptAvanzar), asi no comparten lugar con
+  // nada. La radio en vuelo no tiene esos controles y no la pide.
+  const PIE = o.pie ? 10 : 0;
+  const bh = Math.max(conCara ? PAD_R * 2 + PS + ALTO_NOMBRE : 30, 12 + rows * FILA + accN * 7) + PIE;
   // `arriba`: la caja cuelga del techo en vez de apoyarse en el piso. La pide la pausa de una LECCION
   // cuando lo que se esta enfocando es la fila de relojes de abajo — la caja la taparia entera.
   const by = o.arriba ? 6 - (1 - ease) * (bh + 16) : (H - bh - 6) + (1 - ease) * (bh + 16);
@@ -1962,6 +1966,6 @@ function drawVNBox(w, d, ln, last, narra) {
            typed: d.typed, accTyped: d.accTyped, ease, cursor: !d.done, barra: null, parpadeo: d.seqT,
            // la narracion se lee como acotacion y no como voz por el TINTE apagado —y por no traer
            // nombre ni busto—, no por la alineacion: va a la izquierda como el dialogo (29/8)
-           tinta: narra ? '#9fb3bc' : null });
+           tinta: narra ? '#9fb3bc' : null, pie: true });
   promptAvanzar(w, d, last, caja);
 }

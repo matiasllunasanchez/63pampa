@@ -2,6 +2,7 @@
 // systems/islas/islas.js `redRadar` (via game.js): [x0, y0, x1, y1, alfa, onda, …]. El de ellos en verde, como la
 // red del pasillo (render/world.js `drawRadarNet`); el nuestro, celeste. La onda que sale del centro, mas brillante.
 import { ctx, W, H } from './ctx.js';
+import { T } from '../core/i18n.js';
 
 const COL = { gb: [96, 255, 120], arg: [140, 210, 255] };
 
@@ -64,7 +65,7 @@ export function drawAmenazas(L, t) {
     ctx.beginPath(); ctx.moveTo(7, 0); ctx.lineTo(-4, -5); ctx.lineTo(-1, 0); ctx.lineTo(-4, 5); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.restore(); ctx.globalAlpha = 1;
     ctx.fillStyle = ROJO;
-    ctx.fillText((a.adelante ? '' : 'ATRÁS ') + km, Math.round(px - ux * 14), Math.round(py - uy * 12 + 2));
+    ctx.fillText((a.adelante ? '' : T('islasAtras')) + km, Math.round(px - ux * 14), Math.round(py - uy * 12 + 2));
   }
   ctx.textAlign = 'left';
 }
