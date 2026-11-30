@@ -16,6 +16,10 @@ anterior y se sube el número que corresponde:
 - **Y (menor):** contenido o funciones nuevas (modos, aviones, mecánicas, pantallas).
 - **Z (parche):** solo arreglos y ajustes, sin nada nuevo.
 
+## 0.9.1 — 30/11/2026
+
+- **El apodo en el arranque:** se sigue pidiendo en la pantalla negra antes del fichín, y ahora el BIOS lo muestra antes de CARGANDO RASANTE: **JUGADOR: tu apodo**, en naranja y con brillo, con la misma letra de la pantalla.
+
 ## 0.9.0 — 30/11/2026
 
 - **El RANKING en el menú principal**, con los leaderboards de Steam: pestañas TOTAL, POR AVIÓN y POR JUEGO (por misión, con filtro de avión). Muestra el top 10 mundial y tu fila con los de alrededor. Se navega con flechas, Q/E y el mando.

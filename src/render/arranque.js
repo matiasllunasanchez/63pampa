@@ -73,10 +73,15 @@ const BIOS = [
   ['bios_ns', 'cab'],
   ['bios_ig', 'cab'],   // (16/10, el autor: la cuenta del juego)
   ['', ''],
+  // EL PILOTO, JUSTO ANTES DE CARGANDO RASANTE (30/11, el autor: "en la pantalla de carga con BIOS va tu apodo cargado previamente… antes de CARGANDO
+  // RASANTE, con otro color, mismo estilo de letras, que llame un poco mas la atencion"): el apodo de la pantalla negra de antes del
+  // fichin (pedirNombre), en el naranja de la ficha y con un brillo que late
+  ['bios_jugador', 'apodo'],   // ("JUGADOR: APODO")
   ['bios_carga', 'carga'],
 ];
 /** El texto de un renglon del BIOS, en el idioma activo (con las cuentas puestas). */
-const biosTxt = k => (k ? T(k, { n: k === 'bios_sonido' ? N_SONIDOS : PLANES.length }) : '');
+const biosTxt = k => (k === 'bios_jugador' ? T(k) + ': ' + nombreGuardado()
+  : k ? T(k, { n: k === 'bios_sonido' ? N_SONIDOS : PLANES.length }) : '');
 // LA CALIDAD DE CADA PANTALLA (veces la grilla de 320x180; todas pedidas por el autor el 4/10). RES: el BIOS,
 // a 1x — la grilla del juego, tosco a proposito ("bajale la calidad a la primera pantalla", "menos
 // calidad"). RES_FICHA y RES_AVISO: los dos carteles — subieron a 8 ("un poquito menos borroso") y
@@ -278,10 +283,12 @@ function dibujar(g, fase, t, durRenglon) {
       const txt = biosTxt(clave);
       if (tt < 0) break;
       const dur = durRenglon(tipo), u = Math.min(1, tt / dur);
-      g.fillStyle = tipo === 'cab' ? COL.cab : COL.texto;
+      g.fillStyle = tipo === 'cab' ? COL.cab : tipo === 'apodo' ? COL.ficha : COL.texto;
+      if (tipo === 'apodo') { g.save(); g.shadowColor = COL.ficha; g.shadowBlur = 3 + 3 * (0.5 + 0.5 * Math.sin(t * 5)); }
       // los renglones normales se tipean; los demas aparecen enteros y lo que corre es su numero
-      const visible = tipo === 'ok' || tipo === 'cab' ? txt.slice(0, Math.ceil(txt.length * Math.min(1, u * 1.6))) : txt;
+      const visible = tipo === 'ok' || tipo === 'cab' || tipo === 'apodo' ? txt.slice(0, Math.ceil(txt.length * Math.min(1, u * 1.6))) : txt;
       g.fillText(visible, 12, y);
+      if (tipo === 'apodo') g.restore();
       let fin = 12 + g.measureText(visible).width;
       if (tipo === 'ok' && u >= 1) { g.fillStyle = COL.ok; g.fillText('OK', 216, y); fin = 230; }
       if (tipo === 'mem') {
