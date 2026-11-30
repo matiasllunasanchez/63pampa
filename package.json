@@ -97,6 +97,8 @@
       "assets/webp/**/*",
       "!assets/{planes,ui,world,photos,portraits,ammo}/**/*.png",
       "assets/ui/icono.png",
+      "!node_modules/koffi/{src,vendor,doc,lib}/**",
+      "!node_modules/koffi/build/koffi/{freebsd_*,openbsd_*,musl_*,linux_arm64,linux_armhf,linux_ia32,linux_loong64,linux_riscv64d,win32_arm64,win32_ia32}/**",
       "assets/planes/{ch47c-chinook-ejercito,ch47c-chinook-faa,hercules-bombardero,ia50-guarani,sc7-skyvan,sp2h-neptune}/sheet3_hd.png",
       "package.json"
     ],
@@ -121,7 +123,7 @@
       ],
       "icon": "build/icon.icns",
       "category": "public.app-category.games",
-      "x64ArchFiles": "**/node_modules/steamworks.js/dist/osx/**"
+      "x64ArchFiles": "**/node_modules/{steamworks.js/dist/osx,koffi/build/koffi/darwin_*}/**"
     },
     "linux": {
       "target": [
@@ -131,7 +133,8 @@
       "category": "Game"
     },
     "asarUnpack": [
-      "node_modules/steamworks.js/**"
+      "node_modules/steamworks.js/**",
+      "node_modules/koffi/build/**"
     ]
   },
   "devDependencies": {
@@ -141,6 +144,7 @@
     "png-to-ico": "^3.0.2"
   },
   "dependencies": {
+    "koffi": "2.16.4",
     "steamworks.js": "^0.4.0",
     "three": "^0.185.1"
   }

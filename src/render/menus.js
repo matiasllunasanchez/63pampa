@@ -514,6 +514,7 @@ export function drawModeSelect(w) {
     { name: T('modeQuick'), desc: T('modeQuickDesc') },
     ...(DEV ? [{ name: T('modeDev'), desc: T('modeDevDesc') }] : []),   // solo en dev (core/dev.js)
     { name: T('modeAlbum'), desc: T('modeAlbumDesc'), badge: w.albumNuevos || 0 },   // EL ALBUM DE MALVINAS (22/11): las NUEVAS, en un circulo rojo
+    { name: T('modeRanking'), desc: T('modeRankingDesc') },   // EL RANKING DE STEAM (30/11, systems/ranking.js)
     { name: T('modeOptions'), desc: T('modeOptionsDesc') },
     { name: T('modeQuit'), desc: T('modeQuitDesc'), quit: true },
   ];
@@ -2152,6 +2153,114 @@ export const ALBUM_COLS = 7;
 export const ALBUM_HIT = { celdas: [], tabs: [] };
 const ALB = { x: 14, y: 52, celda: 27, filas: 7, px: 212, py: 40, pw: 256, ph: 208 };   // (py: debajo del boton de musica del lobby)
 /** `w` = { entradas, vistos (Set), sel, t, lee (id → { que, dato, historia }) } */
+// ---------- EL RANKING (30/11, el autor: "un LEADERBOARD: puntos totales, por mision y por avion") ----------
+// Tres pestañas; abajo el top 10 mundial y, si no estas entre ellos, tu fila con los de alrededor. Los nombres son los de
+// Steam. Sin Steam (o sin conexion) lo dice y nada mas.
+export function drawRanking(w) {
+  panel();
+  const X = 40, ANCHO = NW - 2 * X, t = w.t || 0;
+  ctx.textAlign = 'left'; ctx.fillStyle = P.accent; ctx.font = titleFont(15);
+  ctx.fillText(T('rankTitulo'), X, 24);
+  ctx.fillStyle = P.dim; ctx.font = labelFont(7.5); ctx.fillText(T('rankSub'), X, 34);   // (30/11, el autor: el subtitulo)
+  // UNA CAJA ELEGIBLE (30/11, el autor: "algo mas intuitivo para cambiar modos y aviones"): las tres filas son botones
+  // en fila —pestañas, misiones, aviones— y la fila marcada se ve: borde amarillo que late en el elegido, el resto
+  // apagado. ◄ ► a los costados cuando hay mas de los que entran.
+  const caja = (x, y, cw, ch, on, filaOn) => {
+    ctx.fillStyle = on ? 'rgba(232,163,61,0.20)' : 'rgba(255,255,255,0.04)'; ctx.fillRect(x, y, cw, ch);
+    ctx.strokeStyle = on ? P.accent : 'rgba(255,255,255,0.12)';
+    ctx.globalAlpha = on && filaOn ? 0.65 + 0.35 * Math.sin(t * 6) : on ? 0.8 : 1;
+    ctx.lineWidth = on && filaOn ? 1.2 : 0.8; ctx.strokeRect(x + 0.5, y + 0.5, cw - 1, ch - 1); ctx.globalAlpha = 1;
+  };
+  const flechas = (y, ch, hayIzq, hayDer, filaOn) => {
+    ctx.font = menuFont(9); ctx.fillStyle = filaOn ? P.accent : P.dim; ctx.textAlign = 'center';
+    if (hayIzq) ctx.fillText('◄', X - 9, y + ch / 2 + 3);
+    if (hayDer) ctx.fillText('►', NW - X + 9, y + ch / 2 + 3);
+    ctx.textAlign = 'left';
+  };
+  // una tira con scroll: `items` [{ w }], `sel` el elegido; devuelve [{ x, w }] visibles
+  const tira = (items, sel, gap) => {
+    let x0 = 0; const xs = items.map(it => { const x = x0; x0 += it.w + gap; return x; });
+    const total = x0 - gap; let corr = 0;
+    if (total > ANCHO) { const c = xs[sel] + items[sel].w / 2; corr = Math.max(0, Math.min(total - ANCHO, c - ANCHO / 2)); }
+    return { pos: items.map((it, i) => ({ x: X + xs[i] - corr, w: it.w, i })).filter(p => p.x + p.w > X - 1 && p.x < NW - X + 1),
+      izq: corr > 0, der: total - corr > ANCHO + 1 };
+  };
+  // FILA 0: las pestañas, tres botones del mismo ancho
+  let y = 40;
+  const tabs = ['rankTotal', 'rankAvion', 'rankMision'], tw = (ANCHO - 8) / 3;   // (TOTAL, POR AVION, POR JUEGO)
+  tabs.forEach((k, i) => {
+    const x = X + i * (tw + 4), on = i === w.tab;
+    caja(x, y, tw, 14, on, w.fila === 0);
+    ctx.font = menuFont(8.5); ctx.textAlign = 'center'; ctx.fillStyle = on ? P.accent : P.dim;
+    ctx.fillText(T(k), x + tw / 2, y + 10); ctx.textAlign = 'left';
+  });
+  y += 20;
+  // LOS AVIONES, con su dibujo y su nombre: `keys` (null = la tarjeta TODOS), el elegido `sel`, en la fila `nf`
+  const filaAviones = (keys, sel, nf) => {
+    const CW = 58, CH = 32;
+    const tr = tira(keys.map(() => ({ w: CW })), sel, 4);
+    for (const p of tr.pos) {
+      const on = p.i === sel, k = keys[p.i], pl = k && PLANES.find(q => q.key === k);
+      caja(p.x, y, CW, CH, on, w.fila === nf);
+      if (pl && pl.ready && pl.img && pl.img.naturalWidth) {
+        const iw = 44, ih = Math.min(18, iw * pl.img.naturalHeight / pl.img.naturalWidth);
+        ctx.globalAlpha = on ? 1 : 0.55; ctx.drawImage(pl.img, p.x + (CW - iw) / 2, y + 3 + (18 - ih) / 2, iw, ih); ctx.globalAlpha = 1;
+      }
+      ctx.font = labelFont(6.5); ctx.textAlign = 'center'; ctx.fillStyle = on ? P.accent : P.dim;
+      if (!k) { ctx.font = menuFont(9); ctx.fillText(T('rankTodos'), p.x + CW / 2, y + CH / 2 + 3); ctx.textAlign = 'left'; continue; }
+      let nom = pl ? txDato(pl.name) : k;
+      while (ctx.measureText(nom).width > CW - 4 && nom.length > 3) nom = nom.slice(0, -2) + '…';
+      ctx.fillText(nom, p.x + CW / 2, y + CH - 4); ctx.textAlign = 'left';
+    }
+    flechas(y, CH, tr.izq, tr.der, w.fila === nf);
+    y += CH + 6;
+  };
+  if (w.tab === 0) { ctx.fillStyle = P.dim; ctx.font = labelFont(8); ctx.fillText(T('rankTotalDesc'), X, y + 8); y += 14; }
+  else if (w.tab === 2) {
+    // POR JUEGO: FILA 1 las misiones; FILA 2 el filtro de avion, que arranca en TODOS
+    ctx.font = labelFont(7.5);
+    const ms = w.misiones || [], items = ms.map(m => ({ w: Math.ceil(ctx.measureText(m.nombre).width) + 12 }));
+    const tr = tira(items, w.mi, 4);
+    for (const p of tr.pos) {
+      const on = p.i === w.mi; caja(p.x, y, p.w, 13, on, w.fila === 1);
+      ctx.font = labelFont(7.5); ctx.fillStyle = on ? P.accent : P.foam; ctx.globalAlpha = on ? 1 : 0.7;
+      ctx.fillText(ms[p.i].nombre, p.x + 6, y + 9); ctx.globalAlpha = 1;
+    }
+    flechas(y, 13, tr.izq, tr.der, w.fila === 1);
+    y += 19;
+    filaAviones([null, ...(((w.misiones || [])[w.mi] || {}).aviones || [])], w.av, 2);
+  } else filaAviones(w.aviones || [], w.pa, 1);   // POR AVION (tab 1): solo los aviones
+  // LA TABLA
+  const d = w.datos || {};
+  const msg = d.estado === 'sinSteam' ? 'rankSinSteam' : d.estado === 'error' ? 'rankError' : d.estado === 'cargando' ? 'rankCargando' : null;
+  if (msg) { ctx.fillStyle = P.dim; ctx.font = labelFont(8.5); ctx.fillText(T(msg), X, y + 14); return; }
+  const filas = (d.top || []).slice();
+  if (!filas.length) { ctx.fillStyle = P.dim; ctx.font = labelFont(8.5); ctx.fillText(T('rankVacio'), X, y + 14); return; }
+  const yoEnTop = filas.some(f => f.yo), RH = 12;
+  const fila = (f, yy) => {
+    if (f.yo) { ctx.fillStyle = P.accent; ctx.globalAlpha = 0.16; ctx.fillRect(X - 4, yy - 8, ANCHO + 8, 11); ctx.globalAlpha = 1; }
+    ctx.font = menuFont(9); ctx.textAlign = 'right'; ctx.fillStyle = f.puesto <= 3 ? P.accent : P.dim;
+    ctx.fillText(String(f.puesto), X + 18, yy);
+    ctx.textAlign = 'left'; ctx.fillStyle = f.yo ? P.accent : P.foam;
+    let nom = f.nombre || '—';
+    while (ctx.measureText(nom).width > ANCHO - 110 && nom.length > 3) nom = nom.slice(0, -2) + '…';
+    ctx.fillText(nom, X + 26, yy);
+    ctx.textAlign = 'right'; ctx.fillStyle = f.yo ? P.accent : P.ink;
+    ctx.fillText(Math.round(f.puntos).toLocaleString('es-AR'), NW - X, yy);
+    ctx.textAlign = 'left';
+  };
+  y += 12;
+  const cabe = Math.max(3, Math.floor((NH - 12 - y) / RH));
+  const mio = (d.mio || []).filter(f => !filas.some(g => g.puesto === f.puesto));
+  const extra = !yoEnTop && mio.length ? Math.min(3, mio.length) : 0;
+  const nTop = Math.min(filas.length, cabe - (extra ? extra + 1 : 0));
+  for (const f of filas.slice(0, nTop)) { fila(f, y); y += RH; }
+  if (extra) {
+    ctx.fillStyle = P.dim; ctx.fillRect(X, y - 6, ANCHO, 0.6); y += 6;
+    for (const f of mio.slice(0, extra)) { fila(f, y); y += RH; }
+  }
+}
+
 export function drawAlbum(w) {
   panel();
   albumPlanes = w.planes || [];

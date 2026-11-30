@@ -99,6 +99,7 @@ import { fichinEntero, acercarFichin, setFondo, FONDOS, setZoomFichin, ZOOMS, zo
 import { arrancar, arranqueActivo } from './render/arranque.js';
 import * as muni from './render/municion.js';
 import * as blancoSys from './systems/blanco.js';
+import * as rankingSys from './systems/ranking.js';
 import * as seawolfSys from './systems/seawolf.js';
 import * as artilleria from './systems/artilleria.js';
 import * as capas from './systems/capas.js';
@@ -924,7 +925,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     // (el MODO DEV solo aparece en dev — `yarn start`; con `--prod` no: core/dev.js)
     // TUTORIAL ARRIBA DE TODO (17/11, el autor: "un modo mas arriba de historia que sea solo una mision de
     // tutorial"). docs/sistemas/PLAN_TUTORIAL.md
-    const MODES = ['tutorial', 'campaign', 'quick', 'dev', 'album', 'options', 'quit'].filter(m => m !== 'dev' || DEV);
+    const MODES = ['tutorial', 'campaign', 'quick', 'dev', 'album', 'ranking', 'options', 'quit'].filter(m => m !== 'dev' || DEV);
     /** DONDE ARRANCA EL CURSOR del menu de modos: en TUTORIAL mientras no se haya terminado (en prod), y
      *  despues en HISTORIA. En DEV siempre en HISTORIA: los fixtures navegan desde ahi con flechas. */
     const modeInicial = () => MODES.indexOf(!DEV && !tutorialHecho(TUTORIAL_ETAPAS.length) ? 'tutorial' : 'campaign');
@@ -2194,7 +2195,41 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
         albumCatI = k >= 0 ? ALBUM_CATS.indexOf(ALBUM[k].cat) : 0;
         albumSel = k >= 0 ? albumLista().indexOf(ALBUM[k]) : 0; albumMirada(); setState('album'); beep(600, 0.06, 'square', 0.05);
       }
+      else if (m === 'ranking') { setState('ranking'); beep(600, 0.06, 'square', 0.05); }
       else if (m === 'quit') quitGame();
+    }
+    // EL RANKING (30/11, systems/ranking.js): tres pestañas —TOTAL, MISION, AVION—. Se navega POR FILAS (30/11, el autor:
+    // "primero en la fila de categorias, y abajo se pasa a la de abajo, a derecha o izquierda"): la fila 0 son las
+    // pestañas, la 1 la mision y la 2 el avion (solo las que existen en esa pestaña); izq/der cambia lo de la fila marcada
+    // (30/11, el autor: "por avion es literal solo por avion; el de por mision tiene solo por mision y si seleccionas algun
+    // avion filtras, sino dejas todos los aviones"): POR MISION = misiones + el filtro de avion (`av` 0 = TODOS); POR AVION =
+    // solo los aviones (`pa`), con la tabla de ese avion en cualquier mision. Las pestañas: TOTAL, POR AVION y POR JUEGO
+    // (30/11, el autor: "pongamos TOTAL, POR AVION y POR JUEGO") — POR JUEGO es la de las misiones
+    const rank = { tab: 0, mi: 0, av: 0, pa: 0, fila: 0 };
+    const rankFilas = () => (rank.tab === 0 ? 1 : rank.tab === 1 ? 2 : 3);
+    function rankTab(d) { rank.tab = (rank.tab + d + 3) % 3; rank.fila = Math.min(rank.fila, rankFilas() - 1); beep(520, 0.05, 'square', 0.04); }
+    function rankNav(dx, dy) {
+      const ms = rankingSys.misiones();
+      if (dy) {
+        const f = Math.max(0, Math.min(rankFilas() - 1, rank.fila + dy));
+        if (f !== rank.fila) { rank.fila = f; beep(520, 0.05, 'square', 0.04); }
+        return;
+      }
+      if (!dx) return;
+      if (rank.fila === 0) rankTab(dx);
+      else if (rank.tab === 1) { const n = rankingSys.aviones().length || 1; rank.pa = (rank.pa + dx + n) % n; beep(520, 0.05, 'square', 0.04); }
+      else if (rank.fila === 1) { rank.mi = (rank.mi + dx + ms.length) % ms.length; rank.av = 0; beep(520, 0.05, 'square', 0.04); }
+      else { const n = (ms[rank.mi].aviones.length || 0) + 1; rank.av = (rank.av + dx + n) % n; beep(520, 0.05, 'square', 0.04); }   // (+1: TODOS)
+    }
+    function rankBack() { modeSel = MODES.indexOf('ranking'); setState('modeselect'); beep(400, 0.06, 'square', 0.05); }
+    /** FIN DE UNA CORRIDA: sube la mision, con su avion, y el total de la cuenta (solo libro de vuelo y modos sueltos). */
+    function rankingFin() {
+      if (sinRastro() || (libro && libro.tut)) return;
+      const m = libro ? libroDef() : null;
+      const mision = m ? m.id : gameMode === 'survival' ? 'patria' : gameMode === 'cycle' ? 'ciclo' : null;
+      if (!mision) return;
+      puntosAcumular();
+      rankingSys.enviar({ mision, avion: PLANES[selPlane] && PLANES[selPlane].key, puntos: run.score || 0, segs: run.t || 0, total: puntosCuenta });
     }
     // ---------- LA MUSICA EN CAPAS (docs/produccion/MUSICA_CAPAS.md) ----------
     // `capasPista`: la pista en capas de la corrida (null = la musica de siempre). `intens`: la
@@ -4774,7 +4809,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     const inLobby = () => S.state === 'title' || S.state === 'modeselect' || S.state === 'menu' || S.state === 'options'
       || S.state === 'mejoras' || S.state === 'campmenu' || S.state === 'quickmenu' || S.state === 'pruebas' || S.state === 'cines'
       || S.state === 'maniobras' || S.state === 'mvvars' || S.state === 'libroavion'
-      || S.state === 'misiones' || S.state === 'saves' || S.state === 'dificultad' || S.state === 'album';   // (la dificultad: el mismo fondo que el avion, 16/10)
+      || S.state === 'misiones' || S.state === 'saves' || S.state === 'dificultad' || S.state === 'album' || S.state === 'ranking';   // (la dificultad: el mismo fondo que el avion, 16/10)
 
     // ESTRELLAS 1..4 (la 4ª = Malvinas, rango S). Compartido por el recuento de nivel y el
     // derribado de survival: exige el DOBLE del par para las Malvinas, que se sientan merecidas.
@@ -5307,7 +5342,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     const canPickMusic = () => gameMode !== 'campaign' && gameMode !== 'arena' && gameMode !== 'pasadas'
       && S.state !== 'title' && S.state !== 'modeselect' && S.state !== 'menu' && S.state !== 'options'
       && S.state !== 'mejoras' && S.state !== 'campmenu' && S.state !== 'quickmenu' && S.state !== 'pruebas' && S.state !== 'cines' && S.state !== 'misiones' && S.state !== 'saves' && S.state !== 'story'
-      && S.state !== 'epilogue' && S.state !== 'dificultad' && S.state !== 'album';
+      && S.state !== 'epilogue' && S.state !== 'dificultad' && S.state !== 'album' && S.state !== 'ranking';
 
     // ---------- input ----------
     // CAMARAS (tecla V, cicla): 4 niveles de zoom anclados al sprite del avion.
@@ -5400,6 +5435,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       bloqueado: arranqueActivo,   // el arranque del fichin se queda con el mando (render/arranque.js)
       modeNav: dir => { if (avisoTut) { avisoTut.sel = 1 - avisoTut.sel; beep(520, 0.05, 'square', 0.04); return; } modeSel = (modeSel + dir + MODES.length) % MODES.length; beep(520, 0.05, 'square', 0.04); },
       albumNav, albumBack, albumCat, albumToque,
+      rankNav, rankTab, rankBack,
       confirm: () => (avisoTut ? avisoTutElegir(avisoTut.sel) : confirmMode()),
       modeBack: () => { if (avisoTut) { avisoTut = null; beep(400, 0.06, 'square', 0.05); } },
       // el tap y el menu estan los dos en coordenadas de MUNDO (480x270), asi que no hay
@@ -5942,6 +5978,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
         freezeRun(); engineOff(); irAlEpilogo(); return;
       }
       albumMisionCumplida();   // (el ALBUM, 22/11: el avion, la salida y su buque)
+      rankingFin();            // (el RANKING de Steam, 30/11)
       freezeRun();
       setState('results'); levelT = 0; resT = 0; resRow = 0;
       beep(700, 0.15, 'square', 0.06, 1000);
@@ -6629,6 +6666,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       if (libro && libro.tut) libro.desde = tutSys.estado().paso;   // (25/11: REINTENTAR retoma el tutorial en este paso)
       // (28/11: …y si el buque ya cayo, el reintento retoma el ESCAPE sin volver a bombardear — ver abrirTutorial)
       if (libro && libro.tut) libro.hundio = !!run.climaxHecho || blancoSys.escapando() || !!blancoSys.estado().hundido;
+      if (S.state === 'play' || S.state === 'landing') rankingFin();   // (el RANKING de Steam, 30/11: la corrida que termina)
       setState('dead'); deathCause = cause; deathT = 0; retrySel = 0;   // (REINTENTAR arranca siempre en SI)
       // …y POR QUE: la bomba errada se explica por su ultimo veredicto sobre el buque
       deathPorque = derrota(cause, blancoSys.estado().res, blancoSys.estado().bomba);
@@ -9751,6 +9789,12 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       // El fondo (drawPpalBg) si va escalado — es la grilla de diseño y cubre toda la pantalla.
       if (S.state === 'title') menus.drawTitle({ t: run.t });
       if (S.state === 'modeselect') { menus.drawModeSelect({ modeSel, t: run.t, albumNuevos: albumNuevos.size }); if (avisoTut) menus.drawAvisoTut({ sel: avisoTut.sel, faltan: tutFaltan(), t: performance.now() / 1000 }); }
+      if (S.state === 'ranking') {
+        const ms = rankingSys.misiones(), mi = ms[rank.mi] || ms[0], avs = rankingSys.aviones();
+        const av = rank.av > 0 ? mi.aviones[rank.av - 1] : null, pa = avs[rank.pa] || avs[0];
+        const tabla = rank.tab === 0 ? rankingSys.tablaTotal() : rank.tab === 1 ? rankingSys.tablaPorAvion(pa) : (av ? rankingSys.tablaAvion(mi.id, av) : rankingSys.tablaMision(mi.id));
+        menus.drawRanking({ tab: rank.tab, fila: rank.fila, misiones: ms, mi: rank.mi, av: rank.av, aviones: avs, pa: rank.pa, datos: rankingSys.ver(tabla), t: run.t, joy: padActivo() });
+      }
       if (S.state === 'album') menus.drawAlbum({ entradas: albumLista(), cat: albumCatI, cats: ALBUM_CATS, todas: ALBUM, vistos: TODO ? albumTodo : albumVistos, nuevos: albumNuevos, sel: albumSel, t: run.t, lee: leeDe, planes: PLANES, joy: padActivo(), padTxt: padActivo() ? padTexto : null });
       // submenu de HISTORIA y lista de partidas: nativas como el selector de modos (puro texto)
       if (S.state === 'campmenu') menus.drawCampMenu({ sel: campSel, rows: campRows(), t: run.t, vista: campVista, orden: libroOrden, dT: deathT, rT: retryT, diaFecha: campVista === 'dia' ? (diasLibro()[campDia] || {}).fecha : null });

@@ -157,6 +157,8 @@ const SIGUE = steam.arrancarSteam(app);
 if (!SIGUE) app.quit();
 ipcMain.on('steam-logro', (e, id) => { e.returnValue = steam.logro(id); });
 ipcMain.on('steam-estado', e => { e.returnValue = steam.estado(); });
+ipcMain.handle('steam-ranking-subir', (e, lista) => steam.rankingSubir(lista));
+ipcMain.handle('steam-ranking-bajar', (e, nombre, modo, desde, hasta) => steam.rankingBajar(nombre, modo, desde, hasta));
 
 if (SIGUE) app.whenReady().then(() => {
   // el Dock de macOS sin empaquetar: el .icns de build/ recien entra al empaquetar

@@ -27,6 +27,9 @@ contextBridge.exposeInMainWorld('rasanteMusica', {
 contextBridge.exposeInMainWorld('rasanteSteam', {
   logro: id => ipcRenderer.sendSync('steam-logro', String(id)),
   estado: () => ipcRenderer.sendSync('steam-estado'),
+  // LOS RANKINGS (30/11, electron/steam_ranking.js): asincronicos, devuelven Promise (null sin Steam)
+  rankingSubir: lista => ipcRenderer.invoke('steam-ranking-subir', lista),
+  rankingBajar: (nombre, modo, desde, hasta) => ipcRenderer.invoke('steam-ranking-bajar', nombre, modo, desde, hasta),
 });
 
 window.addEventListener('DOMContentLoaded', () => {

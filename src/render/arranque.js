@@ -89,6 +89,75 @@ let activo = false;
 /** ¿Esta corriendo? Mientras si, el mando no le llega al juego (core/input.js). */
 export const arranqueActivo = () => activo;
 
+// EL NOMBRE DEL PILOTO (30/11, el autor: "antes de arrancar, si no pusimos nombre, pedir nombre de usuario… antes del
+// fichin… input vacio en pantalla negra"). La PRIMERA vez que se abre el juego de verdad, antes de todo el arranque:
+// la pantalla negra y un renglon para escribir. ENTER confirma. Con el mando: ▲ ▼ cambian la letra, ► agrega otra, ◄
+// borra, A confirma. Se guarda en `rasante_nombre` y es el que va al RANKING (systems/ranking.js).
+export const NOMBRE_KEY = 'rasante_nombre';
+export const NOMBRE_MAX = 12;
+export function nombreGuardado() { try { return (localStorage.getItem(NOMBRE_KEY) || '').trim(); } catch (e) { return ''; } }
+const LETRAS = ' ABCDEFGHIJKLMNÑOPQRSTUVWXYZ0123456789-_.';
+const limpiarNombre = v => v.toUpperCase().replace(/[^A-ZÑ0-9 \-_.]/g, '').replace(/\s+/g, ' ').slice(0, NOMBRE_MAX);
+function pedirNombre(listo) {
+  const caja = document.createElement('div');
+  caja.id = 'nombre-piloto';
+  caja.style.cssText = 'position:fixed;inset:0;z-index:60;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.2vh;';
+  const tit = document.createElement('div');
+  tit.textContent = T('nombre_pide');
+  const inp = document.createElement('input');
+  inp.maxLength = NOMBRE_MAX; inp.spellcheck = false; inp.autocomplete = 'off';
+  const pie = document.createElement('div');
+  pie.textContent = T('nombre_pie');
+  const f = 'Gomarice,monospace';   // (la letra de los avisos del arranque)
+  tit.style.cssText = `font-family:Kirana,monospace;font-weight:bold;font-size:6vh;color:#e8eef0;letter-spacing:.04em;text-align:center;`;   // (la letra de RASANTE)
+  inp.style.cssText = `font-family:${f};font-size:6vh;color:#ffffff;background:transparent;border:none;border-bottom:.4vh solid #e8a33d;outline:none;text-align:center;width:24ch;letter-spacing:.12em;caret-color:#e8a33d;text-transform:uppercase;`;
+  pie.style.cssText = `font-family:${f};font-size:2.4vh;color:#6f7c80;letter-spacing:.06em;`;
+  caja.append(tit, inp, pie);
+  document.body.appendChild(caja);
+  setTimeout(() => inp.focus(), 50);
+  let hecho = false, padPrev = {}, idx = 0;
+  const confirmar = () => {
+    const v = limpiarNombre(inp.value).trim();
+    if (!v) { inp.style.borderBottomColor = '#e8321e'; setTimeout(() => { inp.style.borderBottomColor = '#e8a33d'; }, 250); return; }
+    hecho = true;
+    try { localStorage.setItem(NOMBRE_KEY, v); } catch (e) { }
+    window.removeEventListener('keydown', tecla, true);
+    caja.remove();
+    listo();
+  };
+  // las teclas no llegan al juego (lo frena el capture), pero el renglon escribe igual (la accion por defecto sigue)
+  function tecla(e) {
+    e.stopImmediatePropagation();
+    if (e.key === 'Enter') { e.preventDefault(); confirmar(); return; }
+    if (document.activeElement !== inp) inp.focus();
+  }
+  window.addEventListener('keydown', tecla, true);
+  inp.addEventListener('input', () => { const v = limpiarNombre(inp.value); if (v !== inp.value) inp.value = v; });
+  caja.addEventListener('pointerdown', e => { e.stopPropagation(); inp.focus(); });
+  // EL MANDO, a lo fichin: la ultima letra se cambia con ▲ ▼, ► abre otra, ◄ borra, A confirma
+  const pad = () => {
+    if (hecho) return;
+    const p = navigator.getGamepads ? [...navigator.getGamepads()].find(q => q && q.connected) : null;
+    if (p) {
+      const b = i => !!(p.buttons[i] && p.buttons[i].pressed), ax = p.axes || [];
+      const est = { u: b(12) || ax[1] < -0.6, d: b(13) || ax[1] > 0.6, l: b(14) || ax[0] < -0.6, r: b(15) || ax[0] > 0.6, a: b(0), s: b(9) };
+      const flanco = k => est[k] && !padPrev[k];
+      let v = inp.value;
+      if (!v.length && (flanco('u') || flanco('d') || flanco('r'))) { v = 'A'; idx = LETRAS.indexOf('A'); }
+      else if (flanco('u') || flanco('d')) {
+        idx = (LETRAS.indexOf(v[v.length - 1]) + (flanco('u') ? 1 : -1) + LETRAS.length) % LETRAS.length;
+        v = v.slice(0, -1) + LETRAS[idx];
+      } else if (flanco('r') && v.length < NOMBRE_MAX) { v += 'A'; idx = LETRAS.indexOf('A'); }
+      else if (flanco('l')) v = v.slice(0, -1);
+      if (v !== inp.value) inp.value = v;
+      if (flanco('a') || flanco('s')) confirmar();
+      padPrev = est;
+    }
+    if (!hecho) requestAnimationFrame(pad);
+  };
+  requestAnimationFrame(pad);
+}
+
 /** Corre la secuencia. `alPrender` (el tubo), `alCargado` (el insert coin: INSERTE FICHA ya esta
  *  en pantalla), `alFicha` (la moneda) y `alTerminar` (ya se ve la
  *  portada) son los ganchos de sonido y musica de game.js. */
@@ -103,6 +172,10 @@ export function arrancar({ alEmpezar, alPrender, alFinBios, alCargado, alFicha, 
     return;
   }
   activo = true;
+  // EL NOMBRE, la primera vez: todo el arranque espera a que se escriba (el telon sigue negro debajo)
+  if (!nombreGuardado()) { pedirNombre(() => correr()); return; }
+  correr();
+  function correr() {
   // EL BOOTING DE LA PC (autor, 16/10): suena desde el negro, antes de que prenda el tubo
   if (alEmpezar) alEmpezar();
   b.classList.add('arranque-bios');
@@ -185,6 +258,7 @@ export function arrancar({ alEmpezar, alPrender, alFinBios, alCargado, alFicha, 
     if (activo) requestAnimationFrame(cuadro);
   };
   requestAnimationFrame(cuadro);
+  }
 }
 
 /** Un cuadro del #bios. */
@@ -236,6 +310,18 @@ function dibujar(g, fase, t, durRenglon) {
       g.font = avisoFont(16);
       g.fillText(T('bios_tecla'), BW / 2, BH / 2 - 20, BW - 16);
       g.fillText(T('bios_continuar'), BW / 2, BH / 2 + 2, BW - 16);
+    }
+    // EL PILOTO (30/11, el autor: "en la pantalla del fichin debe aparecer el nombre de usuario, que llame mas la
+    // atencion"): el apodo grande, en blanco con el halo naranja que late, abajo del cartel — el jugador ve SU nombre
+    const apodo = nombreGuardado();
+    if (apodo) {
+      const yA = BH / 2 + 46, late = 0.55 + 0.45 * Math.sin(t * 4);
+      g.textAlign = 'center';
+      g.font = avisoFont(9); g.fillStyle = COL.ficha; g.fillText(T('bios_piloto'), BW / 2, yA - 20);
+      g.font = avisoFont(24); g.save();
+      g.shadowColor = `rgba(232,163,61,${0.5 + 0.5 * late})`; g.shadowBlur = 6 + 8 * late;
+      g.fillStyle = '#ffffff'; g.fillText(apodo, BW / 2, yA + 4, BW - 20);
+      g.restore();
     }
     g.font = 'bold 7px monospace';
     // CREDITO 1 apenas aparece PRESIONE CUALQUIER TECLA (autor, 16/10), no recien con la ficha

@@ -487,7 +487,7 @@ function inLobby(state) {
   // musica del lobby para arrancar la del juego, sin que hubiera juego todavia.
   return state === 'title' || state === 'modeselect' || state === 'options' || state === 'menu'
     || state === 'campmenu' || state === 'quickmenu' || state === 'pruebas' || state === 'misiones'
-    || state === 'mejoras' || state === 'saves' || state === 'libroavion' || state === 'dificultad' || state === 'album';
+    || state === 'mejoras' || state === 'saves' || state === 'libroavion' || state === 'dificultad' || state === 'album' || state === 'ranking';
 }
 // EL LIBRO DE VUELO CON STORY.mp3 (23/11, el autor: "reproducir cada vez que arranca una mision de libro de vuelo el mp3
 // STORY a la mitad de volumen, y que se mantenga en la parte de elegi tu avion"): con `libro` (lo pasa game.js), el

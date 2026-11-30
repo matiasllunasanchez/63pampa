@@ -308,6 +308,16 @@ export function initInput(cv, a) {
       if (isBack(e.code)) { a.mejBack(); e.preventDefault(); return; }
       return;
     }
+    // EL RANKING (30/11): arriba/abajo pasa de fila (pestañas, mision, avion), izq/der cambia la de la fila; Q / E la pestaña; ESC vuelve
+    if (S.state === 'ranking') {
+      if (isUp(e.code)) { a.rankNav(0, -1); e.preventDefault(); return; }
+      if (isDown(e.code)) { a.rankNav(0, 1); e.preventDefault(); return; }
+      if (isLeft(e.code)) { a.rankNav(-1, 0); e.preventDefault(); return; }
+      if (isRight(e.code)) { a.rankNav(1, 0); e.preventDefault(); return; }
+      if (e.code === 'KeyQ' || e.code === 'KeyE' || e.code === 'Tab') { if (!e.repeat) a.rankTab(e.code === 'KeyQ' ? -1 : 1); e.preventDefault(); return; }
+      if (isBack(e.code)) { a.rankBack(); e.preventDefault(); return; }
+      return;
+    }
     // EL ALBUM (22/11): las flechas recorren la grilla; ESC vuelve al menu de modos
     if (S.state === 'album') {
       if (isUp(e.code)) { a.albumNav(0, -1); e.preventDefault(); return; }
@@ -1161,6 +1171,14 @@ export function initInput(cv, a) {
         if (nr && !nav.r) a.optChange(1);
         if (confirm) a.optConfirm();                           // puede ABRIR una sub-pantalla
         if (hit(1) && !(a.optBack && a.optBack())) a.escToMenu();   // B = volver (o cerrar CONTROLES)
+      } else if (S.state === 'ranking') {
+        if (nu && !nav.u) a.rankNav(0, -1);
+        if (nd && !nav.d) a.rankNav(0, 1);
+        if (nl && !nav.l) a.rankNav(-1, 0);
+        if (nr && !nav.r) a.rankNav(1, 0);
+        if (hit(4)) a.rankTab(-1);                             // L1 / R1: la pestaña
+        if (hit(5)) a.rankTab(1);
+        if (hit(1)) a.rankBack();                              // B = volver
       } else if (S.state === 'album') {
         if (nu && !nav.u) a.albumNav(0, -1);
         if (nd && !nav.d) a.albumNav(0, 1);
