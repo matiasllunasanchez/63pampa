@@ -16,7 +16,7 @@ anterior y se sube el número que corresponde:
 - **Y (menor):** contenido o funciones nuevas (modos, aviones, mecánicas, pantallas).
 - **Z (parche):** solo arreglos y ajustes, sin nada nuevo.
 
-## 0.9.1 — 30/11/2026
+## 0.9.1 — 30/11/2026 (Steam BuildID 27022774 en RASANTE)
 
 - **El apodo en el arranque:** se sigue pidiendo en la pantalla negra antes del fichín, y ahora el BIOS lo muestra antes de CARGANDO RASANTE: **JUGADOR: tu apodo**, en naranja y con brillo, con la misma letra de la pantalla.
 
