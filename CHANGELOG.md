@@ -16,6 +16,16 @@ anterior y se sube el número que corresponde:
 - **Y (menor):** contenido o funciones nuevas (modos, aviones, mecánicas, pantallas).
 - **Z (parche):** solo arreglos y ajustes, sin nada nuevo.
 
+## 0.9.0 — 30/11/2026
+
+- **El RANKING en el menú principal**, con los leaderboards de Steam: pestañas TOTAL, POR AVIÓN y POR JUEGO (por misión, con filtro de avión). Muestra el top 10 mundial y tu fila con los de alrededor. Se navega con flechas, Q/E y el mando.
+- **El nombre del piloto:** se pide en la primera partida y es el que aparece en el ranking.
+- **Los aviones PRÓXIMAMENTE en el hangar:** Canberra B.62, Mirage IIIEA y A-4C, con candado. Sus cuatro misiones aparecen en gris en el libro de vuelo.
+- **La pose fluida entre piruetas** en todos los aviones.
+- **El libro de vuelo** se puede ordenar por fechas o por misiones.
+- **El Exocet del Invincible:** ya no tiene cinemática y su lámina está rehecha.
+- **Ajustes de feedback:** tablero, tutorial, jugabilidad y tarjetas.
+
 ## 0.8.0 — 29/11/2026 (Steam BuildID 27006997 en RASANTE)
 
 - **El juego en inglés:** el guion, el tutorial, el libro de vuelo, las cartas, el álbum, el HUD y los menús. Se elige en **OPCIONES → LENGUAJE** (ESPAÑOL / ENGLISH): cambia al momento y queda guardado. Malvinas, nunca Falklands.
