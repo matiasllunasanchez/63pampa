@@ -188,6 +188,11 @@ function enRecorrido(c, s) {
 
 /** UN CUADRO. `P` = el avion en el mapa ({ x, z, g, yaw, y }: y = su altura sobre el suelo), `pz` = a cuanto va
  *  delante de la camara en el carril, `boom(x, y, z, esc, tipo)` = la explosion 3D (islas.js `estallido`). */
+/** LA CHANCHA FRENA EL MUNDO (29/11, CH_SIEMPRE.FRENA en data/tuning.js; lo pone islas.js cada cuadro): mientras viene y
+ *  dura la cita, ninguna PAC sale a buscarte ni te salta encima. Las que ya estan en tu cola siguen. */
+let frena = false;
+export function frenar(on) { frena = !!on; }
+
 export function paso(dt, P, pz, boom, jugando) {
   if (!T.armado) return;
   T.t += dt;
@@ -332,7 +337,7 @@ export function paso(dt, P, pz, boom, jugando) {
   for (const e of harriers.paso(dt, P, pz, boom, jugando)) if (e.k === 'bajado') T.eventos.push({ k: 'bajado' });
   const yaVienen = T.pac.some(c => c.estado === 'vector');
   let llamada = null;   // la PAC que el radar britanico manda a buscarte (la mas cercana, de a una)
-  if (Z.visto && !yaVienen && !harriers.activo()) {
+  if (Z.visto && !yaVienen && !harriers.activo() && !frena) {
     let bd = PAC_VECTOR;
     for (const c of T.pac) { if (c.estado !== 'orbita' || !c.quedan) continue; const d = Math.hypot(c.x - P.x, c.z - P.z); if (d < bd) { bd = d; llamada = c; } }
   }
@@ -341,7 +346,7 @@ export function paso(dt, P, pz, boom, jugando) {
     // NUESTRO RADAR LAS VE: las que estan en su alcance quedan en el mapa
     if (radarArg && Math.hypot(c.x - radarArg.x, c.z - radarArg.z) < radarArg.r) c.vista = true;
     const engancha = (x, z) => {
-      if (!jugando || harriers.activo() || Z.arg || Math.hypot(x - P.x, z - P.z) >= PAC_VE) return false;
+      if (!jugando || frena || harriers.activo() || Z.arg || Math.hypot(x - P.x, z - P.z) >= PAC_VE) return false;
       // TE VIO: la pareja rompe y te salta encima, como aviones (harriers.js)
       c.estado = 'caza';
       harriers.soltar(c, c.aviones, c.quedan);

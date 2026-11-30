@@ -96,7 +96,24 @@ def m_belgrano(T):
 
 def m_invincible(T):
     L_ = cargar('modelos_libro_lam', 'modelos_libro.py')
-    return L_.invincible(T, K_nuevo(cargas=False))
+    raiz = L_.invincible(T, K_nuevo(cargas=False))
+    # (29/11, "mas fiel") EL PARQUE DE CUBIERTA: dos Sea Harrier a popa de la isla, contra la banda de estribor, y uno
+    # en la linea de despegue antes de la rampa — a la escala del buque (14,2 m de largo)
+    E = cargar('modelos_enemigos_lam', 'modelos_enemigos.py')
+    km = L_.K_M
+    ycv = L_.m_cubierta()
+    for (x, b, giro) in ((7.5, 160.0, 150), (7.5, 178.0, 150), (-9.0, 72.0, 0)):
+        piv = bpy.data.objects.new('sh_piv', None); bpy.context.scene.collection.objects.link(piv); piv.parent = raiz
+        sh = E.harrier(T, K_nuevo(cargas=False))
+        sh.parent = piv
+        bpy.context.view_layer.update()
+        pts = [sh.matrix_world.inverted() @ p for p in visibles(sh)] or [Vector()]
+        largo = max(p.z for p in pts) - min(p.z for p in pts)
+        k = 14.2 * km / max(1e-6, largo)
+        piv.scale = (k, k, k)
+        piv.rotation_euler = (0, math.radians(giro), 0)
+        piv.location = (x * km, ycv - min(p.y for p in pts) * k, (b - 104.5) * km)
+    return raiz
 
 # EL SHEFFIELD (26/11): el Tipo 42 del juego (modelos_buques.py `t42`), el mismo que se hornea para el pasillo
 def m_sheffield(T):
@@ -180,7 +197,7 @@ LAMINAS = {
     'a4c':           (m_a4c, 30, -12, 0.06),
     'exocet':        (m_exocet, 18, 16, 0.05),
     'kc130':         (m_kc130, -58, 22, 0.04),
-    'invincible':    (m_invincible, 32, 24, 0.04),
+    'invincible':    (m_invincible, 30, 15, 0.04),
     # (25/11) el Belgrano hundiendose, visto desde su aleta de BABOR como la foto (escorado hacia la camara)
     'belgrano':      (m_belgrano, -135, 12, 0.05),
     # (26/11) EL SHEFFIELD de tres cuartos de proa por estribor, y el NEPTUNE de tres cuartos desde abajo-adelante

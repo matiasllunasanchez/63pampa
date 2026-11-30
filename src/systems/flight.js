@@ -16,7 +16,7 @@
 //           { death } (se estrello) · undefined (segui volando). El orquestador actua sobre eso.
 
 // LAS ISLAS REALES (prototipo I0): su llave de radar y su aviso. Fuera de las islas no cambia nada.
-import { sinRadar as islasSinRadar, enPasillo as islasEnPasillo, radarZonaGb as islasZonaGb } from './islas/islas.js';
+import { sinRadar as islasSinRadar, enPasillo as islasEnPasillo, radarZonaGb as islasZonaGb, esTutorial as islasTutorial } from './islas/islas.js';
 import { plane, cfg, cam, stats, CTRL_BANK } from '../core/state.js';
 import { ALABEO_DIRECTO } from '../core/horizon.js';
 import { run } from '../core/run.js';
@@ -27,7 +27,7 @@ import { proj, popup } from '../core/fx.js';
 import { T } from '../core/i18n.js';
 import { P } from '../data/palette.js';
 import { W, H, HOR, F, PZ } from '../render/ctx.js';
-import { TURBO, ALTO, RAS_ASIST } from '../data/tuning.js';
+import { TURBO, ALTO, RAS_ASIST, ISLAS_BOMBA_RECARGA } from '../data/tuning.js';
 import { hitbox } from '../core/hitbox.js';
 import { CANON_LIMITE, CANON_TRABA } from '../data/frio.js';
 // LO ALTO (14/11, data/tuning.js ALTO): arriba del carril (FLY_TOP) la trepada y la picada se van soltando
@@ -836,11 +836,13 @@ export function flightSystem(dt, deps) {
     // (en los modos sueltos la barra tarda lo que diga la dificultad de la corrida: `cfg.detCargaS`, game.js)
     // (GUERRA ELECTRONICA: carga mas lento, `run.detK`; EL TRACKER: al ras se vacia mas rapido, `run.trackerK`)
     // (EL 909 DEL BUQUE, PLAN_DEFENSAS_BUQUE: cerca de un buque con su Sea Dart apagado, no carga — `radarBuque`)
-    if (run.radarVisto) run.detection += dt / ((cfg.detCargaS || 1.4) * (run.detK || 1)) * radarBuque(); else run.detection -= dt / 0.9 * (run.trackerK || 1);
+    // (LA CHANCHA FRENA EL MUNDO, 29/11 — CH_SIEMPRE.FRENA, game.js `run.chanchaFrena`: mientras viene y en la cita la barra
+    // no carga, y no sale ninguna oleada nueva de Sea Dart)
+    if (run.radarVisto && !run.chanchaFrena) run.detection += dt / ((cfg.detCargaS || 1.4) * (run.detK || 1)) * radarBuque(); else if (!run.chanchaFrena) run.detection -= dt / 0.9 * (run.trackerK || 1);
     // EL RADAR PROPIO TE DELATA (15/10): prendido, los buques escuchan la emision — aunque vueles al ras
     // (26/11: FUERA DEL ALCANCE de su radar —la ruta, antes de la linea— no hay nadie que escuche: no delata. EL SHEFFIELD
     // busca ahi, alto y lejos)
-    if (radarP.on && !sinRadarArriba(RADAR_ALT)) run.detection += dt * ((radarP.p.DELATA ?? RADAR_PROPIO.DELATA) + (run.radarVisto ? 0 : (run.delataBajoK || 1) / 0.9));
+    if (radarP.on && !sinRadarArriba(RADAR_ALT) && !run.chanchaFrena) run.detection += dt * ((radarP.p.DELATA ?? RADAR_PROPIO.DELATA) + (run.radarVisto ? 0 : (run.delataBajoK || 1) / 0.9));
     run.detection = Math.max(0, Math.min(1, run.detection));
   }
   // TE PINTARON (§11.3). Solo puede pasar en una mision con fases: sin ellas `pinta` no existe y
@@ -1012,8 +1014,13 @@ export function flightSystem(dt, deps) {
   // Con la recarga de siempre aparecia una tercera bomba a mitad de la aproximacion.
   // (EL HERCULES, 16/10: "en los ciclos bombas a rolete" — su bodega es la carga entera, `run.mslMax`, y
   // se repone de a una cada MSL_REGEN_HERC s)
-  const mslTope = run.mslMax || MSL_MAX, mslCada = run.mslCada || (run.mslMax ? MSL_REGEN_HERC : 7);   // (mslCada: los modos sueltos)
-  if (run.msl < mslTope && deps.climax !== 'suelta' && !run.sinBombas) { run.mslRegen += dt; if (run.mslRegen >= mslCada) { run.mslRegen = 0; run.msl++; } }
+  // (LAS ISLAS, 29/11, el autor: "la forma de recargar por ahora es un casteo/temporizador largo": ISLAS_BOMBA_RECARGA s por
+  // bomba sobre el mapa, el triple de rapido en el tutorial. `run.bombaRecarga` 0..1 es el progreso, para el tablero)
+  const casteo = islasEnPasillo() ? (islasTutorial() ? ISLAS_BOMBA_RECARGA.TUT : ISLAS_BOMBA_RECARGA.S) : 0;
+  const mslTope = run.mslMax || MSL_MAX, mslCada = casteo || run.mslCada || (run.mslMax ? MSL_REGEN_HERC : 7);   // (mslCada: los modos sueltos)
+  const recarga = run.msl < mslTope && deps.climax !== 'suelta' && !run.sinBombas;
+  if (recarga) { run.mslRegen += dt; if (run.mslRegen >= mslCada) { run.mslRegen = 0; run.msl++; } }
+  run.bombaRecarga = recarga && run.msl < mslTope ? Math.min(1, run.mslRegen / mslCada) : 0;
   // MANTENER APUNTA, SOLTAR TIRA (27/9): con la tecla apretada se ve la trayectoria (la mira de
   // render/trayectoria.js) y la bomba sale al LEVANTARLA. Antes salia al apretar, y mantenida
   // repetia cada medio segundo.

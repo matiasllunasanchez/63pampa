@@ -2347,6 +2347,21 @@ export const TANQUE_EXTRA_KM = 450;
 // es mas nafta que aire.
 export const TANQUE_LLENO_FRAC = 0.5;
 
+// LA NAFTA EN LITROS (29/11, el autor: "el reloj de nafta dice 2136km, prefiero litros"): LO QUE SE MUESTRA. La cuenta
+// sigue en km (todo lo de arriba: gasto, bingo, la Chancha); el reloj convierte cada tanque a litros por la fraccion que
+// le queda — el interno contra TANQUE_INTERNO_KM, cada externo contra TANQUE_EXTRA_KM —, con la capacidad de ESTE
+// avion. Numeros aproximados de las fichas (a confirmar: PREGUNTAS_HISTORICAS "LA NAFTA EN LITROS").
+/** El tanque INTERNO de cada avion, en litros. `def` para el que no esta en la tabla. */
+export const LITROS_INTERNO = {
+  def: 3000, sky: 3000, a4q: 3000, supere: 3270, dagger: 3300, mirage: 3300, pampa: 1560, pucara: 1280, mb339: 1410,
+  herc: 26300, neptune: 12700, learjet: 3500, citation: 2200, merlin: 2000, mu2: 1500, aerostar: 630, commander: 1800,
+  guarani: 1800, chinook_faa: 3900, chinook_ej: 3900, uh1h: 830, bell212: 830, puma_ej: 1550, puma_pna: 1550, a109: 550,
+  t34c: 490, skyvan: 1500,
+};
+/** CADA TANQUE EXTERNO, en litros: el del A-4 de 300 galones, el de 1.100 l del Super Etendard (data/cargas.js
+ *  `exocet`), el de 1.300 l del Dagger. */
+export const LITROS_TANQUE = { def: 1140, supere: 1100, dagger: 1300, mirage: 1300 };
+
 // LAS TRES ZONAS DE GASTO, de arriba hacia abajo (PLAN §3.6, pedido del autor: "MAYOR GASTO bien
 // abajo, GASTO MEDIO en medio y gasto menor ARRIBA DE TODO"). Escalonadas y no una curva, para
 // que el altimetro pueda decir en que zona estas con una palabra. `desde` es la altura de mundo
@@ -2857,3 +2872,24 @@ export const HAPTICA = {
     chafitas: [0, 0.25, 35], humo: [0.08, 0.3, 50] },
   CANON: [0, 0.12, 22], CANON_CADA: 0.09,
 };
+
+// ---------- LA SESION DE FEEDBACK DEL 29/11 (jugabilidad) ----------
+// LA CHANCHA SIEMPRE (29/11, el autor: "la Chancha tiene que venir SIEMPRE cuando la pedis, no importa donde estes ni en
+// que momento; si hay muchos enemigos viniendo, se frena la aparicion hasta que termina de recargar"). Con ON los gates
+// de "todavia no" (CH_MIN_T, la espera de las islas), "ya la usaste", "fuera de la zona", la barra y el costo en puntos
+// no frenan el pedido (lo de ESTRUCTURA sigue: sin sistema de nafta, la rotura del guion, el avion sin sonda, ARENA y
+// PASADAS). Mientras viene y mientras dura la cita (no cuando se va), FRENA corta la siembra del pasillo, las parejas
+// nuevas de Harrier, las PAC de las islas que te saltarian encima y la carga de la barra del radar. Lo ya en el aire sigue
+export const CH_SIEMPRE = { ON: true, FRENA: true };
+// LA POSCOMBUSTION DE GOLPE (29/11, el autor: "si un misil te esta siguiendo y de repente usas postcombustion, deberia
+// tener ALTA chance de perderte"): una tirada POR MISIL guiado en vuelo, al PRENDER el turbo (el flanco, no cada cuadro).
+// El que pierde el blanco sigue derecho y se abre de costado (KICK m/s): ya no te puede pegar
+export const BOOST_PIERDE = { P: 0.75, KICK: 14 };
+// LA BOMBA SE RECARGA POR CASTEO EN LAS ISLAS (29/11, el autor: "la forma de recargar por ahora es un casteo largo"):
+// s por bomba sobre el mapa; en el tutorial de las islas (etapa 4), el triple de rapido. El progreso queda en
+// `run.bombaRecarga` (0..1) para el tablero
+export const ISLAS_BOMBA_RECARGA = { S: 40, TUT: 40 / 3 };
+// SIN GAS Y CAYENDO (29/11, el autor: "cuando el avion se queda sin nafta y empieza a bajar, no se nota"): el AVION lo
+// dice — trompa abajo (PITCH, el cabeceo del dibujo: -0,6 son ~12° en la hoja fina), la tos del motor (un golpe de humo
+// cada TOS s) y una flecha roja que titila arriba. Cuenta como "cayendo" con la vy por debajo de VY m/s
+export const SECO_CAE = { PITCH: -0.6, VY: -0.3, TOS: 0.85 };

@@ -119,7 +119,7 @@ export const STRINGS = {
     chapitas_toman: '{n} MISIL(ES) DETRÁS DE LA NUBE', chapitas_baja: '¡ABAJO, YA! — BAJÁ DEL RADAR',
     chapitas_quedan: 'QUEDAN {n}', chapitas_senuelo: '¡CHAFITAS!',
     chapitas_sigilo: 'TE PERDIERON', chapitas_sigilo2: 'EN SU RADAR EXPLOTASTE — SIGILO',
-    tanques_nafta: 'IBAN CON NAFTA: {km} KM AL MAR',
+    tanques_nafta: 'IBAN CON NAFTA: {l} LITROS AL MAR',   // (29/11: en litros, como el reloj de nafta)
     tanques_vel: '+{v}% VELOCIDAD',
     tq_tocado: 'TOCADO',
     // RF-15: la derrota de la PASADA. No te derribaron — se acabo la escuadrilla y el buque
@@ -188,7 +188,7 @@ export const STRINGS = {
     sq_spent: '{c} SALE DE LA CORRIDA',
     dead_out: 'FUERA DE COMBATE',
     bar_fuel: 'COMB', bar_cannon: 'CAÑÓN 20MM', bar_overheat: 'RECALENTADO', bar_fuelLow: 'NAFTA BAJA', gas_seco: 'SIN NAFTA',
-    bar_tempo: 'MOMENTUM', tempoMas: 'MOMENTUM ×2', tempoOn: 'MOMENTUM', tempoOff: 'TIEMPO REAL', tempoReady: '! MOMENTUM LISTO — [4] !',   // sin uso desde el 12/9: ahora es la lengueta LISTO
+    bar_tempo: 'MOMENTUM', tempoMas: 'MOMENTUM NIVEL 2', tempoOn: 'MOMENTUM NIVEL 1', tempoOff: 'TIEMPO REAL', tempoReady: '! MOMENTUM LISTO — [4] !',   // sin uso desde el 12/9: ahora es la lengueta LISTO
     // LA CHANCHA (tecla 5): el ritual de radio del reabastecimiento. Las lineas citan el TONO de
     // la escena del guion sin reproducirla — esa es del modo historia.
     bar_chancha: 'CHANCHA', ch_ready: '! CHANCHA LISTA — [J] !',
@@ -213,10 +213,14 @@ export const STRINGS = {
     ch_arriba: 'SUBA, SOLDADO. RECARGUE.',
     ch_connect: 'ENGANCHADO — NO TE MUEVAS',
     ch_drop: 'TE SALISTE — VOLVÉ',
+    // (29/11, el autor: "¡Quedate dentro de la zona de recarga!" al salirte; "No te muevas mientras cargás, que se sale
+    // la manguera" al soltarte moviéndote): las dicen game.js chanchaRadio, con enfriamiento
+    ch_zona: '¡QUEDATE DENTRO DE LA ZONA DE RECARGA!',
+    ch_quieto: 'NO TE MUEVAS MIENTRAS CARGÁS, QUE SE SALE LA MANGUERA',
     ch_full: 'SERVITE. NOS VEMOS ABAJO.',
     ch_bye: 'ME VUELVO, HALCÓN. SUERTE.',
     ch_early: 'TODAVÍA NO, HALCÓN. AGUANTÁ.',
-    chAv_viene: 'CHANCHA EN CAMINO', chAv_noLista: 'CHANCHA NO LISTA', chAv_usada: 'CHANCHA YA USADA', chAv_fueraZona: 'FUERA DE ZONA', chAv_noPuede: 'SIN CHANCHA', chAv_noAlcanza: 'NO ALCANZA',
+    chAv_viene: 'CHANCHA EN CAMINO', chAv_vieneS: 'CHANCHA EN CAMINO {s}s', chAv_noLista: 'CHANCHA NO LISTA', chAv_usada: 'CHANCHA YA USADA', chAv_fueraZona: 'FUERA DE ZONA', chAv_noPuede: 'SIN CHANCHA', chAv_noAlcanza: 'NO ALCANZA',
     ch_used: 'YA TE CARGUÉ HOY. NO HAY MÁS.',
     // LA CHANCHA CON RUTA (PLAN_NAFTA_ALCANCE N4): viene cuando la llamas, fuera del radar
     ch_radar: 'LA CHANCHA NO ENTRA AL RADAR',
@@ -291,6 +295,7 @@ export const STRINGS = {
     campSoon: 'PRÓXIMAMENTE',
     libroEnDesarrollo: 'EN DESARROLLO', libroProximamente: 'PRÓXIMAMENTE', libroSinFecha: 'FECHA A CONFIRMAR',
     libroSalidasDia: '{n} SALIDAS ESE DÍA',   // (26/11: el agrupador por dia del libro de vuelo)
+    libroOrdenFechas: 'POR FECHAS', libroOrdenMisiones: 'POR MISIONES',   // (29/11: el selector del libro, ◄ ►)
     // HISTORIA EN LA DEMO (12/10): dos secciones — las campañas (la de Mateo, bloqueada) y el LIBRO DE
     // VUELO con las salidas reales (data/libro_vuelo.js).
     campSecCampanas: 'CAMPAÑAS', campSecLibro: 'LIBRO DE VUELO',
@@ -301,6 +306,7 @@ export const STRINGS = {
     libroElegir: 'ELEGÍ TU AVIÓN',
     libroCant: '{n} AVIONES · MISMA CARGA',
     libroCant1: 'AVIÓN SOLO',
+    libroMision: 'MISIÓN:',
     libroPie1: 'Voló un solo avión: el de la salida real.',
     libroPie: 'Volaron {n} aviones. El escuadrón de la salida es la escuadrilla real.',
     // LAS CITAS REALES de las salidas: van palabra por palabra (PROMPT_DEMO_MISIONES_REALES.md). En
@@ -471,6 +477,13 @@ export const STRINGS = {
     ctrlRoll: 'ROLAR / GIRO 360°', ctrlRollK: '← →',    ctrlRollP: 'stick der ← →',
     ctrlPan: 'MIRAR ARR / ABAJO', ctrlPanK: '↑',      ctrlPanP: 'stick der ↓',
     ctrlMoves: 'PIRUETAS',      ctrlMovesK: 'secuencias de toques', ctrlMovesP: 'los dos sticks',
+    // (29/11, el autor) EL TUTORIAL: la bomba se suelta SOLO con la mira titilando sobre el buque (⛴ = el casco con la mira,
+    // render/glifos.js); el vidrio salado se lava SUBIENDO VERTICAL y BAJANDO VERTICAL (el tirabuzon al cielo y la barrena);
+    // y en la lamina del RASANTE se puede volver al paso anterior
+    ctrlBombaBuque: 'BOMBARDEÁ EL BUQUE', ctrlBombaBuqueK: '⛴ + ENTER', ctrlBombaBuqueP: '⛴ + stick der R3',
+    ctrlCielo: 'SUBIR VERTICAL', ctrlCieloK: 'SHIFT izq + ↑ + W W W', ctrlCieloP: 'LT + stick der ↑ + stick izq ↑ ↑ ↑',
+    ctrlBarrena: 'BAJAR VERTICAL', ctrlBarrenaK: 'SHIFT izq + ↑ + S S S', ctrlBarrenaP: 'LT + stick der ↑ + stick izq ↓ ↓ ↓',
+    tutC_bombardea: 'BOMBARDEÁ EL BUQUE', tutC_cielo: 'SUBÍ VERTICAL HASTA LAS NUBES', tutC_barrena: 'AHORA BAJÁ VERTICAL', demoAtras: 'ATRÁS',
     ctrlBomba: 'RECORRIDO DE BOMBA Y SOLTAR', ctrlBombaK: '↓ + ENTER', ctrlBombaP: 'stick der ↓ + R3', ctrlTonel: 'TONEL',         ctrlTonelK: 'D D  ·  A A',  ctrlTonelP: 'stick izq → →',
     ctrlHands: 'zigzag: mano izq · rolidos: mano der', ctrlHandsK: '', ctrlHandsP: '',
     ctrlWasd: 'con MIRA MÓVIL, las flechas vuelven a volar', ctrlWasdK: '', ctrlWasdP: '',
@@ -712,7 +725,7 @@ export const STRINGS = {
     death_estallido: 'Te metiste en la explosión', death_onda: 'La onda expansiva te derribó',
     bl_hundido: '¡HUNDIDO!', bl_averiado: 'AVERIADO', bl_dormida: 'NO DESPERTÓ', bl_falla: 'NO EXPLOTÓ', bl_fallacaida: 'NO EXPLOTÓ', bl_tarde: 'EXPLOTÓ TARDE',
     bl_corta: 'CORTA', bl_larga: 'LARGA', bl_reencare: 'SIGUE A FLOTE · OTRA PASADA',
-    rot_rasante: 'RASANTE',
+    rot_rasante: 'RASANTE', rot_mom1: 'MOMENTUM NIVEL 1', rot_mom2: 'MOMENTUM NIVEL 2',   // (29/11)
     rot_ledi: '¡LE DISTE!', rot_escapa: '¡ESCAPA!',   // (21/11: era ¡ESCAPEN YA!; sin tilde: la letra del rotulo grande no trae vocales acentuadas)
     rot_larga: '¡MUY LARGA!', rot_fallaste: '¡FALLASTE!',
     rot_erraste: '¡LE ERRASTE!', bl_trabada: 'BOMBA TRABADA',
@@ -1501,7 +1514,7 @@ export const STRINGS = {
     chapitas_toman: '{n} MISSILE(S) INTO THE CLOUD', chapitas_baja: 'DOWN, NOW! — GET UNDER THE RADAR',
     chapitas_quedan: '{n} LEFT', chapitas_senuelo: 'CHAFITAS!',
     chapitas_sigilo: 'THEY LOST YOU', chapitas_sigilo2: 'ON THEIR SCOPE YOU BLEW UP — STEALTH',
-    tanques_nafta: 'THEY HAD FUEL: {km} KM INTO THE SEA',
+    tanques_nafta: 'THEY HAD FUEL: {l} LITERS INTO THE SEA',
     tanques_vel: '+{v}% SPEED',
     tq_tocado: 'HIT',
     death_pasada: 'The squadron was spent and the ship sailed on',
@@ -1562,7 +1575,7 @@ export const STRINGS = {
     sq_spent: '{c} IS OFF THE RUN',
     dead_out: 'OUT OF ACTION',
     bar_fuel: 'FUEL', bar_cannon: 'CANNON 20MM', bar_overheat: 'OVERHEAT', bar_fuelLow: 'LOW FUEL', gas_seco: 'NO FUEL',
-    bar_tempo: 'MOMENTUM', tempoMas: 'MOMENTUM ×2', tempoOn: 'MOMENTUM', tempoOff: 'REAL TIME', tempoReady: '! MOMENTUM READY — [4] !',
+    bar_tempo: 'MOMENTUM', tempoMas: 'MOMENTUM LEVEL 2', tempoOn: 'MOMENTUM LEVEL 1', tempoOff: 'REAL TIME', tempoReady: '! MOMENTUM READY — [4] !',
     bar_chancha: 'TANKER', ch_ready: '! TANKER READY — [J] !',
     bar_rasante: 'RASANTE',
     mult_perfect: 'PERFECT',
@@ -1577,10 +1590,12 @@ export const STRINGS = {
     ch_arriba: 'CLIMB UP, SOLDIER. TAKE YOUR FUEL.',
     ch_connect: 'PLUGGED IN — HOLD IT THERE',
     ch_drop: 'YOU DROPPED OFF — COME BACK',
+    ch_zona: 'STAY INSIDE THE REFUELING ZONE!',
+    ch_quieto: "DON'T MOVE WHILE REFUELING, OR THE HOSE COMES OFF",
     ch_full: 'HELP YOURSELF. SEE YOU DOWN THERE.',
     ch_bye: 'HEADING HOME, HALCÓN. GOOD LUCK.',
     ch_early: 'NOT YET, HALCÓN. HANG ON.',
-    chAv_viene: 'TANKER INBOUND', chAv_noLista: 'TANKER NOT READY', chAv_usada: 'TANKER USED', chAv_fueraZona: 'OUT OF ZONE', chAv_noPuede: 'NO TANKER', chAv_noAlcanza: 'NOT ENOUGH',
+    chAv_viene: 'TANKER INBOUND', chAv_vieneS: 'TANKER INBOUND {s}s', chAv_noLista: 'TANKER NOT READY', chAv_usada: 'TANKER USED', chAv_fueraZona: 'OUT OF ZONE', chAv_noPuede: 'NO TANKER', chAv_noAlcanza: 'NOT ENOUGH',
     ch_used: 'I FILLED YOU ONCE TODAY. THAT IS ALL.',
     ch_radar: 'THE TANKER DOES NOT ENTER RADAR COVER',
     ch_lista: 'READY',
@@ -1641,6 +1656,7 @@ export const STRINGS = {
     campSoon: 'COMING SOON',
     libroEnDesarrollo: 'IN DEVELOPMENT', libroProximamente: 'COMING SOON', libroSinFecha: 'DATE TO BE CONFIRMED',
     libroSalidasDia: '{n} SORTIES THAT DAY',
+    libroOrdenFechas: 'BY DATE', libroOrdenMisiones: 'BY MISSION',
     campSecCampanas: 'CAMPAIGNS', campSecLibro: 'FLIGHT LOG',
     campAtrasDesc: 'BACK TO STORY',
     campCampanasDesc: 'THE STORY, MISSION BY MISSION', campLibroDesc: 'REAL SORTIES OF THE WAR, ONE BY ONE',
@@ -1649,6 +1665,7 @@ export const STRINGS = {
     libroElegir: 'CHOOSE YOUR AIRCRAFT',
     libroCant: '{n} AIRCRAFT · SAME LOAD',
     libroCant1: 'SINGLE AIRCRAFT',
+    libroMision: 'MISSION:',
     libroPie1: 'A single aircraft flew: the real sortie.',
     libroPie: '{n} aircraft flew. The sortie squadron is the real flight.',
     libro_r3_harrier: 'HALCÓN 2: HARRIER! HARRIER!',
@@ -1783,6 +1800,10 @@ export const STRINGS = {
     ctrlRoll: 'ROLL / 360° ROLL', ctrlRollK: '← →',     ctrlRollP: 'right stick ← →',
     ctrlPan: 'LOOK UP / DOWN',  ctrlPanK: '↑',        ctrlPanP: 'right stick ↓',
     ctrlMoves: 'MANEUVERS',     ctrlMovesK: 'tap sequences',    ctrlMovesP: 'both sticks',
+    ctrlBombaBuque: 'BOMB THE SHIP', ctrlBombaBuqueK: '⛴ + ENTER', ctrlBombaBuqueP: '⛴ + right stick R3',
+    ctrlCielo: 'VERTICAL CLIMB', ctrlCieloK: 'L SHIFT + ↑ + W W W', ctrlCieloP: 'LT + right stick ↑ + left stick ↑ ↑ ↑',
+    ctrlBarrena: 'VERTICAL DIVE', ctrlBarrenaK: 'L SHIFT + ↑ + S S S', ctrlBarrenaP: 'LT + right stick ↑ + left stick ↓ ↓ ↓',
+    tutC_bombardea: 'BOMB THE SHIP', tutC_cielo: 'CLIMB VERTICAL UP TO THE CLOUDS', tutC_barrena: 'NOW DIVE VERTICAL', demoAtras: 'BACK',
     ctrlBomba: 'BOMB RUN AND DROP', ctrlBombaK: '↓ + ENTER', ctrlBombaP: 'right stick ↓ + R3', ctrlTonel: 'BARREL ROLL',   ctrlTonelK: 'D D  ·  A A',  ctrlTonelP: 'left stick → →',
     ctrlHands: 'zigzags: left hand · rolls: right hand', ctrlHandsK: '', ctrlHandsP: '',
     ctrlWasd: 'with FREE SIGHT, the arrows fly again', ctrlWasdK: '', ctrlWasdP: '',
@@ -1992,7 +2013,7 @@ export const STRINGS = {
     death_estallido: 'You flew into the blast', death_onda: 'The blast wave brought you down',
     bl_hundido: 'SUNK!', bl_averiado: 'DAMAGED', bl_dormida: 'DIDN\'T ARM', bl_falla: 'DUD', bl_fallacaida: 'DUD', bl_tarde: 'LATE BLAST',
     bl_corta: 'SHORT', bl_larga: 'LONG', bl_reencare: 'STILL AFLOAT · GO AROUND',
-    rot_rasante: 'RASANTE',
+    rot_rasante: 'RASANTE', rot_mom1: 'MOMENTUM LEVEL 1', rot_mom2: 'MOMENTUM LEVEL 2',
     rot_ledi: 'DIRECT HIT!', rot_escapa: 'GET OUT!',
     rot_larga: 'WAY LONG!', rot_fallaste: 'YOU MISSED!',
     rot_erraste: 'MISSED IT!', bl_trabada: 'BOMB JAMMED',

@@ -20,6 +20,7 @@ import {
   TANQUE_INTERNO_KM, TANQUE_EXTRA_KM, TANQUE_LLENO_FRAC, ZONAS_GASTO, RAS_GASTO_F,
   ARRASTRE_LIMPIO, ARRASTRE_BOMBA, ARRASTRE_TANQUE, VEL_ARRASTRE_EXP, VEL_PESO_EXP,
   PESO_AVION_KG, PESO_TANQUE_VACIO_KG, PESO_NAFTA_KG_KM, PESO_BOMBA_KG, TQ_BUQUE, TQ_DANO_VACIO, TQ_AIRE, TQ_EXPLOSIVOS,
+  LITROS_INTERNO, LITROS_TANQUE,
 } from '../data/tuning.js';
 import { tanquesDe, bombasDe, cargaDe, CARGA_BASE } from '../data/cargas.js';
 
@@ -63,6 +64,19 @@ export const proximoPilon = t => { const p = t.pilones || []; return p.includes(
 
 /** Todo lo que queda, externos mas interno, en km de crucero. */
 export const kmQuedan = t => t.tanques.reduce((s, k) => s + k, 0) + t.interno;
+
+// LOS LITROS (29/11, el autor: "el reloj de nafta dice 2136km, prefiero litros"): solo para MOSTRAR. Cada tanque se
+// convierte por la fraccion que le queda, con la capacidad en litros del avion `key` (data/tuning.js LITROS_*).
+/** Los litros del tanque interno y de cada externo del avion `key`. */
+export const litrosInterno = key => LITROS_INTERNO[key] || LITROS_INTERNO.def;
+export const litrosTanque = key => LITROS_TANQUE[key] || LITROS_TANQUE.def;
+/** Los km de un tanque EXTERNO pasados a litros (la nafta que se va al mar al soltarlo). */
+export const kmALitrosTanque = (km, key) => km / TANQUE_EXTRA_KM * litrosTanque(key);
+/** Todo lo que queda en el tanque `t`, en litros. Sin tanque armado, `fuel` (0-100) contra el interno. */
+export function litrosQuedan(t, key, fuel = 100) {
+  if (!t) return fuel / 100 * litrosInterno(key);
+  return t.interno / TANQUE_INTERNO_KM * litrosInterno(key) + t.tanques.reduce((s, k) => s + kmALitrosTanque(k, key), 0);
+}
 
 /** Gasta `km` del tanque y devuelve el tanque NUEVO.
  *

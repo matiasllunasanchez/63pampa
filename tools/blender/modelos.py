@@ -718,7 +718,8 @@ herc = hercules_bombardero        # la clave del juego (hornear_todo.py hornea p
 # clave (getattr), y el modulo los resuelve aca
 AVIONES_SECUNDARIAS = ('learjet', 'citation', 'merlin', 'mu2', 'aerostar', 'commander', 'guarani', 'pucara', 'mb339', 'neptune',
                        # (18/11: los helicopteros y los dos que faltaban de las islas)
-                       'chinook_faa', 'chinook_ej', 'uh1h', 'bell212', 'puma_ej', 'puma_pna', 'a109', 't34c', 'skyvan')
+                       'chinook_faa', 'chinook_ej', 'uh1h', 'bell212', 'puma_ej', 'puma_pna', 'a109', 't34c', 'skyvan',
+                       'canberra')   # (29/11: el Canberra, PROXIMAMENTE en el selector)
 def __getattr__(nombre):
     if nombre in AVIONES_SECUNDARIAS:
         import importlib.util, os

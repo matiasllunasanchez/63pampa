@@ -7,7 +7,10 @@
 // LOS PASOS (fase 2 del plan). Cada etapa es una lista de `pasos`, que corre systems/tutorial.js:
 //   dice     escena de TUT_SCENES (abajo): sus lineas se dicen UNA POR UNA con el mundo congelado
 //            (la pausa de las lecciones de M1: velo, foco y teclas). Maximo tres por paso.
-//   foco     zonas del HUD que quedan sin velo mientras se dicen (render/hud.js `zonaHud`)
+//   foco     zonas del HUD que quedan sin velo mientras se dicen (render/hud.js `zonaHud`) — y, mientras se practica, las
+//            que quedan al 100 % y mas grandes con el resto del tablero apagado (29/11, render/hud.js `focoPaso`;
+//            `focoPract` si la practica mira otra cosa)
+//   veda / piruetasOk  (de la ETAPA) los mandos que todavia no se enseñaron, apagados (game.js `tutVeda`, 29/11)
 //   teclas   filas de la tabla de CONTROLES (`ctrl<Nombre>`) que se muestran debajo
 //   sigue    lo que el jugador tiene que HACER despues, en orden; cada una con su `consigna` (el
 //            cartelito de arriba). Sin `sigue`, el paso es solo lo que se dice.
@@ -81,7 +84,8 @@ const ETAPA1 = [
   { dice: 'TUT1_HOLA' },
   // EL MANDO DIBUJADO (21/11, el autor: "antes de arrancar, mostrar el joystick para indicar cual es todo. O teclado"):
   // la lamina de render/mando.js encima del velo mientras se dice (`mando`), con el joystick o el teclado segun haya uno
-  { dice: 'TUT1_MANDO', mando: true },
+  // (29/11, el autor: "el joystick debe ir al FINAL de la etapa 1, no al inicio"): se mudo abajo, antes de TUT1_FIN, con su
+  // propia linea (TUT1_MANDOS: la de TUT1_MANDO decia "antes de salir")
   // EL DESPEGUE (fase 3): en la cabecera, la carrera con el gas (core/despegue.js)
   { dice: 'TUT1_DESPEGUE', foco: ['gas', 'vel'], teclas: ['Gas'],
     sigue: [{ despega: true, consigna: 'tutC_despega' }], remate: 'TUT1_DESPEGUE_OK' },
@@ -133,8 +137,15 @@ const ETAPA1 = [
   // rasante con olas —ahi se junto— y el poder viene despues de lavar el vidrio
   { dice: 'TUT1_SAL_JUNTA', sal: 0.7,
     sigue: [{ salSobre: 0.4, consigna: 'tutC_salJunta' }] },
-  { dice: 'TUT1_SAL', foco: ['alt'], teclas: ['Gas', 'Boost'],
-    sigue: [{ salBajo: 0.05, consigna: 'tutC_sal' }], remate: 'TUT1_SAL_OK' },
+  // (29/11, el autor: "la parte de la sal es confusa: quitá lo del gas y la postcombustion… armá una pirueta de SUBIR
+  // VERTICAL y luego BAJAR VERTICAL y enseñala ahi"): ya no se trepa a 480 m con el gas y el turbo — la pirueta lo
+  // hace. SUBIR VERTICAL es el TIRABUZON AL CIELO (data/moves.js `cielo`, desde la cobra) y cruza la nube; BAJAR
+  // VERTICAL, la BARRENA, que vuelve al mar. La nube lava mas rapido en el paso (`salRapido` apura la cuenta de
+  // systems/salitre.js), asi una pasada alcanza para dejar el vidrio limpio
+  { dice: 'TUT1_SAL', teclas: ['Cielo'], salRapido: 8,
+    sigue: [{ maniobra: 'cielo', consigna: 'tutC_cielo' }], remate: 'TUT1_SAL_OK' },
+  { dice: 'TUT1_SAL_BAJA', teclas: ['Barrena'], salRapido: 8,
+    sigue: [{ maniobra: 'barrena', consigna: 'tutC_barrena' }] },
   // (26/11, el autor: "la parte de la mecanica de rasante no se entiende y quiza deberia ser explicada en la etapa 1
   // cuando se vuela rasante"): vino de la etapa 2, pegado al vuelo rasante; sin el esquive con globos de despues
   // LOS PODERES (18/11, el autor: "falta explicar rasante, falta explicar momentum"): el RASANTE se muestra
@@ -151,6 +162,7 @@ const ETAPA1 = [
   // (27/11, el autor: "dice volá rasante para derretir el hielo pero nunca se congeló nada, así que ni lo pongamos en el
   // tutorial"): sin el paso del HIELO — las escenas TUT1_HIELO quedan sin usar
   { dice: 'TUT1_TABLERO', foco: ['vel', 'horizonte', 'alt', 'gas'] },
+  { dice: 'TUT1_MANDOS', mando: true },   // (29/11: el mando dibujado, al final — ver arriba)
   // (27/11, el autor: "esquivar olas o pajaros y deslizarte para los lados ya es al pedo: el jugador ya se deslizo, es
   // instinto"): sin el paso de ESQUIVAR — las escenas TUT1_ESQUIVAR quedan sin usar
   { dice: 'TUT1_FIN', foco: ['ruta'] },   // (27/11: sin el remate TUT1_FIN_OK — el Turco lo dice todo junto)
@@ -222,9 +234,11 @@ const ETAPA3 = [
   // (21/11, el autor: "para lanzarla, stick derecho para arriba y clic R3: eso tiene que explicar el tutorial")
   // (21/11, el autor: "la marca verde de buque debo mostrarla ahi"; "no tenes forma de medir segundos"): el foco va en
   // el SEMAFORO de la suelta (render/blanco.js), que dice cuando soltar sin contar nada
-  { dice: 'TUT3_BLANCO', cuando: { faltan: 0.35 }, foco: ['ruta'], teclas: ['Bomba'], demo: 'bomba',   // (27/11: la lamina del stick derecho)   // (25/11: sin semaforo — el foco, la barra de arriba)
+  // (29/11, el autor: "SOLTÁ LA BOMBA SOBRE EL BUQUE confunde: la bomba se suelta EXCLUSIVAMENTE con la mira"): la consigna
+  // es BOMBARDEÁ EL BUQUE con el casco y su mira titilando + el R3 (ctrlBombaBuque, render/glifos.js)
+  { dice: 'TUT3_BLANCO', cuando: { faltan: 0.35 }, foco: ['ruta'], teclas: ['BombaBuque'], demo: 'bomba', focoPract: ['alt'],   // (29/11: practicando, el altimetro —ponerse a su altura—, no la cinta)   // (27/11: la lamina del stick derecho)   // (25/11: sin semaforo — el foco, la barra de arriba)
     // (sin el altimetro en el foco: la caja va abajo y no tapa el semaforo)
-    sigue: [{ suelta: true, consigna: 'tutC_suelta' }, { pega: true, consigna: 'tutC_hunde' }] },
+    sigue: [{ suelta: true, consigna: 'tutC_bombardea' }, { pega: true, consigna: 'tutC_hunde' }] },
   // EL ESCAPE, APENAS PEGA LA BOMBA (21/11, el autor: "la explicacion del escape debe estar apenas entra la bomba: pausa y
   // explica, BIEN, AHORA ESCAPA RAPIDO DE LA ZONA. Sin cambio de clima ni tanta transicion"): game.js, en el tutorial,
   // saltea el video del viraje y escapa con una sola estrella
@@ -269,6 +283,9 @@ export const TUTORIAL_ETAPAS = [
     // (su propia fase: SOLO OLAS — sin pajaros ni nada mas en la primera etapa)
     fases: [{ tipo: 'rasante', hasta: 1, solo: ['ola'], bombs: 0, bidones: false }],
     cfg: P({ sky: 'dawn', terrain: 'sea' }), pasos: ETAPA1,
+    // LO QUE LA ETAPA 1 NO ENSEÑA, APAGADO (29/11, el autor: "dejar habilitados solo los botones que se usan ahi… el
+    // MOMENTUM no se explica en la etapa 1 y confunde"): game.js `tutVeda`. De las piruetas, solo las de la sal
+    veda: ['momentum', 'canon', 'secundaria', 'chafitas', 'chancha', 'piruetas'], piruetasOk: ['cobra', 'cielo', 'barrena'],
     // los consejos de la pantalla del final (screens.drawResults)
     consejos: { es: ['Rasante: a menos de 5 metros del agua, sin tocarla.', 'En PAUSA → CONTROLES están todos los botones.', 'Lo que sigue: ETAPA 2 · PELEAR.'],
       en: ['Rasante: under 5 meters above the sea, without touching it.', 'PAUSE → CONTROLS lists every button.', 'Next up: STAGE 2 · FIGHT.'] } },
@@ -372,7 +389,13 @@ const LISTA = [
   escena('TUT1_SAL',
     T(TURCO, 'turco_radio_preocupado', '¡Pará, ura! Mirá el vidrio: se te ha llenao de salitre.'),
     // (27/11: "explica eso, cortito")
-    T(PICHON, 'pichon_radio_explicando', 'Es la sal del mar. Atravesá una nube: el agua la lava.')),
+    T(PICHON, 'pichon_radio_explicando', 'Es la sal del mar. Atravesá una nube: el agua la lava.'),
+    // (29/11: la pirueta vertical que la cruza)
+    T(PICHON, 'pichon_radio_explicando', 'Subí vertical: la pirueta te lleva derecho a través de la nube.')),
+  escena('TUT1_SAL_BAJA',
+    T(TURCO, 'turco_radio_aprueba', 'Limpito el vidrio, ura. Ahora bajá vertical, que acá arriba te ven.')),
+  escena('TUT1_MANDOS',
+    T(PICHON, 'pichon_radio_explicando', 'Estos son todos tus mandos. Si te olvidás de alguno, están en la pausa.')),
   escena('TUT1_SAL_OK', T(PICHON, 'pichon_radio_sonrisa', 'Ahora sí. Volvé a rasante, que a esa altura el radar enemigo ya te vió.')),
   escena('TUT1_HIELO',
     T(TURCO, 'turco_radio_preocupado', '¿Notás pesado al avión? El frío y las nubes te generan hielo en las alas. Prestá atención a la temperatura cada tanto.'),

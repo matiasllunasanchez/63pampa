@@ -39,52 +39,92 @@ def _cuna(nombre, raiz, mat, x0, x1, z_popa, z_proa, y, alto):
     return M._obj(nombre, me, raiz, mat)
 
 
+def m_cubierta():
+    """La altura de la cubierta de vuelo del Invincible (la que usa la lamina para posar los Harrier)."""
+    return (12.0 + 0.2 + 2.4) * K_M
+
+
 def invincible(T, K):
+    """(29/11/2026, el autor: "hacelo mas fiel"). Rehecho con las MEDIDAS del R05 y por metros desde la proa
+    (`b`): la isla era una caja baja con dos tazas encima; el Invincible se reconoce por la ISLA ALTA Y
+    ESCALONADA —el puente adelante, las dos chimeneas ANCHAS de tope cortado en bisel, el palo mayor cerrado
+    con el 992 entre ellas y el 909 en cada punta—, la cubierta corrida a BABOR que deja a estribor de proa
+    el CASTILLO con el Sea Dart en su pozo, la RAMPA de 7° que arranca a 1/5 de la eslora, y la popa con la
+    cubierta de vuelo volada sobre el alcazar abierto."""
     raiz = B._raiz(T, 'Invincible')
     mat = K['mat_cel']('gris', '#646e75')
     m = lambda x: x * K_M
-    franco, manga = m(12.5), m(27.5)
-    # EL CASCO, sin obra viva (fondo en la flotacion: la arista de abajo es la linea de agua)
-    B.casco(raiz, mat, L, manga, franco, 0.05, 0.015, arrufo=0.05, fondo=0.0)
-    # LA CUBIERTA DE VUELO: corrida, gruesa, corrida a BABOR (la cubierta del Invincible es asimetrica)
-    yc = franco + 0.02
-    caja('cubierta', (-m(2.5), yc + m(1.0), L * 0.06), (m(33.0), m(2.0), L * 0.80), raiz, mat)
-    # LA RAMPA DE SALTO (7°): a babor, en la proa, de 0,13 L de largo
-    zr0, zr1 = -L * 0.34, -L * 0.47
-    _cuna('rampa', raiz, mat, -m(17.5), -m(2.0), zr0, zr1, yc + m(2.0), math.tan(math.radians(9)) * (zr0 - zr1))
-    caja('rampa_base', (-m(9.75), yc + m(1.0), (zr0 + zr1) / 2), (m(15.5), m(2.0), zr0 - zr1), raiz, mat)
-    # EL CASTILLO DE PROA a estribor, un piso mas abajo, con el SEA DART: la base y los dos brazos
-    zd = -L * 0.415
-    caja('sd_base', (m(5.5), franco + m(1.2), zd), (m(5.0), m(2.4), m(6.0)), raiz, mat)
-    caja('sd_torre', (m(5.5), franco + m(3.0), zd + m(0.5)), (m(3.2), m(1.6), m(3.4)), raiz, mat)
+    zb = lambda b: m(b - 104.5)                 # metros desde la proa -> z (proa hacia -z)
+    franco, manga = m(12.0), m(27.5)
+    # EL CASCO: roda lanzada y abanico fuerte en la proa (el castillo es ancho), espejo de popa recto
+    B.casco(raiz, mat, L, manga, franco, 0.07, 0.012, arrufo=0.06, fondo=0.0)
+    yd = franco + m(0.2)                        # la cubierta del castillo (la del casco)
+    ycv = yd + m(2.4)                           # la CUBIERTA DE VUELO: un entrepuente mas arriba
+    xc = -m(2.6)                                # corrida a babor
+    ancho = m(31.9)
+    # la cubierta de vuelo, de la rampa a la popa: VOLADA sobre el espejo (el alcazar queda abajo, abierto)
+    b0, b1 = 44.0, 207.0
+    caja('cubierta', (xc, ycv - m(1.2), (zb(b0) + zb(b1)) / 2), (ancho, m(2.4), zb(b1) - zb(b0)), raiz, mat)
+    # el ALCAZAR: el hueco bajo la cubierta en la popa, un escalon hacia adentro
+    caja('alcazar_techo', (xc, ycv - m(2.4) - m(0.3), zb(200.5)), (ancho * 0.86, m(0.6), m(9.0)), raiz, mat)
+    # LA RAMPA DE SALTO (7° en 1982): a BABOR, de b 16 a b 44, sobre su base
+    xr0, xr1 = xc - ancho / 2, xc - ancho / 2 + m(14.0)
+    caja('rampa_base', ((xr0 + xr1) / 2, ycv - m(1.2), (zb(16) + zb(44)) / 2), (xr1 - xr0, m(2.4), zb(44) - zb(16)), raiz, mat)
+    _cuna('rampa', raiz, mat, xr0, xr1, zb(44), zb(16), ycv, math.tan(math.radians(7)) * m(28))
+    # LA CUBIERTA ANGOSTA que une la rampa con la de vuelo por estribor (el borde del pozo del Sea Dart)
+    caja('pozo_borde', (xr1 + m(3.0), ycv - m(1.2), zb(40)), (m(6.0), m(2.4), m(8.0)), raiz, mat)
+    # EL SEA DART (GWS 30) en el CASTILLO, a estribor de la rampa: el lanzador doble sobre su pedestal, con
+    # los dos brazos apuntando a proa, y la escotilla del pañol detras
+    xd, bd = m(6.5), 27.0
+    caja('sd_pozo', (xd, yd + m(0.4), zb(bd + 4)), (m(9.0), m(0.8), m(9.0)), raiz, mat)
+    caja('sd_pedestal', (xd, yd + m(1.6), zb(bd)), (m(3.4), m(2.4), m(3.4)), raiz, mat)
+    caja('sd_torre', (xd, yd + m(3.4), zb(bd)), (m(4.4), m(1.4), m(3.0)), raiz, mat)
     for sg in (-1, 1):
-        mi = loft('sea_dart', [(0, m(0.35), m(0.35), 0), (-m(1.0), m(0.45), m(0.45), 0), (-m(5.2), m(0.45), m(0.45), 0),
-                               (-m(6.2), m(0.05), m(0.05), 0)], raiz, mat, n=8, cerrar=(True, True))
-        mi.rotation_euler = (math.radians(22), 0, 0)
-        mi.location = (m(5.5) + sg * m(1.1), franco + m(4.4), zd + m(1.6))
-    # LA ISLA, a estribor, LARGA: dos pisos corridos y el puente adelante
-    ix = m(10.5)
-    zi0, zi1 = -L * 0.12, L * 0.23
-    caja('isla1', (ix, yc + m(2.0) + m(4.0), (zi0 + zi1) / 2), (m(6.0), m(8.0), zi1 - zi0), raiz, mat)
-    caja('isla2', (ix, yc + m(2.0) + m(8.0) + m(3.5), (zi0 + zi1) / 2 + m(3.0)), (m(5.0), m(7.0), (zi1 - zi0) * 0.78), raiz, mat)
-    caja('puente', (ix, yc + m(2.0) + m(15.0) + m(1.8), zi0 + m(9.0)), (m(4.6), m(3.6), m(12.0)), raiz, mat)
-    ytope = yc + m(2.0) + m(15.0)
-    # LAS DOS CHIMENEAS: grandes, ovaladas, apenas echadas a popa
-    for zc, alto in ((-L * 0.015, m(10.0)), (L * 0.165, m(9.0))):
-        B.columna('chimenea', raiz, mat, ix, zc, [(ytope - m(2.0), m(3.0), m(6.0)), (ytope + alto * 0.8, m(2.8), m(5.6)),
-                                                   (ytope + alto, m(2.6), m(5.2))], inclina=0.10)
-    # EL PALO DE PROA (radar 1022: la "pantalla" de traves) y el PALO MAYOR entre las chimeneas (992)
-    zp = -L * 0.075
-    caja('palo_proa', (ix, ytope + m(6.0), zp), (m(1.2), m(12.0), m(1.2)), raiz, mat)
-    caja('radar1022', (ix, ytope + m(13.0), zp), (m(1.0), m(3.0), m(8.0)), raiz, mat)
-    zm = L * 0.075
-    caja('palo_mayor', (ix, ytope + m(7.5), zm), (m(1.2), m(15.0), m(1.2)), raiz, mat)
-    caja('cruceta', (ix, ytope + m(12.0), zm), (m(7.0), m(0.6), m(0.8)), raiz, mat)
-    caja('radar992', (ix, ytope + m(15.8), zm), (m(1.0), m(2.2), m(5.0)), raiz, mat)
-    # LOS DOMOS DEL 909, uno en cada punta de la isla
-    for z, y in ((zi0 + m(3.0), ytope + m(4.0)), (zi1 - m(5.0), yc + m(2.0) + m(15.0) + m(2.5))):
-        caja('base909', (ix, y - m(2.2), z), (m(2.6), m(2.6), m(2.6)), raiz, mat)
-        elipsoide('radomo909', (ix, y, z), (m(2.4), m(2.4), m(2.4)), raiz, mat, seg=16, anillos=10)
+        mi = loft('sea_dart', [(0, m(0.35), m(0.35), 0), (-m(1.2), m(0.42), m(0.42), 0), (-m(5.6), m(0.42), m(0.42), 0),
+                               (-m(6.6), m(0.04), m(0.04), 0)], raiz, mat, n=8, cerrar=(True, True))
+        mi.rotation_euler = (math.radians(18), 0, 0)
+        mi.location = (xd + sg * m(1.3), yd + m(4.6), zb(bd) + m(1.2))
+    # LA ISLA, sobre la banda de estribor (b 72 a 148): un zocalo corrido de dos pisos y encima los bloques
+    ix, iw = xc + ancho / 2 - m(4.2), m(7.6)
+    def bloque(nombre, b_a, b_b, y_a, y_b, w=iw, dx=0.0):
+        caja(nombre, (ix + dx, ycv + m((y_a + y_b) / 2), (zb(b_a) + zb(b_b)) / 2), (w, m(y_b - y_a), zb(b_b) - zb(b_a)), raiz, mat)
+    bloque('zocalo', 72, 148, 0, 6.0)
+    # EL PUENTE: tres pisos mas arriba, con la banda de ventanas (un escalon) y los ALEROS a los costados
+    bloque('puente1', 72, 92, 6.0, 10.5)
+    bloque('puente2', 73.5, 90, 10.5, 14.0, w=iw * 0.92)
+    bloque('ventanas', 73.0, 74.0, 11.6, 13.0, w=iw * 0.94)
+    bloque('aleros', 76, 81, 10.5, 11.3, w=iw * 1.55)
+    bloque('techo_puente', 75, 88, 14.0, 15.2, w=iw * 0.7)
+    # el bloque entre chimeneas (el pie del palo mayor) y el de popa (el 909 de atras)
+    bloque('medio', 105, 123, 6.0, 11.0, w=iw * 0.9)
+    bloque('popa_isla', 134, 148, 6.0, 10.0, w=iw * 0.85)
+    # LAS CHIMENEAS: ANCHAS (casi toda la isla), altas, con el tope CORTADO EN BISEL hacia popa — la de proa
+    # mas grande. Cuerpo recto y un sombrerete que cae hacia atras
+    for b_c, largo, alto in ((98.0, 12.0, 23.0), (128.5, 10.0, 21.0)):
+        zc = zb(b_c)
+        B.columna('chimenea', raiz, mat, ix, zc, [(ycv + m(5.5), iw * 0.47, m(largo / 2)), (ycv + m(alto - 2.5), iw * 0.45, m(largo / 2 * 0.95)),
+                                                   (ycv + m(alto), iw * 0.43, m(largo / 2 * 0.9))], expo=4.0, inclina=0.0)
+        # el bisel: una cuña sobre el tope, alta adelante y que baja hacia popa
+        _cuna('bisel', raiz, mat, ix - iw * 0.43, ix + iw * 0.43, zc + m(largo / 2 * 0.9), zc - m(largo / 2 * 0.9), ycv + m(alto), m(2.6))
+        caja('boca', (ix, ycv + m(alto) + m(2.6) - m(0.3), zc - m(largo / 2 * 0.9) + m(1.2)), (iw * 0.6, m(0.6), m(2.0)), raiz, mat)
+    # EL PALO DE PROA sobre el puente: el trinquete en reticulado (cuatro patas) con el RADAR 1022 de traves
+    zp = zb(86.0)
+    for dx, dz in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
+        caja('pata', (ix + dx * m(1.1), ycv + m(19.0), zp + dz * m(1.1)), (m(0.4), m(8.0), m(0.4)), raiz, mat)
+    caja('cofa', (ix, ycv + m(23.2), zp), (m(3.4), m(0.5), m(3.4)), raiz, mat)
+    caja('radar1022', (ix, ycv + m(25.2), zp), (m(0.6), m(3.4), m(8.5)), raiz, mat)
+    # EL PALO MAYOR: una torre CERRADA y afinada entre las chimeneas, con el 992 arriba y su cruceta
+    zm = zb(114.0)
+    B.columna('palo_mayor', raiz, mat, ix, zm, [(ycv + m(11.0), m(1.9), m(1.9)), (ycv + m(27.0), m(0.9), m(0.9))], expo=4.0)
+    caja('cruceta', (ix, ycv + m(24.0), zm), (m(7.5), m(0.5), m(0.7)), raiz, mat)
+    caja('radar992', (ix, ycv + m(28.6), zm), (m(0.7), m(2.6), m(5.4)), raiz, mat)
+    # LOS DOMOS DEL 909: uno sobre el puente, adelante, y otro al final de la isla
+    for b_r, y in ((80.5, 15.2), (142.0, 10.0)):
+        caja('base909', (ix, ycv + m(y + 1.0), zb(b_r)), (m(3.0), m(2.0), m(3.0)), raiz, mat)
+        elipsoide('radomo909', (ix, ycv + m(y + 3.4), zb(b_r)), (m(2.6), m(2.6), m(2.6)), raiz, mat, seg=16, anillos=10)
+    # LOS BOTES de estribor colgados al costado del zocalo (dan escala)
+    for b_l in (100.0, 116.0, 132.0):
+        caja('bote', (xc + ancho / 2 + m(0.9), ycv - m(1.6), zb(b_l)), (m(1.8), m(1.4), m(8.0)), raiz, mat)
     return raiz
 
 

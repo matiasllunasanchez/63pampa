@@ -871,7 +871,7 @@ function pantallaVieja(t, sinRadar = false) {
   ctx.restore();
 }
 
-const TARJ = { x: 18, cap: 21, titulo: 30, tituloRot: 38, renglon: 20, wrap: 25, rojo: '#d63a2c', fosforo: '#5ef58a', brillo: 'rgba(94, 245, 138, 0.55)' };
+const TARJ = { x: 18, cap: 21, titulo: 30, tituloRot: 38, tituloFs: 18, rojo: '#d63a2c', fosforo: '#5ef58a', brillo: 'rgba(94, 245, 138, 0.55)' };
 // LA LAMINA DE LA LINEA (23/11, data/libro_vuelo.js `tarjeta`): el dibujo de linea en fosforo verde de lo que dice el
 // renglon —el avion, el misil, el buque, el mapa—, a la derecha del texto. SE DIBUJA MIENTRAS SE TIPEA: una barrida de
 // izquierda a derecha con un borde mas brillante (el haz), titila apenas como la letra, lleva las lineas de barrido
@@ -935,6 +935,25 @@ function drawLamina(ln, d, yTop) {
   }
   ctx.restore();
 }
+// EL SCROLL DE LA TARJETA (29/11, el autor: "los textos nunca deben pisar los botones de ANTERIOR y SIGUIENTE; si el
+// texto no entra, scroll hacia abajo"). TARJ_PISO: la base del ultimo renglon visible, arriba de los controles (y 155)
+// y de los puntitos (y 158). `t` = el ultimo cuadro en que se dibujo una tarjeta: el scroll solo vale con una en pantalla
+const TARJ_PISO = 150;
+const TSCROLL = { clave: null, off: 0, max: 0, manual: false, t: -1e9 };
+/** La base (y) de cada renglon tipeado, con los mismos pasos que el dibujo: medio renglon el blanco, 8 la cabeza, 11 el resto. */
+export function tarjetaRenglones(wrap, nCab, y0) {
+  const ys = [];
+  for (let i = 0, y = y0; i < wrap.length; y += wrap[i] === '' ? 5 : i < nCab ? 8 : 11, i++) ys.push(y);
+  return ys;
+}
+/** Corre el texto de la tarjeta `dy` px (de diseño; + = hacia abajo). false si no hay tarjeta que scrollear: la tecla
+ *  sigue su camino de siempre. Llegar al fondo devuelve el seguimiento del cursor. */
+export function tarjetaScroll(dy) {
+  if (performance.now() - TSCROLL.t > 250 || TSCROLL.max <= 0) return false;
+  TSCROLL.off = Math.max(0, Math.min(TSCROLL.max, TSCROLL.off + dy));
+  TSCROLL.manual = TSCROLL.off < TSCROLL.max - 0.5;
+  return true;
+}
 function drawTarjeta(w, d, sc, ln) {
   pantallaVieja(w.t || 0, !!(ln && (ln.lamina || ln.subtitulo)));   // (el radar decorativo no, si la hoja es de texto largo)
   ctx.textAlign = 'left';
@@ -948,18 +967,22 @@ function drawTarjeta(w, d, sc, ln) {
     ctx.font = 'bold 6px monospace'; ctx.fillStyle = '#7d8f97';
     ctx.fillText(rot, TARJ.x, TARJ.cap);
   }
-  const renglones = wrapChars(String(sc.titulo), TARJ.wrap);
+  // EL TITULO EN UNA SOLA LINEA (29/11, el autor: "el titulo de la mision ocupa dos lineas y empuja el texto hacia
+  // abajo"): ya no se parte en renglones — la letra se achica sola hasta que el titulo entra en el ancho de la tarjeta
+  // (18 px el que entra; «RESCATE ARA GENERAL BELGRANO» baja a ~17). Sin rotulo arriba, deja libre la esquina del EN LINEA
+  const titulo = String(sc.titulo);
+  ctx.font = `bold ${TARJ.tituloFs}px monospace`;
+  const anchoTit = W - TARJ.x * 2 - (rot ? 0 : 16), wTit = ctx.measureText(titulo).width;
+  const fsTit = wTit > anchoTit ? Math.floor(TARJ.tituloFs * anchoTit / wTit * 10) / 10 : TARJ.tituloFs;
   let quedan = palabrasVisibles();
-  ctx.font = 'bold 18px monospace'; ctx.fillStyle = TARJ.rojo;
-  renglones.forEach((r, i) => {
-    let x = TARJ.x;
-    for (const pal of r.split(' ')) {
-      if (quedan-- <= 0) return;
-      ctx.fillText(pal, x, yTit + i * TARJ.renglon);
-      x += ctx.measureText(pal + ' ').width;
-    }
-  });
-  const yRaya = yTit + (renglones.length - 1) * TARJ.renglon + 10;
+  ctx.font = `bold ${fsTit}px monospace`; ctx.fillStyle = TARJ.rojo;
+  let xTit = TARJ.x;
+  for (const pal of titulo.split(/\s+/).filter(Boolean)) {
+    if (quedan-- <= 0) break;
+    ctx.fillText(pal, xTit, yTit);
+    xTit += ctx.measureText(pal + ' ').width;
+  }
+  const yRaya = yTit + 10;
   if (palabrasVisibles() > 0) px(TARJ.x, yRaya, W - TARJ.x * 2, 1, '#5a2a26');
   // LA LINEA, tipeada y EN FOSFORO VERDE (autor, 16/10: "letra verde? y mas computadora vieja?"):
   // la de un monitor monocromo de los 80 — verde, con el resplandor del fosforo alrededor de cada
@@ -979,12 +1002,30 @@ function drawTarjeta(w, d, sc, ln) {
   // el resplandor NO escala con la transformacion: se da en px del buffer (U*SC = 3 por px de diseño)
   ctx.shadowColor = TARJ.brillo; ctx.shadowBlur = 7;
   ctx.globalAlpha = 0.9 + Math.random() * 0.1;
+  // EL TEXTO NUNCA PISA ANTERIOR / SIGUIENTE (29/11, el autor: "los textos nunca deben pisar los botones; si no entra,
+  // scroll hacia abajo"): el bloque se recorta en TARJ_PISO —arriba de los controles y de los puntitos— y, si es mas
+  // largo, se corre (TSCROLL): mientras se tipea sigue al cursor; despues lo mueven la rueda, ↑ ↓ y el stick
+  // (tarjetaScroll, desde core/input.js), y ▲ ▼ titilan del lado que queda texto
+  const nCab = (ln && ln.nCabeza) || 0, FUENTE = ctx.font;
+  const ys = tarjetaRenglones(d.wrap, nCab, yText);
+  const yUlt = ys.length ? ys[ys.length - 1] : yText;
+  const clave = (sc.id || sc.titulo) + '#' + d.si + '#' + d.li;
+  if (TSCROLL.clave !== clave) { TSCROLL.clave = clave; TSCROLL.off = 0; TSCROLL.manual = false; }
+  TSCROLL.max = Math.max(0, yUlt + 2 - TARJ_PISO); TSCROLL.t = performance.now();
+  // el renglon que se esta tipeando (o el ultimo)
+  let iCur = 0;
+  for (let i = 0, left = d.typed; i < d.wrap.length && left > 0; i++) { iCur = i; left -= d.wrap[i].length + 1; }
+  if (!TSCROLL.manual) TSCROLL.off = Math.max(0, Math.min(TSCROLL.max, (ys[iCur] || yText) + 2 - TARJ_PISO));
+  TSCROLL.off = Math.max(0, Math.min(TSCROLL.max, TSCROLL.off));
+  const off = TSCROLL.off, yTope = yText - 8;
+  ctx.save();
+  ctx.beginPath(); ctx.rect(0, yTope, W, TARJ_PISO + 3 - yTope); ctx.clip();
   let left = d.typed, curX = TARJ.x, curY = yText, yFin = yText;
   // (el renglon en blanco de un '\n\n' separa los parrafos con MEDIO renglon: entero, el texto se salia por abajo)
   // LA CABEZA (`ln.nCabeza`, data/libro_vuelo.js `hoyCtx`): la fecha y debajo el lugar, tipeados primero, chicos y finos
-  const nCab = (ln && ln.nCabeza) || 0, FUENTE = ctx.font;
-  for (let i = 0, y = yText; i < d.wrap.length; y += d.wrap[i] === '' ? 5 : i < nCab ? 8 : 11, i++) {
+  for (let i = 0; i < d.wrap.length; i++) {
     if (left <= 0) break;
+    const y = ys[i] - off;
     const shown = d.wrap[i].slice(0, left);
     left -= d.wrap[i].length + 1;
     if (!shown) continue;
@@ -1003,8 +1044,22 @@ function drawTarjeta(w, d, sc, ln) {
   // las lineas de barrido del monitor, solo sobre el bloque de texto: una raya oscura fina por px
   if (d.typed > 0) {
     ctx.globalAlpha = 0.35; ctx.fillStyle = '#000';
-    for (let y = yText - 8; y < yFin + 3; y += 1) ctx.fillRect(TARJ.x - 2, y, W - TARJ.x * 2 + 4, 1 / 3);
+    for (let y = yTope; y < Math.min(yFin + 3, TARJ_PISO + 3); y += 1) ctx.fillRect(TARJ.x - 2, y, W - TARJ.x * 2 + 4, 1 / 3);
     ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+  // ▲ ▼: hay mas texto arriba / abajo. Contra el borde derecho de la columna de texto (antes de la lamina, si hay)
+  if (TSCROLL.max > 0 && d.typed > 0) {
+    const xF = ln && ln.lamina ? W - TARJ.x - LAM_ESC - LAM.w - 9 : W - 14, prende = (d.seqT % 0.8) < 0.55;
+    ctx.save(); ctx.fillStyle = TARJ.fosforo; ctx.shadowColor = TARJ.brillo; ctx.shadowBlur = 4;
+    const flecha = (y, dir) => { ctx.beginPath(); ctx.moveTo(xF - 3, y); ctx.lineTo(xF + 3, y); ctx.lineTo(xF, y + dir * 3.5); ctx.closePath(); ctx.fill(); };
+    if (off > 0.5) { ctx.globalAlpha = prende ? 0.9 : 0.45; flecha(yTope + 4, -1); }
+    if (off < TSCROLL.max - 0.5) { ctx.globalAlpha = prende ? 0.9 : 0.45; flecha(TARJ_PISO - 1, 1); }
+    // la guia: una raya fina con el tramo que se esta viendo
+    const alto = TARJ_PISO - 6 - (yTope + 8), vista = (TARJ_PISO + 3 - yTope) / (TARJ_PISO + 3 - yTope + TSCROLL.max);
+    ctx.shadowBlur = 0; ctx.globalAlpha = 0.18; ctx.fillRect(xF - 0.25, yTope + 8, 0.5, alto);
+    ctx.globalAlpha = 0.6; ctx.fillRect(xF - 0.5, yTope + 8 + (alto * (1 - vista)) * (off / TSCROLL.max), 1, alto * vista);
+    ctx.restore();
   }
   if (ln && ln.lamina) drawLamina(ln, d, yText0 - 6);
   const last = d.si + 1 >= d.seq.length && d.li + 1 >= ((sc.lineas || []).length);

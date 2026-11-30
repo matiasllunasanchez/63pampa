@@ -126,7 +126,7 @@ async function volar(k) {
       await sostener('alt', s.alt < 4 && !s.tren ? null : (Date.now() % 900) < 350 ? 'W' : null);
       await sleep(60); continue;
     }
-    if (clave === 'tutC_suelta' || clave === 'tutC_hunde') {
+    if (clave === 'tutC_suelta' || clave === 'tutC_bombardea' || clave === 'tutC_hunde') {
       // LA SUELTA: a la altura de la banda verde (la flecha del blanco dice si subir o bajar), en la linea
       // del buque, y la bomba cuando esta en verde
       const bl = s.bl;
@@ -177,6 +177,11 @@ async function volar(k) {
     if (clave === 'tutC_chafitas') await tap('H', 400);   // (21/11: el paso de las chafitas)
     if (clave === 'tutC_tonel') { await sostener('lado', null); await tap('Left', 70); await tap('Left', 70); await tap('Left', 600); }
     if (clave === 'tutC_salJunta') await sostener('alt', s.alt < 2.5 ? 'W' : null);   // (22/11) juntar sal al ras
+    // (29/11) LA SAL SE LAVA CON LA PIRUETA VERTICAL: subir (el tirabuzon al cielo) y bajar (la barrena), por la sonda
+    else if (clave === 'tutC_cielo' || clave === 'tutC_barrena') {
+      await sostener('alt', null);
+      if (volar.mvClave !== clave || Date.now() - (volar.mvT || 0) > 8000) { volar.mvClave = clave; volar.mvT = Date.now(); await js(`window.__mv('${clave === 'tutC_cielo' ? 'cielo' : 'barrena'}')`); }
+    }
     else if (clave === 'tutC_sal' || clave === 'tutC_hielo') await sostener('alt', s.alt < 485 ? 'W' : null);   // adentro de la nube (ALTO.NUBES 480)
     else if (clave === 'tutC_subi' || clave === 'tutC_radarSube') await sostener('alt', 'W');
     else if (clave === 'tutC_baja' || clave === 'tutC_radarBaja') await sostener('alt', 'S');

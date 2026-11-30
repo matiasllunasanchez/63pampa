@@ -38,6 +38,7 @@ import { alMando, filaOk, filaDeVidas } from '../core/squad.js';
 import { pilotName, planeName } from '../systems/squad.js';
 import { active as tempoActive, meterVal as tempoMeter } from '../systems/tempo.js';
 import { meterVal as chMeter, gastada as chGastada, snapshot as chSnap } from '../systems/chancha.js';
+import { litrosQuedan } from '../core/nafta.js';
 import { attitude } from '../core/horizon.js';
 import { retrato, silueta } from './retratos.js';
 import { icono, iconoEn, tonos } from './iconos.js';
@@ -955,6 +956,43 @@ export function zonaHud(id) {
   if (id === 'radar') return cajaZona;
   if (id === 'radarP') return cajaRadarP;   // (21/11, el autor: "no se explican que el indicador es la zona de radar")
   return null;
+}
+
+/** EL FOCO DEL PASO (29/11, el autor: "cuando el tutorial habla de un indicador o se prueba algo que requiere mirarlo,
+ *  resaltarlo constantemente: bajar la opacidad del resto de los indicadores del tablero y dejar los usados al 100% y un
+ *  poco mas grandes, mientras dure ese paso"). Va DESPUES de drawHUD, con el ctx en la grilla de diseño: oscurece las
+ *  placas de este cuadro (placasHud) que no son del foco y vuelve a pintar las del foco agrandadas, copiando el canvas.
+ *  `ids` son nombres de zonaHud; `t` (s) hace latir el borde. Sin ids, no hace nada. */
+const FOCO_GRANDE = 1.16, FOCO_VELO = 'rgba(4, 7, 9, 0.62)';
+const FOCO_TODOS = ['salud', 'nafta', 'mach', 'vel', 'horizonte', 'alt', 'gas', 'chancha', 'canon', 'rack', 'temp'];
+export function focoPaso(ids, t = 0) {
+  if (!ids || !ids.length) return;
+  const zf = ids.map(zonaHud).filter(Boolean);
+  if (!zf.length) return;
+  const toca = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+  const delFoco = c => zf.some(z => toca(c, z) > 0.4 * c.w * c.h);
+  // EN CABINA los relojes no tienen placa (van hundidos en el tablero): ahi el resto son sus huecos
+  const resto = (enCabina() ? FOCO_TODOS.filter(id => !ids.includes(id)).map(zonaHud).filter(Boolean) : placasHud()).filter(c => !delFoco(c));
+  ctx.save();
+  ctx.fillStyle = FOCO_VELO;
+  for (const c of resto) {
+    if (c.redondo) { ctx.beginPath(); ctx.arc(c.x + c.w / 2, c.y + c.h / 2, c.w / 2 + 0.5, 0, Math.PI * 2); ctx.fill(); }
+    else ctx.fillRect(c.x, c.y, c.w, c.h);
+  }
+  // los del foco, un poco mas grandes: la misma imagen del cuadro, agrandada desde su borde de afuera (los de abajo crecen
+  // para arriba, los de arriba para abajo: nunca se salen de la pantalla)
+  const m = ctx.getTransform();
+  for (const z of zf) {
+    const sx = m.a * z.x + m.e, sy = m.d * z.y + m.f, sw = m.a * z.w, sh = m.d * z.h;
+    const dw = sw * FOCO_GRANDE, dh = sh * FOCO_GRANDE, abajo = z.y > H / 2;
+    const dx = sx - (dw - sw) / 2, dy = abajo ? sy - (dh - sh) : sy;
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+    try { ctx.drawImage(ctx.canvas, sx, sy, sw, sh, dx, dy, dw, dh); } catch (e) { }
+    ctx.globalAlpha = 0.55 + 0.45 * Math.sin(t * 5); ctx.strokeStyle = P.accent; ctx.lineWidth = m.a * 0.7;
+    ctx.strokeRect(dx, dy, dw, dh);
+    ctx.restore();
+  }
+  ctx.restore();
 }
 
 /** Barra con marco, bisel y muescas cada 25%. El relleno pierde el ultimo pixel del marco.
@@ -2393,8 +2431,10 @@ function avisoApilado(id, txt, col = P.warn, dur = AVISO_T) {
   avisoCaja(id, txt, col, dur);
 }
 /** Un cartel SOSTENIDO: aparece mientras `on`, y baja al apagarse. Se llama cada cuadro. */
-function avisoSostenido(id, on, txt, col = P.warn, base) {
+// `enVivo` (29/11, la cuenta de la Chancha): el texto cambia solo (un numero que baja) sin que el cartel vuelva a entrar
+function avisoSostenido(id, on, txt, col = P.warn, base, enVivo = false) {
   const a = avisos[id];
+  if (on && enVivo && a && a.sost && a.txt !== txt) { a.txt = txt; return; }
   if (on) { if (!a || !a.sost || a.txt !== txt) avisos[id] = { txt, col, t0: avisoReloj(), hasta: Infinity, sost: true, ...(base ? { base, nivel: 1 } : {}) }; }
   else if (a && a.sost) { a.sost = false; a.hasta = avisoReloj() - a.t0; }
 }
@@ -2732,6 +2772,8 @@ export function anchoSquad() {
 // FUERA DE LA CABINA, UNA GOTITA ADENTRO DE LA NAFTA (21/11, el autor: "achicarlo mas… ponerlo dentro del contador
 // de combustible arriba a la derecha como un circulo con gotita gris que pasa a verde cuando se puede pedir")
 const CH_NAFTA = { x: X_NAFTA + CUADRO - 5, y: CUADROS_Y + 5, r: 3.5 };
+// …y mientras CUENTA LA LLEGADA (29/11), un poco mas grande para que entren dos cifras: el mismo centro de la esquina
+const CH_NAFTA_CUENTA = { x: CH_NAFTA.x - 1, y: CH_NAFTA.y + 1, r: 4.75 };
 /** La gotita de nafta (punta arriba, panza abajo) centrada en (cx, cy), a escala `e`. */
 function gotaEn(cx, cy, col, e = 1) {
   ctx.save(); ctx.translate(cx, cy); ctx.scale(e, e);
@@ -2743,8 +2785,8 @@ function gotaEn(cx, cy, col, e = 1) {
   ctx.quadraticCurveTo(-1.6, -0.1, 0, -2.2);
   ctx.fill(); ctx.restore();
 }
-function chanchaGota(f, col, lista) {
-  const { x: cx, y: cy, r: R } = CH_NAFTA;
+function chanchaGota(f, col, lista, num) {
+  const { x: cx, y: cy, r: R } = num != null ? CH_NAFTA_CUENTA : CH_NAFTA;
   ctx.save();
   ctx.globalAlpha = 0.8; ctx.fillStyle = '#0a0e11'; ctx.beginPath(); ctx.arc(cx, cy, R + 1, 0, Math.PI * 2); ctx.fill();
   ctx.globalAlpha = 0.4; ctx.lineWidth = 0.75; ctx.strokeStyle = col;
@@ -2752,6 +2794,13 @@ function chanchaGota(f, col, lista) {
   ctx.globalAlpha = lista ? 0.65 + 0.35 * Math.sin(run.t * 6) : 1;
   ctx.lineWidth = 1;
   ctx.beginPath(); ctx.arc(cx, cy, R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0, Math.min(1, f))); ctx.stroke();
+  // LOS SEGUNDOS QUE FALTAN (29/11), adentro del aro, en lugar de la gotita
+  if (num != null) {
+    ctx.globalAlpha = 1; ctx.font = uiFont(NUMEROS.fam, 5, ''); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffffff'; ctx.fillText(String(num), cx, cy + 0.5);
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    ctx.restore(); return;
+  }
   // la gotita: punta arriba y panza abajo
   ctx.fillStyle = col; ctx.beginPath();
   ctx.moveTo(cx, cy - 2.2);
@@ -2761,9 +2810,9 @@ function chanchaGota(f, col, lista) {
   ctx.fill();
   ctx.restore();
 }
-function chanchaIcono(f, col, txt, lista) {
+function chanchaIcono(f, col, txt, lista, num) {
   const an = enCabina() ? CABINA_ANCLAS.chancha : null;
-  if (!an) { chanchaGota(f, col, lista); return; }
+  if (!an) { chanchaGota(f, col, lista, num); return; }
   const cx = an[0] / U, cy = an[1] / U, R = an[2] / U;
   ctx.save();
   if (!an) { ctx.globalAlpha = 0.75; ctx.fillStyle = '#0a0e11'; ctx.beginPath(); ctx.arc(cx, cy, R + 1.5, 0, Math.PI * 2); ctx.fill(); }
@@ -3141,17 +3190,30 @@ function vigilaAlerta(n) {
   alertaN = n;
 }
 
-/** Una bandera de 8x5: la argentina celeste-blanca-celeste con el sol; la de ellos, la de INGLATERRA (21/11, el autor:
- *  "la bandera es INGLATERRA, no esa" — la cruz roja de San Jorge sobre blanco, no la Union Jack). */
+/** Una bandera de 9x6: la argentina celeste-blanca-celeste con el sol; la de ellos, la de INGLATERRA (21/11, el autor:
+ *  "la bandera es INGLATERRA, no esa" — la cruz roja de San Jorge sobre blanco, no la Union Jack).
+ *  REDIBUJADA (29/11, el autor: "la banderita argentina esta horrible"): era de 8x5 con `px`, que redondea al pixel del
+ *  mundo — las franjas salian de 2-1-2, el sol de 2x2 corrido medio pixel y el blanco del sol se comia la franja. Ahora
+ *  tres franjas IGUALES de 2 (celeste, blanco, celeste), el sol redondo en el centro exacto, con su aro dorado mas
+ *  oscuro, y un marco fino oscuro que la despega de la placa. Al pixel del buffer (medio pixel de mundo). */
 function banderita(x, y, b) {
+  x = Math.round(x); y = Math.round(y);
+  const BW = BANDERA_W, BH = 6;
+  ctx.save();
+  ctx.fillStyle = '#05080b'; ctx.fillRect(x - 0.5, y - 0.5, BW + 1, BH + 1);   // el marco
   if (b === 'arg') {
-    px(x, y, 8, 5, '#74acdf'); px(x, y + 2, 8, 1, '#ffffff'); px(x + 3, y + 1.5, 2, 2, '#ffffff'); px(x + 3.5, y + 2, 1, 1, '#f6b40e');
+    ctx.fillStyle = '#74acdf'; ctx.fillRect(x, y, BW, 2); ctx.fillRect(x, y + 4, BW, 2);
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(x, y + 2, BW, 2);
+    // EL SOL DE MAYO, en el centro de la franja blanca: el disco dorado y su aro
+    ctx.fillStyle = '#f6b40e'; ctx.beginPath(); ctx.arc(x + BW / 2, y + 3, 1.15, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#b8800a'; ctx.lineWidth = 0.5; ctx.stroke();
   } else {
-    px(x, y, 8, 5, '#ffffff');
-    px(x, y + 2, 8, 1, '#ce1124'); px(x + 3.5, y, 1, 5, '#ce1124');
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(x, y, BW, BH);
+    ctx.fillStyle = '#ce1124'; ctx.fillRect(x, y + 2.5, BW, 1); ctx.fillRect(x + (BW - 1) / 2, y, 1, BH);
   }
-  ctx.strokeStyle = '#000000aa'; ctx.lineWidth = 0.5; ctx.strokeRect(x - 0.25, y - 0.25, 8.5, 5.5);
+  ctx.restore();
 }
+const BANDERA_W = 9;
 export function drawAlerta(x, y, w, n, prog, fuera, propio, bandera) {
   // EN LA ZONA DE NUESTRO RADAR (islas, 21/11): no es FUERA DE RADAR sino ZONA RADAR en azul, el radar girando
   if (propio && fuera) fuera = false; else propio = false;
@@ -3195,7 +3257,7 @@ export function drawAlerta(x, y, w, n, prog, fuera, propio, bandera) {
   // la zona usa este MISMO ancho (`wTot`), o la placa asomaba por fuera del marco.
   ctx.font = avisoFont(9);
   const wz = Math.max(w - RADAR_W + 1, ...['hud_detectando', 'hud_fuera_radar', 'hud_zona_radar']
-    .map(k => Math.ceil(ctx.measureText(T(k)).width) + 10 + (bandera ? 9 : 0)));
+    .map(k => Math.ceil(ctx.measureText(T(k)).width) + 10 + (bandera ? BANDERA_W + 2 : 0)));
   const wTot = RADAR_W - 1 + wz;
   cajaIzq.der = x + wTot; cajaIzq.abajo = y + ALERTA_H;   // (los carteles no la pisan: drawCartel)
   cajaZona = { x, y, w: wTot, h: ALERTA_H };   // (la zona del foco 'radar' del tutorial, 21/11)
@@ -3222,10 +3284,14 @@ export function drawAlerta(x, y, w, n, prog, fuera, propio, bandera) {
     // LA BANDERA DE LA ZONA (islas, 21/11, el autor: "la zona radar en isla puede mostrar la bandera de cada bando
     // ademas de los colores"): chiquita, a la izquierda del rotulo — y el rotulo se corre para dejarle lugar
     // (ANTES del color del rotulo: la bandera deja puesto el suyo y el texto salia dorado o rojo)
-    const bw = bandera && !fuera && !detectando ? 9 : 0;
-    if (bw) banderita(x + RADAR_W + 3, y + 5, bandera);
+    const bw = bandera && !fuera && !detectando ? BANDERA_W + 2 : 0;
+    if (bw) banderita(x + RADAR_W + 3, y + Math.round((ALERTA_H - 6) / 2), bandera);
+    // EL RADAR ARGENTINO EN AZUL (29/11, el autor: "el texto ZONA RADAR en azul cuando es radar argentino; hoy sale en
+    // verde"): la del 21/11 ("la palabra zona radar dejamos verde") queda para el radar enemigo; en la nuestra el
+    // rotulo va en el azul del radar propio, el mismo del borde de la caja
+    const nuestra = propio || bandera === 'arg';
     ctx.fillStyle = detectando ? (latido ? RADAR_VERDE.punta : RADAR_VERDE.cerca)
-      : fuera ? P.foam : RADAR_VERDE.eje;
+      : fuera ? P.foam : nuestra ? RADAR_AZUL.eje : RADAR_VERDE.eje;
     ctx.fillText(T(detectando ? 'hud_detectando' : fuera ? 'hud_fuera_radar' : 'hud_zona_radar'),
       x + RADAR_W - 1 + Math.round((wz + bw) / 2), y + 11);
     ctx.restore();
@@ -3256,7 +3322,7 @@ export function drawAlerta(x, y, w, n, prog, fuera, propio, bandera) {
   // apagado en el bajo. En la zona a secas queda fijo — lo que parpadea es lo que esta pasando.
   if (!fuera && alertaK < 1 && (!detectando || latido)) {
     ctx.save(); ctx.globalAlpha = 1 - alertaK;
-    bordePlaca(x, y, wTot, ALERTA_H, propio ? RADAR_AZUL.eje : detectando ? RADAR_VERDE.punta : RADAR_VERDE.eje);
+    bordePlaca(x, y, wTot, ALERTA_H, propio || (bandera === 'arg' && !detectando) ? RADAR_AZUL.eje : detectando ? RADAR_VERDE.punta : RADAR_VERDE.eje);   // (29/11: la nuestra, azul entera)
     ctx.restore();
   }
 }
@@ -3601,7 +3667,12 @@ function drawEstante(h) {
     // sin ninguna la misma silueta en el gris de la placa
     // EL EXOCET (23/11): en el centro, con su dibujo; uno, y cero cuando ya salio
     if (c.exocet && (run.soloExocet || run.secundaria === 'exocet')) { const n = run.exoGastado ? 0 : 1; fila(yc, 'exocet', n, n > 0 ? null : VACIO, !(n > 0)); }
-    else if (!run.sinBombas && !run.soloExocet) fila(yc, 'bomba', run.msl, run.msl > 0 ? null : VACIO, !(run.msl > 0));
+    else if (!run.sinBombas && !run.soloExocet) {
+      fila(yc, 'bomba', run.msl, run.msl > 0 ? null : VACIO, !(run.msl > 0));
+      // EL CASTEO DE LA BOMBA (29/11: en las islas recarga de a una en ~40 s, systems/flight.js `run.bombaRecarga`): una
+      // rayita al pie de la fila que se llena
+      if (run.bombaRecarga > 0) { px(X_RACK + 1, yc + 3, RACK_W - 2, 1, '#2a3036'); px(X_RACK + 1, yc + 3, Math.max(1, Math.round((RACK_W - 2) * run.bombaRecarga)), 1, P.warn); }
+    }
   }
   // LO ELEGIDO, ARRIBA (27/11, el autor: "arriba donde dice BRP podria decir lo que seleccionaste, MK17 o TANQUES… de a
   // uno"): un solo rotulo —antes iba siempre el nombre de la bomba, aunque estuvieras en los tanques—
@@ -3940,7 +4011,9 @@ export function drawHUD(h) {
       bingo: nf && !chPend ? Math.min(1, nf.bingo / nf.cap) : null,
       carga: verdeC > 0 ? [cargaDesde / 100, Math.max(cargaDesde, cargaHasta) / 100, verdeC] : null,
       colAguja: verdeC > 0 ? mezclaCol(colAguja, SUELTA_COL, verdeC) : colAguja,
-      txt: nf ? Math.round(nf.km) + 'km' : Math.round(run.fuel) + '%' }));
+      // EN LITROS (29/11, el autor: "el reloj de nafta dice 2136km, prefiero litros"): con o sin ruta, lo que queda en
+      // litros de ESTE avion (core/nafta.js litrosQuedan); la cuenta y el bingo siguen en km por dentro
+      txt: Math.round(litrosQuedan(run.tanque, h.avionKey, run.fuel) / 10) * 10 + 'L' }));
     if (nf && h.zonaGasto) flechasGasto(xNafta + CUADRO - 6, CUADROS_Y + 3, h.zonaGasto);
   }
   // NAFTA BAJA (19/11, el autor): la caja de la nafta larga su cartel mientras estes bajo el critico (25%, o el
@@ -3949,7 +4022,10 @@ export function drawHUD(h) {
   // CHANCHA EN CAMINO (23/11, el autor: "el feedback de la chancha no queda claro, debe ser el mismo espacio de NAFTA BAJA
   // pero encima, en verde"): mientras viene, sostenido arriba de la caja de la nafta (y arriba de NAFTA BAJA si esta).
   // Los NO (CHANCHA YA USADA, NO LISTA…) salen en rojo en el mismo lugar (game.js `avisoCh`)
-  { const c = chSnap(); avisoSostenido('nafta~ch', !!c && c.fase === 'eta', T('chAv_viene'), CH_AVISO_VERDE, 'nafta'); }
+  // (29/11, el autor: "cuando la llamas tarda y no se sabe cuanto"): el cartel lleva los SEGUNDOS que faltan; la que
+  // espera (`espera`, aparece cuando trepas) no tiene reloj y queda sin numero
+  { const c = chSnap(), viene = !!c && c.fase === 'eta';
+    avisoSostenido('nafta~ch', viene, viene && !c.espera ? T('chAv_vieneS', { s: Math.max(0, Math.ceil(c.eta)) }) : T('chAv_viene'), CH_AVISO_VERDE, 'nafta', true); }
   // LAS ISLAS (19/11, el autor: "donde esta mi indicador de chancha para poder llamarla?"): ahi no hay barra
   // que llenar —se pide cada tanto, gratis—, asi que el reloj mide la ESPERA: `h.chIslas` (0..1, 1 = se puede)
   const ch = chSnap(), cv = h.chIslas != null ? h.chIslas : chMeter(), gastada = h.chIslas != null ? false : chGastada();
@@ -3973,10 +4049,13 @@ export function drawHUD(h) {
     // la nafta (en cabina, en su relojito del tablero)
     // (21/11: EN TODOS LADOS — el lugar de la fila es de la TEMPERATURA)
     if (CHANCHA_ICONO) {
-      const f = suReserva ? ch.reserva : enCita ? 1 : gastada ? 0 : h.chIdaLista ? 1 : cv;
+      // LA CUENTA DE LA LLEGADA (29/11, el autor: "la Chancha tarda y no se sabe cuanto"): mientras viene, el aro avanza
+      // de la llamada a la llegada (`etaTot`, systems/chancha.js) y adentro van los SEGUNDOS que faltan, en vez de la gotita
+      const cuenta = enCita && ch.fase === 'eta' && !ch.espera && ch.etaTot > 0;
+      const f = suReserva ? ch.reserva : cuenta ? 1 - ch.eta / ch.etaTot : enCita ? 1 : gastada ? 0 : h.chIdaLista ? 1 : cv;
       const txt = enCita ? (ch.fase === 'eta' ? (ch.espera ? '' : Math.ceil(ch.eta) + 's') : ch.conn ? Math.round(ch.reserva * 100) + '%' : '')
         : lista ? '' : h.chIslas != null ? h.chIslasS + 's' : Math.round(cv * 100) + '%';
-      chanchaIcono(f, lista ? verde : enCita ? P.accent : P.dim, txt, lista);
+      chanchaIcono(f, lista ? verde : enCita ? P.accent : P.dim, txt, lista, cuenta ? Math.max(0, Math.ceil(ch.eta)) : null);
       donde.chancha = enCabina() ? [X_NAFTA + CUADRO / 2, CUADROS_Y - 11] : [CH_NAFTA.x, CH_NAFTA.y];
     } else
     reloj(xCha, CUADROS_Y, conFalla({
@@ -4013,13 +4092,16 @@ export function drawHUD(h) {
   // (27/11, el autor: "la brujula tiene que estar SIEMPRE, en todos los aviones y en todos los modos"): la BRUJULA tiene su
   // lugar fijo en la fila —el hueco de la Chancha, entre el gas y el cañon— y el RADAR PROPIO, si el avion lo lleva, sube
   // arriba del grupo de la derecha
-  const brujulaFila = !enCabina() && !!(h.brujula || h.brujulaPasillo);
   // (28/11, el autor, con la captura del Super Etendard en el Sheffield: "40 veces dije lo mismo"): sin termometro
-  // —el Super Etendard— la fila quedaba con un HUECO en el lugar del termometro y el radar colgado arriba. La fila no
-  // tiene huecos: el radar propio va en ESE lugar, como un reloj mas
-  const radarEnTemp = !enCabina() && !h.temp;
-  const X_RADAR = radarEnTemp ? X_MACH : X_CHANCHA;
-  const radarEnFila = !enCabina() && (radarEnTemp || !brujulaFila);
+  // —el Super Etendard— la fila quedaba con un HUECO en el lugar del termometro y el radar colgado arriba.
+  // EL RADAR, SIEMPRE EN EL MISMO LUGAR (29/11, el autor: "el radar queda en un lado con el Neptune y en otro con el Super
+  // Etendard… en el Neptune esta desalineado con el resto de la UI", y su regla del 27/11: "UI fija, misma fila en todos
+  // los aviones y modos"): el lugar dependia del avion —el del termometro si no lo tenia, el de la brujula si no habia
+  // brujula, si no arriba del grupo de la derecha, fuera de la fila—. Ahora tiene SU lugar fijo en la fila, para todos
+  // los aviones, en las islas y en el pasillo: pegado a la izquierda del grupo de lo que se carga (el radar tambien se
+  // carga y se gasta), en el hueco entre el GAS y la brujula. Misma y, mismo cuadro y mismo aire que los demas.
+  const X_RADAR = X_CARGA - (CUADRO + AIRE);
+  const radarEnFila = !enCabina();
   // (25/11, el autor: "el icono del radar en ISLAS de cualquier avion debe ser el mismo de pasillo, mismo tamaño y todo"):
   // con el hueco tomado (las islas: brujula y termometro) va EL MISMO RELOJ, arriba del grupo de la derecha. La placa
   // chica queda solo para la cabina.

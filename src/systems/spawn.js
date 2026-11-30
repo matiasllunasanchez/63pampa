@@ -668,6 +668,9 @@ export function spawnSystem(dt, objectiveDist) {
   // largo, que es el DRENAJE del RF-01. Va antes que todo lo demas porque es la mas fuerte de
   // las guardas: durante una charla no hay densidad de tramo, ni bombardeo, ni soldados.
   if (!cvSembrar()) return;
+  // …Y MIENTRAS VIENE LA CHANCHA Y DURA LA CITA (29/11, el autor: "si hay muchos enemigos viniendo, se frena la aparicion
+  // hasta que termina de recargar"; CH_SIEMPRE.FRENA, game.js `run.chanchaFrena`): el mismo drenaje que la charla
+  if (run.chanchaFrena) return;
   // LA ZONA LIBRE del arranque de los modos sueltos (systems/ruta.js): lo primero que se siembra llega justo
   // donde termina
   if (libreHasta() && run.dist + SPAWN_Z < libreHasta()) return;

@@ -974,6 +974,7 @@ En el ROADMAP, sin cargar todavía:
   dato curioso: **avión británico tirando bombas británicas contra buques británicos**. Ya
   figura en `docs/sistemas/VELOCIDAD_MACH.md` (Mk.62, 930 km/h). Referencia visual: la
   lámina del B-109 con las cuatro bombas debajo del fuselaje (la trajo el autor).
+- ✅ **HECHO (16/10/2026)** como `herc` en `src/data/planes.js`: el **HERCULES BOMBARDERO** (TC-68, dos afustes de 6 bombas), jugable en POR LA PATRIA y CICLO. Lo que sigue es el pedido original (la exploración marítima todavía no).
 - **Lockheed C-130 / KC-130H Hércules — MANEJABLE** *(pedido del autor 30/9/2026, a futuro)* —
   hoy es **la Chancha**, un aliado que no se vuela (`systems/chancha.js`, piloto propio sin
   cara). A futuro tiene que poder **pilotearse**. Su oficio en la guerra, y el eje de su modo:

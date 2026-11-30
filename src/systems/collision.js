@@ -45,8 +45,8 @@ import { olaBump } from '../core/sea.js';
 import { hitbox, planeBox, hullReach, HULL_Y, SOLDIER, isSoftStruct, globoToca } from '../core/hitbox.js';
 import { mvTight } from '../data/moves.js';
 // EL SIDEWINDER (30/9/2026): la cuenta de su vuelo, pura, y la voz de Puma que avisa cuando quebrar
-import { lanzarFrente, pasoAim9, quiebreGrupal } from '../core/aim9.js';
-import { AIM9, ADEN, PIQUE, SENUELO_TQ, CHAPITAS } from '../data/tuning.js';
+import { lanzarFrente, pasoAim9, quiebreGrupal, perderPorTurbo } from '../core/aim9.js';
+import { AIM9, ADEN, PIQUE, SENUELO_TQ, CHAPITAS, BOOST_PIERDE } from '../data/tuning.js';
 import { hablar } from '../core/voz.js';
 
 /** Golpe NO letal (nube de explosion, bandada): sacude, frena y quema combustible — castiga sin
@@ -100,6 +100,9 @@ function cruzarEstallidos(dt) {
 /** A que profundidad pega en el agua lo que te paso de largo: delante del avion, a PIQUE.ADELANTE m
  *  mas un poco al azar (ver `piqueMunicion`). */
 const piqueAdelante = () => PZ + PIQUE.ADELANTE + Math.random() * PIQUE.ADELANTE_VAR;
+
+// el turbo del cuadro anterior: la tirada de BOOST_PIERDE es al PRENDERLO (el flanco), no mientras se lo sostiene
+let turboAntes = false;
 
 export function collisionSystem(dt) {
   { const m = cruzarEstallidos(dt); if (m) return { death: m }; }
@@ -535,6 +538,22 @@ export function collisionSystem(dt) {
       if (g.some(m => m.rompe)) hablar('PUMA', T('aim9_chocaron'));
     }
   }
+  // LA POSCOMBUSTION DE GOLPE (29/11, el autor: "si un misil te esta siguiendo y de repente usas postcombustion, deberia
+  // tener ALTA chance de perderte"; BOOST_PIERDE en data/tuning.js): al prender el turbo, UNA tirada por cada misil guiado
+  // que viene. El Sidewinder de la cola te pierde como sacudido (core/aim9.js `perderPorTurbo`); los del buque y de tierra
+  // (Sea Dart, Sea Wolf / Sea Cat, el generico) dejan de corregir, se abren de costado y ya no te pueden pegar
+  if (run.boost && !turboAntes) {
+    for (const m of missiles) {
+      if (m.done || m.cebo || m.senuelo || m.sinBlanco || m.tracer || m.tipo === 'aden') continue;
+      if (Math.random() >= BOOST_PIERDE.P) continue;
+      if (m.tipo === 'aim9') { if (perderPorTurbo(m)) m.turboPierde = true; continue; }
+      if (m.z <= PZ) continue;
+      m.sinBlanco = true; m.sinGuia = true;
+      m.kx = (m.x >= plane.x ? 1 : -1) * BOOST_PIERDE.KICK;
+      m.vx = (m.vx || 0) + m.kx;
+    }
+  }
+  turboAntes = !!run.boost;
   for (const m of missiles) {
     // EL TANQUE COMO SEÑUELO (8/10, SENUELO_TQ): el misil que tomo un tanque soltado va contra EL —
     // sea del tipo que sea— y revienta ahi. Si el tanque ya se hundio, te perdio igual: pasa de largo
@@ -613,8 +632,9 @@ export function collisionSystem(dt) {
       }
       // `boost`: LA POSCOMBUSTION, que con quiebres bruscos lo va atrasando hasta perderte (la otra
       // salida de atras, ademas de la maniobra en la zona — ver `evasion` en core/aim9.js)
-      const ev = pasoAim9(m, dt, { x: plane.x, y: plane.y, vx: plane.vx, vy: plane.vy || 0,
+      let ev = pasoAim9(m, dt, { x: plane.x, y: plane.y, vx: plane.vx, vy: plane.vy || 0,
         spd: run.spd, pz: PZ, maniobra: !!run.mv, tight: mvTight(run.mv), boost: run.boost });
+      if (m.turboPierde) { m.turboPierde = false; if (!ev) ev = 'pierde'; }   // (lo perdio la poscombustion de golpe: arriba)
       // LA ZONA: ahora una pirueta lo pierde. El grito lo armo quien lo tiro (systems/caza.js), que
       // es el que sabe si el duelo es mudo — sin texto, no se dice nada y queda el misil latiendo.
       if (ev === 'zona' && m.rompe) hablar(m.voz || 'PUMA', m.rompe);
@@ -714,12 +734,15 @@ export function collisionSystem(dt) {
     m.z -= (run.spd + (m.tracer ? 150 : 85)) * dt;
     // (`ox`/`oy`: el error de punteria del montaje del buque — systems/artilleria.js. Sin el, el guiado
     // se comia la dispersion y toda trazadora iba al centro del avion)
+    if (m.sinBlanco) m.x += m.kx * dt;   // (te perdio con la poscombustion: sigue derecho, abriendose)
+    else {
     m.x += Math.max(-20, Math.min(20, (plane.x + (m.ox || 0) - m.x) * 2.4 * trk)) * dt;
     m.y += Math.max(-14, Math.min(14, (plane.y + (m.oy || 0) - m.y) * 2.0 * trk)) * dt;
     }
+    }
     if (!m.done && m.z <= PZ + 1.2) {
       m.done = true;
-      if (Math.abs(plane.x - m.x) < (mvTight(run.mv) ? 1.6 : 3) && Math.abs(plane.y - m.y) < (mvTight(run.mv) ? 1.2 : 2.2)) {
+      if (!m.sinBlanco && Math.abs(plane.x - m.x) < (mvTight(run.mv) ? 1.6 : 3) && Math.abs(plane.y - m.y) < (mvTight(run.mv) ? 1.2 : 2.2)) {
         // TE PEGO. Con el modelo de vida por integridad puede que lo aguantes — pero aguantarlo
         // NO es esquivarlo: el `continue` es lo que impide que el impacto te pague los 75 puntos
         // y el cartel de ESQUIVASTE, que estaban abajo porque antes no habia forma de sobrevivir.
@@ -969,7 +992,7 @@ export function collisionSystem(dt) {
   // el corte sube de 240 a SPAWN_Z: con el tiro oblicuo la bomba puede adelantarse de verdad, y
   // 240 la borraba en pleno vuelo. Mas alla de donde nace el mundo no tiene sentido seguirla.
   // (el Exocet GUIADO sale con el buque todavia lejos, mas alla de SPAWN_Z: vive hasta pegarle — EL SHEFFIELD, 26/11)
-  prune(pmissiles, pm => (pm.z < SPAWN_Z || (pm.guia && pm.z < 9000)) && pm.y > -3);
+  prune(pmissiles, pm => (pm.z < SPAWN_Z || ((pm.guia || pm.lejos) && pm.z < 9000)) && pm.y > -3);
 
   return false;
 }

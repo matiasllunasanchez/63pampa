@@ -26,11 +26,17 @@ const HOMBRO = /^(L1|R1|L2|R2|LB|RB|LT|RT|L3|R3|LS|RS|START|SELECT|OPTIONS|SHARE
 /** El texto de un mando → la lista de glifos. `pad` = es del joystick. */
 export function glifosDe(texto, pad) {
   const out = [];
+  // EL BUQUE CON LA MIRA (29/11, el autor: "la bomba se suelta EXCLUSIVAMENTE con la mira… el icono del barco con la MIRA
+  // TITILANDO AMARILLA, un +, y luego R3 presionado"): «⛴» es el casco con la mira que titila, y lo que sigue va despues del +
+  if (/⛴/.test(String(texto || ''))) {
+    const resto = String(texto).replace('⛴', '').replace(/^\s*\+\s*/, '');
+    return [{ k: 'buque' }, { k: 'txt', t: '+' }, ...glifosDe(resto, pad)];
+  }
   const grupos = String(texto || '').split('·').map(g => g.trim()).filter(Boolean);
   // (en el joystick «stick der ↑ + R3»: dos mandos juntos — se dibujan con un + en el medio)
   // EL GESTO DE LA BOMBA (21/11, el autor: "en controles tiene que ser la sensacion de R hacia abajo, mantiene: hacer
   // el gesto"): «stick der ↓ + R3» es UNA perilla que baja, se queda abajo y se hunde (el clic), no dos mandos sueltos
-  const gesto = pad && grupos.length === 1 && /\bstick\b/i.test(grupos[0]) && /\b[RL]3\b/.test(grupos[0]);
+  const gesto = pad && grupos.length === 1 && grupos[0].includes('+') && /\bstick\b/i.test(grupos[0]) && /\b[RL]3\b/.test(grupos[0]);
   if (gesto) {
     const st = glifosDe(grupos[0].split('+')[0].trim(), true)[0];
     // (21/11, el autor: "el R3 esta re chico"): el R3 escrito adentro del hongo no se leia; al lado va su boton, a la
@@ -56,6 +62,8 @@ export function glifosDe(texto, pad) {
         }
         // (la misma flecha repetida es un TOQUE repetido: «→ →» = dos toques — se dibuja ×2)
         const veces = Math.max(1, ...Object.values(cuenta));
+        // «stick der R3» (29/11): el stick HUNDIDO, mas grande y con R3 adentro — sin el boton R3 aparte
+        if (/\b[RL][3S]\b/.test(g)) { out.push({ k: 'stick', lado, dirs: [], veces: 1, r3: true }); return; }
         out.push({ k: 'stick', lado, dirs, veces });
         return;
       }
@@ -208,7 +216,8 @@ const AIRE = 1;   // (21/11, "linea visual mas corta": menos aire entre mandos)
 /** Cuanto mide cada glifo de ancho, con el alto `h`. */
 function ancho(g, h) {
   if (g.k === 'sep') { ctx.font = `bold ${Math.max(4, Math.round(h * 0.6))}px monospace`; return Math.max(6, Math.ceil(ctx.measureText(T('glOacc')).width + 2)); }   // la «ó» entre alternativas (22/11, el autor: "la letra ó con acento en vez del |")
-  if (g.k === 'stick') return h + (g.dirs.length ? 2 : 0) + (g.veces > 1 ? 8 : 0);
+  if (g.k === 'stick') return g.r3 ? Math.ceil(h * 1.4) : h + (g.dirs.length ? 2 : 0) + (g.veces > 1 ? 8 : 0);
+  if (g.k === 'buque') return Math.ceil(h * 2.2);
   if (g.k === 'cara' || g.k === 'cruceta' || g.k === 'rola') return h;
   ctx.font = FUENTE(h);
   if (g.k === 'tecla') return Math.max(h, Math.ceil((FLECHA[g.t] ? 0 : ctx.measureText(g.t).width) + 5));
@@ -255,6 +264,28 @@ export function dibujar(lista, x, y, h, t = 0, col = '#e8eef0', ritmo = false) {
       ctx.fillStyle = aprieta ? '#e8a33d' : '#d9dfe2'; redondo(cx, y, w, h - (aprieta ? 3 : 2), 1.6); ctx.fill();
       if (FLECHA[g.t]) flecha(cx + w / 2, y + (h - 2) / 2, FLECHA[g.t], 0.4, '#1c2226');
       else { ctx.font = FUENTE(h); ctx.fillStyle = '#1c2226'; ctx.fillText(g.t, cx + w / 2, y + (h - 2) / 2 + 0.5); }
+    } else if (g.k === 'buque') {
+      // EL CASCO CON LA MIRA (29/11): la silueta gris del buque y encima la mira amarilla que titila — es cuando se suelta
+      const bx = cx + w / 2, by = my + h * 0.18, u = h / 10;
+      ctx.fillStyle = '#6f7d84';
+      ctx.beginPath(); ctx.moveTo(bx - 10 * u, by - u); ctx.lineTo(bx + 10 * u, by - u); ctx.lineTo(bx + 8 * u, by + 2 * u); ctx.lineTo(bx - 8.5 * u, by + 2 * u); ctx.closePath(); ctx.fill();
+      ctx.fillRect(bx - 3.5 * u, by - 3.5 * u, 6 * u, 2.6 * u); ctx.fillRect(bx - 0.5 * u, by - 6 * u, 1.2 * u, 2.6 * u);
+      const on = Math.floor(t * 1000 / 160) % 2 === 0, r = h * 0.42;
+      ctx.globalAlpha *= on ? 1 : 0.3; ctx.strokeStyle = '#ffd23a'; ctx.lineWidth = 0.9;
+      ctx.beginPath(); ctx.arc(bx, my - u, r, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(bx - r - 1.5, my - u); ctx.lineTo(bx - r * 0.45, my - u); ctx.moveTo(bx + r * 0.45, my - u); ctx.lineTo(bx + r + 1.5, my - u);
+      ctx.moveTo(bx, my - u - r - 1.5); ctx.lineTo(bx, my - u - r * 0.45); ctx.moveTo(bx, my - u + r * 0.45); ctx.lineTo(bx, my - u + r + 1.5); ctx.stroke();
+      ctx.globalAlpha /= on ? 1 : 0.3;
+    } else if (g.k === 'stick' && g.r3) {
+      // EL STICK HUNDIDO (R3), en grande: el aro, el hongo amarillo que se hunde y vuelve, y R3 bien legible
+      const r = h * 0.7 - 0.5, sx = cx + w / 2, sy = my;
+      const hunde = (t * 1.1) % 1 < 0.45;
+      ctx.fillStyle = '#c9d3d7'; ctx.beginPath(); ctx.arc(sx, sy, r, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#7d8b92'; ctx.lineWidth = 0.8; ctx.stroke();
+      ctx.fillStyle = hunde ? '#e8a33d' : '#2b3338'; ctx.beginPath(); ctx.arc(sx, sy, r * (hunde ? 0.62 : 0.74), 0, Math.PI * 2); ctx.fill();
+      if (hunde) { ctx.strokeStyle = '#e8a33d'; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.arc(sx, sy, r + 1.3, 0, Math.PI * 2); ctx.stroke(); }
+      ctx.font = `bold ${Math.max(4, Math.round(h * 0.5))}px monospace`; ctx.fillStyle = hunde ? '#14100a' : '#e8eef0';
+      ctx.fillText(g.lado + '3', sx, sy + 0.4);
     } else if (g.k === 'stick') {
       // LA PERILLA: el aro de la base y el hongo, corrido (y yendo y viniendo) hacia donde se mueve
       const r = h / 2 - 0.5, sx = cx + (w - (g.veces > 1 ? 8 : 0)) / 2;

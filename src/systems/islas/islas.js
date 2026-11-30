@@ -221,6 +221,8 @@ const GIRO_T = 0.35;          // segundos en que el giro llega a lo que pide la 
 const VX_FONDO = 30;          // la velocidad de costado del pasillo con A/D apretada a fondo
 
 /** ¿Las islas estan corriendo sobre el pasillo AHORA? Solo desde PRUEBAS (S.test) y en el vuelo. */
+/** ¿El TUTORIAL de las islas (la etapa 4)? (la bomba recarga el triple de rapido: ISLAS_BOMBA_RECARGA) */
+export const esTutorial = () => enPasillo() && I.tut;
 export const enPasillo = () => I.on && (!!S.test || I.tut || !!I.mar) && (S.state === 'play' || S.state === 'relevo' || S.state === 'dead');
 /** ¿Se esta mirando con LA CAMARA DEL PASILLO? (autor, 19/11: "TODO debe parecerse MUCHISIMO a pasillo").
  *  La vista de atras y la cabina son la camara exacta del pasillo —`proj()`: focal 135, horizonte en la fila
@@ -324,6 +326,7 @@ export function pasoPasillo(dt) {
   bombas(dt, m);
   // EL TEATRO (teatro.js, docs/proyecto/PLAN_TEATRO_MALVINAS.md): las bases, los buques y las PAC del 24 de mayo
   if (!I.mar) teatro.armar();
+  teatro.frenar(!!run.chanchaFrena);   // (la Chancha en camino: no sale ninguna PAC nueva, 29/11)
   if (!I.mar) teatro.paso(dt, { x: P3.x, z: P3.z, g: P3.g, yaw: P3.yaw, y: plane.y }, enCabina() ? CABINA.PZ : CABINA.PZ_AFUERA, estallido, S.state === 'play');
   if (!I.mar) avisosRadar(dt);
   tiempo(dt);

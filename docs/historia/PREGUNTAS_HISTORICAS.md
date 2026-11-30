@@ -1793,3 +1793,13 @@ Reescritas en `src/data/libro_vuelo.js` (`R1_CONTEXTO` … `R5_CONTEXTO`) como e
 ## El reloj de combustible — 29/11
 
 - **¿Un reloj o varios?** El juego muestra un solo reloj (interno + externos) con un corte por tanque, y los externos se vacían primero, a la par. ¿El A-4 tenía un solo indicador del interno y los externos solo con luz de vacío o selector? ¿El orden de transferencia era externos → interno?
+
+## Los aviones PRÓXIMAMENTE — 29/11 (data/planes_proximos.js)
+
+- **A-4C (Grupo 4, San Julián):** ¿qué día fija su misión sobre San Carlos? En el libro va "FECHA A CONFIRMAR". ¿Cuántos se perdieron?
+- **Mirage IIIEA (Grupo 8):** la ficha dice que el 1 de mayo se perdieron dos (uno ante un Sea Harrier y otro por la propia antiaérea sobre Puerto Argentino, que en la ficha va como "perdimos dos"). ¿Base de despliegue, Río Gallegos?
+- **Canberra B.62 (Grupo 2, Trelew):** la ficha dice dos perdidos (1 de mayo por Sea Harrier, 13 de junio por Sea Dart del Exeter). ¿Carga real por salida? (ya anotado en "LAS DOS BOMBAS").
+
+## La nafta en litros — 29/11 (data/tuning.js LITROS_INTERNO / LITROS_TANQUE)
+
+- **Capacidades:** el reloj de nafta muestra litros con números aproximados de fichas: A-4B/Q 3.000 l internos y tanques de 1.140 l (300 gal) — ¿los de ala de la FAA eran de 300 o de 150 gal?; Super Étendard 3.270 l y su tanque de 1.100 l; Dagger 3.300 l y tanques de 1.300 l; Hércules 26.300 l; Neptune 12.700 l. La cuenta interna sigue en km: cambiar estos números solo cambia lo que se lee.

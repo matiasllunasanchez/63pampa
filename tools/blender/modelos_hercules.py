@@ -39,13 +39,13 @@ RACK_X, RACK_Y = 2.00, 0.10
 RACK_Z_250 = (-1.75, -0.45)    # el MER: dos triples por lado, adelante y atras
 RACK_Z_500 = (-1.10,)          # un triple por lado
 
-def _texto(cuerpo, raiz, K, sg, z, y, alto, x):
+def _texto(cuerpo, raiz, K, sg, z, y, alto, x, color='#121416'):
     """Letras pintadas al costado del fuselaje (una curva de texto de Blender, apenas en relieve). Se leen
     de punta a punta de cada lado: a la derecha avanzan hacia la trompa, a la izquierda hacia la cola."""
     import bpy
     cu = bpy.data.curves.new('texto', 'FONT'); cu.body = cuerpo; cu.size = alto
-    cu.align_x = 'CENTER'; cu.align_y = 'CENTER'; cu.extrude = 0.004
-    cu.materials.append(K['mat_cel']('letras', '#121416'))
+    cu.align_x = 'CENTER'; cu.align_y = 'CENTER'; cu.extrude = 0.004 if color == '#121416' else 0.0   # (29/11: las de color, pintadas, sin relieve)
+    cu.materials.append(K['mat_cel']('letras' if color == '#121416' else 'letras_' + color, color))
     # pasada a MALLA: el horno solo sabe tapar (holdout) y medir mallas
     tmp = bpy.data.objects.new('letras_tmp', cu)
     bpy.context.scene.collection.objects.link(tmp)
@@ -56,6 +56,7 @@ def _texto(cuerpo, raiz, K, sg, z, y, alto, x):
     ob.parent = raiz
     ob.rotation_euler = (0, sg * math.pi / 2, 0)
     ob.location = (sg * x, y, z)
+    if color != '#121416': ob.visible_shadow = False   # (las pintadas no tiran sombra: no tienen relieve)
     return ob
 
 def _raiz(T):

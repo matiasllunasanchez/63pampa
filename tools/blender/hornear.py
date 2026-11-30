@@ -325,7 +325,8 @@ def mat_cel_nodo(nombre, fbase, brillo=False, degrade=False):
     if degrade:
         fijo = N.new('ShaderNodeValue'); fijo.outputs[0].default_value = 0.0; fb = fijo.outputs[0]
     else:
-        fb = perilla(nt, 'bandas')
+        # (29/11, el Canberra: "no tiene relieve, sin sombra"): `LUZ_SUAVE=1` hornea con la luz en degrade, sin bandas
+        fb = perilla(nt, 'bandas', 0.0 if os.environ.get('LUZ_SUAVE') else 1.0)
     tinte = mezcla(N, L, suave.outputs[0], ramp.outputs['Color'], fb)
     mul = N.new('ShaderNodeVectorMath'); mul.operation = 'MULTIPLY'
     L.new(tinte, mul.inputs[0])

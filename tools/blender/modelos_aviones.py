@@ -255,14 +255,23 @@ def avion(T, K, F):
         _sp = _iu.spec_from_file_location('modelos_herc_letras', os.path.join(AQUI, 'modelos_hercules.py'))
         H = _iu.module_from_spec(_sp); _sp.loader.exec_module(H)
         for sg in (-1, 1):
-            for texto, z, y, alto in F.get('letras', []):
+            for texto, z, y, alto, *col in F.get('letras', []):   # (un quinto valor: el color; si no, negras)
                 z, y, alto = z * k, y * k, alto * k
-                H._texto(texto, raiz, K, sg, z=z, y=y, alto=alto, x=costado(z, y) + 0.008)
+                # (las pintadas, pegadas y sin sombra propia: a la altura del punto MAS ancho de lo que ocupan, que es plano)
+                media = len(texto) * alto * 0.33
+                xs = max(costado(z + d, y) for d in (-media, 0, media)) if col else costado(z, y)
+                H._texto(texto, raiz, K, sg, z=z, y=y, alto=alto, x=xs + (0.002 if col else 0.008), **({'color': col[0]} if col else {}))
             if F.get('escarapela_fus'):
                 z, y, rr = (w * k for w in F['escarapela_fus'])
                 for f, c in ((1.0, M.CELESTE), (0.66, M.BLANCO), (0.33, M.CELESTE)):
                     elipsoide('escarapela', (sg * (costado(z, y) + 0.004 + 0.008 * (1 - f) * 3), y, z), (0.012, rr * f, rr * f), raiz,
                               K['mat_cel']('escarapela_' + c, c), seg=18, anillos=8)
+    # LAS CALCOMANIAS chicas del costado (29/11, el Canberra: las marcas rojas de las misiones): rectangulos pintados,
+    # (z, y, ancho, alto, color) en metros, de los dos lados
+    for z, y, an, al, col in F.get('calcos', []):
+        z, y, an, al = z * k, y * k, an * k, al * k
+        for sg in (-1, 1):
+            caja('calco', (sg * (costado(z, y) + 0.003), y, z), (0.001, al, an), raiz, K['mat_cel']('calco_' + col, col)).visible_shadow = False
     if F.get('fuego'):                              # LA TOBERA ENCENDIDA (el MB-339): de aca mide el juego la llama
         y, z, r = (w * S['k'] for w in F['fuego'])
         for i, (c, f) in enumerate(zip(('#b8341a', '#f07a22', '#ffe6a8'), (1.0, 0.62, 0.30))):
@@ -573,6 +582,48 @@ FICHAS['neptune'] = dict(
     bandera=(5.50, 6.60), escarapelas=(10.0, -0.8, 1.30),
     tren=dict(x=4.60, nariz=-10.0, suelo=-3.20, r=0.65, ancho=0.40),
     helices_giran=True,   # (25/11: las palas las gira el juego — `_helice`)
+)
+
+# (horneado con LUZ_SUAVE=1: luz en degrade, con relieve — 29/11, el autor)
+# ---- ENGLISH ELECTRIC CANBERRA B.62 (FAA, Grupo 2 de Bombardeo, Trelew; PROXIMAMENTE, 29/11, el autor: "modelalo en
+# Blender"). 19,96 m de largo, 19,51 de envergadura, 4,77 de alto. Ala media recta y ancha, las dos AVON en gondolas que
+# atraviesan el ala, la trompa VIDRIADA del bombardero, la burbuja del piloto corrida a babor y la deriva alta.
+FICHAS['canberra'] = dict(
+    nombre='English Electric Canberra B.62', k=k_de(19.51), expo=2.0,
+    # (29/11, con las dos laminas del autor: el perfil del B-113 de "Aviones en Argentina" y la pintura del ataque): medido
+    # sobre el perfil (73,5 px = 1 m). Fuselaje largo y fino de 1,85 m de alto, trompa redonda con la puntita vidriada,
+    # la burbuja del piloto a 2,4 m de la nariz; las gondolas como cigarros del 28 al 63 % del largo, a un tercio de la
+    # semienvergadura; la deriva de borde recto en flecha y tope plano; el estabilizador bajo y con diedro.
+    # PLATEADO CON VERDE (el autor: "plateado con verde son los colores")
+    fuselaje=[(-10.0, 0.05, 0.05, -0.12), (-9.75, 0.30, 0.29, -0.10), (-9.00, 0.56, 0.54, -0.06), (-8.00, 0.76, 0.74, -0.03),
+              (-6.80, 0.88, 0.86, -0.01), (-5.00, 0.95, 0.93, 0.0), (1.50, 0.95, 0.93, 0.0), (4.00, 0.86, 0.84, 0.06),
+              (6.50, 0.62, 0.62, 0.16), (8.60, 0.38, 0.40, 0.24), (9.96, 0.12, 0.14, 0.28)],
+    ala=[(0.0, -3.00, 6.30, 0.12, -0.20), (3.30, -2.80, 5.80, 0.12, -0.10 + 3.3 * td(2)), (6.80, -2.20, 4.20, 0.11, -0.10 + 6.8 * td(2)),
+         (9.10, -1.60, 2.90, 0.10, -0.10 + 9.1 * td(2)), (9.75, -1.20, 1.70, 0.09, -0.10 + 9.75 * td(2))],
+    motores=[dict(tipo='jet', x=3.30, y=-0.10 + 3.3 * td(2), z0=-4.60, z1=2.60, r=0.68, pintada=True)],
+    # (29/11, el autor: "la cabina de color vidrio"): la burbuja con el vidrio de las cabinas de siempre
+    cabinas=[((0.0, 0.76, -7.55), (0.40, 0.40, 0.78))],
+    extras=[dict(tipo='elipsoide', nombre='bulbo', mat='metal', par=True, centro=(3.30, -0.10 + 3.3 * td(2), -4.45), radios=(0.22, 0.22, 0.34)),
+            dict(tipo='loft', nombre='tobera_gondola', mat='metal', par=True, x0=3.30,
+                 est=[(2.40, 0.46, 0.46, -0.10 + 3.3 * td(2)), (3.20, 0.38, 0.38, -0.10 + 3.3 * td(2))])],
+    deriva=[(0.85, 5.20, 4.10, 0.10, 0.0), (2.40, 6.75, 2.55, 0.10, 0.0), (3.45, 7.85, 1.45, 0.09, 0.0)],
+    dorsal=[(0.80, 3.80, 1.80, 0.05, 0.0), (1.20, 5.10, 0.60, 0.12, 0.0)],
+    estab=[(0.0, 6.70, 2.70, 0.10, -0.05), (3.10, 7.60, 1.70, 0.09, -0.05 + 3.1 * td(10)), (4.25, 8.10, 1.00, 0.08, -0.05 + 4.25 * td(10))],
+    # (la foto del B-101: el PLATEADO manda y el verde oscuro va en manchas)
+    pintura=dict(arriba=['#a9b1b8', '#3f5640'], corte=0.55, escala=0.5, panza='#b4bbc2',
+                 marcas=[dict(z=(-10.1, -9.85), color='#5d7f90', arriba=False)]),
+    pintura_alas=dict(arriba=['#a9b1b8', '#3f5640'], corte=0.55, escala=0.5, panza='#b4bbc2', marcas=[]),
+    metal='#8d959c',
+    # (29/11, el autor: "agrega estos dibujos laterales", el costado de la trompa del B-113): FUERZA AEREA ARGENTINA en
+    # blanco, la matricula chica cerca de la nariz, debajo las marcas rojas de las misiones y la cruz roja del botiquin
+    letras=[('B-108', 5.00, 0.05, 0.55, '#f2f4f5'), ('FUERZA AEREA ARGENTINA', -6.80, 0.06, 0.16, '#f2f4f5'),
+            ('B108', -8.95, -0.16, 0.15, '#f2f4f5')],
+    calcos=[(-7.20, -0.26, 0.10, 0.20, '#d8231f'), (-7.05, -0.26, 0.16, 0.06, '#d8231f'),
+            (-6.85, -0.30, 0.16, 0.07, '#d8231f'), (-6.85, -0.42, 0.12, 0.07, '#d8231f'), (-6.85, -0.54, 0.08, 0.07, '#d8231f'),
+            (-7.20, -0.42, 0.16, 0.16, '#f2f4f5'), (-7.20, -0.42, 0.10, 0.03, '#d8231f'), (-7.20, -0.42, 0.03, 0.10, '#d8231f')],
+    escarapela_fus=(3.50, 0.05, 0.42),
+    bandera=(1.70, 2.40), escarapelas=(7.2, -1.6, 0.60),
+    tren=dict(x=3.30, nariz=-6.80, suelo=-1.70, r=0.48, ancho=0.30),
 )
 
 # ============================ LOS QUE FALTABAN (18/11/2026) ============================

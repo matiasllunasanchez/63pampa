@@ -93,6 +93,14 @@ export function esperaBlanco() {
 /** Para las sondas y los fixtures. */
 /** La linea de la intro que se esta mostrando (1, 2, 3…), o 0 — la lamina del RASANTE enfoca su paso (27/11). */
 export const lineaIntro = () => (fase === 'intro' ? linea : 0);
+/** VOLVER AL PASO ANTERIOR DE LA LAMINA (29/11, el autor: "avanzar con X y volver atras con B, para poder ver el paso
+ *  anterior"): en un paso con lamina (`demo`), con la linea N a la vista, la intro vuelve a la N-1. game.js cierra la
+ *  pausa de dialogo y el proximo `tick` la dice de nuevo. */
+/** EL FOCO DEL PASO MIENTRAS SE PRACTICA (29/11, el autor: "cuando el tutorial habla de un indicador o se prueba algo que
+ *  requiere mirarlo, resaltarlo constantemente"): las zonas `foco` del paso en curso, o [] (render/hud.js `focoPaso`). */
+export const focoPractica = () => (!fin && fase === 'practica' && pasos[i] && !pasos[i].libre ? pasos[i].focoPract || pasos[i].foco || [] : []);   // (`focoPract`: otro foco para la practica)
+export const puedeVolver = () => !fin && fase === 'intro' && linea >= 2 && !!(pasos[i] && pasos[i].demo);
+export function volver() { if (!puedeVolver()) return false; linea -= 2; return true; }
 export const estado = () => ({ paso: i, id: pasos[i] ? pasos[i].dice : null, fase, sub, fin, n: pasos.length });
 /** ¿El paso actual es la PRACTICA LIBRE (se termina desde la pausa)? */
 export const libre = () => !fin && fase === 'practica' && !!(pasos[i] && pasos[i].libre);

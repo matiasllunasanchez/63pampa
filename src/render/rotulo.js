@@ -43,6 +43,13 @@ const ESTILOS = {
     borde: '#101315', filo: '#2c3136',
     estela: ['#e8eaec', '#a4abb2'],
   },
+  // EL "MOMENTUM NIVEL 1 / 2" (29/11, el autor: "marcarlo mas grande, con el mismo estilo de ESCAPA o RASANTE"): el
+  // amarillo del momentum (la barrita del HUD, #e8cf3d), de claro a oscuro, con su filo
+  momentum: {
+    stops: [[0, '#fffbe2'], [0.3, '#fff08a'], [0.62, '#e8cf3d'], [1, '#8a6c06']],
+    borde: '#1a1403', filo: '#5a4605',
+    estela: ['#fff6c0', '#f0dc5a'],
+  },
   // LAS LINEAS CHICAS del nombre del avion (autor, 27/9: "en blanco"): relleno liso, con el mismo
   // contorno casi negro del fuego para que se despeguen del cielo y del agua.
   blanco: {

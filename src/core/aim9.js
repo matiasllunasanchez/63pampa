@@ -177,6 +177,14 @@ function perder(m, P, porque) {
   return 'pierde';
 }
 
+/** LA POSCOMBUSTION DE GOLPE (29/11, el autor: "si un misil te esta siguiendo y de repente usas postcombustion, deberia
+ *  tener ALTA chance de perderte"; BOOST_PIERDE en data/tuning.js): el de la COLA que todavia te guia te pierde como si lo
+ *  hubieras sacudido quemando. La tirada la hace systems/collision.js. Devuelve 'pierde' o null. */
+export function perderPorTurbo(m, P = AIM9) {
+  if (m.modo !== 'cola' || m.fase !== 'guia' || m.senuelo) return null;
+  return perder(m, P, 'quemado');
+}
+
 /** EL QUIEBRE CON VARIOS MISILES EN LA COLA (pedido del autor 1/10): "que con algun movimiento
  *  brusco o un giro de 360° pueda hacer que los misiles que vienen atras estallen entre ellos, y yo
  *  seguir".

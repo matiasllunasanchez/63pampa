@@ -467,10 +467,13 @@ const r5 = {
     // del escuadron —antes decia SUPER ÉTENDARD, repetido con el modelo de abajo—. ⚠ A CONFIRMAR (PREGUNTAS_HISTORICAS)
     { chapa: '3-A-202', plane: 'supere', carga: 'exocet', cargaTxt: 'EL ÚLTIMO EXOCET + 1 TANQUE',
       rol: 'lanza', squad: 2, chapas: ['3-A-202', '3-A-205'],
+      // (29/11, el autor) LA MISION DE CADA ESCUADRILLA, en la pantalla de ELEGI TU AVION (render/menus.js drawLibroAvion)
+      mision: { es: 'Encontrar el objetivo, configurar sus coordenadas y lanzar el Exocet', en: 'Find the target, set its coordinates and launch the Exocet' },
       // (23/11: los que despegan con el, en las filas de atras — render/squad.js `extras`)
       despeganCon: [{ plane: 'sky', n: 4 }] },
     { chapa: 'ZONDA 1', plane: 'sky', carga: 'tanques', cargaTxt: '2 TANQUES',
       rol: 'escolta', squad: 4, chapas: ['ZONDA 1', 'ZONDA 2', 'ZONDA 3', 'ZONDA 4'],
+      mision: { es: 'Proteger el Exocet a toda costa', en: 'Protect the Exocet at all costs' },
       despeganCon: [{ plane: 'supere', n: 2 }] },
   ],
   contexto: 'R5_CONTEXTO', epi: 'R5_LO_QUE_PASO',
@@ -548,6 +551,10 @@ export const LIBRO_VUELO = [r6, r1, r2, r3, r5, r4];
  *  al lado de la fecha. Sin nombres de personas (la regla de arriba): Owen Crippa es «el Aermacchi».
  *  `s` = su numero en MISIONES_SUELTAS.md. `fecha` null = el doc todavia no la fija. */
 export const LIBRO_PROXIMAS = [
+  // (29/11, el autor: "todos los aviones que faltan con sus correspondientes misiones pero proximamente": los de
+  // data/planes_proximos.js, con `avion:`)
+  { avion: 'mirage3', es: 'LOS MIRAGE CONTRA LOS SEA HARRIER', en: 'THE MIRAGES AGAINST THE SEA HARRIERS', fecha: { es: '1 DE MAYO DE 1982', en: '1 MAY 1982' } },
+  { avion: 'canberra', es: 'LOS CANBERRA DEL PRIMERO DE MAYO', en: 'THE CANBERRAS OF THE FIRST OF MAY', fecha: { es: '1 DE MAYO DE 1982', en: '1 MAY 1982' } },
   { s: 2, es: 'EL NEPTUNE', en: 'THE NEPTUNE', fecha: { es: '4 DE MAYO DE 1982', en: '4 MAY 1982' } },
   { s: 9, es: 'EL AERMACCHI DEL ESTRECHO', en: 'THE AERMACCHI OVER THE SOUND', fecha: { es: '21 DE MAYO DE 1982', en: '21 MAY 1982' } },
   { s: 7, es: 'LOS DOS PUCARÁ', en: 'THE TWO PUCARÁS', fecha: { es: '21 DE MAYO DE 1982', en: '21 MAY 1982' } },
@@ -562,6 +569,8 @@ export const LIBRO_PROXIMAS = [
   // (21/11, el autor: "poner TODAS las misiones que mencioné": las 18 de LIBRO_DE_VUELO_MISIONES_REALES.pdf, en su orden)
   { es: 'EL ITB Y EL GLAMORGAN', en: 'THE ITB AND THE GLAMORGAN', fecha: { es: '11 Y 12 DE JUNIO DE 1982', en: '11–12 JUNE 1982' } },
   { es: 'DOS HERMANAS', en: 'TWO SISTERS', fecha: { es: '13 DE JUNIO DE 1982', en: '13 JUNE 1982' } },
+  { avion: 'canberra', es: 'EL ÚLTIMO CANBERRA', en: 'THE LAST CANBERRA', fecha: { es: '13 DE JUNIO DE 1982', en: '13 JUNE 1982' } },
+  { avion: 'a4c', es: 'LOS A-4C SOBRE SAN CARLOS', en: 'THE A-4Cs OVER SAN CARLOS', fecha: null },
 ];
 
 // ---------------------------------------------------------------------------------------------

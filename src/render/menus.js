@@ -58,14 +58,16 @@ export function drawMenu(w) {
   // animadas no salian bien). La ilustracion de siempre a 1:1 (390 px = 130 de diseño, sin suavizar); el
   // HERCULES, mas grande, con su ilustracion horneada a 588 (196 de diseño, tambien 1:1): se tiene que
   // notar que es otro tamaño de avion, y estirado se pixelaba.
-  const pl = PLANES[w.selPlane];
+  // (un avion PROXIMAMENTE, data/planes_proximos.js: silueta, candado y ficha; sin configuracion)
+  const pl = w.proximo || PLANES[w.selPlane];
   const cx = L.colX + L.colW / 2;
   // LA GRANDE (16/10, el autor: "aprovechar el espacio y agrandar los aviones"): todos tienen su ilustracion
   // horneada a 495 px (165 de diseño a 1:1; el Hercules a 540, 180) — mas grandes sin estirar nada
   // LA FRANJA DE LA FUERZA primero (ver `franjaFuerza`): el avion se centra en lo que queda libre debajo
   const pieFranja = franjaFuerza(pl, L.x, L.ficha.y, L.ficha.x - 8 - L.x);
-  const img = selGrande(pl);
-  const ilus = img && img.complete && img.naturalWidth ? img : pl.ready ? pl.img : null;
+  const base = pl.proximo ? (pl.silueta ? PLANES.find(p => p.key === pl.silueta) : pl.src ? pl : null) : pl;
+  const img = base && selGrande(base);
+  const ilus = img && img.complete && img.naturalWidth ? img : base && base.ready ? base.img : null;
   if (ilus) {
     const PW = ilus.naturalWidth / 3, PH = ilus.naturalHeight / 3;
     const smooth = ctx.imageSmoothingEnabled;
@@ -74,7 +76,9 @@ export function drawMenu(w) {
     // pie de la franja y el pie de la ficha
     const ya = (pieFranja + L.ficha.y + L.ficha.h) / 2 - PH / 2 + Math.sin(w.t * 1.3) * 1.5;
     // BLOQUEADO (prod, 17/11): en gris, apagado, con el candado arriba — se recorre pero no se elige
-    if (w.bloqueado) { ctx.save(); ctx.filter = 'grayscale(1) brightness(0.55)'; ctx.globalAlpha = 0.35; }
+    // (PROXIMAMENTE: la silueta, en negro con el borde apenas marcado)
+    if (pl.proximo) { ctx.save(); ctx.filter = 'brightness(0) drop-shadow(0 0 0.6px #4a5a62)'; ctx.globalAlpha = 0.85; }
+    else if (w.bloqueado) { ctx.save(); ctx.filter = 'grayscale(1) brightness(0.55)'; ctx.globalAlpha = 0.35; }
     ctx.drawImage(ilus, cx - PW / 2, ya, PW, PH);
     if (w.bloqueado) ctx.restore();
     ctx.imageSmoothingEnabled = smooth;
@@ -148,7 +152,7 @@ export function drawMenu(w) {
 
   // LA CONFIGURACION DEL AVION (13/11, el autor: "un panel separado, con iconos y un hover"): una tira de
   // iconos debajo del avion — los dibujos de las cartas —, con su rotulo corto y, al pasar el mouse, el detalle
-  panelCapacidades(pl, { x: L.ficha.x + 1, y: L.ficha.y + L.ficha.h - FICHA_PIE, w: L.ficha.w - 2, h: FICHA_PIE - 1 }, w.mouse);
+  if (!pl.proximo) panelCapacidades(pl, { x: L.ficha.x + 1, y: L.ficha.y + L.ficha.h - FICHA_PIE, w: L.ficha.w - 2, h: FICHA_PIE - 1 }, w.mouse);
 
   // PIE: una sola linea de teclas (mitad de cuerpo: es ayuda, no contenido)
   ctx.textAlign = 'center'; ctx.fillStyle = '#7d8f95'; ctx.font = labelFont(4.5);
@@ -868,6 +872,10 @@ function campText(r) {
     desc: T('libroSalidasDia', { n: r.n }) + (r.disabled ? '  ·  ' + T('libroEnDesarrollo') : ''), compacta: true };
   if (r.id === 'libro') {
     const m = LIBRO_VUELO[r.k], av = PLANES.find(p => p.key === m.aviones[0].plane);
+    // POR MISIONES (29/11, el autor: "volver a los nombres de las misiones con el detalle dentro"): el NOMBRE es el
+    // titulo y la fecha baja a la linea chica, con la hora y el avion; el detalle se ve al entrar
+    if (r.porMision) return { name: tx(m.name), marca: r.disabled ? T('libroProximamente') : null,
+      desc: tx(m.fecha) + '  ·  ' + (r.disabled ? T('libroEnDesarrollo') : m.hora + ' ' + T('libroHora_' + m.horaQue) + '  ·  ' + (av ? av.name : '')), compacta: true };
     // ADENTRO DE SU DIA (`enDia`): el titulo es el NOMBRE (la fecha ya esta arriba)
     if (r.enDia) return { name: tx(m.name), marca: r.disabled ? T('libroProximamente') : null,
       desc: r.disabled ? T('libroEnDesarrollo') : m.hora + ' ' + T('libroHora_' + m.horaQue) + '  ·  ' + (av ? av.name : ''), compacta: true };
@@ -883,6 +891,7 @@ function campText(r) {
   if (r.id === 'proxima') {
     const m = LIBRO_PROXIMAS[r.k], es = getLang() !== 'en';
     const f = m.fecha ? (es ? m.fecha.es : m.fecha.en) : T('libroSinFecha');
+    if (r.porMision) return { name: es ? m.es : m.en, marca: T('libroProximamente'), desc: f + '  ·  ' + T('libroEnDesarrollo'), compacta: true };
     if (r.enDia) return { name: es ? m.es : m.en, marca: T('libroProximamente'), desc: T('libroEnDesarrollo'), compacta: true };
     return { name: f, marca: T('libroProximamente'), desc: (es ? m.es : m.en) + '  ·  ' + T('libroEnDesarrollo'), compacta: true };
   }
@@ -1055,11 +1064,29 @@ export function drawCampMenu(w) {
     const geo = { ...LIBRO_ROWS, sinTitulo: true };
     drawRowMenu(w, titulo, campText, geo);
     ctx.textAlign = 'left'; ctx.fillStyle = P.dim; ctx.font = labelFont(13);
-    ctx.fillText(T('campSecLibro') + '  ·  ' + (w.diaFecha || ''), 40, geo.y0 - 22);
+    ctx.fillText(T('campSecLibro') + '  ·  ' + tx(w.diaFecha || ''), 40, geo.y0 - 22);
+    libroOrdenSel(w.orden, geo.y0 - 22);
     return;
   }
   drawRowMenu(w, titulo, campText, conLibro ? LIBRO_ROWS : CAMP_ROWS);
+  if (w.vista === 'libro') libroOrdenSel(w.orden, LIBRO_ROWS.y0 - 22);
   // (la descripcion de la salida ya no va al pie: se abre adentro de su fila, ver drawRowMenu)
+}
+
+/** EL SELECTOR DEL LIBRO (29/11): < POR FECHAS · POR MISIONES >, a la derecha del rotulo; la elegida en acento. */
+function libroOrdenSel(orden, y) {
+  const ops = [['fechas', T('libroOrdenFechas')], ['misiones', T('libroOrdenMisiones')]];
+  ctx.font = labelFont(9); ctx.textAlign = 'left';
+  const sep = '  ·  ', fl = '<  ', fr = '  >';
+  const ancho = ctx.measureText(fl + ops[0][1] + sep + ops[1][1] + fr).width;
+  let x = NW - 30 - ancho;
+  const pon = (t, col, a) => { ctx.fillStyle = col; ctx.globalAlpha = a; ctx.fillText(t, x, y); x += ctx.measureText(t).width; };
+  pon(fl, P.accent, 0.7);
+  pon(ops[0][1], orden === 'fechas' ? P.accent : P.dim, orden === 'fechas' ? 1 : 0.6);
+  pon(sep, P.dim, 0.5);
+  pon(ops[1][1], orden === 'misiones' ? P.accent : P.dim, orden === 'misiones' ? 1 : 0.6);
+  pon(fr, P.accent, 0.7);
+  ctx.globalAlpha = 1;
 }
 
 // ---------- ELEGI TU AVION (LIBRO DE VUELO) ----------
@@ -1128,6 +1155,16 @@ export function drawLibroAvion(w) {
   const a0 = m.aviones[w.sel], nA = (a0 && a0.squad) || m.cfg.squad || 1;
   ctx.fillText(tx(m.escuadrilla), 40, 81);
   ctx.fillText(nA > 1 ? T('libroPie', { n: nA }) : T('libroPie1'), 40, 92);
+  // LA MISION DE LA ESCUADRILLA MARCADA (29/11, el autor: "poner el objetivo que tenia cada escuadrilla"): «MISIÓN:» en
+  // el acento y el objetivo en claro; si no entra hasta la pantalla verde, la letra se achica
+  if (a0 && a0.mision) {
+    const rot = T('libroMision') + ' ', txt = tx(a0.mision), max = LAV.mon.x - 48;
+    let fz = 8.5;
+    for (; fz > 6; fz -= 0.25) { ctx.font = labelFont(fz); if (ctx.measureText(rot + txt).width <= max) break; }
+    ctx.fillStyle = P.accent; ctx.fillText(rot, 40, 104);
+    ctx.fillStyle = P.foam; ctx.fillText(txt, 40 + ctx.measureText(rot).width, 104);
+    ctx.font = labelFont(8.5);
+  }
   ctx.fillStyle = P.accent;
   ctx.fillText(T('libroElegir'), 40, G.y0 - 22);
   // EL AVION, en la pantalla verde: la ilustracion del selector, y debajo sus iconos (panelCapacidades, que se dibuja en

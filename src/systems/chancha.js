@@ -32,6 +32,7 @@ const usos = { ida: 0, vuelta: 0 };
 let reserva = 1;
 let lastScore = -1;
 let etaT = 0, winT = 0, salT = 0, pedidoT = 0;
+let etaTot = 0;   // lo que tardaba en llegar cuando se la pidio (29/11: el HUD cuenta los segundos y el aro avanza contra esto)
 let conn = false, connT = 0;
 // TRABADO: el enganche completo. El avion queda clavado a la canasta (lo clava el orquestador, que es el
 // dueño de `plane`) hasta que el jugador lo suelta con un toque de direccion o un golpe lo arranca.
@@ -120,20 +121,25 @@ export function pedir(g) {
   if (!g.viva) return 'broken';          // la mision es posterior a la rotura del guion
   // `auto` es la cita de la IDA que viene sola (game.js): no la gatilla una tecla, asi que no cuenta
   // usos ni pide barra — y si se fue sin llenarte (un relevo la despidio), vuelve.
-  if (!g.auto && (g.mitad ? usos[g.mitad] >= (g.max || 1) : usada)) return 'used';
+  // SIEMPRE (29/11, el autor: "tiene que venir SIEMPRE cuando la pedis, no importa donde estes ni en que momento"; CH_SIEMPRE
+  // en data/tuning.js): `g.siempre` saltea los gates de "ya la usaste", "todavia no", "fuera de la zona" y la barra. La que
+  // se esta yendo da la vuelta y vuelve; la que ya viene o ya esta, sigue siendo esa
+  const siempre = !!g.siempre;
+  if (!siempre && !g.auto && (g.mitad ? usos[g.mitad] >= (g.max || 1) : usada)) return 'used';
   // la espera la puede correr la mision (`g.minT`); sin decir nada, CH_MIN_T de siempre
-  if (g.t < (g.minT === undefined ? CH_MIN_T : g.minT)) return 'early';
+  if (!siempre && g.t < (g.minT === undefined ? CH_MIN_T : g.minT)) return 'early';
   // FUERA DE LA ZONA DE ESPERA. Solo aplica si la mision declara zonas: sin ellas el poder es el
   // de siempre y este renglon no existe.
-  if (g.conZona && !g.enZona) return 'nozona';
+  if (!siempre && g.conZona && !g.enZona) return 'nozona';
+  if (siempre && fase === 'yendo') { fase = 'idle'; rasa = false; }
   if (fase !== 'idle') return 'used';    // ya viene (o ya esta): no se pide encima
   // LA DE LA IDA NO SE GANA (`sinBarra`, decision del autor 24/9: "lo mas real"): la cita de ida con
   // el Hercules estaba en el plan de vuelo antes de despegar. La de la vuelta si — ahi la Chancha
   // rompe el protocolo para ir a buscarte, y eso se paga con la barra.
-  if (!g.auto && !g.sinBarra && meter < 1) return 'empty';
+  if (!siempre && !g.auto && !g.sinBarra && meter < 1) return 'empty';
   if (!g.auto) { if (g.mitad) usos[g.mitad]++; else usada = true; }
-  if (!g.auto && !g.sinBarra) meter = 0;
-  fase = 'eta'; etaT = g.eta || CH_ETA; pedidoT = 0; espera = !!g.espera;
+  if (!g.auto && !g.sinBarra) meter = 0;   // (con `siempre` y la barra a medias, se la lleva igual: la proxima arranca de cero)
+  fase = 'eta'; etaT = etaTot = g.eta || CH_ETA; pedidoT = 0; espera = !!g.espera;
   rasa = !!g.rasante && !g.espera; rasaLado = Math.random() < 0.5 ? -1 : 1;
   return 'ok';
 }
@@ -283,6 +289,9 @@ export const usosDe = m => usos[m];
 export function llenarBarra() { meter = 1; }
 /** ¿Se pidio y esta en camino o cargando? (cualquier fase que no sea 'idle') */
 export const enCurso = () => fase !== 'idle';
+/** ¿FRENA EL MUNDO? (29/11, CH_SIEMPRE.FRENA): mientras viene y mientras dura la cita no aparece nadie nuevo — la que se va
+ *  ya no, y la que ESPERA (la de la ida con ruta, sin reloj) tampoco: esa podria frenar el tramo entero. */
+export const frenaMundo = () => !espera && (fase === 'eta' || fase === 'cita');
 export function snapshot() {
   if (fase === 'idle') return null;
   const c = canasta();
@@ -291,7 +300,7 @@ export function snapshot() {
     bx: c.x, by: c.y, bz: c.z,
     // la OTRA manguera (la que no es la de la cita ahora) y de que lado esta la de la cita
     ox: canasta(-lado).x, lado,
-    conn, eta: etaT, win: winT, t: citaT, espera, rasa,
+    conn, eta: etaT, etaTot, win: winT, t: citaT, espera, rasa,
     // enganchado y ya pasando nafta (verde) o todavia sosteniendose (naranja), y lo que le queda a ella
     cargando: conn && connT >= CH_ENGANCHE, enganche: conn ? Math.min(1, connT / CH_ENGANCHE) : 0, reserva, trabado,
   };

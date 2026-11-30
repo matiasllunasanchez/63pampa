@@ -12,6 +12,7 @@ import { drawMira } from './miras.js';
 import { ctx, DW as W, DH as H } from './ctx.js';
 import { P } from '../data/palette.js';
 import { T } from '../core/i18n.js';
+import * as glifos from './glifos.js';
 
 const BORDE = '#7f9099', TINTA = '#1c2226';
 
@@ -364,7 +365,7 @@ function dibujarTeclado(t) {
 // viene y el reloj naranja de abajo. Es un dibujo: no lee el estado del juego, se anima solo con `t`.
 const RAS_AZUL = '#5ab4ff', SURCO = '#2e3c45';
 // `oy`: cuanto se corre hacia abajo (la caja del dialogo cuelga del techo cuando el foco esta en el tablero)
-export function drawDemoRasante({ t = 0, a = 1, y0 = 24, pad = true, foco = 0 }) {
+export function drawDemoRasante({ t = 0, a = 1, y0 = 24, pad = true, foco = 0, atras = null }) {
   // (27/11, el autor: "mejora esta forma de mostrarlo, tiene que ser mas intuitivo y no pisarse"): TRES PASOS en fila,
   // numerados y con flechas, en una franja de 56 de alto que game.js ubica entre la caja del dialogo y el tablero (`y0`).
   // (…"en este momento debe hacer foco en el paso 1, el resto con baja opacidad; cuando habla el Turco desbloquear la parte
@@ -450,6 +451,14 @@ export function drawDemoRasante({ t = 0, a = 1, y0 = 24, pad = true, foco = 0 })
     ctx.fillStyle = on ? '#07131c' : '#3d4d56'; ctx.fillText(PAL[i], bx + (lw - 1) / 2, yB + 0.5);
   }
   nota(3, nL >= 7 ? T('demoRas3ok') : T('demoRas3n'), nL >= 7 ? RAS_AZUL : '#c9d3d7');
+  // ATRAS (29/11, el autor: "volver atras con B, para poder ver el paso anterior"): desde el paso 2, abajo a la derecha,
+  // el boton que vuelve (`atras` = los glifos de render/glifos.js, ya armados por game.js) y la flecha hacia atras
+  if (atras) {
+    ctx.globalAlpha = a; const h = 7, wg = glifos.medir(atras, h), xr = W - 8;
+    ctx.textAlign = 'right'; ctx.font = 'bold 5px monospace'; ctx.fillStyle = '#c9d3d7';
+    ctx.fillText('◄ ' + T('demoAtras'), xr - wg - 2, y0 + 45);
+    glifos.dibujar(atras, xr - wg, y0 + 45 - h / 2, h, t);
+  }
   ctx.restore();
 }
 

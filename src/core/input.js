@@ -242,6 +242,8 @@ export function initInput(cv, a) {
     // esperando. Con la pausa abierta, las teclas son de la pausa (abajo), no del dialogo.
     if (a.isDlgPausa && a.isDlgPausa() && !a.isPaused()) {
       if (e.code === 'Escape') { if (!e.repeat) a.pauseToggle(); e.preventDefault(); return; }
+      // (29/11, el autor: "avanzar con X y volver atras con B"): en la lamina del tutorial, BORRAR o ← vuelven al paso anterior
+      if ((e.code === 'Backspace' || e.code === 'ArrowLeft') && a.dlgPuedeVolver && a.dlgPuedeVolver()) { if (!e.repeat) a.dlgVolver(); e.preventDefault(); return; }
       if (!e.repeat) a.dlgAceptar();
       e.preventDefault(); return;
     }
@@ -354,9 +356,14 @@ export function initInput(cv, a) {
     if (S.state === 'story') {                                           // HISTORIA: Esc vuelve al menu
       if (isBack(e.code)) { a.escToMenu(); e.preventDefault(); return; }
     }
+    // LA TARJETA DE MISION CON TEXTO LARGO (29/11, el autor: "si el texto no entra, scroll hacia abajo"): ↑ ↓ corren el
+    // texto un renglon (con la repeticion de la tecla sostenida) en vez de avanzar; sin nada que correr, siguen como siempre
+    if ((S.state === 'story' || S.state === 'epilogue') && (e.code === 'ArrowUp' || e.code === 'ArrowDown') && a.tarjScroll
+      && a.tarjScroll(e.code === 'ArrowUp' ? -11 : 11)) { e.preventDefault(); return; }
     if (S.state === 'campmenu') {                                        // submenu de HISTORIA
       if (isUp(e.code)) { a.campNav(-1); e.preventDefault(); return; }
       if (isDown(e.code)) { a.campNav(1); e.preventDefault(); return; }
+      if (isLeft(e.code) || isRight(e.code)) { if (a.campLado) a.campLado(); e.preventDefault(); return; }   // (el libro: POR FECHAS / POR MISIONES)
       if (isConfirm(e.code)) { a.campConfirm(); e.preventDefault(); return; }
       if (isBack(e.code)) { a.escToMenu(); e.preventDefault(); return; }
       return;
@@ -833,6 +840,8 @@ export function initInput(cv, a) {
       // ✕ acepta la linea; START PAUSA (18/11) — antes la aceptaba, y en el tutorial (casi todo dialogo) START
       // no pausaba nunca. ◯ no acepta: es volver.
       if (hit(0)) a.dlgAceptar();
+      // (29/11) la lamina del tutorial: ◯ / B vuelve al paso anterior, y el ▢ / X tambien avanza
+      if (a.dlgPuedeVolver && a.dlgPuedeVolver()) { if (hit(1)) a.dlgVolver(); else if (hit(2)) a.dlgAceptar(); }
       if (hit(9)) a.pauseToggle();
       btnPrev = pressed;
       requestAnimationFrame(pollGamepad);
@@ -1048,6 +1057,11 @@ export function initInput(cv, a) {
       const nu = down(12) || ax(1) < -0.5, nd = down(13) || ax(1) > 0.5;
       const nl = down(14) || ax(0) < -0.5, nr = down(15) || ax(0) > 0.5;
       const confirm = hit(0) || hit(9);                        // A / Start
+      // (29/11) la tarjeta de mision con texto largo: la cruceta ▲ ▼ o cualquiera de los dos sticks la corren de corrido
+      if ((S.state === 'story' || S.state === 'epilogue') && a.tarjScroll) {
+        const v = (down(13) ? 1 : 0) - (down(12) ? 1 : 0) || ax(1) || ax(3);
+        if (v) a.tarjScroll(v * dt * 110);
+      }
       if (S.state === 'title') {
         if (confirm) a.startTitle();
       } else if (S.state === 'modeselect') {
@@ -1058,6 +1072,7 @@ export function initInput(cv, a) {
       } else if (S.state === 'campmenu') {
         if (nu && !nav.u) a.campNav(-1);
         if (nd && !nav.d) a.campNav(1);
+        if (((nl && !nav.l) || (nr && !nav.r)) && a.campLado) a.campLado();   // (el libro: POR FECHAS / POR MISIONES)
         if (confirm) a.campConfirm();
         if (hit(1)) a.escToMenu();                             // B = volver al selector de modos
       } else if (S.state === 'dead' || S.state === 'reintentar') {   // REINTENTAR SI / NO (23/11): ✕ elige, ◯ es NO

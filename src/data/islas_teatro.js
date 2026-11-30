@@ -109,6 +109,9 @@ const TRAZA = { arma: 'traza', alcance: 2000, tiro: 450, cada: 1.0 };
 // carrera de siempre y, al levantar, el avion aparece sobre la pista de la BAM MALVINAS (de arriba), rumbo al oeste:
 // es cobertura nuestra, asi que los Harrier no entran (harriers.js `retirar`). Primero el MB-339A —el que volo Owen
 // Crippa el 21 de mayo desde ahi—, despues el Pucara. ⚠ el rumbo de la pista (≈26) es aproximado.
+// LAS BOMBAS QUE SE LLEVAN A LAS ISLAS (29/11, el autor: "el Skyhawk en islas muestra 3 bombas y 2 tanques, imposible;
+// debe tener UNA sola bomba"): la del centro, con los dos tanques de ala de la carga base (data/cargas.js CARGA_BASE).
+export const ISLAS_BOMBAS = 1;
 export const SOBREVUELO = { aviones: ['mb339', 'pucara'], pista: { lon: -57.777, lat: -51.686, rumbo: 260, alt: 18 } };
 // EL SOBREVUELO COMO JUEGO (23/11, el autor: "la idea no es que haya un solo objetivo, es que juntes puntos destruyendo
 // edificios, vehiculos, militares, aviones… y que puedas ir comprando mejoras: para comprar tenes que estar en Puerto

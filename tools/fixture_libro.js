@@ -97,6 +97,25 @@ app.whenReady().then(async () => {
   if ((d.fila.id === 'libro' && d.fila.k === 0) || (d.fila.id === 'dia' && d.dias[d.fila.g].includes(0))) ok('el cursor arranca en el primer dia');
   else bad('el cursor arranca en ' + JSON.stringify(d.fila));
   await shot('1_historia');
+  // LAS DOS MANERAS (29/11): ◄ ► pasa de POR FECHAS a POR MISIONES (una fila por salida, con su nombre) y vuelve
+  if (d.orden !== 'fechas') { await tap('Right'); d = await L(); }
+  await tap('Right'); d = await L();
+  const misFilas = d.filas.filter(f => /^libro/.test(f)).length;
+  if (d.orden === 'misiones' && misFilas === 6 && !d.filas.some(f => /^dia/.test(f)) && d.filas[d.filas.length - 1] === 'back')
+    ok('◄ ► → POR MISIONES: las seis salidas sueltas, sin dias, y ATRAS');
+  else bad('POR MISIONES: orden ' + d.orden + ' filas ' + JSON.stringify(d.filas));
+  await shot('1b_misiones');
+  // por misiones, la salida 0 se abre derecho (sin dia en el medio) y al volver queda en esa fila
+  d = await hasta(x => x.fila.id === 'libro' && x.fila.k === 0, 'Down');
+  await tap('Return');
+  d = await hasta(x => x.state === 'story');
+  if (d && d.libro && d.libro.k === 0) ok('POR MISIONES: entrar abre el detalle de la salida'); else bad('POR MISIONES no abrio el contexto: ' + JSON.stringify(d && d.state));
+  await tap('Escape');
+  d = await hasta(x => x.state === 'campmenu');
+  if (d && d.vista === 'libro' && d.orden === 'misiones' && d.fila.id === 'libro' && d.fila.k === 0) ok('ESC vuelve al libro POR MISIONES, sobre la misma salida');
+  else bad('la vuelta del contexto: ' + JSON.stringify(d && { v: d.vista, o: d.orden, f: d.fila }));
+  await tap('Left'); d = await L();
+  if (d.orden === 'fechas' && d.filas.some(f => /^dia/.test(f))) ok('◄ ► de vuelta → POR FECHAS'); else bad('vuelta a POR FECHAS: ' + d.orden + ' ' + JSON.stringify(d.filas));
 
   for (let k = 0; k < 6; k++) {
     console.log(`\n${k + 2}. salida ${k + 1}:`);
