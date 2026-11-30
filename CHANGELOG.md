@@ -20,7 +20,7 @@ anterior y se sube el número que corresponde:
 
 - **El apodo en el arranque:** se sigue pidiendo en la pantalla negra antes del fichín, y ahora el BIOS lo muestra antes de CARGANDO RASANTE: **JUGADOR: tu apodo**, en naranja y con brillo, con la misma letra de la pantalla.
 
-## 0.9.0 — 30/11/2026
+## 0.9.0 — 30/11/2026 (Steam BuildID 27022671 en RASANTE)
 
 - **El RANKING en el menú principal**, con los leaderboards de Steam: pestañas TOTAL, POR AVIÓN y POR JUEGO (por misión, con filtro de avión). Muestra el top 10 mundial y tu fila con los de alrededor. Se navega con flechas, Q/E y el mando.
 - **El nombre del piloto:** se pide en la primera partida y es el que aparece en el ranking.
