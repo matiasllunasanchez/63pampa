@@ -16,7 +16,7 @@ anterior y se sube el número que corresponde:
 - **Y (menor):** contenido o funciones nuevas (modos, aviones, mecánicas, pantallas).
 - **Z (parche):** solo arreglos y ajustes, sin nada nuevo.
 
-## 0.10.1 — 01/12/2026
+## 0.10.1 — 01/12/2026 (Steam BuildID 27068274 en RASANTE)
 
 - **El libro de vuelo:** por ahora se juegan **ATAQUE HMS INVINCIBLE** y **RESCATE ARA GENERAL BELGRANO**. El resto de las misiones aparecen abajo, en la sección **PRÓXIMAMENTE**.
 
