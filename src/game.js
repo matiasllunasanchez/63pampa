@@ -2985,11 +2985,22 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
         ...LIBRO_VUELO.map((m, k) => ({ id: 'libro', k, fecha: m.fecha, disabled: !DEV && !TODO && !(FULL ? LIBRO_ABIERTAS : LIBRO_ABIERTAS_DEMO).includes(m.id) })),   // (la demo, NO FULL: una salida por avion)
         ...LIBRO_PROXIMAS.map((m, k) => ({ id: 'proxima', k, fecha: m.fecha ? m.fecha.es : '', disabled: true })),
       ];
-      const dias = [];
-      for (const it of items) { let g = dias.find(d => d.fecha === it.fecha); if (!g) dias.push(g = { fecha: it.fecha, items: [] }); g.items.push(it); }
-      dias.sort((a, b) => diaDe(a.fecha) - diaDe(b.fecha));
-      return (diasCache = dias);
+      // DISPONIBLES Y PROXIMAMENTE (1/12, el autor: "separame el listado con seccion DISPONIBLES y PROXIMAMENTE"): los dias
+      // se arman aparte para las que se juegan y para las que no —un mismo dia puede quedar en las dos secciones—, y van
+      // primero los disponibles. `prox` marca el dia de la seccion de abajo.
+      const agrupar = (lista, prox) => {
+        const dias = [];
+        for (const it of lista) { let g = dias.find(d => d.fecha === it.fecha); if (!g) dias.push(g = { fecha: it.fecha, items: [], prox }); g.items.push(it); }
+        return dias.sort((a, b) => diaDe(a.fecha) - diaDe(b.fecha));
+      };
+      return (diasCache = [...agrupar(items.filter(x => !x.disabled), false), ...agrupar(items.filter(x => x.disabled), true)]);
     }
+    /** Las filas del libro: las que se juegan arriba, sin encabezado (1/12, el autor: "quitemos la seccion disponibles
+     *  porque es obvio"), y abajo, debajo del encabezado PROXIMAMENTE, las que no. */
+    const conSecciones = grupos => {
+      const disp = grupos.filter(g => !g.prox).flatMap(g => g.filas), prox = grupos.filter(g => g.prox).flatMap(g => g.filas);
+      return [...disp, ...(prox.length ? [{ head: 'libroSecProximas' }, ...prox] : [])];
+    };
     /** El dia (indice de diasLibro) donde esta la salida `k` del libro. */
     const diaDeSalida = k => diasLibro().findIndex(g => g.items.some(x => x.id === 'libro' && x.k === k));
     const campRows = () => campVista === 'campanas' ? (CAMPANA_BLOQUEADA && !TODO ? [
@@ -3007,13 +3018,13 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       { id: 'back', back: true, tut: true },
     ] : campVista === 'libro' && libroOrden === 'misiones' ? [
       // POR MISIONES (29/11): todas sueltas, con el nombre, en el orden de los dias
-      ...diasLibro().flatMap(g => g.items).map(x => ({ ...x, porMision: true })),
+      ...conSecciones(diasLibro().map(g => ({ prox: g.prox, filas: g.items.map(x => ({ ...x, porMision: true })) }))),
       { id: 'back', back: true, sub: true },
     ] : campVista === 'libro' ? [
       // POR DIA (26/11, el autor: "metamos los que ocurrieron el mismo dia en un agrupador por dia"): una fila por fecha,
       // en orden; la de un dia con una sola salida ES esa salida, y la de un dia con varias se abre (`dia`) y adentro
       // estan sus salidas con el nombre. Las que vienen (PROXIMAMENTE) se mezclan por fecha con las que se juegan
-      ...diasLibro().map((g, i) => g.items.length === 1 ? g.items[0] : { id: 'dia', g: i, fecha: g.fecha, n: g.items.length, juegan: g.items.filter(x => !x.disabled).length, disabled: g.items.every(x => x.disabled) }),
+      ...conSecciones(diasLibro().map((g, i) => ({ prox: g.prox, filas: [g.items.length === 1 ? g.items[0] : { id: 'dia', g: i, fecha: g.fecha, n: g.items.length, juegan: g.items.filter(x => !x.disabled).length, disabled: g.items.every(x => x.disabled) }] }))),
       { id: 'back', back: true, sub: true },
     ] : campVista === 'dia' ? [
       ...((diasLibro()[campDia] || { items: [] }).items.map(x => ({ ...x, enDia: true }))),

@@ -869,22 +869,23 @@ function campText(r) {
   // hora (y de que) y el avion (`compacta`, ver drawRowMenu). La escuadrilla y el texto largo ya no van
   // aca: son del detalle de la mision, al entrar.
   // UN DIA DEL LIBRO CON VARIAS SALIDAS (26/11, el agrupador por dia): la fecha, y cuantas pasaron ese dia
-  if (r.id === 'dia') return { name: tx(r.fecha), marca: r.disabled ? T('libroProximamente') : null,
-    desc: T('libroSalidasDia', { n: r.n }) + (r.disabled ? '  ·  ' + T('libroEnDesarrollo') : ''), compacta: true };
+  // (1/12, el autor: "el texto proximamente podemos quitarlo y ya se asume con la agrupacion y el titulo"): las que no se
+  // juegan van debajo del encabezado PROXIMAMENTE, en gris, sin la marca ni EN DESARROLLO al lado
+  if (r.id === 'dia') return { name: tx(r.fecha), desc: T('libroSalidasDia', { n: r.n }), compacta: true };
   if (r.id === 'libro') {
     const m = LIBRO_VUELO[r.k], av = PLANES.find(p => p.key === m.aviones[0].plane);
     // POR MISIONES (29/11, el autor: "volver a los nombres de las misiones con el detalle dentro"): el NOMBRE es el
     // titulo y la fecha baja a la linea chica, con la hora y el avion; el detalle se ve al entrar
-    if (r.porMision) return { name: tx(m.name), marca: r.disabled ? T('libroProximamente') : null,
-      desc: tx(m.fecha) + '  ·  ' + (r.disabled ? T('libroEnDesarrollo') : m.hora + ' ' + T('libroHora_' + m.horaQue) + '  ·  ' + (av ? av.name : '')), compacta: true };
+    if (r.porMision) return { name: tx(m.name),
+      desc: tx(m.fecha) + '  ·  ' + m.hora + ' ' + T('libroHora_' + m.horaQue) + '  ·  ' + (av ? av.name : ''), compacta: true };
     // ADENTRO DE SU DIA (`enDia`): el titulo es el NOMBRE (la fecha ya esta arriba)
-    if (r.enDia) return { name: tx(m.name), marca: r.disabled ? T('libroProximamente') : null,
-      desc: r.disabled ? T('libroEnDesarrollo') : m.hora + ' ' + T('libroHora_' + m.horaQue) + '  ·  ' + (av ? av.name : ''), compacta: true };
+    if (r.enDia) return { name: tx(m.name),
+      desc: m.hora + ' ' + T('libroHora_' + m.horaQue) + '  ·  ' + (av ? av.name : ''), compacta: true };
     // (la bloqueada, EN DESARROLLO como las que vienen: 23/11)
     // (26/11, el autor: "en vez de los nombres de cosas, pongamos fechas"): la FECHA es el titulo de la fila y el nombre
     // de la salida baja a la linea chica, con la hora y el avion
     // (…"y los nombres adentro": la fila no los dice — se ven al entrar, en el contexto)
-    if (r.disabled) return { name: tx(m.fecha), marca: T('libroProximamente'), desc: T('libroEnDesarrollo'), compacta: true };
+    if (r.disabled) return { name: tx(m.fecha), desc: tx(m.name), compacta: true };
     return { name: tx(m.fecha), desc: m.hora + ' ' + T('libroHora_' + m.horaQue) + '  ·  ' + (av ? av.name : ''),
       compacta: true };
   }
@@ -892,9 +893,9 @@ function campText(r) {
   if (r.id === 'proxima') {
     const m = LIBRO_PROXIMAS[r.k], es = getLang() !== 'en';
     const f = m.fecha ? (es ? m.fecha.es : m.fecha.en) : T('libroSinFecha');
-    if (r.porMision) return { name: es ? m.es : m.en, marca: T('libroProximamente'), desc: f + '  ·  ' + T('libroEnDesarrollo'), compacta: true };
-    if (r.enDia) return { name: es ? m.es : m.en, marca: T('libroProximamente'), desc: T('libroEnDesarrollo'), compacta: true };
-    return { name: f, marca: T('libroProximamente'), desc: (es ? m.es : m.en) + '  ·  ' + T('libroEnDesarrollo'), compacta: true };
+    if (r.porMision) return { name: es ? m.es : m.en, desc: f, compacta: true };
+    if (r.enDia) return { name: es ? m.es : m.en, desc: f, compacta: true };
+    return { name: f, desc: es ? m.es : m.en, compacta: true };
   }
   return { name: CAMPAIGNS[1].name, desc: T('campC2Desc') + '  ·  ' + T('campSoon') };
 }

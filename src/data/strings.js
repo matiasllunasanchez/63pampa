@@ -293,7 +293,7 @@ export const STRINGS = {
     campC1Desc: 'Mayo 1982',
     campC2Desc: 'CAMPANA 2',
     campSoon: 'PRÓXIMAMENTE',
-    libroEnDesarrollo: 'EN DESARROLLO', libroProximamente: 'PRÓXIMAMENTE', libroSinFecha: 'FECHA A CONFIRMAR',
+    libroEnDesarrollo: 'EN DESARROLLO', libroProximamente: 'PRÓXIMAMENTE', libroSecProximas: 'PRÓXIMAMENTE', libroSinFecha: 'FECHA A CONFIRMAR',
     libroSalidasDia: '{n} SALIDAS ESE DÍA',   // (26/11: el agrupador por dia del libro de vuelo)
     libroOrdenFechas: 'POR FECHAS', libroOrdenMisiones: 'POR MISIONES',   // (29/11: el selector del libro, ◄ ►)
     // HISTORIA EN LA DEMO (12/10): dos secciones — las campañas (la de Mateo, bloqueada) y el LIBRO DE
@@ -1659,7 +1659,7 @@ export const STRINGS = {
     campC1Desc: 'CAMPAIGN 1 — MAY 1982',
     campC2Desc: 'CAMPAIGN 2',
     campSoon: 'COMING SOON',
-    libroEnDesarrollo: 'IN DEVELOPMENT', libroProximamente: 'COMING SOON', libroSinFecha: 'DATE TO BE CONFIRMED',
+    libroEnDesarrollo: 'IN DEVELOPMENT', libroProximamente: 'COMING SOON', libroSecProximas: 'COMING SOON', libroSinFecha: 'DATE TO BE CONFIRMED',
     libroSalidasDia: '{n} SORTIES THAT DAY',
     libroOrdenFechas: 'BY DATE', libroOrdenMisiones: 'BY MISSION',
     campSecCampanas: 'CAMPAIGNS', campSecLibro: 'FLIGHT LOG',

@@ -537,11 +537,13 @@ const r6 = {
 // (26/11, el autor: "habilitame la mision del Belgrano en la version produccion")
 // LOS NOMBRES (26/11, el autor: "los nombres adentro, ataque a tal cosa… nada de articulos"): ATAQUE HMS …, RESCATE ARA …;
 // en la lista del libro va la FECHA (render/menus.js) y el nombre se ve al entrar
-export const LIBRO_ABIERTAS = ['r1', 'r2', 'r3', 'r4', 'r5', 'r6'];
+// (1/12, el autor: "el modo demo y el que se sube a steam quiero que solo tenga de LIBRO DE VUELO la mision de INVENCIBLE
+// y la mision de RESCATE BELGRANO, el resto proximamente"): la FULL (Steam y amigos) y la demo, las dos
+export const LIBRO_ABIERTAS = ['r5', 'r6'];
 // LA DEMO (la version NO FULL, 27/11, el autor: "dejamos jugar solo las misiones con aviones diferentes, pasar la mision
 // regala estampita de ese avion"): una salida por avion — Neptune, Super Etendard, A-4B, A-4Q y Dagger. La del Invincible
 // repite el Super Etendard y el A-4B: en la demo queda EN DESARROLLO. (a futuro, el autor: "quiza metemos sistema de puntos")
-export const LIBRO_ABIERTAS_DEMO = ['r6', 'r1', 'r2', 'r3', 'r4'];
+export const LIBRO_ABIERTAS_DEMO = ['r5', 'r6'];   // (1/12: igual que la FULL, ver arriba)
 /** Las salidas, en orden de fecha: es el orden del LIBRO DE VUELO. */
 export const LIBRO_VUELO = [r6, r1, r2, r3, r5, r4];
 

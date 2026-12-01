@@ -100,7 +100,7 @@ app.whenReady().then(async () => {
   // LAS DOS MANERAS (29/11): ◄ ► pasa de POR FECHAS a POR MISIONES (una fila por salida, con su nombre) y vuelve
   if (d.orden !== 'fechas') { await tap('Right'); d = await L(); }
   await tap('Right'); d = await L();
-  const misFilas = d.filas.filter(f => /^libro/.test(f)).length;
+  const misFilas = d.filas.filter(f => /^libro\d/.test(f)).length;
   if (d.orden === 'misiones' && misFilas === 6 && !d.filas.some(f => /^dia/.test(f)) && d.filas[d.filas.length - 1] === 'back')
     ok('◄ ► → POR MISIONES: las seis salidas sueltas, sin dias, y ATRAS');
   else bad('POR MISIONES: orden ' + d.orden + ' filas ' + JSON.stringify(d.filas));
