@@ -16,6 +16,10 @@ anterior y se sube el número que corresponde:
 - **Y (menor):** contenido o funciones nuevas (modos, aviones, mecánicas, pantallas).
 - **Z (parche):** solo arreglos y ajustes, sin nada nuevo.
 
+## 0.10.1 — 01/12/2026
+
+- **El libro de vuelo:** por ahora se juegan **ATAQUE HMS INVINCIBLE** y **RESCATE ARA GENERAL BELGRANO**. El resto de las misiones aparecen abajo, en la sección **PRÓXIMAMENTE**.
+
 ## 0.10.0 — 01/12/2026 (Steam BuildID 27050860 en RASANTE)
 
 - **Los mandos nuevos:** W o el stick izquierdo arriba es **SUBIR**, y SHIFT izquierdo o LT es el **GAS**. Para despegar: gas a fondo y arriba, los dos juntos.
