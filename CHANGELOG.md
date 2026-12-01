@@ -16,7 +16,7 @@ anterior y se sube el número que corresponde:
 - **Y (menor):** contenido o funciones nuevas (modos, aviones, mecánicas, pantallas).
 - **Z (parche):** solo arreglos y ajustes, sin nada nuevo.
 
-## 0.10.0 — 01/12/2026
+## 0.10.0 — 01/12/2026 (Steam BuildID 27050860 en RASANTE)
 
 - **Los mandos nuevos:** W o el stick izquierdo arriba es **SUBIR**, y SHIFT izquierdo o LT es el **GAS**. Para despegar: gas a fondo y arriba, los dos juntos.
 - **Subir y bajar vertical, derecho:** el avión ya no hace espiral. Subiendo, Q/E y el stick derecho lo giran sobre su eje.
