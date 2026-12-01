@@ -16,6 +16,17 @@ anterior y se sube el número que corresponde:
 - **Y (menor):** contenido o funciones nuevas (modos, aviones, mecánicas, pantallas).
 - **Z (parche):** solo arreglos y ajustes, sin nada nuevo.
 
+## 0.10.0 — 01/12/2026
+
+- **Los mandos nuevos:** W o el stick izquierdo arriba es **SUBIR**, y SHIFT izquierdo o LT es el **GAS**. Para despegar: gas a fondo y arriba, los dos juntos.
+- **Subir y bajar vertical, derecho:** el avión ya no hace espiral. Subiendo, Q/E y el stick derecho lo giran sobre su eje.
+- **El momentum con control completo:** el avión vuela normal, solo que el tiempo va lento, y el rolido va a velocidad normal. Rolar también ayuda a esquivar.
+- **La caída sin sostén:** cuando se acaba, un silbido avisa que estás bajando.
+- **El tablero:** los relojes crecen y se achican con transición. El turbo sale del reloj del gas, el radar ya no se encima con otros relojes, y se lee MOMENTUM / MOMENTUM X2.
+- **El tutorial más claro:** textos más cortos, MANTENÉ LA ALTURA, la Chancha llega en 10 segundos y avisa cuándo ubicarse, y hay momentum en la etapa 3 y en las islas. El motor ya no sigue sonando al volver al menú.
+- **Los aviones en alta definición** en todas las vistas: la calidad ya no baja al rolar ni en las islas.
+- El Learjet de la Plymouth ya no lleva la BRP.
+
 ## 0.9.1 — 30/11/2026 (Steam BuildID 27022774 en RASANTE)
 
 - **El apodo en el arranque:** se sigue pidiendo en la pantalla negra antes del fichín, y ahora el BIOS lo muestra antes de CARGANDO RASANTE: **JUGADOR: tu apodo**, en naranja y con brillo, con la misma letra de la pantalla.
