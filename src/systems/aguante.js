@@ -124,6 +124,9 @@ export function tickAguante(dt, enBanda) {
   }
 
   if (!u) esperandoSoltar = false;            // solto: el gas vuelve a ser suyo
+  // EN EL TUTORIAL, LA PALABRA COMPLETA LO LANZA SOLO (1/12, el autor: "SOLTALO, PICÁ O MANTENÉ EL GAS no tiene ningun
+  // sentido… el jugador tiene que activar rasante"): `run.tutRasAuto` lo prende el paso que lo enseña (game.js)
+  if (run.tutRasAuto && run.aguN >= AGU.CONC_MIN) { salir(); return 'sale'; }
   run.aguGra = Math.max(0, run.aguGra - dt);
 
   // SALIRSE A PROPOSITO. Picar es inequivoco y sale ya. Aguantar el gas apretado un segundo es la

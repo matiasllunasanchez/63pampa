@@ -201,7 +201,7 @@ app.whenReady().then(async () => {
   // estuvo afuera, esta lista lo agregaba a mano y la seccion 2 (los actores) no podia probarlo —
   // que es exactamente el agujero por el que la primera fila del menu MANIOBRAS no hacia nada.
   const IDS = Object.keys(CAT).filter(id => !ONLY.length || ONLY.includes(id));
-  const FLY_X = 38, FLY_TOP = 68;
+  const FLY_X = 38, FLY_TOP = 68, ALTO_TECHO = 1500;
   let pasaron = 0;
 
   for (const id of IDS) {
@@ -251,7 +251,10 @@ app.whenReady().then(async () => {
     // 5. sale sana
     if (!sano(salida)) falla('el avion salio con algun valor no finito (NaN/Infinity)');
     else {
-      if (salida.y < -0.1 || salida.y > FLY_TOP + 0.1) falla(`salio fuera del techo/piso (y = ${salida.y})`);
+      // EL TIRABUZON AL CIELO termina ARRIBA DE LAS NUBES a proposito (systems/moves.js `techoCielo`: ALTO.NUBES +
+      // ALTO.ESPESOR + CIELO.SOBRE = 610): su techo es el de LO ALTO (ALTO.TECHO, 1500; data/tuning.js), no el del carril
+      const techo = id === 'cielo' ? ALTO_TECHO : FLY_TOP;
+      if (salida.y < -0.1 || salida.y > techo + 0.1) falla(`salio fuera del techo/piso (y = ${salida.y})`);
       if (Math.abs(salida.x) > FLY_X + 0.1) falla(`salio fuera del carril (x = ${salida.x})`);
       if (salida.spd <= 1) falla(`salio sin velocidad (${salida.spd})`);
     }

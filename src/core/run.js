@@ -178,6 +178,8 @@ export const run = {
   // EL TONEL EN VERTICAL (hoja 6): null = no; un numero = cuanto giro sobre su eje, en grados, con la trompa
   // al cielo (0 = la cara de la fila de 100° de la cobra, + = el sentido de [E]). Rota el dibujo SOLO run.mvGiro.
   mvTonelV: null,
+  mvVert: 0,       // el TIRABUZON AL CIELO sube (1) y la BARRENA baja (-1) vertical (systems/moves.js); el dibujo lo lee solo con esas
+  mvVertG: 0,      // …y lo que gira sobre su eje con Q/E (rad)
   exoGastado: false,   // LAS ISLAS: el Exocet de la salida ya se tiro contra los portaaviones (game.js lanzarExocet)
   mvFreno: 0,      // cuanto esta frenando la maniobra ahora (0..1): lo leen el vuelo (objetivo) y la camara-dron
   mvSeed: 0,       // semilla del jink (sus quiebres son aleatorios pero estables por ejecucion)
@@ -247,7 +249,7 @@ export function resetRun() {
     fireT: 0, tiroT: 9, giro: 0, gunVivo: false, msl: MSL_MAX, mslCd: 0, mslRegen: 0,
     soloExocet: false, exoUbicado: false, soloMar: false,   // (23/11) el Exocet como unica arma, su blanco ubicado por el radar, y su tramo de mar
     rollCd: 0,
-    mv: null, mvEsq: null, mvEsqT: -9, esquivoT: -9, mvT: 0, mvY0: 0, mvX0: 0, mvFase: '', mvCanto: 0, mvPose: 0, mvLado: 0, derrapeAgua: 0, mvRoll: 0, mvGiro: 0, mvSteep: 0, mvCobra: 0, mvMortal: 0, mvTonelV: null, exoGastado: false, mvFreno: 0, mvSeed: 0, mvTgt: 0, camPan: 0,
+    mv: null, mvEsq: null, mvEsqT: -9, esquivoT: -9, mvT: 0, mvY0: 0, mvX0: 0, mvFase: '', mvCanto: 0, mvPose: 0, mvLado: 0, derrapeAgua: 0, mvRoll: 0, mvGiro: 0, mvSteep: 0, mvCobra: 0, mvMortal: 0, mvTonelV: null, mvVert: 0, mvVertG: 0, exoGastado: false, mvFreno: 0, mvSeed: 0, mvTgt: 0, camPan: 0,
     // alabeo VIVO del control por ALABEO (cfg.control = 1), en radianes. Es el estado del avion:
   // plane.vx sale de aca, no al reves. Ver core/physics.js.
   bankA: 0,

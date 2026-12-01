@@ -87,7 +87,7 @@ export function stepVuelo(dt, o) {
   // tenga sentido"): con el MOMENTUM puesto el desplazamiento de COSTADO va con `run.tempoMano` (game.js: >1 mientras el
   // mundo va lento) — el avion esquiva a un ritmo mas cercano al real que lo que se le viene encima
   plane.x += (plane.vx * (run.tempoMano || 1) + (o.deriva || 0)) * dt;
-  plane.y += (plane.vy + (o.vyViento || 0)) * dt;   // (la correntada del viento de altura, systems/vientoAlto.js)
+  plane.y += (plane.vy * (run.tempoRel || 1) + (o.vyViento || 0)) * dt;   // (30/11: con momentum la altura tambien en segundos de verdad)   // (la correntada del viento de altura, systems/vientoAlto.js)
   // EL TOPE LATERAL, que por omision es el carril de siempre. Lo levanta EL CALLEJON (zigzag Z3)
   // y por una razon de correccion, no de gusto: con paredes, la cara de la roca queda MAS AFUERA
   // que FLY_X, asi que el avion se frenaba contra el borde invisible de siempre y no podia tocar

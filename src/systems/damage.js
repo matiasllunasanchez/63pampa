@@ -24,6 +24,7 @@ import { boom, beep, sfxOne } from './audio.js';
 import { applyHit, effects, tierOf, isFatal, absorber, dmgRoce, recargar, ESCUDO, DMG, agonia } from '../core/damage.js';
 import { tickDesgaste } from '../core/desgaste.js';
 import { esDisparo, chanceEsquive } from '../core/esquive.js';
+import { FREE_ROLL_V } from '../core/horizon.js';
 import * as rasante from './rasante.js';
 import { vibraBala, vibraDano } from '../core/vibra.js';   // (26/11: el mando)
 
@@ -75,7 +76,9 @@ export function humoAveria(dt) {
 /** La pirueta que cuenta para el esquive: la del pasillo (`run.mv`) o la de las islas (`run.mvEsq`, fresca). */
 const piruetaEsq = () => run.mv || (run.t - (run.mvEsqT ?? -9) < 0.25 ? run.mvEsq : null);
 /** La chance de esquivar AHORA (la base y la clase del avion las pone el arranque: run.esquiveBase / run.esquiveClase). */
-export const esquiveAhora = () => chanceEsquive(run.esquiveBase ?? 0.08, run.esquiveClase || 'agil', piruetaEsq());
+// (30/11) ROLAR ESQUIVA: lo rapido que gira el giro libre [Q]/[E], sobre la velocidad del tonel (data/perfiles.js ESQUIVE.ROLIDO)
+const rolando = () => Math.min(1, Math.abs(run.freeRollV || 0) / FREE_ROLL_V);
+export const esquiveAhora = () => chanceEsquive(run.esquiveBase ?? 0.08, run.esquiveClase || 'agil', piruetaEsq(), rolando());
 
 /**
  * Un impacto. Devuelve TRUE si el avion cae (el que llama arma su `{ death }` como siempre).

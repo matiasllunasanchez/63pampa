@@ -1758,6 +1758,7 @@ export function teclasLeccion(items, y, t = 0) {
   // (21/11, el autor: "no uses la palabra STICK: mostra una perilla, o en teclado dibuja una tecla") — si el item
   // trae `glifos` (render/glifos.js), la tecla va dibujada en vez de escrita
   const medir = it => {
+    if (it.mas) return { a: 0, b: 0, w: 5 };   // (1/12) el '+' entre dos mandos que van juntos
     ctx.font = '5px monospace'; const a = ctx.measureText(it.rot).width;
     ctx.font = 'bold 6px monospace'; const b = it.glifos ? glifos.medir(it.glifos, GH) : ctx.measureText(it.tecla).width;
     return { a, b, w: Math.ceil(PAD + a + SEP + b + PAD) };
@@ -1769,6 +1770,7 @@ export function teclasLeccion(items, y, t = 0) {
   ctx.textAlign = 'left';
   items.forEach((it, i) => {
     const m = ms[i];
+    if (it.mas) { ctx.font = 'bold 8px monospace'; ctx.fillStyle = P.ink; ctx.textAlign = 'center'; ctx.fillText('+', x + m.w / 2, y + 8); ctx.textAlign = 'left'; x += m.w + GAP; return; }
     ctx.globalAlpha = 0.94; ctx.fillStyle = '#070b0f'; ctx.fillRect(x, y, m.w, ALTO);
     ctx.globalAlpha = 1; ctx.strokeStyle = P.accent; ctx.strokeRect(x + 0.5, y + 0.5, m.w - 1, ALTO - 1);
     ctx.font = '5px monospace'; ctx.fillStyle = P.dim; ctx.fillText(it.rot, x + PAD, y + 7);

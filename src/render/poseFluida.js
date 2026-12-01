@@ -11,8 +11,8 @@
 //     que la trompa DIBUJADA llegue al tope de la fina (`steepEfectivo`), la cobra pasa por la empinada antes de la hoja 4
 //     (`cobraHoja`), y todo cambio de hoja o de fila grande se funde (`fundido`): el cuadro de recien se apaga encima del
 //     nuevo, como el FUNDIDO DE FILA del vuelo normal.
-//   · EL TONEL A SALTOS DE 15°: la hoja 8 trae una columna cada 15° y el giro saltaba de una a otra. Durante la pirueta
-//     el cuadro gira en pantalla lo que le falta hasta el angulo real (±7,5°), como el GIRO RESIDUAL de la hoja base.
+//   · (EL TONEL A SALTOS DE 15° se probo girando el cuadro de la hoja 8 lo que le faltaba —`restoGiro`— y se saco el 30/11:
+//     rotar pixel art sin suavizado lo deforma, y la calidad del tonel bajaba notablemente. El tonel tampoco se funde.)
 //
 // Pura (sin canvas ni estado del juego): la mide tools/ en node y la usa render/plane.js.
 

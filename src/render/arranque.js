@@ -318,18 +318,6 @@ function dibujar(g, fase, t, durRenglon) {
       g.fillText(T('bios_tecla'), BW / 2, BH / 2 - 20, BW - 16);
       g.fillText(T('bios_continuar'), BW / 2, BH / 2 + 2, BW - 16);
     }
-    // EL PILOTO (30/11, el autor: "en la pantalla del fichin debe aparecer el nombre de usuario, que llame mas la
-    // atencion"): el apodo grande, en blanco con el halo naranja que late, abajo del cartel — el jugador ve SU nombre
-    const apodo = nombreGuardado();
-    if (apodo) {
-      const yA = BH / 2 + 46, late = 0.55 + 0.45 * Math.sin(t * 4);
-      g.textAlign = 'center';
-      g.font = avisoFont(9); g.fillStyle = COL.ficha; g.fillText(T('bios_piloto'), BW / 2, yA - 20);
-      g.font = avisoFont(24); g.save();
-      g.shadowColor = `rgba(232,163,61,${0.5 + 0.5 * late})`; g.shadowBlur = 6 + 8 * late;
-      g.fillStyle = '#ffffff'; g.fillText(apodo, BW / 2, yA + 4, BW - 20);
-      g.restore();
-    }
     g.font = 'bold 7px monospace';
     // CREDITO 1 apenas aparece PRESIONE CUALQUIER TECLA (autor, 16/10), no recien con la ficha
     if (fase === 'aviso' || fase === 'credito') { g.textAlign = 'right'; g.fillStyle = COL.texto; g.fillText(T('bios_credito'), BW - 10, BH - 14); }

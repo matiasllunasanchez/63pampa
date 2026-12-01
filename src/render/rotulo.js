@@ -189,6 +189,86 @@ export function drawRotuloVuelo(txt, t, estilo, sub, sobre, tamano) {
   ctx.restore();
 }
 
+// ---------------------------------------------------------------------------------------------
+// MOMENTUM X2 — LA SOBRECARGA (30/11, el autor: "si activamos el doble es MOMENTUM X2 y el X2 todo repleto de rayos, la
+// palabra MOMENTUM titila como fallando de sobrecarga de energia, con algunos rayos tambien, y algo de blur de movimiento
+// veloz hacia los costados como si estuviese cargadisima y temblando y a punto de explotar"). Vuela como el rotulo de
+// siempre (entra, se queda, sale); quieta, tiembla, titila y chisporrotea. Los rayos se sortean CADA CUADRO: crepitan.
+const RAYO_COL = ['#fffbe2', '#fff08a', '#ffffff'];
+/** Un rayo de (x0,y0) a (x1,y1): una linea quebrada con su halo. */
+function rayo(x0, y0, x1, y1, abre) {
+  const n = 5 + Math.floor(Math.random() * 3), pts = [[x0, y0]];
+  for (let i = 1; i < n; i++) {
+    const f = i / n;
+    pts.push([x0 + (x1 - x0) * f + (Math.random() - 0.5) * abre, y0 + (y1 - y0) * f + (Math.random() - 0.5) * abre]);
+  }
+  pts.push([x1, y1]);
+  const traza = () => { ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (const q of pts) ctx.lineTo(q[0], q[1]); ctx.stroke(); };
+  ctx.lineJoin = 'miter';
+  ctx.strokeStyle = 'rgba(255,214,60,0.45)'; ctx.lineWidth = 2.6; traza();
+  ctx.strokeStyle = RAYO_COL[Math.floor(Math.random() * RAYO_COL.length)]; ctx.lineWidth = 0.9; traza();
+}
+/** Rayos sueltos alrededor de una caja (w x h centrada en 0,0): salen del borde hacia afuera o la cruzan. */
+function rayosCaja(w, h, n, cruza) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, r0 = 0.35 + Math.random() * 0.2, r1 = 0.6 + Math.random() * 0.35;
+    const ex = Math.cos(a), ey = Math.sin(a);
+    if (cruza && Math.random() < 0.45) rayo((Math.random() - 0.5) * w, -h * 0.5, (Math.random() - 0.5) * w, h * 0.5, h * 0.35);
+    else rayo(ex * w * r0, ey * h * r0, ex * w * r1, ey * h * r1, h * 0.25);
+  }
+}
+export function drawRotuloSobrecarga(txt, x2, t, tamano) {
+  if (!(t >= 0 && t <= ROTULO_T)) return;
+  const tam = tamano || ROTULO_TAM;
+  const c1 = hornear(txt, 'momentum', tam, rotuloFont), c2 = hornear(x2, 'momentum', Math.round(tam * 1.35), rotuloFont);
+  const gap = Math.round(tam * 0.25), w = c1.width + gap + c2.width, h = Math.max(c1.height, c2.height);
+  const { ENTRA, QUEDA, SALE } = ROTULO;
+  let x, v;
+  if (t < ENTRA) { const p = t / ENTRA; x = W + w / 2 + (W / 2 - W - w / 2) * (1 - Math.pow(1 - p, 3)); v = (1 - p) * (1 - p); }
+  else if (t < ENTRA + QUEDA) { x = W / 2; v = 0; }
+  else { const p = (t - ENTRA - QUEDA) / SALE; x = W / 2 + (-w / 2 - W / 2) * p * p * p; v = p * p; }
+  // TEMBLANDO: un sacudon de un par de pixeles por cuadro, mas fuerte cuanto mas quieta (cargandose)
+  const tiembla = 1.6 * (1 - v) + 0.4;
+  const jx = (Math.random() - 0.5) * 2 * tiembla, jy = (Math.random() - 0.5) * 2 * tiembla;
+  const y = Math.round(H * 0.3) + jy;
+  const x1 = -w / 2 + c1.width / 2, xX = w / 2 - c2.width / 2;   // los centros de las dos palabras, relativos al medio
+  const sm = ctx.imageSmoothingEnabled;
+  ctx.save();
+  ctx.translate(Math.round(x + jx), y); ctx.transform(1, 0, -0.32 * v, 1, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+  // EL BLUR DE COSTADO: copias tenues corridas a izquierda y derecha, que tiemblan — la energia que se escapa
+  for (let k = 1; k <= 3; k++) {
+    const d = k * (3 + Math.random() * 2.5);
+    ctx.globalAlpha = 0.16 / k;
+    for (const sg of [-1, 1]) {
+      ctx.drawImage(c1, Math.round(x1 - c1.width / 2 + sg * d), -Math.round(c1.height / 2));
+      ctx.drawImage(c2, Math.round(xX - c2.width / 2 + sg * d * 1.3), -Math.round(c2.height / 2));
+    }
+  }
+  // MOMENTUM, FALLANDO: a veces se apaga, a veces se corta en franjas corridas (el glitch de la sobrecarga)
+  const r = Math.random();
+  ctx.globalAlpha = r < 0.12 ? 0.25 : r < 0.2 ? 0.6 : 1;
+  if (r > 0.82) {
+    const N = 5, fh = c1.height / N;
+    for (let i = 0; i < N; i++) {
+      const dx = (Math.random() - 0.5) * 6;
+      ctx.drawImage(c1, 0, i * fh, c1.width, fh, Math.round(x1 - c1.width / 2 + dx), Math.round(-c1.height / 2 + i * fh), c1.width, fh);
+    }
+  } else ctx.drawImage(c1, Math.round(x1 - c1.width / 2), -Math.round(c1.height / 2));
+  ctx.globalAlpha = 1;
+  // EL X2, a pleno y con un pulso de escala
+  const pulso = 1 + 0.06 * Math.sin(t * 40) + 0.04 * Math.random();
+  ctx.save(); ctx.translate(xX, 0); ctx.scale(pulso, pulso);
+  ctx.drawImage(c2, -Math.round(c2.width / 2), -Math.round(c2.height / 2));
+  // …REPLETO DE RAYOS: por encima, cruzandolo y saliendo de el
+  rayosCaja(c2.width * 0.8, c2.height * 0.8, 9, true);
+  ctx.restore();
+  // unos pocos rayos en MOMENTUM tambien
+  ctx.save(); ctx.translate(x1, 0); rayosCaja(c1.width * 0.85, c1.height * 0.7, 2 + Math.floor(Math.random() * 2), false); ctx.restore();
+  ctx.imageSmoothingEnabled = sm;
+  ctx.restore();
+}
+
 /** LA FLECHA DEL "IN ▼", apuntando abajo a (cx, puntaY). Forma de la referencia —ancha arriba, en
  *  punta abajo, con contorno— y color del estilo `fuego`: contorno casi negro y el relleno en el
  *  degrade amarillo → rojo, fila por fila. `u` es el tamaño del pixel (en pixeles de mundo). */

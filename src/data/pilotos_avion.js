@@ -29,4 +29,7 @@ export const PILOTOS_AVION = {
   aerostar: CRIOLLO,
   commander: CRIOLLO,
   guarani: CRIOLLO,
+  // (30/11: faltaban — los helicopteros, el T-34C y el Skyvan volaban sin cara en el tablero; "todos el criollo", 11/11)
+  chinook_faa: CRIOLLO, chinook_ej: CRIOLLO, uh1h: CRIOLLO, bell212: CRIOLLO, puma_ej: CRIOLLO, puma_pna: CRIOLLO,
+  a109: CRIOLLO, t34c: CRIOLLO, skyvan: CRIOLLO,
 };

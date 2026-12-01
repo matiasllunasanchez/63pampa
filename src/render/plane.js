@@ -44,7 +44,7 @@ import { alMando } from '../core/squad.js';
 import { pilotName, rosterActive } from '../systems/squad.js';
 import { nivel } from '../core/desgaste.js';   // el avion remendado — GUION_3 §9d, ley 4
 import { MOVES } from '../data/moves.js';
-import { POSE_FLUIDA, crearPoseFluida, suavizaPose, steepEfectivo, cobraHoja, filaCobra as filaCobraF, fundido, restoGiro } from './poseFluida.js';
+import { POSE_FLUIDA, crearPoseFluida, suavizaPose, steepEfectivo, cobraHoja, filaCobra as filaCobraF, fundido } from './poseFluida.js';
 import { agonia } from '../core/damage.js';
 
 const MIRA_SIZE = 17;   // lado de la mira en pixeles de mundo (480x270)
@@ -1139,7 +1139,9 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
   // data/tuning.js): el avion se pone DE TROMPA —el cabeceo del dibujo, nariz abajo— mientras baja con el tanque seco. La tos
   // del motor y la flecha roja van despues del restore, en pixeles de mundo
   const secoCae = alive && run.fuel <= 0 && (plane.vy || 0) < SECO_CAE.VY && !run.mv;
-  const pitchIn = secoCae ? Math.min(plane.pitch, SECO_CAE.PITCH) : plane.pitch;
+  // …Y SIN SOSTEN (1/12): la trompa abajo tambien, menos que sin nafta y mas cuanto mas rapido cae (`run.caeSin`, flight.js)
+  const sostenCae = alive && !secoCae && (run.caeSin || 0) > 0;
+  const pitchIn = secoCae ? Math.min(plane.pitch, SECO_CAE.PITCH) : sostenCae ? Math.min(plane.pitch, -0.2 - 0.35 * run.caeSin) : plane.pitch;
   { const ahora = performance.now() / 1000, dtF = poseFPrev < 0 ? 0 : ahora - poseFPrev; poseFPrev = ahora;
     suavizaPose(poseF, Math.max(-1, Math.min(1, pitchIn)), Math.max(-1, Math.min(1, plane.bank)), dtF, !!run.mv,
       run.mv === 'mortal' ? 0 : run.mvCobra || 0); }
@@ -1184,7 +1186,13 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
   // SOLO por `run.mvGiro` (ni alabeo, ni giro libre de Q/E, ni el horizonte). Sin hoja 6 (build web, horno
   // viejo, o no cargo) cae a la fila de 100° de la cobra, de frente. Sin ninguna de las dos, el dibujo de siempre.
   const hoja6D = skFino && skFino.sheet6Img ? skFino.sheet6Img : (pl.sheet6Ok ? pl.sheet6Img : null);
-  const imgTV = run.mvTonelV != null && useSheet && !HORNO_VIEJO ? (hoja6D || hoja4D) : null;
+  // (30/11) EL TIRABUZON AL CIELO sube VERTICAL, sin rolar (systems/moves.js `mvVert`): la columna 0 de la hoja 6
+  // (…y gira sobre su eje con Q/E: `mvVertG`, en radianes, + = el sentido de [E] como la hoja)
+  // (…y LA BARRENA, trompa al mar: la misma hoja desde la panza —la columna de 180°— girada 180° en pantalla, como la
+  // picada vertical de las islas)
+  const vertMv = (run.mv === 'cielo' || run.mv === 'barrena') && run.mvVert ? run.mvVert : 0;
+  const tonelV = run.mvTonelV != null ? run.mvTonelV : vertMv ? ((run.mvVertG || 0) * 180 / Math.PI + (vertMv < 0 ? 180 : 0)) : null;
+  const imgTV = tonelV != null && useSheet && !HORNO_VIEJO ? (hoja6D || hoja4D) : null;
   // EL TONEL DEL PODER RASANTE (hoja 7, 27/11 — el autor: "las piruetas con el stick derecho son HORRIBLES: el avion hace
   // una mortal adelante cuando deberia girar sobre el eje longitudinal", "en todos los aviones"). Con el poder la camara
   // mira de tres cuartos, y GIRAR en pantalla el cuadro de la hoja 3 no lo rola: lo da vuelta de punta. Cuando el avion
@@ -1200,11 +1208,24 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
   // la vuelta entera sobre su eje desde la camara del pasillo; entra cuando el avion ROLA (el tonel, una pirueta que rola)
   // o cuando el giro pasa lo que cubre la hoja base (±60°). Suma el ALABEO de la base (bank ±1 = ±60°): al entrar no salta.
   const skTP = !ras && rosterActive() ? skinOf(pilotName(alMando(run)), pl) : null;
-  const hoja8D = !ras && useSheet && !HORNO_VIEJO && !imgTV && !steepV && !cobraAlgo && !enMortalF && run.mv !== 'derrape'
+  const hoja8C = !ras && useSheet && !HORNO_VIEJO && !imgTV && !cobraAlgo && !enMortalF && run.mv !== 'derrape'
     ? (skTP && skTP.sheet8Img ? skTP.sheet8Img : (pl.sheet8Ok ? pl.sheet8Img : null)) : null;
+  // (1/12, el autor: "si vas bien arriba, presionas para abajo hasta la ultima posicion y rolas, el rol de ese estado es
+  // una mierda"): con la pose EMPINADA (la picada sostenida, una trepada fuerte: hoja 2, ±32°) el giro libre rotaba en
+  // pantalla el cuadro de la hoja 2. La hoja 8 trae desde el 1/12 dos filas mas, la 9 (+32°) y la 10 (-32°): con el giro
+  // libre puesto se dibuja de ahi. Sin esas filas (hoja vieja), como antes: la empinada no entra a la hoja 8.
+  const h8FilasC = hoja8C && hoja8C.naturalHeight ? Math.round(hoja8C.naturalHeight / (SHEET_FH * (pl.px || 1))) : 1;
+  const h8Emp = !!steepV && h8FilasC >= 11 && Math.abs(gl.rot) > 0.002 && !run.mv;
+  const hoja8D = hoja8C && (!steepV || h8Emp) ? hoja8C : null;
   const giroRT = (run.mvRoll || 0) + (run.mvGiro || 0) + gl.rot + hz + (hoja8D ? bank * Math.PI / 3 : 0);
+  // (30/11, el autor: "entre la NO ANIMACION y la animacion hay unos frames que se ven horribles, y el roleo en baja
+  // calidad"): la hoja 8 se rehorneo con la GRILLA DE LA FINA — la vuelta cada 10° por sus nueve cabeceos, y las columnas
+  // de ±60° son los mismos cuadros de la fina—. Con ella el giro libre del stick entra a la hoja 8 desde el primer grado:
+  // antes, hasta 67,5° se ROTABA EN PANTALLA el cuadro de la fina (pixel art rotado: serrucho) y ahi saltaba de pose.
+  // Con la hoja 8 vieja (una fila, cada 15°) queda como estaba.
+  const h8Filas = hoja8D ? h8FilasC : 1;
   const imgRT = hoja7D && (rolling || run.mvRoll || run.mvGiro || Math.abs(giroRT) > RT_DESDE) ? hoja7D
-    : hoja8D && (rolling || run.mvRoll || run.mvGiro || Math.abs(giroRT) > TP_DESDE) ? hoja8D : null;
+    : hoja8D && (rolling || run.mvRoll || run.mvGiro || (h8Filas > 1 ? Math.abs(gl.rot) > 0.002 : Math.abs(giroRT) > TP_DESDE)) ? hoja8D : null;
   const rtPasillo = !!imgRT && imgRT === hoja8D;
   const pir13 = !HORNO_VIEJO && useSheet && (((enMortalF || cobraAlgo) && !!(hoja4D || hoja2D)) || !!(steepV && hoja2D));
   const ancho13 = fino || pir13;
@@ -1270,13 +1291,18 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
   // (`mvGiro`: la diagonal del derrape), que el horizonte giratorio no se come como al `mvRoll`
   // + el GIRO LIBRE de [Q]/[E] (`freeRoll`, core/horizon.js): tambien solo del dibujo — el mundo queda quieto
   // (el TONEL EN VERTICAL gira solo con `mvGiro`: el giro sobre el eje ya lo trae la columna de la hoja 6)
-  const rotAp = imgRT ? 0 : imgTV ? (run.mvGiro || 0) : spinTot + (run.senalT > 0 ? run.senalRot : 0) + (run.mvGiro || 0) + gl.rot;
+  const rotAp = imgRT ? 0 : imgTV ? (run.mvGiro || 0) + (vertMv < 0 && run.mvTonelV == null ? Math.PI : 0) : spinTot + (run.senalT > 0 ? run.senalRot : 0) + (run.mvGiro || 0) + gl.rot;
   ctx.rotate(rotAp);
   // EL FUNDIDO ENTRE VISTAS (poseFluida.js `fundido`): el cuadro de recien, encima del nuevo, apagandose. Lo llama cada
   // rama despues de dibujar el suyo, con la vista (`key`) que dibujo; `grande` = otra hoja
   const funde = (key, img, sx, sy, sw, sh, dx, dy, dw, dh, rot = rotAp) => {
     const hojaK = key.split(':')[0];
-    const fa = fundido(poseF, fl, key, { img, sx, sy, sw, sh, dx, dy, dw, dh, rot, hojaK }, performance.now() / 1000,
+    // (30/11, el autor: "cuando gira sobre su eje la calidad baja NOTABLEMENTE"): el TONEL (hojas 7 y 8) no se funde ni al
+    // entrar ni al salir — en 0,55 s de vuelta el fantasma ocupaba media pirueta y el avion se veia doble y borroso. Esas
+    // hojas estan horneadas para empalmar con el alabeo de la base: no les hace falta
+    const tonelK = k => k === 'h7' || k === 'h8';
+    const flF = fl && !tonelK(hojaK) && !(poseF.vCur && tonelK(poseF.vCur.hojaK));
+    const fa = fundido(poseF, flF, key, { img, sx, sy, sw, sh, dx, dy, dw, dh, rot, hojaK }, performance.now() / 1000,
       poseF.vCur ? poseF.vCur.hojaK !== hojaK : true);
     if (!fa || !fa.img) return;
     const a0 = ctx.globalAlpha;
@@ -1312,8 +1338,10 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
     // sobre la vista trasera y en esta pose caerian en el aire.
     ctx.imageSmoothingEnabled = false;
     const h6 = imgTV === hoja6D;
-    const colTV = h6 ? ((Math.round(run.mvTonelV / 15) % 24) + 24) % 24 : (FINO_NF - 1) / 2;
     const FWt = SHEET4_FW * PX, FHt = SHEET4_FH * PX;
+    // (las columnas, del ancho de la hoja: 24 de 15° o, desde el 30/11, 36 de 10°)
+    const nTV = h6 ? Math.max(1, Math.round(imgTV.naturalWidth / FWt) || 24) : 1;
+    const colTV = h6 ? ((Math.round(tonelV / (360 / nTV)) % nTV) + nTV) % nTV : (FINO_NF - 1) / 2;
     const sxT = colTV * FWt, syT = h6 ? 0 : 2 * FHt;      // (sin hoja 6: la fila de 100° de la 4)
     const dWt = spW * SHEET4_K, dHt = spH * SHEET4_K;
     ctx.drawImage(imgTV, sxT, syT, FWt, FHt, -dWt / 2, -dHt / 2, dWt, dHt);
@@ -1325,17 +1353,22 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
     // Al tamaño de la hoja 3 (cuadro de 168 dibujado como el de 84). Sin tobera, parches ni estelas, como la hoja 6
     // (…y EL TONEL DEL PASILLO, `rtPasillo`: la hoja 8, cuadro de 84 como la base, y sus capas de carga — la '8')
     ctx.imageSmoothingEnabled = false;
-    const colRT = ((Math.round(giroRT * 180 / Math.PI / 15) % 24) + 24) % 24;
-    const FWr = (rtPasillo ? SHEET_FW : SHEET3_FW) * PX, FHr = (rtPasillo ? SHEET_FH : SHEET3_FH) * PX, sxR = colRT * FWr;
-    // (pose fluida) EL TONEL DEL PASILLO SIN SALTOS DE 15°: durante la pirueta el cuadro gira lo que le falta hasta el
-    // angulo real. El giro libre del stick (sin pirueta) y la hoja 7 del poder quedan como estaban.
-    const resRT = fl && rtPasillo && run.mv ? restoGiro(giroRT, colRT) : 0;
-    if (resRT) { ctx.save(); ctx.rotate(resRT); }
-    ctx.drawImage(imgRT, sxR, 0, FWr, FHr, -spW / 2, -spH / 2, spW, spH);
-    funde(rtPasillo ? 'h8' : 'h7', imgRT, sxR, 0, FWr, FHr, -spW / 2, -spH / 2, spW, spH, resRT);
-    drawBorde(ctx, imgRT, sxR, 0, FWr, FHr, -spW / 2, -spH / 2, spW, spH);
-    dibujarCarga(pl, rtPasillo ? 7 : 6, sxR, 0, FWr, FHr, spW, spH);
-    if (resRT) ctx.restore();
+    const FWr = (rtPasillo ? SHEET_FW : SHEET3_FW) * PX, FHr = (rtPasillo ? SHEET_FH : SHEET3_FH) * PX;
+    // las columnas salen del ancho de la hoja (24 de 15°, o 36 de 10° en la hoja 8 nueva), y la fila es la del cabeceo de
+    // la fina (la hoja 8 nueva trae sus nueve)
+    const nRT = Math.max(1, Math.round(imgRT.naturalWidth / FWr) || 24);
+    const colRT = ((Math.round(giroRT / (Math.PI * 2 / nRT)) % nRT) + nRT) % nRT;
+    const filaRT = h8Emp ? (steepV > 0 ? 9 : 10) : Math.min(8, rowPose);
+    const sxR = colRT * FWr, syR = rtPasillo && h8Filas > 1 ? Math.min(h8Filas - 1, filaRT) * FHr : 0;
+    // (30/11) SIN GIRO EN PANTALLA: rotar un cuadro de pixel art (sin suavizado) lo deforma y lo pixela — se probo con
+    // la pose fluida (`restoGiro`, el resto hasta el angulo real) y bajaba la calidad del tonel. Cuadros de la hoja, tal cual.
+    ctx.drawImage(imgRT, sxR, syR, FWr, FHr, -spW / 2, -spH / 2, spW, spH);
+    // (1/12, el autor: "en ISLAS se nota un MONTON el bajon de calidad del avion estatico y este rotando"): grande en
+    // pantalla, la hoja 8 tambien funde encima su version de cerca (sheet8_hd.png), como la fina quieta
+    if (rtPasillo) encimaHd(imgRT, sxR, syR, FWr, FHr, -spW / 2, -spH / 2, spW, spH, mezclaHd(spW, PX));
+    funde(rtPasillo ? 'h8' : 'h7', imgRT, sxR, syR, FWr, FHr, -spW / 2, -spH / 2, spW, spH, 0);
+    drawBorde(ctx, imgRT, sxR, syR, FWr, FHr, -spW / 2, -spH / 2, spW, spH);
+    dibujarCarga(pl, rtPasillo ? 7 : 6, sxR, syR, FWr, FHr, spW, spH);
   } else if (useSheet) {
     ctx.imageSmoothingEnabled = false;   // pixel art nítido (el save/restore de afuera lo repone)
     // COLUMNA por alabeo. bank>0 = va a la DERECHA → tiene que banquear a la derecha, pero
@@ -1475,6 +1508,8 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
       parches(spW, spH, AN.tips[rowPose][colPose], nivel(), AN);
       const tb = AN.tob[rowPose][colPose];
       if (tb && !pl.sinTobera) tobera(tb[0] * spW, tb[1] * spH, ff, spW / 84 * 2.4);
+      // SIN NAFTA, EL MOTOR APAGADO (1/12, el autor: "la nafta, apagar el motor con el humito"): la boca deja de brillar
+      if (tb && !pl.sinTobera && run.fuel <= 0) toberaApagada(tb[0] * spW, tb[1] * spH, spW / 84 * 2.4);
     }
   } else if (pl.ready) {
     const PW = 54, PH = Math.round(PW * pl.h / pl.w);
@@ -1521,7 +1556,9 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
   }
   ctx.restore();
 
+  if (alive && run.fuel <= 0 && !run.mv) humoMotor(s.x + vx2 + bobX, s.y - bobY + vy2 - plane.pitch * 1.8, spW, spH);
   if (secoCae) secoAvisa(s.x + vx2 + bobX, s.y - bobY + vy2 - plane.pitch * 1.8, spW, spH);
+  if (sostenCae) vientoSube(s.x + vx2 + bobX, s.y - bobY + vy2 - plane.pitch * 1.8, spW, spH, run.caeSin);
 
   // LLUVIA CONTRA EL AVION: el salpicado va DESPUES del sprite —el agua rebota sobre el avion, no
   // debajo— y en coordenadas de pantalla, con el avion como centro. La silueta se aproxima con una
@@ -1584,7 +1621,10 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
   // donde vas es el buque — el reticulo le caia justo encima y lo tapaba entero hasta los ultimos
   // cientos de metros (playtest 23/9). Ahi la mira es la marca de BLANCO, y la del cañon se guarda.
   // (27/11, el autor: "esa mira podriamos quitarla y priorizar la del barco y la bomba"): en TODA la suelta, no solo con el buque cerca
-  const miraBuque = blanco.on && blanco.z > 0;   // tambien ardiendo: el final no lleva mira
+  // (30/11, el autor: "la mira del mouse desaparecio, si empiezo a mover el mouse no esta… en el Sheffield"): con el
+  // MOUSE MOVIENDOSE la mira vuelve aunque haya buque — en el Sheffield el blanco esta prendido casi toda la mision y el
+  // mouse se quedaba sin mira. Quieto, se guarda como antes y manda la marca del barco.
+  const miraBuque = blanco.on && blanco.z > 0 && !viewMouse().on;   // tambien ardiendo: el final no lleva mira
   // …ni mientras se apunta la bomba o los tanques (27/9): la marca de donde caen cae justo ahi
   // adelante y la mira del cañon la tapaba entera
   if (S.state === 'play' && !miraBuque && !run.apuntaBomba && !run.apuntaTanque) {
@@ -1625,6 +1665,46 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
 /** SIN GAS Y CAYENDO (29/11, SECO_CAE): LA TOS DEL MOTOR —un golpe de humo gris cada TOS s, que sale de la tobera y se
  *  abre hacia la camara— y LA FLECHA ROJA que titila arriba del avion, apuntando al agua. Sin texto. (`cx`, `cy`: el
  *  centro del avion en pantalla; `w`, `h`: el tamaño del sprite) */
+/** CAYENDO SIN SOSTEN (1/12): EL VIENTO QUE SUBE — rayitas finas que pasan hacia ARRIBA a los costados del avion, como se
+ *  ve una caida: el aire lo pasa de abajo para arriba. Mas, mas largas y mas rapidas cuanto mas cae (`k` 0..1). */
+function vientoSube(cx, cy, w, h, k) {
+  const N = 3 + Math.round(5 * k), RANGO = h * 1.6, VEL = 40 + 90 * k;
+  ctx.save();
+  for (let i = 0; i < N; i++) {
+    const lado = i % 2 ? 1 : -1, sem = (i * 0.618) % 1;
+    const x = cx + lado * w * (0.3 + 0.35 * sem);
+    const u = ((run.t * VEL + i * RANGO / N * 1.7) % RANGO) / RANGO;   // 0 abajo → 1 arriba
+    const y = cy + h * 0.8 - u * RANGO, largo = Math.max(2, h * (0.12 + 0.2 * k));
+    ctx.globalAlpha = (0.25 + 0.4 * k) * Math.sin(u * Math.PI);
+    px(Math.round(x), Math.round(y), 1, Math.round(largo), '#dfe8ee');
+  }
+  ctx.restore();
+}
+/** EL MOTOR APAGADO (1/12): la boca de la tobera, que en la hoja horneada viene al rojo, se tapa de hollin; queda una
+ *  brasa que se enfria en unos segundos desde que se seco el tanque. (`u`: la escala del sprite, como en `tobera`) */
+let secoDesde = -1;
+function toberaApagada(x, y, u) {
+  if (secoDesde < 0 || run.t < secoDesde) secoDesde = run.t;
+  const R = u * 2.4, g = ctx.createRadialGradient(x, y, 0, x, y, R);
+  g.addColorStop(0, 'rgba(26,24,22,0.95)'); g.addColorStop(0.6, 'rgba(30,28,26,0.75)'); g.addColorStop(1, 'rgba(30,28,26,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R, 0, Math.PI * 2); ctx.fill();
+  const brasa = Math.max(0, 1 - (run.t - secoDesde) / 2.5);
+  if (brasa > 0) { ctx.globalAlpha = 0.6 * brasa; ctx.fillStyle = '#a8321a'; ctx.beginPath(); ctx.arc(x, y, R * 0.35, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1; }
+}
+/** EL HUMITO DEL MOTOR APAGADO (1/12): un hilo gris que sale de la tobera sin parar y se abre hacia la camara (la tos de
+ *  SECO_CAE va encima cuando ademas cae). `cx`, `cy`: el centro del avion en pantalla; `w`, `h`: el sprite. */
+function humoMotor(cx, cy, w, h) {
+  const N = 9;
+  for (let i = 0; i < N; i++) {
+    const a = (run.t * 0.9 + i / N) % 1;
+    const x = cx + Math.sin(run.t * 2.3 + i * 1.7) * w * 0.025 * (1 + 2 * a);
+    const y = cy + h * (0.1 + 0.85 * a), r = Math.max(0.8, h * (0.025 + 0.09 * a));
+    ctx.globalAlpha = 0.48 * (1 - a) * Math.min(1, a * 6);
+    ctx.fillStyle = a < 0.25 ? '#5a5a58' : '#9a9a96';
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
 function secoAvisa(cx, cy, w, h) {
   const T = SECO_CAE.TOS;
   for (let i = 0; i < 3; i++) {

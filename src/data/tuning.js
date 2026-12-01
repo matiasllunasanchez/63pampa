@@ -508,7 +508,7 @@ export const REATTACK_MAX = 6;      // intentos maximos sobre un mismo blanco
 // que el juego premia. Esa es la mecanica entera.
 export const CH_CHARGE = 2000;   // puntos que llenan la barra (el MOMENTUM ya no es su vara: carga con tiempo)
 export const CH_MIN_T = 240;     // s de mision antes de poder pedirla
-export const CH_ETA = 18;        // s entre el pedido confirmado y la aparicion
+export const CH_ETA = 10;        // s entre el pedido confirmado y la aparicion (1/12, el autor: "deberia llegar en 10 segundos, no en 20"; era 18)
 // …y con RUTA (PLAN_NAFTA_ALCANCE, 24/9): el crucero esta comprimido — 520 km en ~40 s — y 18 s de
 // espera la harian llegar cuando ya bajaste al radar. 6 s es la misma espera medida en km.
 export const CH_ETA_RUTA = 6;
@@ -587,7 +587,9 @@ export const TEMPO_SUAVE = 0.3;
 // EL AVION GANA AL TIEMPO, por nivel (28/11, el autor: "en el momentum 1 el avion solo debe moverse mas rapido… y el
 // nivel 2 mas todavia"): la velocidad de COSTADO del avion en segundos de verdad, contra la normal. El mundo va lento;
 // el avion, mas rapido que sin momentum. (game.js run.tempoMano, systems/vuelo.js)
-export const TEMPO_MANO = [1, 1.25, 1.55];
+// (30/11, el autor: "completo control de avion… como si volara normalmente, solo que el tiempo esta lento"): igual que sin
+// momentum en los dos niveles — el avion vuela normal y el mundo va lento
+export const TEMPO_MANO = [1, 1, 1];
 // LA ESTELA ESTROBOSCOPICA del avion con momentum (render/plane.js): copias que quedan donde estuvo, cada PASO s de
 // reloj de pared, N por nivel, con alfa que se apaga
 export const TEMPO_ESTELA = { PASO: [0, 0.055, 0.045], N: [0, 3, 5], ALFA: [0, 0.32, 0.4] };

@@ -55,7 +55,10 @@ import { EN_MISIONES } from './en/misiones.js';      // (el ingles de cada linea
 const P = over => ({ ...CAMPAIGN_CFG, fuelOn: false, globos: false, caza: 0, bombs: 0, squad: 1, radar: 'off', obstacles: 0,
   start: 'runway', cliff: false, coast: 230,
   // SIN PODERES (18/11, el autor: "en la etapa 1 active RASANTE y no se entendio que era"): ni RASANTE ni MOMENTUM
-  poderes: false, ...over });
+  poderes: false,
+  // (1/12, el autor: "el momentum no esta en la etapa 3 ni en las islas del tutorial, ¿por que?"): el MOMENTUM se separa del
+  // RASANTE — `momentum: true` lo deja andar aunque los poderes esten apagados (las etapas 3 y 4, despues de la 2 que lo enseña)
+  momentum: false, ...over });
 
 const MAR = ['ola', 'birds'];
 
@@ -87,7 +90,7 @@ const ETAPA1 = [
   // (29/11, el autor: "el joystick debe ir al FINAL de la etapa 1, no al inicio"): se mudo abajo, antes de TUT1_FIN, con su
   // propia linea (TUT1_MANDOS: la de TUT1_MANDO decia "antes de salir")
   // EL DESPEGUE (fase 3): en la cabecera, la carrera con el gas (core/despegue.js)
-  { dice: 'TUT1_DESPEGUE', foco: ['gas', 'vel'], teclas: ['Gas'],
+  { dice: 'TUT1_DESPEGUE', foco: ['gas', 'vel'], teclas: ['Mant', '+', 'Gas'],   // (1/12: LT es el gas — a fondo — y el stick arriba levanta: LOS DOS, '+')
     sigue: [{ despega: true, consigna: 'tutC_despega' }], remate: 'TUT1_DESPEGUE_OK' },
   // (21/11, el autor: "el tutorial nunca me explica como despegar" y "Pichon dice hola despues de que ya hablo y
   // despegue, se desordeno todo"): el saludo iba por radio ANTES del despegue con el mundo corriendo, y uno ya habia
@@ -120,7 +123,8 @@ const ETAPA1 = [
   // (26/11, el autor: "La parte de las olas podemos ponerlas antes, en la parte de vuelo rasante mientras mantengo"):
   // las olas ya vienen mientras se sostiene el rasante, y el paso de las olas va pegado detras
   // (27/11, el autor: "llenalo vos entre las olas PRE rasante y DURANTE rasante"): la sal se va juntando sola, apurada
-  { dice: 'TUT1_RASANTE', foco: ['alt'], teclas: ['Gas'], obstacles: 0.9, salRapido: 6,
+  { dice: 'TUT1_RASANTE', foco: ['alt'], teclas: ['Dive'],   // (1/12: arriba de la altura, solo PICADA; ya en ella, MANTENÉ LA ALTURA sin mandos — "es DEMASIADO")
+    obstacles: 0.9, salRapido: 6,
     sigue: [{ bajoTecho: 8, techo: 5, consigna: 'tutC_rasante' }], remate: 'TUT1_RASANTE_OK' },
   // LA SAL EN EL PARABRISAS (19/11, el autor: "explicar la mecanica del vidrio empañado con sal, y que para mejorarlo
   // tiene que subir un poco"; despues, "que la limpie la nube"): el paso arranca con el vidrio salado (`sal`) y se lava
@@ -142,10 +146,12 @@ const ETAPA1 = [
   // hace. SUBIR VERTICAL es el TIRABUZON AL CIELO (data/moves.js `cielo`, desde la cobra) y cruza la nube; BAJAR
   // VERTICAL, la BARRENA, que vuelve al mar. La nube lava mas rapido en el paso (`salRapido` apura la cuenta de
   // systems/salitre.js), asi una pasada alcanza para dejar el vidrio limpio
-  { dice: 'TUT1_SAL', teclas: ['Cielo'], salRapido: 8,
-    sigue: [{ maniobra: 'cielo', consigna: 'tutC_cielo' }], remate: 'TUT1_SAL_OK' },
-  { dice: 'TUT1_SAL_BAJA', teclas: ['Barrena'], salRapido: 8,
-    sigue: [{ maniobra: 'barrena', consigna: 'tutC_barrena' }] },
+  // (1/12, el autor: "es un completo desastre la explicacion de Pichon para subir vertical… hagamos como antes, que no suba
+  // por maniobra, que suba normal pero que tarde menos en llegar"): de vuelta la trepada con el gas y el stick, con la
+  // vertical apurada en el paso (`subeRapido`, systems/flight.js run.tutVertK). Sin la bajada vertical: el paso que sigue
+  // (el poder RASANTE) ya pide volver al ras
+  { dice: 'TUT1_SAL', foco: ['alt'], teclas: ['Mant', '+', 'Gas'], salRapido: 8, subeRapido: 3,
+    sigue: [{ salBajo: 0.05, consigna: 'tutC_sal' }], remate: 'TUT1_SAL_OK' },
   // (26/11, el autor: "la parte de la mecanica de rasante no se entiende y quiza deberia ser explicada en la etapa 1
   // cuando se vuela rasante"): vino de la etapa 2, pegado al vuelo rasante; sin el esquive con globos de despues
   // LOS PODERES (18/11, el autor: "falta explicar rasante, falta explicar momentum"): el RASANTE se muestra
@@ -156,9 +162,13 @@ const ETAPA1 = [
   // (todo se explica ANTES de bajar: con el estado abierto, cada linea congelaba el juego y lo cortaba. Despues, las
   // tres consignas seguidas: entrar, acertar el azul, soltarlo)
   // (`demo`: la barrita dibujada en grande mientras se explica — 21/11, el autor: "que MUESTREN la barrita")
-  { dice: 'TUT2_RASANTE', foco: ['alt'], teclas: ['Gas', 'Dive'], poderes: true, demo: 'rasante',
-    sigue: [{ aguante: true, consigna: 'tutC_perfecto' }, { aciertos: CONC_MIN, consigna: 'tutC_aciertos' },
-      { rasante: true, consigna: 'tutC_soltaRas' }], remate: 'TUT2_RASANTE_OK' },
+  // (1/12, el autor: "SOLTALO, PICÁ O MANTENÉ EL GAS no tiene ningun sentido, y tampoco contar los aciertos: el jugador
+  // tiene que activar rasante, no importan los intentos"): dos consignas, sin cuenta — la palabra completa lo lanza sola
+  // (`rasAuto`, systems/aguante.js), como dice el Pichon
+  // (1/12, el autor: "que es esto de SUBIR y PICADA?"): sin los recuadros de mandos — la lamina ya muestra el stick; la
+  // consigna de ARRIBA EN EL AZUL trae el suyo
+  { dice: 'TUT2_RASANTE', foco: ['alt'], poderes: true, demo: 'rasante', rasAuto: true,
+    sigue: [{ aguante: true, consigna: 'tutC_perfecto' }, { rasante: true, consigna: 'tutC_activaRas', teclas: ['Gas'] }], remate: 'TUT2_RASANTE_OK' },
   // (27/11, el autor: "dice volá rasante para derretir el hielo pero nunca se congeló nada, así que ni lo pongamos en el
   // tutorial"): sin el paso del HIELO — las escenas TUT1_HIELO quedan sin usar
   { dice: 'TUT1_TABLERO', foco: ['vel', 'horizonte', 'alt', 'gas'] },
@@ -227,7 +237,9 @@ const ETAPA3 = [
   // tiene que aparecer DESPUES, cuando explican el concepto"). En las etapas 1 y 2 esta apagado y no se dibuja nada
   // de el; aca se prende: la raya roja, la red, la barra. Nadie sale a buscarte (game.js limpia las estrellas).
   { dice: 'TUT3_RADAR', foco: ['alt'], teclas: ['Gas', 'Dive'],
-    sigue: [{ altSobre: 24, consigna: 'tutC_radarSube' }, { altBajo: 16, consigna: 'tutC_radarBaja' }], remate: 'TUT3_RADAR_OK' },
+    // (1/12, el autor: "si tengo que BAJAR, por que dice ARRIBA o ABAJO"): cada consigna con SU mando — `teclas` de la
+    // condicion gana sobre la del paso (systems/tutorial.js consigna)
+    sigue: [{ altSobre: 24, consigna: 'tutC_radarSube', teclas: ['Gas'] }, { altBajo: 16, consigna: 'tutC_radarBaja', teclas: ['Dive'] }], remate: 'TUT3_RADAR_OK' },
   // EL SECUNDARIO (18/11, "falta explicar cambio de bomba"): el estante, pasar a los tanques y volver a la bomba
   { dice: 'TUT3_SECUND', foco: ['rack'], teclas: ['Secund'],
     sigue: [{ secundaria: 'tanque', consigna: 'tutC_secTanque' }, { secundaria: 'bomba', consigna: 'tutC_secBomba' }], remate: 'TUT3_SECUND_OK' },
@@ -283,9 +295,10 @@ export const TUTORIAL_ETAPAS = [
     // (su propia fase: SOLO OLAS — sin pajaros ni nada mas en la primera etapa)
     fases: [{ tipo: 'rasante', hasta: 1, solo: ['ola'], bombs: 0, bidones: false }],
     cfg: P({ sky: 'dawn', terrain: 'sea' }), pasos: ETAPA1,
+    sinBombas: true,   // (30/11, el autor: "la etapa 1 indica que tengo puesto bombas, no es asi": solo los tanques — game.js)
     // LO QUE LA ETAPA 1 NO ENSEÑA, APAGADO (29/11, el autor: "dejar habilitados solo los botones que se usan ahi… el
     // MOMENTUM no se explica en la etapa 1 y confunde"): game.js `tutVeda`. De las piruetas, solo las de la sal
-    veda: ['momentum', 'canon', 'secundaria', 'chafitas', 'chancha', 'piruetas'], piruetasOk: ['cobra', 'cielo', 'barrena'],
+    veda: ['momentum', 'canon', 'secundaria', 'chafitas', 'chancha', 'piruetas'], piruetasOk: [],   // (1/12: la sal ya no va con piruetas)
     // los consejos de la pantalla del final (screens.drawResults)
     consejos: { es: ['Rasante: a menos de 5 metros del agua, sin tocarla.', 'En PAUSA → CONTROLES están todos los botones.', 'Lo que sigue: ETAPA 2 · PELEAR.'],
       en: ['Rasante: under 5 meters above the sea, without touching it.', 'PAUSE → CONTROLS lists every button.', 'Next up: STAGE 2 · FIGHT.'] } },
@@ -312,7 +325,7 @@ export const TUTORIAL_ETAPAS = [
       { tipo: 'vuelta', hasta: 2, obstacles: 0, caza: 0, bombs: 0, bidones: false },
     ],
     aviones: [{ ...AVION[0], carga: 'tanques_bomba' }],
-    cfg: P({ sky: 'dusk', terrain: 'sea', carga: 'tanques_bomba', radar: 'normal', fuelOn: true, fuelScale: 0.2 }), pasos: ETAPA3,   // (sin poderes: el RASANTE te clava al ras y no deja subir a soltar la bomba)
+    cfg: P({ sky: 'dusk', terrain: 'sea', carga: 'tanques_bomba', radar: 'normal', fuelOn: true, fuelScale: 0.2, momentum: true }), pasos: ETAPA3,   // (sin poderes: el RASANTE te clava al ras y no deja subir a soltar la bomba)
     consejos: { es: ['Volá por debajo del nivel del radar: si lo pasás, te ven.', 'Soltá la bomba alta y temprano.', 'Ya podés volar el LIBRO DE VUELO, en HISTORIA.'],
       en: ['Stay under the radar line: cross it and you get burned.', 'Drop the bomb high and early.', 'You can now fly the FLIGHT LOG, in CAMPAIGN.'] } },
   // (21/11, el autor: "etapa de islas: fernetardo + virus rasante + carnavalitox + chamoide"): en ese orden, y vuelve a empezar
@@ -333,7 +346,7 @@ export const TUTORIAL_ETAPAS = [
     chancha: true, chanchaMinT: 0,
     // (27/11, el autor: "en isla dura MUY POCO el combustible, tiene que durar lo suficiente como para poder ir recargando"):
     // sin escala era la del pasillo de medio minuto (FUEL_RATE: ~31 s de tanque). Con NAFTA_ISLAS, ~5 min
-    cfg: P({ sky: 'cloudy', terrain: 'sea', start: 'air', carga: 'tanques_bomba', radar: 'normal', fuelOn: true, fuelScale: NAFTA_ISLAS }), pasos: ETAPA4,
+    cfg: P({ sky: 'cloudy', terrain: 'sea', start: 'air', carga: 'tanques_bomba', radar: 'normal', fuelOn: true, fuelScale: NAFTA_ISLAS, momentum: true }), pasos: ETAPA4,
     consejos: { es: ['En las islas la altura se mide desde el suelo: el cerro te la come.', 'Marcá en el MAPA de la pausa y seguí la brújula.', 'Adentro de un radar inglés, abajo de 20 m.'],
       en: ['On the islands altitude is measured from the ground: hills eat it.', 'Mark a point on the pause MAP and follow the compass.', 'Inside a British radar, stay under 20 m.'] } },
 ];
@@ -361,7 +374,7 @@ const LISTA = [
   escena('TUT1_MANDO',
     T(PICHON, 'pichon_radio_explicando', 'Mirá los mandos antes de salir. En la pausa están todos.')),
   escena('TUT1_DESPEGUE',
-    T(TURCO, 'turco_radio_aprueba', 'Pa despegar, mantené arriba hasta que agarre velocidá.'),
+    T(TURCO, 'turco_radio_aprueba', 'Pa despegar, gas a fondo y arriba, hasta que agarre velocidá.'),
     B(PICHON, 'pichon_radio_explicando', 'A 250 km/h levanta solo.')),
   escena('TUT1_DESPEGUE_OK', T(PICHON, 'pichon_radio_sonrisa', 'Despegaste. Como dice el manual.')),
   escena('TUT1_GAS',
@@ -387,13 +400,12 @@ const LISTA = [
   escena('TUT1_SAL_JUNTA'),   // (26/11: sin charla; el Turco avisa al abrir TUT1_SAL)
   // (23/11, el autor, textual: "en los bordes de la pantalla vas a ver salitre…")
   escena('TUT1_SAL',
-    T(TURCO, 'turco_radio_preocupado', '¡Pará, ura! Mirá el vidrio: se te ha llenao de salitre.'),
-    // (27/11: "explica eso, cortito")
-    T(PICHON, 'pichon_radio_explicando', 'Es la sal del mar. Atravesá una nube: el agua la lava.'),
-    // (29/11: la pirueta vertical que la cruza)
-    T(PICHON, 'pichon_radio_explicando', 'Subí vertical: la pirueta te lleva derecho a través de la nube.')),
+    // (1/12, el autor: "toda la parte de las nubes que te limpian es innecesaria: que diga SUBÍ POR ENCIMA DE LOS 450 METROS
+    // y listo"): queda el aviso del Turco; lo que hay que hacer lo dice la consigna
+    T(TURCO, 'turco_radio_preocupado', '¡Pará, ura! Mirá el vidrio: se te ha llenao de salitre.')),
   escena('TUT1_SAL_BAJA',
-    T(TURCO, 'turco_radio_aprueba', 'Limpito el vidrio, ura. Ahora bajá vertical, que acá arriba te ven.')),
+    T(TURCO, 'turco_radio_aprueba', 'Limpito el vidrio, ura. Ahora bajá vertical, que acá arriba te ven.'),
+    T(PICHON, 'pichon_radio_explicando', 'Igual que para subir, pero al revés: la COBRA con SHIFT izquierdo y ↑, y con la trompa parada, S tres veces (stick izquierdo abajo, tres toques).')),
   escena('TUT1_MANDOS',
     T(PICHON, 'pichon_radio_explicando', 'Estos son todos tus mandos. Si te olvidás de alguno, están en la pausa.')),
   escena('TUT1_SAL_OK', T(PICHON, 'pichon_radio_sonrisa', 'Ahora sí. Volvé a rasante, que a esa altura el radar enemigo ya te vió.')),
@@ -418,6 +430,8 @@ const LISTA = [
   escena('TUT1_OLAS_OK', T(PICHON, 'pichon_radio_sonrisa', 'Ni una pluma, Tero.')),
   escena('TUT1_TURBO',
     T(PICHON, 'pichon_radio_explicando', 'Poscombustión: mucha más velocidad, pero gasta el triple.'),
+    // (30/11: la carga de la poscombustion vive en el reloj de la VELOCIDAD — render/hud.js abArco)
+    T(TURCO, 'turco_radio_escucha', 'La rayita azul de la velocidad es lo que te queda de poscombustión, ura: se gasta y se carga sola.'),
     B(TURCO, 'turco_radio_desconfiado', 'Por eso mirá la nafta, ura. No es de adorno.')),
   escena('TUT1_TURBO_OK', T(TURCO, 'turco_radio_aprueba', 'Eso, ura. Largalo, que te chupa la nafta.')),
   escena('TUT1_PAUSA',

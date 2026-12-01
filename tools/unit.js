@@ -4482,3 +4482,23 @@ test('el director: aprieta al que viene sobrado, da respiro al que sufre, y el r
   assert.ok(sufre.respiros <= 240 / (DIRECTOR.RESPIRO_S + DIRECTOR.ENFRIA_S) + 1, 'pero no vive en respiro');
   assert.ok(sufre.min < 0.5, 'el respiro baja la presion');
 });
+
+// (30/11) LA CARA DEL TABLERO: todo avion elegible tiene su piloto en los modos sueltos (en las islas los helicopteros,
+// el T-34C y el Skyvan volaban sin cara porque faltaban en data/pilotos_avion.js)
+test('pilotos: todo avion tiene su cara en POR LA PATRIA, CICLO y las islas', async () => {
+  // las keys se leen del archivo: data/planes.js crea Image al importarse y en node no existe
+  const keys = [...new Set([...readFileSync(new URL('../src/data/planes.js', import.meta.url), 'utf8').matchAll(/\bkey: '([a-z0-9_]+)'/g)].map(m => m[1]))];
+  const { PILOTOS_AVION } = await import('../src/data/pilotos_avion.js');
+  assert.ok(keys.length >= 20, 'no se leyeron los aviones de data/planes.js');
+  const sin = keys.filter(k => !PILOTOS_AVION[k]);
+  assert.deepEqual(sin, [], 'aviones sin cara: ' + sin.join(', '));
+});
+
+// (30/11, el autor: "rolar aumenta la probabilidad de esquivar? DEBERIA")
+test('esquive: rolar suma, mas rapido suma mas, y no se apila con la pirueta', () => {
+  const b = perfilDe('sky').esquive;
+  assert.ok(chanceEsquive(b, 'agil', null, 1) > chanceEsquive(b, 'agil', null, 0), 'rolar a fondo tiene que esquivar mas que volar derecho');
+  assert.ok(chanceEsquive(b, 'agil', null, 1) > chanceEsquive(b, 'agil', null, 0.3), 'rolar rapido esquiva mas que rolar lento');
+  assert.ok(chanceEsquive(b, 'pesado', null, 1) < chanceEsquive(b, 'agil', null, 1), 'el pesado le saca menos al rolido');
+  near(chanceEsquive(b, 'agil', 'jink', 1), chanceEsquive(b, 'agil', 'jink', 0));   // el jink (0,4) ya le gana al rolido (0,3)
+});

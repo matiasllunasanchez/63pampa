@@ -258,7 +258,7 @@ const PUNTAS = [
   { n: 'A', px: 1186, py: 415, al: 'der', ac: ['Gun'] },                      // A
   { n: '✚▼', px: 492, py: 668, al: 'izq', ac: [] },                            // cruceta ▼ (23/11: libre; el rasante paso a L3)
   { n: '✚►', px: 545, py: 625, al: 'der', ac: ['Chancha'], dx: -1.8, dy: 4.6 },          // cruceta ►
-  { n: 'R', px: 776, py: 680, al: 'der', ac: ['Roll', 'Brake', 'MiraB'], r3: true, flechas: true, dy: -19 },   // stick derecho
+  { n: 'R', px: 776, py: 680, al: 'der', ac: ['Roll', 'Brake', 'MiraB'], r3: true, flechas: true, dy: -19, dx: 4.5 },   // (1/12: dx, para no tapar la R del stick)   // stick derecho
 ];
 const FUENTE_P = 3.8, RENGLON = 4.4;
 /** El rotulo del boton: los sticks dicen STICK L / STICK R (con su clic, L3 / R3, en su renglon), la cruceta su flecha. */
@@ -275,9 +275,21 @@ function placa(txt, x, y, al) {
 // estan todos los sentidos y el R3")
 const FLECHA_PAD = { Roll: '◄ ► ', Brake: '▲ ', MiraB: '▼ ' };
 const TXT_PAD = { Brake: 'mandoFrenoLT' };
+/** El icono del stick: circulo oscuro, aro claro y la letra (L / R) en blanco, centrado en (x, y) con radio `r`. */
+function letraStick(n, x, y, r) {
+  ctx.save();
+  ctx.fillStyle = '#26292c'; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#c9ced2'; ctx.lineWidth = r * 0.16; ctx.beginPath(); ctx.arc(x, y, r * 0.78, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = '#ffffff'; ctx.font = 'bold ' + (r * 1.05).toFixed(2) + 'px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(n, x, y + r * 0.05);
+  ctx.restore();
+}
 function dibujarPadPng() {
   const s = MI.s, w = 1280 * s, ox = (W - w) / 2, oy = MI.y;
   ctx.drawImage(IMG_MANDO, ox, oy, w, 720 * s);
+  // LA L Y LA R ENCIMA DE CADA STICK (1/12, el autor, con el icono: "esto debe estar en el joystick dibujado, en cada stick
+  // encima, este y el R"): el circulo oscuro con su aro claro y la letra blanca, sobre la cabeza del stick
+  for (const [n, sx, sy] of [['L', 343, 358], ['R', 765, 493]]) letraStick(n, ox + sx * s, oy + sy * s, 3.6);
   for (const p of PUNTAS) {
     const x = ox + p.px * s, y = oy + p.py * s;
     const lineas = p.ac.map(ac => [(p.flechas ? FLECHA_PAD[ac] || '' : '') + T(p.flechas && TXT_PAD[ac] || 'ctrl' + ac), colorDe(ac)]);
@@ -377,7 +389,8 @@ export function drawDemoRasante({ t = 0, a = 1, y0 = 24, pad = true, foco = 0, a
   const alfa = k => a * (foco && foco !== k ? 0.22 : 1);
   // los relojes de cada paso, independientes: el que esta en foco anima su parte desde cero
   const CARGA = AGU.CARGA, t1 = t % (CARGA + 1.2), lleno1 = Math.min(1, t1 / CARGA);
-  const f = (t * 0.8) % 1, pos = f < 0.5 ? f * 2 : 2 - f * 2;
+  // (30/11, el autor: "la velocidad del gas en azul debe ser mas lenta"): ida y vuelta en 2,5 s (era 1,25)
+  const f = (t * 0.4) % 1, pos = f < 0.5 ? f * 2 : 2 - f * 2;
   const sec0 = 0.55, secW = 0.3, enAzul = pos >= sec0 && pos <= sec0 + secW;
   const letras = Math.min(7, Math.floor((t % 11) / 1.25 + 0.35));
   const titulo = (k, txt, col) => {

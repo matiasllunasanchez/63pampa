@@ -674,6 +674,7 @@ export function pausarAudio(v, musica = v) {
     if (rvA && !rvA.paused) rvA.pause();
     if (detA && !detA.paused) { detA.pause(); detOn = false; }
     if (mcG && AC) mcG.gain.setTargetAtTime(0, AC.currentTime, 0.02);   // el silbido del misil que viene
+    if (silb && AC) { silb.g.gain.setTargetAtTime(0, AC.currentTime, 0.02); silb.gn.gain.setTargetAtTime(0, AC.currentTime, 0.02); }   // (1/12: y el de la caida sin gas)
     if (abI) { abI.pause(); if (abS) abS.pause(); abT = -1; abPrev = false; }
     if (eng) eng.g.gain.value = 0;
   }
@@ -932,6 +933,30 @@ export function boom(vol, hi) {
 
 // ---------- interfaz para el resto del juego ----------
 // El motor (oscilador grave) y el ducking los maneja este modulo; game.js solo pide efectos.
+
+/** EL SILBIDO DE LA CAIDA (1/12, sin sosten): un tono de viento que sube mientras el avion baja, mas fuerte y agudo cuanto
+ *  mas rapido cae (`k` 0..1; 0 lo apaga en un instante). Sintetizado: un seno con su soplido de ruido filtrado. */
+let silb = null;
+export function silbidoCaida(k) {
+  if (!AC || (!silb && !(k > 0))) return;
+  try {
+    if (!silb) {
+      const o = AC.createOscillator(), g = AC.createGain(), n = AC.sampleRate * 2, buf = AC.createBuffer(1, n, AC.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+      const ns = AC.createBufferSource(), fl = AC.createBiquadFilter(), gn = AC.createGain();
+      ns.buffer = buf; ns.loop = true; fl.type = 'bandpass'; fl.Q.value = 6;
+      o.type = 'sine'; g.gain.value = 0; gn.gain.value = 0;
+      o.connect(g); g.connect(AC.destination); ns.connect(fl); fl.connect(gn); gn.connect(AC.destination);
+      o.start(); ns.start();
+      silb = { o, g, fl, gn };
+    }
+    const t = AC.currentTime, kk = muted || enPausa ? 0 : Math.max(0, Math.min(1, k || 0));
+    silb.o.frequency.setTargetAtTime(520 + 700 * kk, t, 0.25);
+    silb.fl.frequency.setTargetAtTime(900 + 1400 * kk, t, 0.25);
+    silb.g.gain.setTargetAtTime(0.012 * kk, t, kk > 0 ? 0.3 : 0.08);
+    silb.gn.gain.setTargetAtTime(0.05 * kk, t, kk > 0 ? 0.3 : 0.08);
+  } catch (e) { }
+}
 
 /** Silencia el motor (al entrar en momentum, al morir, al cambiar de pantalla). */
 export function engineOff() { if (eng) eng.g.gain.value = 0; }

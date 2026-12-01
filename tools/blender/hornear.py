@@ -115,12 +115,20 @@ if VISTA == 'rastonel':
 # NO TIENE LA BOMBA"): el tonel del pasillo giraba la imagen en la pantalla, y asi nunca se le ve la panza ni lo que
 # cuelga. Es la vuelta entera sobre su eje desde la camara del pasillo (la de la hoja base, sin compensaciones), cada 15°
 # (24 columnas, una fila). Columna c = rolido c*15° en el sentido de [E], como las hojas 6 y 7.
+# (30/11, el autor: "entre la NO ANIMACION y la animacion hay unos frames que se ven horribles, y el roleo en baja calidad"):
+# la grilla de la FINA — la vuelta entera cada 10° (36 columnas; las de ±60° son las de la fina) por sus NUEVE cabeceos —,
+# asi el giro empalma con el vuelo recto en cualquier cabeceo y ningun cuadro se rota en pantalla
 if VISTA == 'tonelp':
-    PITCHES = [0]
-    ANGLES = [-t for t in range(0, 360, 15)]
+    # (1/12, el autor: "si vas bien arriba, presionas para abajo hasta la ultima posicion y rolas, el rol de ese estado es
+    # una mierda"): + los dos cabeceos de la hoja 2, la EMPINADA (±32°: la picada sostenida y las trepadas fuertes), asi
+    # el giro libre tambien ahi usa cuadros horneados en vez de rotar en pantalla el de la hoja 2. Filas 9 (+32) y 10 (-32)
+    PITCHES = [14, 10.5, 7, 3.5, 0, -3.5, -7, -10.5, -14, 32, -32]
+    ANGLES = [-t for t in range(0, 360, 10)]
 if VISTA == 'tonelv':
     PITCHES = [90]
-    ANGLES = [-t for t in range(0, 360, 15)]
+    # (30/11, el autor: "la pirueta de subida vertical me debe permitir girar sobre mi eje"): cada 10° (36 columnas), como
+    # la hoja 8 — el TIRABUZON AL CIELO sube vertical y Q/E lo giran aca
+    ANGLES = [-t for t in range(0, 360, 10)]
     FW = FH = int(arg('--px', str(round(84 * COBRA_K))))
     CAM = dict(CAM, ref=CAM['ref'] * COBRA_K)
 # `--vista seleccion`: LA ILUSTRACION DEL SELECTOR DE AVION (CICLO DE MUERTE / POR LA PATRIA; pedido del

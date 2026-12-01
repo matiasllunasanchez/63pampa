@@ -22,6 +22,10 @@ const OK_T = 1.1;         // el tilde de una consigna cumplida, antes de pasar a
 let tp = 0;   // segundos de practica del paso en curso
 let trabaL = 0;   // lineas ya dichas de `alTrabar` en el paso en curso
 let pasos = [], i = 0, fase = 'espera', t = 0, linea = 0, sub = 0, okT = 0, acum = 0, vistos = {}, base = {}, fin = true;
+// EL TIEMPO SEGUIDO ADENTRO del rasante (30/11, el autor: "vola por los 5 metros debe ponerse en verde cuando llega a menos
+// de 5 metros y mantiene 1 segundo y pico… y cambiar a relojito, y texto naranja MANTENÉ LA ALTURA"): se corta al salir
+let dentro = 0;
+const MANTENER_T = 0.3;   // (1/12, el autor: "si esta en la altura, que diga mantener y listo": casi en el acto — 0,3 s para no titilar)
 
 /** Arranca una lista de pasos (vacia = apagado), desde el primero — o desde `desde` (25/11: al reintentar despues de
  *  morir, se retoma en el paso donde se cayo). */
@@ -29,7 +33,7 @@ export function empezar(lista, desde = 0) {
   pasos = lista || []; i = Math.max(0, Math.min(desde | 0, Math.max(0, pasos.length - 1))); fin = !pasos.length;
   entrar();
 }
-function entrar() { trabaL = 0; fase = 'espera'; t = 0; linea = 0; sub = 0; okT = 0; acum = 0; vistos = {}; }
+function entrar() { trabaL = 0; fase = 'espera'; t = 0; linea = 0; sub = 0; okT = 0; acum = 0; dentro = 0; vistos = {}; }
 
 /** ¿Hay un tutorial corriendo y sin terminar? */
 export const activo = () => !fin;
@@ -70,7 +74,8 @@ export function consigna() {
     : c.esquiva != null ? Math.min(c.esquiva, acum)
     : c.misil ? Math.min(c.n || 1, acum)
     : c.usa ? c.usa.filter(k => vistos[k]).length : null;
-  return { clave: c.consigna, n, prog, hecho: okT > 0, ok: okT > 0 ? okT / OK_T : 0, tp, teclas: pasos[i].teclas || [], segs: c.bajoTecho != null };
+  return { clave: c.consigna, n, prog, hecho: okT > 0, ok: okT > 0 ? okT / OK_T : 0, tp, teclas: c.teclas || pasos[i].teclas || [], segs: c.bajoTecho != null,
+    mantener: c.bajoTecho != null && c.techo != null && okT <= 0 && dentro >= MANTENER_T };
 }
 
 /** ¿Faltan pasos ANTES de la aproximacion final? Mientras si, game.js no deja empezar el aterrizaje: la vuelta
@@ -115,7 +120,9 @@ function cumple(c, s, dt) {
     if (s.roza) acum = 0;
     // (`techo` propio del paso: el rasante del tutorial, 5 m). (25/11, el autor: "estaba a 5 y no contaba"): el altimetro
     // REDONDEA (render/hud.js), asi que con techo propio vale todo lo que se lee como 5 o menos: hasta 5,5
-    else if (s.alt < (c.techo != null ? c.techo + 0.5 : s.techo + 1e-9)) acum += dt;
+    else if (s.alt < (c.techo != null ? c.techo + 0.5 : s.techo + 1e-9)) { acum += dt; dentro += dt; }
+    else dentro = 0;
+    if (s.roza) dentro = 0;
     return acum >= c.bajoTecho;
   }
   if (c.usa) {
@@ -230,7 +237,7 @@ export function tick(dt, s, escenas) {
       if (ln.ingame) return { tipo: 'radio', linea: ln };
       return { tipo: 'decir', linea: ln, foco: p.foco || [], teclas: p.teclas || [], mando: !!p.mando, demo: p.demo || null };
     }
-    fase = 'practica'; tp = 0; sub = 0; acum = 0; vistos = {}; okT = 0; base = { pasados: s.pasados, rotos: s.rotos, esquivados: s.esquivados || 0, misEsq: { ...(s.misEsq || {}) } };
+    fase = 'practica'; tp = 0; sub = 0; acum = 0; dentro = 0; vistos = {}; okT = 0; base = { pasados: s.pasados, rotos: s.rotos, esquivados: s.esquivados || 0, misEsq: { ...(s.misEsq || {}) } };
     return { tipo: 'mundo', paso: p };
   }
   if (fase === 'practica') {
@@ -245,7 +252,7 @@ export function tick(dt, s, escenas) {
     if (c) {
       if (okT > 0) {
         okT -= dt;
-        if (okT <= 0) { sub++; acum = 0; vistos = {}; base = { pasados: s.pasados, rotos: s.rotos, esquivados: s.esquivados || 0, misEsq: { ...(s.misEsq || {}) } }; }
+        if (okT <= 0) { sub++; acum = 0; dentro = 0; vistos = {}; base = { pasados: s.pasados, rotos: s.rotos, esquivados: s.esquivados || 0, misEsq: { ...(s.misEsq || {}) } }; }
         return null;
       }
       if (cumple(c, s, dt)) okT = OK_T;
@@ -266,4 +273,4 @@ export function tick(dt, s, escenas) {
 
 // SONDA (21/11): saltar al paso que dice `id` (p. ej. 'TUT1_ROLAR'), para mirarlo sin volar todo lo de antes
 if (typeof window !== 'undefined') window.__tutIr = (id, practica) => { const k = pasos.findIndex(p => p.dice === id); if (k < 0) return false; i = k; entrar();
-  if (practica) { fase = 'practica'; sub = 0; acum = 0; vistos = {}; okT = 0; base = { pasados: 0, rotos: 0, esquivados: 0, misEsq: {} }; } return true; };
+  if (practica) { fase = 'practica'; sub = 0; acum = 0; dentro = 0; vistos = {}; okT = 0; base = { pasados: 0, rotos: 0, esquivados: 0, misEsq: {} }; } return true; };

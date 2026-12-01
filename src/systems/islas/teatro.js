@@ -49,7 +49,7 @@ export function reiniciar() {
   const fuera = o => { if (o && o.__g && o.__g.parent) o.__g.parent.remove(o.__g); };
   for (const o of [...T.piezas, ...T.buques]) fuera(o);
   for (const x of [...T.soldados, ...T.pac]) for (const o of x.__gs || []) fuera(o);
-  for (const x of T.soldados) for (const g of Object.values(x.__p || {})) if (g.parent) g.parent.remove(g);
+  for (const x of T.soldados) for (const g of Object.values(x.__p || {})) if (g && g.parent) g.parent.remove(g);   // (30/11: hay partes en null — reiniciar las islas por segunda vez se cortaba aca)
   for (const o of [...T.trincheras, ...T.banderas]) fuera(o);
   T.trincheras.length = T.banderas.length = 0;
   harriers.reiniciar();

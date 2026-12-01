@@ -24,6 +24,7 @@
     "cine": "electron tools/fixture_cine.js",
     "maniobras": "electron tools/fixture_maniobras.js",
     "libro": "electron tools/fixture_libro.js",
+    "tablero": "electron tools/fixture_tablero.js",
     "tutorial": "electron tools/fixture_tutorial.js",
     "exocet": "electron tools/fixture_exocet.js",
     "ammo": "electron tools/bake_ammo_run.js",

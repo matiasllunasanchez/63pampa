@@ -68,7 +68,7 @@ export function startMove(id, dir, tgt, act) {
   // Y solo con COMBUSTIBLE: SI — con el tanque infinito las piruetas siguen siendo gratis, que es
   // lo que las mantiene libres en los modos donde la nafta no es el tema.
   if (B === plane && cfg.fuelOn) run.fuel = Math.max(0, run.fuel - FUEL_PIRUETA);
-  E.mvRoll = 0; E.mvGiro = 0; E.mvSteep = 0; E.mvCobra = 0; E.mvMortal = 0; E.mvFreno = 0; E.mvSeed = (Math.random() * 9999) | 0;
+  E.mvRoll = 0; E.mvGiro = 0; E.mvVertG = 0; E.mvSteep = 0; E.mvCobra = 0; E.mvMortal = 0; E.mvFreno = 0; E.mvSeed = (Math.random() * 9999) | 0;
   // feedback de entrada: nombre de la maniobra sobre el velocimetro + rafaga de aire. Es del
   // JUGADOR: el rotulo y el sonido dicen "vos hiciste esto". Un actor los apaga (`act.mudo`) o la
   // escena se llenaria de carteles anunciando piruetas que no hizo nadie.
@@ -195,7 +195,7 @@ export function cobraAlMortal() {
 export function cobraAlCielo(id = 'cielo') {
   if (!enCobraPlantada()) return false;
   run.mv = id; run.mvT = 0; run.mvY0 = plane.y; run.mvX0 = plane.x; run.mvTgt = 0; run.mvFase = '';
-  run.mvRoll = 0; run.mvCobra = 0; run.mvFreno = 0;
+  run.mvRoll = 0; run.mvCobra = 0; run.mvFreno = 0; run.mvVert = 0; run.mvVertG = 0;
   return true;
 }
 /** Hasta donde trepa: arriba de la capa de nubes, sin pasar el techo de LO ALTO. */
@@ -563,14 +563,36 @@ export function movesSystem(dt, inp, act) {
       if (!E.mvTgt) E.mvTgt = baja ? Math.min(E.mvY0, CIELO.PISO) : Math.max(E.mvY0 + 40, techoCielo());
       const s5 = t => { const c = Math.max(0, Math.min(1, t)); return c * c * c * (c * (c * 6 - 15) + 10); };
       const u = s5(p), yDes = E.mvY0 + (E.mvTgt - E.mvY0) * u;
-      E.mvRoll = dir * u * Math.PI * 2 * (baja ? CIELO.VUELTAS_B : CIELO.VUELTAS);
-      const xDes = E.mvX0 + Math.sin(E.mvRoll) * CIELO.R * bell(p);
+      // (30/11, el autor: "LT hacia arriba queda horrible, gira sobre su eje… tiene que ir VERTICAL hacia arriba"): el
+      // tirabuzon al cielo ya no rola —el rolido iba al horizonte y giraba el mundo entero—: sube derecho, con la trompa
+      // al cielo (la cara de la cobra plantada, `mvVert`: la hoja 6 en su columna 0), y al nivelar baja la trompa por las
+      // filas de la cobra (`mvCobra`). La BARRENA sigue siendo la espiral.
+      // (…y LA BARRENA igual, 30/11: "la bajada vertical igual" — baja derecho, trompa al mar, sin espiral)
+      E.mvRoll = 0;
+      const xDes = E.mvX0;
       B.vy = Math.max(-400, Math.min(400, (yDes - B.y) / Math.max(dt, 1e-3)));
       B.vx = Math.max(-40, Math.min(40, (xDes - B.x) / Math.max(dt, 1e-3)));
       if (baja && B.y + B.vy * dt < CIELO.PISO) B.vy = Math.max(0, (CIELO.PISO - B.y) / Math.max(dt, 1e-3));   // nunca al agua
       const sube = p < 1 - CIELO.NIVELA, sg = baja ? -1 : 1;
       B.bank = 0; B.pitch = sg * (sube ? 1 : Math.max(0, (1 - p) / CIELO.NIVELA));
       E.mvSteep = sube ? sg : 0;
+      {
+        // (30/11, el autor: "la subida vertical me debe permitir girar sobre mi eje"): subiendo, Q/E y el stick derecho
+        // GIRAN SOBRE EL EJE —como el tonel vertical de las islas (systems/islas/islas.js)—: se toma la velocidad del
+        // giro libre (core/horizon.js) y el giro libre queda en cero, asi el avion no se tuerce en pantalla: rota. Al
+        // nivelar vuelve al lomo por el camino corto y recien ahi baja la trompa.
+        if (B === plane) {
+          if (sube) E.mvVertG += (run.freeRollV || 0) * dt;
+          run.freeRoll = 0;
+        }
+        E.mvVertG -= Math.round(E.mvVertG / (Math.PI * 2)) * Math.PI * 2;
+        if (!sube) E.mvVertG -= E.mvVertG * Math.min(1, dt * 12);
+        const derecho = Math.abs(E.mvVertG) < 0.12;
+        E.mvVert = sube || !derecho ? (baja ? -1 : 1) : 0;   // render/plane.js lo lee solo con `mv` cielo/barrena
+        // al nivelar: subiendo, la trompa baja por las filas de la cobra; bajando, sale por la picada (hoja 2)
+        E.mvSteep = baja && !E.mvVert ? (p < 1 - CIELO.NIVELA / 2 ? -1 : 0) : 0;
+        E.mvCobra = E.mvVert || baja ? 0 : Math.max(0, (1 - p) / CIELO.NIVELA);
+      }
       if (baja && sube) E.spd += CIELO.ACELERA * dt;
       if (B === plane && sube && p > 0.1) run.shake = Math.min(3, run.shake + dt * 4);
       break;
@@ -622,6 +644,7 @@ export function movesSystem(dt, inp, act) {
   if (E.mvT >= M.dur) {                       // fin: devuelve el avion y arranca el cooldown
     E.mv = null; E.mvRoll = 0; E.mvGiro = 0; E.mvSteep = 0; E.mvCobra = 0; E.mvMortal = 0; E.mvFreno = 0; E.rollCd = MV_CD;
     E.mvFase = ''; E.mvPose = 0;
+    E.mvVert = 0; E.mvVertG = 0;
     if (B === plane) run.derrapeAgua = 0;
     B.pitch = Math.max(-1, Math.min(1, B.pitch));
   }

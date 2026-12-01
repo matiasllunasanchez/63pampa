@@ -195,6 +195,9 @@ export function stepHorizon(dt, d) {
     run.freeRoll = 0; run.freeRollV = 0;
     return;
   }
+  // (1/12, el autor: "el rol en el momentum esta lento, deberia ir normal"): con el momentum puesto el giro corre en
+  // segundos de VERDAD (`run.tempoRel` = 1/escala, game.js), como el resto del mando — rola igual que sin momentum
+  dt *= run.tempoRel || 1;
   // (cada avion rola a su paso: `run.rolidoK`, data/perfiles.js — el Hercules casi nada, el Pucara mas rapido)
   run.freeRollV += (d * FREE_ROLL_V * (run.rolidoK || 1) - run.freeRollV) * Math.min(1, dt * 2.8);
   run.freeRoll += run.freeRollV * dt;

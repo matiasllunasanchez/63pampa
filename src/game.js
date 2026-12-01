@@ -27,7 +27,7 @@ import { descPlano } from './data/desc_iconos.js';
 import { tx as txDato } from './core/i18n.js';   // (el ingles de las cartas al elegirlas: data/en/cartas.js)
 import { perfilDe, puedeManiobra, capacidadesDe, frenaAlRas } from './data/perfiles.js';
 import * as frio from './systems/frio.js';
-import { ALTO, VERT_MODOS, SALITRE, FALLA_ALERTA, PENA_MUERTE, TEMPO_SUAVE, TEMPO_MANO } from './data/tuning.js';
+import { ALTO, VERT_MODOS, SALITRE, FALLA_ALERTA, PENA_MUERTE, TEMPO_MANO } from './data/tuning.js';
 import { BUSQ } from './data/busqueda.js';
 import { DMG_MODES } from './core/damage.js';
 import { L, T, getLang, setLang, applyChrome, txEscenas } from './core/i18n.js';
@@ -125,7 +125,7 @@ import { blanco, balaTope, cajaSistema, sistemasATiro } from './core/blanco.js';
 import { drawTrayectoria, drawLineaExocet } from './render/trayectoria.js';
 const BL_ALT_IDEAL = BL_BLANCO.ALT_IDEAL;
 import { drawBlanco, drawBlancoHud, SEMAFORO } from './render/blanco.js';
-import { drawRotuloVuelo, ROTULO, ROTULO_T, ROTULO_NOMBRE, ROTULO_ESCAPE, ROTULO_FALLO } from './render/rotulo.js';
+import { drawRotuloVuelo, drawRotuloSobrecarga, ROTULO, ROTULO_T, ROTULO_NOMBRE, ROTULO_ESCAPE, ROTULO_FALLO } from './render/rotulo.js';
 import { tarjetaPiloto, TARJETA_LADO, tarjetaLugar, NUMEROS } from './render/hud.js';
 import { PILOTOS_AVION } from './data/pilotos_avion.js';
 import { PULSO } from './data/pulso.js';
@@ -157,7 +157,7 @@ import * as world from './render/world.js';
 import { drawMarco } from './render/marco.js';
 import * as soldierArt from './render/soldiers.js';
 import { theme, applyTheme, pasoTema } from './render/theme.js';
-import { temasVuelo, setTemaPreferido, misilCerca, setNivel, currentTrackName, retenerMusica, sonidoTubo, sonidoFicha, arranquePc, zumbido, sonidoCarga, zonaRadar, pausarAudio, sortearPista, detectando, salpicon as salpiconSfx } from './systems/audio.js';
+import { temasVuelo, setTemaPreferido, misilCerca, setNivel, currentTrackName, retenerMusica, sonidoTubo, sonidoFicha, arranquePc, zumbido, sonidoCarga, zonaRadar, pausarAudio, sortearPista, detectando, salpicon as salpiconSfx, silbidoCaida } from './systems/audio.js';
 import { drawCarga, CARGA, CARGA_T } from './render/carga.js';
 import { audio, beep, boom, sfxOne, sfxSrc, setMuted, isMuted, updateSfx, updateMusic, engineFly,
          engineOff, engineRumble, duck, tickDuck, setRunMusic, prevTrack, nextTrack,
@@ -4057,6 +4057,9 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
         { pasadas: curMission() && curMission().pasadas, vuelta: fases.hayVuelta() || !!(curMission() && curMission().escape) || (gameMode === 'cycle' && suelto()),   /* (CICLO: el ESCAPÁ, 28/11) */ unGolpe: !!(curMission() && curMission().unGolpe),
           dificultad: curMission() && curMission().dificultad, bomba: bombaDeLaMision(),
           espoletas: suelto() ? espoletasDe(pichon) : 0,   // las del banco suelto
+          // EL GUIA NO BOMBARDEA (1/12, el autor: sacarle la BRP al Learjet de la Plymouth): ni la bomba del buque.
+          // Solo el rol `guia` del libro; los sin armas de los otros modos siguen como estaban
+          sinArmas: soyGuia(),
           // el piso de una ESTRUCTURA: la explanada que la geografia le aplana debajo (0 sin geografia)
           piso: alturaBlanco(),
           // como ENCONTRO la mision al buque (PLAN_DEFENSAS_BUQUE F5): [{ tipo, estado, n? }]
@@ -4229,6 +4232,11 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       // …ni bombas ni chafitas (`sinArmas`): arrancan sin nada, y el HUD no muestra lo que no tienen
       run.sinBombas = !!(avSel && avSel.sinArmas);
       if (run.sinBombas) { run.msl = 0; chapitasSys.reset(0); }
+      // LA ETAPA 1 DEL TUTORIAL VA SIN BOMBAS (30/11, el autor: "la etapa 1 indica que tengo puesto bombas, no es asi"): la
+      // etapa (`sinBombas`, data/tutorial.js) no las cuelga; el estante queda en los TANQUES
+      const tutSinBombas = !!(libro && libro.tut && TUTORIAL_ETAPAS[libro.k] && TUTORIAL_ETAPAS[libro.k].sinBombas);
+      run.tutRasAuto = false; run.tutVertK = 1;   // (1/12: lo que prende un paso del tutorial no se cuela a otra corrida)
+      if (tutSinBombas) { run.sinBombas = true; run.msl = 0; run.secundaria = 'tanque'; }
       run.mslMax = avSel && cargaDe(cfg.carga).bombasN && runClimax() !== 'suelta' ? bombasDe(cfg.carga) : 0;
       run.mslCada = 0;
       // LOS MODOS SUELTOS ARRANCAN CON UNA BOMBA (17/10): una MK-17, para poder atacar siempre — mas las del
@@ -5754,7 +5762,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       // un beep grave y nada mas.
       cambioPiloto: () => pedirCambio(),
       tempoToggle: () => {
-        if (S.state !== 'play' || cfg.devcam || cfg.poderes === false || tutVeda('momentum')) return;
+        if (S.state !== 'play' || cfg.devcam || (cfg.poderes === false && !cfg.momentum) || tutVeda('momentum')) return;   // (1/12: `cfg.momentum` lo prende solo)
         // con el MOMENTUM OBLIGADO de la suelta corriendo, el tuyo no se suma (8/10: se multiplicaban
         // las dos camaras lentas)
         if (blancoSys.lento()) { beep(140, 0.09, 'square', 0.05); return; }
@@ -6973,7 +6981,11 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       toT += dt;
       // (en el tutorial, quieto en la cabecera hasta que le piden el gas: tutSys.despegueEspera, 27/11)
       if (libro && libro.tut && tutSys.despegueEspera()) { carrera.spd = 0; carrera.dist = 0; carrera.gas = 0; }
-      else pasoCarrera(carrera, dt, !!inp.u, cfg.coast);
+      // EL GAS ES EL MISMO BOTON QUE EN VUELO (1/12, el autor: "el gas cuando despega es la L y cuando no despega es el otro?
+      // tiene que ser un solo boton… LT es gas"): en SUAVE el gas es LT (SHIFT izq) y el stick arriba (W) es el que hace
+      // levantar; en NORMAL/ESTABLE el gas sigue siendo el de subir, y levanta solo
+      else { const suaveD = cfg.vert === 'planeo' || cfg.vert === 'planeo_m';
+        pasoCarrera(carrera, dt, suaveD ? !!inp.mant : !!inp.u, cfg.coast, suaveD ? !!inp.u : true); }
       // APOYADO SOBRE LAS RUEDAS (18/11, "la sombra en la pista esta demasiado adelante"): a 1,2 m, como el despegue
       // automatico (core/state.js resetPlane). A 0 el dibujo quedaba hundido en la pista y la sombra corrida
       const RUEDAS = 1.2;
@@ -7126,6 +7138,8 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
         // el vidrio ya salado para enseñar a limpiarlo (sin el cartel de la primera vez: lo explican ellos)
         if (a.paso.sal != null) { run.sal = Math.max(run.sal || 0, a.paso.sal); run.salAviso = true; }
         run.salTutK = a.paso.salRapido || 1;   // la sal que se junta al ras, apurada en el paso que la enseña
+        run.tutVertK = a.paso.subeRapido || 1;
+        run.tutRasAuto = !!a.paso.rasAuto;   // (1/12) la palabra RASANTE completa lanza el poder sola (systems/aguante.js)   // (1/12) la subida y bajada mas rapidas, en el paso que lo pide (systems/flight.js)
         run.hieloArribaTut = !!a.paso.hieloArriba;   // el paso del HIELO: arriba de las nubes tambien se junta
         if (a.paso.nafta != null && cfg.fuelOn) { run.fuel = Math.min(run.fuel, a.paso.nafta); tutNaftaPrev = run.fuel; }
         if (a.paso.chafitas) chapitasSys.ponerCargas(Math.max(run.chapitas | 0, a.paso.chafitas));   // las chafitas para practicar
@@ -7391,7 +7405,8 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       if (suelto() && (S.state === 'play' || S.state === 'takeoff')) aplicarPresion(dt);
       if (S.state === 'play' && !islas.enPasillo()) { stepBanco(dt); stepFallas(dt); }
       // LAS ISLAS: EL ARRANQUE EN FRIO (data/frio.js ARRANQUE) — con la base helada se sale con fallas mas seguido
-      if (islas.enPasillo() && islas.listo() && !fallasFrioHechas && islas.climaAhora()) {
+      // (30/11: NO EN EL TUTORIAL — la etapa 4 es en las islas y salia con el altimetro NO FUNCIONA a mitad de la leccion)
+      if (islas.enPasillo() && islas.listo() && !fallasFrioHechas && islas.climaAhora() && !(libro && libro.tut)) {
         fallasFrioHechas = true;
         const t = islas.climaAhora().temp, k = frio.arranqueK(t);
         if (!run.fallasFlota) run.fallasFlota = [];
@@ -7447,6 +7462,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
         // y en las islas teatro.js `fuegoCerca`) — las balas, la chapa y el agua, al azar adentro de esa ventana
         fuegoBuque: artilleria.rafaga() || islas.fuegoBuque() || escapeSys.sonando(),   // (27/11: y la de popa del escape)
         tempo: tempo.active(), freno: run.mv === 'cobra' || run.mv === 'cobrainv' });   // loops con fade
+      silbidoCaida(S.state === 'play' && !paused ? run.caeSin || 0 : 0);   // (1/12: el silbido de la caida sin sosten)
       // camara CERCA: interpola hacia el objetivo; fuera de vuelo (o al morir) vuelve sola a 1
       // para que cada entrada a play arranque con zoom-in suave y sin saltos entre estados
       const camZt = 1;   // ver CAM_ZOOMS: el zoom por raster quedo desactivado
@@ -9555,6 +9571,15 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
         const vg = ctx.createRadialGradient(W / 2, H / 2, H * 0.42, W / 2, H / 2, H * 0.9);
         vg.addColorStop(0, 'rgba(4,8,18,0)'); vg.addColorStop(1, 'rgba(4,8,18,0.55)');
         ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+        // MOMENTUM X2 (30/11, el autor: "una pequeña sepia en el juego, amarilla"): el mundo virado al sepia amarillo —
+        // el color se va a medias hacia el ambar y queda un velo calido encima. Late apenas, como la sobrecarga
+        if (tempo.nivelFase() === 2) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'color'; ctx.globalAlpha = 0.42; ctx.fillStyle = '#b8902e'; ctx.fillRect(0, 0, W, H);
+          ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 0.07 + 0.03 * Math.sin(performance.now() / 70);
+          ctx.fillStyle = '#ffd24a'; ctx.fillRect(0, 0, W, H);
+          ctx.restore();
+        }
       }
       // LA VISION DEL RADAR: la escena en verde mientras te ven (ver world.drawRadarTinte). Mismo
       // escalon que el tinte del momentum —sobre el mundo, bajo el HUD— y colgada de la misma opcion
@@ -9910,7 +9935,8 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
         // OPCIONES → CONTROLES) en su version de teclado o de mando, segun haya uno conectado.
         if (lecFoco && lecFoco.teclas.length && caja) {
           const pad = padActivo();
-          const items = lecFoco.teclas.map(id => { const tecla = pad ? padTexto(T('ctrl' + id + 'P')) : T('ctrl' + id + 'K');
+          const items = lecFoco.teclas.map(id => { if (id === '+') return { mas: true };   // (1/12: los dos juntos)
+            const tecla = pad ? padTexto(T('ctrl' + id + 'P')) : T('ctrl' + id + 'K');
             return { rot: T('ctrl' + id), tecla, glifos: glifosDe(tecla, pad) }; });
           screens.teclasLeccion(items, arriba ? caja.by + caja.bh + 4 : caja.by - 15, performance.now() / 1000);
         }
@@ -9990,7 +10016,9 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       if (momT0 >= 0) {
         const tr = (performance.now() - momT0) / 1000;
         if (tr > ROTULO_T || S.state !== 'play') momT0 = -1;
-        else drawRotuloVuelo(T(momNivel === 2 ? 'rot_mom2' : 'rot_mom1'), tr, 'momentum', null, null, ROTULO_ESCAPE);
+        // (30/11, el autor: "MOMENTUM esta bien, NIVEL 1 no, quitar… si activamos el doble es MOMENTUM X2" con la sobrecarga)
+        else if (momNivel === 2) drawRotuloSobrecarga(T('rot_mom1'), 'X2', tr, ROTULO_ESCAPE);
+        else drawRotuloVuelo(T('rot_mom1'), tr, 'momentum', null, null, ROTULO_ESCAPE);
       }
       // ¡MUY LARGA! y despues ¡FALLASTE! (autor, 7/10): como el de abajo, en gris y mas chico
       if (falloT0 >= 0) {
@@ -10324,6 +10352,8 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     // __librodbg: EL LIBRO DE VUELO por dentro — que salida, que avion, con que escuadrilla y que
     // chapas, y que fila marca el menu. La usa tools/fixture_libro.js.
     // SONDA: arrancar una salida del LIBRO (por id, p. ej. 'r5') con el avion `av` (indice en su `aviones`), sin leer el contexto
+    // sonda (30/11, tools/fixture_tablero.js): las salidas del libro y la key de cada avion que se puede elegir
+    if (typeof window !== 'undefined') window.__libroSalidas = () => LIBRO_VUELO.map(m => ({ id: m.id, aviones: (m.aviones || []).map(a => a.plane || a.key || a.avion) }));
     if (typeof window !== 'undefined') window.__libroVolar = (id, av = 0) => { const k = LIBRO_VUELO.findIndex(m => m.id === id); if (k < 0) return false;
       abrirLibro(k); libroAvSel = av; libroDespegar(); return JSON.stringify({ st: S.state, tramo: libro && libro.tramo }); };
     if (typeof window !== 'undefined') window.__escoltaDbg = () => JSON.stringify({ tramo: libro && libro.tramo, persec: persec.snapshot() && { d: Math.round(persec.snapshot().d) }, esc: { t: +escolta.t.toFixed(1), final: escolta.final }, dist: Math.round(run.dist), obj: Math.round(objectiveDist), st: S.state, lives: run.lives });
@@ -10397,6 +10427,20 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     // sonda: POR LA PATRIA ya volando, con el avion elegido (__avion antes). Para mirar un avion en juego
     // sin pasar por los menues: __avion(4); __patria()
     if (typeof window !== 'undefined') window.__patria = (over = {}) => { pruebasApi().patria(over); return PLANES[selPlane].key; };
+    // sondas del TABLERO (30/11, tools/fixture_tablero.js): las cajas de cada reloj que se dibujo en el ultimo cuadro, y
+    // EL SOBREVUELO DE LAS ISLAS ya volando con el avion elegido (el mismo arranque que la fila ISLAS, sin el selector)
+    if (typeof window !== 'undefined') window.__placasHud = () => JSON.stringify(hud.placasHud());
+    if (typeof window !== 'undefined') window.__radarP = () => !!hud.zonaHud('radarP');
+    // sonda del MOMENTUM (30/11): llena las dos cargas para probar el X2 sin esperar el casteo
+    if (typeof window !== 'undefined') window.__momLleno = () => { tempo.llenar(tempo.CARGAS || 2); return tempo.meterVal(); };
+    if (typeof window !== 'undefined') window.__momOn = () => tempo.active();
+    if (typeof window !== 'undefined') window.__sobrevuelo = n => {
+      if (n != null) selPlane = ((n | 0) % PLANES.length + PLANES.length) % PLANES.length;
+      prbTasks.length = 0; prbTrasAvion = null; islas.activar(false); prbNeutro();
+      S.test = true; testBack = 'quickmenu'; sobrevuelo = true; islas.modoLibre(true);
+      const a = pruebasApi(); a.sonda('malvinas', true); a.sonda('malvinas', { radar: true }); a.patria({ fuelOn: true });
+      return PLANES[selPlane].key;
+    };
     if (typeof window !== 'undefined') window.__mision = (id, o) => {
       const i = misIdx(id === undefined ? 0 : id);
       if (i < 0) return null;
@@ -11118,13 +11162,24 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
         const okF = tc && tc.hecho ? tc.ok : null;
         // (28/11: la espera de la Chancha va con RELOJITO y el borde cargando, sin mandos — render/hud.js)
         const espera = !!tc && tc.clave === 'tutC_chanchaEspera';
+        // (30/11) YA ADENTRO DEL RASANTE: la caja con el relojito y MANTENÉ LA ALTURA, todo en AMARILLO (el verde es solo de
+        // COMPLETO, 30/11, el autor); la cuenta de segundos sigue en blanco y verde
+        const mant = !!tc && !!tc.mantener;
+        // (1/12, el autor: "esperá que llegue la Chancha: cambiaría a verde cuando llega, y debería decir ubicate en la posición
+        // de carga y quedate quieto hasta llenar combustible, con el relojito"): ya en la cita, el texto pasa a la carga y en verde
+        const chS = espera && !(tc && tc.hecho) ? chancha.snapshot() : null, chLlego = !!chS && chS.fase === 'cita';
         const gl = tc && tc.teclas && tc.teclas.length
-          ? tc.teclas.flatMap((id, k) => [...(k ? [{ k: 'sep' }] : []), ...glifosDe(pad ? padTexto(T('ctrl' + id + 'P')) : T('ctrl' + id + 'K'), pad)]) : null;
+          // (1/12, el autor: "el tutorial me dice LT o ARRIBA y no es asi, es ambos"): un '+' en `teclas` junta los dos mandos
+          // (se aprietan a la vez); sin el, van separados — son alternativas
+          ? tc.teclas.flatMap((id, k) => id === '+' ? [{ k: 'txt', t: '+' }]
+            : [...(k && tc.teclas[k - 1] !== '+' ? [{ k: 'sep' }] : []), ...glifosDe(pad ? padTexto(T('ctrl' + id + 'P')) : T('ctrl' + id + 'K'), pad)]) : null;
         // (21/11, el autor: "el texto BIEN es innecesario: un icono de CHECK a la izquierda del texto")
-        const sub = !tc || tc.hecho ? null : tc.prog == null ? null
-          : Math.floor(tc.prog) + ' / ' + tc.n + (tc.segs ? ' ' + T('tutSegs') : '');
+        // (30/11: cumplida tambien se ve, n / n en verde — render/hud.js CUENTA_VERDE)
+        // (1/12, el autor: "nada que sea 1/1 tiene sentido mostrarlo"): con UNA sola vez no hay cuenta — alcanza el texto y su check
+        const sub = !tc || tc.prog == null || (tc.n | 0) <= 1 ? null
+          : (tc.hecho ? tc.n : Math.min(tc.n, Math.floor(tc.prog))) + ' / ' + tc.n + (tc.segs ? ' ' + T('tutSegs') : '');
         // (21/11, el autor: "el cartel de PRACTICA LIBRE no tiene que quedar para siempre: se va a los 5 s")
-        cartelSostenido('tut', !!tc && !(tutSys.libre() && tc.tp > 5) && (S.state === 'play' || S.state === 'landing' || (S.state === 'takeoff' && !!carrera)) && !dlgPausa && !paused, tc ? T(tc.clave, { n: tc.n }) : '', tc && tc.hecho ? '#8fd16a' : P.accent, { glifos: espera ? null : gl, okF, espera }, sub); }
+        cartelSostenido('tut', !!tc && !(tutSys.libre() && tc.tp > 5) && (S.state === 'play' || S.state === 'landing' || (S.state === 'takeoff' && !!carrera)) && !dlgPausa && !paused, tc ? T(mant ? 'tutC_mantene' : chLlego ? 'tutC_chanchaCarga' : tc.clave, { n: tc.n }) : '', tc && tc.hecho || chLlego ? '#8fd16a' : mant ? '#f2c230' : P.accent, { glifos: espera || mant ? null : gl, okF, espera: espera || mant }, sub); }
       // ¡PELIGRO! BAJA ALTURA ARRIBA, APAGADO PARA PROBAR (19/11, el autor: "por ahora quitemos el cartel de peligro
       // baja altura arriba y dejemos solo el que sale de cada control (comentemoslo, no lo borremos)"). Queda el del
       // altimetro (render/hud.js `avisoSostenido('alt', …)`). Para volver: descomentar la linea de abajo.
@@ -11217,8 +11272,12 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       // LISTO que sale de atras de su propia barra (render/hud.js, tabListo). El beep queda.
       // (27/11, el autor: "si estamos probando el momentum debe cargarse mas rapido de lo normal para poder reusarlo si no
       // salio el esquive"): en el tutorial, x4
-      if (tempo.tick(raw, S.state === 'play' && !cfg.devcam && cfg.poderes !== false, nivelMomentum(), libro && libro.tut ? 4 : 1) === 'ready') beep(660, 0.1, 'square', 0.05, 140);
+      if (tempo.tick(raw, S.state === 'play' && !cfg.devcam && (cfg.poderes !== false || !!cfg.momentum), nivelMomentum(), libro && libro.tut ? 4 : 1) === 'ready') beep(660, 0.1, 'square', 0.05, 140);
       if (S.state !== veilPrev) {
+        // (1/12, el autor: "termine la etapa 1 del tutorial, sali al menu y seguia escuchando el motor del avion, hasta que
+        // finalizo la reproduccion"): el DESPEGUE (`lv1`, 8,8 s, que tambien festeja el fin de etapa) se corta con un
+        // fundido al dejar el vuelo y sus pantallas — en un menu no hay motor
+        if (!['play', 'takeoff', 'results', 'landing', 'relevo', 'brief', 'story'].includes(S.state)) sfxStop('lv1', 0.4);
         if (S.state === 'arena' || S.state === 'momentum') veilOut = VEIL_OUT;
         veilPrev = S.state;
       }
@@ -11234,7 +11293,9 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       // (27/11, el autor: "el momentum nivel 2 debe dejarme mover igual de veloz al avion que el momentum 1… pero el
       // tiempo es el doble de lento"): en el LENTO el avion va, en segundos de verdad, IGUAL que en el suave — la
       // velocidad de costado Y la respuesta al mando (`tempoRel`, systems/flight.js). Antes iba al ~80 % (2,8× con tope 3)
-      run.tempoRel = tempo.active() ? TEMPO_SUAVE / tempo.scale() : 1;
+      // (30/11, el autor: "en el momentum tengo que tener completo control de avion y velocidad como si volara normalmente,
+      // solo que el tiempo esta lento"): el MANDO entero —costado, altura, gas y velocidad— corre en segundos de VERDAD
+      run.tempoRel = tempo.active() ? 1 / tempo.scale() : 1;
       // (28/11): y de COSTADO va MAS RAPIDO que sin momentum —TEMPO_MANO por nivel, en segundos de verdad— y mas en el 2
       run.tempoNivel = tempo.nivelFase();
       run.tempoMano = tempo.active() ? TEMPO_MANO[run.tempoNivel] / tempo.scale() : 1;

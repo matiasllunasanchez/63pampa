@@ -39,7 +39,11 @@ SONDA = ('sky', 'a4q')                                                          
 px_de = lambda k: 336 if k in PX2 else 168
 # (25/11) y LA HOJA 3, la del poder RASANTE (la camara a 45°): su cuadro ya es el doble del base, asi que la de cerca va
 # al cuadruple (`px_vista`). Sin tren: el poder se vuela con las ruedas guardadas
-VISTAS = (('base', 3, 9, ''), ('fino', 9, 13, '5'), ('ras', 5, 25, '3'))
+VISTAS = (('base', 3, 9, ''), ('fino', 9, 13, '5'), ('ras', 5, 25, '3'),
+          # (1/12, el autor: "en ISLAS se nota un MONTON el bajon de calidad del avion estatico y este rotando"): alla el
+          # avion sale grande y quieto lleva la fina HD; rolando caia a la hoja 8 sin HD. La hoja 8 de cerca: 11 x 36
+          ('tonelp', 11, 36, '8'))
+SIN_ESPEJO = ('ras', 'tonelp')   # (sin simetria, sin la version sin sonda ni el tren: la vuelta entera no es espejable)
 px_vista = lambda k, v: px_de(k) * (2 if v == 'ras' else 1)
 # `--solo ras` hornea / arma una sola vista (las otras ya estan)
 SOLO = sys.argv[sys.argv.index('--solo') + 1] if '--solo' in sys.argv else None
@@ -56,8 +60,8 @@ def trabajos(celulas):
         for k in celulas:
             for b, _, _ in claves_de(k):
                 yield (b, None, v, px_vista(k, v))
-                if k in SONDA and v != 'ras': yield (b, 'sinsonda', v, px_vista(k, v))
-            if k not in HELIS and v != 'ras': yield (k, 'tren', v, px_vista(k, v))
+                if k in SONDA and v not in SIN_ESPEJO: yield (b, 'sinsonda', v, px_vista(k, v))
+            if k not in HELIS and v not in SIN_ESPEJO: yield (k, 'tren', v, px_vista(k, v))
     for k in celulas:
         if k in CELULAS and not SOLO:
             for n in range(1, 5): yield ('var_%s_%d' % (k, n), None, 'base', px_de(k))
@@ -84,8 +88,8 @@ def armar(celulas):
         for v, filas, cols, suf in vistas():
             for b, carpeta, nombre in claves_de(k):
                 # (la de 45° NO se espeja: vista de costado, el avion no es simetrico en el cuadro)
-                una(os.path.join(AQUI, OUT, b, v), filas, px_vista(k, v), cols, os.path.join(RAIZ, 'assets', 'planes', carpeta, nombre + suf + '_hd.png'), v != 'ras')
-            if k not in HELIS:
+                una(os.path.join(AQUI, OUT, b, v), filas, px_vista(k, v), cols, os.path.join(RAIZ, 'assets', 'planes', carpeta, nombre + suf + '_hd.png'), v not in SIN_ESPEJO)
+            if k not in HELIS and v not in SIN_ESPEJO:
                 una(os.path.join(AQUI, OUT, k, 'capas', 'tren_' + v), filas, px, cols, os.path.join(RAIZ, 'assets', 'planes', CARPETA[k], 'tren' + suf + '_hd.png'))
         if k in CELULAS and not SOLO:
             for n in range(1, 5):

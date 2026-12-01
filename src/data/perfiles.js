@@ -51,6 +51,10 @@ export const ESQUIVE = {
     cielo: 0.35, barrena: 0.35, hiyo: 0.25, salto: 0.15, loyo: 0.25, popup: 0.15, mask: 0.15, climb: 0.1, climbmax: 0.1, dive: 0.1, divemax: 0.15,
     isl_vuelta: 0.5, isl_vertical: 0.35,
   },
+  // ROLAR TAMBIEN ESQUIVA (30/11, el autor: "rolar aumenta la probabilidad de esquivar misiles o lo que sea? DEBERIA"): el
+  // giro libre [Q]/[E] (core/horizon.js) suma hasta esto rolando a la velocidad del tonel, en proporcion a lo rapido que
+  // gira (un avion que rola lento suma menos) y por su clase. No se apila con la pirueta: cuenta la mayor de las dos.
+  ROLIDO: 0.3,
   // cuanto del bono de la pirueta le toca a cada clase de avion (uno duro la hace mas lenta y abierta)
   CLASE: { agil: 1, rigido: 0.85, pesado: 0.6 },
   // LO QUE SE ESQUIVA: lo que te tiran. Chocar, la bomba propia, la onda y los palos del buque, no.

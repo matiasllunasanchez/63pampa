@@ -182,7 +182,7 @@ function vertLibre(dt, G, TH, DIVE) {
       // EL ARRANQUE (VERT_STICK): empieza a acelerar de a poco y se suelta a medida que se mantiene el stick
       run.vertHold = (run.vertDir === dir ? run.vertHold || 0 : 0) + dt; run.vertDir = dir;
       const u = Math.min(1, run.vertHold / VERT_STICK.RAMPA), k = u * u * (3 - 2 * u);
-      plane.vy += dir * (VERT_STICK.ACEL0 + (VERT_STICK.ACEL1 - VERT_STICK.ACEL0) * k) * reac * dt;
+      plane.vy += dir * (VERT_STICK.ACEL0 + (VERT_STICK.ACEL1 - VERT_STICK.ACEL0) * k) * reac * (run.tutVertK || 1) * dt;
       sinGasT = 0;
     }
     else {
@@ -198,8 +198,10 @@ function vertLibre(dt, G, TH, DIVE) {
     if (!dir) { run.vertHold = 0; run.vertDir = 0; }
     // LA MITAD DEL TOPE de siempre (VERT_STICK.TOPE): solo frena lo que el stick empuja, no una caida que ya venia
     // SIN SOSTEN ESTA PLANEANDO (23/11): el stick arriba casi no lo levanta (solo en SUAVE: en ESTABLE sosten es siempre 1)
-    const tS = sosten <= 0 ? Math.min(S0.SUBE_SIN, topeSube(plane.y) * VERT_STICK.TOPE) : topeSube(plane.y) * VERT_STICK.TOPE;
-    const tB = topeBaja(plane.y) * VERT_STICK.TOPE;
+    // (1/12: `run.tutVertK`, solo el paso del tutorial que lo pide — la subida a las nubes del salitre, mas corta)
+    const vK = run.tutVertK || 1;
+    const tS = sosten <= 0 ? Math.min(S0.SUBE_SIN, topeSube(plane.y) * VERT_STICK.TOPE) : topeSube(plane.y) * VERT_STICK.TOPE * vK;
+    const tB = topeBaja(plane.y) * VERT_STICK.TOPE * vK;
     if (dir > 0 && plane.vy > tS) plane.vy = tS;
     if (dir < 0 && plane.vy < tB) plane.vy = tB;
     plane.vy = Math.max(-30, Math.min(30, plane.vy));
@@ -210,7 +212,7 @@ function vertLibre(dt, G, TH, DIVE) {
   } else {
     plane.vy += ((gas ? TH * reac : 0) - G - (inp.d ? DIVE * reac : 0)) * dt;
   }
-  plane.vy = Math.max(topeBaja(plane.y), Math.min(topeSube(plane.y), plane.vy));   // (LO ALTO: mas rapido arriba del carril)
+  plane.vy = Math.max(topeBaja(plane.y) * (run.tutVertK || 1), Math.min(topeSube(plane.y) * (run.tutVertK || 1), plane.vy));   // (LO ALTO: mas rapido arriba del carril)
 }
 
 function vertRasante(dt, inp, G, TH, DIVE) {
@@ -339,7 +341,8 @@ export function flightSystem(dt, deps) {
   // mas: salia a 120 de una maniobra de freno.
   const vyEnergia = run.mv === 'mortal' || run.mv === 'cobrainv' ? 0 : plane.vy;
   // (el Hercules LLEGA mas despacio a su velocidad: `vuelo.acel` frena el arrastre hacia el objetivo)
-  const dtA = run.vuelo ? dt * run.vuelo.acel : dt;
+  // (30/11) con el momentum la velocidad responde en segundos de verdad (`run.tempoRel`): el avion vuela normal
+  const dtA = (run.vuelo ? dt * run.vuelo.acel : dt) * (run.tempoRel || 1);
   run.spd = cfg.energy ? applyEnergy(run.spd, spdTarget, vyEnergia, dtA) : applyDrag(run.spd, spdTarget, dtA);
   // turbulencia: el viento sacude el avión
   let windRock = 0;   // con CONTROL POR ALABEO la rafaga va a las ALAS, no a vx (ver mas abajo)
@@ -442,8 +445,8 @@ export function flightSystem(dt, deps) {
   // respuesta de costado y vertical cae a TURBO.REACCION — cuesta mas arrancar, frenar y cambiar de
   // altura. Entra y sale suave (REAC_RATE); los topes de velocidad no cambian.
   reac += ((run.boost ? TURBO.REACCION : 1) - reac) * Math.min(1, dt * TURBO.REAC_RATE);
-  // EL MANDO DE COSTADO EN EL MOMENTUM LENTO (27/11): corre con el reloj del SUAVE (`run.tempoRel`, game.js) — alabear,
-  // acelerar y frenar de costado tardan en segundos de verdad lo mismo en los dos niveles. Lo vertical no se toca
+  // EL MANDO EN EL MOMENTUM (27/11; 30/11, el autor: "completo control de avion y velocidad como si volara normalmente"):
+  // corre en segundos de VERDAD (`run.tempoRel` = 1/escala, game.js) — costado, altura y gas, como sin momentum
   const dtL = dt * (run.tempoRel || 1);
   if (run.mv && rollVx === null) { /* la pirueta ya escribio vx/vy */ } else if (pointer.steer) {
     const wx = (pointer.steer.x - W / 2) / (F / PZ) + cam.x;
@@ -461,10 +464,10 @@ export function flightSystem(dt, deps) {
     // EL ORDEN: el poder manda sobre el aguante. Los dos clavan la altura, pero el poder es una
     // decision explicita del jugador (tecla 6) y ademas le deja el gas para trepar; el aguante,
     // mientras dure, usa el gas de metronomo (ver systems/aguante.js, vertClavado).
-    if (rasante.active()) vertRasante(dt, inp, G, TH, DIVE);
-    else if (agu.activo()) agu.vertClavado(dt);
+    if (rasante.active()) vertRasante(dtL, inp, G, TH, DIVE);
+    else if (agu.activo()) agu.vertClavado(dtL);
     else {
-      vertLibre(dt, G, TH, DIVE);
+      vertLibre(dtL, G, TH, DIVE);
     }
   } else {
     plane.vx += (inp.r - inp.l) * 115 * reac * dtL;
@@ -475,10 +478,10 @@ export function flightSystem(dt, deps) {
     // EL ORDEN: el poder manda sobre el aguante. Los dos clavan la altura, pero el poder es una
     // decision explicita del jugador (tecla 6) y ademas le deja el gas para trepar; el aguante,
     // mientras dure, usa el gas de metronomo (ver systems/aguante.js, vertClavado).
-    if (rasante.active()) vertRasante(dt, inp, G, TH, DIVE);
-    else if (agu.activo()) agu.vertClavado(dt);
+    if (rasante.active()) vertRasante(dtL, inp, G, TH, DIVE);
+    else if (agu.activo()) agu.vertClavado(dtL);
     else {
-      vertLibre(dt, G, TH, DIVE);
+      vertLibre(dtL, G, TH, DIVE);
     }
   }
   // LA RAFAGA DEL TONEL, devuelta despues del control (ver `rollVx` arriba). La curva y las
@@ -486,6 +489,12 @@ export function flightSystem(dt, deps) {
   // unico que queda aca es el orden: la rafaga manda sobre el vx que acaba de escribir el control.
   // El perfil de colision se sigue encogiendo mientras rola — eso lo dice `tight` en el catalogo.
   run.rollCd = Math.max(0, run.rollCd - dt);
+  // CAYENDO SIN SOSTEN (1/12, el autor: "cuando se le acaba el sosten y empieza a bajar no te das cuenta que estas bajando"):
+  // 0..1, cuanto se nota la caida — la leen el dibujo (la trompa abajo y el viento que sube, render/plane.js) y el silbido
+  // (systems/audio.js silbidoCaida). Solo en SUAVE (en ESTABLE el sosten es siempre 1) y con nafta: sin nafta es SECO_CAE
+  const suaveV = cfg.vert === 'planeo' || cfg.vert === 'planeo_m';
+  run.caeSin = suaveV && (run.sosten ?? 1) <= 0 && run.fuel > 0 && plane.vy < -0.3 && !run.mv && !rasante.active() && !agu.activo()
+    ? Math.min(1, 0.3 + -plane.vy / 12) : 0;
   if (rollVx !== null) plane.vx = rollVx;
   // LA AYUDA DEL RASANTE (25/11, RAS_ASIST): con el poder, lo que se te viene encima te corre de costado
   if (rasante.active() && !run.mv) plane.vx = Math.max(-34, Math.min(34, plane.vx + asistRasante() * dt));
@@ -497,8 +506,8 @@ export function flightSystem(dt, deps) {
   // (27/11, el autor: "en isla el gas a veces se traba y no se lanza, mantengo apretado y no carga y queda en cero" — era
   // el tanque vacio): pedir gas sin nafta no hace nada, y ahora se avisa — SIN NAFTA sale de atras del reloj del gas (hud.js)
   run.gasSeco = run.fuel <= 0 && !!(suave ? inp.mant : inp.u);
-  if (suave) run.throttle = Math.max(0, Math.min(1, run.throttle + (gasOn ? dt / VERT_SOSTEN.AGUJA_SUBE : -dt / VERT_SOSTEN.AGUJA_BAJA)));   // (pareja: la aguja ES el tiempo que mantenes)
-  else run.throttle += ((gasOn ? 1 : 0) - run.throttle) * Math.min(1, dt * 7);
+  if (suave) run.throttle = Math.max(0, Math.min(1, run.throttle + (gasOn ? dtL / VERT_SOSTEN.AGUJA_SUBE : -dtL / VERT_SOSTEN.AGUJA_BAJA)));   // (pareja: la aguja ES el tiempo que mantenes)
+  else run.throttle += ((gasOn ? 1 : 0) - run.throttle) * Math.min(1, dtL * 7);
   // COMBUSTIBLE: NO (menú [M]) = tanque infinito, para pruebas.
   // EL MULTIPLICADOR ES DE LA FASE (§3 del plan): crucero x1, rasante y filo x2, descenso x1.3, y
   // la vuelta x0.85 — venis liviano, soltaste las bombas, y el regreso sale mas barato que la ida.

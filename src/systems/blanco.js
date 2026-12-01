@@ -77,6 +77,7 @@ export function preparar(on, nombre, objectiveDist, geo, carga, opts) {
   if (geo) { PZ = geo.PZ; W = geo.W; }
   objetivo = objectiveDist;
   cargaId = carga;
+  sinArmas = !!o.sinArmas;
   if (on) armar();
 }
 
@@ -172,6 +173,9 @@ function bombaSistemas(x, r, explota) {
 }
 
 let cargaId = null;
+// EL QUE NO LLEVA ARMAS (`opts.sinArmas`, hoy el Learjet guia de la Plymouth: volaba de guia y no bombardeaba) no
+// cuelga ni la bomba del buque: estante vacio
+let sinArmas = false;
 // EL PRESUPUESTO DE ENVION de esta mision (ver BL.HOLGURA). Se resuelve UNA vez al preparar y no
 // cada cuadro: el nombre de la dificultad no cambia a mitad de un vuelo.
 let holguraMax = BL.HOLGURA.normal;
@@ -193,6 +197,7 @@ function armar() {
   blanco.tuvoVentana = false;   // pasada nueva: la ventana de la anterior no cuenta
   blanco.perdidaT = -1;
   blanco.trabada = false;       // avion nuevo, pilon nuevo
+  if (sinArmas) { blanco.ala = null; blanco.alaN = 0; blanco.centroN = 0; }
   run.msl = mslAntes = blanco.alaN + blanco.centroN;
 }
 
@@ -768,7 +773,8 @@ export function hud() {
     enAtaque: vivo && aTiro(),
     // SE PASO LA VENTANA: la tuvo y ya no (el semaforo dice TARDE — render/blanco.js `semaforo`, 21/11)
     tarde: vivo && aTiro() && !!blanco.tuvoVentana && !blanco.enDist && !blanco.listo,
-    rack: { ala: blanco.ala, alaN: blanco.alaN, centroN: blanco.centroN, bloqueada: !aTiro(), bomba: cargaDe(cargaId).exocet ? 'exocet' : blanco.bomba, trabada: blanco.trabada },
+    // (el que no lleva armas no tiene estante: sin rack, el tablero no dibuja la caja de la bomba vacia)
+    rack: sinArmas ? null : { ala: blanco.ala, alaN: blanco.alaN, centroN: blanco.centroN, bloqueada: !aTiro(), bomba: cargaDe(cargaId).exocet ? 'exocet' : blanco.bomba, trabada: blanco.trabada },
     // LA ALTURA DEL SALTO: desde que soltaste hasta el cruce, cuanto mide el buque justo debajo de
     // tu linea — por encima de eso pasas limpio. La marca amarilla del altimetro.
     salto: blanco.negroT < 0 && blanco.z > PZ && (blanco.dicho.sali || blanco.lento)
