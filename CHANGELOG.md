@@ -16,6 +16,39 @@ anterior y se sube el número que corresponde:
 - **Y (menor):** contenido o funciones nuevas (modos, aviones, mecánicas, pantallas).
 - **Z (parche):** solo arreglos y ajustes, sin nada nuevo.
 
+## 0.11.0 — 03/12/2026
+
+- **CICLO DE MUERTE, agua–buque–agua:** entre un buque y el siguiente solo hay mar. No hace falta clavar la bomba: **¡CERCA!** paga +250 y **¡PASASTE!** (pasar el buque sin chocarlo ni perder el avión) paga +300. Las partes del buque revientan a la vista.
+- **El Exocet del Super Étendard:** con la carta EXOCET, cuando el radar ubica el buque, el misil sale derecho al casco.
+- **POR LA PATRIA:**
+  - Aparecen formaciones de helicópteros, cazas y globos.
+  - La fragata chica sale mucho menos.
+  - La tierra se llena de antiaéreas, camiones, radares y edificios.
+  - Mientras caés, una línea dice qué te bajó.
+- **En PATRIA y CICLO:** los Sea Dart salen de a pocos y se ven encenderse antes de salir. Los helicópteros aguantan menos. Se pueden elegir el A-4B, el A-4Q y el Super Étendard; los demás aviones aparecen con candado.
+- **Rendimiento:** la ola gigante y los dibujos sobre tierra ya no tiran abajo los cuadros por segundo. Además, la ventana ya no se frena cuando el juego cree que está tapada.
+- **El tutorial más claro:**
+  - El toque del rasante tiene botón propio: R1/RB o 5.
+  - El acierto y el error se ven sobre la barra.
+  - Hay aviso de cuándo soltar la bomba.
+  - Cada pirueta muestra su nombre al terminarla.
+  - Las etapas terminadas aparecen en verde y quedan hechas apenas las terminás.
+  - Los botones que se muestran son los del mando que estés usando.
+- **MOMENTUM ahora se llama CONCENTRACIÓN.** La segunda carga se suma y dura el doble.
+- **El vuelo:**
+  - Con el stick al fondo, el avión va un poco más rápido.
+  - La picada a mano es más rápida.
+  - Con el gas a fondo, el avión trepa.
+  - La nafta dura el doble.
+  - En LAS ISLAS el mapa es más chico y el avión se corre al virar.
+- **El misil de frente** ahora es una ojiva con humo y fuego, en lugar del cuadrado rojo.
+- **Opciones nuevas:**
+  - Modo de pantalla (COMPLETA, VENTANA, SIN BORDES), tamaño de ventana, escala y VSync.
+  - Mando: AUTOMÁTICO, TECLADO o JOYSTICK.
+  - Música en vuelo.
+  - Los volúmenes se pueden cambiar desde la pausa.
+- El mouse se esconde cuando lo dejás quieto.
+
 ## 0.10.1 — 01/12/2026 (Steam BuildID 27068274 en RASANTE; 27068300 en el Playtest)
 
 - **El libro de vuelo:** por ahora se juegan **ATAQUE HMS INVINCIBLE** y **RESCATE ARA GENERAL BELGRANO**. El resto de las misiones aparecen abajo, en la sección **PRÓXIMAMENTE**.
