@@ -16,6 +16,27 @@ anterior y se sube el número que corresponde:
 - **Y (menor):** contenido o funciones nuevas (modos, aviones, mecánicas, pantallas).
 - **Z (parche):** solo arreglos y ajustes, sin nada nuevo.
 
+## 0.12.0 — 03/12/2026
+
+- **CONTROL MIRA, el nuevo de fábrica:**
+  - El stick izquierdo (o ←/→) mueve la **mira** de costado y el avión la sigue. Con el stick apenas movido va de a poco; a fondo, rápido.
+  - Si la soltás, la mira queda donde la dejaste. La altura se maneja como siempre.
+  - El control de antes sigue en **MEJORAS → CONTROL** (DIRECTO o POR ALABEO).
+- **La mira con teclado** va chica, como con joystick, y crece mientras movés el mouse.
+- **CICLO DE MUERTE:**
+  - Los enemigos ya no vienen en fila.
+  - Al salir del buque hay varios dispersos, y van bajando a medida que te alejás.
+  - El Super Étendard lleva siempre el Exocet.
+- **POR LA PATRIA y CICLO:**
+  - Sin formaciones: salen de a dos como mucho, cada uno por su lado.
+  - La fragata chica ya no aparece.
+- **El gas en sobrecarga:** cuando el avión trepa por el gas, el indicador se calienta en rojo, echa humo y tiembla. El cañón recalentado también echa humo.
+- **El misil de frente** es blanco y crece a medida que se acerca.
+- **El terreno de los costados** se ve liso, sin escalones.
+- **El resplandor alrededor del juego** pesa menos para la placa de video.
+- **Opciones de pantalla:** si cambiás VSYNC o SIN BORDES, al salir de OPCIONES aparece un aviso para reiniciar ahora o después.
+- **Windows (amigos):** se reparte como .zip en vez del .exe portable, que descomprimía todo el juego en cada arranque.
+
 ## 0.11.0 — 03/12/2026 (Steam BuildID 27117330 en RASANTE)
 
 - **CICLO DE MUERTE, agua–buque–agua:** entre un buque y el siguiente solo hay mar. No hace falta clavar la bomba: **¡CERCA!** paga +250 y **¡PASASTE!** (pasar el buque sin chocarlo ni perder el avión) paga +300. Las partes del buque revientan a la vista.
