@@ -48,7 +48,6 @@ const TECLAS = [
   // la mano derecha: las flechas son el stick derecho, y alrededor los botones de la derecha
   // (23/11, el autor: SHIFT der la poscombustion y ENTER la bomba)
   { t: 'ENTER', c: 8.6, f: 1.5, w: 1.8, ac: 'TiraB' }, { t: 'SHIFT', c: 8, f: 3, w: 2, ac: 'Boost' },
-  { t: 'CTRL', c: 8.4, f: 4, w: 1.6, ac: 'Gun' },
   { t: '↑', c: 11, f: 3, ac: 'Pan' }, { t: '←', c: 10, f: 4, ac: 'Roll' }, { t: '↓', c: 11, f: 4, ac: 'MiraB' }, { t: '→', c: 12, f: 4, ac: 'Roll' },
   // la cruceta, en el numpad
   { t: '8', c: 14, f: 1, ac: 'Secund' }, { t: '4', c: 13, f: 2, ac: 'Brake' }, { t: '6', c: 15, f: 2, ac: 'Chancha' }, { t: '2', c: 14, f: 3, ac: 'Cam' },

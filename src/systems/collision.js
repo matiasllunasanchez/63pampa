@@ -573,9 +573,14 @@ export function collisionSystem(dt) {
         if (Math.hypot(c.x - m.x, c.y - m.y, c.z - m.z) < S.RADIO) {
           // SE DESVIO AL COSTADO DE LA NUBE (CHAPITAS.EXPLOTA): no revienta — "lo de siempre", como un
           // misil esquivado. Sigue de largo hacia atras y abajo; si iba bajo, termina en el agua.
+          // (3/12, el autor: "cuando tiro chaff pierdo el misil, esta bien, pero la animacion de perdida es horrible"):
+          // antes iba a un segundo punto y desaparecia de golpe. Ahora te pierde como con la poscombustion (BOOST_PIERDE):
+          // sin guia, se abre hacia el lado de la nube, va cayendo de a poco y sigue de largo con su humo hasta pasarte
+          // (los 75 puntos los paga el bloque comun cuando pasa)
           if (c.pasa === 1) {
-            run.score += 75; stats.dodges++; boom(0.06, true);
-            m.cebo = { x: c.x + Math.sign(c.dx || 1) * 4, y: c.y - 3, z: c.z - 6, chapitas: true, pasa: 2 };
+            const lado = Math.sign(c.dx || (m.x - plane.x) || 1);
+            m.cebo = null; m.sinBlanco = true; m.sinGuia = true;
+            m.kx = lado * BOOST_PIERDE.KICK; m.vx = m.kx; m.vy = -3; m.cae = 3;
             continue;
           }
           if (c.pasa === 2) {
@@ -594,6 +599,12 @@ export function collisionSystem(dt) {
           else if (Math.hypot(c.x - plane.x, c.y - plane.y, c.z - PZ) < S.CERCA) { softHit(null, S.SOFT); esquirlaCerca(); }
           m.z = 0; m.done = true;
           run.score += S.PTS; stats.dodges++;
+          continue;
+        }
+        // (3/12) yendo a la nube tambien echa humo, como en todo su vuelo (antes se cortaba al tomarla)
+        if (Math.random() < 0.6) {
+          const s = proj(m.x, m.y, m.z + 2);
+          parts.push({ x: s.x, y: s.y, vx: (Math.random() - 0.5) * 6, vy: (Math.random() - 0.5) * 6, life: 0.45, c: P.dim, r: Math.max(1, s.k * 0.3) });
         }
         continue;
       }
@@ -737,7 +748,7 @@ export function collisionSystem(dt) {
     m.z -= (run.spd + (m.tracer ? 150 : 85)) * dt;
     // (`ox`/`oy`: el error de punteria del montaje del buque — systems/artilleria.js. Sin el, el guiado
     // se comia la dispersion y toda trazadora iba al centro del avion)
-    if (m.sinBlanco) m.x += m.kx * dt;   // (te perdio con la poscombustion: sigue derecho, abriendose)
+    if (m.sinBlanco) { m.x += m.kx * dt; if (m.cae) m.y = Math.max(-2, m.y - m.cae * dt); }   // (te perdio con la poscombustion o el chaff: sigue derecho, abriendose)
     else {
     m.x += Math.max(-20, Math.min(20, (plane.x + (m.ox || 0) - m.x) * 2.4 * trk)) * dt;
     m.y += Math.max(-14, Math.min(14, (plane.y + (m.oy || 0) - m.y) * 2.0 * trk)) * dt;

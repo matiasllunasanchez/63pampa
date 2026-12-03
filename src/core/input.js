@@ -158,7 +158,10 @@ const keyField = c => flechaMira(c) ? undefined : vyField(KEYMAP[c] !== undefine
 // apretado, lo que iba a esquivar ('l'/'r', de las flechas o de A/D) pasa a ser el giro libre
 // ('rollL'/'rollR', el mismo de Q/E: solo rola el dibujo del avion, ver core/horizon.js stepHorizon).
 const ALT_ROLL = { l: 'rollL', r: 'rollR' };
-const conAlt = (kf, alt) => alt && ALT_ROLL[kf] ? ALT_ROLL[kf] : kf;
+// (3/12, el autor: "las combinaciones con teclado agarran atajos de la pc que minimizan o altabean la pantalla"): ALT ya no
+// rola — Q/E y ← → ya lo hacen — y nada del vuelo usa CTRL (Ctrl+flechas en Mac cambia de escritorio, ALT/CTRL+ESC/TAB en
+// Windows): el cañon queda en ESPACIO y la poscombustion en SHIFT der / C
+const conAlt = kf => kf;
 
 // TOKENS DEL DETECTOR DE COMBOS. Minusculas = stick IZQUIERDO (volar), mayusculas = stick DERECHO.
 // La distincion es lo que permite que una secuencia diga con QUE mano se hace: los rolidos piden
@@ -167,10 +170,10 @@ const TAPTOK = { l: 'l', r: 'r', u: 'u', d: 'd', rollL: 'L', rollR: 'R', camU: '
   rise: 'D', sink: 'U' };
 const isConfirm = c => c === 'Enter' || c === 'Space' || c === 'KeyX' || c === 'KeyK';
 const isBack = c => c === 'Escape' || c === 'Backspace';
-const isFire = c => (c === 'KeyX' && !cfg.aim) || c === 'KeyK' || c === 'Space' || c === 'ControlRight';   // (CTRL der = RB; X con mouse es el momentum)
+const isFire = c => (c === 'KeyX' && !cfg.aim) || c === 'KeyK' || c === 'Space';   // (X con mouse es el momentum; CTRL der ya no: ver conAlt)
 // (22/11: SHIFT izq paso a ser LT —mantener altura—. 23/11, el autor: "en teclado la poscombustion tiene que ser SHIFT
 // derecho y lanzar la bomba ENTER": SHIFT der es el RT en vuelo, y ENTER el R3)
-const isTurbo = c => c === 'KeyC' || ((c === 'ShiftRight' || (c === 'ControlLeft' && cfg.aim)) && S.state === 'play');
+const isTurbo = c => c === 'KeyC' || (c === 'ShiftRight' && S.state === 'play');
 const esR3 = c => c === 'Enter' || c === 'NumpadEnter';
 const FLECHA_TOK = { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r' };
 const isLeft = c => c === 'ArrowLeft' || c === 'KeyA';
@@ -500,11 +503,10 @@ export function initInput(cv, a) {
     // la tecla escribe, no de la tecla: asi A/D dan 'l'/'r' o 'L'/'R' segun en que vida esten.
     // ALT solo no hace nada (y no le deja el foco al menu de la ventana)
     if (e.code === 'AltLeft' || e.code === 'AltRight') { e.preventDefault(); return; }
-    const kf0 = keyField(e.code), kf = conAlt(kf0, e.altKey);
+    const kf0 = keyField(e.code), kf = conAlt(kf0);
     // ALT apretado o soltado CON la tecla sostenida: la repeticion trae el otro campo, y el que quedo
     // escrito se apaga — si no, el avion seguiria corriendose (o rolando) solo
     if (kf !== kf0) inp[kf0] = 0;
-    else if (e.repeat && ALT_ROLL[kf0] && (e.code === 'KeyA' || e.code === 'KeyD' || ARROW_FLY[e.code])) inp[ALT_ROLL[kf0]] = 0;
     if (!e.repeat && TAPTOK[kf] && (S.state === 'play' || S.state === 'pulso' || S.state === 'arena')) dirTap(TAPTOK[kf]);
     // anyPress solo con pulsaciones FRESCAS (!e.repeat): el auto-repeat de una tecla sostenida no
     // debe saltear pantallas (historia, derribado, transiciones). inp si se re-setea siempre.

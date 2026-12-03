@@ -2835,7 +2835,10 @@ export const VERT_LATERAL = { ACEL: 115, FRENO: 4.5 };
 //   SIGUE   cuanta velocidad de costado pide el avion por metro de distancia a la mira (1/s)
 //   ACEL    m/s² con que el avion cambia su velocidad de costado para ir a buscarla
 //   TOPE    m/s de costado del avion
-export const MIRA_MANDA = { DZ: 0.08, VEL: 180, CURVA: 1.8, LEJOS: 32, SIGUE: 6.5, ACEL: 260, TOPE: 48 };
+// (3/12, el autor: "la velocidad de la mira es MUY RAPIDA, tiene que ser consistente con la que va arriba y abajo"): al
+// paso de la vertical (VERT_STICK: ~15 m/s subiendo, ~19,5 picando, ACEL1 70). La mira apenas mas rapida que el avion
+// para ir adelante, y no se le escapa mas de LEJOS
+export const MIRA_MANDA = { DZ: 0.08, VEL: 20, CURVA: 1.8, LEJOS: 10, SIGUE: 6.5, ACEL: 70, TOPE: 17 };
 export const STICK_FONDO = { DESDE: 0.85, VEL: 0.25, ACEL: 40, MIRA_X: 5, MIRA_Y: 2.5, RESP: 7 };
 // (2/12, feedback de Mario: "velocidad de caida maxima mas rapida, pruebo 30%"): la PICADA A MANO tiene su tope, TOPE_BAJA =
 // TOPE × 1,3 (0,975: ~19,5 m/s a ras del mar contra 15). Subir sigue con TOPE

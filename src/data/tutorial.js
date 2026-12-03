@@ -480,13 +480,13 @@ const LISTA = [
     // (26/11, el autor: "una vez que lo hace y el Turco dice BIEEEN URAA, que Pichon diga…"): el remate es una sola
     // linea, asi que la del Pichon abre el paso siguiente, por radio
     B(PICHON, 'pichon_radio_risa', '¡Eso es un tonel! Hay más de veinte piruetas: las ves todas en la pausa, en CONTROLES.'),
-    T(PICHON, 'pichon_radio_alerta', 'Misil de frente: viene derecho a donde estabas.'),
+    T(PICHON, 'pichon_radio_alerta', 'Sidewinder de frente: viene derecho a donde estabas.'),
     T(PICHON, 'pichon_radio_explicando', 'Correte al costado, o hacé una pirueta cuando lo tengas encima.')),
   escena('TUT2_MISIL_FRENTE_OK', T(TURCO, 'turco_radio_aprueba', 'Eso. Pasó de largo, chango.')),
   escena('TUT2_MISIL_FRENTE_TEDIO', B(PICHON, 'pichon_radio_sorpresa', 'Te dio. Correte antes. Ahí viene otro.')),
   escena('TUT2_MISIL_COLA',
     // (26/11, el autor: "ahi inmediatamente…"): una sola linea, por radio, sin frenar
-    B(PICHON, 'pichon_radio_alerta', 'Tenés otro misil detrás: te persigue por calor. ¡Hacé otra pirueta para esquivarlo!')),
+    B(PICHON, 'pichon_radio_alerta', 'Tenés un Sidewinder detrás: te persigue por calor. ¡Hacé otra pirueta para esquivarlo!')),
   escena('TUT2_MISIL_COLA_OK', T(TURCO, 'turco_radio_risa', '¡Se fue de largo! Ya está.')),
   escena('TUT2_MISIL_COLA_TEDIO', B(PICHON, 'pichon_radio_sorpresa', 'Muy temprano o muy tarde. Esperá el grito. Ahí va otro.')),
   escena('TUT2_CHAFITAS',
