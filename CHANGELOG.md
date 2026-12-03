@@ -25,7 +25,7 @@ anterior y se sube el número que corresponde:
 - **La mira con teclado** va chica, como con joystick, y crece mientras movés el mouse.
 - **CICLO DE MUERTE:**
   - Los enemigos ya no vienen en fila.
-  - Al salir del buque hay varios dispersos, y van bajando a medida que te alejás.
+  - Al salir del buque hay varios dispersos; van bajando a medida que te alejás y vuelven a subir camino al buque siguiente.
   - El Super Étendard lleva siempre el Exocet.
 - **POR LA PATRIA y CICLO:**
   - Sin formaciones: salen de a dos como mucho, cada uno por su lado.
