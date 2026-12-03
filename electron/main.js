@@ -236,4 +236,7 @@ function salir() {
   setTimeout(() => app.exit(0), 2000).unref();
 }
 ipcMain.on('salir', () => salir());
+// (3/12, el autor: "si requiere reinicio que un modal confirme y reinicie el juego"): VSYNC y pasar a/desde SIN BORDES
+// se aplican al crear la ventana. REINICIAR AHORA (src/game.js avisoReinicio) abre una copia nueva y cierra esta.
+ipcMain.on('reiniciar', () => { app.relaunch(); salir(); });
 app.on('window-all-closed', () => salir());

@@ -29,7 +29,13 @@ import { cv, setAreaJuego } from './ctx.js';
 
 export const FONDOS = ['negro', 'resplandor', 'fichin'];
 
-const AMB_W = 32, AMB_H = 18;     // la copia final: la estira el CSS y el blur se come los pixeles
+// (3/12, el autor: "el resplandor quiza genera sobrecarga grafica y no suma"): el desenfoque, la saturacion y el brillo
+// ya no son un `filter` de CSS sobre una capa del tamaño de la ventana —eso lo rehace la GPU sobre toda la pantalla—
+// sino un `filter` del canvas 2D al copiar, sobre AMB_W x AMB_H pixeles, 15 veces por segundo. La copia final es
+// mas grande que antes (128x72 en vez de 32x18) para que estirada al monitor quede lisa sin el blur de CSS.
+const AMB_W = 128, AMB_H = 72;    // la copia final, ya desenfocada: la estira el CSS sin filtro
+const AMB_FILTRO = { resplandor: 'blur(2.5px) saturate(1.3) brightness(.65)', fichin: 'blur(2px) saturate(1.5) brightness(.95)' };
+const AMB_BORDE = 10;             // la copia se dibuja mas grande que el canvas: el desenfoque se apaga afuera, no en el borde
 const MID_W = 120, MID_H = 68;    // el paso intermedio de la reduccion
 const AMB_HZ = 15;                // copias por segundo
 const AMB_MEZCLA = 0.3;           // cuanto pesa cada copia nueva sobre la acumulada
@@ -114,7 +120,9 @@ function copiar(g, gm, mid, primera) {
   if (document.hidden) return;
   gm.drawImage(cv, 0, 0, MID_W, MID_H);
   g.globalAlpha = primera ? 1 : AMB_MEZCLA;
-  g.drawImage(mid, 0, 0, AMB_W, AMB_H);
+  g.filter = AMB_FILTRO[fondo] || AMB_FILTRO.resplandor;
+  g.drawImage(mid, -AMB_BORDE, -AMB_BORDE * AMB_H / AMB_W, AMB_W + 2 * AMB_BORDE, AMB_H + 2 * AMB_BORDE * AMB_H / AMB_W);
+  g.filter = 'none';
 }
 
 function prenderResplandor() {

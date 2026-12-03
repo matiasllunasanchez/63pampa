@@ -4795,8 +4795,34 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       if (r.save) { try { localStorage.setItem(r.save, JSON.stringify(r.opts[i])); } catch (e) { } }
     }
     function optChange(dir) { rowChange(OPT_ROWS[optRow], dir); }
+    // EL AVISO DE REINICIO (3/12, el autor: "si requiere reinicio que un modal confirme luego del cambio para que aplique
+    // y reinicie el juego"): VSYNC y pasar a/desde SIN BORDES se aplican al crear la ventana (electron/main.js). Al SALIR de
+    // OPCIONES con alguno de los dos pendiente, REINICIAR AHORA o DESPUES (render/menus.js drawAvisoReinicio). DESPUES no
+    // vuelve a preguntar por el mismo cambio.
+    let avisoReinicio = null;   // { sel } mientras esta abierto
+    let reinicioVisto = '';
+    const reinicioPend = () => {
+      const rv = window.rasanteVentana;
+      if (!rv || !rv.reiniciar) return '';
+      const vs = (cfg.vsync || 'si') === 'si';
+      const p = [vs !== (rv.vsyncGuardado !== false) ? 'vsync' : '', pantallaReinicia ? 'pantalla:' + cfg.pantalla : ''].filter(Boolean).join('|');
+      return p;
+    };
+    function optSalir() {
+      const p = reinicioPend();
+      if (p && p !== reinicioVisto) { avisoReinicio = { sel: 0 }; beep(300, 0.1, 'square', 0.05); return; }
+      setState('modeselect'); beep(400, 0.06, 'square', 0.05);
+    }
+    function avisoReinicioElegir(sel) {
+      if (!avisoReinicio) return;
+      avisoReinicio = null;
+      if (sel === 0) { window.rasanteVentana.reiniciar(); return; }
+      reinicioVisto = reinicioPend();
+      setState('modeselect'); beep(400, 0.06, 'square', 0.05);
+    }
     /** ENTER en OPCIONES. Hay filas que ABREN una sub-pantalla; el resto sale, como siempre. */
     function optConfirm() {
+      if (avisoReinicio) { avisoReinicioElegir(avisoReinicio.sel); return; }
       const r = OPT_ROWS[optRow];
       if (optCtrl && ctrlEnter()) return;
       if (optCtrl) { optCtrl = false; ctrlFoco = 'lista'; beep(400, 0.06, 'square', 0.05); return; }
@@ -4806,7 +4832,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
         setState('mejoras'); beep(600, 0.06, 'square', 0.05);
         return;
       }
-      setState('modeselect'); beep(400, 0.06, 'square', 0.05);   // el ENTER de siempre: salir
+      optSalir();   // el ENTER de siempre: salir (con el aviso de reinicio si hace falta)
     }
 
     /** Mueve el cursor de MEJORAS DEL PICHON salteando encabezados. */
@@ -5630,10 +5656,17 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
         while (Math.abs(ctrlRuedaAcum) >= 40) { ctrlNav(ctrlRuedaAcum > 0 ? 1 : -1); ctrlRuedaAcum -= 40 * Math.sign(ctrlRuedaAcum); }
         return true;
       },
-      optNav: dir => { if (optCtrl) { ctrlNav(dir); return; } optNav(dir); beep(500, 0.04, 'square', 0.03); },
-      optChange: dir => { if (optCtrl) { ctrlTabMover(dir); return; } optChange(dir); beep(560, 0.05, 'square', 0.04); },
-      // ESC en OPCIONES: si estan abiertos los CONTROLES, los cierra (devuelve true); si no, sale como siempre
-      optBack: () => { if (!optCtrl) return false; optCtrl = false; ctrlFoco = 'lista'; beep(400, 0.06, 'square', 0.05); return true; },
+      optNav: dir => { if (avisoReinicio) return; if (optCtrl) { ctrlNav(dir); return; } optNav(dir); beep(500, 0.04, 'square', 0.03); },
+      optChange: dir => { if (avisoReinicio) { avisoReinicio.sel = 1 - avisoReinicio.sel; beep(520, 0.05, 'square', 0.04); return; }
+        if (optCtrl) { ctrlTabMover(dir); return; } optChange(dir); beep(560, 0.05, 'square', 0.04); },
+      // ESC en OPCIONES: si estan abiertos los CONTROLES, los cierra (devuelve true); si no, sale como siempre —con el aviso
+      // de reinicio si hay un cambio que lo pide (ESC sobre el aviso = DESPUES)
+      optBack: () => {
+        if (avisoReinicio) { avisoReinicioElegir(1); return true; }
+        if (optCtrl) { optCtrl = false; ctrlFoco = 'lista'; beep(400, 0.06, 'square', 0.05); return true; }
+        const p = reinicioPend(); if (p && p !== reinicioVisto) { avisoReinicio = { sel: 0 }; beep(300, 0.1, 'square', 0.05); return true; }
+        return false;
+      },
       optConfirm,
       mejNav: dir => { mejNav(dir); beep(500, 0.04, 'square', 0.03); },
       mejChange: dir => { mejChange(dir); beep(560, 0.05, 'square', 0.04); },
@@ -10075,6 +10108,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       });
       // LOS CONTROLES abiertos desde OPCIONES: encima, con su propio panel
       if (S.state === 'options' && optCtrl) menus.drawControles({ tab: ctrlTab, scroll: ctrlScroll, foco: ctrlFoco, padTxt: padActivo() ? padTxt : null, joy: padActivo(), velo: false });
+      if (S.state === 'options' && avisoReinicio) menus.drawAvisoReinicio({ sel: avisoReinicio.sel, t: performance.now() / 1000 });
       // MEJORAS DEL PICHON: mismo snapshot de solo lectura que OPCIONES. `card` se resuelve acá
       // (es una función en la fila) para que el render siga sin tocar nada del juego.
       if (S.state === 'mejoras') menus.drawMejoras({
