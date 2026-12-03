@@ -145,6 +145,11 @@ export const LEE = {
     dato: 'REMACHES, CINTA Y UNA NOCHE',
     historia: 'En las bases del sur se reparaba con lo que había. De los ocho A-4Q de la Armada, al empezar solo volaban tres: los demás tenían fisuras en las alas. Con mantenimiento a destajo llegaron a tener los ocho en condiciones.',
   },
+  destrabar: {
+    que: 'De uso: la bomba atascada en el soporte se destraba y se puede volver a soltar. Solo se ofrece cuando hay una bomba atascada.',
+    dato: 'LA BOMBA QUE NO SALE',
+    historia: 'Invento del juego: la bomba que no se desprende del soporte al soltarla y hay que destrabar.',
+  },
   amigo: {
     que: 'De uso: vuelve un avión a la escuadrilla, una vida más en la fila. Solo se ofrece si te falta alguno.',
     dato: 'LAS BASES, A MÁS DE 700 KM',

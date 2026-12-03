@@ -46,7 +46,8 @@ ICONOS_CARTAS = ['canon', 'cinta', 'bala', 'brp', 'snakeye', 'espoleta', 'ter', 
                  # (25/11: la tanda del album — la eyeccion, el Rapier, las chafitas por carga, cada pirueta)
                  'eyeccion', 'rapier', 'chaf2', 'chaf3', 'chaf4', 'chaf_rec', 'chaf_den',
                  'pir_mask', 'pir_splits', 'pir_breakt', 'pir_loyo', 'pir_sturn', 'pir_popup', 'pir_hiyo', 'pir_jink',
-                 'pir_spin', 'pir_climb', 'pir_climbmax', 'pir_barrel', 'pir_salto']
+                 'pir_spin', 'pir_climb', 'pir_climbmax', 'pir_barrel', 'pir_salto',
+                 'llave_bomba']   # (3/12: DESATASCAR, la bomba con la llave)
 
 HOJAS = {
     # LOS HELICOPTEROS, HECHOS EN BLENDER (4/10/2026, tools/blender/modelos_helos.py): el de siempre

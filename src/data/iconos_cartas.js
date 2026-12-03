@@ -11,7 +11,8 @@ export const ICONOS = ['canon', 'cinta', 'bala', 'brp', 'snakeye', 'espoleta', '
   // (25/11: la tanda del album — la eyeccion con el asiento, el Rapier con el Blowpipe, las chafitas por carga y cada pirueta)
   'eyeccion', 'rapier', 'chaf2', 'chaf3', 'chaf4', 'chaf_rec', 'chaf_den',
   'pir_mask', 'pir_splits', 'pir_breakt', 'pir_loyo', 'pir_sturn', 'pir_popup', 'pir_hiyo', 'pir_jink',
-  'pir_spin', 'pir_climb', 'pir_climbmax', 'pir_barrel', 'pir_salto'];
+  'pir_spin', 'pir_climb', 'pir_climbmax', 'pir_barrel', 'pir_salto',
+  'llave_bomba'];   // (3/12: DESATASCAR — la bomba con la llave inglesa)
 export const ICONO_FW = 96, ICONO_COLS = 8;
 
 /** Carta → dibujo. Las familias comparten (las tres de MOMENTUM, las cuatro CHAFITAS…). */
@@ -20,7 +21,7 @@ const DE = {
   potencia2: 'bala', potencia3: 'bala', brp: 'brp', snakeye: 'snakeye', espoletas1: 'espoleta', espoletas2: 'espoleta',
   soporte1: 'ter', soporte2: 'ter', exocet: 'exocet',
   chafitas1: 'fideos', chafitas2: 'chaf2', chafitas3: 'chaf3', chafitas4: 'chaf4', chafRecarga: 'chaf_rec', chafPotencia: 'chaf_den',
-  escudo1: 'chapa', escudo2: 'chapa', veterano: 'reloj',   /* (22/11, el autor: "visualmente no se que es esto": el casco no se leia; el relevo en la mitad de tiempo = el reloj) */ reparacion: 'llave', amigo: 'a4', rescate: 'paracaidas',
+  escudo1: 'chapa', escudo2: 'chapa', veterano: 'reloj',   /* (22/11, el autor: "visualmente no se que es esto": el casco no se leia; el relevo en la mitad de tiempo = el reloj) */ reparacion: 'llave', destrabar: 'llave_bomba', amigo: 'a4', rescate: 'paracaidas',
   tallerLiv: 'caja_herr', tallerPes: 'motor', vuelta: 'reloj', municion: 'cajon',
   tanques: 'tanques', chancha1: 'bidon', kc130: 'bidon',
   momentum1: 'arena', momentum2: 'arena', momentum3: 'arena', rasante1: 'rasante', radar1: 'radar',

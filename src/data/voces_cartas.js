@@ -39,6 +39,7 @@ export const VOZ_CARTA = {
  'escudo2': 'turco',
  'reparacion': 'turco',
  'tallerLiv': 'turco',
+ 'destrabar': 'turco',
  'tallerPes': 'turco',
  'vuelta': 'turco',
  'municion': 'turco',

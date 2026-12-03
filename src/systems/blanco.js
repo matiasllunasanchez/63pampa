@@ -280,6 +280,8 @@ export function tomarExocet() {
 }
 /** La bomba del buque se trabo en esta pasada. */
 export const trabada = () => blanco.on && blanco.trabada && blanco.centroN > 0;
+/** LA DESTRABA (3/12, el autor: "hasta que agarre alguna mejora que desatasque la bomba"): la REPARACION del banco. */
+export function desatascar() { blanco.trabada = false; }
 /** Solo queda la bomba del buque, y el buque no esta a tiro. */
 export const bloqueada = () => blanco.on && blanco.alaN === 0 && blanco.centroN > 0 && !aTiro();
 

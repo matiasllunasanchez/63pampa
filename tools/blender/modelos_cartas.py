@@ -861,6 +861,31 @@ def carta_llave(T, K):
         _cil('estria%d' % i, sf, acero2 if i % 2 else _mat(K, 'll_e', '#5b6468'), [(-0.2 + i * 0.07, 0.13), (-0.13 + i * 0.07, 0.13)])
     return _encuadrar(raiz, p, (-0.55, 0.3, 0.0), tam=3.3)
 
+def carta_llave_bomba(T, K):
+    """DESATASCAR (3/12/2026, el autor: "una llave inglesa o algo que represente reparacion, con la imagen de la bomba"):
+    la bomba del buque en diagonal, con su soporte de enganche, y la llave inglesa cruzada encima, la boca en el gancho."""
+    raiz, p = _marco(T, 'llave_bomba')
+    b = _vacio(p, 'lb_bomba'); b.rotation_euler = (0, 0, 0.75)
+    gb = _vacio(b, 'lb_bomba_eje'); gb.rotation_euler = (math.pi / 2, 0, 0)
+    _bomba(gb, K, 'lbb', largo=3.0, r=0.36)
+    # el soporte de enganche (las dos orejas y la barra del pilon) sobre el lomo
+    soporte = _mat(K, 'lb_s', '#5b6468')
+    for y in (-0.45, 0.45): caja('oreja', (0, y, 0.42), (0.12, 0.12, 0.3), b, soporte)
+    caja('barra', (0, 0, 0.62), (0.16, 1.3, 0.12), b, soporte)
+    # LA LLAVE INGLESA cruzada (la misma de carta_llave), adelante de la bomba
+    g = _vacio(p, 'llave'); g.rotation_euler = (0, 0, -0.8); g.location = (0.1, -0.1, 0.55)
+    acero, acero2, oscuro = _mat(K, 'll_a', '#c9d0d3'), _mat(K, 'll_a2', '#8f989c'), _mat(K, 'll_o', NEGRO)
+    mango = [(-0.16, -1.75), (-0.1, -1.85), (0.1, -1.85), (0.16, -1.75), (0.2, 0.25), (0.42, 0.5), (0.42, 0.95), (0.18, 1.0),
+             (0.18, 0.72), (-0.2, 0.72), (-0.2, 1.55), (-0.42, 1.55), (-0.5, 0.95), (-0.42, 0.45), (-0.2, 0.25)]
+    _poli('mango', g, acero, mango, 0.18)
+    _poli('nervio', g, acero2, [(-0.06, -1.5), (0.06, -1.5), (0.08, 0.15), (-0.08, 0.15)], 0.22)
+    disco('agujero', (0, -1.68, 0.1), 0.07, g, oscuro, seg=12)
+    _poli('movil', g, acero2, [(0.1, 0.72), (0.44, 0.72), (0.44, 1.32), (0.26, 1.32), (0.26, 0.95), (0.1, 0.95)], 0.16)
+    sf = _vacio(g, 'sinfin'); sf.location = (0.1, 0.6, 0.1); sf.rotation_euler = (0, 0, math.pi / 2)
+    for i in range(6):
+        _cil('estria%d' % i, sf, acero2 if i % 2 else _mat(K, 'll_e', '#5b6468'), [(-0.2 + i * 0.07, 0.13), (-0.13 + i * 0.07, 0.13)])
+    return _encuadrar(raiz, p, (0.0, 0.0, 0.0), tam=3.6)
+
 def carta_rapier(T, K):
     """RAPIER Y BLOWPIPE (25/11/2026): el lanzador Rapier de cuatro misiles en su loma, y adelante el soldado con el
     Blowpipe al hombro — los dos que te tiraban desde la costa a la salida."""

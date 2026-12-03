@@ -541,7 +541,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     }
     /** Lo que el banco le pregunta al juego para no ofrecer una carta de uso que no haria nada. */
     const bancoCtx = () => ({ avion: PLANES[selPlane], puede: {
-      reparar: run.integ < 100,
+      reparar: run.integ < 100, atascada: blancoSys.trabada(),
       amigo: run.lives + (run.enBase || []).length < run.squad,
       tallerLiv: hayFallas(2), tallerPes: hayTotal(), vuelta: (run.enBase || []).length > 0,
       ciclo: gameMode === 'cycle', noCiclo: gameMode !== 'cycle',
@@ -650,6 +650,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
         pulso.setExocet(exocetLanzable());
       }
       else if (id === 'reparacion') { run.integ = 100; run.escudo = 1; }
+      else if (id === 'destrabar') blancoSys.desatascar();
       else if (id === 'amigo') squad.sumarAvion();
       else if (id === 'chancha1') run.chanchaGratis = (run.chanchaGratis || 0) + 1;
       // EL TALLER: el liviano arregla las LEVES y MEDIAS de hasta 3 aviones; el pesado, la TOTAL de uno
@@ -1782,6 +1783,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     let kRojo = 0;        // LA CHANCHA AL ROJO: cuanto cuesta cada km del transito (0 = sin calcular todavia)
     // el relevo en curso viene de un CHOQUE CON EL BUQUE en el cruce: al terminar, re-encare
     let reencareTrasChoque = false;
+    let cicloSigueTrasRelevo = false;   // (CICLO: al terminar el relevo, el blanco siguiente en vez del mismo buque)
     /** El toque que suelta la sonda: un FLANCO de izquierda, derecha o abajo (ver chancha.tick). */
     let tironAntes = false;
     function tironSonda() {
@@ -5372,7 +5374,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       seawolfSys.reset();
       artilleria.reset();
       placaDefT = -1; sisRadioT = -9;
-      reencareTrasChoque = false;
+      reencareTrasChoque = false; cicloSigueTrasRelevo = false;
       limpiarCarteles();
       volvioSalvo = false;
       // …y lo mismo, sin parametro, en IDA Y VUELTA: es el banco de pruebas del pasillo largo
@@ -6634,7 +6636,14 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
         if (!blancoSys.tomarBomba()) {
           if (blancoSys.bloqueada()) { cartel(T('bl_bloqueada'), P.warn); beep(180, 0.08, 'square', 0.04); run.mslCd = 0.5; }
           // TRABADA (autor, 8/10): la del buque no salio — el clac del pilon y el cartel
-          else if (blancoSys.trabada()) { cartel(T('bl_trabada'), P.warn); beep(120, 0.12, 'square', 0.05, -40); run.mslCd = 0.5; }
+          // (3/12, el autor: "hay que reproducir un sonido que acabo de agregar y el mensaje debe ser claro… cada vez que
+          // presiona R3 si esta atascada suena eso"): BOMBA ATASCADA en el cartel de arriba (el del ¡LE DISTE!), su sonido en
+          // cada intento, y el estante tiembla y echa humo (render/hud.js, `run.atascoT`)
+          else if (blancoSys.trabada()) {
+            cartel(T('bl_trabada'), P.warn, T('bl_trabadaSub'));
+            if (!sfxOne('bombaAtascada')) beep(120, 0.12, 'square', 0.05, -40);
+            run.atascoT = run.t; run.shake = Math.max(run.shake, 1.5); run.mslCd = 0.5;
+          }
           return;
         }
       } else if (run.msl <= 0) return;
@@ -7033,6 +7042,8 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       // quedaba detras de la camara sin cruzarse y el pasillo seguia para siempre, "5.0 / 3.4 km")
       if (blancoSys.escapando() || est.hundido || blanco.negroT >= 0 || !(d > -BL_BLANCO.FILA_M) || d >= BL_BLANCO.FILA_M) return;
       if (d <= 0 && est.res) return;   // ya cruzado CON veredicto: eso lo cierra su propio sistema
+      // (CICLO, 3/12: el derribo al lado del buque tampoco lo reencara — el que viene va al blanco siguiente)
+      if (gameMode === 'cycle') { cicloSigueTrasRelevo = true; return; }
       blancoSys.enFila();
       rr.reb = BL_BLANCO.FILA_M - d;
       run.dist += rr.reb; rr.off = rr.reb; blancoSys.alOdometro();   // el mundo, todavia donde murio
@@ -7593,7 +7604,10 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
         // (21/11, el autor: "el sonido de las balas lo reproducis cuando no me estan disparando… tiene que sonar cuando las
         // balas salen desde el barco"): suena mientras dura una RAFAGA recien disparada (systems/artilleria.js `rafaga`,
         // y en las islas teatro.js `fuegoCerca`) — las balas, la chapa y el agua, al azar adentro de esa ventana
-        fuegoBuque: artilleria.rafaga() || islas.fuegoBuque() || escapeSys.sonando(),   // (27/11: y la de popa del escape)
+        // (3/12, el autor: "cuando me acerco y el avion me dispara no suenan, deberian"): tambien el cañon ADEN del Harrier
+        // (systems/caza.js, tipo 'aden') y las trazadoras de tierra mientras vienen hacia vos
+        fuegoBuque: artilleria.rafaga() || islas.fuegoBuque() || escapeSys.sonando()
+          || missiles.some(m => !m.done && (m.tipo === 'aden' || (m.tracer && m.z > PZ && m.z < PZ + 160))),   // (27/11: y la de popa del escape)
         tempo: tempo.active(), freno: run.mv === 'cobra' || run.mv === 'cobrainv' });   // loops con fade
       silbidoCaida(S.state === 'play' && !paused ? run.caeSin || 0 : 0);   // (1/12: el silbido de la caida sin sosten)
       // camara CERCA: interpola hacia el objetivo; fuera de vuelo (o al morir) vuelve sola a 1
@@ -8077,6 +8091,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
           if (squad.updateRelevo(dt) === 'done') {
             // …el que viene tras un CHOQUE EN EL CRUCE encara de nuevo el mismo buque (ver arriba)
             if (reencareTrasChoque) { reencareTrasChoque = false; blancoSys.enFila(); caza.despejar(); fadeT = 0.55; placaDefT = 1.4; }
+            if (cicloSigueTrasRelevo) { cicloSigueTrasRelevo = false; siguienteBlanco(true); return; }
             // lo que cruzo el plano del avion DURANTE la cinematica ya paso de largo: sin esto,
             // collision lo veria "sin resolver" en el primer frame y podria matar en el handoff
             for (const o of obstacles) if (o.z <= PZ + 1.5) o.done = true;
@@ -8662,6 +8677,10 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
           if (canRelevo(run.lives)) {
             squad.startRelevo(b.roce); setState('relevo');
             reencareTrasChoque = true;   // al terminar la cinematica, el buque vuelve a la fila (abajo)
+            // (CICLO, 3/12, el autor: "tire la bomba, no estallo, pase por encima del barco y al horizonte aparece otro
+            // prendido fuego: no son instancias separadas, y deberian"): en el CICLO errar no se repite — el que entra va
+            // al blanco SIGUIENTE, no al mismo buque como lo dejo el anterior
+            if (gameMode === 'cycle' && suelto()) { reencareTrasChoque = false; cicloSigueTrasRelevo = true; }
           } else die(b.roce);
           return;
         }

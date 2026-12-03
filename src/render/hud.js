@@ -23,6 +23,7 @@ import { cartelesAhora } from '../core/cartel.js';
 import { plane, cfg } from '../core/state.js';
 import { cargaDe } from '../data/cargas.js';
 import { run } from '../core/run.js';
+import { padActivo, padTexto } from '../core/input.js';
 import { apellidoDe, resortearApellidos } from '../data/apellidos.js';
 import { estadoAvion, BASE_T } from '../data/fallas.js';
 import { shown as dmgShown } from '../systems/damage.js';
@@ -761,7 +762,9 @@ function drawOleada(xd, y, o) {
   for (let i = 0; i < 5; i++) px(x + w - 17 + i * 3, y + 3, 2, 3, o.max || o.frac * 5 > i ? col : '#2a3238');
 }
 function drawAtajoTaller(x, y, n) {
-  const txt = n > 1 ? T('hud_reparar', { n }) : T('hud_reparar1');
+  // (3/12) con mando, la cruceta ◄ (core/input.js) en vez de SHIFT+R
+  const pad = padActivo(), b = '◄';
+  const txt = pad ? (n > 1 ? T('hud_repararPad', { n, b }) : T('hud_repararPad1', { b })) : n > 1 ? T('hud_reparar', { n }) : T('hud_reparar1');
   ctx.font = F_ROT; const w = Math.ceil(ctx.measureText(txt).width) + 8;
   plate(x, y, w, 9);
   ctx.textAlign = 'left'; ctx.fillStyle = Math.sin(run.t * 3) > -0.5 ? '#e8b04a' : P.dim;
@@ -2330,6 +2333,34 @@ function sobrecargaGas() {
   if (sobreV < 0.01) sobreV = 0;
   return sobreV;
 }
+/** LA BOMBA ATASCADA EN EL ESTANTE (3/12): humo que sube de la bomba —siempre un hilo, una bocanada en cada intento— y,
+ *  en el intento, el METAL ROTO: esquirlas de chapa que saltan y caen, con un par de chispas. `golpe` 1..0 desde el intento. */
+function atascoEstante(cx, yc, golpe) {
+  const t = run.t;
+  ctx.save();
+  for (let i = 0; i < 9; i++) {
+    const p = ((t * (0.55 + 0.5 * golpe) + i / 9) % 1 + 1) % 1;
+    const r = (1.2 + p * 3.6) * (1 + 0.6 * golpe);
+    ctx.globalAlpha = (0.28 + 0.45 * golpe) * (1 - p) * (p < 0.08 ? p / 0.08 : 1);
+    ctx.fillStyle = p < 0.35 ? '#2a2623' : p < 0.7 ? '#4d4945' : '#77736e';
+    ctx.beginPath(); ctx.arc(cx + Math.sin(i * 2.3 + t * 1.7) * 1.4 + p * 5, yc - 2 - p * 15, r, 0, 6.2832); ctx.fill();
+  }
+  if (golpe > 0) {
+    const u = 1 - golpe;
+    for (let i = 0; i < 7; i++) {
+      const a = -2.6 + i * 0.85, v = 7 + (i % 3) * 3;
+      const x = cx + Math.cos(a) * v * u * 1.4, y = yc + Math.sin(a) * v * u + 22 * u * u;
+      ctx.globalAlpha = Math.min(1, golpe * 1.6);
+      ctx.fillStyle = i % 2 ? '#b9c1c5' : '#7d8790';
+      ctx.fillRect(Math.round(x), Math.round(y), i % 3 ? 1 : 2, 1);
+    }
+    if (golpe > 0.6) {
+      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = (golpe - 0.6) * 2.5;
+      for (let i = 0; i < 4; i++) { const a = i * 1.7 + 0.5; ctx.fillStyle = i % 2 ? '#ffb347' : '#fff0c0'; ctx.fillRect(Math.round(cx + Math.cos(a) * 5 * u * 2), Math.round(yc + Math.sin(a) * 4 * u * 2), 1, 1); }
+    }
+  }
+  ctx.restore();
+}
 /** El HUMO que sale del reloj recalentado (3/12, el autor: "tiene que ser MAS REAL y mas exagerado el recalentamiento"):
  *  BOCANADAS de degrade —densas al medio, nada en el borde, sin circulos— que nacen chicas y oscuras en el borde de arriba,
  *  suben, se abren, se aclaran y se las lleva el viento; abajo, el resplandor del calor que late. `k` 0..1 la sobrecarga. */
@@ -3891,14 +3922,20 @@ function drawEstante(h) {
   // EL MEDIO: el centro
   const yc = CUADROS_Y + 13;
   if (r) {
-    const on = r.centroN > 0;
-    bordePlaca(X_RACK, yc - 5, RACK_W, 9, on && !r.bloqueada && verde ? SUELTA_COL : P.warn);
-    fila(yc, 'bomba', r.centroN, !on ? VACIO : verde ? SUELTA_COL : r.bloqueada ? '#6b7680' : null,
-      !on || verde || r.bloqueada);
-    // TRABADA (autor, 8/10): la del buque no salio — una cruz roja encima, que titila, y queda
-    if (on && r.trabada && Math.sin(Date.now() / 90) > -0.4) {
-      ctx.fillStyle = '#e8321e';
+    const on = r.centroN > 0, atasc = on && r.trabada;
+    // ATASCADA (3/12, el autor: "tiene que hacer algun efecto en el selector de bomba: temblar, como humo y metal roto"):
+    // tiembla siempre un poco y fuerte en cada intento (`run.atascoT`, game.js), y echa humo y esquirlas (atascoEstante)
+    const golpe = atasc ? Math.max(0, 1 - (run.t - (run.atascoT ?? -9)) / 0.9) : 0;
+    if (atasc) { const a = 0.35 + 1.6 * golpe; ctx.save(); ctx.translate(Math.round(Math.sin(run.t * 61) * a), Math.round(Math.sin(run.t * 47 + 1) * a * 0.6)); }
+    bordePlaca(X_RACK, yc - 5, RACK_W, 9, on && !r.bloqueada && verde && !atasc ? SUELTA_COL : P.warn);
+    fila(yc, 'bomba', r.centroN, !on ? VACIO : atasc ? '#7d6a5e' : verde ? SUELTA_COL : r.bloqueada ? '#6b7680' : null,
+      !on || verde || r.bloqueada || atasc);
+    // TRABADA (autor, 8/10): la del buque no salio — una cruz roja encima, y queda (3/12: fija; titila mas fuerte al intentar)
+    if (atasc) {
+      ctx.fillStyle = golpe > 0 && Math.sin(run.t * 40) > 0 ? '#ffd2a0' : '#e8321e';
       for (let i = -3; i <= 3; i++) { ctx.fillRect(cx + i, yc + i, 1, 1); ctx.fillRect(cx + i, yc - i, 1, 1); }
+      ctx.restore();
+      atascoEstante(cx, yc, golpe);
     }
   } else if (c.centro === 'tanque') {
     const cuelga = !run.tanque || (run.tanque.pilones || []).includes('centro');

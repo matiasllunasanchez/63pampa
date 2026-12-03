@@ -255,7 +255,7 @@ export const ESC = {
   SIGMA_RECTA: 12,    // dispersion yendo derecho: medido, ~1 golpe de escudo en los 12 s
   SIGMA_PANZA: 1.8,   // …y mostrando la panza (pega seguido)
   HIT_X: 1.7, HIT_Y: 1.2,
-  TIRO_V: 170,        // cuanto se adelanta una trazadora respecto de la camara, unidades/s (~1,5 s en cuadro)
+  TIRO_V: 320,        // cuanto se adelanta una trazadora respecto de la camara, unidades/s (3/12, el autor: "las de atras se sienten lentas, mas rapidas para que vayan con el sonido": era 170)
   Z0: 7,              // donde entra en cuadro: atras del avion, entre el y la camara
   DIST: 400,          // a cuanto quedo la popa: fija la pendiente del tiro (lejos = casi paralelo)
   G: 1.1,             // caida pasado el avion (con 1.1 un tiro a 5 m pica a ~200 adelante)

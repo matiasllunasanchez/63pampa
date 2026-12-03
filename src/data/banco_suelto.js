@@ -94,6 +94,10 @@ export const CARTAS = [
   { ...SILICONADO, grupo: 'taller' },
   { id: 'tallerLiv', grupo: 'taller', name: 'TALLER LIVIANO', uso: true, pide: 'tallerLiv', peso: 2,
     desc: 'Arregla fallas leves de 3', quote: 'Cinta, alambre y una noche sin dormí. Ha quedao joya.' },
+  // (3/12, el autor: "si no existe la carta, crearla, con una llave inglesa y la bomba: DESATASCAR TODAS LAS BOMBAS DEL
+  // ESCUADRON"): solo se ofrece con una bomba atascada (game.js `puede.atascada`)
+  { id: 'destrabar', grupo: 'taller', name: 'DESATASCAR', uso: true, pide: 'atascada', peso: 3,
+    desc: 'Destraba las bombas del escuadrón', quote: 'Un golpe de llave en el gancho y ha salío. Ahora sí, tirala, ura.' },
   { id: 'tallerPes', grupo: 'taller', name: 'TALLER PESADO', uso: true, pide: 'tallerPes', peso: 2,
     desc: 'Arregla una falla grave', quote: 'La pieza entera, vino en el Hercules. La he cambiao yo solito.' },
   { id: 'vuelta', grupo: 'taller', name: 'VUELTA RÁPIDA', uso: true, pide: 'vuelta',

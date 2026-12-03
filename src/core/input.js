@@ -1079,6 +1079,10 @@ export function initInput(cv, a) {
       // CRUCETA ◄ = PREPARAR EYECCION / EYECTAR (23/11, el autor: "para eyectar, debe ser presionar dos veces la flecha
       // izquierda"): el primer toque la arma, el segundo te saca del avion (game.js `eyeccionPad`)
       if (hit(14) && S.state === 'play') a.eyeccionPad();
+      // (3/12, el autor: "SHIFT+R con joystick no tiene sentido, buscar otra combinacion con los botones que no se usan"):
+      // ◄ de la cruceta solo eyecta en LAS ISLAS; en POR LA PATRIA y el CICLO estaba libre → manda a la base a TODOS los
+      // que tienen fallas (lo de SHIFT+R; game.js no hace nada si no hay fallas o no es un modo suelto)
+      if (hit(14) && S.state === 'play' && a.aLaBaseTodos) a.aLaBaseTodos();
 
       // ---- STICK DERECHO ----
       // X = GIRO LIBRE DEL HORIZONTE (lo que en teclado son [Q]/[E]).
