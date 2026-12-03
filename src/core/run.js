@@ -241,7 +241,7 @@ export function resetRun() {
     aguante: 0, aguN: 0, aguSec: 0, aguF: 0, aguHold: 0, aguY: 0, aguGolpe: -9, aguErr: -9, aguVen: 0, aguGra: 0,
     alaLx: 0, alaLy: 0, alaRx: 0, alaRy: 0, alaT: -9,
     // (2/12) la mira corrida por el stick al fondo, los esquives al empezar la pirueta y el rotulo MISIL (una vez por corrida)
-    miraFX: 0, miraFY: 0, mvDodge0: 0, misilRotulo: null, islasLead: 0, gasTopeT: 0, gasSube: false, enTutorial: false, rasLuz: null,
+    miraFX: 0, miraFY: 0, miraX: null, mvDodge0: 0, misilRotulo: null, islasLead: 0, gasTopeT: 0, gasSube: false, enTutorial: false, rasLuz: null,
     afterT: 0, afterTier: 0, afterGrace: 0,
     scrapeT: 0, scrapeVib: 0,
     squad: 1, lives: 1,

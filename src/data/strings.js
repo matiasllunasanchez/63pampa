@@ -353,7 +353,7 @@ export const STRINGS = {
     optHzFree: 'LIBRE 360°  [Q] [E]',
     // ESQUEMA DE CONTROL: la unica fila de OPCIONES que cambia como se JUEGA
     optControl: 'CONTROL', optMando: 'MANDO', optMando_auto: 'AUTOMÁTICO', optMando_teclado: 'TECLADO Y MOUSE', optMando_pad: 'JOYSTICK',
-    optCtrlDirect: 'DIRECTO', optCtrlBank: 'POR ALABEO',
+    optCtrlDirect: 'DIRECTO', optCtrlBank: 'POR ALABEO', optCtrlMira: 'MIRA',
     // RED DE RADAR: la malla naranja del techo de deteccion
     optNet: 'RED DE RADAR',
     optNetOff: 'NO', optNetEnter: 'AL ENTRAR', optNetAlways: 'SIEMPRE',
@@ -1707,7 +1707,7 @@ export const STRINGS = {
     optHzFix: 'FIXED', optHzMoves: 'ON MANEUVERS', optHzAll: 'FULL',
     optHzFree: 'FREE 360°  [Q] [E]',
     optControl: 'CONTROL', optMando: 'CONTROLLER', optMando_auto: 'AUTOMATIC', optMando_teclado: 'KEYBOARD & MOUSE', optMando_pad: 'GAMEPAD',
-    optCtrlDirect: 'DIRECT', optCtrlBank: 'BANK TO TURN',
+    optCtrlDirect: 'DIRECT', optCtrlBank: 'BANK TO TURN', optCtrlMira: 'AIM',
     optNet: 'RADAR MESH',
     optNetOff: 'OFF', optNetEnter: 'ON ENTERING', optNetAlways: 'ALWAYS',
     optKeys: '[↑] [↓] SELECT      [<] [>] CHANGE      [ESC] BACK',

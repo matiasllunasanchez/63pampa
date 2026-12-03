@@ -17,7 +17,7 @@
 // "el jugador confirmo" y el motor decide que significa. El estado de menu/camara vive en game.js.
 
 import { S, cfg } from './state.js';
-import { STICK_FONDO } from '../data/tuning.js';
+import { STICK_FONDO, MIRA_MANDA } from '../data/tuning.js';
 import { W, H } from '../render/ctx.js';
 import { audio } from '../systems/audio.js';
 
@@ -38,7 +38,9 @@ export const inp = { l: 0, r: 0, u: 0, d: 0, rise: 0, sink: 0, brake: 0, mant: 0
   // aguja — antes era SUBIR, que ademas te subia. Lo lee systems/aguante.js por flanco
   ras: false,
   // EL STICK IZQUIERDO AL FONDO (2/12, data/tuning.js STICK_FONDO): 0 hasta DESDE, y de ahi a ±1 en el tope. +Y = arriba
-  fondoX: 0, fondoY: 0 };
+  fondoX: 0, fondoY: 0,
+  // (3/12) el stick izquierdo de costado, analogico (-1..1): lo usa CONTROL MIRA para mover la mira de a poco o rapido
+  stickX: 0 };
 export const mouse = { x: W / 2, y: H * 0.4, on: false };
 // EL PUNTERO DE LOS MENUS (13/11): donde esta el mouse, SIEMPRE — `mouse` es la mira, que se suelta y se apaga
 // sola; para un hover de menu hace falta la posicion cruda. `t` = cuando se movio por ultima vez (ms).
@@ -967,6 +969,10 @@ export function initInput(cv, a) {
       const fondo = v => Math.sign(v) * Math.max(0, Math.min(1, (Math.abs(v) - STICK_FONDO.DESDE) / (1 - STICK_FONDO.DESDE)));
       setPad('fondoX', S.state === 'play' ? fondo(lx) : 0);
       setPad('fondoY', S.state === 'play' ? fondo(cfg.invY ? ly : -ly) : 0);
+      // (3/12, el autor: "poner el stick levemente a la izquierda debe ir moviendo de a poco la mira") el stickX no pasa por la
+      // zona muerta de AX_DZ (0,35: un toque leve daba 0 y despues saltaba): la suya es MIRA_MANDA.DZ y se reescala desde ahi
+      { const v = gp.axes[0] || 0, a = Math.abs(v);
+        setPad('stickX', S.state === 'play' && a > MIRA_MANDA.DZ ? Math.sign(v) * (a - MIRA_MANDA.DZ) / (1 - MIRA_MANDA.DZ) : 0); }
       setPad('l', lx < 0 ? 1 : 0);                              // stick izq = esquivar (la cruceta no)
       setPad('r', lx > 0 ? 1 : 0);
       // STICK IZQUIERDO, EJE VERTICAL: ARRIBA SUBE, lo mismo que la W del teclado. `ly < 0` es el
@@ -1092,7 +1098,7 @@ export function initInput(cv, a) {
         for (const k in rNow) { if (rNow[k] && !rPrev[k]) dirTap(k); rPrev[k] = rNow[k]; }
       }
     } else {
-      for (const f of ['l', 'r', 'u', 'd', 'fire', 'turbo', 'msl', 'tanq', 'brake', 'mant', 'rollAx', 'camAx', 'apunta', 'ras', 'fondoX', 'fondoY']) setPad(f, 0);   // soltar el vuelo
+      for (const f of ['l', 'r', 'u', 'd', 'fire', 'turbo', 'msl', 'tanq', 'brake', 'mant', 'rollAx', 'camAx', 'apunta', 'ras', 'fondoX', 'fondoY', 'stickX']) setPad(f, 0);   // soltar el vuelo
       padHeld.l1 = false; padSec = null;
       rPrev.L = rPrev.R = rPrev.U = rPrev.D = 0;   // volver a jugar con el stick sostenido = un toque nuevo
       // navegacion de menus por FLANCO (cruceta o stick)

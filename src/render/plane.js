@@ -14,7 +14,7 @@ import { reflejoLuz, nucleoLuz } from './luces_enemigos.js';
 import { plane, cfg, S } from '../core/state.js';
 import { run } from '../core/run.js';
 import { geoActiva, geoPorPunto, esTierraEn, sueloEn } from '../core/geografia.js';   // G1: agua o tierra, por punto
-import { inp, padActivo } from '../core/input.js';
+import { inp } from '../core/input.js';
 import { proj } from '../core/fx.js';
 import { hzSprite, hzWorld } from '../core/horizon.js';
 import { P } from '../data/palette.js';
@@ -1650,7 +1650,9 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
     // CON JOYSTICK, LA MISMA MIRA A LA MITAD (23/11, el autor: "la mira del joystick es horrible, cambiar por la del mouse
     // achicada a la mitad; si el mouse se mueve, crece con transicion y vuelve a estar como ahora"). Antes era un punto
     // con dos rayitas (21/11: la grande tapaba lo que viene). El tamaño sigue a `em`: mouse → entera, quieto → mitad
-    const tam = padActivo() ? MIRA_SIZE * (0.5 + 0.5 * em) : MIRA_SIZE;
+    // (3/12, el autor: "la mira se agranda unicamente si moves el mouse; quieto vuelve al estilo joystick aunque estes en
+    // teclado, la idea quiza es usar solo teclado"): con teclado igual que con joystick — a la mitad, y entera con el mouse
+    const tam = MIRA_SIZE * (0.5 + 0.5 * em);
     if (!drawMira(cfg.mira, c.x, c.y, tam, 0.7 + 0.2 * em)) {
       ctx.globalAlpha = 0.7;
       px(c.x - 5, c.y, 3, 1.5, P.accent); px(c.x + 3, c.y, 3, 1.5, P.accent);

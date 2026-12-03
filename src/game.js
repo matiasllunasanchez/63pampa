@@ -39,7 +39,7 @@ import { dlg, seqFromScreens, TYPE_CPS } from './core/dialogue.js';
 import { SCENES, SECUENCIAS } from './data/story.js';
 // lo que dicen el Turco y el Pichon en el TUTORIAL vive en su archivo, y se resuelve como cualquier escena
 Object.assign(SCENES, TUT_SCENES);
-import { S, setState, cfg, cam, plane, stats, resetPlane, resetStats, CTRL_DIRECT, CTRL_BANK } from './core/state.js';
+import { S, setState, cfg, cam, plane, stats, resetPlane, resetStats, CTRL_DIRECT, CTRL_BANK, CTRL_MIRA } from './core/state.js';
 import { hzWorld, stepHorizon } from './core/horizon.js';
 import { cabina, enCabina, CABINA } from './core/cabina.js';
 import { obstacles, soldiers, bullets, missiles, pmissiles, parts, popups, streaks, wake, gusts, estallidos,
@@ -4659,9 +4659,9 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     // persisten, porque quien invirtió el eje una vez lo quiere invertido siempre.
     const MEJ_PREFS = [
       // ESQUEMA DE CONTROL: la única fila que cambia cómo se JUEGA y no cómo se ve.
-      { label: () => T('optControl'), opts: [CTRL_DIRECT, CTRL_BANK],
-        names: () => [T('optCtrlDirect'), T('optCtrlBank')],
-        get: () => cfg.control, set: v => { cfg.control = v; run.bankA = 0; }, save: 'rasante_control',
+      { label: () => T('optControl'), opts: [CTRL_DIRECT, CTRL_BANK, CTRL_MIRA],
+        names: () => [T('optCtrlDirect'), T('optCtrlBank'), T('optCtrlMira')],
+        get: () => cfg.control, set: v => { cfg.control = v; run.bankA = 0; }, save: 'rasante_control2',   // clave '2' (3/12): todos arrancan en MIRA
         card: () => prefCard('Control', () => T('optControl')) },
       { label: () => T('optHorizon'), opts: [0, 1, 2, 3],
         names: () => [T('optHzFix'), T('optHzMoves'), T('optHzAll'), T('optHzFree')],

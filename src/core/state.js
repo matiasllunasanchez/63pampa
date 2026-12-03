@@ -41,7 +41,8 @@ export function setState(next) {
  *  Se puede apagar en el menu [M] (COMBUSTIBLE: NO) para pruebas / vuelo libre. */
 import { PORT_H, AIR_START_Y } from '../data/runways.js';
 
-export const CTRL_DIRECT = 0, CTRL_BANK = 1, CTRL_N = 2;
+// (3/12) CTRL_MIRA: el stick mueve la MIRA de costado y el avion la sigue (systems/flight.js, data/tuning.js MIRA_MANDA)
+export const CTRL_DIRECT = 0, CTRL_BANK = 1, CTRL_MIRA = 2, CTRL_N = 3;
 
 // el default del GAS MODO: en la app, SUAVE · MANTENER (23/11, el autor jugandolo: "dejar por defecto esta configuracion";
 // antes ESTABLE, por el playtest: "el gas es demasiado molesto"); en las pruebas (sin preload de Electron) y en Node, la
@@ -250,7 +251,7 @@ export const cfg = {
   // El tope lateral es el MISMO en los dos (~30): no es un ajuste de dificultad sino de acople —
   // con ALABEO, lo que te desplaza es un angulo que estas viendo en pantalla.
   // Vive en OPCIONES junto al horizonte y persiste: es una preferencia de la persona.
-  control: 0,
+  control: 2,   // (3/12, el autor: "por default dejamos este") CTRL_MIRA de fabrica; DIRECTO y POR ALABEO quedan en MEJORAS
   // HORIZONTE GIRATORIO: cuanto se inclina el MUNDO cuando el avion rola (ver core/horizon.js).
   //   0 = FIJO · 1 = EN PIRUETAS · 2 = TOTAL (default) · 3 = LIBRE 360 ([Q]/[E] · stick derecho)
   // El default es TOTAL: que el mundo se incline al doblar es LA sensacion que da todo esto, y

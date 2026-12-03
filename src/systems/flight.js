@@ -17,7 +17,7 @@
 
 // LAS ISLAS REALES (prototipo I0): su llave de radar y su aviso. Fuera de las islas no cambia nada.
 import { sinRadar as islasSinRadar, enPasillo as islasEnPasillo, radarZonaGb as islasZonaGb, esTutorial as islasTutorial } from './islas/islas.js';
-import { plane, cfg, cam, stats, CTRL_BANK } from '../core/state.js';
+import { plane, cfg, cam, stats, CTRL_BANK, CTRL_MIRA } from '../core/state.js';
 import { ALABEO_DIRECTO } from '../core/horizon.js';
 import { run } from '../core/run.js';
 import { cartel } from '../core/cartel.js';
@@ -27,7 +27,7 @@ import { proj, popup } from '../core/fx.js';
 import { T } from '../core/i18n.js';
 import { P } from '../data/palette.js';
 import { W, H, HOR, F, PZ } from '../render/ctx.js';
-import { TURBO, ALTO, RAS_ASIST, ISLAS_BOMBA_RECARGA, STICK_FONDO, GAS_TOPE, RADAR_DART } from '../data/tuning.js';
+import { TURBO, ALTO, RAS_ASIST, ISLAS_BOMBA_RECARGA, STICK_FONDO, MIRA_MANDA, GAS_TOPE, RADAR_DART } from '../data/tuning.js';
 import { hitbox } from '../core/hitbox.js';
 import { CANON_LIMITE, CANON_TRABA } from '../data/frio.js';
 // LO ALTO (14/11, data/tuning.js ALTO): arriba del carril (FLY_TOP) la trepada y la picada se van soltando
@@ -490,6 +490,22 @@ export function flightSystem(dt, deps) {
     else {
       vertLibre(dtL, G, TH, DIVE);
     }
+  } else if (cfg.control === CTRL_MIRA && !geoExterna.on) {
+    // LA MIRA MANDA (3/12, data/tuning.js MIRA_MANDA): el stick mueve la MIRA de costado —de a poco a medias, rapido a
+    // fondo— y queda donde la dejaste; el avion vira hacia ella con su propia aceleracion. La mira se dibuja y apunta el
+    // cañon por run.miraFX (render/plane.js, abajo). La altura, como siempre.
+    const M = MIRA_MANDA, s = inp.stickX || (inp.r - inp.l);
+    if (run.miraX == null) run.miraX = plane.x;
+    run.miraX += Math.sign(s) * Math.pow(Math.abs(s), M.CURVA) * M.VEL * dtL;
+    run.miraX = Math.max(plane.x - M.LEJOS, Math.min(plane.x + M.LEJOS, run.miraX));
+    const quiere = Math.max(-M.TOPE, Math.min(M.TOPE, (run.miraX - plane.x) * M.SIGUE));
+    const dv = M.ACEL * reac * dtL;
+    plane.vx += Math.max(-dv, Math.min(dv, quiere - plane.vx));
+    run.miraFX = run.miraX - plane.x;
+    const G = 22, TH = 55, DIVE = 30;
+    if (rasante.active()) vertRasante(dtL, inp, G, TH, DIVE);
+    else if (agu.activo()) agu.vertClavado(dtL);
+    else vertLibre(dtL, G, TH, DIVE);
   } else {
     // (2/12, STICK_FONDO) el stick al fondo empuja un poco mas y deja ir un poco mas rapido de costado
     const fx = inp.fondoX || 0, topeX = 30 * (1 + STICK_FONDO.VEL * Math.abs(fx));
@@ -601,7 +617,7 @@ export function flightSystem(dt, deps) {
     // sprite tiene que mostrar ESE y no una mezcla de intencion y velocidad. Se normaliza contra
     // BANK_MAX, que es justo el alabeo pleno de la hoja horneada (±60°), asi que bank ±1 = tope.
     const steerV = cfg.control === CTRL_BANK ? run.bankA / BANK_MAX
-      : pointer.steer ? plane.vx / 26
+      : pointer.steer || cfg.control === CTRL_MIRA ? plane.vx / 26
         : ((inp.r - inp.l) * 0.9 + (plane.vx / 30) * 0.35);
     // con CONTROL DIRECTO el alabeo es solo la pose: topa en ALABEO_DIRECTO (el del jink, core/horizon.js)
     bankTgt = Math.max(-1, Math.min(1, steerV)) * (cfg.control === CTRL_BANK ? 1 : ALABEO_DIRECTO);

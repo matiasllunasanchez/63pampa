@@ -2826,6 +2826,16 @@ export const VERT_LATERAL = { ACEL: 115, FRENO: 4.5 };
 //   VEL    cuanto se estira el tope de velocidad (de costado y vertical) con el stick al fondo: 0,25 = un 25 % mas
 //   ACEL   m/s² de empuje de costado extra al fondo · RESP  1/s con que la mira va y vuelve
 //   MIRA_X / MIRA_Y  metros que se corre la mira (a la distancia de la mira fija) con el stick al fondo
+// LA MIRA MANDA (3/12, el autor: "que lo que manejamos con el stick izquierdo deje de ser EL AVION y sea la mira, y el
+// avion la siga y responda"): CONTROL → MIRA en MEJORAS. Solo de costado; la altura sigue como siempre.
+//   VEL     m/s de la mira con el stick a fondo (con el stick a medias, VEL × |x|^CURVA: de a poco)
+//   DZ      zona muerta propia del stick de costado (la general, 0,35, se comia el toque leve)
+//   CURVA   >1: poquito mueve poquito
+//   LEJOS   lo mas que la mira se separa del avion, en m
+//   SIGUE   cuanta velocidad de costado pide el avion por metro de distancia a la mira (1/s)
+//   ACEL    m/s² con que el avion cambia su velocidad de costado para ir a buscarla
+//   TOPE    m/s de costado del avion
+export const MIRA_MANDA = { DZ: 0.08, VEL: 180, CURVA: 1.8, LEJOS: 32, SIGUE: 6.5, ACEL: 260, TOPE: 48 };
 export const STICK_FONDO = { DESDE: 0.85, VEL: 0.25, ACEL: 40, MIRA_X: 5, MIRA_Y: 2.5, RESP: 7 };
 // (2/12, feedback de Mario: "velocidad de caida maxima mas rapida, pruebo 30%"): la PICADA A MANO tiene su tope, TOPE_BAJA =
 // TOPE × 1,3 (0,975: ~19,5 m/s a ras del mar contra 15). Subir sigue con TOPE
