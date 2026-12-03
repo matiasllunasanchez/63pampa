@@ -16,6 +16,18 @@ anterior y se sube el número que corresponde:
 - **Y (menor):** contenido o funciones nuevas (modos, aviones, mecánicas, pantallas).
 - **Z (parche):** solo arreglos y ajustes, sin nada nuevo.
 
+## 0.13.0 — 03/12/2026
+
+- **Bomba atascada:**
+  - El cartel de arriba dice BOMBA ATASCADA y cada intento de soltarla suena con su propio sonido.
+  - El selector tiembla, echa humo y saltan chapas; la cruz queda fija sobre la bomba.
+- **Carta nueva, DESATASCAR** (taller): aparece solo con una bomba atascada y la destraba. Trae su dibujo (la bomba con la llave inglesa) y su estampita.
+- **Reparar con joystick:** en POR LA PATRIA y CICLO, la cruceta ◄ manda a reparar a los que tienen fallas (lo mismo que SHIFT+R). El aviso lo muestra con mando.
+- **CICLO:** si caés en el cruce o al lado del buque, el siguiente va al blanco nuevo en vez de volver al mismo buque.
+- **Balas:**
+  - El sonido de las balas cerca también suena con el cañón del Harrier y las trazadoras que vienen hacia vos.
+  - Las ráfagas que te tiran de atrás al escapar van casi al doble de rápido.
+
 ## 0.12.1 — 03/12/2026
 
 - **La mira** se mueve al mismo paso que el avión sube y baja (antes iba muy rápida).
