@@ -275,7 +275,10 @@ function misilDePunta(s, k, fl, m) {
   // nacen chicas en el motor, se abren hacia afuera, crecen y se apagan, una detras de otra (cada una con su fase), y cada
   // una es un degrade —denso al medio, nada en el borde—: no hay bordes de circulo. En el aviso la nube se arma desde cero
   const arma = enAviso ? Math.min(1, 0.35 + (1 - m.aviso / 1.5) * 0.65) : 1;
-  const rh = Math.max(6, 2.4 * k) * arma;
+  // (3/12, el autor: "de lejos tiene el mismo tamaño mientras se acerca, es una bola que no cambia"): los pisos de tamaño
+  // tapaban la perspectiva — ahora el piso mismo crece con la cercania (`piso`: 0.4 recien salido, 1 encima)
+  const piso = 1 - 0.6 * Math.max(0, Math.min(1, (m.z - 20) / 210));
+  const rh = Math.max(6 * piso, 2.4 * k) * arma;
   const sd = (m.seed || 0) * 7.3;
   const bocanada = (x, y, r, a, c) => {
     if (r < 0.5 || a < 0.01) return;
@@ -298,7 +301,7 @@ function misilDePunta(s, k, fl, m) {
   bocanada(s.x, s.y, rh * (0.75 + 0.08 * fl), 0.5, '226,230,232');
   // EL FUEGO DEL MOTOR, detras de la ojiva: un halo que se suma a la luz (lighter) —blanco al medio, amarillo, naranja,
   // rojo que se pierde—, que titila con el motor, y unas chispas que saltan y se apagan
-  const rf = Math.max(4, 0.95 * k) * (0.85 + 0.25 * fl + 0.1 * Math.sin(run.t * 37 + sd));
+  const rf = Math.max(4 * piso, 0.95 * k) * (0.85 + 0.25 * fl + 0.1 * Math.sin(run.t * 37 + sd));
   ctx.globalCompositeOperation = 'lighter';
   const gf = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, rf);
   gf.addColorStop(0, 'rgba(255,250,220,0.95)'); gf.addColorStop(0.25, 'rgba(255,214,110,0.85)');
@@ -319,15 +322,18 @@ function misilDePunta(s, k, fl, m) {
     ctx.fillStyle = '#ff5b3a'; ctx.fillText(T('misilAviso'), s.x, s.y - r - 4);
   }
   // LAS ALETAS en cruz (un poco giradas: se leen como misil, no como una mira)
-  const ra = Math.max(4.5, 0.9 * k);
-  ctx.globalAlpha = 0.95; ctx.strokeStyle = '#6b757a'; ctx.lineWidth = Math.max(1, 0.18 * k);
+  const ra = Math.max(4.5 * piso, 0.9 * k);
+  ctx.globalAlpha = 0.95; ctx.strokeStyle = '#c3cacd'; ctx.lineWidth = Math.max(0.7, 0.18 * k);
   for (let i = 0; i < 4; i++) {
     const a = Math.PI / 4 + i * Math.PI / 2;
     ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(s.x + Math.cos(a) * ra, s.y + Math.sin(a) * ra); ctx.stroke();
   }
-  // LA OJIVA: el cuerpo oscuro, el reflejo y el borde rojo que late (la amenaza sigue diciendose en el color)
-  const ro = Math.max(2.2, 0.38 * k);
-  ctx.fillStyle = '#2e3336'; ctx.beginPath(); ctx.arc(s.x, s.y, ro, 0, 6.2832); ctx.fill();
+  // LA OJIVA: el cuerpo BLANCO del Sidewinder (3/12, el autor: "el misil es blanco, no negro"), con su sombra abajo, el
+  // reflejo y el borde rojo que late (la amenaza sigue diciendose en el color)
+  const ro = Math.max(2.2 * piso, 0.38 * k);
+  ctx.fillStyle = '#b9c1c5'; ctx.beginPath(); ctx.arc(s.x, s.y, ro, 0, 6.2832); ctx.fill();
+  ctx.fillStyle = '#f2f5f6'; ctx.beginPath(); ctx.arc(s.x - ro * 0.15, s.y - ro * 0.18, ro * 0.78, 0, 6.2832); ctx.fill();
+  ctx.beginPath(); ctx.arc(s.x, s.y, ro, 0, 6.2832);
   ctx.globalAlpha = 0.5 + lat * 0.5; ctx.strokeStyle = '#ff3b24'; ctx.lineWidth = 0.8; ctx.stroke();
   ctx.globalAlpha = 1; ctx.fillStyle = '#fff6d8'; ctx.fillRect(Math.round(s.x - ro * 0.4), Math.round(s.y - ro * 0.4), 1, 1);
   ctx.restore();

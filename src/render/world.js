@@ -1417,7 +1417,7 @@ const MANCHA_PASO = 7;
 const MANCHA_TONOS = [[0xc9, 0xb2, 0x66, 0.32], [0x6b, 0x3a, 0x2c, 0.34], [0x9a, 0x7e, 0x52, 0.28], [0x3a, 0x30, 0x24, 0.30]];
 /** LA PLANTILLA DE UNA MANCHA: el degrade radial de siempre (su color al 60 %, y de ahi a su color transparente — hacia el
  *  negro transparente el borde se ensuciaba y quedaba un anillo oscuro), pintado una vez por color. */
-const MANCHA_SPR = new Map(), MANCHA_SPR_R = 32;
+const MANCHA_SPR = new Map(), MANCHA_SPR_R = 96;
 function manchaSprite(col) {
   let c = MANCHA_SPR.get(col);
   if (c) return c;
@@ -1462,7 +1462,12 @@ function drawManchones(dv, farZ, coastMode, geoOn, relieve) {
         // (3/12: el degrade se pinta UNA vez por color en una plantilla y aca solo se estira — crear un degrade, un
         // save y una transformacion por mancha costaba cientos por cuadro sobre tierra: medido, de 121 a 21 fps)
         const r2 = Math.max(0.5, ry);
+        // (3/12, el autor: "el terreno bajo mucho la calidad, al menos el de los costados"): la plantilla de 64 px estirada
+        // SIN suavizado salia en escalones — se estira con suavizado (el degrade es liso: el bilineal no lo ensucia) y la
+        // plantilla es mas grande (MANCHA_SPR_R)
+        const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
         ctx.drawImage(manchaSprite(col), c.x - rx, c.y - r2, rx * 2, r2 * 2);
+        ctx.imageSmoothingEnabled = sm;
       }
     }
   }

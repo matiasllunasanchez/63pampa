@@ -2874,7 +2874,8 @@ export const VERT_SOSTEN = { LLENA_S: 0.45, DURA_S: 10, CAIDA: 3.4, SUBE_SIN: 0.
 // haber en el aire a la vez — la oleada sigue creciendo, pero lo que no entra se pierde. AVISO: s que cada uno se queda en su
 // lugar ENCENDIENDOSE (el fogonazo y la nube del lanzamiento) antes de salir, para ver de donde viene; PASO, el escalonado
 // entre los de una misma oleada
-export const RADAR_DART = { TOPE: 6, AVISO: 0.8, PASO: 0.15 };
+// PAR: los modos sueltos tiran de a dos como mucho por tanda; AZAR: el encendido de cada uno, al azar hasta AVISO+AZAR (3/12)
+export const RADAR_DART = { TOPE: 6, AVISO: 0.8, PASO: 0.15, PAR: 2, AZAR: 0.7 };
 export const GAS_TOPE = { UMBRAL: 0.99, S: 1, RAMPA: 0.5, SUBE: 1 };
 export const VERT_FIJA = { SUBE: 16, BAJA: 20, RESP: 6 };          // m/s al apretar, y que tan rapido llega / se clava
 export const VERT_PLANEO = { G: 3, TH: 12, CAIDA: 1.2, SUBE: 7, AMORT: 4, DEMORA: 1, DIVE: 30 };

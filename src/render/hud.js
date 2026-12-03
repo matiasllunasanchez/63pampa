@@ -33,7 +33,7 @@ import { T, tx } from '../core/i18n.js';
 import { AGU, ancho as anchoSector, pos as posInd, ventana as ventanaAgu,
   concentracion as concSeg } from '../core/aguante.js';
 import { P, RADAR_VERDE, RADAR_OPACO, RADAR_GRIS, colDefensa } from '../data/palette.js';
-import { ALTO, FALLA_ALERTA, VIENTO_ALTO, TANQUE_INTERNO_KM, TANQUE_EXTRA_KM } from '../data/tuning.js';
+import { ALTO, FALLA_ALERTA, VIENTO_ALTO, TANQUE_INTERNO_KM, TANQUE_EXTRA_KM, GAS_TOPE } from '../data/tuning.js';
 import { va as vientoAltoEst } from '../core/vientoAlto.js';
 import { MSL_MAX, RADAR_ALT, EST_MAX, VOZ_COLS, KMH_U, A_MAR, M_CONO, FLY_TOP, BANDA_ALT, PERF_ALT, ZONAS_GASTO, METRALLAS } from '../data/tuning.js';
 import { machNow } from '../core/mach.js';
@@ -2318,7 +2318,70 @@ function rayosZona(x, y, w, h, hasta = w) {
   ctx.fillStyle = '#ffffff'; ctx.globalAlpha = 0.6 + 0.4 * rnd(31); ctx.fillRect(x + vivo - 1, y + h - 2, 1, 2);
   ctx.restore();
 }
+// LA SOBRECARGA DEL GAS (3/12, el autor: "cuando el avion empiece a subir en el gas, hay que marcar el indicador con
+// sobrecarga… la barra y el indicador entero temblar, una parte de la barra mas roja como si estuviese calentando, que
+// salga humo del indicador y el 100% tambien rojo, y que tiemble"). `run.gasSube` lo pone flight.js (GAS_TOPE); aca se
+// sigue con su propio reloj para entrar con la rampa del trepe y apagarse de a poco al soltar.
+let sobreV = 0, sobreT = null;
+function sobrecargaGas() {
+  const dt = sobreT == null ? 0 : Math.max(0, Math.min(0.1, run.t - sobreT)); sobreT = run.t;
+  const meta = run.gasSube ? Math.min(1, Math.max(0.35, ((run.gasTopeT || 0) - GAS_TOPE.S) / GAS_TOPE.RAMPA)) : 0;
+  sobreV += (meta - sobreV) * Math.min(1, dt * (meta > sobreV ? 8 : 2.5));
+  if (sobreV < 0.01) sobreV = 0;
+  return sobreV;
+}
+/** El HUMO que sale del reloj recalentado (3/12, el autor: "tiene que ser MAS REAL y mas exagerado el recalentamiento"):
+ *  BOCANADAS de degrade —densas al medio, nada en el borde, sin circulos— que nacen chicas y oscuras en el borde de arriba,
+ *  suben, se abren, se aclaran y se las lleva el viento; abajo, el resplandor del calor que late. `k` 0..1 la sobrecarga. */
+function humoReloj(x, y, k) {
+  const t = run.t, cx = x + CUADRO / 2;
+  ctx.save();
+  // el CALOR: un resplandor naranja-rojo que se suma a la luz alrededor del reloj, latiendo
+  const lat = 0.7 + 0.3 * Math.sin(t * 9) + 0.15 * Math.sin(t * 23);
+  ctx.globalCompositeOperation = 'lighter';
+  const gl = ctx.createRadialGradient(cx, y + CUADRO * 0.55, 2, cx, y + CUADRO * 0.55, CUADRO * 0.95);
+  gl.addColorStop(0, `rgba(255,90,30,${0.32 * k * lat})`); gl.addColorStop(0.6, `rgba(220,40,10,${0.14 * k * lat})`); gl.addColorStop(1, 'rgba(200,30,0,0)');
+  ctx.fillStyle = gl; ctx.fillRect(x - CUADRO * 0.5, y - CUADRO * 0.45, CUADRO * 2, CUADRO * 2);
+  // chispas que saltan del borde de arriba
+  for (let i = 0; i < 6; i++) {
+    const p = ((t * 1.8 + i / 6 + i * 0.37) % 1 + 1) % 1, sem = Math.floor(t * 1.8 + i / 6 + i * 0.37) * 13 + i;
+    const r1 = Math.sin(sem * 12.9898) * 43758.5453, rx = r1 - Math.floor(r1);
+    ctx.globalAlpha = k * (1 - p) * 0.9; ctx.fillStyle = p < 0.35 ? '#ffe6a0' : '#ff7a2a';
+    ctx.fillRect(x + CUADRO * (0.2 + 0.6 * rx) + (rx - 0.5) * 8 * p, y + 3 - p * 9 - p * p * -4, 1, 1);
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  // el HUMO
+  const N = 14, vida = 1.6, viento = Math.sin(t * 0.7) * 2 + 3;
+  for (let i = 0; i < N; i++) {
+    const fase = t + i * vida / N, f = (fase % vida) / vida;              // 0 nace … 1 se disuelve
+    const sem = Math.floor(fase / vida) * 7 + i, r1 = Math.sin(sem * 12.9898) * 43758.5453, rx = r1 - Math.floor(r1);
+    const r2v = Math.sin(sem * 78.233) * 43758.5453, ry = r2v - Math.floor(r2v);
+    const px0 = x + CUADRO * (0.15 + 0.7 * rx) + viento * f * f * 3 + Math.sin(t * 2.3 + i) * 1.2 * f;
+    const py0 = y + 3 - f * (16 + 8 * ry);
+    const r = (1.6 + f * 7.5) * (0.8 + 0.4 * ry) * (0.6 + 0.4 * k);
+    const a = k * 0.7 * Math.pow(1 - f, 1.3) * Math.min(1, f * 7);
+    // oscuro recien salido (aceite quemado), gris claro al abrirse
+    const c = f < 0.3 ? '38,34,32' : f < 0.6 ? '78,76,74' : '128,128,126';
+    const g = ctx.createRadialGradient(px0, py0, 0, px0, py0, r);
+    g.addColorStop(0, `rgba(${c},${a})`); g.addColorStop(0.5, `rgba(${c},${a * 0.5})`); g.addColorStop(1, `rgba(${c},0)`);
+    ctx.fillStyle = g; ctx.fillRect(px0 - r, py0 - r, r * 2, r * 2);
+  }
+  ctx.restore();
+}
 function gasArco(x, y, gas, sosten, suave, sinNafta, ab = null) {
+  const sobre = sobrecargaGas();
+  if (sobre > 0) {
+    // el reloj entero tiembla (cada pocos cuadros un salto nuevo, no un zumbido parejo)
+    const q = Math.floor(run.t * 30), j = n => { const v = Math.sin(q * 12.9898 + n * 78.233) * 43758.5453; return (v - Math.floor(v)) - 0.5; };
+    ctx.save(); ctx.translate(j(1) * 2.4 * sobre, j(2) * 2.4 * sobre);
+    gasArcoBase(x, y, gas, sosten, suave, sinNafta, ab, sobre, j);
+    ctx.restore();
+    humoReloj(x, y, sobre);
+    return;
+  }
+  gasArcoBase(x, y, gas, sosten, suave, sinNafta, ab, 0, null);
+}
+function gasArcoBase(x, y, gas, sosten, suave, sinNafta, ab, sobre, j) {
   plate(x, y, CUADRO, CUADRO);
   const cx = x + CUADRO / 2, cy = y + ARCO_CY, R = 10.8;
   const A0 = Math.PI * 1.13, A1 = Math.PI * 1.87;
@@ -2333,6 +2396,19 @@ function gasArco(x, y, gas, sosten, suave, sinNafta, ab = null) {
     ctx.strokeStyle = poco ? (Math.sin(run.t * 14) > 0 ? P.warn : '#7d2f1e') : SOSTEN_COL;
     ctx.beginPath(); ctx.arc(cx, cy, R - 1.7, A0, ang(sosten)); ctx.stroke();
   }
+  // LA SOBRECARGA: el ultimo tramo de la franja se pone al rojo, del naranja al rojo vivo, latiendo
+  if (sobre > 0) {
+    const lat = 0.75 + 0.25 * Math.sin(run.t * 22);
+    ctx.globalAlpha = sobre * lat;
+    ctx.strokeStyle = '#ffb02a'; ctx.beginPath(); ctx.arc(cx, cy, R - 1.7, ang(0.4), ang(0.6)); ctx.stroke();
+    ctx.strokeStyle = '#ff6a1a'; ctx.beginPath(); ctx.arc(cx, cy, R - 1.7, ang(0.6), ang(0.78)); ctx.stroke();
+    ctx.strokeStyle = '#ff2a1a'; ctx.beginPath(); ctx.arc(cx, cy, R - 1.7, ang(0.78), A1); ctx.stroke();
+    // el ultimo tramo al rojo BLANCO, y un halo grueso que late
+    ctx.strokeStyle = '#fff0c8'; ctx.lineWidth = 0.7; ctx.beginPath(); ctx.arc(cx, cy, R - 1.7, ang(0.9), A1); ctx.stroke();
+    ctx.strokeStyle = '#ff2a1a'; ctx.globalAlpha = sobre * lat * 0.45; ctx.lineWidth = 4.2;
+    ctx.beginPath(); ctx.arc(cx, cy, R - 1.7, ang(0.7), A1); ctx.stroke();
+    ctx.globalAlpha = 1; ctx.lineWidth = 1.8;
+  }
   // las marcas cada cuarto; el 100 largo
   for (let k = 0; k <= 4; k++) {
     const a = ang(k / 4), r0 = k === 4 ? R - 3.2 : R - 1.2;
@@ -2343,11 +2419,16 @@ function gasArco(x, y, gas, sosten, suave, sinNafta, ab = null) {
   if (ab != null) abArco(cx, cy, R - 4.6, ang, Math.max(0, Math.min(1, ab)));   // (28/11; desde el 30/11 va en la VELOCIDAD)
   // el icono abajo a la izquierda y el porcentaje en la linea de los demas
   icono(x + 2, y + CUADRO - 9, 7, 'gas', P.dim);
-  numUni(String(Math.round(Math.max(0, Math.min(1, gas)) * 100)), '%', x + CUADRO - 3, y + CUADRO - 4, 5.5, sinNafta ? P.warn : P.dim);
+  // (en sobrecarga el numero va en ROJO y tiembla aparte, mas que el reloj)
+  const nx = sobre > 0 ? j(3) * 1.6 * sobre : 0, ny = sobre > 0 ? j(4) * 1.6 * sobre : 0;
+  numUni(String(Math.round(Math.max(0, Math.min(1, gas)) * 100)), '%', x + CUADRO - 3 + nx, y + CUADRO - 4 + ny, 5.5, sinNafta ? P.warn : sobre > 0.2 ? '#ff3b2a' : P.dim);
   // la aguja: la palanca, blanca; a fondo, en el acento; sin nafta titila
+  // (3/12, el autor: "usa la misma tecnica que tiene la metralleta con los bordes y demas"): en SOBRECARGA, como el cañon
+  // recalentado — la aguja titila en rojo y el borde de la placa titila (bordeCritico)
+  if (sobre > 0.2) bordeCritico(x, y, CUADRO, CUADRO);
   ctx.save();
   const a = ang(gas);
-  ctx.strokeStyle = sinNafta ? (Math.sin(run.t * 10) > 0 ? P.warn : P.dim) : gas >= 0.95 ? P.accent : '#e8eef0';
+  ctx.strokeStyle = sinNafta ? (Math.sin(run.t * 10) > 0 ? P.warn : P.dim) : sobre > 0.2 ? (Math.sin(run.t * 12) > 0 ? P.warn : '#7d2f1e') : gas >= 0.95 ? P.accent : '#e8eef0';
   ctx.lineWidth = 0.9; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * (R - 0.8), cy + Math.sin(a) * (R - 0.8)); ctx.stroke();
   ctx.fillStyle = '#5d6a71'; ctx.beginPath(); ctx.arc(cx, cy, 1.1, 0, Math.PI * 2); ctx.fill();
@@ -2455,7 +2536,15 @@ function balas(x, y, met) {
   const pal = met || tonos(P.dim);       // sin metal: los tonos del gris de los iconos (render/iconos.js)
   for (let k = 0; k < 3; k++) pintaFino(x + 3, y + 17 + k * 7 * FINO, CANON_METAL.bala, pal);
 }
-function relojCanon(x, y, metralla) { return alTablero(x, y, () => relojCanonFila(x, y, metralla)); }
+// (3/12, el autor: "migra el humo a los indicadores que recalientan, como las balas"): el cañon caliente echa el mismo
+// humo que el gas en sobrecarga — poco desde la zona roja, todo trabado
+function relojCanon(x, y, metralla) {
+  return alTablero(x, y, () => {
+    relojCanonFila(x, y, metralla);
+    const k = run.overheat ? 1 : run.heat > 0.75 ? 0.25 + 0.5 * (run.heat - 0.75) / 0.25 : 0;
+    if (k > 0) humoReloj(x, y, k);
+  });
+}
 function relojCanonFila(x, y, metralla) {
   const met = METRALLAS[metralla] || METRALLAS[1];
   // MIENTRAS CALIENTA (autor, 9/10: "que la aguja tiemble"): el segundo en que los caños de la de ORO

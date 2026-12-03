@@ -486,10 +486,17 @@ function spawn() {
   // sorteo sale como FORMACION — un grupo armado con su hueco o su blanco (ver `formacion`)
   if (cfg.siembraSuelta) {
     if (pausaForma > 0) { pausaForma--; return; }   // (entre grupos queda aire)
-    if (r < SUELTOS.FORMA) { formacion(); return; }
-    if (r < SUELTOS.FORMA + SUELTOS.FRAGATA) { obstacles.push({ type: 'mast', x: lane, h: SHIP_H, z: SPAWN_Z, ...mov('mast'), done: false, ph }); return; }
+    // EL RALEO DEL CICLO: desde que el ciclo es todo mar (MAPA.suelosCiclo) ya no hay tramos de tierra donde no nacia
+    // nada (`geo.sinSiembra`), y el mar entero sembraba — se saltea una parte de los turnos para volver a la densidad
+    // de antes (`cfg.raleo`, lo pone aplicarPresion)
+    if (cfg.raleo && rnd() < cfg.raleo) return;
+    // (3/12, el autor, jugando CICLO: "la cantidad de enemigos una vez escape es ABSURDA, estan en FILA… injugable"):
+    // en CICLO no hay formaciones — `cfg.formaciones` lo pone aplicarPresion, solo fuera del ciclo
+    const FORMA = cfg.formaciones ? SUELTOS.FORMA : 0;
+    if (r < FORMA) { formacion(); return; }
+    if (r < FORMA + SUELTOS.FRAGATA) { obstacles.push({ type: 'mast', x: lane, h: SHIP_H, z: SPAWN_Z, ...mov('mast'), done: false, ph }); return; }
     // el resto, repartido como el sorteo de siempre sin la fragata (aves, globos, helicopteros, cazas, bidon)
-    const q = 0.28 + (r - SUELTOS.FORMA - SUELTOS.FRAGATA) / (1 - SUELTOS.FORMA - SUELTOS.FRAGATA) * 0.72;
+    const q = 0.28 + (r - FORMA - SUELTOS.FRAGATA) / (1 - FORMA - SUELTOS.FRAGATA) * 0.72;
     return marSinFragata(q, lane, ph, bidones);
   }
   if (r < 0.28) obstacles.push({ type: 'mast', x: lane, h: SHIP_H, z: SPAWN_Z, ...mov('mast'), done: false, ph });
@@ -504,7 +511,8 @@ function spawn() {
 // ---------- LOS MODOS SUELTOS: FORMACIONES Y TIERRA (3/12, docs/proyecto/PLAN_PATRIA_CICLO.md) ----------
 /** FORMA: la parte del sorteo de mar que sale como grupo · FRAGATA: la fragata chica (era 0.28) ·
  *  PAUSA: cuantos turnos del sembrador quedan vacios despues de un grupo (el aire entre grupos). */
-const SUELTOS = { FORMA: 0.3, FRAGATA: 0.05, PAUSA: 2 };
+// (3/12, el autor: la fragata chica "en escala no tiene sentido con el avion, parecen stickers de fragatas grandes"): FRAGATA 0
+const SUELTOS = { FORMA: 0.3, FRAGATA: 0, PAUSA: 2 };
 let pausaForma = 0;
 /** El sorteo de mar de siempre, desde la segunda franja (`q` en [0.28, 1)): lo que no es fragata. */
 function marSinFragata(q, lane, ph, bidones) {
@@ -563,7 +571,7 @@ function siembraTierra() {
   else if (r < 0.56) obstacles.push({ type: 'tent', x, h: 3.4, y: 1.4, z: SPAWN_Z, ...hpOf('tent'), done: false, ph });
   else if (r < 0.62) { const h = 7.5 + rnd() * 4; obstacles.push({ type: 'bldg', x, h, y: h / 2, z: SPAWN_Z, ...hpOf('bldg'), armed: rnd() < 0.6, shots: 2, cd: 0, done: false, ph }); }
   else if (r < 0.68) obstacles.push({ type: 'tower', x, h: 16 + rnd() * 9, z: SPAWN_Z, ...hpOf('tower'), done: false, ph });
-  else if (r < 0.78) formacion();
+  else if (r < 0.78) { if (cfg.formaciones) formacion(); }
   else if (r < 0.86) obstacles.push({ type: 'helo', x, y: spawnY('helo'), z: SPAWN_Z, ...hpOf('helo'), ...mov('helo', x), done: false, ph });
   else if (r < 0.93) obstacles.push({ type: 'jet', x, y: spawnY('jet'), z: SPAWN_Z, ...hpOf('jet'), ...mov('jet', x), done: false, ph });
   else obstacles.push({ type: 'birds', x, y: spawnY('birds'), z: SPAWN_Z, ...rumboAve(), white: rnd() < 0.5, done: false, ph });
@@ -590,6 +598,22 @@ function plantar(desde) {
     const o = obstacles[i];
     if (EN_EL_AIRE.indexOf(o.type) >= 0) continue;
     o.gy = alturaSuelo(o.x, run.dist + o.z);
+  }
+}
+
+/** EL ESCAPE DEL CICLO (3/12, el autor: "al inicio del escape haya varios enemigos dispersos de manera lo mas real
+ *  posible y luego reducir la cantidad a medida que se escapa"): recien hundido (o pasado) el buque, la escolta sale a
+ *  buscarte — `n` helicopteros y Harriers SUELTOS, cada uno en su carril, altura y distancia, sin forma ninguna. Lo que
+ *  baja despues es la presion del tramo (game.js, la OLA DEL CICLO). */
+export function sembrarEscape(n) {
+  const xs = [];
+  for (let i = 0; i < n; i++) {
+    let x = 0;
+    for (let k = 0; k < 8; k++) { x = (rnd() * 2 - 1) * SPAWN_X * 0.9; if (xs.every(v => Math.abs(v - x) > 9)) break; }
+    xs.push(x);
+    const tipo = rnd() < 0.6 ? 'helo' : 'jet';
+    const z = SPAWN_Z * (0.45 + rnd() * 0.55);
+    obstacles.push({ type: tipo, x, y: spawnY(tipo), z, ...hpOf(tipo), ...mov(tipo, x), done: false, ph: rnd() * 6.283, escape: true });
   }
 }
 

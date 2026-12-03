@@ -945,7 +945,19 @@ export function flightSystem(dt, deps) {
     // (3/12, RADAR_DART.TOPE): ademas del techo de objetos, un tope de Sea Dart del radar vivos a la vez
     const darts = missiles.filter(m => m.tipo === 'dart' && !m.done).length;
     const room = Math.max(0, Math.min(48 - missiles.length, RADAR_DART.TOPE - darts));
-    for (let i = 0; i < Math.min(n, room); i++) {
+    // LOS MODOS SUELTOS (3/12, el autor: "perfecto que como mucho salgan de a pares; esta bien que aumenten segun el tiempo
+    // por encima del radar y las alarmas, en cantidades, pero que no vengan tan ordenaditos, que sea mas real"): de a DOS
+    // como mucho por tanda —la cantidad sube por la cadencia y el tope de vivos—, y cada uno con su carril, su distancia
+    // y su encendido al azar, sin abanico parejo
+    const suelto = !!cfg.siembraSuelta;
+    const nT = suelto ? Math.min(n, RADAR_DART.PAR) : n;
+    for (let i = 0; i < Math.min(nT, room); i++) {
+      if (suelto) {
+        const lado = i === 0 ? (Math.random() < 0.5 ? -1 : 1) : -Math.sign(missiles[missiles.length - 1].x - plane.x || 1);
+        const spread = lado * (4 + Math.random() * 20), av = RADAR_DART.AVISO + Math.random() * RADAR_DART.AZAR;
+        missiles.push({ tipo: 'dart', x: plane.x + spread, y: plane.y + 2 + Math.random() * 6, z: 210 + Math.random() * 60, done: false, aviso: av, avisoT: av });
+        continue;
+      }
       // se abren en abanico: con varios misiles a la vez, salir del carril no alcanza
       const spread = n === 1 ? (Math.random() * 24 - 12) : (i / (n - 1) - 0.5) * (18 + n * 7);
       // el del RADAR es el SEA DART (28/9): el de largo alcance, el que castiga subir

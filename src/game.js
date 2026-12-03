@@ -129,7 +129,7 @@ import { drawRotuloVuelo, drawRotuloSobrecarga, ROTULO, ROTULO_T, ROTULO_NOMBRE,
 import { tarjetaPiloto, TARJETA_LADO, tarjetaLugar, NUMEROS } from './render/hud.js';
 import { PILOTOS_AVION } from './data/pilotos_avion.js';
 import { PULSO } from './data/pulso.js';
-import { spawnSystem, sembrarAmenaza, modoGigante, pedirOlaGigante, sembrarPractica } from './systems/spawn.js';
+import { spawnSystem, sembrarAmenaza, modoGigante, pedirOlaGigante, sembrarPractica, sembrarEscape } from './systems/spawn.js';
 import { collisionSystem } from './systems/collision.js';
 import * as caza from './systems/caza.js';
 import * as persec from './systems/persec.js';
@@ -507,11 +507,20 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       // …y LOS BIDONES: solo si este avion no puede llamar a la Chancha, y solo sobre tierra (spawn.js)
       cfg.bidonSolo = chanchaViva() ? 'nunca' : 'tierra';
       cfg.siembraSuelta = true;   // (3/12: formaciones, pocas fragatas chicas y la tierra poblada — systems/spawn.js)
+      cfg.raleo = gameMode === 'cycle' ? 0.35 : 0;   // (3/12: el ciclo todo mar siembra en todo el tramo — ver spawn.js)
+      // (3/12, el autor: en CICLO "estan en FILA… injugable" y en PATRIA "fila de helicopteros con un hueco, ¿que tan real es
+      // eso? es ridiculo"): las FORMACIONES quedan apagadas en los dos modos (el codigo sigue en spawn.js, sin uso)
+      cfg.formaciones = false;
       // LA OLA DEL CICLO (PLAN_ROGUELIKE_SUELTOS §4): la presion no sube pareja — es baja al dejar un objetivo
       // (el escape, con las alarmas bajando) y crece a medida que te acercas al siguiente, hasta el ataque
       const uO = Math.max(0, Math.min(1, run.dist / Math.max(1, objectiveDist)));
       // (EL NEPTUNE: el blanco ya esta ubicado — la primera parte de la aproximacion es mas tranquila)
-      const ola = gameMode === 'cycle' && objectiveDist > 0 ? (run.neptune ? 0.5 + 0.75 * uO * uO : 0.65 + 0.6 * uO) : 1;
+      // (3/12, el autor: "al inicio del escape varios enemigos dispersos… y luego reducir la cantidad a medida que se escapa"):
+      // en el tramo encadenado (`run.escapeCiclo`), del ESCAPE_CICLO.ALTO al salir, bajando hasta el BAJO en la primera
+      // parte del tramo; despues vuelve a crecer hacia el buque siguiente como siempre
+      const E = ESCAPE_CICLO, uE = Math.min(1, uO / E.HASTA);
+      const olaBase = run.neptune ? 0.5 + 0.75 * uO * uO : 0.65 + 0.6 * uO;
+      const ola = gameMode === 'cycle' && objectiveDist > 0 ? (run.escapeCiclo && uO < E.HASTA ? E.ALTO + (E.BAJO - E.ALTO) * uE : olaBase) : 1;
       // EL DIRECTOR (22/11, systems/director.js): corre la presion segun como te va — aprieta si venis sobrado, da un
       // respiro si te estan matando. Solo volando (en el despegue no mira); OPCIONES lo apaga (`cfg.director`)
       const dirK = cfg.director && S.state === 'play' && !islas.enPasillo() ? director.paso(dt || 0, { integ: run.integ, roza: run.scrapeVib > 0.6 }) : 1;
@@ -524,7 +533,9 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     function cargaSuelta() {
       const k = PLANES[selPlane] && PLANES[selPlane].key, tq = pichon.includes('tanques');
       if (k === 'herc') return 'herc_250';
-      if (k === 'supere' && pichon.includes('exocet')) return 'exocet';
+      // (3/12, el autor: jugo el CICLO con el Super Etendard y "nunca aparecio la zona para activar radar" — sin la carta salia
+      // con bomba): en el CICLO lo lleva SIEMPRE; la carta queda para POR LA PATRIA
+      if (k === 'supere' && (gameMode === 'cycle' || pichon.includes('exocet'))) return 'exocet';
       if (k === 'dagger' && tq) return 'india';
       return tq ? 'tanques_bomba' : 'bomba';
     }
@@ -533,7 +544,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       reparar: run.integ < 100,
       amigo: run.lives + (run.enBase || []).length < run.squad,
       tallerLiv: hayFallas(2), tallerPes: hayTotal(), vuelta: (run.enBase || []).length > 0,
-      ciclo: gameMode === 'cycle',
+      ciclo: gameMode === 'cycle', noCiclo: gameMode !== 'cycle',
     } });
     /** ¿ES UN MOMENTO SEGURO para pausar y abrir el banco? "La oferta no aparece en medio de una esquivada"
      *  (PLAN_ROGUELIKE_SUELTOS §2.3): nada guiado viniendo, nada sin resolver adelante y cerca, sin pirueta
@@ -5280,7 +5291,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     let fogWarned = false;   // el aviso de entrada al banco sale UNA vez por banco
     function reset() {
       guia = null; guiaHecha = false;   // (el Learjet guia vuelve a entrar en cada salida)
-      run.bengalaHumo = false; run.naftaVuelta = null;   // (la bengala del humo y la nafta de la vuelta: solo de la busqueda)
+      run.escapeCiclo = false; run.bengalaHumo = false; run.naftaVuelta = null;   // (escapeCiclo: lo prende siguienteBlanco, 3/12) (la bengala del humo y la nafta de la vuelta: solo de la busqueda)
       // POSICION INFORMADA SOLO EN EL NEPTUNE (29/11, el autor: "el icono de posicion informada aparecio en la mision del
       // Super Etendard y tapa y choca con los otros controles"): `informeFinT` sobrevivia a la corrida — informada a los
       // 500 s, la mision siguiente arranca con run.t en 0 y `run.t - informeFinT < 2` daba true hasta los 502 s
@@ -5320,7 +5331,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       if (gigNivel) pedirOlaGigante();
       if (!suelto() && cfgPersec && gameMode === 'persec') { Object.assign(cfg, cfgPersec); cfgPersec = null; applyCfg(); }
       cfg.pintaSuelto = suelto() ? 'cap' : null;
-      if (!suelto()) { cfg.detCargaS = null; cfg.bidonSolo = null; cfg.siembraSuelta = null; }   // (los pone aplicarPresion, solo en los modos sueltos)
+      if (!suelto()) { cfg.detCargaS = null; cfg.bidonSolo = null; cfg.siembraSuelta = null; cfg.formaciones = null; cfg.raleo = 0; }   // (los pone aplicarPresion, solo en los modos sueltos)
       // EL TUTORIAL SE PUEDE ESCAPAR (27/11, el autor: "el escape, al menos en el tutorial, es MUY dificil: MUCHOS MISILES,
       // MUCHOS HELICOPTEROS"): el radar tarda 2,2 veces mas en cargar (la oleada llega la mitad de seguido) y cada oleada es UN misil (systems/flight.js)
       if (libro && libro.tut) { cfg.detCargaS = 1.4 * 2.2; cfg.oleadaMax = 1; cfg.turboGastoX = 3; } else cfg.oleadaMax = cfg.turboGastoX = null;   // (28/11: en el tutorial la poscombustion gasta el triple — flight.js)
@@ -6105,6 +6116,9 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     /** CICLO DE MUERTE (16/10): el blanco cayo y ya hay otro. Sin recuento ni briefing: otro buque al
      *  azar, otro mundo al azar, y el pasillo sigue EN VUELO. Lo que se lleva la corrida: el puntaje, las
      *  vidas, las estrellas y los km (la rampa los cuenta todos). */
+    /** EL ESCAPE (3/12): la presion al salir de un buque (ALTO), hasta donde baja (BAJO) y en que parte del tramo (HASTA);
+     *  N: cuantos de la escolta salen a buscarte apenas lo dejas atras, dispersos (spawn.js `sembrarEscape`). */
+    const ESCAPE_CICLO = { ALTO: 1.35, BAJO: 0.6, HASTA: 0.35, N: [3, 5] };
     function siguienteBlanco(errado = false) {
       const lleva = { score: run.score, lives: run.lives, squad: run.squad, est: run.estrellas,
         km: kmPrevios + Math.max(0, run.dist) / 1000, gratis: run.chanchaGratis || 0,
@@ -6115,6 +6129,8 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       randomMission();
       encadena = true; reset(); setRunObjective(true); encadena = false;
       run.chanchaGratis = lleva.gratis;
+      run.escapeCiclo = true;
+      sembrarEscape(ESCAPE_CICLO.N[0] + Math.floor(Math.random() * (ESCAPE_CICLO.N[1] - ESCAPE_CICLO.N[0] + 1)));
       if (!errado) bancoPend++;   // EL OBJETIVO VENCIDO PAGA UNA CARTA (PLAN_ROGUELIKE_SUELTOS §4) — el errado no
       if (errado) caza.despejar();   // (al errar, los Harriers que te seguian pasaron el buque con vos: no siguen)
       startCiclo = start; cfg.start = 'air'; resetPlane();

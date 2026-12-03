@@ -66,7 +66,7 @@ export const CARTAS = [
   { id: 'soporte2', grupo: 'armas', name: 'SOPORTE MULTIPLE II', tecla: 'Z / L1', requiere: 'soporte1',
     desc: '+1 {bomba}. Suma peso',
     quote: '¿Otra má? Esto no lo levanta ni Ala, m\'hijo.' },
-  { id: 'exocet', grupo: 'armas', name: 'EXOCET AM39', tecla: 'Z / L1', solo: ['supere'],
+  { id: 'exocet', grupo: 'armas', name: 'EXOCET AM39', tecla: 'Z / L1', solo: ['supere'], pide: 'noCiclo',   // (en el CICLO ya lo trae: 3/12)
     rota: 'Tu avión no cuenta con sistemas electrónicos para llevar un Exocet',
     desc: '{misil} antibuque, de lejos',
     quote: 'Uno solo. No lo pierdas.' },
