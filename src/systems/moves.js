@@ -9,7 +9,7 @@
 // pirueta con camino propio, y esa excepcion dejaba a la primera fila del menu MANIOBRAS sin las
 // otras dos presentaciones. Todas comparten el cooldown (run.rollCd): no se encadenan sin pagar.
 
-import { plane, cfg, S } from '../core/state.js';
+import { plane, cfg, S, stats } from '../core/state.js';
 import { run } from '../core/run.js';
 import { geoActiva, geoPorPunto, esTierraEn } from '../core/geografia.js';   // G1: agua o tierra, por punto
 import { parts } from '../core/world.js';
@@ -19,7 +19,7 @@ import { P } from '../data/palette.js';
 import { PZ, W, H } from '../render/ctx.js';
 import { FLY_X, FUEL_PIRUETA, SALTO, COBRA, DERRAPE, MORTAL, COBRA_INV, POPUP, QUIEBRE, JINK, PIQUE, ALTO, CIELO } from '../data/tuning.js';
 import { MOVES } from '../data/moves.js';
-import { tx } from '../core/i18n.js';
+import { tx, T } from '../core/i18n.js';
 
 const MV_CD = 1.15;          // cooldown compartido con el tonel (mismo valor que startRoll)
 const STEER_F = 0.55;        // autoridad del eje libre durante la maniobra (media palanca)
@@ -72,8 +72,11 @@ export function startMove(id, dir, tgt, act) {
   // feedback de entrada: nombre de la maniobra sobre el velocimetro + rafaga de aire. Es del
   // JUGADOR: el rotulo y el sonido dicen "vos hiciste esto". Un actor los apaga (`act.mudo`) o la
   // escena se llenaria de carteles anunciando piruetas que no hizo nadie.
+  // (2/12, feedback de Mario: "nombres de piruetas en pantalla cuando las haces bien"): el NOMBRE sale al TERMINARLA (abajo,
+  // en el fin), y si en el medio esquivaste algo —misil, balas: stats.dodges— dice ¡ESQUIVADO! al lado
+  E.mvMudo = !!(act && act.mudo);
+  if (B === plane) run.mvDodge0 = stats.dodges || 0;
   if (!(act && act.mudo)) {
-    popup(W / 2, H - 30, tx(M.name), P.accent);
     sfxOne('waveFly');
     beep(430, 0.14, 'triangle', 0.05, 820);
   }
@@ -647,6 +650,10 @@ export function movesSystem(dt, inp, act) {
     E.mvVert = 0; E.mvVertG = 0;
     if (B === plane) run.derrapeAgua = 0;
     B.pitch = Math.max(-1, Math.min(1, B.pitch));
+    if (B === plane && !E.mvMudo) {
+      const salvo = (stats.dodges || 0) > (run.mvDodge0 || 0);
+      popup(W / 2, H - 30, tx(M.name) + (salvo ? ' · ' + T('esquivo') : ''), salvo ? '#7dff9a' : P.accent, salvo);
+    }
   }
 }
 

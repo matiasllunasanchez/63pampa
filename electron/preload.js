@@ -16,6 +16,11 @@ contextBridge.exposeInMainWorld('RASANTE_TODO', process.argv.includes('--rasante
 // OPCIONES -> PANTALLA (src/game.js): pantalla completa o ventana. Lo aplica electron/main.js.
 contextBridge.exposeInMainWorld('rasanteVentana', {
   pantallaCompleta: v => ipcRenderer.send('pantalla-completa', !!v),
+  // (2/12) completa / ventana / sinbordes: devuelve true si se aplica al reiniciar
+  modo: m => ipcRenderer.sendSync('pantalla-modo', String(m)),
+  tamano: (w, h) => ipcRenderer.send('ventana-tamano', w, h),
+  vsync: on => ipcRenderer.send('pantalla-vsync', !!on),
+  vsyncGuardado: process.argv.includes('--rasante-novsync') ? false : true,
   salir: () => ipcRenderer.send('salir'),   // SALIR del menu: cierra la app entera (electron/main.js)
 });
 // LOS TEMAS DE music/original, como estan en la carpeta (electron/main.js; los usa systems/audio.js)

@@ -50,7 +50,10 @@ export function reiniciar() {
   for (const o of [...T.piezas, ...T.buques]) fuera(o);
   for (const x of [...T.soldados, ...T.pac]) for (const o of x.__gs || []) fuera(o);
   for (const x of T.soldados) for (const g of Object.values(x.__p || {})) if (g && g.parent) g.parent.remove(g);   // (30/11: hay partes en null — reiniciar las islas por segunda vez se cortaba aca)
-  for (const o of [...T.trincheras, ...T.banderas]) fuera(o);
+  // (3/12, la fuga: las trincheras y las banderas arman su malla PROPIA en cada teatro — sacarlas de la escena no
+  // devuelve sus buffers a la placa; se liberan aca. La textura de la bandera es compartida (teatro3d.js TEX): esa queda)
+  const liberar = o => { if (o && o.__g) o.__g.traverse(m => { if (m.geometry) m.geometry.dispose(); if (m.material) m.material.dispose(); }); };
+  for (const o of [...T.trincheras, ...T.banderas]) { fuera(o); liberar(o); }
   T.trincheras.length = T.banderas.length = 0;
   harriers.reiniciar();
   T.armado = false; T.piezas.length = T.buques.length = T.pac.length = T.soldados.length = T.radares.length = 0; T.t = 0; T.bases = [];
@@ -167,9 +170,10 @@ export function armar() {
     T.banderas.push({ b, x: b.x, z: b.z, g: 0, bando: b.bando, fase: rnd() * 6.283 });
   }
   for (const r of RADARES) {
-    if (r.buque) { const b = T.buques.find(q => q.n === r.buque); if (b) T.radares.push({ ...r, b }); continue; }
+    // (los radios, al mapa achicado: mundo.ESCALA, 2/12)
+    if (r.buque) { const b = T.buques.find(q => q.n === r.buque); if (b) T.radares.push({ ...r, r: r.r * mundo.ESCALA, b }); continue; }
     const [x, z] = mundo.lonLatLocal(r.lon, r.lat);
-    T.radares.push({ ...r, x, z });
+    T.radares.push({ ...r, r: r.r * mundo.ESCALA, x, z });
   }
   for (const c of PAC) {
     const [x, z] = mundo.lonLatLocal(c.lon, c.lat);

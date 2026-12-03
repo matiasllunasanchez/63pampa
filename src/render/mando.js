@@ -28,7 +28,7 @@ const PAD = [
   { k: 'cruz', x: 30, y: 92, ac: ['Secund', 'Chancha', 'Eyecta'] },
   { k: 'menu', t: 'START', x: 160, y: 40, ac: ['Pause'], centro: true },
   { k: 'gat', t: 'RT', x: 232, y: 40, ac: ['Boost'] },
-  { k: 'bum', t: 'RB', x: 232, y: 51, ac: [] },   // (28/11: RB sin uso por ahora)
+  { k: 'bum', t: 'RB', x: 232, y: 51, ac: ['Rasante'] },   // (2/12: RB = el toque del rasante)
   { k: 'cara', t: 'Y', c: '#f2c230', x: 232, y: 62, ac: ['Radar'] },
   { k: 'cara', t: 'B', c: '#e8463a', x: 232, y: 71, ac: ['Chapitas'] },
   { k: 'cara', t: 'X', c: '#3a8ee8', x: 232, y: 80, ac: ['Msl'] },
@@ -41,7 +41,7 @@ const CLARO = '#dfe4e6', SOMBRA = '#a9b2b6', LINEA = '#1c2226';
 const TECLAS = [
   // (22/11, el autor: "la mano izquierda sobre WASD y la derecha sobre las flechitas, para generar lo mismo que los
   // sticks; todo el resto alrededor"): el teclado es un joystick — ver KEYMAP_LIBRE en core/input.js
-  { t: 'ESC', c: 0, f: 0, ac: 'Pause' }, { t: '1', c: 1, f: 0, ac: 'Secund' }, { t: '3', c: 3, f: 0, ac: 'Chancha' },
+  { t: 'ESC', c: 0, f: 0, ac: 'Pause' }, { t: '1', c: 1, f: 0, ac: 'Secund' }, { t: '3', c: 3, f: 0, ac: 'Chancha' }, { t: '5', c: 5, f: 0, ac: 'Rasante' },
   { t: 'Q', c: 1, f: 1, ac: 'Msl' }, { t: 'W', c: 2, f: 1, ac: 'Gas' }, { t: 'E', c: 3, f: 1, ac: 'Tempo' }, { t: 'R', c: 4, f: 1, ac: 'Chapitas' },
   { t: 'A', c: 1.3, f: 2, ac: 'Fly' }, { t: 'S', c: 2.3, f: 2, ac: 'Dive' }, { t: 'D', c: 3.3, f: 2, ac: 'Fly' }, { t: 'F', c: 4.3, f: 2, ac: 'Radar' },
   { t: 'SHIFT', c: 0, f: 3, w: 1.8, ac: 'Mant' }, { t: 'ESPACIO', c: 2.6, f: 4, w: 4.2, ac: 'Gun' },
@@ -377,7 +377,7 @@ function dibujarTeclado(t) {
 // viene y el reloj naranja de abajo. Es un dibujo: no lee el estado del juego, se anima solo con `t`.
 const RAS_AZUL = '#5ab4ff', SURCO = '#2e3c45';
 // `oy`: cuanto se corre hacia abajo (la caja del dialogo cuelga del techo cuando el foco esta en el tablero)
-export function drawDemoRasante({ t = 0, a = 1, y0 = 24, pad = true, foco = 0, atras = null }) {
+export function drawDemoRasante({ t = 0, a = 1, y0 = 24, pad = true, foco = 0, atras = null, toque = null }) {
   // (27/11, el autor: "mejora esta forma de mostrarlo, tiene que ser mas intuitivo y no pisarse"): TRES PASOS en fila,
   // numerados y con flechas, en una franja de 56 de alto que game.js ubica entre la caja del dialogo y el tablero (`y0`).
   // (…"en este momento debe hacer foco en el paso 1, el resto con baja opacidad; cuando habla el Turco desbloquear la parte
@@ -434,22 +434,13 @@ export function drawDemoRasante({ t = 0, a = 1, y0 = 24, pad = true, foco = 0, a
     ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(ax - 3, yB - 10); ctx.lineTo(ax + 3, yB - 10); ctx.lineTo(ax, yB - 6); ctx.closePath(); ctx.fill();
     ctx.beginPath(); ctx.arc(ax, yB + 6.5, 1.2, 0, Math.PI * 2); ctx.fill();
   }
-  // EL BOTON DE GAS: el stick IZQUIERDO (L) que sube con la aguja en el azul; con teclado, la W
+  // EL TOQUE (2/12, el autor: el boton del rasante deja de ser SUBIR): R1/RB en el mando, el 5 en el teclado — el glifo real
+  // (`toque`, armado por game.js con la tabla de CONTROLES), que se ilumina con la aguja en el azul
   {
-    const sx = xs[1] + CW - 6, sy = yC + 4, sube = enAzul ? -3 : 0;
-    if (pad) {
-      ctx.strokeStyle = enAzul ? '#ffffff' : '#5d6a71'; ctx.lineWidth = 0.8;
-      ctx.beginPath(); ctx.arc(sx, sy, 5, 0, Math.PI * 2); ctx.stroke(); ctx.lineWidth = 1;
-      ctx.fillStyle = enAzul ? P.accent : '#8a969c'; ctx.beginPath(); ctx.arc(sx, sy + sube, 2.6, 0, Math.PI * 2); ctx.fill();
-      ctx.textAlign = 'center'; ctx.font = 'bold 3.6px monospace'; ctx.fillStyle = enAzul ? '#14100a' : '#e8eef0';
-      ctx.fillText('L', sx, sy + sube + 0.3);
-    } else {
-      ctx.fillStyle = enAzul ? P.accent : '#1b252b'; ctx.fillRect(sx - 4.5, sy - 4.5, 9, 9);
-      ctx.strokeStyle = enAzul ? '#ffe0a0' : '#5d6a71'; ctx.lineWidth = 0.6; ctx.strokeRect(sx - 4.2, sy - 4.2, 8.4, 8.4); ctx.lineWidth = 1;
-      ctx.textAlign = 'center'; ctx.font = 'bold 5px monospace'; ctx.fillStyle = enAzul ? '#14100a' : '#e8eef0'; ctx.fillText('W', sx, sy + 0.4);
-    }
+    const sx = xs[1] + CW - 6, sy = yC + 4, h = 8;
+    if (toque) { const wg = glifos.medir(toque, h); glifos.dibujar(toque, sx - wg / 2, sy - h / 2, h, t, enAzul ? P.accent : '#8a969c'); }
     ctx.textAlign = 'right'; ctx.font = 'bold 5px monospace'; ctx.fillStyle = enAzul ? P.accent : '#5d6a71';
-    ctx.fillText('▲ ' + T('demoRasAhora'), sx - 8, sy);
+    ctx.fillText(T('demoRasAhora'), sx - 10, sy);
   }
   nota(2, T('demoRas2n'), '#c9d3d7');
   // 3 · LA PALABRA: una letra por acierto

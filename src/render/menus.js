@@ -852,11 +852,12 @@ export const CAMP_ROWS = { y0: 96, rh: 37, headH: 22 };   // 37: aire entre resa
 // texto de cada fila segun su id (los nombres de campaña son PROPIOS y no se traducen)
 function campText(r) {
   if (r.back) return { name: T('menuBack'), desc: T(r.sub ? 'campAtrasDesc' : 'menuBackDesc') };
-  // UNA ETAPA DEL TUTORIAL (data/tutorial.js): ETAPA n · nombre; la marcada dice que se aprende. SIN tilde de
-  // HECHA (18/11, el autor). La que todavia no se abrio dice que hay que terminar la anterior.
+  // UNA ETAPA DEL TUTORIAL (data/tutorial.js): ETAPA n · nombre; la marcada dice que se aprende. (Sin tilde de HECHA
+  // desde el 18/11; vuelve el 2/12, en verde.) La que todavia no se abrio dice que hay que terminar la anterior.
   if (r.id === 'tut') {
     const m = TUTORIAL_ETAPAS[r.k];
-    return { name: T('tutEtapa', { n: m.etapa }) + '  ·  ' + tx(m.name),
+    // (2/12, el autor: "marcar con un check cada tutorial finalizado… check verde y titulo verde"): `hecha`
+    return { name: T('tutEtapa', { n: m.etapa }) + '  ·  ' + tx(m.name), hecha: !!r.hecha,
       desc: r.disabled ? T('tutCerrada') : (getLang() === 'en' ? m.desc.en : m.desc.es), compacta: true };
   }
   // LAS DOS PUERTAS de HISTORIA (16/10): cada una dice que hay adentro
@@ -993,7 +994,9 @@ function drawRowMenu(w, titleKey, textOfBase, geo) {
     // el gris dice "no vas a poder entrar" (confirmar da el beep grave).
     // ATRAS usa los colores de SALIR del menu principal: las dos son la puerta de salida de su
     // pantalla, y que se pinten igual es lo que las hace reconocibles sin leerlas.
-    const col = r.disabled ? '#5a666c' : r.back ? (on ? P.warn : '#7d6a63') : on ? P.accent : P.body;
+    // (2/12) la etapa del tutorial terminada: VERDE, marcada o no
+    const VERDE_HECHA = '#7fd46a';
+    const col = r.disabled ? '#5a666c' : r.back ? (on ? P.warn : '#7d6a63') : t.hecha ? VERDE_HECHA : on ? P.accent : P.body;
     const extra = on && t.mas ? masAlto(t.mas) : 0;
     // la compacta: el resalte mide lo que la fila mide AHORA (crece con el despliegue)
     const hFila = t.compacta ? alto(i) : rh;
@@ -1012,6 +1015,13 @@ function drawRowMenu(w, titleKey, textOfBase, geo) {
     ctx.textAlign = 'left';
     ctx.fillStyle = col; ctx.font = menuFont(12);
     ctx.fillText(t.name, x, y);
+    // EL CHECK de la etapa terminada (2/12): un tilde verde dibujado al lado del nombre
+    if (t.hecha) {
+      const cx = x + ctx.measureText(t.name).width + 7, cy = y - 4;
+      ctx.strokeStyle = VERDE_HECHA; ctx.lineWidth = 2; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + 3, cy + 3); ctx.lineTo(cx + 9, cy - 5); ctx.stroke();
+      ctx.lineCap = 'butt';
+    }
     // LA MARCA CHICA al lado del nombre (17/11, el autor: las salidas en gris del libro dicen PROXIMAMENTE)
     if (t.marca) {
       const wn = ctx.measureText(t.name).width;

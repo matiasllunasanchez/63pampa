@@ -102,6 +102,11 @@ const MARGEN = 16;   // el aire que el body deja arriba y abajo del stage, en px
 // en la PANTALLA del gabinete, y esa la sabe render/ambiente.js. Devuelve { w, h } en px CSS, o
 // null para volver a la ventana. Es un enganche y no un import porque ambiente.js importa de aca.
 let areaJuego = null;
+// LA ESCALA (2/12, feedback de Mario: "casi cualquier juego tiene selector de resolucion"): la grilla interna no cambia
+// (480x270 / 960x540); lo que se elige es como se estira. 'entera' = pixel perfecto (lo de siempre, con margenes si no
+// da justo); 'llenar' = fraccionaria, ocupa todo lo que entra sin deformar
+let escalaModo = 'llenar';   // (2/12, autor) LLENAR de fabrica
+export function setEscalaModo(m) { escalaModo = m === 'llenar' ? 'llenar' : 'entera'; ajustarEscala(); }
 export function setAreaJuego(fn) { areaJuego = fn; ajustarEscala(); }
 
 export function ajustarEscala() {
@@ -139,6 +144,11 @@ export function ajustarEscala() {
   const dispH = Math.max(0, window.innerHeight - alrededor) * dpr;
   // (sin aire, un 3 % de tolerancia: una pantalla que le da al juego 1077 de alto en vez de 1080 igual va a x2,
   // y se pierden un par de pixeles del borde —el cuerpo recorta y centra— en vez de la mitad de la pantalla)
+  if (escalaModo === 'llenar') {
+    const kf = Math.min(dispW / cv.width, dispH / cv.height);
+    stage.style.width = (cv.width * kf / dpr) + 'px'; stage.style.maxWidth = 'none';
+    return;
+  }
   const k = Math.floor(Math.min(dispW / cv.width, dispH / cv.height) + (sinAire ? 0.03 : 0));
   const ancho = cv.width * k / dpr;                    // lo que mediria con factor entero, en px CSS
 

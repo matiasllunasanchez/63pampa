@@ -313,7 +313,9 @@ function spawn() {
   // ahora unidades de tierra (decision del autor). Se pregunta por el suelo DONDE NACE, no donde
   // esta el avion: lo que nace a SPAWN_Z es lo que va a estar ahi cuando llegues. Volver sin
   // sembrar deja el sorteo vacio, y `favor`/`solo` ya saben que hacer con un sorteo vacio.
-  if (geoActiva() && sueloEn(run.dist + SPAWN_Z) !== 'sea') { geo.sinSiembra++; return; }
+  // (…SALVO EN LOS MODOS SUELTOS desde el 3/12 — `cfg.siembraSuelta`, el autor: "por la patria deberia tener mas parte de
+  // tierra": la tierra y la costa se pueblan con lo que ya existia — antiaereos, camiones, radares, depositos, carpas)
+  if (geoActiva() && sueloEn(run.dist + SPAWN_Z) !== 'sea') { if (cfg.siembraSuelta) siembraTierra(); else geo.sinSiembra++; return; }
   // ...Y SOBRE UNA ISLA TAMPOCO (G4), ni pegado a ella: la isla es mar de base (el raster la rodea
   // de agua), asi que la pregunta de arriba la deja pasar. El margen es lo que mide una fragata:
   // nacida en el agua al pie, la proa le quedaria clavada en la playa. El canal de una isla parcial
@@ -479,6 +481,17 @@ function spawn() {
   // mar quedaria vacio. Se le saca 6 puntos a la fragata y se los reparte a las AERONAVES
   // (helo 10→13, jet 8→11): la amenaza del mar se muda del palo al cielo, que es donde ahora
   // estan las capas (ver SPAWN_Y en data/tuning.js).
+  // LOS MODOS SUELTOS (3/12, el autor: "los buques chicos son horribles… pongamos muchos menos" y "la forma de aparecer
+  // enemigos no tiene una estructura esquivable o destructible"): la fragata chica baja a SUELTOS.FRAGATA y una parte del
+  // sorteo sale como FORMACION — un grupo armado con su hueco o su blanco (ver `formacion`)
+  if (cfg.siembraSuelta) {
+    if (pausaForma > 0) { pausaForma--; return; }   // (entre grupos queda aire)
+    if (r < SUELTOS.FORMA) { formacion(); return; }
+    if (r < SUELTOS.FORMA + SUELTOS.FRAGATA) { obstacles.push({ type: 'mast', x: lane, h: SHIP_H, z: SPAWN_Z, ...mov('mast'), done: false, ph }); return; }
+    // el resto, repartido como el sorteo de siempre sin la fragata (aves, globos, helicopteros, cazas, bidon)
+    const q = 0.28 + (r - SUELTOS.FORMA - SUELTOS.FRAGATA) / (1 - SUELTOS.FORMA - SUELTOS.FRAGATA) * 0.72;
+    return marSinFragata(q, lane, ph, bidones);
+  }
   if (r < 0.28) obstacles.push({ type: 'mast', x: lane, h: SHIP_H, z: SPAWN_Z, ...mov('mast'), done: false, ph });
   else if (r < 0.42) obstacles.push({ type: 'birds', x: lane, y: spawnY('birds'), z: SPAWN_Z, ...rumboAve(), white: rnd() < 0.5, done: false, ph });
   else if (r < 0.54) obstacles.push({ type: 'balloon', x: lane, y: spawnY('balloon'), z: SPAWN_Z, ...hpOf('balloon'), ...mov('balloon', lane), done: false, ph });
@@ -486,6 +499,74 @@ function spawn() {
   else if (r < 0.78) obstacles.push({ type: 'jet', x: lane, y: spawnY('jet'), z: SPAWN_Z, ...hpOf('jet'), ...mov('jet', lane), done: false, ph });
   else if (bidones && bidonEn(lane)) obstacles.push(bidonEn(lane));
   else obstacles.push({ type: 'balloon', x: lane, y: spawnY('balloon'), z: SPAWN_Z, ...hpOf('balloon'), ...mov('balloon', lane), done: false, ph });
+}
+
+// ---------- LOS MODOS SUELTOS: FORMACIONES Y TIERRA (3/12, docs/proyecto/PLAN_PATRIA_CICLO.md) ----------
+/** FORMA: la parte del sorteo de mar que sale como grupo · FRAGATA: la fragata chica (era 0.28) ·
+ *  PAUSA: cuantos turnos del sembrador quedan vacios despues de un grupo (el aire entre grupos). */
+const SUELTOS = { FORMA: 0.3, FRAGATA: 0.05, PAUSA: 2 };
+let pausaForma = 0;
+/** El sorteo de mar de siempre, desde la segunda franja (`q` en [0.28, 1)): lo que no es fragata. */
+function marSinFragata(q, lane, ph, bidones) {
+  if (q < 0.42) obstacles.push({ type: 'birds', x: lane, y: spawnY('birds'), z: SPAWN_Z, ...rumboAve(), white: rnd() < 0.5, done: false, ph });
+  else if (q < 0.54) obstacles.push({ type: 'balloon', x: lane, y: spawnY('balloon'), z: SPAWN_Z, ...hpOf('balloon'), ...mov('balloon', lane), done: false, ph });
+  else if (q < 0.67) obstacles.push({ type: 'helo', x: lane, y: spawnY('helo'), z: SPAWN_Z, ...hpOf('helo'), ...mov('helo', lane), done: false, ph });
+  else if (q < 0.78) obstacles.push({ type: 'jet', x: lane, y: spawnY('jet'), z: SPAWN_Z, ...hpOf('jet'), ...mov('jet', lane), done: false, ph });
+  else if (bidones && bidonEn(lane)) obstacles.push(bidonEn(lane));
+  else obstacles.push({ type: 'balloon', x: lane, y: spawnY('balloon'), z: SPAWN_Z, ...hpOf('balloon'), ...mov('balloon', lane), done: false, ph });
+}
+/** UNA FORMACION: un grupo que se lee de lejos, con por donde pasar y algo que vale romper. Quietos (sin `mov`): la
+ *  forma ES la lectura — si cada uno se paseara, el hueco se cerraria solo.
+ *    fila      cinco helicopteros a lo ancho, a la misma altura, con UN hueco
+ *    tijera    dos cazas que entran cruzados desde los costados, a dos alturas
+ *    pared     globos de barrera a lo ancho, con un hueco (los globos se rompen de un tiro: abrir otro hueco vale)
+ *    escalera  helicopteros en diagonal, cada uno mas alto: se pasa por abajo de uno o por arriba del otro */
+function formacion() {
+  pausaForma = SUELTOS.PAUSA;
+  const ph = rnd() * 6, k = rnd();
+  const X = [-28, -14, 0, 14, 28];
+  const hueco = (rnd() * X.length) | 0;
+  if (k < 0.32) {
+    const y = spawnY('helo');
+    X.forEach((x, i) => { if (i !== hueco) obstacles.push({ type: 'helo', x, y, z: SPAWN_Z + i * 4, ...hpOf('helo'), done: false, ph: ph + i, forma: 'fila' }); });
+  } else if (k < 0.55) {
+    const lado = rnd() < 0.5 ? 1 : -1, y0 = spawnY('jet');
+    obstacles.push({ type: 'jet', x: -24 * lado, y: y0, z: SPAWN_Z, ...hpOf('jet'), ...mov('jet', -24 * lado), done: false, ph, forma: 'tijera' });
+    obstacles.push({ type: 'jet', x: 24 * lado, y: y0 + 8, z: SPAWN_Z + 30, ...hpOf('jet'), ...mov('jet', 24 * lado), done: false, ph: ph + 2, forma: 'tijera' });
+  } else if (k < 0.8) {
+    X.forEach((x, i) => { if (i !== hueco) obstacles.push({ type: 'balloon', x, y: spawnY('balloon'), z: SPAWN_Z, ...hpOf('balloon'), done: false, ph: ph + i, forma: 'pared' }); });
+  } else {
+    const dir = rnd() < 0.5 ? 1 : -1, y0 = spawnY('helo');
+    [-24, -8, 8, 24].forEach((x, i) => obstacles.push({ type: 'helo', x: x * dir, y: y0 + i * 5, z: SPAWN_Z + i * 10, ...hpOf('helo'), done: false, ph: ph + i, forma: 'escalera' }));
+  }
+}
+/** LA TIERRA POBLADA (modos sueltos): lo que ya existia para TIERRA y COSTA, plantado donde hay suelo en el carril que
+ *  salio (con geografia la costa puede estar de cualquier lado, asi que se busca la tierra en vez de suponerla a la
+ *  izquierda). Sobre el agua de una costa, lo del mar. El aire se mezcla igual que en tierra. */
+function siembraTierra() {
+  if (pausaForma > 0) { pausaForma--; return; }
+  const wz = run.dist + SPAWN_Z;
+  let x = -SPAWN_X + rnd() * 2 * SPAWN_X;
+  if (!esTierraEn(x, wz)) {
+    let hallado = false;
+    for (const d of [10, -10, 20, -20, 30, -30, 40, -40]) {
+      const x2 = Math.max(-SPAWN_X, Math.min(SPAWN_X, x + d));
+      if (esTierraEn(x2, wz)) { x = x2; hallado = true; break; }
+    }
+    if (!hallado) return;
+  }
+  const r = rnd(), ph = rnd() * 6;
+  if (r < 0.16) obstacles.push({ ...nidoAA(), x, z: SPAWN_Z, done: false, ph });
+  else if (r < 0.28) obstacles.push({ type: 'aatruck', x, h: 4.6, y: 1.9, z: SPAWN_Z, ...hpOf('aatruck'), cd: 1.3 + rnd() * AA_CD, done: false, ph });
+  else if (r < 0.38) obstacles.push({ type: 'radar', x, h: 5, y: 2, z: SPAWN_Z, ...hpOf('radar'), done: false, ph });
+  else if (r < 0.48) { const h = 4.5 + rnd() * 2; obstacles.push({ type: 'depot', x, h, y: h / 2, z: SPAWN_Z, ...hpOf('depot'), done: false, ph }); }
+  else if (r < 0.56) obstacles.push({ type: 'tent', x, h: 3.4, y: 1.4, z: SPAWN_Z, ...hpOf('tent'), done: false, ph });
+  else if (r < 0.62) { const h = 7.5 + rnd() * 4; obstacles.push({ type: 'bldg', x, h, y: h / 2, z: SPAWN_Z, ...hpOf('bldg'), armed: rnd() < 0.6, shots: 2, cd: 0, done: false, ph }); }
+  else if (r < 0.68) obstacles.push({ type: 'tower', x, h: 16 + rnd() * 9, z: SPAWN_Z, ...hpOf('tower'), done: false, ph });
+  else if (r < 0.78) formacion();
+  else if (r < 0.86) obstacles.push({ type: 'helo', x, y: spawnY('helo'), z: SPAWN_Z, ...hpOf('helo'), ...mov('helo', x), done: false, ph });
+  else if (r < 0.93) obstacles.push({ type: 'jet', x, y: spawnY('jet'), z: SPAWN_Z, ...hpOf('jet'), ...mov('jet', x), done: false, ph });
+  else obstacles.push({ type: 'birds', x, y: spawnY('birds'), z: SPAWN_Z, ...rumboAve(), white: rnd() < 0.5, done: false, ph });
 }
 
 /** Avanza los relojes de aparicion y siembra cuando toca.

@@ -11,14 +11,20 @@
 //
 // COORDENADAS: el arena vuela en metros LOCALES. Local = metros absolutos del mapa − `org`, y `org` se
 // fija una sola vez, en el punto de arranque. Asi los numeros que ven three.js y la fisica son chicos
-// (unos pocos km) aunque el mapa mida 310 × 210 km. Ejes: x = este, z = sur, y = arriba, mar en y = 0.
+// (unos pocos km) aunque el mapa mida 310 × 210 km (× ESCALA). Ejes: x = este, z = sur, y = arriba, mar en y = 0.
 //
 // Se carga UNA vez y en segundo plano (workers): `cargar()` devuelve una promesa y `listo()` dice si
 // ya se puede volar. Nada de esto corre si no se entra a las islas.
 import { ISLAS_DEM } from '../../data/islas_dem.js';
 
 export const TILE = 10240, N = 1024, CN = 512;   // periodo (m) y resolucion del relieve fino; resolucion de nubes
-export const MAP_NX = ISLAS_DEM.nx, MAP_NZ = ISLAS_DEM.nz, MAP_CELL = ISLAS_DEM.cell;
+// LAS ISLAS A ESCALA (2/12, el autor: "hacer las islas mas chicas, escala 1/3 o 1/4, porque si no no te da la nafta para
+// recorrer"): el mapa real es 1:1 (medido: Puerto Argentino–Darwin 78,6 km en el juego contra 78,4 reales). ESCALA achica
+// SOLO lo horizontal —cada texel del mapa pasa a medir 125 × ESCALA m— y todo lo que se ubica por lon/lat (bases, pista,
+// buques, radares) cae en el mismo lugar del mapa achicado. Las alturas, los aviones, los buques y las bases siguen en
+// tamaño real (las laderas quedan 1/ESCALA veces mas empinadas). Los radios de radar se achican igual (teatro.js)
+export const ESCALA = 1 / 3;
+export const MAP_NX = ISLAS_DEM.nx, MAP_NZ = ISLAS_DEM.nz, MAP_CELL = ISLAS_DEM.cell * ESCALA;
 export const MAP_W = MAP_NX * MAP_CELL, MAP_D = MAP_NZ * MAP_CELL;
 const SEA_FLOOR_M = -150;
 // EL RELIEVE EXAGERADO (21/11, el autor: "parece muy plano muy PISO"): los cerros de Malvinas son lomas de 125 m por
@@ -56,7 +62,7 @@ export const texturas = () => M.tex;
 export function lonLatAbs(lon, lat) {
   const R = 6371000, d = ISLAS_DEM, DEG = Math.PI / 180;
   const z = (d.lat0 - lat) * DEG * R, x = (lon - d.lon0) * DEG * R * Math.cos(lat * DEG);
-  return [x - d.px0, z - d.pz0];
+  return [(x - d.px0) * ESCALA, (z - d.pz0) * ESCALA];   // (ESCALA, 2/12)
 }
 /** lon/lat → metros LOCALES [x, z]. */
 export function lonLatLocal(lon, lat) { const [x, z] = lonLatAbs(lon, lat); return [x - M.org[0], z - M.org[1]]; }

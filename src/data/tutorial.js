@@ -111,8 +111,9 @@ const ETAPA1 = [
     sigue: [{ usa: ['turbo'], consigna: 'tutC_turbo' }], remate: 'TUT1_TURBO_OK' },
   // (27/11, el autor: "poder rasante y tablero al final"): la pausa guiada sube a los primeros movimientos
   // LA PAUSA GUIADA: el juego abre la pausa en CONTROLES, y para seguir hay que cerrarla
-  { dice: 'TUT1_PAUSA', teclas: ['Pause'], abre: 'movilidad',
-    sigue: [{ cierra: true, consigna: 'tutC_pausa' }], remate: 'TUT1_PAUSA_OK' },
+  // (2/12, feedback de Mario: "quitemos el momento donde se abre la pausa… que mencione que apretando START se ven los
+  // controles, y listo"): ya no abre la pausa ni frena — una linea por radio
+  { dice: 'TUT1_PAUSA' },
   { dice: 'TUT1_PICADA', foco: ['alt'], teclas: ['Dive'],
     sigue: [{ altBajo: 12, consigna: 'tutC_baja' }], remate: 'TUT1_PICADA_OK' },
   // (SIN RADAR en la etapa 1, 18/11: el autor, "el tutorial no tiene que mostrar todo el potencial del juego". El
@@ -168,7 +169,7 @@ const ETAPA1 = [
   // (1/12, el autor: "que es esto de SUBIR y PICADA?"): sin los recuadros de mandos — la lamina ya muestra el stick; la
   // consigna de ARRIBA EN EL AZUL trae el suyo
   { dice: 'TUT2_RASANTE', foco: ['alt'], poderes: true, demo: 'rasante', rasAuto: true,
-    sigue: [{ aguante: true, consigna: 'tutC_perfecto' }, { rasante: true, consigna: 'tutC_activaRas', teclas: ['Gas'] }], remate: 'TUT2_RASANTE_OK' },
+    sigue: [{ aguante: true, consigna: 'tutC_perfecto' }, { rasante: true, consigna: 'tutC_activaRas', teclas: ['Rasante'] }], remate: 'TUT2_RASANTE_OK' },
   // (27/11, el autor: "dice volá rasante para derretir el hielo pero nunca se congeló nada, así que ni lo pongamos en el
   // tutorial"): sin el paso del HIELO — las escenas TUT1_HIELO quedan sin usar
   { dice: 'TUT1_TABLERO', foco: ['vel', 'horizonte', 'alt', 'gas'] },
@@ -184,6 +185,9 @@ const ETAPA1 = [
 
 // LA ETAPA 2 (fase 4): el cañon, sobre el mar (la costa trae el desembarco, con soldados: no es para una practica). El A-4B no lleva misiles aire-aire y la media vuelta es del
 // 3D, asi que no entran (el plan los nombraba): cañon, calor, blancos que se mueven y un Harrier de practica.
+// LOS GLOBOS, ABAJO (2/12): primero hay que bajar de GLOBOS_BAJO m; despues se siembran y el esquive cuenta hasta GLOBOS_ALTO (salen topeados
+// en 14: por encima de eso se pasaban solos). game.js usa GLOBOS_ALTO al contar
+export const GLOBOS_BAJO = 10, GLOBOS_ALTO = 14;
 const ETAPA2 = [
   { dice: 'TUT2_HOLA' },
   // (25/11, el autor: "dice rompe los globos y te permite esquivarlos con el stick izquierdo, eso no va… solo A"): solo el cañon
@@ -220,11 +224,13 @@ const ETAPA2 = [
   // juego para avisar como lanzarlo"): lanzarlo, esquivar globos con el tiempo lento, esperar que la barra se llene
   // sola, y cuando esta llena el juego FRENA y dice como lanzarlo — y otra vez, con globos
   // (26/11: el paso del RASANTE, que prendia los poderes, se mudo a la etapa 1 — ahora los prende este)
-  { dice: 'TUT2_MOMENTUM', poderes: true, teclas: ['Tempo'], llena: ['momentum'], blancos: { tipo: 'balloon', n: 4, linea: true, y: 'avion', paso: 140 },
-    sigue: [{ momentum: true, consigna: 'tutC_momentum' }, { esquiva: 2, consigna: 'tutC_esquivaMom' },
+  // (2/12, feedback de Mario: "si estás muy alto los esquivás sin hacer nada"): primero BAJAR; los globos salen recien abajo
+  // de `bajo` (game.js sembrarBlancos) y el esquive solo cuenta yendo bajo — si subís, la consigna vuelve a pedir bajar (`alto`)
+  { dice: 'TUT2_MOMENTUM', poderes: true, teclas: ['Tempo'], llena: ['momentum'], blancos: { tipo: 'balloon', n: 4, linea: true, y: 'avion', paso: 140, bajo: GLOBOS_ALTO },
+    sigue: [{ altBajo: GLOBOS_BAJO, consigna: 'tutC_baja', teclas: ['Dive'] }, { momentum: true, consigna: 'tutC_momentum' }, { esquiva: 2, alto: GLOBOS_ALTO, consigna: 'tutC_esquivaMom' },
       { momentumLleno: true, consigna: 'tutC_recarga' }] },
-  { dice: 'TUT2_MOMENTUM_LISTO', teclas: ['Tempo'], foco: ['momentum'], blancos: { tipo: 'balloon', n: 4, linea: true, y: 'avion', paso: 140 },
-    sigue: [{ momentum: true, consigna: 'tutC_momentum' }, { esquiva: 2, consigna: 'tutC_esquivaMom' }], remate: 'TUT2_MOMENTUM_OK' },
+  { dice: 'TUT2_MOMENTUM_LISTO', teclas: ['Tempo'], foco: ['momentum'], blancos: { tipo: 'balloon', n: 4, linea: true, y: 'avion', paso: 140, bajo: GLOBOS_ALTO },
+    sigue: [{ altBajo: GLOBOS_BAJO, consigna: 'tutC_baja', teclas: ['Dive'] }, { momentum: true, consigna: 'tutC_momentum' }, { esquiva: 2, alto: GLOBOS_ALTO, consigna: 'tutC_esquivaMom' }], remate: 'TUT2_MOMENTUM_OK' },
   { dice: 'TUT2_DANO', foco: ['salud', 'nafta'] },
   { dice: 'TUT2_FIN', remate: 'TUT2_FIN_OK' },
 ];
@@ -261,7 +267,9 @@ const ETAPA3 = [
   { dice: 'TUT3_ESCAPE', sigue: [{ hunde: true, consigna: 'tutC_escapa' }, { pasado: 0.35, consigna: 'tutC_aleja' }], remate: 'TUT3_BLANCO_OK' },
   // LA NAFTA Y LA CHANCHA (18/11, "falta explicar combustible y recarga"): el tanque baja y la Chancha lo llena
   { dice: 'TUT3_NAFTA', foco: ['nafta'], nafta: 35 },
-  { dice: 'TUT3_CHANCHA', foco: ['chancha'], teclas: ['Chancha'], llena: ['chancha'],
+  // (2/12, el autor: "cuando carga la nafta todo esta opaco; deberia marcar con color y zoom el indicador de combustible"):
+  // la NAFTA entra al foco con la Chancha — el iconito solo dejaba velado el reloj que se llena
+  { dice: 'TUT3_CHANCHA', foco: ['chancha', 'nafta'], teclas: ['Chancha'], llena: ['chancha'],
     // (28/11: pedida, en verde, y AHORA ESPERÁ)
     sigue: [{ chanchaPedida: true, consigna: 'tutC_chancha' }, { chancha: true, consigna: 'tutC_chanchaEspera' }], remate: 'TUT3_CHANCHA_OK' },
   // (21/11, el autor: "las demas piruetas no hace falta que me abras opciones; que las busque en controles y listo"):
@@ -283,7 +291,9 @@ const ETAPA4 = [
   // (27/11, el autor: "explica lo de los radares y las zonas, si; y la parte de Harriers tambien… pero el jugador ya sabe
   // manejarse contra Harriers"): el cartel de ZONA RADAR y que te persiguen, en una pausa corta
   { dice: 'TUT4_RADAR', foco: ['radar', 'alt'] },
-  { dice: 'TUT4_BLANCO',
+  // (2/12, el autor: "la marca deberia aparecer unicamente si estas cerca, despues de que el tutorial te indique buscar en la
+  // brujula"): `marcaCerca` — desde este paso, la marca del objetivo en pantalla, y solo a MARCA_CERCA m (game.js)
+  { dice: 'TUT4_BLANCO', marcaCerca: true,
     sigue: [{ suelta: true, consigna: 'tutC_sueltaBase' }, { objIslas: true, consigna: 'tutC_baseIslas' }], remate: 'TUT4_BLANCO_OK' },
   { dice: 'TUT4_FIN', remate: 'TUT4_FIN_OK' },
 ];
@@ -300,14 +310,14 @@ export const TUTORIAL_ETAPAS = [
     // MOMENTUM no se explica en la etapa 1 y confunde"): game.js `tutVeda`. De las piruetas, solo las de la sal
     veda: ['momentum', 'canon', 'secundaria', 'chafitas', 'chancha', 'piruetas'], piruetasOk: [],   // (1/12: la sal ya no va con piruetas)
     // los consejos de la pantalla del final (screens.drawResults)
-    consejos: { es: ['Rasante: a menos de 5 metros del agua, sin tocarla.', 'En PAUSA → CONTROLES están todos los botones.', 'Lo que sigue: ETAPA 2 · PELEAR.'],
-      en: ['Rasante: under 5 meters above the sea, without touching it.', 'PAUSE → CONTROLS lists every button.', 'Next up: STAGE 2 · FIGHT.'] } },
+    consejos: { es: ['Volá a menos de 5 metros del agua, sin tocarla: eso es ir al rasante.', 'Con START (ESC en el teclado) ves todos los botones, en CONTROLES.'],
+      en: ['Fly under 5 meters above the sea without touching it: that is flying rasante.', 'Press START (ESC on the keyboard) to see every button, in CONTROLS.'] } },
   // (las etapas 2 y 3 todavia son el tramo vacio de la fase 1: sus pasos llegan en las fases 4 y 5)
   { ...base, id: 'tut2', etapa: 2, name: 'PELEAR', musica: 'original:tangalfa',   // (21/11, el autor: "tangalfa para la etapa 2")
     desc: { es: 'El cañón, el calor, los Harriers y el tonel.', en: 'The cannon, the heat, the Harriers and the barrel roll.' },
     cfg: P({ sky: 'clear', terrain: 'sea' }), pasos: ETAPA2,   // (los poderes los prende el paso del MOMENTUM)
-    consejos: { es: ['Ráfagas cortas: el cañón caliente se traba.', 'Ponete en la línea del blanco antes de tirar.', 'Lo que sigue: ETAPA 3 · LA PASADA Y LA VUELTA.'],
-      en: ['Short bursts: a hot cannon jams.', 'Line up with the target before you fire.', 'Next up: STAGE 3 · THE PASS AND THE WAY HOME.'] } },
+    consejos: { es: ['Tirá en ráfagas cortas: si tirás de corrido, el cañón se calienta y se traba.', 'Ponete en la línea del blanco antes de tirar.', 'Hay más de veinte piruetas: las ves todas en PAUSA → CONTROLES → PIRUETAS.'],
+      en: ['Fire in short bursts: hold the trigger too long and the cannon overheats and jams.', 'Line up with the target before you fire.', 'There are over twenty stunts: see them all in PAUSE → CONTROLS → STUNTS.'] } },
   { ...base, id: 'tut3', etapa: 3, name: 'LA PASADA Y LA VUELTA', musica: 'original:Malambo',   // (21/11, el autor: "etapa 3 malambo")
     desc: { es: 'La bomba, la vuelta y el aterrizaje.', en: 'The bomb, the way home and the landing.' },
     // EL BUQUE: un casco viejo, quieto y sin defensa, y todas las pasadas que hagan falta. Con vuelta: al
@@ -368,8 +378,8 @@ const banco = (id, ...lineas) => ({ ...escena(id, ...lineas), tipo: 'AVISO' });
 // radio hable o tenga algo en cola (systems/tutorial.js + core/radioVN.js `ocupada`).
 const LISTA = [
   escena('TUT1_HOLA',
-    T(TURCO, 'turco_radio_sonrisa', 'Hola, Tero. Acá Turco. Hoy probás tu pajarraco.'),
-    B(PICHON, 'pichon_radio_orgullo', 'Y yo asisto. Me leí el manual. Dos veces.'),
+    T(TURCO, 'turco_radio_sonrisa', 'Hola, Tero. Acá Turco. Hoy el que vuela sos vo\': probás tu pajarraco.'),
+    B(PICHON, 'pichon_radio_orgullo', 'Y yo te asisto por radio. Me leí el manual. Dos veces.'),
     B(TURCO, 'turco_radio_ceno', 'Los manuales no vuelan, changuito.')),
   escena('TUT1_MANDO',
     T(PICHON, 'pichon_radio_explicando', 'Mirá los mandos antes de salir. En la pausa están todos.')),
@@ -393,7 +403,9 @@ const LISTA = [
   escena('TUT1_SOSTEN_OK', T(TURCO, 'turco_radio_aprueba', 'Eso. Así se vuela sin andar subiendo y bajando.')),
   escena('TUT1_RASANTE',
     T(PICHON, 'pichon_radio_explicando', 'Ahora bajá hasta casi tocar el agua: a menos de 5 metros.'),
-    B(TURCO, 'turco_radio_desconfiado', '¡OJO! Si la tocás a esa velocidá, te hace pingo. Así que cuidado con las olas.')),
+    B(TURCO, 'turco_radio_desconfiado', '¡OJO! Si la tocás a esa velocidá, te hace pingo. Así que cuidado con las olas.'),
+    // (2/12, feedback de Mario: "el Turco no es claro con las olas"): Pichon lo traduce
+    B(PICHON, 'pichon_radio_explicando', 'Si viene una ola, esquivala de costado o subí un toque y volvé a bajar.')),
   escena('TUT1_RASANTE_OK',
     T(PICHON, 'pichon_radio_risa', '¡Eso se llama VUELO RASANTE! Pegado al agua, abajo de todo, donde nadie te espera.'),
     T(TURCO, 'turco_radio_aprueba', 'Rasante, ura. Ha sido así como volamos todos acá.')),
@@ -435,9 +447,7 @@ const LISTA = [
     B(TURCO, 'turco_radio_desconfiado', 'Por eso mirá la nafta, ura. No es de adorno.')),
   escena('TUT1_TURBO_OK', T(TURCO, 'turco_radio_aprueba', 'Eso, ura. Largalo, que te chupa la nafta.')),
   escena('TUT1_PAUSA',
-    T(TURCO, 'turco_radio_aprueba', 'Si te olvidás de algo, pausá: ahí ta todo ordenao.'),
-    // (27/11, el autor: "tiene que ser ANTES de abrir la pausa"): en la pausa de dialogo, no por radio despues
-    T(PICHON, 'pichon_radio_sonrisa', 'Mirá, te muestro… Te lo ordené por categoría.')),
+    B(TURCO, 'turco_radio_aprueba', 'Si te olvidás de algo, apretá START, o ESC en el teclado: en CONTROLES ta todo ordenao.')),
   escena('TUT1_PAUSA_OK', T(TURCO, 'turco_radio_sonrisa', 'Bien. Seguimo.')),
   escena('TUT1_FIN',
     T(TURCO, 'turco_radio_sonrisa', 'Arriba está la barra de ruta. Te dice cuánto falta y pa dónde. Por hoy, estamo.'),
@@ -469,7 +479,7 @@ const LISTA = [
   escena('TUT2_MISIL_FRENTE',
     // (26/11, el autor: "una vez que lo hace y el Turco dice BIEEEN URAA, que Pichon diga…"): el remate es una sola
     // linea, asi que la del Pichon abre el paso siguiente, por radio
-    B(PICHON, 'pichon_radio_risa', '¡Hiciste un tonel! Es una de las tantas piruetas que existen.'),
+    B(PICHON, 'pichon_radio_risa', '¡Eso es un tonel! Hay más de veinte piruetas: las ves todas en la pausa, en CONTROLES.'),
     T(PICHON, 'pichon_radio_alerta', 'Misil de frente: viene derecho a donde estabas.'),
     T(PICHON, 'pichon_radio_explicando', 'Correte al costado, o hacé una pirueta cuando lo tengas encima.')),
   escena('TUT2_MISIL_FRENTE_OK', T(TURCO, 'turco_radio_aprueba', 'Eso. Pasó de largo, chango.')),
@@ -486,15 +496,15 @@ const LISTA = [
   escena('TUT2_RASANTE',
     // (27/11, el autor, textual; los segundos son AGU.CARGA de core/aguante.js —el autor escribio 6, el juego pide 4—; va como numero por el lint de capas)
     T(PICHON, 'pichon_radio_explicando', `Cuando te mantengas en rasante aparecerá una barra naranja: PERFECTO. Si lo mantenés por ${CARGA_PERF} segundos, podés armar el RASANTE perfecto.`),
-    T(TURCO, 'turco_radio_aprueba', 'Una vez que completes la barra naranja, se convertirá en una azul. Acá la mecánica es simple: levantás el stick cada vez que pase la aguja por la zona azul de la barra, pa juntar cargas.'),
+    T(TURCO, 'turco_radio_aprueba', 'Una vez que completes la barra naranja, se convertirá en una azul. Acá la mecánica es simple: le das al botón del rasante cada vez que pase la aguja por la zona azul de la barra, pa juntar cargas.'),
     T(PICHON, 'pichon_radio_neutro', 'Cada acierto llena una carga del poder RASANTE. Una vez que lo completás, se lanza la habilidad y te vas a sentir indestructible por unos segundos.')),
   escena('TUT2_RASANTE_OK', T(PICHON, 'pichon_radio_risa', '¡Eso es RASANTE! Nadie te toca mientras dura.')),
   escena('TUT2_RAS_ESQUIVA',
     T(TURCO, 'turco_radio_escucha', 'No te hace inmortal: esquivá los globos en rasante.')),
   escena('TUT2_RAS_ESQUIVA_OK', T(TURCO, 'turco_radio_aprueba', 'Más aciertos, más rasante. Ese es el negocio.')),
   escena('TUT2_MOMENTUM',
-    T(PICHON, 'pichon_radio_orgullo', 'El momentum: un toque y el tiempo se pone lento, y vos te movés más rápido. Con las dos cargas llenas, otro toque y más lento todavía.'),
-    B(TURCO, 'turco_radio_sonrisa', 'Concentración extrema, le digo yo.')),
+    T(PICHON, 'pichon_radio_orgullo', 'La concentración: un toque y el tiempo se pone lento, y vos te movés más rápido. Hay dos cargas: se llenan de a una. Con las dos llenas, otro toque y te dura el doble.'),
+    B(TURCO, 'turco_radio_sonrisa', 'Como cuando uno se concentra en serio, vago: todo pasa despacito.')),
   escena('TUT2_MOMENTUM_LISTO',
     T(PICHON, 'pichon_radio_alerta', 'Se llenó otra vez. Lanzalo y esquivá los globos.')),
   escena('TUT2_MOMENTUM_OK', T(PICHON, 'pichon_radio_risa', 'De película, ¿no?')),

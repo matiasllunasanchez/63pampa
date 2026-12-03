@@ -27,7 +27,7 @@ import { proj, popup } from '../core/fx.js';
 import { T } from '../core/i18n.js';
 import { P } from '../data/palette.js';
 import { W, H, HOR, F, PZ } from '../render/ctx.js';
-import { TURBO, ALTO, RAS_ASIST, ISLAS_BOMBA_RECARGA } from '../data/tuning.js';
+import { TURBO, ALTO, RAS_ASIST, ISLAS_BOMBA_RECARGA, STICK_FONDO, GAS_TOPE, RADAR_DART } from '../data/tuning.js';
 import { hitbox } from '../core/hitbox.js';
 import { CANON_LIMITE, CANON_TRABA } from '../data/frio.js';
 // LO ALTO (14/11, data/tuning.js ALTO): arriba del carril (FLY_TOP) la trepada y la picada se van soltando
@@ -37,7 +37,7 @@ const topeSube = y => 18 + (ALTO.VY_SUBE - 18) * kAlto(y);
 const topeBaja = y => -(20 + (ALTO.VY_BAJA - 20) * kAlto(y));
 import { MSL_MAX, MSL_REGEN_HERC, FLY_X, FLY_TOP, ZZ_PARED_TALUD, ZZ_PARED_LIBRE, GEO_ISLA_IMPACTO,
          METRALLAS, calorTiro, GUN_COOL_FIRE, GUN_COOL_IDLE, GUN_RESET, shoreAt, RADAR_ALT,
-         FUEL_RATE, VERT_FIJA, VERT_PLANEO, VERT_LATERAL, VERT_STICK, VERT_SOSTEN, AB_CARGA, BANDA_ALT, PERF_ALT, CHV_FUEL_FREEZE, RAS_GASTO_F, COBRA } from '../data/tuning.js';
+         FUEL_RATE, NAFTA_DURA, VERT_FIJA, VERT_PLANEO, VERT_LATERAL, VERT_STICK, VERT_SOSTEN, AB_CARGA, BANDA_ALT, PERF_ALT, CHV_FUEL_FREEZE, RAS_GASTO_F, COBRA } from '../data/tuning.js';
 // LAS FASES (PLAN_MISION_CINCO_FASES §11). Se LEEN, nunca se escriben, igual que los tramos en el
 // sembrador: `fsVal` contesta lo que rige a esta altura del vuelo y cae al valor de siempre cuando
 // la mision no declara fases — que es como se cumple la regla suprema (sin fases, este archivo se
@@ -196,12 +196,26 @@ function vertLibre(dt, G, TH, DIVE) {
       } else sinGasT = 0;
     }
     if (!dir) { run.vertHold = 0; run.vertDir = 0; }
+    // EL GAS A FONDO SUBE (2/12, data/tuning.js GAS_TOPE): un segundo con la aguja al tope y el avion se levanta solo
+    if (cfg.vert === 'planeo' || cfg.vert === 'planeo_m') {
+      const GT = GAS_TOPE;
+      run.gasTopeT = inp.mant && run.fuel > 0 && (run.throttle || 0) >= GT.UMBRAL ? (run.gasTopeT || 0) + dt : 0;
+      // (3/12) COMO EL STICK ARRIBA: el mismo arranque (ACEL0 → ACEL1 en RAMPA) y el mismo tope; el stick manda si se usa
+      run.gasSube = run.gasTopeT > GT.S && !dir;
+      if (run.gasSube) {
+        const u = Math.min(1, (run.gasTopeT - GT.S) / GT.RAMPA), k = u * u * (3 - 2 * u);
+        const quiere = topeSube(plane.y) * VERT_STICK.TOPE * GT.SUBE * (run.tutVertK || 1);
+        const acel = (VERT_STICK.ACEL0 + (VERT_STICK.ACEL1 - VERT_STICK.ACEL0) * k) * reac * (run.tutVertK || 1);
+        if (plane.vy < quiere) plane.vy += Math.min(quiere - plane.vy, acel * dt);
+      }
+    } else run.gasSube = false;
     // LA MITAD DEL TOPE de siempre (VERT_STICK.TOPE): solo frena lo que el stick empuja, no una caida que ya venia
     // SIN SOSTEN ESTA PLANEANDO (23/11): el stick arriba casi no lo levanta (solo en SUAVE: en ESTABLE sosten es siempre 1)
     // (1/12: `run.tutVertK`, solo el paso del tutorial que lo pide — la subida a las nubes del salitre, mas corta)
-    const vK = run.tutVertK || 1;
+    // (2/12, STICK_FONDO: al fondo, el tope de subir o bajar se estira)
+    const vK = (run.tutVertK || 1) * (1 + STICK_FONDO.VEL * Math.abs(inp.fondoY || 0));
     const tS = sosten <= 0 ? Math.min(S0.SUBE_SIN, topeSube(plane.y) * VERT_STICK.TOPE) : topeSube(plane.y) * VERT_STICK.TOPE * vK;
-    const tB = topeBaja(plane.y) * VERT_STICK.TOPE * vK;
+    const tB = topeBaja(plane.y) * VERT_STICK.TOPE_BAJA * vK;   // (2/12: la picada a mano, un 30 % mas)
     if (dir > 0 && plane.vy > tS) plane.vy = tS;
     if (dir < 0 && plane.vy < tB) plane.vy = tB;
     plane.vy = Math.max(-30, Math.min(30, plane.vy));
@@ -212,7 +226,9 @@ function vertLibre(dt, G, TH, DIVE) {
   } else {
     plane.vy += ((gas ? TH * reac : 0) - G - (inp.d ? DIVE * reac : 0)) * dt;
   }
-  plane.vy = Math.max(topeBaja(plane.y) * (run.tutVertK || 1), Math.min(topeSube(plane.y) * (run.tutVertK || 1), plane.vy));   // (LO ALTO: mas rapido arriba del carril)
+  // (2/12, STICK_FONDO: con el stick al fondo el tope general tambien se estira, o cortaria el extra a ras del mar)
+  const kF = 1 + STICK_FONDO.VEL * Math.abs(inp.fondoY || 0);
+  plane.vy = Math.max(topeBaja(plane.y) * (run.tutVertK || 1) * kF, Math.min(topeSube(plane.y) * (run.tutVertK || 1) * kF, plane.vy));   // (LO ALTO: mas rapido arriba del carril)
 }
 
 function vertRasante(dt, inp, G, TH, DIVE) {
@@ -445,6 +461,11 @@ export function flightSystem(dt, deps) {
   // respuesta de costado y vertical cae a TURBO.REACCION — cuesta mas arrancar, frenar y cambiar de
   // altura. Entra y sale suave (REAC_RATE); los topes de velocidad no cambian.
   reac += ((run.boost ? TURBO.REACCION : 1) - reac) * Math.min(1, dt * TURBO.REAC_RATE);
+  // LA MIRA SE ADELANTA CON EL STICK AL FONDO (2/12, STICK_FONDO): va y vuelve suave; suelto, vuelve al centro.
+  // La leen el dibujo de la mira (render/plane.js) y el cañon (abajo)
+  { const kM = Math.min(1, dt * STICK_FONDO.RESP);
+    run.miraFX = (run.miraFX || 0) + ((inp.fondoX || 0) * STICK_FONDO.MIRA_X - (run.miraFX || 0)) * kM;
+    run.miraFY = (run.miraFY || 0) + ((inp.fondoY || 0) * STICK_FONDO.MIRA_Y - (run.miraFY || 0)) * kM; }
   // EL MANDO EN EL MOMENTUM (27/11; 30/11, el autor: "completo control de avion y velocidad como si volara normalmente"):
   // corre en segundos de VERDAD (`run.tempoRel` = 1/escala, game.js) — costado, altura y gas, como sin momentum
   const dtL = dt * (run.tempoRel || 1);
@@ -470,9 +491,11 @@ export function flightSystem(dt, deps) {
       vertLibre(dtL, G, TH, DIVE);
     }
   } else {
-    plane.vx += (inp.r - inp.l) * 115 * reac * dtL;
+    // (2/12, STICK_FONDO) el stick al fondo empuja un poco mas y deja ir un poco mas rapido de costado
+    const fx = inp.fondoX || 0, topeX = 30 * (1 + STICK_FONDO.VEL * Math.abs(fx));
+    plane.vx += ((inp.r - inp.l) * 115 + fx * STICK_FONDO.ACEL) * reac * dtL;
     if (!inp.r && !inp.l) plane.vx *= Math.max(0, 1 - 4.5 * reac * dtL);
-    plane.vx = Math.max(-30, Math.min(30, plane.vx));
+    plane.vx = Math.max(-topeX, Math.min(topeX, plane.vx));
     // gas: mantener ARRIBA empuja hacia arriba; al soltar, la gravedad gana y el avión cae
     const G = 22, TH = 55, DIVE = 30;
     // EL ORDEN: el poder manda sobre el aguante. Los dos clavan la altura, pero el poder es una
@@ -545,14 +568,14 @@ export function flightSystem(dt, deps) {
   if (naftaSys.activo()) {
     if (cfg.fuelOn) {
       const km = run.spd * dt * chAvance() * cvAvance() * kmPorM() * (run.gastoK || 1);   // (gastoK: la Chancha al rojo)
-      naftaSys.step(km, plane.y, colgado, turboR, ras);
+      naftaSys.step(km / NAFTA_DURA, plane.y, colgado, turboR, ras);   // (2/12: dura el doble)
     }
   } else if (cfg.fuelOn) {
     const fase = fsVal('nafta', 1);
     const base = FUEL_RATE * (ras ? Math.min(fase, RAS_GASTO_F) : fase);
     // (28/11, el autor: "el triple de hoy"): en el tutorial el extra del turbo se multiplica por `cfg.turboGastoX` (game.js)
     const extraT = run.boost ? extraTurboPorSeg(base, turboR) * (cfg.turboGastoX || 1) : 0;
-    run.fuel -= (base + extraT) * (cfg.fuelScale || 1) * dt
+    run.fuel -= (base + extraT) * (cfg.fuelScale || 1) * dt / NAFTA_DURA   // (2/12: dura el doble)
       * (CHV_FUEL_FREEZE ? cvAvance() : 1) * naftaSys.escalaGasto();
     // …y el % pasa al tanque (externos primero): asi quemarlos aliviana, como con ruta (30/9)
     naftaSys.sincronizar();
@@ -582,7 +605,7 @@ export function flightSystem(dt, deps) {
         : ((inp.r - inp.l) * 0.9 + (plane.vx / 30) * 0.35);
     // con CONTROL DIRECTO el alabeo es solo la pose: topa en ALABEO_DIRECTO (el del jink, core/horizon.js)
     bankTgt = Math.max(-1, Math.min(1, steerV)) * (cfg.control === CTRL_BANK ? 1 : ALABEO_DIRECTO);
-    const vin = inp.u - inp.d;   // -1 pica / 0 / +1 trepa
+    const vin = inp.u - inp.d || (run.gasSube ? 1 : 0);   // -1 pica / 0 / +1 trepa (3/12: el gas a fondo trepa como ↑)
     run.pitchHold = vin !== 0 ? run.pitchHold + dt : 0;
     // (en ESTABLE y SUAVE la trompa sigue el ARRANQUE del stick: VERT_STICK.POSE_*)
     pitchTgt = cfg.vert !== 'gas' ? pitchTarget(vin, run.pitchHold, plane.vy, VERT_STICK.POSE_DEMORA, VERT_STICK.POSE_RAMPA)
@@ -603,7 +626,7 @@ export function flightSystem(dt, deps) {
     // …y la vertical del viento de altura: la correntada que hunde y el temblor (0 abajo del carril)
     vyViento: va.temY - va.hunde,
     // …y EL DERRAPE afloja el seguimiento lateral para que el cruce se vea (systems/moves.js)
-    lead: zigzag.leadZigzag() + derrapeLead(),
+    lead: zigzag.leadZigzag() + derrapeLead() + (geoExterna.on ? (run.islasLead || 0) : 0),   // (2/12: en las islas, el viraje corre al avion)
     // EL CALLEJON CORRE EL TOPE hasta la roca: sin esto el avion se frena en FLY_X, que esta
     // MAS ADENTRO que la cara de la ladera, y la pared no se puede chocar (medido: el avion
     // clavado en 38 con la roca empezando en 42). Null sin paredes.
@@ -634,6 +657,9 @@ export function flightSystem(dt, deps) {
   else if (run.graceT > 0 && enPerfecto) run.graceT -= dt;
   else { run.streak = 0; run.rasLevel = 0; }
   const sigAgu = agu.tickAguante(dt, bandaAMano);
+  // (2/12) la luz del toque: verde el acierto, rojo el error (la dibuja game.js)
+  if (sigAgu === 'entra' || sigAgu === 'acierta') run.rasLuz = { t: run.t, ok: true };
+  else if (sigAgu === 'castigo' || sigAgu === 'falla') run.rasLuz = { t: run.t, ok: false };
   if (sigAgu === 'entra' || sigAgu === 'acierta') {
     run.rasLevel = agu.nivelAguante();
     stats.bestRas = Math.max(stats.bestRas, run.rasLevel);   // mejor escalon alcanzado
@@ -900,12 +926,14 @@ export function flightSystem(dt, deps) {
     // (que es la idea), pero por encima de ~48 misiles simultaneos el frame se cae y cada uno
     // ademas siembra particulas de estela. A esa altura el jugador ya esta muerto: el tope no
     // cambia el desenlace, solo evita que el juego se arrastre mientras pasa.
-    const room = Math.max(0, 48 - missiles.length);
+    // (3/12, RADAR_DART.TOPE): ademas del techo de objetos, un tope de Sea Dart del radar vivos a la vez
+    const darts = missiles.filter(m => m.tipo === 'dart' && !m.done).length;
+    const room = Math.max(0, Math.min(48 - missiles.length, RADAR_DART.TOPE - darts));
     for (let i = 0; i < Math.min(n, room); i++) {
       // se abren en abanico: con varios misiles a la vez, salir del carril no alcanza
       const spread = n === 1 ? (Math.random() * 24 - 12) : (i / (n - 1) - 0.5) * (18 + n * 7);
       // el del RADAR es el SEA DART (28/9): el de largo alcance, el que castiga subir
-      missiles.push({ tipo: 'dart', x: plane.x + spread, y: plane.y + 4, z: 230 + i * 6, done: false });
+      missiles.push({ tipo: 'dart', x: plane.x + spread, y: plane.y + 4, z: 230 + i * 6, done: false, aviso: RADAR_DART.AVISO + i * RADAR_DART.PASO, avisoT: RADAR_DART.AVISO + i * RADAR_DART.PASO });
     }
     // AVISO. La primera vez, el mensaje completo — el jugador tiene que entender POR QUE lo
     // atacan. De ahi en mas, solo el tamaño de la oleada, que es el dato que cambia.
@@ -980,11 +1008,14 @@ export function flightSystem(dt, deps) {
       }
     } else {
       // tactil/legacy: apuntado vertical automatico al blanco aereo mas cercano del carril
-      tx = plane.x; ty = plane.y;
+      // (2/12: con el stick al fondo, la mira —y las balas— un poco mas alla, run.miraFX/FY)
+      // (la mira se dibuja a z 70 y la bala apunta a z 110: el corrimiento se estira para que pase por la mira)
+      const kF = (110 - PZ - 3) / (70 - PZ - 3);
+      tx = plane.x + (run.miraFX || 0) * kF; ty = plane.y + (run.miraFY || 0) * kF;
       let td = 5.6;
       for (const o of obstacles) {
         if (o.hp === undefined || o.z <= PZ + 3 || o.z > 210) continue;
-        const d = Math.abs(o.x - plane.x);
+        const d = Math.abs(o.x - tx);
         if (d < td) { td = d; ty = o.y; }
       }
       // …y la pieza del buque que tenes enfrente (PLAN_DEFENSAS_BUQUE): con la mira fija se apunta de

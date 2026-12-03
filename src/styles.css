@@ -645,3 +645,6 @@
     border: none;
     box-shadow: none;
   }
+
+/* EL MOUSE QUIETO SE ESCONDE (2/12, core/input.js): en todo el juego, menus incluidos — moverlo lo trae */
+body.sin-mouse, body.sin-mouse * { cursor: none !important; }

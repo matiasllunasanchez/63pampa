@@ -40,7 +40,7 @@
     "dist:win": "electron-builder --win",
     "dist:mac": "electron-builder --mac",
     "pack": "electron-builder --dir",
-    "dist:amigos": "node tools/webp.js --exigir && npm run build:game && electron-builder --win portable --x64 -c.extraMetadata.rasanteFull=true -c.directories.output=dist/amigos && electron-builder --mac dmg --universal -c.extraMetadata.rasanteFull=true -c.directories.output=dist/amigos",
+    "dist:amigos": "node tools/webp.js --exigir && npm run build:game && electron-builder --win zip --x64 -c.artifactName='RASANTE-${version}-win.${ext}' -c.extraMetadata.rasanteFull=true -c.directories.output=dist/amigos && electron-builder --mac dmg --universal -c.extraMetadata.rasanteFull=true -c.directories.output=dist/amigos",
     "prebuild:web": "npm run build:game",
     "predist": "node tools/webp.js --exigir && npm run build:game",
     "prepack": "node tools/webp.js --exigir && npm run build:game",
@@ -96,6 +96,8 @@
       "assets/portraits/**/*.png",
       "assets/ammo/**/*",
       "assets/webp/**/*",
+    "assets/hud/**/*",
+    "assets/mallas/**/*",
       "!assets/{planes,ui,world,photos,portraits,ammo}/**/*.png",
       "assets/ui/icono.png",
       "!node_modules/koffi/{src,vendor,doc,lib}/**",
@@ -106,7 +108,7 @@
     "win": {
       "target": [
         "nsis",
-        "portable"
+        "zip"
       ],
       "icon": "build/icon.ico"
     },
@@ -114,9 +116,6 @@
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "artifactName": "RASANTE-Setup-${version}.${ext}"
-    },
-    "portable": {
-      "artifactName": "RASANTE-${version}-portable.${ext}"
     },
     "mac": {
       "target": [

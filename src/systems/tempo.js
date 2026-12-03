@@ -33,6 +33,7 @@ import { TEMPO_SCALE, TEMPO_SUAVE, tempoNivel } from '../data/tuning.js';
 export const CARGAS = 2;
 let on = false;        // ¿el tiempo esta partido AHORA?
 let fase = 0;          // 1 = suave, 2 = lento (el de siempre); 0 apagado
+let doble = false;     // (2/12) CONCENTRACION MAXIMA: las dos cargas en fila — el mismo tiempo, el look del nivel 2
 let meter = 0;         // 0..CARGAS: las cargas juntadas (1,5 = una llena y media)
 let fin = 0;           // hasta donde baja la barra el lanzado EN CURSO (lo que queda guardado)
 let dur = tempoNivel(0).dur;   // lo que dura una carga del lanzado EN CURSO (se fija al lanzar, ver toggle)
@@ -43,14 +44,17 @@ let dur = tempoNivel(0).dur;   // lo que dura una carga del lanzado EN CURSO (se
  * 'empty' (no hay ni una carga).
  */
 export function toggle(nivel) {
-  if (on && fase === 1 && fin >= 1) { fase = 2; fin -= 1; return 'mas'; }
-  if (on) { on = false; fase = 0; meter = fin; return 'off'; }
+  // (2/12, el autor: "si usas las dos cargas… mientras las dos esten activas el momentum es 1"): la segunda carga ya no
+  // baja a lo LENTO — se suma a la que corre, en el mismo nivel 1, y se gastan en fila (dura el doble). `fase` 2 queda
+  // sin uso (nivelFase nunca la devuelve)
+  if (on && fase === 1 && fin >= 1) { fin -= 1; doble = true; return 'mas'; }
+  if (on) { on = false; fase = 0; doble = false; meter = fin; return 'off'; }
   if (meter < 1) return 'empty';
   // LA DURACION SE FIJA AL LANZAR: si justo te llega una mejora con el especial corriendo, el que
   // ya lanzaste termina como empezo. Cambiarla en el aire haria saltar la barra que se vacia.
   dur = tempoNivel(nivel).dur;
   fin = meter - 1;
-  on = true; fase = 1; return 'on';
+  on = true; fase = 1; doble = false; return 'on';
 }
 
 /**
@@ -65,13 +69,13 @@ export function toggle(nivel) {
  */
 export function tick(dt, inPlay, nivel, rapido = 1) {   // (`rapido`: el tutorial recarga mas ligero, 27/11)
   if (!inPlay) {
-    if (on) { on = false; fase = 0; meter = fin; }
+    if (on) { on = false; fase = 0; doble = false; meter = fin; }
     return null;
   }
   let ready = null;
   if (on) {
     meter -= (fase === 2 ? 2 : 1) * dt / dur;
-    if (meter <= fin) { meter = fin; on = false; fase = 0; }  // se agoto: el mundo vuelve de golpe
+    if (meter <= fin) { meter = fin; on = false; fase = 0; doble = false; }  // se agoto: el mundo vuelve de golpe
   } else if (meter < CARGAS) {                  // lanzado no recarga: primero se gasta el super
     const antes = Math.floor(meter);
     meter = Math.min(CARGAS, meter + dt * rapido / tempoNivel(nivel).cast);
@@ -84,6 +88,9 @@ export function tick(dt, inPlay, nivel, rapido = 1) {   // (`rapido`: el tutoria
 export const scale = () => (on ? (fase === 2 ? TEMPO_SCALE : TEMPO_SUAVE) : 1);
 /** 1 suave, 2 lento, 0 apagado (para el cartel y el HUD). */
 export const nivelFase = () => (on ? fase : 0);
+/** (2/12, el autor: "la concentracion 2 me sacaste la sepia") lo que se VE: 2 con las dos cargas en fila (sepia, estela,
+ *  sobrecarga) aunque el tiempo y el mando sigan en el nivel 1 */
+export const nivelVisual = () => (on ? (doble ? 2 : fase) : 0);
 
 export const active = () => on;
 export const meterVal = () => meter;
@@ -91,7 +98,7 @@ export const meterVal = () => meter;
 /** arranque de partida: barra vacia, poder apagado. */
 /** Llena la barra (el TUTORIAL, para enseñarlo sin hacer esperar: data/tutorial.js `llena`). */
 export function llenar(n = 1) { meter = Math.max(meter, Math.min(CARGAS, n)); }
-export function resetTempo() { on = false; fase = 0; meter = 0; fin = 0; dur = tempoNivel(0).dur; }
+export function resetTempo() { on = false; fase = 0; doble = false; meter = 0; fin = 0; dur = tempoNivel(0).dur; }
 
 // sondas para las pruebas headless (mismo patron que __adbg/__aset del arena)
 if (typeof window !== 'undefined') {

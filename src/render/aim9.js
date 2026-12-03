@@ -27,6 +27,7 @@ import { AIM9 } from '../data/tuning.js';
 import * as blastArt from './blast.js';
 import { drawBorde } from './borde.js';
 import { luzNoche } from './noche.js';
+import { T } from '../core/i18n.js';
 
 const HOJA = { src: '../assets/ammo/aim9.png', img: new Image(), ready: false };
 HOJA.img.onload = () => { HOJA.ready = true; };
@@ -244,24 +245,90 @@ export function drawAim9(m) {
   // ROJO QUE LATE alrededor — a 230 el punto de siempre media un pixel y medio. El aro y no la
   // estela, porque viniendo de punta la estela queda escondida atras del propio misil.
   const fr = m.modo === 'frente';
-  if (fr) {
-    const h = Math.max(15, 3 * k) * (0.8 + fl * 0.3);
-    ctx.globalAlpha = 0.34;
-    px(s.x - h / 2, s.y - h / 2, h, h, '#ff5b3a');
-    const lat = 0.5 + 0.5 * Math.sin(run.t * 16 + (m.seed || 0));
-    ctx.globalAlpha = 0.35 + lat * 0.6;
-    ctx.strokeStyle = '#ff3b24'; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.arc(s.x, s.y, Math.max(9, 2.2 * k) + lat * 2.5, 0, 6.2832); ctx.stroke();
-    ctx.lineWidth = 1;
-  }
-  const w = Math.max(fr ? 7 : 1.5, 1.1 * k * fl);
-  ctx.globalAlpha = fr ? 0.9 : 0.55;
-  px(s.x - w / 2, s.y - w / 2, w, w, '#f0582a');
+  // EL DE FRENTE, SIN EL CUADRADO ROJO (2/12, feedback de Mario: "el cuadrado rojo no queda claro que es un misil, y es feo;
+  // de frente no se sabe si viene un avion o un misil"). Dos momentos:
+  //   AVISO (todavia no larga): el misil de punta con la nube del lanzamiento armandose, y MISIL arriba la primera vez
+  //   EN CAMINO: el misil visto de punta — la ojiva redonda con sus cuatro aletas en cruz — envuelto en su HUMO
+  if (fr) { misilDePunta(s, k, fl, m); return; }
+  // (2/12, el autor: "el cuadradito… no existia en la realidad"): el punto de lejos, REDONDO — un poco de humo, el
+  // fogonazo, el cuerpo y el brillo — en vez de tres cuadrados
+  const dot = (r, c, a) => { ctx.globalAlpha = a; ctx.fillStyle = c; ctx.beginPath(); ctx.arc(s.x, s.y, Math.max(0.6, r), 0, 6.2832); ctx.fill(); };
+  dot(Math.max(2.2, 1.0 * k), '#c9d0d3', 0.22);
+  dot(Math.max(0.9, 0.55 * k * fl), '#f0582a', 0.55);
+  dot(Math.max(0.6, 0.35 * k), '#2e3336', 1);
+  dot(Math.max(0.5, 0.17 * k), '#fff6d8', 1);
   ctx.globalAlpha = 1;
-  // EL AVISO (26/11): mientras no larga, solo el punto rojo que late — sin la ojiva ni el centro blanco
-  if (fr && m.aviso > 0) return;
-  const b = Math.max(fr ? 4 : 1, 0.7 * k);
-  px(s.x - b / 2, s.y - b / 2, b, b, '#2e3336');
-  const e = Math.max(fr ? 2.5 : 1, 0.35 * k);
-  px(s.x - e / 2, s.y - e / 2, e, e, '#fff6d8');
+}
+
+/** EL AIM-9 DE FRENTE, DE LEJOS (2/12): ver arriba. `s` la proyeccion, `k` la escala, `fl` el titileo del motor. */
+function misilDePunta(s, k, fl, m) {
+  const lat = 0.5 + 0.5 * Math.sin(run.t * 16 + (m.seed || 0));
+  ctx.save();
+  // SIN EL ROMBO (2/12, el autor: "el cuadradito de los misiles no me copa porque es algo que no existia en la realidad,
+  // hagamos mas humo detras"): en el AVISO ya se ve el misil de punta, con el fogonazo del motor y la nube del lanzamiento
+  // que se arma; la palabra MISIL sigue, una sola vez por corrida
+  const enAviso = m.aviso > 0;
+  if (enAviso && (!run.misilRotulo || run.misilRotulo === m)) run.misilRotulo = m;
+  if (!enAviso && run.misilRotulo === m) run.misilRotulo = true;   // (ya se dijo: los que vengan, sin la palabra)
+  // EL HUMO, detras (3/12, el autor: "hoy es un circulo; darle mejor difuminacion o efectos, e incluso algo similar a fuego
+  // detras"): de punta la estela queda tapada por el misil, asi que se ve como una NUBE que lo envuelve. Son BOCANADAS que
+  // nacen chicas en el motor, se abren hacia afuera, crecen y se apagan, una detras de otra (cada una con su fase), y cada
+  // una es un degrade —denso al medio, nada en el borde—: no hay bordes de circulo. En el aviso la nube se arma desde cero
+  const arma = enAviso ? Math.min(1, 0.35 + (1 - m.aviso / 1.5) * 0.65) : 1;
+  const rh = Math.max(6, 2.4 * k) * arma;
+  const sd = (m.seed || 0) * 7.3;
+  const bocanada = (x, y, r, a, c) => {
+    if (r < 0.5 || a < 0.01) return;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, `rgba(${c},${a})`); g.addColorStop(0.55, `rgba(${c},${a * 0.45})`); g.addColorStop(1, `rgba(${c},0)`);
+    ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  };
+  const N = 9;
+  ctx.globalAlpha = 1;
+  for (let i = 0; i < N; i++) {
+    const p = ((run.t * 0.9 + i / N + sd) % 1 + 1) % 1;            // 0 nace en el motor → 1 se deshace
+    const ang = sd + i * 2.39996;                                    // (angulo aureo: se reparten sin amontonarse)
+    const d = rh * (0.15 + 0.85 * p) * (0.8 + 0.2 * Math.sin(i * 1.7));
+    const r = rh * (0.35 + 0.75 * p);
+    const a = 0.42 * Math.pow(1 - p, 1.4) * Math.min(1, p * 6);
+    const c = i % 3 === 0 ? '214,219,222' : i % 3 === 1 ? '168,176,180' : '130,138,142';
+    bocanada(s.x + Math.cos(ang) * d, s.y + Math.sin(ang) * d * 0.8, r, a, c);
+  }
+  // el nucleo de la nube, el humo recien salido: claro y denso pegado al misil
+  bocanada(s.x, s.y, rh * (0.75 + 0.08 * fl), 0.5, '226,230,232');
+  // EL FUEGO DEL MOTOR, detras de la ojiva: un halo que se suma a la luz (lighter) —blanco al medio, amarillo, naranja,
+  // rojo que se pierde—, que titila con el motor, y unas chispas que saltan y se apagan
+  const rf = Math.max(4, 0.95 * k) * (0.85 + 0.25 * fl + 0.1 * Math.sin(run.t * 37 + sd));
+  ctx.globalCompositeOperation = 'lighter';
+  const gf = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, rf);
+  gf.addColorStop(0, 'rgba(255,250,220,0.95)'); gf.addColorStop(0.25, 'rgba(255,214,110,0.85)');
+  gf.addColorStop(0.55, 'rgba(255,128,40,0.5)'); gf.addColorStop(1, 'rgba(200,40,10,0)');
+  ctx.fillStyle = gf; ctx.fillRect(s.x - rf, s.y - rf, rf * 2, rf * 2);
+  for (let i = 0; i < 5; i++) {
+    const p = ((run.t * 2.6 + i / 5 + sd * 3) % 1 + 1) % 1, ang = sd * 5 + i * 1.256 + run.t * 0.7;
+    const d = rf * (0.5 + 1.1 * p), r = Math.max(0.5, 0.9 * (1 - p) * Math.max(1, k * 0.12));
+    ctx.globalAlpha = 0.85 * (1 - p); ctx.fillStyle = p < 0.4 ? '#ffe9a0' : '#ff8a3a';
+    ctx.beginPath(); ctx.arc(s.x + Math.cos(ang) * d, s.y + Math.sin(ang) * d, r, 0, 6.2832); ctx.fill();
+  }
+  ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+  // (3/12, el autor: "en tutorial marcar misil con letra esta bien, pero ya en todos lados no")
+  if (enAviso && run.misilRotulo === m && run.enTutorial) {
+    const r = rh + 2;
+    ctx.globalAlpha = 0.95; ctx.font = 'bold 6px monospace'; ctx.textAlign = 'center';
+    ctx.fillStyle = '#0b1013'; ctx.fillText(T('misilAviso'), s.x + 0.5, s.y - r - 3.5);
+    ctx.fillStyle = '#ff5b3a'; ctx.fillText(T('misilAviso'), s.x, s.y - r - 4);
+  }
+  // LAS ALETAS en cruz (un poco giradas: se leen como misil, no como una mira)
+  const ra = Math.max(4.5, 0.9 * k);
+  ctx.globalAlpha = 0.95; ctx.strokeStyle = '#6b757a'; ctx.lineWidth = Math.max(1, 0.18 * k);
+  for (let i = 0; i < 4; i++) {
+    const a = Math.PI / 4 + i * Math.PI / 2;
+    ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(s.x + Math.cos(a) * ra, s.y + Math.sin(a) * ra); ctx.stroke();
+  }
+  // LA OJIVA: el cuerpo oscuro, el reflejo y el borde rojo que late (la amenaza sigue diciendose en el color)
+  const ro = Math.max(2.2, 0.38 * k);
+  ctx.fillStyle = '#2e3336'; ctx.beginPath(); ctx.arc(s.x, s.y, ro, 0, 6.2832); ctx.fill();
+  ctx.globalAlpha = 0.5 + lat * 0.5; ctx.strokeStyle = '#ff3b24'; ctx.lineWidth = 0.8; ctx.stroke();
+  ctx.globalAlpha = 1; ctx.fillStyle = '#fff6d8'; ctx.fillRect(Math.round(s.x - ro * 0.4), Math.round(s.y - ro * 0.4), 1, 1);
+  ctx.restore();
 }

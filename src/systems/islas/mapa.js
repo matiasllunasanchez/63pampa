@@ -46,6 +46,7 @@ export function imagen() {
 /** metros absolutos → lon/lat (la cuenta de mundo.lonLatAbs, al reves). */
 export function lonLat(ax, az) {
   const R = 6371000, D = ISLAS_DEM, DEG = Math.PI / 180;
+  ax /= mundo.ESCALA; az /= mundo.ESCALA;   // (el mapa achicado, mundo.ESCALA)
   const lat = D.lat0 - (az + D.pz0) / (R * DEG);
   const lon = D.lon0 + (ax + D.px0) / (R * DEG * Math.cos(lat * DEG));
   return [lon, lat];

@@ -7,6 +7,7 @@
 // Se busca POR LA IMAGEN BASE: cualquier hoja del A-4 que tenga su `_hd` al lado la encuentra sola, sin tocar
 // data/planes.js ni data/skins.js. Si no cargo (build web, horno viejo) devuelve null y se dibuja como siempre.
 import { ctx } from './ctx.js';
+import { cuadro as cuadroHd } from './cuadro.js';
 import { SHEET_FW } from '../data/planes.js';
 
 // (la base y la FINA —sheet5, skin_<x>5, tren5, 23/11—: nivelado, en la pista, el lider se dibuja con la fina)
@@ -48,6 +49,8 @@ export function encimaHd(img, sx, sy, sw, sh, x, y, w, h, a) {
   const r = hd.naturalWidth / img.naturalWidth;
   const a0 = ctx.globalAlpha;
   ctx.globalAlpha = a0 * a;
-  ctx.drawImage(hd, sx * r, sy * r, sw * r, sh * r, x, y, w, h);
+  const c = cuadroHd(hd, Math.round(sx * r), Math.round(sy * r), Math.round(sw * r), Math.round(sh * r));
+  ctx.drawImage(c, 0, 0, c.width, c.height, x, y, w, h);
   ctx.globalAlpha = a0;
 }
+

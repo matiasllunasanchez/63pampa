@@ -321,6 +321,14 @@ export function drawRelevo(rv) {
   // LA CAUSA NO SE DICE ACA (12/9). Estaba en rv.cause y se imprimia debajo del titular, pero
   // sobre el juego en marcha es una linea de texto mas que leer mientras el companero entra: el
   // jugador acaba de VER como se cayo. La pantalla de derribado sigue nombrandola (drawDead).
+  // …SALVO FUERA DE LA CAMPAÑA, MIENTRAS CAE (3/12, el autor jugando POR LA PATRIA: "NO SE ENTIENDE que te mata"): con
+  // todo el mar lleno, el que cayo no siempre vio que lo bajo. Una linea chica, solo mientras cae el avion, y se va.
+  if (rv.perdido && rv.cause && !rv.solo && !rv.spent && rv.t < RELEVO_WRECK) {
+    ctx.font = '7px monospace'; ctx.fillStyle = P.warn;
+    ctx.globalAlpha = Math.min(1, (RELEVO_WRECK - rv.t) * 3);
+    ctx.fillText(T('sq_teBajo', { c: T(rv.cause).toUpperCase() }), DW / 2, 21);
+    ctx.globalAlpha = 1;
+  }
   if (rv.t > RELEVO_WRECK && !rv.solo) {
     ctx.font = '7px monospace'; ctx.fillStyle = P.accent;
     if (!planeName(rv.next)) ctx.fillText(T('sq_take', { c: apellidoDe(pilotName(rv.next)) }), DW / 2, DH - 10);

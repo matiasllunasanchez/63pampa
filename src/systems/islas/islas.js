@@ -42,7 +42,7 @@ import { KMH_U } from '../../data/tuning.js';
 import { DEFENSAS } from '../../data/defensas.js';
 import { AIR_START_Y } from '../../data/runways.js';
 
-const BORDE = 12000;         // a esta distancia del borde del mapa empieza la vuelta automatica
+const BORDE = 12000 * mundo.ESCALA;   // a esta distancia del borde del mapa empieza la vuelta automatica (al mapa achicado, 2/12)
 // ARRANQUE: sobre el estrecho de San Carlos, rumbo sudoeste (el de Dusk Patrol), bajo.
 const INICIO = { lon: -59.22, lat: -51.58, alt: 90, rumbo: 222 };
 
@@ -218,6 +218,10 @@ const ARRIBA_VY = 10, ARRIBA_TECHO = 120;
 // que no depende de la velocidad: a 140 km/h el avion ya no gira a 50°/s.
 const GIRO_MAX = 0.55;        // rad/s a fondo (~32°/s)
 const GIRO_T = 0.35;          // segundos en que el giro llega a lo que pide la mano
+// EL AVION NO QUEDA CLAVADO (2/12, el autor: "deberia moverse un poco y no parecer FIJO en una posicion de la pantalla"):
+// al virar, la camara se queda atras y el avion se corre en el cuadro hacia el lado del giro — LEAD_X metros a giro
+// pleno —; al enderezar vuelve al medio con el mismo peso de la camara del pasillo (systems/vuelo.js `lead`)
+const LEAD_X = 7;
 const VX_FONDO = 30;          // la velocidad de costado del pasillo con A/D apretada a fondo
 
 /** ¿Las islas estan corriendo sobre el pasillo AHORA? Solo desde PRUEBAS (S.test) y en el vuelo. */
@@ -296,6 +300,7 @@ export function pasoPasillo(dt) {
   // (CON HIELO EN LAS ALAS cuesta virar: el viraje pierde hasta HIELO.CONTROL — systems/frio.js)
   P3.giro += (pide * (1 - HIELO.CONTROL * (run.hielo || 0)) - P3.giro) * Math.min(1, dt / GIRO_T);
   if (!(man && man.rumbo)) P3.yaw += P3.giro * dt;
+  run.islasLead = -(P3.giro / GIRO_MAX) * LEAD_X;   // (lo suma la camara en systems/flight.js)
   if (!derrapa) {
     // LO QUE CORRIO EL DERRAPE PASA AL MAPA: el avion y la camara quedan donde estaban en el mundo (P3 se corre lo que
     // el avion, la camara del pasillo lo mismo para atras) y la camara vuelve sola a su lugar detras de el
@@ -307,7 +312,7 @@ export function pasoPasillo(dt) {
   }
   P3.derrapaba = derrapa;
   // la correa del borde del mapa, como siempre
-  const k = I.mar ? 0 : Math.max(0, Math.min(1, (BORDE - mundo.alBorde(P3.x, P3.z)) / 8000));
+  const k = I.mar ? 0 : Math.max(0, Math.min(1, (BORDE - mundo.alBorde(P3.x, P3.z)) / (8000 * mundo.ESCALA)));
   if (k > 0) { let d = mundo.rumboAlCentro(P3.x, P3.z) - P3.yaw; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; P3.yaw += d * k * dt; }
   // EL TURBO, con rampa (como la llama del pasillo, render/plane.js `flameF`): lo leen la tobera, el humo y
   // la camara (systems/islas/avion3d.js, camara.js)

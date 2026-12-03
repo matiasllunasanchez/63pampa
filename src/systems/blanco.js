@@ -74,6 +74,8 @@ export function preparar(on, nombre, objectiveDist, geo, carga, opts) {
   holguraMax *= bi.holgura;
   spdPrev = -1; spdRate = 0;   // corrida nueva: el acelerador de la anterior no cuenta
   blanco.conVuelta = !!o.vuelta;
+  blanco.ciclo = !!o.ciclo;   // (CICLO: puntos por pasar cerca y por pasarlo limpio — ver PTS_CERCA)
+  blanco.cercaCobrada = false; blanco.vidasAsoma = -1;
   if (geo) { PZ = geo.PZ; W = geo.W; }
   objetivo = objectiveDist;
   cargaId = carga;
@@ -106,10 +108,28 @@ function dañar(sis, d, via) {
   const c = cajaSistema(sis), p = proj(c.x, c.y + c.hy, zVista(blanco.z));
   popup(Math.max(40, Math.min(W - 40, p.x)), p.y - 10, tx(sis.nombre) + ' ' + T('sis_' + sis.estado), sis.estado === 'fuera' ? P.accent : P.warn);
   if (pts) popup(Math.max(40, Math.min(W - 40, p.x)), p.y - 20, '+' + pts, P.accent);
-  if (sis.estado === 'fuera') { boom(0.1); run.shake = Math.min(6, run.shake + 1.2); beep(220, 0.18, 'sawtooth', 0.05, -120); }
-  else beep(520, 0.07, 'square', 0.045, -200);
+  if (sis.estado === 'fuera') { boom(0.1); run.shake = Math.min(6, run.shake + 1.2); beep(220, 0.18, 'sawtooth', 0.05, -120); revientaPieza(c, p); }
+  else { beep(520, 0.07, 'square', 0.045, -200); explodeAt(c.x, c.y + c.hy, blanco.z, false, true, true); }
   sisEventos.push({ tipo: sis.tipo, nombre: sis.nombre, estado: sis.estado });
 }
+/** LA PIEZA QUE REVIENTA SE VE (3/12, el autor: "reutilicemos las partes destruibles para ganar puntos y explotar partes
+ *  del buque"): la bola de fuego en la pieza, dos o tres secundarias pegadas, y los pedazos que saltan y caen.
+ *  Todo viaja con el buque (obstaculos del mundo); los pedazos son particulas de pantalla con gravedad. */
+function revientaPieza(c, p) {
+  const y = c.y + c.hy;
+  obstacles.push({ type: 'airboom', x: c.x, y, z: blanco.z, boomT: 0, scale: 0.7, done: true });
+  for (let i = 0; i < 3; i++) obstacles.push({
+    type: 'sec', done: true, x: c.x + (Math.random() - 0.5) * c.hx * 3, y: y + Math.random() * 3, z: blanco.z,
+    t: 0.12 + i * 0.16 + Math.random() * 0.08, grande: i === 0,
+  });
+  const k = Math.max(1, p.k);
+  for (let i = 0; i < 9; i++) {
+    const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.2, v = (40 + Math.random() * 60) * Math.min(1.6, k / 3 + 0.4);
+    parts.push({ x: p.x, y: p.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0.8 + Math.random() * 0.6,
+      c: i % 3 ? '#23272a' : '#ffb347', r: Math.max(1.5, k * (i % 3 ? 0.7 : 0.4)) });
+  }
+}
+
 /** COMO QUEDARON LAS DEFENSAS: los nombres FUERA y los DAÑADOS, agrupados ('20 MM x2'). Lo leen la
  *  placa del relevo y la pantalla de derrota (D3 del autor: "ERRASTE, PERO LA DEJASTE SIN SEA CAT"). */
 export function resumenSistemas() {
@@ -288,6 +308,28 @@ const veredicto = (clave, x, y, z, col) => {
   popup(Math.max(40, Math.min(W - 40, s.x)), s.y - 14, T('bl_' + clave), col);
 };
 
+/** Cuantas veces se cobro cada premio del CICLO en esta sesion (lo leen las sondas, `__pts`). */
+export const cuentaCiclo = { cerca: 0, pasada: 0, cercaZ: null };
+
+/** CICLO: LO PASASTE LIMPIO — sin bajas desde que asomo (ver PTS_PASADA). Una vez por pasada: el cruce o el momento perdido. */
+function pasadaLimpia() {
+  if (!blanco.ciclo || blanco.vidasAsoma < 0 || run.lives < blanco.vidasAsoma) return;
+  blanco.vidasAsoma = -2;   // (cobrada: -2 no vuelve a anotarse en esta pasada)
+  run.score += BL.PTS_PASADA; cuentaCiclo.pasada++;
+  const s = proj(plane.x, plane.y, PZ + 20);
+  popup(Math.max(40, Math.min(W - 40, s.x)), s.y - 30, T('bl_pasada') + ' +' + BL.PTS_PASADA, P.accent);
+}
+
+/** CICLO: LA QUE PASO CERCA paga, una vez por buque y solo si no le pegaste (ver PTS_CERCA). */
+function cerca(x, y, z) {
+  if (!blanco.ciclo || blanco.cercaCobrada || blanco.cumplido) return;
+  blanco.cercaCobrada = true;
+  run.score += BL.PTS_CERCA; cuentaCiclo.cerca++;
+  const s = proj(x, y, zVista(z));
+  popup(Math.max(40, Math.min(W - 40, s.x)), s.y - 26, T('bl_cerca') + ' +' + BL.PTS_CERCA, P.warn);
+  beep(880, 0.08, 'square', 0.045, 300);
+}
+
 /** La bomba `pm` se movio este cuadro desde `z0`. Si cruzo el casco, la juzga y devuelve true
  *  (collision.js la da por terminada). */
 export function golpe(pm, z0) {
@@ -299,7 +341,7 @@ export function golpe(pm, z0) {
   const h = altoEn(pm.x);
   if (h < 0) return false;                                   // cruzo por fuera de la eslora
   if (pm.y > blanco.base + h) {                              // por encima: se la lleva el mar de atras
-    if (!pm.larga) { pm.larga = true; veredicto('larga', pm.x, pm.y, blanco.z, P.dim); }
+    if (!pm.larga) { pm.larga = true; veredicto('larga', pm.x, pm.y, blanco.z, P.dim); if (pm.y - (blanco.base + h) <= BL.CERCA_Y) cerca(pm.x, pm.y, blanco.z); }
     return false;
   }
   const zn = zonaEn(pm.x);
@@ -311,6 +353,7 @@ export function golpe(pm, z0) {
     // LA BOMBA QUE NO DESPERTO: pega, rebota en la chapa y no pasa nada. Chispas y un golpe seco —
     // el sonido de haber hecho todo bien menos la altura.
     veredicto('dormida', pm.x, pm.y, blanco.z, P.warn);
+    cerca(pm.x, pm.y, blanco.z);
     explodeAt(pm.x, pm.y, blanco.z, false, true, true);
     beep(1400, 0.05, 'square', 0.05, -600);
     return true;
@@ -325,7 +368,9 @@ export function golpe(pm, z0) {
     if (r !== 'explota') {
       explodeAt(pm.x, pm.y, blanco.z, false, true, true);   // chispas contra la chapa, nada mas
       beep(900, 0.06, 'square', 0.05, -500);
-      if (blanco.z >= PZ) blanco.lento = true;   // (ver `lento` abajo: de atras no frena)
+      // (ver `lento` abajo: de atras no frena; y el Exocet guiado que pega LEJOS espera a LENTO_EXO, como el que estalla — 3/12)
+      if (blanco.z >= PZ && pm.guia && blanco.z - PZ > LENTO_EXO) blanco.lentoPend = true;
+      else if (blanco.z >= PZ) blanco.lento = true;
       blanco.cumplido = true;
       run.score += BL.PTS_AVERIA;
       bombaSistemas(pm.x, 3, false);   // la que no detona igual atraviesa: lo que toca queda DAÑADO
@@ -444,6 +489,8 @@ export function corta(pm) {
   if (!blanco.on || blanco.escapando || pm.larga || pm.z >= blanco.z) return;
   if (Math.abs(pm.x - BL.X) > BL.LEN / 2 + 12) return;
   veredicto('corta', pm.x, blanco.base, pm.z, P.dim);
+  cuentaCiclo.cercaZ = Math.round(blanco.z - pm.z);
+  if (blanco.z - pm.z <= BL.CERCA_Z) cerca(pm.x, blanco.base, pm.z);
 }
 
 /** Un cuadro. Devuelve 'hundido' (el ataque termino y lo hundiste), 'reencare' (termino sin
@@ -465,6 +512,8 @@ export function step(dt) {
   }
   blanco.zPrev = blanco.z;
   blanco.z -= run.spd * dt;
+  // (CICLO: los aviones que habia cuando asomo — la PASADA LIMPIA es pasarlo sin perder ninguno)
+  if (blanco.ciclo && blanco.vidasAsoma === -1 && blanco.z - PZ < BL.VISIBLE_Z) blanco.vidasAsoma = run.lives;
   // RED DE SEGURIDAD de la camara lenta obligada: con el buque ya detras del avion no hay cruce que la
   // apague (un relevo o un salto de odometro pueden pasarlo por encima del cuadro del cruce).
   if (blanco.lento && blanco.zPrev < PZ) blanco.lento = false;
@@ -559,6 +608,8 @@ export function step(dt) {
     // (21/11, el autor: "me tengo que poder estrellar contra el buque"): antes, si ERRABAS, el piso del negro te pasaba
     // por encima de los palos y no habia choque. Ahora por debajo de la silueta SIEMPRE es choque, le hayas pegado o no
     if (roce) { seña('roce'); return { roce: 'death_palos', escape }; }
+    // CICLO: LO PASASTE LIMPIO (3/12, el autor: "si esquivamos va bien") — por encima de los palos y sin bajas desde que asomo
+    pasadaLimpia();
     return escape ? 'escape' : acierto ? 'hundido' : null;
   }
   // LA PREDICCION, una vez por cuadro: la leen las señas de Puma y el HUD (lo que titila en verde).
@@ -630,6 +681,7 @@ export function step(dt) {
   if (blanco.tuvoVentana && cerca && blanco.centroN > 0 && !blanco.cumplido) {
     blanco.perdidaT = 0;
     seña('errado');   // el momento perdido tambien es un ¡LE ERRASTE!
+    pasadaLimpia();   // (CICLO: no soltar y pasar tambien es esquivarlo)
     blanco.altPiso = plane.y;
     blanco.pasada++;
     // EL MISMO `pendiente` que el cruce: game.js no se entera de que el desenlace llego antes

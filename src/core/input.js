@@ -17,6 +17,7 @@
 // "el jugador confirmo" y el motor decide que significa. El estado de menu/camara vive en game.js.
 
 import { S, cfg } from './state.js';
+import { STICK_FONDO } from '../data/tuning.js';
 import { W, H } from '../render/ctx.js';
 import { audio } from '../systems/audio.js';
 
@@ -32,7 +33,12 @@ export const inp = { l: 0, r: 0, u: 0, d: 0, rise: 0, sink: 0, brake: 0, mant: 0
   // PANEO DE CAMARA (eje Y del stick DERECHO): camU = mirar arriba, camD = mirar abajo.
   // camAx es la version analogica del mando (+1 = stick abajo = mirar abajo). Lo consume
   // systems/flight.js sumandolo al `camLift` de la camara.
-  camU: 0, camD: 0, camAx: 0 };
+  camU: 0, camD: 0, camAx: 0,
+  // EL TOQUE DEL RASANTE (2/12, feedback de Mario: "definitivamente cambiar el boton de rasante"): R1 (RB) acierta la
+  // aguja — antes era SUBIR, que ademas te subia. Lo lee systems/aguante.js por flanco
+  ras: false,
+  // EL STICK IZQUIERDO AL FONDO (2/12, data/tuning.js STICK_FONDO): 0 hasta DESDE, y de ahi a ±1 en el tope. +Y = arriba
+  fondoX: 0, fondoY: 0 };
 export const mouse = { x: W / 2, y: H * 0.4, on: false };
 // EL PUNTERO DE LOS MENUS (13/11): donde esta el mouse, SIEMPRE — `mouse` es la mira, que se suelta y se apaga
 // sola; para un hover de menu hace falta la posicion cruda. `t` = cuando se movio por ultima vez (ms).
@@ -61,7 +67,10 @@ const miraAncla = { x: 0, y: 0 };   // donde estaba el mouse la ultima vez que r
 // Se muta, no se reasigna (regla de los stores del repo).
 // `conectado`: si hay un mando ahora. Lo leen las LECCIONES para mostrar el boton y no la tecla.
 let fijoIni = null;
-try { fijoIni = localStorage.getItem('rasante_mando'); } catch (e) { /* sin almacenamiento: queda en automatico */ }
+// (2/12, el autor: "si conectas un joystick en el medio de la partida te sigue mostrando teclado"): elegir en el switch de
+// CONTROLES lo dejaba FIJO para siempre y ya no se detectaba nada. Clave nueva: todos vuelven a AUTOMATICO, y OPCIONES →
+// MANDO (game.js) lo elige a la vista: AUTOMATICO / TECLADO / JOYSTICK
+try { fijoIni = localStorage.getItem('rasante_mando2'); } catch (e) { /* sin almacenamiento: queda en automatico */ }
 export const padInfo = { kind: 'ps', id: '', conectado: false, uso: null, fijo: fijoIni === 'pad' || fijoIni === 'teclado' ? fijoIni : null };
 /** ¿Se le muestran al jugador los mandos del JOYSTICK? (21/11, el autor: "que se asuma si se esta usando el joystick
  *  o el teclado"): manda EL ULTIMO QUE SE TOCO —una tecla pasa a teclado, un boton o un stick del mando pasa a
@@ -70,9 +79,14 @@ export const padActivo = () => padInfo.fijo ? padInfo.fijo === 'pad' : padInfo.c
 /** EL SWITCH de CONTROLES (21/11, el autor: "un selector grande TECLADO ↔ JOYSTICK, y que cambie todo"): lo elegido
  *  manda en TODO el juego (carteles, tutorial, pausa, controles) y queda guardado; deja de adivinar por el ultimo toque. */
 export function mandoCambiar() {
-  padInfo.fijo = padActivo() ? 'teclado' : 'pad';
-  try { localStorage.setItem('rasante_mando', padInfo.fijo); } catch (e) { /* no se guarda: vale por esta sesion */ }
+  setMandoModo(padActivo() ? 'teclado' : 'pad');
 }
+/** OPCIONES → MANDO (2/12): 'auto' (el ultimo que se toco) · 'teclado' · 'pad'. Se guarda. */
+export function setMandoModo(m) {
+  padInfo.fijo = m === 'pad' || m === 'teclado' ? m : null;
+  try { localStorage.setItem('rasante_mando2', padInfo.fijo || 'auto'); } catch (e) { /* no se guarda: vale por esta sesion */ }
+}
+export const mandoModo = () => padInfo.fijo || 'auto';
 const XBOX_RE = /xbox|xinput|x-?box|045e|microsoft/i;
 function readPadKind(gp) {
   const id = (gp && gp.id) || '';
@@ -582,7 +596,9 @@ export function initInput(cv, a) {
     // LAS CHAPITAS [H] (8/10, systems/chapitas.js): el chaff. Al lado de la [G] —el freno, la cobra—
     // porque el chaff iba EN EL FRENO AERODINAMICO; tecla propia porque soltarlo no es frenar a fondo.
     if (e.code === 'KeyH' && !e.repeat && S.state === 'play') a.chapitas();
-    if (!e.repeat && e.code === 'Digit5') a.rasanteToggle();  // RASANTE: el resorte al ras (pasillo)
+    // (2/12, el autor) el 5 = EL TOQUE DEL RASANTE, como R1/RB en el mando: acertar la aguja en el azul (systems/aguante.js).
+    // Antes cortaba el poder; ahora eso queda solo en el mando (L3)
+    if (e.code === 'Digit5' && S.state === 'play') inp.ras = true;
     // EL PACK DE SEÑALES (data/senales.js): 6, 7, 8, 9 y 0
     if (!e.repeat) { const m = /^Digit([06789])$/.exec(e.code); if (m) a.senal(m[1]); }
   });
@@ -603,6 +619,7 @@ export function initInput(cv, a) {
     if (isTurbo(e.code)) inp.turbo = false;
     if (e.code === 'KeyZ' || e.code === 'Tab') { inp.msl = false; if (flags.zTanq) { flags.zTanq = false; inp.tanq = false; } }
     if (e.code === 'KeyB') inp.tanq = false;
+    if (e.code === 'Digit5') inp.ras = false;
     if (e.code === 'KeyF') inp.apunta = false;
     if (e.code === 'KeyG' || e.code === 'Numpad4') inp.brake = 0;
     // EL RADAR SE SOSTIENE (23/11, el autor: "que el radar sea activable mientras se presiona la tecla, si se suelta se
@@ -651,6 +668,15 @@ export function initInput(cv, a) {
       zonePtr.set(e.pointerId, z); inp[z] = true;
     }
   });
+  // EL MOUSE SE ESCONDE SI NO SE USA (2/12, el autor: "ocultar el mouse si no se esta usando dentro del juego"): MOUSE_OCULTO_S
+  // segundos quieto —o una tecla— y desaparece; moverlo lo trae. Una clase en el body (styles.css `.sin-mouse`)
+  { const MOUSE_OCULTO_S = 2; let reloj = 0;
+    const esconder = () => document.body && document.body.classList.add('sin-mouse');
+    document.addEventListener('mousemove', () => { document.body.classList.remove('sin-mouse'); clearTimeout(reloj); reloj = setTimeout(esconder, MOUSE_OCULTO_S * 1000); });
+    document.addEventListener('keydown', () => { clearTimeout(reloj); esconder(); });
+    reloj = setTimeout(esconder, MOUSE_OCULTO_S * 1000); }
+  // (2/12) el MOUSE tambien cuenta como "teclado" para la deteccion automatica: un click (no el movimiento, que tiembla)
+  addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') padInfo.uso = 'teclado'; });
   cv.addEventListener('pointermove', e => {
     // OJO: NO se llama a readCaps aca. Los eventos de puntero no traen el estado de CAPS LOCK, asi
     // que preguntarselo daba siempre "apagada" y la mira se daba vuelta en cada movimiento del
@@ -937,6 +963,10 @@ export function initInput(cv, a) {
         if (du && !padHeld.u) dirTap('u');
         if (dd && !padHeld.d) dirTap('d');
       }
+      // EL FONDO DEL STICK (2/12): hasta STICK_FONDO.DESDE todo igual que siempre; de ahi al tope, un extra (systems/flight.js)
+      const fondo = v => Math.sign(v) * Math.max(0, Math.min(1, (Math.abs(v) - STICK_FONDO.DESDE) / (1 - STICK_FONDO.DESDE)));
+      setPad('fondoX', S.state === 'play' ? fondo(lx) : 0);
+      setPad('fondoY', S.state === 'play' ? fondo(cfg.invY ? ly : -ly) : 0);
       setPad('l', lx < 0 ? 1 : 0);                              // stick izq = esquivar (la cruceta no)
       setPad('r', lx > 0 ? 1 : 0);
       // STICK IZQUIERDO, EJE VERTICAL: ARRIBA SUBE, lo mismo que la W del teclado. `ly < 0` es el
@@ -957,6 +987,8 @@ export function initInput(cv, a) {
       // (28/11, el autor: "cambiar el momentum al L1, o LB, y dejar el RB sin uso por ahora"): MOMENTUM = L1 (LB); R1 (RB)
       // no hace nada en vuelo (solo la eyeccion L1+R1)
       if (hit(4) && S.state === 'play' && !down(5)) a.tempoToggle();   // (con R1 apretado, L1 es la eyeccion)
+      // (2/12) R1 (RB) = EL TOQUE DEL RASANTE: acertar la aguja en el azul (con L1 apretado es la eyeccion)
+      setPad('ras', S.state === 'play' && down(5) && !down(4));
       if (hit(3) && S.state === 'play' && a.radarToggle) a.radarToggle();
       // (y se SOSTIENE: soltar △ / Y lo apaga — 23/11)
       if (!down(3) && padHeld.radar && a.radarSoltar) a.radarSoltar();
@@ -1060,7 +1092,7 @@ export function initInput(cv, a) {
         for (const k in rNow) { if (rNow[k] && !rPrev[k]) dirTap(k); rPrev[k] = rNow[k]; }
       }
     } else {
-      for (const f of ['l', 'r', 'u', 'd', 'fire', 'turbo', 'msl', 'tanq', 'brake', 'mant', 'rollAx', 'camAx', 'apunta']) setPad(f, 0);   // soltar el vuelo
+      for (const f of ['l', 'r', 'u', 'd', 'fire', 'turbo', 'msl', 'tanq', 'brake', 'mant', 'rollAx', 'camAx', 'apunta', 'ras', 'fondoX', 'fondoY']) setPad(f, 0);   // soltar el vuelo
       padHeld.l1 = false; padSec = null;
       rPrev.L = rPrev.R = rPrev.U = rPrev.D = 0;   // volver a jugar con el stick sostenido = un toque nuevo
       // navegacion de menus por FLANCO (cruceta o stick)

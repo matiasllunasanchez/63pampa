@@ -111,12 +111,12 @@ export const CARTAS = [
     quote: 'La Chancha te espera. Una vez nomá, no te mal acostumbre.' },
 
   // ---------------- PODERES ----------------
-  { id: 'momentum1', grupo: 'poderes', name: 'MOMENTUM', tecla: '4',
+  { id: 'momentum1', grupo: 'poderes', name: 'CONCENTRACIÓN', tecla: '4',
     desc: '{momentum} dura más',
     quote: 'El tiempo no se frena. Vos pensás más rápido. Casi lo mismo.' },
-  { id: 'momentum2', grupo: 'poderes', name: 'MOMENTUM II', tecla: '4', requiere: 'momentum1',
+  { id: 'momentum2', grupo: 'poderes', name: 'CONCENTRACIÓN II', tecla: '4', requiere: 'momentum1',
     desc: '{momentum} más largo', quote: 'Más lento todavía. O vos más rápido. Sigo sin decidir cuál.' },
-  { id: 'momentum3', grupo: 'poderes', name: 'MOMENTUM III', tecla: '4', requiere: 'momentum2',
+  { id: 'momentum3', grupo: 'poderes', name: 'CONCENTRACIÓN III', tecla: '4', requiere: 'momentum2',
     desc: '{momentum} al máximo', quote: 'Como si el mundo te esperara. No lo puedo explicar. Me molesta.' },
 
   // LA POSCOMBUSTION (28/11, el autor: "tiempo de uso mas largo, llegando a 30 o 40 segs, y esperando 1 segundo nomas" —

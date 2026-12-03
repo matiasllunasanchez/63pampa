@@ -729,6 +729,9 @@ export function collisionSystem(dt) {
       if (m.trT <= 0) { m.trT = 0.04; (m.tr || (m.tr = [])).push({ x: m.x, y: m.y, z: m.z }); if (m.tr.length > 60) m.tr.shift(); }
       for (const p of m.tr || []) p.z -= run.spd * dt;
     } else {
+    // EL SEA DART ENCENDIENDOSE (3/12, data/tuning.js RADAR_DART.AVISO): se queda donde nacio hasta salir — no avanza ni
+    // pega; el render dibuja el fogonazo y la nube del lanzamiento
+    if (m.aviso > 0) { m.aviso -= dt; continue; }
     // trazadora (fuego de tierra): mas rapida y casi recta — se esquiva moviendose, no girando
     const trk = m.tracer ? 0.7 : 1;
     m.z -= (run.spd + (m.tracer ? 150 : 85)) * dt;
@@ -886,6 +889,8 @@ export function collisionSystem(dt) {
       // (el GUIADO de EL SHEFFIELD sale con el buque todavia lejos —hasta 4 km de pasillo—: va mucho mas rapido, o tardaba 14 s)
       pm.vz = pm.guia ? Math.min(run.spd + EXOCET.REL_GUIA, pm.vz + EXOCET.ACEL * 3 * dt) : Math.min(run.spd + EXOCET.REL, pm.vz + EXOCET.ACEL * dt);
       pm.vy += ((EXOCET.RAS - pm.y) * 3 - pm.vy) * Math.min(1, dt * 4); pm.y += pm.vy * dt;
+      // (el DIRECTO del CICLO sale de cualquier altura: al bajar a rozar el agua se pasaba de largo y la tocaba — medido desde 25 m)
+      if (pm.directo && pm.y < EXOCET.RAS) { pm.y = EXOCET.RAS; pm.vy = Math.max(0, pm.vy); }
       pm.z += (pm.vz - run.spd) * dt;
       // GUIADO (EL SHEFFIELD, 26/11, el autor: "se lanza solo si la secuencia es correcta y despues apunta solo"): el que
       // sale del Pulso va al centro del casco; el de la suelta comun sigue derecho a la linea en que lo soltaste
@@ -900,7 +905,8 @@ export function collisionSystem(dt) {
     if (pm.humo) { for (const h of pm.humo) h.t += dt; while (pm.humo.length && pm.humo[0].t > EXOCET.HUMO_T) pm.humo.shift(); }
     pm.x += (pm.vx || 0) * dt;                                                // la deriva heredada
     // impacto con obstáculos aéreos (hitbox amplio, one-shot)
-    for (const o of obstacles) {
+    // (el Exocet DIRECTO del CICLO, 3/12, el autor: "sin pegarle a ningun obstaculo directo al buque", no se cruza con nada)
+    if (!pm.directo) for (const o of obstacles) {
       if (o.hp === undefined || o.z < z0 - 4 || o.z > pm.z + 4) continue;
       // LO ALTO SE PEGA A CUALQUIER ALTURA: la torre no tiene `y` (se para en el suelo con su `h`),
       // y con `pm.y - undefined` la bomba la atravesaba siempre. El centro es su mitad, y el alto

@@ -232,6 +232,8 @@ export function drawResults(w) {
     if (stT2 > 0.8) {
       ctx.font = finFont(8); ctx.fillStyle = P.accent; ctx.fillText(T('tutConsejos'), W / 2, 116);
       bloque(R.tut.consejos.map(c => '· ' + c), 130, 12, P.ink);
+      const px = R.tut.proxima;
+      if (px) { ctx.font = finFont(8); ctx.fillStyle = P.accent; ctx.fillText(T('tutProxima', { n: px.etapa, name: tx(px.name) }), W / 2, 136 + R.tut.consejos.length * 12 + 10); }
     }
     if (stT2 > 1.4) continuar(W / 2, H - 7, w.t);
     return;
@@ -347,9 +349,12 @@ export function continuar(x, y, t, align = 'center', px0 = 8) {
   ctx.save();
   ctx.font = 'bold ' + labelFont(px0); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   const txt = T('continuePrompt'), wt = ctx.measureText(txt).width, h = Math.round(px0 * 1.05);
-  const pad = padActivo(), wk = pad ? h : h * 1.5, gap = 3, total = wk + gap + wt;
+  // (2/12, feedback de Mario: "el boton de continuar deberia coincidir con lo que estoy indicando"): ya no es una tecla en
+  // blanco — el boton que acepta: ✕ (A en Xbox) en el mando, ENTER en el teclado. Late en acento, como antes se apretaba
+  const pad = padActivo(), gl = glifos.glifosDe(pad ? padTexto('✕') : 'ENTER', pad);
+  const wk = glifos.medir(gl, h), gap = 3, total = wk + gap + wt;
   const x0 = align === 'right' ? x - total : x - total / 2;
-  glifos.teclaGenerica(x0, y - h + 1, h, t, pad);
+  glifos.dibujar(gl, x0, y - h + 1, h, t, (t * 1.25) % 1 < 0.22 ? P.accent : '#e8eef0');
   ctx.fillStyle = P.accent; ctx.fillText(txt, x0 + wk + gap, y);
   ctx.strokeStyle = P.accent; ctx.lineWidth = 0.3; ctx.strokeText(txt, x0 + wk + gap, y);   // (mas negrita)
   ctx.restore();
@@ -1340,7 +1345,9 @@ function promptCuaderno(w, d, last) {
     ctx.globalAlpha = 0.62;
     ctx.textAlign = 'left';
     ctx.fillText(T('backPrompt'), 4, base);
-    dibujarTeclaFlecha(4 + ctx.measureText(T('backPrompt')).width + 3, y, LADO_TECLA, -1);
+    // (2/12: con el mando, su boton — ◯ —, no la flecha del teclado)
+    if (padActivo()) glifos.dibujar(mandoAvanza(-1), 4 + ctx.measureText(T('backPrompt')).width + 3, y, LADO_TECLA);
+    else dibujarTeclaFlecha(4 + ctx.measureText(T('backPrompt')).width + 3, y, LADO_TECLA, -1);
     ctx.globalAlpha = 1;
   }
   // SIGUIENTE pegado al derecho. Parpadea al habilitarse y desaparece mientras corre un `hold`
@@ -1348,11 +1355,11 @@ function promptCuaderno(w, d, last) {
   // informacion nueva y no un recordatorio del gesto.
   if (!w.canAdvance || Math.sin(sinceReady() * 5) <= -0.35) return;
   const ultima = last && w.state !== 'epilogue';
-  const xI = W - 4 - LADO_TECLA;
+  const glP = padActivo() ? mandoAvanza(1) : null, xI = W - 4 - (glP ? glifos.medir(glP, LADO_TECLA) : LADO_TECLA);
   ctx.globalAlpha = ultima ? 1 : 0.62;
   ctx.textAlign = 'right';
   ctx.fillText(T(ultima ? 'startPrompt' : 'nextPrompt'), xI - 3, base);
-  dibujarTeclaFlecha(xI, y, LADO_TECLA, 1);
+  if (glP) glifos.dibujar(glP, xI, y, LADO_TECLA); else dibujarTeclaFlecha(xI, y, LADO_TECLA, 1);
   ctx.globalAlpha = 1;
 }
 

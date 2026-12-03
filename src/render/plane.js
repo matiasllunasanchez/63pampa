@@ -865,7 +865,7 @@ export const siluetaAvion = () => silueta;
 const estelaHist = [];   // [{x, y}], la mas nueva primero
 let estelaReloj = 0, estelaBase = null;   // (estelaBase: la transformada del mundo al entrar a drawPlane)
 function estelaMomentum(img, sx, sy, sw, sh, dW, dH, s, zP) {
-  const nv = S.state === 'play' ? (run.tempoNivel || 0) : 0;
+  const nv = S.state === 'play' ? (run.tempoVisual || 0) : 0;
   if (!nv) { estelaHist.length = 0; estelaReloj = 0; return; }
   const E = TEMPO_ESTELA, N = E.N[nv];
   estelaReloj += Math.min(0.05, run.dtReal || 0.016);
@@ -1643,7 +1643,8 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
     const ahoraM = performance.now() / 1000, dtM = miraT < 0 ? 0 : Math.min(0.05, ahoraM - miraT);
     miraT = ahoraM;
     miraMezcla = vm.on ? Math.min(1, miraMezcla + dtM / MIRA_IR) : Math.max(0, miraMezcla - dtM / MIRA_VUELVE);
-    const fija = proj(plane.x, plane.y + plane.pitch * AIM_PITCH, 70);
+    // (2/12: el stick izquierdo al fondo la corre un poco mas alla — systems/flight.js run.miraFX/FY)
+    const fija = proj(plane.x + (run.miraFX || 0), plane.y + plane.pitch * AIM_PITCH + (run.miraFY || 0), 70);
     const em = miraMezcla * miraMezcla * (3 - 2 * miraMezcla);
     const c = { x: fija.x + (vm.sx - fija.x) * em, y: fija.y + (vm.sy - fija.y) * em };
     // CON JOYSTICK, LA MISMA MIRA A LA MITAD (23/11, el autor: "la mira del joystick es horrible, cambiar por la del mouse

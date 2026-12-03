@@ -201,6 +201,8 @@ export const cfg = {
   fichinZoom: 3,   // al arrancar lo pisa zoomDePantalla() (render/ambiente.js): notebook 3, 1920 el 2, 4K el 1
   // PANTALLA COMPLETA o VENTANA (4/10): completa de fabrica; la aplica Electron (electron/main.js)
   pantalla: 'completa',
+  // (2/12, OPCIONES -> PANTALLA) el tamaño en VENTANA, la ESCALA ('entera' pixel perfecto | 'llenar') y el VSYNC
+  tamano: 'dispositivo', escala: 'llenar', vsync: 'si',   // (2/12, autor) de fabrica: el monitor y LLENAR
   // QUE LE PASA AL RELEVADO (SPEC_MODO_PASADA RF-15.5). Es TONO, no cuenta: el avion sale de la
   // partida en los tres casos, y lo unico que cambia es lo que ves y lo que dice la radio.
   //   'auto'  como venia: campaña = averiado que vuelve a la base (norma 3/8 del guion, donde los

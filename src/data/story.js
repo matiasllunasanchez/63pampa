@@ -647,7 +647,7 @@ export const SCENES = {
       { id: 'M01_TARJETA_010', personaje: null, cara: null, hold: 0,
         es: 'Mar abierto · Vuelo de adaptación', en: 'Open sea · Familiarization flight' },
       { id: 'M01_TARJETA_020', personaje: null, cara: null, hold: 0,
-        es: 'OBJETIVO · Vuelo de adaptación sobre mar abierto. Aprender el rasante: cuanto más bajo, mejor.', en: 'OBJECTIVE · Familiarization flight over open sea. Learn the rasante: the lower, the better.' },
+        es: 'OBJETIVO · Vuelo de adaptación sobre mar abierto. Aprender a volar al ras: cuanto más bajo, mejor.', en: 'OBJECTIVE · Familiarization flight over open sea. Learn to fly at sea level: the lower, the better.' },
     ],
   },
   M01_7: {

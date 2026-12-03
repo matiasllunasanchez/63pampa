@@ -100,6 +100,9 @@ export const MAPA = {
   niebla: 0.18,                       // probabilidad de que un tramo tenga un banco de niebla
   paredes: 0.15,                      // probabilidad de acantilados a los costados (sobre mar)
   lomas: [0, 6],                      // relieve de la tierra, metros
+  /** CICLO DE MUERTE: AGUA, BUQUE, AGUA (3/12, el autor: "ciclo de muerte mas de agua barco agua"): entre buque y
+   *  buque solo mar — con sus acantilados y sus bancos de niebla. La tierra queda para el despegue del primero. */
+  suelosCiclo: [['mar', 1]],
 };
 /** EL CLIMA QUE CAMBIA: cada `cadaKm` (al azar en el rango) se re-sortea la lluvia y el viento. */
 export const CLIMA = { cadaKm: [2, 4], lluvia: 0.3, viento: 0.7 };

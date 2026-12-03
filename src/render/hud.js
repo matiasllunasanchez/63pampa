@@ -1004,12 +1004,29 @@ export function focoPaso(ids, t = 0) {
     const x0 = Math.min(z.x, zb.x), y0 = Math.min(z.y, zb.y - alto), x1 = Math.max(z.x + z.w, zb.x + zb.w), y1 = Math.max(z.y + z.h, zb.y);
     return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
   };
-  const act = [...focoK].map(([id, k]) => ({ z: zFoco(id), e: suave(k), id })).filter(a => a.z);
+  const act0 = [...focoK].map(([id, k]) => ({ z: zFoco(id), e: suave(k), id })).filter(a => a.z);
+  // (3/12, el autor, con la captura de la nafta y CHANCHA EN CAMINO: "zoom horrible en tutorial"): dos zonas que se pisan
+  // —la Chancha vive en la esquina de la nafta— se agrandaban cada una por su lado: dos marcos cruzados y una copia
+  // agrandada encima de la otra, con el cartel cortado. Las que se tocan se juntan en UNA caja (la que las abarca), con un
+  // pixel de aire, y se agranda una sola vez
+  const act = [];
+  for (const a of act0) {
+    let z = { x: a.z.x - 1, y: a.z.y - 1, w: a.z.w + 2, h: a.z.h + 2 }, e = a.e, ids = [a.id];
+    for (let i = act.length - 1; i >= 0; i--) {
+      const b = act[i].z;
+      if (z.x < b.x + b.w && b.x < z.x + z.w && z.y < b.y + b.h && b.y < z.y + z.h) {
+        const x0 = Math.min(z.x, b.x), y0 = Math.min(z.y, b.y);
+        z = { x: x0, y: y0, w: Math.max(z.x + z.w, b.x + b.w) - x0, h: Math.max(z.y + z.h, b.y + b.h) - y0 };
+        e = Math.max(e, act[i].e); ids = ids.concat(act[i].ids); act.splice(i, 1);
+      }
+    }
+    act.push({ z, e, id: a.id, ids });
+  }
   const ev = suave(focoVel);
   if (!act.length && ev <= 0) return;
   const toca = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
   const delFoco = c => act.some(a => toca(c, a.z) > 0.4 * c.w * c.h);
-  const idsAct = act.map(a => a.id);
+  const idsAct = act.flatMap(a => a.ids);
   // EN CABINA los relojes no tienen placa (van hundidos en el tablero): ahi el resto son sus huecos
   const resto = (enCabina() ? FOCO_TODOS.filter(id => !idsAct.includes(id)).map(zonaHud).filter(Boolean) : placasHud()).filter(c => !c.cartel && !delFoco(c));
   const velo = (c, al) => {
@@ -2789,7 +2806,7 @@ function drawPiloto(charlaVoz, delAvion, avionNombre) {
 
   plate(x, y, PILOTO.lado, PILOTO.alto);
   // el sacudon tambien lo sufre el piloto: un pixel, nada mas
-  const sobre = (run.tempoNivel || 0) === 2 && (run.tempoRel || 1) > 1;   // (30/11: la sobrecarga del MOMENTUM X2 la sacude)
+  const sobre = (run.tempoVisual || 0) === 2 && (run.tempoRel || 1) > 1;   // (30/11: la sobrecarga del MOMENTUM X2 la sacude)
   const j = run.shake > 2 || sobre ? Math.round((Math.random() - 0.5) * 2) : 0;
   const cara = retrato(caras[gesto]) ? caras[gesto] : caras.neutro;
   const im = retrato(cara);
@@ -2802,7 +2819,7 @@ function drawPiloto(charlaVoz, delAvion, avionNombre) {
   pilotoHelado(x + 2, y + 2, PILOTO.cara, run.hielo || 0);
   // MOMENTUM X2 (30/11, el autor: "y el avatar del jugador con ese efecto similar de sobrecarga de energia"): la cara
   // tiembla, se tiñe de ambar a golpes y le saltan rayos del marco
-  if ((run.tempoNivel || 0) === 2 && (run.tempoRel || 1) > 1) pilotoSobrecarga(x, y);
+  if ((run.tempoVisual || 0) === 2 && (run.tempoRel || 1) > 1) pilotoSobrecarga(x, y);
   barritaMomentum(x + 2, y + 2 + PILOTO.cara + 1, PILOTO.cara);
   eyeccionPreparada(x, y);
   // CUANDO HABLA, el marco se prende: la linea sale de aca y el ojo tiene que saber de donde
@@ -4053,6 +4070,10 @@ export function drawHUD(h) {
         if (run.boost) rayosZona(bx, s.y - (enFlow ? 12 : 13), RACHA_W, by + 2 - (s.y - 12), fw);
       }
     }
+    // EL GOLPE DEL TOQUE (3/12, run.rasLuz de systems/flight.js): e va de 0 a 1 en RAS_LUZ_S; al errar, la barra TIEMBLA
+    const RAS_LUZ_S = 0.4, rl = run.rasLuz && !enFlow ? run.rasLuz : null, rlE = rl ? (run.t - rl.t) / RAS_LUZ_S : 1;
+    const rlVivo = rlE >= 0 && rlE < 1, rlJx = rlVivo && !rl.ok ? Math.round((Math.random() - 0.5) * 4 * (1 - rlE)) : 0;
+    ctx.save(); ctx.translate(rlJx, rlVivo && !rl.ok ? Math.round((Math.random() - 0.5) * 2 * (1 - rlE)) : 0);
     if (enFlow) {
       // EN EL FLOW NO HAY NADA MAS QUE LA BARRA: ni pulso, ni ventana, ni carga. La racha se
       // termino —o es barra o es poder— y el cartel se simplifica igual que se te simplifica la
@@ -4094,6 +4115,30 @@ export function drawHUD(h) {
       // CUANDO QUEDA POCO, PARPADEA APAGANDOSE (el mismo criterio que las balizas): un cambio de
       // color seria un dato nuevo que aprender; el titileo se ve de reojo, sin mirar el cartel.
       if (fr > 0.28 || Math.sin(run.t * 9) > 0) px(bx, vy, Math.max(1, Math.round(RACHA_W * fr)), 1, P.accent);
+    }
+    ctx.restore();
+    // ACERTAR O ERRAR, SOBRE LA BARRA (3/12, el autor: "la zona azul deberia parpadear o tirar particulas alrededor, y si
+    // clickeas en el error, particulas negras y temblar la barra, aguja roja, y en acierto aguja amarilla"):
+    //   ACIERTO: la zona azul PARPADEA (azul ↔ blanco) y larga chispas azules y blancas alrededor; la aguja, amarilla
+    //   ERROR:   la barra tiembla (arriba, el translate), salen particulas NEGRAS de donde paso la aguja; la aguja, roja
+    if (rlVivo) {
+      const ok = rl.ok, e = rlE;
+      const zx = enEstado ? bx + Math.round(RACHA_W * run.aguSec) : bx, zw = enEstado ? Math.max(1, Math.round(RACHA_W * anchoSector(run.aguN))) : RACHA_W;
+      const hx = enEstado ? bx + Math.min(RACHA_W - 1, Math.round(posInd(run.aguF) * (RACHA_W - 1))) : bx + Math.round(RACHA_W / 2);
+      ctx.save();
+      if (ok && Math.floor(e * 8) % 2 === 0) { ctx.globalAlpha = 0.9 * (1 - e); px(zx, by, zw, 3, '#ffffff'); }   // el parpadeo
+      // las particulas: salen del borde de la zona (acierto) o de la aguja (error), se abren y se apagan
+      const N = ok ? 12 : 9, cx = ok ? zx + zw / 2 : hx, cy = by + 1.5;
+      for (let i = 0; i < N; i++) {
+        const ang = i / N * 6.2832 + (rl.t * 7.3 % 6.2832), v = (ok ? 7 : 5) * (0.6 + 0.4 * Math.sin(i * 2.7 + rl.t));
+        const ox = ok ? Math.cos(ang) * (zw / 2 + 1) : 0, oy = ok ? Math.sin(ang) * 2.5 : 0;
+        const x = cx + ox + Math.cos(ang) * v * e, y = cy + oy + Math.sin(ang) * v * e * 0.7 + (ok ? 0 : 4 * e * e);   // (las negras caen)
+        ctx.globalAlpha = 1 - e;
+        px(Math.round(x), Math.round(y), ok || i % 3 ? 1 : 2, 1, ok ? (i % 2 ? '#7fc8ff' : '#ffffff') : (i % 2 ? '#0b0f12' : '#2a2f33'));
+      }
+      // la aguja del golpe, encima de la de siempre
+      ctx.globalAlpha = 1; px(hx + rlJx, by - 1, 1, 5, ok ? '#ffd24a' : '#ff3b24');
+      ctx.restore();
     }
   }
   // borde encendido según la racha

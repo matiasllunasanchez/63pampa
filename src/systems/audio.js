@@ -128,8 +128,17 @@ let enMision = false, misionSrc = '';
 // EL AZAR CON EXTRAS (`musica: 'azar:carpeta/archivo|…'` — 22/11, el autor: "misty mountains y todos los temas
 // originales en el mapa de islas libre, de forma aleatoria"): el mismo sorteo de music/original con esas pistas sumadas
 let azarPool = null;
+// INSTRUMENTAL o VOCAL (2/12, el autor: "musica en vuelo deberia ser: al azar, instrumental, vocal"): el sorteo se queda
+// con las pistas de ese lado. CON_VOZ = los archivos que llevan voz (nombre sin extension, en minuscula) — LA LISTA LA DA EL
+// AUTOR: mientras este vacia, INSTRUMENTAL suena todo y VOCAL tambien (si el filtro deja la bolsa vacia, se sortea de todas).
+const CON_VOZ = [];
+const conVoz = src => CON_VOZ.includes(decodeURIComponent(String(src).split('/').pop()).replace(/\.[^.]+$/, '').toLowerCase());
+let filtroVoz = null;   // null al azar · 'instrumental' · 'vocal'
+export function setFiltroVoz(v) { filtroVoz = v === 'instrumental' || v === 'vocal' ? v : null; }
 function sortearMision() {
-  const pool = azarPool || MUSIC_VUELO;
+  const todas = azarPool || MUSIC_VUELO;
+  const filtrada = filtroVoz ? todas.filter(src => conVoz(src) === (filtroVoz === 'vocal')) : todas;
+  const pool = filtrada.length ? filtrada : todas;
   if (!pool.length) return false;
   let src;
   do src = pool[(Math.random() * pool.length) | 0];

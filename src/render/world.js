@@ -1415,6 +1415,21 @@ const MANCHA_PASO = 7;
 // el tono de cada mancha y CUANTO se corre del suelo: poco — en la primera captura eran discos amarillos
 // pegados en la pantalla; una mancha de campo es una diferencia de tono, no una calcomania
 const MANCHA_TONOS = [[0xc9, 0xb2, 0x66, 0.32], [0x6b, 0x3a, 0x2c, 0.34], [0x9a, 0x7e, 0x52, 0.28], [0x3a, 0x30, 0x24, 0.30]];
+/** LA PLANTILLA DE UNA MANCHA: el degrade radial de siempre (su color al 60 %, y de ahi a su color transparente — hacia el
+ *  negro transparente el borde se ensuciaba y quedaba un anillo oscuro), pintado una vez por color. */
+const MANCHA_SPR = new Map(), MANCHA_SPR_R = 32;
+function manchaSprite(col) {
+  let c = MANCHA_SPR.get(col);
+  if (c) return c;
+  if (MANCHA_SPR.size > 64) MANCHA_SPR.clear();   // (el tema cambia con el cielo: no juntar plantillas viejas)
+  c = document.createElement('canvas'); c.width = c.height = MANCHA_SPR_R * 2;
+  const g = c.getContext('2d'), R = MANCHA_SPR_R;
+  const gr = g.createRadialGradient(R, R, 0, R, R, R);
+  gr.addColorStop(0, col); gr.addColorStop(0.6, col); gr.addColorStop(1, col.replace('rgb(', 'rgba(').replace(')', ',0)'));
+  g.fillStyle = gr; g.beginPath(); g.arc(R, R, R, 0, 6.2832); g.fill();
+  MANCHA_SPR.set(col, c);
+  return c;
+}
 function drawManchones(dv, farZ, coastMode, geoOn, relieve) {
   const base = hex2rgb(theme.land.near);
   const startZ = Math.ceil((dv + 4) / MANCHA_PASO) * MANCHA_PASO;
@@ -1444,15 +1459,10 @@ function drawManchones(dv, farZ, coastMode, geoOn, relieve) {
         if (c.x + rx < 0 || c.x - rx > W || c.y < HOR) continue;
         // BORDE SUAVE: un degrade radial achatado, sin filas — pintado a filas de pixel, de cerca cada
         // fila era un rectangulo y el campo se leia "cuadrado" (el autor, 4/10)
-        const gr = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, rx);
-        // (se apaga hacia SU color con alfa 0: hacia el negro transparente el borde se ensuciaba y
-        // quedaba un anillo oscuro alrededor de cada mancha)
-        gr.addColorStop(0, col); gr.addColorStop(0.6, col); gr.addColorStop(1, col.replace('rgb(', 'rgba(').replace(')', ',0)'));
-        ctx.save();
-        ctx.translate(c.x, c.y); ctx.scale(1, ry / Math.max(0.5, rx)); ctx.translate(-c.x, -c.y);
-        ctx.fillStyle = gr;
-        ctx.beginPath(); ctx.arc(c.x, c.y, rx, 0, 6.2832); ctx.fill();
-        ctx.restore();
+        // (3/12: el degrade se pinta UNA vez por color en una plantilla y aca solo se estira — crear un degrade, un
+        // save y una transformacion por mancha costaba cientos por cuadro sobre tierra: medido, de 121 a 21 fps)
+        const r2 = Math.max(0.5, ry);
+        ctx.drawImage(manchaSprite(col), c.x - rx, c.y - r2, rx * 2, r2 * 2);
       }
     }
   }
@@ -1910,7 +1920,8 @@ const GIG_AGUA = 0.6;
 const GIG_TRANSICION = 14;   // m de altura de camara en que el filo de lejos pasa de levantarse a verse por arriba
 const hexRgb = c => [1, 3, 5].map(i => parseInt(String(c).slice(i, i + 2), 16) || 0);
 // el agua ya pintada justo debajo del pie de la ola (con el giro del mundo: se lee por la transformada del contexto)
-let aguaPie = null;
+let aguaPie = null, aguaPieC = null, aguaPieX = null, aguaPieN = 0;
+const AGUA_PIE_CADA = 6;
 function aguaAlPie(bots) {
   let yp = -Infinity;
   for (const b of bots) if (b.y > yp) yp = b.y;
@@ -1921,7 +1932,19 @@ function aguaAlPie(bots) {
   const x0 = Math.max(0, Math.min(...pts.map(p => p[0]))), y0 = Math.max(0, Math.min(...pts.map(p => p[1])));
   const x1 = Math.min(ctx.canvas.width - 1, Math.max(...pts.map(p => p[0]))), y1 = Math.min(ctx.canvas.height - 1, Math.max(...pts.map(p => p[1])));
   if (x1 <= x0) return aguaPie;
-  const img = ctx.getImageData(x0, y0, x1 - x0 + 1, y1 - y0 + 1), d = img.data, s = [0, 0, 0];
+  // NUNCA getImageData SOBRE EL CANVAS DEL JUEGO (3/12, medido: en tormenta, con la gigante, el juego caia a 10-40 fps y
+  // NO VOLVIA). Leerlo cuadro a cuadro hace que el navegador lo pase a dibujar por CPU para siempre, y desde ahi todo es
+  // lento aunque la ola ya haya pasado. Se copia la franja a un lienzo aparte y se lee ese, y cada AGUA_PIE_CADA cuadros
+  // (el color del agua no cambia de un cuadro al otro).
+  if (aguaPie && (++aguaPieN % AGUA_PIE_CADA)) return aguaPie;
+  const ww = x1 - x0 + 1, hh = y1 - y0 + 1;
+  if (!aguaPieC || aguaPieC.width < ww || aguaPieC.height < hh) {
+    aguaPieC = document.createElement('canvas'); aguaPieC.width = Math.max(ww, aguaPieC ? aguaPieC.width : 0); aguaPieC.height = Math.max(hh, aguaPieC ? aguaPieC.height : 0);
+    aguaPieX = aguaPieC.getContext('2d', { willReadFrequently: true });
+  }
+  aguaPieX.clearRect(0, 0, ww, hh);
+  aguaPieX.drawImage(ctx.canvas, x0, y0, ww, hh, 0, 0, ww, hh);
+  const img = aguaPieX.getImageData(0, 0, ww, hh), d = img.data, s = [0, 0, 0];
   let n = 0;
   for (const [x, y] of pts) {
     const ix = x - x0, iy = y - y0;

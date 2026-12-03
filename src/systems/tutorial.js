@@ -25,7 +25,8 @@ let pasos = [], i = 0, fase = 'espera', t = 0, linea = 0, sub = 0, okT = 0, acum
 // EL TIEMPO SEGUIDO ADENTRO del rasante (30/11, el autor: "vola por los 5 metros debe ponerse en verde cuando llega a menos
 // de 5 metros y mantiene 1 segundo y pico… y cambiar a relojito, y texto naranja MANTENÉ LA ALTURA"): se corta al salir
 let dentro = 0;
-const MANTENER_T = 0.3;   // (1/12, el autor: "si esta en la altura, que diga mantener y listo": casi en el acto — 0,3 s para no titilar)
+const MANTENER_T = 0.3;
+let ultAlt = 0;   // la altura de la ultima foto (consigna `alto`)   // (1/12, el autor: "si esta en la altura, que diga mantener y listo": casi en el acto — 0,3 s para no titilar)
 
 /** Arranca una lista de pasos (vacia = apagado), desde el primero — o desde `desde` (25/11: al reintentar despues de
  *  morir, se retoma en el paso donde se cayo). */
@@ -65,6 +66,8 @@ export function consigna() {
   if (fin || fase !== 'practica') return null;
   const c = (pasos[i].sigue || [])[sub];
   if (!c) return null;
+  // (2/12) SUBISTE DE MAS con una consigna que pide ir bajo (`alto`): vuelve a pedir bajar, y no cuenta (cumple)
+  if (c.alto != null && ultAlt > c.alto && okT <= 0) return { clave: 'tutC_baja', n: c.alto, prog: null, hecho: false, ok: 0, tp, teclas: ['Dive'], segs: false, mantener: false };
   const n = c.altSobre ?? c.altBajo ?? c.bajoTecho ?? c.pasa ?? c.rompe ?? c.despeja ?? c.aciertos ?? c.esquiva ?? (c.misil ? c.n || 1 : null) ?? (c.usa ? c.usa.length : null);
   const prog = c.bajoTecho != null ? Math.min(c.bajoTecho, acum)
     : c.pasa != null ? Math.min(c.pasa, acum)
@@ -106,6 +109,8 @@ export const lineaIntro = () => (fase === 'intro' ? linea : 0);
 export const focoPractica = () => (!fin && fase === 'practica' && pasos[i] && !pasos[i].libre ? pasos[i].focoPract || pasos[i].foco || [] : []);   // (`focoPract`: otro foco para la practica)
 export const puedeVolver = () => !fin && fase === 'intro' && linea >= 2 && !!(pasos[i] && pasos[i].demo);
 export function volver() { if (!puedeVolver()) return false; linea -= 2; return true; }
+/** (2/12) la marca del objetivo en las islas: con un tutorial puesto, recien desde el paso que la pide (`marcaCerca`) */
+export const marcaObjetivo = () => fin || pasos.slice(0, i + 1).some(p => p.marcaCerca);
 export const estado = () => ({ paso: i, id: pasos[i] ? pasos[i].dice : null, fase, sub, fin, n: pasos.length });
 /** ¿El paso actual es la PRACTICA LIBRE (se termina desde la pausa)? */
 export const libre = () => !fin && fase === 'practica' && !!(pasos[i] && pasos[i].libre);
@@ -113,6 +118,7 @@ export const libre = () => !fin && fase === 'practica' && !!(pasos[i] && pasos[i
 const USA_T = 0.4;   // s que hay que sostener cada mando de un paso `usa`
 /** ¿Se cumple la condicion `c` con la foto `s`? Las que se cuentan acumulan en `acum`. */
 function cumple(c, s, dt) {
+  if (c.alto != null && s.alt > c.alto) return false;
   if (c.despega) return !!s.enVuelo;
   if (c.altSobre != null) return s.alt > c.altSobre;
   if (c.altBajo != null) return s.alt < c.altBajo;
@@ -208,6 +214,7 @@ function llego(q, s) {
  *  { tipo: 'radio', linea } · { tipo: 'fin', linea }. */
 export function tick(dt, s, escenas) {
   if (fin) return null;
+  ultAlt = s.alt || 0;
   const p = pasos[i];
   // EL PASO DE UN SOLO MODO (`vert`, 23/11: el sostén de SUAVE): con otro GAS MODO se saltea entero
   if (fase === 'espera' && p.vert && !p.vert.includes(s.vert)) {

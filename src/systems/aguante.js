@@ -112,9 +112,11 @@ function acertar() {
 /** Un cuadro del aguante. `enBanda` es "la altura sigue siendo de PERFECTO".
  *  Devuelve 'entra' | 'acierta' | 'falla' | 'sale' | null. */
 export function tickAguante(dt, enBanda) {
-  const u = !!inp.u;
-  const flanco = u && !prevU;
-  prevU = u;
+  // (2/12) EL TOQUE ya no es el gas/SUBIR: es su boton propio (`inp.ras`, R1/RB). SUBIR sigue siendo la salida de
+  // aguantarlo un segundo (abajo)
+  const u = !!inp.u, toque = !!inp.ras;
+  const flanco = toque && !prevU;
+  prevU = toque;
 
   if (!activo()) {
     // LA PUERTA: cuatro segundos de PERFECTO. `run.streak` los cuenta en el vuelo, con su gracia
@@ -150,7 +152,7 @@ export function tickAguante(dt, enBanda) {
   // pasada se cobre UNA vez. Se arma al entrar al sector y se desarma con el toque.
   if (!estabaDentro && estaDentro) armado = true;
 
-  if (flanco && !esperandoSoltar && run.aguGra <= 0) {
+  if (flanco && run.aguGra <= 0) {
     if (estaDentro && armado) {
       acertar();
       // EL TOPE TERMINA LA RACHA Y DISPARA EL FLOW. Pasado `CONC_TOPE` un acierto ya no compra

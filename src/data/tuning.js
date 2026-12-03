@@ -443,7 +443,8 @@ export const calorTiro = (m, c) => (1 / CINTAS[c] + GUN_COOL_FIRE) / METRALLAS[m
 // SALUD DE LOS ENEMIGOS. El globo cae de un tiro (es un globo); las aeronaves aguantan una rafaga
 // corta, para que valga la pena sostener el disparo y apuntar. Los que tienen mas de 1 muestran
 // barra de vida (ver drawHpBar en render/world.js).
-export const ENEMY_HP = { balloon: 1, helo: 4, jet: 3, aa: 3, bldg: 4, lcu: 2, tent: 1, radar: 2, aatruck: 3, tower: 3, depot: 3, flag: 1, manpad: 1 };
+// (3/12, el autor: "hay que meterle menos vida a los helicopteros"): helo 4 → 2
+export const ENEMY_HP = { balloon: 1, helo: 2, jet: 3, aa: 3, bldg: 4, lcu: 2, tent: 1, radar: 2, aatruck: 3, tower: 3, depot: 3, flag: 1, manpad: 1 };
 
 // TERRENO COSTA: desembarco britanico. Tierra a la IZQUIERDA, mar a la DERECHA; la linea de costa
 // esta en SHORE_X (coordenada x de mundo). Los soldados corren de derecha a izquierda (bajan de
@@ -2325,6 +2326,9 @@ export const FASE_MAX_HASTA = 4;
 // los que estaban: crucero 3.2. El turbo sumaba FUEL_BOOST = 4.2 fijo; desde el 23/9 cuesta en
 // proporcion a lo que acelera (core/nafta.js `extraTurboPorSeg`, PLAN_NAFTA_ALCANCE §6.6).
 export const FUEL_RATE = 3.2;
+// LA NAFTA DURA EL DOBLE (2/12, el autor: "la nafta se gasta rapido, dupliquemos"): divide el gasto de vuelo en las dos
+// cuentas —el % por segundo de aca y los km de la `ruta` (core/nafta.js)—. No toca el cobro fijo de las piruetas
+export const NAFTA_DURA = 2;
 
 // EL PICO POR PIRUETA (§3 del plan: "si no cuestan, el jugador vuela haciendo toneles"). Es un
 // cobro FIJO al arrancar la maniobra, no una tasa: lo que se paga es la decision, no el rato que
@@ -2815,7 +2819,17 @@ export const VERT_LATERAL = { ACEL: 115, FRENO: 4.5 };
 // POSE_RAMPA: la trompa del dibujo acompaña ese arranque (core/physics.js pitchTarget).
 // (23/11, mas tarde: "el avion debe bajar o subir mas rapido con la animacion correspondiente"): tope 0,5 → 0,75, la
 // rampa mas corta y mas empuje; la trompa llega antes a su pose
-export const VERT_STICK = { ACEL0: 10, ACEL1: 70, RAMPA: 0.5, TOPE: 0.75, POSE_DEMORA: 0.08, POSE_RAMPA: 0.5 };
+// EL STICK IZQUIERDO A FONDO (2/12, feedback de Mario y el autor: "si lo muevo hasta la mitad del recorrido siga igual que hoy,
+// pero si va a algun extremo maximo, haga el movimiento comun y despues agarre un poco mas de velocidad hacia el sentido
+// donde estoy marcando, y ademas se mueva un poco mas la mira hacia ese sentido"). Solo el mando (el teclado no tiene fondo).
+//   DESDE  fraccion del recorrido donde empieza el extra (0..1; antes, todo igual que siempre)
+//   VEL    cuanto se estira el tope de velocidad (de costado y vertical) con el stick al fondo: 0,25 = un 25 % mas
+//   ACEL   m/s² de empuje de costado extra al fondo · RESP  1/s con que la mira va y vuelve
+//   MIRA_X / MIRA_Y  metros que se corre la mira (a la distancia de la mira fija) con el stick al fondo
+export const STICK_FONDO = { DESDE: 0.85, VEL: 0.25, ACEL: 40, MIRA_X: 5, MIRA_Y: 2.5, RESP: 7 };
+// (2/12, feedback de Mario: "velocidad de caida maxima mas rapida, pruebo 30%"): la PICADA A MANO tiene su tope, TOPE_BAJA =
+// TOPE × 1,3 (0,975: ~19,5 m/s a ras del mar contra 15). Subir sigue con TOPE
+export const VERT_STICK = { ACEL0: 10, ACEL1: 70, RAMPA: 0.5, TOPE: 0.75, TOPE_BAJA: 0.975, POSE_DEMORA: 0.08, POSE_RAMPA: 0.5 };
 //   LLENA_S  segundos de LT para llenar la flechita · DURA_S  lo que dura llena hasta vaciarse sola
 //   CAIDA    m/s de caida sin sosten · DEMORA  s para llegar a esa caida (no se desploma: se va asentando)
 // (23/11, el autor: "la aguja en concordancia con la barra que se desgasta: si la barra estaba en 80 %, tengo que mantener
@@ -2838,6 +2852,20 @@ export const VERT_STICK = { ACEL0: 10, ACEL1: 70, RAMPA: 0.5, TOPE: 0.75, POSE_D
 export const AB_CARGA = { DURA_S: 10, RECARGA_S: 10, VUELVE: 1 };   // (y despues: "quiza 10 y 10 mejor")
 export const VERT_SOSTEN = { LLENA_S: 0.45, DURA_S: 10, CAIDA: 3.4, SUBE_SIN: 0.6, DEMORA: 0.8, AGUJA_SUBE: 1.0, AGUJA_BAJA: 0.35, ALCANZA: 0.03,
   PLANEA_S: 7, PICA_RAMPA: 1.5, PICADA: 16 };
+// EL GAS A FONDO SUBE (2/12, el autor: "si el gas se mantiene a 100% por 1 seg, que el avion empiece a subir. La idea es que
+// el jugador se vea obligado a soltar el gas y no juegue todo el tiempo con 100%"): en SUAVE (el gas es LT), con la aguja
+// arriba de UMBRAL por S segundos, el avion empieza a trepar — hasta SUBE m/s, con un empuje de ACEL m/s², que entra en RAMPA s.
+// El stick abajo le gana (empuja 70). Soltar el gas lo corta en el acto
+// (3/12, el autor: "si mantenemos GAS al 100%… debe subir rapidamente como si presionara arriba tambien"): SUBE pasa a ser
+// la FRACCION del tope del stick arriba (1 = igual que ↑: 13,5 m/s a ras del mar) y el empuje es el del stick (VERT_STICK,
+// con su arranque en RAMPA); la trompa se levanta igual. Antes: 5 m/s con 10 m/s²
+// LOS SEA DART DEL RADAR, ARRIBA (3/12, el autor: "creo que es la cantidad de enemigos… imposible de jugar… NO SE ENTIENDE que
+// te mata"; medido en POR LA PATRIA clavado a 1400 m: 25 a 45 misiles vivos todo el tiempo). TOPE: cuantos del radar puede
+// haber en el aire a la vez — la oleada sigue creciendo, pero lo que no entra se pierde. AVISO: s que cada uno se queda en su
+// lugar ENCENDIENDOSE (el fogonazo y la nube del lanzamiento) antes de salir, para ver de donde viene; PASO, el escalonado
+// entre los de una misma oleada
+export const RADAR_DART = { TOPE: 6, AVISO: 0.8, PASO: 0.15 };
+export const GAS_TOPE = { UMBRAL: 0.99, S: 1, RAMPA: 0.5, SUBE: 1 };
 export const VERT_FIJA = { SUBE: 16, BAJA: 20, RESP: 6 };          // m/s al apretar, y que tan rapido llega / se clava
 export const VERT_PLANEO = { G: 3, TH: 12, CAIDA: 1.2, SUBE: 7, AMORT: 4, DEMORA: 1, DIVE: 30 };
 

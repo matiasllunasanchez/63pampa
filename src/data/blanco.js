@@ -188,6 +188,15 @@ export const BL = {
 
   PTS_HUNDIDO: 3000,
   PTS_AVERIA: 600,
+  /** CICLO DE MUERTE: NO HACE FALTA CLAVARLA (3/12, el autor: "si la clavamos mas puntos; si esquivamos va bien; si
+   *  lanzamos y no pega pero pasa cerca, va bien (menos puntos)"). Solo en CICLO (`opts.ciclo` de preparar).
+   *    PTS_CERCA   la bomba que no pego pero paso cerca: cayo al agua a menos de CERCA_Z antes del casco, o le paso
+   *                por encima a menos de CERCA_Y de lo mas alto de esa franja (y la que pego sin armarse). Una por buque.
+   *    PTS_PASADA  pasarle al buque por encima sin chocarlo y sin perder un avion desde que asomo. */
+  PTS_CERCA: 250,
+  PTS_PASADA: 300,
+  CERCA_Z: 30,   // ~35 m de agua antes del casco
+  CERCA_Y: 12,   // ~14 m por encima de los palos
 };
 
 // EL PERFIL DEL CASCO, medido de las hojas horneadas (assets/world/enemies/buque_*.png, frame 0):

@@ -270,12 +270,14 @@ console.log('\nmomentum — el especial del pasillo (tecla 4, se carga con TIEMP
   while (tempo.meterVal() < 2 && t < 90) { tempo.tick(DT, true, 0); t += DT; }
   check(`las dos cargas en ${2 * N0.cast} s`, t, 2 * N0.cast, 0.05);
   tempo.toggle(0);
-  if (tempo.toggle(0) === 'mas' && tempo.scale() === TEMPO_SCALE && tempo.active())
-    console.log(`  ✓ ${'dos cargas: otro toque, mas lento'.padEnd(42)} escala ${TEMPO_SCALE}`);
-  else { bad++; console.log('  ✗ el segundo toque no baja a TEMPO_SCALE'); }
+  // (2/12, el autor: "mientras las dos esten activas el momentum es 1"): el segundo toque suma la otra carga en el MISMO
+  // nivel —no baja a lo lento— y se gastan en fila: dura el doble
+  if (tempo.toggle(0) === 'mas' && tempo.scale() === TEMPO_SUAVE && tempo.active())
+    console.log(`  ✓ ${'dos cargas: otro toque, mismo nivel'.padEnd(42)} escala ${TEMPO_SUAVE}`);
+  else { bad++; console.log('  ✗ el segundo toque cambio el nivel'); }
   t = 0;
-  while (tempo.active() && t < 10) { tempo.tick(DT, true, 0); t += DT; }
-  check(`las dos juntas duran ${N0.dur} s`, t, N0.dur, 0.05);
+  while (tempo.active() && t < 20) { tempo.tick(DT, true, 0); t += DT; }
+  check(`las dos juntas duran ${2 * N0.dur} s`, t, 2 * N0.dur, 0.05);
   check('…y se gastan las dos', tempo.meterVal(), 0, 0.001);
   tempo.resetTempo();
   // FUERA DEL PASILLO NO CARGA: si no, esperar quieto en la pausa o en una charla lo regalaria

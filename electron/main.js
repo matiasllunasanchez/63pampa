@@ -53,9 +53,30 @@ function monitorElegido() {
 const MAC = process.platform === 'darwin';
 const esCompleta = w => (MAC ? w.isSimpleFullScreen() : w.isFullScreen());
 
+// LO DE LA PANTALLA QUE SE DECIDE ANTES DE ABRIR (2/12, feedback de Mario: VSync y SIN BORDES). Se guarda en
+// <userData>/pantalla.json (lo escribe OPCIONES -> PANTALLA, por `pantalla-guardar`) y se lee aca, al arrancar:
+//   vsync: false  -> Chromium sin vsync ni tope de cuadros (el juego se pone su propio tope: src/game.js FPS_TOPE)
+//   modo: 'sinbordes' -> la ventana nace SIN MARCO y del tamaño exacto del monitor (el marco no se saca con la
+//                        ventana ya abierta: elegirla desde una ventana con marco se aplica al reiniciar)
+const PANTALLA_JSON = () => path.join(app.getPath('userData'), 'pantalla.json');
+function leerPantalla() { try { return JSON.parse(fs.readFileSync(PANTALLA_JSON(), 'utf8')) || {}; } catch (e) { return {}; } }
+const PANT = leerPantalla();
+// EL JUEGO NO SE FRENA SOLO (3/12, el autor: "de la nada te anda a 1 fps", en la 0.10): Chromium baja a ~1 cuadro por
+// segundo una ventana que cree TAPADA o en segundo plano, y en Windows la deteccion de "tapada" (native window occlusion)
+// se equivoca con pantalla completa, el overlay de Steam o dos monitores. Un juego no se frena: se apaga eso, y abajo
+// `backgroundThrottling: false` en la ventana
+app.commandLine.appendSwitch('disable-renderer-backgrounding');
+app.commandLine.appendSwitch('disable-background-timer-throttling');
+app.commandLine.appendSwitch('disable-backgrounding-occluded-windows');
+app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
+if (PANT.vsync === false) { app.commandLine.appendSwitch('disable-gpu-vsync'); app.commandLine.appendSwitch('disable-frame-rate-limit'); }
+
 function createWindow() {
-  const mon = monitorElegido().workArea;
+  const disp = monitorElegido(), mon = disp.workArea;
+  const sinBordes = PANT.modo === 'sinbordes';
   const win = new BrowserWindow({
+    // (2/12) SIN BORDES: sin marco y del tamaño del monitor entero (no de su area de trabajo)
+    ...(sinBordes ? { frame: false, x: disp.bounds.x, y: disp.bounds.y, width: disp.bounds.width, height: disp.bounds.height } : {}),
     width: 1280,
     height: 720,          // 16:9, el aspecto nativo del juego
     // centrada en el monitor elegido: la pantalla completa se hace en el monitor donde esta la ventana
@@ -69,11 +90,12 @@ function createWindow() {
     show: false,          // se muestra recién cuando el contenido está listo (evita parpadeo)
     // A PANTALLA COMPLETA DE ENTRADA (autor, 4/10). Si el jugador eligio VENTANA en OPCIONES, la pagina
     // lo pide apenas carga (ver `pantalla-completa` abajo y la fila PANTALLA en src/game.js).
-    fullscreen: !MAC,
+    fullscreen: !MAC && !sinBordes,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
+      backgroundThrottling: false,   // (3/12: ver arriba, el juego no se frena a 1 fps)
       // lo lee el preload (window.RASANTE_DEV / RASANTE_FULL: `--full`, la version sin PROXIMAMENTE)
-      additionalArguments: [...(DEV ? ['--rasante-dev'] : []), ...(FULL ? ['--rasante-full'] : []), ...(TODO ? ['--rasante-todo'] : [])],
+      additionalArguments: [...(DEV ? ['--rasante-dev'] : []), ...(FULL ? ['--rasante-full'] : []), ...(TODO ? ['--rasante-todo'] : []), ...(PANT.vsync === false ? ['--rasante-novsync'] : [])],
       contextIsolation: true,     // seguridad estándar
       nodeIntegration: false,     // el renderer NO tiene acceso a Node
       // El juego arranca la música al cargar, sin esperar un gesto. Electron YA permite autoplay
@@ -84,7 +106,9 @@ function createWindow() {
   });
 
   Menu.setApplicationMenu(null);          // sin menú nativo (es un juego)
-  if (MAC) win.setSimpleFullScreen(true);
+  win.__sinBordes = sinBordes;
+  if (MAC && !sinBordes) win.setSimpleFullScreen(true);
+  if (sinBordes) win.setBounds(disp.bounds);
   win.loadFile(path.join(__dirname, '..', 'src', 'index.html'));
 
   win.once('ready-to-show', () => win.show());
@@ -118,7 +142,8 @@ function createWindow() {
   win.on('enter-full-screen', () => pleno(true));
   win.on('leave-full-screen', () => pleno(false));
   // abrir YA a pantalla completa no dispara 'enter-full-screen': la clase se pone al cargar
-  win.webContents.on('did-finish-load', () => pleno(esCompleta(win)));
+  win.webContents.on('did-finish-load', () => pleno(esCompleta(win) || win.__sinBordes));
+  win.__pleno = pleno;
   // poner o sacar la completa (F11 y OPCIONES -> PANTALLA). La simple de Mac no dispara los eventos: avisa aca
   win.__completa = v => {
     if (esCompleta(win) === !!v) return;
@@ -151,6 +176,40 @@ ipcMain.on('pantalla-completa', (e, v) => {
   const w = BrowserWindow.fromWebContents(e.sender);
   if (w && w.__completa) w.__completa(!!v);
 });
+// (2/12) EL MODO: 'completa' | 'ventana' | 'sinbordes'. Se guarda para el proximo arranque y se aplica lo que se pueda ya;
+// devuelve true si hace falta reiniciar (pasar a o desde SIN BORDES cambia el marco, y eso solo al crear la ventana)
+ipcMain.on('pantalla-modo', (e, modo) => {
+  const w = BrowserWindow.fromWebContents(e.sender);
+  guardarPantalla({ modo });
+  if (!w) { e.returnValue = false; return; }
+  const disp = screen.getDisplayMatching(w.getBounds());
+  if (modo === 'sinbordes') {
+    if (!w.__sinBordes) { e.returnValue = true; return; }
+    w.__completa(false); w.setBounds(disp.bounds); w.__pleno(true); e.returnValue = false; return;
+  }
+  if (w.__sinBordes) {
+    // la ventana sin marco no puede volver a tener marco: completa si se puede; ventana, al reiniciar
+    if (modo === 'completa') { w.__completa(true); e.returnValue = false; return; }
+    e.returnValue = true; return;
+  }
+  w.__completa(modo === 'completa');
+  e.returnValue = false;
+});
+// (2/12) EL TAMAÑO DE LA VENTANA (OPCIONES -> PANTALLA, en VENTANA): el area del juego, centrada en su monitor
+ipcMain.on('ventana-tamano', (e, ancho, alto) => {
+  const w = BrowserWindow.fromWebContents(e.sender);
+  if (!w || esCompleta(w) || w.__sinBordes) return;
+  const area = screen.getDisplayMatching(w.getBounds()).workArea;
+  const cw = Math.min(ancho | 0, area.width), ch = Math.min(alto | 0, area.height);
+  w.setContentSize(cw, ch);
+  const b = w.getBounds();
+  w.setPosition(Math.round(area.x + (area.width - b.width) / 2), Math.round(area.y + (area.height - b.height) / 2));
+});
+// (2/12) VSYNC: se guarda y se aplica al reiniciar (los interruptores de Chromium van antes de abrir)
+ipcMain.on('pantalla-vsync', (e, on) => { guardarPantalla({ vsync: !!on }); });
+function guardarPantalla(cambio) {
+  try { fs.writeFileSync(PANTALLA_JSON(), JSON.stringify({ ...leerPantalla(), ...cambio })); } catch (e) { }
+}
 
 // STEAM (electron/steam.js): antes de arrancar, por el overlay. Si Steam lo va a relanzar, se cierra aca.
 const SIGUE = steam.arrancarSteam(app);

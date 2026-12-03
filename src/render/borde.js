@@ -27,6 +27,7 @@ import { theme } from './theme.js';
 import { cfg } from '../core/state.js';
 import { BORDE_ANCHO, BORDE_FUERZA, BORDE_CIELO, BORDE_CIELO_DEF, BORDE_DESTELLO, BORDE_LUZ, BORDE_NIEBLA, BORDE_VIDRIO } from '../data/tuning.js';
 import { luz } from './brillo.js';
+import { cuadro } from './cuadro.js';
 
 // EL BRILLO DEPENDE DEL CLIMA (autor, 4/10: "el brillo no se refleja si hay niebla, hay que bajarle la
 // opacidad; si es noche, cambiar el color; si hay luna llena; y si es noche tormenta casi no tiene").
@@ -53,6 +54,7 @@ function atmosfera() {
 export const luzDelCielo = () => atmosfera();
 
 let O = null, o = null;
+const RONDAS = new Map(), BORDE_RONDA = 24;
 
 /** El borde de UN cuadro de la hoja. Recibe exactamente los argumentos con los que se dibujo el
  *  sprite (`drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh)`) y el contexto con su transformacion
@@ -62,9 +64,17 @@ export function drawBorde(ctx, img, sx, sy, sw, sh, dx, dy, dw, dh) {
   if (cfg.borde === 'off' || BORDE_FUERZA <= 0 || !img) return;
   const A = atmosfera();
   if (!A.filo || A.fuerza < 0.02) return;
-  if (!O || O.width !== sw || O.height !== sh) {
-    O = document.createElement('canvas'); O.width = sw; O.height = sh; o = O.getContext('2d', { willReadFrequently: true });
-  }
+  // UN LIENZO POR LLAMADA, DE UNA RONDA (3/12, medido en tormenta con Harriers detras: el `save` de abajo se comia el
+  // 80 % del cuadro). Con UN solo lienzo para todos, cada avion lo reescribia despues de que el anterior ya lo habia
+  // dibujado, y eso obliga al navegador a vaciar la cola de la GPU en cada avion. Una ronda de BORDE_RONDA lienzos por
+  // tamaño: dentro de un cuadro ninguno se reescribe. (Y sin `willReadFrequently`: un lienzo de CPU tambien sincronizaba;
+  // la unica lectura es la del vidrio, una vez por cuadro de hoja.)
+  const clave = sw + 'x' + sh;
+  let ronda = RONDAS.get(clave);
+  if (!ronda) { ronda = { i: 0, l: [] }; RONDAS.set(clave, ronda); }
+  ronda.i = (ronda.i + 1) % BORDE_RONDA;
+  if (!ronda.l[ronda.i]) { const c = document.createElement('canvas'); c.width = sw; c.height = sh; ronda.l[ronda.i] = [c, c.getContext('2d')]; }
+  [O, o] = ronda.l[ronda.i];
   // LA LUZ VIENE DE ARRIBA EN PANTALLA: se lleva al espacio del sprite con la INVERSA de la
   // transformacion viva. Antes se des-giraba con el angulo (atan2), que alcanza para el avion pero
   // no para un sprite ESPEJADO —los enemigos se dibujan con scale(-1, 1)—: el angulo daba 180° y la
@@ -79,13 +89,15 @@ export function drawBorde(ctx, img, sx, sy, sw, sh, dx, dy, dw, dh) {
   const ox = -lx * ancho, oy = -ly * ancho;
   o.imageSmoothingEnabled = false;
   o.globalCompositeOperation = 'copy';
-  o.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+  // (el cuadro recortado una vez, no la hoja entera: ver render/cuadro.js)
+  const C = cuadro(img, sx, sy, sw, sh);
+  o.drawImage(C, 0, 0);
   const vid = vidrio(img, sx, sy, sw, sh);   // la cabina, leida del cuadro limpio (antes de pintarlo)
   o.globalCompositeOperation = 'source-in';
   o.fillStyle = A.filo;
   o.fillRect(0, 0, sw, sh);
   o.globalCompositeOperation = 'destination-out';
-  o.drawImage(img, sx, sy, sw, sh, ox, oy, sw, sh);
+  o.drawImage(C, ox, oy);
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   ctx.globalAlpha = Math.min(1, A.fuerza);

@@ -37,8 +37,13 @@ const VERDE = { linea: '#e8a33d', luz: [232, 163, 61], css: '232,163,61' };
 // (27/11, el autor: "las partes rojas darle menos protagonismo, no tienen mucho sentido"): el "todavia no" ya no es rojo —un
 // gris claro y tenue—; lo unico con color es el AMARILLO de "ahora"
 const ROJO = { luz: [150, 165, 172], css: '170,184,190' };
+// (2/12) TRES ESTADOS, UN SOLO COLOR: `verde` 2 = soltá (ambar titilando, como la mira del buque), 1 = PREPARATE (el mismo
+// ambar, quieto y a media luz), 0/false = todavia no o tarde (el gris tenue). `true` vale 2 (los llamados viejos)
+let previa = false;
 export function drawTrayectoria(tr, listo, verde) {
-  enVerde = !!verde;
+  const est = verde === true ? 2 : verde | 0;
+  enVerde = est > 0; previa = est === 1;
+  verde = est === 2;
   if (!tr || !tr.pts.length) return;
   const a = listo === false ? 0.45 : 0.9;
   // LA LINEA FIJA AL 50% (8/10, el autor: "menos solida, que el haz tome mas protagonismo"): la curva y
@@ -50,7 +55,7 @@ export function drawTrayectoria(tr, listo, verde) {
   ctx.save();
   ctx.lineJoin = 'round'; ctx.lineCap = 'round';
   // la sombra oscura debajo: sobre el mar claro del atardecer una linea blanca sola se perdia
-  for (const [col, w, al] of [[SOMBRA, 3, aL * 0.6], [enVerde ? VERDE.linea : BLANCO, enVerde ? 1.6 : 1.2, enVerde ? Math.min(1, aL * 1.8) : aL]]) {
+  for (const [col, w, al] of [[SOMBRA, 3, aL * 0.6], [enVerde ? VERDE.linea : BLANCO, enVerde && !previa ? 1.6 : 1.2, enVerde ? Math.min(1, aL * (previa ? 1.2 : 1.8)) : aL]]) {
     ctx.globalAlpha = al; ctx.strokeStyle = col; ctx.lineWidth = w;
     // LINEA CORTADA (8/10, el autor): trazos quietos —no corren, para no leerse como una rafaga que baja—
     ctx.setLineDash([4, 3]);
@@ -76,7 +81,7 @@ export function drawTrayectoria(tr, listo, verde) {
     const xs = aro.map(s => s.x), ys = aro.map(s => s.y);
     const ancho = Math.max(...xs) - Math.min(...xs), alto = Math.max(...ys) - Math.min(...ys);
     const cyA = (Math.max(...ys) + Math.min(...ys)) / 2, k = alto > 0 && alto < ancho / 3 ? ancho / 3 / alto : 1;
-    for (const [col, w, al] of [[SOMBRA, 3, aL * 0.6], [enVerde ? VERDE.linea : BLANCO, enVerde ? 1.6 : 1.2, enVerde ? Math.min(1, aL * 1.8) : aL]]) {
+    for (const [col, w, al] of [[SOMBRA, 3, aL * 0.6], [enVerde ? VERDE.linea : BLANCO, enVerde && !previa ? 1.6 : 1.2, enVerde ? Math.min(1, aL * (previa ? 1.2 : 1.8)) : aL]]) {
       ctx.globalAlpha = al; ctx.strokeStyle = col; ctx.lineWidth = w;
       ctx.beginPath(); aro.forEach((s, i) => { const y = cyA + (s.y - cyA) * k; i ? ctx.lineTo(s.x, y) : ctx.moveTo(s.x, y); }); ctx.stroke();
     }
@@ -100,7 +105,7 @@ function luzDeMira(pts, tr, a, listo) {
     const u = (d - largos[i - 1]) / Math.max(1e-6, largos[i] - largos[i - 1]);
     return { x: pts[i - 1].x + (pts[i].x - pts[i - 1].x) * u, y: pts[i - 1].y + (pts[i].y - pts[i - 1].y) * u };
   };
-  const fuerza = (listo ? 1 : 0.4) * (enVerde ? 1 : 0.45);   // (27/11: el "todavia no", apagado)
+  const fuerza = (listo ? 1 : 0.4) * (enVerde ? (previa ? 0.6 : 1) : 0.45);   // (27/11: el "todavia no", apagado; 2/12: la previa, a media luz)
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   ctx.lineJoin = 'round'; ctx.lineCap = 'round';
