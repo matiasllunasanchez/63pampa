@@ -16,7 +16,7 @@ anterior y se sube el número que corresponde:
 - **Y (menor):** contenido o funciones nuevas (modos, aviones, mecánicas, pantallas).
 - **Z (parche):** solo arreglos y ajustes, sin nada nuevo.
 
-## 0.11.0 — 03/12/2026
+## 0.11.0 — 03/12/2026 (Steam BuildID 27117330 en RASANTE)
 
 - **CICLO DE MUERTE, agua–buque–agua:** entre un buque y el siguiente solo hay mar. No hace falta clavar la bomba: **¡CERCA!** paga +250 y **¡PASASTE!** (pasar el buque sin chocarlo ni perder el avión) paga +300. Las partes del buque revientan a la vista.
 - **El Exocet del Super Étendard:** con la carta EXOCET, cuando el radar ubica el buque, el misil sale derecho al casco.
