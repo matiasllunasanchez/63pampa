@@ -16,6 +16,14 @@ anterior y se sube el número que corresponde:
 - **Y (menor):** contenido o funciones nuevas (modos, aviones, mecánicas, pantallas).
 - **Z (parche):** solo arreglos y ajustes, sin nada nuevo.
 
+## 0.12.1 — 03/12/2026
+
+- **La mira** se mueve al mismo paso que el avión sube y baja (antes iba muy rápida).
+- **Teclado sin atajos del sistema:** CTRL y ALT ya no hacen nada en vuelo, para que no minimicen ni cambien de ventana.
+  - Cañón: ESPACIO. Poscombustión: SHIFT der o C. Rolar: Q/E con mouse, ←/→ sin mouse.
+- **Los misiles con su nombre:** en el tutorial, SIDEWINDER («EVADÍ AL SIDEWINDER PERSECUTOR»); en el aviso de Halcón 2, EXOCET. Chocar una bomba en el aire dice BOMBA.
+- **El chaff:** el misil que te pierde se abre de costado, cae de a poco y pasa de largo con su humo, en vez de desaparecer.
+
 ## 0.12.0 — 03/12/2026
 
 - **CONTROL MIRA, el nuevo de fábrica:**
