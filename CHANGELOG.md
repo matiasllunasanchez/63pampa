@@ -16,7 +16,7 @@ anterior y se sube el número que corresponde:
 - **Y (menor):** contenido o funciones nuevas (modos, aviones, mecánicas, pantallas).
 - **Z (parche):** solo arreglos y ajustes, sin nada nuevo.
 
-## 0.13.0 — 03/12/2026
+## 0.13.0 — 03/12/2026 (Steam BuildID 27127672 en RASANTE)
 
 - **Bomba atascada:**
   - El cartel de arriba dice BOMBA ATASCADA y cada intento de soltarla suena con su propio sonido.
