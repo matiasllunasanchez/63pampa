@@ -4342,7 +4342,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
           : libro && libro.tut && /^(original|lista):/.test((curMission() || {}).musica || '') ? curMission().musica
           // LAS ISLAS LIBRES (22/11, el autor: "misty mountains y todos los temas originales en el mapa de islas libre de
           // forma aleatoria, no en tutorial"): music/original + Misty al azar, y al terminar otra
-          : islas.activa() && !libro ? 'azar:soundtrack/misty_malvinas.m4a'
+          : islas.activa() && !libro ? 'azar:original/vocales/misty_malvinas.m4a'
           : null,   // S.test: PRUEBAS y el selector de misiones → ZONA RASANTE
         !!libro || suelto());
     }

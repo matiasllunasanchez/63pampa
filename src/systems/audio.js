@@ -57,10 +57,10 @@ const musStory = new Audio(MUSIC_STORY); musStory.loop = true; musStory.volume =
 // asi que el reproductor usa la que quedo (la larga ya no existe en esa ruta y la pista estaba
 // MUDA). `opcionales/` es el cajon de variantes del autor: el juego no lee nada de ahi.
 const MUSIC_POOL = [
-  ['zona', '../assets/music/soundtrack/zona_rasante.m4a'],
-  ['nadie', '../assets/music/soundtrack/nadie_vuela_solo_short.m4a'],
-  ['misty', '../assets/music/soundtrack/misty_malvinas.m4a'],
-  ['alambre', '../assets/music/soundtrack/alambre.mp3'],
+  ['zona', '../assets/music/original/vocales/zona_rasante.m4a'],
+  ['nadie', '../assets/music/original/vocales/nadie_vuela_solo_short.m4a'],
+  ['misty', '../assets/music/original/vocales/misty_malvinas.m4a'],
+  ['alambre', '../assets/music/original/vocales/alambre.mp3'],
 ];
 const musPool = MUSIC_POOL.map(([, src]) => { const a = new Audio(src); a.volume = 0.22; return a; });
 // ZONA RASANTE es la pista PRINCIPAL de las partidas de PRUEBAS (el autor, 4/10: "pone zona
@@ -86,16 +86,17 @@ const ORIGINAL_DISCO = (() => {
 // re-embeber, y en la web esto no corre — ahi no hay rasanteMusica)
 const ORIGINAL_DIR = ['..', 'assets', 'music', 'original', ''].join('/');
 // (las viejas se mudaron a original/olds/ el 21/11: la carpeta no se lee recursiva, asi que no entran)
-const MUSIC_MISION = ORIGINAL_DISCO.length ? ORIGINAL_DISCO.map(f => ORIGINAL_DIR + encodeURIComponent(f)) : [
-  '../assets/music/original/Carnavalitox.mp3',
-  '../assets/music/original/Chamoide.m4a',
-  '../assets/music/original/fenretardo.mp3',
-  '../assets/music/original/Karera.m4a',
-  '../assets/music/original/karera2.m4a',
-  '../assets/music/original/Malambo.m4a',
-  '../assets/music/original/dicen_de_mi.m4a',
-  '../assets/music/original/tangalfa.m4a',
-  '../assets/music/original/tangbeta.m4a',
+const MUSIC_MISION_TODAS = ORIGINAL_DISCO.length ? ORIGINAL_DISCO.map(f => ORIGINAL_DIR + f.split('/').map(encodeURIComponent).join('/')) : [
+  '../assets/music/original/instrumental/carnavalitox.mp3',
+  '../assets/music/original/instrumental/chamoide.m4a',
+  '../assets/music/original/instrumental/fenretardo.mp3',
+  '../assets/music/original/instrumental/chaffkarera.m4a',
+  '../assets/music/original/instrumental/fiel_de_plata.m4a',
+  '../assets/music/original/instrumental/malambomb.m4a',
+  '../assets/music/original/vocales/dicen_de_mi.m4a',
+  '../assets/music/original/instrumental/tangalfa.m4a',
+  '../assets/music/original/instrumental/bandoneon.m4a',
+  '../assets/music/original/instrumental/virus_rasante.m4a',
 ].filter(Boolean);
 // EL AZAR DEL VUELO ES ORIGINAL + SOUNDTRACK (26/11, el autor: "metamos aleatorio con soundtrack y original, a veces
 // instrumental a veces no"): en Electron se lee la carpeta music/soundtrack entera (sin opcionales/); sin Electron, las
@@ -108,9 +109,12 @@ const SOUNDTRACK_DIR = ['..', 'assets', 'music', 'soundtrack', ''].join('/');
 // …SALVO LAS DE LA CAMPAÑA (26/11, el autor: "excepto el mate, gambeta 1 y 2, nadie vuela solo: esos los dejamos para
 // la campaña"; despues: "agregale nadie vuela solo" — esa SI suena en vuelo): no entran en el azar ni en la lista de
 // OPCIONES. Se compara el nombre del archivo sin extension.
+// (4/12, el autor: "separame los temas de campaña en otra carpeta"): viven en original/campana/, que no se lee; esto queda de resguardo
 const SOLO_CAMPANA = ['el_mate', 'gambeta', 'gambeta2'];
 const deVuelo = src => !SOLO_CAMPANA.includes(decodeURIComponent(String(src).split('/').pop()).replace(/\.[^.]+$/, '').toLowerCase());
-const MUSIC_SOUNDTRACK = (SOUNDTRACK_DISCO.length ? SOUNDTRACK_DISCO.map(f => SOUNDTRACK_DIR + encodeURIComponent(f)) : MUSIC_POOL.map(([, src]) => src)).filter(deVuelo);
+// (4/12: el soundtrack se mudo a original/vocales, asi que el filtro de la campaña vale tambien para original)
+const MUSIC_MISION = MUSIC_MISION_TODAS.filter(deVuelo);
+const MUSIC_SOUNDTRACK = (SOUNDTRACK_DISCO.length ? SOUNDTRACK_DISCO.map(f => SOUNDTRACK_DIR + f.split('/').map(encodeURIComponent).join('/')) : MUSIC_POOL.map(([, src]) => src)).filter(deVuelo);
 const sinRepetir = l => l.filter((x, i) => l.findIndex(y => decodeURIComponent(y) === decodeURIComponent(x)) === i);
 const MUSIC_VUELO = sinRepetir([...MUSIC_MISION, ...MUSIC_SOUNDTRACK]);
 const SOLO_ORIGINAL = true;   // ver setRunMusic (21/11)
@@ -131,8 +135,8 @@ let azarPool = null;
 // INSTRUMENTAL o VOCAL (2/12, el autor: "musica en vuelo deberia ser: al azar, instrumental, vocal"): el sorteo se queda
 // con las pistas de ese lado. CON_VOZ = los archivos que llevan voz (nombre sin extension, en minuscula) — LA LISTA LA DA EL
 // AUTOR: mientras este vacia, INSTRUMENTAL suena todo y VOCAL tambien (si el filtro deja la bolsa vacia, se sortea de todas).
-const CON_VOZ = [];
-const conVoz = src => CON_VOZ.includes(decodeURIComponent(String(src).split('/').pop()).replace(/\.[^.]+$/, '').toLowerCase());
+// (4/12, el autor ordeno music/original en instrumental/ y vocales/): con voz = lo que esta en vocales/
+const conVoz = src => /\/vocales\//.test(decodeURIComponent(String(src)));
 let filtroVoz = null;   // null al azar · 'instrumental' · 'vocal'
 export function setFiltroVoz(v) { filtroVoz = v === 'instrumental' || v === 'vocal' ? v : null; }
 function sortearMision() {

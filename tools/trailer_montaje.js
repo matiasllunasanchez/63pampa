@@ -20,7 +20,7 @@ const { spawnSync } = require('child_process');
 const ROOT = path.join(__dirname, '..');
 const DIR = path.join(ROOT, 'trailer', 'ea');
 const GUION = require('./trailer_guion_ea.js');
-const MUSICA = path.join(ROOT, 'assets', 'music', 'soundtrack', 'zona_rasante.m4a');
+const MUSICA = path.join(ROOT, 'assets', 'music', 'original', 'vocales', 'zona_rasante.m4a');
 const W = 1920, H = 1080;
 
 // los textos: en que plano arranca cada uno y cuanto se queda

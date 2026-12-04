@@ -45,34 +45,35 @@ WEB_DROP = [
     # que ya se habia tomado con el pool viejo, y la misma prioridad declarada por el autor:
     # Electron primero, la web pierde si hay que elegir (ver docs/PROMPT_ARENA_VUELO_LIBRE.md).
     # En el build web el reproductor queda con TRACK 1 (game) sonando y las otras tres mudas.
-    'soundtrack/zona_rasante.m4a',
-    'soundtrack/nadie_vuela_solo_short.m4a',
-    'soundtrack/misty_malvinas.m4a',
+    'original/vocales/zona_rasante.m4a',
+    'original/vocales/nadie_vuela_solo_short.m4a',
+    'original/vocales/misty_malvinas.m4a',
     # ALAMBRE cae con las demas AUNQUE M3 la pida como obligatoria (10/10): en el build web esa
     # mision queda sin musica. Es el precio conocido de esta lista y no cambia la prioridad —
     # Electron primero. Si algun dia la web importa, lo que hay que hacer NO es embeberla (6 MB
     # de 16) sino que audio.js caiga a game.mp3 cuando la pista pedida quedo vacia.
-    'soundtrack/alambre.mp3',
+    'original/vocales/alambre.mp3',
     # LAS DE LAS MISIONES (13/10, `music/original`, catorce de 4-6 MB): tampoco entran. En la web la
     # lista de audio.js queda vacia y la mision cae a game.mp3.
-    'original/balas_en_bandoneon1.mp3',
-    'original/balas_en_bandoneon2.mp3',
-    'original/bandoneon_de_acero1.mp3',
-    'original/bandoneon_de_acero2.mp3',
-    'original/bandoras.mp3',
-    'original/Carnavalitox.mp3',
-    'original/Chamoide.m4a',
-    'original/fenretardo.mp3',
-    'original/Karera.m4a',
-    'original/karera2.m4a',
-    'original/last_aires1.mp3',
-    'original/last_aires2.mp3',
-    'original/Malambo.m4a',
-    'original/dicen_de_mi.m4a',
-    'original/tangalfa.m4a',
-    'original/tangbeta.m4a',
-    'original/wardoneon1.mp3',
-    'original/wardoneon2.mp3',
+    'original/olds/balas_en_bandoneon1.mp3',
+    'original/olds/balas_en_bandoneon2.mp3',
+    'original/olds/bandoneon_de_acero1.mp3',
+    'original/olds/bandoneon_de_acero2.mp3',
+    'original/olds/bandoras.mp3',
+    'original/instrumental/carnavalitox.mp3',
+    'original/instrumental/chamoide.m4a',
+    'original/instrumental/fenretardo.mp3',
+    'original/instrumental/chaffkarera.m4a',
+    'original/instrumental/fiel_de_plata.m4a',
+    'original/olds/last_aires1.mp3',
+    'original/olds/last_aires2.mp3',
+    'original/instrumental/malambomb.m4a',
+    'original/vocales/dicen_de_mi.m4a',
+    'original/instrumental/tangalfa.m4a',
+    'original/instrumental/bandoneon.m4a',
+    'original/instrumental/virus_rasante.m4a',
+    'original/olds/wardoneon1.mp3',
+    'original/olds/wardoneon2.mp3',
 ]
 
 

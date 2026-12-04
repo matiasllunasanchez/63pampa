@@ -300,7 +300,7 @@ const ETAPA4 = [
 
 export const TUTORIAL_ETAPAS = [
   // (21/11, el autor: "karera2 en la etapa 1 del tutorial")
-  { ...base, id: 'tut1', etapa: 1, name: 'DESPEGAR Y VOLAR', despegueJugable: true, musica: 'original:karera2',
+  { ...base, id: 'tut1', etapa: 1, name: 'DESPEGAR Y VOLAR', despegueJugable: true, musica: 'original:fiel_de_plata',
     desc: { es: 'Gas, altura, el radar y el agua. Lo justo para no caerse.', en: 'Throttle, altitude, radar and the sea. Just enough not to fall.' },
     // (su propia fase: SOLO OLAS — sin pajaros ni nada mas en la primera etapa)
     fases: [{ tipo: 'rasante', hasta: 1, solo: ['ola'], bombs: 0, bidones: false }],
@@ -318,7 +318,7 @@ export const TUTORIAL_ETAPAS = [
     cfg: P({ sky: 'clear', terrain: 'sea' }), pasos: ETAPA2,   // (los poderes los prende el paso del MOMENTUM)
     consejos: { es: ['Tirá en ráfagas cortas: si tirás de corrido, el cañón se calienta y se traba.', 'Ponete en la línea del blanco antes de tirar.', 'Hay más de veinte piruetas: las ves todas en PAUSA → CONTROLES → PIRUETAS.'],
       en: ['Fire in short bursts: hold the trigger too long and the cannon overheats and jams.', 'Line up with the target before you fire.', 'There are over twenty stunts: see them all in PAUSE → CONTROLS → STUNTS.'] } },
-  { ...base, id: 'tut3', etapa: 3, name: 'LA PASADA Y LA VUELTA', musica: 'original:Malambo',   // (21/11, el autor: "etapa 3 malambo")
+  { ...base, id: 'tut3', etapa: 3, name: 'LA PASADA Y LA VUELTA', musica: 'original:malambomb',   // (21/11, el autor: "etapa 3 malambo")
     desc: { es: 'La bomba, la vuelta y el aterrizaje.', en: 'The bomb, the way home and the landing.' },
     // EL BUQUE: un casco viejo, quieto y sin defensa, y todas las pasadas que hagan falta. Con vuelta: al
     // pegarle se vuelve, y al llegar, la aproximacion final de siempre (systems/fases.js `llegaste`)
@@ -340,7 +340,7 @@ export const TUTORIAL_ETAPAS = [
       en: ['Stay under the radar line: cross it and you get burned.', 'Drop the bomb high and early.', 'You can now fly the FLIGHT LOG, in CAMPAIGN.'] } },
   // (21/11, el autor: "etapa de islas: fernetardo + virus rasante + carnavalitox + chamoide"): en ese orden, y vuelve a empezar
   { ...base, id: 'tut4', etapa: 4, name: 'LAS ISLAS', islas: true,
-    musica: 'lista:original/fenretardo.mp3|original/Virus Rasante.m4a|original/Carnavalitox.mp3|original/Chamoide.m4a',
+    musica: 'lista:original/instrumental/fenretardo.mp3|original/instrumental/virus_rasante.m4a|original/instrumental/carnavalitox.mp3|original/instrumental/chamoide.m4a',
     desc: { es: 'Aprendé a sobrevolar las islas.', en: 'Learn to fly over the islands.' },
     // DESPEGANDO DE PUERTO ARGENTINO (23/11, el autor: "en la etapa 4 debe aparecer el avion despegando en las islas, para
     // no aparecer directamente en conflicto"): el despegue de siempre y, al levantar, sobre la pista de la BAM MALVINAS,

@@ -163,10 +163,25 @@ function createWindow() {
 // agregar o sacar un tema es soltar o borrar el archivo. La pagina lo pide al arrancar (preload.js).
 // (26/11, el autor: "aleatorio con soundtrack y original"): tambien music/soundtrack, con la misma regla (sin subcarpetas:
 // soundtrack/opcionales no entra)
+// (4/12, el autor ordeno music/original en instrumental/ y vocales/): en original se leen tambien las subcarpetas
+// (solo instrumental/ y vocales/ — 4/12, el autor: "no tiene que leer olds, tiene que leer vocal e instrumental por ahora"),
+// y vuelven como 'instrumental/x.m4a'
+const SUBCARPETAS = ['instrumental', 'vocales'];
+const listarTemas = (dir, subs) => {
+  const es = f => /\.(mp3|m4a|ogg|opus|wav)$/i.test(f);
+  try {
+    const out = [];
+    for (const d of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (d.isFile() && es(d.name)) out.push(d.name);
+      else if (subs && d.isDirectory() && SUBCARPETAS.includes(d.name))
+        for (const f of fs.readdirSync(path.join(dir, d.name))) if (es(f)) out.push(d.name + '/' + f);
+    }
+    return out.sort();
+  } catch (err) { return []; }
+};
 const temasDe = carpeta => {
   const dir = path.join(__dirname, '..', 'assets', 'music', carpeta);
-  try { return fs.readdirSync(dir).filter(f => /\.(mp3|m4a|ogg|opus|wav)$/i.test(f)).sort(); }
-  catch (err) { return []; }
+  return listarTemas(dir, carpeta === 'original');
 };
 ipcMain.on('musica-original', e => { e.returnValue = temasDe('original'); });
 ipcMain.on('musica-soundtrack', e => { e.returnValue = temasDe('soundtrack'); });

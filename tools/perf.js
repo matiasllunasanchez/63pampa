@@ -20,7 +20,23 @@ const ESCENA = process.argv.find(a => /^(pasillo|islas|ambos)$/.test(a)) || 'amb
 const SEG = +(process.argv.find(a => /^\d+$/.test(a)) || 6);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-const temas = c => { try { return fs.readdirSync(path.join(RAIZ, 'assets', 'music', c)).filter(f => /\.(mp3|m4a|ogg|opus|wav)$/i.test(f)).sort(); } catch (e) { return []; } };
+// (4/12, el autor ordeno music/original en instrumental/ y vocales/): en original se leen tambien las subcarpetas
+// (solo instrumental/ y vocales/ — 4/12, el autor: "no tiene que leer olds, tiene que leer vocal e instrumental por ahora"),
+// y vuelven como 'instrumental/x.m4a'
+const SUBCARPETAS = ['instrumental', 'vocales'];
+const listarTemas = (dir, subs) => {
+  const es = f => /\.(mp3|m4a|ogg|opus|wav)$/i.test(f);
+  try {
+    const out = [];
+    for (const d of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (d.isFile() && es(d.name)) out.push(d.name);
+      else if (subs && d.isDirectory() && SUBCARPETAS.includes(d.name))
+        for (const f of fs.readdirSync(path.join(dir, d.name))) if (es(f)) out.push(d.name + '/' + f);
+    }
+    return out.sort();
+  } catch (err) { return []; }
+};
+const temas = c => listarTemas(path.join(RAIZ, 'assets', 'music', c), c === 'original');
 ipcMain.on('musica-original', e => { e.returnValue = temas('original'); });
 ipcMain.on('musica-soundtrack', e => { e.returnValue = temas('soundtrack'); });
 ipcMain.on('steam-logro', e => { e.returnValue = false; });

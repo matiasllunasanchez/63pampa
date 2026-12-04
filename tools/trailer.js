@@ -55,13 +55,28 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const js = s => win.webContents.executeJavaScript(s, true);
 const estado = async () => { try { return JSON.parse(await js('String(window.__estado && window.__estado())') || 'null'); } catch (e) { return null; } };
 
+// (4/12, el autor ordeno music/original en instrumental/ y vocales/): en original se leen tambien las subcarpetas
+// (solo instrumental/ y vocales/ — 4/12, el autor: "no tiene que leer olds, tiene que leer vocal e instrumental por ahora"),
+// y vuelven como 'instrumental/x.m4a'
+const SUBCARPETAS = ['instrumental', 'vocales'];
+const listarTemas = (dir, subs) => {
+  const es = f => /\.(mp3|m4a|ogg|opus|wav)$/i.test(f);
+  try {
+    const out = [];
+    for (const d of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (d.isFile() && es(d.name)) out.push(d.name);
+      else if (subs && d.isDirectory() && SUBCARPETAS.includes(d.name))
+        for (const f of fs.readdirSync(path.join(dir, d.name))) if (es(f)) out.push(d.name + '/' + f);
+    }
+    return out.sort();
+  } catch (err) { return []; }
+};
 // ---------- la ventana: el juego de prod, con el reloj prestado ----------
 async function abrir() {
   // la musica de music/original, igual que electron/main.js (systems/audio.js la pide al cargar)
   ipcMain.on('musica-original', e => {
     const dir = path.join(ROOT, 'assets', 'music', 'original');
-    try { e.returnValue = fs.readdirSync(dir).filter(f => /\.(mp3|m4a|ogg|opus|wav)$/i.test(f)).sort(); }
-    catch (err) { e.returnValue = []; }
+    e.returnValue = listarTemas(dir, true);
   });
   ipcMain.on('pantalla-completa', () => { });
   // EL SONIDO: cuanto dura cada sample (el <audio> de mentira del preload lo pregunta al cargarlo)

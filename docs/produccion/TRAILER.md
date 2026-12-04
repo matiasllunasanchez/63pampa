@@ -5,7 +5,7 @@ npm run trailer                       # el guion entero -> trailer/rasante_trail
 npm run trailer -- --probar           # una hoja de contactos: 3 fotos de cada plano, sin renderizar
 npm run trailer -- --solo piruetas    # un plano suelto (ids separados por coma)
 npm run trailer -- --fps 30 --escala 1   # borrador rapido
-npm run trailer -- --musica assets/music/soundtrack/zona_rasante.m4a --desde 0
+npm run trailer -- --musica assets/music/original/vocales/zona_rasante.m4a --desde 0
 ```
 
 Tres archivos, y nada mas: `tools/trailer.js` (el que filma), `tools/trailer_preload.js` (el
