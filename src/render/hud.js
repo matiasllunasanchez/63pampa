@@ -3932,6 +3932,9 @@ function drawEstante(h) {
   };
   // LA FLECHA: un cartelito de 7 x 9 con la punta de 4 columnas, en el aire entre el cañon y el estante
   if (yElegida !== undefined) {
+    // EL VELO (4/12, el autor: "velo en el rectangulo seleccionado de color naranja con opacidad baja"): la fila elegida,
+    // adentro del estante, tenida del color de la flecha (abajo de los iconos)
+    { const y0 = Math.max(CUADROS_Y + 1, yElegida - 4); ctx.globalAlpha = 0.18; px(X_RACK + 1, y0, RACK_W - 2, yElegida + 4 - y0, colFlecha); ctx.globalAlpha = 1; }
     px(X_RACK - FLECHA_W + 1, yElegida - 4, FLECHA_W - 5, 9, colFlecha);
     for (let i = 0; i < 4; i++) px(X_RACK - 4 + i, yElegida - 3 + i, 1, 7 - 2 * i, colFlecha);
   }
