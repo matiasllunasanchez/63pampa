@@ -16,6 +16,23 @@ anterior y se sube el número que corresponde:
 - **Y (menor):** contenido o funciones nuevas (modos, aviones, mecánicas, pantallas).
 - **Z (parche):** solo arreglos y ajustes, sin nada nuevo.
 
+## 0.13.1 — 04/12/2026
+
+- **Carga máxima de 3** entre tanques y bombas: 3 tanques, 2 tanques + 1 bomba o 3 bombas. Antes podían salir 2 tanques y 3 bombas (en el pasillo con la carga base, o en POR LA PATRIA y CICLO con TANQUES y SOPORTE MÚLTIPLE).
+  - Con tanques, el banco no ofrece SOPORTE MÚLTIPLE si no hay lugar para otra bomba.
+  - La **India** del Dagger (3 tanques + 2 bombas) queda como excepción histórica.
+- **El estante:**
+  - La flecha de lo elegido es más grande y lleva el número adentro.
+  - La bomba va centrada en su cuadro, que es del color de la flecha y tiene un velo naranja.
+  - Con la India, el estante lleva un marco de chapa con remaches.
+- **EL PULSO:** se fue la cinemática que venía después de la combinación de teclas; ahora sigue como el Exocet.
+- **Las islas:**
+  - Los relieves son más suaves y el mapa pasó de 1/3 a 1/2 de escala.
+  - Los misiles de buques y piezas trepan hasta tu altura (antes, volando alto, no pegaban) y salen con fogonazo y humo desde el lanzador.
+  - El nombre del misil se ve un segundo y se apaga.
+  - En el sobrevuelo, solo Skyhawks.
+- **Música:** el juego lee solo los temas instrumentales y vocales; los de la campaña quedan aparte.
+
 ## 0.13.0 — 03/12/2026 (Steam BuildID 27127672 en RASANTE)
 
 - **Bomba atascada:**
