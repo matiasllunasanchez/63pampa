@@ -23,7 +23,7 @@ export const TILE = 10240, N = 1024, CN = 512;   // periodo (m) y resolucion del
 // SOLO lo horizontal —cada texel del mapa pasa a medir 125 × ESCALA m— y todo lo que se ubica por lon/lat (bases, pista,
 // buques, radares) cae en el mismo lugar del mapa achicado. Las alturas, los aviones, los buques y las bases siguen en
 // tamaño real (las laderas quedan 1/ESCALA veces mas empinadas). Los radios de radar se achican igual (teatro.js)
-export const ESCALA = 1 / 3;
+export const ESCALA = 1 / 2;
 export const MAP_NX = ISLAS_DEM.nx, MAP_NZ = ISLAS_DEM.nz, MAP_CELL = ISLAS_DEM.cell * ESCALA;
 export const MAP_W = MAP_NX * MAP_CELL, MAP_D = MAP_NZ * MAP_CELL;
 const SEA_FLOOR_M = -150;
@@ -31,7 +31,16 @@ const SEA_FLOOR_M = -150;
 // texel con laderas suaves; volando a 150 m se leian chatos. La tierra (h > 0) se estira EXAG en vertical UNA vez, al
 // decodificar: el dibujo, las sombras horneadas, la fisica (sueloH) y el mapa leen el mismo numero. La costa (h = 0)
 // y el fondo del mar no se mueven. Monte Usborne: 705 m reales → ~950 en el juego.
-export const EXAG = 1.35;
+// (4/12, el autor: "estas montañas son horribles… no pueden verse asi los relieves"): con el mapa achicado (ESCALA 1/3)
+// y la altura real ×1,35 las laderas quedaban 3 veces mas empinadas que en el mapa 1:1 —medido sobre el mapa: el 90 % de
+// la tierra paso de 14° a 37° y el 1 % mas empinado de 25° a 54°— y cada cerro era una piramide de un texel de 42 m. La
+// altura se achica con el mapa: PENDIENTE = cuantas veces mas empinado que lo real (1,35 era el "muy plano" del 21/11
+// a escala 1:1; 2 da 90 % ≤ 20°, 1 % ≤ 34°). El mismo dia el mapa pasa de 1/3 a 1/2: con PENDIENTE 2 la altura queda
+// REAL (EXAG 1) — Monte Usborne ~700 m, como en el mapa (SRTM)
+export const PENDIENTE = 2;
+export const EXAG = PENDIENTE * ESCALA;
+/** La linea de nieve de los climas (data, en metros pensados para el relieve ×1,35) al relieve de ahora. */
+export const NIEVE_K = EXAG / 1.35;
 // EL SOL DE MAYO: bajo y al norte, detras del manto de nubes (el de Dusk Patrol). Ilumina poco y de
 // costado; lo que mas se nota de el son las sombras horneadas de los cerros.
 export const SUN = (() => { const v = [-0.913, 0.191, 0.353], l = Math.hypot(...v); return v.map(c => c / l); })();

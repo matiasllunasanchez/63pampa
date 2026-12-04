@@ -22,24 +22,23 @@ export function drawRedIslas(R) {
 // LOS HARRIERS QUE TE PERSIGUEN (systems/islas/islas.js `amenazas`): adelante y en cuadro, un recuadro rojo con la
 // distancia; atras o fuera de cuadro, una flecha roja en el borde, del lado por donde vienen, con ATRAS y los metros.
 const ROJO = '#ff4a36', PISO_Y = H - 78;   // (el tablero ocupa la franja de abajo)
-const MISIL_URGE = 1.5;   // s: el misil que llega antes que esto late rapido y en blanco (21/11)
+const ROTULO_S = 1;   // s que el nombre del misil queda en pantalla desde que se lo ve (4/12)
 export function drawAmenazas(L, t) {
   if (!L || !L.length) return;
   ctx.font = '5px monospace'; ctx.textAlign = 'center';
   const late = 0.65 + 0.35 * Math.sin(t * 10);
   for (const a of L) {
     const km = a.misil ? a.n + ' ' + a.seg.toFixed(1) + ' s' : a.dist >= 1000 ? (a.dist / 1000).toFixed(1) + ' km' : Math.round(a.dist) + ' m';
-    // EL MISIL QUE TE VIENE (21/11, el autor: "no queda claro adonde tiran"; islas.js `misilesQueVienen`): en cuadro, un
-    // ROMBO que late mas rapido cuanto menos le falta, la RAYA punteada hasta tu avion (adonde va) y su nombre con los
-    // segundos; fuera de cuadro, la flecha del borde de abajo, con el mismo rotulo
-    if (a.misil && a.x > 8 && a.x < W - 8 && a.y > 8 && a.y < PISO_Y) {
-      const urge = a.seg < MISIL_URGE, lt = 0.6 + 0.4 * Math.sin(t * (urge ? 26 : 12)), r = urge ? 7 : 5;
-      ctx.globalAlpha = 0.55 * lt; ctx.strokeStyle = ROJO; ctx.lineWidth = 1; ctx.setLineDash([2, 3]);
-      ctx.beginPath(); ctx.moveTo(Math.round(a.x) + 0.5, Math.round(a.y) + 0.5); ctx.lineTo(Math.round(a.yo.x) + 0.5, Math.round(a.yo.y) + 0.5); ctx.stroke();
-      ctx.setLineDash([]); ctx.globalAlpha = lt;
-      ctx.beginPath(); ctx.moveTo(a.x, a.y - r); ctx.lineTo(a.x + r, a.y); ctx.lineTo(a.x, a.y + r); ctx.lineTo(a.x - r, a.y); ctx.closePath();
-      ctx.strokeStyle = '#1c0804'; ctx.lineWidth = 3; ctx.stroke(); ctx.strokeStyle = urge ? '#ffffff' : ROJO; ctx.lineWidth = 1; ctx.stroke();
-      ctx.fillStyle = ROJO; ctx.fillText(km, Math.round(a.x), Math.round(a.y - r - 3));
+    // EL MISIL QUE TE VIENE, AL MINIMO (4/12, el autor: "estan demasiado marcados con cuadrados, no se lee nada… el texto
+    // debe aparecer 1 segundo apenas es visible el misil y debe irse"; "los indicadores de donde viene y nombres deben ir AL
+    // MINIMO"). De donde viene lo dicen el fogonazo y el humo en el que lo tiro y su estela (teatro.js, proyectiles3d.js):
+    // aca solo su NOMBRE, chico, el primer ROTULO_S que se lo ve, y se apaga. Sin rombo, sin raya, sin flecha en el borde.
+    // (Antes, 21/11: rombo que latia, raya punteada hasta tu avion y los segundos que faltaban)
+    if (a.misil) {
+      if (a.visto > ROTULO_S || a.x < 8 || a.x > W - 8 || a.y < 8 || a.y > PISO_Y) continue;
+      ctx.globalAlpha = Math.min(1, 4 * (1 - a.visto / ROTULO_S));
+      ctx.fillStyle = '#1c0804'; ctx.fillText(a.n, Math.round(a.x) + 0.5, Math.round(a.y - 7) + 0.5);
+      ctx.fillStyle = ROJO; ctx.fillText(a.n, Math.round(a.x), Math.round(a.y - 7));
       ctx.globalAlpha = 1;
       continue;
     }

@@ -484,7 +484,7 @@ export function frame(cam, w, A, res) {
   U.uTime.value = w.t || 0;
   // EL CLIMA (systems/islas/clima.js) y el fogonazo del relampago (systems/tormenta.js, el del pasillo)
   const cl = clima.ahora();
-  if (cl) { U.uMar.value = cl.olas; U.uBruma.value = cl.bruma; U.uNubes.value = cl.nubes; U.uOscuro.value = cl.oscuro; U.uNieveH.value = cl.nieveH; }
+  if (cl) { U.uMar.value = cl.olas; U.uBruma.value = cl.bruma; U.uNubes.value = cl.nubes; U.uOscuro.value = cl.oscuro; U.uNieveH.value = cl.nieveH * mundo.NIEVE_K; }
   U.uFlash.value = cl && cl.tormenta > 0.3 ? fogonazoTormenta() : 0;
   // la sombra del avion: su posicion y su base (derecha, arriba, adelante) con el alabeo
   const f = A.fwd, cy = Math.cos(A.yaw), sy = Math.sin(A.yaw);

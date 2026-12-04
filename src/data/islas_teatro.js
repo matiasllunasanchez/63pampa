@@ -103,6 +103,9 @@ export const BUQUES = [
 // `vida`: MUCHA (100); una bomba bien pegada saca 30-60, y lo UNICO que lo hunde es que la bomba DETONE (BOMBA).
 // DAÑADO TIRA MENOS: la cadencia se estira con la vida que le queda (`DAÑADO_MIN` de la cadencia a vida 0).
 // `muro` (los portaaviones): mas cerca de esto la barrera es total — rafagas de Sea Dart una tras otra.
+// (4/12) m/s que trepa hacia tu altura un misil de las islas (barcos, piezas y oleadas del radar); el del pasillo, 14:
+// con eso, volando a 100 m no te alcanzaba nunca (medido a 120 m: el Sea Dart pasaba de largo)
+export const MISIL_SUBE = 60;
 const TRAZA = { arma: 'traza', alcance: 2000, tiro: 450, cada: 1.0 };
 // EL SOBREVUELO DE JUEGO RAPIDO (23/11, el autor: "que sea un despegue desde Puerto Argentino, con la mecanica de despegue
 // similar y zona segura… con un Aermacchi o Pucara, los que estaban ahi… quiza el de Owen Crippa"). Se despega con la
@@ -112,7 +115,8 @@ const TRAZA = { arma: 'traza', alcance: 2000, tiro: 450, cada: 1.0 };
 // LAS BOMBAS QUE SE LLEVAN A LAS ISLAS (29/11, el autor: "el Skyhawk en islas muestra 3 bombas y 2 tanques, imposible;
 // debe tener UNA sola bomba"): la del centro, con los dos tanques de ala de la carga base (data/cargas.js CARGA_BASE).
 export const ISLAS_BOMBAS = 1;
-export const SOBREVUELO = { aviones: ['mb339', 'pucara'], pista: { lon: -57.777, lat: -51.686, rumbo: 260, alt: 18 } };
+// (4/12, el autor: "dejar solo skyhawks para volar en islas"): antes MB-339 y Pucara, los que estaban en Puerto Argentino
+export const SOBREVUELO = { aviones: ['sky', 'a4q'], pista: { lon: -57.777, lat: -51.686, rumbo: 260, alt: 18 } };
 // EL SOBREVUELO COMO JUEGO (23/11, el autor: "la idea no es que haya un solo objetivo, es que juntes puntos destruyendo
 // edificios, vehiculos, militares, aviones… y que puedas ir comprando mejoras: para comprar tenes que estar en Puerto
 // Argentino, aterrizar en la pista, y una vez aterrizado una pantalla con las cartas, cada una con su precio en puntos").

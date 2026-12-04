@@ -17,12 +17,13 @@
 // ven, y la PAC mas cercana VIENE (estado 'vector') hasta tenerte a ojo; si el radar te pierde PAC_OLVIDA s, vuelve
 // a su circulo. Adentro de la nuestra los Harriers no entran: los que te perseguian se van (harriers.js `retirar`).
 import * as mundo from './mundo.js';
-import { BASES, BUQUES, PAC, ARMAS, PAC_VE, PAC_VUELVE, RADARES, RADAR_BAJO, PAC_VECTOR, PAC_VEL_VECTOR, PAC_OLVIDA, DEFENSA, DANADO_MIN, BOMBA, FUSILES, SOBREVUELO, PISTA } from '../../data/islas_teatro.js';
+import { BASES, BUQUES, PAC, ARMAS, PAC_VE, PAC_VUELVE, RADARES, RADAR_BAJO, PAC_VECTOR, PAC_VEL_VECTOR, PAC_OLVIDA, DEFENSA, DANADO_MIN, BOMBA, FUSILES, SOBREVUELO, PISTA, MISIL_SUBE } from '../../data/islas_teatro.js';
 import { missiles, pmissiles, bullets } from '../../core/world.js';
 import * as harriers from './harriers.js';
 import { posBomba } from './objetivo.js';
 import { beep, sfxOne, salpicon } from '../audio.js';
 import * as soldados from './soldados.js';
+import { lanzamiento } from './proyectiles3d.js';
 
 // LA HUELLA de cada pieza en metros (radio para balas y bombas, alto) y sus golpes
 const HUELLA = {
@@ -214,8 +215,17 @@ export function paso(dt, P, pz, boom, jugando) {
     // (`atras`: cuanto le falta al tramo hasta el que lo tiro — islas.js dibuja ese tramo de humo hacia atras, para que se
     // lea de donde salio; 21/11, el autor: "los misiles que salen de los barcos: no queda claro adonde tiran")
     const atras = Math.max(0, c.d - tiro);
-    if (c.d > tiro) { if (tipo === 'traza') return false; c.l *= tiro / c.d; c.d = tiro; }
-    const m = { x: c.l + i * 9 * (i % 2 ? 1 : -1), y: Math.max(1, y - P.g), z: c.d + pz + i * 8, done: false, tracer: tipo === 'traza', teatro: true, atras };
+    // (4/12) el que entra a mitad de vuelo entra a la ALTURA de esa linea —del lanzador a vos—, no a la del buque: ya venia
+    // trepando. Y trepa como un misil antiaereo (`sube`, systems/collision.js): con los 14 m/s del pasillo, volando a 100 m
+    // no llegaba nunca a tu altura y no pegaba (medido: a 120 m, el Sea Dart pasaba de largo siempre)
+    let yE = y;
+    if (c.d > tiro) { if (tipo === 'traza') return false; yE = y + (alto - y) * (1 - tiro / c.d); c.l *= tiro / c.d; c.d = tiro; }
+    const m = { x: c.l + i * 9 * (i % 2 ? 1 : -1), y: Math.max(1, yE - P.g), z: c.d + pz + i * 8, done: false, tracer: tipo === 'traza', teatro: true, atras };
+    if (tipo !== 'traza') {
+      m.sube = MISIL_SUBE;
+      // EL FOGONAZO Y EL HUMO EN EL QUE LO TIRO (4/12): se lee de donde sale (el primero de una salva alcanza)
+      if (!i) { boom(x, y, z, 0.3, 'fuego'); lanzamiento(x, y, z); }
+    }
     if (tipo === 'dart') m.tipo = 'dart';
     else if (tipo === 'cat' || tipo === 'wolf') { m.tipo = 'wolf'; m.def = tipo; m.vx = 0; m.vy = 0; }
     missiles.push(m);

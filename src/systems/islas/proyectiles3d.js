@@ -86,6 +86,13 @@ function capa(tipo, tam) {
   return o;
 }
 
+/** EL LANZAMIENTO, EN EL QUE LO TIRO (4/12, el autor: "tiene que ser claro de donde provienen: ver el fogonazo desde donde
+ *  SALE, humo desde el barco, y luego la estela"): una nube grande que se arma en el lanzador y una columna que sube —el
+ *  misil trepando— para que se lea de lejos (el buque puede estar a kilometros). El fogonazo lo pone teatro.js. */
+export function lanzamiento(x, y, z) {
+  for (let i = 0; i < 10; i++) bocanada(x + (Math.random() - 0.5) * 30, y + Math.random() * 8, z + (Math.random() - 0.5) * 30, 26 + Math.random() * 18, 2.5, 7);
+  for (let i = 1; i <= 10; i++) bocanada(x + (Math.random() - 0.5) * 6, y + i * 14, z + (Math.random() - 0.5) * 6, 14 + i * 1.5, 1.8, 6 - i * 0.2);
+}
 export function crear(escena) {
   if (R.puntos || !THREE) return;
   // los misiles, GRANDES y con cabeza caliente (a 480x270 un misil real es un pixel: no se veia);

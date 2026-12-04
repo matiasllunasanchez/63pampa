@@ -751,7 +751,10 @@ export function collisionSystem(dt) {
     if (m.sinBlanco) { m.x += m.kx * dt; if (m.cae) m.y = Math.max(-2, m.y - m.cae * dt); }   // (te perdio con la poscombustion o el chaff: sigue derecho, abriendose)
     else {
     m.x += Math.max(-20, Math.min(20, (plane.x + (m.ox || 0) - m.x) * 2.4 * trk)) * dt;
-    m.y += Math.max(-14, Math.min(14, (plane.y + (m.oy || 0) - m.y) * 2.0 * trk)) * dt;
+    // (`sube`, 4/12: el misil de un buque o de una pieza de las ISLAS — teatro.js — trepa mas: con 14 m/s, volando a 100 m
+    // nunca llegaba a tu altura y no pegaba nunca)
+    const vyM = m.sube || 14;
+    m.y += Math.max(-vyM, Math.min(vyM, (plane.y + (m.oy || 0) - m.y) * 2.0 * trk)) * dt;
     }
     }
     if (!m.done && m.z <= PZ + 1.2) {

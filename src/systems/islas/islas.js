@@ -16,6 +16,7 @@ import { T, getLang, tx } from '../../core/i18n.js';
 import { sfxOne } from '../audio.js';
 import * as objetivo from './objetivo.js';
 import * as teatro from './teatro.js';
+import { lanzamiento } from './proyectiles3d.js';
 import * as chancha from '../chancha.js';
 import * as harriers from './harriers.js';
 import * as clima from './clima.js';
@@ -23,7 +24,7 @@ import * as busqueda from './busqueda.js';
 import { CLIMAS } from '../../data/islas_clima.js';
 import { GRADIENTE, HIELO } from '../../data/frio.js';
 import * as frio from '../frio.js';
-import { RADAR_BAJO, BOMBA, SOBREVUELO, PUNTOS, FUEGO_AMIGO, PISTA, ATERRIZA_RUMBO, ATERRIZA_ALTO, ATERRIZA_VY } from '../../data/islas_teatro.js';
+import { MISIL_SUBE, RADAR_BAJO, BOMBA, SOBREVUELO, PUNTOS, FUEGO_AMIGO, PISTA, ATERRIZA_RUMBO, ATERRIZA_ALTO, ATERRIZA_VY } from '../../data/islas_teatro.js';
 import * as mapa from './mapa.js';
 import { P } from '../../data/palette.js';
 // la mitad de la grilla del juego (480 de ancho): systems no importa render (tools/lint_layers.js)
@@ -344,13 +345,18 @@ export function pasoPasillo(dt) {
     if (rg) {
       const pz = enCabina() ? CABINA.PZ : CABINA.PZ_AFUERA, sy = Math.sin(P3.yaw), cy = Math.cos(P3.yaw);
       const dx = rg.x - P3.x, dz = rg.z - P3.z, d = sy * dx - cy * dz, l = cy * dx + sy * dz;
+      let salio = false;
       for (const m of missiles) {
         // (los del TEATRO no: ya salen de SU buque, en su linea — corrérselos al del radar confundia de donde venian, 21/11)
         if (m.tipo !== 'dart' || m.__islasO || m.teatro) continue;
         m.__islasO = true;
         if (d < 250 || Math.abs(l) > d * 0.8) continue;   // (de costado no llega: el misil del pasillo viene de frente)
         const k = Math.min(1, 900 / Math.hypot(d, l));
-        m.z = d * k + pz; m.x = plane.x + l * k + (m.x - plane.x) * 0.5; m.y = Math.max(1, 14 - P3.g);
+        // (4/12) a la altura de la linea del buque a vos (ya venia trepando) y trepando como antiaereo (`sube`): salian a
+        // 14 m con 14 m/s de subida y volando alto no pegaban nunca. Y EL FOGONAZO Y EL HUMO en el buque (uno por cuadro)
+        m.z = d * k + pz; m.x = plane.x + l * k + (m.x - plane.x) * 0.5; m.y = Math.max(1, 14 + (P3.g + plane.y - 14) * (1 - k) - P3.g);
+        m.sube = MISIL_SUBE;
+        if (!salio) { salio = true; estallido(rg.x, 14, rg.z, 0.3, 'fuego'); lanzamiento(rg.x, 14, rg.z); }
       }
     }
   }
@@ -504,7 +510,9 @@ function misilesQueVienen(pz) {
     if (seg > MISIL_AVISO_S) continue;
     const s = proj(m.x, m.y, m.z);
     const n = m.tipo === 'dart' ? 'SEA DART' : m.tipo === 'wolf' ? (DEFENSAS[m.def] || DEFENSAS.wolf).nombre : T('golpe_missile');
-    out.push({ misil: true, n, seg, x: s.x, y: s.y, adelante: true, dist: m.z - pz, yo: { x: yo.x, y: yo.y } });
+    // (4/12) desde cuando se ve: el nombre sale solo el primer segundo (render/islas_radar.js ROTULO_S)
+    if (m.__vistoT == null) m.__vistoT = run.t;
+    out.push({ misil: true, n, seg, x: s.x, y: s.y, adelante: true, dist: m.z - pz, yo: { x: yo.x, y: yo.y }, visto: run.t - m.__vistoT });
   }
   return out;
 }
