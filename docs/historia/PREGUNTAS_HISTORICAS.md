@@ -1803,3 +1803,17 @@ Reescritas en `src/data/libro_vuelo.js` (`R1_CONTEXTO` … `R5_CONTEXTO`) como e
 ## La nafta en litros — 29/11 (data/tuning.js LITROS_INTERNO / LITROS_TANQUE)
 
 - **Capacidades:** el reloj de nafta muestra litros con números aproximados de fichas: A-4B/Q 3.000 l internos y tanques de 1.140 l (300 gal) — ¿los de ala de la FAA eran de 300 o de 150 gal?; Super Étendard 3.270 l y su tanque de 1.100 l; Dagger 3.300 l y tanques de 1.300 l; Hércules 26.300 l; Neptune 12.700 l. La cuenta interna sigue en km: cambiar estos números solo cambia lo que se lee.
+
+## La carga máxima y la India del Dagger — 4/12 (data/cargas.js COLGADO_MAX)
+
+El autor fijó el tope: **3 elementos entre tanques y bombas** (3 tanques, 2 tanques + 1 bomba o 3 bombas). Es lo que dice ARMAMENTO_1982.md del A-4B/C con sus 3 pilones. La **India del Dagger** queda como excepción: 3 tanques + 2 bombas de 250 kg en un tercer punto, el ala media. La decisión del autor es mantenerla mientras ese sistema exista en el juego. La India vino de un buscador con IA el 10/10 y nunca se verificó (MEJORAS_PICHON.md).
+
+- **¿Existió la «configuración India»?** ¿Con ese nombre, y con tanques en el ala interna y en la panza y bombas en el ala media?
+- **¿Cuántos puntos de carga usó el Dagger en Malvinas?** ¿Podía colgar 5 cosas a la vez?
+- **¿Qué bombas y cuántas?** ¿Dos BR-250 lisas? El libro de vuelo se lo pone a PERRO y GATO en la Plymouth (r4): «2 BOMBAS DE 250 KG + 3 TANQUES».
+- **Referencia que trajo el autor (4/12):** una lámina de *Poder Aéreo* (aereo.jor.br, dibujo de Guilherme Poggio), titulada «M-5 Dagger · Configurações de ataque naval». Muestra tres configuraciones:
+  - **Golf:** 2 tanques en el ala + 1 bomba grande en la panza.
+  - **India:** 3 tanques (ala y panza) + 2 bombas chicas entre los tanques. Coincide con la del juego.
+  - **Hotel:** 2 tanques en el ala + 1 bomba grande en la panza, o 2 tanques + 2 bombas chicas en tándem en la panza (4 elementos).
+
+  Es una fuente secundaria: no dice de dónde sale cada configuración ni qué días se volaron.

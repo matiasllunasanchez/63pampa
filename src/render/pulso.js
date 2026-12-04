@@ -363,43 +363,6 @@ function drawCineMundo(Q, c, t, cab) {
   }
 }
 
-/** El PREMIO escrito: que se le pego, como se muere, y lo que se cobra. Va sobre la cabina — es
- *  recuento, no mundo. Cada cosa tiene SU renglon fijo: probado con popups, los tres textos caian
- *  en la misma `y` y se leian encimados. */
-function drawCinePremio(Q, c) {
-  const pr = Q.premio;
-  ctx.textAlign = 'center';
-  // EL ROTULO DE LA ZONA se fue con la zona (15/9): decia cual de los tres blancos habias elegido,
-  // y ya no hay tres blancos ni eleccion. Lo que queda escrito es la linea de la CLASE del buque,
-  // que es lo unico que el jugador recuerda textualmente de la cinematica.
-  if (c.parte !== 'muerte') { ctx.globalAlpha = 1; return; }
-  // LA LINEA DE LA CLASE: lo unico de la cinematica que el jugador va a recordar textualmente
-  ctx.globalAlpha = Math.min(1, c.tParte / 0.5);
-  ctx.font = '8px monospace'; ctx.fillStyle = P.foam;
-  ctx.fillText(T(Q.clase.str), W / 2, 22);
-
-  const ap = Math.min(1, Math.max(0, c.tParte - 0.5) / 0.4);
-  ctx.globalAlpha = ap;
-  ctx.textAlign = 'left';
-  const sellos = [
-    [pr.sellos.limpio, 'pulso_s_limpio'],
-    [pr.sellos.rapido, 'pulso_s_rapido'],
-    [pr.sellos.bravo, 'pulso_s_bravo'],
-  ];
-  let y = 38;   // debajo de los dos renglones de arriba: la cuenta se lee al final, no compite
-  for (const [on, k] of sellos) {
-    if (!on) continue;                       // los que no se ganaron no se nombran: no es un checklist
-    px(20, y - 5, 4, 4, P.foam);
-    ctx.font = '7px monospace'; ctx.fillStyle = P.ink;
-    ctx.fillText(T(k), 28, y);
-    y += 10;
-  }
-  ctx.font = 'bold 12px monospace'; ctx.fillStyle = P.accent;
-  ctx.fillText('+' + pr.pts, 20, y + 6);
-  ctx.globalAlpha = 1;
-  ctx.textAlign = 'center';
-}
-
 /** SAL SECA EN EL VIDRIO (Q5). Volaste dos mil metros a ras del Atlantico: el canopy tiene el mar
  *  encima. Va DESPUES de la cabina —esta del lado de adentro del vidrio, entre el ojo y el mundo—
  *  y con posiciones FIJAS: si titilara seria nieve, y la sal esta seca y quieta.
@@ -721,7 +684,6 @@ function drawCinta(Q, toks, t) {
 export function drawPulso(w) {
   const Q = w.Q; if (!Q) return;
   const t = w.t;
-  const cine = Q.fase === 'cine' ? w.cine : null;
   // EL EXOCET ERRADO tambien dibuja su mundo: el misil saliendo para otro lado (16/10)
   const cineErrado = Q.fase === 'perdido' && Q.errado ? w.cine : null;
   // LA CINEMATICA DE LA PERDIDA es cinematica igual que el premio: sin velo, sin cinta y sin nada
@@ -733,7 +695,7 @@ export function drawPulso(w) {
   // secuencia y el buque sean lo unico que compite por la mirada.
   // EN EL PREMIO SE ABRE: la concentracion se suelta junto con el tiempo (ver timeScale) — el
   // tunel era el esfuerzo, y el esfuerzo ya paso.
-  const vg = 0.72 * (cine ? Math.max(0.25, 1 - cine.t / 1.1) : 1);
+  const vg = 0.72;
   const g = ctx.createRadialGradient(W / 2, H / 2, H * 0.32, W / 2, H / 2, H * 0.95);
   g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(0,0,0,${vg.toFixed(3)})`);
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
@@ -761,10 +723,10 @@ export function drawPulso(w) {
   // por la misma razon que el flak — el canopy tiene que poder taparlo.
   // LA CAJA DE LA CABINA, calculada ANTES de dibujar nada: la necesita la ristra (sale de abajo
   // del morro) y despues la usa el propio dibujo de la cabina. Es la misma cuenta, pedida una vez.
-  const cabW = cabinaW(cine || cineErrado, t);
+  const cabW = cabinaW(cineErrado, t);
   const caja = momRender.cajaCabina(cabW);
   cajaUlt = { top: +caja.top.toFixed(1), h: +caja.h.toFixed(1), ancho: +caja.dw.toFixed(1), vidrio: +caja.vidrio.toFixed(1), off: +cabW.yOff.toFixed(1) };
-  if (cine || cineErrado) drawCineMundo(Q, cine || cineErrado, t, caja);
+  if (cineErrado) drawCineMundo(Q, cineErrado, t, caja);
 
   // LA CABINA. Se reusa tal cual la del climax 2D (con su `yOff`, igual que el ARENA): es el mismo
   // avion y el mismo vidrio — no hay una cabina distinta por modo.
@@ -779,7 +741,7 @@ export function drawPulso(w) {
   // la primera persona V"): la horneada de render/cabina.js, clavada a la pantalla, en vez de la del climax 2D.
   const exoConfig = Q.exocet && (Q.fase === 'prueba' || Q.fase === 'rojo');
   if (exoConfig) drawCabina(null, []);
-  else if (!(cine || cineErrado) || (cine || cineErrado).cam.modo !== 'chase') {
+  else if (!cineErrado || cineErrado.cam.modo !== 'chase') {
     if (typeof window !== 'undefined') window.__cabW = cabW;   // QUITAR con __cabdbg
     const cab = momRender.drawCockpit(cabW);
     drawSal(cab.top, cab.vidrio);
@@ -798,7 +760,7 @@ export function drawPulso(w) {
   // hace que la viñeta deje de ser un filtro y pase a ser el tunel de vision de alguien que tiene
   // el corazon en la garganta. Solo aparece cuando el corazon ya esta acelerado — si latiera
   // siempre igual, no diria nada.
-  if (!cine && Q.hbT > 0.25) {
+  if (Q.hbT > 0.25) {
     const golpe = Math.max(0, 1 - Q.hb / 0.2);
     if (golpe > 0) {
       const hg = ctx.createRadialGradient(W / 2, H / 2, H * 0.28, W / 2, H / 2, H * 0.8);
@@ -808,10 +770,6 @@ export function drawPulso(w) {
     }
   }
 
-  if (cine) {
-    drawCinePremio(Q, cine);
-    return;   // en el premio no hay cinta ni intentos que mostrar: no queda nada que decidir
-  }
   if (cineFallo) return;   // …y en la perdida, menos todavia: el buque entero es todo el mensaje
 
   // EL VELO (pedido del 14/9/2026): el MISMO de la pausa de dialogo en vuelo (game.js, `dlgPausa`).

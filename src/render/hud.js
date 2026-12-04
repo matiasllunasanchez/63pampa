@@ -904,6 +904,7 @@ const MACH_DE = 0.2, MACH_A = 1.4;
 // el espacio para las chapitas"): tres filas —el par de ala, el centro, las chapitas— y en cada una
 // el icono con CUANTOS lleva al costado. 1 de aire, el icono de 10, 1, el numero de 3, 1 de aire.
 const RACK_W = 16;
+const FLECHA_W = 12;         // la flecha de lo elegido, con su numero adentro (4/12): va en el aire antes del estante
 const BOMBA_W = 10;          // la bomba del estante: 10x5, al lado su numero
 // LOS DOS MAXIMOS DEL AVION, en km/h: sin turbo y con turbo, con la racha y el tiempo de vuelo al
 // tope y sin viento en contra. Son las dos marcas de la escala de velocidad (ver drawHUD). Salen de
@@ -914,9 +915,9 @@ const TOPE = [false, true].map(b => speedTarget({ t: 1e5, rasLevel: 4, mult: 10,
 // entre los otros dos: aire igual a los dos lados, que se ve mejor que el horizonte clavado en el
 // medio exacto de la pantalla (queda a siete pixeles).
 const X_SALUD = COL(0), X_NAFTA = COL(1), X_MACH = COL(2);      // el grupo lento, bajo la cara
-const X_CARGA = W - MARGEN - (2 * CUADRO + RACK_W + 2 * AIRE);  // el grupo que se carga, al borde
+const X_CARGA = W - MARGEN - (2 * CUADRO + RACK_W + 2 * AIRE + FLECHA_W - 3);  // el grupo que se carga, al borde
 let tempX = 0;   // donde quedo el termometro en el ultimo cuadro (lo lee el foco de las lecciones)
-const X_CHANCHA = X_CARGA, X_CANON = X_CARGA + (CUADRO + AIRE), X_RACK = X_CANON + (CUADRO + AIRE);
+const X_CHANCHA = X_CARGA, X_CANON = X_CARGA + (CUADRO + AIRE), X_RACK = X_CANON + (CUADRO + AIRE + FLECHA_W - 3);   // (la flecha grande pide aire)
 // (corrido 6 a la izquierda, 15/10, el autor: "corre un poco los elementos del medio a la izquierda" — para que
 // el radar propio entre en el hueco de la derecha, entre el vuelo y lo que se carga)
 // (19/11: centrado en el hueco, sin el corrimiento del radar propio — el radar subio arriba del grupo de la derecha)
@@ -3873,8 +3874,22 @@ function drawEstante(h) {
     px(X_RACK, y0, RACK_W, 1, col); px(X_RACK, y0 + hh - 1, RACK_W, 1, col);
     px(X_RACK, y0, 1, hh, col); px(X_RACK + RACK_W - 1, y0, 1, hh, col);
   };
+  const marcoChapa = (y0, hh) => {
+    const x1 = X_RACK + RACK_W - 1, y1 = y0 + hh - 1;
+    px(X_RACK, y0, RACK_W, 1, '#c9d1d6'); px(X_RACK, y0, 1, hh, '#aab3b9');        // la luz
+    px(X_RACK, y1, RACK_W, 1, '#4a5258'); px(x1, y0, 1, hh, '#5e676d');            // la sombra
+    px(X_RACK + 1, y0 + 1, RACK_W - 2, 1, '#7d878e'); px(X_RACK + 1, y0 + 1, 1, hh - 2, '#7d878e');   // el bisel de adentro
+    // los remaches: la cabeza clara con su sombrita, sobre el marco (no pisan los iconos ni los digitos)
+    const remache = (x, y) => { px(x, y, 1, 1, '#eef3f6'); px(x + 1, y, 1, 1, '#3a4146'); };
+    for (const y of [y0, y1]) { remache(X_RACK, y); remache(x1 - 1, y); }   // (al medio de los costados no: lo pisa el cuadro de la bomba)
+    for (const x of [X_RACK + Math.round(RACK_W / 2) - 1]) { remache(x, y0); remache(x, y1); }
+  };
   // (sobre el borde de la placa, para no pisar los digitos: el estante mide 16 px)
-  marco(CUADROS_Y, conCh ? ALTO_SEC : CUADRO, '#a8742e');
+  // LA INDIA DEL DAGGER (4/12, el autor: "si tenemos activa la configuracion India deberiamos tener la cuadricula donde
+  // estan las bombas con un borde y estilo diferente. Por ahora pongamos borde metalico con remaches"): la seccion de arriba
+  // con un marco de chapa —luz arriba y a la izquierda, sombra abajo y a la derecha— y remaches en las esquinas y al medio
+  if (c.ext === 'bomba') marcoChapa(CUADROS_Y, conCh ? ALTO_SEC : CUADRO);
+  else marco(CUADROS_Y, conCh ? ALTO_SEC : CUADRO, '#a8742e');
   if (conCh) marco(CUADROS_Y + ALTO_SEC + HUECO, CUADRO - ALTO_SEC - HUECO, '#4f9db3');
   // EL SECUNDARIO ELEGIDO (9/10, [Z] suelta lo elegido; 1/2/3 o la ruedita lo cambian): su fila lleva
   // una flechita naranja afuera, a la izquierda, y su numero en naranja. Fila por fila es el mismo orden
@@ -3886,9 +3901,13 @@ function drawEstante(h) {
   // (27/11, el autor: "que no sobresalga del cuadrado, y las bombas diseñalas mejor con sombras o algo mas claro"): el icono
   // un pelo mas adentro, recortado a la placa, con su sombra dura abajo a la derecha y un punto mas de luz
   const cxI = cx + 0.5;
+  // CENTRADA (4/12, el autor: "centralo… ves la bomba centrada?"): en las filas grandes (tanques, bomba) el icono va al
+  // medio del estante y su numero afuera, a la derecha del cuadro; antes iba corrido a la izquierda con la cola contra el borde
   const fila = (yy, ico, n, col, mono, colDig, k = GRANDE) => {
+    const grande = k !== CHICO, cxI = grande ? X_RACK + RACK_W / 2 - 0.8 : cx + 0.5;   // (-0,8, medido en la captura: el dibujo de la bomba no esta centrado en su x)
     ctx.save();
-    ctx.beginPath(); ctx.rect(X_RACK + 1, yy - 6, BOMBA_W + 1, 12); ctx.clip();
+    ctx.beginPath(); ctx.rect(X_RACK + 1, yy - 6, grande ? RACK_W - 2 : BOMBA_W + 1, 12); ctx.clip();
+    if (grande) ctx.translate(0, -1);   // (un pixel arriba: las aletas tocaban el borde de abajo del cuadro rojo, 4/12)
     ctx.translate(cxI, yy); ctx.scale(k, k); ctx.translate(-cxI, -yy);
     // la sombra: el mismo icono en negro, corrido 0,7 abajo a la derecha
     ctx.globalAlpha = 0.8; iconoEn(cxI + 0.7, yy + 0.7, ico, '#000000', undefined, true); ctx.globalAlpha = 1;
@@ -3900,10 +3919,21 @@ function drawEstante(h) {
     // (27/11, el autor: "el numero 2 de las chafitas debe ser mas chico y entrar bien en el espacio que dispone"): en la
     // cajita de abajo (la fila CHICA) el digito va mas chico y centrado en su alto — entero se salia por el borde de abajo
     const chico = k === CHICO, escD = chico ? DIG_CHICO : 1, hD = 15 * FINO * escD;
-    if (n !== null) digito(xd, chico ? yy - hD / 2 : yy - 2, n, elegida && n > 0 ? colFlecha : colDig || (n > 0 ? P.foam : VACIO), escD);
+    // EL NUMERO VA EN LA FLECHA (4/12, el autor: "pongamos el numero dentro de la flecha seleccionable y hagamos la flecha
+    // mas grande"): las filas grandes solo lo muestran en la elegida, en oscuro sobre la flecha; las chafitas, al lado
+    if (n === null) return;
+    if (chico) digito(xd, yy - hD / 2, n, colDig || (n > 0 ? P.foam : VACIO), escD);
+    // (…"numero mas chico y en negrita"): a 3/4, centrado en el cuerpo de la flecha, y pintado dos veces corrido un pixel
+    // fino a la derecha para engordar el trazo
+    else if (elegida) {
+      const e = 0.75, xF = X_RACK - FLECHA_W + 4.5 - (8 * FINO * e) / 2 - FINO * e, yF = yy + 0.5 - (15 * FINO * e) / 2;
+      digito(xF, yF, n, '#1a120a', e); digito(xF + FINO * e, yF, n, '#1a120a', e);
+    }
   };
+  // LA FLECHA: un cartelito de 7 x 9 con la punta de 4 columnas, en el aire entre el cañon y el estante
   if (yElegida !== undefined) {
-    px(X_RACK - 3, yElegida - 2, 1, 5, colFlecha); px(X_RACK - 2, yElegida - 1, 1, 3, colFlecha); px(X_RACK - 1, yElegida, 1, 1, colFlecha);
+    px(X_RACK - FLECHA_W + 1, yElegida - 4, FLECHA_W - 5, 9, colFlecha);
+    for (let i = 0; i < 4; i++) px(X_RACK - 4 + i, yElegida - 3 + i, 1, 7 - 2 * i, colFlecha);
   }
   // ARRIBA: el par de ala
   const ya = CUADROS_Y + 5, ala = r ? r.ala : c.ala;
@@ -3927,7 +3957,9 @@ function drawEstante(h) {
     // tiembla siempre un poco y fuerte en cada intento (`run.atascoT`, game.js), y echa humo y esquirlas (atascoEstante)
     const golpe = atasc ? Math.max(0, 1 - (run.t - (run.atascoT ?? -9)) / 0.9) : 0;
     if (atasc) { const a = 0.35 + 1.6 * golpe; ctx.save(); ctx.translate(Math.round(Math.sin(run.t * 61) * a), Math.round(Math.sin(run.t * 47 + 1) * a * 0.6)); }
-    bordePlaca(X_RACK, yc - 5, RACK_W, 9, on && !r.bloqueada && verde && !atasc ? SUELTA_COL : P.warn);
+    // (4/12, el autor: "quiza el borde deberia ser igual que la flecha"): el cuadro de la bomba del buque va del color de la
+    // flecha (ambar, o azul si esta fija); verde cuando se puede soltar y rojo solo si se atasco
+    bordePlaca(X_RACK, yc - 5, RACK_W, 9, on && !r.bloqueada && verde && !atasc ? SUELTA_COL : atasc ? P.warn : colFlecha);
     fila(yc, 'bomba', r.centroN, !on ? VACIO : atasc ? '#7d6a5e' : verde ? SUELTA_COL : r.bloqueada ? '#6b7680' : null,
       !on || verde || r.bloqueada || atasc);
     // TRABADA (autor, 8/10): la del buque no salio — una cruz roja encima, y queda (3/12: fija; titila mas fuerte al intentar)

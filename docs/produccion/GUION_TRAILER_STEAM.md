@@ -1,6 +1,6 @@
 # Trailer de Steam — guion v1 (para iterar)
 
-Estado: borrador. No hay nada filmado. Lo marcado **¿?** está sin verificar o lo decidís vos.
+Estado: v2 (música medida y maqueta de audio). No hay nada filmado. Lo marcado **¿?** está sin verificar o lo decidís vos.
 
 ---
 
@@ -39,34 +39,56 @@ Antes de filmar hay que sumarle el flag. Todavía no lo toqué.
 
 ---
 
-## 3. Guion v1 — ~95 s
+## 3. Guion v2 — ~97 s, armado sobre `fiel_de_plata`
 
-**Idea:** volar al ras del mar es lo que se siente primero. Después se abre el juego entero: aprendés, elegís avión, hacés piruetas, revivís salidas reales y te llevás la historia en estampitas.
+**Idea:** primero el tono, con el mar, el despegue real y la historia en las estampitas. En el golpe aparece RASANTE y desde ahí todo es acción.
 
-**Música:** `fiel_de_plata` (3:43), elegida por su arranque épico. Va cortada a 95 s, con los cortes al pulso. Falta marcar dónde arranca la entrada fuerte y dónde cortar. **¿?**
+### La música (medida, no a oído)
+Mapa del tema completo (3:43), sacado de la energía por segundo:
+- **0:00–0:45:** intro suave y épica; golpes sueltos en 0:31 y 0:39.
+- **0:45–1:00:** sube.
+- **1:01:** entrada fuerte (+5 dB).
+- **1:29:** otro escalón.
+- **1:46:** baja.
+- **2:15:** entrada grande.
+- **2:23–3:14:** el pico.
+- **3:26–3:36:** remate.
+- **3:37:** final.
 
-Los textos en pantalla van en mayúsculas cortas, como los carteles del juego.
+Pulso estimado: **0,93 s** (unos 65 o 129 BPM). Es una estimación: los cortes finos se ajustan al oído en el montaje.
 
-| # | Tiempo | Imagen (juego real) | Texto en pantalla | Sonido | Cómo se filma |
+**Maqueta de audio:** `trailer/maqueta_musica_v1.m4a` (97,5 s, −14 LUFS). Son cuatro tramos pegados con fundidos de 0,5 s:
+
+| Tramo del trailer | Del tema | Qué es |
+|---|---|---|
+| A · 0:00–0:31 | 0:00–0:31 | intro épica |
+| B · 0:31–0:56 | 1:00–1:25 | la entrada fuerte |
+| C · 0:56–1:21 | 2:14–2:39 | la entrada grande |
+| D · 1:21–1:37 | 3:25–3:43 | remate y final |
+
+### Planos
+
+| # | Tiempo | Tramo | Imagen (juego real) | Texto en pantalla | Cómo se filma |
 |---|---|---|---|---|---|
-| 1 | 0:00–0:06 | **Gancho.** A-4B pegado al agua, cámara baja, la estela rozando las olas. Sal en el vidrio. | — | El motor solo, y entra la música. | Piloto WASD bajo, `__trailerInmortal`. |
-| 2 | 0:06–0:12 | **Despegue del libro de vuelo** con el rótulo tipeándose (lugar, hora, día). | (el rótulo es el texto) | Motor y tipeo. | r6 o r5, los primeros 4,5 s de piloto automático. |
-| 3 | 0:12–0:14 | Placa. | **RASANTE** | Golpe de música. | HyperFrames o montaje. |
-| 4 | 0:14–0:24 | **Tutorial**, cuatro cortes de ~2,5 s: despegar, cañón contra Harriers con tonel, BRP sobre el casco de práctica, despegue desde Puerto Argentino. | APRENDÉ A VOLAR BAJO **¿?** | Cañón y bomba del juego. | `--sonido`; las etapas tut1–tut4 (en FULL están abiertas). |
-| 5 | 0:24–0:34 | **Selector desbloqueado.** Fichas pasando rápido: A-4B, Dagger, Super Étendard, Pucará, Hércules, Neptune, helicópteros… | 26 AVIONES **¿?** | Clicks del menú al pulso. | `__trailerAviones`. **¿?** Si son 26 en catálogo, pero ¿todos son volables en algún modo FULL? |
-| 6 | 0:34–0:48 | **Piruetas.** TONEL, SPLIT-S, COBRA, TIRABUZÓN y SALTO DE OLA. Un Sidewinder en la cola, chaff (G) y el misil que se pierde de largo. | MÁS DE VEINTE PIRUETAS (lo dice el propio tutorial) | Misil, chaff y la bala que pasa. | `__prb` / `__mvfilm`, más una sonda del Sidewinder. |
-| 7 | 0:48–0:58 | **Rasante y radar.** Entrar bajo el radar, el Sea Dart cruzando, la suelta sobre el buque y la explosión. | DEBAJO DEL RADAR **¿?** | Alarma de radar y bomba. | Poder RASANTE (tecla 6). La suelta quedó afuera del EA porque el buque arranca a 4 km: ¿la filmamos con `__dist`? **¿?** |
-| 8 | 0:58–1:10 | **Libro de vuelo.** Búsqueda del Belgrano con el Neptune (mancha de aceite, balsas, humo). Después el Invincible: el último Exocet en EL PULSO, con los A-4C detrás del misil. | SALIDAS REALES DE LA GUERRA **¿?** | Pulso y Exocet. | r6 y r5 (las dos jugables). |
-| 9 | 1:10–1:20 | **Estampitas.** El álbum abriéndose y una carta con su panel "EN 1982". Un tema destapado: la Chancha, las bombas que no explotaban o el Sea Dart. | CADA ESTAMPITA CUENTA LO QUE PASÓ **¿?** · 121 ESTAMPITAS | Música sola. | Álbum desde el menú principal, con estado destapado **¿?** (¿hay sonda para destapar todo?). |
-| 10 | 1:20–1:26 | **Campaña.** HISTORIA con EL CUADERNO DE MATEO en gris y con candado. Placa de presentación. | **¿? texto tuyo** (la prosa de Mateo espera tu OK) | Música baja. | Menú HISTORIA y una placa en HyperFrames. |
-| 11 | 1:26–1:34 | **POR LA PATRIA / CICLO.** El banco de cartas abriéndose, una carta elegida con la carita de quien la dice, el buque prendido fuego y un derribo con eyección. | POR LA PATRIA · CICLO DE MUERTE | La música arriba. | `__bancoAbrir`, `__patria` y `__ciclo`. |
-| 12 | 1:34–1:38 | Cierre: logo. | RASANTE · **¿? llamado** (agregar a deseados / ya disponible) | Golpe final. | Placa. |
+| 1 | 0:00–0:09 | A | **Gancho.** A-4B pegado al agua, cámara baja, la estela y la sal en el vidrio. | MALVINAS, 1982 **¿?** | Piloto WASD bajo, `__trailerInmortal`. |
+| 2 | 0:09–0:18 | A | **Despegue del libro de vuelo** con el rótulo tipeándose (lugar, hora, día). | (el rótulo es el texto) | r6 o r5, los primeros 4,5 s de piloto automático. |
+| 3 | 0:18–0:29 | A | **Estampitas.** El álbum y una carta con su panel "EN 1982"; un tema destapado (la Chancha o las bombas que no explotaban). | CADA ESTAMPITA CUENTA LO QUE PASÓ **¿?** | Álbum con estado destapado. **¿?** ¿Hay sonda para destaparlo? |
+| 4 | 0:29–0:33 | A→B | Negro y **RASANTE** sobre el golpe que abre la entrada fuerte. | **RASANTE** | Placa. |
+| 5 | 0:33–0:41 | B | **Tutorial**, tres cortes de ~2,5 s: cañón contra Harriers con tonel, BRP sobre el casco de práctica, despegue desde Puerto Argentino. | APRENDÉ A VOLAR BAJO **¿?** | tut2–tut4 (en FULL están abiertas). |
+| 6 | 0:41–0:48 | B | **Selector desbloqueado**, fichas pasando una por pulso. | 26 AVIONES **¿?** | `__trailerAviones`. |
+| 7 | 0:48–0:56 | B | **Piruetas:** TONEL, SPLIT-S, COBRA y SALTO DE OLA. | MÁS DE VEINTE PIRUETAS (lo dice el tutorial) | `__prb` / `__mvfilm`. |
+| 8 | 0:56–1:04 | C | **Rasante y radar:** bajo el radar, el Sea Dart cruzando, Sidewinder en la cola, chaff y el misil que se pierde. | DEBAJO DEL RADAR **¿?** | Poder RASANTE (tecla 6) y una sonda del Sidewinder. |
+| 9 | 1:04–1:12 | C | **La suelta** sobre el buque y la explosión. | — | ¿Con `__dist`, como en las sondas de bomba? **¿?** |
+| 10 | 1:12–1:21 | C | **Libro de vuelo:** la búsqueda del Belgrano (balsas, humo) y el último Exocet en EL PULSO, con los A-4C detrás. | SALIDAS REALES DE LA GUERRA **¿?** | r6 y r5. |
+| 11 | 1:21–1:28 | D | **POR LA PATRIA / CICLO:** banco de cartas, carta con su carita, buque en llamas y eyección. | POR LA PATRIA · CICLO DE MUERTE | `__bancoAbrir`, `__patria`, `__ciclo`. |
+| 12 | 1:28–1:33 | D | **Campaña:** EL CUADERNO DE MATEO. | **¿? texto tuyo** | Menú HISTORIA y placa. |
+| 13 | 1:33–1:37 | D | Logo sobre el final del tema. | RASANTE · **¿? llamado** | Placa. |
 
 ---
 
-## 4. Preguntas para la v2
+## 4. Preguntas para la v3
 
-1. **Música:** `fiel_de_plata` — ¿lo usamos entero desde 0:00 o empezamos en otro punto?
+1. **Música:** escuchá `trailer/maqueta_musica_v1.m4a`. ¿Los cuatro tramos funcionan, o algún salto se nota?
 2. **Duración:** ¿90 s está bien, o preferís uno corto de ~45 s para la cabecera de la tienda?
 3. **Campaña:** ¿qué dice la placa del Cuaderno de Mateo, y se muestra el candado o solo la placa?
 4. **Selector:** ¿mostramos los 26 aviones aunque haya modos que solo dejan tres?

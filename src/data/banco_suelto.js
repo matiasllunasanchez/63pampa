@@ -60,10 +60,10 @@ export const CARTAS = [
     quote: 'Las rehicimos en dos semanas. El percutor... explotan, listo.' },
   { id: 'espoletas2', grupo: 'armas', name: 'ESPOLETAS II', tecla: 'Z / L1', requiere: 'espoletas1',
     desc: '{bomba} arma al soltar', quote: 'Arma apenas la soltás. Ya se, ya se: cuidado con la onda.' },
-  { id: 'soporte1', grupo: 'armas', name: 'SOPORTE MULTIPLE', tecla: 'Z / L1',
+  { id: 'soporte1', grupo: 'armas', name: 'SOPORTE MULTIPLE', tecla: 'Z / L1', pide: 'masBombas',
     desc: '+1 {bomba}. Suma peso',
     quote: 'Tres donde iba una. Despué no me llore que no levanta.' },
-  { id: 'soporte2', grupo: 'armas', name: 'SOPORTE MULTIPLE II', tecla: 'Z / L1', requiere: 'soporte1',
+  { id: 'soporte2', grupo: 'armas', name: 'SOPORTE MULTIPLE II', tecla: 'Z / L1', requiere: 'soporte1', pide: 'masBombas',
     desc: '+1 {bomba}. Suma peso',
     quote: '¿Otra má? Esto no lo levanta ni Ala, m\'hijo.' },
   { id: 'exocet', grupo: 'armas', name: 'EXOCET AM39', tecla: 'Z / L1', solo: ['supere'], pide: 'noCiclo',   // (en el CICLO ya lo trae: 3/12)

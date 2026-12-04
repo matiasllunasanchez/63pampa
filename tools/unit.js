@@ -1480,7 +1480,7 @@ test('las tres metrallas: la rafaga dura lo que dice la CINTA con cualquier cade
 // `armar` ya es el de core/pulso.js (arma una secuencia de compases): el del director se importa
 // con otro nombre en vez de renombrar ninguno de los dos — cada uno se llama bien en su archivo.
 import { lig, armar as armarCine, enVentana, finDe, parteEn, fParte, rampa } from '../src/core/cine.js';
-import { CINES, PULSO_D_MUERTE, CINE_VUELO } from '../src/data/cines.js';
+
 
 test('cine: las ligaduras resuelven lo que solo se sabe jugando', () => {
   assert.equal(lig('$x', { x: 7 }), 7);
@@ -1555,31 +1555,6 @@ test('cine: las curvas de las rampas entran y salen distinto', () => {
     assert.equal(rampa(0, 1, 2, 9, e), 1);
   }
   assert.equal(rampa(0, 1, 2, 1, 'noexiste'), 0.5, 'una curva que no existe cae a lineal, no rompe');
-});
-
-test('cine: el premio del PULSO compone en orden y solo la zona brava vuela dos veces', () => {
-  // el criterio de cierre de C0 leido en la data: la cinematica del PULSO es una timeline, y esto
-  // la lee sin abrir el juego
-  // los instantes se miden DESDE que termina la pirueta (`$tPir` = encare + duracion de LA
-  // maniobra que se tecleo), asi que la timeline se liga con eso y no con tiempos absolutos
-  const tPir = CINE_VUELO.RAS_T + CINE_VUELO.POSE_T + 0.7;   // rasante + salto + un BREAK TURN
-  const vars = { pirueta: 'breakt', piruetaDir: 1, boom: 1, shake: 6, tPir, muerteDur: 2.6 };
-  const partes = b => b.filter(x => x.parte).map(x => x.parte);
-  const facil = armarCine(CINES.pulso_premio, vars);
-  assert.deepEqual(partes(facil), ['pirueta', 'suelta', 'impacto', 'muerte']);
-  assert.equal(+finDe(facil).toFixed(2), +(tPir + PULSO_D_MUERTE + 2.6).toFixed(2),
-    'el final = fin de la pirueta + los compases fijos + la agonia que estira la clase');
-  assert.equal(facil.filter(b => b.marca === 'sec').length, 0, 'sin santabarbara no hay segundo estallido');
-  const brava = armarCine(CINES.pulso_premio, Object.assign({ secOff: 0.55 }, vars));
-  assert.equal(brava.filter(b => b.marca === 'sec').length, 1);
-  // …y estalla DENTRO de la agonia, no antes de que el buque empiece a morirse
-  const sec = brava.find(b => b.marca === 'sec');
-  assert.ok(sec.t > tPir + PULSO_D_MUERTE && sec.t < finDe(brava));
-  // la pirueta es la que se tecleo, y el rotulo de respaldo solo existe cuando no hay ninguna
-  assert.equal(facil.find(b => b.move).move, 'breakt');
-  assert.equal(facil.filter(b => b.rotulo).length, 0);
-  assert.equal(armarCine(CINES.pulso_premio, { tSinPirueta: 0, tPir: 0.4, muerteDur: 2.6 }).filter(b => b.rotulo).length, 1,
-    'sin piruetas aprendidas el premio se rotula: el examen era soltar');
 });
 
 // ---------------- LO TRANSONICO: la vara del vapor y el cono (core/mach.js) ----------------

@@ -25,11 +25,9 @@ import { P } from '../data/palette.js';
 import { T, tx } from '../core/i18n.js';
 import { MOVES } from '../data/moves.js';
 import { SHIP_CLASS } from '../data/ships.js';
-import { horizonRoll, spriteRoll } from '../core/horizon.js';
 import { PULSO, PULSO_CINE, PULSO_CINTA, PULSO_TEATRO, COMPASES, REMATE, PULSO_IMPACTO, PULSO_CLASE, CLASE_DEF, TOK_GLIFO } from '../data/pulso.js';
 import { beatFor, barsFor, errFor, poolFor, armar, parSecsFor, sellosDe, puntosDe, sellosN } from '../core/pulso.js';
 import * as cine from './cine.js';
-import { PULSO_D_MUERTE, CINE_VUELO } from '../data/cines.js';
 import { beep, engineOff, duck } from './audio.js';
 
 // El estado de la prueba. Se REEMPLAZA entero al entrar (no es un store compartido: nadie mas lo
@@ -80,12 +78,6 @@ export function setCfg(c) {
 /** ¿La prueba es la del EXOCET? Entra aparte porque la carga se resuelve despues de setCfg (setRunObjective). */
 const EXOCET_PERDON = 3;   // las teclas que se pueden errar cargando las coordenadas del Exocet
 export function setExocet(v) { if (carry) carry.exocet = !!v; }
-/** EL EXOCET DEL INVINCIBLE (25/11): bien cargado no se lo ve pegar — sale, los A-4C lo siguen, te abris y termina
- *  (`pulso_exocet_despide` en data/cines.js). Lo pide game.js con el Super Etendard de EL INVINCIBLE. */
-export function setDespide(v) { if (carry) carry.despide = !!v; }
-/** AL PASILLO (EL SHEFFIELD, 26/11, el autor: "tiene que ser igual que la pasada de la etapa 3"): bien cargado, la prueba
- *  no tiene cinematica — devuelve 'objective' en el acto y game.js suelta el Exocet en el mismo pasillo, contra el buque. */
-export function setAlPasillo(v) { if (carry) carry.alPasillo = !!v; }
 
 /** EL BUQUE de esta corrida. Entra aparte de setCfg() y no dentro porque el orden de armado del
  *  run es reset() → setRunObjective(): cuando se configura la prueba, el objetivo todavia es el de
@@ -127,7 +119,7 @@ export function enter(desdePasillo, conf) {
   const c = conf || carry || {};
   carry = { t01: c.t01 || 0, campaign: !!c.campaign, owned: c.owned || [], off: c.off || null,
             ship: c.ship || '', tries: (carry && carry.tries) || 0, flak: (carry && carry.flak) || 0,
-            bombas: c.bombas || 0, exocet: !!c.exocet, despide: !!c.despide, alPasillo: !!c.alPasillo };   // (sin esta linea el `pulsoBombas` de la mision se perdia aca)
+            bombas: c.bombas || 0, exocet: !!c.exocet };   // (sin esta linea el `pulsoBombas` de la mision se perdia aca)
   Q = {
     t: 0,                                 // reloj REAL de la prueba
     fase: 'prueba',                       // 'prueba' | 'exito' | 'fallo'
@@ -202,7 +194,7 @@ export function exoItems() {
   if (!Q || !Q.exocet) return [];
   return Q.bars.filter(b => b.item).map((b, i) => ({
     key: b.item, label: b.label,
-    f: i < Q.bi ? 1 : i === Q.bi && Q.fase !== 'cine' ? Q.ti / b.toks.length : Q.fase === 'cine' ? 1 : 0,
+    f: i < Q.bi ? 1 : i === Q.bi ? Q.ti / b.toks.length : 0,
   }));
 }
 
@@ -318,48 +310,16 @@ function cerrarCompas() {
   if (Q.bi >= Q.bars.length) exito();
 }
 
-/** LA PRUEBA SALIO. De aca en adelante el jugador ya no tiene nada que hacer: se le paga y se le
- *  muestra. Los puntos se congelan ANTES de la cinematica (con el reloj de la prueba, no con el
- *  del premio) — si se calcularan al final, la cinematica formaria parte del tiempo medido.
- *
- *  LA CINEMATICA NO VIVE ACA: es una timeline en data/cines.js que corre EL DIRECTOR
- *  (systems/cine.js). Este sistema solo la arranca y le pasa lo que solo se sabe jugando —cual
- *  pirueta se tecleo, que tan grande es el estallido, cuanto tarda en hundirse
- *  este buque— como LIGADURAS. Antes esto era una maquina de estados de sesenta lineas aca adentro;
- *  hoy el que quiera cambiar el premio no necesita abrir un sistema.  */
+/** LA PRUEBA SALIO. Se cobra (los puntos con el reloj de la prueba) y se devuelve el control: NO HAY CINEMATICA despues
+ *  de la combinacion (4/12, el autor: "elimina completamente la parte de pulso que viene DESPUES de hacer la combinacion
+ *  de teclas… debe funcionar como funciona hoy el exocet"). El pulso devuelve 'objective' en el acto y game.js sigue
+ *  (el Exocet sale en el pasillo; lo demas cierra el objetivo). */
 function exito() {
   const secs = Q.t - Q.tSel;
   const par = parSecsFor(Q.bars.length, Q.beatMax);
   const sellos = sellosDe({ errs: Q.errs, secs, par });
   Q.premio = { secs, par, sellos, n: sellosN(sellos), pts: puntosDe(PULSO_IMPACTO.pts, sellos) };
-  Q.fase = 'cine'; Q.faseT = 0;
-  if (carry && carry.alPasillo) { Q.fase = 'pasillo'; return; }
-  // LA PIRUETA QUE SE TECLEO: el ULTIMO compas que fue una pirueta (el remate no lo es). Regla 1
-  // del plan del PULSO cerrando el circulo — el examen pedia la maniobra, y la recompensa es verla
-  // salir. Si no hay ninguna (primera mision, libreta vacia) la ligadura queda sin atar y el beat
-  // de la pirueta no hace nada; en su lugar se ata el del rotulo.
-  const b = [...Q.bars].reverse().find(x => x.move);
-  // CUANDO TERMINA LA PIRUETA: el encare mas lo que dura LA maniobra que se tecleo. Todo el resto
-  // de la timeline se mide contra esto, asi que una maniobra corta no deja aire muerto y una larga
-  // no queda cortada (PLAN_CINE_PESO P3). Sin pirueta, el encare y nada mas.
-  const durMv = b && MOVES[b.move] ? MOVES[b.move].dur : 0;
-  Q.despide = !!(Q.exocet && carry && carry.despide);
-  cine.start(Q.despide ? 'pulso_exocet_despide' : Q.exocet ? 'pulso_premio_exocet' : 'pulso_premio', {
-    pirueta: b ? b.move : undefined,
-    piruetaDir: b ? b.dir : 1,
-    tPir: CINE_VUELO.RAS_T + CINE_VUELO.POSE_T + durMv,
-    tSinPirueta: b ? undefined : 0,
-    // el estallido del impacto, escalado por la clase del buque. El tamaño lo proponia LA ZONA
-    // elegida; desde el 15/9 es uno solo (PULSO_IMPACTO) porque no hay zona que elegir.
-    boom: 0.34 * PULSO_IMPACTO.blast * Q.clase.blast * (Q.exocet ? 1.8 : 1),   // (el Exocet pega mas fuerte)
-    shake: 6 * PULSO_IMPACTO.blast * (Q.exocet ? 1.4 : 1),
-    // EL SEGUNDO ESTALLIDO (la santabarbara) era exclusivo de la zona brava. Sin zonas, que el
-    // buque vuele por dentro pasa a ser dato de la MISION —la ranura MUERTE del catalogo de
-    // remates— asi que aca no se agenda: la ligadura queda sin atar y el beat no existe.
-    boomSec: 0.5 * PULSO_IMPACTO.blast * Q.clase.blast,
-    // cuanto dura la agonia: la clase del buque estira el ultimo tramo
-    muerteDur: PULSO_CINE.MUERTE * Q.clase.sink,
-  });
+  Q.fase = 'pasillo';
 }
 
 // ---------------- EL TEATRO (Q5): el corazon y el silencio ----------------
@@ -379,9 +339,8 @@ function latido(dt) {
   // EL MUNDO ENMUDECIDO: el motor ya esta apagado desde enter(); la musica se agacha CADA CUADRO
   // (el ducking decae solo, asi que mantenerlo es pedirlo de nuevo). En el premio se suelta: ahi
   // el mundo vuelve, y que la musica vuelva con el es la mitad del alivio.
-  if (Q.fase !== 'cine') duck(0.55);
+  duck(0.55);
 
-  if (Q.fase === 'cine') { Q.hbDub = -1; return; }         // gano: el corazon deja de ser la banda
   const u = urgencia();
   Q.hbT = u;
   const per = PULSO_TEATRO.HB[0] + (PULSO_TEATRO.HB[1] - PULSO_TEATRO.HB[0]) * u;
@@ -477,18 +436,8 @@ export function update(dtReal, dtMundo) {
     return s && s.done ? { death: Q.errado ? 'death_exocet_errado' : 'death_pulso' } : null;
   }
 
-  if (Q.fase === 'pasillo') return 'objective';   // (EL SHEFFIELD: sin cinematica, al pasillo)
+  if (Q.fase === 'pasillo') return 'objective';   // la combinacion salio: sin cinematica, se sigue volando
   Q.faseT += dtReal;
-  // EL PREMIO: lo corre EL DIRECTOR (la timeline `pulso_premio` de data/cines.js). Cuando dice
-  // que se termino, la mision se cierra por el embudo de siempre.
-  //
-  // El director puede devolver ademas `{ radio }` o `{ scene }`; esta timeline no los usa, asi que
-  // el unico que se traduce es `done`. La primera cinematica que encadene una lamina va a tener
-  // que subir esa señal al orquestador (plan §7, divergencia 5).
-  if (Q.fase === 'cine') {
-    const s = cine.update(dtReal);
-    return s && s.done ? 'objective' : null;
-  }
   // FALLO: el re-encare corto, con SU COSTO segun cual fallo es (plan §3, regla 4 del genero —
   // fallar duele, pero nunca es un reset seco):
   //   1º  te pasas de largo y volves, con el flak un grado mas cerca (el margen se achica)
@@ -531,9 +480,7 @@ export const premio = () => (Q && Q.premio) || null;
  *  otra mitad de la tesis del modo: la lentitud era la concentracion, no una pausa. */
 export function timeScale() {
   if (!Q) return 1;
-  // durante la prueba manda la perilla del modo; en el premio manda EL DIRECTOR (el verbo `tempo`
-  // de la timeline es el que devuelve el mundo a 1× — el deshielo dejo de ser una cuenta de aca)
-  return Q.fase === 'cine' ? PULSO.SLOW + (1 - PULSO.SLOW) * cine.tempo() : PULSO.SLOW;
+  return PULSO.SLOW;
 }
 
 /** Cuanto se inclina EL MUNDO por la pirueta de la cinematica (radianes).
@@ -541,77 +488,8 @@ export function timeScale() {
  *  Sale de la misma cuenta que el pasillo (core/horizon.js) y respeta cfg.horizon: con el
  *  horizonte en FIJO devuelve 0 — quien apago el mundo giratorio porque se marea no se lo come
  *  igual en el climax. La pirueta se sigue leyendo por el resto (el tiron, el humo, la suelta). */
-export const camRoll = () => (Q && Q.fase === 'cine' && cfg.horizon
-  ? horizonRoll(cfg.horizon, spriteRoll(), 0, 0) : 0);
 
 
-/** Lo que le pasa AL BUQUE en pantalla, para que lo aplique quien lo dibuja (render/world.js, por
- *  parametro desde game.js — nadie llama hacia arriba). `grow` es el pendiente honesto de Q1: el
- *  blanco recien DOMINA el cuadro cuando la autopista ya no esta y no le pelea el pixel. */
-export function shipFx(vb) {
-  // …y SOLO MIENTRAS EL DIRECTOR CORRE. Desde que la cinematica se apaga sola en su `fin`, la fase
-  // del PULSO sigue en 'cine' un cuadro mas (el orquestador cierra la mision en ese mismo cuadro),
-  // y sin esta guarda el buque volvia a 1× y sin escora justo ahi: un parpadeo del blanco a tamaño
-  // de horizonte. Que hoy no se vea porque el recuento ya tapo la escena no lo hace correcto.
-  if (!Q || Q.fase !== 'cine' || !cine.active()) return null;
-  if (Q.despide) return null;   // (el Exocet del Invincible: el buque NO se acerca — queda a 30 millas)
-  // EL ACERCAMIENTO ES UNA SOLA CURVA, de punta a punta del premio. Estuvo partido en dos —el zoom
-  // de la caida hasta la agonia, y el del sobrevuelo durante la agonia— y las DOS arrancaban con
-  // pendiente cero (van al cuadrado): en la costura, que caia justo en el impacto, el buque dejaba
-  // de crecer casi un segundo. Medido con `__buque`: el largo en pantalla pasaba de +70 %/s a
-  // +7 %/s exactamente ahi. Eso es lo que se veia como «el avion frena al segundo que impacta la
-  // bomba» — y no era el avion: en una camara que mira para adelante, el tamaño del blanco es lo
-  // unico que dice a que velocidad vas.
-  //
-  // El exponente es >1 porque un acercamiento ACELERA: el tamaño aparente va con 1/distancia, asi
-  // que a velocidad constante los ultimos metros crecen mucho mas que los primeros.
-  const g = Math.min(1, cine.t() / Math.max(0.1, cine.dur()));
-  const grow = 1 + (PULSO_CINE.ZOOM - 1) * Math.pow(g, PULSO_CINE.ZOOM_CURVA);
-  // LA AGONIA, como avance 0..1 — y 0 mientras el buque todavia no se este muriendo.
-  const p = cine.parte() === 'muerte' ? cine.fParte() : 0;
-  // …y BAJA en el cuadro mientras crece: le estas cayendo encima, asi que el buque deja de estar
-  // clavado en el horizonte y se viene al centro de lo que la cabina deja ver.
-  const drop = PULSO_CINE.DROP * g;
-  // EL ENCUADRE CONTRA LA VENTANA. `grow` dice como se acerca; esto dice contra QUE se mide que
-  // sea grande — y desde que la cabina va a ancho pleno lo que hay que mirar no es la pantalla
-  // sino el hueco del parabrisas. Entra progresivo con la misma curva del acercamiento: al
-  // principio el buque esta donde el pasillo lo dejo, y al final llena la ventana.
-  // `llena` es el tamaño FINAL (fraccion de la ventana) y `g` el avance del acercamiento: quien
-  // dibuja interpola de "lo que dejo el pasillo" a "lleno la ventana". Se manda asi y no ya
-  // multiplicado porque el encuadre REEMPLAZA al zoom, no se le suma — sumados, el buque llegaba
-  // al doble de grande y se leia como tres planchas grises.
-  const enc = vb > 0 ? { ventana: vb, largo: PULSO_CINE.LARGO, agua: PULSO_CINE.AGUA, g } : null;
-  if (!p) return Object.assign({ grow, drop, tilt: 0, sink: 0 }, enc);
-  // MUERTE: escora y se va. La CURVA es de quien es dueño del buque, no del director — igual que
-  // la curva de una pirueta es de moves.js. La timeline solo dice cuando empieza y cuanto dura, y
-  // eso llega como el avance 0..1 del tramo.
-  const k = PULSO_IMPACTO.sink * Q.clase.sink;
-  // …y SE QUEDA ATRAS. Mientras el buque se hunde, vos estas trepando y alejandote: cae en el
-  // cuadro. En una camara 2D —que mira siempre para adelante— esto es lo unico que puede decir
-  // "te lo dejaste abajo", y sin eso la escena se lee como el avion estacionado mirando el humo.
-  // EL HUNDIMIENTO se frena a mitad de camino a proposito. Con 1.15 el buque quedaba con la
-  // cubierta MEDIO CASCO por debajo del agua antes de que la cinematica terminara, y el recorte del
-  // mar se lo comia entero: el ultimo segundo era mar vacio. Un buque no se hunde en tres segundos
-  // —lo que se cuenta aca es que EMPEZO a hundirse— y el que se lo termina de tragar es el recuento.
-  return Object.assign(
-    // `baja` va SEPARADO de `drop` y no sumado: `drop` es de la aproximacion y el encuadre tiene
-    // derecho a reemplazarlo (es el que decide donde se planta el buque para que se lea); `baja` es
-    // el SOBREVUELO y tiene que sobrevivir al encuadre, porque es lo que dice que te lo dejaste
-    // abajo. Sumados en un solo numero, el encuadre se comia los dos.
-    // LA ESCORA Y EL HUNDIMIENTO estan APAGADOS por `PULSO_CINE.HUNDIMIENTO` (ver el porque alla).
-    // La cuenta queda intacta: no se borro una animacion que funciona, se dejo sin llamar.
-    Object.assign({ grow, drop, baja: CINE_VUELO.ESC_DROP * p },
-      PULSO_CINE.HUNDIMIENTO ? curvaHundimiento(p, k) : { tilt: 0, sink: 0 }), enc);
-}
-
-/** LA CURVA DEL HUNDIMIENTO: cuanto escora y cuanto se hunde, segun el avance `p` (0..1) de la
- *  muerte y el factor `k` de la clase de buque.
- *
- *  Vive AFUERA de `shipFx` a proposito: asi se puede evaluar SIN una muerte en curso. Eso es lo
- *  que permite probar que la animacion sigue entera aunque hoy este apagada — dentro de shipFx,
- *  con la muerte terminada devuelve ceros y no se distingue "apagada" de "borrada", que es
- *  justamente lo que hay que custodiar (ver PULSO_CINE.HUNDIMIENTO). */
-export const curvaHundimiento = (p, k) => ({ tilt: p * p * 0.26 * k, sink: p * p * 0.78 * k });
 
 // ---------------- SONDA (QUITAR antes de publicar) ----------------
 // Sin esto la prueba no se puede medir desde afuera: los margenes son de decimas y a ojo no se
@@ -628,11 +506,10 @@ if (typeof window !== 'undefined') window.__qdbg = () => {
     esperado: b ? b.toks[Q.ti] : null,
     glifo: b ? TOK_GLIFO[b.toks[Q.ti]] || b.toks[Q.ti] : null,
     seq: Q.bars.map(b2 => b2.seq).join('-'),
-    beat: Q.fase === 'cine' ? cine.parte() : null,
+    beat: null,
     premio: Q.premio ? { pts: Q.premio.pts, n: Q.premio.n,
       secs: +Q.premio.secs.toFixed(2), par: +Q.premio.par.toFixed(2), sellos: Q.premio.sellos } : null,
-    mv: run.mv || null, roll: +(camRoll()).toFixed(2), tScale: +timeScale().toFixed(2),
-    fx: (f => f && { grow: +f.grow.toFixed(2), tilt: +f.tilt.toFixed(3), sink: +f.sink.toFixed(3) })(shipFx()),
+    mv: run.mv || null, tScale: +timeScale().toFixed(2),
     sec: cine.marca('sec') >= 0, clase: Q.clase.str,
     hb: +Q.hbT.toFixed(2), hbPer: +(PULSO_TEATRO.HB[0] + (PULSO_TEATRO.HB[1] - PULSO_TEATRO.HB[0]) * Q.hbT).toFixed(2),
     perdon: Q.perdon, flak: Q.flak, pts: Q.pts, t01: +Q.t01.toFixed(2),
@@ -643,17 +520,6 @@ if (typeof window !== 'undefined') window.__qdbg = () => {
   });
 };
 // __qtap: teclea por sonda (el fixture no puede depender del foco del teclado)
-// QUITAR — prende/apaga el HUNDIMIENTO y devuelve el fx resultante. Existe para que el fixture
-// pueda afirmar que la animacion sigue ENTERA detras de la perilla: sin esto, "no la borres, dejala
-// como opcion" no lo custodia nadie y se va el dia que alguien limpie codigo que no se llama.
-if (typeof window !== 'undefined') window.__qhund = on => {
-  if (on !== undefined) PULSO_CINE.HUNDIMIENTO = !!Number(on);
-  // se informan LAS DOS cosas: si esta prendida, y que da LA CURVA evaluada a fondo. La segunda
-  // no depende de que haya una muerte corriendo, que es lo que hacia inutil la primera version.
-  const c = curvaHundimiento(1, 1);
-  return JSON.stringify({ on: PULSO_CINE.HUNDIMIENTO,
-    curvaTilt: +c.tilt.toFixed(3), curvaSink: +c.sink.toFixed(3) });
-};
 if (typeof window !== 'undefined') window.__qtap = tok => tap(tok);
 // __qhold: cuelga el margen del compas. Es SOLO para las capturas: sacar una foto tarda mas que la
 // ventana de la prueba, asi que sin esto toda captura sale mostrando el fallo por tiempo.

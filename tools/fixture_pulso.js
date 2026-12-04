@@ -110,10 +110,10 @@ app.whenReady().then(async () => {
     await tap(dd.esperado); await js('__qhold()'); await sleep(500); await shot('q2_cinta');
   }
   d = await tocar({});
-  // la prueba salida desemboca DIRECTO en la cinematica del premio (Q3): no hay pantalla de
-  // "bien hecho" en el medio — se gana volando la pirueta que se tecleo
-  if (!d || d.fase !== 'cine') { bad(`tecleando limpio la fase quedo en ${d && d.fase}`); }
-  else ok(`secuencia limpia → premio · ${d.premio.pts} puntos · sin errores (${d.errs})`);
+  // (4/12, el autor: "no existe mas la cinematica POST combinacion de teclas"): la prueba salida devuelve el control en
+  // el acto — sin cinematica — y la mision cierra por el embudo de siempre
+  if (d && d.on && d.fase !== 'pasillo') { bad(`tecleando limpio la fase quedo en ${d.fase}`); }
+  else ok(`secuencia limpia → sin cinematica (${d && d.on ? 'fase ' + d.fase : 'el pulso ya se cerro'})`);
   await shot('q2_exito');
   // la espera es GENEROSA: el premio corre en camara lenta (`ritmo`), asi que sus ~6 s de pelicula
   // son ~9 de reloj de pared. Con el margen justo, bajar el ritmo tumbaba esta seccion sola.
@@ -176,124 +176,22 @@ app.whenReady().then(async () => {
   if (d && d.fase === 'rojo') ok('agotar el margen de una tecla la pone en rojo igual que errarla');
   else bad(`el margen no se agota solo: la fase quedo en ${d && d.fase}`);
 
-  // ---------- 6. EL PREMIO: LA CINEMATICA QUE SE COMPONE (Q3) ----------
-  // El criterio de cierre de Q3 era «dos zonas distintas producen dos cinematicas distintas». La
-  // zona se fue del juego el 15/9, asi que lo que queda por medir es lo OTRO que la cinematica
-  // compone y que nadie mas mide: que el director la corra desde data, que el avion vuele la
-  // pirueta que se tecleo, que entre a ras y salga trepando, y que el buque no deje de acercarse
-  // mientras se muere. La variedad por clase de buque sigue probada arriba, en `npm run unit`.
-  console.log('\n6. el premio: la cinematica que se compone (Q3):');
+  // ---------- 6. SIN CINEMATICA DESPUES DE LA COMBINACION (4/12) ----------
+  // La cinematica del premio (pirueta, suelta, impacto, agonia) se fue del juego: lo que se mide es que, ganada la
+  // prueba, el PULSO se cierre en menos de medio segundo y el director no corra nada.
+  console.log('\n6. sin cinematica despues de la combinacion:');
   await win.loadURL('file://' + path.join(ROOT, 'src', 'index.html') + '?pulso=3');
   await sleep(2500);
-
-  /** Juega la prueba limpia y FILMA la cinematica: devuelve el premio y el rastro de compases. */
-  async function filmar(nombre) {
-    await cfg({ t01: 0.5 });
-    let d = await tocar({});
-    if (!d || d.fase !== 'cine') { bad(`la secuencia limpia no llego al premio (${d && d.fase})`); return null; }
-    const beats = [], fx = [];
-    let pico = 0, mvVisto = null, secVisto = false, capt = false, dir = null;
-    // el tamaño del buque EN EL PRIMER CUADRO DE LA AGONIA: contra el se mide que el acercamiento
-    // no se detenga mientras se muere (ver la asercion, mas abajo)
-    let growM0 = null, altM0 = null, altUlt = 0, ras = 0, aguaMax = 0, largoM0 = null, largoUlt = 0, quieto = 0, quietoMax = 0;
-    for (let k = 0; k < 160; k++) {
-      const s = JSON.parse(await js('String(window.__qdbg())'));
-      if (!s.on) break;                                     // la cinematica termino: cerro la mision
-      // …y quien la esta corriendo: EL DIRECTOR, leyendo la timeline de data/cines.js
-      if (!dir) { const d = JSON.parse(await js('String(window.__cdbg())')); if (d && d.id) dir = d; }
-      if (s.beat && beats[beats.length - 1] !== s.beat) beats.push(s.beat);
-      if (s.mv) mvVisto = s.mv;
-      if (s.sec) secVisto = true;
-      if (s.fx) { fx.push(s.fx); pico = Math.max(pico, s.tScale); }
-      // EL LARGO DIBUJADO, no el multiplicador pedido: son cosas distintas y esa diferencia fue
-      // exactamente el bug del 22/8 — el `grow` subia de 2.8 a 4.0 mientras el buque quedaba clavado
-      // en 456 px, topeado por el encuadre. Medir la causa daba verde con la pantalla congelada.
-      const B = JSON.parse(await js('String(window.__buque())') || 'null');
-      // …y CUANTAS LECTURAS SEGUIDAS quedo del mismo tamaño. Es la vara fina: el total puede subir
-      // y aun asi haber un tramo clavado en el medio, que es lo que el jugador reporta como "frena".
-      if (B) {
-        if (s.beat === 'muerte' && B.largo === largoUlt) { quieto++; quietoMax = Math.max(quietoMax, quieto); }
-        else quieto = 0;
-        largoUlt = B.largo;
-      }
-      if (s.beat === 'muerte' && growM0 === null) { growM0 = s.fx ? s.fx.grow : 0; altM0 = s.alt; largoM0 = B && B.largo; }
-      if (s.alt !== undefined) altUlt = s.alt;
-      // EL RASANTE: cuanto de la cinematica se vuela pegado al agua, y si el agua LLEGA AL VIDRIO.
-      // Lo segundo se cuenta y no se mira: el efecto ya se murio dos veces sin dar error.
-      if (s.alt !== undefined && s.alt <= 3) { ras++; aguaMax = Math.max(aguaMax, +(await js('String(window.__vidrio())')) || 0); }
-      // la foto va TARDE en la muerte: los sellos y los puntos entran medio segundo despues
-      if (s.beat === 'muerte' && !capt) { capt = true; await sleep(1100); await shot('q3_' + nombre); }
-      await sleep(90);
-    }
-    const ult = fx[fx.length - 1] || { grow: 0, tilt: 0, sink: 0 };
-    return { premio: d.premio, clase: d.clase, beats, mv: mvVisto, sec: secVisto, pico, ult, dir,
-             growM0, altM0, altUlt, ras, aguaMax, largoM0, largoUlt, quietoMax };
-  }
-
-  // UNA SOLA FILMACION desde el 15/9: eran dos, una por zona, para compararlas. Sin zonas no hay
-  // dos peliculas que comparar — hay UNA, y lo que se mide es que este entera.
-  const A = await filmar('premio');
-  const B = A;
-
-  if (A && B) {
-    // LA CINEMATICA NO ESTA EN CODIGO (PLAN_DIRECTOR_CINEMATICAS C0): la corre el director leyendo
-    // una timeline de data/cines.js. Es el criterio de cierre de C0 y por eso se mide primero.
-    if (A.dir && A.dir.id === 'pulso_premio' && A.dir.beats > 0)
-      ok(`la corre EL DIRECTOR desde data: timeline "${A.dir.id}" · ${A.dir.beats} beats · ${A.dir.dur}s`);
-    else bad(`el premio no lo esta corriendo el director (${JSON.stringify(A.dir)})`);
-    // los compases de la cinematica, en orden — es la cinematica COMPUESTA del plan §3
-    const esperado = ['pirueta', 'suelta', 'impacto', 'muerte'];
-    if (A.beats.join('>') !== esperado.join('>')) bad(`la cinematica no compone en orden: ${A.beats.join('>')}`);
-    else ok(`compone: ${A.beats.join(' → ')}`);
-    if (A.mv) ok(`vuela LA pirueta que se tecleo (maniobra "${A.mv}", la corre systems/moves.js)`);
-    else bad('la cinematica no lanzo ninguna maniobra: el premio no es la pirueta tecleada');
-    if (A.pico > 0.9) ok(`el mundo DESHIELA en el premio (el tiempo vuelve a correr: ${A.pico}×)`);
-    else bad(`el mundo quedo dilatado durante el premio (tope ${A.pico}×)`);
-    // NO SE DETIENE: el playtest 8/2026 fue literal — «el barco NUNCA SE SIGUE ACERCANDO DURANTE SU
-    // DESTRUCCION» y «el avion se queda quieto al lanzar». Eran la MISMA cosa vista dos veces: en
-    // una camara que mira para adelante, el tamaño del blanco es lo unico que dice a que velocidad
-    // vas, asi que un zoom que se satura ES un avion que frena. Las dos mitades se miden aca.
-    // EL RASANTE (playtest 22/8: «la cinematica debe ser MAS rasante» + «el efecto del agua falta»).
-    if (A.ras >= 4) ok(`entra RASANTE: ${A.ras} lecturas pegadas al agua (≤3 m) antes del salto`);
-    else bad(`el tramo rasante casi no existe (${A.ras} lecturas a ≤3 m): el juego se llama asi`);
-    if (A.aguaMax > 8) ok(`y el mar LLEGA AL VIDRIO: ${A.aguaMax} gotas en el cuadro a ras`);
-    else bad(`no hay agua en el vidrio volando a ras (${A.aguaMax} gotas): el efecto se murio otra vez`);
-    // …y se mide EN PIXELES DIBUJADOS. El multiplicador es la intencion; lo que el jugador ve es
-    // la eslora en pantalla, y entre las dos hay un tope de encuadre que ya las desacoplo una vez.
-    if (A.largoM0 && A.largoUlt > A.largoM0 * 1.1 && A.quietoMax === 0)
-      ok(`el buque SIGUE ACERCANDOSE mientras se muere, sin un solo cuadro clavado (${A.largoM0} → ${A.largoUlt} px de eslora)`);
-    else bad(`el acercamiento se frena en la agonia (${A.largoM0} → ${A.largoUlt} px, ${A.quietoMax} lecturas clavadas): un buque que deja de crecer se lee como un avion que freno`);
-    if (A.altM0 != null && A.altUlt > A.altM0 + 20)
-      ok(`y el avion SALE trepando hasta el ultimo cuadro (${A.altM0} m → ${A.altUlt} m)`);
-    else bad(`el avion se queda quieto durante la muerte del buque (${A.altM0} m → ${A.altUlt} m)`);
-    if (A.ult.grow > 1.5) ok(`el buque DOMINA el cuadro en el premio (crece ${A.ult.grow}×)`);
-    else bad(`el buque no crecio en el premio (${A.ult.grow}×)`);
-    // …y las dos zonas no pueden dar la misma pelicula
-    // EL SEGUNDO ESTALLIDO era exclusivo de la zona brava (el polvorin). Sin zonas, la santabarbara
-    // pasa a ser dato de la mision — la ranura MUERTE del catalogo de remates— y esta prueba se
-    // queda con lo que si depende del Pulso.
-    // EL BUQUE YA NO SE HUNDE (pedido de Matias, 8/2026): muere reventando por dentro. Esta prueba
-    // exigia lo contrario —que cada zona lo hundiera distinto— y por eso se puso en rojo al apagar
-    // `PULSO_CINE.HUNDIMIENTO`. No se borra: se DA VUELTA, y ahora guarda las dos mitades del
-    // pedido, que son las que se pueden romper sin querer.
-    //
-    // 1. que HOY no se hunda ni escore.
-    if (A.ult.sink === 0 && A.ult.tilt === 0)
-      ok('el buque NO se hunde ni escora: muere reventando por dentro (escora/hundimiento en 0)');
-    else bad(`quedo hundimiento vivo: ${A.ult.tilt}/${A.ult.sink}`);
-    // 2. …y que la animacion SIGA ENTERA detras de la perilla. Es la mitad que se pierde sola: el
-    // dia que alguien limpie "codigo muerto", esto se va sin que nada falle — y era una opcion de
-    // destruccion que se pidio conservar, no borrar.
-    const H = JSON.parse(await js('String(window.__qhund())'));
-    if (H.on === false && H.curvaSink > 0 && H.curvaTilt > 0)
-      ok(`y la animacion sigue ENTERA detras de la perilla (apagada, pero la curva da ${H.curvaTilt} / ${H.curvaSink})`);
-    else bad(`el hundimiento quedo mal: perilla=${H.on}, curva ${H.curvaTilt}/${H.curvaSink}`);
-    // LA PAGA: una base y los sellos que se hayan ganado. Eran tres zonas con tres pagas distintas
-    // y un sello por elegir la brava; sin eleccion, el premio mide LA MANO y nada mas.
-    if (A.premio.pts > 0 && A.premio.n >= 1)
-      ok(`el premio paga por la mano: ${A.premio.pts} puntos con ${A.premio.n} sello(s)`);
-    else bad(`el premio no pago (${A.premio.pts} puntos, ${A.premio.n} sellos)`);
-    ok(`la clase del buque pone la linea de la muerte: ${A.clase}`);
+  await cfg({ t01: 0.5 });
+  await tocar({});
+  await sleep(500);
+  {
+    const s6 = JSON.parse(await js('String(window.__qdbg())'));
+    const dir = JSON.parse(await js('String(window.__cdbg && window.__cdbg())') || 'null');
+    if (s6.state === 'pulso') bad(`medio segundo despues de ganar sigue en el PULSO (fase ${s6.fase})`);
+    else ok(`ganada la prueba, el PULSO cierra en el acto (${s6.state})`);
+    if (dir && dir.id) bad(`el director esta corriendo "${dir.id}" despues de ganar`);
+    else ok('el director no corre ninguna cinematica');
   }
   // y el premio cierra la mision por el embudo de siempre, con su fila en el recuento
   for (let k = 0; k < 60; k++) { const s = JSON.parse(await js('String(window.__qdbg())')); if (s.state !== 'pulso') break; await sleep(200); }

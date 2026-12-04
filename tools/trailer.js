@@ -48,6 +48,8 @@ const MUSICA_DESDE = +flag('desde', 0);                  // segundo de la pista 
 const CALENTAR = +flag('calentar', 0.5);                 // segundos sin grabar antes de cada plano
 
 const SONIDO = tiene('sonido');                         // los efectos del juego, renderizados (trailer_preload.js)
+// `--full` (4/12): filma el juego COMPLETO (window.RASANTE_FULL, lo que llevan amigos y Steam); sin eso, la demo
+const FULL = tiene('full');
 const W = 960, H = 540;                                  // el canvas del juego (render/ctx.js: 480x270 x2)
 let win = null, ff = null, errores = [], nCuadros = 0, t0 = 0;
 
@@ -104,6 +106,8 @@ async function abrir() {
       offscreen: false,
     },
   });
+  // (4/12) la ventana NO suena: el sonido del trailer sale renderizado (`--sonido`) y la musica la pone el montaje
+  win.webContents.setAudioMuted(true);
   win.webContents.on('console-message', (e, nivel, msg) => { if (nivel >= 3) errores.push(msg); });
   win.webContents.on('render-process-gone', (e, d) => { errores.push('EL RENDERER MURIO ' + JSON.stringify(d)); });
   await win.loadFile(path.join(ROOT, 'src', 'index.html'));
@@ -322,6 +326,7 @@ function pegarMusica(video, destino) {
     const seg = planosS.reduce((a, p) => a + (p.calentar === undefined ? CALENTAR : p.calentar) + (p.despues ? (p.calentar2 || 1) : 0) + p.dur + 0.5, 0);
     process.env.TR_AUDIO = '1'; process.env.TR_AUDIO_MAX = String(Math.ceil(90 + seg * 1.3));
   }
+  if (FULL) process.env.TR_FULL = '1';
   await app.whenReady();
   await abrir();
   // (los planos `solo: true` son de prueba: entran solo si se los pide con --solo)

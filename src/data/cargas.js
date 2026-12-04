@@ -112,6 +112,14 @@ export const bombasDe = id => { const c = cargaDe(id); if (c.bombasN) return c.b
 /** Cuantos tanques lleva la carga `id`. */
 export const tanquesDe = id => { const c = cargaDe(id); return (c.ala === 'tanque' ? 2 : 0) + (c.babor === 'tanque' ? 1 : 0) + (c.centro === 'tanque' ? 1 : 0); };
 
+/** LO QUE CUELGA UN CAZA, COMO MAXIMO (4/12, el autor: "Debe haber una limitacion estricta de 3 elementos maximos en un
+ *  avion en cuestion de bombas y tanques de nafta… O hay 3 tanques, o 2 tanques y una bomba, o 3 bombas. No puede haber 3
+ *  bombas y dos tanques"). Las bombas de la tecla (las que se reponen) no pasan de lo que dejan libre los tanques.
+ *  LA INDIA del Dagger (3 tanques + 2 bombas, con su tercer punto) queda como excepcion historica: el autor la mantiene (4/12). */
+export const COLGADO_MAX = 3;
+/** Cuantas bombas entran al lado de los tanques de la carga `id`; null si no cuelga tanques (no hay tope que poner). */
+export const bombasTope = id => { const t = tanquesDe(id); return t ? Math.max(0, COLGADO_MAX - t) : null; };
+
 /** LA BOMBA DEL BUQUE (LA SUELTA, pedido del autor 23/9): en las misiones contra un buque TODO avion
  *  del escuadron lleva la bomba del CENTRO, "porque todos tienen que poder tirar la bomba que
  *  derrota al barco". El ala se respeta (tanques, bombas o nada); el centro se fuerza a bomba.

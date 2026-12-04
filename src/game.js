@@ -117,7 +117,7 @@ import { resetRecibe } from './core/recibe.js';
 import { drawRecibe } from './render/recibe.js';
 import { BL as BL_BLANCO, FASE_ESCAPE, SENAS, CIELO_VUELTA, CAP } from './data/blanco.js';
 import { EYEC_KM_CASA, EYEC_KM_ISLA, PARTS_FONDO_A, CAIDA, OLA_GIGANTE } from './data/tuning.js';
-import { conBombaCentral, bombasDe, cargaDe, CARGAS_ELEGIBLES, CARGA_ELEGIBLE_DESDE, CARGA_BASE, cargaParaAvion, EXOCET_ALCANCE_KM, capasDe, capasAvion } from './data/cargas.js';
+import { conBombaCentral, bombasDe, bombasTope, tanquesDe, COLGADO_MAX, cargaDe, CARGAS_ELEGIBLES, CARGA_ELEGIBLE_DESDE, CARGA_BASE, cargaParaAvion, EXOCET_ALCANCE_KM, capasDe, capasAvion } from './data/cargas.js';
 import { AUDIO_BLOQUEADO } from './data/sonido.js';
 import { bingoKm, gastoKm, capacidadKm, colgadoDe, velRelativa, estadoTanque, proximoPilon, kmALitrosTanque } from './core/nafta.js';
 import { trayectoria } from './core/balistica.js';
@@ -539,12 +539,26 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       if (k === 'dagger' && tq) return 'india';
       return tq ? 'tanques_bomba' : 'bomba';
     }
+    /** EL TOPE DE LO COLGADO (4/12, data/cargas.js COLGADO_MAX): tanques y bombas, tres como mucho. Las bombas de la tecla
+     *  (`run.mslMax`, o MSL_MAX si nadie lo puso) se recortan a lo que dejan los tanques de la carga — antes salia el estante
+     *  con 2 tanques y 3 bombas (el pasillo con la carga base, o POR LA PATRIA con TANQUES y el SOPORTE MULTIPLE).
+     *  Con 3 tanques no queda lugar: sin bombas. */
+    function topeColgado() {
+      const tope = bombasTope(cfg.carga);
+      if (tope == null || run.sinBombas || run.soloExocet) return;
+      if (tanquesDe(cfg.carga) + bombasDe(cfg.carga) > COLGADO_MAX) return;   // (LA INDIA del Dagger, 3 + 2: excepcion historica que el autor mantiene, 4/12 — docs/historia/PREGUNTAS_HISTORICAS.md)
+      if (tope === 0) { run.sinBombas = true; run.mslMax = 0; run.msl = 0; return; }
+      if (!run.mslMax) run.mslCada = run.mslCada || 7;   // (la reposicion de siempre: mslMax prendido no la pasa a la del Hercules)
+      run.mslMax = Math.min(run.mslMax || MSL_MAX, tope);
+    }
     /** Lo que el banco le pregunta al juego para no ofrecer una carta de uso que no haria nada. */
     const bancoCtx = () => ({ avion: PLANES[selPlane], puede: {
       reparar: run.integ < 100, atascada: blancoSys.trabada(),
       amigo: run.lives + (run.enBase || []).length < run.squad,
       tallerLiv: hayFallas(2), tallerPes: hayTotal(), vuelta: (run.enBase || []).length > 0,
       ciclo: gameMode === 'cycle', noCiclo: gameMode !== 'cycle',
+      // (el SOPORTE MULTIPLE suma una bomba solo si los tanques le dejan lugar: COLGADO_MAX)
+      masBombas: bombasTope(cfg.carga) == null || bombasTope(cfg.carga) > 1 + soporteDe(pichon),
     } });
     /** ¿ES UN MOMENTO SEGURO para pausar y abrir el banco? "La oferta no aparece en medio de una esquivada"
      *  (PLAN_ROGUELIKE_SUELTOS §2.3): nada guiado viniendo, nada sin resolver adelante y cerca, sin pirueta
@@ -643,10 +657,11 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       else if (id.startsWith('cinta')) run.cinta = cintaDe(pichon);
       else if (id.startsWith('chafitas')) chapitasSys.reset(chafitasDe(pichon));
       else if (id === 'canon') run.sinCanon = false;
-      else if (id.startsWith('soporte')) { run.mslMax = 1 + soporteDe(pichon); run.msl = run.mslMax; }
+      else if (id.startsWith('soporte')) { run.mslMax = 1 + soporteDe(pichon); topeColgado(); run.msl = run.mslMax; }
       else if (id === 'tanques' || id === 'exocet') {
         cfg.carga = cargaParaAvion(cargaSuelta(), PLANES[selPlane] && PLANES[selPlane].key);
         naftaSys.preparar(cfg.carga, rutaSys.hay());   // (los tanques llegan llenos)
+        topeColgado(); run.msl = Math.min(run.msl, run.mslMax || run.msl);
         pulso.setExocet(exocetLanzable());
       }
       else if (id === 'reparacion') { run.integ = 100; run.escudo = 1; }
@@ -1211,6 +1226,9 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     const FULL_PATRIA_CICLO = ['sky', 'a4q', 'supere'];
     const avionBloqueado = i => {
       if (DEV || TODO || (typeof window !== 'undefined' && window.__trailerAviones)) return false;
+      // (4/12, el autor: "no hay avion para probar sobrevuelo"): el SOBREVUELO abre el selector con gameMode 'survival'
+      // (pruebasApi().avion) y tiene su propio candado (`noEnPuerto`: MB-339 y Pucara) — con este encima no quedaba ninguno
+      if (sobrevuelo) return false;
       if (!FULL) return i !== CAMPAIGN_PLANE;
       return (gameMode === 'survival' || gameMode === 'cycle') && !FULL_PATRIA_CICLO.includes(PLANES[i] && PLANES[i].key);
     };
@@ -3572,10 +3590,8 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       if (islasExo) run.exoGastado = true;
       // (EL SHEFFIELD: bien cargado, sale en el pasillo — 26/11) (…Y EL INVINCIBLE, 29/11, el autor: "no quiero una cinematica
       // nueva, quiero que salga el misil del avion que acabo de terminar de usar": tambien al pasillo — ver exoSaleT)
-      pulso.setAlPasillo(exocetPasada() || zonaLanzamiento());
       pulso.setExocet(true);   // lanzar ES la prueba del Exocet (EL INVINCIBLE la tenia apagada: entraba solo)
       // (EL INVINCIBLE: sale, los A-4C lo siguen y termina — 25/11. EL SHEFFIELD no tiene escolta: el Exocet pega, 26/11)
-      pulso.setDespide(libroEnTramo() === 'super' && !!libroDef() && libroDef().aviones.some(a => a.rol === 'escolta'));
       pulso.enter(true); fadeT = 0.4;
     }
     /** LO QUE LA RECTA DEL EXOCET MARCA (16/10): el blanco mas cercano adelante y en el carril del avion —
@@ -4322,6 +4338,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       libretaEnRun();
       // LAS FALLAS: corrida nueva, cada avion tira su dado (siguienteBlanco tira la suya despues de traer la flota)
       if (suelto() && !encadena) { tirarFlota(); esquirlasVistas = 0; tallerAlDespegar(); }
+      topeColgado();
       if (run.mslMax) run.msl = run.mslMax;
       // MUSICA: campaña usa game.mp3; ciclo y supervivencia mantienen la pista elegida en el
       // reproductor (no la re-sortean). Arranca de cero al empezar el mapa, SALVO al reintentar
@@ -8966,7 +8983,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       // hzWorld() en vez de sumarse: desde que 'pulso' esta en la lista de hzMode() (para que la
       // camara de tercera compense el rolido del sprite) las dos cuentas darian el mismo giro y
       // el mundo giraria el doble.
-      const hzW = S.state === 'pulso' ? pulso.camRoll() : hzWorld();
+      const hzW = S.state === 'pulso' ? 0 : hzWorld();
       // EN CABINA el CABECEO corre el mundo (el falso horizonte de la espiga, core/cabina.js): trompa
       // arriba = el horizonte baja en el parabrisas
       const hzP = enCabina() ? plane.pitch * CABINA.CABECEO_PX : 0;
@@ -9132,7 +9149,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       // EL BUQUE DE LA APROXIMACION va EN EL HORIZONTE: adentro del suelo, antes de las lomadas (13/11 — ver
       // `alHorizonte` en render/world.js drawSea), asi todo lo que se levanta lo tapa
       const barcoHorizonte = runClimax() === 'suelta' || sinObjetivoVisible() ? null : () => world.drawApproachBarge(objectiveDist, objectiveShip,
-        S.state === 'pulso' ? fxLejos(pulso.shipFx(pulsoRender.ventana(cine.state(), run.t)))
+        S.state === 'pulso' ? fxLejos(null)
           : escolta.pasa >= 0 ? { grow: 1 + 7 * Math.pow(Math.min(1, escolta.pasa / PASA_T), 2), tilt: 0, sink: 0 } : null,
         runClimax() === 'pasada' && S.state !== 'pulso', libroEnTramo() === 'sigue' || libroEnTramo() === 'escolta');
       world.setPistaAvion(PLANES[selPlane]);   // la trocha de las rodadas de la pista (render/world.js)
@@ -9889,7 +9906,9 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
         // mi cara (el globo quedaria debajo de la caja de charla) y va arriba con las demas.
         // …SALVO CON EL DIALOGO CONGELADO: ahi la linea se dice en la caja grande de las pantallas
         // (abajo, con el velo), y dejar tambien el toast seria el mismo texto dos veces.
-        if (!dlgPausa) { if (cfg.radioUI === 'panel') screens.drawRadioPanel(); else screens.drawRadioVN({ charla: charla.hablando() }); } else screens.vozSinRadio();
+        // (4/12) `window.__trailerSinRadio`: la filmacion del trailer (tools/trailer_guion_steam.js) pide el plano sin la caja de radio
+        if (typeof window !== 'undefined' && window.__trailerSinRadio) { /* sin radio en pantalla */ }
+        else if (!dlgPausa) { if (cfg.radioUI === 'panel') screens.drawRadioPanel(); else screens.drawRadioVN({ charla: charla.hablando() }); } else screens.vozSinRadio();
         // LA CHARLA EN VUELO, en su propia caja y un escalon arriba del toast. Va DESPUES de la
         // radio para que, si las dos coinciden, la conversacion quede encima del aviso.
         // SIEMPRE, con `dlg` en null cuando no hay charla: la caja del otro se va sola y para eso
@@ -10404,6 +10423,9 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       // dispara el relevo. QUITAR con el resto.
       window.__golpe = causa => { const cae = damage.takeHit(causa || 'death_gunfire'); return JSON.stringify({ cae, integ: +run.integ.toFixed(1), escudo: +run.escudo.toFixed(2) }); };
       // __salud: la chapa y el escudo, sin tocar nada (para mirar el escudo volver). QUITAR con el resto.
+      // (4/12) los misiles del carril contra el avion — por que no pegan en las islas
+      window.__misIslas = () => JSON.stringify({ px: +plane.x.toFixed(1), py: +plane.y.toFixed(1), integ: +run.integ.toFixed(1), escudo: +run.escudo.toFixed(2), dodges: stats.dodges | 0, golpes: run.golpeN | 0, causa: run.golpeCausa || null,
+        m: missiles.filter(m => !m.tracer).map(m => ({ t: m.tipo || '-', x: +m.x.toFixed(1), y: +m.y.toFixed(1), z: Math.round(m.z), sb: !!m.sinBlanco, av: m.aviso > 0, d: !!m.done })) });
       window.__salud = () => JSON.stringify({ integ: +run.integ.toFixed(1), escudo: +run.escudo.toFixed(2) });
       window.__czfinal = f => caza.setFinal(String(f));
       window.__czasoma = () => caza.asomando();
@@ -10446,7 +10468,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       // …y `__cola(dz)` un Sidewinder de LA COLA, de atras (el de calor: lo que se lleva la BENGALA)
       window.__cola = (dz = -8) => { missiles.push(lanzarCola({ x: plane.x + 2, y: plane.y + 1, z: PZ + dz }, { x: plane.x, y: plane.y, pz: PZ })); return missiles.length; };
       window.__secund = () => run.secundaria;   // el SECUNDARIO elegido (9/10)
-      window.__dart = (dz = 90) => { missiles.push({ tipo: 'dart', x: plane.x, y: plane.y, z: PZ + dz, done: false }); return missiles.length; };
+      window.__dart = (dz = 90, y = null, sube = null) => { missiles.push({ tipo: 'dart', x: plane.x, y: y == null ? plane.y : y, z: PZ + dz, done: false, ...(sube ? { sube } : {}) }); return missiles.length; };   // (4/12: `y` y `sube`, el de un buque)
       // QUITAR — un misil guiado comun de frente, para probar el SEÑUELO de los tanques (8/10)
       window.__misil = () => { missiles.push({ x: plane.x + 6, y: plane.y + 3, z: PZ + 220 }); return JSON.stringify(missiles.map(m => ({ z: Math.round(m.z), done: !!m.done, cebo: !!m.cebo }))); };
       window.__misiles = () => JSON.stringify({ m: missiles.map(m => ({ z: Math.round(m.z), done: !!m.done, cebo: !!m.cebo })), tq: pmissiles.filter(p => p.tanque).length, cuelga: !!run.tanque, integ: run.integ, dodges: stats.dodges });

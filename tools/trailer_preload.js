@@ -28,6 +28,8 @@ const { ipcRenderer } = require('electron');
 // ---------- 1. el juego de verdad ----------
 window.RASANTE_APP = true;
 window.RASANTE_DEV = false;
+// (4/12) `--full` en tools/trailer.js: el juego COMPLETO, como el de amigos y Steam (core/dev.js FULL)
+if (typeof process !== 'undefined' && process.env && process.env.TR_FULL === '1') window.RASANTE_FULL = true;
 window.rasanteVentana = { pantallaCompleta: () => { } };   // la filmacion no cambia la ventana
 window.rasanteMusica = { original: () => { try { return ipcRenderer.sendSync('musica-original'); } catch (e) { return []; } } };
 

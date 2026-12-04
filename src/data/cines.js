@@ -135,102 +135,16 @@ export const CINE_VUELO = {
 // escritos por separado se desincronizarian en cuanto alguien tocara uno solo.
 const RITMO = 0.7;
 
-// EL DESTELLO FINAL: cuanto tarda el blanco en comerse la pantalla. Corto, porque es un
-// resplandor y no un fundido — con medio segundo todavia se leia como que la pantalla se lavaba.
-// Un golpe de luz es un GOLPE: entra antes de que te des cuenta.
-const DESTELLO = 0.28;
-
 // LA MANIOBRA FILMADA (menu MANIOBRAS): las perillas de la unica timeline generica del juego.
 // `LENTO` es a la vez el `tempo` que pide la escena Y el divisor con que se convierte la duracion
 // de catalogo a segundos de pared — por eso vive en un solo lugar: escritos por separado, las
 // bandas se levantan a destiempo en cuanto alguien toca uno.
 export const MV_FILM = { LENTO: 0.45, ENTRA: 0.35, COLA: 0.6, SALE: 0.5 };
 
-const D_SUELTA = PULSO_CINE.SUELTA;
-const D_IMPACTO = D_SUELTA + PULSO_CINE.IMPACTO;
-// lo que tarda el Exocet en llegar en su cinematica: mas que la caida de una bomba, es lejos (16/10)
-const EXO_VUELO = 1.8;
 
 export const CINES = {
-  pulso_premio: {
-    id: 'pulso_premio',
-    titulo: 'EL PREMIO DEL PULSO',
-    desc: 'La pirueta tecleada, la suelta y el buque muriendo  ·  HMS SHEFFIELD',
-    // se entra a la prueba y se la GANA por sonda: mirar el premio no puede depender de que el
-    // que mira sepa teclear la secuencia a tiempo (el margen es de decimas).
-    //
-    // SIN ESPERA, y no es un descuido: `a.pulso()` deja la prueba armada en el mismo instante, y
-    // `a.luego()` cuenta con el reloj DEL MUNDO — que adentro del PULSO corre al 8%, asi que medio
-    // segundo de timeline eran seis de reloj de pared. Lo que hace de tiempo de asentado es el
-    // primer compas de la cinematica, que es la pirueta y dura mas de un segundo.
-    ver: a => { a.pulso('m3'); a.sonda('qgana', 'deposit'); },
-    // el reloj es de PARED: la cinematica del premio corre en tiempo real aunque el mundo venga
-    // dilatado al 8% — de hecho lo primero que hace es devolverlo a 1 (ver el `tempo` de abajo)
-    beats: [
-      // ---- LA PIRUETA. Se suelta el tiempo dilatado (la concentracion se termino con la suelta),
-      // baja la cabina para abrirle cielo al buque, y el avion vuela LA maniobra que se tecleo.
-      { t: 0, parte: 'pirueta', limpiar: 'popups', control: 'ninguno', ritmo: RITMO },
-      // EL AVION VUELA. Sin esta linea `moves.js` escribia velocidades que nadie integraba: la
-      // pirueta giraba en el lugar sobre un mar quieto y con la camara clavada (PLAN_CINE_PESO §0).
-      { t: 0, vuelo: true },
-      // EL DESHIELO, con curva: el mundo no vuelve a correr de golpe ni arranca de golpe — sale
-      // del tiempo dilatado como sale de una inspiracion. Lineal, el instante en que empieza y el
-      // instante en que para se notaban los dos.
-      { t: 0, tempo: { a: RITMO, ramp: PULSO_CINE.DESHIELO, ease: 'suave' } },
-      // LA CAMARA, en dos planos. La PIRUETA va en TERCERA: la recompensa de la regla 1 es VER
-      // salir la maniobra que se tecleo, y desde la cabina eso no se ve — se lee como un horizonte
-      // que gira, y solo si el jugador no tiene el horizonte en FIJO. El `off` de la cabina se
-      // rampea igual desde ahora, para que cuando entre ya este abajo.
-      // ---- LA CAMARA: UN SOLO PLANO, la cabina, de punta a punta. Estuvo cortando a tercera para
-      // el salto («la recompensa de la regla 1 es VER salir la maniobra, y desde la cabina eso no
-      // se ve») y el playtest dijo lo contrario: la pirueta se siente MEJOR en primera. Y tiene
-      // sentido — desde adentro la maniobra no la mirás, la sufrís, que es lo que la prueba te
-      // acaba de hacer teclear. Sin corte, ademas, el premio es literalmente la continuacion de la
-      // prueba: la misma cabina, el mismo vidrio, el mismo ojo.
-      //
-      // LO QUE CUESTA: con el horizonte en FIJO (opciones) el mundo no se inclina y la maniobra no
-      // tiene con que mostrarse. Se respeta igual — FIJO lo elige quien se marea, y una cinematica
-      // no es lugar para pasarle por encima a eso.
-      { t: 0, cam: { modo: 'cabina', off: PULSO_CINE.CABINA, ramp: 1.2, ease: 'sale' } },
-      // A RAS: el tramo pegado al agua, con su rocio y su estela. Es el encare de verdad.
-      { t: 0, pose: { alt: CINE_VUELO.RAS_ALT, ramp: 0.25 } },
-      // …y EL SALTO: recien ahora sube, que es lo que le da aire a la maniobra para completarse
-      // (el SPLIT-S tiene piso de seguridad) y es, de paso, como se atacaba de verdad.
-      { t: CINE_VUELO.RAS_T, pose: { alt: CINE_VUELO.POSE_ALT, ramp: CINE_VUELO.POSE_T } },
-      { t: CINE_VUELO.RAS_T + CINE_VUELO.POSE_T, move: '$pirueta', dir: '$piruetaDir', who: 'player' },
-      { t: 0, fx: { boom: 0.18 } },
-      // …y si el Pichon todavia no enseño ninguna pirueta (la primera mision), el premio es LA
-      // SUELTA y se rotula. Solo entonces se liga `$tSinPirueta`: el beat existe siempre y ocurre
-      // nada mas cuando corresponde — misma idea que el segundo estallido, sin un `if`.
-      { t: '$tSinPirueta', rotulo: 'pulso_soltar' },
-      // ---- LA SUELTA: el unico tramo en que no pasa nada mas. El silencio es la suelta.
-      // ---- LA SALIDA, en el mismo instante que la suelta: gas a fondo y trepada. El avion se VA;
-      // lo que sigue —el impacto y la muerte del buque— pasa mientras te alejas, que es como pasa
-      // de verdad. Antes el avion se quedaba clavado esperando que el barco se hundiera.
-      { t: ['$tPir'], pose: { alt: CINE_VUELO.ESC_ALT, ramp: CINE_VUELO.ESC_T } },
-      { t: ['$tPir'], vuelo: { avance: 1, boost: true, estelas: true, techo: CINE_VUELO.TECHO_SAL } },
-      { t: ['$tPir'], parte: 'suelta', sfx: { key: 'waveFly', vol: 0.5 },
-        beep: [300, 0.09, 'triangle', 0.05, -120] },
-      // ---- EL IMPACTO en la zona elegida: el tamaño lo trae la zona y la clase del buque
-      { t: ['$tPir', D_SUELTA], parte: 'impacto', fx: { boom: '$boom', shake: '$shake' },
-        sfx: { key: 'exHeavy', beep: [70, 0.3, 'sawtooth', 0.07, 38] } },
-      // ---- LA MUERTE: el buque ardiendo y yendose. La curva la dibuja quien es dueño del buque;
-      // aca solo se dice CUANDO empieza y cuanto dura (el `fin` de abajo, que la clase estira).
-      { t: ['$tPir', D_IMPACTO], parte: 'muerte' },
-      // ---- EL SEGUNDO ESTALLIDO: la santabarbara. Solo la zona brava liga `$tSec`; en las otras
-      // este beat no ocurre — no hay un `if` en ningun lado, simplemente no se agenda.
-      { t: ['$tPir', D_IMPACTO, '$secOff'], marca: 'sec', fx: { boom: '$boomSec', shake: 9 },
-        sfx: { key: 'exHeavy', beep: [52, 0.5, 'sawtooth', 0.08, 26] } },
-      // ---- EL RESPLANDOR que cierra. La escena no puede terminar en un corte a seco mientras
-      // seguis trepando: un corte ahi se lee como que el juego se colgo. Se cierra a BLANCO —no a
-      // negro— porque lo que estas haciendo es alejarte de algo que arde, y el blanco es la unica
-      // forma de que el ultimo cuadro sea la explosion y no la ausencia de imagen. Arranca justo
-      // lo que dura el destello antes del `fin`, asi que la timeline sigue midiendo lo mismo.
-      { t: ['$tPir', D_IMPACTO, '$muerteDur', -DESTELLO],
-        fade: { a: 1, dur: DESTELLO, ease: 'entra', color: '#f4fbff' } },
-      { t: ['$tPir', D_IMPACTO, '$muerteDur'], fin: true },
-    ],
-  },
+  // (4/12, el autor: "no existe mas la cinematica POST combinacion de teclas"): se fueron `pulso_premio`, `pulso_premio_exocet`
+  // y `pulso_exocet_despide`. Al ganar el PULSO se sigue volando (systems/pulso.js exito)
   // LA MANIOBRA FILMADA (menu MANIOBRAS, presentacion "como cinematica"). Es GENERICA: cual pirueta
   // se vuela llega por ligadura (`$mv`), asi que esta sola timeline sirve para las trece.
   //
@@ -289,48 +203,6 @@ export const CINES = {
   // sale IGUAL —una vez que salio no hay vuelta atras—, se lo ve irse rozando el agua PARA OTRO LADO
   // (render/pulso.js con `Q.errado`), el buque queda entero, y fundido a negro: la pantalla de derrota
   // explica como funcionaba el arma (data/derrotas.js `death_exocet_errado`).
-  // EL EXOCET QUE PEGA (autor, 16/10). Hermana del premio del PULSO, sin la pirueta y EN TERCERA: el
-  // Super Etendard suelta, el misil baja al ras y se va RECTO hasta el buque (render/pulso.js con
-  // `Q.exocet`), el impacto, el buque ardiendo de lejos, y el resplandor. El avion ya se volvia.
-  pulso_premio_exocet: {
-    id: 'pulso_premio_exocet',
-    beats: [
-      { t: 0, parte: 'encare', limpiar: 'popups', control: 'ninguno', ritmo: RITMO },
-      { t: 0, vuelo: true },
-      { t: 0, tempo: { a: RITMO, ramp: PULSO_CINE.DESHIELO, ease: 'suave' } },
-      { t: 0, cam: { modo: 'chase' } },
-      { t: 0, pose: { alt: CINE_VUELO.RAS_ALT, ramp: 0.25 } },
-      { t: 0.4, parte: 'suelta', sfx: { key: 'exocetSale' } },   // el Exocet sale: su motor (16/10)
-      { t: 0.4 + EXO_VUELO, parte: 'impacto', fx: { boom: '$boom', shake: '$shake' },
-        sfx: { key: 'exHeavy', beep: [70, 0.3, 'sawtooth', 0.07, 38] } },
-      { t: 0.4 + EXO_VUELO + PULSO_CINE.IMPACTO, parte: 'muerte' },
-      { t: 0.4 + EXO_VUELO + PULSO_CINE.IMPACTO, pose: { alt: CINE_VUELO.ESC_ALT, ramp: CINE_VUELO.ESC_T } },
-      { t: [0.4 + EXO_VUELO + PULSO_CINE.IMPACTO, '$muerteDur', -DESTELLO],
-        fade: { a: 1, dur: DESTELLO, ease: 'entra', color: '#f4fbff' } },
-      { t: [0.4 + EXO_VUELO + PULSO_CINE.IMPACTO, '$muerteDur'], fin: true },
-    ],
-  },
-
-  // EL EXOCET DEL INVINCIBLE (25/11, el autor: "cuando se lanza el misil los aviones SKYHAWK deben pasarme y perseguir el
-  // misil, y el protagonista se VA hacia el costado, y AHI TERMINA la mision, FADE IN NEGRO. GANASTE"): sin impacto y sin
-  // acercarse al buque (el portaaviones esta a 30 millas). Sale el misil, los cuatro A-4C te pasan por arriba detras de
-  // el (render/pulso.js `drawSkyhawks`, con `Q.despide`), el Super Etendard rompe hacia un costado y sube, y negro.
-  pulso_exocet_despide: {
-    id: 'pulso_exocet_despide',
-    beats: [
-      { t: 0, parte: 'encare', limpiar: 'popups', control: 'ninguno', ritmo: RITMO },
-      { t: 0, vuelo: true },
-      { t: 0, tempo: { a: RITMO, ramp: PULSO_CINE.DESHIELO, ease: 'suave' } },
-      { t: 0, cam: { modo: 'chase' } },
-      { t: 0, pose: { alt: CINE_VUELO.RAS_ALT, ramp: 0.25 } },
-      { t: 0.4, parte: 'suelta', sfx: { key: 'exocetSale' } },
-      // el Super Etendard se abre: rompe hacia un costado y trepa (la suelta sigue: el misil y los A-4C a la vista)
-      { t: 2.3, pose: { alt: CINE_VUELO.ESC_ALT, ramp: CINE_VUELO.ESC_T, dx: 16, bank: 0.85 } },
-      { t: 4.0, fade: { a: 1, dur: 1.0 } },
-      { t: 5.2, fin: true },
-    ],
-  },
-
   pulso_fallo_exocet: {
     id: 'pulso_fallo_exocet',
     beats: [
@@ -396,8 +268,3 @@ export const CINES = {
  *  nada mas, y ninguna lista puede quedar desincronizada de la otra porque hay una sola. */
 export const cinematicas = () => Object.values(CINES).filter(c => c.titulo);
 
-/** Cuanto va del premio, desde que termina la pirueta, hasta que el buque empieza a morirse.
- *  Lo necesita quien mide el crecimiento del buque (systems/pulso.js): el zoom llega a pleno justo
- *  cuando arranca la agonia. Se exporta para que ese numero no este copiado a mano — es el mismo
- *  dato, leido de la misma timeline. */
-export const PULSO_D_MUERTE = D_IMPACTO;
