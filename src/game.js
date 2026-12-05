@@ -143,6 +143,7 @@ import { drawChancha } from './render/chancha.js';
 import { inp, mouse, pointer, puntero, flags, padInfo, padActivo, mandoCambiar, setMandoModo, mandoModo, initInput , padTexto as padTextoIn } from './core/input.js';
 import { flightSystem } from './systems/flight.js';
 import { drawPlane, anguloPose } from './render/plane.js';
+import { drawVientoAvion, resetVientoAvion } from './render/vientoAvion.js';
 import { drawExocet, drawZonaExo } from './render/exocet.js';   // (5/12: el Exocet pilotable)
 import { drawRadarSE } from './render/radarSE.js';   // (5/12: el radar del Super Etendard marca todo)
 // LA INCLINACION DEL VIENTO (tangente del angulo de la pose, suavizada con su propio reloj): ver "ráfagas de viento" en draw
@@ -5596,6 +5597,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     let fogWarned = false;   // el aviso de entrada al banco sale UNA vez por banco
     let faunaSiembra = false;   // (4/12: el pasillo sembro este cuadro — la fauna siembra solo ahi, systems/fauna.js)
     function reset() {
+      resetVientoAvion();
       faunaSys.reset();   // (4/12: la fauna del mar)
       arosSys.reset();    // (4/12: los aros de DESTREZA)
       run.puntosVientos = !!chillDef(); puntosV.reset();   // (4/12: los puntos de VIENTOS por rubro — systems/puntosVientos.js)
@@ -10054,6 +10056,11 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       }
       if (!rasante.enCabina() && !enCabina() && !(islas.enPasillo() && !islas.vistaPasillo())
         && (chase || ((S.state !== 'dead' || caida) && S.state !== 'momentum' && S.state !== 'arena' && S.state !== 'pasada' && S.state !== 'pulso'))) (exoPil ? () => drawExocet(squadZoom()) : drawPlane)(selPlane, viewMouse, squadZoom() * rasante.zoom(), rasante.active(), squad.cambioDz() + moves.cobraDz() + turboDz() + islas.manDz());
+      // EL VIENTO DE COSTADO SOBRE EL AVION (5/12, render/vientoAvion.js): lineas que lo cruzan para donde empuja
+      if (S.state === 'play' && !rasante.enCabina() && !enCabina()) {
+        const sv = proj(plane.x, plane.y, PZ);
+        drawVientoAvion(paused ? 0 : Math.min(0.05, run.dtReal || 1 / 60), run.vientoLado || 0, sv.x, sv.y, 1);
+      }
       // LAS TRAZADORAS DE POPA (el escape, V2): vienen de atras, o sea MAS CERCA que el avion, y
       // por eso van despues del sprite. Adentro del giro del horizonte, como el resto del mundo.
       if (S.state === 'play' && blancoSys.escapando()) {

@@ -379,14 +379,20 @@ export function flightSystem(dt, deps) {
   // LAS RAFAGAS DE COSTADO (`rafagas` de la fase, 23/11 — EL INVINCIBLE: "viento que nos mueva y nos complique el control
   // del avion"): a cualquier altura, un empuje lateral que va y viene (dos senos que se cruzan) y un poco de sube y baja;
   // en los picos, el sacudon
+  // EL VIENTO DE COSTADO QUE SE VE (5/12, el autor: "el avion se mueve solo… hay que graficar algun vientito sobre el
+  // avion para entender que sucede y que no es un error"): `run.vientoLado` junta lo que te empuja de costado —las
+  // rafagas de la fase y el viento de altura—, con su signo (+ hacia la derecha). Lo dibuja render/vientoAvion.js
+  let vientoLado = va.k * va.lado;
   { const raf = fsVal('rafagas', 0);
     if (raf > 0) {
       rafT += dt;
       const g = Math.sin(rafT * 0.9) * Math.sin(rafT * 2.3 + 1.3) + 0.35 * Math.sin(rafT * 5.1);
       if (cfg.control !== CTRL_BANK) plane.vx += g * raf * 70 * dt;
+      vientoLado += g * raf;
       plane.vy += Math.sin(rafT * 1.7 + 0.5) * raf * 22 * dt;
       if (Math.abs(g) > 0.7) run.shake = Math.max(run.shake, raf * 2);
     } }
+  run.vientoLado = vientoLado;
   // …el de altura: sacude (mas en la correntada) y, con CONTROL POR ALABEO, le mueve las alas
   if (va.k > 0.02 || va.shake > 0.05) {
     run.shake = Math.max(run.shake, va.shake);
