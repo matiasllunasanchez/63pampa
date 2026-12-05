@@ -882,6 +882,14 @@ export function update(dt, inp) {
   io.turboMul = av.spd;
   io.accMul = av.agil;
   if (!av.turbo) io.boost = false;
+  // SIN NAFTA CAE (4/12, el autor: "mil veces te dije que eso no debe pasar, debe ir cayendo" — en todos los modos): el
+  // tanque seco no corta la pasada; el motor muerto no sube ni sostiene (ni W ni la nariz arriba) y el avion planea
+  // hacia el agua — S lo pica mas. Al tocarla es un choque (SEA_KILL, abajo)
+  if (cfg.fuelOn && run.fuel <= 0) {
+    io.pitchTgt = Math.min(io.pitchTgt, -0.08);
+    io.vyTgt = Math.min(io.vyTgt, AR.VY_PLANEO * 1.6);
+    io.boost = false;
+  }
   run.boost = io.boost;
 
   // ---------- LA CORREA: la zona es acotada y te trae (misma idea que el ring del arena) ----------
@@ -1081,9 +1089,8 @@ function finDePasada(dt) {
   if (!A.spent) {
     const enVuelo = A.fx.some(f => f.k === 'bomb');
     if (!A.bombs && !A.ripple && !enVuelo) A.spent = 'ristra';
-    // TANQUE SECO (RF-10): tambien cierra la corrida, y es el PEOR de los dos finales — perdiste
-    // el avion sin haber tirado. Es lo que le pone precio a dudar.
-    else if (cfg.fuelOn && run.fuel <= 0) A.spent = 'seca';
+    // TANQUE SECO (RF-10): ya no cierra la pasada en el acto (4/12, el autor: sin nafta el avion CAE): planea hasta el
+    // agua y ahi es un choque — sigue siendo el peor final, perdiste el avion sin haber tirado
     if (A.spent) {
       A.spentT = PS.PASS_END_T;
       const hecho = A.hp0 - hpTotal();
@@ -1102,6 +1109,9 @@ function finDePasada(dt) {
   }
   return null;
 }
+
+/** SONDA (4/12, sin nafta cae): la altura y la vertical del avion de la pasada, o null sin pasada. */
+export const dbgAlt = () => (A ? { y: +A.pos.y.toFixed(1), vy: +A.vy.toFixed(1) } : null);
 
 /** RF-12 — EL RALENTI DE LA VENTANA. Multiplicador de tiempo del mundo mientras corres los
  *  ultimos metros: el juego respira hondo justo donde hay que decidir. Lo aplica game.js sobre el

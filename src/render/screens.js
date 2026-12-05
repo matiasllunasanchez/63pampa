@@ -463,6 +463,15 @@ export function drawDead(w) {
   // pantalla decia «MEJOR 0», que no es un record sino un cero; y en los modos con objetivo llegaba
   // a decir «NUEVO RECORD» por un maximo hecho en otro modo que ademas no se iba a guardar.
   let yFinPuntaje = yScore;
+  // VIENTOS DEL ATLANTICO (4/12, el autor: los puntos por tiempo, km, esquivar cerca…): de donde salio el puntaje
+  if (w.vientos) {
+    const v = w.vientos, p = v.pts || {}, n = x => Math.floor(x).toLocaleString('es-AR');
+    const t = Math.floor(v.seg / 60) + ':' + String(Math.floor(v.seg % 60)).padStart(2, '0');
+    ctx.fillStyle = P.foam; ctx.font = menuFont(7);
+    yFinPuntaje += 11; ctx.fillText(T('vientosFin1', { t, km: v.km, r: '+' + n(p.rasante || 0) }), W / 2, yFinPuntaje);
+    yFinPuntaje += 10; ctx.fillText(T('vientosFin2', { g: v.roces, p: v.piruetas, f: v.fauna }), W / 2, yFinPuntaje);
+    if (v.aros) { yFinPuntaje += 10; ctx.fillStyle = P.accent; ctx.fillText(T('vientosFinAros', { n: v.aros.pasados, p: n(v.aros.pts || 0) }), W / 2, yFinPuntaje); }
+  }
   // LOS PILOTOS EYECTADOS EN EL ARRASTRE (5/12): lo que sumaron, aparte — ya estan adentro del puntaje
   if (w.eyecArr > 0) {
     yFinPuntaje += 11;

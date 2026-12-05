@@ -58,6 +58,7 @@ export function arranqueK(temp) { for (const [t, k] of ARRANQUE) if (temp <= t) 
 export function tempPasillo(cfg, y) {
   // (+ el SOL a la vista, si no lo tapa el frente ni la niebla)
   const sol = (T_SOL[cfg.sky] || 0) * (1 - Math.max((run.frente && run.frente.tapaSol) || 0, run.solTapado || 0)) * (cfg.fog ? 0.3 : 1);
-  const base = (T_CIELO[cfg.sky] ?? 5) + sol + (cfg.rain > 0 ? T_LLUVIA * Math.min(2, cfg.rain) : 0) + (cfg.fog ? T_NIEBLA : 0);
+  // (+ `cfg.frioExtra`: la racha de frio de VIENTOS DEL ATLANTICO, game.js climaVientos — 0 en el resto)
+  const base = (T_CIELO[cfg.sky] ?? 5) + sol + (cfg.rain > 0 ? T_LLUVIA * Math.min(2, cfg.rain) : 0) + (cfg.fog ? T_NIEBLA : 0) + (cfg.frioExtra || 0);
   return base - GRADIENTE * Math.max(0, y) / 1000;
 }

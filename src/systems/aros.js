@@ -20,12 +20,12 @@ import { RADAR_VERDE } from '../data/palette.js';
 import { aroSonido } from './audio.js';
 
 const aros = [];
-let prox = 0, racha = 0, pasados = 0, serie = null;
+let prox = 0, racha = 0, pasados = 0, serie = null, ptsAros = 0;
 const rr = (a, b) => a + Math.random() * (b - a);
 
-export function reset() { aros.length = 0; prox = AROS.PRIMERO; racha = 0; pasados = 0; serie = null; }
+export function reset() { aros.length = 0; prox = AROS.PRIMERO; racha = 0; pasados = 0; serie = null; ptsAros = 0; }
 export const visibles = () => aros;
-export const estado = () => ({ racha, pasados, vivos: aros.length });
+export const estado = () => ({ racha, pasados, vivos: aros.length, pts: ptsAros });
 
 /** LA LINEA (4/12, el autor tras volarlo: "siento que los aros estan ubicados raro, como que son dificiles de pasar"). Ya no
  *  saltan de pared a pared: vienen en SERIES de AROS.SERIE aros que forman una curva suave — una onda de costado y otra de
@@ -106,7 +106,7 @@ export function step(dt, siembra, PZ) {
     if (d < o.r) {
       racha++; pasados++;
       const pts = AROS.PTS * Math.min(racha, AROS.RACHA_MAX);
-      run.score += pts;
+      run.score += pts; ptsAros += pts;
       o.paso = 'si';
       const s = proj(o.x, o.y + o.r, PZ);
       popup(s.x, s.y, '+' + pts + (racha > 1 ? '  x' + Math.min(racha, AROS.RACHA_MAX) : ''), RADAR_VERDE.cerca);

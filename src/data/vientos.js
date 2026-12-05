@@ -46,7 +46,8 @@ export const VIENTOS = {
   despegue: null,   // (sin el rotulo de la instruccion: el despegue es de siempre)
   // (4/12, el autor: "la metralleta es la normal, solo tiene tanques, no tiene chaffs"): el cañon suelto; las chafitas siguen
   // vedadas y game.js las deja en cero (y sin bombas: `sinBombas` de la etapa 1)
-  veda: e1.veda.filter(v => v !== 'canon' && v !== 'chancha'),
+  // (4/12, el autor: "en vientos del atlantico debo tener piruetas y debo tener momentum"): fuera de la veda tambien
+  veda: e1.veda.filter(v => !['canon', 'chancha', 'piruetas', 'momentum'].includes(v)),
   // (4/12, el autor: "la gasolina en ambos modos debe gastarse y la mecanica de la chancha debe existir"): nafta que se gasta
   // (`fuelOn` en cfg) y la Chancha, como en los otros modos
   chancha: true,
@@ -63,7 +64,7 @@ export const VIENTOS = {
   // viene por rachas — tramos con vida y tramos tranquilos, systems/fauna.js `racha`)
   // (4/12, el autor: el fondo de VIENTOS tiene que ser el mismo de la etapa 1): el cielo sale de e1.cfg (`dawn`,
   // sunrise_2.jpeg), sin pisarlo — antes era 'dusk'
-  cfg: { ...e1.cfg, obstacles: 0.9, fauna: 2, siembraNatural: true, fuelOn: true },   // (la tierra: postes, torres y casas — systems/spawn.js siembraTierra)
+  cfg: { ...e1.cfg, obstacles: 0.9, fauna: 2, siembraNatural: true, fuelOn: true, momentum: true },   // (la tierra: postes, torres y casas — systems/spawn.js siembraTierra)
 };
 
 // LOS AROS DE DESTREZA (systems/aros.js): vienen en SERIES que trazan una curva suave, como una carrera de drones. Metros
@@ -76,5 +77,24 @@ export const VIENTOS = {
 //   ALTO       la altura media de la serie, sobre el agua o el suelo (nunca menos que R + 0,3: el aro entero afuera)
 //   PASO       cuanto avanza la onda de un aro al siguiente (radianes): mas = curva mas cerrada
 //   PTS        puntos por aro, multiplicados por la racha (hasta RACHA_MAX); errar uno corta la racha
+// EL TIEMPO QUE CAMBIA (4/12, el autor: "la problematica del hielo o temperatura tambien, la niebla, viento, etc"): como en
+// los modos sueltos, el clima se re-sortea cada tantos km (game.js `climaVientos`) — natural, no constante:
+//   CADA_KM   cada cuanto se vuelve a sortear;  LLUVIA, VIENTO, NIEBLA: la probabilidad de cada uno en el sorteo
+//   FUERTE    de las lluvias, cuantas son fuertes (rain 2: turbulencia si hace frio — systems/frio.js)
+//   FRENTE_M  cuanto dura el frente de tormenta si sale (systems/frente.js, sortearFrente; aca siempre despeja)
+// El hielo y la temperatura salen solos de ahi (systems/frio.js: humedad + frio, en la nube o con lluvia/niebla).
+//   FRIO      la probabilidad de una RACHA DE FRIO en el sorteo; FRIO_C, cuantos °C baja (cfg.frioExtra, systems/frio.js): con
+//             el amanecer al nivel del mar hay ~6 °C y el hielo no llegaba nunca — con la racha, en la nube o con lluvia y
+//             arriba de 60 m se junta hielo, y bien frio el cañon se traba
+export const CLIMA_VIENTOS = { CADA_KM: [3, 6], LLUVIA: 0.3, FUERTE: 0.3, VIENTO: 0.85, NIEBLA: 0.18, FRENTE_M: [5000, 9000],
+  FRIO: 0.35, FRIO_C: [5, 9] };
+
+// LOS PUNTOS DE PAZ Y DESTREZA (systems/puntosVientos.js; 4/12, el autor: "TIEMPO sin morir suma puntos, esquivar cosas
+// cerca tambien, kilometros tambien, etc. LO MISMO para el modo destreza"):
+//   TIEMPO    por segundo en el aire;  KM, por kilometro;  RASANTE, por segundo debajo de RAS_ALTO m (agua o suelo)
+//   PIRUETA   por pirueta;  FAUNA, por pasar a menos de FAUNA_R m de un bicho que salta o vuela (sin tocarlo)
+//   (los ROCES los paga systems/collision.js: 75, o 250 rozando en pirueta)
+export const PUNTOS_VIENTOS = { TIEMPO: 5, KM: 100, RASANTE: 12, RAS_ALTO: 6, PIRUETA: 150, FAUNA: 120, FAUNA_R: 8 };
+
 export const AROS = { R: 4.5, X: 26, SERIE: [5, 8], CADA: [150, 190], RESPIRO: [600, 900], PRIMERO: 500,
   ONDA_X: [6, 14], ONDA_Y: [1.5, 3.5], ALTO: [6, 10], PASO: [0.5, 0.8], PTS: 100, RACHA_MAX: 5 };

@@ -49,7 +49,9 @@ export function misiones() {
     { id: 'patria', nombre: tx({ es: 'POR LA PATRIA', en: 'FOR THE HOMELAND' }), aviones: todos },
     { id: 'ciclo', nombre: tx({ es: 'CICLO DE MUERTE', en: 'DEATH CYCLE' }), aviones: todos },
     // (4/12: VIENTOS DEL ATLANTICO · DESTREZA, los aros — solo con el Skyhawk)
-    { id: 'vientos', nombre: tx({ es: 'VIENTOS DEL ATLÁNTICO · DESTREZA', en: 'ATLANTIC WINDS · SKILL' }), aviones: ['sky'] }];
+    { id: 'vientos', nombre: tx({ es: 'VIENTOS DEL ATLÁNTICO · DESTREZA', en: 'ATLANTIC WINDS · SKILL' }), aviones: ['sky'] },
+    // (4/12, el autor: PAZ tambien con su ranking — tiempo, km, roces…, sin aros)
+    { id: 'vientos_paz', nombre: tx({ es: 'VIENTOS DEL ATLÁNTICO · PAZ', en: 'ATLANTIC WINDS · PEACE' }), aviones: ['sky'] }];
 }
 export const nombreAvion = k => { const p = PLANES.find(x => x.key === k); return p ? tx(p.name) : k; };
 
@@ -62,7 +64,7 @@ export function enviar({ mision, avion, puntos, segs, total }) {
     lista.push({ nombre: tablaMision(mision), puntos: Math.floor(puntos) });
     if (avion) lista.push({ nombre: tablaAvion(mision, avion), puntos: Math.floor(puntos) });
     // (los aros de VIENTOS no se mezclan con los puntos de combate de POR AVION: tienen solo su tabla)
-    if (avion && mision !== 'vientos') lista.push({ nombre: tablaPorAvion(avion), puntos: Math.floor(puntos) });
+    if (avion && !String(mision).startsWith('vientos')) lista.push({ nombre: tablaPorAvion(avion), puntos: Math.floor(puntos) });
   }
   if (Number.isFinite(total) && total > 0 && total <= RANK.TOPE) lista.push({ nombre: tablaTotal(), puntos: Math.floor(total) });
   if (!lista.length) return;

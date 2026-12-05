@@ -436,6 +436,7 @@ export function collisionSystem(dt) {
         const pir = mvTight(run.mv);    // rozar EN PIRUETA: bonus grande (estilo)
         const pts = pir ? 250 : 75;
         run.score += pts; stats.grazes++; run.shake = Math.min(6, run.shake + 1.5);
+        run.rocePts = (run.rocePts || 0) + pts;   // (la cuenta de los ROCES de VIENTOS: systems/puntosVientos.js)
         sfxOne('graze');                                 // roza1/roza2: el premio sonoro del roce
         // SOLO EL NUMERO, en grande: el texto ("ROZASTE") ocupaba el ancho de media pantalla y
         // tapaba justo lo que venia detras del obstaculo que acabas de rozar.
