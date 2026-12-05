@@ -7192,6 +7192,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
 
     function die(cause) {
       if (exoPil) { if (!exoAguanta(cause)) terminarExoPil('choque', cause); return; }   // (el misil choco: revienta el misil, no el avion)
+      if (arosOn()) arosSys.cortar();   // (5/12: los aros de DESTREZA vuelven al primer verde)
       if (libro && libro.tut) libro.desde = tutSys.estado().paso;   // (25/11: REINTENTAR retoma el tutorial en este paso)
       // (28/11: …y si el buque ya cayo, el reintento retoma el ESCAPE sin volver a bombardear — ver abrirTutorial)
       if (libro && libro.tut) libro.hundio = !!run.climaxHecho || blancoSys.escapando() || !!blancoSys.estado().hundido;
@@ -7309,6 +7310,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       // (el TRAILER: tools/trailer_preload.js, plano a plano; en el juego nadie lo toca)
       if (typeof window !== 'undefined' && window.__trailerInmortal) return;
       if (exoPil) { if (!exoAguanta(cause)) terminarExoPil('choque', cause); return; }   // (5/12: el que choca es el Exocet)
+      if (arosOn()) arosSys.cortar();   // (5/12: morir corta la racha de los aros — vuelve al primer verde)
       ultimaCausa = cause;   // la sonda __seawolf la muestra (un relevo no pasa por die)
       vibraChoque(cause === 'death_sea');   // EL MANDO: el golpe del derribo (en el agua, con el panzazo)
       // EL AVION VACIO TOCO ALGO (la eyeccion de las islas, `eyectoPend`): ahora si revienta, y lo que se cobra es la
