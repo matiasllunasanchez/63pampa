@@ -2412,7 +2412,7 @@ function firuletesViento(o, oy, k) {
  *    · el AVISO: al acercarse, si venis adentro el borde se prende en verde claro.
  *  El que pasaste ESTALLA hacia la camara (se agranda y se va, con las chispas de systems/aros.js); el errado se apaga. */
 // LOS DORADOS (5/12, data/vientos.js AROS.VERDES): el aro multiplicador es amarillo, con la silueta de las Malvinas
-// adentro y el "x5" abajo. La silueta es la misma del recuento (assets/ui/malvinas.webp), teñida de oro una vez al cargar.
+// adentro y el multiplicador ("x6", "x7"…) abajo, adentro. La silueta es la misma del recuento (assets/ui/malvinas.webp), teñida de oro una vez al cargar.
 const MALV = { img: new Image(), oro: null };
 MALV.img.onload = () => {
   const c = document.createElement('canvas'); c.width = MALV.img.naturalWidth; c.height = MALV.img.naturalHeight;

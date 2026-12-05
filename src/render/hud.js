@@ -337,7 +337,7 @@ export function drawArosBar(a) {
   // (4/12: PAZ tambien suma — tiempo, km, roces… —: sin aros, el rotulo son los km volados)
   const rot = a.destreza === false ? T('hud_vientosKm', { n: a.km.toFixed(1) })
     // (5/12: los DORADOS — data/vientos.js AROS.VERDES): en los verdes, cuantos van de la racha (3/5); despues, el
-    // multiplicador del proximo aro (x5, x6…)
+    // multiplicador del proximo aro (x6, x7…)
     : T('hud_aros', { n: a.pasados }) + (a.prox ? '  x' + a.prox : a.racha > 0 ? '  ' + a.racha + '/' + AROS.VERDES : '');
   cinta({ rot, icono: 'avion',
     a: String(Math.floor(a.score)), uni: T('hud_pts'), uniCol: P.dim, boost: run.boost });

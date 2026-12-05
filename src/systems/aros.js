@@ -24,8 +24,9 @@ const aros = [];
 let prox = 0, racha = 0, pasados = 0, serie = null, ptsAros = 0, multMax = 0, dorados = 0;
 const rr = (a, b) => a + Math.random() * (b - a);
 
-/** EL MULTIPLICADOR del n-esimo aro seguido (1 = el primero): 0 en los verdes, n-1 en los dorados (el 6to = x5). */
-export const multAro = n => (n > AROS.VERDES ? n - 1 : 0);
+/** EL MULTIPLICADOR del n-esimo aro seguido (1 = el primero): 0 en los verdes, n en los dorados (el 6to = x6 — 5/12, el
+ *  autor: el primer dorado es x6, el 7mo x7…). */
+export const multAro = n => (n > AROS.VERDES ? n : 0);
 /** Lo que paga el n-esimo aro seguido: PTS los verdes, PTS x mult los dorados. */
 export const ptsAro = n => AROS.PTS * (multAro(n) || 1);
 

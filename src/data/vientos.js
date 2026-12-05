@@ -80,8 +80,9 @@ export const VIENTOS = {
 //   VERDES     LOS DORADOS (5/12, el autor: "cada 5 aros seguidos sin errar ni morir, el 6to es un circulo amarillo con las
 //              malvinas adentro, es un multiplicador, x5, asi que ese aro vale lo que los 5 que agarre antes. El proximo aro
 //              vale x6 x7 y asi en secuencia sin errar, si erro uno tengo que reiniciar nuevamente todo"): los primeros VERDES
-//              de la racha son verdes y pagan PTS; desde el siguiente, dorados con las Malvinas: el n-esimo paga PTS x (n-1).
-//              Errar uno o morir vuelve al primero verde (systems/aros.js `ptsAro`, `multAro`, `cortar`).
+//              de la racha son verdes y pagan PTS; desde el siguiente, dorados con las Malvinas: el n-esimo paga PTS x n (el
+//              6to x6, el 7mo x7 — la aclaracion del autor del 5/12). Errar uno vuelve al primero verde (y hay que juntar
+//              otros VERDES antes del x6); morir cierra la partida con lo juntado (systems/aros.js `ptsAro`, `multAro`, `cortar`).
 // EL TIEMPO QUE CAMBIA (4/12, el autor: "la problematica del hielo o temperatura tambien, la niebla, viento, etc"): como en
 // los modos sueltos, el clima se re-sortea cada tantos km (game.js `climaVientos`) — natural, no constante:
 //   CADA_KM   cada cuanto se vuelve a sortear;  LLUVIA, VIENTO, NIEBLA: la probabilidad de cada uno en el sorteo
