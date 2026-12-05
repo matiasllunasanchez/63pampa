@@ -122,6 +122,35 @@ test('aros de DESTREZA: 5 verdes de 100, el 6to x6, el 7mo x7; errar vuelve al p
   assert.equal(estado(), 'dead', 'en DESTREZA morir no cerro la partida');
 });
 
+// ─── LOS TENDIDOS: SE PASA POR DEBAJO Y ROZANDO ─────────────────────────────────────────────────────────────────
+// (5/12, el autor: "debo poder pasar por debajo de los tendidos electricos y demas, ajustemos los margenes de colision para
+// poder pasar rozando"): los postes se chocan por sus partes (core/hitbox.js `partes`) — debajo del cable y al lado del
+// palo se pasa (y al lado suma roce); el cable y el palo matan
+test('VIENTOS: debajo del cable y al lado del palo se pasa (con roce); el cable mata', async () => {
+  const { obstacles } = await import('../src/core/world.js');
+  const { plane, stats } = await import('../src/core/state.js');
+  const { POSTE } = await import('../src/core/hitbox.js');
+  const PZ = 14;
+  vientos();
+  const pasada = (dx, y) => {
+    obstacles.length = 0; w.__derribolog(true);
+    w.__alt(y); w.__czalto(y);
+    obstacles.push({ type: 'poles', x: plane.x - dx, h: 10, gy: 0, z: PZ + 30, done: false, ph: 0 });
+    const g0 = stats.grazes || 0;
+    cuadros(45);
+    w.__czalto(null);
+    return { vivo: estado() === 'play', roce: (stats.grazes || 0) - g0 };
+  };
+  let r = pasada(0, 5);   // al medio, por debajo de la panza del cable (10 - 2,7 = 7,3; el avion llega a 6)
+  assert.ok(r.vivo, 'por debajo del cable choco');
+  // al lado del palo de afuera: el ala a 0,5 m del palo
+  r = pasada(POSTE.SEP + POSTE.PALO + 2.1 + 0.5, 5);
+  assert.ok(r.vivo, 'al lado del palo choco');
+  assert.ok(r.roce > 0, 'al lado del palo no sumo roce');
+  r = pasada(0, 8.8);     // en la banda de los cables
+  assert.equal(r.vivo, false, 'el cable no mato');
+});
+
 // ─── SIN NAFTA = CAE PLANEANDO ──────────────────────────────────────────────────────────────────────────────────
 // (memoria rasante-sin-nafta-cae, 5/12: "nafta 0 nunca explota; el avion cae planeando, en todos los modos")
 function caePlaneando(nombre) {

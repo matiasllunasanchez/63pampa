@@ -41,7 +41,8 @@ export function hitbox(o) {
     // el ACANTILADO trae SU ancho (cada uno se sortea distinto), asi que no sale de la tabla
     return { hw: o.type === 'cliff' ? o.hw : TALL_HW[o.type], hh: o.h, oy: o.h / 2 + gy };
   }
-  if (isStruct(o.type)) return { hw: STRUCT_HW[o.type], hh: o.h / 2 + 0.4, oy: o.h / 2 + gy };
+  // (5/12: la casa y el galpon, al ras del techo dibujado — sin el margen de 0,4 arriba: se pasa rozando)
+  if (isStruct(o.type)) return { hw: STRUCT_HW[o.type], hh: o.h / 2 + (CENIDOS.includes(o.type) ? 0 : 0.4), oy: o.h / 2 + gy };
   const air = isAir(o.type);
   return { hw: air ? 3 : 2.6, hh: air ? 1.6 : 1.9, oy: o.y };
 }
@@ -62,6 +63,36 @@ export function globoToca(o, t, px, py, pw, ph) {
   return u * u + v * v < 1;
 }
 
+// SE CHOCAN COMO SE VEN (5/12, el autor: "debo poder pasar por debajo de los tendidos electricos y demas, ajustemos los
+// margenes de colision para poder pasar rozando"). Lo que tiene huecos se arma con PARTES (cajas en mundo, como `hitbox`):
+//   POSTES  los dos palos (a ±POSTE.SEP, como los dibuja render/world.js) y la BANDA DE LOS CABLES entre ellos — de la panza
+//           del cable de abajo (h - 2,6 al medio) a la cruceta (h - 0,5). Por debajo del cable y entre los palos se pasa.
+//   TORRE   la celosia que se angosta (1,7 abajo a 0,5 arriba de semi-ancho) en tres tramos y las antenas de la punta.
+// Las dos quedan afuera del barrido del casco (`hullReach`): pegado al suelo al lado de un palo ya no engancha nada.
+export const POSTE = { SEP: 6, PALO: 0.4, CABLE_ARRIBA: 0.4, CABLE_ABAJO: 2.7 };
+const CENIDOS = ['bldg', 'depot'];
+export function partes(o) {
+  const gy = o.gy || 0, h = o.h;
+  if (o.type === 'poles') {
+    const P = POSTE, c0 = h - P.CABLE_ABAJO, c1 = h - P.CABLE_ARRIBA;
+    return [
+      { x: o.x - P.SEP, hw: P.PALO, oy: gy + h / 2, hh: h / 2 },
+      { x: o.x + P.SEP, hw: P.PALO, oy: gy + h / 2, hh: h / 2 },
+      { x: o.x, hw: P.SEP, oy: gy + (c0 + c1) / 2, hh: (c1 - c0) / 2 },
+    ];
+  }
+  if (o.type === 'tower') {
+    const t = h / 3;
+    return [
+      { x: o.x, hw: 1.5, oy: gy + t / 2, hh: t / 2 },
+      { x: o.x, hw: 1.05, oy: gy + t * 1.5, hh: t / 2 },
+      { x: o.x, hw: 0.65, oy: gy + t * 2.5, hh: t / 2 },
+      { x: o.x, hw: 0.4, oy: gy + h + 1.2, hh: 1.2 },   // (las antenas y el latiguillo)
+    ];
+  }
+  return null;
+}
+
 /** Perfil del AVION. En PIRUETA las alas van de canto → perfil minimo: pasa por espacios mas finos. */
 export function planeBox(rolling) {
   return rolling ? { pw: 1.0, ph: 0.7 } : { pw: 2.1, ph: 1.0 };
@@ -74,7 +105,7 @@ export function hullReach(o, hw) {
   // unidades de eslora visible pero arriba solo asoma el castillo (STRUCT_HW.mast = 2). Sin esto,
   // pasar a ras del agua por encima de la cubierta no chocaria nada.
   if (o.type === 'mast') return 5;
-  if (!isTall(o.type)) return 0;
+  if (!isTall(o.type) || partes(o)) return 0;   // (5/12: postes y torres se chocan por sus PARTES)
   // el acantilado usa SU ancho + el pedregal del pie: con el 5 fijo mataba de lejos, fuera de la
   // roca dibujada (una muerte invisible)
   return o.type === 'cliff' ? hw + 1.2 : 5;

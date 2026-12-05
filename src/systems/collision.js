@@ -42,7 +42,7 @@ import { cartel } from '../core/cartel.js';
 import { scrapeLimit } from '../core/physics.js';
 // y la ALTURA se evalua contra el mismo bulto que dibuja el mar: una sola fuente de verdad
 import { olaBump } from '../core/sea.js';
-import { hitbox, planeBox, hullReach, HULL_Y, SOLDIER, isSoftStruct, globoToca } from '../core/hitbox.js';
+import { hitbox, planeBox, hullReach, HULL_Y, SOLDIER, isSoftStruct, globoToca, partes } from '../core/hitbox.js';
 import { mvTight } from '../data/moves.js';
 // EL SIDEWINDER (30/9/2026): la cuenta de su vuelo, pura, y la voz de Puma que avisa cuando quebrar
 import { lanzarFrente, pasoAim9, quiebreGrupal, perderPorTurbo } from '../core/aim9.js';
@@ -374,8 +374,18 @@ export function collisionSystem(dt) {
       // usar otra.
       const { hw, hh, oy } = hitbox(o);
       const { pw, ph: ph2 } = planeBox(mvTight(run.mv));
-      const dx = Math.abs(plane.x - o.x) - (hw + pw);
-      const dy = Math.abs(plane.y - oy) - (hh + ph2);
+      let dx = Math.abs(plane.x - o.x) - (hw + pw);
+      let dy = Math.abs(plane.y - oy) - (hh + ph2);
+      // (5/12) LO QUE TIENE HUECOS se choca por PARTES (core/hitbox.js `partes`: los postes con su cable, la torre): toca si
+      // toca alguna; para el ROCE vale la parte mas cerca (la que tenga el mayor de los dos margenes mas chico)
+      const pp = partes(o);
+      if (pp) {
+        let mejor = Infinity;
+        for (const q of pp) {
+          const qx = Math.abs(plane.x - q.x) - (q.hw + pw), qy = Math.abs(plane.y - q.oy) - (q.hh + ph2);
+          if (Math.max(qx, qy) < mejor) { mejor = Math.max(qx, qy); dx = qx; dy = qy; }
+        }
+      }
       const reach = hullReach(o, hw);
       const hullHit = reach > 0 && Math.abs(plane.x - o.x) < reach + pw && plane.y < HULL_Y;
       if (o.type === 'fuel') {
