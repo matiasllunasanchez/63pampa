@@ -117,6 +117,7 @@ import { stepRecibe } from './systems/recibe.js';
 import { resetRecibe } from './core/recibe.js';
 import { drawRecibe } from './render/recibe.js';
 import { BL as BL_BLANCO, FASE_ESCAPE, SENAS, CIELO_VUELTA, CAP } from './data/blanco.js';
+import { esDisparo } from './core/esquive.js';   // (5/12: la vida del Exocet pilotable)
 import { EYEC_KM_CASA, EYEC_KM_ISLA, PARTS_FONDO_A, CAIDA, OLA_GIGANTE, ARRASTRE, EXO_PIL } from './data/tuning.js';
 import { conBombaCentral, bombasDe, bombasTope, tanquesDe, COLGADO_MAX, cargaDe, CARGAS_ELEGIBLES, CARGA_ELEGIBLE_DESDE, CARGA_BASE, cargaParaAvion, EXOCET_ALCANCE_KM, capasDe, capasAvion } from './data/cargas.js';
 import { AUDIO_BLOQUEADO } from './data/sonido.js';
@@ -3686,15 +3687,47 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       exoPil = { t: 0, zona: (Math.random() * EXO_PIL.ZONAS.length) | 0, fuel0: run.fuel, spd0: run.spd,
         x0: plane.x, y0: plane.y, z0: Math.max(1, bl.z - PZ), cine: false, techo: false };
       run.exoPil = true; run.mslCd = 0.5; run.cargaBomba = 0;
+      exoPil.golpes = 0; exoPil.golpeT = -9;
+      run.exoVelX = EXO_PIL.VEL_X; run.spd *= EXO_PIL.VEL_X;   // (sale ya al doble: no tiene que acelerar)
       plane.y = Math.max(2, plane.y); plane.vy = 0;
       beep(90, 0.12, 'square', 0.05, 55); boom(0.04, true);
       const sigue = () => {
         if (!exoPil) return;
         exoPil.cine = false; fadeT = EXO_PIL.FADE;
-        cartel(T('exo_pil'), '#ff4a3a', T('exo_pil_sub', { z: nombreZonaExo(exoPil.zona) }));
+        // (5/12, el autor: sin la regla de la zona — cualquier parte del casco paga entero)
+        cartel(T('exo_pil'), '#ff4a3a', T('exo_pil_sub'));
       };
-      if (typeof window !== 'undefined' && typeof window.cineExocet === 'function') { exoPil.cine = true; window.cineExocet(sigue); }
-      else sigue();
+      // LA CINEMATICA DEL EXOCET, APAGADA (5/12, el autor: "por ahora quitemosle la cinematica al superetendard… comentemos
+      // ese bloque de codigo para reemplazar o armar otra cinematica mejor a futuro"). Ahora el misil sale del avion en el
+      // mapa con un fundido a negro (`exoSalidaMapa`). Para volver a la cinematica: descomentar y sacar el `sigue()` de abajo
+      // (render/cine_exocet.js sigue entero, con su sonido)
+      // if (typeof window !== 'undefined' && typeof window.cineExocet === 'function') { exoPil.cine = true; window.cineExocet(sigue); }
+      // else sigue();
+      sigue();
+    }
+    /** LA SALIDA DEL EXOCET EN EL MAPA (5/12, el autor: "una vez que termino el pulso con combinacion, que el avion en el
+     *  mapa lance el misil, FADE IN NEGRO, FADE OUT y misil"): el SE suelta el misil a la vista (un adorno: no pega ni
+     *  cobra, se saca en el negro), la pantalla se va a negro y vuelve con el jugador ya volando el misil (empezarExoPil). */
+    const EXO_SALIDA = { VER: 0.9, NEGRO: 0.5, QUIETO: 0.25 };   // s: mirarlo salir, ir a negro, quedarse en negro
+    let exoSalida = null;
+    function exoSalidaMapa() {
+      const b = bombaSale();
+      const m = { ...b, exocet: true, lejos: true, directo: true, adornoExo: true, t: 1, y: Math.max(2, b.y), vy: 0 };
+      pmissiles.push(m);
+      beep(90, 0.12, 'square', 0.05, 55); boom(0.04, true); sfxOne('exocetSale');
+      exoSalida = { t: 0, m };
+    }
+    /** Un cuadro de la salida: mirarlo, ir a negro, y en el negro pasar al misil. */
+    function pasoExoSalida(dt) {
+      const e = exoSalida; e.t += dt;
+      const negro = (e.t - EXO_SALIDA.VER) / EXO_SALIDA.NEGRO;   // 0..1 yendo a negro
+      if (negro > 0) fadeT = Math.max(fadeT, 1.4 * Math.min(1, negro));   // (fadeT/1.4 = el negro que se pinta encima)
+      if (e.t < EXO_SALIDA.VER + EXO_SALIDA.NEGRO + EXO_SALIDA.QUIETO) return;
+      const i = pmissiles.indexOf(e.m); if (i >= 0) pmissiles.splice(i, 1);   // (el adorno no llega a ningun lado)
+      exoSalida = null;
+      sfxStop('exocetSale', 0.3);
+      empezarExoPil();
+      fadeT = 1.4;   // FADE OUT: vuelve desde negro pleno, ya con el misil en la mano
     }
     /** Un cuadro de vuelo del misil (despues de flightSystem): el piso de velocidad, la nafta roja y el techo. */
     function pasoExoPil(dt) {
@@ -3702,7 +3735,6 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       // NADIE LO PERSIGUE DE ATRAS (el autor: "al exocet no le disparaban sidewinders, solo de frente de ultima esquivar, los
       // que estan atras no"): lo que venia de cola —Sidewinder, ADEN— se apaga; lo del buque, de frente, sigue
       for (const m of missiles) if (!m.done && (m.modo === 'cola' || m.tipo === 'aden')) m.done = true;
-      run.spd = Math.max(run.spd, EXO_PIL.VEL * (run.boost ? 1.25 : 1));
       const bl = blancoSys.estado(), conBuque = bl.on && bl.z > PZ;
       run.fuel = 100 * Math.max(0, Math.min(1, conBuque ? (bl.z - PZ) / e.z0 : 1 - e.t / EXO_PIL.DURA));
       // LA ALTURA MAXIMA: arriba de EXO_PIL.TECHO el radar del buque lo ve — no sube mas, y avisa una vez
@@ -3720,14 +3752,12 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       // enteros sobre el casco y el avion, que vuelve ahi mismo, los cruza por encima
       const EXO_PEGA = 45;
       if (!bl.on || bl.escapando || !(bl.z >= PZ && bl.z - run.spd * dt < PZ + EXO_PEGA)) return;
-      const antes = run.score;
       const pego = blancoSys.golpe({ x: plane.x, y: plane.y, z: bl.z, exocet: true, t: 9 }, -1e9);
       const L = BL_BLANCO.LEN, zn = Math.max(0, Math.min(3, Math.floor((plane.x - (BL_BLANCO.X - L / 2)) / (L / 4))));
       if (pego) {
-        const enZona = zn === exoPil.zona;
-        if (!enZona) run.score -= Math.round((run.score - antes) * EXO_PIL.MEDIA);
-        cartel(T(enZona ? 'exo_justo' : 'exo_media'), enZona ? P.accent : P.warn, nombreZonaExo(zn));
-        run.exoRes = enZona ? 'zona' : 'casco';
+        // (5/12, el autor: "sacala" — la regla de la zona): cualquier parte del casco paga entero; el cartel dice donde pego
+        cartel(T('exo_justo'), P.accent, nombreZonaExo(zn));
+        run.exoRes = 'casco';
       } else {
         // ERRO: en el CICLO pierde lo que le iba a pagar el hundido; en el libro, la mision (abajo, terminarExoPil)
         if (gameMode === 'cycle') run.score = Math.max(0, run.score - BL_BLANCO.PTS_HUNDIDO);
@@ -3736,10 +3766,28 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       }
       terminarExoPil(pego ? 'pego' : 'erro');
     }
+    /** LA VIDA DEL EXOCET (5/12, el autor: "DEBE tener cierta resistencia con la vida, una bala sola no deberia eliminarlo
+     *  sino nunca llega y es imposible jugar"): un disparo (bala, AA, misil) le pega pero sigue, hasta EXO_PIL.VIDA; los
+     *  que entran en la GRACIA despues de uno no cuentan (una rafaga no es cinco disparos). Chocar algo lo revienta igual.
+     *  Devuelve true si aguanto. */
+    function exoAguanta(cause) {
+      const e = exoPil;
+      if (!e || !esDisparo(cause)) return false;
+      if (run.t - e.golpeT < EXO_PIL.GRACIA) return true;
+      if (++e.golpes >= EXO_PIL.VIDA) return false;
+      e.golpeT = run.t;
+      run.shake = Math.min(7, run.shake + 2.4); run.hurtT = 0.6;
+      if (!sfxOne('exSmall')) boom(0.14);
+      const s = proj(plane.x, plane.y, PZ);
+      for (let i = 0; i < 10; i++) parts.push({ x: s.x, y: s.y, vx: (Math.random() - 0.5) * 160, vy: (Math.random() - 0.7) * 120,
+        life: 0.25 + Math.random() * 0.3, c: i % 2 ? '#ffd27a' : '#ff7a2a', r: 1 + Math.random() });
+      popup(W / 2, 50, T('exo_golpe', { n: EXO_PIL.VIDA - e.golpes }), P.warn);
+      return true;
+    }
     /** El misil termina (pego, erro, se quedo seco o choco): vuelve el avion, por encima del buque si esta encima. */
     function terminarExoPil(motivo, causa) {
       const e = exoPil; if (!e) return;
-      exoPil = null; run.exoPil = false; run.exoFin = motivo + (causa ? ':' + causa : '');
+      exoPil = null; run.exoPil = false; run.exoVelX = 1; run.exoFin = motivo + (causa ? ':' + causa : '');
       // (el que no llego —derribado, contra el agua o un obstaculo, o seco— es un Exocet errado: mismo castigo)
       if (motivo === 'choque' || motivo === 'seco') {
         if (gameMode === 'cycle' && blancoSys.estado().on) run.score = Math.max(0, run.score - BL_BLANCO.PTS_HUNDIDO);
@@ -5628,7 +5676,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       estrellas.resetEstrellas();   // ni las estrellas de la corrida anterior: te buscan por lo que hiciste EN ESTA
       persec.resetPersec();   // PERSECUCION: idem con el lider
       if (cabinaVuelve) { cabinaVuelve = false; if (islas.enPasillo()) islas.vistaCabina(); else cabina.on = true; }   // (la cabina que se dejo al morir)
-      caida = null; derribo = null; arrastre = null; exoPil = null; exoPilPend = false; run.exoPil = false;   // LA CAIDA EN LLAMAS (y el avion perdido) del derribo anterior
+      caida = null; derribo = null; arrastre = null; exoPil = null; exoPilPend = false; exoSalida = null; run.exoPil = false;   // LA CAIDA EN LLAMAS (y el avion perdido) del derribo anterior
       // …y en el MODO PERSECUCION se arma de entrada, con el roster de la corrida como pool de
       // lideres. No es una mecanica que aparece: es de lo que se trata la partida.
       // PERSECUCION: se arma por MODO (N2, infinito) o por DATO DE MISION (N3, `persec` en
@@ -7143,7 +7191,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     const erroSuelta = c => c === 'death_fallo_blanco' || c === 'death_suelta';
 
     function die(cause) {
-      if (exoPil) { terminarExoPil('choque', cause); return; }   // (el misil choco: revienta el misil, no el avion)
+      if (exoPil) { if (!exoAguanta(cause)) terminarExoPil('choque', cause); return; }   // (el misil choco: revienta el misil, no el avion)
       if (libro && libro.tut) libro.desde = tutSys.estado().paso;   // (25/11: REINTENTAR retoma el tutorial en este paso)
       // (28/11: …y si el buque ya cayo, el reintento retoma el ESCAPE sin volver a bombardear — ver abrirTutorial)
       if (libro && libro.tut) libro.hundio = !!run.climaxHecho || blancoSys.escapando() || !!blancoSys.estado().hundido;
@@ -7260,7 +7308,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     function onDeath(cause) {
       // (el TRAILER: tools/trailer_preload.js, plano a plano; en el juego nadie lo toca)
       if (typeof window !== 'undefined' && window.__trailerInmortal) return;
-      if (exoPil) { terminarExoPil('choque', cause); return; }   // (5/12: el que choca es el Exocet)
+      if (exoPil) { if (!exoAguanta(cause)) terminarExoPil('choque', cause); return; }   // (5/12: el que choca es el Exocet)
       ultimaCausa = cause;   // la sonda __seawolf la muestra (un relevo no pasa por die)
       vibraChoque(cause === 'death_sea');   // EL MANDO: el golpe del derribo (en el agua, con el panzazo)
       // EL AVION VACIO TOCO ALGO (la eyeccion de las islas, `eyectoPend`): ahora si revienta, y lo que se cobra es la
@@ -8250,7 +8298,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
           if (exoPilPend && sig === 'objective') {
             exoPilPend = false; cobrarPulso(); setState('play');
             plane.y = Math.max(plane.y, 3); plane.vy = Math.max(0, plane.vy);
-            empezarExoPil();
+            exoSalidaMapa();   // (5/12: el misil sale del avion en el mapa, fundido a negro, y recien ahi es tuyo)
           }
           else if (islasExo && (sig === 'objective' || (sig && (sig.spent || sig.death)))) {
             islasExo = false;
@@ -8871,6 +8919,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
         climaxDist: lr === 'super' ? Infinity : objectiveDist });
       squad.gastoLider(fuelAntes - run.fuel);
       if (exoPil) pasoExoPil(dt);
+      if (exoSalida) pasoExoSalida(dt);
       run.seLock = esSuper() && !!run.exoUbicado && !exoPil;   // (5/12: el SE con el blanco lockeado — todo en azul, render/blanco.js)
       // EL BUQUE DEL TUTORIAL ESPERA (21/11): hasta que el tutorial llega al paso de la bomba, el odometro no deja que el
       // buque salga de la bruma (queda mas alla de BL.VISIBLE_Z: no se ve, asi que frenarlo no se nota)
@@ -9553,7 +9602,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       drawBarreras();   // cruza el pasillo entero: va DESPUES de las laderas y antes de lo que vuela
       // LA SUELTA: el buque es MUNDO (render/blanco.js). Va DESPUES del terreno (13/11): lo de atras queda
       // detras de el, y lo de adelante lo tapa con su filo (drawBlanco se recorta solo)
-      if (runClimax() === 'suelta') { drawBlanco(); drawRecibe(); const sws = seawolfSys.snapshot(PZ); drawHumoSW(sws); drawZonaSW(sws, PZ); drawArtilleria(artilleria.snapshot()); if (exoPil && !exoPil.cine) drawZonaExo(exoPil.zona, nombreZonaExo(exoPil.zona)); }
+      if (runClimax() === 'suelta') { drawBlanco(); drawRecibe(); const sws = seawolfSys.snapshot(PZ); drawHumoSW(sws); drawZonaSW(sws, PZ); drawArtilleria(artilleria.snapshot()); /* (5/12, el autor: "con el exocet la mira naranja sobre el buque NO TIENE SENTIDO"): sin el recuadro de la zona — if (exoPil && !exoPil.cine) drawZonaExo(exoPil.zona, nombreZonaExo(exoPil.zona)); */ }
       // cuña roja en el horizonte: hacia donde vamos. En LA SUELTA no: el buque ya esta en el mundo y
       // lleva su propia flecha de cerca — dos marcas para lo mismo eran "muchas flechas" (23/9).
       // (25/11, el autor: "la mira al final con el Invincible y los Skyhawk NO DEBE VERSE, no sabemos donde vamos… solo
