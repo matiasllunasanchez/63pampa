@@ -7,6 +7,7 @@
 // Recibe `selPlane` (que avion eligio el jugador — estado de menu, vive en game.js) y `viewMouse`
 // (resuelve la mira segun la camara — la camara sigue en game.js). El resto lo lee de los stores.
 
+import { costraHielo } from './escarcha.js';
 import { blanco } from '../core/blanco.js';
 import { BL as BL_BLANCO } from '../data/blanco.js';
 import { ctx, px, PZ, U, W, H, HOR, F } from './ctx.js';
@@ -816,45 +817,8 @@ export function drawShadow(wx, wy, z, f) {
 /** `ras` = el PODER RASANTE esta puesto. Entra por PARAMETRO y no por import a proposito: es la
  *  convencion 4 de ARQUITECTURA (el que dibuja lee lo que el orquestador le pasa) y ademas evita
  *  sumarle a plane.js una dependencia de systems/ que el trinquete de `lint:layers` mira. */
-// EL HIELO EN LAS ALAS (21/11, el autor: "agregale un poco de hielo en las alas, si se puede"): el mismo cuadro del
-// sprite, en un lienzo aparte, con un celeste escarchado encima SOLO donde hay avion (source-atop) y fuera del
-// fuselaje (la franja del medio). Mas hielo, mas blanco y mas puntitos.
-let hieloCv = null;
-// (22/11, el autor: "el avion se deforma cuando atraviesa las nubes superiores": al entrar a la nube empieza el hielo, y
-// este lienzo era del tamaño EN PANTALLA (dW x dH en unidades del mundo) — el sprite se achicaba ahi sin suavizado y se
-// volvia a estirar encima del bueno: una copia gruesa y corrida pegada al avion. Ahora el lienzo es del tamaño del
-// CUADRO DE LA HOJA, y se achica una sola vez, al dibujarlo, igual que el sprite.)
-function hieloAlas(img, sx, sy, fw, fh, dW, dH, nivel) {
-  const w = Math.max(1, Math.round(fw)), h = Math.max(1, Math.round(fh));
-  if (!hieloCv) hieloCv = document.createElement('canvas');
-  if (hieloCv.width !== w || hieloCv.height !== h) { hieloCv.width = w; hieloCv.height = h; }
-  const c = hieloCv.getContext('2d');
-  c.clearRect(0, 0, w, h); c.imageSmoothingEnabled = false;
-  c.globalCompositeOperation = 'source-over';
-  c.drawImage(img, sx, sy, fw, fh, 0, 0, w, h);
-  // (25/11, el autor: "cuando estoy muy arriba a veces tiene otro diseño"): este lienzo llevaba el SPRITE entero de la
-  // hoja base y se pegaba opaco encima del avion — tapaba el HD (hojaHd.js), el borde y la carga de abajo: arriba, con
-  // hielo, el avion se veia con el dibujo viejo. Ahora el sprite es solo la MASCARA ('source-in'): queda la escarcha
-  // con la forma de las alas, y el avion de abajo se ve igual que sin hielo
-  c.globalCompositeOperation = 'source-in';
-  const a = Math.min(0.6, nivel * 0.7), medio0 = Math.round(w * 0.4), medio1 = Math.round(w * 0.6);
-  c.fillStyle = `rgba(205,238,255,${a})`;
-  // (UN solo trazo con los dos rectangulos: con 'source-in' cada relleno borra lo que queda afuera de el)
-  c.beginPath(); c.rect(0, 0, medio0, h); c.rect(medio1, 0, w - medio1, h); c.fill();
-  c.globalCompositeOperation = 'source-atop';
-  // los puntitos de escarcha: siempre en el mismo lugar (no titilan), mas cuanto mas hielo
-  // (contados y del tamaño de un pixel EN PANTALLA, como antes: el lienzo ahora es mas grande que el dibujo)
-  c.fillStyle = 'rgba(245,252,255,0.9)';
-  const pw = Math.max(1, Math.round(w / Math.max(1, dW))), ph = Math.max(1, Math.round(h / Math.max(1, dH)));
-  const n = Math.round(dW * dH * 0.03 * nivel), cw = Math.max(1, Math.floor(w / pw)), ch = Math.max(1, Math.floor(h / ph));
-  for (let i = 0; i < n; i++) {
-    const px = ((i * 73 + 11) % cw) * pw, py = ((i * 151 + 7) % ch) * ph;
-    if (px >= medio0 && px < medio1) continue;
-    c.fillRect(px, py, pw, ph);
-  }
-  c.globalCompositeOperation = 'source-over';
-  ctx.drawImage(hieloCv, -dW / 2, -dH / 2, dW, dH);
-}
+// EL HIELO EN LAS ALAS (21/11, el autor: "agregale un poco de hielo en las alas, si se puede"; 5/12: "hacerle relieve,
+// solo parece pintado encima, hacer 3D"): la costra con espesor, luz y carambanos esta en render/escarcha.js.
 /** LA SILUETA DEL AVION de este cuadro (la hoja, el recorte y la transformacion en pixeles del lienzo), o null:
  *  render/noche.js la usa de mascara (23/11, el autor: "la ola negra se superpone con el avion"). */
 let silueta = null;
@@ -1470,7 +1434,7 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
       ctx.globalAlpha = a0;
     }
     drawBorde(ctx, img, sx4, sy4, FW4, FH4, -dW / 2, -dH / 2, dW, dH);   // a contraluz (render/borde.js)
-    if ((run.hielo || 0) > 0.04) hieloAlas(img, sx4, sy4, FW4, FH4, dW, dH, run.hielo);
+    if ((run.hielo || 0) > 0.04) costraHielo(ctx, img, sx4, sy4, FW4, FH4, dW, dH, run.hielo);
     // LA CARGA, encima del avion y en el MISMO recorte: cada capa esta horneada con la camara y la
     // pose de la hoja que se esta dibujando, y el avion ya le recorto de fabrica lo que el ala le
     // tapa (ver hornearCapas en tools/bake_planes.html). Por eso no hay ancla ni offset: si el
