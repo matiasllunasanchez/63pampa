@@ -31,8 +31,34 @@ tonel.src = '../assets/planes/exocet/tonel.png';
  *  (`mvRoll`, `mvGiro`), el giro libre de Q/E (`freeRoll`) y el horizonte — sumados en un angulo que se persigue con
  *  suavizado (rola de corrido aunque el bank cambie de golpe) y se dibuja con el cuadro horneado de ese angulo. */
 let rolSuave = null, cabSuave = null;
+// LA ESTELA (5/12, el autor: "el exocet en primera persona DEBE tener una estela"): bocanadas que salen de la tobera y se
+// quedan donde el misil paso (x, y del mundo), arrimandose a la camara mas despacio que el mundo real —a la velocidad del
+// misil pasarian en un parpadeo— y abriendose y apagandose con la edad. Se curva con cada maniobra. Estado de DIBUJO.
+const ESTELA = [], EST = { CADA: 0.016, VIDA: 1.3, ACERCA: 7, R0: 0.5, ABRE: 2.2 };
+let estUlt = -9;
+function estela(sc) {
+  const t = run.t;
+  if (t < estUlt || t - estUlt > 0.3) ESTELA.length = 0;   // (otro vuelo, o volvio de una pausa larga)
+  if (t - estUlt >= EST.CADA) {
+    ESTELA.push({ x: plane.x, y: plane.y, t, s: 0.75 + Math.random() * 0.5, dx: (Math.random() - 0.5) * 0.7, dy: Math.random() * 0.5 });
+    estUlt = t;
+  }
+  while (ESTELA.length && t - ESTELA[0].t > EST.VIDA) ESTELA.shift();
+  for (let i = 0; i < ESTELA.length; i++) {
+    const e = ESTELA[i], edad = t - e.t, a = 1 - edad / EST.VIDA;
+    const q = proj(e.x + e.dx * edad * 3, e.y - 0.35 + e.dy * edad * 2, PZ - edad * EST.ACERCA);
+    if (q.k <= 0) continue;
+    const r = Math.max(0.8, (EST.R0 + edad * EST.ABRE) * e.s * q.k * 0.5 * (sc || 1));
+    const g = Math.round(240 - 80 * (1 - a));               // de blanco a gris sucio
+    ctx.globalAlpha = 0.42 * a * a + 0.05;
+    ctx.fillStyle = `rgb(${g},${g + 2},${g + 4})`;
+    ctx.beginPath(); ctx.arc(q.x, q.y, r, 0, 6.283); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
 export function drawExocet(camScale) {
   drawShadow(plane.x, plane.y, PZ, 0.45);
+  estela(camScale);
   const s = proj(plane.x, plane.y, PZ);
   const bank = Math.max(-1, Math.min(1, plane.bank || 0)), pitch = plane.pitch || 0;
   const sc = PLANE_SCALE * (camScale || 1);

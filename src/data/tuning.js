@@ -2573,9 +2573,12 @@ export const DERRIBO = {
 // EL EXOCET PILOTABLE (5/12, el autor: "utilizar el modelado del exocet y hacerlo AVION, porque el jugador PODRA
 // MANEJARLO"): el Super Etendard lanza y el jugador vuela el misil hasta el buque (game.js `exoPil`, render/exocet.js).
 // VEL: el piso de velocidad del misil (el avion sale a ~62-110). DURA: sin buque, segundos de vuelo. ZONAS: los cuartos
-// de la eslora, de proa a popa; la elegida paga entera, el resto del casco MEDIA. FADE: el negro del lanzamiento.
+// de la eslora, de proa a popa (solo el nombre del cartel: desde el 5/12 cualquier parte del casco paga entero; MEDIA no se usa). FADE: el negro del lanzamiento.
+// VEL_X (5/12, el autor: "el exocet debe ir DOBLE mas rapido que el avion, y con turbo lo mismo"): cuanto multiplica la
+// velocidad del avion (systems/flight.js, con y sin turbo). VIDA (5/12: "una bala sola no deberia eliminarlo, sino nunca
+// llega"): los disparos que aguanta (el ultimo lo voltea); GRACIA: s despues de cada uno en que no cuenta otro.
 export const EXO_PIL = {
-  VEL: 150, DURA: 30, MEDIA: 0.5, FADE: 0.45, TECHO: 40,
+  VEL_X: 2, VIDA: 5, GRACIA: 0.35, DURA: 30, MEDIA: 0.5, FADE: 0.45, TECHO: 40,
   ZONAS: ['proa', 'puente', 'maquinas', 'popa'],
 };
 

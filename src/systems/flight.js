@@ -344,7 +344,8 @@ export function flightSystem(dt, deps) {
   const cobraF = run.mv ? 1 - run.mvFreno : 1;
   const spdLleno = speedTarget({ t: run.t, rasLevel: run.rasLevel, mult: run.mult, windF: run.windF, boost: run.boost, afterTier: run.afterTier });
   const spdSin = avT === 1 ? spdLleno : speedTarget({ t: run.t, rasLevel: run.rasLevel, mult: run.mult, windF: run.windF, boost: false, afterTier: 0 });
-  const spdTarget = (spdSin + (spdLleno - spdSin) * avT) * avV * av.spd * velC * cobraF * va.frenoVel;
+  // (5/12: el EXOCET pilotable vuela al doble del avion, con turbo y sin — game.js `run.exoVelX`, data/tuning.js EXO_PIL)
+  const spdTarget = (spdSin + (spdLleno - spdSin) * avT) * avV * av.spd * velC * cobraF * va.frenoVel * (run.exoPil && run.exoVelX || 1);
   // lo que la carga y las averias le sacan a tu velocidad, a la vista de la PERSECUCION: el lider
   // vuela en el mismo cielo con la misma carga, y sin esto con bombas colgadas lo perdias siempre
   run.factorVel = av.spd * velC * avV;

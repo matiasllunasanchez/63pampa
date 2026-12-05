@@ -89,6 +89,8 @@ export function takeHit(cause) {
   // mucho mas en plena pirueta. No se cobra, no sacude; sale el cartelito y cuenta como esquivado.
   // (25/11) CON EL PODER RASANTE —la ULTI, RAS_ASIST en data/tuning.js— nada te toca: ni un rasguño
   if (rasante.active()) return false;
+  // (5/12) EL EXOCET PILOTABLE no tiene chapa: el golpe pasa derecho y game.js (`exoAguanta`) le cuenta los disparos
+  if (run.exoPil) return true;
   if (esDisparo(cause) && Math.random() < esquiveAhora()) {
     stats.dodges = (stats.dodges || 0) + 1; run.esquivoT = run.t;
     popup(W / 2, 50, T('esquivo'), P.accent);
