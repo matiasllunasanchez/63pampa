@@ -3715,7 +3715,11 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     /** EL CRUCE DEL MISIL: si el buque llega a la profundidad del misil este cuadro, se juzga antes que el cruce del avion. */
     function exoPilCruce(dt) {
       const bl = blancoSys.estado();
-      if (!bl.on || bl.escapando || !(bl.z >= PZ && bl.z - run.spd * dt < PZ)) return;
+      // (5/12, el autor: "la explosion debe ser grande SOBRE EL BARCO y luego mi avion pasa por encima"): se juzga con el
+      // buque todavia EXO_PEGA m ADELANTE —el ultimo tramo el misil lo cubre solo—, asi la explosion y el hongo se ven
+      // enteros sobre el casco y el avion, que vuelve ahi mismo, los cruza por encima
+      const EXO_PEGA = 45;
+      if (!bl.on || bl.escapando || !(bl.z >= PZ && bl.z - run.spd * dt < PZ + EXO_PEGA)) return;
       const antes = run.score;
       const pego = blancoSys.golpe({ x: plane.x, y: plane.y, z: bl.z, exocet: true, t: 9 }, -1e9);
       const L = BL_BLANCO.LEN, zn = Math.max(0, Math.min(3, Math.floor((plane.x - (BL_BLANCO.X - L / 2)) / (L / 4))));
@@ -3748,7 +3752,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       // EL AVION VENIA ATRAS: si el misil no llego, el buque ya quedo juzgado —el fundido salta al otro lado del casco
       // (blanco.js resincroniza el odometro y juzga el cruce con el avion por encima de los palos) y lo que estaba en el
       // aire contra el misil se apaga. Sin esto el Super Etendard aparecia delante de los cañones del buque.
-      if (bl.on && !bl.escapando && bl.z > PZ) {
+      if (motivo !== 'pego' && bl.on && !bl.escapando && bl.z > PZ) {   // (el que pego vuelve ADELANTE del buque: lo cruza)
         run.dist = Math.max(run.dist, objectiveDist + 1);
         missiles.length = 0; run.detection = 0;
       }
