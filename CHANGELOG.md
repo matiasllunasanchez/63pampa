@@ -21,12 +21,17 @@ anterior y se sube el número que corresponde:
 (reemplaza a la 0.14.0, que no llegó a subirse)
 
 - **El Super Étendard con radar:** marca con esquinas azules los vehículos y, titilando, los misiles que vienen; al ubicar el buque, el blanco queda LOCKEADO en azul con su nombre (u OBJETIVO FIJADO) y una mira cuadrada.
-- **El Exocet pilotado:** primero el pulso y después la cinemática; rola suave al girar; ya no lo persiguen Sidewinders ni balas de cola, y no aparecen PERFECTO, SUBÍ ni NAFTA BAJA.
-- **VIENTOS DEL ATLÁNTICO:** PAZ y DESTREZA suman puntos por tiempo, km, rasante, roces, piruetas y fauna cerca, con el desglose al final y el ranking de PAZ; el clima cambia con rachas de frío y hielo.
+- **El Exocet pilotado:**
+  - Después del pulso ya no hay cinemática: el avión suelta el misil en el mapa, fundido a negro, y se vuelve con el misil en la mano.
+  - Vuela al doble de la velocidad del avión (con turbo también), aguanta 4 golpes (el 5.º lo baja) y deja estela de humo.
+  - Cualquier parte del casco paga entero: ya no hay zona ni recuadro.
+  - Rola con la vuelta entera dibujada (sin girar el sprite) y, al pegar, revienta con la bola de fuego y el hongo grandes sobre el buque; el avión vuelve adelante y pasa por encima.
+  - Ya no lo persiguen Sidewinders ni balas de cola, y no aparecen PERFECTO, SUBÍ ni NAFTA BAJA.
+- **VIENTOS DEL ATLÁNTICO:** PAZ y DESTREZA suman puntos por tiempo, km, rasante, roces, piruetas y fauna cerca, con el desglose al final y el ranking de PAZ; el clima cambia con rachas de frío y hielo. Seis temas chill nuevos, mezclados al azar, que se encadenan solos sin repetir el mismo seguido.
 - **Sin nafta, el motor está muerto** en todos los modos: el avión cae planeando y no sube con el gas. En PASADAS ya no corta la pasada: el avión cae.
 - **La flecha de la Chancha** apunta a donde está de verdad (arriba, abajo o a un costado), más chica, con la altura, el costado y la distancia.
 - **Arreglos:** en el tutorial (etapas 1 a 3) chocar un mástil o los palos del buque ya no mata; con EN VUELO en OPCIONES, VIENTOS después de POR LA PATRIA ya no arranca en el aire y se va al mar.
-- **Tests de regresión:** el juego entero corre en Node y cuida 19 reglas que ya se rompieron alguna vez (`npm run regresion`); corren en `npm run check` y antes de cada commit.
+- **Tests de regresión:** el juego entero corre en Node y cuida 20 reglas que ya se rompieron alguna vez (`npm run regresion`); corren en `npm run check` y antes de cada commit.
 
 ## 0.14.0 — 05/12/2026
 
