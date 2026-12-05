@@ -173,7 +173,19 @@ function fijarLista(txt) {
   return true;
 }
 musMision.addEventListener('ended', () => {
-  if (enMision && misionLista) { listaIdx = (listaIdx + 1) % misionLista.length; misionSrc = musMision.src = misionLista[listaIdx]; musMision.play().catch(() => { }); syncPlayerBtn(); return; }
+  // LA LISTA SIGUE SOLA (5/12, el autor: "cuando termina un tema arranca el siguiente al azar, sin silencio y sin repetir
+  // el mismo seguido"): al terminar la vuelta se baraja de nuevo, y si el primero de la nueva es el que acaba de sonar,
+  // se lo pasa al fondo
+  if (enMision && misionLista) {
+    listaIdx++;
+    if (listaIdx >= misionLista.length) {
+      const ult = misionLista[misionLista.length - 1];
+      misionLista = barajar(misionLista);
+      if (misionLista.length > 1 && misionLista[0] === ult) misionLista.push(misionLista.shift());
+      listaIdx = 0;
+    }
+    misionSrc = musMision.src = misionLista[listaIdx]; musMision.play().catch(() => { }); syncPlayerBtn(); return;
+  }
   if (enMision && (misionFija || elegido)) { try { musMision.currentTime = 0; } catch (e) { } musMision.play().catch(() => { }); return; } if (enMision && sortearMision()) { musMision.play().catch(() => { }); syncPlayerBtn(); } });
 
 // PLAYLIST del REPRODUCTOR: la base del juego + el soundtrack, presentadas como TRACK 1..N.
