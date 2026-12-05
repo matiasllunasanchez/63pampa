@@ -55,6 +55,14 @@ export function despegueEspera() {
   const k = pasos.findIndex(p => (p.sigue || []).some(c => c.despega));
   return k >= 0 && (i < k || (i === k && fase !== 'practica'));
 }
+/** ¿LA CHANCHA TODAVIA NO SE PIDIO? (5/12, el autor: "en etapa 3 no puedo llamar a la chancha hasta que no me diga el
+ *  tutorial… luego de que el tutorial me pide llamarla si"): hasta que se PRACTICA el paso que la pide (`chanchaPedida`),
+ *  el boton no hace nada — game.js `tutVeda('chancha')`. Una etapa sin ese paso no la traba. */
+export function chanchaEspera() {
+  if (fin) return false;
+  const k = pasos.findIndex(p => (p.sigue || []).some(c => c.chanchaPedida));
+  return k >= 0 && (i < k || (i === k && fase !== 'practica'));
+}
 /** ¿Esta etapa enseña la nafta? (la 3; en las otras la nafta solo baja de adorno, con un piso alto — 27/11) */
 export const ensenaNafta = () => pasos.some(p => p.nafta != null);
 export const naftaPendiente = () => !fin && pasos.slice(i).some(p => p.nafta != null);

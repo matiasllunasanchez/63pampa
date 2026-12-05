@@ -11,7 +11,8 @@ import { cfg } from '../core/state.js';
 import { drawMira } from './miras.js';
 import { ctx, DW as W, DH as H } from './ctx.js';
 import { P } from '../data/palette.js';
-import { T } from '../core/i18n.js';
+import { T, getLang } from '../core/i18n.js';
+import { PERF_ALT } from '../data/tuning.js';
 import * as glifos from './glifos.js';
 
 const BORDE = '#7f9099', TINTA = '#1c2226';
@@ -72,10 +73,13 @@ export function drawMando({ pad, t = 0, a = 1, completo = false }) {
   ctx.globalAlpha = a;
   ctx.textBaseline = 'middle';
   // el titulo
-  ctx.textAlign = 'center'; ctx.font = 'bold 7px monospace'; ctx.fillStyle = P.accent;
+  // (4/12, el autor: "'todo esto está en pausa → controles' quitar y poner ENCIMA del titulo, literal, en letra mas
+  // grande y amarillo: PAUSA > CONTROLES"): arriba del titulo, donde se busca primero. En CONTROLES › DISPOSICION
+  // (`completo`) no va: ahi ya estas
+  ctx.textAlign = 'center';
+  if (!completo) { ctx.font = 'bold 8px monospace'; ctx.fillStyle = '#ffd23f'; ctx.fillText(T('mandoNota'), W / 2, 13); }
+  ctx.font = 'bold 7px monospace'; ctx.fillStyle = P.accent;
   ctx.fillText(T(pad ? 'mandoTituloPad' : 'mandoTituloKb'), W / 2, 24);
-  ctx.font = '4px monospace'; ctx.fillStyle = P.dim;
-  ctx.fillText(T('mandoNota'), W / 2, 31);
   if (pad) dibujarPad(t); else if (completo) dibujarTecladoCompleto(); else dibujarTeclado(t);
   ctx.restore();
 }
@@ -361,11 +365,22 @@ function dibujarTeclado(t) {
   const xl = x0 + K * 16.4 + 4;
   ctx.textAlign = 'left';
   // (en dos columnas: en una sola, la lista bajaba hasta la caja del dialogo)
+  // QUE ENTRE EN SU COLUMNA (4/12, el autor: los nombres largos se pisaban con la columna de al lado y la tercera se
+  // salia de la pantalla): cada texto achica la letra hasta entrar (no menos de 3 px) y si igual no entra, se corta con «…»
+  const COL = Math.floor((W - 3 - xl) / 3), ANCHO_TXT = COL - 7;
+  const entra = (txt, px, negrita) => {
+    let f = px, t = String(txt);
+    const fuente = () => { ctx.font = `${negrita ? 'bold ' : ''}${f}px monospace`; };
+    fuente();
+    while (ctx.measureText(t).width > ANCHO_TXT && f > 3) { f = Math.max(3, +(f - 0.2).toFixed(1)); fuente(); }
+    if (ctx.measureText(t).width > ANCHO_TXT) { while (t.length > 1 && ctx.measureText(t + '…').width > ANCHO_TXT) t = t.slice(0, -1); t = t.trimEnd() + '…'; }
+    return t;
+  };
   [...vistos].forEach((ac, i) => {
-    const x = xl + Math.floor(i / 7) * 52, y = y0 - 4 + (i % 7) * 9;   // (tres columnas de siete: 22/11)
+    const x = xl + Math.floor(i / 7) * COL, y = y0 - 4 + (i % 7) * 9;   // (tres columnas de siete: 22/11)
     ctx.fillStyle = colorDe(ac); ctx.fillRect(x, y - 1.5, 3, 3);
-    ctx.font = 'bold 4px monospace'; ctx.fillText(T('ctrl' + ac), x + 5, y);
-    ctx.font = '3.6px monospace'; ctx.fillStyle = P.dim; ctx.fillText(T('ctrl' + ac + 'K'), x + 5, y + 4);
+    ctx.fillText(entra(T('ctrl' + ac), 4, true), x + 5, y);
+    const teclas = entra(T('ctrl' + ac + 'K'), 3.6, false); ctx.fillStyle = P.dim; ctx.fillText(teclas, x + 5, y + 4);
   });
 }
 
@@ -396,9 +411,9 @@ export function drawDemoRasante({ t = 0, a = 1, y0 = 24, pad = true, foco = 0, a
     ctx.globalAlpha = alfa(k); ctx.textAlign = 'left'; ctx.font = 'bold 6px monospace'; ctx.fillStyle = col;
     ctx.fillText(k + ' · ' + txt, xs[k - 1], yT);
   };
-  const nota = (k, txt, col = '#c9d3d7') => {
+  const nota = (k, txt, col = '#c9d3d7', dy = 0) => {
     ctx.globalAlpha = alfa(k); ctx.textAlign = 'left'; ctx.font = '4.2px monospace'; ctx.fillStyle = col;
-    String(txt).split('\n').forEach((l, i) => ctx.fillText(l, xs[k - 1], yC + i * 5.2));
+    String(txt).split('\n').forEach((l, i) => ctx.fillText(l, xs[k - 1], yC + dy + i * 5.2));
   };
   // LA BARRA CON PERSONALIDAD: caja oscura con filo claro, riel con marcas cada decimo y el relleno con su brillo arriba
   const barra = (x, y, w, h, col, claro, lleno, marcas = true) => {
@@ -417,7 +432,7 @@ export function drawDemoRasante({ t = 0, a = 1, y0 = 24, pad = true, foco = 0, a
   // (27/11, el autor: "innecesario repetirlo, deja uno — el que se lee mejor"): el titulo ya dice RASANTE PERFECTO;
   // el rotulo chico RASANTE/PERFECTO de arriba de la barra se saco
   barra(xs[0], yB - 2, CW, 5, P.accent, '#ffe0a0', foco === 1 || !foco ? lleno1 : 1);
-  nota(1, T('demoRas1n', { n: CARGA }));
+  nota(1, T('demoRas1n', { n: CARGA, m: getLang() === 'es' ? String(PERF_ALT).replace('.', ',') : PERF_ALT }));   // (4/12: los metros, los del techo de PERFECTO)
   // 2 · GAS EN EL AZUL: la barra azul con su sector y LA AGUJA (no una rayita: un fiel con cabeza)
   titulo(2, T('demoRas2'), RAS_AZUL);
   ctx.globalAlpha = alfa(2);
@@ -470,6 +485,8 @@ export function drawDemoRasante({ t = 0, a = 1, y0 = 24, pad = true, foco = 0, a
 // tiene que ser SUPER CLARO"): mientras explican la suelta, tres pasos en fila — 1 APUNTÁ (el stick derecho que baja y se
 // queda abajo, o la ↓ mantenida), 2 SOLTÁ (el clic del stick, R3, o ENTER) y 3 CUÁNDO (el nombre del casco en amarillo).
 // Es un dibujo animado con `t`; `pad` elige el mando o el teclado.
+/** El alto del panel de la lamina de la bomba (4/12: cinco renglones de nota; game.js lo pinta con este alto). */
+export const BOMBA_ALTO = 62;
 export function drawDemoBomba({ t = 0, a = 1, y0 = 34, pad = false }) {
   // (27/11, el autor: "separarlo en partes… secuencialo con opacidad: parte 1 color, parte 2 color, parte 3 color, y el resto
   // sin movimiento y opacidad baja, para llamar la atencion en orden. Y el joystick debe ser claro, con la R adentro y el
@@ -481,8 +498,27 @@ export function drawDemoBomba({ t = 0, a = 1, y0 = 34, pad = false }) {
   const PASO = 2.6, foco = 1 + Math.floor(t / PASO) % 3, tl = t % PASO;   // el paso en foco y su reloj
   const alfa = k => a * (k === foco ? 1 : 0.22);
   const AMA = '#e8a33d';
-  const titulo = (k, txt) => { ctx.globalAlpha = alfa(k); ctx.textAlign = 'left'; ctx.font = 'bold 6px monospace'; ctx.fillStyle = k === foco ? P.accent : '#8a969c'; ctx.fillText(k + ' · ' + txt, xs[k - 1], yT); };
-  const nota = (k, txt) => { ctx.globalAlpha = alfa(k); ctx.textAlign = 'left'; ctx.font = '4.2px monospace'; ctx.fillStyle = '#c9d3d7'; String(txt).split('\n').forEach((l, i) => ctx.fillText(l, xs[k - 1], yC + i * 5.2)); };
+  // (4/12, el autor: los textos nuevos, mas largos): el titulo achica la letra hasta entrar en su columna y la nota se corta
+  // sola por palabras al ancho de la columna (hasta cinco renglones: BOMBA_ALTO)
+  const titulo = (k, txt) => {
+    ctx.globalAlpha = alfa(k); ctx.textAlign = 'left'; ctx.fillStyle = k === foco ? P.accent : '#8a969c';
+    const s = k + ' · ' + txt; let f = 6; ctx.font = `bold ${f}px monospace`;
+    while (ctx.measureText(s).width > CW - 2 && f > 4) { f -= 0.2; ctx.font = `bold ${f}px monospace`; }
+    ctx.fillText(s, xs[k - 1], yT);
+  };
+  const nota = (k, txt) => {
+    ctx.globalAlpha = alfa(k); ctx.textAlign = 'left'; ctx.font = '4.2px monospace'; ctx.fillStyle = '#c9d3d7';
+    const filas = [];
+    for (const parrafo of String(txt).split('\n')) {
+      let fila = '';
+      for (const p of parrafo.split(' ')) {
+        const prueba = fila ? fila + ' ' + p : p;
+        if (fila && ctx.measureText(prueba).width > CW) { filas.push(fila); fila = p; } else fila = prueba;
+      }
+      filas.push(fila);
+    }
+    filas.forEach((l, i) => ctx.fillText(l, xs[k - 1], yC + i * 5.2));
+  };
   ctx.globalAlpha = a; ctx.font = 'bold 7px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#5d6a71';
   ctx.fillText('►', xs[1] - GAP / 2, yB); ctx.fillText('►', xs[2] - GAP / 2, yB);
   // EL STICK: base gris claro con su borde, la perilla oscura con la R adentro; `dy` la corre, `clic` la hunde
