@@ -1055,11 +1055,12 @@ export function setRunMusic(isCampaign, level, keep, prueba, pista, mision) {
     // olds pero están en original, quiero probar; las de olds son MUY rápidas desde el inicio"): la campaña, las
     // pruebas y los modos sueltos tambien sortean de ahi. Para volver a lo de antes: SOLO_ORIGINAL = false.
     // LA MUSICA CHILL (VIENTOS DEL ATLANTICO, 4/12, el autor: "usando fiel de plata como base y despues hare una carpeta de
-    // musica chill"): lo que haya en music/chill, mezclado y en ronda; mientras la carpeta este vacia, fiel_de_plata
+    // musica chill"): (5/12, el autor sumo los temas) TODOS los chill — electron/main.js `musica-chill`, rutas desde
+    // assets/music — MAS fiel_de_plata, mezclados y en ronda (no solo de repuesto: entra en la mezcla siempre)
     let fijaC = null, chillLista = null;
     if (pista === 'chill') {
       let ts = []; try { ts = (window.rasanteMusica && window.rasanteMusica.chill && window.rasanteMusica.chill()) || []; } catch (e) { }
-      if (ts.length) chillLista = barajar(ts.map(f => 'chill/' + f)).join('|'); else fijaC = 'fiel_de_plata';
+      chillLista = barajar([...ts, 'original/instrumental/fiel_de_plata.m4a']).join('|');
     }
     const fija = typeof pista === 'string' && pista.startsWith('original:') ? pista.slice(9) : fijaC;
     const lista = typeof pista === 'string' && pista.startsWith('lista:') ? pista.slice(6) : chillLista;

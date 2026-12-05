@@ -185,8 +185,14 @@ const temasDe = carpeta => {
 };
 ipcMain.on('musica-original', e => { e.returnValue = temasDe('original'); });
 ipcMain.on('musica-soundtrack', e => { e.returnValue = temasDe('soundtrack'); });
-// (4/12) la musica de VIENTOS DEL ATLANTICO: lo que haya en music/chill (vacia, suena fiel_de_plata — systems/audio.js)
-ipcMain.on('musica-chill', e => { e.returnValue = temasDe('chill'); });
+// (4/12) la musica de VIENTOS DEL ATLANTICO: los temas chill — los de music/original/instrumental/chill (donde los puso el
+// autor, 5/12) y los de music/chill —, como rutas desde assets/music. fiel_de_plata se suma en systems/audio.js
+ipcMain.on('musica-chill', e => {
+  e.returnValue = [
+    ...listarTemas(path.join(__dirname, '..', 'assets', 'music', 'original', 'instrumental', 'chill'), false).map(f => 'original/instrumental/chill/' + f),
+    ...temasDe('chill').map(f => 'chill/' + f),
+  ];
+});
 
 // OPCIONES -> PANTALLA: la pagina pide completa (true) o ventana (false) — ver electron/preload.js
 ipcMain.on('pantalla-completa', (e, v) => {
