@@ -8104,6 +8104,13 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
         // rotacion (el avion ya esta en alto y lo que sigue es el vacio), asi que ahi manda el
         // reloj: se recoge al pasar el borde.
         if (cfg.cliff ? toT > 1.7 : plane.y > 1.2) run.gear = Math.max(0, run.gear - dt / GEAR_T);
+        // EL TIRON TAMBIEN EN EL DESPEGUE DE SIEMPRE (5/12, el autor: "no es solo tutorial, esta en todos los lugares donde
+        // despego"): en la pista, el stick arriba (↑ / W) levanta la trompa como en la carrera jugable (core/despegue.js
+        // cabeceoCarrera), y la rotacion del piloto automatico tambien se ve trompa arriba; despues, el piloto la nivela
+        { const rota = !cfg.cliff && toT > 1.35 && toT <= 3 && plane.y < 12;
+          const enPista = !cfg.cliff && plane.y < 2.5 && toT <= 3;
+          const pObj = rota ? 0.55 : enPista && inp.u ? cabeceoCarrera({ aire: false, spd: run.spd }, true) : 0;
+          plane.pitch += (pObj - plane.pitch) * Math.min(1, dt * 7); }
         cam.x += (plane.x * 0.86 - cam.x) * Math.min(1, dt * 7);
         cam.y += (plane.y + 2.6 - cam.y) * Math.min(1, dt * 7);
         if (cam.y < 3.4) cam.y = 3.4;
