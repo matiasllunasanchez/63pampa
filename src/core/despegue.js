@@ -25,5 +25,16 @@ export function pasoCarrera(c, dt, gas, largo, levanta = true) {
   return c;
 }
 
+/** EL TIRON SE VE EN EL AVION (5/12, el autor: "cuando despegamos agregarle un feedback en el avion mientras avanza cuando
+ *  presiono el stick hacia arriba, ya que el gas hay feedback pero el otro no"): el cabeceo del dibujo (plane.pitch, -1..1)
+ *  que pide la carrera. En el suelo, con el stick arriba (`tira`) la trompa se levanta ya desde parado —un poco— y mas a
+ *  medida que se acerca a la velocidad de rotacion; sin tirar, vuelve a apoyarse. En el aire, trompa arriba mientras trepa. */
+export function cabeceoCarrera(c, tira) {
+  if (c.aire) return Math.min(0.55, 0.3 + c.y * 0.03);
+  if (!tira) return 0;
+  const k = Math.max(0, Math.min(1, (c.spd - D.SPD0) / (D.VR - D.SPD0)));
+  return 0.45 + 0.3 * k;   // (0,45 = la fila de ~9°: desde la camara de atras se ve el lomo; 0,75 = 15°, el tope)
+}
+
 /** ¿Ya es tuyo? (subio hasta la altura de control) */
 export const enControl = c => c.aire && c.y >= D.CONTROL;

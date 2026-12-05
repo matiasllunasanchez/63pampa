@@ -14,7 +14,7 @@ import { TUTORIAL_ETAPAS, TUT_SCENES, GLOBOS_ALTO } from './data/tutorial.js';
 import { VIENTOS, CLIMA_VIENTOS } from './data/vientos.js';
 import { CTRL_CATEGORIAS } from './data/controles.js';
 import * as tutSys from './systems/tutorial.js';
-import { nuevaCarrera, pasoCarrera, enControl } from './core/despegue.js';
+import { nuevaCarrera, pasoCarrera, enControl, cabeceoCarrera } from './core/despegue.js';
 import { etapaHecha, marcarEtapa, tutorialHecho } from './core/tutorial_hecho.js';
 import { modoEnCuarentena } from './data/cuarentena.js';
 import { UPGRADES, nextUpgrades, moveAllowed, loadoutAt, ofertaTrasMision, chafitasDe, metrallaDe, cintaDe, bombaDeLibreta, APAGABLES, siliconadoDe } from './data/upgrades.js';
@@ -7530,6 +7530,10 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       const RUEDAS = 1.2;
       run.spd = carrera.spd; run.dist = carrera.dist; plane.y = RUEDAS + carrera.y; run.throttle = carrera.gas;
       plane.x += (0 - plane.x) * Math.min(1, dt * 3);
+      // EL TIRON EN LA CARRERA (5/12, core/despegue.js cabeceoCarrera): con el stick arriba (↑ / W) la trompa se levanta en
+      // la pista, como el gas tiene su reloj — quieto en la cabecera o en la cuenta, no
+      const quieto = enCuenta || (libro && libro.tut && tutSys.despegueEspera());
+      plane.pitch += (cabeceoCarrera(carrera, !quieto && !!inp.u) - plane.pitch) * Math.min(1, dt * 7);
       if (carrera.sinPista) {
         const sc = SCENES[(curMission().avisos || {}).pista];
         const ln = sc && sc.lineas[carreraFallas % sc.lineas.length];
