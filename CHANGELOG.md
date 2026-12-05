@@ -16,7 +16,7 @@ anterior y se sube el número que corresponde:
 - **Y (menor):** contenido o funciones nuevas (modos, aviones, mecánicas, pantallas).
 - **Z (parche):** solo arreglos y ajustes, sin nada nuevo.
 
-## 0.16.0 — 05/12/2026
+## 0.16.0 — 05/12/2026 (Steam BuildID 27162570 en RASANTE)
 
 - **VIENTOS DEL ATLÁNTICO · DESTREZA:** después de 5 aros verdes seguidos (100 cada uno), el aro se vuelve dorado con las Malvinas y su multiplicador adentro: el 6.º paga x6 (600), el 7.º x7… con un sonido que sube. Errar uno vuelve al verde y hay que juntar otros 5; morir cierra la partida con lo juntado.
 
