@@ -12,7 +12,7 @@ import { blanco, altoEn, zVista, cajaSistema } from '../core/blanco.js';
 import { SISTEMAS, SIS_ALCANCE, ESCOLTA } from '../data/sistemas_buque.js';
 import { BL } from '../data/blanco.js';
 import { P } from '../data/palette.js';
-import { drawCascoDelBuque } from './world.js';
+import { drawCascoDelBuque, drawCuerpoBuque } from './world.js';
 import { estructura } from '../data/estructuras.js';
 import { PERFIL } from '../data/blanco.js';
 import { mez } from './paredes.js';
@@ -32,7 +32,7 @@ const VERDE_SUELTA = '#e8a33d';
 /** EL BLANCO, RECORTADO POR LO QUE TIENE DELANTE (13/11): se dibuja DESPUES del terreno (game.js), asi lo que
  *  esta mas lejos queda detras de el, y lo que esta mas cerca —una isla, una ladera, una loma, una ola— lo
  *  tapa con su propio filo (render/oclusion.js). */
-const CUERPO_N = 4, CUERPO_MANGA = 0.12;   // las capas del cuerpo del buque, y su manga (ancho) como fraccion de la eslora
+const CUERPO_N = 4, CUERPO_MAX = 36, CUERPO_MANGA = 0.12;   // las capas del cuerpo del buque, y su manga (ancho) como fraccion de la eslora
 export function drawBlanco() {
   if (!blanco.on) return;
   if (blanco.z > BL.VISIBLE_Z || blanco.z < PZ * 0.5) return;
@@ -74,11 +74,17 @@ function dibujarBlanco() {
     // EL CUERPO (21/11, el autor: "veo que el barco es una plancha 2D, ¿no podemos agregarle algo de cuerpo?"): el mismo
     // casco repetido hacia atras —CUERPO_N capas hasta la manga del buque, cada una mas lejos y mas oscura— se lee como
     // la cubierta y el costado del otro lado. Despues, el casco de siempre adelante
+    // (4/12, el autor: "el buque de pasada en 3D en realidad son varios buques uno al lado del otro, hacelo bien"): eran
+    // CUERPO_N copias enteras —con su espuma y su detalle— que al pasarle encima se separaban y se leian como cuatro buques
+    // en fila. Ahora el cuerpo es UNA extrusion: capas pegadas (a menos de un pixel una de otra, las que hagan falta) en
+    // sombra casi plena, sin espuma; se lee como el costado y la cubierta en penumbra, y adelante el casco de siempre
     const manga = BL.LEN * CUERPO_MANGA;
-    for (let i = CUERPO_N; i >= 1; i--) {
-      const zc = zVista(blanco.z + manga * i / CUERPO_N), sc = proj(BL.X, blanco.base, zc), kc = sc.k;
-      const uhc = Math.max(0.5, BL.LEN * 0.03 * kc), hHc = uhc * 1.5;
-      drawCascoDelBuque(blanco.nombre, sc.x, BL.LEN * kc, sc.y - hHc, uhc, hHc, Math.min(1, haze + 0.45 + 0.4 * i / CUERPO_N), { hoja: true });
+    const sAtras = proj(BL.X, blanco.base, zVista(blanco.z + manga));
+    const sep = Math.hypot(sAtras.x - s.x, sAtras.y - s.y) + Math.abs(BL.LEN * (sAtras.k - k)) * 0.5;
+    const n = Math.max(CUERPO_N, Math.min(CUERPO_MAX, Math.ceil(sep / 0.8)));
+    for (let i = n; i >= 1; i--) {
+      const zc = zVista(blanco.z + manga * i / n), sc = proj(BL.X, blanco.base, zc);
+      drawCuerpoBuque(blanco.nombre, sc.x, BL.LEN * sc.k, sc.y, Math.min(1, 0.62 + 0.3 * i / n + haze * 0.3));
     }
     drawCascoDelBuque(blanco.nombre, s.x, len, s.y - hullH, uh, hullH, haze, { hoja: true });
   }

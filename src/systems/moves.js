@@ -652,7 +652,10 @@ export function movesSystem(dt, inp, act) {
     B.pitch = Math.max(-1, Math.min(1, B.pitch));
     if (B === plane && !E.mvMudo) {
       const salvo = (stats.dodges || 0) > (run.mvDodge0 || 0);
-      popup(W / 2, H - 30, tx(M.name) + (salvo ? ' · ' + T('esquivo') : ''), salvo ? '#7dff9a' : P.accent, salvo);
+      // (4/12, el autor: "las piruetas aparecen con texto verde abajo tapados por la UI… debe aparecer un cartel como los
+      // avisos de MOMENTUM, encima del piloto, con la pirueta que hicieron y un icono de avion"): ya no es un popup abajo;
+      // lo dibuja render/hud.js (drawPirueta), saliendo de atras de la placa del avion
+      run.pirueta = { txt: tx(M.name), salvo, t: run.t };
     }
   }
 }

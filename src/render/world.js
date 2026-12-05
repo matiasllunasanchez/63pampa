@@ -3782,6 +3782,17 @@ export function drawCascoDelBuque(nombre, cx, len, deckY, uh, hullH, haze, fx) {
   ctx.globalAlpha = 1;
 }
 
+/** EL CUERPO DEL BUQUE (4/12, render/blanco.js): solo la hoja, oscurecida en `dark`, sin la espuma — las capas de atras
+ *  que le dan espesor. Misma pose de cabeceo que drawCascoDelBuque, asi todas las capas se mueven juntas. */
+export function drawCuerpoBuque(nombre, cx, len, waterY, dark) {
+  const hoja = hojaBuque(nombre, 0);
+  if (!hoja) return false;
+  const sh = enemyArt.SHEETS[hoja];
+  const col = Math.min(sh.cols - 1, Math.round((Math.sin(run.t * 0.55) * 0.5 + 0.5) * (sh.cols - 1)));
+  enemyArt.drawFrame(ctx, hoja, col, 0, cx, { bottomY: waterY }, len, false, false, dark);
+  return true;
+}
+
 export function drawApproachBarge(objectiveDist, objectiveShip, fx, deProa, sinNombre) {
   const ph = momentum.phase(), PH = momentum.phases();
   if (objectiveDist <= 0 || ph >= PH.length) return;
