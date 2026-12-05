@@ -337,12 +337,12 @@ export function drawCorridaBar() {
 /** LA CINTA DE VIENTOS · DESTREZA: los aros pasados, y los puntos (con la racha si hay). */
 export function drawArosBar(a) {
   // (4/12: PAZ tambien suma — tiempo, km, roces… —: sin aros, el rotulo son los km volados)
-  // (5/12, el autor: "arriba contar aros con icono de aros"): en DESTREZA, el aro chiquito y cuantos van
-  const des = a.destreza !== false;
-  const rot = des ? String(a.pasados) : T('hud_vientosKm', { n: a.km.toFixed(1) });
-  cinta({ rot, rotAro: des ? RADAR_VERDE.cerca : null, icono: 'avion',
+  // (5/12, el autor: "en destreza haya un contador de aros… y la racha actual mas caracteristica con quiza un X sin el aro…
+  // en la esquina superior izquierda todos los indicadores estos y el puntaje"): DESTREZA deja la cinta del medio y arma
+  // su propio panel arriba a la izquierda (drawPanelAros); la radio, sin cinta, cuelga como en LAS ISLAS
+  if (a.destreza !== false) { drawPanelAros(a); return; }
+  cinta({ rot: T('hud_vientosKm', { n: a.km.toFixed(1) }), icono: 'avion',
     a: String(Math.floor(a.score)), uni: T('hud_pts'), uniCol: P.dim, boost: run.boost });
-  if (des) drawRachaAros(a.racha || 0);
 }
 
 /** Un aro chiquito (el icono de los aros de DESTREZA): el tubo con su luz. */
@@ -355,28 +355,52 @@ function aroIcono(cx, cy, r, col) {
   ctx.restore();
 }
 
-/** LA RACHA DE AROS (5/12, el autor: "el x1 x2 x3 que aparezcan desde la izquierda, un dibujito del arito y un x ALGO"): una
- *  placa que entra deslizandose desde el borde izquierdo con el aro y la racha (x1, x2… verde; desde el 6to, x6, x7… en
- *  oro). Late cada vez que sube; al errar (o morir) se va por donde vino con el numero que tenia. */
-const RACHA_UI = { x: -60, n: 0, ver: 0, pulso: 0, t: 0 };
-function drawRachaAros(racha) {
+/** EL PANEL DE DESTREZA (5/12), arriba a la izquierda: a la izquierda los PUNTOS (grandes) y debajo el aro chiquito con
+ *  cuantos van; a la derecha LA RACHA, un "xN" grande sin aro — verde los primeros AROS.VERDES, oro desde el multiplicador
+ *  (x6, x7…). Late cada vez que sube; al errar (o morir) el numero que se tenia se pone rojo y se apaga hasta "x0". */
+const RACHA_UI = { n: 0, pulso: 0, corte: 0, perdida: 0, t: 0 };
+function drawPanelAros(a) {
   const R = RACHA_UI, now = performance.now() / 1000, dt = Math.min(0.1, Math.max(0, now - (R.t || now))); R.t = now;
-  if (racha > 0) { if (racha !== R.n) R.pulso = 1; R.n = racha; }
-  const meta = racha > 0 ? MARGEN : -60;
-  R.x += (meta - R.x) * Math.min(1, dt * 10);
-  R.pulso = Math.max(0, R.pulso - dt * 3.5);
-  if (R.x < -55 || !R.n) return;
-  const oro = R.n > AROS.VERDES, col = oro ? ARO_DORADO.tubo : RADAR_VERDE.cerca;
-  const txt = 'x' + R.n;
-  ctx.font = 'bold 8px monospace';
-  const w = 18 + Math.round(ctx.measureText(txt).width) + 4, h = 15, y = Math.round(H * 0.36), x = Math.round(R.x);
+  const racha = a.racha || 0;
+  if (racha > R.n) R.pulso = 1;
+  else if (racha < R.n && R.n > 0) { R.corte = 1; R.perdida = R.n; }
+  R.n = racha;
+  R.pulso = Math.max(0, R.pulso - dt * 3.5); R.corte = Math.max(0, R.corte - dt * 1.4);
+  const oro = racha > AROS.VERDES, col = racha === 0 ? P.dim : oro ? ARO_DORADO.tubo : RADAR_VERDE.cerca;
+  const pts = String(Math.floor(a.score)), cuenta = String(a.pasados || 0);
+  const xN = R.corte > 0 && racha === 0 ? 'x' + R.perdida : 'x' + racha;
+  ctx.font = 'bold 9px monospace';
+  const ptsW = Math.round(ctx.measureText(pts).width);
+  ctx.font = F_ROT;
+  const uniW = Math.round(ctx.measureText(T('hud_pts')).width);
+  ctx.font = 'bold 6px monospace';
+  const cuentaW = 10 + Math.round(ctx.measureText(cuenta).width);
+  ctx.font = 'bold 15px monospace';
+  const xW = Math.max(Math.round(ctx.measureText('x00').width), Math.round(ctx.measureText(xN).width));
+  const izq = Math.max(ptsW + 2 + uniW, cuentaW), x = MARGEN, y = MARGEN, h = 24;
+  const w = 5 + izq + 6 + 1 + 5 + xW + 5;
   plate(x, y, w, h);
   if (oro) bordePlaca(x, y, w, h, ARO_DORADO.tubo);
-  const k = 1 + R.pulso * 0.45;
-  aroIcono(x + 9, y + 7, 4.2 * k, col);
-  ctx.fillStyle = col; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-  ctx.fillText(txt, x + 17, y + 8);
-  ctx.textBaseline = 'alphabetic';
+  // los puntos
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.font = 'bold 9px monospace'; ctx.fillStyle = P.ink; ctx.fillText(pts, x + 5, y + 11);
+  ctx.font = F_ROT; ctx.fillStyle = P.dim; ctx.fillText(T('hud_pts'), x + 5 + ptsW + 2, y + 11);
+  // los aros: el icono y cuantos van
+  aroIcono(x + 8, y + 17, 2.6, RADAR_VERDE.cerca);
+  ctx.font = 'bold 6px monospace'; ctx.fillStyle = P.ink; ctx.fillText(cuenta, x + 15, y + 20);
+  // el filete que separa, y la racha
+  const sx = x + 5 + izq + 6;
+  ctx.fillStyle = '#2e3c45'; ctx.fillRect(sx, y + 3, 1, h - 6);
+  const cx = sx + 1 + 5 + xW / 2, cy = y + h / 2 + 1, k = 1 + R.pulso * 0.35;
+  ctx.save();
+  ctx.translate(cx, cy); ctx.scale(k, k);
+  if (R.corte > 0 && racha === 0) ctx.translate((Math.random() - 0.5) * 2 * R.corte, 0);
+  ctx.font = 'bold 15px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#06140a'; ctx.fillText(xN, 1, 1);
+  ctx.fillStyle = R.corte > 0 && racha === 0 ? `rgba(234,58,46,${0.35 + 0.65 * R.corte})` : col;
+  ctx.fillText(xN, 0, 0);
+  ctx.restore();
+  ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
 }
 
 // colores de la bandera argentina, para el conteo del despegue
