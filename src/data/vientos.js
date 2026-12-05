@@ -104,5 +104,17 @@ export const PUNTOS_VIENTOS = { TIEMPO: 5, KM: 100, RASANTE: 12, RAS_ALTO: 6, PI
 
 export const AROS = { R: 4.5, X: 26, SERIE: [5, 8], CADA: [150, 190], RESPIRO: [600, 900], PRIMERO: 500,
   ONDA_X: [6, 14], ONDA_Y: [1.5, 3.5], ALTO: [6, 10], PASO: [0.5, 0.8], PTS: 100, VERDES: 5 };
+// LOS TRES TIPOS (5/12, el autor: "que haya circulos de 3 tipos, DISPARABLES, ATRAVESABLES y AMBOS, en general por ahora
+// pongamos la mayoria de ambos"; y como se ven: "el disparable que sea una mira, que tenga la forma de una mira ademas de
+// color rojo; y los atravesables que sean amarillos y tengan el sol caracteristico argentino"; AMBOS, mitad y mitad; en los
+// multiplicadores las Malvinas en vez del sol). TIPOS: la chance de cada uno al sembrar. Un DISPARABLE se cobra pegandole
+// con el cañon antes de que llegue; atravesarlo (o dejarlo pasar) es errarlo. ARO_COL: los colores de cada tipo.
+//   TIRO_Z    hasta cuantos metros adelante del avion vale el tiro (mas lejos, la bala ni lo ve)
+export const ARO_TIPOS = { ambos: 0.6, pasa: 0.2, tiro: 0.2 };
+export const ARO_TIRO = { TIRO_Z: 260 };
+export const ARO_COL = {
+  pasa: { tubo: '#ffd23a', luz: '#fff3b0', velo: '#ffe070', sombra: '#3a2500', sol: '#f6b40e', solOsc: '#8a5a00' },
+  tiro: { tubo: '#ea3a2e', luz: '#ffa08f', velo: '#ff5a4a', sombra: '#2a0604' },
+};
 // el oro de los aros multiplicadores (systems/aros.js, render/world.js `dibujarAro`)
 export const ARO_DORADO = { tubo: '#ffcc33', luz: '#fff1b0', velo: '#ffd860', canto: 'rgba(40,24,0,0.85)', sombra: '#3a2500' };

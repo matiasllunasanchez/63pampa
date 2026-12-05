@@ -114,8 +114,29 @@ test('aros de DESTREZA: 5 verdes de 100, el 6to x6, el 7mo x7; errar vuelve al p
     const z = aros.visibles()[0].z; run.dist = d0; aros.visibles().length = 0;
     assert.ok(Math.abs(z - 40) < 1e-6, `el aro no quedo anclado al mundo (z ${z}, tenia que ser 40)`);
   }
+  // LOS TRES TIPOS (5/12): el DISPARABLE atravesado es errado y baleado se cobra; el ATRAVESABLE no se cobra a balazos
+  {
+    const { bullets } = await import('../src/core/world.js');
+    const racha0 = () => aros.estado().racha;
+    aros.reset();
+    aros.visibles().push({ tipo: 'tiro', type: 'aro', x: plane.x, y: plane.y, g: 0, z: PZ - 0.01, r: 4.5, paso: null, t: 0 });
+    aros.step(1e-4, false, PZ);
+    assert.equal(aros.estado().pasados, 0, 'el disparable atravesado se cobro');
+    aros.visibles().length = 0;
+    const balazo = tipo => {
+      aros.visibles().push({ tipo, type: 'aro', x: 3, y: 9, g: 0, z: 80, r: 4.5, paso: null, t: 0 });
+      bullets.length = 0; bullets.push({ x: 3.5, y: 9.2, z: 80, path: false });
+      const p0 = aros.estado().pts; aros.step(1e-4, false, PZ); aros.visibles().length = 0; bullets.length = 0;
+      return aros.estado().pts - p0;
+    };
+    assert.equal(balazo('tiro'), 100, 'el disparable baleado no se cobro');
+    assert.equal(balazo('ambos'), 100, 'el AMBOS baleado no se cobro');
+    assert.equal(balazo('pasa'), 0, 'el atravesable se cobro a balazos');
+    assert.equal(racha0(), 2);
+    aros.reset();
+  }
   // MORIR: cierra la partida con lo juntado (y la racha queda cortada)
-  for (let i = 0; i < 4; i++) aro(true);   // (con el de recien, 5 verdes)
+  for (let i = 0; i < 5; i++) aro(true);   // (de cero: 5 seguidos)
   assert.equal(viene(), 6, 'la segunda vuelta: el 6to no viene dorado x6');
   w.__morir('death_aa');
   assert.equal(JSON.parse(w.__aros()).racha, 0, 'morir no corto la racha');

@@ -33,7 +33,7 @@ import { tierraH, tierraPend, hayRelieve, pedreroAt, turbalAt, ruido } from '../
 import { geoActiva, sueloEn, orillaS, ladoEn, playaCerca, playaClase, alturaSuelo, escalaRelieve, bajioFila, bajioEn,
   esTierraEn, geo, geoExterna } from '../core/geografia.js';
 import { P, LAND, CLAND, SKY_ASTRO, RADAR_VERDE } from '../data/palette.js';
-import { ARO_DORADO } from '../data/vientos.js';   // (5/12: los aros multiplicadores de DESTREZA)
+import { ARO_COL } from '../data/vientos.js';   // (5/12: los aros de DESTREZA — tipos y colores)
 import { CHUNK_LIFE, ONDA_T, ONDA_R, EYEC_ASIENTO_T } from '../data/despiece.js';
 import { drawParte, yawDe, colorDe } from './partes.js';
 import { OLA_GIGANTE, ALA_PX } from '../data/tuning.js';
@@ -2411,19 +2411,84 @@ function firuletesViento(o, oy, k) {
  *    · la SOMBRA en el agua o el suelo, y un hilo punteado hasta ella: se lee la altura y si vas alineado;
  *    · el AVISO: al acercarse, si venis adentro el borde se prende en verde claro.
  *  El que pasaste ESTALLA hacia la camara (se agranda y se va, con las chispas de systems/aros.js); el errado se apaga. */
-// LOS DORADOS (5/12, data/vientos.js AROS.VERDES): el aro multiplicador es amarillo, con la silueta de las Malvinas
-// adentro y el multiplicador ("x6", "x7"…) abajo, adentro. La silueta es la misma del recuento (assets/ui/malvinas.webp), teñida de oro una vez al cargar.
-const MALV = { img: new Image(), oro: null };
+// LOS AROS DE DESTREZA (systems/aros.js). TRES TIPOS (5/12, el autor: "el disparable que sea una mira, que tenga la forma de
+// una mira ademas de color rojo; y los atravesables que sean amarillos y tengan el sol caracteristico argentino"; AMBOS,
+// mitad y mitad):
+//   PASA   amarillo, con el Sol de Mayo adentro
+//   TIRO   rojo, con forma de MIRA: las cuatro marcas que cruzan el aro y el punto del medio
+//   AMBOS  la mitad izquierda amarilla con medio sol y la derecha roja con media mira
+// LOS MULTIPLICADORES (x6 en adelante): en el centro las Malvinas (del color del tipo) en vez del sol o del punto, y el "xN"
+// abajo, adentro del aro (el autor: "el x5 va abajo de las malvinas dentro del aro"). La silueta es la del recuento
+// (assets/ui/malvinas.webp), teñida una vez al cargar.
+const MALV = { img: new Image(), pasa: null, tiro: null };
 MALV.img.onload = () => {
-  const c = document.createElement('canvas'); c.width = MALV.img.naturalWidth; c.height = MALV.img.naturalHeight;
-  const x = c.getContext('2d'); x.drawImage(MALV.img, 0, 0);
-  x.globalCompositeOperation = 'source-in'; x.fillStyle = ARO_DORADO.tubo; x.fillRect(0, 0, c.width, c.height);
-  MALV.oro = c;
+  const tinta = col => {
+    const c = document.createElement('canvas'); c.width = MALV.img.naturalWidth; c.height = MALV.img.naturalHeight;
+    const x = c.getContext('2d'); x.drawImage(MALV.img, 0, 0);
+    x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, c.width, c.height);
+    return c;
+  };
+  MALV.pasa = tinta(ARO_COL.pasa.tubo); MALV.tiro = tinta(ARO_COL.tiro.tubo);
 };
 MALV.img.src = '../assets/ui/malvinas.webp';
+
+/** EL SOL DE MAYO: el disco con su cara apenas marcada y los 32 rayos, rectos y flamigeros alternados (a este tamaño, los
+ *  flamigeros son una S corta). `R` es el radio del disco. */
+function solDeMayo(cx, cy, R, a) {
+  const C = ARO_COL.pasa;
+  ctx.globalAlpha = a;
+  ctx.strokeStyle = C.sol; ctx.lineWidth = Math.max(1, R * 0.16);
+  const n = R > 4 ? 32 : 16;
+  for (let i = 0; i < n; i++) {
+    const t = i / n * Math.PI * 2, recto = i % 2 === 0, L = R * (recto ? 1.9 : 1.6);
+    const ux = Math.cos(t), uy = Math.sin(t), r0 = R * 1.08;
+    ctx.beginPath(); ctx.moveTo(cx + ux * r0, cy + uy * r0);
+    if (recto || R < 3) ctx.lineTo(cx + ux * L, cy + uy * L);
+    else { const m = (r0 + L) / 2, w = R * 0.18; ctx.quadraticCurveTo(cx + ux * m - uy * w, cy + uy * m + ux * w, cx + ux * L, cy + uy * L); }
+    ctx.stroke();
+  }
+  ctx.fillStyle = C.sol; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill();
+  if (R >= 3) {   // la cara: los ojos y la boca, apenas
+    ctx.fillStyle = C.solOsc; ctx.globalAlpha = a * 0.7;
+    const e = Math.max(1, R * 0.16);
+    ctx.fillRect(cx - R * 0.38, cy - R * 0.2, e, e); ctx.fillRect(cx + R * 0.38 - e, cy - R * 0.2, e, e);
+    ctx.fillRect(cx - R * 0.25, cy + R * 0.35, R * 0.5, Math.max(1, R * 0.1));
+  }
+  ctx.globalAlpha = a;
+}
+/** LA MIRA: las cuatro marcas que cruzan el aro (de adentro hacia afuera) y el punto del medio (o, con `sinPunto`, nada:
+ *  en los multiplicadores el medio lo ocupan las Malvinas). */
+function miraAro(cx, cy, rx, ry, tubo, a, sinPunto) {
+  const C = ARO_COL.tiro;
+  ctx.globalAlpha = a; ctx.strokeStyle = C.tubo; ctx.lineWidth = Math.max(1, tubo * 0.8);
+  const i0 = 0.55, i1 = 1.3;
+  ctx.beginPath();
+  ctx.moveTo(cx - rx * i1, cy); ctx.lineTo(cx - rx * i0, cy); ctx.moveTo(cx + rx * i0, cy); ctx.lineTo(cx + rx * i1, cy);
+  ctx.moveTo(cx, cy - ry * i1); ctx.lineTo(cx, cy - ry * i0); ctx.moveTo(cx, cy + ry * i0); ctx.lineTo(cx, cy + ry * i1);
+  ctx.stroke();
+  if (!sinPunto) { ctx.fillStyle = C.tubo; ctx.beginPath(); ctx.arc(cx, cy, Math.max(1, tubo * 0.9), 0, Math.PI * 2); ctx.fill(); }
+}
+/** Un medio (o el entero) de un aro: el canto oscuro, el cuerpo, la luz arriba y la sombra abajo, entre los angulos a0 y a1. */
+function tuboAro(cx, cy, rx, ry, tubo, a, C, prendido, a0, a1) {
+  ctx.globalAlpha = a;
+  ctx.lineWidth = tubo + 2; ctx.strokeStyle = 'rgba(4,8,4,0.85)';
+  ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, a0, a1); ctx.stroke();
+  ctx.lineWidth = tubo; ctx.strokeStyle = prendido ? C.velo : C.tubo;
+  ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, a0, a1); ctx.stroke();
+  if (tubo >= 2) {
+    ctx.lineWidth = Math.max(1, tubo * 0.35);
+    ctx.strokeStyle = C.luz; ctx.globalAlpha = a * 0.8;
+    ctx.beginPath(); ctx.ellipse(cx, cy - tubo * 0.2, rx, ry, 0, Math.max(a0, Math.PI * 1.08), Math.min(a1 < a0 ? a1 + Math.PI * 2 : a1, Math.PI * 1.92)); ctx.stroke();
+    ctx.strokeStyle = C.sombra; ctx.globalAlpha = a * 0.45;
+    ctx.beginPath(); ctx.ellipse(cx, cy + tubo * 0.2, rx, ry, 0, Math.max(a0, Math.PI * 0.1), Math.min(a1, Math.PI * 0.9)); ctx.stroke();
+  }
+}
+/** El recorte a una mitad de la pantalla alrededor de `cx` (izquierda o derecha), para los AMBOS. */
+function mitad(cx, izq) { ctx.beginPath(); if (izq) ctx.rect(-9999, -9999, cx + 9999, 29999); else ctx.rect(cx, -9999, 9999, 29999); ctx.clip(); }
+
 function dibujarAro(o) {
-  const oro = !!o.mult;
-  const V = oro ? { cerca: ARO_DORADO.velo, onda: ARO_DORADO.tubo, punta: ARO_DORADO.luz, aro: ARO_DORADO.luz, lejos: ARO_DORADO.tubo } : RADAR_VERDE;
+  const tipo = o.tipo || 'pasa', CP = ARO_COL.pasa, CT = ARO_COL.tiro;
+  const C = tipo === 'tiro' ? CT : CP;
   const c = proj(o.x, o.y, o.z), k = c.k;
   const si = o.paso === 'si', no = o.paso === 'no';
   const a = si ? Math.max(0, 1 - o.t * 3.2) : no ? Math.max(0, 0.5 - o.t) : 1;
@@ -2440,40 +2505,39 @@ function dibujarAro(o) {
     const sry = Math.max(0.8, Math.abs(d1.y - d2.y) / 2);
     ctx.globalAlpha = a * 0.28; ctx.fillStyle = '#06140a';
     ctx.beginPath(); ctx.ellipse(sc.x, sc.y, rx, sry, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.globalAlpha = a * 0.3; ctx.strokeStyle = V.lejos; ctx.lineWidth = 1; ctx.setLineDash([2, 3]);
+    ctx.globalAlpha = a * 0.3; ctx.strokeStyle = C.tubo; ctx.lineWidth = 1; ctx.setLineDash([2, 3]);
     ctx.beginPath(); ctx.moveTo(c.x, c.y + ry); ctx.lineTo(sc.x, sc.y); ctx.stroke(); ctx.setLineDash([]);
   }
-  // el velo
-  ctx.globalAlpha = a * (si ? 0.18 : 0.13); ctx.fillStyle = V.cerca;
-  ctx.beginPath(); ctx.ellipse(c.x, c.y, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
-  // el tubo: canto oscuro, cuerpo, luz arriba y sombra abajo
   const prendido = si || (o.alin && o.z < 140);
-  ctx.globalAlpha = a;
-  ctx.lineWidth = tubo + 2; ctx.strokeStyle = 'rgba(4,16,8,0.85)';
-  ctx.beginPath(); ctx.ellipse(c.x, c.y, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
-  ctx.lineWidth = tubo; ctx.strokeStyle = prendido ? V.cerca : V.onda;
-  ctx.beginPath(); ctx.ellipse(c.x, c.y, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
-  if (tubo >= 2) {
-    ctx.lineWidth = Math.max(1, tubo * 0.35);
-    ctx.strokeStyle = prendido ? V.punta : V.aro; ctx.globalAlpha = a * 0.8;
-    ctx.beginPath(); ctx.ellipse(c.x, c.y - tubo * 0.2, rx, ry, 0, Math.PI * 1.08, Math.PI * 1.92); ctx.stroke();
-    ctx.strokeStyle = oro ? ARO_DORADO.sombra : '#06140a'; ctx.globalAlpha = a * 0.45;
-    ctx.beginPath(); ctx.ellipse(c.x, c.y + tubo * 0.2, rx, ry, 0, Math.PI * 0.1, Math.PI * 0.9); ctx.stroke();
-  }
-  // LAS MALVINAS adentro y el multiplicador abajo (mientras viene, y un instante al pasarlo)
-  if (oro && !no) {
-    if (MALV.oro) {
-      // (5/12, el autor: "el x5 va abajo de las malvinas dentro del aro"): las islas un poco arriba del centro y el
-      // multiplicador debajo, los dos adentro
-      const iw = MALV.oro.width, ih = MALV.oro.height, sc = Math.min(rx * 1.05 / iw, ry * 0.8 / ih);
-      ctx.globalAlpha = a * (prendido ? 0.95 : 0.8);
-      ctx.drawImage(MALV.oro, c.x - iw * sc / 2, c.y - ry * 0.22 - ih * sc / 2, iw * sc, ih * sc);
-    }
+  const mult = !!o.mult;
+  // EL MEDIO: el sol (o las Malvinas) del lado amarillo, la mira del rojo
+  const medio = (col, img) => {
+    if (mult && img) {
+      const iw = img.width, ih = img.height, sc = Math.min(rx * 1.05 / iw, ry * 0.8 / ih);
+      ctx.globalAlpha = a * (prendido ? 0.95 : 0.85);
+      ctx.drawImage(img, c.x - iw * sc / 2, c.y - ry * 0.22 - ih * sc / 2, iw * sc, ih * sc);
+    } else if (col === 'pasa') solDeMayo(c.x, c.y, Math.min(rx, ry) * 0.3, a);
+  };
+  const lado = (t, izq) => {
+    const Cx = t === 'tiro' ? CT : CP;
+    ctx.save();
+    if (izq !== undefined) mitad(c.x, izq);
+    ctx.globalAlpha = a * (si ? 0.18 : 0.12); ctx.fillStyle = Cx.velo;   // el velo
+    ctx.beginPath(); ctx.ellipse(c.x, c.y, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+    tuboAro(c.x, c.y, rx, ry, tubo, a, Cx, prendido, 0, Math.PI * 2);
+    if (t === 'tiro') { miraAro(c.x, c.y, rx, ry, tubo, a, mult); if (mult) medio('tiro', MALV.tiro); }
+    else medio('pasa', MALV.pasa);
+    ctx.restore();
+  };
+  if (tipo === 'ambos') { lado('pasa', true); lado('tiro', false); }
+  else lado(tipo);
+  // EL MULTIPLICADOR, abajo de las Malvinas y adentro del aro
+  if (mult && !no) {
     const fs = Math.max(5, Math.min(14, Math.round(ry * 0.36)));
     ctx.font = 'bold ' + fs + 'px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
     const ty = c.y + ry * 0.3;
-    ctx.globalAlpha = a; ctx.fillStyle = '#1a1000'; ctx.fillText('x' + o.mult, c.x + 1, ty + 1);
-    ctx.fillStyle = ARO_DORADO.tubo; ctx.fillText('x' + o.mult, c.x, ty);
+    ctx.globalAlpha = a; ctx.fillStyle = '#140800'; ctx.fillText('x' + o.mult, c.x + 1, ty + 1);
+    ctx.fillStyle = tipo === 'tiro' ? CT.luz : CP.tubo; ctx.fillText('x' + o.mult, c.x, ty);
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   }
   ctx.restore();

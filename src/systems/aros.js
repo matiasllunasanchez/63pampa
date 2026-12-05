@@ -10,11 +10,11 @@ import { plane } from '../core/state.js';
 import { esTierraEn, alturaSuelo, islaEn } from '../core/geografia.js';
 import { barreraCerca, carrilSeguro } from '../core/zigzag.js';
 import { proj, popup } from '../core/fx.js';
-import { obstacles, parts } from '../core/world.js';
+import { obstacles, parts, bullets } from '../core/world.js';
 import { hitbox } from '../core/hitbox.js';
 // lo que se planta en la tierra de VIENTOS (systems/spawn.js siembraTierra) y el aro tiene que esquivar
 const CHOCAN = ['poles', 'tower', 'bldg', 'depot', 'cliff', 'tree'];
-import { AROS, ARO_DORADO } from '../data/vientos.js';
+import { AROS, ARO_DORADO, ARO_TIPOS, ARO_TIRO } from '../data/vientos.js';
 const DORADO = ARO_DORADO.tubo;
 import { SPAWN_Z, ZZ_PARED_TALUD } from '../data/tuning.js';
 import { RADAR_VERDE } from '../data/palette.js';
@@ -86,18 +86,43 @@ function lugar() {
   return { x, y, piso };
 }
 
+/** EL TIPO del aro nuevo (data/vientos.js ARO_TIPOS): 'ambos', 'pasa' (atravesable) o 'tiro' (disparable). */
+let tipoFijo = null;
+/** (sonda, game.js `__aroTipo`) todos los aros nuevos de un tipo; null vuelve al sorteo */
+export const fijarTipo = t => { tipoFijo = t || null; };
+function sortearTipo() {
+  if (tipoFijo) return tipoFijo;
+  let u = Math.random();
+  for (const [t, p] of Object.entries(ARO_TIPOS)) { if (u < p) return t; u -= p; }
+  return 'ambos';
+}
 function sembrar() {
   const c = lugar();
   if (!c) return false;
-  aros.push({ type: 'aro', x: c.x, y: c.y, g: c.piso, z: SPAWN_Z, wz: run.dist + SPAWN_Z, r: AROS.R, paso: null, t: 0, alin: false });
+  aros.push({ tipo: sortearTipo(), type: 'aro', x: c.x, y: c.y, g: c.piso, z: SPAWN_Z, wz: run.dist + SPAWN_Z, r: AROS.R, paso: null, t: 0, alin: false });
   return true;
+}
+
+/** El aro se cobra (pasado o baleado): sube la racha y paga lo que dice `ptsAro`. */
+function cobrar(o, PZ, tiro) {
+  racha++; pasados++;
+  const m = multAro(racha), pts = ptsAro(racha);
+  run.score += pts; ptsAros += pts;
+  o.paso = 'si'; o.mult = m; o.baleado = tiro;
+  if (m) { dorados++; multMax = Math.max(multMax, m); }
+  const s = proj(o.x, o.y + o.r, Math.max(PZ, o.z));
+  popup(s.x, s.y, '+' + pts + (m ? '  x' + m : ''), m ? DORADO : tiro ? '#ff8a7a' : RADAR_VERDE.cerca);
+  estallido(o, Math.max(PZ, o.z));
+  if (m) aroSonidoMult(m); else aroSonido(racha);
+  numerar();
 }
 
 /** EL ESTALLIDO al pasar (4/12, "el efecto cuando paso por ellos no esta bueno"): chispas verdes que salen del aro para
  *  afuera, hacia los bordes de la pantalla — se lo atraviesa y se abre alrededor tuyo. */
 function estallido(o, PZ) {
   const c = proj(o.x, o.y, PZ), r = o.r * c.k;
-  const V = RADAR_VERDE, cols = o.mult ? [DORADO, '#ffe9a8', '#ffb43a', '#fff6d8'] : [V.punta, V.eje, V.cerca, '#e8fff0'];
+  // (los colores del tipo: rojo si se lo bajo a balazos o es de tiro, amarillo si se lo atraveso)
+  const cols = o.baleado || o.tipo === 'tiro' ? ['#ea3a2e', '#ffa08f', '#ff6a3a', '#fff0e8'] : [DORADO, '#ffe9a8', '#ffb43a', '#fff6d8'];
   for (let i = 0; i < 26; i++) {
     const a = (i / 26) * Math.PI * 2 + Math.random() * 0.2, v = 140 + Math.random() * 160;
     parts.push({ x: c.x + Math.cos(a) * r * 0.9, y: c.y + Math.sin(a) * r * 0.9, vx: Math.cos(a) * v, vy: Math.sin(a) * v,
@@ -116,24 +141,25 @@ export function step(dt, siembra, PZ) {
     }
   }
   anclar();
+  // EL TIRO (5/12): una bala propia que cruza el plano de un aro DISPARABLE (o AMBOS) adentro del circulo lo cobra, todavia
+  // adelante del avion. La bala se gasta ahi.
+  for (const o of aros) {
+    if (o.paso || o.tipo === 'pasa' || o.z <= PZ || o.z > PZ + ARO_TIRO.TIRO_Z) continue;
+    for (const b of bullets) {
+      if (b.z > 900 || Math.abs(b.z - o.z) > 6) continue;
+      if (Math.hypot(b.x - o.x, b.y - o.y) < o.r) { b.z = 999; cobrar(o, PZ, true); break; }
+    }
+  }
   for (const o of aros) {
     if (o.paso) { o.t += dt; continue; }
     const d = Math.hypot(plane.x - o.x, plane.y - o.y);
     // ¿VENGO BIEN? (4/12, "cuando esta cerca no se si estoy llegando sobre el o no"): el aro lo dice al acercarse
-    o.alin = d < o.r * 0.85;
+    o.alin = o.tipo !== 'tiro' && d < o.r * 0.85;
     if (o.z > PZ) continue;
-    // EL CRUCE: a la profundidad del avion, el centro del avion adentro del circulo
-    if (d < o.r) {
-      racha++; pasados++;
-      const m = multAro(racha), pts = ptsAro(racha);
-      run.score += pts; ptsAros += pts;
-      o.paso = 'si'; o.mult = m;
-      if (m) { dorados++; multMax = Math.max(multMax, m); }
-      const s = proj(o.x, o.y + o.r, PZ);
-      popup(s.x, s.y, '+' + pts + (m ? '  x' + m : ''), m ? DORADO : RADAR_VERDE.cerca);
-      estallido(o, PZ);
-      if (m) aroSonidoMult(m); else aroSonido(racha);
-    } else {
+    // EL CRUCE: a la profundidad del avion, el centro del avion adentro del circulo — salvo el DISPARABLE, que atravesado
+    // (o dejado pasar sin tirarle) cuenta como errado
+    if (d < o.r && o.tipo !== 'tiro') cobrar(o, PZ, false);
+    else {
       if (racha > 1) aroSonido(0);
       racha = 0; o.paso = 'no';
     }

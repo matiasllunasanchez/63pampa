@@ -11010,6 +11010,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     if (typeof window !== 'undefined') window.__escSin = v => { escoltaSinAmenazas = v !== 0; return escoltaSinAmenazas; };
     // sonda: donde va el tutorial (el fixture la lee para saber que hacer)
     // SONDA (21/11): abrir una etapa del tutorial (0..), como desde el menu
+    if (typeof window !== 'undefined') window.__tutFin = () => { tutFelicitar(); return S.state; };   // (5/12: la pantalla del final de etapa, para las sondas)
     if (typeof window !== 'undefined') window.__tutorial = (k, desde, hundio) => { abrirTutorial(k | 0, desde | 0, !!hundio); return S.state; };   // (desde: el paso, 27/11)
     if (typeof window !== 'undefined') window.__tutdbg = () => JSON.stringify(Object.assign({ st: S.state, dlg: dlgPausa,
       alt: +plane.y.toFixed(1), x: +plane.x.toFixed(1), pasados: tutPasados, rotos: tutRotos, over: !!run.overheat,
@@ -11089,6 +11090,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     if (typeof window !== 'undefined') window.__beeps0 = () => { cuentaBeeps = 0; };
     if (typeof window !== 'undefined') window.__rapido = id => { for (const sm of ['quick', 'vientos']) { subMenu = sm; const i = quickRows().findIndex(r => r.id === id); if (i >= 0) { quickSel = i; quickConfirm(); return S.state; } } subMenu = 'quick'; return null; };
     // __aros(): los aros, la racha y el puntaje · __aroGuia(): clava el avion (via __czalto) en el centro del proximo aro sin pasar
+    if (typeof window !== 'undefined') window.__aroTipo = t => { arosSys.fijarTipo(t); return t || null; };   // (QUITAR) los aros nuevos de un solo tipo
     if (typeof window !== 'undefined') window.__aros = () => JSON.stringify({ on: arosOn(), modo: vientosModo, score: Math.round(run.score || 0), ...arosSys.estado(), sub: subMenu });
     if (typeof window !== 'undefined') window.__arosLista = () => arosSys.visibles().map(o => { if (!o.id) o.id = Math.random().toString(36).slice(2, 7); return { id: o.id, x: +o.x.toFixed(1), y: +o.y.toFixed(1), wz: Math.round(run.dist + o.z), tierra: esTierraEn(o.x, run.dist + o.z), piso: +alturaSuelo(o.x, run.dist + o.z).toFixed(1), cerca: obstacles.filter(b => (b.type === 'cliff' || b.type === 'tree') && Math.abs(b.z - o.z) < 15).map(b => b.type[0] + Math.round(b.x)).join(' ') }; });
     if (typeof window !== 'undefined') window.__aroGuia = (dx = 0) => { const o = arosSys.visibles().filter(a => !a.paso && a.z > 0).sort((a, b) => a.z - b.z)[0]; if (!o) return null; czAlto = o.y; czAltoX = o.x + dx; return JSON.stringify({ x: +o.x.toFixed(1), y: +o.y.toFixed(1), z: Math.round(o.z) }); };
