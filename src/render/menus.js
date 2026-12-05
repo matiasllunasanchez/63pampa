@@ -7,6 +7,7 @@ import { DEV } from '../core/dev.js';
 import { ctx, U, DW as W, DH as H, W as NW, H as NH, px, panel, titleFont, menuFont, descFont, labelFont, uiFont, wrapText, FONT_OTHERS, filaFont, rotuloChicoFont } from './ctx.js';
 import { drawMira } from './miras.js';
 import { P } from '../data/palette.js';
+import { ARO_COL } from '../data/vientos.js';
 import { PLANES, UNIDADES } from '../data/planes.js';
 import { T, getLang, tx } from '../core/i18n.js';
 import { tx as txDato } from '../core/i18n.js';   // (el ingles de las cartas y del album: ver txCarta)
@@ -1208,6 +1209,9 @@ function quickText(r) {
   if (r.id === 'vientos') return { name: T('modeVientos'), desc: T('modeVientosDesc') };
   if (r.id === 'vientos_paz') return { name: T('vientosPaz'), desc: T('vientosPazDesc') };
   if (r.id === 'vientos_destreza') return { name: T('vientosDestreza'), desc: T('vientosDestrezaDesc') };
+  if (r.id === 'destreza_pasa') return { name: T('destrezaPasa'), desc: T('destrezaPasaDesc') };
+  if (r.id === 'destreza_tiro') return { name: T('destrezaTiro'), desc: T('destrezaTiroDesc') };
+  if (r.id === 'destreza_ambas') return { name: T('destrezaAmbas'), desc: T('destrezaAmbasDesc') };
   if (r.id === 'arena') return { name: T('modeArena'), desc: T('modeArenaDesc') };
   // las cuatro del MODO DEV: los mismos rotulos que tenian en el menu principal
   if (r.id === 'pruebas') return { name: T('modePruebas'), desc: T('modePruebasDesc') };
@@ -1224,6 +1228,38 @@ function quickText(r) {
 // sus filas llevan encabezados de seccion y ahi el aire hace falta.
 export const QUICK_ROWS = { y0: 92, rh: 36, headH: 20 };   // 36: aire entre resaltes (13/10)
 export function drawQuickMenu(w) { drawRowMenu(w, w.titulo || (w.dev ? 'devTitle' : 'quickTitle'), quickText, QUICK_ROWS); }
+
+/** LA PREGUNTA DE DESTREZA (5/12, el autor: "solo atravesar, solo disparos o ambas… y ahi agregamos la explicacion de que
+ *  hacer"): las tres filas de JUEGO RAPIDO y, abajo, la leyenda de los colores — el aro amarillo con el sol se atraviesa,
+ *  el rojo con la mira se baja a balazos, el de mitad y mitad, como quieras. La eleccion marcada prende su aro. */
+export function drawDestrezaMenu(w) {
+  drawRowMenu(w, w.titulo, quickText, QUICK_ROWS);
+  const id = (w.rows[w.sel] || {}).id;
+  const items = [['pasa', 'destrezaLeyPasa'], ['tiro', 'destrezaLeyTiro'], ['ambos', 'destrezaLeyAmbos']];
+  const y = NH - 34, paso = 120, x0 = NW / 2 - paso;
+  ctx.save();
+  ctx.textAlign = 'center'; ctx.font = labelFont(9); ctx.fillStyle = P.dim;
+  ctx.fillText(T('destrezaLeyTit'), NW / 2, y - 14);
+  items.forEach(([t, k], i) => {
+    const cx = x0 + i * paso, on = id === 'destreza_ambas' || id === 'destreza_' + t;
+    ctx.globalAlpha = on ? 1 : 0.3;
+    aroLeyenda(cx - 30, y, 7, t);
+    ctx.textAlign = 'left'; ctx.font = labelFont(9); ctx.fillStyle = on ? P.ink : P.dim;
+    ctx.fillText(T(k), cx - 19, y + 3);
+  });
+  ctx.restore();
+}
+/** Un aro de la leyenda: amarillo con el sol, rojo con la mira, o mitad y mitad. */
+function aroLeyenda(cx, cy, r, t) {
+  const am = ARO_COL.pasa.tubo, ro = ARO_COL.tiro.tubo;
+  ctx.lineWidth = 2.2;
+  const arco = (a0, a1, col) => { ctx.strokeStyle = col; ctx.beginPath(); ctx.arc(cx, cy, r, a0, a1); ctx.stroke(); };
+  if (t === 'ambos') { arco(Math.PI / 2, Math.PI * 1.5, ro); arco(-Math.PI / 2, Math.PI / 2, am); }
+  else arco(0, Math.PI * 2, t === 'pasa' ? am : ro);
+  if (t === 'pasa') { ctx.fillStyle = ARO_COL.pasa.sol; ctx.beginPath(); ctx.arc(cx, cy, 2.2, 0, Math.PI * 2); ctx.fill(); }
+  if (t === 'tiro') { ctx.strokeStyle = ro; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(cx - r + 2, cy); ctx.lineTo(cx + r - 2, cy); ctx.moveTo(cx, cy - r + 2); ctx.lineTo(cx, cy + r - 2); ctx.stroke(); }
+  ctx.lineWidth = 1;
+}
 
 // ---------- PRUEBAS (el catalogo de momentos, COMO_PROBAR §4) ----------
 // Los textos de cada momento vienen en la propia fila (`titulo`/`desc` de data/pruebas.js): a

@@ -991,7 +991,14 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     // queres: PAZ / DESTREZA"): PAZ = el vuelo chill, sin aros; DESTREZA = los aros con puntos y ranking (systems/aros.js)
     const VIENTOS_ROWS = [{ id: 'vientos_paz' }, { id: 'vientos_destreza' }];
     let vientosModo = 'paz';
-    const quickRows = () => (subMenu === 'dev' ? DEV_ROWS : subMenu === 'vientos' ? VIENTOS_ROWS
+    // …y DESTREZA pregunta que aros (5/12, el autor: "una pregunta antes de arrancar destreza que te permita contestar si
+    // queres solo atravesar, solo disparos o ambas"; "ahi agregamos la explicacion de que hacer"): la pantalla de la
+    // pregunta explica los colores (render/menus.js drawDestrezaMenu). Cada eleccion tiene su ranking (`tablaDestreza`)
+    const DESTREZA_ROWS = [{ id: 'destreza_pasa' }, { id: 'destreza_tiro' }, { id: 'destreza_ambas' }];
+    let destrezaTipo = 'ambas';   // 'pasa' | 'tiro' | 'ambas'
+    /** La tabla del ranking de DESTREZA: AMBAS sigue en la de siempre ('vientos'); las otras dos, aparte. */
+    const tablaDestreza = () => (destrezaTipo === 'ambas' ? 'vientos' : 'vientos_' + destrezaTipo);
+    const quickRows = () => (subMenu === 'dev' ? DEV_ROWS : subMenu === 'vientos' ? VIENTOS_ROWS : subMenu === 'destreza' ? DESTREZA_ROWS
       : [{ id: 'cycle' }, { id: 'survival' }, { id: 'persec' }, { id: 'islas' }, { id: 'vientos' }, { id: 'arena' }, { id: 'pasadas' }]
         .filter(r => !modoEnCuarentena(r.id)))
       .concat([{ id: 'back', back: true }]);
@@ -2293,11 +2300,22 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     }
     function rankBack() { modeSel = MODES.indexOf('ranking'); setState('modeselect'); beep(400, 0.06, 'square', 0.05); }
     /** FIN DE UNA CORRIDA: sube la mision, con su avion, y el total de la cuenta (solo libro de vuelo y modos sueltos). */
+    /** EL RECORD LOCAL DE VIENTOS, por tabla (5/12: la pantalla del final lo muestra — NUEVO RECORD o MEJOR n). `vientosBest`
+     *  queda con el de ANTES de esta corrida: si se lo supero, la pantalla dice NUEVO RECORD. */
+    let vientosBest = 0;
+    function vientosRecord(mision) {
+      const k = 'rasante_vientos_best_' + mision;
+      try { vientosBest = +(localStorage.getItem(k) || 0) || 0; if ((run.score || 0) > vientosBest) localStorage.setItem(k, String(Math.floor(run.score))); } catch (e) { vientosBest = 0; }
+    }
     function rankingFin() {
       // VIENTOS · DESTREZA (4/12, el autor: los puntos de los aros al ranking de Steam): corre como mision suelta (S.test), asi
       // que no deja rastro en la cuenta — sube solo su tabla
       // (4/12: PAZ tambien, con su tabla — MISION_VIENTOS_PAZ)
-      if (chillDef()) { rankingSys.enviar({ mision: arosOn() ? 'vientos' : 'vientos_paz', avion: 'sky', puntos: run.score || 0, segs: run.t || 0 }); return; }
+      if (chillDef()) {
+        const mision = arosOn() ? tablaDestreza() : 'vientos_paz';
+        vientosRecord(mision);
+        rankingSys.enviar({ mision, avion: 'sky', puntos: run.score || 0, segs: run.t || 0 }); return;
+      }
       if (sinRastro() || (libro && libro.tut)) return;
       const m = libro ? libroDef() : null;
       const mision = m ? m.id : gameMode === 'survival' ? 'patria' : gameMode === 'cycle' ? 'ciclo' : null;
@@ -2366,6 +2384,9 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       beep(520, 0.05, 'square', 0.04);
     }
     /** Del selector PAZ / DESTREZA de vuelta a JUEGO RAPIDO, con el cursor en VIENTOS. */
+    function destrezaAtras() {
+      subMenu = 'vientos'; quickSel = Math.max(0, VIENTOS_ROWS.findIndex(r => r.id === 'vientos_destreza')); beep(400, 0.06, 'square', 0.05);
+    }
     function vientosAtras() {
       subMenu = 'quick'; quickSel = Math.max(0, quickRows().findIndex(r => r.id === 'vientos')); beep(400, 0.06, 'square', 0.05);
     }
@@ -2375,6 +2396,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       const id = quickRows()[quickSel].id;
       sobrevuelo = false;
       if (id === 'back' && subMenu === 'vientos') { vientosAtras(); return; }
+      if (id === 'back' && subMenu === 'destreza') { destrezaAtras(); return; }
       if (id === 'back') { modeSel = MODES.indexOf(subMenu); setState('modeselect'); beep(400, 0.06, 'square', 0.05); return; }
       if (id === 'vientos') { subMenu = 'vientos'; quickSel = vientosModo === 'destreza' ? 1 : 0; beep(600, 0.08, 'square', 0.05); return; }
       // (21/11, el autor: "puse CORONADO DE GLORIA, despues FACIL, y quedo lockeado en 1 avion"): LAS ISLAS QUEDABAN
@@ -2392,8 +2414,14 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       else if (id === 'arena') goArena();
       // VIENTOS DEL ATLANTICO (4/12): el vuelo libre del final de la etapa 1, al atardecer, con el Skyhawk y musica chill.
       // Se sale desde la PAUSA y vuelve a JUEGO RAPIDO
-      else if (id === 'vientos_paz' || id === 'vientos_destreza') {
-        vientosModo = id === 'vientos_destreza' ? 'destreza' : 'paz';
+      else if (id === 'vientos_destreza') {
+        subMenu = 'destreza'; quickSel = Math.max(0, DESTREZA_ROWS.findIndex(r => r.id === 'destreza_' + destrezaTipo));
+        beep(600, 0.08, 'square', 0.05);
+      }
+      else if (id === 'vientos_paz' || id.startsWith('destreza_')) {
+        vientosModo = id === 'vientos_paz' ? 'paz' : 'destreza';
+        if (vientosModo === 'destreza') destrezaTipo = id.slice('destreza_'.length);
+        arosSys.fijarTipo(vientosModo === 'destreza' && destrezaTipo !== 'ambas' ? destrezaTipo : null);   // (los aros que se eligieron)
         islas.activar(false); prbTasks.length = 0; prbTrasAvion = null;
         beep(700, 0.08, 'square', 0.05);
         abrirMision(NIVELES.indexOf(VIENTOS), { volver: 'quickmenu', avion: CAMPAIGN_PLANE });
@@ -5873,6 +5901,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
         if (S.state === 'dificultad') { setState('menu'); beep(400, 0.06, 'square', 0.05); return; }
         // del selector PAZ / DESTREZA, ESC vuelve a JUEGO RAPIDO
         if (S.state === 'quickmenu' && subMenu === 'vientos') { vientosAtras(); return; }
+        if (S.state === 'quickmenu' && subMenu === 'destreza') { destrezaAtras(); return; }
         // adentro de una seccion de HISTORIA, ESC sube un nivel (a CAMPAÑAS / LIBRO DE VUELO)
         if (S.state === 'campmenu' && campVista !== 'raiz') { campAtras(); return; }
         // desde una herramienta del MODO DEV, ESC vuelve a su submenu y no al menu principal
@@ -10415,7 +10444,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
         // `best` en CERO fuera de POR LA PATRIA: es el mismo criterio que ya usa `stars` —lo que no
         // es de este modo llega apagado y el render no tiene que saber en que modo esta.
         screens.drawDead({ eyecArr: run.eyecArr, eyecArrPts: run.eyecArrPts,
-          vientos: run.puntosVientos ? { ...puntosV.desglose(), aros: arosOn() ? arosSys.estado() : null } : null, /* (4/12: el desglose de VIENTOS) */ score: run.score, best: gameMode === 'survival' ? best : 0, deathCause, deathT, factIdx, t: run.t, porque: deathPorque,
+          vientos: run.puntosVientos ? { ...puntosV.desglose(), aros: arosOn() ? arosSys.estado() : null } : null, /* (4/12: el desglose de VIENTOS) */ score: run.score, best: gameMode === 'survival' ? best : chillDef() ? vientosBest : 0, deathCause, deathT, factIdx, t: run.t, porque: deathPorque,
           libro: !!libro,
           reveal: Math.min(1, (deathT - DEATH_REVEAL) / 0.35), stars: deadStars, awardT: deathT - DEATH_REVEAL - 0.2, bg: deadBg,
           out: squad.rosterActive() && !run.puntosVientos,   // (4/12: en VIENTOS el titulo es DERRIBADO)   // campaña: la escuadrilla quedo fuera de combate, no "derribado"
@@ -10454,7 +10483,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       if (S.state === 'campmenu') menus.drawCampMenu({ sel: campSel, rows: campRows(), t: run.t, vista: campVista, orden: libroOrden, dT: deathT, rT: retryT, diaFecha: campVista === 'dia' ? (diasLibro()[campDia] || {}).fecha : null });
       if (S.state === 'libroavion' && libro) menus.drawLibroAvion({ m: libroDef(), sel: libroAvSel, cap: libroCap, t: run.t, mouse: { x: puntero.x / U, y: puntero.y / U, on: performance.now() - puntero.t < 6000 } });
       if (S.state === 'dificultad') menus.drawDificultad({ sel: difSel, difs: DIFICULTADES, t: run.t });
-      if (S.state === 'quickmenu') menus.drawQuickMenu({ sel: quickSel, rows: quickRows(), dev: subMenu === 'dev', titulo: subMenu === 'vientos' ? 'modeVientos' : null, t: run.t });
+      if (S.state === 'quickmenu') (subMenu === 'destreza' ? menus.drawDestrezaMenu : menus.drawQuickMenu)({ sel: quickSel, rows: quickRows(), dev: subMenu === 'dev', titulo: subMenu === 'vientos' ? 'modeVientos' : subMenu === 'destreza' ? 'vientosDestreza' : null, t: run.t });
       if (S.state === 'pruebas') menus.drawPruebasMenu({ sel: prbSel, rows: prbRows(), t: run.t });
       if (S.state === 'cines') menus.drawCinesMenu({ sel: cinSel, rows: cinRows(), t: run.t });
       if (S.state === 'maniobras') menus.drawManiobrasMenu({ sel: mvSel, rows: mvRows(), t: run.t });
@@ -11101,12 +11130,12 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     // SONDA de la cuenta del despegue (5/12): el reloj, la cuenta, cuantos beeps sono y si la carrera esta quieta
     if (typeof window !== 'undefined') window.__despdbg = () => JSON.stringify({ st: S.state, toT: +toT.toFixed(2), cuenta: toCount, beeps: cuentaBeeps, carrera: !!carrera, spd: +run.spd.toFixed(1), tut: despTut() });
     if (typeof window !== 'undefined') window.__beeps0 = () => { cuentaBeeps = 0; };
-    if (typeof window !== 'undefined') window.__rapido = id => { for (const sm of ['quick', 'vientos']) { subMenu = sm; const i = quickRows().findIndex(r => r.id === id); if (i >= 0) { quickSel = i; quickConfirm(); return S.state; } } subMenu = 'quick'; return null; };
+    if (typeof window !== 'undefined') window.__rapido = id => { for (const sm of ['quick', 'vientos', 'destreza']) { subMenu = sm; const i = quickRows().findIndex(r => r.id === id); if (i >= 0) { quickSel = i; quickConfirm(); return S.state; } } subMenu = 'quick'; return null; };
     // __aros(): los aros, la racha y el puntaje · __aroGuia(): clava el avion (via __czalto) en el centro del proximo aro sin pasar
     if (typeof window !== 'undefined') window.__aroTipo = t => { arosSys.fijarTipo(t); return t || null; };   // (QUITAR) los aros nuevos de un solo tipo
-    if (typeof window !== 'undefined') window.__aros = () => JSON.stringify({ on: arosOn(), modo: vientosModo, score: Math.round(run.score || 0), ...arosSys.estado(), sub: subMenu });
+    if (typeof window !== 'undefined') window.__aros = () => JSON.stringify({ on: arosOn(), modo: vientosModo, tipo: destrezaTipo, score: Math.round(run.score || 0), ...arosSys.estado(), sub: subMenu });
     if (typeof window !== 'undefined') window.__arosLista = () => arosSys.visibles().map(o => { if (!o.id) o.id = Math.random().toString(36).slice(2, 7); return { id: o.id, x: +o.x.toFixed(1), y: +o.y.toFixed(1), wz: Math.round(run.dist + o.z), tierra: esTierraEn(o.x, run.dist + o.z), piso: +alturaSuelo(o.x, run.dist + o.z).toFixed(1), cerca: obstacles.filter(b => (b.type === 'cliff' || b.type === 'tree') && Math.abs(b.z - o.z) < 15).map(b => b.type[0] + Math.round(b.x)).join(' ') }; });
-    if (typeof window !== 'undefined') window.__aroGuia = (dx = 0) => { const o = arosSys.visibles().filter(a => !a.paso && a.z > 0).sort((a, b) => a.z - b.z)[0]; if (!o) return null; czAlto = o.y; czAltoX = o.x + dx; return JSON.stringify({ x: +o.x.toFixed(1), y: +o.y.toFixed(1), z: Math.round(o.z) }); };
+    if (typeof window !== 'undefined') window.__aroGuia = (dx = 0) => { const o = arosSys.visibles().filter(a => !a.paso && a.z > 0).sort((a, b) => a.z - b.z)[0]; if (!o) return null; czAlto = o.y; czAltoX = o.x + dx; return JSON.stringify({ x: +o.x.toFixed(1), y: +o.y.toFixed(1), z: Math.round(o.z), tipo: o.tipo }); };
     if (typeof window !== 'undefined') window.__sobrevuelo = n => {
       if (n != null) selPlane = ((n | 0) % PLANES.length + PLANES.length) % PLANES.length;
       prbTasks.length = 0; prbTrasAvion = null; islas.activar(false); prbNeutro();

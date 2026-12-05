@@ -382,6 +382,54 @@ function bloque(lines, y, lh, color) {
   ctx.restore();
 }
 
+/** EL DESGLOSE DE VIENTOS (5/12, "aplica UX"): en vez de renglones corridos, una tabla por GRUPOS lado a lado — VUELO,
+ *  MANIOBRAS y, en DESTREZA, AROS —, cada fila con su rotulo a la izquierda, el dato y lo que sumo a la derecha. Lo que
+ *  quedo en cero va apagado (se lee que existe, no compite). `y` = el borde de arriba; devuelve el de abajo. */
+const VF = { col: 100, gap: 4, fila: 8, cab: 9, pad: 3 };
+function tablaVientos(v, y) {
+  const p = v.pts || {}, a = v.aros, n = x => Math.floor(x || 0).toLocaleString('es-AR');
+  const t = Math.floor(v.seg / 60) + ':' + String(Math.floor(v.seg % 60)).padStart(2, '0');
+  const ras = v.rasS != null ? Math.floor(v.rasS) + ' s' : '';
+  const grupos = [
+    { tit: T('vfGrpVuelo'), col: '#75aadb', filas: [
+      [T('vfAire'), t, p.tiempo, v.seg >= 1], [T('vfKm'), String(v.km), p.km, v.km > 0], [T('vfRasante'), ras, p.rasante, (p.rasante || 0) >= 1]] },
+    { tit: T('vfGrpManiobras'), col: '#7fe07a', filas: [
+      [T('vfRoces'), String(v.roces), p.roces, v.roces > 0], [T('vfPiruetas'), String(v.piruetas), p.piruetas, v.piruetas > 0],
+      [T('vfFauna'), String(v.fauna), p.fauna, v.fauna > 0]] },
+  ];
+  if (a) grupos.push({ tit: T('vfGrpAros'), col: '#ffcc33', filas: [
+    [T('vfAros'), String(a.pasados), a.pts, a.pasados > 0], [T('vfDorados'), String(a.dorados || 0), null, a.dorados > 0],
+    [T('vfMejor'), a.multMax ? 'x' + a.multMax : '—', null, a.multMax > 0]] });
+  const N = grupos.length, ancho = N * VF.col + (N - 1) * VF.gap, x0 = Math.round(W / 2 - ancho / 2);
+  const alto = VF.cab + 3 * VF.fila + VF.pad;
+  ctx.save();
+  ctx.shadowColor = 'transparent';
+  grupos.forEach((g, i) => {
+    const x = x0 + i * (VF.col + VF.gap);
+    ctx.fillStyle = 'rgba(6, 9, 12, 0.72)'; ctx.fillRect(x, y, VF.col, alto);
+    ctx.fillStyle = g.col; ctx.fillRect(x, y, VF.col, 1);
+    ctx.textAlign = 'left'; ctx.font = labelFont(5); ctx.fillStyle = g.col;
+    ctx.fillText(g.tit, x + VF.pad, y + 6.5);
+    // el total del grupo, arriba a la derecha
+    const tot = g.filas.reduce((s, f) => s + (f[2] || 0), 0);
+    ctx.textAlign = 'right'; ctx.fillStyle = tot >= 1 ? P.accent : P.dim; ctx.font = menuFont(5);
+    ctx.fillText(tot >= 1 ? '+' + n(tot) : '—', x + VF.col - VF.pad, y + 6.5);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.08)'; ctx.fillRect(x + VF.pad, y + VF.cab - 1, VF.col - VF.pad * 2, 0.5);
+    g.filas.forEach(([rot, dato, pts, vivo], k) => {
+      const fy = y + VF.cab + k * VF.fila + 6;
+      ctx.globalAlpha = vivo ? 1 : 0.4;
+      ctx.textAlign = 'left'; ctx.font = labelFont(5); ctx.fillStyle = P.foam; ctx.fillText(rot, x + VF.pad, fy);
+      ctx.textAlign = 'right'; ctx.font = menuFont(6); ctx.fillStyle = P.ink; ctx.fillText(dato, x + VF.col - 25, fy);
+      if (pts != null) { ctx.font = menuFont(6); ctx.fillStyle = vivo ? P.accent : P.dim; ctx.fillText(pts >= 1 ? '+' + n(pts) : '—', x + VF.col - VF.pad, fy); }
+      ctx.globalAlpha = 1;
+    });
+  });
+  ctx.restore();
+  ctx.textAlign = 'center';
+  return y + alto;
+}
+
+
 /** EL RECUADRO DE LA NOTA HISTORICA, como una FICHA DE ARCHIVO (autor, 16/10: el recuadro liso
  *  "quedaba simple"): una pestaña dorada de carpeta con el rotulo en negro, la ficha oscura con un
  *  degrade, escuadras en las esquinas como las de un documento montado, y un "1982" de agua al
@@ -396,6 +444,9 @@ const notaFont = () => uiFont('EmbolismSpark', 10, '');
 function notaHistorica(lines, yFondo, yMin) {
   const LH = 10, bw = FIN_TXT.ancho + 4, bx = (W - bw) / 2;
   const bh = 8 + lines.length * LH + 4;
+  // (5/12, "nada cortado abajo"): si entre lo de arriba y el pie no entra entera, no sale — antes se corria para abajo y
+  // tapaba el REINTENTAR
+  if (yMin + 8 + bh > yFondo) return;
   const by = Math.max(yMin + 8, yFondo - bh);
   ctx.save();
   // la ficha
@@ -471,31 +522,39 @@ export function drawDead(w) {
 
   // PUNTAJE — chico y PEGADO al galardon (autor, 16/10): es el pie del premio, no un segundo titular
   const yScore = hasAward ? yAward + 17 : 66 + baja;
-  ctx.fillStyle = P.ink; ctx.font = menuFont(10);
-  ctx.fillText(T('scoreLabel', { n: Math.floor(w.score) }), W / 2, yScore);
+  let yFinPuntaje = yScore;
+  // VIENTOS DEL ATLANTICO (5/12, el autor: "organizame esta informacion que esta forma de mostrar la info es HORRIBLE,
+  // aplica UX"): el puntaje grande con el record debajo, y el desglose en una tabla por grupos (ver tablaVientos)
+  let bestHecho = false;
+  if (w.vientos) {
+    ctx.fillStyle = P.dim; ctx.font = labelFont(5);
+    ctx.fillText(T('vfPuntaje'), W / 2, yScore - 4);
+    ctx.fillStyle = P.ink; ctx.font = menuFont(11);
+    ctx.fillText(Math.floor(w.score).toLocaleString('es-AR'), W / 2, yScore + 5);
+    yFinPuntaje = yScore + 5;
+    if (w.best > 0) {
+      const supera = Math.floor(w.score) >= w.best;
+      ctx.fillStyle = supera ? P.accent : P.dim; ctx.font = avisoFont(6);
+      ctx.fillText(supera ? T('newRecord') : T('bestDead', { n: Math.floor(w.best).toLocaleString('es-AR') }), W / 2, yFinPuntaje + 7);
+      yFinPuntaje += 7;
+    }
+    bestHecho = true;
+    yFinPuntaje = tablaVientos(w.vientos, yFinPuntaje + 4);
+  } else {
+    ctx.fillStyle = P.ink; ctx.font = menuFont(10);
+    ctx.fillText(T('scoreLabel', { n: Math.floor(w.score) }), W / 2, yScore);
+  }
   // EL RECORD, SOLO SI HAY UNO. `best` llega en CERO fuera de POR LA PATRIA —el unico modo que lo
   // hace y el unico que lo muestra— y tambien en una partida nueva. Antes el cero pasaba igual y la
   // pantalla decia «MEJOR 0», que no es un record sino un cero; y en los modos con objetivo llegaba
   // a decir «NUEVO RECORD» por un maximo hecho en otro modo que ademas no se iba a guardar.
-  let yFinPuntaje = yScore;
-  // VIENTOS DEL ATLANTICO (4/12, el autor: los puntos por tiempo, km, esquivar cerca…): de donde salio el puntaje
-  if (w.vientos) {
-    const v = w.vientos, p = v.pts || {}, n = x => Math.floor(x).toLocaleString('es-AR');
-    const t = Math.floor(v.seg / 60) + ':' + String(Math.floor(v.seg % 60)).padStart(2, '0');
-    ctx.fillStyle = P.foam; ctx.font = menuFont(7);
-    yFinPuntaje += 11; ctx.fillText(T('vientosFin1', { t, km: v.km, r: '+' + n(p.rasante || 0) }), W / 2, yFinPuntaje);
-    yFinPuntaje += 10; ctx.fillText(T('vientosFin2', { g: v.roces, p: v.piruetas, f: v.fauna }), W / 2, yFinPuntaje);
-    if (v.aros) { yFinPuntaje += 10; ctx.fillStyle = P.accent; ctx.fillText(T('vientosFinAros', { n: v.aros.pasados, p: n(v.aros.pts || 0) }), W / 2, yFinPuntaje); }
-    // (5/12: los DORADOS — cuantos y el mejor multiplicador)
-    if (v.aros && v.aros.dorados) { yFinPuntaje += 10; ctx.fillStyle = '#ffcc33'; ctx.fillText(T('vientosFinDorados', { d: v.aros.dorados, m: v.aros.multMax }), W / 2, yFinPuntaje); }
-  }
   // LOS PILOTOS EYECTADOS EN EL ARRASTRE (5/12): lo que sumaron, aparte — ya estan adentro del puntaje
   if (w.eyecArr > 0) {
     yFinPuntaje += 11;
     ctx.fillStyle = P.accent; ctx.font = menuFont(7);   // (la del puntaje: la de los carteles no trae el +)
     ctx.fillText(T('eyecArrFin', { c: w.eyecArr, n: Math.floor(w.eyecArrPts).toLocaleString('es-AR') }), W / 2, yFinPuntaje);
   }
-  if (w.best > 0) {
+  if (w.best > 0 && !bestHecho) {
     const supera = Math.floor(w.score) >= w.best;
     ctx.fillStyle = supera ? P.accent : P.dim;
     // en la letra gorda de los carteles (Gomarice): la fina se perdia sobre la foto. Mismo paso que

@@ -19,11 +19,8 @@ const DORADO = ARO_DORADO.tubo;
 import { SPAWN_Z, ZZ_PARED_TALUD } from '../data/tuning.js';
 import { RADAR_VERDE } from '../data/palette.js';
 import { aroSonido, aroSonidoMult } from './audio.js';
-import { hablar } from '../core/voz.js';
-import { T } from '../core/i18n.js';
 
 const aros = [];
-let avisado = false;   // la radio ya explico los tres tipos en esta salida
 let prox = 0, racha = 0, pasados = 0, serie = null, ptsAros = 0, multMax = 0, dorados = 0;
 const rr = (a, b) => a + Math.random() * (b - a);
 
@@ -33,7 +30,7 @@ export const multAro = n => (n > AROS.VERDES ? n : 0);
 /** Lo que paga el n-esimo aro seguido: PTS los verdes, PTS x mult los dorados. */
 export const ptsAro = n => AROS.PTS * (multAro(n) || 1);
 
-export function reset() { avisado = false; aros.length = 0; prox = AROS.PRIMERO; racha = 0; pasados = 0; serie = null; ptsAros = 0; multMax = 0; dorados = 0; }
+export function reset() { aros.length = 0; prox = AROS.PRIMERO; racha = 0; pasados = 0; serie = null; ptsAros = 0; multMax = 0; dorados = 0; }
 /** ERRAR O MORIR: la racha vuelve al primer verde (game.js lo llama en cada muerte o relevo). */
 export function cortar() { if (racha > 1) aroSonido(0); racha = 0; numerar(); }
 /** Los aros, ANCLADOS AL MUNDO (5/12, el autor: "colisione o choque, la camara siguio con el resto del avion pero el aro se
@@ -91,7 +88,8 @@ function lugar() {
 
 /** EL TIPO del aro nuevo (data/vientos.js ARO_TIPOS): 'ambos', 'pasa' (atravesable) o 'tiro' (disparable). */
 let tipoFijo = null;
-/** (sonda, game.js `__aroTipo`) todos los aros nuevos de un tipo; null vuelve al sorteo */
+/** Todos los aros nuevos de un tipo; null vuelve al sorteo. game.js lo fija al arrancar con la eleccion de DESTREZA (SOLO
+ *  ATRAVESAR = 'pasa', SOLO DISPAROS = 'tiro', AMBAS = null) y la sonda `__aroTipo` lo pisa a mano. */
 export const fijarTipo = t => { tipoFijo = t || null; };
 function sortearTipo() {
   if (tipoFijo) return tipoFijo;
@@ -102,9 +100,6 @@ function sortearTipo() {
 function sembrar() {
   const c = lugar();
   if (!c) return false;
-  // LOS TRES TIPOS, POR RADIO (5/12, el autor: "un chat in game, dispara los rojos, atravesa los amarillos, y listo"): con el
-  // primer aro de la salida, el Condor lo dice una vez
-  if (!avisado) { avisado = true; hablar('CONDOR', T('aros_tipos')); }
   aros.push({ tipo: sortearTipo(), type: 'aro', x: c.x, y: c.y, g: c.piso, z: SPAWN_Z, wz: run.dist + SPAWN_Z, r: AROS.R, paso: null, t: 0, alin: false });
   return true;
 }

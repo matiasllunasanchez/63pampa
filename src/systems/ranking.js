@@ -50,6 +50,10 @@ export function misiones() {
     { id: 'ciclo', nombre: tx({ es: 'CICLO DE MUERTE', en: 'DEATH CYCLE' }), aviones: todos },
     // (4/12: VIENTOS DEL ATLANTICO · DESTREZA, los aros — solo con el Skyhawk)
     { id: 'vientos', nombre: tx({ es: 'VIENTOS DEL ATLÁNTICO · DESTREZA', en: 'ATLANTIC WINDS · SKILL' }), aviones: ['sky'] },
+    // (5/12, el autor: la pregunta de DESTREZA — solo atravesar / solo disparos / ambas —: cada una con su tabla, para que los
+    // puntajes se comparen parejo; AMBAS sigue en la de arriba)
+    { id: 'vientos_pasa', nombre: tx({ es: 'VIENTOS · DESTREZA · SOLO ATRAVESAR', en: 'WINDS · SKILL · FLY-THROUGH ONLY' }), aviones: ['sky'] },
+    { id: 'vientos_tiro', nombre: tx({ es: 'VIENTOS · DESTREZA · SOLO DISPAROS', en: 'WINDS · SKILL · SHOOTING ONLY' }), aviones: ['sky'] },
     // (4/12, el autor: PAZ tambien con su ranking — tiempo, km, roces…, sin aros)
     { id: 'vientos_paz', nombre: tx({ es: 'VIENTOS DEL ATLÁNTICO · PAZ', en: 'ATLANTIC WINDS · PEACE' }), aviones: ['sky'] }];
 }

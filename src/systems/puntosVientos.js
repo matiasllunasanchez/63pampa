@@ -27,7 +27,7 @@ export function reset() {
 }
 /** Lo que se junto, por rubro (el HUD y la pantalla del final). */
 export const desglose = () => d && {
-  seg: d.seg, km: d.km, roces: d.roces, piruetas: d.piruetas, fauna: d.fauna,
+  seg: d.seg, km: d.km, rasS: d.rasS, roces: d.roces, piruetas: d.piruetas, fauna: d.fauna,
   pts: { tiempo: d.tiempo, km: d.kmPts, rasante: d.rasPts, roces: run.rocePts || 0, piruetas: d.piruPts, fauna: d.faunaPts },
 };
 

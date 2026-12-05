@@ -80,7 +80,7 @@ test('aros de DESTREZA: 5 verdes de 100, el 6to x6, el 7mo x7; errar vuelve al p
   const PZ = 14;
   w.__trailerInmortal = true;
   try {
-    cfg.start = ARRANQUE; w.__rapido('vientos_destreza');
+    cfg.start = ARRANQUE; w.__rapido('destreza_ambas');
     assert.notEqual(despegarJugable(), -1, 'DESTREZA: nunca llego a volar');
   } finally { w.__trailerInmortal = false; }
   assert.equal(JSON.parse(w.__aros()).on, true, 'DESTREZA sin aros');
