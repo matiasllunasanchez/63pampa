@@ -309,15 +309,16 @@ export const TUTORIAL_ETAPAS = [
     // LO QUE LA ETAPA 1 NO ENSEÑA, APAGADO (29/11, el autor: "dejar habilitados solo los botones que se usan ahi… el
     // MOMENTUM no se explica en la etapa 1 y confunde"): game.js `tutVeda`. De las piruetas, solo las de la sal
     veda: ['momentum', 'canon', 'secundaria', 'chafitas', 'chancha', 'piruetas'], piruetasOk: [],   // (1/12: la sal ya no va con piruetas)
-    // los consejos de la pantalla del final (screens.drawResults)
-    consejos: { es: ['Volá a menos de 5 metros del agua, sin tocarla: eso es ir al rasante.', 'Con START (ESC en el teclado) ves todos los botones, en CONTROLES.'],
-      en: ['Fly under 5 meters above the sea without touching it: that is flying rasante.', 'Press START (ESC on the keyboard) to see every button, in CONTROLS.'] } },
+    // los consejos de la pantalla del final (screens.drawResults); «⟦PAUSA⟧», «⟦Gun⟧»… se dibujan como el boton o la tecla
+    // segun el aparato (5/12, el autor: "ajustar los consejos con iconos claros dependiendo si es teclado o joystick")
+    consejos: { es: ['Volá a menos de 5 metros del agua, sin tocarla: eso es ir al rasante.', 'Con ⟦PAUSA⟧ ves todos los botones, en CONTROLES.'],
+      en: ['Fly under 5 meters above the sea without touching it: that is flying rasante.', 'Press ⟦PAUSA⟧ to see every button, in CONTROLS.'] } },
   // (las etapas 2 y 3 todavia son el tramo vacio de la fase 1: sus pasos llegan en las fases 4 y 5)
   { ...base, id: 'tut2', etapa: 2, name: 'PELEAR', musica: 'original:tangalfa',   // (21/11, el autor: "tangalfa para la etapa 2")
     desc: { es: 'El cañón, el calor, los Harriers y el tonel.', en: 'The cannon, the heat, the Harriers and the barrel roll.' },
     cfg: P({ sky: 'clear', terrain: 'sea' }), pasos: ETAPA2,   // (los poderes los prende el paso del MOMENTUM)
-    consejos: { es: ['Tirá en ráfagas cortas: si tirás de corrido, el cañón se calienta y se traba.', 'Ponete en la línea del blanco antes de tirar.', 'Hay más de veinte piruetas: las ves todas en PAUSA → CONTROLES → PIRUETAS.'],
-      en: ['Fire in short bursts: hold the trigger too long and the cannon overheats and jams.', 'Line up with the target before you fire.', 'There are over twenty stunts: see them all in PAUSE → CONTROLS → STUNTS.'] } },
+    consejos: { es: ['Tirá con ⟦Gun⟧ en ráfagas cortas: si tirás de corrido, el cañón se calienta y se traba.', 'Ponete en la línea del blanco antes de tirar.', 'Hay más de veinte piruetas: las ves todas en ⟦PAUSA⟧ → CONTROLES → PIRUETAS.'],
+      en: ['Fire ⟦Gun⟧ in short bursts: hold it too long and the cannon overheats and jams.', 'Line up with the target before you fire.', 'There are over twenty stunts: see them all in ⟦PAUSA⟧ → CONTROLS → STUNTS.'] } },
   { ...base, id: 'tut3', etapa: 3, name: 'LA PASADA Y LA VUELTA', musica: 'original:malambomb',   // (21/11, el autor: "etapa 3 malambo")
     desc: { es: 'La bomba, la vuelta y el aterrizaje.', en: 'The bomb, the way home and the landing.' },
     // EL BUQUE: un casco viejo, quieto y sin defensa, y todas las pasadas que hagan falta. Con vuelta: al
@@ -336,8 +337,8 @@ export const TUTORIAL_ETAPAS = [
     ],
     aviones: [{ ...AVION[0], carga: 'tanques_bomba' }],
     cfg: P({ sky: 'dusk', terrain: 'sea', carga: 'tanques_bomba', radar: 'normal', fuelOn: true, fuelScale: 0.2, momentum: true }), pasos: ETAPA3,   // (sin poderes: el RASANTE te clava al ras y no deja subir a soltar la bomba)
-    consejos: { es: ['Volá por debajo del nivel del radar: si lo pasás, te ven.', 'Soltá la bomba alta y temprano.', 'Ya podés volar el LIBRO DE VUELO, en HISTORIA.'],
-      en: ['Stay under the radar line: cross it and you get burned.', 'Drop the bomb high and early.', 'You can now fly the FLIGHT LOG, in CAMPAIGN.'] } },
+    consejos: { es: ['Volá por debajo del nivel del radar: si lo pasás, te ven.', 'Soltá la bomba con ⟦TiraB⟧, alta y temprano.', 'Ya podés volar el LIBRO DE VUELO, en HISTORIA.'],
+      en: ['Stay under the radar line: cross it and you get burned.', 'Drop the bomb with ⟦TiraB⟧, high and early.', 'You can now fly the FLIGHT LOG, in CAMPAIGN.'] } },
   // (21/11, el autor: "etapa de islas: fernetardo + virus rasante + carnavalitox + chamoide"): en ese orden, y vuelve a empezar
   { ...base, id: 'tut4', etapa: 4, name: 'LAS ISLAS', islas: true,
     musica: 'lista:original/instrumental/fenretardo.mp3|original/instrumental/virus_rasante.m4a|original/instrumental/carnavalitox.mp3|original/instrumental/chamoide.m4a',
@@ -357,8 +358,8 @@ export const TUTORIAL_ETAPAS = [
     // (27/11, el autor: "en isla dura MUY POCO el combustible, tiene que durar lo suficiente como para poder ir recargando"):
     // sin escala era la del pasillo de medio minuto (FUEL_RATE: ~31 s de tanque). Con NAFTA_ISLAS, ~5 min
     cfg: P({ sky: 'cloudy', terrain: 'sea', start: 'air', carga: 'tanques_bomba', radar: 'normal', fuelOn: true, fuelScale: NAFTA_ISLAS, momentum: true }), pasos: ETAPA4,
-    consejos: { es: ['En las islas la altura se mide desde el suelo: el cerro te la come.', 'Marcá en el MAPA de la pausa y seguí la brújula.', 'Adentro de un radar inglés, abajo de 20 m.'],
-      en: ['On the islands altitude is measured from the ground: hills eat it.', 'Mark a point on the pause MAP and follow the compass.', 'Inside a British radar, stay under 20 m.'] } },
+    consejos: { es: ['En las islas la altura se mide desde el suelo: el cerro te la come.', 'Con ⟦PAUSA⟧ abrís el MAPA: marcá un punto y seguí la brújula.', 'Adentro de un radar inglés, abajo de 20 m.'],
+      en: ['On the islands altitude is measured from the ground: hills eat it.', 'Press ⟦PAUSA⟧ for the MAP: mark a point and follow the compass.', 'Inside a British radar, stay under 20 m.'] } },
 ];
 
 // ---------------------------------------------------------------------------------------------

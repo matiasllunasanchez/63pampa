@@ -229,11 +229,26 @@ export function drawResults(w) {
     drawAward(W / 2, 64, R.stars, stT2, w.t, 1.6);
     ctx.font = labelFont(7); ctx.fillStyle = P.dim;
     ctx.fillText(R.tut.golpes ? T('tutGolpes', { n: R.tut.golpes }) : T('tutSinGolpes'), W / 2, 96);
+    // (5/12, el autor: "ajustar los consejos con iconos claros dependiendo si es teclado o joystick y ahi se me superpone"):
+    // los consejos dibujan sus marcas (⟦PAUSA⟧, ⟦Gun⟧…) como el boton o la tecla, cada renglon achica la letra si no entra,
+    // y la PROXIMA ETAPA se acomoda entre los consejos y el CONTINUAR de abajo — el renglon se aprieta si hay muchos
     if (stT2 > 0.8) {
-      ctx.font = finFont(8); ctx.fillStyle = P.accent; ctx.fillText(T('tutConsejos'), W / 2, 116);
-      bloque(R.tut.consejos.map(c => '· ' + c), 130, 12, P.ink);
-      const px = R.tut.proxima;
-      if (px) { ctx.font = finFont(8); ctx.fillStyle = P.accent; ctx.fillText(T('tutProxima', { n: px.etapa, name: tx(px.name) }), W / 2, 136 + R.tut.consejos.length * 12 + 10); }
+      const cs = R.tut.consejos, px = R.tut.proxima;
+      const Y_PIE = H - 19;   // la base mas baja para lo de arriba del CONTINUAR (su boton arranca en H - 15)
+      const y0 = 124, yUlt = Y_PIE - (px ? 14 : 0), lh = cs.length > 1 ? Math.min(12, (yUlt - y0) / (cs.length - 1)) : 12;
+      ctx.font = finFont(8); ctx.fillStyle = P.accent; ctx.fillText(T('tutConsejos'), W / 2, 111);
+      ctx.save();
+      ctx.shadowColor = FIN_TXT.sombra; ctx.shadowBlur = 2; ctx.shadowOffsetY = 1;
+      cs.forEach((c, i) => {
+        const s = '· ' + c; let f = 8;
+        ctx.font = finFont(f);
+        while (medirTxt(s) > W - 10 && f > 5) { f -= 0.25; ctx.font = finFont(f); }
+        ctx.fillStyle = P.ink; ctx.textAlign = 'left';
+        txtGlifos(s, Math.round((W - medirTxt(s)) / 2), y0 + i * lh);
+      });
+      ctx.restore();
+      ctx.textAlign = 'center';
+      if (px) { ctx.font = finFont(8); ctx.fillStyle = P.accent; ctx.fillText(T('tutProxima', { n: px.etapa, name: tx(px.name) }), W / 2, Math.min(Y_PIE, y0 + (cs.length - 1) * lh + 14)); }
     }
     if (stT2 > 1.4) continuar(W / 2, H - 7, w.t);
     return;
@@ -1501,7 +1516,13 @@ function promptAvanzar(w, d, last, caja, estilo) {
 const MANDO_EN_TXT = { PAUSA: pad => (pad ? padTexto('START') : 'ESC'),
   RASANTE: pad => (pad ? padTexto(T('ctrlRasanteP')) : T('ctrlRasanteK')) };   // (R1 · RB en Xbox · 5 en el teclado)
 const GL_TXT_H = 7;
-const glifoMarca = k => { const pad = padActivo(), f = MANDO_EN_TXT[k]; return f ? glifos.glifosDe(f(pad), pad) : null; };
+// (5/12) cualquier otra marca es una accion de CONTROLES: «⟦Gun⟧» dibuja ctrlGunP con joystick o ctrlGunK con teclado
+const glifoMarca = k => {
+  const pad = padActivo(), f = MANDO_EN_TXT[k];
+  if (f) return glifos.glifosDe(f(pad), pad);
+  const txt = T('ctrl' + k + (pad ? 'P' : 'K'));
+  return txt && txt !== 'ctrl' + k + (pad ? 'P' : 'K') ? glifos.glifosDe(pad ? padTexto(txt) : txt, pad) : null;
+};
 // (pares: texto; impares: la marca. Una marca cortada por el tipeo no se muestra hasta que se completa)
 const trozos = s => String(s).replace(/⟦\w*$/, '').split(/⟦(\w+)⟧/);
 /** El ancho de un renglon con marcas (el `measureText` del resto). */
