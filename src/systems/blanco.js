@@ -365,7 +365,7 @@ export function golpe(pm, z0) {
   // embocaban no detonaban o detonaban luego"). Se sortea al pegar: estalla, estalla DESPUES, o se
   // queda adentro del casco sin detonar. Las dos ultimas CUENTAN como ataque cumplido — el piloto
   // hizo todo bien; fallo la bomba, como en la guerra — y no hunden en el acto.
-  if (!pm.tanque && !blanco.hundido) {
+  if (!pm.tanque && !pm.exocet && !blanco.hundido) {   // (el Exocet no se sortea: revienta siempre — ver `exocetGrande`)
     const r = sorteo(pm.t || 0);
     if (r !== 'explota') {
       explodeAt(pm.x, pm.y, blanco.z, false, true, true);   // chispas contra la chapa, nada mas
@@ -389,7 +389,8 @@ export function golpe(pm, z0) {
     }
   }
   if (pm.tanque === 'vacio') explodeAt(pm.x, pm.y, blanco.z, false, true, true);   // chapa contra chapa
-  else estalla(pm.x, pm.y, !pm.tanque && bi.grande);
+  else estalla(pm.x, pm.y, !pm.tanque && (bi.grande || pm.exocet));
+  if (pm.exocet) exocetGrande(pm.x, pm.y);
   // MOMENTUM OBLIGADO: de aca al cruce, el mundo a BL.LENTO — SOLO si el cruce todavia no paso. Lo
   // apaga el cruce y nada mas, asi que una bomba soltada pasando por encima que le pega DESPUES del
   // cruce lo dejaba prendido para siempre (autor, 8/10: "le pegue, se activo el momentum y nunca se fue").
@@ -462,6 +463,17 @@ function estalla(x, y, grande) {
   });
   obstacles.push({ type: 'humo', done: true, x, y: B - AGUA, z: blanco.z, humoT: 0, humoMax: 8 });
   explotaBomba(); run.shake = Math.min(9, run.shake + 5);
+}
+
+/** EL EXOCET QUE PEGA (5/12, el autor: "la explosion debe ser grande SOBRE EL BARCO y luego mi avion pasa por encima pero
+ *  la explosion y el hongo es grande"): encima de la explosion grande de la bomba, una bola de fuego mas grande y EL HONGO
+ *  (render/boom.js) a EXO_HONGO veces su alto, plantado en el casco — sin daño (`done`): el avion lo cruza por encima. */
+const EXO_HONGO = 2.6, EXO_BOLA = 4;
+function exocetGrande(x, y) {
+  const B = blanco.base;
+  obstacles.push({ type: 'boom', x, y: B, z: blanco.z, boomT: 0, escala: EXO_HONGO, done: true });
+  obstacles.push({ type: 'airboom', x, y: Math.max(B + 6, y + 8), z: blanco.z, boomT: 0, scale: EXO_BOLA, done: true });
+  run.shake = Math.min(10, run.shake + 3);
 }
 
 /** LA MK-17 QUE DETONA DESPUES: corre su reloj y, al cumplirse, revienta donde pego y lo hunde —

@@ -42,7 +42,7 @@ export function drawBoom(ctx, px, proj, o, k) {
   // los primeros frames son el destello y la columna: ocupan menos alto que el hongo desplegado,
   // asi que la escala crece con el ciclo en vez de ser fija (si no, el destello saldria gigante)
   const grow = Math.min(1, 0.35 + o.boomT / 1.2);
-  const h = H_WORLD * grow * k, w = h * f.w / f.h;
+  const h = H_WORLD * grow * k * (o.escala || 1), w = h * f.w / f.h;   // (`escala`: el hongo del Exocet, systems/blanco.js)
   ctx.save();
   ctx.imageSmoothingEnabled = true;      // reduccion grande: nearest deja el humo con escalones
   ctx.globalAlpha = o.boomT > DUR - 1.2 ? Math.max(0, (DUR - o.boomT) / 1.2) : 1;   // se disipa

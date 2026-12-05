@@ -1,5 +1,5 @@
 // EL EXOCET PILOTABLE (5/12): el misil del Super Etendard dibujado con su hoja horneada en Blender
-// (tools/blender/hojas.py `exocet_cola`: 9 alabeos x 3 cabeceos, 84 x 84, como la del avion) y la marca roja de la
+// (tools/blender/hojas.py `exocet_tonel`: la vuelta entera cada 10° x 9 cabeceos, 84 x 84, como la hoja 8 del avion) y la marca roja de la
 // zona del buque a la que hay que embocarle. Lo usa game.js mientras `exoPil` esta activo, en lugar de drawPlane.
 import { ctx, px, PZ, menuFont } from './ctx.js';
 import { plane } from '../core/state.js';
@@ -11,39 +11,61 @@ import { blanco } from '../core/blanco.js';
 import { BL } from '../data/blanco.js';
 import { SHEET_FW, SHEET_FH } from '../data/planes.js';
 
-const TOBERA_Y = [-5, -4, -2];   // (por fila de cabeceo, en px de la hoja desde el centro del cuadro: la boca de la tobera)
+const TOBERA_Y = [-5, -4, -2];   // (por fila de cabeceo de sheet.png, en px de la hoja desde el centro del cuadro: la boca de la tobera)
 const hoja = new Image();
 let hojaOk = false;
 hoja.onload = () => { hojaOk = true; };
 hoja.src = '../assets/planes/exocet/sheet.png';
+// EL TONEL (5/12, el autor: "el rol del misil se ve HORRIBLE, deberia verse desde atras, tiene que tener los mismos movimientos
+// que el avion, si lo rolas gira como si fuese un papel"): la vuelta entera sobre su eje horneada en Blender
+// (tools/blender/hojas.py `exocet_tonel`) — 36 rolidos (cada 10°, columna c = c x 10° en sentido horario) x 9 cabeceos
+// (fila 0 = trompa arriba, 4 = nivelado, 8 = trompa abajo). Se elige el cuadro del angulo: la pantalla no gira.
+const TONEL_COLS = 36, TONEL_FILAS = 9;
+const tonel = new Image();
+let tonelOk = false;
+tonel.onload = () => { tonelOk = true; };
+tonel.src = '../assets/planes/exocet/tonel.png';
 
 /** El misil en la posicion del avion. Sin la hoja cargada, una silueta minima.
- *  EL ROLIDO (5/12, el autor: "el exocet debe poder ROLAR dinamicamente y fluidamente como el avion"): de cola el misil es
- *  una cruz que se ve igual girada, asi que en vez de saltar de columna en columna (15° cada una) se dibuja SIEMPRE la del
- *  medio y se GIRA entera — el alabeo del avion (la columna c de la hoja es (4 - c) x 15° en sentido horario), el tonel y el
- *  giro libre de Q/E, como drawPlane — y con un suavizado, asi rola de corrido. */
-let rolSuave = null;
+ *  EL ROLIDO (5/12): los mismos giros que drawPlane — el alabeo (bank ±1 = ±60°), el tonel y las piruetas que rolan
+ *  (`mvRoll`, `mvGiro`), el giro libre de Q/E (`freeRoll`) y el horizonte — sumados en un angulo que se persigue con
+ *  suavizado (rola de corrido aunque el bank cambie de golpe) y se dibuja con el cuadro horneado de ese angulo. */
+let rolSuave = null, cabSuave = null;
 export function drawExocet(camScale) {
   drawShadow(plane.x, plane.y, PZ, 0.45);
   const s = proj(plane.x, plane.y, PZ);
   const bank = Math.max(-1, Math.min(1, plane.bank || 0)), pitch = plane.pitch || 0;
-  const row = pitch > 0.25 ? 0 : pitch < -0.25 ? 2 : 1;
   const sc = PLANE_SCALE * (camScale || 1);
   const w = SHEET_FW * sc, h = SHEET_FH * sc;
   const meta = bank * Math.PI / 3 + (run.mvRoll || 0) + (run.mvGiro || 0) + (run.freeRoll || 0) + hzSprite();
-  // (el tonel ya viene continuo; el alabeo se persigue: sin saltos aunque el bank cambie de golpe)
   // (la diferencia, por el camino corto: al terminar el tonel el angulo pasa de 2π a 0 y no tiene que desenrollarse)
   const dif = rolSuave == null ? 0 : Math.atan2(Math.sin(meta - rolSuave), Math.cos(meta - rolSuave));
   rolSuave = rolSuave == null || run.mv === 'tonel' ? meta : rolSuave + dif * 0.35;
+  // EL CABECEO: de la fila 4 (nivelado) a la 0 / la 8 con la trompa arriba / abajo (pitch ±0.5 = los extremos), suavizado
+  const cabMeta = Math.max(-1, Math.min(1, pitch / 0.5));
+  cabSuave = cabSuave == null ? cabMeta : cabSuave + (cabMeta - cabSuave) * 0.25;
   ctx.save();
   ctx.translate(s.x, s.y);
-  ctx.rotate(rolSuave);
-  if (hojaOk) ctx.drawImage(hoja, 4 * SHEET_FW, row * SHEET_FH, SHEET_FW, SHEET_FH, -w / 2, -h / 2, w, h);
-  else { px(-1.5, -6, 3, 10, '#d8d8d0'); px(-6, 1, 12, 1, '#a8a8a0'); }
+  let fy;
+  if (tonelOk) {
+    const col = ((Math.round(rolSuave * 180 / Math.PI / 10) % TONEL_COLS) + TONEL_COLS) % TONEL_COLS;
+    const fila = Math.round((1 - cabSuave) / 2 * (TONEL_FILAS - 1));
+    ctx.drawImage(tonel, col * SHEET_FW, fila * SHEET_FH, SHEET_FW, SHEET_FH, -w / 2, -h / 2, w, h);
+    // (la tobera esta sobre el eje del rolido: no se mueve con el giro; entre las tres filas de sheet.png, interpolada)
+    const k = fila / (TONEL_FILAS - 1) * 2, i = Math.min(1, Math.floor(k));
+    fy = (TOBERA_Y[i] + (TOBERA_Y[i + 1] - TOBERA_Y[i]) * (k - i)) * sc;
+  } else {
+    // (sin la hoja del tonel, la de antes girada en pantalla)
+    const row = pitch > 0.25 ? 0 : pitch < -0.25 ? 2 : 1;
+    ctx.rotate(rolSuave);
+    if (hojaOk) ctx.drawImage(hoja, 4 * SHEET_FW, row * SHEET_FH, SHEET_FW, SHEET_FH, -w / 2, -h / 2, w, h);
+    else { px(-1.5, -6, 3, 10, '#d8d8d0'); px(-6, 1, 12, 1, '#a8a8a0'); }
+    fy = TOBERA_Y[row] * sc;
+  }
   // LA LLAMA del motor cohete, ENCIMA y en la boca de la tobera (la hoja la hornea a TOBERA_Y px del centro del cuadro):
   // el nucleo casi blanco y el halo naranja que late — de atras es lo que mas se ve
   const fl = 0.75 + 0.25 * Math.sin(run.t * 47) * Math.sin(run.t * 13), r = 2.4 * sc * (run.boost ? 1.35 : 1);
-  const fx = 0, fy = TOBERA_Y[row] * sc;
+  const fx = 0;
   ctx.globalAlpha = 0.35 * fl; px(fx - r * 2.2, fy - r * 2.2, r * 4.4, r * 4.4, '#ff7a2a');
   ctx.globalAlpha = 0.8; px(fx - r * 1.3, fy - r * 1.3, r * 2.6, r * 2.6, '#ffb347');
   ctx.globalAlpha = 1; px(fx - r * 0.7 * fl, fy - r * 0.7 * fl, r * 1.4 * fl, r * 1.4 * fl, '#fff4c8');

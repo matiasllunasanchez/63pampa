@@ -230,6 +230,15 @@ HOJAS = {
                         destino='assets/planes/exocet/sheet.png',
                         frames=[dict(modelo='bl:exocet_cola', rots=[('X', p * R), ('Z', a * R)])
                                 for p in (6, 2, -3) for a in range(-60, 61, 15)]),   # (5/12: de atras, apenas desde arriba — como los aviones)
+    # (5/12, el autor: "el rol del misil se ve HORRIBLE, deberia verse desde atras, tiene que tener los mismos movimientos
+    # que el avion, si lo rolas gira como si fuese un papel"): EL TONEL DEL EXOCET, como la hoja 8 del avion — la vuelta
+    # entera sobre su eje cada 10° (36 columnas; columna c = rolido c*10° en el sentido de [E], alabeo NEGATIVO como en
+    # hornear.py tonelp) por NUEVE cabeceos (de +6 a -3, los extremos de exocet_cola). Misma camara de cola: el juego
+    # (render/exocet.js) elige el cuadro del angulo y la pantalla no gira.
+    'exocet_tonel': dict(fw=84, fh=84, pos=(0, 2.4, 12.5), fov=40.8078, lookY=0.15, cols=36, nueva=True, cajas=False,
+                         destino='assets/planes/exocet/tonel.png',
+                         frames=[dict(modelo='bl:exocet_cola', rots=[('X', p * R), ('Z', -t * R)])
+                                 for p in (6, 5, 4, 3, 2, 0.75, -0.5, -1.75, -3) for t in range(0, 360, 10)]),
     'harrier_cola': dict(fw=84, fh=84, pos=(0, 2.4, 12.5), fov=40.8078, lookY=0.15, cols=25, nueva=True,
                          frames=[dict(modelo='bl:harrier:atras', rots=[('X', p * R), ('Z', a * R)])
                                  for p in (14, 10.5, 7, 3.5, 0, -3.5, -7, -10.5, -14) for a in range(-60, 61, 5)]),
