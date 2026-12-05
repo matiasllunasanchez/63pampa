@@ -16,6 +16,10 @@ anterior y se sube el número que corresponde:
 - **Y (menor):** contenido o funciones nuevas (modos, aviones, mecánicas, pantallas).
 - **Z (parche):** solo arreglos y ajustes, sin nada nuevo.
 
+## 0.16.0 — 05/12/2026
+
+- **VIENTOS DEL ATLÁNTICO · DESTREZA:** desde el 6.º aro seguido, el aro se vuelve dorado con las Malvinas y un multiplicador adentro (x6, x7, x8…), con su propio sonido; errar uno o morir lo vuelve a verde.
+
 ## 0.15.1 — 05/12/2026 (Steam BuildID 27162321 en RASANTE)
 
 (la 0.15.0 no llegó a subirse: esta la reemplaza)
