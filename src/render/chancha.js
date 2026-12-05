@@ -5,7 +5,9 @@
 // mangueras con su canasta colgando de los pods de las alas. Cuando llegue la hoja horneada se enchufa
 // como en render/enemies.js —si cargo, sprite; si no, esto— y no hay que tocar nada mas.
 
-import { ctx, px, W, H, HOR, F } from './ctx.js';
+import { ctx, px, W, H, HOR, F, PZ, labelFont } from './ctx.js';
+import { plane } from '../core/state.js';
+import { T } from '../core/i18n.js';
 import { proj } from '../core/fx.js';
 import { P } from '../data/palette.js';
 import { run } from '../core/run.js';
@@ -157,8 +159,29 @@ export function drawChancha() {
     // LA FLECHA DE METAL SLUG (4/10): blanca, gorda, con filo oscuro, punta ARRIBA (la Chancha esta
     // arriba tuyo) y titilando prendida/apagada como el "GO" — no el triangulito naranja de antes, que
     // en un cielo de atardecer no se veia.
-    const mx = Math.max(16, Math.min(W - 16, s.x));
-    if (Math.sin(run.t * 9) > -0.3) flechaIn(mx, HOR + 8, 2, 'blanco', -1);
+    // (5/12, el autor: "la flecha de la chancha siempre señala arriba, aunque la chancha este encima o debajo mio, debe
+    // ser el doble mas chica, y decirme exactamente donde esta"): sale del AVION y apunta a la canasta segun donde esta de
+    // verdad —arriba, abajo, a un costado— (la Chancha siempre va adelante), a la mitad del tamaño, y abajo dice cuanto:
+    // la altura que falta, el costado y la distancia, en metros
+    const dx = c.bx - plane.x, dy = c.by - plane.y, dz = c.bz - PZ;
+    const yo = proj(plane.x, plane.y, PZ);
+    const ang = Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5 ? 0 : Math.atan2(dx, dy);   // 0 = arriba, sentido reloj
+    const R = 20, ax = yo.x + Math.sin(ang) * R, ay = yo.y - Math.cos(ang) * R;
+    if (Math.sin(run.t * 9) > -0.3) {
+      ctx.save(); ctx.translate(Math.round(ax), Math.round(ay)); ctx.rotate(ang);
+      flechaIn(0, 0, 1, 'blanco', -1);   // (la punta en 0: apunta hacia arriba antes de girar)
+      ctx.restore();
+    }
+    const m = v => Math.round(Math.abs(v));
+    const partes = [T(dy >= 0 ? 'chDondeArriba' : 'chDondeAbajo', { n: m(dy) })];
+    if (m(dx) >= 1) partes.push(T(dx > 0 ? 'chDondeDer' : 'chDondeIzq', { n: m(dx) }));
+    partes.push(T('chDondeDist', { n: Math.round(Math.hypot(dx, dy, dz)) }));
+    const txt = partes.join(' · ');
+    ctx.font = labelFont(6); ctx.textAlign = 'center';
+    const tx = Math.max(40, Math.min(W - 40, yo.x)), ty = Math.min(H - 4, yo.y + 22);
+    ctx.fillStyle = '#14181d'; ctx.fillText(txt, tx + 0.5, ty + 0.5);
+    ctx.fillStyle = '#ffffff'; ctx.fillText(txt, tx, ty);
+    ctx.textAlign = 'left';
   }
 }
 
