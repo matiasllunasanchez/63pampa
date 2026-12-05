@@ -23,7 +23,7 @@ const CUENTA_PX = 8, CUENTA_H = 10, CUENTA_VERDE = '#8fd16a';
 import { cartelesAhora } from '../core/cartel.js';
 import { plane, cfg } from '../core/state.js';
 import { cargaDe } from '../data/cargas.js';
-import { AROS } from '../data/vientos.js';
+import { AROS, ARO_DORADO } from '../data/vientos.js';
 import { run } from '../core/run.js';
 import { padTexto } from '../core/input.js';
 import { apellidoDe, resortearApellidos } from '../data/apellidos.js';
@@ -96,7 +96,8 @@ function cinta(o) {
   const bW = o.b ? Math.round(ctx.measureText(o.b).width) : 0;
   ctx.font = F_ROT;
   const uniW = o.uni ? Math.round(ctx.measureText(o.uni).width) + 2 : 0;
-  const rotW = o.rot ? Math.round(ctx.measureText(o.rot).width) + 5 : 0;
+  const rotAroW = o.rotAro ? 8 : 0;   // (5/12: el aro chiquito antes del rotulo — VIENTOS · DESTREZA)
+  const rotW = o.rot ? Math.round(ctx.measureText(o.rot).width) + 5 + rotAroW : 0;
   const iconoW = o.icono && !conLinea ? 13 : 0;
   // EL NOMBRE DEL BLANCO, en SU cuadro y en rojo, pegado a los kilometros (playtest 11/9). Estaba a la
   // izquierda de la ruta, en gris: lejos del numero con el que se asocia. Pegado al total, y del color
@@ -155,7 +156,8 @@ function cinta(o) {
   }
   if (o.rot) {
     ctx.textAlign = 'left'; ctx.fillStyle = P.dim;   // apagado: es contexto, no un valor
-    ctx.fillText(o.rot, bx0 + 4, y + 2);
+    if (rotAroW) { aroIcono(bx0 + 7, y, 2.5, o.rotAro); ctx.fillStyle = P.ink; }
+    ctx.fillText(o.rot, bx0 + 4 + rotAroW, y + 2);
   }
   let kx = bx0 + 4 + rotW;
   if (iconoW) { iconoEn(kx + 5, y, o.icono, P.ink); kx += iconoW; }
@@ -335,12 +337,46 @@ export function drawCorridaBar() {
 /** LA CINTA DE VIENTOS · DESTREZA: los aros pasados, y los puntos (con la racha si hay). */
 export function drawArosBar(a) {
   // (4/12: PAZ tambien suma — tiempo, km, roces… —: sin aros, el rotulo son los km volados)
-  const rot = a.destreza === false ? T('hud_vientosKm', { n: a.km.toFixed(1) })
-    // (5/12: los DORADOS — data/vientos.js AROS.VERDES): en los verdes, cuantos van de la racha (3/5); despues, el
-    // multiplicador del proximo aro (x6, x7…)
-    : T('hud_aros', { n: a.pasados }) + (a.prox ? '  x' + a.prox : a.racha > 0 ? '  ' + a.racha + '/' + AROS.VERDES : '');
-  cinta({ rot, icono: 'avion',
+  // (5/12, el autor: "arriba contar aros con icono de aros"): en DESTREZA, el aro chiquito y cuantos van
+  const des = a.destreza !== false;
+  const rot = des ? String(a.pasados) : T('hud_vientosKm', { n: a.km.toFixed(1) });
+  cinta({ rot, rotAro: des ? RADAR_VERDE.cerca : null, icono: 'avion',
     a: String(Math.floor(a.score)), uni: T('hud_pts'), uniCol: P.dim, boost: run.boost });
+  if (des) drawRachaAros(a.racha || 0);
+}
+
+/** Un aro chiquito (el icono de los aros de DESTREZA): el tubo con su luz. */
+function aroIcono(cx, cy, r, col) {
+  ctx.save();
+  ctx.lineWidth = 1; ctx.strokeStyle = '#06140a';
+  ctx.beginPath(); ctx.ellipse(cx + 0.5, cy + 0.5, r + 0.6, r + 0.6, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = col;
+  ctx.beginPath(); ctx.ellipse(cx + 0.5, cy + 0.5, r, r, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.restore();
+}
+
+/** LA RACHA DE AROS (5/12, el autor: "el x1 x2 x3 que aparezcan desde la izquierda, un dibujito del arito y un x ALGO"): una
+ *  placa que entra deslizandose desde el borde izquierdo con el aro y la racha (x1, x2… verde; desde el 6to, x6, x7… en
+ *  oro). Late cada vez que sube; al errar (o morir) se va por donde vino con el numero que tenia. */
+const RACHA_UI = { x: -60, n: 0, ver: 0, pulso: 0, t: 0 };
+function drawRachaAros(racha) {
+  const R = RACHA_UI, now = performance.now() / 1000, dt = Math.min(0.1, Math.max(0, now - (R.t || now))); R.t = now;
+  if (racha > 0) { if (racha !== R.n) R.pulso = 1; R.n = racha; }
+  const meta = racha > 0 ? MARGEN : -60;
+  R.x += (meta - R.x) * Math.min(1, dt * 10);
+  R.pulso = Math.max(0, R.pulso - dt * 3.5);
+  if (R.x < -55 || !R.n) return;
+  const oro = R.n > AROS.VERDES, col = oro ? ARO_DORADO.tubo : RADAR_VERDE.cerca;
+  const txt = 'x' + R.n;
+  ctx.font = 'bold 8px monospace';
+  const w = 18 + Math.round(ctx.measureText(txt).width) + 4, h = 15, y = Math.round(H * 0.36), x = Math.round(R.x);
+  plate(x, y, w, h);
+  if (oro) bordePlaca(x, y, w, h, ARO_DORADO.tubo);
+  const k = 1 + R.pulso * 0.45;
+  aroIcono(x + 9, y + 7, 4.2 * k, col);
+  ctx.fillStyle = col; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText(txt, x + 17, y + 8);
+  ctx.textBaseline = 'alphabetic';
 }
 
 // colores de la bandera argentina, para el conteo del despegue

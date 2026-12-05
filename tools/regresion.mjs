@@ -88,7 +88,7 @@ test('aros de DESTREZA: 5 verdes de 100, el 6to x6, el 7mo x7; errar vuelve al p
   // un aro justo en la profundidad del avion: centrado (lo agarra) o corrido 20 m (lo erra); devuelve lo que pago
   const aro = agarra => {
     aros.visibles().length = 0;
-    aros.visibles().push({ type: 'aro', x: plane.x + (agarra ? 0 : 20), y: plane.y, g: 0, z: PZ, r: 4.5, paso: null, t: 0 });
+    aros.visibles().push({ type: 'aro', x: plane.x + (agarra ? 0 : 20), y: plane.y, g: 0, z: PZ - 0.01, r: 4.5, paso: null, t: 0 });   // (un pelo antes: el ancla al odometro redondea)
     const p0 = aros.estado().pts; aros.step(1e-4, false, PZ); return aros.estado().pts - p0;
   };
   /** el proximo aro que viene, lejos: ¿con que multiplicador se dibuja? */
@@ -103,6 +103,17 @@ test('aros de DESTREZA: 5 verdes de 100, el 6to x6, el 7mo x7; errar vuelve al p
   assert.equal(aro(false), 0);
   assert.equal(viene(), 0, 'despues de errar, el proximo no es verde');
   assert.equal(aro(true), 100, 'despues de errar no vuelve a 100');
+  // ANCLADOS AL MUNDO (5/12, el autor: "colisione o choque, la camara siguio… pero el aro se mantuvo pegado en la pantalla y
+  // se arrastro con el avion"): el mundo avanza sin que corra `step` (el arrastre del choque) y el aro se queda donde estaba
+  {
+    const { run } = await import('../src/core/run.js');
+    aros.visibles().length = 0;
+    aros.visibles().push({ type: 'aro', x: 0, y: 8, g: 0, z: 100, r: 4.5, paso: null, t: 0 });
+    aros.visibles();   // (lo ancla donde esta, como al sembrarlo)
+    const d0 = run.dist; run.dist += 60;
+    const z = aros.visibles()[0].z; run.dist = d0; aros.visibles().length = 0;
+    assert.ok(Math.abs(z - 40) < 1e-6, `el aro no quedo anclado al mundo (z ${z}, tenia que ser 40)`);
+  }
   // MORIR: cierra la partida con lo juntado (y la racha queda cortada)
   for (let i = 0; i < 4; i++) aro(true);   // (con el de recien, 5 verdes)
   assert.equal(viene(), 6, 'la segunda vuelta: el 6to no viene dorado x6');

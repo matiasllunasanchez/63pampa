@@ -33,7 +33,12 @@ export const ptsAro = n => AROS.PTS * (multAro(n) || 1);
 export function reset() { aros.length = 0; prox = AROS.PRIMERO; racha = 0; pasados = 0; serie = null; ptsAros = 0; multMax = 0; dorados = 0; }
 /** ERRAR O MORIR: la racha vuelve al primer verde (game.js lo llama en cada muerte o relevo). */
 export function cortar() { if (racha > 1) aroSonido(0); racha = 0; numerar(); }
-export const visibles = () => aros;
+/** Los aros, ANCLADOS AL MUNDO (5/12, el autor: "colisione o choque, la camara siguio con el resto del avion pero el aro se
+ *  mantuvo pegado en la pantalla y se arrastro con el avion"): cada aro guarda su lugar del recorrido (`wz`) y su
+ *  profundidad sale del odometro — en el arrastre del choque, en un relevo o en un salto del mundo, el aro se queda donde
+ *  estaba aunque `step` no corra. */
+const anclar = () => { for (const o of aros) { if (o.wz == null) o.wz = run.dist + o.z; o.z = o.wz - run.dist; } };
+export const visibles = () => { anclar(); return aros; };
 export const estado = () => ({ racha, pasados, vivos: aros.length, pts: ptsAros, prox: multAro(racha + 1), multMax, dorados });
 
 /** LOS QUE VIENEN, en orden: cada aro sin pasar sabe que numero de la racha seria si se lo agarra (y si es dorado). */
@@ -84,7 +89,7 @@ function lugar() {
 function sembrar() {
   const c = lugar();
   if (!c) return false;
-  aros.push({ type: 'aro', x: c.x, y: c.y, g: c.piso, z: SPAWN_Z, r: AROS.R, paso: null, t: 0, alin: false });
+  aros.push({ type: 'aro', x: c.x, y: c.y, g: c.piso, z: SPAWN_Z, wz: run.dist + SPAWN_Z, r: AROS.R, paso: null, t: 0, alin: false });
   return true;
 }
 
@@ -110,8 +115,8 @@ export function step(dt, siembra, PZ) {
       prox = !ok ? 30 : serie && serie.quedan > 0 ? rr(AROS.CADA[0], AROS.CADA[1]) : rr(AROS.RESPIRO[0], AROS.RESPIRO[1]);
     }
   }
+  anclar();
   for (const o of aros) {
-    o.z -= run.spd * dt;
     if (o.paso) { o.t += dt; continue; }
     const d = Math.hypot(plane.x - o.x, plane.y - o.y);
     // ¿VENGO BIEN? (4/12, "cuando esta cerca no se si estoy llegando sobre el o no"): el aro lo dice al acercarse
