@@ -9,7 +9,7 @@ import { run } from './run.js';
 import { geoActiva, geoPorPunto, esTierraEn, alturaSuelo, sueloEn } from './geografia.js';   // G1: agua o tierra, por punto
 import { parts, popups, obstacles, estallidos } from './world.js';
 import { P } from '../data/palette.js';
-import { POLVO_ABRE, POLVO_BAJA, POLVO_BARRIDO, ESTALLIDO, DERRIBO, PIQUE, PART_DIV, PART_TAMANO, PART_MIN, PART_ABRE } from '../data/tuning.js';
+import { POLVO_ABRE, POLVO_BAJA, POLVO_BARRIDO, ESTALLIDO, DERRIBO, ARRASTRE, PIQUE, PART_DIV, PART_TAMANO, PART_MIN, PART_ABRE } from '../data/tuning.js';
 import { recetaDe, CHUNKS_MAX, CHUNK_LIFE, SEC_N, SEC_T,
   ONDA_T, ONDA_R, ONDA_PUSH, CERCA, FLASH_T,
   CHAIN_R, CHAIN_DEPTH, CHAIN_DELAY, DESPIECE, PARTS_MAX,
@@ -660,13 +660,148 @@ function stepDerribado(o, dt) {
   }
 }
 
+// ---------------- EL ARRASTRE (4/12) ----------------
+// El autor: "la fisica de la colision quiero mejorarla bastante, no me gusta que desaparezca directamente"
+// → que el avion se ARRASTRE (rebota, derrapa, da vueltas), que queden PEDAZOS en el mundo y que lo que
+// chocaste reaccione. Hasta aca el choque cambiaba el avion por la bola de fuego en el mismo cuadro.
+// Ahora el avion entero sigue con tu velocidad: pega, rebota, se arrastra por el agua o la tierra
+// rolando y largando chispas o agua, se le van saliendo pedazos, y RECIEN al frenar revienta (`alFin`, que
+// pone game.js: la explosion grande del choque de siempre, en donde quedo). Contra una PARED (acantilado,
+// los palos o el casco del buque) no hay de largo: rebota para atras y cae al pie.
+// Vive en coordenadas de MUNDO (`wz`), no de camara: asi frena de verdad contra el suelo, la camara que lo
+// sigue lo puede dejar atras, y no depende de cuanto avance el mundo en cada estado (dead, relevo, vuelo).
+// El dibujo es el del derribado (render/squad.js `drawDerribado`): la hoja del avion girada por `roll`.
+// Las perillas en ARRASTRE (data/tuning.js).
+export function arrastrar(av, look, pared, alFin) {
+  const A = ARRASTRE;
+  const dir = (av.vx || 0) > 0.5 ? 1 : (av.vx || 0) < -0.5 ? -1 : Math.random() < 0.5 ? -1 : 1;
+  const vw = Math.max(20, run.spd) * (pared ? -A.PARED_REBOTE : A.VZ0);
+  const o = {
+    type: 'chunk', done: true, chunkT: 0, derribado: true, arrastre: true, vida: A.MAX_T + 6, look,
+    x: av.x, y: Math.max(0.6, av.y), z: PZ, wz: run.dist + PZ, vw, vx: dir * A.DERIVA, vy: pared ? 3 : av.y < 3 ? A.SALTO : Math.min(0, av.vy || 0) - 4,   // (a ras el golpe lo hace PICAR; en el aire cae)
+    t: 0, roll: av.roll || 0, vroll: dir * A.ROLL0, dir, toques: 0, fin: false, alFin, tChispa: 0,
+    spin: 0, vspin: 0, size: 1, grav: 0, ph: 0, parte: null, tEyecta: Infinity,
+  };
+  obstacles.push(o);
+  // LOS PEDAZOS QUE YA SALIERON (los del objeto que chocaste, que se rompio un instante antes —
+  // collision.js `morir`—) pasan a vivir en el MUNDO y duran mas: quedan tirados ahi y se ven pasar
+  anclarPedazos(o.x, PZ, 14);
+  return o;
+}
+/** Pasa al mundo los pedazos recien nacidos cerca de (x, z): quedan donde caen y duran `A.RESTOS` s. */
+function anclarPedazos(x, z, r) {
+  for (const c of obstacles) {
+    if (c.type !== 'chunk' || c.derribado || c.paraca || c.mundo || c.chunkT > 0.12) continue;
+    if (Math.abs(c.x - x) > r || Math.abs(c.z - z) > r) continue;
+    c.mundo = true; c.wz = run.dist + c.z; c.vz += Math.max(0, run.spd) * 0.15;
+    c.vida = Math.max(c.vida || CHUNK_LIFE, ARRASTRE.RESTOS * (0.7 + Math.random() * 0.3));
+  }
+}
+function stepArrastre(o, dt) {
+  if (o.fin) { o.chunkT = o.vida + 1; return; }
+  const A = ARRASTRE;
+  o.t += dt;
+  o.z = o.wz - run.dist;
+  const wz = o.wz;
+  const tierra = esTierraEn(o.x, wz);
+  const suelo = (tierra ? alturaSuelo(o.x, wz) : 0) + 0.45;
+  o.vy -= A.G * dt;
+  o.x += o.vx * dt; o.y += o.vy * dt; o.wz += o.vw * dt;
+  o.roll += o.vroll * dt;
+  const s = proj(o.x, o.y, o.wz - run.dist);
+  let pisa = false;
+  if (o.y <= suelo) {
+    o.y = suelo;
+    pisa = true;
+    if (o.vy < -A.REBOTA_MIN) {
+      // EL GOLPE CONTRA EL PISO: rebota (cada vez menos), se le sale un pedazo y gira mas
+      o.toques++;
+      o.vy = -o.vy * A.REBOTE;
+      o.vw *= A.PIERDE_TOQUE; o.vx *= 0.7;
+      o.vroll += o.dir * A.ROLL_TOQUE * (0.6 + Math.random() * 0.8);   // (para el mismo lado: da vueltas, no se sacude)
+      boom(0.08 + Math.min(0.1, -o.vy * 0.01), true);
+      run.shake = Math.max(run.shake, 5);
+      golpeArrastre(o, s, tierra, 14);
+      soltarPedazo(o, 1 + (Math.random() < 0.5 ? 1 : 0));
+    } else o.vy = 0;
+  }
+  if (pisa) {
+    // EL ARRASTRE: frena contra el agua o la tierra; el giro se va apagando con la velocidad
+    o.vw = Math.sign(o.vw) * Math.max(0, Math.abs(o.vw) - (tierra ? A.FRENO_TIERRA : A.FRENO_AGUA) * dt);
+    o.vx *= Math.max(0, 1 - dt * 2);
+    o.vroll *= Math.max(0, 1 - dt * A.ROLL_FRENO);
+    // las chispas (tierra) o el agua que levanta (mar), segun lo rapido que va
+    const k = Math.min(1, Math.abs(o.vw) / 40);
+    o.tChispa -= dt;
+    if (o.tChispa <= 0) { o.tChispa = 0.03; golpeArrastre(o, s, tierra, Math.round(2 + k * 5)); }
+    if (Math.random() < dt * A.PEDAZO_S * k) soltarPedazo(o, 1);
+  }
+  // EL FUEGO Y EL HUMO, siempre: viene roto
+  for (let i = 0; i < 2; i++) parts.push({ x: s.x + (Math.random() - 0.5) * s.k * 1.2, y: s.y + (Math.random() - 0.5) * s.k * 0.5,
+    vx: (Math.random() - 0.5) * 14, vy: -8 - Math.random() * 18, life: 0.18 + Math.random() * 0.2,
+    c: ['#fff1b0', '#ffc24a', '#ff7a2a'][i + (Math.random() < 0.5 ? 1 : 0)], r: Math.max(1, s.k * (0.32 - i * 0.07)) });
+  if (Math.random() < 0.8) parts.push({ x: s.x + (Math.random() - 0.5) * s.k, y: s.y,
+    vx: (Math.random() - 0.5) * 10, vy: -14 - Math.random() * 12, life: 0.9 + Math.random() * 0.5,
+    c: Math.random() < 0.6 ? '#2b2b28' : '#4a4a42', r: Math.max(1.4, s.k * 0.5) });
+  // EL FINAL: casi quieto en el piso (o se acabo el tiempo) → revienta ahi
+  if ((pisa && Math.abs(o.vw) < A.PARA && o.t > A.MIN_T) || o.t > A.MAX_T) {
+    o.fin = true;
+    o.z = o.wz - run.dist;
+    const antes = obstacles.length;
+    if (o.alFin) o.alFin(o);   // (game.js: la explosion grande del choque, con su despiece y su humo)
+    else {
+      explodeAt(o.x, o.y, o.z, true, false, true); boom(0.25, true);
+      despiece({ type: 'plane', x: o.x, y: o.y, z: o.z }, { imp: { vz: 6, vy: 7 } });
+      columnaBomba(o.x, o.y, o.z, !tierra);
+    }
+    // LO QUE QUEDA: los pedazos del avion y la columna que sigue ardiendo, en el mundo
+    for (let i = antes; i < obstacles.length; i++) {
+      const c = obstacles[i];
+      if (c.type === 'chunk' && !c.mundo && !c.derribado) { c.mundo = true; c.wz = run.dist + c.z; c.vida = Math.max(c.vida || CHUNK_LIFE, A.RESTOS * (0.7 + Math.random() * 0.3)); }
+    }
+    obstacles.push({ type: 'humo', done: true, x: o.x, y: 0, z: o.z, humoT: 0, humoMax: A.HUMO });
+  }
+}
+/** Chispas sobre la tierra, agua que salta sobre el mar: lo que levanta el avion al arrastrarse. */
+function golpeArrastre(o, s, tierra, n) {
+  const sp = Math.min(1.4, Math.abs(o.vw) / 40 + 0.3);
+  for (let i = 0; i < n; i++) {
+    if (tierra) parts.push({ x: s.x + (Math.random() - 0.5) * s.k * 1.4, y: s.y + s.k * 0.2,
+      vx: (Math.random() - 0.5) * 90 * sp, vy: -20 - Math.random() * 60 * sp, life: 0.15 + Math.random() * 0.25,
+      c: Math.random() < 0.5 ? '#fff1c8' : '#ffb347', r: 0.8 + Math.random() * 0.8 });
+    else parts.push({ x: s.x + (Math.random() - 0.5) * s.k * 1.6, y: s.y + s.k * 0.2,
+      vx: (Math.random() - 0.5) * 70 * sp, vy: -30 - Math.random() * 70 * sp, life: 0.4 + Math.random() * 0.4,
+      c: Math.random() < 0.6 ? P.foam : '#cfe3ea', r: 1.2 + Math.random() * 1.6 });
+    // y el polvo/rocio que queda flotando atras
+    if (i % 3 === 0) parts.push({ x: s.x + (Math.random() - 0.5) * s.k, y: s.y,
+      vx: (Math.random() - 0.5) * 16, vy: -6 - Math.random() * 10, life: 0.7 + Math.random() * 0.5,
+      c: tierra ? '#6b6f62' : '#dfe9ec', r: Math.max(1.4, s.k * 0.4) });
+  }
+}
+/** Se le sale un pedazo de chapa al avion que se arrastra: queda en el mundo, atras. */
+function soltarPedazo(o, n) {
+  const C = [P.body, P.bodyDark, P.dim, '#3a3a36'];
+  for (let i = 0; i < n; i++) obstacles.push({
+    type: 'chunk', done: true, chunkT: 0, mundo: true,
+    x: o.x + (Math.random() - 0.5) * 1.5, y: o.y + 0.3, z: o.wz - run.dist, wz: o.wz,
+    vx: (Math.random() - 0.5) * 8, vy: 4 + Math.random() * 7, vz: o.vw * (0.4 + Math.random() * 0.5),
+    spin: Math.random() * 6.28, vspin: (Math.random() - 0.5) * 16,
+    size: 0.25 + Math.random() * 0.35, hot: Math.random() < 0.4, c: C[(Math.random() * C.length) | 0], c2: P.bodyDark,
+    grav: 1, vida: ARRASTRE.RESTOS * (0.6 + Math.random() * 0.4), ph: 0, parte: null,
+  });
+}
+
 /** UN CUADRO de un pedazo: sigue de largo con su inercia, cae, rebota corto y humea si esta
  *  caliente. Vivia adentro del bloque de estado 'dead' de game.js, donde solo podia correr para
  *  los restos del jugador; ahora la llaman los dos lados — el mundo en vuelo (collision.js) y el
  *  mundo detenido (game.js) — porque desde D0 hay escombro ajeno cayendo mientras se juega. */
 export function stepChunk(o, dt) {
+  if (o.arrastre) { stepArrastre(o, dt); return; }    // el avion que choco y se arrastra (4/12)
   if (o.derribado) { stepDerribado(o, dt); return; }   // el avion propio que se pierde (16/10)
   o.chunkT += dt;
+  // EL PEDAZO ANCLADO AL MUNDO (4/12, el arrastre): `vz` es su velocidad contra el suelo, no contra la camara —
+  // frena, queda tirado y la camara lo deja atras. Lo que el mundo le haya corrido a `z` se pisa con `wz`.
+  if (o.mundo) o.z = o.wz - run.dist;
   // ESPIRAL (D2): el resto del helicoptero cae en tirabuzon. No es fisica de rigidos (§4.3): es el
   // mismo pedazo de siempre con el lado empujandolo en circulo — a esta escala se lee igual.
   if (o.espiral) {
@@ -703,6 +838,7 @@ export function stepChunk(o, dt) {
   o.z += o.vz * dt; o.x += o.vx * dt; o.y += o.vy * dt;
   o.vy -= 30 * (o.grav || 1) * dt; o.vz *= Math.max(0, 1 - dt * 0.75);
   o.spin += (o.vspin + (o.vspin2 || 0)) * dt;
+  if (o.mundo) { if (o.y <= 0.05) { o.vz *= Math.max(0, 1 - dt * 3); o.vx *= Math.max(0, 1 - dt * 3); o.vspin *= Math.max(0, 1 - dt * 3); } o.wz = o.z + run.dist; }
   if (o.y <= 0) {
     // EL SEGUNDO ACTO: tocar el suelo es el final de la caida, no un rebote mas
     if (o.acto2) { o.acto2 = false; o.espiral = false; explodeAt(o.x, 0.5, o.z, false); boom(0.12); }

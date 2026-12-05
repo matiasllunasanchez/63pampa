@@ -170,6 +170,26 @@ def exocet_am39(T, K):
     return raiz
 
 
+def exocet_cola(T, K):
+    """EL EXOCET PILOTABLE (5/12): el mismo AM39, a escala de juego (x5) para la hoja de cola (tools/blender/hojas.py)."""
+    # (la escala va en un HIJO: el horno pisa la matriz de la raiz al posar cada cuadro)
+    raiz = B._raiz(T, 'Exocet jugador')
+    m = exocet_am39(T, K)
+    m.parent = raiz
+    # (5/12, el autor: "debe verse bien hecho desde atras"): proporciones REALES —escala pareja, nada achatado— y la cola
+    # cerca del origen, que es donde el juego ancla el avion: el cuerpo se va hacia adelante y se lo ve de atras
+    # (lejos y mas grande: con la cola encima de la camara la perspectiva lo volvia un bicho de ocho patas)
+    m.location = (0, 0, -16.0)
+    m.scale = (5.5, 5.5, 5.5)
+    # LA TOBERA: el culo del misil, lo que mas se ve de atras — un aro oscuro con la boca negra (la llama la pone el juego)
+    mt = K['mat_cel']('exocet_tobera', '#3a3a36')
+    mn = K['mat_cel']('exocet_boca', '#121212')
+    Lm, r = 4.69, 0.174
+    zc = Lm / 2
+    M.loft('tobera', [(zc - 0.02, r * 0.86, r * 0.86, 0), (zc + 0.03, r * 0.7, r * 0.7, 0)], m, mt, n=24, expo=2.0, cerrar=(False, False))
+    M.loft('boca', [(zc + 0.031, r * 0.55, r * 0.55, 0), (zc + 0.032, r * 0.55, r * 0.55, 0)], m, mn, n=24, expo=2.0, cerrar=(True, True))
+    return raiz
+
 # ============================ EL CRUCERO GENERAL BELGRANO, HUNDIENDOSE ============================
 # (25/11/2026, el autor con la foto del hundimiento: "diseñá y horneá un Belgrano con los botes salvavidas naranjas
 # alrededor"). Para la lamina del ANTES de r6 (EL RESCATE DEL BELGRANO): la tarde del 2 de mayo de 1982, escorado a

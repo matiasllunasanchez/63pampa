@@ -13,6 +13,7 @@ import { enCabina } from '../core/cabina.js';
 import { CABINA_ANCLAS } from '../data/cabina_anclas.js';
 import { drawManos } from './cabina.js';
 import * as glifos from './glifos.js';
+import { barraCaja, sectorAzul, agujaToque, casilleros, RAS_AZUL } from './pulsoRas.js';
 const GLIFO_H = 9;
 const FILA_H = 17;   // (22/11, el autor: "agrandemos la zona negra para que la flecha del stick se vea": la flecha sale 2 px por arriba y abajo de la perilla)   // el alto de un cartel con mando: una sola fila (mando · texto · cuenta)   // el alto de la fila de mandos dibujados de un cartel (render/glifos.js)
 const GLIFO_CUENTA = '4px monospace';   // (sin uso desde el 30/11: la cuenta va abajo, ver CUENTA_PX)
@@ -22,6 +23,7 @@ const CUENTA_PX = 8, CUENTA_H = 10, CUENTA_VERDE = '#8fd16a';
 import { cartelesAhora } from '../core/cartel.js';
 import { plane, cfg } from '../core/state.js';
 import { cargaDe } from '../data/cargas.js';
+import { AROS } from '../data/vientos.js';
 import { run } from '../core/run.js';
 import { padTexto } from '../core/input.js';
 import { apellidoDe, resortearApellidos } from '../data/apellidos.js';
@@ -328,6 +330,12 @@ export function drawCorridaBar() {
   // …con los KILOMETROS recorridos adelante (16/10, el autor: "poner kilometros recorridos y puntaje")
   cinta({ rot: (Math.max(0, run.dist) / 1000).toFixed(1) + ' km', icono: 'avion', a: String(Math.floor(run.score)),
     uni: T('hud_pts'), uniCol: P.dim, boost: run.boost });
+}
+
+/** LA CINTA DE VIENTOS · DESTREZA: los aros pasados, y los puntos (con la racha si hay). */
+export function drawArosBar(a) {
+  cinta({ rot: T('hud_aros', { n: a.pasados }) + (a.racha > 1 ? '  x' + Math.min(a.racha, AROS.RACHA_MAX) : ''), icono: 'avion',
+    a: String(Math.floor(a.score)), uni: T('hud_pts'), uniCol: P.dim, boost: run.boost });
 }
 
 // colores de la bandera argentina, para el conteo del despegue
@@ -945,7 +953,7 @@ const ANCLA_DE = { salud: 'salud', nafta: 'nafta', mach: 'mach', vel: 'velocidad
 // LA CHANCHA ES UN ICONO (21/11): su zona es el circulo de arriba de la nafta; la fila es de la temperatura
 const CHANCHA_ICONO = true;
 export function zonaHud(id) {
-  if (CHANCHA_ICONO && id === 'chancha' && !enCabina()) return { x: X_NAFTA + CUADRO - 11, y: CUADROS_Y - 1, w: 12, h: 12, redondo: true };
+  if (CHANCHA_ICONO && id === 'chancha' && !enCabina()) return { x: X_NAFTA - 1, y: CUADROS_Y - 1, w: 12, h: 12, redondo: true };
   if (id === 'temp' && !enCabina()) return { x: tempX, y: CUADROS_Y, w: CUADRO, h: CUADRO };
   const an = enCabina() && ANCLA_DE[id] ? CABINA_ANCLAS[ANCLA_DE[id]] : null;
   if (an) return an.length === 4 ? { x: an[0] / U, y: an[1] / U, w: (an[2] - an[0]) / U, h: (an[3] - an[1]) / U }
@@ -1142,7 +1150,9 @@ const PODER_H = 7, PODER_W = CUADRO - 2;   // el relleno, adentro de la placa de
 // lee para donde va: hacia adelante.
 const ONDA_W = 8, ONDA_S = 1.5;      // ancho de la cresta y segundos que tarda en cruzar
 const GLIFO = 3;                     // lo que mide una letra del rotulo (5 px monospace)
-const RACHA_W = 20;                  // los px utiles de la barra de racha (27/11: 24 → 20, para no pisar el avion)
+const RACHA_W = 22;                  // los px utiles de la barra de racha (27/11: 24 → 20, para no pisar el avion; 4/12: 44, la
+                                     // misma barra y los mismos casilleros que el demo del tutorial — render/pulsoRas.js —; 4/12 despues, el autor: "es muy
+                                     // grande, la mitad de tamaño, sacrifica pixeles o calidad": 22, y todo el cartelito a la mitad)
 // EL TITILEO DEL TOQUE ERRADO: cuanto dura y a que ritmo. 0,4 s a ~9,5 Hz son unos cuatro
 // parpadeos —se ve sin dudas— y termina antes del cruce siguiente, que a la velocidad de la meseta
 // llega a los 0,24 s… asi que a veces se pisan: es a proposito, el que erro tiene que ver que la
@@ -2204,7 +2214,9 @@ function naftaArco(x, y, o) {
     // (23/11, el autor: "sacale opacidad a la gasolina"): el verde a media luz; el aviso de reserva, entero
     const avisa = o.bajo && !o.cargando;
     ctx.globalAlpha = avisa ? 1 : NAFTA_ALFA;
-    ctx.strokeStyle = avisa ? (Math.sin(run.t * 10) > 0 ? P.warn : '#7d2f1e') : NAFTA_COL;
+    // (5/12: EL EXOCET PILOTABLE — la nafta del misil va en rojo, entera)
+    if (run.exoPil) ctx.globalAlpha = 1;
+    ctx.strokeStyle = run.exoPil ? '#ff3a2a' : avisa ? (Math.sin(run.t * 10) > 0 ? P.warn : '#7d2f1e') : NAFTA_COL;
     ctx.beginPath(); ctx.arc(cx, cy, R - 1.7, A0, ang(v)); ctx.stroke();
     ctx.globalAlpha = 1;
   }
@@ -2233,6 +2245,19 @@ function naftaArco(x, y, o) {
   }
   ctx.restore();
   icono(x + 2, y + CUADRO - 9, 7, 'nafta', P.dim);
+  // LOS TANQUES QUE CUELGAN (4/12, el autor: "en el indicador de nafta debe haber la cantidad de tanques que tenga dibujados
+  // en blanco arriba a la derecha, uno al lado del otro. Si los largue o no los tengo, desaparecen"): uno por externo
+  // (run.tanque.tanques: soltarlos los saca), arriba a la derecha (la Chancha se mudo a la izquierda)
+  if (o.tanquesN > 0) {
+    ctx.save(); ctx.fillStyle = '#e8eef0';
+    for (let i = 0; i < o.tanquesN; i++) {
+      const tx = x + CUADRO - 4 - i * 3.4, ty = y + 2;
+      ctx.beginPath(); ctx.moveTo(tx + 1, ty); ctx.lineTo(tx + 2, ty + 1.3); ctx.lineTo(tx + 2, ty + 4); ctx.lineTo(tx + 1.5, ty + 4.7);
+      ctx.lineTo(tx + 0.5, ty + 4.7); ctx.lineTo(tx, ty + 4); ctx.lineTo(tx, ty + 1.3); ctx.closePath(); ctx.fill();
+      ctx.fillRect(tx - 0.4, ty + 4, 2.8, 0.5);   // las aletas
+    }
+    ctx.restore();
+  }
   // el numero, CHICO (23/11: "el 100 % mas chico para quitarle tanto ruido")
   // (30/11, el autor: "la L de litros no es tan clara"): la L como el km/h (numUni)
   numUni(o.txt, o.uni || '', x + CUADRO - 3, y + CUADRO - 4, 3.8, o.bajo ? P.warn : P.dim);
@@ -2740,6 +2765,45 @@ function drawAvisosCaja() {
     ctx.restore();
   }
 }
+/** LA PIRUETA HECHA (4/12, el autor: "las piruetas aparecen con texto verde abajo tapados por la UI, horrible. Debe aparecer
+ *  un cartel como los avisos de MOMENTUM cuando estaba activo —encima del piloto— que diga la pirueta que hicieron, con un
+ *  icono de avion enganchado"): una placa que SALE DE ATRAS de la del nombre del avion (arriba de la cara), con el avioncito
+ *  dando la vuelta en su casillero a la izquierda y el nombre; si esquivo algo, ESQUIVADO abajo. Lo pone systems/moves.js
+ *  (`run.pirueta`) al terminar la maniobra. */
+const PIRU_T = 2.2, PIRU_SUBE = 0.18;
+function drawPirueta() {
+  const p = run.pirueta; if (!p) return;
+  const vida = run.t - p.t, resto = PIRU_T - vida;
+  if (vida < 0 || resto < -PIRU_SUBE) return;
+  const u = Math.max(0, Math.min(1, Math.min(vida, resto + PIRU_SUBE) / PIRU_SUBE)), e = 1 - Math.pow(1 - u, 3);
+  ctx.save();
+  ctx.font = 'bold ' + labelFont(4);
+  const t2 = p.salvo ? T('esquivo') : null;
+  const tw = Math.max(ctx.measureText(p.txt).width, t2 ? ctx.measureText(t2).width : 0);
+  const IC = 10, hh = t2 ? 15 : 10, w = Math.max(PILOTO.lado, Math.ceil(tw) + IC + 6);
+  const x = enCabina() ? PIL_X() + PILOTO.lado - w : PIL_X();
+  const yb = PIL_Y() - 8;                                  // el canto de arriba de la placa del nombre del avion
+  const y = Math.round(yb - e * (hh + 1));
+  ctx.beginPath(); ctx.rect(0, 0, W, yb); ctx.clip();      // sale DE ATRAS de la placa
+  plate(x, y, w, hh);
+  // EL AVIONCITO, ENGANCHADO a la izquierda en su casillero: visto de arriba, dando la vuelta
+  const ix = x + 1, iy = y + Math.round((hh - IC) / 2);
+  ctx.fillStyle = '#0a0e11'; ctx.fillRect(ix + 1, iy + 1, IC - 2, IC - 2);
+  ctx.strokeStyle = P.accent; ctx.lineWidth = 0.5; ctx.strokeRect(ix + 1.25, iy + 1.25, IC - 2.5, IC - 2.5); ctx.lineWidth = 1;
+  ctx.save(); ctx.translate(ix + IC / 2, iy + IC / 2); ctx.rotate(Math.min(1, vida / 0.6) * Math.PI * 2);
+  ctx.fillStyle = P.accent;
+  ctx.fillRect(-0.5, -3, 1, 6);                  // el fuselaje
+  ctx.beginPath(); ctx.moveTo(0, -1.5); ctx.lineTo(3, 1); ctx.lineTo(-3, 1); ctx.closePath(); ctx.fill();   // las alas
+  ctx.fillRect(-1.5, 2.2, 3, 0.8);               // la cola
+  ctx.restore();
+  // el nombre (y ESQUIVADO abajo, en verde)
+  ctx.textAlign = 'left'; ctx.fillStyle = P.accent; ctx.strokeStyle = P.accent; ctx.lineWidth = 0.3;
+  const tx0 = ix + IC + 2;
+  ctx.fillText(p.txt, tx0, y + 6.5); ctx.strokeText(p.txt, tx0, y + 6.5);
+  if (t2) { ctx.fillStyle = ctx.strokeStyle = '#7dff9a'; ctx.fillText(t2, tx0, y + 12); ctx.strokeText(t2, tx0, y + 12); }
+  ctx.restore();
+}
+
 /** EL BORDE QUE TITILA de una caja con cartel (despues de la fila: va encima del marco). */
 function bordesAvisos() {
   if (Math.floor(performance.now() / 140) % 2) return;
@@ -3033,11 +3097,12 @@ export function anchoSquad() {
  *  que falta al costado. Arriba de la nafta; en cabina, en el relojito de la Chancha del tablero. */
 // FUERA DE LA CABINA, UNA GOTITA ADENTRO DE LA NAFTA (21/11, el autor: "achicarlo mas… ponerlo dentro del contador
 // de combustible arriba a la derecha como un circulo con gotita gris que pasa a verde cuando se puede pedir")
-const CH_NAFTA = { x: X_NAFTA + CUADRO - 5, y: CUADROS_Y + 5, r: 3.5 };
+// (4/12, el autor: "corre el indicador de chancha a la izquierda y a la derecha pone los tanques"): arriba a la IZQUIERDA
+const CH_NAFTA = { x: X_NAFTA + 5, y: CUADROS_Y + 5, r: 3.5 };
 // …y mientras CUENTA LA LLEGADA (29/11), un poco mas grande para que entren dos cifras: el mismo centro de la esquina
 // (1/12, el autor: "es muy grande: los numeros mas chicos como el texto de KM y el circulo un poco mas chico, para no tapar el
 // indicador con las barritas"): aro de 4 (era 4,75) y la cifra en la letra del km de la brujula, mas chica
-const CH_NAFTA_CUENTA = { x: CH_NAFTA.x - 0.5, y: CH_NAFTA.y + 0.5, r: 4 };
+const CH_NAFTA_CUENTA = { x: CH_NAFTA.x + 0.5, y: CH_NAFTA.y + 0.5, r: 4 };
 /** La gotita de nafta (punta arriba, panza abajo) centrada en (cx, cy), a escala `e`. */
 function gotaEn(cx, cy, col, e = 1) {
   ctx.save(); ctx.translate(cx, cy); ctx.scale(e, e);
@@ -3831,6 +3896,8 @@ function digito(x, y, n, col, esc = 1) {
  *             la cruz si se trabo); en las demas, las bombas de la tecla de bomba, con cuantas quedan.
  *    abajo    LAS CHAPITAS, con su 2. Un avion sin chapitas deja la fila VACIA.
  *  Cuando es el momento de soltar (la suelta), lo que se puede soltar titila en verde. */
+// (4/12, el autor: "el color verde de esos dos tanques que sea mas oscuro"): era #8d9a78
+const TANQUE_VERDE = '#5c6a48';
 function drawEstante(h) {
   const r = h.rack, verde = !!(r && h.sueltaYa && titilaSuelta());
   const c = cargaDe(cfg.carga);
@@ -3939,7 +4006,7 @@ function drawEstante(h) {
     // LA INDIA del Dagger (12/10): en la suelta el medio son las del buque, asi que el tanque del centro
     // se cuenta aca arriba con los del ala — los tres tanques en una fila
     const n = r && c.ext && c.centro === 'tanque' ? (run.tanque ? (run.tanque.pilones || []).length : 3) : cuelga ? 2 : 0;
-    fila(ya, 'tanque', n, n > 0 ? '#8d9a78' : VACIO);
+    fila(ya, 'tanque', n, n > 0 ? TANQUE_VERDE : VACIO);
     // (27/11, el autor: "a los tanques de gasolina agregarle el icono de gotita de nafta que tiene el indicador de la Chancha")
     if (n > 0) gotaEn(X_RACK + 3.5, ya - 2, '#7fe08d', 0.75);
   } else if (ala === 'bomba') {
@@ -3968,7 +4035,7 @@ function drawEstante(h) {
     }
   } else if (c.centro === 'tanque') {
     const cuelga = !run.tanque || (run.tanque.pilones || []).includes('centro');
-    fila(yc, 'tanque', cuelga ? 1 : 0, cuelga ? '#8d9a78' : VACIO);
+    fila(yc, 'tanque', cuelga ? 1 : 0, cuelga ? TANQUE_VERDE : VACIO);
   } else {
     // las bombas de la tecla de bomba (MSL_MAX, se recargan): cargada blanca con la punta amarilla,
     // sin ninguna la misma silueta en el gris de la placa
@@ -3985,7 +4052,7 @@ function drawEstante(h) {
   // uno"): un solo rotulo —antes iba siempre el nombre de la bomba, aunque estuvieras en los tanques—
   {
     const nomBomba = b => b === 'exocet' ? 'EXOCET' : b === 'mk17' ? 'MK17' : b === 'snakeye' ? 'MK82' : b === 'brp' ? 'BRP' : T('estanteBomba');
-    const rot = run.secundaria === 'tanque' && hayAla ? T('estanteTanques') : run.secundaria === 'exocet' ? 'EXOCET' : nomBomba(r && r.bomba);
+    const rot = run.secundaria === 'tanque' && hayAla ? T('estanteTanques') : run.secundaria === 'exocet' ? 'EXOCET' : nomBomba((r && r.bomba) || h.bombaId);
     ctx.font = 'bold 5px monospace'; ctx.textAlign = 'right'; ctx.fillStyle = yElegida !== undefined ? colFlecha : P.dim;
     ctx.fillText(rot, X_RACK + RACK_W, CUADROS_Y - 2);   // (al borde derecho: TANQUES es mas ancho que el estante)
     ctx.textAlign = 'left';
@@ -4075,7 +4142,9 @@ export function drawHUD(h) {
   drawCartel();
   // (21/11, el autor: "dentro de la cabina la barra de arriba molesta; en el tutorial, una vez que la explica, que
   // desaparezca"): `sinCinta` la saca (game.js: en cabina, y en el tutorial fuera de su explicacion)
-  if (islasHud || h.sinCinta) { /* sin cinta */ }
+  // VIENTOS · DESTREZA (4/12): en vez de los km a un objetivo que no existe, los aros pasados y los puntos
+  if (h.aros) drawArosBar(h.aros);
+  else if (islasHud || h.sinCinta) { /* sin cinta */ }
   else if (objectiveDist > 0) drawObjectiveBar(objectiveDist, objectiveShip, h.goalKind, h.vuelta, h.sueltaYa, h.ruta, h.chanchaFr, h.busca);
   else if (gameMode === 'survival') drawCorridaBar();
   // LA AMENAZA de los modos sueltos (cuanto aprieta el mundo ahora, data/modos_sueltos.js OLEADA): chica,
@@ -4140,7 +4209,7 @@ export function drawHUD(h) {
   // El puntaje sigue multiplicando en flight.js (`run.multShow`): lo que se fue es el numero.
   // SALE DONDE PERFECTO CARGA (PERF_ALT), y no donde paga el x10: desde que los dos techos se
   // separaron, `run.mult === 10` dejaba a la franja de 4,5 a 6 cargando en secreto.
-  if (cfg.poderes !== false && (run.aguante || plane.y <= PERF_ALT || ras.on)) {   // sin poderes, ni el cartel
+  if (cfg.poderes !== false && !run.exoPil && (run.aguante || plane.y <= PERF_ALT || ras.on)) {   // (5/12: el Exocet no tiene RASANTE)   // sin poderes, ni el cartel
     // proj() devuelve coordenadas de MUNDO (grilla 480x270) y el HUD razona en la de DISEÑO
     // (320x180): hay que dividir por U. Es el unico punto del HUD anclado al mundo.
     const pw = proj(plane.x, plane.y, PZ);
@@ -4200,30 +4269,28 @@ export function drawHUD(h) {
       // (27/11, el autor: "el texto RASANTE que se va gastando, achicarlo, y migrar los efectos de consumo de barra que tenia
       // el poder encima de la imagen del piloto"): en el flow la palabra va mas chica y la barrita trae lo de barraPoder —
       // el titileo del color, el bisel claro y las chispas de la punta que se quema
-      ctx.textAlign = 'left'; ctx.font = enFlow ? 'bold 4px monospace' : 'bold 5px monospace';
+      ctx.textAlign = 'left'; ctx.font = enFlow ? 'bold 2.5px monospace' : 'bold 3px monospace';   // (4/12: a la mitad)
       // (27/11: "la palabra rasante debe tener el mismo ancho que la barra"): de punta a punta de la barra, siempre
-      const pasoL = (RACHA_W - GLIFO) / Math.max(1, nL - 1), rxL = bx;
-      for (let i = 0; i < nL; i++) {
-        const on = i < prendidas;
-        ctx.fillStyle = !enEstado && !enFlow ? P.accent : !on ? '#2e3c45' : golpe ? '#ffffff' : RAS_COL;
-        ctx.fillText(pal[i], rxL + i * pasoL, s.y - (enFlow ? 8 : 9));
-      }
-      // RASANTE PERFECTO (27/11): cargando PERFECTO, arriba va RASANTE chico y fino, estirado al ancho de la palabra
-      if (!enEstado && !enFlow) {
-        const RAS = T('mult_rasante'), p2 = (RACHA_W - 2) / Math.max(1, RAS.length - 1);
-        ctx.font = '3px monospace'; ctx.fillStyle = P.accent;
-        for (let i = 0; i < RAS.length; i++) ctx.fillText(RAS[i], bx + i * p2, s.y - 13);
+      // (4/12, el autor: "y el R A S A N T E tambien"): en la racha y en el flow, los casilleros del demo (render/pulsoRas.js)
+      if (enEstado || enFlow) casilleros(bx, by - 7, RACHA_W, 3.5, pal, prendidas, golpe ? '#ffffff' : RAS_AZUL);
+      // RASANTE PERFECTO (4/12, el autor: "NO DEBE QEDAR ESTIRADO"): las dos palabras con su ancho propio, centradas sobre
+      // la barra — nada de repartir las letras de punta a punta
+      else {
+        ctx.textAlign = 'center'; ctx.fillStyle = P.accent;
+        ctx.fillText(pal, bx + RACHA_W / 2, by - 1.5);
+        ctx.font = '2px monospace'; ctx.fillText(T('mult_rasante'), bx + RACHA_W / 2, by - 4.5);
+        ctx.textAlign = 'left';
       }
       if (enFlow) {
         const fr = Math.max(0, Math.min(1, ras.dur > 0 ? ras.resta / ras.dur : 0));
         const fw = Math.max(1, Math.round(RACHA_W * fr)), c = Math.sin(run.t * 14) > 0 ? RAS_CLARO : RAS_COL;
-        px(bx, by, RACHA_W, 2, '#2e3c45'); px(bx, by, fw, 2, c);
+        px(bx, by, RACHA_W, 1, '#2e3c45'); px(bx, by, fw, 1, c);
         ctx.globalAlpha = 0.4; px(bx, by, fw, 1, '#f2f7fb'); ctx.globalAlpha = 1;   // el bisel
         chispas(bx + fw, by, 2, '#ffffff', RAS_COL);                                // la punta que se quema
         // RASANTE + TURBO (1/12, el autor: "si combinamos rasante con turbo, la palabra rasante y la barra mientras van
         // bajando, agregarle rayos azules y blancos como tiene el indicador"): la misma electricidad de la aguja de la
         // velocidad (rayosAguja), sobre la palabra y la barrita que se gastan
-        if (run.boost) rayosZona(bx, s.y - (enFlow ? 12 : 13), RACHA_W, by + 2 - (s.y - 12), fw);
+        if (run.boost) rayosZona(bx, by - 7, RACHA_W, 9, fw);
       }
     }
     // EL GOLPE DEL TOQUE (3/12, run.rasLuz de systems/flight.js): e va de 0 a 1 en RAS_LUZ_S; al errar, la barra TIEMBLA
@@ -4248,13 +4315,13 @@ export function drawHUD(h) {
       // parecia ser el carril y lo apagado el sector. Ahora el azul es SIEMPRE el poder y lo que
       // hay que acertar, el gris es lo vacio, y lo unico que se sale de esa regla es el reloj de
       // abajo, que es naranja porque mide TIEMPO y no poder.
-      px(bx, by, RACHA_W, 3, '#2e3c45');
-      px(bx + Math.round(RACHA_W * run.aguSec), by, Math.max(1, Math.round(RACHA_W * w)), 3,
-        golpe ? '#ffffff' : RAS_COL);
+      // (4/12, el autor: "la aguja del toque azul debe ser igual en el juego… ambas barras deben ser las mismas"): la caja,
+      // las marcas, el sector y la aguja con cabeza y punto del demo del tutorial (render/pulsoRas.js), a 5 de alto
+      barraCaja(bx, by - 1, RACHA_W, 2.5);
+      sectorAzul(bx, by - 1, RACHA_W, 2.5, run.aguSec, w, golpe ? '#ffffff' : RAS_AZUL);
       // el indicador pasa a CLARO: sobre el surco oscuro, el negro de antes desaparecia. Sobresale
       // 1 px arriba y abajo para leerse como una aguja que cruza y no como un pedazo de la barra.
-      px(bx + Math.min(RACHA_W - 1, Math.round(posInd(run.aguF) * (RACHA_W - 1))), by - 1, 1, 5,
-        errado ? P.accent : '#e9edf0');
+      agujaToque(bx + Math.round(posInd(run.aguF) * (RACHA_W - 1)) + 0.5, by - 1, 2.5, errado ? P.accent : '#ffffff');
       // EL TEMPORIZADOR DE LA VENTANA, debajo del pulso. Es lo que el estado se sostiene SOLO —el
       // avion va clavado como un crucero mientras le quede— y acertar el azul lo vuelve a llenar.
       // Se VACIA en vez de crecer, que es el mismo idioma que el reloj del escondite: lo que se
@@ -4266,7 +4333,7 @@ export function drawHUD(h) {
       // que sea el renglon MAS liviano de los tres: el pulso es lo que hay que mirar.
       // EL RELOJ VA ABAJO DE TODO. Lo tuve arriba media hora por un malentendido mio y se leia
       // mal: la ventana es lo que se te ESTA ACABANDO, y lo que se acaba se mira al pie.
-      const vy = by + 5, fr = Math.max(0, Math.min(1, run.aguVen / ventanaAgu(run.aguN)));
+      const vy = by + 3.5, fr = Math.max(0, Math.min(1, run.aguVen / ventanaAgu(run.aguN)));
       px(bx, vy, RACHA_W, 1, '#2e3c45');
       // CUANDO QUEDA POCO, PARPADEA APAGANDOSE (el mismo criterio que las balizas): un cambio de
       // color seria un dato nuevo que aprender; el titileo se ve de reojo, sin mirar el cartel.
@@ -4282,7 +4349,7 @@ export function drawHUD(h) {
       const zx = enEstado ? bx + Math.round(RACHA_W * run.aguSec) : bx, zw = enEstado ? Math.max(1, Math.round(RACHA_W * anchoSector(run.aguN))) : RACHA_W;
       const hx = enEstado ? bx + Math.min(RACHA_W - 1, Math.round(posInd(run.aguF) * (RACHA_W - 1))) : bx + Math.round(RACHA_W / 2);
       ctx.save();
-      if (ok && Math.floor(e * 8) % 2 === 0) { ctx.globalAlpha = 0.9 * (1 - e); px(zx, by, zw, 3, '#ffffff'); }   // el parpadeo
+      if (ok && Math.floor(e * 8) % 2 === 0) { ctx.globalAlpha = 0.9 * (1 - e); px(zx, by - 1, zw, 2.5, '#ffffff'); }   // el parpadeo
       // las particulas: salen del borde de la zona (acierto) o de la aguja (error), se abren y se apagan
       const N = ok ? 12 : 9, cx = ok ? zx + zw / 2 : hx, cy = by + 1.5;
       for (let i = 0; i < N; i++) {
@@ -4293,7 +4360,7 @@ export function drawHUD(h) {
         px(Math.round(x), Math.round(y), ok || i % 3 ? 1 : 2, 1, ok ? (i % 2 ? '#7fc8ff' : '#ffffff') : (i % 2 ? '#0b0f12' : '#2a2f33'));
       }
       // la aguja del golpe, encima de la de siempre
-      ctx.globalAlpha = 1; px(hx + rlJx, by - 1, 1, 5, ok ? '#ffd24a' : '#ff3b24');
+      ctx.globalAlpha = 1; agujaToque(hx + 0.5, by - 1, 2.5, ok ? '#ffd24a' : '#ff3b24', rlJx);
       ctx.restore();
     }
   }
@@ -4314,6 +4381,7 @@ export function drawHUD(h) {
   drawAvisosCaja();
   // LA CARA DEL PILOTO, en la esquina de la fila (ver drawPiloto).
   drawPiloto(h.charlaVoz, h.pilotoAvion, h.avionNombre);
+  drawPirueta();
 
   // ---- LA NAFTA (izquierda, al lado de SALUD) y LA CHANCHA (derecha, con lo que se carga) ------
   // La chancha solo con COMBUSTIBLE: SI — un reloj que nunca se va a poder usar es ruido ocupando
@@ -4327,7 +4395,7 @@ export function drawHUD(h) {
   // TODAVIA POR USAR el bingo no manda — la salida esta pensada para cargar en el camino y el viaje entero no entra en
   // un tanque—: ahi el critico es el 25 % de siempre, y la marca del bingo aparece cuando la Chancha ya paso
   const chPend = !!nf && cfg.fuelOn && h.chanchaViva !== false && !chGastada();
-  const bajo = nf && !chPend ? nf.km < nf.bingo : run.fuel < 25;
+  const bajo = run.exoPil ? false : nf && !chPend ? nf.km < nf.bingo : run.fuel < 25;   // (el Exocet: su nafta roja no avisa)
   // …Y MIENTRAS LA CHANCHA PASA NAFTA (pedido del autor 24/9): borde y aguja en verde. Es el mismo
   // verde de la caja de conexion, asi que los dos lugares dicen lo mismo a la vez.
   const chS = chSnap(), cargando = !!chS && !!chS.cargando;
@@ -4347,14 +4415,14 @@ export function drawHUD(h) {
     // (23/11, el autor: "la nafta: una barra verde que indique la nafta, tal como hicimos con el gas, y que la aguja
     // represente eso literal; el 100 % mas chico para quitarle ruido"): el mismo arco ancho que el gas (naftaArco)
     alTablero(xNafta, CUADROS_Y, () => naftaArco(xNafta, CUADROS_Y, {
-      val: run.fuel / 100, bajo, cargando, cortes: cortesTanques(),
+      val: run.fuel / 100, bajo, cargando, cortes: cortesTanques(), tanquesN: run.tanque ? run.tanque.tanques.length : 0,
       bingo: nf && !chPend ? Math.min(1, nf.bingo / nf.cap) : null,
       carga: verdeC > 0 ? [cargaDesde / 100, Math.max(cargaDesde, cargaHasta) / 100, verdeC] : null,
       colAguja: verdeC > 0 ? mezclaCol(colAguja, SUELTA_COL, verdeC) : colAguja,
       // EN LITROS (29/11, el autor: "el reloj de nafta dice 2136km, prefiero litros"): con o sin ruta, lo que queda en
       // litros de ESTE avion (core/nafta.js litrosQuedan); la cuenta y el bingo siguen en km por dentro
-      txt: String(Math.round(litrosQuedan(run.tanque, h.avionKey, run.fuel) / 10) * 10), uni: 'L' }));
-    if (nf && h.zonaGasto) flechasGasto(xNafta + CUADRO - 6, CUADROS_Y + 3, h.zonaGasto);
+      txt: run.exoPil ? String(Math.round(run.fuel)) : String(Math.round(litrosQuedan(run.tanque, h.avionKey, run.fuel) / 10) * 10), uni: run.exoPil ? '%' : 'L' }));
+    if (nf && h.zonaGasto) flechasGasto(xNafta + CUADRO - 7 - (run.tanque ? run.tanque.tanques.length : 0) * 3.4, CUADROS_Y + 3, h.zonaGasto);   // (4/12: a la izquierda de los tanques)
   }
   // NAFTA BAJA (19/11, el autor): la caja de la nafta larga su cartel mientras estes bajo el critico (25%, o el
   // BINGO con ruta) y la Chancha no este cargando. Se dibuja con los demas en drawAvisosCaja (al cuadro siguiente).
@@ -4365,7 +4433,7 @@ export function drawHUD(h) {
   // (29/11, el autor: "cuando la llamas tarda y no se sabe cuanto"): el cartel lleva los SEGUNDOS que faltan; la que
   // espera (`espera`, aparece cuando trepas) no tiene reloj y queda sin numero
   { const c = chSnap(), viene = !!c && c.fase === 'eta';
-    avisoSostenido('nafta~ch', viene, viene && !c.espera ? T('chAv_vieneS', { s: Math.max(0, Math.ceil(c.eta)) }) : T('chAv_viene'), CH_AVISO_VERDE, 'nafta', true); }
+    avisoSostenido('nafta~ch', viene, T('chAv_viene'), CH_AVISO_VERDE, 'nafta', true); }   // (4/12, el autor: "el contador de CHANCHA EN CAMINO debe estar solo en el indicador de la chancha, no en el texto verde")
   // LAS ISLAS (19/11, el autor: "donde esta mi indicador de chancha para poder llamarla?"): ahi no hay barra
   // que llenar —se pide cada tanto, gratis—, asi que el reloj mide la ESPERA: `h.chIslas` (0..1, 1 = se puede)
   const ch = chSnap(), cv = h.chIslas != null ? h.chIslas : chMeter(), gastada = h.chIslas != null ? false : chGastada();

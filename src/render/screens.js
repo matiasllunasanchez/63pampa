@@ -463,14 +463,20 @@ export function drawDead(w) {
   // pantalla decia «MEJOR 0», que no es un record sino un cero; y en los modos con objetivo llegaba
   // a decir «NUEVO RECORD» por un maximo hecho en otro modo que ademas no se iba a guardar.
   let yFinPuntaje = yScore;
+  // LOS PILOTOS EYECTADOS EN EL ARRASTRE (5/12): lo que sumaron, aparte — ya estan adentro del puntaje
+  if (w.eyecArr > 0) {
+    yFinPuntaje += 11;
+    ctx.fillStyle = P.accent; ctx.font = menuFont(7);   // (la del puntaje: la de los carteles no trae el +)
+    ctx.fillText(T('eyecArrFin', { c: w.eyecArr, n: Math.floor(w.eyecArrPts).toLocaleString('es-AR') }), W / 2, yFinPuntaje);
+  }
   if (w.best > 0) {
     const supera = Math.floor(w.score) >= w.best;
     ctx.fillStyle = supera ? P.accent : P.dim;
     // en la letra gorda de los carteles (Gomarice): la fina se perdia sobre la foto. Mismo paso que
     // de las estrellas al puntaje, para que los tres renglones queden parejos (autor, 16/10)
     ctx.font = avisoFont(8);
-    ctx.fillText(supera ? T('newRecord') : T('bestDead', { n: w.best }), W / 2, yScore + 13);
-    yFinPuntaje = yScore + 13;
+    ctx.fillText(supera ? T('newRecord') : T('bestDead', { n: w.best }), W / 2, yFinPuntaje + 13);
+    yFinPuntaje += 13;
   }
 
   // EL PIE (autor, 16/10: "mas espacio con el texto de abajo, que deberia ser un footer"): una
@@ -1478,6 +1484,38 @@ function promptAvanzar(w, d, last, caja, estilo) {
 // hablante asomando por el borde superior, nombre en acento y la linea tipeada a la izquierda.
 // Cascada de assets: retrato real (assets/portraits/<cara>.png) → SILUETA placeholder (el mock
 // del 6/8: la caja se ve completa hoy, sin un solo asset generado) → sin `cara`, solo nombre.
+// LOS MANDOS ADENTRO DE UNA LINEA (4/12, el autor, sobre "apretá START, o ESC en el teclado": "debe decir START o ESC segun
+// tengas JOYSTICK o teclado, nada mas. y el dibujo de la tecla o el boton START"): una marca «⟦PAUSA⟧» en el texto de una
+// linea se dibuja como el boton START (con joystick) o la tecla ESC (teclado), en el renglon, con render/glifos.js
+const MANDO_EN_TXT = { PAUSA: pad => (pad ? padTexto('START') : 'ESC'),
+  RASANTE: pad => (pad ? padTexto(T('ctrlRasanteP')) : T('ctrlRasanteK')) };   // (R1 · RB en Xbox · 5 en el teclado)
+const GL_TXT_H = 7;
+const glifoMarca = k => { const pad = padActivo(), f = MANDO_EN_TXT[k]; return f ? glifos.glifosDe(f(pad), pad) : null; };
+// (pares: texto; impares: la marca. Una marca cortada por el tipeo no se muestra hasta que se completa)
+const trozos = s => String(s).replace(/⟦\w*$/, '').split(/⟦(\w+)⟧/);
+/** El ancho de un renglon con marcas (el `measureText` del resto). */
+export function medirTxt(s) {
+  if (!String(s).includes('⟦')) return ctx.measureText(s).width;
+  const f = ctx.font; let w = 0;
+  trozos(s).forEach((p, i) => {
+    if (i % 2) { const gl = glifoMarca(p); if (gl) w += glifos.medir(gl, GL_TXT_H) + 2; ctx.font = f; } else w += ctx.measureText(p).width;
+  });
+  return w;
+}
+/** `fillText` de un renglon (alineado a la izquierda, `y` = la base de la letra) con las marcas dibujadas; devuelve donde termino. */
+export function txtGlifos(s, x, y) {
+  if (!String(s).includes('⟦')) { ctx.fillText(s, x, y); return x + ctx.measureText(s).width; }
+  const f = ctx.font, col = ctx.fillStyle; let cx = x;
+  trozos(s).forEach((p, i) => {
+    if (i % 2) {
+      const gl = glifoMarca(p); if (!gl) return;
+      cx += 1; glifos.dibujar(gl, Math.round(cx), Math.round(y - GL_TXT_H + 1), GL_TXT_H, performance.now() / 1000);
+      cx += glifos.medir(gl, GL_TXT_H) + 1; ctx.font = f; ctx.fillStyle = col;
+    } else if (p) { ctx.fillText(p, cx, y); cx += ctx.measureText(p).width; }
+  });
+  return cx;
+}
+
 /** LA CAJA VN — el panel de dialogo de abajo. UNA sola implementacion, dos usuarios.
  *
  *  La usan el modo historia (pantalla quieta, texto tipeado, se avanza apretando) y LA RADIO EN
@@ -1632,8 +1670,7 @@ export function cajaVN(o) {
     if (left <= 0) { curY = y - FILA; break; }
     const shown = o.wrap[i].slice(0, left);
     left -= o.wrap[i].length + 1;
-    ctx.fillText(shown, tx0, y);
-    curX = tx0 + ctx.measureText(shown).width + 2; curY = y;
+    curX = txtGlifos(shown, tx0, y) + 2; curY = y;
   }
   const t = o.parpadeo || 0;
   if (o.cursor && Math.sin(t * 14) > -0.5) px(curX, curY - 5, 3, 6, P.accent);
@@ -1734,7 +1771,7 @@ function drawVozPropia(yo, o) {
   const h = yo.alto || yo.lado, x0 = yo.x, y = yo.y - VOZ.aire - h;
   ctx.font = o.font;
   let anchoTxt = 20;
-  for (const f of o.filas) anchoTxt = Math.max(anchoTxt, ctx.measureText(f).width);
+  for (const f of o.filas) anchoTxt = Math.max(anchoTxt, medirTxt(f));
   // (en cabina la cara esta contra el borde DERECHO: la caja crece para la izquierda, alineada a su canto)
   const der = x0 > W / 2, lado = yo.lado || h;
   const w = Math.min(der ? x0 + lado - VOZ.margen : W - VOZ.margen - x0, Math.ceil(anchoTxt) + PROPIA_PAD * 2);
@@ -1749,7 +1786,7 @@ function drawVozPropia(yo, o) {
   const n = o.filas.length, ty0 = by + Math.round((h - n * o.paso) / 2) + o.paso - 1;
   let left = o.typed == null ? Infinity : o.typed;
   for (let i = 0; i < n && left > 0; i++) {
-    ctx.fillText(o.filas[i].slice(0, left), bx + PROPIA_PAD, ty0 + i * o.paso);
+    txtGlifos(o.filas[i].slice(0, left), bx + PROPIA_PAD, ty0 + i * o.paso);
     left -= o.filas[i].length + 1;                    // +1: el espacio que se comio el wrap
   }
   if (o.barra > 0) px(bx + 1, by + h - 2, (w - 2) * o.barra, 1, P.accent);
@@ -1847,7 +1884,7 @@ function dibujarOtroCabina(v, k) {
   const e = 1 - Math.pow(1 - k, 3);
   ctx.font = '5px monospace';
   let ancho = 60;
-  for (const f of v.wrap) ancho = Math.max(ancho, ctx.measureText(f).width);
+  for (const f of v.wrap) ancho = Math.max(ancho, medirTxt(f));
   ctx.font = 'bold 5px monospace';
   ancho = Math.max(ancho, ctx.measureText(v.personaje || '').width);
   const tw = Math.min(Math.round(W * 0.6), Math.ceil(ancho) + CAB_PAD * 2);
@@ -1869,7 +1906,7 @@ function dibujarOtroCabina(v, k) {
   ctx.font = '5px monospace'; ctx.fillStyle = P.ink;
   let left = v.typed == null ? Infinity : v.typed;
   for (let i = 0; i < v.wrap.length && left > 0; i++) {
-    ctx.fillText(v.wrap[i].slice(0, left), tx, y + 13 + i * CAB_FILA);
+    txtGlifos(v.wrap[i].slice(0, left), tx, y + 13 + i * CAB_FILA);
     left -= v.wrap[i].length + 1;
   }
   if (v.barra > 0) px(x + 1, y + alto - 2, (total - 2) * v.barra, 1, P.accent);
@@ -1880,7 +1917,7 @@ function dibujarOtro(v, k, yo) {
   if (enCabina()) { dibujarOtroCabina(v, k); return; }
   ctx.font = '5px monospace';
   let ancho = 40;
-  for (const f of v.wrap) ancho = Math.max(ancho, ctx.measureText(f).width);
+  for (const f of v.wrap) ancho = Math.max(ancho, medirTxt(f));
   ctx.font = 'bold 5px monospace';
   ancho = Math.max(ancho, ctx.measureText(v.personaje || '').width);
   // (25/11) con tres renglones la caja crece por abajo lo que haga falta; con uno o dos queda del alto del retrato
@@ -1913,7 +1950,7 @@ function dibujarOtro(v, k, yo) {
   ctx.font = '5px monospace'; ctx.fillStyle = P.ink;
   let left = v.typed == null ? Infinity : v.typed;      // la radio no se tipea: llega entera
   for (let i = 0; i < v.wrap.length && left > 0; i++) {
-    ctx.fillText(v.wrap[i].slice(0, left), bx + OTRO_PAD, y + 12 + i * OTRO_FILA);
+    txtGlifos(v.wrap[i].slice(0, left), bx + OTRO_PAD, y + 12 + i * OTRO_FILA);
     left -= v.wrap[i].length + 1;                       // +1: el espacio que se comio el wrap
   }
   // la barrita de tiempo de la radio, al ras del borde de abajo: es la unica forma honesta de decir
@@ -2007,7 +2044,7 @@ export function drawRadioPanel() {
     const nom = e.personaje ? e.personaje + ': ' : '';
     ctx.fillStyle = P.accent; ctx.fillText(nom, bx + 4, y + 5);
     ctx.fillStyle = P.ink;
-    ctx.fillText(txt.slice(nom.length), bx + 4 + ctx.measureText(nom).width, y + 5);
+    txtGlifos(txt.slice(nom.length), bx + 4 + ctx.measureText(nom).width, y + 5);
     y += PANEL_FILA;
   }
   ctx.globalAlpha = 1;

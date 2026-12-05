@@ -50,6 +50,12 @@ export const pointer = { steer: null };   // arrastre de vuelo tactil (null fuer
 // no un caso del mapeo de teclas porque la misma flecha izquierda, en vuelo, mueve el avion — el
 // que decide que significa es quien lee el pulso, y solo el modo historia lo mira.
 export const flags = { anyPress: false, startReq: false, backReq: false, zTanq: false };
+// LA EYECCION FUERA DEL VUELO (5/12, el arrastre de game.js): en el 'relevo' y el 'dead' las teclas no llegan al vuelo (el
+// 'dead' las usa para REINTENTAR SI / NO), asi que las parejas de la eyeccion —←+→ o Q+E— se siguen aparte, en cualquier estado
+const EYEC_TECLAS = new Set(['ArrowLeft', 'ArrowRight', 'KeyQ', 'KeyE']);
+const eyecTec = new Set();
+const eyecPar = () => (eyecTec.has('ArrowLeft') && eyecTec.has('ArrowRight')) || (eyecTec.has('KeyQ') && eyecTec.has('KeyE'));
+addEventListener('blur', () => { eyecTec.clear(); flags.tecEyect = false; });
 // LA RUEDITA del secundario: cuanto desplazamiento es un paso, y cuanto esperar entre pasos (ms)
 const RUEDA_PASO = 40, RUEDA_ESPERA = 160;
 // LA MIRA SE SUELTA SOLA (9/10, pedido del autor): mover el mouse la despega del avion y, si queda
@@ -244,6 +250,7 @@ export function initInput(cv, a) {
     if (a.aimChanged) a.aimChanged(cfg.aim);
   }
   addEventListener('keydown', e => {
+    if (EYEC_TECLAS.has(e.code)) { eyecTec.add(e.code); flags.tecEyect = eyecPar(); }   // (la eyeccion en cualquier estado, 5/12)
     if (/^Arrow/.test(e.code) && !e.repeat) autoMouse(false);   // (23/11: tocar las flechas vuelve a la configuracion de teclado)
     padInfo.uso = 'teclado';
     audio();
@@ -607,6 +614,7 @@ export function initInput(cv, a) {
     if (!e.repeat) { const m = /^Digit([06789])$/.exec(e.code); if (m) a.senal(m[1]); }
   });
   addEventListener('keyup', e => {
+    if (eyecTec.delete(e.code)) flags.tecEyect = eyecPar();
     readCaps(e);
     // (la ruedita no tiene keyup: su suelta va en el pointerup)
     if (KEYMAP[e.code] !== undefined) inp[vyField(KEYMAP[e.code])] = 0;
@@ -835,6 +843,7 @@ export function initInput(cv, a) {
     // despues no es un flanco nuevo.
     if (a.bloqueado && a.bloqueado()) { btnPrev = pressed; requestAnimationFrame(pollGamepad); return; }
     const down = i => pressed[i];
+    flags.padEyectTodo = !!(down(4) && down(5));   // L1+R1 en CUALQUIER estado: la eyeccion del arrastre (5/12, game.js)
     const hit = i => pressed[i] && !btnPrev[i];                 // flanco de subida
     const ax = i => { const v = gp.axes[i] || 0; return Math.abs(v) < AX_DZ ? 0 : v; };
     // primera pulsacion del pad: DESBLOQUEA el audio (el navegador no lo hace con el gamepad, solo

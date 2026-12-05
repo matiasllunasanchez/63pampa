@@ -49,6 +49,15 @@ ICONOS_CARTAS = ['canon', 'cinta', 'bala', 'brp', 'snakeye', 'espoleta', 'ter', 
                  'pir_spin', 'pir_climb', 'pir_climbmax', 'pir_barrel', 'pir_salto',
                  'llave_bomba']   # (3/12: DESATASCAR, la bomba con la llave)
 
+# LA FAUNA ANIMADA (4/12): los angulos de vista del mar (de costado, mas de frente, mas de espaldas) y las poses del salto,
+# cuadro por cuadro (X = cabeceo, + nariz arriba; Z = rolido). La ballena y la orca salen casi paradas, giran en el aire y
+# caen de costado; el delfin y la tonina hacen el arco de punta a punta.
+YAWS_MAR = (math.pi / 2 + 0.35, math.pi / 2 + 0.95, math.pi / 2 - 0.35)
+SALTO_GRANDE = [[('X', x)] + ([('Z', z)] if z else []) for (x, z) in (
+    (1.25, 0), (1.2, 0.15), (1.1, 0.35), (0.95, 0.6), (0.8, 0.9), (0.6, 1.2), (0.4, 1.45), (0.15, 1.6), (-0.1, 1.65), (-0.35, 1.6))]
+SALTO_CHICO = [[('X', 0.85 - 1.7 * i / 9)] for i in range(10)]
+COLA_ARRIBA = (-0.5, -0.9, -1.3, -1.45, -1.2, -0.8)
+
 HOJAS = {
     # LOS HELICOPTEROS, HECHOS EN BLENDER (4/10/2026, tools/blender/modelos_helos.py): el de siempre
     # es el Sea King HC.4 verde de los comandos
@@ -213,6 +222,14 @@ HOJAS = {
     # (sheet2.png, las piruetas). La pose como en hornear.py: cabeceo en X y alabeo en Z, sin volteo.
     # (25/11, el autor: "los Harriers detras se notan muy DUROS sus movimientos"): de 9 alabeos x 3 cabeceos (y dos filas de
     # piruetas que no se usaban) a 25 alabeos (uno cada 5°) x 9 cabeceos (uno cada 3,5°), como la hoja fina del jugador
+    # ---------------- EL EXOCET PILOTABLE (5/12/2026, el autor: "utilizar el modelado del exocet y hacerlo AVION") ----------------
+    # El AM39 de modelos_libro.py, horneado COMO TU AVION: la misma camara de cola, 9 alabeos (-60..+60) x 3 cabeceos
+    # (+14, 0, -14) — la grilla de sheet.png de los jugables, asi el juego lo dibuja con el mismo codigo (render/plane.js).
+    # A escala de juego (`exocet_cola`, x5): con sus 4,69 m reales a la distancia del avion era una aguja.
+    'exocet_cola': dict(fw=84, fh=84, pos=(0, 2.4, 12.5), fov=40.8078, lookY=0.15, cols=9, nueva=True, cajas=False,
+                        destino='assets/planes/exocet/sheet.png',
+                        frames=[dict(modelo='bl:exocet_cola', rots=[('X', p * R), ('Z', a * R)])
+                                for p in (6, 2, -3) for a in range(-60, 61, 15)]),   # (5/12: de atras, apenas desde arriba — como los aviones)
     'harrier_cola': dict(fw=84, fh=84, pos=(0, 2.4, 12.5), fov=40.8078, lookY=0.15, cols=25, nueva=True,
                          frames=[dict(modelo='bl:harrier:atras', rots=[('X', p * R), ('Z', a * R)])
                                  for p in (14, 10.5, 7, 3.5, 0, -3.5, -7, -10.5, -14) for a in range(-60, 61, 5)]),
@@ -271,4 +288,34 @@ HOJAS = {
     **{'roca_' + f: dict(fw=96, fh=64, pos=(0, 3.2, 26), fov=15.5, lookY=2.15, cols=4, contorno=False, nueva=True,
                          frames=[dict(modelo='bl:creston:%s:%d:%d' % (f, v, c), rots=[]) for c in (0, 1) for v in range(4)])
        for f in ('baja', 'media', 'alta')},
+    # LA FAUNA (4/12; animada el 4/12, el autor: "hace el 1 y el 2" — ciclos de verdad y 2-3 angulos). FILAS = angulos de
+    # vista (el juego elige uno por bicho), COLUMNAS = los cuadros de sus ciclos (tools/blender/modelos_fauna.py `fase`):
+    #   ballena / orca   0-7 nado (el cuerpo ondula, la cola bate) · 8-17 el salto entero (sale, gira, cae de costado)
+    #                    · 18-23 la cola arriba (sube en abanico y vuelve a entrar)
+    #   delfin / tonina  0-7 nado · 8-17 el salto (sale, cumbre, entra de cabeza)
+    #   albatros         0-7 un aletazo entero · 8 planeando · 9-10 ladeado a cada lado
+    #   pinguino         0-5 el paso · 6 parado · 7 parado mirando al costado
+    #   oveja            0-3 camina · 4-6 pastando · 7 parada mirando
+    #   lobo / elefante  0-3 respira (lobo erguido / elefante tirado) · 4-7 respira (lobo echado / elefante con la cabeza alta)
+    **{k: dict(fw=fw, fh=fw, dist=d, lookY=0.0, cols=24 if cola else 18, nueva=True,
+               frames=[dict(modelo='bl:%s:%s' % (k, m), rots=[('Y', yaw)] + r) for yaw in YAWS_MAR for (m, r) in (
+                   [('%.3f' % (i / 8), [('X', 0.02)]) for i in range(8)]
+                   + [('%.3f' % (i / 10), rr) for i, rr in enumerate(SALTO_GRANDE if cola else SALTO_CHICO)]
+                   + ([('0', [('X', x)]) for x in COLA_ARRIBA] if cola else []))])
+       for (k, fw, d, cola) in (('ballena', 128, 14, True), ('orca', 128, 11.5, True), ('delfin', 64, 6.5, False), ('tonina', 64, 6.5, False))},
+    'albatros': dict(fw=64, fh=64, dist=5.6, lookY=0.0, cols=11, nueva=True,
+                     frames=[dict(modelo='bl:albatros_ala:%.3f' % a, rots=[('Y', yaw), ('X', x)] + ([('Z', z)] if z else []))
+                             for (yaw, x) in ((math.pi, 1.0), (math.pi / 2 + 0.35, 0.9), (math.pi - 0.7, 0.95))
+                             for (a, z) in [(0.45 * math.sin(i / 8 * 2 * math.pi), 0) for i in range(8)] + [(0.05, 0), (0.05, 0.45), (0.05, -0.45)]]),
+    'pinguino': dict(fw=48, fh=48, dist=2.3, lookY=0.37, cols=8, nueva=True,
+                     frames=[dict(modelo='bl:' + m, rots=[('Y', yaw + dy)]) for yaw in (math.pi / 2 + 0.35, math.pi - 0.6, math.pi - 0.1)
+                             for (m, dy) in [('pinguino_ciclo:%.3f' % (i / 6), 0) for i in range(6)] + [('pinguino', 0), ('pinguino', 0.6)]]),
+    'oveja': dict(fw=32, fh=32, dist=4.2, lookY=0.45, cols=8, nueva=True,
+                  frames=[dict(modelo='bl:' + m, rots=[('Y', yaw + dy)]) for yaw in (math.pi / 2 + 0.35, 0.9, math.pi - 0.5)
+                          for (m, dy) in [('oveja_camina:%.3f' % (i / 4), 0) for i in range(4)] + [('oveja_pastar:%.3f' % (i / 3), 0) for i in range(3)] + [('oveja', 0.5)]]),
+    **{k: dict(fw=64, fh=64, dist=d, lookY=ly, cols=8, nueva=True,
+               frames=[dict(modelo='bl:%s_ciclo:%.3f:%d' % (k, i / 4, alt), rots=[('Y', yaw)]) for yaw in (math.pi / 2 + 0.35, 0.9, math.pi - 0.5)
+                       for alt in (0, 1) for i in range(4)])
+       for (k, d, ly) in (('lobo', 6.0, 0.45), ('elefante', 8.6, 0.5))},
+
 }

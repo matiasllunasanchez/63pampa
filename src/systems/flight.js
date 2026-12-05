@@ -668,7 +668,7 @@ export function flightSystem(dt, deps) {
   // tenia prohibido para si mismo, en otro lugar.
   // SIN PODERES (`cfg.poderes === false`, hoy el tutorial) la racha no se carga nunca: sin carga no
   // hay estado RASANTE, sin estado no hay flow. Se corta en el origen y todo lo de abajo cae solo.
-  const bandaAMano = cfg.poderes !== false && enPerfecto && !rasante.active();
+  const bandaAMano = cfg.poderes !== false && enPerfecto && !rasante.active() && !run.exoPil;   // (5/12: el Exocet no carga RASANTE)
   if (bandaAMano) { run.streak = Math.min(AGU.CARGA, run.streak + dt); run.graceT = 0.45; }
   else if (run.graceT > 0 && enPerfecto) run.graceT -= dt;
   else { run.streak = 0; run.rasLevel = 0; }
@@ -724,7 +724,7 @@ export function flightSystem(dt, deps) {
   // (sin PODERES —la etapa 1 del tutorial— el flow no se dispara: "active RASANTE y no se entendio que era", 18/11)
   // (25/11: la ULTI dura RAS_ASIST.DUR fijos — "que dure menos"; antes, SEG_ACIERTO s por acierto)
   // (27/11: dura los SEGUNDOS JUNTADOS —un acierto, un segundo, las letras de RASANTE— y no RAS_ASIST.DUR fijos)
-  if (flowSeg > 0 && cfg.poderes !== false) rasante.lanzar(flowSeg);
+  if (flowSeg > 0 && cfg.poderes !== false && !run.exoPil) rasante.lanzar(flowSeg);
   run.multShow = agu.activo() ? agu.multAguante() : run.mult;
   run.score += (run.boost ? 2 : 1) * 12 * run.multShow * dt;
   // superficie LETAL: tocar el suelo (o el agua) = explotar. Sobre tierra hay que volar en la banda

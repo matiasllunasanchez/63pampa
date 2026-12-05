@@ -2558,6 +2558,34 @@ export const DERRIBO = {
   VY0: 4, G: 9, VY_MAX: -22, ROLL: 2.4, DERIVA: 4, VZ: 3, MAX_T: 3.2,
 };
 
+// EL ARRASTRE (4/12, el autor: "la fisica de la colision quiero mejorarla bastante, no me gusta que desaparezca
+// directamente"): al CHOCAR el avion no se cambia por la bola de fuego — sigue entero con tu velocidad, rebota, se
+// arrastra rolando por el agua o la tierra, larga pedazos y revienta al frenar (core/fx.js `arrastrar`).
+//   VZ0: fraccion de tu velocidad con la que sigue · PARED_REBOTE: contra una pared, cuanto rebota para atras
+//   SALTO: u/s hacia arriba con que lo hace picar el golpe · G: gravedad (u/s²) · REBOTE: cuanto devuelve cada pique · REBOTA_MIN: desde que caida pica (si no, se apoya)
+//   PIERDE_TOQUE: velocidad que le queda tras cada pique · FRENO_TIERRA / FRENO_AGUA: u/s² mientras se arrastra
+//   DERIVA: u/s de costado · ROLL0 / ROLL_TOQUE / ROLL_FRENO: el giro inicial, el que suma cada pique y como se apaga
+//   PEDAZO_S: pedazos por segundo arrastrandose a fondo · PARA: debajo de esta velocidad revienta · MIN_T / MAX_T
+//   RESTOS: segundos que quedan los pedazos en el mundo · HUMO: segundos de la columna de humo que queda
+//   SIGUE: a que fraccion de la velocidad del avion lo acompaña la camara mientras se arrastra
+//   EYEC_T: s sostenidas de Q+E / L1+R1 para eyectarse mientras se arrastra · EYEC_PTS: lo que suma salvar al piloto
+//   QUEDA: s que tarda la camara, ya reventado, en volver a la marcha de la muerte (se queda mirando la explosion)
+// EL EXOCET PILOTABLE (5/12, el autor: "utilizar el modelado del exocet y hacerlo AVION, porque el jugador PODRA
+// MANEJARLO"): el Super Etendard lanza y el jugador vuela el misil hasta el buque (game.js `exoPil`, render/exocet.js).
+// VEL: el piso de velocidad del misil (el avion sale a ~62-110). DURA: sin buque, segundos de vuelo. ZONAS: los cuartos
+// de la eslora, de proa a popa; la elegida paga entera, el resto del casco MEDIA. FADE: el negro del lanzamiento.
+export const EXO_PIL = {
+  VEL: 150, DURA: 30, MEDIA: 0.5, FADE: 0.45, TECHO: 40,
+  ZONAS: ['proa', 'puente', 'maquinas', 'popa'],
+};
+
+export const ARRASTRE = {
+  VZ0: 0.85, PARED_REBOTE: 0.05, SALTO: 9, G: 30, REBOTE: 0.38, REBOTA_MIN: 4, PIERDE_TOQUE: 0.8,
+  FRENO_TIERRA: 30, FRENO_AGUA: 22, DERIVA: 3, ROLL0: 3, ROLL_TOQUE: 5, ROLL_FRENO: 0.9,
+  PEDAZO_S: 5, PARA: 4, MIN_T: 0.8, MAX_T: 2.8, RESTOS: 9, HUMO: 9, SIGUE: 0.93, QUEDA: 2.5,
+  EYEC_T: 0.35, EYEC_PTS: 2500,
+};
+
 // ---------------- EL SEA WOLF (pedido del autor 28/9) ----------------
 // El misil de defensa CERCANA de las fragatas: corto alcance, muy rapido, guiado desde el buque y
 // hecho para blancos bajos — volar pegado al agua NO lo evita (eso sirve contra el Sea Dart, el del
@@ -2715,6 +2743,10 @@ export const ALTO = {
   TECHO: 1500,
   VY_SUBE: 75, VY_BAJA: 95, RAMPA: 220,
   NUBES: 480, ESPESOR: 70, TEXEL: 6,
+  // EN EL TUTORIAL, MAS BAJA (4/12, el autor: "se tarda mucho en subir; nubes mas abajo, que ya a los 200 metros haya
+  // nubes y se limpie al salir" — solo el tutorial): la capa de 200 a 340 m; arriba, despejado (game.js, donde se
+  // elige ALTO.NUBES por mision)
+  NUBES_TUT: 270,
   // LO QUE TARDA EN ENTRAR LA ALFOMBRA al salir por arriba (m). Con el TECHO BAJO de una mision (`techoNubes`, el
   // Belgrano: 150 m) lo pone game.js en ENTRA_BAJO: a media opacidad se veia el mar lejos y las nubes cerca, como
   // una alfombra a medio pintar (25/11, el autor: "mira como veo abajo")
