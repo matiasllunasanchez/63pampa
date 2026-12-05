@@ -426,7 +426,7 @@ const r4 = {
 // el tramo alto de EL INVINCIBLE, en fraccion de su largo (antes 0.25 de LARGO * 1.2: ~1:37; ahora ~2:40)
 const INV_TRANSITO = 0.357;
 const r5 = {
-  id: 'r5', name: 'ATAQUE HMS INVINCIBLE',
+  id: 'r5', name: 'ATAQUE AL INVENCIBLE',   // (5/12, el autor: antes ATAQUE HMS INVINCIBLE)
   fecha: '30 DE MAYO DE 1982', hora: '12:30', horaQue: 'despegue',
   desc: 'Dos Super Étendard con el último Exocet y cuatro A-4C salen juntos de Río Grande a buscar al portaaviones. Primero lanzás el misil; después, lo escoltás.',
   despegue: { desde: 'BASE AERONAVAL RÍO GRANDE', zona: 'TIERRA DEL FUEGO', rumbo: 'blanco: el grupo de portaaviones' },
@@ -493,7 +493,7 @@ const r5 = {
 // islas: LA BUSQUEDA (systems/islas/busqueda.js). Vuelta por el pasillo. La nafta es decorativa (`naftaPiso`): alcanza y sobra.
 const LARGO_BELGRANO = 12000;
 const r6 = {
-  id: 'r6', name: 'RESCATE ARA GENERAL BELGRANO',
+  id: 'r6', name: 'RESCATE AL BELGRANO',   // (5/12, el autor: antes RESCATE ARA GENERAL BELGRANO)
   fecha: '3 DE MAYO DE 1982', hora: '≈09:00', horaQue: 'mancha',
   // (25/11, el autor: "Sí, armala" — la descripcion propuesta con el diseño de las zonas)
   desc: 'La tarde anterior hundieron al crucero General Belgrano. Un Neptune de la Armada sale de Río Grande a buscar a los náufragos, bajo un techo de nubes de 150 metros y con el mar en temporal. Se busca con el radar y siguiendo bengalas.',
