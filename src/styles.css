@@ -32,10 +32,21 @@
     font-display: block;
   }
 
+  /* (5/12: "NUEVO RÉCORD" salia "NUEVO R CORD") Gomarice trae VACIAS las letras con tilde, la Ñ, los ¡ ¿ y varios signos (+ % ( ) · … « » las comillas y las rayas) — el caracter
+     esta pero sin dibujo, y el navegador no busca otra fuente para un caracter que la fuente dice tener. Se le saca ese
+     rango (unicode-range) y esas letras las pone OtflagSans, la otra de palo grueso y angosta (la del menu), bajo el mismo
+     nombre de familia: el juego sigue pidiendo 'Gomarice' y nada cambia en el codigo. */
   @font-face {
     font-family: 'Gomarice';
     src: url('../assets/fonts/gomarice_hyouzi_display.ttf') format('truetype');
     font-display: block;
+    unicode-range: U+0000-0021, U+0024, U+0027, U+002C-003B, U+003F, U+0041-005A, U+005F, U+0061-007A, U+007F-00A0, U+00A5, U+00B5, U+0100-0151, U+0154-015F, U+0162-0177, U+0179-017C, U+017F-0191, U+0193-02C5, U+02C7-02DB, U+02DD-2012, U+2015-2017, U+201B, U+201F, U+2023-2025, U+2027-202F, U+2031-2038, U+203B-20AB, U+20AD-2121, U+2123-10FFFF;
+  }
+  @font-face {
+    font-family: 'Gomarice';
+    src: url('../assets/fonts/OtflagSans-Medium.otf') format('opentype');
+    font-display: block;
+    unicode-range: U+0022-0023, U+0025-0026, U+0028-002B, U+003C-003E, U+0040, U+005B-005E, U+0060, U+007B-007E, U+00A1-00A4, U+00A6-00B4, U+00B6-00FF, U+0152-0153, U+0160-0161, U+0178, U+017D-017E, U+0192, U+02C6, U+02DC, U+2013-2014, U+2018-201A, U+201C-201E, U+2020-2022, U+2026, U+2030, U+2039-203A, U+20AC, U+2122;
   }
 
   @font-face {

@@ -1642,7 +1642,7 @@ export function drawUpgrade(w) {
 const txTexto = v => { const r = txDato(v); return Array.isArray(r) ? r.join('') : (r == null ? '' : r); };
 const txCarta = u => u && ({ ...u, name: txTexto(u.name), desc: txTexto(u.desc), quote: txDato(u.quote), motivo: txDato(u.motivo), seq: txDato(u.seq), teclaTxt: txDato(u.tecla) });
 const txLee = L => L && ({ ...L, que: txTexto(L.que), dato: txTexto(L.dato), historia: txTexto(L.historia) });
-const GRUPO_COL = { armas: '#e8a34a', defensa: '#7fc8a0', alcance: '#6fb3e0', poderes: '#c79be8', piruetas: '#e0d070', taller: '#d08a6a', inteligencia: '#9fc0d8' };
+const GRUPO_COL = { armas: '#e8a34a', defensa: '#7fc8a0', alcance: '#6fb3e0', poderes: '#c79be8', piruetas: '#e0d070', taller: '#d08a6a', inteligencia: '#9fc0d8', fauna: '#8fd6c0' };   // (fauna, 5/12: el album)
 const CARTAS_IMG = new Image();
 
 // LA CHANCHA EN LAS CARTAS ES LA GOTA DE NAFTA VERDE (23/11, el autor): la misma gotita del tablero (render/hud.js
@@ -1779,6 +1779,9 @@ function iconoGrupo(g, cx, cy, col) {
   } else if (g === 'taller') {    // la llave
     ctx.moveTo(-3.6, 3.6); ctx.lineTo(1, -1); ctx.stroke();
     ctx.beginPath(); ctx.arc(2, -2, 2.4, 0, Math.PI * 2); ctx.stroke();
+  } else if (g === 'fauna') {     // FAUNA (5/12): la cola de la ballena en abanico
+    ctx.moveTo(-0.9, 5); ctx.lineTo(-0.6, 0); ctx.quadraticCurveTo(-3.4, -1, -5, -4.2); ctx.quadraticCurveTo(-2.4, -3.2, 0, -1.6);
+    ctx.quadraticCurveTo(2.4, -3.2, 5, -4.2); ctx.quadraticCurveTo(3.4, -1, 0.6, 0); ctx.lineTo(0.9, 5); ctx.closePath(); ctx.fill();
   } else {                        // INTELIGENCIA: el ojo
     ctx.moveTo(-4.8, 0); ctx.quadraticCurveTo(0, -4.4, 4.8, 0); ctx.quadraticCurveTo(0, 4.4, -4.8, 0); ctx.stroke();
     ctx.beginPath(); ctx.arc(0, 0, 1.5, 0, Math.PI * 2); ctx.fill();
@@ -2567,7 +2570,7 @@ function drawAlbumDetalle(e, visto, w) {
     const tx = x + pad + A + 6, tw = pw - pad * 2 - A - 6;
     ctx.font = cartaFont(); ctx.fillStyle = P.dim;
     let yy = ay + 10;
-    for (const l of lineasDe(T({ tema: 'albumBloqTema', avion: 'albumBloqAvion', buque: 'albumBloqBuque', mision: 'albumBloqMision' }[e.tipo] || 'albumBloqCarta'), tw)) { ctx.fillText(l, tx, yy); yy += 11; }
+    for (const l of lineasDe(T({ tema: 'albumBloqTema', avion: 'albumBloqAvion', buque: 'albumBloqBuque', mision: 'albumBloqMision', fauna: 'albumBloqFauna' }[e.tipo] || 'albumBloqCarta'), tw)) { ctx.fillText(l, tx, yy); yy += 11; }
     yy += 4;
     ctx.fillStyle = '#141b21'; ctx.fillRect(tx, yy, 18, 18); ctx.strokeStyle = gris; ctx.strokeRect(tx + 0.5, yy + 0.5, 17, 17);   // la carita
     barra(tx + 22, yy + 3, tw * 0.62); barra(tx + 22, yy + 10, tw * 0.45);
@@ -2609,7 +2612,7 @@ function drawAlbumDetalle(e, visto, w) {
   // LO QUE SE APRENDE: que hace, el dato y la historia (data/cartas_lee.js para las cartas; data/album.js los temas)
   const L = txLee(e.tipo === 'carta' ? (w.lee && w.lee(e.id)) : e);
   // los rotulos de cada seccion: la carta y el tema dicen QUE HACE / EN 1982; el avion, el buque y la salida, lo suyo
-  const ROT = { avion: ['albumRotGuerra', 'albumRotFicha'], buque: ['albumRotBuque', 'albumRotPaso'], mision: ['albumRotSalida', 'albumRotContexto'] }[e.tipo];
+  const ROT = { avion: ['albumRotGuerra', 'albumRotFicha'], buque: ['albumRotBuque', 'albumRotPaso'], mision: ['albumRotSalida', 'albumRotContexto'], fauna: ['albumRotJuego', 'albumRotIslas'] }[e.tipo];
   yy = ay + A + 12;
   if (!L) return;
   const titulo = t => { ctx.fillStyle = P.dim; ctx.font = labelFont(6.5); ctx.fillText(t, x + pad, yy); const tw2 = ctx.measureText(t).width;

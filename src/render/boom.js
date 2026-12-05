@@ -8,6 +8,9 @@
 // fingir ese arco con dos rectangulos y un lerp de color.
 //
 // Las cajas se midieron sobre el alfa (bandas vacias entre filas y columnas), no a ojo.
+// (5/12, el autor: "la explosion a veces se ve recortada"): la columna de la derecha venia cortada por el borde de la
+// hoja (y el primer hongo, por arriba). Se rehizo su mitad derecha espejando la izquierda —el hongo es simetrico—, se
+// le cerro la tapa y las cajas crecieron hasta abarcar cada dibujo entero.
 
 const SRC = '../assets/world/explosions/bomb.png';
 export const sheet = new Image();
@@ -16,9 +19,9 @@ export const isReady = () => sheet.complete && sheet.naturalWidth > 0;
 
 const F = (x, y, w, h) => ({ x, y, w, h });
 export const FRAMES = [
-  F(21, 0, 110, 166), F(188, 0, 110, 166), F(360, 0, 120, 166), F(529, 0, 132, 166), F(685, 0, 163, 166), F(858, 0, 166, 166),
-  F(7, 188, 141, 170), F(173, 188, 142, 170), F(349, 188, 142, 170), F(522, 188, 143, 170), F(685, 188, 162, 170), F(858, 188, 166, 170),
-  F(7, 382, 141, 168), F(173, 382, 142, 168), F(348, 382, 143, 168), F(522, 382, 143, 168), F(682, 382, 166, 168), F(861, 382, 163, 168),
+  F(21, 3, 111, 166), F(188, 3, 111, 166), F(360, 3, 120, 166), F(529, 3, 132, 166), F(685, 3, 163, 168), F(858, 0, 180, 171),
+  F(7, 191, 141, 170), F(173, 191, 142, 170), F(349, 191, 142, 170), F(522, 191, 143, 170), F(685, 191, 162, 170), F(858, 191, 171, 170),
+  F(7, 385, 141, 168), F(173, 385, 142, 170), F(348, 385, 143, 168), F(522, 385, 143, 170), F(682, 385, 166, 170), F(860, 385, 165, 170),
 ];
 
 // DURACION del ciclo, en segundos. Tiene que coincidir con la ventana en la que el hongo hace

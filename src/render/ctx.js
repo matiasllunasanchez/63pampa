@@ -226,7 +226,9 @@ export const FONT_PANEL = ['CosmicSuperHuman', 'CCSuperHuman', 'Wiltype', 'Thern
 const fontReady = {};
 if (typeof document !== 'undefined' && document.fonts && document.fonts.load) {
   for (const fam of [...FONT_BRAND, ...FONT_SIMPLE, ...FONT_OTHERS, ...FONT_PANEL]) {
-    document.fonts.load('32px ' + fam).then(f => { fontReady[fam] = f.length > 0; }).catch(() => { });
+    // (5/12: con el texto de muestra con tildes y Ñ: asi carga tambien la parte de la familia que las pone — styles.css
+    // Gomarice — y no solo el primer dibujo que las pida)
+    document.fonts.load('32px ' + fam, 'AaÉéÑñ¡¿').then(f => { fontReady[fam] = f.length > 0; }).catch(() => { });
   }
 }
 /** Fuente `fam` al tamaño pedido; hasta que carga (o si `fam` es null) devuelve el monospace de

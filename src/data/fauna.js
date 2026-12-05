@@ -1,0 +1,44 @@
+// LA FAUNA DEL MAR — los numeros (4/12, el autor: "agregar tambien como obstaculo adicional natural BALLENAS, cada tanto
+// sale una ballena desde abajo a la altura acorde a una ola y podes chocarla mientras venis rasante. No solo en ese modo,
+// en todos los modos, solo que en ese modo es mas probable que aparezca una o varias nadando (armar algunas nadando por ahi
+// de relleno). Pero solo la que sale con la cola o salta hacia arriba podes pegarle como obstaculo. Agrega delfines
+// tambien"). El sistema es systems/fauna.js; el dibujo, render/fauna.js; las hojas, tools/blender/modelos_fauna.py.
+//
+// EL MULTIPLICADOR POR MODO es `cfg.fauna` (1 por defecto; 0 la apaga). En los demas modos sale poco ("neutral/baja",
+// el autor); VIENTOS DEL ATLANTICO lo sube, sin pasarse: mas seguido y variado, no constante. Todo lo de abajo esta a
+// multiplicador 1. Los delfines son el delfin austral y la tonina overa, al azar por grupo. (4/12, el autor: "fauna
+// tambien aleatoria y variada sin abusar a la parte de tierra o agua"): orcas en el agua, pinguinos, lobos y elefantes
+// marinos en la orilla, ovejas en el campo y albatros en el aire — cada cosa con su sorteo, solo donde hay su suelo.
+export const FAUNA = {
+  // CADA CUANTOS METROS (promedio, sorteo exponencial) sale cada cosa, sobre el mar
+  CADA: { salto: 5200, cola: 6800, delfines: 3800, nadan: 3000, costa: 1800, ovejas: 2400, albatros: 4200 },
+  // EL SALTO: cuanto dura (s), adonde llega el CENTRO del cuerpo (m sobre el agua) desde donde sale (abajo del agua),
+  // y el medio largo del cuerpo en cada pose (vertical / de costado), para la caja de choque
+  BALLENA: { DUR: 2.6, C0: -3.8, C1: 2.4, MEDIO: 3.5, ANCHO_V: 1.4, ANCHO_H: 3.3, HONDO: 1.6 },
+  // LA COLA ARRIBA: el abanico que asoma y vuelve a entrar (el cuerpo queda abajo)
+  COLA: { DUR: 3.2, C0: -3.6, C1: -1.3, MEDIO: 3.5, ANCHO: 1.6, HONDO: 1.2 },
+  // LA ORCA (4/12): mas chica y rapida que la ballena. PARTE = la parte de los saltos que son orcas (y chocan) — en 0:
+  // el autor, "solo es relleno, probablemente la mayoria no es obstaculo": la orca sale solo nadando de relleno
+  ORCA: { DUR: 2.0, C0: -2.6, C1: 1.6, MEDIO: 2.2, ANCHO_V: 0.9, ANCHO_H: 2.0, HONDO: 1.2, PARTE: 0, GRUPO: [1, 3], SEPARA: 0.3 },
+  // EL ALBATROS: de adorno. CRUZA = la parte que se te cruza a tu altura y choca — en 0, relleno puro (el autor)
+  ALBATROS: { MEDIO: 0.5, ANCHO: 1.4, HONDO: 1.0, CRUZA: 0, ALTO: [3, 9], V: [5, 11], GRUPO: [1, 2] },
+  // LO DE TIERRA no choca; solo su medio alto para el dibujo
+  TIERRA: { MEDIO: 0.5 },
+  // LA ORILLA: hasta donde se busca el filo (m de cada lado), que tan adentro de la tierra, quienes y cuantos
+  ORILLA_LEJOS: 150, ORILLA_ANCHO: 5, COSTA: ['pinguino', 'pinguino', 'lobo', 'elefante'],
+  GRUPO: { pinguino: [3, 8], lobo: [1, 4], elefante: [1, 3], oveja: [2, 7] },
+  // LAS RACHAS (4/12, el autor: "modera la aparicion de fauna de la forma mas natural posible"): la vida no sale pareja —
+  // hay tramos de varios km con fauna y tramos tranquilos. El ritmo se multiplica por una ola lenta de la distancia que va
+  // de RACHA[0] a RACHA[1] (con periodos de RACHA_KM km que no se repiten juntos)
+  RACHA: [0.15, 1.7], RACHA_KM: [3.1, 5.3],
+  // EL CAMPO: a que distancia del centro pastan las ovejas
+  CAMPO_X: [6, 45],
+  DELFIN: { DUR: 1.15, C0: -1.3, C1: 1.5, MEDIO: 1.1, ANCHO: 1.1, HONDO: 0.9, GRUPO: [1, 3], SEPARA: 0.35 },
+  // EL AVISO: antes de saltar se la ve nadando (el lomo, la aleta), asi que el salto se anuncia. El salto arranca cuando
+  // le faltan (DUR/2 + jitter*DUR) segundos para llegar al avion: la cumbre cae cerca de donde pasas, pero no siempre
+  JITTER: [-0.35, 0.55],
+  // DONDE: cerca de tu carril (los que chocan) o afuera, de relleno (los que nadan)
+  CARRIL: 26, RELLENO_X: [10, 90],
+  // EL RELLENO NADANDO: cuantos en el grupo, y a que velocidad cruzan (m/s de costado)
+  NADAN_N: [1, 3], NADA_V: [1.5, 4],
+};

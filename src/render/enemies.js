@@ -47,6 +47,15 @@ const FILES = {
   lcu: '../assets/world/enemies/lcu.png',
   balloon: '../assets/world/enemies/balloon.png',
   balloon_cara: '../assets/world/enemies/balloon_cara.png',   // el del tutorial, con caritas de aerosol (18/11)
+  ballena: '../assets/world/enemies/ballena.png',   // LA FAUNA DEL MAR (4/12, systems/fauna.js): la ballena franca austral
+  delfin: '../assets/world/enemies/delfin.png',     // …el delfin austral (Peale)
+  tonina: '../assets/world/enemies/tonina.png',     // …y la tonina overa (Commerson), mas chica
+  orca: '../assets/world/enemies/orca.png',         // (4/12) la fauna de las islas: la orca,
+  pinguino: '../assets/world/enemies/pinguino.png', // el pinguino papua, el lobo marino, el elefante marino,
+  lobo: '../assets/world/enemies/lobo.png',
+  elefante: '../assets/world/enemies/elefante.png',
+  oveja: '../assets/world/enemies/oveja.png',       // la oveja del campo y el albatros de ceja negra
+  albatros: '../assets/world/enemies/albatros.png',
   aa: '../assets/world/enemies/aa.png',
   manpad: '../assets/world/enemies/manpad.png',
   tent: '../assets/world/enemies/tent.png',
@@ -153,6 +162,12 @@ const ARTE = {
   lcu: { wu: 8.6 },
   balloon: { wu: 5.6 },
   balloon_cara: { wu: 5.6 },
+  // LA FAUNA (4/12): el largo nadando — la ballena, poco menos que la barcaza; el delfin, la mitad de un avion
+  ballena: { wu: 7 },
+  delfin: { wu: 2.2 },
+  tonina: { wu: 1.6 },
+  // (exagerados como todo el pasillo: un pinguino de verdad a 100 m es un pixel)
+  orca: { wu: 4.6 }, pinguino: { wu: 1.3 }, lobo: { wu: 3 }, elefante: { wu: 4 }, oveja: { wu: 2 }, albatros: { wu: 3.6 },
   aa: { wu: 5.2 },
   // el equipo de misil al hombro: dos soldados en un pozo — mas chico que el Rapier, del ancho
   // de un par de soldados con la red alrededor

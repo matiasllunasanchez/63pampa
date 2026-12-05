@@ -1,4 +1,5 @@
 // RENDER DEL MUNDO: mar, tierra, cielo bajo (la turba y la pista), la malla de puntos del oleaje,
+import { dibujarFauna } from './fauna.js';
 // la estela, los obstaculos y la barcaza objetivo acercandose en el horizonte.
 //
 // Todo se dibuja en coordenadas de mundo proyectadas (proj); el orquestador (draw en game.js) ya
@@ -2401,6 +2402,7 @@ function firuletesViento(o, oy, k) {
 }
 
 function dibujarObstaculo(o) {
+  if (o.type === 'fauna') return dibujarFauna(o);   // (4/12: la ballena y el delfin, render/fauna.js)
   const k = F / o.z;
   if (o.type === 'mast') {
     // SIN PALO. Durante mucho tiempo esto fue un mastil de 11 a 28 metros con su verga cruzada y

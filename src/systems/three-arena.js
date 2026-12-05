@@ -50,6 +50,7 @@ import * as radar3d from './islas/radar3d.js';
 import { proyectiles as islasProyectiles, objetivoDe as islasObjetivo, mira as islasMira, aro as islasAro, tomarEstallidos, avionMuerto, teatroEscena, teatroTodo, cazasEnMapa, chanchaEnMapa, radaresEscena, busquedaEscena, vientoMapa, pistaEscena } from './islas/islas.js';
 import * as pista3d from './islas/pista3d.js';
 import * as busqueda3d from './islas/busqueda3d.js';
+import * as fauna3d from './islas/fauna3d.js';
 import { sueloH as islasSuelo, SUN as ISLAS_SOL } from './islas/mundo.js';
 
 const THREE = window.THREE || null;
@@ -271,6 +272,8 @@ export function frame(w) {
     pista3d.frame(A3.scene, pistaEscena());
     // EL TEATRO (systems/islas/teatro3d.js): bases, buques, PAC; y los Harriers del duelo, solo desde arriba
     teatro3d.frame(A3.scene, teatroEscena(), cazasEnMapa(), A3.cam, arriba ? chanchaEnMapa() : null);
+    // LA FAUNA (4/12, systems/islas/fauna3d.js): ovejas, pinguinos, lobos, elefantes marinos, orcas y albatros, de adorno
+    fauna3d.frame(A3.scene, px, pz, dtI, w.t || 0, w.cfg.fauna);
     // (la red desde arriba; en las vistas del pasillo la dibuja el pasillo en 2D: su mar va encima del 3D)
     radar3d.frame(A3.scene, arriba ? radaresEscena() : null, A3.cam, dtI, (x, z) => islasSuelo(x, z));
     // LOS ESPEJOS DE LA CABINA (21/11, el autor: "en isla deberia" reflejar de verdad): en las islas hay escena 3D,
@@ -289,6 +292,7 @@ export function frame(w) {
   proy3d.frame([], false);
   estallido3d.apagar();
   teatro3d.apagar(teatroTodo());
+  fauna3d.apagar();
   radar3d.apagar();
   if (A3.cam.fov !== CAM_FOV) { A3.cam.fov = CAM_FOV; A3.cam.updateProjectionMatrix(); }
 

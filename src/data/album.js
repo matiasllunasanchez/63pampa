@@ -152,6 +152,67 @@ export const MISIONES = LIBRO_OK.map(m => ({
   historia: conEspacios(lineas(m.id.toUpperCase() + '_CONTEXTO').slice(1)),
 }));
 
+// LA FAUNA (5/12, el autor: "pone fauna como tab de estampitas adicionales, cuando aparezca una en pantalla le gane
+// estampita de fauna para todos los animales que encontramos. Pero solamente en mapas no en tutorial"). Se destapa la
+// primera vez que la especie se VE volando —el pasillo (systems/fauna.js enPantalla) o LAS ISLAS (systems/islas/fauna3d.js
+// avistados)—, nunca en el tutorial (game.js). El dibujo es la hoja horneada (assets/world/enemies/<k>.png, 3 filas).
+// `que`: lo que hace en el juego (systems/fauna.js). `historia`: lo de las islas, de fuentes consultadas el 5/12/2026 —
+// Falklands Conservation, BirdLife, Darwin Initiative ("Dolphins of the Kelp"), IMMA (marinemammalhabitat.org),
+// sealionisland.com, National Geographic, Wikipedia (Economy of the Falkland Islands; Commerson's / Peale's dolphin), animaldiversity.org,
+// argentina.travel y puertopiramides.gov.ar (Peninsula Valdes), Macquarie Univ. (dieta del papua). Los numeros que las fuentes no
+// coinciden (el albatros: 60 a 85 %) van como "la mayor parte".
+const FAUNA_ALBUM_DEF = [
+  { k: 'ballena', n: 24, fila: 0, fr: 12, name: 'LA BALLENA FRANCA AUSTRAL',
+    desc: 'Salta o saca la cola justo adelante',
+    que: 'Primero se ve el lomo nadando; cuando estás por pasar, salta o levanta la cola. Si te la llevás por delante, se terminó el vuelo.',
+    dato: 'EUBALAENA AUSTRALIS',
+    historia: 'Pasa el invierno al noreste de las islas: en Berkeley Sound la escuchan los hidrófonos todos los días, de fines de mayo a principios de septiembre. En la costa patagónica, Península Valdés tiene una población importante que se reproduce ahí.' },
+  { k: 'orca', n: 24, fila: 0, fr: 0, name: 'LA ORCA',
+    desc: 'La aleta alta que asoma y se hunde',
+    que: 'Asoma a respirar en grupo, cerca del pasillo o en el mar de las islas. Se la mira y se sigue: no se cruza en el camino.',
+    dato: 'ORCINUS ORCA',
+    historia: 'Visitan cada año el grupo de Sea Lion Island, al sur de la isla Soledad, de octubre a febrero, a cazar elefantes marinos; una familia se mete en una pileta de marea chiquita para atrapar a las crías. En Península Valdés, en Punta Norte, se varan a propósito en la playa para cazar lobos marinos.' },
+  { k: 'delfin', n: 18, fila: 2, fr: 0, name: 'EL DELFÍN AUSTRAL',
+    desc: 'Salta en arcos al costado del avión',
+    que: 'Anda en grupos chicos y salta en arcos. Si uno salta justo cuando pasás, te golpea y te frena, como una bandada.',
+    dato: 'LAGENORHYNCHUS AUSTRALIS',
+    historia: 'Vive en las dos costas del sur de Sudamérica, del Pacífico chileno al Atlántico argentino, hasta pasando el cabo de Hornos. En las islas anda cerca de la costa: en un relevamiento costero, 36 de 169 avistajes fueron delfines australes.' },
+  { k: 'tonina', n: 18, fila: 2, fr: 0, name: 'LA TONINA OVERA',
+    desc: 'Blanca y negra, chica y rápida',
+    que: 'Más chica que el delfín, y salta igual: en grupo y cuando menos lo esperás. Si la chocás, te frena.',
+    dato: 'CEPHALORHYNCHUS COMMERSONII',
+    historia: 'Vive en las costas de la Patagonia, Tierra del Fuego, el cabo de Hornos y las islas; hay otra población lejísimos, en las Kerguelen, en el océano Índico. En las islas es de los cetáceos que más se ven: en el mismo relevamiento, 132 de los 169 avistajes.' },
+  { k: 'pinguino', n: 8, fila: 2, fr: 6, name: 'EL PINGÜINO PAPÚA',
+    desc: 'En la orilla, caminando y parándose',
+    que: 'Lo ves en las costas: camina un trecho, se para, mira, y vuelve a caminar. No choca.',
+    dato: 'PYGOSCELIS PAPUA',
+    historia: 'Las islas tienen cerca de un tercio de todos los pingüinos papúa del mundo: el censo de 2010 contó unas 132.000 parejas incubando. Hace el nido en la playa o entre las matas de pasto, y entre lo que come está el calamar patagónico.' },
+  { k: 'lobo', n: 8, fila: 0, fr: 0, name: 'EL LOBO MARINO',
+    desc: 'Tirado en la costa, y cada tanto se levanta',
+    que: 'En las playas, tirado al sol; cada tanto se incorpora y mira. No choca.',
+    dato: 'OTARIA FLAVESCENS',
+    historia: 'Las islas llegaron a tener una de las poblaciones de lobos marinos más grandes del mundo; hoy tienen una de las más chicas. En Península Valdés, en Punta Norte, comparte una colonia enorme con los elefantes marinos.' },
+  { k: 'elefante', n: 8, fila: 0, fr: 4, name: 'EL ELEFANTE MARINO',
+    desc: 'El más grande de la costa',
+    que: 'Una mole tirada en la orilla, que respira despacio y a veces levanta la cabeza. No choca.',
+    dato: 'MIROUNGA LEONINA',
+    historia: 'Sea Lion Island es su lugar de cría más importante en las islas: en octubre, en lo más alto de la temporada, se juntan más de dos mil. En Península Valdés hay colonias en la costa, y en octubre y noviembre las orcas cazan a las crías desde la orilla.' },
+  { k: 'oveja', n: 8, fila: 0, fr: 0, name: 'LA OVEJA',
+    desc: 'Pastando en el campo',
+    que: 'En el campo, lejos del agua: pastan, caminan un poco y levantan la cabeza. No choca.',
+    dato: 'MÁS DE 800.000 A FINES DEL SIGLO XIX',
+    historia: 'Desde la década de 1870 hasta 1980, la economía de las islas dependió de las ovejas. A fines del siglo XIX llegaron a ser unas 807.000.' },
+  { k: 'albatros', n: 11, fila: 0, fr: 8, name: 'EL ALBATROS DE CEJA NEGRA',
+    desc: 'Planea alto y casi no aletea',
+    que: 'Cruza el cielo planeando; cada tanto da unos aletazos y se ladea para doblar. No se te cruza.',
+    dato: 'THALASSARCHE MELANOPHRIS',
+    historia: 'La mayor parte de los albatros de ceja negra del mundo cría en las islas, y la colonia más grande que se conoce está ahí.' },
+];
+/** Las especies de la fauna que tienen estampita (las claves de systems/fauna.js y de fauna3d `avistados`). */
+export const FAUNA_ESPECIES = FAUNA_ALBUM_DEF.map(f => f.k);
+export const FAUNA_ALBUM = FAUNA_ALBUM_DEF.map(({ k, n, fila, fr, ...t }) => ({
+  ...t, id: 'fauna:' + k, tipo: 'fauna', cat: 'fauna', grupo: 'fauna', sprite: { src: k, n, filas: 3, fila, fr } }));
+
 /** EL NIVEL DE UNA MEJORA (25/11/2026, el autor: "en las que son mejoras, cambiar los colores, los bordes, el material:
  *  normal, plata y oro, con mas remaches"): 0 normal, 1 plata, 2 oro. Cuenta los escalones de su escalera —la carta que
  *  `requiere` de la MISMA familia (mismo nombre sin el numero: potencia2 → potencia3; las CHAFITAS DE REPUESTO piden
@@ -163,11 +224,11 @@ function nivelCarta(c) {
   return Math.min(2, d);
 }
 /** Las secciones del album, en orden (cada una es una pestaña). */
-export const ALBUM_CATS = ['temas', 'cartas', 'aviones', 'buques', 'misiones'];
+export const ALBUM_CATS = ['temas', 'cartas', 'aviones', 'buques', 'misiones', 'fauna'];
 /** Todas las figuritas, en orden de seccion. */
 export const ALBUM = [
   ...TEMAS.map(t => ({ ...t, tipo: 'tema', cat: 'temas' })),
   ...CARTAS.map(c => ({ ...c, tipo: 'carta', cat: 'cartas', nivel: nivelCarta(c) })),
-  ...AVIONES, ...BUQUES, ...MISIONES,
+  ...AVIONES, ...BUQUES, ...MISIONES, ...FAUNA_ALBUM,
 ];
 export const ALBUM_KEY = 'rasante_album';

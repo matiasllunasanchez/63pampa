@@ -19,16 +19,16 @@ export const isReady = () => sheet.complete && sheet.naturalWidth > 0;
 // Cada caja es [x, y, w, h] del alfa real, y se dibuja CENTRADA: la bola es casi simetrica, asi
 // que centrar la caja mantiene el foco quieto mientras la llamarada cambia de tamaño.
 const F = (x, y, w, h) => ({ x, y, w, h });
+// (5/12, el autor: "la explosion a veces se ve recortada"): en la hoja original los fuegos de una fila se metian en la
+// caja de la de abajo, y las cajas los cortaban. Se rearmo la hoja cuadro por cuadro (cada mancha de alfa a su cuadro, en
+// celdas con aire) y las cajas son las de cada dibujo entero.
 export const FRAMES = [
-  F(14, 23, 36, 39), F(57, 16, 49, 54), F(118, 8, 65, 69), F(189, 4, 71, 74),
-  F(267, 4, 72, 76), F(346, 6, 76, 76), F(434, 8, 73, 72), F(530, 2, 74, 80),
-  F(626, 2, 82, 82), F(732, 7, 78, 75), F(835, 9, 78, 73), F(940, 10, 76, 72),
-  F(21, 92, 67, 79), F(113, 86, 77, 80), F(223, 93, 65, 71), F(327, 91, 63, 69),
-  F(438, 99, 50, 55), F(528, 85, 80, 85), F(626, 86, 84, 85), F(731, 90, 81, 81),
-  F(834, 92, 80, 78), F(937, 94, 79, 76),
-  F(15, 171, 77, 83), F(115, 172, 81, 84), F(215, 174, 82, 78), F(321, 177, 79, 77),
-  F(424, 178, 78, 76), F(530, 182, 76, 72), F(632, 171, 76, 83), F(735, 171, 77, 83),
-  F(837, 182, 76, 72),
+  F(29, 27, 37, 40), F(116, 19, 56, 56), F(206, 12, 67, 70), F(298, 10, 76, 74), F(395, 9, 73, 77), F(488, 9, 80, 77),
+  F(586, 11, 75, 72), F(682, 7, 75, 80), F(773, 6, 85, 82), F(872, 9, 79, 76), F(969, 10, 78, 74), F(1065, 11, 78, 72),
+  F(16, 108, 64, 69), F(104, 102, 79, 80), F(207, 107, 65, 71), F(304, 108, 64, 69), F(406, 114, 51, 56), F(486, 99, 83, 86),
+  F(580, 100, 87, 84), F(679, 101, 81, 82), F(772, 103, 88, 78), F(868, 104, 88, 76), F(968, 100, 80, 84), F(1061, 100, 85, 84),
+  F(6, 198, 84, 78), F(104, 198, 80, 78), F(200, 199, 79, 77), F(298, 200, 76, 74), F(394, 194, 76, 87), F(489, 201, 77, 73),
+  F(585, 200, 77, 74),
 ];
 export const NF = FRAMES.length;
 /** Duracion del ciclo en segundos. Corta a proposito: es un fogonazo, no una nube. */
