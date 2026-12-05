@@ -1118,7 +1118,7 @@ function libroAvText(m) {
         + (n > 1 ? T('libroCant', { n }) : T('libroCant1')) };
   };
 }
-export const LIBRO_AV_ROWS = { y0: 134, rh: 34, headH: 18, sinTitulo: true };
+export const LIBRO_AV_ROWS = { y0: 140, rh: 34, headH: 18, sinTitulo: true };
 // LA PANTALLA VERDE (23/11, el autor: "la seccion del avion, de fondo el coso verde como tiene la pantalla anterior, ese
 // cuadrado donde pasa la linea, onda television vieja, y fondo verde"): el monitor de fosforo de la TARJETA DE MISION
 // (render/screens.js pantallaVieja / drawLamina) en chico: fondo verde oscuro, la grilla de ploteo, las lineas de barrido,
@@ -1154,28 +1154,32 @@ function barridoVerde(x, y, w, h) {
 // el mismo titulo, el texto de abajo esta super lejos, hay muchos cambios de fuente"): arriba el NOMBRE de la salida,
 // grande; debajo la fecha y la hora, chicas, y la escuadrilla con cuantos volaron (en la misma letra de rotulo, sin la
 // manuscrita); despues «ELEGI TU AVION» como rotulo de la lista. A la derecha, el avion en la pantalla verde.
-const LAV = { mon: { x: NW - 206, y: 102, w: 192, h: 152 } };
+// (5/12, el autor: "revisar la distribucion de informacion, hay cosas muy juntas, el cuadrado del avion muy abajo"): el
+// encabezado en tres grupos con aire entre ellos —la salida (nombre y fecha), la escuadrilla (quien y cuantos) y la
+// MISION—, «ELEGI TU AVION» separado de la mision, y la pantalla verde arranca a la altura de la primera fila de la
+// lista (y0 - 12, donde empieza su resalte) en vez de al lado del encabezado; el avion y sus iconos, mas juntos adentro.
+const LAV = { mon: { x: NW - 30 - 192, y: LIBRO_AV_ROWS.y0 - 12, w: 192, h: 124 }, planoY: 40 };
 export function drawLibroAvion(w) {
   const m = w.m, rows = m.aviones.map((a, i) => ({ i })), G = LIBRO_AV_ROWS;
   drawRowMenu({ sel: w.sel, rows, t: w.t }, 'libroElegir', libroAvText(m), G);
   ctx.textAlign = 'left';
   ctx.font = menuFont(17); ctx.fillStyle = P.foam;
-  ctx.fillText(tx(m.name), 40, 54);
+  ctx.fillText(tx(m.name), 40, 50);
   ctx.font = labelFont(8.5); ctx.fillStyle = P.dim;
-  ctx.fillText(tx(m.fecha) + '  ·  ' + m.hora, 40, 67);
+  ctx.fillText(tx(m.fecha) + '  ·  ' + m.hora, 40, 62);
   // LA ESCUADRILLA, con la salida y antes de la lista (23/11, el autor: "el nombre de la escuadrilla y demas tiene que
   // estar arriba, antes de ELEGI TU AVION"): de quien es la salida y cuantos volaron (el del avion marcado)
   const a0 = m.aviones[w.sel], nA = (a0 && a0.squad) || m.cfg.squad || 1;
-  ctx.fillText(tx(m.escuadrilla), 40, 81);
-  ctx.fillText(nA > 1 ? T('libroPie', { n: nA }) : T('libroPie1'), 40, 92);
+  ctx.fillText(tx(m.escuadrilla), 40, 77);
+  ctx.fillText(nA > 1 ? T('libroPie', { n: nA }) : T('libroPie1'), 40, 88);
   // LA MISION DE LA ESCUADRILLA MARCADA (29/11, el autor: "poner el objetivo que tenia cada escuadrilla"): «MISIÓN:» en
   // el acento y el objetivo en claro; si no entra hasta la pantalla verde, la letra se achica
   if (a0 && a0.mision) {
-    const rot = T('libroMision') + ' ', txt = tx(a0.mision), max = LAV.mon.x - 48;
+    const rot = T('libroMision') + ' ', txt = tx(a0.mision), max = NW - 30 - 40;   // (la pantalla verde ya no esta al lado: llega hasta las rayas)
     let fz = 8.5;
     for (; fz > 6; fz -= 0.25) { ctx.font = labelFont(fz); if (ctx.measureText(rot + txt).width <= max) break; }
-    ctx.fillStyle = P.accent; ctx.fillText(rot, 40, 104);
-    ctx.fillStyle = P.foam; ctx.fillText(txt, 40 + ctx.measureText(rot).width, 104);
+    ctx.fillStyle = P.accent; ctx.fillText(rot, 40, 102);
+    ctx.fillStyle = P.foam; ctx.fillText(txt, 40 + ctx.measureText(rot).width, 102);
     ctx.font = labelFont(8.5);
   }
   ctx.fillStyle = P.accent;
@@ -1187,7 +1191,7 @@ export function drawLibroAvion(w) {
   const a = m.aviones[w.sel], pl = a && PLANES.find(p => p.key === a.plane);
   if (pl && pl.ready) {
     const PW = 164, PH = Math.round(PW * pl.h / pl.w);
-    ctx.drawImage(pl.img, M.x + (M.w - PW) / 2, Math.round(M.y + 52 - PH / 2 + Math.sin(w.t * 1.6) * 2), PW, PH);
+    ctx.drawImage(pl.img, M.x + (M.w - PW) / 2, Math.round(M.y + LAV.planoY - PH / 2 + Math.sin(w.t * 1.6) * 2), PW, PH);
   }
   if (pl) {
     ctx.save(); ctx.scale(U, U);

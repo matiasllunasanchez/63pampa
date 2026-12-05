@@ -165,7 +165,7 @@ export function capacidadesDe(pl, lang = 'es') {
   pz('cajon', true, (en ? 'UPGR. ' : 'MEJORA ') + km + ' KM', 'En POR LA PATRIA y CICLO: una mejora cada ' + km + ' km' + (mas.length ? ', con más cartas de ' + mas.join(' y ') : ''),
     'In POR LA PATRIA and CICLO: an upgrade every ' + km + ' km' + (mas.length ? ', with more ' + mas.join(' and ') + ' cards' : ''));
   const fk = pf.fallasK;
-  pz('caja_herr', true, fk > 1.05 ? (en ? 'FAULTS +' : 'FALLAS +') : fk < 0.95 ? (en ? 'FAULTS -' : 'FALLAS -') : (en ? 'FAULTS' : 'FALLAS'),
+  pz('caja_herr', true, fk > 1.05 ? (en ? 'MORE FAULTS' : 'MÁS FALLAS') : fk < 0.95 ? (en ? 'FEWER FAULTS' : 'MENOS FALLAS') : (en ? 'FAULTS' : 'FALLAS'),   // (5/12: «FALLAS -» se leia cortado; en dos renglones, como las demas)
     fk > 1.05 ? 'Fallas más frecuentes (POR LA PATRIA y CICLO): avión viejo, repuestos cortados por el embargo' : fk < 0.95 ? 'Casi no falla (POR LA PATRIA y CICLO)' : 'Fallas normales (POR LA PATRIA y CICLO)',
     fk > 1.05 ? 'More frequent faults (POR LA PATRIA and CICLO): old airframe, spares cut by the embargo' : fk < 0.95 ? 'Rarely fails (POR LA PATRIA and CICLO)' : 'Normal faults (POR LA PATRIA and CICLO)');
   return out;
