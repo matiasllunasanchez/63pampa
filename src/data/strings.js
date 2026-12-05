@@ -505,6 +505,8 @@ export const STRINGS = {
     ctrlInv: 'INVERTIR EL EJE Y', ctrlInvK: 'OPCIONES: EJE Y',  ctrlInvP: 'OPCIONES: EJE Y',
     ctrlRasante: 'RASANTE: TOQUE EN EL AZUL', ctrlRasanteK: '5',           ctrlRasanteP: 'R1',
     ctrlEyecta: 'PREPARAR EYECCIÓN / EYECTAR', ctrlEyectaK: 'mantener ← + → (o Q + E)', ctrlEyectaP: 'cruceta ◄ ◄ · LB + RB',
+    // (4/12, el autor: el aviso de SHIFT+R en vuelo "no debe aparecer… debe ser parte de opciones")
+    ctrlTaller: 'A LA BASE A REPARAR (POR LA PATRIA · CICLO)', ctrlTallerK: 'R el que vuela  ·  SHIFT + R todos', ctrlTallerP: 'cruceta ◄',
     ctrlEspecial: 'ACTIVAR ARMA TERCIARIA',   // (23/11, la Y del mando: hoy el radar, en los que lo llevan)
     ctrlRadar: 'RADAR (MANTENER)', ctrlRadarK: 'F   ·   Y',   ctrlRadarP: '△',
     ctrlMapa: 'MAPA (LAS ISLAS)', ctrlMapaK: 'M', ctrlMapaP: '—',
@@ -1830,6 +1832,7 @@ export const STRINGS = {
     ctrlInv: 'INVERT Y AXIS',   ctrlInvK: 'OPTIONS: Y AXIS',    ctrlInvP: 'OPTIONS: Y AXIS',
     ctrlRasante: 'RASANTE: TAP ON BLUE', ctrlRasanteK: '5',             ctrlRasanteP: 'R1',
     ctrlEyecta: 'ARM EJECTION / EJECT', ctrlEyectaK: 'hold ← + → (or Q + E)',  ctrlEyectaP: 'd-pad ◄ ◄ · LB + RB',
+    ctrlTaller: 'BACK TO BASE FOR REPAIRS (FOR THE HOMELAND · CYCLE)', ctrlTallerK: 'R the one flying  ·  SHIFT + R all', ctrlTallerP: 'd-pad ◄',
     ctrlEspecial: 'FIRE TERTIARY WEAPON',
     ctrlRadar: 'RADAR (HOLD)', ctrlRadarK: 'F   ·   Y',   ctrlRadarP: '△',
     ctrlMapa: 'MAP (THE ISLANDS)', ctrlMapaK: 'M', ctrlMapaP: '—',

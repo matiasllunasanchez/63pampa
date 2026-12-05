@@ -23,7 +23,7 @@ import { cartelesAhora } from '../core/cartel.js';
 import { plane, cfg } from '../core/state.js';
 import { cargaDe } from '../data/cargas.js';
 import { run } from '../core/run.js';
-import { padActivo, padTexto } from '../core/input.js';
+import { padTexto } from '../core/input.js';
 import { apellidoDe, resortearApellidos } from '../data/apellidos.js';
 import { estadoAvion, BASE_T } from '../data/fallas.js';
 import { shown as dmgShown } from '../systems/damage.js';
@@ -761,15 +761,6 @@ function drawOleada(xd, y, o) {
   ctx.fillText(num, x + 6 + rw, y + 7);
   for (let i = 0; i < 5; i++) px(x + w - 17 + i * 3, y + 3, 2, 3, o.max || o.frac * 5 > i ? col : '#2a3238');
 }
-function drawAtajoTaller(x, y, n) {
-  // (3/12) con mando, la cruceta ◄ (core/input.js) en vez de SHIFT+R
-  const pad = padActivo(), b = '◄';
-  const txt = pad ? (n > 1 ? T('hud_repararPad', { n, b }) : T('hud_repararPad1', { b })) : n > 1 ? T('hud_reparar', { n }) : T('hud_reparar1');
-  ctx.font = F_ROT; const w = Math.ceil(ctx.measureText(txt).width) + 8;
-  plate(x, y, w, 9);
-  ctx.textAlign = 'left'; ctx.fillStyle = Math.sin(run.t * 3) > -0.5 ? '#e8b04a' : P.dim;
-  ctx.fillText(txt, x + 4, y + 6.5);
-}
 function drawOdo(x, y) {
   const km = Math.max(0, run.dist) / 1000;
   const ent = String(Math.floor(km)), dec = Math.floor((km - Math.floor(km)) * 10);
@@ -904,7 +895,7 @@ const MACH_DE = 0.2, MACH_A = 1.4;
 // el espacio para las chapitas"): tres filas —el par de ala, el centro, las chapitas— y en cada una
 // el icono con CUANTOS lleva al costado. 1 de aire, el icono de 10, 1, el numero de 3, 1 de aire.
 const RACK_W = 16;
-const FLECHA_W = 12;         // la flecha de lo elegido, con su numero adentro (4/12): va en el aire antes del estante
+const FLECHA_W = 8;          // la flecha de lo elegido, con su numero adentro (4/12; a la mitad el mismo dia): va en el aire antes del estante
 const BOMBA_W = 10;          // la bomba del estante: 10x5, al lado su numero
 // LOS DOS MAXIMOS DEL AVION, en km/h: sin turbo y con turbo, con la racha y el tiempo de vuelo al
 // tope y sin viento en contra. Son las dos marcas de la escala de velocidad (ver drawHUD). Salen de
@@ -3926,17 +3917,20 @@ function drawEstante(h) {
     // (…"numero mas chico y en negrita"): a 3/4, centrado en el cuerpo de la flecha, y pintado dos veces corrido un pixel
     // fino a la derecha para engordar el trazo
     else if (elegida) {
-      const e = 0.75, xF = X_RACK - FLECHA_W + 4.5 - (8 * FINO * e) / 2 - FINO * e, yF = yy + 0.5 - (15 * FINO * e) / 2;
-      digito(xF, yF, n, '#1a120a', e); digito(xF + FINO * e, yF, n, '#1a120a', e);
+      // (…"flechita la mitad de chica con numero mas chico adentro, color blanco")
+      const e = 0.5, P_ = FINO * e, xF = X_RACK - 5 - 5 * P_, yF = yy + 0.5 - 7.5 * P_;
+      // (…"el 1 tiene una leve sombra para diferenciarlo del fondo"): la sombra oscura corrida abajo a la derecha, debajo
+      ctx.globalAlpha = 0.55; digito(xF + 2 * P_, yF + P_, n, '#3a1e06', e); digito(xF + 3 * P_, yF + P_, n, '#3a1e06', e); ctx.globalAlpha = 1;
+      digito(xF, yF, n, '#ffffff', e); digito(xF + P_, yF, n, '#ffffff', e);
     }
   };
-  // LA FLECHA: un cartelito de 7 x 9 con la punta de 4 columnas, en el aire entre el cañon y el estante
+  // LA FLECHA: un cartelito de 4 x 5 con la punta de 3 columnas, en el aire entre el cañon y el estante
   if (yElegida !== undefined) {
     // EL VELO (4/12, el autor: "velo en el rectangulo seleccionado de color naranja con opacidad baja"): la fila elegida,
     // adentro del estante, tenida del color de la flecha (abajo de los iconos)
     { const y0 = Math.max(CUADROS_Y + 1, yElegida - 4); ctx.globalAlpha = 0.18; px(X_RACK + 1, y0, RACK_W - 2, yElegida + 4 - y0, colFlecha); ctx.globalAlpha = 1; }
-    px(X_RACK - FLECHA_W + 1, yElegida - 4, FLECHA_W - 5, 9, colFlecha);
-    for (let i = 0; i < 4; i++) px(X_RACK - 4 + i, yElegida - 3 + i, 1, 7 - 2 * i, colFlecha);
+    px(X_RACK - 7, yElegida - 2, 4, 5, colFlecha);   // el cuerpo, 4 x 5
+    for (let i = 0; i < 3; i++) px(X_RACK - 3 + i, yElegida - 2 + i, 1, 5 - 2 * i, colFlecha);   // la punta
   }
   // ARRIBA: el par de ala
   const ya = CUADROS_Y + 5, ala = r ? r.ala : c.ala;
@@ -4064,7 +4058,8 @@ export function drawHUD(h) {
   if (h.contador) { drawContador(MARGEN, ty, h.contador); ty += 12 + AIRE; }
   if (h.informe) drawInforme(h.informe);
   // EL ATAJO DEL TALLER (18/10): con aviones con fallas, la tecla que los manda a todos a reparar
-  if (h.suelto && h.fallados > 0) { drawAtajoTaller(MARGEN, ty, h.fallados); ty += 9 + AIRE; }
+  // (4/12, el autor: "esto no debe aparecer… debe ser parte de opciones"): el atajo del taller ya no se anuncia en vuelo; esta en
+  // PAUSA / OPCIONES → CONTROLES → ESCUADRILLA (data/controles.js 'Taller')
   // LA CINTA: contra el buque si hay objetivo, contra tu record si es POR LA PATRIA.
   //
   // EL RECORD ES DE POR LA PATRIA Y DE NINGUN OTRO MODO. `rasante_frontal_best` es UN numero

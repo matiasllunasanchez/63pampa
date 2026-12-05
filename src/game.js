@@ -2368,7 +2368,10 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
         islas.modoLibre(true);   // (23/11: sin objetivo unico — puntos y la TIENDA de la BAM Malvinas)
         selPlane = Math.max(0, PLANES.findIndex(p => p.key === SOBREVUELO.aviones[0]));
         const a = pruebasApi();
-        a.sonda('malvinas', true); a.sonda('malvinas', { radar: true }); a.avion(() => a.patria({ fuelOn: true, start: 'runway' }));
+        // (4/12, el autor: "el despegar de islas tiene un fade y pasa de pasillo a islas, no debe suceder eso, que arranque
+        // directamente en islas"): sin la carrera del pasillo — arranca EN LAS ISLAS, recien levantado de la BAM MALVINAS
+        // (como la etapa 4 del tutorial: el tren abajo, que se guarda solo), sin fundido
+        a.sonda('malvinas', true); a.sonda('malvinas', { radar: true }); a.avion(() => { a.patria({ fuelOn: true }); sobrevueloEnPuerto(); });
       }
       else goSurvival();
     }
@@ -2543,6 +2546,13 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       const exo = run.soloExocet && run.exoUbicado && objectiveDist > 0;
       return { rumbo: eje + Math.max(-0.6, Math.min(0.6, (plane.vx || 0) * 0.012)), obj: exo ? eje : null,
         dist: exo ? kmAlBlanco() * 1000 : null, rojo: exo, titila: false };
+    }
+    /** EL SOBREVUELO ARRANCA EN PUERTO ARGENTINO, YA EN EL AIRE (4/12): sobre la cabecera de la BAM MALVINAS, a la altura
+     *  de salida — sin carrera en el pasillo ni fundido. */
+    function sobrevueloEnPuerto() {
+      const p = SOBREVUELO.pista;
+      islas.irA({ lon: p.lon, lat: p.lat, alt: AIR_START_Y, rumbo: p.rumbo, inicio: true });
+      run.gear = 1;
     }
     function llegarAPuerto() {
       const tut = libro && libro.tut && TUTORIAL_ETAPAS[libro.k] && TUTORIAL_ETAPAS[libro.k].desdePuerto;
@@ -4040,7 +4050,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       // despegue, 3 segundos antes de darme el control"): con pista, la cuenta es la del despegue y el control
       // llega al despegar; la corrida suelta que arranca EN VUELO entra al despegue ya pasada la carrera (toT 3)
       // y tiene la cuenta del piloto automatico
-      autoAire = conAuto && suelto() && cfg.start === 'air';
+      autoAire = conAuto && suelto() && cfg.start === 'air' && !sobrevuelo;   // (el sobrevuelo ya sale volando en las islas: sin la cuenta del piloto en el pasillo)
       if (autoAire) { toT = 3; toCount = 4; return 'takeoff'; }
       return cfg.start === 'air' ? 'play' : 'takeoff';
     }
@@ -5360,7 +5370,8 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       if (startCiclo !== null) { cfg.start = startCiclo; startCiclo = null; }
       // …y LOS MODOS SUELTOS SALEN SIEMPRE DE LA PISTA (18/10, el autor: "¿por que no se arranca desde el
       // aeropuerto?"), aunque OPCIONES diga EN VUELO: se devuelve en el proximo reset, como el del ciclo
-      if (suelto() && !encadena && cfg.start === 'air') { startCiclo = 'air'; cfg.start = 'runway'; }
+      // (salvo EL SOBREVUELO DE LAS ISLAS, 4/12: arranca volando sobre la BAM MALVINAS — sobrevueloEnPuerto)
+      if (suelto() && !encadena && cfg.start === 'air' && !sobrevuelo) { startCiclo = 'air'; cfg.start = 'runway'; }
       callarRadio();   // una linea de radio a medio decir no puede sobrevivir a la corrida
       resetTormenta();
       dlgPausa = false; retenerRadio(false, true);   // …ni su congelada: morir o salir durante el dialogo dejaria el mundo
@@ -10646,7 +10657,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       if (n != null) selPlane = ((n | 0) % PLANES.length + PLANES.length) % PLANES.length;
       prbTasks.length = 0; prbTrasAvion = null; islas.activar(false); prbNeutro();
       S.test = true; testBack = 'quickmenu'; sobrevuelo = true; islas.modoLibre(true);
-      const a = pruebasApi(); a.sonda('malvinas', true); a.sonda('malvinas', { radar: true }); a.patria({ fuelOn: true });
+      const a = pruebasApi(); a.sonda('malvinas', true); a.sonda('malvinas', { radar: true }); a.patria({ fuelOn: true }); sobrevueloEnPuerto();
       return PLANES[selPlane].key;
     };
     if (typeof window !== 'undefined') window.__mision = (id, o) => {
