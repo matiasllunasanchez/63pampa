@@ -40,6 +40,8 @@ import { dlg, seqFromScreens, TYPE_CPS } from './core/dialogue.js';
 import { SCENES, SECUENCIAS } from './data/story.js';
 // lo que dicen el Turco y el Pichon en el TUTORIAL vive en su archivo, y se resuelve como cualquier escena
 Object.assign(SCENES, TUT_SCENES);
+// (5/12) las lineas del tutorial que nombran un mando eligen su variante por el aparato activo (core/dialogue.js txtOf)
+dialogue.usarMando(padActivo, padTextoIn);
 import { S, setState, cfg, cam, plane, stats, resetPlane, resetStats, CTRL_DIRECT, CTRL_BANK, CTRL_MIRA } from './core/state.js';
 import { hzWorld, stepHorizon } from './core/horizon.js';
 import { cabina, enCabina, CABINA } from './core/cabina.js';

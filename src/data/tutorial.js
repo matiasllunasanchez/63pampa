@@ -364,10 +364,12 @@ export const TUTORIAL_ETAPAS = [
 
 // ---------------------------------------------------------------------------------------------
 // LO QUE DICEN (borrador). Mismo formato que data/story.js; game.js las suma a SCENES.
-const T = (personaje, cara, es) => ({ personaje, cara, hold: 0, es, en: EN_MISIONES[es] || '' });
+// `kb`: la variante del TECLADO de una linea que nombra un mando (5/12); `es` queda para el joystick (core/dialogue.js txtOf)
+const T = (personaje, cara, es, kb) => ({ personaje, cara, hold: 0, es, en: EN_MISIONES[es] || '',
+  ...(kb ? { kb: { es: kb, en: EN_MISIONES[kb] || '' } } : {}) });
 // LA CHARLA QUE NO ENSEÑA (21/11, el autor: "los dialogos que no son importantes y son solo pelea entre el Turco y el
 // Pichon, que sean INGAME"): la linea va por la radio en vuelo, sin frenar el juego (systems/tutorial.js `ingame`)
-const B = (personaje, cara, es) => ({ ...T(personaje, cara, es), ingame: true });
+const B = (personaje, cara, es, kb) => ({ ...T(personaje, cara, es, kb), ingame: true });
 const TURCO = 'EL TURCO', PICHON = 'PICHÓN';
 const escena = (id, ...lineas) => ({ id, tipo: 'LECCION', titulo: id,
   lineas: lineas.map((l, i) => ({ id: id + '_' + String((i + 1) * 10).padStart(3, '0'), ...l })) });
@@ -418,7 +420,8 @@ const LISTA = [
     T(TURCO, 'turco_radio_preocupado', '¡Pará, ura! Mirá el vidrio: se te ha llenao de salitre.')),
   escena('TUT1_SAL_BAJA',
     T(TURCO, 'turco_radio_aprueba', 'Limpito el vidrio, ura. Ahora bajá vertical, que acá arriba te ven.'),
-    T(PICHON, 'pichon_radio_explicando', 'Igual que para subir, pero al revés: la COBRA con SHIFT izquierdo y ↑, y con la trompa parada, S tres veces (stick izquierdo abajo, tres toques).')),
+    T(PICHON, 'pichon_radio_explicando', 'Igual que para subir, pero al revés: la COBRA con L2 y el stick derecho arriba, y con la trompa parada, el stick izquierdo abajo tres veces.',
+      'Igual que para subir, pero al revés: la COBRA con SHIFT izquierdo y ↑, y con la trompa parada, S tres veces.')),
   escena('TUT1_MANDOS',
     T(PICHON, 'pichon_radio_explicando', 'Estos son todos tus mandos. Si te olvidás de alguno, están en la pausa.')),
   escena('TUT1_SAL_OK', T(PICHON, 'pichon_radio_sonrisa', 'Ahora sí. Volvé a rasante, que a esa altura el radar enemigo ya te vió.')),
@@ -474,7 +477,8 @@ const LISTA = [
     T(PICHON, 'pichon_radio_alerta', 'Tratá de evitar que pasen detrás tuyo: ponete de frente y tirales antes de que te pasen.')),
   escena('TUT2_HARRIER_OK', T(PICHON, 'pichon_radio_sorpresa', '¡Los bajaste! Así: de frente, antes de que te pasen.')),
   escena('TUT2_TONEL',
-    T(PICHON, 'pichon_radio_explicando', 'Para esquivar los obstáculos de frente podés hacer una pirueta. Probá tocar dos veces el stick izquierdo para el mismo lado.')),
+    T(PICHON, 'pichon_radio_explicando', 'Para esquivar los obstáculos de frente podés hacer una pirueta. Probá tocar dos veces el stick izquierdo para el mismo lado.',
+      'Para esquivar los obstáculos de frente podés hacer una pirueta. Probá tocar dos veces A, o dos veces D: la misma tecla.')),
   escena('TUT2_TONEL_OK', T(TURCO, 'turco_radio_risa', 'Bieeeen, uraaa.')),
   // (23/11: el misil de frente y el de atras — BORRADOR, espera el OK del autor)
   escena('TUT2_MISIL_FRENTE',
@@ -534,7 +538,8 @@ const LISTA = [
   escena('TUT3_CHANCHA_OK', T(TURCO, 'turco_radio_risa', 'La Chancha no falla nunca. Bueno, casi.')),
   escena('TUT3_BLANCO',
     // (27/11, el autor, textual)
-    T(PICHON, 'pichon_radio_alerta', 'Ahí está el buque. Ponete a su altura, apuntá la caída y, cuando la mira del buque se ponga amarilla y titile, ¡soltá la bomba con R3!'),
+    T(PICHON, 'pichon_radio_alerta', 'Ahí está el buque. Ponete a su altura, apuntá la caída y, cuando la mira del buque se ponga amarilla y titile, ¡soltá la bomba con R3!',
+      'Ahí está el buque. Ponete a su altura, apuntá la caída y, cuando la mira del buque se ponga amarilla y titile, ¡soltá la bomba con ENTER!'),
     // (27/11, el autor: "y eso ponerlo en el tutorial, en la explicacion"): la flecha BAJÁ/SUBÍ y el EXCELENTE verde (render/blanco.js)
     B(PICHON, 'pichon_radio_explicando', 'La flecha te dice BAJÁ o SUBÍ. Corchete verde y EN LA MIRA: estás bien. La mira titilando: ¡soltá!'),
     B(PICHON, 'pichon_radio_preocupado', 'Si errás, otra pasada. El casco no se va.')),
@@ -579,7 +584,8 @@ const LISTA = [
     B(PICHON, 'pichon_radio_explicando', 'La brújula te dice ande queda la base.')),
   escena('TUT4_BLANCO_OK', T(PICHON, 'pichon_radio_risa', '¡Le diste a la base!')),
   escena('TUT4_EYECCION',
-    T(TURCO, 'turco_radio_preocupado', 'Si el avión no da más, eyectate: mantené las dos de rolar a la vez, o la cruceta ◄ dos veces.'),
+    T(TURCO, 'turco_radio_preocupado', 'Si el avión no da más, eyectate: L1 y R1 juntos, o la cruceta ◄ dos veces.',
+      'Si el avión no da más, eyectate: mantené ← y → a la vez, o Q y E juntas.'),
     B(PICHON, 'pichon_radio_explicando', 'En tierra te rescatan. En el mar es otra historia.')),
   escena('TUT4_FIN',
     T(TURCO, 'turco_radio_sonrisa', 'Ya conocés las islas. Otra estrellita.'),

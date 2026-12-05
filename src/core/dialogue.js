@@ -59,8 +59,17 @@ export function line() { const s = scene(); return s && s.lineas ? s.lineas[dlg.
 export function txtOf(ln) {
   if (!ln) return '';
   if (ln.txt != null) return ln.txt;
+  // LA LINEA QUE NOMBRA UN MANDO (5/12, el autor: "si se esta usando el teclado, que hablen de teclado"): `kb` es la
+  // variante del teclado; la de siempre (`es`/`en`) es la del joystick, con los nombres del mando que este enchufado
+  if (ln.kb && mando) {
+    if (!mando.pad()) return ln.kb[dlg.lang] || ln.kb.es || '';
+    return mando.txt(ln[dlg.lang] || ln.es || '');
+  }
   return ln[dlg.lang] || ln.es || '';
 }
+// quien dice si hay joystick y como se llaman sus botones (game.js le pasa core/input: este modulo no lee el input)
+let mando = null;
+export function usarMando(pad, txt) { mando = { pad, txt }; }
 
 // TECHO DEL SILENCIO (decision del autor, 19/8/2026 — jugando el guion de M1).
 //
