@@ -16,7 +16,7 @@ anterior y se sube el número que corresponde:
 - **Y (menor):** contenido o funciones nuevas (modos, aviones, mecánicas, pantallas).
 - **Z (parche):** solo arreglos y ajustes, sin nada nuevo.
 
-## 0.15.1 — 05/12/2026
+## 0.15.1 — 05/12/2026 (Steam BuildID 27162321 en RASANTE)
 
 (la 0.15.0 no llegó a subirse: esta la reemplaza)
 
