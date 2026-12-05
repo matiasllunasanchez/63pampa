@@ -18,7 +18,7 @@ anterior y se sube el número que corresponde:
 
 ## 0.16.0 — 05/12/2026
 
-- **VIENTOS DEL ATLÁNTICO · DESTREZA:** desde el 6.º aro seguido, el aro se vuelve dorado con las Malvinas y un multiplicador adentro (x6, x7, x8…), con su propio sonido; errar uno o morir lo vuelve a verde.
+- **VIENTOS DEL ATLÁNTICO · DESTREZA:** después de 5 aros verdes seguidos (100 cada uno), el aro se vuelve dorado con las Malvinas y su multiplicador adentro: el 6.º paga x6 (600), el 7.º x7… con un sonido que sube. Errar uno vuelve al verde y hay que juntar otros 5; morir cierra la partida con lo juntado.
 
 ## 0.15.1 — 05/12/2026 (Steam BuildID 27162321 en RASANTE)
 
