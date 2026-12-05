@@ -151,12 +151,17 @@ let sinGasT = 0;
 function vertLibre(dt, G, TH, DIVE) {
   const gas = inp.u && run.fuel > 0;
   sinGasT = gas ? 0 : sinGasT + dt;
+  // SIN NAFTA EL MOTOR ESTA MUERTO (4/12, el autor: "me quede sin nafta y el avion exploto. Mil veces te dije que eso no
+  // debe pasar, debe ir cayendo"): en TODOS los modos y GAS MODO, el tanque seco no sostiene ni sube — ni MANTENER, ni
+  // el stick arriba, ni el sosten de ESTABLE. El avion planea hacia abajo (la caida de SUAVE sin sosten) hasta tocar el
+  // agua o el suelo; ↓ / S lo pica mas rapido. El choque lo cobra game.js (`secoCayendo`).
+  const seco = !!cfg.fuelOn && run.fuel <= 0;
   // MANTENER (LT/L2, 22/11): sin ↑ ni ↓, la altura se queda donde esta — como ESTABLE mientras se aprieta
-  const mant = inp.mant && !gas && !inp.d;
+  const mant = inp.mant && !gas && !inp.d && !seco;
   // ESTABLE Y SUAVE (23/11): ↑ ↓ como ← → — acelera parejo, al soltar frena y se queda. En SUAVE, ademas, sin SOSTEN
   // (la flechita que carga LT) el avion se va asentando hacia abajo
   if (cfg.vert === 'fija' || cfg.vert === 'planeo' || cfg.vert === 'planeo_m') {
-    const L = VERT_LATERAL, S0 = VERT_SOSTEN, dir = (inp.u ? 1 : 0) - (inp.d ? 1 : 0);
+    const L = VERT_LATERAL, S0 = VERT_SOSTEN, dir = (inp.u && !seco ? 1 : 0) - (inp.d ? 1 : 0);
     let sosten = 1;
     // EL SOSTEN SE CARGA CON EL GAS A FONDO (23/11): LT sube la aguja del gas; recien a 100 se llena la barra (CARGA) o
     // sostiene (MANTENER). Lo dibuja el reloj del gas (render/hud.js)
@@ -178,6 +183,7 @@ function vertLibre(dt, G, TH, DIVE) {
       run.sosten = sv;
       sosten = run.sosten;
     }
+    if (seco) sosten = 0;   // (ESTABLE tambien: sin motor no hay altura que clavar)
     if (dir) {
       // EL ARRANQUE (VERT_STICK): empieza a acelerar de a poco y se suelta a medida que se mantiene el stick
       run.vertHold = (run.vertDir === dir ? run.vertHold || 0 : 0) + dt; run.vertDir = dir;
@@ -726,7 +732,8 @@ export function flightSystem(dt, deps) {
   // (27/11: dura los SEGUNDOS JUNTADOS —un acierto, un segundo, las letras de RASANTE— y no RAS_ASIST.DUR fijos)
   if (flowSeg > 0 && cfg.poderes !== false && !run.exoPil) rasante.lanzar(flowSeg);
   run.multShow = agu.activo() ? agu.multAguante() : run.mult;
-  run.score += (run.boost ? 2 : 1) * 12 * run.multShow * dt;
+  // (en VIENTOS DEL ATLANTICO no: sus puntos los lleva systems/puntosVientos.js, rubro por rubro — `run.puntosVientos`)
+  if (!run.puntosVientos) run.score += (run.boost ? 2 : 1) * 12 * run.multShow * dt;
   // superficie LETAL: tocar el suelo (o el agua) = explotar. Sobre tierra hay que volar en la banda
   // baja y arriesgada (arriba del suelo, pero bajo para clipear/matar soldados con el pase rasante).
   const overRunway = cfg.start !== 'air' && run.dist + PZ < cfg.coast;

@@ -334,7 +334,10 @@ export function drawCorridaBar() {
 
 /** LA CINTA DE VIENTOS · DESTREZA: los aros pasados, y los puntos (con la racha si hay). */
 export function drawArosBar(a) {
-  cinta({ rot: T('hud_aros', { n: a.pasados }) + (a.racha > 1 ? '  x' + Math.min(a.racha, AROS.RACHA_MAX) : ''), icono: 'avion',
+  // (4/12: PAZ tambien suma — tiempo, km, roces… —: sin aros, el rotulo son los km volados)
+  const rot = a.destreza === false ? T('hud_vientosKm', { n: a.km.toFixed(1) })
+    : T('hud_aros', { n: a.pasados }) + (a.racha > 1 ? '  x' + Math.min(a.racha, AROS.RACHA_MAX) : '');
+  cinta({ rot, icono: 'avion',
     a: String(Math.floor(a.score)), uni: T('hud_pts'), uniCol: P.dim, boost: run.boost });
 }
 

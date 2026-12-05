@@ -11,7 +11,7 @@ import { MISIONES_PRUEBA } from './data/pruebas_misiones.js';
 import { PLANES_PROXIMOS } from './data/planes_proximos.js';
 import { LIBRO_VUELO, LIBRO_PROXIMAS, LIBRO_SCENES, CAMPANA_BLOQUEADA, LIBRO_ABIERTAS, LIBRO_ABIERTAS_DEMO } from './data/libro_vuelo.js';
 import { TUTORIAL_ETAPAS, TUT_SCENES, GLOBOS_ALTO } from './data/tutorial.js';
-import { VIENTOS } from './data/vientos.js';
+import { VIENTOS, CLIMA_VIENTOS } from './data/vientos.js';
 import { CTRL_CATEGORIAS } from './data/controles.js';
 import * as tutSys from './systems/tutorial.js';
 import { nuevaCarrera, pasoCarrera, enControl } from './core/despegue.js';
@@ -122,7 +122,7 @@ import { conBombaCentral, bombasDe, bombasTope, tanquesDe, COLGADO_MAX, cargaDe,
 import { AUDIO_BLOQUEADO } from './data/sonido.js';
 import { bingoKm, gastoKm, capacidadKm, colgadoDe, velRelativa, estadoTanque, proximoPilon, kmALitrosTanque } from './core/nafta.js';
 import { trayectoria } from './core/balistica.js';
-import { blanco, balaTope, cajaSistema, sistemasATiro, altoEn } from './core/blanco.js';
+import { blanco, balaTope, cajaSistema, sistemasATiro, altoEn, zVista } from './core/blanco.js';
 import { drawTrayectoria, drawLineaExocet } from './render/trayectoria.js';
 const BL_ALT_IDEAL = BL_BLANCO.ALT_IDEAL;
 import { drawBlanco, drawBlancoHud, SEMAFORO } from './render/blanco.js';
@@ -141,6 +141,7 @@ import { inp, mouse, pointer, puntero, flags, padInfo, padActivo, mandoCambiar, 
 import { flightSystem } from './systems/flight.js';
 import { drawPlane, anguloPose } from './render/plane.js';
 import { drawExocet, drawZonaExo } from './render/exocet.js';   // (5/12: el Exocet pilotable)
+import { drawRadarSE } from './render/radarSE.js';   // (5/12: el radar del Super Etendard marca todo)
 // LA INCLINACION DEL VIENTO (tangente del angulo de la pose, suavizada con su propio reloj): ver "ráfagas de viento" en draw
 let vientoTan = 0, vientoT = -1;
 const centroViento = { x: 0, y: 0 };
@@ -239,6 +240,7 @@ import { DEV, FULL, TODO } from './core/dev.js';
 import { defensaDe } from './data/defensas.js';
 import { calibreDe } from './data/sistemas_buque.js';
 import * as faunaSys from './systems/fauna.js';
+import * as puntosV from './systems/puntosVientos.js';   // (4/12: los puntos de VIENTOS, PAZ y DESTREZA)
 import * as fauna3d from './systems/islas/fauna3d.js';   // (5/12: lo que se vio en LAS ISLAS, para las estampitas de fauna)
 import { cineExocetSonido } from './render/cine_exocet.js';   // (5/12: la cinematica del Exocet — window.cineExocet(onEnd), la llama el control del misil)
 cineExocetSonido({ motor: () => sfxOne('exocetSale'), callar: () => sfxStop('exocetSale', 0.3) });   // (5/12: el motor del misil en la cinematica)
@@ -1317,13 +1319,14 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       Object.assign(cfg, mc);
       if (!('fauna' in mc)) cfg.fauna = null;   // (4/12: la fauna de mas de VIENTOS DEL ATLANTICO no se queda en la mision que sigue)
       if (!('siembraNatural' in mc)) cfg.siembraNatural = null;   // (idem: la tierra con roca y arboles de VIENTOS)
+      if (!('frioExtra' in mc)) cfg.frioExtra = 0;   // (idem: la racha de frio de VIENTOS — game.js climaVientos)
       applyCfg();
     }
     let prefsPisadas = null;
     function devolverPrefs() { if (prefsPisadas) { Object.assign(cfg, prefsPisadas); prefsPisadas = null; } }
     /** Un modo que NO juega una mision arranca sin nada de la ultima: opciones devueltas, y el radar y
      *  los poderes como son fuera de campaña. */
-    function soltarMision() { devolverPrefs(); Object.assign(cfg, CFG_SIN_MISION); cfg.fauna = null; cfg.siembraNatural = null; }
+    function soltarMision() { devolverPrefs(); Object.assign(cfg, CFG_SIN_MISION); cfg.fauna = null; cfg.siembraNatural = null; cfg.frioExtra = 0; }
     function curMission() { return NIVELES[curLevel]; }
     // LOS AVISOS POR RADIO DE UNA MISION (los de M1: radar, agua, vuelta…) son de la CAMPAÑA: curLevel queda en 0
     // fuera de ella y en POR LA PATRIA hablaba Puma de M1 ("Hoy es gratis; mañana no", 21/11)
@@ -2290,7 +2293,8 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     function rankingFin() {
       // VIENTOS · DESTREZA (4/12, el autor: los puntos de los aros al ranking de Steam): corre como mision suelta (S.test), asi
       // que no deja rastro en la cuenta — sube solo su tabla
-      if (arosOn()) { rankingSys.enviar({ mision: 'vientos', avion: 'sky', puntos: run.score || 0, segs: run.t || 0 }); return; }
+      // (4/12: PAZ tambien, con su tabla — MISION_VIENTOS_PAZ)
+      if (chillDef()) { rankingSys.enviar({ mision: arosOn() ? 'vientos' : 'vientos_paz', avion: 'sky', puntos: run.score || 0, segs: run.t || 0 }); return; }
       if (sinRastro() || (libro && libro.tut)) return;
       const m = libro ? libroDef() : null;
       const mision = m ? m.id : gameMode === 'survival' ? 'patria' : gameMode === 'cycle' ? 'ciclo' : null;
@@ -2442,6 +2446,10 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     function abrirMision(i, o) {
       o = o || {};
       libro = null;   // una herramienta nunca es una salida del libro
+      // EL ARRANQUE GUARDADO DE LOS SUELTOS (4/12, + GENERAL: tras POR LA PATRIA o CICLO con EN VUELO, VIENTOS salia en el
+      // aire a 9 m y se iba al mar): se devuelve a su lugar ANTES de cargar la mision — su cfg manda, no el que quedo
+      // pendiente para el proximo reset del modo suelto
+      if (startCiclo !== null) { cfg.start = startCiclo; startCiclo = null; }
       gameMode = o.modo || 'cycle';
       // EL AVION DE LA CAMPAÑA NO SE ELIGE. M1-M14 son las misiones de la campaña vengan por la
       // puerta que vengan, y la campaña vuela A-4B ("mismo modelo para todos"). Sin esto, el avion
@@ -2601,7 +2609,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       fadeT = 1.4;
     }
     function salirTest() {
-      if (arosOn() && S.state === 'play') rankingFin();   // (VIENTOS · DESTREZA se termina desde la PAUSA: la corrida sube igual)
+      if (chillDef() && S.state === 'play') rankingFin();   // (VIENTOS — PAZ y DESTREZA — se termina desde la PAUSA: la corrida sube igual)
       sobrevuelo = false; islas.modoLibre(false);
       S.test = false; prbTasks.length = 0; prbNeutro();
       if (capasPista) { capas.parar(); capasPista = null; }   // la musica en capas es de esa corrida
@@ -3629,6 +3637,37 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       beep(90, 0.12, 'square', 0.05, 55); boom(0.04, true);
       exoSaleT = run.t + EXO_SALE_S;
     }
+    // ---------- EL RADAR DEL SUPER ETENDARD (5/12) ----------
+    // El autor: "el radar del superetendard me detecta todo … me dice que es cada cosa, los vehiculos son con un color azul,
+    // las municiones como misiles son con azul mas fluor". Con el radar prendido, todo lo que esta adelante lleva su marca
+    // (render/radarSE.js); el paisaje (arboles, acantilados, olas, postes, pajaros, banderas) no.
+    const RADAR_SE_NOMBRE = {
+      jet: 'rse_jet', helo: 'rse_helo', lcu: 'rse_lcu', aatruck: 'rse_aatruck', mast: 'rse_mast', aa: 'rse_aa',
+      manpad: 'rse_manpad', radar: 'rse_radar', depot: 'rse_depot', fuel: 'rse_fuel', tent: 'rse_tent', bldg: 'rse_bldg',
+      trench: 'rse_trench', tower: 'rse_tower', balloon: 'rse_balloon',
+    };
+    const RADAR_SE_MISIL = { wolf: 'rse_m_wolf', dart: 'rse_m_dart', cat: 'rse_m_cat', aden: 'rse_m_aden' };
+    const RADAR_SE_LEJOS = 900;   // (hasta donde marca, en profundidad de pasillo)
+    function marcasRadarSE() {
+      const out = [];
+      for (const o of obstacles) {
+        const k = RADAR_SE_NOMBRE[o.type];
+        if (!k || o.dead || o.done || o.z <= PZ + 2 || o.z > PZ + RADAR_SE_LEJOS) continue;
+        const h = o.h || 4;
+        out.push({ x: o.x || 0, y: o.y != null ? o.y : h / 2, z: o.z, w: o.w || 6, h, txt: T(k), mun: false });
+      }
+      for (const h of caza.snapshot()) {
+        if (h.enCola || h.z <= PZ + 2) continue;
+        out.push({ x: h.x, y: h.y, z: zvCaza(h.z), w: 8, h: 3, txt: T('rse_jet'), mun: false });
+      }
+      const b = blancoSys.estado();
+      if (b.on && b.z > PZ && b.z < BL_BLANCO.VISIBLE_Z) out.push({ x: BL_BLANCO.X, y: b.base + 5, z: zVista(b.z), w: BL_BLANCO.LEN, h: 10, txt: b.nombre || T('rse_mast'), mun: false });
+      for (const m of missiles) {
+        if (m.done || m.z <= PZ + 1 || m.z > PZ + RADAR_SE_LEJOS) continue;
+        out.push({ x: m.x, y: m.y, z: m.z, w: 1.5, h: 1.5, txt: T(RADAR_SE_MISIL[m.tipo] || RADAR_SE_MISIL[m.def] || 'rse_m'), mun: true });
+      }
+      return out;
+    }
     // ---------- EL EXOCET PILOTABLE (5/12) ----------
     // El autor: "utilizar el modelado del exocet y hacerlo AVION, porque el jugador PODRA MANEJARLO. Debera apuntar a una zona
     // ESPECIFICA del buque … si le emboca gana 100% de los puntos, si emboca al buque pero a otra zona la mitad, y si no emboca
@@ -3638,6 +3677,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     // Al cruzar el casco lo juzga systems/blanco.js `golpe` (los puntos de siempre); fuera de la zona se descuenta la MEDIA.
     // Despues vuelve el avion, por encima de los palos, y el cruce sigue su camino de siempre (hundido, o la pasada errada).
     let exoPil = null;   // { t, zona, fuel0, spd0, x0, y0, z0, cine, techo }
+    let exoPilPend = false;   // (el SE esta en el Pulso: si sale, vuela el misil)
     const esSuper = () => !!(PLANES[selPlane] && PLANES[selPlane].key === 'supere');
     const nombreZonaExo = i => T('exo_z_' + EXO_PIL.ZONAS[i]);
     function empezarExoPil() {
@@ -3659,6 +3699,9 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     /** Un cuadro de vuelo del misil (despues de flightSystem): el piso de velocidad, la nafta roja y el techo. */
     function pasoExoPil(dt) {
       const e = exoPil; e.t += dt;
+      // NADIE LO PERSIGUE DE ATRAS (el autor: "al exocet no le disparaban sidewinders, solo de frente de ultima esquivar, los
+      // que estan atras no"): lo que venia de cola —Sidewinder, ADEN— se apaga; lo del buque, de frente, sigue
+      for (const m of missiles) if (!m.done && (m.modo === 'cola' || m.tipo === 'aden')) m.done = true;
       run.spd = Math.max(run.spd, EXO_PIL.VEL * (run.boost ? 1.25 : 1));
       const bl = blancoSys.estado(), conBuque = bl.on && bl.z > PZ;
       run.fuel = 100 * Math.max(0, Math.min(1, conBuque ? (bl.z - PZ) / e.z0 : 1 - e.t / EXO_PIL.DURA));
@@ -3723,7 +3766,12 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
         return;
       }
       // (5/12: EL SUPER ETENDARD VUELA SU MISIL — con el buque del pasillo, fuera de las islas)
-      if (esSuper() && !islas.enPasillo() && blancoSys.estado().on && exocetATiro()) { empezarExoPil(); return; }
+      // (5/12, el autor: "antes de lanzarla debo realizar la combinacion de teclas de pulso y LUEGO la cinematica"): primero
+      // EL PULSO; si sale, la cinematica y el misil (ver el estado 'pulso', `exoPilPend`)
+      if (esSuper() && !islas.enPasillo() && blancoSys.estado().on && exocetATiro()) {
+        exoPilPend = true; pulso.setExocet(true); pulso.enter(true); fadeT = 0.4;
+        return;
+      }
       // (CICLO: ubicado, sale YA del avion —sin el Pulso—, guiado al casco y sin chocar nada en el camino: `directo`)
       if (cicloExo()) { if (exocetATiro()) salirExocet(true); else exocetSinBlanco(); return; }
       if (!exocetATiro()) {
@@ -4390,7 +4438,12 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       // PATRIA y CICLO, al azar con cielo de dia (y nunca en el nivel de la ola gigante, que ya es tormenta)
       {
         const dia = ['dawn', 'clear', 'sun', 'cloudy', 'dusk'].includes(cfg.sky);
-        const fdef = suelto() ? (dia && !gigNivel ? sortearFrente(objectiveDist) : null) : (curMission() && curMission().frente) || null;
+        let fdef = suelto() ? (dia && !gigNivel ? sortearFrente(objectiveDist) : null) : (curMission() && curMission().frente) || null;
+        // VIENTOS DEL ATLANTICO (4/12, "la niebla, viento, etc"): a veces un frente, como en los sueltos — y siempre despeja
+        if (chillDef() && !libro) {
+          fdef = sortearFrente(0);
+          if (fdef && fdef.hastaM == null) { const [a, b] = CLIMA_VIENTOS.FRENTE_M; fdef.hastaM = fdef.desdeM + a + Math.random() * (b - a); }
+        }
         setFrente(fdef, objectiveDist);
         if (hayFrente()) precargarCielo('storm');
       }
@@ -5463,6 +5516,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     function reset() {
       faunaSys.reset();   // (4/12: la fauna del mar)
       arosSys.reset();    // (4/12: los aros de DESTREZA)
+      run.puntosVientos = !!chillDef(); puntosV.reset();   // (4/12: los puntos de VIENTOS por rubro — systems/puntosVientos.js)
       guia = null; guiaHecha = false;   // (el Learjet guia vuelve a entrar en cada salida)
       run.escapeCiclo = false; run.bengalaHumo = false; run.naftaVuelta = null;   // (escapeCiclo: lo prende siguienteBlanco, 3/12) (la bengala del humo y la nafta de la vuelta: solo de la busqueda)
       // POSICION INFORMADA SOLO EN EL NEPTUNE (29/11, el autor: "el icono de posicion informada aparecio en la mision del
@@ -5570,7 +5624,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       estrellas.resetEstrellas();   // ni las estrellas de la corrida anterior: te buscan por lo que hiciste EN ESTA
       persec.resetPersec();   // PERSECUCION: idem con el lider
       if (cabinaVuelve) { cabinaVuelve = false; if (islas.enPasillo()) islas.vistaCabina(); else cabina.on = true; }   // (la cabina que se dejo al morir)
-      caida = null; derribo = null; arrastre = null; exoPil = null; run.exoPil = false;   // LA CAIDA EN LLAMAS (y el avion perdido) del derribo anterior
+      caida = null; derribo = null; arrastre = null; exoPil = null; exoPilPend = false; run.exoPil = false;   // LA CAIDA EN LLAMAS (y el avion perdido) del derribo anterior
       // …y en el MODO PERSECUCION se arma de entrada, con el roster de la corrida como pool de
       // lideres. No es una mecanica que aparece: es de lo que se trata la partida.
       // PERSECUCION: se arma por MODO (N2, infinito) o por DATO DE MISION (N3, `persec` en
@@ -6103,7 +6157,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       rasanteToggle: () => lanzarRasante(),
       // LA EYECCION DEL JOYSTICK: cruceta ◄ dos veces (solo en las islas, que es donde hay eyeccion a pedido)
       eyeccionPad: () => {
-        if (S.state !== 'play' || !islas.enPasillo()) return;
+        if (S.state !== 'play' || !(islas.enPasillo() || secoAhora())) return;   // (y cayendo sin nafta, en todos los modos)
         if (eyecArmT > 0) { eyecArmT = 0; eyecPadYa = true; return; }
         eyecArmT = EYEC_ARMA_S; beep(520, 0.08, 'square', 0.05);   // (el aviso sale del recuadro del piloto: hud.js)
       },
@@ -6494,6 +6548,43 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       eyectar(islas.sobreTierra());
       return true;
     }
+    /** EL TIEMPO DE VIENTOS DEL ATLANTICO (4/12, el autor: "la problematica del hielo o temperatura tambien, la niebla,
+     *  viento, etc"): lluvia, viento y niebla re-sorteados cada tantos km (data/vientos.js CLIMA_VIENTOS), como el clima de
+     *  los modos sueltos. Arranca despejado; con un frente encima manda el frente. El hielo y el frio salen solos de la
+     *  humedad (systems/frio.js). */
+    let climaVM = 0, climaVPrev = 0;
+    function climaVientos() {
+      const C = CLIMA_VIENTOS, km = ([a, b]) => (a + Math.random() * (b - a)) * 1000;
+      if (run.dist < climaVPrev || climaVM === 0) { climaVM = run.dist + km(C.CADA_KM); cfg.frioExtra = 0; }   // corrida nueva: el primer tramo, el de siempre
+      climaVPrev = run.dist;
+      if (run.dist < climaVM || frenteManda()) return;
+      climaVM = run.dist + km(C.CADA_KM);
+      cfg.rain = Math.random() < C.LLUVIA ? (Math.random() < C.FUERTE ? 2 : 1) : 0;
+      cfg.wind = Math.random() < C.VIENTO;
+      cfg.frioExtra = Math.random() < C.FRIO ? -(C.FRIO_C[0] + Math.random() * (C.FRIO_C[1] - C.FRIO_C[0])) : 0;
+      const fog = Math.random() < C.NIEBLA ? 1 : 0;
+      if (fog !== (cfg.fog | 0)) { cfg.fog = fog; resetFog(); }
+    }
+    /** ¿El tanque esta seco (con nafta que se gasta)? */
+    const secoAhora = () => !!cfg.fuelOn && run.fuel <= 0;
+    /** SIN NAFTA, EL AVION CAE (4/12, el autor: "me quede sin nafta y el avion exploto. Mil veces te dije que eso no debe
+     *  pasar, debe ir cayendo"). Lo mismo que LAS ISLAS (islasSeco), en el pasillo de TODOS los modos: el motor muerto
+     *  (systems/flight.js `seco`: no sostiene ni sube), el cartel SIN NAFTA con la eyeccion, y el avion planeando hasta
+     *  tocar el agua o el suelo — RECIEN AHI es un choque, con sus reglas (onDeath: el relevo o el final). La mision que no
+     *  deja caer el avion (`sinMuerte`) se cobra al tocar, como antes. Devuelve true si la corrida se corto este cuadro. */
+    function secoCayendo() {
+      cartelSostenido('islasSeco', true, T('islasSinNafta'), P.warn, { alerta: true }, T('islasEyectate'));
+      const wz = run.dist + PZ, tierra = esTierraEn(plane.x, wz);
+      if ((inp.rollL && inp.rollR) || flags.padEyect || eyecPadYa) {
+        eyecPadYa = false; cartelSostenido('islasSeco', false); eyectar(tierra, true); return true;
+      }
+      const piso = tierra ? alturaSuelo(plane.x, wz) + 0.5 : 0;
+      if (plane.y > piso + 0.6) return false;
+      cartelSostenido('islasSeco', false);
+      if (sinMuerteAhora()) { sinCombustible(); return true; }
+      onDeath(tierra ? 'death_land' : 'death_sea');
+      return true;
+    }
     function sinCombustible() {
       // la mision que no deja caer el avion (M1) lo cobra como un golpe y le devuelve tanque: si no,
       // el cero se cobraria cuadro tras cuadro
@@ -6863,7 +6954,11 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     // Separado del FIN DE PARTIDA (die) a proposito: el RELEVO del escuadron reusa este show
     // TAL CUAL — el companero que asume tiene que ver al lider romperse igual que lo veria el
     // jugador — pero la partida sigue, asi que nada de aca puede tocar la maquina de estados.
+    // COMO CAYO EL AVION, para los tests de regresion (tools/regresion.mjs, sonda __derribolog): que se llamo, en orden
+    const derriboLog = [];
+    const derribarLog = (p, t, a) => { derriboLog.push('derribo:' + t); return derribar(p, t, a); };
     function crashFX(tipo, at) {
+      derriboLog.push('crash:' + tipo);
       // `at` (4/12, el ARRASTRE): revienta donde quedo el avion que se arrastro ({x, y, z}) y no donde estaba el tuyo
       const X = at ? at.x : plane.x, Y = at ? at.y : plane.y, Z = at ? at.z : PZ;
       // MI AVION REVIENTA DE VERDAD (21/10, el autor: "la explosion cuando choco es una bombucha de agua
@@ -6956,6 +7051,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       cartel(T('islasEyectado'), P.accent, T('eyecArr', { n: pts.toLocaleString('es-AR') }));
     }
     function choqueArrastre(cause) {
+      derriboLog.push('arrastre');
       if (islas.activa()) { crashFX('choque'); return null; }
       sfxOne('exSmall', 1, true); boom(0.22, true); duck(0.8);
       run.shake = Math.max(run.shake, 9); run.flash = Math.max(run.flash || 0, 0.35);
@@ -7080,7 +7176,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       // (empezarCaida). El choque revienta donde pego, como siempre.
       // FUERA DE LA CAMPAÑA, AL AZAR (16/10): explota o se prende fuego, el piloto salta 3-4 de cada 5,
       // y despues revienta en el aire o cae en llamas (core/fx.js `derribar`, DERRIBO en data/tuning.js)
-      else if (derriboAlAzar(cause)) derribo = derribar(plane, tipoDerribo(cause), avionPropio());
+      else if (derriboAlAzar(cause)) derribo = derribarLog(plane, tipoDerribo(cause), avionPropio());
       else if (tipoDerribo(cause) === 'bala' && plane.y > 1.5) empezarCaida();
       else if (tipoDerribo(cause) === 'choque') derribo = choqueArrastre(cause);   // (el arrastre, 4/12)
       else crashFX(tipoDerribo(cause));
@@ -7112,10 +7208,11 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     let derribo = null;
     // (la campaña y el libro de vuelo van por el GUION: ahi no se tira el dado. POR LA PATRIA, el
     // arcade y los modos sueltos, si — aunque tengan escuadrilla con nombre)
-    const derriboAlAzar = c => gameMode !== 'campaign' && !libro && tipoDerribo(c) !== 'choque' && plane.y > 1.2;
+    const derriboAlAzar = c => gameMode !== 'campaign' && !libro && !erroSuelta(c) && tipoDerribo(c) !== 'choque' && plane.y > 1.2;
     /** La hoja con la que se dibuja: la del avion que venias volando (con roster, la skin del piloto). */
     const avionPropio = () => ({ sel: selPlane, idx: alMando(run) });
     function empezarCaida() {
+      derriboLog.push('caida');
       caida = { t: 0, vy: CAIDA.VY0, roll: 0, dir: Math.random() < 0.5 ? -1 : 1 };
       // EL GOLPE: chapa, chispas y el primer humo — sin bola de fuego, que esa va al pegar abajo
       sfxOne('exSmall'); boom(0.18, true); run.shake = 6;
@@ -7213,7 +7310,6 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       // si explota se pierde la mision"). Contra el agua, la tierra, un objeto o los palos del buque, el
       // avion revienta y la mision se reinicia: en la campaña nadie muere fuera del guion, asi que un
       // choque no puede costar un Fiel y seguir. Lo que no es choque (misiles, fuego) sigue averiado.
-      if (relevoRompe() && esChoque(cause)) { die(cause); return; }
       // EL TUTORIAL NO TIENE RELEVO (25/11): morir es perder la etapa — REINTENTAR la arranca de cero
       // (26/11, el autor: "explota por cualquier cosa el avion… el tutorial debe tener vida infinita, al menos como antes,
       // o bastante resistente"): en el tutorial NADA lo voltea. Todo es un golpe que resta salud (nunca baja del piso) y
@@ -7232,12 +7328,16 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
         return;
       }
       if (libro && libro.tut) { die(cause); return; }
+      // (5/12: va DESPUES del tutorial — antes estaba arriba y en las etapas 1-3 un mastil o los palos del buque mataban,
+      //  contra la vida infinita del 27/11. Lo agarro tools/regresion.mjs)
+      if (relevoRompe() && esChoque(cause)) { die(cause); return; }
       if (canRelevo(run.lives)) {
         // en campaña el lider NO revienta: queda averiado y vuelve (norma 3/8, GUION_2)
         // (fuera de la campaña, lo que no es choque cae al azar —`derribar`, 16/10— y no vuelve averiado)
         const perdido = derriboAlAzar(cause);
-        const caido = perdido ? derribar(plane, tipoDerribo(cause), avionPropio()) : null;
-        if (!perdido) { if (relevoRompe()) dmgFX(); else if (tipoDerribo(cause) === 'choque') choqueArrastre(cause); else crashFX(tipoDerribo(cause)); }
+        const caido = perdido ? derribarLog(plane, tipoDerribo(cause), avionPropio()) : null;
+        // (errar la bomba no rompe nada, 5/12: tampoco si llegara por aca — tools/regresion.mjs)
+        if (!perdido && !erroSuelta(cause)) { if (relevoRompe()) dmgFX(); else if (tipoDerribo(cause) === 'choque') choqueArrastre(cause); else crashFX(tipoDerribo(cause)); }
         golpesPopa = 0;                // el que entra trae la chapa sana
         // LA MUERTE CUESTA PUNTOS (23/11, el autor: "si te matan perdes X cantidad de puntos que duela… siempre que siga
         // la partida"): una tajada del puntaje (PENA_MUERTE, data/tuning.js); eyectarse a tiempo la evita (`eyectar`)
@@ -8142,7 +8242,13 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
           // salen las estrellas de la mision): el climax no tiene una moneda propia.
           // EL EXOCET DE LAS ISLAS: bien cargado le pega al portaaviones; mal, se pierde — y en los dos casos se sigue
           // volando (el Pulso no cierra nada sobre el mapa abierto)
-          if (islasExo && (sig === 'objective' || (sig && (sig.spent || sig.death)))) {
+          // EL EXOCET PILOTABLE (5/12): la combinacion salio — la cinematica y el misil en manos del jugador
+          if (exoPilPend && sig === 'objective') {
+            exoPilPend = false; cobrarPulso(); setState('play');
+            plane.y = Math.max(plane.y, 3); plane.vy = Math.max(0, plane.vy);
+            empezarExoPil();
+          }
+          else if (islasExo && (sig === 'objective' || (sig && (sig.spent || sig.death)))) {
             islasExo = false;
             if (sig === 'objective') { cobrarPulso(); islas.exocetLlego(); }
             else cartel(T('islasExoPerdido'), P.warn, T('islasExoPerdidoSub'));
@@ -8761,6 +8867,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
         climaxDist: lr === 'super' ? Infinity : objectiveDist });
       squad.gastoLider(fuelAntes - run.fuel);
       if (exoPil) pasoExoPil(dt);
+      run.seLock = esSuper() && !!run.exoUbicado && !exoPil;   // (5/12: el SE con el blanco lockeado — todo en azul, render/blanco.js)
       // EL BUQUE DEL TUTORIAL ESPERA (21/11): hasta que el tutorial llega al paso de la bomba, el odometro no deja que el
       // buque salga de la bruma (queda mas alla de BL.VISIBLE_Z: no se ve, asi que frenarlo no se nota)
       if (libro && libro.tut && objectiveDist > 0 && tutSys.esperaBlanco()) run.dist = Math.min(run.dist, objectiveDist - BL_BLANCO.VISIBLE_Z - 100);
@@ -8768,6 +8875,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       // EL FRIO EN EL PASILLO (systems/frio.js): la temperatura del cielo y la altura, el hielo en las nubes o la
       // lluvia, el cañon que se traba, la turbulencia del frente frio. (Las islas lo hacen con su clima.) EL TUTORIAL TAMBIEN (20/11, el autor: "meter las
       // nuevas mecanicas de clima y frio"): la etapa 1 enseña el hielo que se junta en la nube
+      if (chillDef()) climaVientos();
       if (!islas.enPasillo()) {
         const y = plane.y, nub = Math.abs(y - ALTO.NUBES) < ALTO.ESPESOR, seco = y >= ALTO.NUBES + ALTO.ESPESOR;
         const arribaTut = seco && !!(libro && libro.tut && run.hieloArribaTut);
@@ -8836,10 +8944,10 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       // planea hasta el suelo (o el agua: islas.js lo cobra como choque). Mientras cae, Q+E / L1+R1 eyecta.
       if (eyecArmT > 0) eyecArmT = Math.max(0, eyecArmT - dt);
       run.eyecArma = eyecArmT / EYEC_ARMA_S;   // (lo lee el recuadro del piloto: EYECCION PREPARADA)
-      if (!islas.enPasillo()) { eyecArmT = 0; eyecPadYa = false; run.eyecArma = 0; }
+      if (!islas.enPasillo() && !secoAhora()) { eyecArmT = 0; eyecPadYa = false; run.eyecArma = 0; }
       if (eyectoPend) cartelSostenido('islasSeco', false);   // (el avion vacio cae: nada que avisar ni a quien eyectar)
       else if (cfg.fuelOn && run.fuel <= 0 && islas.enPasillo()) { if (islasSeco()) return; }
-      else if (cfg.fuelOn && run.fuel <= 0) { sinCombustible(); return; }
+      else if (secoAhora()) { if (secoCayendo()) return; }
       else cartelSostenido('islasSeco', false);
       // LA EYECCION A PEDIDO EN LAS ISLAS (20/11, el autor: "como me eyecto en teclado? agregar tambien"): con nafta
       // tambien —un avion roto, un Harrier encima—, Q+E juntas (L1+R1) SOSTENIDAS EYECCION_T s. Sostenido y no al
@@ -9048,7 +9156,8 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       const hit = collisionSystem(dt);   // impactos → devuelve { death } si un choque fue fatal
       if (hit && !rasante.active()) { onDeath(hit.death); return; }   // (la ULTI: inalcanzable, RAS_ASIST)
       // LA FAUNA DEL MAR (4/12, systems/fauna.js): ballenas y delfines; siembra donde siembra el pasillo, salta y choca
-      if (arosOn()) arosSys.step(dt, faunaSiembra && !islas.activa(), PZ);   // (los aros de VIENTOS · DESTREZA, systems/aros.js)
+      if (arosOn()) arosSys.step(dt, faunaSiembra && !islas.activa(), PZ);
+      if (run.puntosVientos) puntosV.step(dt, faunaSys.visibles(), PZ);   // (tiempo, km, rasante, piruetas, fauna)   // (los aros de VIENTOS · DESTREZA, systems/aros.js)
       { const fz = faunaSys.step(dt, faunaSiembra && !islas.activa(), PZ); faunaSiembra = false;
         if (fz && fz.death && !rasante.active()) { onDeath(fz.death); return; } }
       // LAS ESTAMPITAS DE FAUNA (5/12, data/album.js FAUNA_ALBUM): la especie que se ve en pantalla, en el pasillo o en
@@ -9865,6 +9974,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       drawCaza(false);
       // LOS HARRIER MARCADOS POR EL RADAR PROPIO (15/10): la flechita azul y el nombre, encima de todo el mundo
       if (S.state === 'play') { drawRadarBuques(); drawRadarCazas(caza.snapshot(), zvCaza); }
+      if (S.state === 'play' && esSuper() && radarP.on && !exoPil) drawRadarSE(marcasRadarSE());
       // …Y EL SIDEWINDER QUE TE TIRO, por la misma razon: viene de atras, entre la camara y vos,
       // y se te pone en la cola por ENCIMA del avion (render/aim9.js)
       for (const m of missiles) if (m.tipo === 'aim9' && m.z < PZ) drawAim9(m);
@@ -10051,7 +10161,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
         // fundido y la RADIO, y la primera version apagaba el bloque entero — medido, el avion se
         // quedaba volando a pleno color sin un solo cuadro de fundido.
         const perdidaUI = blancoSys.perdida();
-        ctx.save(); ctx.scale(U, U); ctx.globalAlpha = hudEntra; if (!perdidaUI) hud.drawHUD({ best, gameMode, curLevel, pilotoAvion: pilotoAvion(), avionNombre: apodoAvion(PLANES[selPlane]), avionKey: (PLANES[selPlane] || {}).key,   /* (29/11: los litros del reloj de nafta) */ aros: arosOn() && !enCabina() ? { score: run.score || 0, ...arosSys.estado() } : null, sinCinta: enCabina() || !!chillDef() || (!!libro && !!libro.tut && !(dlgPausa && lecFoco && lecFoco.foco.includes('ruta')) && !blancoSys.asomado()), objectiveDist, objectiveShip: nombreObjetivo(), goalKind: objectiveKind,
+        ctx.save(); ctx.scale(U, U); ctx.globalAlpha = hudEntra; if (!perdidaUI) hud.drawHUD({ best, gameMode, curLevel, pilotoAvion: pilotoAvion(), avionNombre: apodoAvion(PLANES[selPlane]), avionKey: (PLANES[selPlane] || {}).key,   /* (29/11: los litros del reloj de nafta) */ aros: run.puntosVientos && !enCabina() ? { score: run.score || 0, destreza: arosOn(), km: Math.max(0, run.dist) / 1000, ...arosSys.estado() } : null, sinCinta: enCabina() || !!chillDef() || (!!libro && !!libro.tut && !(dlgPausa && lecFoco && lecFoco.foco.includes('ruta')) && !blancoSys.asomado()), objectiveDist, objectiveShip: nombreObjetivo(), goalKind: objectiveKind,
         // (y cuanto barrio el ESCANEO desde que entro el radar, 0..1: el altimetro levanta su franja verde con la barra)
         radarScan: radarScanT >= 0 ? Math.min(1, (run.t - radarScanT) / world.ESC_BARRE) : 1,
         radarAlt: fases.techoRadar(RADAR_ALT), sinRadar: cfg.radar === 'off' || islas.sinRadar() || fases.sinRadarArriba(RADAR_ALT), altFija: islas.altFija(), brujula: islas.brujula(), brujulaPasillo: brujulaPasillo(), temp: sinTermometro() ? null : islas.temperatura() || frio.estado() || (islas.enPasillo() ? null : { c: frio.tempPasillo(cfg, plane.y), hielo: 0, canon: 0 }),   // (21/11: en la pista tambien, "debe estar siempre")
@@ -10236,10 +10346,11 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       if (S.state === 'dead' && deathT > DEATH_REVEAL)
         // `best` en CERO fuera de POR LA PATRIA: es el mismo criterio que ya usa `stars` —lo que no
         // es de este modo llega apagado y el render no tiene que saber en que modo esta.
-        screens.drawDead({ eyecArr: run.eyecArr, eyecArrPts: run.eyecArrPts, score: run.score, best: gameMode === 'survival' ? best : 0, deathCause, deathT, factIdx, t: run.t, porque: deathPorque,
+        screens.drawDead({ eyecArr: run.eyecArr, eyecArrPts: run.eyecArrPts,
+          vientos: run.puntosVientos ? { ...puntosV.desglose(), aros: arosOn() ? arosSys.estado() : null } : null, /* (4/12: el desglose de VIENTOS) */ score: run.score, best: gameMode === 'survival' ? best : 0, deathCause, deathT, factIdx, t: run.t, porque: deathPorque,
           libro: !!libro,
           reveal: Math.min(1, (deathT - DEATH_REVEAL) / 0.35), stars: deadStars, awardT: deathT - DEATH_REVEAL - 0.2, bg: deadBg,
-          out: squad.rosterActive(),   // campaña: la escuadrilla quedo fuera de combate, no "derribado"
+          out: squad.rosterActive() && !run.puntosVientos,   // (4/12: en VIENTOS el titulo es DERRIBADO)   // campaña: la escuadrilla quedo fuera de combate, no "derribado"
           // …y el PULSO tiene su propio titular: no te derribaron, erraste la mano. La mision se
           // reinicia entera con cualquier tecla, que es lo que ya hacia esta pantalla.
           // …y ERRAR LA SUELTA tambien: perdiste la mision, a nadie lo bajaron
@@ -10721,6 +10832,10 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       // PLAN_VUELTA_REAL V6: secar el tanque a mano (con ruta la nafta lo sincroniza al km) y leer
       // de que se murio la corrida — el rescate de la eyeccion se decide en la causa.
       window.__fuelset = v => { run.fuel = Math.max(0, Math.min(100, +v)); return run.fuel; };
+      // PASADAS esta en cuarentena (data/cuarentena.js): la sonda entra igual — `__pasadasYa()` y despues ENTER
+      window.__pasadasYa = () => { goPasadas(); return S.state; };
+      // SIN NAFTA CAE (4/12): la altura, la vertical y el estado mientras el avion seco planea — `__secodbg()`
+      window.__secodbg = () => JSON.stringify({ st: S.state, modo: gameMode, y: +plane.y.toFixed(1), vy: +plane.vy.toFixed(1), fuel: +run.fuel.toFixed(1), lives: run.lives, vert: cfg.vert, pasada: gameMode === 'pasadas' ? pasada.dbgAlt() : undefined, tempo: +tempo.meterVal().toFixed(2), momentum: tempo.active(), mv: run.mv ? run.mv.id || 1 : null, rain: cfg.rain, fog: cfg.fog, wind: cfg.wind, temp: run.temp == null ? null : +run.temp.toFixed(1), hielo: +(run.hielo || 0).toFixed(2), frente: hayFrente(), score: Math.floor(run.score || 0), pv: run.puntosVientos ? puntosV.desglose() : null });
       window.__vidas = v => { if (v !== undefined) run.lives = +v; return run.lives; };   // el ultimo avion: __vidas(1)
       // EL SEA WOLF: la foto del ciclo y los misiles en el aire (x, y, z, si ya son señuelo)
       // LAS CHAPITAS (8/10): la foto del sistema; `__chapitas(n)` pone n cargas. `__dart(dz)` larga un
@@ -10739,6 +10854,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       // UN COMPAÑERO TE HACE SEÑAS (data/senales.js SENAS_COMP): __senacomp('alerta', 'costado', -1)
       window.__senacomp = (id, sale, lado) => { const ok = senaCompanero(id, lado); if (ok && sale) senas.sale = sale; return ok; };
       window.__deathdbg = () => deathCause;
+      window.__derribolog = borrar => { const l = derriboLog.slice(); if (borrar) derriboLog.length = 0; return l; };
       // morir por la puerta real con la causa pedida (relevo o fin): para mirar el derribo de cada causa
       window.__morir = c => { onDeath(c || 'death_sidewinder'); return S.state; };
       // SONDA del ARRASTRE (4/12): el avion que choco, mientras se arrastra, y cuantos pedazos quedan en el mundo
@@ -10967,6 +11083,9 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       window.__exoUb = () => String(!!run.exoUbicado);
       // (QUITAR) EL EXOCET PILOTABLE: el estado, y lanzar con el buque ubicado
       window.__exo = () => { const b = blancoSys.estado(); return JSON.stringify({ st: S.state, exo: exoPil && { t: +exoPil.t.toFixed(2), zona: exoPil.zona, cine: exoPil.cine }, res: run.exoRes || null, fin: run.exoFin || null, score: Math.floor(run.score), fuel: Math.round(run.fuel), spd: Math.round(run.spd), x: +plane.x.toFixed(1), y: +plane.y.toFixed(1), on: b.on, bz: Math.round(b.z - PZ), cumplido: !!b.cumplido, hundido: !!b.hundido, clima: runClimax(), plane: PLANES[selPlane].key, carga: cfg.carga }); };
+      window.__rse = on => { if (on != null && !!on !== radarP.on) radarSys.toggle(); return JSON.stringify({ on: radarP.on, n: marcasRadarSE().map(m => m.txt + (m.mun ? '*' : '')) }); };
+      window.__pulsoTodo = () => { const c = pulso.cinta(); for (let i = pulso.idxCinta(); i < c.length; i++) pulso.tap(c[i].tok); return S.state + ' ' + c.length; };   // (QUITAR) completa la combinacion
+      window.__ubicar = () => { run.exoUbicado = true; return true; };   // (QUITAR)
       window.__exoLanza = () => { run.exoUbicado = true; lanzarExocet(); return window.__exo(); };
       window.__exoPos = (x, y) => { plane.x = +x; plane.y = +y; plane.vx = 0; plane.vy = 0; return window.__exo(); };   // (QUITAR) el blanco del Exocet ya ubicado
       window.__busca = () => JSON.stringify({ z: buscaZona(), dist: Math.round(run.dist), on: radarP.on, tiene: radarP.tiene, ub: run.exoUbicado, tramo: libroEnTramo(), solo: run.soloExocet, st: S.state, visto: run.radarVisto, carga: cfg.carga });
