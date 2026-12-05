@@ -54,7 +54,10 @@ async function trazar(id) {
   for (let k = 0; k < 200; k++) {
     const c = await C();
     if (!c || c.on === false) break;              // la cinematica termino y cerro
-    if (c.id) tr.push(c);
+    // (5/12: la lectura de t=0 llega ANTES del primer cuadro del director y trae la camara de lo que habia antes —4 contra
+    //  10,7 en pulso_fallo—: el gate fallaba o pasaba segun si la primera lectura caia ahi. El arranque de una cinematica
+    //  es un CORTE de plano, no un teletransporte: se mide desde el primer cuadro dirigido)
+    if (c.id && !(c.t === 0 && !tr.length)) tr.push(c);
     if (c.fin) break;
     await sleep(60);
   }

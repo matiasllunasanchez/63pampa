@@ -207,3 +207,23 @@ test('VIENTOS despues de POR LA PATRIA (OPCIONES: EN VUELO) sale de la pista', (
   assert.notEqual(despegarJugable(), -1, 'VIENTOS no despego');
   volar('survival');   // …y POR LA PATRIA sigue arrancando despues
 });
+
+// ─── EL EXOCET DEL SUPER ETENDARD ───────────────────────────────────────────────────────────────────────────────
+// (5/12, el autor: "por ahora quitemosle la cinematica… que el avion en el mapa lance el misil, FADE IN NEGRO, FADE OUT y
+// misil"): despues del Pulso, nada de cinematica — el misil sale en el mapa y en menos de 3 s es tuyo
+test('Exocet del SE: tras el pulso sale en el mapa, sin cinematica, y en < 3 s es tuyo', () => {
+  w.__trailerInmortal = true;
+  try {
+    w.__ciclo('supere', 'cycle');
+    assert.notEqual(hasta(() => estado() === 'play'), -1, 'el SE nunca llego a volar'); cuadros(60);
+    w.__dist(JSON.parse(w.__dist(0)).obj - 1600); cuadros(30);
+    w.__exoLanza();
+    assert.notEqual(hasta(() => estado() === 'pulso', 200), -1, 'no entro al Pulso');
+    w.__pulsoTodo();
+    let cine = false;
+    const n = hasta(() => { const e = JSON.parse(w.__exo()).exo; if (e && e.cine) cine = true; return !!e; }, 180);
+    assert.notEqual(n, -1, 'el misil no llego a las manos en 3 s');
+    assert.equal(cine, false, 'paso la cinematica');
+    assert.equal(estado(), 'play');
+  } finally { w.__trailerInmortal = false; }
+});
