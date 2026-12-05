@@ -966,6 +966,24 @@ export function aroSonido(racha) {
     nota(f, 0, 0.18, 0.09); nota(f * 1.5, 0.06, 0.26, 0.07); nota(f * 2, 0.06, 0.12, 0.025);
   } catch (e) { }
 }
+/** EL ARO DORADO (5/12, el autor: "el sonido debe acompañar si agarro los x5 x6 etc"): un arpegio mayor de campanas que
+ *  sube medio tono por cada escalon del multiplicador (x5 la base), con un brillo arriba — mas largo y mas lleno que el
+ *  verde, y distinto en cada uno. */
+export function aroSonidoMult(mult) {
+  if (!AC || muted) return;
+  try {
+    const nota = (f, t0, dur, vol, tipo) => {
+      const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime + t0;
+      o.type = tipo || 'triangle'; o.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + dur + 0.02);
+    };
+    const base = 659.25 * Math.pow(2, Math.min(12, Math.max(0, mult - 5)) / 12);   // (x5 = mi; x17 ya una octava arriba)
+    [1, 1.26, 1.5, 2].forEach((r, i) => nota(base * r, i * 0.055, 0.32 - i * 0.03, 0.08));
+    nota(base * 3, 0.22, 0.4, 0.035, 'sine'); nota(base * 4, 0.24, 0.3, 0.02, 'sine');
+  } catch (e) { }
+}
 export function boom(vol, hi) {
   if (!AC || muted) return;
   try {

@@ -33,6 +33,7 @@ import { tierraH, tierraPend, hayRelieve, pedreroAt, turbalAt, ruido } from '../
 import { geoActiva, sueloEn, orillaS, ladoEn, playaCerca, playaClase, alturaSuelo, escalaRelieve, bajioFila, bajioEn,
   esTierraEn, geo, geoExterna } from '../core/geografia.js';
 import { P, LAND, CLAND, SKY_ASTRO, RADAR_VERDE } from '../data/palette.js';
+import { ARO_DORADO } from '../data/vientos.js';   // (5/12: los aros multiplicadores de DESTREZA)
 import { CHUNK_LIFE, ONDA_T, ONDA_R, EYEC_ASIENTO_T } from '../data/despiece.js';
 import { drawParte, yawDe, colorDe } from './partes.js';
 import { OLA_GIGANTE, ALA_PX } from '../data/tuning.js';
@@ -2410,8 +2411,20 @@ function firuletesViento(o, oy, k) {
  *    · la SOMBRA en el agua o el suelo, y un hilo punteado hasta ella: se lee la altura y si vas alineado;
  *    · el AVISO: al acercarse, si venis adentro el borde se prende en verde claro.
  *  El que pasaste ESTALLA hacia la camara (se agranda y se va, con las chispas de systems/aros.js); el errado se apaga. */
+// LOS DORADOS (5/12, data/vientos.js AROS.VERDES): el aro multiplicador es amarillo, con la silueta de las Malvinas
+// adentro y el "x5" abajo. La silueta es la misma del recuento (assets/ui/malvinas.webp), teñida de oro una vez al cargar.
+const MALV = { img: new Image(), oro: null };
+MALV.img.onload = () => {
+  const c = document.createElement('canvas'); c.width = MALV.img.naturalWidth; c.height = MALV.img.naturalHeight;
+  const x = c.getContext('2d'); x.drawImage(MALV.img, 0, 0);
+  x.globalCompositeOperation = 'source-in'; x.fillStyle = ARO_DORADO.tubo; x.fillRect(0, 0, c.width, c.height);
+  MALV.oro = c;
+};
+MALV.img.src = '../assets/ui/malvinas.webp';
 function dibujarAro(o) {
-  const V = RADAR_VERDE, c = proj(o.x, o.y, o.z), k = c.k;
+  const oro = !!o.mult;
+  const V = oro ? { cerca: ARO_DORADO.velo, onda: ARO_DORADO.tubo, punta: ARO_DORADO.luz, aro: ARO_DORADO.luz, lejos: ARO_DORADO.tubo } : RADAR_VERDE;
+  const c = proj(o.x, o.y, o.z), k = c.k;
   const si = o.paso === 'si', no = o.paso === 'no';
   const a = si ? Math.max(0, 1 - o.t * 3.2) : no ? Math.max(0, 0.5 - o.t) : 1;
   const r = o.r * k * (si ? 1 + o.t * 7 : 1);
@@ -2444,8 +2457,24 @@ function dibujarAro(o) {
     ctx.lineWidth = Math.max(1, tubo * 0.35);
     ctx.strokeStyle = prendido ? V.punta : V.aro; ctx.globalAlpha = a * 0.8;
     ctx.beginPath(); ctx.ellipse(c.x, c.y - tubo * 0.2, rx, ry, 0, Math.PI * 1.08, Math.PI * 1.92); ctx.stroke();
-    ctx.strokeStyle = '#06140a'; ctx.globalAlpha = a * 0.45;
+    ctx.strokeStyle = oro ? ARO_DORADO.sombra : '#06140a'; ctx.globalAlpha = a * 0.45;
     ctx.beginPath(); ctx.ellipse(c.x, c.y + tubo * 0.2, rx, ry, 0, Math.PI * 0.1, Math.PI * 0.9); ctx.stroke();
+  }
+  // LAS MALVINAS adentro y el multiplicador abajo (mientras viene, y un instante al pasarlo)
+  if (oro && !no) {
+    if (MALV.oro) {
+      // (5/12, el autor: "el x5 va abajo de las malvinas dentro del aro"): las islas un poco arriba del centro y el
+      // multiplicador debajo, los dos adentro
+      const iw = MALV.oro.width, ih = MALV.oro.height, sc = Math.min(rx * 1.05 / iw, ry * 0.8 / ih);
+      ctx.globalAlpha = a * (prendido ? 0.95 : 0.8);
+      ctx.drawImage(MALV.oro, c.x - iw * sc / 2, c.y - ry * 0.22 - ih * sc / 2, iw * sc, ih * sc);
+    }
+    const fs = Math.max(5, Math.min(14, Math.round(ry * 0.36)));
+    ctx.font = 'bold ' + fs + 'px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    const ty = c.y + ry * 0.3;
+    ctx.globalAlpha = a; ctx.fillStyle = '#1a1000'; ctx.fillText('x' + o.mult, c.x + 1, ty + 1);
+    ctx.fillStyle = ARO_DORADO.tubo; ctx.fillText('x' + o.mult, c.x, ty);
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   }
   ctx.restore();
 }

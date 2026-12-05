@@ -76,7 +76,12 @@ export const VIENTOS = {
 //   ONDA_X     cuanto se mece la linea de costado (amplitud); ONDA_Y, de altura
 //   ALTO       la altura media de la serie, sobre el agua o el suelo (nunca menos que R + 0,3: el aro entero afuera)
 //   PASO       cuanto avanza la onda de un aro al siguiente (radianes): mas = curva mas cerrada
-//   PTS        puntos por aro, multiplicados por la racha (hasta RACHA_MAX); errar uno corta la racha
+//   PTS        puntos por aro
+//   VERDES     LOS DORADOS (5/12, el autor: "cada 5 aros seguidos sin errar ni morir, el 6to es un circulo amarillo con las
+//              malvinas adentro, es un multiplicador, x5, asi que ese aro vale lo que los 5 que agarre antes. El proximo aro
+//              vale x6 x7 y asi en secuencia sin errar, si erro uno tengo que reiniciar nuevamente todo"): los primeros VERDES
+//              de la racha son verdes y pagan PTS; desde el siguiente, dorados con las Malvinas: el n-esimo paga PTS x (n-1).
+//              Errar uno o morir vuelve al primero verde (systems/aros.js `ptsAro`, `multAro`, `cortar`).
 // EL TIEMPO QUE CAMBIA (4/12, el autor: "la problematica del hielo o temperatura tambien, la niebla, viento, etc"): como en
 // los modos sueltos, el clima se re-sortea cada tantos km (game.js `climaVientos`) — natural, no constante:
 //   CADA_KM   cada cuanto se vuelve a sortear;  LLUVIA, VIENTO, NIEBLA: la probabilidad de cada uno en el sorteo
@@ -97,4 +102,6 @@ export const CLIMA_VIENTOS = { CADA_KM: [3, 6], LLUVIA: 0.3, FUERTE: 0.3, VIENTO
 export const PUNTOS_VIENTOS = { TIEMPO: 5, KM: 100, RASANTE: 12, RAS_ALTO: 6, PIRUETA: 150, FAUNA: 120, FAUNA_R: 8 };
 
 export const AROS = { R: 4.5, X: 26, SERIE: [5, 8], CADA: [150, 190], RESPIRO: [600, 900], PRIMERO: 500,
-  ONDA_X: [6, 14], ONDA_Y: [1.5, 3.5], ALTO: [6, 10], PASO: [0.5, 0.8], PTS: 100, RACHA_MAX: 5 };
+  ONDA_X: [6, 14], ONDA_Y: [1.5, 3.5], ALTO: [6, 10], PASO: [0.5, 0.8], PTS: 100, VERDES: 5 };
+// el oro de los aros multiplicadores (systems/aros.js, render/world.js `dibujarAro`)
+export const ARO_DORADO = { tubo: '#ffcc33', luz: '#fff1b0', velo: '#ffd860', canto: 'rgba(40,24,0,0.85)', sombra: '#3a2500' };

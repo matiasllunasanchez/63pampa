@@ -71,6 +71,46 @@ test('VIENTOS DEL ATLANTICO: la cuenta 3-2-1, la fila del tablero y sin nafta ca
   caePlaneando('VIENTOS');
 });
 
+// ─── LOS AROS DORADOS DE DESTREZA ───────────────────────────────────────────────────────────────────────────────
+// (5/12, el autor: "cada 5 aros seguidos sin errar ni morir, el 6to es un circulo amarillo con las malvinas adentro… x5…
+// El proximo aro vale x6 x7 y asi en secuencia sin errar, si erro uno tengo que reiniciar nuevamente todo")
+test('aros de DESTREZA: 5 verdes de 100, el 6to x5, el 7mo x6; errar o morir vuelve al primer verde', async () => {
+  const aros = await import('../src/systems/aros.js');
+  const { plane } = await import('../src/core/state.js');
+  const PZ = 14;
+  w.__trailerInmortal = true;
+  try {
+    cfg.start = ARRANQUE; w.__rapido('vientos_destreza');
+    assert.notEqual(despegarJugable(), -1, 'DESTREZA: nunca llego a volar');
+  } finally { w.__trailerInmortal = false; }
+  assert.equal(JSON.parse(w.__aros()).on, true, 'DESTREZA sin aros');
+  aros.reset();
+  // un aro justo en la profundidad del avion: centrado (lo agarra) o corrido 20 m (lo erra); devuelve lo que pago
+  const aro = agarra => {
+    aros.visibles().length = 0;
+    aros.visibles().push({ type: 'aro', x: plane.x + (agarra ? 0 : 20), y: plane.y, g: 0, z: PZ, r: 4.5, paso: null, t: 0 });
+    const p0 = aros.estado().pts; aros.step(1e-4, false, PZ); return aros.estado().pts - p0;
+  };
+  /** el proximo aro que viene, lejos: ¿con que multiplicador se dibuja? */
+  const viene = () => { aros.visibles().length = 0; aros.visibles().push({ type: 'aro', x: 0, y: 8, g: 0, z: 300, r: 4.5, paso: null, t: 0 });
+    aros.step(1e-4, false, PZ); const m = aros.visibles()[0].mult; aros.visibles().length = 0; return m; };
+  for (let i = 1; i <= 5; i++) { assert.equal(viene(), 0, `el aro ${i} no es verde`); assert.equal(aro(true), 100, `el aro verde ${i} no paga 100`); }
+  assert.equal(viene(), 5, 'el 6to no viene dorado x5');
+  assert.equal(aro(true), 500, 'el 6to no paga x5');
+  assert.equal(aro(true), 600, 'el 7mo no paga x6');
+  assert.equal(aro(true), 700, 'el 8vo no paga x7');
+  // ERRAR: vuelve al primer verde
+  assert.equal(aro(false), 0);
+  assert.equal(viene(), 0, 'despues de errar, el proximo no es verde');
+  assert.equal(aro(true), 100, 'despues de errar no vuelve a 100');
+  // MORIR: lo mismo (game.js corta la racha en la muerte)
+  for (let i = 0; i < 4; i++) aro(true);   // (con el de recien, 5 verdes)
+  assert.equal(viene(), 5, 'la segunda vuelta: el 6to no viene dorado');
+  w.__morir('death_aa');
+  assert.equal(JSON.parse(w.__aros()).racha, 0, 'morir no corto la racha');
+  assert.equal(viene(), 0, 'despues de morir, el proximo no es verde');
+});
+
 // ─── SIN NAFTA = CAE PLANEANDO ──────────────────────────────────────────────────────────────────────────────────
 // (memoria rasante-sin-nafta-cae, 5/12: "nafta 0 nunca explota; el avion cae planeando, en todos los modos")
 function caePlaneando(nombre) {

@@ -14,18 +14,32 @@ import { obstacles, parts } from '../core/world.js';
 import { hitbox } from '../core/hitbox.js';
 // lo que se planta en la tierra de VIENTOS (systems/spawn.js siembraTierra) y el aro tiene que esquivar
 const CHOCAN = ['poles', 'tower', 'bldg', 'depot', 'cliff', 'tree'];
-import { AROS } from '../data/vientos.js';
+import { AROS, ARO_DORADO } from '../data/vientos.js';
+const DORADO = ARO_DORADO.tubo;
 import { SPAWN_Z, ZZ_PARED_TALUD } from '../data/tuning.js';
 import { RADAR_VERDE } from '../data/palette.js';
-import { aroSonido } from './audio.js';
+import { aroSonido, aroSonidoMult } from './audio.js';
 
 const aros = [];
-let prox = 0, racha = 0, pasados = 0, serie = null, ptsAros = 0;
+let prox = 0, racha = 0, pasados = 0, serie = null, ptsAros = 0, multMax = 0, dorados = 0;
 const rr = (a, b) => a + Math.random() * (b - a);
 
-export function reset() { aros.length = 0; prox = AROS.PRIMERO; racha = 0; pasados = 0; serie = null; ptsAros = 0; }
+/** EL MULTIPLICADOR del n-esimo aro seguido (1 = el primero): 0 en los verdes, n-1 en los dorados (el 6to = x5). */
+export const multAro = n => (n > AROS.VERDES ? n - 1 : 0);
+/** Lo que paga el n-esimo aro seguido: PTS los verdes, PTS x mult los dorados. */
+export const ptsAro = n => AROS.PTS * (multAro(n) || 1);
+
+export function reset() { aros.length = 0; prox = AROS.PRIMERO; racha = 0; pasados = 0; serie = null; ptsAros = 0; multMax = 0; dorados = 0; }
+/** ERRAR O MORIR: la racha vuelve al primer verde (game.js lo llama en cada muerte o relevo). */
+export function cortar() { if (racha > 1) aroSonido(0); racha = 0; numerar(); }
 export const visibles = () => aros;
-export const estado = () => ({ racha, pasados, vivos: aros.length, pts: ptsAros });
+export const estado = () => ({ racha, pasados, vivos: aros.length, pts: ptsAros, prox: multAro(racha + 1), multMax, dorados });
+
+/** LOS QUE VIENEN, en orden: cada aro sin pasar sabe que numero de la racha seria si se lo agarra (y si es dorado). */
+function numerar() {
+  let n = racha;
+  for (const o of aros.filter(a => !a.paso).sort((a, b) => a.z - b.z)) { n++; o.n = n; o.mult = multAro(n); }
+}
 
 /** LA LINEA (4/12, el autor tras volarlo: "siento que los aros estan ubicados raro, como que son dificiles de pasar"). Ya no
  *  saltan de pared a pared: vienen en SERIES de AROS.SERIE aros que forman una curva suave — una onda de costado y otra de
@@ -77,7 +91,7 @@ function sembrar() {
  *  afuera, hacia los bordes de la pantalla — se lo atraviesa y se abre alrededor tuyo. */
 function estallido(o, PZ) {
   const c = proj(o.x, o.y, PZ), r = o.r * c.k;
-  const V = RADAR_VERDE, cols = [V.punta, V.eje, V.cerca, '#e8fff0'];
+  const V = RADAR_VERDE, cols = o.mult ? [DORADO, '#ffe9a8', '#ffb43a', '#fff6d8'] : [V.punta, V.eje, V.cerca, '#e8fff0'];
   for (let i = 0; i < 26; i++) {
     const a = (i / 26) * Math.PI * 2 + Math.random() * 0.2, v = 140 + Math.random() * 160;
     parts.push({ x: c.x + Math.cos(a) * r * 0.9, y: c.y + Math.sin(a) * r * 0.9, vx: Math.cos(a) * v, vy: Math.sin(a) * v,
@@ -105,17 +119,20 @@ export function step(dt, siembra, PZ) {
     // EL CRUCE: a la profundidad del avion, el centro del avion adentro del circulo
     if (d < o.r) {
       racha++; pasados++;
-      const pts = AROS.PTS * Math.min(racha, AROS.RACHA_MAX);
+      const m = multAro(racha), pts = ptsAro(racha);
       run.score += pts; ptsAros += pts;
-      o.paso = 'si';
+      o.paso = 'si'; o.mult = m;
+      if (m) { dorados++; multMax = Math.max(multMax, m); }
       const s = proj(o.x, o.y + o.r, PZ);
-      popup(s.x, s.y, '+' + pts + (racha > 1 ? '  x' + Math.min(racha, AROS.RACHA_MAX) : ''), RADAR_VERDE.cerca);
+      popup(s.x, s.y, '+' + pts + (m ? '  x' + m : ''), m ? DORADO : RADAR_VERDE.cerca);
       estallido(o, PZ);
-      aroSonido(racha);
+      if (m) aroSonidoMult(m); else aroSonido(racha);
     } else {
       if (racha > 1) aroSonido(0);
       racha = 0; o.paso = 'no';
     }
+    numerar();
   }
   for (let i = aros.length - 1; i >= 0; i--) if (aros[i].z < -6) aros.splice(i, 1);
+  numerar();
 }

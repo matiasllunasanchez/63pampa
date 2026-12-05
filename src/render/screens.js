@@ -471,6 +471,8 @@ export function drawDead(w) {
     yFinPuntaje += 11; ctx.fillText(T('vientosFin1', { t, km: v.km, r: '+' + n(p.rasante || 0) }), W / 2, yFinPuntaje);
     yFinPuntaje += 10; ctx.fillText(T('vientosFin2', { g: v.roces, p: v.piruetas, f: v.fauna }), W / 2, yFinPuntaje);
     if (v.aros) { yFinPuntaje += 10; ctx.fillStyle = P.accent; ctx.fillText(T('vientosFinAros', { n: v.aros.pasados, p: n(v.aros.pts || 0) }), W / 2, yFinPuntaje); }
+    // (5/12: los DORADOS — cuantos y el mejor multiplicador)
+    if (v.aros && v.aros.dorados) { yFinPuntaje += 10; ctx.fillStyle = '#ffcc33'; ctx.fillText(T('vientosFinDorados', { d: v.aros.dorados, m: v.aros.multMax }), W / 2, yFinPuntaje); }
   }
   // LOS PILOTOS EYECTADOS EN EL ARRASTRE (5/12): lo que sumaron, aparte — ya estan adentro del puntaje
   if (w.eyecArr > 0) {
