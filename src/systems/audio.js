@@ -115,6 +115,8 @@ const deVuelo = src => !SOLO_CAMPANA.includes(decodeURIComponent(String(src).spl
 // (4/12: el soundtrack se mudo a original/vocales, asi que el filtro de la campaña vale tambien para original)
 const MUSIC_MISION = MUSIC_MISION_TODAS.filter(deVuelo);
 const MUSIC_SOUNDTRACK = (SOUNDTRACK_DISCO.length ? SOUNDTRACK_DISCO.map(f => SOUNDTRACK_DIR + f.split('/').map(encodeURIComponent).join('/')) : MUSIC_POOL.map(([, src]) => src)).filter(deVuelo);
+/** La lista mezclada (Fisher-Yates), sin tocar la original. */
+const barajar = l => { const o = l.slice(); for (let i = o.length - 1; i > 0; i--) { const k = (Math.random() * (i + 1)) | 0; [o[i], o[k]] = [o[k], o[i]]; } return o; };
 const sinRepetir = l => l.filter((x, i) => l.findIndex(y => decodeURIComponent(y) === decodeURIComponent(x)) === i);
 const MUSIC_VUELO = sinRepetir([...MUSIC_MISION, ...MUSIC_SOUNDTRACK]);
 const SOLO_ORIGINAL = true;   // ver setRunMusic (21/11)
@@ -932,6 +934,26 @@ export function beep(f, dur, type, vol, slide) {
     o.connect(g); g.connect(AC.destination); o.start(); o.stop(AC.currentTime + dur);
   } catch (e) { }
 }
+/** EL ARO DE VIENTOS · DESTREZA (4/12, el autor: "tiene que tener un sonido de feedback al contar"): dos notas
+ *  limpias de campanita, la segunda una quinta arriba, que suben por la escala pentatonica con la racha (racha 1 = do).
+ *  `racha` 0 = la racha que se corta: una nota grave que baja. */
+const PENTA = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21];
+export function aroSonido(racha) {
+  if (!AC || muted) return;
+  try {
+    const nota = (f, t0, dur, vol, baja) => {
+      const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime + t0;
+      o.type = 'sine'; o.frequency.setValueAtTime(f, t);
+      if (baja) o.frequency.exponentialRampToValueAtTime(f * 0.6, t + dur);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + dur + 0.02);
+    };
+    if (!racha) { nota(330, 0, 0.22, 0.05, true); return; }
+    const f = 523.25 * Math.pow(2, PENTA[Math.min(racha - 1, PENTA.length - 1)] / 12);
+    nota(f, 0, 0.18, 0.09); nota(f * 1.5, 0.06, 0.26, 0.07); nota(f * 2, 0.06, 0.12, 0.025);
+  } catch (e) { }
+}
 export function boom(vol, hi) {
   if (!AC || muted) return;
   try {
@@ -1032,8 +1054,15 @@ export function setRunMusic(isCampaign, level, keep, prueba, pista, mision) {
     // POR AHORA, TODO VUELO SUENA CON music/original (21/11, el autor: "reproducí todas las que no están en la carpeta
     // olds pero están en original, quiero probar; las de olds son MUY rápidas desde el inicio"): la campaña, las
     // pruebas y los modos sueltos tambien sortean de ahi. Para volver a lo de antes: SOLO_ORIGINAL = false.
-    const fija = typeof pista === 'string' && pista.startsWith('original:') ? pista.slice(9) : null;
-    const lista = typeof pista === 'string' && pista.startsWith('lista:') ? pista.slice(6) : null;
+    // LA MUSICA CHILL (VIENTOS DEL ATLANTICO, 4/12, el autor: "usando fiel de plata como base y despues hare una carpeta de
+    // musica chill"): lo que haya en music/chill, mezclado y en ronda; mientras la carpeta este vacia, fiel_de_plata
+    let fijaC = null, chillLista = null;
+    if (pista === 'chill') {
+      let ts = []; try { ts = (window.rasanteMusica && window.rasanteMusica.chill && window.rasanteMusica.chill()) || []; } catch (e) { }
+      if (ts.length) chillLista = barajar(ts.map(f => 'chill/' + f)).join('|'); else fijaC = 'fiel_de_plata';
+    }
+    const fija = typeof pista === 'string' && pista.startsWith('original:') ? pista.slice(9) : fijaC;
+    const lista = typeof pista === 'string' && pista.startsWith('lista:') ? pista.slice(6) : chillLista;
     const azar = typeof pista === 'string' && pista.startsWith('azar:') ? pista.slice(5) : null;
     azarPool = azar ? sinRepetir([...MUSIC_VUELO, ...azar.split('|').map(x => x.trim()).filter(Boolean)
       .map(r => '../assets/music/' + r.split('/').map(encodeURIComponent).join('/'))]) : null;

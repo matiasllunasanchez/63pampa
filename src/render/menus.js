@@ -1205,6 +1205,9 @@ function quickText(r) {
   if (r.id === 'survival') return { name: T('modeSurvival'), desc: T('modeSurvivalDesc') };
   if (r.id === 'persec') return { name: T('modePersec'), desc: T('modePersecDesc') };
   if (r.id === 'islas') return { name: T('modeIslas'), desc: T('modeIslasDesc') };
+  if (r.id === 'vientos') return { name: T('modeVientos'), desc: T('modeVientosDesc') };
+  if (r.id === 'vientos_paz') return { name: T('vientosPaz'), desc: T('vientosPazDesc') };
+  if (r.id === 'vientos_destreza') return { name: T('vientosDestreza'), desc: T('vientosDestrezaDesc') };
   if (r.id === 'arena') return { name: T('modeArena'), desc: T('modeArenaDesc') };
   // las cuatro del MODO DEV: los mismos rotulos que tenian en el menu principal
   if (r.id === 'pruebas') return { name: T('modePruebas'), desc: T('modePruebasDesc') };
@@ -1220,7 +1223,7 @@ function quickText(r) {
 // arranque, la sexta termina en 255 y el resalte cierra en 261. La campaña conserva su paso porque
 // sus filas llevan encabezados de seccion y ahi el aire hace falta.
 export const QUICK_ROWS = { y0: 92, rh: 36, headH: 20 };   // 36: aire entre resaltes (13/10)
-export function drawQuickMenu(w) { drawRowMenu(w, w.dev ? 'devTitle' : 'quickTitle', quickText, QUICK_ROWS); }
+export function drawQuickMenu(w) { drawRowMenu(w, w.titulo || (w.dev ? 'devTitle' : 'quickTitle'), quickText, QUICK_ROWS); }
 
 // ---------- PRUEBAS (el catalogo de momentos, COMO_PROBAR §4) ----------
 // Los textos de cada momento vienen en la propia fila (`titulo`/`desc` de data/pruebas.js): a

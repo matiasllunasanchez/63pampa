@@ -1,11 +1,11 @@
 // RENDER DEL MUNDO: mar, tierra, cielo bajo (la turba y la pista), la malla de puntos del oleaje,
-import { dibujarFauna } from './fauna.js';
 // la estela, los obstaculos y la barcaza objetivo acercandose en el horizonte.
 //
 // Todo se dibuja en coordenadas de mundo proyectadas (proj); el orquestador (draw en game.js) ya
 // dejo aplicados los transforms de camara/roll/zoom antes de llamar aca. El cielo alto (degradado,
 // sol, nubes, islas) y los loops de entidades del jugador siguen inline en el orquestador.
 
+import { dibujarFauna } from './fauna.js';
 import { luz } from './brillo.js';
 import { ctx, px, pxFino, W, H, HOR, F, PZ, SC } from './ctx.js';
 import { theme, applyTheme } from './theme.js';
@@ -2401,8 +2401,58 @@ function firuletesViento(o, oy, k) {
   ctx.restore();
 }
 
+/** EL ARO de VIENTOS · DESTREZA (4/12, el autor: "verdes estilo radar con un velo dentro"; "solo un borde fino verde oscuro
+ *  con un velo verde radar adentro"; y tras volarlo: "la profundidad no es clara, cuando esta cerca no se si estoy llegando
+ *  sobre el o no. Parecen planos como papel").
+ *  LO QUE LE DA CUERPO, sin dejar de ser sobrio:
+ *    · el TUBO: un grosor en metros (que crece al acercarse), oscuro por fuera, con luz arriba y sombra abajo;
+ *    · la PERSPECTIVA: visto de costado o desde arriba se achata en elipse, como un aro de verdad;
+ *    · la SOMBRA en el agua o el suelo, y un hilo punteado hasta ella: se lee la altura y si vas alineado;
+ *    · el AVISO: al acercarse, si venis adentro el borde se prende en verde claro.
+ *  El que pasaste ESTALLA hacia la camara (se agranda y se va, con las chispas de systems/aros.js); el errado se apaga. */
+function dibujarAro(o) {
+  const V = RADAR_VERDE, c = proj(o.x, o.y, o.z), k = c.k;
+  const si = o.paso === 'si', no = o.paso === 'no';
+  const a = si ? Math.max(0, 1 - o.t * 3.2) : no ? Math.max(0, 0.5 - o.t) : 1;
+  const r = o.r * k * (si ? 1 + o.t * 7 : 1);
+  if (a <= 0 || r < 0.6) return;
+  // perspectiva: el aro mira al pasillo; de costado (o desde arriba/abajo) se achata
+  const rx = r * Math.max(0.55, Math.cos(Math.atan((c.x - W / 2) / F)));
+  const ry = r * Math.max(0.55, Math.cos(Math.atan((c.y - HOR) / F)));
+  const tubo = Math.max(1, 0.42 * k);
+  ctx.save();
+  // LA SOMBRA abajo (agua o suelo) y el hilo hasta ella
+  if (!si && o.z > 4) {
+    const g = o.g || 0, sc = proj(o.x, g, o.z), d1 = proj(o.x, g, Math.max(1, o.z - o.r)), d2 = proj(o.x, g, o.z + o.r);
+    const sry = Math.max(0.8, Math.abs(d1.y - d2.y) / 2);
+    ctx.globalAlpha = a * 0.28; ctx.fillStyle = '#06140a';
+    ctx.beginPath(); ctx.ellipse(sc.x, sc.y, rx, sry, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = a * 0.3; ctx.strokeStyle = V.lejos; ctx.lineWidth = 1; ctx.setLineDash([2, 3]);
+    ctx.beginPath(); ctx.moveTo(c.x, c.y + ry); ctx.lineTo(sc.x, sc.y); ctx.stroke(); ctx.setLineDash([]);
+  }
+  // el velo
+  ctx.globalAlpha = a * (si ? 0.18 : 0.13); ctx.fillStyle = V.cerca;
+  ctx.beginPath(); ctx.ellipse(c.x, c.y, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+  // el tubo: canto oscuro, cuerpo, luz arriba y sombra abajo
+  const prendido = si || (o.alin && o.z < 140);
+  ctx.globalAlpha = a;
+  ctx.lineWidth = tubo + 2; ctx.strokeStyle = 'rgba(4,16,8,0.85)';
+  ctx.beginPath(); ctx.ellipse(c.x, c.y, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.lineWidth = tubo; ctx.strokeStyle = prendido ? V.cerca : V.onda;
+  ctx.beginPath(); ctx.ellipse(c.x, c.y, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
+  if (tubo >= 2) {
+    ctx.lineWidth = Math.max(1, tubo * 0.35);
+    ctx.strokeStyle = prendido ? V.punta : V.aro; ctx.globalAlpha = a * 0.8;
+    ctx.beginPath(); ctx.ellipse(c.x, c.y - tubo * 0.2, rx, ry, 0, Math.PI * 1.08, Math.PI * 1.92); ctx.stroke();
+    ctx.strokeStyle = '#06140a'; ctx.globalAlpha = a * 0.45;
+    ctx.beginPath(); ctx.ellipse(c.x, c.y + tubo * 0.2, rx, ry, 0, Math.PI * 0.1, Math.PI * 0.9); ctx.stroke();
+  }
+  ctx.restore();
+}
+
 function dibujarObstaculo(o) {
   if (o.type === 'fauna') return dibujarFauna(o);   // (4/12: la ballena y el delfin, render/fauna.js)
+  if (o.type === 'aro') return dibujarAro(o);       // (4/12: los aros de VIENTOS · DESTREZA, systems/aros.js)
   const k = F / o.z;
   if (o.type === 'mast') {
     // SIN PALO. Durante mucho tiempo esto fue un mastil de 11 a 28 metros con su verga cruzada y

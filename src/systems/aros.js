@@ -1,0 +1,121 @@
+// LOS AROS DE VIENTOS DEL ATLANTICO · DESTREZA (4/12, el autor: "que el modo vientos del atlantico tenga circulos para juntar
+// puntos de manera atravesable. la idea es darle un sentido tambien al modo"). En PAZ no hay: es el vuelo chill de siempre.
+//
+// Lista propia, como la fauna (systems/fauna.js): no entran a `obstacles` porque no se chocan — el aro se ATRAVIESA, y
+// errarlo no rompe nada, solo corta la racha. game.js los suma al dibujo (`visibles`) y render/world.js los pinta
+// (`dibujarAro`: el tubo con volumen, la sombra en el agua o el suelo y el estallido al pasar).
+// Los numeros viven en data/vientos.js (AROS).
+import { run } from '../core/run.js';
+import { plane } from '../core/state.js';
+import { esTierraEn, alturaSuelo, islaEn } from '../core/geografia.js';
+import { barreraCerca, carrilSeguro } from '../core/zigzag.js';
+import { proj, popup } from '../core/fx.js';
+import { obstacles, parts } from '../core/world.js';
+import { hitbox } from '../core/hitbox.js';
+// lo que se planta en la tierra de VIENTOS (systems/spawn.js siembraTierra) y el aro tiene que esquivar
+const CHOCAN = ['poles', 'tower', 'bldg', 'depot', 'cliff', 'tree'];
+import { AROS } from '../data/vientos.js';
+import { SPAWN_Z, ZZ_PARED_TALUD } from '../data/tuning.js';
+import { RADAR_VERDE } from '../data/palette.js';
+import { aroSonido } from './audio.js';
+
+const aros = [];
+let prox = 0, racha = 0, pasados = 0, serie = null;
+const rr = (a, b) => a + Math.random() * (b - a);
+
+export function reset() { aros.length = 0; prox = AROS.PRIMERO; racha = 0; pasados = 0; serie = null; }
+export const visibles = () => aros;
+export const estado = () => ({ racha, pasados, vivos: aros.length });
+
+/** LA LINEA (4/12, el autor tras volarlo: "siento que los aros estan ubicados raro, como que son dificiles de pasar"). Ya no
+ *  saltan de pared a pared: vienen en SERIES de AROS.SERIE aros que forman una curva suave — una onda de costado y otra de
+ *  altura, como el trazado de una carrera de drones —, uno detras del otro, y entre serie y serie un respiro. Lo dificil
+ *  lo pone el lugar por donde pasa la linea (un poste o una casa la corre de costado), no un salto imposible. */
+function nuevaSerie(lo, hi) {
+  const ampX = Math.min(rr(AROS.ONDA_X[0], AROS.ONDA_X[1]), (hi - lo) / 2);
+  serie = {
+    quedan: AROS.SERIE[0] + ((Math.random() * (AROS.SERIE[1] - AROS.SERIE[0] + 1)) | 0),
+    cx: rr(lo + ampX, hi - ampX), ampX, ampY: rr(AROS.ONDA_Y[0], AROS.ONDA_Y[1]),
+    alto: rr(AROS.ALTO[0], AROS.ALTO[1]), fase: rr(0, Math.PI * 2), paso: rr(AROS.PASO[0], AROS.PASO[1]),
+  };
+}
+
+/** El proximo aro de la serie, o null si aca no puede ir (barrera, isla, callejon cerrado). */
+function lugar() {
+  const wz = run.dist + SPAWN_Z, R = AROS.R;
+  if (barreraCerca(wz - 40, 100) || islaEn(wz, 40)) return null;
+  let lo = -AROS.X, hi = AROS.X;
+  const seg = carrilSeguro(run.dist, SPAWN_Z, ZZ_PARED_TALUD);
+  if (seg) { lo = Math.max(lo, seg.lo + R + 1); hi = Math.min(hi, seg.hi - R - 1); }
+  if (hi - lo < 1) return null;
+  if (!serie || serie.quedan <= 0) nuevaSerie(lo, hi);
+  const s = serie;
+  s.fase += s.paso; s.quedan--;
+  let x = Math.max(lo, Math.min(hi, s.cx + s.ampX * Math.sin(s.fase)));
+  // un poste, una torre o una casa en la linea: el aro se corre de costado, del lado que haya lugar
+  const obs = obstacles.find(o => CHOCAN.includes(o.type) && !o.done && Math.abs(o.z - SPAWN_Z) < 14
+    && Math.abs(o.x - x) < hitbox(o).hw + R + 1);
+  if (obs) {
+    const m = hitbox(obs).hw + R + 1.5;
+    const izq = obs.x - m, der = obs.x + m;
+    x = (Math.abs(izq - x) < Math.abs(der - x) && izq >= lo) || der > hi ? izq : der;
+    if (x < lo || x > hi) return null;
+  }
+  const piso = esTierraEn(x, wz) ? alturaSuelo(x, wz) : 0;
+  const y = piso + Math.max(R + 0.3, s.alto + s.ampY * Math.sin(s.fase * 0.7 + 1));
+  return { x, y, piso };
+}
+
+function sembrar() {
+  const c = lugar();
+  if (!c) return false;
+  aros.push({ type: 'aro', x: c.x, y: c.y, g: c.piso, z: SPAWN_Z, r: AROS.R, paso: null, t: 0, alin: false });
+  return true;
+}
+
+/** EL ESTALLIDO al pasar (4/12, "el efecto cuando paso por ellos no esta bueno"): chispas verdes que salen del aro para
+ *  afuera, hacia los bordes de la pantalla — se lo atraviesa y se abre alrededor tuyo. */
+function estallido(o, PZ) {
+  const c = proj(o.x, o.y, PZ), r = o.r * c.k;
+  const V = RADAR_VERDE, cols = [V.punta, V.eje, V.cerca, '#e8fff0'];
+  for (let i = 0; i < 26; i++) {
+    const a = (i / 26) * Math.PI * 2 + Math.random() * 0.2, v = 140 + Math.random() * 160;
+    parts.push({ x: c.x + Math.cos(a) * r * 0.9, y: c.y + Math.sin(a) * r * 0.9, vx: Math.cos(a) * v, vy: Math.sin(a) * v,
+      life: 0.35 + Math.random() * 0.3, c: cols[i % cols.length], r: 1 + Math.random() * 1.2 });
+  }
+}
+
+/** Un cuadro. `siembra`: el pasillo esta sembrando (mismo criterio que la fauna). `PZ`: la profundidad del avion
+ *  (render/ctx.js: la pasa game.js, porque systems no importa render). */
+export function step(dt, siembra, PZ) {
+  if (siembra) {
+    prox -= run.spd * dt;
+    if (prox <= 0) {
+      const ok = sembrar();
+      prox = !ok ? 30 : serie && serie.quedan > 0 ? rr(AROS.CADA[0], AROS.CADA[1]) : rr(AROS.RESPIRO[0], AROS.RESPIRO[1]);
+    }
+  }
+  for (const o of aros) {
+    o.z -= run.spd * dt;
+    if (o.paso) { o.t += dt; continue; }
+    const d = Math.hypot(plane.x - o.x, plane.y - o.y);
+    // ¿VENGO BIEN? (4/12, "cuando esta cerca no se si estoy llegando sobre el o no"): el aro lo dice al acercarse
+    o.alin = d < o.r * 0.85;
+    if (o.z > PZ) continue;
+    // EL CRUCE: a la profundidad del avion, el centro del avion adentro del circulo
+    if (d < o.r) {
+      racha++; pasados++;
+      const pts = AROS.PTS * Math.min(racha, AROS.RACHA_MAX);
+      run.score += pts;
+      o.paso = 'si';
+      const s = proj(o.x, o.y + o.r, PZ);
+      popup(s.x, s.y, '+' + pts + (racha > 1 ? '  x' + Math.min(racha, AROS.RACHA_MAX) : ''), RADAR_VERDE.cerca);
+      estallido(o, PZ);
+      aroSonido(racha);
+    } else {
+      if (racha > 1) aroSonido(0);
+      racha = 0; o.paso = 'no';
+    }
+  }
+  for (let i = aros.length - 1; i >= 0; i--) if (aros[i].z < -6) aros.splice(i, 1);
+}

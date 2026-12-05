@@ -315,7 +315,7 @@ function spawn() {
   // sembrar deja el sorteo vacio, y `favor`/`solo` ya saben que hacer con un sorteo vacio.
   // (…SALVO EN LOS MODOS SUELTOS desde el 3/12 — `cfg.siembraSuelta`, el autor: "por la patria deberia tener mas parte de
   // tierra": la tierra y la costa se pueblan con lo que ya existia — antiaereos, camiones, radares, depositos, carpas)
-  if (geoActiva() && sueloEn(run.dist + SPAWN_Z) !== 'sea') { if (cfg.siembraSuelta) siembraTierra(); else geo.sinSiembra++; return; }
+  if (geoActiva() && sueloEn(run.dist + SPAWN_Z) !== 'sea') { if (cfg.siembraSuelta || cfg.siembraNatural) siembraTierra(); else geo.sinSiembra++; return; }
   // ...Y SOBRE UNA ISLA TAMPOCO (G4), ni pegado a ella: la isla es mar de base (el raster la rodea
   // de agua), asi que la pregunta de arriba la deja pasar. El margen es lo que mide una fragata:
   // nacida en el agua al pie, la proa le quedaria clavada en la playa. El canal de una isla parcial
@@ -551,6 +551,41 @@ function formacion() {
 /** LA TIERRA POBLADA (modos sueltos): lo que ya existia para TIERRA y COSTA, plantado donde hay suelo en el carril que
  *  salio (con geografia la costa puede estar de cualquier lado, asi que se busca la tierra en vez de suponerla a la
  *  izquierda). Sobre el agua de una costa, lo del mar. El aire se mezcla igual que en tierra. */
+// EL CAMPO DE VIENTOS DEL ATLANTICO (`cfg.siembraNatural`): lo que el hombre dejo en el campo, nada que tire.
+//   GRUPO    probabilidad de que una siembra arranque un grupo (el resto: nada, salvo algun pajaro)
+//   LINEA    de los grupos, cuantos son lineas de luz (el resto, caserios)
+//   POSTES   cuantos postes o torres trae una linea; CASAS, cuantas cosas un caserio
+const CAMPO_NATURAL = { GRUPO: 0.035, LINEA: 0.5, POSTES: [3, 4], CASAS: [2, 3] };
+let campo = { quedan: 0, tipo: null, x: 0, alta: false, dist: 0 };
+function campoNatural(x, ph) {
+  if (run.dist < campo.dist) campo.quedan = 0;   // corrida nueva
+  campo.dist = run.dist;
+  const C = CAMPO_NATURAL, entre = ([a, b]) => a + Math.floor(rnd() * (b - a + 1));
+  if (campo.quedan <= 0) {
+    if (rnd() >= C.GRUPO) {
+      if (rnd() < 0.08 * val('aves', 1)) obstacles.push({ type: 'birds', x, y: spawnY('birds'), z: SPAWN_Z, ...rumboAve(), white: rnd() < 0.5, done: false, ph });
+      return;
+    }
+    const linea = rnd() < C.LINEA;
+    campo = { ...campo, tipo: linea ? 'linea' : 'caserio', x, alta: rnd() < 0.4, quedan: entre(linea ? C.POSTES : C.CASAS) };
+  }
+  campo.quedan--;
+  if (campo.tipo === 'linea') {
+    // la fila sigue la misma x (se corre apenas): se la ve venir de frente, poste tras poste
+    const lx = campo.x + (rnd() - 0.5) * 2;
+    if (!esTierraEn(lx, run.dist + SPAWN_Z)) { campo.quedan = 0; return; }
+    if (campo.alta) obstacles.push({ type: 'tower', x: lx, h: 16 + rnd() * 9, z: SPAWN_Z, ...hpOf('tower'), done: false, ph });
+    else obstacles.push({ type: 'poles', x: lx, h: 9 + rnd() * 3, z: SPAWN_Z, done: false, ph });
+    return;
+  }
+  const cx = campo.x + (rnd() - 0.5) * 16;
+  if (!esTierraEn(cx, run.dist + SPAWN_Z)) return;
+  const k = rnd();
+  if (k < 0.5) { const h = 6 + rnd() * 3; obstacles.push({ type: 'bldg', x: cx, h, y: h / 2, z: SPAWN_Z, ...hpOf('bldg'), armed: false, shots: 0, cd: 0, done: false, ph }); }
+  else if (k < 0.85) { const h = 4.5 + rnd() * 2; obstacles.push({ type: 'depot', x: cx, h, y: h / 2, z: SPAWN_Z, ...hpOf('depot'), done: false, ph }); }
+  else obstacles.push({ type: 'poles', x: cx, h: 9 + rnd() * 3, z: SPAWN_Z, done: false, ph });
+}
+
 function siembraTierra() {
   if (pausaForma > 0) { pausaForma--; return; }
   const wz = run.dist + SPAWN_Z;
@@ -564,6 +599,14 @@ function siembraTierra() {
     if (!hallado) return;
   }
   const r = rnd(), ph = rnd() * 6;
+  // (4/12, VIENTOS DEL ATLANTICO — `cfg.siembraNatural`, el autor: "terrenos que puedan chocarte pero no hay enemigos"; y
+  // despues: "no habia casi arboles en Malvinas… pone postes de luz o torres de electricidad pero sin enemigos, o casas"):
+  // la misma tierra, poblada con lo que el hombre dejo en el campo y nada que tire — postes, torres de alta tension, casas
+  // (sin nadie adentro: `armed: false`) y galpones —, y algun pajaro
+  // (4/12, el autor: "hay DEMASIADAS COSAS EN TIERRA"): el campo de Malvinas — tramos largos vacios y, cada tanto, un
+  // CASERIO (una casa, un galpon, algun poste) o una LINEA (postes o torres de alta tension en fila). `campo` lleva el grupo
+  // en curso; CAMPO_NATURAL, cuanto sale (justo arriba de siembraTierra).
+  if (cfg.siembraNatural) { campoNatural(x, ph); return; }
   if (r < 0.16) obstacles.push({ ...nidoAA(), x, z: SPAWN_Z, done: false, ph });
   else if (r < 0.28) obstacles.push({ type: 'aatruck', x, h: 4.6, y: 1.9, z: SPAWN_Z, ...hpOf('aatruck'), cd: 1.3 + rnd() * AA_CD, done: false, ph });
   else if (r < 0.38) obstacles.push({ type: 'radar', x, h: 5, y: 2, z: SPAWN_Z, ...hpOf('radar'), done: false, ph });

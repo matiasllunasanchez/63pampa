@@ -1,0 +1,80 @@
+// VIENTOS DEL ATLANTICO (4/12, el autor: "un modo de juego que solo sea como el final del tutorial de la etapa 1: solo vuelo y
+// obstaculos naturales, de un clima atardecer y musica chill… simplemente para volar chill con el Skyhawk y musica chill, usando
+// fiel de plata como base; despues hare una carpeta de musica chill para volar chill").
+//
+// NO ES UNA COPIA DE LA ETAPA 1: sale de ella (data/tutorial.js TUTORIAL_ETAPAS[0]) y le saca las lecciones. Lo que se cambie
+// ahi —la veda de botones, la carga, el despegue— llega solo. Lo propio: sin pasos (el vuelo libre del final, TUT1_LIBRE, de
+// entrada), las olas y los pajaros del mar, el mismo cielo de la etapa 1 y la musica chill (systems/audio.js `chill`: la carpeta
+// assets/music/chill y, mientras este vacia, fiel_de_plata). Se termina desde la PAUSA; el objetivo no llega nunca (LEJOS).
+import { TUTORIAL_ETAPAS } from './tutorial.js';
+
+const e1 = TUTORIAL_ETAPAS[0];
+
+// EL PAISAJE QUE PASA: una vuelta de ~29 km (mar, costas y campo) repetida a lo largo de la corrida (LEJOS = 400 km).
+// En fracciones porque el objetivo es una distancia, no un buque con ida y vuelta (core/geografia.js validarGeografia).
+// (4/12, el autor: "las montañas que pusiste son horribles… pone postes de luz o torres de electricidad pero sin enemigos,
+// o casas"): sin paredes de roca, sin islas, sin barreras y el campo PLANO (`lomas: 0`). Lo que choca en tierra lo
+// siembra systems/spawn.js `siembraTierra` con `cfg.siembraNatural`: postes, torres de alta tension, casas y galpones.
+const VUELTA = [
+  { km: 3, suelo: 'mar' },
+  { km: 2.5, suelo: 'costa', lado: 'izq' },
+  { km: 2.5, suelo: 'mar' },
+  { km: 3, suelo: 'tierra', lomas: 0 },
+  { km: 2, suelo: 'mar' },
+  { km: 2.5, suelo: 'costa', lado: 'der' },
+  { km: 3, suelo: 'mar' },
+  { km: 3.5, suelo: 'tierra', lomas: 0 },
+  { km: 2, suelo: 'mar' },
+  { km: 2, suelo: 'costa', lado: 'izq' },
+  { km: 1.5, suelo: 'mar', niebla: 1 },
+  { km: 1.5, suelo: 'mar' },
+];
+const LARGO_KM = 400;
+const GEO = (() => {
+  const out = []; let d = 0;
+  for (let i = 0; d < LARGO_KM - 40; i++) {
+    const t = VUELTA[i % VUELTA.length]; d += t.km;
+    const { km, ...resto } = t; out.push({ hasta: +(d / LARGO_KM).toFixed(5), ...resto });
+  }
+  out.push({ hasta: 1, suelo: 'mar' });
+  return out;
+})();
+
+export const VIENTOS = {
+  ...e1, id: 'vientos', etapa: null, name: 'VIENTOS DEL ATLÁNTICO', chill: true,
+  pasos: [], consejos: null,
+  despegue: null,   // (sin el rotulo de la instruccion: el despegue es de siempre)
+  // (4/12, el autor: "la metralleta es la normal, solo tiene tanques, no tiene chaffs"): el cañon suelto; las chafitas siguen
+  // vedadas y game.js las deja en cero (y sin bombas: `sinBombas` de la etapa 1)
+  veda: e1.veda.filter(v => v !== 'canon' && v !== 'chancha'),
+  // (4/12, el autor: "la gasolina en ambos modos debe gastarse y la mecanica de la chancha debe existir"): nafta que se gasta
+  // (`fuelOn` en cfg) y la Chancha, como en los otros modos
+  chancha: true,
+  musica: 'chill',
+  desc: { es: 'Volar tranquilo con el Skyhawk, sobre el mar.', en: 'Fly easy in the Skyhawk, over the sea.' },
+  // las olas del final de la etapa 1 (TUT1_LIBRE, `obstacles: 0.9`) y los pajaros: lo que hay en el mar, nada que tire
+  // (4/12, el autor: "que vaya pasando por terrenos que puedan chocarte"; despues: "los arboles… quitar"): en el mar, olas y
+  // pajaros; en tierra, lo que siembra `siembraNatural` (abajo: la lista blanca tambien filtra lo de tierra)
+  // (4/12, el autor: "demasiados pajaros… modera la aparicion de fauna de la forma mas natural posible"): las bandadas a un
+  // quinto (`aves`, systems/spawn.js) — alguna cada tanto, no una tras otra
+  fases: [{ tipo: 'rasante', hasta: 1, solo: ['ola', 'birds', 'poles', 'tower', 'bldg', 'depot'], bombs: 0, bidones: false, aves: 0.2 }],
+  geografia: GEO,
+  // (`fauna`: ballenas y delfines de mas — systems/fauna.js. 4/12, "demasiados pajaros… modera": 3,5 → 2; la fauna ademas
+  // viene por rachas — tramos con vida y tramos tranquilos, systems/fauna.js `racha`)
+  // (4/12, el autor: el fondo de VIENTOS tiene que ser el mismo de la etapa 1): el cielo sale de e1.cfg (`dawn`,
+  // sunrise_2.jpeg), sin pisarlo — antes era 'dusk'
+  cfg: { ...e1.cfg, obstacles: 0.9, fauna: 2, siembraNatural: true, fuelOn: true },   // (la tierra: postes, torres y casas — systems/spawn.js siembraTierra)
+};
+
+// LOS AROS DE DESTREZA (systems/aros.js): vienen en SERIES que trazan una curva suave, como una carrera de drones. Metros
+// del mundo; el avion vuela a ~130 m/s.
+//   R          radio del aro (el centro del avion tiene que pasar adentro)
+//   X          hasta donde va la linea de costado (recortado por las paredes)
+//   SERIE      cuantos aros trae una serie (sorteado)
+//   CADA       metros entre aro y aro de la misma serie; RESPIRO, entre una serie y la siguiente; PRIMERO, despues de despegar
+//   ONDA_X     cuanto se mece la linea de costado (amplitud); ONDA_Y, de altura
+//   ALTO       la altura media de la serie, sobre el agua o el suelo (nunca menos que R + 0,3: el aro entero afuera)
+//   PASO       cuanto avanza la onda de un aro al siguiente (radianes): mas = curva mas cerrada
+//   PTS        puntos por aro, multiplicados por la racha (hasta RACHA_MAX); errar uno corta la racha
+export const AROS = { R: 4.5, X: 26, SERIE: [5, 8], CADA: [150, 190], RESPIRO: [600, 900], PRIMERO: 500,
+  ONDA_X: [6, 14], ONDA_Y: [1.5, 3.5], ALTO: [6, 10], PASO: [0.5, 0.8], PTS: 100, RACHA_MAX: 5 };

@@ -14,6 +14,7 @@ import { P } from '../data/palette.js';
 import { T, getLang } from '../core/i18n.js';
 import { PERF_ALT } from '../data/tuning.js';
 import * as glifos from './glifos.js';
+import { barraCaja, sectorAzul, agujaToque, casilleros, RAS_AZUL, SURCO } from './pulsoRas.js';
 
 const BORDE = '#7f9099', TINTA = '#1c2226';
 
@@ -389,7 +390,6 @@ function dibujarTeclado(t) {
 // Mientras Pichon y el Turco la explican, la lamina dibuja el cartelito que sale al lado del avion, cuatro veces mas
 // grande y con cada parte rotulada: PERFECTO cargando, despues RASANTE con su surco, el sector azul, la aguja que va y
 // viene y el reloj naranja de abajo. Es un dibujo: no lee el estado del juego, se anima solo con `t`.
-const RAS_AZUL = '#5ab4ff', SURCO = '#2e3c45';
 // `oy`: cuanto se corre hacia abajo (la caja del dialogo cuelga del techo cuando el foco esta en el tablero)
 export function drawDemoRasante({ t = 0, a = 1, y0 = 24, pad = true, foco = 0, atras = null, toque = null }) {
   // (27/11, el autor: "mejora esta forma de mostrarlo, tiene que ser mas intuitivo y no pisarse"): TRES PASOS en fila,
@@ -416,13 +416,8 @@ export function drawDemoRasante({ t = 0, a = 1, y0 = 24, pad = true, foco = 0, a
     String(txt).split('\n').forEach((l, i) => ctx.fillText(l, xs[k - 1], yC + dy + i * 5.2));
   };
   // LA BARRA CON PERSONALIDAD: caja oscura con filo claro, riel con marcas cada decimo y el relleno con su brillo arriba
-  const barra = (x, y, w, h, col, claro, lleno, marcas = true) => {
-    ctx.fillStyle = '#081014'; ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
-    ctx.strokeStyle = '#3d5560'; ctx.lineWidth = 0.6; ctx.strokeRect(x - 0.7, y - 0.7, w + 1.4, h + 1.4); ctx.lineWidth = 1;
-    ctx.fillStyle = '#1a262d'; ctx.fillRect(x, y, w, h);
-    if (lleno) { ctx.fillStyle = col; ctx.fillRect(x, y, w * lleno, h); ctx.fillStyle = claro; ctx.globalAlpha *= 0.6; ctx.fillRect(x, y, w * lleno, 1); ctx.globalAlpha /= 0.6; }
-    if (marcas) { ctx.fillStyle = '#2c3d46'; for (let k = 1; k < 10; k++) ctx.fillRect(x + Math.round(w * k / 10), y + h - 1.5, 0.6, 1.5); }
-  };
+  const barra = barraCaja;   // (4/12: render/pulsoRas.js, la misma del juego)
+
   // las flechas entre pasos
   ctx.globalAlpha = a; ctx.font = 'bold 7px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#5d6a71';
   ctx.fillText('►', xs[1] - GAP / 2, yB); ctx.fillText('►', xs[2] - GAP / 2, yB);
@@ -438,36 +433,31 @@ export function drawDemoRasante({ t = 0, a = 1, y0 = 24, pad = true, foco = 0, a
   ctx.globalAlpha = alfa(2);
   barra(xs[1], yB - 4, CW, 8, RAS_AZUL, '#bfe2ff', 0, true);
   const late = 0.75 + 0.25 * Math.sin(t * 8);
-  ctx.fillStyle = RAS_AZUL; ctx.globalAlpha = alfa(2) * (enAzul ? 1 : late); ctx.fillRect(xs[1] + CW * sec0, yB - 4, CW * secW, 8);
-  ctx.fillStyle = '#bfe2ff'; ctx.fillRect(xs[1] + CW * sec0, yB - 4, CW * secW, 1);
+  ctx.globalAlpha = alfa(2) * (enAzul ? 1 : late); sectorAzul(xs[1], yB - 4, CW, 8, sec0, secW);
   ctx.globalAlpha = alfa(2);
-  {
-    const ax = xs[1] + Math.round(pos * (CW - 1)) + 0.5, col = enAzul ? P.accent : '#ffffff';
-    ctx.strokeStyle = '#081014'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(ax, yB - 7); ctx.lineTo(ax, yB + 6); ctx.stroke();
-    ctx.strokeStyle = col; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.moveTo(ax, yB - 7); ctx.lineTo(ax, yB + 6); ctx.stroke(); ctx.lineWidth = 1;
-    ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(ax - 3, yB - 10); ctx.lineTo(ax + 3, yB - 10); ctx.lineTo(ax, yB - 6); ctx.closePath(); ctx.fill();
-    ctx.beginPath(); ctx.arc(ax, yB + 6.5, 1.2, 0, Math.PI * 2); ctx.fill();
-  }
+  agujaToque(xs[1] + Math.round(pos * (CW - 1)) + 0.5, yB - 4, 8, enAzul ? P.accent : '#ffffff');
   // EL TOQUE (2/12, el autor: el boton del rasante deja de ser SUBIR): R1/RB en el mando, el 5 en el teclado — el glifo real
   // (`toque`, armado por game.js con la tabla de CONTROLES), que se ilumina con la aguja en el azul
   {
-    const sx = xs[1] + CW - 6, sy = yC + 4, h = 8;
-    if (toque) { const wg = glifos.medir(toque, h); glifos.dibujar(toque, sx - wg / 2, sy - h / 2, h, t, enAzul ? P.accent : '#8a969c'); }
-    ctx.textAlign = 'right'; ctx.font = 'bold 5px monospace'; ctx.fillStyle = enAzul ? P.accent : '#5d6a71';
-    ctx.fillText(T('demoRasAhora'), sx - 10, sy);
+    // (4/12, el autor: "¡AHORA! no hace falta, hay que iluminar el RB y ponerlo bien abajo de la zona azul clickeandose"):
+    // el boton cuelga centrado bajo el sector azul; con la aguja adentro se prende con un halo y se hunde un punto
+    const sx = xs[1] + CW * (sec0 + secW / 2), h = 8, sy = yB + 8.5 + h / 2 + (enAzul ? 1 : 0);
+    if (toque) {
+      const wg = glifos.medir(toque, h);
+      if (enAzul) {
+        const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, wg * 0.9);
+        g.addColorStop(0, 'rgba(255,190,90,0.55)'); g.addColorStop(1, 'rgba(255,190,90,0)');
+        ctx.fillStyle = g; ctx.fillRect(sx - wg, sy - wg, wg * 2, wg * 2);
+      }
+      glifos.dibujar(toque, sx - wg / 2, sy - h / 2, h, t, enAzul ? P.accent : '#8a969c');
+    }
   }
-  nota(2, T('demoRas2n'), '#c9d3d7');
+  nota(2, T('demoRas2n'), '#c9d3d7', 8);   // (4/12: abajo del boton que cuelga bajo el azul — el texto nuevo es mas largo y lo pisaba)
   // 3 · LA PALABRA: una letra por acierto
   titulo(3, T('demoRas3'), RAS_AZUL);
   ctx.globalAlpha = alfa(3);
-  const PAL = 'RASANTE', lw = CW / 7, nL = foco === 3 || !foco ? letras : 0;
-  ctx.font = 'bold 7px monospace'; ctx.textAlign = 'center';
-  for (let i = 0; i < 7; i++) {
-    const on = i < nL, bx = xs[2] + lw * i + 0.5;
-    ctx.fillStyle = on ? RAS_AZUL : '#111a1f'; ctx.fillRect(bx, yB - 5, lw - 1, 10);
-    ctx.strokeStyle = on ? '#bfe2ff' : SURCO; ctx.lineWidth = 0.6; ctx.strokeRect(bx + 0.3, yB - 4.7, lw - 1.6, 9.4); ctx.lineWidth = 1;
-    ctx.fillStyle = on ? '#07131c' : '#3d4d56'; ctx.fillText(PAL[i], bx + (lw - 1) / 2, yB + 0.5);
-  }
+  const PAL = 'RASANTE', nL = foco === 3 || !foco ? letras : 0;
+  casilleros(xs[2], yB - 5, CW, 10, PAL, nL);
   nota(3, nL >= 7 ? T('demoRas3ok') : T('demoRas3n'), nL >= 7 ? RAS_AZUL : '#c9d3d7');
   // ATRAS (29/11, el autor: "volver atras con B, para poder ver el paso anterior"): desde el paso 2, abajo a la derecha,
   // el boton que vuelve (`atras` = los glifos de render/glifos.js, ya armados por game.js) y la flecha hacia atras

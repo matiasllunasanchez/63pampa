@@ -185,6 +185,8 @@ const temasDe = carpeta => {
 };
 ipcMain.on('musica-original', e => { e.returnValue = temasDe('original'); });
 ipcMain.on('musica-soundtrack', e => { e.returnValue = temasDe('soundtrack'); });
+// (4/12) la musica de VIENTOS DEL ATLANTICO: lo que haya en music/chill (vacia, suena fiel_de_plata — systems/audio.js)
+ipcMain.on('musica-chill', e => { e.returnValue = temasDe('chill'); });
 
 // OPCIONES -> PANTALLA: la pagina pide completa (true) o ventana (false) — ver electron/preload.js
 ipcMain.on('pantalla-completa', (e, v) => {
