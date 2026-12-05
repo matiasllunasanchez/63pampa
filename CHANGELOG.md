@@ -16,6 +16,26 @@ anterior y se sube el número que corresponde:
 - **Y (menor):** contenido o funciones nuevas (modos, aviones, mecánicas, pantallas).
 - **Z (parche):** solo arreglos y ajustes, sin nada nuevo.
 
+## 0.14.0 — 05/12/2026
+
+- **El Exocet pilotable:** el Super Étendard lanza con el buque del pasillo ubicado y el jugador vuela el misil.
+  - Primero pasa la cinemática del Exocet (se saltea con ESC, ENTER o ESPACIO).
+  - Se maneja como el avión, con turbo y tonel simple; sin armas, piruetas complejas, concentración, Chancha, radar ni RASANTE. La nafta va en rojo y marca lo que falta hasta el buque.
+  - Hay que embocarle a una zona elegida al azar (PROA, PUENTE, MÁQUINAS o POPA): en la zona paga entero, en otra parte del casco la mitad. Si erra o lo bajan las defensas del buque, en el CICLO pierde lo que pagaba el hundido y en el libro de vuelo se pierde la misión.
+- **El choque:** el avión que choca ya no desaparece: se arrastra, pica y suelta pedazos que quedan en el mundo. Eyectarse mientras se arrastra (←+→, Q+E o L1+R1) suma puntos y se cuenta en la pantalla final.
+- **La cuenta 3-2-1** antes de arrancar vuelve en los modos de juego; en el tutorial, sin pitido.
+- **VIENTOS DEL ATLÁNTICO:** el selector PAZ / DESTREZA, los aros verdes de DESTREZA con su sonido y su ranking, el campo con postes, torres y caseríos sueltos, y la música chill.
+- **La fauna de Malvinas** en el pasillo y en LAS ISLAS (ballenas, orcas, delfines, toninas, pingüinos, lobos y elefantes marinos, ovejas y albatros), con su pestaña FAUNA en el álbum.
+- **El libro de vuelo:** las misiones pasan a llamarse ATAQUE AL INVENCIBLE y RESCATE AL BELGRANO; en el Invencible, el Skyhawk de escolta arranca en el aire.
+- **El tutorial:** los diálogos con el botón dibujado según mando o teclado, láminas del rasante y de la bomba con textos nuevos, y la Chancha de la etapa 3 trabada hasta que el tutorial la pide.
+- **Lo visual:**
+  - La explosión sin recortes y las tildes y la Ñ en los carteles.
+  - El buque de pasada tiene cuerpo de una sola pieza (antes se leían cuatro buques en fila).
+  - La pirueta sale como cartel sobre el piloto en vez del texto verde de abajo.
+- **El estante y el menú:** la flechita del estante más chica con el número blanco; el atajo del taller pasa a CONTROLES → ESCUADRILLA.
+- **Las islas:** el sobrevuelo arranca directo en el aire sobre la BAM MALVINAS.
+- La 0.13.1 no llegó a subirse: esta la reemplaza.
+
 ## 0.13.1 — 04/12/2026
 
 - **Carga máxima de 3** entre tanques y bombas: 3 tanques, 2 tanques + 1 bomba o 3 bombas. Antes podían salir 2 tanques y 3 bombas (en el pasillo con la carga base, o en POR LA PATRIA y CICLO con TANQUES y SOPORTE MÚLTIPLE).
