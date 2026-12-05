@@ -307,6 +307,7 @@ function pilonAVista() {
  *
  *  Uno por vez y dos por avion (AIM9.POR_HARRIER): "un misil, o maximo dos por Harrier". */
 function lanzarAim9() {
+  if (run.exoPil) return;   // (5/12, el autor: "al exocet no le disparaban sidewinders… los que estan atras no")
   // EN PATRULLA (dos o mas en la cola) no espera a que su primer misil se resuelva: con
   // AIM9.PATRULLA_GAP entre uno y otro alcanza, y es lo que junta varios en el aire a la vez
   const patrulla = fleet.length >= 2;
@@ -350,6 +351,7 @@ function lanzarAim9() {
 /** LA RAFAGA DEL HARRIER (pedido del autor 1/10): FIJA el punto donde estas ahora y lo marca. Los
  *  tiros salen despues (`stepRafaga`), todos a ese punto: no te siguen. Moverse en el aviso salva. */
 function armarRafaga() {
+  if (run.exoPil) return;   // (5/12: al Exocet no lo persigue nadie de atras)
   C.gunHecho = true;
   C.rafaga = { tx: plane.x, ty: plane.y, t: 0, n: 0 };
   beep(980, 0.06, 'square', 0.04);   // el clic del aviso: te fijo

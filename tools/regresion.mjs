@@ -1,0 +1,209 @@
+// LOS TESTS DE REGRESION (5/12/2026, el autor: "Me desespera volver a errores viejos… hagamos un coverage como la gente").
+//   npm run regresion
+//
+// QUE ES: el juego ENTERO corriendo en Node (tools/shim_dom.mjs le da un navegador de carton), con el reloj a mano
+// (`cuadros(n)`) y las teclas a mano (`tecla('keydown', 'KeyQ')`). Nada se pilotea: cada test pone al juego en el
+// estado que quiere con las sondas `window.__*` de game.js y mira lo que el juego hace. Corre en ~10 s.
+//
+// QUE CUIDA: las reglas de diseño que ya se rompieron alguna vez (memoria del proyecto y git log "otra vez / de vuelta"):
+//   · SIN NAFTA = CAE PLANEANDO, nunca explota (5/12)                         · ERRAR LA BOMBA NO ROMPE AL AVION (27/9)
+//   · DERRIBO POR CAUSA: misil revienta, bala/AA cae en llamas, choque se arrastra (12/10, 4/12)
+//   · LA EYECCION Q+E en el arrastre (5/12)                                    · LA FILA DEL TABLERO: brujula entre gas y cañon (27/11)
+//   · EL TUTORIAL: solo la etapa 4 mata (26/11), sin la cuenta 3-2-1 ni su beep (5/12); la cuenta SI en los modos
+// Un test nuevo por cada regla que se rompa de nuevo: el bug arreglado no vuelve.
+import './shim_dom.mjs';
+import { cuadros, tecla } from './shim_dom.mjs';
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+
+// (el juego avisa por consola lo que no encuentra en Node —el mundo de LAS ISLAS sin Worker, imagenes—: se calla)
+const errOrig = console.error, warnOrig = console.warn, logOrig = console.log;
+console.error = console.warn = console.log = () => {};
+await import('../src/game.js');
+const hud = await import('../src/render/hud.js');
+const { cfg } = await import('../src/core/state.js');
+const ARRANQUE = cfg.start;   // ('runway': `__ciclo` lo deja en 'air' y VIENTOS ya no tendria carrera)
+console.error = errOrig; console.warn = warnOrig; console.log = logOrig;
+
+const w = globalThis;
+const desp = () => JSON.parse(w.__despdbg());
+const estado = () => desp().st;
+const altura = () => JSON.parse(w.__exo()).y;
+/** Corre cuadros hasta que `f()` sea cierto (o `max` cuadros). Devuelve cuantos tardo, o -1. */
+function hasta(f, max = 3600, cada) {
+  for (let i = 0; i < max; i++) { if (f()) return i; if (cada && i % 20 === 0) cada(); cuadros(1); }
+  return -1;
+}
+const pulsar = c => { tecla('keydown', c); cuadros(2); tecla('keyup', c); };
+/** Arranca un modo suelto (POR LA PATRIA = 'survival', CICLO = 'cycle') y espera a que el avion este volando. */
+function volar(modo, avion = 'sky') {
+  w.__ciclo(avion, modo);
+  assert.notEqual(hasta(() => estado() === 'play'), -1, `${modo}: nunca llego a volar`);
+  cuadros(20);
+}
+/** El despegue JUGABLE (VIENTOS, el tutorial): el gas es W (+ SHIFT en SUAVE) y los dialogos se aceptan con ENTER. */
+/** VIENTOS DEL ATLANTICO (PAZ), desde la pista como lo arranca el jugador. */
+function vientos() {
+  cfg.start = ARRANQUE;
+  w.__rapido('vientos_paz');
+  assert.notEqual(despegarJugable(), -1, 'VIENTOS: nunca llego a volar');
+}
+function despegarJugable() {
+  assert.notEqual(hasta(() => estado() === 'takeoff', 600), -1, 'nunca llego a la cabecera');   // (el modo anterior sigue en 'play' un rato)
+  tecla('keydown', 'KeyW'); tecla('keydown', 'ShiftLeft');
+  const n = hasta(() => estado() === 'play', 3600, () => pulsar('Enter'));
+  tecla('keyup', 'KeyW'); tecla('keyup', 'ShiftLeft');
+  return n;
+}
+/** Abre una etapa del tutorial (0 = la etapa 1) y la deja volando. */
+function tutorial(k) {
+  cfg.start = ARRANQUE; w.__beeps0(); w.__tutorial(k, 0);
+  assert.notEqual(despegarJugable(), -1, `tutorial etapa ${k + 1}: nunca llego a volar`);
+}
+
+// ─── VIENTOS DEL ATLANTICO (va PRIMERO) ─────────────────────────────────────────────────────────────────────────
+// (va antes de cualquier `__ciclo`: el modo suelto deja `startCiclo` pendiente en game.js reset y la mision siguiente
+// arrancaria EN VUELO —ver el aviso del 5/12 en el informe—)
+test('VIENTOS DEL ATLANTICO: la cuenta 3-2-1, la fila del tablero y sin nafta cae planeando', () => {
+  w.__beeps0(); vientos();
+  assert.ok(desp().beeps >= 3, `VIENTOS sin cuenta (${desp().beeps} beeps)`);
+  cuadros(20); filaFija('VIENTOS');
+  caePlaneando('VIENTOS');
+});
+
+// ─── SIN NAFTA = CAE PLANEANDO ──────────────────────────────────────────────────────────────────────────────────
+// (memoria rasante-sin-nafta-cae, 5/12: "nafta 0 nunca explota; el avion cae planeando, en todos los modos")
+function caePlaneando(nombre) {
+  w.__alt(80); w.__fuelset(0); w.__derribolog(true);
+  const ys = [];
+  for (let i = 0; i < 6; i++) { cuadros(30); assert.equal(estado(), 'play', `${nombre}: sin nafta dejo de volar (${estado()})`); ys.push(altura()); }
+  for (let i = 1; i < ys.length; i++) assert.ok(ys[i] < ys[i - 1], `${nombre}: sin nafta no baja (${ys.join(' ')})`);
+  assert.ok(ys.at(-1) > 5, `${nombre}: cae a pique, no planea (${ys.join(' ')})`);
+  assert.deepEqual(w.__derribolog(true), [], `${nombre}: sin nafta revento`);
+  // …y SIN NAFTA EL GAS NO SUBE (JUEGO RAPIDO, 5/12): con W (y SHIFT) apretadas sigue cayendo
+  w.__alt(60); w.__fuelset(0); tecla('keydown', 'KeyW'); tecla('keydown', 'ShiftLeft');
+  const y0 = altura(); cuadros(60); const y1 = altura();
+  tecla('keyup', 'KeyW'); tecla('keyup', 'ShiftLeft');
+  assert.equal(estado(), 'play', `${nombre}: sin nafta y con gas dejo de volar`);
+  assert.ok(y1 < y0, `${nombre}: sin nafta, apretando el gas subio (${y0} → ${y1})`);
+}
+test('sin nafta: POR LA PATRIA cae planeando, no explota', () => { volar('survival'); caePlaneando('PATRIA'); });
+test('sin nafta: CICLO cae planeando, no explota', () => { volar('cycle'); caePlaneando('CICLO'); });
+
+// ─── DERRIBO POR CAUSA ──────────────────────────────────────────────────────────────────────────────────────────
+// (data/derrotas.js tipoDerribo + game.js onDeath: el misil revienta, la bala y el antiaereo prenden fuego, el choque
+// se arrastra; fuera de la campaña el misil y la bala caen "al azar" con `derribar`, pero del TIPO de su causa)
+const POR_CAUSA = [
+  ['death_sidewinder', 'derribo:misil'], ['death_seadart', 'derribo:misil'], ['death_missile', 'derribo:misil'],
+  ['death_aa', 'derribo:bala'], ['death_gunfire', 'derribo:bala'], ['death_caza', 'derribo:bala'],
+  ['death_mast', 'arrastre'], ['death_sea', 'arrastre'],
+];
+for (const modo of ['survival', 'cycle']) for (const vidas of [1, 3]) {
+  test(`derribo por causa (${modo}, ${vidas === 1 ? 'el ultimo avion' : 'con relevo'})`, () => {
+    for (const [causa, esperado] of POR_CAUSA) {
+      volar(modo); w.__alt(40); w.__vidas(vidas); w.__derribolog(true);
+      w.__morir(causa); cuadros(3);
+      assert.deepEqual(w.__derribolog(true), [esperado], `${causa} tenia que ser ${esperado}`);
+    }
+  });
+}
+
+// ─── ERRAR LA BOMBA NO ES UN DERRIBO ────────────────────────────────────────────────────────────────────────────
+// (memoria rasante-errar-no-es-derribo: pasa el siguiente de la fila o se pierde la mision; nunca se rompe el avion)
+for (const vidas of [1, 3]) {
+  test(`errar la bomba no rompe al avion (${vidas === 1 ? 'el ultimo: se pierde la mision' : 'pasa el siguiente'})`, () => {
+    for (const causa of ['death_fallo_blanco', 'death_suelta']) {
+      volar('survival'); w.__alt(40); w.__vidas(vidas); w.__derribolog(true);
+      const st = w.__morir(causa); cuadros(3);
+      assert.equal(st, vidas === 1 ? 'dead' : 'relevo', causa);
+      assert.deepEqual(w.__derribolog(true), [], `${causa}: el avion que erro se rompio`);
+      if (vidas > 1) assert.equal(JSON.parse(w.__relevodbg()).perdido, false, `${causa}: el que erro quedo perdido`);
+    }
+  });
+}
+
+// ─── LA EYECCION EN EL ARRASTRE ─────────────────────────────────────────────────────────────────────────────────
+// (memoria rasante-derribo-por-causa: Q+E / L1+R1 sostenidas en la caida; suma puntos y sale el paracaidas)
+test('eyeccion Q+E mientras el avion se arrastra', () => {
+  volar('survival'); w.__vidas(3);
+  w.__morir('death_mast');
+  tecla('keydown', 'KeyQ'); tecla('keydown', 'KeyE'); cuadros(60);
+  tecla('keyup', 'KeyQ'); tecla('keyup', 'KeyE');
+  const e = JSON.parse(w.__eyecArr());
+  assert.equal(e.eyecto, true, 'Q+E no eyecto'); assert.equal(e.n, 1); assert.ok(e.pts > 0);
+});
+test('una sola tecla (Q) no eyecta', () => {
+  volar('survival'); w.__vidas(3);
+  const antes = JSON.parse(w.__eyecArr()).n;
+  w.__morir('death_mast');
+  tecla('keydown', 'KeyQ'); cuadros(60); tecla('keyup', 'KeyQ');
+  assert.equal(JSON.parse(w.__eyecArr()).eyecto, false); assert.equal(JSON.parse(w.__eyecArr()).n, antes);
+});
+
+// ─── LA FILA DEL TABLERO ────────────────────────────────────────────────────────────────────────────────────────
+// (memoria rasante-ui-fija: misma fila en todos los aviones y modos; la brujula entre el gas y el cañon)
+// Cada reloj tiene SU lugar (hud.js zonaHud): el que no aplica al avion —el cañon del Neptune, el estante del
+// helicoptero— deja el hueco, pero nadie se corre. El gas y la brujula estan siempre.
+function filaFija(nombre) {
+  const z = id => hud.zonaHud(id);
+  const gas = z('gas'), canon = z('canon'), paso = z('horizonte').x - z('vel').x, brujula = gas.x + paso;
+  assert.equal(canon.x, gas.x + 2 * paso, 'el cañon ya no esta dos lugares despues del gas');
+  const lugares = new Set([...['salud', 'nafta', 'mach', 'vel', 'horizonte', 'alt', 'gas', 'canon', 'rack'].map(id => z(id).x), brujula]);
+  const fila = JSON.parse(w.__placasHud()).filter(p => p.y === gas.y).map(p => p.x);
+  assert.ok(fila.includes(gas.x), `${nombre}: falta el GAS en la fila`);
+  assert.ok(fila.includes(brujula), `${nombre}: falta la BRUJULA entre el gas y el cañon`);
+  for (const x of fila) assert.ok(lugares.has(x), `${nombre}: un reloj fuera de su lugar en x=${x} (${fila.join(',')})`);
+}
+test('la fila del tablero: todos los aviones en POR LA PATRIA', () => {
+  const vistos = new Set();
+  for (let i = 0; ; i++) {
+    const key = w.__avion(i); if (vistos.has(key)) break; vistos.add(key);
+    w.__patria(); cuadros(5);
+    assert.equal(estado(), 'play', 'PATRIA ' + key + ' no arranco');
+    filaFija('PATRIA ' + key);
+  }
+  assert.ok(vistos.size >= 20, `solo ${vistos.size} aviones`);
+});
+test('la fila del tablero: CICLO y el tutorial', () => {
+  volar('cycle'); filaFija('CICLO');
+  tutorial(1); cuadros(5); filaFija('TUTORIAL 2');
+});
+
+// ─── EL TUTORIAL ────────────────────────────────────────────────────────────────────────────────────────────────
+// (memoria rasante-tutorial-corto: "solo la etapa 4 mata"; 5/12: la cuenta 3-2-1 en los modos, en el tutorial no)
+for (const k of [0, 1, 2]) {
+  test(`tutorial etapa ${k + 1}: sin cuenta 3-2-1 y no se muere`, () => {
+    tutorial(k);
+    assert.equal(desp().beeps, 0, 'sono la cuenta del despegue en el tutorial');
+    for (const causa of ['death_sidewinder', 'death_aa', 'death_sea', 'death_mast', 'death_buque']) {
+      w.__morir(causa); cuadros(3);
+      assert.equal(estado(), 'play', `${causa} mato en la etapa ${k + 1}`);
+    }
+  });
+}
+test('tutorial etapa 4 (LAS ISLAS): ahi si se muere', () => {
+  w.__tutorial(3, 0); hasta(() => estado() === 'play', 600); cuadros(10);
+  w.__morir('death_sidewinder'); cuadros(3);
+  assert.equal(estado(), 'dead');
+});
+test('la cuenta 3-2-1 SI suena en POR LA PATRIA', () => {
+  w.__beeps0(); volar('survival');
+  assert.ok(desp().beeps >= 3, `PATRIA sin cuenta (${desp().beeps} beeps)`);
+});
+
+// ─── DE UN MODO A OTRO ──────────────────────────────────────────────────────────────────────────────────────────
+// (5/12, JUEGO RAPIDO: el `startCiclo` pendiente de POR LA PATRIA se colaba en la mision siguiente y VIENTOS arrancaba
+// EN VUELO a 9 m, sin carrera, y se clavaba en el mar. La mision manda su propio arranque: VIENTOS sale de la pista)
+test('VIENTOS despues de POR LA PATRIA (OPCIONES: EN VUELO) sale de la pista', () => {
+  // (inmortal mientras tanto: si el de PATRIA cae al azar antes del cambio, el 'dead' no es de VIENTOS — 5/12)
+  w.__trailerInmortal = true;
+  try {
+    volar('survival');   // (`__ciclo` deja OPCIONES en EN VUELO, como un jugador que lo eligio)
+    w.__rapido('vientos_paz');
+    assert.notEqual(hasta(() => estado() !== 'play', 120), -1, 'VIENTOS no arranco');
+  } finally { w.__trailerInmortal = false; }
+  assert.equal(estado(), 'takeoff', 'VIENTOS arranco en vuelo, sin la carrera');
+  assert.ok(altura() < 2, `VIENTOS no esta en la pista (y=${altura()})`);
+  assert.notEqual(despegarJugable(), -1, 'VIENTOS no despego');
+  volar('survival');   // …y POR LA PATRIA sigue arrancando despues
+});

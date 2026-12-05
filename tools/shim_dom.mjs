@@ -1,0 +1,53 @@
+// UN NAVEGADOR DE CARTON para Node (5/12/2026): lo minimo para que los sistemas del juego (systems/flight.js,
+// collision.js, core/fx.js…) se puedan IMPORTAR y correr en los tests de regresion (tools/regresion.mjs) sin Electron.
+// Todo lo que dibuja o suena cae en un objeto que acepta cualquier llamada y no hace nada: lo que se prueba es la
+// logica del juego (la fisica, las reglas), no el dibujo. Se importa ANTES que cualquier modulo de src/.
+const nada = () => mudo;
+const mudo = new Proxy(function () {}, {
+  get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : k === 'then' ? undefined : k === 'length' ? 0 : mudo),
+  set: () => true, apply: () => mudo, construct: () => mudo,
+});
+const lienzo = () => ({ width: 480, height: 270, style: {}, getContext: () => mudo, addEventListener() {}, removeEventListener() {},
+  getBoundingClientRect: () => ({ left: 0, top: 0, width: 480, height: 270 }), toDataURL: () => '', classList: { add() {}, remove() {}, toggle() {}, contains: () => false } });
+const elemento = () => Object.assign(lienzo(), { appendChild() {}, setAttribute() {}, querySelector: () => null, play: () => Promise.resolve(), pause() {}, load() {} });
+const g = globalThis;
+g.window = g;
+g.document = { createElement: elemento, getElementById: elemento, querySelector: () => null, querySelectorAll: () => [],
+  addEventListener() {}, removeEventListener() {}, body: elemento(), documentElement: elemento(), fonts: { load: () => Promise.resolve(), ready: Promise.resolve() }, hidden: false };
+g.Image = class { constructor() { this.complete = false; this.naturalWidth = 0; } set src(v) { this._src = v; } get src() { return this._src; } addEventListener() {} decode() { return Promise.resolve(); } };
+g.Audio = class { constructor(s) { this.src = s || ''; this.currentTime = 0; this.volume = 1; this.paused = true; } play() { return Promise.resolve(); } pause() {} load() {} addEventListener() {} };
+g.AudioContext = g.webkitAudioContext = function () { return mudo; };
+g.localStorage = { _: {}, getItem(k) { return this._[k] ?? null; }, setItem(k, v) { this._[k] = String(v); }, removeItem(k) { delete this._[k]; } };
+if (!g.navigator || !g.navigator.getGamepads) { try { Object.defineProperty(g, 'navigator', { value: { getGamepads: () => [], userAgent: 'node', vibrate() {} }, configurable: true }); } catch (e) { } }
+// EL RELOJ: requestAnimationFrame no corre solo — el test avanza los cuadros a mano (`cuadros(n)`), con su tiempo
+let reloj = 0, pendientes = [];
+g.requestAnimationFrame = cb => { pendientes.push(cb); return pendientes.length; }; g.cancelAnimationFrame = () => {};
+g.performance = g.performance || {}; const ahoraReal = performance.now.bind(performance);
+Object.defineProperty(g.performance, 'now', { value: () => reloj, configurable: true, writable: true });
+/** Avanza `n` cuadros de `dt` segundos (1/60 por defecto): corre lo que el juego pidio con requestAnimationFrame. */
+export function cuadros(n, dt = 1 / 60) {
+  for (let i = 0; i < n; i++) { reloj += dt * 1000; const cbs = pendientes; pendientes = []; for (const cb of cbs) cb(reloj); }
+}
+export const relojMs = () => reloj; void ahoraReal;
+g.matchMedia = () => ({ matches: false, addEventListener() {} });
+// LOS OYENTES de window/document se guardan para que el test pueda tocar teclas (`tecla('keydown', 'KeyQ')`)
+const oyentes = {};
+const escuchar = (t, f) => { (oyentes[t] = oyentes[t] || []).push(f); };
+const olvidar = (t, f) => { oyentes[t] = (oyentes[t] || []).filter(x => x !== f); };
+g.addEventListener = escuchar; g.removeEventListener = olvidar;
+g.document.addEventListener = escuchar; g.document.removeEventListener = olvidar;
+/** Dispara un evento de teclado (`keydown`/`keyup`) con su `code` a todos los oyentes del juego. */
+export function tecla(tipo, code, extra = {}) {
+  const e = { type: tipo, code, key: extra.key || code.replace(/^Key/, '').toLowerCase(), repeat: false,
+    shiftKey: false, ctrlKey: false, altKey: false, metaKey: false, getModifierState: () => false,
+    preventDefault() {}, stopPropagation() {}, stopImmediatePropagation() {}, ...extra };
+  for (const f of [...(oyentes[tipo] || [])]) f(e);
+}
+g.OffscreenCanvas = class { constructor(w, h) { Object.assign(this, lienzo(), { width: w, height: h }); } };
+g.HTMLCanvasElement = class {}; g.Path2D = class { moveTo() {} lineTo() {} closePath() {} arc() {} rect() {} };
+g.FontFace = class { load() { return Promise.resolve(this); } };
+g.devicePixelRatio = 1;
+g.location = { search: '', hash: '', href: 'file:///rasante/src/index.html', pathname: '/rasante/src/index.html', protocol: 'file:' };
+g.setTimeout = g.setTimeout; g.screen = { width: 1920, height: 1080 };
+g.getComputedStyle = () => mudo;
+export const SHIM = true;

@@ -1,0 +1,12 @@
+#!/bin/sh
+# EL PORTERO DE LOS COMMITS (5/12/2026, el autor: "Me desespera volver a errores viejos"): antes de cada commit que toque
+# src/ corre los tests de regresion (tools/regresion.mjs, ~25 s, el juego entero en Node). Si uno falla, no hay commit.
+# Instalado con `git config core.hooksPath tools/hooks` (npm run hooks). Saltearlo a sabiendas: git commit --no-verify
+if ! git diff --cached --name-only | grep -qE '^(src/|tools/regresion\.mjs|tools/shim_dom\.mjs)'; then exit 0; fi
+echo "pre-commit: npm run regresion…"
+if ! npm run --silent regresion > /tmp/rasante_regresion.log 2>&1; then
+  grep -E '^✖|AssertionError' /tmp/rasante_regresion.log | head -20
+  echo "pre-commit: FALLO la regresion — commit frenado (log: /tmp/rasante_regresion.log)"
+  exit 1
+fi
+echo "pre-commit: regresion OK"
