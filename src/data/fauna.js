@@ -41,4 +41,19 @@ export const FAUNA = {
   CARRIL: 26, RELLENO_X: [10, 90],
   // EL RELLENO NADANDO: cuantos en el grupo, y a que velocidad cruzan (m/s de costado)
   NADAN_N: [1, 3], NADA_V: [1.5, 4],
+  // MAS LEJOS (5/12, el autor: "los animales aparecen demasiado cerca, deben aparecer mas lejos para poder verse… solo
+  // llego a ver el agua"): todo nace a LEJOS x SPAWN_Z (eran 0,85-1) — se los ve venir unos segundos. Las frecuencias
+  // (CADA) no cambian: es la misma fauna, antes en pantalla
+  LEJOS: [1.6, 2.0],
+  // EL SOPLO de la ballena nadando: el chorro blanco que se ve de lejos antes que el lomo. Cada CADA s (al azar por
+  // ballena), dura DUR s, ALTO m de alto y ANCHO m de ancho arriba; MIN_PX = alto minimo en pantalla (de lejos no se pierde)
+  SOPLO: { CADA: [3.5, 6], DUR: 2.2, ALTO: 7, ANCHO: 2.2, MIN_PX: 4 },
+  // EL LUCIMIENTO DEL RELLENO: la ballena (y la orca) que cruza de costado salta o muestra la cola UNA vez, con la
+  // CUMBRE a MUESTRA m (al azar en el rango; arranca antes segun la velocidad): lejos, de frente, donde se aprecia.
+  // Es relleno: NO choca
+  MUESTRA: [160, 320],
+  // LO LEJANO SE LEE (5/12): a 600-700 km/h todo queda pegado al horizonte hasta el ultimo medio segundo, y una ballena
+  // a 300 m son cuatro pixeles. El dibujo de la fauna crece hasta x MAX con la distancia (de DESDE m a HASTA m); de
+  // cerca, donde se choca, es el tamaño de verdad. Solo el dibujo: las cajas de choque no cambian
+  LEJOS_LEE: { DESDE: 50, HASTA: 320, MAX: 2.2 },
 };

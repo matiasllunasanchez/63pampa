@@ -9,6 +9,7 @@ import { proj } from '../core/fx.js';
 import { run } from '../core/run.js';
 import { P } from '../data/palette.js';
 import * as enemyArt from './enemies.js';
+import { FAUNA } from '../data/fauna.js';
 
 const GRANDE = { ballena: 1, orca: 1 };
 const MEDIO = { ballena: 3.5, orca: 2.2, delfin: 1.1, tonina: 1.1 };
@@ -52,19 +53,28 @@ function cuadroAire(o) {
   return a < -0.6 ? (o.vx > 0 ? 9 : 10) : 8;
 }
 
+/** LO LEJANO SE LEE (5/12, data/fauna.js LEJOS_LEE): cuanto se agranda el dibujo a esta distancia (1 de cerca). */
+function lee(z) {
+  const L = FAUNA.LEJOS_LEE, u = Math.max(0, Math.min(1, (z - L.DESDE) / (L.HASTA - L.DESDE)));
+  return 1 + (L.MAX - 1) * u * (2 - u);
+}
+
 export function dibujarFauna(o) {
   if (!enemyArt.ready(o.sp)) return;
+  const g = lee(o.z);
   if (o.modo === 'tierra') {
     const s = proj(o.x, o.y, o.z);
-    enemyArt.drawFrame(ctx, o.sp, cuadroTierra(o), o.fila, s.x, { bottomY: s.y }, s.k, o.flip, false);
+    enemyArt.drawFrame(ctx, o.sp, cuadroTierra(o), o.fila, s.x, { bottomY: s.y }, s.k * g, o.flip, false);
     return;
   }
   if (o.modo === 'vuela') {
     const s = proj(o.x, o.y, o.z);
-    enemyArt.drawFrame(ctx, o.sp, cuadroAire(o), o.fila, s.x, { centerY: s.y }, s.k, o.vx > 0.2, false);
+    enemyArt.drawFrame(ctx, o.sp, cuadroAire(o), o.fila, s.x, { centerY: s.y }, s.k * g, o.vx > 0.2, false);
     return;
   }
-  const s = proj(o.x, o.y, o.z), agua = proj(o.x, 0, o.z).y, k = s.k;
+  // (el agua queda donde esta; el cuerpo, agrandado, se mide desde ella)
+  const agua = proj(o.x, 0, o.z).y, k = proj(o.x, o.y, o.z).k * g, s = { x: proj(o.x, o.y, o.z).x, y: agua - o.y * k, k };
+  if (o.sp === 'ballena' && (o.modo === 'nada' || o.t0 == null)) soplo(o, s.x, agua, k);
   // nada asoma: no hay que dibujar (el centro tan hondo que ni la punta pasa el agua)
   if (o.y + (MEDIO[o.sp] || 1) < -0.05) return;
   ctx.save();
@@ -76,4 +86,32 @@ export function dibujarFauna(o) {
   ctx.globalAlpha = 0.55;
   px(s.x - ancho / 2, agua - Math.max(1, 0.25 * k), ancho, Math.max(1, 0.35 * k), P.foam);
   ctx.globalAlpha = 1;
+}
+
+/** EL SOPLO (5/12, data/fauna.js SOPLO): la ballena que nada larga cada tanto un chorro blanco — sube de golpe, se abre
+ *  arriba en una nube y el viento lo deshace. Es lo que se ve de lejos, antes que el lomo: por eso tiene un alto minimo
+ *  en pantalla. El ritmo sale de la ballena misma (`cic`, `ph`), sin sorteos. */
+function soplo(o, x, agua, k) {
+  const S = FAUNA.SOPLO, per = S.CADA[0] + (S.CADA[1] - S.CADA[0]) * Math.min(1, Math.max(0, (o.cic - 0.85) / 0.35));
+  const t = ((run.t + o.ph * 3.1) % per + per) % per;
+  if (t > S.DUR) return;
+  const u = t / S.DUR, sube = 1 - Math.pow(1 - Math.min(1, u / 0.22), 3), apaga = u < 0.5 ? 1 : 1 - (u - 0.5) / 0.5;
+  const H = Math.max(S.MIN_PX, S.ALTO * k) * sube, R = Math.max(1.5, S.ANCHO * k * (0.6 + 0.8 * u));
+  const vx = x + (o.vx > 0.2 ? 1 : -1) * 0.9 * k;            // el espiraculo, un poco adelante del centro
+  const deriva = u * u * 0.8 * R;                            // el viento lo lleva para atras
+  ctx.save();
+  for (let i = 0; i < 4; i++) {                              // la nube de arriba: tres o cuatro bocanadas que se abren
+    const f = 0.55 + i * 0.15, cx = vx + deriva * f + (i % 2 ? -0.35 : 0.35) * R, cy = agua - H * f;
+    const r = R * (0.55 + 0.25 * i / 3) * (0.5 + 0.5 * sube), g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+    g.addColorStop(0, 'rgba(240,246,245,' + (0.75 * apaga).toFixed(3) + ')'); g.addColorStop(1, 'rgba(240,246,245,0)');
+    ctx.fillStyle = g; ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+  }
+  // el chorro: una columna finita que se abre en V hacia arriba
+  ctx.globalAlpha = 0.8 * apaga * (u < 0.6 ? 1 : 1 - (u - 0.6) / 0.4);
+  const n = Math.max(2, Math.round(H));
+  for (let j = 0; j < n; j++) {
+    const v = j / n, w = Math.max(1, (0.15 + 0.5 * v) * R);
+    px(vx + deriva * v - w / 2, agua - j - 1, w, 1, v > 0.7 ? '#e8f1ef' : '#f6fbfa');
+  }
+  ctx.restore();
 }

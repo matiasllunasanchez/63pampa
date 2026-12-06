@@ -112,7 +112,7 @@ function orilla(z, lado) {
 }
 
 function sembrar(k) {
-  const z = SPAWN_Z * rr(0.85, 1);
+  const z = SPAWN_Z * rr(FAUNA.LEJOS[0], FAUNA.LEJOS[1]);   // (5/12: mas lejos, que se los vea venir — data/fauna.js LEJOS)
   if (k === 'costa') {
     // LA ORILLA: una colonia de pinguinos, unos lobos marinos o unos elefantes, en la tierra pegada al agua
     const l0 = Math.random() < 0.5 ? -1 : 1, o = orilla(z, l0) || orilla(z, -l0);
@@ -151,7 +151,9 @@ function sembrar(k) {
     if (!alMar(x0, z)) return;
     const n = Math.round(rr(FAUNA.NADAN_N[0], FAUNA.NADAN_N[1] + (chico(sp) ? 2 : 0)));
     const vx = -lado * rr(FAUNA.NADA_V[0], FAUNA.NADA_V[1]) * (chico(sp) ? 2 : 1);
-    for (let i = 0; i < n; i++) nuevo(sp, 'nada', x0 + rr(-6, 6) * i, z + rr(-10, 10) * i, { vx });
+    // (5/12) la ballena y la orca de relleno se lucen una vez, lejos: saltan o muestran la cola (no chocan, `relleno`)
+    const luce = () => (grande(sp) ? { muestra: rr(FAUNA.MUESTRA[0], FAUNA.MUESTRA[1]), luce: sp === 'ballena' && Math.random() < 0.45 ? 'cola' : 'salta' } : {});
+    for (let i = 0; i < n; i++) nuevo(sp, 'nada', x0 + rr(-6, 6) * i, z + rr(-10, 10) * i, { vx, ...luce() });
     return;
   }
   const x = Math.max(-FLY_X, Math.min(FLY_X, plane.x + rr(-FAUNA.CARRIL, FAUNA.CARRIL)));
@@ -217,6 +219,10 @@ export function step(dt, siembra, PZ) {
       }
       continue;
     }
+    // EL LUCIMIENTO (5/12): el relleno que llega a su cumbre a `muestra` m salta o levanta la cola, sin chocar
+    if (o.modo === 'nada' && o.muestra && o.z - PZ < o.muestra + run.spd * cuerpo(o.sp, o.luce).DUR * 0.5) {
+      o.modo = o.luce; o.relleno = true; o.muestra = 0; o.D = cuerpo(o.sp, o.modo).DUR; o.t0 = run.t; o.vx *= 0.3;
+    }
     if (o.modo === 'nada' || o.t0 == null) {
       // NADANDO: la ballena muestra el lomo meciendose; el delfin asoma en arcos
       if (grande(o.sp)) o.y = -B.MEDIO * 0.62 + Math.sin(run.t * 0.9 + o.ph) * 0.15;
@@ -237,7 +243,7 @@ export function step(dt, siembra, PZ) {
     const arriba = o.y + (grande(o.sp) && o.modo === 'salta' && u > 0.6 ? B.MEDIO * 0.5 : B.MEDIO);
     const abajo = Math.max(0, o.y - B.MEDIO);
     o.h = Math.max(0, arriba);
-    if (o.golpeo || arriba <= 0.3 || res) continue;
+    if (o.relleno || o.golpeo || arriba <= 0.3 || res) continue;
     if (Math.abs(o.z - PZ) < B.HONDO && Math.abs(o.x - plane.x) < ancho + pw && plane.y < arriba && plane.y + 1 > abajo) {
       o.golpeo = true;
       if (grande(o.sp)) { sfxOne('exXsmall'); res = { death: o.sp === 'orca' ? 'death_orca' : 'death_ballena' }; }
