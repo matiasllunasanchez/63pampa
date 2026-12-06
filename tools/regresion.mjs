@@ -930,3 +930,44 @@ test('la vida de las cosas: oculta hasta el golpe, 2 s y se funde', async () => 
   assert.equal(alfaVida(10, 10 + VIDA_VE + VIDA_FUNDE + 0.01), 0, 'sigue despues de fundirse');
   assert.equal(alfaVida(10, 5), 0, 'un golpe de otro run (reloj en cero) la muestra');
 });
+
+test('lo del agua no queda en tierra: olas y fauna de mar miran el suelo DONDE ESTAN (mar → tierra adelante)', async () => {
+  const { setGeografia, esTierraEn } = await import('../src/core/geografia.js');
+  const { obstacles } = await import('../src/core/world.js');
+  const { run } = await import('../src/core/run.js');
+  const { SPAWN_Z } = await import('../src/data/tuning.js');
+  volar('survival');
+  w.__trailerInmortal = true;   // (en la tormenta las olas lo bajarian, y muerto no corre ni la fauna)
+  w.__czalto(30);               // (y alto: sobre la tierra, a ras, el choque con el suelo corta el cuadro antes de la fauna)
+  w.__seaclima('storm'); cfg.mar = 'variado';
+  // el avion sobre el mar; la tierra empieza 110 m adelante (la orilla se come unos metros) y sigue hasta mas alla de todo lo que se ve
+  const arma = () => { const obj = run.dist + 200000; setGeografia([{ hasta: (run.dist + 110) / obj, suelo: 'mar' }, { hasta: 1, suelo: 'tierra' }], obj, obj); };
+  arma();
+  assert.ok(!esTierraEn(0, run.dist + 20) && esTierraEn(0, run.dist + 400), 'la geografia de la prueba no quedo armada');
+  // una ola ya viva DETRAS de la orilla (sobre tierra) se va; una en el agua sigue
+  obstacles.length = 0;
+  w.__ola('marejada'); const enTierra = obstacles[obstacles.length - 1]; enTierra.z = 300;
+  w.__ola('marejada'); const enAgua = obstacles[obstacles.length - 1]; enAgua.z = 60;
+  cuadros(2);
+  assert.ok(!obstacles.includes(enTierra), 'la ola sobre tierra sigue viva');
+  assert.ok(obstacles.includes(enAgua), 'la ola del agua se fue sin tocar tierra');
+  // y en el vuelo, nunca una ola sobre tierra (las de lejos nacen mas alla de SPAWN_Z: alla ya es tierra)
+  let mal = null;
+  for (let i = 0; i < 1500 && !mal; i++) {
+    if (i % 120 === 0) arma();   // (la tierra siempre 110 m adelante: el avion no la alcanza)
+    cuadros(1);
+    const o = obstacles.find(q => q.type === 'ola' && q.z > 2 && esTierraEn(q.x || 0, run.dist + q.z));
+    if (o) mal = `${o.kind} a z ${Math.round(o.z)}`;
+  }
+  assert.equal(mal, null, 'una ola sobre tierra: ' + mal);
+  // la fauna de mar: un grupo de delfines puesto sobre tierra se va; en el agua se queda
+  const mar = () => JSON.parse(w.__fauna()).b.filter(b => b[1] !== 'tierra' && b[1] !== 'vuela').length;
+  arma();
+  assert.ok(esTierraEn(0, run.dist + SPAWN_Z * 0.6 - 2), 'la prueba supone delfines detras de la orilla');
+  w.__fauna('delfines'); cuadros(2);   // (los pone a SPAWN_Z*0,6: sobre la tierra)
+  assert.equal(mar(), 0, 'quedaron delfines sobre tierra');
+  setGeografia(null, 0, 0); w.__fauna('delfines'); cuadros(2);
+  assert.ok(mar() > 0, 'sin tierra los delfines no aparecieron (la prueba no prueba nada)');
+  assert.equal(estado(), 'play', 'el avion no siguio volando: la prueba no corrio entera');
+  w.__trailerInmortal = false; w.__czalto(null); cfg.mar = undefined;
+});

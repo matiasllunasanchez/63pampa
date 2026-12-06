@@ -165,6 +165,8 @@ let censo = { n: 0, tipos: {} };
 function olaOk(zNace = SPAWN_Z) {
   if (inBank()) return false;
   let n = 0;
+  // (6/12) y nunca sobre tierra, mirando DONDE NACE: la de lejos nace mas alla de SPAWN_Z, y spawn() solo pregunta ahi
+  if (esTierraEn(0, run.dist + zNace)) return false;
   for (const o of obstacles) {
     if (o.type !== 'ola') continue;
     // (MAS OLAS, 2/10: hasta OLA_MAS.VIVAS y mas pegadas — ver OLA_MAS en data/tuning.js)

@@ -251,6 +251,10 @@ export function step(dt, siembra, PZ) {
     }
   }
   return res;
+    // LO DEL AGUA, SOLO EN EL AGUA (6/12, el autor: "a veces hay olas y fauna de agua en tierra OJOOO"): el grupo se reparte
+    // y nada de costado desde donde se lo sembro, asi que se mira el suelo debajo de CADA UNO, cada cuadro; el que quedo sobre
+    // tierra se va (no salta ni salpica ahi)
+    if (o.modo !== 'tierra' && o.modo !== 'vuela' && !alMar(o.x, o.z)) { bichos.splice(i, 1); continue; }
 }
 
 // SONDA: `__fauna('salto'|'cola'|'delfines'|'toninas'|'orcas'|'nadan'|'costa'|'ovejas'|'albatros')` siembra uno ya; sin argumento, lo que hay

@@ -150,6 +150,10 @@ export function collisionSystem(dt) {
       const G = OLA_GIGANTE, u = Math.max(0, Math.min(1, (G.Z_NACE - o.z) / (G.Z_NACE - G.Z_LLENA)));
       o.z -= run.spd * (G.VEL[0] + (G.VEL[1] - G.VEL[0]) * u * u) * dt;
     } else o.z -= (run.spd + (o.type === 'jet' ? 45 : o.type === 'ola' ? OLA_SPD : 0)) * dt;
+    // LA OLA NO SE METE EN TIERRA (6/12, el autor: "a veces hay olas y fauna de agua en tierra OJOOO… cuando ESTOY ENTRANDO en
+    // la zona de tierra pero mi avion esta sobre el agua"): rueda hacia vos mas rapido que el mundo, asi que la que nacio en el
+    // agua llega a la tierra que hay entre ella y el avion. Ahi rompe y se acaba (el suelo, donde esta ELLA, no el avion)
+    if (o.type === 'ola' && esTierraEn(o.x || 0, run.dist + o.z)) { o.z = -99; o.done = true; continue; }
     // ESCOMBRO EN VUELO (PLAN_DESTRUCCION D0): el pedazo ademas de retroceder con el mundo lleva
     // SU inercia — el `vz` es velocidad RELATIVA al mundo, por eso se suma encima del scroll. Es
     // lo que hace que lo que reventaste salga disparado hacia adelante en vez de quedarse clavado.
