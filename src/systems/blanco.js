@@ -693,7 +693,9 @@ export function step(dt) {
   const cerca = puede && !blanco.enDist && (pRef === 'larga' || pRef === 'dormida');
   // (con el buque ya hundido no hay pasada que perder: la mision ya esta cumplida, y este avion solo
   // suma si le pega)
-  if (blanco.tuvoVentana && cerca && blanco.centroN > 0 && !blanco.cumplido) {
+  // (…salvo en la pasada tras el Exocet: la mision ya la gano el misil, y no soltar no es errar — 6/12, el autor: "si pega la
+  // bomba o no, no pasa nada"; el 'errado' traia al de atras a encarar de nuevo, rebobinando hasta el buque en llamas)
+  if (blanco.tuvoVentana && cerca && blanco.centroN > 0 && !blanco.cumplido && !blanco.trasExocet) {
     blanco.perdidaT = 0;
     seña('errado');   // el momento perdido tambien es un ¡LE ERRASTE!
     pasadaLimpia();   // (CICLO: no soltar y pasar tambien es esquivarlo)

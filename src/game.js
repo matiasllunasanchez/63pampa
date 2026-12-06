@@ -3401,6 +3401,10 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       const jefe = libro && libro.tut ? 'TERO' : 'ESTEBAN';
       return { roster: Array.from({ length: n }, (_, i) => i === 0 ? jefe : pool[(i - 1) % pool.length]), chapas: orden };
     }
+    /** LAS VIDAS QUE SE PUEDEN VOLAR (6/12, el autor, EL INVINCIBLE con el A-4C: "DEBE QUEDAR 1 SOLO mas el jugador con vida
+     *  como sucedio en la vida real. Asi que uno nunca es jugable ni tampoco puede morir, debe volar y esquivar"): de los 4
+     *  A-4C, uno vuelve con vos y no es un relevo — toda la decision del relevo (canRelevo) cuenta sin el. */
+    const vidasJugables = () => run.lives - (libroEnTramo() === 'sigue' || libroEnTramo() === 'escolta' ? 1 : 0);
     /** EN QUE TRAMO va una salida con `lanzamiento` (hoy EL INVINCIBLE): 'super' si se eligio el Super
      *  Etendard (hasta el Pulso, que cierra la mision); con el A-4C, 'sigue' detras de los Super Etendard
      *  y 'escolta' desde que sueltan el Exocet. null en las salidas comunes. */
@@ -4474,7 +4478,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       }
       // LOS COMPAÑEROS QUE CAEN: el ultimo puesto de la formacion, con su estallido
       const fr = escolta.t / ESCOLTA_DURA;   // (las caidas de los compañeros, en fracciones del TIEMPO de escolta)
-      if (escolta.cayeron < ESCOLTA_CAIDAS.length && fr >= ESCOLTA_CAIDAS[escolta.cayeron] && run.lives > 1) {
+      if (escolta.cayeron < ESCOLTA_CAIDAS.length && fr >= ESCOLTA_CAIDAS[escolta.cayeron] && vidasJugables() > 1) {   // (el que vuelve con vos no cae: vidasJugables)
         const pts = persec.puestosEscolta(), p = pts[pts.length - 1];
         if (p) explodeAt(p.x, p.y, p.z, true);
         boom(0.6);
@@ -6920,7 +6924,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
           vx: 0, vy: 6, vz: 5, spin: 0, vspin: 0, size: 0.95, hot: false, c: '#d8d2c4', c2: '#8f959b', grav: 0.1, vida: 6, ph: 0, parte: null, arg: true });
         run.fuel = 0; run.boost = false;
         const causa = aPedido ? (rescate ? 'death_eyecto_islas_tierra' : 'death_eyecto_islas_mar') : (rescate ? 'death_eyecto_tierra' : 'death_eyecto_mar');
-        eyectoPend = { causa, relevo: !!aPedido && canRelevo(run.lives) };
+        eyectoPend = { causa, relevo: !!aPedido && canRelevo(vidasJugables()) };
         cartelSostenido('islasSeco', false); cartelSostenido('islasEyecta', false);
         // LOS PUNTOS SEGUN DONDE SALTASTE (data/islas_teatro.js EYECCION_PREMIO): enemiga, se conservan; neutral, algo;
         // la nuestra, mas
@@ -6932,7 +6936,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       // SI LA PARTIDA SIGUE, EYECTARSE NO LA CIERRA (23/11, el autor: "si te matan perdes X cantidad de puntos que duela,
       // si te eyectas, los puntos se conservan… siempre que siga la partida"): el avion se pierde (cae apagado y el piloto
       // salta: `derribar` 'seco'), entra el siguiente de la fila y el puntaje queda entero — es la otra cara de PENA_MUERTE
-      if (aPedido && canRelevo(run.lives)) {
+      if (aPedido && canRelevo(vidasJugables())) {
         const caido = derribar(plane, 'seco', avionPropio());
         golpesPopa = 0;
         squad.startRelevo(rescate ? 'death_eyecto_islas_tierra' : 'death_eyecto_islas_mar', undefined, true);
@@ -7015,7 +7019,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       // la mision que no deja caer el avion (M1) lo cobra como un golpe y le devuelve tanque: si no,
       // el cero se cobraria cuadro tras cuadro
       if (sinMuerteAhora()) { run.fuel = naftaCompanero(0); onDeath('death_seco'); return; }
-      if (canRelevo(run.lives)) {
+      if (canRelevo(vidasJugables())) {
         const seco = alMando(run);   // el que vuela ahora
         beep(430, 0.06, 'square', 0.04);
         decirLinea(T('seco_radio', { c: squad.pilotName(seco) }));
@@ -7122,7 +7126,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     function senaCompanero(id, lado) {
       if (!COMPANERO_SENAS) return false;
       const c = SENAS_COMP[id];
-      if (!c || !canRelevo(run.lives)) return false;
+      if (!c || !canRelevo(vidasJugables())) return false;
       if (senas && senas.t < SENAS.ENTRA + SENAS.CADA * senas.items.length + SENAS.SALE) return false;
       senas = { t: 0, idx: detras(run), items: [c], sale: c.sale, lado: lado || 1 };
       return true;
@@ -7139,7 +7143,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     }
     function armarSenas() {
       senas = null;
-      if (!COMPANERO_SENAS || !canRelevo(run.lives)) return;
+      if (!COMPANERO_SENAS || !canRelevo(vidasJugables())) return;
       const que = [];
       if (escapeSys.fugaOn()) que.push('sena_fuga');
       if (run.integ < 99) que.push('sena_dano');
@@ -7695,7 +7699,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
         const e = eyectoPend; eyectoPend = null;
         missiles.length = 0;
         islas.estallarAvion(tipoDerribo(cause) === 'misil', cause === 'death_sea');
-        if (e.relevo && canRelevo(run.lives)) {
+        if (e.relevo && canRelevo(vidasJugables())) {
           golpesPopa = 0;
           squad.startRelevo(e.causa, undefined, true);
           setState('relevo');
@@ -7761,7 +7765,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       // (5/12: va DESPUES del tutorial — antes estaba arriba y en las etapas 1-3 un mastil o los palos del buque mataban,
       //  contra la vida infinita del 27/11. Lo agarro tools/regresion.mjs)
       if (relevoRompe() && esChoque(cause)) { die(cause); return; }
-      if (canRelevo(run.lives)) {
+      if (canRelevo(vidasJugables())) {
         // en campaña el lider NO revienta: queda averiado y vuelve (norma 3/8, GUION_2)
         // (fuera de la campaña, lo que no es choque cae al azar —`derribar`, 16/10— y no vuelve averiado)
         const perdido = derriboAlAzar(cause);
@@ -8223,7 +8227,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     // mision perdida por el embudo de siempre, que reinicia la mision COMPLETA — los aviones que
     // perdiste en el pasillo son intentos que no tuviste al llegar.
     function onPassSpent(sig) {
-      if (canRelevo(run.lives)) {
+      if (canRelevo(vidasJugables())) {
         // el numeral que asume: startRelevo descuenta y despues calcula, asi que acá se mira una
         // vida mas adelante para poder NOMBRARLO antes de que empiece la cinematica
         const next = detras(run);
@@ -8711,7 +8715,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
           else if (sig === 'objective' && zonaLanzamiento()) { cobrarPulso(); setState('play'); fadeT = 0.35; plane.y = Math.max(plane.y, 3); plane.vy = Math.max(0, plane.vy); salirExocetRecto(); }
           else if (sig === 'objective' && exocetPasada()) { cobrarPulso(); setState('play'); fadeT = 0.35; plane.y = Math.max(plane.y, 3); plane.vy = Math.max(0, plane.vy); salirExocet(); }
           // MAL CARGADO: el misil se pierde (gastado) y, como la bomba errada, toma la pasada el de atras de la fila
-          else if (sig && sig.death === 'death_exocet_errado' && exocetPasada() && canRelevo(run.lives)) {
+          else if (sig && sig.death === 'death_exocet_errado' && exocetPasada() && canRelevo(vidasJugables())) {
             blancoSys.tomarExocet(); setState('play');
             blancoSys.enFila(); placaDefT = 2.2; onPassSpent({ spent: 'suelta', why: 'death_exocet_errado' });
             const rr = squad.relevo();
@@ -8720,7 +8724,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
           else if (sig === 'objective') { cobrarPulso(); finishObjective(); }
           // 2º FALLO: cuesta un avion del escuadron (mismo camino que la pasada gastada — no te
           // derribaron, se te fue la pasada). Volando solo no hay avion que cobrar: se sigue.
-          else if (sig && sig.spent) { if (canRelevo(run.lives)) onPassSpent(sig); else pulso.reencarar(); }
+          else if (sig && sig.spent) { if (canRelevo(vidasJugables())) onPassSpent(sig); else pulso.reencarar(); }
           // 3er FALLO: die() DIRECTO y no onDeath(). Los intentos de la prueba son de la MISIÓN, no
           // del avión: si pasara por el relevo, quedarían tantas pruebas como aviones tenga el
           // escuadrón y el "3 fallos y se pierde" del plan no existiría — se fallaría en bucle.
@@ -9480,7 +9484,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
         // ERRASTE, EN UNA MISION: el ataque era de la escuadrilla EN FILA. Si queda un avion vivo y
         // sano —y todos llevan la bomba del centro—, el de atras toma la pasada; si no, derrota.
         if (b === 'errado') {
-          if (canRelevo(run.lives)) {
+          if (canRelevo(vidasJugables())) {
             blancoSys.enFila(); placaDefT = 2.2; onPassSpent({ spent: 'suelta', why: 'death_fallo_blanco' });
             caza.despejar();   // los Harriers que te seguian pasaron el buque con vos: no se rebobinan (8/10)
             // EL REBOBINADO: `enFila` ya dejo el buque a FILA_M; la cinematica arranca con el pasillo
@@ -9498,14 +9502,17 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
         // EN CAMPAÑA NO MUERE NADIE POR GAMEPLAY (norma 3/8; el autor, 29/9: "solo perdemos aviones
         // segun el guion"): ahi el avion queda AVERIADO y vuelve a la base — `relevoRompe`, el mismo
         // criterio de todo relevo. Fuera de la campaña, explota.
-        if (b && b.roce && escFin && escFin.pego) { /* (el final de la escolta: pasa por encima — pasoEscFin) */ }
+        if (b && b.roce && ((escFin && escFin.pego) || escPas)) {
+          // (el final de la escolta: pasa por encima — pasoEscFin; y en la pasada de las bombas tambien: 6/12, el autor: "cuando yo
+          // atravieso el barco termina" — sin relevo que vuelva a encarar; el cruce abre el escape, abajo)
+        }
         else if (b && b.roce) {
           // (EN EL TUTORIAL el avion no se cae: el choque pega en la chapa, sacude y el buque vuelve a la fila — 21/11)
           if (sinMuerteAhora()) { explodeAt(plane.x, plane.y, PZ + 2, false); run.shake = Math.min(9, run.shake + 6); onDeath(b.roce); return; }
           // (en campaña el choque contra el buque revienta y se pierde la mision — ver onDeath)
           if (relevoRompe()) { die(b.roce); return; }
           choqueArrastre('death_buque');   // (contra el casco: rebota y cae al pie — el arrastre, 4/12)
-          if (canRelevo(run.lives)) {
+          if (canRelevo(vidasJugables())) {
             squad.startRelevo(b.roce); setState('relevo');
             reencareTrasChoque = true;   // al terminar la cinematica, el buque vuelve a la fila (abajo)
             // (CICLO, 3/12, el autor: "tire la bomba, no estallo, pase por encima del barco y al horizonte aparece otro
