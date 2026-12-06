@@ -39,7 +39,16 @@ let rolSuave = null, cabSuave = null;
 // (5/12, + GENERAL: "la estela llena la pantalla de blanco"): con VIDA 2,1 y ACERCA 7 la bocanada llegaba a z≈0, al lado de la
 // camara, y su radio (que crece con q.k) tapaba todo. Ahora no pasa de la mitad del camino a la camara (Z_MIN = PZ/2), el
 // radio tiene techo (R_MAX px) y la bocanada se apaga al acercarse: un cono que se abre detras del misil, no una pared.
-const ESTELA = [], EST = { CADA: 0.012, VIDA: 2.1, ACERCA: 3.2, R0: 0.7, ABRE: 2.4, Z_MIN: 0.5, R_MAX: 14 };
+// (6/12, el autor: "el humo se ve por delante del misil y cuando te moves a los costados es como si fuese una vela, el
+// humo tiene que ser una COLA ESTELA DETRAS perdiendose en la pantalla, y por ENCIMA del fuego"): con el tope a PZ/2 las
+// bocanadas se juntaban en una bola alrededor del misil que se mecia entera al moverte. Ahora la cola es LARGA: viene de
+// la tobera hacia la camara (DETRAS del misil, que se aleja) hasta Z_FIN y se pierde por abajo de la pantalla; cada
+// bocanada queda en la x/y del mundo donde salio, asi que al ir de costado la cola se dobla y queda atras. La cerca de la
+// camara se apaga (CERCA m antes de Z_FIN) y el radio sigue con techo (R_MAX): no vuelve la pared blanca. Se dibuja
+// DESPUES de la llama (el humo encima del fuego) y la bocanada recien salida es transparente (NACE s): la boca se ve
+// La camara va casi en el eje del misil: una cola que viene derecho a ella se amontona en una bola. Por eso la bocanada
+// ademas CAE (m/s del mundo) con la edad: la cola se estira hacia abajo y sale por el pie de la pantalla.
+const ESTELA = [], EST = { CADA: 0.012, VIDA: 1.3, Z_FIN: 2.5, CERCA: 3, CAE: 2.2, R0: 0.45, ABRE: 1.7, R_MAX: 11, NACE: 0.07 };
 let estUlt = -9;
 // (5/12, el autor: "con una estela de humo detras y bastante fuego, tiene que verse epico"): el humo es GORDO y con volumen
 // —cada bocanada lleva su sombra abajo y su luz arriba—, sale caliente (naranja, del fuego) y se enfria a blanco y despues
@@ -70,10 +79,12 @@ function estela(sc) {
   // (de la mas vieja a la mas nueva: la de cerca de la tobera tapa a las de atras)
   for (let i = 0; i < ESTELA.length; i++) {
     const e = ESTELA[i], edad = t - e.t, a = 1 - edad / EST.VIDA;
-    const q = proj(e.x + e.dx * edad * 3, e.y - 0.35 + e.dy * edad * 2, Math.max(PZ * EST.Z_MIN, PZ - edad * EST.ACERCA));
+    const z = PZ - (PZ - EST.Z_FIN) * (edad / EST.VIDA);
+    const q = proj(e.x + e.dx * edad * 2, e.y - 0.35 + e.dy * edad - EST.CAE * edad, z);
     if (q.k <= 0) continue;
     const r = Math.min(EST.R_MAX * (sc || 1), Math.max(1, (EST.R0 + edad * EST.ABRE) * e.s * q.k * 0.5 * (sc || 1)));
-    humoExocet(q.x, q.y, r, (0.5 * a * a + 0.06) * a, edad, EST.VIDA);
+    const lejos = Math.min(1, (z - EST.Z_FIN) / EST.CERCA), nace = Math.min(1, edad / EST.NACE);
+    humoExocet(q.x, q.y, r, (0.5 * a * a + 0.06) * a * lejos * nace, edad, EST.VIDA);
   }
 }
 /** LA LLAMA DEL MOTOR COHETE, vista de atras (5/12, "bastante fuego… epico"): un halo grande que suma luz, el cono de
@@ -149,7 +160,6 @@ export function drawExocetVuelo(pm, s, k) {
 export function drawExocet(camScale, dz = 0) {
   // `dz`: el traspaso del SE al misil (game.js exoTraspasoDz) — se dibuja mas adelante mientras la camara lo alcanza
   drawShadow(plane.x, plane.y, PZ + dz, 0.45);
-  if (!dz) estela(camScale);
   const s = proj(plane.x, plane.y, PZ + dz);
   const bank = Math.max(-1, Math.min(1, plane.bank || 0)), pitch = plane.pitch || 0;
   const sc = PLANE_SCALE * (camScale || 1) * (dz ? proj(0, 0, PZ + dz).k / proj(0, 0, PZ).k : 1);
@@ -182,6 +192,7 @@ export function drawExocet(camScale, dz = 0) {
   // LA LLAMA del motor cohete, ENCIMA y en la boca de la tobera (la hoja la hornea a TOBERA_Y px del centro del cuadro)
   llamaExocet(0, fy, 2.4 * sc * (run.boost ? 1.35 : 1));
   ctx.restore();
+  if (!dz) estela(camScale);   // (6/12: el humo ENCIMA del fuego y detras del misil — ver EST)
 }
 
 /** LA ZONA: el recuadro rojo sobre el tramo del casco elegido, con su nombre. `zona` es el indice de cuarto (0 = proa). */
