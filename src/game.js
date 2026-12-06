@@ -235,7 +235,7 @@ import * as naftaSys from './systems/nafta.js';
 import * as estrellas from './systems/estrellas.js';
 import * as chapitasSys from './systems/chapitas.js';
 import { piso as pisoEstrella } from './core/estrellas.js';
-import { EST_MAX } from './data/tuning.js';
+import { EST_MAX, METRALLAS } from './data/tuning.js';
 import { SENALES, SENAL_GLOBO_T, SENAL_ARMADA_T, SENAS_COMP } from './data/senales.js';
 import { cartel, cartelSostenido, tickCarteles, limpiarCarteles, carteles } from './core/cartel.js';
 import { CARA_DE_RADIO, decirLinea, setVozLibro } from './core/voz.js';
@@ -3817,26 +3817,71 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     // de frente (sembrarAmenaza, cada EXO_SKY.CADA s) lo baja el mas cercano con una rafaga, antes de que llegue al misil;
     // a EXO_SKY.CAEN del tramo cae uno (siempre dos: un puesto de afuera de cada lado); al pegar, los dos que quedan pasan
     // por arriba del estallido (`pasa`) y la mision cierra (EXO_R5.CIERRA).
+    // LAS RAFAGAS DE LOS COMPAÑEROS (6/12, el autor: "Mis Skyhawks tambien disparan, y que no disparen UN SOLO TIRO sino que
+    // disparen como dispara mi avion … de a rafagas"): las balas del jugador (bullets, la cadencia de TU metralla, un caño por
+    // lado turnandose y convergiendo en el blanco), en rafagas cortas con pausas — como un dedo que toca el gatillo. Suenan con
+    // la metralla de siempre, mas bajo (audio.js `fuegoCompas`). Lo usan la escolta del A-4C y los Skyhawk del Exocet del SE.
+    //   DURA  s de cada rafaga · PAUSA  s entre rafagas · CAÑO  separacion de los dos caños (la del jugador, flight.js GUN_X)
+    const RAFAGA_COMPA = { DURA: [0.22, 0.45], PAUSA: [0.35, 0.8], CAÑO: 0.9 };
+    let fuegoCompas = false;   // algun compañero tiro en este cuadro (lo lee el sonido)
+    const nuevaRafaga = () => ({ dura: 0, pausa: Math.random() * 0.3, fireT: 0, lado: 1 });
+    /** Un cuadro de la rafaga de un compañero en `de` contra `o` (null = nada a tiro: termina la rafaga). true si tiro. */
+    function rafagaCompa(r, dt, de, o) {
+      if (!o) { r.dura = 0; r.pausa = Math.max(0, r.pausa - dt); return false; }
+      if (r.dura <= 0) {
+        r.pausa -= dt;
+        if (r.pausa > 0) return false;
+        r.dura = RAFAGA_COMPA.DURA[0] + Math.random() * (RAFAGA_COMPA.DURA[1] - RAFAGA_COMPA.DURA[0]); r.fireT = 0;
+      }
+      r.dura -= dt;
+      if (r.dura <= 0) r.pausa = RAFAGA_COMPA.PAUSA[0] + Math.random() * (RAFAGA_COMPA.PAUSA[1] - RAFAGA_COMPA.PAUSA[0]);
+      const cad = (METRALLAS[run.metralla] || METRALLAS[1]).cad;
+      r.fireT -= dt;
+      while (r.fireT <= 0) {
+        r.fireT += 1 / cad; r.lado = -r.lado;
+        const bx = de.x + r.lado * RAFAGA_COMPA.CAÑO, z0 = de.z + 2;
+        bullets.push({ x: bx, y: de.y, z: z0, x0: bx, y0: de.y, z0, tx: o.x, ty: o.y === undefined ? de.y : o.y, zt: o.z, path: true, compa: true });
+      }
+      fuegoCompas = true;
+      return true;
+    }
+    /** LO QUE SE LE CRUZA AL EXOCET VIENE EN GRUPO (6/12, el autor: "pueden ser varios, no de a uno, y no siempre de frente,
+     *  pueden venir mas arriba o abajo"): de 1 a 3, abiertos de costado y de alto y escalonados en profundidad — despues
+     *  se cierran sobre la linea del misil (pasoAmenazasExo) y entran en angulo. Devuelve cuantos. */
+    const GRUPO_EXO = { N: [0.45, 0.8], LADO: [5, 13], ALTO: [-3, 10], ESCALON: [25, 60], PISO: 3 };
+    function sembrarGrupoExo(cx, cy, z, marca) {
+      const u = Math.random(), n = u < GRUPO_EXO.N[0] ? 1 : u < GRUPO_EXO.N[1] ? 2 : 3;
+      const lado0 = Math.random() < 0.5 ? -1 : 1;
+      for (let i = 0; i < n; i++) {
+        const lado = i === 0 ? (Math.random() < 0.5 ? 0 : lado0) : (i % 2 ? lado0 : -lado0);
+        const x = cx + lado * (GRUPO_EXO.LADO[0] + Math.random() * (GRUPO_EXO.LADO[1] - GRUPO_EXO.LADO[0])) + (Math.random() - 0.5) * 2;
+        const y = Math.max(GRUPO_EXO.PISO, cy + GRUPO_EXO.ALTO[0] + Math.random() * (GRUPO_EXO.ALTO[1] - GRUPO_EXO.ALTO[0]));
+        sembrarAmenaza(x, y, false);
+        const o = obstacles[obstacles.length - 1];
+        if (z !== undefined) o.z = z;
+        if (i > 0) o.z += GRUPO_EXO.ESCALON[0] * i + Math.random() * (GRUPO_EXO.ESCALON[1] - GRUPO_EXO.ESCALON[0]);
+        if (marca) Object.assign(o, marca);
+      }
+      return n;
+    }
     const EXO_SKY = {
       // (a la altura del misil y abiertos: con la camara a ras del agua, unos metros mas arriba ya los sube al horizonte)
       PUESTOS: [{ dx: -9, dy: 0.8, dz: 7 }, { dx: 17, dy: 1.8, dz: 14 }, { dx: -17, dy: 1.8, dz: 14 }, { dx: 9, dy: 0.8, dz: 7 }],
       CAEN: [[0.38, 2], [0.68, 1]],   // [fraccion del tramo, puesto que cae] — quedan el 0 y el 3
-      CADA: [2.4, 3.6], PRIMERA: 2.2, APUNTA: [0.12, 0.3], RAFAGA: 5, BALA: 600,
+      CADA: [2.4, 3.6], PRIMERA: 2.2, APUNTA: [0.12, 0.3], BALA: 600, SEGURO: 0.7,   // (SEGURO: s despues de que llegan las balas, revienta igual)
       NACE: 720, TIRA: 470,   // (nace lejos y lo bajan antes de que se acerque: el misil va a 300+ m/s)
       PASA_V: 60, PASA_SUBE: 3, PASA_LADO: 6,
     };
-    let exoSky = null;   // { t, sigT, cayeron, sky: [{ x, y, z, bank, vivo, ph, apunta, blanco }], tiros: [], pasa }
+    let exoSky = null;   // { t, sigT, cayeron, sky: [{ x, y, z, bank, vivo, ph, apunta, blanco, raf }], pasa }
     const exoSkyIdx = () => Math.max(0, PLANES.findIndex(p => p.key === 'a4c'));   // (6/12: son los A-4C de la escolta)
     function exoSkyArmar() {
-      exoSky = { t: 0, sigT: EXO_SKY.PRIMERA, cayeron: 0, bajados: 0, tiros: [], pasa: -1,
-        sky: EXO_SKY.PUESTOS.map((p, i) => ({ ...p, x: plane.x + p.dx, y: plane.y + p.dy, z: PZ + p.dz, bank: 0, vivo: true, ph: i * 1.7, blanco: null, apunta: 0 })) };
+      exoSky = { t: 0, sigT: EXO_SKY.PRIMERA, cayeron: 0, bajados: 0, pasa: -1,
+        sky: EXO_SKY.PUESTOS.map((p, i) => ({ ...p, x: plane.x + p.dx, y: plane.y + p.dy, z: PZ + p.dz, bank: 0, vivo: true, ph: i * 1.7, blanco: null, apunta: 0, raf: nuevaRafaga() })) };
     }
     /** La fraccion del tramo del misil ya volada (0 al salir, 1 en el casco). */
     const exoTramo = () => { const bl = blancoSys.estado(); return exoPil && bl.on ? Math.max(0, Math.min(1, 1 - (bl.z - PZ) / exoPil.z0)) : 1; };
     function pasoExoSky(dt) {
       const e = exoSky; e.t += dt;
-      for (const t of e.tiros) t.t += dt;
-      e.tiros = e.tiros.filter(t => t.t < t.dura + 0.12);
       // LA PASADA: los que quedan pasan por arriba del estallido y se van adelante
       if (e.pasa >= 0) {
         e.pasa += dt;
@@ -3860,9 +3905,8 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       e.sigT -= dt;
       if (e.sigT <= 0 && fr < 0.9 && !escoltaSinAmenazas) {
         e.sigT = EXO_SKY.CADA[0] + Math.random() * (EXO_SKY.CADA[1] - EXO_SKY.CADA[0]);
-        sembrarAmenaza(plane.x + (Math.random() - 0.5) * 14, Math.max(4, plane.y + 2 + Math.random() * 6), false);
-        const o = obstacles[obstacles.length - 1];
-        o.exoSky = true; o.z = EXO_SKY.NACE;
+        const n = sembrarGrupoExo(plane.x + (Math.random() - 0.5) * 8, plane.y + 2, EXO_SKY.NACE, { exoSky: true });
+        e.sigT += (n - 1) * 1.2;   // (un grupo grande da un respiro mas largo)
         if (!e.avisado) { e.avisado = true; cartel(T('esc_amenaza'), P.warn); }   // (una vez: despues se ve solo)
       }
       // …Y LOS SKYHAWK LO BAJAN: el mas cercano de los que vuelan apunta un instante y tira la rafaga
@@ -3876,25 +3920,26 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
         e.sky[mejor].apunta = EXO_SKY.APUNTA[0] + Math.random() * (EXO_SKY.APUNTA[1] - EXO_SKY.APUNTA[0]);
       }
       e.sky.forEach(s => {
-        const o = s.blanco; if (!o) return;
-        if (o.done || !s.vivo) { s.blanco = null; if (!o.done) o.blancoDe = undefined; return; }
-        if (o.matarT !== undefined) {
-          if (run.t >= o.matarT) {
-            morir(o, { vz: 34 }, 0, 'canon');
-            explodeAt(o.x, o.y, o.z, true, false, true);
-            if (!sfxOne('exSmall')) boom(0.3, true);
-            run.shake = Math.min(5, run.shake + 1.2);
-            o.z = -99; o.done = true; s.blanco = null; e.bajados++;
-          }
-          return;
+        const o = s.blanco;
+        const muerto = o && (o.done || (o.hp !== undefined && o.hp <= 0));
+        if (!o || muerto || !s.vivo) {
+          if (o && muerto && s.vivo) e.bajados++;   // (lo bajaron sus balas — o las de otro)
+          if (o && !o.done && !muerto) o.blancoDe = undefined;
+          s.blanco = null; rafagaCompa(s.raf, dt, s, null); return;
         }
         s.apunta -= dt;
-        if (s.apunta > 0) return;
-        // LA RAFAGA: trazadoras de la nariz al blanco; el blanco revienta cuando llegan
-        const dura = Math.max(0.08, (o.z - s.z) / (EXO_SKY.BALA + run.spd));
-        for (let k = 0; k < EXO_SKY.RAFAGA; k++) e.tiros.push({ x0: s.x, y0: s.y, z0: s.z + 2, o, t: -k * 0.05, dura });
-        o.matarT = run.t + dura + (EXO_SKY.RAFAGA - 1) * 0.05;
-        beep(540, 0.05, 'square', 0.02, 380);
+        if (s.apunta > 0) { rafagaCompa(s.raf, dt, s, null); return; }
+        // LA RAFAGA (las balas del jugador, de a rafagas — rafagaCompa); si las balas no lo voltean, SEGURO s despues de que
+        // llegan revienta igual: el misil va a 300+ m/s y lo que le cae encima lo mata
+        rafagaCompa(s.raf, dt, s, o);
+        if (o.matarT === undefined) o.matarT = run.t + (o.z - s.z) / (EXO_SKY.BALA + run.spd) + EXO_SKY.SEGURO;
+        if (run.t >= o.matarT) {
+          morir(o, { vz: 34 }, 0, 'canon');
+          explodeAt(o.x, o.y, o.z, true, false, true);
+          if (!sfxOne('exSmall')) boom(0.3, true);
+          run.shake = Math.min(5, run.shake + 1.2);
+          o.z = -99; o.done = true; s.blanco = null; e.bajados++;
+        }
       });
       // LOS DOS QUE CAEN (siempre dos, siempre los mismos puestos): fogonazo, en llamas, y la radio
       while (e.cayeron < EXO_SKY.CAEN.length && fr >= EXO_SKY.CAEN[e.cayeron][0]) {
@@ -3914,14 +3959,6 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     function drawExoSky() {
       const e = exoSky; if (!e || S.state !== 'play') return;
       ctx.save();
-      for (const t of e.tiros) {
-        if (t.t < 0) continue;
-        const u0 = Math.max(0, Math.min(1, t.t / t.dura - 0.25)), u1 = Math.min(1, t.t / t.dura);
-        const at = u => proj(t.x0 + (t.o.x - t.x0) * u, t.y0 + ((t.o.y || 4) - t.y0) * u, t.z0 + (t.o.z - t.z0) * u);
-        const a = at(u0), b = at(u1);
-        ctx.strokeStyle = '#ffe08a'; ctx.lineWidth = Math.max(1, b.k * 0.12);
-        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-      }
       ctx.restore();
       for (const s of e.sky.filter(s => s.vivo).sort((a, b) => b.z - a.z)) squadRender.drawAvionVuelo('a4c', s.x, s.y, s.z, s.bank);
     }
@@ -4272,7 +4309,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       // alrededor. A la distancia de la persecucion de siempre (60-140) los compañeros eran puntos.
       persec.startPersec({ nombre: 'EXOCET', tipo: 'exocet', banda: [25, 40], desde });
       escolta.amenazaT = ESCOLTA_GRACIA; escolta.cayeron = 0; escolta.final = 0; escolta.t = 0;
-      escolta.fuegoT = 0; escolta.tiroT = [0.3, 0.6, 0.9]; escolta.pasa = -1; escolta.fuegoDicho = false;
+      escolta.fuegoT = 0; escolta.raf = [nuevaRafaga(), nuevaRafaga(), nuevaRafaga()]; escolta.pasa = -1; escolta.fuegoDicho = false;
       escolta.rolDicho = false;
       // EL PORTAAVIONES HORNEADO desde ya (ESC_FIN): lejos, detras de la bruma, y se va acercando hasta el final
       const g = curMission() && curMission().goal;
@@ -4310,15 +4347,15 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     // cuando su fuego ya esta encima (ESCOLTA_CERCA)
     const ESCOLTA_CAIDAS = [0.74, 0.82];   // (5/12: antes de que el buque llegue — ESC_FIN lo trae a los ~38 s a velocidad de crucero)
     // LO QUE VIENE CERCA DEL BUQUE (25/11): desde ESCOLTA_CERCA de la escolta el portaaviones TIRA (Sea Cat contra el
-    // grupo, cada FUEGO_CADA s); los compañeros le tiran a las bandadas que se le cruzan (COMPA_TIRO); y despues del
+    // grupo, cada FUEGO_CADA s); los compañeros le tiran a lo que se le cruza (de a rafagas, rafagaCompa); y despues del
     // impacto, «LISTO, NOS VAMOS» y EL PORTAAVIONES se te viene encima — tan alto como la ola gigante: pasarlo por arriba
     // (BUQUE_ALTO) o por la punta del carril (BUQUE_HW). PASA_T es lo que tarda en llegarte.
-    const ESCOLTA_CERCA = 0.72, FUEGO_CADA = [1.4, 2.3], COMPA_TIRO = 0.55;
+    const ESCOLTA_CERCA = 0.72, FUEGO_CADA = [1.4, 2.3];
     const PASA_T = 4.2, BUQUE_ALTO = 40, BUQUE_HW = 26;
     const ESCOLTA_CHOQUE = { x: 4.5, y: 6, z: 7 };   // la caja del misil contra lo que se le cruza
     const ESCOLTA_VUELAN = ['helo', 'jet', 'balloon', 'birds'];
     const ESCOLTA_DART = 0.3;   // (5/12) la fraccion de las amenazas que es un Sea Dart de frente en vez de un helicoptero o un Harrier
-    const escolta = { amenazaT: 0, cayeron: 0, final: 0, t: 0, fuegoT: 0, tiroT: [0, 0, 0], pasa: -1, fuegoDicho: false };
+    const escolta = { amenazaT: 0, cayeron: 0, final: 0, t: 0, fuegoT: 0, raf: [], pasa: -1, fuegoDicho: false };
     const ESCOLTA_DURA = 45;   // s de escolta hasta que el Exocet impacta (23/11: "por X tiempo hasta impactar")
     const ESCOLTA_FINAL = 1.3;   // segundos que vuela solo el misil hasta estallar en el portaaviones
     let escoltaSinAmenazas = false;   // sonda (__escSin): para recorrer la escolta entera en una captura
@@ -4330,7 +4367,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     //   LEJOS   u adelante del avion donde aparece el buque · VER  s que se lo mira estallar antes del negro de la pasada
     //   CERCA   …o antes, si el casco ya esta a esto · SECO  s sin pegar: sigue igual
     //   PISO    altura minima despues del impacto · VREF/BRUMA  como se acerca durante la escolta (ver pasoEscolta)
-    const ESC_FIN = { LEJOS: 480, VER: 2, CERCA: 70, SECO: 9, PISO: 4, VREF: 80, BRUMA: 1400 };
+    const ESC_FIN = { LEJOS: 480, VER: 2, CERCA: 70, SECO: 9, PISO: 4, VREF: 150, LEJOS_X: 3, BRUMA: 1400 };
     let escFin = null;   // { t, pego, cruzo } desde que se cumple el tiempo de la escolta
     let escBl = false;   // el portaaviones horneado ya esta en el mar (desde que empieza la escolta)
     // LA PASADA CON LAS BOMBAS (6/12, el autor: "permitir lanzar bomba de pasada además de ver explotar el Exocet y el
@@ -4380,13 +4417,10 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       }
       // LOS COMPAÑEROS LE TIRAN A LO QUE SE LE CRUZA al misil (cada uno con su cadencia)
       persec.puestosEscolta().forEach((p, i) => {
-        escolta.tiroT[i] = (escolta.tiroT[i] || 0) - dt;
-        if (escolta.tiroT[i] > 0) return;
-        const o = obstacles.find(b => (b.type === 'birds' || b.amenaza) && !b.adorno && !b.disp && !b.done && b.z > p.z + 8 && b.z < p.z + 130 && Math.abs(b.x - p.x) < 10);
-        if (!o) return;
-        escolta.tiroT[i] = COMPA_TIRO;
-        for (let k = 0; k < 2; k++) bullets.push({ x: p.x, y: p.y, z: p.z + 2 + k * 3, x0: p.x, y0: p.y, z0: p.z + 2 + k * 3, tx: o.x, ty: o.y, zt: o.z, path: true });
-        beep(520, 0.02, 'square', 0.012);
+        const r = escolta.raf[i] || (escolta.raf[i] = nuevaRafaga());
+        const o = obstacles.find(b => (b.type === 'birds' || b.amenaza) && !b.adorno && !b.disp && !b.done && !(b.hp !== undefined && b.hp <= 0)
+          && b.z > p.z + 8 && b.z < p.z + 130 && Math.abs(b.x - p.x) < 10 && (b.y === undefined || Math.abs(b.y - p.y) < 12));
+        rafagaCompa(r, dt, p, o || null);
       });
       // EL TIEMPO DE LA ESCOLTA: cumplido, el misil se va solo al portaaviones y estalla
       escolta.t += dt;
@@ -4394,7 +4428,12 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       // pone donde tiene que estar para llegar a LEJOS cuando se cumple el tiempo, viniendo a VREF u/s; de BRUMA para aca
       // viene con el mar, a la velocidad del avion
       if (escBl) {
-        const falta = ESC_FIN.LEJOS + Math.max(0, ESCOLTA_DURA - escolta.t) * ESC_FIN.VREF;
+        // (6/12, el autor: "Quiza lo mejor es que nunca aparezca y solo aparezca por cercania"): hasta que le toca, mas alla de
+        // BL.VISIBLE_Z (no se dibuja). `base` es donde estaria viniendo a VREF —la velocidad de un avion—; lejos de la bruma
+        // el tramo se comprime LEJOS_X veces: asoma al ~75% de la escolta, termina de salir de la niebla y llega a la bruma
+        // ya a velocidad de avion, sin salto
+        const base = ESC_FIN.LEJOS + Math.max(0, ESCOLTA_DURA - escolta.t) * ESC_FIN.VREF;
+        const falta = Math.min(BL_BLANCO.VISIBLE_Z + 200, base <= ESC_FIN.BRUMA ? base : ESC_FIN.BRUMA + (base - ESC_FIN.BRUMA) * ESC_FIN.LEJOS_X);
         if (blancoSys.estado().z - PZ > ESC_FIN.BRUMA && falta > ESC_FIN.BRUMA) blancoSys.ponerFalta(falta);
       }
       if (escolta.t >= ESCOLTA_DURA || (escBl && blancoSys.estado().z - PZ <= ESC_FIN.LEJOS)) { escFinArmar(); return false; }
@@ -4417,7 +4456,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
           // (5/12, el autor: "los enemigos deben ser en general helicopteros, sea harriers, misiles"): helicoptero o Sea
           // Harrier en la linea del misil (spawn.js), y cada tanto un SEA DART de frente al grupo
           if (Math.random() < ESCOLTA_DART) missiles.push({ tipo: 'dart', x: s.x + (Math.random() - 0.5) * 10, y: s.y + 2 + Math.random() * 4, z: PZ + 340, done: false });
-          else sembrarAmenaza(s.x + (Math.random() - 0.5) * 3, s.y, false);
+          else escolta.amenazaT += (sembrarGrupoExo(s.x + (Math.random() - 0.5) * 3, s.y) - 1) * 1.2;   // (6/12: en grupo — y un respiro mas largo)
           cartel(T('esc_amenaza'), P.warn);
         }
       }
@@ -8352,6 +8391,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
         // por delante, ~0,9 s despues del tiro— y sigue mientras van llegando
         fuegoBuque: islas.fuegoBuque() || escapeSys.sonando()
           || missiles.some(m => !m.done && (m.tipo === 'aden' || (m.tracer && m.z > PZ && m.z < PZ + (m.buque ? ARTILLERIA.SUENA : 160)))),   // (27/11: y la de popa del escape)
+        fuegoCompas: (() => { const f = fuegoCompas; fuegoCompas = false; return f; })(),   // (6/12: las rafagas de los compañeros)
         tempo: tempo.active(), freno: run.mv === 'cobra' || run.mv === 'cobrainv' });   // loops con fade
       silbidoCaida(S.state === 'play' && !paused ? run.caeSin || 0 : 0);   // (1/12: el silbido de la caida sin sosten)
       // camara CERCA: interpola hacia el objetivo; fuera de vuelo (o al morir) vuelve sola a 1

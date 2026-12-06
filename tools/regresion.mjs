@@ -399,9 +399,10 @@ function exocetDelSE() {
   } finally { w.__trailerInmortal = false; }
 }
 const exo = () => JSON.parse(w.__exo());
+const BLANCO_DATA = await import('../src/data/blanco.js');
 // (lo que se cruza al azar —pajaros, ballenas— revienta al misil y vuelve flaky la cuenta: se saca todo menos las olas,
 // que son justo lo que el agua tiene que perdonar)
-const { obstacles, missiles } = await import('../src/core/world.js');
+const { obstacles, missiles, bullets } = await import('../src/core/world.js');
 const { visibles: fauna } = await import('../src/systems/fauna.js');   // (la ballena tambien: mata al misil)
 const calma = () => { for (let i = obstacles.length - 1; i >= 0; i--) if (obstacles[i].type !== 'ola') obstacles.splice(i, 1); missiles.length = 0; fauna().length = 0; return false; };
 // (5/12, el autor: "la camara pasa de estar detras del avion al misil como un intercambio normal entre otro piloto pero el
@@ -472,9 +473,10 @@ test('Exocet del SE en r5: cuatro Skyhawk lo escoltan, bajan lo que viene, caen 
   const sky = () => JSON.parse(w.__exoSky());
   assert.equal(sky().sky.filter(s => s.vivo).length, 4, 'no salen cuatro Skyhawk');
   let fin = null, n0 = -1, n1 = -1, k = null, maxVivos = 4;
+  const raf = medirRafagas(bullets);
   tecla('keydown', 'KeyS');
   try {
-    const n = hasta(() => { tranqui(); const e = exo(); if (e.fin) fin = e.fin; if (e.exo && n0 < 0) n0 = 0;
+    const n = hasta(() => { tranqui(); raf.paso(); const e = exo(); if (e.fin) fin = e.fin; if (e.exo && n0 < 0) n0 = 0;
       if (fin && n1 < 0) { n1 = 0; tecla('keyup', 'KeyS'); }
       const kk = sky(); if (kk) { k = kk; if (!e.exo && fin) maxVivos = Math.min(maxVivos, kk.sky.filter(s => s.vivo).length); }
       return estado() !== 'play'; }, 3000);
@@ -485,6 +487,9 @@ test('Exocet del SE en r5: cuatro Skyhawk lo escoltan, bajan lo que viene, caen 
   assert.equal(k.cayeron, 2, 'no cayeron dos');
   assert.equal(k.sky.filter(s => s.vivo).length, 2, 'no quedan dos');
   assert.ok(k.bajados >= 3, `los Skyhawk bajaron pocos (${k.bajados})`);
+  // (6/12, el autor: "que no disparen UN SOLO TIRO sino que disparen como dispara mi avion", "de a rafagas")
+  assert.ok(raf.forma, 'las balas de los Skyhawk no son como las del jugador');
+  assert.ok(raf.rafagas.length >= 3 && Math.max(...raf.rafagas) >= 3, `los Skyhawk no tiran rafagas (${JSON.stringify(raf.rafagas)})`);
   assert.ok(k.pasa >= 2.5 && k.sky.filter(s => s.vivo).every(s => s.z > 100), `no se vio la pasada (${JSON.stringify(k)})`);
 });
 // (5/12, el autor, la escolta del A-4C: "lo que yo debo hacer de manera clara es destruir todo lo que venga en frente para
@@ -596,9 +601,13 @@ test('escolta (A-4C, r5): el Exocet pega en el casco, despues la pasada con 3 bo
     assert.notEqual(hasta(() => { w.__alt(6); return esc().tramo === 'escolta'; }, 3000), -1, 'no empezo la escolta');
     assert.ok(esc().bl && exo().on && exo().bz > 3000, `el portaaviones horneado no esta adelante (${JSON.stringify(exo())})`);
     // 1) EL IMPACTO, y se lo mira
-    let pego = null;
-    assert.notEqual(hasta(() => { const d = esc(); if (d.fin && d.fin.pego) { pego = { bz: exo().bz, vidas: d.lives }; return true; } calma(); w.__alt(6); return d.st !== 'play'; }, 60 * 80), -1, 'la escolta no termino');
+    let pego = null, f = 0, asoma = -1;
+    const { BL: { VISIBLE_Z } } = BLANCO_DATA;
+    assert.notEqual(hasta(() => { const d = esc(); f++; if (asoma < 0 && exo().on && exo().bz <= VISIBLE_Z) asoma = f;
+      if (d.fin && d.fin.pego) { pego = { bz: exo().bz, vidas: d.lives }; return true; } calma(); w.__alt(6); return d.st !== 'play'; }, 60 * 80), -1, 'la escolta no termino');
     assert.ok(pego, `el Exocet no pego en el casco (${JSON.stringify(exo())}, ${JSON.stringify(esc())})`);
+    // (6/12, el autor: "que nunca aparezca y solo aparezca por cercania"): sale de la bruma en el ultimo tramo, no antes
+    assert.ok(asoma > f * 0.7, `el portaaviones asomo temprano (cuadro ${asoma} de ${f})`);
     assert.ok(pego.bz > 60, `pego encima del avion (bz ${pego.bz})`);
     let sinBuque = 0, misiles = 0, mirando = 0;
     assert.notEqual(hasta(() => { const d = esc(); if (!exo().on) sinBuque++; misiles = Math.max(misiles, missiles.filter(m => !m.done).length);
@@ -622,6 +631,80 @@ test('escolta (A-4C, r5): el Exocet pega en el casco, despues la pasada con 3 bo
     // en Node no termina solo)
     assert.notEqual(hasta(() => { if (estado() === 'play') { w.__estset(0); w.__alt(6); } else if (estado() === 'viraje') pulsar('Enter'); return estado() === 'results'; }, 60 * 30), -1, `el escape no cerro con el recuento (${estado()})`);
   } finally { w.__escSin(0); w.__trailerInmortal = false; }
+});
+
+// (6/12, el autor: "Los enemigos que se acercan al Exocet pueden ser varios, no de a uno, y no siempre de frente, pueden venir
+// mas arriba o abajo. Mis Skyhawks tambien disparan, y que no disparen UN SOLO TIRO sino que disparen como dispara mi avion",
+// "de a rafagas"; y del portaaviones: "Quiza lo mejor es que nunca aparezca y solo aparezca por cercania")
+/** Corre `f` con un azar fijo (mulberry32): lo que se mide depende de grupos al azar y asi no es flaky. */
+function conSemilla(semilla, f) {
+  const r0 = Math.random; let a = semilla >>> 0;
+  Math.random = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  try { return f(); } finally { Math.random = r0; }
+}
+/** Mide el fuego de los compañeros: balas como las del jugador, agrupadas en rafagas (mas de 20 cuadros sin tiro = otra). */
+function medirRafagas(bullets) {
+  const vistas = new WeakSet(), r = { rafagas: [], ultimo: -99, f: 0, forma: true };
+  r.paso = () => {
+    r.f++;
+    for (const b of bullets) {
+      if (!b.compa || vistas.has(b)) continue;
+      vistas.add(b);
+      if (!(b.path && 'x0' in b && 'tx' in b)) r.forma = false;
+      if (r.f - r.ultimo > 20) r.rafagas.push(0);
+      r.rafagas[r.rafagas.length - 1]++; r.ultimo = r.f;
+    }
+  };
+  return r;
+}
+/** Mide las amenazas nuevas: cuantas nacen juntas y cuan abiertas de costado y de alto respecto de `ref()`. */
+function medirGrupos(es, ref) {
+  const vistas = new WeakSet(), g = { juntas: [], dx: [], dy: [] };
+  g.paso = () => {
+    const nuevas = obstacles.filter(o => es(o) && !vistas.has(o));
+    if (!nuevas.length) return;
+    const c = ref();
+    nuevas.forEach(o => { vistas.add(o); g.dx.push(o.x - c.x); g.dy.push(o.y - c.y); });
+    g.juntas.push(nuevas.length);
+  };
+  return g;
+}
+test('escolta (A-4C, r5): amenazas en grupo y de distintos angulos, los compañeros tiran rafagas, el portaaviones sale de la bruma ya cerca', async () => {
+  const ps = await import('../src/systems/persec.js');
+  const { BL: { VISIBLE_Z } } = BLANCO_DATA;
+  conSemilla(7, () => {
+    w.__libroVolar('r5', 1);
+    assert.notEqual(hasta(() => estado() === 'play', 600), -1, 'r5 con el A-4C no arranco');
+    const esc = () => JSON.parse(w.__escoltaDbg());
+    const d0 = esc();
+    w.__trailerInmortal = true;
+    try {
+      w.__dist(Math.round(d0.obj * 0.62) - 200);
+      assert.notEqual(hasta(() => { w.__alt(12); return esc().tramo === 'escolta'; }, 3000), -1, 'no empezo la escolta');
+      const raf = medirRafagas(bullets);
+      const gr = medirGrupos(o => o.amenaza && !o.done, () => ps.snapshot() || { x: 0, y: 0 });
+      // (sin el cañon del jugador el misil a veces cae —limpiar el camino es SU trabajo—: el test hace de jugador y saca lo
+      // que los compañeros dejan llegar a 12 u del misil)
+      const deJugador = () => { const m = ps.snapshot(); if (m) for (const o of obstacles) if (o.amenaza && !o.done && o.z - m.z < 12) o.done = true; };
+      let f = 0, temprano = 0, visto = 0;
+      hasta(() => { w.__alt(12); deJugador(); raf.paso(); gr.paso(); f++;
+        const d = esc(), x = exo();
+        if (f < 60 * 27) { visto++; if (x.on && x.bz <= VISIBLE_Z) temprano++; }
+        return d.fin || d.st !== 'play'; }, 60 * 90);
+      assert.ok(f > 60 * 20, `la escolta duro poco para medir (${(f / 60).toFixed(1)} s, ${JSON.stringify(esc())})`);
+      // el portaaviones: los primeros 27 s, mas alla de la bruma (no se dibuja)
+      assert.ok(visto > 60 * 15 && temprano === 0, `el portaaviones se vio temprano (${temprano} de ${visto} cuadros)`);
+      // las amenazas: de a varias, abiertas de costado y de alto
+      assert.ok(gr.juntas.some(n => n >= 2), `nunca vinieron de a varias (${JSON.stringify(gr.juntas)})`);
+      assert.ok(gr.dx.some(v => Math.abs(v) >= 5), `todas vinieron de frente (dx ${gr.dx.map(v => v.toFixed(1))})`);
+      assert.ok(Math.max(...gr.dy) - Math.min(...gr.dy) >= 4, `todas a la misma altura (dy ${gr.dy.map(v => v.toFixed(1))})`);
+      // los compañeros: rafagas de varias balas, como el cañon del jugador
+      assert.ok(raf.forma, 'las balas de los compañeros no son como las del jugador');
+      assert.ok(raf.rafagas.length >= 3, `los compañeros casi no tiraron (${JSON.stringify(raf.rafagas)})`);
+      assert.ok(raf.rafagas.filter(n => n >= 2).length >= raf.rafagas.length * 0.6, `tiran de a un tiro (${JSON.stringify(raf.rafagas)})`);
+      assert.ok(Math.max(...raf.rafagas) >= 3, `rafagas muy cortas (${JSON.stringify(raf.rafagas)})`);
+    } finally { w.__trailerInmortal = false; }
+  });
 });
 
 // ─── LAS ALARMAS DEL RADAR NO SE AMONTONAN ──────────────────────────────────────────────────────────────────────────────
@@ -678,7 +761,12 @@ test('chafitas: el filo de las tiras no lee el lienzo y se hornea una vez por di
   const fs = await import('node:fs');
   const src = fs.readFileSync(new URL('../src/render/chafita.js', import.meta.url), 'utf8');
   assert.ok(!/\bdrawBorde\(/.test(src), 'render/chafita.js volvio a usar drawBorde (el filo pesado) en tiras y tubos');
-  const { drawBordeLiviano, filosHorneados } = await import('../src/render/borde.js');
+  const { drawBordeLiviano, filosHorneados, setNiebla } = await import('../src/render/borde.js');
+  // EL CIELO LO FIJA EL TEST: el filo depende de cfg.sky, cfg.borde y la niebla que dejo el test anterior
+  // (con niebla o un cielo apagado no dibuja nada y el test fallaba 1 de cada ~15 corridas)
+  const antes = { sky: cfg.sky, borde: cfg.borde };
+  cfg.sky = 'dusk'; cfg.borde = 'on'; setNiebla(0);
+  try {
   let lecturas = 0, dibujos = 0, tr = { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
   const ctx = { globalCompositeOperation: 'source-over', globalAlpha: 1, getTransform: () => tr,
     drawImage: () => { dibujos++; }, getImageData: () => { lecturas++; return { data: [] }; } };
@@ -693,6 +781,7 @@ test('chafitas: el filo de las tiras no lee el lienzo y se hornea una vez por di
   assert.ok(dibujos >= 2000, 'el filo liviano no dibujo');
   assert.ok(filosHorneados() - h0 <= 16, `horneo ${filosHorneados() - h0} filos para un solo cuadro de hoja`);
   assert.equal(ctx.globalCompositeOperation, 'source-over', 'dejo el contexto en lighter');
+  } finally { cfg.sky = antes.sky; cfg.borde = antes.borde; }
 });
 
 // ─── DE DESTREZA A POR LA PATRIA ────────────────────────────────────────────────────────────────────────────────

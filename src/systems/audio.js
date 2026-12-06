@@ -381,6 +381,7 @@ let engAltT = 0;   // temporizador del crossfade normal↔normal2
 // (el loop `gun`) de una, a su volumen, sin el fundido de entrada de los loops. (Hubo una CARGA al
 // apretar, antes de la rafaga: el autor la saco el mismo dia.)
 let tirabaPrev = false;
+let compaPrev = false;   // los compañeros tiraban el cuadro anterior (la rafaga arranca y corta en seco, como la tuya)
 let chapaT = 0.4;   // el proximo golpe de chapa del fuego del buque (ver updateSfx)
 // (sonda) que loops y one-shots estan sonando ahora, con su volumen — para verificar el fuego del buque sin escucharlo
 if (typeof window !== 'undefined') window.__sfxdbg = () => {
@@ -479,6 +480,12 @@ export function updateSfx(dt, w) {
       if (chapaT <= 0) { chapaT = 0.3 + Math.random() * 0.8; sfxOne('chapa' + ((Math.random() * 4) | 0), 0.8 + Math.random() * 0.2); }
       // (el agua ya no va por reloj: suena con CADA pique que se ve — `salpicon()`, lo llaman game.js y teatro.js)
     } else chapaT = 0.4;
+    // LAS RAFAGAS DE LOS COMPAÑEROS (6/12, game.js rafagaCompa): arrancan y cortan en seco — sin el fundido de los loops,
+    // que las volvia un chorro parejo
+    { const on = w.state === 'play' && !!w.fuegoCompas, a = sfxLoop('gunCompa');
+      if (on) { sfxTgt.gunCompa = SFX_DEF.gunCompa.v; if (a && !compaPrev) a.volume = SFX_DEF.gunCompa.v * gainDe('gunCompa'); }
+      else if (compaPrev && a) { a.volume = 0; a.pause(); }
+      compaPrev = on; }
     // …y la del buque de LA SUELTA, desde que la bomba revienta en el casco (systems/blanco.js)
     if (w.state === 'play' && w.alarmaBuque) sfxTgt.alarm = SFX_DEF.alarm.v;
   }

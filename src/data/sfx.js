@@ -22,6 +22,9 @@ export const SFX_DEF = {
   gun: { f: ['ammo/machinegun_slow.mp3'], v: 1, loop: true },   // (18/10, el autor: metralletas mas bajas, 0.65 → 0.45; y despues, con el grupo de combate mas bajo: "las balas de base un poco mas altas" → 0.62, y "los cañones el doble" → 1)      // COMUN: la de siempre (+30%)
   // PLATA: minigun_ammo2, sacada del .mov que mando el autor (el audio ya era mp3: se copio sin
   // recodificar). Suena ~11 dB mas fuerte que la comun (media -5,4 contra -16,4 dB): por eso 0.2.
+  // LOS COMPAÑEROS TIRANDO (6/12, el autor: "que disparen como dispara mi avion … de a rafagas"): la misma metralla, en su
+  // propio loop y mas baja (van adelante, no en tu avion) — audio.js `fuegoCompas`
+  gunCompa: { f: ['ammo/machinegun_slow.mp3'], v: 0.45, loop: true },
   gunPlata: { f: ['ammo/minigun_ammo2.mp3'], v: 0.28, loop: true },   // (18/10: era 0.2, despues 0.14; "los cañones el doble")
   // ORO: minigun00 trae el GIRO de los caños (0 a 1,0 s), el disparo (1,0 a 4,9 s) y la frenada (de
   // 4,9 al final). Arranca del principio en cada apretada y, mientras se tire, da vueltas por `bucle`
