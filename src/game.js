@@ -3986,6 +3986,10 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     }
     /** El misil termina (pego, erro, se quedo seco o choco): vuelve el avion, por encima del buque si esta encima. */
     let exoCerro = false;   // el Exocet que volaste ya termino (se limpia en reset)
+    // (6/12, el autor, EL INVINCIBLE: "una vez que estalla termina la mision, actualmente esta pasando al Super Etendard y no
+    // es asi"): el que pega con el SE NO devuelve el avion — la camara queda donde murio el misil, sube por encima del casco
+    // y mira el estallido y la pasada de los A-4 hasta el recuento (exoSaleT). Sin avion, sin mando, sin fundido.
+    let exoMira = null;   // { x, y } la camara sola, despues del impacto
     function terminarExoPil(motivo, causa) {
       const e = exoPil; if (!e) return;
       exoPil = null; run.exoPil = false; run.exoVelX = 1; run.exoFin = motivo + (causa ? ':' + causa : '');
@@ -3997,8 +4001,14 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       }
       if (motivo !== 'pego') explodeAt(plane.x, plane.y, PZ + 2, true);
       boom(0.5);
-      run.fuel = Number.isFinite(e.fuel0) ? e.fuel0 : 100; run.spd = e.spd0; plane.x = e.x0; plane.vy = 0;
       const bl = blancoSys.estado();
+      if (exoR5 && motivo === 'pego') {
+        exoMira = { x: plane.x, y: bl.on ? Math.max(plane.y, bl.base + Math.max(0, altoEn(plane.x)) + 6) : plane.y };
+        plane.vx = 0; plane.vy = 0; run.spd = e.spd0; fadeT = 0;
+        exoSaleT = run.t + EXO_R5.CIERRA; if (exoSky) exoSky.pasa = 0;   // (EL INVINCIBLE: le pegaste — la mision cierra)
+        return;
+      }
+      run.fuel = Number.isFinite(e.fuel0) ? e.fuel0 : 100; run.spd = e.spd0; plane.x = e.x0; plane.vy = 0;
       // EL AVION VENIA ATRAS: si el misil no llego, el buque ya quedo juzgado —el fundido salta al otro lado del casco
       // (blanco.js resincroniza el odometro y juzga el cruce con el avion por encima de los palos) y lo que estaba en el
       // aire contra el misil se apaga. Sin esto el Super Etendard aparecia delante de los cañones del buque.
@@ -4008,7 +4018,6 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       }
       plane.y = bl.on ? Math.max(e.y0, bl.base + Math.max(0, altoEn(e.x0)) + 4) : e.y0;
       fadeT = EXO_PIL.FADE;
-      if (exoR5 && motivo === 'pego') { exoSaleT = run.t + EXO_R5.CIERRA; if (exoSky) exoSky.pasa = 0; }   // (EL INVINCIBLE: le pegaste — la mision cierra)
       if (motivo === 'erro' && libro && !libro.tut) die('death_exocet_errado');
     }
     /** La tecla con el Exocet colgado: adentro del alcance entra al PULSO; afuera, avisa. */
@@ -5996,7 +6005,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       estrellas.resetEstrellas();   // ni las estrellas de la corrida anterior: te buscan por lo que hiciste EN ESTA
       persec.resetPersec();   // PERSECUCION: idem con el lider
       if (cabinaVuelve) { cabinaVuelve = false; if (islas.enPasillo()) islas.vistaCabina(); else cabina.on = true; }   // (la cabina que se dejo al morir)
-      caida = null; derribo = null; arrastre = null; exoPil = null; exoCerro = false; exoPilPend = false; exoSalida = null; exoTras = null; exoR5 = false; exoSky = null; escFin = null; escBl = false; run.exoPil = false;   // LA CAIDA EN LLAMAS (y el avion perdido) del derribo anterior
+      caida = null; derribo = null; arrastre = null; exoPil = null; exoCerro = false; exoPilPend = false; exoSalida = null; exoTras = null; exoR5 = false; exoSky = null; exoMira = null; escFin = null; escBl = false; run.exoPil = false;   // LA CAIDA EN LLAMAS (y el avion perdido) del derribo anterior
       // …y en el MODO PERSECUCION se arma de entrada, con el roster de la corrida como pool de
       // lideres. No es una mecanica que aparece: es de lo que se trata la partida.
       // PERSECUCION: se arma por MODO (N2, infinito) o por DATO DE MISION (N3, `persec` en
@@ -9252,6 +9261,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       // (el avion vacio: nadie lo maneja — sin gas, sin poscombustion, sin cañon; cae)
       if (eyectoPend) { inp.u = 0; inp.turbo = false; inp.fire = false; inp.mant = 0; }
       if (exoPil) { inp.fire = false; inp.msl = false; }   // (el Exocet no tira)
+      if (exoMira) { inp.u = 0; inp.turbo = false; inp.fire = false; inp.msl = false; inp.mant = 0; }   // (despues del impacto no hay avion)
       if (tutVeda('canon')) inp.fire = false;   // (29/11: el cañon, vedado en la etapa 1 del tutorial — se enseña en la 2)
       run.gunVivo = false;   // (lo prende flightSystem si el cañon puede tirar: un cuadro sin vuelo no deja la metralla sonando)
       // LA CHANCHA FRENA EL MUNDO (29/11, CH_SIEMPRE.FRENA): lo leen la siembra (spawn.js), la barra del radar (flight.js) y
@@ -9266,6 +9276,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       if (exoSalida) pasoExoSalida(dt);
       if (exoTras) pasoExoTras(dt);
       if (exoSky) pasoExoSky(dt);
+      if (exoMira) { plane.x = exoMira.x; plane.y += (exoMira.y - plane.y) * Math.min(1, dt * 2.5); plane.vx = 0; plane.vy = 0; }
       run.seLock = esSuper() && !!run.exoUbicado && !exoPil;   // (5/12: el SE con el blanco lockeado — todo en azul, render/blanco.js)
       // EL BUQUE DEL TUTORIAL ESPERA (21/11): hasta que el tutorial llega al paso de la bomba, el odometro no deja que el
       // buque salga de la bruma (queda mas alla de BL.VISIBLE_Z: no se ve, asi que frenarlo no se nota)
@@ -10352,7 +10363,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
         if (hzW) ctx.restore();
       }
       if (!rasante.enCabina() && !enCabina() && !(islas.enPasillo() && !islas.vistaPasillo())
-        && (chase || ((S.state !== 'dead' || caida) && S.state !== 'momentum' && S.state !== 'arena' && S.state !== 'pasada' && S.state !== 'pulso'))) (exoPil ? () => drawExocet(squadZoom(), exoTraspasoDz()) : drawPlane)(selPlane, viewMouse, squadZoom() * rasante.zoom(), rasante.active(), squad.cambioDz() + moves.cobraDz() + turboDz() + islas.manDz());
+        && !exoMira && (chase || ((S.state !== 'dead' || caida) && S.state !== 'momentum' && S.state !== 'arena' && S.state !== 'pasada' && S.state !== 'pulso'))) (exoPil ? () => drawExocet(squadZoom(), exoTraspasoDz()) : drawPlane)(selPlane, viewMouse, squadZoom() * rasante.zoom(), rasante.active(), squad.cambioDz() + moves.cobraDz() + turboDz() + islas.manDz());
       // EL VIENTO DE COSTADO SOBRE EL AVION (5/12, render/vientoAvion.js): lineas que lo cruzan para donde empuja
       if (S.state === 'play' && !rasante.enCabina() && !enCabina()) {
         const sv = proj(plane.x, plane.y, PZ);
@@ -11485,7 +11496,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       window.__fsdbg = () => JSON.stringify(fases.dbg(cfg, RADAR_ALT));
       window.__exoUb = () => String(!!run.exoUbicado);
       // (QUITAR) EL EXOCET PILOTABLE: el estado, y lanzar con el buque ubicado
-      window.__exo = () => { const b = blancoSys.estado(); return JSON.stringify({ st: S.state, exo: exoPil && { t: +exoPil.t.toFixed(2), zona: exoPil.zona, cine: exoPil.cine, tras: +exoTraspasoDz().toFixed(1), se: !!exoTras }, sale: !!exoSalida, fade: +fadeT.toFixed(2), res: run.exoRes || null, fin: run.exoFin || null, score: Math.floor(run.score), fuel: Math.round(run.fuel), spd: Math.round(run.spd), x: +plane.x.toFixed(1), y: +plane.y.toFixed(1), on: b.on, bz: Math.round(b.z - PZ), cumplido: !!b.cumplido, hundido: !!b.hundido, clima: runClimax(), plane: PLANES[selPlane].key, carga: cfg.carga }); };
+      window.__exo = () => { const b = blancoSys.estado(); return JSON.stringify({ st: S.state, exo: exoPil && { t: +exoPil.t.toFixed(2), zona: exoPil.zona, cine: exoPil.cine, tras: +exoTraspasoDz().toFixed(1), se: !!exoTras }, sale: !!exoSalida, mira: !!exoMira, fade: +fadeT.toFixed(2), res: run.exoRes || null, fin: run.exoFin || null, score: Math.floor(run.score), fuel: Math.round(run.fuel), spd: Math.round(run.spd), x: +plane.x.toFixed(1), y: +plane.y.toFixed(1), on: b.on, bz: Math.round(b.z - PZ), cumplido: !!b.cumplido, hundido: !!b.hundido, clima: runClimax(), plane: PLANES[selPlane].key, carga: cfg.carga }); };
       window.__rse = on => { if (on != null && !!on !== radarP.on) radarSys.toggle(); return JSON.stringify({ on: radarP.on, n: marcasRadarSE().map(m => m.txt + (m.mun ? '*' : '')) }); };
       window.__pulsoTodo = () => { const c = pulso.cinta(); for (let i = pulso.idxCinta(); i < c.length; i++) pulso.tap(c[i].tok); return S.state + ' ' + c.length; };   // (QUITAR) completa la combinacion
       window.__ubicar = () => { run.exoUbicado = true; return true; };   // (QUITAR)

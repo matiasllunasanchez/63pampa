@@ -363,6 +363,28 @@ test('Exocet del SE en r5: stick abajo todo el vuelo, el agua no lo revienta, pe
   assert.ok(ymin > 0.3, `se hundio (y ${ymin})`);
   assert.equal(estado(), 'results', 'la mision no cerro');
 });
+// (6/12, el autor, EL INVINCIBLE: "una vez que estalla termina la mision, actualmente esta pasando al Super Etendard y no es
+// asi"): despues del impacto no vuelve el SE — ni se dibuja ni se maneja (la camara queda sola sobre el estallido) y cierra
+test('Exocet del SE en r5: al pegar no vuelve el Super Etendard — camara sola hasta el recuento', () => {
+  exocetDelSE();
+  assert.notEqual(hasta(() => calma() || !!exo().exo, 180), -1, 'el misil no llego a las manos');
+  tecla('keydown', 'KeyS');
+  let pegoN = -1;
+  try { pegoN = hasta(() => { calma(); return !exo().exo || estado() !== 'play'; }, 3000); } finally { tecla('keyup', 'KeyS'); }   // (run.exoFin queda del test anterior: se espera que el misil termine)
+  assert.notEqual(pegoN, -1, 'el misil no termino');
+  assert.equal(exo().fin, 'pego', `el misil no pego (${exo().fin})`);
+  const x0 = exo().x;
+  let vuelveSE = 0, mueve = 0, cuadrosMira = 0;
+  tecla('keydown', 'KeyD'); tecla('keydown', 'KeyW');
+  try {
+    hasta(() => { const e = exo(); if (estado() !== 'play') return true;
+      cuadrosMira++; if (!e.mira || e.exo) vuelveSE++; if (Math.abs(e.x - x0) > 0.01) mueve++; return false; }, 600);
+  } finally { tecla('keyup', 'KeyD'); tecla('keyup', 'KeyW'); }
+  assert.ok(cuadrosMira > 60, `no se vio el estallido (${cuadrosMira} cuadros)`);
+  assert.equal(vuelveSE, 0, 'despues del impacto volvio el avion');
+  assert.equal(mueve, 0, 'despues del impacto el jugador mueve algo');
+  assert.equal(estado(), 'results', 'la mision no cerro');
+});
 // (5/12, el autor, el Exocet del SE: "debo tener al costado si miro los skyhawks volando ayudándome a eliminar enemigos de
 // frente … algunos deben morir, exclusivamente 2 durante el trayecto, otros dos siguen y cuando explotan debo ver pasando los
 // otros dos a salvo y ahí termina"): tramo largo, los A-4 bajan lo que viene, caen dos justos, y los dos que quedan pasan
