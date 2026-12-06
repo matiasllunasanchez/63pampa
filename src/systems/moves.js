@@ -201,6 +201,17 @@ export function cobraAlCielo(id = 'cielo') {
   run.mvRoll = 0; run.mvCobra = 0; run.mvFreno = 0; run.mvVert = 0; run.mvVertG = 0;
   return true;
 }
+/** CORTA EL TIRABUZON AL CIELO o LA BARRENA a mitad de camino (6/12, el autor: "quiero poder cortar 'tirabuzón al
+ *  cielo'" y "lo mismo para la otra pirueta hacia abajo"): salta a la nivelada de la figura y la altura se queda donde
+ *  esta (`mvY0` = `mvTgt` = la de ahora), asi sale derecha sin tirones. La sal que lavaron las nubes queda lavada. */
+export function cortarCielo() {
+  if (run.mv !== 'cielo' && run.mv !== 'barrena') return false;
+  const M = MOVES[run.mv], ini = M.dur * (1 - CIELO.NIVELA);
+  if (run.mvT >= ini) return false;                       // ya esta nivelando
+  run.mvT = ini;
+  run.mvY0 = run.mvTgt = Math.max(plane.y, 0.01);         // (0 es "sin objetivo": lo recalcularia)
+  return true;
+}
 /** Hasta donde trepa: arriba de la capa de nubes, sin pasar el techo de LO ALTO. */
 const techoCielo = () => Math.min(ALTO.TECHO - 5, ALTO.NUBES + ALTO.ESPESOR + CIELO.SOBRE);
 

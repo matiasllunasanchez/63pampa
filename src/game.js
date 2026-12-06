@@ -9279,7 +9279,11 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
           if (flU) { mortalArma = true; barrenaToques = 0; if (++cieloToques >= 3 && avionPuede('cielo')) { mortalArma = false; cieloToques = 0; moves.cobraAlCielo('cielo'); } }
           else if (flD && mortalArma) { mortalArma = false; cieloToques = 0; if (avionPuede('mortal')) moves.cobraAlMortal(); }
           else if (flD && ++barrenaToques >= 3) { barrenaToques = 0; if (avionPuede('barrena')) moves.cobraAlCielo('barrena'); }
-        } else { mortalArma = false; cieloToques = 0; barrenaToques = 0; }
+        } else {
+          mortalArma = false; cieloToques = 0; barrenaToques = 0;
+          // EL CORTE (6/12): la mano contraria a la figura la corta y nivela donde esta — ABAJO al tirabuzon, ARRIBA a la barrena
+          if ((run.mv === 'cielo' && flD) || (run.mv === 'barrena' && flU)) moves.cortarCielo();
+        }
 
         // ---- EL ASCENSOR: mirada sostenida y despues dos toques ----
         // MIRAR arriba/abajo son los MISMOS campos que lee el paneo de camara del pasillo: las

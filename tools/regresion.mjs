@@ -793,6 +793,29 @@ test('pausa: OPCIONES con las filas del menu y el bloque CONTROL; el EJE X inver
   } finally { cfg.invX = invX0; }
 });
 
+// (6/12, el autor: "quiero poder cortar 'tirabuzón al cielo'" y "lo mismo para la otra pirueta hacia abajo")
+test('TIRABUZON AL CIELO y BARRENA se cortan con la mano contraria: nivelan donde estan, sin salto', async () => {
+  const { run } = await import('../src/core/run.js');
+  const { plane } = await import('../src/core/state.js');
+  const { MOVES } = await import('../src/data/moves.js');
+  for (const [id, corta, nota] of [['cielo', 'KeyS', 'sube'], ['barrena', 'KeyW', 'baja']]) {
+    volar('survival');
+    w.__alt(id === 'cielo' ? 20 : 60);
+    const r = JSON.parse(w.__mv(id, 1, 0));
+    assert.ok(r.ok && run.mv === id, `no arranco ${id}`);
+    cuadros(60);
+    const y0 = plane.y;
+    assert.ok(run.mv === id && run.mvT < MOVES[id].dur * 0.8, `${id} ya termino antes del corte`);
+    pulsar(corta);
+    const yC = plane.y;
+    let salto = 0, prev = yC;
+    for (let k = 0; k < 120 && run.mv; k++) { cuadros(1); salto = Math.max(salto, Math.abs(plane.y - prev)); prev = plane.y; }
+    assert.ok(!run.mv, `${id}: el corte no la termino (mv ${run.mv})`);
+    assert.ok(Math.abs(plane.y - yC) < 3, `${id}: despues del corte se fue de altura (${yC.toFixed(1)} → ${plane.y.toFixed(1)}; ${nota} desde ${y0.toFixed(1)})`);
+    assert.ok(salto < 1.5, `${id}: salto de ${salto.toFixed(2)} en un cuadro al cortar`);
+  }
+});
+
 // ─── LAS ALARMAS DEL RADAR NO SE AMONTONAN ──────────────────────────────────────────────────────────────────────────────
 // (5/12, el autor: "las alarmas del radar en general suben muy rapido, entre la 1 y la 2 hubo 2 segundos; entre alarma y
 // alarma debe haber por lo menos 4 misiles lanzados desde lejos y esquivados")
