@@ -64,6 +64,10 @@ export const SFX_DEF = {
   exMedium: { f: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(i => 'explosions/medium_explosion' + i + '.wav'), v: 0.7 },
   exSmall: { f: [0, 1, 2, 3].map(i => 'explosions/small_explosion' + i + '.wav'), v: 0.75 },
   exXsmall: { f: ['explosions/xsmall_explosion.wav', 'explosions/xsmall_explosion2.wav'], v: 0.6 },
+  // EL AVION DEL CAIDO QUE EXPLOTA EN LA PLACA DEL ESCUADRON (6/12, el autor: "que explote el avion muerto en la barra de
+  // arriba a la izquierda con el sonido que te acabo de dejar en sfx"). Medido: ~12 dB arriba de las medianas (media
+  // -11,5 dB contra -23,5): por eso 0.22 y no 0.7
+  deathPlane: { f: ['explosions/death_plane.mp3'], v: 0.22 },
   // motor / vuelo
   lv1: { f: ['flying/motor/lv1.wav'], v: 0.6 },                        // despegue + conteo
   engN: { f: ['flying/motor/normal.wav'], v: 0.32, loop: true },       // crucero (se intercala con engN2)

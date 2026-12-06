@@ -3437,6 +3437,29 @@ function golpeFalla(n, cx, cy) {
   ctx.restore();
 }
 
+/** EL CAIDO EXPLOTA EN LA PLACA (6/12): `run.pipBoom` ({ n, t } en reloj de pared, lo arma systems/squad.js startRelevo
+ *  con su sonido). Un destello blanco, una bola de fuego que se abre y se apaga en humo, y esquirlas que saltan y caen. */
+export const PIP_BOOM = 1.1;
+function boomPip(n, cx, cy) {
+  const b = run.pipBoom;
+  if (!b || b.n !== n) return;
+  const u = (performance.now() / 1000 - b.t) / PIP_BOOM;
+  if (u < 0 || u > 1) return;
+  ctx.save();
+  if (u < 0.12) { ctx.globalAlpha = 1 - u / 0.12; ctx.fillStyle = '#ffffff'; ctx.fillRect(cx - 4, cy - 4, 9, 9); }
+  const r = 1.5 + 4.5 * Math.sqrt(u);
+  ctx.globalAlpha = Math.max(0, 1 - u * 1.2);
+  ctx.fillStyle = u < 0.3 ? '#ffe08a' : u < 0.55 ? '#ff8a2a' : '#5b5550';
+  ctx.beginPath(); ctx.arc(cx + 0.5, cy + 0.5 - u * 2, r, 0, Math.PI * 2); ctx.fill();
+  if (u < 0.5) { ctx.fillStyle = '#ff4a1a'; ctx.beginPath(); ctx.arc(cx + 0.5, cy + 0.5 - u * 2, r * 0.55, 0, Math.PI * 2); ctx.fill(); }
+  ctx.globalAlpha = Math.max(0, 1 - u * 1.3); ctx.fillStyle = u < 0.35 ? '#ffd27a' : '#ff6a2a';
+  for (let k = 0; k < 8; k++) {
+    const ang = k * 0.785 + n * 0.5, d = 2 + u * 11;
+    ctx.fillRect(Math.round(cx + 0.5 + Math.cos(ang) * d), Math.round(cy + 0.5 + Math.sin(ang) * d * 0.7 + u * u * 6), 1, 1);
+  }
+  ctx.restore();
+}
+
 export function drawSquadPips(x, y) {
   // QUIEN VUELA Y QUIEN CAYO SALEN DE LA FILA (core/squad.js), no de la cuenta de vidas: con el
   // CAMBIO DE PILOTO puede volar PATRIA 3 con PATRIA 2 vivo esperando atras. Caido es el que ya no
@@ -3477,6 +3500,7 @@ export function drawSquadPips(x, y) {
     // solo se confundia con un caido; el circulo dice "en el taller" y cuanto le falta
     if (base) relojTaller(ax + 3, y + 5, Math.max(0, Math.min(1, 1 - base.t / BASE_T)));
     golpeFalla(i, ax + 3, y + 5);
+    boomPip(i, ax + 3, y + 5);
   }
   // EL NOMBRE DEL QUE VUELA, EN ACENTO. Estaba en `dim` —el gris de los rotulos— y ahi el piloto
   // era una etiqueta mas. Es la unica persona que hay en el HUD: va del color del que manda.

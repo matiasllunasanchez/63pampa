@@ -11158,8 +11158,11 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
         // termina justo cuando entra el nombre del que toma el mando y no se pisan.
         if (squadRender.relevoAveriado(rv) && rv.t < RELEVO_WRECK)
           drawRotuloVuelo(squad.planeName(rv.fallen), rv.t * ROTULO_T / RELEVO_WRECK, 'fuego', T('sq_dmg_sub'), null, ROTULO_NOMBRE);
-        if (nom) {
-          drawRotuloVuelo(nom, tr, 'fuego', null, null, ROTULO_NOMBRE);
+        // (6/12) EN UN DERRIBO, en todos los modos con escuadron: el nombre del que entra grande —el del avion en campaña,
+        // el del piloto donde no hay chapa— y "Proximo piloto toma el mando de la escuadrilla" en la letra chica
+        const derribo = squadRender.relevoDerribo(rv), nomR = nom || (derribo ? pil : null);
+        if (nomR) {
+          drawRotuloVuelo(nomR, tr, 'fuego', derribo ? T('sq_proximo') : null, null, ROTULO_NOMBRE);
           if (tr >= 0) {
             const { ENTRA } = ROTULO, L = tarjetaLugar(), fuera = -TARJETA_LADO - 2;
             const x = tr < ENTRA ? fuera + (L.x - fuera) * (1 - Math.pow(1 - tr / ENTRA, 3)) : L.x;

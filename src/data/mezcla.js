@@ -42,7 +42,7 @@ export const BUS_DE = {
   engN: 'vuelo', engN2: 'vuelo', turbo: 'vuelo', abInicio: 'vuelo', abSostenido: 'vuelo', lv1: 'vuelo',
   waterNear: 'vuelo', waveFly: 'vuelo', graze: 'vuelo', swoosh: 'vuelo',
   ambRain: 'ambiente', ambStorm: 'ambiente', olaGigante: 'ambiente', truenoDoble: 'enemigo', truenoLargo: 'enemigo', truenoCorto: 'enemigo', ambWarFar: 'ambiente', ambWarNear: 'ambiente', ambWind: 'ambiente',
-  exXheavy: 'enemigo', exHeavy: 'enemigo', exHeavyDist: 'enemigo', exMedium: 'enemigo', exSmall: 'enemigo', exXsmall: 'enemigo',
+  exXheavy: 'enemigo', exHeavy: 'enemigo', exHeavyDist: 'enemigo', exMedium: 'enemigo', exSmall: 'enemigo', exXsmall: 'enemigo', deathPlane: 'enemigo',
   lanzaMisil: 'enemigo', balasCerca: 'enemigo', agua0: 'enemigo', agua1: 'enemigo', aguaColumna: 'enemigo', chapa0: 'enemigo', chapa1: 'enemigo', chapa2: 'enemigo', chapa3: 'enemigo',
   radarAzul: 'atencion', radarDetecta: 'atencion', radarVerde: 'atencion', radarVerdeInicio: 'atencion',
   radarDetectando: 'atencion', exocetSale: 'atencion', errorExocet: 'voz',   // (23/11, el autor: "mas alto": va con la radio, a pleno)

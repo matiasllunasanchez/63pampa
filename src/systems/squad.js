@@ -212,6 +212,12 @@ export function startRelevo(cause, spent, perdido) {
   // …SALVO QUE SE HAYA PERDIDO (`perdido`, 16/10): fuera de la campaña el avion que cae es un
   // `derribado` al azar (core/fx.js) — no vuelve a la base, y la camara se queda mirando como cae.
   const averiado = !!roster && !sano && !spent && !perdido;
+  // EL DERRIBADO EXPLOTA EN LA PLACA (6/12, el autor: "que explote el avion muerto en la barra de arriba a la izquierda con
+  // el sonido que te acabo de dejar en sfx"): render/hud.js drawSquadPips lo dibuja con `run.pipBoom` (reloj de pared)
+  if (!sano && !spent && (!roster || perdido)) {
+    run.pipBoom = { n: fallen, t: performance.now() / 1000 };
+    sfxOne('deathPlane');
+  }
   const t0 = sano ? RELEVO_WRECK - REBOBINA_T : averiado ? RELEVO_WRECK * 0.5 : 0;
   rv = {
     t: t0, t0, cambio: sano, solo: sano, cause, averiado, perdido: !!perdido,

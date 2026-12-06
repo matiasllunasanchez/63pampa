@@ -282,6 +282,9 @@ export function drawDerribado(o) {
 
 /** ¿Es un relevo de AVERIADO con chapa? (campaña: nadie muere, el avion vuelve a la base). Ahi el titular
  *  no va arriba en rojo: es el ROTULO del nombre del avion con el aviso en blanco (game.js). */
+/** ¿Es un DERRIBO? (el titular de antes era 'X DERRIBADO'). Desde el 6/12 no hay titular: cruza la pantalla el nombre
+ *  del que toma el mando, como el cambio de avion de la campaña, con "Proximo piloto toma el mando…" abajo (game.js). */
+export const relevoDerribo = rv => !!(rv && !rv.solo && !rv.cambio && !rv.spent && !(rosterActive() && !rv.perdido));
 export const relevoAveriado = rv => !!(rv && !rv.solo && !rv.cambio && !rv.spent && !rv.perdido && rosterActive() && planeName(rv.fallen));
 
 /** Sobreimpresion de la cinematica del relevo (grilla de diseño). El texto vive ACA y no en
@@ -308,6 +311,8 @@ export function drawRelevo(rv) {
   // EL AVERIADO YA NO VA ARRIBA EN ROJO (autor, 4/10): con chapa, su NOMBRE cruza la pantalla como el
   // rotulo del que entra, con "AVERIADO, vuelve a base" en blanco abajo (game.js, `relevoAveriado`)
   if (relevoAveriado(rv)) { /* lo dibuja el rotulo */ }
+  // (6/12, el autor: "El cartel de NOMBRE DERRIBADO debe dejar de aparecer; en su lugar poner el nombre del próximo piloto")
+  else if (relevoDerribo(rv)) { /* lo dibuja el rotulo: el nombre del que entra */ }
   else if (rv.solo) ctx.fillText(T('pasada_turn', { c: apellidoDe(pilotName(rv.next)) }), DW / 2, 10);
   else {
     // (el SECO que se ve caer —fuera de la campaña— no vuelve a la base: se quedo sin nafta, 16/10)
@@ -331,7 +336,7 @@ export function drawRelevo(rv) {
   }
   if (rv.t > RELEVO_WRECK && !rv.solo) {
     ctx.font = '7px monospace'; ctx.fillStyle = P.accent;
-    if (!planeName(rv.next)) ctx.fillText(T('sq_take', { c: apellidoDe(pilotName(rv.next)) }), DW / 2, DH - 10);
+    if (!planeName(rv.next) && !relevoDerribo(rv)) ctx.fillText(T('sq_take', { c: apellidoDe(pilotName(rv.next)) }), DW / 2, DH - 10);
     // cuenta hasta devolver el control: la barra se VACIA — mismo lenguaje que el conteo del
     // despegue (algo termina), no que una carga (algo se acumula)
     const rem = Math.max(0, 1 - (rv.t - RELEVO_WRECK) / (RELEVO_DUR - RELEVO_WRECK));

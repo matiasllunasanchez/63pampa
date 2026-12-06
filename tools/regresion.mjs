@@ -838,6 +838,30 @@ test('Sidewinder en la cola: lo avisa un compañero vivo, nunca el que va al man
   assert.ok(!radio.activa, `${dijo} aviso y al segundo misil, en la espera, ${radio.personaje} volvio a avisar`);
 });
 
+// (6/12, el autor: "El cartel de NOMBRE DERRIBADO debe dejar de aparecer; en su lugar poner el nombre del próximo piloto…"
+// y "que explote el avion muerto en la barra de arriba a la izquierda con el sonido que te acabo de dejar en sfx")
+test('derribo con escuadron: sin titular DERRIBADO, el nombre del que entra con su linea, y el caido explota en la placa', async () => {
+  const { run } = await import('../src/core/run.js');
+  const squad = await import('../src/systems/squad.js');
+  const sqR = await import('../src/render/squad.js');
+  const { T } = await import('../src/core/i18n.js');
+  const { SFX_DEF } = await import('../src/data/sfx.js');
+  const { BUS_DE } = await import('../src/data/mezcla.js');
+  const fs = await import('node:fs');
+  assert.ok(SFX_DEF.deathPlane && fs.existsSync(new URL('../assets/sfx/' + SFX_DEF.deathPlane.f[0], import.meta.url)), 'falta el sonido deathPlane');
+  assert.equal(BUS_DE.deathPlane, 'enemigo');
+  volar('survival');
+  assert.ok(run.lives >= 2, 'sin escuadron');
+  run.pipBoom = null;
+  w.__morir('death_sidewinder');
+  assert.ok(hasta(() => estado() === 'relevo') !== -1, 'no hubo relevo');
+  const rv = squad.relevo();
+  assert.ok(sqR.relevoDerribo(rv), 'el derribo de PATRIA no cuenta como derribo');
+  assert.ok(run.pipBoom && run.pipBoom.n === rv.fallen, 'el caido no exploto en la placa');
+  assert.ok(T('sq_proximo').startsWith('Próximo piloto'), 'falta la linea');
+  cuadros(90);   // (dibuja el rotulo y la placa: que no reviente)
+});
+
 // ─── LAS ALARMAS DEL RADAR NO SE AMONTONAN ──────────────────────────────────────────────────────────────────────────────
 // (5/12, el autor: "las alarmas del radar en general suben muy rapido, entre la 1 y la 2 hubo 2 segundos; entre alarma y
 // alarma debe haber por lo menos 4 misiles lanzados desde lejos y esquivados")
