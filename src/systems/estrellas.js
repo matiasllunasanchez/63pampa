@@ -9,14 +9,14 @@
 // y el cfg queda intacto.
 import { run } from '../core/run.js';
 import { acotar, pasoEscondite } from '../core/estrellas.js';
-import { EST_PERDER_S, EST_GRACIA_S } from '../data/tuning.js';
+import { EST_PERDER_S, EST_GRACIA_S, EST_SUBE_ESQ } from '../data/tuning.js';
 
 let esc = { reloj: 0, fuera: 0 };   // el reloj del escondite (ver core: continuo, con gracia)
 // cuanto hay que aguantar escondido por estrella AHORA: el general, salvo que quien llama pida otro
 // (el ESCAPE de la suelta, que tiene el suyo — data/blanco.js ESCAPE_EST_S)
 let perder = EST_PERDER_S;
 
-export function resetEstrellas() { esc = { reloj: 0, fuera: 0 }; run.estrellas = 0; perder = EST_PERDER_S; }
+export function resetEstrellas() { esc = { reloj: 0, fuera: 0 }; run.estrellas = 0; run.dartsEsq = 0; perder = EST_PERDER_S; }
 
 /** TODAS DE GOLPE: el cruce del buque en una mision con vuelta (PLAN_VUELTA_REAL, el escape). Te
  *  acaban de ver pasar por encima de la cubierta: no hay escondite que valga, el reloj arranca. */
@@ -33,8 +33,13 @@ export function sumar() {
   run.estrellas = acotar(antes + 1);
   // al subir se pierde lo escondido: te acaban de ver, no estabas escondido
   esc = { reloj: 0, fuera: 0 };
+  run.dartsEsq = 0;   // (la proxima alarma del radar vuelve a pedir sus EST_SUBE_ESQ esquivados)
   return run.estrellas !== antes ? run.estrellas : null;
 }
+
+/** ¿PUEDE SUBIR LA ALARMA DEL RADAR? La primera, siempre; de ahi en mas, solo con EST_SUBE_ESQ Sea Dart del radar
+ *  esquivados desde la ultima (5/12). Mientras no, la barra llena sigue tirando misiles sin encender otra baliza. */
+export const radarPuedeSubir = () => nivel() === 0 || (run.dartsEsq || 0) >= EST_SUBE_ESQ;
 
 /** UN CUADRO DEL ESCONDITE. `bajoTecho` lo resuelve el orquestador —es el techo de la FASE, no la
  *  constante, asi que esconderse en un FILO es mucho mas dificil que en mar abierto, y eso es
@@ -60,5 +65,5 @@ export const progreso = () => (nivel() > 0 ? Math.max(0, Math.min(1, esc.reloj /
 /** Foto para la sonda `__estdbg`. */
 export const dbg = () => JSON.stringify({
   n: nivel(), reloj: +esc.reloj.toFixed(2), fuera: +esc.fuera.toFixed(2),
-  progreso: +progreso().toFixed(3), perderS: perder, graciaS: EST_GRACIA_S,
+  progreso: +progreso().toFixed(3), perderS: perder, graciaS: EST_GRACIA_S, esq: run.dartsEsq || 0,
 });

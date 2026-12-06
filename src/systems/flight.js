@@ -936,7 +936,7 @@ export function flightSystem(dt, deps) {
     // (16/10: los modos sueltos no tienen fases, y ahi la alarma corre igual: `cfg.pintaSuelto`)
     const pinta = fsVal('pinta', cfg.pintaSuelto || null);
     if (pinta === 'muerte') return { death: 'death_pintado' };
-    if (pinta === 'cap') est.sumar();
+    if (pinta === 'cap' && est.radarPuedeSubir()) est.sumar();   // (5/12: entre alarma y alarma, 4 Sea Dart esquivados)
   }
   if (run.detection >= 1) {
     // OLEADAS QUE CRECEN SIN TECHO. Cada vez que el radar completa la carga dispara una tanda
@@ -969,13 +969,13 @@ export function flightSystem(dt, deps) {
       if (suelto) {
         const lado = i === 0 ? (Math.random() < 0.5 ? -1 : 1) : -Math.sign(missiles[missiles.length - 1].x - plane.x || 1);
         const spread = lado * (4 + Math.random() * 20), av = RADAR_DART.AVISO + Math.random() * RADAR_DART.AZAR;
-        missiles.push({ tipo: 'dart', x: plane.x + spread, y: plane.y + 2 + Math.random() * 6, z: 210 + Math.random() * 60, done: false, aviso: av, avisoT: av });
+        missiles.push({ tipo: 'dart', radar: true, x: plane.x + spread, y: plane.y + 2 + Math.random() * 6, z: 210 + Math.random() * 60, done: false, aviso: av, avisoT: av });
         continue;
       }
       // se abren en abanico: con varios misiles a la vez, salir del carril no alcanza
       const spread = n === 1 ? (Math.random() * 24 - 12) : (i / (n - 1) - 0.5) * (18 + n * 7);
       // el del RADAR es el SEA DART (28/9): el de largo alcance, el que castiga subir
-      missiles.push({ tipo: 'dart', x: plane.x + spread, y: plane.y + 4, z: 230 + i * 6, done: false, aviso: RADAR_DART.AVISO + i * RADAR_DART.PASO, avisoT: RADAR_DART.AVISO + i * RADAR_DART.PASO });
+      missiles.push({ tipo: 'dart', radar: true, x: plane.x + spread, y: plane.y + 4, z: 230 + i * 6, done: false, aviso: RADAR_DART.AVISO + i * RADAR_DART.PASO, avisoT: RADAR_DART.AVISO + i * RADAR_DART.PASO });
     }
     // AVISO. La primera vez, el mensaje completo — el jugador tiene que entender POR QUE lo
     // atacan. De ahi en mas, solo el tamaño de la oleada, que es el dato que cambia.

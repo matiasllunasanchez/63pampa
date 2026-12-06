@@ -775,6 +775,7 @@ export function collisionSystem(dt) {
         // NO es esquivarlo: el `continue` es lo que impide que el impacto te pague los 75 puntos
         // y el cartel de ESQUIVASTE, que estaban abajo porque antes no habia forma de sobrevivir.
         const c = m.tracer ? 'death_gunfire' : m.tipo === 'wolf' ? (m.def === 'cat' ? 'death_seacat' : 'death_seawolf') : m.tipo === 'dart' ? 'death_seadart' : 'death_missile';
+        m.pego = true;
         if (dmg.takeHit(c)) return { death: c };
         continue;
       }
@@ -796,6 +797,9 @@ export function collisionSystem(dt) {
       parts.push({ x: s.x, y: s.y, vx: (Math.random() - 0.5) * 6, vy: (Math.random() - 0.5) * 6, life: 0.45, c: P.dim, r: Math.max(1, s.k * 0.3) });
     }
   }
+  // LOS SEA DART DEL RADAR QUE NO PEGARON (5/12): cada uno que se va sin tocarte —pasado de largo, perdido por la
+  // poscombustion o comido por un señuelo— cuenta para la proxima alarma del radar (run.dartsEsq, systems/estrellas.js)
+  for (const m of missiles) if (m.radar && !m.pego && !m.contado && m.z <= 2) { m.contado = true; run.dartsEsq = (run.dartsEsq || 0) + 1; }
   prune(missiles, m => m.z > 2);
 
   // balas

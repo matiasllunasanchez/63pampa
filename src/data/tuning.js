@@ -2519,6 +2519,10 @@ export const EST_PERDER_S = 20;
 // oleaje y el cabeceo hacen imposible sostener veinte segundos limpios y la mecanica seria una
 // moneda al aire en vez de una decision.
 export const EST_GRACIA_S = 1.2;
+// ENTRE ALARMA Y ALARMA DEL RADAR (5/12, el autor: "las alarmas del radar suben muy rapido, entre la 1 y la 2 hubo 2 segundos;
+// entre alarma y alarma debe haber por lo menos 4 misiles lanzados desde lejos y esquivados"): con una baliza ya encendida,
+// la barra llena sigue tirando Sea Dart pero la siguiente no se enciende hasta haber esquivado estos (systems/flight.js)
+export const EST_SUBE_ESQ = 4;
 
 // CUANTO LE SOBRA AL HARRIER sobre el terreno, en unidades de mundo. Hasta que esto existio su
 // unico piso era el nivel del mar, asi que en un CALLEJON volaba dentro de la roca y se lo veia

@@ -328,3 +328,32 @@ test('Exocet del SE: tras el pulso sale en el mapa, sin cinematica, y en < 3 s e
     assert.equal(estado(), 'play');
   } finally { w.__trailerInmortal = false; }
 });
+
+// ─── LAS ALARMAS DEL RADAR NO SE AMONTONAN ──────────────────────────────────────────────────────────────────────────────
+// (5/12, el autor: "las alarmas del radar en general suben muy rapido, entre la 1 y la 2 hubo 2 segundos; entre alarma y
+// alarma debe haber por lo menos 4 misiles lanzados desde lejos y esquivados")
+test('alarmas del radar: la 2da no se enciende hasta esquivar 4 Sea Dart del radar', async () => {
+  const { run } = await import('../src/core/run.js');
+  const { EST_SUBE_ESQ } = await import('../src/data/tuning.js');
+  volar('survival');
+  w.__trailerInmortal = true;
+  try {
+    // arriba del techo del radar todo el rato: la barra se llena una y otra vez y tira Sea Dart
+    let antes = run.estrellas, esqAntes = run.dartsEsq, subidas = 0;
+    for (let i = 0; i < 60 * 25; i++) {
+      w.__alt(60); cuadros(1);
+      if (run.estrellas > antes && antes >= 1) {
+        assert.ok(esqAntes >= EST_SUBE_ESQ, `la alarma ${run.estrellas} subio con ${esqAntes} Sea Dart esquivados`);
+        subidas++;
+      }
+      antes = run.estrellas; esqAntes = run.dartsEsq;
+    }
+    assert.ok(run.estrellas >= 1, 'la primera alarma no se encendio nunca');
+    // y con los esquivados hechos, la proxima barra llena SI la sube
+    const n0 = run.estrellas;
+    if (n0 < 4) {
+      run.dartsEsq = EST_SUBE_ESQ;
+      assert.notEqual(hasta(() => { w.__alt(60); return run.estrellas > n0; }, 60 * 8), -1, 'con 4 esquivados la alarma no subio');
+    }
+  } finally { w.__trailerInmortal = false; }
+});

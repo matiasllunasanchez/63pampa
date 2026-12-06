@@ -65,6 +65,10 @@ export const run = {
   // mismo trinquete sin niveles y sin vuelta atras. Decide QUIEN TE BUSCA; que HAY en el mundo lo
   // sigue decidiendo la distancia. Vale 0 en toda mision que no lo use.
   estrellas: 0,
+  // LOS SEA DART DEL RADAR ESQUIVADOS desde la ultima alarma (5/12, el autor: "entre alarma y alarma debe haber por lo menos
+  // 4 misiles lanzados desde lejos y esquivados"): la proxima alarma del radar no sube hasta EST_SUBE_ESQ (data/tuning.js).
+  // Lo suma systems/collision.js; lo vuelve a cero systems/estrellas.js al subir una.
+  dartsEsq: 0,
   // EL CLIMAX YA SE JUGO. Solo lo enciende una mision con VUELTA, que es la unica que sigue
   // volando pasado el buque; sin el, los `readyToEnter` —que son todos `dist >= objetivo`— la
   // devolverian al climax en el cuadro siguiente, sin fin.
@@ -236,7 +240,7 @@ export function resetRun() {
   Object.assign(run, {
     t: 0, dist: 0, spd: 6, fuelDist: 0, sosten: 1,   // (sosten: la flechita de LT de SUAVE, 23/11 — arranca llena)
     integ: 100, escudo: 1, escudoT: 0, hurtT: 0,
-    fuel: 100, abCarga: 1, abVacio: false, tanque: null, naftaCap: 0, fuelSync: 100, naftaKm: false, naftaCap0: 0, gastoK: 1, chapitas: 0, chapitasMax: 0, chapitasOnda: 0, secundaria: 'bomba', secFija: false, heat: 0, overheat: false, detection: 0, radarVisto: false, radarWave: 0, radarSeen: false, estrellas: 0, climaxHecho: 0, boost: false, throttle: 0,
+    fuel: 100, abCarga: 1, abVacio: false, tanque: null, naftaCap: 0, fuelSync: 100, naftaKm: false, naftaCap0: 0, gastoK: 1, chapitas: 0, chapitasMax: 0, chapitasOnda: 0, secundaria: 'bomba', secFija: false, heat: 0, overheat: false, detection: 0, radarVisto: false, radarWave: 0, radarSeen: false, estrellas: 0, dartsEsq: 0, climaxHecho: 0, boost: false, throttle: 0,
     eyecArr: 0, eyecArrPts: 0,   // (la eyeccion del ARRASTRE, 5/12: cuantos pilotos salvaste y lo que sumaron)
     score: 0, mult: 1, multShow: 1, streak: 0, rasLevel: 0, graceT: 0, rasAlto: -9,
     aguante: 0, aguN: 0, aguSec: 0, aguF: 0, aguHold: 0, aguY: 0, aguGolpe: -9, aguErr: -9, aguVen: 0, aguGra: 0,
