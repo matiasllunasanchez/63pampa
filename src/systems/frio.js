@@ -59,6 +59,11 @@ export function tempPasillo(cfg, y) {
   // (+ el SOL a la vista, si no lo tapa el frente ni la niebla)
   const sol = (T_SOL[cfg.sky] || 0) * (1 - Math.max((run.frente && run.frente.tapaSol) || 0, run.solTapado || 0)) * (cfg.fog ? 0.3 : 1);
   // (+ `cfg.frioExtra`: la racha de frio de VIENTOS DEL ATLANTICO, game.js climaVientos — 0 en el resto)
-  const base = (T_CIELO[cfg.sky] ?? 5) + sol + (cfg.rain > 0 ? T_LLUVIA * Math.min(2, cfg.rain) : 0) + (cfg.fog ? T_NIEBLA : 0) + (cfg.frioExtra || 0);
-  return base - GRADIENTE * Math.max(0, y) / 1000;
+  // (`cfg.climaV`: VIENTOS DEL ATLANTICO, data/vientos.js CLIMA_VIENTOS — al ras del mar nunca menos de T_MAR, y la racha
+  // de frio crece con la altura entre FRIO_ALTO[0] y [1]; null en el resto: la racha pega entera a cualquier altura)
+  const cv = cfg.climaV, alt = Math.max(0, y);
+  let base = (T_CIELO[cfg.sky] ?? 5) + sol + (cfg.rain > 0 ? T_LLUVIA * Math.min(2, cfg.rain) : 0) + (cfg.fog ? T_NIEBLA : 0);
+  if (cv) base = Math.max(cv.T_MAR, base);
+  const k = cv ? Math.max(0, Math.min(1, (alt - cv.FRIO_ALTO[0]) / (cv.FRIO_ALTO[1] - cv.FRIO_ALTO[0]))) : 1;
+  return base + (cfg.frioExtra || 0) * k - GRADIENTE * alt / 1000;
 }

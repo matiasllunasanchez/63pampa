@@ -92,8 +92,13 @@ export const VIENTOS = {
 //   FRIO      la probabilidad de una RACHA DE FRIO en el sorteo; FRIO_C, cuantos °C baja (cfg.frioExtra, systems/frio.js): con
 //             el amanecer al nivel del mar hay ~6 °C y el hielo no llegaba nunca — con la racha, en la nube o con lluvia y
 //             arriba de 60 m se junta hielo, y bien frio el cañon se traba
+//   T_MAR     (6/12, el autor: "la temperatura me afecto bastante y estaba sobre el agua, en -4 grados… y encima es atardecer,
+//             no deberia. Quiza si subo pero no aca"): al ras del mar nunca hace menos de T_MAR °C — ni con lluvia, niebla o
+//             la racha —; el frio se gana SUBIENDO
+//   FRIO_ALTO la racha de frio no esta al ras: arranca a FRIO_ALTO[0] m y pega entera desde FRIO_ALTO[1] m (debajo de la capa
+//             de nubes, ALTO.NUBES 480): con la racha y humedad, el hielo empieza entre ~200 m (-9 °C) y ~280 m (-5 °C)
 export const CLIMA_VIENTOS = { CADA_KM: [3, 6], LLUVIA: 0.3, FUERTE: 0.3, VIENTO: 0.85, NIEBLA: 0.18, FRENTE_M: [5000, 9000],
-  FRIO: 0.35, FRIO_C: [5, 9] };
+  FRIO: 0.35, FRIO_C: [5, 9], T_MAR: 5, FRIO_ALTO: [60, 400] };
 
 // LOS PUNTOS DE PAZ Y DESTREZA (systems/puntosVientos.js; 4/12, el autor: "TIEMPO sin morir suma puntos, esquivar cosas
 // cerca tambien, kilometros tambien, etc. LO MISMO para el modo destreza"):

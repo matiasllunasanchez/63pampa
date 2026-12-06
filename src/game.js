@@ -1331,13 +1331,14 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       if (!('fauna' in mc)) cfg.fauna = null;   // (4/12: la fauna de mas de VIENTOS DEL ATLANTICO no se queda en la mision que sigue)
       if (!('siembraNatural' in mc)) cfg.siembraNatural = null;   // (idem: la tierra con roca y arboles de VIENTOS)
       if (!('frioExtra' in mc)) cfg.frioExtra = 0;   // (idem: la racha de frio de VIENTOS — game.js climaVientos)
+      cfg.climaV = chillDef() ? CLIMA_VIENTOS : null;   // (6/12: VIENTOS templado al ras del mar desde la pista — systems/frio.js tempPasillo)
       applyCfg();
     }
     let prefsPisadas = null;
     function devolverPrefs() { if (prefsPisadas) { Object.assign(cfg, prefsPisadas); prefsPisadas = null; } }
     /** Un modo que NO juega una mision arranca sin nada de la ultima: opciones devueltas, y el radar y
      *  los poderes como son fuera de campaña. */
-    function soltarMision() { devolverPrefs(); Object.assign(cfg, CFG_SIN_MISION); cfg.fauna = null; cfg.siembraNatural = null; cfg.frioExtra = 0; }
+    function soltarMision() { devolverPrefs(); Object.assign(cfg, CFG_SIN_MISION); cfg.fauna = null; cfg.siembraNatural = null; cfg.frioExtra = 0; cfg.climaV = null; }
     function curMission() { return NIVELES[curLevel]; }
     // LOS AVISOS POR RADIO DE UNA MISION (los de M1: radar, agua, vuelta…) son de la CAMPAÑA: curLevel queda en 0
     // fuera de ella y en POR LA PATRIA hablaba Puma de M1 ("Hoy es gratis; mañana no", 21/11)
@@ -6922,6 +6923,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     let climaVM = 0, climaVPrev = 0;
     function climaVientos() {
       const C = CLIMA_VIENTOS, km = ([a, b]) => (a + Math.random() * (b - a)) * 1000;
+      cfg.climaV = C;   // (6/12: templado al ras del mar, el frio con la altura — systems/frio.js tempPasillo)
       if (run.dist < climaVPrev || climaVM === 0) { climaVM = run.dist + km(C.CADA_KM); cfg.frioExtra = 0; }   // corrida nueva: el primer tramo, el de siempre
       climaVPrev = run.dist;
       if (run.dist < climaVM || frenteManda()) return;
