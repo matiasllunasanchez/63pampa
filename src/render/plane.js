@@ -851,6 +851,9 @@ function estelaMomentum(img, sx, sy, sw, sh, dW, dH, s, zP) {
   ctx.filter = 'none'; ctx.globalAlpha = a0; ctx.setTransform(m);
 }
 
+/** La mira del cañon se guarda por el buque (ver drawPlane): blanco en el mar adelante y el mouse quieto. No en la
+ *  escolta del A-4C (6/12: ahi tu trabajo es el cañon — game.js run.miraCanon). Exportada para la regresion. */
+export const miraPorBuque = (mouse = false) => blanco.on && blanco.z > 0 && !mouse && !run.miraCanon;
 export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
   silueta = null;
   estelaBase = ctx.getTransform();
@@ -1588,7 +1591,7 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
   // (30/11, el autor: "la mira del mouse desaparecio, si empiezo a mover el mouse no esta… en el Sheffield"): con el
   // MOUSE MOVIENDOSE la mira vuelve aunque haya buque — en el Sheffield el blanco esta prendido casi toda la mision y el
   // mouse se quedaba sin mira. Quieto, se guarda como antes y manda la marca del barco.
-  const miraBuque = blanco.on && blanco.z > 0 && !viewMouse().on;   // tambien ardiendo: el final no lleva mira
+  const miraBuque = miraPorBuque(viewMouse().on);   // tambien ardiendo: el final no lleva mira
   // …ni mientras se apunta la bomba o los tanques (27/9): la marca de donde caen cae justo ahi
   // adelante y la mira del cañon la tapaba entera
   if (S.state === 'play' && !miraBuque && !run.apuntaBomba && !run.apuntaTanque) {

@@ -9279,6 +9279,10 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       if (exoTras) pasoExoTras(dt);
       if (exoSky) pasoExoSky(dt);
       if (exoMira) { plane.x = exoMira.x; plane.y += (exoMira.y - plane.y) * Math.min(1, dt * 2.5); plane.vx = 0; plane.vy = 0; }
+      // (6/12, el autor, la escolta del A-4C: "no tengo mira. La mira esta fijada en el barco"): el portaaviones esta en el
+      // mar toda la escolta (escBl) y la mira del cañon se guardaba por el buque (render/plane.js miraBuque). Aca tu trabajo
+      // es bajar lo que se le cruza al misil: la mira del cañon queda
+      run.miraCanon = escBl && !escFin;
       run.seLock = esSuper() && !!run.exoUbicado && !exoPil;   // (5/12: el SE con el blanco lockeado — todo en azul, render/blanco.js)
       // EL BUQUE DEL TUTORIAL ESPERA (21/11): hasta que el tutorial llega al paso de la bomba, el odometro no deja que el
       // buque salga de la bruma (queda mas alla de BL.VISIBLE_Z: no se ve, asi que frenarlo no se nota)

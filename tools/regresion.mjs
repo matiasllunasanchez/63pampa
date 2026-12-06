@@ -471,6 +471,24 @@ test('Exocet del SE en r5: cuatro Skyhawk lo escoltan, bajan lo que viene, caen 
 });
 // (5/12, el autor, la escolta del A-4C: "lo que yo debo hacer de manera clara es destruir todo lo que venga en frente para
 // despejar el camino al exocet, y servir como carnada"): lo que viene va al misil; si te le pones en el camino, te sigue a vos
+// (6/12, el autor, la escolta del A-4C: "no tengo mira. La mira esta fijada en el barco"): el portaaviones esta en el mar
+// toda la escolta, pero la mira del cañon no se guarda por el (la del buque es para la bomba)
+test('escolta (A-4C, r5): la mira del cañon queda aunque el portaaviones este adelante', async () => {
+  const { miraPorBuque } = await import('../src/render/plane.js');
+  const { blanco } = await import('../src/core/blanco.js');
+  w.__libroVolar('r5', 1);
+  assert.notEqual(hasta(() => estado() === 'play', 600), -1, 'r5 con el A-4C no arranco');
+  const d0 = JSON.parse(w.__escoltaDbg());
+  w.__trailerInmortal = true; w.__escSin(1);
+  try {
+    w.__dist(Math.round(d0.obj * 0.62) - 200);
+    assert.notEqual(hasta(() => JSON.parse(w.__escoltaDbg()).tramo === 'escolta', 3000), -1, 'no empezo la escolta');
+    let n = 0, guarda = 0;
+    for (let i = 0; i < 240; i++) { w.__alt(12); cuadros(1); if (estado() !== 'play' || !(blanco.on && blanco.z > 0)) continue; n++; if (miraPorBuque(false)) guarda++; }
+    assert.ok(n > 100, `el portaaviones no estaba en el mar adelante (${n} cuadros)`);
+    assert.equal(guarda, 0, 'la mira del cañon se guarda por el buque en la escolta');
+  } finally { w.__trailerInmortal = false; w.__escSin(0); }
+});
 test('escolta (A-4C, r5): las amenazas van al misil, y la carnada se las lleva', async () => {
   const ps = await import('../src/systems/persec.js');
   const sp = await import('../src/systems/spawn.js');
