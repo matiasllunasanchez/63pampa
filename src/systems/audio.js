@@ -1092,6 +1092,13 @@ export function setRunMusic(isCampaign, level, keep, prueba, pista, mision) {
       let ts = []; try { ts = (window.rasanteMusica && window.rasanteMusica.chill && window.rasanteMusica.chill()) || []; } catch (e) { }
       chillLista = barajar([...ts, 'original/instrumental/fiel_de_plata.m4a']).join('|');
     }
+    // VIENTOS · DESTREZA (6/12, el autor: "acabo de agregar más temas para destreza únicamente"): su lista propia —
+    // electron/main.js `musica-destreza` —, al azar y en ronda igual que la chill. Sin la carpeta (web), la chill
+    if (pista === 'destreza') {
+      let ts = []; try { ts = (window.rasanteMusica && window.rasanteMusica.destreza && window.rasanteMusica.destreza()) || []; } catch (e) { }
+      if (!ts.length) { try { ts = (window.rasanteMusica && window.rasanteMusica.chill && window.rasanteMusica.chill()) || []; } catch (e) { } ts = [...ts, 'original/instrumental/fiel_de_plata.m4a']; }
+      chillLista = barajar(ts).join('|');
+    }
     const fija = typeof pista === 'string' && pista.startsWith('original:') ? pista.slice(9) : fijaC;
     const lista = typeof pista === 'string' && pista.startsWith('lista:') ? pista.slice(6) : chillLista;
     const azar = typeof pista === 'string' && pista.startsWith('azar:') ? pista.slice(5) : null;

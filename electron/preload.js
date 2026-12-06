@@ -29,6 +29,7 @@ contextBridge.exposeInMainWorld('rasanteMusica', {
   original: () => ipcRenderer.sendSync('musica-original'),
   soundtrack: () => ipcRenderer.sendSync('musica-soundtrack'),
   chill: () => ipcRenderer.sendSync('musica-chill'),   // (4/12: VIENTOS DEL ATLANTICO)
+  destreza: () => ipcRenderer.sendSync('musica-destreza'),   // (6/12: VIENTOS · DESTREZA)
 });
 // STEAM (electron/steam.js): logros y si esta conectado. Fuera del build de Steam devuelven false / activo:false.
 contextBridge.exposeInMainWorld('rasanteSteam', {

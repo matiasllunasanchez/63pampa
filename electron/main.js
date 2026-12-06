@@ -193,6 +193,11 @@ ipcMain.on('musica-chill', e => {
     ...temasDe('chill').map(f => 'chill/' + f),
   ];
 });
+// (6/12, el autor: "acabo de agregar más temas para destreza únicamente") VIENTOS · DESTREZA tiene su propia lista:
+// los de music/original/instrumental/destreza (las tres: SOLO ATRAVESAR / SOLO DISPAROS / AMBAS). PAZ sigue con los chill
+ipcMain.on('musica-destreza', e => {
+  e.returnValue = listarTemas(path.join(__dirname, '..', 'assets', 'music', 'original', 'instrumental', 'destreza'), false).map(f => 'original/instrumental/destreza/' + f);
+});
 
 // OPCIONES -> PANTALLA: la pagina pide completa (true) o ventana (false) — ver electron/preload.js
 ipcMain.on('pantalla-completa', (e, v) => {

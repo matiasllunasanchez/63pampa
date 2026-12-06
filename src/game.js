@@ -4946,7 +4946,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
           // forma aleatoria, no en tutorial"): music/original + Misty al azar, y al terminar otra
           : islas.activa() && !libro ? 'azar:original/vocales/misty_malvinas.m4a'
           // VIENTOS DEL ATLANTICO: la musica chill (systems/audio.js)
-          : chillDef() ? chillDef().musica
+          : chillDef() ? (arosOn() ? 'destreza' : chillDef().musica)   /* (6/12: DESTREZA con sus temas; PAZ, la chill) */
           : null,   // S.test: PRUEBAS y el selector de misiones → ZONA RASANTE
         !!libro || suelto());
     }
