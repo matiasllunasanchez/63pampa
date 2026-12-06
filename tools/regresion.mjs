@@ -272,7 +272,7 @@ function filaFija(nombre) {
   for (let i = 0; i < fila.length; i++) for (let k = i + 1; k < fila.length; k++) {
     const a = fila[i], b = fila[k];
     const s = Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
-    if (a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h) continue;   // (la misma caja anotada dos veces)
+    // (sin excepcion para cajas identicas: dos relojes en el mismo lugar son dos relojes encimados)
     assert.ok(s <= 1, `${nombre}: dos relojes encimados ${txt(a)} y ${txt(b)}`);
   }
   assert.ok(fila.some(c => c.x === gas.x && c.y === gas.y), `${nombre}: falta el GAS en la fila`);
@@ -280,11 +280,16 @@ function filaFija(nombre) {
   if (rp) assert.ok(rp.x === lugarRadar && rp.y === gas.y, `${nombre}: el RADAR no esta en su lugar de la fila (${txt(rp)})`);
   // UNA SOLA BRUJULA (6/12): con radar, la chica adentro de la SALUD; sin radar, la GRANDE en su lugar de la fila
   const br = z('brujula');
-  if (br && rp) assert.ok(!br.grande && br.x >= salud.x && br.y >= salud.y && br.x + br.w <= salud.x + salud.w && br.y + br.h <= salud.y + salud.h,
-    `${nombre}: con radar, la BRUJULA va chica adentro de la SALUD (${txt(br)})`);
-  if (br && !rp) assert.ok(br.grande && br.x === lugarRadar && br.y === gas.y,
-    `${nombre}: sin radar, la BRUJULA va grande en su lugar de la fila (${txt(br)})`);
-  return { radar: !!rp, brujula: !!br };
+  // (6/12, "NEPTUNE CON RADAR TIENE ESPACIO"): grande en el lugar libre de la fila; chica en la SALUD solo con la fila llena
+  if (br && !br.grande) assert.ok(rp && br.x >= salud.x && br.y >= salud.y && br.x + br.w <= salud.x + salud.w && br.y + br.h <= salud.y + salud.h,
+    `${nombre}: la BRUJULA chica va adentro de la SALUD y solo con radar (${txt(br)})`);
+  if (br && br.grande) {
+    assert.ok(lugares.has(br.x) && br.y === gas.y, `${nombre}: la BRUJULA grande fuera de un lugar de la fila (${txt(br)})`);
+    assert.ok(!rp || rp.x !== br.x, `${nombre}: la BRUJULA grande encima del radar`);
+    if (!rp) assert.equal(br.x, lugarRadar, `${nombre}: sin radar, la BRUJULA grande va en su lugar (entre gas y cañon)`);
+  }
+  const ocupado = x => fila.some(c => c.x === x && c.y === gas.y && (!br || !br.grande || br.x !== x));
+  return { radar: !!rp, brujula: !!br, chica: !!br && !br.grande, machOcupado: ocupado(z('mach').x) };
 }
 /** Todos los aviones (una vez cada uno), en el orden del selector. */
 function aviones() {
@@ -293,10 +298,18 @@ function aviones() {
   return vistos;
 }
 const RADAR = ['supere', 'neptune', 'dagger', 'mirage'];   // data/radar_propio.js AVIONES
+const { PLANES } = await import('../src/data/planes.js');
 /** Vuela unos cuadros y mira la fila en varios: hay relojes que aparecen y se van. */
 function mirarFila(nombre, av, conBrujula = true) {
   let vio = { radar: false, brujula: false };
-  for (let k = 0; k < 3; k++) { cuadros(4); const r = filaFija(nombre); vio = { radar: vio.radar || r.radar, brujula: vio.brujula || r.brujula }; }
+  for (let k = 0; k < 3; k++) {
+    cuadros(4); const r = filaFija(nombre); vio = { radar: vio.radar || r.radar, brujula: vio.brujula || r.brujula };
+    // LA CHICA SOLO CON LA FILA LLENA: el lugar del termometro tomado y un cañon en el suyo
+    if (r.chica && av) {
+      assert.ok(r.machOcupado, `${nombre}: brujula chica con el lugar del termometro libre — va grande ahi`);
+      assert.ok(!(PLANES.find(p => p.key === av) || {}).sinCanon, `${nombre}: brujula chica con el lugar del cañon libre — va grande ahi`);
+    }
+  }
   if (conBrujula) assert.ok(vio.brujula, `${nombre}: sin BRUJULA (la chica con radar, la grande sin radar)`);
   if (av) assert.equal(vio.radar, RADAR.includes(av), `${nombre}: radar ${vio.radar ? 'dibujado' : 'ausente'} y el avion ${RADAR.includes(av) ? 'lo lleva' : 'no lo lleva'}`);
   return vio;
