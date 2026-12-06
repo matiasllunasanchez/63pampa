@@ -30,7 +30,7 @@ import { padTexto } from '../core/input.js';
 import { apellidoDe, resortearApellidos } from '../data/apellidos.js';
 import { estadoAvion, BASE_T } from '../data/fallas.js';
 import { shown as dmgShown } from '../systems/damage.js';
-import { proj } from '../core/fx.js';
+import { proj, puntosArriba } from '../core/fx.js';
 import { scrapeLimit, speedTarget } from '../core/physics.js';
 import { effects } from '../core/damage.js';
 import { T, tx } from '../core/i18n.js';
@@ -383,6 +383,7 @@ function drawPanelAros(a) {
   ctx.font = F_ROT; ctx.fillStyle = P.dim; ctx.fillText(mejorR, x + 5, y + 28.5);
   ctx.font = 'bold 7px monospace'; ctx.fillStyle = (a.rachaMax || 0) > AROS.VERDES ? ARO_DORADO.tubo : P.ink;
   ctx.fillText(mejorN, x + 5 + mejorRW + 3, y + 29);
+  ptsEn(x - 4, y + 11, 0, true);   // (6/12: los puntos que suman, al lado del numero)
   drawRachaAros(a);
 }
 
@@ -828,20 +829,24 @@ const ODO_DEC = '#a2762f';   // el ambar del acento, apagado: misma familia, otr
 const PTS_MIN = 40, PTS_DUR = 1100, PTS_BAJA = 14;
 const ptsFlot = [];
 let ptsAntes = null;
-function ptsEn(x, y, w) {
+// (6/12) con su MOTIVO si lo trae ("+100 · 12 KM": core/fx.js puntosArriba.motivos); `der`: el texto termina en x (DESTREZA:
+// a la izquierda de la placa de arriba a la derecha, sin tapar sus renglones)
+function ptsEn(x, y, w, der) {
   const ahora = performance.now(), d = run.score - (ptsAntes ?? run.score);
   ptsAntes = run.score;
-  if (Math.abs(d) >= PTS_MIN) ptsFlot.push({ n: Math.round(d), t0: ahora });
-  ctx.save(); ctx.textAlign = 'center'; ctx.font = 'bold 7px monospace';
+  const mot = puntosArriba.motivos.splice(0).join(' · ');
+  if (Math.abs(d) >= PTS_MIN) ptsFlot.push({ n: Math.round(d), t0: ahora, mot, fila: ptsFlot.filter(f => ahora - f.t0 < PTS_DUR * 0.6).length });   // (fila: dos juntos no se pisan)
+  ctx.save(); ctx.textAlign = der ? 'right' : 'center'; ctx.font = 'bold 7px monospace';
+  const tx = der ? x : x + w / 2;
   for (let i = ptsFlot.length - 1; i >= 0; i--) {
     const f = ptsFlot[i], e = (ahora - f.t0) / PTS_DUR;
     if (e >= 1) { ptsFlot.splice(i, 1); continue; }
     const suma = f.n > 0, k = 1 - (1 - e) * (1 - e);   // (frena al llegar)
-    const yy = suma ? y + PTS_BAJA - k * PTS_BAJA : y + k * PTS_BAJA;
+    const yy = (suma ? y + PTS_BAJA - k * PTS_BAJA : y + k * PTS_BAJA) + (f.fila || 0) * 8;
     ctx.globalAlpha = suma ? (e < 0.75 ? 1 : (1 - e) / 0.25) : 1 - e;
-    const txt = (suma ? '+' : '-') + Math.abs(f.n).toLocaleString('es-AR');
-    ctx.fillStyle = '#0a0e11'; ctx.fillText(txt, x + w / 2 + 1, yy + 1);
-    ctx.fillStyle = suma ? '#7fe07a' : P.warn; ctx.fillText(txt, x + w / 2, yy);
+    const txt = (suma ? '+' : '-') + Math.abs(f.n).toLocaleString('es-AR') + (f.mot ? ' · ' + f.mot : '');
+    ctx.fillStyle = '#0a0e11'; ctx.fillText(txt, tx + 1, yy + 1);
+    ctx.fillStyle = suma ? '#7fe07a' : P.warn; ctx.fillText(txt, tx, yy);
   }
   ctx.restore();
 }

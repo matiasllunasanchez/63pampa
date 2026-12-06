@@ -69,9 +69,13 @@ export function vidaCartel(txt) {
 // LOS PUNTOS VAN ARRIBA (23/11, el autor: "los + de puntos sumarlos arriba directamente, asi no ensucian todo lo que viene
 // de frente"): donde el puntaje se ve (POR LA PATRIA, el CICLO, las islas) el "+N" no nace en el mundo — sube al marcador
 // (render/hud.js `ptsEn`). game.js prende `puntosArriba.on` cada cuadro.
-export const puntosArriba = { on: false };
+// (6/12, el autor: "el +100 12KM que aparece a veces en verde no lo entiendo… Todo puntaje debe suceder cerca de la zona de
+// puntaje"): tambien los "+N" que traen su motivo ("+100  12 KM", "+700  x7"): el numero lo pone el marcador (el salto del
+// puntaje) y el motivo queda en `motivos` para que el marcador lo escriba al lado ("+100 · 12 KM")
+export const puntosArriba = { on: false, motivos: [] };
 export function popup(x, y, txt, c, big) {
-  if (puntosArriba.on && /^\+\s*[\d.,]+$/.test(String(txt))) return;
+  const mp = puntosArriba.on && /^\+\s*[\d.,]+\s*(.*)$/.exec(String(txt));
+  if (mp) { if (mp[1].trim()) puntosArriba.motivos.push(mp[1].trim()); return; }
   const life = vidaCartel(txt);
   popups.push({ x, y, txt, c: c || P.accent, life, vy: POP_SUBE / life, big: !!big });
 }

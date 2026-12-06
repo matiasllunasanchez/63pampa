@@ -9305,7 +9305,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       // EL INVINCIBLE (libro r5): el Super Etendard entra al Pulso en `lanzamiento` y no en el blanco, y
       // en la escolta del A-4C no hay climax — llegar al portaaviones con el misil ES el objetivo.
       const lr = libroEnTramo();
-      puntosArriba.on = gameMode === 'survival' || (gameMode === 'cycle' && suelto()) || islas.enPasillo();   // (los +N van al marcador)
+      puntosArriba.on = gameMode === 'survival' || (gameMode === 'cycle' && suelto()) || islas.enPasillo() || (!!chillDef() && !enCabina());   // (los +N van al marcador; 6/12: VIENTOS tambien — PAZ en su cinta, DESTREZA al lado de la placa)
       // (el avion vacio: nadie lo maneja — sin gas, sin poscombustion, sin cañon; cae)
       if (eyectoPend) { inp.u = 0; inp.turbo = false; inp.fire = false; inp.mant = 0; }
       if (exoPil) { inp.fire = false; inp.msl = false; }   // (el Exocet no tira)
