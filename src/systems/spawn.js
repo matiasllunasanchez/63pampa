@@ -664,7 +664,7 @@ export function armarEstancia(x, ph, op = {}) {
   const hay = (xx, zz) => Math.abs(xx) <= SPAWN_X && suelo(xx, run.dist + zz);
   const casa = (xx, zz) => {
     if (!hay(xx, zz)) return false;
-    const h = entre(E.CASA_H), col = ((rnd() * 3) | 0) + (rnd() < 0.35 ? 3 : 0);   // techo rojo/verde/azul; fila 1 = con invernadero
+    const h = entre(E.CASA_H), col = (rnd() * 6) | 0;   // (6/12) seis casas distintas de forma (modelos_campo.casa)
     obstacles.push({ type: 'bldg', hoja: 'casa_campo', col, x: xx, h, y: h / 2, z: zz, ...hpOf('bldg'),
       armed: armada && rnd() < 0.6, shots: armada ? 2 : 0, cd: 0, done: false, ph });
     return true;

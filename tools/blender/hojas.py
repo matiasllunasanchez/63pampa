@@ -353,15 +353,16 @@ HOJAS = {
     # El autor: "empeza a modelar con Blender algunas cosas para agregar … de forma esporadica". Hojas NUEVAS, sin
     # contorno (es terreno), con la camara de la `bldg` (de frente, 3/4 con `quarter`). Las arma systems/spawn.js
     # `armarEstancia`; las dibuja render/world.js (las casas como `bldg` con `hoja`, lo bajo como `campo`).
-    #   casa_campo     techo rojo / verde / azul (fila 0) y lo mismo con el invernaderito (fila 1)
+    #   casa_campo     seis casas distintas de FORMA (6/12, "para hacer diferentes HACE diferentes"): baja, altillo, ele
+    #                  (fila 0) · galeria, agregado, chica (fila 1) — modelos_campo.casa
     #   galpon_esquila el galpon de esquila, de costado
     #   puesto_campo   el puesto del ovejero, entero y abandonado
     #   turba          la pila de la casa y el banco cortado con sus rickles
     #   corral         pirca redonda, pirca cuadrada y el brete de madera
     #   landrover      oliva, azul y crema, embarrados
     #   tractor        con el carro cargado de turba
-    'casa_campo': dict(contorno=False, nueva=True, fw=64, fh=48, dist=15, lookY=1.4, quarter=0.35, cols=3,
-                       frames=[dict(modelo='bl:casa:%s:%d' % (t, i)) for i in (0, 1) for t in ('rojo', 'verde', 'azul')]),
+    'casa_campo': dict(contorno=False, nueva=True, fw=64, fh=48, dist=17, lookY=1.75, quarter=0.35, cols=3,
+                       frames=[dict(modelo='bl:casa:' + t) for t in ('baja', 'altillo', 'ele', 'galeria', 'agregado', 'chica')]),
     'galpon_esquila': dict(contorno=False, nueva=True, fw=96, fh=48, dist=18, lookY=1.6, quarter=0.3, cols=1,
                            frames=[dict(modelo='bl:galpon')]),
     'puesto_campo': dict(contorno=False, nueva=True, fw=48, fh=40, dist=11, lookY=1.2, quarter=0.35, cols=2,

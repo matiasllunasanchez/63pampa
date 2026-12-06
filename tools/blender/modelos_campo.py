@@ -29,9 +29,7 @@ elipsoide, caja, _obj = M.elipsoide, M.caja, M._obj
 columna, bloque, pieza, poste = B.columna, B.bloque, B.pieza, B.poste
 vacio, rueda, hueso = TI.vacio, TI.rueda, TI.hueso
 
-# los techos: el rojo oxido, el verde y el azul de los settlements (los tres que pidio el autor)
-TECHOS = {'rojo': '#a33a2c', 'verde': '#3f7444', 'azul': '#3c5f8e'}
-PARED, TABLA, BLANCO = '#ddd5bb', '#c7bea2', '#efece2'
+PARED, TABLA, BLANCO = '#d6d0bf', '#c4bca8', '#e2ded2'   # (6/12: blanco hueso, no blanco de juguete)
 VANO = '#22272a'
 CHAPA, CHAPA2, OXIDO = '#8e928c', '#777b75', '#7d5640'
 TURBA, TURBA2, TURBA3 = '#3b2a1e', '#4d3726', '#2a1d15'
@@ -74,40 +72,63 @@ def _ventana(raiz, K, x, y, z, w, h, eje='z', marco=BLANCO):
         pieza('vidrio', raiz, v, (0.03, h, w), (x + s * 0.02, y, z))
 
 # ============================ LA CASA DE MADERA Y CHAPA ============================
-# Paredes de tablas crema/blancas, techo de chapa a dos aguas de color vivo, chimenea, puerta con su marco, el
-# CERCO de estacas blancas al frente (SIN VERIFICAR como cosa tipica: lo pidio el autor) y, con `inv`, el
-# INVERNADERITO de vidrio arrimado al costado de la izquierda (SIN VERIFICAR: idem). Sin bolsas: no es un puesto
-# militar — esa es la `bldg` de siempre (modelos_tierra.puesto), que queda como esta.
-def casa(T, K, techo='rojo', inv='0'):
-    raiz = _raiz(T, 'Casa')
-    W, D, H, CUMBRE = 3.4, 2.6, 2.1, 0.95
-    tablas = K['mat_cel']('pared_c', PARED)
-    bloque('cuerpo', raiz, tablas, (0, H / 2, 0), (W, H, D), bisel=0.03)
+# (6/12, el autor, de la primera tanda: "Literal son iguales con diferentes colores. Para hacer diferentes HACE diferentes,
+# y no exageres con los colores que no son reales"). SEIS CASAS QUE SE DISTINGUEN POR LA FORMA, no por el color:
+#   baja      una planta, techo a dos aguas, el cerco de estacas con su jardin
+#   altillo   planta y media: mas alta, techo mas parado con dos buhardillas al frente y el tanque de agua en su torre
+#   ele       en L: el cuerpo y un ala que avanza hacia el frente con su propio hastial; alambrado y pila de turba
+#   galeria   con la galeria (media agua sobre postes) a lo largo del frente y el invernaderito arrimado
+#   agregado  con un agregado a media agua al costado (otra chapa, mas vieja) y el tanque de la lluvia
+#   chica     la casita: chimenea de piedra afuera, en la punta; puerta corrida; la turba contra la pared
+# LOS COLORES, APAGADOS: chapa ondulada gastada — rojo oxido, verde lavado, galvanizado gris — y paredes blanco hueso.
+#   VERIFICADO (informe del 6/12): casas de madera revestidas de tablas o chapa, techo de chapa ondulada, paredes claras
+#   y techo de color; la pila de turba al lado de cada casa.
+#   SIN VERIFICAR (modelado igual, como variedad plausible): las buhardillas, la galeria, el agregado a media agua, la
+#   chimenea de piedra exterior, los tanques de agua, el cerco de estacas, el invernaderito, los tonos exactos.
+TECHOS = {'oxido': '#7a4a3b', 'verde': '#5e6a55', 'galva': '#8a8e89', 'galva_viejo': '#76736b'}
+PUERTAS = {'oxido': '#5b4436', 'verde': '#4c574b', 'galva': '#56514a', 'galva_viejo': '#56514a'}
+
+def _tablas(raiz, K, W, D, H, x0=0.0, z0=0.0):
+    """El revestimiento de tablas: listones horizontales en el frente y los dos costados."""
     liston = K['mat_cel']('tabla_c', TABLA)
-    for k in range(1, 8):
-        y = H * k / 8
-        pieza('tabla', raiz, liston, (W + 0.02, 0.02, 0.02), (0, y, -D / 2 - 0.005))
-        for sg in (-1, 1): pieza('tabla', raiz, liston, (0.02, 0.02, D + 0.02), (sg * (W / 2 + 0.005), y, 0))
-    col = K['mat_cel']('techo_' + techo, TECHOS[techo])
-    _techo(raiz, col, -W / 2 - 0.25, W / 2 + 0.25, -D / 2 - 0.25, D / 2 + 0.25, H - 0.04, CUMBRE)
-    bloque('chimenea', raiz, K['mat_cel']('chimenea_c', '#8c8273'), (0.95, H + CUMBRE * 0.85, 0.35), (0.34, 0.85, 0.34), bisel=0.02)
-    pieza('sombrero', raiz, K['mat_cel']('sombrero_c', '#4a4540'), (0.42, 0.06, 0.42), (0.95, H + CUMBRE * 0.85 + 0.44, 0.35))
-    # PUERTA (del color del techo, con su marco blanco) y VENTANAS de guillotina con marco blanco
-    pieza('marco_puerta', raiz, K['mat_cel']('marco_c', BLANCO), (0.74, 1.14, 0.03), (-0.2, 0.55, -D / 2 - 0.01))
-    pieza('puerta', raiz, col, (0.6, 1.04, 0.03), (-0.2, 0.52, -D / 2 - 0.02))
-    for x in (-1.15, 0.85):
-        _ventana(raiz, K, x, 1.25, -D / 2, 0.5, 0.62)
-    _ventana(raiz, K, W / 2, 1.25, 0.0, 0.5, 0.62, eje='x')
-    # LA BASE de piedra/hormigon apenas asomada
-    pieza('zocalo', raiz, K['mat_cel']('zocalo_c', '#7b776c'), (W + 0.06, 0.14, D + 0.06), (0, 0.07, 0))
-    # EL CERCO DE ESTACAS al frente, con el portoncito frente a la puerta, y los dos costados hasta la casa
+    for k in range(1, int(H / 0.27) + 1):
+        y = H * k / (int(H / 0.27) + 1)
+        pieza('tabla', raiz, liston, (W + 0.02, 0.02, 0.02), (x0, y, z0 - D / 2 - 0.005))
+        for sg in (-1, 1): pieza('tabla', raiz, liston, (0.02, 0.02, D + 0.02), (x0 + sg * (W / 2 + 0.005), y, z0))
+
+def _media_agua(raiz, mat, x0, x1, z0, z1, h0, h1, eje='z'):
+    """Techo de UNA agua: alto `h1` contra la pared y bajo `h0` afuera. eje 'z': baja hacia -z (el frente); 'x': hacia +x."""
+    bm = bmesh.new(); e = 0.04
+    if eje == 'z':
+        c = ((x0, h0, z0), (x1, h0, z0), (x1, h1, z1), (x0, h1, z1), (x0, h0 - e, z0), (x1, h0 - e, z0), (x1, h1 - e, z1), (x0, h1 - e, z1))
+    else:
+        c = ((x1, h0, z0), (x1, h0, z1), (x0, h1, z1), (x0, h1, z0), (x1, h0 - e, z0), (x1, h0 - e, z1), (x0, h1 - e, z1), (x0, h1 - e, z0))
+    vs = [bm.verts.new(p) for p in c]
+    for f in ((0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)):
+        bm.faces.new([vs[i] for i in f])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new('media_agua'); bm.to_mesh(me); bm.free()
+    return _obj('media_agua', me, raiz, mat)
+
+def _chimenea(raiz, K, x, y, z, alto=0.85, piedra=False):
+    col = '#7d766a' if piedra else '#8c8273'
+    bloque('chimenea', raiz, K['mat_cel']('chimenea_' + ('p' if piedra else 'l'), col), (x, y, z), (0.34, alto, 0.34), bisel=0.02)
+    pieza('sombrero', raiz, K['mat_cel']('sombrero_c', '#4a4540'), (0.42, 0.06, 0.42), (x, y + alto / 2 + 0.03, z))
+
+def _puerta(raiz, K, x, z, color, alto=1.04):
+    pieza('marco_puerta', raiz, K['mat_cel']('marco_c', BLANCO), (0.72, alto + 0.1, 0.03), (x, (alto + 0.1) / 2, z - 0.01))
+    pieza('puerta', raiz, K['mat_cel']('puerta_' + color, color), (0.58, alto, 0.03), (x, alto / 2, z - 0.02))
+
+def _zocalo(raiz, K, W, D, x0=0.0, z0=0.0):
+    pieza('zocalo', raiz, K['mat_cel']('zocalo_c', '#79756b'), (W + 0.06, 0.14, D + 0.06), (x0, 0.07, z0))
+
+def _cerco_estacas(raiz, K, W, D, hueco):
     m = K['mat_cel']('cerco_c', BLANCO)
     zf, xa = -D / 2 - 1.25, W / 2 + 0.55
-    xs = [x / 10 for x in range(int(-xa * 10), int(xa * 10) + 1, 3)]
-    for x in xs:
-        if abs(x + 0.2) < 0.35: continue                                   # el hueco del portoncito
+    for x in [v / 10 for v in range(int(-xa * 10), int(xa * 10) + 1, 3)]:
+        if abs(x - hueco) < 0.35: continue
         pieza('estaca', raiz, m, (0.05, 0.5, 0.04), (x, 0.25, zf))
-    for xa0, xa1 in ((-xa, -0.55), (0.15, xa)):
+    for xa0, xa1 in ((-xa, hueco - 0.35), (hueco + 0.35, xa)):
         for y in (0.15, 0.38):
             pieza('travesano', raiz, m, (xa1 - xa0, 0.04, 0.03), ((xa0 + xa1) / 2, y, zf + 0.03))
     for sg in (-1, 1):
@@ -115,30 +136,161 @@ def casa(T, K, techo='rojo', inv='0'):
             pieza('estaca', raiz, m, (0.04, 0.5, 0.05), (sg * xa, 0.25, zz))
         for y in (0.15, 0.38):
             pieza('travesano', raiz, m, (0.03, 0.04, -D / 2 - zf), (sg * xa, y, (zf - D / 2) / 2))
-    # el JARDIN: un rectangulo de pasto mas verde adentro del cerco
-    pieza('jardin', raiz, K['mat_cel']('jardin_c', '#6b8243'), (2 * xa, 0.02, -D / 2 - zf), (0, 0.01, (zf - D / 2) / 2))
-    if inv == '1':
-        # EL INVERNADERITO a media agua contra la pared de la izquierda: vidrio claro y la carpinteria blanca
-        x0, x1, h0, h1, d = -W / 2 - 1.15, -W / 2, 1.15, 1.65, 1.9
-        vid = K['mat_cel']('vidrio_inv', '#b9d0cf')
-        bm = bmesh.new()
-        c = ((x0, 0, -d / 2), (x1, 0, -d / 2), (x1, h1, -d / 2), (x0, h0, -d / 2),
-             (x0, 0, d / 2), (x1, 0, d / 2), (x1, h1, d / 2), (x0, h0, d / 2))
-        vs = [bm.verts.new(p) for p in c]
-        for f in ((0, 1, 2, 3), (4, 7, 6, 5), (0, 3, 7, 4), (3, 2, 6, 7), (0, 4, 5, 1)):
-            bm.faces.new([vs[i] for i in f])
-        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-        me = bpy.data.meshes.new('invernadero'); bm.to_mesh(me); bm.free()
-        _obj('invernadero', me, raiz, vid)
-        for zz in (-d / 2, -d / 4, 0, d / 4, d / 2):                           # los parantes del costado
-            pieza('parante', raiz, m, (0.04, h0, 0.04), (x0 - 0.01, h0 / 2, zz))
-            hueso('cabio', raiz, m, (x0 - 0.01, h0, zz), (x1, h1, zz), 0.02, 0.02, seg=4)
-        for xx in (x0 + 0.38, x0 + 0.76):                                      # y los del frente
-            pieza('parante', raiz, m, (0.04, h0 + (h1 - h0) * (xx - x0) / (x1 - x0), 0.04), (xx, (h0 + (h1 - h0) * (xx - x0) / (x1 - x0)) / 2, -d / 2 - 0.01))
-        pieza('solera', raiz, m, (x1 - x0, 0.05, 0.04), ((x0 + x1) / 2, 0.55, -d / 2 - 0.015))
-        # las plantas adentro, apenas: manchas verdes detras del vidrio
-        for zz in (-0.5, 0.2):
-            elipsoide('planta', (x0 + 0.5, 0.55, zz), (0.3, 0.2, 0.3), raiz, K['mat_cel']('planta_c', '#4f7a36'), seg=8, anillos=5)
+    pieza('jardin', raiz, K['mat_cel']('jardin_c', '#6a7646'), (2 * xa, 0.02, -D / 2 - zf), (0, 0.01, (zf - D / 2) / 2))
+
+def _alambrado(raiz, K, x0, x1, z, postes=5):
+    """Postes de madera gris y dos hilos: el cerco de alambre del camp."""
+    pm, hm = K['mat_cel']('poste_alamb', '#6e6558'), K['mat_cel']('hilo_alamb', '#5c5f5c')
+    for i in range(postes):
+        x = x0 + (x1 - x0) * i / (postes - 1)
+        pieza('poste', raiz, pm, (0.07, 0.75, 0.07), (x, 0.375, z))
+    for y in (0.35, 0.62):
+        pieza('hilo', raiz, hm, (abs(x1 - x0), 0.015, 0.015), ((x0 + x1) / 2, y, z))
+
+def _pila_turba(raiz, K, x, z, w=1.1, d=0.7, capas=4):
+    """La turba de la casa: panes oscuros apilados en hiladas, un poco desparejos."""
+    cols = [K['mat_cel']('turba_c%d' % i, c) for i, c in enumerate((TURBA, TURBA2, TURBA3))]
+    rnd = random.Random(int(x * 10 + z * 7))
+    for f in range(capas):
+        n = 5 - f // 2
+        for i in range(n):
+            xx = x - w / 2 + w * (i + 0.5) / n + rnd.uniform(-0.03, 0.03)
+            for zz in (z - d / 4, z + d / 4):
+                pieza('pan', raiz, cols[rnd.randrange(3)], (w / n * 0.92, 0.2, d / 2 * 0.9), (xx, 0.1 + f * 0.2, zz), giro=(0, rnd.uniform(-0.15, 0.15), 0))
+
+def _tanque(raiz, K, x, z, y0=0.0, r=0.45, alto=0.9, torre=False):
+    """El tanque de agua de chapa (cilindro) — en su torre de madera, o en el piso junto a la pared."""
+    if torre:
+        m = K['mat_cel']('torre_t', '#6e6558')
+        for dx in (-0.35, 0.35):
+            for dz in (-0.35, 0.35):
+                pieza('pata', raiz, m, (0.08, y0, 0.08), (x + dx, y0 / 2, z + dz))
+        pieza('tarima', raiz, m, (0.9, 0.08, 0.9), (x, y0, z))
+    poste('tanque', raiz, K['mat_cel']('tanque_c', '#7f837e'), x, y0 + 0.04, y0 + 0.04 + alto, z, r, r, seg=12)
+    poste('tapa', raiz, K['mat_cel']('tapa_t', '#6d706b'), x, y0 + 0.04 + alto, y0 + 0.14 + alto, z, r, r * 0.3, seg=12)
+
+def _invernadero(raiz, K, xp, d=1.9, h0=1.15, h1=1.65):
+    """El invernaderito a media agua contra la pared de la izquierda (x = xp): vidrio claro y la carpinteria blanca."""
+    m = K['mat_cel']('cerco_c', BLANCO)
+    x0, x1 = xp - 1.15, xp
+    vid = K['mat_cel']('vidrio_inv', '#b3c4c2')
+    bm = bmesh.new()
+    c = ((x0, 0, -d / 2), (x1, 0, -d / 2), (x1, h1, -d / 2), (x0, h0, -d / 2),
+         (x0, 0, d / 2), (x1, 0, d / 2), (x1, h1, d / 2), (x0, h0, d / 2))
+    vs = [bm.verts.new(p) for p in c]
+    for f in ((0, 1, 2, 3), (4, 7, 6, 5), (0, 3, 7, 4), (3, 2, 6, 7), (0, 4, 5, 1)):
+        bm.faces.new([vs[i] for i in f])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new('invernadero'); bm.to_mesh(me); bm.free()
+    _obj('invernadero', me, raiz, vid)
+    for zz in (-d / 2, -d / 4, 0, d / 4, d / 2):
+        pieza('parante', raiz, m, (0.04, h0, 0.04), (x0 - 0.01, h0 / 2, zz))
+        hueso('cabio', raiz, m, (x0 - 0.01, h0, zz), (x1, h1, zz), 0.02, 0.02, seg=4)
+    for xx in (x0 + 0.38, x0 + 0.76):
+        hh = h0 + (h1 - h0) * (xx - x0) / (x1 - x0)
+        pieza('parante', raiz, m, (0.04, hh, 0.04), (xx, hh / 2, -d / 2 - 0.01))
+    pieza('solera', raiz, m, (x1 - x0, 0.05, 0.04), ((x0 + x1) / 2, 0.55, -d / 2 - 0.015))
+    for zz in (-0.5, 0.2):
+        elipsoide('planta', (x0 + 0.5, 0.55, zz), (0.3, 0.2, 0.3), raiz, K['mat_cel']('planta_c', '#56703c'), seg=8, anillos=5)
+
+def _cuerpo(raiz, K, W, D, H, cumbre, techo, x0=0.0, z0=0.0, eje='x', alero=0.25):
+    """Paredes de tablas, zocalo y techo a dos aguas (cumbrera a lo largo de `eje`); los hastiales si la cumbrera va en z."""
+    pared = K['mat_cel']('pared_c', PARED)
+    bloque('cuerpo', raiz, pared, (x0, H / 2, z0), (W, H, D), bisel=0.03)
+    _tablas(raiz, K, W, D, H, x0, z0)
+    _zocalo(raiz, K, W, D, x0, z0)
+    tm = K['mat_cel']('techo_' + techo, TECHOS[techo])
+    _techo(raiz, tm, x0 - W / 2 - alero, x0 + W / 2 + alero, z0 - D / 2 - alero, z0 + D / 2 + alero, H - 0.04, cumbre, eje=eje)
+    if eje == 'z':
+        for zz in (z0 - D / 2, z0 + D / 2): _hastial(raiz, pared, x0 - W / 2, x0 + W / 2, zz, H - 0.05, cumbre - 0.06)
+    else:
+        for sg in (-1, 1):
+            bm = bmesh.new()
+            vs = [bm.verts.new(q) for q in ((x0 + sg * W / 2, H - 0.05, z0 - D / 2), (x0 + sg * W / 2, H - 0.05, z0 + D / 2), (x0 + sg * W / 2, H + cumbre - 0.1, z0))]
+            bm.faces.new(vs); me = bpy.data.meshes.new('hastial'); bm.to_mesh(me); bm.free()
+            _obj('hastial', me, raiz, pared)
+    return tm
+
+def _buhardilla(raiz, K, x, H, D, cumbre, techo):
+    """La buhardilla en el faldon del frente: la cajita con su ventana y su techito a dos aguas."""
+    pared = K['mat_cel']('pared_c', PARED)
+    zf = -D / 2 + 0.55                                  # donde nace, sobre el faldon
+    y0 = H + cumbre * (1 - 2 * abs(zf) / (D + 0.5)) * 0.35
+    bloque('buhardilla', raiz, pared, (x, y0 + 0.35, zf - 0.15), (0.7, 0.7, 0.75), bisel=0.02)
+    _ventana(raiz, K, x, y0 + 0.38, zf - 0.53, 0.36, 0.4)
+    _techo(raiz, K['mat_cel']('techo_' + techo, TECHOS[techo]), x - 0.45, x + 0.45, zf - 0.58, zf + 0.25, y0 + 0.68, 0.32, eje='z')
+
+def casa(T, K, tipo='baja'):
+    raiz = _raiz(T, 'Casa')
+    if tipo == 'baja':
+        W, D, H, C, t = 3.4, 2.6, 2.1, 0.95, 'oxido'
+        _cuerpo(raiz, K, W, D, H, C, t)
+        _chimenea(raiz, K, 0.95, H + C * 0.85, 0.35)
+        _puerta(raiz, K, -0.2, -D / 2, PUERTAS[t])
+        for x in (-1.15, 0.85): _ventana(raiz, K, x, 1.25, -D / 2, 0.5, 0.62)
+        _ventana(raiz, K, W / 2, 1.25, 0.0, 0.5, 0.62, eje='x')
+        _cerco_estacas(raiz, K, W, D, -0.2)
+    elif tipo == 'altillo':
+        W, D, H, C, t = 3.2, 3.0, 2.9, 1.55, 'verde'
+        _cuerpo(raiz, K, W, D, H, C, t)
+        _chimenea(raiz, K, 0.0, H + C * 0.95, 0.0, alto=0.9)
+        _puerta(raiz, K, 0.0, -D / 2, PUERTAS[t])
+        for x in (-1.0, 1.0): _ventana(raiz, K, x, 1.2, -D / 2, 0.5, 0.66)
+        for x in (-0.85, 0.85): _buhardilla(raiz, K, x, H, D, C, t)
+        _ventana(raiz, K, W / 2, 1.2, 0.4, 0.5, 0.66, eje='x')
+        _tanque(raiz, K, W / 2 + 0.9, 0.6, y0=1.4, torre=True)
+    elif tipo == 'ele':
+        W, D, H, C, t = 3.6, 2.4, 2.1, 0.9, 'galva'
+        _cuerpo(raiz, K, W, D, H, C, t)
+        # EL ALA que avanza hacia el frente, a la derecha, con su hastial mirando a la camara
+        aw, ad = 1.7, 1.7
+        _cuerpo(raiz, K, aw, ad, H, 0.8, t, x0=W / 2 - aw / 2, z0=-D / 2 - ad / 2 + 0.1, eje='z', alero=0.18)
+        _ventana(raiz, K, W / 2 - aw / 2, 1.25, -D / 2 - ad + 0.1, 0.55, 0.66)
+        _puerta(raiz, K, -0.2, -D / 2, PUERTAS[t])
+        _ventana(raiz, K, -1.2, 1.25, -D / 2, 0.5, 0.62)
+        _chimenea(raiz, K, -1.1, H + C * 0.8, 0.25)
+        _pila_turba(raiz, K, -W / 2 - 0.85, -0.2)
+        _alambrado(raiz, K, -W / 2 - 0.3, W / 2 + 0.3, -D / 2 - ad - 0.9, postes=6)
+    elif tipo == 'galeria':
+        W, D, H, C, t = 3.6, 2.6, 2.1, 0.95, 'oxido'
+        _cuerpo(raiz, K, W, D, H, C, t)
+        # LA GALERIA: media agua de la misma chapa sobre cuatro postes, con su piso de tablas
+        g = 1.25
+        _media_agua(raiz, K['mat_cel']('techo_' + t, TECHOS[t]), -W / 2 - 0.1, W / 2 + 0.1, -D / 2 - g, -D / 2, 1.85, H - 0.15)
+        pm = K['mat_cel']('marco_c', BLANCO)
+        for x in (-W / 2, -W / 6, W / 6, W / 2):
+            pieza('poste_gal', raiz, pm, (0.09, 1.85, 0.09), (x, 0.925, -D / 2 - g + 0.1))
+        pieza('piso_gal', raiz, K['mat_cel']('piso_gal', '#8d8170'), (W + 0.2, 0.1, g), (0, 0.05, -D / 2 - g / 2))
+        _puerta(raiz, K, 0.3, -D / 2, PUERTAS[t])
+        for x in (-1.2, 1.3): _ventana(raiz, K, x, 1.2, -D / 2, 0.5, 0.62)
+        _chimenea(raiz, K, -0.9, H + C * 0.85, 0.35)
+        _invernadero(raiz, K, -W / 2)
+    elif tipo == 'agregado':
+        W, D, H, C, t = 3.0, 2.5, 2.1, 0.95, 'verde'
+        _cuerpo(raiz, K, W, D, H, C, t)
+        # EL AGREGADO a media agua al costado derecho: mas bajo, de chapa vieja, con su puerta y el caño de la estufa
+        aw = 1.4
+        pared = K['mat_cel']('pared_c', PARED)
+        bloque('agregado', raiz, pared, (W / 2 + aw / 2, 0.85, 0.1), (aw, 1.7, D - 0.3), bisel=0.02)
+        _tablas(raiz, K, aw, D - 0.3, 1.7, W / 2 + aw / 2, 0.1)
+        _media_agua(raiz, K['mat_cel']('techo_galva_viejo', TECHOS['galva_viejo']), W / 2 - 0.05, W / 2 + aw + 0.2, -D / 2 - 0.05, D / 2 + 0.2, 1.65, 2.05, eje='x')
+        pieza('puerta_ag', raiz, K['mat_cel']('puerta_galva', PUERTAS['galva']), (0.5, 0.95, 0.03), (W / 2 + aw / 2, 0.48, -D / 2 + 0.13))
+        poste('cano', raiz, K['mat_cel']('cano_c', '#3f3c38'), W / 2 + aw * 0.7, 1.9, 2.6, 0.5, 0.06, 0.06, seg=6)
+        _puerta(raiz, K, -0.6, -D / 2, PUERTAS[t])
+        _ventana(raiz, K, 0.7, 1.25, -D / 2, 0.55, 0.62)
+        _chimenea(raiz, K, -0.9, H + C * 0.85, 0.3)
+        _tanque(raiz, K, -W / 2 - 0.6, -0.3, r=0.42, alto=1.0)
+    else:   # 'chica'
+        W, D, H, C, t = 2.8, 2.3, 1.9, 0.85, 'galva'
+        _cuerpo(raiz, K, W, D, H, C, t)
+        # la CHIMENEA DE PIEDRA por afuera, contra la punta de la izquierda
+        piedra = K['mat_cel']('chimenea_p', '#7d766a')
+        bloque('chimenea_ext', raiz, piedra, (-W / 2 - 0.22, (H + C + 0.5) / 2, 0.0), (0.44, H + C + 0.5, 0.6), bisel=0.03)
+        pieza('sombrero', raiz, K['mat_cel']('sombrero_c', '#4a4540'), (0.5, 0.06, 0.66), (-W / 2 - 0.22, H + C + 0.53, 0.0))
+        _puerta(raiz, K, 0.75, -D / 2, PUERTAS[t], alto=1.0)
+        _ventana(raiz, K, -0.5, 1.15, -D / 2, 0.55, 0.6)
+        _pila_turba(raiz, K, W / 2 + 0.6, -0.1, w=0.9, d=0.8, capas=5)
+        _alambrado(raiz, K, -W / 2 - 0.6, W / 2 + 1.2, -D / 2 - 1.1, postes=5)
     return raiz
 
 # ============================ EL GALPON DE ESQUILA ============================

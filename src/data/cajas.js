@@ -31,7 +31,7 @@ export const CAJAS = {
   buque_t21: { fw: 240, fh: 72, cols: 3, rows: 1, box: { x0: 49, y0: 18, x1: 192, y1: 69 }, margen: 2 },
   buque_t42: { fw: 240, fh: 72, cols: 3, rows: 1, box: { x0: 25, y0: 10, x1: 215, y1: 69 }, margen: 2 },
   caballo: { fw: 72, fh: 56, cols: 10, rows: 4, box: { x0: 3, y0: 8, x1: 60, y1: 50 }, margen: 3 },
-  casa_campo: { fw: 64, fh: 48, cols: 3, rows: 2, box: { x0: 15, y0: 9, x1: 56, y1: 37 }, margen: 7 },
+  casa_campo: { fw: 64, fh: 48, cols: 3, rows: 2, box: { x0: 10, y0: 3, x1: 58, y1: 38 }, margen: 3 },
   casco_hundido: { fw: 80, fh: 36, cols: 2, rows: 1, box: { x0: 2, y0: 2, x1: 68, y1: 29 }, margen: 2 },
   chancha: { fw: 320, fh: 224, cols: 9, rows: 1, box: { x0: 13, y0: 46, x1: 306, y1: 173 }, margen: 13, puntos: [[89.4, 143.67], [125.3, 143.67], [194.7, 143.67], [230.6, 143.67], [269.18, 135], [50.82, 135]] },
   corral: { fw: 48, fh: 32, cols: 3, rows: 1, box: { x0: 6, y0: 8, x1: 43, y1: 27 }, margen: 4 },
