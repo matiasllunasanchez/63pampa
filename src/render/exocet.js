@@ -36,7 +36,10 @@ let rolSuave = null, cabSuave = null;
 // LA ESTELA (5/12, el autor: "el exocet en primera persona DEBE tener una estela"): bocanadas que salen de la tobera y se
 // quedan donde el misil paso (x, y del mundo), arrimandose a la camara mas despacio que el mundo real —a la velocidad del
 // misil pasarian en un parpadeo— y abriendose y apagandose con la edad. Se curva con cada maniobra. Estado de DIBUJO.
-const ESTELA = [], EST = { CADA: 0.012, VIDA: 2.1, ACERCA: 7, R0: 0.7, ABRE: 3.0 };
+// (5/12, + GENERAL: "la estela llena la pantalla de blanco"): con VIDA 2,1 y ACERCA 7 la bocanada llegaba a z≈0, al lado de la
+// camara, y su radio (que crece con q.k) tapaba todo. Ahora no pasa de la mitad del camino a la camara (Z_MIN = PZ/2), el
+// radio tiene techo (R_MAX px) y la bocanada se apaga al acercarse: un cono que se abre detras del misil, no una pared.
+const ESTELA = [], EST = { CADA: 0.012, VIDA: 2.1, ACERCA: 3.2, R0: 0.7, ABRE: 2.4, Z_MIN: 0.5, R_MAX: 14 };
 let estUlt = -9;
 // (5/12, el autor: "con una estela de humo detras y bastante fuego, tiene que verse epico"): el humo es GORDO y con volumen
 // —cada bocanada lleva su sombra abajo y su luz arriba—, sale caliente (naranja, del fuego) y se enfria a blanco y despues
@@ -67,10 +70,10 @@ function estela(sc) {
   // (de la mas vieja a la mas nueva: la de cerca de la tobera tapa a las de atras)
   for (let i = 0; i < ESTELA.length; i++) {
     const e = ESTELA[i], edad = t - e.t, a = 1 - edad / EST.VIDA;
-    const q = proj(e.x + e.dx * edad * 3, e.y - 0.35 + e.dy * edad * 2, PZ - edad * EST.ACERCA);
+    const q = proj(e.x + e.dx * edad * 3, e.y - 0.35 + e.dy * edad * 2, Math.max(PZ * EST.Z_MIN, PZ - edad * EST.ACERCA));
     if (q.k <= 0) continue;
-    const r = Math.max(1, (EST.R0 + edad * EST.ABRE) * e.s * q.k * 0.5 * (sc || 1));
-    humoExocet(q.x, q.y, r, 0.6 * a * a + 0.08, edad, EST.VIDA);
+    const r = Math.min(EST.R_MAX * (sc || 1), Math.max(1, (EST.R0 + edad * EST.ABRE) * e.s * q.k * 0.5 * (sc || 1)));
+    humoExocet(q.x, q.y, r, (0.5 * a * a + 0.06) * a, edad, EST.VIDA);
   }
 }
 /** LA LLAMA DEL MOTOR COHETE, vista de atras (5/12, "bastante fuego… epico"): un halo grande que suma luz, el cono de

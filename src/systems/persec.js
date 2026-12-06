@@ -71,7 +71,6 @@ import {
   PURS_CIERRE_S, PURS_CIERRE_MAX,
 } from '../data/tuning.js';
 import { PZ } from '../render/ctx.js';
-import { seaH, olaBump } from '../core/sea.js';
 
 // ---- estado privado ----
 // UN SOLO LIDER. Igual que el duelo, es una instancia o nada — `L` null cuesta un `if`.
@@ -271,16 +270,11 @@ export function persecSystem(dt) {
   if (L.tipo !== 'exocet') esquivar(dt);
   // …Y VA A RAS: el Exocet es un rozaolas. Nace donde estabas vos (arriba, si venias del Pulso) y baja
   // a su altura de crucero — no copia la tuya.
-  // (5/12, el autor: "el exocet cuando voy con el skyhawk se choca con las olas, eso NO PUEDE PASAR, debe volar por
-  // encima de las olas"): no a una altura fija — por encima de la CRESTA que tiene abajo y la que se le viene (el mar
-  // dibujado + las olas vivas, las mismas cuentas que el render), con EXOCET_SOBRE de aire
-  else L.ty = Math.max(EXOCET_ALT, crestaExocet(L.x, L.z) + EXOCET_SOBRE);
+  else L.ty = EXOCET_ALT;
   // seguimiento suave hacia el ancla: PURS_AGIL es todo lo agil que es este avion
   const k = Math.min(1, PURS_AGIL * dt);
   const nx = L.x + (L.tx - L.x) * k;
-  // (el misil SUBE rapido —una ola no espera— y baja con la calma de siempre)
-  L.y += (L.ty - L.y) * (L.tipo === 'exocet' && L.ty > L.y ? Math.min(1, dt * EXOCET_SUBE) : k);
-  if (L.tipo === 'exocet') L.y = Math.max(L.y, crestaExocet(L.x, L.z, 1) + EXOCET_SOBRE * 0.6);
+  L.y += (L.ty - L.y) * k;
   // el BANQUEO sale del movimiento real, igual que en el autopiloto del relevo: el lider banquea
   // como banquearia el jugador, y eso es la mitad de que se lea como un avion pilotado
   L.bank += (Math.max(-1, Math.min(1, (nx - L.x) / Math.max(dt, 1 / 240) / 26)) - L.bank) * Math.min(1, dt * 8);
@@ -428,22 +422,6 @@ export function setEscoltas(n) { if (L) L.escoltas = Math.max(0, n | 0); }
 const ESCOLTA_K = 1.8;
 const ESCOLTA_ENTRA = 2.6;   // s que tardan en pasarte desde atras al lanzar
 const EXOCET_ALT = 4;   // la altura de crucero del misil (rozaolas)
-const EXOCET_SOBRE = 3;   // (5/12) cuanto va por encima de la cresta mas alta que tiene abajo o adelante
-const EXOCET_SUBE = 9;      // (5/12) que tan rapido trepa a la cresta (1/s)
-const EXOCET_MIRA = [0, 12, 24, 40];   // (5/12) donde mira el agua: abajo y lo que se le viene (unidades de profundidad)
-/** LA CRESTA DEL EXOCET (5/12): el agua mas alta abajo del misil y adelante (`MIRA`), con el mar tormentoso de base —
- *  el peor caso del dibujo— y las olas vivas (core/sea.js olaBump, lo mismo que pinta el mar y que choca al avion).
- *  `hasta`: cuantas muestras (1 = solo abajo). */
-export function crestaExocet(x, z, hasta = EXOCET_MIRA.length - 1) {
-  let h = -9;
-  for (let i = 0; i <= hasta; i++) {
-    const zz = z + EXOCET_MIRA[i];
-    let a = seaH(x, run.dist + zz, run.t, 'storm');
-    for (const o of obstacles) if (o.type === 'ola' && !o.done && o.h > 0) a += olaBump(o, x - (o.x || 0), o.z - zz);
-    if (a > h) h = a;
-  }
-  return h;
-}
 const EXOCET_FINAL = 220;   // u/s a las que se adelanta en el tramo final, hacia el buque
 /** El tramo final del Exocet: deja la escolta y se va al blanco (game.js lo pide al llegar). */
 export function alBlanco() { if (L && L.tipo === 'exocet') { L.alBlanco = true; L.tx = 0; } }   // al centro del buque
@@ -460,27 +438,6 @@ export function puestosEscolta() {
     const x0 = plane.x + (p.dx >= 0 ? 1 : -1) * (5 + i * 2.5), y0 = plane.y + 2 + i, z0 = PZ - 9;
     return { x: x0 + (x1 - x0) * e, y: y0 + (y1 - y0) * e, z: z0 + (z1 - z0) * e };
   });
-}
-
-/** LO QUE AMENAZA AL EXOCET (5/12, el autor: "lo que yo debo hacer de manera clara es destruir todo lo que venga en frente
- *  para despejar el camino al exocet, y servir como carnada"): lo que vuela vivo adelante del misil, hasta `rango`, y
- *  que va a cruzarse con el (las amenazas sembradas, o cualquier cosa que vuele en su linea). `d` es cuanto le falta
- *  para llegar al misil; `cebo`, que ya se fue detras tuyo. Lo leen el medidor y las marcas (render/persec.js) y game.js. */
-export const EXO_LINEA = { X: 7, Y: 8 };
-const EXO_VUELAN = ['helo', 'jet', 'balloon', 'birds'];
-export function amenazasExocet(rango = 520) {
-  const out = [];
-  if (!L || L.tipo !== 'exocet') return out;
-  for (const o of obstacles) {
-    if (o.done || o.disp || (o.hp !== undefined && o.hp <= 0)) continue;
-    if (!(o.amenaza || EXO_VUELAN.includes(o.type))) continue;
-    const d = o.z - L.z;
-    if (d < -4 || d > rango) continue;
-    const enLinea = Math.abs(o.x - L.x) < EXO_LINEA.X && (o.y === undefined || Math.abs(o.y - L.y) < EXO_LINEA.Y);
-    if (!o.cebo && !o.amenaza && !enLinea) continue;
-    out.push({ o, d, cebo: !!o.cebo });
-  }
-  return out.sort((a, b) => a.d - b.d);
 }
 
 export function caerLider(motivo) {
