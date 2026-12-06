@@ -888,7 +888,8 @@ export function spawnSystem(dt, objectiveDist) {
     // desplomaria (cada sorteo fallido seria un hueco), y con reintentos infinitos una lista mal
     // escrita colgaria el frame. Seis alcanza para que la densidad se parezca a la pedida.
     // (y de la lista blanca de la fase tambien: si no, el re-sorteo de `solo` lo volveria a aceptar)
-    let solo = run.soloMar ? ['ola', 'birds'] : listaCon(val('solo', null), nivelEst());   // (el tramo del Exocet: game.js tramoMar)
+    // (el tramo del Exocet: game.js tramoMar — 'ola' en la escolta del A-4C: lo que se le cruza al misil lo pone la escolta)
+    let solo = run.soloMar === 'ola' ? ['ola'] : run.soloMar ? ['ola', 'birds'] : listaCon(val('solo', null), nivelEst());
     if (solo && cfg.globos === false) solo = solo.filter(t => t !== 'balloon');
     if (solo) {
       for (let i = 0; i < 6 && obstacles.length > n0; i++) {
@@ -911,7 +912,8 @@ export function spawnSystem(dt, objectiveDist) {
     // LAS AVES DE ADORNO (23/11, el autor: "que haya pajaros tambien por fuera del pasillo, de adorno, para que no se vea
     // tan claro que estan solo en la zona donde nos movemos"): bandadas afuera del carril —mas alla de FLY_X, donde el
     // avion no llega— que no chocan (systems/collision.js `adorno`). Sobre el mar y la tierra, en cualquier fase
-    if (rnd() < AVES_ADORNO_P * avesClima()) {
+    // (…menos en la escolta del A-4C, `soloMar` 'ola': ahi lo que vuela son helicopteros, Harriers y misiles — 5/12)
+    if (run.soloMar !== 'ola' && rnd() < AVES_ADORNO_P * avesClima()) {
       const lado = rnd() < 0.5 ? -1 : 1;
       obstacles.push({ type: 'birds', adorno: true, x: lado * (FLY_X + 12 + rnd() * 45), y: spawnY('birds') + rnd() * 18,
         z: SPAWN_Z * (0.75 + rnd() * 0.25), ...rumboAve(), white: rnd() < 0.5, done: false, ph: rnd() * 6.28 });

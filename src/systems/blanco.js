@@ -735,6 +735,12 @@ export function enFila() {
 
 /** El buque, donde el odometro dice (lo usa el REBOBINADO del relevo, que mueve `run.dist` a mano). */
 export function alOdometro() { blanco.z = blanco.zPrev = PZ + objetivo - run.dist; }
+/** LO ACERCA (la escolta del A-4C, game.js ESC_FIN): si el buque esta a mas de `falta` u del avion, lo trae a `falta`.
+ *  Nunca lo aleja. El paso de step() lo sigue de corrido (sin salto: lo que se acerca por cuadro es poco). */
+export function acercar(falta) { if (objetivo - run.dist > falta) objetivo = run.dist + falta; }
+/** …y LO PONE a `falta` u del avion, cerca o lejos (la escolta, mientras el buque esta detras de la bruma: su reloj es el
+ *  de la escolta y no el odometro). Se llama cada cuadro con una `falta` que cambia poco: step() no salta. */
+export function ponerFalta(falta) { objetivo = run.dist + falta; }
 
 /** OTRA PASADA, armada detras del negro: el buque vuelve al horizonte con su daño encima. */
 function otraPasada() {

@@ -442,6 +442,41 @@ test('Exocet de la escolta (A-4C, r5): vuela por encima de las crestas, nunca ad
     assert.ok(margen >= 1, `el Exocet se metio en el agua (margen ${margen.toFixed(2)} m sobre la cresta)`);
   } finally { w.__trailerInmortal = false; w.__escSin(0); }
 });
+// (5/12, el autor, el final de la escolta del A-4C: "cuando el exocet llega el juego se rompe. El barco se ve horrible, el
+// exocet explota en cualquier lado, mi avion choca como si fuese de papel contra el barco, luego desaparecio el barco,
+// aparecio un misil que nada que ver"): el portaaviones horneado de la suelta esta en el mar desde que empieza la escolta;
+// el misil pega EN EL CASCO, el buque sigue ahi, el A-4C (volando bajo, sin tocar nada) pasa por encima sin chocar, no
+// queda ningun misil en el aire y la mision cierra con el recuento
+test('escolta (A-4C, r5): el final — el Exocet pega en el casco, el buque queda, el avion lo pasa por encima y cierra', () => {
+  w.__libroVolar('r5', 1);
+  assert.notEqual(hasta(() => estado() === 'play', 600), -1, 'r5 con el A-4C no arranco');
+  const d0 = JSON.parse(w.__escoltaDbg());
+  w.__escSin(1);
+  try {
+    w.__dist(Math.round(d0.obj * 0.62) - 200);
+    assert.notEqual(hasta(() => { w.__alt(6); return JSON.parse(w.__escoltaDbg()).tramo === 'escolta'; }, 3000), -1, 'no empezo la escolta');
+    const e0 = JSON.parse(w.__escoltaDbg());
+    assert.ok(e0.bl && exo().on && exo().bz > 3000, `el portaaviones horneado no esta adelante (${JSON.stringify(exo())})`);
+    let pego = null, despues = 0, sinBuque = 0, misiles = 0, yCruce = null, st = 'play', vidasFin = -1;
+    const n = hasta(() => {
+      const x = exo(), d = JSON.parse(w.__escoltaDbg());
+      st = d.st;
+      if (!pego) { calma(); w.__alt(6); }   // (bajo, a la altura de la cubierta: sin el final se lo comeria)
+      if (d.fin && d.fin.pego && !pego) pego = { bz: x.bz, vidas: d.lives };
+      vidasFin = d.lives;   // (no `res`: puede venir de la prueba anterior)
+      if (pego) { despues++; if (!x.on) sinBuque++; misiles = Math.max(misiles, missiles.filter(m => !m.done).length); if (yCruce === null && x.bz < 0) yCruce = x.y; }
+      return st !== 'play';
+    }, 60 * 80);
+    assert.notEqual(n, -1, 'la escolta no termino');
+    assert.ok(pego, `el Exocet no pego en el casco (${JSON.stringify(exo())})`);
+    assert.ok(pego.bz > 60, `pego encima del avion (bz ${pego.bz})`);
+    assert.equal(sinBuque, 0, 'el portaaviones desaparecio despues del impacto');
+    assert.equal(misiles, 0, `quedo un misil en el aire despues del impacto (${misiles})`);
+    assert.ok(yCruce !== null && yCruce > 20, `no paso por encima del casco (y ${yCruce}, n ${n}, st ${st}, pego ${JSON.stringify(pego)}, despues ${despues}, ${JSON.stringify(exo())})`);
+    assert.equal(vidasFin, pego.vidas, `se perdio un avion despues del impacto (${pego.vidas} → ${vidasFin})`);
+    assert.equal(st, 'results', `la mision no cerro con el recuento (${st})`);
+  } finally { w.__escSin(0); }
+});
 
 // ─── LAS ALARMAS DEL RADAR NO SE AMONTONAN ──────────────────────────────────────────────────────────────────────────────
 // (5/12, el autor: "las alarmas del radar en general suben muy rapido, entre la 1 y la 2 hubo 2 segundos; entre alarma y

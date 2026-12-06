@@ -1395,7 +1395,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
         if (libro && run.lives < 2) continue;
         // (5/12: al final del Exocet que volaste —el impacto, los A-4 que pasan, el recuento— «¡El 909 está apagado! ¡Se
         // puede subir!» no tiene a quien decirselo: ni volando el misil ni despues de que termino)
-        if (exoPil || exoCerro) continue;
+        if (exoPil || exoCerro || escBl) continue;   // (…ni en la escolta del A-4C: el portaaviones es el blanco del misil)
         const key = ev.tipo === 'seadart_909' ? 'sis_r_909' : /_dir$|_910$/.test(ev.tipo) ? 'sis_r_dir'
           : ev.tipo === 'canon_45' ? 'sis_r_45' : /_lanz$/.test(ev.tipo) ? 'sis_r_lanz' : 'sis_r_aa';
         sisRadioT = run.t;
@@ -3348,7 +3348,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       if (!av) return;
       // EL TRAMO de una salida con `lanzamiento` (EL INVINCIBLE) sale del ROL del avion elegido: el que
       // lanza arranca en 'super'; el que escolta, en 'sigue' (detras de los Super Etendard)
-      libro.av = libroAvSel;
+      libro.av = libroAvSel; libro.escAviso = false;
       libro.tramo = !m.lanzamiento ? null : av.rol === 'escolta' ? 'sigue' : 'super';
       superPasa = null;
       // (5/12, el autor: "si elijo skyhawk ya volar directamente custodiando el misil. Si elijo superetendard volar desde
@@ -4145,7 +4145,10 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     // (systems/spawn.js lee `run.soloMar`); la escolta del A-4C, despues del disparo, vuelve a las fases de siempre.
     // (25/11, el autor: "cuando estoy cerca del Invincible no tiene que haber helicopteros ni nada raro cuando juego con el
     // Skyhawk, a menos que el radar haya activado alarmas"): con el A-4C tambien es mar, hasta que el radar te detecta
-    const tramoMar = () => { const t = libroEnTramo(); run.soloMar = t === 'super' || ((t === 'sigue' || t === 'escolta') && !run.radarSeen); };
+    // (5/12, el autor: "los obstaculos que aparecen son pajaros… los enemigos que deben aparecer deben ser en general
+    // helicopteros, sea harriers, misiles"): en la escolta el fondo es solo olas ('ola'); lo que se le cruza al misil lo
+    // siembra la escolta (pasoEscolta)
+    const tramoMar = () => { const t = libroEnTramo(); run.soloMar = t === 'escolta' ? 'ola' : t === 'super' || (t === 'sigue' && !run.radarSeen); };
     /** DETRAS DE LOS SUPER ETENDARD (el A-4C de EL INVINCIBLE, autor 13/11): despues de cargar del
      *  Hercules —o al cruzar la linea del radar, si no cargaste— los Super Etendard se ponen adelante y
      *  hay que seguirlos (la PERSECUCION de siempre, con su banda). En `lanzamiento` sueltan el Exocet:
@@ -4164,6 +4167,8 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     const ESCOLTA_ANTES_S = 0;   // el A-4C que arranca en vuelo: segundos de vuelo de mas antes de que el Super Etendard le pase (0: entra ya)
     let superPasa = null;   // { t, lanzo } mientras pasa y se va
     function pasoSigue() {
+      // (5/12, el autor: "antes de arrancar la mision un mensaje que diga DESPEJÁ EL CAMINO PARA EL EXOCET"): apenas vuela
+      if (!libro.escAviso && S.state === 'play') { libro.escAviso = true; cartel(T('esc_rol_t'), '#5ab4ff', null, { alerta: true }); }   // (un renglon: con el ENTRANDO EN RADAR de al lado entran los dos — core/cartel.js RENGLONES)
       const lanzaM = objectiveDist * (curMission().lanzamiento || 0);
       const faltaS = (lanzaM - run.dist) / Math.max(1, run.spd);
       if (!superPasa && faltaS <= SUPER_PASA && S.state === 'play') superPasa = { t: 0, lanzo: false };
@@ -4253,10 +4258,19 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       escolta.amenazaT = ESCOLTA_GRACIA; escolta.cayeron = 0; escolta.final = 0; escolta.t = 0;
       escolta.fuegoT = 0; escolta.tiroT = [0.3, 0.6, 0.9]; escolta.pasa = -1; escolta.fuegoDicho = false;
       escolta.rolDicho = false;
+      // EL PORTAAVIONES HORNEADO desde ya (ESC_FIN): lejos, detras de la bruma, y se va acercando hasta el final
+      const g = curMission() && curMission().goal;
+      escBl = false;
+      if (g && g.kind === 'ship') {
+        blancoSys.preparar(true, g.ship, run.dist + ESC_FIN.LEJOS + ESCOLTA_DURA * ESC_FIN.VREF, { PZ, W }, cfg.carga, { unGolpe: true, sinArmas: false });
+        blancoSys.alOdometro();
+        escBl = blancoSys.estado().on;
+      }
     }
     // LA CARNADA (5/12, el autor: "destruir todo lo que venga en frente para despejar el camino al exocet, y servir como
     // carnada"): lo que viene va AL MISIL —se corrige hacia su linea—; pero si el A-4C se le pone en el camino (a CEBO.X de
     // costado y CEBO.Y de alto) mientras todavia esta lejos del misil, se olvida del misil y te sigue a vos.
+    // (5/12, el autor: "TE SIGUE A VOS quitalo, no tiene sentido"): sin cartel ni pitido — la carnada sigue, callada
     const CEBO = { X: 9, Y: 7, LEJOS: 60, VA_MISIL: 5, VA_VOS: 16 };
     function pasoAmenazasExo(dt, s) {
       for (const a of persec.amenazasExocet(900)) {
@@ -4264,8 +4278,6 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
         if (!o.amenaza) continue;
         if (!o.cebo && a.d > CEBO.LEJOS && Math.abs(plane.x - o.x) < CEBO.X && (o.y === undefined || Math.abs(plane.y - o.y) < CEBO.Y)) {
           o.cebo = true;
-          const sp = proj(o.x, o.y || 4, o.z); popup(sp.x, sp.y - 10, T('esc_cebo'), '#ffb347');
-          beep(660, 0.05, 'square', 0.04, 220);
         }
         const tx = o.cebo ? plane.x : s.x, ty = o.cebo ? plane.y : s.y, v = (o.cebo ? CEBO.VA_VOS : CEBO.VA_MISIL) * dt;
         o.x += Math.max(-v, Math.min(v, tx - o.x)); if (o.xa !== undefined) o.xa = o.x;
@@ -4280,7 +4292,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     const ESCOLTA_GRACIA = 5;                     // la primera, recien a los cinco segundos del cambio
     // (25/11, el autor: "el barco cuando estamos cerca… deben dañar a 2"): caen dos, y recien cerca del portaaviones,
     // cuando su fuego ya esta encima (ESCOLTA_CERCA)
-    const ESCOLTA_CAIDAS = [0.8, 0.9];
+    const ESCOLTA_CAIDAS = [0.74, 0.82];   // (5/12: antes de que el buque llegue — ESC_FIN lo trae a los ~38 s a velocidad de crucero)
     // LO QUE VIENE CERCA DEL BUQUE (25/11): desde ESCOLTA_CERCA de la escolta el portaaviones TIRA (Sea Cat contra el
     // grupo, cada FUEGO_CADA s); los compañeros le tiran a las bandadas que se le cruzan (COMPA_TIRO); y despues del
     // impacto, «LISTO, NOS VAMOS» y EL PORTAAVIONES se te viene encima — tan alto como la ola gigante: pasarlo por arriba
@@ -4289,12 +4301,26 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     const PASA_T = 4.2, BUQUE_ALTO = 40, BUQUE_HW = 26;
     const ESCOLTA_CHOQUE = { x: 4.5, y: 6, z: 7 };   // la caja del misil contra lo que se le cruza
     const ESCOLTA_VUELAN = ['helo', 'jet', 'balloon', 'birds'];
+    const ESCOLTA_DART = 0.3;   // (5/12) la fraccion de las amenazas que es un Sea Dart de frente en vez de un helicoptero o un Harrier
     const escolta = { amenazaT: 0, cayeron: 0, final: 0, t: 0, fuegoT: 0, tiroT: [0, 0, 0], pasa: -1, fuegoDicho: false };
     const ESCOLTA_DURA = 45;   // s de escolta hasta que el Exocet impacta (23/11: "por X tiempo hasta impactar")
     const ESCOLTA_FINAL = 1.3;   // segundos que vuela solo el misil hasta estallar en el portaaviones
     let escoltaSinAmenazas = false;   // sonda (__escSin): para recorrer la escolta entera en una captura
+    // EL FINAL DE LA ESCOLTA (5/12, el autor: "cuando el exocet llega el juego se rompe: el barco se ve horrible, el exocet
+    // explota en cualquier lado, mi avion choca como si fuese de papel contra el barco, luego desaparecio el barco"): el
+    // portaaviones HORNEADO de la suelta (systems/blanco.js, el mismo del Exocet del SE) aparece ESC_FIN.LEJOS adelante; el
+    // misil se va a el y pega EN EL CASCO, a la linea de flotacion —la explosion y el hongo de blancoSys.golpe—; el buque
+    // queda ahi, ardiendo, y el A-4C trepa solo por encima de los palos (no hay choque: la mision ya esta ganada). Pasado
+    // el casco, ESC_FIN.CIERRA s y el recuento.
+    //   LEJOS   u adelante del avion donde aparece el buque · ALZA  desde que distancia del casco el avion trepa
+    //   SOBRE   cuanto pasa por encima de lo mas alto del casco · CIERRA  s despues de cruzarlo · SECO  s sin pegar: cierra igual
+    //   PISO    altura minima despues del impacto · VREF/BRUMA  como se acerca durante la escolta (ver pasoEscolta)
+    const ESC_FIN = { LEJOS: 480, ALZA: 300, SOBRE: 5, CIERRA: 1.4, SECO: 9, PISO: 4, VREF: 80, BRUMA: 1400 };
+    let escFin = null;   // { t, pego, cruzo } desde que se cumple el tiempo de la escolta
+    let escBl = false;   // el portaaviones horneado ya esta en el mar (desde que empieza la escolta)
     /** Un cuadro de la escolta. Devuelve true si el misil cayo (el cuadro se corta: ya se murio). */
     function pasoEscolta(dt) {
+      if (escFin) return pasoEscFin(dt);
       // EL PORTAAVIONES SE TE VIENE ENCIMA (despues del impacto): por arriba o por la punta, o te lo comes
       if (escolta.pasa >= 0) {
         escolta.pasa += dt;
@@ -4330,11 +4356,11 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
             z: 230, vx: 0, vy: 0, done: false });
         }
       }
-      // LOS COMPAÑEROS LE TIRAN A LAS BANDADAS que se le cruzan al misil (cada uno con su cadencia)
+      // LOS COMPAÑEROS LE TIRAN A LO QUE SE LE CRUZA al misil (cada uno con su cadencia)
       persec.puestosEscolta().forEach((p, i) => {
         escolta.tiroT[i] = (escolta.tiroT[i] || 0) - dt;
         if (escolta.tiroT[i] > 0) return;
-        const o = obstacles.find(b => b.type === 'birds' && !b.adorno && !b.disp && !b.done && b.z > p.z + 8 && b.z < p.z + 130 && Math.abs(b.x - p.x) < 10);
+        const o = obstacles.find(b => (b.type === 'birds' || b.amenaza) && !b.adorno && !b.disp && !b.done && b.z > p.z + 8 && b.z < p.z + 130 && Math.abs(b.x - p.x) < 10);
         if (!o) return;
         escolta.tiroT[i] = COMPA_TIRO;
         for (let k = 0; k < 2; k++) bullets.push({ x: p.x, y: p.y, z: p.z + 2 + k * 3, x0: p.x, y0: p.y, z0: p.z + 2 + k * 3, tx: o.x, ty: o.y, zt: o.z, path: true });
@@ -4342,7 +4368,14 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       });
       // EL TIEMPO DE LA ESCOLTA: cumplido, el misil se va solo al portaaviones y estalla
       escolta.t += dt;
-      if (escolta.t >= ESCOLTA_DURA) { escolta.final = ESCOLTA_FINAL; persec.alBlanco(); return false; }
+      // EL PORTAAVIONES, CON EL RELOJ DE LA ESCOLTA: mientras esta lejos (mas de ESC_FIN.BRUMA, detras de la bruma) se lo
+      // pone donde tiene que estar para llegar a LEJOS cuando se cumple el tiempo, viniendo a VREF u/s; de BRUMA para aca
+      // viene con el mar, a la velocidad del avion
+      if (escBl) {
+        const falta = ESC_FIN.LEJOS + Math.max(0, ESCOLTA_DURA - escolta.t) * ESC_FIN.VREF;
+        if (blancoSys.estado().z - PZ > ESC_FIN.BRUMA && falta > ESC_FIN.BRUMA) blancoSys.ponerFalta(falta);
+      }
+      if (escolta.t >= ESCOLTA_DURA || (escBl && blancoSys.estado().z - PZ <= ESC_FIN.LEJOS)) { escFinArmar(); return false; }
       // los compañeros que quedan vuelan alrededor del misil (el jugador no cuenta: vuela solo)
       persec.setEscoltas(Math.min(3, run.lives - 1));
       // EL ROL, dicho una vez al empezar: la radio y el cartel (el medidor de arriba a la derecha lo sostiene despues)
@@ -4359,7 +4392,10 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       if (escolta.amenazaT <= 0) {
         escolta.amenazaT = ESCOLTA_AMENAZA[0] + Math.random() * (ESCOLTA_AMENAZA[1] - ESCOLTA_AMENAZA[0]);
         if (!escoltaSinAmenazas) {
-          sembrarAmenaza(s.x + (Math.random() - 0.5) * 3, s.y, !run.radarSeen);   // (sin alarma del radar: solo bandadas)
+          // (5/12, el autor: "los enemigos deben ser en general helicopteros, sea harriers, misiles"): helicoptero o Sea
+          // Harrier en la linea del misil (spawn.js), y cada tanto un SEA DART de frente al grupo
+          if (Math.random() < ESCOLTA_DART) missiles.push({ tipo: 'dart', x: s.x + (Math.random() - 0.5) * 10, y: s.y + 2 + Math.random() * 4, z: PZ + 340, done: false });
+          else sembrarAmenaza(s.x + (Math.random() - 0.5) * 3, s.y, false);
           cartel(T('esc_amenaza'), P.warn);
         }
       }
@@ -4394,6 +4430,56 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       if (s) explodeAt(s.x, s.y, s.z, true);
       boom(1);
       persec.resetPersec();
+    }
+    /** EL FINAL DE LA ESCOLTA (ESC_FIN): el portaaviones horneado adelante y el misil que se va a el. */
+    function escFinArmar() {
+      const g = curMission() && curMission().goal;
+      escFin = { t: 0, pego: false, cruzo: -1 };
+      if (escBl && blancoSys.estado().on) blancoSys.acercar(ESC_FIN.LEJOS);
+      else if (g && g.kind === 'ship') {
+        blancoSys.preparar(true, g.ship, run.dist + ESC_FIN.LEJOS, { PZ, W }, cfg.carga, { unGolpe: true, sinArmas: false });
+        blancoSys.alOdometro();
+      }
+      persec.alBlanco();
+      // lo que el buque venia tirando se apaga: el final es el Exocet
+      for (const m of missiles) m.done = true;
+      missiles.length = 0;
+    }
+    /** Un cuadro del final. Devuelve true si la mision cerro. */
+    function pasoEscFin(dt) {
+      const e = escFin, bl = blancoSys.estado(), s = persec.snapshot();
+      e.t += dt;
+      if (!e.pego) {
+        // EL MISIL LLEGA AL CASCO: pega a la linea de flotacion, adentro de la eslora (lo apunta al centro, persec.alBlanco)
+        if (s && bl.on && s.z >= bl.z - 1) {
+          const L = BL_BLANCO.LEN, x = BL_BLANCO.X + Math.max(-L * 0.3, Math.min(L * 0.3, s.x - BL_BLANCO.X));
+          blancoSys.golpe({ x, y: bl.base + 1.5, z: bl.z, exocet: true, t: 9 }, -1e9);
+          bl.lento = false; bl.lentoPend = false;   // (sin la camara lenta de la suelta: a 300 m tardaba medio minuto en llegar)
+          e.pego = true; run.exoRes = 'casco';
+          persec.resetPersec();
+          beep(430, 0.06, 'square', 0.04);
+          const quien = squad.planeName(1) || squad.pilotName(1) || 'ZONDA 2';
+          if (!decirLinea(quien + ': ' + T('esc_listo'))) cartel(T('esc_listo'), '#5ab4ff');
+        } else if (!bl.on || e.t > ESC_FIN.SECO) { e.pego = true; persec.resetPersec(); }
+        if (!e.pego) return false;
+      }
+      // …Y NADA MAS TE TIRA: al trepar sobre el casco el radar te veia y largaba un Sea Dart ("aparecio un misil que nada
+      // que ver"). Ganada la mision, el cielo queda limpio y el radar no carga
+      missiles.length = 0; run.detection = 0;
+      // la mision ya esta ganada: el agua tampoco lo voltea (un piso, como el del Exocet del SE)
+      if (plane.y < ESC_FIN.PISO) { plane.y = ESC_FIN.PISO; if ((plane.vy || 0) < 0) plane.vy = 0; }
+      // EL A-4C PASA POR ENCIMA: desde ALZA del casco trepa solo hasta SOBRE arriba de lo mas alto (el buque no se choca)
+      if (bl.on && bl.z > PZ - 30 && bl.z - PZ < ESC_FIN.ALZA) {
+        let h = 0; for (let k = -2; k <= 2; k++) h = Math.max(h, altoEn(plane.x + k * 3));
+        const top = bl.base + h + ESC_FIN.SOBRE;
+        if (plane.y < top) {
+          plane.y = bl.z - PZ < 20 ? top : Math.min(top, plane.y + Math.max(10, (top - plane.y) * 1.8) * dt);
+          plane.vy = Math.max(plane.vy || 0, 4);
+        }
+      }
+      if (e.cruzo < 0 && (!bl.on || bl.z < PZ)) e.cruzo = run.t;
+      if (e.cruzo >= 0 && run.t - e.cruzo >= ESC_FIN.CIERRA) { escFin = null; finishObjective(); return true; }
+      return false;
     }
     /** Sale del libro y vuelve a su menu, con el cursor sobre la salida que se acaba de volar. */
     function volverAlLibro() {
@@ -4559,7 +4645,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
      *  buque es nada mas el escenario. Por eso mandan ellos y no el campo. */
     function runClimax() {
       if (pulsoProbe) return 'pulso';                      // sonda de EL PULSO (Q1)
-      if (exoR5) return 'suelta';                          // (5/12: el Exocet del SE de EL INVINCIBLE va al buque — exoR5Armar)
+      if (exoR5 || escFin || escBl) return 'suelta';                // (5/12: el Exocet de EL INVINCIBLE va al buque — exoR5Armar, escFinArmar)
       if (gameMode === 'pasadas' || pasadaProbe) return 'pasada';
       if (gameMode === 'arena') return 'arena';
       // CICLO DE MUERTE JUEGA LA SUELTA (autor, 21/10: "ciclo de muerte esta metiendo un momentum y no
@@ -5904,7 +5990,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       estrellas.resetEstrellas();   // ni las estrellas de la corrida anterior: te buscan por lo que hiciste EN ESTA
       persec.resetPersec();   // PERSECUCION: idem con el lider
       if (cabinaVuelve) { cabinaVuelve = false; if (islas.enPasillo()) islas.vistaCabina(); else cabina.on = true; }   // (la cabina que se dejo al morir)
-      caida = null; derribo = null; arrastre = null; exoPil = null; exoCerro = false; exoPilPend = false; exoSalida = null; exoTras = null; exoR5 = false; exoSky = null; run.exoPil = false;   // LA CAIDA EN LLAMAS (y el avion perdido) del derribo anterior
+      caida = null; derribo = null; arrastre = null; exoPil = null; exoCerro = false; exoPilPend = false; exoSalida = null; exoTras = null; exoR5 = false; exoSky = null; escFin = null; escBl = false; run.exoPil = false;   // LA CAIDA EN LLAMAS (y el avion perdido) del derribo anterior
       // …y en el MODO PERSECUCION se arma de entrada, con el roster de la corrida como pool de
       // lideres. No es una mecanica que aparece: es de lo que se trata la partida.
       // PERSECUCION: se arma por MODO (N2, infinito) o por DATO DE MISION (N3, `persec` en
@@ -7421,7 +7507,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
 
     function die(cause) {
       if (exoPil) { if (!exoAguanta(cause)) terminarExoPil('choque', cause); return; }   // (el misil choco: revienta el misil, no el avion)
-      if (exoR5 && exoSaleT >= 0) { plane.y = Math.max(plane.y, 6); if (plane.vy < 0) plane.vy = 0; return; }   // (el Exocet ya pego: la mision esta ganada — se mira la pasada de los A-4, no se muere)
+      if ((exoR5 && exoSaleT >= 0) || (escFin && escFin.pego)) { plane.y = Math.max(plane.y, 6); if (plane.vy < 0) plane.vy = 0; return; }   // (el Exocet ya pego: la mision esta ganada — se mira la pasada de los A-4, no se muere)
       if (arosOn()) arosSys.cortar();   // (5/12: los aros de DESTREZA vuelven al primer verde)
       if (libro && libro.tut) libro.desde = tutSys.estado().paso;   // (25/11: REINTENTAR retoma el tutorial en este paso)
       // (28/11: …y si el buque ya cayo, el reintento retoma el ESCAPE sin volver a bombardear — ver abrirTutorial)
@@ -7540,7 +7626,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       // (el TRAILER: tools/trailer_preload.js, plano a plano; en el juego nadie lo toca)
       if (typeof window !== 'undefined' && window.__trailerInmortal) return;
       if (exoPil) { if (!exoAguanta(cause)) terminarExoPil('choque', cause); return; }   // (5/12: el que choca es el Exocet)
-      if (exoR5 && exoSaleT >= 0) { plane.y = Math.max(plane.y, 6); if (plane.vy < 0) plane.vy = 0; return; }   // (el Exocet ya pego: ver die)
+      if ((exoR5 && exoSaleT >= 0) || (escFin && escFin.pego)) { plane.y = Math.max(plane.y, 6); if (plane.vy < 0) plane.vy = 0; return; }   // (el Exocet ya pego: ver die)
       if (arosOn()) arosSys.cortar();   // (5/12: morir corta la racha de los aros — vuelve al primer verde)
       ultimaCausa = cause;   // la sonda __seawolf la muestra (un relevo no pasa por die)
       vibraChoque(cause === 'death_sea');   // EL MANDO: el golpe del derribo (en el agua, con el panzazo)
@@ -9232,7 +9318,8 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       if (fs === 'objective') {
         // EL EXOCET LLEGA (libro r5): se adelanta solo hasta el portaaviones y estalla alla; la mision se
         // cierra cuando estalla (pasoEscolta), no en este cuadro
-        if (libroEnTramo() === 'escolta') { if (!(escolta.final > 0) && escolta.pasa < 0 && persec.active()) { escolta.final = ESCOLTA_FINAL; persec.alBlanco(); } }
+        // (con el portaaviones horneado en el mar —escBl— manda su reloj, no la meta del odometro: pasoEscolta)
+        if (libroEnTramo() === 'escolta') { if (!escFin && !escBl && persec.active()) escFinArmar(); }
         // EL RESCATE DEL BELGRANO (libro r6): la zona no es un final, es LA BUSQUEDA en mar abierto
         else if (busqDef() && !run.climaxHecho) { if (!islas.enMar()) empezarBusqueda(); }
         else { finishObjective(); return; }
@@ -9318,7 +9405,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
         // cierra por el embudo de siempre (la vuelta si la mision la tiene, si no el recuento).
         // (el negro lo pinta el propio sistema —blancoSys.negro()— debajo de la radio: aca solo se
         // cierra lo que el negro ya tapo)
-        if (b === 'hundido') { if (!(exoR5 && exoSaleT >= 0)) finishObjective(); return; }   // (el Exocet del SE: cierra exoSaleT, con la pasada de los A-4 a la vista)
+        if (b === 'hundido') { if (!(exoR5 && exoSaleT >= 0) && !escFin) finishObjective(); return; }   // (el Exocet del SE: cierra exoSaleT, con la pasada de los A-4 a la vista)
         // CICLO DE MUERTE: ERRAR NO SE REPITE (28/11, el autor: "esta bien fallar, no hay que repetir, se sigue al proximo
         // objetivo y asi infinitamente; el que le haya pegado a todos gana mas puntos"). Ni relevo ni derrota: el blanco
         // siguiente, sin los puntos del hundido ni la carta del objetivo vencido. (Las misiones siguen reintentando.)
@@ -9345,7 +9432,8 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
         // EN CAMPAÑA NO MUERE NADIE POR GAMEPLAY (norma 3/8; el autor, 29/9: "solo perdemos aviones
         // segun el guion"): ahi el avion queda AVERIADO y vuelve a la base — `relevoRompe`, el mismo
         // criterio de todo relevo. Fuera de la campaña, explota.
-        if (b && b.roce) {
+        if (b && b.roce && escFin && escFin.pego) { /* (el final de la escolta: pasa por encima — pasoEscFin) */ }
+        else if (b && b.roce) {
           // (EN EL TUTORIAL el avion no se cae: el choque pega en la chapa, sacude y el buque vuelve a la fila — 21/11)
           if (sinMuerteAhora()) { explodeAt(plane.x, plane.y, PZ + 2, false); run.shake = Math.min(9, run.shake + 6); onDeath(b.roce); return; }
           // (en campaña el choque contra el buque revienta y se pierde la mision — ver onDeath)
@@ -9438,7 +9526,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       // de 20/40 mm, que salen de sus sistemas. Con la defensa del blanco anulada (la carta ITB), callados.
       {
         const artActivo = runClimax() === 'suelta' && !cfg.devcam && blancoSys.negro() <= 0 && blancoSys.slow() === 1
-          && !blancoSys.escapando() && !(suelto() && run.itb);
+          && !blancoSys.escapando() && !(suelto() && run.itb) && !escFin && !escBl;
         // (21/11: el sonido del fuego del buque — balas cerca y chapa — mientras el buque te tira, systems/audio.js)
         fuegoBuqueOn = artActivo;
         const ar = artilleria.step(dt, { pz: PZ, k: run.defK || 1, activo: artActivo });
@@ -11255,7 +11343,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     if (typeof window !== 'undefined') window.__libroSalidas = () => LIBRO_VUELO.map(m => ({ id: m.id, aviones: (m.aviones || []).map(a => a.plane || a.key || a.avion) }));
     if (typeof window !== 'undefined') window.__libroVolar = (id, av = 0) => { const k = LIBRO_VUELO.findIndex(m => m.id === id); if (k < 0) return false;
       abrirLibro(k); libroAvSel = av; libroDespegar(); return JSON.stringify({ st: S.state, tramo: libro && libro.tramo }); };
-    if (typeof window !== 'undefined') window.__escoltaDbg = () => JSON.stringify({ tramo: libro && libro.tramo, persec: persec.snapshot() && { d: Math.round(persec.snapshot().d), y: +persec.snapshot().y.toFixed(2) }, esc: { t: +escolta.t.toFixed(1), final: escolta.final }, dist: Math.round(run.dist), obj: Math.round(objectiveDist), st: S.state, lives: run.lives });
+    if (typeof window !== 'undefined') window.__escoltaDbg = () => JSON.stringify({ tramo: libro && libro.tramo, persec: persec.snapshot() && { d: Math.round(persec.snapshot().d), y: +persec.snapshot().y.toFixed(2) }, esc: { t: +escolta.t.toFixed(1), final: escolta.final }, fin: escFin && { t: +escFin.t.toFixed(2), pego: escFin.pego, cruzo: escFin.cruzo }, bl: escBl, spd: Math.round(run.spd), dist: Math.round(run.dist), obj: Math.round(objectiveDist), st: S.state, lives: run.lives });
     // __escT(t): adelanta el reloj de la escolta (QUITAR — para mirar el final sin volar 45 s)
     if (typeof window !== 'undefined') window.__escT = t => { escolta.t = +t; return JSON.stringify({ t: escolta.t, pasa: escolta.pasa, final: escolta.final }); };
     if (typeof window !== 'undefined') window.__escSin = v => { escoltaSinAmenazas = v !== 0; return escoltaSinAmenazas; };
