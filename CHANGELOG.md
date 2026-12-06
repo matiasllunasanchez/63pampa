@@ -16,7 +16,7 @@ anterior y se sube el número que corresponde:
 - **Y (menor):** contenido o funciones nuevas (modos, aviones, mecánicas, pantallas).
 - **Z (parche):** solo arreglos y ajustes, sin nada nuevo.
 
-## 0.17.0 — 06/12/2026
+## 0.17.0 — 06/12/2026 (Steam BuildID 27179931 en RASANTE)
 
 - **EL INVINCIBLE (30 de mayo) en el libro de vuelo, con dos escuadrillas para elegir:**
   - **Super Étendard:** el Exocet que volás lo escoltan cuatro Skyhawk que bajan lo que viene; caen dos y, al pegar, los otros dos pasan por arriba. Ya no vuelve el Super Étendard: la cámara queda mirando el estallido hasta el recuento.
