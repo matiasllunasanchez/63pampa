@@ -27,7 +27,7 @@ import { proj, popup } from '../core/fx.js';
 import { T } from '../core/i18n.js';
 import { P } from '../data/palette.js';
 import { W, H, HOR, F, PZ } from '../render/ctx.js';
-import { TURBO, ALTO, RAS_ASIST, ISLAS_BOMBA_RECARGA, STICK_FONDO, MIRA_MANDA, GAS_TOPE, RADAR_DART } from '../data/tuning.js';
+import { TURBO, ALTO, RAS_ASIST, ISLAS_BOMBA_RECARGA, STICK_FONDO, MIRA_MANDA, GAS_TOPE, RADAR_DART, EXO_PIL } from '../data/tuning.js';
 import { hitbox } from '../core/hitbox.js';
 import { CANON_LIMITE, CANON_TRABA } from '../data/frio.js';
 // LO ALTO (14/11, data/tuning.js ALTO): arriba del carril (FLY_TOP) la trepada y la picada se van soltando
@@ -825,7 +825,14 @@ export function flightSystem(dt, deps) {
   // …SOLO EN TIERRA (20/11, el autor: "el daño de tocar el agua que sea el mismo que pasillo, apenas toco explota"):
   // en el agua de las islas rige el roce del pasillo de siempre, con su margen y su daño.
   if (geoExterna.on && geoExterna.sinRoce && !colchon && deathMsg !== 'death_sea' && plane.y <= groundY) return { death: deathMsg };
-  if (!colchon && plane.y <= (run.scrapeT > 0 ? scrapeY + 0.2 : groundY)) {
+  // EL EXOCET ES ROZAOLAS (5/12, el autor: "el exocet cuando yo lo lanzo debe ser indestructible y RASANTE marcar el
+  // agua"): volandolo vos (`run.exoPil`), el agua no lo choca ni lo frena — es su piso. Se apoya EXO_PIL.PISO arriba de
+  // la superficie, sin roce ni sacudon, y la estela de abajo (estelaVuelo) lo marca en el agua. La tierra sigue chocandolo
+  // (el roce que traia el SE al soltar tambien se borra: con su histeresis, el misil seguia "rozando" y muriendo cada cuadro)
+  if (run.exoPil && deathMsg === 'death_sea') {
+    run.scrapeT = 0; run.scrapeVib = 0;
+    if (plane.y <= groundY + EXO_PIL.PISO) { plane.y = groundY + EXO_PIL.PISO; if (plane.vy < 0) plane.vy = 0; }
+  } else if (!colchon && plane.y <= (run.scrapeT > 0 ? scrapeY + 0.2 : groundY)) {
     // EL AGUA PERDONA MAS EN UN FILO (§11.1). El tramo es de SIGILO: lo que tiene que matarte es
     // que te vean, no un panzazo. Sin esto el agua se comia casi todas las muertes del filo —el
     // playtest no llego nunca a descubrir para que era el tramo— porque a 150 m/s el margen son

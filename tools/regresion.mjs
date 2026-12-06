@@ -310,23 +310,76 @@ test('VIENTOS despues de POR LA PATRIA (OPCIONES: EN VUELO) sale de la pista', (
 });
 
 // ─── EL EXOCET DEL SUPER ETENDARD ───────────────────────────────────────────────────────────────────────────────
-// (5/12, el autor: "por ahora quitemosle la cinematica… que el avion en el mapa lance el misil, FADE IN NEGRO, FADE OUT y
-// misil"): despues del Pulso, nada de cinematica — el misil sale en el mapa y en menos de 3 s es tuyo
-test('Exocet del SE: tras el pulso sale en el mapa, sin cinematica, y en < 3 s es tuyo', () => {
+/** EL INVINCIBLE (libro r5) con el SE, hasta el Pulso completo: devuelve con el misil recien soltado (el traspaso por
+ *  empezar). Es mar puro (`soloMar`): en el CICLO el suelo y las paredes se sortean, y chocarlos SI revienta al misil. */
+function exocetDelSE() {
+  w.__libroVolar('r5', 0);
+  assert.notEqual(hasta(() => estado() === 'play', 4000, () => pulsar('Enter')), -1, 'r5 con el SE no arranco');
+  const d0 = JSON.parse(w.__escoltaDbg());
   w.__trailerInmortal = true;
   try {
-    w.__ciclo('supere', 'cycle');
-    assert.notEqual(hasta(() => estado() === 'play'), -1, 'el SE nunca llego a volar'); cuadros(60);
-    w.__dist(JSON.parse(w.__dist(0)).obj - 1600); cuadros(30);
+    w.__dist(Math.round(d0.obj * 0.6142) + 50); cuadros(10);
     w.__exoLanza();
     assert.notEqual(hasta(() => estado() === 'pulso', 200), -1, 'no entro al Pulso');
     w.__pulsoTodo();
-    let cine = false;
-    const n = hasta(() => { const e = JSON.parse(w.__exo()).exo; if (e && e.cine) cine = true; return !!e; }, 180);
-    assert.notEqual(n, -1, 'el misil no llego a las manos en 3 s');
-    assert.equal(cine, false, 'paso la cinematica');
-    assert.equal(estado(), 'play');
   } finally { w.__trailerInmortal = false; }
+}
+const exo = () => JSON.parse(w.__exo());
+// (lo que se cruza al azar —pajaros, ballenas— revienta al misil y vuelve flaky la cuenta: se saca todo menos las olas,
+// que son justo lo que el agua tiene que perdonar)
+const { obstacles, missiles } = await import('../src/core/world.js');
+const calma = () => { for (let i = obstacles.length - 1; i >= 0; i--) if (obstacles[i].type !== 'ola') obstacles.splice(i, 1); missiles.length = 0; return false; };
+// (5/12, el autor: "la camara pasa de estar detras del avion al misil como un intercambio normal entre otro piloto pero el
+// misil no viene del costado sino que se lanza desde mi propio avion"): despues del Pulso, ni cinematica ni negro — el
+// misil sale de la panza, y la camara lo alcanza con el SE a la vista; en menos de 3 s es tuyo
+test('Exocet del SE: tras el pulso, el traspaso a la vista (sin cinematica ni negro) y en < 3 s es tuyo', () => {
+  exocetDelSE();
+  let cine = false;
+  const n = hasta(() => { calma(); const e = exo().exo; if (e && e.cine) cine = true; return !!e; }, 180);
+  assert.notEqual(n, -1, 'el misil no llego a las manos en 3 s');
+  assert.equal(cine, false, 'paso la cinematica');
+  assert.equal(estado(), 'play');
+  const e0 = exo();
+  assert.ok(e0.exo.tras > 5 && e0.exo.se, `el misil no arranco adelante con el SE a la vista (${JSON.stringify(e0.exo)})`);
+  let negro = 0;
+  hasta(() => { calma(); const e = exo(); negro = Math.max(negro, e.fade); return !e.exo || !e.exo.se; }, 120);
+  assert.ok(negro < 0.1, `el traspaso paso por negro (fade ${negro})`);
+  assert.equal(exo().exo.tras, 0, 'la camara no alcanzo al misil');
+});
+// (5/12, el autor, EL INVINCIBLE: "el exocet chocó contra el agua; cuando yo lo lanzo debe ser indestructible y RASANTE
+// marcar el agua… voy a pasar a jugar con el exocet… y de ahi manejo yo y debo apuntar y pegarle"): con el stick abajo a
+// fondo TODO el vuelo, el misil se apoya en el agua, llega al portaaviones, pega y la mision cierra
+test('Exocet del SE en r5: stick abajo todo el vuelo, el agua no lo revienta, pega y la mision cierra', () => {
+  exocetDelSE();
+  assert.notEqual(hasta(() => calma() || !!exo().exo, 180), -1, 'el misil no llego a las manos');
+  assert.ok(exo().on, 'no hay portaaviones adelante');
+  let fin = null, ymin = 99;
+  tecla('keydown', 'KeyS');
+  try {
+    hasta(() => { calma(); const e = exo(); if (e.exo) ymin = Math.min(ymin, e.y); if (e.fin) fin = e.fin; return estado() !== 'play'; }, 1500);
+  } finally { tecla('keyup', 'KeyS'); }
+  assert.equal(fin, 'pego', `el misil no pego (${fin})`);
+  assert.ok(ymin > 0.3, `se hundio (y ${ymin})`);
+  assert.equal(estado(), 'results', 'la mision no cerro');
+});
+// …y el que no manejas (el A-4C de r5 escolta al misil de la maquina): vuela al ras y el agua no lo toca nunca
+test('Exocet de la escolta (A-4C, r5): rozaolas, nunca cae al agua', () => {
+  w.__libroVolar('r5', 1);
+  assert.notEqual(hasta(() => estado() === 'play', 600), -1, 'r5 con el A-4C no arranco');
+  const d0 = JSON.parse(w.__escoltaDbg());
+  w.__trailerInmortal = true; w.__escSin(1);
+  try {
+    w.__dist(Math.round(d0.obj * 0.62) - 200);
+    assert.notEqual(hasta(() => JSON.parse(w.__escoltaDbg()).tramo === 'escolta', 3000), -1, 'no empezo la escolta');
+    let ymin = 99;
+    for (let i = 0; i < 900; i++) {
+      cuadros(1);
+      const d = JSON.parse(w.__escoltaDbg());
+      assert.equal(d.st, 'play', `la escolta se corto (${d.st})`);
+      if (d.persec && i > 240) ymin = Math.min(ymin, d.persec.y);
+    }
+    assert.ok(ymin >= 3, `el Exocet bajo al agua (y ${ymin})`);
+  } finally { w.__trailerInmortal = false; w.__escSin(0); }
 });
 
 // ─── LAS ALARMAS DEL RADAR NO SE AMONTONAN ──────────────────────────────────────────────────────────────────────────────

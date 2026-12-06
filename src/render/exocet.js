@@ -56,12 +56,13 @@ function estela(sc) {
   }
   ctx.globalAlpha = 1;
 }
-export function drawExocet(camScale) {
-  drawShadow(plane.x, plane.y, PZ, 0.45);
-  estela(camScale);
-  const s = proj(plane.x, plane.y, PZ);
+export function drawExocet(camScale, dz = 0) {
+  // `dz`: el traspaso del SE al misil (game.js exoTraspasoDz) — se dibuja mas adelante mientras la camara lo alcanza
+  drawShadow(plane.x, plane.y, PZ + dz, 0.45);
+  if (!dz) estela(camScale);
+  const s = proj(plane.x, plane.y, PZ + dz);
   const bank = Math.max(-1, Math.min(1, plane.bank || 0)), pitch = plane.pitch || 0;
-  const sc = PLANE_SCALE * (camScale || 1);
+  const sc = PLANE_SCALE * (camScale || 1) * (dz ? proj(0, 0, PZ + dz).k / proj(0, 0, PZ).k : 1);
   const w = SHEET_FW * sc, h = SHEET_FH * sc;
   const meta = bank * Math.PI / 3 + (run.mvRoll || 0) + (run.mvGiro || 0) + (run.freeRoll || 0) + hzSprite();
   // (la diferencia, por el camino corto: al terminar el tonel el angulo pasa de 2π a 0 y no tiene que desenrollarse)

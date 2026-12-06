@@ -898,6 +898,7 @@ export function collisionSystem(dt) {
   // EL EXOCET: CAE este rato antes de prender el motor, despues acelera (ACEL, u/s²) hasta REL por encima
   // de tu velocidad, a RAS de altura; el humo dura HUMO_T
   const EXOCET = { CAE: 0.45, ACEL: 260, REL: 170, REL_GUIA: 650, RAS: 2.0, HUMO_T: 0.9 };
+  const EXOCET_PISO = 1.5;   // (5/12) lo mas bajo que va sobre el mar: arriba del 1.0 en que revienta lo que cae
   // MISILES DEL JUGADOR — viajan hacia el horizonte y destruyen blancos aéreos.
   // IMPORTANTE: nunca se chequean contra el hitbox del avión (no pueden causar la muerte del jugador).
   for (const pm of pmissiles) {
@@ -980,6 +981,11 @@ export function collisionSystem(dt) {
       // la explanada de una estructura. Sin esto la bomba atravesaba la isla y detonaba a 0,3 del
       // mar, adentro de la tierra. Sin geografia, el 0 de siempre (lo que `feel` custodia).
       const gy = enTierra && geoActiva() ? alturaSuelo(pm.x, run.dist + pm.z) : 0;
+      // EL EXOCET NO SE MOJA (5/12, el autor: "el exocet chocó contra el agua… debe ser indestructible y RASANTE marcar el
+      // agua, así se mantiene si yo no lo estoy jugando"): sobre el mar nunca revienta — en la caida de la panza y al bajar
+      // a rozar se pasaba de largo y tocaba el agua (el 1.0 de abajo). Se apoya en EXOCET_PISO y sigue; el rocio lo dibuja
+      // game.js. Contra la tierra sigue reventando
+      if (pm.exocet && !enTierra && pm.y < EXOCET_PISO) { pm.y = EXOCET_PISO; if (pm.vy < 0) pm.vy = 0; }
       let detonate = pm.y <= (enTierra ? gy + 0.3 : 1.0);
       if (!detonate) for (const sd of soldiers) { if (!sd.dead && Math.abs(sd.z - pm.z) < 6 && Math.abs(sd.x - pm.x) < 4) { detonate = true; break; } }
       // EL TANQUE VACIO CONTRA LA SUPERFICIE no revienta: salpica y se hunde. El lleno si — es nafta

@@ -2583,6 +2583,8 @@ export const DERRIBO = {
 // llega"): los disparos que aguanta (el ultimo lo voltea); GRACIA: s despues de cada uno en que no cuenta otro.
 export const EXO_PIL = {
   VEL_X: 2, VIDA: 5, GRACIA: 0.35, DURA: 30, MEDIA: 0.5, FADE: 0.45, TECHO: 40,
+  // EL PISO ROZAOLAS (5/12): a cuanto de la superficie del agua se apoya el misil que volas — el agua no lo choca
+  PISO: 0.35,
   ZONAS: ['proa', 'puente', 'maquinas', 'popa'],
 };
 
