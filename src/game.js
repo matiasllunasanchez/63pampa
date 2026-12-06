@@ -132,7 +132,7 @@ const BL_ALT_IDEAL = BL_BLANCO.ALT_IDEAL;
 import { drawBlanco, drawBlancoHud, SEMAFORO } from './render/blanco.js';
 import { drawRotuloVuelo, drawRotuloSobrecarga, ROTULO, ROTULO_T, ROTULO_NOMBRE, ROTULO_ESCAPE, ROTULO_FALLO } from './render/rotulo.js';
 import { tarjetaPiloto, TARJETA_LADO, tarjetaLugar, NUMEROS } from './render/hud.js';
-import { PILOTOS_AVION } from './data/pilotos_avion.js';
+import { pilotoDelAvion } from './data/pilotos_avion.js';
 import { PULSO } from './data/pulso.js';
 import { spawnSystem, sembrarAmenaza, modoGigante, pedirOlaGigante, sembrarPractica, sembrarEscape } from './systems/spawn.js';
 import { collisionSystem } from './systems/collision.js';
@@ -1376,7 +1376,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
      *  MUERTE, sin Fieles, el piloto sale del avion elegido. null en los demas modos y con roster (ahi
      *  manda el nombre, data/gestos.js), o si ese avion todavia no tiene retratos. */
     const pilotoAvion = () => (gameMode === 'survival' || gameMode === 'cycle') && !squad.rosterActive()
-      ? PILOTOS_AVION[(PLANES[selPlane] || {}).key] || null : null;
+      ? pilotoDelAvion((PLANES[selPlane] || {}).key, run.t) : null;   // (6/12: los de cabina grande se sortean por corrida)
     function chanchaDice(key, args) { decirRadio(CHANCHA_VOZ + ': ' + T(key, args), () => 'chancha_cab_radio'); }
 
     /** LA RADIO DE UN TRAMO (SPEC_TRAMOS RF-03). Mismo tono que la radio de la Chancha —centrada,
@@ -9931,7 +9931,10 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       if (S.state === 'momentum' || mundoGira) px(-70, H, W + 140, 150, cfg.terrain === 'land' ? theme.land.near : theme.water.base2);
       // EL BUQUE DE LA APROXIMACION va EN EL HORIZONTE: adentro del suelo, antes de las lomadas (13/11 — ver
       // `alHorizonte` en render/world.js drawSea), asi todo lo que se levanta lo tapa
-      const barcoHorizonte = runClimax() === 'suelta' || sinObjetivoVisible() ? null : () => world.drawApproachBarge(objectiveDist, objectiveShip,
+      // (6/12, el autor, EL INVINCIBLE con el A-4C: "en el fondo se ve nubes con el barco gigante y al lanzar el Exocet
+      // desaparece"): con el A-4C (los tramos 'sigue' y 'escolta') el buque del horizonte no va — crecia con la fraccion de
+      // la mision y se apagaba al empezar la escolta. El portaaviones es el horneado de la suelta, que sale de la bruma
+      const barcoHorizonte = runClimax() === 'suelta' || sinObjetivoVisible() || libroEnTramo() === 'sigue' || libroEnTramo() === 'escolta' ? null : () => world.drawApproachBarge(objectiveDist, objectiveShip,
         S.state === 'pulso' ? fxLejos(null)
           : escolta.pasa >= 0 ? { grow: 1 + 7 * Math.pow(Math.min(1, escolta.pasa / PASA_T), 2), tilt: 0, sink: 0 } : null,
         runClimax() === 'pasada' && S.state !== 'pulso', libroEnTramo() === 'sigue' || libroEnTramo() === 'escolta');
@@ -11369,7 +11372,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     if (typeof window !== 'undefined') window.__libroSalidas = () => LIBRO_VUELO.map(m => ({ id: m.id, aviones: (m.aviones || []).map(a => a.plane || a.key || a.avion) }));
     if (typeof window !== 'undefined') window.__libroVolar = (id, av = 0) => { const k = LIBRO_VUELO.findIndex(m => m.id === id); if (k < 0) return false;
       abrirLibro(k); libroAvSel = av; libroDespegar(); return JSON.stringify({ st: S.state, tramo: libro && libro.tramo }); };
-    if (typeof window !== 'undefined') window.__escoltaDbg = () => JSON.stringify({ tramo: libro && libro.tramo, persec: persec.snapshot() && { d: Math.round(persec.snapshot().d), y: +persec.snapshot().y.toFixed(2) }, esc: { t: +escolta.t.toFixed(1), final: escolta.final }, fin: escFin && { t: +escFin.t.toFixed(2), pego: escFin.pego, pasada: escFin.pasada }, bl: escBl, pas: escPas, msl: run.msl, esc: blancoSys.escapando(), spd: Math.round(run.spd), dist: Math.round(run.dist), obj: Math.round(objectiveDist), st: S.state, lives: run.lives });
+    if (typeof window !== 'undefined') window.__escoltaDbg = () => JSON.stringify({ tramo: libro && libro.tramo, persec: persec.snapshot() && { d: Math.round(persec.snapshot().d), y: +persec.snapshot().y.toFixed(2) }, esc: { t: +escolta.t.toFixed(1), final: escolta.final }, fin: escFin && { t: +escFin.t.toFixed(2), pego: escFin.pego, pasada: escFin.pasada }, bl: escBl, pas: escPas, msl: run.msl, esc: blancoSys.escapando(), horiz: !(runClimax() === 'suelta' || sinObjetivoVisible() || libroEnTramo() === 'sigue' || libroEnTramo() === 'escolta'), se: !!superPasa, spd: Math.round(run.spd), dist: Math.round(run.dist), obj: Math.round(objectiveDist), st: S.state, lives: run.lives });
     // __escT(t): adelanta el reloj de la escolta (QUITAR — para mirar el final sin volar 45 s)
     if (typeof window !== 'undefined') window.__escT = t => { escolta.t = +t; return JSON.stringify({ t: escolta.t, pasa: escolta.pasa, final: escolta.final }); };
     if (typeof window !== 'undefined') window.__escSin = v => { escoltaSinAmenazas = v !== 0; return escoltaSinAmenazas; };

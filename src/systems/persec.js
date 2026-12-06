@@ -82,6 +82,9 @@ export function active() { return L !== null; }
 
 /** ARRANCA LA PERSECUCION. `opts.nombre` es el indicativo del lider (lo pone game.js segun el modo:
  *  un Fiel en campaña, un numeral anonimo en arcade). */
+/** Cuanto se acerca a su banda, en u/s, el lider que arranca fuera de ella (el Exocet que suelta el Super Etendard). */
+const ENTRA_V = 12;
+
 export function startPersec(opts = {}) {
   if (L) return false;
   L = {
@@ -131,7 +134,10 @@ export function startPersec(opts = {}) {
   };
   // DE DONDE SALE (`opts.desde` = {x, y, d}): el Exocet del Invincible nace donde iba el Super Etendard
   const de = opts.desde;
-  if (de) { L.x = L.tx = de.x; L.y = L.ty = de.y; L.d = Math.max(L.lo, Math.min(L.hi, de.d)); L.z = PZ + L.d; }
+  // (6/12, el autor: "la animacion del Super Etendard y el Exocet es medio rara, hay como un corte"): nace EXACTO donde iba
+  // el SE —antes se recortaba a la banda y saltaba ~17 u hacia la camara en el cuadro del disparo— y entra a la banda de a
+  // poco (ENTRA_V, ver step)
+  if (de) { L.x = L.tx = de.x; L.y = L.ty = de.y; L.d = de.d; L.z = PZ + L.d; L.entra = L.d < L.lo || L.d > L.hi; }
   return true;
 }
 
@@ -252,6 +258,7 @@ export function persecSystem(dt) {
   if (L.v === null) L.v = vt;
   L.v += (vt - L.v) * Math.min(1, dt * PURS_V_INERCIA);
   const v = L.v;
+  const dAntes = L.d;
   L.d += (v - run.spd) * dt;
   // EL CIERRE (N5): la misma resta, pero SUAVIZADA y guardada para que el HUD la pueda mostrar. Es
   // la lectura anticipada del modo — ver «EL CIERRE» en data/tuning.js.
@@ -265,6 +272,12 @@ export function persecSystem(dt) {
   // …y AL FINAL SE VA SOLO (`alBlanco`): los ultimos metros hasta el portaaviones los hace el misil,
   // acelerando lejos de la escuadrilla, y estalla alla — no al lado tuyo.
   if (L.tipo === 'exocet' && L.alBlanco) L.d += EXOCET_FINAL * dt;
+  else if (L.entra) {   // (el Exocet recien soltado va a su banda sin saltar — startPersec `desde`)
+    // (sin la deriva de velocidades: derecho a la banda, ENTRA_V u/s — si no, el misil mas rapido no entraba nunca)
+    const c = Math.max(L.lo, Math.min(L.hi, dAntes)), k = ENTRA_V * dt;
+    L.d = dAntes + Math.max(-k, Math.min(k, c - dAntes));
+    if (L.d >= L.lo && L.d <= L.hi) L.entra = false;
+  }
   else if (L.tipo === 'exocet' || L.acompana) L.d = Math.max(L.lo, Math.min(L.hi, L.d));
   L.z = PZ + L.d;
   // EL EXOCET NO ESQUIVA: va derecho al blanco. Lo que se le cruce lo choca — para eso esta la escolta.

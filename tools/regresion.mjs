@@ -489,6 +489,29 @@ test('Exocet del SE en r5: cuatro Skyhawk lo escoltan, bajan lo que viene, caen 
 });
 // (5/12, el autor, la escolta del A-4C: "lo que yo debo hacer de manera clara es destruir todo lo que venga en frente para
 // despejar el camino al exocet, y servir como carnada"): lo que viene va al misil; si te le pones en el camino, te sigue a vos
+// (6/12, el autor, EL INVINCIBLE con el A-4C: "la animacion del Super Etendard y el Exocet es medio rara, hay como un corte,
+// … en el fondo se ve nubes con el barco gigante y al lanzar el Exocet desaparece"): el Exocet nace donde iba el SE y entra a
+// su banda sin saltar; y con el A-4C el buque del horizonte no se dibuja nunca (ni antes ni despues del disparo)
+test('escolta (A-4C, r5): el Exocet sale del SE sin corte y no hay buque gigante en el horizonte', () => {
+  w.__libroVolar('r5', 1);
+  assert.notEqual(hasta(() => estado() === 'play', 600), -1, 'r5 con el A-4C no arranco');
+  const esc = () => JSON.parse(w.__escoltaDbg());
+  const d0 = esc();
+  w.__trailerInmortal = true; w.__escSin(1);
+  try {
+    w.__dist(Math.round(d0.obj * 0.6142) - 1500);
+    let horiz = 0, salto = 0, primera = null, prev = null, n = 0, vioSE = false;
+    assert.notEqual(hasta(() => { w.__alt(10); const d = esc(); if (d.horiz) horiz++; if (d.se) vioSE = true;
+      const p = d.persec;
+      if (p && d.tramo === 'escolta') { if (primera === null) primera = p.d; if (prev !== null) salto = Math.max(salto, Math.abs(p.d - prev)); prev = p.d; n++; }
+      return n > 150; }, 60 * 40), -1, 'no salio el Exocet');
+    assert.ok(vioSE, 'no paso el Super Etendard');
+    assert.equal(horiz, 0, `el buque del horizonte se dibujo ${horiz} cuadros con el A-4C`);
+    assert.ok(primera > 45, `el Exocet no nacio donde iba el SE (d ${primera})`);
+    assert.ok(salto < 2.5, `el Exocet salto ${salto.toFixed(1)} u en un cuadro`);
+    assert.ok(prev <= 40.5, `no entro a su banda (d ${prev})`);
+  } finally { w.__trailerInmortal = false; w.__escSin(0); }
+});
 // (6/12, el autor, la escolta del A-4C: "no tengo mira. La mira esta fijada en el barco"): el portaaviones esta en el mar
 // toda la escolta, pero la mira del cañon no se guarda por el (la del buque es para la bomba)
 test('escolta (A-4C, r5): la mira del cañon queda aunque el portaaviones este adelante', async () => {
