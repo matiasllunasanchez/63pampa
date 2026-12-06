@@ -55,7 +55,9 @@ export const flags = { anyPress: false, startReq: false, backReq: false, zTanq: 
 const EYEC_TECLAS = new Set(['ArrowLeft', 'ArrowRight', 'KeyQ', 'KeyE']);
 const eyecTec = new Set();
 const eyecPar = () => (eyecTec.has('ArrowLeft') && eyecTec.has('ArrowRight')) || (eyecTec.has('KeyQ') && eyecTec.has('KeyE'));
-addEventListener('blur', () => { eyecTec.clear(); flags.tecEyect = false; });
+// (6/12, el gas trabado): al perder el foco con una tecla apretada (Alt-Tab, el overlay) el keyup no llega y quedaba pegada
+addEventListener('blur', () => { eyecTec.clear(); flags.tecEyect = false;
+  for (const k of ['l', 'r', 'u', 'd', 'mant', 'turbo', 'fire', 'msl', 'tanq', 'brake', 'apunta']) if (k in inp) inp[k] = typeof inp[k] === 'boolean' ? false : 0; });
 // LA RUEDITA del secundario: cuanto desplazamiento es un paso, y cuanto esperar entre pasos (ms)
 const RUEDA_PASO = 40, RUEDA_ESPERA = 160;
 // LA MIRA SE SUELTA SOLA (9/10, pedido del autor): mover el mouse la despega del avion y, si queda

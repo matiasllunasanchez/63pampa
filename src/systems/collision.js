@@ -60,7 +60,7 @@ function esquirlaCerca() {
 function softHit(msgKey, f) {
   const m = f === undefined ? 1 : f;                 // intensidad: 1 = onda expansiva / bandada
   run.spd = Math.max(34, run.spd * (1 - 0.14 * m));
-  run.fuel = Math.max(0, run.fuel - 4 * m);
+  if (cfg.fuelOn) run.fuel = Math.max(0, run.fuel - 4 * m);   // (6/12: sin COMBUSTIBLE no hay bidones, y el tanque quedaba en 0 para siempre)
   run.shake = Math.min(7, run.shake + 3.2 * m);
   if (msgKey) {                                      // los golpes chicos no ensucian con popup
     const s = proj(plane.x, plane.y, PZ);

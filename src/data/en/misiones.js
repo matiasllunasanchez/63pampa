@@ -93,6 +93,7 @@ export const EN_MISIONES = {
   "Ahora bajá. Mirá la aguja de la altura: el agua no se toca.": "Now go down. Watch the altitude needle: you don't touch the water.",
   "El mar está más cerca de lo que parece.": "The sea is closer than it looks.",
   "Cada vez que llevás el gas a 100, el avión toma potencia vertical y se mantiene en su altura lo que dure la barra de gas.": "Every time you take the throttle to 100, the plane gets vertical power and holds its altitude for as long as the throttle bar lasts.",
+  "Si lo dejás clavado en 100, el motor recalienta y el avión empieza a subir.": "Keep it pinned at 100 and the engine overheats and the plane starts to climb.",
   "Cuando la barra de gas llega a cero, el avión sigue planeando pero comienza a descender.": "When the throttle bar hits zero, the plane keeps gliding but starts to sink.",
   "Eso. Así se vuela sin andar subiendo y bajando.": "That's it. That's how you fly without bobbing up and down.",
   "Ahora bajá hasta casi tocar el agua: a menos de 5 metros.": "Now go down until you almost touch the water: under 5 meters.",

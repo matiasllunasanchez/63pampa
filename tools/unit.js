@@ -4403,7 +4403,7 @@ test('los perfiles de avion: el Hercules no hace piruetas ni frenos, el Dagger n
 
 // EL DESPEGUE JUGABLE (core/despegue.js, tutorial fase 3): con la pista de siempre (cfg.coast 230), gas a
 // fondo levanta con margen; soltarlo dos segundos a mitad de la carrera, o darle a toques, te deja sin pista.
-test('el despegue jugable: gas a fondo levanta, soltarlo o darle a toques se queda sin pista', async () => {
+test('el despegue jugable: gas a fondo levanta en un tercio de pista, sin gas se queda sin pista', async () => {
   const { nuevaCarrera, pasoCarrera, enControl } = await import('../src/core/despegue.js');
   const corre = gasDe => {
     const c = nuevaCarrera();
@@ -4412,9 +4412,11 @@ test('el despegue jugable: gas a fondo levanta, soltarlo o darle a toques se que
   };
   const fondo = corre(() => true);
   assert.ok(enControl(fondo) && !fondo.sinPista, 'a fondo despega');
+  // (6/12: un tercio de la carrera de antes, ~153 m → ~50 m al levantar)
+  { const c = nuevaCarrera(); while (!c.aire && c.t < 10) pasoCarrera(c, 1 / 60, true, 230);
+    assert.ok(c.dist < 60, `a fondo levanta a los ${Math.round(c.dist)} m: un tercio de los ~153 de antes`); }
   assert.ok(corre(t => t > 4).aire, 'dudar 4 s en la cabecera todavia alcanza');
-  assert.ok(corre(t => !(t > 2 && t < 4)).sinPista, 'soltar 2 s en la carrera no alcanza');
-  assert.ok(corre(t => (t % 0.8) < 0.5).sinPista, 'a toques no llega a la velocidad');
+  assert.ok(corre(() => false).sinPista, 'sin gas no levanta y se queda sin pista');
 });
 
 // LA LUZ VERDE NO PROMETE LO QUE LA BOMBA NO ALCANZA (19/11): collision.js borra las bombas que pasan SPAWN_Z, asi

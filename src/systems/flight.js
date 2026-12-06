@@ -183,7 +183,9 @@ function vertLibre(dt, G, TH, DIVE) {
       run.sosten = sv;
       sosten = run.sosten;
     }
-    if (seco) sosten = 0;   // (ESTABLE tambien: sin motor no hay altura que clavar)
+    // (6/12, "un metro de agua y gas a pleno pero en 0"): seco, la barra dibujada (run.sosten) tambien va a 0 — antes solo la
+    // local, y el HUD mostraba la barra llena mientras el avion caia
+    if (seco) { sosten = 0; run.sosten = 0; }   // (ESTABLE tambien: sin motor no hay altura que clavar)
     if (dir) {
       // EL ARRANQUE (VERT_STICK): empieza a acelerar de a poco y se suelta a medida que se mantiene el stick
       run.vertHold = (run.vertDir === dir ? run.vertHold || 0 : 0) + dt; run.vertDir = dir;
@@ -214,7 +216,9 @@ function vertLibre(dt, G, TH, DIVE) {
         const acel = (VERT_STICK.ACEL0 + (VERT_STICK.ACEL1 - VERT_STICK.ACEL0) * k) * reac * (run.tutVertK || 1);
         if (plane.vy < quiere) plane.vy += Math.min(quiere - plane.vy, acel * dt);
       }
-    } else run.gasSube = false;
+    }
+    // (6/12: afuera del bloque — pasar a NORMAL desde la pausa con la sobrecarga prendida la dejaba trabada)
+    if (cfg.vert !== 'planeo' && cfg.vert !== 'planeo_m') { run.gasSube = false; run.gasTopeT = 0; }
     // LA MITAD DEL TOPE de siempre (VERT_STICK.TOPE): solo frena lo que el stick empuja, no una caida que ya venia
     // SIN SOSTEN ESTA PLANEANDO (23/11): el stick arriba casi no lo levanta (solo en SUAVE: en ESTABLE sosten es siempre 1)
     // (1/12: `run.tutVertK`, solo el paso del tutorial que lo pide — la subida a las nubes del salitre, mas corta)

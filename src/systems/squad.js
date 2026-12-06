@@ -244,6 +244,8 @@ export function startRelevo(cause, spent, perdido) {
   resetAguante();                                      // el estado RASANTE no se hereda
   run.afterT = 0; run.afterTier = 0; run.afterGrace = 0;
   run.boost = false; run.throttle = 0;
+  // (6/12, "murio asi y aparecio asi"): el relevo no hereda la barra vacia ni la sobrecarga del que cayo
+  run.sosten = 1; run.gasTopeT = 0; run.gasSube = false; run.vertHold = 0; run.vertDir = 0;
   run.heat = 0; run.overheat = false;                   // canon propio, frio
   run.rollCd = 0;
   run.mv = null; run.mvT = 0; run.mvRoll = 0; run.mvGiro = 0; run.mvSteep = 0; run.mvCobra = 0; run.mvMortal = 0; run.mvFreno = 0;

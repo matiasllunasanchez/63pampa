@@ -36,5 +36,14 @@ export function cabeceoCarrera(c, tira) {
   return 0.45 + 0.3 * k;   // (0,45 = la fila de ~9°: desde la camara de atras se ve el lomo; 0,75 = 15°, el tope)
 }
 
+/** DESPEGANDO 3, 2, 1 (6/12, el autor: "que diga despegando 3 2 1 una vez que empiece a contar cuando el jugador tiene la
+ *  combinacion"): la cuenta sigue a la carrera —3 al arrancar, 1 cerca de la rotacion— asi no alarga el despegue.
+ *  0 = no hay cuenta (en el aire, o sin la combinacion apretada). */
+export function cuentaCarrera(c, combo) {
+  if (c.aire || !combo) return 0;
+  const k = Math.max(0, Math.min(0.999, (c.spd - D.SPD0) / (D.VR - D.SPD0)));
+  return 3 - Math.floor(k * 3);
+}
+
 /** ¿Ya es tuyo? (subio hasta la altura de control) */
 export const enControl = c => c.aire && c.y >= D.CONTROL;
