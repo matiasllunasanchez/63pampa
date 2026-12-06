@@ -9,16 +9,18 @@
 
 const de = base => ({ neutro: base + '_neutro', sonrisa: base + '_sonrisa', preocupado: base + '_preocupado', ceno: base + '_ceno', roto: base + '_roto' });
 
-// 17/11 (el autor): "no quiero que se use la cara del Turco como piloto". Al mando va ESTEBAN (game.js,
-// libroRoster); el resto es el Criollo y, TEMPORALMENTE, las caras del elenco de la campaña con otro apodo
-// —nunca su nombre—. Sin Tero (es la cara de Esteban) ni el Turco (es el mecanico, no vuela).
+// (6/12, el autor: "reutilicemos los pilotos existentes en el juego como ese de bigote y generemos 2 mas para utilizar de
+// manera aleatoria entre las misiones genericas y demas"): ya no van las caras del elenco de la campaña con otro apodo.
+// El pozo es el Criollo (el de bigote, av_a4b_*), los dos de cabina grande (el Viejo y el de la Fabrica) y dos nuevos en
+// cabina de caza (el Flaco y el Tano, assets/source/retratos/pixel/cab_caza/). Lo usan el libro de vuelo (los numerales)
+// y los modos sueltos (data/pilotos_avion.js sortea uno por corrida). En pantalla va un apellido (data/apellidos.js):
+// el nombre de aca es interno. Sin Tero (es la cara de Esteban) ni el Turco (es el mecanico, no vuela).
 export const PILOTOS_GENERALES = [
   { nombre: 'CRIOLLO', caras: { neutro: 'av_a4b_neutro', sonrisa: 'av_a4b_sonrisa', preocupado: 'av_a4b_preocupado', ceno: 'av_a4b_ceno', roto: 'av_a4b_miedo' } },
-  { nombre: 'FLACO', caras: de('puma') },
-  { nombre: 'RUSO', caras: de('gitano') },
-  { nombre: 'GRINGO', caras: de('vasco') },
-  { nombre: 'CHUECO', caras: de('pichon') },
-  { nombre: 'GALLEGO', caras: de('colorado') },
+  { nombre: 'VIEJO', caras: de('piloto_viejo_cab') },
+  { nombre: 'FABRICA', caras: de('piloto_fabrica_cab') },
+  { nombre: 'FLACO', caras: de('piloto_flaco_cab') },
+  { nombre: 'TANO', caras: de('piloto_tano_cab') },
 ];
 
 const POR_NOMBRE = Object.fromEntries(PILOTOS_GENERALES.map(p => [p.nombre, p]));

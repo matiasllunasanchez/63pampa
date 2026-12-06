@@ -20,11 +20,11 @@ const CHANCHA = { nombre: 'LA CHANCHA', caras: { neutro: 'chancha_cab_escucha', 
 // cabina verde de un avion grande (assets/source/retratos/pixel/cab_grande/). Cada CORRIDA sortea uno de los dos.
 // (6/12, despues: "estos dos aplicalos en todos de manera aleatoria excepto la Chancha": TODOS los aviones menos el
 // Hercules. Tero con casco ya no vuela en los modos sueltos; CRIOLLO queda definido por si se vuelve atras.)
-const deCab = b => ({ neutro: b + '_neutro', sonrisa: b + '_sonrisa', preocupado: b + '_preocupado', ceno: b + '_ceno', roto: b + '_roto' });
-const DE_CABINA_GRANDE = [
-  { nombre: 'EL VIEJO', caras: deCab('piloto_viejo_cab') },
-  { nombre: 'EL DE LA FÁBRICA', caras: deCab('piloto_fabrica_cab') },
-];
+// (6/12, mas tarde: "reutilicemos los pilotos existentes… y generemos 2 mas… de manera aleatoria"): el sorteo es sobre
+// TODOS los pilotos generales (data/pilotos_generales.js): el Criollo, el Viejo, el de la Fabrica, el Flaco y el Tano.
+const DE_CABINA_GRANDE = PILOTOS_GENERALES;
+import { PILOTOS_GENERALES } from './pilotos_generales.js';
+
 let grandeElegido = DE_CABINA_GRANDE[0], tAnterior = Infinity;
 /** El piloto de cabina grande de ESTA corrida: se sortea cuando el reloj de la corrida vuelve a empezar (`t` baja). */
 function sortearGrande(t) {

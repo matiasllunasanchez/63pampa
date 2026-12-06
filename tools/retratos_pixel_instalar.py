@@ -94,6 +94,9 @@ nuevos = [('tero_casco_' + e, fuente('tero', 'casco', g)) for e, g in CASCO_GEST
 CAB_G = {'neutro': 'base', 'sonrisa': 'sonrisa', 'preocupado': 'preocupado', 'ceno': 'concentrado', 'roto': 'roto'}
 nuevos += [('piloto_%s_cab_%s' % (n, e), os.path.join(SRC, 'cab_grande', '%s_cab_%s.png' % (n, g)))
            for n in ('viejo', 'fabrica') for e, g in CAB_G.items()]
+# Los dos de CABINA DE CAZA (6/12, mas tarde): el Flaco y el Tano, al pozo de data/pilotos_generales.js.
+nuevos += [('piloto_%s_cab_%s' % (n, e), os.path.join(SRC, 'cab_caza', '%s_cab_%s.png' % (n, g)))
+           for n in ('flaco', 'tano') for e, g in CAB_G.items()]
 # Caricatura (6/12, noche): caras NUEVAS del tutorial y gestos de pirueta de Tero (render/hud.js gestoDeseado).
 nuevos += [('turco_radio_' + g, R3('turco_radio_' + g)) for g in
            'ceja orgullo carcajada ojos_cielo sonrisa_escondida resoplido refunfuna grito_comico'.split()]

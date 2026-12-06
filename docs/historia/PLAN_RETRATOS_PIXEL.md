@@ -272,3 +272,14 @@ curioso; Turco es enojon gracioso, no enojon realmente"; "la idea de caricatura 
 - (despues) curioso y alerta rehechos con los ojos de la base: `radio4/pichon_radio_curioso` (= curioso_a, desde la base
   tocando solo cejas y boca) y `pichon_radio_alerta` (= alerta_d, desde curioso_a tocando solo la boca). Descartes: curioso_b,
   alerta_a (leia enojado), alerta_b (ojos blancos), alerta_c (fondo blanco), curioso_v1_ojos_blancos. Cuota: 48 %.
+
+## Pozo de pilotos genericos (6/12, mas tarde)
+
+El autor: "reutilicemos los pilotos existentes en el juego como ese de bigote y generemos 2 mas para utilizar de manera
+aleatoria entre las misiones genericas y demas".
+- Nuevos en cabina de caza (desde la base de Tero con casco, cambiando solo la cara): el FLACO y el TANO
+  (`cab_caza/`, lotes `caza_bases.json` + `caza_gestos.json`; hoja `hoja_cab_caza.png`). En el juego: `piloto_{flaco,tano}_cab_*`.
+- `data/pilotos_generales.js`: el pozo es CRIOLLO (el de bigote, `av_a4b_*`), VIEJO, FABRICA, FLACO y TANO. Salen las
+  caras del elenco de la campaña que se usaban con otro apodo. Los usa el libro de vuelo (numerales y radio) y
+  `data/pilotos_avion.js` (modos sueltos: uno por corrida; el Hercules sigue siendo la Chancha).
+- Cuota del plan al cerrar: 46 %.

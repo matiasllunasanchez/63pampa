@@ -1,0 +1,42 @@
+[
+ {
+  "in": "assets/source/retratos/pixel/cab_caza/flaco_cab_base.png",
+  "out": "assets/source/retratos/pixel/cab_caza/flaco_cab_sonrisa.png",
+  "prompt": "keep everything identical: same pilot, same face and features, same helmet, same flight suit and flag patch, same cockpit and sky, same art style, colors and warm skin tone. Change ONLY the facial expression to a clear comic cartoon expression: big happy grin, eyes crinkled with joy"
+ },
+ {
+  "in": "assets/source/retratos/pixel/cab_caza/flaco_cab_base.png",
+  "out": "assets/source/retratos/pixel/cab_caza/flaco_cab_preocupado.png",
+  "prompt": "keep everything identical: same pilot, same face and features, same helmet, same flight suit and flag patch, same cockpit and sky, same art style, colors and warm skin tone. Change ONLY the facial expression to a clear comic cartoon expression: worried, eyebrows tilted up, tense mouth, a sweat drop"
+ },
+ {
+  "in": "assets/source/retratos/pixel/cab_caza/flaco_cab_base.png",
+  "out": "assets/source/retratos/pixel/cab_caza/flaco_cab_concentrado.png",
+  "prompt": "keep everything identical: same pilot, same face and features, same helmet, same flight suit and flag patch, same cockpit and sky, same art style, colors and warm skin tone. Change ONLY the facial expression to a clear comic cartoon expression: focused determined squint, jaw set, slight frown of concentration, not angry"
+ },
+ {
+  "in": "assets/source/retratos/pixel/cab_caza/flaco_cab_base.png",
+  "out": "assets/source/retratos/pixel/cab_caza/flaco_cab_roto.png",
+  "prompt": "keep everything identical: same pilot, same face and features, same helmet, same flight suit and flag patch, same cockpit and sky, same art style, colors and warm skin tone. Change ONLY the facial expression to a clear comic cartoon expression: panic, eyes wide in shock, mouth open screaming"
+ },
+ {
+  "in": "assets/source/retratos/pixel/cab_caza/tano_cab_base.png",
+  "out": "assets/source/retratos/pixel/cab_caza/tano_cab_sonrisa.png",
+  "prompt": "keep everything identical: same pilot, same face and features, same helmet, same flight suit and flag patch, same cockpit and sky, same art style, colors and warm skin tone. Change ONLY the facial expression to a clear comic cartoon expression: big happy grin, eyes crinkled with joy"
+ },
+ {
+  "in": "assets/source/retratos/pixel/cab_caza/tano_cab_base.png",
+  "out": "assets/source/retratos/pixel/cab_caza/tano_cab_preocupado.png",
+  "prompt": "keep everything identical: same pilot, same face and features, same helmet, same flight suit and flag patch, same cockpit and sky, same art style, colors and warm skin tone. Change ONLY the facial expression to a clear comic cartoon expression: worried, eyebrows tilted up, tense mouth, a sweat drop"
+ },
+ {
+  "in": "assets/source/retratos/pixel/cab_caza/tano_cab_base.png",
+  "out": "assets/source/retratos/pixel/cab_caza/tano_cab_concentrado.png",
+  "prompt": "keep everything identical: same pilot, same face and features, same helmet, same flight suit and flag patch, same cockpit and sky, same art style, colors and warm skin tone. Change ONLY the facial expression to a clear comic cartoon expression: focused determined squint, jaw set, slight frown of concentration, not angry"
+ },
+ {
+  "in": "assets/source/retratos/pixel/cab_caza/tano_cab_base.png",
+  "out": "assets/source/retratos/pixel/cab_caza/tano_cab_roto.png",
+  "prompt": "keep everything identical: same pilot, same face and features, same helmet, same flight suit and flag patch, same cockpit and sky, same art style, colors and warm skin tone. Change ONLY the facial expression to a clear comic cartoon expression: panic, eyes wide in shock, mouth open screaming"
+ }
+]
