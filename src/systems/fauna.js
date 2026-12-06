@@ -198,6 +198,10 @@ export function step(dt, siembra, PZ) {
     const o = bichos[i];
     o.z -= run.spd * dt; o.x += o.vx * dt;
     if (o.z < -20 || (o.t0 != null && run.t - o.t0 > o.D + 0.2)) { bichos.splice(i, 1); continue; }
+    // LO DEL AGUA, SOLO EN EL AGUA (6/12, el autor: "a veces hay olas y fauna de agua en tierra OJOOO"): el grupo se reparte
+    // y nada de costado desde donde se lo sembro, asi que se mira el suelo debajo de CADA UNO, cada cuadro; el que quedo sobre
+    // tierra se va (no salta ni salpica ahi)
+    if (o.modo !== 'tierra' && o.modo !== 'vuela' && !alMar(o.x, o.z)) { bichos.splice(i, 1); continue; }
     if (o.modo === 'tierra') {
       // HACEN LO SUYO: cada tanto cambian (data HACE); el que camina avanza de verdad para donde mira
       if (run.t > o.hasta) otraCosa(o);
@@ -251,10 +255,6 @@ export function step(dt, siembra, PZ) {
     }
   }
   return res;
-    // LO DEL AGUA, SOLO EN EL AGUA (6/12, el autor: "a veces hay olas y fauna de agua en tierra OJOOO"): el grupo se reparte
-    // y nada de costado desde donde se lo sembro, asi que se mira el suelo debajo de CADA UNO, cada cuadro; el que quedo sobre
-    // tierra se va (no salta ni salpica ahi)
-    if (o.modo !== 'tierra' && o.modo !== 'vuela' && !alMar(o.x, o.z)) { bichos.splice(i, 1); continue; }
 }
 
 // SONDA: `__fauna('salto'|'cola'|'delfines'|'toninas'|'orcas'|'nadan'|'costa'|'ovejas'|'albatros')` siembra uno ya; sin argumento, lo que hay

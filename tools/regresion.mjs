@@ -966,8 +966,10 @@ test('lo del agua no queda en tierra: olas y fauna de mar miran el suelo DONDE E
   assert.ok(esTierraEn(0, run.dist + SPAWN_Z * 0.6 - 2), 'la prueba supone delfines detras de la orilla');
   w.__fauna('delfines'); cuadros(2);   // (los pone a SPAWN_Z*0,6: sobre la tierra)
   assert.equal(mar(), 0, 'quedaron delfines sobre tierra');
-  setGeografia(null, 0, 0); w.__fauna('delfines'); cuadros(2);
+  // (mar explicito: sin geografia manda cfg.terrain, que el survival rota al azar — a veces es tierra)
+  { const obj = run.dist + 200000; setGeografia([{ hasta: 1, suelo: 'mar' }], obj, obj); }
+  w.__fauna('delfines'); cuadros(2);
   assert.ok(mar() > 0, 'sin tierra los delfines no aparecieron (la prueba no prueba nada)');
   assert.equal(estado(), 'play', 'el avion no siguio volando: la prueba no corrio entera');
-  w.__trailerInmortal = false; w.__czalto(null); cfg.mar = undefined;
+  w.__trailerInmortal = false; w.__czalto(null); cfg.mar = undefined; setGeografia(null, 0, 0);
 });
