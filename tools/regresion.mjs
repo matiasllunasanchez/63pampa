@@ -410,3 +410,20 @@ test('alarmas del radar: la 2da no se enciende hasta esquivar 4 Sea Dart del rad
     }
   } finally { w.__trailerInmortal = false; }
 });
+
+// (5/12, el autor: "es super facil ganar alarmas pero es super dificil y lento quitarlas. Emparejar"): bajar una cuesta
+// EST_PERDER_S escondido, lo mismo que tarda en subir la siguiente
+test('alarmas del radar: escondido al ras, una baja en EST_PERDER_S (10 s), no en 20', async () => {
+  const { run } = await import('../src/core/run.js');
+  const { EST_PERDER_S } = await import('../src/data/tuning.js');
+  assert.ok(EST_PERDER_S <= 12, `bajar una alarma pide ${EST_PERDER_S} s escondido`);
+  volar('survival');
+  w.__trailerInmortal = true;
+  try {
+    assert.notEqual(hasta(() => { w.__alt(60); return run.estrellas >= 1; }, 60 * 40), -1, 'la primera alarma no se encendio');
+    const n0 = run.estrellas;
+    const f = hasta(() => { w.__alt(3); return run.estrellas < n0; }, 60 * 30);
+    assert.notEqual(f, -1, 'escondido, la alarma no bajo nunca');
+    assert.ok(f / 60 <= EST_PERDER_S + 2, `tardo ${(f / 60).toFixed(1)} s en bajar`);
+  } finally { w.__trailerInmortal = false; }
+});

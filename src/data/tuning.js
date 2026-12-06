@@ -2514,7 +2514,10 @@ export const EST_MAX = 4;
 // 20 SALE DE UNA CUENTA. Esconderse es volar rasante, que quema al doble: a la escala de t15 son
 // ~8% del tanque por estrella, o sea que bajar de cuatro a cero cuesta un tercio de la mision
 // escondido. Tiene que doler. Es LA PERILLA que va a mover el primer playtest.
-export const EST_PERDER_S = 20;
+// (5/12, el autor: "es super facil ganar alarmas pero es super dificil y lento quitarlas. Emparejar"): 20 → 10. Medido en
+// Node (POR LA PATRIA y CICLO, arriba del techo): la primera alarma sale a los ~18 s y cada una de las siguientes pide
+// ~11 s — lo que tardan en salir y llegar los EST_SUBE_ESQ Sea Dart a esquivar. Bajar una cuesta lo mismo: 10 s escondido.
+export const EST_PERDER_S = 10;
 // …pero un bob no te delata. Asomarse menos que esto no reinicia el reloj: sin esta gracia, el
 // oleaje y el cabeceo hacen imposible sostener veinte segundos limpios y la mecanica seria una
 // moneda al aire en vez de una decision.

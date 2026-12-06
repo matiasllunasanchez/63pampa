@@ -38,7 +38,7 @@ import { AGU, ancho as anchoSector, pos as posInd, ventana as ventanaAgu,
 import { P, RADAR_VERDE, RADAR_OPACO, RADAR_GRIS, colDefensa } from '../data/palette.js';
 import { ALTO, FALLA_ALERTA, VIENTO_ALTO, TANQUE_INTERNO_KM, TANQUE_EXTRA_KM, GAS_TOPE } from '../data/tuning.js';
 import { va as vientoAltoEst } from '../core/vientoAlto.js';
-import { MSL_MAX, RADAR_ALT, EST_MAX, VOZ_COLS, KMH_U, A_MAR, M_CONO, FLY_TOP, BANDA_ALT, PERF_ALT, ZONAS_GASTO, METRALLAS } from '../data/tuning.js';
+import { MSL_MAX, RADAR_ALT, EST_MAX, EST_PERDER_S, VOZ_COLS, KMH_U, A_MAR, M_CONO, FLY_TOP, BANDA_ALT, PERF_ALT, ZONAS_GASTO, METRALLAS } from '../data/tuning.js';
 import { machNow } from '../core/mach.js';
 import { alMando, filaOk, filaDeVidas } from '../core/squad.js';
 import { pilotName, planeName } from '../systems/squad.js';
@@ -3548,7 +3548,7 @@ const BAL_APAGADA = '#3a4750';
 const ALERTA_NUEVA_S = 1.6;   // cuanto destella la baliza que se acaba de ganar
 const BARRA_POCO = 0.25;      // desde cuanto le queda a la barra del escondite empieza a parpadear
 const TITILA_HZ = [4, 12];    // ese parpadeo: al empezar el ultimo cuarto, y justo al apagarse
-const CUARTO_S = 5;           // lo que dura ese cuarto con EST_PERDER_S = 20 (ver drawAlerta)
+const CUARTO_S = EST_PERDER_S * BARRA_POCO;   // lo que dura ese cuarto (ver drawAlerta)
 // lo minimo que entra: margen, radar, aire, las cuatro con un pixel entre cada una, margen
 const ALERTA_MIN_W = 3 + 9 + 3 + BAL_W + (EST_MAX - 1) * (BAL_W + 1) + 3;
 const RADAR_W = 3 + 9 + 3;   // la placa del radar solo: margen, radar, margen
