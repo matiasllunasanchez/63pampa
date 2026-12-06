@@ -67,8 +67,9 @@ import { SPAWN_X, SPAWN_DENS, SPAWN_Z, SHORE_X, shoreAt, SAND_W, AA_CD, MANPAD_P
 // EL RELIEVE (T3): donde queda plantado cada cosa que se siembra. La misma funcion que dibuja
 // la loma y que decide el choque contra el suelo.
 import { tierraH, hayRelieve } from '../core/tierra.js';
-import { geoActiva, sueloEn, alturaSuelo, geo, islaEn, esTierraEn } from '../core/geografia.js';
+import { geoActiva, sueloEn, alturaSuelo, geo, islaEn, esTierraEn, orillaS, ladoEn } from '../core/geografia.js';
 import { dado } from '../core/azar.js';
+import { caballosCerca } from './fauna.js';   // (6/12: los caballos cimarrones de un caserio)
 const rnd = dado('spawn');   // el azar FIJO del libro de vuelo (core/azar.js)
 // EL TERRENO DE LA SIEMBRA. Sin geografia, el de la mision. Con geografia, siempre MAR: sobre tierra
 // no se siembra nada (decision del autor, 29/9: "por ahora unidades no pongamos nada, concentremonos
@@ -164,9 +165,9 @@ let censo = { n: 0, tipos: {} };
  */
 function olaOk(zNace = SPAWN_Z) {
   if (inBank()) return false;
-  let n = 0;
   // (6/12) y nunca sobre tierra, mirando DONDE NACE: la de lejos nace mas alla de SPAWN_Z, y spawn() solo pregunta ahi
   if (esTierraEn(0, run.dist + zNace)) return false;
+  let n = 0;
   for (const o of obstacles) {
     if (o.type !== 'ola') continue;
     // (MAS OLAS, 2/10: hasta OLA_MAS.VIVAS y mas pegadas — ver OLA_MAS en data/tuning.js)
@@ -428,9 +429,9 @@ function spawn() {
     // el relieve de la isla: roca aleatoria, indestructible, de altura y ancho variables
     if (r < 0.14) cliff(lane);
     else if (r < 0.28) obstacles.push({ type: 'tree', x: lane, h: 7 + rnd() * 15, z: SPAWN_Z, done: false, ph });
-    else if (r < 0.35) obstacles.push({ type: 'tower', x: lane, h: 16 + rnd() * 9, z: SPAWN_Z, ...hpOf('tower'), done: false, ph });
-    else if (r < 0.42) obstacles.push({ type: 'poles', x: lane, h: 9 + rnd() * 3, z: SPAWN_Z, done: false, ph });
-    else if (r < 0.48) obstacles.push({ type: 'flag', x: lane, h: 11 + rnd() * 5, z: SPAWN_Z, ...hpOf('flag'), done: false, ph });
+    else if (r < 0.35) estacion(lane, ph);   // (6/12: la antena con su casilla, nunca en fila)
+    else if (r < 0.42) { if (!repite('poles')) obstacles.push({ type: 'poles', x: lane, h: 9 + rnd() * 3, z: SPAWN_Z, done: false, ph }); }
+    else if (r < 0.48) campamento(lane, ph);   // (6/12: la bandera flamea en un campamento)
     else if (r < 0.55) { const h = 4.5 + rnd() * 2; obstacles.push({ type: 'depot', x: lane, h, y: h / 2, z: SPAWN_Z, ...hpOf('depot'), done: false, ph }); }
     else if (r < 0.61) {                                            // campamento / antiaereo
       if (rnd() < 0.5) {
@@ -557,35 +558,217 @@ function formacion() {
 //   GRUPO    probabilidad de que una siembra arranque un grupo (el resto: nada, salvo algun pajaro)
 //   LINEA    de los grupos, cuantos son lineas de luz (el resto, caserios)
 //   POSTES   cuantos postes o torres trae una linea; CASAS, cuantas cosas un caserio
-const CAMPO_NATURAL = { GRUPO: 0.035, LINEA: 0.5, POSTES: [3, 4], CASAS: [2, 3] };
-let campo = { quedan: 0, tipo: null, x: 0, alta: false, dist: 0 };
+//   SUELTO   (6/12) el puesto del ovejero o un corral de pirca, solos;  COSTA, en un tramo de costa: el muelle con su
+//            galpon o un casco encallado (no mas de uno cada COSTA_CADA m);  FARO, uno por corrida como mucho
+const CAMPO_NATURAL = { GRUPO: 0.035, LINEA: 0.5, POSTES: [3, 5], CASAS: [2, 3], SUELTO: 0.01, COSTA: 0.03, COSTA_CADA: 1200, FARO: 0.25 };
+// EL TERRENO CON SENTIDO (6/12, el autor: "veo que estan en conjunto, 3 palos en secuencia, 3 torres de electricidad sin
+// sentido… dale sentido a los elementos del terreno en general"): lo que el hombre planta en el campo tiene un por que.
+//   · la torre es la ANTENA de una estacion: sale sola, con su casilla al lado, y no otra hasta SOLO.tower metros
+//   · la bandera flamea en un campamento: sale con su carpa
+//   · los postes de una LINEA van en fila a lo largo del pasillo, unidos por el tendido (`linea`, `prev`), y la linea
+//     termina en el caserio al que le lleva la luz (`fin`, `ladoCasa`)
+//   · lo que es unico no se repite seguido (SOLO: metros minimos entre dos iguales)
+const SOLO = { tower: 700, flag: 450, poles: 180 };
+let visto = { d: 0 };
+function repite(t) {
+  if (run.dist < visto.d) visto = { d: 0 };   // corrida nueva
+  visto.d = run.dist;
+  if (SOLO[t] == null) return false;
+  if (visto[t] != null && run.dist - visto[t] < SOLO[t]) return true;
+  visto[t] = run.dist; return false;
+}
+/** LA ESTACION: la antena y su casilla al costado (del lado de adentro del pasillo, un poco mas atras). */
+function estacion(x, ph) {
+  if (repite('tower')) return;
+  obstacles.push({ type: 'tower', x, h: 16 + rnd() * 9, z: SPAWN_Z, ...hpOf('tower'), done: false, ph });
+  const lado = x > 0 ? -1 : 1, h = 4 + rnd() * 1.2;
+  obstacles.push({ type: 'depot', x: x + lado * (6 + rnd() * 2), h, y: h / 2, z: SPAWN_Z + 3, ...hpOf('depot'), done: false, ph: ph + 1 });
+}
+/** LA BANDERA en su campamento: el mastil y la carpa al lado. */
+function campamento(x, ph) {
+  if (repite('flag')) return;
+  obstacles.push({ type: 'flag', x, h: 11 + rnd() * 5, z: SPAWN_Z, ...hpOf('flag'), done: false, ph });
+  const lado = x > 0 ? -1 : 1;
+  obstacles.push({ type: 'tent', x: x + lado * 5, h: 3.4, y: 1.4, z: SPAWN_Z + 2, ...hpOf('tent'), done: false, ph: ph + 1 });
+}
+let lineaN = 0;
+let campo = { quedan: 0, tipo: null, x: 0, alta: false, dist: 0, costa: -1e9, faro: false };
 function campoNatural(x, ph) {
-  if (run.dist < campo.dist) campo.quedan = 0;   // corrida nueva
+  if (run.dist < campo.dist) { campo.quedan = 0; campo.costa = -1e9; campo.faro = false; }   // corrida nueva
   campo.dist = run.dist;
   const C = CAMPO_NATURAL, entre = ([a, b]) => a + Math.floor(rnd() * (b - a + 1));
   if (campo.quedan <= 0) {
+    // (6/12) LA COSTA: en un tramo de costa, de vez en cuando, el muelle de una estancia o un casco encallado en la bahia
+    const ori = orillaEn(run.dist + SPAWN_Z);
+    if (ori && run.dist - campo.costa > C.COSTA_CADA && rnd() < C.COSTA) {
+      campo.costa = run.dist;
+      if (!campo.faro && rnd() < C.FARO) { if (armarFaro(ori, ph)) campo.faro = true; }
+      else if (rnd() < 0.6) armarCosta(ori, ph);
+      else armarCasco(ori, ph);
+      return;
+    }
     if (rnd() >= C.GRUPO) {
+      // (6/12) el PUESTO del ovejero o un CORRAL de pirca, solos y de a muy de vez en cuando, en el campo vacio
+      if (rnd() < C.SUELTO) { armarSuelto(x, ph); return; }
       if (rnd() < 0.08 * val('aves', 1)) obstacles.push({ type: 'birds', x, y: spawnY('birds'), z: SPAWN_Z, ...rumboAve(), white: rnd() < 0.5, done: false, ph });
       return;
     }
     const linea = rnd() < C.LINEA;
-    campo = { ...campo, tipo: linea ? 'linea' : 'caserio', x, alta: rnd() < 0.4, quedan: entre(linea ? C.POSTES : C.CASAS) };
+    // (6/12: la ANTENA va sola, con su casilla — `estacion` —; una fila de torres no tenia sentido)
+    if (!linea && rnd() < 0.3) { estacion(x, ph); return; }
+    campo = { ...campo, tipo: linea ? 'linea' : 'caserio', x, quedan: entre(linea ? C.POSTES : C.CASAS), prev: null, id: ++lineaN, lado: rnd() < 0.5 ? -1 : 1 };
+    if (!linea) caballosCerca(x);   // (6/12: a veces, unos caballos cimarrones cerca de las casas)
   }
   campo.quedan--;
   if (campo.tipo === 'linea') {
-    // la fila sigue la misma x (se corre apenas): se la ve venir de frente, poste tras poste
-    const lx = campo.x + (rnd() - 0.5) * 2;
+    // LA LINEA DE LUZ (6/12): la fila sigue la misma x (se corre apenas) y se la ve venir de frente, poste tras poste, cada
+    // uno UNIDO al anterior por el tendido (render/world.js); el ultimo le lleva la luz al caserio que sigue (`fin`)
+    const lx = campo.x + (rnd() - 0.5) * 1.2;
     if (!esTierraEn(lx, run.dist + SPAWN_Z)) { campo.quedan = 0; return; }
-    if (campo.alta) obstacles.push({ type: 'tower', x: lx, h: 16 + rnd() * 9, z: SPAWN_Z, ...hpOf('tower'), done: false, ph });
-    else obstacles.push({ type: 'poles', x: lx, h: 9 + rnd() * 3, z: SPAWN_Z, done: false, ph });
+    const fin = campo.quedan <= 0;
+    // (6/12, verificado — Archivo Nacional de Malvinas: fuera de Stanley no habia red electrica, cada estancia tenia su
+    // generador diesel; lo que unia los asentamientos era la LINEA TELEFONICA del camp, de un solo hilo con retorno por
+    // tierra, en postes de madera y despues de caño liviano, en uso hasta 1982): poste bajo, `tel`
+    // (`dz`: a cuanto viene el anterior. El anterior se borra al pasar la camara y su z se congela; el hilo se cuelga de
+    // `o.z - o.dz`, que sigue vivo — si no, el cable apuntaba a un poste quieto y barria la pantalla)
+    const p = { type: 'poles', linea: true, tel: true, lineaId: campo.id, prev: campo.prev, dz: campo.prev ? SPAWN_Z - campo.prev.z : 0, fin, ladoCasa: campo.lado, x: lx, h: 5.5 + rnd() * 1.5, z: SPAWN_Z, done: false, ph };
+    obstacles.push(p); campo.prev = p;
+    if (fin) { campo = { ...campo, tipo: 'caserio', x: lx + campo.lado * 12, quedan: entre(C.CASAS), prev: null }; caballosCerca(campo.x); }
     return;
   }
-  const cx = campo.x + (rnd() - 0.5) * 16;
-  if (!esTierraEn(cx, run.dist + SPAWN_Z)) return;
-  const k = rnd();
-  if (k < 0.5) { const h = 6 + rnd() * 3; obstacles.push({ type: 'bldg', x: cx, h, y: h / 2, z: SPAWN_Z, ...hpOf('bldg'), armed: false, shots: 0, cd: 0, done: false, ph }); }
-  else if (k < 0.85) { const h = 4.5 + rnd() * 2; obstacles.push({ type: 'depot', x: cx, h, y: h / 2, z: SPAWN_Z, ...hpOf('depot'), done: false, ph }); }
-  else obstacles.push({ type: 'poles', x: cx, h: 9 + rnd() * 3, z: SPAWN_Z, done: false, ph });
+  // (6/12) EL CASERIO ES UNA ESTANCIA: sale entera de una vez (armarEstancia la arma con sus profundidades), no de a
+  // una cosa por siembra
+  campo.quedan = 0;
+  armarEstancia(campo.x, ph);
+}
+
+// ============================ LA ESTANCIA (6/12) ============================
+// El autor: "empeza a modelar con Blender algunas cosas para agregar, sin explotar el terreno de millones de cosas:
+// ponerlas de forma esporadica" — y que tengan SENTIDO: un settlement del camp es un grupo, no cosas sueltas. Las hojas
+// son de tools/blender/modelos_campo.py; lo que se choca va como `bldg` con `hoja` (render/world.js, core/hitbox.js
+// `o.hw`) y lo bajo como `campo`: decorado que nace `done` (no se choca, no se le tira, no puntua).
+//
+// No sabe de que modo es: VIENTOS DEL ATLANTICO la llama desde campoNatural, y el pasillo o las islas la pueden llamar
+// igual. Lo propio de cada modo va en `op`:
+//   z        profundidad de la casa (SPAWN_Z)             armada  las casas con alguien que tira (false)
+//   galpon   probabilidad del galpon de esquila (0,35)    vehiculo  del Land Rover / tractor estacionado (0,55)
+//   vecina   de una segunda casa (0,3)                    suelo     (x, zMundo) => hay tierra ahi (esTierraEn)
+//   lado     de que lado de la casa va lo de trabajo (sorteado: 1 / -1)
+// LO VERIFICADO (6/12): cada casa del camp tenia su pila de turba al lado; la turba se acarreaba con tractor y carro;
+// los galpones de esquila tenian sus bretes al costado/atras. Devuelve cuantas cosas planto.
+const ESTANCIA = { CASA_H: [6.2, 7.6], GALPON_H: [6, 7], GALPON_HW: 7.2, PUESTO_H: [4.6, 5.4], PUESTO_HW: 2.0 };
+export function armarEstancia(x, ph, op = {}) {
+  const z0 = op.z != null ? op.z : SPAWN_Z, suelo = op.suelo || esTierraEn, armada = !!op.armada;
+  const lado = op.lado || (rnd() < 0.5 ? 1 : -1), entre = ([a, b]) => a + rnd() * (b - a);
+  const E = ESTANCIA, antes = obstacles.length;
+  const hay = (xx, zz) => Math.abs(xx) <= SPAWN_X && suelo(xx, run.dist + zz);
+  const casa = (xx, zz) => {
+    if (!hay(xx, zz)) return false;
+    const h = entre(E.CASA_H), col = ((rnd() * 3) | 0) + (rnd() < 0.35 ? 3 : 0);   // techo rojo/verde/azul; fila 1 = con invernadero
+    obstacles.push({ type: 'bldg', hoja: 'casa_campo', col, x: xx, h, y: h / 2, z: zz, ...hpOf('bldg'),
+      armed: armada && rnd() < 0.6, shots: armada ? 2 : 0, cd: 0, done: false, ph });
+    return true;
+  };
+  const deco = (hoja, col, xx, zz, extra) => {
+    if (!hay(xx, zz)) return;
+    obstacles.push({ type: 'campo', hoja, col, x: xx, z: zz, h: 2, done: true, decor: true, ph, flip: rnd() < 0.5, ...extra });
+  };
+  if (!casa(x, z0)) return 0;
+  // LA TURBA de la casa, siempre, arrimada del lado de trabajo
+  deco('turba', 0, x + lado * entre([7, 9]), z0 + entre([-3, 3]), { flip: false });
+  // el VEHICULO estacionado, del otro lado: un Land Rover (oliva/azul/crema) o, menos, el tractor con su carro
+  if (rnd() < (op.vehiculo != null ? op.vehiculo : 0.55)) {
+    if (rnd() < 0.3) deco('tractor', 0, x - lado * entre([8, 10]), z0 - entre([2, 5]));
+    else deco('landrover', (rnd() * 3) | 0, x - lado * entre([7, 9]), z0 - entre([2, 5]));
+  }
+  // una CASA VECINA, mas atras
+  if (rnd() < (op.vecina != null ? op.vecina : 0.3)) casa(x - lado * entre([13, 16]), z0 + entre([12, 18]));
+  // EL GALPON DE ESQUILA con su brete de madera al costado, mas atras y del lado de trabajo
+  if (rnd() < (op.galpon != null ? op.galpon : 0.35)) {
+    const gx = x + lado * entre([18, 22]), gz = z0 + entre([18, 26]);
+    if (hay(gx, gz)) {
+      const h = entre(E.GALPON_H);
+      obstacles.push({ type: 'bldg', hoja: 'galpon_esquila', col: 0, hw: E.GALPON_HW, x: gx, h, y: h / 2, z: gz, ...hpOf('bldg'),
+        armed: false, shots: 0, cd: 0, done: false, ph });
+      deco('corral', 2, gx + lado * (E.GALPON_HW + 4), gz + 2);
+    }
+  }
+  return obstacles.length - antes;
+}
+
+/** LO SUELTO DEL CAMPO VACIO (6/12): el PUESTO del ovejero, solo (cuatro de cada diez abandonado), a veces con su banco de
+ *  turba; o un CORRAL DE PIRCA (los mas, redondos). Mismos `op` que armarEstancia (`z`, `suelo`). */
+export function armarSuelto(x, ph, op = {}) {
+  const z0 = op.z != null ? op.z : SPAWN_Z, suelo = op.suelo || esTierraEn, E = ESTANCIA;
+  if (Math.abs(x) > SPAWN_X || !suelo(x, run.dist + z0)) return 0;
+  if (rnd() < 0.5) {
+    const h = E.PUESTO_H[0] + rnd() * (E.PUESTO_H[1] - E.PUESTO_H[0]);
+    obstacles.push({ type: 'bldg', hoja: 'puesto_campo', col: rnd() < 0.4 ? 1 : 0, hw: E.PUESTO_HW, x, h, y: h / 2, z: z0,
+      ...hpOf('bldg'), armed: false, shots: 0, cd: 0, done: false, ph });
+    const bx = x + (rnd() < 0.5 ? 1 : -1) * (7 + rnd() * 3);
+    if (rnd() < 0.4 && suelo(bx, run.dist + z0 + 6)) obstacles.push({ type: 'campo', hoja: 'turba', col: 1, x: bx, z: z0 + 6, h: 1.5, done: true, decor: true, ph, flip: rnd() < 0.5 });
+    return 1;
+  }
+  obstacles.push({ type: 'campo', hoja: 'corral', col: rnd() < 0.7 ? 0 : 1, x, z: z0, h: 1.5, done: true, decor: true, ph, flip: rnd() < 0.5 });
+  return 1;
+}
+
+// ============================ LA COSTA (6/12) ============================
+// La segunda tanda del campo (tools/blender/modelos_costa.py). Mismo trato que la estancia: lo que se choca como `bldg`
+// (el galpon, el faro) o `depot` (el tanque: revienta) con `hoja`; lo bajo y lo que flota como `campo` (decorado `done`).
+// Todo cuelga de LA ORILLA — `ori = { x, lado }`: la x del filo del agua a la profundidad de siembra y de que lado queda
+// la tierra (lado 1: la tierra a la izquierda, x < ori.x — el mismo `s` de core/geografia.js). Sin modo adentro: otro
+// modo pasa su propia orilla y `op` (`z`, `suelo`).
+/** LA ORILLA a `wz` (para armarCosta / armarCasco / armarFaro), o null si ahi no hay costa. */
+export function orillaEn(wz) {
+  if (geoActiva()) {
+    if (sueloEn(wz) !== 'coast') return null;
+    const s = ladoEn(wz);
+    return { x: s * orillaS(wz), lado: s };
+  }
+  return cfg.terrain === 'coast' ? { x: shoreAt(wz), lado: 1 } : null;
+}
+const COSTA = { MUELLE_C: 7, BOTE: 15, GALPON_H: [5.6, 6.4], GALPON_HW: 4.2, TANQUE_H: 5.5, TANQUE_HW: 2.6, FARO_H: 18, FARO_HW: 1.6 };
+const deco = (hoja, col, x, z, ph, extra) => obstacles.push({ type: 'campo', hoja, col, x, z, h: 2, done: true, decor: true, ph, flip: false, ...extra });
+/** EL MUELLE DE UNA ESTANCIA DE LA COSTA: el muelle de tablas saliendo del filo hacia el agua, la lancha (o el bote de
+ *  goma) amarrada en la punta, el galpon de chapa en la cabecera, la pila de tambores (a veces bajo la red), a veces el
+ *  tanque de fuel oil y la casa. Devuelve cuantas cosas planto. */
+export function armarCosta(ori, ph, op = {}) {
+  const z0 = op.z != null ? op.z : SPAWN_Z, suelo = op.suelo || esTierraEn, K = COSTA, antes = obstacles.length;
+  const agua = ori.lado, x0 = ori.x;                        // hacia donde esta el agua, en x (la tierra, del otro lado)
+  const tierra = (x, z) => Math.abs(x) <= SPAWN_X && suelo(x, run.dist + z);
+  const mar = (x, z) => Math.abs(x) <= SPAWN_X + 10 && !suelo(x, run.dist + z);
+  if (!tierra(x0 - agua * 7, z0 + 3)) return 0;
+  // el MUELLE (la hoja tiene la tierra a la izquierda: se espeja cuando el agua queda a la izquierda)
+  deco('muelle', 0, x0 + agua * K.MUELLE_C, z0, ph, { flip: agua < 0 });
+  if (mar(x0 + agua * K.BOTE, z0 - 2.5)) deco('bote', rnd() < 0.3 ? 1 : 0, x0 + agua * K.BOTE, z0 - 2.5, ph, { flip: agua < 0 });
+  const h = K.GALPON_H[0] + rnd() * (K.GALPON_H[1] - K.GALPON_H[0]);
+  obstacles.push({ type: 'bldg', hoja: 'galpon_costa', col: 0, hw: K.GALPON_HW, x: x0 - agua * 7, h, y: h / 2, z: z0 + 3, ...hpOf('bldg'),
+    armed: false, shots: 0, cd: 0, done: false, ph });
+  if (tierra(x0 - agua * 13, z0 - 3)) deco('tambores', rnd() < 0.35 ? 1 : 0, x0 - agua * 13, z0 - 3, ph, { flip: rnd() < 0.5 });
+  if (rnd() < 0.6 && tierra(x0 - agua * 15, z0 + 13)) {
+    obstacles.push({ type: 'depot', hoja: 'tanque_comb', hw: K.TANQUE_HW, x: x0 - agua * 15, h: K.TANQUE_H, y: K.TANQUE_H / 2, z: z0 + 13,
+      ...hpOf('depot'), done: false, ph });
+  }
+  if (rnd() < 0.4) armarEstancia(x0 - agua * 24, ph, { ...op, z: z0 + 22, lado: -agua, galpon: 0, vecina: 0 });
+  return obstacles.length - antes;
+}
+/** EL CASCO ENCALLADO: un velero de hierro o un vapor viejo, oxidado y medio hundido en el agua, solo. */
+export function armarCasco(ori, ph, op = {}) {
+  const z0 = op.z != null ? op.z : SPAWN_Z, suelo = op.suelo || esTierraEn, agua = ori.lado;
+  const x = ori.x + agua * (10 + rnd() * 10);
+  if (Math.abs(x) > SPAWN_X + 10 || suelo(x, run.dist + z0)) return 0;
+  deco('casco_hundido', rnd() < 0.6 ? 0 : 1, x, z0, ph, { flip: rnd() < 0.5 });
+  return 1;
+}
+/** EL FARO, solo, en la punta de tierra junto al filo. Uno por corrida como mucho (lo lleva quien llama). */
+export function armarFaro(ori, ph, op = {}) {
+  const z0 = op.z != null ? op.z : SPAWN_Z, suelo = op.suelo || esTierraEn, K = COSTA;
+  const x = ori.x + ori.lado * -6;                           // tierra adentro: hacia donde no esta el agua
+  if (Math.abs(x) > SPAWN_X || !suelo(x, run.dist + z0)) return 0;
+  obstacles.push({ type: 'bldg', hoja: 'faro', col: 0, hw: K.FARO_HW, x, h: K.FARO_H, y: K.FARO_H / 2, z: z0, ...hpOf('bldg'),
+    armed: false, shots: 0, cd: 0, done: false, ph });
+  return 1;
 }
 
 function siembraTierra() {
@@ -615,7 +798,7 @@ function siembraTierra() {
   else if (r < 0.48) { const h = 4.5 + rnd() * 2; obstacles.push({ type: 'depot', x, h, y: h / 2, z: SPAWN_Z, ...hpOf('depot'), done: false, ph }); }
   else if (r < 0.56) obstacles.push({ type: 'tent', x, h: 3.4, y: 1.4, z: SPAWN_Z, ...hpOf('tent'), done: false, ph });
   else if (r < 0.62) { const h = 7.5 + rnd() * 4; obstacles.push({ type: 'bldg', x, h, y: h / 2, z: SPAWN_Z, ...hpOf('bldg'), armed: rnd() < 0.6, shots: 2, cd: 0, done: false, ph }); }
-  else if (r < 0.68) obstacles.push({ type: 'tower', x, h: 16 + rnd() * 9, z: SPAWN_Z, ...hpOf('tower'), done: false, ph });
+  else if (r < 0.68) estacion(x, ph);   // (6/12)
   else if (r < 0.78) { if (cfg.formaciones) formacion(); }
   else if (r < 0.86) obstacles.push({ type: 'helo', x, y: spawnY('helo'), z: SPAWN_Z, ...hpOf('helo'), ...mov('helo', x), done: false, ph });
   else if (r < 0.93) obstacles.push({ type: 'jet', x, y: spawnY('jet'), z: SPAWN_Z, ...hpOf('jet'), ...mov('jet', x), done: false, ph });

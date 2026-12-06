@@ -58,7 +58,9 @@ export const VIENTOS = {
   // pajaros; en tierra, lo que siembra `siembraNatural` (abajo: la lista blanca tambien filtra lo de tierra)
   // (4/12, el autor: "demasiados pajaros… modera la aparicion de fauna de la forma mas natural posible"): las bandadas a un
   // quinto (`aves`, systems/spawn.js) — alguna cada tanto, no una tras otra
-  fases: [{ tipo: 'rasante', hasta: 1, solo: ['ola', 'birds', 'poles', 'tower', 'bldg', 'depot'], bombs: 0, bidones: false, aves: 0.2 }],
+  // (6/12: `campo` — el decorado de la estancia y de la costa, systems/spawn.js armarEstancia / armarCosta: sin el, la lista
+  // blanca borraba el corral o el casco que salian primeros en su siembra)
+  fases: [{ tipo: 'rasante', hasta: 1, solo: ['ola', 'birds', 'poles', 'tower', 'bldg', 'depot', 'campo'], bombs: 0, bidones: false, aves: 0.2 }],
   geografia: GEO,
   // (`fauna`: ballenas y delfines de mas — systems/fauna.js. 4/12, "demasiados pajaros… modera": 3,5 → 2; la fauna ademas
   // viene por rachas — tramos con vida y tramos tranquilos, systems/fauna.js `racha`)
@@ -73,8 +75,8 @@ export const VIENTOS = {
 //   X          hasta donde va la linea de costado (recortado por las paredes)
 //   SERIE      cuantos aros trae una serie (sorteado)
 //   CADA       metros entre aro y aro de la misma serie; RESPIRO, entre una serie y la siguiente; PRIMERO, despues de despegar
-//   ONDA_X     cuanto se mece la linea de costado (amplitud); ONDA_Y, de altura
-//   ALTO       la altura media de la serie, sobre el agua o el suelo (nunca menos que R + 0,3: el aro entero afuera)
+//   ONDA_X     cuanto se mece la linea de costado (amplitud); la altura y su onda, por nivel (NIVELES, abajo; nunca
+//              menos que R + 0,3 sobre el agua o el suelo: el aro entero afuera)
 //   PASO       cuanto avanza la onda de un aro al siguiente (radianes): mas = curva mas cerrada
 //   PTS        puntos por aro
 //   VERDES     LOS DORADOS (5/12, el autor: "cada 5 aros seguidos sin errar ni morir, el 6to es un circulo amarillo con las
@@ -107,8 +109,47 @@ export const CLIMA_VIENTOS = { CADA_KM: [3, 6], LLUVIA: 0.3, FUERTE: 0.3, VIENTO
 //   (los ROCES los paga systems/collision.js: 75, o 250 rozando en pirueta)
 export const PUNTOS_VIENTOS = { TIEMPO: 5, KM: 100, RASANTE: 12, RAS_ALTO: 6, PIRUETA: 150, FAUNA: 120, FAUNA_R: 8 };
 
+// LAS ALTURAS (6/12, el autor: "variar alturas tambien de los aros. Meter en las nubes y que se yo"): cada serie sortea un
+// NIVEL y la linea va a buscarlo — al ras (el de siempre), por las lomas (por debajo del carril, FLY_TOP 68) o ADENTRO DE LA
+// CAPA DE NUBES (ALTO.NUBES ± ESPESOR: el blanco, y con la racha de frio el hielo). La linea nunca pide lo imposible: cada
+// aro queda a una altura que se alcanza desde el anterior con TREPA_K de lo que el avion sube o baja en esos metros
+// (systems/aros.js `alcanzable`, con los topes de systems/flight.js), asi que subir a las nubes es una ESCALERA de aros
+// que trepa, y volver al ras otra que baja. Los aros de la escalera no cuentan para el largo de la serie (hasta EXTRA).
+//   NIVELES   P: la chance de cada nivel al sortear una serie; ALTO: la altura media (m sobre el agua o el suelo; en `nube`,
+//             en espesores de la capa respecto de su centro: -0,6 = la parte de abajo del blanco); ONDA_Y: lo que se mece
+//   PRIMERO_NIVEL  la primera serie de la corrida (recien despegado)
+//   TREPA_K   que parte de la trepada del avion pide la linea entre aro y aro (el resto es margen: el jugador llega a cada
+//             aro frenando y arranca de nuevo — 6/12, medido en Node con el integrador real); BAJA_K, de la picada
+//   BAJA_SPD  bajando el avion gana velocidad (cfg.energy): la picada se cuenta a esta parte mas de la velocidad
+//   LAT_V, LAT_K  de costado: m/s que el avion se corre (medido: ~15 m en 150 m a 150 m/s) y que parte pide la linea
+//   VY_TOPE   el tope de vy de los modos SUAVE (systems/flight.js: ±30 m/s, el default de la app)
+//   CADA_ESCALERA  los metros entre aro y aro mientras la linea sube o baja (mas largos: menos aros en la trepada)
+//   VE_M      de un aro al siguiente se cuentan a lo sumo estos metros: el aro aparece a SPAWN_Z (320 m) y despues de un
+//             respiro el jugador recien empieza a subir o bajar cuando lo ve (y algo tarda en reaccionar)
+//   LLEGO     a cuantos m de su nivel la serie ya llego (antes, el aro es de la escalera)
+//   SOMBRA_ALTO  mas alto que esto el aro no dibuja la sombra ni el hilo hasta el agua
 export const AROS = { R: 4.5, X: 26, SERIE: [5, 8], CADA: [150, 190], RESPIRO: [600, 900], PRIMERO: 500,
-  ONDA_X: [6, 14], ONDA_Y: [1.5, 3.5], ALTO: [6, 10], PASO: [0.5, 0.8], PTS: 100, VERDES: 5 };
+  ONDA_X: [6, 14], PASO: [0.5, 0.8], PTS: 100, VERDES: 5,
+  NIVELES: {
+    ras: { P: 0.55, ALTO: [6, 10], ONDA_Y: [1.5, 3.5] },
+    loma: { P: 0.27, ALTO: [18, 48], ONDA_Y: [4, 9] },
+    nube: { P: 0.18, ALTO: [-0.6, 0.25], ONDA_Y: [6, 14] },
+  },
+  PRIMERO_NIVEL: 'ras', TREPA_K: 0.4, BAJA_K: 0.35, BAJA_SPD: 1.5, LAT_V: 15, LAT_K: 0.4, VY_TOPE: 30, CADA_ESCALERA: [230, 280], VE_M: 250, LLEGO: 20, EXTRA: 30, SOMBRA_ALTO: 40 };
+
+// EL ARCOIRIS (6/12, el autor: "metamos ARCOIRIS en el ambiente con las nubes y demas… naturalmente acorde, no tanto en
+// cualquier lado"; systems/arcoiris.js, render/arcoiris.js). Solo donde puede haber uno: con sol (de dia, sin tormenta, sin
+// niebla y sin el sol tapado) y con agua en el aire — en una llovizna, o justo cuando ESCAMPA. Se sortea con el clima
+// (game.js climaVientos) y no siempre sale. Va del lado contrario al sol (que en VIENTOS esta adelante): un arco al costado
+// que sale del horizonte, detras de las sierras.
+//   LLOVIZNA, ESCAMPA  la chance de que salga con lluvia suave, o al pasar de lluvia a seco (con lluvia fuerte, nunca)
+//   DURA_M    cuantos metros dura (sin contar la entrada y la salida); ENTRA_M / SALE_M lo que tarda en aparecer e irse
+//   R         radio en px (el arco primario; los ~42° reales con la focal del juego serian ~120 px, y el cielo de la pantalla
+//             mide 96: un poco mas chico para que la curva entre); DX, cuanto se corre del sol al costado (px)
+//   DY        cuanto queda el centro debajo del horizonte (px: el sol esta bajo, el arco es casi medio circulo)
+//   ALFA      la opacidad del arco al maximo (el secundario, ALFA2)
+export const ARCOIRIS = { LLOVIZNA: 0.35, ESCAMPA: 0.55, DURA_M: [1800, 3200], ENTRA_M: 500, SALE_M: 700,
+  R: [92, 108], DX: [175, 235], DY: [8, 22], ALFA: 0.42, ALFA2: 0.14 };
 // LOS TRES TIPOS (5/12, el autor: "que haya circulos de 3 tipos, DISPARABLES, ATRAVESABLES y AMBOS, en general por ahora
 // pongamos la mayoria de ambos"; y como se ven: "el disparable que sea una mira, que tenga la forma de una mira ademas de
 // color rojo; y los atravesables que sean amarillos y tengan el sol caracteristico argentino"; AMBOS, mitad y mitad; en los
@@ -117,6 +158,23 @@ export const AROS = { R: 4.5, X: 26, SERIE: [5, 8], CADA: [150, 190], RESPIRO: [
 //   TIRO_Z    hasta cuantos metros adelante del avion vale el tiro (mas lejos, la bala ni lo ve)
 export const ARO_TIPOS = { ambos: 0.6, pasa: 0.2, tiro: 0.2 };
 export const ARO_TIRO = { TIRO_Z: 260 };
+// LA LONA QUE ESTALLA (6/12, el autor: "me gustaria que los aros se rompan o tengan una fisica como si fuese una tela o lona
+// que se desprende o se desgarra cuando paso por adentro. Solo para probar la sensacion, y si no lo quito"; despues, de los
+// petalos: "Es una pizza lo que estoy destrozando" / "quiza que se convierta en particulas que se explotan"). PRUEBA: ON en
+// false vuelve al estallido de siempre (systems/aros.js `desgarrar`, render/world.js `dibujarJiron`). Al pasarlo, el velo
+// revienta en RECORTES de lona que giran y flamean, HILACHAS, y el aro se parte en ARCOS; el avion los arrastra un instante y
+// el aire los frena y pasan al costado de la camara.
+//   RECORTES, TAM  cuantos recortes (sorteado) y su tamaño (m)    HILOS  cuantas hilachas    ARCOS  en cuantos pedazos el aro
+//              (6/12, el autor: "bien, particulas mas chicas y los bordes no hace falta destruirlos": 0 — el aro queda entero
+//              y sigue de largo; solo revienta la lona). HILOS 0 ("las particulas contienen lineas blancas como si fuesen
+//              bordes chicos, quitar")
+//   SALE       m/s hacia afuera (los del borde salen mas rapido que los del medio)
+//   CARGA      que parte de la velocidad del avion se llevan; ARRASTRE, cuanto la pierden por segundo (sorteado por pieza:
+//              unos se quedan antes y otros despues — la nube se estira en profundidad)
+//   ROCE       el freno del aire de costado (1/s)   G  la gravedad que les queda (m/s²)
+//   VIDA       segundos (el ultimo cuarto se desvanece)  ALFA  lo que tapa la lona
+export const ARO_TELA = { ON: true, RECORTES: [90, 120], TAM: [0.1, 0.3], HILOS: 0, ARCOS: [0, 0], SALE: [4, 13], CARGA: 1,
+  ARRASTRE: [0.25, 1.1], ROCE: 1.3, G: 5, VIDA: 1.3, ALFA: 0.85 };
 export const ARO_COL = {
   // (6/12, el autor: "el BORDE de estos aros podes hacerlo plateado para q tenga una similitud a la moneda de un peso"; "el velo
   // detras del sol, amarillo con opacidad baja"): el canto de plata, el velo amarillo; `prendido` es el tubo al alinearse

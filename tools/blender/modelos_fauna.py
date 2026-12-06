@@ -303,3 +303,89 @@ def albatros(T, K): return _albatros(T, K)
 def albatros_ala(T, K, ala='0'): return _albatros(T, K, ala=float(ala), nombre='AlbatrosA')
 def albatros_arriba(T, K): return _albatros(T, K, ala=0.35, nombre='AlbatrosArriba')
 def albatros_abajo(T, K): return _albatros(T, K, ala=-0.3, nombre='AlbatrosAbajo')
+
+# ============================ EL CABALLO CIMARRON (6/12) ============================
+# (6/12, el autor: "Agrega tambien (modelados primero) caballos cimarrones. No son completamente salvajes, asi que no van
+# de a varios, pero puede haber 2 o 3 corriendo por ahi en alguna zona particular con alguna casa o rancho cerca.")
+# El criollo: bajo y fornido (1,45 m a la cruz), cogote grueso, crin y cola tupidas y largas, cascos oscuros. Cuatro
+# pelajes, una FILA de la hoja cada uno (hojas.py `caballo`):
+#   zaino     cuerpo castaño rojizo, crin, cola y cabos negros
+#   gateado   el bayo con la raya de mula y los cabos negros: el pelaje del criollo
+#   tordillo  gris claro con la crin mas oscura
+#   overo     manchas blancas grandes sobre alazan
+# `fase` 0..1: el GALOPE (la mano y la pata de cada lado desfasadas: atras izq, atras der, adelante izq, adelante der, y
+# el momento en el aire); `anda` 'galopa' | 'parado' | 'pasta' (la cabeza en el pasto). Trompa hacia -z, como la oveja.
+PELAJES = {'zaino': ('#7a4528', '#1d1714', None), 'gateado': ('#b99359', '#2a2118', '#5a4630'),
+           'tordillo': ('#bdb9b0', '#5d5a55', None), 'overo': ('#8a5530', '#efe9dc', None)}
+
+def _cono(raiz, nombre, mat, p0, p1, r0, r1, seg=8):
+    import bmesh
+    v = Vector(p1) - Vector(p0); largo = max(1e-4, v.length)
+    bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=seg, radius1=r0, radius2=r1, depth=largo)
+    for vv in bm.verts: vv.co.z += largo / 2
+    me = bpy.data.meshes.new(nombre); bm.to_mesh(me); bm.free()
+    me.shade_smooth()
+    me.materials.append(mat)
+    ob = bpy.data.objects.new(nombre, me); bpy.context.scene.collection.objects.link(ob); ob.parent = raiz
+    ob.location = p0
+    ob.rotation_mode = 'QUATERNION'; ob.rotation_quaternion = v.to_track_quat('Z', 'Y')
+    return ob
+
+def caballo(T, K, pelaje='zaino', fase='0', anda='galopa'):
+    raiz = _raiz(T, 'Caballo')
+    cuerpo_c, cabos_c, raya_c = PELAJES[pelaje]
+    if pelaje == 'overo':
+        pelo = mat_pintura(K, 'overo', dict(arriba=['#efe9dc', cuerpo_c], corte=0.52, escala=2.2, panza='#efe9dc'))
+        cabos = K['mat_cel']('overo_cabos', '#3a2a20'); crin = K['mat_cel']('overo_crin', '#d9d2c2')
+    else:
+        pelo = K['mat_cel']('pelo_' + pelaje, cuerpo_c); cabos = K['mat_cel']('cabos_' + pelaje, cabos_c); crin = cabos
+    casco = K['mat_cel']('casco', '#1a1714')
+    f = float(fase) * 2 * math.pi
+    gal = anda == 'galopa'
+    # EL CUERPO: cabecea con el galope (la grupa sube cuando apoyan las manos) y sube en el momento en el aire
+    cab = 0.07 * math.sin(f + 0.6) if gal else 0.0
+    sube = 0.06 * max(0.0, math.sin(f - 1.9)) if gal else 0.0
+    tronco = _raiz(raiz, 'tronco'); tronco.location = (0, 1.02 + sube, 0); tronco.rotation_euler = (cab, 0, 0)
+    _piza(tronco, 'barril', (0, 0.0, 0.02), (0.29, 0.31, 0.60), pelo, seg=18, anillos=10)
+    _piza(tronco, 'pecho', (0, 0.02, -0.46), (0.26, 0.29, 0.28), pelo, seg=14, anillos=8)
+    _piza(tronco, 'grupa', (0, 0.05, 0.45), (0.28, 0.30, 0.30), pelo, seg=14, anillos=8)
+    if raya_c:                                                           # la raya de mula del gateado
+        _piza(tronco, 'raya', (0, 0.30, 0.02), (0.05, 0.035, 0.62), K['mat_cel']('raya', raya_c), seg=8, anillos=6)
+    # EL COGOTE y LA CABEZA: estirados al galope, abajo al pastar
+    if anda == 'pasta':
+        cuello0, cuello1, cabeza, rot_cab = (0, 0.10, -0.55), (0, -0.55, -1.0), (0, -0.70, -1.12), (-1.25, 0, 0)
+    elif gal:
+        cuello0, cuello1, cabeza, rot_cab = (0, 0.12, -0.55), (0, 0.50, -1.00), (0, 0.42, -1.20), (-0.75 + cab, 0, 0)
+    else:
+        cuello0, cuello1, cabeza, rot_cab = (0, 0.12, -0.55), (0, 0.62, -0.85), (0, 0.56, -1.04), (-1.0, 0, 0)
+    _cono(tronco, 'cogote', pelo, cuello0, cuello1, 0.20, 0.13, seg=10)
+    _piza(tronco, 'nuca', cuello1, (0.12, 0.13, 0.13), pelo, seg=10, anillos=6)
+    cz = _raiz(tronco, 'cabeza'); cz.location = cabeza; cz.rotation_euler = rot_cab
+    _piza(cz, 'craneo', (0, 0, 0), (0.11, 0.13, 0.30), pelo, seg=12, anillos=8)
+    _piza(cz, 'hocico', (0, -0.02, -0.26), (0.09, 0.10, 0.10), cabos if pelaje != 'tordillo' else K['mat_cel']('hocico_t', '#4a4744'), seg=10, anillos=6)
+    for s in (-1, 1):
+        _piza(cz, 'oreja', (s * 0.06, 0.12, 0.20), (0.03, 0.08, 0.03), pelo, rot=(-0.3, 0, 0), seg=6, anillos=4)
+    # LA CRIN: tupida sobre el cogote (al galope vuela para atras) y el mechon en la frente
+    for i in range(5):
+        t = i / 4
+        p = Vector(cuello0).lerp(Vector(cuello1), 0.1 + 0.85 * t)
+        _piza(tronco, 'crin', (0, p.y + 0.12, p.z + (0.10 if gal else 0.03)), (0.05, 0.12, 0.09), crin, rot=(0.5 if gal else 0.1, 0, 0), seg=8, anillos=5)
+    _piza(cz, 'mechon', (0, 0.10, 0.12), (0.04, 0.05, 0.07), crin, seg=6, anillos=4)
+    # LA COLA: larga y tupida; al galope flamea para atras
+    c0 = Vector((0, 0.15, 0.72))
+    c1 = c0 + (Vector((0, -0.25 + 0.08 * math.sin(f), 0.55)) if gal else Vector((0, -0.65, 0.12)))
+    _cono(tronco, 'maslo', crin, c0, c0.lerp(c1, 0.35), 0.07, 0.09, seg=8)
+    _cono(tronco, 'cola', crin, c0.lerp(c1, 0.3), c1, 0.10, 0.04, seg=8)
+    # LAS PATAS: brazo y caña (la rodilla/garron dobla cuando la pata va hacia adelante en el aire) y el casco
+    pats = (('mano_i', -0.13, -0.45, 0.35), ('mano_d', 0.13, -0.45, 0.45), ('pata_i', -0.14, 0.45, 0.0), ('pata_d', 0.14, 0.45, 0.10))
+    for nombre, x, z, desf in pats:
+        a = 0.6 * math.sin(f - desf * 2 * math.pi) if gal else (0.0 if anda == 'parado' else (0.12 if z < 0 else -0.05))
+        vuela = (math.cos(f - desf * 2 * math.pi) > 0.2) if gal else False
+        dobla = (0.9 if vuela else 0.1) * (1 if z < 0 else -1)
+        hombro = _raiz(tronco, 'hombro'); hombro.location = (x, -0.12, z); hombro.rotation_euler = (a, 0, 0)
+        _cono(hombro, nombre + '_brazo', pelo, (0, 0.05, 0), (0, -0.42, 0), 0.10, 0.065, seg=8)
+        rod = _raiz(hombro, 'rodilla'); rod.location = (0, -0.42, 0); rod.rotation_euler = (dobla, 0, 0)
+        _cono(rod, nombre + '_cana', cabos, (0, 0, 0), (0, -0.42, 0), 0.055, 0.045, seg=8)
+        _piza(rod, nombre + '_casco', (0, -0.45, -0.02), (0.06, 0.05, 0.07), casco, seg=8, anillos=4)
+    return raiz

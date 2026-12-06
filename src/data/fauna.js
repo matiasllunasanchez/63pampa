@@ -56,4 +56,13 @@ export const FAUNA = {
   // a 300 m son cuatro pixeles. El dibujo de la fauna crece hasta x MAX con la distancia (de DESDE m a HASTA m); de
   // cerca, donde se choca, es el tamaño de verdad. Solo el dibujo: las cajas de choque no cambian
   LEJOS_LEE: { DESDE: 50, HASTA: 320, MAX: 2.2 },
+  // EL CABALLO CIMARRON (6/12, el autor: "no son completamente salvajes, asi que no van de a varios, pero puede haber 2 o 3
+  // corriendo por ahi en alguna zona particular con alguna casa o rancho cerca"): no tiene sorteo propio — lo llama el
+  // sembrado cuando arranca un caserio (systems/spawn.js → systems/fauna.js caballosCerca), con P de probabilidad.
+  //   GRUPO     cuantos (2 o 3)          LEJOS   a cuantos m de las casas (de costado)
+  //   GALOPE    m/s al galope            CORRE   cuantos s galopan antes de aflojar   DE_ENTRADA  la parte que ya viene galopando
+  //   ESPANTA   el avion que pasa a menos de Y m de alto, Z m de profundidad y X m de costado los hace disparar para el otro lado
+  // No choca (es de tierra): pasarles por encima solo los espanta.
+  CABALLO: { P: 0.35, GRUPO: [2, 3], LEJOS: [8, 20], GALOPE: [8, 12], CORRE: [4, 8], DE_ENTRADA: 0.4,
+    ESPANTA: { Y: 14, Z: 45, X: 24 } },
 };

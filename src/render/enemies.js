@@ -56,6 +56,7 @@ const FILES = {
   elefante: '../assets/world/enemies/elefante.png',
   oveja: '../assets/world/enemies/oveja.png',       // la oveja del campo y el albatros de ceja negra
   albatros: '../assets/world/enemies/albatros.png',
+  caballo: '../assets/world/enemies/caballo.png',   // (6/12) el caballo cimarron: cuatro pelajes, el galope, parado y pastando
   aa: '../assets/world/enemies/aa.png',
   manpad: '../assets/world/enemies/manpad.png',
   tent: '../assets/world/enemies/tent.png',
@@ -63,6 +64,25 @@ const FILES = {
   depot: '../assets/world/enemies/depot.png',
   bidon: '../assets/world/enemies/bidon.png',   // el bidon que se agarra (18/10, GAS en amarillo)
   bldg: '../assets/world/enemies/bldg.png',
+  // EL CAMPO: LA ESTANCIA (6/12, tools/blender/modelos_campo.py): la casa de chapa, el galpon de esquila, el puesto del
+  // ovejero, la turba, los corrales, el Land Rover y el tractor. Los junta systems/spawn.js `armarEstancia`.
+  casa_campo: '../assets/world/enemies/casa_campo.png',
+  galpon_esquila: '../assets/world/enemies/galpon_esquila.png',
+  puesto_campo: '../assets/world/enemies/puesto_campo.png',
+  turba: '../assets/world/enemies/turba.png',
+  corral: '../assets/world/enemies/corral.png',
+  landrover: '../assets/world/enemies/landrover.png',
+  tractor: '../assets/world/enemies/tractor.png',
+  // LA COSTA (6/12, tools/blender/modelos_costa.py; systems/spawn.js `armarCosta` y `armarCasco`)
+  muelle: '../assets/world/enemies/muelle.png',
+  bote: '../assets/world/enemies/bote.png',
+  galpon_costa: '../assets/world/enemies/galpon_costa.png',
+  tambores: '../assets/world/enemies/tambores.png',
+  tanque_comb: '../assets/world/enemies/tanque_comb.png',
+  casco_hundido: '../assets/world/enemies/casco_hundido.png',
+  faro: '../assets/world/enemies/faro.png',
+  postes: '../assets/world/enemies/postes.png',   // (6/12) el poste de luz: madera, hormigon y con transformador
+  postes_tel: '../assets/world/enemies/postes_tel.png',   // (6/12) el poste del telefono del campo: madera o caño galvanizado
   fragata: '../assets/world/enemies/fragata.png',
   pesquero: '../assets/world/enemies/pesquero.png',
   costero: '../assets/world/enemies/costero.png',
@@ -168,6 +188,7 @@ const ARTE = {
   tonina: { wu: 1.6 },
   // (exagerados como todo el pasillo: un pinguino de verdad a 100 m es un pixel)
   orca: { wu: 4.6 }, pinguino: { wu: 1.3 }, lobo: { wu: 3 }, elefante: { wu: 4 }, oveja: { wu: 2 }, albatros: { wu: 3.6 },
+  caballo: { wu: 3.7 },   // (6/12) 2,6 m de punta de hocico a punta de cola, exagerado como la oveja
   aa: { wu: 5.2 },
   // el equipo de misil al hombro: dos soldados en un pozo — mas chico que el Rapier, del ancho
   // de un par de soldados con la red alrededor
@@ -181,6 +202,23 @@ const ARTE = {
   depot: { wu: 8.2, href: 5.5 },
   bidon: { wu: 2.6 },
   bldg: { wu: 6.8, href: 9.5 },
+  // EL CAMPO (6/12). Las tres que se chocan (casa, galpon, puesto) van como la `bldg`: por ALTURA, con `wu = href x
+  // ancho/alto del contenido` — asi el contenido mide `o.h` de alto. Lo bajo (`campo`, render/world.js) por `wu` nomas,
+  // a la misma exageracion (~1,8 el modelo) que las casas: un Land Rover no puede quedar del tamaño de un galpon.
+  casa_campo: { wu: 10.1, href: 7 },
+  galpon_esquila: { wu: 15.7, href: 7 },
+  puesto_campo: { wu: 5.6, href: 5 },
+  turba: { wu: 8 }, corral: { wu: 8.6 }, landrover: { wu: 5.5 }, tractor: { wu: 8 },
+  // LA COSTA (6/12): el galpon y el faro como `bldg`, el tanque como `depot` (revienta), todos por altura; lo demas, decorado
+  galpon_costa: { wu: 9.75, href: 6 },
+  faro: { wu: 5.5, href: 18 },
+  tanque_comb: { wu: 6, href: 5.5 },
+  muelle: { wu: 16 }, bote: { wu: 6.5 }, tambores: { wu: 7 }, casco_hundido: { wu: 16 },
+  // EL POSTE DE LUZ (6/12): se escala por ALTURA como el depot (o.h = la punta del aislador de arriba). `wu` = el ancho
+  // de la caja (la union de las cuatro columnas: de muerto a muerto de las dos riendas) a href: 90 px de caja / 9,93 px por unidad
+  postes: { wu: 9.06, href: 10.3 },
+  // el del telefono: 16 px de caja a 9,9 px por unidad, a la altura del aislador (6,35)
+  postes_tel: { wu: 1.62, href: 6.35 },
   fragata: { wu: 11 },
   // LOS CIVILES que salen en lugar de la fragata cada tanto (4/10/2026): mas chicos que ella
   pesquero: { wu: 7 }, costero: { wu: 8.5 },

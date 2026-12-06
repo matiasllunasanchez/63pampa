@@ -14,7 +14,7 @@ import { TUTORIAL_ETAPAS, TUT_SCENES, GLOBOS_ALTO } from './data/tutorial.js';
 import { VIENTOS, CLIMA_VIENTOS } from './data/vientos.js';
 import { CTRL_CATEGORIAS } from './data/controles.js';
 import * as tutSys from './systems/tutorial.js';
-import { nuevaCarrera, pasoCarrera, enControl, cabeceoCarrera } from './core/despegue.js';
+import { nuevaCarrera, pasoCarrera, enControl, cabeceoCarrera, cuentaCarrera } from './core/despegue.js';
 import { etapaHecha, marcarEtapa, tutorialHecho } from './core/tutorial_hecho.js';
 import { SELLOS_MAX as PULSO_SELLOS_MAX } from './core/pulso.js';   // (6/12: el recuento decia /3 con dos sellos)
 import { modoEnCuarentena } from './data/cuarentena.js';
@@ -250,6 +250,8 @@ import * as fauna3d from './systems/islas/fauna3d.js';   // (5/12: lo que se vio
 import { cineExocetSonido } from './render/cine_exocet.js';   // (5/12: la cinematica del Exocet — window.cineExocet(onEnd), la llama el control del misil)
 cineExocetSonido({ motor: () => sfxOne('exocetSale'), callar: () => sfxStop('exocetSale', 0.3) });   // (5/12: el motor del misil en la cinematica)
 import * as arosSys from './systems/aros.js';   // (4/12: los aros de VIENTOS DEL ATLANTICO · DESTREZA)
+import * as arcoirisSys from './systems/arcoiris.js';   // (6/12: el arcoiris de DESTREZA — render/arcoiris.js lo dibuja)
+import { drawArcoiris } from './render/arcoiris.js';
 import { BOMBAS, bombaDe, bombaInfo } from './data/bombas.js';
 import { paresDe } from './data/patrullas.js';
 import { pose as poseSenal } from './core/senales.js';
@@ -5979,6 +5981,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       resetVientoAvion();
       faunaSys.reset();   // (4/12: la fauna del mar)
       arosSys.reset();    // (4/12: los aros de DESTREZA)
+      arcoirisSys.reset();
       hud.resetRacha();   // (6/12: el cartel de la racha y sus pedazos no pasan a la corrida que sigue)
       run.puntosVientos = !!chillDef(); puntosV.reset();   // (4/12: los puntos de VIENTOS por rubro — systems/puntosVientos.js)
       guia = null; guiaHecha = false;   // (el Learjet guia vuelve a entrar en cada salida)
@@ -7025,11 +7028,14 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       climaVPrev = run.dist;
       if (run.dist < climaVM || frenteManda()) return;
       climaVM = run.dist + km(C.CADA_KM);
+      const llovia = cfg.rain | 0;
       cfg.rain = Math.random() < C.LLUVIA ? (Math.random() < C.FUERTE ? 2 : 1) : 0;
       cfg.wind = Math.random() < C.VIENTO;
       cfg.frioExtra = Math.random() < C.FRIO ? -(C.FRIO_C[0] + Math.random() * (C.FRIO_C[1] - C.FRIO_C[0])) : 0;
       const fog = Math.random() < C.NIEBLA ? 1 : 0;
       if (fog !== (cfg.fog | 0)) { cfg.fog = fog; resetFog(); }
+      // EL ARCOIRIS (6/12, systems/arcoiris.js): con sol y agua en el aire — una llovizna o recien escampado —, en DESTREZA
+      arcoirisSys.sortear(llovia, cfg.rain | 0, arosOn() && !fog && cfg.sky !== 'storm' && !nocheDe(cfg.sky));
     }
     /** ¿El tanque esta seco (con nafta que se gasta)? */
     const secoAhora = () => !!cfg.fuelOn && run.fuel <= 0;
@@ -7939,6 +7945,10 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       // levantar; en NORMAL/ESTABLE el gas sigue siendo el de subir, y levanta solo
       else { const suaveD = cfg.vert === 'planeo' || cfg.vert === 'planeo_m';
         pasoCarrera(carrera, dt, suaveD ? !!inp.mant : !!inp.u, cfg.coast, suaveD ? !!inp.u : true); }
+      // DESPEGANDO 3, 2, 1 (6/12, core/despegue.js cuentaCarrera): con la combinacion apretada, la cuenta acompaña la carrera
+      { const suaveD = cfg.vert === 'planeo' || cfg.vert === 'planeo_m', quietoC = enCuenta || (libro && libro.tut && tutSys.despegueEspera());
+        const n = quietoC ? 0 : cuentaCarrera(carrera, suaveD ? !!inp.mant && !!inp.u : !!inp.u);
+        cartelSostenido('desp321', n > 0, T('tkDespegando', { n }), P.accent); }
       // APOYADO SOBRE LAS RUEDAS (18/11, "la sombra en la pista esta demasiado adelante"): a 1,2 m, como el despegue
       // automatico (core/state.js resetPlane). A 0 el dibujo quedaba hundido en la pista y la sombra corrida
       const RUEDAS = 1.2;
@@ -10005,6 +10015,10 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       // LAS SIERRAS en el horizonte: SIEMPRE (el parallax de estas montañas es la vida del fondo; la imagen de clima
       // queda detras como relleno). Horneadas en pixel art como las nubes, con laderas al sol, roca, nieve y una
       // cordillera lejana detras (22/11, render/sierras.js). El dibujo viejo era un poligono en dos tonos planos.
+      // EL ARCOIRIS (6/12, DESTREZA): del lado contrario al sol, con el telon (se corre con el, como el sol), y los pies detras
+      // de las sierras. Se apaga con el sol tapado, arriba de la capa de nubes y si llega la tormenta o la niebla
+      { const ar = arosOn() && solPant && cfg.sky !== 'storm' && !cfg.fog ? arcoirisSys.actual() : null;
+        if (ar) drawArcoiris(ar, solPant.x + ar.lado * ar.dx, ar.k * (1 - (run.solTapado || 0)) * (1 - nubesAltas().capa)); }
       drawSierras(isles, zfx, solPant);
 
       // RELLENO BAJO EL MUNDO, cuando rota (alabeo del momentum, u HORIZONTE GIRATORIO): con el
@@ -10117,7 +10131,11 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       }
 
       // obstáculos de lejos a cerca
-      const all = obstacles.concat(faunaSys.visibles(), arosOn() ? arosSys.visibles() : []).sort((a, b) => b.z - a.z);   // (4/12: con la fauna del mar)
+      // LOS AROS EN LA NUBE (6/12, DESTREZA: "meter en las nubes"): adentro del blanco —o arriba de la alfombra— van despues
+      // de la capa (abajo, drawNubesAltas), que si no los tapa; los de lejos, velados por el blanco
+      const arosV = arosOn() ? arosSys.visibles() : [], nubA = arosV.length ? nubesAltas() : null;
+      const aroEnNube = o => !!nubA && ((nubA.blanco > 0 && o.y > ALTO.NUBES - ALTO.ESPESOR) || (nubA.capa > 0 && o.y >= ALTO.NUBES));
+      const all = obstacles.concat(faunaSys.visibles(), arosV.filter(o => !aroEnNube(o)), arosOn() ? arosSys.jironesVivos() : []).sort((a, b) => b.z - a.z);   // (4/12: con la fauna del mar)
       // (de noche o en la niebla, cada enemigo con sus luces: render/luces_enemigos.js)
       const lucesK = Math.max(nocheDe(cfg.sky) ? 1 : 0, Math.min(1, fogFade() * 1.4));
       // LAS LUCES DE LA ESCUADRILLA SE APAGAN EN ZONA DE RADAR (17/11, el autor: "apagar las luces de los aviones
@@ -10132,6 +10150,9 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       // LO ALTO (14/11): la capa de nubes vista desde arriba tapa todo lo de abajo; adentro, el blanco
       // (render/nubes_altas.js). Lo que vuela cerca —cazas, misiles, el avion— va encima
       drawNubesAltas();
+      for (const o of arosV.filter(aroEnNube).sort((a, b) => b.z - a.z)) if (o.z > 3) {
+        o.vela = 1 - nubA.blanco * 0.6 * Math.min(1, o.z / 320); world.drawObstacle(o); o.vela = 1;
+      }
 
       // LA COLA, primera pasada: lo que esta MAS LEJOS que el avion (la ventana frontal, la
       // salida, las trazadoras que ya te pasaron). Lo que quedo mas cerca se dibuja despues del
@@ -11859,7 +11880,11 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
         offer: bancoOffer ? bancoOffer.cartas.map(c => c.id) : null, rota: bancoOffer && bancoOffer.rota ? bancoOffer.rota.id : null,
         msl: run.msl, mslMax: run.mslMax, carga: cfg.carga, metralla: run.metralla, chafitas: run.chapitas, sinCanon: run.sinCanon, lives: run.lives });
       // poner un obstaculo quieto delante (para mirar como se ve: las luces de noche, render/luces_enemigos.js)
-      window.__ponerObs = (type, x, y, z) => { obstacles.push({ type, x: +x, y: +y, z: +z, hp: 999, hpMax: 999, gy: 0, h: 3, ph: 0, done: false, quieto: true }); return obstacles.length; };
+      // (6/12) `extra` se suma al obstaculo (h, linea, fin, lineaId…); `prevUltimo` lo cuelga del ultimo del mismo tipo (`prev`)
+      window.__ponerObs = (type, x, y, z, extra) => {
+        const o = { type, x: +x, y: +y, z: +z, hp: 999, hpMax: 999, gy: 0, h: 3, ph: 0, done: false, quieto: true, ...(extra || {}) };
+        if (o.prevUltimo) { o.prev = obstacles.filter(b => b.type === type && !b.done).pop() || null; delete o.prevUltimo; }
+        obstacles.push(o); return obstacles.length; };
       // abrir el banco YA (para mirarlo): con `ids` se fuerza la oferta, y `rotaId` agrega esa como rota
       window.__bancoAbrir = (ids, rotaId) => {
         abrirBanco();

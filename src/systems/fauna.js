@@ -8,7 +8,8 @@
 //   salta  la ballena o el delfin que salta: primero se lo ve nadando (el aviso) y salta cuando le faltan unos segundos
 //          para llegar al avion. CHOCA mientras esta afuera del agua
 //   cola   la ballena que levanta la cola en abanico y la vuelve a meter. CHOCA mientras asoma
-//   tierra   (4/12, "fauna… tierra o agua") pinguinos, lobos y elefantes marinos en la orilla; ovejas en el campo. NO choca
+//   tierra   (4/12, "fauna… tierra o agua") pinguinos, lobos y elefantes marinos en la orilla; ovejas en el campo; (6/12)
+//            caballos cimarrones cerca de las casas (los siembra el pasillo con `caballosCerca`). NO choca
 //   vuela    el albatros: de adorno cruzando alto (el que se te cruza y choca esta en 0, data/fauna.js ALBATROS.CRUZA)
 // Obstaculos son solo la ballena (MATA, death_ballena) y el delfin y la tonina (golpean y frenan, como la bandada). La
 // orca y el albatros son relleno (el autor: "solo es relleno"); su choque queda apagado en data/fauna.js (PARTE, CRUZA).
@@ -75,15 +76,19 @@ function nuevo(sp, modo, x, z, extra) {
 function filaDe(sp) {
   const r = Math.random();
   if (sp === 'albatros') return r < 0.6 ? 0 : 2;
+  if (sp === 'caballo') return (r * 4) | 0;   // (6/12: la fila del caballo es el PELAJE — zaino, gateado, tordillo, overo)
   return r < 0.5 ? 0 : r < 0.75 ? 1 : 2;
 }
 // LO QUE HACE CADA UNO DE TIERRA y cuanto le dura (s): el pinguino camina y se para; la oveja pasta, camina un trecho y
 // levanta la cabeza; el lobo y el elefante respiran tirados y cada tanto se incorporan
 const HACE = { pinguino: [['quieto', 2, 6], ['camina', 1.5, 4]], oveja: [['pasta', 4, 10], ['camina', 1.5, 4], ['quieto', 1.5, 3]],
-  lobo: [['abajo', 6, 14], ['arriba', 4, 9]], elefante: [['abajo', 8, 16], ['arriba', 3, 7]] };
+  lobo: [['abajo', 6, 14], ['arriba', 4, 9]], elefante: [['abajo', 8, 16], ['arriba', 3, 7]],
+  // el caballo pasta, levanta la cabeza y cada tanto la manada sale al galope sola
+  caballo: [['pasta', 4, 10], ['pasta', 4, 10], ['quieto', 1.5, 4], ['galopa', 0, 0]] };
 const VEL_TIERRA = { pinguino: 0.55, oveja: 0.8 };
 function otraCosa(o) {
   const l = HACE[o.sp], c = l[(Math.random() * l.length) | 0];
+  if (c[0] === 'galopa') { galopar(o.manada, Math.random() < 0.5 ? -1 : 1); return; }
   o.hace = c[0]; o.hasta = run.t + rr(c[1], c[2]);
   if (c[0] === 'camina' && Math.random() < 0.35) o.flip = !o.flip;
 }
@@ -95,6 +100,54 @@ function nuevoTierra(sp, x, z) {
   return o;
 }
 const alMar = (x, z) => !esTierraEn(x, run.dist + z);
+
+// ---------------- EL CABALLO CIMARRON (6/12, data/fauna.js CABALLO) ----------------
+// De a 2 o 3, cerca de las casas. Pastan; la MANADA sale al galope junta (cada uno a su velocidad, sin formacion) cuando
+// le toca o cuando el avion les pasa bajo, y siempre para el lado contrario al avion. Solo por tierra: si adelante se
+// termina el suelo, pegan la vuelta. Vale para cualquier modo del pasillo (no supone VIENTOS).
+let manadas = 0;
+/** La manada `m` sale al galope hacia `dir` (-1 / 1). */
+function galopar(m, dir) {
+  const C = FAUNA.CABALLO;
+  if (m == null) return;   // (solo una manada: lo de tierra que no es caballo no tiene `manada`)
+  for (const o of bichos) {
+    if (o.manada !== m) continue;
+    o.hace = 'galopa'; o.dir = dir; o.flip = dir > 0;
+    o.vel = rr(C.GALOPE[0], C.GALOPE[1]); o.vz = rr(-1.5, 1.5); o.hasta = run.t + rr(C.CORRE[0], C.CORRE[1]);
+  }
+}
+/** LOS CABALLOS DE UN CASERIO: el pasillo los pide cuando arranca un caserio en `x` (a la profundidad `z`); salen con
+ *  probabilidad CABALLO.P, al costado de las casas y solo sobre tierra. Devuelve cuantos salieron. */
+export function caballosCerca(x, z = SPAWN_Z) {
+  const C = FAUNA.CABALLO;
+  if (mult() <= 0 || Math.random() >= C.P) return 0;
+  let lado = Math.random() < 0.5 ? -1 : 1, x0 = x + lado * rr(C.LEJOS[0], C.LEJOS[1]);
+  const z0 = z + rr(-6, 12);
+  if (!esTierraEn(x0, run.dist + z0)) { lado = -lado; x0 = x + lado * rr(C.LEJOS[0], C.LEJOS[1]); }   // del otro lado de las casas
+  if (!esTierraEn(x0, run.dist + z0)) return 0;
+  const m = ++manadas, n = Math.round(rr(C.GRUPO[0], C.GRUPO[1]));
+  let hechos = 0;
+  for (let i = 0; i < n; i++) {
+    const xx = x0 + rr(-4, 4), zz = z0 + rr(-5, 5);
+    if (!esTierraEn(xx, run.dist + zz)) continue;
+    const o = nuevoTierra('caballo', xx, zz);
+    o.manada = m; hechos++;
+  }
+  if (hechos && Math.random() < C.DE_ENTRADA) galopar(m, -lado);   // ya vienen corriendo (cruzando hacia el pasillo)
+  return hechos;
+}
+/** El cuadro de un caballo: se espanta, galopa (de costado y un poco en profundidad) y afloja. */
+function caballo(o, dt, PZ) {
+  const E = FAUNA.CABALLO.ESPANTA;
+  if (o.hace !== 'galopa' && plane.y < E.Y && Math.abs(o.z - PZ) < E.Z && Math.abs(o.x - plane.x) < E.X) {
+    galopar(o.manada, o.x >= plane.x ? 1 : -1);
+  }
+  if (o.hace !== 'galopa') return;
+  const nx = o.x + o.dir * o.vel * dt, nwz = o.wz + o.vz * dt;
+  if (esTierraEn(nx, nwz)) { o.x = nx; o.wz = nwz; o.z += o.vz * dt; }
+  else { o.dir = -o.dir; o.flip = o.dir > 0; o.vz = -o.vz; }   // se termina el campo: pegan la vuelta
+  if (run.t > o.hasta) { o.hace = 'quieto'; o.hasta = run.t + rr(1.5, 4); }
+}
 const cuerpo = (sp, modo) => (chico(sp) ? FAUNA.DELFIN : sp === 'orca' ? FAUNA.ORCA : sp === 'albatros' ? FAUNA.ALBATROS
   : sp === 'ballena' ? (modo === 'cola' ? FAUNA.COLA : FAUNA.BALLENA) : FAUNA.TIERRA);
 
@@ -177,7 +230,7 @@ function sembrar(k) {
 
 /** EL GOLPE de lo chico (el delfin, la tonina, el albatros) — como la bandada: frena, sacude y gasta un poco. */
 function golpe(PZ, clave) {
-  run.spd = Math.max(34, run.spd * 0.88); run.shake = Math.min(7, run.shake + 3); run.fuel = Math.max(0, run.fuel - 3);
+  run.spd = Math.max(34, run.spd * 0.88); run.shake = Math.min(7, run.shake + 3); if (cfg.fuelOn) run.fuel = Math.max(0, run.fuel - 3);   // (6/12: idem collision.js)
   const s = proj(plane.x, plane.y, PZ); popup(s.x, s.y - 14, T(clave), P.warn);
   sfxOne('waveFly');
 }
@@ -204,6 +257,7 @@ export function step(dt, siembra, PZ) {
     if (o.modo !== 'tierra' && o.modo !== 'vuela' && !alMar(o.x, o.z)) { bichos.splice(i, 1); continue; }
     if (o.modo === 'tierra') {
       // HACEN LO SUYO: cada tanto cambian (data HACE); el que camina avanza de verdad para donde mira
+      if (o.sp === 'caballo') { if (o.hace !== 'galopa' && run.t > o.hasta) otraCosa(o); caballo(o, dt, PZ); o.y = alturaSuelo(o.x, o.wz); continue; }
       if (run.t > o.hasta) otraCosa(o);
       if (o.hace === 'camina') {
         const nx = o.x + (o.flip ? 1 : -1) * VEL_TIERRA[o.sp] * o.cic * dt;
@@ -257,7 +311,8 @@ export function step(dt, siembra, PZ) {
   return res;
 }
 
-// SONDA: `__fauna('salto'|'cola'|'delfines'|'toninas'|'orcas'|'nadan'|'costa'|'ovejas'|'albatros')` siembra uno ya; sin argumento, lo que hay
+// SONDA: `__fauna('salto'|'cola'|'delfines'|'toninas'|'orcas'|'nadan'|'costa'|'ovejas'|'albatros'|'caballos')` siembra uno ya;
+// sin argumento, lo que hay ('caballos': una manada al costado del avion, sin sorteo)
 if (typeof window !== 'undefined') window.__fauna = k => {
   if (k) { if (k === 'salto' || k === 'cola' || k === 'delfines' || k === 'toninas' || k === 'orcas') {
     const x = plane.x, z = SPAWN_Z * 0.6;
@@ -265,6 +320,7 @@ if (typeof window !== 'undefined') window.__fauna = k => {
     else if (k === 'orcas') for (let i = 0; i < 2; i++) nuevo('orca', 'salta', x + i * 2, z + i * 9, { jit: i * FAUNA.ORCA.SEPARA });
     else if (k === 'cola') nuevo('ballena', 'cola', x, z, { jit: 0 });
     else { const sp = k === 'toninas' ? 'tonina' : delfinOTonina(); for (let i = 0; i < 3; i++) nuevo(sp, 'salta', x + i, z + i * 6, { jit: i * FAUNA.DELFIN.SEPARA }); }
-  } else sembrar(k); }
+  } else if (k === 'caballos') { const C = FAUNA.CABALLO, p = C.P; C.P = 1; caballosCerca(plane.x, SPAWN_Z * 0.5); C.P = p; }
+  else sembrar(k); }
   return JSON.stringify({ mult: mult(), px: Math.round(plane.x), n: bichos.length, ve: [...enPantalla()], b: bichos.map(o => [o.sp, o.modo, Math.round(o.x), Math.round(o.z), +o.y.toFixed(1), o.u == null ? null : +o.u.toFixed(2)]) });
 };

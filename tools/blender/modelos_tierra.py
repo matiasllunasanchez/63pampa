@@ -633,3 +633,138 @@ def bidon(T, K, giro='0'):
         if sg < 0: m2.flip_normals()
         ob = bpy.data.objects.new('gas', m2); bpy.context.scene.collection.objects.link(ob); ob.parent = raiz
     return raiz
+
+# ============================ EL POSTE DE LUZ (6/12) ============================
+# (6/12, el autor: "los palos de luz se ven pero estan super horribles visualmente, modelalos en Blender y que
+# visualmente se vean mejor, y deberian tener cable a tierra o algo, deberian tener 'sentido', no simplemente estar.
+# Me parece bien que algunos sean de madera pero deben diferenciarse del fondo.")
+# El poste de una linea rural de media tension: la LINEA corre a lo largo de x (cruza el pasillo) y la CRUCETA va
+# perpendicular, a lo largo de z, con un aislador de porcelana en cada punta y otro en la punta del poste; el NEUTRO
+# va mas abajo en un aislador de carretel. LA RIENDA baja en diagonal hacia afuera (+x por `lado`) a un muerto de
+# hormigon, con su aislador de huevo y el protector amarillo abajo. LA BAJADA A TIERRA es el cable de cobre que baja
+# por el frente del poste, con el caño de proteccion abajo y la jabalina al pie.
+#   variante  'madera'    creosotado, pero con cruceta clara, porcelana blanca y herrajes galvanizados: se despega del pasto
+#             'hormigon'  claro, de seccion cuadrada y afinandose
+#             'trafo'     el de hormigon con el TRANSFORMADOR colgado (el que alimenta las casas al final de una linea)
+#   lado      1 / -1 la rienda hacia +x / -x; 0 sin rienda (un poste del medio de una linea derecha)
+# LAS ANCLAS (hojas.py `postes`, puntos): POSTE_ANCLAS, en este orden — la punta, los dos de la cruceta, el neutro y
+# el pie del poste. Las lee render/world.js para colgar los cables del canvas de cada aislador.
+POSTE_H = 10.0
+POSTE_ANCLAS = [(0, POSTE_H + 0.30, 0), (0, POSTE_H - 0.35, -0.9), (0, POSTE_H - 0.35, 0.9), (-0.30, POSTE_H - 1.75, 0), (0, 0, 0)]
+
+def _aislador(raiz, K, x, y, z, mat):
+    """Aislador de perno: el perno galvanizado y la campana de porcelana de dos polleras."""
+    hueso('perno', raiz, K['mat_cel']('galva', '#b9c0c3'), (x, y, z), (x, y + 0.12, z), 0.03, 0.03, seg=6)
+    columna('aislador', raiz, mat, x, z, [(y + 0.08, 0.15, 0.15), (y + 0.14, 0.15, 0.15), (y + 0.16, 0.08, 0.08),
+                                          (y + 0.20, 0.12, 0.12), (y + 0.25, 0.12, 0.12), (y + 0.30, 0.06, 0.06)], expo=2.0)
+
+def poste_luz(T, K, variante='madera', lado='1'):
+    lado = float(lado)
+    raiz = _raiz(T, 'Poste')
+    H = POSTE_H
+    madera = variante == 'madera'
+    galva = K['mat_cel']('galva', '#b9c0c3')
+    porcelana = K['mat_cel']('porcelana', '#eef3f5')
+    if madera:
+        cuerpo = K['mat_cel']('creosota', '#a3835e')   # (lavado por el sol: el creosotado oscuro se perdia en la turba)
+        poste('palo', raiz, cuerpo, 0, 0, H, 0, 0.22, 0.15, seg=12)
+        columna('sombrero', raiz, galva, 0, 0, [(H - 0.02, 0.15, 0.15), (H + 0.06, 0.15, 0.15)], expo=2.0)
+        cruceta = K['mat_cel']('cruceta', '#cbbf9f')                     # la cruceta de madera lavada por el sol
+        bloque('cruceta', raiz, cruceta, (0, H - 0.55, 0), (0.16, 0.14, 2.2), bisel=0.02)
+        for sg in (-1, 1):                                                # las riostras de planchuela
+            hueso('riostra', raiz, galva, (0, H - 1.25, -0.16 * sg), (0, H - 0.62, 0.7 * sg), 0.035, 0.035, seg=4)
+        for y in (H - 0.75, 2.6):                                         # los zunchos galvanizados (y la chapa del numero)
+            columna('zuncho', raiz, galva, 0, 0, [(y - 0.07, 0.185 if y > 5 else 0.21, 0.185 if y > 5 else 0.21),
+                                                  (y + 0.07, 0.185 if y > 5 else 0.21, 0.185 if y > 5 else 0.21)], expo=2.0)
+        pieza('chapa_numero', raiz, K['mat_cel']('chapa_num', '#e9ecea'), (0.24, 0.30, 0.02), (0, 3.1, -0.22))
+    else:
+        hormigon = K['mat_cel']('hormigon', '#d3ccb9')
+        columna('palo', raiz, hormigon, 0, 0, [(0, 0.24, 0.24), (H * 0.5, 0.19, 0.19), (H, 0.14, 0.14)], expo=7.0)
+        cruceta = K['mat_cel']('menzula', '#bdb5a1')                      # la menzula de hormigon
+        bloque('cruceta', raiz, cruceta, (0, H - 0.55, 0), (0.2, 0.18, 2.2), bisel=0.03)
+        columna('collar', raiz, galva, 0, 0, [(H - 0.85, 0.17, 0.17), (H - 0.7, 0.17, 0.17)], expo=7.0)
+    # LOS AISLADORES: uno en la punta, uno en cada extremo de la cruceta
+    _aislador(raiz, K, 0, H, 0, porcelana)
+    for z in (-0.9, 0.9): _aislador(raiz, K, 0, H - 0.65, z, porcelana)
+    # EL NEUTRO: la mensulita y el carretel, del lado de la linea que mira a -x
+    hueso('mensulita', raiz, galva, (0, H - 1.75, 0), (-0.32, H - 1.75, 0), 0.04, 0.04, seg=6)
+    columna('carretel', raiz, porcelana, -0.30, 0, [(H - 1.88, 0.09, 0.09), (H - 1.83, 0.06, 0.06), (H - 1.67, 0.06, 0.06), (H - 1.62, 0.09, 0.09)], expo=2.0)
+    if variante == 'trafo':
+        # EL TRANSFORMADOR colgado del frente: la cuba gris con las aletas, la tapa, los dos bornes y los puentes
+        # a los aisladores de la cruceta; la bajada a tierra sale de la cuba
+        cuba = K['mat_cel']('cuba', '#8f9d9e')
+        z0 = -0.62
+        hueso('soporte', raiz, galva, (0, 6.9, -0.2), (0, 6.9, z0), 0.05, 0.05, seg=6)
+        hueso('soporte', raiz, galva, (0, 5.6, -0.2), (0, 5.6, z0), 0.05, 0.05, seg=6)
+        columna('cuba', raiz, cuba, 0, z0, [(5.35, 0.42, 0.42), (6.75, 0.42, 0.42)], expo=2.0)
+        columna('tapa', raiz, K['mat_cel']('tapa', '#a9b4b5'), 0, z0, [(6.75, 0.46, 0.46), (6.85, 0.46, 0.46), (6.92, 0.3, 0.3)], expo=2.0)
+        for a in range(8):                                                 # las aletas de refrigeracion
+            t = a / 8 * 2 * math.pi
+            pieza('aleta', raiz, cuba, (0.08, 1.1, 0.16), (math.cos(t) * 0.47, 6.05, z0 + math.sin(t) * 0.47), (0, -t, 0))
+        for sg in (-1, 1):
+            bx = sg * 0.2
+            columna('borne', raiz, porcelana, bx, z0, [(6.9, 0.07, 0.07), (7.25, 0.05, 0.05)], expo=2.0)
+            hueso('puente', raiz, K['mat_cel']('cobre', '#c88a4e'), (bx, 7.25, z0), (0, H - 0.35, 0.9 * sg), 0.03, 0.03, seg=4)
+        tierra_y, tierra_z = 5.35, z0 + 0.3
+    else:
+        tierra_y, tierra_z = H - 0.75, -0.2
+    # LA BAJADA A TIERRA: cobre por el frente del poste, el caño de proteccion abajo y la jabalina con su caja
+    cobre = K['mat_cel']('cobre', '#c88a4e')
+    zf = -0.29 if variante != 'madera' else -0.27
+    if variante == 'trafo':
+        hueso('bajada', raiz, cobre, (0, tierra_y, tierra_z), (0, tierra_y - 0.2, zf), 0.04, 0.04, seg=6)
+        tierra_y -= 0.2
+    hueso('bajada', raiz, cobre, (0, tierra_y, zf), (0, 2.4, zf), 0.04, 0.04, seg=6)
+    columna('cano', raiz, K['mat_cel']('cano', '#c4cbcd'), 0, zf - 0.02, [(0.0, 0.07, 0.07), (2.5, 0.07, 0.07)], expo=2.0)
+    hueso('a_jabalina', raiz, cobre, (0, 0.06, zf), (0.45, 0.06, zf - 0.2), 0.04, 0.04, seg=6)
+    bloque('camara', raiz, K['mat_cel']('camara', '#a39b87'), (0.5, 0.06, zf - 0.22), (0.34, 0.12, 0.34), bisel=0.02)
+    # LA RIENDA: de abajo de la cruceta al muerto, afuera; el aislador de huevo y el protector amarillo
+    if lado:
+        p0, p1 = Vector((0, H - 1.1, 0)), Vector((lado * 4.3, 0.12, 0))
+        acero = K['mat_cel']('rienda', '#c9cfd2')
+        hueso('rienda', raiz, acero, p0, p1, 0.045, 0.045, seg=6)
+        hueso('abrazadera', raiz, galva, (0, H - 1.1, 0), (lado * 0.2, H - 1.15, 0), 0.06, 0.06, seg=6)
+        h = p0.lerp(p1, 0.3)
+        elipsoide('huevo', tuple(h), (0.13, 0.17, 0.13), raiz, porcelana, seg=10, anillos=6)
+        hueso('protector', raiz, K['mat_cel']('protector', '#f0b928'), p0.lerp(p1, 0.72), p1.lerp(p0, 0.03), 0.1, 0.1, seg=8)
+        bloque('muerto', raiz, K['mat_cel']('muerto', '#a8a08b'), (lado * 4.35, 0.07, 0), (0.6, 0.14, 0.6), bisel=0.02)
+    return raiz
+
+# ============================ EL POSTE DEL TELEFONO DEL CAMPO (6/12) ============================
+# Afuera de Stanley no habia red electrica (cada establecimiento tenia su generador diesel): lo que unia los
+# establecimientos era la LINEA DEL TELEFONO DEL CAMPO — un solo hilo de cobre con retorno por tierra (magneto), en
+# postes de madera importados (1907) y despues, sobre todo, en caños de hierro galvanizado livianos. Por eso la `linea`
+# del pasillo es esto: un poste BAJO (6,3) con una mensulita y UN aislador, y en las puntas de la linea (`fin`) la
+# bajada a tierra del retorno (cobre por el poste a la jabalina) y la rienda de remate hacia atras.
+#   variante  'madera' gris lavado por el tiempo · 'metal' caño galvanizado (el que mas se despega del pasto)
+# Anclas (hojas.py `postes_tel`): TEL_ANCLAS — el aislador y el pie.
+TEL_H = 6.3
+TEL_ANCLAS = [(0.32, TEL_H + 0.05, 0), (0, 0, 0)]
+def poste_tel(T, K, variante='madera', fin='0'):
+    raiz = _raiz(T, 'PosteTel')
+    H, fin = TEL_H, fin == '1'
+    galva = K['mat_cel']('galva', '#c3cacd')
+    if variante == 'madera':
+        poste('palo', raiz, K['mat_cel']('madera_gris', '#a8977d'), 0, 0, H, 0, 0.14, 0.10, seg=10)
+        columna('sombrero', raiz, galva, 0, 0, [(H - 0.02, 0.12, 0.12), (H + 0.05, 0.12, 0.12)], expo=2.0)
+    else:
+        poste('palo', raiz, galva, 0, 0, H, 0, 0.09, 0.075, seg=10)
+        columna('tapa', raiz, K['mat_cel']('tapa_cano', '#8d9598'), 0, 0, [(H - 0.01, 0.09, 0.09), (H + 0.05, 0.06, 0.06)], expo=2.0)
+        columna('base', raiz, K['mat_cel']('base_cano', '#9c9581'), 0, 0, [(0, 0.2, 0.2), (0.14, 0.17, 0.17)], expo=5.0)
+    # LA MENSULITA y EL AISLADOR (del lado +x, con el hilo corriendo a lo largo de z)
+    hueso('mensula', raiz, galva, (0, H - 0.3, 0), (0.32, H - 0.3, 0), 0.035, 0.035, seg=6)
+    hueso('perno', raiz, galva, (0.32, H - 0.3, 0), (0.32, H - 0.18, 0), 0.025, 0.025, seg=6)
+    columna('aislador', raiz, K['mat_cel']('porcelana', '#eef3f5'), 0.32, 0,
+            [(H - 0.22, 0.10, 0.10), (H - 0.17, 0.10, 0.10), (H - 0.13, 0.06, 0.06), (H - 0.03, 0.06, 0.06), (H + 0.05, 0.04, 0.04)], expo=2.0)
+    if fin:
+        # EL RETORNO POR TIERRA: el cobre del hilo baja por el poste a la jabalina; y la rienda de remate, hacia atras
+        cobre = K['mat_cel']('cobre', '#c88a4e')
+        hueso('puente', raiz, cobre, (0.32, H - 0.12, 0), (-0.13, H - 0.6, -0.1), 0.03, 0.03, seg=4)
+        hueso('bajada', raiz, cobre, (-0.13, H - 0.6, -0.1), (-0.13, 0.08, -0.1), 0.03, 0.03, seg=6)
+        hueso('a_jabalina', raiz, cobre, (-0.13, 0.06, -0.1), (-0.35, 0.06, -0.3), 0.035, 0.035, seg=6)
+        bloque('jabalina', raiz, K['mat_cel']('camara', '#a39b87'), (-0.38, 0.05, -0.3), (0.24, 0.1, 0.24), bisel=0.02)
+        p0, p1 = Vector((0, H - 0.5, 0)), Vector((0, 0.1, 2.6))
+        hueso('rienda', raiz, K['mat_cel']('rienda', '#c9cfd2'), p0, p1, 0.06, 0.06, seg=6)
+        hueso('protector', raiz, K['mat_cel']('protector', '#f0b928'), p0.lerp(p1, 0.75), p1.lerp(p0, 0.03), 0.08, 0.08, seg=8)
+        bloque('muerto', raiz, K['mat_cel']('muerto', '#a8a08b'), (0, 0.06, 2.65), (0.45, 0.12, 0.45), bisel=0.02)
+    return raiz

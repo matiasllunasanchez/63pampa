@@ -134,6 +134,21 @@ HOJAS = {
     # cuadros que lo hacen girar un poco (render/world.js los recorre mientras flota). Nuevo: sin version de three.
     'bidon': dict(contorno=False, fw=72, fh=88, dist=5.0, lookY=0.85, quarter=0.0, cols=4, nueva=True,
                   frames=[dict(modelo='bl:bidon:%r' % a) for a in (-0.35, -0.12, 0.12, 0.35)]),
+    # EL POSTE DE LUZ (6/12, modelos_tierra.poste_luz): el VANO que cruza el pasillo (la red de Stanley y de lo militar).
+    # Una FILA por variante (madera, hormigon, hormigon con transformador) y dos columnas: la rienda a un lado y al otro
+    # (los dos postes del vano, cada uno con la suya hacia afuera). Las anclas son POSTE_ANCLAS (punta, cruceta x2,
+    # neutro, pie): de ahi cuelga render/world.js los cables. Sin contorno, como todo lo de tierra.
+    'postes': dict(contorno=False, fw=112, fh=128, dist=30, lookY=5.2, quarter=0.35, cols=2, nueva=True,
+                   puntos=[(0, 10.30, 0), (0, 9.65, -0.9), (0, 9.65, 0.9), (-0.30, 8.25, 0), (0, 0, 0)],
+                   frames=[dict(modelo='bl:poste_luz:%s:%s' % (v, l), yaw=y) for v in ('madera', 'hormigon', 'trafo')
+                           for (l, y) in (('1', 0), ('-1', 0))]),
+    # EL POSTE DEL TELEFONO DEL CAMPO (6/12, modelos_tierra.poste_tel): la `linea` que corre a lo largo del pasillo —
+    # afuera de Stanley no habia red electrica, lo que unia los establecimientos era el telefono del campo, UN hilo con
+    # retorno por tierra—. Fila 0 madera, 1 caño galvanizado; columna 0 un poste de la linea, 1 el de la punta (`fin`:
+    # la bajada a tierra y la rienda de remate). Anclas = TEL_ANCLAS (el aislador, el pie).
+    'postes_tel': dict(contorno=False, fw=48, fh=80, dist=19, lookY=3.2, quarter=0.35, cols=2, nueva=True,
+                       puntos=[(0.32, 6.35, 0), (0, 0, 0)],
+                       frames=[dict(modelo='bl:poste_tel:%s:%s' % (v, f)) for v in ('madera', 'metal') for f in ('0', '1')]),
     'bldg': dict(contorno=False, fw=64, fh=48, dist=14, lookY=1.4, quarter=0.35, cols=1, frames=[dict(modelo='bl:puesto')]),
     # ---------------- FASE 5: LOS RESTOS ----------------
     # (remodelados en Blender el 4/10/2026: tools/blender/modelos_restos.py, con los modelos nuevos; cuatro
@@ -323,9 +338,63 @@ HOJAS = {
     'oveja': dict(fw=32, fh=32, dist=4.2, lookY=0.45, cols=8, nueva=True,
                   frames=[dict(modelo='bl:' + m, rots=[('Y', yaw + dy)]) for yaw in (math.pi / 2 + 0.35, 0.9, math.pi - 0.5)
                           for (m, dy) in [('oveja_camina:%.3f' % (i / 4), 0) for i in range(4)] + [('oveja_pastar:%.3f' % (i / 3), 0) for i in range(3)] + [('oveja', 0.5)]]),
+    # EL CABALLO CIMARRON (6/12, modelos_fauna.caballo): una FILA por pelaje (zaino, gateado, tordillo, overo) y diez
+    # columnas: 0-7 el galope · 8 parado · 9 pastando. De costado y un poco de frente, como la oveja; el juego lo espeja.
+    'caballo': dict(fw=72, fh=56, dist=6.0, lookY=0.95, cols=10, contorno=False, nueva=True,
+                    frames=[dict(modelo='bl:caballo:%s:%s' % (p, m), rots=[('Y', math.pi / 2 + 0.35)])
+                            for p in ('zaino', 'gateado', 'tordillo', 'overo')
+                            for m in ['%.3f:galopa' % (i / 8) for i in range(8)] + ['0:parado', '0:pasta']]),
     **{k: dict(fw=64, fh=64, dist=d, lookY=ly, cols=8, nueva=True,
                frames=[dict(modelo='bl:%s_ciclo:%.3f:%d' % (k, i / 4, alt), rots=[('Y', yaw)]) for yaw in (math.pi / 2 + 0.35, 0.9, math.pi - 0.5)
                        for alt in (0, 1) for i in range(4)])
        for (k, d, ly) in (('lobo', 6.0, 0.45), ('elefante', 8.6, 0.5))},
 
+    # ---------------- EL CAMPO: LA ESTANCIA (6/12/2026, tools/blender/modelos_campo.py) ----------------
+    # El autor: "empeza a modelar con Blender algunas cosas para agregar … de forma esporadica". Hojas NUEVAS, sin
+    # contorno (es terreno), con la camara de la `bldg` (de frente, 3/4 con `quarter`). Las arma systems/spawn.js
+    # `armarEstancia`; las dibuja render/world.js (las casas como `bldg` con `hoja`, lo bajo como `campo`).
+    #   casa_campo     techo rojo / verde / azul (fila 0) y lo mismo con el invernaderito (fila 1)
+    #   galpon_esquila el galpon de esquila, de costado
+    #   puesto_campo   el puesto del ovejero, entero y abandonado
+    #   turba          la pila de la casa y el banco cortado con sus rickles
+    #   corral         pirca redonda, pirca cuadrada y el brete de madera
+    #   landrover      oliva, azul y crema, embarrados
+    #   tractor        con el carro cargado de turba
+    'casa_campo': dict(contorno=False, nueva=True, fw=64, fh=48, dist=15, lookY=1.4, quarter=0.35, cols=3,
+                       frames=[dict(modelo='bl:casa:%s:%d' % (t, i)) for i in (0, 1) for t in ('rojo', 'verde', 'azul')]),
+    'galpon_esquila': dict(contorno=False, nueva=True, fw=96, fh=48, dist=18, lookY=1.6, quarter=0.3, cols=1,
+                           frames=[dict(modelo='bl:galpon')]),
+    'puesto_campo': dict(contorno=False, nueva=True, fw=48, fh=40, dist=11, lookY=1.2, quarter=0.35, cols=2,
+                         frames=[dict(modelo='bl:puesto_campo:%d' % i) for i in (0, 1)]),
+    'turba': dict(contorno=False, nueva=True, fw=48, fh=32, dist=8, lookY=0.4, quarter=0.3, elev=-10, cols=2,
+                  frames=[dict(modelo='bl:turba:' + q) for q in ('pila', 'banco')]),
+    'corral': dict(contorno=False, nueva=True, fw=48, fh=32, dist=10.5, lookY=0.3, quarter=0.3, elev=-18, cols=3,
+                   frames=[dict(modelo='bl:corral:' + f) for f in ('redondo', 'cuadrado', 'madera')]),
+    'landrover': dict(contorno=False, nueva=True, fw=40, fh=28, dist=7.8, lookY=0.9, quarter=0.45, cols=3,
+                      frames=[dict(modelo='bl:landrover:' + c) for c in ('oliva', 'azul', 'crema')]),
+    'tractor': dict(contorno=False, nueva=True, fw=64, fh=32, dist=8, lookY=1.0, quarter=0.45, cols=1,
+                    frames=[dict(modelo='bl:tractor')]),
+    # ---------------- LA COSTA (6/12/2026, segunda tanda, tools/blender/modelos_costa.py) ----------------
+    # Lo que flota o pisa el agua (`clipY: 0`): lo de abajo del agua no se hornea, asi el borde de abajo es la flotacion.
+    #   muelle       el muelle de tablas, la punta de tierra a la izquierda (el juego lo espeja del otro lado)
+    #   bote         la lancha y el bote de goma, proa a la derecha
+    #   galpon_costa el galpon de chapa junto al muelle
+    #   tambores     la pila de tambores de 200 l, sola y bajo la red de camuflaje
+    #   tanque_comb  el tanque de fuel oil
+    #   casco_hundido el casco encallado: velero de hierro y vapor (GENERICOS)
+    #   faro         el faro (la libreria del de San Felipe: negro con faja blanca)
+    'muelle': dict(contorno=False, nueva=True, fw=64, fh=32, dist=13, lookY=0.6, quarter=0.25, elev=-22, clipY=0, cols=1,
+                   frames=[dict(modelo='bl:muelle')]),
+    'bote': dict(contorno=False, nueva=True, fw=40, fh=24, dist=8.5, lookY=0.5, quarter=0.3, elev=-6, clipY=0, cols=2,
+                 frames=[dict(modelo='bl:bote:' + q) for q in ('lancha', 'zodiac')]),
+    'galpon_costa': dict(contorno=False, nueva=True, fw=48, fh=40, dist=15, lookY=1.4, quarter=0.35, cols=1,
+                         frames=[dict(modelo='bl:galpon_costa')]),
+    'tambores': dict(contorno=False, nueva=True, fw=48, fh=28, dist=8, lookY=0.5, quarter=0.3, elev=-4, cols=2,
+                     frames=[dict(modelo='bl:tambores:%d' % i) for i in (0, 1)]),
+    'tanque_comb': dict(contorno=False, nueva=True, fw=40, fh=32, dist=12.5, lookY=1.6, quarter=0.3, cols=1,
+                        frames=[dict(modelo='bl:tanque')]),
+    'casco_hundido': dict(contorno=False, nueva=True, fw=80, fh=36, dist=15, lookY=1.2, quarter=0.3, elev=-10, clipY=0, cols=2,
+                          frames=[dict(modelo='bl:casco_hundido:' + q) for q in ('velero', 'vapor')]),
+    'faro': dict(contorno=False, nueva=True, fw=24, fh=72, dist=28, lookY=5.2, quarter=0.3, cols=1,
+                 frames=[dict(modelo='bl:faro')]),
 }

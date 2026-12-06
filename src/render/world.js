@@ -34,7 +34,8 @@ import { tierraH, tierraPend, hayRelieve, pedreroAt, turbalAt, ruido } from '../
 import { geoActiva, sueloEn, orillaS, ladoEn, playaCerca, playaClase, alturaSuelo, escalaRelieve, bajioFila, bajioEn,
   esTierraEn, geo, geoExterna } from '../core/geografia.js';
 import { P, LAND, CLAND, SKY_ASTRO, RADAR_VERDE } from '../data/palette.js';
-import { ARO_COL } from '../data/vientos.js';   // (5/12: los aros de DESTREZA — tipos y colores)
+import { ARO_COL, ARO_DORADO, ARO_TELA } from '../data/vientos.js';   // (5/12: los aros de DESTREZA — tipos y colores)
+import { luzDelCielo } from './borde.js';   // (6/12: el brillo del sol de los aviones, en los recortes de lona)
 import { CHUNK_LIFE, ONDA_T, ONDA_R, EYEC_ASIENTO_T } from '../data/despiece.js';
 import { drawParte, yawDe, colorDe } from './partes.js';
 import { OLA_GIGANTE, ALA_PX } from '../data/tuning.js';
@@ -45,7 +46,7 @@ import { NOCHE } from '../data/noche.js';
 import { formationSlots, puestoFormacion } from '../core/squad.js';
 import { PLANE_SCALE } from './plane.js';
 import { SHIP_CLASS } from '../data/ships.js';
-import { hitbox, planeBox, hullReach, HULL_Y, SOLDIER, globoY } from '../core/hitbox.js';
+import { hitbox, planeBox, hullReach, HULL_Y, SOLDIER, globoY, POSTE } from '../core/hitbox.js';
 import { inBank, fogVis, fogTop, fogFade, alfaCielo } from '../systems/fog.js';
 import { mvTight } from '../data/moves.js';
 import * as boomArt from './boom.js';
@@ -2299,14 +2300,161 @@ function hitFlash(sx, sy, k, o, w, h) {
  *  Ordenarlo de verdad —meter las laderas en la misma lista por z que los obstaculos— son 130
  *  columnas por cuadro; esto es un recorrido grueso por antiaereo de ladera, y ninguno para el
  *  resto del mundo. */
+// ---------------- EL TENDIDO ELECTRICO (6/12): los postes de la hoja `postes` y sus cables ----------------
+// Las anclas de la hoja (hojas.py `postes`): la punta, los dos aisladores de la cruceta, el neutro y el pie. La panza de
+// cada cable en el medio del vano (unidades de mundo): con la de abajo el tendido ocupa la banda de hitbox.js POSTE.
+const POSTE_PANZA = [1.0, 1.1, 1.1, 0.6];
+const POSTE_TOPE = 10.3;                                    // la punta del aislador de arriba en el modelo (= o.h)
+// los anclajes de respaldo, sin hoja: [dx, dy desde la punta] en unidades de mundo
+const POSTE_RESPALDO = [[0, 0], [-0.3, -0.65], [0.3, -0.65], [-0.3, -2.05]];
+/** QUE CABLES SE DIBUJAN: de lejos (k chico) los dos de la cruceta caen en el mismo pixel y se dibuja uno. */
+const hilos = k => k < 4 ? [0, 1, 3] : [0, 1, 2, 3];
+/** LA VARIANTE de un poste de luz: fila 0 madera, 1 hormigon (2: hormigon con transformador, lo decide el vano). */
+function postePies(o) {
+  const sem = Math.floor((o.ph || 0) * 1000);
+  return { fila: hash2(sem, 31) < 0.5 ? 0 : 1, h2: hash2(sem, 77) };
+}
+/** La escala de la hoja para ese poste (se escala por ALTURA, como el depot) y el corrimiento que deja el PIE del poste
+ *  (el ancla 4) justo en (sx, base.y): la caja de la hoja une las dos riendas, y el pie no siempre cae en su centro. */
+function posteEncuadre(o, sx, base, fila, col) {
+  const k2 = base.k * o.h / POSTE_TOPE, cuadro = fila * 2 + col;
+  const pie = enemyArt.anclaje('postes', 4, 0, { bottomY: 0 }, k2, cuadro);
+  return { k2, cuadro, cx: sx - pie.x, bottomY: base.y - pie.y };
+}
+function drawPoste(o, wx, base, fila, col) {
+  const sx = proj(wx, o.gy || 0, o.z).x;
+  if (enemyArt.ready('postes')) {
+    const e = posteEncuadre(o, sx, base, fila, col);
+    enemyArt.drawFrame(ctx, 'postes', col, fila, e.cx, { bottomY: e.bottomY }, e.k2, false, false);
+    return;
+  }
+  // RESPALDO sin hoja: el poste plano de antes (hormigon claro con su lado en sombra y la cruceta)
+  const k = base.k, th = o.h * k, pw = Math.max(1, 0.7 * k);
+  px(sx - 0.35 * k, base.y - th, pw, th, fila === 0 ? '#9a7b58' : '#d6cfbd');
+  if (pw >= 2) px(sx - 0.35 * k + pw / 2, base.y - th, pw / 2, th, fila === 0 ? '#5e4a35' : '#958d7c');
+  px(sx - 1.1 * k, base.y - th + 0.65 * k, 2.2 * k, Math.max(1, 0.35 * k), '#ece6d6');
+}
+/** Las cuatro anclas de los cables en el MUNDO ({x, y, z}): la hoja las da en pantalla y se vuelven mundo con el k del
+ *  poste, para que el tendido entre dos postes a distinta z (una linea de frente) se proyecte con la perspectiva real. */
+function posteAnclas(o, wx, base, fila, col) {
+  const gy = o.gy || 0, sx = proj(wx, gy, o.z).x, k = base.k;
+  if (!enemyArt.ready('postes')) return POSTE_RESPALDO.map(([dx, dy]) => ({ x: wx + dx, y: gy + o.h + dy, z: o.z }));
+  const e = posteEncuadre(o, sx, base, fila, col), out = [];
+  for (let i = 0; i < 4; i++) {
+    const a = enemyArt.anclaje('postes', i, e.cx, { bottomY: e.bottomY }, e.k2, e.cuadro);
+    out.push({ x: wx + (a.x - sx) / k, y: gy + (base.y - a.y) / k, z: o.z });
+  }
+  return out;
+}
+// EL TELEFONO DEL CAMPO (6/12): la hoja `postes_tel` (modelos_tierra.poste_tel) — fila 0 madera, 1 caño galvanizado;
+// columna 0 un poste, 1 el de la punta (`fin`, con la bajada a tierra y la rienda). Anclas: el aislador y el pie.
+const TEL_TOPE = 6.35, TEL_PANZA = 0.7;
+/** Toda la linea es de lo mismo (`lineaId`): madera o caño, mas o menos mitad y mitad. */
+const telFila = o => (hash2(o.lineaId != null ? o.lineaId * 7919 : Math.floor((o.ph || 0) * 1000), 31) < 0.45 ? 0 : 1);
+function telEncuadre(o, base, fila) {
+  const k2 = base.k * o.h / TEL_TOPE, cuadro = fila * 2 + (o.fin ? 1 : 0);
+  const pie = enemyArt.anclaje('postes_tel', 1, 0, { bottomY: 0 }, k2, cuadro);
+  return { k2, cuadro, cx: base.x - pie.x, bottomY: base.y - pie.y };
+}
+function drawTel(o, base, fila) {
+  if (enemyArt.ready('postes_tel')) {
+    const e = telEncuadre(o, base, fila);
+    enemyArt.drawFrame(ctx, 'postes_tel', o.fin ? 1 : 0, fila, e.cx, { bottomY: e.bottomY }, e.k2, false, false);
+    return;
+  }
+  const k = base.k, th = o.h * k;                                // RESPALDO sin hoja: el palo y la mensulita
+  px(base.x - 0.25 * k, base.y - th, Math.max(1, 0.5 * k), th, fila === 0 ? '#a8977d' : '#c3cacd');
+  px(base.x, base.y - th + 0.3 * k, 0.35 * k, Math.max(1, 0.15 * k), '#eef3f5');
+}
+/** El aislador en el MUNDO ({x, y, z}), para colgar el hilo con la perspectiva real. */
+function telAncla(o, base, fila) {
+  const gy = o.gy || 0, k = base.k;
+  if (!enemyArt.ready('postes_tel')) return { x: o.x + 0.32, y: gy + o.h, z: o.z };
+  const e = telEncuadre(o, base, fila), a = enemyArt.anclaje('postes_tel', 0, e.cx, { bottomY: e.bottomY }, e.k2, e.cuadro);
+  return { x: o.x + (a.x - base.x) / k, y: gy + (base.y - a.y) / k, z: o.z };
+}
+/** EL TRAMO de hilo de un poste de la linea hasta el anterior, en el mundo: {a, b, panza} o null (el primero de la linea).
+ *  (6/12, el autor: "los cables de telefono aparecen y desaparecen desde todos lados") El anterior se borra al pasar la
+ *  camara (z <= 2) y su z queda congelada: el hilo se cuelga de `o.z - o.dz`, que corre con la linea, y si esa punta ya
+ *  quedo detras de la camara se corta el tramo en TEL_CERCA en vez de saltar a otro dibujo. */
+// (6/12, el autor: "si voy rasante donde hay casas a veces aparecen cableados CRUZADOS en la pantalla"; medido: cortado a
+// 1,2 m de la camara, el tramo que la pasa de costado se proyectaba hasta ~900 px, de un poste a una esquina de arriba — uno
+// por linea, y con una linea de cada lado, cruzados): el hilo se corta a TEL_CERCA, y desde TEL_FUNDE se va desvaneciendo
+// hacia esa punta (`hasta`), parejo, sin salto cuando el poste de atras pasa el corte
+const TEL_CERCA = 9, TEL_FUNDE = 15;
+function telTramo(o, A) {
+  const q = o.prev;
+  if (!q) return null;
+  const qz = o.dz ? o.z - o.dz : q.z;
+  if (!(o.z > TEL_CERCA + 0.05)) return { nada: true };
+  const qv = { ...q, z: Math.max(qz, TEL_CERCA) };
+  let B = telAncla(qv, proj(qv.x, qv.gy || 0, qv.z), telFila(qv)), panza = TEL_PANZA;
+  if (qz < TEL_CERCA) {                              // la punta ya paso: el tramo se corta donde la camara lo deja
+    const B0 = telAncla({ ...q, z: o.z - 1 }, proj(q.x, q.gy || 0, o.z - 1), telFila(q));   // (x, y del aislador)
+    const t = (A.z - TEL_CERCA) / (A.z - qz);
+    B = { x: A.x + (B0.x - A.x) * t, y: A.y + (B0.y - A.y) * t, z: TEL_CERCA };
+    panza *= t;
+  }
+  return { a: A, b: B, panza, hasta: Math.max(0, Math.min(1, (qz - TEL_CERCA) / TEL_FUNDE)) };
+}
+/** Hasta donde llega, hacia la camara, el hilo que viene de atras del primer poste (y se desvanece: `hasta` 0). */
+const telPunta = A => Math.max(TEL_CERCA, A.z - 40);
+/** El hilo aparece de a poco a lo lejos (nace en SPAWN_Z: sin esto el tramo entero se prendia de golpe). */
+const telAlfa = z => Math.max(0, Math.min(1, (SPAWN_Z - z) / 45));
+/** Desde donde hasta donde llega en pantalla el tendido de un poste (para el recorte contra el terreno de adelante:
+ *  con la caja del poste solo, el cable se cortaba en el borde de esa caja). */
+function posteCaja(o) {
+  const gy = o.gy || 0, base = proj(o.x, gy, o.z);
+  const pts = [];
+  if (o.linea) {
+    const A = telAncla(o, base, telFila(o)), t = telTramo(o, A);
+    pts.push(proj(A.x, A.y, A.z));
+    if (t && !t.nada) pts.push(proj(t.b.x, t.b.y, t.b.z), proj((t.a.x + t.b.x) / 2, (t.a.y + t.b.y) / 2 - t.panza, (t.a.z + t.b.z) / 2));
+    else if (!t) pts.push(proj(A.x, A.y, telPunta(A)));
+    if (o.fin) pts.push(proj(A.x + (o.ladoCasa || 1) * 11, gy + 2.6, A.z + 5));
+  } else {
+    const sp = POSTE.SEP + 34;
+    pts.push(proj(o.x - sp, gy + o.h, o.z + 14), proj(o.x + sp, gy + o.h, o.z + 14), proj(o.x - POSTE.SEP, gy + o.h, o.z), proj(o.x + POSTE.SEP, gy + o.h, o.z));
+  }
+  let x0 = base.x, x1 = base.x, y0 = base.y - o.h * base.k, y1 = base.y;
+  for (const p of pts) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y - 2); y1 = Math.max(y1, p.y + 2); }
+  return { x0: Math.max(-20, x0 - 4), x1: Math.min(W + 20, x1 + 4), y0, y1 };
+}
+/** UN CABLE de `a` a `b` (puntos de mundo) colgando `panza` en el medio: la curva pasa por el medio proyectado. Claro con
+ *  el hilo oscuro debajo solo si `bajo` (el de mas abajo: un hilo oscuro por cable juntaba el tendido en una cinta).
+ *  `hasta` (0..1): con valor, el cable se DESVANECE hacia `b` (la linea que se pierde a lo lejos). */
+function cable(a, b, panza, hasta, bajo) {
+  const p0 = proj(a.x, a.y, a.z), p2 = proj(b.x, b.y, b.z);
+  const m = proj((a.x + b.x) / 2, (a.y + b.y) / 2 - panza, (a.z + b.z) / 2);
+  const cx = 2 * m.x - (p0.x + p2.x) / 2, cy = 2 * m.y - (p0.y + p2.y) / 2;
+  const lw = p0.k > 14 ? 2 : 1;                              // un pixel: el cable es fino (dos, recien encima)
+  for (const [col, off, al] of bajo ? [['rgba(38,35,31,', 1, 0.6], ['rgba(222,216,202,', 0, 1]] : [['rgba(222,216,202,', 0, 1]]) {
+    if (hasta != null) {
+      const g = ctx.createLinearGradient(p0.x, p0.y, p2.x, p2.y);
+      g.addColorStop(0, col + al + ')'); g.addColorStop(0.55, col + al * (0.7 + 0.3 * hasta) + ')'); g.addColorStop(1, col + al * hasta + ')');
+      ctx.strokeStyle = g;
+    } else ctx.strokeStyle = col + al + ')';
+    ctx.lineWidth = lw;
+    ctx.beginPath();
+    ctx.moveTo(p0.x, p0.y + off);
+    ctx.quadraticCurveTo(cx, cy + off, p2.x, p2.y + off);
+    ctx.stroke();
+  }
+  ctx.lineWidth = 1;
+}
+
 export function drawObstacle(o) {
   // (13/11: TODO obstaculo se recorta contra el terreno de adelante — laderas, islas, lomadas y olas —, no
   // solo el antiaereo de ladera; el filo es por columna, con la forma de la tierra: render/oclusion.js)
   if (o.type === 'ola' || !(o.z > 8)) return dibujarObstaculo(o);
   const kk = F / o.z, gy = o.gy || 0, y = o.y != null ? o.y : gy, h = o.h || 3;
   const sx = proj(o.x, gy, o.z).x, med = (Math.max(o.w || 0, h, 5) * 1.3) * kk + 4;
-  const yBase = HOR + (cam.y - Math.min(gy, y)) * kk, yTop = HOR + (cam.y - (Math.max(gy, y) + h + 3)) * kk;
-  const r = recorteDetras(sx - med, sx + med, yTop, yBase, o.z);
+  let yBase = HOR + (cam.y - Math.min(gy, y)) * kk, yTop = HOR + (cam.y - (Math.max(gy, y) + h + 3)) * kk, x0 = sx - med, x1 = sx + med;
+  if (o.type === 'poles') {   // (6/12) la caja abarca el tendido entero: con la del poste solo, el cable se cortaba en su borde
+    const c = posteCaja(o);
+    x0 = Math.min(x0, c.x0); x1 = Math.max(x1, c.x1); yTop = Math.min(yTop, c.y0); yBase = Math.max(yBase, c.y1);
+  }
+  const r = recorteDetras(x0, x1, yTop, yBase, o.z);
   if (r === 'oculto') return;
   dibujarObstaculo(o);
   if (r === 'clip') soltarRecorte();
@@ -2595,12 +2743,134 @@ export function aroIcono(cx, cy, r, tipo) {
   ctx.restore();
 }
 
+/** LA LONA QUE ESTALLO (6/12, PRUEBA — data/vientos.js ARO_TELA, systems/aros.js `desgarrar`): los recortes (con su giro
+ *  y su flameo: de canto se afinan y se oscurecen, de frente brillan), las hilachas y los arcos del aro con su canto. */
+const rgbHex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+const TELA_RGB = {}, TELA_PTS = [];
+/** El doble del area con signo (pantalla): de que lado gira el poligono, para saber cual es el afuera de cada lado. */
+const area2 = P => { let s = 0; for (let i = 0, n = P.length / 2; i < n; i++) { const j = (i + 1) % n; s += P[i * 2] * P[j * 2 + 1] - P[j * 2] * P[i * 2 + 1]; } return s; };
+function dibujarJiron(j) {
+  const T = ARO_TELA;
+  const al = Math.max(0, Math.min(1, (T.VIDA - j.t) / (T.VIDA * 0.25))) * (j.vela ?? 1);
+  if (al <= 0) return;
+  const col = t => (j.dorado ? ARO_DORADO : ARO_COL[t] || ARO_COL.pasa);
+  ctx.save();
+  // EL BRILLO DEL SOL (6/12, el autor: "agregarle brillo a las particulas si hay sol igual que como funciona con el avion" /
+  // "prioriza rendimiento"): la misma luz que el filo de los aviones (render/borde.js `luzDelCielo`: cuanto y de que color
+  // segun el cielo, la niebla y la noche) — el canto de ARRIBA de cada recorte se prende, y el que al flamear queda de
+  // frente DESTELLA. Sin lienzos ni lecturas: todo va a dos caminos que se pintan una vez por aro, en 'lighter'.
+  const A = cfg.borde === 'off' ? null : luzDelCielo(), brilla = !!(A && A.filo && A.fuerza > 0.02);
+  const filoP = brilla ? new Path2D() : null, chispaP = brilla ? new Path2D() : null;
+  // LOS RECORTES: un poligono chico que gira en su plano y flamea (el coseno lo afina de canto)
+  for (const p of j.recortes) {
+    if (p.z < 1) continue;
+    const c = proj(p.x, p.y, p.z), k = c.k;
+    if (c.x < -40 || c.x > W + 40 || c.y < -40 || c.y > H + 40) continue;
+    const fl = Math.cos(j.t * p.frec + p.flap), cg = Math.cos(p.giro), sg = Math.sin(p.giro);
+    const C = col(p.tipo), key = C.velo, rgb = TELA_RGB[key] || (TELA_RGB[key] = rgbHex(C.velo));
+    const luz = p.luz * (0.45 + 0.55 * Math.abs(fl)) * (fl < 0 ? 0.8 : 1);   // de espaldas, un poco mas oscura
+    ctx.globalAlpha = al * T.ALFA;
+    ctx.fillStyle = `rgb(${Math.min(255, rgb[0] * luz) | 0},${Math.min(255, rgb[1] * luz) | 0},${Math.min(255, rgb[2] * luz) | 0})`;
+    ctx.beginPath();
+    const P = TELA_PTS; P.length = 0;
+    for (let i = 0; i < p.f.length; i++) {
+      const fx = p.f[i][0], fy = p.f[i][1] * fl;
+      const sx = c.x + (fx * cg - fy * sg) * k, sy = c.y - (fx * sg + fy * cg) * k;
+      P.push(sx, sy);
+      if (i) ctx.lineTo(sx, sy); else ctx.moveTo(sx, sy);
+    }
+    ctx.closePath(); ctx.fill();
+    if (brilla) {
+      // el canto de arriba: los lados cuya normal (hacia afuera del recorte) mira para arriba en pantalla
+      const n = P.length / 2, ccw = area2(P) > 0 ? 1 : -1;
+      for (let i = 0; i < n; i++) {
+        const x0 = P[i * 2], y0 = P[i * 2 + 1], x1 = P[((i + 1) % n) * 2], y1 = P[((i + 1) % n) * 2 + 1];
+        if ((x1 - x0) * ccw > 0.3) { filoP.moveTo(x0, y0); filoP.lineTo(x1, y1); }
+      }
+      // de frente al flamear: el destello (el recorte entero, un instante)
+      if (fl > 0.9) { chispaP.moveTo(P[0], P[1]); for (let i = 1; i < n; i++) chispaP.lineTo(P[i * 2], P[i * 2 + 1]); chispaP.closePath(); }
+    }
+  }
+  if (brilla) {
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = al * Math.min(1, A.fuerza); ctx.strokeStyle = A.filo; ctx.lineWidth = 1; ctx.stroke(filoP);
+    ctx.globalAlpha = al * Math.min(1, A.fuerza) * 0.7; ctx.fillStyle = A.filo; ctx.fill(chispaP);
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  // LAS HILACHAS: un hilo fino, claro
+  ctx.lineWidth = 1;
+  for (const p of j.hilos) {
+    if (p.z < 1) continue;
+    const c = proj(p.x, p.y, p.z), L = p.largo * c.k * 0.5, dx = Math.cos(p.ang) * L, dy = Math.sin(p.ang) * L;
+    ctx.globalAlpha = al * 0.7; ctx.strokeStyle = col(p.tipo).luz || '#fff';
+    ctx.beginPath(); ctx.moveTo(c.x - dx, c.y - dy); ctx.quadraticCurveTo(c.x + dy * 0.4, c.y - dx * 0.4, c.x + dx, c.y + dy); ctx.stroke();
+  }
+  // LOS ARCOS DEL ARO: su pedazo de circunferencia (alrededor de su medio), girando, con el canto oscuro
+  ctx.lineCap = 'round';
+  for (const p of j.arcos) {
+    if (p.z < 1) continue;
+    const C = col(p.tipo), pts = [];
+    for (let i = 0; i <= 4; i++) {
+      const a = p.am + p.giro + (i / 4 - 0.5) * p.largo;
+      const lx = Math.cos(a) * p.R - Math.cos(p.am + p.giro) * p.R, ly = Math.sin(a) * p.R - Math.sin(p.am + p.giro) * p.R;
+      pts.push(proj(p.x + lx, p.y + ly, p.z));
+    }
+    const tubo = Math.max(1, 0.42 * pts[2].k);
+    for (const [w, s2] of [[tubo + 2, 'rgba(4,8,4,0.85)'], [tubo, C.tubo]]) {
+      ctx.globalAlpha = al; ctx.strokeStyle = s2; ctx.lineWidth = w;
+      ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+/** EL BRILLO DEL SOL EN EL ARO (6/12, el autor: "la idea es que los aros brillen y si corresponde en las particulas tambien";
+ *  "prioriza rendimiento"): el filo de los aviones (render/borde.js `luzDelCielo`, mismo color y fuerza segun el cielo) en
+ *  el canto de ARRIBA del tubo, y un destello que corre despacio por ese canto. Dos trazos en 'lighter', sin lienzos. */
+function brilloAro(o, cx, cy, rx, ry, tubo, a) {
+  if (cfg.borde === 'off' || tubo < 1.5 || !(a > 0.05)) return;
+  const A = luzDelCielo();
+  if (!A.filo || A.fuerza < 0.02) return;
+  const f = Math.min(1, A.fuerza) * a;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.strokeStyle = A.filo; ctx.lineWidth = Math.max(1, tubo * 0.35); ctx.globalAlpha = f;
+  ctx.beginPath(); ctx.ellipse(cx, cy - tubo * 0.3, rx, ry, 0, Math.PI * 1.12, Math.PI * 1.88); ctx.stroke();
+  // el destello: un punto de luz que se pasea por el canto de arriba, con su cruz fina
+  const an = Math.PI * 1.5 + Math.sin(run.t * 0.9 + (o.wz || 0) * 0.01) * 0.32;
+  const gx = cx + Math.cos(an) * rx, gy = cy - tubo * 0.3 + Math.sin(an) * ry, r = Math.max(1.5, tubo * 1.4);
+  ctx.fillStyle = A.filo; ctx.globalAlpha = f * 0.9;
+  ctx.fillRect(gx - r, gy - 0.5, r * 2, 1); ctx.fillRect(gx - 0.5, gy - r * 0.7, 1, r * 1.4);
+  ctx.globalAlpha = f * 0.6; ctx.fillRect(gx - 1, gy - 1, 2, 2);
+  ctx.restore();
+}
+
+// el xN de los dorados: nitido de MULT_NITIDO m para aca, y del todo borroso MULT_BORROSO m mas lejos
+const MULT_NITIDO = 50, MULT_BORROSO = 150;
 function dibujarAro(o) {
+  // (6/12, PRUEBA ARO_TELA: la lona ya son sus recortes — dibujarJiron; el aro queda ENTERO, sin velo, y sigue de largo)
+  if (o.tela && !ARO_TELA.ARCOS[1]) {
+    const c = proj(o.x, o.y, o.z), r = o.r * c.k;
+    if (o.z < 1 || r < 0.6) return;
+    const rx = r * Math.max(0.55, Math.cos(Math.atan((c.x - W / 2) / F))), ry = r * Math.max(0.55, Math.cos(Math.atan((c.y - HOR) / F)));
+    const tubo = Math.max(1, 0.42 * c.k), ves = (o.vela ?? 1);
+    ctx.save();
+    if (o.tipo === 'ambos') {
+      ctx.save(); mitad(c.x, true); tuboAro(c.x, c.y, rx, ry, tubo, ves, ARO_COL.pasa, true, 0, Math.PI * 2); ctx.restore();
+      ctx.save(); mitad(c.x, false); tuboAro(c.x, c.y, rx, ry, tubo, ves, ARO_COL.tiro, true, 0, Math.PI * 2); ctx.restore();
+    } else tuboAro(c.x, c.y, rx, ry, tubo, ves, o.mult ? ARO_DORADO : ARO_COL[o.tipo] || ARO_COL.pasa, true, 0, Math.PI * 2);
+    ctx.restore();
+    brilloAro(o, c.x, c.y, rx, ry, tubo, ves);
+    return;
+  }
+  if (o.tela) return;
   const tipo = o.tipo || 'pasa', CP = ARO_COL.pasa, CT = ARO_COL.tiro;
   const C = tipo === 'tiro' ? CT : CP;
   const c = proj(o.x, o.y, o.z), k = c.k;
   const si = o.paso === 'si', no = o.paso === 'no';
-  const a = si ? Math.max(0, 1 - o.t * 3.2) : no ? Math.max(0, 0.5 - o.t) : 1;
+  const a = (si ? Math.max(0, 1 - o.t * 3.2) : no ? Math.max(0, 0.5 - o.t) : 1) * (o.vela ?? 1);   // (6/12: `vela`, adentro de la nube — game.js)
   const r = o.r * k * (si ? 1 + o.t * 7 : 1);
   if (a <= 0 || r < 0.6) return;
   // perspectiva: el aro mira al pasillo; de costado (o desde arriba/abajo) se achata
@@ -2609,7 +2879,7 @@ function dibujarAro(o) {
   const tubo = Math.max(1, 0.42 * k);
   ctx.save();
   // LA SOMBRA abajo (agua o suelo) y el hilo hasta ella
-  if (!si && o.z > 4) {
+  if (!si && o.z > 4 && o.sombra !== false) {   // (6/12: el aro alto no tira sombra — systems/aros.js)
     const g = o.g || 0, sc = proj(o.x, g, o.z), d1 = proj(o.x, g, Math.max(1, o.z - o.r)), d2 = proj(o.x, g, o.z + o.r);
     const sry = Math.max(0.8, Math.abs(d1.y - d2.y) / 2);
     ctx.globalAlpha = a * 0.28; ctx.fillStyle = '#06140a';
@@ -2620,21 +2890,36 @@ function dibujarAro(o) {
   const prendido = si || (o.alin && o.z < 140);
   const mult = !!o.mult;
   pintarAro(c.x, c.y, rx, ry, tubo, a, tipo, prendido, mult, si);
+  brilloAro(o, c.x, c.y, rx, ry, tubo, a);
   // EL MULTIPLICADOR, abajo de las Malvinas y adentro del aro
+  // (6/12, el autor: "el numero nomas no me gusta como se acerca"): el tamaño iba de a pixel entero y topeaba en 14 — crecia a
+  // saltos y despues se quedaba chico adentro del aro que seguia creciendo. Ahora se dibuja a un tamaño fijo y se ESCALA con
+  // el aro: crece parejo, siempre en la misma proporcion
   if (mult && !no) {
-    const fs = Math.max(5, Math.min(14, Math.round(ry * 0.36)));
-    ctx.font = 'bold ' + fs + 'px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-    const ty = c.y + ry * 0.3;
-    ctx.globalAlpha = a; ctx.fillStyle = '#140800'; ctx.fillText('x' + o.mult, c.x + 1, ty + 1);
-    ctx.fillStyle = tipo === 'tiro' ? CT.luz : CP.tubo; ctx.fillText('x' + o.mult, c.x, ty);
-    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    const alto = Math.max(5, ry * 0.36), e = alto / 20;
+    ctx.save();
+    ctx.translate(c.x, c.y + ry * 0.3); ctx.scale(e, e);
+    ctx.font = 'bold 20px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    // (…"deberia verse blureado y cerca con zoom que sea claro"): DESENFOQUE POR DISTANCIA — lejos borroso, y se aclara
+    // hasta quedar nitido de MULT_NITIDO para aca. Sin ctx.filter (caro): copias corridas y tenues en ronda, que se juntan
+    const txt = 'x' + o.mult, col = tipo === 'tiro' ? CT.luz : CP.tubo;
+    const bl = Math.max(0, Math.min(1, (o.z - MULT_NITIDO) / MULT_BORROSO));
+    if (bl > 0.03) {
+      const rr2 = bl * 2.2 / e;   // hasta ~2 px de pantalla de corrimiento
+      ctx.fillStyle = col; ctx.globalAlpha = a * 0.24;
+      for (let i = 0; i < 6; i++) { const an = i * Math.PI / 3; ctx.fillText(txt, Math.cos(an) * rr2, Math.sin(an) * rr2); }
+    }
+    ctx.globalAlpha = a * (1 - bl); ctx.fillStyle = '#140800'; ctx.fillText(txt, 1.4, 1.4);
+    ctx.fillStyle = col; ctx.fillText(txt, 0, 0);
+    ctx.restore();
   }
   ctx.restore();
 }
 
 function dibujarObstaculo(o) {
   if (o.type === 'fauna') return dibujarFauna(o);   // (4/12: la ballena y el delfin, render/fauna.js)
-  if (o.type === 'aro') return dibujarAro(o);       // (4/12: los aros de VIENTOS · DESTREZA, systems/aros.js)
+  if (o.type === 'aro') return dibujarAro(o);
+  if (o.type === 'jiron') return dibujarJiron(o);   // (6/12, PRUEBA ARO_TELA)       // (4/12: los aros de VIENTOS · DESTREZA, systems/aros.js)
   const k = F / o.z;
   if (o.type === 'mast') {
     // SIN PALO. Durante mucho tiempo esto fue un mastil de 11 a 28 metros con su verga cruzada y
@@ -2907,6 +3192,14 @@ function dibujarObstaculo(o) {
       px(cx + cw * 0.08, top + th * 0.14, Math.max(1, cw * 0.14), Math.max(1, th * 0.08), '#2c3a1a'); // gap oscuro
       px(cx - cw * 0.34, top + th * 0.2, Math.max(1, cw * 0.12), Math.max(1, th * 0.07), '#6f8a44');  // mota clara
     }
+  } else if (o.type === 'campo') {
+    // EL CAMPO (6/12, systems/spawn.js `armarEstancia`): lo BAJO de la estancia — la turba, los corrales, el Land
+    // Rover, el tractor. Decorado: nace `done` (no se choca, no se le tira, no puntua). `o.hoja` y `o.col` (columna +
+    // fila) dicen que es; `o.esc` lo agranda o achica un poco; `o.flip` lo espeja. Sin la hoja no se dibuja nada,
+    // como el resto: un rectangulo en el pasto no cuenta nada.
+    if (!enemyArt.ready(o.hoja)) return;
+    const base = proj(o.x, o.gy || 0, o.z), sh = enemyArt.SHEETS[o.hoja], c = o.col || 0;
+    enemyArt.drawFrame(ctx, o.hoja, c % sh.cols, Math.min(sh.rows - 1, (c / sh.cols) | 0), base.x, { bottomY: base.y }, k * (o.esc || 1), o.flip);
   } else if (o.type === 'resto') {
     // EL RESTO (PLAN_HORNEADO B1): lo que quedo de algo que rompiste. No tiene estado, no colisiona
     // y no puntua — es memoria. La regla del pasillo dice que lo que queda atras tuyo es la historia
@@ -2988,10 +3281,13 @@ function dibujarObstaculo(o) {
     // PUESTO britanico: paredes chapa, techo, puerta y ventanas. Los armados tienen un soldado
     // asomado que tira rafagas (fogonazo en la ventana con o.fireT).
     const base = proj(o.x, o.gy || 0, o.z), bh = o.h * k;
-    if (enemyArt.ready('bldg')) {
+    // (6/12) `o.hoja`: lo de la ESTANCIA que se choca como casa — casa_campo, galpon_esquila, puesto_campo — con su
+    // variante en `o.col` (columna + fila de la hoja). Sin hoja, la `bldg` de siempre.
+    const hj = o.hoja && enemyArt.ready(o.hoja) ? o.hoja : 'bldg';
+    if (enemyArt.ready(hj)) {
       // la hoja se escala por ALTURA (o.h varia 7.5-11.5 por spawn): k por el factor contra href
-      const fl = !!(o.hitT && run.t - o.hitT < 0.09);
-      enemyArt.drawFrame(ctx, 'bldg', 0, 0, base.x, { bottomY: base.y }, k * o.h / enemyArt.SHEETS.bldg.href, false, fl);
+      const fl = !!(o.hitT && run.t - o.hitT < 0.09), sh = enemyArt.SHEETS[hj], c = hj === 'bldg' ? 0 : (o.col || 0);
+      enemyArt.drawFrame(ctx, hj, c % sh.cols, Math.min(sh.rows - 1, (c / sh.cols) | 0), base.x, { bottomY: base.y }, k * o.h / sh.href, false, fl);
     } else {
       px(base.x - 3 * k, base.y - bh, 6 * k, bh, '#6e6656');                        // paredes
       px(base.x - 3 * k, base.y - bh, 6 * k, Math.max(1, 0.16 * bh), '#7d7563');    // luz superior
@@ -3053,20 +3349,48 @@ function dibujarObstaculo(o) {
       px(base.x - 0.45 * k, base.y - th - 2.9 * k, 0.9 * k, Math.max(1, 0.8 * k), '#e0483a');
     drawHpBar(base.x, base.y - th - 4 * k, k, o);
   } else if (o.type === 'poles') {
-    // POSTES CON CABLES: dos palos y el tendido colgando en catenaria. Lo que engancha es el CABLE.
-    const base = proj(o.x, o.gy || 0, o.z), th = o.h * k, sp = 6 * k;
-    for (const sx2 of [base.x - sp, base.x + sp]) {
-      px(sx2 - 0.35 * k, base.y - th, Math.max(1, 0.7 * k), th, '#54463a');                  // poste
-      px(sx2 - 1.1 * k, base.y - th + 0.5 * k, 2.2 * k, Math.max(1, 0.35 * k), '#4a3e33');   // cruceta
+    // EL TENDIDO ELECTRICO (6/12, el autor: "los palos de luz se ven pero estan super horribles visualmente, modelalos en
+    // Blender y que visualmente se vean mejor, y deberian tener cable a tierra o algo, deberian tener 'sentido', no
+    // simplemente estar. Me parece bien que algunos sean de madera pero deben diferenciarse del fondo"). Los postes son la
+    // hoja `postes` (tools/blender/modelos_tierra.py poste_luz): madera creosotada con cruceta clara, porcelana blanca y
+    // herrajes galvanizados, u hormigon claro; con la RIENDA al muerto (protector amarillo) y la BAJADA A TIERRA de cobre.
+    // Los cables cuelgan de los aisladores (las anclas de la hoja) y son claros con un hilo oscuro debajo: se leen sobre
+    // el pasto y sobre el cielo. Dos formas:
+    //   · el VANO que cruza el pasillo (sin `linea`): dos postes a ±POSTE.SEP con las riendas hacia afuera, el tendido
+    //     cruzando con la bocha naranja de balizamiento, y la linea SIGUE hacia los costados, hacia el poste que no se ve
+    //   · la LINEA que corre a lo largo del pasillo (`linea`): no es de luz, es el TELEFONO DEL CAMPO (abajo): un poste
+    //     bajo unido al anterior (`prev`) por un solo hilo; el ultimo (`fin`) le lleva el hilo a la casa (`ladoCasa`)
+    const gy = o.gy || 0, base = proj(o.x, gy, o.z);
+    if (o.linea) {
+      // EL TELEFONO DEL CAMPO (6/12, el autor aprobo — Archivo Nacional de Malvinas, Hansard 23/4/1982): afuera de Stanley
+      // no habia red electrica, cada establecimiento tenia su generador. Lo que corre a lo largo del pasillo es la linea
+      // del telefono: postes BAJOS (o.h 5,5-7) de madera o de caño galvanizado, UN hilo de cobre de poste a poste (el
+      // retorno es por tierra: en la punta de la linea, la bajada a la jabalina) y en el ultimo el hilo hasta la casa
+      const fila = telFila(o), A = telAncla(o, base, fila);
+      drawTel(o, base, fila);
+      const tr = telTramo(o, A), al0 = ctx.globalAlpha;
+      ctx.globalAlpha = al0 * telAlfa(o.z);
+      if (tr && !tr.nada) cable(tr.a, tr.b, tr.panza, tr.hasta < 1 ? tr.hasta : null, true);
+      else if (!tr && A.z - telPunta(A) > 2) cable(A, { ...A, z: telPunta(A) }, TEL_PANZA, 0, true);   // el primero de la linea: viene de atras
+      if (o.fin) cable(A, { x: A.x + (o.ladoCasa || 1) * 11, y: gy + 2.6, z: A.z + 5 }, 0.3, 0.35, true);   // a la casa
+      ctx.globalAlpha = al0;
+    } else {
+      const P = postePies(o), sp = POSTE.SEP;
+      const filaD = P.fila === 1 && P.h2 < 0.3 ? 2 : P.fila;   // a veces el de la derecha lleva el transformador
+      drawPoste(o, o.x - sp, base, P.fila, 0);
+      drawPoste(o, o.x + sp, base, filaD, 1);
+      const L = posteAnclas(o, o.x - sp, base, P.fila, 0), R = posteAnclas(o, o.x + sp, base, filaD, 1);
+      for (const i of hilos(base.k)) {
+        cable(L[i], R[i], POSTE_PANZA[i], null, i === 3);
+        // la linea SIGUE: hacia el poste siguiente, afuera del pasillo y un poco mas lejos, y se pierde
+        cable(L[i], { x: L[i].x - 34, y: L[i].y, z: L[i].z + 14 }, POSTE_PANZA[i] * 1.6, 0, i === 3);
+        cable(R[i], { x: R[i].x + 34, y: R[i].y, z: R[i].z + 14 }, POSTE_PANZA[i] * 1.6, 0, i === 3);
+      }
+      // la BOCHA naranja de balizamiento, en la panza del cable de arriba
+      const m = proj((L[0].x + R[0].x) / 2, (L[0].y + R[0].y) / 2 - POSTE_PANZA[0], o.z), bo = Math.max(2, 0.9 * k);
+      px(m.x - bo / 2, m.y - bo / 2, bo, bo, '#ff7a1a');
+      px(m.x - bo / 2, m.y - bo / 2, bo, Math.max(1, bo * 0.3), '#ffb36b');
     }
-    ctx.strokeStyle = '#2b2f2c'; ctx.lineWidth = Math.max(1, 0.28 * k);
-    for (const dy2 of [0.5, 1.5]) {                                 // dos cables con panza
-      ctx.beginPath();
-      ctx.moveTo(base.x - sp, base.y - th + dy2 * k);
-      ctx.quadraticCurveTo(base.x, base.y - th + (dy2 + 2.2) * k, base.x + sp, base.y - th + dy2 * k);
-      ctx.stroke();
-    }
-    ctx.lineWidth = 1;
   } else if (o.type === 'flag') {
     // MASTIL con bandera britanica FLAMEANDO: la Union Jack se dibuja por franjas onduladas.
     const base = proj(o.x, o.gy || 0, o.z), th = o.h * k;
@@ -3088,9 +3412,11 @@ function dibujarObstaculo(o) {
   } else if (o.type === 'depot') {
     // DEPOSITO: galpon abovedado con tambores y cajones apilados al lado.
     const base = proj(o.x, o.gy || 0, o.z), dh = o.h * k;
-    if (enemyArt.ready('depot')) {
+    // (6/12) `o.hoja`: el TANQUE DE FUEL OIL de la costa (systems/spawn.js `armarCosta`) revienta como un deposito
+    const hj = o.hoja && enemyArt.ready(o.hoja) ? o.hoja : 'depot';
+    if (enemyArt.ready(hj)) {
       const fl = !!(o.hitT && run.t - o.hitT < 0.09);
-      enemyArt.drawFrame(ctx, 'depot', 0, 0, base.x, { bottomY: base.y }, k * o.h / enemyArt.SHEETS.depot.href, false, fl);
+      enemyArt.drawFrame(ctx, hj, 0, 0, base.x, { bottomY: base.y }, k * o.h / enemyArt.SHEETS[hj].href, false, fl);
       drawHpBar(base.x, base.y - dh - 1.8 * k, k, o);
       return;
     }
@@ -4307,7 +4633,7 @@ export function drawHitboxes() {
     }
     if (o.type === 'bomb') { hbBox(o.x, o.y, o.z, 2.2, 2.4, HB); continue; }
     if (o.type === 'airboom' || o.type === 'salpica' || o.type === 'chunk' || o.type === 'sec' || o.type === 'humo'
-      || o.type === 'resto') continue;   // FX puros: no colisionan
+      || o.type === 'resto' || o.type === 'campo') continue;   // FX puros y decorado: no colisionan
     const { hw, hh, oy } = hitbox(o);
     hbBox(o.x, oy, o.z, hw, hh, HB);
     // BARRIDO DEL CASCO: a ras del suelo lo vertical engancha aunque el centro no coincida.

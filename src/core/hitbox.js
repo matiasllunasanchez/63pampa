@@ -42,7 +42,9 @@ export function hitbox(o) {
     return { hw: o.type === 'cliff' ? o.hw : TALL_HW[o.type], hh: o.h, oy: o.h / 2 + gy };
   }
   // (5/12: la casa y el galpon, al ras del techo dibujado — sin el margen de 0,4 arriba: se pasa rozando)
-  if (isStruct(o.type)) return { hw: STRUCT_HW[o.type], hh: o.h / 2 + (CENIDOS.includes(o.type) ? 0 : 0.4), oy: o.h / 2 + gy };
+  // (6/12: `o.hw` — lo de la ESTANCIA que se choca como `bldg` pero no mide lo que la casa de siempre: el galpon de
+  // esquila, largo; el puesto del ovejero, chico. Lo pone systems/spawn.js `armarEstancia`)
+  if (isStruct(o.type)) return { hw: o.hw || STRUCT_HW[o.type], hh: o.h / 2 + (CENIDOS.includes(o.type) ? 0 : 0.4), oy: o.h / 2 + gy };
   const air = isAir(o.type);
   return { hw: air ? 3 : 2.6, hh: air ? 1.6 : 1.9, oy: o.y };
 }
@@ -73,6 +75,7 @@ export const POSTE = { SEP: 6, PALO: 0.4, CABLE_ARRIBA: 0.4, CABLE_ABAJO: 2.7 };
 const CENIDOS = ['bldg', 'depot'];
 export function partes(o) {
   const gy = o.gy || 0, h = o.h;
+  if (o.type === 'poles' && o.linea) return [{ x: o.x, hw: POSTE.PALO, oy: gy + h / 2, hh: h / 2 }];   // (6/12: el poste de una LINEA, solo)
   if (o.type === 'poles') {
     const P = POSTE, c0 = h - P.CABLE_ABAJO, c1 = h - P.CABLE_ARRIBA;
     return [

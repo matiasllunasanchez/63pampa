@@ -1,7 +1,7 @@
 // LA FAUNA — el dibujo (systems/fauna.js decide; aca solo se pinta). Las hojas horneadas (tools/blender/modelos_fauna.py):
 //   EN EL AGUA  `ballena`, `orca`, `delfin`, `tonina` — recortadas en la linea del agua: lo de abajo no se ve, y donde el
 //               cuerpo corta el agua queda un filo de espuma
-//   EN TIERRA   `pinguino`, `lobo`, `elefante`, `oveja` — paradas en el suelo
+//   EN TIERRA   `pinguino`, `lobo`, `elefante`, `oveja`, `caballo` — paradas en el suelo
 //   EN EL AIRE  `albatros`
 // Va mezclada con los obstaculos por profundidad (render/world.js dibujarObstaculo).
 import { ctx, px } from './ctx.js';
@@ -41,6 +41,8 @@ function cuadro(o) {
 /** LO DE TIERRA, por lo que esta haciendo (systems/fauna.js HACE). */
 function cuadroTierra(o) {
   if (o.sp === 'pinguino') return o.hace === 'camina' ? ciclo(o, 2.6, 6) : 6 + (Math.sin(run.t * 0.7 + o.ph) > 0.5 ? 1 : 0);
+  // (6/12) el caballo: 0-7 el galope (el ritmo crece con la velocidad), 8 parado, 9 pastando; la fila es el pelaje
+  if (o.sp === 'caballo') return o.hace === 'galopa' ? ciclo(o, 0.22 * (o.vel || 10), 8) : o.hace === 'pasta' ? 9 : 8;
   if (o.sp === 'oveja') return o.hace === 'camina' ? ciclo(o, 1.8, 4) : o.hace === 'pasta' ? 4 + vaiven(o, 0.9, 3) : 7;
   // el lobo y el elefante respiran (0-3); incorporados, la otra mitad
   return (o.hace === 'arriba' ? 4 : 0) + vaiven(o, 0.25, 4);
