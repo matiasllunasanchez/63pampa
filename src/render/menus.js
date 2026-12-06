@@ -1116,6 +1116,8 @@ function libroAvText(m) {
     // (23/11, el autor: "el amarillo muestra el avion a seleccionar y el blanco te dice las cantidades"): abajo
     // ya no va la carga sino cuantos vuelan y que llevan lo mismo; lo del avion lo dicen los iconos de la derecha
     const n = a.squad || m.cfg.squad || 1;
+    // ELEGI TU ESCUADRILLA (5/12, el autor): con `fila`, la escuadrilla y su avion, y abajo cuantos y que llevan
+    if (a.fila) return { name: tx(a.fila), desc: (n > 1 ? T('libroCantN', { n }) : T('libroCant1')) + ' · ' + tx(a.filaSub || a.cargaTxt) };
     return { name: a.chapa + '  ·  ' + (pl ? txDato(pl.name) : a.plane),
       desc: (a.hora ? tx(a.fecha || m.fecha).replace(/ (DE )?\d{4}$/, '').replace(' DE ', ' ') + ' · ' + a.hora + ' · ' : '')   // (la fecha corta: entera no entraba; en ingles, «3 MAY»)
         + (n > 1 ? T('libroCant', { n }) : T('libroCant1')) };

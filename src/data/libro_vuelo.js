@@ -127,6 +127,7 @@ const sheT = p => +(SHE_TRANSITO + (p - 0.25) * (1 - SHE_TRANSITO) / 0.75).toFix
 const r1 = {
   id: 'r1', name: 'ATAQUE HMS SHEFFIELD',
   fecha: '4 DE MAYO DE 1982', hora: '11:04', horaQue: 'lanzamiento',
+  sub: { es: 'DOS EXOCET CONTRA LA FLOTA', en: 'TWO EXOCETS AGAINST THE FLEET' },   // (5/12, aprobado por el autor: la linea del libro)
   desc: 'Dos Super Étendard de la Armada salen de Río Grande a buscar a la flota con un Exocet cada uno. Al ras del mar, con niebla, guiados por un Neptune.',
   despegue: { desde: 'BASE AERONAVAL RÍO GRANDE', zona: 'TIERRA DEL FUEGO', rumbo: 'blanco: destructor clase 42' },
   horaDespegue: '09:45',
@@ -203,6 +204,7 @@ const r1 = {
 const r2 = {
   id: 'r2', name: 'ATAQUE HMS GLASGOW',   // nombre completo (autor, 16/10: "LA GLASGOW" quedaba feo)
   fecha: '12 DE MAYO DE 1982', hora: '12:30', horaQue: 'despegue',
+  sub: { es: 'ORO CONTRA LA GLASGOW', en: 'ORO AGAINST THE GLASGOW' },   // (5/12, aprobado por el autor: la linea del libro)
   desc: 'Dos escuadrillas de A-4B salen de Río Gallegos contra dos buques en el estrecho. Volás la segunda, ORO, contra la Glasgow.',
   despegue: { desde: 'BASE AÉREA MILITAR RÍO GALLEGOS', zona: 'SANTA CRUZ', rumbo: 'blanco: destructor clase 42' },
   horaDespegue: '12:30',
@@ -276,6 +278,7 @@ const r2 = {
 const r3 = {
   id: 'r3', name: 'ATAQUE HMS ARDENT',
   fecha: '21 DE MAYO DE 1982', hora: '14:10', horaQue: 'despegue',
+  sub: { es: 'SIN HÉRCULES, A SAN CARLOS', en: 'NO TANKER, TO SAN CARLOS' },   // (5/12, aprobado por el autor: la linea del libro)
   desc: 'Tres A-4Q de la Armada, sin Hércules: cada litro contado. El blanco asignado no está; el alternativo, los buques de San Carlos.',
   despegue: { desde: 'BASE AERONAVAL RÍO GRANDE', zona: 'TIERRA DEL FUEGO', rumbo: 'blanco alternativo: bahía San Carlos' },
   horaDespegue: '14:10',
@@ -344,6 +347,7 @@ const r3 = {
 const r4 = {
   id: 'r4', name: 'ATAQUE HMS PLYMOUTH',
   fecha: '8 DE JUNIO DE 1982', hora: '≈13:00', horaQue: 'ataque',
+  sub: { es: 'LA FRAGATA SOLA EN EL ESTRECHO', en: 'THE LONE FRIGATE IN THE STRAIT' },   // (5/12, aprobado por el autor: la linea del libro)
   desc: 'Seis Dagger salen de Río Grande hacia Bahía Agradable. Al ras y muy rápidos, se pasan, y encuentran una fragata sola en el estrecho.',
   despegue: { desde: 'BASE AERONAVAL RÍO GRANDE', zona: 'TIERRA DEL FUEGO', rumbo: 'rumbo: Bahía Agradable' },
   horaDespegue: null,   // (sin fuente argentina de la hora: el rotulo no la escribe)
@@ -391,12 +395,15 @@ const r4 = {
   // escuadrilla. La carga es la INDIA (3 tanques + 2 bombas de 250 kg, la propia del Dagger); el
   // prompt decia «dos tanques» — a confirmar.
   aviones: [
-    { chapa: 'PERRO', plane: 'dagger', carga: 'india', cargaTxt: '2 BOMBAS DE 250 KG + 3 TANQUES' },
-    { chapa: 'GATO', plane: 'dagger', carga: 'india', cargaTxt: '2 BOMBAS DE 250 KG + 3 TANQUES' },
+    { chapa: 'PERRO', plane: 'dagger', carga: 'india', cargaTxt: '2 BOMBAS DE 250 KG + 3 TANQUES',
+      fila: { es: 'PERRO · DAGGER', en: 'PERRO · DAGGER' }, filaSub: { es: '2 BOMBAS DE 250 KG + 3 TANQUES', en: '2 × 250 KG BOMBS + 3 TANKS' } },
+    { chapa: 'GATO', plane: 'dagger', carga: 'india', cargaTxt: '2 BOMBAS DE 250 KG + 3 TANQUES',
+      fila: { es: 'GATO · DAGGER', en: 'GATO · DAGGER' }, filaSub: { es: '2 BOMBAS DE 250 KG + 3 TANQUES', en: '2 × 250 KG BOMBS + 3 TANKS' } },
     // EL LEARJET GUIA, JUGABLE (26/11, el autor: "deberian ser jugables tambien, hasta llegar a la zona y irse, y ahi
     // sale satisfactoria la mision"): LIBRA, del Escuadron Fenix. Lleva a los Dagger hasta el punto de quiebre, ellos
     // bajan al ras y el se vuelve: ahi se cumple (game.js `pasoGuia`). Sin armas.
-    { chapa: 'LIBRA', plane: 'learjet', carga: 'nada', cargaTxt: 'SIN ARMAS · NAVEGACIÓN', rol: 'guia', squad: 1 },
+    { chapa: 'LIBRA', plane: 'learjet', carga: 'nada', cargaTxt: 'SIN ARMAS · NAVEGACIÓN', rol: 'guia', squad: 1,
+      fila: { es: 'LIBRA · LEARJET', en: 'LIBRA · LEARJET' }, filaSub: { es: 'SIN ARMAS · NAVEGACIÓN', en: 'UNARMED · NAVIGATION' } },
   ],
   // EL LEARJET QUE LOS GUIA (PDF del autor, «CÓMO VOLARON»: "alto, bajo, bajo, alto: guiados por un Learjet del Fénix
   // hasta un punto de quiebre"): con los Dagger vuela ADELANTE y arriba en el transito alto, y en el quiebre —antes del
@@ -468,12 +475,17 @@ const r5 = {
     // del escuadron —antes decia SUPER ÉTENDARD, repetido con el modelo de abajo—. ⚠ A CONFIRMAR (PREGUNTAS_HISTORICAS)
     { chapa: '3-A-202', plane: 'supere', carga: 'exocet', cargaTxt: 'EL ÚLTIMO EXOCET + 1 TANQUE',
       rol: 'lanza', squad: 2, chapas: ['3-A-202', '3-A-205'],
+      // ELEGI TU ESCUADRILLA (5/12, aprobado por el autor): la fila es la escuadrilla, no un avion — sin la matricula,
+      // que esta a confirmar (PREGUNTAS_HISTORICAS); abajo cuantos y que llevan
+      fila: { es: 'SUPER ÉTENDARD · 2ª ESCUADRILLA AERONAVAL', en: 'SUPER ÉTENDARD · 2ND NAVAL SQUADRON' },
+      filaSub: { es: 'EL ÚLTIMO EXOCET + 1 TANQUE', en: 'THE LAST EXOCET + 1 TANK' },
       // (29/11, el autor) LA MISION DE CADA ESCUADRILLA, en la pantalla de ELEGI TU AVION (render/menus.js drawLibroAvion)
       mision: { es: 'Encontrar el objetivo, configurar sus coordenadas y lanzar el Exocet', en: 'Find the target, set its coordinates and launch the Exocet' },
       // (23/11: los que despegan con el, en las filas de atras — render/squad.js `extras`)
       despeganCon: [{ plane: 'sky', n: 4 }] },
     { chapa: 'ZONDA 1', plane: 'sky', carga: 'tanques', cargaTxt: '2 TANQUES',
       rol: 'escolta', squad: 4, chapas: ['ZONDA 1', 'ZONDA 2', 'ZONDA 3', 'ZONDA 4'],
+      fila: { es: 'ZONDA · A-4C SKYHAWK', en: 'ZONDA · A-4C SKYHAWK' }, filaSub: { es: '2 TANQUES', en: '2 TANKS' },
       // (5/12, el rol de la escolta como lo dicen la radio y el cartel — strings esc_rol*: despejar y ser la carnada)
       mision: { es: 'Despejar el camino del Exocet: bajar lo que se le cruce y ser la carnada', en: "Clear the Exocet's path: shoot down what crosses it and be the bait" },
       despeganCon: [{ plane: 'supere', n: 2 }] },
@@ -497,6 +509,7 @@ const LARGO_BELGRANO = 12000;
 const r6 = {
   id: 'r6', name: 'RESCATE AL BELGRANO',   // (5/12, el autor: antes RESCATE ARA GENERAL BELGRANO)
   fecha: '3 DE MAYO DE 1982', hora: '≈09:00', horaQue: 'mancha',
+  sub: { es: 'LA MANCHA DE ACEITE', en: 'THE OIL SLICK' },   // (5/12, aprobado por el autor: la linea del libro)
   // (25/11, el autor: "Sí, armala" — la descripcion propuesta con el diseño de las zonas)
   desc: 'La tarde anterior hundieron al crucero General Belgrano. Un Neptune de la Armada sale de Río Grande a buscar a los náufragos, bajo un techo de nubes de 150 metros y con el mar en temporal. Se busca con el radar y siguiendo bengalas.',
   despegue: { desde: 'BASE AERONAVAL RÍO GRANDE', zona: 'TIERRA DEL FUEGO', rumbo: 'zona de búsqueda: el hundimiento del Belgrano' },
