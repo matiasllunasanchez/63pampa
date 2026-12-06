@@ -1148,7 +1148,11 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     // (…y VIENTOS DEL ATLANTICO, que sale de la etapa 1 con su misma veda: data/vientos.js)
     const tutVeda = cosa => { const d = libro && libro.tut ? libroDef() : chillDef(); return !!(d && d.veda && d.veda.includes(cosa)) || (cosa === 'chancha' && !!(libro && libro.tut) && tutSys.chanchaEspera()); };   // (5/12: la Chancha, hasta que el paso la pide)
     /** VIENTOS DEL ATLANTICO (data/vientos.js) si es lo que se vuela, o null. */
-    const chillDef = () => (!libro && curMission() && curMission().chill ? curMission() : null);
+    // (6/12, el autor: "acabo de salir de destreza, entrar a POR LA PATRIA y aparecio el coso de racha rompiendose"): los
+    // modos sueltos no cargan mision y `curLevel` quedaba en VIENTOS — POR LA PATRIA salia con sus aros, sus puntos, su
+    // panel y su clima. VIENTOS es VIENTOS solo si el modo es el de la mision (abrirMision: 'cycle' / campaña)
+    const MODOS_SIN_MISION = ['survival', 'persec', 'arena', 'pasadas'];
+    const chillDef = () => (!libro && !MODOS_SIN_MISION.includes(gameMode) && curMission() && curMission().chill ? curMission() : null);
     const tutPirueta = id => { const d = libro && libro.tut ? libroDef() : null; return !(d && d.veda && d.veda.includes('piruetas') && !(d.piruetasOk || []).includes(id)); };
     // EL TUTORIAL SIN BUQUE NO TIENE FIN (21/11, el autor: "la flechita de objetivo en etapa 1 no va"; "etapa 1 no deberia
     // tener FIN, veo de lejos la espuma o niebla que tapa al barco"): las etapas que se cierran por los pasos (objetivo
@@ -2396,7 +2400,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       subMenu = 'quick'; quickSel = Math.max(0, quickRows().findIndex(r => r.id === 'vientos')); beep(400, 0.06, 'square', 0.05);
     }
     /** ¿Corre VIENTOS DEL ATLANTICO en DESTREZA? (los aros, el puntaje y su ranking) */
-    const arosOn = () => !libro && !!curMission() && curMission().id === 'vientos' && vientosModo === 'destreza';
+    const arosOn = () => { const m = chillDef(); return !!m && m.id === 'vientos' && vientosModo === 'destreza'; };
     function quickConfirm() {
       const id = quickRows()[quickSel].id;
       sobrevuelo = false;
@@ -5883,6 +5887,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       resetVientoAvion();
       faunaSys.reset();   // (4/12: la fauna del mar)
       arosSys.reset();    // (4/12: los aros de DESTREZA)
+      hud.resetRacha();   // (6/12: el cartel de la racha y sus pedazos no pasan a la corrida que sigue)
       run.puntosVientos = !!chillDef(); puntosV.reset();   // (4/12: los puntos de VIENTOS por rubro — systems/puntosVientos.js)
       guia = null; guiaHecha = false;   // (el Learjet guia vuelve a entrar en cada salida)
       run.escapeCiclo = false; run.bengalaHumo = false; run.naftaVuelta = null;   // (escapeCiclo: lo prende siguienteBlanco, 3/12) (la bengala del humo y la nafta de la vuelta: solo de la busqueda)
@@ -10557,7 +10562,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
         // fundido y la RADIO, y la primera version apagaba el bloque entero — medido, el avion se
         // quedaba volando a pleno color sin un solo cuadro de fundido.
         const perdidaUI = blancoSys.perdida();
-        ctx.save(); ctx.scale(U, U); ctx.globalAlpha = hudEntra; if (!perdidaUI) hud.drawHUD({ best, gameMode, curLevel, pilotoAvion: pilotoAvion(), avionNombre: apodoAvion(PLANES[selPlane]), avionKey: (PLANES[selPlane] || {}).key,   /* (29/11: los litros del reloj de nafta) */ aros: run.puntosVientos && !enCabina() ? { score: run.score || 0, destreza: arosOn(), km: Math.max(0, run.dist) / 1000, ...arosSys.estado() } : null, sinCinta: enCabina() || !!chillDef() || (!!libro && !!libro.tut && !(curMission() && curMission().etapa === 1) && !(dlgPausa && lecFoco && lecFoco.foco.includes('ruta')) && !blancoSys.asomado())   /* (5/12, el autor: "la barra de ruta deberia estar fija siempre en toda la primer etapa del tutorial, porque te la explica") */, objectiveDist, objectiveShip: nombreObjetivo(), goalKind: objectiveKind,
+        ctx.save(); ctx.scale(U, U); ctx.globalAlpha = hudEntra; if (!perdidaUI) hud.drawHUD({ best, gameMode, curLevel, enPista: S.state === 'takeoff',   /* (6/12: en la pista no se dibuja el RASANTE PERFECTO del avion) */ pilotoAvion: pilotoAvion(), avionNombre: apodoAvion(PLANES[selPlane]), avionKey: (PLANES[selPlane] || {}).key,   /* (29/11: los litros del reloj de nafta) */ aros: run.puntosVientos && !enCabina() ? { score: run.score || 0, destreza: arosOn(), km: Math.max(0, run.dist) / 1000, ...arosSys.estado() } : null, sinCinta: enCabina() || !!chillDef() || (!!libro && !!libro.tut && !(curMission() && curMission().etapa === 1) && !(dlgPausa && lecFoco && lecFoco.foco.includes('ruta')) && !blancoSys.asomado())   /* (5/12, el autor: "la barra de ruta deberia estar fija siempre en toda la primer etapa del tutorial, porque te la explica") */, objectiveDist, objectiveShip: nombreObjetivo(), goalKind: objectiveKind,
         // (y cuanto barrio el ESCANEO desde que entro el radar, 0..1: el altimetro levanta su franja verde con la barra)
         radarScan: radarScanT >= 0 ? Math.min(1, (run.t - radarScanT) / world.ESC_BARRE) : 1,
         radarAlt: fases.techoRadar(RADAR_ALT), sinRadar: cfg.radar === 'off' || islas.sinRadar() || fases.sinRadarArriba(RADAR_ALT), altFija: islas.altFija(), brujula: islas.brujula(), brujulaPasillo: brujulaPasillo(), temp: sinTermometro() ? null : islas.temperatura() || frio.estado() || (islas.enPasillo() ? null : { c: frio.tempPasillo(cfg, plane.y), hielo: 0, canon: 0 }),   // (21/11: en la pista tambien, "debe estar siempre")

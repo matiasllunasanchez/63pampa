@@ -548,3 +548,30 @@ test('chafitas: el filo de las tiras no lee el lienzo y se hornea una vez por di
   assert.ok(filosHorneados() - h0 <= 16, `horneo ${filosHorneados() - h0} filos para un solo cuadro de hoja`);
   assert.equal(ctx.globalCompositeOperation, 'source-over', 'dejo el contexto en lighter');
 });
+
+// ─── DE DESTREZA A POR LA PATRIA ────────────────────────────────────────────────────────────────────────────────
+// (6/12, el autor: "acabo de salir de destreza, entrar a POR LA PATRIA y aparecio el coso de racha rompiendose"): POR LA
+// PATRIA no carga mision y `curLevel` quedaba en VIENTOS — arrancaba con aros, puntos de VIENTOS, el panel y la racha
+test('DESTREZA y despues POR LA PATRIA: sin aros, sin panel, sin cartel de la racha ni sus pedazos, sin popups viejos', async () => {
+  const { run } = await import('../src/core/run.js');
+  const { popups } = await import('../src/core/world.js');
+  w.__trailerInmortal = true;
+  try {
+    cfg.start = ARRANQUE; w.__rapido('destreza_ambas');
+    assert.notEqual(despegarJugable(), -1, 'DESTREZA: nunca llego a volar');
+  } finally { w.__trailerInmortal = false; }
+  assert.equal(JSON.parse(w.__aros()).on, true, 'DESTREZA sin aros');
+  // lo que deja una racha que se rompio: el cartel afuera y sus pedazos cayendo, y un popup en el aire
+  const R = hud.rachaUI();
+  R.pos = 1; R.n = 4; R.raja = 0.2; R.pedazos.push({ poli: [[0, 0], [1, 0], [1, 1]], c: {}, x0: 0, y0: 0, ox: 0, oy: 0, x: 0, y: 0, vx: 0, vy: 0, rot: 0, vr: 0, t: 0 });
+  popups.push({ x: 300, y: 100, txt: 'VIEJO', c: '#fff', life: 9, vy: 0 });
+  // a POR LA PATRIA como el jugador: JUEGO RAPIDO, POR LA PATRIA, el selector y ENTER
+  w.__pantalla('quickmenu'); w.__rapido('survival');
+  assert.notEqual(hasta(() => estado() === 'takeoff', 600, () => pulsar('Enter')), -1, 'POR LA PATRIA: nunca llego a la cabecera');
+  assert.equal(JSON.parse(w.__aros()).on, false, 'POR LA PATRIA arranco con los aros de DESTREZA');
+  assert.equal(!!run.puntosVientos, false, 'POR LA PATRIA arranco con los puntos de VIENTOS');
+  assert.equal(R.pos, 0, 'el cartel de la racha paso a POR LA PATRIA');
+  assert.equal(R.raja, -1, 'la racha rota paso a POR LA PATRIA');
+  assert.equal(R.pedazos.length, 0, 'los pedazos de la racha pasaron a POR LA PATRIA');
+  assert.ok(!popups.some(p => p.txt === 'VIEJO'), 'un popup de DESTREZA paso a POR LA PATRIA');
+});

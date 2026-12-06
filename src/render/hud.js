@@ -388,8 +388,8 @@ function drawPanelAros(a) {
 
 /** LA RACHA, COMO EN UN JUEGO DE PELEA (5/12, el autor: "LA RACHA no me gusta que este FIJA, debe salir desde afuera como
  *  un juego comun como el Guitar Hero o… un juego de pelea, sale de un costado y se va"). Cada aro cobrado la hace ENTRAR
- *  desde el borde izquierdo (con un rebote), golpear con el "xN" y quedarse RACHA_SOSTEN s; si no llega otro, SALE por
- *  donde vino. Verde los primeros AROS.VERDES, oro desde el multiplicador (x6, x7…).
+ *  desde el borde izquierdo (con un rebote) y golpear con el "xN"; desde x2 QUEDA mientras la racha viva (el x1 se queda
+ *  RACHA_SOSTEN s y sale por donde vino). Verde los primeros AROS.VERDES, oro desde el multiplicador (x6, x7…).
  *  AL ERRAR (o morir) SE ROMPE (6/12, el autor: "cuando FALLA debe ser mas claro que falla, como que quiza aparece y se
  *  rompe y se cae"): el cartel con el numero que se tenia entra (o ya esta) en ROJO, tiembla y se raja desde el numero
  *  durante RACHA_RAJA s; despues ESTALLA en pedazos que saltan, giran, caen con gravedad y se apagan. */
@@ -434,6 +434,10 @@ function grietasRacha(c) {
   }
   return { cx: 6 + c.tw / 2 + (Math.random() - 0.5) * 4, cy: 17 + (Math.random() - 0.5) * 4, rayos };
 }
+/** El estado del cartel (la regresion: que no pase de una corrida a otra). */
+export const rachaUI = () => RACHA_UI;
+/** Una corrida nueva: sin cartel ni pedazos de la anterior (game.js reset). */
+export function resetRacha() { Object.assign(RACHA_UI, { n: 0, pulso: 0, t: 0, pos: 0, queda: 0, perdida: 0, raja: -1, grietas: null }); RACHA_UI.pedazos.length = 0; }
 function drawRachaAros(a) {
   const R = RACHA_UI, now = performance.now() / 1000, dt = Math.min(0.1, Math.max(0, now - (R.t || now))); R.t = now;
   const racha = a.racha || 0;
@@ -459,7 +463,9 @@ function drawRachaAros(a) {
   // SE RAJA: entra (o sigue) en rojo y tiembla; al cumplir RACHA_RAJA, estalla
   const roto = R.raja >= 0;
   if (roto) R.raja += dt;
-  const entra = roto || R.queda > 0;
+  // (6/12, el autor: "la racha quiza esta bueno que quede mientras este activa para recordarlo"): desde x2 no se va — solo
+  // se rompe al errar; el x1 entra, golpea y sale
+  const entra = roto || R.queda > 0 || racha >= 2;
   R.queda = Math.max(0, R.queda - dt);
   R.pos = entra ? Math.min(1, R.pos + dt * (roto ? 7 : 5)) : Math.max(0, R.pos - dt * 3.2);
   if (R.pos <= 0) return;
@@ -4375,7 +4381,9 @@ export function drawHUD(h) {
   // El puntaje sigue multiplicando en flight.js (`run.multShow`): lo que se fue es el numero.
   // SALE DONDE PERFECTO CARGA (PERF_ALT), y no donde paga el x10: desde que los dos techos se
   // separaron, `run.mult === 10` dejaba a la franja de 4,5 a 6 cargando en secreto.
-  if (cfg.poderes !== false && !run.exoPil && (run.aguante || plane.y <= PERF_ALT || ras.on)) {   // (5/12: el Exocet no tiene RASANTE)   // sin poderes, ni el cartel
+  // (6/12, el autor: en la pista "aparecio RASANTE PERFECTO… y queda congelado": quieto en el suelo esta debajo de
+  // PERF_ALT, pero ahi no se carga nada) — `h.enPista`, la carrera del despegue
+  if (cfg.poderes !== false && !run.exoPil && !h.enPista && (run.aguante || plane.y <= PERF_ALT || ras.on)) {   // (5/12: el Exocet no tiene RASANTE)   // sin poderes, ni el cartel
     // proj() devuelve coordenadas de MUNDO (grilla 480x270) y el HUD razona en la de DISEÑO
     // (320x180): hay que dividir por U. Es el unico punto del HUD anclado al mundo.
     const pw = proj(plane.x, plane.y, PZ);
