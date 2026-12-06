@@ -109,7 +109,7 @@ export const STRINGS = {
     esc_rol: '¡Despejale el camino al Exocet! Bajá todo lo que se le cruce.',
     esc_rol_t: 'DESPEJÁ EL CAMINO PARA EL EXOCET', esc_rol_s: 'BAJÁ TODO LO QUE SE LE CRUCE',
     esc_libre: 'LIBRE', esc_amz: 'AMENAZA', esc_cebo: '¡TE SIGUE A VOS!',
-    esc_fuego: '¡EL PORTAAVIONES NOS TIRA!', esc_cae: '¡TOCARON A UNO!', esc_listo: '¡Listo, nos vamos!',
+    esc_fuego: '¡EL PORTAAVIONES NOS TIRA!', esc_cae: '¡TOCARON A UNO!', esc_listo: '¡Le dio! ¡Ahora las bombas!',   // (6/12: despues del Exocet viene la pasada — game.js escPas)
     esc_buque: '¡EL PORTAAVIONES!', esc_buque_sub: 'SUBÍ POR ENCIMA O ABRITE A LA PUNTA',
     death_buque: 'Chocaste el portaaviones',
     // LA EYECCION (PLAN_VUELTA_REAL V6): la mision se pierde igual; el piloto, depende de donde cayo
@@ -1525,7 +1525,7 @@ export const STRINGS = {
     esc_rol: 'Clear the Exocet\'s path! Shoot down anything that crosses it.',
     esc_rol_t: 'CLEAR THE PATH FOR THE EXOCET', esc_rol_s: 'SHOOT DOWN ANYTHING THAT CROSSES IT',
     esc_libre: 'CLEAR', esc_amz: 'THREAT', esc_cebo: 'IT\'S ON YOU!',
-    esc_fuego: 'THE CARRIER IS FIRING AT US!', esc_cae: 'ONE OF US IS HIT!', esc_listo: 'Done, let\'s go!',
+    esc_fuego: 'THE CARRIER IS FIRING AT US!', esc_cae: 'ONE OF US IS HIT!', esc_listo: 'It hit! Now the bombs!',
     esc_buque: 'THE CARRIER!', esc_buque_sub: 'CLIMB OVER IT OR BREAK TO THE EDGE',
     death_buque: 'You hit the carrier',
     death_eyecto_rescate: 'You ran out of fuel. You ejected near the coast and they pulled you out of the water',

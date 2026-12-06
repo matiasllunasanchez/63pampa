@@ -214,6 +214,7 @@ function armar() {
   blanco.ala = c.ala || (c.der === 'bomba' ? 'bomba' : null); blanco.alaN = c.ala === 'bomba' ? 2 : c.der === 'bomba' ? 1 : 0; blanco.centroN = c.ext === 'bomba' ? 2 : 1;   // (28/11: `der`, una bomba en un ala sola)
   // (EL HERCULES BOMBARDERO, 16/10: sus racks cuentan `buqueN` como del centro y el resto como del ala)
   if (c.bombasN) { blanco.ala = 'bomba'; blanco.alaN = c.bombasN - c.buqueN; blanco.centroN = c.buqueN; }
+  if (c.centroN) blanco.centroN = c.centroN;   // (el A-4C del 30 de mayo: tres en el centro — data/cargas.js)
   blanco.tuvoVentana = false;   // pasada nueva: la ventana de la anterior no cuenta
   blanco.perdidaT = -1;
   blanco.trabada = false;       // avion nuevo, pilon nuevo
@@ -585,7 +586,7 @@ export function step(dt) {
     // Pasaste a traves y el pasillo sigue: arranca EL ESCAPE. game.js te pone en todas las
     // estrellas y el viraje llega cuando las pierdas. El salto se sigue cobrando igual (abajo).
     // (CUMPLIDO y no HUNDIDO: una MK-17 que pego y no detono tambien cuenta — el ataque se hizo)
-    const escape = blanco.cumplido && blanco.conVuelta;
+    const escape = (blanco.cumplido || blanco.trasExocet) && blanco.conVuelta;   // (trasExocet: la escolta del A-4C, 6/12)
     // HUNDIDO = SIN NEGRO (pedido del autor, 4/10: "si le erre hace fade out, pero si no le erre que
     // no pase nada y me deje seguir"). El negro es para cuando la pasada se perdio; si le pegaste, se
     // resuelve en el acto y la vuelta arranca de corrido. Va despues del salto (abajo): `acierto`.
@@ -741,6 +742,15 @@ export function acercar(falta) { if (objetivo - run.dist > falta) objetivo = run
 /** …y LO PONE a `falta` u del avion, cerca o lejos (la escolta, mientras el buque esta detras de la bruma: su reloj es el
  *  de la escolta y no el odometro). Se llama cada cuadro con una `falta` que cambia poco: step() no salta. */
 export function ponerFalta(falta) { objetivo = run.dist + falta; }
+/** LA PASADA DESPUES DEL EXOCET (la escolta del A-4C, 6/12 — game.js escPas): el negro de siempre y, del otro lado,
+ *  OTRA PASADA (el buque como quedo, a REENCARE_M, con la carga entera). El cruce abre EL ESCAPE: el Exocet ya lo cumplio. */
+export function pasadaTrasExocet() {
+  // (la pasada es de VERDAD: la ventana, el verde y el LE DISTE como siempre — `cumplido` vuelve a cero; `trasExocet` dice
+  // que el ataque ya se hizo, asi que errar no pide otra pasada: el cruce abre el escape igual)
+  blanco.conVuelta = true; blanco.cumplido = false; blanco.trasExocet = true; blanco.lento = false; blanco.lentoPend = false;
+  blanco.preNegroT = -1; blanco.negroT = 0; blanco.pendiente = 'reencare';
+  blanco.altPiso = Math.max(plane.y, 6 + blanco.base - AGUA);
+}
 
 /** OTRA PASADA, armada detras del negro: el buque vuelve al horizonte con su daño encima. */
 function otraPasada() {

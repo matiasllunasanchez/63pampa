@@ -25,6 +25,10 @@ export const CARGAS = [
   // ambas, o las 3"): la de estribor, en su capa propia (`der`). Y con la del centro, dos.
   { id: 'bomba_ala',     ala: null,     centro: null,     der: 'bomba', es: '1 BOMBA EN EL ALA', en: '1 WING BOMB' },
   { id: 'bomba_ala_centro', ala: null,  centro: 'bomba',  der: 'bomba', es: '2 BOMBAS: ALA Y CENTRO', en: '2 BOMBS: WING + CENTER' },
+  // EL A-4C DEL 30 DE MAYO (6/12, la escolta de EL INVINCIBLE: «2 tanques y 3 bombas de 250 kg», el PDF del autor y
+  // docs/historia/ARMAMENTO_1982.md): los tanques en el ala y TRES bombas en el centro (`centroN`), las tres del buque
+  // (salen solo con el buque a tiro, como la del centro de siempre). Se dibuja con la capa de la bomba del centro.
+  { id: 'a4c_invincible', ala: 'tanque', centro: 'bomba', centroN: 3, avion: 'a4c', es: '3 BOMBAS + 2 TANQUES', en: '3 BOMBS + 2 TANKS' },
   // LA «CONFIGURACION INDIA» DEL DAGGER (12/10, el autor: "llevaban 3 tanques y bombas en un mismo
   // espacio"): los tanques en el ala interna y en la panza, y las dos bombas de 250 kg en el ala MEDIA,
   // al lado de los tanques, cada una en su soporte. Es el TERCER punto (`ext`, el par del ala media),
@@ -108,7 +112,7 @@ export function capasDe(id) {
 }
 
 /** Cuantas bombas lleva la carga `id`: el par de ala cuenta dos. */
-export const bombasDe = id => { const c = cargaDe(id); if (c.bombasN) return c.bombasN; return (c.ala === 'bomba' ? 2 : 0) + (c.der === 'bomba' ? 1 : 0) + (c.ext === 'bomba' ? 2 : 0) + (c.centro === 'bomba' ? 1 : 0); };
+export const bombasDe = id => { const c = cargaDe(id); if (c.bombasN) return c.bombasN; return (c.ala === 'bomba' ? 2 : 0) + (c.der === 'bomba' ? 1 : 0) + (c.ext === 'bomba' ? 2 : 0) + (c.centro === 'bomba' ? (c.centroN || 1) : 0); };
 /** Cuantos tanques lleva la carga `id`. */
 export const tanquesDe = id => { const c = cargaDe(id); return (c.ala === 'tanque' ? 2 : 0) + (c.babor === 'tanque' ? 1 : 0) + (c.centro === 'tanque' ? 1 : 0); };
 

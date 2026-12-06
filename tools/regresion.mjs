@@ -545,40 +545,47 @@ test('Exocet de la escolta (A-4C, r5): vuela por encima de las crestas, nunca ad
     assert.ok(margen >= 1, `el Exocet se metio en el agua (margen ${margen.toFixed(2)} m sobre la cresta)`);
   } finally { w.__trailerInmortal = false; w.__escSin(0); }
 });
-// (5/12, el autor, el final de la escolta del A-4C: "cuando el exocet llega el juego se rompe. El barco se ve horrible, el
-// exocet explota en cualquier lado, mi avion choca como si fuese de papel contra el barco, luego desaparecio el barco,
-// aparecio un misil que nada que ver"): el portaaviones horneado de la suelta esta en el mar desde que empieza la escolta;
-// el misil pega EN EL CASCO, el buque sigue ahi, el A-4C (volando bajo, sin tocar nada) pasa por encima sin chocar, no
-// queda ningun misil en el aire y la mision cierra con el recuento
-test('escolta (A-4C, r5): el final — el Exocet pega en el casco, el buque queda, el avion lo pasa por encima y cierra', () => {
+// (5/12, el autor: "cuando el exocet llega el juego se rompe…") + (6/12, el autor: "permitir lanzar bomba de pasada además de
+// ver explotar el Exocet y el escape común de siempre"): el Exocet pega en el casco y se lo ve estallar —el buque queda,
+// nada te tira, no se pierde ningun avion—; despues la pasada de siempre con las 3 bombas del A-4C (la suelta de blanco.js,
+// el buque ardiendo adelante) y al cruzarlo EL ESCAPE, el viraje y el recuento
+test('escolta (A-4C, r5): el Exocet pega en el casco, despues la pasada con 3 bombas y el escape hasta el recuento', () => {
   w.__libroVolar('r5', 1);
   assert.notEqual(hasta(() => estado() === 'play', 600), -1, 'r5 con el A-4C no arranco');
   const d0 = JSON.parse(w.__escoltaDbg());
+  const esc = () => JSON.parse(w.__escoltaDbg());
   w.__escSin(1);
   try {
     w.__dist(Math.round(d0.obj * 0.62) - 200);
-    assert.notEqual(hasta(() => { w.__alt(6); return JSON.parse(w.__escoltaDbg()).tramo === 'escolta'; }, 3000), -1, 'no empezo la escolta');
-    const e0 = JSON.parse(w.__escoltaDbg());
-    assert.ok(e0.bl && exo().on && exo().bz > 3000, `el portaaviones horneado no esta adelante (${JSON.stringify(exo())})`);
-    let pego = null, despues = 0, sinBuque = 0, misiles = 0, yCruce = null, st = 'play', vidasFin = -1;
-    const n = hasta(() => {
-      const x = exo(), d = JSON.parse(w.__escoltaDbg());
-      st = d.st;
-      if (!pego) { calma(); w.__alt(6); }   // (bajo, a la altura de la cubierta: sin el final se lo comeria)
-      if (d.fin && d.fin.pego && !pego) pego = { bz: x.bz, vidas: d.lives };
-      vidasFin = d.lives;   // (no `res`: puede venir de la prueba anterior)
-      if (pego) { despues++; if (!x.on) sinBuque++; misiles = Math.max(misiles, missiles.filter(m => !m.done).length); if (yCruce === null && x.bz < 0) yCruce = x.y; }
-      return st !== 'play';
-    }, 60 * 80);
-    assert.notEqual(n, -1, 'la escolta no termino');
-    assert.ok(pego, `el Exocet no pego en el casco (${JSON.stringify(exo())})`);
+    assert.notEqual(hasta(() => { w.__alt(6); return esc().tramo === 'escolta'; }, 3000), -1, 'no empezo la escolta');
+    assert.ok(esc().bl && exo().on && exo().bz > 3000, `el portaaviones horneado no esta adelante (${JSON.stringify(exo())})`);
+    // 1) EL IMPACTO, y se lo mira
+    let pego = null;
+    assert.notEqual(hasta(() => { const d = esc(); if (d.fin && d.fin.pego) { pego = { bz: exo().bz, vidas: d.lives }; return true; } calma(); w.__alt(6); return d.st !== 'play'; }, 60 * 80), -1, 'la escolta no termino');
+    assert.ok(pego, `el Exocet no pego en el casco (${JSON.stringify(exo())}, ${JSON.stringify(esc())})`);
     assert.ok(pego.bz > 60, `pego encima del avion (bz ${pego.bz})`);
+    let sinBuque = 0, misiles = 0, mirando = 0;
+    assert.notEqual(hasta(() => { const d = esc(); if (!exo().on) sinBuque++; misiles = Math.max(misiles, missiles.filter(m => !m.done).length);
+      if (d.fin && !d.fin.pasada) mirando++; return d.pas || d.st !== 'play'; }, 60 * 10), -1, 'no arranco la pasada de las bombas');
     assert.equal(sinBuque, 0, 'el portaaviones desaparecio despues del impacto');
     assert.equal(misiles, 0, `quedo un misil en el aire despues del impacto (${misiles})`);
-    assert.ok(yCruce !== null && yCruce > 20, `no paso por encima del casco (y ${yCruce}, n ${n}, st ${st}, pego ${JSON.stringify(pego)}, despues ${despues}, ${JSON.stringify(exo())})`);
-    assert.equal(vidasFin, pego.vidas, `se perdio un avion despues del impacto (${pego.vidas} → ${vidasFin})`);
-    assert.equal(st, 'results', `la mision no cerro con el recuento (${st})`);
-  } finally { w.__escSin(0); }
+    assert.ok(mirando > 60, `no se vio el estallido antes de la pasada (${mirando} cuadros)`);
+    assert.equal(esc().lives, pego.vidas, 'se perdio un avion despues del impacto');
+    // 2) LA PASADA: el buque adelante, ardiendo, y las tres bombas del A-4C
+    const p0 = esc();
+    assert.equal(p0.msl, 3, `el A-4C no tiene sus 3 bombas para la pasada (${p0.msl})`);
+    assert.ok(exo().on && exo().bz > 1000, `el buque no esta adelante para la pasada (${exo().bz})`);
+    w.__trailerInmortal = true;   // (la artilleria del buque tira de verdad: aca se mira el camino, no la punteria)
+    let soltadas = 0;
+    assert.notEqual(hasta(() => { const x = exo(), su = JSON.parse(w.__suelta());
+      if (x.bz > 150) { w.__alt(12); if (su.listo && su.msl > 0) { w.__bomba(); } } else w.__alt(45);
+      soltadas = 3 - su.msl; return esc().esc || estado() !== 'play'; }, 60 * 40), -1, 'el cruce no abrio el escape');
+    assert.ok(esc().esc, `al cruzarlo no arranco el escape (${estado()}, ${JSON.stringify(esc())})`);
+    assert.ok(soltadas >= 1, 'no salio ninguna bomba en la pasada');
+    // 3) EL ESCAPE de siempre: perdidas las estrellas, el viraje y el recuento (el video del viraje se saltea con una tecla:
+    // en Node no termina solo)
+    assert.notEqual(hasta(() => { if (estado() === 'play') { w.__estset(0); w.__alt(6); } else if (estado() === 'viraje') pulsar('Enter'); return estado() === 'results'; }, 60 * 30), -1, `el escape no cerro con el recuento (${estado()})`);
+  } finally { w.__escSin(0); w.__trailerInmortal = false; }
 });
 
 // ─── LAS ALARMAS DEL RADAR NO SE AMONTONAN ──────────────────────────────────────────────────────────────────────────────

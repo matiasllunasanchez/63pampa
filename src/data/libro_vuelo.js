@@ -484,11 +484,11 @@ const r5 = {
       // (23/11: los que despegan con el, en las filas de atras — render/squad.js `extras`)
       despeganCon: [{ plane: 'a4c', n: 4 }] },
     // (6/12: el A-4C con su propia hoja — data/planes.js)
-    { chapa: 'ZONDA 1', plane: 'a4c', carga: 'tanques', cargaTxt: '2 TANQUES',
+    { chapa: 'ZONDA 1', plane: 'a4c', carga: 'a4c_invincible', cargaTxt: '3 BOMBAS + 2 TANQUES',
       rol: 'escolta', squad: 4, chapas: ['ZONDA 1', 'ZONDA 2', 'ZONDA 3', 'ZONDA 4'],
-      fila: { es: 'ZONDA · A-4C SKYHAWK', en: 'ZONDA · A-4C SKYHAWK' }, filaSub: { es: '2 TANQUES', en: '2 TANKS' },
+      fila: { es: 'ZONDA · A-4C SKYHAWK', en: 'ZONDA · A-4C SKYHAWK' }, filaSub: { es: '3 BOMBAS + 2 TANQUES', en: '3 BOMBS + 2 TANKS' },
       // (5/12, el rol de la escolta como lo dicen la radio y el cartel — strings esc_rol*: despejar y ser la carnada)
-      mision: { es: 'Despejar el camino del Exocet: bajar lo que se le cruce y ser la carnada', en: "Clear the Exocet's path: shoot down what crosses it and be the bait" },
+      mision: { es: 'Despejar el camino del Exocet y, después del impacto, soltar las bombas sobre el portaaviones', en: "Clear the Exocet's path and, after the impact, drop your bombs on the carrier" },
       despeganCon: [{ plane: 'supere', n: 2 }] },
   ],
   contexto: 'R5_CONTEXTO', epi: 'R5_LO_QUE_PASO',

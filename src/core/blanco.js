@@ -89,7 +89,7 @@ export function resetBlanco(on, nombre, clase, tipo, base) {
   blanco.preNegroT = -1; blanco.trabada = false;
   blanco.ala = null; blanco.alaN = 0; blanco.centroN = 0; blanco.pred = null; blanco.listo = false;
   blanco.extra = 0; blanco.enDist = false; blanco.buenaAlt = false; blanco.tuvoVentana = false; blanco.perdidaT = -1;
-  blanco.escapando = false; blanco.cumplido = false; blanco.tardeT = -1; blanco.boquetes.length = 0;
+  blanco.escapando = false; blanco.cumplido = false; blanco.trasExocet = false; blanco.tardeT = -1; blanco.boquetes.length = 0;
   blanco.sistemas.length = 0; blanco.escolta = null;
 }
 
