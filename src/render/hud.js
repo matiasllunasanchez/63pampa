@@ -401,14 +401,14 @@ const ROJO_ROTO = '#ea3a2e';
 /** El cartel entero en (x, y): la placa con la punta cortada, los filetes, RACHA y el xN. `roto`: en rojo. */
 function cartelRacha(c, x, y, pulso, temblor) {
   ctx.fillStyle = 'rgba(6,10,12,0.82)';
-  ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + c.w + 6, y); ctx.lineTo(x + c.w, y + c.h); ctx.lineTo(x, y + c.h); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = c.col; ctx.fillRect(x, y, c.w + 6 - 1, 1); ctx.fillRect(x, y + c.h - 1, c.w, 1);
+  // (6/12, el autor: "saca la palabra racha y la inclinacion"): un rectangulo derecho con el numero solo
+  ctx.fillRect(x, y, c.w, c.h);
+  ctx.fillStyle = c.col; ctx.fillRect(x, y, c.w, 1); ctx.fillRect(x, y + c.h - 1, c.w, 1);
   if (c.oro || c.roto) { ctx.save(); ctx.globalAlpha *= (c.roto ? 0.22 : 0.18 + 0.25 * pulso); ctx.fillRect(x, y + 1, c.w, c.h - 2); ctx.restore(); }
   ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-  ctx.font = F_ROT; ctx.fillStyle = c.roto ? c.col : P.dim; ctx.fillText(T('hud_racha'), x + 6, y + 8);
   const k = 1 + pulso * 0.45;
   ctx.save();
-  ctx.translate(x + 6 + c.tw / 2 + temblor, y + 19); ctx.scale(k, k);
+  ctx.translate(x + 7 + c.tw / 2 + temblor, y + c.h / 2 + 1); ctx.scale(k, k);
   ctx.font = 'bold 20px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillStyle = '#06140a'; ctx.fillText(c.xN, 1.5, 1.5);
   ctx.fillStyle = c.col; ctx.fillText(c.xN, 0, 0);
@@ -419,9 +419,7 @@ function medidaRacha(n, roto) {
   const xN = 'x' + n, oro = !roto && n > AROS.VERDES;
   ctx.font = 'bold 20px monospace';
   const tw = Math.round(ctx.measureText(xN).width);
-  ctx.font = F_ROT;
-  const lw = Math.round(ctx.measureText(T('hud_racha')).width);
-  return { xN, tw, w: Math.max(tw, lw) + 14, h: 30, oro, roto, col: roto ? ROJO_ROTO : oro ? ARO_DORADO.tubo : RADAR_VERDE.cerca };
+  return { xN, tw, w: tw + 14, h: 24, oro, roto, col: roto ? ROJO_ROTO : oro ? ARO_DORADO.tubo : RADAR_VERDE.cerca };
 }
 /** LAS GRIETAS: rayos desde el numero hasta afuera del cartel, con un quiebre cada uno; tambien son los cortes de los
  *  pedazos (cada pedazo = la cuña entre dos rayos). */
@@ -432,7 +430,7 @@ function grietasRacha(c) {
     const r1 = 5 + Math.random() * 6;
     rayos.push({ a, p1: [Math.cos(a) * r1, Math.sin(a) * r1], p2: [Math.cos(q) * 70, Math.sin(q) * 70] });
   }
-  return { cx: 6 + c.tw / 2 + (Math.random() - 0.5) * 4, cy: 17 + (Math.random() - 0.5) * 4, rayos };
+  return { cx: 7 + c.tw / 2 + (Math.random() - 0.5) * 4, cy: 12 + (Math.random() - 0.5) * 4, rayos };
 }
 /** El estado del cartel (la regresion: que no pase de una corrida a otra). */
 export const rachaUI = () => RACHA_UI;
@@ -480,7 +478,7 @@ function drawRachaAros(a) {
   if (roto) {   // las grietas crecen desde el numero
     if (!R.grietas) R.grietas = grietasRacha(c);
     const g = R.grietas, L = Math.min(1, f * 1.6);
-    ctx.beginPath(); ctx.moveTo(x + sx, y + sy); ctx.lineTo(x + sx + c.w + 6, y + sy); ctx.lineTo(x + sx + c.w, y + sy + c.h); ctx.lineTo(x + sx, y + sy + c.h); ctx.closePath(); ctx.clip();
+    ctx.beginPath(); ctx.moveTo(x + sx, y + sy); ctx.lineTo(x + sx + c.w, y + sy); ctx.lineTo(x + sx + c.w, y + sy + c.h); ctx.lineTo(x + sx, y + sy + c.h); ctx.closePath(); ctx.clip();
     ctx.strokeStyle = '#fff0e8'; ctx.lineWidth = 1; ctx.globalAlpha = 0.9;
     ctx.beginPath();
     for (const r of g.rayos) {
