@@ -816,6 +816,28 @@ test('TIRABUZON AL CIELO y BARRENA se cortan con la mano contraria: nivelan dond
   }
 });
 
+// (6/12, el autor: "deben avisarme con diálogo IN GAME cuando tengo un Sidewinder persiguiéndome, alguien de mi escuadrón,
+// quien sea (diferente al que tengo seleccionado)")
+test('Sidewinder en la cola: lo avisa un compañero vivo, nunca el que va al mando; uno por misil y con espera', async () => {
+  const { run } = await import('../src/core/run.js');
+  const { radio, callar } = await import('../src/core/radioVN.js');
+  const { alMando } = await import('../src/core/squad.js');
+  const { pilotName } = await import('../src/systems/squad.js');
+  const { caraDe } = await import('../src/core/voz.js');
+  volar('survival');
+  assert.ok(run.lives >= 2, `sin escuadron (vidas ${run.lives})`);
+  const yo = pilotName(alMando(run));
+  callar(); cuadros(30);
+  w.__cola(-8); cuadros(2);
+  assert.ok(radio.activa && radio.personaje, 'nadie aviso el Sidewinder');
+  assert.notEqual(radio.personaje, yo, 'lo aviso el que va al mando');
+  assert.ok(caraDe(radio.personaje), `${radio.personaje} habla sin cara`);
+  const dijo = radio.personaje;
+  callar(); cuadros(2);
+  w.__cola(-8); cuadros(2);
+  assert.ok(!radio.activa, `${dijo} aviso y al segundo misil, en la espera, ${radio.personaje} volvio a avisar`);
+});
+
 // ─── LAS ALARMAS DEL RADAR NO SE AMONTONAN ──────────────────────────────────────────────────────────────────────────────
 // (5/12, el autor: "las alarmas del radar en general suben muy rapido, entre la 1 y la 2 hubo 2 segundos; entre alarma y
 // alarma debe haber por lo menos 4 misiles lanzados desde lejos y esquivados")

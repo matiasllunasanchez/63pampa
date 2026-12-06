@@ -239,6 +239,7 @@ import { EST_MAX, METRALLAS, ROTA_AUTO } from './data/tuning.js';
 import { SENALES, SENAL_GLOBO_T, SENAL_ARMADA_T, SENAS_COMP } from './data/senales.js';
 import { cartel, cartelSostenido, tickCarteles, limpiarCarteles, carteles } from './core/cartel.js';
 import { CARA_DE_RADIO, decirLinea, setVozLibro } from './core/voz.js';
+import { tickAvisoAim9, resetAvisoAim9 } from './systems/avisoAim9.js';   // (6/12) un compañero avisa el Sidewinder en la cola
 import { derrota, esChoque, tipoDerribo } from './data/derrotas.js';
 import { SOBREVUELO, EYECCION_PREMIO, ISLAS_BOMBAS } from './data/islas_teatro.js';
 import { DEV, FULL, TODO } from './core/dev.js';
@@ -6016,6 +6017,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       if (!encadena) { run.fallasFlota = null; run.enBase = null; run.fallasAlerta = null; run.esquirlas = 0; run.esquirlaT = undefined; }
       // LA SAL DEL PARABRISAS es de la salida (systems/salitre.js): el blanco encadenado del CICLO la conserva
       if (!encadena) { run.sal = 0; run.salAviso = false; run.lavaK = 0; }
+      resetAvisoAim9();
       // LOS MODOS SUELTOS (16/10): mundo al azar en cada corrida, y la barra del radar SUMA ESTRELLAS
       // (la alarma) como en las misiones con fases. PERSECUCION usa la cfg cruda: se le devuelve lo
       // que el azar piso. Un blanco encadenado del CICLO conserva el arranque en vuelo (siguienteBlanco).
@@ -9406,6 +9408,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       if ((run.hielo || 0) > 0.15) albumDescubrir('frio');
       if (chancha.conectado()) albumDescubrir('chancha');
       if (run.radarSeen) albumDescubrir('radar');
+      tickAvisoAim9(dt, missiles, !!(libro && libro.tut));
       for (const m of missiles) {
         if (m.done) continue;
         if (m.tipo === 'aim9') albumDescubrir('sidewinder');

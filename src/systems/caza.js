@@ -337,8 +337,8 @@ function lanzarAim9() {
   // El duelo MUDO no avisa ni el disparo ni el quiebre: en ese hay que mirar el misil.
   if (!C.mudo) {
     m.rompe = T('caza_break', { c: miIndicativo() });
-    hablar('PUMA', T('aim9_tira', { c: miIndicativo() }));
-  }
+    m.avisoSolo = true;   // el aviso lo dice un compañero (systems/avisoAim9.js); sin escuadron, Puma como siempre
+  } else m.sinAviso = true;
   missiles.push(m);
   C.misil = m;
   // EL FOGONAZO DEL MOTOR al encenderse bajo el ala: lo primero que se ve del misil

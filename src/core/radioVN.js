@@ -50,7 +50,8 @@ const SALIDA = 0.3;                  // segundos de la caja bajando al terminar
 
 /** Parte 'CONDOR: TEXTO' en quien habla y que dice. Sin prefijo, es una acotacion. */
 export function partirHablante(raw) {
-  const m = /^([A-ZÁÉÍÓÚÑ][A-ZÁÉÍÓÚÑ' .]*?):\s*/.exec(raw || '');
+  // (6/12) con numeral al final tambien: 'HALCÓN 7: …', 'PERRO 1: …' (antes perdian el nombre y la cara)
+  const m = /^([A-ZÁÉÍÓÚÑ][A-ZÁÉÍÓÚÑ' .]*?(?: \d+)?):\s*/.exec(raw || '');
   if (!m) return { personaje: null, txt: raw || '' };
   return { personaje: m[1].trim(), txt: raw.slice(m[0].length) };
 }

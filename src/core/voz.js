@@ -39,7 +39,11 @@ export function caraDe(n) {
   const g = carasGeneral(n);
   if (g) return g.neutro;
   if (CARA_DE_RADIO[n]) return CARA_DE_RADIO[n];
-  if (!libro) return null;
+  if (!libro) {
+    // (6/12) los HALCÓN n del arcade tambien con cara: una de los pilotos generales, fija por nombre
+    if (!/^HALCÓN \d+$/.test(n)) return null;
+    return PILOTOS_GENERALES[Math.abs(hashTexto(n)) % PILOTOS_GENERALES.length].caras.neutro;
+  }
   const yo = libro.piloto(), pool = PILOTOS_GENERALES.filter(p => p.nombre !== yo);
   return pool[Math.abs(hashTexto(n)) % pool.length].caras.neutro;
 }
@@ -47,8 +51,9 @@ export function caraDe(n) {
 /** Dice una linea entera ('QUIEN: texto'). En el libro, el elenco pasa al numeral (o se calla si no hay). */
 export function decirLinea(raw) {
   // 'PATRIA 2' lleva un numero y partirHablante no lo toma por nombre: se mira a mano
-  const m = /^HALCÓN 2:\s*/.exec(raw || '');
-  let { personaje, txt } = m ? { personaje: 'HALCÓN 2', txt: raw.slice(m[0].length) } : partirHablante(raw);
+  // (6/12: cualquier HALCÓN n, no solo el 2 — el aviso del Sidewinder lo dice un compañero al azar)
+  const m = /^(HALCÓN \d+):\s*/.exec(raw || '');
+  let { personaje, txt } = m ? { personaje: m[1], txt: raw.slice(m[0].length) } : partirHablante(raw);
   if (libro && personaje && DEL_ELENCO.has(personaje)) {
     const quien = libro.numeral();
     if (!quien) return false;
