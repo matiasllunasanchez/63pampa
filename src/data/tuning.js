@@ -335,6 +335,9 @@ export const DESPEGUE = { SPD0: 6, SPD_MAX: 78, GAS_SUBE: 0.9, GAS_BAJA: 1.4, AC
   GAS_MIN: 0.85, TREPA: 6, CAE: 5, CONTROL: 8, MARGEN: 25 };
 
 // DONDE APUNTA EL ARENA VIEJO, en pantalla. Ya NO es una medida del asset de cabina: desde que la
+// EL DESPEGUE AUTOMATICO (game.js, estado 'takeoff' sin carrera): rota a ROTA_AUTO s del arranque (6/12, el autor: "que sea
+// 1/3 de lo que esta hoy"). Era 1,35 s (~38 u de pista); a 0,69 s son ~13 u. La carrera jugable es DESPEGUE (arriba)
+export const ROTA_AUTO = 0.69;
 // cabina se acomoda sola (V_VISOR / MIRA_PLENA en legacy/momentum_render.js) esto es la mira del modo y
 // el PNG la sigue, igual que en el arena y en la PASADA. Por eso vale el centro y no un numero
 // tuneado contra un dibujo.

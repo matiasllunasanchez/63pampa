@@ -235,7 +235,7 @@ import * as naftaSys from './systems/nafta.js';
 import * as estrellas from './systems/estrellas.js';
 import * as chapitasSys from './systems/chapitas.js';
 import { piso as pisoEstrella } from './core/estrellas.js';
-import { EST_MAX, METRALLAS } from './data/tuning.js';
+import { EST_MAX, METRALLAS, ROTA_AUTO } from './data/tuning.js';
 import { SENALES, SENAL_GLOBO_T, SENAL_ARMADA_T, SENAS_COMP } from './data/senales.js';
 import { cartel, cartelSostenido, tickCarteles, limpiarCarteles, carteles } from './core/cartel.js';
 import { CARA_DE_RADIO, decirLinea, setVozLibro } from './core/voz.js';
@@ -8481,7 +8481,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
         run.dist += run.spd * dt;
         // ACANTILADO: no hay rotacion ni ascenso — el avion ya esta arriba y lo que sigue es el
         // vacio. Sin acantilado, la carrera termina en el clasico tirar de la palanca.
-        if (!cfg.cliff && toT > 1.35 && toT <= 3 && plane.y < 12) plane.y += 7.2 * dt;   // rotación y ascenso (el piloto automatico, despues)
+        if (!cfg.cliff && toT > ROTA_AUTO && toT <= 3 && plane.y < 12) plane.y += 7.2 * dt;   // rotación y ascenso (el piloto automatico, despues)
         // TREN ARRIBA apenas despega. La señal es haber dejado el piso; con ACANTILADO no hay
         // rotacion (el avion ya esta en alto y lo que sigue es el vacio), asi que ahi manda el
         // reloj: se recoge al pasar el borde.
@@ -8489,7 +8489,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
         // EL TIRON TAMBIEN EN EL DESPEGUE DE SIEMPRE (5/12, el autor: "no es solo tutorial, esta en todos los lugares donde
         // despego"): en la pista, el stick arriba (↑ / W) levanta la trompa como en la carrera jugable (core/despegue.js
         // cabeceoCarrera), y la rotacion del piloto automatico tambien se ve trompa arriba; despues, el piloto la nivela
-        { const rota = !cfg.cliff && toT > 1.35 && toT <= 3 && plane.y < 12;
+        { const rota = !cfg.cliff && toT > ROTA_AUTO && toT <= 3 && plane.y < 12;
           const enPista = !cfg.cliff && plane.y < 2.5 && toT <= 3;
           const pObj = rota ? 0.55 : enPista && inp.u ? cabeceoCarrera({ aire: false, spd: run.spd }, true) : 0;
           plane.pitch += (pObj - plane.pitch) * Math.min(1, dt * 7); }
