@@ -1,0 +1,92 @@
+[
+ {
+  "in": "assets/source/retratos/pixel/radio2/turco_radio_base.png",
+  "out": "assets/source/retratos/pixel/radio2/turco_radio_sonrisa.png",
+  "prompt": "keep everything identical: the exact same old man, same face, same big hooked nose, same thick white mustache and short white beard, same skin tone (not darker), same khaki cap with goggles, same headphones over the cap, same handheld walkie-talkie radio in his hand with a short antenna and no cable, same blue-grey overalls and towel on the shoulder, same framing, same pose and same pixel art style; change ONLY his facial expression to a big warm open smile, eyes crinkled, talking into the radio"
+ },
+ {
+  "in": "assets/source/retratos/pixel/radio2/turco_radio_base.png",
+  "out": "assets/source/retratos/pixel/radio2/turco_radio_risa.png",
+  "prompt": "keep everything identical: the exact same old man, same face, same big hooked nose, same thick white mustache and short white beard, same skin tone (not darker), same khaki cap with goggles, same headphones over the cap, same handheld walkie-talkie radio in his hand with a short antenna and no cable, same blue-grey overalls and towel on the shoulder, same framing, same pose and same pixel art style; change ONLY his facial expression to laughing out loud, mouth wide open, eyes shut with laughter"
+ },
+ {
+  "in": "assets/source/retratos/pixel/radio2/turco_radio_base.png",
+  "out": "assets/source/retratos/pixel/radio2/turco_radio_aprueba.png",
+  "prompt": "keep everything identical: the exact same old man, same face, same big hooked nose, same thick white mustache and short white beard, same skin tone (not darker), same khaki cap with goggles, same headphones over the cap, same handheld walkie-talkie radio in his hand with a short antenna and no cable, same blue-grey overalls and towel on the shoulder, same framing, same pose and same pixel art style; change ONLY his facial expression to approving: a small satisfied smile under the mustache, one eyebrow slightly up, a proud teacher look"
+ },
+ {
+  "in": "assets/source/retratos/pixel/radio2/turco_radio_base.png",
+  "out": "assets/source/retratos/pixel/radio2/turco_radio_escucha.png",
+  "prompt": "keep everything identical: the exact same old man, same face, same big hooked nose, same thick white mustache and short white beard, same skin tone (not darker), same khaki cap with goggles, same headphones over the cap, same handheld walkie-talkie radio in his hand with a short antenna and no cable, same blue-grey overalls and towel on the shoulder, same framing, same pose and same pixel art style; change ONLY his facial expression to calm and attentive, explaining patiently, mouth slightly open as if speaking, eyebrows relaxed"
+ },
+ {
+  "in": "assets/source/retratos/pixel/radio2/turco_radio_base.png",
+  "out": "assets/source/retratos/pixel/radio2/turco_radio_desconfiado.png",
+  "prompt": "keep everything identical: the exact same old man, same face, same big hooked nose, same thick white mustache and short white beard, same skin tone (not darker), same khaki cap with goggles, same headphones over the cap, same handheld walkie-talkie radio in his hand with a short antenna and no cable, same blue-grey overalls and towel on the shoulder, same framing, same pose and same pixel art style; change ONLY his facial expression to wary warning: eyes narrowed and suspicious, one bushy eyebrow raised, mouth tight, as if saying careful"
+ },
+ {
+  "in": "assets/source/retratos/pixel/radio2/turco_radio_base.png",
+  "out": "assets/source/retratos/pixel/radio2/turco_radio_ceno.png",
+  "prompt": "keep everything identical: the exact same old man, same face, same big hooked nose, same thick white mustache and short white beard, same skin tone (not darker), same khaki cap with goggles, same headphones over the cap, same handheld walkie-talkie radio in his hand with a short antenna and no cable, same blue-grey overalls and towel on the shoulder, same framing, same pose and same pixel art style; change ONLY his facial expression to grumpy frown like a grumpy uncle, eyebrows pulled down, mouth closed and tight, not shouting"
+ },
+ {
+  "in": "assets/source/retratos/pixel/radio2/turco_radio_base.png",
+  "out": "assets/source/retratos/pixel/radio2/turco_radio_grito.png",
+  "prompt": "keep everything identical: the exact same old man, same face, same big hooked nose, same thick white mustache and short white beard, same skin tone (not darker), same khaki cap with goggles, same headphones over the cap, same handheld walkie-talkie radio in his hand with a short antenna and no cable, same blue-grey overalls and towel on the shoulder, same framing, same pose and same pixel art style; change ONLY his facial expression to shouting into the radio, mouth wide open, eyebrows down, human and comic, not scary"
+ },
+ {
+  "in": "assets/source/retratos/pixel/radio2/turco_radio_base.png",
+  "out": "assets/source/retratos/pixel/radio2/turco_radio_preocupado.png",
+  "prompt": "keep everything identical: the exact same old man, same face, same big hooked nose, same thick white mustache and short white beard, same skin tone (not darker), same khaki cap with goggles, same headphones over the cap, same handheld walkie-talkie radio in his hand with a short antenna and no cable, same blue-grey overalls and towel on the shoulder, same framing, same pose and same pixel art style; change ONLY his facial expression to worried: eyebrows raised and drawn together, tight uneasy mouth"
+ },
+ {
+  "in": "assets/source/retratos/pixel/radio/pichon_radio_base.png",
+  "out": "assets/source/retratos/pixel/radio2/pichon_radio_explicando.png",
+  "prompt": "keep everything identical: the exact same young man, same face, same freckles, same messy black hair, same skin tone (not darker), same headset with boom microphone, same olive flight suit and harness, same framing and same pixel art style; change ONLY his facial expression to explaining something: eyebrows slightly raised, mouth open mid-sentence, eager and helpful look"
+ },
+ {
+  "in": "assets/source/retratos/pixel/radio/pichon_radio_base.png",
+  "out": "assets/source/retratos/pixel/radio2/pichon_radio_risa.png",
+  "prompt": "keep everything identical: the exact same young man, same face, same freckles, same messy black hair, same skin tone (not darker), same headset with boom microphone, same olive flight suit and harness, same framing and same pixel art style; change ONLY his facial expression to laughing happily, mouth wide open, eyes crinkled"
+ },
+ {
+  "in": "assets/source/retratos/pixel/radio/pichon_radio_base.png",
+  "out": "assets/source/retratos/pixel/radio2/pichon_radio_alerta.png",
+  "prompt": "keep everything identical: the exact same young man, same face, same freckles, same messy black hair, same skin tone (not darker), same headset with boom microphone, same olive flight suit and harness, same framing and same pixel art style; change ONLY his facial expression to urgent alert: eyes wide and sharp, eyebrows up, mouth open calling a warning"
+ },
+ {
+  "in": "assets/source/retratos/pixel/radio/pichon_radio_base.png",
+  "out": "assets/source/retratos/pixel/radio2/pichon_radio_pensativo.png",
+  "prompt": "keep everything identical: the exact same young man, same face, same freckles, same messy black hair, same skin tone (not darker), same headset with boom microphone, same olive flight suit and harness, same framing and same pixel art style; change ONLY his facial expression to thoughtful: eyes looking up and to the side, lips pressed, a pondering look"
+ },
+ {
+  "in": "assets/source/retratos/pixel/radio/pichon_radio_base.png",
+  "out": "assets/source/retratos/pixel/radio2/pichon_radio_orgullo.png",
+  "prompt": "keep everything identical: the exact same young man, same face, same freckles, same messy black hair, same skin tone (not darker), same headset with boom microphone, same olive flight suit and harness, same framing and same pixel art style; change ONLY his facial expression to proud and a bit smug: chin slightly up, confident closed-mouth smile, eyebrows raised"
+ },
+ {
+  "in": "assets/source/retratos/pixel/radio/pichon_radio_base.png",
+  "out": "assets/source/retratos/pixel/radio2/pichon_radio_corregido.png",
+  "prompt": "keep everything identical: the exact same young man, same face, same freckles, same messy black hair, same skin tone (not darker), same headset with boom microphone, same olive flight suit and harness, same framing and same pixel art style; change ONLY his facial expression to sheepish after being corrected: an embarrassed small smile, eyes looking aside, eyebrows tilted"
+ },
+ {
+  "in": "assets/source/retratos/pixel/chancha_cab/chancha_cab_base.png",
+  "out": "assets/source/retratos/pixel/chancha_cab/chancha_cab_sonrisa.png",
+  "prompt": "keep everything identical: the exact same chubby jolly man, same round face, same rosy cheeks, same fair skin (not darker, not red), same headset with boom microphone, same olive flight jacket, same green transport plane interior behind him, same framing, same pose and same pixel art style; change ONLY his facial expression to a big warm open smile, eyes crinkled with joy"
+ },
+ {
+  "in": "assets/source/retratos/pixel/chancha_cab/chancha_cab_base.png",
+  "out": "assets/source/retratos/pixel/chancha_cab/chancha_cab_preocupado.png",
+  "prompt": "keep everything identical: the exact same chubby jolly man, same round face, same rosy cheeks, same fair skin (not darker, not red), same headset with boom microphone, same olive flight jacket, same green transport plane interior behind him, same framing, same pose and same pixel art style; change ONLY his facial expression to worried: eyebrows raised and drawn together, tight uneasy mouth, human and calm"
+ },
+ {
+  "in": "assets/source/retratos/pixel/chancha_cab/chancha_cab_base.png",
+  "out": "assets/source/retratos/pixel/chancha_cab/chancha_cab_concentrado.png",
+  "prompt": "keep everything identical: the exact same chubby jolly man, same round face, same rosy cheeks, same fair skin (not darker, not red), same headset with boom microphone, same olive flight jacket, same green transport plane interior behind him, same framing, same pose and same pixel art style; change ONLY his facial expression to focused and determined: eyebrows slightly down, lips pressed, steady eyes, not angry, not red"
+ },
+ {
+  "in": "assets/source/retratos/pixel/chancha_cab/chancha_cab_base.png",
+  "out": "assets/source/retratos/pixel/chancha_cab/chancha_cab_roto.png",
+  "prompt": "keep everything identical: the exact same chubby jolly man, same round face, same rosy cheeks, same fair skin (not darker, not red), same headset with boom microphone, same olive flight jacket, same green transport plane interior behind him, same framing, same pose and same pixel art style; change ONLY his facial expression to frightened: eyes wide, eyebrows up, mouth open in alarm, not red"
+ }
+]

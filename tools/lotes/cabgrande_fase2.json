@@ -1,0 +1,42 @@
+[
+ {
+  "in": "assets/source/retratos/pixel/cab_grande/viejo_cab_base.png",
+  "out": "assets/source/retratos/pixel/cab_grande/viejo_cab_sonrisa.png",
+  "prompt": "keep everything identical: the exact same man, same face, same hair, same facial hair, same skin tone (not darker), same headset with boom microphone, same olive flight suit with the Argentine flag patch, same green transport plane interior behind him, same framing, same size, same pose and same pixel art style; change ONLY his facial expression to a big warm open smile, eyes crinkled"
+ },
+ {
+  "in": "assets/source/retratos/pixel/cab_grande/viejo_cab_base.png",
+  "out": "assets/source/retratos/pixel/cab_grande/viejo_cab_preocupado.png",
+  "prompt": "keep everything identical: the exact same man, same face, same hair, same facial hair, same skin tone (not darker), same headset with boom microphone, same olive flight suit with the Argentine flag patch, same green transport plane interior behind him, same framing, same size, same pose and same pixel art style; change ONLY his facial expression to worried: eyebrows raised and drawn together, tight uneasy mouth"
+ },
+ {
+  "in": "assets/source/retratos/pixel/cab_grande/viejo_cab_base.png",
+  "out": "assets/source/retratos/pixel/cab_grande/viejo_cab_concentrado.png",
+  "prompt": "keep everything identical: the exact same man, same face, same hair, same facial hair, same skin tone (not darker), same headset with boom microphone, same olive flight suit with the Argentine flag patch, same green transport plane interior behind him, same framing, same size, same pose and same pixel art style; change ONLY his facial expression to calmly focused: eyebrows slightly lowered, lips pressed, steady eyes, not angry"
+ },
+ {
+  "in": "assets/source/retratos/pixel/cab_grande/viejo_cab_base.png",
+  "out": "assets/source/retratos/pixel/cab_grande/viejo_cab_roto.png",
+  "prompt": "keep everything identical: the exact same man, same face, same hair, same facial hair, same skin tone (not darker), same headset with boom microphone, same olive flight suit with the Argentine flag patch, same green transport plane interior behind him, same framing, same size, same pose and same pixel art style; change ONLY his facial expression to frightened: eyes wide, eyebrows up, mouth open in alarm"
+ },
+ {
+  "in": "assets/source/retratos/pixel/cab_grande/fabrica_cab_base.png",
+  "out": "assets/source/retratos/pixel/cab_grande/fabrica_cab_sonrisa.png",
+  "prompt": "keep everything identical: the exact same man, same face, same hair, same facial hair, same skin tone (not darker), same headset with boom microphone, same olive flight suit with the Argentine flag patch, same green transport plane interior behind him, same framing, same size, same pose and same pixel art style; change ONLY his facial expression to a big warm open smile, eyes crinkled"
+ },
+ {
+  "in": "assets/source/retratos/pixel/cab_grande/fabrica_cab_base.png",
+  "out": "assets/source/retratos/pixel/cab_grande/fabrica_cab_preocupado.png",
+  "prompt": "keep everything identical: the exact same man, same face, same hair, same facial hair, same skin tone (not darker), same headset with boom microphone, same olive flight suit with the Argentine flag patch, same green transport plane interior behind him, same framing, same size, same pose and same pixel art style; change ONLY his facial expression to worried: eyebrows raised and drawn together, tight uneasy mouth"
+ },
+ {
+  "in": "assets/source/retratos/pixel/cab_grande/fabrica_cab_base.png",
+  "out": "assets/source/retratos/pixel/cab_grande/fabrica_cab_concentrado.png",
+  "prompt": "keep everything identical: the exact same man, same face, same hair, same facial hair, same skin tone (not darker), same headset with boom microphone, same olive flight suit with the Argentine flag patch, same green transport plane interior behind him, same framing, same size, same pose and same pixel art style; change ONLY his facial expression to calmly focused: eyebrows slightly lowered, lips pressed, steady eyes, not angry"
+ },
+ {
+  "in": "assets/source/retratos/pixel/cab_grande/fabrica_cab_base.png",
+  "out": "assets/source/retratos/pixel/cab_grande/fabrica_cab_roto.png",
+  "prompt": "keep everything identical: the exact same man, same face, same hair, same facial hair, same skin tone (not darker), same headset with boom microphone, same olive flight suit with the Argentine flag patch, same green transport plane interior behind him, same framing, same size, same pose and same pixel art style; change ONLY his facial expression to frightened: eyes wide, eyebrows up, mouth open in alarm"
+ }
+]

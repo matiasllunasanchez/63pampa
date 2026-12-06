@@ -9,28 +9,57 @@
 //
 // POR AHORA TODOS SON EL CRIOLLO (autor, 11/11: "todos los de por la patria o ciclo de muerte tienen que
 // ser el criollo") menos el Hercules, que es la Chancha. Cuando un avion tenga su piloto, se cambia su fila.
-const CRIOLLO = { nombre: 'EL CRIOLLO', caras: { neutro: 'av_a4b_neutro', sonrisa: 'av_a4b_sonrisa', preocupado: 'av_a4b_preocupado', ceno: 'av_a4b_ceno', roto: 'av_a4b_miedo' } };
+// (6/12, el autor: "mejor 2 pilotos, Tero y Chancha"): en los modos sueltos vuela TERO con el casco puesto
+// (retratos pixel de la cabina, tools/retratos_pixel_instalar.py) en vez del Criollo. La constante conserva
+// el nombre para no tocar la tabla; el Criollo viejo queda en av_a4b_*.
+const CRIOLLO = { nombre: 'TERO', caras: { neutro: 'tero_casco_neutro', sonrisa: 'tero_casco_sonrisa', preocupado: 'tero_casco_preocupado', ceno: 'tero_casco_ceno', roto: 'tero_casco_roto' } };
+// LA CHANCHA (6/12) vuela SOLO el Hercules ("la Chancha queda solo Chancha").
+const CHANCHA = { nombre: 'LA CHANCHA', caras: { neutro: 'chancha_cab_escucha', sonrisa: 'chancha_cab_sonrisa', preocupado: 'chancha_cab_preocupado', ceno: 'chancha_cab_concentrado', roto: 'chancha_cab_roto' } };
+// LOS DE CABINA GRANDE (6/12, el autor: "hacé otros 2 pilotos con cabina grande… los otros dos para el resto, de cara
+// aleatoria", "del estilo argentino de la epoca"): transporte y multimotores que no son el Hercules. Retratos pixel en la
+// cabina verde de un avion grande (assets/source/retratos/pixel/cab_grande/). Cada CORRIDA sortea uno de los dos.
+// (6/12, despues: "estos dos aplicalos en todos de manera aleatoria excepto la Chancha": TODOS los aviones menos el
+// Hercules. Tero con casco ya no vuela en los modos sueltos; CRIOLLO queda definido por si se vuelve atras.)
+const deCab = b => ({ neutro: b + '_neutro', sonrisa: b + '_sonrisa', preocupado: b + '_preocupado', ceno: b + '_ceno', roto: b + '_roto' });
+const DE_CABINA_GRANDE = [
+  { nombre: 'EL VIEJO', caras: deCab('piloto_viejo_cab') },
+  { nombre: 'EL DE LA FÁBRICA', caras: deCab('piloto_fabrica_cab') },
+];
+let grandeElegido = DE_CABINA_GRANDE[0], tAnterior = Infinity;
+/** El piloto de cabina grande de ESTA corrida: se sortea cuando el reloj de la corrida vuelve a empezar (`t` baja). */
+function sortearGrande(t) {
+  if (!(t >= tAnterior)) grandeElegido = DE_CABINA_GRANDE[Math.floor(Math.random() * DE_CABINA_GRANDE.length)];
+  tAnterior = t;
+  return grandeElegido;
+}
+const GRANDE = 'grande';   // marca: el piloto se sortea (pilotoDelAvion)
+
+/** El piloto de un avion en los modos sueltos (o null). `t` = run.t, para sortear uno por corrida. */
+export function pilotoDelAvion(key, t) {
+  const p = PILOTOS_AVION[key];
+  return p === GRANDE ? sortearGrande(t) : p || null;
+}
 
 export const PILOTOS_AVION = {
-  sky: CRIOLLO,
-  dagger: CRIOLLO,
-  supere: CRIOLLO,
-  a4q: CRIOLLO,
-  a4c: CRIOLLO,
-  herc: { nombre: 'LA CHANCHA', caras: { neutro: 'chancha_cab_escucha', sonrisa: 'chancha_cab_sonrisa', preocupado: 'chancha_cab_preocupado', ceno: 'chancha_cab_concentrado', roto: 'chancha_cab_roto' } },
-  mirage: CRIOLLO,
-  pampa: CRIOLLO,
-  pucara: CRIOLLO,
-  mb339: CRIOLLO,
-  neptune: CRIOLLO,
-  learjet: CRIOLLO,
-  citation: CRIOLLO,
-  merlin: CRIOLLO,
-  mu2: CRIOLLO,
-  aerostar: CRIOLLO,
-  commander: CRIOLLO,
-  guarani: CRIOLLO,
+  sky: GRANDE,
+  dagger: GRANDE,
+  supere: GRANDE,
+  a4q: GRANDE,
+  a4c: GRANDE,
+  herc: CHANCHA,
+  mirage: GRANDE,
+  pampa: GRANDE,
+  pucara: GRANDE,
+  mb339: GRANDE,
+  neptune: GRANDE,
+  learjet: GRANDE,
+  citation: GRANDE,
+  merlin: GRANDE,
+  mu2: GRANDE,
+  aerostar: GRANDE,
+  commander: GRANDE,
+  guarani: GRANDE,
   // (30/11: faltaban — los helicopteros, el T-34C y el Skyvan volaban sin cara en el tablero; "todos el criollo", 11/11)
-  chinook_faa: CRIOLLO, chinook_ej: CRIOLLO, uh1h: CRIOLLO, bell212: CRIOLLO, puma_ej: CRIOLLO, puma_pna: CRIOLLO,
-  a109: CRIOLLO, t34c: CRIOLLO, skyvan: CRIOLLO,
+  chinook_faa: GRANDE, chinook_ej: GRANDE, uh1h: GRANDE, bell212: GRANDE, puma_ej: GRANDE, puma_pna: GRANDE,
+  a109: GRANDE, t34c: GRANDE, skyvan: GRANDE,
 };

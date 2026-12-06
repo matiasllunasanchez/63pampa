@@ -6,18 +6,25 @@
 // una sonrisa cuando algo se va al agua, roto cuando el avion se esta cayendo a pedazos.
 //
 // LAS CARAS YA EXISTEN: los cinco Fieles tienen neutro, ceno, preocupado, sonrisa y roto en
-// assets/portraits (108x108). Usa el set a CARA DESCUBIERTA para todos, TERO incluido: `tero_casco`
-// es el unico retrato con casco y mascara, y como no tiene gestos, alternarlo haria que el casco
-// apareciera y desapareciera con cada cambio de cara.
+// assets/portraits (108x108). Usa el set a CARA DESCUBIERTA, salvo TERO: desde el 6/12 (el autor: "usemos
+// a Tero cuando es piloto siempre que se use como piloto") vuela con el casco puesto, `tero_casco_<gesto>`
+// (los retratos pixel de la cabina, tools/retratos_pixel_instalar.py), con todos sus gestos.
 
 /** Nombre de piloto (sin tildes) → prefijo de sus retratos. Un piloto que no esta aca (los
  *  indicativos PATRIA n de los modos rapidos) no tiene cuadro: no hay cara que mostrar. */
 // PILOTO es el de las salidas reales del LIBRO DE VUELO (data/libro_vuelo.js): no se nombra a nadie
-// real, y hasta que haya un retrato propio vuela con la cara de Esteban (autor, 12/10).
-export const CARA_PILOTO = { TERO: 'tero', PUMA: 'puma', GITANO: 'gitano', VASCO: 'vasco', PICHON: 'pichon', PILOTO: 'tero', ESTEBAN: 'tero' };
+// real, y hasta que haya un retrato propio vuela con la cara de Esteban (autor, 12/10), con casco.
+export const CARA_PILOTO = { TERO: 'tero_casco', PUMA: 'puma', GITANO: 'gitano', VASCO: 'vasco', PICHON: 'pichon', PILOTO: 'tero_casco', ESTEBAN: 'tero_casco' };
 
 /** De MAS a MENOS urgente. Subir de gesto es inmediato; bajar espera `GESTO_SOSTEN`. */
 export const GESTOS = ['roto', 'preocupado', 'sonrisa', 'ceno', 'neutro'];
+
+// LAS PIRUETAS EN LA CARA (6/12, el autor: "debe haber mas gestos para TERO en modo piloto, por ejemplo cuando hace
+// piruetas"). Solo los pilotos que tienen esos retratos (GESTOS_EXTRA): durante la maniobra aguanta las G (`pirueta`),
+// al cerrarla festeja (`euforia`), y si encadena dos seguidas queda mareado (`mareado`). Urgencia de todos, de MAS a MENOS.
+export const GESTOS_EXTRA = { tero_casco: ['pirueta', 'euforia', 'mareado'] };
+export const GESTOS_ORDEN = ['roto', 'preocupado', 'pirueta', 'mareado', 'euforia', 'sonrisa', 'ceno', 'neutro'];
+export const EUFORIA_T = 2.2, MAREADO_T = 2.5, MAREO_ENTRE = 3;   // segundos (incluyen GESTO_SOSTEN: bajar desde `pirueta` espera); MAREO_ENTRE = dos piruetas mas juntas que esto
 
 // Segundos minimos antes de BAJAR a un gesto menos urgente. Sin esto, un roce de un cuadro o una
 // ola que toca el margen hacen parpadear la cara, y una cara que parpadea no es una cara: es un

@@ -13,10 +13,10 @@ export const CARA_DE_RADIO = {
   BASE: 'condor_radio',   // (26/11: la BASE del libro de vuelo — el Neptune paso la posicion — con la radio de Condor)
   'PUERTO ARGENTINO': 'condor_radio',   // (23/11: el radar de Malvinas habla como Condor, con el icono de radio)
   PUMA: 'puma_neutro', GITANO: 'gitano_neutro', VASCO: 'vasco_neutro',
-  PICHON: 'pichon_neutro', 'PICHÓN': 'pichon_neutro',
+  PICHON: 'pichon_radio_neutro', 'PICHÓN': 'pichon_radio_neutro',   // (6/12: por radio, con auriculares, como en el tutorial)
   TERO: 'tero_casco', ESTEBAN: 'tero_casco',   // en vuelo van con el casco puesto
   PILOTO: 'tero_casco',   // el del LIBRO DE VUELO: la cara de Esteban hasta tener un retrato propio
-  'EL TURCO': 'turco_neutro', TURCO: 'turco_neutro',
+  'EL TURCO': 'turco_radio_neutro', TURCO: 'turco_radio_neutro',
 };
 
 // ---------- LA RADIO DEL LIBRO DE VUELO (17/11, el autor) ----------

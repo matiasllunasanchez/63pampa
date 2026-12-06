@@ -1,0 +1,32 @@
+[
+ {
+  "in": "assets/source/retratos/pixel/radio2/turco_radio_base.png",
+  "out": "assets/source/retratos/pixel/radio3/turco_radio_ceja.png",
+  "prompt": "keep the same character, same face, same hair, same headset, same clothes, same background, same art style and colors, same skin tone. Change ONLY the facial expression to an exaggerated, readable comic cartoon expression: one eyebrow raised high in amused disbelief, eyes wide and friendly, a warm teasing grin under the mustache, grandfatherly and kind, not sly, not villainous"
+ },
+ {
+  "in": "assets/source/retratos/pixel/radio2/turco_radio_base.png",
+  "out": "assets/source/retratos/pixel/radio3/turco_radio_grito_comico.png",
+  "prompt": "keep the same character, same face, same hair, same headset, same clothes, same background, same art style and colors, same skin tone. Change ONLY the facial expression to an exaggerated, readable comic cartoon expression: cartoon shout of mock outrage, mouth wide open in a big round O, eyebrows raised high (not furrowed), eyes wide open and bulging comically, like a funny grandpa exaggerating, clearly playful, not angry"
+ },
+ {
+  "in": "assets/source/retratos/pixel/radio/pichon_radio_base.png",
+  "out": "assets/source/retratos/pixel/radio3/pichon_radio_entusiasmado.png",
+  "prompt": "keep exactly the same short black hair, same face, same headset, same clothes, same background, same art style and colors, same skin tone. Change ONLY the facial expression to an exaggerated, readable comic cartoon expression: eager and excited like a kid, big shiny eyes, wide open happy smile, eyebrows raised"
+ },
+ {
+  "in": "assets/source/retratos/pixel/casco/tero_casco_base.png",
+  "out": "assets/source/retratos/pixel/casco/tero_casco_pirueta.png",
+  "prompt": "keep the same pilot, same face, same helmet with visor and goggles, same oxygen mask position, same flight suit, same argentine flag patch, same cockpit and sky background, same art style and colors, same warm skin tone, keep him likable and cheerful. Change ONLY the facial expression to an exaggerated, readable comic cartoon expression: straining hard against strong g-force during an aerobatic maneuver, teeth clenched in a grimace-grin, cheeks pulled down, eyes squinted with determination, a drop of sweat, funny and heroic"
+ },
+ {
+  "in": "assets/source/retratos/pixel/casco/tero_casco_base.png",
+  "out": "assets/source/retratos/pixel/casco/tero_casco_euforia.png",
+  "prompt": "keep the same pilot, same face, same helmet with visor and goggles, same oxygen mask position, same flight suit, same argentine flag patch, same cockpit and sky background, same art style and colors, same warm skin tone, keep him likable and cheerful. Change ONLY the facial expression to an exaggerated, readable comic cartoon expression: euphoric whoop of joy after a stunt, mouth wide open shouting yeehaw, eyes squeezed in delight, big happy grin"
+ },
+ {
+  "in": "assets/source/retratos/pixel/casco/tero_casco_base.png",
+  "out": "assets/source/retratos/pixel/casco/tero_casco_mareado.png",
+  "prompt": "keep the same pilot, same face, same helmet with visor and goggles, same oxygen mask position, same flight suit, same argentine flag patch, same cockpit and sky background, same art style and colors, same warm skin tone, keep him likable and cheerful. Change ONLY the facial expression to an exaggerated, readable comic cartoon expression: comically dizzy after spinning, eyes as cartoon spirals, wobbly goofy smile, head slightly tilted"
+ }
+]

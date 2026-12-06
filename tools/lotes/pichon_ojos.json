@@ -1,0 +1,42 @@
+[
+ {
+  "in": "assets/source/retratos/pixel/radio/pichon_radio_base.png",
+  "out": "assets/source/retratos/pixel/radio4/pichon_radio_curioso.png",
+  "prompt": "keep the same young man, same face shape, same short black messy hair, same freckles, same headset and microphone, same olive flight suit, same grey background, same art style and colors, same skin tone. IMPORTANT: keep his eyes exactly as in the original image: same dark brown almost black irises, same eye size and shape, no big white eyeballs, no light colored irises. Change ONLY eyebrows, eyelids, cheeks and mouth to make a clear comic cartoon expression: curious and fascinated, both eyebrows raised high, small round open mouth like saying oh"
+ },
+ {
+  "in": "assets/source/retratos/pixel/radio/pichon_radio_base.png",
+  "out": "assets/source/retratos/pixel/radio4/pichon_radio_nervioso.png",
+  "prompt": "keep the same young man, same face shape, same short black messy hair, same freckles, same headset and microphone, same olive flight suit, same grey background, same art style and colors, same skin tone. IMPORTANT: keep his eyes exactly as in the original image: same dark brown almost black irises, same eye size and shape, no big white eyeballs, no light colored irises. Change ONLY eyebrows, eyelids, cheeks and mouth to make a clear comic cartoon expression: nervous wobbly forced smile, eyebrows tilted up worried, two sweat drops on the forehead"
+ },
+ {
+  "in": "assets/source/retratos/pixel/radio/pichon_radio_base.png",
+  "out": "assets/source/retratos/pixel/radio4/pichon_radio_preocupado.png",
+  "prompt": "keep the same young man, same face shape, same short black messy hair, same freckles, same headset and microphone, same olive flight suit, same grey background, same art style and colors, same skin tone. IMPORTANT: keep his eyes exactly as in the original image: same dark brown almost black irises, same eye size and shape, no big white eyeballs, no light colored irises. Change ONLY eyebrows, eyelids, cheeks and mouth to make a clear comic cartoon expression: worried, eyebrows tilted up in the middle, mouth a small wavy frown, a sweat drop"
+ },
+ {
+  "in": "assets/source/retratos/pixel/radio/pichon_radio_base.png",
+  "out": "assets/source/retratos/pixel/radio4/pichon_radio_sorpresa.png",
+  "prompt": "keep the same young man, same face shape, same short black messy hair, same freckles, same headset and microphone, same olive flight suit, same grey background, same art style and colors, same skin tone. IMPORTANT: keep his eyes exactly as in the original image: same dark brown almost black irises, same eye size and shape, no big white eyeballs, no light colored irises. Change ONLY eyebrows, eyelids, cheeks and mouth to make a clear comic cartoon expression: surprised, eyebrows shot up high, eyelids wide open, mouth open in a round O"
+ },
+ {
+  "in": "assets/source/retratos/pixel/radio/pichon_radio_base.png",
+  "out": "assets/source/retratos/pixel/radio4/pichon_radio_alerta.png",
+  "prompt": "keep the same young man, same face shape, same short black messy hair, same freckles, same headset and microphone, same olive flight suit, same grey background, same art style and colors, same skin tone. IMPORTANT: keep his eyes exactly as in the original image: same dark brown almost black irises, same eye size and shape, no big white eyeballs, no light colored irises. Change ONLY eyebrows, eyelids, cheeks and mouth to make a clear comic cartoon expression: alert and urgent, eyebrows raised, eyelids wide, mouth open calling out a warning, earnest not angry"
+ },
+ {
+  "in": "assets/source/retratos/pixel/radio/pichon_radio_base.png",
+  "out": "assets/source/retratos/pixel/radio4/pichon_radio_pensativo.png",
+  "prompt": "keep the same young man, same face shape, same short black messy hair, same freckles, same headset and microphone, same olive flight suit, same grey background, same art style and colors, same skin tone. IMPORTANT: keep his eyes exactly as in the original image: same dark brown almost black irises, same eye size and shape, no big white eyeballs, no light colored irises. Change ONLY eyebrows, eyelids, cheeks and mouth to make a clear comic cartoon expression: thinking, one eyebrow raised, eyes looking up to the side, lips pursed to one side"
+ },
+ {
+  "in": "assets/source/retratos/pixel/radio/pichon_radio_base.png",
+  "out": "assets/source/retratos/pixel/radio4/pichon_radio_entusiasmado.png",
+  "prompt": "keep the same young man, same face shape, same short black messy hair, same freckles, same headset and microphone, same olive flight suit, same grey background, same art style and colors, same skin tone. IMPORTANT: keep his eyes exactly as in the original image: same dark brown almost black irises, same eye size and shape, no big white eyeballs, no light colored irises. Change ONLY eyebrows, eyelids, cheeks and mouth to make a clear comic cartoon expression: eager and excited like a kid, eyebrows raised, wide open happy smile showing teeth, light blush"
+ },
+ {
+  "in": "assets/source/retratos/pixel/radio/pichon_radio_base.png",
+  "out": "assets/source/retratos/pixel/radio4/pichon_radio_corregido.png",
+  "prompt": "keep the same young man, same face shape, same short black messy hair, same freckles, same headset and microphone, same olive flight suit, same grey background, same art style and colors, same skin tone. IMPORTANT: keep his eyes exactly as in the original image: same dark brown almost black irises, same eye size and shape, no big white eyeballs, no light colored irises. Change ONLY eyebrows, eyelids, cheeks and mouth to make a clear comic cartoon expression: just corrected, sheepish apologetic half smile, eyebrows tilted up, light blush, humble"
+ }
+]

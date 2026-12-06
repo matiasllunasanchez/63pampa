@@ -1,0 +1,22 @@
+[
+ {
+  "in": "assets/source/retratos/pixel/radio/pichon_radio_base.png",
+  "out": "assets/source/retratos/pixel/radio4/pichon_radio_curioso_a.png",
+  "prompt": "keep the same young man, same face, same short black messy hair, same freckles, same headset and microphone, same olive flight suit, same grey background, same art style and colors, same skin tone. Do NOT redraw the eyes: the eyes must stay exactly as in the original image, same small size, same narrow shape, same dark brown irises filling most of the eye, very little white showing. Show the expression ONLY with the eyebrows, the forehead and the mouth: both eyebrows raised high, small round open mouth like saying oh, curious"
+ },
+ {
+  "in": "assets/source/retratos/pixel/radio/pichon_radio_base.png",
+  "out": "assets/source/retratos/pixel/radio4/pichon_radio_curioso_b.png",
+  "prompt": "keep the same young man, same face, same short black messy hair, same freckles, same headset and microphone, same olive flight suit, same grey background, same art style and colors, same skin tone. Do NOT redraw the eyes: the eyes must stay exactly as in the original image, same small size, same narrow shape, same dark brown irises filling most of the eye, very little white showing. Show the expression ONLY with the eyebrows, the forehead and the mouth: eyebrows raised, head slightly tilted, lips pursed in a little o, intrigued and curious"
+ },
+ {
+  "in": "assets/source/retratos/pixel/radio/pichon_radio_base.png",
+  "out": "assets/source/retratos/pixel/radio4/pichon_radio_alerta_a.png",
+  "prompt": "keep the same young man, same face, same short black messy hair, same freckles, same headset and microphone, same olive flight suit, same grey background, same art style and colors, same skin tone. Do NOT redraw the eyes: the eyes must stay exactly as in the original image, same small size, same narrow shape, same dark brown irises filling most of the eye, very little white showing. Show the expression ONLY with the eyebrows, the forehead and the mouth: eyebrows raised high and pulled together, mouth open calling out a warning, urgent but not angry"
+ },
+ {
+  "in": "assets/source/retratos/pixel/radio/pichon_radio_base.png",
+  "out": "assets/source/retratos/pixel/radio4/pichon_radio_alerta_b.png",
+  "prompt": "keep the same young man, same face, same short black messy hair, same freckles, same headset and microphone, same olive flight suit, same grey background, same art style and colors, same skin tone. Do NOT redraw the eyes: the eyes must stay exactly as in the original image, same small size, same narrow shape, same dark brown irises filling most of the eye, very little white showing. Show the expression ONLY with the eyebrows, the forehead and the mouth: eyebrows shot up, forehead wrinkled, mouth wide open shouting watch out, alarmed"
+ }
+]

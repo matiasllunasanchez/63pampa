@@ -1,0 +1,12 @@
+[
+ {
+  "in": "assets/source/retratos/pixel/bases/viejo_base.png",
+  "out": "assets/source/retratos/pixel/cab_grande/viejo_cab_base.png",
+  "prompt": "keep the exact same man, same face, same hair, same facial hair, same skin tone (not darker), same headset with boom microphone, same framing, same pose and same pixel art style; dress him as a 1982 Argentine air force transport pilot: olive green flight suit with a small light blue and white Argentine flag patch on the shoulder; change the grey background into the flight deck of a big four-engine military transport plane: olive green painted metal interior walls, an overhead panel with switches and dials, cables and pipes; no glass, no sky, no windows behind him"
+ },
+ {
+  "in": "assets/source/retratos/pixel/bases/fabrica_base.png",
+  "out": "assets/source/retratos/pixel/cab_grande/fabrica_cab_base.png",
+  "prompt": "keep the exact same man, same face, same hair, same facial hair, same skin tone (not darker), same headset with boom microphone, same framing, same pose and same pixel art style; dress him as a 1982 Argentine air force transport pilot: olive green flight suit with a small light blue and white Argentine flag patch on the shoulder; change the grey background into the flight deck of a big four-engine military transport plane: olive green painted metal interior walls, an overhead panel with switches and dials, cables and pipes; no glass, no sky, no windows behind him"
+ }
+]

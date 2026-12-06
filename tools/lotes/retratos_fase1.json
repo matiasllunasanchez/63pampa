@@ -1,0 +1,12 @@
+[
+ {
+  "in": "assets/source/retratos/pixel/radio/turco_radio_base_aj.png",
+  "out": "assets/source/retratos/pixel/radio2/turco_radio_base.png",
+  "prompt": "keep everything identical: the exact same old man, same face, same mustache and beard, same skin tone (not darker), same cap with goggles, same headphones, same blue-grey overalls and towel, same framing and same pixel art style; replace ONLY the black telephone handset and its coiled cord with a small handheld military walkie-talkie radio with a short antenna held near his mouth, with no cable at all, nothing connecting it to the headphones; he is talking into it"
+ },
+ {
+  "in": "assets/source/retratos/pixel/bases/chancha_base.png",
+  "out": "assets/source/retratos/pixel/chancha_cab/chancha_cab_base.png",
+  "prompt": "keep everything identical: the exact same chubby jolly man, same round face, same rosy cheeks, same fair skin (not darker, not red), same slicked dark hair, same warm closed-mouth smile, same olive flight jacket over dark grey t-shirt, same framing, same pose and same pixel art style; add a 1970s aviation headset with padded ear cups and a small boom microphone at his mouth, and change ONLY the grey background into the flight deck of a big four-engine military transport plane: olive green painted metal interior walls, an overhead panel with switches and dials, cables and pipes; no glass, no sky, no windows behind him"
+ }
+]

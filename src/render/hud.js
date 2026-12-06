@@ -52,7 +52,7 @@ import { icono, iconoEn, tonos } from './iconos.js';
 import { ICONO_BUQUE, ICONO_BUQUE_NOMBRE, CANON_METAL } from '../data/iconos.js';
 import { SHIP_CLASS } from '../data/ships.js';
 import { carasGeneral } from '../data/pilotos_generales.js';
-import { CARA_PILOTO, GESTOS, GESTO_SOSTEN, SONRISA_PTS, SONRISA_T } from '../data/gestos.js';
+import { CARA_PILOTO, GESTOS, GESTO_SOSTEN, SONRISA_PTS, SONRISA_T, GESTOS_EXTRA, GESTOS_ORDEN, EUFORIA_T, MAREADO_T, MAREO_ENTRE } from '../data/gestos.js';
 import { radio, visible as radioVisible } from '../core/radioVN.js';
 import { radarP } from '../core/radarPropio.js';
 
@@ -2853,8 +2853,11 @@ export const pilotoCaja = () => cajaPiloto;
 export const sinTilde = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
 
 /** Que cara le toca AHORA, por lo mismo que lo dice el tablero. De mas a menos urgente. */
-function gestoDeseado() {
+let piruCaraT = -9, euforiaT = 0, mareadoT = 0;   // la ultima pirueta vista (run.pirueta.t) y lo que queda de cada cara
+function gestoDeseado(caras) {
   if (dmgShown() && run.integ <= 30) return 'roto';
+  const p = run.pirueta;
+  if (p && p.t !== piruCaraT) { if (p.t - piruCaraT < MAREO_ENTRE) mareadoT = MAREADO_T; else euforiaT = EUFORIA_T; piruCaraT = p.t; }
   // LA PANZA bajo 50 %: volar a un metro con el margen de roce casi agotado dejaba la cara neutra
   // hasta el cuadro en que el avion ya tocaba el agua (se vio en la captura a 1,2 m).
   //
@@ -2864,6 +2867,9 @@ function gestoDeseado() {
   // turbo). La nafta ya tiene su propio umbral, abajo, en 25 %.
   if (golpeT > 0 || run.scrapeVib > 0.6 || run.detection > 0.3 || amarilla() < 0.5
       || (cfg.fuelOn && run.fuel < 25)) return 'preocupado';
+  if (caras.pirueta && run.mv) return 'pirueta';
+  if (caras.mareado && mareadoT > 0) return 'mareado';
+  if (caras.euforia && euforiaT > 0) return 'euforia';
   if (sonrisaT > 0) return 'sonrisa';
   if (run.boost || run.overheat || run.heat > 0.5 || run.rasLevel > 0) return 'ceno';
   return 'neutro';
@@ -2877,7 +2883,7 @@ function carasDe(nombre, delAvion) {
   const gen = carasGeneral(nombre);   // los pilotos generales del libro de vuelo (data/pilotos_generales.js)
   if (gen) return gen;
   const base = CARA_PILOTO[sinTilde(nombre)];
-  return base ? Object.fromEntries(GESTOS.map(g => [g, base + '_' + g])) : null;
+  return base ? Object.fromEntries(GESTOS.concat(GESTOS_EXTRA[base] || []).map(g => [g, base + '_' + g])) : null;
 }
 
 /** Dibuja la cara y devuelve el x donde sigue el tablero (sin cara: el mismo x, no queda hueco). */
@@ -3176,7 +3182,7 @@ function drawPiloto(charlaVoz, delAvion, avionNombre) {
   // vuelve para atras) arranca la cara de cero en vez de heredar la sonrisa de la anterior
   const nueva = ultT < 0 || run.t < ultT;
   const dt = nueva ? 0 : Math.min(0.1, run.t - ultT);
-  if (nueva) { gesto = 'neutro'; gestoT = 0; sonrisaT = 0; ultPts = run.score; golpeT = 0; ultInteg = run.integ; ultEscudo = run.escudo; resortearApellidos(); }
+  if (nueva) { gesto = 'neutro'; gestoT = 0; sonrisaT = 0; euforiaT = 0; mareadoT = 0; piruCaraT = -9; ultPts = run.score; golpeT = 0; ultInteg = run.integ; ultEscudo = run.escudo; resortearApellidos(); }
   // un golpe es la chapa que BAJA; que suba (avion nuevo del relevo, o una sonda) no es golpe
   // …o cuando el ESCUDO pega un salto: una bala que para entera no toca la chapa, pero es un golpe.
   // El roce lo gasta de a poco (a fondo y con turbo, ~0,17 por cuadro) y no cuenta como golpe.
@@ -3186,13 +3192,13 @@ function drawPiloto(charlaVoz, delAvion, avionNombre) {
   ultT = run.t;
   if (run.score - ultPts >= SONRISA_PTS) sonrisaT = SONRISA_T;
   ultPts = run.score;
-  sonrisaT = Math.max(0, sonrisaT - dt);
-  const quiere = gestoDeseado();
-  if (quiere !== gesto && (GESTOS.indexOf(quiere) < GESTOS.indexOf(gesto) || gestoT >= GESTO_SOSTEN)) { gesto = quiere; gestoT = 0; }
+  sonrisaT = Math.max(0, sonrisaT - dt); euforiaT = Math.max(0, euforiaT - dt); mareadoT = Math.max(0, mareadoT - dt);
+  const quiere = gestoDeseado(caras);
+  if (quiere !== gesto && (GESTOS_ORDEN.indexOf(quiere) < GESTOS_ORDEN.indexOf(gesto) || gestoT >= GESTO_SOSTEN)) { gesto = quiere; gestoT = 0; }
   gestoT += dt;
   // las cinco caras del que vuela se piden juntas la primera vez: si no, el primer gesto de cada
   // una tardaria un cuadro en cargar y se veria la neutra en el momento justo del susto
-  if (precargada !== caras.neutro) { precargada = caras.neutro; for (const g of GESTOS) retrato(caras[g]); }
+  if (precargada !== caras.neutro) { precargada = caras.neutro; for (const g of Object.keys(caras)) retrato(caras[g]); }
 
   plate(x, y, PILOTO.lado, PILOTO.alto);
   // el sacudon tambien lo sufre el piloto: un pixel, nada mas

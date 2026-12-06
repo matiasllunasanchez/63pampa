@@ -1,0 +1,12 @@
+[
+ {
+  "in": "assets/source/retratos/pixel/radio4/pichon_radio_curioso_a.png",
+  "out": "assets/source/retratos/pixel/radio4/pichon_radio_alerta_c.png",
+  "prompt": "keep everything identical: same face, same eyes exactly as they are (same small dark eyes, do not enlarge them, no extra white), same raised eyebrows, same hair, headset, clothes, background, art style and colors. Change ONLY the mouth: mouth wide open calling out an urgent warning"
+ },
+ {
+  "in": "assets/source/retratos/pixel/radio4/pichon_radio_curioso_a.png",
+  "out": "assets/source/retratos/pixel/radio4/pichon_radio_alerta_d.png",
+  "prompt": "keep everything identical: same face, same eyes exactly as they are (same small dark eyes, do not enlarge them, no extra white), same raised eyebrows, same hair, headset, clothes, background, art style and colors. Change ONLY the mouth: mouth open shouting, showing the top teeth, urgent, a small sweat drop on the forehead"
+ }
+]

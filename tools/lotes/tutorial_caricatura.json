@@ -1,0 +1,87 @@
+[
+ {
+  "in": "assets/source/retratos/pixel/radio/pichon_radio_base.png",
+  "out": "assets/source/retratos/pixel/radio3/pichon_radio_ruborizado.png",
+  "prompt": "keep the same character, same face, same hair, same headset, same clothes, same background, same art style and colors, same skin tone. Change ONLY the facial expression to an exaggerated, readable comic cartoon expression: bashful shy smile, looking down and to the side, strong pink blush on both cheeks, eyebrows raised in the middle, humble and embarrassed"
+ },
+ {
+  "in": "assets/source/retratos/pixel/radio/pichon_radio_base.png",
+  "out": "assets/source/retratos/pixel/radio3/pichon_radio_verguenza.png",
+  "prompt": "keep the same character, same face, same hair, same headset, same clothes, same background, same art style and colors, same skin tone. Change ONLY the facial expression to an exaggerated, readable comic cartoon expression: very embarrassed awkward grin with teeth clenched, eyes squeezed half shut, big pink blush across cheeks and nose, a small sweat drop on the forehead"
+ },
+ {
+  "in": "assets/source/retratos/pixel/radio/pichon_radio_base.png",
+  "out": "assets/source/retratos/pixel/radio3/pichon_radio_curioso.png",
+  "prompt": "keep the same character, same face, same hair, same headset, same clothes, same background, same art style and colors, same skin tone. Change ONLY the facial expression to an exaggerated, readable comic cartoon expression: curious and fascinated, eyes wide open and shiny, both eyebrows raised high, small round open mouth like saying oh, head slightly tilted"
+ },
+ {
+  "in": "assets/source/retratos/pixel/radio/pichon_radio_base.png",
+  "out": "assets/source/retratos/pixel/radio3/pichon_radio_timido.png",
+  "prompt": "keep the same character, same face, same hair, same headset, same clothes, same background, same art style and colors, same skin tone. Change ONLY the facial expression to an exaggerated, readable comic cartoon expression: timid gentle small smile, eyes glancing up shyly, soft light blush on cheeks, innocent and humble"
+ },
+ {
+  "in": "assets/source/retratos/pixel/radio/pichon_radio_base.png",
+  "out": "assets/source/retratos/pixel/radio3/pichon_radio_entusiasmado.png",
+  "prompt": "keep the same character, same face, same hair, same headset, same clothes, same background, same art style and colors, same skin tone. Change ONLY the facial expression to an exaggerated, readable comic cartoon expression: eager and excited like a kid, big shiny eyes, wide open happy smile, eyebrows raised, light blush"
+ },
+ {
+  "in": "assets/source/retratos/pixel/radio/pichon_radio_base.png",
+  "out": "assets/source/retratos/pixel/radio3/pichon_radio_nervioso.png",
+  "prompt": "keep the same character, same face, same hair, same headset, same clothes, same background, same art style and colors, same skin tone. Change ONLY the facial expression to an exaggerated, readable comic cartoon expression: nervous wobbly forced smile, eyebrows tilted up worried, eyes wide, two sweat drops on the forehead"
+ },
+ {
+  "in": "assets/source/retratos/pixel/radio/pichon_radio_base.png",
+  "out": "assets/source/retratos/pixel/radio3/pichon_radio_pregunta.png",
+  "prompt": "keep the same character, same face, same hair, same headset, same clothes, same background, same art style and colors, same skin tone. Change ONLY the facial expression to an exaggerated, readable comic cartoon expression: asking an innocent question, one eyebrow raised and the other normal, mouth slightly open, eyes looking up curious, humble"
+ },
+ {
+  "in": "assets/source/retratos/pixel/radio/pichon_radio_base.png",
+  "out": "assets/source/retratos/pixel/radio3/pichon_radio_oops.png",
+  "prompt": "keep the same character, same face, same hair, same headset, same clothes, same background, same art style and colors, same skin tone. Change ONLY the facial expression to an exaggerated, readable comic cartoon expression: caught making a mistake, guilty sheepish grin showing teeth, eyes looking sideways, blush and a sweat drop, apologetic"
+ },
+ {
+  "in": "assets/source/retratos/pixel/radio/pichon_radio_base.png",
+  "out": "assets/source/retratos/pixel/radio3/pichon_radio_explicando.png",
+  "prompt": "keep the same character, same face, same hair, same headset, same clothes, same background, same art style and colors, same skin tone. Change ONLY the facial expression to an exaggerated, readable comic cartoon expression: earnest and friendly while talking, eyebrows raised kindly, open honest eyes, mouth open mid-word in a warm humble smile, not smug"
+ },
+ {
+  "in": "assets/source/retratos/pixel/radio2/turco_radio_base.png",
+  "out": "assets/source/retratos/pixel/radio3/turco_radio_refunfuna.png",
+  "prompt": "keep the same character, same face, same hair, same headset, same clothes, same background, same art style and colors, same skin tone. Change ONLY the facial expression to an exaggerated, readable comic cartoon expression: comically grumpy pout, cheeks puffed out, mustache bristling, eyebrows furrowed but in a funny cartoon way, not truly angry"
+ },
+ {
+  "in": "assets/source/retratos/pixel/radio2/turco_radio_base.png",
+  "out": "assets/source/retratos/pixel/radio3/turco_radio_ojos_cielo.png",
+  "prompt": "keep the same character, same face, same hair, same headset, same clothes, same background, same art style and colors, same skin tone. Change ONLY the facial expression to an exaggerated, readable comic cartoon expression: exasperated eye roll, eyes looking up to the sky, mouth in a wavy flat line, comic long-suffering sigh, funny not angry"
+ },
+ {
+  "in": "assets/source/retratos/pixel/radio2/turco_radio_base.png",
+  "out": "assets/source/retratos/pixel/radio3/turco_radio_sonrisa_escondida.png",
+  "prompt": "keep the same character, same face, same hair, same headset, same clothes, same background, same art style and colors, same skin tone. Change ONLY the facial expression to an exaggerated, readable comic cartoon expression: trying hard to look stern but a smile escapes at one corner of the mouth under the mustache, eyes twinkling, affectionate"
+ },
+ {
+  "in": "assets/source/retratos/pixel/radio2/turco_radio_base.png",
+  "out": "assets/source/retratos/pixel/radio3/turco_radio_grito_comico.png",
+  "prompt": "keep the same character, same face, same hair, same headset, same clothes, same background, same art style and colors, same skin tone. Change ONLY the facial expression to an exaggerated, readable comic cartoon expression: exaggerated comic yell, mouth wide open, eyes shut tight, eyebrows high, cartoon bluster, funny not hateful"
+ },
+ {
+  "in": "assets/source/retratos/pixel/radio2/turco_radio_base.png",
+  "out": "assets/source/retratos/pixel/radio3/turco_radio_ceja.png",
+  "prompt": "keep the same character, same face, same hair, same headset, same clothes, same background, same art style and colors, same skin tone. Change ONLY the facial expression to an exaggerated, readable comic cartoon expression: one eyebrow raised very high, the other lowered, skeptical amused smirk under the mustache, playful teasing look"
+ },
+ {
+  "in": "assets/source/retratos/pixel/radio2/turco_radio_base.png",
+  "out": "assets/source/retratos/pixel/radio3/turco_radio_orgullo.png",
+  "prompt": "keep the same character, same face, same hair, same headset, same clothes, same background, same art style and colors, same skin tone. Change ONLY the facial expression to an exaggerated, readable comic cartoon expression: secretly proud, chin raised, eyes half closed, small satisfied smile under the mustache, like a proud uncle"
+ },
+ {
+  "in": "assets/source/retratos/pixel/radio2/turco_radio_base.png",
+  "out": "assets/source/retratos/pixel/radio3/turco_radio_carcajada.png",
+  "prompt": "keep the same character, same face, same hair, same headset, same clothes, same background, same art style and colors, same skin tone. Change ONLY the facial expression to an exaggerated, readable comic cartoon expression: big belly laugh, eyes squeezed into happy crescents, mouth wide open laughing, cheeks raised, warm and jolly"
+ },
+ {
+  "in": "assets/source/retratos/pixel/radio2/turco_radio_base.png",
+  "out": "assets/source/retratos/pixel/radio3/turco_radio_resoplido.png",
+  "prompt": "keep the same character, same face, same hair, same headset, same clothes, same background, same art style and colors, same skin tone. Change ONLY the facial expression to an exaggerated, readable comic cartoon expression: comic huff, cheeks puffed blowing air, mustache fluttering, eyes half closed in mock annoyance, funny"
+ }
+]
