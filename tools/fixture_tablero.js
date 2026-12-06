@@ -28,6 +28,7 @@ const bad = m => { console.error('   ✗ ' + m); fails++; };
 const js = s => win.webContents.executeJavaScript(`(() => { try { ${/;/.test(s) ? s : 'return (' + s + ');'} } catch (e) { return Promise.reject(new Error(String(e && e.stack || e).split('\\n').slice(0, 4).join(' | '))); } })()`).catch(e => { bad(`la sonda tiro un error: ${s.slice(0, 80)} (${e.message.slice(0, 400)})`); return null; });
 const W = 320;   // la grilla de diseño del tablero (hud.js trabaja en 320 de ancho)
 const RADAR = ['supere', 'neptune', 'dagger', 'mirage'];   // data/radar_propio.js AVIONES
+const PIL = 30;   // la columna del piloto (MARGEN 4 + la cara 26): lo de ahi va apilado a proposito (nombre y cara)
 
 // la misma caja anotada dos veces en el cuadro (la cara del piloto se anota al dibujar la placa y otra vez con el nombre)
 // es UNA caja, no dos encimadas
@@ -65,6 +66,16 @@ async function revisar(caso, avion) {
     for (const c of fila) {
       if (c.x < 0 || c.x + c.w > W + 0.5) { bad(`${caso}: un reloj se sale de la pantalla (${JSON.stringify(c)})`); malo = true; }
       if (Math.abs(c.y + c.h - (filaY + fila.find(f => f.y === filaY).h)) > 0.5 && c.y >= filaY) { bad(`${caso}: un reloj fuera del renglon (${JSON.stringify(c)})`); malo = true; }
+    }
+    // (el renglon es la y que mas se repite entre los relojes de 26 de abajo; filaY puede ser el pie del estante)
+    const ys = p.filter(c => c.w === 26 && c.h === 26 && c.y > 90).map(c => c.y);
+    const renglon = ys.sort((a, b) => ys.filter(v => v === b).length - ys.filter(v => v === a).length)[0] ?? filaY;
+    // NADA ARRIBA DE LA FILA (6/12, el autor: "NO PUEDE HABER UN INDICADOR ARRIBA DE OTRO… en ningun modo de nada de
+    // nada"): fuera de la columna del piloto, ninguna caja (que no sea un cartel) en los 60 de arriba del renglon. El radar
+    // va EN la fila, en el lugar de la brujula (la brujula, chica, en la esquina de la salud)
+    for (const c of p) {
+      if (c.cartel || c.x + c.w <= PIL || c.y >= renglon || c.y + c.h <= renglon - 60) continue;
+      bad(`${caso}: un indicador ARRIBA de la fila (${JSON.stringify(c)})`); malo = true;
     }
     // ademas, NADA del tablero (fila o arriba) se encima de mas con otra cosa del tablero
     for (let i = 0; i < p.length; i++) for (let j = i + 1; j < p.length; j++) {

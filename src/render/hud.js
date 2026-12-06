@@ -720,7 +720,7 @@ const amarilla = () => dmgShown() ? Math.max(0, Math.min(1, run.escudo)) : marge
  *
  *  EN ESCUADRON NO HAY CHAPA: un golpe te baja (la vida es el escuadron, arriba a la izquierda). Ahi
  *  el reloj lleva solo la escala de abajo — una aguja de chapa siempre entera seria una mentira. */
-function relojSalud(x, y) { return alTablero(x, y, () => relojSaludFila(x, y), 13); }
+function relojSalud(x, y, bru) { return alTablero(x, y, () => { relojSaludFila(x, y); if (bru) brujulaChica(x, y, bru); }, 13); }
 function relojSaludFila(x, y) {
   plate(x, y, CUADRO, CUADRO);
   const cx = x + 13, cy = y + 13, r = 10;
@@ -1020,6 +1020,7 @@ export function vozMin() {
 // cuadro que ya paso, colgaria la radio de una cinta que no esta.
 let cajaCinta = null;
 const RADAR_FALLA_COL = '#ff7a3a';   // la falla del radar propio (el naranja del cartel que reemplaza)
+let cajaBrujula = null;   // donde se dibujo la BRUJULA CHICA este cuadro (zonaHud 'brujula')
 let cajaRadarP = null;   // donde se dibujo el reloj del RADAR PROPIO (zonaHud 'radarP': sus carteles salen de ahi)
 let cajaZona = null;   // el ultimo lugar donde se dibujo ZONA RADAR / FUERA DE RADAR (zonaHud 'radar')
 export const cintaCaja = () => cajaCinta;
@@ -1131,7 +1132,8 @@ export function zonaHud(id) {
   if (an) return an.length === 4 ? { x: an[0] / U, y: an[1] / U, w: (an[2] - an[0]) / U, h: (an[3] - an[1]) / U }
     : { x: (an[0] - an[2]) / U, y: (an[1] - an[2]) / U, w: 2 * an[2] / U, h: 2 * an[2] / U, redondo: true };
   if (id in Z_RELOJ) return { x: Z_RELOJ[id], y: CUADROS_Y, w: CUADRO, h: CUADRO };
-  if (id === 'temp') return { x: X_MACH, y: CUADROS_Y - CUADRO - 4, w: CUADRO, h: CUADRO };   // el termometro (drawTemperatura)
+  if (id === 'temp') return { x: X_MACH, y: CUADROS_Y, w: CUADRO, h: CUADRO };   // el termometro (drawTemperatura), en la fila
+  if (id === 'brujula') return cajaBrujula;   // la brujula chica, en la esquina de la SALUD (6/12)
   if (id === 'rack') return { x: X_RACK, y: CUADROS_Y, w: RACK_W, h: CUADRO };
   if (id === 'ruta') return cajaCinta ? { x: cajaCinta.x, y: MARGEN, w: cajaCinta.w, h: 11 } : null;
   if (id === 'radar') return cajaZona;
@@ -2746,6 +2748,29 @@ function drawBrujula(x, y, b) {
   });
 }
 
+// LA BRUJULA CHICA (6/12, el autor: "movamos la brujula en la esquina entre la imagen del jugador y la vida… y la achicamos
+// dentro de esa zona nomas… circular dentro del espacio derecho superior de la vida… total todos los aviones tienen vida y
+// brujula… mas chico"): afuera de la cabina la brujula vive en la esquina de arriba a la derecha del reloj de SALUD, que la
+// escala deja libre (el arco es r 10,4 desde el centro; el disco queda a mas de 11). Su lugar en la fila es del RADAR.
+// Arriba = el morro: la marca del NORTE gira, y la flecha del objetivo (si hay) apunta desde el centro.
+const BRU_CHICA = { dx: 22.5, dy: 3.5, r: 2.6 };
+function brujulaChica(x, y, b) {
+  const cx = x + BRU_CHICA.dx, cy = y + BRU_CHICA.dy, r = BRU_CHICA.r;
+  cajaBrujula = { x: cx - r, y: cy - r, w: 2 * r, h: 2 * r };
+  ctx.fillStyle = '#0d1418'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = b.titila && Math.sin(performance.now() / 90) > 0 ? P.accent : ESCALA_COL; ctx.lineWidth = 0.5;
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+  const angDe = rumbo => -Math.PI / 2 + rumbo - b.rumbo;
+  const n = angDe(0);   // el NORTE: un punto en el aro
+  ctx.fillStyle = P.foam; ctx.beginPath(); ctx.arc(cx + Math.cos(n) * (r - 0.7), cy + Math.sin(n) * (r - 0.7), 0.6, 0, Math.PI * 2); ctx.fill();
+  if (b.obj !== null && b.obj !== undefined) {
+    const t = angDe(b.obj);
+    ctx.strokeStyle = b.rojo ? '#ff3b2a' : P.accent; ctx.lineWidth = 0.7;
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(t) * (r - 0.4), cy + Math.sin(t) * (r - 0.4)); ctx.stroke();
+  }
+  ctx.lineWidth = 1;
+}
+
 // ---------- EL CAÑON (9/10) ----------
 // Uno por METRALLA (data/upgrades.js): la COMUN es el reloj simple; la de PLATA y la de ORO llevan la
 // terminacion de metal. Las tres llevan, en vez del icono, tres balas finas y largas con borde ("las
@@ -4244,7 +4269,7 @@ export function drawHUD(h) {
   soloTero = !!h.unaVida;
   cajaCinta = null;   // ver cintaCaja: una caja de otro cuadro no cuenta
   filaAlerta = null;  // idem: la fila de las alarmas de ESTE cuadro
-  placas.length = 0;  // ver placasHud: las de este cuadro
+  placas.length = 0; cajaBrujula = null;  // ver placasHud: las de este cuadro
   cajaPiloto = null;  // idem: la cara de la que sale mi voz es la de ESTE cuadro
       const { gameMode, objectiveDist, objectiveShip } = h;
   // EL PODER RASANTE llega POR SNAPSHOT y no por import, a diferencia de sus dos hermanos: el
@@ -4685,9 +4710,12 @@ export function drawHUD(h) {
   // (30/11, el autor, captura del Super Etendard: "BUG, el radar esta encimado… hay un espacio vacio ahi"): el lugar de
   // al lado del GAS no existe —la fila son 320 y el radar ahi pisaba al GAS—. Va EN EL HUECO DEL TERMOMETRO (al lado de
   // la nafta), que sin termometro queda vacio. Si el avion lleva termometro (el hueco esta tomado), arriba de la brujula.
-  // (tests/hud_fila.test.js lo vigila: ningun reloj de la fila se pisa con otro, en ningun avion ni modo.)
-  const X_RADAR = X_MACH;
-  const radarEnFila = !enCabina() && !h.temp;
+  // (tools/regresion.mjs "la fila del tablero" lo vigila en el pre-commit, y npm run tablero en Electron con LAS ISLAS)
+  // (6/12, el autor, captura del Neptune en la mancha de aceite: el radar seguia flotando arriba de la brujula con termometro):
+  // LA BRUJULA SE ACHICA A LA ESQUINA DE LA SALUD (brujulaChica) Y EL RADAR TOMA SU LUGAR en la fila, en todos los aviones
+  // y modos afuera de la cabina. Nada arriba de la fila (tools/regresion.mjs 'ningun indicador arriba de otro').
+  const X_RADAR = X_CHANCHA;
+  const radarEnFila = !enCabina();
   // (25/11, el autor: "el icono del radar en ISLAS de cualquier avion debe ser el mismo de pasillo, mismo tamaño y todo"):
   // con el hueco tomado (las islas: brujula y termometro) va EL MISMO RELOJ, arriba del grupo de la derecha. La placa
   // chica queda solo para la cabina.
@@ -4711,7 +4739,8 @@ export function drawHUD(h) {
   // SALUD (ver relojSalud): se pide si la chapa no esta entera o si la amarilla bajo. El umbral es
   // 0,97 y no 1 por el mismo motivo que el 0,05 del cañon: sube y baja sola volando rasante.
   const xSalud = X_SALUD;
-  if (pide((dmgShown() && run.integ < 100) || amarilla() < 0.97, 'salud')) relojSalud(xSalud, CUADROS_Y);
+  const bruChica = enCabina() ? null : (h.brujula || h.brujulaPasillo || null);   // (6/12: la brujula, chica, en la SALUD)
+  if (pide((dmgShown() && run.integ < 100) || amarilla() < 0.97 || !!bruChica, 'salud')) relojSalud(xSalud, CUADROS_Y, bruChica);
   const gCa = falHud('canon');
   if (!run.sinCanon && pide(run.heat > 0.05 || run.overheat || gCa > 0, 'canon')) {   // (sin cañon no hay reloj: 17/10)
     // EL CAÑON no tiene municion que contar —dispara hasta recalentarse y se traba hasta enfriar—,
@@ -4855,7 +4884,7 @@ export function drawHUD(h) {
   // otro"): la regla del PASILLO — la brujula va en el lugar del termometro solo si el avion no lo tiene; nunca apilada.
   // Con termometro, el rumbo al objetivo lo da la marca en pantalla (game.js, con su flecha al costado si quedo atras)
   if (bru && enCabina() && !h.temp) drawBrujula(X_MACH, CUADROS_Y, bru);
-  else if (bru && !enCabina()) drawBrujula(X_CHANCHA, CUADROS_Y, bru);   // (27/11: siempre, en su lugar fijo)
+  // (afuera de la cabina va chica, en la esquina de la SALUD: brujulaChica, 6/12)
   // (21/11, el autor: "no pongas arriba el coso, metelo todo en horizontal"): en la fila, en el lugar que era el
   // reloj de la Chancha (que paso a ser el icono de arriba de la nafta)
   // (21/11, el autor: "el indicador de temperatura del lado izquierdo: nafta, temperatura, velocidad, nivel"): en

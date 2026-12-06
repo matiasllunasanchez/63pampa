@@ -242,32 +242,88 @@ test('una sola tecla (Q) no eyecta', () => {
 });
 
 // ─── LA FILA DEL TABLERO ────────────────────────────────────────────────────────────────────────────────────────
-// (memoria rasante-ui-fija: misma fila en todos los aviones y modos; la brujula entre el gas y el cañon)
-// Cada reloj tiene SU lugar (hud.js zonaHud): el que no aplica al avion —el cañon del Neptune, el estante del
-// helicoptero— deja el hueco, pero nadie se corre. El gas y la brujula estan siempre.
+// (memoria rasante-ui-fija; 6/12, el autor: "NO PUEDE HABER UN INDICADOR ARRIBA DE OTRO… en ningun modo de nada de nada",
+// "la UI es asi como esta") Cada reloj tiene SU lugar (hud.js zonaHud) y es el mismo en todos los aviones y modos: el que
+// no aplica al avion deja el hueco, pero nadie se corre. El RADAR va en el lugar de la brujula; la BRUJULA, chica, en la
+// esquina de la SALUD. Afuera de la cabina (la cabina tiene su tablero, es otro tema). Exige, cuadro por cuadro:
+//   1. NADA ARRIBA: ninguna caja del tablero (que no sea un cartel) arriba de la fila, fuera de la columna del piloto
+//   2. UN SOLO RENGLON: todo lo de la fila arranca en la misma y, en uno de los lugares fijos, y nada se pisa
+//   3. EL GAS siempre; el RADAR, si el avion lo lleva, en el lugar de la brujula; la BRUJULA adentro de la SALUD
+const BANDA = 60;   // de la fila para arriba, lo que cuenta como "arriba de otro" (la cinta y el radar de arriba quedan lejos)
 function filaFija(nombre) {
   const z = id => hud.zonaHud(id);
-  const gas = z('gas'), canon = z('canon'), paso = z('horizonte').x - z('vel').x, brujula = gas.x + paso;
-  assert.equal(canon.x, gas.x + 2 * paso, 'el cañon ya no esta dos lugares despues del gas');
-  const lugares = new Set([...['salud', 'nafta', 'mach', 'vel', 'horizonte', 'alt', 'gas', 'canon', 'rack'].map(id => z(id).x), brujula]);
-  const fila = JSON.parse(w.__placasHud()).filter(p => p.y === gas.y).map(p => p.x);
-  assert.ok(fila.includes(gas.x), `${nombre}: falta el GAS en la fila`);
-  assert.ok(fila.includes(brujula), `${nombre}: falta la BRUJULA entre el gas y el cañon`);
-  for (const x of fila) assert.ok(lugares.has(x), `${nombre}: un reloj fuera de su lugar en x=${x} (${fila.join(',')})`);
-}
-test('la fila del tablero: todos los aviones en POR LA PATRIA', () => {
-  const vistos = new Set();
-  for (let i = 0; ; i++) {
-    const key = w.__avion(i); if (vistos.has(key)) break; vistos.add(key);
-    w.__patria(); cuadros(5);
-    assert.equal(estado(), 'play', 'PATRIA ' + key + ' no arranco');
-    filaFija('PATRIA ' + key);
+  const gas = z('gas'), salud = z('salud'), paso = z('horizonte').x - z('vel').x, lugarRadar = gas.x + paso;
+  assert.equal(z('canon').x, gas.x + 2 * paso, 'el cañon ya no esta dos lugares despues del gas');
+  const lugares = new Set([...['salud', 'nafta', 'mach', 'vel', 'horizonte', 'alt', 'gas', 'canon', 'rack'].map(id => z(id).x), lugarRadar]);
+  const pil = Math.min(...['salud', 'nafta'].map(id => z(id).x));   // lo de la izquierda de la SALUD es la columna del piloto
+  const p = JSON.parse(w.__placasHud()).filter(c => !c.cartel);
+  const fila = p.filter(c => c.y >= gas.y && c.x >= pil);
+  const txt = c => JSON.stringify(c);
+  for (const c of p) {
+    if (c.x + c.w <= pil || c.y >= gas.y) continue;
+    assert.ok(c.y + c.h <= gas.y - BANDA, `${nombre}: un indicador ARRIBA de la fila ${txt(c)} — tiene que ir en la fila`);
   }
-  assert.ok(vistos.size >= 20, `solo ${vistos.size} aviones`);
+  for (const c of fila) {
+    if (c.y > gas.y) continue;   // (el estante de la carga tiene su pie abajo, dentro de su lugar)
+    assert.ok(lugares.has(c.x), `${nombre}: un reloj fuera de su lugar en x=${c.x} (${fila.map(f => f.x).join(',')})`);
+    assert.ok(c.y + c.h <= gas.y + gas.h + 0.5, `${nombre}: un reloj que se sale del renglon ${txt(c)}`);
+  }
+  for (let i = 0; i < fila.length; i++) for (let k = i + 1; k < fila.length; k++) {
+    const a = fila[i], b = fila[k];
+    const s = Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+    if (a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h) continue;   // (la misma caja anotada dos veces)
+    assert.ok(s <= 1, `${nombre}: dos relojes encimados ${txt(a)} y ${txt(b)}`);
+  }
+  assert.ok(fila.some(c => c.x === gas.x && c.y === gas.y), `${nombre}: falta el GAS en la fila`);
+  const rp = z('radarP');
+  if (rp) assert.ok(rp.x === lugarRadar && rp.y === gas.y, `${nombre}: el RADAR no esta en su lugar de la fila (${txt(rp)})`);
+  const br = z('brujula');
+  if (br) assert.ok(br.x >= salud.x && br.y >= salud.y && br.x + br.w <= salud.x + salud.w && br.y + br.h <= salud.y + salud.h,
+    `${nombre}: la BRUJULA chica se salio de la SALUD (${txt(br)})`);
+  return { radar: !!rp, brujula: !!br };
+}
+/** Todos los aviones (una vez cada uno), en el orden del selector. */
+function aviones() {
+  const vistos = [];
+  for (let i = 0; ; i++) { const k = w.__avion(i); if (vistos.includes(k)) break; vistos.push(k); }
+  return vistos;
+}
+const RADAR = ['supere', 'neptune', 'dagger', 'mirage'];   // data/radar_propio.js AVIONES
+/** Vuela unos cuadros y mira la fila en varios: hay relojes que aparecen y se van. */
+function mirarFila(nombre, av) {
+  let vio = { radar: false, brujula: false };
+  for (let k = 0; k < 3; k++) { cuadros(4); const r = filaFija(nombre); vio = { radar: vio.radar || r.radar, brujula: vio.brujula || r.brujula }; }
+  if (av) assert.equal(vio.radar, RADAR.includes(av), `${nombre}: radar ${vio.radar ? 'dibujado' : 'ausente'} y el avion ${RADAR.includes(av) ? 'lo lleva' : 'no lo lleva'}`);
+  return vio;
+}
+for (const [modo, rotulo] of [['survival', 'POR LA PATRIA'], ['cycle', 'CICLO'], ['pasadas', 'PASADAS'], ['arena', 'ARENA'], ['persec', 'PERSECUCION']]) {
+  test(`la fila del tablero: todos los aviones en ${rotulo}`, () => {
+    const avs = aviones(); assert.ok(avs.length >= 20, `solo ${avs.length} aviones`);
+    for (const key of avs) {
+      w.__ciclo(key, modo);
+      assert.notEqual(hasta(() => estado() === 'play', 900), -1, `${rotulo} ${key}: nunca llego a volar`);
+      mirarFila(`${rotulo} ${key}`, key);
+    }
+  });
+}
+// (LAS ISLAS no carga en Node —el mundo sale de un Worker—: las cubre `npm run tablero` en Electron. El caso cargado
+// —termometro + radar + cañon + carga— igual se mira aca: en POR LA PATRIA el Dagger y el Mirage llevan termometro)
+test('la fila del tablero: el LIBRO DE VUELO, cada salida con cada avion', () => {
+  const lib = w.__libroSalidas();
+  assert.ok(lib.length >= 5, `solo ${lib.length} salidas`);
+  for (const s of lib) s.aviones.forEach((av, i) => {
+    w.__libroVolar(s.id, i);
+    assert.notEqual(hasta(() => estado() === 'play', 3600), -1, `LIBRO ${s.id} ${av}: nunca llego a volar`);
+    mirarFila(`LIBRO ${s.id} ${av}`, av);
+  });
 });
-test('la fila del tablero: CICLO y el tutorial', () => {
-  volar('cycle'); filaFija('CICLO');
-  tutorial(1); cuadros(5); filaFija('TUTORIAL 2');
+test('la fila del tablero: el tutorial (las cuatro etapas)', () => {
+  for (const k of [0, 1, 2, 3]) {
+    cfg.start = ARRANQUE; w.__beeps0(); w.__tutorial(k, 0);
+    if (k < 3) assert.notEqual(despegarJugable(), -1, `tutorial etapa ${k + 1}: nunca llego a volar`);
+    else assert.notEqual(hasta(() => estado() === 'play', 900), -1, 'tutorial etapa 4: nunca llego a volar');
+    mirarFila(`TUTORIAL ${k + 1}`);
+  }
 });
 
 // ─── EL TUTORIAL ────────────────────────────────────────────────────────────────────────────────────────────────
