@@ -6,7 +6,7 @@
 import * as glifos from './glifos.js';
 import { ctx, DW as W, DH as H, px, panel, wrapText, titleFont, menuFont, descFont, labelFont, handFont, rotuloChicoFont, avisoFont, uiFont } from './ctx.js';
 import { P } from '../data/palette.js';
-import { T, L, tx } from '../core/i18n.js';
+import { T, L, tx, getLang } from '../core/i18n.js';
 import { wrapChars } from '../core/util.js';
 import { clamp01 } from '../core/physics.js';
 import { radio, restante, visible, log, bloque as radioBloque } from '../core/radioVN.js';
@@ -253,15 +253,16 @@ export function drawResults(w) {
     if (stT2 > 1.4) continuar(W / 2, H - 7, w.t);
     return;
   }
-  // ORDEN DE LECTURA: el PREMIO (estrellas + Malvinas) arriba de todo y grande, después el TOTAL,
-  // y el desglose abajo como detalle. El desglose sigue entrando fila por fila en su lugar; cuando
-  // termina, el premio y el total caen arriba — el remate va donde primero se mira.
-  // TITULAR arriba de todo, en la tipografia del logotipo — misma voz que "RASANTE" y que el
-  // "DERRIBADO": es el remate de la partida. Debajo, la mision y recien despues los numeros.
+  // EL RECUENTO DE LA MISION (5/12, el autor: "a esto tambien le falta UX y cambios en UI"). De arriba abajo, en el orden
+  // en que se lee: el RESULTADO (el titular y la mision), el PREMIO (estrellas + Malvinas) con la CALIFICACION y la escalera
+  // que la explica (que hace falta para cada una y cuanto falto para la proxima), el TOTAL, y el DESGLOSE en una tabla por
+  // grupos como la del final de VIENTOS (tablaVientos): rotulo, dato y puntos juntos, lo que quedo en cero apagado. Todo
+  // sobre una franja oscura que tapa la foto donde hay texto, y el CONTINUAR con su renglon propio abajo.
+  velo();
   ctx.textAlign = 'center';
-  ctx.fillStyle = P.accent; ctx.font = titleFont(20);
-  ctx.fillText(T(R.puntos === false ? 'res_fin' : R.salvo ? 'res_salvo' : 'res_title'), W / 2, 22);
-  ctx.font = finFont(9); bloque([tx(R.mission.name)], 36, 11, P.ink);   // legible: ver FIN_TXT
+  ctx.fillStyle = P.accent; ctx.font = titleFont(18);
+  ctx.fillText(T(R.puntos === false ? 'res_fin' : R.salvo ? 'res_salvo' : 'res_title'), W / 2, 20);
+  ctx.font = finFont(8); bloque([tx(R.mission.name)], 31, 10, P.ink);   // legible: ver FIN_TXT
 
   const done = w.resRow >= R.rows.length;
   const stT = w.resT - (R.rows.length * 0.45 + 0.15);
@@ -275,33 +276,102 @@ export function drawResults(w) {
 
   if (done) {
     // GALARDON: 3 estrellas + las MALVINAS como 4ª (rango "S"). Igual que el remate de la remera.
-    drawAward(W / 2, 58, R.stars, stT, w.t, 1.6);
-    // TOTAL — el número grande, justo debajo del premio
-    ctx.textAlign = 'center'; ctx.fillStyle = P.accent; ctx.font = menuFont(16);
-    ctx.fillText(String(R.total), W / 2, 90);
-    ctx.fillStyle = P.dim; ctx.font = labelFont(7);
-    ctx.fillText(T('res_total'), W / 2, 99);
-    if (stT > 0.75) {                                     // calificacion
-      ctx.fillStyle = P.foam; ctx.font = menuFont(9);
-      ctx.fillText(T('res_rank') + '  ' + T(R.rank), W / 2, 111);
-    }
+    drawAward(W / 2, 47, R.stars, stT, w.t, 1.25);
+    // TOTAL, grande, con su rotulo chico arriba
+    ctx.textAlign = 'center'; ctx.fillStyle = P.dim; ctx.font = labelFont(5);
+    ctx.fillText(T('res_total'), W / 2, 63);
+    ctx.fillStyle = P.accent; ctx.font = menuFont(14);
+    ctx.fillText(nf(R.total), W / 2, 76);
+    if (stT > 0.75) escalera(R, 87);
   }
 
-  // desglose: etiqueta a la izquierda, puntos a la derecha (detalle, abajo)
-  ctx.font = '7px monospace';
-  const y0 = 122;
-  for (let i = 0; i < R.rows.length; i++) {
-    if (i >= w.resRow) break;
-    const r = R.rows[i], y = y0 + i * 11;
-    ctx.textAlign = 'left'; ctx.fillStyle = P.dim;
-    ctx.fillText(T(r.k) + (r.n !== undefined ? '  ' + r.n : ''), 40, y);
-    ctx.textAlign = 'right'; ctx.fillStyle = P.foam;
-    ctx.fillText('+' + r.v, W - 40, y);
-  }
+  // EL DESGLOSE, por grupos; las filas siguen entrando de a una (w.resRow), en su lugar de la tabla
+  tablaRecuento(R, w.resRow, 104);
 
-  if (done) {
-    if (stT > 1.1) continuar(W / 2, H - 7, w.t);
+  if (done && stT > 1.1) continuar(W / 2, H - 7, w.t);
+}
+
+const nf = x => Math.floor(x || 0).toLocaleString('es-AR');
+const LE = (es, en) => (getLang() === 'en' ? en : es);
+/** La franja oscura del recuento: una columna central que tapa la foto donde hay texto, con los bordes fundidos. */
+function velo() {
+  const ancho = 268, x0 = (W - ancho) / 2, f = 22;
+  ctx.save();
+  ctx.fillStyle = 'rgba(6, 9, 12, 0.78)'; ctx.fillRect(x0 + f, 0, ancho - 2 * f, H);
+  for (const [xa, xb] of [[x0, x0 + f], [x0 + ancho, x0 + ancho - f]]) {
+    const g = ctx.createLinearGradient(xa, 0, xb, 0);
+    g.addColorStop(0, 'rgba(6, 9, 12, 0)'); g.addColorStop(1, 'rgba(6, 9, 12, 0.78)');
+    ctx.fillStyle = g; ctx.fillRect(Math.min(xa, xb), 0, f, H);
   }
+  ctx.restore();
+}
+/** LA CALIFICACION y lo que la explica: debajo, la escalera de las cuatro (cada estrella es un escalon; la cuarta, las
+ *  Malvinas) con los puntos que pide cada una — lo alcanzado en acento —, y cuanto falto para la proxima. */
+const RANGOS = ['rank_cadete', 'rank_piloto', 'rank_as', 'rank_halcon'], RANGO_K = [0, 1, 1.5, 2];
+function escalera(R, y) {
+  const par = R.par || 8000, n = Math.max(1, Math.min(4, R.stars | 0));
+  ctx.textAlign = 'center';
+  ctx.fillStyle = P.foam; ctx.font = menuFont(8);
+  ctx.fillText(T('res_rank') + '  ' + T(R.rank), W / 2, y);
+  // la escalera, en una linea centrada
+  ctx.font = labelFont(5);
+  const partes = RANGOS.map((k, i) => (i ? '★'.repeat(Math.min(i + 1, 3)) + (i === 3 ? '+' : '') + ' ' : '★ ') + T(k) + (i ? ' ' + nf(par * RANGO_K[i]) : ''));
+  const sep = '   ·   ', anchoT = partes.reduce((s, t) => s + ctx.measureText(t).width, 0) + ctx.measureText(sep).width * 3;
+  let x = W / 2 - anchoT / 2;
+  ctx.textAlign = 'left';
+  partes.forEach((t, i) => {
+    ctx.fillStyle = i + 1 === n ? P.accent : i + 1 < n ? P.foam : P.dim; ctx.globalAlpha = i + 1 <= n ? 1 : 0.7;
+    ctx.fillText(t, x, y + 8); x += ctx.measureText(t).width;
+    if (i < 3) { ctx.fillStyle = P.dim; ctx.globalAlpha = 0.5; ctx.fillText(sep, x, y + 8); x += ctx.measureText(sep).width; }
+  });
+  ctx.globalAlpha = 1; ctx.textAlign = 'center';
+  if (n < 4) {
+    const falta = Math.ceil(par * RANGO_K[n] - R.total);
+    ctx.fillStyle = P.ink; ctx.font = labelFont(5);
+    ctx.fillText(LE('TE FALTARON {n} PUNTOS PARA ', '{n} POINTS SHORT OF ').replace('{n}', nf(falta)) + T(RANGOS[n]), W / 2, y + 15);
+  } else {
+    ctx.fillStyle = P.accent; ctx.font = labelFont(5);
+    ctx.fillText(LE('CALIFICACIÓN MÁXIMA', 'TOP RANK'), W / 2, y + 15);
+  }
+}
+/** EL DESGLOSE DEL RECUENTO, en el idioma de tablaVientos: dos grupos lado a lado —VUELO y COMBATE—, cada fila con su
+ *  rotulo, el dato y lo que sumo; en cero, apagada. Las filas de una mision (EL PULSO, el ATERRIZAJE) solo estan si se
+ *  jugaron (game.js freezeRun). `hasta` = cuantas filas de R.rows ya entraron. */
+const GRUPO_DE = { res_flight: 0, res_ras: 0, res_land: 0, res_kills: 1, res_acc: 1, res_pulso: 1 };
+const RF = { col: 124, gap: 6, fila: 9, cab: 10, pad: 4 };
+function tablaRecuento(R, hasta, y) {
+  const grupos = [
+    { tit: T('vfGrpVuelo'), col: '#75aadb', filas: [] },
+    { tit: LE('COMBATE', 'COMBAT'), col: '#e8704a', filas: [] },
+  ];
+  R.rows.forEach((r, i) => grupos[GRUPO_DE[r.k] != null ? GRUPO_DE[r.k] : 0].filas.push({ r, i }));
+  const filasMax = Math.max(...grupos.map(g => g.filas.length));
+  const ancho = 2 * RF.col + RF.gap, x0 = Math.round(W / 2 - ancho / 2), alto = RF.cab + filasMax * RF.fila + RF.pad;
+  ctx.save();
+  grupos.forEach((g, gi) => {
+    const x = x0 + gi * (RF.col + RF.gap);
+    ctx.fillStyle = 'rgba(6, 9, 12, 0.78)'; ctx.fillRect(x, y, RF.col, alto);
+    ctx.fillStyle = g.col; ctx.fillRect(x, y, RF.col, 1);
+    ctx.textAlign = 'left'; ctx.font = labelFont(5.5); ctx.fillStyle = g.col;
+    ctx.fillText(g.tit, x + RF.pad, y + 7.5);
+    const vistas = g.filas.filter(f => f.i < hasta), tot = vistas.reduce((s, f) => s + (f.r.v || 0), 0);
+    ctx.textAlign = 'right'; ctx.font = menuFont(6); ctx.fillStyle = tot >= 1 ? P.accent : P.dim;
+    ctx.fillText(vistas.length ? (tot >= 1 ? '+' + nf(tot) : '—') : '', x + RF.col - RF.pad, y + 7.5);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.08)'; ctx.fillRect(x + RF.pad, y + RF.cab - 0.5, RF.col - RF.pad * 2, 0.5);
+    g.filas.forEach(({ r, i }, k) => {
+      if (i >= hasta) return;
+      const fy = y + RF.cab + k * RF.fila + 6.5, vivo = (r.v || 0) >= 1;
+      ctx.globalAlpha = vivo ? 1 : 0.4;
+      ctx.textAlign = 'left'; ctx.font = labelFont(5.5); ctx.fillStyle = P.foam; ctx.fillText(T(r.k), x + RF.pad, fy);
+      ctx.textAlign = 'right'; ctx.font = menuFont(6); ctx.fillStyle = P.ink;
+      if (r.n !== undefined) ctx.fillText(String(r.n), x + RF.col - 34, fy);
+      ctx.fillStyle = vivo ? P.accent : P.dim; ctx.fillText(vivo ? '+' + nf(r.v) : '—', x + RF.col - RF.pad, fy);
+      ctx.globalAlpha = 1;
+    });
+  });
+  ctx.restore();
+  ctx.textAlign = 'center';
+  return y + alto;
 }
 
 // ---------- BRIEFING CORTO (ciclo de muerte / campaña sin guion) ----------
