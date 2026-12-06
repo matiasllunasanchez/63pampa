@@ -24,6 +24,7 @@ import { cartelesAhora } from '../core/cartel.js';
 import { plane, cfg } from '../core/state.js';
 import { cargaDe } from '../data/cargas.js';
 import { AROS, ARO_DORADO } from '../data/vientos.js';
+import { aroIcono } from './world.js';
 import { run } from '../core/run.js';
 import { padTexto } from '../core/input.js';
 import { apellidoDe, resortearApellidos } from '../data/apellidos.js';
@@ -156,7 +157,7 @@ function cinta(o) {
   }
   if (o.rot) {
     ctx.textAlign = 'left'; ctx.fillStyle = P.dim;   // apagado: es contexto, no un valor
-    if (rotAroW) { aroIcono(bx0 + 7, y, 2.5, o.rotAro); ctx.fillStyle = P.ink; }
+    if (rotAroW) { aroChico(bx0 + 7, y, 2.5, o.rotAro); ctx.fillStyle = P.ink; }
     ctx.fillText(o.rot, bx0 + 4 + rotAroW, y + 2);
   }
   let kx = bx0 + 4 + rotW;
@@ -345,8 +346,8 @@ export function drawArosBar(a) {
     a: String(Math.floor(a.score)), uni: T('hud_pts'), uniCol: P.dim, boost: run.boost });
 }
 
-/** Un aro chiquito (el icono de los aros de DESTREZA): el tubo con su luz. */
-function aroIcono(cx, cy, r, col) {
+/** Un aro chiquito de un color (el rotulo `rotAro` de la cinta). */
+function aroChico(cx, cy, r, col) {
   ctx.save();
   ctx.lineWidth = 1; ctx.strokeStyle = '#06140a';
   ctx.beginPath(); ctx.ellipse(cx + 0.5, cy + 0.5, r + 0.6, r + 0.6, 0, 0, Math.PI * 2); ctx.stroke();
@@ -355,50 +356,79 @@ function aroIcono(cx, cy, r, col) {
   ctx.restore();
 }
 
-/** EL PANEL DE DESTREZA (5/12), arriba a la izquierda: a la izquierda los PUNTOS (grandes) y debajo el aro chiquito con
- *  cuantos van; a la derecha LA RACHA, un "xN" grande sin aro — verde los primeros AROS.VERDES, oro desde el multiplicador
- *  (x6, x7…). Late cada vez que sube; al errar (o morir) el numero que se tenia se pone rojo y se apaga hasta "x0". */
-const RACHA_UI = { n: 0, pulso: 0, corte: 0, perdida: 0, t: 0 };
+/** EL PANEL DE DESTREZA (5/12), ARRIBA A LA DERECHA (5/12, el autor: "el cuadro de puntos se superpone con el mensaje de
+ *  inicio de cada mision… pongamos ese mismo cuadro a la derecha": arriba a la izquierda se tipea el rotulo del despegue):
+ *  los PUNTOS y debajo el aro con cuantos van — el aro identico a los del mundo, del tipo que se juega (SOLO ATRAVESAR el
+ *  amarillo con el sol, SOLO DISPAROS el rojo con la mira, AMBAS mitad y mitad; render/world.js `aroIcono`). LA RACHA ya no
+ *  vive aca: entra y sale de costado (drawRachaAros). */
 function drawPanelAros(a) {
-  const R = RACHA_UI, now = performance.now() / 1000, dt = Math.min(0.1, Math.max(0, now - (R.t || now))); R.t = now;
-  const racha = a.racha || 0;
-  if (racha > R.n) R.pulso = 1;
-  else if (racha < R.n && R.n > 0) { R.corte = 1; R.perdida = R.n; }
-  R.n = racha;
-  R.pulso = Math.max(0, R.pulso - dt * 3.5); R.corte = Math.max(0, R.corte - dt * 1.4);
-  const oro = racha > AROS.VERDES, col = racha === 0 ? P.dim : oro ? ARO_DORADO.tubo : RADAR_VERDE.cerca;
   const pts = String(Math.floor(a.score)), cuenta = String(a.pasados || 0);
-  const xN = R.corte > 0 && racha === 0 ? 'x' + R.perdida : 'x' + racha;
   ctx.font = 'bold 9px monospace';
   const ptsW = Math.round(ctx.measureText(pts).width);
   ctx.font = F_ROT;
   const uniW = Math.round(ctx.measureText(T('hud_pts')).width);
-  ctx.font = 'bold 6px monospace';
-  const cuentaW = 10 + Math.round(ctx.measureText(cuenta).width);
-  ctx.font = 'bold 15px monospace';
-  const xW = Math.max(Math.round(ctx.measureText('x00').width), Math.round(ctx.measureText(xN).width));
-  const izq = Math.max(ptsW + 2 + uniW, cuentaW), x = MARGEN, y = MARGEN, h = 24;
-  const w = 5 + izq + 6 + 1 + 5 + xW + 5;
+  ctx.font = 'bold 7px monospace';
+  const cuentaW = 13 + Math.round(ctx.measureText(cuenta).width);
+  const w = 5 + Math.max(ptsW + 2 + uniW, cuentaW) + 5, h = 24, x = W - MARGEN - w, y = MARGEN;
   plate(x, y, w, h);
-  if (oro) bordePlaca(x, y, w, h, ARO_DORADO.tubo);
-  // los puntos
   ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   ctx.font = 'bold 9px monospace'; ctx.fillStyle = P.ink; ctx.fillText(pts, x + 5, y + 11);
   ctx.font = F_ROT; ctx.fillStyle = P.dim; ctx.fillText(T('hud_pts'), x + 5 + ptsW + 2, y + 11);
-  // los aros: el icono y cuantos van
-  aroIcono(x + 8, y + 17, 2.6, RADAR_VERDE.cerca);
-  ctx.font = 'bold 6px monospace'; ctx.fillStyle = P.ink; ctx.fillText(cuenta, x + 15, y + 20);
-  // el filete que separa, y la racha
-  const sx = x + 5 + izq + 6;
-  ctx.fillStyle = '#2e3c45'; ctx.fillRect(sx, y + 3, 1, h - 6);
-  const cx = sx + 1 + 5 + xW / 2, cy = y + h / 2 + 1, k = 1 + R.pulso * 0.35;
+  // el aro (en pixeles del mundo, sin la escala del HUD: el mismo dibujo que en el pasillo) y cuantos van
+  ctx.save(); ctx.translate(x + 9, y + 17.5); ctx.scale(1 / U, 1 / U); aroIcono(0, 0, 4.2 * U, a.tipo || 'ambos'); ctx.restore();
+  ctx.font = 'bold 7px monospace'; ctx.fillStyle = P.ink; ctx.fillText(cuenta, x + 18, y + 20);
+  drawRachaAros(a);
+}
+
+/** LA RACHA, COMO EN UN JUEGO DE PELEA (5/12, el autor: "LA RACHA no me gusta que este FIJA, debe salir desde afuera como
+ *  un juego comun como el Guitar Hero o… un juego de pelea, sale de un costado y se va"). Cada aro cobrado la hace ENTRAR
+ *  desde el borde izquierdo (con un rebote), golpear con el "xN" y quedarse RACHA_SOSTEN s; si no llega otro, SALE por
+ *  donde vino. Verde los primeros AROS.VERDES, oro desde el multiplicador (x6, x7…). Al errar (o morir) el numero que se
+ *  tenia entra rojo, tiembla y se va. */
+const RACHA_SOSTEN = 1.3, RACHA_ROTA = 0.9;
+const RACHA_UI = { n: 0, pulso: 0, corte: 0, perdida: 0, t: 0, pos: 0, queda: 0 };
+const rebote = u => { const c = 1.9; return 1 + (c + 1) * Math.pow(u - 1, 3) + c * Math.pow(u - 1, 2); };
+function drawRachaAros(a) {
+  const R = RACHA_UI, now = performance.now() / 1000, dt = Math.min(0.1, Math.max(0, now - (R.t || now))); R.t = now;
+  const racha = a.racha || 0;
+  if (racha > R.n) { R.pulso = 1; R.corte = 0; R.queda = RACHA_SOSTEN; }
+  else if (racha < R.n && R.n > 0) { R.corte = 1; R.perdida = R.n; R.queda = RACHA_ROTA; R.pulso = 0.6; }
+  R.n = racha;
+  R.queda = Math.max(0, R.queda - dt);
+  const entra = R.queda > 0;
+  R.pos = entra ? Math.min(1, R.pos + dt * 5) : Math.max(0, R.pos - dt * 3.2);
+  R.pulso = Math.max(0, R.pulso - dt * 3.5); R.corte = Math.max(0, R.corte - dt / RACHA_ROTA);
+  if (R.pos <= 0) return;
+  const roto = R.perdida > 0 && racha === 0, n = roto ? R.perdida : racha;
+  const oro = !roto && n > AROS.VERDES;
+  const col = roto ? '#ea3a2e' : oro ? ARO_DORADO.tubo : RADAR_VERDE.cerca;
+  const xN = 'x' + n;
+  ctx.font = 'bold 20px monospace';
+  const tw = Math.round(ctx.measureText(xN).width);
+  ctx.font = F_ROT;
+  const lw = Math.round(ctx.measureText(T('hud_racha')).width);
+  const w = Math.max(tw, lw) + 14, h = 30, y = 46;
+  // entra con rebote, sale acelerando hacia el mismo borde
+  const u = entra ? rebote(R.pos) : R.pos * R.pos;
+  const x = -w - 4 + u * (w + 4);
   ctx.save();
+  // la placa: pegada al borde, con la punta de la derecha cortada en diagonal (como los carteles de combo)
+  ctx.fillStyle = 'rgba(6,10,12,0.82)';
+  ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + w + 6, y); ctx.lineTo(x + w, y + h); ctx.lineTo(x, y + h); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = col; ctx.fillRect(x, y, w + 6 - 1, 1); ctx.fillRect(x, y + h - 1, w, 1);
+  if (oro) { ctx.globalAlpha = 0.18 + 0.25 * R.pulso; ctx.fillRect(x, y + 1, w, h - 2); ctx.globalAlpha = 1; }
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.font = F_ROT; ctx.fillStyle = roto ? col : P.dim; ctx.fillText(T('hud_racha'), x + 6, y + 8);
+  const k = 1 + R.pulso * 0.45, cx = x + 6 + tw / 2, cy = y + 19;
   ctx.translate(cx, cy); ctx.scale(k, k);
-  if (R.corte > 0 && racha === 0) ctx.translate((Math.random() - 0.5) * 2 * R.corte, 0);
-  ctx.font = 'bold 15px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#06140a'; ctx.fillText(xN, 1, 1);
-  ctx.fillStyle = R.corte > 0 && racha === 0 ? `rgba(234,58,46,${0.35 + 0.65 * R.corte})` : col;
-  ctx.fillText(xN, 0, 0);
+  if (roto) { ctx.translate((Math.random() - 0.5) * 3 * (R.corte + 0.3), (Math.random() - 0.5) * 1.5 * R.corte); ctx.rotate(-0.08 * (1 - R.corte)); }
+  ctx.font = 'bold 20px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#06140a'; ctx.fillText(xN, 1.5, 1.5);
+  ctx.fillStyle = col; ctx.fillText(xN, 0, 0);
+  if (roto) {   // la tachadura: el numero que se perdio, partido
+    ctx.strokeStyle = '#fff0e8'; ctx.lineWidth = 1.2; ctx.globalAlpha = 0.5 + 0.5 * R.corte;
+    ctx.beginPath(); ctx.moveTo(-tw / 2 - 2, 4); ctx.lineTo(tw / 2 + 2, -4); ctx.stroke();
+  }
   ctx.restore();
   ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
 }

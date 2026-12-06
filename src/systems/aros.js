@@ -39,7 +39,7 @@ export function cortar() { if (racha > 1) aroSonido(0); racha = 0; numerar(); }
  *  estaba aunque `step` no corra. */
 const anclar = () => { for (const o of aros) { if (o.wz == null) o.wz = run.dist + o.z; o.z = o.wz - run.dist; } };
 export const visibles = () => { anclar(); return aros; };
-export const estado = () => ({ racha, pasados, vivos: aros.length, pts: ptsAros, prox: multAro(racha + 1), multMax, dorados });
+export const estado = () => ({ racha, pasados, vivos: aros.length, pts: ptsAros, prox: multAro(racha + 1), multMax, dorados, tipo: tipoFijo || 'ambos' });
 
 /** LOS QUE VIENEN, en orden: cada aro sin pasar sabe que numero de la racha seria si se lo agarra (y si es dorado). */
 function numerar() {

@@ -2486,6 +2486,40 @@ function tuboAro(cx, cy, rx, ry, tubo, a, C, prendido, a0, a1) {
 /** El recorte a una mitad de la pantalla alrededor de `cx` (izquierda o derecha), para los AMBOS. */
 function mitad(cx, izq) { ctx.beginPath(); if (izq) ctx.rect(-9999, -9999, cx + 9999, 29999); else ctx.rect(cx, -9999, 9999, 29999); ctx.clip(); }
 
+/** EL CUERPO DEL ARO en pantalla (sin la sombra ni el xN): el velo, el tubo y el medio de su tipo — el sol (o las Malvinas)
+ *  del amarillo, la mira del rojo, mitad y mitad en AMBOS. Lo usan el aro del mundo y el icono del HUD (`aroIcono`). */
+function pintarAro(cx, cy, rx, ry, tubo, a, tipo, prendido, mult, si) {
+  const CP = ARO_COL.pasa, CT = ARO_COL.tiro;
+  const medio = (col, img) => {
+    if (mult && img) {
+      const iw = img.width, ih = img.height, sc = Math.min(rx * 1.05 / iw, ry * 0.8 / ih);
+      ctx.globalAlpha = a * (prendido ? 0.95 : 0.85);
+      ctx.drawImage(img, cx - iw * sc / 2, cy - ry * 0.22 - ih * sc / 2, iw * sc, ih * sc);
+    } else if (col === 'pasa') solDeMayo(cx, cy, Math.min(rx, ry) * 0.3, a);
+  };
+  const lado = (t, izq) => {
+    const Cx = t === 'tiro' ? CT : CP;
+    ctx.save();
+    if (izq !== undefined) mitad(cx, izq);
+    ctx.globalAlpha = a * (si ? 0.18 : 0.12); ctx.fillStyle = Cx.velo;   // el velo
+    ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+    tuboAro(cx, cy, rx, ry, tubo, a, Cx, prendido, 0, Math.PI * 2);
+    if (t === 'tiro') { miraAro(cx, cy, rx, ry, tubo, a, mult); if (mult) medio('tiro', MALV.tiro); }
+    else medio('pasa', MALV.pasa);
+    ctx.restore();
+  };
+  if (tipo === 'ambos') { lado('pasa', true); lado('tiro', false); }
+  else lado(tipo || 'pasa');
+}
+/** EL ICONO DEL HUD (5/12, el autor: "el indicador de aros debe ser identico a los aros que se dibujan"): el mismo aro
+ *  del mundo, de frente y a `r` de radio, del tipo que se esta jugando — con el grosor del tubo en la misma proporcion
+ *  (AROS.R = 4.5 de radio por 0.42 de tubo). `r` en pixeles del lienzo: el HUD lo llama sin su escala. */
+export function aroIcono(cx, cy, r, tipo) {
+  ctx.save();
+  pintarAro(cx, cy, r, r, Math.max(1, r * 0.42 / 4.5), 1, tipo, false, false, false);
+  ctx.restore();
+}
+
 function dibujarAro(o) {
   const tipo = o.tipo || 'pasa', CP = ARO_COL.pasa, CT = ARO_COL.tiro;
   const C = tipo === 'tiro' ? CT : CP;
@@ -2510,27 +2544,7 @@ function dibujarAro(o) {
   }
   const prendido = si || (o.alin && o.z < 140);
   const mult = !!o.mult;
-  // EL MEDIO: el sol (o las Malvinas) del lado amarillo, la mira del rojo
-  const medio = (col, img) => {
-    if (mult && img) {
-      const iw = img.width, ih = img.height, sc = Math.min(rx * 1.05 / iw, ry * 0.8 / ih);
-      ctx.globalAlpha = a * (prendido ? 0.95 : 0.85);
-      ctx.drawImage(img, c.x - iw * sc / 2, c.y - ry * 0.22 - ih * sc / 2, iw * sc, ih * sc);
-    } else if (col === 'pasa') solDeMayo(c.x, c.y, Math.min(rx, ry) * 0.3, a);
-  };
-  const lado = (t, izq) => {
-    const Cx = t === 'tiro' ? CT : CP;
-    ctx.save();
-    if (izq !== undefined) mitad(c.x, izq);
-    ctx.globalAlpha = a * (si ? 0.18 : 0.12); ctx.fillStyle = Cx.velo;   // el velo
-    ctx.beginPath(); ctx.ellipse(c.x, c.y, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
-    tuboAro(c.x, c.y, rx, ry, tubo, a, Cx, prendido, 0, Math.PI * 2);
-    if (t === 'tiro') { miraAro(c.x, c.y, rx, ry, tubo, a, mult); if (mult) medio('tiro', MALV.tiro); }
-    else medio('pasa', MALV.pasa);
-    ctx.restore();
-  };
-  if (tipo === 'ambos') { lado('pasa', true); lado('tiro', false); }
-  else lado(tipo);
+  pintarAro(c.x, c.y, rx, ry, tubo, a, tipo, prendido, mult, si);
   // EL MULTIPLICADOR, abajo de las Malvinas y adentro del aro
   if (mult && !no) {
     const fs = Math.max(5, Math.min(14, Math.round(ry * 0.36)));
