@@ -118,7 +118,9 @@ export const AROS = { R: 4.5, X: 26, SERIE: [5, 8], CADA: [150, 190], RESPIRO: [
 export const ARO_TIPOS = { ambos: 0.6, pasa: 0.2, tiro: 0.2 };
 export const ARO_TIRO = { TIRO_Z: 260 };
 export const ARO_COL = {
-  pasa: { tubo: '#ffd23a', luz: '#fff3b0', velo: '#ffe070', sombra: '#3a2500', sol: '#f6b40e', solOsc: '#8a5a00' },
+  // (6/12, el autor: "el BORDE de estos aros podes hacerlo plateado para q tenga una similitud a la moneda de un peso"; "el velo
+  // detras del sol, amarillo con opacidad baja"): el canto de plata, el velo amarillo; `prendido` es el tubo al alinearse
+  pasa: { tubo: '#c9ced6', luz: '#f7f9fc', velo: '#ffd84a', prendido: '#eef3f8', sombra: '#353c46', sol: '#f6b54a', solOsc: '#843511' },
   tiro: { tubo: '#ea3a2e', luz: '#ffa08f', velo: '#ff5a4a', sombra: '#2a0604' },
 };
 // el oro de los aros multiplicadores (systems/aros.js, render/world.js `dibujarAro`)

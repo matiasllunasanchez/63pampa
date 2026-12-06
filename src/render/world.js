@@ -2432,103 +2432,84 @@ MALV.img.onload = () => {
 };
 MALV.img.src = '../assets/ui/malvinas.webp';
 
-/** EL SOL DE MAYO (6/12, el autor: "mejora el sol de mayo, esta bastante simplon"): el de la bandera, por niveles segun el
- *  tamaño en pantalla. `R` es el radio del disco.
- *  - chico (R < 2.5, el icono del HUD de lejos): el disco y 16 rayos de linea;
- *  - medio: halo, rayos rellenos con su canto oscuro (rectos en punta y flamigeros ondulados, alternados, 32), disco con
- *    volumen y borde, ojos y boca;
- *  - grande (R >= 6): ademas la cara entera — cejas, ojos almendrados con pupila, nariz, labios, mejillas — y el brillo.
- *  Los rayos respiran apenas (cada uno a su tiempo). */
+/** EL SOL DE MAYO (6/12, el autor: "toma usa este", con el sol de la bandera de referencia): oro plano con canto marron,
+ *  16 rayos rectos en punta y 16 flamigeros ondulados de punta redonda, alternados (recto a las 3, a las 12...), y la cara
+ *  de la bandera — cejas que bajan en la nariz, ojos con iris, fosas, labios, menton. `R` es el radio del disco; por
+ *  tamaño en pantalla: chico (R < 2.5, icono del HUD) disco y rayos de linea; medio, rayos y ojos; grande (R >= 6), la cara. */
+const SOL_ORO = ARO_COL.pasa.sol, SOL_CANTO = ARO_COL.pasa.solOsc;
 function solDeMayo(cx, cy, R, a) {
-  const C = ARO_COL.pasa;
   ctx.globalAlpha = a;
   if (R < 2.5) {
-    ctx.strokeStyle = C.sol; ctx.lineWidth = Math.max(0.8, R * 0.3);
+    ctx.strokeStyle = SOL_ORO; ctx.lineWidth = Math.max(0.8, R * 0.3);
     ctx.beginPath();
     for (let i = 0; i < 16; i++) {
-      const t = i / 16 * Math.PI * 2, L = R * (i % 2 ? 1.6 : 2);
+      const t = i / 16 * Math.PI * 2, L = R * (i % 2 ? 2 : 2.4);
       ctx.moveTo(cx + Math.cos(t) * R, cy + Math.sin(t) * R); ctx.lineTo(cx + Math.cos(t) * L, cy + Math.sin(t) * L);
     }
     ctx.stroke();
-    ctx.fillStyle = C.sol; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = SOL_ORO; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill();
     return;
   }
-  const T = performance.now() / 1000, grande = R >= 6;
-  // EL HALO: la luz alrededor
-  const h = ctx.createRadialGradient(cx, cy, R * 0.8, cx, cy, R * 2.7);
-  h.addColorStop(0, 'rgba(255,214,80,0.42)'); h.addColorStop(1, 'rgba(255,214,80,0)');
-  ctx.fillStyle = h; ctx.beginPath(); ctx.arc(cx, cy, R * 2.7, 0, Math.PI * 2); ctx.fill();
-  // LOS 32 RAYOS: rectos (una punta) y flamigeros (una llama que ondula), alternados, en un solo trazo
-  const rayos = new Path2D(), n = 32, paso = Math.PI * 2 / n, r0 = R * 0.96;
-  for (let i = 0; i < n; i++) {
-    const t = i * paso + paso / 2, ux = Math.cos(t), uy = Math.sin(t), px = -uy, py = ux;
-    const resp = 1 + 0.06 * Math.sin(T * 2.2 + i * 1.7);
-    if (i % 2 === 0) {   // recto
-      const L = R * 2.05 * resp, w = R * 0.18;
-      rayos.moveTo(cx + ux * r0 + px * w, cy + uy * r0 + py * w);
-      rayos.lineTo(cx + ux * L, cy + uy * L);
-      rayos.lineTo(cx + ux * r0 - px * w, cy + uy * r0 - py * w);
-      rayos.closePath();
-    } else {             // flamigero: una S que se afina hacia la punta
-      const L = R * 1.8 * resp, k = 7, izq = [], der = [];
-      for (let j = 0; j <= k; j++) {
-        const f = j / k, d = r0 + (L - r0) * f;
-        const ond = Math.sin(f * Math.PI * 1.7 + T * 1.5 + i) * R * 0.11 * f;
-        const w = R * 0.16 * (1 - f * 0.85) + R * 0.01;
-        const mx = cx + ux * d + px * ond, my = cy + uy * d + py * ond;
-        izq.push([mx + px * w, my + py * w]); der.push([mx - px * w, my - py * w]);
-      }
-      rayos.moveTo(izq[0][0], izq[0][1]);
-      for (let j = 1; j < izq.length; j++) rayos.lineTo(izq[j][0], izq[j][1]);
-      for (let j = der.length - 1; j >= 0; j--) rayos.lineTo(der[j][0], der[j][1]);
-      rayos.closePath();
+  const ow = Math.max(0.8, R * 0.035);   // el canto
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  // LOS RAYOS RECTOS: una punta larga
+  const rectos = new Path2D();
+  for (let i = 0; i < 16; i++) {
+    const t = i / 16 * Math.PI * 2, ux = Math.cos(t), uy = Math.sin(t), w = R * 0.1, r0 = R * 0.9, L = R * 2.5;
+    rectos.moveTo(cx + ux * r0 - uy * w, cy + uy * r0 + ux * w);
+    rectos.lineTo(cx + ux * L, cy + uy * L);
+    rectos.lineTo(cx + ux * r0 + uy * w, cy + uy * r0 - ux * w);
+    rectos.closePath();
+  }
+  // LOS FLAMIGEROS: una cinta que ondula (vuelta y cuarto) y termina redonda — se dibuja como trazo grueso
+  const llamas = new Path2D();
+  for (let i = 0; i < 16; i++) {
+    const t = (i + 0.5) / 16 * Math.PI * 2, ux = Math.cos(t), uy = Math.sin(t), r0 = R * 0.9, L = R * 2.3, k = 14;
+    for (let j = 0; j <= k; j++) {
+      const f = j / k, d = r0 + (L - r0) * f;
+      const ond = Math.sin(f * Math.PI * 2.5) * R * 0.1 * Math.min(1, f * 2.5);
+      const x = cx + ux * d - uy * ond, y = cy + uy * d + ux * ond;
+      if (j === 0) llamas.moveTo(x, y); else llamas.lineTo(x, y);
     }
   }
-  ctx.lineJoin = 'round';
-  ctx.strokeStyle = C.sombra; ctx.lineWidth = Math.max(1, R * 0.12); ctx.stroke(rayos);
-  ctx.fillStyle = C.sol; ctx.fill(rayos);
-  // EL DISCO: canto oscuro, y el oro con volumen (luz arriba a la izquierda)
-  ctx.fillStyle = C.sombra; ctx.beginPath(); ctx.arc(cx, cy, R + Math.max(0.8, R * 0.1), 0, Math.PI * 2); ctx.fill();
-  const d = ctx.createRadialGradient(cx - R * 0.35, cy - R * 0.4, R * 0.1, cx, cy, R);
-  d.addColorStop(0, C.luz); d.addColorStop(0.45, C.tubo); d.addColorStop(1, C.sol);
-  ctx.fillStyle = d; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill();
+  const anchoL = R * 0.12;
+  ctx.strokeStyle = SOL_CANTO;
+  ctx.lineWidth = anchoL + ow * 2; ctx.stroke(llamas);
+  ctx.lineWidth = ow * 2; ctx.stroke(rectos);
+  ctx.strokeStyle = SOL_ORO; ctx.lineWidth = anchoL; ctx.stroke(llamas);
+  ctx.fillStyle = SOL_ORO; ctx.fill(rectos);
+  // EL DISCO con su canto
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2);
+  ctx.fillStyle = SOL_ORO; ctx.fill(); ctx.strokeStyle = SOL_CANTO; ctx.lineWidth = ow * 1.3; ctx.stroke();
   // LA CARA
-  const o = C.solOsc, lw = Math.max(0.8, R * 0.07);
-  ctx.strokeStyle = o; ctx.fillStyle = o; ctx.lineCap = 'round'; ctx.lineWidth = lw;
-  if (!grande) {
-    const e = Math.max(1, R * 0.17);
-    ctx.globalAlpha = a * 0.85;
-    ctx.fillRect(cx - R * 0.38, cy - R * 0.22, e, e); ctx.fillRect(cx + R * 0.38 - e, cy - R * 0.22, e, e);
-    ctx.beginPath(); ctx.arc(cx, cy + R * 0.12, R * 0.32, Math.PI * 0.2, Math.PI * 0.8); ctx.stroke();
+  ctx.strokeStyle = SOL_CANTO; ctx.fillStyle = SOL_CANTO; ctx.lineWidth = Math.max(0.8, R * 0.04);
+  if (R < 6) {
+    const e = Math.max(1, R * 0.16);
+    ctx.fillRect(cx - R * 0.36 - e / 2, cy - R * 0.17 - e / 2, e, e); ctx.fillRect(cx + R * 0.36 - e / 2, cy - R * 0.17 - e / 2, e, e);
+    ctx.fillRect(cx - R * 0.2, cy + R * 0.44, R * 0.4, Math.max(1, R * 0.1));
   } else {
-    // mejillas
-    ctx.globalAlpha = a * 0.28; ctx.fillStyle = '#e0621a';
-    ctx.beginPath(); ctx.arc(cx - R * 0.5, cy + R * 0.2, R * 0.17, 0, Math.PI * 2); ctx.arc(cx + R * 0.5, cy + R * 0.2, R * 0.17, 0, Math.PI * 2); ctx.fill();
-    ctx.globalAlpha = a * 0.9; ctx.fillStyle = o;
+    const P = (x, y) => [cx + x * R, cy + y * R];
+    const lin = pts => { ctx.beginPath(); ctx.moveTo(...P(pts[0], pts[1])); for (let q = 2; q < pts.length; q += 4) ctx.quadraticCurveTo(...P(pts[q], pts[q + 1]), ...P(pts[q + 2], pts[q + 3])); ctx.stroke(); };
     for (const sx of [-1, 1]) {
-      const ex = cx + sx * R * 0.34, ey = cy - R * 0.16;
-      // ceja: un arco que baja hacia la nariz
-      ctx.beginPath(); ctx.moveTo(ex - sx * R * 0.22, ey - R * 0.14); ctx.quadraticCurveTo(ex, ey - R * 0.3, ex + sx * R * 0.2, ey - R * 0.18); ctx.stroke();
-      // ojo almendrado (parpado de arriba y de abajo) y la pupila
-      ctx.beginPath();
-      ctx.moveTo(ex - R * 0.17, ey); ctx.quadraticCurveTo(ex, ey - R * 0.13, ex + R * 0.17, ey);
-      ctx.quadraticCurveTo(ex, ey + R * 0.09, ex - R * 0.17, ey); ctx.stroke();
-      ctx.beginPath(); ctx.arc(ex + sx * R * 0.02, ey - R * 0.01, R * 0.055 + 0.3, 0, Math.PI * 2); ctx.fill();
+      // la ceja: arquea sobre el ojo y baja por el costado de la nariz
+      lin([sx * 0.66, -0.26, sx * 0.4, -0.46, sx * 0.12, -0.34, sx * 0.07, -0.3, sx * 0.08, -0.12, sx * 0.09, 0.02, sx * 0.08, 0.1]);
+      // el ojo: parpado de arriba, el de abajo y el iris
+      const ex = sx * 0.36, ey = -0.17;
+      ctx.beginPath(); ctx.moveTo(...P(ex - 0.24, ey + 0.02)); ctx.quadraticCurveTo(...P(ex, ey - 0.16), ...P(ex + 0.24, ey + 0.02));
+      ctx.quadraticCurveTo(...P(ex, ey + 0.13), ...P(ex - 0.24, ey + 0.02)); ctx.stroke();
+      lin([ex - 0.2, ey - 0.07, ex, ey - 0.2, ex + 0.2, ey - 0.07]);   // el pliegue del parpado
+      ctx.beginPath(); ctx.arc(...P(ex, ey + 0.005), R * 0.075, 0, Math.PI * 2); ctx.fill();
+      // la fosa: un rulo al costado de la punta
+      ctx.beginPath(); ctx.arc(...P(sx * 0.17, 0.19), R * 0.07, 0, Math.PI * 2); ctx.stroke();
     }
-    // nariz: baja del entrecejo y dobla en la punta
-    ctx.beginPath(); ctx.moveTo(cx - R * 0.03, cy - R * 0.2);
-    ctx.quadraticCurveTo(cx + R * 0.06, cy + R * 0.06, cx + R * 0.09, cy + R * 0.16);
-    ctx.quadraticCurveTo(cx, cy + R * 0.22, cx - R * 0.09, cy + R * 0.15); ctx.stroke();
-    // labios: el de arriba con su arco y el de abajo lleno
-    const my = cy + R * 0.42;
-    ctx.beginPath(); ctx.moveTo(cx - R * 0.2, my);
-    ctx.quadraticCurveTo(cx - R * 0.1, my - R * 0.08, cx, my - R * 0.03);
-    ctx.quadraticCurveTo(cx + R * 0.1, my - R * 0.08, cx + R * 0.2, my); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(cx - R * 0.2, my); ctx.quadraticCurveTo(cx, my + R * 0.16, cx + R * 0.2, my);
-    ctx.quadraticCurveTo(cx, my + R * 0.04, cx - R * 0.2, my); ctx.fill();
-    // el brillo arriba a la izquierda
-    ctx.globalAlpha = a * 0.45; ctx.strokeStyle = '#fffbe0'; ctx.lineWidth = Math.max(0.8, R * 0.08);
-    ctx.beginPath(); ctx.arc(cx, cy, R * 0.82, Math.PI * 1.1, Math.PI * 1.45); ctx.stroke();
+    // la punta de la nariz
+    lin([-0.11, 0.24, 0, 0.3, 0.11, 0.24]);
+    // los labios: el de arriba con su arco, la linea de la boca y el de abajo
+    lin([-0.25, 0.47, -0.12, 0.38, 0, 0.42, 0.12, 0.38, 0.25, 0.47]);
+    lin([-0.25, 0.47, 0, 0.45, 0.25, 0.47]);
+    lin([-0.2, 0.5, 0, 0.62, 0.2, 0.5]);
+    // el menton
+    lin([-0.13, 0.72, 0, 0.66, 0.13, 0.72]);
   }
   ctx.lineCap = 'butt'; ctx.lineJoin = 'miter';
   ctx.globalAlpha = a;
@@ -2550,7 +2531,7 @@ function tuboAro(cx, cy, rx, ry, tubo, a, C, prendido, a0, a1) {
   ctx.globalAlpha = a;
   ctx.lineWidth = tubo + 2; ctx.strokeStyle = 'rgba(4,8,4,0.85)';
   ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, a0, a1); ctx.stroke();
-  ctx.lineWidth = tubo; ctx.strokeStyle = prendido ? C.velo : C.tubo;
+  ctx.lineWidth = tubo; ctx.strokeStyle = prendido ? (C.prendido || C.velo) : C.tubo;
   ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, a0, a1); ctx.stroke();
   if (tubo >= 2) {
     ctx.lineWidth = Math.max(1, tubo * 0.35);
@@ -2578,7 +2559,7 @@ function pintarAro(cx, cy, rx, ry, tubo, a, tipo, prendido, mult, si) {
     const Cx = t === 'tiro' ? CT : CP;
     ctx.save();
     if (izq !== undefined) mitad(cx, izq);
-    ctx.globalAlpha = a * (si ? 0.18 : 0.12); ctx.fillStyle = Cx.velo;   // el velo
+    ctx.globalAlpha = a * (t === 'tiro' ? (si ? 0.18 : 0.12) : (si ? 0.3 : 0.22)); ctx.fillStyle = Cx.velo;   // el velo (el del sol, amarillo y un poco mas: 6/12)
     ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
     tuboAro(cx, cy, rx, ry, tubo, a, Cx, prendido, 0, Math.PI * 2);
     if (t === 'tiro') { miraAro(cx, cy, rx, ry, tubo, a, mult); if (mult) medio('tiro', MALV.tiro); }
