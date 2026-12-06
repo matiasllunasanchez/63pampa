@@ -21,7 +21,8 @@ import { PLANES, SHEET_FW, SHEET_FH, SHEET_NF } from '../data/planes.js';
 import { PURS_WASH_D, PURS_F_MIN } from '../data/tuning.js';
 import { PLANE_SCALE } from './plane.js';
 import { drawBorde } from './borde.js';
-import { snapshot, puestosEscolta } from '../systems/persec.js';
+import { snapshot, puestosEscolta, amenazasExocet } from '../systems/persec.js';
+import { T } from '../core/i18n.js';
 import * as muni from './municion.js';
 import { run } from '../core/run.js';
 import { luz } from './brillo.js';
@@ -208,6 +209,7 @@ export const cintaRect = () => ({ x: CINTA.x - 12, y: CINTA.y - 11, w: CINTA.w +
 export function drawCinta() {
   const L = snapshot();
   if (!L) return;
+  if (L.tipo === 'exocet') { drawCaminoExo(L); return; }
   const { x, y, w, h } = CINTA;
   // el rango dibujado va de 0 a hi*1.5: mas alla la aguja se clava en el tope, que es exactamente
   // la lectura correcta ("lo estas perdiendo") y no hace falta escala infinita para decirla
@@ -276,4 +278,72 @@ export function drawCinta() {
   ctx.globalAlpha = 1;
   ctx.fillStyle = enc ? '#0d1418' : P.accent;
   ctx.fillText(L.nombre, x + w / 2, y - 4);
+}
+
+// ---------------- EL CAMINO DEL EXOCET (5/12) ----------------
+// El autor, con la cinta de formacion en la escolta del Exocet: "no entiendo que es esto ni como funciona. No es claro, no es
+// visiblemente lindo". En la escolta el misil se acomoda solo en la banda — la distancia no le pedia nada al jugador. Lo que
+// importa es OTRA cosa: que se le viene al misil. Misma caja y mismo lugar, otra lectura:
+//   · abajo, el MISIL (la flechita blanca); arriba, LO QUE VIENE — la cinta es el camino del misil, de cerca a lejos;
+//   · cada amenaza es una marca a su distancia: ROJA si va al misil, NARANJA corrida a tu lado si ya te sigue a vos (cebo);
+//   · la franja roja de abajo es "ya lo choca": lo que entra ahi titila;
+//   · debajo, la palabra: LIBRE (verde) o AMENAZA (roja) — se entiende sin leer el resto.
+const CAMINO_RANGO = 520, CAMINO_CHOQUE = 90;
+function drawCaminoExo(L) {
+  const { x, w, h } = CINTA, y = CINTA.y;
+  const am = amenazasExocet(CAMINO_RANGO);
+  const alMisil = am.filter(a => !a.cebo);
+  const aY = d => y + h - Math.max(0, Math.min(1, d / CAMINO_RANGO)) * h;
+  ctx.globalAlpha = 0.8;
+  px(x - 1, y - 1, w + 2, h + 2, '#0d1418');
+  ctx.globalAlpha = 1;
+  px(x, y, w, h, '#14262b');
+  // la zona de choque, abajo, en el rojo de peligro
+  const yC = aY(CAMINO_CHOQUE);
+  px(x, yC, w, y + h - yC, '#4a2318');
+  px(x, yC, w, 1, '#8a3a24');
+  // rayitas cada 100: es una cinta de distancia, no una barra de vida
+  for (let d = 100; d < CAMINO_RANGO; d += 100) px(x + w - 2, Math.round(aY(d)), 2, 1, '#2f4a52');
+  // EL MISIL, abajo: una flechita blanca que apunta hacia arriba (para alla va)
+  const mx = x + Math.floor(w / 2);
+  px(mx, y + h - 6, 1, 5, '#f0efe6'); px(mx - 1, y + h - 4, 3, 1, '#f0efe6'); px(mx - 1, y + h - 1, 3, 1, '#ff9a3a');
+  // LAS AMENAZAS
+  const tit = Math.sin(L.t * 16) > 0;
+  for (const a of am) {
+    const ay = Math.round(aY(a.d));
+    if (a.cebo) { px(x + w + 1, ay - 1, 3, 2, '#ffb347'); continue; }   // (te sigue a vos: corrida afuera, a tu lado)
+    const cerca = a.d < CAMINO_CHOQUE;
+    if (cerca && !tit) continue;
+    px(x - 2, ay - 1, w + 4, 2, cerca ? '#ff3a2a' : P.warn);
+  }
+  // EL ROTULO DE ARRIBA: EXOCET (lo que se cuida)
+  ctx.font = '6px monospace'; ctx.textAlign = 'center';
+  const nom = L.nombre || 'EXOCET', tw = ctx.measureText(nom).width + 4;
+  ctx.globalAlpha = 0.85; px(x + w / 2 - tw / 2, y - 10, tw, 8, '#0d1418'); ctx.globalAlpha = 1;
+  ctx.fillStyle = '#f0efe6'; ctx.fillText(nom, x + w / 2, y - 4);
+  // …Y LA PALABRA DE ABAJO: el estado de un vistazo
+  const peligro = alMisil.length > 0, txt = peligro ? T('esc_amz') : T('esc_libre');
+  const tw2 = ctx.measureText(txt).width + 4, yb = y + h + 2;
+  ctx.globalAlpha = 0.85; px(x + w / 2 - tw2 / 2, yb, tw2, 8, peligro && tit ? '#5a1a12' : '#0d1418'); ctx.globalAlpha = 1;
+  ctx.fillStyle = peligro ? '#ff5a3a' : '#7be08a'; ctx.fillText(txt, x + w / 2, yb + 6);
+  ctx.textAlign = 'left';
+}
+
+/** LAS MARCAS EN EL MUNDO (5/12): lo que va al Exocet lleva corchetes ROJOS —eso es lo que hay que bajar—; lo que ya te
+ *  sigue a vos (cebo), NARANJAS. Grilla de MUNDO, como drawPersec. */
+export function drawAmenazasExo() {
+  const L = snapshot();
+  if (!L || L.tipo !== 'exocet') return;
+  const tit = Math.sin(L.t * 12) > -0.3;
+  for (const a of amenazasExocet(CAMINO_RANGO + 200)) {
+    const o = a.o, s = proj(o.x, o.y !== undefined ? o.y : (o.h || 4) / 2, o.z);
+    if (!(s.k > 0)) continue;
+    const r = Math.max(4, Math.min(26, s.k * (o.type === 'jet' ? 5 : o.type === 'birds' ? 6 : 4.5)));
+    const c = a.cebo ? '#ffb347' : a.d < CAMINO_CHOQUE && !tit ? '#ffffff' : '#ff3a2a', l = Math.max(2, r * 0.45);
+    for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+      const cx = Math.round(s.x + sx * r), cy = Math.round(s.y + sy * r);
+      px(sx < 0 ? cx : cx - l + 1, cy, l, 1, c);
+      px(cx, sy < 0 ? cy : cy - l + 1, 1, l, c);
+    }
+  }
 }
