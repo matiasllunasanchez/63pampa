@@ -74,8 +74,9 @@ export function vidaCartel(txt) {
 // puntaje) y el motivo queda en `motivos` para que el marcador lo escriba al lado ("+100 · 12 KM")
 export const puntosArriba = { on: false, motivos: [] };
 export function popup(x, y, txt, c, big) {
-  const mp = puntosArriba.on && /^\+\s*[\d.,]+\s*(.*)$/.exec(String(txt));
-  if (mp) { if (mp[1].trim()) puntosArriba.motivos.push(mp[1].trim()); return; }
+  // (6/12, "de la misma forma y mismo estilo"): tambien "TEXTO +N" (la carpa, el choque de misiles…) — todo puntaje sale igual
+  const mp = puntosArriba.on && /^(.*?)\s*\+\s*\d[\d.,]*(?![\d.,]|\s*%)\s*(.*)$/.exec(String(txt));
+  if (mp) { const mot = [mp[1], mp[2]].map(t => t.trim()).filter(Boolean).join(' '); if (mot) puntosArriba.motivos.push(mot); return; }
   const life = vidaCartel(txt);
   popups.push({ x, y, txt, c: c || P.accent, life, vy: POP_SUBE / life, big: !!big });
 }
