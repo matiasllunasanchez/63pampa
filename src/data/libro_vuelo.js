@@ -482,8 +482,9 @@ const r5 = {
       // (29/11, el autor) LA MISION DE CADA ESCUADRILLA, en la pantalla de ELEGI TU AVION (render/menus.js drawLibroAvion)
       mision: { es: 'Encontrar el objetivo, configurar sus coordenadas y lanzar el Exocet', en: 'Find the target, set its coordinates and launch the Exocet' },
       // (23/11: los que despegan con el, en las filas de atras — render/squad.js `extras`)
-      despeganCon: [{ plane: 'sky', n: 4 }] },
-    { chapa: 'ZONDA 1', plane: 'sky', carga: 'tanques', cargaTxt: '2 TANQUES',
+      despeganCon: [{ plane: 'a4c', n: 4 }] },
+    // (6/12: el A-4C con su propia hoja — data/planes.js)
+    { chapa: 'ZONDA 1', plane: 'a4c', carga: 'tanques', cargaTxt: '2 TANQUES',
       rol: 'escolta', squad: 4, chapas: ['ZONDA 1', 'ZONDA 2', 'ZONDA 3', 'ZONDA 4'],
       fila: { es: 'ZONDA · A-4C SKYHAWK', en: 'ZONDA · A-4C SKYHAWK' }, filaSub: { es: '2 TANQUES', en: '2 TANKS' },
       // (5/12, el rol de la escolta como lo dicen la radio y el cartel — strings esc_rol*: despejar y ser la carnada)

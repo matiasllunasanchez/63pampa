@@ -1256,7 +1256,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     // (3/12, el autor: "modo productivo real (el que tiene 2 misiones) dejar skyhawks y superetendard solo en ciclo de muerte y
     // por la patria. El resto de aviones dejarlos visibles pero no seleccionables"): en la FULL, en esos dos modos, se eligen
     // los Skyhawk (A-4B y A-4Q) y el Super Étendard; los demas con candado. Los otros modos de la FULL siguen con todos.
-    const FULL_PATRIA_CICLO = ['sky', 'a4q', 'supere'];
+    const FULL_PATRIA_CICLO = ['sky', 'a4q', 'a4c', 'supere'];   // (6/12: + el A-4C, otro Skyhawk)
     const avionBloqueado = i => {
       if (DEV || TODO || (typeof window !== 'undefined' && window.__trailerAviones)) return false;
       // (4/12, el autor: "no hay avion para probar sobrevuelo"): el SOBREVUELO abre el selector con gameMode 'survival'
@@ -3826,7 +3826,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       PASA_V: 60, PASA_SUBE: 3, PASA_LADO: 6,
     };
     let exoSky = null;   // { t, sigT, cayeron, sky: [{ x, y, z, bank, vivo, ph, apunta, blanco }], tiros: [], pasa }
-    const exoSkyIdx = () => Math.max(0, PLANES.findIndex(p => p.key === 'sky'));
+    const exoSkyIdx = () => Math.max(0, PLANES.findIndex(p => p.key === 'a4c'));   // (6/12: son los A-4C de la escolta)
     function exoSkyArmar() {
       exoSky = { t: 0, sigT: EXO_SKY.PRIMERA, cayeron: 0, bajados: 0, tiros: [], pasa: -1,
         sky: EXO_SKY.PUESTOS.map((p, i) => ({ ...p, x: plane.x + p.dx, y: plane.y + p.dy, z: PZ + p.dz, bank: 0, vivo: true, ph: i * 1.7, blanco: null, apunta: 0 })) };
@@ -3923,7 +3923,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
         ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
       }
       ctx.restore();
-      for (const s of e.sky.filter(s => s.vivo).sort((a, b) => b.z - a.z)) squadRender.drawAvionVuelo('sky', s.x, s.y, s.z, s.bank);
+      for (const s of e.sky.filter(s => s.vivo).sort((a, b) => b.z - a.z)) squadRender.drawAvionVuelo('a4c', s.x, s.y, s.z, s.bank);
     }
     /** Un cuadro de vuelo del misil (despues de flightSystem): el piso de velocidad, la nafta roja y el techo. */
     function pasoExoPil(dt) {

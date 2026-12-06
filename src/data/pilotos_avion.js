@@ -16,6 +16,7 @@ export const PILOTOS_AVION = {
   dagger: CRIOLLO,
   supere: CRIOLLO,
   a4q: CRIOLLO,
+  a4c: CRIOLLO,
   herc: { nombre: 'LA CHANCHA', caras: { neutro: 'chancha_cab_escucha', sonrisa: 'chancha_cab_sonrisa', preocupado: 'chancha_cab_preocupado', ceno: 'chancha_cab_concentrado', roto: 'chancha_cab_roto' } },
   mirage: CRIOLLO,
   pampa: CRIOLLO,

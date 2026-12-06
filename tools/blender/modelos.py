@@ -365,6 +365,30 @@ def mat_pintura(K, nombre, P, bandera=None):
             arr = Q['arriba']
             if len(arr) == 1:
                 col = _rgb(nt, K, arr[0])
+            elif Q.get('bandas'):
+                # LAS BANDAS (6/12, el A-4C de la IV Brigada: verde y blanco hueso en franjas anchas que cruzan
+                # fuselaje y alas). Franja = fract((z + amp sin(2 pi x / onda) + inclina |x|) / per) < corte: a lo
+                # largo del avion, onduladas y un poco en diagonal hacia las puntas de ala
+                B = Q['bandas']
+                ax = N.new('ShaderNodeMath'); ax.operation = 'ABSOLUTE'; L.new(pos.outputs['X'], ax.inputs[0])
+                fx = N.new('ShaderNodeMath'); fx.operation = 'MULTIPLY'; fx.inputs[1].default_value = 2 * math.pi / B['onda']
+                L.new(pos.outputs['X'], fx.inputs[0])
+                sn = N.new('ShaderNodeMath'); sn.operation = 'SINE'; L.new(fx.outputs[0], sn.inputs[0])
+                v1 = N.new('ShaderNodeMath'); v1.operation = 'MULTIPLY_ADD'; L.new(sn.outputs[0], v1.inputs[0])
+                v1.inputs[1].default_value = B['amp']; L.new(pos.outputs['Z'], v1.inputs[2])
+                v2 = N.new('ShaderNodeMath'); v2.operation = 'MULTIPLY_ADD'; L.new(ax.outputs[0], v2.inputs[0])
+                v2.inputs[1].default_value = B.get('inclina', 0.0); L.new(v1.outputs[0], v2.inputs[2])
+                dv = N.new('ShaderNodeMath'); dv.operation = 'MULTIPLY'; dv.inputs[1].default_value = 1.0 / B['per']
+                L.new(v2.outputs[0], dv.inputs[0])
+                ad = N.new('ShaderNodeMath'); ad.operation = 'ADD'; ad.inputs[1].default_value = B.get('fase', 0.0)
+                L.new(dv.outputs[0], ad.inputs[0])
+                fr = N.new('ShaderNodeMath'); fr.operation = 'FRACT'; L.new(ad.outputs[0], fr.inputs[0])
+                rp = N.new('ShaderNodeValToRGB'); rp.color_ramp.interpolation = 'CONSTANT'
+                e = rp.color_ramp.elements
+                e[0].position = 0.0; e[0].color = (*K['lin'](arr[0]), 1)
+                e[1].position = Q.get('corte', 0.5); e[1].color = (*K['lin'](arr[1]), 1)
+                L.new(fr.outputs[0], rp.inputs['Fac'])
+                col = rp.outputs['Color']
             else:
                 nz = N.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = Q.get('escala', 0.32)
                 nz.inputs['Detail'].default_value = 1.2; nz.inputs['Roughness'].default_value = 0.45
@@ -649,6 +673,14 @@ FICHAS = {
     'skin_vasco': _con_pintura(A4, arriba=['#7d6449', '#616d51'], panza='#bed0de'),
 }
 FICHAS['a4q']['carga'] = dict(A4['carga'], tanque='#dfe3e6')
+# EL A-4C (6/12, el autor con una referencia: "los Skyhawks A-4C deberian ser asi, los que estamos usando hoy son los
+# A-4B"): la misma celula, con el camuflaje de la IV Brigada — franjas anchas VERDE OSCURO y BLANCO HUESO arriba, panza
+# y tanques celestes. ⚠ La pintura de 1982 esta discutida (docs/historia/PREGUNTAS_HISTORICAS.md, "La pintura del A-4C");
+# la nariz mas larga del C (radar APG-53A) no se modela todavia: misma pregunta
+VERDE_A4C, HUESO_A4C, CELESTE_A4C = '#3f5a2c', '#d8d4c2', '#9cc0d4'
+FICHAS['a4c'] = _con_pintura(A4, arriba=[VERDE_A4C, HUESO_A4C], corte=0.46, panza=CELESTE_A4C,
+                             bandas=dict(per=1.45, amp=0.25, onda=2.6, inclina=0.35, fase=0.1))
+FICHAS['a4c']['carga'] = dict(A4['carga'], tanque=CELESTE_A4C)
 
 # LAS VARIANTES DEL ESCUADRON (autor, 8/10: "no veo variedad de aviones del escuadron, todos tienen el
 # mismo avion — deberian tener variantes"). Cada celula trae CUATRO, una por numeral (la formacion es
@@ -679,11 +711,14 @@ def _variantes(base):
     marcas = list(P.get('marcas', []))
     corte = P.get('corte', 0.5)
     def v(semilla, tono=0.0, bandas=False, reparto=0.0):
+        # (las franjas del A-4C no usan ruido: la semilla corre la FASE de las franjas, y el reparto va a la mitad)
+        franjas = dict(bandas=dict(P['bandas'], fase=semilla * 0.13)) if P.get('bandas') else {}
+        if franjas: reparto *= 0.5
         return _con_pintura(base, semilla=semilla, corte=corte + reparto, arriba=[_tono(c, tono) for c in P['arriba']],
-                            panza=_tono(P['panza'], tono * 0.5), marcas=marcas + ([banda] if bandas else []))
+                            panza=_tono(P['panza'], tono * 0.5), marcas=marcas + ([banda] if bandas else []), **franjas)
     return [v(1.9, reparto=-0.16), v(3.7, 0.26), v(5.3, bandas=True, reparto=0.16), v(7.1, -0.18, bandas=True)]
 
-for _clave in ('sky', 'a4q', 'dagger', 'mirage', 'supere', 'pampa'):
+for _clave in ('sky', 'a4q', 'a4c', 'dagger', 'mirage', 'supere', 'pampa'):
     for _n, _f in enumerate(_variantes(FICHAS[_clave]), 1):
         FICHAS['var_%s_%d' % (_clave, _n)] = _f
 

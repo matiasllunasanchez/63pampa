@@ -23,7 +23,7 @@ BLENDER = '/Applications/Blender.app/Contents/MacOS/Blender'
 OUT = os.path.join('out', 'aviones_hd')
 # clave -> carpeta (la misma tabla que DESTINO en armar_juego.py)
 CARPETA = {
-    'sky': 'a4-skyhawk', 'a4q': 'a4q', 'dagger': 'iai-dagger', 'supere': 'super-etendard', 'pampa': 'pampa-63',
+    'sky': 'a4-skyhawk', 'a4q': 'a4q', 'a4c': 'a4c-skyhawk', 'dagger': 'iai-dagger', 'supere': 'super-etendard', 'pampa': 'pampa-63',
     'mirage': 'mirage-5p', 'herc': 'hercules-bombardero', 'learjet': 'learjet-35a', 'citation': 'cessna-citation',
     'merlin': 'swearingen-merlin', 'mu2': 'mitsubishi-mu2', 'aerostar': 'aerostar-601', 'commander': 'turbo-commander',
     'guarani': 'ia50-guarani', 'pucara': 'ia58-pucara', 'mb339': 'mb-339a', 'neptune': 'sp2h-neptune',
@@ -32,10 +32,10 @@ CARPETA = {
     't34c': 't34c-turbo-mentor', 'skyvan': 'sc7-skyvan',
 }
 SKINS = ('skin_tero', 'skin_puma', 'skin_gitano', 'skin_pichon', 'skin_vasco')       # las pinturas de los Fieles (A-4B)
-CELULAS = ('sky', 'a4q', 'dagger', 'supere', 'pampa', 'mirage')                       # las que tienen variantes
+CELULAS = ('sky', 'a4q', 'a4c', 'dagger', 'supere', 'pampa', 'mirage')                       # las que tienen variantes
 HELIS = ('chinook_faa', 'chinook_ej', 'uh1h', 'bell212', 'puma_ej', 'puma_pna', 'a109')   # sin tren
 PX2 = ('herc', 'neptune', 'guarani', 'chinook_faa', 'chinook_ej', 'skyvan')
-SONDA = ('sky', 'a4q')                                                                 # la sonda de un lado
+SONDA = ('sky', 'a4q', 'a4c')                                                                 # la sonda de un lado
 px_de = lambda k: 336 if k in PX2 else 168
 # (25/11) y LA HOJA 3, la del poder RASANTE (la camara a 45°): su cuadro ya es el doble del base, asi que la de cerca va
 # al cuadruple (`px_vista`). Sin tren: el poder se vuela con las ruedas guardadas

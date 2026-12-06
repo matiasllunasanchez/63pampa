@@ -56,7 +56,7 @@ void main(){ oCol = vec4(0.07,0.047,0.11,1.0); }`;
 
 const V = { glow: null, nucleo: null, luz: null, hilos: null, tips: null, tip: [[0, 0, 0], [0, 0, 0]], tob: [0, 0, 0], reactor: false, grupo: null, matBorde: null, mat: null, cuerpo: null, borde: null, clave: '', rotores: null, cargas: null, cargaKey: '' };
 // LOS REACTORES (los que tienen tobera atras, en el eje): los de helice y los helicopteros no la llevan
-const REACTORES = ['sky', 'a4q', 'dagger', 'mirage', 'supere', 'pampa', 'mb339'];
+const REACTORES = ['sky', 'a4q', 'a4c', 'dagger', 'mirage', 'supere', 'pampa', 'mb339'];
 const ROTOR_W = 14;           // rad/s de las palas (de verdad son ~30; a 60 cuadros eso no se lee: parpadea)
 const GEO = {}, PEDIDA = {};
 

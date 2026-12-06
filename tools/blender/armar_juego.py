@@ -28,7 +28,7 @@ PLANES = os.path.join(RAIZ, 'assets', 'planes')
 # clave -> (carpeta, nombre base de la hoja). La misma tabla que SLUG en tools/bake_planes_run.js.
 DESTINO = {
     'sky': ('a4-skyhawk', 'sheet'), 'dagger': ('iai-dagger', 'sheet'), 'supere': ('super-etendard', 'sheet'),
-    'a4q': ('a4q', 'sheet'), 'pampa': ('pampa-63', 'sheet'), 'mirage': ('mirage-5p', 'sheet'),
+    'a4q': ('a4q', 'sheet'), 'a4c': ('a4c-skyhawk', 'sheet'), 'pampa': ('pampa-63', 'sheet'), 'mirage': ('mirage-5p', 'sheet'),
     'skin_tero': ('a4-skyhawk', 'skin_tero'), 'skin_puma': ('a4-skyhawk', 'skin_puma'),
     'skin_gitano': ('a4-skyhawk', 'skin_gitano'), 'skin_vasco': ('a4-skyhawk', 'skin_vasco'),
     'skin_pichon': ('a4-skyhawk', 'skin_pichon'),
@@ -49,7 +49,7 @@ DESTINO = {
     't34c': ('t34c-turbo-mentor', 'sheet'),
     'skyvan': ('sc7-skyvan', 'sheet'),
 }
-CELULAS = ('sky', 'a4q', 'dagger', 'supere', 'pampa', 'mirage')
+CELULAS = ('sky', 'a4q', 'a4c', 'dagger', 'supere', 'pampa', 'mirage')
 # LAS VARIANTES DEL ESCUADRON (modelos.py, 8/10): var_<celula>_<n> -> <carpeta>/variante<n>.png. Solo
 # la vista base (los numerales se dibujan con esa) y sin capas de carga: la carga es la misma celula.
 for _c in CELULAS:
@@ -66,7 +66,7 @@ CAPAS_EXTRA = {'dagger': ('bombas_ext',),   # el ala media de la «configuracion
                'supere': ('exocet', 'tanque_babor')}   # el Exocet y el tanque del 4 de mayo (14/10)
 # las capas de UN SOLO LADO no se simetrizan: la simetria copiaria el Exocet bajo el ala izquierda
 ASIMETRICAS = ('exocet', 'tanque_babor', 'bomba_ala_der')
-NUEVAS = ('hercules-bombardero', 'learjet-35a', 'cessna-citation', 'swearingen-merlin', 'mitsubishi-mu2', 'aerostar-601',
+NUEVAS = ('a4c-skyhawk', 'hercules-bombardero', 'learjet-35a', 'cessna-citation', 'swearingen-merlin', 'mitsubishi-mu2', 'aerostar-601',
           'turbo-commander', 'ia50-guarani', 'ia58-pucara', 'mb-339a', 'sp2h-neptune') + ('ch47c-chinook-faa', 'ch47c-chinook-ejercito', 'uh-1h', 'bell-212', 'sa330-puma-ejercito', 'sa330-puma-prefectura', 'a109-hirundo', 't34c-turbo-mentor', 'sc7-skyvan')
 PX = {'herc': 2, 'neptune': 2, 'guarani': 2, 'chinook_faa': 2, 'chinook_ej': 2, 'skyvan': 2}   # las claves horneadas al doble de resolucion (hornear_todo.py)   # las que nacieron en Blender: three.js nunca las horneo, no hay que archivar
 CAPAS_SOLO = {'herc': ('herc_250', 'herc_500')}   # las cargas propias del Hercules (hornear_todo.py)

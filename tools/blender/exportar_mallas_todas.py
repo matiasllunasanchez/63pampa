@@ -13,10 +13,10 @@ from concurrent.futures import ThreadPoolExecutor
 AQUI = os.path.dirname(os.path.abspath(__file__))
 RAIZ = os.path.join(AQUI, '..', '..')
 BLENDER = '/Applications/Blender.app/Contents/MacOS/Blender'
-AVIONES = ['sky', 'dagger', 'supere', 'a4q', 'pampa', 'herc', 'mirage', 'pucara', 'mb339', 'neptune', 'learjet', 'citation',
+AVIONES = ['sky', 'dagger', 'supere', 'a4q', 'a4c', 'pampa', 'herc', 'mirage', 'pucara', 'mb339', 'neptune', 'learjet', 'citation',
            'merlin', 'mu2', 'aerostar', 'commander', 'guarani', 'chinook_faa', 'chinook_ej', 'uh1h', 'bell212', 'puma_ej',
            'puma_pna', 'a109', 't34c', 'skyvan']
-CON_VARIANTES = ('sky', 'a4q', 'dagger', 'mirage', 'supere', 'pampa')
+CON_VARIANTES = ('sky', 'a4q', 'a4c', 'dagger', 'mirage', 'supere', 'pampa')
 # LAS CAPAS DE CARGA, por celula (las mismas listas que tools/blender/hornear_todo.py): <clave>__<capa>.js
 CAPAS = ('tanques_ala', 'bombas_ala', 'tanque_centro', 'bomba_centro', 'bomba_ala_der')   # + una bomba en un ala sola (28/11)
 CAPAS_EXTRA = {'dagger': ('bombas_ext',), 'supere': ('exocet', 'tanque_babor')}

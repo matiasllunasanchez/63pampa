@@ -2359,7 +2359,7 @@ export const TANQUE_LLENO_FRAC = 0.5;
 // avion. Numeros aproximados de las fichas (a confirmar: PREGUNTAS_HISTORICAS "LA NAFTA EN LITROS").
 /** El tanque INTERNO de cada avion, en litros. `def` para el que no esta en la tabla. */
 export const LITROS_INTERNO = {
-  def: 3000, sky: 3000, a4q: 3000, supere: 3270, dagger: 3300, mirage: 3300, pampa: 1560, pucara: 1280, mb339: 1410,
+  def: 3000, sky: 3000, a4q: 3000, a4c: 3000, supere: 3270, dagger: 3300, mirage: 3300, pampa: 1560, pucara: 1280, mb339: 1410,
   herc: 26300, neptune: 12700, learjet: 3500, citation: 2200, merlin: 2000, mu2: 1500, aerostar: 630, commander: 1800,
   guarani: 1800, chinook_faa: 3900, chinook_ej: 3900, uh1h: 830, bell212: 830, puma_ej: 1550, puma_pna: 1550, a109: 550,
   t34c: 490, skyvan: 1500,

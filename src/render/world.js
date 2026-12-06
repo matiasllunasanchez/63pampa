@@ -291,7 +291,7 @@ const ASF_OSC = '#24292c', ASF_CLARO = '#8a9094';
 // van a la trocha del tren principal DEL AVION QUE VOLAS, medida en su hoja tren.png (pixeles de cuadro del centro al
 // medio de cada rueda; los helicopteros no tienen tren y quedan con el de siempre). En metros de mundo: los pixeles del
 // cuadro / px de la hoja × escala × PLANE_SCALE / (F / PZ) — lo mismo que mide el avion dibujado a la profundidad de juego.
-const TROCHA = { sky: 6, a4q: 6, dagger: 7, supere: 7.5, mirage: 7.5, pampa: 5, herc: 8, pucara: 12, mb339: 7, neptune: 19.5,
+const TROCHA = { sky: 6, a4q: 6, a4c: 6, dagger: 7, supere: 7.5, mirage: 7.5, pampa: 5, herc: 8, pucara: 12, mb339: 7, neptune: 19.5,
   learjet: 7, citation: 8.5, merlin: 12.5, mu2: 5, aerostar: 10, commander: 11, guarani: 21, t34c: 8.5, skyvan: 9 };
 let trocha = 0.55, rueda = 0.16;
 /** El avion que vuela (data/planes.js): de el salen la trocha y el ancho de la goma. Lo llama el orquestador. */

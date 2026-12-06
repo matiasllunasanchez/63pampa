@@ -1827,3 +1827,18 @@ Pregunta del autor: "¿Los Skyhawks podían hacer otra cosa además de dispararl
 - **Qué atacaron, versión británica** (`misiones/PLAN_INVINCIBLE.md`, RNA): los dos que llegaron atacaron la fragata **HMS Avenger** y no le pegaron. El PDF solo dice "el blanco habría sido otro buque". ¿Fue la Avenger?
 - **El cañón:** un piloto de A-4C dijo que se le trabaron los cañones "después de dos tiros" (`ARMAMENTO_1982.md`). ¿Qué piloto fue?
 - **En el juego hoy:** el A-4C de r5 no lleva bombas. La fila dice "2 TANQUES" y el diseño de `PLAN_INVINCIBLE.md` dice "el A-4C no suelta nada". Es licencia de juego del autor, no el hecho.
+
+## La pintura del A-4C — 6/12
+
+El autor mandó una referencia (cuatro A-4C vistos desde arriba): franjas anchas **verde oscuro y blanco hueso** arriba, panza y tanques **celestes**. El juego ya pinta así al A-4C (`tools/blender/modelos.py`, `FICHAS['a4c']`). La referencia no es canon, y lo que encontré no la confirma ni la descarta:
+
+- **Verde y blanco hueso:** Jorge Figari (HyperScale, nota de modelismo) dice que los A-4C pasaron a la IV Brigada, en Mendoza, y que ahí se especificó para arriba un camuflaje **verde y blanco hueso**, pensado para la cordillera nevada. https://clubhyper.com/reference/a4cargentineskyhawkjf_1.htm
+- **Marrón y gris:** skyhawk.org (artículo sobre el Grupo 5) dice que los A-4C del Grupo 4 iban en **marrón y gris**. http://skyhawk.org/article-unit/argentine-air-force-group-5
+- **Arena y marrón:** Piero Di Santis (HyperScale, nota de modelismo) dice que por las fotos malas de la guerra muchos los pintan arena y marrón oscuro, y que ningún A-4C llevó ese esquema en Malvinas. http://hsfeatures.com/features04/a4cppds_1.htm
+- **Panza:** no tengo una fuente que diga celeste o gris claro.
+- ⚠ Lo de arriba sale de un buscador: no leí las tres páginas enteras.
+
+Preguntas:
+- ¿Qué pintura llevaban los A-4C del Grupo 4 en mayo de 1982, y en particular los cuatro del 30 de mayo? ¿Había aviones con esquemas distintos?
+- ¿La panza era celeste o gris claro?
+- **La forma:** el A-4C tenía radar de origen (AN/APG-53A, `ARMAMENTO_1982.md`). Se suele decir que eso le alarga la nariz respecto del A-4B, pero no lo verifiqué. En el juego tiene la misma forma que el A-4B: ¿cuánto más larga era la nariz, si lo era? ¿Hay otra diferencia que se vea de afuera, por ejemplo una joroba de aviónica?

@@ -71,6 +71,8 @@ export const PERFILES = {
   // (23/11, el autor: "en el tutorial no estoy viendo la brujula, pongamos la brujula en el Skyhawk tambien"): `brujula: true`
   // — la brujula en todos los modos, como el Super Etendard, pero CON el termometro (que se corre al hueco de al lado)
   sky: { esquive: 0.1, fallasK: 1.3, grupos: { armas: 1.3, taller: 1.5 }, frio: { brujula: true } },
+  // (6/12: el A-4C es la misma celula que el A-4B)
+  a4c: { esquive: 0.1, fallasK: 1.3, grupos: { armas: 1.3, taller: 1.5 }, frio: { brujula: true } },
   a4q: { esquive: 0.1, fallasK: 1.3, grupos: { armas: 1.3, taller: 1.5 }, frio: { arranque: 1.1, brujula: true } },
   // el DAGGER: rapido y nervioso, de ala delta. Rola un poco menos y no hace las de giro largo; el banco, cañon
   dagger: { esquive: 0.12, maniobras: 'rigido', rolido: 0.9, grupos: { armas: 1.6 }, frio: { canon: 0.5, turbulencia: 0.9 }, ras: RAS_DELTA },

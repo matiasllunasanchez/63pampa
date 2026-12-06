@@ -18,12 +18,14 @@ RAIZ = os.path.normpath(os.path.join(AQUI, '..', '..'))
 sys.path.insert(0, AQUI)
 import armar_hoja as A
 
-CARPETA = {'sky': 'a4-skyhawk', 'dagger': 'iai-dagger', 'supere': 'super-etendard', 'a4q': 'a4q',
+CARPETA = {'sky': 'a4-skyhawk', 'dagger': 'iai-dagger', 'supere': 'super-etendard', 'a4q': 'a4q', 'a4c': 'a4c-skyhawk',
            'mirage': 'mirage-5p', 'pampa': 'pampa-63', 'herc': 'hercules-bombardero',
            'learjet': 'learjet-35a', 'citation': 'cessna-citation', 'merlin': 'swearingen-merlin', 'mu2': 'mitsubishi-mu2',
            'aerostar': 'aerostar-601', 'commander': 'turbo-commander', 'guarani': 'ia50-guarani', 'pucara': 'ia58-pucara',
            'mb339': 'mb-339a', 'neptune': 'sp2h-neptune',
            'chinook_faa': 'ch47c-chinook-faa', 'chinook_ej': 'ch47c-chinook-ejercito', 'uh1h': 'uh-1h', 'bell212': 'bell-212', 'puma_ej': 'sa330-puma-ejercito', 'puma_pna': 'sa330-puma-prefectura', 'a109': 'a109-hirundo', 't34c': 't34c-turbo-mentor', 'skyvan': 'sc7-skyvan'}
+# `CLAVES=a4c .venv-art/bin/python3 armar_seleccion.py`: arma SOLO esas claves (6/12: el A-4C, sin tocar los demas)
+if os.environ.get('CLAVES'): CARPETA = {k: v for k, v in CARPETA.items() if k in os.environ['CLAVES'].split(',')}
 X = 2          # 195 → 390 (14/10: de tres cuartos y al doble de detalle; antes 130 x3, de cola)
 AIRE = 4       # px (antes de agrandar) de aire arriba y abajo del avion
 
@@ -79,7 +81,8 @@ for clave, carpeta in CARPETA.items():
 # out/aviones/<clave>/seleccion_g/. Solo la arman los aviones de las misiones secundarias y el Pampa (16/10):
 # las de los demas ya estan hechas.
 GRANDES = ('learjet', 'citation', 'merlin', 'mu2', 'aerostar', 'commander', 'guarani', 'pucara', 'mb339', 'neptune', 'pampa') + ('chinook_faa', 'chinook_ej', 'uh1h', 'bell212', 'puma_ej', 'puma_pna', 'a109', 't34c', 'skyvan')
-for clave in GRANDES:
+GRANDES = GRANDES + ('a4c',)   # (6/12: el A-4C nace en Blender)
+for clave in [k for k in GRANDES if k in CARPETA]:
     f = os.path.join(AQUI, 'out', 'aviones', clave, 'seleccion_g', 'f_0_0.png')
     if not os.path.exists(f):
         print('FALTA GRANDE', clave); continue

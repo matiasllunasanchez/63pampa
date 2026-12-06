@@ -419,7 +419,7 @@ export function pasoPasillo(dt) {
 /** LA MALLA QUE VUELA (assets/mallas, tools/blender/exportar_mallas_todas.py): el avion elegido; los
  *  numerales que no son el primero vuelan una de las cuatro variantes de pintura de los cazas, con la misma
  *  cuenta que los sprites del pasillo (render/squad.js: `variantes[(n - 1) % 4]`). */
-const CON_VARIANTES = ['sky', 'a4q', 'dagger', 'mirage', 'supere', 'pampa'];
+const CON_VARIANTES = ['sky', 'a4q', 'a4c', 'dagger', 'mirage', 'supere', 'pampa'];
 export function mallaDe(clave, numeral) {
   return numeral > 0 && CON_VARIANTES.includes(clave) ? 'var_' + clave + '_' + ((numeral - 1) % 4 + 1) : clave;
 }

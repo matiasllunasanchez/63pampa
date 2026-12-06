@@ -17,7 +17,7 @@ VISTAS = ('base', 'empinada', 'ras', 'cobra', 'fino', 'tonelv', 'rastonel', 'ton
 # falta rehornear las otras tres para estrenarla)
 if os.environ.get('VISTAS'): VISTAS = tuple(os.environ['VISTAS'].split(','))
 CAPAS = ('tanques_ala', 'bombas_ala', 'tanque_centro', 'bomba_centro', 'bomba_ala_der')   # + una bomba en un ala sola (28/11)
-CELULAS = ('sky', 'a4q', 'dagger', 'supere', 'pampa', 'mirage')   # las que llevan capas de carga
+CELULAS = ('sky', 'a4q', 'a4c', 'dagger', 'supere', 'pampa', 'mirage')   # las que llevan capas de carga (+ el A-4C, 6/12)
 # LAS CAPAS PROPIAS DE UNA CELULA (12/10): el ala media de la «configuracion India», solo el Dagger
 CAPAS_EXTRA = {'dagger': ('bombas_ext',), 'supere': ('exocet', 'tanque_babor')}   # + el Exocet (14/10)
 # EL HERCULES BOMBARDERO (16/10) no tiene los pilones de los cazas: sus dos cargas son SUYAS (los racks del
@@ -42,7 +42,7 @@ TODAS = CELULAS + ('skin_tero', 'skin_puma', 'skin_gitano', 'skin_pichon', 'skin
 # El A-4 lleva la sonda de reabastecimiento a la DERECHA de la trompa, y las vistas que se simetrizan
 # (armar_juego.py) la copiaban al otro lado. Esas claves se hornean ademas SIN sonda: se simetriza la
 # version sin sonda y despues se le pega la sonda de la de verdad.
-SONDA_LATERAL = lambda k: k in ('sky', 'a4q') or k.startswith(('skin_', 'var_sky_', 'var_a4q_'))
+SONDA_LATERAL = lambda k: k in ('sky', 'a4q', 'a4c') or k.startswith(('skin_', 'var_sky_', 'var_a4q_', 'var_a4c_'))
 VISTAS_SIM = ('base', 'empinada', 'cobra', 'fino')
 SIN = 'sinsonda'
 

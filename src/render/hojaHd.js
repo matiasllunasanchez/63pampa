@@ -12,7 +12,7 @@ import { SHEET_FW } from '../data/planes.js';
 
 // (la base y la FINA —sheet5, skin_<x>5, tren5, 23/11—: nivelado, en la pista, el lider se dibuja con la fina)
 // (23/11, "todas las variantes de aviones disponibles"): las carpetas de todos los jugables, cada una con su `_hd` al lado
-const CARPETAS_HD = 'a4-skyhawk|a4q|iai-dagger|super-etendard|pampa-63|mirage-5p|hercules-bombardero|learjet-35a|cessna-citation|'
+const CARPETAS_HD = 'a4-skyhawk|a4q|a4c-skyhawk|iai-dagger|super-etendard|pampa-63|mirage-5p|hercules-bombardero|learjet-35a|cessna-citation|'
   + 'swearingen-merlin|mitsubishi-mu2|aerostar-601|turbo-commander|ia50-guarani|ia58-pucara|mb-339a|sp2h-neptune|'
   + 'ch47c-chinook-faa|ch47c-chinook-ejercito|uh-1h|bell-212|sa330-puma-ejercito|sa330-puma-prefectura|a109-hirundo|'
   + 't34c-turbo-mentor|sc7-skyvan';

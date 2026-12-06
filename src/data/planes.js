@@ -36,6 +36,15 @@ export const PLANES = [
     ficha: { es: 'La versión de la Armada: 3ª Escuadrilla Aeronaval de Caza y Ataque. Embarcada en el portaaviones ARA 25 de Mayo; cuando el portaaviones volvió a puerto, la escuadrilla siguió operando desde tierra, en Río Grande. Participó de los ataques que hundieron la HMS Ardent el 21 de mayo.',
       en: 'The Navy version: 3rd Naval Fighter and Attack Squadron. Embarked on the carrier ARA 25 de Mayo; when the carrier returned to port, the squadron kept flying from land, at Río Grande. It took part in the attacks that sank HMS Ardent on 21 May.' },
     name: 'A-4Q', src: '../assets/planes/a4q/seleccion.png', sheet: '../assets/planes/a4q/sheet.png', sheet2: '../assets/planes/a4q/sheet2.png', sheet3: '../assets/planes/a4q/sheet3.png', desc: { es: 'Variante naval - similar al A-4B/C', en: 'Naval variant - similar to the A-4B/C' } },
+  // EL A-4C (6/12, el autor: "visualmente los Skyhawks A-4C deberian ser asi, los que estamos usando hoy son los A-4B"):
+  // su propia hoja, con la pintura de la IV Brigada (tools/blender/modelos.py FICHAS['a4c']). Era un PROXIMAMENTE
+  // (data/planes_proximos.js): los textos son los de alli. Vuela igual que el A-4B (misma celula). ⚠ La pintura de 1982 y
+  // la nariz larga del C, en PREGUNTAS_HISTORICAS ("La pintura del A-4C")
+  { key: 'a4c', guerra: { es: 'Del Grupo 4 de Caza, desde San Julián. Atacó a la flota en el estrecho de San Carlos y fue de los que más pagaron.',
+      en: 'Of the 4th Fighter Group, flying from San Julián. It attacked the fleet in San Carlos Water and was among those who paid the most.' }, arma: 'faa', nombre: { es: 'DOUGLAS A-4C SKYHAWK', en: 'DOUGLAS A-4C SKYHAWK' },
+    ficha: { es: 'El hermano del A-4B, de otro grupo y otra base. Mismo oficio: volar rasante sobre el agua, subir a soltar la bomba encima del buque y volver con lo que quedara de nafta.',
+      en: 'The A-4B\'s brother, from another group and another base. Same trade: fly low over the water, pop up to release the bomb over the ship and come home on whatever fuel was left.' },
+    name: 'A-4C', src: '../assets/planes/a4c-skyhawk/seleccion.png', sheet: '../assets/planes/a4c-skyhawk/sheet.png', sheet2: '../assets/planes/a4c-skyhawk/sheet2.png', sheet3: '../assets/planes/a4c-skyhawk/sheet3.png', desc: { es: 'Caza bombardero · el otro Skyhawk', en: 'Fighter-bomber · the other Skyhawk' } },
   // PAMPA 63 — FUERA DE SELECCION POR AHORA (no borrar: los assets estan horneados y el
   // modelo vive en tools/bake_planes.html).
   // El FMA IA-63 Pampa volo por primera vez en OCTUBRE DE 1984, dos años despues de la

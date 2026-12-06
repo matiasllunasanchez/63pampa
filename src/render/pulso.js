@@ -158,7 +158,7 @@ function drawSkyhawks(f) {
   for (const { a, u, z } of lista) {
     const x = cam.x + a.lado * (9 - 6.5 * u);
     const y = plane.y + a.y + u * 2;
-    drawAvionVuelo('sky', x, y, z, -a.lado * 0.35 * (1 - u));   // se inclinan hacia adentro al cerrarse
+    drawAvionVuelo('a4c', x, y, z, -a.lado * 0.35 * (1 - u));   // (los A-4C de la escolta, 6/12)   // se inclinan hacia adentro al cerrarse
   }
 }
 
