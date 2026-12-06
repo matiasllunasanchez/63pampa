@@ -1817,3 +1817,13 @@ El autor fijó el tope: **3 elementos entre tanques y bombas** (3 tanques, 2 tan
   - **Hotel:** 2 tanques en el ala + 1 bomba grande en la panza, o 2 tanques + 2 bombas chicas en tándem en la panza (4 elementos).
 
   Es una fuente secundaria: no dice de dónde sale cada configuración ni qué días se volaron.
+
+## Los A-4C del 30 de mayo: qué hicieron además de escoltar — 6/12
+
+Pregunta del autor: "¿Los Skyhawks podían hacer otra cosa además de dispararle al buque?". Lo que dicen las fuentes del proyecto:
+
+- **Llevaban bombas.** ¿Cuántas por avión? El PDF del libro y `ARMAMENTO_1982.md` dicen **3 de 250 kg**. El relato del autor (`MISIONES_SUELTAS.md` S-05) dice **4**. ¿Cuál es?
+- **Qué atacaron, versión argentina** (PDF): siguieron la estela del Exocet; los dos que llegaron "ven humo, tiran con cañón y sueltan las bombas sobre la cubierta". ¿Una fuente argentina escrita lo confirma tal cual?
+- **Qué atacaron, versión británica** (`misiones/PLAN_INVINCIBLE.md`, RNA): los dos que llegaron atacaron la fragata **HMS Avenger** y no le pegaron. El PDF solo dice "el blanco habría sido otro buque". ¿Fue la Avenger?
+- **El cañón:** un piloto de A-4C dijo que se le trabaron los cañones "después de dos tiros" (`ARMAMENTO_1982.md`). ¿Qué piloto fue?
+- **En el juego hoy:** el A-4C de r5 no lleva bombas. La fila dice "2 TANQUES" y el diseño de `PLAN_INVINCIBLE.md` dice "el A-4C no suelta nada". Es licencia de juego del autor, no el hecho.
