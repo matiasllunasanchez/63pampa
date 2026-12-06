@@ -1706,6 +1706,8 @@ function dibujarCarga(pl, vista, sx4, sy4, FW4, FH4, dW, dH) {
     if (run.tanque && nom === 'carga_tanque_babor' && !run.tanque.pilones.includes('babor')) continue;
     if (nom === 'carga_exocet' && blanco.on && blanco.centroN <= 0) continue;   // el Exocet ya salio
     if (run.tanque && nom === 'carga_tanque_centro' && !run.tanque.pilones.includes('centro')) continue;
+    // LAS TRES BOMBAS DE LA PANZA del A-4C (6/12): tres capas horneadas con 3, 2 y 1 colgadas; va la de las que quedan
+    if (/^carga_ter\d$/.test(nom) && +nom.slice(-1) !== (blanco.on ? blanco.centroN : 3)) continue;
     let mitad = 0;
     if (blanco.on) {
       if (nom === 'carga_bomba_centro' && blanco.centroN <= 0) continue;

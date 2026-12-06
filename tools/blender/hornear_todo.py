@@ -19,7 +19,8 @@ if os.environ.get('VISTAS'): VISTAS = tuple(os.environ['VISTAS'].split(','))
 CAPAS = ('tanques_ala', 'bombas_ala', 'tanque_centro', 'bomba_centro', 'bomba_ala_der')   # + una bomba en un ala sola (28/11)
 CELULAS = ('sky', 'a4q', 'a4c', 'dagger', 'supere', 'pampa', 'mirage')   # las que llevan capas de carga (+ el A-4C, 6/12)
 # LAS CAPAS PROPIAS DE UNA CELULA (12/10): el ala media de la «configuracion India», solo el Dagger
-CAPAS_EXTRA = {'dagger': ('bombas_ext',), 'supere': ('exocet', 'tanque_babor')}   # + el Exocet (14/10)
+CAPAS_EXTRA = {'dagger': ('bombas_ext',), 'supere': ('exocet', 'tanque_babor'),   # + el Exocet (14/10)
+               'a4c': ('ter3', 'ter2', 'ter1')}   # + las 3 bombas de la panza del A-4C (6/12): 3, 2 y 1 colgadas
 # EL HERCULES BOMBARDERO (16/10) no tiene los pilones de los cazas: sus dos cargas son SUYAS (los racks del
 # fuselaje, 12 bombas de 250 kg o 6 de 500) y no lleva variantes ni sonda
 CAPAS_SOLO = {'herc': ('herc_250', 'herc_500')}

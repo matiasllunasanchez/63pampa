@@ -19,7 +19,7 @@ AVIONES = ['sky', 'dagger', 'supere', 'a4q', 'a4c', 'pampa', 'herc', 'mirage', '
 CON_VARIANTES = ('sky', 'a4q', 'a4c', 'dagger', 'mirage', 'supere', 'pampa')
 # LAS CAPAS DE CARGA, por celula (las mismas listas que tools/blender/hornear_todo.py): <clave>__<capa>.js
 CAPAS = ('tanques_ala', 'bombas_ala', 'tanque_centro', 'bomba_centro', 'bomba_ala_der')   # + una bomba en un ala sola (28/11)
-CAPAS_EXTRA = {'dagger': ('bombas_ext',), 'supere': ('exocet', 'tanque_babor')}
+CAPAS_EXTRA = {'dagger': ('bombas_ext',), 'supere': ('exocet', 'tanque_babor'), 'a4c': ('ter3', 'ter2', 'ter1')}
 CAPAS_SOLO = {'herc': ('herc_250', 'herc_500'), 'pucara': CAPAS, 'mb339': CAPAS}
 CON_CARGA = CON_VARIANTES + ('herc', 'pucara', 'mb339')
 capas_de = lambda k: CAPAS_SOLO.get(k, CAPAS + CAPAS_EXTRA.get(k, ()))

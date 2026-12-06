@@ -27,8 +27,9 @@ export const CARGAS = [
   { id: 'bomba_ala_centro', ala: null,  centro: 'bomba',  der: 'bomba', es: '2 BOMBAS: ALA Y CENTRO', en: '2 BOMBS: WING + CENTER' },
   // EL A-4C DEL 30 DE MAYO (6/12, la escolta de EL INVINCIBLE: «2 tanques y 3 bombas de 250 kg», el PDF del autor y
   // docs/historia/ARMAMENTO_1982.md): los tanques en el ala y TRES bombas en el centro (`centroN`), las tres del buque
-  // (salen solo con el buque a tiro, como la del centro de siempre). Se dibuja con la capa de la bomba del centro.
-  { id: 'a4c_invincible', ala: 'tanque', centro: 'bomba', centroN: 3, avion: 'a4c', es: '3 BOMBAS + 2 TANQUES', en: '3 BOMBS + 2 TANKS' },
+  // (salen solo con el buque a tiro, como la del centro de siempre). Se dibujan con el estante triple de la panza
+  // (`ter`, capas carga_ter3/2/1: render/plane.js pinta la de las que quedan, y salen de a una).
+  { id: 'a4c_invincible', ala: 'tanque', centro: 'bomba', centroN: 3, ter: true, avion: 'a4c', es: '3 BOMBAS + 2 TANQUES', en: '3 BOMBS + 2 TANKS' },
   // LA «CONFIGURACION INDIA» DEL DAGGER (12/10, el autor: "llevaban 3 tanques y bombas en un mismo
   // espacio"): los tanques en el ala interna y en la panza, y las dos bombas de 250 kg en el ala MEDIA,
   // al lado de los tanques, cada una en su soporte. Es el TERCER punto (`ext`, el par del ala media),
@@ -83,7 +84,8 @@ export const CARGA_ELEGIBLE_DESDE = 2;
  *  centro: el pilon central cuelga del fuselaje y queda por delante de las alas). */
 export const CAPAS_CARGA = ['carga_tanques_ala', 'carga_bombas_ala', 'carga_bomba_ala_der', 'carga_tanque_centro', 'carga_bomba_centro'];
 /** Las capas que solo hornea un avion (tools/blender/hornear_todo.py, CAPAS_EXTRA): el ala media del Dagger. */
-export const CAPAS_EXTRA = { dagger: ['carga_bombas_ext'], supere: ['carga_tanque_babor', 'carga_exocet'] };
+export const CAPAS_EXTRA = { dagger: ['carga_bombas_ext'], supere: ['carga_tanque_babor', 'carga_exocet'],
+  a4c: ['carga_ter3', 'carga_ter2', 'carga_ter1'] };   // + las 3 bombas de la panza del A-4C (6/12)
 /** Los aviones que NO tienen los pilones de los cazas: solo cuelgan sus capas propias (el Hercules). */
 export const CAPAS_SOLO = { herc: ['carga_herc_250', 'carga_herc_500'] };
 // LOS QUE NO CUELGAN NADA (16/10, los de las misiones secundarias: el Escuadron Fenix y el Neptune): sin
@@ -107,7 +109,8 @@ export function capasDe(id) {
   if (c.babor === 'tanque') out.push('carga_tanque_babor');   // la carga del Super Etendard (un ala cada una)
   if (c.exocet) out.push('carga_exocet');
   if (c.herc) out.push('carga_herc_' + c.herc);
-  if (c.centro) out.push(c.centro === 'tanque' ? 'carga_tanque_centro' : 'carga_bomba_centro');
+  if (c.ter) out.push('carga_ter3', 'carga_ter2', 'carga_ter1');   // el estante triple del A-4C (6/12): va una sola
+  else if (c.centro) out.push(c.centro === 'tanque' ? 'carga_tanque_centro' : 'carga_bomba_centro');
   return out;
 }
 

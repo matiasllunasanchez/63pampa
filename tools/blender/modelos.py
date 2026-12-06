@@ -212,7 +212,8 @@ def cargas(raiz, K, S):
     pi_ = K['mat_cel']('pilon', PILON)
     piezas = {k: [] for k in ('pilon_ala', 'tanques_ala', 'bombas_ala', 'pilon_centro', 'tanque_centro', 'bomba_centro',
                               'pilon_exocet', 'exocet', 'pilon_babor', 'tanque_babor',
-                              'pilon_ext', 'bombas_ext', 'pilon_ala_der', 'bomba_ala_der')}
+                              'pilon_ext', 'bombas_ext', 'pilon_ala_der', 'bomba_ala_der',
+                              'pilon_ter', 'ter_b1', 'ter_b2', 'ter_b3')}
     def antes(lista):
         n0 = set(o.name for o in raiz.children)
         return lambda: lista.extend(o for o in raiz.children if o.name not in n0)
@@ -250,6 +251,22 @@ def cargas(raiz, K, S):
     f = antes(piezas['pilon_centro']); pilon('pilon_centro', 0, yp + 0.03, yp - 0.15, zc + 0.05, 0.95, raiz, pi_); f()
     f = antes(piezas['tanque_centro']); tanque('tanque_centro', (0, yp - 0.15 - 0.19, zc), 0.19, 2.2, raiz, tq, tq_aleta); f()
     f = antes(piezas['bomba_centro']); bomba('bomba_centro', (0, yp - 0.15 - 0.16, zc + 0.07), 0.16, 1.45, raiz, cu, an, co); f()
+    # LAS TRES BOMBAS DE LA PANZA (6/12, el A-4C de EL INVINCIBLE, el autor: "las 3 bombas … van abajo"): un estante
+    # triple (TER) en el pilon del centro — dos en los hombros y una abajo, entre las dos. Solo la celula que declara
+    # `ter`. Tres capas (hornear.py PIEZAS_CAPA ter3/ter2/ter1): el juego pinta la que corresponde a las que quedan
+    # (blanco.centroN) y asi salen de a una: primero la de abajo, despues la de babor, al final la de estribor.
+    if C.get('ter'):
+        r, lb = 0.14, 1.35
+        yr = yp - 0.06                                     # la cara de abajo del estante
+        f = antes(piezas['pilon_ter'])
+        pilon('pilon_ter', 0, yp + 0.03, yr, zc + 0.07, 1.05, raiz, pi_)
+        caja('ter_viga', (0, yr - 0.025, zc + 0.07), (4.6 * r, 0.05, 1.10), raiz, pi_)   # (abiertas: asoman al costado de la panza desde la camara de cola)
+        caja('ter_puntal', (0, yr - 0.05 - 0.3 * r, zc + 0.07), (0.05, 0.6 * r, 0.80), raiz, pi_)
+        f()
+        ys = yr - 0.05 - 0.3 * r                           # el centro de las de los hombros
+        f = antes(piezas['ter_b1']); bomba('ter_b1', (0, ys - 1.15 * r, zc + 0.07), r, lb, raiz, cu, an, co); f()
+        f = antes(piezas['ter_b2']); bomba('ter_b2', (-2.15 * r, ys, zc + 0.07), r, lb, raiz, cu, an, co); f()
+        f = antes(piezas['ter_b3']); bomba('ter_b3', (2.15 * r, ys, zc + 0.07), r, lb, raiz, cu, an, co); f()
     if S.get('tren'): piezas['tren'] = tren(raiz, K, S)
     if K.get('controles'):
         reglas = {'pilon_ala': ('carga_ala', 'v == 0'), 'tanques_ala': ('carga_ala', 'v != 1'), 'bombas_ala': ('carga_ala', 'v != 2'),
@@ -680,7 +697,7 @@ FICHAS['a4q']['carga'] = dict(A4['carga'], tanque='#dfe3e6')
 VERDE_A4C, HUESO_A4C, CELESTE_A4C = '#3f5a2c', '#d8d4c2', '#9cc0d4'
 FICHAS['a4c'] = _con_pintura(A4, arriba=[VERDE_A4C, HUESO_A4C], corte=0.46, panza=CELESTE_A4C,
                              bandas=dict(per=1.45, amp=0.25, onda=2.6, inclina=0.35, fase=0.1))
-FICHAS['a4c']['carga'] = dict(A4['carga'], tanque=CELESTE_A4C)
+FICHAS['a4c']['carga'] = dict(A4['carga'], tanque=CELESTE_A4C, ter=True)   # + las 3 bombas de la panza (6/12)
 
 # LAS VARIANTES DEL ESCUADRON (autor, 8/10: "no veo variedad de aviones del escuadron, todos tienen el
 # mismo avion — deberian tener variantes"). Cada celula trae CUATRO, una por numeral (la formacion es

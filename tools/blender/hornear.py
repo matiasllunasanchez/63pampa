@@ -46,7 +46,10 @@ PIEZAS_CAPA = {'tanques_ala': ('tanques_ala', 'pilon_ala'), 'bombas_ala': ('bomb
                # asi que tiene que estar entero (el sprite le tapa lo que el ala tapa)
                'tren': ('tren',),
                # EL HERCULES BOMBARDERO (16/10): las 12 de 250 kg o las 6 de 500, en los racks del fuselaje
-               'herc_250': ('herc_250',), 'herc_500': ('herc_500',)}
+               'herc_250': ('herc_250',), 'herc_500': ('herc_500',),
+               # LAS TRES BOMBAS DE LA PANZA del A-4C (6/12): el estante con las que quedan colgadas
+               'ter3': ('pilon_ter', 'ter_b1', 'ter_b2', 'ter_b3'), 'ter2': ('pilon_ter', 'ter_b2', 'ter_b3'),
+               'ter1': ('pilon_ter', 'ter_b3')}
 # `--sin-sonda`: hornea el avion SIN la sonda de reabastecimiento. La usa armar_juego.py para que la
 # columna nivelada se pueda simetrizar sin duplicar la sonda del A-4, que va de UN solo lado (ver ahi).
 SIN_SONDA = '--sin-sonda' in ARGS
