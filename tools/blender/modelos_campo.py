@@ -80,13 +80,16 @@ def _ventana(raiz, K, x, y, z, w, h, eje='z', marco=BLANCO):
 #   galeria   con la galeria (media agua sobre postes) a lo largo del frente y el invernaderito arrimado
 #   agregado  con un agregado a media agua al costado (otra chapa, mas vieja) y el tanque de la lluvia
 #   chica     la casita: chimenea de piedra afuera, en la punta; puerta corrida; la turba contra la pared
-# LOS COLORES, APAGADOS: chapa ondulada gastada — rojo oxido, verde lavado, galvanizado gris — y paredes blanco hueso.
+# LOS COLORES, APAGADOS: chapa ondulada comun — gris galvanizado, gris oscuro, galvanizado viejo, un rojo oxido — y paredes
+# blancas.
 #   VERIFICADO (informe del 6/12): casas de madera revestidas de tablas o chapa, techo de chapa ondulada, paredes claras
 #   y techo de color; la pila de turba al lado de cada casa.
 #   SIN VERIFICAR (modelado igual, como variedad plausible): las buhardillas, la galeria, el agregado a media agua, la
 #   chimenea de piedra exterior, los tanques de agua, el cerco de estacas, el invernaderito, los tonos exactos.
-TECHOS = {'oxido': '#7a4a3b', 'verde': '#5e6a55', 'galva': '#8a8e89', 'galva_viejo': '#76736b'}
-PUERTAS = {'oxido': '#5b4436', 'verde': '#4c574b', 'galva': '#56514a', 'galva_viejo': '#56514a'}
+# (…y despues: "quiza podemos usar mamposteria blanca tal como esta ahora pero techo normal"): las paredes blancas quedan
+# (se leen sobre el pasto); los techos, chapa comun — gris galvanizado, gris oscuro, el galvanizado viejo y UN rojo oxido
+TECHOS = {'oxido': '#74493b', 'oscuro': '#5b5d5b', 'galva': '#8a8e89', 'galva_viejo': '#76736b'}
+PUERTAS = {'oxido': '#5b4436', 'oscuro': '#4c574b', 'galva': '#56514a', 'galva_viejo': '#5b4436'}
 
 def _tablas(raiz, K, W, D, H, x0=0.0, z0=0.0):
     """El revestimiento de tablas: listones horizontales en el frente y los dos costados."""
@@ -231,7 +234,7 @@ def casa(T, K, tipo='baja'):
         _ventana(raiz, K, W / 2, 1.25, 0.0, 0.5, 0.62, eje='x')
         _cerco_estacas(raiz, K, W, D, -0.2)
     elif tipo == 'altillo':
-        W, D, H, C, t = 3.2, 3.0, 2.9, 1.55, 'verde'
+        W, D, H, C, t = 3.2, 3.0, 2.9, 1.55, 'oscuro'
         _cuerpo(raiz, K, W, D, H, C, t)
         _chimenea(raiz, K, 0.0, H + C * 0.95, 0.0, alto=0.9)
         _puerta(raiz, K, 0.0, -D / 2, PUERTAS[t])
@@ -252,7 +255,7 @@ def casa(T, K, tipo='baja'):
         _pila_turba(raiz, K, -W / 2 - 0.85, -0.2)
         _alambrado(raiz, K, -W / 2 - 0.3, W / 2 + 0.3, -D / 2 - ad - 0.9, postes=6)
     elif tipo == 'galeria':
-        W, D, H, C, t = 3.6, 2.6, 2.1, 0.95, 'oxido'
+        W, D, H, C, t = 3.6, 2.6, 2.1, 0.95, 'galva_viejo'
         _cuerpo(raiz, K, W, D, H, C, t)
         # LA GALERIA: media agua de la misma chapa sobre cuatro postes, con su piso de tablas
         g = 1.25
@@ -266,7 +269,7 @@ def casa(T, K, tipo='baja'):
         _chimenea(raiz, K, -0.9, H + C * 0.85, 0.35)
         _invernadero(raiz, K, -W / 2)
     elif tipo == 'agregado':
-        W, D, H, C, t = 3.0, 2.5, 2.1, 0.95, 'verde'
+        W, D, H, C, t = 3.0, 2.5, 2.1, 0.95, 'oscuro'
         _cuerpo(raiz, K, W, D, H, C, t)
         # EL AGREGADO a media agua al costado derecho: mas bajo, de chapa vieja, con su puerta y el caño de la estufa
         aw = 1.4
