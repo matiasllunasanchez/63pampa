@@ -488,3 +488,28 @@ test('alarmas del radar: escondido al ras, una baja en EST_PERDER_S (10 s), no e
     assert.ok(f / 60 <= EST_PERDER_S + 2, `tardo ${(f / 60).toFixed(1)} s en bajar`);
   } finally { w.__trailerInmortal = false; }
 });
+
+// (5/12, el autor: "cada vez que el chaff o chafitas desvian un misil tengo un bajon de fps"): no era el desvio, era la
+// NUBE — 120 tiras y 30 tubos pasaban cada uno por drawBorde, que con la tira girando hacia un getImageData por tira y
+// por cuadro (8 ms → 55-60 ms el cuadro). Las chafitas usan el filo HORNEADO (drawBordeLiviano): girar no lee pixeles
+// ni hornea mas de una vez por direccion de luz
+test('chafitas: el filo de las tiras no lee el lienzo y se hornea una vez por direccion (sin bajon de fps)', async () => {
+  const fs = await import('node:fs');
+  const src = fs.readFileSync(new URL('../src/render/chafita.js', import.meta.url), 'utf8');
+  assert.ok(!/\bdrawBorde\(/.test(src), 'render/chafita.js volvio a usar drawBorde (el filo pesado) en tiras y tubos');
+  const { drawBordeLiviano, filosHorneados } = await import('../src/render/borde.js');
+  let lecturas = 0, dibujos = 0, tr = { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
+  const ctx = { globalCompositeOperation: 'source-over', globalAlpha: 1, getTransform: () => tr,
+    drawImage: () => { dibujos++; }, getImageData: () => { lecturas++; return { data: [] }; } };
+  const img = { width: 96, height: 64, naturalWidth: 96 };
+  const h0 = filosHorneados();
+  for (let i = 0; i < 2000; i++) {   // una tira girando, 2000 cuadros
+    const an = i * 0.37, c = Math.cos(an), s = Math.sin(an);
+    tr = { a: c, b: s, c: -s, d: c, e: 0, f: 0 };
+    drawBordeLiviano(ctx, img, 16, 0, 16, 16, -4, -4, 8, 8);
+  }
+  assert.equal(lecturas, 0, 'el filo liviano leyo pixeles del lienzo');
+  assert.ok(dibujos >= 2000, 'el filo liviano no dibujo');
+  assert.ok(filosHorneados() - h0 <= 16, `horneo ${filosHorneados() - h0} filos para un solo cuadro de hoja`);
+  assert.equal(ctx.globalCompositeOperation, 'source-over', 'dejo el contexto en lighter');
+});

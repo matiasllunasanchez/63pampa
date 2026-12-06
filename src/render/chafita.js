@@ -9,7 +9,7 @@
 // SIEMPRE HAY PLAN B, como la municion: sin la hoja `dibujar` devuelve false y quien llama cae a su
 // raya de siempre.
 import { ctx } from './ctx.js';
-import { drawBorde } from './borde.js';
+import { drawBordeLiviano } from './borde.js';
 
 const HOJA = { src: '../assets/ammo/chafita.png', img: new Image(), ready: false };
 HOJA.img.onload = () => { HOJA.ready = true; };
@@ -44,7 +44,7 @@ export function dibujar(v, ang, x, y, largo) {
   ctx.save();
   ctx.translate(Math.round(x), Math.round(y)); ctx.rotate(ang);
   ctx.drawImage(HOJA.img, col * FW, 0, FW, FH, -s / 2, -s / 2, s, s);
-  drawBorde(ctx, HOJA.img, col * FW, 0, FW, FH, -s / 2, -s / 2, s, s);
+  drawBordeLiviano(ctx, HOJA.img, col * FW, 0, FW, FH, -s / 2, -s / 2, s, s);
   ctx.restore();
   ctx.imageSmoothingEnabled = sm;
   return true;
@@ -62,7 +62,7 @@ export function dibujarTira(variante, v, ang, x, y, largo) {
   ctx.save();
   ctx.translate(Math.round(x), Math.round(y)); ctx.rotate(ang);
   ctx.drawImage(TIRA.img, col * FW, fila * FH, FW, FH, -s / 2, -s / 2, s, s);
-  drawBorde(ctx, TIRA.img, col * FW, fila * FH, FW, FH, -s / 2, -s / 2, s, s);
+  drawBordeLiviano(ctx, TIRA.img, col * FW, fila * FH, FW, FH, -s / 2, -s / 2, s, s);
   ctx.restore();
   ctx.imageSmoothingEnabled = sm;
   return true;

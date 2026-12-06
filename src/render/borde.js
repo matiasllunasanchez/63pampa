@@ -108,6 +108,47 @@ export function drawBorde(ctx, img, sx, sy, sw, sh, dx, dy, dw, dh) {
   ctx.restore();
 }
 
+// EL FILO LIVIANO, PARA LO CHICO Y QUE VA DE A CIENTOS (5/12, el autor: "cada vez que el chaff desvia un misil tengo
+// un bajon de fps"). Las 120 tiras de una carga y sus 30 tubos pasaban cada una por `drawBorde`: un lienzo de la ronda
+// reescrito por tira, y como la tira GIRA, la direccion de la luz cambiaba en cada cuadro y la cache de los destellos
+// del filo no acertaba nunca — un `getImageData` por tira y por cuadro, que vacia la GPU (8 ms → 55-60 ms el cuadro
+// mientras la nube estaba en el aire). Aca el filo se HORNEA una vez por cuadro de hoja, color y direccion de luz
+// (FILO_DIRS pasos) y despues es un drawImage. Sin los destellos del filo ni el de cabina: a 2-4 px eran de menos de
+// un pixel, y las chapitas ya ponen su destello propio (game.js, drawChapitas).
+const FILO_DIRS = 16;
+const filos = new WeakMap();   // img -> Map('sx,sy,dir,color' -> lienzo)
+let filosHechos = 0;
+/** Cuantos filos horneados se hicieron desde que arranco (la regresion: no tiene que crecer cuadro a cuadro). */
+export const filosHorneados = () => filosHechos;
+export function drawBordeLiviano(ctx, img, sx, sy, sw, sh, dx, dy, dw, dh) {
+  if (cfg.borde === 'off' || BORDE_FUERZA <= 0 || !img) return;
+  const A = atmosfera();
+  if (!A.filo || A.fuerza < 0.02) return;
+  const m = ctx.getTransform(), det = m.a * m.d - m.b * m.c || 1;
+  const dir = ((Math.round(Math.atan2(-m.a / det, m.c / det) / (2 * Math.PI) * FILO_DIRS) % FILO_DIRS) + FILO_DIRS) % FILO_DIRS;
+  let porImg = filos.get(img);
+  if (!porImg) { porImg = new Map(); filos.set(img, porImg); }
+  const clave = sx + ',' + sy + ',' + dir + ',' + A.filo;
+  let F = porImg.get(clave);
+  if (!F) {
+    const an = dir / FILO_DIRS * 2 * Math.PI, lx = Math.cos(an), ly = Math.sin(an);
+    const ancho = Math.max(1, Math.round(BORDE_ANCHO * sw / 84));
+    F = document.createElement('canvas'); F.width = sw; F.height = sh;
+    const f = F.getContext('2d'), C = cuadro(img, sx, sy, sw, sh);
+    f.imageSmoothingEnabled = false;
+    f.drawImage(C, 0, 0);
+    f.globalCompositeOperation = 'source-in'; f.fillStyle = A.filo; f.fillRect(0, 0, sw, sh);
+    f.globalCompositeOperation = 'destination-out'; f.drawImage(C, -lx * ancho, -ly * ancho);
+    if (porImg.size > 2000) porImg.clear();
+    porImg.set(clave, F); filosHechos++;
+  }
+  const op = ctx.globalCompositeOperation, ga = ctx.globalAlpha;
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.globalAlpha = Math.min(1, A.fuerza);
+  ctx.drawImage(F, 0, 0, sw, sh, dx, dy, dw, dh);
+  ctx.globalCompositeOperation = op; ctx.globalAlpha = ga;
+}
+
 // EL DESTELLO DE LA CABINA (autor, 4/10). Cuando el avion se inclina, el sol pega en el vidrio y
 // salta UN destello fuerte — el clasico del avion que pasa. Funciona en todo lo que tenga cabina
 // en su hoja: el tuyo, el escuadron, el lider, los Harriers.
