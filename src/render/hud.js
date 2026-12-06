@@ -4756,7 +4756,10 @@ export function drawHUD(h) {
   // SALUD (ver relojSalud): se pide si la chapa no esta entera o si la amarilla bajo. El umbral es
   // 0,97 y no 1 por el mismo motivo que el 0,05 del cañon: sube y baja sola volando rasante.
   const xSalud = X_SALUD;
-  const bruChica = enCabina() ? null : (h.brujula || h.brujulaPasillo || null);   // (6/12: la brujula, chica, en la SALUD)
+  // (6/12: la brujula, chica, en la SALUD — solo en los aviones con RADAR PROPIO, que se lleva su lugar de la fila. El
+  // autor: "dejemos la version chica en los aviones donde no tienen espacio y en el resto… donde estaba, en version
+  // indicador grande")
+  const bruChica = enCabina() || !radarP.tiene ? null : (h.brujula || h.brujulaPasillo || null);
   if (pide((dmgShown() && run.integ < 100) || amarilla() < 0.97 || !!bruChica, 'salud')) relojSalud(xSalud, CUADROS_Y, bruChica);
   const gCa = falHud('canon');
   if (!run.sinCanon && pide(run.heat > 0.05 || run.overheat || gCa > 0, 'canon')) {   // (sin cañon no hay reloj: 17/10)
@@ -4901,7 +4904,8 @@ export function drawHUD(h) {
   // otro"): la regla del PASILLO — la brujula va en el lugar del termometro solo si el avion no lo tiene; nunca apilada.
   // Con termometro, el rumbo al objetivo lo da la marca en pantalla (game.js, con su flecha al costado si quedo atras)
   if (bru && enCabina() && !h.temp) drawBrujula(X_MACH, CUADROS_Y, bru);
-  // (afuera de la cabina va chica, en la esquina de la SALUD: brujulaChica, 6/12)
+  // (afuera de la cabina: GRANDE en su lugar de la fila si el avion no lleva radar; con radar, chica en la SALUD — 6/12)
+  else if (bru && !enCabina() && !radarP.tiene) { drawBrujula(X_CHANCHA, CUADROS_Y, bru); cajaBrujula = { x: X_CHANCHA, y: CUADROS_Y, w: CUADRO, h: CUADRO, grande: true }; }
   // (21/11, el autor: "no pongas arriba el coso, metelo todo en horizontal"): en la fila, en el lugar que era el
   // reloj de la Chancha (que paso a ser el icono de arriba de la nafta)
   // (21/11, el autor: "el indicador de temperatura del lado izquierdo: nafta, temperatura, velocidad, nivel"): en

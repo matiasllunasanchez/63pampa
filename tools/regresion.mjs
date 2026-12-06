@@ -248,7 +248,8 @@ test('una sola tecla (Q) no eyecta', () => {
 // esquina de la SALUD. Afuera de la cabina (la cabina tiene su tablero, es otro tema). Exige, cuadro por cuadro:
 //   1. NADA ARRIBA: ninguna caja del tablero (que no sea un cartel) arriba de la fila, fuera de la columna del piloto
 //   2. UN SOLO RENGLON: todo lo de la fila arranca en la misma y, en uno de los lugares fijos, y nada se pisa
-//   3. EL GAS siempre; el RADAR, si el avion lo lleva, en el lugar de la brujula; la BRUJULA adentro de la SALUD
+//   3. EL GAS siempre; el RADAR, si el avion lo lleva, en el lugar de la brujula y la BRUJULA chica adentro de la SALUD;
+//      sin radar, la BRUJULA grande en su lugar (6/12: "la version chica en los aviones donde no tienen espacio")
 const BANDA = 60;   // de la fila para arriba, lo que cuenta como "arriba de otro" (la cinta y el radar de arriba quedan lejos)
 function filaFija(nombre) {
   const z = id => hud.zonaHud(id);
@@ -277,9 +278,12 @@ function filaFija(nombre) {
   assert.ok(fila.some(c => c.x === gas.x && c.y === gas.y), `${nombre}: falta el GAS en la fila`);
   const rp = z('radarP');
   if (rp) assert.ok(rp.x === lugarRadar && rp.y === gas.y, `${nombre}: el RADAR no esta en su lugar de la fila (${txt(rp)})`);
+  // UNA SOLA BRUJULA (6/12): con radar, la chica adentro de la SALUD; sin radar, la GRANDE en su lugar de la fila
   const br = z('brujula');
-  if (br) assert.ok(br.x >= salud.x && br.y >= salud.y && br.x + br.w <= salud.x + salud.w && br.y + br.h <= salud.y + salud.h,
-    `${nombre}: la BRUJULA chica se salio de la SALUD (${txt(br)})`);
+  if (br && rp) assert.ok(!br.grande && br.x >= salud.x && br.y >= salud.y && br.x + br.w <= salud.x + salud.w && br.y + br.h <= salud.y + salud.h,
+    `${nombre}: con radar, la BRUJULA va chica adentro de la SALUD (${txt(br)})`);
+  if (br && !rp) assert.ok(br.grande && br.x === lugarRadar && br.y === gas.y,
+    `${nombre}: sin radar, la BRUJULA va grande en su lugar de la fila (${txt(br)})`);
   return { radar: !!rp, brujula: !!br };
 }
 /** Todos los aviones (una vez cada uno), en el orden del selector. */
@@ -290,9 +294,10 @@ function aviones() {
 }
 const RADAR = ['supere', 'neptune', 'dagger', 'mirage'];   // data/radar_propio.js AVIONES
 /** Vuela unos cuadros y mira la fila en varios: hay relojes que aparecen y se van. */
-function mirarFila(nombre, av) {
+function mirarFila(nombre, av, conBrujula = true) {
   let vio = { radar: false, brujula: false };
   for (let k = 0; k < 3; k++) { cuadros(4); const r = filaFija(nombre); vio = { radar: vio.radar || r.radar, brujula: vio.brujula || r.brujula }; }
+  if (conBrujula) assert.ok(vio.brujula, `${nombre}: sin BRUJULA (la chica con radar, la grande sin radar)`);
   if (av) assert.equal(vio.radar, RADAR.includes(av), `${nombre}: radar ${vio.radar ? 'dibujado' : 'ausente'} y el avion ${RADAR.includes(av) ? 'lo lleva' : 'no lo lleva'}`);
   return vio;
 }
@@ -322,7 +327,7 @@ test('la fila del tablero: el tutorial (las cuatro etapas)', () => {
     cfg.start = ARRANQUE; w.__beeps0(); w.__tutorial(k, 0);
     if (k < 3) assert.notEqual(despegarJugable(), -1, `tutorial etapa ${k + 1}: nunca llego a volar`);
     else assert.notEqual(hasta(() => estado() === 'play', 900), -1, 'tutorial etapa 4: nunca llego a volar');
-    mirarFila(`TUTORIAL ${k + 1}`);
+    mirarFila(`TUTORIAL ${k + 1}`, undefined, k < 3);   // (la etapa 4 es LAS ISLAS: su brujula sale del mundo, que en Node no carga)
   }
 });
 
