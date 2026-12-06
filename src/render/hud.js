@@ -2753,21 +2753,38 @@ function drawBrujula(x, y, b) {
 // brujula… mas chico"): afuera de la cabina la brujula vive en la esquina de arriba a la derecha del reloj de SALUD, que la
 // escala deja libre (el arco es r 10,4 desde el centro; el disco queda a mas de 11). Su lugar en la fila es del RADAR.
 // Arriba = el morro: la marca del NORTE gira, y la flecha del objetivo (si hay) apunta desde el centro.
-const BRU_CHICA = { dx: 22.5, dy: 3.5, r: 2.6 };
+// (6/12, despues: "Mas grande la brujula, cuadrada si no, y con los indicadores claros"): el lugar libre es el triangulo
+// curvo entre la esquina y el arco de la salud (las marcas llegan a r 10,4 del centro). Lo mas grande que entra es un
+// CIRCULO de r 3,25 apoyado en la esquina, sobre el borde de la placa (a 10,54 del centro: no toca el arco); un cuadrado
+// ahi da 5,5 de lado, menos que este diametro de 6,5. N en letra clara y la aguja del objetivo gruesa, con borde oscuro.
+const BRU_CHICA = { r: 3.25 };
 function brujulaChica(x, y, b) {
-  const cx = x + BRU_CHICA.dx, cy = y + BRU_CHICA.dy, r = BRU_CHICA.r;
+  const r = BRU_CHICA.r, cx = x + CUADRO - r, cy = y + r;
   cajaBrujula = { x: cx - r, y: cy - r, w: 2 * r, h: 2 * r };
-  ctx.fillStyle = '#0d1418'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = b.titila && Math.sin(performance.now() / 90) > 0 ? P.accent : ESCALA_COL; ctx.lineWidth = 0.5;
-  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
-  const angDe = rumbo => -Math.PI / 2 + rumbo - b.rumbo;
-  const n = angDe(0);   // el NORTE: un punto en el aro
-  ctx.fillStyle = P.foam; ctx.beginPath(); ctx.arc(cx + Math.cos(n) * (r - 0.7), cy + Math.sin(n) * (r - 0.7), 0.6, 0, Math.PI * 2); ctx.fill();
+  const titila = b.titila && Math.sin(performance.now() / 90) > 0;
+  ctx.fillStyle = '#081014'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = titila ? P.accent : ESCALA_LARGA; ctx.lineWidth = 0.6;
+  ctx.beginPath(); ctx.arc(cx, cy, r - 0.3, 0, Math.PI * 2); ctx.stroke();
+  const angDe = rumbo => -Math.PI / 2 + rumbo - b.rumbo;   // arriba = el morro
+  // la rayita fija del morro, arriba
+  ctx.fillStyle = P.foam; ctx.fillRect(cx - 0.3, cy - r, 0.6, 0.9);
+  // EL OBJETIVO: una aguja gruesa del centro al aro, con borde oscuro para que se lea sobre cualquier cosa
   if (b.obj !== null && b.obj !== undefined) {
-    const t = angDe(b.obj);
-    ctx.strokeStyle = b.rojo ? '#ff3b2a' : P.accent; ctx.lineWidth = 0.7;
-    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(t) * (r - 0.4), cy + Math.sin(t) * (r - 0.4)); ctx.stroke();
+    // (una aguja y no una flecha: a este tamaño la punta se empasta en dos pixeles; la aguja de un pixel se lee de lejos)
+    const t = angDe(b.obj), c = Math.cos(t), s = Math.sin(t), L = r - 0.35, col = b.rojo ? '#ff3b2a' : P.accent;
+    const aguja = () => { ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + c * L, cy + s * L); ctx.stroke(); };
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = '#000'; ctx.lineWidth = 1.8; aguja();
+    ctx.strokeStyle = col; ctx.lineWidth = 1.05; aguja();
+    ctx.lineCap = 'butt';
+    ctx.fillStyle = col; ctx.beginPath(); ctx.arc(cx, cy, 0.75, 0, Math.PI * 2); ctx.fill();
   }
+  // EL NORTE: la letra, clara, adentro del aro (encima de la aguja: siempre se lee)
+  const n = angDe(0);
+  ctx.font = 'bold 2.6px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.lineWidth = 0.8; ctx.strokeStyle = '#000'; ctx.strokeText('N', cx + Math.cos(n) * (r - 1.45), cy + Math.sin(n) * (r - 1.45) + 0.1);
+  ctx.fillStyle = '#ffffff'; ctx.fillText('N', cx + Math.cos(n) * (r - 1.45), cy + Math.sin(n) * (r - 1.45) + 0.1);
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   ctx.lineWidth = 1;
 }
 
