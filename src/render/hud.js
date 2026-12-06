@@ -3206,7 +3206,7 @@ function drawPiloto(charlaVoz, delAvion, avionNombre) {
   plate(x, y, PILOTO.lado, PILOTO.alto);
   // el sacudon tambien lo sufre el piloto: un pixel, nada mas
   const sobre = (run.tempoVisual || 0) === 2 && (run.tempoRel || 1) > 1;   // (30/11: la sobrecarga del MOMENTUM X2 la sacude)
-  const j = run.shake > 2 || sobre ? Math.round((Math.random() - 0.5) * 2) : 0;
+  const j = (run.shake > 2 && cfg.temblor > 0) || sobre ? Math.round((Math.random() - 0.5) * 2) : 0;
   const cara = retrato(caras[gesto]) ? caras[gesto] : caras.neutro;
   const im = retrato(cara);
   if (im) ctx.drawImage(im, x + 2 + j, y + 2, PILOTO.cara, PILOTO.cara);

@@ -156,7 +156,10 @@ const KEYMAP_DEVCAM = { KeyR: 'rise', KeyF: 'sink', KeyQ: 'rollL', KeyE: 'rollR'
 // que la prueba mostraba una cosa y aceptaba otra, y como un error pierde la mision, invertir el
 // eje volvia el climax injugable. Una preferencia de VUELO no puede cambiar que tecla dice una
 // pantalla que te esta pidiendo esa tecla.
-const vyField = f => cfg.invY && S.state !== 'pulso' && (f === 'u' || f === 'd') ? (f === 'u' ? 'd' : 'u') : f;
+const vyField0 = f => cfg.invY && S.state !== 'pulso' && (f === 'u' || f === 'd') ? (f === 'u' ? 'd' : 'u') : f;
+// EJE X (6/12, cfg.invX): lo mismo de costado — izquierda/derecha y el rolido, teclado y stick a la vez; tampoco en el pulso
+const INV_X = { l: 'r', r: 'l', rollL: 'rollR', rollR: 'rollL' };
+const vyField = f => { const g = vyField0(f); return cfg.invX && S.state !== 'pulso' && INV_X[g] ? INV_X[g] : g; };
 const keyField = c => flechaMira(c) ? undefined : vyField(KEYMAP[c] !== undefined ? KEYMAP[c]
   : libre() && (cfg.devcam ? KEYMAP_DEVCAM : KEYMAP_LIBRE)[c] !== undefined ? (cfg.devcam ? KEYMAP_DEVCAM : KEYMAP_LIBRE)[c] : (cfg.aim ? ARROW_FLY : ARROW_STICK)[c]);
 // ALT / OPTION + IZQUIERDA o DERECHA = ROLAR EN EL LUGAR (autor, 8/10: "manteniendo alguna tecla puedo
@@ -767,7 +770,7 @@ export function initInput(cv, a) {
   // El vuelo se ESCRIBE en `inp` solo mientras el pad lo pisa (setPad limpia al soltar), asi
   // convive con el teclado sin pisarlo. La navegacion de menus y las acciones (tonel, camara,
   // pista) van por FLANCO (una pulsacion = una accion), igual que el teclado.
-  const AX_DZ = 0.35;                          // zona muerta de los sticks (vuelo/menus)
+  const axDz = () => cfg.zonaMuerta || 0.35;  // zona muerta de los sticks (vuelo/menus) — OPCIONES → ZONA MUERTA (6/12)
   const padHeld = { l: 0, r: 0, u: 0, d: 0, fire: false, turbo: false, msl: false, rollAx: 0, camAx: 0 };
   const rPrev = { L: 0, R: 0, U: 0, D: 0 };    // stick DERECHO: flanco de cada direccion (combos)
   let btnPrev = [];                            // estado previo de botones (flanco)
@@ -845,7 +848,7 @@ export function initInput(cv, a) {
     const down = i => pressed[i];
     flags.padEyectTodo = !!(down(4) && down(5));   // L1+R1 en CUALQUIER estado: la eyeccion del arrastre (5/12, game.js)
     const hit = i => pressed[i] && !btnPrev[i];                 // flanco de subida
-    const ax = i => { const v = gp.axes[i] || 0; return Math.abs(v) < AX_DZ ? 0 : v; };
+    const ax = i => { const v = gp.axes[i] || 0; return Math.abs(v) < axDz() ? 0 : v; };
     // primera pulsacion del pad: DESBLOQUEA el audio (el navegador no lo hace con el gamepad, solo
     // con teclado/mouse/tactil → sin esto, jugando SOLO con joystick no sonaba la metralla ni la musica)
     if (pressed.some((p, i) => p && !btnPrev[i])) audio();
@@ -945,7 +948,8 @@ export function initInput(cv, a) {
     }
     if (inGame && hit(9) && !cfg.devcam) a.pauseToggle();
     if (inGame) {
-      const lx = ax(0), ly = ax(1);
+      const sgX = cfg.invX && S.state !== 'pulso' ? -1 : 1;   // EJE X invertido (6/12)
+      const lx = ax(0) * sgX, ly = ax(1);
       // COMBOS con el pad: el FLANCO de cada direccion (stick cruzando la zona muerta, o la
       // cruceta) cuenta como un toque — doble flick del stick = doble tap. Mismo detector.
       // LA CRUCETA IZQ/DER EN EL PASILLO ELIGE EL SECUNDARIO (9/10, como 1/2/3 y la ruedita del
@@ -982,7 +986,7 @@ export function initInput(cv, a) {
       setPad('fondoY', S.state === 'play' ? fondo(cfg.invY ? ly : -ly) : 0);
       // (3/12, el autor: "poner el stick levemente a la izquierda debe ir moviendo de a poco la mira") el stickX no pasa por la
       // zona muerta de AX_DZ (0,35: un toque leve daba 0 y despues saltaba): la suya es MIRA_MANDA.DZ y se reescala desde ahi
-      { const v = gp.axes[0] || 0, a = Math.abs(v);
+      { const v = (gp.axes[0] || 0) * sgX, a = Math.abs(v);
         setPad('stickX', S.state === 'play' && a > MIRA_MANDA.DZ ? Math.sign(v) * (a - MIRA_MANDA.DZ) / (1 - MIRA_MANDA.DZ) : 0); }
       setPad('l', lx < 0 ? 1 : 0);                              // stick izq = esquivar (la cruceta no)
       setPad('r', lx > 0 ? 1 : 0);
@@ -1104,7 +1108,7 @@ export function initInput(cv, a) {
       // Son ANALOGICOS: el eje entra tal cual (-1..1) en vez de recortado a ±1, asi el mando rola
       // y panea mas rapido cuanto mas lo empujas — algo que el teclado no puede dar.
       const rx = ax(2), ry = ax(3);
-      setPad('rollAx', rx);
+      setPad('rollAx', rx * sgX);   // (EJE X invertido: el rolido tambien, como Q/E — 6/12)
       setPad('camAx', miraStick || frenoCombo ? 0 : ry);   // (abajo del todo es la mira de la bomba; con LT, arriba es el freno: no mueven la camara)
       // Y ADEMAS DAN TOQUES: cada cruce de la zona muerta es un tap en MAYUSCULA para el detector
       // de combos. Es lo que hace que las maniobras que ROLAN se pidan con la mano que rola.

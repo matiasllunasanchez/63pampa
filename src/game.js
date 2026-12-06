@@ -2906,16 +2906,6 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     // OPCIONES de la pausa (19/11, el autor: "un menu llamado OPCIONES dentro de PAUSA y ahi adentro la musica
     // y el tema"): prender o callar la musica, y cambiar de tema con ◄ ► donde se puede elegir
     let opcSel = 0;
-    const opcRows = () => [
-      { id: 'musica', label: T('pauseMusica') + ':  ' + (musicaOn() ? T('optYes') : T('optNo')) },
-      ...(DEV ? [{ id: 'gas', label: T('optGas') + ':  ◄ ' + T('optGas_' + cfg.vert) + ' ►' }] : []),   // (solo en DEV: 26/11)
-      ...(canPickMusic() && musicaOn() ? [{ id: 'pista', label: T('pausePista') + ':  ◄ ' + currentTrackName() + ' ►' }] : []),
-      // LOS VOLUMENES EN VUELO (2/12, el autor: "volumen de musica y demas configurable durante el juego tambien"): los
-      // mismos de OPCIONES → SONIDO (volSel, setNivel), ◄ ► de a 10 %, y se guardan igual
-      { id: 'sonido', label: T('optSonidoTodo') + ':  ' + (isMuted() ? T('optNo') : T('optYes')) },
-      ...['musica', 'ambiente', 'unidad'].map(p => ({ id: 'vol_' + p, label: T('optVol_' + p) + ':  ◄ ' + volSel[p] * 10 + '% ►' })),
-      { id: 'volver', label: T('menuBack') },
-    ];
     // filas de la vista GUARDAR: el slot nuevo (si hay lugar) + los existentes para pisar
     const pauseSaveRows = () => (saves.canSaveNew() ? [{ id: null }] : []).concat(saves.listSaves());
     const PAUSABLE = () => S.state === 'play' || S.state === 'takeoff' || S.state === 'landing' || S.state === 'momentum' || S.state === 'arena' || S.state === 'pasada' || S.state === 'pulso';
@@ -2997,7 +2987,8 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     function pauseNav(dir) {
       if (pauseView === 'mapa') { mapaMover(0, dir * MAPA_PASO); return; }
       if (pauseView === 'menu') { const n = pauseRows().length; pauseSel = (pauseSel + dir + n) % n; }
-      else if (pauseView === 'opciones') { const n = opcRows().length; opcSel = Math.min(opcSel, n - 1); opcSel = (opcSel + dir + n) % n; }
+      else if (pauseView === 'opciones') { const f = pausaFilas(), n = f.length; opcSel = Math.min(opcSel, n - 1);
+        for (let k = 0; k < n; k++) { opcSel = (opcSel + dir + n) % n; if (!pausaEsHead(f[opcSel])) break; } }
       else if (pauseView === 'cartas') { cartasLeer = Math.max(0, Math.min(cartasLeerMax, cartasLeer + dir * 30)); return; }
       else if (pauseView === 'save') {
         const n = pauseSaveRows().length;
@@ -3011,11 +3002,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       if (pauseView === 'mapa') { mapaMover(dir * MAPA_PASO * 0.6, 0); return; }
       if (pauseView === 'controls') { ctrlTabMover(dir); return; }
       if (pauseView === 'menu') { const r = pauseRows()[pauseSel]; if (r && r.id === 'clima') { islas.climaPaso(dir); beep(520, 0.05, 'square', 0.04); return; } }
-      if (pauseView === 'opciones') { const r = opcRows()[opcSel];
-        if (r && r.id === 'sonido') { setMuted(!isMuted()); return; }
-        if (r && r.id.startsWith('vol_')) { const p = r.id.slice(4), v = Math.max(0, Math.min(10, volSel[p] + dir)); volSel[p] = v; setNivel(p, v / 10);
-          try { localStorage.setItem('rasante_vol_' + p, JSON.stringify(v)); } catch (e) { } beep(520, 0.04, 'square', 0.03); return; }
-        if (r && r.id === 'musica') { musicaToggle(); return; } if (r && r.id === 'gas') { gasPaso(dir); return; } if (r && r.id === 'pista') { (dir < 0 ? prevTrack : nextTrack)(); beep(520, 0.05, 'square', 0.04); return; } }
+      if (pauseView === 'opciones') { const r = pausaFilas()[opcSel]; if (r && !r.open) { rowChange(r, dir); beep(520, 0.04, 'square', 0.03); } return; }
       if (pauseView !== 'cartas' || cartasN < 2) return;
       const s2 = Math.max(0, Math.min(cartasN - 1, cartasSel + dir));
       if (s2 === cartasSel) return;
@@ -3024,13 +3011,9 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     }
     function pauseConfirm() {
       if (pauseView === 'opciones') {
-        const r0 = opcRows()[Math.min(opcSel, opcRows().length - 1)];
-        if (r0 && r0.id === 'musica') musicaToggle();
-        else if (r0 && r0.id === 'gas') gasPaso(1);
-        else if (r0 && r0.id === 'pista') { nextTrack(); beep(520, 0.05, 'square', 0.04); }
-        else if (r0 && r0.id === 'sonido') setMuted(!isMuted());
-        else if (r0 && r0.id.startsWith('vol_')) { /* (◄ ► lo cambian; ENTER no hace nada) */ }
-        else { pauseView = 'menu'; beep(400, 0.06, 'square', 0.05); }
+        const f = pausaFilas(), r0 = f[Math.min(opcSel, f.length - 1)];
+        if (r0 && r0.open === 'controles') { pauseView = 'controls'; ctrlFoco = 'lista'; beep(600, 0.06, 'square', 0.05); }
+        else if (r0 && !r0.head) { rowChange(r0, 1); beep(520, 0.04, 'square', 0.03); }   // (ENTER avanza el valor, como ►)
         return;
       }
       if (pauseView === 'controls' && ctrlEnter()) return;
@@ -3044,7 +3027,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       else if (r.id === 'controls') { pauseView = 'controls'; beep(600, 0.06, 'square', 0.05); }
       else if (r.id === 'clima') { islas.climaPaso(1); beep(520, 0.05, 'square', 0.04); }
       else if (r.id === 'mapa') { pauseView = 'mapa'; mapaCur = null; beep(600, 0.06, 'square', 0.05); }
-      else if (r.id === 'opciones') { pauseView = 'opciones'; opcSel = 0; beep(600, 0.06, 'square', 0.05); }
+      else if (r.id === 'opciones') { pauseView = 'opciones'; opcSel = Math.max(0, pausaFilas().findIndex(x => !x.head)); beep(600, 0.06, 'square', 0.05); }
       else if (r.id === 'cartas') { pauseView = 'cartas'; cartasSel = 0; cartasCrece = 0; cartasLeer = cartasLeerV = 0; beep(600, 0.06, 'square', 0.05); }
       else if (r.id === 'save') { pauseView = 'save'; saveSel = 0; beep(600, 0.06, 'square', 0.05); }
       else if (r.id === 'terminar') { tutTermina = true; tutFinT = 0; pauseToggle(); }   // (25/11, el autor: "apreté terminar etapa y no me sacó"): sale ya, sin los 4 s de vuelo del final
@@ -5017,6 +5000,31 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     const tamanoDe = v => v === 'dispositivo' ? [screen.width, screen.height] : v.split('×').map(Number);
     const aplicarTamano = () => { const rv = window.rasanteVentana; if (rv && rv.tamano && cfg.pantalla === 'ventana') { const [a, b] = tamanoDe(cfg.tamano || TAMANOS[0]); rv.tamano(a, b); } };
     const volSel = { musica: 10, ambiente: 10, unidad: 10 };   // OPCIONES → SONIDO, de 0 a 10
+    // LAS FILAS DEL MANDO, COMPARTIDAS (6/12, el autor: "invertir ejes por ejemplo y otra cosa que consideres"): OPCIONES →
+    // CONTROL (y por ella la pausa) y MEJORAS DEL PICHON usan LOS MISMOS objetos — una sola fila, dos pantallas.
+    // LA VIBRACION DEL MANDO (26/11, core/vibra.js): SI, SUAVE (la mitad) o NO
+    const FILA_VIBRA = { label: () => T('optVibra'), opts: [1, 0.5, 0], names: () => [T('optVibra_si'), T('optVibra_suave'), T('optVibra_no')],
+      get: () => cfg.vibra, set: v => cfg.vibra = v, save: 'rasante_vibra',
+      card: () => prefCard('Vibra', () => T('optVibra')) };
+    // (el EJE Y sigue SIN `save` a proposito: ver MEJ_PREFS, 15/9)
+    const FILA_INVY = { label: () => T('optInvY'), opts: [0, 1], names: () => [T('optInvYNo'), T('optInvYYes')],
+      get: () => cfg.invY, set: v => cfg.invY = v,
+      card: () => prefCard('InvY', () => T('optInvY')) };
+    const FILAS_CONTROL = [
+      FILA_INVY,
+      // EJE X: izquierda/derecha y el rolido dados vuelta, teclado y stick (core/input.js INV_X). Este SI se guarda: no te
+      // deja sin subir ni bajar como el Y — y quien lo quiere invertido lo quiere siempre
+      { label: () => T('optInvX'), opts: [0, 1], names: () => [T('optInvXNo'), T('optInvXYes')],
+        get: () => cfg.invX, set: v => cfg.invX = v, save: 'rasante_inv_x' },
+      // ZONA MUERTA del stick: cuanto hay que moverlo para que cuente (era fija en 0,35). Chica = responde con un toque; grande
+      // = para un mando gastado que deriva solo
+      { label: () => T('optZonaM'), opts: [0.2, 0.35, 0.5], names: () => [T('optZonaM_chica'), T('optZonaM_media'), T('optZonaM_grande')],
+        get: () => cfg.zonaMuerta, set: v => cfg.zonaMuerta = v, save: 'rasante_zona_muerta' },
+      FILA_VIBRA,
+      // TEMBLOR DE PANTALLA: el sacudon de la camara con los golpes y explosiones (game.js) y el del tablero (render/hud.js)
+      { label: () => T('optTemblor'), opts: [1, 0.5, 0], names: () => [T('optTemblor_si'), T('optTemblor_suave'), T('optTemblor_no')],
+        get: () => cfg.temblor, set: v => cfg.temblor = v, save: 'rasante_temblor' },
+    ];
     const OPT_TODAS = [
       { head: 'optSecJuego' },
       { label: () => T('optLang'), opts: LANGS, names: () => LANGS.map(l => STRINGS[l].langName),
@@ -5092,6 +5100,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       // joystick), y si no, lo que elijas. Lo guarda core/input.js (no usa `save`: tiene su clave)
       { label: () => T('optMando'), opts: ['auto', 'teclado', 'pad'], names: () => [T('optMando_auto'), T('optMando_teclado'), T('optMando_pad')],
         get: () => mandoModo(), set: v => setMandoModo(v) },
+      ...FILAS_CONTROL,
       { label: () => T('optSecCtrl'), value: () => T('optCtrlVer'), open: 'controles' },
 
       { head: 'optSecPartida' },
@@ -5356,13 +5365,8 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       { label: () => T('optDirector'), opts: [true, false], names: onOff, sw: true,
         get: () => cfg.director, set: v => cfg.director = v, save: 'rasante_director',
         card: () => prefCard('Director', () => T('optDirector')) },
-      // LA VIBRACION DEL MANDO (26/11, core/vibra.js): SI, SUAVE (la mitad) o NO
-      { label: () => T('optVibra'), opts: [1, 0.5, 0], names: () => [T('optVibra_si'), T('optVibra_suave'), T('optVibra_no')],
-        get: () => cfg.vibra, set: v => cfg.vibra = v, save: 'rasante_vibra',
-        card: () => prefCard('Vibra', () => T('optVibra')) },
-      { label: () => T('optInvY'), opts: [0, 1], names: () => [T('optInvYNo'), T('optInvYYes')],
-        get: () => cfg.invY, set: v => cfg.invY = v,
-        card: () => prefCard('InvY', () => T('optInvY')) },
+      // (la VIBRACION y el EJE Y viven en FILAS_CONTROL, arriba de OPT_TODAS: las mismas filas en OPCIONES → CONTROL y aca)
+      FILA_VIBRA, FILA_INVY,
       // ENERGIA: altura y velocidad se intercambian. Estaba en PARTIDA, pero es DESEMPEÑO del
       // avión — lo mismo que todo lo demás de esta pantalla.
       // (ENERGIA y RED DE RADAR son de DEV desde el 18/11: tunean el vuelo y el dibujo, no son preferencias del jugador)
@@ -5448,6 +5452,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
      *  filas tienen la misma forma en las dos pantallas, y duplicar esto era garantizar que un dia
      *  una de las dos dejara de guardar. */
     function rowChange(r, dir) {
+      if (r && r.paso) { r.paso(dir); return; }   // (la PISTA de la pausa: no es una lista de valores, es anterior/siguiente)
       if (!r || !r.opts) return;   // encabezados y filas de CONTROLES: se leen, no se cambian
       let i = r.opts.findIndex(o => o === r.get()); if (i < 0) i = 0;
       i = (i + dir + r.opts.length) % r.opts.length;
@@ -5455,6 +5460,37 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       if (r.save) { try { localStorage.setItem(r.save, JSON.stringify(r.opts[i])); } catch (e) { } }
     }
     function optChange(dir) { rowChange(OPT_ROWS[optRow], dir); }
+    /** Lo que se DIBUJA de una fila de OPCIONES (render/menus.js drawOptions): lo comparten OPCIONES y la pausa. */
+    function filaVista(r) {
+      if (r.head) return { head: T(r.head) };
+      if (r.cols) return { cols: [T('optColKb'), T('optColPad')] };
+      if (r.note) return { note: T(r.note) };
+      if (r.ctrl) return { ctrl: T(r.ctrl), kb: T(r.kb), pad: padTexto(T(r.pad)) };
+      if (r.open || r.paso) return { label: r.label(), value: r.value() };   // fila que ABRE otra pantalla (o la pista)
+      let i = r.opts.findIndex(o => o === r.get()); if (i < 0) i = 0;
+      return { label: r.label(), value: r.names()[i], preview: r.preview, raw: r.opts[i] };
+    }
+    // LAS OPCIONES DE LA PAUSA (6/12, el autor: "mejoremos este panel mas completo como las opciones del menu inicial"): las
+    // MISMAS filas de OPT_ROWS —JUEGO, SONIDO, CONTROL y AMBIENTE—, sin las que no se pueden tocar en pleno vuelo: las que
+    // piden reiniciar (PANTALLA, VSYNC), las que arman la mision (cielo, agua, lluvia: las pone la mision) y MEJORAS (es
+    // otra pantalla). Las reglas de la partida y del mapa tampoco: valen para la proxima. Mas LA PISTA que suena, que es de
+    // la pausa.
+    const PAUSA_SECC = ['optSecJuego', 'optSecSonido', 'optSecControl', 'optSecAmbiente'];
+    const PAUSA_NO = ['rasante_fondo', 'rasante_agua', 'rasante_lluvia'];
+    const FILA_PISTA = { label: () => T('pausePista'), value: () => '◄ ' + currentTrackName() + ' ►',
+      paso: d => { (d < 0 ? prevTrack : nextTrack)(); beep(520, 0.05, 'square', 0.04); } };
+    function pausaFilas() {
+      const out = []; let sec = null;
+      for (const r of OPT_ROWS) {
+        if (r.head) { sec = r.head; if (PAUSA_SECC.includes(sec)) out.push(r); continue; }
+        if (!PAUSA_SECC.includes(sec) || r.cols || r.note || r.ctrl || r.open === 'mejoras' || PAUSA_NO.includes(r.save)) continue;
+        if (r.label && (r.label() === T('optVsync') || r.label() === T('optPantalla'))) continue;
+        out.push(r);
+        if (r.save === 'rasante_musica_vuelo' && canPickMusic() && musicaOn()) out.push(FILA_PISTA);
+      }
+      return out;
+    }
+    const pausaEsHead = r => !!(r && r.head);
     // EL AVISO DE REINICIO (3/12, el autor: "si requiere reinicio que un modal confirme luego del cambio para que aplique
     // y reinicie el juego"): VSYNC y pasar a/desde SIN BORDES se aplican al crear la ventana (electron/main.js). Al SALIR de
     // OPCIONES con alguno de los dos pendiente, REINICIAR AHORA o DESPUES (render/menus.js drawAvisoReinicio). DESPUES no
@@ -9771,7 +9807,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       // EL SACUDON SALE DEL RELOJ DEL JUEGO, no de Math.random (18/11, "en la pausa a veces el avion queda temblando"):
       // con el mundo quieto (pausa, dialogo congelado) run.t no avanza y la camara queda quieta en vez de vibrar
       const ruidoT = k => { const v = Math.sin(run.t * 91.7 + k * 78.233) * 43758.5453; return v - Math.floor(v) - 0.5; };
-      const sx = ruidoT(1) * run.shake, sy = ruidoT(2) * run.shake;
+      const sx = ruidoT(1) * run.shake * cfg.temblor, sy = ruidoT(2) * run.shake * cfg.temblor;   // (OPCIONES → TEMBLOR, 6/12)
       const cm = momentum.cam();
       ctx.save(); ctx.translate(Math.round(sx) - cm.x, Math.round(sy) - cm.y);   // momentum: el mundo se mueve, la mira no
       // R5: ZOOM-PUNCH — el impacto de la bomba empuja la camara hacia adelante un instante. Sin
@@ -10889,9 +10925,11 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
         ctx.textAlign = 'left';
       }
       if (paused && pauseView === 'mapa') drawMapaIslas(islas.mapaDatos(mapaCur), pauseT);
+      // (6/12) LAS OPCIONES DE LA PAUSA se dibujan como las del menu (drawOptions), con las filas de pausaFilas
+      else if (paused && pauseView === 'opciones') { const f = pausaFilas(); menus.drawOptions({ t: pauseT, sel: Math.min(opcSel, f.length - 1), rows: f.map(filaVista) }); }
       else if (paused) menus.drawPause({
-        view: pauseView === 'opciones' ? 'menu' : pauseView, titulo: pauseView === 'opciones' ? T('optTitle') : null,
-        sel: pauseView === 'opciones' ? Math.min(opcSel, opcRows().length - 1) : pauseSel, saveSel, rows: pauseView === 'opciones' ? opcRows() : pauseRows(),
+        view: pauseView, titulo: null,
+        sel: pauseSel, saveSel, rows: pauseRows(),
         cartas: pauseView === 'cartas' ? cartasDeLaCorrida() : null, lee: leeDe,
         cartasSel, cartasCrece: (cartasCrece = Math.min(1, cartasCrece + 0.12)), cartasLeer: (cartasLeerV += (cartasLeer - cartasLeerV) * 0.22),
         alto: (m, n) => { cartasLeerMax = m; cartasN = n; },
@@ -10994,15 +11032,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       const padTxt = padTexto;
       if (S.state === 'options') menus.drawOptions({
         t: run.t, sel: optRow,
-        rows: OPT_ROWS.map(r => {
-          if (r.head) return { head: T(r.head) };
-          if (r.cols) return { cols: [T('optColKb'), T('optColPad')] };
-          if (r.note) return { note: T(r.note) };
-          if (r.ctrl) return { ctrl: T(r.ctrl), kb: T(r.kb), pad: padTxt(T(r.pad)) };
-          if (r.open) return { label: r.label(), value: r.value() };   // fila que ABRE otra pantalla
-          let i = r.opts.findIndex(o => o === r.get()); if (i < 0) i = 0;
-          return { label: r.label(), value: r.names()[i], preview: r.preview, raw: r.opts[i] };
-        }),
+        rows: OPT_ROWS.map(filaVista),
       });
       // LOS CONTROLES abiertos desde OPCIONES: encima, con su propio panel
       if (S.state === 'options' && optCtrl) menus.drawControles({ tab: ctrlTab, scroll: ctrlScroll, foco: ctrlFoco, padTxt: padActivo() ? padTxt : null, joy: padActivo(), velo: false });
@@ -11451,7 +11481,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     if (typeof window !== 'undefined') window.__alto = y => { plane.y = y; plane.vy = 0; cam.y = y + 2.6; return y; };
     if (typeof window !== 'undefined') window.__pausedbg = () => JSON.stringify({
       paused, dlg: dlgPausa, dlgT: +dlgT.toFixed(2), view: pauseView, sel: pauseSel, saveSel, state: S.state, planeY: +plane.y.toFixed(1),
-      pausaFilas: (pauseView === 'opciones' ? opcRows() : pauseRows()).map(r => r.id),
+      pausaFilas: (pauseView === 'opciones' ? pausaFilas().map(r => r.head || (r.label ? r.label() : '')) : pauseRows().map(r => r.id)),
       // EL CURSOR DE LOS MENUS, para que el smoke deje de navegar a ciegas. Agregar una fila al
       // selector principal corria los indices que tools/smoke.js apretaba de memoria y la prueba
       // entraba a OTRA pantalla, fallando mas abajo con un mensaje que no hablaba de menus. Paso

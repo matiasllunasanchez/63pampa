@@ -758,6 +758,41 @@ test('escolta (A-4C, r5): amenazas en grupo y de distintos angulos, los compañe
   });
 });
 
+// ─── LAS OPCIONES DE LA PAUSA ──────────────────────────────────────────────────────────────────────────────────────
+// (6/12, el autor: "mejoremos este panel mas completo como las opciones del menu inicial… invertir ejes por ejemplo y otra
+// cosa que consideres"): la pausa usa las MISMAS filas de OPCIONES (sin las que piden reiniciar o arman la mision), con el
+// bloque CONTROL: EJE Y, EJE X, ZONA MUERTA, VIBRACION, TEMBLOR y CONTROLES; y el EJE X invertido da vuelta A/D
+test('pausa: OPCIONES con las filas del menu y el bloque CONTROL; el EJE X invertido da vuelta izquierda y derecha', async () => {
+  const { T } = await import('../src/core/i18n.js');
+  const { inp } = await import('../src/core/input.js');
+  const pd = () => JSON.parse(w.__pausedbg());
+  volar('survival');
+  const invX0 = cfg.invX;
+  try {
+    pulsar('Escape');
+    assert.ok(pd().paused, 'no se pauso');
+    const i = pd().pausaFilas.indexOf('opciones');
+    assert.ok(i >= 0, `la pausa no tiene OPCIONES (${pd().pausaFilas})`);
+    for (let k = 0; k < i; k++) pulsar('ArrowDown');
+    pulsar('Enter');
+    assert.equal(pd().view, 'opciones', 'no entro a OPCIONES');
+    const f = pd().pausaFilas;
+    for (const k of ['optSecJuego', 'optSecSonido', 'optSecControl']) assert.ok(f.includes(k), `falta la seccion ${k} (${f})`);
+    for (const k of ['optInvY', 'optInvX', 'optZonaM', 'optVibra', 'optTemblor', 'optSecCtrl', 'optSonidoTodo', 'optVol_musica'])
+      assert.ok(f.includes(T(k)), `falta la fila ${T(k)}`);
+    for (const k of ['optVsync', 'optPantalla', 'optSquad', 'optRain', 'optMejoras']) assert.ok(!f.includes(T(k)), `en la pausa no va ${T(k)}`);
+    pulsar('Escape'); pulsar('Escape');
+    assert.ok(!pd().paused, 'no volvio al vuelo');
+    cfg.invX = 1;
+    tecla('keydown', 'KeyA'); cuadros(1);
+    assert.ok(inp.r && !inp.l, `con el EJE X invertido A no va a la derecha (l ${inp.l}, r ${inp.r})`);
+    tecla('keyup', 'KeyA'); cfg.invX = 0;
+    tecla('keydown', 'KeyA'); cuadros(1);
+    assert.ok(inp.l && !inp.r, 'sin invertir A no va a la izquierda');
+    tecla('keyup', 'KeyA');
+  } finally { cfg.invX = invX0; }
+});
+
 // ─── LAS ALARMAS DEL RADAR NO SE AMONTONAN ──────────────────────────────────────────────────────────────────────────────
 // (5/12, el autor: "las alarmas del radar en general suben muy rapido, entre la 1 y la 2 hubo 2 segundos; entre alarma y
 // alarma debe haber por lo menos 4 misiles lanzados desde lejos y esquivados")

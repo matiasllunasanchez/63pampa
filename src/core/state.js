@@ -63,6 +63,10 @@ export const cfg = {
   // EL DIRECTOR DE LA DIFICULTAD (22/11, systems/director.js): prendido salvo que OPCIONES lo apague
   director: true,
   // LA VIBRACION DEL MANDO (26/11, core/vibra.js): 1 SI, 0.5 SUAVE, 0 NO — OPCIONES la cambia y la guarda en 'rasante_vibra'
+  // LOS EJES Y EL TEMBLOR (6/12, el autor: "invertir ejes por ejemplo y otra cosa que consideres"): OPCIONES → CONTROL, tambien
+  // desde la pausa. invX da vuelta izquierda/derecha (teclado y stick, como invY); zonaMuerta es cuanto hay que mover el stick
+  // para que cuente (core/input.js); temblor escala el sacudon de la camara (game.js) y del tablero (render/hud.js)
+  invX: 0, zonaMuerta: 0.35, temblor: 1,
   vibra: (() => { try { const v = JSON.parse(localStorage.getItem('rasante_vibra')); return [0, 0.5, 1].includes(v) ? v : 1; } catch (e) { return 1; } })(),
   // (EN PRODUCCION no se lee lo guardado: el gas es SIEMPRE el default — 26/11, el autor: "en produccion no lo cambiemos nunca")
   vert: (() => { try { if (typeof window !== 'undefined' && window.RASANTE_APP && !window.RASANTE_DEV) return VERT_DEF; const v = JSON.parse(localStorage.getItem('rasante_vert')); return ['gas', 'fija', 'planeo', 'planeo_m'].includes(v) ? v : VERT_DEF; } catch (e) { return VERT_DEF; } })(),
