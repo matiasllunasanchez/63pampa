@@ -1,5 +1,5 @@
 // EL EXOCET PILOTABLE (5/12): el misil del Super Etendard dibujado con su hoja horneada en Blender
-// (tools/blender/hojas.py `exocet_tonel`: la vuelta entera cada 10° x 9 cabeceos, 84 x 84, como la hoja 8 del avion) y la marca roja de la
+// (tools/blender/hojas.py `exocet_tonel`: la vuelta entera cada 10° x 9 cabeceos, 168 x 168 desde el 5/12, como la hoja 8 del avion) y la marca roja de la
 // zona del buque a la que hay que embocarle. Lo usa game.js mientras `exoPil` esta activo, en lugar de drawPlane.
 import { ctx, px, PZ, menuFont } from './ctx.js';
 import { plane } from '../core/state.js';
@@ -10,6 +10,8 @@ import { drawShadow, PLANE_SCALE } from './plane.js';
 import { blanco } from '../core/blanco.js';
 import { BL } from '../data/blanco.js';
 import { SHEET_FW, SHEET_FH } from '../data/planes.js';
+import { cuadro } from './cuadro.js';
+import { luz } from './brillo.js';
 
 const TOBERA_Y = [-5, -4, -2];   // (por fila de cabeceo de sheet.png, en px de la hoja desde el centro del cuadro: la boca de la tobera)
 const hoja = new Image();
@@ -34,27 +36,112 @@ let rolSuave = null, cabSuave = null;
 // LA ESTELA (5/12, el autor: "el exocet en primera persona DEBE tener una estela"): bocanadas que salen de la tobera y se
 // quedan donde el misil paso (x, y del mundo), arrimandose a la camara mas despacio que el mundo real —a la velocidad del
 // misil pasarian en un parpadeo— y abriendose y apagandose con la edad. Se curva con cada maniobra. Estado de DIBUJO.
-const ESTELA = [], EST = { CADA: 0.016, VIDA: 1.3, ACERCA: 7, R0: 0.5, ABRE: 2.2 };
+const ESTELA = [], EST = { CADA: 0.012, VIDA: 2.1, ACERCA: 7, R0: 0.7, ABRE: 3.0 };
 let estUlt = -9;
+// (5/12, el autor: "con una estela de humo detras y bastante fuego, tiene que verse epico"): el humo es GORDO y con volumen
+// —cada bocanada lleva su sombra abajo y su luz arriba—, sale caliente (naranja, del fuego) y se enfria a blanco y despues
+// a gris sucio. `humoExocet` es la misma bocanada para el misil que vuela solo y el del escolta (render/persec.js).
+export function humoExocet(x, y, r, a, edad, vida) {
+  const u = Math.min(1, edad / vida);
+  const caliente = Math.max(0, 1 - edad / 0.12);
+  const g = Math.round(244 - 96 * u);
+  ctx.globalAlpha = a * 0.55;
+  ctx.fillStyle = `rgb(${g - 70},${g - 66},${g - 60})`;              // la sombra de abajo
+  ctx.beginPath(); ctx.arc(x + r * 0.18, y + r * 0.28, r * 0.95, 0, 6.283); ctx.fill();
+  ctx.globalAlpha = a;
+  ctx.fillStyle = caliente > 0 ? `rgb(255,${Math.round(g - 60 * caliente)},${Math.round(g - 150 * caliente)})` : `rgb(${g},${g + 2},${g + 4})`;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fill();
+  ctx.globalAlpha = a * 0.5;
+  ctx.fillStyle = '#ffffff';                                           // la luz de arriba
+  ctx.beginPath(); ctx.arc(x - r * 0.25, y - r * 0.3, r * 0.45, 0, 6.283); ctx.fill();
+  ctx.globalAlpha = 1;
+}
 function estela(sc) {
   const t = run.t;
   if (t < estUlt || t - estUlt > 0.3) ESTELA.length = 0;   // (otro vuelo, o volvio de una pausa larga)
   if (t - estUlt >= EST.CADA) {
-    ESTELA.push({ x: plane.x, y: plane.y, t, s: 0.75 + Math.random() * 0.5, dx: (Math.random() - 0.5) * 0.7, dy: Math.random() * 0.5 });
+    ESTELA.push({ x: plane.x, y: plane.y, t, s: 0.75 + Math.random() * 0.5, dx: (Math.random() - 0.5) * 0.9, dy: Math.random() * 0.6 });
     estUlt = t;
   }
   while (ESTELA.length && t - ESTELA[0].t > EST.VIDA) ESTELA.shift();
+  // (de la mas vieja a la mas nueva: la de cerca de la tobera tapa a las de atras)
   for (let i = 0; i < ESTELA.length; i++) {
     const e = ESTELA[i], edad = t - e.t, a = 1 - edad / EST.VIDA;
     const q = proj(e.x + e.dx * edad * 3, e.y - 0.35 + e.dy * edad * 2, PZ - edad * EST.ACERCA);
     if (q.k <= 0) continue;
-    const r = Math.max(0.8, (EST.R0 + edad * EST.ABRE) * e.s * q.k * 0.5 * (sc || 1));
-    const g = Math.round(240 - 80 * (1 - a));               // de blanco a gris sucio
-    ctx.globalAlpha = 0.42 * a * a + 0.05;
-    ctx.fillStyle = `rgb(${g},${g + 2},${g + 4})`;
-    ctx.beginPath(); ctx.arc(q.x, q.y, r, 0, 6.283); ctx.fill();
+    const r = Math.max(1, (EST.R0 + edad * EST.ABRE) * e.s * q.k * 0.5 * (sc || 1));
+    humoExocet(q.x, q.y, r, 0.6 * a * a + 0.08, edad, EST.VIDA);
   }
-  ctx.globalAlpha = 1;
+}
+/** LA LLAMA DEL MOTOR COHETE, vista de atras (5/12, "bastante fuego… epico"): un halo grande que suma luz, el cono de
+ *  fuego naranja con lenguas que titilan, el nucleo casi blanco y chispas; derrama luz en el aire (render/brillo.js).
+ *  `R` = el radio del nucleo en pixeles de pantalla. La usan el misil pilotable, el que vuela solo y el del escolta. */
+export function llamaExocet(x, y, R, t = run.t) {
+  const fl = 0.8 + 0.2 * Math.sin(t * 47) * Math.sin(t * 13.7);
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const H = R * 7 * fl;
+  const g = ctx.createRadialGradient(x, y, 0, x, y, H);
+  g.addColorStop(0, 'rgba(255,190,110,0.55)'); g.addColorStop(0.35, 'rgba(255,120,40,0.28)'); g.addColorStop(1, 'rgba(200,60,20,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, H, 0, 6.283); ctx.fill();
+  // EL CHORRO: el fuego sale de la tobera hacia la camara (de atras y apenas desde arriba, cae en pantalla): un cono largo
+  // que titila, amarillo adentro y naranja afuera, mas largo con el turbo
+  const L = R * (6.5 + 2.5 * Math.sin(t * 31) * Math.sin(t * 7.3)) * (run.boost ? 1.4 : 1);
+  for (const [anc, col, al] of [[1.9, 'rgba(255,110,30,', 0.55], [1.2, 'rgba(255,180,70,', 0.75], [0.55, 'rgba(255,245,200,', 0.95]]) {
+    const gc = ctx.createLinearGradient(x, y, x, y + L);
+    gc.addColorStop(0, col + al + ')'); gc.addColorStop(1, col + '0)');
+    ctx.fillStyle = gc;
+    ctx.beginPath(); ctx.moveTo(x - R * anc, y); ctx.quadraticCurveTo(x - R * anc * 0.6, y + L * 0.6, x, y + L * (anc / 1.9 * 0.4 + 0.6));
+    ctx.quadraticCurveTo(x + R * anc * 0.6, y + L * 0.6, x + R * anc, y); ctx.closePath(); ctx.fill();
+  }
+  // las LENGUAS: seis, alrededor de la boca, cada una con su latido
+  for (let i = 0; i < 6; i++) {
+    const an = i / 6 * 6.283 + t * 3.1, l = R * (1.6 + 0.9 * Math.abs(Math.sin(t * (23 + i * 5) + i)));
+    const lx = x + Math.cos(an) * l * 0.45, ly = y + Math.sin(an) * l * 0.45;
+    ctx.globalAlpha = 0.55;
+    ctx.fillStyle = i % 2 ? '#ff8a2a' : '#ffb347';
+    ctx.beginPath(); ctx.ellipse(lx, ly, l * 0.55, l * 0.32, an, 0, 6.283); ctx.fill();
+  }
+  ctx.globalAlpha = 0.95;
+  ctx.fillStyle = '#ffd27a'; ctx.beginPath(); ctx.arc(x, y, R * 1.35 * fl, 0, 6.283); ctx.fill();
+  ctx.fillStyle = '#fff8dc'; ctx.beginPath(); ctx.arc(x, y, R * 0.8 * fl, 0, 6.283); ctx.fill();
+  // las CHISPAS: puntos que saltan de la boca (del reloj, no del azar por cuadro: no titilan como pixeles rotos)
+  ctx.fillStyle = '#ffe9a8';
+  for (let i = 0; i < 7; i++) {
+    const f = (t * 2.3 + i * 0.37) % 1, an = i * 2.39 + Math.floor(t * 2.3 + i * 0.37) * 1.7;
+    const d = R * (1.2 + f * 5);
+    ctx.globalAlpha = 0.9 * (1 - f);
+    ctx.fillRect(Math.round(x + Math.cos(an) * d), Math.round(y + Math.sin(an) * d), Math.max(1, R * 0.35), Math.max(1, R * 0.35));
+  }
+  ctx.restore();
+  luz(ctx, x, y, R * 9, [255, 150, 70], 0.9);
+}
+/** Un cuadro de la hoja del TONEL del Exocet (columna = rolido cada 10°, fila = cabeceo, 4 = nivelado), centrado en
+ *  (x, y) y de `w` x `h` en pantalla. Recorta el cuadro una vez (render/cuadro.js): la hoja entera es de 6048 x 1512.
+ *  Devuelve false si la hoja todavia no cargo. */
+export function cuadroExocet(x, y, w, h, col = 0, fila = 4) {
+  if (!tonelOk) return false;
+  const fw = tonel.width / TONEL_COLS, fh = tonel.height / TONEL_FILAS;
+  const c = cuadro(tonel, col * fw, fila * fh, fw, fh);
+  const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = (w > fw * 0.75);
+  ctx.drawImage(c, x - w / 2, y - h / 2, w, h);
+  ctx.imageSmoothingEnabled = sm;
+  return true;
+}
+/** EL EXOCET QUE VUELA SOLO (el que suelta el Super Etendard; game.js lo dibuja en el bucle de los misiles del jugador):
+ *  el humo de `pm.humo` con volumen, el misil de la hoja horneada (de cola, nivelado) y la llama. `s` = su proyeccion,
+ *  `k` = la escala de esa profundidad. El rocio en el agua lo sigue dibujando game.js. */
+export function drawExocetVuelo(pm, s, k) {
+  for (const h of pm.humo || []) {
+    const hz = h.wz - run.dist;
+    if (hz <= 3) continue;
+    const hs = proj(h.x, h.y, hz), u = h.t / 0.9;
+    humoExocet(hs.x, hs.y, Math.max(1.2, hs.k * (0.7 + u * 2.4)), 0.55 * (1 - u) + 0.05, h.t, 0.9);
+  }
+  const lado = Math.max(8, k * 4.2);
+  if (!cuadroExocet(Math.round(s.x), Math.round(s.y), lado, lado)) return false;
+  if (pm.motor) llamaExocet(s.x, s.y + lado * 0.02, Math.max(1, k * 0.32));
+  return true;
 }
 export function drawExocet(camScale, dz = 0) {
   // `dz`: el traspaso del SE al misil (game.js exoTraspasoDz) — se dibuja mas adelante mientras la camara lo alcanza
@@ -77,7 +164,7 @@ export function drawExocet(camScale, dz = 0) {
   if (tonelOk) {
     const col = ((Math.round(rolSuave * 180 / Math.PI / 10) % TONEL_COLS) + TONEL_COLS) % TONEL_COLS;
     const fila = Math.round((1 - cabSuave) / 2 * (TONEL_FILAS - 1));
-    ctx.drawImage(tonel, col * SHEET_FW, fila * SHEET_FH, SHEET_FW, SHEET_FH, -w / 2, -h / 2, w, h);
+    cuadroExocet(0, 0, w, h, col, fila);   // (la hoja es al doble: el cuadro se dibuja del mismo tamaño en pantalla)
     // (la tobera esta sobre el eje del rolido: no se mueve con el giro; entre las tres filas de sheet.png, interpolada)
     const k = fila / (TONEL_FILAS - 1) * 2, i = Math.min(1, Math.floor(k));
     fy = (TOBERA_Y[i] + (TOBERA_Y[i + 1] - TOBERA_Y[i]) * (k - i)) * sc;
@@ -85,17 +172,12 @@ export function drawExocet(camScale, dz = 0) {
     // (sin la hoja del tonel, la de antes girada en pantalla)
     const row = pitch > 0.25 ? 0 : pitch < -0.25 ? 2 : 1;
     ctx.rotate(rolSuave);
-    if (hojaOk) ctx.drawImage(hoja, 4 * SHEET_FW, row * SHEET_FH, SHEET_FW, SHEET_FH, -w / 2, -h / 2, w, h);
+    if (hojaOk) { const hw = hoja.width / 9, hh = hoja.height / 3; ctx.drawImage(hoja, 4 * hw, row * hh, hw, hh, -w / 2, -h / 2, w, h); }
     else { px(-1.5, -6, 3, 10, '#d8d8d0'); px(-6, 1, 12, 1, '#a8a8a0'); }
     fy = TOBERA_Y[row] * sc;
   }
-  // LA LLAMA del motor cohete, ENCIMA y en la boca de la tobera (la hoja la hornea a TOBERA_Y px del centro del cuadro):
-  // el nucleo casi blanco y el halo naranja que late — de atras es lo que mas se ve
-  const fl = 0.75 + 0.25 * Math.sin(run.t * 47) * Math.sin(run.t * 13), r = 2.4 * sc * (run.boost ? 1.35 : 1);
-  const fx = 0;
-  ctx.globalAlpha = 0.35 * fl; px(fx - r * 2.2, fy - r * 2.2, r * 4.4, r * 4.4, '#ff7a2a');
-  ctx.globalAlpha = 0.8; px(fx - r * 1.3, fy - r * 1.3, r * 2.6, r * 2.6, '#ffb347');
-  ctx.globalAlpha = 1; px(fx - r * 0.7 * fl, fy - r * 0.7 * fl, r * 1.4 * fl, r * 1.4 * fl, '#fff4c8');
+  // LA LLAMA del motor cohete, ENCIMA y en la boca de la tobera (la hoja la hornea a TOBERA_Y px del centro del cuadro)
+  llamaExocet(0, fy, 2.4 * sc * (run.boost ? 1.35 : 1));
   ctx.restore();
 }
 

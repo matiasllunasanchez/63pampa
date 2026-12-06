@@ -188,7 +188,20 @@ def exocet_cola(T, K):
     zc = Lm / 2
     M.loft('tobera', [(zc - 0.02, r * 0.86, r * 0.86, 0), (zc + 0.03, r * 0.7, r * 0.7, 0)], m, mt, n=24, expo=2.0, cerrar=(False, False))
     M.loft('boca', [(zc + 0.031, r * 0.55, r * 0.55, 0), (zc + 0.032, r * 0.55, r * 0.55, 0)], m, mn, n=24, expo=2.0, cerrar=(True, True))
+    # (5/12, el autor: "el doble o triple de calidad"): lo que se lee de atras y le da escala — el labio interior de la
+    # tobera en metal quemado, las DOS FAJAS de la seccion de carga y del motor, y el carenado del umbilical por arriba
+    mq = K['mat_cel']('exocet_quemado', '#6a5a4a')
+    M.loft('labio', [(zc + 0.03, r * 0.7, r * 0.7, 0), (zc + 0.031, r * 0.56, r * 0.56, 0)], m, mq, n=24, expo=2.0, cerrar=(False, False))
+    mf = K['mat_cel']('exocet_faja', '#3f4a44')
+    z0 = -Lm / 2
+    for f0, f1 in ((0.40, 0.44), (0.80, 0.83)):
+        M.loft('faja', [(z0 + f0 * Lm, r * 1.012, r * 1.012, 0), (z0 + f1 * Lm, r * 1.012, r * 1.012, 0)], m, mf, n=24, expo=2.0, cerrar=(False, False))
+    M.loft('umbilical', [(z0 + 0.30 * Lm, 0.03, 0.025, r * 1.0), (z0 + 0.34 * Lm, 0.045, 0.045, r * 1.02),
+                         (z0 + 0.62 * Lm, 0.045, 0.045, r * 1.02), (z0 + 0.66 * Lm, 0.03, 0.025, r * 1.0)], m, mat_um(K), n=8, expo=2.0, cerrar=(True, True))
     return raiz
+
+def mat_um(K):
+    return K['mat_cel']('exocet_umbilical', '#c4c3b8')
 
 # ============================ EL CRUCERO GENERAL BELGRANO, HUNDIENDOSE ============================
 # (25/11/2026, el autor con la foto del hundimiento: "diseñá y horneá un Belgrano con los botes salvavidas naranjas

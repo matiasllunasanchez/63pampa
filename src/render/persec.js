@@ -25,6 +25,7 @@ import { snapshot, puestosEscolta } from '../systems/persec.js';
 import * as muni from './municion.js';
 import { run } from '../core/run.js';
 import { luz } from './brillo.js';
+import { llamaExocet, humoExocet, cuadroExocet } from './exocet.js';
 
 // LA ESTELA DEL EXOCET (autor, 15/10: "el Exocet debe volar marcando estela bien potente"). Va ANCLADA
 // AL MAR y no a la pantalla: cada bocanada queda donde el misil paso (su posicion en el recorrido), asi
@@ -46,10 +47,8 @@ function estelaExocet(L) {
     // el humo se ABRE y SUBE un poco con la edad, y deriva: no se queda en la linea exacta del misil
     const q = proj(e.x + e.dx * edad * 2, e.y + e.dy * edad * 1.5, PZ + (e.pos - run.dist));
     const r = Math.max(0.8, Math.min(8, (0.9 + edad * 2.6) * e.s * q.k * 0.42));
-    const g = Math.round(236 - 70 * (1 - a));               // de blanco a gris sucio
-    ctx.globalAlpha = 0.22 * a * a + 0.06;
-    ctx.fillStyle = `rgb(${g},${g + 3},${g + 5})`;
-    ctx.beginPath(); ctx.arc(q.x, q.y, r, 0, 6.283); ctx.fill();
+    // (5/12, "estela de humo… epico"): la bocanada con volumen del misil pilotable (render/exocet.js humoExocet), mas gorda
+    humoExocet(q.x, q.y, r * 1.35, 0.4 * a * a + 0.08, edad, ESTELA_VIDA);
   }
   ctx.globalAlpha = 1;
 }
@@ -136,8 +135,13 @@ export function drawPersec(selPlane) {
       ctx.imageSmoothingEnabled = sm0;
     }
     const caja = Math.max(6, 16 * f);
-    motorExocet(s.x, s.y, Math.max(0.6, f));
-    if (!muni.dibujar(muni.MISIL, 0, s.x, s.y, caja)) {
+    // (5/12, "el doble de calidad… epico"): el misil de la hoja horneada del tonel (de cola, nivelado) y la llama grande
+    const lado = Math.max(10, 30 * f);
+    // (el motor de antes sorteaba su latido con Math.random() cada cuadro; se sigue consumiendo uno para no correr la
+    // secuencia del azar del juego desde el dibujo — el test de la escolta de tools/regresion.mjs depende de ella)
+    Math.random();
+    if (cuadroExocet(s.x, s.y, lado, lado)) llamaExocet(s.x, s.y, Math.max(0.8, f * 1.6));
+    else if (motorExocet(s.x, s.y, Math.max(0.6, f)), !muni.dibujar(muni.MISIL, 0, s.x, s.y, caja)) {
       px(s.x - 1, s.y - 3 * f, 2, 6 * f, '#d7dde0');   // respaldo sin hoja: un huso claro
     }
     return;

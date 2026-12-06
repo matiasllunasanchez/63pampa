@@ -226,7 +226,7 @@ HOJAS = {
     # El AM39 de modelos_libro.py, horneado COMO TU AVION: la misma camara de cola, 9 alabeos (-60..+60) x 3 cabeceos
     # (+14, 0, -14) — la grilla de sheet.png de los jugables, asi el juego lo dibuja con el mismo codigo (render/plane.js).
     # A escala de juego (`exocet_cola`, x5): con sus 4,69 m reales a la distancia del avion era una aguja.
-    'exocet_cola': dict(fw=84, fh=84, pos=(0, 2.4, 12.5), fov=40.8078, lookY=0.15, cols=9, nueva=True, cajas=False,
+    'exocet_cola': dict(fw=168, fh=168, pos=(0, 2.4, 12.5), fov=40.8078, lookY=0.15, cols=9, nueva=True, cajas=False,
                         destino='assets/planes/exocet/sheet.png',
                         frames=[dict(modelo='bl:exocet_cola', rots=[('X', p * R), ('Z', a * R)])
                                 for p in (6, 2, -3) for a in range(-60, 61, 15)]),   # (5/12: de atras, apenas desde arriba — como los aviones)
@@ -235,7 +235,8 @@ HOJAS = {
     # entera sobre su eje cada 10° (36 columnas; columna c = rolido c*10° en el sentido de [E], alabeo NEGATIVO como en
     # hornear.py tonelp) por NUEVE cabeceos (de +6 a -3, los extremos de exocet_cola). Misma camara de cola: el juego
     # (render/exocet.js) elige el cuadro del angulo y la pantalla no gira.
-    'exocet_tonel': dict(fw=84, fh=84, pos=(0, 2.4, 12.5), fov=40.8078, lookY=0.15, cols=36, nueva=True, cajas=False,
+    # (5/12, el autor: "el doble o triple de calidad"): las dos hojas del Exocet al DOBLE (168 px el cuadro), como las _hd
+    'exocet_tonel': dict(fw=168, fh=168, pos=(0, 2.4, 12.5), fov=40.8078, lookY=0.15, cols=36, nueva=True, cajas=False,
                          destino='assets/planes/exocet/tonel.png',
                          frames=[dict(modelo='bl:exocet_cola', rots=[('X', p * R), ('Z', -t * R)])
                                  for p in (6, 5, 4, 3, 2, 0.75, -0.5, -1.75, -3) for t in range(0, 360, 10)]),
