@@ -2432,28 +2432,105 @@ MALV.img.onload = () => {
 };
 MALV.img.src = '../assets/ui/malvinas.webp';
 
-/** EL SOL DE MAYO: el disco con su cara apenas marcada y los 32 rayos, rectos y flamigeros alternados (a este tamaño, los
- *  flamigeros son una S corta). `R` es el radio del disco. */
+/** EL SOL DE MAYO (6/12, el autor: "mejora el sol de mayo, esta bastante simplon"): el de la bandera, por niveles segun el
+ *  tamaño en pantalla. `R` es el radio del disco.
+ *  - chico (R < 2.5, el icono del HUD de lejos): el disco y 16 rayos de linea;
+ *  - medio: halo, rayos rellenos con su canto oscuro (rectos en punta y flamigeros ondulados, alternados, 32), disco con
+ *    volumen y borde, ojos y boca;
+ *  - grande (R >= 6): ademas la cara entera — cejas, ojos almendrados con pupila, nariz, labios, mejillas — y el brillo.
+ *  Los rayos respiran apenas (cada uno a su tiempo). */
 function solDeMayo(cx, cy, R, a) {
   const C = ARO_COL.pasa;
   ctx.globalAlpha = a;
-  ctx.strokeStyle = C.sol; ctx.lineWidth = Math.max(1, R * 0.16);
-  const n = R > 4 ? 32 : 16;
-  for (let i = 0; i < n; i++) {
-    const t = i / n * Math.PI * 2, recto = i % 2 === 0, L = R * (recto ? 1.9 : 1.6);
-    const ux = Math.cos(t), uy = Math.sin(t), r0 = R * 1.08;
-    ctx.beginPath(); ctx.moveTo(cx + ux * r0, cy + uy * r0);
-    if (recto || R < 3) ctx.lineTo(cx + ux * L, cy + uy * L);
-    else { const m = (r0 + L) / 2, w = R * 0.18; ctx.quadraticCurveTo(cx + ux * m - uy * w, cy + uy * m + ux * w, cx + ux * L, cy + uy * L); }
+  if (R < 2.5) {
+    ctx.strokeStyle = C.sol; ctx.lineWidth = Math.max(0.8, R * 0.3);
+    ctx.beginPath();
+    for (let i = 0; i < 16; i++) {
+      const t = i / 16 * Math.PI * 2, L = R * (i % 2 ? 1.6 : 2);
+      ctx.moveTo(cx + Math.cos(t) * R, cy + Math.sin(t) * R); ctx.lineTo(cx + Math.cos(t) * L, cy + Math.sin(t) * L);
+    }
     ctx.stroke();
+    ctx.fillStyle = C.sol; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill();
+    return;
   }
-  ctx.fillStyle = C.sol; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill();
-  if (R >= 3) {   // la cara: los ojos y la boca, apenas
-    ctx.fillStyle = C.solOsc; ctx.globalAlpha = a * 0.7;
-    const e = Math.max(1, R * 0.16);
-    ctx.fillRect(cx - R * 0.38, cy - R * 0.2, e, e); ctx.fillRect(cx + R * 0.38 - e, cy - R * 0.2, e, e);
-    ctx.fillRect(cx - R * 0.25, cy + R * 0.35, R * 0.5, Math.max(1, R * 0.1));
+  const T = performance.now() / 1000, grande = R >= 6;
+  // EL HALO: la luz alrededor
+  const h = ctx.createRadialGradient(cx, cy, R * 0.8, cx, cy, R * 2.7);
+  h.addColorStop(0, 'rgba(255,214,80,0.42)'); h.addColorStop(1, 'rgba(255,214,80,0)');
+  ctx.fillStyle = h; ctx.beginPath(); ctx.arc(cx, cy, R * 2.7, 0, Math.PI * 2); ctx.fill();
+  // LOS 32 RAYOS: rectos (una punta) y flamigeros (una llama que ondula), alternados, en un solo trazo
+  const rayos = new Path2D(), n = 32, paso = Math.PI * 2 / n, r0 = R * 0.96;
+  for (let i = 0; i < n; i++) {
+    const t = i * paso + paso / 2, ux = Math.cos(t), uy = Math.sin(t), px = -uy, py = ux;
+    const resp = 1 + 0.06 * Math.sin(T * 2.2 + i * 1.7);
+    if (i % 2 === 0) {   // recto
+      const L = R * 2.05 * resp, w = R * 0.18;
+      rayos.moveTo(cx + ux * r0 + px * w, cy + uy * r0 + py * w);
+      rayos.lineTo(cx + ux * L, cy + uy * L);
+      rayos.lineTo(cx + ux * r0 - px * w, cy + uy * r0 - py * w);
+      rayos.closePath();
+    } else {             // flamigero: una S que se afina hacia la punta
+      const L = R * 1.8 * resp, k = 7, izq = [], der = [];
+      for (let j = 0; j <= k; j++) {
+        const f = j / k, d = r0 + (L - r0) * f;
+        const ond = Math.sin(f * Math.PI * 1.7 + T * 1.5 + i) * R * 0.11 * f;
+        const w = R * 0.16 * (1 - f * 0.85) + R * 0.01;
+        const mx = cx + ux * d + px * ond, my = cy + uy * d + py * ond;
+        izq.push([mx + px * w, my + py * w]); der.push([mx - px * w, my - py * w]);
+      }
+      rayos.moveTo(izq[0][0], izq[0][1]);
+      for (let j = 1; j < izq.length; j++) rayos.lineTo(izq[j][0], izq[j][1]);
+      for (let j = der.length - 1; j >= 0; j--) rayos.lineTo(der[j][0], der[j][1]);
+      rayos.closePath();
+    }
   }
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = C.sombra; ctx.lineWidth = Math.max(1, R * 0.12); ctx.stroke(rayos);
+  ctx.fillStyle = C.sol; ctx.fill(rayos);
+  // EL DISCO: canto oscuro, y el oro con volumen (luz arriba a la izquierda)
+  ctx.fillStyle = C.sombra; ctx.beginPath(); ctx.arc(cx, cy, R + Math.max(0.8, R * 0.1), 0, Math.PI * 2); ctx.fill();
+  const d = ctx.createRadialGradient(cx - R * 0.35, cy - R * 0.4, R * 0.1, cx, cy, R);
+  d.addColorStop(0, C.luz); d.addColorStop(0.45, C.tubo); d.addColorStop(1, C.sol);
+  ctx.fillStyle = d; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill();
+  // LA CARA
+  const o = C.solOsc, lw = Math.max(0.8, R * 0.07);
+  ctx.strokeStyle = o; ctx.fillStyle = o; ctx.lineCap = 'round'; ctx.lineWidth = lw;
+  if (!grande) {
+    const e = Math.max(1, R * 0.17);
+    ctx.globalAlpha = a * 0.85;
+    ctx.fillRect(cx - R * 0.38, cy - R * 0.22, e, e); ctx.fillRect(cx + R * 0.38 - e, cy - R * 0.22, e, e);
+    ctx.beginPath(); ctx.arc(cx, cy + R * 0.12, R * 0.32, Math.PI * 0.2, Math.PI * 0.8); ctx.stroke();
+  } else {
+    // mejillas
+    ctx.globalAlpha = a * 0.28; ctx.fillStyle = '#e0621a';
+    ctx.beginPath(); ctx.arc(cx - R * 0.5, cy + R * 0.2, R * 0.17, 0, Math.PI * 2); ctx.arc(cx + R * 0.5, cy + R * 0.2, R * 0.17, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = a * 0.9; ctx.fillStyle = o;
+    for (const sx of [-1, 1]) {
+      const ex = cx + sx * R * 0.34, ey = cy - R * 0.16;
+      // ceja: un arco que baja hacia la nariz
+      ctx.beginPath(); ctx.moveTo(ex - sx * R * 0.22, ey - R * 0.14); ctx.quadraticCurveTo(ex, ey - R * 0.3, ex + sx * R * 0.2, ey - R * 0.18); ctx.stroke();
+      // ojo almendrado (parpado de arriba y de abajo) y la pupila
+      ctx.beginPath();
+      ctx.moveTo(ex - R * 0.17, ey); ctx.quadraticCurveTo(ex, ey - R * 0.13, ex + R * 0.17, ey);
+      ctx.quadraticCurveTo(ex, ey + R * 0.09, ex - R * 0.17, ey); ctx.stroke();
+      ctx.beginPath(); ctx.arc(ex + sx * R * 0.02, ey - R * 0.01, R * 0.055 + 0.3, 0, Math.PI * 2); ctx.fill();
+    }
+    // nariz: baja del entrecejo y dobla en la punta
+    ctx.beginPath(); ctx.moveTo(cx - R * 0.03, cy - R * 0.2);
+    ctx.quadraticCurveTo(cx + R * 0.06, cy + R * 0.06, cx + R * 0.09, cy + R * 0.16);
+    ctx.quadraticCurveTo(cx, cy + R * 0.22, cx - R * 0.09, cy + R * 0.15); ctx.stroke();
+    // labios: el de arriba con su arco y el de abajo lleno
+    const my = cy + R * 0.42;
+    ctx.beginPath(); ctx.moveTo(cx - R * 0.2, my);
+    ctx.quadraticCurveTo(cx - R * 0.1, my - R * 0.08, cx, my - R * 0.03);
+    ctx.quadraticCurveTo(cx + R * 0.1, my - R * 0.08, cx + R * 0.2, my); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx - R * 0.2, my); ctx.quadraticCurveTo(cx, my + R * 0.16, cx + R * 0.2, my);
+    ctx.quadraticCurveTo(cx, my + R * 0.04, cx - R * 0.2, my); ctx.fill();
+    // el brillo arriba a la izquierda
+    ctx.globalAlpha = a * 0.45; ctx.strokeStyle = '#fffbe0'; ctx.lineWidth = Math.max(0.8, R * 0.08);
+    ctx.beginPath(); ctx.arc(cx, cy, R * 0.82, Math.PI * 1.1, Math.PI * 1.45); ctx.stroke();
+  }
+  ctx.lineCap = 'butt'; ctx.lineJoin = 'miter';
   ctx.globalAlpha = a;
 }
 /** LA MIRA: las cuatro marcas que cruzan el aro (de adentro hacia afuera) y el punto del medio (o, con `sinPunto`, nada:
