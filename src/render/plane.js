@@ -818,7 +818,7 @@ export function drawShadow(wx, wy, z, f) {
  *  convencion 4 de ARQUITECTURA (el que dibuja lee lo que el orquestador le pasa) y ademas evita
  *  sumarle a plane.js una dependencia de systems/ que el trinquete de `lint:layers` mira. */
 // EL HIELO EN LAS ALAS (21/11, el autor: "agregale un poco de hielo en las alas, si se puede"; 5/12: "hacerle relieve,
-// solo parece pintado encima, hacer 3D"): la costra con espesor, luz y carambanos esta en render/escarcha.js.
+// solo parece pintado encima, hacer 3D"): la costra con espesor y luz, solo en las alas (6/12), esta en render/escarcha.js.
 /** LA SILUETA DEL AVION de este cuadro (la hoja, el recorte y la transformacion en pixeles del lienzo), o null:
  *  render/noche.js la usa de mascara (23/11, el autor: "la ola negra se superpone con el avion"). */
 let silueta = null;
