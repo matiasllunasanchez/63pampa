@@ -75,8 +75,11 @@ export function vidaCartel(txt) {
 export const puntosArriba = { on: false, motivos: [] };
 export function popup(x, y, txt, c, big) {
   // (6/12, "de la misma forma y mismo estilo"): tambien "TEXTO +N" (la carpa, el choque de misiles…) — todo puntaje sale igual
-  const mp = puntosArriba.on && /^(.*?)\s*\+\s*\d[\d.,]*(?![\d.,]|\s*%)\s*(.*)$/.exec(String(txt));
-  if (mp) { const mot = [mp[1], mp[2]].map(t => t.trim()).filter(Boolean).join(' '); if (mot) puntosArriba.motivos.push(mot); return; }
+  // (6/12, el autor, de los modos sin puntaje en pantalla — libro, tutorial, PERSECUCION, ARENA, PASADAS —: "Ocultarlos ahi"):
+  // un puntaje NUNCA sale en el mundo. Donde se ve el puntaje lo muestra el marcador (render/hud.js ptsEn, con el motivo);
+  // donde no, no se muestra. Los puntos se suman igual (los suma quien llama).
+  const mp = /^(.*?)\s*\+\s*\d[\d.,]*(?![\d.,]|\s*%)\s*(.*)$/.exec(String(txt));
+  if (mp) { const mot = [mp[1], mp[2]].map(t => t.trim()).filter(Boolean).join(' '); if (mot && puntosArriba.on) puntosArriba.motivos.push(mot); return; }
   const life = vidaCartel(txt);
   popups.push({ x, y, txt, c: c || P.accent, life, vy: POP_SUBE / life, big: !!big });
 }
