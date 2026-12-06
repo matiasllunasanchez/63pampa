@@ -876,19 +876,22 @@ function campText(r) {
   if (r.id === 'dia') return { name: tx(r.fecha), desc: T('libroSalidasDia', { n: r.n }), compacta: true };
   if (r.id === 'libro') {
     const m = LIBRO_VUELO[r.k], av = PLANES.find(p => p.key === m.aviones[0].plane);
+    // LA LINEA DE LA SALIDA (5/12, el autor: "el 30 de mayo despegaron Super Etendard y Skyhawk… 12:30 EL ULTIMO EXOCET"):
+    // con `sub`, la hora y una frase de lo que fue la salida; sin `sub`, la hora (y de que) y el avion, como antes
+    const linea = m.sub ? m.hora + '  ·  ' + tx(m.sub) : m.hora + ' ' + T('libroHora_' + m.horaQue) + '  ·  ' + (av ? av.name : '');
     // POR MISIONES (29/11, el autor: "volver a los nombres de las misiones con el detalle dentro"): el NOMBRE es el
     // titulo y la fecha baja a la linea chica, con la hora y el avion; el detalle se ve al entrar
     if (r.porMision) return { name: tx(m.name),
-      desc: tx(m.fecha) + '  ·  ' + m.hora + ' ' + T('libroHora_' + m.horaQue) + '  ·  ' + (av ? av.name : ''), compacta: true };
+      desc: tx(m.fecha) + '  ·  ' + linea, compacta: true };
     // ADENTRO DE SU DIA (`enDia`): el titulo es el NOMBRE (la fecha ya esta arriba)
     if (r.enDia) return { name: tx(m.name),
-      desc: m.hora + ' ' + T('libroHora_' + m.horaQue) + '  ·  ' + (av ? av.name : ''), compacta: true };
+      desc: linea, compacta: true };
     // (la bloqueada, EN DESARROLLO como las que vienen: 23/11)
     // (26/11, el autor: "en vez de los nombres de cosas, pongamos fechas"): la FECHA es el titulo de la fila y el nombre
     // de la salida baja a la linea chica, con la hora y el avion
     // (…"y los nombres adentro": la fila no los dice — se ven al entrar, en el contexto)
     if (r.disabled) return { name: tx(m.fecha), desc: tx(m.name), compacta: true };
-    return { name: tx(m.fecha), desc: m.hora + ' ' + T('libroHora_' + m.horaQue) + '  ·  ' + (av ? av.name : ''),
+    return { name: tx(m.fecha), desc: linea,
       compacta: true };
   }
   // LAS QUE VIENEN (17/10): el nombre y, pegado a la fecha, EN DESARROLLO

@@ -428,6 +428,7 @@ const INV_TRANSITO = 0.357;
 const r5 = {
   id: 'r5', name: 'ATAQUE AL INVENCIBLE',   // (5/12, el autor: antes ATAQUE HMS INVINCIBLE)
   fecha: '30 DE MAYO DE 1982', hora: '12:30', horaQue: 'despegue',
+  sub: 'EL ÚLTIMO EXOCET',   // (5/12, el autor: la linea del libro — despegaron Super Etendard y Skyhawk juntos)
   desc: 'Dos Super Étendard con el último Exocet y cuatro A-4C salen juntos de Río Grande a buscar al portaaviones. Primero lanzás el misil; después, lo escoltás.',
   despegue: { desde: 'BASE AERONAVAL RÍO GRANDE', zona: 'TIERRA DEL FUEGO', rumbo: 'blanco: el grupo de portaaviones' },
   horaDespegue: '12:30',
