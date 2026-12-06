@@ -4,7 +4,7 @@ bordes recortados").
 Las hojas `bomb.png` (el hongo, render/boom.js) y `explosions_front.png` (la bola de frente, render/blast.js) traen el
 fuego CORTADO en linea recta: el dibujo llega al borde de su caja con alfa alto (hasta 176/255) y afuera no hay nada,
 asi que al dibujarse se ve el canto del cuadro. Esto funde cada cuadro hacia su borde: el alfa baja suave hasta 0 en
-el filo de la caja (y la bola, ademas, en una elipse: es redonda). Se corre UNA vez sobre la hoja original de git; las
+el filo de la caja (y la bola, ademas, en una elipse: es redonda). Parte siempre de la hoja original (ORIGEN); las
 cajas son las de cada render (FRAMES), leidas del .js.
 
     .venv-art/bin/python tools/plumar_explosiones.py      (despues: node tools/webp.js)
@@ -12,6 +12,7 @@ cajas son las de cada render (FRAMES), leidas del .js.
 import re, subprocess, io
 from PIL import Image
 
+ORIGEN = 'd20c6b16~1'   # el commit de antes del plumado: las hojas originales
 HOJAS = [
     # js, png, plumon (fraccion del lado menor), plumon de abajo (el hongo se apoya en el suelo: casi nada), elipse
     ('src/render/boom.js', 'assets/world/explosions/bomb.png', 0.10, 0.03, False),
@@ -26,8 +27,8 @@ def suave(u):
     u = max(0.0, min(1.0, u)); return u * u * (3 - 2 * u)
 
 def original(png):
-    # siempre desde la hoja de git (HEAD), asi correrlo dos veces no pluma dos veces
-    return Image.open(io.BytesIO(subprocess.check_output(['git', 'show', 'HEAD:' + png]))).convert('RGBA')
+    # siempre desde la hoja SIN plumar (la de antes de d20c6b16), asi correrlo de nuevo no pluma dos veces
+    return Image.open(io.BytesIO(subprocess.check_output(['git', 'show', ORIGEN + ':' + png]))).convert('RGBA')
 
 for js, png, P, PB, elipse in HOJAS:
     im = original(png); a = im.getchannel('A'); A = a.load()
