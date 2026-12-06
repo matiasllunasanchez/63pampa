@@ -65,7 +65,7 @@ function pintar(nivel) {
 export function drawSalitre(sal) {
   if (!(sal > 0.004)) return;
   if (!lienzo) armar();
-  const nivel = Math.max(1, Math.round(sal * NIV));
+  const nivel = Math.max(1, Math.round(Math.min(sal, SALITRE.TAPA) * NIV));   // (5/12: nunca mas del 80 % de la pantalla — SALITRE.TAPA)
   if (nivel !== nivelHecho) pintar(nivel);
   const sm = ctx.imageSmoothingEnabled;
   ctx.imageSmoothingEnabled = false;

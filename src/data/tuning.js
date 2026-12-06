@@ -2821,7 +2821,10 @@ export const TORMENTA_ELEC = {
 //   AVISO    a que costra sale el cartel (una vez por mision)
 //   OPACO    lo tapada que queda la costra al empezar y al final (alfa); BORDE el fundido del frente que avanza;
 //            RUIDO lo desparejo del frente (0 = un ovalo perfecto)
-export const SALITRE = { LLENO_S: 170, ALT: [BANDA_ALT, 9], NUBE_S: 6, LIMPIA_S: 75, AVISO: 0.16,
+//   TAPA     (5/12, el autor: "nunca debe cubrirte toda la pantalla al 100%, debe dejarte un 80% maximo y clava ahi"):
+//            hasta donde se DIBUJA la costra. 0,60 tapa el 80 % de la pantalla (medido sobre el umbral de render/salitre.js);
+//            la sal sigue juntandose hasta 1 —el estado no cambia—, pero el vidrio se queda en ese 80 %. En todos los modos
+export const SALITRE = { LLENO_S: 170, ALT: [BANDA_ALT, 9], NUBE_S: 6, LIMPIA_S: 75, AVISO: 0.16, TAPA: 0.6,
   OPACO: [0.55, 0.9], BORDE: 0.07, RUIDO: 0.2 };
 
 // ---------- EL FRENTE DE TORMENTA (18/11/2026, el autor; systems/frente.js, render/frente.js) ----------
