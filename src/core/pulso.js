@@ -93,5 +93,7 @@ export function puntosDe(base, s) {
   return Math.round(base * k);
 }
 
-/** Cuantos sellos se llevo (0..3): el numero que se muestra en el recuento. */
+/** Cuantos sellos se llevo (0..SELLOS_MAX): el numero que se muestra en el recuento. Son dos —limpio y rapido—
+ *  desde que se borro la zona brava (9dcc01c2); el recuento decia "/3" igual (6/12). */
+export const SELLOS_MAX = 2;
 export const sellosN = s => (s ? (s.limpio ? 1 : 0) + (s.rapido ? 1 : 0) : 0);

@@ -16,6 +16,7 @@ import { CTRL_CATEGORIAS } from './data/controles.js';
 import * as tutSys from './systems/tutorial.js';
 import { nuevaCarrera, pasoCarrera, enControl, cabeceoCarrera } from './core/despegue.js';
 import { etapaHecha, marcarEtapa, tutorialHecho } from './core/tutorial_hecho.js';
+import { SELLOS_MAX as PULSO_SELLOS_MAX } from './core/pulso.js';   // (6/12: el recuento decia /3 con dos sellos)
 import { modoEnCuarentena } from './data/cuarentena.js';
 import { UPGRADES, nextUpgrades, moveAllowed, loadoutAt, ofertaTrasMision, chafitasDe, metrallaDe, cintaDe, bombaDeLibreta, APAGABLES, siliconadoDe } from './data/upgrades.js';
 import { stepSalitre } from './systems/salitre.js';
@@ -4005,6 +4006,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       if (exoR5 && motivo === 'pego') {
         exoMira = { x: plane.x, y: bl.on ? Math.max(plane.y, bl.base + Math.max(0, altoEn(plane.x)) + 6) : plane.y };
         plane.vx = 0; plane.vy = 0; run.spd = e.spd0; fadeT = 0;
+        if (cabina.on) { cabinaVuelve = true; cabina.on = false; }   // (en primera persona tampoco: nada de la cabina del SE — vuelve en la corrida siguiente)
         exoSaleT = run.t + EXO_R5.CIERRA; if (exoSky) exoSky.pasa = 0;   // (EL INVINCIBLE: le pegaste — la mision cierra)
         return;
       }
@@ -7186,7 +7188,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
           { k: 'res_ras', v: bRas, n: stats.bestRas },
           // la fila de EL PULSO SOLO aparece si se jugo: en las misiones con otro climax no hay
           // renglon vacio ni un cero que haga dudar de si se perdio algo
-          ...(bPulso ? [{ k: 'res_pulso', v: bPulso, n: stats.pulsoSellos + '/3' }] : []),
+          ...(bPulso ? [{ k: 'res_pulso', v: bPulso, n: stats.pulsoSellos + '/' + PULSO_SELLOS_MAX }] : []),
           // …y la del ATERRIZAJE con el mismo criterio: solo en las misiones que se cierran
           // aterrizando. `n/4` es el desglose de las cuatro medidas — decir "llegaste mal" no
           // enseña nada; decir 2/4 te manda a mirar cual de las dos fallaste.
@@ -11496,7 +11498,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       window.__fsdbg = () => JSON.stringify(fases.dbg(cfg, RADAR_ALT));
       window.__exoUb = () => String(!!run.exoUbicado);
       // (QUITAR) EL EXOCET PILOTABLE: el estado, y lanzar con el buque ubicado
-      window.__exo = () => { const b = blancoSys.estado(); return JSON.stringify({ st: S.state, exo: exoPil && { t: +exoPil.t.toFixed(2), zona: exoPil.zona, cine: exoPil.cine, tras: +exoTraspasoDz().toFixed(1), se: !!exoTras }, sale: !!exoSalida, mira: !!exoMira, fade: +fadeT.toFixed(2), res: run.exoRes || null, fin: run.exoFin || null, score: Math.floor(run.score), fuel: Math.round(run.fuel), spd: Math.round(run.spd), x: +plane.x.toFixed(1), y: +plane.y.toFixed(1), on: b.on, bz: Math.round(b.z - PZ), cumplido: !!b.cumplido, hundido: !!b.hundido, clima: runClimax(), plane: PLANES[selPlane].key, carga: cfg.carga }); };
+      window.__exo = () => { const b = blancoSys.estado(); return JSON.stringify({ st: S.state, exo: exoPil && { t: +exoPil.t.toFixed(2), zona: exoPil.zona, cine: exoPil.cine, tras: +exoTraspasoDz().toFixed(1), se: !!exoTras }, sale: !!exoSalida, mira: !!exoMira, cabina: enCabina(), fade: +fadeT.toFixed(2), res: run.exoRes || null, fin: run.exoFin || null, score: Math.floor(run.score), fuel: Math.round(run.fuel), spd: Math.round(run.spd), x: +plane.x.toFixed(1), y: +plane.y.toFixed(1), on: b.on, bz: Math.round(b.z - PZ), cumplido: !!b.cumplido, hundido: !!b.hundido, clima: runClimax(), plane: PLANES[selPlane].key, carga: cfg.carga }); };
       window.__rse = on => { if (on != null && !!on !== radarP.on) radarSys.toggle(); return JSON.stringify({ on: radarP.on, n: marcasRadarSE().map(m => m.txt + (m.mun ? '*' : '')) }); };
       window.__pulsoTodo = () => { const c = pulso.cinta(); for (let i = pulso.idxCinta(); i < c.length; i++) pulso.tap(c[i].tok); return S.state + ' ' + c.length; };   // (QUITAR) completa la combinacion
       window.__ubicar = () => { run.exoUbicado = true; return true; };   // (QUITAR)

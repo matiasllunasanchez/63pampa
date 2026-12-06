@@ -367,6 +367,7 @@ test('Exocet del SE en r5: stick abajo todo el vuelo, el agua no lo revienta, pe
 // asi"): despues del impacto no vuelve el SE — ni se dibuja ni se maneja (la camara queda sola sobre el estallido) y cierra
 test('Exocet del SE en r5: al pegar no vuelve el Super Etendard — camara sola hasta el recuento', () => {
   exocetDelSE();
+  w.__primeraPersona(true);   // (6/12: tambien en la cabina — no queda la del SE)
   assert.notEqual(hasta(() => calma() || !!exo().exo, 180), -1, 'el misil no llego a las manos');
   tecla('keydown', 'KeyS');
   let pegoN = -1;
@@ -378,12 +379,13 @@ test('Exocet del SE en r5: al pegar no vuelve el Super Etendard — camara sola 
   tecla('keydown', 'KeyD'); tecla('keydown', 'KeyW');
   try {
     hasta(() => { const e = exo(); if (estado() !== 'play') return true;
-      cuadrosMira++; if (!e.mira || e.exo) vuelveSE++; if (Math.abs(e.x - x0) > 0.01) mueve++; return false; }, 600);
+      cuadrosMira++; if (!e.mira || e.exo || e.cabina) vuelveSE++; if (Math.abs(e.x - x0) > 0.01) mueve++; return false; }, 600);
   } finally { tecla('keyup', 'KeyD'); tecla('keyup', 'KeyW'); }
   assert.ok(cuadrosMira > 60, `no se vio el estallido (${cuadrosMira} cuadros)`);
   assert.equal(vuelveSE, 0, 'despues del impacto volvio el avion');
   assert.equal(mueve, 0, 'despues del impacto el jugador mueve algo');
   assert.equal(estado(), 'results', 'la mision no cerro');
+  w.__primeraPersona(false);
 });
 // (5/12, el autor, el Exocet del SE: "debo tener al costado si miro los skyhawks volando ayudándome a eliminar enemigos de
 // frente … algunos deben morir, exclusivamente 2 durante el trayecto, otros dos siguen y cuando explotan debo ver pasando los
