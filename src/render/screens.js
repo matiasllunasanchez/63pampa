@@ -223,9 +223,14 @@ export function drawResults(w) {
   // consejos de lo que sigue. Sin total ni desglose: en el tutorial no se juega por puntaje.
   if (R.tut) {
     const stT2 = w.resT - 0.3;
-    ctx.textAlign = 'center'; ctx.fillStyle = P.accent; ctx.font = titleFont(18);
-    ctx.fillText(T(R.tut.titulo), W / 2, 22);
-    ctx.font = finFont(9); bloque([tx(R.mission.name)], 36, 11, P.ink);
+    // (5/12, el autor: "el nombre de la etapa deberia estar arriba centrado y abajo el ETAPA COMPLETA"): arriba, grande,
+    // «1 · DESPEGAR Y VOLAR» (achica la letra si no entra); abajo, mas chico, ¡ETAPA COMPLETA!
+    const nom = (R.mission.etapa ? R.mission.etapa + ' · ' : '') + tx(R.mission.name);
+    let ft = 18; ctx.font = titleFont(ft);
+    while (ctx.measureText(nom).width > W - 16 && ft > 10) { ft -= 1; ctx.font = titleFont(ft); }
+    ctx.textAlign = 'center'; ctx.fillStyle = P.accent;
+    ctx.fillText(nom, W / 2, 22);
+    ctx.font = finFont(9); bloque([T(R.tut.titulo)], 36, 11, P.ink);
     drawAward(W / 2, 64, R.stars, stT2, w.t, 1.6);
     ctx.font = labelFont(7); ctx.fillStyle = P.dim;
     ctx.fillText(R.tut.golpes ? T('tutGolpes', { n: R.tut.golpes }) : T('tutSinGolpes'), W / 2, 96);
