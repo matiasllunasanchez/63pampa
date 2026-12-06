@@ -101,7 +101,7 @@ export function step(dt, e) {
     // `ox`/`oy`: el error de punteria de ESTE tiro. collision.js lo respeta al corregir, asi que la
     // dispersion no se la come el guiado de las trazadoras (casi rectas, pero corrigen un poco)
     rafagaT = RAFAGA_T;
-    for (let i = 0; i < A.n; i++) missiles.push({ tracer: true, x: cj.x, y: cj.y + cj.hy, z: blanco.z + i * 4,
+    for (let i = 0; i < A.n; i++) missiles.push({ tracer: true, buque: true, x: cj.x, y: cj.y + cj.hy, z: blanco.z + i * 4,
       ox: gauss(disp), oy: gauss(disp * 0.45), done: false });
   }
   return señal;

@@ -120,4 +120,8 @@ export const ARTILLERIA = {
     bofors: { desde: 60, hasta: 650, cada: 1.9, n: 2, disp: 6 },
     gpmg: { desde: 40, hasta: 300, cada: 0.9, n: 1, disp: 16 },
   },
+  // EL SONIDO DE LAS BALAS (5/12, el autor: "debe empezar luego de casi 1 seg desde el primer disparo desde el buque y que
+  // tengo las balas cerca"): las balas pasando y la chapa suenan mientras una trazadora del buque esta a menos de SUENA u
+  // por delante. Medido en el pasillo: salen a ~490 u y vienen a ~265 u/s, asi que a 250 u es ~0,9 s despues del disparo
+  SUENA: 250,
 };

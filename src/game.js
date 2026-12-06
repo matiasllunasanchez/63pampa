@@ -242,7 +242,7 @@ import { derrota, esChoque, tipoDerribo } from './data/derrotas.js';
 import { SOBREVUELO, EYECCION_PREMIO, ISLAS_BOMBAS } from './data/islas_teatro.js';
 import { DEV, FULL, TODO } from './core/dev.js';
 import { defensaDe } from './data/defensas.js';
-import { calibreDe } from './data/sistemas_buque.js';
+import { calibreDe, ARTILLERIA } from './data/sistemas_buque.js';
 import * as faunaSys from './systems/fauna.js';
 import * as puntosV from './systems/puntosVientos.js';   // (4/12: los puntos de VIENTOS, PAZ y DESTREZA)
 import * as fauna3d from './systems/islas/fauna3d.js';   // (5/12: lo que se vio en LAS ISLAS, para las estampitas de fauna)
@@ -8241,8 +8241,11 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
         // y en las islas teatro.js `fuegoCerca`) — las balas, la chapa y el agua, al azar adentro de esa ventana
         // (3/12, el autor: "cuando me acerco y el avion me dispara no suenan, deberian"): tambien el cañon ADEN del Harrier
         // (systems/caza.js, tipo 'aden') y las trazadoras de tierra mientras vienen hacia vos
-        fuegoBuque: artilleria.rafaga() || islas.fuegoBuque() || escapeSys.sonando()
-          || missiles.some(m => !m.done && (m.tipo === 'aden' || (m.tracer && m.z > PZ && m.z < PZ + 160))),   // (27/11: y la de popa del escape)
+        // (5/12, el autor: "debe empezar … luego de casi 1 seg desde el primer disparo desde el buque y que tengo las balas
+        // cerca"): el buque de LA SUELTA ya no suena al disparar (`rafaga`) sino cuando sus balas estan cerca —ARTILLERIA.SUENA
+        // por delante, ~0,9 s despues del tiro— y sigue mientras van llegando
+        fuegoBuque: islas.fuegoBuque() || escapeSys.sonando()
+          || missiles.some(m => !m.done && (m.tipo === 'aden' || (m.tracer && m.z > PZ && m.z < PZ + (m.buque ? ARTILLERIA.SUENA : 160)))),   // (27/11: y la de popa del escape)
         tempo: tempo.active(), freno: run.mv === 'cobra' || run.mv === 'cobrainv' });   // loops con fade
       silbidoCaida(S.state === 'play' && !paused ? run.caeSin || 0 : 0);   // (1/12: el silbido de la caida sin sosten)
       // camara CERCA: interpola hacia el objetivo; fuera de vuelo (o al morir) vuelve sola a 1
