@@ -21,7 +21,7 @@ import { hzWorld, tiltFade } from '../core/horizon.js';
 import { bendW, paredH } from '../core/zigzag.js';
 import { mez } from './paredes.js';
 import { recorteDetras, soltarRecorte } from './oclusion.js';
-import { drawColinas } from './colinas.js';   // las lomadas de afuera del carril (30/9)
+import { drawColinas, setMataLoma, pastoFade } from './colinas.js';   // las lomadas de afuera del carril (30/9)
 import { drawDerribado, drawEstacionado } from './squad.js';   // el avion propio que se pierde (16/10)
 // EL MAR VIVE EN core/sea.js — puro, sin canvas ni stores — porque la colision de las olas tiene
 // que evaluar la MISMA superficie que se dibuja, y un sistema no puede importar del render.
@@ -1285,6 +1285,7 @@ function drawLand(coastMode, geoOn) {
   const relieve = hayRelieve(cfg);
   const mojado = MOJADO_A[cfg.rain | 0] || 0;
   charcosN = 0;
+  mcQuieto = quieto; mcClima = climaP;
   const startZ = Math.max(cfg.coast + 2, Math.ceil((dv + 4) / SPZ) * SPZ);
   drawManchones(dv, farZ, coastMode, geoOn, relieve);
   for (let wz = startZ; wz < dv + farZ; wz += SPZ) {
@@ -1330,7 +1331,9 @@ function drawLand(coastMode, geoOn) {
       const camZ = jz - dv;
       if (camZ < 2) continue;
       const k = F / camZ;
-      const fade = Math.min(1, (camZ - 3) / 9) * (1 - (camZ / farZ) * 0.8);
+      // (6/12, el autor: la parte lejana sin pastizal "blurreala un poco como para marcar lejania"): el pasto ya no se
+      // corta en farZ con un 20 % de alfa — se va del todo en el ultimo tercio (colinas.js pastoFade, la misma de las lomas)
+      const fade = pastoFade(camZ);
       if (fade <= 0.03) continue;
       // EL PASTO SE LEVANTA CON LA LOMA (T3). Es la mitad visible de la fase: el raster de color
       // no se mueve (ver divergencia 10 del plan), asi que lo que dibuja el terreno es esto.
@@ -1365,47 +1368,60 @@ function drawLand(coastMode, geoOn) {
         ctx.globalAlpha = 1;
         continue;
       }
-      if (h1 > 0.93) {                                                   // roca ocasional (con volumen)
-        if (veg.piedras(s.x, s.y, k * 2.2, h2)) continue;
-        const w = Math.max(1, k * 0.75), hh = Math.max(1, k * 0.55), rx = s.x - w / 2, ry = s.y - hh;
-        px(rx, ry, w, hh, theme.land.rock);
-        px(rx, ry, w, Math.max(1, hh * 0.4), '#6b6552');                 // cara iluminada (arriba)
-        px(rx, s.y - Math.max(1, hh * 0.28), w, Math.max(1, hh * 0.28), '#3a3529');   // sombra (base)
-      } else {                                                          // matojo de pasto
-        const TF = secas ? TUFTS_DRY : TUFTS, TT = secas ? TUFT_TIP_DRY : TUFT_TIP;
-        const ci = (h3 * TF.length) | 0;
-        const w = Math.max(1, k * 0.55);
-        // LA ONDA: fase determinista por posicion de MUNDO — el matojo no guarda estado, y dos
-        // matojos vecinos se doblan casi igual, que es lo que hace que se vea una racha cruzando
-        // y no cada mata por su cuenta. `ond` va en [0,1]: 0 es quieto, 1 es el pico de la racha.
-        const lean = quieto ? 0 : pastoLean(jx, jz, run.t, climaP);
-        // con la racha encima el matojo ademas se ACUESTA: sin esto se corre la punta pero el
-        // matojo mide lo mismo, y el pasto doblado es mas bajo que el pasto parado.
-        // DE CERCA, EL MATOJO HORNEADO (render/vegetacion.js): briznas de verdad, en el estado de viento
-        // que toca. De lejos un matojo mide uno o dos pixeles y el trazo ya es lo correcto.
-        // (teñido con el tono de la PUNTA, el claro: la hoja ya trae la base mas oscura, y con el tono
-        // de la base el matojo salia mas oscuro que el trazo de antes — palitos secos)
-        if (k > 2.5 && veg.matojo(s.x, s.y, k * (0.65 + h2 * 0.6) * 2.3, h2, lean, TT[ci])) continue;
-        const hh = Math.max(1, k * (0.65 + h2 * 0.6) * (1 - PASTO_ACOSTAR * lean));
-        const bx = s.x - w / 2, by = s.y - hh;
-        const dx = lean * hh;                                            // corrimiento de la punta, en px
-        // se pinta en DOS tramos: la base queda clavada al suelo y el tramo de arriba ya va
-        // corrido. Un solo rect inclinado despegaria el matojo de la tierra.
-        const hB = hh * 0.5;
-        px(bx, s.y - hB, w, hB, TF[ci]);                                 // base clavada
-        px(bx + dx * 0.5, by, w, hh - hB + 1, TF[ci]);                   // tramo doblado (+1: sin costura)
-        px(bx + dx, by, w, Math.max(1, hh * 0.4), TT[ci]);               // punta iluminada
-        if (k > 3) {                                                    // cerca: briznas que se abren
-          px(bx - Math.max(1, w * 0.4) + dx * 0.7, s.y - hh * 0.7, Math.max(1, w * 0.34), hh * 0.7, TF[ci]);
-          px(bx + w + dx * 0.85, s.y - hh * 0.85, Math.max(1, w * 0.34), hh * 0.85, TT[ci]);
-        }
-      }
+      mataCampo(s, k, h1, h2, h3, jx, jz, secas, quieto, climaP);
     }
   }
   ctx.globalAlpha = 1;
   charcosUlt = charcosN;   // T6: lo que se PINTO este cuadro, para que la sonda no mida una constante
   drawAlambre(dv, relieve, geoOn);
   if (climaP === 'storm') drawRachas(dv, coastMode);
+}
+
+/** UNA MATA DEL CAMPO en `s` (ya proyectada, con el alfa puesto): la roca ocasional o el matojo con su viento. La
+ *  usan el pasto del pasillo (drawLand) y, desde el 6/12, las lomadas de los costados (render/colinas.js): el autor,
+ *  "mejorala, la de los costados, la del pasillo esta perfecta" — el mismo pasto de los dos lados del borde. */
+let mcQuieto = true, mcClima = null;   // el viento del cuadro (drawLand), para las matas de las lomas
+setMataLoma((s, k, fade, h1, h2, h3, jx, jz, secas) => {
+  ctx.globalAlpha = fade * 0.85;
+  mataCampo(s, k, h1, h2, h3, jx, jz, secas, mcQuieto, mcClima);
+  ctx.globalAlpha = 1;
+});
+function mataCampo(s, k, h1, h2, h3, jx, jz, secas, quieto, climaP) {
+  if (h1 > 0.93) {                                                   // roca ocasional (con volumen)
+    if (veg.piedras(s.x, s.y, k * 2.2, h2)) return;
+    const w = Math.max(1, k * 0.75), hh = Math.max(1, k * 0.55), rx = s.x - w / 2, ry = s.y - hh;
+    px(rx, ry, w, hh, theme.land.rock);
+    px(rx, ry, w, Math.max(1, hh * 0.4), '#6b6552');                 // cara iluminada (arriba)
+    px(rx, s.y - Math.max(1, hh * 0.28), w, Math.max(1, hh * 0.28), '#3a3529');   // sombra (base)
+  } else {                                                          // matojo de pasto
+    const TF = secas ? TUFTS_DRY : TUFTS, TT = secas ? TUFT_TIP_DRY : TUFT_TIP;
+    const ci = (h3 * TF.length) | 0;
+    const w = Math.max(1, k * 0.55);
+    // LA ONDA: fase determinista por posicion de MUNDO — el matojo no guarda estado, y dos
+    // matojos vecinos se doblan casi igual, que es lo que hace que se vea una racha cruzando
+    // y no cada mata por su cuenta. `ond` va en [0,1]: 0 es quieto, 1 es el pico de la racha.
+    const lean = quieto ? 0 : pastoLean(jx, jz, run.t, climaP);
+    // con la racha encima el matojo ademas se ACUESTA: sin esto se corre la punta pero el
+    // matojo mide lo mismo, y el pasto doblado es mas bajo que el pasto parado.
+    // DE CERCA, EL MATOJO HORNEADO (render/vegetacion.js): briznas de verdad, en el estado de viento
+    // que toca. De lejos un matojo mide uno o dos pixeles y el trazo ya es lo correcto.
+    // (teñido con el tono de la PUNTA, el claro: la hoja ya trae la base mas oscura, y con el tono
+    // de la base el matojo salia mas oscuro que el trazo de antes — palitos secos)
+    if (k > 2.5 && veg.matojo(s.x, s.y, k * (0.65 + h2 * 0.6) * 2.3, h2, lean, TT[ci])) return;
+    const hh = Math.max(1, k * (0.65 + h2 * 0.6) * (1 - PASTO_ACOSTAR * lean));
+    const bx = s.x - w / 2, by = s.y - hh;
+    const dx = lean * hh;                                            // corrimiento de la punta, en px
+    // se pinta en DOS tramos: la base queda clavada al suelo y el tramo de arriba ya va
+    // corrido. Un solo rect inclinado despegaria el matojo de la tierra.
+    const hB = hh * 0.5;
+    px(bx, s.y - hB, w, hB, TF[ci]);                                 // base clavada
+    px(bx + dx * 0.5, by, w, hh - hB + 1, TF[ci]);                   // tramo doblado (+1: sin costura)
+    px(bx + dx, by, w, Math.max(1, hh * 0.4), TT[ci]);               // punta iluminada
+    if (k > 3) {                                                    // cerca: briznas que se abren
+      px(bx - Math.max(1, w * 0.4) + dx * 0.7, s.y - hh * 0.7, Math.max(1, w * 0.34), hh * 0.7, TF[ci]);
+      px(bx + w + dx * 0.85, s.y - hh * 0.85, Math.max(1, w * 0.34), hh * 0.85, TT[ci]);
+    }
+  }
 }
 
 /** LOS MANCHONES DEL CAMPO (4/10/2026, pedido del autor con fotos de las islas): el suelo no es un verde

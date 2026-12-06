@@ -11,12 +11,12 @@
 // SOLO AFUERA DEL CARRIL (desde COLINA_X0 = 50): adentro el suelo es el de siempre y volar a ras no
 // cambia. Y SOLO DONDE HAY TIERRA: en una costa, del lado de tierra y lejos de la orilla; en el mar,
 // nada; donde el zigzag ya puso un acantilado o hay una isla, tampoco — ahi el relieve ya es otro.
-import { ctx, px, W, F } from './ctx.js';
+import { ctx, px, W, H, HOR, F } from './ctx.js';
 import { cam } from '../core/state.js';
 import { run } from '../core/run.js';
 import { proj } from '../core/fx.js';
 import { bendW, paredH } from '../core/zigzag.js';
-import { colinaH } from '../core/tierra.js';
+import { colinaH, ruido } from '../core/tierra.js';
 import { esTierraEn, rampaTierra, islaEn, sueloEn, orillaS, ladoEn } from '../core/geografia.js';
 import { theme } from './theme.js';
 import { caraLadera, tierraArriba, mez } from './paredes.js';
@@ -27,10 +27,34 @@ import { COLINA_X0, COLINA_Z, COLINA_ORILLA, COLINA_PLAYA } from '../data/tuning
 // rebanadas, asi la franja entre dos rebanadas es un pedazo de suelo de verdad y su pendiente se puede
 // medir — que es lo que la hace VISIBLE. Pintada de un solo color, cada rebanada era del color del
 // pasto y la lomada se camuflaba contra la tierra plana de atras (primera version, 30/9).
-const N = 24, X_MAX = 2600;
+// (6/12) MAS FINA JUNTO AL CARRIL: ahi la loma se funde con el suelo del pasillo (ver `funde`), y con las caras de
+// antes (50, 59, 70, 84 m…) el fundido salia en escalones paralelos al eje — otra vez la franja de una ruta
+const N = 34, X_MAX = 2600;
 const LUZ = new Float32Array(64), CARA = new Float32Array(64);
 const RAYAS_LOMA = ['#c9b266', '#3a3024', '#6b3a2c', '#8f8a58'];   // pasto seco, turba, murtilla, pasto palido   // la luz por vertice (ver colinasHasta)
-const AX = Array.from({ length: N }, (_, i) => COLINA_X0 * Math.pow(X_MAX / COLINA_X0, i / (N - 1)));
+const N_BORDE = 12, X_BORDE = 110;                   // las primeras 12 columnas, parejas hasta 110 m
+const AX = Array.from({ length: N }, (_, i) => i < N_BORDE ? COLINA_X0 + (X_BORDE - COLINA_X0) * i / N_BORDE
+  : X_BORDE * Math.pow(X_MAX / X_BORDE, (i - N_BORDE) / (N - 1 - N_BORDE)));
+// LOS COSTADOS COMO EL PASILLO (6/12, el autor: "visualmente no me gusta que se marque tanto esto asi, el pasillo, de
+// hecho deberia ser mas irregular" y "mejorala, la de los costados, la del pasillo esta perfecta"). Dos cosas:
+//  · EL COLOR: junto al carril la loma toma el MISMO tono que el suelo del pasillo a esa profundidad (el degradado de
+//    world.js groundCol, con su bruma) y el de loma —con su luz— entra de a poco tierra adentro. El ancho del fundido
+//    cambia con un ruido del mundo: el borde serpentea en manchas, no corre paralelo al eje.
+//  · EL PASTO: el mismo del pasillo (world.js mataCampo, misma grilla y mismo sorteo por celda), sobre la loma.
+const FUNDE_X = 26, FUNDE_ANCHO = 48, FUNDE_RUIDO = 34;
+const funde = (ax, wz, lado) => suave((ax - COLINA_X0 - FUNDE_X * ruido(wz / 38, lado * 3.1, 431) - FUNDE_RUIDO * (ruido(ax / 23, wz / 17, 977) - 0.5)) / FUNDE_ANCHO);
+/** El tono del suelo del pasillo a la profundidad de pantalla `f` (0 horizonte, 1 abajo): world.js groundCol + groundHaze.
+ *  En una COSTA el campo es el arenoso (theme.cland), como en el raster. */
+function sueloCol(f, costa) {
+  const t = costa ? theme.cland : theme.land;
+  const c = f < 0.5 ? mez(t.far, t.mid, f / 0.5) : mez(t.mid, t.near, (f - 0.5) / 0.5);
+  return f < 0.45 ? mez(c, theme.sky.horizon, (0.45 - f) * 0.75) : c;
+}
+// EL PASTO DE LAS LOMAS: la misma grilla que el del pasillo (world.js drawLand: SPX = SPZ = 2,8, hasta 190 m) y quien lo
+// pinta (`setMataLoma`, lo pone world.js: asi la mata es la del pasillo y este modulo no importa al que lo importa)
+const PASTO_PASO = 2.8, PASTO_Z = 190;
+let mataLoma = null;
+export const setMataLoma = fn => { mataLoma = fn; };
 const NIEBLA_Z0 = 220, NIEBLA_MAX = 0.8;              // se funde con la lejania, sin borrarse del todo
 const MATA_PASO = 7, MATA_Z = 130;
 
@@ -57,7 +81,7 @@ export function tierraAdentro(x, wz, costa) {
 // pintando las lomadas que quedan entre una y otra antes de cada una. Las rebanadas son las mismas:
 // cortar no cambia el dibujo, solo el orden.
 const POR_LADO = [-1, 1].map(lado => ({
-  lado, hay: false, zPrev: 0, izPrev: null,
+  lado, hay: false, zPrev: 0, izPrev: null, ipPrev: null,
   HS: new Float64Array(N), PX: new Float64Array(N), PY: new Float64Array(N),
   HP: new Float64Array(N), QX: new Float64Array(N), QY: new Float64Array(N),   // la rebanada anterior
 }));
@@ -74,7 +98,7 @@ export function drawColinas(zCorte) {
     cuadro.activo = true; cuadro.hubo = true; cuadro.camZ = COLINA_Z;
     cuadro.T = tierraArriba(); cuadro.L = caraLadera();
     cuadro.lejos = sueloEn(dv + COLINA_Z) === 'land' ? theme.land.far : theme.water.base0;
-    for (const S of POR_LADO) { S.hay = false; S.zPrev = 0; S.izPrev = null; }
+    for (const S of POR_LADO) { S.hay = false; S.zPrev = 0; S.izPrev = null; S.ipPrev = null; }
   }
   cuadro.ms += performance.now() - t0; cuadro.n++;
   colinasHasta(zCorte || 0);
@@ -145,6 +169,7 @@ export function colinasHasta(zCorte) {
         // LA NIEBLA de la distancia, por rebanada: se funde con la lejania sin borrarse del todo
         const niebla = Math.max(0, Math.min(1, (camZ - NIEBLA_Z0) / (COLINA_Z - NIEBLA_Z0))) * NIEBLA_MAX;
         const base = mez(T.cerca, T.lejos, (camZ - 110) / 160);   // fundido: un corte por distancia es una raya quieta en pantalla
+        const suelo = sueloCol(Math.min(1, Math.max(0, (proj(cam.x, 0, camZ).y - HOR) / (H - HOR))), costa);   // el pasillo, a esta fila
         const dz = S.zPrev - camZ;
         // LA LUZ POR VERTICE, no por cara (el autor, 4/10: "no quiero que se vea cuadrado"): cada punto de
         // la grilla promedia la pendiente con sus vecinos, y cada cara toma el promedio de sus dos
@@ -170,6 +195,7 @@ export function colinasHasta(zCorte) {
           let col = luz > 0 ? mez(base, luz > 0.3 ? L.luz : T.corona, Math.min(0.6, 0.18 + luz * 1.1))
             : mez(base, L.som, Math.min(0.6, 0.15 - luz * 1.6));
           if (cara > 0.25) col = mez(col, L.cuerpo, Math.min(0.55, (cara - 0.25) * 1.4));   // la cara empinada: tierra
+          col = mez(suelo, col, funde((AX[i] + AX[i + 1]) / 2, wz, lado));   // junto al carril, el suelo del pasillo
           ctx.fillStyle = mez(col, lejos, niebla);
           ctx.beginPath();
           ctx.moveTo(QX[i], QY[i]); ctx.lineTo(QX[i + 1], QY[i + 1]);
@@ -215,6 +241,10 @@ export function colinasHasta(zCorte) {
         const iz = Math.floor(wz / MATA_PASO);
         if (camZ < MATA_Z && iz !== S.izPrev) matas(lado, iz, camZ, rampa, T, costa);
         S.izPrev = iz;
+        // EL PASTO DEL PASILLO, las filas de su grilla que quedaron entre la rebanada anterior y esta
+        const ip = Math.floor(wz / PASTO_PASO);
+        if (mataLoma && camZ < PASTO_Z && S.ipPrev !== null) for (let r = S.ipPrev; r > ip; r--) pastoLoma(lado, r, rampa, costa);
+        S.ipPrev = ip;
       }
       for (let i = 0; i < N; i++) { HP[i] = HS[i]; QX[i] = PX[i]; QY[i] = PY[i]; }
       S.hay = true; S.zPrev = camZ;
@@ -252,6 +282,38 @@ function matas(lado, iz, camZ, rampa, T, costa) {
     px(s.x - w / 2, s.y - hh, w, hh, T.corona);
     px(s.x - w / 2, s.y - hh, w, Math.max(1, hh * 0.45), T.mata);
   }
+}
+
+/** UNA FILA DEL PASTO DEL PASILLO sobre la loma de un costado: misma celda, mismo sorteo y mismo corrimiento que
+ *  world.js drawLand (por eso la mata de un lado y otro del borde es la misma clase de mata). Solo donde la loma ya
+ *  levanta: al ras la tapa no se pinta y el pasto que se ve es el del pasillo. */
+function pastoLoma(lado, iz, rampa, costa) {
+  const dv = run.dist, wzF = iz * PASTO_PASO, zF = wzF - dv;
+  if (zF < 2) return;
+  const borde = Math.abs(cam.x - bendW(zF)) + (W / 2 + 20) * zF / F;
+  for (let ix = Math.ceil(COLINA_X0 / PASTO_PASO); ix * PASTO_PASO <= borde; ix++) {
+    const ixs = ix * lado, h1 = hash2(ixs, iz);
+    if (h1 < 0.5) continue;
+    const h2 = hash2(ixs + 1013, iz - 271), h3 = hash2(ixs - 577, iz + 977);
+    const jx = ixs * PASTO_PASO + (h2 - 0.5) * PASTO_PASO * 1.7, jz = wzF + (h3 - 0.5) * PASTO_PASO * 1.7;
+    if (Math.abs(jx) < COLINA_X0) continue;
+    const t = tierraAdentro(jx, jz, costa);
+    if (t <= 0) continue;
+    const gy = colinaH(jx, jz) * rampa * t;
+    if (gy < 0.1) continue;
+    const camZ = jz - dv;
+    if (camZ < 2) continue;
+    const fade = pastoFade(camZ);
+    if (fade <= 0.03) continue;
+    const s = proj(jx, gy, camZ);
+    if (s.x < -4 || s.x > W + 4 || s.y < HOR) continue;
+    mataLoma(s, F / camZ, fade, h1, h2, h3, jx, jz, costa);
+  }
+}
+/** Cuanto se ve una mata a `camZ` (world.js drawLand usa la misma): de cerca entra, a lo lejos se va del todo. */
+export function pastoFade(camZ) {
+  const u = camZ / PASTO_Z;
+  return Math.min(1, (camZ - 3) / 9) * (1 - u * 0.8) * (u > 0.65 ? Math.max(0, (1 - u) / 0.35) : 1);
 }
 
 /** hash entero → [0,1). Copia local, como en render/paredes.js e islas.js. */
