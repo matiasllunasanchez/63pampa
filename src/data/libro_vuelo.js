@@ -428,7 +428,8 @@ const r4 = {
 //             (`pulsoLejos`). El Pulso bien hecho cierra la mision, como en el Sheffield;
 //   'escolta' el A-4C carga del Hercules, despues SIGUE a los Super Etendard (lider de PERSECUCION con el
 //             sprite del Super Etendard) y en `lanzamiento` el lider se vuelve el Exocet: hay que
-//             custodiarlo —tirarle a todo lo que se le cruce— hasta el portaaviones. No suelta nada.
+//             custodiarlo —tirarle a todo lo que se le cruce— hasta el portaaviones. Despues del impacto, la
+//             pasada con sus bombas (6/12, el autor; carga 'a4c_invincible', blanco.js pasadaTrasExocet).
 // (Hasta el 13/11 se jugaban los dos, uno detras del otro; game.js `empezarEscolta` sigue siendo el cambio.)
 // el tramo alto de EL INVINCIBLE, en fraccion de su largo (antes 0.25 de LARGO * 1.2: ~1:37; ahora ~2:40)
 const INV_TRANSITO = 0.357;
