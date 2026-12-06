@@ -16,6 +16,21 @@ anterior y se sube el número que corresponde:
 - **Y (menor):** contenido o funciones nuevas (modos, aviones, mecánicas, pantallas).
 - **Z (parche):** solo arreglos y ajustes, sin nada nuevo.
 
+## 0.18.0 — 06/12/2026
+
+- **OPCIONES en la pausa**, iguales a las del menú: JUEGO, SONIDO, CONTROL y AMBIENTE, y el tema que suena. Bloque **CONTROL** nuevo: EJE Y, EJE X (izquierda/derecha y el rolido, se guarda), ZONA MUERTA DEL STICK, VIBRACIÓN y TEMBLOR DE PANTALLA.
+- **TIRABUZÓN AL CIELO y BARRENA se cortan** a mitad de camino con un toque hacia el lado contrario: el avión nivela donde está.
+- **Despegue en un tercio de pista**, con el cartel DESPEGANDO 3 2 1.
+- **Terreno con sentido:** postes de luz y de teléfono nuevos, con la línea telefónica del campo que termina en la estancia; estancias (casa, galpón de esquila, corral, Land Rover, tractor), costa (muelle, galpón, faro, casco encallado) y caballos cimarrones que pastan y galopan cerca de las casas.
+- **Los costados del pasillo en tierra** con el mismo suelo y pasto que el pasillo, el borde irregular, y el pasto que se va de a poco a lo lejos.
+- **VIENTOS · DESTREZA:** los aros a distintas alturas, también adentro de las nubes; al atravesarlos la lona revienta en pedazos; arcoíris con sol y llovizna. El cartel de la racha sin la palabra ni la inclinación; el canto del Sol de Mayo marrón oscuro.
+- **El puntaje, siempre en el marcador:** los "+N" ya no flotan en el mundo; suben al lado del puntaje, con el mismo estilo y su motivo ("+100 · 12 KM"). En los modos sin puntaje en pantalla no aparecen.
+- **La vida de las cosas solo cuando se les pega:** la barra de enemigos, blancos y zonas del buque aparece con el golpe y se va a los 2 s.
+- **Pilotos:** dos caras nuevas (el Flaco y el Tano) para las misiones genéricas.
+- **Hielo del avión** solo en las alas, desde el borde de ataque, como escarcha.
+- **Tutorial:** Pichón avisa que clavado en 100 el motor recalienta y el avión sube.
+- **Arreglos:** el gas que quedaba en 0 con la barra llena; las teclas que quedaban apretadas al cambiar de ventana; olas y fauna de mar que aparecían sobre tierra.
+
 ## 0.17.0 — 06/12/2026 (Steam BuildID 27179931 en RASANTE)
 
 - **EL INVINCIBLE (30 de mayo) en el libro de vuelo, con dos escuadrillas para elegir:**
