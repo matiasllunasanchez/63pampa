@@ -474,7 +474,8 @@ const r5 = {
       despeganCon: [{ plane: 'sky', n: 4 }] },
     { chapa: 'ZONDA 1', plane: 'sky', carga: 'tanques', cargaTxt: '2 TANQUES',
       rol: 'escolta', squad: 4, chapas: ['ZONDA 1', 'ZONDA 2', 'ZONDA 3', 'ZONDA 4'],
-      mision: { es: 'Proteger el Exocet a toda costa', en: 'Protect the Exocet at all costs' },
+      // (5/12, el rol de la escolta como lo dicen la radio y el cartel — strings esc_rol*: despejar y ser la carnada)
+      mision: { es: 'Despejar el camino del Exocet: bajar lo que se le cruce y ser la carnada', en: "Clear the Exocet's path: shoot down what crosses it and be the bait" },
       despeganCon: [{ plane: 'supere', n: 2 }] },
   ],
   contexto: 'R5_CONTEXTO', epi: 'R5_LO_QUE_PASO',
