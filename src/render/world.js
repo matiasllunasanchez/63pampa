@@ -13,6 +13,7 @@ import * as veg from './vegetacion.js';
 import * as soldierArt from './soldiers.js';
 import { cam, cfg, S, plane } from '../core/state.js';
 import { run } from '../core/run.js';
+import { alfaVida } from '../core/vidaBarra.js';
 import { wake, obstacles, soldiers } from '../core/world.js';
 import { proj, piques } from '../core/fx.js';
 import { radarP } from '../core/radarPropio.js';   // el radar propio: la cuña solo con eco (15/10)
@@ -2214,14 +2215,14 @@ export function drawWake() {
 }
 
 // BARRA DE SALUD de los enemigos que aguantan mas de un tiro. Los de un solo tiro (globo) no la
-// llevan: seria ruido. Aparece cuando ya estan lo bastante cerca como para tirarles, y se queda
-// visible (y opaca) apenas los tocaste, para que se lea el progreso de la rafaga.
+// llevan: seria ruido. (6/12, el autor: "las vidas de las cosas solo que aparezcan cuando se les dispara, no
+// siempre fijo"): solo con el golpe (`o.hitT`, el reloj del run), unos segundos, y se funde (core/vidaBarra.js).
 function drawHpBar(sx, sy, k, o) {
   if (!o.hpMax || o.hpMax <= 1) return;
-  const hurt = o.hp < o.hpMax;
-  if (!hurt && o.z > 170) return;              // intacto y lejos: todavia no molesta
+  const a = alfaVida(o.hitT, run.t);
+  if (a <= 0) return;
   const w = 7 * k, h = Math.max(1, 0.5 * k), f = Math.max(0, o.hp / o.hpMax);
-  ctx.globalAlpha = hurt ? 1 : 0.5;            // intacto: tenue, no grita
+  ctx.globalAlpha = a;
   px(sx - w / 2, sy, w, h, '#0a0e11cc');
   px(sx - w / 2, sy, w * f, h, P.warn);        // SIEMPRE roja: la barra es "enemigo", no un semaforo
   ctx.globalAlpha = 1;

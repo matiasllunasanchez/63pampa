@@ -861,3 +861,14 @@ test('DESTREZA y despues POR LA PATRIA: sin aros, sin panel, sin cartel de la ra
   assert.equal(R.pedazos.length, 0, 'los pedazos de la racha pasaron a POR LA PATRIA');
   assert.ok(!popups.some(p => p.txt === 'VIEJO'), 'un popup de DESTREZA paso a POR LA PATRIA');
 });
+
+test('la vida de las cosas: oculta hasta el golpe, 2 s y se funde', async () => {
+  const { alfaVida, VIDA_VE, VIDA_FUNDE } = await import('../src/core/vidaBarra.js');
+  assert.equal(alfaVida(undefined, 10), 0, 'sin golpe se ve la barra');
+  assert.equal(alfaVida(10, 10), 1, 'recien golpeado no se ve entera');
+  assert.equal(alfaVida(10, 10 + VIDA_VE - 0.01), 1, 'se apaga antes de los 2 s');
+  const m = alfaVida(10, 10 + VIDA_VE + VIDA_FUNDE / 2);
+  assert.ok(m > 0 && m < 1, 'no se funde: ' + m);
+  assert.equal(alfaVida(10, 10 + VIDA_VE + VIDA_FUNDE + 0.01), 0, 'sigue despues de fundirse');
+  assert.equal(alfaVida(10, 5), 0, 'un golpe de otro run (reloj en cero) la muestra');
+});

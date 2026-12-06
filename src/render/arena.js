@@ -16,6 +16,7 @@
 // altimetro, a los tres segundos no sabes donde estas.
 import { ctx, W, H, px, HOR, pxFino } from './ctx.js';
 import { P } from '../data/palette.js';
+import { alfaVida, reloj } from '../core/vidaBarra.js';
 import { T } from '../core/i18n.js';
 import { run } from '../core/run.js';
 import { cfg } from '../core/state.js';
@@ -219,8 +220,14 @@ export function drawArena(w) {
     ctx.fillStyle = open ? '#ffffff' : painted ? P.accent : P.warn;
     ctx.fillText(open ? T('arena_open') : T(z.label), r.x + r.w / 2, r.y - 3);
     const bw = Math.min(r.w, 40), bx0 = r.x + (r.w - bw) / 2;
-    px(bx0, r.y + r.h + 2, bw, 2, '#2e3c45');
-    px(bx0, r.y + r.h + 2, bw * (z.hp / z.maxHp), 2, P.warn);
+    // la vida de la zona, solo despues de pegarle (6/12, core/vidaBarra.js)
+    const av = alfaVida(z.hitT, reloj());
+    if (av > 0) {
+      ctx.globalAlpha = av;
+      px(bx0, r.y + r.h + 2, bw, 2, '#2e3c45');
+      px(bx0, r.y + r.h + 2, bw * (z.hp / z.maxHp), 2, P.warn);
+      ctx.globalAlpha = 1;
+    }
     // BARRA DE STAGGER: va DEBAJO de la de vida y en otro color, porque cuenta otra cosa. La de
     // arriba es cuanto le falta a la zona; esta es cuanto te falta para ABRIRLA — y como decae
     // sola, verla bajar es lo que dice "no dejes de pegar".

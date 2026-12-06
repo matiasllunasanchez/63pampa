@@ -29,6 +29,7 @@
 
 import { setState, cam, cfg, plane, stats } from '../core/state.js';
 import { run } from '../core/run.js';
+import { reloj } from '../core/vidaBarra.js';
 import { parts, popups, prune, clearWorld } from '../core/world.js';
 import { popup } from '../core/fx.js';
 import { T } from '../core/i18n.js';
@@ -236,7 +237,7 @@ function zoneKilled(z) {
 export function hitZone(id, d) {
   const z = zones && zones.find(q => q.id === id && q.hp > 0);
   if (!z || !A) return;
-  z.hp -= d;
+  z.hp -= d; z.hitT = reloj();   // (la barra de vida aparece con el golpe: core/vidaBarra.js)
   A.hitFx = 1;
   if (z.hp <= 0) zoneKilled(z);
 }
@@ -753,7 +754,7 @@ function stepOleada(dt) {
         // volvias, y el modo entero se convierte en mirar trabajar a otros.
         const z = viva[(Math.random() * viva.length) | 0];
         if (viva.length === 1) {
-          z.hp = Math.max(1, z.hp - BOMB.DMG);
+          z.hp = Math.max(1, z.hp - BOMB.DMG); z.hitT = reloj();
           A.hitFx = 1;
           popup(W / 2, 62, T('pasada_wave_hit', { c: w.pilot }), P.accent, true);
         } else {

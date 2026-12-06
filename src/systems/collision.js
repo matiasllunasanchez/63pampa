@@ -1051,7 +1051,7 @@ function pegaTanque(pm, o) {
     morir(o, { vz: 60, vy: 6 }, 0, 'misil');
     o.z = -99; o.done = true; o.hp = 0;
   } else {
-    o.hp -= g.dano;
+    o.hp -= g.dano; o.hitT = run.t;                         // (hitT: el fogonazo y la barra de vida del render)
     explodeAt(o.x, o.y, o.z, false, true, true);           // el golpe seco: chispas, sin bola
     // (27/11, el autor: "TOCADO quitar"): el golpe ya se ve en las chispas y se oye
     beep(300, 0.06, 'square', 0.05, -120);

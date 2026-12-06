@@ -31,6 +31,7 @@
 
 import { setState, stats, cfg } from '../core/state.js';
 import { run } from '../core/run.js';
+import { reloj } from '../core/vidaBarra.js';
 import { parts, popups, prune, clearWorld } from '../core/world.js';
 import { popup } from '../core/fx.js';
 import { T } from '../core/i18n.js';
@@ -212,7 +213,7 @@ function hitZone(id, dmg) {
   const z = zones.find(q => q.id === id && q.hp > 0);
   if (!z) return;
   const abierta = z.open > 0;
-  z.hp -= dmg * (abierta ? AR.STAG_MULT : 1);
+  z.hp -= dmg * (abierta ? AR.STAG_MULT : 1); z.hitT = reloj();   // (la barra de vida aparece con el golpe: core/vidaBarra.js)
   A.hitFx = 1; stats.hits++;
   // mientras esta ABIERTA no se recarga: la ventana es una recompensa, no un bucle que se
   // realimenta solo (sin esto, una zona abierta se re-abria antes de cerrarse y no cerraba nunca)

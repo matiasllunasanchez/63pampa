@@ -18,6 +18,7 @@
 // ventana y los avisos por capa llegan en P5 (legibilidad), que es su fase.
 import { ctx, W, H, px, pxFino } from './ctx.js';
 import { P } from '../data/palette.js';
+import { alfaVida, reloj } from '../core/vidaBarra.js';
 import { T } from '../core/i18n.js';
 import { run } from '../core/run.js';
 import { cfg } from '../core/state.js';
@@ -189,8 +190,14 @@ export function drawPasada(w) {
       ctx.fillText(T(z.label), r.x + r.w / 2, r.y - 3);
     }
     const bw = Math.min(r.w, 40), bx0 = r.x + (r.w - bw) / 2;
-    px(bx0, r.y + r.h + 2, bw, 2, '#2e3c45');
-    px(bx0, r.y + r.h + 2, bw * (z.hp / z.maxHp), 2, P.warn);
+    // la vida de la zona, solo despues de pegarle (6/12, core/vidaBarra.js)
+    const av = alfaVida(z.hitT, reloj());
+    if (av > 0) {
+      ctx.globalAlpha = av;
+      px(bx0, r.y + r.h + 2, bw, 2, '#2e3c45');
+      px(bx0, r.y + r.h + 2, bw * (z.hp / z.maxHp), 2, P.warn);
+      ctx.globalAlpha = 1;
+    }
   }
 
   // ---- efectos del mundo: bombas en vuelo, columnas de agua, el hundimiento ----
