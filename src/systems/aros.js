@@ -21,7 +21,7 @@ import { RADAR_VERDE } from '../data/palette.js';
 import { aroSonido, aroSonidoMult } from './audio.js';
 
 const aros = [];
-let prox = 0, racha = 0, pasados = 0, serie = null, ptsAros = 0, multMax = 0, dorados = 0;
+let prox = 0, racha = 0, pasados = 0, serie = null, ptsAros = 0, multMax = 0, dorados = 0, rachaMax = 0;
 const rr = (a, b) => a + Math.random() * (b - a);
 
 /** EL MULTIPLICADOR del n-esimo aro seguido (1 = el primero): 0 en los verdes, n en los dorados (el 6to = x6 — 5/12, el
@@ -30,7 +30,7 @@ export const multAro = n => (n > AROS.VERDES ? n : 0);
 /** Lo que paga el n-esimo aro seguido: PTS los verdes, PTS x mult los dorados. */
 export const ptsAro = n => AROS.PTS * (multAro(n) || 1);
 
-export function reset() { aros.length = 0; prox = AROS.PRIMERO; racha = 0; pasados = 0; serie = null; ptsAros = 0; multMax = 0; dorados = 0; }
+export function reset() { aros.length = 0; prox = AROS.PRIMERO; racha = 0; pasados = 0; serie = null; ptsAros = 0; multMax = 0; dorados = 0; rachaMax = 0; }
 /** ERRAR O MORIR: la racha vuelve al primer verde (game.js lo llama en cada muerte o relevo). */
 export function cortar() { if (racha > 1) aroSonido(0); racha = 0; numerar(); }
 /** Los aros, ANCLADOS AL MUNDO (5/12, el autor: "colisione o choque, la camara siguio con el resto del avion pero el aro se
@@ -39,7 +39,7 @@ export function cortar() { if (racha > 1) aroSonido(0); racha = 0; numerar(); }
  *  estaba aunque `step` no corra. */
 const anclar = () => { for (const o of aros) { if (o.wz == null) o.wz = run.dist + o.z; o.z = o.wz - run.dist; } };
 export const visibles = () => { anclar(); return aros; };
-export const estado = () => ({ racha, pasados, vivos: aros.length, pts: ptsAros, prox: multAro(racha + 1), multMax, dorados, tipo: tipoFijo || 'ambos' });
+export const estado = () => ({ racha, pasados, vivos: aros.length, pts: ptsAros, prox: multAro(racha + 1), multMax, dorados, rachaMax, tipo: tipoFijo || 'ambos' });
 
 /** LOS QUE VIENEN, en orden: cada aro sin pasar sabe que numero de la racha seria si se lo agarra (y si es dorado). */
 function numerar() {
@@ -106,7 +106,7 @@ function sembrar() {
 
 /** El aro se cobra (pasado o baleado): sube la racha y paga lo que dice `ptsAro`. */
 function cobrar(o, PZ, tiro) {
-  racha++; pasados++;
+  racha++; pasados++; rachaMax = Math.max(rachaMax, racha);
   const m = multAro(racha), pts = ptsAro(racha);
   run.score += pts; ptsAros += pts;
   o.paso = 'si'; o.mult = m; o.baleado = tiro;

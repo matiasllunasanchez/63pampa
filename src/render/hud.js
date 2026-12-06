@@ -363,13 +363,15 @@ function aroChico(cx, cy, r, col) {
  *  vive aca: entra y sale de costado (drawRachaAros). */
 function drawPanelAros(a) {
   const pts = String(Math.floor(a.score)), cuenta = String(a.pasados || 0);
+  // LA MEJOR RACHA de la corrida (6/12, el autor: "aca tambien poner un indicador de mayor racha"), chica abajo
+  const mejorR = T('hud_best', { n: '' }).trim(), mejorN = 'x' + (a.rachaMax || 0);
   ctx.font = 'bold 9px monospace';
   const ptsW = Math.round(ctx.measureText(pts).width);
   ctx.font = F_ROT;
-  const uniW = Math.round(ctx.measureText(T('hud_pts')).width);
+  const uniW = Math.round(ctx.measureText(T('hud_pts')).width), mejorRW = Math.round(ctx.measureText(mejorR).width);
   ctx.font = 'bold 7px monospace';
-  const cuentaW = 13 + Math.round(ctx.measureText(cuenta).width);
-  const w = 5 + Math.max(ptsW + 2 + uniW, cuentaW) + 5, h = 24, x = W - MARGEN - w, y = MARGEN;
+  const cuentaW = 13 + Math.round(ctx.measureText(cuenta).width), mejorNW = Math.round(ctx.measureText(mejorN).width);
+  const w = 5 + Math.max(ptsW + 2 + uniW, cuentaW, mejorRW + 3 + mejorNW) + 5, h = 32, x = W - MARGEN - w, y = MARGEN;
   plate(x, y, w, h);
   ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   ctx.font = 'bold 9px monospace'; ctx.fillStyle = P.ink; ctx.fillText(pts, x + 5, y + 11);
@@ -377,60 +379,129 @@ function drawPanelAros(a) {
   // el aro (en pixeles del mundo, sin la escala del HUD: el mismo dibujo que en el pasillo) y cuantos van
   ctx.save(); ctx.translate(x + 9, y + 17.5); ctx.scale(1 / U, 1 / U); aroIcono(0, 0, 4.2 * U, a.tipo || 'ambos'); ctx.restore();
   ctx.font = 'bold 7px monospace'; ctx.fillStyle = P.ink; ctx.fillText(cuenta, x + 18, y + 20);
+  // la mejor racha: dorada si llego al multiplicador
+  ctx.font = F_ROT; ctx.fillStyle = P.dim; ctx.fillText(mejorR, x + 5, y + 28.5);
+  ctx.font = 'bold 7px monospace'; ctx.fillStyle = (a.rachaMax || 0) > AROS.VERDES ? ARO_DORADO.tubo : P.ink;
+  ctx.fillText(mejorN, x + 5 + mejorRW + 3, y + 29);
   drawRachaAros(a);
 }
 
 /** LA RACHA, COMO EN UN JUEGO DE PELEA (5/12, el autor: "LA RACHA no me gusta que este FIJA, debe salir desde afuera como
  *  un juego comun como el Guitar Hero o… un juego de pelea, sale de un costado y se va"). Cada aro cobrado la hace ENTRAR
  *  desde el borde izquierdo (con un rebote), golpear con el "xN" y quedarse RACHA_SOSTEN s; si no llega otro, SALE por
- *  donde vino. Verde los primeros AROS.VERDES, oro desde el multiplicador (x6, x7…). Al errar (o morir) el numero que se
- *  tenia entra rojo, tiembla y se va. */
-const RACHA_SOSTEN = 1.3, RACHA_ROTA = 0.9;
-const RACHA_UI = { n: 0, pulso: 0, corte: 0, perdida: 0, t: 0, pos: 0, queda: 0 };
+ *  donde vino. Verde los primeros AROS.VERDES, oro desde el multiplicador (x6, x7…).
+ *  AL ERRAR (o morir) SE ROMPE (6/12, el autor: "cuando FALLA debe ser mas claro que falla, como que quiza aparece y se
+ *  rompe y se cae"): el cartel con el numero que se tenia entra (o ya esta) en ROJO, tiembla y se raja desde el numero
+ *  durante RACHA_RAJA s; despues ESTALLA en pedazos que saltan, giran, caen con gravedad y se apagan. */
+const RACHA_SOSTEN = 1.3, RACHA_RAJA = 0.4, PEDAZO_VIDA = 1.1, PEDAZO_G = 300;
+const RACHA_UI = { n: 0, pulso: 0, t: 0, pos: 0, queda: 0, perdida: 0, raja: -1, grietas: null, pedazos: [] };
 const rebote = u => { const c = 1.9; return 1 + (c + 1) * Math.pow(u - 1, 3) + c * Math.pow(u - 1, 2); };
-function drawRachaAros(a) {
-  const R = RACHA_UI, now = performance.now() / 1000, dt = Math.min(0.1, Math.max(0, now - (R.t || now))); R.t = now;
-  const racha = a.racha || 0;
-  if (racha > R.n) { R.pulso = 1; R.corte = 0; R.queda = RACHA_SOSTEN; }
-  else if (racha < R.n && R.n > 0) { R.corte = 1; R.perdida = R.n; R.queda = RACHA_ROTA; R.pulso = 0.6; }
-  R.n = racha;
-  R.queda = Math.max(0, R.queda - dt);
-  const entra = R.queda > 0;
-  R.pos = entra ? Math.min(1, R.pos + dt * 5) : Math.max(0, R.pos - dt * 3.2);
-  R.pulso = Math.max(0, R.pulso - dt * 3.5); R.corte = Math.max(0, R.corte - dt / RACHA_ROTA);
-  if (R.pos <= 0) return;
-  const roto = R.perdida > 0 && racha === 0, n = roto ? R.perdida : racha;
-  const oro = !roto && n > AROS.VERDES;
-  const col = roto ? '#ea3a2e' : oro ? ARO_DORADO.tubo : RADAR_VERDE.cerca;
-  const xN = 'x' + n;
+const ROJO_ROTO = '#ea3a2e';
+
+/** El cartel entero en (x, y): la placa con la punta cortada, los filetes, RACHA y el xN. `roto`: en rojo. */
+function cartelRacha(c, x, y, pulso, temblor) {
+  ctx.fillStyle = 'rgba(6,10,12,0.82)';
+  ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + c.w + 6, y); ctx.lineTo(x + c.w, y + c.h); ctx.lineTo(x, y + c.h); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = c.col; ctx.fillRect(x, y, c.w + 6 - 1, 1); ctx.fillRect(x, y + c.h - 1, c.w, 1);
+  if (c.oro || c.roto) { ctx.save(); ctx.globalAlpha *= (c.roto ? 0.22 : 0.18 + 0.25 * pulso); ctx.fillRect(x, y + 1, c.w, c.h - 2); ctx.restore(); }
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.font = F_ROT; ctx.fillStyle = c.roto ? c.col : P.dim; ctx.fillText(T('hud_racha'), x + 6, y + 8);
+  const k = 1 + pulso * 0.45;
+  ctx.save();
+  ctx.translate(x + 6 + c.tw / 2 + temblor, y + 19); ctx.scale(k, k);
+  ctx.font = 'bold 20px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#06140a'; ctx.fillText(c.xN, 1.5, 1.5);
+  ctx.fillStyle = c.col; ctx.fillText(c.xN, 0, 0);
+  ctx.restore();
+}
+/** Las medidas y colores del cartel para el numero `n`. */
+function medidaRacha(n, roto) {
+  const xN = 'x' + n, oro = !roto && n > AROS.VERDES;
   ctx.font = 'bold 20px monospace';
   const tw = Math.round(ctx.measureText(xN).width);
   ctx.font = F_ROT;
   const lw = Math.round(ctx.measureText(T('hud_racha')).width);
-  const w = Math.max(tw, lw) + 14, h = 30, y = 46;
-  // entra con rebote, sale acelerando hacia el mismo borde
+  return { xN, tw, w: Math.max(tw, lw) + 14, h: 30, oro, roto, col: roto ? ROJO_ROTO : oro ? ARO_DORADO.tubo : RADAR_VERDE.cerca };
+}
+/** LAS GRIETAS: rayos desde el numero hasta afuera del cartel, con un quiebre cada uno; tambien son los cortes de los
+ *  pedazos (cada pedazo = la cuña entre dos rayos). */
+function grietasRacha(c) {
+  const n = 7, a0 = Math.random() * Math.PI * 2, rayos = [];
+  for (let i = 0; i < n; i++) {
+    const a = a0 + (i + (Math.random() - 0.5) * 0.5) / n * Math.PI * 2, q = a + (Math.random() - 0.5) * 0.7;
+    const r1 = 5 + Math.random() * 6;
+    rayos.push({ a, p1: [Math.cos(a) * r1, Math.sin(a) * r1], p2: [Math.cos(q) * 70, Math.sin(q) * 70] });
+  }
+  return { cx: 6 + c.tw / 2 + (Math.random() - 0.5) * 4, cy: 17 + (Math.random() - 0.5) * 4, rayos };
+}
+function drawRachaAros(a) {
+  const R = RACHA_UI, now = performance.now() / 1000, dt = Math.min(0.1, Math.max(0, now - (R.t || now))); R.t = now;
+  const racha = a.racha || 0;
+  if (racha > R.n) { R.pulso = 1; R.queda = RACHA_SOSTEN; R.raja = -1; }
+  else if (racha < R.n && R.n > 0) { R.perdida = R.n; R.raja = 0; R.queda = 1e9; R.pulso = 0.5; R.grietas = null; }
+  R.n = racha;
+  R.pulso = Math.max(0, R.pulso - dt * 3.5);
+  // LOS PEDAZOS de un cartel que ya estallo
+  for (let i = R.pedazos.length - 1; i >= 0; i--) {
+    const p = R.pedazos[i];
+    p.t += dt; p.vy += PEDAZO_G * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
+    if (p.t >= PEDAZO_VIDA || p.y > H + 40) { R.pedazos.splice(i, 1); continue; }
+    const c = p.c, al = Math.max(0, 1 - Math.pow(p.t / PEDAZO_VIDA, 2));
+    ctx.save();
+    ctx.globalAlpha = al;
+    ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.translate(-p.ox, -p.oy);
+    ctx.beginPath(); ctx.moveTo(p.poli[0][0], p.poli[0][1]); for (const q of p.poli.slice(1)) ctx.lineTo(q[0], q[1]); ctx.closePath();
+    ctx.clip();
+    cartelRacha(c, p.x0, p.y0, 0, 0);
+    ctx.strokeStyle = '#ffd0c8'; ctx.lineWidth = 0.8; ctx.stroke();   // el filo del corte
+    ctx.restore();
+  }
+  // SE RAJA: entra (o sigue) en rojo y tiembla; al cumplir RACHA_RAJA, estalla
+  const roto = R.raja >= 0;
+  if (roto) R.raja += dt;
+  const entra = roto || R.queda > 0;
+  R.queda = Math.max(0, R.queda - dt);
+  R.pos = entra ? Math.min(1, R.pos + dt * (roto ? 7 : 5)) : Math.max(0, R.pos - dt * 3.2);
+  if (R.pos <= 0) return;
+  const c = medidaRacha(roto ? R.perdida : racha, roto), y = 46;
   const u = entra ? rebote(R.pos) : R.pos * R.pos;
-  const x = -w - 4 + u * (w + 4);
+  const x = -c.w - 4 + u * (c.w + 4);
+  if (roto && R.raja >= RACHA_RAJA && R.pos >= 1) { estallarRacha(c, x, y); return; }
+  const f = roto ? Math.min(1, R.raja / RACHA_RAJA) : 0;
+  const sx = roto ? (Math.random() - 0.5) * (1 + 3 * f) : 0, sy = roto ? (Math.random() - 0.5) * 1.5 * f : 0;
   ctx.save();
-  // la placa: pegada al borde, con la punta de la derecha cortada en diagonal (como los carteles de combo)
-  ctx.fillStyle = 'rgba(6,10,12,0.82)';
-  ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + w + 6, y); ctx.lineTo(x + w, y + h); ctx.lineTo(x, y + h); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = col; ctx.fillRect(x, y, w + 6 - 1, 1); ctx.fillRect(x, y + h - 1, w, 1);
-  if (oro) { ctx.globalAlpha = 0.18 + 0.25 * R.pulso; ctx.fillRect(x, y + 1, w, h - 2); ctx.globalAlpha = 1; }
-  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-  ctx.font = F_ROT; ctx.fillStyle = roto ? col : P.dim; ctx.fillText(T('hud_racha'), x + 6, y + 8);
-  const k = 1 + R.pulso * 0.45, cx = x + 6 + tw / 2, cy = y + 19;
-  ctx.translate(cx, cy); ctx.scale(k, k);
-  if (roto) { ctx.translate((Math.random() - 0.5) * 3 * (R.corte + 0.3), (Math.random() - 0.5) * 1.5 * R.corte); ctx.rotate(-0.08 * (1 - R.corte)); }
-  ctx.font = 'bold 20px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#06140a'; ctx.fillText(xN, 1.5, 1.5);
-  ctx.fillStyle = col; ctx.fillText(xN, 0, 0);
-  if (roto) {   // la tachadura: el numero que se perdio, partido
-    ctx.strokeStyle = '#fff0e8'; ctx.lineWidth = 1.2; ctx.globalAlpha = 0.5 + 0.5 * R.corte;
-    ctx.beginPath(); ctx.moveTo(-tw / 2 - 2, 4); ctx.lineTo(tw / 2 + 2, -4); ctx.stroke();
+  cartelRacha(c, x + sx, y + sy, R.pulso, 0);
+  if (roto) {   // las grietas crecen desde el numero
+    if (!R.grietas) R.grietas = grietasRacha(c);
+    const g = R.grietas, L = Math.min(1, f * 1.6);
+    ctx.beginPath(); ctx.moveTo(x + sx, y + sy); ctx.lineTo(x + sx + c.w + 6, y + sy); ctx.lineTo(x + sx + c.w, y + sy + c.h); ctx.lineTo(x + sx, y + sy + c.h); ctx.closePath(); ctx.clip();
+    ctx.strokeStyle = '#fff0e8'; ctx.lineWidth = 1; ctx.globalAlpha = 0.9;
+    ctx.beginPath();
+    for (const r of g.rayos) {
+      const ox = x + sx + g.cx, oy = y + sy + g.cy;
+      ctx.moveTo(ox, oy); ctx.lineTo(ox + r.p1[0], oy + r.p1[1]);
+      ctx.lineTo(ox + r.p1[0] + (r.p2[0] - r.p1[0]) * L * 0.5, oy + r.p1[1] + (r.p2[1] - r.p1[1]) * L * 0.5);
+    }
+    ctx.stroke();
   }
   ctx.restore();
   ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+}
+/** EL ESTALLIDO: cada cuña entre dos grietas es un pedazo que salta hacia afuera del centro, gira y cae. */
+function estallarRacha(c, x, y) {
+  const R = RACHA_UI, g = R.grietas || grietasRacha(c), n = g.rayos.length;
+  const ox = x + g.cx, oy = y + g.cy;
+  for (let i = 0; i < n; i++) {
+    const r1 = g.rayos[i], r2 = g.rayos[(i + 1) % n];
+    const poli = [[ox, oy], [ox + r1.p1[0], oy + r1.p1[1]], [ox + r1.p2[0], oy + r1.p2[1]], [ox + r2.p2[0], oy + r2.p2[1]], [ox + r2.p1[0], oy + r2.p1[1]]];
+    // el centro del pedazo (lo que queda adentro del cartel, aprox.): el medio de la cuña recortada al cartel
+    let am = (r1.a + r2.a) / 2; if (r2.a < r1.a) am += Math.PI;
+    const px = Math.max(x + 2, Math.min(x + c.w, ox + Math.cos(am) * 10)), py = Math.max(y + 2, Math.min(y + c.h - 2, oy + Math.sin(am) * 8));
+    const v = 25 + Math.random() * 35;
+    R.pedazos.push({ poli, c, x0: x, y0: y, ox: px, oy: py, x: px, y: py, vx: Math.cos(am) * v + 10, vy: Math.sin(am) * v - 45 - Math.random() * 30,
+      rot: 0, vr: (Math.random() - 0.5) * 7, t: 0 });
+  }
+  R.raja = -1; R.queda = 0; R.pos = 0; R.grietas = null;
 }
 
 // colores de la bandera argentina, para el conteo del despegue
