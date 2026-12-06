@@ -1826,7 +1826,9 @@ Pregunta del autor: "¿Los Skyhawks podían hacer otra cosa además de dispararl
 - **Qué atacaron, versión argentina** (PDF): siguieron la estela del Exocet; los dos que llegaron "ven humo, tiran con cañón y sueltan las bombas sobre la cubierta". ¿Una fuente argentina escrita lo confirma tal cual?
 - **Qué atacaron, versión británica** (`misiones/PLAN_INVINCIBLE.md`, RNA): los dos que llegaron atacaron la fragata **HMS Avenger** y no le pegaron. El PDF solo dice "el blanco habría sido otro buque". ¿Fue la Avenger?
 - **El cañón:** un piloto de A-4C dijo que se le trabaron los cañones "después de dos tiros" (`ARMAMENTO_1982.md`). ¿Qué piloto fue?
-- **En el juego hoy:** el A-4C de r5 no lleva bombas. La fila dice "2 TANQUES" y el diseño de `PLAN_INVINCIBLE.md` dice "el A-4C no suelta nada". Es licencia de juego del autor, no el hecho.
+- **En el juego (desde el 6/12, aprobado por el autor):** el A-4C de r5 hace una pasada con bombas después del impacto del Exocet. Lleva "3 BOMBAS + 2 TANQUES" (`data/cargas.js` a4c_invincible).
+  - ¿Llevaba esos 2 tanques además de las 3 bombas? `ARMAMENTO_1982.md` dice que el A-4B/C tenía 3 pilones, con "3 bombas" para el 30/5.
+  - ¿Las bombas eran BR-250 lisas o BRP-250 con paracaídas?
 
 ## La pintura del A-4C — 6/12
 
