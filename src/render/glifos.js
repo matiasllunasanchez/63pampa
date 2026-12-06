@@ -251,7 +251,9 @@ export function dibujar(lista, x, y, h, t = 0, col = '#e8eef0', ritmo = false) {
   const ap = ritmo ? apretados(lista, t) : null;
   lista.forEach((g, i) => {
     if (i) cx += AIRE;
-    const w = ancho(g, h), aprieta = !!(ap && ap.has(i));
+    // `vivo` (5/12, el autor: el W / stick arriba del despegue se prende mientras se sostiene, como el reloj del gas):
+    // el mando que el jugador TIENE apretado ahora se dibuja apretado, sin ritmo
+    const w = ancho(g, h), aprieta = !!(ap && ap.has(i)) || !!g.vivo;
     // apretada: hundida un punto
     if (aprieta && g.k !== 'stick') y += 1;
     const my = y + h / 2;
@@ -294,7 +296,11 @@ export function dibujar(lista, x, y, h, t = 0, col = '#e8eef0', ritmo = false) {
       for (const d of g.dirs) flecha(sx, my, d, r + 0.3, '#e8a33d');
       // a donde va el hongo: recorre las direcciones, de a una
       let ox = 0, oy = 0, hunde = false;
-      if (ap && !g.mantiene) {
+      if (g.vivo) {
+        // apretado de verdad: el hongo clavado hacia su direccion y en amarillo
+        const d = g.dirs[0], k = r * 0.42;
+        ox = d === 'l' ? -k : d === 'r' ? k : 0; oy = d === 'u' ? -k : d === 'd' ? k : 0;
+      } else if (ap && !g.mantiene) {
         // con RITMO el hongo va a su direccion solo mientras se aprieta (y se pinta de amarillo)
         const d = g.dirs[0], k = aprieta ? r * 0.42 : 0;
         ox = d === 'l' ? -k : d === 'r' ? k : 0; oy = d === 'u' ? -k : d === 'd' ? k : 0;
@@ -311,7 +317,7 @@ export function dibujar(lista, x, y, h, t = 0, col = '#e8eef0', ritmo = false) {
         ox = d === 'l' ? -k : d === 'r' ? k : 0; oy = d === 'u' ? -k : d === 'd' ? k : 0;
       }
       // (hundido: el hongo mas chico y en el color del clic, y dice R3)
-      ctx.fillStyle = hunde || (ap && aprieta) ? '#e8a33d' : '#c9d1d5'; ctx.beginPath(); ctx.arc(sx + ox, my + oy, r * (hunde ? 0.44 : 0.52), 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = hunde || aprieta ? '#e8a33d' : '#c9d1d5'; ctx.beginPath(); ctx.arc(sx + ox, my + oy, r * (hunde ? 0.44 : 0.52), 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = hunde ? '#a86f1c' : '#8c979c'; ctx.beginPath(); ctx.arc(sx + ox, my + oy, r * 0.28, 0, Math.PI * 2); ctx.fill();
       ctx.font = `bold ${Math.max(3, Math.round(h * 0.34))}px monospace`; ctx.fillStyle = '#1c2226';
       ctx.fillText(hunde ? g.lado + '3' : g.lado, sx + ox, my + oy + 0.3);

@@ -12092,7 +12092,9 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
           // (1/12, el autor: "el tutorial me dice LT o ARRIBA y no es asi, es ambos"): un '+' en `teclas` junta los dos mandos
           // (se aprietan a la vez); sin el, van separados — son alternativas
           ? tc.teclas.flatMap((id, k) => id === '+' ? [{ k: 'txt', t: '+' }]
-            : [...(k && tc.teclas[k - 1] !== '+' ? [{ k: 'sep' }] : []), ...glifosDe(pad ? padTexto(T('ctrl' + id + 'P')) : T('ctrl' + id + 'K'), pad)]) : null;
+            : [...(k && tc.teclas[k - 1] !== '+' ? [{ k: 'sep' }] : []), ...glifosDe(pad ? padTexto(T('ctrl' + id + 'P')) : T('ctrl' + id + 'K'), pad)
+              // (5/12, el autor) en la CARRERA, el W / stick arriba se PRENDE mientras se sostiene — como el reloj del gas
+              .map(g => id === 'Gas' && S.state === 'takeoff' && inp.u && g.k !== 'sep' && g.k !== 'txt' ? { ...g, vivo: true } : g)]) : null;
         // (21/11, el autor: "el texto BIEN es innecesario: un icono de CHECK a la izquierda del texto")
         // (30/11: cumplida tambien se ve, n / n en verde — render/hud.js CUENTA_VERDE)
         // (1/12, el autor: "nada que sea 1/1 tiene sentido mostrarlo"): con UNA sola vez no hay cuenta — alcanza el texto y su check
