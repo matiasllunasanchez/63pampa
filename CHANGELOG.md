@@ -16,6 +16,28 @@ anterior y se sube el número que corresponde:
 - **Y (menor):** contenido o funciones nuevas (modos, aviones, mecánicas, pantallas).
 - **Z (parche):** solo arreglos y ajustes, sin nada nuevo.
 
+## 0.17.0 — 06/12/2026
+
+- **EL INVINCIBLE (30 de mayo) en el libro de vuelo, con dos escuadrillas para elegir:**
+  - **Super Étendard:** el Exocet que volás lo escoltan cuatro Skyhawk que bajan lo que viene; caen dos y, al pegar, los otros dos pasan por arriba. Ya no vuelve el Super Étendard: la cámara queda mirando el estallido hasta el recuento.
+  - **A-4C (nuevo avión, con su pintura propia):** seguís a los Super Étendard, escoltás al Exocet despejándole el camino (y sirviendo de carnada), y después del impacto hacés la pasada con 3 bombas y el escape de siempre. Gana el Exocet en el casco: la bomba suma, errarla no pierde. De los cuatro A-4C caen dos y uno vuelve con vos (no es un relevo).
+  - Lo que se le cruza al Exocet viene en grupos y de distintos ángulos y alturas; los compañeros tiran ráfagas como tu cañón. El portaaviones aparece recién cerca, saliendo de la bruma.
+  - Las 3 bombas del A-4C cuelgan bajo la panza, en el pilón del centro, y salen de a una.
+  - El Exocet rehecho al doble de detalle, con humo con volumen y llama grande; ya no revienta contra el agua.
+- **VIENTOS · DESTREZA:** antes de arrancar se elige SOLO ATRAVESAR (aros amarillos), SOLO DISPAROS (aros rojos, se cobran con el cañón) o AMBAS, cada una con su ranking. Panel de puntos con la racha y la mejor racha (dorada desde x6); al errar, la racha se rompe en pedazos. Música propia: cinco temas nuevos.
+- **Retratos en pixel:** el elenco con caras nuevas; en el tutorial, Tero pone cara de pirueta, de euforia después de una y de mareado con dos seguidas.
+- **DESTREZA:** los aros del sol parecen la moneda de un peso: el Sol de Mayo de la bandera, canto plateado y velo amarillo.
+- **VIENTOS:** al ras del mar nunca menos de 5 °C; el frío fuerte arranca con la altura.
+- **Libro de vuelo:** ELEGÍ TU ESCUADRILLA (cada fila es la escuadrilla y su avión, con cuántos vuelan y qué llevan), subtítulos por misión y la salida del 30 de mayo a las 12:30.
+- **MISIÓN CUMPLIDA** más corta y clara: estrellas, calificación, TOTAL y la tabla VUELO / COMBATE.
+- **Tablero:** la brújula grande en su lugar de la fila; la chica solo en los aviones con la fila llena.
+- **Alarmas del radar:** no se amontonan (la siguiente no sube hasta esquivar 4 Sea Dart del radar) y se bajan tan rápido como se ganan.
+- **Despegue:** el tirón se ve en el avión, la trompa se levanta en la pista con el stick arriba.
+- **Tutorial:** las líneas que nombran un mando hablan del que estás usando (teclado o joystick); los consejos de fin de etapa con el botón dibujado; la etapa 1 sin el paso de llenar el vidrio.
+- **Mundo:** el viento de costado se ve sobre el avión y en tandas de ráfagas por la pantalla; la costra de hielo con relieve y carámbanos; la fauna se ve venir de más lejos (y la ballena sopla y salta); explosiones sin bordes recortados; los tendidos eléctricos se chocan como se ven.
+- **Radio en minúscula**, como se habla (los carteles del HUD siguen en mayúscula).
+- **Arreglos:** las chafitas ya no bajan los fps; POR LA PATRIA después de VIENTOS ya no arranca con los aros; la estela del Exocet pilotado ya no tapa la pantalla; el sonido de las balas del buque arranca cuando llegan.
+
 ## 0.16.0 — 05/12/2026 (Steam BuildID 27162570 en RASANTE)
 
 - **VIENTOS DEL ATLÁNTICO · DESTREZA:** después de 5 aros verdes seguidos (100 cada uno), el aro se vuelve dorado con las Malvinas y su multiplicador adentro: el 6.º paga x6 (600), el 7.º x7… con un sonido que sube. Errar uno vuelve al verde y hay que juntar otros 5; morir cierra la partida con lo juntado.

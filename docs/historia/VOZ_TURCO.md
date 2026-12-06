@@ -48,6 +48,14 @@ palabra; la parte que enseña (qué tecla, qué reloj, qué hacer) queda clara.
 - **aca** = porquería ("el aca que me traés").
 - **uste** cuando trata de usted (a un oficial, o en broma).
 
+## Para ajustar después (pendientes)
+
+- **«mi rey»** (1/12/2026, el autor: «los tucumanos dicen MI REY»): trato cariñoso, típico tucumano.
+  Va en la misma zona que «changuito», para cuando el Turco está contento o tierno: aprueba, despide,
+  festeja, ofrece el mate («tomá, mi rey»; «eso, mi rey, así se vuela»). No en las líneas de bronca.
+  **Sin aplicar todavía:** cuando se revisen las frases del Turco (tutorial y `story.js`), buscar dónde
+  entra sin repetirlo de más: una vez por escena como mucho.
+
 ## Lo que no cambia
 
 El Turco sigue siendo el mecánico gruñón y tierno: se queja de la chapa, se adjudica todo ("lo he calibrao yo"),
