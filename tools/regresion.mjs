@@ -995,3 +995,21 @@ test('lo del agua no queda en tierra: olas y fauna de mar miran el suelo DONDE E
   assert.equal(estado(), 'play', 'el avion no siguio volando: la prueba no corrio entera');
   w.__trailerInmortal = false; w.__czalto(null); cfg.mar = undefined; setGeografia(null, 0, 0);
 });
+
+test('los mensajes van a los carteles de arriba, no flotan en el mundo (volando); la arena y las islas siguen con los suyos', async () => {
+  const { popup } = await import('../src/core/fx.js');
+  const { popups } = await import('../src/core/world.js');
+  const { carteles } = await import('../src/core/cartel.js');
+  volar('survival');
+  assert.equal(estado(), 'play', 'no quedo volando');
+  popups.length = 0; carteles.vivos.length = 0;
+  popup(300, 120, 'TE PEGO UNA OLA', '#f00');                  // (en el mundo, sobre el avion)
+  popup(400, 50, 'ESQUIVO');                                    // (fijo arriba al medio)
+  assert.equal(popups.length, 0, 'un mensaje quedo flotando en el mundo: ' + popups.map(p => p.txt).join(', '));
+  const txts = carteles.vivos.map(c => c.txt);
+  assert.ok(txts.includes('TE PEGO UNA OLA') && txts.includes('ESQUIVO'), 'los mensajes no llegaron a los carteles: ' + txts.join(', '));
+  assert.equal(carteles.vivos.find(c => c.txt === 'TE PEGO UNA OLA').col, '#f00', 'el cartel perdio el color del mensaje');
+  popup(300, 120, 'LA BAHIA', '#fff', true, true);             // (LAS ISLAS / la cinematica: se queda donde esta)
+  assert.equal(popups.length, 1, 'el rotulo `enMundo` no quedo en su lugar');
+  popups.length = 0; carteles.vivos.length = 0;
+});

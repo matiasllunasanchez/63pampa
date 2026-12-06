@@ -1129,7 +1129,7 @@ export function lugares(A, dt) {
   I.avisoT = Math.max(0, I.avisoT - dt);
   if (best && best !== I.lugar && I.avisoT <= 0) {
     // (ABAJO, arriba del tablero: arriba de todo se pisaba con la radio — "CHANCHA, … TENGO SECO" — y los carteles)
-    popup(MEDIO, 205, best.n, P.accent, true);
+    popup(MEDIO, 205, best.n, P.accent, true, true);
     I.avisoT = 4;
   }
   if (best) I.lugar = best;

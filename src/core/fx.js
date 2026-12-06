@@ -4,7 +4,8 @@
 // un sistema) porque solo toca stores + paleta + las medidas del mundo: no necesita el closure
 // de game.js. Sacarlo del monolito es lo que permite que systems/collision.js sea un archivo.
 
-import { cam, cfg, plane, stats } from './state.js';
+import { S, cam, cfg, plane, stats } from './state.js';
+import { cartel } from './cartel.js';
 import { run } from './run.js';
 import { geoActiva, geoPorPunto, esTierraEn, alturaSuelo, sueloEn } from './geografia.js';   // G1: agua o tierra, por punto
 import { parts, popups, obstacles, estallidos } from './world.js';
@@ -73,13 +74,19 @@ export function vidaCartel(txt) {
 // puntaje"): tambien los "+N" que traen su motivo ("+100  12 KM", "+700  x7"): el numero lo pone el marcador (el salto del
 // puntaje) y el motivo queda en `motivos` para que el marcador lo escriba al lado ("+100 · 12 KM")
 export const puntosArriba = { on: false, motivos: [] };
-export function popup(x, y, txt, c, big) {
+export function popup(x, y, txt, c, big, enMundo) {
   // (6/12, "de la misma forma y mismo estilo"): tambien "TEXTO +N" (la carpa, el choque de misiles…) — todo puntaje sale igual
   // (6/12, el autor, de los modos sin puntaje en pantalla — libro, tutorial, PERSECUCION, ARENA, PASADAS —: "Ocultarlos ahi"):
   // un puntaje NUNCA sale en el mundo. Donde se ve el puntaje lo muestra el marcador (render/hud.js ptsEn, con el motivo);
   // donde no, no se muestra. Los puntos se suman igual (los suma quien llama).
   const mp = /^(.*?)\s*\+\s*\d[\d.,]*(?![\d.,]|\s*%)\s*(.*)$/.exec(String(txt));
   if (mp) { const mot = [mp[1], mp[2]].map(t => t.trim()).filter(Boolean).join(' '); if (mot && puntosArriba.on) puntosArriba.motivos.push(mot); return; }
+  // (6/12, el autor: "todos los mensajes ... tienen que aparecer como aparecen los carteles ahi en esa zona; estan
+  // actualmente en el aire los textos"): volando, un mensaje NUNCA flota en el mundo ni sube desde el medio de la
+  // pantalla — va a la pila de carteles de arriba (core/cartel.js), con el mismo estilo que el resto. Solo en el
+  // pasillo y la pista (`play`, `takeoff`), donde el HUD dibuja esa pila; la ARENA, las PASADAS y el MOMENTUM tienen
+  // su propia pantalla y siguen con los suyos. `enMundo` lo deja donde esta (el titulo de una cinematica, LAS ISLAS)
+  if (!enMundo && (S.state === 'play' || S.state === 'takeoff')) { cartel(String(txt), c || P.accent); return; }
   const life = vidaCartel(txt);
   popups.push({ x, y, txt, c: c || P.accent, life, vy: POP_SUBE / life, big: !!big });
 }

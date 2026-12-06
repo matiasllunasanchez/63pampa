@@ -262,7 +262,7 @@ function aplicar(b, sig) {
   // que es justo lo que se quiere de un rotulo puesto adentro de una camara lenta.
   if (b.rotulo) {
     const o = typeof b.rotulo === 'object' ? b.rotulo : { key: b.rotulo };
-    popup(W / 2, o.y === undefined ? 16 : o.y, T(o.key), o.c === 'warn' ? P.warn : P.accent, !!o.big);
+    popup(W / 2, o.y === undefined ? 16 : o.y, T(o.key), o.c === 'warn' ? P.warn : P.accent, !!o.big, true);
   }
 
   if (b.radio) sig.radio = b.radio;
