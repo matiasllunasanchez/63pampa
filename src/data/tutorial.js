@@ -140,8 +140,8 @@ const ETAPA1 = [
   // de salitre"): sin el paso de las olas; apenas se apaga el poder (`cuando.rasanteFin`) el vidrio se llena de golpe
   // (27/11, el autor: "el salitre debe venir antes del poder rasante, porque ya me llene de salitre"): va pegado al vuelo
   // rasante con olas —ahi se junto— y el poder viene despues de lavar el vidrio
-  { dice: 'TUT1_SAL_JUNTA', sal: 0.7,
-    sigue: [{ salSobre: 0.4, consigna: 'tutC_salJunta' }] },
+  // (6/12, el autor: "VOLÁ RASANTE HASTA QUE SE LLENE EL VIDRIO no tiene sentido, quitá esa indicacion"): sin el paso
+  // TUT1_SAL_JUNTA; el vidrio se llena de golpe al abrir TUT1_SAL (`sal`), con el aviso del Turco
   // (29/11, el autor: "la parte de la sal es confusa: quitá lo del gas y la postcombustion… armá una pirueta de SUBIR
   // VERTICAL y luego BAJAR VERTICAL y enseñala ahi"): ya no se trepa a 480 m con el gas y el turbo — la pirueta lo
   // hace. SUBIR VERTICAL es el TIRABUZON AL CIELO (data/moves.js `cielo`, desde la cobra) y cruza la nube; BAJAR
@@ -151,7 +151,7 @@ const ETAPA1 = [
   // por maniobra, que suba normal pero que tarde menos en llegar"): de vuelta la trepada con el gas y el stick, con la
   // vertical apurada en el paso (`subeRapido`, systems/flight.js run.tutVertK). Sin la bajada vertical: el paso que sigue
   // (el poder RASANTE) ya pide volver al ras
-  { dice: 'TUT1_SAL', foco: ['alt'], teclas: ['Mant', '+', 'Gas'], salRapido: 8, subeRapido: 3,
+  { dice: 'TUT1_SAL', sal: 0.7, foco: ['alt'], teclas: ['Mant', '+', 'Gas'], salRapido: 8, subeRapido: 3,
     sigue: [{ salBajo: 0.05, consigna: 'tutC_sal' }], remate: 'TUT1_SAL_OK' },
   // (26/11, el autor: "la parte de la mecanica de rasante no se entiende y quiza deberia ser explicada en la etapa 1
   // cuando se vuela rasante"): vino de la etapa 2, pegado al vuelo rasante; sin el esquive con globos de despues
@@ -412,7 +412,6 @@ const LISTA = [
   escena('TUT1_RASANTE_OK',
     T(PICHON, 'pichon_radio_risa', '¡Eso se llama VUELO RASANTE! Pegado al agua, abajo de todo, donde nadie te espera.'),
     T(TURCO, 'turco_radio_aprueba', 'Rasante, ura. Ha sido así como volamos todos acá.')),
-  escena('TUT1_SAL_JUNTA'),   // (26/11: sin charla; el Turco avisa al abrir TUT1_SAL)
   // (23/11, el autor, textual: "en los bordes de la pantalla vas a ver salitre…")
   escena('TUT1_SAL',
     // (1/12, el autor: "toda la parte de las nubes que te limpian es innecesaria: que diga SUBÍ POR ENCIMA DE LOS 450 METROS
