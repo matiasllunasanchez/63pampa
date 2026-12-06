@@ -59,9 +59,16 @@ const NIEVE_V = 0.22, NIEVE_C = '#eef3f7';
 /** Direccion de caida, en radianes desde el "abajo" de la pantalla.
  *  Lleva el giro del mundo SUMADO: asi la lluvia se acuesta cuando el avion banquea —que es lo que
  *  vende el banqueo— sin tener que dibujarla adentro de la rotacion. */
+// (5/12, el autor: el viento "a nivel general en la pantalla, combinado con la lluvia"): el empuje de costado
+// (`run.vientoLado`, systems/flight.js) la acuesta para donde sopla — + es hacia la derecha, y el angulo + la tira a la
+// izquierda, de ahi el menos. Suavizado: la rafaga va y viene y la lluvia la sigue sin saltar
+const LEAN_LADO = 0.4;
+let leanLado = 0;
 function fallAngle() {
   const lean = cfg.wind ? LEAN0 + (1 - run.windF) * LEAN_WIND : LEAN0 * 0.6;
-  return hzWorld() + lean;
+  const obj = -Math.max(-1, Math.min(1, run.vientoLado || 0)) * LEAN_LADO;
+  leanLado += (obj - leanLado) * 0.04;
+  return hzWorld() + lean + leanLado;
 }
 
 /** ¿Se dibuja lluvia ahora? Solo el PASILLO: el momentum y el ARENA tienen su propia camara y su

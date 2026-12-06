@@ -271,7 +271,7 @@ function vertRasante(dt, inp, G, TH, DIVE) {
 const GUN_X = 0.9;
 let gunSide = 1;   // de que cañon sale el proximo tiro; se turnan
 
-let rafT = 0;   // el reloj de las rafagas de costado (`rafagas`)
+let rafT = 0, vientoTanda = 2;   // (vientoTanda: segundos para la proxima tanda de rafagas en pantalla)   // el reloj de las rafagas de costado (`rafagas`)
 let reac = 1;   // la reaccion de los controles: 1 sin turbo, TURBO.REACCION con (ver abajo)
 export function flightSystem(dt, deps) {
   // PIRUETA activa: systems/moves.js toma el control del avion este frame (escribe vx/vy/bank/
@@ -393,6 +393,22 @@ export function flightSystem(dt, deps) {
       if (Math.abs(g) > 0.7) run.shake = Math.max(run.shake, raf * 2);
     } }
   run.vientoLado = vientoLado;
+  // (5/12, el autor: "el efecto de viento debe aparecer cuando el avion se mueve sin que yo lo toque, no siempre"): ¿el
+  // jugador esta llevando el avion de costado? Con la mano en el costado la deriva es suya y las lineas no salen
+  run.vientoManos = Math.abs(inp.stickX || (inp.r - inp.l) || 0) > 0.15;
+  // …Y QUE HAY VIENTO, EN TODA LA PANTALLA Y CADA TANTO ("a nivel general en la pantalla cada tanto, combinado con la
+  // lluvia y demas temporal"): con empuje de costado, una TANDA de rafagas cruza la pantalla entera para donde sopla
+  // (las mismas `gusts` del cielo, pero de arriba abajo); la lluvia se acuesta con el mismo signo (render/rain.js)
+  { const f = Math.min(1.3, Math.abs(vientoLado));
+    vientoTanda -= dt;
+    if (f > 0.5 && vientoTanda <= 0) {
+      vientoTanda = 4 + Math.random() * 5;
+      const der = vientoLado > 0, n = Math.round(6 + 10 * f);
+      for (let i = 0; i < n; i++) gusts.push({ x: der ? -10 - Math.random() * 20 : W + 10 + Math.random() * 20,
+        y: 6 + Math.random() * (H * 0.72), v: (der ? -1 : 1) * (240 + Math.random() * 180) * (0.8 + 0.3 * f),
+        len: 12 + Math.random() * 20 * f, life: 2.4 });
+    } else if (f <= 0.5) vientoTanda = Math.min(vientoTanda, 1.5);
+  }
   // …el de altura: sacude (mas en la correntada) y, con CONTROL POR ALABEO, le mueve las alas
   if (va.k > 0.02 || va.shake > 0.05) {
     run.shake = Math.max(run.shake, va.shake);

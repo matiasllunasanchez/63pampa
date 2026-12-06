@@ -9,7 +9,8 @@
 import { ctx, W } from './ctx.js';
 import { P } from '../data/palette.js';
 
-const UMBRAL = 0.12;          // por debajo, no se dibuja nada (el viento que no se siente)
+const UMBRAL = 0.55;          // por debajo, no se dibuja nada: el viento no esta moviendo al avion (5/12: "no siempre")
+const FUNDE = 3;              // 1/s: lo que tarda en entrar y apagarse (≈ un tercio de segundo)
 const TASA = 46;              // lineas por segundo con empuje 1
 const VEL = [170, 250];       // px/s
 const LARGO = [7, 15];        // px (con empuje 1; crece con el empuje)
@@ -17,14 +18,17 @@ const VIDA = 0.42;            // s
 const ANCHO = 44, ALTO = 16;  // la caja alrededor del avion donde nacen
 
 const lineas = [];
-let acum = 0;
+let acum = 0, env = 0;   // env: 0..1, la presencia de las lineas (entra y se apaga)
 
-/** Un cuadro: mueve y dibuja. `lado` = run.vientoLado; (x, y) = el avion en pantalla; `k` = la escala del avion. */
-export function drawVientoAvion(dt, lado, x, y, k = 1) {
+/** Un cuadro: mueve y dibuja. `lado` = run.vientoLado; (x, y) = el avion en pantalla; `k` = la escala del avion;
+ *  `manos` = el jugador lo esta llevando de costado (5/12, el autor: "cuando el avion se mueve sin que yo lo toque"). */
+export function drawVientoAvion(dt, lado, x, y, k = 1, manos = false) {
   const f = Math.min(1.4, Math.abs(lado || 0));
   const s = Math.sign(lado || 0);
-  if (f > UMBRAL && dt > 0) {
-    acum += TASA * f * dt;
+  const quiere = f > UMBRAL && !manos ? 1 : 0;
+  env += (quiere - env) * Math.min(1, FUNDE * dt);
+  if (env > 0.05 && dt > 0) {
+    acum += TASA * (f - UMBRAL * 0.5) * env * dt;
     while (acum >= 1) {
       acum -= 1;
       // nacen del lado DE DONDE VIENE el viento y cruzan el avion hacia donde empuja
@@ -33,7 +37,7 @@ export function drawVientoAvion(dt, lado, x, y, k = 1) {
         y: y + (Math.random() - 0.5) * 2 * ALTO * k,
         v: s * (VEL[0] + Math.random() * (VEL[1] - VEL[0])) * (0.8 + 0.3 * f),
         len: (LARGO[0] + Math.random() * (LARGO[1] - LARGO[0])) * (0.7 + 0.5 * f) * Math.max(0.6, k),
-        a: Math.min(0.75, 0.3 + 0.35 * f), t: 0,
+        a: Math.min(0.75, 0.3 + 0.35 * f) * env, t: 0,
       });
     }
   } else acum = 0;
@@ -61,4 +65,7 @@ export function drawVientoAvion(dt, lado, x, y, k = 1) {
 }
 
 /** Al reiniciar la corrida. */
-export function resetVientoAvion() { lineas.length = 0; acum = 0; }
+export function resetVientoAvion() { lineas.length = 0; acum = 0; env = 0; }
+
+/** Para las sondas: cuanto se ven las lineas y cuantas hay. */
+export const vientoAvionEstado = () => ({ env: +env.toFixed(2), n: lineas.length });

@@ -143,7 +143,7 @@ import { drawChancha } from './render/chancha.js';
 import { inp, mouse, pointer, puntero, flags, padInfo, padActivo, mandoCambiar, setMandoModo, mandoModo, initInput , padTexto as padTextoIn } from './core/input.js';
 import { flightSystem } from './systems/flight.js';
 import { drawPlane, anguloPose } from './render/plane.js';
-import { drawVientoAvion, resetVientoAvion } from './render/vientoAvion.js';
+import { drawVientoAvion, resetVientoAvion, vientoAvionEstado } from './render/vientoAvion.js';
 import { drawExocet, drawZonaExo } from './render/exocet.js';   // (5/12: el Exocet pilotable)
 import { drawRadarSE } from './render/radarSE.js';   // (5/12: el radar del Super Etendard marca todo)
 // LA INCLINACION DEL VIENTO (tangente del angulo de la pose, suavizada con su propio reloj): ver "ráfagas de viento" en draw
@@ -10116,7 +10116,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       // EL VIENTO DE COSTADO SOBRE EL AVION (5/12, render/vientoAvion.js): lineas que lo cruzan para donde empuja
       if (S.state === 'play' && !rasante.enCabina() && !enCabina()) {
         const sv = proj(plane.x, plane.y, PZ);
-        drawVientoAvion(paused ? 0 : Math.min(0.05, run.dtReal || 1 / 60), run.vientoLado || 0, sv.x, sv.y, 1);
+        drawVientoAvion(paused ? 0 : Math.min(0.05, run.dtReal || 1 / 60), run.vientoLado || 0, sv.x, sv.y, 1, !!run.vientoManos);
       }
       // LAS TRAZADORAS DE POPA (el escape, V2): vienen de atras, o sea MAS CERCA que el avion, y
       // por eso van despues del sprite. Adentro del giro del horizonte, como el resto del mundo.
@@ -11436,6 +11436,8 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     // __decir: dispara UNA linea de radio ya, sin esperar al tramo que la trae. Existe para medir
     // donde cuelga la voz (debajo de la cinta, con su ancho) en una captura: el toast aparece y se
     // va, y esperar al tramo de verdad son minutos de vuelo. QUITAR con el resto.
+    // SONDA (5/12): el viento de costado — cuanto empuja, si el jugador lleva el avion, las lineas y las rafagas en pantalla
+    if (typeof window !== 'undefined') window.__viento = () => JSON.stringify({ lado: +(run.vientoLado || 0).toFixed(2), manos: !!run.vientoManos, ...vientoAvionEstado(), gusts: gusts.length });
     if (typeof window !== 'undefined') window.__decir = raw => { decirLinea(String(raw)); return JSON.stringify(screens.toastBanda()); };
     if (typeof window !== 'undefined') window.__radiodbg = () => JSON.stringify({
       visible: radioVis(), personaje: radioBox.personaje, cara: radioBox.cara,
