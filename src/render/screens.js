@@ -259,8 +259,8 @@ export function drawResults(w) {
     return;
   }
   // EL RECUENTO DE LA MISION (5/12, el autor: "a esto tambien le falta UX y cambios en UI"). De arriba abajo, en el orden
-  // en que se lee: el RESULTADO (el titular y la mision), el PREMIO (estrellas + Malvinas) con la CALIFICACION y la escalera
-  // que la explica (que hace falta para cada una y cuanto falto para la proxima), el TOTAL, y el DESGLOSE en una tabla por
+  // en que se lee: el RESULTADO (el titular y la mision), el PREMIO (estrellas + Malvinas) con la CALIFICACION chica
+  // abajo, el TOTAL en un renglon, y el DESGLOSE en una tabla por
   // grupos como la del final de VIENTOS (tablaVientos): rotulo, dato y puntos juntos, lo que quedo en cero apagado. Todo
   // sobre una franja oscura que tapa la foto donde hay texto, y el CONTINUAR con su renglon propio abajo.
   velo();
@@ -282,16 +282,15 @@ export function drawResults(w) {
   if (done) {
     // GALARDON: 3 estrellas + las MALVINAS como 4ª (rango "S"). Igual que el remate de la remera.
     drawAward(W / 2, 47, R.stars, stT, w.t, 1.25);
-    // TOTAL, grande, con su rotulo chico arriba
-    ctx.textAlign = 'center'; ctx.fillStyle = P.dim; ctx.font = labelFont(5);
-    ctx.fillText(T('res_total'), W / 2, 63);
-    ctx.fillStyle = P.accent; ctx.font = menuFont(14);
-    ctx.fillText(nf(R.total), W / 2, 76);
-    if (stT > 0.75) escalera(R, 87);
+    // (5/12, el autor: "no hace falta ponerme la clasificacion de todo, poneme el CADETE mas chico cerca de las estrellas
+    // arriba… en una linea el TOTAL con los puntos a la derecha") — la calificacion chica bajo las estrellas, y el total en
+    // un renglon: rotulo y puntos. Sin la escalera ni lo que falto
+    if (stT > 0.75) { ctx.textAlign = 'center'; ctx.fillStyle = P.foam; ctx.font = labelFont(5.5); ctx.fillText(T(R.rank), W / 2, 63); }
+    totalEnLinea(R.total, 78);
   }
 
   // EL DESGLOSE, por grupos; las filas siguen entrando de a una (w.resRow), en su lugar de la tabla
-  tablaRecuento(R, w.resRow, 104);
+  tablaRecuento(R, w.resRow, 88);
 
   if (done && stT > 1.1) continuar(W / 2, H - 7, w.t);
 }
@@ -310,34 +309,16 @@ function velo() {
   }
   ctx.restore();
 }
-/** LA CALIFICACION y lo que la explica: debajo, la escalera de las cuatro (cada estrella es un escalon; la cuarta, las
- *  Malvinas) con los puntos que pide cada una — lo alcanzado en acento —, y cuanto falto para la proxima. */
-const RANGOS = ['rank_cadete', 'rank_piloto', 'rank_as', 'rank_halcon'], RANGO_K = [0, 1, 1.5, 2];
-function escalera(R, y) {
-  const par = R.par || 8000, n = Math.max(1, Math.min(4, R.stars | 0));
-  ctx.textAlign = 'center';
-  ctx.fillStyle = P.foam; ctx.font = menuFont(8);
-  ctx.fillText(T('res_rank') + '  ' + T(R.rank), W / 2, y);
-  // la escalera, en una linea centrada
-  ctx.font = labelFont(5);
-  const partes = RANGOS.map((k, i) => (i ? '★'.repeat(Math.min(i + 1, 3)) + (i === 3 ? '+' : '') + ' ' : '★ ') + T(k) + (i ? ' ' + nf(par * RANGO_K[i]) : ''));
-  const sep = '   ·   ', anchoT = partes.reduce((s, t) => s + ctx.measureText(t).width, 0) + ctx.measureText(sep).width * 3;
-  let x = W / 2 - anchoT / 2;
+/** EL TOTAL en un renglon: el rotulo chico y los puntos grandes a su derecha, el par centrado. */
+function totalEnLinea(total, y) {
+  const rot = T('res_total'), num = nf(total), sep = 6;
+  ctx.font = labelFont(6); const wr = ctx.measureText(rot).width;
+  ctx.font = menuFont(12); const wn = ctx.measureText(num).width;
+  const x = Math.round(W / 2 - (wr + sep + wn) / 2);
   ctx.textAlign = 'left';
-  partes.forEach((t, i) => {
-    ctx.fillStyle = i + 1 === n ? P.accent : i + 1 < n ? P.foam : P.dim; ctx.globalAlpha = i + 1 <= n ? 1 : 0.7;
-    ctx.fillText(t, x, y + 8); x += ctx.measureText(t).width;
-    if (i < 3) { ctx.fillStyle = P.dim; ctx.globalAlpha = 0.5; ctx.fillText(sep, x, y + 8); x += ctx.measureText(sep).width; }
-  });
-  ctx.globalAlpha = 1; ctx.textAlign = 'center';
-  if (n < 4) {
-    const falta = Math.ceil(par * RANGO_K[n] - R.total);
-    ctx.fillStyle = P.ink; ctx.font = labelFont(5);
-    ctx.fillText(LE('TE FALTARON {n} PUNTOS PARA ', '{n} POINTS SHORT OF ').replace('{n}', nf(falta)) + T(RANGOS[n]), W / 2, y + 15);
-  } else {
-    ctx.fillStyle = P.accent; ctx.font = labelFont(5);
-    ctx.fillText(LE('CALIFICACIÓN MÁXIMA', 'TOP RANK'), W / 2, y + 15);
-  }
+  ctx.fillStyle = P.dim; ctx.font = labelFont(6); ctx.fillText(rot, x, y - 1);
+  ctx.fillStyle = P.accent; ctx.font = menuFont(12); ctx.fillText(num, x + wr + sep, y);
+  ctx.textAlign = 'center';
 }
 /** EL DESGLOSE DEL RECUENTO, en el idioma de tablaVientos: dos grupos lado a lado —VUELO y COMBATE—, cada fila con su
  *  rotulo, el dato y lo que sumo; en cero, apagada. Las filas de una mision (EL PULSO, el ATERRIZAJE) solo estan si se
