@@ -316,8 +316,6 @@ export const STRINGS = {
     libroCant: '{n} AVIONES · MISMA CARGA',
     libroCant1: 'AVIÓN SOLO',
     libroMision: 'MISIÓN:',
-    libroPie1: 'Voló un solo avión: el de la salida real.',
-    libroPie: 'Volaron {n} aviones. El escuadrón de la salida es la escuadrilla real.',
     // LAS CITAS REALES de las salidas: van palabra por palabra (PROMPT_DEMO_MISIONES_REALES.md). En
     // ingles tambien: son lo que se dijo, y se dijo en castellano.
     // EL PILOTO AMIGO es PATRIA 2 (autor, 14/10), con silueta hasta que tenga retrato.
@@ -1692,8 +1690,6 @@ export const STRINGS = {
     libroCant: '{n} AIRCRAFT · SAME LOAD',
     libroCant1: 'SINGLE AIRCRAFT',
     libroMision: 'MISSION:',
-    libroPie1: 'A single aircraft flew: the real sortie.',
-    libroPie: '{n} aircraft flew. The sortie squadron is the real flight.',
     libro_r3_harrier: 'HALCÓN 2: Harrier! Harrier!',
     libro_r4_buque: 'HALCÓN 2: Enemy ship at three o\'clock!',
     libro_r4_quiebre: 'LIBRA: Break point. This is as far as I take you: go down to the deck. Good luck, guys!',

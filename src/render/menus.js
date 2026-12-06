@@ -1172,17 +1172,18 @@ export function drawLibroAvion(w) {
   ctx.fillText(tx(m.fecha) + '  ·  ' + m.hora, 40, 62);
   // LA ESCUADRILLA, con la salida y antes de la lista (23/11, el autor: "el nombre de la escuadrilla y demas tiene que
   // estar arriba, antes de ELEGI TU AVION"): de quien es la salida y cuantos volaron (el del avion marcado)
-  const a0 = m.aviones[w.sel], nA = (a0 && a0.squad) || m.cfg.squad || 1;
+  // (5/12, el autor: "esta parte de VOLARON 2 AVIONES bla bla no la pondria"): sale el renglon de cuantos volaron —ya lo
+  // dice cada fila— y la mision sube a ocupar su lugar, con el mismo aire entre los grupos
+  const a0 = m.aviones[w.sel];
   ctx.fillText(tx(m.escuadrilla), 40, 77);
-  ctx.fillText(nA > 1 ? T('libroPie', { n: nA }) : T('libroPie1'), 40, 88);
   // LA MISION DE LA ESCUADRILLA MARCADA (29/11, el autor: "poner el objetivo que tenia cada escuadrilla"): «MISIÓN:» en
   // el acento y el objetivo en claro; si no entra hasta la pantalla verde, la letra se achica
   if (a0 && a0.mision) {
     const rot = T('libroMision') + ' ', txt = tx(a0.mision), max = NW - 30 - 40;   // (la pantalla verde ya no esta al lado: llega hasta las rayas)
     let fz = 8.5;
     for (; fz > 6; fz -= 0.25) { ctx.font = labelFont(fz); if (ctx.measureText(rot + txt).width <= max) break; }
-    ctx.fillStyle = P.accent; ctx.fillText(rot, 40, 102);
-    ctx.fillStyle = P.foam; ctx.fillText(txt, 40 + ctx.measureText(rot).width, 102);
+    ctx.fillStyle = P.accent; ctx.fillText(rot, 40, 93);
+    ctx.fillStyle = P.foam; ctx.fillText(txt, 40 + ctx.measureText(rot).width, 93);
     ctx.font = labelFont(8.5);
   }
   ctx.fillStyle = P.accent;
