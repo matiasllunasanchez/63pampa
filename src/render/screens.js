@@ -266,8 +266,9 @@ export function drawResults(w) {
   velo();
   ctx.textAlign = 'center';
   ctx.fillStyle = P.accent; ctx.font = titleFont(18);
-  ctx.fillText(T(R.puntos === false ? 'res_fin' : R.salvo ? 'res_salvo' : 'res_title'), W / 2, 20);
-  ctx.font = finFont(8); bloque([tx(R.mission.name)], 31, 10, P.ink);   // legible: ver FIN_TXT
+  // (6/12, el autor: "muy encimado arriba"): el bloque de arriba baja y respira, la tabla usa el lugar que quedaba libre
+  ctx.fillText(T(R.puntos === false ? 'res_fin' : R.salvo ? 'res_salvo' : 'res_title'), W / 2, 30);
+  ctx.font = finFont(8); bloque([tx(R.mission.name)], 43, 10, P.ink);   // legible: ver FIN_TXT
 
   const done = w.resRow >= R.rows.length;
   const stT = w.resT - (R.rows.length * 0.45 + 0.15);
@@ -281,16 +282,16 @@ export function drawResults(w) {
 
   if (done) {
     // GALARDON: 3 estrellas + las MALVINAS como 4ª (rango "S"). Igual que el remate de la remera.
-    drawAward(W / 2, 47, R.stars, stT, w.t, 1.25);
+    drawAward(W / 2, 63, R.stars, stT, w.t, 1.25);
     // (5/12, el autor: "no hace falta ponerme la clasificacion de todo, poneme el CADETE mas chico cerca de las estrellas
     // arriba… en una linea el TOTAL con los puntos a la derecha") — la calificacion chica bajo las estrellas, y el total en
     // un renglon: rotulo y puntos. Sin la escalera ni lo que falto
-    if (stT > 0.75) { ctx.textAlign = 'center'; ctx.fillStyle = P.foam; ctx.font = labelFont(5.5); ctx.fillText(T(R.rank), W / 2, 63); }
-    totalEnLinea(R.total, 78);
+    if (stT > 0.75) { ctx.textAlign = 'center'; ctx.fillStyle = P.foam; ctx.font = labelFont(5.5); ctx.fillText(T(R.rank), W / 2, 80); }
+    totalEnLinea(R.total, 97);
   }
 
   // EL DESGLOSE, por grupos; las filas siguen entrando de a una (w.resRow), en su lugar de la tabla
-  tablaRecuento(R, w.resRow, 88);
+  tablaRecuento(R, w.resRow, 110);
 
   if (done && stT > 1.1) continuar(W / 2, H - 7, w.t);
 }
