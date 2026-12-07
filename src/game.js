@@ -8914,6 +8914,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
           // del choque (los restos, la bola de fuego, lo que se choco, el buque) se mueve con el mundo
           // y queda atras. Antes los restos no avanzaban y quedaban clavados mientras el mar corria.
           let adv = run.spd * (choque || (rr0 && rr0.sigue) ? 1 : 0.4) * dt * retoma;
+            faunaSys.alAvanzar(adv);
           // EL QUE SE ARRASTRA (4/12): mientras se arrastra, la camara lo acompaña (no se clava en el golpe y lo
           // ve irse); cuando revienta, sigue lo de siempre — queda atras y retoma con el que entra
           if (choque && arrastre && !arrastre.fin) {
@@ -8958,7 +8959,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
               for (const p of parts) { p.x += mx; p.y += my; }
             }
             run.dist += dd; rr.off = off;
-            if (!rr.solo && dd) { for (const o of obstacles) o.z -= dd; for (const sd of soldiers) sd.z -= dd; }
+            if (!rr.solo && dd) { for (const o of obstacles) o.z -= dd; for (const sd of soldiers) sd.z -= dd; faunaSys.alAvanzar(dd); }
             // …Y LAS MUNICIONES TAMBIEN (28/11, el autor: "me mataron unas municiones del barco y para atras fueron tambien —
             // TODO EL MAPA QUEDA EN SU LUGAR, LA CAMARA VA PARA ATRAS"): las trazadoras y misiles del buque, los tuyos, las
             // balas y las columnas de la artilleria se quedan donde estaban en el mundo
@@ -8969,6 +8970,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
               artilleria.correr(dd);
             }
             blancoSys.alOdometro();
+          faunaSys.alAvanzar(adv);
           }
           // EL SEÑUELO DEL CAMBIO DE PILOTO (28/9): los misiles que venian hacia vos persiguen al que
           // se retira y pasan de largo — el los esquiva. Collision no corre en la cinematica, asi que

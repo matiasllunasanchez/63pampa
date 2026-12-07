@@ -44,6 +44,9 @@ export function reset() { bichos.length = 0; for (const k in FAUNA.CADA) prox[k]
 
 /** Lo que hay para dibujar este cuadro (render/fauna.js, mezclado con los obstaculos por profundidad en game.js). */
 export const visibles = () => bichos;
+/** EL MUNDO AVANZA SIN EL CUADRO de la fauna (muerte, relevo): corre a todos con el, que los caballos no se vayan
+ *  pegados a la camara con tus restos hasta el mar (7/12, el autor: "los caballos siguieron derecho con los restos") */
+export function alAvanzar(adv) { if (adv) for (const o of bichos) o.z -= adv; }
 
 // LAS ESTAMPITAS DE FAUNA (5/12, data/album.js FAUNA_ALBUM): las especies que se VEN este cuadro — adentro del cuadro
 // (480x270, render/ctx.js W H), de un tamaño que se distingue y, las del agua, asomadas
