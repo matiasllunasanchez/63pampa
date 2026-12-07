@@ -10181,8 +10181,9 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       // misiles (y trazadoras del fuego de tierra: mas chicas, amarillas y con cola corta)
       for (const m of missiles) {
         if (m.z <= 3) continue;
-        // detras de la ola gigante no se ve nada (14/11: "nada debe traspasar la ola")
-        { const tg = world.techoGigante(proj(m.x, m.y, m.z).x, m.z); if (tg !== null && proj(m.x, m.y, m.z).y > tg) continue; }
+        // detras de la ola gigante no se ve nada (14/11: "nada debe traspasar la ola"); (7/12: ni detras de una ola comun,
+        // una isla o una ladera — el mismo filo que recorta a los obstaculos, render/oclusion.js)
+        { const sm = proj(m.x, m.y, m.z), tg = techoCol(sm.x, m.z); if (tg !== null && sm.y > tg) continue; }
         if (m.tipo === 'wolf') { drawMisilSW(m); continue; }   // el Sea Wolf, blanco y celeste (render/seawolf.js)
         // el SIDEWINDER de los Harrier (render/aim9.js): aca solo el que esta mas lejos que vos —
         // el de frente, y el de atras que perdio el blanco y se te adelanto. El que viene de atras

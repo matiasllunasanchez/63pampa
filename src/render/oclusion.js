@@ -17,13 +17,13 @@
 // Cuesta: las respuestas se guardan por cuadro (columna redondeada + profundidad en escalones del 3%), y sin
 // terreno a la vista no se recorre nada.
 import { ctx, W, H, HOR, F } from './ctx.js';
-import { cam } from '../core/state.js';
+import { cam, cfg } from '../core/state.js';
 import { run } from '../core/run.js';
 import { obstacles } from '../core/world.js';
 import { pared, paredH, paredXAt, paredCara, bendW } from '../core/zigzag.js';
 import { alturaSuelo, geo, islaAltura, rampaTierra, islaEn, sueloEn } from '../core/geografia.js';
-import { olaBump } from '../core/sea.js';
-import { GEO_ISLA_Z, COLINA_Z, COLINA_X0 } from '../data/tuning.js';
+import { olaBump, seaH as seaBase, climaDe } from '../core/sea.js';
+import { GEO_ISLA_Z, COLINA_Z, COLINA_X0, OLA_CRESTA } from '../data/tuning.js';
 import { techoColinasCol, hayColinas, tierraAdentro } from './colinas.js';
 import { colinaH } from '../core/tierra.js';
 import { techoGigante } from './world.js';
@@ -37,7 +37,7 @@ let cuadroT = -1, cuadroD = -1, cuadroCX = NaN, cuadroCY = NaN;
 const Z = [], K = [], BEND = [], WZ = [];
 const PIE_I = [], CRE_I = [], GY_I = [], H_I = [], PIE_D = [], CRE_D = [], GY_D = [], H_D = [];
 const COL = [], COSTA = [], RAMPA = [], ISLAS = [];
-let hayPared = false, hayCol = false, hayIsla = false;
+let hayPared = false, hayCol = false, hayIsla = false, clima = 'calm';
 const columnas = new Map();   // columna (2 px) -> { n: muestras hechas, min: Float32Array }
 
 function armarCuadro() {
@@ -45,7 +45,7 @@ function armarCuadro() {
   columnas.clear();
   Z.length = 0;
   const dv = run.dist, p = !!pared();
-  hayPared = p; hayCol = hayColinas(); hayIsla = geo.islas.length > 0;
+  hayPared = p; hayCol = hayColinas(); hayIsla = geo.islas.length > 0; clima = climaDe(cfg);
   for (let z = 4; z < ZMAX; z += Math.max(3, z * 0.04)) {
     const i = Z.length, wz = dv + z;
     Z[i] = z; K[i] = F / z; BEND[i] = bendW(z); WZ[i] = wz;
@@ -123,9 +123,15 @@ export function techoCol(sx, camZ) {
   // LAS OLAS que pasan por delante (son pocas y se mueven: sin guardar)
   for (const w of obstacles) {
     if (w.type !== 'ola' || !(w.z > 3) || w.z >= camZ - 1 || w.kind === 'gigante') continue;   // (la gigante: abajo)
-    const wx = cam.x + (sx - W / 2) * w.z / F;
-    const h = olaBump(w, wx - w.x, 0);
-    if (h > 0.3) { const y = HOR + (cam.y - h) * F / w.z; if (y < t) t = y; }
+    // (7/12, el autor: "con la camara abajo… los pajaros estan POR ENCIMA de la ola"): el filo es EL QUE SE DIBUJA
+    // (world.js crestas) — la cresta parada sobre el oleaje de fondo, con el zigzag y la espuma de arriba. Con solo
+    // `olaBump` el corte quedaba un metro abajo del blanco y lo de atras asomaba pintado encima de la espuma
+    const wx = (sx - W / 2) * w.z / F + cam.x - bendW(w.z);
+    const a = olaBump(w, wx - w.x, 0);
+    if (a > 0.3) {
+      const espuma = a / w.h >= OLA_CRESTA.MIN ? (OLA_CRESTA.GROSOR + OLA_CRESTA.GROSOR_H * w.h) * 1.35 : 0;
+      const y = HOR + (cam.y - (seaBase(wx, run.dist + w.z, run.t, clima) + a + espuma)) * F / w.z; if (y < t) t = y;
+    }
   }
   const tg = techoGigante(sx, camZ);
   if (tg !== null && tg < t) t = tg;
