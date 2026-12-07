@@ -25,7 +25,7 @@ import { P } from '../data/palette.js';
 import { T, tx } from '../core/i18n.js';
 import { MOVES } from '../data/moves.js';
 import { SHIP_CLASS } from '../data/ships.js';
-import { PULSO, PULSO_CINE, PULSO_CINTA, PULSO_TEATRO, COMPASES, REMATE, PULSO_IMPACTO, PULSO_CLASE, CLASE_DEF, TOK_GLIFO } from '../data/pulso.js';
+import { EXO_INTRO, PULSO, PULSO_CINE, PULSO_CINTA, PULSO_TEATRO, COMPASES, REMATE, PULSO_IMPACTO, PULSO_CLASE, CLASE_DEF, TOK_GLIFO } from '../data/pulso.js';
 import { beatFor, barsFor, errFor, poolFor, armar, parSecsFor, sellosDe, puntosDe, sellosN } from '../core/pulso.js';
 import * as cine from './cine.js';
 import { beep, engineOff, duck } from './audio.js';
@@ -149,6 +149,9 @@ export function enter(desdePasillo, conf) {
     desdePasillo: !!desdePasillo,
     exocet: carry.exocet,                 // el premio vuela RECTO y al ras (render/pulso.js)
     errado: false,                        // el Exocet salio con las coordenadas mal: va para otro lado
+    // LA ENTRADA (7/12, data/pulso.js EXO_INTRO): con el Exocet, el velo, la pantalla que se llena y PREPARADOS, LISTOS,
+    // YA antes de la primera tecla. `introT` sigue contando despues (el YA se ve mientras ya se aprieta)
+    intro: carry.exocet ? EXO_INTRO.FADE + EXO_INTRO.LLENA + 2 * EXO_INTRO.CUENTA : 0, introT: 0,
   };
   armarSecuencia();
   // LA PRUEBA TAMBIEN ARRANCA CON LA PANTALLA LIMPIA (mismo motivo que el premio): los popups del
@@ -243,7 +246,7 @@ const barNow = () => (Q && Q.fase === 'prueba' ? Q.bars[Q.bi] || null : null);
  *
  *  Devuelve true si el toque se consumio (para que el orquestador sepa que hubo lectura). */
 export function tap(tok) {
-  if (!Q || Q.fase !== 'prueba') return false;
+  if (!Q || Q.fase !== 'prueba' || Q.introT < Q.intro) return false;   // (en la entrada no cuenta: ver EXO_INTRO)
   const b = barNow();
   if (!b) return false;
   const esperado = b.toks[Q.ti];
@@ -389,6 +392,13 @@ export function update(dtReal, dtMundo) {
   Q.shake = Math.max(0, Q.shake - dtReal * 6);
   run.shake = Math.max(run.shake, Q.shake);
   latido(dtReal);
+  // LA ENTRADA: mientras dura, ni la cinta ni el margen corren. Un tic por palabra (PREPARADOS, LISTOS) y uno alto en el YA
+  if (Q.intro > 0) {
+    const a = Q.introT; Q.introT += dtReal;
+    const I = EXO_INTRO, c0 = I.FADE + I.LLENA;
+    for (let i = 0; i < 3; i++) { const k = c0 + i * I.CUENTA; if (a < k && Q.introT >= k) beep(i < 2 ? 660 : 990, i < 2 ? 0.08 : 0.14, 'square', 0.05, i < 2 ? 0 : 200); }
+    if (a < Q.intro) return null;
+  }
 
   // LA CINTA corre hacia la tecla que toca. Es un seguimiento exponencial y no un salto: lo que
   // hace que se lea como una cinta es justamente que la tecla siguiente VIAJE hasta el centro.

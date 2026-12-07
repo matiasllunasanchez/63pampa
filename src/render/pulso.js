@@ -16,7 +16,7 @@ import { proj } from '../core/fx.js';
 import { P } from '../data/palette.js';
 import { T } from '../core/i18n.js';
 import { run } from '../core/run.js';
-import { PULSO, TOK_GLIFO, PULSO_CINE, PULSO_CINTA, PULSO_IMPACTO, PULSO_TEATRO } from '../data/pulso.js';
+import { PULSO, TOK_GLIFO, PULSO_CINE, PULSO_CINTA, PULSO_IMPACTO, PULSO_TEATRO, EXO_INTRO } from '../data/pulso.js';
 import { padInfo } from '../core/input.js';
 import { bargeGeom } from './world.js';
 import * as momRender from '../legacy/momentum_render.js';
@@ -740,7 +740,8 @@ export function drawPulso(w) {
   // LA CONFIGURACION DEL EXOCET va en LA CABINA DE LA V (23/11, el autor: "la cabina de fondo que sea la cabina de
   // la primera persona V"): la horneada de render/cabina.js, clavada a la pantalla, en vez de la del climax 2D.
   const exoConfig = Q.exocet && (Q.fase === 'prueba' || Q.fase === 'rojo');
-  if (exoConfig) drawCabina(null, []);
+  // (7/12, EXO_INTRO.CABINA: el autor pidio el avion volando de fondo, como en la pausa — la cabina de la V queda a mano)
+  if (exoConfig) { if (EXO_INTRO.CABINA) drawCabina(null, []); }   // (sin cabina: el avion lo dibuja el orquestador)
   else if (!cineErrado || cineErrado.cam.modo !== 'chase') {
     if (typeof window !== 'undefined') window.__cabW = cabW;   // QUITAR con __cabdbg
     const cab = momRender.drawCockpit(cabW);
@@ -780,16 +781,47 @@ export function drawPulso(w) {
   // Y no es un velo nuevo: es EL velo que el juego ya usa para decir "esto hay que leerlo". El
   // jugador no tiene que aprender una convencion mas.
   // (en el Exocet, mas liviano: la cabina de fondo se tiene que ver — es donde estas cargando el misil)
-  ctx.fillStyle = exoConfig ? EXO_PANT.VELO : PULSO_CINTA.VELO;
+  // (7/12, LA ENTRADA del Exocet: el velo baja de a poco, como el de la pausa — EXO_INTRO)
+  const I = EXO_INTRO, iT = Q.intro > 0 ? Q.introT : Infinity, suave = u => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
+  ctx.globalAlpha = exoConfig ? suave(iT / I.FADE) : 1;
+  ctx.fillStyle = exoConfig && EXO_INTRO.CABINA ? EXO_PANT.VELO : PULSO_CINTA.VELO;   // (sin la cabina, el de la pausa)
   ctx.fillRect(0, 0, W, H);
+  ctx.globalAlpha = 1;
 
   // LA PANTALLA `ELEGI BLANCO` SE BORRO (15/9, PLAN_PULSO_CABINA_VIDEO §0). Mostraba las tres
   // zonas del buque con su secuencia y su paga, y el primer toque elegia. No se saco porque
   // estorbara: se saco porque la pregunta no existe — esos buques fueron dañados donde fueron
   // dañados, y si lo destruis, ese es el tema.
   if (Q.fase === 'prueba' || Q.fase === 'rojo') {
-    if (exoConfig) { drawExoPanel(Q, w.exo || [], t); drawCruceta(Q, w.toks || [], t); }
-    drawCinta(Q, w.toks || [], t);
+    // LA PANTALLA SE LLENA DE A POCO (7/12): el visor se prende de arriba hacia abajo, despues la cruceta, y la cinta
+    // entra desde la derecha. Recortes y corrimientos, no alfa: los dibujos de abajo ponen su propio globalAlpha
+    const ll = u => suave((iT - I.FADE - u * I.LLENA) / (I.LLENA * 0.45));
+    const conRecorte = (k, x, y, w0, h0, fn) => { if (k <= 0) return; if (k >= 1) { fn(); return; }
+      ctx.save(); ctx.beginPath(); ctx.rect(x, y, w0, h0 * k); ctx.clip(); ctx.beginPath(); fn(); ctx.restore(); ctx.beginPath(); };
+    if (exoConfig) {
+      conRecorte(ll(0), 0, 0, W, EXO_PANT.Y + 4 + (w.exo || []).length * EXO_PANT.FILA + 32, () => drawExoPanel(Q, w.exo || [], t));
+      conRecorte(ll(0.3), CRUZ.X - 40, 0, 80, CRUZ.Y + CRUZ.L * 2 + 20, () => drawCruceta(Q, w.toks || [], t));
+    }
+    const kc = exoConfig ? ll(0.55) : 1, baja = exoConfig && !I.CABINA ? I.BAJA : 0;
+    if (kc > 0) {
+      const mueve = kc < 1 || baja;
+      if (mueve) { ctx.save(); ctx.translate((1 - kc) * W * 0.6, baja); }
+      drawCinta(Q, w.toks || [], t);
+      if (mueve) ctx.restore();
+    }
+    // PREPARADOS, LISTOS, YA: abajo de la cinta, cada palabra entra grande y se asienta
+    if (exoConfig && Q.intro > 0) {
+      const c0 = I.FADE + I.LLENA, i = Math.floor((iT - c0) / I.CUENTA);
+      if (i >= 0 && i < 3) {
+        const u = (iT - c0) / I.CUENTA - i, esc = 1 + 0.5 * (1 - suave(u / 0.35));
+        ctx.save(); ctx.globalAlpha = i < 2 ? 1 : Math.max(0, 1 - Math.max(0, u - 0.5) / 0.5);
+        ctx.translate(W / 2, CINTA_Y + baja + 50); ctx.scale(esc, esc);
+        ctx.textAlign = 'center'; ctx.font = 'bold 16px monospace';
+        ctx.fillStyle = '#000'; ctx.fillText(T(['exo_prep', 'exo_listos', 'exo_ya'][i]), 1, 1 + 5);
+        ctx.fillStyle = i < 2 ? '#ffffff' : EXO_PANT.LUZ; ctx.fillText(T(['exo_prep', 'exo_listos', 'exo_ya'][i]), 0, 5);
+        ctx.restore();
+      }
+    }
   } else {
     // FALLO: se dice QUE paso y que se vuelve — el fallo es drama, no una pantalla de derrota
     ctx.textAlign = 'center';

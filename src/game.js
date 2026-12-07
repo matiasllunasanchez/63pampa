@@ -133,7 +133,7 @@ import { drawBlanco, drawBlancoHud, SEMAFORO } from './render/blanco.js';
 import { drawRotuloVuelo, drawRotuloSobrecarga, ROTULO, ROTULO_T, ROTULO_NOMBRE, ROTULO_ESCAPE, ROTULO_FALLO } from './render/rotulo.js';
 import { tarjetaPiloto, TARJETA_LADO, tarjetaLugar, NUMEROS } from './render/hud.js';
 import { pilotoDelAvion } from './data/pilotos_avion.js';
-import { PULSO } from './data/pulso.js';
+import { PULSO, EXO_INTRO } from './data/pulso.js';
 import { spawnSystem, sembrarAmenaza, modoGigante, pedirOlaGigante, sembrarPractica, sembrarEscape } from './systems/spawn.js';
 import { collisionSystem } from './systems/collision.js';
 import * as caza from './systems/caza.js';
@@ -10490,6 +10490,8 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
         // los tanques (desde el centro). Entera si algo de eso saldria; a media luz si no.
         const hayTanque = naftaSys.hayTanque() && !!proximoPilon(run.tanque);
         // (en verde cuando el blanco esta en verde: soltar ahora pega — systems/blanco.js `hud().listo`)
+      // (7/12) LA CONFIGURACION DEL EXOCET, con el avion volando de fondo como en la pausa (data/pulso.js EXO_INTRO)
+      const exoFondo = S.state === 'pulso' && !EXO_INTRO.CABINA && !!pulso.state() && pulso.state().exocet && (pulso.state().fase === 'prueba' || pulso.state().fase === 'rojo');
         // (2/12, feedback de Mario: "no queda claro cuando tirar la bomba"; el autor: "tiene que coincidir con la mira que aparece
         // en el barco… todo del mismo color"): 2 = soltá (titila, el ambar de la mira del buque), 1 = PREPARATE (el mismo
         // ambar, quieto y mas tenue: la ventana se abre en BL.PREVIA_S), 0 = todavia no / tarde (gris)
@@ -10508,7 +10510,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
         if (hzW) ctx.restore();
       }
       if (!rasante.enCabina() && !enCabina() && !(islas.enPasillo() && !islas.vistaPasillo())
-        && !exoMira && (chase || ((S.state !== 'dead' || caida) && S.state !== 'momentum' && S.state !== 'arena' && S.state !== 'pasada' && S.state !== 'pulso'))) (exoPil ? () => drawExocet(squadZoom(), exoTraspasoDz()) : drawPlane)(selPlane, viewMouse, squadZoom() * rasante.zoom(), rasante.active(), squad.cambioDz() + moves.cobraDz() + turboDz() + islas.manDz());
+        && !exoMira && (chase || exoFondo || ((S.state !== 'dead' || caida) && S.state !== 'momentum' && S.state !== 'arena' && S.state !== 'pasada' && S.state !== 'pulso'))) (exoPil ? () => drawExocet(squadZoom(), exoTraspasoDz()) : drawPlane)(selPlane, viewMouse, squadZoom() * rasante.zoom(), rasante.active(), squad.cambioDz() + moves.cobraDz() + turboDz() + islas.manDz());
       // EL VIENTO DE COSTADO SOBRE EL AVION (5/12, render/vientoAvion.js): lineas que lo cruzan para donde empuja
       if (S.state === 'play' && !rasante.enCabina() && !enCabina()) {
         const sv = proj(plane.x, plane.y, PZ);
@@ -11640,7 +11642,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       // (QUITAR) EL EXOCET PILOTABLE: el estado, y lanzar con el buque ubicado
       window.__exo = () => { const b = blancoSys.estado(); return JSON.stringify({ st: S.state, exo: exoPil && { t: +exoPil.t.toFixed(2), zona: exoPil.zona, cine: exoPil.cine, tras: +exoTraspasoDz().toFixed(1), se: !!exoTras }, sale: !!exoSalida, mira: !!exoMira, cabina: enCabina(), fade: +fadeT.toFixed(2), res: run.exoRes || null, fin: run.exoFin || null, score: Math.floor(run.score), fuel: Math.round(run.fuel), spd: Math.round(run.spd), x: +plane.x.toFixed(1), y: +plane.y.toFixed(1), on: b.on, bz: Math.round(b.z - PZ), cumplido: !!b.cumplido, hundido: !!b.hundido, clima: runClimax(), plane: PLANES[selPlane].key, carga: cfg.carga }); };
       window.__rse = on => { if (on != null && !!on !== radarP.on) radarSys.toggle(); return JSON.stringify({ on: radarP.on, n: marcasRadarSE().map(m => m.txt + (m.mun ? '*' : '')) }); };
-      window.__pulsoTodo = () => { const c = pulso.cinta(); for (let i = pulso.idxCinta(); i < c.length; i++) pulso.tap(c[i].tok); return S.state + ' ' + c.length; };   // (QUITAR) completa la combinacion
+      window.__pulsoTodo = () => { { const q = pulso.state(); if (q) q.introT = Math.max(q.introT, q.intro); }   /* (7/12: salta PREPARADOS, LISTOS, YA) */ const c = pulso.cinta(); for (let i = pulso.idxCinta(); i < c.length; i++) pulso.tap(c[i].tok); return S.state + ' ' + c.length; };   // (QUITAR) completa la combinacion
       window.__ubicar = () => { run.exoUbicado = true; return true; };   // (QUITAR)
       window.__exoSky = () => JSON.stringify(exoSky && { t: +exoSky.t.toFixed(1), cayeron: exoSky.cayeron, bajados: exoSky.bajados, pasa: +exoSky.pasa.toFixed(2), tramo: +exoTramo().toFixed(2),
         sky: exoSky.sky.map(s => { const p = proj(s.x, s.y, s.z); return { vivo: s.vivo, x: +s.x.toFixed(1), y: +s.y.toFixed(1), z: Math.round(s.z - PZ), sx: Math.round(p.x), sy: Math.round(p.y), k: +p.k.toFixed(2) }; }), yo: (p => [Math.round(p.x), Math.round(p.y), +p.k.toFixed(2)])(proj(plane.x, plane.y, PZ)), W, PZ,

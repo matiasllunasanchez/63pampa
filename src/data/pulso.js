@@ -62,6 +62,14 @@ export const PULSO = {
 // SIGUE CUMPLIENDO LA REGLA 3 del plan («lo que viene se VE venir»), y de hecho la cumple mejor:
 // antes la secuencia entera estaba quieta y se movia el cursor; ahora lo que se acerca es la tecla,
 // que es exactamente la autopista de notas de la que salio la regla.
+// LA ENTRADA A LA CONFIGURACION DEL EXOCET (7/12, el autor: "la transicion entre misil y superetendard no es natural…
+// un leve fade negro, y que se te presente lo que tenes que hacer de a poco… PREPARADOS, LISTOS, YA… como la pausa,
+// tal cual con el avion de fondo volando pero que se llene con la UI de PULSO"). En segundos REALES:
+//   FADE   el velo baja como el de la pausa, con el avion volando atras (sin la cabina de la V: CABINA)
+//   LLENA  se prende el visor verde, despues la cruceta, despues entra la cinta de teclas
+//   CUENTA lo que dura cada palabra: PREPARADOS, LISTOS — y con el YA ya se puede apretar
+//   BAJA   px que baja la cinta de teclas en el Exocet: sin la cabina, el avion vuela justo donde estaba la tecla del centro
+export const EXO_INTRO = { FADE: 0.5, LLENA: 1.2, CUENTA: 0.75, CABINA: false, BAJA: 52 };
 export const PULSO_CINTA = {
   PASO: 44,        // separacion entre teclas de la cinta, en pixeles de mundo
   TECLA: 24,       // lado de la tecla del CENTRO (la que hay que apretar ahora)
