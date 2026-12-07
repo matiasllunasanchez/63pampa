@@ -12322,7 +12322,12 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       // se rompe es el volumen del motor (audio.js): sale negativo, el <audio> tira IndexSizeError y,
       // como es adentro del rAF, se lleva puesto el loop entero. Nadie lo veia porque en la portada
       // no suena el motor; aparecio al entrar DERECHO al pasillo con la sonda de la PASADA.
-      const raw = Math.max(0, Math.min(0.033, (now - last) / 1000)); last = now;
+      // LA VELOCIDAD NO DEPENDE DE LOS FPS (7/12, "desbloquear la velocidad del juego de los FPS"; el autor: "efectos de
+      // clima relentizan juego"): el cuadro se recortaba a 0,033 s, asi que por debajo de 30 FPS el juego entero iba en
+      // camara lenta —con lluvia o tormenta, que es lo que mas cuesta dibujar, se notaba—. Ahora el tope es 0,1 s (un
+      // tiron de 10 FPS) y el mundo avanza en PASOS de a lo sumo 1/30 (abajo, `update`): la fisica ve los mismos pasos
+      // de siempre y el tiempo de juego es el de verdad
+      const raw = Math.max(0, Math.min(DT_TOPE, (now - last) / 1000)); last = now;
       // EL PELIGRO DEL ROCE, arriba en la pila y titilando mientras dure (8/10, el autor: "PELIGRO deberia
       // mostrarse en el cuadro de arriba, parpadeando"). Antes era texto suelto sobre los relojes.
       // (8/10: PELIGRO en rojo y debajo, en blanco, BAJA ALTURA)
@@ -12346,6 +12351,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
         const mant = !!tc && !!tc.mantener;
         // (1/12, el autor: "esperá que llegue la Chancha: cambiaría a verde cuando llega, y debería decir ubicate en la posición
         // de carga y quedate quieto hasta llenar combustible, con el relojito"): ya en la cita, el texto pasa a la carga y en verde
+    const DT_TOPE = 0.1, DT_PASO = 1 / 30;   // (7/12: ver `raw` abajo)
         const chS = espera && !(tc && tc.hecho) ? chancha.snapshot() : null, chLlego = !!chS && chS.fase === 'cita';
         const gl = tc && tc.teclas && tc.teclas.length
           // (1/12, el autor: "el tutorial me dice LT o ARRIBA y no es asi, es ambos"): un '+' en `teclas` junta los dos mandos
@@ -12551,7 +12557,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       if (ch.bomba) beep(190, 0.05, 'square', 0.03, 40);               // la bomba de transferencia
       if (ch.sig) chanchaRadio(ch.sig);
       if (ch.sig === 'lleno' && run.dist < objectiveDist) { chIdaLlena = true; if (chLlenaT < 0) chLlenaT = run.t; }   // la de la ida ya cumplio
-      update(dt);
+      { const pasos = Math.max(1, Math.ceil(raw / DT_PASO - 1e-6)); for (let i = 0; i < pasos; i++) update(dt / pasos); }
       // TRABADO A LA CANASTA: despues del vuelo, el avion vuelve a donde esta el embudo. Se puede soltar
       // el control — va colgado, cargando — hasta que un toque de direccion lo suelta (chancha.js).
       const trabadoAhora = chancha.estaTrabado() && S.state === 'play';
