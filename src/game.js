@@ -153,11 +153,15 @@ const centroViento = { x: 0, y: 0 };
 // (23/11, el autor: "quiza hay que inclinarlas mas, y mover el centro hacia donde va el avion; deben tener de centro el
 // avion"): INCLINA multiplica la inclinacion de la pose; CORRE es cuantos px por unidad de tangente se corre el centro
 // de las lineas hacia donde va la trompa (arriba si sube)
-const VIENTO = { INCLINA: 2.2, CORRE: 70 };
+const VIENTO = { INCLINA: 2.2, CORRE: 70, VY_K: 60, VY_TOPE: 0.4 };   // (7/12: VY_K m/s por unidad de tangente, hasta VY_TOPE)
 const vientoY = (x, cx = W / 2) => Math.abs(x - cx) * vientoTan * VIENTO.INCLINA;
 function vientoPaso() {
   const t = performance.now() / 1000, d = vientoT < 0 ? 0 : Math.min(0.05, t - vientoT); vientoT = t;
-  vientoTan += (Math.tan(anguloPose() * Math.PI / 180) - vientoTan) * Math.min(1, d * 8);
+  // (7/12, el autor: "agregarle los palitos de velocidad inclinados detras" — manteniendo arriba): la pose se ASIENTA a 7°
+  // trepando sostenido y las lineas quedaban casi derechas; ahora manda la que mas incline, la pose o la trepada de verdad
+  const tPose = Math.tan(anguloPose() * Math.PI / 180), tVy = Math.max(-VIENTO.VY_TOPE, Math.min(VIENTO.VY_TOPE, (plane.vy || 0) / VIENTO.VY_K));
+  const tQuiere = Math.abs(tVy) > Math.abs(tPose) && Math.sign(tVy) === Math.sign(tPose || tVy) ? tVy : tPose;
+  vientoTan += (tQuiere - vientoTan) * Math.min(1, d * 8);
 }
 import { drawBullet } from './render/ammo.js';
 import * as hud from './render/hud.js';
