@@ -963,19 +963,21 @@ export function drawSea(alHorizonte) {
     // CON GEOGRAFIA cada pasada recorre SU suelo banda por banda: las matas donde hay tierra, los
     // puntos del oleaje donde hay agua. Se saltean enteras si en pantalla no hay nada de lo suyo.
     if (nTierra || nCosta || nPlaya) drawLand(false, true);
+    silHay = false;
     if (nMar || nCosta || nPlaya) drawSeaDots(landVisible, false, true);
-    if (alHorizonte) alHorizonte();
+    if (alHorizonte) trasElAgua(alHorizonte);
     olasGigantes(dv);
     lomadas();
     return;
   }
+  silHay = false;
   if (landMode) drawLand();
   else if (coastMode) {
     drawLand(true);                    // matas SECAS, solo del lado de tierra (limite por fila)
     drawSeaDots(landVisible, true);    // oleaje solo del lado del agua (limite por fila)
-    drawFleet();                       // la flota de desembarco en el horizonte
+    trasElAgua(drawFleet);             // la flota de desembarco en el horizonte
   } else drawSeaDots(landVisible);
-  if (alHorizonte) alHorizonte();
+  if (alHorizonte) trasElAgua(alHorizonte);
   olasGigantes(run.dist);
   lomadas();
 }
@@ -1650,6 +1652,71 @@ function marLejano(dv, farZ, clima, landVisible, coastMode, geoOn) {
   ctx.globalAlpha = 1;
 }
 
+// EL CUERPO DEL AGUA QUE TAPA EL HORIZONTE (7/12, el autor: "las montañas de LEJOS aparecen como si estuvieran por ENCIMA
+// de las olas, hay un problema de profundidad"): el mar son puntos con transparencia y el relleno de abajo (profundidad)
+// llega solo hasta el horizonte. Volando bajo, la marejada y las olas cercanas suben MAS ALTO QUE TUS OJOS y en pantalla
+// pasan por encima del horizonte — y ahi no habia nada opaco: las sierras (dibujadas antes) se veian a traves del agua y el
+// buque del horizonte (dibujado despues) quedaba encima. Esto mide, por columna, lo mas alto que sube el agua cercana y lo
+// rellena opaco con el color del agua de esa distancia; los puntos se pintan encima como siempre. `silY` queda para recortar
+// lo que se dibuja en el horizonte despues (alHorizonte, la flota). Arriba de SIL.TECHO_M sobre la ola mas alta, no corre.
+const SIL = { PASO_PX: 2, FILA: 0.035, TECHO_M: 6, DESDE_Z: 3 };
+const silY = new Float32Array(W + 1), silZ = new Float32Array(W + 1);
+let silZMin = Infinity;
+let silHay = false;
+function siluetaAgua(dv, olas, clima, landVisible, geoOn) {
+  silHay = false;
+  let hOlaMax = 0;
+  for (const o of olas) if (o.h > hOlaMax) hOlaMax = o.h;
+  const techo = SIL.TECHO_M + hOlaMax;
+  if (cam.y >= techo) return;
+  const zMax = (techo - cam.y) * F * 2;   // mas alla, lo que asoma es menos de medio pixel
+  silY.fill(HOR + 1); silZMin = Infinity;
+  for (let camZ = SIL.DESDE_Z; camZ < zMax; camZ += Math.max(0.5, camZ * SIL.FILA)) {
+    const wz = dv + camZ;
+    if (landVisible && wz < cfg.coast + PORT_AMP + PORT_FOAM) continue;
+    let xL = -Infinity, xR = Infinity;
+    if (geoOn) {
+      const suelo = sueloEn(wz);
+      if (suelo === 'land' || playaCerca(wz)) continue;
+      if (suelo === 'coast') { const S0 = orillaS(wz); if (ladoEn(wz) > 0) xL = S0 + 1; else xR = -S0 - 1; }
+    }
+    const k = F / camZ, cx = cam.x - bendW(camZ), paso = SIL.PASO_PX / k, half = (W / 2 + 4) / k;
+    const filaMar = seaHFila(wz, run.t);
+    for (let wx = Math.max(xL, cx - half); wx < Math.min(xR, cx + half); wx += paso) {
+      let h = seaHConFila(filaMar, wx, wz, run.t, clima);
+      for (let i = 0; i < olas.length; i++) { const o = olas[i]; h += olaBump(o, wx - o.x, dv + o.z - wz); }
+      if (h <= cam.y) continue;
+      const sp = proj(wx, h, camZ);
+      if (sp.y >= HOR) continue;
+      const c0 = Math.max(0, Math.floor(sp.x - SIL.PASO_PX / 2)), c1 = Math.min(W, Math.ceil(sp.x + SIL.PASO_PX / 2));
+      for (let c = c0; c <= c1; c++) if (sp.y < silY[c]) { silY[c] = sp.y; silZ[c] = camZ; silHay = true; if (camZ < silZMin) silZMin = camZ; }
+    }
+  }
+  if (!silHay) return;
+  for (let c = 0; c <= W; c++) {
+    if (silY[c] >= HOR + 1) continue;
+    const f = Math.min(1, cam.y * F / silZ[c] / (H - HOR));
+    px(c, silY[c], 1, HOR + 2 - silY[c], aguaCol(Math.max(0.36, f)));
+  }
+}
+/** Lo que se dibuja EN EL HORIZONTE despues del mar (el buque de la aproximacion, la flota) va recortado por el agua que
+ *  sube por encima: una ola cercana mas alta que tus ojos lo tapa (siluetaAgua). */
+function trasElAgua(dibujar) {
+  if (!silHay) { dibujar(); return; }
+  ctx.save(); ctx.beginPath(); ctx.moveTo(-200, -400); ctx.lineTo(-200, silY[0]);
+  for (let c = 0; c <= W; c++) ctx.lineTo(c, silY[c]);
+  ctx.lineTo(W + 200, silY[W]); ctx.lineTo(W + 200, -400); ctx.closePath(); ctx.clip();
+  dibujar(); ctx.restore();
+}
+/** LO QUE ESTA DETRAS DE LA OLA (7/12): un buque, un avion o un bicho a la profundidad `z` se dibuja recortado por el agua
+ *  MAS CERCANA que sube por encima del horizonte (siluetaAgua) — solo en las columnas donde esa agua esta delante. */
+export function tapaAgua(z, dibujar) {
+  if (!silHay || !(z > silZMin)) { dibujar(); return; }
+  ctx.save(); ctx.beginPath(); ctx.moveTo(-200, -400);
+  for (let c = 0; c <= W; c++) { const y = silY[c] < HOR + 1 && silZ[c] < z ? silY[c] : H + 60; if (c === 0) ctx.lineTo(-200, y); ctx.lineTo(c, y); }
+  ctx.lineTo(W + 200, H + 60); ctx.lineTo(W + 200, -400); ctx.closePath(); ctx.clip();
+  dibujar(); ctx.restore();
+}
 function drawSeaDots(landVisible, coastMode, geoOn) {
   const SPX = 0.93, SPZ = 1.0, farZ = SEA_FAR_Z;  // densidad x4, y ademas /U al subir la resolucion
   const dv = run.dist + momentum.drift();
@@ -1682,6 +1749,7 @@ function drawSeaDots(landVisible, coastMode, geoOn) {
   const desdeAlto = pasoFila < 0.0019;   // …y entonces cada punto se corre en z dentro de su fila: sin renglones
   // EL RELLENO DE LEJOS va primero: los puntos de cerca se pintan encima (21/11, ver marLejano)
   marLejano(dv, farZ, clima, landVisible, coastMode, geoOn);
+  siluetaAgua(dv, olas, clima, landVisible, geoOn);
   // (28/11, PLAN_OPTIMIZACION P4) EL MISMO DIBUJO, MAS BARATO: en este bucle no se pinta otra cosa que los puntos,
   // asi que el color y la opacidad se fijan solo cuando CAMBIAN (fijar `fillStyle` interpreta el color cada vez,
   // aunque sea el mismo). Mismos rectangulos que `pxFino`, mismos pixeles.
@@ -1764,7 +1832,7 @@ function drawSeaDots(landVisible, coastMode, geoOn) {
       const s = proj(wx, h, desdeAlto ? camZ + (hash2(Math.round(wx * 4), Math.round(wzFila * 4) + 7) - 0.5) * pasoZ : camZ);
       // (23/11, el autor: "las olas grandes a veces se ven cortadas por el horizonte"): el agua lisa no pasa del
       // horizonte, pero la OLA que se levanta por encima de tus ojos si — antes se cortaba toda en HOR - 2
-      if (s.x < -4 || s.x > W + 4 || (s.y < HOR - 2 && hOla < 0.4) || s.y < -4) continue;
+      if (s.x < -4 || s.x > W + 4 || (s.y < HOR - 2 && hOla < 0.4 && !(silHay && h > cam.y)) || s.y < -4) continue;
       let hn = (h + 1.4) / 4.8;                              // altura normalizada ~0..1
       hn = hn < 0 ? 0 : hn > 1 ? 1 : hn;
       // bandas de luz que viajan por la superficie (movimiento visible aun en la distancia)

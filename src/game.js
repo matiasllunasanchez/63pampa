@@ -10188,7 +10188,8 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
         navT = run.t; navF += (prender - navF) * Math.min(1, d * 2.5); }
       run.lucesK = lucesK * navF;   // (las luces de MI avion las lee render/plane.js, las de la formacion render/squad.js)
       setLucesCaza(lucesK);
-      for (const o of all) if (o.z > 3) { world.drawObstacle(o); if (lucesK > 0) lucesEnemigo(o, lucesK); }
+      // (7/12: lo que esta detras de una ola cercana mas alta que tus ojos queda tapado por ella — render/world.js tapaAgua)
+      for (const o of all) if (o.z > 3) world.tapaAgua(o.z, () => { world.drawObstacle(o); if (lucesK > 0) lucesEnemigo(o, lucesK); });
       // LO ALTO (14/11): la capa de nubes vista desde arriba tapa todo lo de abajo; adentro, el blanco
       // (render/nubes_altas.js). Lo que vuela cerca —cazas, misiles, el avion— va encima
       drawNubesAltas();
