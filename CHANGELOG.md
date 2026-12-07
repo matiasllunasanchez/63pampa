@@ -16,6 +16,15 @@ anterior y se sube el número que corresponde:
 - **Y (menor):** contenido o funciones nuevas (modos, aviones, mecánicas, pantallas).
 - **Z (parche):** solo arreglos y ajustes, sin nada nuevo.
 
+## 0.19.0 — 06/12/2026
+
+- **Derribo con escuadrón:** ya no aparece el cartel "X DERRIBADO". Cruza la pantalla el nombre del que toma el mando, grande, con "Próximo piloto toma el mando de la escuadrilla" abajo, como en el cambio de piloto de la campaña. En la placa de arriba a la izquierda el avión del caído explota, con su sonido.
+- **El Sidewinder en la cola lo avisa un compañero** por la radio, con su cara: uno vivo al azar, nunca el que va al mando, una vez por misil. En todos los modos con escuadrón.
+- **Los mensajes del juego van a los carteles de arriba** (los golpes, ESQUIVO, NAFTA, los avisos): ya no flotan en el aire.
+- **Pilotos de los Skyhawk:** el Cordobés, el Chaqueño y el Gallego, con caras nuevas; vuelan los A-4 en los modos sueltos y en las salidas del libro con A-4.
+- **Estancias:** seis casas distintas de forma, con paredes blancas y techos de chapa.
+- **Radio:** las líneas de HALCÓN 2, PERRO 1 y parecidas vuelven a mostrar el nombre y la cara de quien habla.
+
 ## 0.18.0 — 06/12/2026
 
 - **OPCIONES en la pausa**, iguales a las del menú: JUEGO, SONIDO, CONTROL y AMBIENTE, y el tema que suena. Bloque **CONTROL** nuevo: EJE Y, EJE X (izquierda/derecha y el rolido, se guarda), ZONA MUERTA DEL STICK, VIBRACIÓN y TEMBLOR DE PANTALLA.
