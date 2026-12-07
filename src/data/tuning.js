@@ -2745,7 +2745,11 @@ export const AVERIA_FOCO = {
 // tiene uno en el aire), una por asomada, y no la tira el ahuyentado (humo) ni el manso.
 //   ESPERA  s que el ala lleva en pantalla antes de fijar (primero se lo ve, despues apunta)
 //   T       s que tarda un tiro desde el cañon hasta tu profundidad (despues sigue de largo PASA s)
-export const ADEN = { ESPERA: 0.35, AVISO: 0.6, N: 2, GAP: 0.14, T: 0.16, PASA: 0.45, R_X: 1.8, R_Y: 1.4, PTS: 60 };
+// (7/12, el autor: "Hay momentos donde los Disparos del harrier te matan de una, deberia ser disparos qe te dañen un poco
+// como metralleta nomas. Te deberian dañar y te matan si te qedas quieto y no te moves nada.") Cada tiro que pega DAÑA
+// (DMG.death_aden en core/damage.js); en ESCUADRON, sin chapa, mata recien con MATA tiros en VENTANA segundos: quedarse
+// quieto dos rafagas seguidas.
+export const ADEN = { ESPERA: 0.35, AVISO: 0.6, N: 2, GAP: 0.14, T: 0.16, PASA: 0.45, R_X: 1.8, R_Y: 1.4, PTS: 60, MATA: 4, VENTANA: 8 };
 
 // LO ALTO (14/11/2026, el autor: "que el avion pueda subir bastante mas de lo que sube hoy, y que se puedan
 // ver las nubes desde arriba asi, pasando lentamente, pero cuando se va MUUUUY arriba").

@@ -37,6 +37,9 @@ export const DMG = {
   // artilleria de caza a quemarropa, y mas barato que un misil enganchado (45) porque es una
   // rafaga y no una ojiva. Tres impactos y estas en el piso.
   death_caza: 34,
+  // LA RAFAGA DEL HARRIER (7/12): "disparos que te dañen un poco como metralleta nomas". Era fatal (no estaba aca).
+  // Dos tiros por rafaga: quedarse quieto varias pasadas te tira; en ESCUADRON lo cuenta ADEN.MATA (systems/damage.js).
+  death_aden: 12,
   // LA SUELTA: cruzar el buque por debajo de su silueta — "el salto" corto. Se pasaba por encima,
   // rozando antenas y palos (PREGUNTAS_HISTORICAS, "¿SE LE PASABA POR ENCIMA AL BUQUE?"): no es
   // chocar una pared, es llevarse los palos puestos. Como un misil enganchado: dos y listo.

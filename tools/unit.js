@@ -511,6 +511,8 @@ test('averias: chocar MATA en los tres modos (el mar no negocia)', () => {
   }
   assert.equal(isFatal('death_sea'), true);
   assert.equal(isFatal('death_aa'), false, 'que te tiren no es chocar');
+  assert.equal(isFatal('death_aden'), false, '7/12: la rafaga del Harrier daña, no mata de una');
+  assert.ok(DMG.death_aden < DMG.death_gunfire, 'como metralleta: un poco');
 });
 
 test('averias: por integridad el avion AGUANTA y recien cae al vaciarse', () => {

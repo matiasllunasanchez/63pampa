@@ -25,13 +25,14 @@ import { applyHit, effects, tierOf, isFatal, absorber, dmgRoce, recargar, ESCUDO
 import { tickDesgaste } from '../core/desgaste.js';
 import { esDisparo, chanceEsquive } from '../core/esquive.js';
 import { FREE_ROLL_V } from '../core/horizon.js';
+import { ADEN } from '../data/tuning.js';
 import * as rasante from './rasante.js';
 import { vibraBala, vibraDano } from '../core/vibra.js';   // (26/11: el mando)
 
 /** Avion nuevo: chapa sana y escudo lleno. La llama el arranque de corrida Y el relevo del
  *  escuadron — cada avion del escuadron entra entero, que es lo que hace que el escuadron siga
  *  siendo vidas. */
-export function resetDamage() { run.integ = 100; run.escudo = 1; run.escudoT = 0; }
+export function resetDamage() { run.integ = 100; run.escudo = 1; run.escudoT = 0; run.adenGolpes = []; }
 
 /** EL ESCUDO SE LLENA SOLO si pasa `ESCUDO.demora` sin daño. Lo llama el orquestador cada cuadro,
  *  en todos los estados: el escudo no es del pasillo ni de un climax, es del avion. */
@@ -102,7 +103,12 @@ export function takeHit(cause) {
   run.golpeCausa = cause; run.golpeN = (run.golpeN | 0) + 1;
   let r;
   // CHOCAR, o cualquier cosa en ESCUADRON: como siempre, abajo. Lo demas pasa por el ESCUDO.
-  if (isFatal(cause) || !shown()) r = applyHit(run.integ, cause, cfg.dmgMode);
+  // LA RAFAGA DEL HARRIER EN ESCUADRON (7/12): sin chapa no hay "un poco"; te sacude y te tira recien con ADEN.MATA
+  // tiros en ADEN.VENTANA segundos (quedarte quieto rafaga tras rafaga)
+  if (cause === 'death_aden' && !shown()) {
+    run.adenGolpes = (run.adenGolpes || []).filter(t => run.t - t < ADEN.VENTANA); run.adenGolpes.push(run.t);
+    r = run.adenGolpes.length >= ADEN.MATA ? { integ: 0, down: true, dmg: 100 } : { integ: run.integ, down: false, dmg: 0 };
+  } else if (isFatal(cause) || !shown()) r = applyHit(run.integ, cause, cfg.dmgMode);
   else {
     const a = absorber(run.escudo, run.integ, DMG[cause]);
     run.escudo = a.escudo; run.escudoT = ESCUDO.demora;
