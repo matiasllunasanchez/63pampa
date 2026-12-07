@@ -39,6 +39,10 @@ export const RADAR_PROPIO = {
   // eso las ondas salen pero no marcan nada. Solo la primera vez de cada prendida: despues marca de una.
   DETECTA_DESDE: 1.0,  // segundos de prendido hasta que empieza a detectar
   DETECTA_DUR: 1.2,    // lo que tarda en detectar (lo que suena detecting)
+  // EL TOQUE (7/12, el autor: "apretar muchas veces (por ejemplo 5 veces) o mantener 5 segundos debe dar el mismo
+  // resultado"): cada toque deja el radar prendido al menos TOQUE_S segundos, y los toques encima se suman. Cinco
+  // toques = cinco segundos de barrido, igual que sostenerlo. Antes cada toque reiniciaba la deteccion y no llegaba nunca.
+  TOQUE_S: 1.0,
   COLOR: [90, 180, 255],
   // LOS OTROS BUQUES DEL PASILLO (15/10, el autor: "que marque tambien los otros buques, sin texto, solo
   // flechitas azules: son puntos nomas"): la fragata del mastil y la barcaza. Estan cerca —no los tapa el

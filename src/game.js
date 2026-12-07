@@ -361,6 +361,9 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     // con su opacidad en CIELO_FUNDIDO segundos, en vez de aparecer en el cuadro del cambio
     const CIELO_FUNDIDO = 4;
     let nocheSuave = 0, nocheK = 0, nocheUlt = null, nocheReloj = 0;
+    // EL RADAR POR TOQUES (7/12): hasta cuando queda prendido por lo que sumaron los toques, y si la tecla ya se solto
+    let radarHasta = 0, radarSuelto = true;
+    const apagarRadar = () => { if (radarSys.toggle() === 'off') { sfxStop('radarAzul', 0.3); sfxStop('radarDetecta', 0.2); beep(520, 0.06, 'sine', 0.04, -150); } };
     /** La noche de este cuadro, con su opacidad fundida si viene de un cambio suave. */
     function nocheFundida(n) {
       const ahora = performance.now() / 1000, dt = nocheReloj ? Math.min(0.1, ahora - nocheReloj) : 0;
@@ -6669,10 +6672,13 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       // EL RADAR PROPIO [Y] (15/10): prender y apagar el de busqueda. Solo en vuelo y en los aviones que lo llevan
       radarToggle: () => {
         if (S.state !== 'play') return;
-        if (radarP.on) return;   // (se SOSTIENE desde el 23/11: apretar prende y soltar apaga — radarSoltar)
+        radarSuelto = false;
+        // (se SOSTIENE desde el 23/11: apretar prende y soltar apaga — radarSoltar). (7/12) Prendido, otro toque le SUMA
+        // un TOQUE_S: cinco toques valen lo mismo que cinco segundos apretado (data/radar_propio.js)
+        if (radarP.on) { radarHasta = Math.max(radarHasta, run.t) + RADAR_PROPIO.TOQUE_S; return; }
         if (radarP.tiene && !radarP.on && !alcanza('radar')) return;   // USAR CUESTA (16/10)
         const r = radarSys.toggle();
-        if (r === 'on') cobrar('radar');
+        if (r === 'on') { cobrar('radar'); radarHasta = run.t + RADAR_PROPIO.TOQUE_S; }
         // (16/10: prender suena el radar AZUL; sin samples, el bip de siempre. Apagar corta el azul y la
         // deteccion si estaban sonando)
         // (26/11, el autor: "necesitar cada vez menos los mensajes de texto en medio de la pantalla"): RADAR PRENDIDO ya no es
@@ -6683,8 +6689,8 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       },
       // EL RADAR SE SOSTIENE (23/11): soltar la tecla lo apaga (prendido, la misma tecla lo prende: radarToggle)
       radarSoltar: () => {
-        if (!radarP.on) return;
-        if (radarSys.toggle() === 'off') { sfxStop('radarAzul', 0.3); sfxStop('radarDetecta', 0.2); beep(520, 0.06, 'sine', 0.04, -150); }
+        radarSuelto = true;
+        if (radarP.on && run.t >= radarHasta) apagarRadar();   // (antes de cumplir lo de los toques lo apaga el cuadro: pasoRadarToque)
       },
       gearToggle: () => {
         if (S.state !== 'landing') return;
@@ -12552,6 +12558,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
         if (cs) {
           // …Y COLGADO SE MUEVE (CH_VAIVEN, data/tuning.js): no queda clavado como una foto
           const V = CH_VAIVEN, t = run.t;
+      if (radarP.on && radarSuelto && run.t >= radarHasta) apagarRadar();   // (7/12: se cumplio lo que sumaron los toques)
           const sx = Math.sin(t * 1.3) * 0.55 + Math.sin(t * 2.9 + 1.1) * 0.3 + Math.sin(t * 6.1 + 2.3) * 0.15;
           const sy = Math.sin(t * 1.7 + 0.4) * 0.5 + Math.sin(t * 3.7 + 2.0) * 0.32 + Math.sin(t * 7.3) * 0.18;
           const fase = (t % V.TIRON_CADA) / V.TIRON_CADA;            // el tiron de la manguera: un golpe que se apaga
