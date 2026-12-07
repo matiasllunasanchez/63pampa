@@ -17,7 +17,7 @@
 export const W = 480, H = 270;
 export const HOR = 96;   // fila del horizonte, en coordenadas de mundo
 export const F = 135;    // distancia focal de la proyeccion (ver proj())
-export let PZ = 14;      // profundidad a la que vuela el avion
+export let PZ = 16;      // profundidad a la que vuela el avion (= CABINA.PZ_AFUERA, 7/12: 14 → 16)
 // …salvo en PRIMERA PERSONA (core/cabina.js): ahi el avion queda pegado al ojo. Es la unica escritura,
 // la hace game.js una vez por cuadro; todo lo demas lo LEE (live binding del modulo).
 export function setPZ(z) { PZ = z; }

@@ -47,6 +47,7 @@ import { nivel } from '../core/desgaste.js';   // el avion remendado — GUION_3
 import { MOVES } from '../data/moves.js';
 import { POSE_FLUIDA, crearPoseFluida, suavizaPose, steepEfectivo, cobraHoja, filaCobra as filaCobraF, fundido } from './poseFluida.js';
 import { agonia } from '../core/damage.js';
+const CAM_BAJA_POSE = 0.22;   // (7/12) el cabeceo de "bajar un poquito", con la camara abajo a fondo
 
 const MIRA_SIZE = 17;   // lado de la mira en pixeles de mundo (480x270)
 const AIM_PITCH = 5;    // cuanto sube/baja la mira FIJA con el cabeceo (unidades de mundo)
@@ -1108,7 +1109,11 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
   const secoCae = alive && run.fuel <= 0 && (plane.vy || 0) < SECO_CAE.VY && !run.mv;
   // …Y SIN SOSTEN (1/12): la trompa abajo tambien, menos que sin nafta y mas cuanto mas rapido cae (`run.caeSin`, flight.js)
   const sostenCae = alive && !secoCae && (run.caeSin || 0) > 0;
-  const pitchIn = secoCae ? Math.min(plane.pitch, SECO_CAE.PITCH) : sostenCae ? Math.min(plane.pitch, -0.2 - 0.35 * run.caeSin) : plane.pitch;
+  // LA CAMARA BAJA, LA TROMPA PAREJA (7/12, el autor: "cuando la camara baja, el frame del avion debe ser el que aparece
+  // cuando bajas UN POQUITO, la trompa mas paralela al suelo"): con la camara corrida abajo (`run.camPan` < 0, sea la
+  // automatica del REGULADOR o el stick derecho) la pose cabecea hasta CAM_BAJA_POSE; 6 = CAM_PAN de systems/vuelo.js
+  const camBaja = run.mv ? 0 : Math.max(0, Math.min(1, -(run.camPan || 0) / 6));
+  const pitchIn = (secoCae ? Math.min(plane.pitch, SECO_CAE.PITCH) : sostenCae ? Math.min(plane.pitch, -0.2 - 0.35 * run.caeSin) : plane.pitch) - CAM_BAJA_POSE * camBaja;
   { const ahora = performance.now() / 1000, dtF = poseFPrev < 0 ? 0 : ahora - poseFPrev; poseFPrev = ahora;
     suavizaPose(poseF, Math.max(-1, Math.min(1, pitchIn)), Math.max(-1, Math.min(1, plane.bank)), dtF, !!run.mv,
       run.mv === 'mortal' ? 0 : run.mvCobra || 0); }

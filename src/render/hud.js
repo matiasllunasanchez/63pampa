@@ -836,16 +836,17 @@ function ptsEn(x, y, w, der) {
   ptsAntes = run.score;
   const mot = puntosArriba.motivos.splice(0).join(' · ');
   if (Math.abs(d) >= PTS_MIN) ptsFlot.push({ n: Math.round(d), t0: ahora, mot, fila: ptsFlot.filter(f => ahora - f.t0 < PTS_DUR * 0.6).length });   // (fila: dos juntos no se pisan)
-  ctx.save(); ctx.textAlign = der ? 'right' : 'center'; ctx.font = 'bold 7px monospace';
+  // (7/12, el autor: "los +120 de los puntajes achicarlos a la mitad de tamaño"): 7 px → 3,5
+  ctx.save(); ctx.textAlign = der ? 'right' : 'center'; ctx.font = 'bold 3.5px monospace';
   const tx = der ? x : x + w / 2;
   for (let i = ptsFlot.length - 1; i >= 0; i--) {
     const f = ptsFlot[i], e = (ahora - f.t0) / PTS_DUR;
     if (e >= 1) { ptsFlot.splice(i, 1); continue; }
     const suma = f.n > 0, k = 1 - (1 - e) * (1 - e);   // (frena al llegar)
-    const yy = (suma ? y + PTS_BAJA - k * PTS_BAJA : y + k * PTS_BAJA) + (f.fila || 0) * 8;
+    const yy = (suma ? y + PTS_BAJA - k * PTS_BAJA : y + k * PTS_BAJA) + (f.fila || 0) * 4.5;
     ctx.globalAlpha = suma ? (e < 0.75 ? 1 : (1 - e) / 0.25) : 1 - e;
     const txt = (suma ? '+' : '-') + Math.abs(f.n).toLocaleString('es-AR') + (f.mot ? ' · ' + f.mot : '');
-    ctx.fillStyle = '#0a0e11'; ctx.fillText(txt, tx + 1, yy + 1);
+    ctx.fillStyle = '#0a0e11'; ctx.fillText(txt, tx + 0.5, yy + 0.5);
     ctx.fillStyle = suma ? '#7fe07a' : P.warn; ctx.fillText(txt, tx, yy);
   }
   ctx.restore();

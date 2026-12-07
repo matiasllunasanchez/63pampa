@@ -18,7 +18,7 @@ import { S } from './state.js';
 export const CABINA = {
   PZ: 1.6,          // a que profundidad queda el avion delante del ojo (m): el morro
   OJO: 0.45,        // cuanto mas alto que el avion va el ojo (el piloto se sienta arriba del eje)
-  PZ_AFUERA: 14,    // el PZ de siempre, la camara de persecucion
+  PZ_AFUERA: 16,    // el PZ de siempre, la camara de persecucion (7/12, el autor: "la camara normal del avion alejarla un poco mas": 14 → 16, el avion ~12 % mas chico)
   CABECEO_PX: 16,   // cuanto corre el mundo (px de 480x270) el cabeceo pleno: el falso horizonte
 };
 
