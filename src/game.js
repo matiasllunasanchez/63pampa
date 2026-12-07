@@ -1570,6 +1570,9 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       if (r === 'nofuel') return;                                    // sin combustible el poder no existe
       if (r === 'nozone' && chancha.meterVal() < 1) { avisoCh('chAv_noLista'); beep(150, 0.09, 'square', 0.05); return; }   // ni siquiera la tenia lista
       if (r === 'ok' && enIslas) islasChanchaT = run.t;
+      // YA VIENE O YA ESTA (7/12, el autor: "la chancha te contesta ya te cargue hoy, no hay mas. Asi no debe ser"): sin
+      // radio — el cartel verde vuelve a salir (EN CAMINO, o RECARGANDO COMBUSTIBLE si ya llego) y la cuenta sigue igual
+      if (r === 'used' && chancha.enCurso()) { hud.chanchaReaviso(); beep(440, 0.05, 'square', 0.035); return; }
       if (r === 'ok') { cobrar('chancha'); avisoCh('chAv_viene', true); beep(520, 0.07, 'square', 0.05, 120); if (conRuta) chanchaDice('ch_viene'); return; }   // (28/11, el autor: el VENGO SECO que pasa atras, quitarlo)
       // las otras dos lineas del ritual (Condor y la Chancha) las dispara el sistema por dt:
       // ver el bloque 'ack'/'come' de chancha.tick — aca solo suena el pedido.
@@ -6071,6 +6074,10 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       rasante.resetRasante();   // la barra del RASANTE es de la corrida: se gana volando bajo
       seawolfSys.reset();
       artilleria.reset();
+      // JUEGO RAPIDO LA TRAE LISTA (7/12, el autor: "que siempre en todas las misiones de ciclo infinito la chancha aparezca
+      // cargada lista para solicitar la primera vez… las misiones a las que me referia son todas las de juego rapido"): la
+      // barra arranca llena en los modos sueltos (ciclo, por la patria, persecucion, vientos, islas); la campaña y el libro no
+      if (!libro && !S.test && !FIJO && (gameMode === 'cycle' || gameMode === 'survival' || gameMode === 'persec')) chancha.llenarBarra();
       placaDefT = -1; sisRadioT = -9;
       reencareTrasChoque = false; cicloSigueTrasRelevo = false;
       limpiarCarteles();

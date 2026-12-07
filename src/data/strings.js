@@ -241,7 +241,7 @@ export const STRINGS = {
     ch_full: 'Servite. Nos vemos abajo.',
     ch_bye: 'Me vuelvo, Halcón. Suerte.',
     ch_early: 'TODAVÍA NO, HALCÓN. AGUANTÁ.',
-    chAv_viene: 'CHANCHA EN CAMINO', chAv_vieneS: 'CHANCHA EN CAMINO {s}s', chAv_noLista: 'CHANCHA NO LISTA', chAv_usada: 'CHANCHA YA USADA', chAv_fueraZona: 'FUERA DE ZONA', chAv_noPuede: 'SIN CHANCHA', chAv_noAlcanza: 'NO ALCANZA',
+    chAv_viene: 'CHANCHA EN CAMINO', chAv_recarga: 'CHANCHA RECARGANDO COMBUSTIBLE', chAv_vieneS: 'CHANCHA EN CAMINO {s}s', chAv_noLista: 'CHANCHA NO LISTA', chAv_usada: 'CHANCHA YA USADA', chAv_fueraZona: 'FUERA DE ZONA', chAv_noPuede: 'SIN CHANCHA', chAv_noAlcanza: 'NO ALCANZA',
     ch_used: 'YA TE CARGUÉ HOY. NO HAY MÁS.',
     // LA CHANCHA CON RUTA (PLAN_NAFTA_ALCANCE N4): viene cuando la llamas, fuera del radar
     ch_radar: 'LA CHANCHA NO ENTRA AL RADAR',
@@ -1644,7 +1644,7 @@ export const STRINGS = {
     ch_full: 'Help yourself. See you down there.',
     ch_bye: 'Heading home, Halcón. Good luck.',
     ch_early: 'NOT YET, HALCÓN. HANG ON.',
-    chAv_viene: 'TANKER INBOUND', chAv_vieneS: 'TANKER INBOUND {s}s', chAv_noLista: 'TANKER NOT READY', chAv_usada: 'TANKER USED', chAv_fueraZona: 'OUT OF ZONE', chAv_noPuede: 'NO TANKER', chAv_noAlcanza: 'NOT ENOUGH',
+    chAv_viene: 'TANKER INBOUND', chAv_recarga: 'TANKER REFUELING', chAv_vieneS: 'TANKER INBOUND {s}s', chAv_noLista: 'TANKER NOT READY', chAv_usada: 'TANKER USED', chAv_fueraZona: 'OUT OF ZONE', chAv_noPuede: 'NO TANKER', chAv_noAlcanza: 'NOT ENOUGH',
     ch_used: 'I FILLED YOU ONCE TODAY. THAT IS ALL.',
     ch_radar: 'THE TANKER DOES NOT ENTER RADAR COVER',
     ch_lista: 'READY',

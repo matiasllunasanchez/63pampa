@@ -2906,6 +2906,9 @@ export function avisoCaja(id, txt, col = P.warn, dur = AVISO_T, base) {
 }
 // LA PILA DE SALUD (19/11, el autor: "que salgan de ultima 2, una arriba de la otra"): un golpe nuevo con el
 // anterior todavia arriba lo EMPUJA un piso (queda en `id~1`, encima) y el nuevo sale de atras de la caja.
+let chRecarga = false;
+/** La Chancha llamada OTRA VEZ estando en curso: el cartel verde sale de nuevo (EN CAMINO o RECARGANDO), sin radio. */
+export function chanchaReaviso() { delete avisos['nafta~ch']; const c = chSnap(); chRecarga = !!c && c.fase !== 'eta'; }
 // El tercero pisa al de arriba: se ven siempre los dos ultimos.
 function avisoApilado(id, txt, col = P.warn, dur = AVISO_T) {
   const a = avisos[id];
@@ -4685,7 +4688,8 @@ export function drawHUD(h) {
   // (29/11, el autor: "cuando la llamas tarda y no se sabe cuanto"): el cartel lleva los SEGUNDOS que faltan; la que
   // espera (`espera`, aparece cuando trepas) no tiene reloj y queda sin numero
   { const c = chSnap(), viene = !!c && c.fase === 'eta';
-    avisoSostenido('nafta~ch', viene, T('chAv_viene'), CH_AVISO_VERDE, 'nafta', true); }   // (4/12, el autor: "el contador de CHANCHA EN CAMINO debe estar solo en el indicador de la chancha, no en el texto verde")
+    if (!c || c.fase !== 'cita') chRecarga = false;
+    avisoSostenido('nafta~ch', viene || chRecarga, T(viene ? 'chAv_viene' : 'chAv_recarga'), CH_AVISO_VERDE, 'nafta', true); }   // (4/12, el autor: "el contador de CHANCHA EN CAMINO debe estar solo en el indicador de la chancha, no en el texto verde")
   // LAS ISLAS (19/11, el autor: "donde esta mi indicador de chancha para poder llamarla?"): ahi no hay barra
   // que llenar —se pide cada tanto, gratis—, asi que el reloj mide la ESPERA: `h.chIslas` (0..1, 1 = se puede)
   const ch = chSnap(), cv = h.chIslas != null ? h.chIslas : chMeter(), gastada = h.chIslas != null ? false : chGastada();
