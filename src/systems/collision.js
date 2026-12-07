@@ -22,7 +22,7 @@ import { BL } from '../data/blanco.js';
 import { BOMBA_G, BOMBA_PLANEO, BOMBA_REL_MAX, SPAWN_Z, TQ_ONDA_X, TQ_ONDA_Z } from '../data/tuning.js';
 import { golpeTanque } from '../core/nafta.js';
 import { proj, popup, explodeAt, bloodBurst, columnaBomba, morir, stepDestruccion, estallido, piqueMunicion, espumaRompe } from '../core/fx.js';
-import { ESTALLIDO } from '../data/tuning.js';
+import { ESTALLIDO, OLA_CRESTA } from '../data/tuning.js';
 import { bombaInfo } from '../data/bombas.js';
 import { CHUNK_LIFE, ONDA_T } from '../data/despiece.js';
 import { sfxOne, sfxEn, beep, boom, duck } from '../systems/audio.js';
@@ -41,7 +41,7 @@ import { cartel } from '../core/cartel.js';
 // sigue dando los mismos numeros — la ola no recalibra nada, solo adelanta donde esta el agua.
 import { scrapeLimit } from '../core/physics.js';
 // y la ALTURA se evalua contra el mismo bulto que dibuja el mar: una sola fuente de verdad
-import { olaBump } from '../core/sea.js';
+import { olaBump, seaH as seaBase, climaDe } from '../core/sea.js';
 import { hitbox, planeBox, hullReach, HULL_Y, SOLDIER, isSoftStruct, globoToca, partes } from '../core/hitbox.js';
 import { mvTight } from '../data/moves.js';
 // EL SIDEWINDER (30/9/2026): la cuenta de su vuelo, pura, y la voz de Puma que avisa cuando quebrar
@@ -318,13 +318,17 @@ export function collisionSystem(dt) {
           if (plane.y < hAqui + 1.2) return { death: 'death_sea' };
           continue;
         }
-        if (hAqui > 0.25 && (rasante.active() || run.aguante === 1)) {
+        // (7/12, el autor: "Las olas no me estan matando, deberian"): el estado de AGUANTE ya no las atraviesa — solo el PODER
+        if (hAqui > 0.25 && rasante.active()) {
           if (plane.y < hAqui + 1.2) { run.shake = Math.min(7, run.shake + 1.2); if (!sfxOne('waterNear')) boom(0.06); }
           continue;
         }
         if (hAqui > 0.25) {
-          if (plane.y < hAqui * OLA_FACE_KILL) return { death: 'death_sea' };
-          if (plane.y < hAqui + 1.2) {
+          // (7/12) MATA EL CUERPO QUE SE VE: el mar de fondo ahi + el bulto (antes solo la cara, el 55 % de abajo: a 2,4 m una
+          // marejada de 3 se cruzaba con un roce). Lo que roza es la ESPUMA de arriba (OLA_CRESTA, la de render/oclusion.js)
+          const base = seaBase(plane.x, run.dist + PZ, run.t, climaDe(cfg)), espuma = (OLA_CRESTA.GROSOR + OLA_CRESTA.GROSOR_H * o.h) * 1.35;
+          if (plane.y < base + hAqui) return { death: 'death_sea' };
+          if (plane.y < base + hAqui + espuma) {
             // CRESTA: cepillarla cuesta margen de roce — el sistema que ya existe (core/physics),
             // no uno nuevo. Si el margen ya estaba gastado, esta te cobra la cuenta.
             // Con chapa, lo que cobra es ESCUDO (y lo que falte, chapa), como el roce del vuelo.

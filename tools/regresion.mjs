@@ -621,7 +621,7 @@ test('escolta (A-4C, r5): el Exocet pega en el casco, despues la pasada con 3 bo
   assert.notEqual(hasta(() => estado() === 'play', 600), -1, 'r5 con el A-4C no arranco');
   const d0 = JSON.parse(w.__escoltaDbg());
   const esc = () => JSON.parse(w.__escoltaDbg());
-  w.__escSin(1);
+  w.__escSin(1); w.__trailerInmortal = true;   // (7/12: las olas ya matan y el piloto de la prueba va clavado a 6 m)
   try {
     w.__dist(Math.round(d0.obj * 0.62) - 200);
     assert.notEqual(hasta(() => { w.__alt(6); return esc().tramo === 'escolta'; }, 3000), -1, 'no empezo la escolta');
@@ -668,7 +668,7 @@ test('escolta (A-4C, r5): sin soltar y rozando el buque, el cruce va al escape y
   assert.notEqual(hasta(() => estado() === 'play', 600), -1, 'r5 con el A-4C no arranco');
   const esc = () => JSON.parse(w.__escoltaDbg());
   const d0 = esc();
-  w.__escSin(1);
+  w.__escSin(1); w.__trailerInmortal = true;   // (7/12: las olas ya matan y el piloto de la prueba va clavado a 6 m)
   try {
     w.__dist(Math.round(d0.obj * 0.62) - 200);
     assert.notEqual(hasta(() => { w.__alt(6); return esc().tramo === 'escolta'; }, 3000), -1, 'no empezo la escolta');
