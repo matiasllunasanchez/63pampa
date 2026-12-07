@@ -7011,10 +7011,16 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     const EYEC_ARMA_S = 3;
     let eyecArmT = 0, eyecPadYa = false;
     function islasSeco() {
-      cartelSostenido('islasSeco', true, T('islasSinNafta'), P.warn, { alerta: true }, T('islasEyectate'));
+      cartelSostenido('islasSeco', true, T('islasEyectate'), P.warn, { alerta: true, glifos: glifosEyecta() }, T('islasSinNafta'));
       if (!((inp.rollL && inp.rollR) || flags.padEyect || eyecPadYa)) return false;
       eyecPadYa = false;
       cartelSostenido('islasSeco', false);
+    // LOS MANDOS DE LA EYECCION DIBUJADOS (7/12, el autor: "indicadores claros segun teclado o mouse con los respectivos
+    // botones dibujados tal como esta en todos lados"): con mando la cruceta ◄ dos veces o LB + RB; con la mano en el mouse
+    // Q + E, con la mano en las flechas ← + → (core/input.js: KEYMAP_LIBRE / ARROW_STICK)
+    const glifosEyecta = () => padActivo()
+      ? [{ k: 'cruceta', dir: 'l' }, { k: 'txt', t: 'x2' }, { k: 'sep' }, ...glifosDe('LB + RB', true)]
+      : glifosDe(cfg.aim ? 'Q + E' : '← + →', false);
       eyectar(islas.sobreTierra());
       return true;
     }
@@ -7047,7 +7053,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
      *  tocar el agua o el suelo — RECIEN AHI es un choque, con sus reglas (onDeath: el relevo o el final). La mision que no
      *  deja caer el avion (`sinMuerte`) se cobra al tocar, como antes. Devuelve true si la corrida se corto este cuadro. */
     function secoCayendo() {
-      cartelSostenido('islasSeco', true, T('islasSinNafta'), P.warn, { alerta: true }, T('islasEyectate'));
+      cartelSostenido('islasSeco', true, T('islasEyectate'), P.warn, { alerta: true, glifos: glifosEyecta() }, T('islasSinNafta'));
       const wz = run.dist + PZ, tierra = esTierraEn(plane.x, wz);
       if ((inp.rollL && inp.rollR) || flags.padEyect || eyecPadYa) {
         eyecPadYa = false; cartelSostenido('islasSeco', false); eyectar(tierra, true); return true;
@@ -9475,7 +9481,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
         if (eyecPadYa) { eyecPadYa = false; eyectaT = 0; cartelSostenido('islasEyecta', false); eyectar(islas.sobreTierra(), true); return; }
         const pide = (inp.rollL && inp.rollR) || flags.padEyect;
         eyectaT = pide ? eyectaT + dt : 0;
-        cartelSostenido('islasEyecta', pide, T('islasEyectando'), P.warn, { alerta: true }, T('islasEyectate'));
+        cartelSostenido('islasEyecta', pide, T('islasEyectando'), P.warn, { alerta: true, glifos: glifosEyecta() });
         if (eyectaT >= EYECCION_T) { eyectaT = 0; cartelSostenido('islasEyecta', false); eyectar(islas.sobreTierra(), true); return; }
       }
       // LLEGASTE A CASA (PLAN_MISION_CINCO_FASES §11): la VUELTA se termino. En una mision sin

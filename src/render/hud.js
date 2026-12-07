@@ -3138,12 +3138,15 @@ function eyeccionPreparada(x, y) {
   ctx.strokeRect(x - 0.5, y - 0.5, PILOTO.lado + 1, PILOTO.alto + 1);
   ctx.font = F_ROT;
   const t1 = T('islasEyecArma'), t2 = T('islasEyecArmaSub');
-  const w = Math.max(ctx.measureText(t1).width, ctx.measureText(t2).width) + 6, bx = x + PILOTO.lado + 2, by = y + 4;
+  // (7/12: la cruceta ◄ DIBUJADA delante del "de nuevo", como en los demas carteles — render/glifos.js)
+  const gl = [{ k: 'cruceta', dir: 'l' }], wG = glifos.medir(gl, 6) + 2;
+  const w = Math.max(ctx.measureText(t1).width, wG + ctx.measureText(t2).width) + 6, bx = x + PILOTO.lado + 2, by = y + 4;
   ctx.fillStyle = 'rgba(20,4,2,0.88)'; ctx.fillRect(bx, by, w, 17);
   ctx.fillStyle = on ? '#ff3a24' : '#c42a18'; ctx.fillRect(bx, by, 1, 17);
   ctx.textAlign = 'left';
   ctx.fillStyle = '#ff5a40'; ctx.fillText(t1, bx + 4, by + 6);
-  ctx.fillStyle = P.foam; ctx.fillText(t2, bx + 4, by + 12);
+  glifos.dibujar(gl, bx + 4, by + 7, 6, performance.now() / 1000);
+  ctx.font = F_ROT; ctx.textAlign = 'left'; ctx.fillStyle = P.foam; ctx.fillText(t2, bx + 4 + wG, by + 12);
   ctx.fillStyle = '#ff3a24'; ctx.fillRect(bx + 4, by + 14.5, (w - 8) * u, 1);
   ctx.restore();
 }
