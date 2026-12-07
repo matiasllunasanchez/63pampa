@@ -190,7 +190,7 @@ export const STRINGS = {
     golpe_gunfire: 'FUEGO ANTIAÉREO', golpe_aa: 'ANTIAÉREA', golpe_caza: 'SEA HARRIER', golpe_aden: 'CAÑÓN ADEN',
     golpe_mast: 'MÁSTIL', golpe_palos: 'MÁSTILES', golpe_popa: 'BUQUE', golpe_balloon: 'GLOBO', golpe_ballena: 'BALLENA', golpe_delfin: 'DELFÍN', golpe_tonina: 'TONINA', golpe_albatros: 'ALBATROS', golpe_jet: 'AVIÓN',
     golpe_helo: 'HELICÓPTERO', golpe_tree: 'ÁRBOL', golpe_wire: 'CABLES', golpe_cliff: 'ACANTILADO', golpe_pared: 'LADERA',
-    scrape: '¡PELIGRO!', scrapeSub: 'BAJA ALTURA',
+    scrape: '¡PELIGRO!', scrapeSub: 'BAJA ALTURA', altBaja: 'ALTURA BAJA',
     // dodgeMissile: sin uso desde el 12/9 — el misil que pasa de largo ya no pone cartel.
     pickFuel: '+COMB', dodgeMissile: 'ESQUIVADO',
     takeoffTitle: 'DESPEGUE · PUERTO ARGENTINO · BASE AÉREA MILITAR MALVINAS', takeoffWord: 'DESPEGUE', rotFecha: 'FECHA', rotHora: 'HORA ', rotLugar: 'LUGAR',
@@ -1603,7 +1603,7 @@ export const STRINGS = {
     golpe_gunfire: 'FLAK', golpe_aa: 'ANTI-AIRCRAFT', golpe_caza: 'SEA HARRIER', golpe_aden: 'ADEN CANNON',
     golpe_mast: 'MAST', golpe_palos: 'MASTS', golpe_popa: 'SHIP', golpe_balloon: 'BALLOON', golpe_ballena: 'WHALE', golpe_delfin: 'DOLPHIN', golpe_tonina: 'COMMERSON\'S DOLPHIN', golpe_albatros: 'ALBATROSS', golpe_jet: 'AIRCRAFT',
     golpe_helo: 'HELICOPTER', golpe_tree: 'TREE', golpe_wire: 'WIRES', golpe_cliff: 'CLIFF', golpe_pared: 'SLOPE',
-    scrape: 'DANGER!', scrapeSub: 'TOO LOW',
+    scrape: 'DANGER!', scrapeSub: 'TOO LOW', altBaja: 'LOW ALTITUDE',
     pickFuel: '+FUEL', dodgeMissile: 'DODGED',
     takeoffTitle: 'TAKEOFF · PUERTO ARGENTINO · MALVINAS MILITARY AIR BASE', takeoffWord: 'TAKEOFF', rotFecha: 'DATE ', rotHora: 'TIME ', rotLugar: 'PLACE',
     takeoffHeading: 'heading for San Carlos Strait',

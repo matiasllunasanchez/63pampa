@@ -271,6 +271,8 @@ const TIP_X = ALA_PX;   // ALA_PX vive en data/tuning: el rocio de vuelo.js usa 
 // recorrido — sube con el largo para que el hilo no salga punteado.
 const TIP_CAIDA = 87;
 const TIP_N = 86;
+// a cuantos m/s de trepada (o picada) el hilo ya sale derecho para abajo (o para arriba) — 7/12
+const TIP_VY = 10;
 // QUITAR — lo lee la sonda __tipdbg: sin esto, "la estela sale en la pirueta y no en el turbo"
 // solo se puede afirmar entrecerrando los ojos sobre una captura.
 export const TIP_DBG = { f: 0, n: 0, lx: 0, ly: 0, rx: 0, ry: 0, vio: '', fz: 0 };
@@ -425,7 +427,12 @@ function tipTrail(lx, ly, rx, ry, f) {
       const fx2 = W / 2 + rx0 * hc - ry0 * hs, fy2 = H / 2 + rx0 * hs + ry0 * hc;
       const ex = fx2 - W / 2, ey = fy2 - HOR;
       const d = Math.max(1, Math.hypot(ex, ey));
-      const ux = (ex / d) * hc + (ey / d) * hs, uy = -(ex / d) * hs + (ey / d) * hc;
+      let ux = (ex / d) * hc + (ey / d) * hs, uy = -(ex / d) * hs + (ey / d) * hc;
+      // (7/12, el autor: "Si voy para arriba con el turbo los hilos de las alas vienen desde arriba… tienen que ir desde
+      // las alas hacia ABAJO; y lo mismo al bajar"): al trepar la camara deja el punto de fuga DEBAJO del avion y el hilo
+      // subia. El hilo es por donde pasaste: trepando queda abajo, picando queda arriba (TIP_VY m/s = del todo vertical)
+      const kv = Math.max(-1, Math.min(1, (plane.vy || 0) / TIP_VY));
+      if (kv) { uy = uy * (1 - Math.abs(kv)) + kv; ux *= 1 - Math.abs(kv); const m = Math.max(1e-6, Math.hypot(ux, uy)); ux /= m; uy /= m; }
       return [ux * viejo * TIP_CAIDA, uy * viejo * TIP_CAIDA];
     };
     const [flx, fly] = fuga(p.lx, p.ly), [frx, fry] = fuga(p.rx, p.ry);

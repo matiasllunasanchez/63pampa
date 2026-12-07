@@ -21,7 +21,7 @@ const GLIFO_CUENTA = '4px monospace';   // (sin uso desde el 30/11: la cuenta va
 // y verde… y mas grandes"): un renglon propio, centrado; lo hecho y la barra en blanco, el total en verde; cumplida, verde
 const CUENTA_PX = 8, CUENTA_H = 10, CUENTA_VERDE = '#8fd16a';
 import { cartelesAhora } from '../core/cartel.js';
-import { plane, cfg } from '../core/state.js';
+import { plane, cfg, S } from '../core/state.js';
 import { cargaDe } from '../data/cargas.js';
 import { AROS, ARO_DORADO } from '../data/vientos.js';
 import { aroIcono } from './world.js';
@@ -2899,6 +2899,8 @@ function carasDe(nombre, delAvion) {
 const AVISO_T = 1.8, AVISO_SUBE = 0.18;
 const SEC_FIJA_COL = '#5ab4ff';   // la flechita del secundario cuando esta FIJO
 export const CH_AVISO_VERDE = '#5fd35f';
+// LA ALTURA BAJA (7/12): hasta ROJO m el altimetro entero en rojo fijo; hasta TITILA m, rojo titilando (LATE rad/s)
+const ALT_BAJA = { ROJO: 1, TITILA: 5, LATE: 9 };
 const avisos = {};          // id de caja → { txt, col, t (s de vida), hasta (s; Infinity = sostenido), on }
 const avisoReloj = () => performance.now() / 1000;
 /** Un cartel de un golpe sobre la caja `id` (zonaHud). Pisa al anterior de esa caja. */
@@ -2937,7 +2939,7 @@ function causaCorta(c) {
 function drawAvisosCaja() {
   // los que mira el tablero solo: el CAÑON trabado, el ROCE del agua (el mismo ¡PELIGRO! BAJA ALTURA de arriba)
   avisoSostenido('canon', !!run.overheat && !run.sinCanon, T('bar_overheat'));
-  avisoSostenido('alt', run.scrapeVib > 0.6, T('scrapeSub'));
+  avisoSostenido('alt', run.scrapeVib > 0.6 || (S.state === 'play' && Math.round(plane.y) <= ALT_BAJA.TITILA), T('altBaja'));   // (7/12: ALTURA BAJA)
   avisoSostenido('gas', !!run.gasSeco, T('gas_seco'));   // (27/11: pedis gas con el tanque vacio)
   // EL RADAR PROPIO (26/11, el autor: "el efecto de radar prendido ponerlo desde abajo en el cuadrado de radar, que salga
   // desde atras como nafta y chancha, y se mantenga; el fallo del radar representarlo tambien en el indicador"): prendido,
@@ -3328,11 +3330,16 @@ export function anchoSquad() {
 // FUERA DE LA CABINA, UNA GOTITA ADENTRO DE LA NAFTA (21/11, el autor: "achicarlo mas… ponerlo dentro del contador
 // de combustible arriba a la derecha como un circulo con gotita gris que pasa a verde cuando se puede pedir")
 // (4/12, el autor: "corre el indicador de chancha a la izquierda y a la derecha pone los tanques"): arriba a la IZQUIERDA
-const CH_NAFTA = { x: X_NAFTA + 5, y: CUADROS_Y + 5, r: 3.5 };
+const CH_NAFTA = { x: X_NAFTA + 5, y: CUADROS_Y + 5, r: 3.1 };   // (7/12: 3,5 → 3,1, "achicarlo un poco mas")
 // …y mientras CUENTA LA LLEGADA (29/11), un poco mas grande para que entren dos cifras: el mismo centro de la esquina
 // (1/12, el autor: "es muy grande: los numeros mas chicos como el texto de KM y el circulo un poco mas chico, para no tapar el
 // indicador con las barritas"): aro de 4 (era 4,75) y la cifra en la letra del km de la brujula, mas chica
-const CH_NAFTA_CUENTA = { x: CH_NAFTA.x + 0.5, y: CH_NAFTA.y + 0.5, r: 4 };
+// (7/12, el autor: "El circulo de la chancha cuando tiene numeros es mas grande que el que no tiene, mantener el mismo
+// diametro siempre"): el MISMO aro; lo que se achica es la cifra
+const CH_NAFTA_CUENTA = CH_NAFTA;
+// LISTA PARA LLAMAR (7/12, el autor: "si la gota esta lista para llamar tiene que estar en verde parpadeante de a poco como
+// luz de nafta en ese verde brillante"): toda la gota late suave entre BAJO y 1, a HZ ciclos por segundo
+const CH_LISTA = { COL: '#6dff6d', HZ: 0.8, BAJO: 0.25 };
 /** La gotita de nafta (punta arriba, panza abajo) centrada en (cx, cy), a escala `e`. */
 function gotaEn(cx, cy, col, e = 1) {
   ctx.save(); ctx.translate(cx, cy); ctx.scale(e, e);
@@ -3352,15 +3359,18 @@ function chanchaGota(f, col, lista, num) {
   ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
   ctx.globalAlpha = lista ? 0.65 + 0.35 * Math.sin(run.t * 6) : 1;
   ctx.lineWidth = 1;
+  const la = lista ? CH_LISTA.BAJO + (1 - CH_LISTA.BAJO) * (0.5 + 0.5 * Math.sin(run.t * Math.PI * 2 * CH_LISTA.HZ)) : 1;
+  if (lista) col = CH_LISTA.COL;
   ctx.beginPath(); ctx.arc(cx, cy, R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0, Math.min(1, f))); ctx.stroke();
   // LOS SEGUNDOS QUE FALTAN (29/11), adentro del aro, en lugar de la gotita
   if (num != null) {
-    ctx.globalAlpha = 1; ctx.font = uiFont(NUMEROS.fam, 3.8, ''); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.globalAlpha = 1; ctx.font = uiFont(NUMEROS.fam, num >= 10 ? 3 : 3.4, ''); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillStyle = col; ctx.fillText(String(num), cx, cy + 0.5);   // (7/12: del color del aro — verde mientras viene)
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
     ctx.restore(); return;
   }
-  // la gotita: punta arriba y panza abajo
+  // la gotita: punta arriba y panza abajo (a la escala del aro: se dibujo para R 3,5)
+  ctx.translate(cx, cy); ctx.scale(R / 3.5, R / 3.5); ctx.translate(-cx, -cy);
   ctx.fillStyle = col; ctx.beginPath();
   ctx.moveTo(cx, cy - 2.2);
   ctx.quadraticCurveTo(cx + 1.6, cy - 0.1, cx + 1.3, cy + 0.8);
@@ -4916,9 +4926,14 @@ export function drawHUD(h) {
   const gAl = falHud('altimetro');
   altLag += (plane.y - altLag) * Math.min(1, (gAl === 2 ? 2 : 60) / 60);
   const altVista = gAl === 2 ? altLag : plane.y;
-  reloj(xVuelo(2), CUADROS_Y, conFalla({ val: fA(altVista), ico: 'alt', critico: rozando, franjas,
+  // LA ALTURA BAJA (7/12, el autor: "La altura debe estar en rojo completamente si estoy en 0 o 1, luego parpadear cuando
+  // estoy por debajo de los 5; a partir de los 6 ya esta normal, y marcar con un mensaje que sea ALTURA BAJA")
+  const altR = Math.round(altVista), altRojo = altR <= ALT_BAJA.ROJO, altTit = !altRojo && altR <= ALT_BAJA.TITILA;
+  const altEnRojo = altRojo || (altTit && Math.sin(run.t * ALT_BAJA.LATE) > 0);
+  reloj(xVuelo(2), CUADROS_Y, conFalla({ val: fA(altVista), ico: 'alt', critico: rozando && !altRojo && !altTit, franjas,
+    ...(altRojo || altTit ? { icoCol: altEnRojo ? P.warn : undefined } : {}),
     radar: radarOn ? { desde: fA(techo), crece: h.radarScan == null ? 1 : h.radarScan, on: enRadar } : null,
-    col: rozando ? (Math.sin(run.t * 30) > 0 ? P.warn : '#7d2f1e') : enRadar ? (latido ? RADAR_VERDE.punta : RADAR_VERDE.onda) : enSuelta ? SUELTA_COL : plane.y <= BANDA_ALT ? P.accent : P.foam,
+    col: altRojo || altTit ? (altEnRojo ? P.warn : P.foam) : rozando ? (Math.sin(run.t * 30) > 0 ? P.warn : '#7d2f1e') : enRadar ? (latido ? RADAR_VERDE.punta : RADAR_VERDE.onda) : enSuelta ? SUELTA_COL : plane.y <= BANDA_ALT ? P.accent : P.foam,
     zonas: [[0, fA(1.2), P.warn], [fA(1.2) + 0.01, fA(BANDA_ALT), P.accent]].concat(sa ? [[fA(sa[0]), fA(sa[1]), SUELTA_COL]] : []),
     // sin marca de techo FUERA DE RADAR: no hay techo (PLAN_NAFTA_ALCANCE N2)
     marcas: divNafta.concat(h.fueraRadar || h.sinRadar ? [] : [[fA(techo), RADAR_VERDE.eje]]).concat(sa ? [[fA(sa[0]), SUELTA_COL]] : [])
@@ -4930,8 +4945,8 @@ export function drawHUD(h) {
     // …y EL BORDE DE LA PLACA en verde, FIJO mientras estes en altura de soltar (se lee de reojo sin
     // buscar la aguja, como el borde del turbo en el velocimetro) y TITILANDO cuando ademas es el
     // momento de soltar: el mismo latido que la cinta y el estante.
-    borde: h.sueltaYa ? (titilaSuelta() ? SUELTA_COL : null) : enRadar ? (latido ? RADAR_VERDE.punta : RADAR_VERDE.lejos) : enSuelta ? SUELTA_COL : null,
-    txt: String(Math.round(altVista)), uni: 'm', txtCol: rozando ? P.warn : enRadar ? RADAR_VERDE.punta : P.dim }, gAl));
+    borde: altRojo || altTit ? (altEnRojo ? P.warn : null) : h.sueltaYa ? (titilaSuelta() ? SUELTA_COL : null) : enRadar ? (latido ? RADAR_VERDE.punta : RADAR_VERDE.lejos) : enSuelta ? SUELTA_COL : null,
+    txt: String(Math.round(altVista)), uni: 'm', txtCol: altRojo || altTit ? (altEnRojo ? P.warn : P.dim) : rozando ? P.warn : enRadar ? RADAR_VERDE.punta : P.dim }, gAl));
   // LA ALTURA TRABADA (LAS ISLAS desde arriba, autor 19/11: "marcar locked o un candado en el marcador de
   // altura"): desde la vista cenital la altura queda clavada, y el reloj lo dice con un CANDADO en la punta
   // de arriba a la derecha y el borde fijo en el color del candado
