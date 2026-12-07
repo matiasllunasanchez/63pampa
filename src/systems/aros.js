@@ -193,7 +193,7 @@ function estallido(o, PZ) {
  *  (poligonos irregulares de 3 o 4 puntas que giran y flamean), HILACHAS sueltas y el aro partido en ARCOS. Todo en el plano
  *  del aro al nacer, con z de camara como los aros: el avion se los lleva un instante y el aire los frena. Un objeto por aro
  *  (`jiron`) con sus listas: game.js lo ordena con los obstaculos y render/world.js `dibujarJiron` lo dibuja entero. */
-function desgarrar(o) {
+export function desgarrar(o) {
   o.tela = true;
   const T = ARO_TELA, R = o.r, spd = run.spd || 0;
   const lado = (x) => o.tipo === 'ambos' ? (x < 0 ? 'pasa' : 'tiro') : (o.tipo || 'pasa');
@@ -226,8 +226,8 @@ function desgarrar(o) {
   }
   jirones.push({ type: 'jiron', dorado: !!o.mult, x: o.x, y: o.y, z: o.z, h: 2 * R, w: 4 * R, t: 0, recortes, hilos, arcos });
 }
-function pasoJirones(dt) {
-  const T = ARO_TELA, spd = run.spd || 0, roce = Math.exp(-T.ROCE * dt);
+function pasoJirones(dt, spd = run.spd || 0) {
+  const T = ARO_TELA, roce = Math.exp(-T.ROCE * dt);
   const mover = p => {
     p.vf *= Math.exp(-p.arr * dt);
     p.z -= Math.max(0, spd - p.vf) * dt;      // lo que el aire le saca de la velocidad del avion: se queda atras
@@ -247,6 +247,10 @@ function pasoJirones(dt) {
 }
 /** Los pedazos de lona vivos (game.js los dibuja con los obstaculos, ordenados por z). */
 export const jironesVivos = () => jirones;
+/** Los pedazos fuera del vuelo (6/12, el autor: "Cuando me muero, si exploté un aro, el resto de partículas del aro
+ *  queda FIJA EN EL AIRE"): en la muerte y en el relevo `step` no corre; game.js los sigue moviendo con lo que avanza
+ *  el mundo ahi (`spd` = avance/dt; 0 = el mundo quieto, igual caen y se apagan). */
+export function stepJirones(dt, spd) { if (jirones.length) pasoJirones(dt, spd); }
 
 /** Un cuadro. `siembra`: el pasillo esta sembrando (mismo criterio que la fauna). `PZ`: la profundidad del avion
  *  (render/ctx.js: la pasa game.js, porque systems no importa render). */

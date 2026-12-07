@@ -8832,6 +8832,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
           // el avion perdido al azar: el fundido y la pantalla de fin cuentan desde que termina de caer
           const cayendo = !!(derribo && !derribo.fin);
           if (cayendo) deathT = 0;
+          let advMuerte = 0;   // (lo que avanza el mundo: los pedazos de los aros siguen con el, 6/12)
           if (!erroSuelta(deathCause) && gameMode !== 'arena' && gameMode !== 'pasadas') {
             // (mientras cae en llamas el avion sigue volando: el mundo no frena hasta el impacto)
             // (el que se ARRASTRA, 4/12: la camara lo acompaña frenando con el, un poco por detras, hasta que revienta)
@@ -8839,7 +8840,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
             const arr = derribo && derribo.arrastre && !derribo.fin ? derribo : null;
             const queda = derribo && derribo.arrastre && derribo.fin ? Math.min(1, deathT / ARRASTRE.QUEDA) ** 2 : 1;
             const adv = arr ? Math.max(0, arr.vw) * ARRASTRE.SIGUE * dt : run.spd * (caida || cayendo ? 0.9 : MUERTE_AVANCE) * dt * queda;
-            run.dist += adv;
+            run.dist += adv; advMuerte = adv;
             for (const o of obstacles) if (o.type !== 'chunk' && o.type !== 'airboom') o.z -= adv;
             for (const sd of soldiers) sd.z -= adv;
             if (blanco.on) blancoSys.alOdometro();
@@ -8850,6 +8851,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
             popups.forEach(p => { p.y -= p.vy * dt; p.life -= dt; });
             prune(popups, p => p.life > 0);
           }
+          if (arosOn()) arosSys.stepJirones(dt, dt > 0 ? advMuerte / dt : 0);   // (los pedazos del aro no quedan clavados en el aire)
           // REINTENTAR SI / NO (23/11): ya no reintenta con cualquier tecla — se elige en el pie (input.js →
           // retryNav / retryElegir, ver `reintentarMuerte` y `volverAlOrigen`)
         } else if (S.state === 'relevo') {
@@ -8896,6 +8898,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
           // choque, y el relevo que sigue de largo (modos sueltos) corria la distancia con el buque quieto
           if (adv > 0 && blanco.on) blancoSys.alOdometro();
           for (const sd of soldiers) sd.z -= adv;
+          if (arosOn()) arosSys.stepJirones(dt, dt > 0 ? adv / dt : 0);   // (los pedazos del aro siguen con el mundo, 6/12)
           popups.forEach(p => { p.y -= p.vy * dt; p.life -= dt; });
           prune(popups, p => p.life > 0);
           run.shake = Math.max(0, run.shake - dt * 8);

@@ -147,6 +147,28 @@ test('aros de DESTREZA: 5 verdes de 100, el 6to x6, el 7mo x7; errar vuelve al p
 // (5/12, el autor: "debo poder pasar por debajo de los tendidos electricos y demas, ajustemos los margenes de colision para
 // poder pasar rozando"): los postes se chocan por sus partes (core/hitbox.js `partes`) — debajo del cable y al lado del
 // palo se pasa (y al lado suma roce); el cable y el palo matan
+// LOS PEDAZOS DEL ARO NO QUEDAN CLAVADOS AL MORIR (6/12, el autor: "Cuando me muero, si exploté un aro, el resto de
+// partículas del aro queda FIJA EN EL AIRE mientras los restos del avión van cayendo"): fuera del vuelo `step` no
+// corre, asi que la muerte y el relevo los mueven con `stepJirones`; con el mundo quieto igual caen y se apagan.
+test('aros: los jirones siguen moviendose y se apagan fuera del vuelo (muerte / relevo)', async () => {
+  const aros = await import('../src/systems/aros.js');
+  const { ARO_TELA } = await import('../src/data/vientos.js');
+  for (const spd of [0, 180]) {
+    aros.reset();
+    aros.desgarrar({ x: 0, y: 40, z: 60, r: 4.5 });
+    const j = aros.jironesVivos()[0];
+    assert.ok(j, 'el aro se raja');
+    const p = j.recortes[0], y0 = p.y, z0 = p.z;
+    aros.stepJirones(1 / 60, spd);
+    assert.ok(p.y !== y0 || p.z !== z0, `spd ${spd}: el pedazo se mueve`);
+    for (let t = 0; t < ARO_TELA.VIDA + 0.5; t += 1 / 60) aros.stepJirones(1 / 60, spd);
+    assert.equal(aros.jironesVivos().length, 0, `spd ${spd}: se apagan`);
+  }
+  const g = (await import('node:fs')).readFileSync(new URL('../src/game.js', import.meta.url), 'utf8');
+  const i0 = g.indexOf("} else if (S.state === 'dead') {"), i1 = g.indexOf("} else if (S.state === 'relevo') {");
+  assert.match(g.slice(i0, i1), /arosSys\.stepJirones\(/, 'la muerte mueve los jirones');
+  assert.match(g.slice(i1, i1 + 6000), /arosSys\.stepJirones\(/, 'el relevo mueve los jirones');
+});
 test('VIENTOS: debajo del cable y al lado del palo se pasa (con roce); el cable mata', async () => {
   const { obstacles } = await import('../src/core/world.js');
   const { plane, stats } = await import('../src/core/state.js');
