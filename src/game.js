@@ -207,7 +207,7 @@ import { glifosDe } from './render/glifos.js';
 import { pitchTarget, applyEnergy, applyDrag, scrapeLimit, speedTarget, windFactor,
          PITCH_LERP, SCRAPE_RECOVER, SCRAPE_LIFT, AFTER_STEP, AFTER_MAX } from './core/physics.js';
 import { BOMBA_CARGA_T, BOMBA_CARGA_VZ, CH_VAIVEN, CH_AJUSTE } from './data/tuning.js';
-import { BOMBA_EYECTOR, BOMBA_ENVION, BOMBA_PANZA, BOMBA_DERIVA, SPAWN_Z as BOMBA_Z_TOPE, TQ_ALA_X, CH_ETA_RUTA, CH_ROJO, CH_ROJO_EN, RADAR_TRAS_CHANCHA, CH_ALT, CH_ETA, CHAPITAS, BORDE_DESTELLO, CH_SIEMPRE } from './data/tuning.js';
+import { BOMBA_EYECTOR, BOMBA_ENVION, BOMBA_PANZA, BOMBA_DERIVA, SPAWN_Z as BOMBA_Z_TOPE, TQ_ALA_X, CH_ETA_RUTA, CH_ROJO, NAFTA_DURA, CH_ROJO_EN, RADAR_TRAS_CHANCHA, CH_ALT, CH_ETA, CHAPITAS, BORDE_DESTELLO, CH_SIEMPRE } from './data/tuning.js';
 import { LAND_APPROACH_M, LAND_ALT0, LAND_SPD_MIN, LAND_SPD_MAX, LAND_SPD_OK,
          LAND_VY_SUAVE, LAND_VY_DURO, LAND_PITCH_OK, LAND_GEAR_DRAG, LAND_GEAR_MIN_T,
          LAND_COSTO_CHAPA, LAND_PTS, FUGA_Y } from './data/tuning.js';
@@ -4128,7 +4128,9 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
         const km = rutaSys.kmEn(finTransito() * CH_ROJO_EN);
         // (volando ALTO —la cita con la Chancha es arriba— y con lo que cuelga: el gasto de ese km sin `gastoK`)
         const g = km > 0 ? gastoKm(km, CH_ALT + 5, colgadoDe(cfg.carga)) : 0;
-        kRojo = g > 0 ? Math.max(1, (1 - CH_ROJO / 100) * run.naftaCap0 / g) : 1;
+        // (7/12: × NAFTA_DURA — desde el 2/12 el vuelo gasta la mitad por km y esta cuenta no lo sabia: la nafta del
+        // INVINCIBLE no pasaba del 60 % y la Chancha no venia nunca)
+        kRojo = g > 0 ? Math.max(1, (1 - CH_ROJO / 100) * run.naftaCap0 * NAFTA_DURA / g) : 1;
       }
       // (solo hasta el rojo: ya pedida la Chancha se gasta lo de siempre, y mientras carga no se le pelea)
       run.gastoK = !chIdaLlena && !chancha.snapshot() && run.fuel > CH_ROJO && run.dist < objectiveDist && kRojo ? kRojo : 1;
