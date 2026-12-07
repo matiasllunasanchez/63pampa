@@ -283,3 +283,14 @@ aleatoria entre las misiones genericas y demas".
   caras del elenco de la campaña que se usaban con otro apodo. Los usa el libro de vuelo (numerales y radio) y
   `data/pilotos_avion.js` (modos sueltos: uno por corrida; el Hercules sigue siendo la Chancha).
 - Cuota del plan al cerrar: 46 %.
+
+## Los 3 de los Skyhawk (6/12, mas tarde)
+
+El autor: "generemos 3 mas", "3 para skyhawks eh". El CORDOBES, el CHAQUENO y el GALLEGO, en cabina de caza
+(`cab_caza/`, hoja `hoja_pilotos_skyhawk.png`; en el juego `piloto_{cordobes,chaqueno,gallego}_cab_*`). El Gallego nacio en
+cabina grande (`cab_grande/gallego_cab_*`, sin usar) y se paso a la de caza con la misma cara; descartes del Cordobes y el
+Chaqueño v1 (se parecian al Flaco y al Tano) en `cab_caza/descartes/`.
+- `data/pilotos_generales.js`: PILOTOS_SKYHAWK + `pilotosDe(key)`. Los A-4 (sky, a4c, a4q) sortean entre esos tres en los
+  modos sueltos (`data/pilotos_avion.js`) y los numerales de las salidas del libro con A-4 salen de ahi (`game.js` libroRoster).
+  Los demas aviones siguen con los cinco generales; el Hercules, la Chancha.
+- Cuota del plan al cerrar: 41 %.

@@ -1,0 +1,12 @@
+[
+ {
+  "in": "assets/source/retratos/pixel/casco/tero_casco_base.png",
+  "out": "assets/source/retratos/pixel/cab_caza/cordobes_cab_base.png",
+  "prompt": "keep the same helmet with goggles, same flight suit with the argentine light blue and white flag patch, same fighter cockpit canopy and blue sky background, same pose, same art style and colors. Replace ONLY the pilot's face with a clearly different man, very different from the original face, a 1982 argentine air force pilot, likable: very young, about 22, round boyish chubby face, fair skin with rosy cheeks and many freckles, light blue eyes, big toothy cheeky grin"
+ },
+ {
+  "in": "assets/source/retratos/pixel/casco/tero_casco_base.png",
+  "out": "assets/source/retratos/pixel/cab_caza/chaqueno_cab_base.png",
+  "prompt": "keep the same helmet with goggles, same flight suit with the argentine light blue and white flag patch, same fighter cockpit canopy and blue sky background, same pose, same art style and colors. Replace ONLY the pilot's face with a clearly different man, very different from the original face, a 1982 argentine air force pilot, likable: about 35, dark brown skin, wide face with high cheekbones, narrow dark eyes, thin black mustache and small chin goatee, serene calm look"
+ }
+]

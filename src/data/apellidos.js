@@ -22,9 +22,9 @@ export const APELLIDOS = [
 // que no sea Esteban de nombre, que sean apellidos aleatorios argentinos de la epoca"— ESTEBAN y los apodos del libro
 // (data/pilotos_generales.js) sortean uno de la lista por corrida, distinto para cada nombre; los personajes con
 // nombre propio (TERO, PUMA, el GITANO…) llevan el suyo. La cara sigue saliendo del nombre de adentro.
-import { PILOTOS_GENERALES } from './pilotos_generales.js';
+import { PILOTOS_GENERALES, PILOTOS_SKYHAWK } from './pilotos_generales.js';
 const SORTEADOS = new Map();
-const GENERALES = new Set(PILOTOS_GENERALES.map(p => p.nombre).concat(['ESTEBAN']));
+const GENERALES = new Set(PILOTOS_GENERALES.concat(PILOTOS_SKYHAWK).map(p => p.nombre).concat(['ESTEBAN']));
 const generico = n => /^HALCÓN \d+$/.test(n) || n === 'PILOTO' || GENERALES.has(n);
 export function apellidoDe(nombre) {
   if (!nombre || !generico(nombre)) return nombre;

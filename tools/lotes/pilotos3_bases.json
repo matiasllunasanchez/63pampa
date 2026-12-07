@@ -1,0 +1,17 @@
+[
+ {
+  "in": "assets/source/retratos/pixel/casco/tero_casco_base.png",
+  "out": "assets/source/retratos/pixel/cab_caza/cordobes_cab_base.png",
+  "prompt": "keep the same helmet with goggles, same flight suit with the argentine light blue and white flag patch, same fighter cockpit canopy and blue sky background, same pose, same art style and colors. Replace ONLY the pilot's face with a different man, a 1982 argentine air force pilot, warm natural skin tone, likable: young, about 25, freckles across the nose, light brown eyebrows, clean shaven, cheeky playful half smile"
+ },
+ {
+  "in": "assets/source/retratos/pixel/casco/tero_casco_base.png",
+  "out": "assets/source/retratos/pixel/cab_caza/chaqueno_cab_base.png",
+  "prompt": "keep the same helmet with goggles, same flight suit with the argentine light blue and white flag patch, same fighter cockpit canopy and blue sky background, same pose, same art style and colors. Replace ONLY the pilot's face with a different man, a 1982 argentine air force pilot, warm natural skin tone, likable: about 35, broad face with high cheekbones, darker brown skin, narrow dark eyes, clean shaven, serene calm look"
+ },
+ {
+  "in": "assets/source/retratos/pixel/cab_grande/viejo_cab_base.png",
+  "out": "assets/source/retratos/pixel/cab_grande/gallego_cab_base.png",
+  "prompt": "keep the same headset, same olive flight suit with the argentine light blue and white flag patch, same green big airplane interior background, same pose, same art style and colors. Replace ONLY the pilot's face and hair with a different man, a 1982 argentine air force pilot, warm natural skin tone, likable: about 45, bald head with dark hair only on the sides, big thick black mustache, heavy jowls, bushy eyebrows, jovial"
+ }
+]

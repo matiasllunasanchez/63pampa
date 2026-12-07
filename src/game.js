@@ -277,7 +277,7 @@ import { drawTiros } from './render/teatro.js';
 import { canRelevo, pilotIdx, formationSlots, puestoFormacion, naftaCompanero, alMando, detras, RELEVO_WRECK, RELEVO_DUR } from './core/squad.js';
 import { RUNWAYS, AIR_START_Y, PORT_H } from './data/runways.js';
 import { sembrarAzar, hashTexto } from './core/azar.js';
-import { PILOTOS_GENERALES } from './data/pilotos_generales.js';
+import { pilotosDe } from './data/pilotos_generales.js';
 import { apodoAvion } from './data/apodos_aviones.js';
 import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mando — las sueltas y el derribo)
 
@@ -3377,7 +3377,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       const orden = Array.from({ length: n }, (_, i) => ch[(i0 + i) % ch.length]);
       // LOS PILOTOS (17/11, data/pilotos_generales.js): ya no todos PILOTO con la cara de Esteban — cada
       // salida baraja los generales con su id (siempre la misma escuadrilla) y reparte uno por avion
-      const pool = PILOTOS_GENERALES.map(p => p.nombre);
+      const pool = pilotosDe(av && av.plane).map(p => p.nombre);   // (6/12: las salidas con A-4 llevan a los de los Skyhawk)
       for (let h = Math.abs(hashTexto(m.id)) || 1, i = pool.length - 1; i > 0; i--) {
         h = (Math.imul(h, 1103515245) + 12345) >>> 0;
         const j = h % (i + 1); [pool[i], pool[j]] = [pool[j], pool[i]];

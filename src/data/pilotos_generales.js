@@ -23,7 +23,19 @@ export const PILOTOS_GENERALES = [
   { nombre: 'TANO', caras: de('piloto_tano_cab') },
 ];
 
-const POR_NOMBRE = Object.fromEntries(PILOTOS_GENERALES.map(p => [p.nombre, p]));
+// LOS DE LOS SKYHAWK (6/12, el autor: "generemos 3 mas", "3 para skyhawks eh"): vuelan SOLO los A-4 (A-4B, A-4C y A-4Q),
+// en los modos sueltos y como numerales de las salidas del libro con A-4. Cabina de caza (cab_caza/): el Cordobes, el
+// Chaqueño y el Gallego (este nacio en cabina grande y se paso a la de caza con la misma cara).
+export const PILOTOS_SKYHAWK = [
+  { nombre: 'CORDOBES', caras: de('piloto_cordobes_cab') },
+  { nombre: 'CHAQUENO', caras: de('piloto_chaqueno_cab') },
+  { nombre: 'GALLEGO', caras: de('piloto_gallego_cab') },
+];
+export const SKYHAWKS = ['sky', 'a4c', 'a4q'];
+/** El pozo de pilotos para un avion (clave de data/planes.js): los Skyhawk tienen el suyo. */
+export const pilotosDe = key => SKYHAWKS.includes(key) ? PILOTOS_SKYHAWK : PILOTOS_GENERALES;
+
+const POR_NOMBRE = Object.fromEntries(PILOTOS_GENERALES.concat(PILOTOS_SKYHAWK).map(p => [p.nombre, p]));
 
 /** Las caras de un piloto general por su nombre, o null si no es uno de ellos. */
 export const carasGeneral = nombre => (POR_NOMBRE[nombre] || {}).caras || null;

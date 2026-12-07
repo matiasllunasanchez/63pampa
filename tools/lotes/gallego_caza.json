@@ -1,0 +1,7 @@
+[
+ {
+  "in": "assets/source/retratos/pixel/cab_grande/gallego_cab_base.png",
+  "out": "assets/source/retratos/pixel/cab_caza/gallego_cab_base.png",
+  "prompt": "keep the same man, same face, same big thick black mustache, same bushy eyebrows, same heavy jowls, same skin tone, same jovial expression, same art style and colors. Change ONLY his gear and surroundings: put a white jet pilot helmet with goggles on top on his head instead of the headset, olive flight suit with the argentine light blue and white flag patch, inside a small fighter jet cockpit with the canopy frame and blue sky behind him"
+ }
+]

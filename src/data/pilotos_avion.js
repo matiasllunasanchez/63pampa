@@ -22,22 +22,24 @@ const CHANCHA = { nombre: 'LA CHANCHA', caras: { neutro: 'chancha_cab_escucha', 
 // Hercules. Tero con casco ya no vuela en los modos sueltos; CRIOLLO queda definido por si se vuelve atras.)
 // (6/12, mas tarde: "reutilicemos los pilotos existentes… y generemos 2 mas… de manera aleatoria"): el sorteo es sobre
 // TODOS los pilotos generales (data/pilotos_generales.js): el Criollo, el Viejo, el de la Fabrica, el Flaco y el Tano.
-const DE_CABINA_GRANDE = PILOTOS_GENERALES;
-import { PILOTOS_GENERALES } from './pilotos_generales.js';
+import { pilotosDe } from './pilotos_generales.js';
 
-let grandeElegido = DE_CABINA_GRANDE[0], tAnterior = Infinity;
-/** El piloto de cabina grande de ESTA corrida: se sortea cuando el reloj de la corrida vuelve a empezar (`t` baja). */
-function sortearGrande(t) {
-  if (!(t >= tAnterior)) grandeElegido = DE_CABINA_GRANDE[Math.floor(Math.random() * DE_CABINA_GRANDE.length)];
+// (6/12: los Skyhawk sortean entre los suyos, PILOTOS_SKYHAWK; el resto, entre los generales)
+const elegido = new Map();
+let tAnterior = Infinity;
+/** El piloto de ESTA corrida para ese pozo: se sortea cuando el reloj de la corrida vuelve a empezar (`t` baja). */
+function sortearGrande(t, pozo) {
+  if (!(t >= tAnterior)) elegido.clear();
   tAnterior = t;
-  return grandeElegido;
+  if (!elegido.has(pozo)) elegido.set(pozo, pozo[Math.floor(Math.random() * pozo.length)]);
+  return elegido.get(pozo);
 }
 const GRANDE = 'grande';   // marca: el piloto se sortea (pilotoDelAvion)
 
 /** El piloto de un avion en los modos sueltos (o null). `t` = run.t, para sortear uno por corrida. */
 export function pilotoDelAvion(key, t) {
   const p = PILOTOS_AVION[key];
-  return p === GRANDE ? sortearGrande(t) : p || null;
+  return p === GRANDE ? sortearGrande(t, pilotosDe(key)) : p || null;
 }
 
 export const PILOTOS_AVION = {
