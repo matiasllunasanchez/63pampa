@@ -2879,11 +2879,16 @@ function dibujarAro(o) {
   const tubo = Math.max(1, 0.42 * k);
   ctx.save();
   // LA SOMBRA abajo (agua o suelo) y el hilo hasta ella
-  if (!si && o.z > 4 && o.sombra !== false) {   // (6/12: el aro alto no tira sombra — systems/aros.js)
-    const g = o.g || 0, sc = proj(o.x, g, o.z), d1 = proj(o.x, g, Math.max(1, o.z - o.r)), d2 = proj(o.x, g, o.z + o.r);
-    const sry = Math.max(0.8, Math.abs(d1.y - d2.y) / 2);
-    ctx.globalAlpha = a * 0.28; ctx.fillStyle = '#06140a';
-    ctx.beginPath(); ctx.ellipse(sc.x, sc.y, rx, sry, 0, 0, Math.PI * 2); ctx.fill();
+  // (6/12, el autor: "Ponele la linia desde el piso hacia el aro en todos los aros": el hilo va siempre; la sombra
+  // sigue solo en el aro bajo — systems/aros.js `sombra`)
+  if (!si && o.z > 4) {
+    const g = o.g || 0, sc = proj(o.x, g, o.z);
+    if (o.sombra !== false) {
+      const d1 = proj(o.x, g, Math.max(1, o.z - o.r)), d2 = proj(o.x, g, o.z + o.r);
+      const sry = Math.max(0.8, Math.abs(d1.y - d2.y) / 2);
+      ctx.globalAlpha = a * 0.28; ctx.fillStyle = '#06140a';
+      ctx.beginPath(); ctx.ellipse(sc.x, sc.y, rx, sry, 0, 0, Math.PI * 2); ctx.fill();
+    }
     ctx.globalAlpha = a * 0.3; ctx.strokeStyle = C.tubo; ctx.lineWidth = 1; ctx.setLineDash([2, 3]);
     ctx.beginPath(); ctx.moveTo(c.x, c.y + ry); ctx.lineTo(sc.x, sc.y); ctx.stroke(); ctx.setLineDash([]);
   }

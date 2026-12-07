@@ -127,7 +127,7 @@ export const PUNTOS_VIENTOS = { TIEMPO: 5, KM: 100, RASANTE: 12, RAS_ALTO: 6, PI
 //   VE_M      de un aro al siguiente se cuentan a lo sumo estos metros: el aro aparece a SPAWN_Z (320 m) y despues de un
 //             respiro el jugador recien empieza a subir o bajar cuando lo ve (y algo tarda en reaccionar)
 //   LLEGO     a cuantos m de su nivel la serie ya llego (antes, el aro es de la escalera)
-//   SOMBRA_ALTO  mas alto que esto el aro no dibuja la sombra ni el hilo hasta el agua
+//   SOMBRA_ALTO  mas alto que esto el aro no dibuja la sombra (el hilo hasta el piso va siempre, 6/12)
 export const AROS = { R: 4.5, X: 26, SERIE: [5, 8], CADA: [150, 190], RESPIRO: [600, 900], PRIMERO: 500,
   ONDA_X: [6, 14], PASO: [0.5, 0.8], PTS: 100, VERDES: 5,
   NIVELES: {

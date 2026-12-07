@@ -156,7 +156,7 @@ function sembrar() {
   if (!c) return false;
   const wz = run.dist + SPAWN_Z;
   aros.push({ tipo: sortearTipo(), type: 'aro', x: c.x, y: c.y, g: c.piso, z: SPAWN_Z, wz, r: AROS.R, paso: null, t: 0, alin: false,
-    sombra: c.y - c.piso < AROS.SOMBRA_ALTO });   // (6/12: alto, ni sombra ni hilo hasta el agua — render/world.js)
+    sombra: c.y - c.piso < AROS.SOMBRA_ALTO });   // (6/12: alto, sin sombra; el hilo al piso va igual — render/world.js)
   ult = { x: c.x, y: c.y, wz, escalera: c.escalera };
   return true;
 }
