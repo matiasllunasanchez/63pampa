@@ -8455,7 +8455,11 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       // FOGONAZO (D3): se apaga solo, rapido. Va acá y no en un sistema porque tiene que correr en
       // TODOS los estados — la explosión que te mató sigue destellando mientras caés.
       run.flash = Math.max(0, run.flash - dt / FLASH_T);
-      updateSfx(dt, { state: S.state, cfg, plane, boost: run.boost, firing: inp.fire && !!run.gunVivo,   // (23/11: la condicion del cañon misma, systems/flight.js `gunVivo`)   // (23/11: con la mira el gatillo LANZA — no suena el cañon) overheat: run.overheat, metralla: run.metralla, canon: !!run.canon, soldiers, alarmaBuque: blancoSys.alarma(),
+      updateSfx(dt, { state: S.state, cfg, plane, boost: run.boost,
+        // (23/11: la condicion del cañon misma, systems/flight.js `gunVivo`; con la mira el gatillo LANZA — no suena el cañon)
+        // (7/12: cada campo en su renglon — pegados detras de un comentario quedaban comentados y la metralla no sonaba)
+        firing: inp.fire && !!run.gunVivo,
+        overheat: run.overheat, metralla: run.metralla, canon: !!run.canon, soldiers, alarmaBuque: blancoSys.alarma(),
         // (21/11, el autor: "el sonido de las balas lo reproducis cuando no me estan disparando… tiene que sonar cuando las
         // balas salen desde el barco"): suena mientras dura una RAFAGA recien disparada (systems/artilleria.js `rafaga`,
         // y en las islas teatro.js `fuegoCerca`) — las balas, la chapa y el agua, al azar adentro de esa ventana
