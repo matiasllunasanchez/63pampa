@@ -499,7 +499,7 @@ export function updateSfx(dt, w) {
     // `bucle` (data/sfx.js): da vueltas por un tramo y no por el archivo entero
     const b = SFX_DEF[k].bucle;
     if (b && !a.paused && a.currentTime >= b[1]) { try { a.currentTime = b[0]; } catch (e) { } }
-    const tgt = (sfxTgt[k] || 0) * gainDe(k);
+    const tgt = Math.min(1, (sfxTgt[k] || 0) * gainDe(k));   // (7/12: tope 1 — un volumen mayor tira excepcion en <audio>)
     a.volume += (tgt - a.volume) * Math.min(1, dt * 3.5);
     if (tgt > 0 && a.paused && musicStarted) { if (SFX_DEF[k].desde0) { try { a.currentTime = 0; } catch (e) { } } a.play().catch(() => { }); }
     else if (tgt === 0 && !a.paused && a.volume < 0.012) { a.pause(); a.volume = 0; }
@@ -690,6 +690,24 @@ function postcombustion(dt, on) {
   if (abI.volume < 0.01 && (!abS || abS.volume < 0.01)) {
     abI.pause(); if (abS) abS.pause(); abT = -1;
   }
+}
+
+// ---------- CORTAR TODO AL EMPEZAR (7/12, el autor: "Asegurate de STOPEAR LA REPRODUCCION cada vez que arranca otra partida
+// o se reinicia" — "de todos los sonidos del juego") ----------
+// Corta en seco los efectos —loops (vuelven al principio), one-shots, la zona de radar, el silbido del misil, la caida, la
+// poscombustion y el oscilador del motor— y deja las metas en 0. La MUSICA no: tiene su propia regla (setRunMusic / `keep`).
+/** Un loop solo, en seco y al principio (la carrera que vuelve a la cabecera corta su ARRANQUE). */
+export function cortarLoop(k) { sfxTgt[k] = 0; const a = sfxLoopA[k]; if (a) { if (!a.paused) a.pause(); a.volume = 0; try { a.currentTime = 0; } catch (e) { } } }
+export function cortarSonidos() {
+  for (const k of SFX_LOOP_KEYS) { sfxTgt[k] = 0; const a = sfxLoopA[k]; if (a) { if (!a.paused) a.pause(); a.volume = 0; try { a.currentTime = 0; } catch (e) { } } }
+  for (const rel in sfxPool) for (const a of sfxPool[rel].a) if (a && !a.paused) { a.pause(); try { a.currentTime = 0; } catch (e) { } }
+  if (rvA && !rvA.paused) rvA.pause();
+  if (detA && !detA.paused) { detA.pause(); detOn = false; }
+  if (mcG && AC) mcG.gain.setTargetAtTime(0, AC.currentTime, 0.02);
+  if (silb && AC) { silb.g.gain.setTargetAtTime(0, AC.currentTime, 0.02); silb.gn.gain.setTargetAtTime(0, AC.currentTime, 0.02); }
+  if (abI) { abI.pause(); if (abS) abS.pause(); abT = -1; abPrev = false; }
+  if (eng) eng.g.gain.value = 0;
+  tirabaPrev = false; compaPrev = false; turboT = 0;
 }
 
 // ---------- LA PAUSA (autor, 16/10: "en pausa el sonido de atras debe frenar, al igual que la musica, todo") ----------

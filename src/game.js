@@ -173,7 +173,7 @@ import { setFiltroVoz, misilCerca, setNivel, currentTrackName, retenerMusica, so
 import { drawCarga, CARGA, CARGA_T } from './render/carga.js';
 import { audio, beep, boom, sfxOne, sfxSrc, setMuted, isMuted, updateSfx, updateMusic, engineFly,
          engineOff, engineRumble, duck, tickDuck, setRunMusic, prevTrack, nextTrack,
-         setRasante, sfxStop } from './systems/audio.js';
+         setRasante, sfxStop, cortarSonidos, cortarLoop } from './systems/audio.js';
 import * as world3D from './legacy/three-world.js';
 import { cv, ctx, W, H, DW, DH, HOR, F, PZ, SC, px, panel, U, pxFino, avisoFont, labelFont, probarFuente, setPZ, titleFont, setEscalaModo } from './render/ctx.js';
 import * as screens from './render/screens.js';
@@ -5991,6 +5991,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     let fogWarned = false;   // el aviso de entrada al banco sale UNA vez por banco
     let faunaSiembra = false;   // (4/12: el pasillo sembro este cuadro — la fauna siembra solo ahi, systems/fauna.js)
     function reset() {
+      if (!encadena) cortarSonidos();   // (7/12: partida nueva o reinicio = todos los efectos cortados; el blanco encadenado sigue)
       resetVientoAvion();
       faunaSys.reset();   // (4/12: la fauna del mar)
       arosSys.reset();    // (4/12: los aros de DESTREZA)
@@ -7992,7 +7993,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
         const sc = SCENES[(curMission().avisos || {}).pista];
         const ln = sc && sc.lineas[carreraFallas % sc.lineas.length];
         carreraFallas++;
-        carrera = nuevaCarrera();
+        carrera = nuevaCarrera(); cortarLoop('arranque');   // (7/12: la carrera de nuevo, el arranque de nuevo)
         run.spd = carrera.spd; run.dist = 0; plane.y = RUEDAS; run.throttle = 0; fadeT = 0.8;
         beep(180, 0.15, 'square', 0.05);
         cartel(T('tkSinPista'), P.warn);
