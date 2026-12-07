@@ -84,6 +84,9 @@ let gradosPose = 0;
 export const anguloPose = () => gradosPose;
 // (25/11) NUEVE cabeceos, uno cada 3,5° (eran 5, de a 7°): el cambio de pose es chico y va sin fundido — con el fundido se
 // veian dos aviones superpuestos al subir y bajar
+// (7/12) bajo M metros el avion se dibuja un cuadro (3,5°) mas de nariz abajo: ver BAJO 10 m en la pose
+const POSE_BAJO = { M: 10, HIST: 1, GRADOS: 3.5 };
+let poseBajo = false;
 const FINO_NF = 13, FINO_GRADOS = [14, 10.5, 7, 3.5, 0, -3.5, -7, -10.5, -14], FINO_TOPE = 0.7;   // pitch 0,7 = 14°
 // LA HOJA DEL PODER RASANTE (25/11, el autor: "las poses del poder RASANTE tienen que ser muchas"): 25 alabeos (uno cada 5°)
 // x los 5 cabeceos de la fina — la ULTI esquiva y dispara sola, siempre moviendose
@@ -1241,7 +1244,11 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
   }
   if (ancho13 || ras5) {
     // el angulo que pide el cabeceo, y la fila mas cercana; se cambia recien pasado 1/4 de paso de mas
-    const ang = 14 * Math.max(-1, Math.min(1, pcPose / FINO_TOPE));
+    // BAJO 10 m, UN CUADRO MAS DE NARIZ ABAJO (7/12, el autor, con su imagen: "Usa el frame siguiente de avion que estas
+    // usando hoy para inclinarlo un poquito mas hacia abajo"; "cuando estoy normal ponerlo como esta hoy"). Entra a
+    // POSE_BAJO.M y sale a POSE_BAJO.M + POSE_BAJO.HIST, para que no titile en el borde
+    poseBajo = plane.y < POSE_BAJO.M || (poseBajo && plane.y < POSE_BAJO.M + POSE_BAJO.HIST);
+    const ang = Math.max(-14, 14 * Math.max(-1, Math.min(1, pcPose / FINO_TOPE)) - (poseBajo ? POSE_BAJO.GRADOS : 0));
     if (ahoraS - finoCambioT >= FILA_MIN && Math.abs(ang - FINO_GRADOS[finoFila]) > 1.75 + 0.875) finoFila = FINO_GRADOS.reduce((m, g, i) => Math.abs(g - ang) < Math.abs(FINO_GRADOS[m] - ang) ? i : m, 0);
     if (finoFila !== finoPrev) { finoAnt = finoPrev; finoCambioT = ahoraS; finoPrev = finoFila; }
   }
