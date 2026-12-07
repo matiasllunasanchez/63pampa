@@ -2593,6 +2593,9 @@ test('banco suelto: se arranca sin nada, las mejoras piden su item y lo que el a
   assert.equal(motivoRota(cartaDe('exocet'), supere), null);
   // sin sonda, la Chancha rota; el CAÑON solo para los que no lo traian, y su metralla recien despues
   assert.ok(motivoRota(cartaDe('chancha1'), fenix));
+  // 7/12: la que tu avion no puede usar NO se ofrece (ni a la vista como "rota")
+  for (let k = 0; k < 200; k++) { const o = ofertaSuelta([], ctx(fenix)); assert.equal(o.rota, null);
+    for (const c of o.cartas) assert.equal(motivoRota(c, fenix), null, c.id + ': no se puede usar y se ofrecio'); }
   const vistas = new Set(); for (let k = 0; k < 300; k++) ofertaSuelta([], ctx(fenix)).cartas.forEach(c => vistas.add(c.id));
   assert.ok(vistas.has('canon') && !vistas.has('metralla2'), 'el Fenix: primero el CAÑON');
   const vistasSky = new Set(); for (let k = 0; k < 300; k++) ofertaSuelta([], ctx(sky)).cartas.forEach(c => vistasSky.add(c.id));

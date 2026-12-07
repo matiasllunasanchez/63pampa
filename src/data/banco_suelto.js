@@ -238,8 +238,9 @@ export function ofertaSuelta(owned, ctx, n = BANCO_N, rnd = Math.random) {
     }
     return out;
   };
-  const rota = elegir(rotas, 1)[0] || null;
-  return { cartas: elegir(buenas, n), rota: rota && { ...rota, motivo: motivoRota(rota, ctx.avion) } };
+  // 7/12 el autor: "Si la carta de mejora no se puede usar en el avion actual, el juego no me la tiene que ofrecer."
+  // Antes salia UNA rota a la vista (con el motivo, sin poder elegirse); ya no se muestra ninguna.
+  return { cartas: elegir(buenas, n), rota: null };
 }
 
 /** EL PRECIO EN PUNTOS de una carta en la TIENDA del sobrevuelo (23/11, data/islas_teatro.js): por grupo; la mejora de
