@@ -16,7 +16,7 @@ anterior y se sube el número que corresponde:
 - **Y (menor):** contenido o funciones nuevas (modos, aviones, mecánicas, pantallas).
 - **Z (parche):** solo arreglos y ajustes, sin nada nuevo.
 
-## 0.19.0 — 06/12/2026
+## 0.19.0 — 06/12/2026 (Steam BuildID 27192102 en RASANTE)
 
 - **Derribo con escuadrón:** ya no aparece el cartel "X DERRIBADO". Cruza la pantalla el nombre del que toma el mando, grande, con "Próximo piloto toma el mando de la escuadrilla" abajo, como en el cambio de piloto de la campaña. En la placa de arriba a la izquierda el avión del caído explota, con su sonido.
 - **El Sidewinder en la cola lo avisa un compañero** por la radio, con su cara: uno vivo al azar, nunca el que va al mando, una vez por misil. En todos los modos con escuadrón.
