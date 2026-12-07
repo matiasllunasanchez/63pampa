@@ -2900,7 +2900,7 @@ const AVISO_T = 1.8, AVISO_SUBE = 0.18;
 const SEC_FIJA_COL = '#5ab4ff';   // la flechita del secundario cuando esta FIJO
 export const CH_AVISO_VERDE = '#5fd35f';
 // LA ALTURA BAJA (7/12): hasta ROJO m el altimetro entero en rojo fijo; hasta TITILA m, rojo titilando (LATE rad/s)
-const ALT_BAJA = { ROJO: 1, TITILA: 5, LATE: 9 };
+const ALT_BAJA = { ROJO: 3, TITILA: 5, LATE: 9 };   // (7/12: "altura minima con rojo 3 metros para abajo inclusive")
 const avisos = {};          // id de caja → { txt, col, t (s de vida), hasta (s; Infinity = sostenido), on }
 const avisoReloj = () => performance.now() / 1000;
 /** Un cartel de un golpe sobre la caja `id` (zonaHud). Pisa al anterior de esa caja. */
