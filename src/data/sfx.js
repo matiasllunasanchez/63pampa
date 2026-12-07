@@ -77,6 +77,11 @@ export const SFX_DEF = {
   lv1: { f: ['flying/motor/lv1.wav'], v: 0.6 },                        // despegue + conteo
   engN: { f: ['flying/motor/normal.wav'], v: 0.32, loop: true },       // crucero (se intercala con engN2)
   engN2: { f: ['flying/motor/normal2.wav'], v: 0.32, loop: true },
+  // EL ARRANQUE (7/12, el autor: "el sonido para que ejecutes apenas el jugador presiona el gas y hasta que el avion levanta
+  // vuelo… despues intercalas con el otro"): suena desde el primer gas de la carrera hasta que levanta, y ahi se funde con
+  // engN/engN2. -19,1 LUFS el archivo contra -15,8 de normal.wav: 0.45 lo deja a la par del crucero. `desde0`: cada carrera
+  // lo arranca del principio
+  arranque: { f: ['flying/motor/starting_up.mp3'], v: 0.45, loop: true, desde0: true },
   turbo: { f: ['flying/motor/turbo.wav'], v: 0.45, loop: true },   // (18/10, el autor, dos veces: "mas bajo el turbo"; era 0.5, despues 0.3 y 0.2 — y con el grupo VUELO a 0.13 dejo de oirse: "el turbo no suena" (19/10) → 0.45)
   // LA POSCOMBUSTION (autor, 16/10), sumada al loop del turbo: al apretar, el ARRANQUE (5,6 s); si se
   // mantiene, el SOSTENIDO en loop, encimado 1 s con el final del arranque. Los maneja postcombustion()

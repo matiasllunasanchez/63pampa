@@ -7982,6 +7982,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       // automatico (core/state.js resetPlane). A 0 el dibujo quedaba hundido en la pista y la sombra corrida
       const RUEDAS = 1.2;
       run.spd = carrera.spd; run.dist = carrera.dist; plane.y = RUEDAS + carrera.y; run.throttle = carrera.gas;
+      if (carrera.gas > 0.01) carrera.oyeGas = true;   // (7/12: desde aca suena EL ARRANQUE hasta que levanta — updateSfx)
       plane.x += (0 - plane.x) * Math.min(1, dt * 3);
       // EL TIRON EN LA CARRERA (5/12, core/despegue.js cabeceoCarrera): con el stick arriba (↑ / W) la trompa se levanta en
       // la pista, como el gas tiene su reloj — quieto en la cabecera o en la cuenta, no
@@ -8460,6 +8461,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       // TODOS los estados — la explosión que te mató sigue destellando mientras caés.
       run.flash = Math.max(0, run.flash - dt / FLASH_T);
       updateSfx(dt, { state: S.state, cfg, plane, boost: run.boost,
+        arranque: S.state === 'takeoff' && !!carrera && !!carrera.oyeGas && !carrera.aire,   // (7/12: starting_up, data/sfx.js)
         // (23/11: la condicion del cañon misma, systems/flight.js `gunVivo`; con la mira el gatillo LANZA — no suena el cañon)
         // (7/12: cada campo en su renglon — pegados detras de un comentario quedaban comentados y la metralla no sonaba)
         firing: inp.fire && !!run.gunVivo,

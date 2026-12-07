@@ -411,8 +411,11 @@ export function updateSfx(dt, w) {
       // motor: crossfade lento entre las dos tomas de crucero
       engAltT += dt;
       const mixB = 0.5 + 0.5 * Math.sin(engAltT / 14 * Math.PI * 2);
-      sfxTgt.engN = SFX_DEF.engN.v * (1 - mixB * 0.85);
-      sfxTgt.engN2 = SFX_DEF.engN2.v * (0.15 + mixB * 0.85);
+      // (7/12) EN LA CARRERA, DESDE EL PRIMER GAS HASTA QUE LEVANTA, suena EL ARRANQUE solo; al levantar se funden
+      const mk = w.arranque ? 0 : 1;
+      if (w.arranque) sfxTgt.arranque = SFX_DEF.arranque.v;
+      sfxTgt.engN = SFX_DEF.engN.v * (1 - mixB * 0.85) * mk;
+      sfxTgt.engN2 = SFX_DEF.engN2.v * (0.15 + mixB * 0.85) * mk;
       // EL TURBO PEGA FUERTE AL PRENDERLO Y DESPUES SE ASIENTA (21/11, el autor: "que suene fuerte cuando lo activo y
       // que baje a un poco mas de la mitad mientras mantengo"): `abEnv` 1 → TURBO_SOST en TURBO_CAE s, pasado el golpe
       turboT = w.boost ? turboT + dt : 0;
@@ -498,7 +501,7 @@ export function updateSfx(dt, w) {
     if (b && !a.paused && a.currentTime >= b[1]) { try { a.currentTime = b[0]; } catch (e) { } }
     const tgt = (sfxTgt[k] || 0) * gainDe(k);
     a.volume += (tgt - a.volume) * Math.min(1, dt * 3.5);
-    if (tgt > 0 && a.paused && musicStarted) a.play().catch(() => { });
+    if (tgt > 0 && a.paused && musicStarted) { if (SFX_DEF[k].desde0) { try { a.currentTime = 0; } catch (e) { } } a.play().catch(() => { }); }
     else if (tgt === 0 && !a.paused && a.volume < 0.012) { a.pause(); a.volume = 0; }
   }
 }
