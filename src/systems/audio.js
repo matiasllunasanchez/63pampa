@@ -294,7 +294,9 @@ export function truenoOla(z) {
   const key = z < 330 ? 'truenoDoble' : z < 750 ? (Math.random() < 0.6 ? 'truenoLargo' : 'truenoDoble')
     : (Math.random() < 0.55 ? 'truenoLargo' : 'truenoCorto');
   const rate = (0.84 + 0.18 * cerca) * (0.95 + Math.random() * 0.1);
-  return sfxOne(key, 0.75 + 1.5 * cerca, true, rate);
+  // (7/12, revisando la mezcla): el volumen propio salteaba el del catalogo y el trueno de la ola encima pegaba a -11 LUFS,
+  // 10 dB arriba de la radio. Con el 0.3: encima ~-19 (como el aviso del Exocet), lejos ~-28 (abajo de la musica)
+  return sfxOne(key, (0.75 + 1.5 * cerca) * 0.3, true, rate);
 }
 
 export function sfxOne(key, vol, forzar, rate) {
@@ -308,7 +310,7 @@ export function sfxOne(key, vol, forzar, rate) {
   let a = pool.a[pool.i % 3];
   if (!a) a = pool.a[pool.i % 3] = new Audio(SFXB + rel);
   pool.i++;
-  const v = Math.min(1, (vol !== undefined ? vol : d.v) * gainDe(key));
+  const v = Math.min(1, (vol !== undefined ? vol : d.v) * (d.k ?? 1) * gainDe(key));   // (`k`: el recorte del archivo, data/sfx.js exXheavy)
   const t0 = d.offset || 0;
   try { a.currentTime = t0; } catch (e) { }   // offset: arranca N segundos adentro del sample
   // (`rate`: el tono — el trueno de la ola baja de tono con la distancia; sin el, el de siempre)
@@ -998,7 +1000,7 @@ export function boom(vol, hi) {
     for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
     const s = AC.createBufferSource(), g = AC.createGain(), fl = AC.createBiquadFilter();
     fl.type = hi ? 'highpass' : 'lowpass'; fl.frequency.value = hi ? 1800 : 900;
-    g.gain.value = vol || 0.12;
+    g.gain.value = (vol || 0.12) * nivelJugador.ambiente;   // (7/12: el golpe sintetico tambien obedece a la perilla de AMBIENTE)
     s.buffer = buf; s.connect(fl); fl.connect(g); g.connect(AC.destination); s.start();
   } catch (e) { }
 }

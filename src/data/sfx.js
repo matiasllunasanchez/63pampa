@@ -46,7 +46,7 @@ export const SFX_DEF = {
   // EL FUEGO DEL BUQUE CUANDO ESTAS CERCA (21/11, el autor: "balas pasando cerca mientras estoy cerca del barco que me
   // ataca, y metal crack de manera aleatoria en la misma zona"). Niveles medidos (volumedetect): las balas -16 dB de
   // media → v 0.48 (×0.6 del grupo: ~-27, a la par de la musica — 21/11: "un poco mas fuertes"); los golpes de chapa, cada uno a su v (vienen muy dispares)
-  balasCerca: { f: ['ammo/near_gunshot_attack/gunshot_near.mp3'], v: 0.48, loop: true },
+  balasCerca: { f: ['ammo/near_gunshot_attack/gunshot_near.mp3'], v: 0.37, loop: true },   // (7/12: era 0.48, -22,8 LUFS en loop, 5 dB arriba de la musica; ahora -25)
   chapa0: { f: ['ammo/near_gunshot_attack/metal_crack/tutmozis-metal-crack-606770.mp3'], v: 0.78 },
   chapa1: { f: ['ammo/near_gunshot_attack/metal_crack/u_ml52e3xzf7-metal-impact-247482.mp3'], v: 1 },
   chapa2: { f: ['ammo/near_gunshot_attack/metal_crack/u_y3wk5ympz8-metal-crunch-263638.mp3'], v: 1 },
@@ -58,7 +58,12 @@ export const SFX_DEF = {
   aguaColumna: { f: ['ammo/near_gunshot_attack/water_splashs/freesound_community-water-explosion-1-87160.mp3'], v: 0.2 },
   body: { f: ['body/body_hit0.wav', 'body/body_hit1.wav', 'body/body_hit2.wav', 'body/body_hit3.wav'], v: 0.75 },
   // explosiones por contexto
-  exXheavy: { f: ['explosions/xheavy_explosion0.wav', 'explosions/xheavy_explosion1.wav', 'explosions/xheavy_explosion3.wav', 'explosions/xheavy_explosion4.wav'], v: 0.45 },
+  // (7/12, el autor: "el volumen de la explosion del avion esta MUY ALTA con respecto al resto"): los archivos de la extra
+  // pesada vienen CALIENTES — -8,6 LUFS contra -18/-21 de las medianas y pesadas—, y quien la pedia con volumen propio
+  // (tu avion a 1.2, la bomba que pega, las islas a 1) se salteaba el 0.45 y sonaba a -11/-13, 14 dB arriba de una
+  // explosion comun. `k` es el recorte del ARCHIVO y vale siempre, pida el volumen que pida: con 1 queda a -22,6, apenas
+  // arriba de la mediana (-25,7) — sigue siendo lo mas fuerte que explota
+  exXheavy: { f: ['explosions/xheavy_explosion0.wav', 'explosions/xheavy_explosion1.wav', 'explosions/xheavy_explosion3.wav', 'explosions/xheavy_explosion4.wav'], v: 1, k: 0.33 },
   exHeavy: { f: [1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => 'explosions/heavy_explosion' + i + '.wav'), v: 0.8 },
   exHeavyDist: { f: [0, 1, 2, 3].map(i => 'explosions/heavy_dist_explosion' + i + '.wav'), v: 0.7 },
   exMedium: { f: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(i => 'explosions/medium_explosion' + i + '.wav'), v: 0.7 },

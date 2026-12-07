@@ -7462,7 +7462,9 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       // musica agachada y el fogonazo en la cara.
       // (21/10, el autor: "EXCESIVAMENTE ALTO" — con el grupo `enemigo` en 0.3 iba a 1.0 y tres capas encima;
       // ahora ~1,5 veces una explosion pesada comun: 0.36 / 0.21 / 0.24 y el golpe grave a la mitad)
-      sfxOne('exXheavy', 1.2, true); sfxOne('exHeavy', 0.7, true); boom(0.25, false);
+      // (7/12, el autor: "MUY ALTA con respecto al resto"): la extra pesada ahora trae su recorte (data/sfx.js `k`) y queda a
+      // ~-21 LUFS —4 dB arriba de una explosion comun, a la altura de la radio—; el golpe sintetico, a la mitad
+      sfxOne('exXheavy', 1.2, true); sfxOne('exHeavy', 0.7, true); boom(0.12, false);
       setTimeout(() => sfxOne('exHeavyDist', 0.8, true), 330);
       duck(1.8); run.flash = 1;
       explodeAt(X, Y, Z, true, true);   // noBall: la bola del derribo es la PIXEL de abajo
