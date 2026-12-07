@@ -1552,7 +1552,10 @@ export const BORDE_CIELO_DEF = 0.4;
 // que laten como la boca de la tobera. `celda` reparte: uno por celda de esa medida (px de la hoja de
 // 84) — mas chica, mas destellos. `radio` en px de la hoja; `alfa` el pico; `pulso` la velocidad del
 // latido. En 0 de alfa no hay destellos (la luz de borde sigue igual).
-export const BORDE_DESTELLO = { celda: 9, radio: 2.6, alfa: 0.55, pulso: 26 };
+// (7/12, el autor, con la Chancha de cerca: "los brillos del hercules son demasiado grandes y redondos, parecen gotas,
+// difuminar"): `radioMax` topa el destello en la pantalla (el radio crecia con el tamaño del sprite) y, topado, se ablanda
+// (`blando`: menos nucleo, mas halo)
+export const BORDE_DESTELLO = { celda: 9, radio: 2.6, alfa: 0.55, pulso: 26, radioMax: 3.2, blando: 0.55 };
 // EL COLOR DEL BRILLO POR CIELO (autor, 4/10: "si es noche cambiar el color, si hay luna llena…").
 // `filo` el del borde (null = el sol del cielo, `theme.sky.sun`); `nucleo` y `halo` los dos tonos de
 // cada destello (RGB). Un cielo que no este aca usa `sol`.

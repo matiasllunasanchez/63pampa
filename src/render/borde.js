@@ -60,7 +60,7 @@ const RONDAS = new Map(), BORDE_RONDA = 24;
  *  sprite (`drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh)`) y el contexto con su transformacion
  *  viva. Va DESPUES del sprite. Lo usan el avion, el escuadron, el lider de la persecucion y los
  *  enemigos que vuelan (render/enemies.js, `BRILLAN`). */
-export function drawBorde(ctx, img, sx, sy, sw, sh, dx, dy, dw, dh) {
+export function drawBorde(ctx, img, sx, sy, sw, sh, dx, dy, dw, dh, blando = false) {   // (`blando`: destellos topados y difusos, la Chancha)
   if (cfg.borde === 'off' || BORDE_FUERZA <= 0 || !img) return;
   const A = atmosfera();
   if (!A.filo || A.fuerza < 0.02) return;
@@ -103,7 +103,7 @@ export function drawBorde(ctx, img, sx, sy, sw, sh, dx, dy, dw, dh) {
   ctx.globalAlpha = Math.min(1, A.fuerza);
   ctx.drawImage(O, 0, 0, sw, sh, dx, dy, dw, dh);
   ctx.globalAlpha = 1;
-  destellos(ctx, img, sx, sy, sw, sh, dx, dy, dw, dh, A, lx, ly, esc);
+  destellos(ctx, img, sx, sy, sw, sh, dx, dy, dw, dh, A, lx, ly, esc, blando);
   if (vid) destelloCabina(ctx, img, sx, sw, sh, vid, dx, dy, dw, dh, A, esc);
   ctx.restore();
 }
@@ -245,7 +245,7 @@ function puntos(img, sx, sy, sw, sh, lx, ly, esc) {
   porImg.set(clave, lista);
   return lista;
 }
-function destellos(ctx, img, sx, sy, sw, sh, dx, dy, dw, dh, A, lx, ly, esc) {
+function destellos(ctx, img, sx, sy, sw, sh, dx, dy, dw, dh, A, lx, ly, esc, blando = false) {
   const D = BORDE_DESTELLO;
   if (!(D.alfa > 0)) return;
   const t = performance.now() / 1000, ex = dw / sw, ey = dh / sh;
@@ -253,11 +253,13 @@ function destellos(ctx, img, sx, sy, sw, sh, dx, dy, dw, dh, A, lx, ly, esc) {
   for (const [x, y, k] of puntos(img, sx, sy, sw, sh, lx, ly, esc)) {
     // el latido de la tobera (parejo y rapido, un resto de azar), desfasado por celda
     const p = 0.7 + 0.3 * Math.sin(t * D.pulso + k * 1.7) + Math.random() * 0.06;
-    const cx = dx + (x + 0.5) * ex, cy = dy + (y + 0.5) * ey, r = D.radio * Math.max(0.4, esc) * Math.abs(ex) * p;
-    const a = D.alfa * Math.min(1, A.fuerza * 1.4) * p;
+    const r0 = D.radio * Math.max(0.4, esc) * Math.abs(ex) * p, topado = blando && r0 > D.radioMax * p;
+    const cx = dx + (x + 0.5) * ex, cy = dy + (y + 0.5) * ey, r = topado ? D.radioMax * p : r0;
+    // (topado = un sprite grande de cerca, la Chancha: sin la bola blanca del medio, un brillo difuso)
+    const a = D.alfa * Math.min(1, A.fuerza * 1.4) * p * (topado ? D.blando : 1);
     const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
-    g.addColorStop(0, `rgba(${n0},${n1},${n2},${a})`);
-    g.addColorStop(0.45, `rgba(${h0},${h1},${h2},${a * 0.5})`);
+    g.addColorStop(0, `rgba(${n0},${n1},${n2},${topado ? a * 0.6 : a})`);
+    g.addColorStop(topado ? 0.25 : 0.45, `rgba(${h0},${h1},${h2},${a * 0.5})`);
     g.addColorStop(1, `rgba(${h0},${h1},${h2},0)`);
     ctx.fillStyle = g;
     ctx.fillRect(cx - r, cy - r, r * 2, r * 2);

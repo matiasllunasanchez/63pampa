@@ -3355,7 +3355,7 @@ function chanchaGota(f, col, lista, num) {
   // LOS SEGUNDOS QUE FALTAN (29/11), adentro del aro, en lugar de la gotita
   if (num != null) {
     ctx.globalAlpha = 1; ctx.font = uiFont(NUMEROS.fam, 3.8, ''); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#ffffff'; ctx.fillText(String(num), cx, cy + 0.5);
+    ctx.fillStyle = col; ctx.fillText(String(num), cx, cy + 0.5);   // (7/12: del color del aro — verde mientras viene)
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
     ctx.restore(); return;
   }
@@ -4719,7 +4719,10 @@ export function drawHUD(h) {
       const f = suReserva ? ch.reserva : cuenta ? 1 - ch.eta / ch.etaTot : enCita ? 1 : gastada ? 0 : h.chIdaLista ? 1 : cv;
       const txt = enCita ? (ch.fase === 'eta' ? (ch.espera ? '' : Math.ceil(ch.eta) + 's') : ch.conn ? Math.round(ch.reserva * 100) + '%' : '')
         : lista ? '' : h.chIslas != null ? h.chIslasS + 's' : Math.round(cv * 100) + '%';
-      chanchaIcono(f, lista ? verde : enCita ? P.accent : P.dim, txt, lista, cuenta ? Math.max(0, Math.ceil(ch.eta)) : null);
+      // (7/12, el autor: "si chancha en camino se muestra en verde, el contador con la barra que carga DEBE ESTAR EN VERDE. y
+      // la gota en general tambien mismo verde y si esta cargando dejamos en gris"): en curso, el verde del cartel EN CAMINO;
+      // enganchada pasando nafta, gris
+      chanchaIcono(f, lista ? verde : enCita ? (ch.conn ? P.dim : CH_AVISO_VERDE) : P.dim, txt, lista, cuenta ? Math.max(0, Math.ceil(ch.eta)) : null);
       donde.chancha = enCabina() ? [X_NAFTA + CUADRO / 2, CUADROS_Y - 11] : [CH_NAFTA.x, CH_NAFTA.y];
     } else
     reloj(xCha, CUADROS_Y, conFalla({

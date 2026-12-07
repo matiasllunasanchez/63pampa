@@ -357,7 +357,7 @@ export function drawFrame(ctx, k, col, row, cx, { bottomY, centerY }, k2, flip, 
   ctx.drawImage(img, sx, sy, s.fw, s.fh, -cxf, top, W, H);
   // el filo se calcula sobre la HOJA (no sobre el tinte): la silueta es la misma, y asi la cache de
   // destellos de render/borde.js es una sola por cuadro aunque el bicho este a contraluz o golpeado
-  if (BRILLAN.has(k) && !flash) drawBorde(ctx, s.img, col * s.fw, row * s.fh, s.fw, s.fh, -cxf, top, W, H);
+  if (BRILLAN.has(k) && !flash) drawBorde(ctx, s.img, col * s.fw, row * s.fh, s.fw, s.fh, -cxf, top, W, H, k === 'chancha');   // (7/12: los de la Chancha, chicos y difusos)
   ctx.restore();
 }
 
