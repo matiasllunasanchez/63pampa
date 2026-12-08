@@ -17,12 +17,15 @@ Fixes for the previous review (BuildID 27192102):
 
 2. Full Controller Support. The nickname screen (shown on first launch) now has an on-screen keyboard: move with the
    D-pad or left stick, (A) types the highlighted key, (B) deletes, START confirms (there are also DELETE and DONE keys
-   on screen). Keyboard and mouse are not required at any point.
+   on screen).
 
 No save file or test account needed: all content is reachable from the main menu. No servers, no microtransactions,
 no online features.
 
 ---
+
+Sin verificar (no lo puse en el texto): que TODO el juego, de la instalación a salir, se maneje solo con joystick. Solo se
+arregló y probó la pantalla del apodo, que es lo que marcó Steam.
 
 Pendiente de Matías antes de reenviar: subir el build nuevo y probarlo en una Mac recién instalada, desde Steam
 (Steam lo pidió: la revisión fue solo en Windows).
