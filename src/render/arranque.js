@@ -97,11 +97,10 @@ export const arranqueActivo = () => activo;
 // EL NOMBRE DEL PILOTO (30/11, el autor: "antes de arrancar, si no pusimos nombre, pedir nombre de usuario… antes del
 // fichin… input vacio en pantalla negra"). La PRIMERA vez que se abre el juego de verdad, antes de todo el arranque:
 // la pantalla negra y un renglon para escribir. ENTER confirma. Con el mando: ▲ ▼ cambian la letra, ► agrega otra, ◄
-// borra, A confirma. Se guarda en `rasante_nombre` y es el que va al RANKING (systems/ranking.js).
+// borra, A confirma (8/12: ahora con TECLADO EN PANTALLA, mas abajo). Se guarda en `rasante_nombre` y es el que va al RANKING (systems/ranking.js).
 export const NOMBRE_KEY = 'rasante_nombre';
 export const NOMBRE_MAX = 12;
 export function nombreGuardado() { try { return (localStorage.getItem(NOMBRE_KEY) || '').trim(); } catch (e) { return ''; } }
-const LETRAS = ' ABCDEFGHIJKLMNÑOPQRSTUVWXYZ0123456789-_.';
 const limpiarNombre = v => v.toUpperCase().replace(/[^A-ZÑ0-9 \-_.]/g, '').replace(/\s+/g, ' ').slice(0, NOMBRE_MAX);
 function pedirNombre(listo) {
   const caja = document.createElement('div');
@@ -117,10 +116,44 @@ function pedirNombre(listo) {
   tit.style.cssText = `font-family:Kirana,monospace;font-weight:bold;font-size:6vh;color:#e8eef0;letter-spacing:.04em;text-align:center;`;   // (la letra de RASANTE)
   inp.style.cssText = `font-family:${f};font-size:6vh;color:#ffffff;background:transparent;border:none;border-bottom:.4vh solid #e8a33d;outline:none;text-align:center;width:24ch;letter-spacing:.12em;caret-color:#e8a33d;text-transform:uppercase;`;
   pie.style.cssText = `font-family:${f};font-size:2.4vh;color:#6f7c80;letter-spacing:.06em;`;
-  caja.append(tit, inp, pie);
+  // EL TECLADO EN PANTALLA (8/12, revision de Steam: "The user is unable to enter Nick Name when only using a
+  // controller. No virtual keyboard appears"): una grilla de letras que se maneja con la cruceta o el stick
+  // izquierdo, Ⓐ escribe, Ⓑ borra, START confirma. Tambien se cliquea con el mouse. El teclado fisico escribe igual.
+  const grilla = document.createElement('div');
+  grilla.style.cssText = `display:grid;grid-template-columns:repeat(${TECLAS_COLS},5.4vh);gap:.8vh;margin-top:1.4vh;`;
+  const teclas = TECLAS.map((k, i) => {
+    const d = document.createElement('div');
+    d.textContent = k === BORRAR ? T('nombre_borrar') : k === OK ? T('nombre_ok') : k === ' ' ? '␣' : k;
+    const ancho = k === BORRAR || k === OK ? 3 : 1;
+    d.style.cssText = `grid-column:span ${ancho};font-family:${'Gomarice,monospace'};font-size:${ancho > 1 ? 2.4 : 3.2}vh;color:#aab8bc;border:.3vh solid #2c3438;height:5.4vh;display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none;letter-spacing:.06em;`;
+    d.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); sel = i; pintar(); pulsar(); });
+    grilla.appendChild(d);
+    return d;
+  });
+  const piePad = document.createElement('div');
+  piePad.textContent = T('nombre_pie_pad');
+  piePad.style.cssText = pie.style.cssText + 'white-space:pre;';
+  caja.append(tit, inp, grilla, pie, piePad);
   document.body.appendChild(caja);
   setTimeout(() => inp.focus(), 50);
-  let hecho = false, padPrev = {}, idx = 0;
+  let hecho = false, padPrev = {}, sel = 0, repT = 0, repK = '';
+  const pintar = () => teclas.forEach((d, i) => {
+    const on = i === sel;
+    d.style.color = on ? '#000' : '#aab8bc'; d.style.background = on ? '#e8a33d' : 'transparent'; d.style.borderColor = on ? '#e8a33d' : '#2c3438';
+  });
+  const escribir = c => { const v = limpiarNombre(inp.value + c); if (v !== inp.value) inp.value = v; };
+  const borrar = () => { inp.value = inp.value.slice(0, -1); };
+  const pulsar = () => { const k = TECLAS[sel]; if (k === BORRAR) borrar(); else if (k === OK) confirmar(); else escribir(k); };
+  // moverse en la grilla: las teclas anchas ocupan varias celdas; se busca la tecla de la fila de al lado mas cerca en columna
+  const pos = TECLAS.map((k, i) => { let c = 0; for (let j = 0; j < i; j++) c += (TECLAS[j] === BORRAR || TECLAS[j] === OK) ? 3 : 1; return { f: Math.floor(c / TECLAS_COLS), c: c % TECLAS_COLS }; });
+  const mover = (df, dc) => {
+    if (dc) { sel = (sel + dc + TECLAS.length) % TECLAS.length; return pintar(); }
+    const filas = pos[pos.length - 1].f + 1, f = (pos[sel].f + df + filas) % filas;
+    let mejor = sel, dist = 1e9;
+    pos.forEach((p, i) => { if (p.f === f && Math.abs(p.c - pos[sel].c) < dist) { dist = Math.abs(p.c - pos[sel].c); mejor = i; } });
+    sel = mejor; pintar();
+  };
+  pintar();
   const confirmar = () => {
     const v = limpiarNombre(inp.value).trim();
     if (!v) { inp.style.borderBottomColor = '#e8321e'; setTimeout(() => { inp.style.borderBottomColor = '#e8a33d'; }, 250); return; }
@@ -139,29 +172,33 @@ function pedirNombre(listo) {
   window.addEventListener('keydown', tecla, true);
   inp.addEventListener('input', () => { const v = limpiarNombre(inp.value); if (v !== inp.value) inp.value = v; });
   caja.addEventListener('pointerdown', e => { e.stopPropagation(); inp.focus(); });
-  // EL MANDO, a lo fichin: la ultima letra se cambia con ▲ ▼, ► abre otra, ◄ borra, A confirma
+  // EL MANDO, sobre el teclado en pantalla: cruceta o stick izquierdo mueven (con repeticion al mantener),
+  // Ⓐ pulsa la tecla marcada, Ⓑ borra, START confirma
+  let tPrev = performance.now();
   const pad = () => {
     if (hecho) return;
+    const ahora = performance.now(), dt = (ahora - tPrev) / 1000; tPrev = ahora;
     const p = navigator.getGamepads ? [...navigator.getGamepads()].find(q => q && q.connected) : null;
     if (p) {
       const b = i => !!(p.buttons[i] && p.buttons[i].pressed), ax = p.axes || [];
-      const est = { u: b(12) || ax[1] < -0.6, d: b(13) || ax[1] > 0.6, l: b(14) || ax[0] < -0.6, r: b(15) || ax[0] > 0.6, a: b(0), s: b(9) };
+      const est = { u: b(12) || ax[1] < -0.6, d: b(13) || ax[1] > 0.6, l: b(14) || ax[0] < -0.6, r: b(15) || ax[0] > 0.6, a: b(0), b: b(1), s: b(9) };
       const flanco = k => est[k] && !padPrev[k];
-      let v = inp.value;
-      if (!v.length && (flanco('u') || flanco('d') || flanco('r'))) { v = 'A'; idx = LETRAS.indexOf('A'); }
-      else if (flanco('u') || flanco('d')) {
-        idx = (LETRAS.indexOf(v[v.length - 1]) + (flanco('u') ? 1 : -1) + LETRAS.length) % LETRAS.length;
-        v = v.slice(0, -1) + LETRAS[idx];
-      } else if (flanco('r') && v.length < NOMBRE_MAX) { v += 'A'; idx = LETRAS.indexOf('A'); }
-      else if (flanco('l')) v = v.slice(0, -1);
-      if (v !== inp.value) inp.value = v;
-      if (flanco('a') || flanco('s')) confirmar();
+      const dir = est.u ? 'u' : est.d ? 'd' : est.l ? 'l' : est.r ? 'r' : '';
+      let paso = false;
+      if (dir !== repK) { repK = dir; repT = 0.38; paso = !!dir; }
+      else if (dir) { repT -= dt; if (repT <= 0) { repT = 0.11; paso = true; } }
+      if (paso) { if (dir === 'u') mover(-1, 0); else if (dir === 'd') mover(1, 0); else if (dir === 'l') mover(0, -1); else mover(0, 1); }
+      if (flanco('a')) pulsar();
+      if (flanco('b')) borrar();
+      if (flanco('s')) confirmar();
       padPrev = est;
     }
     if (!hecho) requestAnimationFrame(pad);
   };
   requestAnimationFrame(pad);
 }
+const BORRAR = '\u0008', OK = '\n', TECLAS_COLS = 10;
+const TECLAS = [...'ABCDEFGHIJKLMNÑOPQRSTUVWXYZ0123456789-_. ', BORRAR, OK];
 
 /** Corre la secuencia. `alPrender` (el tubo), `alCargado` (el insert coin: INSERTE FICHA ya esta
  *  en pantalla), `alFicha` (la moneda) y `alTerminar` (ya se ve la
