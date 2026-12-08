@@ -19,8 +19,8 @@ Fixes for the previous review (BuildID 27192102):
    D-pad or left stick, (A) types the highlighted key, (B) deletes, START confirms (there are also DELETE and DONE keys
    on screen).
 
-No save file or test account needed: all content is reachable from the main menu. No servers, no microtransactions,
-no online features.
+No save file or test account needed: all content is reachable from the main menu. No microtransactions and no
+servers of our own; the only online feature is Steam leaderboards (RANKING).
 
 ---
 
