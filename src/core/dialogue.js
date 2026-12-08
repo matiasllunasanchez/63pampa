@@ -61,12 +61,19 @@ export function txtOf(ln) {
   if (ln.txt != null) return ln.txt;
   // LA LINEA QUE NOMBRA UN MANDO (5/12, el autor: "si se esta usando el teclado, que hablen de teclado"): `kb` es la
   // variante del teclado; la de siempre (`es`/`en`) es la del joystick, con los nombres del mando que este enchufado
+  // (8/12, revision de Steam: "Tutorial dialogue ... remain in Spanish after changing game language to English") el
+  // idioma es el ACTIVO del juego (`usarIdioma`), no el que guardo el ultimo startSeq: el tutorial y la radio en vuelo
+  // dicen lineas sin pasar por startSeq, y quedaban en el 'es' de arranque aunque el juego estuviera en ingles
+  const lang = idioma ? idioma() : dlg.lang;
   if (ln.kb && mando) {
-    if (!mando.pad()) return ln.kb[dlg.lang] || ln.kb.es || '';
-    return mando.txt(ln[dlg.lang] || ln.es || '');
+    if (!mando.pad()) return ln.kb[lang] || ln.kb.es || '';
+    return mando.txt(ln[lang] || ln.es || '');
   }
-  return ln[dlg.lang] || ln.es || '';
+  return ln[lang] || ln.es || '';
 }
+// el idioma activo (game.js le pasa getLang de core/i18n: este modulo no importa i18n, sigue puro)
+let idioma = null;
+export function usarIdioma(f) { idioma = f; }
 // quien dice si hay joystick y como se llaman sus botones (game.js le pasa core/input: este modulo no lee el input)
 let mando = null;
 export function usarMando(pad, txt) { mando = { pad, txt }; }

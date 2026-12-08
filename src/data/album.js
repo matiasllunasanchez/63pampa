@@ -121,7 +121,9 @@ import { SHIP_CLASS } from './ships.js';
 // (29/11, el ingles: el texto va CRUDO —el { es, en } del avion, el castellano del libro, o una lista de trozos— y lo
 // traduce render/menus.js con tx() al dibujar, asi el idioma cambia en vivo; ver data/en/cartas.js)
 const ARMA = { faa: 'FUERZA AÉREA', armada: 'ARMADA', ejercito: 'EJERCITO', pna: 'PREFECTURA', civil: 'CIVIL' };
-const lineas = id => ((LIBRO_SCENES[id] && LIBRO_SCENES[id].lineas) || []).map(l => l.es).filter(t => t && t !== PENDIENTE);
+// (8/12, revision de Steam: el ingles del album salia en castellano) cada linea va como { es, en } con el ingles de la
+// propia escena: tx() la resuelve al dibujar (antes iba solo el castellano y el diccionario no lo tenia)
+const lineas = id => ((LIBRO_SCENES[id] && LIBRO_SCENES[id].lineas) || []).filter(l => l.es && l.es !== PENDIENTE).map(l => ({ es: l.es, en: l.en || l.es }));
 const DEF = { canon_45: 'cañón de 4,5"', seadart_lanz: 'Sea Dart', seacat_lanz: 'Sea Cat', seawolf_lanz: 'Sea Wolf', oerlikon: '20 mm' };
 const defensas = n => [...new Set(((ARMAMENTO[n] || {}).sistemas || []).map(x => DEF[x.tipo]).filter(Boolean))];
 /** Una lista con separadores entre los trozos (cada trozo se traduce aparte). */

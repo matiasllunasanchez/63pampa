@@ -11,7 +11,7 @@
 //
 // Todo en la grilla del HUD (320x180): `h` es el alto de la fila (8-10 px). Sin estado: se parsea y se dibuja.
 import { ctx } from './ctx.js';
-import { T } from '../core/i18n.js';
+import { T, getLang } from '../core/i18n.js';
 // las palabras sueltas entre mandos («o», «y») se escriben en el idioma activo AL DIBUJAR: adentro la lista sigue
 // diciendo 'o' / 'y', que es lo que miran los separadores de `apretados`
 const VIS = { o: 'glO', y: 'glY' };
@@ -118,7 +118,7 @@ export function comboGlifos(str, pad) {
   const espejo = alts.length > 1 && sinPar(alts[1]) === espejar(sinPar(alts[0]));
   if (alts.length > 1 && !espejo) {
     const a = comboGlifos(alts[0], pad), b = comboGlifos(alts.slice(1).join(' · '), pad);
-    return { gl: [...a.gl, { k: 'txt', t: 'o' }, ...b.gl], espejo: false, cond: a.cond, uno: a };
+    return { gl: [...a.gl, { k: 'txt', t: getLang() === 'en' ? 'or' : 'o' }, ...b.gl], espejo: false, cond: a.cond, uno: a };   // (8/12: 'or' en ingles, revision de Steam)
   }
   const uno = alts[0] || '', cond = (/\(([^)]*)\)/.exec(uno) || [])[1] || null;
   const s = sinPar(uno);
@@ -139,7 +139,7 @@ export function comboGlifos(str, pad) {
     else if (k === '⟳') gl.push({ k: 'rola' });
     else if (k === '⟶' || k.startsWith('→ ')) gl.push({ k: 'txt', t: '›' });
     else if (FLECHA[k]) gl.push(pad ? { k: 'stick', lado: 'R', dirs: [FLECHA[k]], veces: 1 } : { k: 'tecla', t: k });
-    else if (k === '+' || k === 'y') gl.push({ k: 'txt', t: k });
+    else if (k === '+' || k === 'y') gl.push({ k: 'txt', t: k === 'y' && getLang() === 'en' ? 'and' : k });
     else gl.push({ k: 'tecla', t: k });
   }
   return { gl, espejo, cond };

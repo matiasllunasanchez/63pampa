@@ -13,6 +13,8 @@ import { ctx, DW as W, DH as H } from './ctx.js';
 import { P } from '../data/palette.js';
 import { T, getLang } from '../core/i18n.js';
 import { PERF_ALT } from '../data/tuning.js';
+// (8/12, revision de Steam: en ingles la barra decia ESPACIO) el rotulo de la tecla en el idioma activo
+const rotuloTecla = t => (t === 'ESPACIO' && getLang() === 'en' ? 'SPACE' : t);
 import * as glifos from './glifos.js';
 import { barraCaja, sectorAzul, agujaToque, casilleros, RAS_AZUL, SURCO } from './pulsoRas.js';
 
@@ -120,7 +122,7 @@ function dibujarTecladoCompleto() {
     ctx.fillStyle = ac ? '#d9dfe2' : '#2b3439'; redondo(x, y, w, K - 3.4, 1.4); ctx.fill();
     if (ac) { ctx.fillStyle = colorDe(ac); ctx.fillRect(x + 1, y + K - 5.4, w - 2, 1.1); }
     ctx.textAlign = 'center'; ctx.font = `bold ${k.t.length > 2 ? 2.9 : 4}px monospace`; ctx.fillStyle = ac ? TINTA : '#56636a';
-    ctx.fillText(k.t, x + w / 2, y + (K - 3.4) / 2);
+    ctx.fillText(rotuloTecla(k.t), x + w / 2, y + (K - 3.4) / 2);
   }
   // LA LEYENDA, abajo: cada accion con su color y sus teclas (la tabla de CONTROLES)
   const vistos = [...new Set(TECLAS.map(k => k.ac))], cols = 4, cw = ancho / cols, yl = y0 + K * 5 + 9;
@@ -359,7 +361,7 @@ function dibujarTeclado(t) {
     ctx.fillStyle = '#d9dfe2'; redondo(x, y, w, K - 4, 1.6); ctx.fill();
     ctx.fillStyle = col; ctx.fillRect(x + 1, y + K - 6, w - 2, 1.2);   // la raya de su familia
     ctx.textAlign = 'center'; ctx.font = `bold ${k.t.length > 2 ? 3.2 : 4.5}px monospace`; ctx.fillStyle = TINTA;
-    ctx.fillText(k.t, x + w / 2, y + (K - 4) / 2);
+    ctx.fillText(rotuloTecla(k.t), x + w / 2, y + (K - 4) / 2);
     vistos.add(k.ac);
   }
   // LA LEYENDA, a la derecha: cada accion con sus teclas (la misma tabla de CONTROLES)

@@ -43,6 +43,7 @@ import { SCENES, SECUENCIAS } from './data/story.js';
 Object.assign(SCENES, TUT_SCENES);
 // (5/12) las lineas del tutorial que nombran un mando eligen su variante por el aparato activo (core/dialogue.js txtOf)
 dialogue.usarMando(padActivo, padTextoIn);
+dialogue.usarIdioma(getLang);   // (8/12, revision de Steam: las lineas en el idioma activo, tambien las del tutorial)
 import { S, setState, cfg, cam, plane, stats, resetPlane, resetStats, CTRL_DIRECT, CTRL_BANK, CTRL_MIRA } from './core/state.js';
 import { hzWorld, stepHorizon } from './core/horizon.js';
 import { cabina, enCabina, CABINA } from './core/cabina.js';
