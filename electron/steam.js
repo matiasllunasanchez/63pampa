@@ -54,11 +54,12 @@ const estado = () => cliente ? { activo: true, nombre: cliente.localplayer.getNa
 // LOS RANKINGS (30/11, electron/steam_ranking.js): steamworks.js no los trae; van por la API plana de Steam con koffi,
 // sobre la misma biblioteca que ya arranco `cliente`. Sin Steam devuelven null.
 const R = require('./steam_ranking');
+const { limpio } = require('./apodo_limpio');
 const listoRanking = () => !!cliente && R.preparar();
 async function rankingSubir(lista) {
   if (!listoRanking() || !Array.isArray(lista)) return null;
   const out = [];
-  for (const t of lista.slice(0, 4)) out.push(await R.subir(String(t.nombre).slice(0, 120), t.puntos, t.apodo ? String(t.apodo).slice(0, 16) : ''));
+  for (const t of lista.slice(0, 4)) out.push(await R.subir(String(t.nombre).slice(0, 120), t.puntos, t.apodo ? limpio(String(t.apodo).slice(0, 16)) : ''));
   return out;
 }
 async function rankingBajar(nombre, modo, desde, hasta) {

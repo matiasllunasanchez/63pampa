@@ -155,6 +155,10 @@ function createWindow() {
   win.webContents.on('before-input-event', (event, input) => {
     if (input.type !== 'keyDown') return;
     if (input.key === 'F11') { win.__completa(!esCompleta(win)); event.preventDefault(); }
+    // SALIR CON EL ATAJO DEL SISTEMA (revision de Steam): sin menu nativo, Cmd+Q en Mac no hace nada, y el
+    // juego se come ALT en Windows. Se atajan aca, antes de que la pagina los vea.
+    const k = (input.key || '').toLowerCase();
+    if ((MAC && input.meta && k === 'q') || (!MAC && input.alt && k === 'f4')) { event.preventDefault(); salir(); }
   });
 }
 

@@ -179,6 +179,8 @@ function pedirNombre(listo) {
     if (hecho) return;
     const ahora = performance.now(), dt = (ahora - tPrev) / 1000; tPrev = ahora;
     const p = navigator.getGamepads ? [...navigator.getGamepads()].find(q => q && q.connected) : null;
+    // con mando conectado la ayuda es la del mando; sin mando, la del teclado (no las dos a la vez)
+    pie.style.display = p ? 'none' : ''; piePad.style.display = p ? '' : 'none';
     if (p) {
       const b = i => !!(p.buttons[i] && p.buttons[i].pressed), ax = p.axes || [];
       const est = { u: b(12) || ax[1] < -0.6, d: b(13) || ax[1] > 0.6, l: b(14) || ax[0] < -0.6, r: b(15) || ax[0] > 0.6, a: b(0), b: b(1), s: b(9) };

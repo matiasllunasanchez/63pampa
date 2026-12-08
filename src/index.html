@@ -18,7 +18,10 @@
   <!-- EL FONDO alrededor del juego, segun OPCIONES -> FONDO (render/ambiente.js): el resplandor
        (el juego borroneado detras del juego) o el gabinete del fichin -->
   <div id="ambiente" aria-hidden="true"><canvas></canvas></div>
-  <div id="fichin" aria-hidden="true"></div>
+  <div id="fichin" aria-hidden="true">
+    <!-- EN INGLES, el cartel de la ranura (que en la imagen dice INSERTA FICHA) se tapa con uno negro (revision de Steam) -->
+    <svg id="fichin-coin" viewBox="0 0 176 92" preserveAspectRatio="none"><rect width="176" height="92" fill="#0b0a09"/><text x="88" y="40" text-anchor="middle" fill="#f0a63a" font-family="Gomarice, monospace" font-size="30" letter-spacing="2">INSERT</text><text x="88" y="78" text-anchor="middle" fill="#f0a63a" font-family="Gomarice, monospace" font-size="30" letter-spacing="2">COIN</text></svg>
+  </div>
   <!-- EL TRACK Y EL MUTE, arriba al centro de la VENTANA y no del juego: van sobre el gabinete del
        fichin (autor, 3/10). Se muestran recien cuando termina el arranque (styles.css, .barra). -->
   <div id="barra" class="barra"><div id="player" class="player" role="group" aria-label="Reproductor de música"

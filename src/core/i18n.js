@@ -1,7 +1,8 @@
 // IDIOMA: resolucion, cambio y traduccion. Unico dueño de LANG.
 //
 // El idioma se resuelve una vez al cargar, en este orden: ?lang=xx  →  localStorage
-// 'rasante_lang'  →  idioma del navegador  →  español.
+// 'rasante_lang'  →  idioma del sistema  →  inglés (revision de Steam: un sistema en aleman o
+// frances tiene que ver el juego en ingles, no en castellano).
 //
 // Todo texto visible del juego pasa por T('clave'); nada de strings sueltos en el resto del
 // codigo. Si falta una clave en el idioma activo, T() cae al español y despues a la clave cruda,
@@ -15,7 +16,7 @@ function detectLang() {
   try { const u = new URLSearchParams(location.search).get('lang'); if (u && STRINGS[u]) return u; } catch (e) { }
   try { const s = localStorage.getItem('rasante_lang'); if (s && STRINGS[s]) return s; } catch (e) { }
   const n = (navigator.language || 'es').slice(0, 2).toLowerCase();
-  return STRINGS[n] ? n : 'es';
+  return STRINGS[n] ? n : 'en';
 }
 LANG = detectLang();
 

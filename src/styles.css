@@ -244,6 +244,16 @@
   body.fondo-fichin #fichin {
     display: block;
   }
+  /* el cartel de la ranura en ingles, sobre el INSERTA FICHA de la imagen (en px de la imagen de 2752x1535:
+     x 1290..1466, y 1268..1360). Solo con el juego en ingles (i18n.js pone el lang de la pagina). */
+  #fichin-coin {
+    position: absolute;
+    left: 46.87%; top: 82.6%; width: 6.4%; height: 6%;
+    display: none;
+  }
+  html[lang="en"] #fichin-coin {
+    display: block;
+  }
   #ambiente canvas {
     width: 100%;
     height: 100%;

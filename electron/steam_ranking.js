@@ -11,6 +11,7 @@
 //
 // SIN STEAM NO HACE NADA: si la biblioteca o una funcion no esta, `listo()` da false y todo devuelve null.
 const path = require('path');
+const { limpio } = require('./apodo_limpio');
 
 const WIN = process.platform === 'win32';
 const CB = 1100;   // k_iSteamUserStatsCallbacks
@@ -132,7 +133,7 @@ async function bajar(nombre, modo = 'global', desde = 1, hasta = 50, yoId = null
     det.fill(0);
     if (!F.entry(stats, entradas, i, e, det, APODO_INTS)) continue;
     const id = u64(e, 0);
-    let nom = detallesAApodo(det, e.readInt32LE(16));
+    let nom = limpio(detallesAApodo(det, e.readInt32LE(16)));   // (un apodo ofensivo cae al nombre de Steam)
     if (!nom) try { nom = friends ? F.nombre(friends, id) || '' : ''; } catch (err) { }
     filas.push({ puesto: e.readInt32LE(8), nombre: nom, puntos: e.readInt32LE(12), yo: yoId != null && String(id) === String(yoId) });
   }
