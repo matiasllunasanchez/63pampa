@@ -94,6 +94,8 @@
       "assets/fonts/**/*",
       "assets/music/**/*",
       "!assets/music/web/**/*",
+      "!assets/music/{epics_instrumental,suno_capas,soundtrack/opcionales,original/olds,original/campana}/**/*",
+      "!assets/music/hitmno_orig.mp3",
       "assets/sfx/**/*",
       "assets/plates/**/*.webp",
       "assets/story/**/*.webp",
