@@ -16,6 +16,29 @@ anterior y se sube el número que corresponde:
 - **Y (menor):** contenido o funciones nuevas (modos, aviones, mecánicas, pantallas).
 - **Z (parche):** solo arreglos y ajustes, sin nada nuevo.
 
+## 0.20.0 — 08/12/2026
+
+Respuesta a la revisión de Steam del BuildID 27192102:
+
+- **Inglés de verdad:** el tutorial y la radio en vuelo siguen el idioma elegido (antes quedaban en castellano). Se tradujeron las líneas que faltaban, las salidas del álbum y los rótulos del teclado.
+- **El apodo con el joystick:** teclado en pantalla. Cruceta o stick mueven, A escribe, B borra, START confirma.
+- **Revisión de Steam:** idioma, salir del juego (Cmd+Q / Alt+F4), filtro de apodos y el cartel de INSERT COIN. La música que no suena ya no viaja en el build.
+
+Además:
+
+- **Exocet:** la entrada a la configuración es un fundido como la pausa, con PREPARADOS, LISTOS, YA.
+- **La velocidad del juego ya no depende de los FPS.**
+- **Profundidad:** volando bajo, las olas tapan lo que está detrás (sierras, buques, pájaros, misiles).
+- **Olas:** matan el cuerpo que se ve; solo el poder RASANTE las atraviesa.
+- **Harrier:** la ráfaga daña como metralleta y ya no mata de una.
+- **Chancha:** CHANCHA EN CAMINO / RECARGANDO COMBUSTIBLE sin diálogo, indicador verde, y en el libro vuelve a venir sola en EL INVENCIBLE.
+- **Sonido:** vuelve la metralla; el arranque del motor suena en la carrera; al empezar o reiniciar se cortan todos los efectos; la explosión de tu avión más baja.
+- **HUD:** la altura en rojo de 3 m para abajo; eyección con los mandos dibujados.
+- **Cámara** un poco más lejos y puntajes +N a la mitad; el avión baja un cuadro la nariz bajo 10 m.
+- **Radar:** cinco toques valen lo mismo que cinco segundos apretado.
+- **Banco y tienda:** no ofrecen cartas que tu avión no puede usar.
+- **Arreglos:** los pedazos del aro y los caballos ya no quedan clavados al morir; hilo al piso en todos los aros.
+
 ## 0.19.0 — 06/12/2026 (Steam BuildID 27192102 en RASANTE)
 
 - **Derribo con escuadrón:** ya no aparece el cartel "X DERRIBADO". Cruza la pantalla el nombre del que toma el mando, grande, con "Próximo piloto toma el mando de la escuadrilla" abajo, como en el cambio de piloto de la campaña. En la placa de arriba a la izquierda el avión del caído explota, con su sonido.
