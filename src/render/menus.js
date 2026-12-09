@@ -620,13 +620,16 @@ export function optScroll(sel, n, view) {
 // el mouse — lo lee game.js (optPuntero), igual que MODE_HIT en el menu principal.
 export const OPT_HIT = [];
 const OPT_DESC = { lh: 10, max: 2, abre: 0.14, cps: 70 };
+// (8/12, el autor: "la letra de la descripcion cambiemosla a otra que se entienda mejor"): la de los rotulos, recta y
+// clara, en vez de la manuscrita del menu principal
+const OPT_DESC_FONT = () => labelFont(10);
 const OPT_BAR = { seg: 10, w: 5, gap: 1 };   // 10 segmentos de 5 px: el volumen de 0 a 10
 let optVista = { top: 0, sel: -1, selT: 0, n: -1 };
 
 /** Los renglones de la descripcion, cortados al ancho (como mucho OPT_DESC.max; el ultimo con … si no entra). */
 function optDescLineas(txt, maxW) {
   if (!txt) return [];
-  ctx.font = descFont(10);
+  ctx.font = OPT_DESC_FONT();
   const out = []; let cur = '';
   for (const p of txt.split(/\s+/)) {
     const t = cur ? cur + ' ' + p : p;
@@ -745,7 +748,10 @@ export function drawOptions(w) {
 
     // EL VALOR, a la derecha. Tomado: en una caja, con ◄ ► a los costados (son la accion disponible)
     ctx.font = menuFont(11);
-    const fl = ctx.measureText('◄ ').width, fr = ctx.measureText(' ►').width;
+    // (8/12, el autor: "la flecha de la derecha es mas grande y queda afuera del rectangulo"): las flechas se DIBUJAN
+    // (dos triangulos iguales) en vez de escribirse — los glifos ◄ ► salian de fuentes distintas y de distinto tamaño
+    const FA = 4, FG = 4;            // ancho de la flecha y aire entre flecha y valor
+    const fl = FA + FG, fr = FA + FG;
     let wv;   // ancho del valor sin flechas
     const barW = OPT_BAR.seg * (OPT_BAR.w + OPT_BAR.gap) - OPT_BAR.gap;
     const pct = r.bar ? r.value : null;
@@ -755,12 +761,15 @@ export function drawOptions(w) {
     hit.izq = [xv - fr - wv - fl - 4, xv - fr - wv + 2];
     hit.der = [xv - fr - 2, xv + 8];
     if (ed) {
+      const bx = xl - fl - 4, bw = xv + 4 - bx;   // la caja: 4 px de aire a cada lado, simetrica
       ctx.fillStyle = P.accent; ctx.globalAlpha = 0.2;
-      ctx.fillRect(xl - fl - 4, y - 9, wv + fl + fr + 8, 13); ctx.globalAlpha = 1;
+      ctx.fillRect(bx, y - 10, bw, 14); ctx.globalAlpha = 1;
       ctx.strokeStyle = P.accent; ctx.globalAlpha = 0.7;
-      ctx.strokeRect(xl - fl - 3.5, y - 8.5, wv + fl + fr + 7, 12); ctx.globalAlpha = 1;
-      ctx.fillStyle = P.accent; ctx.textAlign = 'left'; ctx.fillText('◄', xl - fl - 1, y);
-      ctx.textAlign = 'right'; ctx.fillText('►', xv, y);
+      ctx.strokeRect(bx + 0.5, y - 9.5, bw - 1, 13); ctx.globalAlpha = 1;
+      const cy = y - 3, hh = 3.5, xa = xl - FG, xb = xv - FA;
+      ctx.fillStyle = P.accent;
+      ctx.beginPath(); ctx.moveTo(xa - FA, cy); ctx.lineTo(xa, cy - hh); ctx.lineTo(xa, cy + hh); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(xb + FA, cy); ctx.lineTo(xb, cy - hh); ctx.lineTo(xb, cy + hh); ctx.closePath(); ctx.fill();
     }
     if (r.bar) {
       // LA BARRA: segmentos llenos hasta el valor; tomada, en el acento
@@ -786,7 +795,7 @@ export function drawOptions(w) {
 
     // LA DESCRIPCION, debajo de la fila marcada, a maquina
     if (on && lineas.length && abre > 0.5) {
-      ctx.textAlign = 'left'; ctx.font = descFont(10); ctx.fillStyle = P.body; ctx.globalAlpha = 0.85;
+      ctx.textAlign = 'left'; ctx.font = OPT_DESC_FONT(); ctx.fillStyle = P.ink; ctx.globalAlpha = 0.9;
       let quedan = Math.max(0, Math.floor((desde - OPT_DESC.abre * 0.5) * OPT_DESC.cps));
       for (let k = 0; k < lineas.length; k++) {
         const yy = y + 4 + (k + 1) * OPT_DESC.lh;

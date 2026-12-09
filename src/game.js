@@ -5022,13 +5022,13 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     // LAS FILAS DEL MANDO, COMPARTIDAS (6/12, el autor: "invertir ejes por ejemplo y otra cosa que consideres"): OPCIONES →
     // CONTROL (y por ella la pausa) y MEJORAS DEL PICHON usan LOS MISMOS objetos — una sola fila, dos pantallas.
     // LA VIBRACION DEL MANDO (26/11, core/vibra.js): SI, SUAVE (la mitad) o NO
-    const FILA_VIBRA = { desc: 'mejdVibra', label: () => T('optVibra'), opts: [1, 0.5, 0], names: () => [T('optVibra_si'), T('optVibra_suave'), T('optVibra_no')],
+    const FILA_VIBRA = { desc: 'optdVibra', label: () => T('optVibra'), opts: [1, 0.5, 0], names: () => [T('optVibra_si'), T('optVibra_suave'), T('optVibra_no')],
       get: () => cfg.vibra, set: v => cfg.vibra = v, save: 'rasante_vibra',
       card: () => prefCard('Vibra', () => T('optVibra')) };
     // EJE Y — UNA SOLA FILA PARA TODO (teclado y stick, en todos los modos; △ la alterna en vivo). Y NO SE GUARDA a proposito
     // (15/9, pedido del autor): el eje dado vuelta te rompe el vuelo entero y —persistido— tambien la partida siguiente,
     // cuando ya no te acordas de haberlo tocado. Arrancar siempre en el default le ahorra una corrida a quien lo rozo sin querer
-    const FILA_INVY = { desc: 'mejdInvY', label: () => T('optInvY'), opts: [0, 1], names: () => [T('optInvYNo'), T('optInvYYes')],
+    const FILA_INVY = { desc: 'optdInvY', label: () => T('optInvY'), opts: [0, 1], names: () => [T('optInvYNo'), T('optInvYYes')],
       get: () => cfg.invY, set: v => cfg.invY = v,
       card: () => prefCard('InvY', () => T('optInvY')) };
     const FILAS_CONTROL = [
@@ -5058,25 +5058,25 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     // persisten, porque quien invirtió el eje una vez lo quiere invertido siempre.
     const FILAS_VUELO = [
       // ESQUEMA DE CONTROL: la única fila que cambia cómo se JUEGA y no cómo se ve.
-      { desc: 'mejdControl', label: () => T('optControl'), opts: [CTRL_DIRECT, CTRL_BANK, CTRL_MIRA],
+      { desc: 'optdControl', label: () => T('optControl'), opts: [CTRL_DIRECT, CTRL_BANK, CTRL_MIRA],
         names: () => [T('optCtrlDirect'), T('optCtrlBank'), T('optCtrlMira')],
         get: () => cfg.control, set: v => { cfg.control = v; run.bankA = 0; }, save: 'rasante_control2',   // clave '2' (3/12): todos arrancan en MIRA
         card: () => prefCard('Control', () => T('optControl')) },
-      { desc: 'mejdHorizon', label: () => T('optHorizon'), opts: [0, 1, 2, 3],
+      { desc: 'optdHorizon', label: () => T('optHorizon'), opts: [0, 1, 2, 3],
         names: () => [T('optHzFix'), T('optHzMoves'), T('optHzAll'), T('optHzFree')],
         get: () => cfg.horizon, set: v => cfg.horizon = v, save: 'rasante_horizonte',
         card: () => prefCard('Horizon', () => T('optHorizon')) },
       // MIRA FIJA o MOVIL. Con mando es siempre fija (no tiene con que moverla); en teclado
       // CAPS LOCK la alterna en vivo y escribe en esta misma clave.
-      { desc: 'mejdAim', label: () => T('optAim'), opts: [0, 1], names: () => [T('optAimFixed'), T('optAimFree')],
+      { desc: 'optdAim', label: () => T('optAim'), opts: [0, 1], names: () => [T('optAimFixed'), T('optAimFree')],
         get: () => cfg.aim, set: v => { cfg.aim = v; if (!v) mouse.on = false; }, save: 'rasante_mira_modo',
         card: () => prefCard('Aim', () => T('optAim')) },
       // RETICULO: se elige VIÉNDOLO, no leyendo un número — de eso se encarga `preview`.
-      { desc: 'mejdMira', label: () => T('optMira'), opts: MIRA_IDS, names: () => MIRA_IDS.map(String), preview: 'mira',
+      { desc: 'optdMira', label: () => T('optMira'), opts: MIRA_IDS, names: () => MIRA_IDS.map(String), preview: 'mira',
         get: () => cfg.mira, set: v => cfg.mira = v, save: 'rasante_mira',
         card: () => prefCard('Mira', () => T('optMira')) },
       // EL DIRECTOR (22/11): la dificultad que se acomoda a como te va, en POR LA PATRIA y CICLO
-      { desc: 'mejdDirector', label: () => T('optDirector'), opts: [true, false], names: onOff, sw: true,
+      { desc: 'optdDirector', label: () => T('optDirector'), opts: [true, false], names: onOff, sw: true,
         get: () => cfg.director, set: v => cfg.director = v, save: 'rasante_director',
         card: () => prefCard('Director', () => T('optDirector')) },
     ];
