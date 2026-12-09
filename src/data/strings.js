@@ -565,7 +565,7 @@ export const STRINGS = {
     pauseMusica: 'MÚSICA', pausePista: 'TEMA',
     tutFinEtapa: '¡ETAPA COMPLETA!', tutFinTodo: '¡TUTORIAL COMPLETO!', tutConsejos: 'CONSEJOS', tutProxima: 'PRÓXIMA ETAPA: {n} · {name}',
     tutSinGolpes: 'Sin un solo golpe. El Turco no tiene nada que arreglar.', tutGolpes: 'Golpes en la chapa: {n}',
-    tutC_despega: 'GAS A FONDO Y ARRIBA PARA DESPEGAR', tkSinPista: 'SIN PISTA - A LA CABECERA', tkDespegando: 'DESPEGANDO {n}',
+    tutC_despega: 'GAS A FONDO Y ARRIBA PARA DESPEGAR', tkSinPista: 'SIN PISTA - A LA CABECERA', tkDespegando: 'DESPEGANDO',
     tutC_subi: 'SUBÍ HASTA UNOS {n} METROS', tutC_baja: 'ANDÁ POR DEBAJO DE LOS {n} METROS', tutC_rasante: 'VOLÁ A 5 METROS O MENOS DEL AGUA POR {n} SEGUNDOS', tutSegs: 'SEGS', tutC_libre: 'PRÁCTICA LIBRE · PARA TERMINAR: PAUSA → TERMINAR ETAPA', pauseTerminar: 'TERMINAR ETAPA', dlgContinuar: 'PRESIONÁ CUALQUIER TECLA PARA CONTINUAR', tutReencare: 'OTRA PASADA', tutReencareSub: 'TOMÁ DISTANCIA · CON LA CONCENTRACIÓN TENÉS MÁS TIEMPO PARA APUNTAR',
     tutC_esquivar: 'DESLIZATE A CADA LADO, SOSTENIDO', tutC_rolar: 'SOSTENÉ EL ROLIDO A CADA LADO', tutC_pasa: 'PASÁ {n} OLAS', tutC_pasaMar: 'ESQUIVÁ {n} OLAS O PÁJAROS', tutC_volveRas: 'VOLVÉ A VUELO RASANTE: 5 METROS O MENOS', tutC_mantene: 'MANTENÉ LA ALTURA', tutC_aleja: 'ESCAPÁ AL RAS DEL AGUA, LEJOS DEL RADAR',
     tutC_turbo: 'PRENDÉ LA POSCOMBUSTIÓN', tutBien: 'BIEN', tutEtapaOk: 'ETAPA COMPLETA',

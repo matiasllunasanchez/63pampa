@@ -7974,11 +7974,17 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       // EL GAS ES EL MISMO BOTON QUE EN VUELO (1/12, el autor: "el gas cuando despega es la L y cuando no despega es el otro?
       // tiene que ser un solo boton… LT es gas"): en SUAVE el gas es LT (SHIFT izq) y el stick arriba (W) es el que hace
       // levantar; en NORMAL/ESTABLE el gas sigue siendo el de subir, y levanta solo
-      else { const suaveD = cfg.vert === 'planeo' || cfg.vert === 'planeo_m';
-        pasoCarrera(carrera, dt, suaveD ? !!inp.mant : !!inp.u, cfg.coast, suaveD ? !!inp.u : true); }
-      // DESPEGANDO 3, 2, 1 (6/12, core/despegue.js cuentaCarrera): con la combinacion apretada, la cuenta acompaña la carrera
-      { const suaveD = cfg.vert === 'planeo' || cfg.vert === 'planeo_m', quietoC = enCuenta || (libro && libro.tut && tutSys.despegueEspera());
-        const n = quietoC ? 0 : cuentaCarrera(carrera, suaveD ? !!inp.mant && !!inp.u : !!inp.u);
+      // (REGULADOR, 7/12): como SUAVE, con el gas de subir la palanca (RB / SHIFT izq)
+      else { const suaveD = cfg.vert === 'planeo' || cfg.vert === 'planeo_m' || cfg.vert === 'reg', gasD = cfg.vert === 'reg' ? !!inp.gasUp || (inp.gasAx || 0) > 0.3 : !!inp.mant;   // (REGULADOR con mando: el stick der. arriba)
+        if (cfg.vert === 'reg') {
+          // (REGULADOR, 7/12): la palanca como en vuelo — se queda donde la dejas (SHIFT / TAB, LB + stick der.)
+          const mano = (inp.gasUp ? 1 : 0) - (inp.gasDn ? 1 : 0) + (inp.gasAx || 0);
+          run.throttle = Math.max(0, Math.min(1, (run.throttle || 0) + mano * dt / REGULADOR.BARRE_S));
+          pasoCarreraReg(carrera, dt, run.throttle, cfg.coast, !!inp.u);
+        } else pasoCarrera(carrera, dt, suaveD ? gasD : !!inp.u, cfg.coast, suaveD ? !!inp.u : true); }
+      // DESPEGANDO (6/12, core/despegue.js cuentaCarrera; 8/12 sin el numero, el autor: "no entiendo que significa el 2"): con la combinacion apretada
+      { const suaveD = cfg.vert === 'planeo' || cfg.vert === 'planeo_m' || cfg.vert === 'reg', quietoC = enCuenta || (libro && libro.tut && tutSys.despegueEspera());
+        const n = quietoC ? 0 : cuentaCarrera(carrera, suaveD ? !!(cfg.vert === 'reg' ? (run.throttle || 0) > 0.01 : inp.mant) && !!inp.u : !!inp.u);
         cartelSostenido('desp321', n > 0, T('tkDespegando', { n }), P.accent); }
       // APOYADO SOBRE LAS RUEDAS (18/11, "la sombra en la pista esta demasiado adelante"): a 1,2 m, como el despegue
       // automatico (core/state.js resetPlane). A 0 el dibujo quedaba hundido en la pista y la sombra corrida
