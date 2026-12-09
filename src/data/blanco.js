@@ -192,9 +192,13 @@ export const BL = {
    *  lanzamos y no pega pero pasa cerca, va bien (menos puntos)"). Solo en CICLO (`opts.ciclo` de preparar).
    *    PTS_CERCA   la bomba que no pego pero paso cerca: cayo al agua a menos de CERCA_Z antes del casco, o le paso
    *                por encima a menos de CERCA_Y de lo mas alto de esa franja (y la que pego sin armarse). Una por buque.
-   *    PTS_PASADA  pasarle al buque por encima sin chocarlo y sin perder un avion desde que asomo. */
+   *    PTS_PASADA  pasarle al buque por encima sin chocarlo. Ahi se COBRA todo lo de la pasada (9/12: piezas, bomba,
+   *                cerca); si el avion cae antes, se pierde — systems/blanco.js `sumar`.
+   *    PTS_FALLA   la bomba que pego armada y no estallo (9/12, el autor: "ganas mas que si no hubieses embocado pero nada
+   *                mas"): entre PTS_CERCA y PTS_AVERIA. Fuera del CICLO esa bomba vale PTS_AVERIA, como siempre. */
   PTS_CERCA: 250,
   PTS_PASADA: 300,
+  PTS_FALLA: 400,
   CERCA_Z: 30,   // ~35 m de agua antes del casco
   CERCA_Y: 12,   // ~14 m por encima de los palos
 };

@@ -28,8 +28,15 @@ export function getLang() { return LANG; }
 export function L() { return STRINGS[LANG] || STRINGS.es; }
 
 /** Traduce una clave. `p` reemplaza marcadores {n}: T('hud_best', { n: 120 }). */
+/** LA TABLA DE CONTROLES DEL REGULADOR (9/12, el autor: "actualizá el tutorial con los nuevos controles… para despegar me
+ *  dice LT mas stick arriba y no es mas así"): con el modo REGULADOR puesto (el de la version full) una clave `ctrl…` que
+ *  tenga su `ctrl…Reg` usa esa — asi la pausa, el tutorial y los consejos dicen los mandos de verdad. game.js la prende. */
+let ctrlReg = () => false;
+export const setCtrlReg = f => { ctrlReg = f; };
 export function T(key, p) {
-  let s = L()[key];
+  let s = null;
+  if (typeof key === 'string' && key.startsWith('ctrl') && ctrlReg()) s = L()[key + 'Reg'] ?? STRINGS.es[key + 'Reg'] ?? null;
+  if (s == null) s = L()[key];
   if (s == null) s = (STRINGS.es[key] != null ? STRINGS.es[key] : key);   // fallback a es, luego a la clave
   if (p) for (const k in p) s = s.split('{' + k + '}').join(p[k]);
   return s;

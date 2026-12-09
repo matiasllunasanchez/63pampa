@@ -32,7 +32,8 @@ import * as frio from './systems/frio.js';
 import { ALTO, VERT_MODOS, SALITRE, FALLA_ALERTA, PENA_MUERTE, TEMPO_MANO, motorSon, REGULADOR } from './data/tuning.js';
 import { BUSQ } from './data/busqueda.js';
 import { DMG_MODES } from './core/damage.js';
-import { L, T, getLang, setLang, applyChrome, txEscenas } from './core/i18n.js';
+import { L, T, getLang, setLang, applyChrome, txEscenas, setCtrlReg } from './core/i18n.js';
+setCtrlReg(() => cfg.vert === 'reg');   // (9/12: la tabla de CONTROLES dice los mandos del REGULADOR cuando esta puesto)
 import { multOf } from './core/util.js';
 import { pos as aguPos, ancho as aguAncho, margen as aguMargen, ventana as aguVentana } from './core/aguante.js';
 import { armadoDbg as aguArmado } from './systems/aguante.js';
@@ -7883,6 +7884,7 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       if ((exoR5 && exoSaleT >= 0) || (escFin && escFin.pego)) { plane.y = Math.max(plane.y, 6); if (plane.vy < 0) plane.vy = 0; return; }   // (el Exocet ya pego: ver die)
       if (arosOn()) arosSys.cortar();   // (5/12: morir corta la racha de los aros — vuelve al primer verde)
       ultimaCausa = cause;   // la sonda __seawolf la muestra (un relevo no pasa por die)
+      blancoSys.perdidos();   // (CICLO, 9/12: lo que la pasada tenia en juego se pierde con el avion)
       vibraChoque(cause === 'death_sea');   // EL MANDO: el golpe del derribo (en el agua, con el panzazo)
       // EL AVION VACIO TOCO ALGO (la eyeccion de las islas, `eyectoPend`): ahora si revienta, y lo que se cobra es la
       // eyeccion — el relevo con los puntos enteros, o el final
@@ -11631,7 +11633,7 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       window.__borde = v => { cfg.borde = v; return cfg.borde; };
       window.__cartaExo = () => { if (!pichon.includes('exocet')) pichon = pichon.concat('exocet'); finishObjective(); return objectiveShip + ' ' + cfg.carga; };
       window.__radarYa = () => { if (!radarP.on) radarSys.toggle(); return radarP.on; };
-      window.__pts = () => JSON.stringify({ pts: Math.floor(run.score), vidas: run.lives, buque: objectiveShip, st: S.state, ciclo: blancoSys.estado().ciclo, vAsoma: blancoSys.estado().vidasAsoma, ...blancoSys.cuentaCiclo });
+      window.__pts = () => JSON.stringify({ pts: Math.floor(run.score), vidas: run.lives, buque: objectiveShip, st: S.state, ciclo: blancoSys.estado().ciclo, vAsoma: blancoSys.estado().vidasAsoma, enJuego: blancoSys.enJuegoCiclo(), ...blancoSys.cuentaCiclo });
       window.__bomba = () => { run.mslCd = 0; tryLaunchMissile(); return run.msl; };
       window.__geoCiclo = enc => { const e = encadena; encadena = !!enc; const g = sortearGeografia(3500, true); encadena = e; return g.lista.map(t => t.suelo).join(' '); };
       window.__chaput = (x, y) => { plane.x = +x; plane.y = +y; plane.vy = 0; return JSON.stringify({ x: plane.x, y: plane.y }); };

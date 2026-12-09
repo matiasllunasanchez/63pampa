@@ -524,11 +524,75 @@ export function drawBlancoHud(h, forzar) {
   // (25/11, el autor: "el recorrido de bomba esta raro… sacalo"): el SEMAFORO ya no se dibuja — el momento de soltar lo
   // dice la barra de arriba (render/hud.js: la pestaña del buque se llena de verde y titila). La funcion queda por si vuelve
   if (!h || !h.enAtaque) return;
-  corchetes(h.listo, h.alt, h.previa, h.lado);
+  // LOS EJES DE LA SUELTA (9/12) reemplazan corchetes y flechas para la bomba; el Exocet y el lock del Etendard, como antes
+  if (h.ejeD != null && h.ejeY != null && !run.seLock) ejesSuelta(h);
+  else corchetes(h.listo, h.alt, h.previa, h.lado);
   // LA MIRA SOLO EN VERDE: en la ventana de distancia Y a buena altura. Antes adentro de los
   // corchetes iba tambien una cuenta atras en numeros; el autor los saco el 26/9 ("quitemos los
   // numeros dentro"), asi que lo que queda es binario y se lee de un golpe: o hay mira, o no hay.
   if (h.listo) mira();
+}
+
+/** LA BARRA DE DISTANCIA DE LA SUELTA (9/12). Primero eran dos ejes (el autor: "una linea leve horizontal gris y otra
+ *  vertical… sobre los ejes 2 barritas en cada eje"); despues (el autor: "ocultar el eje vertical con sus barritas, dejar el
+ *  horizontal y solo cuando este bastante cerca, entrando a la zona de disparo; marcar la zona de posible bombardeo en la
+ *  barra de distancia con icono de bomba y una zona amarilla como la del radar"). Queda el eje horizontal sobre el barco con
+ *  la ZONA de suelta en amarillo (franja tenue con bordes, como las zonas de la cinta de arriba) y la bombita encima. Las
+ *  dos barritas ambar dicen la DISTANCIA (systems/blanco.js `ejes`): vienen de afuera y entran a la zona cuando una suelta
+ *  ahora pega. Ahi sale la mira. La altura la sigue diciendo el altimetro (y las barritas no entran si no alcanza). */
+const EJES = {
+  LARGO: 70,     // medio largo del eje (px de mundo)
+  ZONA: 9,       // media zona amarilla
+  ABRE: 60,      // lo mas lejos que se van las barritas…
+  K: 120,        // …y cuanta distancia (unidades de mundo) es ~63% de eso
+  BARRA: 4,      // medio alto de cada barrita
+  ASOMA: 260,    // aparece con la ventana a menos de esto (unidades de mundo): "solo cuando este bastante cerca"
+};
+const ZONA_COL = '#ffd23a';
+function bombita(x, y, col) {
+  // cuerpo de 7x3 con la punta redonda y las aletas atras (mira a la derecha, como cae)
+  px(x - 3, y - 1, 6, 3, col); px(x + 3, y, 1, 1, col);
+  px(x - 5, y - 2, 1, 5, col); px(x - 4, y, 1, 1, col);
+}
+function ejesSuelta(h) {
+  if (blanco.z > BL.VISIBLE_Z || blanco.z < PZ) return;
+  const armado = !!h.listo;
+  // (solo cerca: desde ASOMA antes de la ventana, con fundido; si te pasaste de cerca se va igual)
+  const fd = armado ? 1 : h.ejeD > 0 ? Math.max(0, Math.min(1, (EJES.ASOMA - h.ejeD) / 60)) : Math.max(0, Math.min(1, (EJES.ASOMA + h.ejeD) / 60));
+  const apM = fd * Math.min(1, 3 * Math.max(0, (BL.VISIBLE_Z - blanco.z) / (BL.VISIBLE_Z - BL.APARECE_Z)));
+  if (apM <= 0) return;
+  const z = zVista(blanco.z);
+  const s = proj(BL.X, blanco.base, z);
+  const bot = s.y + 1, top = Math.min(bot - 8, proj(BL.X, blanco.base + altoEn(BL.X) * 0.55, z).y);
+  const cx = Math.round(s.x), cy = Math.round((top + bot) / 2);   // (el mismo centro que la mira)
+  const { LARGO, ZONA, BARRA } = EJES;
+  // (armado manda: en el borde de la ventana las dos cuentas pueden diferir un cuadro, y la zona no puede mentir)
+  const off = Math.round(armado ? ZONA - 2 : ZONA + EJES.ABRE * (1 - Math.exp(-Math.abs(h.ejeD) / EJES.K)));
+  ctx.save();
+  // el eje, leve y gris
+  ctx.globalAlpha = apM * 0.35;
+  px(cx - LARGO, cy, LARGO * 2 + 1, 1, '#c8d2d6');
+  // LA ZONA amarilla: franja tenue y bordes enteros (late armada)
+  ctx.globalAlpha = apM * (armado ? 0.45 + 0.2 * Math.sin(performance.now() / 120) : 0.28);
+  ctx.fillStyle = ZONA_COL; ctx.fillRect(cx - ZONA, cy - BARRA - 1, ZONA * 2 + 1, BARRA * 2 + 3);
+  ctx.globalAlpha = apM * 0.9;
+  px(cx - ZONA, cy - BARRA - 1, 1, BARRA * 2 + 3, ZONA_COL); px(cx + ZONA, cy - BARRA - 1, 1, BARRA * 2 + 3, ZONA_COL);
+  // la bombita arriba de la zona
+  ctx.globalAlpha = apM;
+  bombita(cx, cy - BARRA - 6, '#0a0e11'); bombita(cx, cy - BARRA - 7, ZONA_COL);
+  // las barritas de la distancia, ambar con su sombra
+  for (const sg of [-1, 1]) {
+    const bx = cx + sg * off - (sg < 0 ? 1 : 0);
+    px(bx + 1, cy - BARRA + 1, 1, BARRA * 2 + 1, '#0a0e11');
+    px(bx, cy - BARRA, 1, BARRA * 2 + 1, P.accent);
+  }
+  ctx.restore();
+  // EN TIERRA, el costado sigue con su flecha (el casco del buque cruza el pasillo entero; la explanada no)
+  if (h.lado) {
+    ctx.save(); ctx.globalAlpha = apM;
+    flechaLado(h.lado > 0 ? cx - LARGO - 4 : cx + LARGO + 4, cy, 1, 'blanco', h.lado);
+    ctx.restore();
+  }
 }
 
 /** EL SEMAFORO DE LA SUELTA (21/11, el autor: "no queda claro cuando y como es el momento en donde hay que lanzar la

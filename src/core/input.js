@@ -1030,9 +1030,11 @@ export function initInput(cv, a) {
       const reg = regulador(), aux = reg && down(11);
       // (REGULADOR, 7/12, el autor: "concentracion en X; el disparo en R3 y tambien en LB; el freno al L3"): la concentracion
       // es □ / X; LB y R3 disparan como ✕; L3 frena, y el rasante del L3 pasa a LT + L3
-      if (hit(4) && !down(5)) { if (S.state === 'play') a.tempoToggle(); }   // (8/12, el autor: "LB lo dejamos con activar concentracion": en REGULADOR tambien; y "que quede vacia la X por ahora": □ / X no hace nada en vuelo)   // (con R1 apretado, L1 es la eyeccion)
+      // (9/12, el autor: "invertir y poner CONCENTRACION en RB y bomba en LB"): RB activa la concentracion; LB es la mira
+      // (en REGULADOR) o el toque del rasante (fuera de el) — lo que antes era de RB
+      if (hit(5) && !down(4)) { if (S.state === 'play') a.tempoToggle(); }   // (8/12, el autor: "LB lo dejamos con activar concentracion": en REGULADOR tambien; y "que quede vacia la X por ahora": □ / X no hace nada en vuelo)   // (con R1 apretado, L1 es la eyeccion)
       // (2/12) R1 (RB) = EL TOQUE DEL RASANTE: acertar la aguja en el azul (con L1 apretado es la eyeccion)
-      setPad('ras', S.state === 'play' && (reg ? aux && Math.abs(ax(3)) > 0.6 : down(5) && !down(4)));
+      setPad('ras', S.state === 'play' && (reg ? aux && Math.abs(ax(3)) > 0.6 : down(4) && !down(5)));
       if (hit(3) && S.state === 'play' && a.radarToggle) a.radarToggle();
       // (y se SOSTIENE: soltar △ / Y lo apaga — 23/11)
       if (!down(3) && padHeld.radar && a.radarSoltar) a.radarSoltar();
@@ -1118,11 +1120,11 @@ export function initInput(cv, a) {
       // SOLTAR ARMA SECUNDARIA"): RB mantenido apunta CUALQUIER secundario (bomba o tanques), ya no lanza nada, y mientras
       // apunta A no tira la bomba. Lo suelta □ (ver `l1`): con la mira puesta sale en el acto, donde marca
       if (reg && S.state === 'play') {
-        if (down(5) && aux) padHeld.rbCancel = true;   // (R3 + RB cancela la mira)
+        if (down(4) && aux) padHeld.rbCancel = true;   // (R3 + LB cancela la mira — 9/12: la mira paso de RB a LB)
         // (8/12, el autor: "el RB es la mira y la bomba se tira con R3 unicamente si tenes RB seleccionado"): soltar RB ya
         // no tira — con RB mantenido, R3 (gatillo con la mira puesta) suelta la bomba
-        if (!down(5)) padHeld.rbCancel = false;
-        padHeld.rbMira = down(5) && !padHeld.rbCancel;
+        if (!down(4)) padHeld.rbCancel = false;
+        padHeld.rbMira = down(4) && !padHeld.rbCancel;
       } else { padHeld.rbMira = false; padHeld.rbCancel = false; }
       const miraStick = S.state === 'play' && (reg ? padHeld.rbMira : ax(3) > 0.5), r3 = !reg && down(11) && S.state === 'play';   // (REGULADOR: R3 es el freno)
       setPad('apunta', miraStick);

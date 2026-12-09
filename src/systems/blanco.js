@@ -76,6 +76,7 @@ export function preparar(on, nombre, objectiveDist, geo, carga, opts) {
   blanco.conVuelta = !!o.vuelta;
   blanco.ciclo = !!o.ciclo;   // (CICLO: puntos por pasar cerca y por pasarlo limpio — ver PTS_CERCA)
   blanco.cercaCobrada = false; blanco.vidasAsoma = -1;
+  enJuego = 0; cobrado = false; blanco.cobroBomba = 0;
   if (geo) { PZ = geo.PZ; W = geo.W; }
   objetivo = objectiveDist;
   cargaId = carga;
@@ -104,7 +105,7 @@ function dañar(sis, d, via) {
   sis.cambioT = run.t; sis.quien = blanco.pasada;
   // de VIVO a FUERA de un saque (una bomba) cobra los dos escalones
   const pts = (antes === 'vivo' ? S.pts[0] : 0) + (sis.estado === 'fuera' ? S.pts[1] : 0);
-  run.score += pts;
+  sumar(pts);
   const c = cajaSistema(sis), p = proj(c.x, c.y + c.hy, zVista(blanco.z));
   popup(Math.max(40, Math.min(W - 40, p.x)), p.y - 10, tx(sis.nombre) + ' ' + T('sis_' + sis.estado), sis.estado === 'fuera' ? P.accent : P.warn);
   if (pts) popup(Math.max(40, Math.min(W - 40, p.x)), p.y - 20, '+' + pts, P.accent);
@@ -312,22 +313,49 @@ const veredicto = (clave, x, y, z, col) => {
 };
 
 /** Cuantas veces se cobro cada premio del CICLO en esta sesion (lo leen las sondas, `__pts`). */
-export const cuentaCiclo = { cerca: 0, pasada: 0, cercaZ: null };
+export const cuentaCiclo = { cerca: 0, pasada: 0, cercaZ: null, cobrado: 0, perdido: 0 };
+/** CICLO: lo que la pasada tiene en juego (lo lee la sonda `__pts`). */
+export const enJuegoCiclo = () => enJuego;
 
-/** CICLO: LO PASASTE LIMPIO — sin bajas desde que asomo (ver PTS_PASADA). Una vez por pasada: el cruce o el momento perdido. */
+/** CICLO: LOS PUNTOS SE COBRAN PASANDO CON VIDA (9/12, el autor: "si moris no ganas puntos; si pasas con vida ganas
+ *  poco; por cada parte que destruyas ganas un poco mas si pasas con vida, los puntos se canjean cuando pasas con vida con
+ *  al menos un avion; si la bomba cae y explota ganas bastantes puntos"). Todo lo que la pasada junta —piezas del buque,
+ *  la bomba, la que paso cerca— queda EN JUEGO (`enJuego`) y se cobra al cruzarlo vivo, junto con PTS_PASADA. Si el avion
+ *  cae antes, se pierde (`step`). Ya cobrada la pasada, lo que llegue despues (la MK-17 que detona tarde) va directo.
+ *  Fuera del CICLO, como siempre: cada cosa se cobra en el acto. */
+let enJuego = 0, cobrado = false;
+function sumar(pts) {
+  if (!pts) return;
+  if (!blanco.ciclo || cobrado) { run.score += pts; return; }
+  enJuego += pts;
+}
+/** CICLO: LO PASASTE CON VIDA — cobra lo que estaba en juego mas PTS_PASADA. Una vez por pasada: el cruce o el momento perdido. */
 function pasadaLimpia() {
-  if (!blanco.ciclo || blanco.vidasAsoma < 0 || run.lives < blanco.vidasAsoma) return;
-  blanco.vidasAsoma = -2;   // (cobrada: -2 no vuelve a anotarse en esta pasada)
-  run.score += BL.PTS_PASADA; cuentaCiclo.pasada++;
+  if (!blanco.ciclo || cobrado) return;
+  cobrado = true;
+  const total = BL.PTS_PASADA + enJuego;
+  enJuego = 0;
+  run.score += total; cuentaCiclo.pasada++; cuentaCiclo.cobrado += total;
   const s = proj(plane.x, plane.y, PZ + 20);
-  popup(Math.max(40, Math.min(W - 40, s.x)), s.y - 30, T('bl_pasada') + ' +' + BL.PTS_PASADA, P.accent);
+  popup(Math.max(40, Math.min(W - 40, s.x)), s.y - 30, T('bl_pasada') + ' +' + total, P.accent);
+}
+/** CICLO: el avion cayo con puntos en juego — se pierden. Lo llama game.js `onDeath` (no se mira la cuenta de vidas:
+ *  el relevo y los blancos del ciclo la mueven por su lado). */
+export function perdidos() {
+  if (!blanco.ciclo || cobrado) return;
+  if (enJuego > 0) {
+    cuentaCiclo.perdido += enJuego;
+    const s = proj(plane.x, plane.y, PZ + 20);
+    popup(Math.max(40, Math.min(W - 40, s.x)), s.y - 30, T('bl_perdidos') + ' -' + enJuego, P.dim);
+  }
+  enJuego = 0;
 }
 
 /** CICLO: LA QUE PASO CERCA paga, una vez por buque y solo si no le pegaste (ver PTS_CERCA). */
 function cerca(x, y, z) {
   if (!blanco.ciclo || blanco.cercaCobrada || blanco.cumplido) return;
   blanco.cercaCobrada = true;
-  run.score += BL.PTS_CERCA; cuentaCiclo.cerca++;
+  sumar(BL.PTS_CERCA); cuentaCiclo.cerca++;
   const s = proj(x, y, zVista(z));
   popup(Math.max(40, Math.min(W - 40, s.x)), s.y - 26, T('bl_cerca') + ' +' + BL.PTS_CERCA, P.warn);
   beep(880, 0.08, 'square', 0.045, 300);
@@ -375,7 +403,9 @@ export function golpe(pm, z0) {
       if (blanco.z >= PZ && pm.guia && blanco.z - PZ > LENTO_EXO) blanco.lentoPend = true;
       else if (blanco.z >= PZ) blanco.lento = true;
       blanco.cumplido = true;
-      run.score += BL.PTS_AVERIA;
+      // (CICLO, 9/12, el autor: "si no estalla no pasa nada, ganas mas que si no hubieses embocado pero nada mas")
+      blanco.cobroBomba = blanco.ciclo ? BL.PTS_FALLA : BL.PTS_AVERIA;
+      sumar(blanco.cobroBomba);
       bombaSistemas(pm.x, 3, false);   // la que no detona igual atraviesa: lo que toca queda DAÑADO
       if (r === 'tarde') {
         const [a, b] = bi.tardeT;
@@ -402,7 +432,7 @@ export function golpe(pm, z0) {
   blanco.marcas.push({ x: pm.x, y: Math.max(blanco.base + 1, pm.y), t: run.t });
   // YA HUNDIDO (lo pego otro de la fila antes): el impacto suma puntos y fuego, nada mas
   if (blanco.hundido) {
-    run.score += BL.PTS_AVERIA;
+    sumar(BL.PTS_AVERIA);
     explotaBomba(0.8); run.shake = Math.min(8, run.shake + 2);
     return true;
   }
@@ -410,11 +440,11 @@ export function golpe(pm, z0) {
   blanco.dano += blanco.unGolpe ? 100 : dano * f;
   if (blanco.dano >= 100) {
     blanco.hundido = true; blanco.sinkT = 0;
-    run.score += BL.PTS_HUNDIDO;
+    sumar(BL.PTS_HUNDIDO);
     veredicto('hundido', pm.x, pm.y, blanco.z, P.accent);
     explotaBomba(); run.shake = Math.min(8, run.shake + 3);
   } else {
-    run.score += BL.PTS_AVERIA;
+    sumar(BL.PTS_AVERIA);
     veredicto('averiado', pm.x, pm.y, blanco.z, P.accent);
   }
   return true;
@@ -488,7 +518,7 @@ function tarde(dt) {
   if (blanco.z > PZ) { estalla(blanco.tardeX, blanco.tardeY, false); blanco.marcas.push({ x: blanco.tardeX, y: blanco.tardeY, t: run.t }); }
   blanco.dano = Math.max(blanco.dano, 100);
   blanco.hundido = true; blanco.sinkT = 0;
-  run.score += BL.PTS_HUNDIDO - BL.PTS_AVERIA;   // la averia ya la habia cobrado al pegar
+  sumar(BL.PTS_HUNDIDO - (blanco.cobroBomba || BL.PTS_AVERIA));   // lo de la falla ya lo habia cobrado al pegar
   // a la vista, el cartelito sobre el buque; ya cruzado, solo lo canta Puma
   if (blanco.z > PZ) veredicto('tarde', blanco.tardeX, blanco.tardeY, blanco.z, P.accent);
   else { blanco.res = 'tarde'; blanco.resT = run.t; seña('tarde'); }
@@ -670,6 +700,7 @@ export function step(dt) {
     : 0;
   // VERDE = en la ventana de distancia, a buena altura, y una suelta ahora pega de verdad
   blanco.listo = blanco.enDist && blanco.buenaAlt && blanco.extra !== null;
+  ejes(puede, hit, vyS, vxB, a0, a1, yRef);
   // EL EXOCET (14/10) no cae: prende el motor y va rozando el agua DERECHO al buque, asi que la altura no
   // cuenta y la ventana es de LINEA, no de distancia: verde si el misil, con la deriva que hereda,
   // cruza el casco dentro de su eslora; la previa, desde que el buque esta a la vista y el avion no.
@@ -708,6 +739,58 @@ export function step(dt) {
   }
   if (!blanco.lento) señas();
   return null;
+}
+
+/** LOS EJES DE LA SUELTA (9/12, el autor: "una linea leve horizontal gris y otra vertical, en el medio del barco un
+ *  cuadrado leve; sobre los ejes 2 barritas en cada eje que se van acercando… el objetivo es que las barritas, tanto
+ *  horizontal (distancia exacta) como vertical (altura exacta), esten justo en la zona del cuadrado"; "hay un MARGEN DE
+ *  COMBINACION DISTANCIA ALTURA donde la bomba DEBE ENTRAR y los indicadores deben justamente mostrarlo").
+ *
+ *  Cuanto le falta a cada eje, con la MISMA prediccion que decide `listo` (predecir + holgura), asi la combinacion sale
+ *  de la fisica y no de una tabla:
+ *    ejeD  distancia (unidades de mundo): + estas LEJOS, - estas CERCA, 0 a esta distancia una suelta ahora pega.
+ *          Se mide a TU altura y con tu trepada: mas alto (o trepando) la bomba vuela mas, y la ventana se abre antes.
+ *    ejeY  altura (m): + estas ALTO, - estas BAJO, 0 adentro. El techo es la banda (ALT_IDEAL: arriba el radar te ve);
+ *          el piso es lo mas bajo que a ESTA distancia todavia pega — acercandote baja, porque la bomba necesita menos.
+ *  Medido (normal, spd 90): la ventana arranca a ~164 (la espoleta: mas cerca pega dormida) a cualquier altura, y llega
+ *  hasta ~336 a 8 m y ~444 a 18 m. */
+function ejes(puede, hit, vyS, vxB, a0, a1, yRef) {
+  if (!puede || cargaDe(cargaId).exocet) { blanco.ejeD = null; blanco.ejeY = null; return; }
+  const zB = blanco.z;
+  const pega = (y, vy, z) => hit(predecir(plane.x, y, vy, vxB, run.spd, z, spdRate))
+    || holgura(plane.x, y, vy, vxB, run.spd, z, holguraMax, spdRate) !== null;
+  // LA DISTANCIA, a tu altura real; si a tu altura no pega a ninguna distancia (muy bajo), a la altura de referencia
+  const ventana = (y, vy) => {
+    if (pega(y, vy, zB)) return 0;
+    const r = predecir(plane.x, y, vy, vxB, run.spd, zB, spdRate);
+    const lejos = r === 'corta';
+    const PASO = 16, dir = lejos ? -1 : 1;
+    let bien = null, mal = zB;
+    for (let i = 1; i <= 40; i++) {
+      const z = zB + dir * PASO * i;
+      if (z <= PZ + 4) break;
+      if (pega(y, vy, z)) { bien = z; break; }
+      mal = z;
+    }
+    if (bien === null) return null;
+    for (let i = 0; i < 5; i++) { const m = (bien + mal) / 2; if (pega(y, vy, m)) bien = m; else mal = m; }
+    return zB - bien;
+  };
+  let d = ventana(plane.y - BOMBA_PANZA, vyS);
+  if (d === null) d = ventana(yRef, 0);
+  blanco.ejeD = d === null ? (blanco.pred === 'corta' ? 999 : -999) : d;
+  // LA ALTURA: el techo es la banda; el piso, lo mas bajo de la banda que a esta distancia pega (con tu trepada)
+  // (lejos para cualquier altura de la banda: el piso es el techo — subir es lo unico que acerca la suelta, y asi las
+  // barritas de la altura se cierran parejo con las de la distancia en vez de saltar cuando la banda empieza a alcanzar)
+  let piso = a0;
+  if (!pega(a0 - BOMBA_PANZA, vyS, zB)) {
+    if (pega(a1 - BOMBA_PANZA, vyS, zB)) {
+      let lo = a0, hi = a1;
+      for (let i = 0; i < 6; i++) { const m = (lo + hi) / 2; if (pega(m - BOMBA_PANZA, vyS, zB)) hi = m; else lo = m; }
+      piso = hi;
+    } else if (blanco.ejeD > 0) piso = a1;
+  }
+  blanco.ejeY = alRas() ? 0 : plane.y > a1 ? plane.y - a1 : plane.y < piso ? plane.y - piso : 0;
 }
 
 /** EL ENVION que le corresponde a una bomba soltada en ESTE cuadro (ver `holgura`). game.js se lo
@@ -855,6 +938,9 @@ export function hud() {
     lado: vivo && aTiro() && blanco.tipo === 'estructura'
       ? (plane.x < BL.X - BL.LEN * BL.CENTRO ? 1 : plane.x > BL.X + BL.LEN * BL.CENTRO ? -1 : 0) : 0,
     enAtaque: vivo && aTiro(),
+    // LOS EJES DE LA SUELTA (9/12, ver `ejes`): cuanto le falta a la distancia y a la altura; null sin bomba que soltar
+    ejeD: vivo && aTiro() ? (blanco.ejeD ?? null) : null,
+    ejeY: vivo && aTiro() ? (blanco.ejeY ?? null) : null,
     // SE PASO LA VENTANA: la tuvo y ya no (el semaforo dice TARDE — render/blanco.js `semaforo`, 21/11)
     tarde: vivo && aTiro() && !!blanco.tuvoVentana && !blanco.enDist && !blanco.listo,
     // (el que no lleva armas no tiene estante: sin rack, el tablero no dibuja la caja de la bomba vacia)

@@ -27,12 +27,12 @@ const BORDE = '#7f9099', TINTA = '#1c2226';
 //   k: 'gat' gatillo · 'bum' bomper · 'cara' boton de color · 'stick' · 'cruz' cruceta · 'menu' START
 const PAD = [
   { k: 'gat', t: 'LT', x: 30, y: 40, ac: ['Mant'] },
-  { k: 'bum', t: 'LB', x: 30, y: 51, ac: ['Tempo'] },   // (28/11: LB = momentum)
+  { k: 'bum', t: 'LB', x: 30, y: 51, ac: ['Rasante'] },   // (9/12: LB y RB invertidos)   // (28/11: LB = momentum)
   { k: 'stick', t: 'L', x: 30, y: 66, dirs: 'udlr', ac: ['Fly', 'Gas', 'Dive'], l3: true },
   { k: 'cruz', x: 30, y: 92, ac: ['Secund', 'Chancha', 'Eyecta'] },
   { k: 'menu', t: 'START', x: 160, y: 40, ac: ['Pause'], centro: true },
   { k: 'gat', t: 'RT', x: 232, y: 40, ac: ['Boost'] },
-  { k: 'bum', t: 'RB', x: 232, y: 51, ac: ['Rasante'] },   // (2/12: RB = el toque del rasante)
+  { k: 'bum', t: 'RB', x: 232, y: 51, ac: ['Tempo'] },   // (2/12: RB = el toque del rasante)
   { k: 'cara', t: 'Y', c: '#f2c230', x: 232, y: 62, ac: ['Radar'] },
   { k: 'cara', t: 'B', c: '#e8463a', x: 232, y: 71, ac: ['Chapitas'] },
   { k: 'cara', t: 'X', c: '#3a8ee8', x: 232, y: 80, ac: ['Msl'] },
@@ -247,7 +247,7 @@ IMG_MANDO.src = '../assets/ui/mando_xbox.png';
 const MI = { s: 0.095, y: 37 };   // escala del PNG en la lamina (320x180) y su borde de arriba; se centra a lo ancho
 const PUNTAS = [
   { n: 'LT', px: 122, py: 72, al: 'izq', ac: ['Mant'] },                       // LT: mantener la altura (22/11)
-  { n: 'LB', px: 53, py: 163, al: 'izq', ac: ['Tempo'] },                     // LB (28/11: momentum)
+  { n: 'LB', px: 53, py: 163, al: 'izq', ac: [] },   // (9/12: la concentracion paso a RB)                     // LB (28/11: momentum)
   // (23/11, el autor: "reduzcamos el ESQUIVAR y todo el resto solo por DIRECCION DE VUELO"): un renglon
   // (23/11, el autor: "el texto de los botones se esta superponiendo, el de las direcciones y cortar rasante"): el bloque
   // de dos renglones del stick sube y los de la cruceta bajan, para que las placas no se pisen
@@ -257,7 +257,7 @@ const PUNTAS = [
   { n: 'BACK', px: 527, py: 45, al: 'arr', ac: ['Cam'], dx: -14 },                // BACK / SELECT (23/11: la camara)
   { n: 'START', px: 733, py: 45, al: 'arr', ac: ['Pause'], dx: 6 },                      // START
   { n: 'RT', px: 1138, py: 76, al: 'der', ac: ['Boost'] },                     // RT
-  { n: 'RB', px: 1186, py: 158, al: 'der', ac: [] },                          // RB (28/11: sin uso por ahora)
+  { n: 'RB', px: 1186, py: 158, al: 'der', ac: ['Tempo'] },                          // RB (28/11: sin uso por ahora)
   { n: 'Y', px: 1176, py: 237, al: 'der', ac: ['Especial'] },                 // Y (23/11: el radar; el autor: "la Y seria ACTIVAR ESPECIAL (si tiene)")
   { n: 'B', px: 1250, py: 295, al: 'der', ac: ['Chapitas'] },                 // B
   { n: 'X', px: 1253, py: 355, al: 'der', ac: ['Msl'] },                      // X (23/11: soltar secundaria)
@@ -268,9 +268,9 @@ const PUNTAS = [
 ];
 // EL MODO REGULADOR (7/12, core/input.js): LT es el auxiliar (con el stick der. vertical, el gas), RB mantener-y-soltar la
 // bomba (LT + RB cancela), R3 el freno; LB la concentracion como siempre
-const PUNTAS_REG = { LT: ['Gun'], LB: ['Tempo'], RB: ['MiraSec'], R: ['Roll', 'Pan'] };   // (9/12: RB solo mira; X suelta el secundario)   // (8/12: el gas paso al R3; LB libre)   // (R3: el freno — mandoR3Freno)
+const PUNTAS_REG = { LT: ['Gun'], LB: ['MiraSec'], RB: ['Tempo'], R: ['Roll', 'Pan'] };   // (9/12, el autor: "CONCENTRACION en RB y bomba en LB")   // (9/12: RB solo mira; X suelta el secundario)   // (8/12: el gas paso al R3; LB libre)   // (R3: el freno — mandoR3Freno)
 const acPunta = p => cfg.vert === 'reg' && PUNTAS_REG[p.n] || p.ac;
-const DY_REG = { RB: -2.2 };   // (el RB de dos renglones sube un poco para no tocar la Y)
+const DY_REG = { LB: -2.2 };   // (el RB de dos renglones sube un poco para no tocar la Y)
 const FUENTE_P = 3.8, RENGLON = 4.4;
 /** El rotulo del boton: los sticks dicen STICK L / STICK R (con su clic, L3 / R3, en su renglon), la cruceta su flecha. */
 const stickNom = n => (n === 'L' || n === 'R' ? T('mandoStick') + ' ' + n : n[0] === '✚' ? T('mandoCruz') + ' ' + n.slice(1) : n);
@@ -541,7 +541,7 @@ export function drawDemoBomba({ t = 0, a = 1, y0 = 34, pad = false, padTxt = nul
   titulo(1, T('demoBomba1'));
   ctx.globalAlpha = alfa(1);
   const abajo = foco === 1 ? Math.min(1, tl / 0.4) * 3.5 : 0;
-  if (reg) { boton('RB', xs[0] + 4, yB); ctx.textAlign = 'left'; ctx.font = 'bold 6px monospace'; ctx.fillStyle = AMA; ctx.fillText(T('demoBombaMant'), xs[0] + 28, yB + 1); }
+  if (reg) { boton('LB', xs[0] + 4, yB); ctx.textAlign = 'left'; ctx.font = 'bold 6px monospace'; ctx.fillStyle = AMA; ctx.fillText(T('demoBombaMant'), xs[0] + 28, yB + 1); }
   else if (pad) { stick(xs[0] + 14, yB, abajo, false); ctx.textAlign = 'left'; ctx.font = 'bold 8px monospace'; ctx.fillStyle = AMA; ctx.fillText('▼', xs[0] + 28, yB + 1); }
   else tecla(xs[0] + 14, yB, '↓', foco === 1 && tl > 0.3);
   nota(1, pad && padTxt ? padTxt(T('demoBomba1p')) : T(pad ? 'demoBomba1p' : 'demoBomba1k'));
@@ -565,7 +565,7 @@ export function drawDemoBomba({ t = 0, a = 1, y0 = 34, pad = false, padTxt = nul
   titulo(3, T('demoBomba3'));
   ctx.globalAlpha = alfa(3);
   const clic = foco === 3 && tl > 0.5 && tl < 1.4;
-  if (reg) { boton('RB', xs[2] + 2, yB); ctx.globalAlpha *= 0.9; ctx.textAlign = 'center'; ctx.font = 'bold 6px monospace'; ctx.fillStyle = '#c9d3d7'; ctx.fillText('+', xs[2] + 27, yB + 1); boton('□', xs[2] + 31, yB); ctx.textAlign = 'left'; ctx.fillStyle = clic ? AMA : '#c9d3d7'; ctx.fillText(T('demoBombaClic'), xs[2] + 47, yB + 1); }
+  if (reg) { boton('LB', xs[2] + 2, yB); ctx.globalAlpha *= 0.9; ctx.textAlign = 'center'; ctx.font = 'bold 6px monospace'; ctx.fillStyle = '#c9d3d7'; ctx.fillText('+', xs[2] + 27, yB + 1); boton('□', xs[2] + 31, yB); ctx.textAlign = 'left'; ctx.fillStyle = clic ? AMA : '#c9d3d7'; ctx.fillText(T('demoBombaClic'), xs[2] + 47, yB + 1); }
   else if (pad) { stick(xs[2] + 14, yB, 3.5, clic); ctx.textAlign = 'left'; ctx.font = 'bold 6px monospace'; ctx.fillStyle = clic ? AMA : '#c9d3d7'; ctx.fillText(T('demoBombaClic'), xs[2] + 28, yB + 1); }
   else tecla(xs[2] + 20, yB, 'ENTER', clic, 30);
   nota(3, pad && padTxt ? padTxt(T('demoBomba3p')) : T(pad ? 'demoBomba3p' : 'demoBomba3k'));

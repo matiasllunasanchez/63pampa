@@ -101,7 +101,8 @@ const ETAPA1 = [
   // EL SOSTEN (23/11): solo si se juega en GAS MODO SUAVE (`vert`: el paso se saltea con los otros modos)
   { dice: 'TUT1_SOSTEN', vert: ['planeo', 'planeo_m'], foco: ['gas'], teclas: ['Mant'],
     sigue: [{ usa: ['mant'], consigna: 'tutC_sosten' }], remate: 'TUT1_SOSTEN_OK' },
-  { dice: 'TUT1_GAS', vert: ['gas', 'fija'], foco: ['gas', 'alt'], teclas: ['Gas'],
+  { dice: 'TUT1_GAS', vert: ['gas', 'fija', 'reg'],   // (9/12: en el REGULADOR la altura tambien se queda al soltar)
+    foco: ['gas', 'alt'], teclas: ['Gas'],
     sigue: [{ altSobre: 30, consigna: 'tutC_subi' }], remate: 'TUT1_GAS_OK' },
   // (27/11, el autor: "el rolar puede estar MUCHO ANTES, al inicio casi del tutorial, en los primeros movimientos")
   { dice: 'TUT1_ROLAR', foco: ['horizonte'], teclas: ['Roll'],
@@ -387,8 +388,8 @@ const LISTA = [
   escena('TUT1_MANDO',
     T(PICHON, 'pichon_radio_explicando', 'Mirá los mandos antes de salir. En la pausa están todos.')),
   escena('TUT1_DESPEGUE',
-    T(TURCO, 'turco_radio_escucha', 'Pa despegar, potencia a fondo y arriba, hasta que agarre velocidá.'),
-    B(PICHON, 'pichon_radio_explicando', 'A 250 km/h levanta solo.')),
+    T(TURCO, 'turco_radio_escucha', 'Pa despegar, subí la potencia arriba de 60 y, cuando agarre velocidá, tirá pa\' arriba.'),
+    B(PICHON, 'pichon_radio_explicando', 'Con menos de 60 de potencia no levanta.')),   // (9/12: REGULADOR — rota a VR_REG con la palanca en GAS_MIN_REG y el stick arriba; no levanta solo)
   escena('TUT1_DESPEGUE_OK', T(PICHON, 'pichon_radio_entusiasmado', 'Despegaste. Como dice el manual.')),
   escena('TUT1_GAS',
     T(TURCO, 'turco_radio_escucha', 'Arriba subís, abajo bajás. Soltá y se queda. Subí un poco.'),
@@ -401,7 +402,7 @@ const LISTA = [
   // (23/11: el GAS MODO SUAVE — solo si se juega con ese modo, `vert`; el dialogo NO nombra el modo, explica como
   // vuela: el autor, "no hablemos de SUAVE… expliquemos tal cual")
   escena('TUT1_SOSTEN',
-    T(PICHON, 'pichon_radio_explicando', 'Cada vez que llevás la potencia a 100, el avión toma potencia vertical y se mantiene en su altura lo que dure la barra de gas.'),
+    T(PICHON, 'pichon_radio_explicando', 'Cada vez que llevás la potencia a 100, el avión toma potencia vertical y se mantiene en su altura lo que dure la barra de potencia.'),
     T(PICHON, 'pichon_radio_explicando', 'Cuando la barra de potencia llega a cero, el avión sigue planeando pero comienza a descender.'),
     // (6/12, el autor: "agregar cuando habla del gas, si se mantiene en 100 mucho tiempo recalienta y sube"; GAS_TOPE)
     T(PICHON, 'pichon_radio_explicando', 'Si lo dejás clavado en 100, el motor recalienta y el avión empieza a subir.')),
@@ -539,10 +540,11 @@ const LISTA = [
   escena('TUT3_CHANCHA_OK', T(TURCO, 'turco_radio_risa', 'La Chancha no falla nunca. Bueno, casi.')),
   escena('TUT3_BLANCO',
     // (27/11, el autor, textual)
-    T(PICHON, 'pichon_radio_alerta', 'Ahí está el buque. Ponete a su altura, mantené RB para ver la caída y, cuando la mira del buque se ponga amarilla y titile, ¡soltá la bomba con □!',
+    T(PICHON, 'pichon_radio_alerta', 'Ahí está el buque. Ponete a su altura, mantené LB para ver la caída y, cuando la mira del buque se ponga amarilla y titile, ¡soltá la bomba con □!',
       'Ahí está el buque. Ponete a su altura, apuntá la caída y, cuando la mira del buque se ponga amarilla y titile, ¡soltá la bomba con ENTER!'),
-    // (27/11, el autor: "y eso ponerlo en el tutorial, en la explicacion"): la flecha BAJÁ/SUBÍ y el EXCELENTE verde (render/blanco.js)
-    B(PICHON, 'pichon_radio_explicando', 'La flecha te dice BAJÁ o SUBÍ. Corchete verde y EN LA MIRA: estás bien. La mira titilando: ¡soltá!'),
+    // (27/11, el autor: "y eso ponerlo en el tutorial, en la explicacion"): era la flecha BAJÁ/SUBÍ y el EXCELENTE verde; desde el
+    // 9/12 la barra de distancia con su zona amarilla (render/blanco.js `ejesSuelta`)
+    B(PICHON, 'pichon_radio_explicando', 'Sobre el buque, dos barritas se acercan a la zona amarilla. Cuando entran, sale la mira: ¡soltá!'),
     B(PICHON, 'pichon_radio_sonrisa', 'Si errás, otra pasada. El casco no se va.')),
   escena('TUT3_ESCAPE',
     T(TURCO, 'turco_radio_risa', '¡Le diste! Ahora escapá rasante, que te tiran.')),
@@ -603,13 +605,13 @@ const LISTA = [
     T(TURCO, 'turco_radio_ceno', '¿Qué asimo, Tero? Otro golpe así y te cobro la chapa.')),
   // LA PISTA SE TERMINO antes de levantar: se dicen en orden, una por intento
   banco('AV_TUT_PISTA',
-    T(TURCO, 'turco_radio_grito', '¡Se te ha acabao la pista! Va de nuevo. Y no solté el gas, carnero.'),
-    T(PICHON, 'pichon_radio_explicando', 'Te faltó velocidad, Tero. Mantené arriba desde el principio.'),
+    T(TURCO, 'turco_radio_grito', '¡Se te ha acabao la pista! Va de nuevo. Y no largués la potencia, carnero.'),
+    T(PICHON, 'pichon_radio_explicando', 'Te faltó velocidad, Tero. Subí la potencia arriba de 60 desde el principio.'),
     T(TURCO, 'turco_radio_grito', 'No lo largué. Hasta ashiiiiba.')),
   banco('AV_TUT_ERRO',
     T(PICHON, 'pichon_radio_preocupado', 'Erraste. Soltala más temprano.'),
     T(TURCO, 'turco_radio_sonrisa', 'Intentemo otra pasada. Ese casco no se va a ningún lao.'),
-    T(PICHON, 'pichon_radio_explicando', 'Más alto: soltada muy baja no se arma. Esperá el amarillo.')),
+    T(PICHON, 'pichon_radio_explicando', 'Más alto: soltada muy baja no se arma. Esperá que las barritas entren en lo amarillo.')),
   // ROZAR EL AGUA (sin chocar): game.js lo comenta cada tanto
   banco('AV_TUT_ROCE',
     T(TURCO, 'turco_radio_grito', '¡Cuidao, cuidao!'),
