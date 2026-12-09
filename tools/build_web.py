@@ -69,6 +69,7 @@ WEB_DROP = [
     'original/olds/last_aires2.mp3',
     'original/instrumental/malambomb.m4a',
     'original/vocales/dicen_de_mi.m4a',
+    'original/vocales/pegado_al_mar.m4a',
     'original/instrumental/tangalfa.m4a',
     'original/instrumental/bandoneon.m4a',
     'original/instrumental/virus_rasante.m4a',

@@ -61,6 +61,8 @@ const MUSIC_POOL = [
   ['nadie', '../assets/music/original/vocales/nadie_vuela_solo_short.m4a'],
   ['misty', '../assets/music/original/vocales/misty_malvinas.m4a'],
   ['alambre', '../assets/music/original/vocales/alambre.mp3'],
+  // (8/12, el autor: "agrega como vocal adicional donde aparecen los vocales tambien, el nuevo tema pegado_al_mar")
+  ['pegado', '../assets/music/original/vocales/pegado_al_mar.m4a'],
 ];
 const musPool = MUSIC_POOL.map(([, src]) => { const a = new Audio(src); a.volume = 0.22; return a; });
 // ZONA RASANTE es la pista PRINCIPAL de las partidas de PRUEBAS (el autor, 4/10: "pone zona
@@ -94,6 +96,7 @@ const MUSIC_MISION_TODAS = ORIGINAL_DISCO.length ? ORIGINAL_DISCO.map(f => ORIGI
   '../assets/music/original/instrumental/fiel_de_plata.m4a',
   '../assets/music/original/instrumental/malambomb.m4a',
   '../assets/music/original/vocales/dicen_de_mi.m4a',
+  '../assets/music/original/vocales/pegado_al_mar.m4a',
   '../assets/music/original/instrumental/tangalfa.m4a',
   '../assets/music/original/instrumental/bandoneon.m4a',
   '../assets/music/original/instrumental/virus_rasante.m4a',
