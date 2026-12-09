@@ -1033,8 +1033,13 @@ export function initInput(cv, a) {
       // (9/12, el autor: "invertir y poner CONCENTRACION en RB y bomba en LB"): RB activa la concentracion; LB es la mira
       // (en REGULADOR) o el toque del rasante (fuera de el) — lo que antes era de RB
       if (hit(5) && !down(4)) { if (S.state === 'play') a.tempoToggle(); }   // (8/12, el autor: "LB lo dejamos con activar concentracion": en REGULADOR tambien; y "que quede vacia la X por ahora": □ / X no hace nada en vuelo)   // (con R1 apretado, L1 es la eyeccion)
-      // (2/12) R1 (RB) = EL TOQUE DEL RASANTE: acertar la aguja en el azul (con L1 apretado es la eyeccion)
-      setPad('ras', S.state === 'play' && (reg ? aux && Math.abs(ax(3)) > 0.6 : down(4) && !down(5)));
+      // (2/12) el toque del rasante fue R1 (RB), despues R3 + stick der.; desde el 9/12 es ▲ o ✕ (abajo)
+      // EL TOQUE DEL RASANTE EN EL MANDO (9/12, el autor: "que sea con flechita de cruceta arriba (siempre qe no este con
+      // eyeccion preparada) o sino con el boton A"; "en el modo de carga de vuelo perfecto no se dispara con A… dejando
+      // solo el disparo en el trigger"): mientras corre la carga (systems/aguante.js `activo`) ▲ o ✕ aciertan la aguja, y ✕
+      // deja de disparar (el cañon queda en LT, ver 'fire'). ▲ con la eyeccion preparada sigue siendo EYECTAR
+      const enAgu = S.state === 'play' && !!(a.aguActivo && a.aguActivo());
+      setPad('ras', enAgu && (down(0) || (down(12) && !(a.eyecArmada && a.eyecArmada()))));
       if (hit(3) && S.state === 'play' && a.radarToggle) a.radarToggle();
       // (y se SOSTIENE: soltar △ / Y lo apaga — 23/11)
       if (!down(3) && padHeld.radar && a.radarSoltar) a.radarSoltar();
@@ -1128,7 +1133,7 @@ export function initInput(cv, a) {
       } else { padHeld.rbMira = false; padHeld.rbCancel = false; }
       const miraStick = S.state === 'play' && (reg ? padHeld.rbMira : ax(3) > 0.5), r3 = !reg && down(11) && S.state === 'play';   // (REGULADOR: R3 es el freno)
       setPad('apunta', miraStick);
-      setPad('fire', !(reg && padHeld.rbMira) && (down(0) || (reg && S.state === 'play' && down(6)) || (r3 && miraStick)));   // (REGULADOR: con la mira de RB, A no suelta la bomba — 9/12)  // ✕ (A) = metralleta (R3 con la mira = la bomba); R1 es MOMENTUM desde el 23/11
+      setPad('fire', !(reg && padHeld.rbMira) && ((down(0) && !enAgu) || (reg && S.state === 'play' && down(6)) || (r3 && miraStick)));   // (REGULADOR: con la mira de RB, A no suelta la bomba — 9/12)  // ✕ (A) = metralleta (R3 con la mira = la bomba); R1 es MOMENTUM desde el 23/11
       setPad('turbo', down(7));                                // turbo (gatillo)
       // L1 (□ tambien) = EL SECUNDARIO ELEGIDO en el pasillo, como [Z]: la bomba, los TANQUES (mantener
       // apunta, soltar tira) o las CHAFITAS (al apretar). Lo elegido se TOMA al apretar y se sostiene
@@ -1335,9 +1340,14 @@ export function initInput(cv, a) {
 
 /** LOS NOMBRES DE LOS BOTONES segun el mando (la tabla de CONTROLES esta en nomenclatura PlayStation): con uno de Xbox
  *  (`padInfo.kind`, detectado por el nombre del mando) se traducen al vuelo. Lo usan game.js y las hojas del libro. */
+// (9/12, el autor: "porqe dice R2 el tutorial y no RT?"): los nombres de hombros se traducen en los DOS sentidos —
+// en Xbox L1/R1/L2/R2 pasan a LB/RB/LT/RT, y en PlayStation LB/RB/LT/RT pasan a L1/R1/L2/R2—, asi la tabla de CONTROLES
+// puede escribir cualquiera de los dos
 export function padTexto(t) {
-  return padInfo.kind !== 'xbox' ? t : String(t)
+  if (padInfo.kind !== 'xbox') return String(t)
+    .replace(/\bLB\b/g, 'L1').replace(/\bRB\b/g, 'R1').replace(/\bLT\b/g, 'L2').replace(/\bRT\b/g, 'R2');
+  return String(t)
     .replace(/✕/g, 'A').replace(/◯/g, 'B').replace(/□/g, 'X').replace(/△/g, 'Y')
-    .replace(/\bL1\b/g, 'LB').replace(/\bR1\b/g, 'RB').replace(/\bL2\b/g, 'LT')
+    .replace(/\bL1\b/g, 'LB').replace(/\bR1\b/g, 'RB').replace(/\bL2\b/g, 'LT').replace(/\bR2\b/g, 'RT')
     .replace(/gatillo|trigger/gi, 'RT');
 }

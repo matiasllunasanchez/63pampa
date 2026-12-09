@@ -18,7 +18,7 @@
 //              altSobre: m   pasar por arriba de esa altura
 //              altBajo: m    bajar de esa altura
 //              bajoTecho: s  tantos segundos abajo del techo del radar sin rozar el agua (rozar los
-//                            vuelve a cero)
+//                            pausa, como irse arriba, y el cartel pide subir — 9/12)
 //              usa: [...]    tocar todos esos mandos (campos de `inp`, core/input.js), en cualquier orden
 //              pasa: n       que te pasen al costado n obstaculos
 //              rompe: n      romper n blancos de practica (los de `blancos`)
@@ -101,6 +101,13 @@ const ETAPA1 = [
   // EL SOSTEN (23/11): solo si se juega en GAS MODO SUAVE (`vert`: el paso se saltea con los otros modos)
   { dice: 'TUT1_SOSTEN', vert: ['planeo', 'planeo_m'], foco: ['gas'], teclas: ['Mant'],
     sigue: [{ usa: ['mant'], consigna: 'tutC_sosten' }], remate: 'TUT1_SOSTEN_OK' },
+  // LA POTENCIA DEL REGULADOR (9/12, el autor: "el tutorial debe indicar estos valores al inicio y dejar de sugerir que el
+  // jugador AUMENTE la potencia… explicar al inicio que si aumenta la potencia el avion va mas rapido y si la baja va mas
+  // lento, si la apaga el avion cae"): los numeros salen de data/tuning.js REGULADOR — la palanca da la velocidad
+  // (VEL0 + (1 - VEL0)·p), por debajo de PERDIDA (0,45 de la de 100) no sostiene: p < 21 %; y los mandos muerden enteros
+  // desde AUT_LLENO (0,85): p ≥ 78,6 %. El reloj REDONDEA (render/hud.js gasArco): en 21 % o menos cae (salvo 21,4–21,5), en 80 % o mas
+  // sube con todo — los numeros de las lineas son los que se LEEN en el reloj (9/12, el autor: "si el indicador dice 20%, informá 20%") Si se tocan esos numeros, cambiar las lineas de TUT1_POTENCIA
+  { dice: 'TUT1_POTENCIA', vert: ['reg'], foco: ['gas', 'vel'], teclas: ['Mant'] },
   { dice: 'TUT1_GAS', vert: ['gas', 'fija', 'reg'],   // (9/12: en el REGULADOR la altura tambien se queda al soltar)
     foco: ['gas', 'alt'], teclas: ['Gas'],
     sigue: [{ altSobre: 30, consigna: 'tutC_subi' }], remate: 'TUT1_GAS_OK' },
@@ -152,7 +159,8 @@ const ETAPA1 = [
   // por maniobra, que suba normal pero que tarde menos en llegar"): de vuelta la trepada con el gas y el stick, con la
   // vertical apurada en el paso (`subeRapido`, systems/flight.js run.tutVertK). Sin la bajada vertical: el paso que sigue
   // (el poder RASANTE) ya pide volver al ras
-  { dice: 'TUT1_SAL', sal: 0.7, foco: ['alt'], teclas: ['Mant', '+', 'Gas'], salRapido: 8, subeRapido: 3,
+  { dice: 'TUT1_SAL', sal: 0.7, foco: ['alt'], teclas: ['Mant', '+', 'Gas'], teclasReg: ['Gas'],   // (9/12: en el REGULADOR no se pide subir la potencia)
+    salRapido: 8, subeRapido: 3,
     sigue: [{ salBajo: 0.05, consigna: 'tutC_sal' }], remate: 'TUT1_SAL_OK' },
   // (26/11, el autor: "la parte de la mecanica de rasante no se entiende y quiza deberia ser explicada en la etapa 1
   // cuando se vuela rasante"): vino de la etapa 2, pegado al vuelo rasante; sin el esquive con globos de despues
@@ -388,9 +396,12 @@ const LISTA = [
   escena('TUT1_MANDO',
     T(PICHON, 'pichon_radio_explicando', 'Mirá los mandos antes de salir. En la pausa están todos.')),
   escena('TUT1_DESPEGUE',
-    T(TURCO, 'turco_radio_escucha', 'Pa despegar, subí la potencia arriba de 60 y, cuando agarre velocidá, tirá pa\' arriba.'),
-    B(PICHON, 'pichon_radio_explicando', 'Con menos de 60 de potencia no levanta.')),   // (9/12: REGULADOR — rota a VR_REG con la palanca en GAS_MIN_REG y el stick arriba; no levanta solo)
+    T(TURCO, 'turco_radio_escucha', 'Pa despegar, aumentá la potencia arriba del 60 % y, cuando agarre velocidá, tirá pa\' arriba.'),
+    B(PICHON, 'pichon_radio_explicando', 'Con menos del 60 % de potencia no levanta.')),   // (9/12: REGULADOR — rota a VR_REG con la palanca en GAS_MIN_REG y el stick arriba; no levanta solo)
   escena('TUT1_DESPEGUE_OK', T(PICHON, 'pichon_radio_entusiasmado', 'Despegaste. Como dice el manual.')),
+  escena('TUT1_POTENCIA',
+    T(PICHON, 'pichon_radio_explicando', 'Esta es la potencia del motor. Si aumenta o disminuye, variás la velocidad del vuelo. Si la llevás a 0 % empezás a caer. Si la llevás a 100 % por mucho tiempo, recalienta el motor.'),
+    T(PICHON, 'pichon_radio_explicando', 'Con el reloj en 21 % o menos pierde sustentación y no sube. Del 80 % para arriba sube con todo. No hace falta llevarla al 100 %.')),   // (9/12, el autor, textual la primera; sin la del Turco del 100 %: ya lo dice)
   escena('TUT1_GAS',
     T(TURCO, 'turco_radio_escucha', 'Arriba subís, abajo bajás. Soltá y se queda. Subí un poco.'),
     B(PICHON, 'pichon_radio_timido', 'Técnicamente es el timón de profundidad…'),
@@ -605,8 +616,8 @@ const LISTA = [
     T(TURCO, 'turco_radio_ceno', '¿Qué asimo, Tero? Otro golpe así y te cobro la chapa.')),
   // LA PISTA SE TERMINO antes de levantar: se dicen en orden, una por intento
   banco('AV_TUT_PISTA',
-    T(TURCO, 'turco_radio_grito', '¡Se te ha acabao la pista! Va de nuevo. Y no largués la potencia, carnero.'),
-    T(PICHON, 'pichon_radio_explicando', 'Te faltó velocidad, Tero. Subí la potencia arriba de 60 desde el principio.'),
+    T(TURCO, 'turco_radio_grito', '¡Se te ha acabao la pista! Va de nuevo. Arriba del 60 % la potencia, carnero.'),
+    T(PICHON, 'pichon_radio_explicando', 'Te faltó velocidad, Tero. Aumentá la potencia arriba del 60 % desde el principio.'),
     T(TURCO, 'turco_radio_grito', 'No lo largué. Hasta ashiiiiba.')),
   banco('AV_TUT_ERRO',
     T(PICHON, 'pichon_radio_preocupado', 'Erraste. Soltala más temprano.'),

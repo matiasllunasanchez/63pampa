@@ -2136,6 +2136,10 @@ const conCresta = [];
 function olasConCresta() {
   conCresta.length = 0;
   for (const o of obstacles) if (o.type === 'ola' && o.kind !== 'gigante' && o.z > 3 && o.z < OLA_CRESTA.Z_MAX) conCresta.push(o);   // (la gigante tiene su propio filo)
+  // DE LA MAS LEJANA A LA MAS CERCANA (9/12, el autor: "las olas de a 1 estan encima de las olas que estan fisicamente mas
+  // cerca"): iban en el orden de `obstacles` (el de nacimiento), y una ola lejana que nacio despues se pintaba ENCIMA de
+  // la cara de una cercana. Pintadas de atras para adelante, la cercana tapa a la lejana
+  conCresta.sort((a, b) => b.z - a.z);
   return conCresta;
 }
 

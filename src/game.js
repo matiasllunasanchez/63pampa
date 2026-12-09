@@ -29,14 +29,14 @@ import { descPlano } from './data/desc_iconos.js';
 import { tx as txDato } from './core/i18n.js';   // (el ingles de las cartas al elegirlas: data/en/cartas.js)
 import { perfilDe, puedeManiobra, capacidadesDe, frenaAlRas } from './data/perfiles.js';
 import * as frio from './systems/frio.js';
-import { ALTO, VERT_MODOS, SALITRE, FALLA_ALERTA, PENA_MUERTE, TEMPO_MANO, motorSon, REGULADOR } from './data/tuning.js';
+import { ALTO, VERT_MODOS, SALITRE, FALLA_ALERTA, PENA_MUERTE, TEMPO_MANO, motorSon, REGULADOR, TURBO_K } from './data/tuning.js';
 import { BUSQ } from './data/busqueda.js';
 import { DMG_MODES } from './core/damage.js';
 import { L, T, getLang, setLang, applyChrome, txEscenas, setCtrlReg } from './core/i18n.js';
 setCtrlReg(() => cfg.vert === 'reg');   // (9/12: la tabla de CONTROLES dice los mandos del REGULADOR cuando esta puesto)
 import { multOf } from './core/util.js';
 import { pos as aguPos, ancho as aguAncho, margen as aguMargen, ventana as aguVentana } from './core/aguante.js';
-import { armadoDbg as aguArmado } from './systems/aguante.js';
+import { armadoDbg as aguArmado, activo as aguActivo } from './systems/aguante.js';
 import * as dialogue from './core/dialogue.js';
 import { dlg, seqFromScreens, TYPE_CPS } from './core/dialogue.js';
 import { SCENES, SECUENCIAS } from './data/story.js';
@@ -546,7 +546,22 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       // parte del tramo; despues vuelve a crecer hacia el buque siguiente como siempre
       const E = ESCAPE_CICLO, uE = Math.min(1, uO / E.HASTA);
       const olaBase = run.neptune ? 0.5 + 0.75 * uO * uO : 0.65 + 0.6 * uO;
-      const ola = gameMode === 'cycle' && objectiveDist > 0 ? (run.escapeCiclo && uO < E.HASTA ? E.ALTO + (E.BAJO - E.ALTO) * uE : olaBase) : 1;
+      // (9/12, el autor: "ciclo de muerte deberia tener espacios mas chill: ESPACIO CHILL + RECARGA > LUEGO APARECE RADAR >
+      // LUEGO BOMBA DE BARCO PASA > LUEGO ESCAPA PIERDE ALARMAS > LUEGO CHILL y asi"): el escape ya se juega ANTES del blanco
+      // siguiente (blanco.js abre el escape al cruzar), asi que cada tramo arranca CALMO —casi sin enemigos y el radar apagado—
+      // hasta CICLO_RITMO.CHILL, y desde ahi entra la ZONA DE RADAR y la presion crece hasta el buque
+      const enChill = gameMode === 'cycle' && suelto() && objectiveDist > 0 && uO < CICLO_RITMO.CHILL;
+      const uR = Math.max(0, (uO - CICLO_RITMO.CHILL) / (1 - CICLO_RITMO.CHILL));
+      const ola = gameMode === 'cycle' && objectiveDist > 0 ? (enChill ? CICLO_RITMO.OLA_CHILL : E.BAJO + (olaBase - E.BAJO) * uR) : 1;
+      if (enChill && S.state === 'play') run.detection = 0;
+      if (gameMode === 'cycle' && suelto() && S.state === 'play' && objectiveDist > 0) {
+        const fase = enChill ? 'chill' : 'radar';
+        if (fase !== cicloFase) {
+          if (fase === 'chill') cartel(T('cicloChill'), '#7fe07a', T('cicloChillSub'));
+          else if (cicloFase === 'chill') { cartel(T('cicloRadar'), '#ff6a50', T('cicloRadarSub'), { alerta: true }); beep(520, 0.12, 'square', 0.05, 780); }
+          cicloFase = fase;
+        }
+      }
       // EL DIRECTOR (22/11, systems/director.js): corre la presion segun como te va — aprieta si venis sobrado, da un
       // respiro si te estan matando. Solo volando (en el despegue no mira); OPCIONES lo apaga (`cfg.director`)
       const dirK = cfg.director && S.state === 'play' && !islas.enPasillo() ? director.paso(dt || 0, { integ: run.integ, roza: run.scrapeVib > 0.6 }) : 1;
@@ -760,6 +775,18 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
     }
     let chafRepuestoT = 0;
     /** Una vez por cuadro de vuelo: cobra los umbrales de puntos y abre el banco si se debe uno y es seguro. */
+    /** EL BONO DE TURBO (data/tuning.js TURBO_K): lo que entro al puntaje en este cuadro con la poscombustion prendida —menos
+     *  lo pasivo del vuelo y lo que el CICLO cobra al pasar (ya multiplicado al ganarlo)— vale TURBO_K veces. */
+    let turboPrev = null, turboAcum = 0, turboPopT = 0;
+    function stepTurboPts(dt) {
+      if (turboPrev === null || run.score < turboPrev - 1) turboPrev = run.score;
+      const ev = run.score - turboPrev - (run.ptsPasivo || 0) - (run.ptsSinTurbo || 0);
+      run.ptsPasivo = 0; run.ptsSinTurbo = 0;
+      if (run.boost && ev > 0.5) { const extra = ev * (TURBO_K - 1); run.score += extra; turboAcum += extra; }
+      turboPopT += dt;
+      if (turboAcum >= 1 && turboPopT > 0.6) { popup(W / 2, 64, T('turboBonus', { n: Math.round(turboAcum) }), '#ff9a3a', true); turboAcum = 0; turboPopT = 0; }
+      turboPrev = run.score;
+    }
     function stepBanco(dt) {
       if (!suelto()) return;
       // CHAFITAS DE REPUESTO: una carga cada run.chafRecarga s, hasta el tope del avion
@@ -770,7 +797,7 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       // los KILOMETROS de la corrida (los del ciclo se suman de blanco a blanco en kmPrevios)
       stepHistoria(dt);
       const km = kmPrevios + Math.max(0, run.dist) / 1000;
-      while (km >= bancoProx) { bancoPend++; bancoProx += bancoKm(); }
+      if (gameMode !== 'cycle') while (km >= bancoProx) { bancoPend++; bancoProx += bancoKm(); }   // (CICLO: las da cada buque — siguienteBlanco)
       if (bancoPend > 0 && bancoSeguro()) abrirBanco();
     }
 
@@ -6761,6 +6788,9 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
         if (eyecArmT > 0) { eyecArmT = 0; beep(260, 0.08, 'square', 0.05); return; }   // (cancelada)
         eyecArmT = EYEC_ARMA_S; beep(520, 0.08, 'square', 0.05);   // (la alarma sale del recuadro del piloto: hud.js)
       },
+      // (9/12) para el mando: en la carga del RASANTE el toque es ▲ o ✕, y ▲ eyecta si la eyeccion esta preparada
+      aguActivo: () => aguActivo(),
+      eyecArmada: () => eyecArmT > 0,
       eyectarPad: () => {
         if (S.state !== 'play' || !(eyecArmT > 0)) return false;
         eyecArmT = 0; eyecPadYa = true; return true;
@@ -6970,6 +7000,9 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
     /** EL ESCAPE (3/12): la presion al salir de un buque (ALTO), hasta donde baja (BAJO) y en que parte del tramo (HASTA);
      *  N: cuantos de la escolta salen a buscarte apenas lo dejas atras, dispersos (spawn.js `sembrarEscape`). */
     const ESCAPE_CICLO = { ALTO: 1.35, BAJO: 0.6, HASTA: 0.35, N: [3, 5] };
+    /** EL RITMO DEL CICLO (9/12): la parte calma del tramo (fraccion del camino al buque) y su presion. */
+    const CICLO_RITMO = { CHILL: 0.3, OLA_CHILL: 0.15 };
+    let cicloFase = null;   // 'chill' | 'radar': para el cartel al cambiar
     function siguienteBlanco(errado = false) {
       const lleva = { score: run.score, lives: run.lives, squad: run.squad, est: run.estrellas,
         km: kmPrevios + Math.max(0, run.dist) / 1000, gratis: run.chanchaGratis || 0,
@@ -6980,9 +7013,10 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       randomMission();
       encadena = true; reset(); setRunObjective(true); encadena = false;
       run.chanchaGratis = lleva.gratis;
-      run.escapeCiclo = true;
-      sembrarEscape(ESCAPE_CICLO.N[0] + Math.floor(Math.random() * (ESCAPE_CICLO.N[1] - ESCAPE_CICLO.N[0] + 1)));
-      if (!errado) bancoPend++;   // EL OBJETIVO VENCIDO PAGA UNA CARTA (PLAN_ROGUELIKE_SUELTOS §4) — el errado no
+      run.escapeCiclo = true; cicloFase = null;   // (9/12: sin sembrar el escape — ya se jugo; el tramo arranca calmo)
+      // LAS CARTAS DEL CICLO (9/12, el autor: "las cartas deben otorgarse luego de sobrevivir al primer barco"): una por buque
+      // que se deja atras CON VIDA (acertado o errado: se llega aca por el fin del escape); morir en la pasada no paga
+      if (!errado) bancoPend++;
       if (errado) caza.despejar();   // (al errar, los Harriers que te seguian pasaron el buque con vos: no siguen)
       startCiclo = start; cfg.start = 'air'; resetPlane();
       // EL ESCAPE: del objetivo vencido se sale con la alarma alta, y baja a medida que te escondes
@@ -6992,7 +7026,7 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       run.enBase = lleva.base; run.fallasFlota = lleva.fallas;
       tirarFlota(); esquirlasVistas = run.esquirlas || 0;   // salida nueva: cada uno tira de nuevo (suma)
       kmPrevios = lleva.km;
-      setState(afterBrief()); fadeT = 0.55;
+      setState(afterBrief());   // (9/12: sin fundido desde negro — el negro es solo el fin de la partida)
       beep(700, 0.15, 'square', 0.06, 1000);
       cartel(T(errado ? 'cicloErrado' : 'cicloBlanco'), errado ? '#c9ced3' : P.accent, nombreObjetivo());
     }
@@ -7992,7 +8026,18 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       if (!rr || !caido || !suelto()) return;
       if (caido.tEyecta < Infinity) rr.verHasta = caido.tEyecta + RELEVO_VER_EYEC;
       else { rr.sigue = true; rr.t = rr.t0 = RELEVO_WRECK * 0.5; }
+      // EN EL CICLO LA CAMARA VUELVE (9/12, el autor: "si uno muere la camara vuelve atras con el siguiente, no persistiendo
+      // ningun elemento de ese accidente en la misma posicion ya que la camara viaja HACIA ATRAS"): el REBOBINADO de
+      // rebobinarSiCerca, siempre — el choque, sus restos y lo que habia se quedan en el mundo y se alejan adelante
+      // (cerca del buque no: ahi el que entra va al blanco siguiente — rebobinarSiCerca)
+      if (gameMode === 'cycle' && !(blanco.on && blanco.z - PZ > -50 && blanco.z - PZ < BL_BLANCO.FILA_M)) {
+        rr.sigue = false; rr.t = rr.t0 = 0;
+        rr.reb = RELEVO_REB_M; run.dist += rr.reb; rr.off = rr.reb; if (blanco.on) blancoSys.alOdometro();
+        rr.rebA = Math.max(rr.t, rr.verHasta || 0) + 0.35;
+        rr.rebB = Math.min(rr.rebA + 1.1, RELEVO_DUR - 0.3); rr.rebA = Math.min(rr.rebA, rr.rebB - 0.6);
+      }
     }
+    const RELEVO_REB_M = 160;   // metros que la camara vuelve por el pasillo al morir en el CICLO
     const RELEVO_VER_EYEC = 1.0;   // segundos de camara frenada despues del salto del piloto
 
     /** MORIR ENCARANDO EL BUQUE TAMBIEN REBOBINA (13/11, el autor: "en CICLO DE MUERTE cuando mi avion muere a
@@ -8546,7 +8591,7 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       // LOS MODOS SUELTOS: la presion del mundo cuadro a cuadro, y el RADAR SIEMPRE (16/10): sin ruta no
       // hay "entrar en alcance", asi que el barrido verde y su sonido salen al empezar a volar
       if (suelto() && (S.state === 'play' || S.state === 'takeoff')) aplicarPresion(dt);
-      if (S.state === 'play' && !islas.enPasillo()) { stepBanco(dt); stepFallas(dt); }
+      if (S.state === 'play' && !islas.enPasillo()) { stepTurboPts(dt); stepBanco(dt); stepFallas(dt); }
       // LAS ISLAS: EL ARRANQUE EN FRIO (data/frio.js ARRANQUE) — con la base helada se sale con fallas mas seguido
       // (30/11: NO EN EL TUTORIAL — la etapa 4 es en las islas y salia con el altimetro NO FUNCIONA a mitad de la leccion)
       if (islas.enPasillo() && islas.listo() && !fallasFrioHechas && islas.climaAhora() && !(libro && libro.tut)) {

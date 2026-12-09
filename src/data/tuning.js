@@ -1876,6 +1876,10 @@ export const PURS_CIERRE_MAX = 45;       // u/s que clavan la flecha en el tope
 export const A_MAR = 1200;
 // el mismo factor con el que el HUD pasa de unidades de mundo a km/h (render/hud.js)
 export const KMH_U = 4.2;
+/** EL BONO DE TURBO (9/12, el autor: "hacer las cosas con turbo multiplica los puntos o te da un adicional, porque vas mas
+ *  rapido y es mas dificil"): lo que se gana con la poscombustion prendida vale TURBO_K veces (lo pasivo del vuelo no:
+ *  ese ya va x2 con turbo en systems/flight.js). game.js `stepTurboPts`; en el CICLO, systems/blanco.js `sumar`. */
+export const TURBO_K = 1.5;
 // umbral del VAPOR DE ALA: se ve seguido, con racha y sin turbo (M 0.84 es crucero con racha)
 export const M_VAPOR = 0.80;
 // umbral del CONO: pide turbo si o si — con turbo sostenido y sin escalones se llega a M 0.98

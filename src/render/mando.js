@@ -27,16 +27,16 @@ const BORDE = '#7f9099', TINTA = '#1c2226';
 //   k: 'gat' gatillo · 'bum' bomper · 'cara' boton de color · 'stick' · 'cruz' cruceta · 'menu' START
 const PAD = [
   { k: 'gat', t: 'LT', x: 30, y: 40, ac: ['Mant'] },
-  { k: 'bum', t: 'LB', x: 30, y: 51, ac: ['Rasante'] },   // (9/12: LB y RB invertidos)   // (28/11: LB = momentum)
+  { k: 'bum', t: 'LB', x: 30, y: 51, ac: ['MiraB'] },   // (9/12: LB es la mira; el toque del rasante paso a ✕ y ▲)   // (9/12: LB y RB invertidos)   // (28/11: LB = momentum)
   { k: 'stick', t: 'L', x: 30, y: 66, dirs: 'udlr', ac: ['Fly', 'Gas', 'Dive'], l3: true },
-  { k: 'cruz', x: 30, y: 92, ac: ['Secund', 'Chancha', 'Eyecta'] },
+  { k: 'cruz', x: 30, y: 92, ac: ['Secund', 'Chancha', 'Eyecta', 'Rasante'] },
   { k: 'menu', t: 'START', x: 160, y: 40, ac: ['Pause'], centro: true },
   { k: 'gat', t: 'RT', x: 232, y: 40, ac: ['Boost'] },
   { k: 'bum', t: 'RB', x: 232, y: 51, ac: ['Tempo'] },   // (2/12: RB = el toque del rasante)
   { k: 'cara', t: 'Y', c: '#f2c230', x: 232, y: 62, ac: ['Radar'] },
   { k: 'cara', t: 'B', c: '#e8463a', x: 232, y: 71, ac: ['Chapitas'] },
   { k: 'cara', t: 'X', c: '#3a8ee8', x: 232, y: 80, ac: ['Msl'] },
-  { k: 'cara', t: 'A', c: '#4cc35a', x: 232, y: 89, ac: ['Gun'] },
+  { k: 'cara', t: 'A', c: '#4cc35a', x: 232, y: 89, ac: ['Gun', 'Rasante'] },   // (9/12, el autor: "marcar la A como disparar cañon / acertar rasante")
   { k: 'stick', t: 'R', x: 232, y: 103, dirs: 'udlr', ac: ['Roll', 'MiraB'], r3: true },
 ];
 const CLARO = '#dfe4e6', SOMBRA = '#a9b2b6', LINEA = '#1c2226';
@@ -57,7 +57,7 @@ const TECLAS = [
   { t: '8', c: 14, f: 1, ac: 'Secund' }, { t: '4', c: 13, f: 2, ac: 'Brake' }, { t: '6', c: 15, f: 2, ac: 'Chancha' }, { t: '2', c: 14, f: 3, ac: 'Cam' },
 ];
 // el color de cada familia de accion (vuelo, armas, el resto), igual en el teclado y en su leyenda
-const FAMILIA = { Fly: 0, Gas: 0, RegAux: 0, GasSube: 0, GasBaja: 0, Dive: 0, Direccion: 0, Mant: 0, Brake: 0, Roll: 0, Pan: 0, Boost: 0, Gun: 1, Msl: 1, MiraB: 1, TiraB: 1, MiraSec: 1, RbSec: 1, Secund: 1, Chapitas: 1 };
+const FAMILIA = { GunRas: 1, Fly: 0, Gas: 0, RegAux: 0, GasSube: 0, GasBaja: 0, Dive: 0, Direccion: 0, Mant: 0, Brake: 0, Roll: 0, Pan: 0, Boost: 0, Gun: 1, Msl: 1, MiraB: 1, TiraB: 1, MiraSec: 1, RbSec: 1, Secund: 1, Chapitas: 1 };
 const COLORES = ['#e8a33d', '#ff6a5a', '#6fe3ff'];
 const colorDe = ac => COLORES[FAMILIA[ac] ?? 2];
 
@@ -252,7 +252,7 @@ const PUNTAS = [
   // (23/11, el autor: "el texto de los botones se esta superponiendo, el de las direcciones y cortar rasante"): el bloque
   // de dos renglones del stick sube y los de la cruceta bajan, para que las placas no se pisen
   { n: 'L', px: 68, py: 374, al: 'izq', ac: ['Direccion'], l3: true, dy: -2.6 },   // stick izquierdo
-  { n: '✚▲', px: 25, py: 446, al: 'izq', ac: ['Eyecta'], dy: 0.8 },            // cruceta ▲ (9/12: eyectar, con la eyeccion preparada)
+  { n: '✚▲', px: 25, py: 446, al: 'izq', ac: ['EyectaRas'], dy: 0.8 },   // (9/12: + el toque del rasante, en UN renglon)            // cruceta ▲ (9/12: eyectar, con la eyeccion preparada)
   { n: '✚◄', px: 25, py: 485, al: 'izq', ac: ['EyectaPrep'], dy: 1.9 },        // cruceta ◄ (9/12: preparar / cancelar la eyeccion)
   { n: 'BACK', px: 527, py: 45, al: 'arr', ac: ['Cam'], dx: -14 },                // BACK / SELECT (23/11: la camara)
   { n: 'START', px: 733, py: 45, al: 'arr', ac: ['Pause'], dx: 6 },                      // START
@@ -261,7 +261,7 @@ const PUNTAS = [
   { n: 'Y', px: 1176, py: 237, al: 'der', ac: ['Especial'] },                 // Y (23/11: el radar; el autor: "la Y seria ACTIVAR ESPECIAL (si tiene)")
   { n: 'B', px: 1250, py: 295, al: 'der', ac: ['Chapitas'] },                 // B
   { n: 'X', px: 1253, py: 355, al: 'der', ac: ['Msl'] },                      // X (23/11: soltar secundaria)
-  { n: 'A', px: 1186, py: 415, al: 'der', ac: ['Gun'] },                      // A
+  { n: 'A', px: 1186, py: 415, al: 'der', ac: ['GunRas'] },           // A (9/12, el autor: "marcar la A como disparar cañon / acertar rasante")
   { n: '✚▼', px: 492, py: 668, al: 'izq', ac: ['Secund'] },                    // cruceta ▼ (9/12: la rueda del secundario)
   { n: '✚►', px: 545, py: 625, al: 'der', ac: ['Chancha'], dx: -1.8, dy: 4.6 },          // cruceta ►
   { n: 'R', px: 776, py: 680, al: 'der', ac: ['Roll', 'Brake', 'MiraB'], r3: true, flechas: true, dy: -19, dx: 4.5 },   // (1/12: dx, para no tapar la R del stick)   // stick derecho

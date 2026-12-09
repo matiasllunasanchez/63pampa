@@ -26,6 +26,9 @@ let pasos = [], i = 0, fase = 'espera', t = 0, linea = 0, sub = 0, okT = 0, acum
 // de 5 metros y mantiene 1 segundo y pico… y cambiar a relojito, y texto naranja MANTENÉ LA ALTURA"): se corta al salir
 let dentro = 0;
 const MANTENER_T = 0.3;
+let ultRoza = false;   // (9/12) la ultima foto rozaba el agua: la consigna de segundos pide SUBIR
+let ultVert = null;   // (9/12) el GAS MODO de la ultima foto: `teclasReg` de un paso vale con el REGULADOR
+const teclasDe = p => (ultVert === 'reg' && p.teclasReg) || p.teclas || [];
 let ultAlt = 0;   // la altura de la ultima foto (consigna `alto`)   // (1/12, el autor: "si esta en la altura, que diga mantener y listo": casi en el acto — 0,3 s para no titilar)
 
 /** Arranca una lista de pasos (vacia = apagado), desde el primero — o desde `desde` (25/11: al reintentar despues de
@@ -85,7 +88,9 @@ export function consigna() {
     : c.esquiva != null ? Math.min(c.esquiva, acum)
     : c.misil ? Math.min(c.n || 1, acum)
     : c.usa ? c.usa.filter(k => vistos[k]).length : null;
-  return { clave: c.consigna, n, prog, hecho: okT > 0, ok: okT > 0 ? okT / OK_T : 0, tp, teclas: c.teclas || pasos[i].teclas || [], segs: c.bajoTecho != null,
+  // (9/12) rozando el agua en una consigna de segundos: la cuenta queda quieta y el cartel pide SUBIR, con el stick arriba
+  if (c.bajoTecho != null && ultRoza && okT <= 0) return { clave: 'tutC_subeAgua', n, prog, hecho: false, ok: 0, tp, teclas: ['Gas'], segs: true, mantener: false };
+  return { clave: c.consigna, n, prog, hecho: okT > 0, ok: okT > 0 ? okT / OK_T : 0, tp, teclas: c.teclas || teclasDe(pasos[i]), segs: c.bajoTecho != null,
     mantener: c.bajoTecho != null && c.techo != null && okT <= 0 && dentro >= MANTENER_T };
 }
 
@@ -131,7 +136,9 @@ function cumple(c, s, dt) {
   if (c.altSobre != null) return s.alt > c.altSobre;
   if (c.altBajo != null) return s.alt < c.altBajo;
   if (c.bajoTecho != null) {
-    if (s.roza) acum = 0;
+    // (9/12, el autor: "no reiniciar el contador de segundos de volar bajo si toca el agua de abajo, hacer lo mismo que si
+    // te vas muy arriba… solo que el indicador dice subir"): rozar PAUSA la cuenta (no la borra) — ver consigna()
+    if (s.roza) { /* pausa */ }
     // (`techo` propio del paso: el rasante del tutorial, 5 m). (25/11, el autor: "estaba a 5 y no contaba"): el altimetro
     // REDONDEA (render/hud.js), asi que con techo propio vale todo lo que se lee como 5 o menos: hasta 5,5
     else if (s.alt < (c.techo != null ? c.techo + 0.5 : s.techo + 1e-9)) { acum += dt; dentro += dt; }
@@ -222,7 +229,7 @@ function llego(q, s) {
  *  { tipo: 'radio', linea } · { tipo: 'fin', linea }. */
 export function tick(dt, s, escenas) {
   if (fin) return null;
-  ultAlt = s.alt || 0;
+  ultAlt = s.alt || 0; ultRoza = !!s.roza; ultVert = s.vert || null;
   const p = pasos[i];
   // EL PASO DE UN SOLO MODO (`vert`, 23/11: el sostén de SUAVE): con otro GAS MODO se saltea entero
   if (fase === 'espera' && p.vert && !p.vert.includes(s.vert)) {
@@ -250,7 +257,7 @@ export function tick(dt, s, escenas) {
       const ln = ls[linea++];
       // (la charla que no enseña va por la radio en vuelo y no frena: data/tutorial.js `B`)
       if (ln.ingame) return { tipo: 'radio', linea: ln };
-      return { tipo: 'decir', linea: ln, foco: p.foco || [], teclas: p.teclas || [], mando: !!p.mando, demo: p.demo || null };
+      return { tipo: 'decir', linea: ln, foco: p.foco || [], teclas: teclasDe(p), mando: !!p.mando, demo: p.demo || null };
     }
     fase = 'practica'; tp = 0; sub = 0; acum = 0; dentro = 0; vistos = {}; okT = 0; base = { pasados: s.pasados, rotos: s.rotos, esquivados: s.esquivados || 0, misEsq: { ...(s.misEsq || {}) } };
     return { tipo: 'mundo', paso: p };

@@ -843,7 +843,9 @@ export function flightSystem(dt, deps) {
   if (flowSeg > 0 && cfg.poderes !== false && !run.exoPil) rasante.lanzar(flowSeg);
   run.multShow = agu.activo() ? agu.multAguante() : run.mult;
   // (en VIENTOS DEL ATLANTICO no: sus puntos los lleva systems/puntosVientos.js, rubro por rubro — `run.puntosVientos`)
-  if (!run.puntosVientos) run.score += (run.boost ? 2 : 1) * 12 * run.multShow * dt;
+  const pasivo = run.puntosVientos ? 0 : (run.boost ? 2 : 1) * 12 * run.multShow * dt;
+  run.ptsPasivo = (run.ptsPasivo || 0) + pasivo;   // (9/12: el bono de TURBO de game.js no lo cuenta)
+  run.score += pasivo;
   // superficie LETAL: tocar el suelo (o el agua) = explotar. Sobre tierra hay que volar en la banda
   // baja y arriesgada (arriba del suelo, pero bajo para clipear/matar soldados con el pase rasante).
   const overRunway = cfg.start !== 'air' && run.dist + PZ < cfg.coast;

@@ -14,7 +14,7 @@ import { popup, explodeAt, columnaBomba, proj, onda, estallido } from '../core/f
 import { T, tx } from '../core/i18n.js';
 import { P } from '../data/palette.js';
 import { BL } from '../data/blanco.js';
-import { BOMBA_PANZA, BOMBA_DERIVA } from '../data/tuning.js';
+import { BOMBA_PANZA, BOMBA_DERIVA, TURBO_K } from '../data/tuning.js';
 import { blanco, resetBlanco, altoEn, zonaEn, predecir, holgura, vyAlRas, AGUA, TIERRA, cajaSistema, sistemasATiro, zVista, armarSistemas } from '../core/blanco.js';
 import { SISTEMAS, estadoDe, topeCanon } from '../data/sistemas_buque.js';
 import { parts } from '../core/world.js';
@@ -327,6 +327,7 @@ let enJuego = 0, cobrado = false;
 function sumar(pts) {
   if (!pts) return;
   if (!blanco.ciclo || cobrado) { run.score += pts; return; }
+  if (run.boost) pts *= TURBO_K;   // (9/12: lo hecho con turbo vale mas — el resto lo cobra game.js `stepTurboPts`)
   enJuego += pts;
 }
 /** CICLO: LO PASASTE CON VIDA — cobra lo que estaba en juego mas PTS_PASADA. Una vez por pasada: el cruce o el momento perdido. */
@@ -335,7 +336,7 @@ function pasadaLimpia() {
   cobrado = true;
   const total = BL.PTS_PASADA + enJuego;
   enJuego = 0;
-  run.score += total; cuentaCiclo.pasada++; cuentaCiclo.cobrado += total;
+  run.score += total; run.ptsSinTurbo = (run.ptsSinTurbo || 0) + total; cuentaCiclo.pasada++; cuentaCiclo.cobrado += total;
   const s = proj(plane.x, plane.y, PZ + 20);
   popup(Math.max(40, Math.min(W - 40, s.x)), s.y - 30, T('bl_pasada') + ' +' + total, P.accent);
 }
@@ -616,7 +617,9 @@ export function step(dt) {
     // Pasaste a traves y el pasillo sigue: arranca EL ESCAPE. game.js te pone en todas las
     // estrellas y el viraje llega cuando las pierdas. El salto se sigue cobrando igual (abajo).
     // (CUMPLIDO y no HUNDIDO: una MK-17 que pego y no detono tambien cuenta — el ataque se hizo)
-    const escape = (blanco.cumplido || blanco.trasExocet) && blanco.conVuelta;   // (trasExocet: la escolta del A-4C, 6/12)
+    // (CICLO, 9/12, el autor: "la pantalla negra luego de disparar en ciclo de muerte no va, es directamente escapa y sigue;
+    // solo se pone transicion negra cuando termina partida"): en el CICLO errar tambien abre el escape — sin negro
+    const escape = (blanco.cumplido || blanco.trasExocet || blanco.ciclo) && blanco.conVuelta;   // (trasExocet: la escolta del A-4C, 6/12)
     // HUNDIDO = SIN NEGRO (pedido del autor, 4/10: "si le erre hace fade out, pero si no le erre que
     // no pase nada y me deje seguir"). El negro es para cuando la pasada se perdio; si le pegaste, se
     // resuelve en el acto y la vuelta arranca de corrido. Va despues del salto (abajo): `acierto`.
@@ -726,7 +729,8 @@ export function step(dt) {
   // suma si le pega)
   // (…salvo en la pasada tras el Exocet: la mision ya la gano el misil, y no soltar no es errar — 6/12, el autor: "si pega la
   // bomba o no, no pasa nada"; el 'errado' traia al de atras a encarar de nuevo, rebobinando hasta el buque en llamas)
-  if (blanco.tuvoVentana && cerca && blanco.centroN > 0 && !blanco.cumplido && !blanco.trasExocet) {
+  // (CICLO, 9/12: sin el fundido — el cruce abre el escape y se sigue)
+  if (blanco.tuvoVentana && cerca && blanco.centroN > 0 && !blanco.cumplido && !blanco.trasExocet && !blanco.ciclo) {
     blanco.perdidaT = 0;
     seña('errado');   // el momento perdido tambien es un ¡LE ERRASTE!
     pasadaLimpia();   // (CICLO: no soltar y pasar tambien es esquivarlo)

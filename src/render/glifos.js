@@ -18,7 +18,7 @@ const VIS = { o: 'glO', y: 'glY' };
 const vis = t => (VIS[t] ? T(VIS[t]) : t);
 
 const PALABRAS_TECLA = new Set(['ESPACIO', 'SPACE', 'SHIFT', 'TAB', 'ENTER', 'ESC', 'SUPR', 'DEL', 'ALT', 'CTRL', 'RUEDITA', 'WHEEL', 'BACKSPACE']);
-const FLECHA = { '←': 'l', '→': 'r', '↑': 'u', '↓': 'd' };
+const FLECHA = { '←': 'l', '→': 'r', '↑': 'u', '↓': 'd', '▲': 'u', '▼': 'd', '◄': 'l', '►': 'r' };   // (9/12: «stick der ▲ + R3» es la perilla que sube)
 const DIR_PAL = { izquierda: 'l', derecha: 'r', arriba: 'u', abajo: 'd', up: 'u', down: 'd' };   // (left/right no: en ingles nombran el stick)
 const CARA = new Set(['✕', '◯', '△', '▢', '□', 'A', 'B', 'X', 'Y']);
 const HOMBRO = /^(L1|R1|L2|R2|LB|RB|LT|RT|L3|R3|LS|RS|START|SELECT|OPTIONS|SHARE|MENU|VIEW|BACK)$/;
