@@ -37,7 +37,7 @@ import { T, tx } from '../core/i18n.js';
 import { AGU, ancho as anchoSector, pos as posInd, ventana as ventanaAgu,
   concentracion as concSeg } from '../core/aguante.js';
 import { P, RADAR_VERDE, RADAR_OPACO, RADAR_GRIS, colDefensa } from '../data/palette.js';
-import { ALTO, FALLA_ALERTA, VIENTO_ALTO, TANQUE_INTERNO_KM, TANQUE_EXTRA_KM, GAS_TOPE, REGULADOR } from '../data/tuning.js';
+import { ALTO, FALLA_ALERTA, VIENTO_ALTO, TANQUE_INTERNO_KM, TANQUE_EXTRA_KM, GAS_TOPE, REGULADOR, TURBO_K } from '../data/tuning.js';
 import { va as vientoAltoEst } from '../core/vientoAlto.js';
 import { MSL_MAX, RADAR_ALT, EST_MAX, EST_PERDER_S, VOZ_COLS, KMH_U, A_MAR, M_CONO, FLY_TOP, BANDA_ALT, PERF_ALT, ZONAS_GASTO, METRALLAS } from '../data/tuning.js';
 import { machNow } from '../core/mach.js';
@@ -860,6 +860,15 @@ function drawPuntos(x, y) {
   ptsEn(x + 4, y + 9, ctx.measureText(pts).width);
   ctx.font = F_ROT; ctx.fillStyle = P.dim; ctx.textAlign = 'right';
   ctx.fillText(T('hud_pts'), x + w - 3, y + 9);
+  // EL MULTIPLICADOR DEL TURBO (9/12, el autor: "el puntaje y un multiplicador al lado mientras estas en turbo"): con la
+  // poscombustion prendida, x1,5 en naranja pegado a la caja, latiendo (data/tuning.js TURBO_K)
+  if (run.boost && S.state === 'play') {
+    const txt = 'x' + String(TURBO_K).replace('.', ','), lat = 0.75 + 0.25 * Math.sin(run.t * 10);
+    ctx.font = 'bold 9px monospace'; const tw = ctx.measureText(txt).width + 8;
+    plate(x + w + 2, y, tw, 12);
+    ctx.globalAlpha = lat; ctx.textAlign = 'center'; ctx.fillStyle = '#ff9a3a'; ctx.fillText(txt, x + w + 2 + tw / 2, y + 9);
+    ctx.globalAlpha = 1; ctx.textAlign = 'left';
+  }
 }
 /** INFORMANDO UBICACION (26/11, el autor: "subiendo, mientras lanzo radar y se llena el porcentaje, que se represente con
  *  un indicador grande que diga INFORMANDO UBICACION y se rellene tipo torta… arma algo"): arriba al centro, una torta que

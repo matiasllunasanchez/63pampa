@@ -777,14 +777,14 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
     /** Una vez por cuadro de vuelo: cobra los umbrales de puntos y abre el banco si se debe uno y es seguro. */
     /** EL BONO DE TURBO (data/tuning.js TURBO_K): lo que entro al puntaje en este cuadro con la poscombustion prendida —menos
      *  lo pasivo del vuelo y lo que el CICLO cobra al pasar (ya multiplicado al ganarlo)— vale TURBO_K veces. */
-    let turboPrev = null, turboAcum = 0, turboPopT = 0;
+    // (9/12, el autor: "la idea es poner el puntaje y un multiplicador al lado mientras estas en turbo"): sin cartel; el x1,5
+    // va pegado al puntaje (render/hud.js drawPuntos)
+    let turboPrev = null;
     function stepTurboPts(dt) {
       if (turboPrev === null || run.score < turboPrev - 1) turboPrev = run.score;
       const ev = run.score - turboPrev - (run.ptsPasivo || 0) - (run.ptsSinTurbo || 0);
       run.ptsPasivo = 0; run.ptsSinTurbo = 0;
-      if (run.boost && ev > 0.5) { const extra = ev * (TURBO_K - 1); run.score += extra; turboAcum += extra; }
-      turboPopT += dt;
-      if (turboAcum >= 1 && turboPopT > 0.6) { popup(W / 2, 64, T('turboBonus', { n: Math.round(turboAcum) }), '#ff9a3a', true); turboAcum = 0; turboPopT = 0; }
+      if (run.boost && ev > 0.5) run.score += ev * (TURBO_K - 1);
       turboPrev = run.score;
     }
     function stepBanco(dt) {
