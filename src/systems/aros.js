@@ -14,7 +14,7 @@ import { obstacles, parts, bullets } from '../core/world.js';
 import { hitbox } from '../core/hitbox.js';
 // lo que se planta en la tierra de VIENTOS (systems/spawn.js siembraTierra) y el aro tiene que esquivar
 const CHOCAN = ['poles', 'tower', 'bldg', 'depot', 'cliff', 'tree'];
-import { AROS, ARO_DORADO, ARO_TIPOS, ARO_TIRO, ARO_TELA } from '../data/vientos.js';
+import { AROS, ARO_DORADO, ARO_TIPOS, ARO_TIRO, ARO_TELA, ARO_VARIA } from '../data/vientos.js';
 const DORADO = ARO_DORADO.tubo;
 import { SPAWN_Z, ZZ_PARED_TALUD, ALTO, FLY_TOP, VERT_STICK } from '../data/tuning.js';
 import { RADAR_VERDE } from '../data/palette.js';
@@ -97,8 +97,8 @@ export function alcanzable(y, m, spd, sube) {
 }
 
 /** El proximo aro de la serie, o null si aca no puede ir (barrera, isla, callejon cerrado). */
-function lugar() {
-  const wz = run.dist + SPAWN_Z, R = AROS.R;
+function lugar(R = AROS.R) {
+  const wz = run.dist + SPAWN_Z;
   if (barreraCerca(wz - 40, 100) || islaEn(wz, 40)) return null;
   let lo = -AROS.X, hi = AROS.X;
   const seg = carrilSeguro(run.dist, SPAWN_Z, ZZ_PARED_TALUD);
@@ -137,7 +137,7 @@ function lugar() {
   // los aros de la escalera no cuentan para el largo de la serie (hasta EXTRA): la serie llega a su nivel y ahi juega
   const llego = Math.abs(y - quiere) < AROS.LLEGO;
   if (llego || s.extra >= AROS.EXTRA) s.quedan--; else s.extra++;
-  return { x, y, piso, escalera: !llego };
+  return { x, y, piso, escalera: !llego, lo, hi, corrido: !!obs };
 }
 
 /** EL TIPO del aro nuevo (data/vientos.js ARO_TIPOS): 'ambos', 'pasa' (atravesable) o 'tiro' (disparable). */
@@ -151,14 +151,48 @@ function sortearTipo() {
   for (const [t, p] of Object.entries(ARO_TIPOS)) { if (u < p) return t; u -= p; }
   return 'ambos';
 }
+/** Sorteo de una tabla { nombre: chance } (o { nombre: [chance, …] }). */
+function sortear(tabla, sinEste) {
+  const ls = Object.entries(tabla).filter(([n]) => n !== sinEste), tot = ls.reduce((a, [, v]) => a + (Array.isArray(v) ? v[0] : v), 0);
+  let u = Math.random() * tot;
+  for (const [n, v] of ls) { const p = Array.isArray(v) ? v[0] : v; if (u < p) return n; u -= p; }
+  return ls[0][0];
+}
+/** EL RECORRIDO de un aro que se mueve (ARO_VARIA): lo que se aparta de su lugar a los `t` segundos. */
+function desvio(m, t) {
+  const a = m.w * t + m.fase;
+  if (m.forma === 'vert') return [0, m.amp * Math.sin(a)];
+  if (m.forma === 'horiz') return [m.amp * Math.sin(a), 0];
+  if (m.forma === 'circulo') return [m.amp * Math.cos(a), m.amp * Math.sin(a)];
+  return [m.amp * Math.sin(a), m.amp * 0.5 * Math.sin(2 * a)];   // la ESE: un 8 acostado
+}
 function sembrar() {
-  const c = lugar();
+  const V = ARO_VARIA, tipo = sortearTipo(), quieto = pasados + aros.length < V.NO_PRIMEROS;
+  const tam = quieto ? 'normal' : sortear(V.TAM, tipo === 'tiro' ? null : 'chico'), R = AROS.R * V.TAM[tam][1];
+  const c = lugar(R);
   if (!c) return false;
   const wz = run.dist + SPAWN_Z;
-  aros.push({ tipo: sortearTipo(), type: 'aro', x: c.x, y: c.y, g: c.piso, z: SPAWN_Z, wz, r: AROS.R, paso: null, t: 0, alin: false,
-    sombra: c.y - c.piso < AROS.SOMBRA_ALTO });   // (6/12: alto, sin sombra; el hilo al piso va igual — render/world.js)
+  // QUE SE MUEVA: no si lo corrio un poste (se le iria encima) ni en la escalera entre niveles
+  let mov = null;
+  if (!quieto && !c.corrido && !c.escalera && Math.random() < V.MUEVE) {
+    const forma = sortear(V.FORMAS), amp = rr(V.AMP[0], V.AMP[1]);
+    // la ESE va mas rapido por el camino que su seno de costado: se la frena para que el tope siga siendo VEL
+    const w = V.VEL / amp / (forma === 'ese' ? Math.SQRT2 : 1);
+    mov = { forma, amp, w, fase: rr(0, Math.PI * 2), x0: c.x, y0: c.y, lo: c.lo, hi: c.hi, piso: c.piso, t: 0 };
+  }
+  const o = { tipo, tam, type: 'aro', x: c.x, y: c.y, g: c.piso, z: SPAWN_Z, wz, r: R, paso: null, t: 0, alin: false, mov,
+    sombra: c.y - c.piso < AROS.SOMBRA_ALTO };   // (6/12: alto, sin sombra; el hilo al piso va igual — render/world.js)
+  if (mov) mover(o, 0);
+  aros.push(o);
   ult = { x: c.x, y: c.y, wz, escalera: c.escalera };
   return true;
+}
+/** Corre un aro que se mueve: su recorrido, sin salirse del pasillo ni meterse en el piso. */
+function mover(o, dt) {
+  const m = o.mov; m.t += dt;
+  const [dx, dy] = desvio(m, m.t);
+  o.x = Math.max(m.lo, Math.min(m.hi, m.x0 + dx));
+  o.y = Math.max(m.piso + o.r + 0.3, Math.min(ALTO.TECHO - 20, m.y0 + dy));
 }
 
 /** El aro se cobra (pasado o baleado): sube la racha y paga lo que dice `ptsAro`. */
@@ -265,6 +299,7 @@ export function step(dt, siembra, PZ) {
     }
   }
   anclar();
+  for (const o of aros) if (o.mov && !o.paso) mover(o, dt);
   // EL TIRO (5/12): una bala propia que cruza el plano de un aro DISPARABLE (o AMBOS) adentro del circulo lo cobra, todavia
   // adelante del avion. La bala se gasta ahi.
   for (const o of aros) {

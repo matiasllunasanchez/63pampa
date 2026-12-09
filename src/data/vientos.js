@@ -157,6 +157,20 @@ export const ARCOIRIS = { LLOVIZNA: 0.35, ESCAMPA: 0.55, DURA_M: [1800, 3200], E
 // con el cañon antes de que llegue; atravesarlo (o dejarlo pasar) es errarlo. ARO_COL: los colores de cada tipo.
 //   TIRO_Z    hasta cuantos metros adelante del avion vale el tiro (mas lejos, la bala ni lo ve)
 export const ARO_TIPOS = { ambos: 0.6, pasa: 0.2, tiro: 0.2 };
+// TAMAÑOS Y MOVIMIENTO (9/12, el autor: "variar tamaños, algunos mas grandes, otros muy grandes, otros mas dificiles de
+// disparar mas chicos, y algunos que se muevan verticales, horizontales, en circulos, en S quiza, SE MUEVAN a una velocidad
+// jugable"). systems/aros.js `sembrar` sortea las dos cosas por aro.
+//   TAM       { nombre: [chance, radio x AROS.R] }. CHICO solo le toca a los DISPARABLES (al atravesable chico no se entra)
+//   MUEVE     chance de que el aro se mueva; FORMAS la chance de cada recorrido:
+//             vert / horiz = ida y vuelta · circulo · ese = un 8 acostado (de costado una vuelta, de alto dos)
+//   AMP       metros que se aleja de su lugar (sorteado)   VEL  tope de m/s del aro en lo mas rapido de su recorrido (el
+//             avion se corre de costado ~15 m/s: con 5 se lo sigue sin volantazos); de ahi sale la vuelta: w = VEL / AMP
+//   NO_PRIMEROS  los primeros aros de la corrida salen quietos y normales (para entrar en ritmo)
+export const ARO_VARIA = {
+  TAM: { normal: [0.5, 1], grande: [0.22, 1.45], enorme: [0.12, 2.1], chico: [0.16, 0.6] },
+  MUEVE: 0.35, FORMAS: { vert: 0.3, horiz: 0.3, circulo: 0.2, ese: 0.2 },
+  AMP: [3, 6], VEL: 5, NO_PRIMEROS: 3,
+};
 export const ARO_TIRO = { TIRO_Z: 260 };
 // LA LONA QUE ESTALLA (6/12, el autor: "me gustaria que los aros se rompan o tengan una fisica como si fuese una tela o lona
 // que se desprende o se desgarra cuando paso por adentro. Solo para probar la sensacion, y si no lo quito"; despues, de los
