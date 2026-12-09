@@ -495,7 +495,9 @@ function corchetes(listo, alt, previa, lado) {
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
     ctx.globalAlpha = 1;
   }
-  if (listo || !alt) return;
+  // (9/12, el autor: "lo que antes decia BAJA con flechita no lo pongamos mas, ahora usamos la mira de la caida para
+  // apuntar"): la flecha BAJÁ / SUBÍ queda solo para el lock del Exocet
+  if (listo || !alt || !lock) return;
   // late HACIA donde hay que ir: la flecha de bajar cabecea para abajo y la de subir para arriba.
   const late = Math.round(Math.abs(Math.sin(run.t * 5)));
   ctx.globalAlpha = apM;
@@ -526,7 +528,9 @@ export function drawBlancoHud(h, forzar) {
   if (!h || !h.enAtaque) return;
   // LOS EJES DE LA SUELTA (9/12) reemplazan corchetes y flechas para la bomba; el Exocet y el lock del Etendard, como antes
   if (h.ejeD != null && h.ejeY != null && !run.seLock) ejesSuelta(h);
-  else corchetes(h.listo, h.alt, h.previa, h.lado);
+  // (9/12, el autor: "corchetes blancos y flecha baja tampoco van ya"): para la bomba manda la mira de la caida; corchetes
+  // y flecha quedan para el Exocet y el lock del Etendard
+  else if (run.seLock || (h.rack && h.rack.bomba === 'exocet')) corchetes(h.listo, h.alt, h.previa, h.lado);
   // LA MIRA SOLO EN VERDE: en la ventana de distancia Y a buena altura. Antes adentro de los
   // corchetes iba tambien una cuenta atras en numeros; el autor los saco el 26/9 ("quitemos los
   // numeros dentro"), asi que lo que queda es binario y se lee de un golpe: o hay mira, o no hay.

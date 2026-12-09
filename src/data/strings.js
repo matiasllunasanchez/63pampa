@@ -54,7 +54,7 @@ export const STRINGS = {
     carga_prog: 'Programa: {n}', tarj_capitulo: 'CAPÍTULO {n}', tarj_linea: 'EN LÍNEA', rot_lqp: 'LO QUE PASÓ',
     vic_titulo: 'CAMPAÑA COMPLETADA', vic_puntaje: 'PUNTAJE  {n}',
     difTitulo: 'DIFICULTAD', difElegir: 'SELECCIONÁ UNA DIFICULTAD', difAviones: 'ESCUADRILLA DE {n} AVIONES', difAvion: 'UN SOLO AVIÓN, UNA SOLA OPORTUNIDAD', sinPuntos: 'FALTAN PUNTOS',
-    sinPuntos_sub: 'CUESTA {n}', cicloBlanco: 'NUEVO BLANCO', cicloChill: 'ZONA TRANQUILA', cicloChillSub: 'RECARGÁ Y RESPIRÁ', cicloRadar: 'ZONA DE RADAR', cicloRadarSub: 'SE ACERCA EL BLANCO', turboBonus: '+{n} TURBO', cicloErrado: 'FALLASTE — PRÓXIMO BLANCO', ciclo_objetivo: 'OBJETIVO', hud_pts: 'PTS', hud_racha: 'RACHA', hud_aros: 'AROS {n}', hud_vientosKm: '{n} KM', vientosFin1: '{t} EN EL AIRE · {km} KM · RASANTE {r}', vientosFin2: '{g} ROCES · {p} PIRUETAS · {f} FAUNA CERCA', vientosFinAros: '{n} AROS · +{p}', vientosFinDorados: '{d} DORADOS · MEJOR x{m}',
+    sinPuntos_sub: 'CUESTA {n}', cicloBlanco: 'NUEVO BLANCO', cicloChill: 'ZONA TRANQUILA', cicloChillSub: 'RECARGÁ Y RESPIRÁ', cicloRadar: 'ZONA DE RADAR', cicloRadarSub: 'SE ACERCA EL BLANCO', turboBonus: '+{n} POSCOMBUSTIÓN', cicloErrado: 'FALLASTE — PRÓXIMO BLANCO', ciclo_objetivo: 'OBJETIVO', hud_pts: 'PTS', hud_racha: 'RACHA', hud_aros: 'AROS {n}', hud_vientosKm: '{n} KM', vientosFin1: '{t} EN EL AIRE · {km} KM · RASANTE {r}', vientosFin2: '{g} ROCES · {p} PIRUETAS · {f} FAUNA CERCA', vientosFinAros: '{n} AROS · +{p}', vientosFinDorados: '{d} DORADOS · MEJOR x{m}',
     destrezaPasa: 'SOLO ATRAVESAR', destrezaPasaDesc: 'AROS AMARILLOS CON EL SOL: PASÁ POR ADENTRO',
     destrezaTiro: 'SOLO DISPAROS', destrezaTiroDesc: 'AROS ROJOS CON MIRA: PEGALES CON EL CAÑÓN ANTES DE LLEGAR',
     destrezaAmbas: 'AMBAS', destrezaAmbasDesc: 'LOS TRES TIPOS MEZCLADOS: CADA ARO, COMO DICE SU COLOR',
@@ -529,7 +529,7 @@ export const STRINGS = {
     // (29/11, el autor) EL TUTORIAL: la bomba se suelta SOLO con la mira titilando sobre el buque (⛴ = el casco con la mira,
     // render/glifos.js); el vidrio salado se lava SUBIENDO VERTICAL y BAJANDO VERTICAL (el tirabuzon al cielo y la barrena);
     // y en la lamina del RASANTE se puede volver al paso anterior
-    ctrlBombaBuque: 'BOMBARDEÁ EL BUQUE', ctrlBombaBuqueK: '⛴ + ENTER', ctrlBombaBuqueP: '⛴ + stick der ▼ + R3',
+    ctrlBombaBuque: 'BOMBARDEÁ EL BUQUE', ctrlBombaBuqueK: 'mantener ↓ + ⛴ + ENTER', ctrlBombaBuqueP: '⛴ + stick der ▼ + R3',
     ctrlCielo: 'SUBIR VERTICAL', ctrlCieloK: 'SHIFT izq + ↑ (cobra) → W W W', ctrlCieloP: 'LT + stick der ↑ (cobra) → stick izq ↑ ↑ ↑',
     ctrlBarrena: 'BAJAR VERTICAL', ctrlBarrenaK: 'SHIFT izq + ↑ (cobra) → S S S', ctrlBarrenaP: 'LT + stick der ↑ (cobra) → stick izq ↓ ↓ ↓',
     tutC_bombardea: 'BOMBARDEÁ EL BUQUE', tutC_cielo: 'SUBÍ VERTICAL HASTA LAS NUBES', tutC_barrena: 'AHORA BAJÁ VERTICAL', demoAtras: 'ATRÁS',
@@ -556,7 +556,7 @@ export const STRINGS = {
     // LOS MANDOS DEL REGULADOR (9/12, core/i18n.js `setCtrlReg`): con el REGULADOR puesto —la version full— estas pisan a las
     // de arriba. Potencia: R3 mantenido + stick der; freno: L3; LT tambien dispara; LB la mira y □ suelta; RB concentracion
     ctrlMantPReg: 'stick der ▲ + R3', ctrlBrakePReg: 'L3', ctrlBrakeKReg: 'G',
-    ctrlGunPReg: '✕  ·  LT', ctrlBombaBuquePReg: '⛴ + LB + □', ctrlBombaPReg: 'mantener LB + □', ctrlMiraBPReg: 'mantener LB',
+    ctrlGunPReg: '✕  ·  LT', ctrlBombaBuquePReg: 'mantener LB + ⛴ + □', ctrlBombaPReg: 'mantener LB + □', ctrlMiraBPReg: 'mantener LB',
     ctrlEyectaPrep: 'PREPARAR EYECCIÓN (5 s)', ctrlEyectaPrepK: 'solo joystick', ctrlEyectaPrepP: 'cruceta ◄',
     ctrlEyecta: 'EYECTAR', ctrlEyectaK: 'mantener ← + → (o Q + E)', ctrlEyectaP: 'cruceta ▲ · LB + RB',
     // (4/12, el autor: el aviso de SHIFT+R en vuelo "no debe aparecer… debe ser parte de opciones")
@@ -1525,7 +1525,7 @@ export const STRINGS = {
     carga_prog: 'Program: {n}', tarj_capitulo: 'CHAPTER {n}', tarj_linea: 'ONLINE', rot_lqp: 'WHAT HAPPENED',
     vic_titulo: 'CAMPAIGN COMPLETE', vic_puntaje: 'SCORE  {n}',
     difTitulo: 'DIFFICULTY', difElegir: 'CHOOSE A DIFFICULTY', difAviones: 'FLIGHT OF {n} PLANES', difAvion: '1 PLANE ONLY, ONE CHANCE', sinPuntos: 'NOT ENOUGH POINTS',
-    sinPuntos_sub: 'COSTS {n}', cicloBlanco: 'NEW TARGET', cicloChill: 'QUIET ZONE', cicloChillSub: 'RELOAD AND BREATHE', cicloRadar: 'RADAR ZONE', cicloRadarSub: 'TARGET AHEAD', turboBonus: '+{n} TURBO', cicloErrado: 'MISSED — NEXT TARGET', ciclo_objetivo: 'TARGET', hud_pts: 'PTS', hud_racha: 'STREAK', hud_aros: 'RINGS {n}', hud_vientosKm: '{n} KM', vientosFin1: '{t} IN THE AIR · {km} KM · LOW {r}', vientosFin2: '{g} NEAR MISSES · {p} STUNTS · {f} WILDLIFE CLOSE', vientosFinAros: '{n} RINGS · +{p}', vientosFinDorados: '{d} GOLD · BEST x{m}',
+    sinPuntos_sub: 'COSTS {n}', cicloBlanco: 'NEW TARGET', cicloChill: 'QUIET ZONE', cicloChillSub: 'RELOAD AND BREATHE', cicloRadar: 'RADAR ZONE', cicloRadarSub: 'TARGET AHEAD', turboBonus: '+{n} AFTERBURNER', cicloErrado: 'MISSED — NEXT TARGET', ciclo_objetivo: 'TARGET', hud_pts: 'PTS', hud_racha: 'STREAK', hud_aros: 'RINGS {n}', hud_vientosKm: '{n} KM', vientosFin1: '{t} IN THE AIR · {km} KM · LOW {r}', vientosFin2: '{g} NEAR MISSES · {p} STUNTS · {f} WILDLIFE CLOSE', vientosFinAros: '{n} RINGS · +{p}', vientosFinDorados: '{d} GOLD · BEST x{m}',
     destrezaPasa: 'FLY-THROUGH ONLY', destrezaPasaDesc: 'YELLOW RINGS WITH THE SUN: FLY THROUGH THEM',
     destrezaTiro: 'SHOOTING ONLY', destrezaTiroDesc: 'RED RINGS WITH A CROSSHAIR: HIT THEM WITH THE CANNON BEFORE YOU GET THERE',
     destrezaAmbas: 'BOTH', destrezaAmbasDesc: 'ALL THREE KINDS MIXED: EACH RING AS ITS COLOR SAYS',
@@ -1907,7 +1907,7 @@ export const STRINGS = {
     ctrlRoll: 'ROLL / 360° ROLL', ctrlRollK: '← →',     ctrlRollP: 'right stick ← →',
     ctrlPan: 'LOOK UP / DOWN',  ctrlPanK: '↑',        ctrlPanP: 'right stick ↓',
     ctrlMoves: 'MANEUVERS',     ctrlMovesK: 'tap sequences',    ctrlMovesP: 'both sticks',
-    ctrlBombaBuque: 'BOMB THE SHIP', ctrlBombaBuqueK: '⛴ + ENTER', ctrlBombaBuqueP: '⛴ + right stick ▼ + R3',
+    ctrlBombaBuque: 'BOMB THE SHIP', ctrlBombaBuqueK: 'hold ↓ + ⛴ + ENTER', ctrlBombaBuqueP: '⛴ + right stick ▼ + R3',
     ctrlCielo: 'VERTICAL CLIMB', ctrlCieloK: 'L SHIFT + ↑ (cobra) → W W W', ctrlCieloP: 'LT + right stick ↑ (cobra) → left stick ↑ ↑ ↑',
     ctrlBarrena: 'VERTICAL DIVE', ctrlBarrenaK: 'L SHIFT + ↑ (cobra) → S S S', ctrlBarrenaP: 'LT + right stick ↑ (cobra) → left stick ↓ ↓ ↓',
     tutC_bombardea: 'BOMB THE SHIP', tutC_cielo: 'CLIMB VERTICAL UP TO THE CLOUDS', tutC_barrena: 'NOW DIVE VERTICAL', demoAtras: 'BACK',
@@ -1931,7 +1931,7 @@ export const STRINGS = {
     ctrlInv: 'INVERT Y AXIS',   ctrlInvK: 'OPTIONS: Y AXIS',    ctrlInvP: 'OPTIONS: Y AXIS',
     ctrlRasante: 'HIT RASANTE', ctrlGunRas: 'FIRE CANNON / HIT RASANTE', ctrlEyectaRas: 'EJECT / HIT RASANTE', ctrlRasanteK: '5',             ctrlRasanteP: 'd-pad ▲ · ✕',
     ctrlMantPReg: 'right stick ▲ + R3', ctrlBrakePReg: 'L3', ctrlBrakeKReg: 'G',
-    ctrlGunPReg: '✕  ·  LT', ctrlBombaBuquePReg: '⛴ + LB + □', ctrlBombaPReg: 'hold LB + □', ctrlMiraBPReg: 'hold LB',
+    ctrlGunPReg: '✕  ·  LT', ctrlBombaBuquePReg: 'hold LB + ⛴ + □', ctrlBombaPReg: 'hold LB + □', ctrlMiraBPReg: 'hold LB',
     ctrlEyectaPrep: 'ARM EJECTION (5 s)', ctrlEyectaPrepK: 'gamepad only', ctrlEyectaPrepP: 'd-pad ◄',
     ctrlEyecta: 'EJECT', ctrlEyectaK: 'hold ← + → (or Q + E)',  ctrlEyectaP: 'd-pad ▲ · LB + RB',
     ctrlTaller: 'BACK TO BASE FOR REPAIRS (FOR THE HOMELAND · CYCLE)', ctrlTallerK: 'R the one flying  ·  SHIFT + R all', ctrlTallerP: 'd-pad ◄',

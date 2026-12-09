@@ -2625,6 +2625,34 @@ function gasArco(x, y, gas, sosten, suave, sinNafta, ab = null) {
     return;
   }
   gasArcoBase(x, y, gas, sosten, suave, sinNafta, ab, 0, null);
+  if (cfg.vert === 'reg' && run.regCorte) motorCortado(x, y);
+}
+/** EL MOTOR RECALENTADO (9/12, el autor: "debe estar en rojo titilando con humo saliendo y debe haber un claro cooldown que
+ *  indique cuanto tiempo le falta para enfriar"): la placa titila en rojo, sale humo, y adentro la cuenta en segundos con
+ *  una barra que se vacia hasta que rearma (REGULADOR.REARMA; con la palanca en 0 enfria a 1/ENFRIA_S por segundo) */
+function motorCortado(x, y) {
+  const R = REGULADOR, falta = Math.max(0, ((run.regCalor || 0) - R.REARMA) * R.ENFRIA_S), fr = Math.min(1, falta / ((1 - R.REARMA) * R.ENFRIA_S));
+  const on = Math.floor(run.t * 4) % 2 === 0;
+  ctx.save();
+  ctx.globalAlpha = on ? 0.55 : 0.3; px(x + 1, y + 1, CUADRO - 2, CUADRO - 2, '#8a1508');
+  ctx.globalAlpha = 1; if (on) bordePlaca(x, y, CUADRO, CUADRO, '#ff2a1a');
+  ctx.restore();
+  humoReloj(x, y, 1);
+  // EL HUMO SALE DE LA CARA DEL RELOJ: el de humoReloj sube por encima de la placa, donde lo tapa el cartel del aviso
+  ctx.save();
+  for (let i = 0; i < 9; i++) {
+    const f = ((run.t * 0.8 + i / 9) % 1), sem = Math.sin((Math.floor(run.t * 0.8 + i / 9) * 9 + i) * 12.9898) * 43758.5453, rx = sem - Math.floor(sem);
+    const sx = x + CUADRO * (0.3 + 0.4 * rx) + Math.sin(run.t * 2 + i) * 2 * f, sy = y + CUADRO * 0.62 - f * CUADRO * 0.75;
+    const r = 2 + f * 6, a = 0.75 * Math.pow(1 - f, 1.2) * Math.min(1, f * 6), c = f < 0.35 ? '70,64,60' : '170,168,165';
+    const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, r);
+    g.addColorStop(0, `rgba(${c},${a})`); g.addColorStop(1, `rgba(${c},0)`);
+    ctx.fillStyle = g; ctx.fillRect(sx - r, sy - r, r * 2, r * 2);
+  }
+  ctx.restore();
+  // la cuenta: los segundos que faltan, grandes, y la barra que se vacia
+  numUni(String(Math.ceil(falta)), 's', x + CUADRO / 2 + 4, y + CUADRO / 2 + 2, 7, '#ffffff');
+  px(x + 3, y + CUADRO - 4, CUADRO - 6, 1.5, '#3a0c06');
+  px(x + 3, y + CUADRO - 4, Math.max(1, Math.round((CUADRO - 6) * fr)), 1.5, on ? '#ff3b2a' : '#ffb02a');
 }
 function gasArcoBase(x, y, gas, sosten, suave, sinNafta, ab, sobre, j) {
   plate(x, y, CUADRO, CUADRO);
@@ -4665,7 +4693,9 @@ export function drawHUD(h) {
         px(Math.round(x), Math.round(y), ok || i % 3 ? 1 : 2, 1, ok ? (i % 2 ? '#7fc8ff' : '#ffffff') : (i % 2 ? '#0b0f12' : '#2a2f33'));
       }
       // la aguja del golpe, encima de la de siempre
-      ctx.globalAlpha = 1; agujaToque(hx + 0.5, by - 1, 2.5, ok ? '#ffd24a' : '#ff3b24', rlJx);
+      // (9/12, el autor: "cuando erro poder rasante la barra se va pero el palito aguja vertical se queda unos segundos mas en el
+      // aire"): con el estado ya cerrado (la falla) no hay barra — la aguja tampoco; quedan solo las particulas
+      ctx.globalAlpha = 1; if (enEstado || ok) agujaToque(hx + 0.5, by - 1, 2.5, ok ? '#ffd24a' : '#ff3b24', rlJx);
       ctx.restore();
     }
   }

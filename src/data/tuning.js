@@ -2914,7 +2914,7 @@ export const MOTOR_SON = { BAJO_HASTA: 0.4, BAJO: 0.4, FONDO_DESDE: 0.9, FONDO: 
 export const motorSon = g => (g <= 0.005 ? 0 : g < MOTOR_SON.BAJO_HASTA ? MOTOR_SON.BAJO
   : g < MOTOR_SON.FONDO_DESDE ? 1 : 1 + (MOTOR_SON.FONDO - 1) * Math.min(1, (g - MOTOR_SON.FONDO_DESDE) / (1 - MOTOR_SON.FONDO_DESDE)));
 export const CAM_REG = { DOS_DESDE: 0.5, DOS_VEL: 1.8, BAJO_M: 10, BAJO_RAMPA: 4, MIRA_VY: 15, MIRA_K: 0.8, QUIETO_VY: 3, LIM_MAX: 0.6, LIM_S: 1.5, RESP: 3 };
-export const REGULADOR = { FRENO_GAS: 0.2, FRENO_BAJA_S: 0.6, BARRE_S: 1, VEL0: 0.3, FRENA: 1.5, PERDIDA: 0.45, ARRANCA: 1, RELEVO: 0.45, GASTO0: 0.3, AUT_MIN: 0.45, AUT_LLENO: 0.85, AUT_MAX: 1.15,
+export const REGULADOR = { FRENO_GAS: 0.2, FRENO_BAJA_S: 0.6, BARRE_S: 1, VEL0: 0.3, FRENA: 1.5, PERDIDA: 0.45, ARRANCA: 0.7, RELEVO:   /* (ARRANCA 1 → 0,7, 9/12, el autor: "cuando despegamos automaticamente el gas esta al 100%, debe estar en un valor razonable") */ 0.45, GASTO0: 0.3, AUT_MIN: 0.45, AUT_LLENO: 0.85, AUT_MAX: 1.15,
   // EL RECALENTAMIENTO (7/12, el autor: "que no pueda estar siempre al 100%; se apaga el gas luego de estar bastante tiempo en
   // 100%"): CALIENTA_S segundos a fondo y el motor se corta (la palanca a 0, sin subir hasta enfriarse a REARMA); desde AVISO
   // el reloj tiembla, se pone al rojo y humea (la sobrecarga de render/hud.js). Por debajo de 100 se enfria en ENFRIA_S

@@ -28,9 +28,12 @@ export function glifosDe(texto, pad) {
   const out = [];
   // EL BUQUE CON LA MIRA (29/11, el autor: "la bomba se suelta EXCLUSIVAMENTE con la mira… el icono del barco con la MIRA
   // TITILANDO AMARILLA, un +, y luego R3 presionado"): «⛴» es el casco con la mira que titila, y lo que sigue va despues del +
+  // (9/12, el autor: "el orden primero es LB, esperar a la distancia y luego apretar X"): el buque va DONDE este en el texto
+  // — «mantener LB + ⛴ + □» es LB, despues el buque con la mira (la espera) y despues □
   if (/⛴/.test(String(texto || ''))) {
-    const resto = String(texto).replace('⛴', '').replace(/^\s*\+\s*/, '');
-    return [{ k: 'buque' }, { k: 'txt', t: '+' }, ...glifosDe(resto, pad)];
+    const [antes, despues] = String(texto).split('⛴').map(t => t.replace(/^\s*\+\s*|\s*\+\s*$/g, '').trim());
+    return [...(antes ? [...glifosDe(antes, pad), { k: 'txt', t: '+' }] : []), { k: 'buque' },
+      ...(despues ? [{ k: 'txt', t: '+' }, ...glifosDe(despues, pad)] : [])];
   }
   const grupos = String(texto || '').split('·').map(g => g.trim()).filter(Boolean);
   // (en el joystick «stick der ↑ + R3»: dos mandos juntos — se dibujan con un + en el medio)
