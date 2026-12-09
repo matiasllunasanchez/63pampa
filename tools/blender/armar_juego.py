@@ -92,8 +92,12 @@ VISTAS = {  # vista -> (filas, lado del cuadro, sufijo, simetrizar)
     # EL TONEL DEL PASILLO (28/11, hornear.py --vista tonelp): la vuelta entera sobre su eje desde la camara del pasillo, cada
     # 15° (24 columnas), cuadro de 84 como la base. Sin simetria. sheet8.png
     'tonelp': (12, 84, '8', False),   # (30/11: 36 columnas, una cada 10°, por los 9 cabeceos de la fina; 1/12 +32/-32; 8/12 + 25°, el derrape)
+    # LAS PIRUETAS VERTICALES DEL PODER RASANTE (9/12, hornear.py --vista rasvert): la vuelta entera de cabeceo cada 10°
+    # desde la camara de la hoja 3, en una grilla de 6 x 6 (pose k = fila * 6 + columna), cuadro de 504. Sin simetria ni
+    # anclas. Los aviones de hornear_todo.py CON_HOJA9 (anclas: data/anclas_ras.js). sheet9.png
+    'rasvert': (6, 504, '9', False),
 }
-COLS_DE = {'fino': 13, 'empinada': 13, 'cobra': 13, 'ras': 25, 'tonelv': 36, 'rastonel': 24, 'tonelp': 36}   # (piruetas y poder desde el 15/10); la base: 9
+COLS_DE = {'fino': 13, 'empinada': 13, 'cobra': 13, 'ras': 25, 'tonelv': 36, 'rastonel': 24, 'tonelp': 36, 'rasvert': 6}   # (piruetas y poder desde el 15/10); la base: 9
 # `VISTAS=cobra .venv-art/bin/python3 armar_juego.py`: arma SOLO esas vistas (las anclas de las otras
 # se leen de lo que ya escribio la ultima armada completa — ver escribir_anclas)
 if os.environ.get('VISTAS'): VISTAS = {k: v for k, v in VISTAS.items() if k in os.environ['VISTAS'].split(',')}
@@ -168,7 +172,9 @@ def anclas(h, fw, filas, tips, cols=9, nivel=1):
                     r, g, b, al = px[x0 + x, y0 + y]
                     if al <= 8: continue
                     by0 = min(by0, y); by1 = max(by1, y)
-                    if r > 190 and 90 < g < 190 and b < 90:
+                    # (9/12) el naranja EMISIVO de la tobera (240, 122, 34), no la pintura naranja del Pampa (224, 112, 48 con
+                    # luz: nunca pasa de r 232 con b debajo de 41)
+                    if r > 232 and 90 < g < 190 and b < 41:
                         ox += x; oy += y; on += 1
             fo.append([f((ox / on - fw / 2) / fw), f((oy / on - fh / 2) / fh)] if on else None)
             fb.append([0, 0] if by1 < 0 else [f((by0 - fh / 2) / fh), f((by1 - fh / 2) / fh)])
@@ -245,10 +251,30 @@ def escribir_propias(propias):
 export const ANCLAS_AVION = """ + json.dumps(previas, separators=(',', ':')) + ';\n')
     print('ANCLAS PROPIAS -> src/data/anclas_aviones.js', sorted(propias))
 
+# LOS AVIONES CON HOJA 9 (9/12): los que se hornearon con `--vista rasvert` (tools/blender/hornear_todo.py CON_HOJA9). Las
+# pinturas (skin_*) y las variantes cuelgan de su celula: sus anclas son las de ella
+con_hoja9 = lambda clave: not clave.startswith(('skin_', 'var_')) and os.path.isdir(os.path.join(OUT, clave, 'rasvert'))
+
+def escribir_ras(nuevas):
+    ruta = os.path.join(RAIZ, 'src', 'data', 'anclas_ras.js')
+    txt = open(ruta).read() if os.path.exists(ruta) else None
+    previas = json.loads(txt[txt.index('= ', txt.index('export')) + 2:txt.rindex(';')]) if txt else {}
+    for k, v in nuevas.items(): previas.setdefault(k, {}).update(v)
+    open(ruta, 'w').write("""// LAS ANCLAS DEL PODER RASANTE DE CADA AVION CON HOJA 9 — GENERADO por tools/blender/armar_juego.py, NO EDITAR.
+// ANCLAS_RAS[clave] = { ras, ras9 }:
+//   ras   la hoja 3 (y la 7) horneada con la compensacion de cabeceo PROPIA del avion (modelos `ras_pitch`): el mismo
+//         formato que `ras` en anclas_horno.js, medido sobre la hoja de ese avion
+//   ras9  la hoja 9 (las piruetas verticales del poder): tips[fila][columna] = [ix, iy, dx, dy], las puntas de ala;
+//         tob[fila][columna] = [x, y] | null, el centroide del naranja del escape; box[fila][columna] = [arriba, abajo].
+//         Pose k = fila * 6 + columna = cabeceo k * 10°. En fraccion del cuadro y desde su centro.
+// Un avion con entrada aca carga sheet9.png (data/planes.js); sin entrada, vuela con lo de siempre.
+export const ANCLAS_RAS = """ + json.dumps(previas, separators=(',', ':')) + ';\n')
+    print('ANCLAS DEL PODER -> src/data/anclas_ras.js', sorted(nuevas))
+
 if __name__ == '__main__':
     archivar_three()
     medidas = anclas_previas()
-    propias = {}
+    propias, ras_propias = {}, {}
     for clave, (carpeta, base) in DESTINO.items():
         dest = os.path.join(PLANES, carpeta)
         for vista, (filas, fw, suf, sim) in VISTAS.items():
@@ -274,11 +300,24 @@ if __name__ == '__main__':
                 propias.setdefault(clave, {})[vista] = anclas(h, fw, filas, tj['tips'], cols, nivel=2 if vista == 'fino' else 1)
                 if tj.get('rot'):                   # los rotores que gira el juego (helicopteros, 18/11)
                     propias[clave][vista].update(rot=tj['rot'], rotn=tj['rotn'])
-            if clave == 'sky' and vista in ('base', 'ras', 'cobra', 'fino'):
+            if vista in ('ras', 'rasvert') and con_hoja9(clave):
+                # (9/12) LA HOJA 9 Y SU HOJA 3: un avion con la hoja 9 (las piruetas verticales del poder RASANTE) hornea su
+                # hoja 3 con SU compensacion de cabeceo (modelos `ras_pitch`, la trompa a nivel), asi que sus anclas del
+                # poder van a data/anclas_ras.js, por clave — la tabla del roster (anclas_horno.js) conserva la fila `ras`
+                # medida con la compensacion de siempre (anclas_previas), y la llama y las estelas de los demas no se corren.
+                # De la hoja 9, solo la boca de la tobera (y la caja y las puntas), pose por pose: la llama de la cobra
+                tj = json.load(open(os.path.join(OUT, clave, vista, 'tips.json')))['tips']
+                if vista == 'ras':
+                    ras_propias.setdefault(clave, {})['ras'] = anclas(h, fw, filas, tj, cols, nivel=1)
+                else:
+                    M9 = anclas(h, fw, filas, tj, cols, nivel=0)
+                    ras_propias.setdefault(clave, {})['ras9'] = {'tips': M9['tips'], 'tob': M9['tob'], 'box': M9['box']}
+            if clave == 'sky' and vista in ('base', 'cobra', 'fino'):
                 tips = json.load(open(os.path.join(OUT, clave, vista, 'tips.json')))['tips']
                 medidas[vista] = anclas(h, fw, filas, tips, cols, nivel=2 if vista == 'fino' else 1)
         print('OK', clave)
     if propias: escribir_propias(propias)
+    if ras_propias: escribir_ras(ras_propias)
     if 'sky' not in DESTINO: sys.exit(0)            # no se re-midio nada: las anclas quedan como estan
     if not any(v in VISTAS for v in ('base', 'ras', 'cobra', 'fino')): sys.exit(0)   # (solo la tonelv: idem)
     escribir_anclas(medidas['base'], medidas['ras'], medidas.get('cobra'), medidas.get('fino'))

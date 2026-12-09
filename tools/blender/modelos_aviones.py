@@ -152,14 +152,27 @@ def _calco(raiz, K, ruta, sg, z, y, alto, x):
 def avion(T, K, F):
     S = _km(F)
     raiz = _raiz(T, F.get('nombre', 'avion'))
+    if F.get('ras_pitch') is not None: raiz['ras_pitch'] = float(F['ras_pitch'])   # (hornear.py: la trompa a nivel en el poder)
     P = S['pintura']
-    if K.get('insignias') and F.get('escarapelas'):
-        # LAS ESCARAPELAS arriba de cada ala, solo en el selector (como los cazas)
-        ex, ez, er = (w * S['k'] for w in F['escarapelas'])
+    if F.get('escarapelas') and (K.get('insignias') or F.get('detalle')):
+        # LAS ESCARAPELAS arriba de cada ala: en el selector (como los cazas) y, en los que llevan el detalle de la chapa
+        # (9/12, "las mejoras visuales de RASANTE al resto de los aviones"), en todas las vistas y en el MEDIO del panel —
+        # a media envergadura entre el costado del fuselaje y la puntera, a media cuerda ahi—, como las del A-4B. El
+        # tamaño, el de la ficha
+        er = F['escarapelas'][2] * S['k']
+        if F.get('detalle'):
+            ala = max(e[0] for e in S['ala']); raiz_x = max(e[1] for e in S['fuselaje'])
+            ex = (raiz_x + ala) / 2; ez = M._interp(S['ala'], 1, ex) + 0.5 * M._interp(S['ala'], 2, ex)
+        else:
+            ex, ez = (w * S['k'] for w in F['escarapelas'][:2])
         P = dict(P, marcas=list(P.get('marcas', [])) + [dict(disco=(ex, ez, er * f), color=c)
                                                          for f, c in ((1.0, M.CELESTE), (0.66, M.BLANCO), (0.33, M.CELESTE))])
+    # EL DETALLE DE LA CHAPA (9/12, como el A-4B: modelos.detalle_chapa), con la geometria sacada de esta ficha
+    if F.get('detalle'): P = dict(P, detalle=M.detalle_de(S))
     piel = mat_pintura(K, 'pintura', P)
     Pa = S.get('pintura_alas', dict(P, marcas=[m for m in P.get('marcas', []) if m.get('disco')]))
+    if F.get('detalle') and S.get('pintura_alas'): Pa = dict(Pa, detalle=P['detalle'])
+    sin_det = lambda Q: {q: v for q, v in Q.items() if q != 'detalle'}   # (las gondolas y los tanques de punta: sin lineas)
     alas = mat_pintura(K, 'alas', Pa)
     deriva = mat_pintura(K, 'deriva', dict(Pa, marcas=[]), bandera=S.get('bandera'))
     vidrio = K['mat_cel']('vidrio', M.CANOPY, brillo=True)
@@ -193,7 +206,7 @@ def avion(T, K, F):
         for sg in ((-1, 1) if m.get('par', True) else (1,)):
             x, y, z0, z1, r = sg * m['x'], m['y'], m['z0'], m['z1'], m['r']
             L = z1 - z0
-            mat = mat_pintura(K, 'gondola', dict(Pa, marcas=[])) if m.get('pintada', True) else metal
+            mat = mat_pintura(K, 'gondola', dict(sin_det(Pa), marcas=[])) if m.get('pintada', True) else metal
             if m['tipo'] == 'helice':
                 est = [(z0, r * 0.62, r * 0.66, y), (z0 + L * 0.08, r * 0.95, r * 0.98, y), (z0 + L * 0.35, r, r * 1.05, y),
                        (z0 + L * 0.75, r * 0.80, r * 0.90, y + r * 0.10), (z1, r * 0.25, r * 0.30, y + r * 0.35)]
@@ -213,7 +226,7 @@ def avion(T, K, F):
             x, y, z, l, r = sg * t['x'], t['y'], t['z'], t['largo'], t['r']
             est = [(z - l / 2, 0.01, 0.01, y), (z - l * 0.38, r * 0.70, r * 0.70, y), (z - l * 0.15, r, r, y),
                    (z + l * 0.20, r, r, y), (z + l / 2, r * 0.25, r * 0.25, y)]
-            _subdiv(loft('tanque_punta', est, raiz, mat_pintura(K, 'tanque_punta', dict(Pa, marcas=t.get('marcas', []))),
+            _subdiv(loft('tanque_punta', est, raiz, mat_pintura(K, 'tanque_punta', dict(sin_det(Pa), marcas=t.get('marcas', []))),
                          n=14, expo=2.0, cerrar=(True, True), x0=x), 1)
     for e in S['extras']:                           # radomos, el aguijon del MAD, la tobera del jet
         mat = {'negro': negro, 'metal': metal, 'piel': piel, 'vidrio': vidrio}.get(e.get('mat', 'piel')) or K['mat_cel']('extra_' + e['mat'], e['mat'])
@@ -781,6 +794,18 @@ FICHAS['skyvan'] = dict(
     bandera=(1.90, 2.40),
     tren=dict(x=1.35, nariz=-4.00, suelo=-1.55, r=0.35, ancho=0.22, ala=False, z=0.25),
 )
+
+# LO DEL A-4B PARA LOS QUE HACEN PIRUETAS CON EL PODER RASANTE (9/12, el autor: "todos los aviones que hacen rasante y
+# piruetas deben poder verse BIEN igual que el Skyhawk"): el DETALLE DE LA CHAPA (y, en los que ya las tenian, las
+# escarapelas del ala en el medio del panel y en todas las vistas) y la TROMPA A NIVEL en la hoja 3 del poder (`ras_pitch`,
+# hornear.py): la compensacion de cabeceo que deja el eje del fuselaje -de la punta de la cola a la de la trompa- a ~+2°
+# en la pose nivelada, como el del A-4B. Medida avion por avion (EJE=1 y RAS_PITCH con hornear.py, vista ras): con 8 y
+# con 14, interpolada a +2°. Los ejecutivos tienen la trompa caida y la cola levantada: con los 20 de siempre se leian
+# trepando
+RAS_PITCH_MEDIDO = {'pucara': 11.5, 'mb339': 10.5, 'learjet': 12.5, 'citation': 12, 'merlin': 12.5, 'mu2': 11.5,
+                    'aerostar': 11.5, 'commander': 12}
+for _k, _p in RAS_PITCH_MEDIDO.items():
+    FICHAS[_k] = dict(FICHAS[_k], detalle=True, ras_pitch=_p)
 
 def construir(clave, T, K):
     return avion(T, K, FICHAS[clave])

@@ -65,6 +65,7 @@ CAM = dict(fov=24, ref=84 / 48, pos=(0, 2.4, 12.5), lookY=0.15)
 # alabeo -8). Todo copiado de tools/bake_planes.html (RAS_*), donde esta explicado por que.
 VISTA = arg('--vista', 'base')
 RAS_YAW, RAS_ELEV, RAS_PITCH, RAS_ROLL = 35.5, -10, 20, -8
+if os.environ.get('RAS_PITCH'): RAS_PITCH = float(os.environ['RAS_PITCH'])   # (para medir un barrido)
 if VISTA == 'empinada':
     PITCHES = [32, -32]            # la HOJA 2 (sheet2.png): los cabeceos de las piruetas
 # LAS PIRUETAS CON 13 ALABEOS (15/10): la hoja 2 y la 4 (cobra, mortal, derrape), como la fina; y la 3
@@ -167,8 +168,21 @@ if SELECTOR:
     _e, _a = math.radians(SEL_ELEV), math.radians(SEL_YAW)
     CAM = dict(CAM, pos=(_d * math.cos(_e) * math.sin(_a), CAM['lookY'] + _d * math.sin(_e), _d * math.cos(_e) * math.cos(_a)),
                ref=CAM['ref'] / SEL_ZOOM, lookZ=SEL_Z)       # mira un poco hacia la trompa: el avion queda centrado
-if VISTA in ('ras', 'rastonel'):
-    FW = FH = int(arg('--px', '168'))
+# `--vista rasvert`: LA HOJA 9 (sheet9.png), LAS PIRUETAS VERTICALES DEL PODER RASANTE (9/12, para el video: "que las
+# maniobras queden epicas de cine"). Con el poder, la cobra, el mortal, el salto, los yo-yo… cambiaban a la vista de cola
+# (hojas 2 y 4) agrandada: se veia otro avion, borroso y de espaldas. Esto es la VUELTA ENTERA DE CABECEO desde la camara
+# de la hoja 3 —trompa arriba, de espaldas, boca abajo, picando— cada 10°: 36 poses en una grilla de 6 x 6 (pose
+# k = fila * 6 + columna = cabeceo k * 10°). Con las compensaciones de la hoja 3 a nivel (RAS_PITCH/RAS_ROLL), que se
+# apagan hacia la vertical (cos θ): a 0° calza con la fila nivelada de la hoja 3. Cuadro x1,5 (vertical el avion mide su
+# largo, como la hoja 4) y a la resolucion de la HOJA DE CERCA (sheet3_hd: en el poder el avion siempre se dibuja grande
+# y la de cerca va entera): 168 * 2 * 1,5 = 504.
+if VISTA == 'rasvert':
+    PITCHES = [0, 60, 120, 180, 240, 300]
+    ANGLES = [0, 10, 20, 30, 40, 50]
+    FW = FH = int(arg('--px', '504'))
+    CAM = dict(CAM, ref=CAM['ref'] * COBRA_K)
+if VISTA in ('ras', 'rastonel', 'rasvert'):
+    FW = FH = int(arg('--px', '504' if VISTA == 'rasvert' else '168'))
     _d = math.hypot(CAM['pos'][1] - CAM['lookY'], CAM['pos'][2])
     _e, _a = math.radians(RAS_ELEV), math.radians(RAS_YAW)
     CAM = dict(CAM, pos=(_d * math.cos(_e) * math.sin(_a), CAM['lookY'] + _d * math.sin(_e), _d * math.cos(_e) * math.cos(_a)))
@@ -482,10 +496,26 @@ def hornear(raiz):
         for col, a in enumerate(ANGLES):
             # LA POSE, como en three: rotation.x = cabeceo, rotation.z = alabeo, orden XYZ
             dp, dr = (RAS_PITCH, RAS_ROLL) if VISTA in ('ras', 'rastonel') else (0, 0)
-            raiz.matrix_basis = Matrix.Rotation(math.radians(pa + dp), 4, 'X') @ Matrix.Rotation(math.radians(a + dr), 4, 'Z')
+            if VISTA == 'rasvert':
+                # (la hoja 9: la columna suma cabeceo, no alabeo — ver `--vista rasvert`)
+                th = pa + a
+                raiz.matrix_basis = (Matrix.Rotation(math.radians(th + RAS_PITCH * math.cos(math.radians(th))), 4, 'X')
+                                     @ Matrix.Rotation(math.radians(RAS_ROLL * math.cos(math.radians(th))), 4, 'Z'))
+            else:
+                raiz.matrix_basis = Matrix.Rotation(math.radians(pa + dp), 4, 'X') @ Matrix.Rotation(math.radians(a + dr), 4, 'Z')
             bpy.context.view_layer.update()
             mw = raiz.matrix_world
             tips[-1].append(al_cuadro(mw @ L) + al_cuadro(mw @ R))
+            if os.environ.get('EJE') and pa == 0 and a == 0 and VISTA in ('ras', 'rasvert'):
+                # `EJE=1` (9/12, para medir `ras_pitch`): el angulo en pantalla del eje del FUSELAJE —de la punta de la cola
+                # a la de la trompa— en la pose nivelada (+ = trompa arriba). Sirve tambien sin tobera (las helices)
+                fu = next((o for o in bpy.data.objects if o.name.startswith('fuselaje') and o.type == 'MESH'), None)
+                if fu:
+                    vs = [fu.matrix_world @ v.co for v in fu.data.vertices]
+                    zs = [v.co.z for v in fu.data.vertices]; zmin, zmax = min(zs), max(zs)
+                    na = [w for w, z in zip(vs, zs) if z < zmin + 0.03]; co = [w for w, z in zip(vs, zs) if z > zmax - 0.03]
+                    nz = al_cuadro(sum(na, Vector()) / len(na)); cz = al_cuadro(sum(co, Vector()) / len(co))
+                    print('EJE %.1f' % math.degrees(math.atan2(-(nz[1] - cz[1]), nz[0] - cz[0])))
             if rots:
                 if col == 0: rot.append([])
                 # (las HELICES —eje 'z', 25/11— giran en el plano x-y: el segundo radio va hacia arriba, no a lo largo)
@@ -637,6 +667,10 @@ if __name__ == '__main__':
                  perilla=perilla, mezcla=mezcla, ocultar_si=ocultar_si,
                  cargas=bool(GUARDAR or CAPA), controles=CONTROLES, insignias=SELECTOR, vista=VISTA)
         raiz = mod.construir(MODELO, T, K) if MODELO in getattr(mod, 'FICHAS', {}) else getattr(mod, MODELO)(T, K)
+        # LA COMPENSACION DE CABECEO PROPIA de una ficha (`ras_pitch`, 9/12: ver modelos.py A4): el armador la deja en la
+        # raiz del modelo (los cazas de modelos.py y los de modelos_aviones.py, que llegan por getattr)
+        if raiz.get('ras_pitch') is not None and not os.environ.get('RAS_PITCH'):
+            RAS_PITCH = float(raiz['ras_pitch'])
         if CAPA:
             # LA CAPA: solo sus piezas (la carga y su pilon) se pintan; el avion queda de OCLUSOR
             mias = set()

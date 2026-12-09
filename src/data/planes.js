@@ -1,6 +1,7 @@
 // AVIONES jugables: datos y precarga de sus imagenes.
 import { capasAvion } from './cargas.js';
 import { HORNO_VIEJO } from './horno.js';
+import { ANCLAS_RAS } from './anclas_ras.js';
 //
 // Cada avion tiene DOS imagenes: `src` es la ilustracion grande del menu de seleccion, y
 // `sheet` el sprite sheet que se usa en vuelo (9 columnas de alabeo x 3 filas de cabeceo,
@@ -264,7 +265,7 @@ export const SHEET4_FW = 126, SHEET4_FH = 126, SHEET4_K = 1.5;
 export const SHEET_BODY_H = 48;
 // (los campos de las hojas que se piden al primer uso: ver `hojasPerezosas`, mas abajo)
 const CAMPOS_HOJAS = ['sheetOk', 'sheetImg', 'sheet2Ok', 'sheet2Img', 'sheet3Ok', 'sheet3Img', 'sheet4Ok', 'sheet4Img', 'capas',
-  'tren', 'sheet5Ok', 'sheet5Img', 'tren5', 'sheet6Ok', 'sheet6Img', 'sheet7Ok', 'sheet7Img', 'sheet8Ok', 'sheet8Img', 'variantes'];
+  'tren', 'sheet5Ok', 'sheet5Img', 'tren5', 'sheet6Ok', 'sheet6Img', 'sheet7Ok', 'sheet7Img', 'sheet8Ok', 'sheet8Img', 'sheet9Ok', 'sheet9Img', 'variantes'];
 PLANES.forEach(pl => {
   // EL HORNO VIEJO (data/horno.js): con `?horno=three` las hojas son las que horneaba three.js,
   // guardadas en <carpeta>/three/. Las capas de carga lo siguen solas: se piden de la carpeta de
@@ -298,6 +299,9 @@ function hojasPerezosas(pl) {
     enumerable: true, configurable: true,
   });
 }
+// LA HOJA 9 (las piruetas verticales del poder RASANTE, 9/12): la tiene el avion que trae sus anclas (data/anclas_ras.js,
+// las escribe tools/blender/armar_juego.py al armar su hoja)
+const conHoja9 = pl => !HORNO_VIEJO && !!(ANCLAS_RAS[pl.key] && ANCLAS_RAS[pl.key].ras9);
 /** Pide las hojas de `pl` (una sola vez). Lo llama el primer acceso, o game.js para precargar. */
 export function cargarHojas(pl) {
   if (!pl || pl._cargado !== false) return;
@@ -342,7 +346,8 @@ export function cargarHojas(pl) {
     pl.capas = {};
     for (const nom of capasAvion(pl.key)) {
       // (la '5' es la de la HOJA FINA; el horno viejo no la tiene)
-      pl.capas[nom] = ['', '2', '3', '4', ...(!HORNO_VIEJO ? ['5', '6', '7', '8'] : [])].map(suf => { const im = new Image(); im.src = dir + nom + suf + '.png'; return im; });
+      // (la '9', la de las piruetas verticales del poder: los que la tienen — ver la HOJA 9, mas abajo)
+      pl.capas[nom] = ['', '2', '3', '4', ...(!HORNO_VIEJO ? ['5', '6', '7', '8'] : []), ...(conHoja9(pl) ? ['9'] : [])].map(suf => { const im = new Image(); im.src = dir + nom + suf + '.png'; return im; });
     }
     // LAS VARIANTES DEL ESCUADRON (autor, 8/10: "todos tienen el mismo avion — deberian tener
     // variantes"): cuatro hojas base por avion, una por numeral — otro reparto y tono del camuflaje,
@@ -386,6 +391,16 @@ export function cargarHojas(pl) {
       pl.sheet8Img = new Image();
       pl.sheet8Img.onload = () => { pl.sheet8Ok = true; };
       pl.sheet8Img.src = dir + 'sheet8.png';
+    }
+    // LA HOJA 9 (9/12): LAS PIRUETAS VERTICALES DEL PODER RASANTE — la vuelta entera de cabeceo cada 10° desde la camara de la
+    // hoja 3 (6 x 6 poses, cuadro de 504 a la resolucion de la de cerca; hornear.py --vista rasvert). Con ella la cobra, el
+    // mortal, el salto y los yo-yo se ven desde la misma camara de tres cuartos y no de cola. La tienen los aviones con
+    // anclas en data/anclas_ras.js (y las pinturas del A-4B, data/skins.js); sin ella, lo de siempre.
+    pl.sheet9Ok = false;
+    if (conHoja9(pl)) {
+      pl.sheet9Img = new Image();
+      pl.sheet9Img.onload = () => { pl.sheet9Ok = true; };
+      pl.sheet9Img.src = dir + 'sheet9.png';
     }
     // (EL SELECTOR ANIMADO, 16/10: las hojas seleccion_anim / seleccion_tonel siguen en cada carpeta, pero el
     // menu dibuja la ilustracion quieta — "deja de moverlos, que floten nomas" — y ya no se piden)

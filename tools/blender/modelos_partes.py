@@ -245,15 +245,24 @@ def parte(T, K, nombre):
 
 # ============================ LA MUNICION ============================
 def municion_bomba(T, K):
-    """La Mk 82: el cuerpo, la ojiva roma, la BANDA AMARILLA de arma real, el cono de cola y las aletas
-    en X. Verde mas claro que el real (en el mar oscuro, el de archivo era una mancha)."""
+    """LA BOMBA QUE CAE (la MK-17 y la BRP-250 son esta misma hoja, a otra escala). (9/12, el autor con la foto de una
+    de proposito general pintada: "fijate la bomba, hagamosla similar") — la misma que cuelga del A-4B (modelos.py
+    `bomba_gp`): cuerpo VERDE OLIVA (algo mas claro que el real: en el mar oscuro el de archivo era una mancha), la BANDA
+    AMARILLA cerca de la nariz, la ESPOLETA chica, la cola en CAJA del mismo oliva y las dos OREJAS arriba."""
     g = vacio(T, 'bomba')
-    cuerpo, oscuro = K['mat_cel']('cuerpo', '#717865'), K['mat_cel']('oscuro', '#41463a')
-    _subdiv(loft('cuerpo', [(-1.21, 0.04, 0.04, 0), (-1.05, 0.20, 0.20, 0), (-0.80, 0.28, 0.28, 0), (-0.55, 0.30, 0.30, 0),
-                            (0.60, 0.30, 0.30, 0)], g, cuerpo, n=14, cerrar=(True, False)), 1)
-    loft('banda', [(-0.49, 0.312, 0.312, 0), (-0.39, 0.312, 0.312, 0)], g, K['mat_cel']('banda', '#d8b246'), n=14, cerrar=(False, False))
-    loft('cola', [(0.60, 0.30, 0.30, 0), (0.93, 0.22, 0.22, 0)], g, oscuro, n=14, cerrar=(False, True))
-    aletas_x(g, K, '#41463a', 0.22, 0.24, 0.46, 0.05, 0.82)
+    cuerpo, oscuro = K['mat_cel']('cuerpo', '#6f7449'), K['mat_cel']('oscuro', '#3f4230')
+    _subdiv(loft('cuerpo', [(-1.15, 0.07, 0.07, 0), (-1.05, 0.17, 0.17, 0), (-0.85, 0.25, 0.25, 0), (-0.62, 0.29, 0.29, 0),
+                            (-0.45, 0.30, 0.30, 0), (0.45, 0.30, 0.30, 0), (0.70, 0.25, 0.25, 0), (0.93, 0.13, 0.13, 0)],
+                g, cuerpo, n=14, cerrar=(True, True)), 1)
+    loft('espoleta', [(-1.27, 0.035, 0.035, 0), (-1.12, 0.06, 0.06, 0)], g, K['mat_cel']('espoleta', '#a3a596'), n=10, cerrar=(True, False))
+    loft('banda', [(-0.80, 0.27, 0.27, 0), (-0.64, 0.30, 0.30, 0)], g, K['mat_cel']('banda', '#d8b23a'), n=14, cerrar=(False, False))
+    # la cola en caja: la X de puntales y el cuadrado de chapas
+    aletas_x(g, K, '#6f7449', 0.13, 0.30, 0.40, 0.04, 0.82)
+    s_ = 0.27
+    for dx, dy, w, h in ((s_, 0, 0.04, 2 * s_), (-s_, 0, 0.04, 2 * s_), (0, s_, 2 * s_, 0.04), (0, -s_, 2 * s_, 0.04)):
+        pieza('caja', g, cuerpo, (w + 0.04, h + 0.04, 0.40), (dx, dy, 0.82))
+    for z in (-0.25, 0.20):
+        pieza('oreja', g, oscuro, (0.09, 0.09, 0.12), (0, 0.33, z))
     return g
 
 def municion_misil(T, K):

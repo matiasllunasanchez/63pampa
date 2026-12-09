@@ -82,6 +82,8 @@ for clave, carpeta in CARPETA.items():
 # las de los demas ya estan hechas.
 GRANDES = ('learjet', 'citation', 'merlin', 'mu2', 'aerostar', 'commander', 'guarani', 'pucara', 'mb339', 'neptune', 'pampa') + ('chinook_faa', 'chinook_ej', 'uh1h', 'bell212', 'puma_ej', 'puma_pna', 'a109', 't34c', 'skyvan')
 GRANDES = GRANDES + ('a4c',)   # (6/12: el A-4C nace en Blender)
+GRANDES = GRANDES + ('sky',)   # (9/12: el A-4B rehorneado con el detalle de la chapa, las escarapelas y la bomba de la maqueta)
+GRANDES = GRANDES + ('a4q', 'dagger', 'mirage', 'supere')   # (9/12: …y los demas cazas, con lo mismo)
 for clave in [k for k in GRANDES if k in CARPETA]:
     f = os.path.join(AQUI, 'out', 'aviones', clave, 'seleccion_g', 'f_0_0.png')
     if not os.path.exists(f):

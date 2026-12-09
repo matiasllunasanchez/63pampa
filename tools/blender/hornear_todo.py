@@ -16,6 +16,12 @@ VISTAS = ('base', 'empinada', 'ras', 'cobra', 'fino', 'tonelv', 'rastonel', 'ton
 # `VISTAS=cobra python3 hornear_todo.py`: hornea SOLO esas vistas (la cobra se sumo el 4/10 y no hacia
 # falta rehornear las otras tres para estrenarla)
 if os.environ.get('VISTAS'): VISTAS = tuple(os.environ['VISTAS'].split(','))
+# (9/12) LA HOJA 9 —las piruetas verticales del poder RASANTE, `--vista rasvert`— la llevan los que hacen piruetas con el
+# poder (data/planes.js sin `sinPiruetas` y data/perfiles.js no 'pesado'): CON_HOJA9, con sus pinturas. Los demas no la
+# hornean. Con ella, la ficha lleva su `ras_pitch` (la trompa a nivel en la hoja 3: modelos.py)
+CON_HOJA9 = ('sky', 'a4q', 'a4c', 'dagger', 'mirage', 'supere', 'pampa', 'pucara', 'mb339',
+             'learjet', 'citation', 'merlin', 'mu2', 'aerostar', 'commander')
+if not os.environ.get('VISTAS'): VISTAS = VISTAS + ('rasvert',)
 CAPAS = ('tanques_ala', 'bombas_ala', 'tanque_centro', 'bomba_centro', 'bomba_ala_der')   # + una bomba en un ala sola (28/11)
 CELULAS = ('sky', 'a4q', 'a4c', 'dagger', 'supere', 'pampa', 'mirage')   # las que llevan capas de carga (+ el A-4C, 6/12)
 # LAS CAPAS PROPIAS DE UNA CELULA (12/10): el ala media de la «configuracion India», solo el Dagger
@@ -35,7 +41,7 @@ NUEVOS_1811 = ('chinook_faa', 'chinook_ej', 'uh1h', 'bell212', 'puma_ej', 'puma_
 for _k in NUEVOS_1811: CAPAS_SOLO[_k] = ()
 CELULAS = CELULAS + NUEVOS_1811
 PX = {'herc': 2, 'neptune': 2, 'guarani': 2, 'chinook_faa': 2, 'chinook_ej': 2, 'skyvan': 2}
-PX_VISTA = {'base': 84, 'empinada': 84, 'fino': 84, 'ras': 168, 'cobra': 126, 'tonelv': 126, 'rastonel': 168, 'tonelp': 84}
+PX_VISTA = {'base': 84, 'empinada': 84, 'fino': 84, 'ras': 168, 'cobra': 126, 'tonelv': 126, 'rastonel': 168, 'tonelp': 84, 'rasvert': 504}
 capas_de = lambda k: CAPAS_SOLO[k] if k in CAPAS_SOLO else CAPAS + CAPAS_EXTRA.get(k, ())
 TODAS = CELULAS + ('skin_tero', 'skin_puma', 'skin_gitano', 'skin_pichon', 'skin_vasco')
 
@@ -59,6 +65,7 @@ def trabajos(claves):
                         if c in SOLO_CAPAS: yield [k, v, c]
                 continue
             if k.startswith('var_') and v != 'base': continue      # las variantes: solo la base
+            if v == 'rasvert' and k not in CON_HOJA9 and not k.startswith('skin_'): continue
             yield [k, v, None]
             if SONDA_LATERAL(k) and v in VISTAS_SIM: yield [k, v, SIN]
             if k in CELULAS:
