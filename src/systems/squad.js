@@ -142,6 +142,8 @@ export function cambiar() {
   resetAguante();
   run.afterT = 0; run.afterTier = 0; run.afterGrace = 0; run.boost = false;
   run.heat = 0; run.overheat = false; run.rollCd = 0;
+  // (9/12, REGULADOR) el que entra nunca con la palanca abajo de RELEVO: "la potencia NO PUEDE venir en 0"
+  if (cfg.vert === 'reg') { run.throttle = Math.max(run.throttle || 0, REGULADOR.RELEVO); run.regCorte = false; run.regFrenoG = null; }
   run.mv = null; run.mvT = 0; run.mvRoll = 0; run.mvGiro = 0; run.mvSteep = 0; run.mvCobra = 0; run.mvMortal = 0; run.mvFreno = 0;
   run.scrapeT = 0; run.scrapeVib = 0;
   run.cambioCd = CAMBIO_CD;
@@ -250,7 +252,8 @@ export function startRelevo(cause, spent, perdido) {
   resetAguante();                                      // el estado RASANTE no se hereda
   run.afterT = 0; run.afterTier = 0; run.afterGrace = 0;
   // (REGULADOR, 7/12): el relevo entra con la palanca arriba — en 0 se caeria apenas toma el mando
-  run.boost = false; run.throttle = cfg.vert === 'reg' ? REGULADOR.ARRANCA : 0; run.regCalor = 0; run.regCorte = false; run.regFrenoG = null;
+  // (9/12, el autor: "cada vez que cambio de avion en ciclo de muerte, la potencia NO PUEDE venir en 0, que venga en 40 o 50%")
+  run.boost = false; run.throttle = cfg.vert === 'reg' ? REGULADOR.RELEVO : 0; run.regCalor = 0; run.regCorte = false; run.regFrenoG = null;
   // (6/12, "murio asi y aparecio asi"): el relevo no hereda la barra vacia ni la sobrecarga del que cayo
   run.sosten = 1; run.gasTopeT = 0; run.gasSube = false; run.vertHold = 0; run.vertDir = 0;
   run.heat = 0; run.overheat = false;                   // canon propio, frio
