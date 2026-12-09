@@ -7031,17 +7031,17 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     // la cruceta ◄: el primer toque ARMA la eyeccion por EYEC_ARMA_S; el segundo, adentro de ese rato, eyecta
     const EYEC_ARMA_S = 3;
     let eyecArmT = 0, eyecPadYa = false;
-    function islasSeco() {
-      cartelSostenido('islasSeco', true, T('islasEyectate'), P.warn, { alerta: true, glifos: glifosEyecta() }, T('islasSinNafta'));
-      if (!((inp.rollL && inp.rollR) || flags.padEyect || eyecPadYa)) return false;
-      eyecPadYa = false;
-      cartelSostenido('islasSeco', false);
     // LOS MANDOS DE LA EYECCION DIBUJADOS (7/12, el autor: "indicadores claros segun teclado o mouse con los respectivos
     // botones dibujados tal como esta en todos lados"): con mando la cruceta ◄ dos veces o LB + RB; con la mano en el mouse
     // Q + E, con la mano en las flechas ← + → (core/input.js: KEYMAP_LIBRE / ARROW_STICK)
     const glifosEyecta = () => padActivo()
       ? [{ k: 'cruceta', dir: 'l' }, { k: 'txt', t: 'x2' }, { k: 'sep' }, ...glifosDe('LB + RB', true)]
       : glifosDe(cfg.aim ? 'Q + E' : '← + →', false);
+    function islasSeco() {
+      cartelSostenido('islasSeco', true, T('islasEyectate'), P.warn, { alerta: true, glifos: glifosEyecta() }, T('islasSinNafta'));
+      if (!((inp.rollL && inp.rollR) || flags.padEyect || eyecPadYa)) return false;
+      eyecPadYa = false;
+      cartelSostenido('islasSeco', false);
       eyectar(islas.sobreTierra());
       return true;
     }
@@ -10475,6 +10475,8 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       // expresamente la camara de tercera (`cam: 'chase'`), que es el plano en el que la pirueta
       // del premio se VE salir en vez de leerse como un horizonte que gira.
       const chase = S.state === 'pulso' && cine.cam().modo === 'chase';
+      // (7/12) LA CONFIGURACION DEL EXOCET, con el avion volando de fondo como en la pausa (data/pulso.js EXO_INTRO)
+      const exoFondo = S.state === 'pulso' && !EXO_INTRO.CABINA && !!pulso.state() && pulso.state().exocet && (pulso.state().fase === 'prueba' || pulso.state().fase === 'rojo');
       // EN LA CABINA DEL PODER RASANTE tampoco se dibuja el sprite, y por la misma razon que en la
       // cabina del PULSO: la camara esta ADENTRO del avion, asi que un avion en tercera en el mismo
       // cuadro serian dos aviones. Con la camara 'cola' si se dibuja — ahi la gracia es justamente
@@ -10509,8 +10511,6 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
         // los tanques (desde el centro). Entera si algo de eso saldria; a media luz si no.
         const hayTanque = naftaSys.hayTanque() && !!proximoPilon(run.tanque);
         // (en verde cuando el blanco esta en verde: soltar ahora pega — systems/blanco.js `hud().listo`)
-      // (7/12) LA CONFIGURACION DEL EXOCET, con el avion volando de fondo como en la pausa (data/pulso.js EXO_INTRO)
-      const exoFondo = S.state === 'pulso' && !EXO_INTRO.CABINA && !!pulso.state() && pulso.state().exocet && (pulso.state().fase === 'prueba' || pulso.state().fase === 'rojo');
         // (2/12, feedback de Mario: "no queda claro cuando tirar la bomba"; el autor: "tiene que coincidir con la mira que aparece
         // en el barco… todo del mismo color"): 2 = soltá (titila, el ambar de la mira del buque), 1 = PREPARATE (el mismo
         // ambar, quieto y mas tenue: la ventana se abre en BL.PREVIA_S), 0 = todavia no / tarde (gris)
@@ -12328,6 +12328,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
 
     // ---------- loop ----------
     let last = performance.now();
+    const DT_TOPE = 0.1, DT_PASO = 1 / 30;   // (7/12: ver `raw` abajo)
     function frameCuerpo(now) {
       // (28/11, PLAN_OPTIMIZACION P2) las hojas del avion elegido, apenas se elige: en vuelo ya estan (una vez; despues no hace nada)
       cargarHojas(PLANES[selPlane]);
@@ -12368,7 +12369,6 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
         const mant = !!tc && !!tc.mantener;
         // (1/12, el autor: "esperá que llegue la Chancha: cambiaría a verde cuando llega, y debería decir ubicate en la posición
         // de carga y quedate quieto hasta llenar combustible, con el relojito"): ya en la cita, el texto pasa a la carga y en verde
-    const DT_TOPE = 0.1, DT_PASO = 1 / 30;   // (7/12: ver `raw` abajo)
         const chS = espera && !(tc && tc.hecho) ? chancha.snapshot() : null, chLlego = !!chS && chS.fase === 'cita';
         const gl = tc && tc.teclas && tc.teclas.length
           // (1/12, el autor: "el tutorial me dice LT o ARRIBA y no es asi, es ambos"): un '+' en `teclas` junta los dos mandos
