@@ -16,6 +16,18 @@ anterior y se sube el número que corresponde:
 - **Y (menor):** contenido o funciones nuevas (modos, aviones, mecánicas, pantallas).
 - **Z (parche):** solo arreglos y ajustes, sin nada nuevo.
 
+## 0.22.0 — 09/12/2026
+
+- **CICLO:** cada tramo arranca en ZONA TRANQUILA (recargá y respirá) y después pasa a ZONA DE RADAR. Errar la bomba abre el escape sin pantalla negra; el negro queda solo para el final de la partida. Al morir, la cámara vuelve hacia atrás con el siguiente piloto. Se gana una carta por cada buque superado.
+- **Poscombustión:** lo que hacés con ella prendida vale x1,5, y al lado del puntaje aparece el x1,5 mientras dura.
+- **Bomba:** barra de distancia con la zona amarilla para soltar. Ya no hay corchetes blancos ni flecha BAJÁ: se apunta con la mira de la caída. El indicador dice el orden: mantener LB, esperar la distancia y soltar.
+- **Rasante:** el toque se acierta con la cruceta arriba o con A, y A no dispara durante la carga. Al errar, la aguja se va con la barra.
+- **Motor recalentado:** el reloj de potencia se pone rojo, titila, larga humo y muestra los segundos que faltan para enfriar.
+- **Despegue automático:** arranca con la potencia en 70 % y no en 100 %.
+- **Tutorial:** explica la potencia al principio, con los valores en % como se leen en el reloj, y ya no pide aumentarla. Rozar el agua pausa la cuenta de vuelo bajo en vez de reiniciarla.
+- **Controles:** la potencia se dibuja como stick derecho hacia arriba + R3; los gatillos y hombros se nombran según el mando (RT en Xbox, R2 en PlayStation). CONTROLES marca A y la cruceta arriba como ACERTAR RASANTE.
+- **Además:** las crestas de las olas lejanas ya no se dibujan encima de las cercanas.
+
 ## 0.21.0 — 09/12/2026
 
 - **Arreglos de 0.20.0:** el juego arrancaba en negro; en Mac, con el VSync apagado, la pantalla quedaba negra.
