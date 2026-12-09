@@ -129,11 +129,15 @@ export function polvoSuelo(x, z, prob) {
 
 export function explodeAt(x, y, z, big, noBall, noShake) {
   const s = proj(x, y, z);
+  // LO QUE REVIENTA DETRAS DEL AVION VA DETRAS (9/12, el autor: "acaba de explotar el misil en el agua y se ve POR ENCIMA del
+  // avion" / "cuando eso ocurre detras"): las chispas son de pantalla, sin z; `atras` las manda a la pasada de antes del avion
+  // (game.js, junto a las `fondo`, pero a alfa entera)
+  const atras = z > PZ + 1;
   for (let i = 0, n = big ? 24 : 12; i < n; i++) {
     const a = Math.random() * 6.283, v = (14 + Math.random() * 55) * Math.min(1.6, s.k / 3 + 0.4);
     parts.push({
       x: s.x, y: s.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 15, life: 0.4 + Math.random() * 0.5,
-      c: Math.random() < 0.6 ? P.accent : (Math.random() < 0.5 ? P.warn : P.dim), r: Math.max(1, s.k * 0.35)
+      c: Math.random() < 0.6 ? P.accent : (Math.random() < 0.5 ? P.warn : P.dim), r: Math.max(1, s.k * 0.35), atras,
     });
   }
   // BOLA DE FUEGO de frente. Se empuja como 'airboom' (el mismo tipo que usa la bomba reventada

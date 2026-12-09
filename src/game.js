@@ -10603,7 +10603,7 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       // avion al ras) van DETRAS del avion y al 60% (pedido del autor 3/10: "estan POR ENCIMA del
       // avion"). El resto de las particulas sigue encima, mas abajo.
       if (S.state !== 'momentum' && S.state !== 'arena' && S.state !== 'pasada') {
-        for (const p of (islas.enPasillo() && !islas.vistaPasillo() ? [] : parts)) if (p.fondo) { ctx.globalAlpha = Math.min(1, p.life * 2) * PARTS_FONDO_A; pxFino(p.x, p.y, p.r, p.r, p.c); }
+        for (const p of (islas.enPasillo() && !islas.vistaPasillo() ? [] : parts)) if (p.fondo || p.atras) { ctx.globalAlpha = Math.min(1, p.life * 2) * (p.fondo ? PARTS_FONDO_A : 1); pxFino(p.x, p.y, p.r, p.r, p.c); }
         ctx.globalAlpha = 1;
       }
 
@@ -10806,7 +10806,7 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       // en momentum/arena, particulas y popups los dibuja su propio render (nivelados, sobre el
       // barco); dibujarlos tambien aca dejaria una copia fantasma
       if (S.state !== 'momentum' && S.state !== 'arena' && S.state !== 'pasada') {
-        for (const p of (islas.enPasillo() && !islas.vistaPasillo() ? [] : parts)) { if (p.fondo) continue; ctx.globalAlpha = Math.min(1, p.life * 2); pxFino(p.x, p.y, p.r, p.r, p.c); }
+        for (const p of (islas.enPasillo() && !islas.vistaPasillo() ? [] : parts)) { if (p.fondo || p.atras) continue; ctx.globalAlpha = Math.min(1, p.life * 2); pxFino(p.x, p.y, p.r, p.r, p.c); }
         ctx.globalAlpha = 1;
         // (la cabina va DESPUES de las particulas —el rocio es de afuera— y antes de los carteles)
         // LA CABINA (PRIMERA PERSONA — core/cabina.js, render/cabina.js): la horneada en Blender con la
