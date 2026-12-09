@@ -91,7 +91,7 @@ VISTAS = {  # vista -> (filas, lado del cuadro, sufijo, simetrizar)
     'rastonel': (1, 168, '7', False),
     # EL TONEL DEL PASILLO (28/11, hornear.py --vista tonelp): la vuelta entera sobre su eje desde la camara del pasillo, cada
     # 15° (24 columnas), cuadro de 84 como la base. Sin simetria. sheet8.png
-    'tonelp': (11, 84, '8', False),   # (30/11: 36 columnas, una cada 10°, por los 9 cabeceos de la fina)
+    'tonelp': (12, 84, '8', False),   # (30/11: 36 columnas, una cada 10°, por los 9 cabeceos de la fina; 1/12 +32/-32; 8/12 + 25°, el derrape)
 }
 COLS_DE = {'fino': 13, 'empinada': 13, 'cobra': 13, 'ras': 25, 'tonelv': 36, 'rastonel': 24, 'tonelp': 36}   # (piruetas y poder desde el 15/10); la base: 9
 # `VISTAS=cobra .venv-art/bin/python3 armar_juego.py`: arma SOLO esas vistas (las anclas de las otras

@@ -42,7 +42,7 @@ px_de = lambda k: 336 if k in PX2 else 168
 VISTAS = (('base', 3, 9, ''), ('fino', 9, 13, '5'), ('ras', 5, 25, '3'),
           # (1/12, el autor: "en ISLAS se nota un MONTON el bajon de calidad del avion estatico y este rotando"): alla el
           # avion sale grande y quieto lleva la fina HD; rolando caia a la hoja 8 sin HD. La hoja 8 de cerca: 11 x 36
-          ('tonelp', 11, 36, '8'))
+          ('tonelp', 12, 36, '8'))   # (8/12: + la fila 11, 25°, el derrape)
 SIN_ESPEJO = ('ras', 'tonelp')   # (sin simetria, sin la version sin sonda ni el tren: la vuelta entera no es espejable)
 px_vista = lambda k, v: px_de(k) * (2 if v == 'ras' else 1)
 # `--solo ras` hornea / arma una sola vista (las otras ya estan)

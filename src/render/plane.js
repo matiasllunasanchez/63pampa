@@ -1190,8 +1190,15 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
   // la vuelta entera sobre su eje desde la camara del pasillo; entra cuando el avion ROLA (el tonel, una pirueta que rola)
   // o cuando el giro pasa lo que cubre la hoja base (±60°). Suma el ALABEO de la base (bank ±1 = ±60°): al entrar no salta.
   const skTP = !ras && rosterActive() ? skinOf(pilotName(alMando(run)), pl) : null;
-  const hoja8C = !ras && useSheet && !HORNO_VIEJO && !imgTV && !cobraAlgo && !enMortalF && run.mv !== 'derrape'
+  // (8/12, el autor: "cuando hago la pirueta derrape el rol con el stick derecho es raro"): en el DERRAPE el giro libre
+  // rotaba en pantalla el cuadro de la hoja 4 (la trompa a 25°, ya en perspectiva): eje torcido y pixel art serruchado.
+  // La hoja 8 trae desde el 8/12 la fila 11, esa pose a 25° dando la vuelta entera: con el stick rolando se dibuja de ahi.
+  // La diagonal del derrape (`mvGiro`) sigue siendo un giro EN PANTALLA, como con la hoja 4. Sin esa fila, como antes.
+  const hoja8T = !ras && useSheet && !HORNO_VIEJO && !imgTV && !cobraAlgo && !enMortalF
     ? (skTP && skTP.sheet8Img ? skTP.sheet8Img : (pl.sheet8Ok ? pl.sheet8Img : null)) : null;
+  const h8Der = run.mv === 'derrape' && !!hoja8T && Math.abs(gl.rot) > 0.002 && !!hoja8T.naturalHeight
+    && Math.round(hoja8T.naturalHeight / (SHEET_FH * (pl.px || 1))) >= 12;
+  const hoja8C = run.mv !== 'derrape' || h8Der ? hoja8T : null;
   // (1/12, el autor: "si vas bien arriba, presionas para abajo hasta la ultima posicion y rolas, el rol de ese estado es
   // una mierda"): con la pose EMPINADA (la picada sostenida, una trepada fuerte: hoja 2, ±32°) el giro libre rotaba en
   // pantalla el cuadro de la hoja 2. La hoja 8 trae desde el 1/12 dos filas mas, la 9 (+32°) y la 10 (-32°): con el giro
@@ -1199,7 +1206,7 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
   const h8FilasC = hoja8C && hoja8C.naturalHeight ? Math.round(hoja8C.naturalHeight / (SHEET_FH * (pl.px || 1))) : 1;
   const h8Emp = !!steepV && h8FilasC >= 11 && Math.abs(gl.rot) > 0.002 && !run.mv;
   const hoja8D = hoja8C && (!steepV || h8Emp) ? hoja8C : null;
-  const giroRT = (run.mvRoll || 0) + (run.mvGiro || 0) + gl.rot + hz + (hoja8D ? bank * Math.PI / 3 : 0);
+  const giroRT = (run.mvRoll || 0) + (h8Der ? 0 : run.mvGiro || 0) + gl.rot + hz + (hoja8D ? bank * Math.PI / 3 : 0);
   // (30/11, el autor: "entre la NO ANIMACION y la animacion hay unos frames que se ven horribles, y el roleo en baja
   // calidad"): la hoja 8 se rehorneo con la GRILLA DE LA FINA — la vuelta cada 10° por sus nueve cabeceos, y las columnas
   // de ±60° son los mismos cuadros de la fina—. Con ella el giro libre del stick entra a la hoja 8 desde el primer grado:
@@ -1277,7 +1284,7 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
   // (`mvGiro`: la diagonal del derrape), que el horizonte giratorio no se come como al `mvRoll`
   // + el GIRO LIBRE de [Q]/[E] (`freeRoll`, core/horizon.js): tambien solo del dibujo — el mundo queda quieto
   // (el TONEL EN VERTICAL gira solo con `mvGiro`: el giro sobre el eje ya lo trae la columna de la hoja 6)
-  const rotAp = imgRT ? 0 : imgTV ? (run.mvGiro || 0) + (vertMv < 0 && run.mvTonelV == null ? Math.PI : 0) : spinTot + (run.senalT > 0 ? run.senalRot : 0) + (run.mvGiro || 0) + gl.rot;
+  const rotAp = imgRT ? (h8Der && imgRT === hoja8D ? run.mvGiro || 0 : 0) : imgTV ? (run.mvGiro || 0) + (vertMv < 0 && run.mvTonelV == null ? Math.PI : 0) : spinTot + (run.senalT > 0 ? run.senalRot : 0) + (run.mvGiro || 0) + gl.rot;
   ctx.rotate(rotAp);
   // EL FUNDIDO ENTRE VISTAS (poseFluida.js `fundido`): el cuadro de recien, encima del nuevo, apagandose. Lo llama cada
   // rama despues de dibujar el suyo, con la vista (`key`) que dibujo; `grande` = otra hoja
@@ -1344,7 +1351,7 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
     // la fina (la hoja 8 nueva trae sus nueve)
     const nRT = Math.max(1, Math.round(imgRT.naturalWidth / FWr) || 24);
     const colRT = ((Math.round(giroRT / (Math.PI * 2 / nRT)) % nRT) + nRT) % nRT;
-    const filaRT = h8Emp ? (steepV > 0 ? 9 : 10) : Math.min(8, rowPose);
+    const filaRT = h8Der ? 11 : h8Emp ? (steepV > 0 ? 9 : 10) : Math.min(8, rowPose);
     const sxR = colRT * FWr, syR = rtPasillo && h8Filas > 1 ? Math.min(h8Filas - 1, filaRT) * FHr : 0;
     // (30/11) SIN GIRO EN PANTALLA: rotar un cuadro de pixel art (sin suavizado) lo deforma y lo pixela — se probo con
     // la pose fluida (`restoGiro`, el resto hasta el angulo real) y bajaba la calidad del tonel. Cuadros de la hoja, tal cual.
@@ -1352,7 +1359,7 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
     // (1/12, el autor: "en ISLAS se nota un MONTON el bajon de calidad del avion estatico y este rotando"): grande en
     // pantalla, la hoja 8 tambien funde encima su version de cerca (sheet8_hd.png), como la fina quieta
     if (rtPasillo) encimaHd(imgRT, sxR, syR, FWr, FHr, -spW / 2, -spH / 2, spW, spH, mezclaHd(spW, PX));
-    funde(rtPasillo ? 'h8' : 'h7', imgRT, sxR, syR, FWr, FHr, -spW / 2, -spH / 2, spW, spH, 0);
+    funde(rtPasillo ? 'h8' : 'h7', imgRT, sxR, syR, FWr, FHr, -spW / 2, -spH / 2, spW, spH, rotAp);
     drawBorde(ctx, imgRT, sxR, syR, FWr, FHr, -spW / 2, -spH / 2, spW, spH);
     dibujarCarga(pl, rtPasillo ? 7 : 6, sxR, syR, FWr, FHr, spW, spH);
   } else if (useSheet) {

@@ -125,7 +125,9 @@ if VISTA == 'tonelp':
     # (1/12, el autor: "si vas bien arriba, presionas para abajo hasta la ultima posicion y rolas, el rol de ese estado es
     # una mierda"): + los dos cabeceos de la hoja 2, la EMPINADA (±32°: la picada sostenida y las trepadas fuertes), asi
     # el giro libre tambien ahi usa cuadros horneados en vez de rotar en pantalla el de la hoja 2. Filas 9 (+32) y 10 (-32)
-    PITCHES = [14, 10.5, 7, 3.5, 0, -3.5, -7, -10.5, -14, 32, -32]
+    # (8/12, el autor: "cuando hago la pirueta derrape el rol con el stick derecho es raro"): + la fila 11, 25°, la pose del
+    # DERRAPE (la ultima fila de la hoja 4): rolando en pleno derrape se dibuja de aca en vez de rotar en pantalla la de la cobra
+    PITCHES = [14, 10.5, 7, 3.5, 0, -3.5, -7, -10.5, -14, 32, -32, 25]
     ANGLES = [-t for t in range(0, 360, 10)]
 if VISTA == 'tonelv':
     PITCHES = [90]
@@ -465,6 +467,7 @@ def mat_profundidad():
     out = N.new('ShaderNodeOutputMaterial'); Lk.new(em.outputs['Emission'], out.inputs['Surface'])
     return m
 
+SOLO_FILAS = {int(x) for x in os.environ['SOLO_FILAS'].split(',')} if os.environ.get('SOLO_FILAS') else None
 def hornear(raiz):
     sc = bpy.context.scene
     os.makedirs(OUT, exist_ok=True)
@@ -489,6 +492,9 @@ def hornear(raiz):
                 rot[-1].append([al_cuadro(mw @ Vector((x, y, z))) + al_cuadro(mw @ Vector((x + rr, y, z)))
                                 + al_cuadro(mw @ (Vector((x, y + rr, z)) if len(e) > 6 and e[6] == 'z' else Vector((x, y, z + rr))))
                                 for e in rots for x, y, z, rr in [e[:4]]])
+            # `SOLO_FILAS=11` (8/12): renderiza solo esas filas — las demas ya estan en OUT de la horneada anterior; las anclas
+            # (tips) se calculan igual para todas, asi el json sale entero
+            if SOLO_FILAS and row not in SOLO_FILAS: continue
             sc.render.filepath = os.path.join(OUT, 'f_%d_%d.png' % (row, col))
             bpy.ops.render.render(write_still=True)
             if mz:
