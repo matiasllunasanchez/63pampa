@@ -10,7 +10,7 @@ export const STRINGS = {
   es: {
     langName: 'ESPAÑOL',
     pageHeader: '■ <b>RASANTE</b> · Atlántico Sur, 1982 · Batalla por Malvinas',
-    pageFooter: 'Mano izquierda: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> vuelan (W subir · A D esquivar · S picada) &nbsp;·&nbsp; <kbd>Q</kbd>: el secundario elegido &nbsp;·&nbsp; <kbd>SHIFT</kbd> izq: gas &nbsp;·&nbsp; <kbd>ESPACIO</kbd>: cañón &nbsp;·&nbsp; <kbd>E</kbd>: concentración · <kbd>R</kbd>: chafitas · <kbd>F</kbd>: radar &nbsp;·&nbsp; <kbd>1</kbd><kbd>2</kbd>: tanques o bomba · <kbd>3</kbd>: la Chancha<br>Mano derecha: <kbd>←</kbd><kbd>→</kbd> rolar · <kbd>↑</kbd> mirar arriba · mantener <kbd>↓</kbd>: mira de la bomba &nbsp;·&nbsp; <kbd>SHIFT</kbd> der: poscombustión &nbsp;·&nbsp; <kbd>ENTER</kbd>: lanzar la bomba &nbsp;·&nbsp; numpad <kbd>8</kbd> cambiar secundario · <kbd>6</kbd> la Chancha · <kbd>2</kbd> cámara · <kbd>4</kbd> freno &nbsp;·&nbsp; mantener <kbd>←</kbd>+<kbd>→</kbd> (o <kbd>Q</kbd>+<kbd>E</kbd>): eyección<br><kbd>ESC</kbd>: pausa · <kbd>N</kbd>: música · Con la mano en el <kbd>MOUSE</kbd> (se prende solo al moverlo; las flechas vuelven al teclado): mover = la mira · clic izq cañón · mantener clic der: mira de bomba · ruedita cambia el secundario y su clic lo suelta · <kbd>Q</kbd><kbd>E</kbd> rolar · <kbd>X</kbd> concentración · <kbd>C</kbd> poscombustión<br>Joystick (PlayStation o Xbox): stick izq vuela · stick der rola y mira (abajo: preparar la bomba, R3 la tira) · ✕/A disparar cañón · L1/LB concentración · □/X el secundario elegido · △/Y arma terciaria (el radar, si tiene) · R2/RT poscombustión · L2/LT gas (con el stick der arriba: el freno) · SELECT cámara · L3 cortar rasante · cruceta ◄ dos veces: eyección (en las islas) · cruceta ◄ en POR LA PATRIA y CICLO: los que tienen fallas van a reparar · START pausa<br>Táctil: arrastrá a la izquierda para volar · derecha arriba: fuego · derecha abajo: poscombustión<br>La poscombustión quema combustible.',
+    pageFooter: 'Mano izquierda: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> vuelan (W subir · A D esquivar · S picada) &nbsp;·&nbsp; <kbd>Q</kbd>: el secundario elegido &nbsp;·&nbsp; <kbd>SHIFT</kbd> izq: potencia &nbsp;·&nbsp; <kbd>ESPACIO</kbd>: cañón &nbsp;·&nbsp; <kbd>E</kbd>: concentración · <kbd>R</kbd>: chafitas · <kbd>F</kbd>: radar &nbsp;·&nbsp; <kbd>1</kbd><kbd>2</kbd>: tanques o bomba · <kbd>3</kbd>: la Chancha<br>Mano derecha: <kbd>←</kbd><kbd>→</kbd> rolar · <kbd>↑</kbd> mirar arriba · mantener <kbd>↓</kbd>: mira de la bomba &nbsp;·&nbsp; <kbd>SHIFT</kbd> der: poscombustión &nbsp;·&nbsp; <kbd>ENTER</kbd>: lanzar la bomba &nbsp;·&nbsp; numpad <kbd>8</kbd> cambiar secundario · <kbd>6</kbd> la Chancha · <kbd>2</kbd> cámara · <kbd>4</kbd> freno &nbsp;·&nbsp; mantener <kbd>←</kbd>+<kbd>→</kbd> (o <kbd>Q</kbd>+<kbd>E</kbd>): eyección<br><kbd>ESC</kbd>: pausa · <kbd>N</kbd>: música · Con la mano en el <kbd>MOUSE</kbd> (se prende solo al moverlo; las flechas vuelven al teclado): mover = la mira · clic izq cañón · mantener clic der: mira de bomba · ruedita cambia el secundario y su clic lo suelta · <kbd>Q</kbd><kbd>E</kbd> rolar · <kbd>X</kbd> concentración · <kbd>C</kbd> poscombustión<br>Joystick (PlayStation o Xbox): stick izq vuela · stick der rola y mira (abajo: preparar la bomba, R3 la tira) · ✕/A disparar cañón · L1/LB concentración · □/X el secundario elegido · △/Y arma terciaria (el radar, si tiene) · R2/RT poscombustión · L2/LT potencia (con el stick der arriba: el freno) · SELECT cámara · L3 cortar rasante · cruceta ◄ dos veces: eyección (en las islas) · cruceta ◄ en POR LA PATRIA y CICLO: los que tienen fallas van a reparar · START pausa<br>Táctil: arrastrá a la izquierda para volar · derecha arriba: fuego · derecha abajo: poscombustión<br>La poscombustión quema combustible.',
     aria: 'Juego Rasante: WASD para volar, flechas para rolar y mirar, X dispara, Shift poscombustión',
     death_land: 'Chocaste el terreno', death_sea: 'Impactaste el mar',
     death_pared: 'Te comiste la ladera',
@@ -347,7 +347,7 @@ export const STRINGS = {
     sis_r_lanz: '¡{n} fuera! ¡Ya no tira!', sis_r_dir: '¡Le cegaste el {n}! ¡Tiran a ciegas!',
     sis_r_909: '¡El {n} está apagado! ¡Se puede subir!', sis_r_45: '¡La torre del {n} está callada!',
     sis_r_aa: '¡Callaste un {n}!',
-    thr: 'GAS', thr_dead: 'SIN GAS',
+    thr: 'POTENCIA', thr_dead: 'SIN POTENCIA',
     hud_vida: 'SALUD',
     hud_squad: 'ESCUADRÓN',
     obj_m: ' m',
@@ -421,7 +421,7 @@ export const STRINGS = {
     optDirector: 'DIFICULTAD ADAPTATIVA',
     optVibra: 'VIBRACIÓN', optVibra_si: 'SÍ', optVibra_suave: 'SUAVE', optVibra_no: 'NO',
     mejdVibra: 'El joystick vibra al tocar el agua, al recibir balas o daño, al soltar cada carga y con el cañón', mejkVibra: 'SOLO CON JOYSTICK',
-    optGas: 'GAS MODO', optGas_gas: 'NORMAL', optGas_fija: 'ESTABLE', optGas_planeo: 'SUAVE · CARGA', optGas_planeo_m: 'SUAVE · MANTENER',
+    optGas: 'MODO POTENCIA', optGas_gas: 'NORMAL', optGas_fija: 'ESTABLE', optGas_planeo: 'SUAVE · CARGA', optGas_planeo_m: 'SUAVE · MANTENER',
     optInvY: 'EJE Y', optInvYNo: 'ARRIBA SUBE', optInvYYes: 'INVERTIDO',
     optInvX: 'EJE X', optInvXNo: 'NORMAL', optInvXYes: 'INVERTIDO',
     optZonaM: 'ZONA MUERTA DEL STICK', optZonaM_chica: 'CHICA', optZonaM_media: 'MEDIA', optZonaM_grande: 'GRANDE',
@@ -512,7 +512,7 @@ export const STRINGS = {
     ctrlFly: 'ESQUIVAR',        ctrlFlyK: 'A   ·   D',          ctrlFlyP: 'stick izq ← →',
     ctrlGas: 'SUBIR ↑',     ctrlGasK: 'W',                  ctrlGasP: 'stick izq arriba',
     ctrlDive: 'PICADA',         ctrlDiveK: 'S',                 ctrlDiveP: 'stick izq abajo',
-    ctrlMant: 'GAS', ctrlMantK: 'SHIFT izq',                 ctrlMantP: 'mantener LT',
+    ctrlMant: 'POTENCIA', ctrlMantK: 'SHIFT izq',                 ctrlMantP: 'mantener LT',
     ctrlGun: 'DISPARAR CAÑÓN',  ctrlGunK: 'ESPACIO',    ctrlGunP: '✕',
     // BOMBA y no MISIL (12/9): lo que el avion lleva colgado y lo que suelta es una bomba —el
     // estante del tablero la dibuja—. MISIL quedo para lo que te tiran a vos.
@@ -575,7 +575,7 @@ export const STRINGS = {
     tutC_radarSube: 'SUBÍ POR ENCIMA DEL NIVEL DEL RADAR', tutC_radarBaja: 'VOLVÉ POR DEBAJO DEL NIVEL DEL RADAR',
     avisoTutTitulo: 'TODAVÍA NO TERMINASTE EL TUTORIAL', avisoTutTexto: 'Sin las primeras tres etapas vas a volar sin saber lo básico.', avisoTutFaltan: 'TE FALTAN LAS ETAPAS {n}', avisoTutIr: 'IR AL TUTORIAL', avisoTutIgual: 'JUGAR IGUAL',
     avisoReiTitulo: 'HAY QUE REINICIAR', avisoReiTexto: 'Este cambio de pantalla se aplica al volver a abrir el juego.', avisoReiAhora: 'REINICIAR AHORA', avisoReiDespues: 'DESPUÉS',
-    tutC_secTanque: 'ELEGÍ LOS TANQUES', tutC_secBomba: 'VOLVÉ A LA BOMBA', tutC_momentum: 'ACTIVÁ LA CONCENTRACIÓN', tutC_esquivaMom: 'ESQUIVÁ {n} GLOBOS CON EL TIEMPO LENTO', tutC_recarga: 'ESPERÁ QUE LA BARRA SE LLENE SOLA', tutC_perfecto: 'VOLÁ RASANTE PERFECTO POR 4 SEGUNDOS', tutC_esquiva: 'ESQUIVÁ {n} GLOBOS', tutC_sosten: 'CARGÁ EL SOSTÉN', tutC_sal: 'SUBÍ POR ENCIMA DE LOS 200 METROS', tutC_hielo: 'SOBREPASÁ LAS NUBES HASTA QUE EL TERMÓMETRO BAJE A -1°', tutC_virar: 'VIRÁ A LOS DOS LADOS', tutC_relieve: 'VOLÁ RASANTE A 5 METROS DEL SUELO O MENOS POR {n} SEGUNDOS', tutC_marca: 'MARCÁ UN PUNTO EN EL MAPA', tutC_marcaBase: 'MARCÁ LA BASE COSTERA EN EL MAPA', tutC_baseIslas: 'ROMPÉ LA BASE COSTERA', tutC_deshiela: '¡LISTO! AHORA BAJÁ AL RAS DEL MAR PARA DERRETIR EL HIELO', tutC_aciertos: 'APRETÁ CUANDO LA AGUJA PASA POR EL AZUL', tutC_activaRas: 'PARA ACTIVAR EL RASANTE, APRETÁ CUANDO LA AGUJA PASA POR EL AZUL', tutC_soltaRas: 'SOLTALO: PICÁ O MANTENÉ EL GAS', tutC_chancha: 'LLAMÁ A LA CHANCHA', tutC_chanchaEspera: 'ESPERÁ QUE LLEGUE LA CHANCHA', tutC_chanchaCarga: 'UBICATE EN POSICIÓN DE CARGA Y QUEDATE QUIETO HASTA LLENAR EL TANQUE',
+    tutC_secTanque: 'ELEGÍ LOS TANQUES', tutC_secBomba: 'VOLVÉ A LA BOMBA', tutC_momentum: 'ACTIVÁ LA CONCENTRACIÓN', tutC_esquivaMom: 'ESQUIVÁ {n} GLOBOS CON EL TIEMPO LENTO', tutC_recarga: 'ESPERÁ QUE LA BARRA SE LLENE SOLA', tutC_perfecto: 'VOLÁ RASANTE PERFECTO POR 4 SEGUNDOS', tutC_esquiva: 'ESQUIVÁ {n} GLOBOS', tutC_sosten: 'CARGÁ EL SOSTÉN', tutC_sal: 'SUBÍ POR ENCIMA DE LOS 200 METROS', tutC_hielo: 'SOBREPASÁ LAS NUBES HASTA QUE EL TERMÓMETRO BAJE A -1°', tutC_virar: 'VIRÁ A LOS DOS LADOS', tutC_relieve: 'VOLÁ RASANTE A 5 METROS DEL SUELO O MENOS POR {n} SEGUNDOS', tutC_marca: 'MARCÁ UN PUNTO EN EL MAPA', tutC_marcaBase: 'MARCÁ LA BASE COSTERA EN EL MAPA', tutC_baseIslas: 'ROMPÉ LA BASE COSTERA', tutC_deshiela: '¡LISTO! AHORA BAJÁ AL RAS DEL MAR PARA DERRETIR EL HIELO', tutC_aciertos: 'APRETÁ CUANDO LA AGUJA PASA POR EL AZUL', tutC_activaRas: 'PARA ACTIVAR EL RASANTE, APRETÁ CUANDO LA AGUJA PASA POR EL AZUL', tutC_soltaRas: 'SOLTALO: PICÁ O MANTENÉ LA POTENCIA', tutC_chancha: 'LLAMÁ A LA CHANCHA', tutC_chanchaEspera: 'ESPERÁ QUE LLEGUE LA CHANCHA', tutC_chanchaCarga: 'UBICATE EN POSICIÓN DE CARGA Y QUEDATE QUIETO HASTA LLENAR EL TANQUE',
     tutC_chafitas: 'LARGÁ LAS CHAFITAS', tutC_misFrente: 'ESQUIVÁ {n} SIDEWINDER DE FRENTE', tutC_misCola: 'EVADÍ AL SIDEWINDER PERSECUTOR', tut_rompe: '¡AHORA! ¡PIRUETA!',
     tutC_tonel: 'TONEL: 2 TOQUES BIEN RÁPIDOS PARA EL MISMO LADO', tutC_suelta: 'SOLTÁ LA BOMBA SOBRE EL BUQUE', tutC_sueltaBase: 'SOLTÁ LA BOMBA SOBRE LA BASE COSTERA', tutC_hunde: 'PEGALE AL BUQUE', tutC_escapa: 'ESCAPÁ DE LA ZONA PEGADO AL AGUA',
     demoRasPerf: 'bajo, abajo de la raya naranja del altímetro: 4 segundos y entra el RASANTE', demoBomba1: 'AJUSTÁ ALTURA Y APUNTÁ', demoBomba1p: 'Mantené la altura exacta mientras te acercás hasta que veas el momento justo. Con el stick derecho hacia abajo ves la caída de la bomba.', demoBomba1k: 'Mantené la altura exacta mientras te acercás hasta que veas el momento justo. Con ↓ ves la caída de la bomba.', demoBomba2: 'MOMENTO JUSTO', demoBomba2n: 'Cuando estés en el momento justo, aparecerá una MIRA sobre el buque. Es justo ahí donde hay que lanzar.', demoBombaClic: 'CLIC (R3)', bl_baja: 'BAJÁ', bl_subi: 'SUBÍ', bl_excelente: 'EN LA MIRA', bl_der: 'DERECHA', bl_izq: 'IZQUIERDA', demoBomba3: 'LANZAR BOMBA', demoBomba3p: 'Apenas viste la mira del momento justo presioná R3 para lanzar la bomba.', demoBomba3k: 'Apenas viste la mira del momento justo presioná ENTER para lanzar la bomba.', demoRas1: 'RASANTE PERFECTO', demoRas1n: 'Mantené altura bajo los {m}\nmetros durante {n} segundos\nhasta llenar la barra.', demoRas2: 'ACERTÁ LA ZONA', demoRas2n: 'Presioná cuando pase\npor la zona azul.', demoRas3: 'JUNTÁ CARGAS', demoRas3n: 'Un acierto = una carga.\nSi completás las cargas,\nsos invencible.', demoRas3ok: '¡RASANTE!\nindestructible un rato', demoRasAzul: 'el azul', demoRasAguja: 'la aguja', demoRasReloj: 'lo que te queda', demoRasAhora: '¡AHORA!', demoRasEspera: 'esperá el azul…',
@@ -585,12 +585,12 @@ export const STRINGS = {
     tutC_rompe: 'ROMPÉ {n} GLOBOS A LOS TIROS', tutC_calienta: 'TIRÁ HASTA QUE SE TRABE Y DEJALO ENFRIAR',
     tutC_moviles: 'ROMPÉ O ESQUIVÁ {n} GLOBOS QUE SE MUEVEN', tutC_despeja: 'ROMPÉ O ESQUIVÁ {n} GLOBOS', tutC_harrier: 'DERRIBÁ {n} HARRIERS',
     foco_temp: 'TEMPERATURA', foco_momentum: 'CONCENTRACIÓN',
-    foco_vel: 'VELOCIDAD', foco_horizonte: 'HORIZONTE', foco_alt: 'ALTURA', foco_gas: 'GAS', foco_salud: 'SALUD',
+    foco_vel: 'VELOCIDAD', foco_horizonte: 'HORIZONTE', foco_alt: 'ALTURA', foco_gas: 'POTENCIA', foco_salud: 'SALUD',
     foco_nafta: 'NAFTA', foco_canon: 'CAÑÓN', foco_rack: 'ARMAS', foco_chancha: 'CHANCHA', foco_mach: 'MACH', foco_brujula: 'BRÚJULA', foco_radar: 'ZONA DE RADAR', foco_semaforo: 'RECORRIDO DE BOMBA', foco_ruta: 'RUTA', foco_seguir: 'SEGUIR',
     pauseMusica: 'MÚSICA', pausePista: 'TEMA',
     tutFinEtapa: '¡ETAPA COMPLETA!', tutFinTodo: '¡TUTORIAL COMPLETO!', tutConsejos: 'CONSEJOS', tutProxima: 'PRÓXIMA ETAPA: {n} · {name}',
     tutSinGolpes: 'Sin un solo golpe. El Turco no tiene nada que arreglar.', tutGolpes: 'Golpes en la chapa: {n}',
-    tutC_despega: 'GAS A FONDO Y ARRIBA PARA DESPEGAR', tkSinPista: 'SIN PISTA - A LA CABECERA', tkDespegando: 'DESPEGANDO',
+    tutC_despega: 'POTENCIA MÁXIMA Y ARRIBA PARA DESPEGAR', tkSinPista: 'SIN PISTA - A LA CABECERA', tkDespegando: 'DESPEGANDO',
     tutC_subi: 'SUBÍ HASTA UNOS {n} METROS', tutC_baja: 'ANDÁ POR DEBAJO DE LOS {n} METROS', tutC_rasante: 'VOLÁ A 5 METROS O MENOS DEL AGUA POR {n} SEGUNDOS', tutSegs: 'SEGS', tutC_libre: 'PRÁCTICA LIBRE · PARA TERMINAR: PAUSA → TERMINAR ETAPA', pauseTerminar: 'TERMINAR ETAPA', dlgContinuar: 'PRESIONÁ CUALQUIER TECLA PARA CONTINUAR', tutReencare: 'OTRA PASADA', tutReencareSub: 'TOMÁ DISTANCIA · CON LA CONCENTRACIÓN TENÉS MÁS TIEMPO PARA APUNTAR',
     tutC_esquivar: 'DESLIZATE A CADA LADO, SOSTENIDO', tutC_rolar: 'SOSTENÉ EL ROLIDO A CADA LADO', tutC_pasa: 'PASÁ {n} OLAS', tutC_pasaMar: 'ESQUIVÁ {n} OLAS O PÁJAROS', tutC_volveRas: 'VOLVÉ A VUELO RASANTE: 5 METROS O MENOS', tutC_mantene: 'MANTENÉ LA ALTURA', tutC_aleja: 'ESCAPÁ AL RAS DEL AGUA, LEJOS DEL RADAR',
     tutC_turbo: 'PRENDÉ LA POSCOMBUSTIÓN', tutBien: 'BIEN', tutEtapaOk: 'ETAPA COMPLETA',
@@ -653,7 +653,7 @@ export const STRINGS = {
     mom_title: 'M O M E N T U M', mom_hint: 'MANTENÉ LA MIRA EN LA ZONA Y DISPARÁ [X]',
     mom_pass: 'PASADA {n}/{m}', mom_clear: 'PASADA COMPLETA!', mom_next: 'PRÓXIMA PASADA >>',
     // ARENA: el asalto volado en 3D (climax con three.js; sin 3D rige el momentum clasico)
-    arena_hint: 'GAS [W] · PICADA [S] · VIRÁ [A]/[D] · FRENO [G] · MEDIA VUELTA [W][S][S] · ENERGÍA [3] · [X] FUEGO · [Z] PINTA Y SOLTÁ',
+    arena_hint: 'POTENCIA [W] · PICADA [S] · VIRÁ [A]/[D] · FRENO [G] · MEDIA VUELTA [W][S][S] · ENERGÍA [3] · [X] FUEGO · [Z] PINTA Y SOLTÁ',
     arena_uturn: 'MEDIA VUELTA', arena_sweet: 'GIRO CORTO', arena_reload: 'PASADA LIMPIA  ·  +1 BOMBA',
     // reparto de energia (S1): los nombres son cortos porque comparten renglon con el tablero
     arena_pip_eq: 'EQUILIBRADO', arena_pip_mot: 'MOTOR', arena_pip_arm: 'ARMAS',
@@ -786,7 +786,7 @@ export const STRINGS = {
     // El cartel de controles es el del arena MENOS lo que la pasada no tiene (media vuelta y
     // reparto de energia son sistemas del arena) y MAS lo suyo: la suelta.
     pasada_title: 'P A S A D A',
-    pasada_hint: 'GAS [W] · PICADA [S] · VIRÁ [A]/[D] · FRENO [G] · [Z] SUELTA',
+    pasada_hint: 'POTENCIA [W] · PICADA [S] · VIRÁ [A]/[D] · FRENO [G] · [Z] SUELTA',
     pasada_run: 'CORRIDA',
     // LA VENTANA DE SUELTA: las tres bandas y sus dos desenlaces con nombre propio. "NO DESPERTO"
     // es historico y le da titulo a la m6 del guion.

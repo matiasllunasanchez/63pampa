@@ -2642,10 +2642,10 @@ export const SCENES = {
   // EL ORDEN ES LA ESCENA: Condor arranca el tutorial, se le corta la radio en medio de una
   // explicacion, y Puma dice por que pasa y la termina. La interferencia esta ESCRITA en el texto.
   LEC_M1_GAS: {
-    id: 'LEC_M1_GAS', tipo: 'LECCION', titulo: 'CÓNDOR · GAS Y ALTURA',
+    id: 'LEC_M1_GAS', tipo: 'LECCION', titulo: 'CÓNDOR · POTENCIA Y ALTURA',
     lineas: [
       { id: 'LEC_M1_GAS_010', personaje: 'CÓNDOR', cara: 'condor_radio', hold: 0,
-        es: 'Cauquén, recuerde: sin empuje, el avión cae. Vigile el gas y la altitud.', en: 'Cauquén, remember: without thrust, the plane falls. Watch your throttle and altitude.' },
+        es: 'Cauquén, recuerde: sin empuje, el avión cae. Vigile la potencia y la altitud.', en: 'Cauquén, remember: without thrust, the plane falls. Watch your throttle and altitude.' },
     ],
   },
   LEC_M1_RUTA: {
@@ -2673,7 +2673,7 @@ export const SCENES = {
     id: 'LEC_M1_TABLERO', tipo: 'LECCION', titulo: 'PICHÓN · EL TABLERO',
     lineas: [
       { id: 'LEC_M1_TABLERO_010', personaje: 'PICHÓN', cara: 'pichon_cab_radio', hold: 0,
-        es: 'Como en el A-4, Tero: en el medio va lo que cambia rápido. Velocidad, horizonte, altura, gas. Lo demás se mira de reojo.', en: 'Like in the A-4, Tero: what changes fast goes in the middle. Speed, horizon, altitude, throttle. The rest you check out of the corner of your eye.' },
+        es: 'Como en el A-4, Tero: en el medio va lo que cambia rápido. Velocidad, horizonte, altura, potencia. Lo demás se mira de reojo.', en: 'Like in the A-4, Tero: what changes fast goes in the middle. Speed, horizon, altitude, throttle. The rest you check out of the corner of your eye.' },
     ],
   },
   LEC_M1_TURBO: {

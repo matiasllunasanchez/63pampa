@@ -387,7 +387,7 @@ const LISTA = [
   escena('TUT1_MANDO',
     T(PICHON, 'pichon_radio_explicando', 'Mirá los mandos antes de salir. En la pausa están todos.')),
   escena('TUT1_DESPEGUE',
-    T(TURCO, 'turco_radio_escucha', 'Pa despegar, gas a fondo y arriba, hasta que agarre velocidá.'),
+    T(TURCO, 'turco_radio_escucha', 'Pa despegar, potencia a fondo y arriba, hasta que agarre velocidá.'),
     B(PICHON, 'pichon_radio_explicando', 'A 250 km/h levanta solo.')),
   escena('TUT1_DESPEGUE_OK', T(PICHON, 'pichon_radio_entusiasmado', 'Despegaste. Como dice el manual.')),
   escena('TUT1_GAS',
@@ -401,8 +401,8 @@ const LISTA = [
   // (23/11: el GAS MODO SUAVE — solo si se juega con ese modo, `vert`; el dialogo NO nombra el modo, explica como
   // vuela: el autor, "no hablemos de SUAVE… expliquemos tal cual")
   escena('TUT1_SOSTEN',
-    T(PICHON, 'pichon_radio_explicando', 'Cada vez que llevás el gas a 100, el avión toma potencia vertical y se mantiene en su altura lo que dure la barra de gas.'),
-    T(PICHON, 'pichon_radio_explicando', 'Cuando la barra de gas llega a cero, el avión sigue planeando pero comienza a descender.'),
+    T(PICHON, 'pichon_radio_explicando', 'Cada vez que llevás la potencia a 100, el avión toma potencia vertical y se mantiene en su altura lo que dure la barra de gas.'),
+    T(PICHON, 'pichon_radio_explicando', 'Cuando la barra de potencia llega a cero, el avión sigue planeando pero comienza a descender.'),
     // (6/12, el autor: "agregar cuando habla del gas, si se mantiene en 100 mucho tiempo recalienta y sube"; GAS_TOPE)
     T(PICHON, 'pichon_radio_explicando', 'Si lo dejás clavado en 100, el motor recalienta y el avión empieza a subir.')),
   escena('TUT1_SOSTEN_OK', T(TURCO, 'turco_radio_aprueba', 'Eso. Así se vuela sin andar subiendo y bajando.')),
