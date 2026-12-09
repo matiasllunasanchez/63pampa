@@ -16,6 +16,19 @@ anterior y se sube el número que corresponde:
 - **Y (menor):** contenido o funciones nuevas (modos, aviones, mecánicas, pantallas).
 - **Z (parche):** solo arreglos y ajustes, sin nada nuevo.
 
+## 0.21.0 — 09/12/2026
+
+- **Arreglos de 0.20.0:** el juego arrancaba en negro; en Mac, con el VSync apagado, la pantalla quedaba negra.
+- **Primera vez:** pantalla de IDIOMA y después el APODO, con teclado QWERTY de celular para el joystick.
+- **OPCIONES rehecha:** secciones GENERAL / VIDEO / SONIDO / MANDOS / VUELO, volúmenes en barra, descripción corta bajo la fila marcada y mouse. Las opciones de prueba quedan solo en DEV.
+- **Mando:** controles nuevos (RB mira, X/cuadrado suelta el secundario, LB concentración, eyección armada y confirmada con la cruceta, alarma) y selector circular del arma secundaria con el stick derecho. El REGULADOR maneja la potencia con R3 mantenido y el stick derecho.
+- **Textos:** GAS pasa a POTENCIA en todo el juego. El despegue dice DESPEGANDO, sin números, y el cartel ya no queda pegado.
+- **Despegue:** el joystick vibra y el motor suena en la carrera hasta despegar.
+- **Choques:** el avión ya no revienta como un globo; en el agua levanta columna y los restos se hunden.
+- **Chancha:** mientras carga, el avión se centra solo en el cuadro si no tocás nada.
+- **Relevo:** la causa del derribo va en una caja como los demás carteles. Apellidos de la escuadrilla, todos argentinos.
+- **Además:** música en vuelo MIXTO / SOLO INSTRUMENTAL / SOLO VOCAL; el hielo en las alas no se va con el freno ni el rolido; las montañas del fondo ya no asoman delante de la ola; el rolido del derrape sale de cuadros horneados.
+
 ## 0.20.0 — 08/12/2026
 
 Respuesta a la revisión de Steam del BuildID 27192102:
