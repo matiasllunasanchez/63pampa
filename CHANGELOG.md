@@ -16,6 +16,20 @@ anterior y se sube el número que corresponde:
 - **Y (menor):** contenido o funciones nuevas (modos, aviones, mecánicas, pantallas).
 - **Z (parche):** solo arreglos y ajustes, sin nada nuevo.
 
+## 0.23.0 — 09/12/2026
+
+- **HOTAS:** soporte básico del Thrustmaster T.Flight Hotas X. La palanca es la potencia, el eje Y va invertido como en un avión, el hat corre la mira, y CONTROLES muestra su diagrama solo con el HOTAS conectado.
+- **Música:** placa en OPCIONES, arriba a la derecha, con el tema que suena y ◄ ► para cambiarlo.
+- **Despegue:** manual en todas las etapas del tutorial; si falta potencia, el avión se hamaca como si le costara levantar.
+- **Potencia:** el reloj se divide en tres tramos de color (rojo, amarillo, verde) para saber dónde dejar la aguja para despegar. El motor recalienta desde 90 %.
+- **Estante:** muestra solo el arma elegida, más grande y vertical.
+- **Mando:** con el REGULADOR, LB dispara y LT apunta la bomba.
+- **CICLO:** el escape trae menos globos y menos enemigos en el agua; la dificultad queda en los tiros, Harriers y Sidewinders.
+- **DESTREZA:** aros de distintos tamaños (grandes, enormes y chicos para disparar) y algunos que se mueven en vertical, horizontal, en círculo o en S.
+- **Piruetas del poder RASANTE:** la cobra, el mortal, el salto y los yo-yo se ven desde la cámara de tres cuartos. Con concentración ya no se pasan de altura ni rompen la pantalla.
+- **Rasante:** el foco abarca también el horizonte y el borde derecho.
+- **Además:** las explosiones que ocurren detrás del avión ya no se dibujan encima de él.
+
 ## 0.22.0 — 09/12/2026
 
 - **CICLO:** cada tramo arranca en ZONA TRANQUILA (recargá y respirá) y después pasa a ZONA DE RADAR. Errar la bomba abre el escape sin pantalla negra; el negro queda solo para el final de la partida. Al morir, la cámara vuelve hacia atrás con el siguiente piloto. Se gana una carta por cada buque superado.
