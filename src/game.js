@@ -8672,6 +8672,9 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
         run.spd += (gas > 0 ? 34 : gas < 0 ? -30 : -7) * dt;
         // EL TREN FRENA, y ese es su precio (§4): sacarlo temprano te deja corto de velocidad, y
         // sacarlo tarde te deja llegando picado. No es un adorno — es la tercera medida.
+      // (8/12, el autor: "el cartel de despegando no se va mas"): fuera de la carrera se apaga siempre — salir de la pista por
+      // cualquier puerta (sin pista, relevo, pausa al menu) lo dejaba sostenido para siempre
+      if (!(S.state === 'takeoff' && carrera)) cartelSostenido('desp321', false);
         if (landDown) run.spd -= LAND_GEAR_DRAG * dt;
         run.spd = Math.max(18, Math.min(170, run.spd));
         run.gear = landDown ? Math.min(1, run.gear + dt / GEAR_T) : Math.max(0, run.gear - dt / GEAR_T);

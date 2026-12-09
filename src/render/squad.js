@@ -16,7 +16,7 @@ import { PLANES, SHEET_FW, SHEET_FH, SHEET_NF } from '../data/planes.js';
 import { tobera, llama, PLANE_SCALE, drawGear, drawTren, drawShadow, navLuces } from './plane.js';
 import { drawBorde } from './borde.js';
 import { ANCLAS } from '../data/anclas.js';
-import { drawSquadPips, anchoSquad } from './hud.js';
+import { drawSquadPips, anchoSquad, cajaAviso } from './hud.js';
 import { formationSlots, detras, RELEVO_WRECK, RELEVO_DUR, puestoFormacion } from '../core/squad.js';
 import { pilotName, planeName, rosterActive, fallenPos } from '../systems/squad.js';
 import { skinOf } from '../data/skins.js';
@@ -329,10 +329,9 @@ export function drawRelevo(rv) {
   // …SALVO FUERA DE LA CAMPAÑA, MIENTRAS CAE (3/12, el autor jugando POR LA PATRIA: "NO SE ENTIENDE que te mata"): con
   // todo el mar lleno, el que cayo no siempre vio que lo bajo. Una linea chica, solo mientras cae el avion, y se va.
   if (rv.perdido && rv.cause && !rv.solo && !rv.spent && rv.t < RELEVO_WRECK) {
-    ctx.font = '7px monospace'; ctx.fillStyle = P.warn;
-    ctx.globalAlpha = Math.min(1, (RELEVO_WRECK - rv.t) * 3);
-    ctx.fillText(T('sq_teBajo', { c: T(rv.cause).toUpperCase() }), DW / 2, 21);
-    ctx.globalAlpha = 1;
+    // (8/12: en una caja como los carteles, no la linea roja suelta)
+    cajaAviso(T('sq_teBajo', { c: T(rv.cause) }), P.warn, DW / 2, 20, Math.min(1, (RELEVO_WRECK - rv.t) * 3));
+    ctx.textAlign = 'center';
   }
   if (rv.t > RELEVO_WRECK && !rv.solo) {
     ctx.font = '7px monospace'; ctx.fillStyle = P.accent;

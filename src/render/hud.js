@@ -5070,3 +5070,18 @@ function relojito(cx, cy, col) {
   ag(t * 3, 3); ag(t * 0.25, 2);
   ctx.restore();
 }
+
+/** UN AVISO SUELTO CON LA CARA DE LOS CARTELES (8/12, el autor: "el texto 'Te alcanzo un Sidewinder' esta sin fondo, todo rojo,
+ *  feo; tiene que estar acorde a la UI nueva"): la placa, el borde en su color y la letra de los avisos, sin tildes. Para lo
+ *  que se dibuja fuera de la pila de carteles (la causa del derribo en el relevo, render/squad.js). */
+export function cajaAviso(txt, col, cx, y, alfa = 1) {
+  const t = String(txt).toUpperCase().normalize('NFD').replace(/[\u0300-\u0302\u0304-\u036f]/g, '').normalize('NFC').replace(/[!¡~]/g, '').trim();
+  ctx.save();
+  ctx.globalAlpha = alfa;
+  ctx.font = avisoFont(8);
+  const w = Math.round(ctx.measureText(t).width + 16), h = 12, x = Math.round(cx - w / 2);
+  plate(x, y, w, h); bordePlaca(x, y, w, h, col);
+  ctx.globalAlpha = alfa * 0.14; ctx.fillStyle = col; ctx.fillRect(x + 1, y + 1, w - 2, h - 2); ctx.globalAlpha = alfa;
+  ctx.fillStyle = col; ctx.textAlign = 'center'; ctx.fillText(t, cx, y + 9);
+  ctx.restore();
+}

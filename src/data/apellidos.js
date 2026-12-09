@@ -5,7 +5,7 @@
 // SON APELLIDOS COMUNES DE LA ARGENTINA, no una lista de combatientes: la regla del juego es no poner nombres de
 // personas reales en pantalla (data/libro_vuelo.js), y un apellido sacado de un registro de Malvinas, al lado de una
 // cara y un avion, señala a alguien. Estos son los que se repiten en cualquier padron del pais — los de la
-// colimba del 82: de origen español, italiano, de las provincias, y algun aleman, sirio-libanes y vasco.
+// colimba del 82: de origen español, italiano, de las provincias y vasco (8/12, el autor: "hay apellidos como HABIB que no es argentino": afuera los alemanes, los sirio-libaneses y NAHUEL/CATRIEL).
 export const APELLIDOS = [
   'GONZÁLEZ', 'RODRÍGUEZ', 'FERNÁNDEZ', 'LÓPEZ', 'MARTÍNEZ', 'GARCÍA', 'PÉREZ', 'GÓMEZ', 'DÍAZ', 'SÁNCHEZ',
   'ROMERO', 'SOSA', 'ÁLVAREZ', 'TORRES', 'RUIZ', 'RAMÍREZ', 'FLORES', 'BENÍTEZ', 'ACOSTA', 'MEDINA',
@@ -15,7 +15,7 @@ export const APELLIDOS = [
   'VERA', 'VÁZQUEZ', 'VILLALBA', 'CARDOZO', 'NAVARRO', 'CORREA', 'FIGUEROA', 'CÁCERES', 'PAZ', 'MANSILLA',
   'ROSSI', 'RUSSO', 'FERRARI', 'BIANCHI', 'COLOMBO', 'ROMANO', 'GALLO', 'RICCI', 'MARINO', 'BRUNO',
   'CHÁVEZ', 'SORIA', 'ARIAS', 'MAIDANA', 'GAUNA', 'CORONEL', 'MIRANDA', 'TOLEDO', 'ESCOBAR', 'ALBORNOZ',
-  'ETCHEVERRY', 'IRIGOYEN', 'GOÑI', 'ECHEVERRÍA', 'SCHMIDT', 'MÜLLER', 'HABIB', 'SAADE', 'NAHUEL', 'CATRIEL',
+  'ETCHEVERRY', 'IRIGOYEN', 'GOÑI', 'ECHEVERRÍA', 'BUSTOS', 'LUCERO', 'OVIEDO', 'MOYANO', 'ARCE', 'PÁEZ',
 ];
 
 // EL APELLIDO DE UN PILOTO EN PANTALLA (23/11): los genericos (PATRIA 1, PILOTO) y —desde el 23/11, el autor: "el piloto
