@@ -35,7 +35,7 @@ function ruido(x, y, esc, s) {
 
 /** La costra de un cuadro: un lienzo de cw x ch celdas (o null si el cuadro no se pudo leer). `ux, uy` = hacia donde
  *  queda ARRIBA de la pantalla, en el espacio del sprite (la luz viene de ahi). */
-function hornear(img, sx, sy, fw, fh, pw, niv, ux, uy) {
+function hornear(img, sx, sy, fw, fh, pw, niv, ux, uy, otroEje) {
   const cw = Math.max(1, Math.floor(fw / pw)), ch = Math.max(1, Math.floor(fh / pw));
   if (!lee) { lee = document.createElement('canvas'); leeC = lee.getContext('2d', { willReadFrequently: true }); }
   if (lee.width !== cw || lee.height !== ch) { lee.width = cw; lee.height = ch; }
@@ -70,17 +70,21 @@ function hornear(img, sx, sy, fw, fh, pw, niv, ux, uy) {
     const x = i % cw - mx, y = ((i / cw) | 0) - my;
     sxx += x * x; syy += y * y; sxy += x * y;
   }
-  const th = 0.5 * Math.atan2(2 * sxy, sxx - syy);
+  const th0 = 0.5 * Math.atan2(2 * sxy, sxx - syy);
   const T = new Float32Array(N), Dn = new Float32Array(N);
   let ex = 0, ey = 0, nx = 0, ny = 0, S = 0, c0 = 1;
-  {
+  // (9/12, el autor: "cuando las alas estan congeladas y hago freno las alas dejan de estar congeladas") EL OTRO EJE: en
+  // la COBRA con la trompa a 75-100° el avion se ve de panza y el fuselaje es mas largo que la envergadura — el eje
+  // largo es el fuselaje y el cuadro quedaba sin hielo. Ahi (solo en la hoja de la cobra: `otroEje`) se prueba tambien
+  // el eje perpendicular, que es el ala. No en las demas hojas: en la del PODER, de costado, agarraba la deriva.
+  for (const th of otroEje ? [th0, th0 + Math.PI / 2] : [th0]) {
     const ax = Math.cos(th), ay = Math.sin(th);
     ex = ax < 0 ? -ax : ax; ey = ax < 0 ? -ay : ay;
     let pMin = 1e9, pMax = -1e9, iMin = 0, iMax = 0;
     for (let i = 0; i < N; i++) if (A[i] === 1) { const pr = (i % cw - mx) * ex + (((i / cw) | 0) - my) * ey; if (pr < pMin) { pMin = pr; iMin = i; } if (pr > pMax) { pMax = pr; iMax = i; } }
     // las PUNTAS de verdad (no su sombra sobre el eje, que con la cola alta queda lejos del ala), y la linea entre ellas
     const xL = iMin % cw, yL = (iMin / cw) | 0, xR = iMax % cw, yR = (iMax / cw) | 0;
-    S = Math.hypot(xR - xL, yR - yL); if (S < 6) return null;
+    S = Math.hypot(xR - xL, yR - yL); if (S < 6) { c0 = 1e9; continue; }
     ex = (xR - xL) / S; ey = (yR - yL) / S;
     // la normal hacia ARRIBA de la hoja: la camara mira desde atras y arriba, asi que el BORDE DE ATAQUE queda arriba
     nx = -ey; ny = ex; if (ny > 0) { nx = -nx; ny = -ny; }
@@ -92,6 +96,7 @@ function hornear(img, sx, sy, fw, fh, pw, niv, ux, uy) {
   // celdas de juego de yapa: el diedro de un ala finita la saca un poco de la linea entre las puntas)
     c0 = 1;
     for (let i = 0; i < N; i++) if (A[i] === 1 && (T[i] < 0.06 || T[i] > 0.94)) c0 = Math.max(c0, Math.abs(Dn[i]));
+    if (c0 <= S * 0.18) break;
   }
   // (si lo de las puntas no es finito, el eje largo no era el ala —un cuadro de costado, o la hoja del PODER RASANTE vista
   // de arriba, donde el A-4 es tan largo como ancho—: sin hielo antes que hielo en la cola. Probado el eje horizontal
@@ -183,7 +188,7 @@ function hornear(img, sx, sy, fw, fh, pw, niv, ux, uy) {
 
 /** Dibuja la costra encima del avion. Mismos argumentos de cuadro que el sprite (`img`, `sx, sy, fw, fh`) y de destino
  *  centrado (`dW x dH`), bajo la transformacion del avion. `nivel` = run.hielo (0..1). */
-export function costraHielo(ctx, img, sx, sy, fw, fh, dW, dH, nivel) {
+export function costraHielo(ctx, img, sx, sy, fw, fh, dW, dH, nivel, otroEje = false) {
   if (!(nivel > 0.04) || !img) return;
   const pw = Math.max(1, Math.round(fw / Math.max(1, dW)));
   const niv = Math.max(1, Math.min(NIV, Math.round(nivel * NIV)));
@@ -194,10 +199,10 @@ export function costraHielo(ctx, img, sx, sy, fw, fh, dW, dH, nivel) {
   const ux = Math.cos(ang * 2 * Math.PI / GIROS), uy = Math.sin(ang * 2 * Math.PI / GIROS);
   let porImg = costras.get(img);
   if (!porImg) { porImg = new Map(); costras.set(img, porImg); }
-  const k = sx + ',' + sy + ',' + fw + ',' + pw + ',' + niv + ',' + ((ang % GIROS) + GIROS) % GIROS;
+  const k = sx + ',' + sy + ',' + fw + ',' + pw + ',' + niv + ',' + ((ang % GIROS) + GIROS) % GIROS + (otroEje ? 'e' : '');
   let c = porImg.get(k);
   if (c === undefined) {
-    c = hornear(img, sx, sy, fw, fh, pw, niv, ux, uy);
+    c = hornear(img, sx, sy, fw, fh, pw, niv, ux, uy, otroEje);
     porImg.set(k, c);
     let n = 0; for (const mm of costras.values()) n += mm.size;
     if (n > COSTRAS_MAX) porImg.delete(porImg.keys().next().value);

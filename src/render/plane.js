@@ -1340,6 +1340,9 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
     ctx.drawImage(imgTV, sxT, syT, FWt, FHt, -dWt / 2, -dHt / 2, dWt, dHt);
     funde('tv', imgTV, sxT, syT, FWt, FHt, -dWt / 2, -dHt / 2, dWt, dHt);
     drawBorde(ctx, imgTV, sxT, syT, FWt, FHt, -dWt / 2, -dHt / 2, dWt, dHt);
+    // (9/12, el autor: "cuando las alas estan congeladas y hago freno o este efecto las alas dejan de estar congeladas"):
+    // el hielo va en TODAS las ramas de dibujo, no solo en la de la hoja base
+    if ((run.hielo || 0) > 0.04) costraHielo(ctx, imgTV, sxT, syT, FWt, FHt, dWt, dHt, run.hielo);
     dibujarCarga(pl, h6 ? 5 : 3, sxT, syT, FWt, FHt, dWt, dHt);
   } else if (imgRT) {
     // EL TONEL DEL PODER (ver imgRT): una fila de 24 columnas, 0 = nivelado desde la camara del poder, + = hacia [E].
@@ -1361,6 +1364,7 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
     if (rtPasillo) encimaHd(imgRT, sxR, syR, FWr, FHr, -spW / 2, -spH / 2, spW, spH, mezclaHd(spW, PX));
     funde(rtPasillo ? 'h8' : 'h7', imgRT, sxR, syR, FWr, FHr, -spW / 2, -spH / 2, spW, spH, rotAp);
     drawBorde(ctx, imgRT, sxR, syR, FWr, FHr, -spW / 2, -spH / 2, spW, spH);
+    if ((run.hielo || 0) > 0.04) costraHielo(ctx, imgRT, sxR, syR, FWr, FHr, spW, spH, run.hielo);   // (9/12: el rolido tambien)
     dibujarCarga(pl, rtPasillo ? 7 : 6, sxR, syR, FWr, FHr, spW, spH);
   } else if (useSheet) {
     ctx.imageSmoothingEnabled = false;   // pixel art nítido (el save/restore de afuera lo repone)
@@ -1463,7 +1467,7 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
       ctx.globalAlpha = a0;
     }
     drawBorde(ctx, img, sx4, sy4, FW4, FH4, -dW / 2, -dH / 2, dW, dH);   // a contraluz (render/borde.js)
-    if ((run.hielo || 0) > 0.04) costraHielo(ctx, img, sx4, sy4, FW4, FH4, dW, dH, run.hielo);
+    if ((run.hielo || 0) > 0.04) costraHielo(ctx, img, sx4, sy4, FW4, FH4, dW, dH, run.hielo, !!hoja4);
     // LA CARGA, encima del avion y en el MISMO recorte: cada capa esta horneada con la camara y la
     // pose de la hoja que se esta dibujando, y el avion ya le recorto de fabrica lo que el ala le
     // tapa (ver hornearCapas en tools/bake_planes.html). Por eso no hay ancla ni offset: si el
