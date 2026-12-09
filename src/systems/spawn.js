@@ -1091,6 +1091,12 @@ export function spawnSystem(dt, objectiveDist) {
         if (tipo !== 'fuel' && tipo !== 'ola' && solo.indexOf(tipo) < 0) { obstacles.length = n0; soldiers.length = s0; }
       }
     }
+    // RALEAR POR TIPO (9/12, `cfg.ralear` { tipo: fraccion que queda }: el CICLO, con cantidades reales — game.js): lo que
+    // sale de un tipo raleado se queda con esa probabilidad; si no, hueco
+    if (cfg.ralear && obstacles.length > n0) {
+      const kq = cfg.ralear[obstacles[n0].type];
+      if (kq != null && rnd() > kq) { obstacles.length = n0; soldiers.length = s0; }
+    }
     // MENOS AVES (`aves`, 0..1, 23/11): de las bandadas que nacen en el carril se queda esa fraccion; el resto, hueco
     const aves = val('aves', 1) * avesClima();
     if (aves < 1 && obstacles.length > n0 && obstacles[n0].type === 'birds' && rnd() > aves) { obstacles.length = n0; soldiers.length = s0; }

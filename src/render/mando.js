@@ -13,6 +13,7 @@ import { ctx, DW as W, DH as H } from './ctx.js';
 import { P } from '../data/palette.js';
 import { T, getLang } from '../core/i18n.js';
 import { PERF_ALT } from '../data/tuning.js';
+import { padInfo, hotasVivo } from '../core/input.js';
 // (8/12, revision de Steam: en ingles la barra decia ESPACIO) el rotulo de la tecla en el idioma activo
 const rotuloTecla = t => (t === 'ESPACIO' && getLang() === 'en' ? 'SPACE' : t);
 import * as glifos from './glifos.js';
@@ -39,6 +40,8 @@ const PAD = [
   { k: 'cara', t: 'A', c: '#4cc35a', x: 232, y: 89, ac: ['Gun', 'Rasante'] },   // (9/12, el autor: "marcar la A como disparar cañon / acertar rasante")
   { k: 'stick', t: 'R', x: 232, y: 103, dirs: 'udlr', ac: ['Roll', 'MiraB'], r3: true },
 ];
+// EL REGULADOR en el dibujo chico (9/12): LT la mira, LB el cañon
+const PAD_REG = { LT: ['MiraB'], LB: ['Gun'] };
 const CLARO = '#dfe4e6', SOMBRA = '#a9b2b6', LINEA = '#1c2226';
 
 // EL TECLADO: las teclas que importan, en su lugar aproximado de un teclado comun (columna, fila), y su accion
@@ -82,9 +85,63 @@ export function drawMando({ pad, t = 0, a = 1, completo = false }) {
   ctx.textAlign = 'center';
   if (!completo) { ctx.font = 'bold 8px monospace'; ctx.fillStyle = '#ffd23f'; ctx.fillText(T('mandoNota'), W / 2, 13); }
   ctx.font = 'bold 7px monospace'; ctx.fillStyle = P.accent;
-  ctx.fillText(T(pad ? 'mandoTituloPad' : 'mandoTituloKb'), W / 2, 24);
-  if (pad) dibujarPad(t); else if (completo) dibujarTecladoCompleto(); else dibujarTeclado(t);
+  ctx.fillText(T(pad ? (padInfo.hotas ? 'mandoTituloHotas' : 'mandoTituloPad') : 'mandoTituloKb'), W / 2, 24);
+  if (pad && padInfo.hotas) dibujarHotas(t); else if (pad) dibujarPad(t); else if (completo) dibujarTecladoCompleto(); else dibujarTeclado(t);
   ctx.restore();
+}
+
+// EL HOTAS (9/12, el autor: "me gustaria indicar cual es cual"; "no quiero que me muestre el control HOTAS si no lo tengo
+// conectado"): con el T.Flight Hotas X enchufado (core/input.js `padInfo.hotas`), la lamina del joystick pasa a ser esta: la
+// palanca a la IZQUIERDA (la mano izquierda) y el stick a la DERECHA, cada boton con lo que hace. Lo que se esta
+// apretando o moviendo AHORA se prende en amarillo: sirve para encontrar cada boton en el aparato.
+const HV = hotasVivo, HBt = i => !!HV.btn[i];
+const HOTAS_IZQ = [   // la palanca (mano izquierda): [nombre, accion(es), ¿se esta usando?]
+  ['hotasPalanca', ['Mant'], () => false, true],
+  ['△', ['Radar'], () => HBt(7)], ['○', ['Boost'], () => HBt(6)], ['✕', ['EyectaRas'], () => HBt(5)], ['□', ['Brake'], () => HBt(4)],
+  ['R2', ['Chapitas'], () => HBt(8)], ['L2', ['Secund'], () => HBt(9)], ['hotasRocker', ['Roll'], () => false],
+  ['SE', ['EyectaPrep'], () => HBt(10)], ['ST', ['Pause'], () => HBt(11)],
+];
+const HOTAS_DER = [   // el stick (mano derecha)
+  ['hotasStick', ['Direccion'], () => Math.hypot(HV.x, HV.y) > 0.35],
+  ['hotasGatillo', ['Gun'], () => HBt(0)], ['L1', ['Msl'], () => HBt(1)], ['L3', ['MiraB'], () => HBt(3)], ['R3', ['Tempo'], () => HBt(2)],
+  ['HAT', ['HatMira'], () => HV.hat >= 0],   // (9/12: el hat corre la mira)
+  ['hotasTwist', ['Roll'], () => Math.abs(HV.roll) > 0.35],
+];
+function dibujarHotas(t) {
+  // los dos aparatos, en gris claro
+  ctx.save();
+  ctx.fillStyle = CLARO; ctx.strokeStyle = LINEA; ctx.lineWidth = 0.8;
+  // la palanca: la base y la manija, corrida segun el gas real
+  redondo(118, 118, 34, 26, 4); ctx.fill(); ctx.stroke();
+  const gy = 112 - HV.gas * 34;
+  ctx.fillStyle = SOMBRA; ctx.fillRect(132, gy + 10, 6, 112 - gy); ctx.strokeRect(132, gy + 10, 6, 112 - gy);
+  ctx.fillStyle = CLARO; redondo(124, gy - 10, 22, 22, 5); ctx.fill(); ctx.stroke();
+  // el stick: la base redonda, la caña y la empuñadura, inclinada segun el stick
+  ctx.beginPath(); ctx.ellipse(196, 140, 24, 7, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  const sx = 196 + HV.x * 6, sy = 70 + HV.y * 4;
+  ctx.lineWidth = 4; ctx.strokeStyle = SOMBRA; ctx.beginPath(); ctx.moveTo(196, 138); ctx.lineTo(sx, sy + 30); ctx.stroke();
+  ctx.lineWidth = 0.8; ctx.strokeStyle = LINEA; ctx.fillStyle = CLARO; redondo(sx - 10, sy, 20, 40, 6); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#26292c'; ctx.beginPath(); ctx.arc(sx, sy + 6, 2.6, 0, Math.PI * 2); ctx.fill();   // el hat
+  ctx.restore();
+  ctx.textBaseline = 'middle';
+  const fila = (lista, x, al) => lista.forEach(([n, acs, vivo, pct], k) => {
+    const y = 40 + k * 10.5, prendido = vivo();
+    const nom = n.startsWith('hotas') ? T(n) : n;
+    let txt = acs.map(ac => T('ctrl' + ac)).join(' / ');
+    if (pct) txt += '  ' + Math.round(HV.gas * 100) + ' %';
+    ctx.font = 'bold ' + FUENTE_P + 'px monospace';
+    const wN = ctx.measureText(nom).width + 4;
+    ctx.font = FUENTE_P + 'px monospace';
+    const wT = ctx.measureText(txt).width, x0 = al === 'right' ? x - wN - wT : x;
+    ctx.textAlign = 'left';
+    ctx.save(); ctx.fillStyle = prendido ? '#ffd23f' : '#dfe4e6'; redondo(x0 - 1.2, y - 2.4, wN - 2.8, 4.8, 1.4); ctx.fill(); ctx.restore();
+    ctx.font = 'bold ' + FUENTE_P + 'px monospace'; ctx.fillStyle = TINTA; ctx.fillText(nom, x0, y);
+    ctx.font = FUENTE_P + 'px monospace';
+    placa(txt, x0 + wN, y, 'left');
+    ctx.fillStyle = prendido ? '#ffd23f' : colorDe(acs[0]); ctx.fillText(txt, x0 + wN, y);
+  });
+  fila(HOTAS_IZQ, 110, 'right');
+  fila(HOTAS_DER, 226, 'left');
 }
 
 // EL TECLADO ENTERO (22/11, el autor: "en CONTROLES, una pestaña DISPOSICION con el joystick del tutorial; y muestra
@@ -268,7 +325,8 @@ const PUNTAS = [
 ];
 // EL MODO REGULADOR (7/12, core/input.js): LT es el auxiliar (con el stick der. vertical, el gas), RB mantener-y-soltar la
 // bomba (LT + RB cancela), R3 el freno; LB la concentracion como siempre
-const PUNTAS_REG = { LT: ['Gun'], LB: ['MiraSec'], RB: ['Tempo'], R: ['Roll', 'Pan'] };   // (9/12, el autor: "CONCENTRACION en RB y bomba en LB")   // (9/12: RB solo mira; X suelta el secundario)   // (8/12: el gas paso al R3; LB libre)   // (R3: el freno — mandoR3Freno)
+const PUNTAS_REG = { LT: ['MiraSec'], LB: ['Gun'],   // (9/12, el autor: "pasar los disparos a LB y la mira de bomba a LT")
+  RB: ['Tempo'], R: ['Roll', 'Pan'] };   // (9/12, el autor: "CONCENTRACION en RB y bomba en LB")   // (9/12: RB solo mira; X suelta el secundario)   // (8/12: el gas paso al R3; LB libre)   // (R3: el freno — mandoR3Freno)
 const acPunta = p => cfg.vert === 'reg' && PUNTAS_REG[p.n] || p.ac;
 const DY_REG = { LB: -2.2 };   // (el RB de dos renglones sube un poco para no tocar la Y)
 const FUENTE_P = 3.8, RENGLON = 4.4;
@@ -337,13 +395,14 @@ function dibujarPad(t) {
   cuerpoXbox(160, 82);
   for (const b of PAD) {
     const xt = botonGrande(b, t);
-    const lineas = b.ac.map(ac => T('ctrl' + ac));
+    const ac = cfg.vert === 'reg' && PAD_REG[b.t] && b.k !== 'cara' && b.k !== 'stick' ? PAD_REG[b.t] : b.ac;
+    const lineas = ac.map(ac => T('ctrl' + ac));
     if (b.r3) lineas.push(T('mandoR3'));
     if (b.l3) lineas.push(T('mandoL3'));
     ctx.textAlign = b.centro ? 'left' : 'left';
     lineas.forEach((txt, k) => {
       ctx.font = (k ? '' : 'bold ') + '4.5px monospace';
-      ctx.fillStyle = colorDe(b.ac[Math.min(k, b.ac.length - 1)]);
+      ctx.fillStyle = colorDe(ac[Math.min(k, ac.length - 1)]);
       ctx.fillText(txt, xt, b.y + (lineas.length > 1 ? (k - 0.5) * 5.2 - (lineas.length - 2) * 1.5 : 0));
     });
   }
@@ -541,7 +600,7 @@ export function drawDemoBomba({ t = 0, a = 1, y0 = 34, pad = false, padTxt = nul
   titulo(1, T('demoBomba1'));
   ctx.globalAlpha = alfa(1);
   const abajo = foco === 1 ? Math.min(1, tl / 0.4) * 3.5 : 0;
-  if (reg) { boton('LB', xs[0] + 4, yB); ctx.textAlign = 'left'; ctx.font = 'bold 6px monospace'; ctx.fillStyle = AMA; ctx.fillText(T('demoBombaMant'), xs[0] + 28, yB + 1); }
+  if (reg) { boton('LT', xs[0] + 4, yB); ctx.textAlign = 'left'; ctx.font = 'bold 6px monospace'; ctx.fillStyle = AMA; ctx.fillText(T('demoBombaMant'), xs[0] + 28, yB + 1); }
   else if (pad) { stick(xs[0] + 14, yB, abajo, false); ctx.textAlign = 'left'; ctx.font = 'bold 8px monospace'; ctx.fillStyle = AMA; ctx.fillText('▼', xs[0] + 28, yB + 1); }
   else tecla(xs[0] + 14, yB, '↓', foco === 1 && tl > 0.3);
   nota(1, pad && padTxt ? padTxt(T('demoBomba1p')) : T(pad ? 'demoBomba1p' : 'demoBomba1k'));
@@ -565,7 +624,7 @@ export function drawDemoBomba({ t = 0, a = 1, y0 = 34, pad = false, padTxt = nul
   titulo(3, T('demoBomba3'));
   ctx.globalAlpha = alfa(3);
   const clic = foco === 3 && tl > 0.5 && tl < 1.4;
-  if (reg) { boton('LB', xs[2] + 2, yB); ctx.globalAlpha *= 0.9; ctx.textAlign = 'center'; ctx.font = 'bold 6px monospace'; ctx.fillStyle = '#c9d3d7'; ctx.fillText('+', xs[2] + 27, yB + 1); boton('□', xs[2] + 31, yB); ctx.textAlign = 'left'; ctx.fillStyle = clic ? AMA : '#c9d3d7'; ctx.fillText(T('demoBombaClic'), xs[2] + 47, yB + 1); }
+  if (reg) { boton('LT', xs[2] + 2, yB); ctx.globalAlpha *= 0.9; ctx.textAlign = 'center'; ctx.font = 'bold 6px monospace'; ctx.fillStyle = '#c9d3d7'; ctx.fillText('+', xs[2] + 27, yB + 1); boton('□', xs[2] + 31, yB); ctx.textAlign = 'left'; ctx.fillStyle = clic ? AMA : '#c9d3d7'; ctx.fillText(T('demoBombaClic'), xs[2] + 47, yB + 1); }
   else if (pad) { stick(xs[2] + 14, yB, 3.5, clic); ctx.textAlign = 'left'; ctx.font = 'bold 6px monospace'; ctx.fillStyle = clic ? AMA : '#c9d3d7'; ctx.fillText(T('demoBombaClic'), xs[2] + 28, yB + 1); }
   else tecla(xs[2] + 20, yB, 'ENTER', clic, 30);
   nota(3, pad && padTxt ? padTxt(T('demoBomba3p')) : T(pad ? 'demoBomba3p' : 'demoBomba3k'));

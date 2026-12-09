@@ -2914,7 +2914,7 @@ export const MOTOR_SON = { BAJO_HASTA: 0.4, BAJO: 0.4, FONDO_DESDE: 0.9, FONDO: 
 export const motorSon = g => (g <= 0.005 ? 0 : g < MOTOR_SON.BAJO_HASTA ? MOTOR_SON.BAJO
   : g < MOTOR_SON.FONDO_DESDE ? 1 : 1 + (MOTOR_SON.FONDO - 1) * Math.min(1, (g - MOTOR_SON.FONDO_DESDE) / (1 - MOTOR_SON.FONDO_DESDE)));
 export const CAM_REG = { DOS_DESDE: 0.5, DOS_VEL: 1.8, BAJO_M: 10, BAJO_RAMPA: 4, MIRA_VY: 15, MIRA_K: 0.8, QUIETO_VY: 3, LIM_MAX: 0.6, LIM_S: 1.5, RESP: 3 };
-export const REGULADOR = { FRENO_GAS: 0.2, FRENO_BAJA_S: 0.6, BARRE_S: 1, VEL0: 0.3, FRENA: 1.5, PERDIDA: 0.45, ARRANCA: 0.7, RELEVO:   /* (ARRANCA 1 → 0,7, 9/12, el autor: "cuando despegamos automaticamente el gas esta al 100%, debe estar en un valor razonable") */ 0.45, GASTO0: 0.3, AUT_MIN: 0.45, AUT_LLENO: 0.85, AUT_MAX: 1.15,
+export const REGULADOR = { CALIENTA_DESDE: /* (9/12: desde 90 %, antes 99 %) */ 0.9, FRENO_GAS: 0.2, FRENO_BAJA_S: 0.6, BARRE_S: 1, VEL0: 0.3, FRENA: 1.5, PERDIDA: 0.45, ARRANCA: 0.7, RELEVO:   /* (ARRANCA 1 → 0,7, 9/12, el autor: "cuando despegamos automaticamente el gas esta al 100%, debe estar en un valor razonable") */ 0.45, GASTO0: 0.3, AUT_MIN: 0.45, AUT_LLENO: 0.85, AUT_MAX: 1.15,
   // EL RECALENTAMIENTO (7/12, el autor: "que no pueda estar siempre al 100%; se apaga el gas luego de estar bastante tiempo en
   // 100%"): CALIENTA_S segundos a fondo y el motor se corta (la palanca a 0, sin subir hasta enfriarse a REARMA); desde AVISO
   // el reloj tiembla, se pone al rojo y humea (la sobrecarga de render/hud.js). Por debajo de 100 se enfria en ENFRIA_S
@@ -2947,7 +2947,7 @@ export const VERT_LATERAL = { ACEL: 115, FRENO: 4.5 };
 // paso de la vertical (VERT_STICK: ~15 m/s subiendo, ~19,5 picando, ACEL1 70). La mira apenas mas rapida que el avion
 // para ir adelante, y no se le escapa mas de LEJOS
 export const MIRA_MANDA = { DZ: 0.08, VEL: 20, CURVA: 1.8, LEJOS: 10, SIGUE: 6.5, ACEL: 70, TOPE: 17 };
-export const STICK_FONDO = { DESDE: 0.85, VEL: 0.25, ACEL: 40, MIRA_X: 5, MIRA_Y: 2.5, RESP: 7 };
+export const STICK_FONDO = { DESDE: 0.85, VEL: 0.25, ACEL: 40, MIRA_X: 5, MIRA_Y: 2.5, RESP: 7, HAT_X: 6, HAT_Y: 4 /* (9/12) el hat del HOTAS: cuanto corre la mira */ };
 // (2/12, feedback de Mario: "velocidad de caida maxima mas rapida, pruebo 30%"): la PICADA A MANO tiene su tope, TOPE_BAJA =
 // TOPE × 1,3 (0,975: ~19,5 m/s a ras del mar contra 15). Subir sigue con TOPE
 export const VERT_STICK = { ACEL0: 10, ACEL1: 70, RAMPA: 0.5, TOPE: 0.75, TOPE_BAJA: 0.975, POSE_DEMORA: 0.08, POSE_RAMPA: 0.5 };

@@ -547,8 +547,9 @@ export function flightSystem(dt, deps) {
   // LA MIRA SE ADELANTA CON EL STICK AL FONDO (2/12, STICK_FONDO): va y vuelve suave; suelto, vuelve al centro.
   // La leen el dibujo de la mira (render/plane.js) y el cañon (abajo)
   { const kM = Math.min(1, dt * STICK_FONDO.RESP);
-    run.miraFX = (run.miraFX || 0) + ((inp.fondoX || 0) * STICK_FONDO.MIRA_X - (run.miraFX || 0)) * kM;
-    run.miraFY = (run.miraFY || 0) + ((inp.fondoY || 0) * STICK_FONDO.MIRA_Y - (run.miraFY || 0)) * kM; }
+    // (9/12, HOTAS: el hat del stick la corre un poco mientras se lo mantiene — core/input.js hatX/hatY)
+    run.miraFX = (run.miraFX || 0) + ((inp.fondoX || 0) * STICK_FONDO.MIRA_X + (inp.hatX || 0) * STICK_FONDO.HAT_X - (run.miraFX || 0)) * kM;
+    run.miraFY = (run.miraFY || 0) + ((inp.fondoY || 0) * STICK_FONDO.MIRA_Y + (inp.hatY || 0) * STICK_FONDO.HAT_Y - (run.miraFY || 0)) * kM; }
   // EL MANDO EN EL MOMENTUM (27/11; 30/11, el autor: "completo control de avion y velocidad como si volara normalmente"):
   // corre en segundos de VERDAD (`run.tempoRel` = 1/escala, game.js) — costado, altura y gas, como sin momentum
   const dtL = dt * (run.tempoRel || 1);
@@ -649,7 +650,7 @@ export function flightSystem(dt, deps) {
       else { run.throttle = Math.min(run.regFrenoG, run.throttle + dtL / R.BARRE_S); if (run.throttle >= run.regFrenoG - 1e-4) run.regFrenoG = null; }
     }
     // EL RECALENTAMIENTO (REGULADOR.CALIENTA_S): a fondo calienta, abajo enfria; al tope el motor se corta hasta REARMA
-    const fondo = run.throttle >= 0.99;
+    const fondo = run.throttle >= R.CALIENTA_DESDE;   // (9/12, el autor: "que recaliente desde 90 para arriba")
     run.regCalor = Math.max(0, Math.min(1, (run.regCalor || 0) + (fondo ? dtL / R.CALIENTA_S : -dtL / R.ENFRIA_S)));
     if (run.regCalor >= 1 && !run.regCorte) { run.regCorte = true; beep(140, 0.35, 'sawtooth', 0.07, 60); }
     if (run.regCorte) { run.throttle = 0; if (run.regCalor <= R.REARMA) { run.regCorte = false; beep(660, 0.12, 'square', 0.05); } }

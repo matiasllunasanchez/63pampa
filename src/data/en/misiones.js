@@ -85,7 +85,7 @@ export const EN_MISIONES = {
   "Mirá los mandos antes de salir. En la pausa están todos.": "Check the controls before you go. They're all in the pause menu.",
   "Pa despegar, aumentá la potencia arriba del 60 % y, cuando agarre velocidá, tirá pa' arriba.": "To take off, push the throttle past 60% and, once she picks up speed, pull up.",
   "Con menos del 60 % de potencia no levanta.": "Under 60% throttle she won't lift.",
-  "Ahí está el buque. Ponete a su altura, mantené LB para ver la caída y, cuando la mira del buque se ponga amarilla y titile, ¡soltá la bomba con □!": "There's the ship. Get to its height, hold LB to see the drop and, when the ship's sight turns yellow and blinks, release the bomb with □!",
+  "Ahí está el buque. Ponete a su altura, mantené LT para ver la caída y, cuando la mira del buque se ponga amarilla y titile, ¡soltá la bomba con □!": "There's the ship. Get to its height, hold LT to see the drop and, when the ship's sight turns yellow and blinks, release the bomb with □!",
   "Sobre el buque, dos barritas se acercan a la zona amarilla. Cuando entran, sale la mira: ¡soltá!": "Over the ship, two bars close in on the yellow zone. When they're in, the sight shows: drop!",
   "¡Se te ha acabao la pista! Va de nuevo. Arriba del 60 % la potencia, carnero.": "You ran out of runway! Again. Throttle past 60%, you lump.",
   "Esta es la potencia del motor. Si aumenta o disminuye, variás la velocidad del vuelo. Si la llevás a 0 % empezás a caer. Si la llevás a 100 % por mucho tiempo, recalienta el motor.": "This is the engine throttle. Raising or lowering it changes your flying speed. Take it to 0% and you start to fall. Keep it at 100% for too long and the engine overheats.",

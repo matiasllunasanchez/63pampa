@@ -642,6 +642,40 @@ function optDescLineas(txt, maxW) {
 
 // (8/12, el autor: "las opciones dev ponelas en color AZUL o VERDE en vez de amarillo para distinguirlas"): solo se ven en DEV
 const OPT_DEV = '#5fb4ff', OPT_DEV_APAGADO = '#6f9fd8';
+// LA PLACA DEL TEMA (9/12, el autor: "en el menu de opciones habilitar un boton para poder cambiar el soundtrack de forma
+// facil arriba a la derecha mostrar el tema reproduciendo y cambiar a otro"): ♪ y el nombre del tema, sobre la linea del
+// titulo, con ◄ ► dibujadas como las de las filas. OPT_TEMA_HIT anota las flechas para el mouse (game.js optPuntero).
+export const OPT_TEMA_HIT = { a: 0, b: 0, izq: null, der: null, modo: null };
+function drawTemaPlaca(tema, xd, y) {
+  OPT_TEMA_HIT.izq = OPT_TEMA_HIT.der = OPT_TEMA_HIT.modo = null;
+  if (!tema) return;
+  const FA = 4, FG = 5, hh = 3.5, cy = y - 3.5;
+  OPT_TEMA_HIT.a = y - 12; OPT_TEMA_HIT.b = y + 5;
+  ctx.font = labelFont(9); ctx.textAlign = 'right';
+  const txt = tema.nombre ? '\u266A  ' + tema.nombre : '', wt = txt ? ctx.measureText(txt).width : 0;
+  const xr = tema.cambia ? xd - FA - FG : xd;   // borde derecho del texto
+  ctx.fillStyle = P.accent; ctx.globalAlpha = 0.9;
+  if (txt) ctx.fillText(txt, xr, y);
+  ctx.globalAlpha = 1;
+  const xa = xr - wt - FG;                        // punta derecha de la flecha izquierda
+  // EL LADO DE LA MUSICA (MIXTO · SOLO INSTRUMENTAL · SOLO VOCAL · SIN MUSICA): un boton en caja, a la izquierda; un click pasa al siguiente
+  if (tema.modo) {
+    ctx.font = labelFont(7);
+    const wm = ctx.measureText(tema.modo).width, xm1 = (tema.cambia ? xa - FA : txt ? xr - wt : xd) - 10, xm0 = xm1 - wm - 8;
+    ctx.strokeStyle = tema.apagada ? P.dim : P.accent; ctx.globalAlpha = 0.6;
+    ctx.strokeRect(xm0 + 0.5, y - 10.5, xm1 - xm0 - 1, 12); ctx.globalAlpha = 1;
+    ctx.fillStyle = tema.apagada ? P.dim : P.ink; ctx.textAlign = 'right';
+    ctx.fillText(tema.modo, xm1 - 4, y - 1.5);
+    OPT_TEMA_HIT.modo = [xm0 - 2, xm1 + 2];
+  }
+  if (!tema.cambia) return;
+  ctx.fillStyle = P.ink;
+  ctx.beginPath(); ctx.moveTo(xa - FA, cy); ctx.lineTo(xa, cy - hh); ctx.lineTo(xa, cy + hh); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(xd, cy); ctx.lineTo(xd - FA, cy - hh); ctx.lineTo(xd - FA, cy + hh); ctx.closePath(); ctx.fill();
+  OPT_TEMA_HIT.izq = [xa - FA - 8, xa + 3];
+  OPT_TEMA_HIT.der = [xd - FA - 3, xd + 8];
+}
+
 export function drawOptions(w) {
   panel();
   ctx.textAlign = 'center';
@@ -654,6 +688,7 @@ export function drawOptions(w) {
   ctx.strokeStyle = '#3a464c'; ctx.globalAlpha = 0.5;
   ctx.beginPath(); ctx.moveTo(x, 91.5); ctx.lineTo(NW - 30, 91.5); ctx.stroke();
   ctx.globalAlpha = 1;
+  drawTemaPlaca(w.tema, NW - 46, 86);
 
   const { y0, rh, view } = OPT_GEO, n = w.rows.length, sel = w.sel;
   const xv = NW - 46;   // borde derecho de los valores
@@ -2316,6 +2351,10 @@ export function drawPause(w) {
   }
   ctx.fillStyle = '#7d8f95'; ctx.font = labelFont(7);
   ctx.fillText(T('pauseHint'), NW / 2, yPie);
+  // LA PLACA DEL TEMA tambien en la raiz de la pausa (9/12, el autor: "quiero poder cambiar la musica en el panel de
+  // pausa, ademas de opciones"), arriba a la derecha como en OPCIONES
+  drawTemaPlaca(w.tema, NW - 46, 30);
+  ctx.textAlign = 'left';
 }
 
 // ---------- EL ALBUM DE MALVINAS (22/11/2026, data/album.js) ----------

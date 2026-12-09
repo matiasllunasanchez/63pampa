@@ -14,7 +14,7 @@ import { TUTORIAL_ETAPAS, TUT_SCENES, GLOBOS_ALTO } from './data/tutorial.js';
 import { VIENTOS, CLIMA_VIENTOS } from './data/vientos.js';
 import { CTRL_CATEGORIAS } from './data/controles.js';
 import * as tutSys from './systems/tutorial.js';
-import { nuevaCarrera, pasoCarrera, pasoCarreraReg, enControl, cabeceoCarrera, cuentaCarrera } from './core/despegue.js';
+import { nuevaCarrera, pasoCarrera, pasoCarreraReg, enControl, cabeceoCarrera, cuentaCarrera, cuestaSubir } from './core/despegue.js';
 import { etapaHecha, marcarEtapa, tutorialHecho } from './core/tutorial_hecho.js';
 import { SELLOS_MAX as PULSO_SELLOS_MAX } from './core/pulso.js';   // (6/12: el recuento decia /3 con dos sellos)
 import { modoEnCuarentena } from './data/cuarentena.js';
@@ -145,7 +145,7 @@ import { drawPersec, drawCinta, cintaRect, drawAmenazasExo } from './render/pers
 import { drawChancha } from './render/chancha.js';
 import { inp, mouse, pointer, puntero, flags, padInfo, padActivo, mandoCambiar, setMandoModo, mandoModo, initInput , padTexto as padTextoIn } from './core/input.js';
 import { flightSystem } from './systems/flight.js';
-import { drawPlane, anguloPose } from './render/plane.js';
+import { drawPlane, anguloPose, acercaRas9 } from './render/plane.js';
 import { drawVientoAvion, resetVientoAvion, vientoAvionEstado } from './render/vientoAvion.js';
 import { drawExocet, drawZonaExo, drawExocetVuelo } from './render/exocet.js';   // (5/12: el Exocet pilotable)
 import { drawRadarSE } from './render/radarSE.js';   // (5/12: el radar del Super Etendard marca todo)
@@ -171,7 +171,7 @@ import * as world from './render/world.js';
 import { drawMarco } from './render/marco.js';
 import * as soldierArt from './render/soldiers.js';
 import { theme, applyTheme, pasoTema } from './render/theme.js';
-import { setFiltroVoz, misilCerca, setNivel, currentTrackName, retenerMusica, sonidoTubo, sonidoFicha, arranquePc, zumbido, sonidoCarga, zonaRadar, pausarAudio, sortearPista, detectando, salpicon as salpiconSfx, silbidoCaida } from './systems/audio.js';
+import { temaMenuNombre, temaMenuPaso, temaMenuAjustar, setFiltroVoz, misilCerca, setNivel, currentTrackName, retenerMusica, sonidoTubo, sonidoFicha, arranquePc, zumbido, sonidoCarga, zonaRadar, pausarAudio, sortearPista, detectando, salpicon as salpiconSfx, silbidoCaida } from './systems/audio.js';
 import { drawCarga, CARGA, CARGA_T } from './render/carga.js';
 import { audio, beep, boom, sfxOne, sfxSrc, setMuted, isMuted, updateSfx, updateMusic, engineFly,
          engineOff, engineRumble, duck, tickDuck, setRunMusic, prevTrack, nextTrack,
@@ -567,6 +567,12 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       const dirK = cfg.director && S.state === 'play' && !islas.enPasillo() ? director.paso(dt || 0, { integ: run.integ, roza: run.scrapeVib > 0.6 }) : 1;
       const p = DIFICULTADES[dificultad].k * (1 + (RAMPA.max - 1) * niv) * alarma * ola * dirK;
       for (const k in PERILLAS) cfg[k] = Math.min(PERILLAS[k].techo, PERILLAS[k].base * p);
+      // CANTIDADES REALES EN EL CICLO (9/12, el autor: "el escape tiene demasiados globos y demasiados enemigos en el agua… que
+      // la dificultad este mas en los tiros, Harriers y Sidewinders, quiza algunos barcos chicos con antiaereos o algun que
+      // otro helicoptero"; "dejemos la cantidad exagerada para POR LA PATRIA"): el pasillo del CICLO siembra menos (con techo
+      // propio) y de lo que sale, globos, helicopteros y fragatitas se ralean; los Harriers (cfg.caza) y el resto, igual
+      if (gameMode === 'cycle') { cfg.obstacles = Math.min(CICLO_RITMO.OBST_TECHO, cfg.obstacles * CICLO_RITMO.OBST); cfg.ralear = CICLO_RITMO.RALEAR; }
+      else cfg.ralear = null;
     }
     // ---------- EL BANCO DE LOS MODOS SUELTOS (data/banco_suelto.js) ----------
     /** La carga que da la libreta: sin tanques hasta la carta TANQUES; el Dagger con ella vuela la India; el
@@ -2952,6 +2958,21 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       try { localStorage.setItem('rasante_vol_musica', JSON.stringify(volSel.musica)); } catch (e) { }
       beep(musicaOn() ? 620 : 300, 0.06, 'square', 0.05);
     }
+    // EL LADO DE LA MUSICA, en la placa del tema de OPCIONES (9/12, el autor: "tambien poder cambiar solo instrumental,
+    // solo vocal, ambas, y desactivar musica"): MIXTO → SOLO INSTRUMENTAL → SOLO VOCAL → SIN MUSICA → MIXTO. Es la misma
+    // fila MUSICA EN VUELO y el mismo apagado de la musica (musicaToggle), con un click
+    const MUS_MODOS = ['azar', 'instrumental', 'vocal', 'off'];
+    const musModo = () => musicaOn() ? (cfg.musicaVuelo || 'azar') : 'off';
+    const musModoTxt = () => ({ azar: T('optTemaAzar'), instrumental: T('optTemaInstr'), vocal: T('optTemaVocal'), off: T('optMusSin') })[musModo()];
+    /** La placa del tema en la pausa (raiz y OPCIONES): solo donde la musica se puede elegir */
+    const temaPausa = () => canPickMusic() ? { nombre: musicaOn() ? currentTrackName() : '', cambia: musicaOn(), modo: musModoTxt(), apagada: !musicaOn() } : null;
+    function musModoPaso() {
+      const v = MUS_MODOS[(MUS_MODOS.indexOf(musModo()) + 1) % MUS_MODOS.length];
+      if (v === 'off') { if (musicaOn()) musicaToggle(); return; }
+      if (!musicaOn()) musicaToggle();
+      cfg.musicaVuelo = v; setFiltroVoz(v); temaMenuAjustar();
+      try { localStorage.setItem('rasante_musica_vuelo', JSON.stringify(v)); } catch (e) { }
+    }
     // EL GAS MODO (22/11, playtest): tambien en OPCIONES de la pausa, para probarlo volando (◄ ► o ENTER)
     function gasPaso(dir) {
       const n = VERT_MODOS.length;
@@ -5054,7 +5075,8 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
           // VIENTOS DEL ATLANTICO: la musica chill (systems/audio.js)
           : chillDef() ? (arosOn() ? 'destreza' : chillDef().musica)   /* (6/12: DESTREZA con sus temas; PAZ, la chill) */
           : null,   // S.test: PRUEBAS y el selector de misiones → ZONA RASANTE
-        !!libro || suelto());
+        !!libro || suelto(),
+        gameMode === 'campaign' || (!!libro && !libro.tut));   // musica exclusiva: el tema elegido no la pisa (9/12)
     }
 
     // ---------- OPCIONES: LA pantalla de configuración ----------
@@ -6256,7 +6278,8 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
         ALTO.ENTRA_YA = m && m.techoNubes ? ALTO.ENTRA_BAJO : ALTO.ENTRA; }
       // (REGULADOR, 7/12, el autor: "hagamos mas natural el despegue"): con el REGULADOR la carrera es la de siempre en todos
       // los modos — salvo el LIBRO, que tiene su despegue automatico con el rotulo tipeado —, desde parado y con la palanca en 0
-      carrera = ((curMission() && curMission().despegueJugable) || (cfg.vert === 'reg' && !libro)) && !cfg.cliff && cfg.start !== 'air' ? nuevaCarrera() : null; carreraFallas = 0;
+      // (9/12, el autor: "en los tutoriales tambien que se tenga que despegar"): todas las etapas, como la 1
+      carrera = ((curMission() && curMission().despegueJugable) || (libro && libro.tut) || (cfg.vert === 'reg' && !libro)) && !cfg.cliff && cfg.start !== 'air' ? nuevaCarrera() : null; carreraFallas = 0;
       if (carrera && cfg.vert === 'reg') { carrera.spd = 0; run.throttle = 0; }
       // LA CAMARA ARRANCA DONDE ESTA EL AVION, no en una constante. Con ACANTILADO el avion nace
       // sobre la meseta (`resetPlane`: PORT_H + 1.2 = 16.2 m) y la camara quedaba clavada en 4,
@@ -6277,7 +6300,8 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
     // LA MUSICA SE ELIGE SOLO EN POR LA PATRIA (9/10, el autor): en la campaña y en los demas modos suena
     // la que corresponde y [N]/[M] (L3/R3 fuera de vuelo) no hacen nada.
     // LA MUSICA SE CAMBIA EN TODO MENOS LA CAMPAÑA (19/11, el autor: tutorial, ciclo, por la patria y el libro de vuelo)
-    const canPickMusic = () => gameMode !== 'campaign' && gameMode !== 'arena' && gameMode !== 'pasadas'
+    // (9/12, el autor: "seleccionable para todos los modos excepto libro de vuelo y campaña")
+    const canPickMusic = () => gameMode !== 'campaign' && !(libro && !libro.tut)
       && S.state !== 'title' && S.state !== 'modeselect' && S.state !== 'menu' && S.state !== 'options'
       && S.state !== 'mejoras' && S.state !== 'campmenu' && S.state !== 'quickmenu' && S.state !== 'pruebas' && S.state !== 'cines' && S.state !== 'misiones' && S.state !== 'saves' && S.state !== 'story'
       && S.state !== 'epilogue' && S.state !== 'dificultad' && S.state !== 'album' && S.state !== 'ranking';
@@ -6512,7 +6536,17 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       // Devuelve true si el puntero era de las opciones. Vale tambien para las de la pausa (mismo dibujo, menus.OPT_HIT)
       optPuntero: (x, y, click) => {
         const enOpc = S.state === 'options' && !optCtrl && !avisoReinicio, enPausa = paused && pauseView === 'opciones';
-        if (!enOpc && !enPausa) return false;
+        const enRaiz = paused && pauseView === 'menu' && !dlgPausa;
+        if (!enOpc && !enPausa && !enRaiz) return false;
+        // LA PLACA DEL TEMA (arriba a la derecha): ◄ ► cambian la musica — en OPCIONES el tema de los menus y del vuelo,
+        // en la pausa la pista del vuelo (suena al seguir)
+        const th = menus.OPT_TEMA_HIT;
+        if (click && th.modo && y >= th.a && y < th.b && x >= th.modo[0] && x < th.modo[1]) { musModoPaso(); beep(520, 0.05, 'square', 0.04); return true; }
+        if (click && th.izq && y >= th.a && y < th.b) {
+          const d = x >= th.izq[0] && x < th.izq[1] ? -1 : x >= th.der[0] && x < th.der[1] ? 1 : 0;
+          if (d) { if (enOpc) temaMenuPaso(d); else (d < 0 ? prevTrack : nextTrack)(); beep(520, 0.05, 'square', 0.04); return true; }
+        }
+        if (enRaiz) return false;   // (en la raiz de la pausa, lo demas es de sus filas)
         const h = menus.OPT_HIT.find(q => y >= q.a && y < q.b && x >= q.x0 && x < q.x1);
         if (!h) return true;
         const filas = enOpc ? OPT_ROWS : pausaFilas(), r = filas[h.i];
@@ -6733,7 +6767,7 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       // reproductor está activo — el motor ignora el cambio en historia/lobby.
       // (con la MUSICA EN CAPAS puesta, N y M cambian de pista en capas — para comparar volando)
       trackPrev: () => { if (capasPista) otraPistaCapas(-1); else if (canPickMusic()) prevTrack(); },
-      trackNext: () => { if (capasPista) otraPistaCapas(1); else if (canPickMusic()) nextTrack(); },
+      trackNext: () => { if (S.state === 'options' && musicaOn()) { temaMenuPaso(1); beep(520, 0.05, 'square', 0.04); return; } if (capasPista) otraPistaCapas(1); else if (canPickMusic()) nextTrack(); },
       // [M] = EL MAPA (21/11): en vuelo con mapa (las islas) abre la pausa directo en el mapa; con el mapa abierto, cierra
       mapaTecla: () => {
         if (paused && pauseView === 'mapa') { paused = false; pauseView = 'menu'; beep(400, 0.06, 'square', 0.05); return; }
@@ -7001,7 +7035,7 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
      *  N: cuantos de la escolta salen a buscarte apenas lo dejas atras, dispersos (spawn.js `sembrarEscape`). */
     const ESCAPE_CICLO = { ALTO: 1.35, BAJO: 0.6, HASTA: 0.35, N: [3, 5] };
     /** EL RITMO DEL CICLO (9/12): la parte calma del tramo (fraccion del camino al buque) y su presion. */
-    const CICLO_RITMO = { CHILL: 0.3, OLA_CHILL: 0.15 };
+    const CICLO_RITMO = { CHILL: 0.3, OLA_CHILL: 0.15, OBST: 0.45, OBST_TECHO: 0.9, RALEAR: { balloon: 0.2, helo: 0.45, mast: 0.5 } };   // (RALEAR: la fraccion que queda de cada tipo)
     let cicloFase = null;   // 'chill' | 'radar': para el cartel al cambiar
     function siguienteBlanco(errado = false) {
       const lleva = { score: run.score, lives: run.lives, squad: run.squad, est: run.estrellas,
@@ -8162,6 +8196,10 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       // la pista, como el gas tiene su reloj — quieto en la cabecera o en la cuenta, no
       const quieto = enCuenta || (libro && libro.tut && tutSys.despegueEspera());
       plane.pitch += (cabeceoCarrera(carrera, !quieto && !!inp.u) - plane.pitch) * Math.min(1, dt * 7);
+      // LE CUESTA SUBIR (9/12, core/despegue.js cuestaSubir): tirando sin potencia suficiente, la trompa y el avion dan
+      // saltitos para arriba y vuelven a apoyarse — un vaiven que dice "quiere y no puede"
+      { const k = quieto ? 0 : cuestaSubir(carrera, !!inp.u, cfg.vert === 'reg');
+        if (k > 0) { const ola = Math.max(0, Math.sin(toT * 7.5)); plane.y += 0.9 * k * ola; plane.pitch += 0.18 * k * ola; } }
       // (REGULADOR, 7/12): sin pista no se vuelve a la cabecera — el avion sigue tal cual, al ras del agua; si no levanta, el
       // roce (o la perdida, sin velocidad) hace lo suyo
       if (carrera.sinPista && cfg.vert === 'reg') {
@@ -10729,7 +10767,7 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
         if (hzW) ctx.restore();
       }
       if (!rasante.enCabina() && !enCabina() && !(islas.enPasillo() && !islas.vistaPasillo())
-        && !exoMira && (chase || exoFondo || ((S.state !== 'dead' || caida) && S.state !== 'momentum' && S.state !== 'arena' && S.state !== 'pasada' && S.state !== 'pulso'))) (exoPil ? () => drawExocet(squadZoom(), exoTraspasoDz()) : drawPlane)(selPlane, viewMouse, squadZoom() * rasante.zoom(), rasante.active(), squad.cambioDz() + moves.cobraDz() + turboDz() + islas.manDz());
+        && !exoMira && (chase || exoFondo || ((S.state !== 'dead' || caida) && S.state !== 'momentum' && S.state !== 'arena' && S.state !== 'pasada' && S.state !== 'pulso'))) (exoPil ? () => drawExocet(squadZoom(), exoTraspasoDz()) : drawPlane)(selPlane, viewMouse, squadZoom() * rasante.zoom(), rasante.active(), squad.cambioDz() + moves.cobraDz() * acercaRas9(selPlane, rasante.active()) + turboDz() + islas.manDz());
       // EL VIENTO DE COSTADO SOBRE EL AVION (5/12, render/vientoAvion.js): lineas que lo cruzan para donde empuja
       if (S.state === 'play' && !rasante.enCabina() && !enCabina()) {
         const sv = proj(plane.x, plane.y, PZ);
@@ -11199,7 +11237,8 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       }
       if (paused && pauseView === 'mapa') drawMapaIslas(islas.mapaDatos(mapaCur), pauseT);
       // (6/12) LAS OPCIONES DE LA PAUSA se dibujan como las del menu (drawOptions), con las filas de pausaFilas
-      else if (paused && pauseView === 'opciones') { const f = pausaFilas(); menus.drawOptions({ t: pauseT, sel: Math.min(opcSel, f.length - 1), rows: f.map(filaVista), edit: optEdit, keys: optPie(), quieta: optMouse }); }
+      else if (paused && pauseView === 'opciones') { const f = pausaFilas(); menus.drawOptions({ t: pauseT, sel: Math.min(opcSel, f.length - 1), rows: f.map(filaVista), edit: optEdit, keys: optPie(), quieta: optMouse,
+          tema: temaPausa() }); }
       else if (paused) menus.drawPause({
         view: pauseView, titulo: null,
         sel: pauseSel, saveSel, rows: pauseRows(),
@@ -11207,6 +11246,7 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
         cartasSel, cartasCrece: (cartasCrece = Math.min(1, cartasCrece + 0.12)), cartasLeer: (cartasLeerV += (cartasLeer - cartasLeerV) * 0.22),
         alto: (m, n) => { cartasLeerMax = m; cartasN = n; },
         saveRows: pauseSaveRows(), t: pauseT, msg: pauseT - pauseMsgT, ctrlTab, ctrlScroll, ctrlFoco, padTxt: padActivo() ? padTexto : null, joy: padActivo(),
+        tema: pauseView === 'menu' ? temaPausa() : null,   // la placa del tema, arriba a la derecha (9/12)
       });
       // PAUSA DE DIALOGO: velo y CAJA DE LAS PANTALLAS, sin una sola fila de menu. El mundo queda
       // abajo como contexto —igual que en la pausa— y lo unico que se lee es quien habla: busto,
@@ -11306,6 +11346,7 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       if (S.state === 'options') menus.drawOptions({
         t: run.t, sel: optRow,
         rows: OPT_ROWS.map(filaVista), edit: optEdit && !optCtrl, keys: optPie(), quieta: optMouse,
+        tema: { nombre: musicaOn() ? temaMenuNombre() : '', cambia: musicaOn(), modo: musModoTxt(), apagada: !musicaOn() },   // la placa del tema, arriba a la derecha (9/12)
       });
       // LOS CONTROLES abiertos desde OPCIONES: encima, con su propio panel
       if (S.state === 'options' && optCtrl) menus.drawControles({ tab: ctrlTab, scroll: ctrlScroll, foco: ctrlFoco, padTxt: padActivo() ? padTxt : null, joy: padActivo(), velo: false });

@@ -37,7 +37,7 @@ import { T, tx } from '../core/i18n.js';
 import { AGU, ancho as anchoSector, pos as posInd, ventana as ventanaAgu,
   concentracion as concSeg } from '../core/aguante.js';
 import { P, RADAR_VERDE, RADAR_OPACO, RADAR_GRIS, colDefensa } from '../data/palette.js';
-import { ALTO, FALLA_ALERTA, VIENTO_ALTO, TANQUE_INTERNO_KM, TANQUE_EXTRA_KM, GAS_TOPE, REGULADOR, TURBO_K } from '../data/tuning.js';
+import { ALTO, FALLA_ALERTA, VIENTO_ALTO, TANQUE_INTERNO_KM, TANQUE_EXTRA_KM, GAS_TOPE, REGULADOR, TURBO_K, DESPEGUE } from '../data/tuning.js';
 import { va as vientoAltoEst } from '../core/vientoAlto.js';
 import { MSL_MAX, RADAR_ALT, EST_MAX, EST_PERDER_S, VOZ_COLS, KMH_U, A_MAR, M_CONO, FLY_TOP, BANDA_ALT, PERF_ALT, ZONAS_GASTO, METRALLAS } from '../data/tuning.js';
 import { machNow } from '../core/mach.js';
@@ -2672,7 +2672,20 @@ function gasArcoBase(x, y, gas, sosten, suave, sinNafta, ab, sobre, j) {
   // la franja: el surco, y encima lo que queda de sostén
   ctx.lineWidth = 1.8; ctx.lineCap = 'butt';
   ctx.strokeStyle = '#1e2a31'; ctx.beginPath(); ctx.arc(cx, cy, R - 1.7, A0, A1); ctx.stroke();
-  if (suave && sosten > 0) {
+  // LAS SECCIONES DE LA POTENCIA (9/12, el autor: "marquemos la potencia con 3 marcas… para saber en que seccion tiene que
+  // estar la aguja para que mi avion levante vuelo, que seria el gas normal, y quiza conviene cambiar el color de la barra"):
+  // en el REGULADOR, tres tramos — ROJO hasta la perdida (no sostiene), AMARILLO hasta la del despegue, VERDE de ahi al 100
+  // (levanta y vuela normal) —, el surco tenue de cada color y la barra llena del color del tramo donde esta la aguja
+  const secc = cfg.vert === 'reg' ? [(REGULADOR.PERDIDA - REGULADOR.VEL0) / (1 - REGULADOR.VEL0), DESPEGUE.GAS_MIN_REG] : null;
+  const colSecc = v => v < secc[0] ? '#ff4a2a' : v < secc[1] ? '#f2d04a' : '#5fd35a';
+  if (secc) {
+    ctx.globalAlpha = 0.32;
+    for (const [a0, a1] of [[0, secc[0]], [secc[0], secc[1]], [secc[1], 1]]) { ctx.strokeStyle = colSecc((a0 + a1) / 2); ctx.beginPath(); ctx.arc(cx, cy, R - 1.7, ang(a0), ang(a1)); ctx.stroke(); }
+    ctx.globalAlpha = 1;
+  }
+  if (secc && sosten > 0) {
+    ctx.strokeStyle = colSecc(sosten); ctx.beginPath(); ctx.arc(cx, cy, R - 1.7, A0, ang(sosten)); ctx.stroke();
+  } else if (suave && sosten > 0) {
     const poco = sosten < 0.25;
     // (23/11: en AMARILLO mientras se descarga; lo ultimo titila en rojo)
     ctx.strokeStyle = poco ? (Math.sin(run.t * 14) > 0 ? P.warn : '#7d2f1e') : SOSTEN_COL;
@@ -2691,10 +2704,11 @@ function gasArcoBase(x, y, gas, sosten, suave, sinNafta, ab, sobre, j) {
     ctx.beginPath(); ctx.arc(cx, cy, R - 1.7, ang(0.7), A1); ctx.stroke();
     ctx.globalAlpha = 1; ctx.lineWidth = 1.8;
   }
-  // las marcas cada cuarto; el 100 largo
-  for (let k = 0; k <= 4; k++) {
-    const a = ang(k / 4), r0 = k === 4 ? R - 3.2 : R - 1.2;
-    ctx.strokeStyle = k === 4 ? '#e8eef0' : '#6d7d85'; ctx.lineWidth = k === 4 ? 0.8 : 0.5;
+  // las marcas cada cuarto; el 100 largo (en el REGULADOR, las TRES de los tramos: perdida, despegue y 100, largas y blancas)
+  const marcas = secc ? [secc[0], secc[1], 1] : [0, 0.25, 0.5, 0.75, 1];
+  for (const v of marcas) {
+    const largo = secc || v === 1, a = ang(v), r0 = largo ? R - 3.2 : R - 1.2;
+    ctx.strokeStyle = largo ? '#e8eef0' : '#6d7d85'; ctx.lineWidth = largo ? 0.8 : 0.5;
     ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); ctx.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R); ctx.stroke();
   }
   ctx.restore();
@@ -4292,24 +4306,33 @@ function drawEstante(h) {
   const yElegida = { tanque: CUADROS_Y + 5, bomba: CUADROS_Y + 13, exocet: CUADROS_Y + 13 }[run.secundaria];
   // FIJO (23/11, el autor: "la flechita cuando esta LOCKEADA en azul"): un solo secundario para elegir
   const colFlecha = run.secFija ? SEC_FIJA_COL : P.accent;
+  // SOLO LO ELEGIDO, GRANDE Y PARADO (9/12, el autor: "darle prioridad y visibilidad SOLO al arma seleccionada para soltar…
+  // mas grande y vertical"): de las dos filas de arriba se dibuja una sola —la elegida (sin eleccion, la del medio)—, al
+  // centro de la placa, con la trompa para arriba y x1,5; la flecha con su numero queda a la izquierda, a su altura
+  const hTop = conCh ? ALTO_SEC : CUADRO, solo = yElegida ?? CUADROS_Y + 13, yMid = CUADROS_Y + hTop / 2, VERT = 1.5;
   // (27/11, el autor: "que no sobresalga del cuadrado, y las bombas diseñalas mejor con sombras o algo mas claro"): el icono
   // un pelo mas adentro, recortado a la placa, con su sombra dura abajo a la derecha y un punto mas de luz
   const cxI = cx + 0.5;
   // CENTRADA (4/12, el autor: "centralo… ves la bomba centrada?"): en las filas grandes (tanques, bomba) el icono va al
   // medio del estante y su numero afuera, a la derecha del cuadro; antes iba corrido a la izquierda con la cola contra el borde
   const fila = (yy, ico, n, col, mono, colDig, k = GRANDE) => {
-    const grande = k !== CHICO, cxI = grande ? X_RACK + RACK_W / 2 - 0.8 : cx + 0.5;   // (-0,8, medido en la captura: el dibujo de la bomba no esta centrado en su x)
+    const grande = k !== CHICO;
+    if (grande && yy !== solo) return;   // (9/12: solo la elegida)
+    if (grande) yy = yMid;
+    const cxI = grande ? X_RACK + RACK_W / 2 : cx + 0.5;
     ctx.save();
-    ctx.beginPath(); ctx.rect(X_RACK + 1, yy - 6, grande ? RACK_W - 2 : BOMBA_W + 1, 12); ctx.clip();
-    if (grande) ctx.translate(0, -1);   // (un pixel arriba: las aletas tocaban el borde de abajo del cuadro rojo, 4/12)
-    ctx.translate(cxI, yy); ctx.scale(k, k); ctx.translate(-cxI, -yy);
+    if (grande) { ctx.beginPath(); ctx.rect(X_RACK + 1, CUADROS_Y + 1, RACK_W - 2, hTop - 2); ctx.clip(); }
+    else { ctx.beginPath(); ctx.rect(X_RACK + 1, yy - 6, BOMBA_W + 1, 12); ctx.clip(); }
+    // parada: la trompa (que en el icono mira a la derecha) para arriba
+    if (grande) { ctx.translate(cxI, yy); ctx.rotate(-Math.PI / 2); ctx.scale(VERT, VERT); ctx.translate(-cxI, -yy); }
+    else { ctx.translate(cxI, yy); ctx.scale(k, k); ctx.translate(-cxI, -yy); }
     // la sombra: el mismo icono en negro, corrido 0,7 abajo a la derecha
     ctx.globalAlpha = 0.8; iconoEn(cxI + 0.7, yy + 0.7, ico, '#000000', undefined, true); ctx.globalAlpha = 1;
     iconoEn(cxI, yy, ico, col, undefined, mono);
     // …y un punto mas de luz encima (suma: aclara sin cambiar el dibujo)
     if (!mono) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.22; iconoEn(cxI, yy, ico, col, undefined, mono); }
     ctx.restore();
-    const elegida = yy === yElegida;
+    const elegida = grande && yElegida !== undefined;
     // (27/11, el autor: "el numero 2 de las chafitas debe ser mas chico y entrar bien en el espacio que dispone"): en la
     // cajita de abajo (la fila CHICA) el digito va mas chico y centrado en su alto — entero se salia por el borde de abajo
     const chico = k === CHICO, escD = chico ? DIG_CHICO : 1, hD = 15 * FINO * escD;
@@ -4331,9 +4354,10 @@ function drawEstante(h) {
   if (yElegida !== undefined) {
     // EL VELO (4/12, el autor: "velo en el rectangulo seleccionado de color naranja con opacidad baja"): la fila elegida,
     // adentro del estante, tenida del color de la flecha (abajo de los iconos)
-    { const y0 = Math.max(CUADROS_Y + 1, yElegida - 4); ctx.globalAlpha = 0.18; px(X_RACK + 1, y0, RACK_W - 2, yElegida + 4 - y0, colFlecha); ctx.globalAlpha = 1; }
-    px(X_RACK - 7, yElegida - 2, 4, 5, colFlecha);   // el cuerpo, 4 x 5
-    for (let i = 0; i < 3; i++) px(X_RACK - 3 + i, yElegida - 2 + i, 1, 5 - 2 * i, colFlecha);   // la punta
+    { ctx.globalAlpha = 0.18; px(X_RACK + 1, CUADROS_Y + 1, RACK_W - 2, hTop - 2, colFlecha); ctx.globalAlpha = 1; }
+    const yF = Math.round(yMid);
+    px(X_RACK - 7, yF - 2, 4, 5, colFlecha);   // el cuerpo, 4 x 5
+    for (let i = 0; i < 3; i++) px(X_RACK - 3 + i, yF - 2 + i, 1, 5 - 2 * i, colFlecha);   // la punta
   }
   // ARRIBA: el par de ala
   const ya = CUADROS_Y + 5, ala = r ? r.ala : c.ala;
@@ -4344,7 +4368,7 @@ function drawEstante(h) {
     const n = r && c.ext && c.centro === 'tanque' ? (run.tanque ? (run.tanque.pilones || []).length : 3) : cuelga ? 2 : 0;
     fila(ya, 'tanque', n, n > 0 ? TANQUE_VERDE : VACIO);
     // (27/11, el autor: "a los tanques de gasolina agregarle el icono de gotita de nafta que tiene el indicador de la Chancha")
-    if (n > 0) gotaEn(X_RACK + 3.5, ya - 2, '#7fe08d', 0.75);
+    if (n > 0 && ya === solo) gotaEn(X_RACK + 3.5, CUADROS_Y + 4, '#7fe08d', 0.75);
   } else if (ala === 'bomba') {
     const n = r ? r.alaN : 2;
     fila(ya, 'bomba', n, n > 0 ? (verde ? SUELTA_COL : null) : VACIO, !(n > 0) || verde);
@@ -4359,15 +4383,16 @@ function drawEstante(h) {
     if (atasc) { const a = 0.35 + 1.6 * golpe; ctx.save(); ctx.translate(Math.round(Math.sin(run.t * 61) * a), Math.round(Math.sin(run.t * 47 + 1) * a * 0.6)); }
     // (4/12, el autor: "quiza el borde deberia ser igual que la flecha"): el cuadro de la bomba del buque va del color de la
     // flecha (ambar, o azul si esta fija); verde cuando se puede soltar y rojo solo si se atasco
-    bordePlaca(X_RACK, yc - 5, RACK_W, 9, on && !r.bloqueada && verde && !atasc ? SUELTA_COL : atasc ? P.warn : colFlecha);
+    if (yc === solo) bordePlaca(X_RACK, CUADROS_Y, RACK_W, hTop, on && !r.bloqueada && verde && !atasc ? SUELTA_COL : atasc ? P.warn : colFlecha);
     fila(yc, 'bomba', r.centroN, !on ? VACIO : atasc ? '#7d6a5e' : verde ? SUELTA_COL : r.bloqueada ? '#6b7680' : null,
       !on || verde || r.bloqueada || atasc);
     // TRABADA (autor, 8/10): la del buque no salio — una cruz roja encima, y queda (3/12: fija; titila mas fuerte al intentar)
     if (atasc) {
       ctx.fillStyle = golpe > 0 && Math.sin(run.t * 40) > 0 ? '#ffd2a0' : '#e8321e';
-      for (let i = -3; i <= 3; i++) { ctx.fillRect(cx + i, yc + i, 1, 1); ctx.fillRect(cx + i, yc - i, 1, 1); }
+      const xX = X_RACK + RACK_W / 2, yX = yc === solo ? yMid : yc;
+      for (let i = -3; i <= 3; i++) { ctx.fillRect(xX + i, yX + i, 1, 1); ctx.fillRect(xX + i, yX - i, 1, 1); }
       ctx.restore();
-      atascoEstante(cx, yc, golpe);
+      atascoEstante(xX, yX, golpe);
     }
   } else if (c.centro === 'tanque') {
     const cuelga = !run.tanque || (run.tanque.pilones || []).includes('centro');
@@ -4381,7 +4406,7 @@ function drawEstante(h) {
       fila(yc, 'bomba', run.msl, run.msl > 0 ? null : VACIO, !(run.msl > 0));
       // EL CASTEO DE LA BOMBA (29/11: en las islas recarga de a una en ~40 s, systems/flight.js `run.bombaRecarga`): una
       // rayita al pie de la fila que se llena
-      if (run.bombaRecarga > 0) { px(X_RACK + 1, yc + 3, RACK_W - 2, 1, '#2a3036'); px(X_RACK + 1, yc + 3, Math.max(1, Math.round((RACK_W - 2) * run.bombaRecarga)), 1, P.warn); }
+      if (run.bombaRecarga > 0 && yc === solo) { px(X_RACK + 1, CUADROS_Y + hTop - 3, RACK_W - 2, 1, '#2a3036'); px(X_RACK + 1, CUADROS_Y + hTop - 3, Math.max(1, Math.round((RACK_W - 2) * run.bombaRecarga)), 1, P.warn); }
     }
   }
   // LO ELEGIDO, ARRIBA (27/11, el autor: "arriba donde dice BRP podria decir lo que seleccionaste, MK17 o TANQUES… de a

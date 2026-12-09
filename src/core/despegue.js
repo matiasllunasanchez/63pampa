@@ -58,6 +58,16 @@ export function cabeceoCarrera(c, tira) {
   return 0.45 + 0.3 * k;   // (0,45 = la fila de ~9°: desde la camara de atras se ve el lomo; 0,75 = 15°, el tope)
 }
 
+/** LE CUESTA SUBIR (9/12, el autor: "si le falta potencia que se sienta que le cuesta subir, como que haga un pequeño vaiven
+ *  hacia arriba"): 0..1, cuanto intenta levantar sin poder — en la pista, con el stick arriba, ya rodando rapido pero con la
+ *  palanca por debajo de la que hace falta (GAS_MIN_REG en el REGULADOR, GAS_MIN en los otros). Crece con la velocidad. */
+export function cuestaSubir(c, tira, reg) {
+  if (c.aire || !tira) return 0;
+  const min = reg ? D.GAS_MIN_REG : D.GAS_MIN, vr = reg ? D.VR_REG : D.VR;
+  if (c.gas >= min) return 0;
+  return Math.max(0, Math.min(1, (c.spd - vr * 0.5) / (vr * 0.5)));
+}
+
 /** DESPEGANDO 3, 2, 1 (6/12, el autor: "que diga despegando 3 2 1 una vez que empiece a contar cuando el jugador tiene la
  *  combinacion"): la cuenta sigue a la carrera —3 al arrancar, 1 cerca de la rotacion— asi no alarga el despegue.
  *  0 = no hay cuenta (en el aire, o sin la combinacion apretada). */

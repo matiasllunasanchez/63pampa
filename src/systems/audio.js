@@ -128,11 +128,34 @@ const nombreTema = src => decodeURIComponent(String(src).split('/').pop()).repla
 /** LA MUSICA EN VUELO DEL JUGADOR (OPCIONES, 26/11, el autor: "permitir cambiar musica desde opciones, DENTRO de
  *  opciones"): null = al azar; un nombre de tema = ese, y al terminar vuelve a empezar. Lo que la mision fija
  *  (las etapas del tutorial, 21/11: "siempre, sin posibilidad de cambio") manda igual. */
-let temaPreferido = null;
-export function temasVuelo() { return MUSIC_VUELO.map(nombreTema); }
-export function setTemaPreferido(nombre) { temaPreferido = nombre && temasVuelo().includes(nombre) ? nombre : null; }
 const musMision = new Audio(); musMision.volume = 0.22;
 let enMision = false, misionSrc = '';
+// EL TEMA DE LA PLACA DE OPCIONES (9/12, el autor: "en el menu de opciones habilitar un boton para poder cambiar el
+// soundtrack de forma facil arriba a la derecha mostrar el tema reproduciendo y cambiar a otro"): ◄ ► recorren el tema
+// del lobby y todos los de vuelo. El elegido suena YA en los menus y despues en todo vuelo, repetido (lo que la mision
+// fija manda igual). El del lobby = sin eleccion: los menus con el suyo y el vuelo al azar de siempre. Se guarda.
+let temaMenu = null;   // un src de MUSIC_VUELO, o null
+try { const g = localStorage.getItem('rasante_tema'); if (g && MUSIC_VUELO.includes(g)) temaMenu = g; } catch (e) { }
+const mismoSrc = (a, src) => { try { return decodeURIComponent(a.src || '').endsWith(decodeURIComponent(src).replace(/^(\.\.\/)+/, '')); } catch (e) { return false; } };
+export function temaMenuNombre() { return temaMenu ? nombreTema(temaMenu) : 'THE WEIGHT OF HONOR'; }
+// (9/12, el autor: "ademas de cambiar rapidamente el tema tambien poder cambiar solo instrumental, solo vocal, ambas"):
+// ◄ ► recorren solo los temas del lado elegido
+const delFiltro = src => !filtroVoz || conVoz(src) === (filtroVoz === 'vocal');
+/** Al cambiar INSTRUMENTAL / VOCAL: si el tema elegido quedo del otro lado, vuelve al del lobby (y el vuelo, al azar). */
+export function temaMenuAjustar() {
+  if (!temaMenu || delFiltro(temaMenu)) return;
+  temaMenu = null;
+  try { localStorage.setItem('rasante_tema', ''); } catch (e) { }
+  curTrack = null; updateMusic(lastState);
+}
+export function temaMenuPaso(d) {
+  const l = [null, ...MUSIC_VUELO.filter(delFiltro)], i = l.indexOf(temaMenu);
+  temaMenu = l[((i + d) % l.length + l.length) % l.length];
+  try { localStorage.setItem('rasante_tema', temaMenu || ''); } catch (e) { }
+  if (temaMenu) { misionSrc = temaMenu; musMision.src = temaMenu; }
+  curTrack = null;
+  updateMusic(lastState);
+}
 /** Carga en musMision una pista de MUSIC_MISION al azar, distinta de la anterior. */
 // EL AZAR CON EXTRAS (`musica: 'azar:carpeta/archivo|…'` — 22/11, el autor: "misty mountains y todos los temas
 // originales en el mapa de islas libre, de forma aleatoria"): el mismo sorteo de music/original con esas pistas sumadas
@@ -179,6 +202,7 @@ musMision.addEventListener('ended', () => {
   // LA LISTA SIGUE SOLA (5/12, el autor: "cuando termina un tema arranca el siguiente al azar, sin silencio y sin repetir
   // el mismo seguido"): al terminar la vuelta se baraja de nuevo, y si el primero de la nueva es el que acaba de sonar,
   // se lo pasa al fondo
+  if (temaMenu && inLobby(lastState)) { try { musMision.currentTime = 0; } catch (e) { } musMision.play().catch(() => { }); return; }   // el de la placa, en los menus: se repite
   if (enMision && misionLista) {
     listaIdx++;
     if (listaIdx >= misionLista.length) {
@@ -550,7 +574,10 @@ export function updateMusic(state, libro = lastLibro) {
   const tarjetaMuda = enTarjeta && !(libro && state === 'story');
   if (musicaRetenida || tarjetaMuda || musPausa) { for (const m of [musLobby, musStory, ...PLAYLIST, musMision]) if (!m.paused) m.pause(); return; }
   const conLibro = libro && (state === 'story' || state === 'libroavion');
-  const want = state === 'story' || conLibro ? musStory : inLobby(state) ? musLobby : gm;
+  // (con un tema elegido en la placa de OPCIONES, los menus suenan con ese y no con el del lobby)
+  const menuTema = inLobby(state) && !!temaMenu;
+  if (menuTema && !mismoSrc(musMision, temaMenu)) { misionSrc = temaMenu; musMision.src = temaMenu; }
+  const want = state === 'story' || conLibro ? musStory : inLobby(state) ? (menuTema ? musMision : musLobby) : gm;
   for (const m of [musLobby, musStory, ...PLAYLIST, musMision]) if (m !== want && !m.paused) m.pause();
   if (musicStarted && want.paused && (want !== musStory || MUSIC_STORY)) {
     // entrar al lobby, arrancar un mapa o pasar a una cinematica REINICIA la pista: se vuelve a
@@ -561,6 +588,7 @@ export function updateMusic(state, libro = lastLibro) {
   curTrack = want;
   // el lobby y la historia no tienen mezcla dinamica: su base por el grupo de la musica
   if (want === musLobby) musLobby.volume = Math.min(1, VOL_LOBBY * busGain('musica'));
+  else if (menuTema && want === musMision) musMision.volume = Math.min(1, VOL_LOBBY * 1.4 * busGain('musica') * recorte(musMision));   // (las de vuelo vienen ~3 dB abajo del lobby)
   else if (want === musStory) musStory.volume = Math.min(1, VOL_STORY * (conLibro ? VOL_LIBRO : 1) * busGain('musica'));
   // mezcla dinamica: en MOMENTUM la musica se AHOGA (camara lenta, como bajo el agua) y
   // las explosiones grandes la agachan un instante (ducking). Lerp por frame → suave.
@@ -1096,7 +1124,13 @@ export function tickDuck(dt) { duckT = Math.max(0, duckT - dt); }
  *
  *  `keep` = REINTENTO tras morir: la pista NO se corta, sigue sonando desde donde venia. Es la
  *  UNICA excepcion; empezar un mapa por cualquier otra via arranca la musica de cero. */
-export function setRunMusic(isCampaign, level, keep, prueba, pista, mision) {
+// LA MUSICA EXCLUSIVA (9/12, el autor: "el soundtrack dejarlo seleccionable para todos los modos excepto libro de vuelo y
+// campaña que tendran musicas exclusivas" / "por ahora dejarlo reproduciendo con lo que esta"): ahi no manda el tema
+// elegido ni se cambia con ◄ ►; suena lo de siempre. En todo lo demas (tutorial, CICLO, POR LA PATRIA, VIENTOS, islas…)
+// el tema de la placa de OPCIONES pisa lo que el modo traiga.
+let musicaExclusiva = false;
+export function setRunMusic(isCampaign, level, keep, prueba, pista, mision, exclusiva) {
+  musicaExclusiva = !!exclusiva;
   // HISTORIA: game.mp3 (PLAYLIST[0]) durante el juego real — las cinematicas tienen la suya
   // (musStory) y el lobby la propia. Antes la pista salia del numero de nivel.
   //
@@ -1141,7 +1175,8 @@ export function setRunMusic(isCampaign, level, keep, prueba, pista, mision) {
     misionLista = null;
     misionFija = lista ? fijarLista(lista) : !!fija && fijarMision(fija);
     // el tema que eligio el jugador en OPCIONES, salvo que la mision traiga el suyo
-    elegido = !misionFija && !!temaPreferido && fijarMision(temaPreferido);
+    elegido = !musicaExclusiva && !!temaMenu;
+    if (elegido) { misionFija = false; misionLista = null; misionSrc = temaMenu; musMision.src = temaMenu; }
     enMision = misionFija || elegido || ((SOLO_ORIGINAL || (!!mision && !prueba && pedida < 0)) && sortearMision());
     if (antes && !enMision && !musMision.paused) musMision.pause();
   }
@@ -1186,13 +1221,17 @@ function saltarMision(dir = 1) {
   if (!pool.length) return;
   const i = pool.findIndex(x => decodeURIComponent(x) === decodeURIComponent(misionSrc));
   misionSrc = pool[((i < 0 ? 0 : i + dir) % pool.length + pool.length) % pool.length];
-  musMision.src = misionSrc; elegido = true;
+  musMision.src = misionSrc; elegido = true; misionFija = false; misionLista = null;
+  // (9/12) lo elegido en la pausa queda como el tema de la placa de OPCIONES: sigue en el proximo vuelo
+  temaMenu = MUSIC_VUELO.includes(misionSrc) ? misionSrc : temaMenu;
+  try { localStorage.setItem('rasante_tema', temaMenu || ''); } catch (e) { }
   syncPlayerBtn();
   if (musicStarted && !muted && !musPausa) musMision.play().catch(() => { });   // (en la pausa suena al seguir)
 }
-// (un tema FIJO no se cambia — 21/11, el autor: "siempre, sin posibilidad de cambio")
-export function nextTrack() { if (enMision && misionFija) return; if (enMision) return saltarMision(1); setTrack(trackIdx + 1); }
-export function prevTrack() { if (enMision && misionFija) return; if (enMision) return saltarMision(-1); setTrack(trackIdx - 1); }
+// (no se cambia en la musica EXCLUSIVA —libro de vuelo y campaña—, 9/12, el autor: "no permitimos cambiar"; antes era
+// el tema FIJO de cada etapa, 21/11: "siempre, sin posibilidad de cambio")
+export function nextTrack() { if (musicaExclusiva) return; if (enMision) return saltarMision(1); setTrack(trackIdx + 1); }
+export function prevTrack() { if (musicaExclusiva) return; if (enMision) return saltarMision(-1); setTrack(trackIdx - 1); }
 
 // avance automatico al terminar cada pista (ver 'ENCADENADO' arriba).
 PLAYLIST.forEach((a2, i) => a2.addEventListener('ended', () => {

@@ -106,7 +106,11 @@ const MODOS = {
   // es sombra, es rocio y resolana.
   turbo:    { estirado: 1.45, a: 0.58, dentro: 90, fuera: 240, col: '4,7,12' },
   momentum: { estirado: 1.20, a: 0.90, dentro: 38, fuera: 170, col: '4,7,12' },
-  rasante:  { estirado: 1.45, a: 0.42, dentro: 62, fuera: 205, col: '207,227,223' },
+  // (9/12, el autor: "el enfoque de esta pantalla no deberia estar solo en el avion sino el horizonte tambien debe verse
+  // claramente y extender el blur quiza hacia el extremo derecho" / "en general en el poder rasante"): en el rasante el
+  // foco se corre del avion hacia el centro (`corre`), es mas ancho (`nitido`/`alcance`, y el tunel con el), y una BANDA
+  // nitida sigue al horizonte de punta a punta (`horiz`: medio alto nitido y el fundido, en pixeles de mundo)
+  rasante:  { estirado: 1.45, a: 0.42, dentro: 110, fuera: 300, col: '207,227,223', corre: 0.55, nitido: 60, alcance: 260, horiz: [10, 26], derecha: [0.62, 0.7] },
 };
 
 /** CUANTO SE ESTIRA EL OVALO A LO ALTO. Es la diferencia entre un tunel y una molestia: con un
@@ -214,14 +218,22 @@ export function drawDesenfoque(turbo, momento, ras) {
   //    afuera. OJO: proj() da la posicion del avion ANTES del zoom y del temblor de camara, asi
   //    que con zoom fuerte el hueco puede quedar un par de pixeles corrido — no importa, el borde
   //    es blando y el radio tiene aire de sobra.
-  const s = proj(plane.x, plane.y, PZ);
-  const hg = gb.createRadialGradient(s.x, s.y, NITIDO, s.x, s.y, ALCANCE);
+  const sp = proj(plane.x, plane.y, PZ);
+  const s = { x: sp.x + (W / 2 - sp.x) * (MOD.corre || 0), y: sp.y };
+  const hg = gb.createRadialGradient(s.x, s.y, MOD.nitido || NITIDO, s.x, s.y, MOD.alcance || ALCANCE);
   hg.addColorStop(0, 'rgba(0,0,0,1)');       // el avion: intacto
   hg.addColorStop(0.35, 'rgba(0,0,0,0.62)'); // las paradas del medio le dan la curva: sin ellas la
   hg.addColorStop(0.7, 'rgba(0,0,0,0.22)');  // rampa es lineal y se ve el anillo donde empieza
   hg.addColorStop(1, 'rgba(0,0,0,0)');       // la periferia: barrido entero
   gb.globalCompositeOperation = 'destination-out';
   gb.fillStyle = hg; gb.fillRect(0, 0, W, H);
+  if (MOD.horiz) {   // la banda del horizonte, nitida de punta a punta
+    const [hn, hf] = MOD.horiz, y0 = HOR - hn - hf, y1 = HOR + hn + hf;
+    const bg = gb.createLinearGradient(0, y0, 0, y1), t = hf / (y1 - y0);
+    bg.addColorStop(0, 'rgba(0,0,0,0)'); bg.addColorStop(t, 'rgba(0,0,0,1)');
+    bg.addColorStop(1 - t, 'rgba(0,0,0,1)'); bg.addColorStop(1, 'rgba(0,0,0,0)');
+    gb.fillStyle = bg; gb.fillRect(0, y0, W, y1 - y0);
+  }
   gb.globalCompositeOperation = 'source-over';
 
   // 4a. ENCIMA DEL MUNDO. El suavizado va PRENDIDO tambien aca: el barrido es aire, no arte, y con
@@ -230,6 +242,17 @@ export function drawDesenfoque(turbo, momento, ras) {
   ctx.imageSmoothingEnabled = true;
   ctx.globalAlpha = f * FUERZA;
   ctx.drawImage(b, 0, 0, W, H);
+  // EL BORDE DERECHO, MAS CARGADO (rasante, 9/12): otra pasada del mismo barrido —que ya trae el horizonte nitido— solo
+  // del lado derecho, entrando desde `derecha[0]` del ancho; `derecha[1]` es cuanto pesa en el borde
+  if (MOD.derecha) {
+    const [desde, peso] = MOD.derecha;
+    ga.globalCompositeOperation = 'copy'; ga.drawImage(b, 0, 0, W, H);
+    const dg = ga.createLinearGradient(W * desde, 0, W, 0);
+    dg.addColorStop(0, 'rgba(0,0,0,0)'); dg.addColorStop(1, 'rgba(0,0,0,1)');
+    ga.globalCompositeOperation = 'destination-in'; ga.fillStyle = dg; ga.fillRect(0, 0, W, H);
+    ga.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = f * peso; ctx.drawImage(a, 0, 0, W, H);
+  }
   ctx.globalAlpha = 1;
   ctx.imageSmoothingEnabled = sm;
 

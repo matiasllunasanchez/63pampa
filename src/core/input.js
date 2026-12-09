@@ -17,7 +17,9 @@
 // "el jugador confirmo" y el motor decide que significa. El estado de menu/camara vive en game.js.
 
 import { S, cfg } from './state.js';
-import { STICK_FONDO, MIRA_MANDA } from '../data/tuning.js';
+import { STICK_FONDO, MIRA_MANDA, REGULADOR } from '../data/tuning.js';
+import { run } from './run.js';
+import { getLang } from './i18n.js';
 import { W, H } from '../render/ctx.js';
 import { audio } from '../systems/audio.js';
 
@@ -82,7 +84,7 @@ let fijoIni = null;
 // CONTROLES lo dejaba FIJO para siempre y ya no se detectaba nada. Clave nueva: todos vuelven a AUTOMATICO, y OPCIONES →
 // MANDO (game.js) lo elige a la vista: AUTOMATICO / TECLADO / JOYSTICK
 try { fijoIni = localStorage.getItem('rasante_mando2'); } catch (e) { /* sin almacenamiento: queda en automatico */ }
-export const padInfo = { kind: 'ps', id: '', conectado: false, uso: null, fijo: fijoIni === 'pad' || fijoIni === 'teclado' ? fijoIni : null };
+export const padInfo = { kind: 'ps', id: '', conectado: false, hotas: false, uso: null, fijo: fijoIni === 'pad' || fijoIni === 'teclado' ? fijoIni : null };
 /** ¿Se le muestran al jugador los mandos del JOYSTICK? (21/11, el autor: "que se asuma si se esta usando el joystick
  *  o el teclado"): manda EL ULTIMO QUE SE TOCO —una tecla pasa a teclado, un boton o un stick del mando pasa a
  *  joystick—. Antes de tocar nada, si hay mando conectado se asume el mando. */
@@ -99,6 +101,68 @@ export function setMandoModo(m) {
 }
 export const mandoModo = () => padInfo.fijo || 'auto';
 const XBOX_RE = /xbox|xinput|x-?box|045e|microsoft/i;
+
+// EL HOTAS (9/12, el autor: "sumar una configuracion basica de HOTAS"; "no quiero que me muestre el control HOTAS si no lo
+// tengo conectado"): el Thrustmaster T.Flight Hotas X se reconoce SOLO por su nombre (vendor 044f, producto b108) y no hay
+// opcion que prender: enchufado, el juego lo usa y CONTROLES lo dibuja; sin el, no aparece en ningun lado.
+// No trae el mapeo `standard`: aca se TRADUCE a un mando estandar virtual y el resto de pollGamepad no se entera.
+// Sus ejes salen de su descriptor HID (medido el 9/12 en la Mac del autor): X, Y (el stick), Z, Rz, Slider y el hat;
+// Chromium los pone en axes[usage - 0x30] → 0 X · 1 Y · 2 Z · 5 Rz · 6 Slider · 9 hat.
+// SIN VERIFICAR EN VIVO: que Z sea la palanca (y que adelante de -1) y cual de Rz / Slider es el twist y cual el rocker
+// (por eso el rolido toma el que mas se mueva). Los botones son los del manual: 1 gatillo · 2 L1 · 3 R3 · 4 L3 · 5 □ ·
+// 6 ✕ · 7 ○ · 8 △ · 9 R2 · 10 L2 · 11 SE · 12 ST (la foto del autor confirma L1 = 2 y L3 = 4).
+const HOTAS_RE = /t\.?\s?flight\s?hotas|044f.{0,24}b108/i;
+const HB = { GATILLO: 0, L1: 1, R3: 2, L3: 3, CUAD: 4, CRUZ: 5, CIRC: 6, TRI: 7, R2: 8, L2: 9, SE: 10, ST: 11 };
+/** Lo que el HOTAS tiene apretado/movido ahora mismo (render/mando.js prende cada rotulo mientras se usa). */
+export const hotasVivo = { btn: [], gas: 0, roll: 0, x: 0, y: 0, hat: -1 };
+const esHotas = g => !!g && HOTAS_RE.test(g.id || '');
+/** el hat (0..7 desde arriba en sentido horario; -1 suelto): Chromium lo da como un eje que fuera de [-1, 1] es "suelto" */
+function hotasHat(v) { if (v == null || Math.abs(v) > 1.05) return -1; return Math.round((v + 1) * 3.5) & 7; }
+const JUEGO_ST = ['play', 'takeoff', 'momentum', 'arena', 'pasada', 'pulso', 'landing'];
+// `vuela`: en vuelo de verdad (ni pausa ni dialogo ni charla) — ahi el hat mueve la mira; afuera es la cruceta de los menus
+function hotasComoPad(g, vuela) {
+  const b = i => !!(g.buttons[i] && g.buttons[i].pressed);
+  const juego = vuela, reg = regulador();
+  const h = hotasHat(g.axes.length > 9 ? g.axes[9] : g.axes[g.axes.length - 1]);
+  const hu = h === 7 || h === 0 || h === 1, hr = h >= 1 && h <= 3, hd = h >= 3 && h <= 5, hl = h >= 5 && h <= 7;
+  const p = new Array(17).fill(false);
+  p[0] = b(HB.CRUZ) || (juego && !reg && b(HB.GATILLO));   // ✕ = A (acertar rasante / aceptar); sin REGULADOR el gatillo es la A
+  p[1] = juego ? b(HB.R2) : b(HB.CIRC);           // en vuelo R2 = chafitas (◯); en los menus ○ vuelve
+  p[2] = b(HB.L1);                                // L1 del stick = SOLTAR ARMA SECUNDARIA (□ del mando)
+  p[3] = b(HB.TRI);                               // △ = radar
+  p[4] = reg && b(HB.GATILLO);                    // gatillo = cañon (LB en REGULADOR)
+  p[5] = b(HB.R3);                                // R3 del stick = concentracion (RB)
+  p[6] = b(HB.L3);                                // L3 del stick = mira de la bomba (LT)
+  p[7] = juego && b(HB.CIRC);                     // ○ = poscombustion (RT)
+  p[9] = b(HB.ST);                                // ST = pausa (START)
+  p[10] = juego && b(HB.CUAD);                    // □ = freno (L3 en REGULADOR)
+  // EL HAT MUEVE LA MIRA (9/12, el autor: "es complicado apuntar en diagonal, deberia poderse manejar la mira un poco con el
+  // stick de arriba"; "elegi vos" donde va lo que hacia): en vuelo el hat ya no es la cruceta (lo lee pollGamepad como
+  // `hatX`/`hatY`); lo de la cruceta pasa a ✕ (▲ eyectar, con la eyeccion preparada), L2 (▼ la rueda del secundario: un toque,
+  // el siguiente) y SE (◄ preparar la eyeccion). La camara y el Hercules (►) quedan sin boton en el HOTAS.
+  // En los menus y la pausa el hat sigue siendo la cruceta
+  if (juego) { p[12] = S.state === 'play' && b(HB.CRUZ); p[13] = b(HB.L2); p[14] = b(HB.SE); }
+  else { p[12] = hu; p[13] = hd; p[14] = hl; p[15] = hr; p[8] = b(HB.SE); }
+  const tw = g.axes[5] || 0, rk = g.axes[6] || 0;
+  const roll = Math.abs(tw) >= Math.abs(rk) ? tw : rk;
+  // palanca adelante (-1) = 100 %. (9/12, el autor: "el gas en 99 % nunca pasa a 100"): el eje no llega justo a la punta —
+  // los ultimos 3 % de cada lado cuentan como tope
+  const gas = Math.max(0, Math.min(1, ((1 - (g.axes[2] || 0)) / 2 - 0.03) / 0.94));
+  hotasVivo.btn = g.buttons.map(x => !!x.pressed); hotasVivo.gas = gas; hotasVivo.roll = roll;
+  hotasVivo.x = g.axes[0] || 0; hotasVivo.y = g.axes[1] || 0; hotasVivo.hat = h;
+  return { id: g.id, index: g.index, mapping: 'hotas', connected: true,
+    // (9/12, el autor: "con HOTAS invertido siempre el eje Y"): en vuelo, tirar el stick hacia atras SUBE, como en un avion —
+    // pase lo que pase con OPCIONES → EJE Y (se compensa aca para que el invY de abajo no lo vuelva a dar vuelta). En los
+    // menus no: ahi arriba es arriba
+    buttons: p.map(x => ({ pressed: x, value: x ? 1 : 0 })), axes: [g.axes[0] || 0, (juego && !cfg.invY ? -1 : 1) * (g.axes[1] || 0), roll, 0] };
+}
+/** la palanca del HOTAS como `gasAx` (REGULADOR): empuja `run.throttle` hacia donde esta la palanca (≈ 1/8 s);
+ *  frenando no empuja (el freno baja el gas solo y despues lo devuelve, systems/flight.js) */
+function hotasGasAx() {
+  if (inp.brake || run.regCorte) return 0;
+  const d = hotasVivo.gas - (run.throttle || 0);
+  return Math.abs(d) < 0.005 && hotasVivo.gas > 0 && hotasVivo.gas < 1 ? 0 : d * REGULADOR.BARRE_S * 8;   // (en las puntas empuja hasta el tope)
+}
 function readPadKind(gp) {
   const id = (gp && gp.id) || '';
   if (id === padInfo.id) return;              // solo se recalcula cuando cambia el mando
@@ -834,6 +898,7 @@ export function initInput(cv, a) {
   // escribe un control de vuelo del pad en `inp`, y lo LIMPIA al soltar — sin pisar al teclado
   function setPad(f, v) { if (v || padHeld[f]) inp[f] = v; padHeld[f] = v; }
   let padSec = null;   // el secundario que tomo L1 al apretarse (ver abajo)
+  let padUlt = null;   // el index del ultimo mando tocado (HOTAS + joystick a la vez)
 
   function pollGamepad() {
     const pads = navigator.getGamepads ? [...navigator.getGamepads()] : [];
@@ -843,7 +908,14 @@ export function initInput(cv, a) {
     // fantasma— el estandar gana. Si NO hay ninguno estandar se usa el que haya: es mejor que nada,
     // y el jugador lo va a notar enseguida.
     const conectados = pads.filter(g => g && g.connected);
-    const gp = conectados.find(g => g.mapping === 'standard') || conectados[0];
+    // (9/12, HOTAS) con el HOTAS Y un mando enchufados manda EL ULTIMO QUE SE TOCO (en el HOTAS solo cuentan botones y
+    // stick: la palanca queda fuera del centro todo el tiempo)
+    for (const g of conectados) if (g.buttons.some(x => x.pressed) || [0, 1].some(i => Math.abs(g.axes[i] || 0) > 0.5)) padUlt = g.index;
+    const crudo = conectados.find(g => g.index === padUlt) || conectados.find(esHotas)
+      || conectados.find(g => g.mapping === 'standard') || conectados[0];
+    padInfo.hotas = esHotas(crudo);
+    const gp = padInfo.hotas ? hotasComoPad(crudo, JUEGO_ST.includes(S.state) && !(a.isPaused && a.isPaused())
+      && !(a.isDlgPausa && a.isDlgPausa()) && !(a.isCharla && a.isCharla())) : crudo;
     padInfo.conectado = !!gp;
     if (!gp) { btnPrev = []; padLast = performance.now(); requestAnimationFrame(pollGamepad); return; }
     readPadKind(gp);
@@ -995,6 +1067,10 @@ export function initInput(cv, a) {
       const fondo = v => Math.sign(v) * Math.max(0, Math.min(1, (Math.abs(v) - STICK_FONDO.DESDE) / (1 - STICK_FONDO.DESDE)));
       setPad('fondoX', S.state === 'play' ? fondo(lx) : 0);
       setPad('fondoY', S.state === 'play' ? fondo(cfg.invY ? ly : -ly) : 0);
+      // (9/12, HOTAS) el hat corre la mira mientras se lo mantiene (systems/flight.js, junto al fondo del stick)
+      { const h = padInfo.hotas && S.state === 'play' ? hotasVivo.hat : -1;
+        setPad('hatX', h < 0 ? 0 : h >= 1 && h <= 3 ? 1 : h >= 5 && h <= 7 ? -1 : 0);
+        setPad('hatY', h < 0 ? 0 : h === 7 || h === 0 || h === 1 ? 1 : h >= 3 && h <= 5 ? -1 : 0); }
       // (3/12, el autor: "poner el stick levemente a la izquierda debe ir moviendo de a poco la mira") el stickX no pasa por la
       // zona muerta de AX_DZ (0,35: un toque leve daba 0 y despues saltaba): la suya es MIRA_MANDA.DZ y se reescala desde ahi
       { const v = (gp.axes[0] || 0) * sgX, a = Math.abs(v);
@@ -1032,7 +1108,7 @@ export function initInput(cv, a) {
       // es □ / X; LB y R3 disparan como ✕; L3 frena, y el rasante del L3 pasa a LT + L3
       // (9/12, el autor: "invertir y poner CONCENTRACION en RB y bomba en LB"): RB activa la concentracion; LB es la mira
       // (en REGULADOR) o el toque del rasante (fuera de el) — lo que antes era de RB
-      if (hit(5) && !down(4)) { if (S.state === 'play') a.tempoToggle(); }   // (8/12, el autor: "LB lo dejamos con activar concentracion": en REGULADOR tambien; y "que quede vacia la X por ahora": □ / X no hace nada en vuelo)   // (con R1 apretado, L1 es la eyeccion)
+      if (hit(5) && (reg || !down(4))) { if (S.state === 'play') a.tempoToggle(); }   // (8/12, el autor: "LB lo dejamos con activar concentracion": en REGULADOR tambien; y "que quede vacia la X por ahora": □ / X no hace nada en vuelo)   // (con R1 apretado, L1 es la eyeccion)
       // (2/12) el toque del rasante fue R1 (RB), despues R3 + stick der.; desde el 9/12 es ▲ o ✕ (abajo)
       // EL TOQUE DEL RASANTE EN EL MANDO (9/12, el autor: "que sea con flechita de cruceta arriba (siempre qe no este con
       // eyeccion preparada) o sino con el boton A"; "en el modo de carga de vuelo perfecto no se dispara con A… dejando
@@ -1109,7 +1185,8 @@ export function initInput(cv, a) {
       // (arriba sube; analogico: a medias, despacio. El mismo stick rola: solo cuenta si el vertical MANDA, asi rolar en
       // diagonal no toca el gas)
       { const gy = ax(3), gx = Math.abs(gp.axes[2] || 0);
-        setPad('gasAx', aux && S.state !== 'pulso' && Math.abs(gy) > gx ? -gy : 0); }
+        setPad('gasAx', padInfo.hotas ? (reg && S.state !== 'pulso' ? hotasGasAx() : 0)   // (HOTAS: la palanca ES la potencia)
+          : aux && S.state !== 'pulso' && Math.abs(gy) > gx ? -gy : 0); }
       // (7/12, el autor: "cuando apretas LB el indicador de gas debe prenderse mientras esta apretado"): render/hud.js gasArco
       setPad('auxGas', aux && S.state === 'play' ? 1 : 0);
       setPad('d', dd);                                         // picada (bajar)
@@ -1125,15 +1202,16 @@ export function initInput(cv, a) {
       // SOLTAR ARMA SECUNDARIA"): RB mantenido apunta CUALQUIER secundario (bomba o tanques), ya no lanza nada, y mientras
       // apunta A no tira la bomba. Lo suelta □ (ver `l1`): con la mira puesta sale en el acto, donde marca
       if (reg && S.state === 'play') {
-        if (down(4) && aux) padHeld.rbCancel = true;   // (R3 + LB cancela la mira — 9/12: la mira paso de RB a LB)
+        // (9/12, el autor: "invertir, pasar los disparos a LB y la mira de bomba a LT"): la mira es LT mantenido; R3 + LT la cancela
+        if (down(6) && aux) padHeld.rbCancel = true;
         // (8/12, el autor: "el RB es la mira y la bomba se tira con R3 unicamente si tenes RB seleccionado"): soltar RB ya
         // no tira — con RB mantenido, R3 (gatillo con la mira puesta) suelta la bomba
-        if (!down(4)) padHeld.rbCancel = false;
-        padHeld.rbMira = down(4) && !padHeld.rbCancel;
+        if (!down(6)) padHeld.rbCancel = false;
+        padHeld.rbMira = down(6) && !padHeld.rbCancel;
       } else { padHeld.rbMira = false; padHeld.rbCancel = false; }
       const miraStick = S.state === 'play' && (reg ? padHeld.rbMira : ax(3) > 0.5), r3 = !reg && down(11) && S.state === 'play';   // (REGULADOR: R3 es el freno)
       setPad('apunta', miraStick);
-      setPad('fire', !(reg && padHeld.rbMira) && ((down(0) && !enAgu) || (reg && S.state === 'play' && down(6)) || (r3 && miraStick)));   // (REGULADOR: con la mira de RB, A no suelta la bomba — 9/12)  // ✕ (A) = metralleta (R3 con la mira = la bomba); R1 es MOMENTUM desde el 23/11
+      setPad('fire', !(reg && padHeld.rbMira) && ((down(0) && !enAgu) || (reg && S.state === 'play' && down(4)) || (r3 && miraStick)));   // (REGULADOR: con la mira de RB, A no suelta la bomba — 9/12)  // ✕ (A) = metralleta (R3 con la mira = la bomba); R1 es MOMENTUM desde el 23/11
       setPad('turbo', down(7));                                // turbo (gatillo)
       // L1 (□ tambien) = EL SECUNDARIO ELEGIDO en el pasillo, como [Z]: la bomba, los TANQUES (mantener
       // apunta, soltar tira) o las CHAFITAS (al apretar). Lo elegido se TOMA al apretar y se sostiene
@@ -1194,7 +1272,7 @@ export function initInput(cv, a) {
         for (const k in rNow) { if (rNow[k] && !rPrev[k]) dirTap(k); rPrev[k] = rNow[k]; }
       }
     } else {
-      for (const f of ['l', 'r', 'u', 'd', 'fire', 'turbo', 'msl', 'tanq', 'brake', 'mant', 'gasAx', 'rollAx', 'camAx', 'apunta', 'ras', 'fondoX', 'fondoY', 'stickX', 'auxGas']) setPad(f, 0);   // soltar el vuelo
+      for (const f of ['l', 'r', 'u', 'd', 'fire', 'turbo', 'msl', 'tanq', 'brake', 'mant', 'gasAx', 'rollAx', 'camAx', 'apunta', 'ras', 'fondoX', 'fondoY', 'stickX', 'auxGas', 'hatX', 'hatY']) setPad(f, 0);   // soltar el vuelo
       padHeld.l1 = false; padSec = null;
       rPrev.L = rPrev.R = rPrev.U = rPrev.D = 0;   // volver a jugar con el stick sostenido = un toque nuevo
       // navegacion de menus por FLANCO (cruceta o stick)
@@ -1343,7 +1421,16 @@ export function initInput(cv, a) {
 // (9/12, el autor: "porqe dice R2 el tutorial y no RT?"): los nombres de hombros se traducen en los DOS sentidos —
 // en Xbox L1/R1/L2/R2 pasan a LB/RB/LT/RT, y en PlayStation LB/RB/LT/RT pasan a L1/R1/L2/R2—, asi la tabla de CONTROLES
 // puede escribir cualquiera de los dos
+// (9/12) con el HOTAS los carteles nombran SUS botones: cada boton del mando estandar → el del HOTAS que hace lo mismo
+// (ver `hotasComoPad`; los textos estan escritos para el REGULADOR, el default). Una sola pasada, asi □ → L1 y L3 → □ no se pisan
+const HOTAS_TXT = { LB: 'GATILLO', L1: 'GATILLO', RB: 'R3', R1: 'R3', LT: 'L3', L2: 'L3', RT: '○', R2: '○', L3: '□', R3: 'PALANCA',
+  '□': 'L1', '◯': 'R2', cruceta: 'hat', 'd-pad': 'hat' };
+const HOTAS_CRUZ = { '▲': '✕', '▼': 'L2', '◄': 'SE', '►': '—' };
+const HOTAS_TXT_EN = { GATILLO: 'TRIGGER', PALANCA: 'THROTTLE' };
 export function padTexto(t) {
+  if (padInfo.hotas) return String(t).replace(/(cruceta|d-pad) ?([▲▼◄►])/g, (m, c, d) => HOTAS_CRUZ[d])
+    .replace(/\b(LB|L1|RB|R1|LT|L2|RT|R2|L3|R3)\b|□|◯|cruceta|d-pad/g, m => {
+    const r = HOTAS_TXT[m]; return getLang() === 'en' && HOTAS_TXT_EN[r] || r; });
   if (padInfo.kind !== 'xbox') return String(t)
     .replace(/\bLB\b/g, 'L1').replace(/\bRB\b/g, 'R1').replace(/\bLT\b/g, 'L2').replace(/\bRT\b/g, 'R2');
   return String(t)

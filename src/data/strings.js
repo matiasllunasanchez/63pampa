@@ -407,7 +407,7 @@ export const STRINGS = {
     // Las filas venian del menu [M], que era solo-castellano porque era una herramienta interna.
     // Al mudarse a OPCIONES —que tiene el selector de IDIOMA adentro— quedar a medio traducir se
     // notaria de una, asi que pasan todas por T().
-    optSecSonido: 'SONIDO', optSonidoTodo: 'TODO EL SONIDO', optMusicaOn: 'MÚSICA', optTemaVuelo: 'MÚSICA EN VUELO', optTemaAzar: 'MIXTO', optTemaInstr: 'SOLO INSTRUMENTAL', optTemaVocal: 'SOLO VOCAL', optVol_musica: 'VOLUMEN DE MÚSICA', optVol_ambiente: 'VOLUMEN DE AMBIENTE', optVol_unidad: 'VOLUMEN DE UNIDAD',
+    optSecSonido: 'SONIDO', optSonidoTodo: 'TODO EL SONIDO', optMusicaOn: 'MÚSICA', optTemaVuelo: 'MÚSICA EN VUELO', optTemaAzar: 'MIXTO', optTemaInstr: 'SOLO INSTRUMENTAL', optTemaVocal: 'SOLO VOCAL', optMusSin: 'SIN MÚSICA', optVol_musica: 'VOLUMEN DE MÚSICA', optVol_ambiente: 'VOLUMEN DE AMBIENTE', optVol_unidad: 'VOLUMEN DE UNIDAD',
     optSecJuego: 'JUEGO', optSecControl: 'MANDOS', optSecPartida: 'PARTIDA',
     optSecAmbiente: 'AMBIENTE',
     optNoteAmbiente: 'FONDO y AGUA los elige la campaña en cada misión', optNoteAmbienteK: '', optNoteAmbienteP: '',
@@ -556,7 +556,7 @@ export const STRINGS = {
     // LOS MANDOS DEL REGULADOR (9/12, core/i18n.js `setCtrlReg`): con el REGULADOR puesto —la version full— estas pisan a las
     // de arriba. Potencia: R3 mantenido + stick der; freno: L3; LT tambien dispara; LB la mira y □ suelta; RB concentracion
     ctrlMantPReg: 'stick der ▲ + R3', ctrlBrakePReg: 'L3', ctrlBrakeKReg: 'G',
-    ctrlGunPReg: '✕  ·  LT', ctrlBombaBuquePReg: 'mantener LB + ⛴ + □', ctrlBombaPReg: 'mantener LB + □', ctrlMiraBPReg: 'mantener LB',
+    ctrlGunPReg: '✕  ·  LB', ctrlBombaBuquePReg: 'mantener LT + ⛴ + □', ctrlBombaPReg: 'mantener LT + □', ctrlMiraBPReg: 'mantener LT',
     ctrlEyectaPrep: 'PREPARAR EYECCIÓN (5 s)', ctrlEyectaPrepK: 'solo joystick', ctrlEyectaPrepP: 'cruceta ◄',
     ctrlEyecta: 'EYECTAR', ctrlEyectaK: 'mantener ← + → (o Q + E)', ctrlEyectaP: 'cruceta ▲ · LB + RB',
     // (4/12, el autor: el aviso de SHIFT+R en vuelo "no debe aparecer… debe ser parte de opciones")
@@ -586,7 +586,7 @@ export const STRINGS = {
     tutC_tonel: 'TONEL: 2 TOQUES BIEN RÁPIDOS PARA EL MISMO LADO', tutC_suelta: 'SOLTÁ LA BOMBA SOBRE EL BUQUE', tutC_sueltaBase: 'SOLTÁ LA BOMBA SOBRE LA BASE COSTERA', tutC_hunde: 'PEGALE AL BUQUE', tutC_escapa: 'ESCAPÁ DE LA ZONA PEGADO AL AGUA',
     demoRasPerf: 'bajo, abajo de la raya naranja del altímetro: 4 segundos y entra el RASANTE', demoBomba1: 'AJUSTÁ ALTURA Y APUNTÁ', demoBomba1p: 'Mantené la altura exacta mientras te acercás hasta que veas el momento justo. Con LB mantenido ves dónde cae la bomba.', demoBomba1k: 'Mantené la altura exacta mientras te acercás hasta que veas el momento justo. Con ↓ ves la caída de la bomba.', demoBomba2: 'MOMENTO JUSTO', demoBomba2n: 'Cuando estés en el momento justo, aparecerá una MIRA sobre el buque. Es justo ahí donde hay que lanzar.', demoBombaClic: 'SOLTAR', demoBombaMant: 'MANTENER', bl_baja: 'BAJÁ', bl_subi: 'SUBÍ', bl_excelente: 'EN LA MIRA', bl_der: 'DERECHA', bl_izq: 'IZQUIERDA', demoBomba3: 'LANZAR BOMBA', demoBomba3p: 'Apenas viste la mira del momento justo, sin soltar LB, presioná □ para lanzar la bomba.', demoBomba3k: 'Apenas viste la mira del momento justo presioná ENTER para lanzar la bomba.', demoRas1: 'RASANTE PERFECTO', demoRas1n: 'Mantené altura bajo los {m}\nmetros durante {n} segundos\nhasta llenar la barra.', demoRas2: 'ACERTÁ LA ZONA', demoRas2n: 'Presioná cuando pase\npor la zona azul.', demoRas3: 'JUNTÁ CARGAS', demoRas3n: 'Un acierto = una carga.\nSi completás las cargas,\nsos invencible.', demoRas3ok: '¡RASANTE!\nindestructible un rato', demoRasAzul: 'el azul', demoRasAguja: 'la aguja', demoRasReloj: 'lo que te queda', demoRasAhora: '¡AHORA!', demoRasEspera: 'esperá el azul…',
     semTitulo: 'RECORRIDO DE BOMBA', semLejos: 'LEJOS', semPrepara: 'PREPARATE', semSolta: '¡SOLTÁ!', semTarde: 'TARDE', semSubi: 'SUBÍ', semBaja: 'BAJÁ',
-    mandoTituloPad: 'EL JOYSTICK', mandoTituloKb: 'EL TECLADO', mandoNota: 'PAUSA > CONTROLES', mandoR3: 'R3: LANZAR BOMBA', mandoR3Freno: 'R3: FRENO', mandoR3Gun: 'R3: DISPARO  ·  CON LB: BOMBA', mandoL3Freno: 'L3: FRENO  ·  R3+L3: RASANTE', mandoR3Gas: 'R3 + ▲ ▼: POTENCIA', mandoL3: 'L3: CORTAR RASANTE', mandoSinUso: 'SIN USO', mandoStick: 'STICK', mandoCruz: 'CRUZ',
+    mandoTituloPad: 'EL JOYSTICK', mandoTituloHotas: 'EL HOTAS', hotasPalanca: 'PALANCA', hotasRocker: 'ROCKER', hotasStick: 'STICK', hotasGatillo: 'GATILLO', hotasTwist: 'TWIST', ctrlHatMira: 'MOVER LA MIRA', mandoTituloKb: 'EL TECLADO', mandoNota: 'PAUSA > CONTROLES', mandoR3: 'R3: LANZAR BOMBA', mandoR3Freno: 'R3: FRENO', mandoR3Gun: 'R3: DISPARO  ·  CON LB: BOMBA', mandoL3Freno: 'L3: FRENO  ·  R3+L3: RASANTE', mandoR3Gas: 'R3 + ▲ ▼: POTENCIA', mandoL3: 'L3: CORTAR RASANTE', mandoSinUso: 'SIN USO', mandoStick: 'STICK', mandoCruz: 'CRUZ',
     tutC_pausa: 'CERRÁ LA PAUSA PARA SEGUIR', tutC_tren: 'BAJÁ EL TREN', tutC_aterriza: 'TOCÁ LA PISTA',
     tutC_rompe: 'ROMPÉ {n} GLOBOS A LOS TIROS', tutC_calienta: 'TIRÁ HASTA QUE SE TRABE Y DEJALO ENFRIAR',
     tutC_moviles: 'ROMPÉ O ESQUIVÁ {n} GLOBOS QUE SE MUEVEN', tutC_despeja: 'ROMPÉ O ESQUIVÁ {n} GLOBOS', tutC_harrier: 'DERRIBÁ {n} HARRIERS',
@@ -1808,7 +1808,7 @@ export const STRINGS = {
     optdControl: 'How the plane responds to the arrows.', optdHorizon: 'ON: the world tilts when the plane turns. OFF: it stays level.',
     optdAim: 'The sight stays fixed ahead of the plane, or the mouse moves it.', optdMira: 'The shape of the sight.',
     optdDirector: 'In POR LA PATRIA and CICLO, difficulty adjusts to how you play.',
-    optSecSonido: 'SOUND', optSonidoTodo: 'ALL SOUND', optMusicaOn: 'MUSIC', optTemaVuelo: 'IN-FLIGHT MUSIC', optTemaAzar: 'MIXED', optTemaInstr: 'INSTRUMENTAL ONLY', optTemaVocal: 'VOCAL ONLY', optVol_musica: 'MUSIC VOLUME', optVol_ambiente: 'AMBIENT VOLUME', optVol_unidad: 'UNIT VOLUME',
+    optSecSonido: 'SOUND', optSonidoTodo: 'ALL SOUND', optMusicaOn: 'MUSIC', optTemaVuelo: 'IN-FLIGHT MUSIC', optTemaAzar: 'MIXED', optTemaInstr: 'INSTRUMENTAL ONLY', optTemaVocal: 'VOCAL ONLY', optMusSin: 'NO MUSIC', optVol_musica: 'MUSIC VOLUME', optVol_ambiente: 'AMBIENT VOLUME', optVol_unidad: 'UNIT VOLUME',
     optSecJuego: 'GAME', optSecControl: 'CONTROLS', optSecPartida: 'RUN',
     optSecAmbiente: 'WEATHER',
     optNoteAmbiente: 'SKY and WATER are set by the campaign each mission', optNoteAmbienteK: '', optNoteAmbienteP: '',
@@ -1931,7 +1931,7 @@ export const STRINGS = {
     ctrlInv: 'INVERT Y AXIS',   ctrlInvK: 'OPTIONS: Y AXIS',    ctrlInvP: 'OPTIONS: Y AXIS',
     ctrlRasante: 'HIT RASANTE', ctrlGunRas: 'FIRE CANNON / HIT RASANTE', ctrlEyectaRas: 'EJECT / HIT RASANTE', ctrlRasanteK: '5',             ctrlRasanteP: 'd-pad ▲ · ✕',
     ctrlMantPReg: 'right stick ▲ + R3', ctrlBrakePReg: 'L3', ctrlBrakeKReg: 'G',
-    ctrlGunPReg: '✕  ·  LT', ctrlBombaBuquePReg: 'hold LB + ⛴ + □', ctrlBombaPReg: 'hold LB + □', ctrlMiraBPReg: 'hold LB',
+    ctrlGunPReg: '✕  ·  LB', ctrlBombaBuquePReg: 'hold LT + ⛴ + □', ctrlBombaPReg: 'hold LT + □', ctrlMiraBPReg: 'hold LT',
     ctrlEyectaPrep: 'ARM EJECTION (5 s)', ctrlEyectaPrepK: 'gamepad only', ctrlEyectaPrepP: 'd-pad ◄',
     ctrlEyecta: 'EJECT', ctrlEyectaK: 'hold ← + → (or Q + E)',  ctrlEyectaP: 'd-pad ▲ · LB + RB',
     ctrlTaller: 'BACK TO BASE FOR REPAIRS (FOR THE HOMELAND · CYCLE)', ctrlTallerK: 'R the one flying  ·  SHIFT + R all', ctrlTallerP: 'd-pad ◄',
@@ -1959,7 +1959,7 @@ export const STRINGS = {
     tutC_tonel: 'BARREL ROLL: 2 QUICK TAPS TO THE SAME SIDE', tutC_suelta: 'DROP THE BOMB ON THE SHIP', tutC_sueltaBase: 'DROP THE BOMB ON THE COASTAL BASE', tutC_hunde: 'HIT THE SHIP', tutC_escapa: 'GET OUT OF THE AREA, LOW OVER THE SEA',
     demoRasPerf: 'low, under the orange mark on the altimeter: 4 seconds and RASANTE kicks in', demoBomba1: 'SET ALTITUDE AND AIM', demoBomba1p: 'Hold the exact altitude as you close in until you see the right moment. Hold LB to see where the bomb will fall.', demoBomba1k: 'Hold the exact altitude as you close in until you see the right moment. Hold ↓ to see where the bomb will fall.', demoBomba2: 'THE RIGHT MOMENT', demoBomba2n: 'When you are at the right moment, a SIGHT appears over the ship. That is exactly where you drop.', demoBombaClic: 'RELEASE', demoBombaMant: 'HOLD', bl_baja: 'DOWN', bl_subi: 'UP', bl_excelente: 'ON TARGET', bl_der: 'RIGHT', bl_izq: 'LEFT', demoBomba3: 'DROP THE BOMB', demoBomba3p: 'As soon as you see the right-moment sight, keep LB held and press □ to drop the bomb.', demoBomba3k: 'As soon as you see the right-moment sight, press ENTER to drop the bomb.', demoRas1: 'PERFECT RASANTE', demoRas1n: 'Hold altitude under {m}\nmeters for {n} seconds\nto fill the bar.', demoRas2: 'HIT THE ZONE', demoRas2n: 'Press when it crosses\nthe blue zone.', demoRas3: 'STACK CHARGES', demoRas3n: 'One hit = one charge.\nFill all the charges\nand you are invincible.', demoRas3ok: 'RASANTE!\nindestructible for a while', demoRasAzul: 'the blue', demoRasAguja: 'the needle', demoRasReloj: 'time left', demoRasAhora: 'NOW!', demoRasEspera: 'wait for the blue…',
     semTitulo: 'BOMB RUN', semLejos: 'TOO FAR', semPrepara: 'GET READY', semSolta: 'DROP!', semTarde: 'TOO LATE', semSubi: 'CLIMB', semBaja: 'GO LOWER',
-    mandoTituloPad: 'THE GAMEPAD', mandoTituloKb: 'THE KEYBOARD', mandoNota: 'PAUSE > CONTROLS', mandoR3: 'R3: DROP BOMB', mandoR3Freno: 'R3: BRAKE', mandoR3Gun: 'R3: FIRE  ·  WITH LB: BOMB', mandoL3Freno: 'L3: BRAKE  ·  R3+L3: RASANTE', mandoR3Gas: 'R3 + ▲ ▼: THROTTLE', mandoL3: 'L3: CANCEL RASANTE', mandoSinUso: 'NOT USED', mandoStick: 'STICK', mandoCruz: 'D-PAD',
+    mandoTituloPad: 'THE GAMEPAD', mandoTituloHotas: 'THE HOTAS', hotasPalanca: 'THROTTLE', hotasRocker: 'ROCKER', hotasStick: 'STICK', hotasGatillo: 'TRIGGER', hotasTwist: 'TWIST', ctrlHatMira: 'NUDGE THE AIM', mandoTituloKb: 'THE KEYBOARD', mandoNota: 'PAUSE > CONTROLS', mandoR3: 'R3: DROP BOMB', mandoR3Freno: 'R3: BRAKE', mandoR3Gun: 'R3: FIRE  ·  WITH LB: BOMB', mandoL3Freno: 'L3: BRAKE  ·  R3+L3: RASANTE', mandoR3Gas: 'R3 + ▲ ▼: THROTTLE', mandoL3: 'L3: CANCEL RASANTE', mandoSinUso: 'NOT USED', mandoStick: 'STICK', mandoCruz: 'D-PAD',
     tutC_pausa: 'CLOSE THE PAUSE TO GO ON', tutC_tren: 'LOWER THE GEAR', tutC_aterriza: 'TOUCH DOWN',
     tutC_rompe: 'POP {n} BALLOONS WITH THE CANNON', tutC_calienta: 'FIRE UNTIL THE CANNON JAMS, THEN LET IT COOL',
     tutC_moviles: 'POP OR DODGE {n} MOVING BALLOONS', tutC_despeja: 'POP OR DODGE {n} BALLOONS', tutC_harrier: 'SHOOT DOWN {n} HARRIERS',
