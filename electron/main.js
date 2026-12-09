@@ -69,7 +69,9 @@ app.commandLine.appendSwitch('disable-renderer-backgrounding');
 app.commandLine.appendSwitch('disable-background-timer-throttling');
 app.commandLine.appendSwitch('disable-backgrounding-occluded-windows');
 app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
-if (PANT.vsync === false) { app.commandLine.appendSwitch('disable-gpu-vsync'); app.commandLine.appendSwitch('disable-frame-rate-limit'); }
+// (8/12: en macOS, disable-frame-rate-limit deja la ventana SIN PINTAR —negra, aunque el juego corre debajo— con la
+// pantalla completa simple; medido en la Mac del autor: solo disable-gpu-vsync pinta bien. Ahi va sin el tope de Chromium)
+if (PANT.vsync === false) { app.commandLine.appendSwitch('disable-gpu-vsync'); if (!MAC) app.commandLine.appendSwitch('disable-frame-rate-limit'); }
 
 function createWindow() {
   const disp = monitorElegido(), mon = disp.workArea;
