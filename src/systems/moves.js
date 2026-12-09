@@ -228,6 +228,12 @@ export function movesSystem(dt, inp, act) {
   E.mvT += dt;
   const p = E.mvT / M.dur;
   const dir = E.mvDir;
+  // LAS QUE PERSIGUEN UNA ALTURA (el mortal, la cobra invertida, el salto, el tirabuzon al cielo) piden la velocidad que
+  // llega en ESTE paso: `(objetivo - y) / dt`. Con el MOMENTUM (la concentracion, camara lenta) el avion del jugador integra
+  // la altura en segundos de VERDAD (`run.tempoRel`) y el costado con `run.tempoMano` (systems/vuelo.js), asi que el paso
+  // real es mas largo que `dt`: el avion se pasaba del objetivo ×3, rebotaba cada vez mas y en el mortal terminaba a
+  // ±3000 m —la pantalla se rompia— (9/12, medido en RASANTE con la concentracion). Se divide por el paso de verdad.
+  const dtY = dt * (B === plane ? (run.tempoRel || 1) : 1), dtX = dt * (B === plane ? (run.tempoMano || 1) : 1);
 
   // el eje libre: media palanca sobre lo que la maniobra impone
   const sx = M.steer === 'x' ? (inp.r - inp.l) * 30 * STEER_F : 0;
@@ -328,7 +334,7 @@ export function movesSystem(dt, inp, act) {
       E.mvFreno = MORTAL.CORTE * freno;
       E.spd *= Math.exp(-MORTAL.FRENO * freno * dt);
       const yObj = E.mvY0 + MORTAL.SUBE * Math.pow((1 - Math.cos(th)) / 2, MORTAL.FORMA);
-      B.vy = (yObj - B.y) / Math.max(dt, 1 / 240);
+      B.vy = (yObj - B.y) / Math.max(dtY, 1 / 240);
       B.vx *= Math.max(0, 1 - dt * 4);
       B.bank = 0; B.pitch = 0;
       if (B === plane && freno > 0.6) run.shake = Math.min(5, run.shake + dt * 7);
@@ -354,7 +360,7 @@ export function movesSystem(dt, inp, act) {
       E.mvFreno = C.CORTE * freno;
       E.spd *= Math.exp(-C.FRENO * freno * dt);
       const yObj = E.mvY0 + C.SUBE * (1 - Math.cos(g * Math.PI / 180)) / 2;
-      B.vy = (yObj - B.y) / Math.max(dt, 1 / 240);
+      B.vy = (yObj - B.y) / Math.max(dtY, 1 / 240);
       B.vx *= Math.max(0, 1 - dt * 4);
       B.bank = 0; B.pitch = 0;
       if (B === plane && freno > 0.6) run.shake = Math.min(5, run.shake + dt * 7);
@@ -549,7 +555,7 @@ export function movesSystem(dt, inp, act) {
       const pico = Math.max(E.mvY0 + SALTO.SUBE, SALTO.PICO), fin = Math.max(SALTO.PISO, Math.min(E.mvY0, SALTO.PICO - SALTO.SUBE));
       const s3 = t => { const c = Math.max(0, Math.min(1, t)); return c * c * (3 - 2 * c); };
       const yDes = p < 0.5 ? E.mvY0 + (pico - E.mvY0) * s3(p * 2) : pico + (fin - pico) * s3((p - 0.5) * 2);
-      B.vy = Math.max(-60, Math.min(60, (yDes - B.y) / Math.max(dt, 1e-3)));
+      B.vy = Math.max(-60, Math.min(60, (yDes - B.y) / Math.max(dtY, 1e-3)));
       B.vx = sx + dir * SALTO.LADO * bell(p);
       B.bank = B.vx / 40; B.pitch = p < 0.45 ? 1 : p > 0.55 ? -1 : 0;
       E.mvSteep = p < 0.35 ? 1 : p > 0.65 ? -1 : 0;
@@ -584,9 +590,9 @@ export function movesSystem(dt, inp, act) {
       // (…y LA BARRENA igual, 30/11: "la bajada vertical igual" — baja derecho, trompa al mar, sin espiral)
       E.mvRoll = 0;
       const xDes = E.mvX0;
-      B.vy = Math.max(-400, Math.min(400, (yDes - B.y) / Math.max(dt, 1e-3)));
-      B.vx = Math.max(-40, Math.min(40, (xDes - B.x) / Math.max(dt, 1e-3)));
-      if (baja && B.y + B.vy * dt < CIELO.PISO) B.vy = Math.max(0, (CIELO.PISO - B.y) / Math.max(dt, 1e-3));   // nunca al agua
+      B.vy = Math.max(-400, Math.min(400, (yDes - B.y) / Math.max(dtY, 1e-3)));
+      B.vx = Math.max(-40, Math.min(40, (xDes - B.x) / Math.max(dtX, 1e-3)));
+      if (baja && B.y + B.vy * dtY < CIELO.PISO) B.vy = Math.max(0, (CIELO.PISO - B.y) / Math.max(dtY, 1e-3));   // nunca al agua
       const sube = p < 1 - CIELO.NIVELA, sg = baja ? -1 : 1;
       B.bank = 0; B.pitch = sg * (sube ? 1 : Math.max(0, (1 - p) / CIELO.NIVELA));
       E.mvSteep = sube ? sg : 0;
