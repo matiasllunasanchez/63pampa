@@ -368,7 +368,7 @@ export const STRINGS = {
     // HORIZONTE GIRATORIO (ver core/horizon.js). Los nombres describen CUANDO gira, no un si/no:
     // el jugador que lo apaga suele hacerlo por mareo, y PIRUETAS es el termino medio.
     optHorizon: 'HORIZONTE',
-    optHzFix: 'FIJO', optHzMoves: 'EN PIRUETAS', optHzAll: 'TOTAL',
+    optHzActivo: 'ACTIVO', optHzApagado: 'APAGADO', optHzFix: 'FIJO', optHzMoves: 'EN PIRUETAS', optHzAll: 'TOTAL',
     // el nombre lleva las teclas: es la unica forma de enterarse de que existen
     optHzFree: 'LIBRE 360°  [Q] [E]',
     // ESQUEMA DE CONTROL: la unica fila de OPCIONES que cambia como se JUEGA
@@ -400,7 +400,7 @@ export const STRINGS = {
     optdControles: 'La lista de teclas y botones.',
     optdMejoras: 'Prendé o apagá cada pirueta y carga del Pichón.',
     optdInvY: 'Invierte arriba y abajo.', optdVibra: 'El joystick vibra con los golpes y los disparos.',
-    optdControl: 'Cómo responde el avión a las flechas.', optdHorizon: 'Cuánto se inclina el mundo cuando el avión gira.',
+    optdControl: 'Cómo responde el avión a las flechas.', optdHorizon: 'ACTIVO: el mundo se inclina cuando el avión gira. APAGADO: queda fijo.',
     optdAim: 'La mira va fija adelante del avión o la mueve el mouse.', optdMira: 'La forma de la mira.',
     optdDirector: 'En POR LA PATRIA y CICLO, la dificultad se ajusta a cómo jugás.',
     // ---------- OPCIONES: la pantalla UNICA de configuracion ----------
@@ -1771,7 +1771,7 @@ export const STRINGS = {
     optZoom: 'ARCADE ZOOM', optCrt: 'CRT EFFECT',
     optPantalla: 'DISPLAY', optPantalla_completa: 'FULLSCREEN', optPantalla_ventana: 'WINDOWED', optPantalla_sinbordes: 'BORDERLESS', optAlReiniciar: 'ON RESTART', optTamano: 'WINDOW SIZE', optTamano_disp: 'DEVICE', optEscala: 'SCALING', optEscala_entera: 'PIXEL PERFECT', optEscala_llenar: 'FILL', optVsync: 'VSYNC',
     optHorizon: 'HORIZON',
-    optHzFix: 'FIXED', optHzMoves: 'ON MANEUVERS', optHzAll: 'FULL',
+    optHzActivo: 'ON', optHzApagado: 'OFF', optHzFix: 'FIXED', optHzMoves: 'ON MANEUVERS', optHzAll: 'FULL',
     optHzFree: 'FREE 360°  [Q] [E]',
     optControl: 'CONTROL', optMando: 'CONTROLLER', optMando_auto: 'AUTOMATIC', optMando_teclado: 'KEYBOARD & MOUSE', optMando_pad: 'GAMEPAD',
     optCtrlDirect: 'DIRECT', optCtrlBank: 'BANK TO TURN', optCtrlMira: 'AIM',
@@ -1799,7 +1799,7 @@ export const STRINGS = {
     optdControles: 'The list of keys and buttons.',
     optdMejoras: "Turn each of Pichon's maneuvers and loadouts on or off.",
     optdInvY: 'Flips up and down.', optdVibra: 'The gamepad rumbles with hits and shots.',
-    optdControl: 'How the plane responds to the arrows.', optdHorizon: 'How much the world tilts when the plane turns.',
+    optdControl: 'How the plane responds to the arrows.', optdHorizon: 'ON: the world tilts when the plane turns. OFF: it stays level.',
     optdAim: 'The sight stays fixed ahead of the plane, or the mouse moves it.', optdMira: 'The shape of the sight.',
     optdDirector: 'In POR LA PATRIA and CICLO, difficulty adjusts to how you play.',
     optSecSonido: 'SOUND', optSonidoTodo: 'ALL SOUND', optMusicaOn: 'MUSIC', optTemaVuelo: 'IN-FLIGHT MUSIC', optTemaAzar: 'MIXED', optTemaInstr: 'INSTRUMENTAL ONLY', optTemaVocal: 'VOCAL ONLY', optVol_musica: 'MUSIC VOLUME', optVol_ambiente: 'AMBIENT VOLUME', optVol_unidad: 'UNIT VOLUME',

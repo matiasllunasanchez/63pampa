@@ -5058,17 +5058,22 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     // persisten, porque quien invirtió el eje una vez lo quiere invertido siempre.
     const FILAS_VUELO = [
       // ESQUEMA DE CONTROL: la única fila que cambia cómo se JUEGA y no cómo se ve.
-      { desc: 'optdControl', label: () => T('optControl'), opts: [CTRL_DIRECT, CTRL_BANK, CTRL_MIRA],
+      // (8/12, el autor: CONTROL, MIRA y DIFICULTAD ADAPTATIVA "quedan como opciones de dev"): `soloDev` — fuera del DEV no
+      // se ven ni se releen, y vale el default de cfg (core/state.js)
+      { soloDev: true, desc: 'optdControl', label: () => T('optControl'), opts: [CTRL_DIRECT, CTRL_BANK, CTRL_MIRA],
         names: () => [T('optCtrlDirect'), T('optCtrlBank'), T('optCtrlMira')],
         get: () => cfg.control, set: v => { cfg.control = v; run.bankA = 0; }, save: 'rasante_control2',   // clave '2' (3/12): todos arrancan en MIRA
         card: () => prefCard('Control', () => T('optControl')) },
-      { desc: 'optdHorizon', label: () => T('optHorizon'), opts: [0, 1, 2, 3],
-        names: () => [T('optHzFix'), T('optHzMoves'), T('optHzAll'), T('optHzFree')],
+      // (8/12, el autor: "dejarla default como esta hoy y si no APAGAR, que el horizonte quede fijo"): ACTIVO (TOTAL, el
+      // default de cfg) o APAGADO (FIJO). EN PIRUETAS y LIBRE 360° quedan solo en DEV; un valor guardado de esos dos, fuera
+      // del DEV, no pasa la validacion de loadOpts y vuelve al default
+      { desc: 'optdHorizon', label: () => T('optHorizon'), opts: DEV ? [2, 0, 1, 3] : [2, 0],
+        names: () => [T('optHzActivo'), T('optHzApagado'), ...(DEV ? [T('optHzMoves'), T('optHzFree')] : [])],
         get: () => cfg.horizon, set: v => cfg.horizon = v, save: 'rasante_horizonte',
         card: () => prefCard('Horizon', () => T('optHorizon')) },
       // MIRA FIJA o MOVIL. Con mando es siempre fija (no tiene con que moverla); en teclado
       // CAPS LOCK la alterna en vivo y escribe en esta misma clave.
-      { desc: 'optdAim', label: () => T('optAim'), opts: [0, 1], names: () => [T('optAimFixed'), T('optAimFree')],
+      { soloDev: true, desc: 'optdAim', label: () => T('optAim'), opts: [0, 1], names: () => [T('optAimFixed'), T('optAimFree')],
         get: () => cfg.aim, set: v => { cfg.aim = v; if (!v) mouse.on = false; }, save: 'rasante_mira_modo',
         card: () => prefCard('Aim', () => T('optAim')) },
       // RETICULO: se elige VIÉNDOLO, no leyendo un número — de eso se encarga `preview`.
@@ -5076,7 +5081,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
         get: () => cfg.mira, set: v => cfg.mira = v, save: 'rasante_mira',
         card: () => prefCard('Mira', () => T('optMira')) },
       // EL DIRECTOR (22/11): la dificultad que se acomoda a como te va, en POR LA PATRIA y CICLO
-      { desc: 'optdDirector', label: () => T('optDirector'), opts: [true, false], names: onOff, sw: true,
+      { soloDev: true, desc: 'optdDirector', label: () => T('optDirector'), opts: [true, false], names: onOff, sw: true,
         get: () => cfg.director, set: v => cfg.director = v, save: 'rasante_director',
         card: () => prefCard('Director', () => T('optDirector')) },
     ];
@@ -5492,16 +5497,17 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
     function optChange(dir) { rowChange(OPT_ROWS[optRow], dir); }
     /** Lo que se DIBUJA de una fila de OPCIONES (render/menus.js drawOptions): lo comparten OPCIONES y la pausa. */
     function filaVista(r) {
-      if (r.head) return { head: T(r.head) };
+      if (r.head) return { head: T(r.head), dev: DEV && !!r.dev };
       if (r.cols) return { cols: [T('optColKb'), T('optColPad')] };
       if (r.note) return { note: T(r.note) };
       if (r.ctrl) return { ctrl: T(r.ctrl), kb: T(r.kb), pad: padTexto(T(r.pad)) };
       const desc = r.desc ? T(r.desc) : '';
-      if (r.open) return { label: r.label(), value: r.value(), open: true, desc };   // fila que ABRE otra pantalla
+      const dev = DEV && !!(r.dev || r.soloDev);   // (8/12) las de DEV se pintan en otro color
+      if (r.open) return { label: r.label(), value: r.value(), open: true, desc, dev };   // fila que ABRE otra pantalla
       if (r.paso) return { label: r.label(), value: r.value().replace(/^◄ | ►$/g, ''), desc };   // (la pista de la pausa)
       let i = r.opts.findIndex(o => o === r.get()); if (i < 0) i = 0;
       return { label: r.label(), value: r.names()[i], preview: r.preview, raw: r.opts[i], desc,
-        bar: r.bar ? { v: i, n: r.opts.length - 1 } : null, off: !!(r.off && r.off()) };
+        bar: r.bar ? { v: i, n: r.opts.length - 1 } : null, off: !!(r.off && r.off()), dev };
     }
     // LAS OPCIONES DE LA PAUSA (6/12, el autor: "mejoremos este panel mas completo como las opciones del menu inicial"): las
     // MISMAS filas de OPT_ROWS —JUEGO, SONIDO, CONTROL y AMBIENTE—, sin las que no se pueden tocar en pleno vuelo: las que

@@ -640,6 +640,8 @@ function optDescLineas(txt, maxW) {
   return out;
 }
 
+// (8/12, el autor: "las opciones dev ponelas en color AZUL o VERDE en vez de amarillo para distinguirlas"): solo se ven en DEV
+const OPT_DEV = '#5fb4ff', OPT_DEV_APAGADO = '#6f9fd8';
 export function drawOptions(w) {
   panel();
   ctx.textAlign = 'center';
@@ -692,11 +694,11 @@ export function drawOptions(w) {
     if (r.head) {
       // ENCABEZADO: más chico y en la fuente de rótulo, con una línea al costado que lo separa
       // del bloque anterior sin gastar una fila entera en un espacio en blanco.
-      ctx.textAlign = 'left'; ctx.fillStyle = P.accent; ctx.globalAlpha = 0.85;
+      ctx.textAlign = 'left'; ctx.fillStyle = (r.dev ? OPT_DEV : P.accent); ctx.globalAlpha = 0.85;
       ctx.font = labelFont(9);
       ctx.fillText(r.head, x, y);
       const wh = ctx.measureText(r.head).width;
-      ctx.globalAlpha = 0.25; ctx.strokeStyle = P.accent;
+      ctx.globalAlpha = 0.25; ctx.strokeStyle = (r.dev ? OPT_DEV : P.accent);
       ctx.beginPath(); ctx.moveTo(x + wh + 8, y - 3.5); ctx.lineTo(xv, y - 3.5); ctx.stroke();
       ctx.globalAlpha = 1;
       y += h; continue;
@@ -735,15 +737,16 @@ export function drawOptions(w) {
     }
 
     const on = i === sel, ed = on && w.edit;
+    const AC = r.dev ? OPT_DEV : P.accent;   // (8/12) las opciones de DEV van en azul, para distinguirlas
     const hit = { i, a: y - 9, b: y - 9 + h, x0: x - 9, x1: xv + 8, bar: null, izq: null, der: null };
     if (on) {                                        // resalte de la fila marcada, de lado a lado (con su descripcion)
-      ctx.fillStyle = P.accent; ctx.globalAlpha = ed ? 0.07 : 0.13;
+      ctx.fillStyle = AC; ctx.globalAlpha = ed ? 0.07 : 0.13;
       ctx.fillRect(x - 9, y - 9, xv - x + 15, h - 1); ctx.globalAlpha = 1;
-      ctx.fillStyle = P.accent; ctx.globalAlpha = ed ? 0.3 : 0.5;
+      ctx.fillStyle = AC; ctx.globalAlpha = ed ? 0.3 : 0.5;
       ctx.fillRect(x - 9, y - 9, 2, h - 1); ctx.globalAlpha = 1;
     }
     ctx.globalAlpha = r.off ? 0.4 : 1;
-    ctx.textAlign = 'left'; ctx.fillStyle = on ? P.accent : P.body; ctx.font = menuFont(11);
+    ctx.textAlign = 'left'; ctx.fillStyle = on ? AC : (r.dev ? OPT_DEV_APAGADO : P.body); ctx.font = menuFont(11);
     ctx.fillText(r.label, x, y);
 
     // EL VALOR, a la derecha. Tomado: en una caja, con ◄ ► a los costados (son la accion disponible)
@@ -762,12 +765,12 @@ export function drawOptions(w) {
     hit.der = [xv - fr - 2, xv + 8];
     if (ed) {
       const bx = xl - fl - 4, bw = xv + 4 - bx;   // la caja: 4 px de aire a cada lado, simetrica
-      ctx.fillStyle = P.accent; ctx.globalAlpha = 0.2;
+      ctx.fillStyle = AC; ctx.globalAlpha = 0.2;
       ctx.fillRect(bx, y - 10, bw, 14); ctx.globalAlpha = 1;
-      ctx.strokeStyle = P.accent; ctx.globalAlpha = 0.7;
+      ctx.strokeStyle = AC; ctx.globalAlpha = 0.7;
       ctx.strokeRect(bx + 0.5, y - 9.5, bw - 1, 13); ctx.globalAlpha = 1;
       const cy = y - 3, hh = 3.5, xa = xl - FG, xb = xv - FA;
-      ctx.fillStyle = P.accent;
+      ctx.fillStyle = AC;
       ctx.beginPath(); ctx.moveTo(xa - FA, cy); ctx.lineTo(xa, cy - hh); ctx.lineTo(xa, cy + hh); ctx.closePath(); ctx.fill();
       ctx.beginPath(); ctx.moveTo(xb + FA, cy); ctx.lineTo(xb, cy - hh); ctx.lineTo(xb, cy + hh); ctx.closePath(); ctx.fill();
     }
@@ -777,7 +780,7 @@ export function drawOptions(w) {
       for (let k = 0; k < OPT_BAR.seg; k++) {
         const lleno = k < Math.round(r.bar.v / r.bar.n * OPT_BAR.seg);
         const cx = b0 + k * (OPT_BAR.w + OPT_BAR.gap);
-        ctx.fillStyle = lleno ? (ed ? P.accent : (on ? P.ink : P.dim)) : '#2e3c45';
+        ctx.fillStyle = lleno ? (ed ? AC : (on ? P.ink : P.dim)) : '#2e3c45';
         ctx.globalAlpha = lleno ? 1 : 0.9;
         ctx.fillRect(cx, y - 7, OPT_BAR.w, 8);
       }
