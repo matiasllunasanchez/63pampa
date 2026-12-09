@@ -613,6 +613,30 @@ export function optScroll(sel, n, view) {
   return Math.max(0, Math.min(n - view, sel - Math.floor(view / 2)));
 }
 
+// (8/12, el autor: "OPCIONES esta tirada asi nomas") LA FILA MARCADA SE DESPLIEGA: debajo, en DOS renglones como mucho, que
+// es la opcion — escrita a maquina, como el menu principal. Las filas de abajo se corren. Y el valor se TOMA antes de
+// cambiarlo (`w.edit`): en la fila, el valor se ve quieto; tomado, va en una caja con ◄ ► y la fila se apaga un poco.
+// Los volumenes (`bar`) son una barra de segmentos. OPT_HIT anota donde quedo cada fila (y su barra y sus flechas) para
+// el mouse — lo lee game.js (optPuntero), igual que MODE_HIT en el menu principal.
+export const OPT_HIT = [];
+const OPT_DESC = { lh: 10, max: 2, abre: 0.14, cps: 70 };
+const OPT_BAR = { seg: 10, w: 5, gap: 1 };   // 10 segmentos de 5 px: el volumen de 0 a 10
+let optVista = { top: 0, sel: -1, selT: 0, n: -1 };
+
+/** Los renglones de la descripcion, cortados al ancho (como mucho OPT_DESC.max; el ultimo con … si no entra). */
+function optDescLineas(txt, maxW) {
+  if (!txt) return [];
+  ctx.font = descFont(10);
+  const out = []; let cur = '';
+  for (const p of txt.split(/\s+/)) {
+    const t = cur ? cur + ' ' + p : p;
+    if (ctx.measureText(t).width <= maxW || !cur) cur = t; else { out.push(cur); cur = p; }
+  }
+  if (cur) out.push(cur);
+  if (out.length > OPT_DESC.max) { out.length = OPT_DESC.max; out[out.length - 1] += ' …'; }
+  return out;
+}
+
 export function drawOptions(w) {
   panel();
   ctx.textAlign = 'center';
@@ -626,19 +650,42 @@ export function drawOptions(w) {
   ctx.beginPath(); ctx.moveTo(x, 91.5); ctx.lineTo(NW - 30, 91.5); ctx.stroke();
   ctx.globalAlpha = 1;
 
-  const { y0, rh, view } = OPT_GEO, n = w.rows.length;
-  // el cursor arranca centrado en la ventana, pero se muestra el encabezado de arriba si entra:
-  // una fila suelta sin su título no dice a qué modo pertenece
-  let top = optScroll(w.sel, n, view);
-  if (top > 0 && w.rows[top] && !w.rows[top].head) {
-    for (let k = top - 1; k >= 0 && k > top - 4; k--) if (w.rows[k].head) { top = k; break; }
-  }
-  const vis = Math.min(view, n - top);
+  const { y0, rh, view } = OPT_GEO, n = w.rows.length, sel = w.sel;
   const xv = NW - 46;   // borde derecho de los valores
   const xk = xv - 138;  // columna del TECLADO en la sección CONTROLES (la de JOYSTICK va en xv)
+  const ahora = performance.now() / 1000;
+  const fija = r => !!(r && (r.head || r.cols || r.note));
 
-  for (let v = 0; v < vis; v++) {
-    const i = top + v, r = w.rows[i], y = y0 + v * rh;
+  // cuando cambia la fila marcada, la descripcion se vuelve a abrir y a escribir
+  if (optVista.n !== n) optVista = { top: 0, sel: -1, selT: 0, n };
+  if (optVista.sel !== sel) { optVista.sel = sel; optVista.selT = ahora; }
+  const desde = ahora - optVista.selT;
+  const rs = w.rows[sel];
+  const lineas = rs ? optDescLineas(rs.desc, xv - x - 6) : [];
+  const descH = lineas.length ? lineas.length * OPT_DESC.lh + 3 : 0;
+  const abre = Math.min(1, desde / OPT_DESC.abre), abreE = 1 - (1 - abre) * (1 - abre);
+  const alto = i => rh + (i === sel ? Math.round(descH * abreE) : 0);
+  const altoLleno = i => rh + (i === sel ? descH : 0);
+
+  // LA VENTANA: se mueve solo cuando la fila marcada (con su descripcion abierta) se sale. Subiendo, se arrastra el
+  // encabezado de arriba: una fila suelta sin su titulo no dice a que seccion pertenece.
+  const AV = view * rh;
+  let top = Math.min(optVista.top, Math.max(0, n - 1));
+  if (sel < top) { top = sel; while (top > 0 && fija(w.rows[top - 1])) top--; }
+  const suma = (a, b) => { let h = 0; for (let k = a; k <= b; k++) h += altoLleno(k); return h; };
+  // (con el MOUSE la ventana queda quieta: si se corriera, la fila marcada se iria de abajo del puntero)
+  if (!w.quieta) while (top < sel && suma(top, sel) > AV) top++;
+  else while (top < sel && suma(top, sel) - descH > AV) top++;
+  while (top > 0 && suma(top - 1, n - 1) <= AV) top--;   // sin hueco abajo si se puede llenar con lo de arriba
+  optVista.top = top;
+
+  OPT_HIT.length = 0;
+  let y = y0, ult = top - 1;
+  for (let i = top; i < n; i++) {
+    const r = w.rows[i];
+    if (y - 9 + rh > y0 - 9 + AV + 1) break;
+    ult = i;
+    const h = alto(i);
     if (r.head) {
       // ENCABEZADO: más chico y en la fuente de rótulo, con una línea al costado que lo separa
       // del bloque anterior sin gastar una fila entera en un espacio en blanco.
@@ -649,7 +696,7 @@ export function drawOptions(w) {
       ctx.globalAlpha = 0.25; ctx.strokeStyle = P.accent;
       ctx.beginPath(); ctx.moveTo(x + wh + 8, y - 3.5); ctx.lineTo(xv, y - 3.5); ctx.stroke();
       ctx.globalAlpha = 1;
-      continue;
+      y += h; continue;
     }
     // ROTULOS DE COLUMNA de la sección CONTROLES, alineados con los valores de abajo
     if (r.cols) {
@@ -657,67 +704,118 @@ export function drawOptions(w) {
       ctx.textAlign = 'right';
       ctx.fillText(r.cols[0], xk, y); ctx.fillText(r.cols[1], xv, y);
       ctx.globalAlpha = 1;
-      continue;
+      y += h; continue;
     }
-    // NOTA al pie de la tabla de controles. NO es una fila: es una aclaración, y tiene que verse
-    // como tal o se lee como una opción que no se puede cambiar. Va sangrada, en la tipografía de
-    // etiquetas y apagada, sin columnas y sin resalte — el cursor tampoco se detiene acá.
+    // NOTA: una aclaración, no una fila — sangrada, apagada y sin resalte; el cursor no se detiene acá.
     if (r.note) {
       ctx.textAlign = 'left'; ctx.fillStyle = P.dim; ctx.globalAlpha = 0.75; ctx.font = labelFont(8);
       ctx.fillText('· ' + r.note, x + 6, y);
       ctx.globalAlpha = 1;
-      continue;
+      y += h; continue;
     }
-    // FILA DE CONTROL: solo lectura, tres columnas (acción · teclado · joystick). Va más apagada
-    // que las filas editables a propósito — se lee, no se toca.
+    // FILA DE CONTROL: solo lectura, tres columnas (acción · teclado · joystick).
     if (r.ctrl) {
-      const sel = i === w.sel;
-      if (sel) {                                     // el cursor SI se detiene acá: hay que leerlas
+      const on = i === sel;
+      if (on) {
         ctx.fillStyle = P.accent; ctx.globalAlpha = 0.10;
         ctx.fillRect(x - 9, y - 9, xv - x + 15, 14); ctx.globalAlpha = 1;
         ctx.fillStyle = P.accent; ctx.globalAlpha = 0.4;
         ctx.fillRect(x - 9, y - 9, 2, 14); ctx.globalAlpha = 1;
       }
-      ctx.textAlign = 'left'; ctx.fillStyle = sel ? P.foam : P.body; ctx.font = menuFont(10);
+      ctx.textAlign = 'left'; ctx.fillStyle = on ? P.foam : P.body; ctx.font = menuFont(10);
       ctx.fillText(r.ctrl, x, y);
-      ctx.textAlign = 'right'; ctx.fillStyle = sel ? P.ink : P.dim; ctx.font = labelFont(9);
+      ctx.textAlign = 'right'; ctx.fillStyle = on ? P.ink : P.dim; ctx.font = labelFont(9);
       ctx.fillText(r.kb, xk, y);
-      ctx.fillStyle = r.pad === '—' ? '#4a565c' : (sel ? P.ink : P.dim);   // guión = no existe ahí
+      ctx.fillStyle = r.pad === '—' ? '#4a565c' : (on ? P.ink : P.dim);
       ctx.fillText(r.pad, xv, y);
-      continue;
+      y += h; continue;
     }
-    const on = i === w.sel;
-    if (on) {                                        // resalte de la fila activa, de lado a lado
-      ctx.fillStyle = P.accent; ctx.globalAlpha = 0.13;
-      ctx.fillRect(x - 9, y - 9, xv - x + 15, 14); ctx.globalAlpha = 1;
-      ctx.fillStyle = P.accent; ctx.globalAlpha = 0.5;
-      ctx.fillRect(x - 9, y - 9, 2, 14); ctx.globalAlpha = 1;
+
+    const on = i === sel, ed = on && w.edit;
+    const hit = { i, a: y - 9, b: y - 9 + h, x0: x - 9, x1: xv + 8, bar: null, izq: null, der: null };
+    if (on) {                                        // resalte de la fila marcada, de lado a lado (con su descripcion)
+      ctx.fillStyle = P.accent; ctx.globalAlpha = ed ? 0.07 : 0.13;
+      ctx.fillRect(x - 9, y - 9, xv - x + 15, h - 1); ctx.globalAlpha = 1;
+      ctx.fillStyle = P.accent; ctx.globalAlpha = ed ? 0.3 : 0.5;
+      ctx.fillRect(x - 9, y - 9, 2, h - 1); ctx.globalAlpha = 1;
     }
+    ctx.globalAlpha = r.off ? 0.4 : 1;
     ctx.textAlign = 'left'; ctx.fillStyle = on ? P.accent : P.body; ctx.font = menuFont(11);
     ctx.fillText(r.label, x, y);
-    ctx.textAlign = 'right'; ctx.fillStyle = on ? P.ink : P.dim; ctx.font = menuFont(11);
-    // las flechas SOLO en la fila activa: son la acción disponible, no un adorno de cada renglón
-    const val = on ? '< ' + r.value + ' >' : r.value;
-    ctx.fillText(val, xv, y);
-    // VISTA PREVIA: la mira se elige VIÉNDOLA, no leyendo un número
-    if (r.preview === 'mira') {
-      const wv = ctx.measureText(val).width;
-      drawMira(r.raw, xv - wv - 12, y - 3.5, 13, on ? 1 : 0.55);
+
+    // EL VALOR, a la derecha. Tomado: en una caja, con ◄ ► a los costados (son la accion disponible)
+    ctx.font = menuFont(11);
+    const fl = ctx.measureText('◄ ').width, fr = ctx.measureText(' ►').width;
+    let wv;   // ancho del valor sin flechas
+    const barW = OPT_BAR.seg * (OPT_BAR.w + OPT_BAR.gap) - OPT_BAR.gap;
+    const pct = r.bar ? r.value : null;
+    if (r.bar) { wv = barW + 5 + ctx.measureText('100%').width; }
+    else wv = ctx.measureText(r.value + (r.open ? '  ›' : '')).width;
+    const xr = ed ? xv - fr : xv, xl = xr - wv;    // donde va el valor (sin flechas)
+    hit.izq = [xv - fr - wv - fl - 4, xv - fr - wv + 2];
+    hit.der = [xv - fr - 2, xv + 8];
+    if (ed) {
+      ctx.fillStyle = P.accent; ctx.globalAlpha = 0.2;
+      ctx.fillRect(xl - fl - 4, y - 9, wv + fl + fr + 8, 13); ctx.globalAlpha = 1;
+      ctx.strokeStyle = P.accent; ctx.globalAlpha = 0.7;
+      ctx.strokeRect(xl - fl - 3.5, y - 8.5, wv + fl + fr + 7, 12); ctx.globalAlpha = 1;
+      ctx.fillStyle = P.accent; ctx.textAlign = 'left'; ctx.fillText('◄', xl - fl - 1, y);
+      ctx.textAlign = 'right'; ctx.fillText('►', xv, y);
     }
+    if (r.bar) {
+      // LA BARRA: segmentos llenos hasta el valor; tomada, en el acento
+      const b0 = xl;
+      for (let k = 0; k < OPT_BAR.seg; k++) {
+        const lleno = k < Math.round(r.bar.v / r.bar.n * OPT_BAR.seg);
+        const cx = b0 + k * (OPT_BAR.w + OPT_BAR.gap);
+        ctx.fillStyle = lleno ? (ed ? P.accent : (on ? P.ink : P.dim)) : '#2e3c45';
+        ctx.globalAlpha = lleno ? 1 : 0.9;
+        ctx.fillRect(cx, y - 7, OPT_BAR.w, 8);
+      }
+      ctx.globalAlpha = r.off ? 0.4 : 1;
+      hit.bar = { x0: b0, x1: b0 + barW };
+      ctx.textAlign = 'right'; ctx.fillStyle = ed ? P.ink : (on ? P.ink : P.dim); ctx.font = menuFont(11);
+      ctx.fillText(pct, xr, y);
+    } else {
+      ctx.textAlign = 'right'; ctx.fillStyle = ed ? P.ink : (on ? P.ink : P.dim); ctx.font = menuFont(11);
+      ctx.fillText(r.value + (r.open ? '  ›' : ''), xr, y);
+    }
+    // VISTA PREVIA: la mira se elige VIÉNDOLA, no leyendo un número
+    if (r.preview === 'mira') drawMira(r.raw, xl - (ed ? fl : 0) - 12, y - 3.5, 13, on ? 1 : 0.55);
+    ctx.globalAlpha = 1;
+
+    // LA DESCRIPCION, debajo de la fila marcada, a maquina
+    if (on && lineas.length && abre > 0.5) {
+      ctx.textAlign = 'left'; ctx.font = descFont(10); ctx.fillStyle = P.body; ctx.globalAlpha = 0.85;
+      let quedan = Math.max(0, Math.floor((desde - OPT_DESC.abre * 0.5) * OPT_DESC.cps));
+      for (let k = 0; k < lineas.length; k++) {
+        const yy = y + 4 + (k + 1) * OPT_DESC.lh;
+        if (yy > y - 9 + h) break;
+        const t = lineas[k].slice(0, quedan); quedan -= t.length;
+        ctx.fillText(t, x + 2, yy);
+        if (quedan <= 0 && t.length < lineas[k].length) {
+          if (Math.sin(ahora * 14) > -0.3) px(x + 2 + ctx.measureText(t).width + 1, yy - 7, 4, 8, P.accent);
+          break;
+        }
+      }
+      ctx.globalAlpha = 1;
+    }
+    OPT_HIT.push(hit);
+    y += h;
   }
 
-  // BARRA DE SCROLL: solo si hay más entradas de las que entran. El pulgar se dimensiona por la
-  // fracción visible, así de un vistazo se sabe cuánto falta.
-  if (n > view) {
-    const bx = NW - 30, by = y0 - 10, bh = view * rh;
+  // BARRA DE SCROLL: solo si hay más entradas de las que entran.
+  const vis = ult - top + 1;
+  if (vis < n) {
+    const bx = NW - 30, by = y0 - 10, bh = AV;
     px(bx, by, 2, bh, '#2e3c45');
-    const th = Math.max(8, Math.round(bh * view / n));
-    px(bx, by + Math.round((bh - th) * (top / (n - view))), 2, th, P.accent);
+    const th = Math.max(8, Math.round(bh * vis / n));
+    px(bx, by + Math.round((bh - th) * (top / Math.max(1, n - vis))), 2, th, P.accent);
   }
 
   ctx.textAlign = 'center';
   ctx.fillStyle = '#7d8f95'; ctx.font = labelFont(6);    // mitad de cuerpo: es ayuda, no contenido
-  ctx.fillText(T('optKeys'), NW / 2, NH - 14);
+  ctx.fillText(w.keys || T('optKeys'), NW / 2, NH - 14);
 }
 
 

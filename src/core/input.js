@@ -661,6 +661,7 @@ export function initInput(cv, a) {
     if (S.state === 'modeselect') { a.modeSelect(p.y, p.x); return; }
     if (S.state === 'dead' || S.state === 'reintentar') { a.retryPuntero(p.x, p.y, true); return; }   // (REINTENTAR SI / NO)
     if (S.state === 'album') { a.albumToque(p.x, p.y, true); return; }   // (el ALBUM: la figurita o la pestaña)
+    if (a.optPuntero && a.optPuntero(p.x, p.y, true)) return;            // (8/12) OPCIONES (y las de la pausa)
     if (S.state === 'menu') {
       if (p.x < W * 0.28) a.planeNav(-1);
       else if (p.x > W * 0.72) a.planeNav(1);
@@ -705,6 +706,7 @@ export function initInput(cv, a) {
       puntero.x = p.x; puntero.y = p.y; puntero.t = performance.now();
       if (a.mapaAbierto && a.mapaAbierto()) a.mapaHover(p.x, p.y);
       if (S.state === 'album') a.albumToque(p.x, p.y, false);   // (el ALBUM: pasar por encima la marca y la da por vista)
+      if (a.optPuntero) a.optPuntero(p.x, p.y, false);                     // (8/12) OPCIONES: pasar por encima marca la fila
       if (S.state === 'dead' || S.state === 'reintentar') a.retryPuntero(p.x, p.y, false);   // (REINTENTAR: pasar por encima marca)
       if (mouse.on || Math.hypot(p.x - mouse.x, p.y - mouse.y) >= MIRA_SUELTA) {
         // (21/11, el autor: "la mira del mouse no vuelve al centro despues de no tocarlo X segundos"): con la mira
@@ -724,6 +726,7 @@ export function initInput(cv, a) {
   let rueda = 0, ruedaT = 0;
   cv.addEventListener('wheel', e => {
     if (a.ctrlRueda && a.ctrlRueda(e.deltaY)) { e.preventDefault(); return; }
+    if (a.optRueda && a.optRueda(e.deltaY)) { e.preventDefault(); return; }
     if (S.state !== 'play') return;
     e.preventDefault();
     rueda += e.deltaY;

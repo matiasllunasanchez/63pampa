@@ -799,7 +799,7 @@ test('pausa: OPCIONES con las filas del menu y el bloque CONTROL; el EJE X inver
     pulsar('Enter');
     assert.equal(pd().view, 'opciones', 'no entro a OPCIONES');
     const f = pd().pausaFilas;
-    for (const k of ['optSecJuego', 'optSecSonido', 'optSecControl']) assert.ok(f.includes(k), `falta la seccion ${k} (${f})`);
+    for (const k of ['optSecGeneral', 'optSecPantalla', 'optSecSonido', 'optSecControl']) assert.ok(f.includes(k), `falta la seccion ${k} (${f})`);
     for (const k of ['optInvY', 'optInvX', 'optZonaM', 'optVibra', 'optTemblor', 'optSecCtrl', 'optSonidoTodo', 'optVol_musica'])
       assert.ok(f.includes(T(k)), `falta la fila ${T(k)}`);
     for (const k of ['optVsync', 'optPantalla', 'optSquad', 'optRain', 'optMejoras']) assert.ok(!f.includes(T(k)), `en la pausa no va ${T(k)}`);
