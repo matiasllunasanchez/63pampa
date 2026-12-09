@@ -2196,6 +2196,18 @@ function crestas(olas, dv, clima) {
         ctx.globalAlpha = ab;
         pxFino(s.x - C.PASO_PX / 2, s.y, C.PASO_PX + 0.5, alto * 0.45, theme.water.mid);
         pxFino(s.x - C.PASO_PX / 2, s.y + alto * 0.45, C.PASO_PX + 0.5, alto * 0.55 + 0.5, theme.water.deep);
+        // LO QUE ASOMA POR ENCIMA DEL HORIZONTE VA OPACO (8/12, el autor: "las montañas del parallax a veces estan por
+        // delante de la ola, mas que nada cuando voy rasante abajo"): volando bajo, la cresta de una ola LEJANA (mas alla
+        // del campo de puntos, donde siluetaAgua no llega) queda mas alta que tus ojos y su cara pasa por encima del
+        // horizonte — y con la transparencia del cuerpo las sierras (dibujadas antes) se veian a traves. Ahi la cara tapa
+        // el fondo del todo; solo respeta el fundido de cuando aparece. Debajo del horizonte, igual que siempre.
+        const yH = Math.min(HOR + 1, base.y + 0.5);
+        if (s.y < yH) {
+          const yM = s.y + alto * 0.45;
+          ctx.globalAlpha = aparece;
+          pxFino(s.x - C.PASO_PX / 2, s.y, C.PASO_PX + 0.5, Math.min(yM, yH) - s.y, theme.water.mid);
+          if (yH > yM) pxFino(s.x - C.PASO_PX / 2, yM, C.PASO_PX + 0.5, yH - yM, theme.water.deep);
+        }
       }
       ctx.globalAlpha = af;
       pxFino(s.x - C.PASO_PX / 2, s.y - g, C.PASO_PX + 0.5, g + rompe, blanco);

@@ -44,10 +44,10 @@ import { PORT_H, AIR_START_Y } from '../data/runways.js';
 // (3/12) CTRL_MIRA: el stick mueve la MIRA de costado y el avion la sigue (systems/flight.js, data/tuning.js MIRA_MANDA)
 export const CTRL_DIRECT = 0, CTRL_BANK = 1, CTRL_MIRA = 2, CTRL_N = 3;
 
-// el default del GAS MODO: en la app, SUAVE · MANTENER (23/11, el autor jugandolo: "dejar por defecto esta configuracion";
+// el default del GAS MODO: en la app, REGULADOR (7/12, el autor); antes SUAVE · MANTENER (23/11, el autor jugandolo: "dejar por defecto esta configuracion";
 // antes ESTABLE, por el playtest: "el gas es demasiado molesto"); en las pruebas (sin preload de Electron) y en Node, la
 // vertical vieja ('gas'), que es la que los pilotos automaticos de los fixtures saben volar
-const VERT_DEF = typeof window !== 'undefined' && window.RASANTE_APP ? 'planeo_m' : 'gas';
+const VERT_DEF = typeof window !== 'undefined' && window.RASANTE_APP ? 'reg' : 'gas';
 export const cfg = {
   // AGUA EN AUTO (SPEC_AGUA_OLAS F5): el estilo del mar lo elige el CIELO (WATER_AUTO en
   // data/palette.js). Es el default porque en campaña la mision ya decide el cielo, y con el agua
@@ -69,7 +69,7 @@ export const cfg = {
   invX: 0, zonaMuerta: 0.35, temblor: 1,
   vibra: (() => { try { const v = JSON.parse(localStorage.getItem('rasante_vibra')); return [0, 0.5, 1].includes(v) ? v : 1; } catch (e) { return 1; } })(),
   // (EN PRODUCCION no se lee lo guardado: el gas es SIEMPRE el default — 26/11, el autor: "en produccion no lo cambiemos nunca")
-  vert: (() => { try { if (typeof window !== 'undefined' && window.RASANTE_APP && !window.RASANTE_DEV) return VERT_DEF; const v = JSON.parse(localStorage.getItem('rasante_vert')); return ['gas', 'fija', 'planeo', 'planeo_m'].includes(v) ? v : VERT_DEF; } catch (e) { return VERT_DEF; } })(),
+  vert: (() => { try { if (typeof window !== 'undefined' && window.RASANTE_APP && !window.RASANTE_DEV) return VERT_DEF; const v = JSON.parse(localStorage.getItem('rasante_vert')); return ['gas', 'fija', 'planeo', 'planeo_m', 'reg'].includes(v) ? v : VERT_DEF; } catch (e) { return VERT_DEF; } })(),
   // LAS TRES CAPAS DEL CLIMAX 3D, TAMBIEN EN EL PASILLO (PLAN_MEJORAS_3D P3/P6/P2). Nacieron
   // para la escena del climax y valen igual aca, porque el pasillo tiene su propia escena 3D (el
   // buque del final y, con AGUA 3D puesta, el mar). Son PRESENTACION PURA: ninguna toca una

@@ -27,7 +27,7 @@ import { proj, popup } from '../core/fx.js';
 import { T } from '../core/i18n.js';
 import { P } from '../data/palette.js';
 import { W, H, HOR, F, PZ } from '../render/ctx.js';
-import { TURBO, ALTO, RAS_ASIST, ISLAS_BOMBA_RECARGA, STICK_FONDO, MIRA_MANDA, GAS_TOPE, RADAR_DART, EXO_PIL } from '../data/tuning.js';
+import { TURBO, ALTO, RAS_ASIST, ISLAS_BOMBA_RECARGA, STICK_FONDO, MIRA_MANDA, GAS_TOPE, RADAR_DART, EXO_PIL, REGULADOR, CAM_REG } from '../data/tuning.js';
 import { hitbox } from '../core/hitbox.js';
 import { CANON_LIMITE, CANON_TRABA } from '../data/frio.js';
 // LO ALTO (14/11, data/tuning.js ALTO): arriba del carril (FLY_TOP) la trepada y la picada se van soltando
@@ -115,7 +115,7 @@ import * as pulso from './pulso.js';
 import { engineFly, sfxOne, sfxSrc, beep, boom } from './audio.js';
 import * as dmg from './damage.js';
 import { vibraAgua, vibraCanon } from '../core/vibra.js';   // (26/11: el mando — el agua y el cañon)
-import { applyEnergy, applyDrag, speedTarget, windFactor, pitchTarget, scrapeLimit,
+import { applyEnergy, applyDrag, ENERGY_DRAG, ENERGY_K, ENERGY_MAX, SPD_MIN, speedTarget, windFactor, pitchTarget, scrapeLimit,
          bankStep, bankVx, BANK_MAX,
          PITCH_LERP, AFTER_STEP, AFTER_MAX, SCRAPE_RECOVER, SCRAPE_LIFT } from '../core/physics.js';
 
@@ -148,6 +148,26 @@ function waveNow() { return 1.1 + Math.sin(run.t * 1.1) * 0.5 + Math.sin(run.t *
  *  'gas' (NORMAL) es la de siempre. 'fija' (ESTABLE) clava la altura al soltar (primer orden, como el resorte del
  *  poder). 'planeo' (SUAVE): soltar el gas se sostiene un rato antes de caer, y el empuje sube manso. */
 let sinGasT = 0;
+/** LA CAMARA SOLA DEL REGULADOR (7/12, el autor: "a 10 metros o menos… si estoy por encima… en picada o subiendo… cuando
+ *  llego al limite y el avion queda estatico comienza a subir la camara levemente haciendo que el dibujo del avion descienda,
+ *  y lo mismo al reves"). Devuelve el paneo (-1..1, + = la camara sube): lo automatico con resorte, mas la mano encima
+ *  (el stick derecho sigue paneando como siempre). Numeros en data/tuning.js CAM_REG. */
+const REG_TOPE_K = 1.5;   // (7/12) que tan rapido la trepada baja a su tope en el REGULADOR (ver LOS SALTITOS)
+function panRegulador(dt, mano) {
+  const C = CAM_REG, dir = (inp.u ? 1 : 0) - (inp.d ? 1 : 0);
+  const bajo = Math.max(0, Math.min(1, (C.BAJO_M + C.BAJO_RAMPA - plane.y) / C.BAJO_RAMPA));   // 1 a BAJO_M o menos
+  const mira = Math.max(-1, Math.min(1, -plane.vy / C.MIRA_VY)) * C.MIRA_K * (1 - bajo);
+  // contra el limite: empujando y quieto, se corre de a poco hacia el lado del empuje (abajo → la camara sube); si no, vuelve
+  // (quieto por lo que se MOVIO, no por plane.vy: en el agua el stick sigue empujando vy y el piso lo borra despues)
+  const vyReal = run.camYAnt == null || dt <= 0 ? 0 : (plane.y - run.camYAnt) / dt; run.camYAnt = plane.y;
+  run.camVyR = (run.camVyR || 0) + (vyReal - (run.camVyR || 0)) * Math.min(1, dt * 8);
+  const trabado = dir && (run.vertHold || 0) > 0.4 && Math.abs(run.camVyR) < C.QUIETO_VY && !run.mv;
+  const lim0 = run.camLim || 0, limTgt = trabado ? -dir * C.LIM_MAX : 0;
+  run.camLim = lim0 + Math.sign(limTgt - lim0) * Math.min(Math.abs(limTgt - lim0), dt * C.LIM_MAX / C.LIM_S);
+  const auto = -bajo + mira + run.camLim;
+  run.camAuto = (run.camAuto ?? auto) + (auto - (run.camAuto ?? auto)) * Math.min(1, dt * C.RESP);
+  return Math.max(-1, Math.min(1, run.camAuto + (mano || 0)));
+}
 function vertLibre(dt, G, TH, DIVE) {
   const gas = inp.u && run.fuel > 0;
   sinGasT = gas ? 0 : sinGasT + dt;
@@ -160,9 +180,13 @@ function vertLibre(dt, G, TH, DIVE) {
   const mant = inp.mant && !gas && !inp.d && !seco;
   // ESTABLE Y SUAVE (23/11): ↑ ↓ como ← → — acelera parejo, al soltar frena y se queda. En SUAVE, ademas, sin SOSTEN
   // (la flechita que carga LT) el avion se va asentando hacia abajo
-  if (cfg.vert === 'fija' || cfg.vert === 'planeo' || cfg.vert === 'planeo_m') {
+  // EL MODO REGULADOR (7/12, 'reg'): la altura como ESTABLE; el sosten es la VELOCIDAD — por debajo de la de perdida
+  // (run.regPerdida, flightSystem) pierde sustentacion y planea abajo
+  if (cfg.vert === 'fija' || cfg.vert === 'planeo' || cfg.vert === 'planeo_m' || cfg.vert === 'reg') {
     const L = VERT_LATERAL, S0 = VERT_SOSTEN, dir = (inp.u && !seco ? 1 : 0) - (inp.d ? 1 : 0);
-    let sosten = 1;
+    // LOS DOS STICKS (REGULADOR, 7/12, data/tuning.js CAM_REG): el der en el mismo sentido que el izq estira empuje y tope
+    const dos = cfg.vert === 'reg' && dir && -(inp.camAx || 0) * dir > CAM_REG.DOS_DESDE ? CAM_REG.DOS_VEL : 1;
+    let sosten = cfg.vert === 'reg' ? (run.regPerdida ? 0 : 1) : 1;
     // EL SOSTEN SE CARGA CON EL GAS A FONDO (23/11): LT sube la aguja del gas; recien a 100 se llena la barra (CARGA) o
     // sostiene (MANTENER). Lo dibuja el reloj del gas (render/hud.js)
     // (23/11, el autor: "cada presionada de mantener frena, retrasa o carga de a poco el casteo"; "no tiene que llegar al
@@ -190,7 +214,7 @@ function vertLibre(dt, G, TH, DIVE) {
       // EL ARRANQUE (VERT_STICK): empieza a acelerar de a poco y se suelta a medida que se mantiene el stick
       run.vertHold = (run.vertDir === dir ? run.vertHold || 0 : 0) + dt; run.vertDir = dir;
       const u = Math.min(1, run.vertHold / VERT_STICK.RAMPA), k = u * u * (3 - 2 * u);
-      plane.vy += dir * (VERT_STICK.ACEL0 + (VERT_STICK.ACEL1 - VERT_STICK.ACEL0) * k) * reac * (run.tutVertK || 1) * dt;
+      plane.vy += dir * (VERT_STICK.ACEL0 + (VERT_STICK.ACEL1 - VERT_STICK.ACEL0) * k) * reac * (run.tutVertK || 1) * dos * dt;
       sinGasT = 0;
     }
     else {
@@ -223,10 +247,18 @@ function vertLibre(dt, G, TH, DIVE) {
     // SIN SOSTEN ESTA PLANEANDO (23/11): el stick arriba casi no lo levanta (solo en SUAVE: en ESTABLE sosten es siempre 1)
     // (1/12: `run.tutVertK`, solo el paso del tutorial que lo pide — la subida a las nubes del salitre, mas corta)
     // (2/12, STICK_FONDO: al fondo, el tope de subir o bajar se estira)
-    const vK = (run.tutVertK || 1) * (1 + STICK_FONDO.VEL * Math.abs(inp.fondoY || 0));
-    const tS = sosten <= 0 ? Math.min(S0.SUBE_SIN, topeSube(plane.y) * VERT_STICK.TOPE) : topeSube(plane.y) * VERT_STICK.TOPE * vK;
+    const vK = (run.tutVertK || 1) * (1 + STICK_FONDO.VEL * Math.abs(inp.fondoY || 0)) * (cfg.vert === 'reg' ? run.regAut || 1 : 1) * dos;
+    let tS = sosten <= 0 ? Math.min(S0.SUBE_SIN, topeSube(plane.y) * VERT_STICK.TOPE) : topeSube(plane.y) * VERT_STICK.TOPE * vK;
+    // LOS SALTITOS (7/12, el autor: "mantengo los dos sticks hacia arriba en el limite superior mientras sube lo maximo el
+    // avion"): trepando a fondo la velocidad cae a la de perdida y el tope pasaba de ~30 a SUBE_SIN en UN cuadro — el avion se
+    // clavaba, recuperaba y volvia a trepar cada ~0,9 s. En el REGULADOR el tope pasa de uno a otro de a poco (REG_TOPE_K /s)
+    if (cfg.vert === 'reg' && !seco) {
+      run.regSostK = (run.regSostK ?? 1) + ((run.regPerdida ? 0 : 1) - (run.regSostK ?? 1)) * Math.min(1, dt * REG_TOPE_K);
+      const lleno = topeSube(plane.y) * VERT_STICK.TOPE * vK, sin = Math.min(S0.SUBE_SIN, topeSube(plane.y) * VERT_STICK.TOPE);
+      tS = sin + (lleno - sin) * run.regSostK;
+    }
     const tB = topeBaja(plane.y) * VERT_STICK.TOPE_BAJA * vK;   // (2/12: la picada a mano, un 30 % mas)
-    if (dir > 0 && plane.vy > tS) plane.vy = tS;
+        if (dir > 0 && plane.vy > tS) plane.vy = tS;
     if (dir < 0 && plane.vy < tB) plane.vy = tB;
     plane.vy = Math.max(-30, Math.min(30, plane.vy));
   } else if (mant) {
@@ -276,7 +308,7 @@ const GUN_X = 0.9;
 let gunSide = 1;   // de que cañon sale el proximo tiro; se turnan
 
 let rafT = 0, vientoTanda = 2;   // (vientoTanda: segundos para la proxima tanda de rafagas en pantalla)   // el reloj de las rafagas de costado (`rafagas`)
-let reac = 1;   // la reaccion de los controles: 1 sin turbo, TURBO.REACCION con (ver abajo)
+let reac = 1, reacT = 1;   // la reaccion de los controles: 1 sin turbo, TURBO.REACCION con (ver abajo); reacT sin el REGULADOR
 export function flightSystem(dt, deps) {
   // PIRUETA activa: systems/moves.js toma el control del avion este frame (escribe vx/vy/bank/
   // pitch); mas abajo el bloque de control normal se saltea. Todo lo demas — energia, roce,
@@ -289,6 +321,8 @@ export function flightSystem(dt, deps) {
   const av = dmg.fx();
   // (el DASH del break turn la prende solo: moves.mvTurboForzado)
   // (28/11) LA CARGA DE LA POSCOMBUSTION (AB_CARGA): el turbo del jugador la gasta; vacia, espera a VUELVE
+  // (REGULADOR, 7/12): la poscombustion anda siempre y multiplica la velocidad del gas de ese momento (regK, abajo)
+  const regV = cfg.vert === 'reg';
   const abQuiere = inp.turbo && mvAllowsTurbo();
   if (run.abVacio && run.abCarga >= AB_CARGA.VUELVE) run.abVacio = false;
   // (28/11, el autor: "el poder rasante puede ir en postcombustion sin gastar barra"): con el poder, libre y gratis
@@ -349,7 +383,9 @@ export function flightSystem(dt, deps) {
   const spdLleno = speedTarget({ t: run.t, rasLevel: run.rasLevel, mult: run.mult, windF: run.windF, boost: run.boost, afterTier: run.afterTier });
   const spdSin = avT === 1 ? spdLleno : speedTarget({ t: run.t, rasLevel: run.rasLevel, mult: run.mult, windF: run.windF, boost: false, afterTier: 0 });
   // (5/12: el EXOCET pilotable vuela al doble del avion, con turbo y sin — game.js `run.exoVelX`, data/tuning.js EXO_PIL)
-  const spdTarget = (spdSin + (spdLleno - spdSin) * avT) * avV * av.spd * velC * cobraF * va.frenoVel * (run.exoPil && run.exoVelX || 1);
+  // (REGULADOR, 7/12): la palanca manda la velocidad — en 0, VEL0 de la de siempre; en 100, la de siempre
+  const regK = regV ? REGULADOR.VEL0 + (1 - REGULADOR.VEL0) * Math.max(0, Math.min(1, run.throttle || 0)) : 1;
+  const spdTarget = (spdSin + (spdLleno - spdSin) * avT) * avV * av.spd * velC * cobraF * va.frenoVel * (run.exoPil && run.exoVelX || 1) * regK;
   // lo que la carga y las averias le sacan a tu velocidad, a la vista de la PERSECUCION: el lider
   // vuela en el mismo cielo con la misma carga, y sin esto con bombas colgadas lo perdias siempre
   run.factorVel = av.spd * velC * avV;
@@ -357,7 +393,7 @@ export function flightSystem(dt, deps) {
   // turbo ni after. Es lo que la nafta cobra — 1.5 el turbo de siempre, mas con el after apilado —
   // y solo eso: la velocidad que sube sola con la racha no se paga.
   const turboR = run.boost
-    ? spdTarget / Math.max(1e-6, speedTarget({ t: run.t, rasLevel: run.rasLevel, mult: run.mult, windF: run.windF, boost: false, afterTier: 0 }) * av.spd * velC * avV)
+    ? spdTarget / Math.max(1e-6, speedTarget({ t: run.t, rasLevel: run.rasLevel, mult: run.mult, windF: run.windF, boost: false, afterTier: 0 }) * av.spd * velC * avV * regK)
     : 1;
   // INTERCAMBIO DE ENERGIA (cfg.energy): la ALTURA es energia almacenada — picar la convierte
   // en velocidad, trepar la gasta. Es lo que arma el pendulo (bajar rapido → rasar → trepar).
@@ -370,7 +406,19 @@ export function flightSystem(dt, deps) {
   // (el Hercules LLEGA mas despacio a su velocidad: `vuelo.acel` frena el arrastre hacia el objetivo)
   // (30/11) con el momentum la velocidad responde en segundos de verdad (`run.tempoRel`): el avion vuela normal
   const dtA = (run.vuelo ? dt * run.vuelo.acel : dt) * (run.tempoRel || 1);
-  run.spd = cfg.energy ? applyEnergy(run.spd, spdTarget, vyEnergia, dtA) : applyDrag(run.spd, spdTarget, dtA);
+  // (REGULADOR, 7/12): sin motor FRENA (FRENA veces lo que acelera), de a poco — el tope de ENERGIA (objetivo x ENERGY_MAX)
+  // lo bajaba de golpe al cortar el gas —, y por debajo de la de PERDIDA no sostiene
+  if (regV) {
+    const k = (cfg.energy ? ENERGY_DRAG : 3) * (run.spd > spdTarget ? REGULADOR.FRENA : 1);
+    const s = run.spd + (spdTarget - run.spd) * Math.min(1, dtA * k) + (cfg.energy ? -vyEnergia * ENERGY_K * dtA : 0);
+    run.spd = Math.max(SPD_MIN, Math.min(Math.max(run.spd, spdTarget * ENERGY_MAX), s));
+  } else run.spd = cfg.energy ? applyEnergy(run.spd, spdTarget, vyEnergia, dtA) : applyDrag(run.spd, spdTarget, dtA);
+  if (regV) {
+    const v100 = speedTarget({ t: run.t, rasLevel: run.rasLevel, mult: run.mult, windF: run.windF, boost: false, afterTier: 0 }) * av.spd * velC * avV;
+    run.regPerdida = run.spd < v100 * REGULADOR.PERDIDA;
+    const R = REGULADOR, u = (run.spd / Math.max(1, v100) - R.PERDIDA) / (R.AUT_LLENO - R.PERDIDA);
+    run.regAut = u >= 1 ? Math.min(R.AUT_MAX, 1 + (u - 1) * (1 - R.PERDIDA)) : R.AUT_MIN + (1 - R.AUT_MIN) * Math.max(0, u);
+  } else { run.regPerdida = false; run.regAut = 1; }
   // turbulencia: el viento sacude el avión
   let windRock = 0;   // con CONTROL POR ALABEO la rafaga va a las ALAS, no a vx (ver mas abajo)
   if (run.windF < 0.97) {
@@ -493,7 +541,9 @@ export function flightSystem(dt, deps) {
   // EL TURBO SACRIFICA REACCION (8/10, TURBO en data/tuning.js): con la poscombustion prendida la
   // respuesta de costado y vertical cae a TURBO.REACCION — cuesta mas arrancar, frenar y cambiar de
   // altura. Entra y sale suave (REAC_RATE); los topes de velocidad no cambian.
-  reac += ((run.boost ? TURBO.REACCION : 1) - reac) * Math.min(1, dt * TURBO.REAC_RATE);
+  reacT += ((run.boost ? TURBO.REACCION : 1) - reacT) * Math.min(1, dt * TURBO.REAC_RATE);
+  // (REGULADOR, 7/12): los mandos muerden con la velocidad (run.regAut, arriba) — la aceleracion aca, los topes abajo
+  reac = reacT * (run.regAut || 1);
   // LA MIRA SE ADELANTA CON EL STICK AL FONDO (2/12, STICK_FONDO): va y vuelve suave; suelto, vuelve al centro.
   // La leen el dibujo de la mira (render/plane.js) y el cañon (abajo)
   { const kM = Math.min(1, dt * STICK_FONDO.RESP);
@@ -502,6 +552,10 @@ export function flightSystem(dt, deps) {
   // EL MANDO EN EL MOMENTUM (27/11; 30/11, el autor: "completo control de avion y velocidad como si volara normalmente"):
   // corre en segundos de VERDAD (`run.tempoRel` = 1/escala, game.js) — costado, altura y gas, como sin momentum
   const dtL = dt * (run.tempoRel || 1);
+  // LOS DOS STICKS DE COSTADO (REGULADOR, 7/12, el autor: "la logica de los sticks sumados para subir y bajar aplicalo para
+  // la derecha e izquierda"): el der (el rolido) en el mismo sentido que el izq estira empuje y tope, como en la altura
+  const dirX = Math.sign(inp.stickX || (inp.r - inp.l) || 0);
+  const dosX = cfg.vert === 'reg' && dirX && (inp.rollAx || 0) * dirX > CAM_REG.DOS_DESDE ? CAM_REG.DOS_VEL : 1;
   if (run.mv && rollVx === null) { /* la pirueta ya escribio vx/vy */ } else if (pointer.steer) {
     const wx = (pointer.steer.x - W / 2) / (F / PZ) + cam.x;
     const wy = cam.y - (pointer.steer.y - HOR) / (F / PZ);
@@ -529,10 +583,10 @@ export function flightSystem(dt, deps) {
     // cañon por run.miraFX (render/plane.js, abajo). La altura, como siempre.
     const M = MIRA_MANDA, s = inp.stickX || (inp.r - inp.l);
     if (run.miraX == null) run.miraX = plane.x;
-    run.miraX += Math.sign(s) * Math.pow(Math.abs(s), M.CURVA) * M.VEL * dtL;
-    run.miraX = Math.max(plane.x - M.LEJOS, Math.min(plane.x + M.LEJOS, run.miraX));
-    const quiere = Math.max(-M.TOPE, Math.min(M.TOPE, (run.miraX - plane.x) * M.SIGUE));
-    const dv = M.ACEL * reac * dtL;
+    run.miraX += Math.sign(s) * Math.pow(Math.abs(s), M.CURVA) * M.VEL * dosX * dtL;
+    run.miraX = Math.max(plane.x - M.LEJOS * dosX, Math.min(plane.x + M.LEJOS * dosX, run.miraX));
+    const quiere = Math.max(-M.TOPE * dosX, Math.min(M.TOPE * dosX, (run.miraX - plane.x) * M.SIGUE));
+    const dv = M.ACEL * dosX * reac * dtL;
     plane.vx += Math.max(-dv, Math.min(dv, quiere - plane.vx));
     run.miraFX = run.miraX - plane.x;
     const G = 22, TH = 55, DIVE = 30;
@@ -541,8 +595,8 @@ export function flightSystem(dt, deps) {
     else vertLibre(dtL, G, TH, DIVE);
   } else {
     // (2/12, STICK_FONDO) el stick al fondo empuja un poco mas y deja ir un poco mas rapido de costado
-    const fx = inp.fondoX || 0, topeX = 30 * (1 + STICK_FONDO.VEL * Math.abs(fx));
-    plane.vx += ((inp.r - inp.l) * 115 + fx * STICK_FONDO.ACEL) * reac * dtL;
+    const fx = inp.fondoX || 0, topeX = 30 * (1 + STICK_FONDO.VEL * Math.abs(fx)) * (run.regAut || 1) * dosX;
+    plane.vx += ((inp.r - inp.l) * 115 + fx * STICK_FONDO.ACEL) * reac * dosX * dtL;
     if (!inp.r && !inp.l) plane.vx *= Math.max(0, 1 - 4.5 * reac * dtL);
     plane.vx = Math.max(-topeX, Math.min(topeX, plane.vx));
     // gas: mantener ARRIBA empuja hacia arriba; al soltar, la gravedad gana y el avión cae
@@ -565,7 +619,7 @@ export function flightSystem(dt, deps) {
   // 0..1, cuanto se nota la caida — la leen el dibujo (la trompa abajo y el viento que sube, render/plane.js) y el silbido
   // (systems/audio.js silbidoCaida). Solo en SUAVE (en ESTABLE el sosten es siempre 1) y con nafta: sin nafta es SECO_CAE
   const suaveV = cfg.vert === 'planeo' || cfg.vert === 'planeo_m';
-  run.caeSin = suaveV && (run.sosten ?? 1) <= 0 && run.fuel > 0 && plane.vy < -0.3 && !run.mv && !rasante.active() && !agu.activo()
+  run.caeSin = (suaveV && (run.sosten ?? 1) <= 0 || cfg.vert === 'reg' && run.regPerdida) && run.fuel > 0 && plane.vy < -0.3 && !run.mv && !rasante.active() && !agu.activo()
     ? Math.min(1, 0.3 + -plane.vy / 12) : 0;
   if (rollVx !== null) plane.vx = rollVx;
   // LA AYUDA DEL RASANTE (25/11, RAS_ASIST): con el poder, lo que se te viene encima te corre de costado
@@ -574,12 +628,37 @@ export function flightSystem(dt, deps) {
   // (23/11, el autor: "usar la de GAS y mostrar el casteo ahi: cuando llega a 100 de gas esa barra se carga"): en SUAVE la
   // palanca la mueve LT (mantener), no ↑ — ↑ ↓ ya son subir y bajar como los costados
   const suave = cfg.vert === 'planeo' || cfg.vert === 'planeo_m';
-  const gasOn = run.fuel > 0 && (suave ? !!inp.mant : (inp.u || (pointer.steer && plane.vy > 0.5)));
+  const reg = cfg.vert === 'reg';
+  const gasOn = run.fuel > 0 && (reg ? !!inp.gasUp : suave ? !!inp.mant : (inp.u || (pointer.steer && plane.vy > 0.5)));
   // (27/11, el autor: "en isla el gas a veces se traba y no se lanza, mantengo apretado y no carga y queda en cero" — era
   // el tanque vacio): pedir gas sin nafta no hace nada, y ahora se avisa — SIN NAFTA sale de atras del reloj del gas (hud.js)
-  run.gasSeco = run.fuel <= 0 && !!(suave ? inp.mant : inp.u);
-  if (suave) run.throttle = Math.max(0, Math.min(1, run.throttle + (gasOn ? dtL / VERT_SOSTEN.AGUJA_SUBE : -dtL / VERT_SOSTEN.AGUJA_BAJA)));   // (pareja: la aguja ES el tiempo que mantenes)
+  run.gasSeco = run.fuel <= 0 && !!(reg ? inp.gasUp : suave ? inp.mant : inp.u);
+  // (REGULADOR, 7/12): la palanca se queda donde la dejas; RB / SHIFT la suben, LB / TAB la bajan (BARRE_S de punta a punta)
+  // (y el stick der. vertical, analogico: `gasAx`; sin nafta no sube)
+  if (reg) { const R = REGULADOR, ax = inp.gasAx || 0, axN = ax > 0 && run.fuel <= 0 ? 0 : ax;
+    const mano = (gasOn ? 1 : 0) - (inp.gasDn ? 1 : 0) + axN;
+    run.throttle = Math.max(0, Math.min(1, (run.throttle || 0) + mano * dtL / R.BARRE_S));
+    // EL FRENO BAJA EL GAS (7/12, el autor: "cuando hago el freno, el gas deberia bajar automaticamente y una vez que retoma
+    // velocidad volver a subir solo hasta donde estaba antes"): frenando, la palanca baja sola hasta FRENO_GAS y se acuerda de
+    // donde estaba; al soltar vuelve sola a ese punto (al ritmo de la mano). Tocar el gas a mano en la vuelta la cancela
+    if (inp.brake) {
+      if (run.regFrenoG == null) run.regFrenoG = run.throttle;
+      if (run.throttle > R.FRENO_GAS) run.throttle = Math.max(R.FRENO_GAS, run.throttle - dtL / R.FRENO_BAJA_S);
+    } else if (run.regFrenoG != null) {
+      if (mano) run.regFrenoG = null;
+      else { run.throttle = Math.min(run.regFrenoG, run.throttle + dtL / R.BARRE_S); if (run.throttle >= run.regFrenoG - 1e-4) run.regFrenoG = null; }
+    }
+    // EL RECALENTAMIENTO (REGULADOR.CALIENTA_S): a fondo calienta, abajo enfria; al tope el motor se corta hasta REARMA
+    const fondo = run.throttle >= 0.99;
+    run.regCalor = Math.max(0, Math.min(1, (run.regCalor || 0) + (fondo ? dtL / R.CALIENTA_S : -dtL / R.ENFRIA_S)));
+    if (run.regCalor >= 1 && !run.regCorte) { run.regCorte = true; beep(140, 0.35, 'sawtooth', 0.07, 60); }
+    if (run.regCorte) { run.throttle = 0; if (run.regCalor <= R.REARMA) { run.regCorte = false; beep(660, 0.12, 'square', 0.05); } }
+    // (7/12, el autor: "horripilante como informas… debe aparecer en el indicador de gas como cartel que sale desde abajo y el
+    // contador no hace falta, que sea como funciona el recalentar de la metralleta pero con mas tiempo"): el aviso lo saca la
+    // caja del gas (render/hud.js drawAvisosCaja), como el CAÑON TRABADO
+  } else if (suave) run.throttle = Math.max(0, Math.min(1, run.throttle + (gasOn ? dtL / VERT_SOSTEN.AGUJA_SUBE : -dtL / VERT_SOSTEN.AGUJA_BAJA)));   // (pareja: la aguja ES el tiempo que mantenes)
   else run.throttle += ((gasOn ? 1 : 0) - run.throttle) * Math.min(1, dtL * 7);
+  if (!reg) { run.regCalor = 0; run.regCorte = false; }
   // COMBUSTIBLE: NO (menú [M]) = tanque infinito, para pruebas.
   // EL MULTIPLICADOR ES DE LA FASE (§3 del plan): crucero x1, rasante y filo x2, descenso x1.3, y
   // la vuelta x0.85 — venis liviano, soltaste las bombas, y el regreso sale mas barato que la ida.
@@ -614,14 +693,17 @@ export function flightSystem(dt, deps) {
   // …Y SOSTENER EL RASANTE TE COBRA EL VUELO NORMAL (RAS_GASTO_F, 26/9): el estado o su poder. En
   // las dos cuentas: con ruta baja el factor de altura, sin ruta baja el multiplicador de la fase.
   const ras = run.aguante === 1 || rasante.active();
+  // (REGULADOR, 7/12, el autor: "mas nivel de gas puesto, mas combustible; y turbo multiplica gasto"): el gasto va con la
+  // palanca (GASTO0 en ralenti, entero a fondo); el turbo ya lo multiplica (turboR)
+  const gasK = cfg.vert === 'reg' ? REGULADOR.GASTO0 + (1 - REGULADOR.GASTO0) * Math.max(0, Math.min(1, run.throttle || 0)) : 1;
   if (naftaSys.activo()) {
     if (cfg.fuelOn) {
-      const km = run.spd * dt * chAvance() * cvAvance() * kmPorM() * (run.gastoK || 1);   // (gastoK: la Chancha al rojo)
+      const km = run.spd * dt * chAvance() * cvAvance() * kmPorM() * (run.gastoK || 1) * gasK;   // (gastoK: la Chancha al rojo)
       naftaSys.step(km / NAFTA_DURA, plane.y, colgado, turboR, ras);   // (2/12: dura el doble)
     }
   } else if (cfg.fuelOn) {
     const fase = fsVal('nafta', 1);
-    const base = FUEL_RATE * (ras ? Math.min(fase, RAS_GASTO_F) : fase);
+    const base = FUEL_RATE * (ras ? Math.min(fase, RAS_GASTO_F) : fase) * gasK;
     // (28/11, el autor: "el triple de hoy"): en el tutorial el extra del turbo se multiplica por `cfg.turboGastoX` (game.js)
     const extraT = run.boost ? extraTurboPorSeg(base, turboR) * (cfg.turboGastoX || 1) : 0;
     run.fuel -= (base + extraT) * (cfg.fuelScale || 1) * dt / NAFTA_DURA   // (2/12: dura el doble)
@@ -660,9 +742,10 @@ export function flightSystem(dt, deps) {
     pitchTgt = cfg.vert !== 'gas' ? pitchTarget(vin, run.pitchHold, plane.vy, VERT_STICK.POSE_DEMORA, VERT_STICK.POSE_RAMPA)
       : pitchTarget(vin, run.pitchHold, plane.vy);
   }
+  const panMano = inp.camAx || (inp.camD + inp.rise) - (inp.camU + (inp.apunta ? 0 : inp.sink));   // [F] apuntando no mueve la camara
   stepVuelo(dt, {
     bank: bankTgt, pitch: pitchTgt, boost: run.boost,
-    pan: inp.camAx || (inp.camD + inp.rise) - (inp.camU + (inp.apunta ? 0 : inp.sink)),   // [F] apuntando no mueve la camara
+    pan: cfg.vert === 'reg' ? panRegulador(dt, panMano) : panMano,
     // LA CAMARA DEL PODER RASANTE (RF-04). `cam()` devuelve null cuando el poder no esta puesto,
     // y ahi la cama de vuelo usa el encuadre de siempre — que es lo que hace que `feel` de
     // identico con el poder apagado.
@@ -1141,14 +1224,19 @@ export function flightSystem(dt, deps) {
   // SIN NADA QUE SOLTAR NO HAY MIRA (25/11, el autor: "quitar al Neptune la mira de bomba porque no lanza nada"): los
   // que no llevan armas (`sinArmas`) y no ganaron bombas ni llevan el Exocet no apuntan
   // (…salvo la BENGALA DEL HUMO de la busqueda del Belgrano, `run.bengalaHumo`: esa se apunta y se suelta como una bomba)
-  if (run.sinBombas && !run.mslMax && !run.soloExocet && !run.bengalaHumo) { run.apuntaBomba = false; run.miraAntes = false; run.fuegoAntes = !!inp.fire; return false; }
+  // (NADA elegido en el selector, 7/12: el seguro puesto — ni mira ni suelta)
+  if ((run.sinBombas && !run.mslMax && !run.soloExocet && !run.bengalaHumo) || run.secundaria === 'nada') { run.apuntaBomba = false; run.miraAntes = false; run.fuegoAntes = !!inp.fire; run.mslAntes = !!inp.msl; return false; }
   const mira = !!inp.apunta;
+  // (9/12, el autor: "RB solo mira; □ / X suelta el arma secundaria"): con la mira puesta, el boton de SOLTAR tambien la
+  // tira en el acto (no solo el gatillo); `mslHecho` evita que, si se suelta la mira antes que el boton, salga otra
   if (mira) {
     run.apuntaBomba = true;
     if (inp.fire && !run.fuegoAntes) deps.launchMissile();
+    if (inp.msl && !run.mslAntes) { deps.launchMissile(); run.mslHecho = true; }
   } else if (inp.msl) run.apuntaBomba = true;
-  else if (run.apuntaBomba) { run.apuntaBomba = false; if (!run.miraAntes) deps.launchMissile(); }
-  run.miraAntes = mira; run.fuegoAntes = !!inp.fire;
+  else if (run.apuntaBomba) { run.apuntaBomba = false; if (!run.miraAntes && !run.mslHecho) deps.launchMissile(); }
+  if (!inp.msl) run.mslHecho = false;
+  run.miraAntes = mira; run.fuegoAntes = !!inp.fire; run.mslAntes = !!inp.msl;
 
   return false;
 }

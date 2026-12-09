@@ -66,3 +66,13 @@ export function vibraAgua(alto, roce) {
     vibrar(0, HA.CERCA.DEBIL[0] + (HA.CERCA.DEBIL[1] - HA.CERCA.DEBIL[0]) * k, HA.CERCA.CADA * 1000 + 20);
   }
 }
+/** EL MOTOR EN LA CARRERA, cada cuadro: `gas` 0..1 de la palanca con las ruedas en la pista (0 o en el aire: nada). */
+let motorT = 0;
+export function vibraMotor(gas) {
+  if (!(gas > 0.01)) return;
+  const t = ahoraS();
+  if (t - motorT < HA.MOTOR.CADA) return;
+  motorT = t;
+  const k = Math.min(1, gas), M = HA.MOTOR;
+  vibrar(M.MIN[0] + (M.MAX[0] - M.MIN[0]) * k, M.MIN[1] + (M.MAX[1] - M.MIN[1]) * k, M.CADA * 1000 + 30);
+}

@@ -25,6 +25,28 @@ export function pasoCarrera(c, dt, gas, largo, levanta = true) {
   return c;
 }
 
+/** LA CARRERA DEL REGULADOR (7/12, el autor: "en el despegue, si mi avion tiene gas 0% NO DEBE AVANZAR, avanza solo cuando
+ *  el gas esta con al menos 1% y de ahi la velocidad depende del gas, y la trompa lo mismo: si no levanto la trompa me
+ *  arrastro contra el agua y me hago mierda si no despego"; "no deberia llevarlo al 100%, deberia funcionar igual que en
+ *  el vuelo"). `gas` es la PALANCA (0..1, la mueve el jugador como en vuelo); la velocidad va hacia SPD_MAX × gas —en 0 se
+ *  frena hasta quedar quieto— y solo levanta pasando VR con el stick arriba (`levanta`). Si la pista se termina antes,
+ *  `sinPista`: el que llama lo suelta al vuelo tal cual (y el agua hace el resto). */
+export function pasoCarreraReg(c, dt, gas, largo, levanta) {
+  c.t += dt;
+  c.gas = Math.max(0, Math.min(1, gas));
+  const tgt = D.SPD_MAX * c.gas;
+  c.spd = c.spd < tgt ? Math.min(tgt, c.spd + D.ACC * c.gas * dt) : Math.max(tgt, c.spd - D.FRENA_REG * dt);
+  c.dist += c.spd * dt;
+  if (!c.aire) {
+    // (7/12, el autor: "el avion debe empezar a despegar si yo apunte para arriba y ya agarre cierta velocidad logica con el
+    // gas puesto, no siempre al final de la pista"): rota a VR_REG (no a VR: 60 pedia la palanca arriba de 77 % y con menos
+    // se terminaba la pista), con el stick arriba y al menos GAS_MIN_REG de palanca
+    if (c.spd >= D.VR_REG && c.gas >= D.GAS_MIN_REG && levanta) c.aire = true;
+    else if (c.dist >= largo - D.MARGEN) c.sinPista = true;
+  } else c.y = Math.max(0, c.y + (levanta ? D.TREPA * Math.min(1, c.spd / D.VR) : -D.CAE * (1 - Math.min(1, c.spd / D.VR_REG))) * dt);
+  return c;
+}
+
 /** EL TIRON SE VE EN EL AVION (5/12, el autor: "cuando despegamos agregarle un feedback en el avion mientras avanza cuando
  *  presiono el stick hacia arriba, ya que el gas hay feedback pero el otro no"): el cabeceo del dibujo (plane.pitch, -1..1)
  *  que pide la carrera. En el suelo, con el stick arriba (`tira`) la trompa se levanta ya desde parado —un poco— y mas a

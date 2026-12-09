@@ -713,7 +713,22 @@ function anclarPedazos(x, z, r) {
   }
 }
 function stepArrastre(o, dt) {
-  if (o.fin) { o.chunkT = o.vida + 1; return; }
+  // LOS RESTOS QUEDAN (8/12, el autor: "el avion cuando impacta explota desapareciendo, es horrible el efecto. Choque con una
+  // ola y hace PLAF, revienta como un globo"): despues de la explosion el casco no se borra — queda quemado donde paro,
+  // ardiendo en tierra o hundiendose de a poco en el mar, y se va con el mundo
+  if (o.fin) {
+    o.restoT = (o.restoT || 0) + dt;
+    o.z = o.wz - run.dist;
+    if (o.hunde) { o.y -= ARRASTRE.HUNDE * dt; o.roll += (o.dir * 0.5 - o.roll % (Math.PI * 2)) * Math.min(1, dt); }
+    const s = proj(o.x, Math.max(0, o.y), o.z);
+    if (Math.random() < dt * 14) parts.push({ x: s.x + (Math.random() - 0.5) * s.k, y: s.y,
+      vx: (Math.random() - 0.5) * 8, vy: -10 - Math.random() * 10, life: 1 + Math.random() * 0.6,
+      c: o.hunde ? (Math.random() < 0.5 ? '#c9d3d6' : '#8f9a9e') : Math.random() < 0.6 ? '#2b2b28' : '#4a4a42', r: Math.max(1.4, s.k * 0.45) });
+    if (!o.hunde && Math.random() < dt * 10) parts.push({ x: s.x + (Math.random() - 0.5) * s.k * 0.8, y: s.y,
+      vx: (Math.random() - 0.5) * 6, vy: -6 - Math.random() * 10, life: 0.2 + Math.random() * 0.2, c: Math.random() < 0.5 ? '#ffc24a' : '#ff7a2a', r: Math.max(1, s.k * 0.25) });
+    if (o.restoT > ARRASTRE.RESTO_S || o.z < -4 || (o.hunde && o.y < -ARRASTRE.HUNDIDO)) o.chunkT = o.vida + 1;
+    return;
+  }
   const A = ARRASTRE;
   o.t += dt;
   o.z = o.wz - run.dist;
@@ -761,6 +776,7 @@ function stepArrastre(o, dt) {
   // EL FINAL: casi quieto en el piso (o se acabo el tiempo) → revienta ahi
   if ((pisa && Math.abs(o.vw) < A.PARA && o.t > A.MIN_T) || o.t > A.MAX_T) {
     o.fin = true;
+    o.hunde = !tierra && !(cfg.coast > 0 && wz < cfg.coast); o.vw = 0;   // (en la pista no se hunde) o.vx = 0; o.vroll = 0; o.vida = Math.max(o.vida, o.t + A.RESTO_S + 2);
     o.z = o.wz - run.dist;
     const antes = obstacles.length;
     if (o.alFin) o.alFin(o);   // (game.js: la explosion grande del choque, con su despiece y su humo)

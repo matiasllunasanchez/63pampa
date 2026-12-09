@@ -539,7 +539,7 @@ const LISTA = [
   escena('TUT3_CHANCHA_OK', T(TURCO, 'turco_radio_risa', 'La Chancha no falla nunca. Bueno, casi.')),
   escena('TUT3_BLANCO',
     // (27/11, el autor, textual)
-    T(PICHON, 'pichon_radio_alerta', 'Ahí está el buque. Ponete a su altura, apuntá la caída y, cuando la mira del buque se ponga amarilla y titile, ¡soltá la bomba con R3!',
+    T(PICHON, 'pichon_radio_alerta', 'Ahí está el buque. Ponete a su altura, mantené RB para ver la caída y, cuando la mira del buque se ponga amarilla y titile, ¡soltá la bomba con □!',
       'Ahí está el buque. Ponete a su altura, apuntá la caída y, cuando la mira del buque se ponga amarilla y titile, ¡soltá la bomba con ENTER!'),
     // (27/11, el autor: "y eso ponerlo en el tutorial, en la explicacion"): la flecha BAJÁ/SUBÍ y el EXCELENTE verde (render/blanco.js)
     B(PICHON, 'pichon_radio_explicando', 'La flecha te dice BAJÁ o SUBÍ. Corchete verde y EN LA MIRA: estás bien. La mira titilando: ¡soltá!'),
@@ -585,7 +585,7 @@ const LISTA = [
     B(PICHON, 'pichon_radio_explicando', 'La brújula te dice ande queda la base.')),
   escena('TUT4_BLANCO_OK', T(PICHON, 'pichon_radio_entusiasmado', '¡Le diste a la base!')),
   escena('TUT4_EYECCION',
-    T(TURCO, 'turco_radio_preocupado', 'Si el avión no da más, eyectate: L1 y R1 juntos, o la cruceta ◄ dos veces.',
+    T(TURCO, 'turco_radio_preocupado', 'Si el avión no da más, eyectate: con la cruceta ◄ la preparás y con ▲ saltás. O L1 y R1 juntos.',
       'Si el avión no da más, eyectate: mantené ← y → a la vez, o Q y E juntas.'),
     B(PICHON, 'pichon_radio_preocupado', 'En tierra te rescatan. En el mar es otra historia.')),
   escena('TUT4_FIN',

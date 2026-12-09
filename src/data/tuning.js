@@ -334,7 +334,7 @@ export const GEAR_T = 0.9;
 // (6/12, el autor: "el avion requiere demasiada distancia de pista para despegar… que sea 1/3 de lo que esta hoy"): ACC 15→40 y
 // GAS_SUBE 0,9→3 — a fondo levanta a los ~50 m (antes ~153), en 1,6 s
 export const DESPEGUE = { SPD0: 6, SPD_MAX: 78, GAS_SUBE: 3, GAS_BAJA: 1.4, ACC: 40, ROCE: 3, VR: 60,
-  GAS_MIN: 0.85, TREPA: 6, CAE: 5, CONTROL: 8, MARGEN: 25 };
+  GAS_MIN: 0.85, TREPA: 6, CAE: 5, CONTROL: 8, MARGEN: 25, FRENA_REG: 12, VR_REG: 45, GAS_MIN_REG: 0.6 };   // (7/12, el autor: "el gas para que despegue hay que subirlo al 60 o 70")   // (VR_REG/GAS_MIN_REG: el REGULADOR rota con velocidad logica, 7/12)   // (FRENA_REG: REGULADOR, lo que frena el roce con el gas abajo)
 // EL DESPEGUE AUTOMATICO (game.js, estado 'takeoff' sin carrera): rota a ROTA_AUTO s del arranque (6/12, el autor: "que sea
 // 1/3 de lo que esta hoy"). Era 1,35 s (~38 u de pista); a 0,69 s son ~13 u. La carrera jugable es DESPEGUE (arriba)
 export const ROTA_AUTO = 0.69;
@@ -549,6 +549,10 @@ export const CH_VAIVEN = { X: 0.28, Y: 0.16, BANK: 0.09, PITCH: 0.06, TIRON: 0.3
 // hasta el embudo en T segundos (sale rapido, frena y se pasa apenas antes de asentarse) y mientras se corre se
 // inclina hacia ese lado (LEAN, alabeo) y levanta o baja la trompa (NOSE), como el piloto que corrige.
 export const CH_AJUSTE = { T: 0.5, PASA: 1.1, LEAN: 0.5, NOSE: 0.35 };
+// LA CAJA TE ACOMODA (8/12, el autor: "mientras va cargando la barra del cuadrado de la chancha que el avion se vaya
+// acercando solo al centro sin tener que tocar nada. Si tocas algo priorizamos eso y se mueve. Si dejamos de tocar se
+// acerca solo al centro"): adentro de la caja, sin direccion apretada, el avion va hacia la canasta (K = 1/s)
+export const CH_IMAN = { K: 2.2 };
 export const CH_WINDOW = 30;     // s desde que aparece hasta que vira a casa
 export const CH_SPD_F = 0.75;    // factor del avance del mundo mientras estas conectado
 // GEOMETRIA DE LA CITA. No estan en el spec y hacen falta para dibujarla: el Hercules va
@@ -2489,6 +2493,9 @@ export const LAND_ALT0 = 13;
 export const LAND_SPD_MIN = 42, LAND_SPD_MAX = 88;
 // …y la ventana COMODA de adentro, que es la que puntua perfecto.
 export const LAND_SPD_OK = [50, 74];
+// LA CORTA FINAL DEL REGULADOR (7/12): la velocidad hacia SPD0 + SPD_GAS × palanca (la ventana buena, 50-74, queda entre
+// ~20 % y ~45 % de gas), tendiendo a ACC / FRENA por segundo; el freno resta FRENO por segundo
+export const LAND_REG = { SPD0: 28, SPD_GAS: 100, ACC: 30, FRENA: 22, FRENO: 25 };
 
 // REGIMEN DE DESCENSO al tocar (unidades por segundo, negativo = bajando). Bajar rapido esta bien
 // LEJOS y mal CERCA: lo que se mide es el ultimo instante, no todo el descenso.
@@ -2604,6 +2611,9 @@ export const ARRASTRE = {
   FRENO_TIERRA: 30, FRENO_AGUA: 22, DERIVA: 3, ROLL0: 3, ROLL_TOQUE: 5, ROLL_FRENO: 0.9,
   PEDAZO_S: 5, PARA: 4, MIN_T: 0.8, MAX_T: 2.8, RESTOS: 9, HUMO: 9, SIGUE: 0.93, QUEDA: 2.5,
   EYEC_T: 0.35, EYEC_PTS: 2500,
+  // (8/12) LOS RESTOS: cuanto queda el casco quemado despues de reventar, y en el mar cuanto se hunde por segundo y a que
+  // profundidad ya no se ve
+  RESTO_S: 9, HUNDE: 0.35, HUNDIDO: 2.2,
 };
 
 // ---------------- EL SEA WOLF (pedido del autor 28/9) ----------------
@@ -2869,7 +2879,42 @@ export const FRENTE = { VISTA: 4200, BASE: 190, TOPE: 700, NIEBLA_M: 420, NIEBLA
 // empieza a bajar"; "podriamos probar MANTENER tambien"): ESTABLE y las dos SUAVE manejan la vertical igual que el lateral
 // (VERT_LATERAL: los numeros de systems/flight.js para ← →). SUAVE · CARGA: LT llena el SOSTEN y se vacia solo;
 // SUAVE · MANTENER: sostiene solo mientras se aprieta LT. Sin sosten, cae despacio (VERT_SOSTEN.CAIDA).
-export const VERT_MODOS = ['gas', 'fija', 'planeo', 'planeo_m'];
+export const VERT_MODOS = ['gas', 'fija', 'planeo', 'planeo_m', 'reg'];
+// EL MODO REGULADOR (7/12, el autor: "mantengamos la altura del avion; usemos la mecanica de GAS con el mismo boton para
+// regular la velocidad, de 0 a 100 %, y el afterburner solo se activa si esta en 100"): 'reg'. La altura como ESTABLE (el
+// stick sube y baja, al soltar se queda); el gas es una PALANCA que se queda donde la dejas — RB / SHIFT izq la suben,
+// LB / TAB la bajan — y manda la VELOCIDAD; en 0 el avion pierde sustentacion y baja planeando (la caida de SUAVE).
+// (7/12, el autor: "ajustemos lo mas parecido a lo real"; "el turbo lo podemos activar siempre, multiplicador de la velocidad
+// segun el gas que este en ese momento"): como un avion de verdad, sin motor frena rapido y al dar motor recupera mas
+// despacio; la SUSTENTACION es de la velocidad — por debajo de la de perdida el avion se cae, sea cual sea la palanca.
+//   BARRE_S  segundos para llevar la palanca de punta a punta · VEL0  la velocidad en 0 (fraccion de la de siempre;
+//   en 100 es la de siempre) · FRENA  cuantas veces mas rapido frena de lo que acelera · PERDIDA  la velocidad de
+//   perdida, fraccion de la de 100 · ARRANCA  la palanca al empezar un vuelo sin despegue · GASTO0  la nafta en ralenti
+//   (fraccion del gasto a fondo; el turbo lo sigue multiplicando)
+// (7/12, el autor: "la velocidad con la que avanza, ¿es la misma con la que deberia subir y doblar?"): como en un avion de
+// verdad los mandos muerden con la velocidad — AUT_MIN de la respuesta (aceleracion y tope, costado y altura) en la de
+// perdida, entera desde AUT_LLENO de la velocidad de 100 y hasta AUT_MAX por encima (turbo, picada)
+// LOS DOS STICKS Y LA CAMARA SOLA del REGULADOR (7/12, el autor: "si subo los dos sticks, la mira y el avion sube mas
+// rapido, y lo mismo hacia abajo"; "la camara deberia ser automatica"). DOS_VEL: cuanto se estiran el empuje y el tope
+// vertical con los dos sticks juntos (izq + der, mismo sentido, el der pasado DOS_DESDE). La camara (paneo -1..1, + = la
+// camara sube y se ve mas abajo): a BAJO_M m o menos va a fondo arriba (-1, mas cielo) y se suelta hasta BAJO_M + BAJO_RAMPA;
+// arriba, MIRA_K × la velocidad vertical / MIRA_VY (picando sube para mostrar lo que viene, trepando baja); y empujando
+// contra un limite sin moverse (|vy| < QUIETO_VY) se corre de a poco hasta LIM_MAX en LIM_S s (el avion baja o sube en el
+// cuadro). RESP: el resorte del automatico.
+// EL SONIDO DEL MOTOR CON EL GAS (REGULADOR, 7/12, el autor: "apretar el gas debe aumentar el sonido del motor, al 100% …
+// quiza el doble del normal, en un margen normal de 40 a 89 sonido normal, y menos del 40 bajito… y 0 nada cero"): el
+// volumen de las tomas de crucero por la palanca — 0 = mudo; hasta BAJO_HASTA, BAJO; de ahi a FONDO_DESDE, 1; arriba sube
+// hasta FONDO en el 100 %
+export const MOTOR_SON = { BAJO_HASTA: 0.4, BAJO: 0.4, FONDO_DESDE: 0.9, FONDO: 2.6 };   // (7/12: FONDO 2 → 2,6, "un poco mas alto el motor al 100%")
+/** El multiplicador del volumen del motor para la palanca `g` (0..1). */
+export const motorSon = g => (g <= 0.005 ? 0 : g < MOTOR_SON.BAJO_HASTA ? MOTOR_SON.BAJO
+  : g < MOTOR_SON.FONDO_DESDE ? 1 : 1 + (MOTOR_SON.FONDO - 1) * Math.min(1, (g - MOTOR_SON.FONDO_DESDE) / (1 - MOTOR_SON.FONDO_DESDE)));
+export const CAM_REG = { DOS_DESDE: 0.5, DOS_VEL: 1.8, BAJO_M: 10, BAJO_RAMPA: 4, MIRA_VY: 15, MIRA_K: 0.8, QUIETO_VY: 3, LIM_MAX: 0.6, LIM_S: 1.5, RESP: 3 };
+export const REGULADOR = { FRENO_GAS: 0.2, FRENO_BAJA_S: 0.6, BARRE_S: 1, VEL0: 0.3, FRENA: 1.5, PERDIDA: 0.45, ARRANCA: 1, GASTO0: 0.3, AUT_MIN: 0.45, AUT_LLENO: 0.85, AUT_MAX: 1.15,
+  // EL RECALENTAMIENTO (7/12, el autor: "que no pueda estar siempre al 100%; se apaga el gas luego de estar bastante tiempo en
+  // 100%"): CALIENTA_S segundos a fondo y el motor se corta (la palanca a 0, sin subir hasta enfriarse a REARMA); desde AVISO
+  // el reloj tiembla, se pone al rojo y humea (la sobrecarga de render/hud.js). Por debajo de 100 se enfria en ENFRIA_S
+  CALIENTA_S: 25, ENFRIA_S: 12, AVISO: 0.6, REARMA: 0.3 };
 export const VERT_LATERAL = { ACEL: 115, FRENO: 4.5 };
 // EL STICK ARRIBA/ABAJO CON ARRANQUE (23/11, el autor: "la velocidad de subida y bajada es demasiado rapida, reducir a la
 // mitad, darle arranque: arranca lento y luego aumenta"): en ESTABLE y SUAVE la vertical ya no usa VERT_LATERAL.ACEL
@@ -2974,6 +3019,9 @@ export const HAPTICA = {
   SUELTA: { bomba: [0.45, 0.2, 90], tanques: [0.3, 0.15, 70], exocet: [0.55, 0.35, 140], misil: [0.3, 0.3, 80],
     chafitas: [0, 0.25, 35], humo: [0.08, 0.3, 50] },
   CANON: [0, 0.12, 22], CANON_CADA: 0.09,
+  // EL MOTOR EN LA CARRERA (7/12, el autor: "cuando se prende el gas y el motor, que vibre un poco el joystick hasta que
+  // despega y ahi tranqui"): con gas en la pista, un temblor que crece con la palanca [fuerte, debil] de gas 0 a 1
+  MOTOR: { MIN: [0.04, 0.10], MAX: [0.16, 0.30], CADA: 0.1 },
 };
 
 // ---------- LA SESION DE FEEDBACK DEL 29/11 (jugabilidad) ----------

@@ -56,12 +56,12 @@ export const LEE = {
     historia: 'Licencia del juego, como la anterior. Lo que evoca: el piloto de ataque no iba a pelear con el cañón. Iba a tirar una bomba y volver. Cada bala que gastaba era una bala menos para la vuelta, cuando aparecían los Sea Harrier.',
   },
   brp: {
-    que: 'Cambia la MK-17 por la BRP-250 (Z / L1): arma rápido y casi siempre explota. El precio: pesa la mitad, así que si pegás en la punta del buque rompe menos.',
+    que: 'Cambia la MK-17 por la BRP-250 (Z / □): arma rápido y casi siempre explota. El precio: pesa la mitad, así que si pegás en la punta del buque rompe menos.',
     dato: 'DESDE EL 25 DE MAYO, EXPLOTARON',
     historia: 'Bomba española de 250 kg. A las argentinas les rehicieron las espoletas en pocas semanas, con armeros y la Fábrica Militar de Aviones de Córdoba. Desde el 25 de mayo, prácticamente todas las bombas de la Fuerza Aérea explotaron. Ese día se hundió el Coventry.',
   },
   snakeye: {
-    que: 'La MK-82 frenada (Z / L1): las aletas la frenan, arma enseguida y casi siempre detona. Es la más chica y se queda atrás: hay que soltarla bien encima del blanco.',
+    que: 'La MK-82 frenada (Z / □): las aletas la frenan, arma enseguida y casi siempre detona. Es la más chica y se queda atrás: hay que soltarla bien encima del blanco.',
     dato: 'LA DEL A-4Q DE LA ARMADA',
     historia: 'La Snakeye trae aletas que se abren al soltarla: la bomba frena y el avión se aleja antes de que explote. Por eso se podía tirar bajo. La usaban los A-4Q de la Armada. El 21 de mayo, con ellas, hundieron a la fragata Ardent.',
   },
@@ -76,17 +76,17 @@ export const LEE = {
     historia: 'Las bombas españolas recibieron espoletas rehechas con un retardo de doce segundos después del golpe. Así se podía soltar bien bajo: la bomba se metía adentro del buque y reventaba cuando el avión ya estaba lejos.',
   },
   soporte1: {
-    que: 'Una bomba más colgada (Z / L1): dos pasadas antes de quedarte sin nada. El precio es el peso: el avión acelera menos con la carga puesta.',
+    que: 'Una bomba más colgada (Z / □): dos pasadas antes de quedarte sin nada. El precio es el peso: el avión acelera menos con la carga puesta.',
     dato: 'SIN CHANCHA, UNA SOLA BOMBA',
     historia: 'El A-4 tenía tres puntos para colgar. Sin reabastecer iban dos tanques y una sola bomba. Con el Hercules en el camino se podían llevar tres de 250 kg. Los A-4Q de la Armada colgaban soportes múltiples para las Snakeye. Cada bomba era nafta que no se llevaba.',
   },
   soporte2: {
-    que: 'Otra bomba más (Z / L1): tres en el estante. El avión se pone pesado y lento para salir del pozo después de cada pasada.',
+    que: 'Otra bomba más (Z / □): tres en el estante. El avión se pone pesado y lento para salir del pozo después de cada pasada.',
     dato: 'TRES DE 250 KG POR AVIÓN',
     historia: 'Con reabastecimiento, los A-4 llegaron a salir con tres bombas de 250 kg, como en el ataque del 8 de junio en Bahía Agradable. Más bombas era más peso, y más peso era menos alcance: todo dependía de que el Hercules estuviera donde tenía que estar.',
   },
   exocet: {
-    que: 'Solo Super Etendard. Cuelga un Exocet (Z / L1): adentro de las 30 millas lo lanzás, cargás las coordenadas en la prueba, y bien hecho siempre pega. Mal hecho, se va al mar.',
+    que: 'Solo Super Etendard. Cuelga un Exocet (Z / □): adentro de las 30 millas lo lanzás, cargás las coordenadas en la prueba, y bien hecho siempre pega. Mal hecho, se va al mar.',
     dato: 'CINCO AM39 EN TODA LA GUERRA',
     historia: 'Llegaron cinco Super Etendard y cinco Exocet AM39 antes de que Francia cortara la entrega. Volaban al ras, subían un momento, prendían el radar, y lanzaban. El 4 de mayo uno pegó en el HMS Sheffield; el 25 de mayo hundieron al Atlantic Conveyor.',
   },

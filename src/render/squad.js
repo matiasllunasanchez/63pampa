@@ -261,11 +261,18 @@ export function drawDerribado(o) {
   if (!pl) return;
   const s = proj(o.x, o.y, o.z);
   const f = Math.min(4, s.k / proj(0, 0, PZ).k);   // (tope: pegado a la camara no tapa la pantalla)
+  // LOS RESTOS (8/12, core/fx.js stepArrastre): reventado, el casco queda quemado; en el mar se hunde y lo que queda abajo
+  // de la linea del agua no se ve
+  const resto = !!o.fin;
   const sk = rosterActive() && L.idx != null ? skinOf(pilotName(L.idx), pl) : null;
   const hoja = sk ? sk.sheetImg : pl.sheetOk ? pl.sheetImg : null;
   const smooth = ctx.imageSmoothingEnabled;
   ctx.imageSmoothingEnabled = false;
   ctx.save();
+  if (resto) {
+    ctx.filter = 'brightness(0.38) saturate(0.4)';
+    if (o.hunde) { const agua = proj(o.x, 0, o.z).y; ctx.beginPath(); ctx.rect(s.x - 400, agua - 800, 800, 800); ctx.clip(); }
+  }
   ctx.translate(s.x, s.y);
   ctx.rotate(o.roll);
   if (hoja) {

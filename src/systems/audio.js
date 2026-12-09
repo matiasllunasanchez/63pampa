@@ -414,8 +414,9 @@ export function updateSfx(dt, w) {
       // motor: crossfade lento entre las dos tomas de crucero
       engAltT += dt;
       const mixB = 0.5 + 0.5 * Math.sin(engAltT / 14 * Math.PI * 2);
+      // EL MOTOR SIGUE AL GAS (REGULADOR, 7/12, data/tuning.js MOTOR_SON): `w.motorK` 0 callado … 1 normal … 2 a fondo
       // (7/12) EN LA CARRERA, DESDE EL PRIMER GAS HASTA QUE LEVANTA, suena EL ARRANQUE solo; al levantar se funden
-      const mk = w.arranque ? 0 : 1;
+      const mk = w.arranque ? 0 : w.motorK ?? 1;
       if (w.arranque) sfxTgt.arranque = SFX_DEF.arranque.v;
       sfxTgt.engN = SFX_DEF.engN.v * (1 - mixB * 0.85) * mk;
       sfxTgt.engN2 = SFX_DEF.engN2.v * (0.15 + mixB * 0.85) * mk;

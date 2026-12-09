@@ -32,7 +32,7 @@
 import { cv, avisoFont } from './ctx.js';
 import { SFX_DEF } from '../data/sfx.js';
 import { PLANES } from '../data/planes.js';
-import { T } from '../core/i18n.js';
+import { T, getLang, setLang, applyChrome } from '../core/i18n.js';
 /** Cuantos ARCHIVOS de sonido distintos tiene el catalogo (lo que dice el BIOS que cargo). */
 const N_SONIDOS = new Set(Object.values(SFX_DEF).flatMap(d => d.f || [])).size;
 
@@ -102,6 +102,72 @@ export const NOMBRE_KEY = 'rasante_nombre';
 export const NOMBRE_MAX = 12;
 export function nombreGuardado() { try { return (localStorage.getItem(NOMBRE_KEY) || '').trim(); } catch (e) { return ''; } }
 const limpiarNombre = v => v.toUpperCase().replace(/[^A-ZÑ0-9 \-_.]/g, '').replace(/\s+/g, ' ').slice(0, NOMBRE_MAX);
+// EL IDIOMA, la primera vez (8/12): una pantalla negra aparte, antes del apodo, con los dos idiomas grandes. Arranca
+// marcado el del sistema. Flechas / cruceta / stick mueven, ENTER / Ⓐ / clic eligen. Se guarda en `rasante_lang`.
+const IDIOMAS = [['es', 'ESPAÑOL'], ['en', 'ENGLISH']];
+function idiomaElegido() { try { return !!localStorage.getItem('rasante_lang'); } catch (e) { return true; } }
+function pedirIdioma(listo) {
+  const caja = document.createElement('div');
+  caja.id = 'idioma-piloto';
+  caja.style.cssText = 'position:fixed;inset:0;z-index:60;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4vh;';
+  const tit = document.createElement('div');
+  tit.textContent = 'IDIOMA  ·  LANGUAGE';
+  tit.style.cssText = 'font-family:Kirana,monospace;font-weight:bold;font-size:6vh;color:#e8eef0;letter-spacing:.04em;text-align:center;';
+  const fila = document.createElement('div');
+  fila.style.cssText = 'display:flex;gap:3vh;';
+  let sel = Math.max(0, IDIOMAS.findIndex(([c]) => c === getLang())), hecho = false, padPrev = { a: true, l: true, r: true };
+  const botones = IDIOMAS.map(([, nom], i) => {
+    const d = document.createElement('div');
+    d.textContent = nom;
+    d.style.cssText = 'font-family:Gomarice,monospace;font-size:4.4vh;letter-spacing:.08em;width:30vh;height:11vh;display:flex;align-items:center;justify-content:center;border:.4vh solid #2c3438;cursor:pointer;user-select:none;';
+    d.addEventListener('pointerenter', () => { sel = i; pintar(); });
+    d.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); sel = i; pintar(); elegir(); });
+    fila.appendChild(d);
+    return d;
+  });
+  const pie = document.createElement('div');
+  pie.style.cssText = 'font-family:Gomarice,monospace;font-size:2.4vh;color:#6f7c80;letter-spacing:.06em;';
+  const pintar = () => {
+    botones.forEach((d, i) => { const on = i === sel; d.style.color = on ? '#000' : '#aab8bc'; d.style.background = on ? '#e8a33d' : 'transparent'; d.style.borderColor = on ? '#e8a33d' : '#2c3438'; });
+    pie.textContent = IDIOMAS[sel][0] === 'es' ? '◄ ►  ELEGIR     ·     ENTER / Ⓐ  CONFIRMAR' : '◄ ►  CHOOSE     ·     ENTER / Ⓐ  CONFIRM';
+  };
+  const mover = d => { sel = (sel + d + IDIOMAS.length) % IDIOMAS.length; pintar(); };
+  const elegir = () => {
+    if (hecho) return;
+    hecho = true;
+    setLang(IDIOMAS[sel][0]); applyChrome();
+    window.removeEventListener('keydown', tecla, true);
+    caja.remove();
+    listo();
+  };
+  function tecla(e) {
+    e.stopImmediatePropagation(); e.preventDefault();
+    if (e.key === 'Enter' || e.key === ' ') elegir();
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') mover(-1);
+    else if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === 'Tab') mover(1);
+  }
+  window.addEventListener('keydown', tecla, true);
+  caja.addEventListener('pointerdown', e => e.stopPropagation());
+  caja.append(tit, fila, pie);
+  document.body.appendChild(caja);
+  pintar();
+  // el mando: cruceta o stick izquierdo mueven, Ⓐ o START eligen (por flanco: el boton que se sostiene no repite)
+  const pad = () => {
+    if (hecho) return;
+    const p = navigator.getGamepads ? [...navigator.getGamepads()].find(q => q && q.connected) : null;
+    if (p) {
+      const b = i => !!(p.buttons[i] && p.buttons[i].pressed), ax = p.axes || [];
+      const est = { l: b(14) || b(12) || ax[0] < -0.6, r: b(15) || b(13) || ax[0] > 0.6, a: b(0) || b(9) };
+      if (est.l && !padPrev.l) mover(-1);
+      if (est.r && !padPrev.r) mover(1);
+      if (est.a && !padPrev.a) { padPrev = est; elegir(); return; }
+      padPrev = est;
+    }
+    requestAnimationFrame(pad);
+  };
+  requestAnimationFrame(pad);
+}
+
 function pedirNombre(listo) {
   const caja = document.createElement('div');
   caja.id = 'nombre-piloto';
@@ -120,12 +186,12 @@ function pedirNombre(listo) {
   // controller. No virtual keyboard appears"): una grilla de letras que se maneja con la cruceta o el stick
   // izquierdo, Ⓐ escribe, Ⓑ borra, START confirma. Tambien se cliquea con el mouse. El teclado fisico escribe igual.
   const grilla = document.createElement('div');
-  grilla.style.cssText = `display:grid;grid-template-columns:repeat(${TECLAS_COLS},5.4vh);gap:.8vh;margin-top:1.4vh;`;
+  grilla.style.cssText = `display:grid;grid-template-columns:repeat(${TECLAS_COLS},5.4vh);grid-template-rows:5.4vh 1.2vh 5.4vh 5.4vh 5.4vh 1.2vh 5.4vh;gap:.8vh;margin-top:1.4vh;`;
   const teclas = TECLAS.map((k, i) => {
     const d = document.createElement('div');
     d.textContent = k === BORRAR ? T('nombre_borrar') : k === OK ? T('nombre_ok') : k === ' ' ? '␣' : k;
-    const ancho = k === BORRAR || k === OK ? 3 : 1;
-    d.style.cssText = `grid-column:span ${ancho};font-family:${'Gomarice,monospace'};font-size:${ancho > 1 ? 2.4 : 3.2}vh;color:#aab8bc;border:.3vh solid #2c3438;height:5.4vh;display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none;letter-spacing:.06em;`;
+    const [, fila, col, ancho] = DISPOSICION[i];
+    d.style.cssText = `grid-row:${FILA_GRILLA[fila]};grid-column:${col} / span ${ancho};font-family:${'Gomarice,monospace'};font-size:${ancho > 1 ? 2.4 : 3.2}vh;color:#aab8bc;border:.3vh solid #2c3438;height:5.4vh;display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none;letter-spacing:.06em;`;
     d.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); sel = i; pintar(); pulsar(); });
     grilla.appendChild(d);
     return d;
@@ -136,16 +202,18 @@ function pedirNombre(listo) {
   caja.append(tit, inp, grilla, pie, piePad);
   document.body.appendChild(caja);
   setTimeout(() => inp.focus(), 50);
-  let hecho = false, padPrev = {}, sel = 0, repT = 0, repK = '';
+  let hecho = false, padPrev = { a: true, b: true, s: true }, sel = TECLAS.indexOf('Q'), repT = 0, repK = '';
   const pintar = () => teclas.forEach((d, i) => {
-    const on = i === sel;
-    d.style.color = on ? '#000' : '#aab8bc'; d.style.background = on ? '#e8a33d' : 'transparent'; d.style.borderColor = on ? '#e8a33d' : '#2c3438';
+    const on = i === sel, letra = esLetra(TECLAS[i]);
+    d.style.color = on ? '#000' : letra ? '#aab8bc' : '#8796a0';
+    d.style.background = on ? '#e8a33d' : letra ? 'transparent' : '#1b2327';
+    d.style.borderColor = on ? '#e8a33d' : letra ? '#2c3438' : '#1b2327';
   });
   const escribir = c => { const v = limpiarNombre(inp.value + c); if (v !== inp.value) inp.value = v; };
   const borrar = () => { inp.value = inp.value.slice(0, -1); };
   const pulsar = () => { const k = TECLAS[sel]; if (k === BORRAR) borrar(); else if (k === OK) confirmar(); else escribir(k); };
   // moverse en la grilla: las teclas anchas ocupan varias celdas; se busca la tecla de la fila de al lado mas cerca en columna
-  const pos = TECLAS.map((k, i) => { let c = 0; for (let j = 0; j < i; j++) c += (TECLAS[j] === BORRAR || TECLAS[j] === OK) ? 3 : 1; return { f: Math.floor(c / TECLAS_COLS), c: c % TECLAS_COLS }; });
+  const pos = DISPOSICION.map(([, f, c, w]) => ({ f, c: c - 1 + (w - 1) / 2 }));   // (la columna del centro de la tecla)
   const mover = (df, dc) => {
     if (dc) { sel = (sel + dc + TECLAS.length) % TECLAS.length; return pintar(); }
     const filas = pos[pos.length - 1].f + 1, f = (pos[sel].f + df + filas) % filas;
@@ -200,7 +268,22 @@ function pedirNombre(listo) {
   requestAnimationFrame(pad);
 }
 const BORRAR = '\u0008', OK = '\n', TECLAS_COLS = 10;
-const TECLAS = [...'ABCDEFGHIJKLMNÑOPQRSTUVWXYZ0123456789-_. ', BORRAR, OK];
+// (8/12, el autor: "el teclado de JOYSTICK debe ser QWERTY o como un smartphone, misma disposicion"): las filas de un
+// teclado de celular —numeros, QWERTY, ASDF con la Ñ, ZXCV con los signos— y abajo la barra ancha, BORRAR y LISTO
+// (8/12, despues: "todo lo que no son letras, cambiar la separacion, agrupacion y color de fondo"): tres bloques separados
+// —los numeros arriba, las letras en el medio (la ZXCV corrida, como en el celular) y abajo los signos, la barra, BORRAR y
+// LISTO— y lo que no es letra con fondo propio. Cada tecla: [tecla, fila, columna (desde 1), ancho]
+const DISPOSICION = [
+  ...[...'1234567890'].map((k, i) => [k, 0, i + 1, 1]),
+  ...[...'QWERTYUIOP'].map((k, i) => [k, 1, i + 1, 1]),
+  ...[...'ASDFGHJKLÑ'].map((k, i) => [k, 2, i + 1, 1]),
+  ...[...'ZXCVBNM'].map((k, i) => [k, 3, i + 2, 1]),
+  ['-', 4, 1, 1], ['_', 4, 2, 1], ['.', 4, 3, 1], [' ', 4, 4, 3], [BORRAR, 4, 7, 2], [OK, 4, 9, 2],
+];
+const TECLAS = DISPOSICION.map(d => d[0]);
+// las filas de la grilla: un renglon finito de aire separa los numeros y la fila de abajo de las letras
+const FILA_GRILLA = [1, 3, 4, 5, 7];
+const esLetra = k => /^[A-ZÑ]$/.test(k);
 
 /** Corre la secuencia. `alPrender` (el tubo), `alCargado` (el insert coin: INSERTE FICHA ya esta
  *  en pantalla), `alFicha` (la moneda) y `alTerminar` (ya se ve la
@@ -217,7 +300,9 @@ export function arrancar({ alEmpezar, alPrender, alFinBios, alCargado, alFicha, 
   }
   activo = true;
   // EL NOMBRE, la primera vez: todo el arranque espera a que se escriba (el telon sigue negro debajo)
-  if (!nombreGuardado()) { pedirNombre(() => correr()); return; }
+  // (8/12, el autor: "pantalla inicial antes de apodo elegir lenguaje, luego apodo, primera vez — pantallas diferentes"):
+  // antes del apodo, su propia pantalla del IDIOMA, solo si todavia no se eligio ninguno
+  if (!nombreGuardado()) { const nombre = () => pedirNombre(() => correr()); if (idiomaElegido()) nombre(); else pedirIdioma(nombre); return; }
   correr();
   function correr() {
   // EL BOOTING DE LA PC (autor, 16/10): suena desde el negro, antes de que prenda el tubo

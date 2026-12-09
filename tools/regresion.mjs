@@ -1059,3 +1059,58 @@ test('los mensajes van a los carteles de arriba, no flotan en el mundo (volando)
   assert.equal(popups.length, 1, 'el rotulo `enMundo` no quedo en su lugar');
   popups.length = 0; carteles.vivos.length = 0;
 });
+
+// (7/12, el autor: "mantengamos la altura del avion; usemos la mecanica de GAS con el mismo boton para regular la velocidad,
+// de 0 a 100 %, y el afterburner solo se activa si esta en 100"; "a 0 pierde sustentacion y baja")
+test('MODO REGULADOR: la palanca se queda donde la dejas, manda la velocidad, la altura se sostiene, en 0 frena y entra en perdida, la poscombustion multiplica el gas', async () => {
+  const { run } = await import('../src/core/run.js');
+  const { plane } = await import('../src/core/state.js');
+  const { REGULADOR } = await import('../src/data/tuning.js');
+  const vert0 = cfg.vert;
+  try {
+    // (7/12: con el REGULADOR el despegue es la carrera a mano — quieto con la palanca en 0 —; se arranca en el modo de
+    // siempre y se pasa al REGULADOR ya en el aire)
+    const volarReg = () => { cfg.vert = vert0; volar('survival'); cfg.vert = 'reg'; };
+    // EL DESPEGUE DEL REGULADOR: con la palanca en 0 el avion no avanza
+    cfg.vert = 'reg'; w.__ciclo('sky', 'survival'); hasta(() => estado() === 'takeoff'); cuadros(240);
+    assert.equal(estado(), 'takeoff', 'REGULADOR: sin gas despego solo');
+    assert.ok(run.spd < 0.5, `REGULADOR: con la palanca en 0 avanza en la pista (${run.spd.toFixed(1)})`);
+    volarReg();
+    w.__alt(30);
+    run.throttle = 1; cuadros(30);
+    // TAB baja medio barrido y la palanca se queda
+    tecla('keydown', 'Tab'); cuadros(Math.round(60 * REGULADOR.BARRE_S / 2)); tecla('keyup', 'Tab');
+    const mitad = run.throttle;
+    assert.ok(mitad > 0.35 && mitad < 0.65, `TAB medio segundo no la dejo a la mitad (${mitad.toFixed(2)})`);
+    cuadros(120);
+    assert.ok(Math.abs(run.throttle - mitad) < 1e-6, `la palanca no se quedo (${mitad.toFixed(2)} → ${run.throttle.toFixed(2)})`);
+    // la altura se sostiene sin tocar nada
+    const y0 = plane.y; cuadros(300);
+    assert.ok(Math.abs(plane.y - y0) < 3, `con gas a medias se fue de altura (${y0.toFixed(1)} → ${plane.y.toFixed(1)})`);
+    // la velocidad sigue a la palanca: a fondo mas rapido que a medias
+    const vMedia = run.spd;
+    tecla('keydown', 'ShiftLeft'); cuadros(90); tecla('keyup', 'ShiftLeft');
+    assert.ok(run.throttle >= 0.999, `SHIFT no la llevo a 100 (${run.throttle.toFixed(2)})`);
+    cuadros(240);
+    const vFondo = run.spd;
+    assert.ok(vFondo > vMedia * 1.1, `a fondo no va mas rapido (${vMedia.toFixed(0)} → ${vFondo.toFixed(0)})`);
+    // la poscombustion anda con cualquier gas y multiplica la velocidad de ese gas (7/12)
+    run.throttle = 0.5; run.abCarga = 1; run.abVacio = false; cuadros(240);
+    const vSin = run.spd;
+    tecla('keydown', 'KeyC'); cuadros(120);
+    assert.ok(run.boost, 'con la palanca en 50 la poscombustion no prendio');
+    assert.ok(run.spd > vSin * 1.15, `la poscombustion no acelero (${vSin.toFixed(0)} → ${run.spd.toFixed(0)})`);
+    tecla('keyup', 'KeyC'); cuadros(10);
+    // (alto, y sin mirar la palanca al final: si toca el agua, el relevo entra con la palanca arriba)
+    run.throttle = 0; w.__alt(80); cuadros(10);
+    const yA = plane.y, vA = run.spd; cuadros(240);
+    assert.ok(run.spd < vA * 0.75, `en 0 no freno (${vA.toFixed(0)} → ${run.spd.toFixed(0)})`);
+    assert.ok(plane.y < yA - 3, `en 0 no entro en perdida (${yA.toFixed(1)} → ${plane.y.toFixed(1)})`);
+    // el recalentamiento: a fondo demasiado tiempo, el motor se corta y no sube hasta enfriarse (7/12)
+    volarReg();   // (la perdida de arriba puede haber terminado en el agua)
+    run.regCorte = false; run.regCalor = 0.98; run.throttle = 1; w.__alt(80); cuadros(60);
+    assert.ok(run.regCorte && run.throttle === 0, `a fondo no se recalento (calor ${run.regCalor.toFixed(2)}, gas ${run.throttle})`);
+    tecla('keydown', 'ShiftLeft'); cuadros(30); tecla('keyup', 'ShiftLeft');
+    assert.equal(run.throttle, 0, 'recalentado, la palanca subio');
+  } finally { cfg.vert = vert0; for (const k of ['Tab', 'ShiftLeft', 'KeyC']) tecla('keyup', k); }
+});

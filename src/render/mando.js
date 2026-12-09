@@ -57,7 +57,7 @@ const TECLAS = [
   { t: '8', c: 14, f: 1, ac: 'Secund' }, { t: '4', c: 13, f: 2, ac: 'Brake' }, { t: '6', c: 15, f: 2, ac: 'Chancha' }, { t: '2', c: 14, f: 3, ac: 'Cam' },
 ];
 // el color de cada familia de accion (vuelo, armas, el resto), igual en el teclado y en su leyenda
-const FAMILIA = { Fly: 0, Gas: 0, Dive: 0, Direccion: 0, Mant: 0, Brake: 0, Roll: 0, Pan: 0, Boost: 0, Gun: 1, Msl: 1, MiraB: 1, TiraB: 1, Secund: 1, Chapitas: 1 };
+const FAMILIA = { Fly: 0, Gas: 0, RegAux: 0, GasSube: 0, GasBaja: 0, Dive: 0, Direccion: 0, Mant: 0, Brake: 0, Roll: 0, Pan: 0, Boost: 0, Gun: 1, Msl: 1, MiraB: 1, TiraB: 1, MiraSec: 1, RbSec: 1, Secund: 1, Chapitas: 1 };
 const COLORES = ['#e8a33d', '#ff6a5a', '#6fe3ff'];
 const colorDe = ac => COLORES[FAMILIA[ac] ?? 2];
 
@@ -252,8 +252,8 @@ const PUNTAS = [
   // (23/11, el autor: "el texto de los botones se esta superponiendo, el de las direcciones y cortar rasante"): el bloque
   // de dos renglones del stick sube y los de la cruceta bajan, para que las placas no se pisen
   { n: 'L', px: 68, py: 374, al: 'izq', ac: ['Direccion'], l3: true, dy: -2.6 },   // stick izquierdo
-  { n: '✚▲', px: 25, py: 446, al: 'izq', ac: ['Secund'], dy: 0.8 },            // cruceta ▲
-  { n: '✚◄', px: 25, py: 485, al: 'izq', ac: ['Eyecta'], dy: 1.9 },            // cruceta ◄ (23/11: dos toques = eyeccion)
+  { n: '✚▲', px: 25, py: 446, al: 'izq', ac: ['Eyecta'], dy: 0.8 },            // cruceta ▲ (9/12: eyectar, con la eyeccion preparada)
+  { n: '✚◄', px: 25, py: 485, al: 'izq', ac: ['EyectaPrep'], dy: 1.9 },        // cruceta ◄ (9/12: preparar / cancelar la eyeccion)
   { n: 'BACK', px: 527, py: 45, al: 'arr', ac: ['Cam'], dx: -14 },                // BACK / SELECT (23/11: la camara)
   { n: 'START', px: 733, py: 45, al: 'arr', ac: ['Pause'], dx: 6 },                      // START
   { n: 'RT', px: 1138, py: 76, al: 'der', ac: ['Boost'] },                     // RT
@@ -262,10 +262,15 @@ const PUNTAS = [
   { n: 'B', px: 1250, py: 295, al: 'der', ac: ['Chapitas'] },                 // B
   { n: 'X', px: 1253, py: 355, al: 'der', ac: ['Msl'] },                      // X (23/11: soltar secundaria)
   { n: 'A', px: 1186, py: 415, al: 'der', ac: ['Gun'] },                      // A
-  { n: '✚▼', px: 492, py: 668, al: 'izq', ac: [] },                            // cruceta ▼ (23/11: libre; el rasante paso a L3)
+  { n: '✚▼', px: 492, py: 668, al: 'izq', ac: ['Secund'] },                    // cruceta ▼ (9/12: la rueda del secundario)
   { n: '✚►', px: 545, py: 625, al: 'der', ac: ['Chancha'], dx: -1.8, dy: 4.6 },          // cruceta ►
   { n: 'R', px: 776, py: 680, al: 'der', ac: ['Roll', 'Brake', 'MiraB'], r3: true, flechas: true, dy: -19, dx: 4.5 },   // (1/12: dx, para no tapar la R del stick)   // stick derecho
 ];
+// EL MODO REGULADOR (7/12, core/input.js): LT es el auxiliar (con el stick der. vertical, el gas), RB mantener-y-soltar la
+// bomba (LT + RB cancela), R3 el freno; LB la concentracion como siempre
+const PUNTAS_REG = { LT: ['Gun'], LB: ['Tempo'], RB: ['MiraSec'], R: ['Roll', 'Pan'] };   // (9/12: RB solo mira; X suelta el secundario)   // (8/12: el gas paso al R3; LB libre)   // (R3: el freno — mandoR3Freno)
+const acPunta = p => cfg.vert === 'reg' && PUNTAS_REG[p.n] || p.ac;
+const DY_REG = { RB: -2.2 };   // (el RB de dos renglones sube un poco para no tocar la Y)
 const FUENTE_P = 3.8, RENGLON = 4.4;
 /** El rotulo del boton: los sticks dicen STICK L / STICK R (con su clic, L3 / R3, en su renglon), la cruceta su flecha. */
 const stickNom = n => (n === 'L' || n === 'R' ? T('mandoStick') + ' ' + n : n[0] === '✚' ? T('mandoCruz') + ' ' + n.slice(1) : n);
@@ -279,8 +284,8 @@ function placa(txt, x, y, al) {
 // abajo"): en la lamina, la direccion del stick antes de la accion
 // (y el ▲: EL FRENO, con LT — 23/11, el autor: "si llamas hacia arriba tiene que estar dentro del mismo bloque donde
 // estan todos los sentidos y el R3")
-const FLECHA_PAD = { Roll: '◄ ► ', Brake: '▲ ', MiraB: '▼ ' };
-const TXT_PAD = { Brake: 'mandoFrenoLT' };
+const FLECHA_PAD = { Roll: '◄ ► ', Brake: '▲ ', MiraB: '▼ ', GasSube: '▲ ▼ ', Pan: '▲ ▼ ' };
+const TXT_PAD = { Brake: 'mandoFrenoLT', GasSube: 'ctrlMant' };   // (REGULADOR: ▲ ▼ GAS)
 /** El icono del stick: circulo oscuro, aro claro y la letra (L / R) en blanco, centrado en (x, y) con radio `r`. */
 function letraStick(n, x, y, r) {
   ctx.save();
@@ -298,13 +303,13 @@ function dibujarPadPng() {
   for (const [n, sx, sy] of [['L', 343, 358], ['R', 765, 493]]) letraStick(n, ox + sx * s, oy + sy * s, 3.6);
   for (const p of PUNTAS) {
     const x = ox + p.px * s, y = oy + p.py * s;
-    const lineas = p.ac.map(ac => [(p.flechas ? FLECHA_PAD[ac] || '' : '') + T(p.flechas && TXT_PAD[ac] || 'ctrl' + ac), colorDe(ac)]);
-    if (p.r3) lineas.push([T('mandoR3'), colorDe('TiraB')]);
-    if (p.l3) lineas.push([T('mandoL3'), colorDe('Rasante')]);
+    const lineas = acPunta(p).map(ac => [(p.flechas ? FLECHA_PAD[ac] || '' : '') + T(p.flechas && TXT_PAD[ac] || 'ctrl' + ac), colorDe(ac)]);
+    if (p.r3) lineas.push(cfg.vert === 'reg' ? [T('mandoR3Gas'), colorDe('RegAux')] : [T('mandoR3'), colorDe('TiraB')]);
+    if (p.l3) lineas.push(cfg.vert === 'reg' ? [T('mandoL3Freno'), colorDe('Brake')] : [T('mandoL3'), colorDe('Rasante')]);
     if (!lineas.length) lineas.push([T('mandoSinUso'), P.dim]);
     const al = p.al === 'izq' ? 'right' : p.al === 'der' ? 'left' : 'center';
     const tx = (p.al === 'izq' ? x - 1.8 : p.al === 'der' ? x + 1.8 : x) + (p.dx || 0);
-    const y0 = (p.al === 'arr' ? y - 3 - (lineas.length - 1) * RENGLON : p.al === 'aba' ? y + 3 : y) + (p.dy || 0);
+    const y0 = (p.al === 'arr' ? y - 3 - (lineas.length - 1) * RENGLON : p.al === 'aba' ? y + 3 : y) + (p.dy || 0) + (cfg.vert === 'reg' && DY_REG[p.n] || 0);
     // EL NOMBRE DEL BOTON (27/11, el autor: "agregar sobre la imagen del joystick cual es el RB, cual el LT, cual el stick
     // R y demas"): adelante del primer renglon, en una pastilla clara —como esta grabado en el mando—, y despues lo que hace
     lineas.forEach(([txt, col], k) => {
@@ -479,7 +484,9 @@ export function drawDemoRasante({ t = 0, a = 1, y0 = 24, pad = true, foco = 0, a
 // Es un dibujo animado con `t`; `pad` elige el mando o el teclado.
 /** El alto del panel de la lamina de la bomba (4/12: cinco renglones de nota; game.js lo pinta con este alto). */
 export const BOMBA_ALTO = 62;
-export function drawDemoBomba({ t = 0, a = 1, y0 = 34, pad = false }) {
+export function drawDemoBomba({ t = 0, a = 1, y0 = 34, pad = false, padTxt = null }) {
+  // (9/12, los controles nuevos del REGULADOR: RB mantenido es la mira y □ / X suelta): el boton dibujado en vez del stick
+  const reg = pad, boton = (txt, x, y) => glifos.dibujar(glifos.glifosDe(padTxt ? padTxt(txt) : txt, true), x, y - 6.5, 13, t, '#e8eef0');
   // (27/11, el autor: "separarlo en partes… secuencialo con opacidad: parte 1 color, parte 2 color, parte 3 color, y el resto
   // sin movimiento y opacidad baja, para llamar la atencion en orden. Y el joystick debe ser claro, con la R adentro y el
   // fondo del circulo gris claro, que parezca un stick"): 1 APUNTÁ → 2 MOMENTO EXACTO → 3 SOLTÁ, de a uno, 2,6 s cada uno
@@ -534,9 +541,10 @@ export function drawDemoBomba({ t = 0, a = 1, y0 = 34, pad = false }) {
   titulo(1, T('demoBomba1'));
   ctx.globalAlpha = alfa(1);
   const abajo = foco === 1 ? Math.min(1, tl / 0.4) * 3.5 : 0;
-  if (pad) { stick(xs[0] + 14, yB, abajo, false); ctx.textAlign = 'left'; ctx.font = 'bold 8px monospace'; ctx.fillStyle = AMA; ctx.fillText('▼', xs[0] + 28, yB + 1); }
+  if (reg) { boton('RB', xs[0] + 4, yB); ctx.textAlign = 'left'; ctx.font = 'bold 6px monospace'; ctx.fillStyle = AMA; ctx.fillText(T('demoBombaMant'), xs[0] + 28, yB + 1); }
+  else if (pad) { stick(xs[0] + 14, yB, abajo, false); ctx.textAlign = 'left'; ctx.font = 'bold 8px monospace'; ctx.fillStyle = AMA; ctx.fillText('▼', xs[0] + 28, yB + 1); }
   else tecla(xs[0] + 14, yB, '↓', foco === 1 && tl > 0.3);
-  nota(1, T(pad ? 'demoBomba1p' : 'demoBomba1k'));
+  nota(1, pad && padTxt ? padTxt(T('demoBomba1p')) : T(pad ? 'demoBomba1p' : 'demoBomba1k'));
   // 2 · MOMENTO EXACTO: el nombre del buque que titila en amarillo
   titulo(2, T('demoBomba2'));
   ctx.globalAlpha = alfa(2);
@@ -557,9 +565,10 @@ export function drawDemoBomba({ t = 0, a = 1, y0 = 34, pad = false }) {
   titulo(3, T('demoBomba3'));
   ctx.globalAlpha = alfa(3);
   const clic = foco === 3 && tl > 0.5 && tl < 1.4;
-  if (pad) { stick(xs[2] + 14, yB, 3.5, clic); ctx.textAlign = 'left'; ctx.font = 'bold 6px monospace'; ctx.fillStyle = clic ? AMA : '#c9d3d7'; ctx.fillText(T('demoBombaClic'), xs[2] + 28, yB + 1); }
+  if (reg) { boton('RB', xs[2] + 2, yB); ctx.globalAlpha *= 0.9; ctx.textAlign = 'center'; ctx.font = 'bold 6px monospace'; ctx.fillStyle = '#c9d3d7'; ctx.fillText('+', xs[2] + 27, yB + 1); boton('□', xs[2] + 31, yB); ctx.textAlign = 'left'; ctx.fillStyle = clic ? AMA : '#c9d3d7'; ctx.fillText(T('demoBombaClic'), xs[2] + 47, yB + 1); }
+  else if (pad) { stick(xs[2] + 14, yB, 3.5, clic); ctx.textAlign = 'left'; ctx.font = 'bold 6px monospace'; ctx.fillStyle = clic ? AMA : '#c9d3d7'; ctx.fillText(T('demoBombaClic'), xs[2] + 28, yB + 1); }
   else tecla(xs[2] + 20, yB, 'ENTER', clic, 30);
-  nota(3, T(pad ? 'demoBomba3p' : 'demoBomba3k'));
+  nota(3, pad && padTxt ? padTxt(T('demoBomba3p')) : T(pad ? 'demoBomba3p' : 'demoBomba3k'));
   ctx.restore();
 }
 

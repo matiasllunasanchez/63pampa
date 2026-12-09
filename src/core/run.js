@@ -12,7 +12,8 @@
 // Lo que NO entra aca: los relojes de las PANTALLAS (deathT, briefT, resT, toT, levelT). Esos
 // son de la maquina de estados, no del vuelo, y viven con ella.
 
-import { MSL_MAX } from '../data/tuning.js';
+import { MSL_MAX, REGULADOR } from '../data/tuning.js';
+import { cfg } from './state.js';
 
 export const run = {
   // --- avance ---
@@ -192,6 +193,7 @@ export const run = {
   // `camLift` de la camara. Es estado SUAVIZADO, no el input crudo: el eje entra y sale con peso
   // para que mirar abajo sea un movimiento de camara y no un salto.
   camPan: 0,
+  camLim: 0, camAuto: null, camYAnt: null, camVyR: 0, regFrenoG: null,   // (REGULADOR, 7/12: la camara sola — systems/flight.js panRegulador)
   // GIRO LIBRE del horizonte ([Q]/[E], solo con HORIZONTE en LIBRE). Es un angulo ACUMULADO sin
   // tope: pasa de 2*PI y sigue, para que dar tres vueltas sea dar tres vueltas. Es SOLO dibujo —
   // el avion vuela igual boca abajo. Ver core/horizon.js.
@@ -240,7 +242,8 @@ export function resetRun() {
   Object.assign(run, {
     t: 0, dist: 0, spd: 6, fuelDist: 0, sosten: 1,   // (sosten: la flechita de LT de SUAVE, 23/11 — arranca llena)
     integ: 100, escudo: 1, escudoT: 0, hurtT: 0,
-    fuel: 100, abCarga: 1, abVacio: false, tanque: null, naftaCap: 0, fuelSync: 100, naftaKm: false, naftaCap0: 0, gastoK: 1, chapitas: 0, chapitasMax: 0, chapitasOnda: 0, secundaria: 'bomba', secFija: false, heat: 0, overheat: false, detection: 0, radarVisto: false, radarWave: 0, radarSeen: false, estrellas: 0, dartsEsq: 0, climaxHecho: 0, boost: false, throttle: 0,
+    fuel: 100, abCarga: 1, abVacio: false, tanque: null, naftaCap: 0, fuelSync: 100, naftaKm: false, naftaCap0: 0, gastoK: 1, chapitas: 0, chapitasMax: 0, chapitasOnda: 0, secundaria: 'bomba', secFija: false, heat: 0, overheat: false, detection: 0, radarVisto: false, radarWave: 0, radarSeen: false, estrellas: 0, dartsEsq: 0, climaxHecho: 0, boost: false, throttle: cfg.vert === 'reg' ? REGULADOR.ARRANCA : 0, regCalor: 0, regCorte: false,   // (REGULADOR, 7/12: la palanca arriba; el despegue la pisa)
+   
     eyecArr: 0, eyecArrPts: 0,   // (la eyeccion del ARRASTRE, 5/12: cuantos pilotos salvaste y lo que sumaron)
     score: 0, mult: 1, multShow: 1, streak: 0, rasLevel: 0, graceT: 0, rasAlto: -9,
     aguante: 0, aguN: 0, aguSec: 0, aguF: 0, aguHold: 0, aguY: 0, aguGolpe: -9, aguErr: -9, aguVen: 0, aguGra: 0,
@@ -256,7 +259,7 @@ export function resetRun() {
     fireT: 0, tiroT: 9, giro: 0, gunVivo: false, msl: MSL_MAX, mslCd: 0, mslRegen: 0,
     soloExocet: false, exoUbicado: false, soloMar: false,   // (23/11) el Exocet como unica arma, su blanco ubicado por el radar, y su tramo de mar
     rollCd: 0,
-    mv: null, mvEsq: null, mvEsqT: -9, esquivoT: -9, mvT: 0, mvY0: 0, mvX0: 0, mvFase: '', mvCanto: 0, mvPose: 0, mvLado: 0, derrapeAgua: 0, mvRoll: 0, mvGiro: 0, mvSteep: 0, mvCobra: 0, mvMortal: 0, mvTonelV: null, mvVert: 0, mvVertG: 0, exoGastado: false, mvFreno: 0, mvSeed: 0, mvTgt: 0, camPan: 0,
+    mv: null, mvEsq: null, mvEsqT: -9, esquivoT: -9, mvT: 0, mvY0: 0, mvX0: 0, mvFase: '', mvCanto: 0, mvPose: 0, mvLado: 0, derrapeAgua: 0, mvRoll: 0, mvGiro: 0, mvSteep: 0, mvCobra: 0, mvMortal: 0, mvTonelV: null, mvVert: 0, mvVertG: 0, exoGastado: false, mvFreno: 0, mvSeed: 0, mvTgt: 0, camPan: 0, camLim: 0, camAuto: null, camYAnt: null, camVyR: 0, regFrenoG: null,
     // alabeo VIVO del control por ALABEO (cfg.control = 1), en radianes. Es el estado del avion:
   // plane.vx sale de aca, no al reves. Ver core/physics.js.
   bankA: 0,
