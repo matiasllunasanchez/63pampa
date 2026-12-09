@@ -5173,7 +5173,10 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
 
       { head: 'optSecVuelo' },
       ...FILAS_VUELO,
-      { desc: 'optdMejoras', label: () => T('optMejoras'), value: () => T('optMejorasGo'), open: 'mejoras' },
+      // (8/12, el autor: "mejoras del Pichon no tiene sentido que este ahi, ocultar de la version full"): solo en DEV.
+      // Fuera del DEV tampoco se releen sus interruptores (loadOpts): sin la pantalla, una pirueta o una carga apagada de
+      // antes no se podria volver a prender — en el juego publicado van todas prendidas
+      { soloDev: true, desc: 'optdMejoras', label: () => T('optMejoras'), value: () => T('optMejorasGo'), open: 'mejoras' },
 
 
       { head: 'optSecPartida' },
@@ -5596,7 +5599,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
       } catch (e) { }
       // Las de MEJORAS DEL PICHON entran acá aunque vivan en otra pantalla: lo que decide si una
       // fila se relee es que tenga `save`, no dónde se dibuja.
-      for (const r of [...OPT_ROWS, MEJ_MASTER]) {
+      for (const r of [...OPT_ROWS, ...(DEV ? [MEJ_MASTER] : [])]) {
         if (!r.save) continue;
         try {
           const raw = localStorage.getItem(r.save);
@@ -5605,7 +5608,7 @@ import { vibraSuelta, vibraChoque } from './core/vibra.js';   // (26/11: el mand
           if (r.opts.some(o => o === v)) r.set(v);
         } catch (e) { }
       }
-      loadMovesOff();   // esta no es una fila: es una lista de ids, con su propia clave
+      if (DEV) loadMovesOff();   // esta no es una fila: es una lista de ids, con su propia clave (solo DEV: ver la fila MEJORAS)
     }
 
     // ====================================================================================
