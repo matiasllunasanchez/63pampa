@@ -5,7 +5,7 @@ Completar el BuildID nuevo antes de pegarlo.
 
 ---
 
-Build: default branch, BuildID 27252128 (Windows x64 and macOS universal).
+Build: default branch, BuildID 27278290 (Windows x64 and macOS universal).
 
 Fixes for the previous review (BuildID 27192102):
 
@@ -30,4 +30,4 @@ Sin verificar (no lo puse en el texto): que TODO el juego, de la instalación a 
 arregló y probó la pantalla del apodo, que es lo que marcó Steam.
 
 Hecho (10/12): Matías subió la 0.21.0 y la probó en otra Mac; anduvo.
-BuildID 27252128 = RASANTE 0.21.0, subido el 9/12 a las 03:52 (sale de steam/generado_rasante/salida/app_build_5176190.log).
+BuildID 27278290 = RASANTE 0.21.0, subido el 10/12 a las 00:47 y activo en default (captura de Steamworks de Matías). El 27252128 del 9/12 quedó atrás.
