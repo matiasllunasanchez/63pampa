@@ -331,7 +331,7 @@ const radarFr = ruta => (ruta && ruta.radarFr != null ? ruta.radarFr : null);
  *  cinta (de ahi cuelga la radio). El record se ve donde termina la corrida. */
 export function drawCorridaBar() {
   // …con los KILOMETROS recorridos adelante (16/10, el autor: "poner kilometros recorridos y puntaje")
-  cinta({ rot: (Math.max(0, run.dist) / 1000).toFixed(1) + ' km', icono: 'avion', a: String(Math.floor(run.score)),
+  cinta({ rot: (Math.max(0, run.dist) / 1000).toFixed(1) + ' km', icono: 'avion', a: String(Math.floor(ptsMostrado())),
     uni: T('hud_pts'), uniCol: P.dim, boost: run.boost });
 }
 
@@ -831,10 +831,53 @@ const ptsFlot = [];
 let ptsAntes = null;
 // (6/12) con su MOTIVO si lo trae ("+100 · 12 KM": core/fx.js puntosArriba.motivos); `der`: el texto termina en x (DESTREZA:
 // a la izquierda de la placa de arriba a la derecha, sin tapar sus renglones)
+// LOS PUNTOS QUE VUELAN (11/12, el autor: "que aparezca cerca del elemento y vaya hacia el coso de puntajes"): el "+N"
+// nace donde paso la cosa (core/fx.js puntosArriba.vuelan, en px del mundo), salta un poco ahi y despues se va acelerando
+// en arco hasta el numero del marcador; recien al llegar el numero sube (ptsMostrado) y sale el "+N · motivo" de al lado.
+const VUELA = { NACE: 260, VIAJE: 620, ARCO: 26, GRANDE: 7, CHICO: 3.5 };
+const llegaron = [];   // los motivos de los que aterrizaron este cuadro
+/** El puntaje que muestra el marcador: el real menos lo que todavia esta en el aire. */
+export function ptsMostrado() {
+  const L = puntosArriba.vuelan, fin = performance.now() - VUELA.NACE - VUELA.VIAJE;
+  for (let i = L.length - 1; i >= 0; i--) if (L[i].t0 < fin) { if (L[i].mot) llegaron.push(L[i].mot); L.splice(i, 1); }   // (si nadie los dibujo, igual aterrizan)
+  let enAire = 0; for (const v of L) enAire += v.n;
+  return Math.max(0, run.score - enAire);
+}
+function ptsVuelan(tx, ty) {
+  const ahora = performance.now(), L = puntosArriba.vuelan;
+  ctx.save(); ctx.textAlign = 'center';
+  for (let i = L.length - 1; i >= 0; i--) {
+    const v = L[i], e = ahora - v.t0;
+    if (e >= VUELA.NACE + VUELA.VIAJE || !(S.state === 'play' || S.state === 'takeoff')) { if (v.mot) llegaron.push(v.mot); L.splice(i, 1); continue; }
+    const x0 = v.x / U, y0 = v.y / U;   // del mundo a la grilla del HUD
+    let x, y, sz, a = 1;
+    if (e < VUELA.NACE) {               // EL SALTO: aparece grande junto a la cosa y sube un poquito
+      const k = e / VUELA.NACE, rebote = 1 + 0.35 * Math.sin(Math.min(1, k * 1.6) * Math.PI);
+      x = x0; y = y0 - 4 * k; sz = VUELA.GRANDE * Math.min(1, 0.4 + k * 1.6) * (k < 0.6 ? rebote : 1);
+    } else {                            // EL VIAJE: acelera en arco hasta el numero y se achica
+      const k = (e - VUELA.NACE) / VUELA.VIAJE, q = k * k;
+      const xa = x0, ya = y0 - 4, cx = (xa + tx) / 2, cy = Math.min(ya, ty) - VUELA.ARCO;
+      x = (1 - q) * (1 - q) * xa + 2 * (1 - q) * q * cx + q * q * tx;
+      y = (1 - q) * (1 - q) * ya + 2 * (1 - q) * q * cy + q * q * ty;
+      sz = VUELA.GRANDE + (VUELA.CHICO - VUELA.GRANDE) * q; a = k > 0.85 ? 0.4 + 0.6 * (1 - k) / 0.15 : 1;
+    }
+    ctx.globalAlpha = a; ctx.font = `bold ${sz.toFixed(2)}px monospace`;
+    const txt = '+' + v.n.toLocaleString('es-AR');
+    ctx.fillStyle = '#0a0e11'; ctx.fillText(txt, x + 0.5, y + 0.5);
+    ctx.fillStyle = v.c || '#7fe07a'; ctx.fillText(txt, x, y);
+    if (v.mot && e < VUELA.NACE + VUELA.VIAJE * 0.4) {   // el motivo, chiquito abajo, mientras arranca
+      ctx.font = 'bold 3px monospace'; ctx.globalAlpha = a * 0.9;
+      ctx.fillStyle = '#0a0e11'; ctx.fillText(v.mot, x + 0.5, y + sz * 0.7 + 0.5);
+      ctx.fillStyle = '#e8eef2'; ctx.fillText(v.mot, x, y + sz * 0.7);
+    }
+  }
+  ctx.restore();
+}
 function ptsEn(x, y, w, der) {
-  const ahora = performance.now(), d = run.score - (ptsAntes ?? run.score);
-  ptsAntes = run.score;
-  const mot = puntosArriba.motivos.splice(0).join(' · ');
+  ptsVuelan(der ? x - 6 : x + w / 2, y - 3);
+  const ahora = performance.now(), mostr = ptsMostrado(), d = mostr - (ptsAntes ?? mostr);
+  ptsAntes = mostr;
+  const mot = puntosArriba.motivos.splice(0).concat(llegaron.splice(0)).join(' · ');
   if (Math.abs(d) >= PTS_MIN) ptsFlot.push({ n: Math.round(d), t0: ahora, mot, fila: ptsFlot.filter(f => ahora - f.t0 < PTS_DUR * 0.6).length });   // (fila: dos juntos no se pisan)
   // (7/12, el autor: "los +120 de los puntajes achicarlos a la mitad de tamaño"): 7 px → 3,5
   ctx.save(); ctx.textAlign = der ? 'right' : 'center'; ctx.font = 'bold 3.5px monospace';
@@ -852,7 +895,7 @@ function ptsEn(x, y, w, der) {
   ctx.restore();
 }
 function drawPuntos(x, y) {
-  const pts = String(Math.floor(run.score));
+  const pts = String(Math.floor(ptsMostrado()));
   ctx.font = 'bold 9px monospace';
   const w = Math.max(46, ctx.measureText(pts).width + 24);
   plate(x, y, w, 12);

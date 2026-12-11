@@ -9,6 +9,9 @@ import { dibujarFauna } from './fauna.js';
 import { luz } from './brillo.js';
 import { ctx, px, pxFino, W, H, HOR, F, PZ, SC } from './ctx.js';
 import { theme, applyTheme } from './theme.js';
+import { caraOla, labioOla, tonoCara } from './ola_cara.js';
+import { rocio } from './rocio.js';   // (11/12: la salpicadura en puntos)
+import { OLA_CARA } from '../data/ola_cara.js';   // (11/12: la cara de la ola, columna por columna)
 import * as veg from './vegetacion.js';
 import * as soldierArt from './soldiers.js';
 import { cam, cfg, S, plane } from '../core/state.js';
@@ -1852,8 +1855,11 @@ function drawSeaDots(landVisible, coastMode, geoOn) {
       if (olaDom && aporteDom > 0.12) {
         const cara = (dv + olaDom.z - wz) < 0;                 // el frente, del lado de la camara
         olaAqui = aporteDom / olaDom.h;                        // 0..1 sobre SU propia altura
-        if (olaAqui > 0.6) { col = theme.water.crest; hn = 1; }
-        else if (cara) col = theme.water.deep;
+        // (11/12, el autor: "quiero que se vean asi"): la cresta clara es SOLO el labio (OLA_CARA.LABIO); el resto de la ola
+        // toma los tonos de la cara (render/ola_cara.js) — hondo al pie, claro y translucido arriba. Era cresta desde 0,6 y
+        // la ola alta se veia toda palida, como hielo
+        if (olaAqui > OLA_CARA.LABIO) { col = theme.water.crest; hn = 1; }
+        else if (cara || olaAqui > 0.35) col = tonoCara(1 - olaAqui / OLA_CARA.LABIO);
       }
       // OPACIDAD por cuadrado = SEA_ALPHA2D (perilla global, 0.5) x fade (entrada 3..12u y
       // caida por lejania) x altura de ola: 0.25 de piso en el valle + hasta 0.6 por la
@@ -1938,7 +1944,9 @@ function drawSeaDots(landVisible, coastMode, geoOn) {
         // los destellos se achicaron a medio pixel como el resto del mar, y el camino —que es un
         // fenomeno de motas SUELTAS— se perdio entre el grano. Adentro del cono vuelven a pixel
         // entero y un poco mas grandes que antes del grano; afuera, el destello fino de siempre.
-        if (enSol) { px(s.x - dotW / 2 - 1.5, s.y - 1, dotW + 3, Math.max(1.5, dotW * 0.8), theme.water.spark); fsUlt = theme.water.spark; }
+        // (11/12, el autor: "si, afinalo"): el camino iba en bloques de pixel entero que de cerca eran ladrillos debajo del
+        // avion; ahora son RAYITAS horizontales de medio pixel de alto, mas largas cuanto mas cerca, como el sol en el agua
+        if (enSol) punto(s.x - Math.min(4, dotW + 1.5) / 2, s.y - 0.5, Math.min(4, dotW + 1.5), 0.5, theme.water.spark);
         else punto(s.x - dotW / 2 - 0.5, s.y - 0.5, dotW + 1, Math.max(0.5, dotW * 0.6), theme.water.spark);
       }
     }
@@ -1956,6 +1964,7 @@ function drawSeaDots(landVisible, coastMode, geoOn) {
 // EL FILO DIBUJADO de cada ola gigante en este cuadro (con su exageracion de lejos): lo que esta DETRAS —las
 // luces del horizonte de la noche, los enemigos lejanos— se esconde contra ESTE filo, no contra el de la colision
 const gigVis = [];
+const GIG_CARA = 0.75, GIG_ARRIBA = 10;   // (GIG_ARRIBA: m por encima de la cresta en que el filo visto desde arriba se marca entero)   // (11/12) cuanto de la cara de las olas comunes toma la gigante descubierta (el resto: su negro)
 /** El filo de la ola gigante por delante de `camZ` en la columna `sx` (la `y` de pantalla), o null. */
 export function techoGigante(sx, camZ = Infinity) {
   let t = null;
@@ -2103,6 +2112,36 @@ function olasGigantes(dv) {
     const hondo = aguaAlPie(bots) || hexRgb(theme.water.base0 || '#151d1c').map(v => v * GIG_AGUA | 0);
     ctx.fillStyle = cara > 0.02 ? `rgb(${hondo[0] + 16 * cara | 0},${hondo[1] + 22 * cara | 0},${hondo[2] + 34 * cara | 0})` : `rgb(${hondo[0]},${hondo[1]},${hondo[2]})`;
     ctx.fill();
+    // LA CARA, UNA VEZ DESCUBIERTA (11/12, el autor: "misma logica con la ola gigante, es la que mas se visualiza"): la de las
+    // olas comunes (render/ola_cara.js) — lo mas oscuro en el medio, rayitas, espuma que baja, destellos, el labio con luz y
+    // su rocio —, mezclada sobre el negro (GIG_CARA) para que siga siendo la mole mas oscura del mar. De lejos y antes del
+    // primer rayo sigue la pared negra de borde neto (14/11), sin nada encima
+    // VISTA DESDE ARRIBA NO DESAPARECE (11/12, el autor: "verifica que no desaparezca al subir"): con la camara por encima
+    // de la cresta la pared se ve de canto —negra sobre un mar que al atardecer o en tormenta tambien es casi negro— y sin
+    // espuma (que es de la descubierta) no quedaba nada que la marcara: a 120 m no se veia. Desde arriba el filo SIEMPRE
+    // lleva su raya de luz y el rocio del labio, mas marcados cuanto mas alto
+    const arriba = Math.max(0, Math.min(1, (cam.y - o.h) / GIG_ARRIBA));
+    if (arriba > 0) {
+      ctx.globalAlpha = 0.35 + 0.5 * arriba; ctx.strokeStyle = theme.water.crest; ctx.lineWidth = 0.75;
+      ctx.beginPath(); tops.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y))); ctx.stroke();
+    }
+    if (rv > 0 || arriba > 0) {
+      const sem = (o.ph * 1000) | 0, PASO = 1.5;
+      for (let i = 0; i < N; i++) {
+        const a = tops[i], b = tops[i + 1], ba = bots[i], bb = bots[i + 1];
+        const n = Math.max(1, Math.ceil((b.x - a.x) / PASO));
+        for (let j = 0; j < n; j++) {
+          const u = j / n, x = a.x + (b.x - a.x) * u;
+          if (x < -4 || x > W + 4) continue;
+          const yT = a.y + (b.y - a.y) * u, yB = Math.min(H + 60, ba.y + (bb.y - ba.y) * u);
+          const alto = yB - yT;
+          if (alto < 1) continue;
+          const col = i * 64 + j;
+          if (rv > 0) caraOla(ctx, x, yT, (b.x - a.x) / n + 0.5, alto, rv * GIG_CARA, col, sem, run.t);
+          labioOla(ctx, x, yT, (b.x - a.x) / n + 0.5, Math.max(0.6, o.h * 0.012 * k), 0, Math.max(rv * Math.min(1, 0.45 + 0.55 * fg), arriba * 0.7), col, sem, run.t, Math.min(alto, 40));
+        }
+      }
+    }
     // LA ESPUMA DEL FILO, solo una vez descubierta: una linea FINA y cortada, y el rocio en puntos de un pixel
     // (14/11: "los puntos de espuma son demasiado grandes, tienen que ser mucho mas chicos")
     if (rv > 0) {
@@ -2181,14 +2220,19 @@ function crestas(olas, dv, clima) {
     for (let wx = Math.ceil((cx - half) / paso) * paso; wx < cx + half; wx += paso) {
       const a = olaBump(o, wx - o.x, 0);
       const f = a / o.h;
-      if (f < C.MIN) continue;
+      // LOS EXTREMOS SE DESHACEN (11/12, el autor: "afina los extremos de las olas que tambien estan cortados"): antes se
+      // cortaba en seco en C.MIN y la cara terminaba en una pared vertical. Ahora sigue hasta casi cero —achicandose con la
+      // ola de verdad— y se apaga en pixeles sueltos (`borde`): la espuma se afina hasta desaparecer
+      if (f < C.PUNTA) continue;
+      const bk = Math.min(1, (f - C.PUNTA) / (C.MIN - C.PUNTA)), borde = bk * bk * (3 - 2 * bk);
+      if (borde < 1 && hash2(Math.round(wx / paso), 4271) > 0.35 + 0.65 * borde) continue;
       const s = proj(wx, seaBase(wx, wzR, run.t, clima) + a, camZ);
       if (s.x < -4 || s.x > W + 4) continue;
-      const fuerza = (f - C.MIN) / (1 - C.MIN);                    // 0 en el borde de la brecha, 1 plena
+      const fuerza = Math.max(0, (f - C.MIN) / (1 - C.MIN));      // 0 en el borde de la brecha, 1 plena
       // el borde: ruido SUAVE a lo largo del filo (un hash por columna era un peine de barras)
       const hv = ruido(wx / (paso * 4), hervor, 613);
-      const g = grosor * (0.5 + 0.5 * fuerza) * (0.65 + hv * 0.7);
-      const af = Math.min(1, fade * (0.5 + 0.5 * fuerza));
+      const g = grosor * (0.5 + 0.5 * fuerza) * (0.65 + hv * 0.7) * (0.3 + 0.7 * borde);
+      const af = Math.min(1, fade * (0.5 + 0.5 * fuerza)) * borde;
       // EL CUERPO DE LA OLA (autor, 8/10: "darle mas cuerpo interno, a veces parece transparente y
       // cuando se choca no se entiende con que me choque"). La ola era el campo de puntos levantado
       // —agua salpicada de huecos— y la cresta; ahora la CARA, del filo hasta el mar, va llena: arriba
@@ -2196,10 +2240,10 @@ function crestas(olas, dv, clima) {
       const base = proj(wx, seaBase(wx, wzR, run.t, clima), camZ);
       const alto = base.y - s.y;
       if (alto > 0.6) {
-        const ab = Math.min(1, fade * C.CUERPO * (0.35 + 0.65 * fuerza));
-        ctx.globalAlpha = ab;
-        pxFino(s.x - C.PASO_PX / 2, s.y, C.PASO_PX + 0.5, alto * 0.45, theme.water.mid);
-        pxFino(s.x - C.PASO_PX / 2, s.y + alto * 0.45, C.PASO_PX + 0.5, alto * 0.55 + 0.5, theme.water.deep);
+        const ab = Math.min(1, fade * C.CUERPO * (0.35 + 0.65 * fuerza)) * borde;
+        // (11/12, el autor: "quiero que se vean asi"): la cara en franjas, con rayitas, lineas de espuma y destellos
+        // (render/ola_cara.js; antes eran dos franjas lisas, agua media arriba y honda abajo)
+        caraOla(ctx, s.x - C.PASO_PX / 2, s.y, C.PASO_PX + 0.5, alto, ab, Math.round(wx / paso), (o.ph * 1000) | 0, run.t);
         // LO QUE ASOMA POR ENCIMA DEL HORIZONTE VA OPACO (8/12, el autor: "las montañas del parallax a veces estan por
         // delante de la ola, mas que nada cuando voy rasante abajo"): volando bajo, la cresta de una ola LEJANA (mas alla
         // del campo de puntos, donde siluetaAgua no llega) queda mas alta que tus ojos y su cara pasa por encima del
@@ -2208,13 +2252,15 @@ function crestas(olas, dv, clima) {
         const yH = Math.min(HOR + 1, base.y + 0.5);
         if (s.y < yH) {
           const yM = s.y + alto * 0.45;
-          ctx.globalAlpha = aparece;
+          ctx.globalAlpha = aparece * borde;
           pxFino(s.x - C.PASO_PX / 2, s.y, C.PASO_PX + 0.5, Math.min(yM, yH) - s.y, theme.water.mid);
           if (yH > yM) pxFino(s.x - C.PASO_PX / 2, yM, C.PASO_PX + 0.5, yH - yM, theme.water.deep);
         }
       }
       ctx.globalAlpha = af;
-      pxFino(s.x - C.PASO_PX / 2, s.y - g, C.PASO_PX + 0.5, g + rompe, blanco);
+      pxFino(s.x - C.PASO_PX / 2, s.y - g, C.PASO_PX + 0.5, g, blanco);
+      // el labio (render/ola_cara.js): el filo de luz, la espuma rota agujereada (era un bloque) y el rocio que se vuela
+      labioOla(ctx, s.x - C.PASO_PX / 2, s.y, C.PASO_PX + 0.5, g, rompe, af, Math.round(wx / paso), (o.ph * 1000) | 0, run.t, alto);
       // y debajo la espuma se deshace en la cara de la ola: una franja mas tenue
       ctx.globalAlpha = af * 0.4;
       pxFino(s.x - C.PASO_PX / 2, s.y + rompe, C.PASO_PX + 0.5, Math.max(0.5, g * 0.6), P.foam);
@@ -2272,11 +2318,20 @@ export function drawWake() {
     const a = Math.min(0.95, wp.i * (0.3 + trail * 0.055) * wAlfa) * (1 - age * 0.45);
     if (a <= 0.02) continue;
     // CENTRO batido: solo mientras es fresco — lengua de espuma con cresta blanca encima
+    // (11/12, el autor: "mejorar el agua y sus salpicaduras"): cerca de la camara la lengua era un LADRILLO blanco (el
+    // rectangulo crece con `s.k`); ahora es rocio — puntos de un pixel, mas cuanto mas cerca (render/rocio.js). De lejos,
+    // donde un punto ya cubre la lengua, sigue la raya de siempre
     if (age < 0.35) {
-      ctx.globalAlpha = a;
-      px(s.x - s.k * 0.8 * wAnch, s.y, s.k * 1.6 * wAnch, Math.max(1, s.k * 0.25), P.foam);
-      ctx.globalAlpha = a * 0.7;
-      px(s.x - s.k * 0.45 * wAnch, s.y - 1, Math.max(1, s.k * 0.9 * wAnch), 1, '#f2f7fb');
+      if (s.k > 6) {
+        const sd = Math.round((wp.seed || 0) * 9973);
+        rocio(ctx, s.x, s.y, s.k * 0.8 * wAnch, Math.max(0.8, s.k * 0.18), s.k * 3.2 * wAnch, sd, P.foam, a, s.k * 0.12);
+        rocio(ctx, s.x, s.y - 0.5, s.k * 0.45 * wAnch, Math.max(0.5, s.k * 0.08), s.k * 1.4 * wAnch, sd + 1, '#f2f7fb', a * 0.8, s.k * 0.2);
+      } else {
+        ctx.globalAlpha = a;
+        px(s.x - s.k * 0.8 * wAnch, s.y, s.k * 1.6 * wAnch, Math.max(1, s.k * 0.25), P.foam);
+        ctx.globalAlpha = a * 0.7;
+        px(s.x - s.k * 0.45 * wAnch, s.y - 1, Math.max(1, s.k * 0.9 * wAnch), 1, '#f2f7fb');
+      }
     }
     // EL PATINAZO DEL DERRAPE (4/10): donde la moto de agua patino de costado el agua queda batida —
     // la curva de la S que deja en el mar. Motas de espuma desparramadas por hash del seed (estables
@@ -2295,6 +2350,11 @@ export function drawWake() {
     const alen = Math.max(1, s.k * (1.5 - age * 0.8));
     for (const sg of [-1, 1]) {
       const ax = s.x + sg * spread;
+      if (s.k > 6) {   // (11/12) de cerca, rocio y no una barra
+        const sd = Math.round((wp.seed || 0) * 9973) + (sg > 0 ? 17 : 29);
+        rocio(ctx, ax, s.y, alen * 0.6, Math.max(0.6, s.k * 0.07), alen * 1.8, sd, P.crest, a, s.k * 0.06 * (1 - age));
+        continue;
+      }
       ctx.globalAlpha = a;
       px(ax - alen / 2, s.y, alen, 1, P.crest);
       ctx.globalAlpha = a * 0.5;

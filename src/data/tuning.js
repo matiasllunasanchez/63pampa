@@ -1129,7 +1129,8 @@ export const MAR_LEJOS = { DESDE: 0.55, FILA_PX: 2.5, COL_PX: 5, P: { calm: 0.16
 // CUERPO: que tan opaca es la cara de la ola, del filo hasta el mar (8/10: "a veces parece transparente")
 // FADE_Z / FADE_T: la ola APARECE de a poco — en los ultimos FADE_Z m antes de Z_MAX y en sus primeros
 // FADE_T s de vida (8/10: "aparecen en el horizonte de golpe")
-export const OLA_CRESTA = { PASO_PX: 1.5, GROSOR: 0.22, GROSOR_H: 0.07, MIN: 0.45, HIERVE: 4, ROMPE: 3.2, Z_MAX: 720, CUERPO: 0.92,
+export const OLA_CRESTA = { PASO_PX: 1.5, GROSOR: 0.22, GROSOR_H: 0.07, MIN: 0.45, PUNTA: 0.06,   // (PUNTA, 11/12: hasta donde sigue la ola debajo de MIN, deshaciendose)
+  HIERVE: 4, ROMPE: 3.2, Z_MAX: 720, CUERPO: 0.92,
   FADE_Z: 250, FADE_T: 1.2 };
 // ---------- MAS OLAS (systems/spawn.js, 2/10: "muchas mas olas por mision, y que se vean desde mas lejos") ----------
 // RATE_K multiplica OLA_RATE (brisa y tormenta); CALMA es la tasa con mar en calma: 0, y a proposito

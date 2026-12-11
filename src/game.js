@@ -194,6 +194,7 @@ import { drawFrenteMuro, drawFrenteNiebla, solTapado } from './render/frente.js'
 import { drawRayos } from './render/rayos.js';
 import { stepTormenta, resetTormenta, fogonazoTormenta, rayosVivos, rayoCerca } from './systems/tormenta.js';
 import { nocheDe, drawNoche, tableroNoche, luzNoche, drawReflejoLuna } from './render/noche.js';
+import { drawAtardecer } from './render/atardecer.js';   // (10-11/12: el atardecer, cielo naranja y mar carbon)
 import { NOCHE } from './data/noche.js';
 import { drawAureola, AURA_NORMAL, AURA_DBG } from './render/aureola.js';   // AURA_DBG: QUITAR con __auradbg
 import * as menus from './render/menus.js';
@@ -10632,6 +10633,10 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       // una zona jugable que no existe.
       // (en LAS ISLAS no hay carril: el marco dibujaba un rectangulo alrededor del avion sobre el mapa)
       if (MARCO_STATES.includes(S.state) && !islas.enPasillo()) drawMarco();
+
+      // EL ATARDECER (10-11/12, render/atardecer.js): cielo naranja encendido, mar carbon.
+      // Adentro del giro, para que el corte siga al horizonte. LAS ISLAS no (su clima es el de Dusk Patrol, tal cual)
+      if ((S.state === 'play' || S.state === 'takeoff') && cfg.sky === 'dusk' && !islas.enPasillo()) { const R = Math.hypot(W / 2 + Math.abs(cm.x), H / 2 + Math.abs(cm.y)) + 30 + Math.abs(hzP); drawAtardecer(ctx, W / 2 - R, H / 2 - R, W / 2 + R, H / 2 + R); }   // (el circulo que encierra la pantalla: cubre a cualquier giro, sin pintar de mas)
 
       // fin del HORIZONTE GIRATORIO: de aca en adelante todo va NIVELADO — el avion, su mira, la
       // formacion y los popups son el lado "cabina", igual que en el momentum.

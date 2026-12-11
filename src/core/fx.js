@@ -73,14 +73,25 @@ export function vidaCartel(txt) {
 // (6/12, el autor: "el +100 12KM que aparece a veces en verde no lo entiendo… Todo puntaje debe suceder cerca de la zona de
 // puntaje"): tambien los "+N" que traen su motivo ("+100  12 KM", "+700  x7"): el numero lo pone el marcador (el salto del
 // puntaje) y el motivo queda en `motivos` para que el marcador lo escriba al lado ("+100 · 12 KM")
-export const puntosArriba = { on: false, motivos: [] };
+// (11/12, el autor, viendo otro juego: "la forma en la que se cuentan puntos me gusta, que aparezca cerca del elemento y vaya
+// hacia el coso de puntajes"): el "+N" NACE donde paso la cosa (x, y de pantalla del mundo) y VUELA al marcador; el numero del
+// marcador sube recien cuando llega (render/hud.js ptsVuelan / ptsMostrado). `vuelan`: los que estan en el aire.
+export const puntosArriba = { on: false, motivos: [], vuelan: [] };
+// __puntoVuela (sonda): un "+N motivo" desde el medio de la pantalla del mundo, como lo dispararia un blanco
+if (typeof window !== 'undefined') window.__puntoVuela = (n = 200, mot = '', x = 240, y = 120) => { popup(+x, +y, (mot ? mot + ' ' : '') + '+' + n); return JSON.stringify({ on: puntosArriba.on, vuelan: puntosArriba.vuelan.length }); };
 export function popup(x, y, txt, c, big, enMundo) {
   // (6/12, "de la misma forma y mismo estilo"): tambien "TEXTO +N" (la carpa, el choque de misiles…) — todo puntaje sale igual
   // (6/12, el autor, de los modos sin puntaje en pantalla — libro, tutorial, PERSECUCION, ARENA, PASADAS —: "Ocultarlos ahi"):
   // un puntaje NUNCA sale en el mundo. Donde se ve el puntaje lo muestra el marcador (render/hud.js ptsEn, con el motivo);
   // donde no, no se muestra. Los puntos se suman igual (los suma quien llama).
   const mp = /^(.*?)\s*\+\s*\d[\d.,]*(?![\d.,]|\s*%)\s*(.*)$/.exec(String(txt));
-  if (mp) { const mot = [mp[1], mp[2]].map(t => t.trim()).filter(Boolean).join(' '); if (mot && puntosArriba.on) puntosArriba.motivos.push(mot); return; }
+  if (mp) {
+    const mot = [mp[1], mp[2]].map(t => t.trim()).filter(Boolean).join(' ');
+    const n = parseInt((/\+\s*(\d[\d.,]*)/.exec(String(txt)) || [])[1]?.replace(/[.,]/g, '') || '0', 10);
+    if (puntosArriba.on && n > 0 && Number.isFinite(x) && Number.isFinite(y)) puntosArriba.vuelan.push({ x, y, n, mot, c: c || null, t0: performance.now() });
+    else if (mot && puntosArriba.on) puntosArriba.motivos.push(mot);
+    return;
+  }
   // (6/12, el autor: "todos los mensajes ... tienen que aparecer como aparecen los carteles ahi en esa zona; estan
   // actualmente en el aire los textos"): volando, un mensaje NUNCA flota en el mundo ni sube desde el medio de la
   // pantalla — va a la pila de carteles de arriba (core/cartel.js), con el mismo estilo que el resto. Solo en el
