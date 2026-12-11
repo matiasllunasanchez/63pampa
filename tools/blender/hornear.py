@@ -482,6 +482,105 @@ def mat_profundidad():
     return m
 
 SOLO_FILAS = {int(x) for x in os.environ['SOLO_FILAS'].split(',')} if os.environ.get('SOLO_FILAS') else None
+
+# ============================ LAS RAYAS DEL VIDRIO, DIBUJADAS A MANO ============================
+# (10/12, el autor: "dibujarlas a mano"). El vidrio de las cabinas con piloto (modelos.py, LA CABINA POR DENTRO) se lee por
+# sus brillos: el filo del borde lo pinta el material, pero las DOS RAYAS diagonales de adelante arriba, hechas en shader, se
+# rompian en damero al tamaño del sprite. Aca se dibujan sobre cada cuadro ya horneado, pixel a pixel:
+#   · donde: centrada en un punto de la burbuja adelante arriba (RAYA_CENTRO, del lado que mira a la camara), cruzada a 45°
+#     del eje de la burbuja en el cuadro (de la trompa a la cola), hacia arriba; el angulo se redondea al mas cercano de
+#     1:1, 2:1 o 1:2, asi los escalones son parejos
+#   · el largo sale del largo de la burbuja en el cuadro (RAYA_LARGO); la segunda, paralela, mas corta y RAYA_SEPARA pixeles
+#     hacia atras. Si la burbuja es muy chica (no entra la raya corta), no se dibuja nada
+#   · SOLO SOBRE EL VIDRIO: por cada pixel se tira un rayo desde la camara y tiene que pegar primero en la burbuja (`cabina`);
+#     si no (la tapa un ala, el marco, o el pixel cae afuera) ese pixel no va. Si se pierde mas de un tercio, la raya no va
+#   · el color, el del filo (modelos.FILO_C). Todo determinista: el mismo cuadro sale siempre igual
+#   · y de paso, el alfa parcial del vidrio va opaco (ver abajo)
+# Solo en el avion (no en las capas de carga ni en la profundidad).
+RAYA_LARGO, RAYA_MIN, RAYA_MAX, RAYA_SEPARA = 0.20, 3, 10, 4
+RAYA_CENTRO = (-0.08, 0.40)                       # en la burbuja: (u a lo largo, -1 = la trompa; v de alto, 1 = el techo)
+RAYA_C = '#e2f6fb'                                # = modelos.FILO_C
+VIDRIOS = None                                    # (las burbujas del modelo: ver __main__)
+
+def _pixel(p_mundo):
+    from bpy_extras.object_utils import world_to_camera_view
+    sc = bpy.context.scene
+    c = world_to_camera_view(sc, sc.camera, p_mundo)
+    return c.x * FW, (1 - c.y) * FH, c.z
+
+def _rayo(px, py):
+    """El rayo desde la camara por el centro del pixel (px, py) (y hacia abajo): (origen, direccion) en el mundo."""
+    sc = bpy.context.scene; cam = sc.camera
+    tr, br, bl, tl = cam.data.view_frame(scene=sc)
+    q = tl + (tr - tl) * ((px + 0.5) / FW) + (bl - tl) * ((py + 0.5) / FH)
+    o = cam.matrix_world.translation
+    return o, (cam.matrix_world @ q - o).normalized()
+
+def _es_vidrio(px, py):
+    sc = bpy.context.scene
+    o, d = _rayo(px, py)
+    hit, _, _, _, ob, _ = sc.ray_cast(bpy.context.evaluated_depsgraph_get(), o, d)
+    return bool(hit) and ob is not None and ob.name.split('.')[0] == 'cabina'
+
+def _punto(mw, cab, u, v, lado):
+    (cx, cy, cz), (rx, ry, rz) = cab
+    w = math.sqrt(max(0.0, 1 - u * u - v * v))
+    return mw @ Vector((cx + lado * rx * w, cy + ry * v, cz + rz * u))
+
+def _raya(x0, y0, dx, dy, n):
+    """Los n pixeles de una raya limpia desde (x0, y0): pasos 1:1, 2:1 o 1:2 segun la pendiente de (dx, dy)."""
+    sx, sy = (1 if dx >= 0 else -1), (1 if dy >= 0 else -1)
+    r = abs(dy) / max(1e-6, abs(dx))
+    if r < 0.75: paso = lambda i: (i, i // 2)          # 2:1, echada
+    elif r <= 1.5: paso = lambda i: (i, i)             # 1:1
+    else: paso = lambda i: (i // 2, i)                 # 1:2, parada
+    return [(round(x0) + sx * a, round(y0) + sy * b) for a, b in (paso(i) for i in range(n))]
+
+def rayas_vidrio(raiz, vidrios, ruta):
+    mw = raiz.matrix_world
+    cam = bpy.context.scene.camera.matrix_world.translation
+    pix = []
+    for cab in vidrios:
+        # el lado de la burbuja que mira a la camara
+        lado = min((-1, 1), key=lambda l: (_punto(mw, cab, -0.4, 0.6, l) - cam).length)
+        m0 = _pixel(_punto(mw, cab, *RAYA_CENTRO, lado))
+        f = _pixel(_punto(mw, cab, -1, 0, 1)); t = _pixel(_punto(mw, cab, 1, 0, 1))
+        largo = math.hypot(t[0] - f[0], t[1] - f[1])
+        n = min(RAYA_MAX, round(largo * RAYA_LARGO)); n2 = round(n * 0.6)
+        if n < RAYA_MIN or n2 < 2: continue
+        # la direccion: el eje de la burbuja (hacia la trompa) girado 45° hacia arriba del cuadro: "/" si la trompa va a
+        # la derecha
+        ax, ay = (f[0] - t[0]) / largo, (f[1] - t[1]) / largo
+        px_, py_ = -ay, ax
+        if py_ > 0 or (py_ == 0 and px_ < 0): px_, py_ = -px_, -py_
+        dx, dy = ax + px_, ay + py_
+        k = math.hypot(dx, dy)
+        if k < 1e-6: continue
+        # la raya larga centrada en m0; la corta paralela, RAYA_SEPARA pixeles hacia la cola (en x, o en y si la burbuja se
+        # ve de punta)
+        x0, y0 = m0[0] - dx / k * n / 2, m0[1] - dy / k * n / 2
+        cola = (t[0] - f[0], t[1] - f[1])
+        ox, oy = ((RAYA_SEPARA if cola[0] >= 0 else -RAYA_SEPARA), 0) if abs(cola[0]) >= abs(cola[1]) else (0, (RAYA_SEPARA if cola[1] >= 0 else -RAYA_SEPARA))
+        for (xa, ya, m) in ((x0, y0, n), (x0 + ox + dx / k * (n - n2) / 2, y0 + oy + dy / k * (n - n2) / 2, n2)):
+            r = [(x, y) for x, y in _raya(xa, ya, dx, dy, m) if 0 <= x < FW and 0 <= y < FH]
+            buenos = [(x, y) for x, y in r if _es_vidrio(x, y)]
+            if r and len(buenos) >= len(r) * 2 / 3: pix += buenos
+    img = bpy.data.images.load(ruta, check_existing=False)
+    w, h = img.size
+    px = list(img.pixels)
+    # EL VIDRIO NO DEJA VER EL FONDO DEL JUEGO: donde la burbuja no tiene nada atras (el borde, fuera del fondo de la
+    # cabina) el vidrio translucido salia con alfa parcial y el cielo o el mar se veian a traves. El resto del cuadro es
+    # 0 o 1 (sin antialias), asi que todo alfa parcial es vidrio: va opaco, con su color
+    for i in range(3, len(px), 4):
+        if 0 < px[i] < 1: px[i] = 1.0
+    c = [int(RAYA_C[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    for x, y in pix:
+        i = ((h - 1 - y) * w + x) * 4
+        px[i:i + 4] = c + [1.0]
+    img.pixels = px
+    img.filepath_raw = ruta; img.file_format = 'PNG'
+    img.save()
+    bpy.data.images.remove(img)
 def hornear(raiz):
     sc = bpy.context.scene
     os.makedirs(OUT, exist_ok=True)
@@ -527,6 +626,7 @@ def hornear(raiz):
             if SOLO_FILAS and row not in SOLO_FILAS: continue
             sc.render.filepath = os.path.join(OUT, 'f_%d_%d.png' % (row, col))
             bpy.ops.render.render(write_still=True)
+            if VIDRIOS: rayas_vidrio(raiz, VIDRIOS, sc.render.filepath)
             if mz:
                 vl = bpy.context.view_layer
                 vl.material_override = mz
@@ -671,6 +771,8 @@ if __name__ == '__main__':
         # raiz del modelo (los cazas de modelos.py y los de modelos_aviones.py, que llegan por getattr)
         if raiz.get('ras_pitch') is not None and not os.environ.get('RAS_PITCH'):
             RAS_PITCH = float(raiz['ras_pitch'])
+        # LAS BURBUJAS para las rayas dibujadas (rayas_vidrio): solo el avion, no las capas
+        if raiz.get('vidrios') and not CAPA: VIDRIOS = json.loads(raiz['vidrios'])
         if CAPA:
             # LA CAPA: solo sus piezas (la carga y su pilon) se pintan; el avion queda de OCLUSOR
             mias = set()

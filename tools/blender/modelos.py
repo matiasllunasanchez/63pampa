@@ -672,15 +672,67 @@ def mat_pintura(K, nombre, P, bandera=None):
 # ============================ LA CABINA POR DENTRO ============================
 # (9/12, el autor, A PRUEBA, con la foto de la maqueta: "asi de simple, quiza negro abajo con 2 gamas de negro y gris
 # oscuro, y el casco blanco o verde"). El vidrio es un tinte claro que deja ver a medias (el destello sigue) y adentro hay
-# SOLO tres cosas: el fondo negro de la burbuja, el piso gris oscuro y el casco blanco. Solo las fichas con `detalle` (el
-# A-4B). `CABINA_PILOTO = False` lo apaga y se rehornea sin tocar lo demas (escarapelas, lineas, bomba).
+# el fondo negro de la burbuja, el piso gris oscuro y el casco blanco. `CABINA_PILOTO = False` (o `CABINA_PILOTO=0` en el
+# entorno) lo apaga y se rehornea sin tocar lo demas (escarapelas, lineas, bomba).
 # (Un primer intento con asiento, hombros y tablero no se leia: al tamaño del sprite el casco se perdia en el destello.)
-CABINA_PILOTO = True
+# (10/12, el autor: "transparencia a los vidrios de todos los aviones o la mayoria y una leve sombrita, que adentro se
+# vea un pseudopiloto con algunas cositas"): TODOS LOS QUE TIENEN BURBUJA (las fichas con `piloto`). La primera prueba
+# (vidrio oscuro parejo, casco chato) no anduvo: "esto no es un casco", "no entiendo la transparencia", "deberia tener
+# una parte mas oscura que es toda la mecanica". Asi que, con las cositas (`CABINA_COSITAS=0` deja lo del 9/12):
+#   · EL VIDRIO se lee como vidrio por sus BRILLOS, como en el pixel art: un tinte celeste claro y parejo (VIDRIO_OPACO_C,
+#     sin banda oscura: lo oscuro sale solo de adentro), un FILO claro fino por el borde de arriba de la burbuja y, en vez
+#     de la mancha del sol, dos RAYAS diagonales de un pixel, paralelas, adelante arriba. Las rayas NO salen del material
+#     (en shader se rompian en damero): las DIBUJA A MANO hornear.py (`rayas_vidrio`) sobre cada cuadro horneado, pixel a
+#     pixel, solo donde se ve el vidrio; para eso el armador deja las burbujas en la raiz (`vidrios`). Filo y rayas pasan
+#     POR DELANTE de todo lo de adentro, casco incluido: eso es lo que pone al piloto dentro
+#   · ADENTRO, TRES COLORES Y NADA MAS (el autor: "negro, verde oscuro piloto y blanco casco"): NEGRO el fondo y LA
+#     MECANICA (el tablero bajo el parabrisas, las consolas y el piso), VERDE OSCURO el mono del piloto (los hombros) y
+#     BLANCO el casco
+#   · EL PILOTO: casco REDONDO y alto, con la fila de abajo mas apagada (se lee como cupula y no como raya), la VISERA
+#     negra al frente y los HOMBROS verdes debajo: cabeza sobre hombros
+#   · EL CASCO SE VE DETRAS DEL VIDRIO ("el blanco parece muy blanco y parece que esta sobre el vidrio, no dentro"):
+#     CELESTE CLARO, como un blanco visto a traves del tinte, y mas apagado que el filo y el destello, que son siempre lo
+#     mas claro; el filo corre ENTERO por delante del casco (cortarlo lo ponia encima del vidrio)
+# Todo escala con la cabina (`escala_piloto`): el casco nunca asoma por el vidrio.
+import os as _os
+CABINA_PILOTO = _os.environ.get('CABINA_PILOTO', '1') != '0'
+COSITAS = _os.environ.get('CABINA_COSITAS', '1') != '0'
 MARCO_A4B = (0.012, '#3d4636', 0.45)   # (media anchura, color, inclinacion hacia atras por unidad de altura)
 VIDRIO_T = CANOPY          # el tinte del vidrio translucido
-VIDRIO_OPACO = 0.26        # cuanto tapa el vidrio fuera del destello (1 = como antes)
-CAB_FONDO, PISO_CAB = '#101213', '#2b2f31'   # las dos gamas de adentro: negro y gris oscuro
+VIDRIO_OPACO = 0.26        # cuanto tapa el vidrio fuera del destello (1 = como antes; lo del 9/12)
+VIDRIO_OPACO_C = float(_os.environ.get('CAB_VIDRIO', 0.45))   # con las cositas: un tinte claro, sobre el adentro negro
+DESTELLO_CORTE, DESTELLO_CORTE_C = 0.35, 0.50
+DESTELLO_Z = 0.0           # con las cositas, la mancha del sol se apaga (z generada < esto; 0 = la trompa): la reemplazan
+                           # las rayas dibujadas (hornear.py, rayas_vidrio)
+FILO_C, FILO_Y, FILO_CORTE = '#e2f6fb', 0.62, 0.66   # el filo del borde: color, desde que altura y que tan de canto
+CAB_FONDO, PISO_CAB = '#101213', '#2b2f31'   # (9/12) las dos gamas de adentro: negro y gris oscuro
 CASCO = '#eeeee6'          # el casco, BLANCO (el autor, con una foto de la epoca: los pilotos con casco blanco)
+# (10/12) los tres colores de adentro con las cositas: negro (fondo, mecanica, visera), verde oscuro (el mono) y el casco
+NEGRO_CAB, VERDE_PILOTO = '#0c0e10', '#4a5c2e'
+CASCO_C, CASCO_SOMBRA = '#c2e0ed', '#86a8b8' # el casco, celeste claro (un blanco tras el vidrio), y su fila de abajo
+
+def _mat_plano(nombre, color_de):
+    """Un material emisivo (sin luz: se lee igual en todas las poses) cuyo color arma `color_de(N, L)` -> socket."""
+    m = bpy.data.materials.new(nombre); m.use_nodes = True
+    N = m.node_tree.nodes; L = m.node_tree.links; N.clear()
+    out = N.new('ShaderNodeOutputMaterial'); em = N.new('ShaderNodeEmission')
+    L.new(color_de(N, L), em.inputs['Color']); L.new(em.outputs[0], out.inputs['Surface'])
+    return m
+
+def _rampa(N, L, fac, pasos, K):
+    """Una rampa de corte (CONSTANT): `pasos` = [(posicion, hex)], la primera en 0."""
+    r = N.new('ShaderNodeValToRGB'); r.color_ramp.interpolation = 'CONSTANT'
+    el = r.color_ramp.elements
+    while len(el) < len(pasos): el.new(0.5)
+    for e, (p, c) in zip(el, pasos): e.position = p; e.color = (*K['lin'](c), 1)
+    L.new(fac, r.inputs['Fac'])
+    return r.outputs['Color']
+
+def _generada(N, L):
+    tc = N.new('ShaderNodeTexCoord'); sep = N.new('ShaderNodeSeparateXYZ')
+    L.new(tc.outputs['Generated'], sep.inputs[0])
+    return sep
+
 def vidrio_translucido(K):
     m = K['mat_cel']('vidrio_t', VIDRIO_T, brillo=True)
     nt = m.node_tree; N = nt.nodes; L = nt.links
@@ -689,13 +741,51 @@ def vidrio_translucido(K):
     tr = N.new('ShaderNodeBsdfTransparent')
     mx = N.new('ShaderNodeMixShader')
     # EL DESTELLO TAPA ENTERO: donde el especular del sol pasa el corte (el mismo de mat_cel_nodo) el vidrio es opaco; en
-    # el resto, VIDRIO_OPACO — asi el tinte deja ver lo oscuro de adentro y el brillo sigue blanco
+    # el resto, VIDRIO_OPACO — asi el tinte deja ver lo de adentro y el brillo sigue blanco
     gl = N.new('ShaderNodeBsdfGlossy'); gl.inputs['Roughness'].default_value = 0.25
     s2 = N.new('ShaderNodeShaderToRGB'); L.new(gl.outputs[0], s2.inputs[0])
-    gt = N.new('ShaderNodeMath'); gt.operation = 'GREATER_THAN'; gt.inputs[1].default_value = 0.35
+    corte = DESTELLO_CORTE_C if COSITAS else DESTELLO_CORTE
+    gt = N.new('ShaderNodeMath'); gt.operation = 'GREATER_THAN'; gt.inputs[1].default_value = corte
     L.new(s2.outputs['Color'], gt.inputs[0])
-    mxf = N.new('ShaderNodeMath'); mxf.operation = 'MAXIMUM'; mxf.inputs[1].default_value = VIDRIO_OPACO
-    L.new(gt.outputs[0], mxf.inputs[0]); L.new(mxf.outputs[0], mx.inputs[0])
+    destello = gt.outputs[0]
+    if COSITAS:
+        # EL DESTELLO SOLO ADELANTE: la mascara (z generada < DESTELLO_Z) multiplica el de aca y el que pinta mat_cel_nodo
+        sep = _generada(N, L)
+        lt = N.new('ShaderNodeMath'); lt.operation = 'LESS_THAN'; lt.inputs[1].default_value = DESTELLO_Z
+        L.new(sep.outputs['Z'], lt.inputs[0])
+        for n in list(N):
+            if n.type == 'MATH' and n.operation == 'GREATER_THAN' and abs(n.inputs[1].default_value - DESTELLO_CORTE) < 1e-6:
+                n.inputs[1].default_value = corte
+                destinos = [lk.to_socket for lk in n.outputs[0].links]
+                mm = N.new('ShaderNodeMath'); mm.operation = 'MULTIPLY'
+                L.new(n.outputs[0], mm.inputs[0]); L.new(lt.outputs[0], mm.inputs[1])
+                for d in destinos: L.new(mm.outputs[0], d)
+        md = N.new('ShaderNodeMath'); md.operation = 'MULTIPLY'
+        L.new(gt.outputs[0], md.inputs[0]); L.new(lt.outputs[0], md.inputs[1]); destello = md.outputs[0]
+    else:
+        for n in N:
+            if n.type == 'MATH' and n.operation == 'GREATER_THAN' and abs(n.inputs[1].default_value - DESTELLO_CORTE) < 1e-6:
+                n.inputs[1].default_value = corte
+    opaco = N.new('ShaderNodeValue'); opaco.outputs[0].default_value = VIDRIO_OPACO_C if COSITAS else VIDRIO_OPACO
+    tapa = opaco.outputs[0]
+    if COSITAS:
+        # EL FILO: las caras de canto a la camara (fresnel alto) en la mitad de arriba de la burbuja, claras y opacas — el
+        # contorno fino que dice "esto es vidrio"
+        lw = N.new('ShaderNodeLayerWeight'); lw.inputs['Blend'].default_value = 0.5
+        g1 = N.new('ShaderNodeMath'); g1.operation = 'GREATER_THAN'; g1.inputs[1].default_value = FILO_CORTE
+        L.new(lw.outputs['Facing'], g1.inputs[0])
+        g2 = N.new('ShaderNodeMath'); g2.operation = 'GREATER_THAN'; g2.inputs[1].default_value = FILO_Y
+        L.new(sep.outputs['Y'], g2.inputs[0])
+        filo = N.new('ShaderNodeMath'); filo.operation = 'MULTIPLY'
+        L.new(g1.outputs[0], filo.inputs[0]); L.new(g2.outputs[0], filo.inputs[1])
+        em = N.new('ShaderNodeEmission'); em.inputs['Color'].default_value = (*K['lin'](FILO_C), 1)
+        ms = N.new('ShaderNodeMixShader')
+        L.new(filo.outputs[0], ms.inputs[0]); L.new(sup, ms.inputs[1]); L.new(em.outputs[0], ms.inputs[2])
+        sup = ms.outputs[0]
+        mf = N.new('ShaderNodeMath'); mf.operation = 'MAXIMUM'
+        L.new(filo.outputs[0], mf.inputs[0]); L.new(tapa, mf.inputs[1]); tapa = mf.outputs[0]
+    mxf = N.new('ShaderNodeMath'); mxf.operation = 'MAXIMUM'
+    L.new(destello, mxf.inputs[0]); L.new(tapa, mxf.inputs[1]); L.new(mxf.outputs[0], mx.inputs[0])
     L.new(tr.outputs[0], mx.inputs[1]); L.new(sup, mx.inputs[2])
     L.new(mx.outputs[0], out.inputs['Surface'])
     if hasattr(m, 'surface_render_method'): m.surface_render_method = 'BLENDED'
@@ -704,23 +794,74 @@ def vidrio_translucido(K):
     return m
 
 def m_fondo(K):
-    m = K['mat_cel']('cab_fondo', CAB_FONDO)
+    m = K['mat_emisivo']('cab_fondo', NEGRO_CAB) if COSITAS else K['mat_cel']('cab_fondo', CAB_FONDO)
     m.use_backface_culling = True
     return m
 
-def cabina_adentro(raiz, K, cab, S):
+def mat_casco(K):
+    """El casco con su FILA DE ABAJO mas apagada (altura generada < 0,3): se lee como cupula, no como raya."""
+    return _mat_plano('cab_casco', lambda N, L: _rampa(N, L, _generada(N, L).outputs['Y'], [(0.0, CASCO_SOMBRA), (0.30, CASCO_C)], K))
+
+# LA MEDIDA DEL PILOTO (10/12): el A-4B es la referencia. En los demas se achica con la escala del modelo (`k`: unidades
+# por metro; la de los cazas, 0,61), con el ancho de la burbuja y con el LUGAR QUE HAY entre el lomo del fuselaje y el
+# techo del vidrio ahi (el del A-4B: 0,18) — lo que de menos. Asi nunca asoma.
+CAB_REF = dict(k=0.61, rx=0.27, alto=0.215)
+def lomo_en(S, z):
+    return _interp(S['fuselaje'], 3, z) + _interp(S['fuselaje'], 2, z)
+
+def escala_piloto(S, cab, zf):
+    (cx, cy, cz), (rx, ry, rz) = cab
+    u = (zf - cz) / rz
+    techo = cy + ry * math.sqrt(max(0.0, 1 - u * u))
+    alto = techo - lomo_en(S, zf)
+    return min(S.get('k', CAB_REF['k']) / CAB_REF['k'], rx / CAB_REF['rx'], alto / CAB_REF['alto'])
+
+def marcar_vidrios(raiz, cabinas):
+    """Deja en la raiz las burbujas ((centro), (radios)) en el espacio del modelo: hornear.py dibuja con eso las rayas."""
+    import json
+    raiz['vidrios'] = json.dumps([[list(c), list(r)] for c, r in cabinas])
+
+def cabina_adentro(raiz, K, cab, S, pilotos=(0.12,)):
+    """El fondo, el piso y un piloto por cada valor de `pilotos` (donde va, en fraccion del semilargo de la burbuja desde
+    su centro: + hacia atras). El T-34C lleva DOS en una sola burbuja larga."""
     (cx, cy, cz), (rx, ry, rz) = cab
     # EL FONDO: la misma burbuja apenas mas chica, con las normales para adentro y sin la cara de este lado — solo se dibuja
-    # la pared de ENFRENTE, opaca y negra. Asi el vidrio translucido nunca deja ver el cielo de atras (el sprite queda
-    # entero, sin pixeles a medias en el borde) y el casco se recorta contra lo oscuro
+    # la pared de ENFRENTE, opaca. Asi el vidrio translucido nunca deja ver el cielo de atras (el sprite queda entero, sin
+    # pixeles a medias en el borde) y el casco se recorta contra el fondo
     fo = elipsoide('cab_fondo', (cx, cy, cz), (rx * 0.96, ry * 0.96, rz * 0.96), raiz, m_fondo(K), seg=20, anillos=12)
     fo.data.flip_normals()
-    zf = cz + rz * 0.12                                     # el piloto, un poco atras del centro de la burbuja
-    yt = _interp(S['fuselaje'], 3, zf) + _interp(S['fuselaje'], 2, zf)   # el lomo del fuselaje ahi
-    # el piso de la cabina, gris oscuro (lo que se ve por el vidrio en vez de la chapa)
-    elipsoide('cab_piso', (cx, yt + 0.004, cz), (rx * 0.82, 0.02, rz * 0.80), raiz, K['mat_cel']('cab_piso', PISO_CAB), seg=16, anillos=6)
-    # el casco
-    elipsoide('cab_casco', (cx, yt + 0.075, zf - 0.01), (0.08, 0.075, 0.09), raiz, K['mat_cel']('cab_casco', CASCO), seg=14, anillos=10)
+    yt = lomo_en(S, cz + rz * pilotos[0])                    # el lomo del fuselaje donde va el (primer) piloto
+    if not COSITAS:
+        elipsoide('cab_piso', (cx, yt + 0.004, cz), (rx * 0.82, 0.02, rz * 0.80), raiz, K['mat_cel']('cab_piso', PISO_CAB), seg=16, anillos=6)
+        for f in pilotos:
+            zf = cz + rz * f
+            yt = lomo_en(S, zf); s = escala_piloto(S, cab, zf)
+            if s < 0.35: continue
+            elipsoide('cab_casco', (cx, yt + 0.075 * s, zf - 0.01 * s), (0.08 * s, 0.075 * s, 0.09 * s), raiz,
+                      K['mat_cel']('cab_casco', CASCO), seg=14, anillos=10)
+        return
+    meca = K['mat_emisivo']('cab_mecanica', NEGRO_CAB)
+    s0 = escala_piloto(S, cab, cz + rz * pilotos[0])
+    # LA MECANICA: las consolas y el piso (un colchon bajo y ancho) y EL TABLERO bajo el parabrisas, adelante
+    elipsoide('cab_piso', (cx, yt + 0.01, cz), (rx * 0.85, 0.035, rz * 0.82), raiz, meca, seg=16, anillos=6)
+    # (sin pasar el vidrio: adelante la burbuja baja, y su tope queda bajo el techo de la burbuja en la punta del tablero)
+    yd = lomo_en(S, cz - rz * 0.62)
+    techo = cy + 0.85 * ry * math.sqrt(1 - 0.78 ** 2)
+    hd = 0.05 * s0; yd = min(yd + 0.03 * s0, techo - hd)
+    elipsoide('cab_tablero', (cx, yd, cz - rz * 0.62), (rx * 0.62, hd, rz * 0.15), raiz, meca, seg=16, anillos=8)
+    for f in pilotos:
+        zf = cz + rz * f                                     # el piloto, un poco atras del centro de la burbuja
+        yt = lomo_en(S, zf)
+        s = escala_piloto(S, cab, zf)
+        if s < 0.35: continue                                # (no hay lugar: sin piloto antes que uno que asome)
+        # LOS HOMBROS, el mono verde oscuro: la cabeza se apoya en algo
+        elipsoide('cab_hombros', (cx, yt + 0.02 * s, zf + 0.01 * s), (0.12 * s, 0.05 * s, 0.075 * s), raiz,
+                  K['mat_emisivo']('cab_hombros', VERDE_PILOTO), seg=14, anillos=8)
+        # EL CASCO: redondo y ALTO (mas alto que largo de costado), arriba de los hombros (mas apagado que el filo del vidrio)
+        elipsoide('cab_casco', (cx, yt + 0.082 * s, zf), (0.064 * s, 0.068 * s, 0.060 * s), raiz, mat_casco(K), seg=16, anillos=12)
+        # LA VISERA: la muesca oscura al frente del casco, a la altura de los ojos
+        elipsoide('cab_visera', (cx, yt + 0.086 * s, zf - 0.040 * s), (0.054 * s, 0.026 * s, 0.032 * s), raiz,
+                  K['mat_emisivo']('cab_visera', NEGRO_CAB), seg=12, anillos=8)
 
 # ============================ EL ARMADOR ============================
 def jet(T, K, S):
@@ -792,6 +933,7 @@ def jet(T, K, S):
             _subdiv(loft('marco', [(zm - 0.025, rx * k * 1.04, ry * k * 1.04, cy), (zm + 0.025, rx * k * 1.04, ry * k * 1.04, cy)],
                          raiz, oscuro, n=16, expo=2.0, cerrar=(False, False), x0=cx), 0)
         if piloto: cabina_adentro(raiz, K, cab, S)
+    if piloto and COSITAS: marcar_vidrios(raiz, [c for c in (S['cabina'], S.get('cabina2')) if c])
     # LAS TOMAS DE AIRE: "orejas" que nacen a la altura de la cabina y se funden atras. Las del
     # Dagger y el Mirage llevan el CONO de choque asomando por la boca.
     Tm = S['tomas']
@@ -865,7 +1007,7 @@ A4 = dict(
                         (1.05, 1.35, 0.30, 0.62), (1.30, 1.75, 1.32, 1.55), (2.05, 2.30, 0.95, 1.20)),
                  hollin=(0.6, 2.9)),
     escarapelas='ambas', escarapela_lado=(1.70, 0.10, 0.16),
-    piloto=True,     # LA CABINA DE PRUEBA (CABINA_PILOTO, mas abajo): por ahora solo el A-4B y sus pinturas
+    piloto=True,     # LA CABINA POR DENTRO (CABINA_PILOTO, mas arriba): el A-4B y, desde el 10/12, todos los de burbuja
     # LA TROMPA EN EL PODER RASANTE (9/12, el autor: "siento que el avion todo el tiempo esta con la trompa hacia arriba
     # cuando deberia estar paralelo al agua"). La hoja 3 (y la 7 y la 9) levantan la nariz del modelo RAS_PITCH grados
     # (hornear.py) para compensar la camara por debajo; con los 20 de siempre el eje del A-4B quedaba a +19,6° en el
@@ -1003,10 +1145,11 @@ FICHAS['a4c'] = _con_pintura(A4, arriba=[VERDE_A4C, HUESO_A4C], corte=0.46, panz
 FICHAS['a4c']['carga'] = dict(A4['carga'], tanque=CELESTE_A4C, ter=True)   # + las 3 bombas de la panza (6/12)
 # (9/12, el autor: "aplica las mejoras visuales de RASANTE al resto de los aviones") EL Q Y EL C llevan lo del A-4B —el
 # detalle de la chapa (la misma celula: los mismos numeros), la bomba de la maqueta y la trompa a nivel en el poder—, pero
-# NO la cabina de prueba ni las escarapelas de abajo y del fuselaje: de esas no hay foto de 1982 (PREGUNTAS_HISTORICAS).
+# NO las escarapelas de abajo y del fuselaje: de esas no hay foto de 1982 (PREGUNTAS_HISTORICAS). La cabina por dentro
+# (el vidrio y el piloto) si, desde el 10/12, como todos los de burbuja.
 # La de arriba del ala, la que ya tenian (en la ilustracion del selector), en el medio del panel y en todas las vistas
 for _k in ('a4q', 'a4c'):
-    FICHAS[_k] = dict(FICHAS[_k], escarapelas=True, escarapela_lado=None, piloto=False)
+    FICHAS[_k] = dict(FICHAS[_k], escarapelas=True, escarapela_lado=None)
 # …Y LOS OTROS CAZAS DE LA CAMPAÑA: el detalle de la chapa sacado de su propia ficha (detalle_de), la bomba de la maqueta,
 # la escarapela de arriba del ala que ya tenian, ahora en el medio del panel y en todas las vistas, y su `ras_pitch`
 # (la trompa a nivel en el poder, medida cuadro por cuadro como la del A-4B: ver RAS_PITCH_MEDIDO)
@@ -1015,7 +1158,7 @@ for _k in ('a4q', 'a4c'):
 RAS_PITCH_MEDIDO = {'dagger': 9, 'mirage': 9, 'supere': 9, 'pampa': 9.5}
 for _k in ('dagger', 'mirage', 'supere', 'pampa'):
     FICHAS[_k] = dict(FICHAS[_k], detalle=True, escarapelas=True, carga=dict(FICHAS[_k]['carga'], bomba_gp=True),
-                      ras_pitch=RAS_PITCH_MEDIDO[_k])
+                      ras_pitch=RAS_PITCH_MEDIDO[_k], piloto=True)   # (+ la cabina por dentro, 10/12: el Pampa, dos)
 
 # LAS VARIANTES DEL ESCUADRON (autor, 8/10: "no veo variedad de aviones del escuadron, todos tienen el
 # mismo avion — deberian tener variantes"). Cada celula trae CUATRO, una por numeral (la formacion es

@@ -182,8 +182,15 @@ def avion(T, K, F):
     cono = K['mat_cel']('cono_helice', F.get('cono', '#9aa3a8'))
 
     _subdiv(loft('fuselaje', S['fuselaje'], raiz, piel, n=24, expo=F.get('expo', 2.2), cerrar=(True, True)), 2)
-    for c, r in S['cabinas']:                       # burbujas (los de entrenamiento y ataque)
-        elipsoide('cabina', c, r, raiz, vidrio)
+    # LAS BURBUJAS (los de entrenamiento y ataque). Con `piloto` (10/12, como el A-4B: modelos.cabina_adentro) el vidrio
+    # es translucido y adentro van el fondo, el piso y el piloto; `pilotos` = donde va cada uno en cada burbuja (fraccion
+    # del semilargo desde el centro), si no uno un poco atras del centro
+    piloto = M.CABINA_PILOTO and F.get('piloto')
+    vidrio_cab = M.vidrio_translucido(K) if piloto else vidrio
+    for i, (c, r) in enumerate(S['cabinas']):
+        elipsoide('cabina', c, r, raiz, vidrio_cab)
+        if piloto: M.cabina_adentro(raiz, K, (c, r), S, pilotos=(F.get('pilotos') or {}).get(i, (0.12,)))
+    if piloto and M.COSITAS: M.marcar_vidrios(raiz, S['cabinas'])
     if S.get('ala'): superficie('ala', S['ala'], raiz, alas, eje='x', espejo=True)
     if S.get('estab'): superficie('estab', S['estab'], raiz, alas, eje='x', espejo=True)
     if S.get('deriva'): superficie('deriva', S['deriva'], raiz, deriva, eje='y')
@@ -806,6 +813,15 @@ RAS_PITCH_MEDIDO = {'pucara': 11.5, 'mb339': 10.5, 'learjet': 12.5, 'citation': 
                     'aerostar': 11.5, 'commander': 12}
 for _k, _p in RAS_PITCH_MEDIDO.items():
     FICHAS[_k] = dict(FICHAS[_k], detalle=True, ras_pitch=_p)
+
+# LA CABINA POR DENTRO (10/12, el autor: "transparencia a los vidrios de todos los aviones o la mayoria… un pseudopiloto"):
+# los que tienen BURBUJA de verdad y se vuelan — el Pucara y el MB-339 (tandem: dos burbujas, un piloto en cada una) y el
+# T-34C (tandem bajo UN vidrio largo: los dos en la misma). Los ejecutivos, el Guarani, el Neptune, el Skyvan y los
+# helicopteros no: su parabrisas es pintura sobre la chapa (`parabrisas`, `ventanillas`), no hay vidrio por donde mirar.
+# El Canberra (burbuja, pero solo la ilustracion de PROXIMAMENTE) queda como estaba
+for _k in ('pucara', 'mb339', 't34c'):
+    FICHAS[_k] = dict(FICHAS[_k], piloto=True)
+FICHAS['t34c']['pilotos'] = {0: (-0.36, 0.34)}
 
 def construir(clave, T, K):
     return avion(T, K, FICHAS[clave])
