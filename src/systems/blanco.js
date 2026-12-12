@@ -327,7 +327,8 @@ let enJuego = 0, cobrado = false;
 function sumar(pts) {
   if (!pts) return;
   if (!blanco.ciclo || cobrado) { run.score += pts; return; }
-  if (run.boost) pts *= TURBO_K;   // (9/12: lo hecho con turbo vale mas — el resto lo cobra game.js `stepTurboPts`)
+  // (12/12) lo EN JUEGO se multiplica al ganarlo (turbo / concentracion: core/run.js puntosK) y se cobra derecho al pasar
+  pts = Math.round(pts * (run.puntosK ?? 1));   // (9/12: lo hecho con turbo vale mas — el resto lo cobra game.js `stepTurboPts`)
   enJuego += pts;
 }
 /** CICLO: LO PASASTE CON VIDA — cobra lo que estaba en juego mas PTS_PASADA. Una vez por pasada: el cruce o el momento perdido. */
@@ -336,7 +337,8 @@ function pasadaLimpia() {
   cobrado = true;
   const total = BL.PTS_PASADA + enJuego;
   enJuego = 0;
-  run.score += total; run.ptsSinTurbo = (run.ptsSinTurbo || 0) + total; cuentaCiclo.pasada++; cuentaCiclo.cobrado += total;
+  { const k = run.puntosK; run.puntosK = 1; run.score += total; run.puntosK = k; }   // (ya multiplicado al ganarlo)
+  run.ptsSinTurbo = (run.ptsSinTurbo || 0) + total; cuentaCiclo.pasada++; cuentaCiclo.cobrado += total;
   const s = proj(plane.x, plane.y, PZ + 20);
   popup(Math.max(40, Math.min(W - 40, s.x)), s.y - 30, T('bl_pasada') + ' +' + total, P.accent);
 }

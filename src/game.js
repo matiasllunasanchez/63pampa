@@ -797,7 +797,9 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       if (turboPrev === null || run.score < turboPrev - 1) turboPrev = run.score;
       const ev = run.score - turboPrev - (run.ptsPasivo || 0) - (run.ptsSinTurbo || 0);
       run.ptsPasivo = 0; run.ptsSinTurbo = 0;
-      if (run.boost && ev > 0.5) run.score += ev * (TURBO_K - 1);
+      // (12/12, el autor: "el turbo podria ser un multiplicador general a los puntos"): ya no suma aca — TODO lo que se
+      // gana con turbo se multiplica al sumarse (core/run.js puntosK, que arma game.js con TURBO_K)
+      void ev;
       turboPrev = run.score;
     }
     function stepBanco(dt) {
@@ -12832,8 +12834,8 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       run.tempoRel = tempo.active() ? 1 / tempo.scale() : 1;
       // (28/11): y de COSTADO va MAS RAPIDO que sin momentum —TEMPO_MANO por nivel, en segundos de verdad— y mas en el 2
       run.tempoNivel = tempo.nivelFase();
-      // (12/12, PUNTOS_K) los puntos que se ganan en CONCENTRACION valen menos (core/run.js)
-      run.puntosK = S.state !== 'play' ? 1 : tempo.active() ? PUNTOS_K.CONC[tempo.nivelVisual() === 2 ? 1 : 0] : 1;   // (el turbo va aparte: TURBO_K, stepTurboPts)
+      // (12/12) los puntos que se ganan: el turbo los multiplica TODOS (TURBO_K), la concentracion los achica (PUNTOS_K)
+      run.puntosK = S.state !== 'play' ? 1 : (run.boost ? TURBO_K : 1) * (tempo.active() ? PUNTOS_K.CONC[tempo.nivelVisual() === 2 ? 1 : 0] : 1);   // (12/12: el turbo, multiplicador GENERAL — tambien lo pasivo)
       run.enTutorial = !!(libro && libro.tut);   // (3/12: la palabra MISIL sobre el de frente, solo en el tutorial — render/aim9.js)
       run.tempoVisual = tempo.nivelVisual();   // (2/12) la estela y la sobrecarga de CONCENTRACION MAXIMA
       run.tempoMano = tempo.active() ? TEMPO_MANO[run.tempoNivel] / tempo.scale() : 1;
