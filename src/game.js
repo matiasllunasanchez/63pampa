@@ -31,7 +31,7 @@ import { descPlano } from './data/desc_iconos.js';
 import { tx as txDato } from './core/i18n.js';   // (el ingles de las cartas al elegirlas: data/en/cartas.js)
 import { perfilDe, puedeManiobra, capacidadesDe, frenaAlRas } from './data/perfiles.js';
 import * as frio from './systems/frio.js';
-import { ALTO, VERT_MODOS, SALITRE, FALLA_ALERTA, PENA_MUERTE, TEMPO_MANO, motorSon, REGULADOR, TURBO_K, GAS_ZONAS } from './data/tuning.js';
+import { ALTO, VERT_MODOS, SALITRE, FALLA_ALERTA, PENA_MUERTE, TEMPO_MANO, motorSon, REGULADOR, TURBO_K, GAS_ZONAS, PUNTOS_K } from './data/tuning.js';
 import { BUSQ } from './data/busqueda.js';
 import { DMG_MODES } from './core/damage.js';
 import { L, T, getLang, setLang, applyChrome, txEscenas, setCtrlReg } from './core/i18n.js';
@@ -12832,6 +12832,8 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       run.tempoRel = tempo.active() ? 1 / tempo.scale() : 1;
       // (28/11): y de COSTADO va MAS RAPIDO que sin momentum —TEMPO_MANO por nivel, en segundos de verdad— y mas en el 2
       run.tempoNivel = tempo.nivelFase();
+      // (12/12, PUNTOS_K) los puntos que se ganan: turbo los multiplica, la concentracion los achica (core/run.js)
+      run.puntosK = S.state !== 'play' ? 1 : (run.boost ? PUNTOS_K.TURBO : 1) * (tempo.active() ? PUNTOS_K.CONC[tempo.nivelVisual() === 2 ? 1 : 0] : 1);
       run.enTutorial = !!(libro && libro.tut);   // (3/12: la palabra MISIL sobre el de frente, solo en el tutorial — render/aim9.js)
       run.tempoVisual = tempo.nivelVisual();   // (2/12) la estela y la sobrecarga de CONCENTRACION MAXIMA
       run.tempoMano = tempo.active() ? TEMPO_MANO[run.tempoNivel] / tempo.scale() : 1;

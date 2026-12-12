@@ -83,6 +83,7 @@ export const run = {
 
   // --- puntaje y rachas ---
   score: 0,
+  puntosK: 1,   // (12/12) el multiplicador de los puntos que se ganan: turbo arriba, concentracion abajo
   mult: 1,         // multiplicador por altitud
   multShow: 1,     // el que se muestra en el HUD (incluye el bonus de racha rasante)
   streak: 0,       // segundos acumulados volando a ras
@@ -238,8 +239,22 @@ export const run = {
 
 /** Deja la corrida como al empezar. Los valores son los del arranque salvo `spd`, que arranca
  *  casi en cero porque el avion esta detenido en la pista (el despegue lo acelera). */
+// LOS PUNTOS GANADOS SE MULTIPLICAN (12/12, el autor: "hacer todo durante turbo da mas puntos… el turbo en si mismo seria
+// un multiplicador, la concentracion lo contrario, hacer las cosas en concentracion no generan plus y quiza restan"): todo
+// lo que SUMA a `run.score` (hay decenas de `run.score += n` en el juego) pasa por aca y se multiplica por `run.puntosK`
+// (game.js lo arma cada cuadro con PUNTOS_K de data/tuning.js). Lo que resta, y lo que se escribe entero (cargar, pasar
+// de nivel), va derecho: solo se multiplica una SUBA mientras se juega con el factor puesto
+{
+  let sc = run.score || 0;
+  Object.defineProperty(run, 'score', {
+    enumerable: true, configurable: true,
+    get: () => sc,
+    set: v => { const d = v - sc, k = run.puntosK ?? 1; sc = d > 0 && k !== 1 && Number.isFinite(d) ? sc + d * k : v; },
+  });
+}
 export function resetRun() {
   Object.assign(run, {
+    puntosK: 1,   // (12/12: el multiplicador de turbo / concentracion va antes que `score`, que lo lee)
     t: 0, dist: 0, spd: 6, fuelDist: 0, sosten: 1,   // (sosten: la flechita de LT de SUAVE, 23/11 — arranca llena)
     integ: 100, escudo: 1, escudoT: 0, hurtT: 0,
     fuel: 100, abCarga: 1, abVacio: false, tanque: null, naftaCap: 0, fuelSync: 100, naftaKm: false, naftaCap0: 0, gastoK: 1, chapitas: 0, chapitasMax: 0, chapitasOnda: 0, secundaria: 'bomba', secFija: false, heat: 0, overheat: false, detection: 0, radarVisto: false, radarWave: 0, radarSeen: false, estrellas: 0, dartsEsq: 0, climaxHecho: 0, boost: false, throttle: cfg.vert === 'reg' ? REGULADOR.ARRANCA : 0, regCalor: 0, regCorte: false,   // (REGULADOR, 7/12: la palanca arriba; el despegue la pisa)

@@ -429,6 +429,9 @@ export const GUN_RESET = 0.3;
 // rafagas de a una bala, obligandote a mantener y soltar"): soltar el gatillo despues de MAX tiros o menos es un tiro
 // suelto; cada uno tiene BASE de chance de trabar el cañon (CAÑON TRABADO, hasta que enfria a GUN_RESET), y cada suelto
 // seguido suma PASO, hasta TOPE. Una rafaga de mas de MAX tiros, o OLVIDA s sin tirar, vuelve la cuenta a cero
+// LOS PUNTOS SEGUN COMO VOLAS (12/12, core/run.js `puntosK`): con turbo, todo lo que ganas por TURBO; en CONCENTRACION
+// (el tiempo lento) por CONC[nivel-1] — la 1 y la MAXIMA —, menos que uno ("no generan plus y quiza restan")
+export const PUNTOS_K = { TURBO: 2, CONC: [0.75, 0.5] };
 export const TIRO_SUELTO = { MAX: 2, BASE: 0.12, PASO: 0.1, TOPE: 0.6, OLVIDA: 2 };
 
 // LAS TRES METRALLAS DEL PASILLO (9/10, autor). La COMUN es la de siempre; PLATA y ORO son cartas del
