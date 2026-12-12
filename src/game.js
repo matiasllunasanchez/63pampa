@@ -8058,14 +8058,17 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
      *  objeto (sin `caido`) sigue como siempre. */
     function relevoSuelto(caido) {
       const rr = squad.relevo();
-      if (!rr || !caido || !suelto()) return;
-      if (caido.tEyecta < Infinity) rr.verHasta = caido.tEyecta + RELEVO_VER_EYEC;
-      else { rr.sigue = true; rr.t = rr.t0 = RELEVO_WRECK * 0.5; }
+      if (!rr || !suelto()) return;
+      if (!caido && gameMode !== 'cycle') return;   // (en el CICLO el choque sin `caido` tambien rebobina, 11/12)
+      if (caido && caido.tEyecta < Infinity) rr.verHasta = caido.tEyecta + RELEVO_VER_EYEC;
+      else if (caido) { rr.sigue = true; rr.t = rr.t0 = RELEVO_WRECK * 0.5; }
       // EN EL CICLO LA CAMARA VUELVE (9/12, el autor: "si uno muere la camara vuelve atras con el siguiente, no persistiendo
       // ningun elemento de ese accidente en la misma posicion ya que la camara viaja HACIA ATRAS"): el REBOBINADO de
       // rebobinarSiCerca, siempre — el choque, sus restos y lo que habia se quedan en el mundo y se alejan adelante
-      // (cerca del buque no: ahi el que entra va al blanco siguiente — rebobinarSiCerca)
-      if (gameMode === 'cycle' && !(blanco.on && blanco.z - PZ > -50 && blanco.z - PZ < BL_BLANCO.FILA_M)) {
+      // (cerca del buque TAMBIEN, 11/12, el autor: "si muero cerca del avion, la camara debe irse para atras y luego cambiar
+      // de avion al siguiente que viene detras" — antes ahi el que entraba aparecia al lado; igual va al blanco siguiente,
+      // rebobinarSiCerca)
+      if (gameMode === 'cycle') {
         rr.sigue = false; rr.t = rr.t0 = 0;
         rr.reb = RELEVO_REB_M; run.dist += rr.reb; rr.off = rr.reb; if (blanco.on) blancoSys.alOdometro();
         rr.rebA = Math.max(rr.t, rr.verHasta || 0) + 0.35;
@@ -9162,6 +9165,10 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
             // (y la camara se queda con el hasta que revienta, como con la eyeccion: `verHasta` corre con el)
             if (rr0) { rr0.wx = arrastre.x; rr0.wy = Math.max(arrastre.y, 1); rr0.verHasta = rr0.t + 0.6; }
           }
+            // (CICLO, 11/12: el rebobinado espera a que el arrastre termine — si no, se pisaba con el y no se veia volver la camara)
+            if (rr0 && rr0.rebA !== undefined && rr0.reb && rr0.off === rr0.reb) {
+              rr0.rebB = Math.min(rr0.verHasta + 0.35 + 1.1, RELEVO_DUR - 0.3); rr0.rebA = Math.min(rr0.verHasta + 0.35, rr0.rebB - 0.6);
+            }
           // …PERO NUNCA HASTA EL BUQUE (13/11): si el relevo lo dejara atras de la camara sin cruzarlo, no habria
           // veredicto y el pasillo seguiria para siempre sin barco. El escuadron se frena RELEVO_ANTES_BUQUE antes.
           if (blanco.on && !blancoSys.escapando() && objectiveDist > 0 && run.dist < objectiveDist)
@@ -9649,7 +9656,9 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       const fs = flightSystem(dt, { viewMouse, launchMissile: tryLaunchMissile, objectiveDist,
         needsMomentum: lr === 'escolta' || lr === 'sigue' ? false : needsMomentum, climax: runClimax(),
         // (el Super Etendard ya no entra solo: lo lanza el jugador en la zona — pasoZonaLanza)
-        climaxDist: lr === 'super' ? Infinity : objectiveDist });
+        climaxDist: lr === 'super' ? Infinity : objectiveDist,
+        // (11/12) el buque de la suelta adelante y cerca: el RASANTE no se arma (BL_BLANCO.VEDA_RAS_M)
+        vedaRas: runClimax() === 'suelta' && blanco.on && blanco.z - PZ > -20 && blanco.z - PZ < BL_BLANCO.VEDA_RAS_M });
       squad.gastoLider(fuelAntes - run.fuel);
       if (exoPil) pasoExoPil(dt);
       if (exoSalida) pasoExoSalida(dt);
@@ -9850,7 +9859,7 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
             // (CICLO, 3/12, el autor: "tire la bomba, no estallo, pase por encima del barco y al horizonte aparece otro
             // prendido fuego: no son instancias separadas, y deberian"): en el CICLO errar no se repite — el que entra va
             // al blanco SIGUIENTE, no al mismo buque como lo dejo el anterior
-            if (gameMode === 'cycle' && suelto()) { reencareTrasChoque = false; cicloSigueTrasRelevo = true; }
+            if (gameMode === 'cycle' && suelto()) { reencareTrasChoque = false; cicloSigueTrasRelevo = true; relevoSuelto(null); }
           } else die(b.roce);
           return;
         }
@@ -11716,6 +11725,8 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       };
       window.__chacall = () => { chUltimo = null; pedirChancha(); return JSON.stringify({ r: chUltimo, y: +plane.y.toFixed(1), techo: fases.techoRadar(RADAR_ALT), alc: rutaSys.hay() && rutaSys.enAlcance(), ...JSON.parse(window.__chadbg()) }); };
       // LA SUELTA (systems/blanco.js): el HUD calculado + el veredicto y el daño del buque.
+      // el gas (la palanca) y el estado: para ver con que potencia entra el relevo
+      window.__gas = () => JSON.stringify({ st: S.state, gas: +(run.throttle || 0).toFixed(3), spd: Math.round(run.spd || 0), vert: cfg.vert });
       window.__suelta = () => JSON.stringify(Object.assign({ st: S.state, msl: run.msl, spd: Math.round(run.spd) }, blancoSys.hud() || {}, { res: blancoSys.estado().res, dano: blancoSys.estado().dano, extra: blancoSys.estado().extra, envion: blancoSys.envion(), hundido: blancoSys.estado().hundido, z: Math.round(blancoSys.estado().z), d: blancoSys.estado().z - PZ, pred: blancoSys.estado().pred, alt: plane.y, x: plane.x, vx: plane.vx, esc: blancoSys.escapando(), est: run.estrellas }));
       // CICLO DE MUERTE de verdad (3/12, tools/sondas): la corrida suelta en vuelo, la bomba a mano, y los suelos que sortea
       window.__ciclo = (av, modo) => { libro = null; S.test = false; gameMode = modo || 'cycle'; if (av) selPlane = Math.max(0, PLANES.findIndex(p => p.key === av)); randomMission(); cfg.start = 'air'; arrancarSuelto(); return objectiveShip + ' ' + PLANES[selPlane].key + ' ' + cfg.carga; };

@@ -195,6 +195,7 @@ export function startRelevo(cause, spent, perdido) {
   // LA FILA: cae el primero y vuela el que seguia. Con la mecanica apagada la fila esta en orden y
   // esto da el mismo `next` que `pilotIdx` daba antes; si una sonda la desincronizo, se rehace.
   if (!filaOk(run)) run.orden = filaDeVidas(run.squad, run.lives);
+  const gasAntes = run.throttle || 0;   // (REGULADOR: el que entra trae algo menos que esto, ver abajo)
   const fallen = run.orden.shift();
   run.lives--;
   const next = run.orden.length ? run.orden[0] : pilotIdx(run.squad, run.lives);
@@ -253,7 +254,9 @@ export function startRelevo(cause, spent, perdido) {
   run.afterT = 0; run.afterTier = 0; run.afterGrace = 0;
   // (REGULADOR, 7/12): el relevo entra con la palanca arriba — en 0 se caeria apenas toma el mando
   // (9/12, el autor: "cada vez que cambio de avion en ciclo de muerte, la potencia NO PUEDE venir en 0, que venga en 40 o 50%")
-  run.boost = false; run.throttle = cfg.vert === 'reg' ? REGULADOR.RELEVO : 0; run.regCalor = 0; run.regCorte = false; run.regFrenoG = null;
+  // (11/12, el autor: "debe venir en un gas menor al que estabas quiza pero siempre estable no menor al 40%"): RELEVO_K del que
+  // tenia el que cayo, nunca menos de RELEVO ni en la zona que recalienta
+  run.boost = false; run.throttle = cfg.vert === 'reg' ? Math.max(REGULADOR.RELEVO, Math.min(gasAntes * REGULADOR.RELEVO_K, REGULADOR.CALIENTA_DESDE - 0.05)) : 0; run.regCalor = 0; run.regCorte = false; run.regFrenoG = null;
   // (6/12, "murio asi y aparecio asi"): el relevo no hereda la barra vacia ni la sobrecarga del que cayo
   run.sosten = 1; run.gasTopeT = 0; run.gasSube = false; run.vertHold = 0; run.vertDir = 0;
   run.heat = 0; run.overheat = false;                   // canon propio, frio

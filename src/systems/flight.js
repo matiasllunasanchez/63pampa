@@ -785,7 +785,10 @@ export function flightSystem(dt, deps) {
   // tenia prohibido para si mismo, en otro lugar.
   // SIN PODERES (`cfg.poderes === false`, hoy el tutorial) la racha no se carga nunca: sin carga no
   // hay estado RASANTE, sin estado no hay flow. Se corta en el origen y todo lo de abajo cae solo.
-  const bandaAMano = cfg.poderes !== false && enPerfecto && !rasante.active() && !run.exoPil;   // (5/12: el Exocet no carga RASANTE)
+  // (11/12: encarando el buque no — BL_BLANCO.VEDA_RAS_M; `deps.vedaRas` lo mide game.js)
+  const veda = !!deps.vedaRas;
+  if (veda && rasante.active()) rasante.toggle();
+  const bandaAMano = cfg.poderes !== false && enPerfecto && !rasante.active() && !run.exoPil && !veda;   // (5/12: el Exocet no carga RASANTE)
   if (bandaAMano) { run.streak = Math.min(AGU.CARGA, run.streak + dt); run.graceT = 0.45; }
   else if (run.graceT > 0 && enPerfecto) run.graceT -= dt;
   else { run.streak = 0; run.rasLevel = 0; }
@@ -837,7 +840,7 @@ export function flightSystem(dt, deps) {
   // te concentras lo suficiente y te agarra. Por eso esto no mira ninguna tecla — mira la bandeja
   // que el estado dejo servida al cerrarse, y la bandeja se llena igual si te caiste, si te fuiste
   // o si llegaste al tope. Perder la precision deja de ser solo castigo: es tambien la puerta.
-  const flowSeg = agu.tomarFlow();
+  const flowSeg = veda ? (agu.tomarFlow(), 0) : agu.tomarFlow();   // (en la veda el estado se corta sin servir el poder)
   // (sin PODERES —la etapa 1 del tutorial— el flow no se dispara: "active RASANTE y no se entendio que era", 18/11)
   // (25/11: la ULTI dura RAS_ASIST.DUR fijos — "que dure menos"; antes, SEG_ACIERTO s por acierto)
   // (27/11: dura los SEGUNDOS JUNTADOS —un acierto, un segundo, las letras de RASANTE— y no RAS_ASIST.DUR fijos)

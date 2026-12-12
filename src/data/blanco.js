@@ -84,6 +84,10 @@ export const BL = {
    *  flecha. 2200 deja el encare entero: el buque ya asomado (APARECE_Z), los corchetes rojos, la
    *  flecha, y recien despues la ventana. */
   FILA_M: 2200,
+  /** EL RASANTE NO SE ARMA ENCARANDO EL BUQUE (11/12, el autor: "si voy rasante cargando el poder cerca del barco a bombardear
+   *  termino chocando sin poder esquivarlo… no se puede activar a una distancia cerca del barco"): con el buque adelante a menos
+   *  de esto no carga PERFECTO, el estado RASANTE se corta sin servir el poder, y el poder puesto se apaga (systems/flight.js) */
+  VEDA_RAS_M: 1200,
   /** EL REBOBINADO (pedido del autor, 27/9): al errar, "la camara va hacia atras" hasta el de la fila
    *  —que viene a FILA_M, no pegado—. Arranca con el buque a REBOBINA_Z (delante, donde lo dejaste)
    *  y el pasillo corre de reversa hasta los FILA_M. Es solo camara: la cuenta ya la hizo `enFila`. */
