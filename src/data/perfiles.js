@@ -55,6 +55,10 @@ export const ESQUIVE = {
   // giro libre [Q]/[E] (core/horizon.js) suma hasta esto rolando a la velocidad del tonel, en proporcion a lo rapido que
   // gira (un avion que rola lento suma menos) y por su clase. No se apila con la pirueta: cuenta la mayor de las dos.
   ROLIDO: 0.3,
+  // LA VELOCIDAD MANDA (12/12, core/esquive.js): base = (la del avion + K) × la velocidad sobre la de siempre (tope MAX), y
+  // la pirueta la multiplica por 1 + PIRUETA × su bono. Un A-4 (0,08): zona 1 ~0,17, zona 4 ~0,36, con turbo ~0,53; en
+  // pleno mortal (bono 0,5) se duplica, hasta TOPE. Despacio te pegan mas; rapido, el peligro es chocar
+  VEL: { K: 0.25, MAX: 1.7, PIRUETA: 2 },
   // cuanto del bono de la pirueta le toca a cada clase de avion (uno duro la hace mas lenta y abierta)
   CLASE: { agil: 1, rigido: 0.85, pesado: 0.6 },
   // LO QUE SE ESQUIVA: lo que te tiran. Chocar, la bomba propia, la onda y los palos del buque, no.

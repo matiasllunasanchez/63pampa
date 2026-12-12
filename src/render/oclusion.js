@@ -106,6 +106,9 @@ function columna(sx, hasta) {
   return c;
 }
 
+/** ¿Hay terreno (paredes, islas, colinas) que pueda tapar? Sin las olas: la pregunta de las crestas (render/world.js). */
+export function hayTerrenoFijo() { return !!pared() || geo.islas.length > 0 || hayColinas(); }
+
 /** ¿Hay algo que pueda tapar en este cuadro? La pregunta barata antes de todo. */
 export function hayTerreno() {
   return !!pared() || geo.islas.length > 0 || hayColinas() || obstacles.some(o => o.type === 'ola' && o.z > 3);   // (la gigante es una 'ola')
@@ -135,6 +138,20 @@ export function techoCol(sx, camZ) {
   }
   const tg = techoGigante(sx, camZ);
   if (tg !== null && tg < t) t = tg;
+  return t === Infinity ? null : t;
+}
+
+/** SOLO EL TERRENO (12/12): el filo de lo que tapa por delante de `camZ` en la columna `sx` —paredes, islas, colinas—
+ *  sin las olas ni la gigante. Lo usan las crestas (render/world.js): entre olas manda el orden de dibujo, pero una ola
+ *  mas lejos que un acantilado no puede asomar encima de el (el autor: "se vieron por detras de un acantilado que estaba
+ *  lejos"). null si no hay nada. */
+export function techoTerreno(sx, camZ) {
+  if (run.t !== cuadroT || run.dist !== cuadroD || cam.x !== cuadroCX || cam.y !== cuadroCY) armarCuadro();
+  if (!(hayPared || hayIsla || hayCol)) return null;
+  let lo = 0, hi = Z.length;
+  while (lo < hi) { const m = (lo + hi) >> 1; if (Z[m] < camZ - 1) lo = m + 1; else hi = m; }
+  if (lo <= 0) return null;
+  const t = columna(sx, lo).min[lo - 1];
   return t === Infinity ? null : t;
 }
 

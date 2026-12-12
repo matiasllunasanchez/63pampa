@@ -769,7 +769,11 @@ export function collisionSystem(dt) {
     // se comia la dispersion y toda trazadora iba al centro del avion)
     if (m.sinBlanco) { m.x += m.kx * dt; if (m.cae) m.y = Math.max(-2, m.y - m.cae * dt); }   // (te perdio con la poscombustion o el chaff: sigue derecho, abriendose)
     else {
-    m.x += Math.max(-20, Math.min(20, (plane.x + (m.ox || 0) - m.x) * 2.4 * trk)) * dt;
+    // (`lat`, 12/12: el misil de las ISLAS entra al carril corrido de costado —en la linea del que lo tiro— y con los 20
+    // m/s del pasillo pasaba a 200-500 m de vos: "los sea darts en islas no estan llegando ni cerca de la ubicacion de mi
+    // avion". teatro.js le da el de costado que su linea pide)
+    const lat = m.lat || 20;
+    m.x += Math.max(-lat, Math.min(lat, (plane.x + (m.ox || 0) - m.x) * 2.4 * trk)) * dt;
     // (`sube`, 4/12: el misil de un buque o de una pieza de las ISLAS — teatro.js — trepa mas: con 14 m/s, volando a 100 m
     // nunca llegaba a tu altura y no pegaba nunca)
     const vyM = m.sube || 14;

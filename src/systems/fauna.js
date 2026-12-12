@@ -18,7 +18,7 @@ import { plane, cfg } from '../core/state.js';
 import { esTierraEn, alturaSuelo } from '../core/geografia.js';
 import { proj, popup, espumaRompe, piqueAgua } from '../core/fx.js';
 import { planeBox } from '../core/hitbox.js';
-import { FAUNA } from '../data/fauna.js';
+import { FAUNA, FAUNA_VISTA } from '../data/fauna.js';
 import { FLY_X, SPAWN_Z } from '../data/tuning.js';
 import { T } from '../core/i18n.js';
 import { P } from '../data/palette.js';
@@ -51,10 +51,12 @@ export function alAvanzar(adv) { if (adv) for (const o of bichos) o.z -= adv; }
 // LAS ESTAMPITAS DE FAUNA (5/12, data/album.js FAUNA_ALBUM): las especies que se VEN este cuadro — adentro del cuadro
 // (480x270, render/ctx.js W H), de un tamaño que se distingue y, las del agua, asomadas
 const VE_W = 480, VE_H = 270, VE_PX = 8;
-export function enPantalla() {
+// (12/12, data/album.js FAUNA_VISTA): la de TIERRA, solo si pasas cerca y despacio (`lento`, lo decide game.js)
+export function enPantalla(lento = true) {
   const out = new Set();
   for (const o of bichos) {
     if (out.has(o.sp)) continue;
+    if (FAUNA_VISTA.TIERRA.includes(o.sp) && (!lento || Math.abs(o.x - plane.x) > FAUNA_VISTA.CERCA_X || o.z > FAUNA_VISTA.CERCA_Z)) continue;
     const B = cuerpo(o.sp, o.modo);
     if (o.modo !== 'tierra' && o.modo !== 'vuela' && o.y + (B.MEDIO || 1) < 0.2) continue;   // abajo del agua
     const s = proj(o.x, o.y, o.z);

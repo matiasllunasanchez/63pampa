@@ -15,6 +15,7 @@
 // FRS.1 modelado aparte (tools/models/harrier.js) y el caza del pasillo volvio a ser un caza de
 // linea: los dos pueden aparecer en el mismo cuadro y se distinguen sin leyenda.
 
+import { sombraVolador } from './sombras.js';
 import { lucesEnemigo } from './luces_enemigos.js';
 import { detras } from './oclusion.js';
 import { ctx, px, PZ } from './ctx.js';
@@ -164,14 +165,14 @@ function drawCazaSprite(H) {
 
 /** UN CUADRO de la flota. `lejos` = la pasada que va CON el mundo (todo lo que esta mas lejos que
  *  el avion); `!lejos` = la que va DESPUES del avion. */
-export function drawCaza(lejos) {
+export function drawCaza(lejos, junta) {
   const fleet = snapshot();
   const corte = CABINA.PZ_AFUERA;   // las z de la flota estan en el marco de la camara de persecucion (zv)
   for (const H of fleet) {
     for (const f of H.fx) {
       if ((f.z > corte) !== !!lejos) continue;
-      if (f.k === 'humo') drawHumo(f);
-      else drawEstela(f);
+      const pinta = () => { if (f.k === 'humo') drawHumo(f); else drawEstela(f); };
+      if (junta) junta.push({ z: zv(f.z), f: pinta }); else pinta();
     }
     // `enCola` lo decide el sistema: ya te paso y esta detras tuyo, asi que no hay nada que
     // dibujar — la estela y el humo si siguen, porque esos quedaron en el aire delante tuyo.
@@ -179,11 +180,16 @@ export function drawCaza(lejos) {
       // DETRAS DE LA MONTAÑA, TAPADO (13/11, el autor: "aviones que pasan por encima de montañas cuando
       // deberian estar detras"): el Harrier y sus luces, recortados contra el terreno de adelante
       const zz = zv(H.z), sp = proj(H.x, H.y, zz), m = 5.5 * sp.k + 6;
-      detras(sp.x - m, sp.x + m, sp.y - m, sp.y + m * 0.6, zz, () => {
-        drawCazaSprite(H);
-        // de noche o en la niebla, con sus luces de navegacion (render/luces_enemigos.js)
-        if (lucesK > 0) lucesEnemigo({ type: 'jet', x: H.x, y: H.y, z: zz, seed: H.id || 0 }, lucesK);
-      });
+      const pinta = () => {
+        sombraVolador(H.x, H.y, zz, { env: 7, fam: 'flecha', f: sp.k / proj(0, 0, PZ).k });   // (11/12: su sombra en el piso — render/sombras.js)
+        detras(sp.x - m, sp.x + m, sp.y - m, sp.y + m * 0.6, zz, () => {
+          drawCazaSprite(H);
+          // de noche o en la niebla, con sus luces de navegacion (render/luces_enemigos.js)
+          if (lucesK > 0) lucesEnemigo({ type: 'jet', x: H.x, y: H.y, z: zz, seed: H.id || 0 }, lucesK);
+        });
+      };
+      // (12/12) `junta`: en vez de dibujarlo, lo suma a la lista de game.js que pinta el mundo de lejos a cerca
+      if (junta) junta.push({ z: zz, f: pinta }); else pinta();
     }
   }
 }

@@ -55,6 +55,7 @@ import { carasGeneral } from '../data/pilotos_generales.js';
 import { CARA_PILOTO, GESTOS, GESTO_SOSTEN, SONRISA_PTS, SONRISA_T, GESTOS_EXTRA, GESTOS_ORDEN, EUFORIA_T, MAREADO_T, MAREO_ENTRE } from '../data/gestos.js';
 import { radio, visible as radioVisible } from '../core/radioVN.js';
 import { radarP } from '../core/radarPropio.js';
+import { siluetaAvion } from './plane.js';
 
 // LAS SILUETAS DE LA RUTA (puerto, buque, avion, bandera) viven en la tabla de iconos
 // (data/iconos.js), dibujadas en pixeles; un PNG las reemplaza igual que a cualquier otro icono.
@@ -1779,12 +1780,80 @@ function drawCartel() {
     let alto = 0;
     for (const a of lista) if (a.k > 0) alto += ((a.c.glifos && a.c.glifos.length) || a.c.okF != null || a.c.espera ? FILA_H + (a.c.sub ? CUENTA_H : 0) + 2 : (a.c.sub ? 12 + (a.c.alerta ? 8 : 4) + 2 : 12) + 2) * a.k;
     techo = H - 3 - pisoCabina.alto - alto;
-  }
+  } else techo = esquivaAvion(techo, lista);
+  const techoIni = techo;
+  pilaW = 0;
   for (const a of lista) {
     if (a.k <= 0) continue;
     const h = drawUnCartel(a, techo);   // (devuelve lo que ocupo, contando si tuvo que bajar)
     techo += (h + 2) * a.k;
   }
+  pilaAlto = techo - techoIni;
+}
+/** CON LA CAMARA BAJA, LA PILA LE DEJA LUGAR AL AVION (11/12, el autor: "desde la camara de abajo los indicadores de
+ *  arriba tapan el avion; quiza debamos moverlos hacia abajo si la camara esta a esa altura, y si sube, cambiarlo o
+ *  moverlos"). Con la camara abajo —el paneo de mirar arriba, la del poder RASANTE— el avion se proyecta pegado al
+ *  horizonte, justo debajo de la cinta, donde cae la pila. Si la pila (lo que midio el cuadro anterior) llega a la caja
+ *  del avion, se corre a SU DERECHA, a la misma altura: se sigue leyendo arriba, donde el ojo la busca, y abajo-derecha
+ *  esta la caja de radio. Si al costado no entra, se apoya DEBAJO del avion; si tampoco, se queda. Cuando la camara sube
+ *  y el avion baja en pantalla, vuelve al centro. Cada cartel suaviza su lugar (`c.x`, `c.y`): se desliza, no salta.
+ *  La caja es lo OPACO del cuadro que dibujo plane.js en ESTE cuadro (la hoja trae aire alrededor), pasado de pixeles de
+ *  pantalla a la grilla del HUD. Fuera de la cabina; en la cabina la pila ya va abajo. */
+let pilaAlto = 0, pilaW = 0, pilaCorrida = false, pilaX = null;
+const PILA_MEDIO_W = 58;   // media pila: el cartel mas ancho (la barra de avance) mide ~110
+// LO OPACO DE CADA CUADRO DE LA HOJA, medido una vez (en un lienzo aparte: nunca se lee el del juego)
+const opacos = new WeakMap();
+let lienzoOpaco = null;
+function opacoDe(img, sx, sy, sw, sh) {
+  let m = opacos.get(img);
+  if (!m) opacos.set(img, m = new Map());
+  const k = sx + ',' + sy + ',' + sw + ',' + sh;
+  if (m.has(k)) return m.get(k);
+  let r = null;
+  try {
+    const w = Math.max(1, Math.round(sw)), h = Math.max(1, Math.round(sh));
+    if (!lienzoOpaco) lienzoOpaco = document.createElement('canvas');
+    lienzoOpaco.width = w; lienzoOpaco.height = h;
+    const g = lienzoOpaco.getContext('2d', { willReadFrequently: true });
+    g.clearRect(0, 0, w, h); g.drawImage(img, sx, sy, sw, sh, 0, 0, w, h);
+    const d = g.getImageData(0, 0, w, h).data;
+    let l = w, t = h, rr = -1, bb = -1;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 40) {
+      if (x < l) l = x; if (x > rr) rr = x; if (y < t) t = y; if (y > bb) bb = y;
+    }
+    r = rr < 0 ? null : { l: l / w, t: t / h, r: (rr + 1) / w, b: (bb + 1) / h };
+  } catch (e) { r = { l: 0.1, t: 0.1, r: 0.9, b: 0.9 }; }
+  m.set(k, r);
+  return r;
+}
+function cajaAvionHud() {
+  const s = siluetaAvion();
+  if (!s || !s.t || performance.now() - s.t > 60) return null;
+  const o = opacoDe(s.img, s.sx, s.sy, s.sw, s.sh);
+  if (!o) return null;
+  const inv = ctx.getTransform().invertSelf();
+  const ax = s.dx + s.dw * o.l, bx = s.dx + s.dw * o.r, ay = s.dy + s.dh * o.t, by = s.dy + s.dh * o.b;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const [qx, qy] of [[ax, ay], [bx, ay], [ax, by], [bx, by]]) {
+    const p = inv.transformPoint(s.m.transformPoint(new DOMPoint(qx, qy)));
+    x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y);
+  }
+  return { x0, y0, x1, y1 };
+}
+function esquivaAvion(techo, lista) {
+  pilaX = null;
+  if (!lista.some(a => a.k > 0)) { pilaCorrida = false; return techo; }
+  const b = cajaAvionHud();
+  const medio = Math.max(PILA_MEDIO_W, pilaW / 2 + 2);
+  if (!b || b.x1 < W / 2 - medio || b.x0 > W / 2 + medio) { pilaCorrida = false; return techo; }
+  const alto = Math.max(pilaAlto, 14);
+  // (histeresis: se corre si la pila toca el avion, vuelve recien cuando queda aire de sobra — sin ir y venir en el borde)
+  pilaCorrida = b.y0 < techo + alto + (pilaCorrida ? 10 : 3);
+  if (!pilaCorrida) return techo;
+  const x = Math.ceil(b.x1) + 12;   // (con aire para las flechas de la alerta)
+  if (x + Math.max(pilaW, 40) <= W - MARGEN) { pilaX = x; return techo; }   // al costado, a la misma altura
+  const abajo = Math.ceil(b.y1) + 4;
+  return abajo + alto > CUADROS_Y - 4 ? techo : abajo;                       // debajo; si no entra, se queda
 }
 /** Los carteles toman la medida de la placa del radar: en el pasillo, fuera de la cabina, con la placa ya dibujada. */
 const enPlacaRadar = () => !islasHud && !enCabina() && !!cajaZona;
@@ -1834,6 +1903,12 @@ function drawUnCartel(a, techo) {
   // al lado de la placa del radar, a su altura: si centrado la pisaria, se corre a su derecha
   if (enPlacaRadar() && x < cajaIzq.der + 4) x = cajaIzq.der + 4;
   else if (!enCabina() && x < cajaIzq.der + 3 && techo < cajaIzq.abajo + 3) techo = cajaIzq.abajo + 3;
+  // (corrida al costado del avion — esquivaAvion —, el x se suaviza como la altura)
+  if (pilaX != null && !enCabina()) x = Math.min(Math.max(x, pilaX), W - MARGEN - w);
+  if (a.c.x == null || corre) a.c.x = x;
+  a.c.x += (x - a.c.x) * 0.25;
+  x = Math.round(a.c.x);
+  pilaW = Math.max(pilaW, w);
   const cx = x + w / 2;   // el centro del texto (antes, siempre la mitad de la pantalla)
   if (a.c.y == null) a.c.y = techo;
   a.c.y += (techo - a.c.y) * 0.25;

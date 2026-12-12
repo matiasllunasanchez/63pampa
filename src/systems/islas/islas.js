@@ -24,7 +24,7 @@ import * as busqueda from './busqueda.js';
 import { CLIMAS } from '../../data/islas_clima.js';
 import { GRADIENTE, HIELO } from '../../data/frio.js';
 import * as frio from '../frio.js';
-import { MISIL_SUBE, RADAR_BAJO, BOMBA, SOBREVUELO, PUNTOS, FUEGO_AMIGO, PISTA, ATERRIZA_RUMBO, ATERRIZA_ALTO, ATERRIZA_VY } from '../../data/islas_teatro.js';
+import { MISIL_SUBE, misilLat, RADAR_BAJO, BOMBA, SOBREVUELO, PUNTOS, FUEGO_AMIGO, PISTA, ATERRIZA_RUMBO, ATERRIZA_ALTO, ATERRIZA_VY } from '../../data/islas_teatro.js';
 import * as mapa from './mapa.js';
 import { P } from '../../data/palette.js';
 // la mitad de la grilla del juego (480 de ancho): systems no importa render (tools/lint_layers.js)
@@ -355,7 +355,7 @@ export function pasoPasillo(dt) {
         // (4/12) a la altura de la linea del buque a vos (ya venia trepando) y trepando como antiaereo (`sube`): salian a
         // 14 m con 14 m/s de subida y volando alto no pegaban nunca. Y EL FOGONAZO Y EL HUMO en el buque (uno por cuadro)
         m.z = d * k + pz; m.x = plane.x + l * k + (m.x - plane.x) * 0.5; m.y = Math.max(1, 14 + (P3.g + plane.y - 14) * (1 - k) - P3.g);
-        m.sube = MISIL_SUBE;
+        m.sube = MISIL_SUBE; m.lat = misilLat(m.x - plane.x, m.z - pz, run.spd);
         if (!salio) { salio = true; estallido(rg.x, 14, rg.z, 0.3, 'fuego'); lanzamiento(rg.x, 14, rg.z); }
       }
     }

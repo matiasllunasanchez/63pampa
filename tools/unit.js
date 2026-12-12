@@ -4484,3 +4484,29 @@ test('esquive: rolar suma, mas rapido suma mas, y no se apila con la pirueta', (
   assert.ok(chanceEsquive(b, 'pesado', null, 1) < chanceEsquive(b, 'agil', null, 1), 'el pesado le saca menos al rolido');
   near(chanceEsquive(b, 'agil', 'jink', 1), chanceEsquive(b, 'agil', 'jink', 0));   // el jink (0,4) ya le gana al rolido (0,3)
 });
+
+// (12/12, data/tuning.js GAS_ZONAS) LA PALANCA DE MUESCAS: 0/25/50/75/100 de a una por toque, frenando baja a la 1 y vuelve
+test('gas en muescas: de a una por toque, repite mantenido, frena a la 1 y la velocidad salta en la 4', async () => {
+  const { pasoMuesca, velMuesca, cargaMuesca, turboEnMuesca } = await import('../src/core/muescas.js');
+  const r = { throttle: 0 }, dt = 1 / 60, corre = (s, o) => { for (let i = 0; i < s / dt; i++) pasoMuesca(r, dt, { barreS: 0.25, ...o }); };
+  corre(0.1, { sube: true }); corre(0.5, {});
+  near(r.throttle, 0.25); assert.equal(r.regMuesca, 1, 'un toque, una muesca');
+  corre(0.65, { sube: true }); corre(0.5, {});
+  assert.equal(r.regMuesca, 4, 'mantenido repite: ' + r.regMuesca); near(r.throttle, 1);
+  corre(0.5, { tope: 1 }); near(r.throttle, 0.25); assert.equal(r.regMuesca, 4, 'frenando la palanca se queda');
+  corre(0.5, {}); near(r.throttle, 1);
+  r.throttle = 0.4; corre(0.5, {}); assert.equal(r.regMuesca, 2, 'lo escrito por fuera toma la muesca mas cercana');
+  const V = [0, 0.25, 0.5, 0.75, 1].map(velMuesca);
+  assert.ok(V[4] / V[3] > V[3] / V[2] && V[4] / V[3] > 1.3, 'la 4 se separa mas que las otras: ' + V.join(' '));
+  assert.ok(cargaMuesca(1) > cargaMuesca(2) && cargaMuesca(2) > cargaMuesca(3) && cargaMuesca(3) > 0 && cargaMuesca(4) === 0, 'la carga baja y en la 4 no hay');
+  assert.ok(turboEnMuesca(4) && !turboEnMuesca(3), 'turbo solo en la 4');
+});
+
+// (12/12) EL ESQUIVE CON LA VELOCIDAD: proporcional a la velocidad, y la pirueta lo multiplica
+test('esquive: crece con la velocidad y la pirueta lo multiplica', () => {
+  const b = perfilDe('sky').esquive;
+  const z1 = chanceEsquive(b, 'agil', null, 0, 0.5), z4 = chanceEsquive(b, 'agil', null, 0, 1.08);
+  near(z4 / z1, 1.08 / 0.5);
+  assert.ok(chanceEsquive(b, 'agil', 'mortal', 0, 0.5) > z1 * 1.8, 'la pirueta multiplica');
+  assert.ok(chanceEsquive(b, 'agil', 'mortal', 0, 1.6) <= ESQUIVE.TOPE + 1e-9, 'tope');
+});

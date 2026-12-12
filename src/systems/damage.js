@@ -79,7 +79,7 @@ const piruetaEsq = () => run.mv || (run.t - (run.mvEsqT ?? -9) < 0.25 ? run.mvEs
 /** La chance de esquivar AHORA (la base y la clase del avion las pone el arranque: run.esquiveBase / run.esquiveClase). */
 // (30/11) ROLAR ESQUIVA: lo rapido que gira el giro libre [Q]/[E], sobre la velocidad del tonel (data/perfiles.js ESQUIVE.ROLIDO)
 const rolando = () => Math.min(1, Math.abs(run.freeRollV || 0) / FREE_ROLL_V);
-export const esquiveAhora = () => chanceEsquive(run.esquiveBase ?? 0.08, run.esquiveClase || 'agil', piruetaEsq(), rolando());
+export const esquiveAhora = () => chanceEsquive(run.esquiveBase ?? 0.08, run.esquiveClase || 'agil', piruetaEsq(), rolando(), run.velU ?? null);   // (12/12: con la velocidad)
 
 /**
  * Un impacto. Devuelve TRUE si el avion cae (el que llama arma su `{ death }` como siempre).

@@ -106,6 +106,11 @@ export const BUQUES = [
 // (4/12) m/s que trepa hacia tu altura un misil de las islas (barcos, piezas y oleadas del radar); el del pasillo, 14:
 // con eso, volando a 100 m no te alcanzaba nunca (medido a 120 m: el Sea Dart pasaba de largo)
 export const MISIL_SUBE = 60;
+// (12/12) LO QUE SE CORRE DE COSTADO un misil de las islas: el que su linea pide para llegar a vos desde donde entro al
+// carril (lo de costado que le falta / lo que tarda), por LAT_K, mas LAT_EXTRA m/s para seguirte si quebras. Medido en
+// Node contra la guia de systems/collision.js: con el tope del pasillo (20 m/s) pasaba a 190-480 m; con esto, a 0-4 m
+export const MISIL_LAT = { K: 1.4, EXTRA: 20 };
+export const misilLat = (dx, dz, spd) => Math.abs(dx) * ((spd || 0) + 85) / Math.max(50, dz) * MISIL_LAT.K + MISIL_LAT.EXTRA;
 const TRAZA = { arma: 'traza', alcance: 2000, tiro: 450, cada: 1.0 };
 // EL SOBREVUELO DE JUEGO RAPIDO (23/11, el autor: "que sea un despegue desde Puerto Argentino, con la mecanica de despegue
 // similar y zona segura… con un Aermacchi o Pucara, los que estaban ahi… quiza el de Owen Crippa"). Se despega con la

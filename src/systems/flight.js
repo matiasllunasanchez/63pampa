@@ -27,6 +27,7 @@ import { proj, popup } from '../core/fx.js';
 import { T } from '../core/i18n.js';
 import { P } from '../data/palette.js';
 import { W, H, HOR, F, PZ } from '../render/ctx.js';
+import { pasoMuesca, muescaDe, velMuesca, cargaMuesca, turboEnMuesca } from '../core/muescas.js';
 import { TURBO, ALTO, RAS_ASIST, ISLAS_BOMBA_RECARGA, STICK_FONDO, MIRA_MANDA, GAS_TOPE, RADAR_DART, EXO_PIL, REGULADOR, CAM_REG } from '../data/tuning.js';
 import { hitbox } from '../core/hitbox.js';
 import { CANON_LIMITE, CANON_TRABA } from '../data/frio.js';
@@ -327,12 +328,16 @@ export function flightSystem(dt, deps) {
   if (run.abVacio && run.abCarga >= AB_CARGA.VUELVE) run.abVacio = false;
   // (28/11, el autor: "el poder rasante puede ir en postcombustion sin gastar barra"): con el poder, libre y gratis
   const abGratis = rasante.active();
-  const abPuede = abGratis || (!run.abVacio && run.abCarga > 0);
+  // (12/12, GAS_ZONAS, el autor: "en la cuarta zona… solo aqui se puede usar el turbo PERO NUNCA RECARGA"): en el REGULADOR
+  // el turbo es de la muesca 4, y cada muesca recarga distinto (cargaMuesca: la 1 lo de siempre, la 2 la mitad, la 3 muy
+  // poco, la 4 nada)
+  const muesca = regV ? muescaDe(run) : 4, cargaK = regV ? cargaMuesca(muesca) : 1;
+  const abPuede = (!regV || turboEnMuesca(muesca)) && (abGratis || (!run.abVacio && run.abCarga > 0));
   run.boost = ((abQuiere && abPuede) || mvTurboForzado()) && run.fuel > 0 && av.turbo;
   if (run.boost && abQuiere && !mvTurboForzado() && !abGratis) {
     run.abCarga = Math.max(0, run.abCarga - dt / (run.abDuraS || AB_CARGA.DURA_S));
     if (run.abCarga <= 0) run.abVacio = true;
-  } else if (!run.boost || abGratis) run.abCarga = Math.min(1, run.abCarga + dt / (run.abEsperaS || AB_CARGA.RECARGA_S));   // (las cartas: banco_suelto)
+  } else if (!run.boost || abGratis) run.abCarga = Math.min(1, run.abCarga + cargaK * dt / (run.abEsperaS || AB_CARGA.RECARGA_S));   // (las cartas: banco_suelto)
   // viento en contra: cuanto más tiempo arriba, más resistencia (hasta -35%)
   // SOLO DONDE UN TRAMO O UNA FASE LO DECLARA (`viento: true`, pedido del autor 23/9). Soplaba en
   // todo el cielo, y con la nafta como alcance (PLAN_NAFTA_ALCANCE) el crucero ALTO pasa a ser el
@@ -384,7 +389,8 @@ export function flightSystem(dt, deps) {
   const spdSin = avT === 1 ? spdLleno : speedTarget({ t: run.t, rasLevel: run.rasLevel, mult: run.mult, windF: run.windF, boost: false, afterTier: 0 });
   // (5/12: el EXOCET pilotable vuela al doble del avion, con turbo y sin — game.js `run.exoVelX`, data/tuning.js EXO_PIL)
   // (REGULADOR, 7/12): la palanca manda la velocidad — en 0, VEL0 de la de siempre; en 100, la de siempre
-  const regK = regV ? REGULADOR.VEL0 + (1 - REGULADOR.VEL0) * Math.max(0, Math.min(1, run.throttle || 0)) : 1;
+  // (12/12) por muesca: GAS_ZONAS.VEL (core/muescas.js velMuesca), la 4 de un salto
+  const regK = regV ? velMuesca(run.throttle) : 1;
   const spdTarget = (spdSin + (spdLleno - spdSin) * avT) * avV * av.spd * velC * cobraF * va.frenoVel * (run.exoPil && run.exoVelX || 1) * regK;
   // lo que la carga y las averias le sacan a tu velocidad, a la vista de la PERSECUCION: el lider
   // vuela en el mismo cielo con la misma carga, y sin esto con bombas colgadas lo perdias siempre
@@ -413,6 +419,10 @@ export function flightSystem(dt, deps) {
     const s = run.spd + (spdTarget - run.spd) * Math.min(1, dtA * k) + (cfg.energy ? -vyEnergia * ENERGY_K * dtA : 0);
     run.spd = Math.max(SPD_MIN, Math.min(Math.max(run.spd, spdTarget * ENERGY_MAX), s));
   } else run.spd = cfg.energy ? applyEnergy(run.spd, spdTarget, vyEnergia, dtA) : applyDrag(run.spd, spdTarget, dtA);
+  // LA VELOCIDAD SOBRE LA DE SIEMPRE (12/12): con ella sube el ESQUIVE (core/esquive.js) — 1 la de siempre, 1,08 la zona 4,
+  // ~1,6 con turbo — y la lee la estampita de la fauna de tierra (game.js: pasar despacio)
+  { const vS = speedTarget({ t: run.t, rasLevel: run.rasLevel, mult: run.mult, windF: run.windF, boost: false, afterTier: 0 }) * av.spd * velC * avV;
+    run.velU = run.spd / Math.max(1, vS); }
   if (regV) {
     const v100 = speedTarget({ t: run.t, rasLevel: run.rasLevel, mult: run.mult, windF: run.windF, boost: false, afterTier: 0 }) * av.spd * velC * avV;
     run.regPerdida = run.spd < v100 * REGULADOR.PERDIDA;
@@ -637,23 +647,18 @@ export function flightSystem(dt, deps) {
   // (REGULADOR, 7/12): la palanca se queda donde la dejas; RB / SHIFT la suben, LB / TAB la bajan (BARRE_S de punta a punta)
   // (y el stick der. vertical, analogico: `gasAx`; sin nafta no sube)
   if (reg) { const R = REGULADOR, ax = inp.gasAx || 0, axN = ax > 0 && run.fuel <= 0 ? 0 : ax;
-    const mano = (gasOn ? 1 : 0) - (inp.gasDn ? 1 : 0) + axN;
-    run.throttle = Math.max(0, Math.min(1, (run.throttle || 0) + mano * dtL / R.BARRE_S));
+    // (12/12, data/tuning.js GAS_ZONAS) LA PALANCA DE MUESCAS: 0 / 25 / 50 / 75 / 100, de a una por toque (core/muescas.js).
     // EL FRENO BAJA EL GAS (7/12, el autor: "cuando hago el freno, el gas deberia bajar automaticamente y una vez que retoma
-    // velocidad volver a subir solo hasta donde estaba antes"): frenando, la palanca baja sola hasta FRENO_GAS y se acuerda de
-    // donde estaba; al soltar vuelve sola a ese punto (al ritmo de la mano). Tocar el gas a mano en la vuelta la cancela
-    if (inp.brake) {
-      if (run.regFrenoG == null) run.regFrenoG = run.throttle;
-      if (run.throttle > R.FRENO_GAS) run.throttle = Math.max(R.FRENO_GAS, run.throttle - dtL / R.FRENO_BAJA_S);
-    } else if (run.regFrenoG != null) {
-      if (mano) run.regFrenoG = null;
-      else { run.throttle = Math.min(run.regFrenoG, run.throttle + dtL / R.BARRE_S); if (run.throttle >= run.regFrenoG - 1e-4) run.regFrenoG = null; }
-    }
+    // velocidad volver a subir solo hasta donde estaba antes"): frenando, la aguja baja a la muesca 1 y la palanca se queda
+    // donde estaba; al soltar vuelve sola. Sin nafta no sube; con el motor cortado (recalentado), tampoco
+    pasoMuesca(run, dtL, { sube: gasOn, baja: !!inp.gasDn, eje: axN, tope: inp.brake ? 1 : 4, barreS: R.BARRE_S / 4,
+      sinSubir: run.fuel <= 0 || !!run.regCorte });
+    run.regFrenoG = null;
     // EL RECALENTAMIENTO (REGULADOR.CALIENTA_S): a fondo calienta, abajo enfria; al tope el motor se corta hasta REARMA
     const fondo = run.throttle >= R.CALIENTA_DESDE;   // (9/12, el autor: "que recaliente desde 90 para arriba")
     run.regCalor = Math.max(0, Math.min(1, (run.regCalor || 0) + (fondo ? dtL / R.CALIENTA_S : -dtL / R.ENFRIA_S)));
     if (run.regCalor >= 1 && !run.regCorte) { run.regCorte = true; beep(140, 0.35, 'sawtooth', 0.07, 60); }
-    if (run.regCorte) { run.throttle = 0; if (run.regCalor <= R.REARMA) { run.regCorte = false; beep(660, 0.12, 'square', 0.05); } }
+    if (run.regCorte) { run.throttle = 0; run.regMuesca = 0; run.regTh = 0; if (run.regCalor <= R.REARMA) { run.regCorte = false; beep(660, 0.12, 'square', 0.05); } }
     // (7/12, el autor: "horripilante como informas… debe aparecer en el indicador de gas como cartel que sale desde abajo y el
     // contador no hace falta, que sea como funciona el recalentar de la metralleta pero con mas tiempo"): el aviso lo saca la
     // caja del gas (render/hud.js drawAvisosCaja), como el CAÑON TRABADO

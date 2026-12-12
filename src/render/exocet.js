@@ -1,12 +1,13 @@
 // EL EXOCET PILOTABLE (5/12): el misil del Super Etendard dibujado con su hoja horneada en Blender
 // (tools/blender/hojas.py `exocet_tonel`: la vuelta entera cada 10° x 9 cabeceos, 168 x 168 desde el 5/12, como la hoja 8 del avion) y la marca roja de la
 // zona del buque a la que hay que embocarle. Lo usa game.js mientras `exoPil` esta activo, en lugar de drawPlane.
+import { sombraVolador } from './sombras.js';
 import { ctx, px, PZ, menuFont } from './ctx.js';
 import { plane } from '../core/state.js';
 import { run } from '../core/run.js';
 import { proj } from '../core/fx.js';
 import { hzSprite } from '../core/horizon.js';
-import { drawShadow, PLANE_SCALE } from './plane.js';
+import { PLANE_SCALE } from './plane.js';
 import { blanco } from '../core/blanco.js';
 import { BL } from '../data/blanco.js';
 import { SHEET_FW, SHEET_FH } from '../data/planes.js';
@@ -159,7 +160,7 @@ export function drawExocetVuelo(pm, s, k) {
 }
 export function drawExocet(camScale, dz = 0) {
   // `dz`: el traspaso del SE al misil (game.js exoTraspasoDz) — se dibuja mas adelante mientras la camara lo alcanza
-  drawShadow(plane.x, plane.y, PZ + dz, 0.45);
+  sombraVolador(plane.x, plane.y, PZ + dz, { f: 0.45, env: 8.5, pk: 'supere', rot: (plane.bank || 0) * Math.PI / 3 });   // (11/12: render/sombras.js)
   const s = proj(plane.x, plane.y, PZ + dz);
   const bank = Math.max(-1, Math.min(1, plane.bank || 0)), pitch = plane.pitch || 0;
   const sc = PLANE_SCALE * (camScale || 1) * (dz ? proj(0, 0, PZ + dz).k / proj(0, 0, PZ).k : 1);

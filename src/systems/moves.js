@@ -9,6 +9,7 @@
 // pirueta con camino propio, y esa excepcion dejaba a la primera fila del menu MANIOBRAS sin las
 // otras dos presentaciones. Todas comparten el cooldown (run.rollCd): no se encadenan sin pagar.
 
+const SPLITS_BAJA = { VY: 42, MAX_S: 4 };   // (12/12) la caida del SPLIT-S con altura objetivo: m/s y segundos de mas
 import { plane, cfg, S, stats } from '../core/state.js';
 import { run } from '../core/run.js';
 import { geoActiva, geoPorPunto, esTierraEn } from '../core/geografia.js';   // G1: agua o tierra, por punto
@@ -68,7 +69,7 @@ export function startMove(id, dir, tgt, act) {
   // Y solo con COMBUSTIBLE: SI — con el tanque infinito las piruetas siguen siendo gratis, que es
   // lo que las mantiene libres en los modos donde la nafta no es el tema.
   if (B === plane && cfg.fuelOn) run.fuel = Math.max(0, run.fuel - FUEL_PIRUETA);
-  E.mvRoll = 0; E.mvGiro = 0; E.mvVertG = 0; E.mvSteep = 0; E.mvCobra = 0; E.mvMortal = 0; E.mvFreno = 0; E.mvSeed = (Math.random() * 9999) | 0;
+  E.mvRoll = 0; E.mvExtra = 0; E.mvGiro = 0; E.mvVertG = 0; E.mvSteep = 0; E.mvCobra = 0; E.mvMortal = 0; E.mvFreno = 0; E.mvSeed = (Math.random() * 9999) | 0;
   // feedback de entrada: nombre de la maniobra sobre el velocimetro + rafaga de aire. Es del
   // JUGADOR: el rotulo y el sonido dicen "vos hiciste esto". Un actor los apaga (`act.mudo`) o la
   // escena se llenaria de carteles anunciando piruetas que no hizo nadie.
@@ -261,7 +262,12 @@ export function movesSystem(dt, inp, act) {
       if (p < 0.28) { E.mvRoll = dir * ss(p / 0.28) * Math.PI; B.vy *= 0.8; E.mvSteep = 0; }
       else if (p < 0.62) {
         E.mvRoll = dir * Math.PI; E.mvSteep = -1;
-        B.vy = Math.max(-26, B.vy - 130 * dt);
+        // LA PICADA DE VERDAD (12/12, el autor: "la pirueta para ir para abajo en picada deberia hacer una pirueta que
+        // tenemos que es G + arriba abajo abajo, esa hace que vaya para abajo"): con altura objetivo (`mvTgt`, la que le da
+        // game.js) se queda panza arriba cayendo hasta llegar —hasta SPLITS_BAJA.MAX_S de mas— y despues endereza
+        const baja = E.mvTgt > 0 && B.y > E.mvTgt + 1.5 && (E.mvExtra = (E.mvExtra || 0) + dt) < SPLITS_BAJA.MAX_S;
+        B.vy = Math.max(baja ? -SPLITS_BAJA.VY : -26, B.vy - 130 * dt);
+        if (baja) E.mvT = Math.min(E.mvT, M.dur * 0.6);
         E.spd += 26 * dt;
         if (B.y < 3) { B.vy = Math.max(B.vy, 0); E.mvT = Math.max(E.mvT, M.dur * 0.62); }  // piso: endereza ya
       } else { E.mvRoll = dir * (Math.PI + ss((p - 0.62) / 0.38) * Math.PI); E.mvSteep = 0; B.vy *= 0.6; }

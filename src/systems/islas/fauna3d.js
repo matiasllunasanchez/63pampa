@@ -10,6 +10,7 @@
 //   AIRE    (en cualquier lado)             un albatros dando vueltas
 // Pocos a la vez (MAX) y lejos de donde ya hay: "sin abusar". EXAGERADOS a proposito, como los soldados (teatro3d.js):
 // una oveja de 1,4 m desde 150 m de altura es medio pixel.
+import { FAUNA_VISTA } from '../../data/fauna.js';
 import { grupoDe } from './avion3d.js';
 import * as mundo from './mundo.js';
 
@@ -118,7 +119,8 @@ export function frame(sc, px, pz, dt, t, mult = 1) {
     const G = grupos[i];
     const dG = Math.hypot(G.x - px, G.z - pz);
     if (dG > R_BORRA) { borrar(i); continue; }
-    if (dG < VE) for (const u of G.m) vistos.add(G.tipo === 'aire' ? 'albatros' : ESPECIE[u.sp] || u.sp);
+    // (12/12, data/album.js FAUNA_VISTA) la de TIERRA cuenta de mas cerca (y despacio: eso lo filtra game.js)
+    if (dG < VE) for (const u of G.m) { const sp = G.tipo === 'aire' ? 'albatros' : ESPECIE[u.sp] || u.sp; if (dG < FAUNA_VISTA.CERCA_ISLAS || !FAUNA_VISTA.TIERRA.includes(sp)) vistos.add(sp); }
     for (const u of G.m) {
       if (G.tipo === 'aire') {
         // EL ALBATROS da vueltas planeando, ladeado hacia adentro, subiendo y bajando apenas

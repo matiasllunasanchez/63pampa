@@ -168,6 +168,8 @@ export function explodeAt(x, y, z, big, noBall, noShake) {
 /** LA COLUMNA DE LA BOMBA. Lo que hace que el impacto se lea como una bomba y no como un misil
  *  que revienta: un chorro ANGOSTO y ALTO que sube derecho y se desploma — espuma sobre el agua,
  *  tierra sobre el suelo. La bola de fuego de `explodeAt` va aparte; esto es lo que levanta. */
+// __columnaEn (sonda): una columna de bomba (o un pique) delante del avion, para verla sin tirar la bomba
+if (typeof window !== 'undefined') window.__columnaEn = (x = 0, dz = 40, chica = false) => { const z = dz; if (chica) piqueAgua(+x, 1, z); else columnaBomba(+x, 1, z, true); return 'ok'; };
 export function columnaBomba(x, y, z, agua) {
   // (28/11, el autor: "las tres del agua en pasillo e isla"): la columna de render/columna.js, alta y blanca en el agua;
   // en el suelo, de TIERRA —mas baja, mas ancha y mas rapida—. Objeto del mundo (`salpica`): avanza con el pasillo

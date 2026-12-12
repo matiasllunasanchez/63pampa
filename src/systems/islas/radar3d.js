@@ -71,7 +71,7 @@ export function frame(scene, E, cam, dt, suelo) {
     q.obj.position.set(r.x, 0, r.z);
     const dentro = E.zona && E.zona.red === r.n;   // (teatro.js: encima del radar, o recien entrado a la nuestra)
     q.k += ((dentro ? 1 : 0) - q.k) * Math.min(1, dt * 1.5);
-    q.mat.uniforms.uOp.value = q.k * (r.bando === 'gb' && E.zona.visto ? 1 : 0.7);
+    q.mat.uniforms.uOp.value = q.k * (r.bando === 'gb' ? (E.zona.visto ? 1 : 0.7) : 0.35);   // (12/12, el autor: "en islas bajar al 50% de opacidad el radar amigo": el celeste, de 0,7 a 0,35)
     q.mat.uniforms.uT.value = t;
     q.mat.uniforms.uCam.value.copy(cam.position);
     q.obj.visible = q.k > 0.01;

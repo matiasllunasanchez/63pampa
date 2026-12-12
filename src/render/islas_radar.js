@@ -3,6 +3,7 @@
 // red del pasillo (render/world.js `drawRadarNet`); el nuestro, celeste. La onda que sale del centro, mas brillante.
 import { ctx, W, H } from './ctx.js';
 import { T } from '../core/i18n.js';
+import { anilloCercania } from './cercania.js';
 
 const COL = { gb: [96, 255, 120], arg: [140, 210, 255] };
 
@@ -35,6 +36,8 @@ export function drawAmenazas(L, t) {
     // aca solo su NOMBRE, chico, el primer ROTULO_S que se lo ve, y se apaga. Sin rombo, sin raya, sin flecha en el borde.
     // (Antes, 21/11: rombo que latia, raya punteada hasta tu avion y los segundos que faltaban)
     if (a.misil) {
+      // (12/12) el anillo que se cierra en sus ultimos segundos: cuanto le falta (render/cercania.js)
+      if (a.adelante && a.x > 0 && a.x < W && a.y > 0 && a.y < PISO_Y) anilloCercania(a.x, a.y, a.seg, 1.5, t);
       if (a.visto > ROTULO_S || a.x < 8 || a.x > W - 8 || a.y < 8 || a.y > PISO_Y) continue;
       ctx.globalAlpha = Math.min(1, 4 * (1 - a.visto / ROTULO_S));
       ctx.fillStyle = '#1c0804'; ctx.fillText(a.n, Math.round(a.x) + 0.5, Math.round(a.y - 7) + 0.5);

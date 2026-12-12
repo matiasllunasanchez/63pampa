@@ -10,10 +10,11 @@
 // lineas de hoja de sprite por el mismo motivo. Lo que SI se comparte es lo que de verdad es
 // comun: la sombra y la escala (`drawShadow`, `PLANE_SCALE` de render/plane.js) — dos rutinas de
 // sombra serian dos aviones distintos, y la que no se mira se pudre.
+import { sombraVolador } from './sombras.js';
 import { ctx, PZ, U } from './ctx.js';
 import { proj } from '../core/fx.js';
 import { PLANES, SHEET_FW, SHEET_FH, SHEET_NF } from '../data/planes.js';
-import { PLANE_SCALE, drawShadow } from './plane.js';
+import { PLANE_SCALE } from './plane.js';
 import * as enemyArt from './enemies.js';
 
 /** Los actores en escena, del mas lejano al mas cercano (pintor correcto: uno puede pasar por
@@ -31,7 +32,8 @@ export function drawActores(selPlane, lista) {
   for (const B of orden) {
     const s = proj(B.x, B.y, B.z);
     const f = s.k / kRef;                       // escala por distancia: lejos, chico
-    drawShadow(B.x, B.y, B.z, f);
+    // (11/12: la sombra con la planta de su avion — render/sombras.js; el blanco del teatro, la del caza)
+    sombraVolador(B.x, B.y, B.z, { f, env: 7.6 * (pl && pl.escala || 1), pk: B.bando === 'blanco' ? null : pl && pl.key, rot: (B.bank || 0) * Math.PI / 3 });
     // UN BLANCO DEL TEATRO usa la hoja del caza enemigo y no el modelo propio. Es el mismo actor
     // —misma entrada, misma maquinaria de vida, mismas curvas si vuela una pirueta— y lo unico que
     // cambia es de quien es. Sale por arriba porque `drawFrame` ya resuelve su propia escala y su

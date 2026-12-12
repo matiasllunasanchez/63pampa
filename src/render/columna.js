@@ -2,6 +2,7 @@
 // la usan tambien la BOMBA que cae al agua o al suelo, el PIQUE de una trazadora y la ROMPIENTE de la ola
 // (core/fx.js las siembra como obstaculos `salpica`, render/world.js las dibuja). Datos por parametro, sin sistemas.
 import { ctx, px } from './ctx.js';
+import { rocio as nube } from './rocio.js';   // (11/12: la salpicadura en puntos)
 
 // LA COLUMNA, REHECHA (28/11, el autor: "el chorro de agua que explota de abajo hacia arriba, mejoralo visualmente"): era un
 // rectangulo blanco con una falda y cuatro puntos. Ahora es un PENACHO: sube de golpe (ease-out), con el borde que hierve
@@ -47,6 +48,12 @@ export function drawColumna(b, c, alto, { ancho = 2.6, pal = PAL_AGUA, gotasN = 
       ctx.globalAlpha = alfa * (0.45 + 0.55 * e);
       px(Math.round(b.x + i), Math.round(b.y - ry * e * 0.6), 1, e > 0.6 ? 2 : 1, e > 0.45 ? COL_ESPUMA : COL_SOMBRA);
     }
+  }
+  // EL ROCIO DE LA BASE (11/12, el autor: "mejorar el agua y sus salpicaduras"): una nube de puntos de un pixel que sale del
+  // anillo hacia afuera y arriba mientras la columna sube; con el derrumbe se abre y se apaga
+  {
+    const ab = Math.max(0, 1 - t * 0.9) * (0.35 + 0.65 * fin);
+    if (ab > 0.02) nube(ctx, b.x, b.y - 1, R * (1.6 + Math.min(2.4, t * 2.2)), Math.max(1.5, R * 0.45), Math.min(40, 10 + R * 2.5), (sem * 997) | 0, COL_ESPUMA, ab * 0.85, R * 0.9 * u);
   }
   // EL CUERPO, renglon a renglon de abajo hacia arriba
   const filas = Math.max(1, Math.round(H));
@@ -100,10 +107,15 @@ export function drawColumna(b, c, alto, { ancho = 2.6, pal = PAL_AGUA, gotasN = 
     if (yy > b.y) continue;                                             // ya volvio al agua
     const al = Math.max(0, 1 - tt / 1.8);
     if (al <= 0) continue;
-    const rr = Math.max(1, Math.round(k * (0.25 + hk * 0.35)));
+    // (11/12): las gotas ya no son cuadrados del tamaño de k —de cerca eran ladrillos—: un pixel, o uno y medio las gordas
+    const rr = hk > 0.75 && k > 2 ? 1.5 : 1;
     ctx.globalAlpha = 0.9 * al;
     px(Math.round(b.x + dx), Math.round(yy), rr, rr, hk > 0.45 ? COL_LUZ : COL_MEDIO);
   }
-  void top;
+  // LA CORONA SE DESHACE EN ROCIO (11/12): arriba, una nube de puntos que se abre con el tiempo y queda flotando al derrumbarse
+  {
+    const ac = Math.min(1, u * 1.5) * Math.max(0, Math.min(1, fin * 1.6)) * (0.55 + 0.45 * cae);
+    if (ac > 0.02 && H > 2) nube(ctx, b.x, top + R * 0.3, R * (1.2 + t * 1.4), Math.max(1.5, R * (0.6 + t * 0.6)), Math.min(50, 14 + R * 3), ((sem + 7) * 991) | 0, COL_LUZ, ac * 0.8, R * 0.6 * t);
+  }
 }
 

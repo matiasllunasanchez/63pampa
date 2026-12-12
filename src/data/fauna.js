@@ -66,3 +66,10 @@ export const FAUNA = {
   CABALLO: { P: 0.35, GRUPO: [2, 3], LEJOS: [8, 20], GALOPE: [8, 12], CORRE: [4, 8], DE_ENTRADA: 0.4,
     ESPANTA: { Y: 14, Z: 45, X: 24 } },
 };
+
+/** LA FAUNA DE TIERRA SE VE DE CERCA Y DESPACIO (12/12, el autor: "deban otorgarse cuando el jugador pasa cerca de una de
+ *  estas cosas de tierra en una velocidad de fase 1, ahi se considera al elemento visto y se gana la estampita"). TIERRA:
+ *  las especies que cuentan asi; CERCA_X / CERCA_Z (m): de costado y hacia adelante del avion, en el pasillo; CERCA_ISLAS
+ *  (m): en LAS ISLAS; MARGEN: lo que se tolera por encima de la velocidad de la zona 1 (data/tuning.js GAS_ZONAS.VEL[1]).
+ *  Las del mar y el albatros siguen como siempre: con verlas alcanza. */
+export const FAUNA_VISTA = { TIERRA: ['pinguino', 'lobo', 'elefante', 'oveja'], CERCA_X: 70, CERCA_Z: 120, CERCA_ISLAS: 200, MARGEN: 0.08 };

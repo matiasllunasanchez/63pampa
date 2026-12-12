@@ -7,8 +7,13 @@ export const esDisparo = cause => ESQUIVE.CAUSAS.includes(cause);
 
 /** La chance (0..TOPE) con esquive `base`, clase de maniobras `clase`, la pirueta en curso `mv` (o null) y cuanto esta
  *  ROLANDO (`rola` 0..1: la velocidad del giro libre sobre la del tonel). Pirueta y rolido no se suman: va la mayor. */
-export function chanceEsquive(base, clase, mv, rola = 0) {
+export function chanceEsquive(base, clase, mv, rola = 0, vel = null) {
   const k = ESQUIVE.CLASE[clase] ?? 1;
   const bono = Math.max(mv ? (ESQUIVE.PIRUETA[mv] || 0) * k : 0, Math.max(0, Math.min(1, rola || 0)) * ESQUIVE.ROLIDO * k);
-  return Math.max(0, Math.min(ESQUIVE.TOPE, (base || 0) + bono));
+  if (vel == null) return Math.max(0, Math.min(ESQUIVE.TOPE, (base || 0) + bono));
+  // LA VELOCIDAD MANDA (12/12, el autor: "la velocidad del avion debe ser directamente proporcional a la capacidad de esquive
+  // de cualquier elemento que te puede matar… las piruetas aumentan o multiplican esa probabilidad base"): la base es la del
+  // avion mas VEL.K, por la velocidad sobre la de siempre (`vel`, tope VEL.MAX); la pirueta (o el rolido) la MULTIPLICA
+  const V = ESQUIVE.VEL, u = Math.max(0, Math.min(V.MAX, vel));
+  return Math.max(0, Math.min(ESQUIVE.TOPE, ((base || 0) + V.K) * u * (1 + V.PIRUETA * bono)));
 }

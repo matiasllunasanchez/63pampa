@@ -1062,7 +1062,7 @@ test('los mensajes van a los carteles de arriba, no flotan en el mundo (volando)
 
 // (7/12, el autor: "mantengamos la altura del avion; usemos la mecanica de GAS con el mismo boton para regular la velocidad,
 // de 0 a 100 %, y el afterburner solo se activa si esta en 100"; "a 0 pierde sustentacion y baja")
-test('MODO REGULADOR: la palanca se queda donde la dejas, manda la velocidad, la altura se sostiene, en 0 frena y entra en perdida, la poscombustion multiplica el gas', async () => {
+test('MODO REGULADOR: la palanca se queda donde la dejas, manda la velocidad, la altura se sostiene, en 0 frena y entra en perdida, la poscombustion es de la zona 4', async () => {
   const { run } = await import('../src/core/run.js');
   const { plane } = await import('../src/core/state.js');
   const { REGULADOR } = await import('../src/data/tuning.js');
@@ -1078,10 +1078,11 @@ test('MODO REGULADOR: la palanca se queda donde la dejas, manda la velocidad, la
     volarReg();
     w.__alt(30);
     run.throttle = 1; cuadros(30);
-    // TAB baja medio barrido y la palanca se queda
-    tecla('keydown', 'Tab'); cuadros(Math.round(60 * REGULADOR.BARRE_S / 2)); tecla('keyup', 'Tab');
+    // (12/12, GAS_ZONAS) MUESCAS: dos toques de TAB bajan dos muescas (de 100 a 50) y la palanca se queda
+    for (let i = 0; i < 2; i++) { tecla('keydown', 'Tab'); cuadros(3); tecla('keyup', 'Tab'); cuadros(3); }
+    cuadros(30);
     const mitad = run.throttle;
-    assert.ok(mitad > 0.35 && mitad < 0.65, `TAB medio segundo no la dejo a la mitad (${mitad.toFixed(2)})`);
+    assert.ok(Math.abs(mitad - 0.5) < 1e-6, `dos toques de TAB no la dejaron en 50 (${mitad.toFixed(2)})`);
     cuadros(120);
     assert.ok(Math.abs(run.throttle - mitad) < 1e-6, `la palanca no se quedo (${mitad.toFixed(2)} → ${run.throttle.toFixed(2)})`);
     // la altura se sostiene sin tocar nada
@@ -1094,12 +1095,18 @@ test('MODO REGULADOR: la palanca se queda donde la dejas, manda la velocidad, la
     cuadros(240);
     const vFondo = run.spd;
     assert.ok(vFondo > vMedia * 1.1, `a fondo no va mas rapido (${vMedia.toFixed(0)} → ${vFondo.toFixed(0)})`);
-    // la poscombustion anda con cualquier gas y multiplica la velocidad de ese gas (7/12)
+    // (12/12, GAS_ZONAS) EL TURBO ES DE LA ZONA 4: en 50 no prende; en 100 prende y acelera, y no recarga
     run.throttle = 0.5; run.abCarga = 1; run.abVacio = false; cuadros(240);
+    tecla('keydown', 'KeyC'); cuadros(30);
+    assert.ok(!run.boost, 'con la palanca en 50 la poscombustion prendio');
+    // (la zona 4 recalienta a los 6 s: se arranca frio y se mide dentro de esos 6 s)
+    tecla('keyup', 'KeyC'); run.throttle = 1; run.regCalor = 0; cuadros(150);
     const vSin = run.spd;
-    tecla('keydown', 'KeyC'); cuadros(120);
-    assert.ok(run.boost, 'con la palanca en 50 la poscombustion no prendio');
+    tecla('keydown', 'KeyC'); cuadros(90);
+    assert.ok(run.boost, 'con la palanca en 100 la poscombustion no prendio');
     assert.ok(run.spd > vSin * 1.15, `la poscombustion no acelero (${vSin.toFixed(0)} → ${run.spd.toFixed(0)})`);
+    tecla('keyup', 'KeyC'); const cg = run.abCarga; cuadros(30);
+    assert.ok(Math.abs(run.abCarga - cg) < 1e-6, `en la zona 4 el turbo recargo (${cg.toFixed(2)} → ${run.abCarga.toFixed(2)})`);
     tecla('keyup', 'KeyC'); cuadros(10);
     // (alto, y sin mirar la palanca al final: si toca el agua, el relevo entra con la palanca arriba)
     run.throttle = 0; w.__alt(80); cuadros(10);

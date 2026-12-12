@@ -21,6 +21,7 @@ import { iconoDe, ICONO_FW, ICONO_COLS, ICONOS } from '../data/iconos_cartas.js'
 import { capacidadesDe } from '../data/perfiles.js';
 import { CTRL_CATEGORIAS } from '../data/controles.js';
 import { MOVES, COMBO, COMBO_PAD } from '../data/moves.js';
+import { piruetita } from './piruetita.js';
 import { caraDe } from '../data/voces_cartas.js';
 // LA VERSION del package.json: la mete esbuild al armar el bundle (`--define` en build:game; ninguna capa importa de
 // fuera de src/). Sin bundle (las pruebas en Node) queda vacia
@@ -1692,6 +1693,8 @@ export function drawControles(w) {
       ctx.fillText(ritmoPirueta(fuente, cg), xa, y + 18, 140);
       const gw = glifos.dibujar(cg.gl, xg, y + 4, 13, tt + i * 0.37, P.body, true);
       if (cg.espejo) { ctx.fillStyle = P.dim; ctx.font = labelFont(6.5); ctx.fillText(T('ctrlEspejo'), xg + gw + 5, y + 12); }
+      // (12/12) EL AVIONCITO haciendo la pirueta, a la derecha de la fila (render/piruetita.js)
+      piruetita(id, xv - 16, y + 12, tt + i * 0.53, P.foam);
     }
     // las flechitas de que hay mas, arriba y abajo
     ctx.textAlign = 'center'; ctx.font = labelFont(8);

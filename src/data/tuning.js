@@ -1081,6 +1081,11 @@ export const MAR_HONDO = {
   // a la orilla (el cuarto nivel de BAJO solo se alcanza ahi)
   BAJIO_D: 150, BAJIO_K: 0.34,
   DZ: 0.6, DZ_REL: 0.04, PASO: 6,
+  // SUAVE (11/12, el autor: "suavicemos los parches de profundidad" — en el estrecho de r3 se veian los bordes en
+  // bloques y las manchas aparecian y desaparecian de golpe): en vez de cuatro escalones de alfa, un degrade
+  // continuo del primer CORTE al ultimo, partido en NIVELES pasos casi iguales (asi los tramos se siguen juntando
+  // y no cuesta mas). Nada cambia de golpe al cruzar un corte: la mancha crece y se apaga
+  SUAVE: true, NIVELES: 16,
 };
 
 // ---------- EL GRANO DE LA SUPERFICIE (render/world.js `drawSeaDots`, 2/10) ----------
@@ -2919,7 +2924,21 @@ export const REGULADOR = { CALIENTA_DESDE: /* (9/12: desde 90 %, antes 99 %) */ 
   // EL RECALENTAMIENTO (7/12, el autor: "que no pueda estar siempre al 100%; se apaga el gas luego de estar bastante tiempo en
   // 100%"): CALIENTA_S segundos a fondo y el motor se corta (la palanca a 0, sin subir hasta enfriarse a REARMA); desde AVISO
   // el reloj tiembla, se pone al rojo y humea (la sobrecarga de render/hud.js). Por debajo de 100 se enfria en ENFRIA_S
-  CALIENTA_S: 25, ENFRIA_S: 12, AVISO: 0.6, REARMA: 0.3 };
+  // (12/12, el autor: "el ultimo nivel deberia recalentar luego de 6 segundos de uso": solo la zona 4 llega a CALIENTA_DESDE)
+  CALIENTA_S: 6, ENFRIA_S: 12, AVISO: 0.6, REARMA: 0.3 };
+// EL GAS EN CUATRO ZONAS (12/12, el autor: "el gas necesito que tenga 4 niveles, el 0 es apagado, separamelos en 25%"). La
+// palanca del REGULADOR va de muesca en muesca —0 apagado, 25, 50, 75 y 100—: cada toque de RB / SHIFT (o del stick der.)
+// sube una y cada toque de LB / TAB baja una; mantenido, repite cada REPITE_S. `EJE` es lo que hay que mover el stick
+// para que cuente como un toque.
+//   VEL: la velocidad de cada muesca sobre la de siempre (antes 0,3 + 0,7 × gas, en linea). Mas separadas, y la 4 de un
+//        salto (el autor: "entre la 3 y la 4 la sensacion de velocidad practicamente no se siente diferente, y con la 2
+//        medio que tampoco"): la 4 "al margen de su maxima velocidad".
+//   CARGA: lo que recarga el turbo cada muesca, sobre su ritmo de siempre (AB_CARGA / las cartas): la 1 lo de siempre, la
+//        2 la mitad, la 3 muy poco, la 4 NUNCA ("solo aqui se puede usar el turbo PERO NUNCA RECARGA"). Apagado, como la 1.
+//   TURBO_DESDE: la muesca desde la que hay turbo (solo la 4).
+//   RAYAS: las lineas de velocidad de mas por cuadro en la zona 4 (que se SIENTA mas rapida).
+export const GAS_ZONAS = { MUESCAS: 4, VEL: [0.3, 0.5, 0.65, 0.8, 1.08], CARGA: [1, 1, 0.5, 0.2, 0], TURBO_DESDE: 4,
+  REPITE_S: 0.3, EJE: 0.5, RAYAS: 2 };
 export const VERT_LATERAL = { ACEL: 115, FRENO: 4.5 };
 // EL STICK ARRIBA/ABAJO CON ARRANQUE (23/11, el autor: "la velocidad de subida y bajada es demasiado rapida, reducir a la
 // mitad, darle arranque: arranca lento y luego aumenta"): en ESTABLE y SUAVE la vertical ya no usa VERT_LATERAL.ACEL

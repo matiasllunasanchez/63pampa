@@ -4,7 +4,7 @@
 // que se ve venir es el aviso. Y el FOGONAZO en la torre del buque: la salva tiene autor, y dice
 // para donde mirar. Las trazadoras de los 20/40 mm son misiles `tracer` y las dibuja game.js.
 // El render no importa sistemas: todo llega por parametro (`a` es `artilleria.snapshot()`).
-import { ctx, px, PZ } from './ctx.js';
+import { ctx, PZ } from './ctx.js';
 import { proj } from '../core/fx.js';
 import { run } from '../core/run.js';
 import { blanco, zVista } from '../core/blanco.js';
@@ -22,8 +22,16 @@ export function drawArtilleria(a) {
     const z = zVista(blanco.z);
     for (const f of a.fog) {
       const s = proj(f.x, blanco.base + BL.LEN * 0.11, z), r = Math.max(2, 3 * s.k) * (1 - f.u * 0.5);
-      ctx.globalAlpha = 1 - f.u;
-      px(s.x - r / 2, s.y - r / 2, r, r, '#fff1b0');
+      // EL FOGONAZO (11/12: era un cuadrado amarillo palido): un resplandor redondo con una estrella de cuatro puntas
+      // que se apaga, y la bocanada gris que queda en la boca del cañon
+      const v = 1 - f.u, g = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, r * 1.4);
+      g.addColorStop(0, 'rgba(255,248,214,1)'); g.addColorStop(0.35, 'rgba(255,200,110,0.75)'); g.addColorStop(1, 'rgba(255,140,50,0)');
+      ctx.globalAlpha = v; ctx.fillStyle = g; ctx.fillRect(s.x - r * 1.4, s.y - r * 1.4, r * 2.8, r * 2.8);
+      ctx.strokeStyle = '#fff6da'; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(0.6, r * 0.12);
+      ctx.beginPath(); ctx.moveTo(s.x - r * 1.3 * v, s.y); ctx.lineTo(s.x + r * 1.3 * v, s.y); ctx.moveTo(s.x, s.y - r * 0.7 * v); ctx.lineTo(s.x, s.y + r * 0.7 * v); ctx.stroke();
+      ctx.lineCap = 'butt'; ctx.lineWidth = 1;
+      ctx.globalAlpha = 0.45 * f.u * v * 4; ctx.fillStyle = '#b9bfc2';
+      ctx.beginPath(); ctx.arc(s.x + r * f.u, s.y - r * f.u * 0.8, Math.max(1, r * (0.4 + f.u)), 0, 6.2832); ctx.fill();
       luzNoche(ctx, s.x, s.y, 6 + s.k * 4, [255, 210, 120], 0.6 * (1 - f.u));
     }
   }

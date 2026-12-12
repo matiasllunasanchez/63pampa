@@ -9,7 +9,7 @@
 //   · EL MISIL: blanco y fino, con escape celeste y una estela recta y larga — el Sea Dart es
 //     oscuro, con escape naranja y humo gris.
 // El render no importa sistemas: todo llega por parametro (`sw` es `seawolf.snapshot()`).
-import { ctx, px } from './ctx.js';
+import { ctx } from './ctx.js';
 import { proj } from '../core/fx.js';
 import { luzNoche } from './noche.js';
 import { run } from '../core/run.js';
@@ -17,6 +17,7 @@ import { zVista } from '../core/blanco.js';
 import { BL } from '../data/blanco.js';
 import { colDefensa } from '../data/palette.js';
 import { SW_ALTO } from '../data/tuning.js';
+import { DEFENSAS } from '../data/defensas.js';
 
 const RX = 62, H = 46;            // la cupula: medio ancho y alto (unidades de mundo)
 const ARCO_STEP = 70;             // separacion entre arcos
@@ -121,16 +122,60 @@ export function drawMisilSW(m) {
       ctx.lineTo(s.x, s.y); ctx.stroke();
     }
   }
-  // CON TAMAÑO MINIMO: de lejos es un punto sobre el mar y se perdia; tiene que verse venir desde
-  // que sale del buque, porque el quiebre se juega mirandolo
+  // EL MISIL (11/12, el autor: "ese cuadrado amarillo es un misil de seacat o seawolf o algo asi, mejoralo por favor
+  // porque se ve horrible de cerca"). Eran tres cuadrados — corona, cuerpo y escape — que de cerca crecian a placas.
+  // Ahora es el misil: el CUERPO entre la cola y la nariz proyectadas (viene hacia vos, asi que casi siempre se ve de
+  // punta y corto), la ojiva oscura, las ALAS EN CRUZ que giran despacio, y el MOTOR encendido en la cola. De lejos,
+  // un punto redondo con su fogonazo (como el Sidewinder de render/aim9.js), con un piso de tamaño para verlo salir.
   const fl = 0.75 + Math.sin(run.t * 34 + m.z) * 0.25;
-  const c = Math.max(4, 1.6 * k) * fl * (cat ? 1.2 : 1), b = Math.max(2, 0.9 * k) * (cat ? 1.3 : 1), e = Math.max(1, 0.45 * k);
-  ctx.globalAlpha = 0.6;
-  px(s.x - c / 2, s.y - c / 2, c, c, SEAWOLF_COL.escape);        // corona celeste
-  ctx.globalAlpha = 1;
-  px(s.x - b / 2, s.y - b / 2, b, b, '#dfe6ea');                 // cuerpo blanco
-  px(s.x - e / 2, s.y - e / 2, e, e, '#ffffff');                 // escape
-  ctx.restore();
+  const D = DEFENSAS[m.def] || DEFENSAS.wolf;
+  const LARGO = cat ? 1.5 : 1.9, DIAM = cat ? 0.22 : 0.18, ALA = cat ? 0.36 : 0.22;   // m (Sea Cat ~1,5 m; Sea Wolf ~1,9 m)
+  const ax = m.vx || 0, ay = m.vy || 0, az = -D.vel, an = Math.hypot(ax, ay, az) || 1;
+  const ux = ax / an, uy = ay / an, uz = az / an;      // hacia donde apunta la nariz
+  const nar = P3(m.x + ux * LARGO / 2, m.y + uy * LARGO / 2, m.z + uz * LARGO / 2);
+  const col = P3(m.x - ux * LARGO / 2, m.y - uy * LARGO / 2, m.z - uz * LARGO / 2);
+  const grosor = DIAM * k;
+  const dot = (x, y, r, c, a) => { ctx.globalAlpha = a; ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, Math.max(0.6, r), 0, 6.2832); ctx.fill(); };
+  const motor = (x, y, r) => {
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, 'rgba(255,246,214,0.95)'); g.addColorStop(0.35, cat ? 'rgba(255,170,80,0.7)' : 'rgba(255,214,150,0.65)');
+    g.addColorStop(1, 'rgba(255,120,40,0)');
+    ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  };
+  if (grosor < 2.2) {
+    // DE LEJOS: humo, fogonazo, cuerpo, brillo — redondos
+    // (con piso de tamaño: tiene que verse venir desde que sale del buque — el quiebre se juega mirandolo)
+    dot(s.x, s.y, Math.max(3, 1.1 * k), cat ? '#b9aa98' : '#c9d0d3', 0.3);
+    dot(s.x, s.y, Math.max(2, 0.7 * k) * fl, SEAWOLF_COL.escape, 0.8);
+    dot(s.x, s.y, Math.max(1, 0.35 * k), cat ? '#4a4540' : '#dfe6ea', 1);
+    dot(s.x, s.y, Math.max(0.5, 0.17 * k), '#fff6d8', 1);
+    ctx.restore(); ctx.globalAlpha = 1;
+    return;
+  }
+  // DE CERCA: la cola (el motor) va detras del cuerpo — viene de frente
+  motor(col.x, col.y, Math.max(3, grosor * 2.6) * fl);
+  const cuerpo = cat ? '#b8b4a6' : '#e8edf0', sombra = cat ? '#6f6a5e' : '#9aa4aa', ojiva = cat ? '#3a3a36' : '#5a6268';
+  ctx.lineCap = 'round';
+  // las ALAS EN CRUZ, a media eslora, girando despacio (el Sea Cat rola: lo guiaba un operador)
+  const rol = run.t * (cat ? 2.2 : 1.4) + m.id, mx = (nar.x + col.x) / 2, my = (nar.y + col.y) / 2, sp = ALA * k;
+  ctx.strokeStyle = sombra; ctx.lineWidth = Math.max(1, grosor * 0.35); ctx.globalAlpha = 1;
+  ctx.beginPath();
+  for (let i = 0; i < 4; i++) { const a = rol + i * Math.PI / 2; ctx.moveTo(mx, my); ctx.lineTo(mx + Math.cos(a) * sp, my + Math.sin(a) * sp); }
+  ctx.stroke();
+  // el CUERPO: un caño de la cola a la nariz, con su lado en sombra y su filo de luz
+  ctx.strokeStyle = sombra; ctx.lineWidth = grosor;
+  ctx.beginPath(); ctx.moveTo(col.x, col.y); ctx.lineTo(nar.x, nar.y); ctx.stroke();
+  ctx.strokeStyle = cuerpo; ctx.lineWidth = grosor * 0.6;
+  ctx.beginPath(); ctx.moveTo(col.x - grosor * 0.12, col.y - grosor * 0.12); ctx.lineTo(nar.x - grosor * 0.12, nar.y - grosor * 0.12); ctx.stroke();
+  // las aletas de cola, mas chicas, en la misma cruz
+  ctx.strokeStyle = sombra; ctx.lineWidth = Math.max(1, grosor * 0.3);
+  ctx.beginPath();
+  for (let i = 0; i < 4; i++) { const a = rol + Math.PI / 4 + i * Math.PI / 2; ctx.moveTo(col.x, col.y); ctx.lineTo(col.x + Math.cos(a) * sp * 0.6, col.y + Math.sin(a) * sp * 0.6); }
+  ctx.stroke();
+  // la OJIVA, oscura, y un brillo
+  dot(nar.x, nar.y, grosor * 0.55, ojiva, 1);
+  dot(nar.x - grosor * 0.2, nar.y - grosor * 0.2, grosor * 0.18, '#ffffff', 0.7);
+  ctx.restore(); ctx.globalAlpha = 1;
 }
 
 /** EL HUMO DE CADA DISPARO (28/9): una bocanada blanca en la cubierta, del lado por donde salio el
@@ -153,7 +198,9 @@ export function drawHumoSW(sw) {
       const r = Math.max(3, L * (0.06 + u * 0.16) * (1 - j * 0.1));
       const s = { x: base.x + dx, y: base.y + dy };
       ctx.globalAlpha = (1 - u) * (u < 0.08 ? u / 0.08 : 1) * 0.6;
-      px(s.x - r / 2, s.y - r / 2, r, r, j === 0 && u < 0.25 ? '#fff6e0' : j % 2 ? '#c9ced1' : '#e4e8ea');
+      // (11/12: copos REDONDOS — eran cuadrados, y de cerca la bocanada se leia como cajas apiladas)
+      ctx.fillStyle = j === 0 && u < 0.25 ? '#fff6e0' : j % 2 ? '#c9ced1' : '#e4e8ea';
+      ctx.beginPath(); ctx.arc(s.x, s.y, r / 2, 0, 6.2832); ctx.fill();
     }
   }
   ctx.restore();

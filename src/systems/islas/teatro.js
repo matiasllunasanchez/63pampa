@@ -17,7 +17,9 @@
 // ven, y la PAC mas cercana VIENE (estado 'vector') hasta tenerte a ojo; si el radar te pierde PAC_OLVIDA s, vuelve
 // a su circulo. Adentro de la nuestra los Harriers no entran: los que te perseguian se van (harriers.js `retirar`).
 import * as mundo from './mundo.js';
-import { BASES, BUQUES, PAC, ARMAS, PAC_VE, PAC_VUELVE, RADARES, RADAR_BAJO, PAC_VECTOR, PAC_VEL_VECTOR, PAC_OLVIDA, DEFENSA, DANADO_MIN, BOMBA, FUSILES, SOBREVUELO, PISTA, MISIL_SUBE } from '../../data/islas_teatro.js';
+import { BASES, BUQUES, PAC, ARMAS, PAC_VE, PAC_VUELVE, RADARES, RADAR_BAJO, PAC_VECTOR, PAC_VEL_VECTOR, PAC_OLVIDA, DEFENSA, DANADO_MIN, BOMBA, FUSILES, SOBREVUELO, PISTA, MISIL_SUBE, misilLat } from '../../data/islas_teatro.js';
+import { plane } from '../../core/state.js';
+import { run } from '../../core/run.js';
 import { missiles, pmissiles, bullets } from '../../core/world.js';
 import * as harriers from './harriers.js';
 import { posBomba } from './objetivo.js';
@@ -223,6 +225,7 @@ export function paso(dt, P, pz, boom, jugando) {
     const m = { x: c.l + i * 9 * (i % 2 ? 1 : -1), y: Math.max(1, yE - P.g), z: c.d + pz + i * 8, done: false, tracer: tipo === 'traza', teatro: true, atras };
     if (tipo !== 'traza') {
       m.sube = MISIL_SUBE;
+      m.lat = misilLat(m.x - plane.x, m.z - pz, run.spd);
       // EL FOGONAZO Y EL HUMO EN EL QUE LO TIRO (4/12): se lee de donde sale (el primero de una salva alcanza)
       if (!i) { boom(x, y, z, 0.3, 'fuego'); lanzamiento(x, y, z); }
     }

@@ -19,6 +19,8 @@ import { inp } from '../core/input.js';
 import { proj } from '../core/fx.js';
 import { hzSprite, hzWorld } from '../core/horizon.js';
 import { P } from '../data/palette.js';
+import { SOMBRA } from '../data/sombra.js';
+import { sombraVolador } from './sombras.js';   // (11/12: la sombra con la silueta del avion)
 import { drawCono, drawVaporAla, drawCruce, drawParpadeo } from './mach.js';
 import { luz } from './brillo.js';
 import { nocheDe } from './noche.js';
@@ -826,8 +828,15 @@ export function drawTren(pl, g, col, row, x, y, w, h, fino) {
 // silueta de un ala en flecha vista de atras y aplastada contra el piso, renglon por renglon de adelante (arriba) hacia
 // atras: la trompa, el borde de ataque, el ala entera, el borde de fuga y la cola. [ancho en unidades de `f`, alfa]
 const SOMBRA_FORMA = [[4, 0.7], [15, 0.85], [27, 1], [21, 0.9], [9, 0.75]];
-export function drawShadow(wx, wy, z, f) {
+/** La sombra con la PLANTA del avion: el dibujo vive en render/sombras.js (11/12). Aca solo se saca la envergadura de este
+ *  avion del ancho de su cuadro en pantalla. */
+function sombraSilueta(wx, wy, z, f, spr) {
+  if (!spr || !(spr.w > 0)) return false;
+  return sombraVolador(wx, wy, z, { f, env: spr.w / proj(wx, 0, z).k * SOMBRA.ENVERGADURA, pk: spr.pk, rot: spr.rot, cab: spr.cab, rumbo: spr.rumbo });
+}
+export function drawShadow(wx, wy, z, f, spr) {
   f = f || 1;
+  if (sombraSilueta(wx, wy, z, f, spr)) return;
   const sh = proj(wx, 0, z);
   // ARRIBA SE ABRE Y SE APAGA: la sombra de un avion alto es mas difusa (penumbra) y mas clara — sigue siendo la
   // referencia de altura del juego, asi que nunca se apaga del todo (piso 0.08)
@@ -850,7 +859,7 @@ export function drawShadow(wx, wy, z, f) {
 // solo parece pintado encima, hacer 3D"): la costra con espesor y luz, solo en las alas (6/12), esta en render/escarcha.js.
 /** LA SILUETA DEL AVION de este cuadro (la hoja, el recorte y la transformacion en pixeles del lienzo), o null:
  *  render/noche.js la usa de mascara (23/11, el autor: "la ola negra se superpone con el avion"). */
-let silueta = null;
+let silueta = null, siluetaPrev = null;
 export const siluetaAvion = () => silueta;
 // LA ESTELA ESTROBOSCOPICA DEL MOMENTUM (28/11, el autor: "debe tener un efecto motion blur / estroboscopico, y el
 // nivel 2 mas todavia"): el avion deja COPIAS donde estuvo —una cada TEMPO_ESTELA.PASO s de reloj de pared—, en frio y
@@ -884,6 +893,7 @@ function estelaMomentum(img, sx, sy, sw, sh, dW, dH, s, zP) {
  *  escolta del A-4C (6/12: ahi tu trabajo es el cañon — game.js run.miraCanon). Exportada para la regresion. */
 export const miraPorBuque = (mouse = false) => blanco.on && blanco.z > 0 && !mouse && !run.miraCanon;
 export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
+  if (silueta) siluetaPrev = silueta;
   silueta = null;
   estelaBase = ctx.getTransform();
   // `dz` (solo DIBUJO, la fisica no se entera): en el CAMBIO DE PILOTO el que entra viene DESDE ATRAS
@@ -899,7 +909,18 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
   // traslada y rota. Su reloj es propio y corre con el dt real: el cruce no se dilata con el
   // MOMENTUM porque es una cosa que le pasa a la camara, no al mundo.
   drawCruce(s.x, s.y, Math.min(0.05, run.dtReal || 0.016));
-  drawShadow(plane.x, plane.y, zP, kDz);
+  // la sombra con la silueta del cuadro ANTERIOR (la de este se elige mas abajo): su tamaño y su giro respecto del mundo
+  let sprS = null;
+  if (siluetaPrev && estelaBase) {
+    const q = siluetaPrev, B = estelaBase, eB = Math.hypot(B.a, B.b) || 1, e = Math.hypot(q.m.a, q.m.b) / eB;
+    sprS = { pk: PLANES[selPlane] && PLANES[selPlane].key, img: q.img, sx: q.sx, sy: q.sy, sw: q.sw, sh: q.sh, w: Math.min(q.dw * e, SHEET_FW * PLANE_SCALE * (camScale || 1) * 1.05), h: q.dh * e,   // (tope: las hojas de pirueta traen el cuadro agrandado)
+      // la ACTITUD de verdad (no el giro del dibujo: el alabeo lo traen los cuadros de la hoja): rolido del banqueo, del
+      // tonel y del giro libre del stick derecho; cabeceo de la pirueta; rumbo hacia el banqueo
+      rot: (plane.bank || 0) * ALABEO_RAD + (run.mvRoll || 0) + (run.freeRoll || 0),
+      cab: (run.mv === 'mortal' && run.mvMortal ? run.mvMortal : ras9Ang || gradosPose) * Math.PI / 180,
+      rumbo: (plane.bank || 0) * 0.3 };
+  }
+  drawShadow(plane.x, plane.y, zP, kDz, sprS);
   const sh = proj(plane.x, 0, zP);   // la rociada y las cortinas se miden contra la misma sombra
   // ROCIADA: el avion levanta agua al pasar rasante. Antes eran DOS BARRAS planas cruzando la
   // pantalla; ahora es una lengua de agua bajo el fuselaje, dos brazos en V que se abren hacia
@@ -1381,7 +1402,7 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
     ctx.drawImage(hoja9D, sx9, sy9, n9, n9, -dW9 / 2, -dH9 / 2, dW9, dH9);
     funde('h9', hoja9D, sx9, sy9, n9, n9, -dW9 / 2, -dH9 / 2, dW9, dH9, 0);
     drawBorde(ctx, hoja9D, sx9, sy9, n9, n9, -dW9 / 2, -dH9 / 2, dW9, dH9);
-    silueta = { img: hoja9D, sx: sx9, sy: sy9, sw: n9, sh: n9, dx: -dW9 / 2, dy: -dH9 / 2, dw: dW9, dh: dH9, m: ctx.getTransform() };
+    silueta = { img: hoja9D, sx: sx9, sy: sy9, sw: n9, sh: n9, dx: -dW9 / 2, dy: -dH9 / 2, dw: dW9, dh: dH9, m: ctx.getTransform(), t: performance.now() };
     dibujarCarga(pl, 8, sx9, sy9, n9, n9, dW9, dH9);
     const cobraR = run.mv === 'cobra' ? (run.mvCobra || 0) : 0;
     const A9 = ANCLAS_RAS[pl.key].ras9;
@@ -1510,7 +1531,7 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
     // su fundido (o van sin el, la fina)
     funde(hoja4 ? 'h4:' + row : img === hoja2 ? 'h2:' + row : F3 ? 'h3' : 'base', img, sx4, sy4, FW4, FH4, -dW / 2, -dH / 2, dW, dH);
     // (la silueta, para que la NOCHE no le pase el oscurecido de la ola gigante por encima — render/noche.js)
-    silueta = { img, sx: sx4, sy: sy4, sw: FW4, sh: FH4, dx: -dW / 2, dy: -dH / 2, dw: dW, dh: dH, m: ctx.getTransform() };
+    silueta = { img, sx: sx4, sy: sy4, sw: FW4, sh: FH4, dx: -dW / 2, dy: -dH / 2, dw: dW, dh: dH, m: ctx.getTransform(), t: performance.now() };   // (`t`: cuando — el HUD la usa para que los carteles no tapen al avion, 11/12)
     // LA HOJA DE CERCA (render/hojaHd.js): grande en pantalla —el despegue— se funde encima la horneada al doble
     // (tambien con la FINA, que es la de volar nivelado — la pista —: tiene su `sheet5_hd`)
     // (25/11: y la HOJA 3, la del poder RASANTE a 45° — `sheet3_hd`; su cuadro es el doble del base, de ahi el PX * 2)

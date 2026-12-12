@@ -226,6 +226,8 @@ export const hayParedes = () => !!pared();
  *  (±SPAWN_X) y las paredes estan afuera (±ZZ_PARED_X): el unico solape posible es en la banda
  *  del horizonte, donde todo mide dos pixeles. Ordenarlos de verdad exigiria meter las laderas en
  *  la misma lista ordenada por z que los obstaculos, y son 130 columnas por cuadro. */
+let antesPared = null;
+export const setAntesPared = f => { antesPared = f; };
 export function drawParedes() {
   const p = pared();
   if (!p) return;
@@ -233,23 +235,38 @@ export function drawParedes() {
   const T = tierraArriba();
   const L = caraLadera();
 
-  for (const lado of [-1, 1]) {
-    // se marcha de LEJOS a CERCA. `prev` guarda la columna anterior para poder cerrar el
-    // cuadrilatero entre las dos: dibujar cada muestra como una barra suelta deja costuras
-    // verticales que titilan al avanzar (se probo, y se ve).
-    let prev = null;
+  // se marcha de LEJOS a CERCA. `prev` guarda la columna anterior para poder cerrar el
+  // cuadrilatero entre las dos: dibujar cada muestra como una barra suelta deja costuras
+  // verticales que titilan al avanzar (se probo, y se ve).
+  // (11/12) LOS DOS LADOS JUNTOS (eran un lado entero y despues el otro): asi lo que vuela por el medio —la ola
+  // gigante— entra entre rebanada y rebanada en su profundidad (`setAntesPared`, world.js)
+  const prevs = { '-1': null, '1': null };
     // SE MARCHA HASTA EL HORIZONTE (ZZ_PARED_Z) y no hasta una distancia comoda: parando antes,
     // entre la ultima rebanada y la linea del horizonte queda una franja sin dibujar y por ahi se
     // ve el mar — el cerro aparece CORTADO. El paso crece con la distancia para que las columnas
     // lejanas no cuesten de mas: alla todas pintan el mismo color de niebla igual.
-    for (let camZ = ZZ_PARED_Z; camZ >= 3; camZ -= Math.max(ZZ_PARED_PASO, camZ * 0.05)) {
+  for (let camZ = ZZ_PARED_Z; camZ >= 3; camZ -= Math.max(ZZ_PARED_PASO, camZ * 0.05)) {
+    if (antesPared) antesPared(camZ);
+    for (const lado of [-1, 1]) {
+      let prev = prevs[lado];
       const wz = dv + camZ;
       // LA PARED SE MUEVE EN X con las PUNTAS DE TIERRA (Z3.b): el borde no es una recta, entra y
       // sale. Es lo que de verdad hace el callejon — el jugador zigzaguea esquivando promontorios,
       // con la camara completamente quieta.
       const wx = lado * paredXAt(wz, lado);                 // EL PIE de la ladera
-      const h = paredH(wz, lado);
-      if (h <= 0.05) { prev = null; continue; }          // fuera de la ventana: el paisaje se abre
+      // DE LEJOS, LA CRESTA PROMEDIADA (11/12, el autor: "se ve horrible el tema de los acantilados cuando se ven de
+      // lejos"). El `filo` de paredH cambia cada 7 m, y alla el paso de muestreo es de 20 a 60 m: cada rebanada caia
+      // en un filo al azar y la sierra lejana salia en ALMENAS — escalones de castillo. Se promedia el alto sobre el
+      // tramo que cubre la rebanada (solo el dibujo: la colision sigue con paredH tal cual, y de cerca es lo mismo)
+      const paso = Math.max(ZZ_PARED_PASO, camZ * 0.05);
+      let h = paredH(wz, lado);
+      if (paso > 6) {
+        const n = Math.min(8, Math.ceil(paso / 5));
+        let s = 0, ok = 0;
+        for (let i = 0; i < n; i++) { const hi = paredH(wz + paso * ((i + 0.5) / n - 0.5), lado); if (hi > 0.05) { s += hi; ok++; } }
+        h = ok * 2 > n ? s / ok : 0;
+      }
+      if (h <= 0.05) { prevs[lado] = null; continue; }          // fuera de la ventana: el paisaje se abre
       // LA CRESTA VA MAS AFUERA QUE EL PIE — la ladera es un TALUD, no un muro. Es lo unico que de
       // verdad la saca de plana: por mucha textura que se le ponga encima, una cara VERTICAL se lee
       // como pared. Y no es dibujo: `paredCara` es la misma funcion contra la que resuelve la
@@ -459,7 +476,7 @@ export function drawParedes() {
         ctx.fillStyle = L.som;
         quad(ctx, x0, prev.base.y - sh, x1, base.y - sh, x1, base.y, x0, prev.base.y);
       }
-      prev = { base, top, wx, wxc, h, camZ };
+      prevs[lado] = { base, top, wx, wxc, h, camZ };
     }
   }
   ctx.globalAlpha = 1;

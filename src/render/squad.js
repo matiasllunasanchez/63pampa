@@ -79,8 +79,8 @@ export function drawCompaChancha(selPlane, c) {
   const col = (SHEET_NF - 1) / 2, row = 1, k2 = pl.px || 1;
   const w = SHEET_FW * PLANE_SCALE * f * (pl.escala || 1), h = SHEET_FH * PLANE_SCALE * f * (pl.escala || 1);
   const smooth = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
-  drawShadow(x, y, z, f);
   const sx = col * SHEET_FW * k2, sy = row * SHEET_FH * k2, sw = SHEET_FW * k2, sh = SHEET_FH * k2;
+  drawShadow(x, y, z, f, { pk: pl.key, img: hoja, sx, sy, sw, sh, w, h });
   ctx.drawImage(hoja, sx, sy, sw, sh, s.x - w / 2, s.y - h / 2, w, h);
   encimaHd(hoja, sx, sy, sw, sh, s.x - w / 2, s.y - h / 2, w, h, mezclaHd(w, k2));
   drawBorde(ctx, hoja, sx, sy, sw, sh, s.x - w / 2, s.y - h / 2, w, h);
@@ -98,9 +98,9 @@ export function drawEstacionado(key, x, y, z) {
   const s = proj(x, y, z), f = s.k / proj(0, 0, PZ).k;
   const smooth = ctx.imageSmoothingEnabled;
   ctx.imageSmoothingEnabled = false;
-  drawShadow(x, y, z, f);
   const hoja = pl.sheetOk ? pl.sheetImg : null, col = (SHEET_NF - 1) / 2, row = 1;
   const w = SHEET_FW * PLANE_SCALE * f * (pl.escala || 1), h = SHEET_FH * PLANE_SCALE * f * (pl.escala || 1);
+  drawShadow(x, y, z, f, hoja && { pk: pl.key, img: hoja, sx: col * SHEET_FW * (pl.px || 1), sy: row * SHEET_FH * (pl.px || 1), sw: SHEET_FW * (pl.px || 1), sh: SHEET_FH * (pl.px || 1), w, h });
   if (!drawTren(pl, 1, col, row, s.x - w / 2, s.y - h / 2, w, h)) { ctx.save(); ctx.translate(s.x, s.y); drawGear(1, U * f); ctx.restore(); }
   if (hoja) ctx.drawImage(hoja, col * SHEET_FW * (pl.px || 1), row * SHEET_FH * (pl.px || 1), SHEET_FW * (pl.px || 1), SHEET_FH * (pl.px || 1), s.x - w / 2, s.y - h / 2, w, h);
   ctx.imageSmoothingEnabled = smooth;
@@ -135,7 +135,6 @@ export function drawFormation({ selPlane, exit, extras }) {
     // sola barra, alfa fijo y APAGADA por encima de y=6— asi que los companeros la perdian justo
     // al levantar mientras el lider seguia con la suya: cinco aviones despegando y uno solo
     // atado al suelo.
-    drawShadow(x, y, z, f);
     // EL TREN, EL MISMO QUE EL TUYO. Despegan con vos: si vos tenes las ruedas afuera, ellos
     // tambien, y se recogen a la par. Es el dibujo de render/plane.js llamado con la escala de
     // ESTE companero (U * f, porque aca se dibuja en pixeles de mundo y cada uno esta a otra
@@ -150,6 +149,8 @@ export function drawFormation({ selPlane, exit, extras }) {
     const col = (SHEET_NF - 1) / 2;                      // nivelados: la formacion no banquea
     const row = plane.pitch > 0.33 ? 0 : 1;              // pero acompañan el cabeceo del lider
     const w = SHEET_FW * PLANE_SCALE * f * (pl.escala || 1), h = SHEET_FH * PLANE_SCALE * f * (pl.escala || 1);
+    // (la sombra, con la silueta de ESTE compañero — 11/12, data/sombra.js)
+    drawShadow(x, y, z, f, hoja && { pk: pl.key, img: hoja, sx: col * SHEET_FW * (pl.px || 1), sy: row * SHEET_FH * (pl.px || 1), sw: SHEET_FW * (pl.px || 1), sh: SHEET_FH * (pl.px || 1), w, h });
     if (!drawTren(pl, run.gear, col, row, s.x - w / 2, s.y - h / 2, w, h)) {
       ctx.save();
       ctx.translate(s.x, s.y);
@@ -191,16 +192,16 @@ export function drawFormation({ selPlane, exit, extras }) {
       const p2 = lista[j], i = base + j;
       // (una fila mas atras que la ultima de los tuyos, y no encima del lente)
       const sl = { ...todos[i], dz: Math.max(-8.5, pz0 - 1.8 - 1.7 * Math.floor(j / 2)) };
-      const pu = puestoFormacion([sl], 0, plane.x, plane.y - 0.4 * (1 + Math.floor(j / 2)), run.t + j);
+      const pu = puestoFormacion([sl], 0, plane.x, plane.y - 0.4 * (1 + Math.floor(j / 2)), run.t, { fase: j, fila: Math.ceil(Math.max(1, run.squad) / 2) + 1 + Math.floor(j / 2) });
       let z = PZ + pu.dz, x = pu.x, y = pu.y;
       if (exit !== null && exit !== undefined) {
         z -= exit * exit * 11; y += exit * 2.4; x += Math.sign(sl.dx || 1) * exit * 5;
         if (z < 3.8) continue;
       }
       const s = proj(x, y, z), f = s.k / kRef;
-      drawShadow(x, y, z, f);
       const hoja = p2.sheetOk ? p2.sheetImg : null, col = (SHEET_NF - 1) / 2, row = plane.pitch > 0.33 ? 0 : 1;
       const w = SHEET_FW * PLANE_SCALE * f * (p2.escala || 1), h = SHEET_FH * PLANE_SCALE * f * (p2.escala || 1);
+      drawShadow(x, y, z, f, hoja && { pk: p2.key, img: hoja, sx: col * SHEET_FW * (p2.px || 1), sy: row * SHEET_FH * (p2.px || 1), sw: SHEET_FW * (p2.px || 1), sh: SHEET_FH * (p2.px || 1), w, h });
       if (!drawTren(p2, run.gear, col, row, s.x - w / 2, s.y - h / 2, w, h)) { ctx.save(); ctx.translate(s.x, s.y); drawGear(run.gear, U * f); ctx.restore(); }
       if (!hoja) continue;
       const k2 = p2.px || 1;

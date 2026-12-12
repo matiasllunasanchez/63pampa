@@ -140,8 +140,13 @@ export function techoColinasCol(sx, camZ) {
 }
 
 /** Sigue pintando las lomadas del cuadro, de donde quedaron, hasta `zCorte` (camZ). */
+// LO QUE VA ENTRE LAS REBANADAS (11/12, el autor: "la ola aparece DETRAS de la montaña y pasa por encima tuyo pasando
+// por detras de la montaña"): la ola gigante se pintaba con el mar, antes que toda loma, y cualquier cerro la tapaba
+// aunque estuviera mas cerca. Ahora world.js engancha aca su dibujo: antes de cada rebanada, lo que esta mas lejos que ella
+let antesRebanada = null;
+export const setAntesRebanada = f => { antesRebanada = f; };
 export function colinasHasta(zCorte) {
-  if (!cuadro.activo) return;
+  if (!cuadro.activo) { if (antesRebanada) antesRebanada(zCorte || 0); return; }
   const t0 = performance.now();
   const dv = run.dist, T = cuadro.T, L = cuadro.L, lejos = cuadro.lejos;
   let camZ = cuadro.camZ;
@@ -149,6 +154,7 @@ export function colinasHasta(zCorte) {
   // del 2,8 % eran 8 m por rebanada, y cada una dejaba un escalon horizontal en la silueta. Con 1,4 %
   // el perfil se lee continuo; cerca el piso de 2 m ya alcanzaba.
   for (; camZ >= 6 && camZ >= zCorte; camZ -= Math.max(2.0, camZ * 0.014)) {
+    if (antesRebanada) antesRebanada(camZ);
     const wz = dv + camZ;
     const rampa = rampaTierra(wz);
     const isla = rampa > 0.01 && islaEn(wz);
@@ -251,6 +257,7 @@ export function colinasHasta(zCorte) {
     }
   }
   cuadro.camZ = camZ;
+  if (antesRebanada) antesRebanada(zCorte || 0);
   if (camZ < 6) { cuadro.activo = false; cuadro.ultimas = cuadro.pintadas; }
   cuadro.ms += performance.now() - t0;
 }
