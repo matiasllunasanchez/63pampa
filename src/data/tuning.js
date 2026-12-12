@@ -425,6 +425,11 @@ export const GUN_HEAT_SHOT = 0.06;
 export const GUN_COOL_FIRE = 0.22;
 export const GUN_COOL_IDLE = 0.5;
 export const GUN_RESET = 0.3;
+// EL TIRO SUELTO SE TRABA (12/12, el autor: "el cañon se debe trabar y lanzar el error de trabar a veces si disparar en
+// rafagas de a una bala, obligandote a mantener y soltar"): soltar el gatillo despues de MAX tiros o menos es un tiro
+// suelto; cada uno tiene BASE de chance de trabar el cañon (CAÑON TRABADO, hasta que enfria a GUN_RESET), y cada suelto
+// seguido suma PASO, hasta TOPE. Una rafaga de mas de MAX tiros, o OLVIDA s sin tirar, vuelve la cuenta a cero
+export const TIRO_SUELTO = { MAX: 2, BASE: 0.12, PASO: 0.1, TOPE: 0.6, OLVIDA: 2 };
 
 // LAS TRES METRALLAS DEL PASILLO (9/10, autor). La COMUN es la de siempre; PLATA y ORO son cartas del
 // banco del Pichon (data/upgrades.js). El arena tiene su propia cadencia (SHOT_CD) y no las usa.

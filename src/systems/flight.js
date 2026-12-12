@@ -37,7 +37,7 @@ const kAlto = y => Math.max(0, Math.min(1, (y - FLY_TOP) / ALTO.RAMPA));
 const topeSube = y => 18 + (ALTO.VY_SUBE - 18) * kAlto(y);
 const topeBaja = y => -(20 + (ALTO.VY_BAJA - 20) * kAlto(y));
 import { MSL_MAX, MSL_REGEN_HERC, FLY_X, FLY_TOP, ZZ_PARED_TALUD, ZZ_PARED_LIBRE, GEO_ISLA_IMPACTO,
-         METRALLAS, calorTiro, GUN_COOL_FIRE, GUN_COOL_IDLE, GUN_RESET, shoreAt, RADAR_ALT,
+         METRALLAS, calorTiro, GUN_COOL_FIRE, GUN_COOL_IDLE, GUN_RESET, TIRO_SUELTO, shoreAt, RADAR_ALT,
          FUEL_RATE, NAFTA_DURA, VERT_FIJA, VERT_PLANEO, VERT_LATERAL, VERT_STICK, VERT_SOSTEN, AB_CARGA, BANDA_ALT, PERF_ALT, CHV_FUEL_FREEZE, RAS_GASTO_F, COBRA } from '../data/tuning.js';
 // LAS FASES (PLAN_MISION_CINCO_FASES §11). Se LEEN, nunca se escriben, igual que los tramos en el
 // sembrador: `fsVal` contesta lo que rige a esta altura del vuelo y cae al valor de siempre cuando
@@ -1131,6 +1131,19 @@ export function flightSystem(dt, deps) {
   // primer tiro — lo mismo que tarda su sonido en empezar a disparar. Soltar o recalentar los para, y
   // el sonido vuelve a arrancar del giro (systems/audio.js).
   run.giro = gatillo && !run.overheat ? run.giro + dt : 0;
+  // EL TIRO SUELTO SE TRABA (12/12, TIRO_SUELTO): al soltar despues de una rafaga cortita, a veces se traba
+  { const TS = TIRO_SUELTO;
+    if (!gatillo && run.gatilloAntes && !ulti && !run.overheat && (run.rafagaN | 0) >= 1) {
+      if (run.rafagaN <= TS.MAX) {
+        run.sueltos = (run.sueltos | 0) + 1;
+        if (Math.random() < Math.min(TS.TOPE, TS.BASE + TS.PASO * (run.sueltos - 1))) {
+          run.overheat = true; run.heat = Math.max(run.heat, 1); run.sueltos = 0; beep(140, 0.3, 'sawtooth', 0.05);
+        }
+      } else run.sueltos = 0;
+    }
+    if (!gatillo) run.rafagaN = 0;
+    if (run.tiroT > TS.OLVIDA) run.sueltos = 0;
+    run.gatilloAntes = gatillo; }
   // EL SONIDO DE LA METRALLA LEE ESTO (23/11, el autor: "se traban los tiros pero sigue el sonido o viceversa"): la MISMA
   // condicion que deja tirar abajo (sin la cadencia ni el giro de la de ORO, que suenan), no una copia aparte en game.js
   run.gunVivo = gatillo && !run.overheat && mvAllowsFire();
@@ -1141,7 +1154,7 @@ export function flightSystem(dt, deps) {
   if (gatillo && !run.overheat && run.giro >= (cn ? 0 : met.calienta) && run.fireT <= 0 && mvAllowsFire()) {
     // la cadencia ARRASTRA el resto, de a lo sumo un cuadro: con `fireT = 1 / cad` cada tiro esperaba
     // el cuadro entero que sobraba, y a 60 fps la de 18 tiros/s tiraba 15
-    run.fireT = Math.max(run.fireT, -dt) + 1 / cad; run.tiroT = 0;
+    run.fireT = Math.max(run.fireT, -dt) + 1 / cad; run.tiroT = 0; run.rafagaN = (run.rafagaN | 0) + 1;
     stats.shots++;   // denominador de la PRECISION del recuento
     const vm = deps.viewMouse();
     // DOS CAÑONES, uno por lado, TURNANDOSE. Antes salia todo de un punto en el centro del avion.

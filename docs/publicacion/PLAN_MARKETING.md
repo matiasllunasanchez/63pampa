@@ -266,3 +266,15 @@ Respuesta preparada, corta y respetuosa; nunca discutir en comentarios; borrar s
 - Trial Reels de Instagram: parecen pedir 1.000 seguidores — no confirmado.
 - Si usar sonidos en tendencia sigue empujando en 2026 — la fuente es de 2022.
 - Comentario fijado y "primera hora": no hay fuente sólida; es práctica común, no probada.
+
+### Referente: Parabola Studio (@parabolastudio.cl, relevado 12/12/2026)
+Chilenos, 2 personas, "The Friendship Protocol" (shooter sobre un mito de Aysén), 3.698 seguidores, 58 publicaciones.
+- **Lo que más rindió (vistas en el grid de Reels):** responder comentarios reales, sobre todo los negativos.
+  "Puede ser. ¿Qué le mejorarías?" (sobre "el juego se ve pésimo") 51,8 mil; "Tienen razón. No es para todos"
+  (sobre "muy zZz") 25,4 mil. El resto, 1.300–6.700.
+- **Formato fijo:** portada con título enorme de 2–3 palabras, el comentario como captura arriba, logo del juego
+  abajo en todas. El grid se ve como una sola marca.
+- **Temas:** preguntas frecuentes (¿me corre?, ¿para PS5?, ¿cuánto dura la demo?), "cómo se hace una isla",
+  zonas del mapa, "5 cosas que encontrás", avances del playtest.
+- **Captions:** charladas, en chileno, terminan con pregunta al público.
+- **Perfil:** destacadas PRENSA / WISHLIST / DEVLOG / GAMEPLAY / TRAILER; link a Steam con UTM.
