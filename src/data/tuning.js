@@ -429,9 +429,9 @@ export const GUN_RESET = 0.3;
 // rafagas de a una bala, obligandote a mantener y soltar"): soltar el gatillo despues de MAX tiros o menos es un tiro
 // suelto; cada uno tiene BASE de chance de trabar el cañon (CAÑON TRABADO, hasta que enfria a GUN_RESET), y cada suelto
 // seguido suma PASO, hasta TOPE. Una rafaga de mas de MAX tiros, o OLVIDA s sin tirar, vuelve la cuenta a cero
-// LOS PUNTOS SEGUN COMO VOLAS (12/12, core/run.js `puntosK`): con turbo, todo lo que ganas por TURBO; en CONCENTRACION
-// (el tiempo lento) por CONC[nivel-1] — la 1 y la MAXIMA —, menos que uno ("no generan plus y quiza restan")
-export const PUNTOS_K = { TURBO: 2, CONC: [0.75, 0.5] };
+// LOS PUNTOS EN CONCENTRACION (12/12, core/run.js `puntosK`): lo que se gana en el tiempo lento vale CONC[nivel-1] —la 1
+// y la MAXIMA—, menos que uno ("no generan plus y quiza restan"). El turbo multiplica aparte: TURBO_K
+export const PUNTOS_K = { CONC: [0.75, 0.5] };
 export const TIRO_SUELTO = { MAX: 2, BASE: 0.12, PASO: 0.1, TOPE: 0.6, OLVIDA: 2 };
 
 // LAS TRES METRALLAS DEL PASILLO (9/10, autor). La COMUN es la de siempre; PLATA y ORO son cartas del
@@ -1893,7 +1893,7 @@ export const KMH_U = 4.2;
 /** EL BONO DE TURBO (9/12, el autor: "hacer las cosas con turbo multiplica los puntos o te da un adicional, porque vas mas
  *  rapido y es mas dificil"): lo que se gana con la poscombustion prendida vale TURBO_K veces (lo pasivo del vuelo no:
  *  ese ya va x2 con turbo en systems/flight.js). game.js `stepTurboPts`; en el CICLO, systems/blanco.js `sumar`. */
-export const TURBO_K = 1.5;
+export const TURBO_K = 2;   // (12/12, el autor: "el turbo en si mismo seria un multiplicador": de 1,5 a 2)
 // umbral del VAPOR DE ALA: se ve seguido, con racha y sin turbo (M 0.84 es crucero con racha)
 export const M_VAPOR = 0.80;
 // umbral del CONO: pide turbo si o si — con turbo sostenido y sin escalones se llega a M 0.98

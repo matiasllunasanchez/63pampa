@@ -16,7 +16,26 @@ anterior y se sube el número que corresponde:
 - **Y (menor):** contenido o funciones nuevas (modos, aviones, mecánicas, pantallas).
 - **Z (parche):** solo arreglos y ajustes, sin nada nuevo.
 
-## 0.23.0 — 09/12/2026
+## 0.24.0 — 12/12/2026
+
+Trae también todo lo de la 0.23.0, que se armó pero nunca se subió a Steam.
+
+- **Potencia en 4 zonas** (modo REGULADOR): la palanca va de muesca en muesca —apagado, 25, 50, 75 y 100— con un toque por muesca. Cada zona va más rápido; la 4 da un salto que se nota y suma líneas de velocidad. Solo en la 4 hay poscombustión y ahí nunca recarga; en las zonas 1 a 3 recarga cada vez más lento. La zona 4 recalienta a los 6 s.
+- **Esquive:** la chance de que un disparo pase de largo crece con la velocidad, y las piruetas la multiplican. Despacio te pegan más; rápido, el peligro es chocar.
+- **Puntos:** con poscombustión todo lo que ganás vale x2 (antes x1,5). En concentración vale menos: x0,75, y x0,5 en la máxima.
+- **Cañón:** disparar de a una bala a veces lo traba (CAÑÓN TRABADO); conviene mantener y soltar.
+- **Misiles de frente:** un anillo rojo se cierra alrededor del misil en sus últimos 2 segundos, y en el pasillo se ve su sombra en el agua.
+- **LAS ISLAS:** los Sea Dart y los misiles de los buques llegan a tu avión (antes pasaban a cientos de metros); el radar propio se ve a la mitad.
+- **SPLIT-S:** pica de verdad, hasta el borde del radar o hasta la banda baja.
+- **CONTROLES:** cada pirueta tiene un avioncito que la muestra.
+- **Despegue en formación:** los de atrás largan con demora y despegan de a uno, primero los de adelante.
+- **Estampitas:** la fauna de tierra (pingüino, lobo, elefante marino, oveja) se gana pasando cerca y despacio.
+- **Cabinas:** vidrio transparente con el piloto adentro en todos los aviones que se vuelan.
+- **Mar y cielo:** olas con cara, espuma y rocío; la ola gigante con el mismo dibujo; atardecer naranja; sombras de los aviones sobre el agua y el piso; playa y umbral de pista.
+- **Profundidad:** misiles, balas, bombas, helicópteros y obstáculos se dibujan en orden de lejos a cerca; las olas ya no asoman detrás de un acantilado.
+- **CICLO:** el relevo entra con potencia y la cámara vuelve también cerca del buque.
+
+## 0.23.0 — 09/12/2026 (no se subió)
 
 - **HOTAS:** soporte básico del Thrustmaster T.Flight Hotas X. La palanca es la potencia, el eje Y va invertido como en un avión, el hat corre la mira, y CONTROLES muestra su diagrama solo con el HOTAS conectado.
 - **Música:** placa en OPCIONES, arriba a la derecha, con el tema que suena y ◄ ► para cambiarlo.

@@ -12832,8 +12832,8 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       run.tempoRel = tempo.active() ? 1 / tempo.scale() : 1;
       // (28/11): y de COSTADO va MAS RAPIDO que sin momentum —TEMPO_MANO por nivel, en segundos de verdad— y mas en el 2
       run.tempoNivel = tempo.nivelFase();
-      // (12/12, PUNTOS_K) los puntos que se ganan: turbo los multiplica, la concentracion los achica (core/run.js)
-      run.puntosK = S.state !== 'play' ? 1 : (run.boost ? PUNTOS_K.TURBO : 1) * (tempo.active() ? PUNTOS_K.CONC[tempo.nivelVisual() === 2 ? 1 : 0] : 1);
+      // (12/12, PUNTOS_K) los puntos que se ganan en CONCENTRACION valen menos (core/run.js)
+      run.puntosK = S.state !== 'play' ? 1 : tempo.active() ? PUNTOS_K.CONC[tempo.nivelVisual() === 2 ? 1 : 0] : 1;   // (el turbo va aparte: TURBO_K, stepTurboPts)
       run.enTutorial = !!(libro && libro.tut);   // (3/12: la palabra MISIL sobre el de frente, solo en el tutorial — render/aim9.js)
       run.tempoVisual = tempo.nivelVisual();   // (2/12) la estela y la sobrecarga de CONCENTRACION MAXIMA
       run.tempoMano = tempo.active() ? TEMPO_MANO[run.tempoNivel] / tempo.scale() : 1;
