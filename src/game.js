@@ -2371,7 +2371,7 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       if (m === 'tutorial') { campIr('tutorial'); setState('campmenu'); beep(600, 0.08, 'square', 0.05); }
       else if (m === 'campaign') { campIr('raiz'); setState('campmenu'); beep(600, 0.08, 'square', 0.05); }
       else if (m === 'quick' || m === 'dev') { subMenu = m; quickSel = 0; setState('quickmenu'); beep(600, 0.08, 'square', 0.05); }
-      else if (m === 'options') { optCtrl = false; optEdit = false; setState('options'); beep(600, 0.06, 'square', 0.05); }
+      else if (m === 'options') { optCtrl = false; optEdit = false; optSec = null; optRow = 0; setState('options'); beep(600, 0.06, 'square', 0.05); }
       else if (m === 'album') {
         // abre en la primera NUEVA, si hay (asi el aviso lleva directo a lo que se gano)
         const k = ALBUM.findIndex(e => albumNuevos.has(e.id));
@@ -3128,22 +3128,23 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
         const f = pausaFilas(), r0 = f[Math.min(opcSel, f.length - 1)];
         if (avisoRestaurarTecla('ok')) return;
         if (!optEdit && r0 && r0.open === 'restaurar') { abrirRestaurar(); return; }
-        if (!optEdit && r0 && r0.open === 'controles') { pauseView = 'controls'; ctrlFoco = 'lista'; beep(600, 0.06, 'square', 0.05); }
+        if (!optEdit && r0 && r0.open === 'secc') { pauSecIr(r0.secc); return; }
+        if (!optEdit && r0 && r0.open === 'controles') { pauseView = 'controls'; ctrlDeOpc = true; ctrlFoco = 'lista'; beep(600, 0.06, 'square', 0.05); }
         else if (optEdit || (r0 && !r0.head)) optEditar(r0);   // (8/12) ENTER toma el valor de la fila, o lo suelta
         return;
       }
       if (pauseView === 'controls' && ctrlEnter()) return;
-      if (pauseView === 'controls' || pauseView === 'cartas') { ctrlFoco = 'lista'; pauseView = 'menu'; beep(400, 0.06, 'square', 0.05); return; }
+      if (pauseView === 'controls' || pauseView === 'cartas') { ctrlFoco = 'lista'; pauseView = pauseView === 'controls' && ctrlDeOpc ? 'opciones' : 'menu'; ctrlDeOpc = false; beep(400, 0.06, 'square', 0.05); return; }
       if (pauseView === 'save') { doSave(); return; }
       // ENTER en el mapa: si hay cursor, el avion va ahi y se sigue volando
       // ENTER en el mapa: MARCA EL OBJETIVO ahi (19/11; el salto paso a I / △ / click derecho)
       if (pauseView === 'mapa') { mapaMarcar(); return; }
       const r = pauseRows()[pauseSel];
       if (r.id === 'resume') pauseToggle();
-      else if (r.id === 'controls') { pauseView = 'controls'; beep(600, 0.06, 'square', 0.05); }
+      else if (r.id === 'controls') { pauseView = 'controls'; ctrlDeOpc = false; beep(600, 0.06, 'square', 0.05); }
       else if (r.id === 'clima') { islas.climaPaso(1); beep(520, 0.05, 'square', 0.04); }
       else if (r.id === 'mapa') { pauseView = 'mapa'; mapaCur = null; beep(600, 0.06, 'square', 0.05); }
-      else if (r.id === 'opciones') { pauseView = 'opciones'; optEdit = false; opcSel = Math.max(0, pausaFilas().findIndex(x => !x.head)); beep(600, 0.06, 'square', 0.05); }
+      else if (r.id === 'opciones') { pauseView = 'opciones'; optEdit = false; pauSec = null; opcSel = 0; beep(600, 0.06, 'square', 0.05); }
       else if (r.id === 'cartas') { pauseView = 'cartas'; cartasSel = 0; cartasCrece = 0; cartasLeer = cartasLeerV = 0; beep(600, 0.06, 'square', 0.05); }
       else if (r.id === 'save') { pauseView = 'save'; saveSel = 0; beep(600, 0.06, 'square', 0.05); }
       else if (r.id === 'terminar') { tutTermina = true; tutFinT = 0; pauseToggle(); }   // (25/11, el autor: "apreté terminar etapa y no me sacó"): sale ya, sin los 4 s de vuelo del final
@@ -3166,7 +3167,8 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
     function pauseBack() {
       if (pauseView === 'opciones' && avisoRestaurarTecla('atras')) return;
       if (pauseView === 'opciones' && optEdit) { optEdit = false; beep(420, 0.05, 'square', 0.04); return; }
-      if (pauseView !== 'menu') { ctrlFoco = 'lista'; pauseView = 'menu'; beep(400, 0.06, 'square', 0.05); return; }
+      if (pauseView === 'opciones' && pauSec) { pauSecIr(null); return; }   // (13/12) de la seccion a la lista
+      if (pauseView !== 'menu') { ctrlFoco = 'lista'; pauseView = pauseView === 'controls' && ctrlDeOpc ? 'opciones' : 'menu'; ctrlDeOpc = false; beep(400, 0.06, 'square', 0.05); return; }
       pauseToggle();                       // ESC sobre el menu raiz = reanudar
     }
     /** VER CARTAS (18/10, el autor: "ver todas las seleccionadas hasta el momento… separar en dos grupos,
@@ -5496,6 +5498,36 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
     const OPT_ROWS = DEV
       ? (() => { const i = OPT_TODAS.findIndex(r => r.dev); return [...OPT_TODAS.slice(0, i), { head: 'optSecDev', dev: true }, ...OPT_TODAS.slice(i)]; })()
       : OPT_TODAS.filter(r => !r.dev && !r.soloDev);
+    // LAS SECCIONES SE ENTRAN (13/12, el autor via DEMO: "es dificil encontrar las cosas"): OPCIONES (y las de la pausa)
+    // muestran solo las secciones amarillas; A / ENTER / ► / click abre una con sus filas, y B / ESC vuelve a la lista.
+    // Un encabezado sin filas propias (el de DEV) queda como separador en la lista. La descripcion de cada seccion es lo
+    // que tiene adentro, para encontrar una opcion sin abrir todas.
+    function seccionesDe(filas) {
+      const out = []; let cur = null;
+      for (const r of filas) {
+        if (r.head) { cur = { head: r, filas: [] }; out.push(cur); continue; }
+        if (cur) cur.filas.push(r);
+      }
+      return out;
+    }
+    const filaQueSeLee = r => !!(r.label && !r.cols && !r.note && !r.ctrl);
+    function listaSecciones(filas) {
+      return seccionesDe(filas).map(s => s.filas.length
+        ? { secc: s.head.head, dev: s.head.dev, label: () => T(s.head.head), value: () => '', open: 'secc',
+            descTxt: () => s.filas.filter(filaQueSeLee).map(r => r.label()).join('  ·  ') }
+        : { head: s.head.head, dev: s.head.dev });
+    }
+    function filasDeSecc(filas, key) { const s = seccionesDe(filas).find(x => x.head.head === key); return s ? [s.head, ...s.filas] : []; }
+    let optSec = null, optSecRow = 0;   // la seccion abierta en OPCIONES (null = la lista) y donde estaba el cursor en la lista
+    const optFilas = () => optSec ? filasDeSecc(OPT_ROWS, optSec) : listaSecciones(OPT_ROWS);
+    /** Entra a una seccion (o vuelve a la lista con key null), con el cursor en su primera fila. */
+    function optSecIr(key) {
+      optEdit = false; optMouse = false;
+      if (key) { optSecRow = optRow; optSec = key; } else optSec = null;
+      const f = optFilas();
+      optRow = key ? Math.max(0, f.findIndex(r => !(r.head || r.cols || r.note))) : Math.min(optSecRow, f.length - 1);
+      beep(key ? 600 : 400, 0.06, 'square', 0.05);
+    }
 
     // ---------- MEJORAS DEL PICHON ----------
     // Sub-pantalla de OPCIONES con TODO lo que toca al avión. Misma forma de fila que OPT_ROWS
@@ -5570,8 +5602,8 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
     // CONTROLES aunque no se puedan cambiar: son las unicas de solo lectura, y salteandolas la
     // ventana de scroll pasaba de largo por encima de toda la seccion — quedaba una lista que se
     // ve al vuelo pero en la que es imposible detenerse a LEER, que es su unico proposito.
-    const isHead = i => { const r = OPT_ROWS[i]; return !!(r.head || r.cols || r.note); };
-    let optRow = OPT_ROWS.findIndex(r => !r.head);   // el cursor nunca se para en un encabezado
+    const isHead = i => { const r = optFilas()[i]; return !r || !!(r.head || r.cols || r.note); };
+    let optRow = 0;   // el cursor nunca se para en un encabezado (en la lista de secciones arranca en la primera)
     // ELEGIR LA FILA ANTES DE CAMBIARLA (8/12, el autor): ▲ ▼ marcan la fila; A / ENTER / ► pasan el foco al valor, que se
     // ajusta con ◄ ► y se suelta con B / ESC (o A / ENTER otra vez). Mientras se ajusta, ▲ ▼ no hacen nada: un stick
     // torcido no te saca de la fila. Lo comparten OPCIONES y las opciones de la pausa (solo una de las dos esta abierta).
@@ -5585,9 +5617,9 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
     function optNav(dir) {
       if (optEdit) return;
       optMouse = false;
-      let i = optRow;
-      for (let n = 0; n < OPT_ROWS.length; n++) {
-        i = (i + dir + OPT_ROWS.length) % OPT_ROWS.length;
+      let i = optRow; const N = optFilas().length;
+      for (let n = 0; n < N; n++) {
+        i = (i + dir + N) % N;
         if (!isHead(i)) { optRow = i; return; }
       }
     }
@@ -5604,14 +5636,14 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       r.set(r.opts[i]);
       if (r.save) { try { localStorage.setItem(r.save, JSON.stringify(r.opts[i])); } catch (e) { } }
     }
-    function optChange(dir) { rowChange(OPT_ROWS[optRow], dir); }
+    function optChange(dir) { rowChange(optFilas()[optRow], dir); }
     /** Lo que se DIBUJA de una fila de OPCIONES (render/menus.js drawOptions): lo comparten OPCIONES y la pausa. */
     function filaVista(r) {
       if (r.head) return { head: T(r.head), dev: DEV && !!r.dev };
       if (r.cols) return { cols: [T('optColKb'), T('optColPad')] };
       if (r.note) return { note: T(r.note) };
       if (r.ctrl) return { ctrl: T(r.ctrl), kb: T(r.kb), pad: padTexto(T(r.pad)) };
-      const desc = r.desc ? T(r.desc) : '';
+      const desc = r.descTxt ? r.descTxt() : r.desc ? T(r.desc) : '';
       const dev = DEV && !!(r.dev || r.soloDev);   // (8/12) las de DEV se pintan en otro color
       if (r.open) return { label: r.label(), value: r.value(), open: true, desc, dev };   // fila que ABRE otra pantalla
       if (r.paso) return { label: r.label(), value: r.value().replace(/^◄ | ►$/g, ''), desc };   // (la pista de la pausa)
@@ -5628,7 +5660,16 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
     const PAUSA_NO = ['rasante_fondo', 'rasante_agua', 'rasante_lluvia'];
     const FILA_PISTA = { label: () => T('pausePista'), value: () => '◄ ' + currentTrackName() + ' ►',
       paso: d => { (d < 0 ? prevTrack : nextTrack)(); beep(520, 0.05, 'square', 0.04); } };
-    function pausaFilas() {
+    let pauSec = null, pauSecRow = 0, ctrlDeOpc = false;   // (ctrlDeOpc: los CONTROLES se abrieron desde la seccion: ESC vuelve ahi)   // la seccion abierta en las opciones de la pausa (null = la lista)
+    const pausaFilas = () => pauSec ? filasDeSecc(pausaTodas(), pauSec) : listaSecciones(pausaTodas());
+    function pauSecIr(key) {
+      optEdit = false; optMouse = false;
+      if (key) { pauSecRow = opcSel; pauSec = key; } else pauSec = null;
+      const f = pausaFilas();
+      opcSel = key ? Math.max(0, f.findIndex(r => !r.head)) : Math.min(pauSecRow, f.length - 1);
+      beep(key ? 600 : 400, 0.06, 'square', 0.05);
+    }
+    function pausaTodas() {
       const out = []; let sec = null;
       for (const r of OPT_ROWS) {
         if (r.head) { sec = r.head; if (PAUSA_SECC.includes(sec)) out.push(r); continue; }
@@ -5698,12 +5739,13 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
     /** ENTER en OPCIONES. Hay filas que ABREN una sub-pantalla; el resto sale, como siempre. */
     function optConfirm() {
       if (avisoReinicio) { avisoReinicioElegir(avisoReinicio.sel); return; }
-      const r = OPT_ROWS[optRow];
+      const r = optFilas()[optRow];
       if (optCtrl && ctrlEnter()) return;
       if (optCtrl) { optCtrl = false; ctrlFoco = 'lista'; beep(400, 0.06, 'square', 0.05); return; }
       if (avisoRestaurarTecla('ok')) return;
       if (r && r.open === 'controles') { optCtrl = true; ctrlFoco = 'lista'; beep(600, 0.06, 'square', 0.05); return; }
       if (r && r.open === 'restaurar') { abrirRestaurar(); return; }
+      if (r && r.open === 'secc') { optSecIr(r.secc); return; }
       if (r && r.open === 'mejoras') {
         mejSel = mejRows().findIndex(x => !x.head);
         setState('mejoras'); beep(600, 0.06, 'square', 0.05);
@@ -6592,6 +6634,7 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
         if (avisoRestaurarTecla('atras')) return true;
         if (optCtrl) { optCtrl = false; ctrlFoco = 'lista'; beep(400, 0.06, 'square', 0.05); return true; }
         if (optEdit) { optEdit = false; beep(420, 0.05, 'square', 0.04); return true; }   // B / ESC suelta el valor
+        if (optSec) { optSecIr(null); return true; }   // (13/12) adentro de una seccion, B / ESC vuelve a la lista
         const p = reinicioPend(); if (p && p !== reinicioVisto) { avisoReinicio = { sel: 0 }; beep(300, 0.1, 'square', 0.05); return true; }
         return false;
       },
@@ -6620,7 +6663,7 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
         if (enRaiz) return false;   // (en la raiz de la pausa, lo demas es de sus filas)
         const h = menus.OPT_HIT.find(q => y >= q.a && y < q.b && x >= q.x0 && x < q.x1);
         if (!h) return true;
-        const filas = enOpc ? OPT_ROWS : pausaFilas(), r = filas[h.i];
+        const filas = enOpc ? optFilas() : pausaFilas(), r = filas[h.i];
         if (!r || r.head || r.note || r.cols) return true;
         const sel = enOpc ? optRow : opcSel;
         if (!click) { if (!optEdit && h.i !== sel) { optMouse = true; if (enOpc) optRow = h.i; else opcSel = h.i; } return true; }
@@ -6644,7 +6687,7 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
         optRuedaAcum += dy;
         while (Math.abs(optRuedaAcum) >= 40) {
           const d = optRuedaAcum > 0 ? 1 : -1; optRuedaAcum -= 40 * d;
-          if (optEdit) { const r = enOpc ? OPT_ROWS[optRow] : pausaFilas()[opcSel]; rowChange(r, -d); beep(560, 0.05, 'square', 0.04); }
+          if (optEdit) { const r = enOpc ? optFilas()[optRow] : pausaFilas()[opcSel]; rowChange(r, -d); beep(560, 0.05, 'square', 0.04); }
           else if (enOpc) { optNav(d); beep(500, 0.04, 'square', 0.03); } else pauseNav(d);
         }
         return true;
@@ -8431,7 +8474,7 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
         if (a.paso.chafitas) chapitasSys.ponerCargas(Math.max(run.chapitas | 0, a.paso.chafitas));   // las chafitas para practicar
         // LA PAUSA GUIADA (`abre`): el juego abre la pausa sola, en CONTROLES y en la pestaña que se explica
         if (a.paso.abre) {
-          paused = true; pauseSel = 0; pauseView = 'controls'; pauseMsgT = -9;
+          paused = true; pauseSel = 0; pauseView = 'controls'; ctrlDeOpc = false; pauseMsgT = -9;
           ctrlTab = Math.max(0, CTRL_CATEGORIAS.findIndex(c => c.id === a.paso.abre));
           if (a.paso.abre === 'mapa') { pauseView = 'mapa'; mapaCur = null; }   // LAS ISLAS: el MAPA de la pausa (marcar)
           engineOff(); beep(430, 0.07, 'square', 0.05, -80);
@@ -11505,7 +11548,7 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       const padTxt = padTexto;
       if (S.state === 'options') menus.drawOptions({
         t: run.t, sel: optRow,
-        rows: OPT_ROWS.map(filaVista), edit: optEdit && !optCtrl, keys: optPie(), quieta: optMouse,
+        rows: optFilas().map(filaVista), edit: optEdit && !optCtrl, keys: optPie(), quieta: optMouse,
         tema: { nombre: musicaOn() ? temaMenuNombre() : '', cambia: musicaOn(), modo: musModoTxt(), apagada: !musicaOn() },   // la placa del tema, arriba a la derecha (9/12)
       });
       // LOS CONTROLES abiertos desde OPCIONES: encima, con su propio panel
@@ -11721,8 +11764,8 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       window.__vientoAlto = () => JSON.stringify({ ...vientoAltoEst, x: +plane.x.toFixed(1), y: +plane.y.toFixed(1), spd: Math.round(run.spd) });
       window.__hielo = n => { if (n != null) run.hielo = +n; return run.hielo; };
       // CONTROLES abiertos en la pestaña `tab`, para fotografiarlos: __controles(0)
-      window.__opciones = () => { setState('options'); optCtrl = false; optEdit = false; return S.state; };
-      window.__optHit = () => JSON.stringify(menus.OPT_HIT.map(h => ({ ...h, fila: (OPT_ROWS[h.i] || {}).save || null })));   // (8/12) donde quedo cada fila, para probar el mouse   // OPCIONES, para capturas
+      window.__opciones = sec => { setState('options'); optCtrl = false; optEdit = false; optSec = sec || null; optRow = sec ? 1 : 0; return S.state; };
+      window.__optHit = () => JSON.stringify(menus.OPT_HIT.map(h => ({ ...h, fila: (optFilas()[h.i] || {}).save || null })));   // (8/12) donde quedo cada fila, para probar el mouse   // OPCIONES, para capturas
       window.__controles = tab => { setState('options'); optCtrl = true; ctrlTab = tab | 0; return ctrlTab; };
       window.__pantalla = st => { if (st === 'campmenu') campIr('raiz'); setState(st); return S.state; };
       // LA LETRA DE LOS NUMEROS de los relojes, para comparar candidatas: __fuenteNum('Thernaly')
@@ -11981,13 +12024,13 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       // entraba a OTRA pantalla, fallando mas abajo con un mensaje que no hablaba de menus. Paso
       // dos veces (PERSECUCION y PRUEBAS): ahora se puede navegar HASTA una fila por nombre.
       modo: MODES[modeSel], quick: (quickRows()[quickSel] || {}).id || null,
-      opt: (OPT_ROWS[optRow] || {}).open || null, optCtrl, ctrlTab,
+      opt: (optFilas()[optRow] || {}).open || null, optSec, pauSec, optCtrl, ctrlTab,
       prueba: (prbRows()[prbSel] || {}).id || null, test: S.test,
       // …y OPCIONES, por la misma razon. Las filas no tienen `id`, pero si un nombre estable: la que
       // abre una sub-pantalla dice cual (`open`) y la que se guarda, su clave (`save`). Paso el
       // 3/10/2026: una fila nueva entre IDIOMA y MEJORAS (FONDO) corrio la flecha que el smoke
       // apretaba de memoria y la prueba fallo lejos, con un mensaje que no hablaba de menus.
-      opcion: (OPT_ROWS[optRow] || {}).open || (OPT_ROWS[optRow] || {}).save || null,
+      opcion: (r => r.secc ? 'secc:' + r.secc : r.open || r.save || null)(optFilas()[optRow] || {}),
       // el reloj de la corrida y las sondas diferidas que faltan disparar: sin esto, un momento
       // que "no hace nada" no se distingue de una sonda que fallo (paso, y costo media hora)
       t: +run.t.toFixed(2), tareas: prbTasks.length,

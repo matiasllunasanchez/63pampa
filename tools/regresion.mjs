@@ -818,8 +818,18 @@ test('pausa: OPCIONES con las filas del menu y el bloque CONTROL; el EJE X inver
     for (let k = 0; k < i; k++) pulsar('ArrowDown');
     pulsar('Enter');
     assert.equal(pd().view, 'opciones', 'no entro a OPCIONES');
-    const f = pd().pausaFilas;
-    for (const k of ['optSecGeneral', 'optSecPantalla', 'optSecSonido', 'optSecControl']) assert.ok(f.includes(k), `falta la seccion ${k} (${f})`);
+    // (13/12) la pausa muestra solo las SECCIONES; cada una se entra con ENTER y se sale con ESC
+    const secs = pd().pausaFilas;
+    for (const k of ['optSecGeneral', 'optSecPantalla', 'optSecSonido', 'optSecControl']) assert.ok(secs.includes(T(k)), `falta la seccion ${T(k)} (${secs})`);
+    const f = [];
+    for (let s = 0; s < secs.length; s++) {
+      pulsar('Enter');
+      assert.ok(pd().pauSec, `ENTER no abrio la seccion ${secs[s]}`);
+      f.push(...pd().pausaFilas);
+      pulsar('Escape');
+      assert.ok(!pd().pauSec && pd().view === 'opciones', `ESC no volvio a la lista desde ${secs[s]}`);
+      pulsar('ArrowDown');
+    }
     for (const k of ['optInvY', 'optInvX', 'optZonaM', 'optVibra', 'optTemblor', 'optSecCtrl', 'optSonidoTodo', 'optVol_musica'])
       assert.ok(f.includes(T(k)), `falta la fila ${T(k)}`);
     for (const k of ['optVsync', 'optPantalla', 'optSquad', 'optRain', 'optMejoras']) assert.ok(!f.includes(T(k)), `en la pausa no va ${T(k)}`);
@@ -833,6 +843,25 @@ test('pausa: OPCIONES con las filas del menu y el bloque CONTROL; el EJE X inver
     assert.ok(inp.l && !inp.r, 'sin invertir A no va a la izquierda');
     tecla('keyup', 'KeyA');
   } finally { cfg.invX = invX0; }
+});
+
+// (13/12, el autor via DEMO: "es dificil encontrar las cosas") OPCIONES muestra solo las SECCIONES: ENTER / ► abre una con
+// sus filas (arriba su titulo), ESC vuelve a la lista sobre la misma seccion, y ESC en la lista sale de OPCIONES
+test('OPCIONES: la lista son las secciones; se entra a una y se vuelve con ESC', async () => {
+  const pd = () => JSON.parse(w.__pausedbg());
+  w.__opciones();
+  assert.equal(pd().opcion, 'secc:optSecGeneral', `OPCIONES no abre en la lista de secciones (${pd().opcion})`);
+  pulsar('ArrowDown');
+  const sec = pd().opcion;
+  assert.ok(sec && sec.startsWith('secc:') && sec !== 'secc:optSecGeneral', `la flecha no paso a la segunda seccion (${sec})`);
+  pulsar('ArrowRight');
+  assert.equal('secc:' + pd().optSec, sec, '► no entro a la seccion');
+  assert.ok(!String(pd().opcion).startsWith('secc:'), 'adentro de la seccion el cursor sigue en una seccion');
+  pulsar('Escape');
+  assert.equal(pd().optSec, null, 'ESC no volvio a la lista');
+  assert.equal(pd().opcion, sec, 'al volver, el cursor no quedo sobre la seccion de la que salio');
+  pulsar('Escape');
+  assert.notEqual(pd().state, 'options', 'ESC en la lista no salio de OPCIONES');
 });
 
 // (6/12, el autor: "quiero poder cortar 'tirabuzón al cielo'" y "lo mismo para la otra pirueta hacia abajo")
