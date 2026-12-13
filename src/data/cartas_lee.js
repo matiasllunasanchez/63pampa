@@ -141,17 +141,17 @@ export const LEE = {
     historia: 'Se atacaba en secciones de pocos aviones, uno detrás de otro. Si caía el que iba adelante, el numeral siguiente seguía la corrida: no había tiempo de pensarlo. Volar de numeral, pegado al líder, era leer el terreno un segundo antes que él.',
   },
   reparacion: {
-    que: 'De uso: la chapa del avión que vuela queda entera otra vez, y el escudo lleno. Solo se ofrece si estás golpeado.',
+    que: 'La chapa del avión que vuela queda entera otra vez, y el escudo lleno. Solo se ofrece si estás golpeado.',
     dato: 'OCHO A-4Q A RÍO GRANDE',
     historia: 'La Armada llevó a la guerra sus ocho A-4Q. El 9 de mayo pasaron los ocho a la base de Río Grande.',
   },
   destrabar: {
-    que: 'De uso: la bomba atascada en el soporte se destraba y se puede volver a soltar. Solo se ofrece cuando hay una bomba atascada.',
+    que: 'La bomba atascada en el soporte se destraba y se puede volver a soltar. Solo se ofrece cuando hay una bomba atascada.',
     dato: 'LA BOMBA QUE NO SALE',
     historia: 'Invento del juego: la bomba que no se desprende del soporte al soltarla y hay que destrabar.',
   },
   amigo: {
-    que: 'De uso: vuelve un avión a la escuadrilla, una vida más en la fila. Solo se ofrece si te falta alguno.',
+    que: 'Vuelve un avión a la escuadrilla, una vida más en la fila. Solo se ofrece si te falta alguno.',
     dato: 'LAS BASES, A MÁS DE 700 KM',
     historia: 'Los aviones salían de bases en el continente, a más de setecientos kilómetros del blanco. Había varias bases y varios escuadrones repartidos por la costa patagónica. Con el embargo no llegaban aviones nuevos: lo que había al empezar era lo que había.',
   },
@@ -168,22 +168,22 @@ export const LEE = {
     historia: 'Volando a metros del agua, la espuma del mar dejaba una costra de sal en el vidrio, y aterrizar se volvía difícil. El aerosol es del juego.',
   },
   tallerLiv: {
-    que: 'De uso: arregla las fallas leves y medias (carga lenta, se traba a veces, recalienta…) de hasta tres aviones de la escuadrilla.',
+    que: 'Arregla las fallas leves y medias (carga lenta, se traba a veces, recalienta…) de hasta tres aviones de la escuadrilla.',
     dato: 'UNO DE CADA TRES SE VOLVÍA',
     historia: 'En los relatos de la guerra, cerca de uno de cada tres aviones que salían se volvía antes de llegar, casi siempre por problemas para cargar combustible en vuelo. No eran los misiles: era el desgaste. Los mecánicos trabajaban de noche para que a la mañana salieran.',
   },
   tallerPes: {
-    que: 'De uso: repara la falla grave de un avión (sonda rota, bombas que no se desprenden, cañones mudos, altímetro muerto). Una sola, la peor.',
+    que: 'Repara la falla grave de un avión (sonda rota, bombas que no se desprenden, cañones mudos, altímetro muerto). Una sola, la peor.',
     dato: 'BOMBAS QUE NO SE DESPRENDÍAN',
     historia: 'En varios ataques, aviones que llegaban hasta el buque no pudieron soltar: las bombas se trababan en el soporte. Hacer toda la ida, pasar adentro de la antiaérea y volver con la bomba colgada. Eso también era la guerra.',
   },
   vuelta: {
-    que: 'De uso: los aviones que mandaste a la base con [R] vuelven ya, reparados y llenos, sin esperar los 90 segundos.',
+    que: 'Los aviones que mandaste a la base con [R] vuelven ya, reparados y llenos, sin esperar los 90 segundos.',
     dato: 'CARGAR, REVISAR Y SALIR',
     historia: 'El avión que volvía sano no descansaba: lo cargaban de combustible y bombas, lo revisaban y volvía a la fila para la salida siguiente. El tiempo en tierra era tan parte de la guerra como el vuelo.',
   },
   municion: {
-    que: 'De uso: bombas y chafitas al tope en toda la escuadrilla, la que vuela y la que espera en la fila.',
+    que: 'Bombas y chafitas al tope en toda la escuadrilla, la que vuela y la que espera en la fila.',
     dato: 'LLEGÓ EL CAMIÓN DE LA ARMERÍA',
     historia: 'Cada salida empezaba en tierra, con los armeros colgando bombas y revisando espoletas a mano. Muchos de los arreglos que hicieron funcionar a las bombas salieron de ellos, no de una fábrica.',
   },
@@ -195,7 +195,7 @@ export const LEE = {
     historia: 'Sin reabastecer, un A-4 salía con dos tanques en las alas y una sola bomba abajo. Más de setecientos kilómetros hasta el blanco, cinco a diez minutos sobre la zona, y combustible para una sola pasada. La vuelta era la parte más larga.',
   },
   chancha1: {
-    que: 'De uso: una llamada al Hercules cisterna (J) sin pagarla con puntos. Subís, te enganchás a la canasta y cargás. Solo aviones con sonda.',
+    que: 'Una llamada al Hercules cisterna (J) sin pagarla con puntos. Subís, te enganchás a la canasta y cargás. Solo aviones con sonda.',
     dato: 'DOS KC-130H EN TODA LA FUERZA',
     historia: 'Había solo dos Hercules cisterna. Los A-4 y los Super Etendard tenían sonda y podían cargar en vuelo; los Dagger, no. La cita se hacía lejos de la flota y alto, donde el radar británico no llegaba, para que los aviones llegaran al blanco y pudieran volver.',
   },
@@ -254,12 +254,12 @@ export const LEE = {
     historia: 'El Ejército montó interceptación y radiolocalización desde Río Gallegos y Puerto Santa Cruz, con procedimientos manuales y operadores entrenados. Saber qué buscaba el enemigo, y dónde, era también una forma de esconderse.',
   },
   mirage: {
-    que: 'De uso: por los próximos 5 km no entra ninguna pareja nueva de Harrier. Las que ya están, siguen.',
+    que: 'Por los próximos 5 km no entra ninguna pareja nueva de Harrier. Las que ya están, siguen.',
     dato: 'ALTOS, PARA QUE LOS MIREN A ELLOS',
     historia: 'Después de los combates del 1 de mayo, los Mirage IIIEA casi no bajaron a pelear. Su trabajo pasó a ser otro: volar alto y hacerse ver, para atraer a los Sea Harrier mientras los aviones de ataque entraban por abajo.',
   },
   fenix: {
-    que: 'De uso: la próxima vez que la barra de alarma se llene, la oleada se va detrás del Learjet y la barra baja. Se gasta una vez.',
+    que: 'La próxima vez que la barra de alarma se llene, la oleada se va detrás del Learjet y la barra baja. Se gasta una vez.',
     dato: 'JETS CIVILES EN LA ZONA DE GUERRA',
     historia: 'El Escuadrón Fénix sumó aviones civiles y pilotos voluntarios a los Learjet de la Fuerza Aérea. Guiaban a los aviones de ataque como navegantes y hacían de señuelo en las pantallas británicas. El 7 de junio, un Learjet de la Fuerza Aérea cayó derribado por un Sea Dart del HMS Exeter.',
   },

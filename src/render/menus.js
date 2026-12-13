@@ -2808,6 +2808,11 @@ export function sinTeclas(s) {
     return partes.length === dentro.split(',').length ? m : partes.length ? ' (' + partes.join(', ') + ')' : '';
   });
 }
+/** …Y SIN LO MECANICO (13/12, el autor via MARKETING: "en la estampita no te importa cuántos usos"; "es una estampita que
+ *  dice qué es en el juego y qué referencia a la realidad"): fuera las frases de cuantos usos y de cuando se ofrece. La
+ *  carta del banco las sigue diciendo */
+const META_RE = /\s*(?:Se gasta una vez|Solo se ofrece [^.]*|Used once|Only offered [^.]*)\./g;
+export const sinMeta = s => String(s || '').replace(META_RE, '').trim();
 function drawAlbumDetalle(e, visto, w) {
   if (!e) return;
   e = txCarta(e);
@@ -2878,7 +2883,7 @@ function drawAlbumDetalle(e, visto, w) {
     ctx.globalAlpha = 0.35; ctx.fillRect(x + pad + tw2 + 4, yy - 3, ancho - tw2 - 4, 1); ctx.globalAlpha = 1; yy += 9; };
   titulo(T(ROT ? ROT[0] : 'banco_que'));
   ctx.fillStyle = P.body; ctx.font = cartaFontChica();
-  for (const l of lineasDe(sinTeclas(L.que), ancho)) { ctx.fillText(l, x + pad, yy); yy += 9; }
+  for (const l of lineasDe(sinMeta(sinTeclas(L.que)), ancho)) { ctx.fillText(l, x + pad, yy); yy += 9; }
   if (L.dato) { yy += 4; ctx.fillStyle = P.accent; ctx.font = menuFont(9); ctx.textAlign = 'center'; ctx.fillText(L.dato, x + pw / 2, yy, ancho); ctx.textAlign = 'left'; yy += 10; }
   titulo(T(ROT ? ROT[1] : e.grupo === 'piruetas' ? 'banco_aire' : 'banco_1982'));
   ctx.fillStyle = '#b9a77e'; ctx.font = cartaFontChica();
