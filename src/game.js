@@ -207,6 +207,8 @@ import * as menus from './render/menus.js';
 import { drawMapaIslas, marco as marcoMapa } from './render/islas_mapa.js';
 import { drawRedIslas, drawAmenazas } from './render/islas_radar.js';
 import { stepRain, stepSpray, drawRain, RAIN_N, modoNieve, lluviaRapida } from './render/rain.js';
+import { drawViento } from './render/viento.js';
+import { geoExterna } from './core/geografia.js';
 import { stepFog, resetFog, inBank, bankLeft, tookEntry, takeExit, fogFade, fogVis } from './systems/fog.js';
 import { FOG_MOTOR } from './data/tuning.js';
 import { setNiebla, luzDelCielo } from './render/borde.js';
@@ -10900,6 +10902,8 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       // proposito — lo que rota es la direccion de caida (ver render/rain.js).
       // (arriba del techo de nubes de la busqueda no llueve: es el cielo limpio — 26/11)
       if (!(islas.enMar() && plane.y > BUSQ.TOPE + 20)) drawRain();
+      // EL VIENTO SE VE (13/12): rafagas que cruzan para el lado al que te empuja el viento de costado (render/viento.js)
+      drawViento(S.state === 'play' && !geoExterna.on ? vientoAltoEst.deriva || 0 : 0);
 
       // CAMPAÑA: durante el relevo, el averiado se ve YENDOSE (banqueado, chico, con humo).
       // Va antes que drawPlane: esta mas lejos — pintor correcto respecto del que entra.
