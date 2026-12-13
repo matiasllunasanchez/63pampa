@@ -239,12 +239,67 @@ export const hayParedes = () => !!pared();
  *  la misma lista ordenada por z que los obstaculos, y son 130 columnas por cuadro. */
 let antesPared = null;
 export const setAntesPared = f => { antesPared = f; };
+// EL CERRO DE ATRAS (12/12, el autor, por DEMO: opcion (b) — "una silueta alta de mentira detras de los acantilados, solo
+// dibujo"). Los acantilados miden 26 m (ZZ_PARED_H: son el choque y el techo del radar) y de lejos son pocos pixeles: se
+// veian CRECER al acercarse. Detras de cada uno sube ahora un macizo de TRAS_K veces su alto, retirado hacia afuera con la
+// misma ladera que sigue de la cresta, todo en BRUMA: de lejos el acantilado y su cerro son UNA MASA del color del aire
+// (la niebla de `nieblaCol`), y de cerca el acantilado conserva su tierra y el cerro queda atras, palido. No choca ni
+// tapa nada del juego: se dibuja antes que la ladera, que le pasa por encima.
+const TRAS_K = 2.8;        // cuantas veces el alto del acantilado (en promedio: la cresta quiebra, `crestaTras`)
+const TRAS_PEND = 1.7;     // cuanto se retira la cresta del cerro por metro que sube por encima del acantilado
+const TRAS_BRUMA = 0.78;   // bruma minima del cerro aun de cerca (1 = color del aire)
+const TRAS_SUAVE = 90;     // m: el cerro sigue al macizo, no al filo — se promedia el alto sobre este tramo
+// la cresta del cerro: tres ondas largas y un quiebre corto, deterministas por metro de mundo (nada titila al avanzar)
+const crestaTras = (wz, lado) => 0.78 + 0.22 * Math.sin(wz * 0.0105 + lado * 2.1) + 0.14 * Math.sin(wz * 0.031 + lado * 5.3)
+  + 0.08 * Math.sin(wz * 0.083 + lado) + 0.06 * Math.sin(wz * 0.21 + lado * 7) + 0.04 * Math.sin(wz * 0.53 + lado * 11);
+function altoTras(wz, lado) {
+  let s = 0, n = 0;
+  for (let i = -2; i <= 2; i++) { const h = paredH(wz + i * TRAS_SUAVE / 4, lado); s += h; n++; }
+  return s / n;
+}
+function drawTrasfondo(dv, T, L) {
+  const FOG = nieblaCol();
+  for (const lado of [-1, 1]) {
+    let prev = null;
+    ctx.globalAlpha = 1;
+    for (let camZ = ZZ_PARED_Z; camZ >= 30; camZ -= Math.max(ZZ_PARED_PASO * 2, camZ * 0.04)) {
+      const wz = dv + camZ;
+      const h = altoTras(wz, lado);
+      if (h <= 0.5) { prev = null; continue; }
+      const wx = lado * paredXAt(wz, lado);
+      const gy = alturaSuelo(wx, wz);
+      const wxc = lado * paredCara(wz, lado, Math.min(h, paredH(wz, lado) || h));
+      const H = h * TRAS_K * crestaTras(wz, lado);
+      const wxb = wxc + lado * (H - h) * TRAS_PEND;
+      const pie = proj(wxc, gy + h * 0.6, camZ), cima = proj(wxb, gy + H, camZ);
+      const niebla = Math.max(TRAS_BRUMA, Math.min(1, (camZ - ZZ_NIEBLA_Z0) / (ZZ_NIEBLA_FULL - ZZ_NIEBLA_Z0)));
+      const medio = proj(wxc + lado * (H * 0.55 - h) * TRAS_PEND, gy + H * 0.55, camZ);
+      const cur = { pie, cima, medio, niebla };
+      if (prev) {
+        // DOS TONOS y una veta por columna: el pie mas terroso, la mitad de arriba mas lavada por el aire (perspectiva
+        // aerea dentro del mismo cerro). Las vetas son el mismo ruido de la cresta, asi no titilan
+        const nb = (niebla + prev.niebla) / 2, veta = 0.06 * Math.sin(wz * 0.047 + lado * 3);
+        const base = mez(mez(mez(L.cuerpo, L.som, 0.3), T.lejos, 0.35), FOG, Math.min(0.8, nb - 0.08) - veta);   // (tope: de lejos conserva su sombra, no se vuelve aire liso)
+        ctx.fillStyle = base;
+        quad(ctx, prev.pie.x, prev.pie.y, pie.x, pie.y, medio.x, medio.y, prev.medio.x, prev.medio.y);
+        ctx.fillStyle = mez(mez(L.cuerpo, L.luz, 0.4), FOG, Math.min(0.93, nb + 0.1));
+        quad(ctx, prev.medio.x, prev.medio.y + 0.5, medio.x, medio.y + 0.5, cima.x, cima.y, prev.cima.x, prev.cima.y);
+        const atrasA = proj(wxb + lado * H * 2.2, gy, camZ);
+        quad(ctx, prev.cima.x, prev.cima.y, cima.x, cima.y, atrasA.x, Math.max(atrasA.y, HOR), prev.atras.x, Math.max(prev.atras.y, HOR));
+        cur.atras = atrasA;
+      } else cur.atras = proj(wxb + lado * H * 2.2, gy, camZ);
+      prev = cur;
+    }
+  }
+}
+
 export function drawParedes() {
   const p = pared();
   if (!p) return;
   const dv = run.dist;
   const T = tierraArriba();
   const L = caraLadera();
+  drawTrasfondo(dv, T, L);   // (12/12: el cerro de atras, antes que todo)
 
   // se marcha de LEJOS a CERCA. `prev` guarda la columna anterior para poder cerrar el
   // cuadrilatero entre las dos: dibujar cada muestra como una barra suelta deja costuras
