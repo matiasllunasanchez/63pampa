@@ -92,6 +92,7 @@ import { tierraH, hayRelieve } from '../core/tierra.js';
 import { alMando } from '../core/squad.js';
 import { PATRULLA } from '../data/patrullas.js';
 import { dado } from '../core/azar.js';
+import { PITCH_LERP } from '../core/physics.js';
 const rnd = dado('caza');   // el azar FIJO del libro de vuelo (core/azar.js)
 
 // ---- estado privado ----
@@ -681,15 +682,24 @@ function stepPos(dt) {
   // la pose sale de para donde se esta yendo de verdad, asi que el bandeo se VE en el dibujo.
   const vx = (C.x - C.xPrev) / Math.max(dt, 1e-4);
   C.xPrev = C.x;
-  C.bank += (Math.max(-1, Math.min(1, vx / 26)) - C.bank) * Math.min(1, dt * 6);
+  // (13/12, paso E: "el alabeo y el cabeceo con la misma respuesta que tus aviones") llega con el MISMO peso que el tuyo
+  // (systems/vuelo.js: lerp 9); antes 6, un tercio mas lento
+  C.bank += (Math.max(-1, Math.min(1, vx / 26)) - C.bank) * Math.min(1, dt * CAZA_ACTITUD.LERP_ALABEO);
   // EL CABECEO, con la misma receta: de para donde se esta yendo DE VERDAD en vertical. 30 u/s ≈ un
   // cabeceo entero, y suavizado lento: con 14 u/s el bandeo vertical (que es un vaiven, no una
   // trepada) lo dejaba casi siempre en la fila de trepada y el Harrier se veia DE ARRIBA, "muy
   // vertical" (el autor, 4/10). Ahora solo cabecea cuando trepa o pica de verdad.
   const vy = (C.y - C.yPrev) / Math.max(dt, 1e-4);
   C.yPrev = C.y;
-  C.pitch += (Math.max(-1, Math.min(1, vy / 30)) - C.pitch) * Math.min(1, dt * 2.5);
+  // (13/12, paso E) con el peso del tuyo (PITCH_LERP, 9; era 2,5: trepaba 10 m y la trompa recien se levantaba cuando
+  // ya habia terminado). Para que el vaiven no lo deje de panza, el bandeo suave no cuenta (ZONA) y una trepada de verdad
+  // (~14 u/s) llega a la trompa arriba como la tuya (0,9)
+  const vyP = Math.sign(vy) * Math.max(0, Math.abs(vy) - CAZA_ACTITUD.ZONA_VY);
+  C.pitch += (Math.max(-1, Math.min(1, vyP / CAZA_ACTITUD.VY_PLENO)) - C.pitch) * Math.min(1, dt * PITCH_LERP);
 }
+
+/** La actitud del Harrier (paso E): ZONA_VY u/s de vaiven que no cabecean; VY_PLENO u/s por encima = cabeceo entero. */
+const CAZA_ACTITUD = { LERP_ALABEO: 9, ZONA_VY: 3, VY_PLENO: 12 };
 
 /** EL CICLO — infinito hasta que lo elimines. */
 function avanzar() {
@@ -830,6 +840,7 @@ export function dbg() {
     pase: h.pase, capT: +h.capT.toFixed(2), sol: +h.sol.toFixed(3),
     hp: h.hp, humo: +h.humo.toFixed(2), mudo: h.mudo, manso: h.manso,
     x: +h.x.toFixed(1), y: +h.y.toFixed(1), z: +h.z.toFixed(1), lado: h.lado,
+    bank: +(h.bank || 0).toFixed(3), pitch: +(h.pitch || 0).toFixed(3),
     alto: +plane.y.toFixed(1), pz: PZ,
     frente: deFrente(h), cola: enCola(h),
     // DONDE CAE EN LA PANTALLA. Sin esto, "¿se ve el amague?" solo se puede contestar
