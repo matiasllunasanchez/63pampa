@@ -292,6 +292,14 @@ BANDAS = [(0.00, (0.52, 0.57, 0.70)),     # sombra: el color hundido hacia el az
           (0.12, (0.86, 0.87, 0.90)),     # medio
           (0.60, (1.04, 1.00, 0.94))]     # luz: el sol calido, apenas por encima del color base
 RIM = (0.85, 0.42, 0.16)                  # el contraluz (P.sunGlow, lineal aprox.)
+# LA PRUEBA DE MEJORAS (13/12, el autor: "probá en el A-4B" — oclusion, una banda mas, filo de sol): `MEJORA=1` las
+# prende; sin la variable la hoja sale identica. Se eligen con MEJORA=ao,banda,filo (las que se nombran; el filo queda\n# afuera de MEJORA=1: de canto sale punteado).
+_MEJ = os.environ.get('MEJORA', '')
+MEJORA = set(('ao', 'banda') if _MEJ == '1' else [m for m in _MEJ.split(',') if m])
+if 'banda' in MEJORA:   # un medio-claro entre el medio y la luz: el cuerpo se lee redondo y no en dos planos
+    BANDAS = BANDAS[:2] + [(0.40, (0.95, 0.95, 0.94))] + BANDAS[2:]
+AO_DIST, AO_CORTE, AO_OSC = (float(x) for x in os.environ.get('AO', '0.6,0.75,0.72').split(','))   # oclusion: alcance (unidades del modelo), donde corta y cuanto oscurece
+FILO_SOL = (0.30, 0.27, 0.20)                    # el filo del sol: borde de canto del lado iluminado
 
 def dir_blender(v3):
     """Una direccion de three llevada al mundo de Blender (la misma rotacion que el vacio)."""
@@ -377,6 +385,35 @@ def mat_cel_nodo(nombre, fbase, brillo=False, degrade=False):
     suma = N.new('ShaderNodeVectorMath'); suma.operation = 'ADD'
     L.new(mul.outputs[0], suma.inputs[0]); L.new(rimc.outputs[0], suma.inputs[1])
     ultimo = suma.outputs[0]
+    if 'filo' in MEJORA:
+        # EL FILO DEL SOL: como el del contraluz pero del lado del sol — caras de canto que miran al sol
+        dsol = N.new('ShaderNodeVectorMath'); dsol.operation = 'DOT_PRODUCT'
+        dsol.inputs[1].default_value = dir_blender(SOL)
+        L.new(geo.outputs['Normal'], dsol.inputs[0])
+        f1 = N.new('ShaderNodeMath'); f1.operation = 'GREATER_THAN'; f1.inputs[1].default_value = 0.35
+        L.new(dsol.outputs['Value'], f1.inputs[0])
+        f2 = N.new('ShaderNodeMath'); f2.operation = 'GREATER_THAN'; f2.inputs[1].default_value = 0.80
+        L.new(lw.outputs['Facing'], f2.inputs[0])
+        fb2 = N.new('ShaderNodeMath'); fb2.operation = 'MULTIPLY'
+        L.new(f1.outputs[0], fb2.inputs[0]); L.new(f2.outputs[0], fb2.inputs[1])
+        fc = N.new('ShaderNodeVectorMath'); fc.operation = 'SCALE'; fc.inputs[0].default_value = FILO_SOL
+        L.new(fb2.outputs[0], fc.inputs['Scale'])
+        fs = N.new('ShaderNodeVectorMath'); fs.operation = 'ADD'
+        L.new(ultimo, fs.inputs[0]); L.new(fc.outputs[0], fs.inputs[1])
+        ultimo = fs.outputs[0]
+    if 'ao' in MEJORA:
+        # LA OCLUSION: los rincones (raiz del ala, tomas, la cola contra el fuselaje) oscurecen — cortada dura, una banda
+        # (el nodo AO de EEVEE con una sola muestra sale granulado: la oclusion se calcula antes, por vertice, con rayos
+        # — `oclusion_vertices` — y aca se corta. Una pieza sin el atributo vale 0: no oscurece)
+        ao = N.new('ShaderNodeAttribute'); ao.attribute_name = 'oclu'
+        ac = N.new('ShaderNodeMath'); ac.operation = 'GREATER_THAN'; ac.inputs[1].default_value = 1.0 - AO_CORTE
+        L.new(ao.outputs['Fac'], ac.inputs[0])
+        am = N.new('ShaderNodeMath'); am.operation = 'MULTIPLY_ADD'
+        am.inputs[1].default_value = AO_OSC - 1.0; am.inputs[2].default_value = 1.0
+        L.new(ac.outputs[0], am.inputs[0])
+        ao_m = N.new('ShaderNodeVectorMath'); ao_m.operation = 'SCALE'
+        L.new(ultimo, ao_m.inputs[0]); L.new(am.outputs[0], ao_m.inputs['Scale'])
+        ultimo = ao_m.outputs[0]
     if brillo:
         # EL DESTELLO DEL VIDRIO: el especular del sol, cortado en una mancha blanca dura
         gl = N.new('ShaderNodeBsdfGlossy'); gl.inputs['Roughness'].default_value = 0.25
@@ -756,6 +793,52 @@ def guardar(T, raiz):
     bpy.ops.wm.save_as_mainfile(filepath=ruta, compress=True)
     print('GUARDADO', ruta)
 
+def oclusion_vertices(raiz, n=48):
+    """La oclusion de cada vertice: que fraccion de `n` rayos (hemisferio sobre la normal, coseno, fijos) pega en el modelo
+    antes de AO_DIST. Va al atributo `oclu` (0 libre, 1 encerrado); la subdivision lo interpola y el material lo corta."""
+    import time; t0 = time.time()
+    dg = bpy.context.evaluated_depsgraph_get(); sc = bpy.context.scene
+    ga = math.pi * (3 - math.sqrt(5))
+    dirs = []
+    for i in range(n):                                   # fibonacci en el hemisferio, con peso coseno
+        u = (i + 0.5) / n; r = math.sqrt(u); th = ga * i
+        dirs.append((r * math.cos(th), r * math.sin(th), math.sqrt(1 - u)))
+    tot = 0
+    import bmesh
+    # LA DENSIDAD: la oclusion se interpola entre vertices, y un ala de cuatro vertices la daba en triangulos. Se hornea sobre
+    # la malla YA SUBDIVIDIDA (los modificadores aplicados: la misma geometria que se renderiza) y las caras PLANAS grandes se
+    # cortan en lineal (sobre su plano: no cambia ni la forma ni la normal); las curvas no se tocan.
+    for ob in [o for o in raiz.children_recursive if o.type == 'MESH' and not o.hide_render]:
+        ev = ob.evaluated_get(dg)
+        bm = bmesh.new(); bm.from_mesh(ev.to_mesh()); ev.to_mesh_clear()
+        for _ in range(4):
+            planas = [e for e in bm.edges if e.calc_length() > 0.10 and len(e.link_faces) > 0
+                      and all(f.normal.angle(e.link_faces[0].normal, 0) < 0.02 for f in e.link_faces)
+                      and all(abs(f.normal.dot(v.normal)) > 0.9995 for f in e.link_faces for v in e.verts)]
+            if not planas: break
+            bmesh.ops.subdivide_edges(bm, edges=planas, cuts=1, use_grid_fill=True)
+        me = bpy.data.meshes.new(ob.data.name + '_ao'); bm.to_mesh(me); bm.free()
+        for m in ob.data.materials: me.materials.append(m)
+        liso = any(pl.use_smooth for pl in ob.data.polygons)
+        ob.modifiers.clear(); ob.data = me
+        if liso: me.shade_smooth()
+    dg.update()
+    for ob in raiz.children_recursive:
+        if ob.type != 'MESH' or ob.hide_render: continue
+        me = ob.data; mw = ob.matrix_world; mn = mw.to_3x3().inverted().transposed()
+        esc = mw.to_3x3().median_scale if hasattr(mw.to_3x3(), 'median_scale') else 1.0
+        at = me.attributes.get('oclu') or me.attributes.new('oclu', 'FLOAT', 'POINT')
+        for v in me.vertices:
+            p = mw @ v.co; nn = (mn @ v.normal).normalized()
+            t = nn.orthogonal().normalized(); b = nn.cross(t)
+            o = p + nn * 0.004; h = 0
+            for dx, dy, dz in dirs:
+                d = t * dx + b * dy + nn * dz
+                if sc.ray_cast(dg, o, d, distance=AO_DIST)[0]: h += 1
+            at.data[v.index].value = h / n
+        tot += len(me.vertices)
+    print('OCLUSION', tot, 'vertices', round(time.time() - t0, 1), 's')
+
 if __name__ == '__main__':
     limpiar()
     T = vacio_tres()
@@ -791,6 +874,7 @@ if __name__ == '__main__':
     if SIN_SONDA:
         for ob in raiz.children_recursive:
             if ob.name.startswith('sonda'): ob.hide_render = True
+    if 'ao' in MEJORA and not GUARDAR: oclusion_vertices(raiz)
     if GUARDAR:
         guardar(T, raiz)
     else:
