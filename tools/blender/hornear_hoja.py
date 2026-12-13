@@ -30,11 +30,13 @@ HOJA = H.arg('--hoja')
 # tres cuartos — con la camara de los enemigos. Solo para mirar: no se arma ni entra al juego.
 if HOJA.startswith('vistas:'):
     _, _mod, *_d = HOJA.split(':')
-    S = dict(fw=200, fh=150, dist=float(_d[0]) if _d else 22, lookY=0.3, baseYaw=0, cols=4, cajas=False,
+    # (13/12: un quinto cuadro, DE COLA, la vista del que te persigue)
+    S = dict(fw=200, fh=150, dist=float(_d[0]) if _d else 22, lookY=0.3, baseYaw=0, cols=5, cajas=False,
              frames=[dict(modelo='bl:' + _mod, rots=[('Y', math.pi / 2)]),
                      dict(modelo='bl:' + _mod, rots=[('X', math.pi / 2), ('Y', math.pi)]),
                      dict(modelo='bl:' + _mod, rots=[('Y', math.pi)]),
-                     dict(modelo='bl:' + _mod, rots=[('X', 0.25), ('Y', math.pi * 0.72), ('Z', -0.15)])])
+                     dict(modelo='bl:' + _mod, rots=[('X', 0.25), ('Y', math.pi * 0.72), ('Z', -0.15)]),
+                     dict(modelo='bl:' + _mod, rots=[('X', 0.12)])])
 else:
     S = HOJAS[HOJA]
 OUT = os.path.join(AQUI, H.arg('--out', 'out/hojas/' + HOJA))

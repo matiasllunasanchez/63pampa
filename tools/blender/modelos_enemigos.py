@@ -14,6 +14,8 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 _spec = importlib.util.spec_from_file_location('modelos_bl_base', os.path.join(AQUI, 'modelos.py'))
 M = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(M)
 loft, superficie, elipsoide, disco, caja, _subdiv, mat_pintura = M.loft, M.superficie, M.elipsoide, M.disco, M.caja, M._subdiv, M.mat_pintura
+_specp = importlib.util.spec_from_file_location('modelos_bl_partes_e', os.path.join(AQUI, 'modelos_partes.py'))
+PARTES = importlib.util.module_from_spec(_specp); _specp.loader.exec_module(PARTES)
 
 FUEGO = ('#b8341a', '#f07a22', '#ffe6a8')      # las tres capas de calor (BAKE.PAL.fuego*)
 CANOPY = '#8fd0e0'
@@ -42,11 +44,24 @@ def harrier(T, K, atras=None, version='sea'):
     mas BAJA y el camuflaje verde y gris de la RAF con la panza clara."""
     gr3 = version == 'gr3'
     raiz = _raiz(T, 'Harrier GR.3' if gr3 else 'Sea Harrier')
-    P = (dict(arriba=['#4b5a3e', '#4d5559'], corte=0.5, escala=0.42, panza='#9aa3a6',
-              marcas=[dict(z=(-4.4, -3.75), y=(-0.12, 0.10), color='#20262a', arriba=False)])   # la ventana del laser
+    # (13/12, el autor via DEMO: "como si fuera un avion jugable mas") LAS MARCAS DE BAJA VISIBILIDAD de 1982 — rojo y azul,
+    # sin blanco —: la escarapela en el costado de la TOMA, arriba de cada ala, y la franja de la deriva (rojo adelante)
+    ROJO_LV, AZUL_LV = '#8e2f2a', '#2e3f66'
+    insignias = ([dict(disco_lado=(-0.75, 0.10, 0.30 * f), color=c, xmax=1.3) for f, c in ((1.0, AZUL_LV), (0.5, ROJO_LV))] +
+                 [dict(disco=(1.55, 0.95, 0.22 * f), color=c) for f, c in ((1.0, AZUL_LV), (0.5, ROJO_LV))] +
+                 [dict(x=(-0.12, 0.12), z=(2.78, 3.06), y=(0.86, 1.34), color=ROJO_LV, arriba=False),
+                  dict(x=(-0.12, 0.12), z=(3.06, 3.34), y=(0.86, 1.34), color=AZUL_LV, arriba=False)])
+    # LAS LINEAS DE PANEL de los aviones jugables (modelos.detalle_chapa), con la geometria de esta celula a mano
+    detalle = dict(fus_x=1.1, estaciones=[-3.25, -1.2, -0.3, 0.55, 1.45, 2.35, 3.2],
+                   costuras=[(0.27, -3.3, 4.0), (-0.17, -3.0, 4.0)],
+                   alas=[(0.625, -0.53, None, None), (0.625, -0.175, None, None), (0.339, 0.33, 1.14, 2.16), (0.159, 0.98, 1.14, 1.82)],
+                   costillas=[0.89, 1.82],
+                   tapas=[(0.0, 0.40, -3.05, -2.80), (0.25, 0.55, -0.90, -0.50), (0.15, 0.50, 1.60, 2.00), (0.0, 0.30, 2.90, 3.20)],
+                   hollin=(1.6, 4.2))
+    P = (dict(arriba=['#4b5a3e', '#4d5559'], corte=0.5, escala=0.42, panza='#9aa3a6', detalle=detalle,
+              marcas=[dict(z=(-4.4, -3.75), y=(-0.12, 0.10), color='#20262a', arriba=False)] + insignias)   # la ventana del laser
          if gr3 else
-         dict(arriba=['#535d60', '#4a5457'], corte=0.5, escala=0.45, panza='#626d70',
-              marcas=[dict(x=(0.42, 0.66), z=(1.30, 1.62), y=(0.02, 0.34), color='#2c4a7a', arriba=False)]))
+         dict(arriba=['#535d60', '#4a5457'], corte=0.5, escala=0.45, panza='#626d70', detalle=detalle, marcas=insignias))
     piel = mat_pintura(K, 'pintura', P)
     oscuro = K['mat_cel']('metal', '#333b3e')
     negro = K['mat_emisivo']('boca', '#14191b')
@@ -61,7 +76,7 @@ def harrier(T, K, atras=None, version='sea'):
     _subdiv(loft('fuselaje', trompa + [
                               (-2.85, 0.30, 0.30, 0.10), (-2.40, 0.38, 0.40, 0.15), (-1.90, 0.44, 0.50, 0.17),
                               (-1.40, 0.52, 0.56, 0.12), (-0.60, 0.57, 0.58, 0.04), (0.40, 0.58, 0.56, 0.0),
-                              (1.30, 0.50, 0.48, 0.0), (2.10, 0.40, 0.38, 0.02), (2.80, 0.29, 0.28, 0.04),
+                              (1.30, 0.44, 0.44, 0.0), (2.10, 0.33, 0.34, 0.02), (2.80, 0.25, 0.26, 0.04),
                               (3.30, 0.17, 0.17, 0.06), (3.80, 0.08, 0.08, 0.06), (4.20, 0.04, 0.04, 0.06)],
                  raiz, piel, n=20, expo=2.3, cerrar=(True, True)), 2)
     # el LOMO: nace alto detras de la cabina y BAJA hasta la deriva
@@ -74,22 +89,50 @@ def harrier(T, K, atras=None, version='sea'):
     # LAS TOMAS: dos barriles pegados al fuselaje, la boca negra y ovalada adelante
     for sg in (-1, 1):
         x0 = sg * 0.64
-        _subdiv(loft('toma%d' % sg, [(-1.43, 0.42, 0.50, 0.08), (-1.20, 0.45, 0.51, 0.08), (-0.40, 0.42, 0.47, 0.06),
-                                     (0.35, 0.28, 0.32, 0.03), (0.90, 0.08, 0.09, 0.0)],
+        # (13/12, el autor con la foto de la maqueta: "no siento que tenga tanto atras"): la toma se mete en el fuselaje antes
+        _subdiv(loft('toma%d' % sg, [(-1.43, 0.40, 0.42, 0.03), (-1.20, 0.42, 0.43, 0.03), (-0.50, 0.36, 0.38, 0.02),
+                                     (0.15, 0.20, 0.22, 0.0), (0.55, 0.06, 0.07, -0.02)],
                      raiz, piel, n=16, expo=2.0, cerrar=(False, True), x0=x0), 1)
-        disco('boca%d' % sg, (x0, 0.08, -1.435), 0.36, raiz, negro)      # (la emision se ve de los dos lados)
+        disco('boca%d' % sg, (x0, 0.03, -1.435), 0.32, raiz, negro)      # (la emision se ve de los dos lados)
     # EL ALA ALTA Y ANHEDRA: WING(4.8, 2.1, 0.7, 1.5, y 0.36, z 0.35, 15°) en estaciones
     superficie('ala', [(0.0, -0.70, 2.10, 0.09, 0.46), (0.55, -0.36, 1.78, 0.09, 0.46 - 0.55 * td(15)),
                        (2.40, 0.80, 0.70, 0.10, 0.46 - 2.40 * td(15))], raiz, piel, eje='x', espejo=True)
     # LOS BALANCINES, colgando bajo el ala casi en la punta
     for sg in (-1, 1):
         elipsoide('balancin%d' % sg, (sg * 1.95, 0.46 - 1.95 * td(15) - 0.16, 0.55), (0.10, 0.11, 0.42), raiz, oscuro, seg=12, anillos=8)
-    # LAS CUATRO TOBERAS: muñones achatados al costado; las de atras, calientes
+    # LAS CUATRO TOBERAS: muñones achatados al costado; las de atras, calientes. (13/12) Con la BOCA mirando atras en las
+    # cuatro y las ALETAS guia adentro (dos paletas por tobera), y la de atras con su anillo de metal quemado
+    quemado = K['mat_cel']('quemado', '#4a3f38')
     for sg in (-1, 1):
-        elipsoide('tobera_fria%d' % sg, (sg * 0.66, -0.16, 0.05), (0.26, 0.24, 0.20), raiz, piel, seg=14, anillos=8)
-        elipsoide('tobera_cal%d' % sg, (sg * 0.62, -0.22, 1.30), (0.28, 0.27, 0.22), raiz, oscuro, seg=14, anillos=8)
-        disco('boca_cal%d' % sg, (sg * 0.74, -0.24, 1.505), 0.16, raiz, negro)
-        if atras: _fuego(raiz, K, sg * 0.74, -0.24, 1.515, 0.16)
+        elipsoide('tobera_fria%d' % sg, (sg * 0.62, -0.18, 0.05), (0.21, 0.20, 0.18), raiz, piel, seg=14, anillos=8)
+        disco('boca_fria%d' % sg, (sg * 0.70, -0.20, 0.225), 0.11, raiz, negro)
+        elipsoide('tobera_cal%d' % sg, (sg * 0.56, -0.24, 1.25), (0.21, 0.21, 0.19), raiz, oscuro, seg=14, anillos=8)
+        _subdiv(loft('anillo_cal%d' % sg, [(1.39, 0.15, 0.15, -0.25), (1.44, 0.14, 0.14, -0.25)], raiz, quemado, n=14, expo=2.0,
+                     cerrar=(False, False), x0=sg * 0.64), 0)
+        disco('boca_cal%d' % sg, (sg * 0.64, -0.25, 1.445), 0.13, raiz, negro)
+        for zb, yb, r_ in ((0.23, -0.20, 0.11), (1.45, -0.25, 0.13)):
+            for dy in (-0.045, 0.045):
+                caja('paleta%d' % sg, (sg * (0.70 if zb < 1 else 0.64), yb + dy, zb - 0.01), (r_ * 1.7, 0.018, 0.05), raiz, oscuro)
+        if atras: _fuego(raiz, K, sg * 0.64, -0.25, 1.455, 0.13)
+    # LOS CAÑONES ADEN: las dos gondolas de 30 mm bajo la panza, con la boca adelante
+    for sg in (-1, 1):
+        _subdiv(loft('aden%d' % sg, [(-1.05, 0.03, 0.03, -0.60), (-0.95, 0.10, 0.10, -0.60), (-0.70, 0.13, 0.13, -0.60),
+                                     (0.70, 0.13, 0.13, -0.60), (1.05, 0.06, 0.06, -0.58)],
+                     raiz, piel, n=12, expo=2.0, cerrar=(True, True), x0=sg * 0.30), 1)
+        caja('aden_pie%d' % sg, (sg * 0.30, -0.50, 0.0), (0.05, 0.12, 1.2), raiz, piel)
+        disco('aden_boca%d' % sg, (sg * 0.30, -0.60, -1.06), 0.025, raiz, negro)
+    # LOS PILONES BAJO EL ALA: adentro el tanque de 100 galones; afuera el riel con el SIDEWINDER AIM-9L (el Sea Harrier; el
+    # GR.3 del pasillo lleva el pilon vacio). El ala cae 15°: la cara de abajo en x es d - t*c/2 de la estacion
+    for x_, zle, c, yb in ((1.0, -0.08, 1.52, 0.124), (1.6, 0.30, 1.17, -0.022)):
+        for sg in (-1, 1):
+            caja('pilon%d' % sg, (sg * x_, yb - 0.075, zle + 0.40 * c), (0.06, 0.15, 0.62 * c), raiz, piel)
+    for sg in (-1, 1):
+        M.tanque('tanque%d' % sg, (sg * 1.0, -0.17, 0.42), 0.16, 1.9, raiz, piel, piel)
+        if not gr3:
+            caja('riel%d' % sg, (sg * 1.6, -0.115, 0.62), (0.05, 0.04, 0.95), raiz, oscuro)
+            m = PARTES.municion_aim9(raiz, K, fuego='0', gordo='0')
+            m.location = (sg * 1.6, -0.19, 0.55); m.scale = (0.6, 0.6, 0.6)
+            m.rotation_euler = (0, 0, math.pi / 4)        # las aletas en X, como cuelga del riel
     # LA COLA: deriva en flecha con el carenado del RWR, estabilizador tambien caido, el aguijon
     superficie('deriva', [(0.30, 1.85, 1.70, 0.08, 0.0), (1.80, 3.15, 0.60, 0.09, 0.0)], raiz, piel, eje='y')
     elipsoide('rwr', (0, 1.78, 3.30), (0.07, 0.07, 0.32), raiz, oscuro, seg=10, anillos=6)

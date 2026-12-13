@@ -611,7 +611,7 @@ def mat_pintura(K, nombre, P, bandera=None):
                     p = N.new('ShaderNodeMath'); p.operation = 'MULTIPLY'; L.new(lt.outputs[0], p.inputs[0])
                     L.new(_rango(N, L, anx.outputs[0], 0.35, None), p.inputs[1])
                     p2 = N.new('ShaderNodeMath'); p2.operation = 'MULTIPLY'; L.new(p.outputs[0], p2.inputs[0])
-                    L.new(_rango(N, L, vx, None, 0.5), p2.inputs[1])
+                    L.new(_rango(N, L, vx, None, M.get('xmax', 0.5)), p2.inputs[1])   # (13/12 `xmax`: la del Harrier va en la TOMA)
                     col = _mezcla(N, L, col, _rgb(nt, K, M['color']), p2.outputs[0])
                     continue
                 if M.get('disco'):
