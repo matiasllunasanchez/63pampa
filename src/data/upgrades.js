@@ -56,7 +56,7 @@ export const CHAFITAS = [
   chafita(1, 'CHAFITAS',
     'Chafitas. Engaña misiles.',
     'Chaff le dicen los yanquis. Yo les digo chafitas: son chapitas, pero más finitas.'),
-  chafita(2, 'MÁS CHAFITAS', '+1 {chapitas}. Dos cargas', '¡Otro cartucho! La máquina de tallarines corta... sí, otro.', 'chafitas1'),
+  chafita(2, 'MÁS CHAFITAS', 'Chafitas. Dos cargas.', '¡Otro cartucho! La máquina de tallarines corta... sí, otro.', 'chafitas1'),
   chafita(3, 'MÁS CHAFITAS', '+1 {chapitas}. Tres cargas', 'Tres. Le di a la manivela toda la noche, no siento el brazo.', 'chafitas2'),
   chafita(4, 'MÁS CHAFITAS', '+1 {chapitas}. Cuatro, el máximo', 'Cuatro. Más no entran. Lo medí. Dos veces.', 'chafitas3'),
 ];

@@ -76,7 +76,7 @@ export const CARTAS = [
   { id: 'chafRecarga', grupo: 'defensa', name: 'CHAFITAS DE REPUESTO', tecla: 'H / círculo', requiere: 'chafitas1',
     desc: '+1 {chapitas} cada 25 s', quote: 'Se recargan solas. No pregunten cómo. Bueno, si quieren...' },
   { id: 'chafPotencia', grupo: 'defensa', name: 'CHAFITAS DENSAS', tecla: 'H / círculo', requiere: 'chafitas1',
-    desc: '{chapitas} nube más larga', quote: 'Más tiras por cartucho: el misil se marea. Linda palabra.' },
+    desc: 'Nube de chafitas dura más.', quote: 'Más tiras por cartucho: el misil se marea. Linda palabra.' },
   { id: 'escudo1', grupo: 'defensa', name: 'CHAPA REFORZADA', desc: '{escudo} escudo: recarga ×2',
     quote: 'Le he puesto una plancha atra del asiento. Por las duda, nomá.' },
   { id: 'escudo2', grupo: 'defensa', name: 'CHAPA REFORZADA II', requiere: 'escudo1',
