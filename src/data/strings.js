@@ -49,6 +49,8 @@ export const STRINGS = {
     bios_rom: 'BIOS ROM  v1.2', bios_maq: 'MÁQUINA CONFIGURADA POR EL PICHON', bios_cpu: 'CPU  Z80A  4.00 MHZ',
     bios_mem: 'MEMORIA', bios_video: 'VIDEO  CRT 15 KHZ  320X180', bios_sonido: 'SONIDO  YM2203  {n} SONIDOS CARGADOS',
     bios_modelos: 'MODELOS  {n} AVIONES', bios_monedero: 'MONEDERO  1 FICHA = 1 CRÉDITO', bios_config: 'CONFIG.  1 JUGADOR', bios_mandos: 'COMPATIBILIDAD CON MANDOS',
+    // (13/12, texto del autor via DEMO) LA BIENVENIDA del autor: render/arranque.js pedirBienvenida
+    bienv_hola: 'Gracias por probar RASANTE!', bienv_cuerpo: 'Hola! Soy Mati, el que está detrás de este juego.\nTené en cuenta que todavía está en pleno desarrollo, por lo que es probable que encuentres muchas cosas flojas o sin terminar.\nNo dudes en dejarme tu feedback en los foros de Steam del juego, me ayuda muchísimo a mejorarlo.\nY si querés seguir el desarrollo: Instagram o TikTok @malvinas.rasante', bienv_pie: 'CUALQUIER TECLA PARA SEGUIR', bienv_piePad: 'CUALQUIER BOTÓN PARA SEGUIR',
     bios_ns: 'N/S  MATYMUN-0016', bios_ig: 'IG: MALVINAS.RASANTE', bios_carga: 'CARGANDO RASANTE', bios_ficha: 'INSERTE FICHA', bios_jugador: 'JUGADOR', nombre_pide: 'INGRESÁ TU APODO', nombre_pie: 'ENTER PARA CONFIRMAR', nombre_pie_pad: 'Ⓐ ESCRIBIR   Ⓑ BORRAR   START CONFIRMAR', nombre_borrar: 'BORRAR', nombre_ok: 'LISTO',
     bios_tecla: 'PRESIONE CUALQUIER TECLA', bios_continuar: 'PARA CONTINUAR', bios_credito: 'CRÉDITO 1',
     carga_prog: 'Programa: {n}', tarj_capitulo: 'CAPÍTULO {n}', tarj_linea: 'EN LÍNEA', rot_lqp: 'LO QUE PASÓ',
@@ -1523,6 +1525,8 @@ export const STRINGS = {
     bios_rom: 'BIOS ROM  v1.2', bios_maq: 'SYSTEM CONFIGURED BY PICHON', bios_cpu: 'CPU  Z80A  4.00 MHZ',
     bios_mem: 'MEMORY', bios_video: 'VIDEO  CRT 15 KHZ  320X180', bios_sonido: 'SOUND  YM2203  {n} SOUNDS LOADED',
     bios_modelos: 'MODELS  {n} AIRCRAFT', bios_monedero: 'COIN SLOT  1 COIN = 1 CREDIT', bios_config: 'CONFIG.  1 PLAYER', bios_mandos: 'GAMEPAD SUPPORT',
+    // (13/12, texto del autor via DEMO) LA BIENVENIDA del autor: render/arranque.js pedirBienvenida
+    bienv_hola: 'Thanks for trying RASANTE!', bienv_cuerpo: 'Hi! I\'m Mati, the one behind this game.\nKeep in mind it\'s still in full development, so you\'ll probably run into plenty of rough or unfinished things.\nDon\'t hesitate to leave me your feedback on the game\'s Steam forums, it helps me a lot to make it better.\nAnd if you want to follow development: Instagram or TikTok @malvinas.rasante', bienv_pie: 'PRESS ANY KEY TO CONTINUE', bienv_piePad: 'PRESS ANY BUTTON TO CONTINUE',
     bios_ns: 'S/N  MATYMUN-0016', bios_ig: 'IG: MALVINAS.RASANTE', bios_carga: 'LOADING RASANTE', bios_ficha: 'INSERT COIN', bios_jugador: 'PLAYER', nombre_pide: 'ENTER YOUR NICKNAME', nombre_pie: 'PRESS ENTER TO CONFIRM', nombre_pie_pad: 'Ⓐ TYPE   Ⓑ DELETE   START CONFIRM', nombre_borrar: 'DELETE', nombre_ok: 'DONE',
     bios_tecla: 'PRESS ANY KEY', bios_continuar: 'TO CONTINUE', bios_credito: 'CREDIT 1',
     carga_prog: 'Program: {n}', tarj_capitulo: 'CHAPTER {n}', tarj_linea: 'ONLINE', rot_lqp: 'WHAT HAPPENED',

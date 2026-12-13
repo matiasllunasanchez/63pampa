@@ -267,6 +267,78 @@ function pedirNombre(listo) {
   };
   requestAnimationFrame(pad);
 }
+// LA BIENVENIDA DEL AUTOR (13/12, el autor via DEMO, con su texto). Despues del idioma y el apodo de la primera vez, y otra
+// vez cada vez que cambia la version (`rasante_bienvenida` guarda la ultima vista). Cualquier tecla, clic o boton la
+// cierra; el pie dice TECLA o BOTON segun haya un mando conectado (como el del apodo).
+const BIENV_KEY = 'rasante_bienvenida';
+const VERSION_JUEGO = typeof __RASANTE_VERSION__ !== 'undefined' ? __RASANTE_VERSION__ : '';
+function bienvenidaPendiente() { try { return localStorage.getItem(BIENV_KEY) !== VERSION_JUEGO; } catch (e) { return false; } }
+function pedirBienvenida(listo) {
+  const caja = document.createElement('div');
+  caja.id = 'bienvenida-autor';
+  caja.style.cssText = 'position:fixed;inset:0;z-index:60;background:#000;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6vh;cursor:pointer;';
+  const fila = document.createElement('div');
+  // (13/12, el autor) una grilla: el titulo arriba, solo; abajo el retrato a la altura del PRIMER renglon del texto
+  fila.style.cssText = 'display:grid;grid-template-columns:auto 1fr;column-gap:5vh;row-gap:11vh;align-items:start;max-width:160vh;padding:0 6vh;';
+  const marco = document.createElement('div');
+  marco.style.cssText = 'grid-column:1;grid-row:2;padding-top:.62vh;';
+  const img = document.createElement('img');
+  img.src = '../assets/portraits/autor.png';
+  img.alt = '';
+  // EL TAMAÑO (13/12, el autor: "mucho mas chica", y despues uno intermedio): ~15vh, llevado a la escala del retrato de
+  // 256 px mas cercana de una lista corta (3/4, 1/2, 1…) en pixeles de pantalla, para que no se ensucie con cualquier fraccion
+  const dpr = devicePixelRatio || 1, quiero = innerHeight * 0.15 * dpr;
+  const k = [0.375, 0.5, 0.75, 1, 1.5, 2].reduce((m, x) => Math.abs(256 * x - quiero) < Math.abs(256 * m - quiero) ? x : m);
+  const lado = 256 * k / dpr;
+  img.style.cssText = `width:${lado}px;height:${lado}px;border:.3vh solid #e8a33d;${k >= 1 ? 'image-rendering:pixelated;' : ''}`;
+  marco.append(img);
+  const txt = document.createElement('div');
+  txt.style.cssText = 'grid-column:2;grid-row:2;font-family:OtflagSans,sans-serif;color:#d6dee1;font-size:2.75vh;line-height:1.45;letter-spacing:.02em;';
+  const hola = document.createElement('div');
+  hola.textContent = T('bienv_hola');
+  hola.style.cssText = 'grid-column:2;grid-row:1;font-family:Kirana,monospace;font-weight:bold;font-size:5.4vh;color:#e8a33d;';
+  // el cuerpo, renglon por renglon
+  for (const renglon of T('bienv_cuerpo').split('\n')) {
+    const d = document.createElement('div');
+    d.style.marginBottom = '1.2vh';
+    // la cuenta de las redes, en ambar
+    const [antes, despues] = renglon.split('@malvinas.rasante');
+    d.append(antes);
+    if (despues !== undefined) { const c = document.createElement('span'); c.textContent = '@malvinas.rasante'; c.style.color = '#e8a33d'; d.append(c, despues); }
+    txt.appendChild(d);
+  }
+  fila.append(hola, marco, txt);
+  const pie = document.createElement('div');
+  pie.style.cssText = 'font-family:Gomarice,monospace;font-size:2.4vh;color:#6f7c80;letter-spacing:.06em;';
+  caja.append(fila, pie);
+  document.body.appendChild(caja);
+  let hecho = false, padPrev = null;
+  const cerrar = () => {
+    if (hecho) return;
+    hecho = true;
+    try { localStorage.setItem(BIENV_KEY, VERSION_JUEGO); } catch (e) { }
+    window.removeEventListener('keydown', tecla, true);
+    caja.remove();
+    listo();
+  };
+  function tecla(e) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) cerrar(); }
+  // (un respiro antes de escuchar: el ENTER del apodo no la cierra de rebote)
+  setTimeout(() => { if (!hecho) window.addEventListener('keydown', tecla, true); }, 400);
+  caja.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); cerrar(); });
+  const pad = () => {
+    if (hecho) return;
+    const p = navigator.getGamepads ? [...navigator.getGamepads()].find(q => q && q.connected) : null;
+    pie.textContent = T(p ? 'bienv_piePad' : 'bienv_pie');
+    if (p) {
+      const algo = p.buttons.some(b => b && b.pressed);
+      // por flanco, y solo despues de ver el mando suelto: el Ⓐ / START que confirmo el apodo no la cierra
+      if (padPrev === false && algo) { cerrar(); return; }
+      if (!algo) padPrev = false;
+    }
+    requestAnimationFrame(pad);
+  };
+  pad();
+}
 const BORRAR = '\u0008', OK = '\n', TECLAS_COLS = 10;
 // (8/12, el autor: "el teclado de JOYSTICK debe ser QWERTY o como un smartphone, misma disposicion"): las filas de un
 // teclado de celular —numeros, QWERTY, ASDF con la Ñ, ZXCV con los signos— y abajo la barra ancha, BORRAR y LISTO
@@ -302,8 +374,10 @@ export function arrancar({ alEmpezar, alPrender, alFinBios, alCargado, alFicha, 
   // EL NOMBRE, la primera vez: todo el arranque espera a que se escriba (el telon sigue negro debajo)
   // (8/12, el autor: "pantalla inicial antes de apodo elegir lenguaje, luego apodo, primera vez — pantallas diferentes"):
   // antes del apodo, su propia pantalla del IDIOMA, solo si todavia no se eligio ninguno
-  if (!nombreGuardado()) { const nombre = () => pedirNombre(() => correr()); if (idiomaElegido()) nombre(); else pedirIdioma(nombre); return; }
-  correr();
+  // (13/12) y despues la BIENVENIDA del autor, la primera vez y en cada version nueva
+  const seguir = () => { if (bienvenidaPendiente()) pedirBienvenida(correr); else correr(); };
+  if (!nombreGuardado()) { const nombre = () => pedirNombre(seguir); if (idiomaElegido()) nombre(); else pedirIdioma(nombre); return; }
+  seguir();
   function correr() {
   // EL BOOTING DE LA PC (autor, 16/10): suena desde el negro, antes de que prenda el tubo
   if (alEmpezar) alEmpezar();
