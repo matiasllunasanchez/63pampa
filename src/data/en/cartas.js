@@ -169,7 +169,7 @@ export const EN_CARTAS = {
   "CONOCER EL TERRENO": "KNOW THE TERRAIN",
   "Rozar tierra perdona ×2": "Grazing ground forgives ×2",
   "Estudien cada loma. El terreno es nuestro.": "Study every hill. The terrain is ours.",
-  "LA ITB": "THE ITB",
+  "ITB - INSTALACIÓN DE TIRO BERRETA": "ITB - INSTALACIÓN DE TIRO BERRETA",
   "Lanzamiento de Exocet desde tierra": "Exocet launched from land",
   "Ellos tienen la máquina. Nosotros tenemos las manos.": "They have the machine. We have the hands.",
   "SEGUNDO KC-130": "SECOND KC-130",

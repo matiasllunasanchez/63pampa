@@ -1886,6 +1886,15 @@ const cartaFontChica = () => uiFont('JosefinSans', 8, '');
 const cartaFontDialogo = () => uiFont('JosefinSans', 6.5, '');   // la frase del pie (22/11, el autor: "letras mas chicas")
 const DLG_FILA = 7.5;
 /** Las lineas de `txt` que entran en `maxW` con la fuente ACTUAL (como wrapText, pero sin dibujar). */
+/** LA LETRA QUE ENTRA (13/12, el autor via MARKETING: "ITB - INSTALACIÓN DE TIRO BERRETA" entera): el tamaño `base` si
+ *  el texto entra en `ancho`; si no, se achica de a medio punto hasta `min` — sin aplastarlo de costado. Los nombres que
+ *  ya entraban quedan exactamente igual. Deja puesta la letra elegida. */
+function letraQueEntra(txt, fuente, base, min, ancho) {
+  let t = base;
+  ctx.font = fuente(t);
+  while (t > min && ctx.measureText(txt).width > ancho) ctx.font = fuente(t -= 0.5);
+  return t;
+}
 function lineasDe(txt, maxW) {
   const out = []; let line = '';
   for (const w of String(txt || '').split(' ')) {
@@ -2036,7 +2045,8 @@ function drawCartaBanco(u, x, y, k, on, leer, t, lee, rota) {
   const selloW = sello ? ctx.measureText(sello).width + 4 : 0;
   if (rota) { ctx.fillStyle = selloCol; ctx.fillText(rota, CW - C_PAD, 14); }
   else if (sello) { ctx.fillStyle = P.accent; ctx.fillText(sello, CW - C_PAD, 14); }
-  ctx.textAlign = 'left'; ctx.fillStyle = rota ? '#8a949a' : col; ctx.font = menuFont(10);
+  ctx.textAlign = 'left'; ctx.fillStyle = rota ? '#8a949a' : col;
+  letraQueEntra(u.name, menuFont, 10, 6, CW - C_PAD * 2 - 13 - selloW);
   ctx.fillText(u.name, C_PAD + 13, 14.5, CW - C_PAD * 2 - 13 - selloW);
   // lo que se desliza: recortado entre la franja de arriba y el pie
   ctx.save();
@@ -2057,13 +2067,14 @@ function drawCartaBanco(u, x, y, k, on, leer, t, lee, rota) {
       }
       if (deUnUso) {                                                      // LA FAJA: DE UN USO, grande, abajo del dibujo
         const txt = T('banco_uso');
-        ctx.font = menuFont(12); ctx.textAlign = 'center';
-        const fw = Math.min(CW - 16, ctx.measureText(txt).width + 22), fh = 15, fx = CW / 2 - fw / 2, fy = Math.round(yy + ah - fh - 5);
-        ctx.fillStyle = '#000'; ctx.globalAlpha = 0.45; ctx.fillRect(fx + 1, fy + 2, fw, fh); ctx.globalAlpha = 1;   // la sombra
+        // (13/12, el autor: "esto mas chico"): dos tercios de la de antes (letra 12 → 8, alto 15 → 10)
+        ctx.font = menuFont(8); ctx.textAlign = 'center';
+        const fw = Math.min(CW - 16, ctx.measureText(txt).width + 14), fh = 10, fx = CW / 2 - fw / 2, fy = Math.round(yy + ah - fh - 5);
+        ctx.fillStyle = '#000'; ctx.globalAlpha = 0.45; ctx.fillRect(fx + 1, fy + 1.5, fw, fh); ctx.globalAlpha = 1;   // la sombra
         ctx.fillStyle = oro;                                                // la cinta, con las puntas cortadas en V
-        ctx.beginPath(); ctx.moveTo(fx - 6, fy); ctx.lineTo(fx + fw + 6, fy); ctx.lineTo(fx + fw, fy + fh / 2); ctx.lineTo(fx + fw + 6, fy + fh);
-        ctx.lineTo(fx - 6, fy + fh); ctx.lineTo(fx, fy + fh / 2); ctx.closePath(); ctx.fill();
-        ctx.fillStyle = '#10161a'; ctx.fillText(txt, CW / 2, fy + fh - 3.5, fw - 6);
+        ctx.beginPath(); ctx.moveTo(fx - 4, fy); ctx.lineTo(fx + fw + 4, fy); ctx.lineTo(fx + fw, fy + fh / 2); ctx.lineTo(fx + fw + 4, fy + fh);
+        ctx.lineTo(fx - 4, fy + fh); ctx.lineTo(fx, fy + fh / 2); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#10161a'; ctx.fillText(txt, CW / 2, fy + fh - 2.4, fw - 4);
       }
       if (rota) {                                                         // el sello: NO SE PUEDE, cruzado
         ctx.save(); ctx.translate(CW / 2, yy + ah / 2); ctx.rotate(-0.28);
@@ -2290,12 +2301,21 @@ export function drawPause(w) {
         ctx.fillStyle = '#10161a'; ctx.fillRect(x + 2, yy, mw - 4, mh);
         ctx.fillStyle = col; ctx.fillRect(x + 2, yy, mw - 4, 2);
         ctx.strokeStyle = on ? P.accent : '#33404a'; ctx.lineWidth = on ? 2 : 1; ctx.strokeRect(x + 2.5, yy + 0.5, mw - 5, mh - 1); ctx.lineWidth = 1;
+        // EL NOMBRE EN DOS RENGLONES, o en TRES con la letra mas chica y el dibujo un poco menor (13/12, el autor via
+        // MARKETING: los nombres largos —RADAR DE PUERTO ARGENTINO, la ITB— perdian el final). Los que entran en dos, como siempre
+        const nom = txTexto(c.name), josefin = t => uiFont('JosefinSans', t, '');
+        let lt = 7; ctx.font = josefin(lt);
+        let nl = lineasDe(nom, mw - 8);
+        if (nl.length > 2) { ctx.font = josefin(lt = 6); nl = lineasDe(nom, mw - 8); }
+        while (nl.length > 3 && lt > 4.5) { ctx.font = josefin(lt -= 0.5); nl = lineasDe(nom, mw - 8); }
+        const tres = nl.length > 2, lado = tres ? 34 : 40;
         if (CARTAS_IMG.complete && CARTAS_IMG.naturalWidth) {
-          dibujoCarta(c, Math.round(x + mw / 2 - 20), yy + 3, 40);
+          dibujoCarta(c, Math.round(x + mw / 2 - lado / 2), yy + 3, lado);
         }
-        ctx.textAlign = 'center'; ctx.fillStyle = P.ink; ctx.font = uiFont('JosefinSans', 7, '');
-        const nl = lineasDe(txTexto(c.name), mw - 8).slice(0, 2);
-        nl.forEach((l, k) => ctx.fillText(l, x + mw / 2, yy + 50 + k * 7 - (nl.length - 1) * 3.5));
+        ctx.textAlign = 'center'; ctx.fillStyle = P.ink;
+        nl = nl.slice(0, 3);
+        if (tres) nl.forEach((l, k) => ctx.fillText(l, x + mw / 2, yy + 42.5 + k * lt));
+        else nl.forEach((l, k) => ctx.fillText(l, x + mw / 2, yy + 50 + k * 7 - (nl.length - 1) * 3.5));
         if (c.n > 1) {                                                     // la cantidad
           ctx.font = labelFont(8); const t2 = '×' + c.n, w2 = ctx.measureText(t2).width + 6;
           ctx.fillStyle = P.accent; ctx.fillRect(x + mw - 4 - w2, yy + 3, w2, 10);
@@ -2658,7 +2678,7 @@ export function drawEstampitaAviso(a, ahora, planes) {
   const tx = x + 4 + s + 5, tw = A.w - (tx - x) - 4;
   ctx.textAlign = 'left';
   ctx.fillStyle = P.dim; ctx.font = labelFont(4); ctx.fillText(T('albumNuevo'), tx, yy + 6.5);
-  ctx.fillStyle = P.ink; ctx.font = menuFont(5.5); ctx.fillText(txTexto(a.e.name), tx, yy + 13.5, tw);
+  ctx.fillStyle = P.ink; letraQueEntra(txTexto(a.e.name), menuFont, 5.5, 3.5, tw); ctx.fillText(txTexto(a.e.name), tx, yy + 13.5, tw);
   ctx.restore();
   return true;
 }
