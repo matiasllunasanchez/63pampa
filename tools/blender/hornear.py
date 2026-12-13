@@ -500,6 +500,10 @@ SOLO_FILAS = {int(x) for x in os.environ['SOLO_FILAS'].split(',')} if os.environ
 RAYA_LARGO, RAYA_MIN, RAYA_MAX, RAYA_SEPARA = 0.20, 3, 10, 4
 RAYA_CENTRO = (-0.08, 0.40)                       # en la burbuja: (u a lo largo, -1 = la trompa; v de alto, 1 = el techo)
 RAYA_C = '#e2f6fb'                                # = modelos.FILO_C
+# SIN RAYAS (13/12, el autor via DEMO: no le gustan las dos rayitas blancas del reflejo sobre el vidrio de la cabina): se
+# apagan. rayas_vidrio sigue corriendo por lo otro que hace —el borde translucido del vidrio queda opaco—; el vidrio, su
+# color, el filo y el piloto no cambian. RAYAS = True las vuelve a dibujar.
+RAYAS = False
 VIDRIOS = None                                    # (las burbujas del modelo: ver __main__)
 
 def _pixel(p_mundo):
@@ -540,7 +544,7 @@ def rayas_vidrio(raiz, vidrios, ruta):
     mw = raiz.matrix_world
     cam = bpy.context.scene.camera.matrix_world.translation
     pix = []
-    for cab in vidrios:
+    for cab in (vidrios if RAYAS else ()):
         # el lado de la burbuja que mira a la camara
         lado = min((-1, 1), key=lambda l: (_punto(mw, cab, -0.4, 0.6, l) - cam).length)
         m0 = _pixel(_punto(mw, cab, *RAYA_CENTRO, lado))

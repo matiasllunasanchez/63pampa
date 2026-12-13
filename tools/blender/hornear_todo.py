@@ -56,6 +56,9 @@ SIN = 'sinsonda'
 # `SOLO_CAPAS=bomba_centro,bombas_ala`: hornea SOLO esas capas de carga, sin el avion (28/11: la bomba nueva se rehornea
 # en todas las vistas sin repetir los aviones, que no cambiaron)
 SOLO_CAPAS = tuple(os.environ['SOLO_CAPAS'].split(',')) if os.environ.get('SOLO_CAPAS') else None
+# `SIN_CAPAS=1` (13/12): solo los aviones —sin capas de carga ni tren—, para rehornear algo que las capas no tienen (las
+# rayas del vidrio: en modo CAPA el avion es solo oclusor)
+SIN_CAPAS = bool(os.environ.get('SIN_CAPAS'))
 def trabajos(claves):
     for k in claves:
         for v in VISTAS:
@@ -68,6 +71,7 @@ def trabajos(claves):
             if v == 'rasvert' and k not in CON_HOJA9 and not k.startswith('skin_'): continue
             yield [k, v, None]
             if SONDA_LATERAL(k) and v in VISTAS_SIM: yield [k, v, SIN]
+            if SIN_CAPAS: continue
             if k in CELULAS:
                 for c in capas_de(k): yield [k, v, c]
                 if v in ('base', 'fino'): yield [k, v, 'tren']     # EL TREN (9/10): la vista base (y la fina)
