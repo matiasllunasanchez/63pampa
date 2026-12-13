@@ -103,7 +103,7 @@ export const CARTAS = [
   { id: 'vuelta', grupo: 'taller', name: 'VUELTA RÁPIDA', uso: true, pide: 'vuelta',
     desc: 'Los de la base vuelven ya', quote: 'Cargao, revisao y pa\'l aire. Ligero, que no hay tiempo.' },
   { id: 'municion', grupo: 'taller', name: 'MUNICIÓN', uso: true,
-    desc: '{bomba} y {chapitas} al tope', quote: 'Ha llegao el camión de la armería. Sírvanse, vago.' },
+    desc: 'Recarga {bomba} y {chapitas}', quote: 'Ha llegao el camión de la armería. Sírvanse, vago.' },
 
   // ---------------- ALCANCE ----------------
   { id: 'tanques', grupo: 'alcance', name: 'TANQUES DE ALA', tecla: 'B',

@@ -98,7 +98,7 @@ export const EN_CARTAS = {
   "Los de la base vuelven ya": "The ones at base come back now",
   "Cargao, revisao y pa'l aire. Ligero, que no hay tiempo.": "Loaded, checked and up you go. Quick now, there's no time.",
   "MUNICIÓN": "AMMO",
-  "{bomba} y {chapitas} al tope": "{bomba} and {chapitas} topped up",
+  "Recarga {bomba} y {chapitas}": "Reloads {bomba} and {chapitas}",
   "Ha llegao el camión de la armería. Sírvanse, vago.": "The armoury truck just got here. Help yourselves, lads.",
   "TANQUES DE ALA": "WING TANKS",
   "+2 {tanque}. Más alcance": "+2 {tanque}. More range",
