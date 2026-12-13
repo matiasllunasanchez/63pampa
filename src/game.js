@@ -912,6 +912,7 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
     let tallerVan = [];  // QUIENES se fueron: la placa de la escuadrilla los marca de a uno (run.fallasAlerta)
     function tallerAlDespegar() {
       const grav = n => Object.values(fallasDe(n)).reduce((a, g) => a + g, 0);
+    let tallerPend = false;   // (13/12) la corrida arranco y los fallados todavia no se fueron: se van al terminar el despegue
       const fila = (run.orden || []).slice();
       const sanos = fila.filter(n => grav(n) === 0), fallados = fila.filter(n => grav(n) > 0);
       if (!fallados.length) { tallerMsg = 0; return; }
@@ -931,6 +932,9 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       // (23/11, el autor: "dejar solo ESCUADRILLA CON FALLAS, y que visualmente te muestre arriba a la izquierda de a uno
       // cuantos fallaron, con una forma visual de color de un solo momento, y un sonido de roto; que no sea texto ni toast"):
       // el cartel queda corto, y cada avion que se fue recibe en la placa de la escuadrilla un GOLPE (render/hud.js
+      // LOS FALLADOS SE VAN AL TALLER RECIEN DESPEGADOS (13/12, el autor via DEMO: "cuando despega toda la escuadrilla, ninguno
+      // puede figurar en el taller"): en la pista y en la carrera despega la escuadrilla entera; al tomar el mando se van
+      if (tallerPend) { tallerPend = false; tallerAlDespegar(); }
       // drawSquadPips) escalonado FALLA_ALERTA.PASO s, cada uno con su chapa que cruje
       if (tallerMsg) {
         cartel(T('base_despegue'), '#e0a83a', null, { ico: 'engranaje' });
@@ -5093,7 +5097,7 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       if (suelto() && run.sinCanon && pichon.includes('canon')) run.sinCanon = false;
       libretaEnRun();
       // LAS FALLAS: corrida nueva, cada avion tira su dado (siguienteBlanco tira la suya despues de traer la flota)
-      if (suelto() && !encadena) { tirarFlota(); esquirlasVistas = 0; tallerAlDespegar(); }
+      if (suelto() && !encadena) { tirarFlota(); esquirlasVistas = 0; tallerPend = true; }   // (13/12: al taller recien despegados, ver stepFallas)
       topeColgado();
       if (run.mslMax) run.msl = run.mslMax;
       // MUSICA: campaña usa game.mp3; ciclo y supervivencia mantienen la pista elegida en el
@@ -6210,6 +6214,7 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
     let landT = 0, landDown = false, landGearT = -1;
     const ATERRIZAJE = false;   // la aproximacion final jugable (ver el bloque de `fases.llegaste`), apagada desde el 18/11
     let levelT = 0;   // temporizador de las tarjetas de transición de nivel / victoria (campaña)
+    let despAutoSonda = false;   // (13/12) la sonda __ciclo (Node) despega sola con el gas de siempre, como antes: la suite no pilotea la carrera
     let briefT = 0;   // temporizador de la tarjeta de briefing corto (ciclo de muerte)
     // Los CONTADORES de la corrida viven en core/state.js (`stats`), porque los escriben varios
     // sistemas. Aca queda solo lastRun: la foto POR VALOR que arma freezeRun() al terminar la
@@ -6410,7 +6415,10 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       // (REGULADOR, 7/12, el autor: "hagamos mas natural el despegue"): con el REGULADOR la carrera es la de siempre en todos
       // los modos — salvo el LIBRO, que tiene su despegue automatico con el rotulo tipeado —, desde parado y con la palanca en 0
       // (9/12, el autor: "en los tutoriales tambien que se tenga que despegar"): todas las etapas, como la 1
-      carrera = ((curMission() && curMission().despegueJugable) || (libro && libro.tut) || (cfg.vert === 'reg' && !libro)) && !cfg.cliff && cfg.start !== 'air' ? nuevaCarrera() : null; carreraFallas = 0;
+      // (13/12, el autor via DEMO): POR LA PATRIA y el CICLO se despegan a mano con CUALQUIER modo de gas, no solo con el
+      // REGULADOR — con los otros salia la animacion automatica. El automatico con el rotulo tipeado es solo del LIBRO
+      carrera = ((curMission() && curMission().despegueJugable) || (libro && libro.tut) || ((cfg.vert === 'reg' || (suelto() && !despAutoSonda)) && !libro)) && !cfg.cliff && cfg.start !== 'air' ? nuevaCarrera() : null; carreraFallas = 0;
+      despAutoSonda = false;
       if (carrera && cfg.vert === 'reg') { carrera.spd = 0; run.throttle = 0; }
       // LA CAMARA ARRANCA DONDE ESTA EL AVION, no en una constante. Con ACANTILADO el avion nace
       // sobre la meseta (`resetPlane`: PORT_H + 1.2 = 16.2 m) y la camara quedaba clavada en 4,
@@ -8367,8 +8375,8 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       if (dlgPausa) dspVisto = true;
       else if (dspVisto || toT > 6) dspSale = Math.min(1, dspSale + dt / 0.6);
       if (enControl(carrera) && S.state === 'takeoff') {
-        if (cfg.vert === 'reg' && conAuto && suelto()) rutaSys.setLibre(run.dist + ARRANQUE.libreM);   // (la zona libre de los sueltos)
-        if (cfg.vert === 'reg') { conAuto = false; autoAire = false; }
+        if (conAuto && suelto()) rutaSys.setLibre(run.dist + ARRANQUE.libreM);   // (la zona libre de los sueltos)
+        if (cfg.vert === 'reg' || suelto()) { conAuto = false; autoAire = false; }
         setState('play'); run.shake = Math.min(6, run.shake + 1);
         squad.beginExit();
         llegarAPuerto();
@@ -11957,7 +11965,7 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       // LA SUELTA (systems/blanco.js): el HUD calculado + el veredicto y el daño del buque.
       window.__suelta = () => JSON.stringify(Object.assign({ st: S.state, msl: run.msl, spd: Math.round(run.spd) }, blancoSys.hud() || {}, { res: blancoSys.estado().res, dano: blancoSys.estado().dano, extra: blancoSys.estado().extra, envion: blancoSys.envion(), hundido: blancoSys.estado().hundido, z: Math.round(blancoSys.estado().z), d: blancoSys.estado().z - PZ, pred: blancoSys.estado().pred, alt: plane.y, x: plane.x, vx: plane.vx, esc: blancoSys.escapando(), est: run.estrellas }));
       // CICLO DE MUERTE de verdad (3/12, tools/sondas): la corrida suelta en vuelo, la bomba a mano, y los suelos que sortea
-      window.__ciclo = (av, modo) => { libro = null; S.test = false; gameMode = modo || 'cycle'; if (av) selPlane = Math.max(0, PLANES.findIndex(p => p.key === av)); randomMission(); cfg.start = 'air'; arrancarSuelto(); return objectiveShip + ' ' + PLANES[selPlane].key + ' ' + cfg.carga; };
+      window.__ciclo = (av, modo, aMano) => { libro = null; S.test = false; gameMode = modo || 'cycle'; if (av) selPlane = Math.max(0, PLANES.findIndex(p => p.key === av)); randomMission(); cfg.start = 'air'; despAutoSonda = !aMano; arrancarSuelto(); return objectiveShip + ' ' + PLANES[selPlane].key + ' ' + cfg.carga; };
       window.__censo = () => { const c = {}; for (const o of obstacles) if (!o.done && !o.dead) { const k = o.type + (o.forma ? ':' + o.forma : ''); c[k] = (c[k] || 0) + 1; } return JSON.stringify(c); };
       window.__mundo = () => JSON.stringify({ sky: cfg.sky, rain: cfg.rain, fog: cfg.fog, wind: cfg.wind, terr: cfg.terrain, gig: gigNivel, olas: obstacles.filter(o => o.type === 'ola').map(o => o.kind || o.tipo || o.clase || '?'), obs: obstacles.length, parts: parts.length, y: Math.round(plane.y), dist: Math.round(run.dist), frente: typeof frenteManda === 'function' ? frenteManda() : null });
       window.__borde = v => { cfg.borde = v; return cfg.borde; };
