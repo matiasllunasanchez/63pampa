@@ -39,6 +39,7 @@ import { AGU, ancho as anchoSector, pos as posInd, ventana as ventanaAgu,
 import { P, RADAR_VERDE, RADAR_OPACO, RADAR_GRIS, colDefensa } from '../data/palette.js';
 import { ALTO, FALLA_ALERTA, VIENTO_ALTO, TANQUE_INTERNO_KM, TANQUE_EXTRA_KM, GAS_TOPE, REGULADOR, TURBO_K, GAS_ZONAS } from '../data/tuning.js';
 import { va as vientoAltoEst } from '../core/vientoAlto.js';
+import { velMuesca, turboEn } from '../core/muescas.js';
 import { MSL_MAX, RADAR_ALT, EST_MAX, EST_PERDER_S, VOZ_COLS, KMH_U, A_MAR, M_CONO, FLY_TOP, BANDA_ALT, PERF_ALT, ZONAS_GASTO, METRALLAS } from '../data/tuning.js';
 import { machNow } from '../core/mach.js';
 import { alMando, filaOk, filaDeVidas } from '../core/squad.js';
@@ -2613,19 +2614,22 @@ const AB_NEON = '#3fa9ff', AB_HALO = '#1f6dff', AB_CLARO = '#cdeeff';
 function abArco(cx, cy, r, ang, carga) {
   const t = run.t, usa = !!run.boost, vacio = !!run.abVacio;
   ctx.save(); ctx.lineCap = 'butt';
+  // (12/12) por debajo de la zona GAS_ZONAS.TURBO_ZONA en el REGULADOR no hay turbo: el arco queda, apagado
+  const kA = cfg.vert === 'reg' && !usa && !turboEn(run.throttle) ? 0.3 : 1;
+  ctx.globalAlpha = kA;
   ctx.strokeStyle = '#1a2630'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(cx, cy, r, ang(0), ang(1)); ctx.stroke();
   if (carga > 0.005) {
     const a0 = ang(0), a1 = ang(carga), resp = 0.5 + 0.5 * Math.sin(t * (usa ? 10 : 3.2));
     ctx.globalCompositeOperation = 'lighter';
-    ctx.strokeStyle = AB_HALO; ctx.globalAlpha = (usa ? 0.35 : 0.2) + resp * (usa ? 0.3 : 0.15);
+    ctx.strokeStyle = AB_HALO; ctx.globalAlpha = ((usa ? 0.35 : 0.2) + resp * (usa ? 0.3 : 0.15)) * kA;
     ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(cx, cy, r, a0, a1); ctx.stroke();
-    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = (1) * kA;
     ctx.strokeStyle = usa && Math.sin(t * 14) > 0 ? AB_CLARO : AB_NEON;
     ctx.lineWidth = 0.9; ctx.beginPath(); ctx.arc(cx, cy, r, a0, a1); ctx.stroke();
   }
   // la aguja corta: azul; vacia (esperando para volver a prender), titila apagada
   const a = ang(carga);
-  ctx.globalAlpha = 1; ctx.lineCap = 'round'; ctx.lineWidth = 0.7;
+  ctx.globalAlpha = (1) * kA; ctx.lineCap = 'round'; ctx.lineWidth = 0.7;
   ctx.strokeStyle = vacio ? (Math.sin(t * 10) > 0 ? AB_NEON : '#2a4a66') : AB_CLARO;
   ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * (r + 0.6), cy + Math.sin(a) * (r + 0.6)); ctx.stroke();
   ctx.restore();
@@ -5146,13 +5150,18 @@ export function drawHUD(h) {
   const colVel = run.boost ? AB_NEON : P.foam;
   const ef = effects(run.integ, cfg.dmgMode);
   // (REGULADOR, 7/12, el autor: "esta marca es el tope del turbo, deberia variar segun el gas"): las dos marcas siguen a la palanca
-  const regK = cfg.vert === 'reg' ? REGULADOR.VEL0 + (1 - REGULADOR.VEL0) * Math.max(0, Math.min(1, run.throttle || 0)) : 1;
+  // (12/12) con la misma cuenta que el vuelo (core/muescas.js velMuesca, GAS_ZONAS.VEL)
+  const regV = cfg.vert === 'reg', regK = regV ? velMuesca(run.throttle) : 1;
   const tope = b => TOPE[b ? 1 : 0] * ef.spd * regK / VEL_TOPE;
   const marcasVel = [[tope(false), P.foam]];
-  if (ef.turbo) marcasVel.push([tope(true), AB_NEON]);
+  // EL TURBO EN LAS DOS ULTIMAS ZONAS (12/12, el autor: "el turbo debe ser posible lanzar en las ultimas dos zonas"): en el
+  // REGULADOR, con la palanca en 50 o menos
+  // la marca y la franja del turbo no estan — ahi no hay turbo (y el arco azul se apaga, abArco)
+  const turboAca = ef.turbo && (!regV || turboEn(run.throttle));
+  if (turboAca) marcasVel.push([tope(true), AB_NEON]);
   // …Y LA FRANJA DE ENTREMEDIO EN ACENTO, como la del cono en el Machmetro: ese tramo de la escala
   // es el que SOLO se alcanza con turbo. La zona dice "esto te lo da el turbo" sin una palabra.
-  const zonasVel = ef.turbo ? [[tope(false), tope(true), AB_NEON]] : [];
+  const zonasVel = turboAca ? [[tope(false), tope(true), AB_NEON]] : [];
   // SIN TURBO PARA SIEMPRE (la averia paso el escalon del medio): el vidrio se raja y la marca
   // naranja no esta. El avion no vuelve a llegar ahi en toda la corrida.
   reloj(xVuelo(0), CUADROS_Y, { val: kmh / VEL_TOPE, ico: run.boost ? 'turbo' : 'vel',

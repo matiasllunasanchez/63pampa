@@ -27,7 +27,7 @@ import { proj, popup } from '../core/fx.js';
 import { T } from '../core/i18n.js';
 import { P } from '../data/palette.js';
 import { W, H, HOR, F, PZ } from '../render/ctx.js';
-import { pasoMuesca, muescaDe, velMuesca, cargaMuesca, turboEnMuesca } from '../core/muescas.js';
+import { pasoMuesca, muescaDe, velMuesca, cargaMuesca, turboEn } from '../core/muescas.js';
 import { TURBO, ALTO, RAS_ASIST, ISLAS_BOMBA_RECARGA, SIN_PREP_S, STICK_FONDO, MIRA_MANDA, GAS_TOPE, RADAR_DART, EXO_PIL, REGULADOR, CAM_REG } from '../data/tuning.js';
 import { hitbox } from '../core/hitbox.js';
 import { CANON_LIMITE, CANON_TRABA } from '../data/frio.js';
@@ -329,10 +329,10 @@ export function flightSystem(dt, deps) {
   // (28/11, el autor: "el poder rasante puede ir en postcombustion sin gastar barra"): con el poder, libre y gratis
   const abGratis = rasante.active();
   // (12/12, GAS_ZONAS, el autor: "en la cuarta zona… solo aqui se puede usar el turbo PERO NUNCA RECARGA"): en el REGULADOR
-  // el turbo es de la muesca 4, y cada muesca recarga distinto (cargaMuesca: la 1 lo de siempre, la 2 la mitad, la 3 muy
+  // el turbo es de las zonas 3 y 4 —GAS_ZONAS.TURBO_ZONA, pasando el 50 %— y cada zona recarga distinto (cargaMuesca: la 1 lo de siempre, la 2 la mitad, la 3 muy
   // poco, la 4 nada)
   const muesca = regV ? muescaDe(run) : 4, cargaK = regV ? cargaMuesca(muesca) : 1;
-  const abPuede = (!regV || turboEnMuesca(muesca)) && (abGratis || (!run.abVacio && run.abCarga > 0));
+  const abPuede = (!regV || turboEn(run.throttle)) && (abGratis || (!run.abVacio && run.abCarga > 0));
   run.boost = ((abQuiere && abPuede) || mvTurboForzado()) && run.fuel > 0 && av.turbo;
   if (run.boost && abQuiere && !mvTurboForzado() && !abGratis) {
     run.abCarga = Math.max(0, run.abCarga - dt / (run.abDuraS || AB_CARGA.DURA_S));
@@ -647,18 +647,25 @@ export function flightSystem(dt, deps) {
   // (REGULADOR, 7/12): la palanca se queda donde la dejas; RB / SHIFT la suben, LB / TAB la bajan (BARRE_S de punta a punta)
   // (y el stick der. vertical, analogico: `gasAx`; sin nafta no sube)
   if (reg) { const R = REGULADOR, ax = inp.gasAx || 0, axN = ax > 0 && run.fuel <= 0 ? 0 : ax;
-    // (12/12, data/tuning.js GAS_ZONAS) LA PALANCA DE MUESCAS: 0 / 25 / 50 / 75 / 100, de a una por toque (core/muescas.js).
     // EL FRENO BAJA EL GAS (7/12, el autor: "cuando hago el freno, el gas deberia bajar automaticamente y una vez que retoma
-    // velocidad volver a subir solo hasta donde estaba antes"): frenando, la aguja baja a la muesca 1 y la palanca se queda
+    // velocidad volver a subir solo hasta donde estaba antes"): frenando, la palanca baja sola hasta FRENO_GAS y se acuerda de
     // donde estaba; al soltar vuelve sola. Sin nafta no sube; con el motor cortado (recalentado), tampoco
-    pasoMuesca(run, dtL, { sube: gasOn, baja: !!inp.gasDn, eje: axN, tope: inp.brake ? 1 : 4, barreS: R.BARRE_S / 4,
-      sinSubir: run.fuel <= 0 || !!run.regCorte });
-    run.regFrenoG = null;
+    // (12/12, pedido del autor via DEMO: sin escalones fijos, que pueda quedar en 74 o 76): CONTINUA otra vez, como el 7/12;
+    // las cuatro zonas de GAS_ZONAS son bandas (velocidad, recarga, turbo desde la TURBO_ZONA), no muescas
+    pasoMuesca(run, dtL, { sube: gasOn, baja: !!inp.gasDn, eje: axN, barreS: R.BARRE_S, sinSubir: !!run.regCorte });
+    const mano = (gasOn ? 1 : 0) - (inp.gasDn ? 1 : 0) + axN;
+    if (inp.brake) {
+      if (run.regFrenoG == null) run.regFrenoG = run.throttle;
+      if (run.throttle > R.FRENO_GAS) run.throttle = Math.max(R.FRENO_GAS, run.throttle - dtL / R.FRENO_BAJA_S);
+    } else if (run.regFrenoG != null) {
+      if (mano) run.regFrenoG = null;
+      else { run.throttle = Math.min(run.regFrenoG, run.throttle + dtL / R.BARRE_S); if (run.throttle >= run.regFrenoG - 1e-4) run.regFrenoG = null; }
+    }
     // EL RECALENTAMIENTO (REGULADOR.CALIENTA_S): a fondo calienta, abajo enfria; al tope el motor se corta hasta REARMA
     const fondo = run.throttle >= R.CALIENTA_DESDE;   // (9/12, el autor: "que recaliente desde 90 para arriba")
     run.regCalor = Math.max(0, Math.min(1, (run.regCalor || 0) + (fondo ? dtL / R.CALIENTA_S : -dtL / R.ENFRIA_S)));
     if (run.regCalor >= 1 && !run.regCorte) { run.regCorte = true; beep(140, 0.35, 'sawtooth', 0.07, 60); }
-    if (run.regCorte) { run.throttle = 0; run.regMuesca = 0; run.regTh = 0; if (run.regCalor <= R.REARMA) { run.regCorte = false; beep(660, 0.12, 'square', 0.05); } }
+    if (run.regCorte) { run.throttle = 0; if (run.regCalor <= R.REARMA) { run.regCorte = false; beep(660, 0.12, 'square', 0.05); } }
     // (7/12, el autor: "horripilante como informas… debe aparecer en el indicador de gas como cartel que sale desde abajo y el
     // contador no hace falta, que sea como funciona el recalentar de la metralleta pero con mas tiempo"): el aviso lo saca la
     // caja del gas (render/hud.js drawAvisosCaja), como el CAÑON TRABADO

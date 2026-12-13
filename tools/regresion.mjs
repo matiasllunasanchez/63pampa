@@ -233,13 +233,18 @@ for (const modo of ['survival', 'cycle']) for (const vidas of [1, 3]) {
 
 // ─── EL CICLO: MORIR CERCA DEL BUQUE NO CAMBIA EL MAPA ──────────────────────────────────────────────────────────────
 // (12/12, el autor probandolo: "la camara volvio, cambio el mapa y el buque desaparecio"): el que entra encara el MISMO
-// buque desde la fila — antes siguienteBlanco sorteaba otra salida. tools/sonda_ciclo_relevo.mjs barre mas distancias
+// buque desde la fila — antes siguienteBlanco sorteaba otra salida —, y sin rebobinar la camara. tools/sonda_ciclo_relevo.mjs
+// barre mas distancias
 for (const d of [5000, 600, 30, -100]) {
   test(`CICLO: morir a ${d} m del buque deja el mismo mapa y el mismo buque`, () => {
     volar('cycle'); w.__vidas(3); w.__alt(40);
     const a = JSON.parse(w.__cicloRelevo(d)); cuadros(1);
     assert.equal(w.__morir('death_sidewinder'), 'relevo');
-    assert.notEqual(hasta(() => JSON.parse(w.__cicloRelevo()).st === 'play', 600), -1, 'el relevo no termino');
+    // (12/12, el autor via DEMO: "No puede aparecer el avion apenas me matan el anterior y LUEGO hacer irse la camara hacia
+    // atras"): en todo el relevo el odometro nunca retrocede — sin rebobinado
+    let prev = null, atras = 0;
+    assert.notEqual(hasta(() => { const c = JSON.parse(w.__cicloRelevo()); if (prev && c.st === 'relevo' && c.dist < prev) atras += prev - c.dist; prev = c.dist; return c.st === 'play'; }, 600), -1, 'el relevo no termino');
+    assert.equal(atras, 0, `la camara volvio para atras ${atras.toFixed(0)} m`);
     const b = JSON.parse(w.__cicloRelevo());
     assert.deepEqual([b.ship, b.obj, b.km], [a.ship, a.obj, a.km], 'cambio la salida (otro mapa u otro buque)');
     assert.ok(b.bz > 0, `el buque quedo detras de la camara (${b.bz} m)`);
@@ -1093,11 +1098,12 @@ test('MODO REGULADOR: la palanca se queda donde la dejas, manda la velocidad, la
     volarReg();
     w.__alt(30);
     run.throttle = 1; cuadros(30);
-    // (12/12, GAS_ZONAS) MUESCAS: dos toques de TAB bajan dos muescas (de 100 a 50) y la palanca se queda
-    for (let i = 0; i < 2; i++) { tecla('keydown', 'Tab'); cuadros(3); tecla('keyup', 'Tab'); cuadros(3); }
-    cuadros(30);
+    // (12/12) LA PALANCA ES CONTINUA: un toque corto de TAB la baja un poco (no salta a la zona de abajo); mantenido baja
+    tecla('keydown', 'Tab'); cuadros(3); tecla('keyup', 'Tab'); cuadros(10);
+    assert.ok(run.throttle > 0.85 && run.throttle < 0.99, `un toque de TAB no la bajo un poco (${run.throttle.toFixed(2)})`);
+    run.throttle = 0.5; cuadros(30);
     const mitad = run.throttle;
-    assert.ok(Math.abs(mitad - 0.5) < 1e-6, `dos toques de TAB no la dejaron en 50 (${mitad.toFixed(2)})`);
+    assert.ok(Math.abs(mitad - 0.5) < 1e-6, `la palanca en 50 no se quedo en 50 (${mitad.toFixed(2)})`);
     cuadros(120);
     assert.ok(Math.abs(run.throttle - mitad) < 1e-6, `la palanca no se quedo (${mitad.toFixed(2)} → ${run.throttle.toFixed(2)})`);
     // la altura se sostiene sin tocar nada
@@ -1110,15 +1116,18 @@ test('MODO REGULADOR: la palanca se queda donde la dejas, manda la velocidad, la
     cuadros(240);
     const vFondo = run.spd;
     assert.ok(vFondo > vMedia * 1.1, `a fondo no va mas rapido (${vMedia.toFixed(0)} → ${vFondo.toFixed(0)})`);
-    // (12/12, GAS_ZONAS) EL TURBO ES DE LA ZONA 4: en 50 no prende; en 100 prende y acelera, y no recarga
+    // (12/12, GAS_ZONAS) EL TURBO EN LAS DOS ULTIMAS ZONAS: en 50 no prende; en 60 si; en 100 prende y acelera, y no recarga
     run.throttle = 0.5; run.abCarga = 1; run.abVacio = false; cuadros(240);
     tecla('keydown', 'KeyC'); cuadros(30);
     assert.ok(!run.boost, 'con la palanca en 50 la poscombustion prendio');
+    tecla('keyup', 'KeyC'); w.__alt(40); run.throttle = 0.6; run.abCarga = 1; run.abVacio = false; cuadros(30);
+    tecla('keydown', 'KeyC'); cuadros(30);
+    assert.ok(run.boost, `con la palanca en 60 (zona 3) la poscombustion no prendio (${estado()}, gas ${run.throttle.toFixed(2)})`);
     // (la zona 4 recalienta a los 6 s: se arranca frio y se mide dentro de esos 6 s)
     tecla('keyup', 'KeyC'); run.throttle = 1; run.regCalor = 0; cuadros(150);
     const vSin = run.spd;
     tecla('keydown', 'KeyC'); cuadros(90);
-    assert.ok(run.boost, 'con la palanca en 100 la poscombustion no prendio');
+    assert.ok(run.boost, `con la palanca en 100 la poscombustion no prendio (${estado()}, gas ${run.throttle.toFixed(2)}, carga ${run.abCarga.toFixed(2)}, vacio ${run.abVacio}, corte ${run.regCorte}, mv ${run.mv && run.mv.id})`);
     assert.ok(run.spd > vSin * 1.15, `la poscombustion no acelero (${vSin.toFixed(0)} → ${run.spd.toFixed(0)})`);
     tecla('keyup', 'KeyC'); const cg = run.abCarga; cuadros(30);
     assert.ok(Math.abs(run.abCarga - cg) < 1e-6, `en la zona 4 el turbo recargo (${cg.toFixed(2)} → ${run.abCarga.toFixed(2)})`);

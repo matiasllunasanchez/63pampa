@@ -2945,8 +2945,9 @@ export const REGULADOR = { CALIENTA_DESDE: /* (9/12: desde 90 %, antes 99 %) */ 
 //        2 la mitad, la 3 muy poco, la 4 NUNCA ("solo aqui se puede usar el turbo PERO NUNCA RECARGA"). Apagado, como la 1.
 //   TURBO_DESDE: la muesca desde la que hay turbo (solo la 4).
 //   RAYAS: las lineas de velocidad de mas por cuadro en la zona 4 (que se SIENTA mas rapida).
-export const GAS_ZONAS = { MUESCAS: 4, VEL: [0.3, 0.5, 0.65, 0.8, 1.08], CARGA: [1, 1, 0.5, 0.2, 0], TURBO_DESDE: 4,
-  REPITE_S: 0.3, EJE: 0.5, RAYAS: 2 };
+// (12/12: la palanca vuelve a ser continua — las zonas son bandas, no escalones; TURBO_ZONA, el autor: "el turbo debe ser
+// posible lanzar en las ultimas dos zonas" — la 3 y la 4, pasando el 50 %)
+export const GAS_ZONAS = { MUESCAS: 4, VEL: [0.3, 0.5, 0.65, 0.8, 1.08], CARGA: [1, 1, 0.5, 0.2, 0], TURBO_ZONA: 3, RAYAS: 2 };
 export const VERT_LATERAL = { ACEL: 115, FRENO: 4.5 };
 // EL STICK ARRIBA/ABAJO CON ARRANQUE (23/11, el autor: "la velocidad de subida y bajada es demasiado rapida, reducir a la
 // mitad, darle arranque: arranca lento y luego aumenta"): en ESTABLE y SUAVE la vertical ya no usa VERT_LATERAL.ACEL

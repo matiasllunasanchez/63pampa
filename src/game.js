@@ -8127,30 +8127,14 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
     function relevoSuelto(caido) {
       const rr = squad.relevo();
       if (!rr || !suelto()) return;
-      if (!caido && gameMode !== 'cycle') return;   // (en el CICLO el choque sin `caido` tambien rebobina, 11/12)
-      if (caido && caido.tEyecta < Infinity) rr.verHasta = caido.tEyecta + RELEVO_VER_EYEC;
-      else if (caido) { rr.sigue = true; rr.t = rr.t0 = RELEVO_WRECK * 0.5; }
-      // EN EL CICLO LA CAMARA VUELVE (9/12, el autor: "si uno muere la camara vuelve atras con el siguiente, no persistiendo
-      // ningun elemento de ese accidente en la misma posicion ya que la camara viaja HACIA ATRAS"): el REBOBINADO de
-      // rebobinarSiCerca, siempre — el choque, sus restos y lo que habia se quedan en el mundo y se alejan adelante
-      // (cerca del buque TAMBIEN, 11/12, el autor: "si muero cerca del avion, la camara debe irse para atras y luego cambiar
-      // de avion al siguiente que viene detras" — antes ahi el que entraba aparecia al lado; igual va al blanco siguiente,
-      // rebobinarSiCerca)
-      if (gameMode === 'cycle') {
-        // (…y con el buque recien cruzado y ya resuelto, la vuelta no lo pasa de nuevo: se queda detras de la camara)
-        const atras = blanco.on ? PZ - blanco.z : -1, reb = atras > 0 ? Math.min(RELEVO_REB_M, Math.max(0, atras - 40)) : RELEVO_REB_M;
-        if (reb < 30) { rr.sigue = true; rr.t = rr.t0 = RELEVO_WRECK * 0.5; return; }
-        rr.sigue = false; rr.t = rr.t0 = 0;
-        // (12/12, pedido del autor via DEMO: la camara iba adelante, atras y adelante): el odometro ya no salta RELEVO_REB_M
-        // adelante al morir para despues rebobinarlos — el agua y el buque daban un tiron de 160 m hacia adelante en el acto y
-        // volvian. Ahora el rebobinado sale de donde murio y vuelve de verdad ("todo el mapa queda en su lugar, la camara va para
-        // atras", 28/11): el agua, el buque y lo del accidente se alejan juntos, y recien asentado retoma el vuelo (`rr.ciclo`)
-        rr.reb = reb; rr.off = rr.reb; rr.ciclo = true;
-        rr.rebA = Math.max(rr.t, rr.verHasta || 0) + 0.35;
-        rr.rebB = Math.min(rr.rebA + 1.1, RELEVO_DUR - 0.3); rr.rebA = Math.min(rr.rebA, rr.rebB - 0.6);
-      }
+      if (!caido) return;
+      // SIN REBOBINAR (12/12, el autor via DEMO: "No puede aparecer el avion apenas me matan el anterior y LUEGO hacer irse
+      // la camara hacia atras. ESO NO debe pasar. no es real"): la muerte se ve entera —el primer tiempo del relevo, sin
+      // saltearlo— y despues entra el siguiente como en PATRIA (la curva del relevo, de afuera a su puesto), con el mapa de
+      // corrido. El CICLO ya no rebobina 160 m (9/12 y 11/12 quedan atras), ni cerca del buque (rebobinarSiCerca)
+      if (caido.tEyecta < Infinity) rr.verHasta = caido.tEyecta + RELEVO_VER_EYEC;
+      else rr.sigue = true;
     }
-    const RELEVO_REB_M = 160;   // metros que la camara vuelve por el pasillo al morir en el CICLO
     const RELEVO_VER_EYEC = 1.0;   // segundos de camara frenada despues del salto del piloto
 
     /** MORIR ENCARANDO EL BUQUE TAMBIEN REBOBINA (13/11, el autor: "en CICLO DE MUERTE cuando mi avion muere a
@@ -8171,12 +8155,9 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       // (CICLO, 3/12: el derribo al lado del buque iba al blanco siguiente — siguienteBlanco sorteaba OTRA salida: otro mapa
       // y otro buque. 12/12, el autor via DEMO, probandolo: "la camara volvio, cambio el mapa y el buque desaparecio"; morir
       // cerca del buque deja el mismo mapa y el mismo buque: el que entra lo encara de nuevo desde la fila, como en PATRIA)
-      blancoSys.enFila();
-      rr.reb = BL_BLANCO.FILA_M - d;
-      run.dist += rr.reb; rr.off = rr.reb; blancoSys.alOdometro();   // el mundo, todavia donde murio
-      rr.sigue = false;                                              // la camara mira el derribo y despues vuelve
-      rr.rebA = Math.max(rr.t, rr.verHasta || 0) + 0.45;
-      rr.rebB = Math.min(rr.rebA + 1.1, RELEVO_DUR - 0.3); rr.rebA = Math.min(rr.rebA, rr.rebB - 0.6);
+      // (12/12, sin rebobinar): la muerte se ve, el relevo avanza hasta RELEVO_ANTES_BUQUE como mucho, y al terminar el que
+      // entra encara el MISMO buque desde la fila con el corte corto de siempre (reencareTrasChoque: enFila y fundido)
+      reencareTrasChoque = true;
     }
     const RELEVO_ANTES_BUQUE = 150;   // metros: hasta aca puede llevar el relevo al que entra, nunca encima del buque
 
@@ -8257,8 +8238,8 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       else { const suaveD = cfg.vert === 'planeo' || cfg.vert === 'planeo_m' || cfg.vert === 'reg', gasD = cfg.vert === 'reg' ? !!inp.gasUp || (inp.gasAx || 0) > 0.3 : !!inp.mant;   // (REGULADOR con mando: el stick der. arriba)
         if (cfg.vert === 'reg') {
           // (REGULADOR, 7/12): la palanca como en vuelo — se queda donde la dejas (SHIFT / TAB, LB + stick der.)
-          // (12/12) de muesca en muesca, como en vuelo (core/muescas.js)
-          pasoMuesca(run, dt, { sube: !!inp.gasUp, baja: !!inp.gasDn, eje: inp.gasAx || 0, barreS: REGULADOR.BARRE_S / 4 });
+          // (12/12) continua, como en vuelo (core/muescas.js)
+          pasoMuesca(run, dt, { sube: !!inp.gasUp, baja: !!inp.gasDn, eje: inp.gasAx || 0, barreS: REGULADOR.BARRE_S });
           pasoCarreraReg(carrera, dt, run.throttle, cfg.coast, !!inp.u);
         } else pasoCarrera(carrera, dt, suaveD ? gasD : !!inp.u, cfg.coast, suaveD ? !!inp.u : true); }
       // DESPEGANDO (6/12, core/despegue.js cuentaCarrera; 8/12 sin el numero, el autor: "no entiendo que significa el 2"): con la combinacion apretada
@@ -8977,7 +8958,7 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
         // poder aterrizar"): la velocidad la manda LA PALANCA, como en vuelo (LAND_REG.SPD0 + SPD_GAS × gas), y el freno la
         // baja; el stick sigue siendo el cabeceo (la vy de abajo)
         if (cfg.vert === 'reg') {
-          pasoMuesca(run, dt, { sube: !!inp.gasUp, baja: !!inp.gasDn, eje: inp.gasAx || 0, barreS: REGULADOR.BARRE_S / 4 });   // (12/12: muescas)
+          pasoMuesca(run, dt, { sube: !!inp.gasUp, baja: !!inp.gasDn, eje: inp.gasAx || 0, barreS: REGULADOR.BARRE_S });   // (12/12: continua)
           const tgt = LAND_REG.SPD0 + LAND_REG.SPD_GAS * run.throttle;
           run.spd += Math.max(-LAND_REG.FRENA, Math.min(LAND_REG.ACC, (tgt - run.spd) * 1.5)) * dt;
           if (inp.brake) run.spd -= LAND_REG.FRENO * dt;
@@ -9225,8 +9206,7 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
           // con eyeccion frena hasta `verHasta` y despues acelera)
           const choque = rr0 && !rr0.cambio && !rr0.solo && !rr0.sigue;
           const retoma = !choque ? 1 : (() => {
-            // (en el CICLO, recien cuando el rebobinado ya se asienta: si no, avanzar y volver se pisan)
-            const u = Math.max(0, Math.min(1, (rr0.t - Math.max(RELEVO_WRECK, rr0.verHasta || 0, rr0.ciclo && rr0.rebB !== undefined ? rr0.rebB - 0.25 : 0)) / (rr0.verHasta ? 0.7 : 0.5)));
+            const u = Math.max(0, Math.min(1, (rr0.t - Math.max(RELEVO_WRECK, rr0.verHasta || 0)) / (rr0.verHasta ? 0.7 : 0.5)));
             return u * u * (3 - 2 * u);
           })();
           // …Y CUANDO ENTRA EL RELEVO, LA CAMARA SIGUE CON EL (autor, 4/10: "la camara debe detenerse en

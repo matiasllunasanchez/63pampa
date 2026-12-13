@@ -15,11 +15,11 @@ for (const d of casos) for (const causa of ['death_sidewinder', 'death_mar']) {
   w.__vidas(3); w.__alt(40);
   const a = cr(d); cuadros(1);
   const st = w.__morir(causa);
-  let minBz = Infinity, maxBz = -Infinity, saltos = 0, prev = null;
-  hasta(() => { const c = cr(); if (c.on) { minBz = Math.min(minBz, c.bz); maxBz = Math.max(maxBz, c.bz); } if (prev && Math.abs(c.dist - prev.dist) > 400) saltos++; prev = c; return c.st === 'play'; }, 600);
+  let minBz = Infinity, maxBz = -Infinity, saltos = 0, prev = null, atras = 0;
+  hasta(() => { const c = cr(); if (c.on) { minBz = Math.min(minBz, c.bz); maxBz = Math.max(maxBz, c.bz); } if (prev && Math.abs(c.dist - prev.dist) > 400) saltos++; if (prev && c.st === 'relevo' && c.dist < prev.dist) atras += prev.dist - c.dist; prev = c; return c.st === 'play'; }, 600);
   cuadros(30);
   const b = cr();
   const mismo = a.ship === b.ship && a.obj === b.obj && a.km === b.km;
-  console.log(`d=${String(d).padStart(5)} ${causa.padEnd(16)} ${st} → ${b.st} | ${mismo ? 'MISMO mapa/buque' : 'OTRO MAPA (' + a.ship + ' → ' + b.ship + ')'} | buque a ${b.bz} m (en el relevo ${minBz}..${maxBz}) esc=${b.esc} res=${b.res || '-'} | saltos>400m=${saltos}`);
+  console.log(`d=${String(d).padStart(5)} ${causa.padEnd(16)} ${st} → ${b.st} | ${mismo ? 'MISMO mapa/buque' : 'OTRO MAPA (' + a.ship + ' → ' + b.ship + ')'} | buque a ${b.bz} m (en el relevo ${minBz}..${maxBz}) esc=${b.esc} res=${b.res || '-'} | saltos>400m=${saltos} | camara hacia atras ${atras} m`);
 }
 process.exit(0);
