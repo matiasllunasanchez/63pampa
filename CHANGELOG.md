@@ -18,9 +18,11 @@ anterior y se sube el número que corresponde:
 
 ## 0.25.0 — 13/12/2026 (Steam BuildID: pendiente)
 
-- **Bienvenida del autor:** después del idioma y el apodo (y otra vez en cada versión nueva), Mati saluda con su cara de piloto y los foros de Steam y @malvinas.rasante.
+- **Bienvenida del autor:** después del idioma y el apodo (y otra vez en cada versión nueva), Mati saluda con su cara de piloto y los foros de Steam y @malvinas.rasante, con los íconos de Instagram y TikTok.
+- **AGRADECIMIENTOS:** pantalla nueva en el menú, antes de OPCIONES.
+- **Menú:** JUEGO RÁPIDO pasa a llamarse ARCADE; la "í" de los menús ya no se confunde con una l; el tema del lobby se llama EL PESO DEL HONOR.
 - **Despegue a mano** en POR LA PATRIA y CICLO con cualquier modo de gas; el libro de vuelo sigue automático. Toda la escuadrilla despega junta: los que tienen fallas se van al taller recién en el aire.
-- **Escuadrilla:** columna vertical arriba de la cara del piloto; cada avión marca CON FALLAS y después EN REPARACIÓN.
+- **Escuadrilla:** columna vertical arriba de la cara del piloto, con la silueta de un Skyhawk; cada avión marca CON FALLAS y después EN REPARACIÓN.
 - **Cartas nuevas:** ITB - INSTALACIÓN DE TIRO BERRETA (un Exocet desde tierra destroza tu próximo blanco del CICLO). Las cartas de un uso llevan marco doble dorado y la faja DE UN USO.
 - **Cañón:** las ráfagas cortas seguidas lo traban y dicen CAÑÓN TRABADO; la ráfaga larga sigue diciendo RECALENTADO.
 - **Harrier** con más detalle (líneas de panel, escarapelas, pilones, toberas) y su pasada de costado.
@@ -30,8 +32,9 @@ anterior y se sube el número que corresponde:
 - **Tutorial:** diálogos corregidos por el autor, la caja fija arriba a la derecha y la etapa 3 jugable con mando.
 - **Mando:** los pies de cada pantalla siguen al último dispositivo usado; cada stick dibujado lleva su L o R.
 - **Álbum:** el texto de cada estampita entra entero, sin teclas ni usos; caras nuevas de Puma, Vasco y el Gitano.
+- **EL NEPTUNE** pasa a ser de un uso, solo en el CICLO con el Super Etendard: el próximo blanco llega ubicado.
 - **Cartas reescritas:** CHAFITAS, MÁS CHAFITAS y CHAFITAS DENSAS con frases nuevas; el SILICONADO M-60 pasa a SILICONA EN AEROSOL, con la historia real del parabrisas siliconado.
-- **Libro de vuelo:** abiertas solo las dos salidas de siempre (Invincible y rescate del Belgrano); el resto, próximamente.
+- **Libro de vuelo:** se juega solo el ATAQUE AL INVENCIBLE; el resto, próximamente. Ahí volás un solo Super Etendard, sin relevo: si te bajan, se pierde la misión (el segundo despega con vos, sin misil).
 - **Arreglos:** la bomba ya no sale sin la mira levantada; el paracaídas de la BRP ya no traba el juego; morir en el CICLO cerca del buque deja el mismo buque y la cámara ya no salta.
 
 ## 0.24.0 — 12/12/2026 (Steam BuildID 27350807 en RASANTE; 27351022 en el Playtest)
