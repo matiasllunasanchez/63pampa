@@ -2959,10 +2959,10 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
     // juego, y que la musica se pueda mutear o cambiar en la PAUSA"): en vuelo y en la pausa la barra de arriba se
     // esconde (styles.css, body.en-juego); en los menus sigue.
     function barraEnJuego() { document.body.classList.toggle('en-juego', PAUSABLE() || paused || dlgPausa); }
-    let musicaAntes = 10;
+    let musicaAntes = 7;
     const musicaOn = () => volSel.musica > 0;
     function musicaToggle() {
-      if (musicaOn()) { musicaAntes = volSel.musica; volSel.musica = 0; } else volSel.musica = musicaAntes || 10;
+      if (musicaOn()) { musicaAntes = volSel.musica; volSel.musica = 0; } else volSel.musica = musicaAntes || 7;
       setNivel('musica', volSel.musica / 10);
       try { localStorage.setItem('rasante_vol_musica', JSON.stringify(volSel.musica)); } catch (e) { }
       beep(musicaOn() ? 620 : 300, 0.06, 'square', 0.05);
@@ -5114,7 +5114,8 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
     let pantallaReinicia = false;
     const tamanoDe = v => v === 'dispositivo' ? [screen.width, screen.height] : v.split('×').map(Number);
     const aplicarTamano = () => { const rv = window.rasanteVentana; if (rv && rv.tamano && cfg.pantalla === 'ventana') { const [a, b] = tamanoDe(cfg.tamano || TAMANOS[0]); rv.tamano(a, b); } };
-    const volSel = { musica: 10, ambiente: 10, unidad: 10 };   // OPCIONES → SONIDO, de 0 a 10
+    // (13/12, el autor via DEMO) de fabrica: MUSICA 70, AMBIENTE 80, UNIDAD 100 — igual que audio.js nivelJugador; RESTAURAR vuelve aca
+    const volSel = { musica: 7, ambiente: 8, unidad: 10 };   // OPCIONES → SONIDO, de 0 a 10
     // LAS FILAS DEL MANDO, COMPARTIDAS (6/12, el autor: "invertir ejes por ejemplo y otra cosa que consideres"): OPCIONES →
     // CONTROL (y por ella la pausa) y MEJORAS DEL PICHON usan LOS MISMOS objetos — una sola fila, dos pantallas.
     // LA VIBRACION DEL MANDO (26/11, core/vibra.js): SI, SUAVE (la mitad) o NO

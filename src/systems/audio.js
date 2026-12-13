@@ -279,7 +279,7 @@ if (AUDIO_BLOQUEADO) muted = true;
 // LA MEZCLA POR GRUPOS (18/10, data/mezcla.js): cada sonido sale por su grupo, y el grupo pesa lo que
 // dice MEZCLA × lo que el jugador puso en OPCIONES × el FOCO DEL RADAR (cuando te miran, los demas se
 // corren). Reemplaza al maestro unico de 0.3 y a los `m: 1` que lo salteaban.
-const nivelJugador = { musica: 1, ambiente: 1, unidad: 1 };
+const nivelJugador = { musica: 0.7, ambiente: 0.8, unidad: 1 };   // (13/12) de fabrica, igual que volSel en game.js
 let focoRadar = 0, focoMeta = 0;   // 0..1: cuanto protagonismo tiene el radar ahora
 /** Lo pone OPCIONES → SONIDO: `perilla` es musica/ambiente/unidad, `v` de 0 a 1. */
 export function setNivel(perilla, v) { if (perilla in nivelJugador) nivelJugador[perilla] = Math.max(0, Math.min(1, +v || 0)); }
