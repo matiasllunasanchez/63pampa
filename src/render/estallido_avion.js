@@ -23,13 +23,36 @@ const tono = u => { for (const f of FUEGO) if (u < f[0]) return f; return FUEGO[
 const R_MAX = 46;
 // lo muy cercano se desvanece (te paso por el ala, no es algo que estes mirando), como el escombro de siempre
 const cerca = z => Math.max(0, Math.min(1, (z - 3) / 9));
-function disco(x, y, r, c, luz, sombra) {
-  r = Math.max(1, Math.round(Math.min(R_MAX, r)));
-  ctx.beginPath(); ctx.arc(Math.round(x), Math.round(y), r, 0, 6.2832); ctx.fillStyle = sombra || c; ctx.fill();
-  if (sombra) { ctx.beginPath(); ctx.arc(Math.round(x - r * 0.12), Math.round(y - r * 0.12), Math.max(1, Math.round(r * 0.9)), 0, 6.2832); ctx.fillStyle = c; ctx.fill(); }
-  if (r >= 3) { ctx.beginPath(); ctx.arc(Math.round(x - r * 0.32), Math.round(y - r * 0.32), Math.max(1, Math.round(r * 0.45)), 0, 6.2832); ctx.fillStyle = luz; ctx.fill(); }
-}
+// azar fijo por (semilla, i): la forma de cada masa es suya y no titila de un cuadro al otro
+const hash = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
 
+/** UNA MASA DE FUEGO O DE HUMO (13/12, el autor: "NO DEBEN SER BURBUJAS"): no un disco sino un monton de BLOQUES de
+ *  pixel de tamaños desparejos, mas chicos hacia el borde, con lenguas que asoman — el canto queda roto como el de una
+ *  llama o una nube de humo. Adentro el tono caliente (`luz`), afuera el cuerpo (`c`) y en el borde de abajo la sombra.
+ *  Los bloques se mueven apenas con `t` (hierve) y cada masa tiene su forma por `sem`. */
+function masa(x, y, r, c, luz, sombra, sem, t) {
+  r = Math.min(R_MAX, r);
+  if (r < 1.5) { px(Math.round(x - 1), Math.round(y - 1), 2, 2, c); return; }
+  const n = Math.max(6, Math.min(34, Math.round(r * 1.6)));
+  // tres pasadas: sombra (corrida abajo), cuerpo, nucleo caliente
+  for (let capa = 0; capa < 3; capa++) {
+    if (capa === 0 && !sombra) continue;
+    const col = capa === 0 ? sombra : capa === 1 ? c : luz;
+    const alcance = capa === 2 ? 0.55 : 1;
+    const m = capa === 2 ? Math.ceil(n * 0.45) : n;
+    for (let i = 0; i < m; i++) {
+      const h1 = hash(sem, i * 3 + capa), h2 = hash(sem + 7.3, i * 5 + capa), h3 = hash(sem + 2.1, i);
+      const a = h1 * 6.283 + Math.sin(t * 2.3 + i) * 0.25;
+      const d = Math.sqrt(h2) * r * alcance;
+      const lado = Math.max(1, Math.round(r * (0.62 - 0.4 * (d / r)) * (0.6 + h3 * 0.7)));
+      let bx = x + Math.cos(a) * d, by = y + Math.sin(a) * d * 0.85;
+      // LENGUAS: algunos bloques del borde de arriba se estiran hacia afuera (fuego que sube, humo que se deshilacha)
+      if (capa === 1 && h3 > 0.82 && Math.sin(a) < 0) by -= r * 0.35 * h3;
+      if (capa === 0) { bx += r * 0.12; by += r * 0.18; }
+      px(Math.round(bx - lado / 2), Math.round(by - lado / 2), lado, lado, col);
+    }
+  }
+}
 /** El racimo: las bocanadas de la bola, cada una con su edad. Con un radio minimo en pantalla (R.MIN_PX) que agranda el
  *  racimo entero alrededor de su centro: de lejos se lee una explosion, no un punto. */
 function drawRacimo(o) {
@@ -49,7 +72,7 @@ function drawRacimo(o) {
     const x = s0.x + b.dx * s0.k * m * (1 + 0.4 * u), y = s0.y - b.dy * s0.k * m * (1 + 0.4 * u) - u * 1.2 * s0.k * m;
     const [c, luz] = tono(u);
     ctx.globalAlpha = (u > 0.6 ? Math.max(0, fade) * 0.92 : 1) * nCerca;
-    disco(x, y, r, c, luz, u > 0.34 ? '#1f1c1b' : null);
+    masa(x, y, r, c, luz, u > 0.34 ? '#1f1c1b' : null, b.ph * 10, o.chunkT);
   }
   ctx.restore();
   ctx.globalAlpha = 1;
@@ -64,7 +87,7 @@ function drawBocanada(o) {
   const caliente = o.fuego && o.chunkT < 0.12;
   const c = caliente ? (o.chunkT < 0.05 ? '#ffc24a' : '#d0601e') : '#2f2b29';
   ctx.globalAlpha = (caliente ? 1 : Math.max(0, 0.9 * (1 - Math.pow(u, 1.4)))) * cerca(o.z);
-  disco(s.x, s.y, Math.min(40, r), c, caliente ? '#ffe08a' : '#4b4642', null);
+  masa(s.x, s.y, Math.min(40, r), c, caliente ? '#ffe08a' : '#3d3936', null, o.ph * 10, o.chunkT);
   ctx.globalAlpha = 1;
 }
 
@@ -91,7 +114,7 @@ export function drawFuegoMeteoro(o, r) {
   const s = proj(o.x, o.y, o.z);
   const t = o.chunkT * 22 + o.ph, f = 0.85 + 0.15 * Math.sin(t) + 0.08 * Math.sin(t * 2.7);
   const R0 = Math.max(2, Math.min(9, r * 0.42) * f);
-  disco(s.x, s.y, R0 * 1.25, '#e0581c', '#ff9a1f', null);
-  disco(s.x, s.y, R0 * 0.8, '#ffb23a', '#fff1a0', null);
-  if (R0 >= 3) disco(s.x, s.y, R0 * 0.38, '#fff6d8', '#ffffff', null);
+  // el fuego del pedazo: una masa chica que hierve rapido, con el nucleo blanco
+  masa(s.x, s.y, R0 * 1.2, '#e0581c', '#ffb23a', null, o.ph * 10, o.chunkT * 3);
+  if (R0 >= 3) px(Math.round(s.x - R0 * 0.25), Math.round(s.y - R0 * 0.25), Math.max(1, Math.round(R0 * 0.5)), Math.max(1, Math.round(R0 * 0.5)), '#fff6d8');
 }
