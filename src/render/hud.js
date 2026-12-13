@@ -838,6 +838,7 @@ let ptsAntes = null;
 const VUELA = { NACE: 260, VIAJE: 620, ARCO: 26, GRANDE: 7, CHICO: 3.5 };
 /** EL DAÑO QUE VUELA A LA SALUD (12/12, core/fx.js danoVuela): el mismo salto y el mismo arco que los puntos, en rojo y con
  *  "-N", hasta el centro del reloj de SALUD (tx, ty). No mueve ni agranda nada del tablero: vuela por encima. */
+const DANO_BAJO = 7;   // px de grilla debajo del centro del avion donde nace
 function danoVuelan(tx, ty) {
   const ahora = performance.now(), L = danoVuela;
   if (!L.length) return;
@@ -849,10 +850,11 @@ function danoVuelan(tx, ty) {
     let x, y, sz, a = 1;
     if (e < VUELA.NACE) {
       const k = e / VUELA.NACE, rebote = 1 + 0.35 * Math.sin(Math.min(1, k * 1.6) * Math.PI);
-      x = x0; y = y0 - 6 - 4 * k; sz = VUELA.GRANDE * Math.min(1, 0.4 + k * 1.6) * (k < 0.6 ? rebote : 1);
+      // (12/12, el autor via DEMO: nace JUSTO DEBAJO del avion y de ahi vuela al reloj)
+      x = x0; y = y0 + DANO_BAJO + 2 * k; sz = VUELA.GRANDE * Math.min(1, 0.4 + k * 1.6) * (k < 0.6 ? rebote : 1);
     } else {
       const k = (e - VUELA.NACE) / VUELA.VIAJE, q = k * k;
-      const xa = x0, ya = y0 - 10, cx = (xa + tx) / 2, cy = Math.min(ya, ty) - VUELA.ARCO * 0.5;
+      const xa = x0, ya = y0 + DANO_BAJO + 2, cx = (xa + tx) / 2, cy = ty - 2;   // (baja y despues cruza: el reloj esta abajo a la izquierda)
       x = (1 - q) * (1 - q) * xa + 2 * (1 - q) * q * cx + q * q * tx;
       y = (1 - q) * (1 - q) * ya + 2 * (1 - q) * q * cy + q * q * ty;
       sz = VUELA.GRANDE + (VUELA.CHICO - VUELA.GRANDE) * q; a = k > 0.85 ? 0.4 + 0.6 * (1 - k) / 0.15 : 1;
