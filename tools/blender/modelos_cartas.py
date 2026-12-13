@@ -582,30 +582,50 @@ def carta_paracaidas(T, K):
     return _encuadrar(raiz, p, (0.15, 0.4, 0))
 
 def carta_aerosol(T, K):
-    """EL M-60 (17/11/2026, el autor: "la imagen de este aerosol con la tapita tirada abajo, sin la marca, que
-    diga M-60"): el siliconado del parabrisas — la lata azul con la faja amarilla, el pico blanco con el
-    caño rojo y la tapa roja tirada al pie."""
+    """EL SILICONADO del parabrisas. (17/11/2026, el autor: "la imagen de este aerosol con la tapita tirada abajo, sin la
+    marca") — la lata con el pico blanco, el caño rojo y la tapa tirada al pie.
+    (13/12, el autor via DEMO, con la foto de un aerosol rojo de referencia): LATA ROJA con la faja blanca arriba y la TAPA
+    PLATEADA. NADA SE LEE y NINGUNA MARCA REAL: arriba, sobre la faja, una mancha de "logo" que no dice nada; abajo, dos
+    renglones gruesos de "titulo" y cuatro finos de letra chica, todos cortados en tramos que no son letras; y al pie, unos
+    cuadrados encimados en linea. Se va el "M-60" escrito (pedido: ningun texto legible)."""
     raiz, p = _marco(T, 'aerosol')
-    azul, azul2 = _mat(K, 'aer_b', '#2b4da6'), _mat(K, 'aer_b2', '#1c2f6e')
+    rojo, rojo2 = _mat(K, 'aer_r', '#c8302a'), _mat(K, 'aer_r2', '#8a1d17')
     acero = _mat(K, 'aer_s', ACERO)
-    rojo, rojo2 = _mat(K, 'aer_r', '#c9312a'), _mat(K, 'aer_r2', '#8e2019')
-    _cil('lata', p, azul, [(-1.5, 0.6), (-1.46, 0.62), (1.02, 0.62), (1.26, 0.5), (1.38, 0.32)], expo=2.0)
+    blanco = _mat(K, 'aer_w', '#ece8df')
+    claro = _mat(K, 'aer_t', '#f3d9cf')                                            # la letra chica: blanco rosado
+    _cil('lata', p, rojo, [(-1.5, 0.6), (-1.46, 0.62), (1.02, 0.62), (1.26, 0.5), (1.38, 0.32)], expo=2.0)
     _cil('fondo', p, acero, [(-1.58, 0.57), (-1.46, 0.61)], expo=2.0)
     _cil('cuello', p, acero, [(1.34, 0.36), (1.48, 0.36), (1.5, 0.26)], expo=2.0)
-    _cil('pico', p, _mat(K, 'aer_w', '#e9e9e4'), [(1.48, 0.16), (1.72, 0.16), (1.75, 0.12)], expo=2.0)
+    _cil('pico', p, blanco, [(1.48, 0.16), (1.72, 0.16), (1.75, 0.12)], expo=2.0)
     _barra('cano', p, rojo, (0.05, 1.66, 0.1), (-1.25, 2.05, 0.75), 0.07)          # el caño rojo
-    _cil('faja', p, _mat(K, 'aer_y', '#f2c230'), [(0.02, 0.635), (0.92, 0.635)], expo=2.0)
+    _cil('faja', p, blanco, [(0.66, 0.632), (1.0, 0.632)], expo=2.0)              # la faja blanca de arriba
     # la cara de la etiqueta mira a la camara (la pose gira la lata 0,5 rad: la etiqueta va girada al reves)
     a = -0.5
-    cara = _vacio(p, 'cara'); cara.location = (0.645 * math.sin(a), 0, 0.645 * math.cos(a)); cara.rotation_euler = (0, a, 0)
-    _texto('marca', 'M-60', 0.56, azul2, cara, (0, 0.47, 0.02))
-    blanco = _mat(K, 'aer_t', '#e6e2d6')
-    for i, w in enumerate((0.62, 0.7, 0.56, 0.66, 0.5)):                        # los renglones de la etiqueta
-        caja('renglon%d' % i, (0.0, -0.2 - i * 0.2, 0.0), (w, 0.06, 0.02), cara, blanco)
-    # la TAPA, tirada al pie: de costado, con la boca mirando a la camara
+    cara = _vacio(p, 'cara'); cara.location = (0.648 * math.sin(a), 0, 0.648 * math.cos(a)); cara.rotation_euler = (0, a, 0)
+    # EL "LOGO": tres bultos rojos achatados y encimados sobre la faja — se lee como una marca, no dice nada
+    for i, (x, y, rx, ry) in enumerate(((-0.17, 0.84, 0.15, 0.1), (0.02, 0.82, 0.13, 0.11), (0.19, 0.85, 0.1, 0.08))):
+        elipsoide('logo%d' % i, (x, y, 0.0), (rx, ry, 0.025), cara, rojo2, seg=10, anillos=6)
+    # EL "TITULO": dos renglones gruesos, cada uno en tramos (palabras sin letras)
+    for i, (y, tramos) in enumerate(((0.47, ((-0.3, 0.26), (0.03, 0.34))), (0.29, ((-0.3, 0.38), (0.13, 0.17))))):
+        for k, (x0, w) in enumerate(tramos):
+            caja('titulo%d_%d' % (i, k), (x0 + w / 2, y, 0.0), (w, 0.11, 0.02), cara, blanco)
+    # LA LETRA CHICA: cuatro renglones finos, cortados
+    for i, ws in enumerate(((0.3, 0.22), (0.2, 0.34), (0.36, 0.12), (0.24, 0.2))):
+        x = -0.3
+        for k, w in enumerate(ws):
+            caja('renglon%d_%d' % (i, k), (x + w / 2, 0.1 - i * 0.12, 0.0), (w, 0.04, 0.02), cara, claro)
+            x += w + 0.05
+    # LOS CUADRADOS ENCIMADOS, en linea, al pie de la etiqueta
+    for i, (cx, cy, l) in enumerate(((-0.1, -0.76, 0.46), (0.12, -0.62, 0.3))):
+        g = 0.035
+        caja('cuad%d_a' % i, (cx, cy + l / 2, 0.0), (l, g, 0.02), cara, blanco)
+        caja('cuad%d_b' % i, (cx, cy - l / 2, 0.0), (l, g, 0.02), cara, blanco)
+        caja('cuad%d_c' % i, (cx - l / 2, cy, 0.0), (g, l, 0.02), cara, blanco)
+        caja('cuad%d_d' % i, (cx + l / 2, cy, 0.0), (g, l, 0.02), cara, blanco)
+    # la TAPA PLATEADA, tirada al pie: de costado, con la boca mirando a la camara
     t = _vacio(p, 'tapa'); t.location = (0.95, -1.28, 0.55); t.rotation_euler = (0, 0.5, math.pi / 2)
-    _cil('tapa_c', t, rojo, [(-0.32, 0.36), (0.3, 0.36), (0.34, 0.3)], expo=2.0)
-    _cil('tapa_b', t, rojo2, [(-0.33, 0.3), (-0.31, 0.3)], expo=2.0)
+    _cil('tapa_c', t, acero, [(-0.32, 0.36), (0.3, 0.36), (0.34, 0.3)], expo=2.0)
+    _cil('tapa_b', t, _mat(K, 'aer_s2', '#6f7378'), [(-0.33, 0.3), (-0.31, 0.3)], expo=2.0)
     return _encuadrar(raiz, p, (0.18, 0.5, 0))
 
 def carta_pirueta(T, K):
