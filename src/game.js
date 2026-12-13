@@ -177,7 +177,7 @@ import * as world from './render/world.js';
 import { drawMarco } from './render/marco.js';
 import * as soldierArt from './render/soldiers.js';
 import { theme, applyTheme, pasoTema } from './render/theme.js';
-import { temaMenuNombre, temaMenuPaso, temaMenuAjustar, setFiltroVoz, misilCerca, setNivel, currentTrackName, retenerMusica, sonidoTubo, sonidoFicha, arranquePc, zumbido, sonidoCarga, zonaRadar, pausarAudio, sortearPista, detectando, salpicon as salpiconSfx, silbidoCaida } from './systems/audio.js';
+import { temaMenuNombre, temaMenuPaso, temaMenuAjustar, musicaFija, setFiltroVoz, misilCerca, setNivel, currentTrackName, retenerMusica, sonidoTubo, sonidoFicha, arranquePc, zumbido, sonidoCarga, zonaRadar, pausarAudio, sortearPista, detectando, salpicon as salpiconSfx, silbidoCaida } from './systems/audio.js';
 import { drawCarga, CARGA, CARGA_T } from './render/carga.js';
 import { audio, beep, boom, sfxOne, sfxSrc, setMuted, isMuted, updateSfx, updateMusic, engineFly,
          engineOff, engineRumble, duck, tickDuck, setRunMusic, prevTrack, nextTrack,
@@ -2980,8 +2980,9 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
     const MUS_MODOS = ['azar', 'instrumental', 'vocal', 'off'];
     const musModo = () => musicaOn() ? (cfg.musicaVuelo || 'azar') : 'off';
     const musModoTxt = () => ({ azar: T('optTemaAzar'), instrumental: T('optTemaInstr'), vocal: T('optTemaVocal'), off: T('optMusSin') })[musModo()];
-    /** La placa del tema en la pausa (raiz y OPCIONES): solo donde la musica se puede elegir */
-    const temaPausa = () => canPickMusic() ? { nombre: musicaOn() ? currentTrackName() : '', cambia: musicaOn(), modo: musModoTxt(), apagada: !musicaOn() } : null;
+    /** La placa del tema en la pausa (raiz y OPCIONES). Donde la musica no se puede elegir (campaña, libro de vuelo, la
+     *  etapa del tutorial que la fija) se ve igual, con ◄ ► en gris y sin efecto (13/12, el autor) */
+    const temaPausa = () => ({ nombre: musicaOn() ? currentTrackName() : '', cambia: musicaOn(), bloqueada: !canPickMusic() || musicaFija(), modo: musModoTxt(), apagada: !musicaOn() });
     function musModoPaso() {
       const v = MUS_MODOS[(MUS_MODOS.indexOf(musModo()) + 1) % MUS_MODOS.length];
       if (v === 'off') { if (musicaOn()) musicaToggle(); return; }

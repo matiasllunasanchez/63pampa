@@ -1242,8 +1242,11 @@ function saltarMision(dir = 1) {
 }
 // (no se cambia en la musica EXCLUSIVA —libro de vuelo y campaña—, 9/12, el autor: "no permitimos cambiar"; antes era
 // el tema FIJO de cada etapa, 21/11: "siempre, sin posibilidad de cambio")
-export function nextTrack() { if (musicaExclusiva) return; if (enMision) return saltarMision(1); setTrack(trackIdx + 1); }
-export function prevTrack() { if (musicaExclusiva) return; if (enMision) return saltarMision(-1); setTrack(trackIdx - 1); }
+// LA MUSICA FIJA (13/12, el autor: con la musica que no se puede cambiar, las flechas de la placa en gris y sin efecto):
+// la del modo (campaña, libro de vuelo) o la que fija la mision (las etapas del tutorial)
+export function musicaFija() { return musicaExclusiva || (enMision && misionFija); }
+export function nextTrack() { if (musicaFija()) return; if (enMision) return saltarMision(1); setTrack(trackIdx + 1); }
+export function prevTrack() { if (musicaFija()) return; if (enMision) return saltarMision(-1); setTrack(trackIdx - 1); }
 
 // avance automatico al terminar cada pista (ver 'ENCADENADO' arriba).
 PLAYLIST.forEach((a2, i) => a2.addEventListener('ended', () => {

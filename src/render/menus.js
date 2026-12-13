@@ -675,9 +675,12 @@ function drawTemaPlaca(tema, xd, y) {
     OPT_TEMA_HIT.modo = [xm0 - 2, xm1 + 2];
   }
   if (!tema.cambia) return;
-  ctx.fillStyle = P.ink;
+  // (13/12, el autor) la musica fija (campaña, libro de vuelo, la etapa del tutorial): ◄ ► en gris y sin efecto
+  ctx.fillStyle = tema.bloqueada ? P.dim : P.ink; ctx.globalAlpha = tema.bloqueada ? 0.4 : 1;
   ctx.beginPath(); ctx.moveTo(xa - FA, cy); ctx.lineTo(xa, cy - hh); ctx.lineTo(xa, cy + hh); ctx.closePath(); ctx.fill();
   ctx.beginPath(); ctx.moveTo(xd, cy); ctx.lineTo(xd - FA, cy - hh); ctx.lineTo(xd - FA, cy + hh); ctx.closePath(); ctx.fill();
+  ctx.globalAlpha = 1;
+  if (tema.bloqueada) return;
   OPT_TEMA_HIT.izq = [xa - FA - 8, xa + 3];
   OPT_TEMA_HIT.der = [xd - FA - 3, xd + 8];
 }
