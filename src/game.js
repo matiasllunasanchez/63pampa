@@ -10536,6 +10536,7 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       // iban por capas —todos los obstaculos, despues la cola de los Harrier, despues TODOS los misiles, las balas y las
       // bombas—, asi que un misil a 300 m quedaba encima de un helicoptero a 60. Ahora cada cosa entra con su z y se pinta en
       // orden. Con la capa de nubes de por medio (arriba o adentro) lo que vuela sigue yendo encima de la nube, como antes.
+      const PARA_ABRE = 0.12, PARA_T = 0.25;   // el paracaidas de la BRP: cuando se abre y cuanto tarda en inflarse (12/12: ARRIBA del primer pintarBomba — declarada despues, el cuadro moria en la zona muerta)
       const nubeVuelo = (() => { const n = nubesAltas(); return n.capa > 0 || n.blanco > 0; })();
       const capasMundo = [];
       for (const o of all) if (o.z > 3) capasMundo.push({ z: o.z, f: () => world.tapaAgua(o.z, () => { world.drawObstacle(o); if (lucesK > 0) lucesEnemigo(o, lucesK); }) });
@@ -10665,7 +10666,6 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       // VA EN EL PASE DEL MUNDO, ANTES DEL AVION: nace detras de la panza (z = PZ + 4) y de ahi
       // solo se aleja, asi que siempre esta MAS LEJOS que vos. Pintarla despues del avion (23/9)
       // la ponia ENCIMA del sprite justo en la suelta — se veia salir de arriba del avion.
-      const PARA_ABRE = 0.12, PARA_T = 0.25;   // el paracaidas de la BRP: cuando se abre y cuanto tarda en inflarse
       function pintarBomba(pm) {
         if (pm.z >= BOMBA_Z_TOPE || pm.z <= 3) return;   // mismo corte que el prune: el tiro largo se sigue viendo
         const s = proj(pm.x, pm.y, pm.z), k = s.k;
