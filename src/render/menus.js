@@ -1138,7 +1138,7 @@ function drawRowMenu(w, titleKey, textOfBase, geo) {
   let iN = i0, yy = y0;
   while (iN < w.rows.length && iN - i0 < cap) {
     const h = alto(iN);
-    if (iN > w.sel && yy + h - (w.rows[iN].head ? 0 : rh) + 20 > TOPE) break;
+    if (iN > w.sel && yy + h - (w.rows[iN].head ? 0 : rh) + 16 > TOPE) break;   // (13/12: 20 → 16, la ultima entraba y quedaba hueco)
     yy += h; iN++;
   }
 
@@ -1222,17 +1222,26 @@ function drawRowMenu(w, titleKey, textOfBase, geo) {
 
   // SIGUE: las dos marcas que dicen que la lista no termina donde termina la pantalla. Sin esto
   // una lista con ventana miente — parece completa y hay catorce momentos abajo que no existen.
-  ctx.textAlign = 'right'; ctx.fillStyle = P.dim; ctx.globalAlpha = 0.55; ctx.font = '7px monospace';
-  if (i0 > 0) ctx.fillText('^ ' + i0, NW - 30, y0 - 4);
-  if (iN < w.rows.length) ctx.fillText('v ' + (w.rows.length - iN), NW - 30, y + 2);
-  ctx.globalAlpha = 1; ctx.textAlign = 'left';
+  // (13/12, el autor: "poné flechita abajo para indicar que hay más abajo"): una flechita en el acento, a la
+  // derecha, que se mece despacio — arriba si quedo lista por encima, abajo si sigue por debajo
+  const mece = Math.sin(ahora / 260) * 1.2;
+  if (i0 > 0) flechaSigue(NW - 34, y0 - 11 - mece, -1);
+  if (iN < w.rows.length) flechaSigue(NW - 34, y - 5 + mece, 1);
+  ctx.textAlign = 'left';
+}
+
+/** La flechita de "hay mas": un triangulo de 7 px de ancho, la punta en (xc, y) mirando a `dir` (1 abajo, -1 arriba). */
+function flechaSigue(xc, y, dir) {
+  ctx.fillStyle = P.accent; ctx.globalAlpha = 0.85;
+  ctx.beginPath(); ctx.moveTo(xc - 3.5, y - 4 * dir); ctx.lineTo(xc + 3.5, y - 4 * dir); ctx.lineTo(xc, y); ctx.closePath(); ctx.fill();
+  ctx.globalAlpha = 1;
 }
 
 // CON EL LIBRO DE VUELO son ocho filas (dos encabezados, la campaña, cuatro salidas y ATRAS) y al
 // pie va la descripcion de la salida marcada: no entran con el paso de 34. Mismo paso que PRUEBAS
 // (29) y ventana de SEIS, que es la cuenta de siempre — la sexta descripcion cierra en ~232 y el pie
 // arranca en 240.
-export const LIBRO_ROWS = { y0: 84, rh: 23, headH: 12, view: 8 };   // 34: aire entre resaltes (13/10); la fila abierta decide cuantas entran
+export const LIBRO_ROWS = { y0: 84, rh: 23, headH: 12 };   // (13/12: sin techo de filas — entran las que da la pantalla)   // 34: aire entre resaltes (13/10); la fila abierta decide cuantas entran
 export function drawCampMenu(w) {
   const conLibro = w.rows.some(r => r.id === 'libro' || r.id === 'dia' || r.id === 'proxima');
   // el rotulo dice en que nivel de HISTORIA estas: la raiz, o adentro de una de sus dos puertas
@@ -1448,7 +1457,7 @@ function pruebaText(r) {
 // sexta, su descripcion en 232 y el resalte cerrando en 238, dentro de los 270 de alto.
 // (22/10, el autor: "falta mas espacio abajo"): eran 5 filas fijas y con las filas compactas quedaba media
 // pantalla vacia. Ahora el tope lo pone la ALTURA (drawRowMenu corta en TOPE), con un techo de 11 filas.
-export const PRUEBA_ROWS = { y0: 84, rh: 23, headH: 12, view: 11 };
+export const PRUEBA_ROWS = { y0: 84, rh: 23, headH: 12 };   // (13/12: sin techo de 11 — con las filas mas juntas entran mas)
 // …y donde abajo va un renglon de contexto (las variantes de una maniobra), la lista corta antes
 const PRUEBA_ROWS_PIE = { ...PRUEBA_ROWS, tope: 40 };
 export function drawPruebasMenu(w) { drawRowMenu(w, 'pruebasTitle', pruebaText, PRUEBA_ROWS); }
@@ -1538,7 +1547,7 @@ function drawLoadout(i) {
 // sexta descripcion aterriza en 243 y el rotulo de la libreta arranca en 240 — se superponen, y
 // se ve (se vio: la fila 8 quedo escrita encima de "LIBRETA DEL PICHON"). Con cinco, la ultima
 // descripcion cierra en 214 y quedan 26 px de aire antes del pie.
-export const MIS_ROWS = { y0: 84, rh: 23, headH: 12, view: 5 };
+export const MIS_ROWS = { y0: 84, rh: 23, headH: 12, tope: 40 };   // (13/12: corta antes del pie de tres renglones por ALTURA, no por cantidad)
 export function drawMisionesMenu(w) {
   drawRowMenu(w, 'misTitle', misionText, MIS_ROWS);
   // EL MODO DE APERTURA, al pie y siempre visible. Va afuera de drawRowMenu —y no como una fila
