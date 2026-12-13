@@ -303,7 +303,7 @@ function selGrande(pl) {
 // Una pantalla propia, DESPUES de elegir el avion (el autor: "una pantalla dedicada a la dificultad y
 // listo"): las cuatro en lista, con la misma fila compacta que se despliega del resto de los menus, y la
 // marcada muestra su escuadron DIBUJADO —un avioncito por vida— debajo de la lista.
-export const DIF_ROWS = { y0: 92, rh: 34, headH: 18 };
+export const DIF_ROWS = { y0: 92, rh: 23, headH: 12 };
 export function drawDificultad(w) {
   const rows = [...w.difs.map((d, i) => ({ i })), { back: true }];
   const lang = getLang();
@@ -364,7 +364,7 @@ function avioncito(x, y, col, a) {
 // …y SIN EL ROTULO «MODOS DE JUEGO» (16/10, el autor: "se explican solos") la lista sube 16.
 // …y SIN DEV, 20 MAS ARRIBA (16/10, el autor: "demasiado espacio entre el primer punto y el logo"): la
 // lista arranca donde arrancaba en dev, y abajo queda el aire que deja la fila de MODO DEV que no esta.
-export const MODE_ROWS = { y0: DEV ? 80 : 96, rh: 36 };
+export const MODE_ROWS = { y0: DEV ? 80 : 96, rh: 25 };   // (13/12, el autor: "RECONTRA SEPARADOS" con la letra chica: 36 → 25)
 /** Los rangos verticales de cada fila del menu principal tal como se dibujaron ({a, b} en coordenadas de
  *  mundo): con las filas compactas la altura depende de cual esta marcada. Lo lee el toque de game.js. */
 export const MODE_HIT = [];
@@ -483,7 +483,10 @@ const rowFont = i => {
 // LA LINEA DE DETALLE en Operation Napalm (FONTS.fila), "mas chica y con mas espacio" (autor, 13/10):
 // cuerpo 12 en vez de 15 y aire entre letras. El espaciado entra en la MEDICION del resalte tambien,
 // por eso las dos cosas pasan por `ponFila` y se apagan despues con `sacaFila`.
-const FILA_PX = 10, FILA_ESPACIO = '1px';
+// UN TERCIO MAS CHICO (13/12, el autor: "unos puntos, un tercio mas chico", el menu principal y los secundarios): el
+// nombre de la fila pasa de 12 a 8 y el detalle de 10 a 7; las filas guardan su alto (el mouse sigue calzando)
+const FILA_PX = 7, FILA_ESPACIO = '1px';
+const NOMBRE_PX = 8, DESC_DY = 10, CURSOR_FONT = 'bold 7px monospace';
 function ponFila(i) { ctx.font = rowFont(i); ctx.letterSpacing = DESC_TRY ? '0px' : FILA_ESPACIO; }
 function sacaFila() { ctx.letterSpacing = '0px'; }
 
@@ -547,27 +550,27 @@ export function drawModeSelect(w) {
   for (let i = 0; i < opts.length; i++) {
     const on = i === w.modeSel;
     const hFila = on ? RH_C + (rh - RH_C) * abreE : RH_C;
-    MODE_HIT.push({ a: y - 12, b: y - 12 + hFila });
+    MODE_HIT.push({ a: y - 9, b: y - 9 + hFila });
     const col = opts[i].quit ? (on ? P.warn : '#7d6a63') : (on ? P.accent : P.body);
     if (on) {
-      ctx.font = menuFont(12); const mn = ctx.measureText(opts[i].name), wn = mn.width;
+      ctx.font = menuFont(NOMBRE_PX); const mn = ctx.measureText(opts[i].name), wn = mn.width;
       ponFila(i); const md = ctx.measureText(opts[i].desc), wd = md.width; sacaFila();
       const boxW = Math.max(wn, wd) + PAD_X * 2;
       // EL MISMO AIRE ARRIBA Y ABAJO (autor, 16/10): el recuadro va del tope del nombre al pie de la
       // descripcion con AIRE de cada lado — y mientras se despliega, crece con la fila.
       const AIRE = 4, arriba = y - mn.actualBoundingBoxAscent - AIRE;
-      const lleno = (y + 14 + md.actualBoundingBoxDescent + AIRE) - arriba;
+      const lleno = (y + DESC_DY + md.actualBoundingBoxDescent + AIRE) - arriba;
       const corto = (y + mn.actualBoundingBoxDescent + AIRE) - arriba;
       const altoBox = corto + (lleno - corto) * abreE;
       ctx.fillStyle = col; ctx.globalAlpha = 0.13;
       ctx.fillRect(x - PAD_X, arriba, boxW, altoBox); ctx.globalAlpha = 1;
       ctx.fillStyle = col; ctx.globalAlpha = 0.5;                 // filo izquierdo: ancla la fila
       ctx.fillRect(x - PAD_X, arriba, 2, altoBox); ctx.globalAlpha = 1;
-      ctx.textAlign = 'left'; ctx.fillStyle = col; ctx.font = 'bold 10px monospace';
-      ctx.fillText('>', x - PAD_X - 9, y);
+      ctx.textAlign = 'left'; ctx.fillStyle = col; ctx.font = CURSOR_FONT;
+      ctx.fillText('>', x - PAD_X - 7, y);
     }
     ctx.textAlign = 'left';
-    ctx.fillStyle = col; ctx.font = menuFont(12);   // OtflagSans (la misma con la que se midio)
+    ctx.fillStyle = col; ctx.font = menuFont(NOMBRE_PX);   // OtflagSans (la misma con la que se midio)
     ctx.fillText(opts[i].name, x, y);
     // LA NOTIFICACION (22/11, el autor: "solo ALBUM y una notificacion roja: circulo rojo arriba a la derecha y un numero
     // blanco adentro con un poco de aire"): pegada a la esquina de arriba del nombre
@@ -578,15 +581,15 @@ export function drawModeSelect(w) {
       ctx.fillStyle = '#e8321e'; ctx.beginPath(); ctx.arc(bx, by, r, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(num, bx, by + 0.5);
-      ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; ctx.font = menuFont(12);
+      ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; ctx.font = menuFont(NOMBRE_PX);
     }
     if (on && abre > 0.6) {                    // la descripcion, a maquina
       ctx.fillStyle = P.ink; ctx.globalAlpha = 0.9;
       ponFila(i);
       const n = Math.max(0, Math.floor((sDesde - DESPLIEGA_T * 0.6) * TIPEO_CPS));
       const txt = opts[i].desc.slice(0, n);
-      ctx.fillText(txt, x, y + 14);
-      if (n < opts[i].desc.length && Math.sin(ahora / 70) > -0.3) { ctx.globalAlpha = 0.8; px(x + ctx.measureText(txt).width + 1, y + 7, 4, 8, P.accent); }
+      ctx.fillText(txt, x, y + DESC_DY);
+      if (n < opts[i].desc.length && Math.sin(ahora / 70) > -0.3) { ctx.globalAlpha = 0.8; px(x + ctx.measureText(txt).width + 1, y + 4, 3, 6, P.accent); }
       sacaFila();
     }
     ctx.globalAlpha = 1;
@@ -1007,7 +1010,7 @@ function drawMejCard(r) {
 // Mismo lenguaje que el selector de modos: coordenadas NATIVAS, filas a la izquierda con nombre
 // grande + descripcion, resalte ajustado al contenido. Los nombres de campaña son PROPIOS
 // (data/campaigns.js) y no se traducen.
-export const CAMP_ROWS = { y0: 96, rh: 37, headH: 22 };   // 37: aire entre resaltes (13/10)
+export const CAMP_ROWS = { y0: 96, rh: 25, headH: 15 };   // 37: aire entre resaltes (13/10)
 
 // texto de cada fila segun su id (los nombres de campaña son PROPIOS y no se traducen)
 function campText(r) {
@@ -1164,19 +1167,19 @@ function drawRowMenu(w, titleKey, textOfBase, geo) {
     // la compacta: el resalte mide lo que la fila mide AHORA (crece con el despliegue)
     const hFila = t.compacta ? alto(i) : rh;
     if (on) {
-      ctx.font = menuFont(12); const wn = ctx.measureText(t.name).width;
+      ctx.font = menuFont(NOMBRE_PX); const wn = ctx.measureText(t.name).width;
       ponFila(i); const wd = ctx.measureText(t.desc).width; sacaFila();
       const boxW = extra ? MAS_W + PAD_X * 2 : Math.max(wn, wd) + PAD_X * 2;
-      const boxH = t.compacta ? hFila - (rh - 30) : 30 + extra;
+      const boxH = t.compacta ? Math.max(12, hFila - (rh - 23)) : 27 + extra;
       ctx.fillStyle = col; ctx.globalAlpha = 0.13;
-      ctx.fillRect(x - PAD_X, y - 12, boxW, boxH); ctx.globalAlpha = 1;
+      ctx.fillRect(x - PAD_X, y - 9, boxW, boxH); ctx.globalAlpha = 1;
       ctx.fillStyle = col; ctx.globalAlpha = 0.5;
-      ctx.fillRect(x - PAD_X, y - 12, 2, boxH); ctx.globalAlpha = 1;
-      ctx.textAlign = 'left'; ctx.fillStyle = col; ctx.font = 'bold 10px monospace';
-      ctx.fillText('>', x - PAD_X - 9, y);
+      ctx.fillRect(x - PAD_X, y - 9, 2, boxH); ctx.globalAlpha = 1;
+      ctx.textAlign = 'left'; ctx.fillStyle = col; ctx.font = CURSOR_FONT;
+      ctx.fillText('>', x - PAD_X - 7, y);
     }
     ctx.textAlign = 'left';
-    ctx.fillStyle = col; ctx.font = menuFont(12);
+    ctx.fillStyle = col; ctx.font = menuFont(NOMBRE_PX);
     ctx.fillText(t.name, x, y);
     // EL CHECK de la etapa terminada (2/12): un tilde verde dibujado al lado del nombre
     if (t.hecha) {
@@ -1198,13 +1201,13 @@ function drawRowMenu(w, titleKey, textOfBase, geo) {
     // Se usa para MEDIR arriba y para DIBUJAR aca — si los dos lados no coinciden, el resalte
     // de la fila deja de calzar con el texto.
     ponFila(i);
-    if (!t.compacta) ctx.fillText(t.desc, x, y + 14);
+    if (!t.compacta) ctx.fillText(t.desc, x, y + DESC_DY);
     // la compacta escribe su detalle A MAQUINA cuando ya se abrio, y solo si esta marcada
     else if (on && abre > 0.6) {
       const n = Math.max(0, Math.floor((sDesde - DESPLIEGA_T * 0.6) * TIPEO_CPS));
       const txt = t.desc.slice(0, n);
-      ctx.fillText(txt, x, y + 14);
-      if (n < t.desc.length && Math.sin(ahora / 70) > -0.3) { ctx.globalAlpha = 0.8; px(x + ctx.measureText(txt).width + 1, y + 7, 4, 8, P.accent); }
+      ctx.fillText(txt, x, y + DESC_DY);
+      if (n < t.desc.length && Math.sin(ahora / 70) > -0.3) { ctx.globalAlpha = 0.8; px(x + ctx.measureText(txt).width + 1, y + 4, 3, 6, P.accent); }
     }
     sacaFila();
     ctx.globalAlpha = 1;
@@ -1229,7 +1232,7 @@ function drawRowMenu(w, titleKey, textOfBase, geo) {
 // pie va la descripcion de la salida marcada: no entran con el paso de 34. Mismo paso que PRUEBAS
 // (29) y ventana de SEIS, que es la cuenta de siempre — la sexta descripcion cierra en ~232 y el pie
 // arranca en 240.
-export const LIBRO_ROWS = { y0: 84, rh: 34, headH: 18, view: 8 };   // 34: aire entre resaltes (13/10); la fila abierta decide cuantas entran
+export const LIBRO_ROWS = { y0: 84, rh: 23, headH: 12, view: 8 };   // 34: aire entre resaltes (13/10); la fila abierta decide cuantas entran
 export function drawCampMenu(w) {
   const conLibro = w.rows.some(r => r.id === 'libro' || r.id === 'dia' || r.id === 'proxima');
   // el rotulo dice en que nivel de HISTORIA estas: la raiz, o adentro de una de sus dos puertas
@@ -1282,7 +1285,7 @@ function libroAvText(m) {
         + (n > 1 ? T('libroCant', { n }) : T('libroCant1')) };
   };
 }
-export const LIBRO_AV_ROWS = { y0: 140, rh: 34, headH: 18, sinTitulo: true };
+export const LIBRO_AV_ROWS = { y0: 140, rh: 23, headH: 12, sinTitulo: true };
 // LA PANTALLA VERDE (23/11, el autor: "la seccion del avion, de fondo el coso verde como tiene la pantalla anterior, ese
 // cuadrado donde pasa la linea, onda television vieja, y fondo verde"): el monitor de fosforo de la TARJETA DE MISION
 // (render/screens.js pantallaVieja / drawLamina) en chico: fondo verde oscuro, la grilla de ploteo, las lineas de barrido,
@@ -1395,7 +1398,7 @@ function quickText(r) {
 // 14 px mas abajo, se sale de los 270 de alto de la pantalla. Apretando a rh 29 y subiendo el
 // arranque, la sexta termina en 255 y el resalte cierra en 261. La campaña conserva su paso porque
 // sus filas llevan encabezados de seccion y ahi el aire hace falta.
-export const QUICK_ROWS = { y0: 92, rh: 36, headH: 20 };   // 36: aire entre resaltes (13/10)
+export const QUICK_ROWS = { y0: 92, rh: 25, headH: 14 };   // 36: aire entre resaltes (13/10)
 export function drawQuickMenu(w) { drawRowMenu(w, w.titulo || (w.dev ? 'devTitle' : 'quickTitle'), quickText, QUICK_ROWS); }
 
 /** LA PREGUNTA DE DESTREZA (5/12, el autor: "solo atravesar, solo disparos o ambas… y ahi agregamos la explicacion de que
@@ -1445,7 +1448,7 @@ function pruebaText(r) {
 // sexta, su descripcion en 232 y el resalte cerrando en 238, dentro de los 270 de alto.
 // (22/10, el autor: "falta mas espacio abajo"): eran 5 filas fijas y con las filas compactas quedaba media
 // pantalla vacia. Ahora el tope lo pone la ALTURA (drawRowMenu corta en TOPE), con un techo de 11 filas.
-export const PRUEBA_ROWS = { y0: 84, rh: 34, headH: 18, view: 11 };
+export const PRUEBA_ROWS = { y0: 84, rh: 23, headH: 12, view: 11 };
 // …y donde abajo va un renglon de contexto (las variantes de una maniobra), la lista corta antes
 const PRUEBA_ROWS_PIE = { ...PRUEBA_ROWS, tope: 40 };
 export function drawPruebasMenu(w) { drawRowMenu(w, 'pruebasTitle', pruebaText, PRUEBA_ROWS); }
@@ -1535,7 +1538,7 @@ function drawLoadout(i) {
 // sexta descripcion aterriza en 243 y el rotulo de la libreta arranca en 240 — se superponen, y
 // se ve (se vio: la fila 8 quedo escrita encima de "LIBRETA DEL PICHON"). Con cinco, la ultima
 // descripcion cierra en 214 y quedan 26 px de aire antes del pie.
-export const MIS_ROWS = { y0: 84, rh: 34, headH: 18, view: 5 };
+export const MIS_ROWS = { y0: 84, rh: 23, headH: 12, view: 5 };
 export function drawMisionesMenu(w) {
   drawRowMenu(w, 'misTitle', misionText, MIS_ROWS);
   // EL MODO DE APERTURA, al pie y siempre visible. Va afuera de drawRowMenu —y no como una fila
