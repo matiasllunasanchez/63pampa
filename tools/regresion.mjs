@@ -1154,11 +1154,12 @@ test('MODO REGULADOR: la palanca se queda donde la dejas, manda la velocidad, la
     assert.ok(run.boost, `con la palanca en 60 (zona 3) la poscombustion no prendio (${estado()}, gas ${run.throttle.toFixed(2)})`);
     // (la zona 4 recalienta a los 6 s: se arranca frio y se mide dentro de esos 6 s)
     // (13/12: a veces un misil o un obstaculo lo bajaba en la espera — estado relevo — y el turbo no prendia: el cielo despejado)
-    const limpio = n => { for (let i = 0; i < n; i++) { missiles.length = 0; obstacles.length = 0; cuadros(1); } };
+    // (13/12 bis: tambien los Harrier de la cola y la nafta — en la suite entera seguia cayendo de a ratos, gas 0.85 = el relevo)
+    const limpio = n => { for (let i = 0; i < n; i++) { missiles.length = 0; obstacles.length = 0; w.__czfin(); run.fuel = Math.max(run.fuel, 50); w.__alt(40); cuadros(1); } };
     tecla('keyup', 'KeyC'); w.__alt(40); run.throttle = 1; run.regCalor = 0; run.abCarga = 1; run.abVacio = false; limpio(150);
     const vSin = run.spd;
     tecla('keydown', 'KeyC'); limpio(90);
-    assert.ok(run.boost, `con la palanca en 100 la poscombustion no prendio (${estado()}, gas ${run.throttle.toFixed(2)}, carga ${run.abCarga.toFixed(2)}, vacio ${run.abVacio}, corte ${run.regCorte}, mv ${run.mv && run.mv.id})`);
+    assert.ok(run.boost, `con la palanca en 100 la poscombustion no prendio (${estado()} ${JSON.parse(w.__seawolf()).causa || ''}, gas ${run.throttle.toFixed(2)}, carga ${run.abCarga.toFixed(2)}, vacio ${run.abVacio}, corte ${run.regCorte}, mv ${run.mv && run.mv.id})`);
     assert.ok(run.spd > vSin * 1.15, `la poscombustion no acelero (${vSin.toFixed(0)} → ${run.spd.toFixed(0)})`);
     tecla('keyup', 'KeyC'); const cg = run.abCarga; cuadros(30);
     assert.ok(Math.abs(run.abCarga - cg) < 1e-6, `en la zona 4 el turbo recargo (${cg.toFixed(2)} → ${run.abCarga.toFixed(2)})`);
