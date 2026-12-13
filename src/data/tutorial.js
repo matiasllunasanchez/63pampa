@@ -552,7 +552,7 @@ const LISTA = [
   escena('TUT3_BLANCO',
     // (27/11, el autor, textual)
     T(PICHON, 'pichon_radio_alerta', 'Ahí está el buque. Ponete a su altura, mantené LT para ver la caída y, cuando la mira del buque se ponga amarilla y titile, ¡soltá la bomba con □!',
-      'Ahí está el buque. Ponete a su altura, apuntá la caída y, cuando la mira del buque se ponga amarilla y titile, ¡soltá la bomba con ENTER!'),
+      'Ahí está el buque. Ponete a su altura, mantené ↓ para ver la caída y, cuando la mira del buque se ponga amarilla y titile, ¡soltá la bomba con ENTER!'),
     // (27/11, el autor: "y eso ponerlo en el tutorial, en la explicacion"): era la flecha BAJÁ/SUBÍ y el EXCELENTE verde; desde el
     // 9/12 la barra de distancia con su zona amarilla (render/blanco.js `ejesSuelta`)
     B(PICHON, 'pichon_radio_explicando', 'Sobre el buque, dos barritas se acercan a la zona amarilla. Cuando entran, sale la mira: ¡soltá!'),

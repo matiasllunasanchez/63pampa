@@ -138,7 +138,8 @@ async function volar(k) {
         volar.objAlt = bl.alt > 0 ? s.alt + 2 : bl.alt < 0 ? s.alt - 2 : (volar.objAlt || 11);
         await sostener('alt', s.alt < volar.objAlt - 0.5 && (Date.now() % 300) < 170 ? 'W' : null);
         if (bl.listo) {
-          await tap('Z', 150);
+          // (12/12: sin la mira levantada la bomba no sale — SIN PREPARAR — : ↓ mantenida y Z)
+          key('Down', true); await sleep(80); await tap('Z', 150); key('Down', false);
           if (process.env.TUT_LOG) { const a0 = JSON.parse(await js('String(window.__suelta())')); await sleep(3500); const a1 = JSON.parse(await js('String(window.__suelta())'));
             console.log(`   Z en verde a ${Math.round(a0.d)} m, alt ${a0.alt.toFixed(1)} → res '${a1.res}' hundido ${a1.hundido} dano ${a1.dano}`); }
         }

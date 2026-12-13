@@ -3072,6 +3072,8 @@ export const BOOST_PIERDE = { P: 0.75, KICK: 14 };
 // s por bomba sobre el mapa; en el tutorial de las islas (etapa 4), el triple de rapido. El progreso queda en
 // `run.bombaRecarga` (0..1) para el tablero
 export const ISLAS_BOMBA_RECARGA = { S: 40, TUT: 40 / 3 };
+// SIN PREPARAR (12/12): cuanto dura el cartel del estante cuando se aprieta soltar sin la mira levantada (s)
+export const SIN_PREP_S = 1.4;
 // SIN GAS Y CAYENDO (29/11, el autor: "cuando el avion se queda sin nafta y empieza a bajar, no se nota"): el AVION lo
 // dice — trompa abajo (PITCH, el cabeceo del dibujo: -0,6 son ~12° en la hoja fina), la tos del motor (un golpe de humo
 // cada TOS s) y una flecha roja que titila arriba. Cuenta como "cayendo" con la vy por debajo de VY m/s

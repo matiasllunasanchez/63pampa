@@ -248,7 +248,7 @@ import * as naftaSys from './systems/nafta.js';
 import * as estrellas from './systems/estrellas.js';
 import * as chapitasSys from './systems/chapitas.js';
 import { piso as pisoEstrella } from './core/estrellas.js';
-import { EST_MAX, METRALLAS, ROTA_AUTO } from './data/tuning.js';
+import { EST_MAX, METRALLAS, ROTA_AUTO, SIN_PREP_S } from './data/tuning.js';
 import { SENALES, SENAL_GLOBO_T, SENAL_ARMADA_T, SENAS_COMP } from './data/senales.js';
 import { cartel, cartelSostenido, tickCarteles, limpiarCarteles, carteles } from './core/cartel.js';
 import { CARA_DE_RADIO, decirLinea, setVozLibro } from './core/voz.js';
@@ -8822,7 +8822,8 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       if (S.state === 'play') {
         const b = !!inp.tanq;
         if (inp.apunta) { if (b && !run.tanqAntes) { soltarTanquesAccion(); run.tanqHecho = true; } }
-        else if (!b && run.tanqAntes && !run.tanqHecho) soltarTanquesAccion();
+        // (12/12, el autor: sin la mira levantada no se suelta nada — SIN PREPARAR en el estante, como la bomba en flight.js)
+        else if (b && !run.tanqAntes) run.sinPrep = SIN_PREP_S;
         if (!b) run.tanqHecho = false;
         run.tanqAntes = b;
         // (sin nada que soltar —el Neptune y los que no llevan armas ni tanques— no hay mira: 25/11)
@@ -11816,7 +11817,7 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       window.__secund = () => run.secundaria;   // el SECUNDARIO elegido (9/10)
       window.__rueda = (on, x, y) => { ruedaSec(on, x, y); return ruedaHud(); };   // (8/12: la rueda del secundario, para capturas)
       window.__lecFoco = () => (lecFoco && lecFoco.demo) || null;   // (9/12: la lamina de la bomba del tutorial, para capturas)
-      window.__eyec = () => JSON.stringify({ arma: +(eyecArmT || 0).toFixed(2), ya: eyecPadYa, state: S.state, sec: run.secundaria, msl: run.msl, eyecto: !!eyectoPend });   // (9/12: la eyeccion preparada, para capturas)
+      window.__eyec = () => JSON.stringify({ arma: +(eyecArmT || 0).toFixed(2), ya: eyecPadYa, state: S.state, sec: run.secundaria, msl: run.msl, eyecto: !!eyectoPend, sinPrep: +(run.sinPrep || 0).toFixed(2) });   // (9/12: la eyeccion preparada, para capturas)
       window.__dart = (dz = 90, y = null, sube = null) => { missiles.push({ tipo: 'dart', x: plane.x, y: y == null ? plane.y : y, z: PZ + dz, done: false, ...(sube ? { sube } : {}) }); return missiles.length; };   // (4/12: `y` y `sube`, el de un buque)
       // QUITAR — un misil guiado comun de frente, para probar el SEÑUELO de los tanques (8/10)
       window.__misil = () => { missiles.push({ x: plane.x + 6, y: plane.y + 3, z: PZ + 220 }); return JSON.stringify(missiles.map(m => ({ z: Math.round(m.z), done: !!m.done, cebo: !!m.cebo }))); };

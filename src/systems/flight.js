@@ -28,7 +28,7 @@ import { T } from '../core/i18n.js';
 import { P } from '../data/palette.js';
 import { W, H, HOR, F, PZ } from '../render/ctx.js';
 import { pasoMuesca, muescaDe, velMuesca, cargaMuesca, turboEnMuesca } from '../core/muescas.js';
-import { TURBO, ALTO, RAS_ASIST, ISLAS_BOMBA_RECARGA, STICK_FONDO, MIRA_MANDA, GAS_TOPE, RADAR_DART, EXO_PIL, REGULADOR, CAM_REG } from '../data/tuning.js';
+import { TURBO, ALTO, RAS_ASIST, ISLAS_BOMBA_RECARGA, SIN_PREP_S, STICK_FONDO, MIRA_MANDA, GAS_TOPE, RADAR_DART, EXO_PIL, REGULADOR, CAM_REG } from '../data/tuning.js';
 import { hitbox } from '../core/hitbox.js';
 import { CANON_LIMITE, CANON_TRABA } from '../data/frio.js';
 // LO ALTO (14/11, data/tuning.js ALTO): arriba del carril (FLY_TOP) la trepada y la picada se van soltando
@@ -1249,16 +1249,24 @@ export function flightSystem(dt, deps) {
   // que no llevan armas (`sinArmas`) y no ganaron bombas ni llevan el Exocet no apuntan
   // (…salvo la BENGALA DEL HUMO de la busqueda del Belgrano, `run.bengalaHumo`: esa se apunta y se suelta como una bomba)
   // (NADA elegido en el selector, 7/12: el seguro puesto — ni mira ni suelta)
+  if (run.sinPrep > 0) run.sinPrep = Math.max(0, run.sinPrep - dt);   // (el cartel SIN PREPARAR del estante, render/hud.js)
   if ((run.sinBombas && !run.mslMax && !run.soloExocet && !run.bengalaHumo) || run.secundaria === 'nada') { run.apuntaBomba = false; run.miraAntes = false; run.fuegoAntes = !!inp.fire; run.mslAntes = !!inp.msl; return false; }
-  const mira = !!inp.apunta;
+  const mira = !!inp.apunta, exo = run.secundaria === 'exocet' || !!run.soloExocet;
   // (9/12, el autor: "RB solo mira; □ / X suelta el arma secundaria"): con la mira puesta, el boton de SOLTAR tambien la
   // tira en el acto (no solo el gatillo); `mslHecho` evita que, si se suelta la mira antes que el boton, salga otra
   if (mira) {
     run.apuntaBomba = true;
     if (inp.fire && !run.fuegoAntes) deps.launchMissile();
     if (inp.msl && !run.mslAntes) { deps.launchMissile(); run.mslHecho = true; }
-  } else if (inp.msl) run.apuntaBomba = true;
-  else if (run.apuntaBomba) { run.apuntaBomba = false; if (!run.miraAntes && !run.mslHecho) deps.launchMissile(); }
+  } else if (exo) {   // (el Exocet sigue como antes: mantener apunta, soltar lo lanza)
+    if (inp.msl) run.apuntaBomba = true;
+    else if (run.apuntaBomba) { run.apuntaBomba = false; if (!run.miraAntes && !run.mslHecho) deps.launchMissile(); }
+  } else {
+    // SIN LA MIRA NO SALE NADA (12/12, el autor: "el boton de bomba / soltar carga no suelta si no esta la mira levantada;
+    // si se aprieta sin preparar, no sale y arriba de la bomba dice SIN PREPARAR"): el boton solo, sin RB / ↓ / clic derecho
+    run.apuntaBomba = false;
+    if (inp.msl && !run.mslAntes) run.sinPrep = SIN_PREP_S;
+  }
   if (!inp.msl) run.mslHecho = false;
   run.miraAntes = mira; run.fuegoAntes = !!inp.fire; run.mslAntes = !!inp.msl;
 

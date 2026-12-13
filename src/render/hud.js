@@ -4561,6 +4561,18 @@ function drawEstante(h) {
     ctx.fillText(rot, X_RACK + RACK_W, CUADROS_Y - 2);   // (al borde derecho: TANQUES es mas ancho que el estante)
     ctx.textAlign = 'left';
   }
+  // SIN PREPARAR (12/12, el autor: "si se aprieta y no esta preparado, no sale y arriba de la bomba dice SIN PREPARAR"):
+  // apretaste soltar sin la mira (systems/flight.js / game.js `run.sinPrep`): la placa roja titila arriba del estante
+  if (run.sinPrep > 0) {
+    const on = Math.floor(performance.now() / 140) % 2 === 0, t = T('estanteSinPrep');
+    ctx.font = 'bold 5px monospace';
+    const w = Math.ceil(ctx.measureText(t).width) + 6, x = X_RACK + RACK_W - w, y = CUADROS_Y + 3;
+    ctx.globalAlpha = Math.min(1, run.sinPrep / 0.25);
+    ctx.fillStyle = on ? '#c42a18' : '#3a0c06'; ctx.fillRect(x, y, w, 8);
+    ctx.strokeStyle = '#ff5a40'; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, 7);
+    ctx.textAlign = 'center'; ctx.fillStyle = on ? '#ffffff' : '#ff8a70'; ctx.fillText(t, x + w / 2, y + 6);
+    ctx.textAlign = 'left'; ctx.globalAlpha = 1;
+  }
   // ABAJO: las chapitas (vacio si el avion no trae)
   // …SEPARADAS: son el ELEMENTO DE APOYO, no un secundario (18/11). Una raya punteada las aparta del estante y van
   // en celeste, con el digito en celeste tambien: se leen como otra cosa, que sale con su propia tecla.

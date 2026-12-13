@@ -200,7 +200,7 @@ export const EN_MISIONES = {
   "Llamá a la Chancha, el Hércules cisterna. Ponete atrás y abajo de la manguera, quietito.": "Call the Chancha, the tanker Hercules. Get behind and below the hose, nice and steady.",
   "La Chancha no falla nunca. Bueno, casi.": "The Chancha never fails. Well, almost.",
   "Ahí está el buque. Ponete a su altura, mantené RB para ver la caída y, cuando la mira del buque se ponga amarilla y titile, ¡soltá la bomba con □!": "There's the ship. Get to its height, hold RB to see the drop and, when the ship's sight turns yellow and blinks, release the bomb with □!",
-  "Ahí está el buque. Ponete a su altura, apuntá la caída y, cuando la mira del buque se ponga amarilla y titile, ¡soltá la bomba con ENTER!": "There's the ship. Get to its height, aim the drop and, when the ship's sight turns yellow and blinks, release the bomb with ENTER!",
+  "Ahí está el buque. Ponete a su altura, mantené ↓ para ver la caída y, cuando la mira del buque se ponga amarilla y titile, ¡soltá la bomba con ENTER!": "There's the ship. Get to its height, hold ↓ to see the drop and, when the ship's sight turns yellow and blinks, release the bomb with ENTER!",
   "La flecha te dice BAJÁ o SUBÍ. Corchete verde y EN LA MIRA: estás bien. La mira titilando: ¡soltá!": "The arrow tells you GO DOWN or GO UP. Green bracket and ON TARGET: you're good. Sight blinking: release!",
   "Si errás, otra pasada. El casco no se va.": "If you miss, another pass. The hull isn't going anywhere.",
   "¡Le diste! Ahora escapá rasante, que te tiran.": "You hit it! Now get out low, they're shooting at you.",
