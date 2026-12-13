@@ -31,3 +31,4 @@ arregló y probó la pantalla del apodo, que es lo que marcó Steam.
 
 Hecho (10/12): Matías subió la 0.21.0 y la probó en otra Mac; anduvo.
 BuildID 27278290 = RASANTE 0.21.0, subido el 10/12 a las 00:47 y activo en default (captura de Steamworks de Matías). El 27252128 del 9/12 quedó atrás.
+BuildID 27350807 = RASANTE 0.24.0, subido el 12/12 a las 22:30 (app 5176190). Falta ponerlo en default en Steamworks; no está verificado que esté activo. El Playtest (5699270) recibió el 27351022 a las 22:47.

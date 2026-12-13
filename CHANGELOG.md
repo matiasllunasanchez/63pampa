@@ -16,7 +16,7 @@ anterior y se sube el número que corresponde:
 - **Y (menor):** contenido o funciones nuevas (modos, aviones, mecánicas, pantallas).
 - **Z (parche):** solo arreglos y ajustes, sin nada nuevo.
 
-## 0.24.0 — 12/12/2026
+## 0.24.0 — 12/12/2026 (Steam BuildID 27350807 en RASANTE; 27351022 en el Playtest)
 
 Trae también todo lo de la 0.23.0, que se armó pero nunca se subió a Steam.
 
