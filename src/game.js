@@ -207,7 +207,8 @@ import * as menus from './render/menus.js';
 import { drawMapaIslas, marco as marcoMapa } from './render/islas_mapa.js';
 import { drawRedIslas, drawAmenazas } from './render/islas_radar.js';
 import { stepRain, stepSpray, drawRain, RAIN_N, modoNieve, lluviaRapida } from './render/rain.js';
-import { stepFog, resetFog, inBank, bankLeft, tookEntry, takeExit, fogFade } from './systems/fog.js';
+import { stepFog, resetFog, inBank, bankLeft, tookEntry, takeExit, fogFade, fogVis } from './systems/fog.js';
+import { FOG_MOTOR } from './data/tuning.js';
 import { setNiebla, luzDelCielo } from './render/borde.js';
 import * as chafita from './render/chafita.js';
 import { lanzarCola, lanzarFrente } from './core/aim9.js';
@@ -8108,6 +8109,9 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
         const pena = Math.round(Math.max(0, run.score) * PENA_MUERTE.PARTE);
         if (arrastre && !arrastre.fin && arrastre.t < 0.1) arrastre.pena = pena;   // (eyectarse en el arrastre la devuelve, 5/12)
         if (pena > 0) { run.score -= pena; popup(W / 2, 50, T('penaMuerte', { n: pena.toLocaleString('es-AR') }), P.warn, true); }
+        // QUE TE BAJO (13/12, el autor via DEMO: "en la niebla no se que me mata"): en cada relevo, la causa en un cartel
+        // —la misma frase del final (data/strings.js death_*)—, para aprender de que cuidarse sin esperar a perder la corrida
+        if (!erroSuelta(cause) && T(cause) !== cause) cartel(T(cause), P.warn);
         squad.startRelevo(cause, undefined, perdido);   // la mision sigue: descuenta y prepara al companero
         relevoSuelto(caido);
         rebobinarSiCerca();
@@ -10550,6 +10554,26 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       // salida, las trazadoras que ya te pasaron). Lo que quedo mas cerca se dibuja despues del
       // avion — ver el segundo llamado, abajo de drawPlane.
       // misiles (y trazadoras del fuego de tierra: mas chicas, amarillas y con cola corta)
+      /** EL MOTOR SE VE A TRAVES DE LA NIEBLA (13/12, data/tuning.js FOG_MOTOR): encima del velo, el brillo de lo que viene
+       *  de frente —el Sea Dart encendiendose y volando, el Sidewinder de frente— hasta LUZ veces la vision, apagandose hacia
+       *  ese borde. Sin esto el fogonazo del lanzamiento quedaba tapado y el misil asomaba 0,65 s antes de pegar */
+      function motoresEnNiebla() {
+        const fade = fogFade();
+        if (fade <= 0.02 || !inBank()) return;
+        const vis = fogVis(), luzZ = vis * FOG_MOTOR.LUZ;
+        ctx.globalCompositeOperation = 'lighter';
+        for (const m of missiles) {
+          if (m.done || m.tracer || m.z <= PZ + 2 || m.z > luzZ || (m.tipo !== 'dart' && m.tipo !== 'aim9')) continue;
+          { const sm = proj(m.x, m.y, m.z), tg = techoCol(sm.x, m.z); if (tg !== null && sm.y > tg) continue; }
+          const s = proj(m.x, m.y, m.z), lejos = Math.max(0, Math.min(1, (luzZ - m.z) / (luzZ - vis)));
+          const enc = m.aviso > 0, late = 0.7 + 0.3 * Math.sin(run.t * (enc ? 40 : 18) + m.z);
+          const r = Math.max(enc ? 5 : 3.5, s.k * (enc ? 2.4 : 1.6)) * late, a = fade * lejos * (enc ? 0.85 : 0.7);
+          const g = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, r);
+          g.addColorStop(0, `rgba(255,214,140,${a})`); g.addColorStop(0.35, `rgba(255,150,70,${a * 0.6})`); g.addColorStop(1, 'rgba(255,120,50,0)');
+          ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.fillRect(s.x - r, s.y - r, r * 2, r * 2);
+        }
+        ctx.globalCompositeOperation = 'source-over';
+      }
       function pintarMisil(m) {
         if (m.z <= 3) return;
         // detras de la ola gigante no se ve nada (14/11: "nada debe traspasar la ola"); (7/12: ni detras de una ola comun,
@@ -10743,6 +10767,7 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
         for (let sx = 0; sx < W; sx += 2) { const t = techoCol(sx, +window.__verOclusion); if (t !== null && t < H) ctx.fillRect(sx, t, 2, 1); }
       }
       world.drawFog();
+      motoresEnNiebla();
       }   // ---- fin mundo 2D ----
 
       // CORDON DE BRUMA: el telon del final del pasillo. Va afuera del bloque 2D (tiene que tapar

@@ -43,7 +43,7 @@ import { ARO_COL, ARO_DORADO, ARO_TELA } from '../data/vientos.js';   // (5/12: 
 import { luzDelCielo } from './borde.js';   // (6/12: el brillo del sol de los aviones, en los recortes de lona)
 import { CHUNK_LIFE, ONDA_T, ONDA_R, EYEC_ASIENTO_T } from '../data/despiece.js';
 import { drawParte, yawDe, colorDe } from './partes.js';
-import { OLA_GIGANTE, ALA_PX } from '../data/tuning.js';
+import { OLA_GIGANTE, ALA_PX, FOG_LINTERNA } from '../data/tuning.js';
 import { MAR_HONDO, MAR_GRANO, OLA_CRESTA, ESPUMA_VAR, MAR_LEJOS, PIQUE, SHIP_UH, SHIP_DECK, SHORE_X, shoreAt, SAND_W, portJut, PORT_AMP, PORT_FOAM, FLY_X, FLY_TOP, RADAR_ALT, SHIP_H, SPAWN_Z, VEIL_MAX, OLA_WZ, RESACA_MAX, SEA_FOAM_TH, SUN_GLINT_HALF, RADAR_MARCO_LIBRE, RADAR_MARCO_LLENO, RADAR_MARCO_LINEAS, TIERRA_LUZ, TIERRA_AMP, KELP_W, KELP_A,
   ALAMBRE_CADA, ALAMBRE_POSTE, ALAMBRE_H, MOJADO_A, CHARCO_P, CHARCO_H, PASTO_LEAN, PASTO_ONDA, PASTO_V, PASTO_KX, PASTO_KZ, PASTO_ACOSTAR, RACHA_N, RACHA_T, RACHA_A, ESTELA_ABRE, ESTELA_EDAD, CANTO_AGUA, ESTELA_TURBO, ESTELA_TURBO_A } from '../data/tuning.js';
 import { RUNWAYS, PORT_H } from '../data/runways.js';
@@ -783,6 +783,20 @@ function fogCol(f) {
   return 'rgb(' + (a[0] + (b[0] - a[0]) * t | 0) + ',' + (a[1] + (b[1] - a[1]) * t | 0) + ',' + (a[2] + (b[2] - a[2]) * t | 0) + ')';
 }
 
+/** Una fila del velo con la LINTERNA: afuera `aOut`, en el carril [c-hw, c+hw] `aIn`, y entre medio `bw` px de fundido
+ *  (smoothstep en pasos), asi el halo no tiene raya. */
+const LINT_PASOS = 6;
+function filaLinterna(y, c, hw, bw, aOut, aIn) {
+  const x0 = -70, x1 = W + 70, iL = c - hw, iR = c + hw, oL = iL - bw, oR = iR + bw;
+  const tramo = (a, b, al) => { const l = Math.max(x0, a), r = Math.min(x1, b); if (r > l && al > 0.002) { ctx.globalAlpha = al; px(l, y, r - l, rowH, FOG_C); } };
+  tramo(x0, oL, aOut); tramo(oR, x1, aOut); tramo(iL, iR, aIn);
+  for (let i = 0; i < LINT_PASOS; i++) {
+    const u = (i + 0.5) / LINT_PASOS, s = u * u * (3 - 2 * u), al = aOut + (aIn - aOut) * s, w = bw / LINT_PASOS;
+    tramo(oL + i * w, oL + (i + 1) * w, al);
+    tramo(iR + (LINT_PASOS - 1 - i) * w, iR + (LINT_PASOS - i) * w, al);
+  }
+}
+
 export function drawFog() {
   // LA RAMPA MANDA. Todo lo que sigue se multiplica por ella, asi que el banco entra y sale
   // difuminado en vez de encenderse en un metro (ver fogFade en systems/fog.js).
@@ -846,12 +860,16 @@ export function drawFog() {
   }
   // ---- VELO: adentro, el gris crece con la profundidad ----
   if (inside > 0.01) {
-    const velo = inside * fade;
+    const velo = inside * fade, LI = FOG_LINTERNA, visL = vis * LI.K;
     for (let y = HOR + 1; y < yEnd; y++) {
       const z = cam.y * F / (y - HOR);
       // niebla exponencial: la de siempre. A z = vis queda en 63%, a 2*vis en 86%.
-      ctx.globalAlpha = velo * Math.min(0.96, 1 - Math.exp(-z / vis));
-      px(-70, y, W + 140, rowH, FOG_C);
+      const aOut = velo * Math.min(0.96, 1 - Math.exp(-z / vis));
+      // LA LINTERNA (data/tuning.js FOG_LINTERNA): por el carril de adelante del avion la vision rinde K veces mas, con
+      // los bordes fundidos — afuera, la de siempre
+      const aIn = velo * Math.min(0.96, 1 - Math.exp(-z / visL));
+      const c = proj(plane.x, 0, z).x, hw = Math.abs(proj(plane.x + LI.ANCHO, 0, z).x - c), bw = hw * LI.BORDE;
+      filaLinterna(y, c, hw, bw, aOut, aIn);
     }
     // EL CIELO tambien, pero DEGRADADO y no de un plumazo: adentro del banco lo que se ve arriba
     // es mas claro —es por donde se sale, y el juego entero empuja para alla— asi que la bruma se

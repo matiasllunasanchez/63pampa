@@ -212,6 +212,18 @@ export const FOG_TOP = 19;
 // instante, asi que si el obstaculo sale del gris cuando ya no hay maniobra posible el jugador no
 // siente que fallo, siente que le toco. Medir con tools/feeltest.js antes de bajar el piso.
 export const FOG_FRAC = [0, 0.55, 0.28];
+// LA LINTERNA (13/12, el autor via DEMO: "en la niebla no se que me mata… que sea como una linterna": un halo de niebla
+// fina alrededor y adelante del avion, de bordes suaves, y el resto igual de cerrado). Por el carril que tenes adelante la
+// vision rinde K veces la de la niebla (render/world.js drawFog). Medido en Node (PATRIA, piloto pasivo a 10 y 26 m): con
+// la niebla de siempre (176 m) lo que te mata asomaba 0,3 a 1 s antes — laderas, torres, depositos — contra 1,2 a 2,2 s
+// sin niebla. Con K 2,2 (≈ 390 m) a 176 m la bruma del carril queda en 0,36 (afuera 0,63): asoma ~1,5 s antes a 110 m/s.
+//   ANCHO  metros de carril limpio a cada lado del avion · BORDE  el fundido, en anchos (suave, sin raya)
+export const FOG_LINTERNA = { K: 2.2, ANCHO: 14, BORDE: 1.2 };
+// EL MOTOR SE VE A TRAVES DE LA NIEBLA (13/12, mismo pedido): los misiles se dibujan ANTES de la niebla y el Sea Dart se
+// enciende a 210-270 m — con 176 de vision, el fogonazo del lanzamiento quedaba tapado y el misil asomaba 0,65 s antes de
+// pegar (sin niebla, ~2 s). game.js redibuja encima de la niebla el brillo del motor de lo que viene de frente hasta
+// LUZ veces la vision (≈ 390 m), apagandose hacia ese borde.
+export const FOG_MOTOR = { LUZ: 2.2 };
 export const FOG_FLOOR = [0, 0.90, 0.55];
 
 // LARGO DEL BANCO, en unidades de run.dist. El largo ES el balance del item: es cuanto tiempo te
