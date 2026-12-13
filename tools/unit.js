@@ -1723,8 +1723,9 @@ test('buques: la hoja de costado NO se hornea bajo la flotacion', async () => {
 // ================= EL HARRIER (PLAN_HORNEADO B3) =================
 test('harrier: las tres poses de LA COLA existen y son suyas', async () => {
   const { CAJAS } = await import('../src/data/cajas.js');
-  // (25/11: la de FRENTE tiene 25 alabeos x 5 cabeceos —"los Harriers de frente se ven duros"—; la de atras y la del viraje, 5)
-  for (const [k, cols] of [['harrier', 25], ['harrier_rear', 5], ['harrier_turn', 5]]) {
+  // (25/11: la de FRENTE tiene 25 alabeos x 5 cabeceos —"los Harriers de frente se ven duros"—; la de atras, 5)
+  // (13/12, paso D: el viraje pasa a 13 cuadros, de a 15°; render/caza.js lee las columnas de la hoja)
+  for (const [k, cols] of [['harrier', 25], ['harrier_rear', 5], ['harrier_turn', 13]]) {
     assert.ok(CAJAS[k], `falta la hoja '${k}'`);
     assert.equal(CAJAS[k].cols, cols, `'${k}' tiene que tener ${cols} columnas`);
   }
