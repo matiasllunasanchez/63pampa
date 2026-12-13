@@ -5591,7 +5591,9 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       if (r && r.paso) { r.paso(dir); return; }   // (la PISTA de la pausa: no es una lista de valores, es anterior/siguiente)
       if (!r || !r.opts) return;   // encabezados y filas de CONTROLES: se leen, no se cambian
       let i = r.opts.findIndex(o => o === r.get()); if (i < 0) i = 0;
-      i = (i + dir + r.opts.length) % r.opts.length;
+      // (12/12, el autor via DEMO) las BARRAS (volumenes) topan: a 100 ► queda en 100 y a 0 ◄ queda en 0; las listas dan la vuelta
+      if (r.bar) { const j = Math.max(0, Math.min(r.opts.length - 1, i + dir)); if (j === i) return; i = j; }
+      else i = ((i + dir) % r.opts.length + r.opts.length) % r.opts.length;
       r.set(r.opts[i]);
       if (r.save) { try { localStorage.setItem(r.save, JSON.stringify(r.opts[i])); } catch (e) { } }
     }
