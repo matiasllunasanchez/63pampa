@@ -553,7 +553,7 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       // en el tramo encadenado (`run.escapeCiclo`), del ESCAPE_CICLO.ALTO al salir, bajando hasta el BAJO en la primera
       // parte del tramo; despues vuelve a crecer hacia el buque siguiente como siempre
       const E = ESCAPE_CICLO, uE = Math.min(1, uO / E.HASTA);
-      const olaBase = run.neptune ? 0.5 + 0.75 * uO * uO : 0.65 + 0.6 * uO;
+      const olaBase = 0.65 + 0.6 * uO;
       // (9/12, el autor: "ciclo de muerte deberia tener espacios mas chill: ESPACIO CHILL + RECARGA > LUEGO APARECE RADAR >
       // LUEGO BOMBA DE BARCO PASA > LUEGO ESCAPA PIERDE ALARMAS > LUEGO CHILL y asi"): el escape ya se juega ANTES del blanco
       // siguiente (blanco.js abre el escape al cruzar), asi que cada tramo arranca CALMO —casi sin enemigos y el radar apagado—
@@ -612,6 +612,8 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       amigo: run.lives + (run.enBase || []).length < run.squad,
       tallerLiv: hayFallas(2), tallerPes: hayTotal(), vuelta: (run.enBase || []).length > 0,
       ciclo: gameMode === 'cycle', noCiclo: gameMode !== 'cycle',
+      // (13/12, EL NEPTUNE: solo en el CICLO con el Super Etendard, el del Exocet)
+      cicloSue: gameMode === 'cycle' && !!(PLANES[selPlane] && PLANES[selPlane].key === 'supere'),
       // (el SOPORTE MULTIPLE suma una bomba solo si los tanques le dejan lugar: COLGADO_MAX)
       masBombas: bombasTope(cfg.carga) == null || bombasTope(cfg.carga) > 1 + soporteDe(pichon),
     } });
@@ -745,6 +747,9 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       // LA ITB (13/12, el autor: "Un Exocet lanzado desde tierra destroza completamente tu próximo objetivo. Atravesalo y seguí
       // hacia el siguiente"): de uso — cada una es UN Exocet de tierra para el proximo blanco (`itbLanza`)
       else if (id === 'itb') run.itbN = (run.itbN || 0) + 1;
+      // EL NEPTUNE (13/12, el autor: "para el próximo blanco ubicado, así puede volver a aparecer la carta"): de uso — el
+      // proximo blanco del CICLO llega UBICADO al entrar a su zona azul, sin subir ni prender el radar (`pasoBuscaExo`)
+      else if (id === 'neptune') run.neptuneN = (run.neptuneN || 0) + 1;
       else if (id === 'municion') { run.msl = run.mslMax || run.msl; run.chapitas = run.chapitasMax;
         for (const f of run.flota || []) if (f) { f.msl = run.mslMax || f.msl; f.chapitas = run.chapitasMax; } }
       libretaEnRun();
@@ -765,7 +770,6 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       radarP.recargaK = t('radar1') ? 2 : 1;
       // LAS DE LA HISTORIA (18/10): factores que leen flight.js, collision.js, chancha y el pulso
       run.radarMalv = t('radarMalvinas');
-      run.neptune = t('neptune');
       run.trackerK = t('tracker') ? 2 : 1;       // la barra de alarma se vacia mas rapido (flight.js)
       run.detK = t('guerraElec') ? 1.5 : 1;      // …y se carga mas lento
       run.defK = t('coordinado') ? 0.6 : 1;      // antiaereos y defensas del buque tiran mas lento
@@ -3184,7 +3188,7 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
      *  esperan: la llamada a la Chancha sin pedir, el barrido de Mirage corriendo, el Learjet sin oleada.
      *  De las que se juntan (dos +1 CHANCHA y una sola llamada pedida), las primeras son las gastadas. */
     function cartasDeLaCorrida() {
-      const quedan = { chancha1: run.chanchaGratis || 0, fenix: run.fenix || 0, itb: run.itbN || 0 };
+      const quedan = { chancha1: run.chanchaGratis || 0, fenix: run.fenix || 0, itb: run.itbN || 0, neptune: run.neptuneN || 0 };
       const total = {};
       for (const id of cartasRun) total[id] = (total[id] || 0) + 1;
       const visto = {}, activas = [], usadas = [];
@@ -3577,6 +3581,11 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       // lanzar el exocet, no tengo ni que tirar el radar. Logica")
       if (run.soloExocet && !run.exoUbicado && S.state === 'play' && world.buqueALaVista()) { ubicarExo(); return; }
       const z = buscaZona();
+      // EL NEPTUNE (13/12): con la carta, el blanco queda ubicado apenas entras a su zona azul — una carta, un blanco
+      if (z && cicloExo() && !run.exoUbicado && (run.neptuneN || 0) > 0 && S.state === 'play' && run.dist >= z[0]) {
+        run.neptuneN--; ubicarExo(); cartel(T('neptune_ubico'), '#ff4a3a', T('exo_ubicado_sub', { n: nombreObjetivo() }));
+        return;
+      }
       // AL FINAL DE LA ZONA YA SE VE: ubicado solo, con el radar apagado o sin radar
       if (z && run.soloExocet && !run.exoUbicado && S.state === 'play' && run.dist >= z[1]) { ubicarExo(); return; }
       if (!z || !run.soloExocet || run.exoUbicado || S.state !== 'play' || !radarP.on || run.dist < z[0] || run.dist > z[1]) { buscaAcc = 0; return; }
@@ -6280,7 +6289,7 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       if (gameMode !== 'campaign' && gameMode !== 'cycle') soltarMision();
       // CORRIDA NUEVA DE UN MODO SUELTO: la libreta vacia (las cartas duran la corrida; y sin esto se heredaba
       // la de la ultima campaña, MOMENTUM incluido). El salto de un blanco al otro del ciclo no cuenta.
-      if (suelto() && !encadena) { director.reiniciar(); oleadaVista = 0; pichon = []; cartasRun = []; bancoProx = bancoKm(); bancoPend = 0; bancoOffer = null; run.chanchaGratis = 0; run.itbN = 0; itbBlanco = itbMisil = null; }
+      if (suelto() && !encadena) { director.reiniciar(); oleadaVista = 0; pichon = []; cartasRun = []; bancoProx = bancoKm(); bancoPend = 0; bancoOffer = null; run.chanchaGratis = 0; run.itbN = 0; run.neptuneN = 0; itbBlanco = itbMisil = null; }
       // LAS FALLAS Y LA BASE son de la corrida (resetRun no los conoce: sin esto pasaban a la campaña)
       if (!encadena) { run.fallasFlota = null; run.enBase = null; run.fallasAlerta = null; run.esquirlas = 0; run.esquirlaT = undefined; }
       // LA SAL DEL PARABRISAS es de la salida (systems/salitre.js): el blanco encadenado del CICLO la conserva

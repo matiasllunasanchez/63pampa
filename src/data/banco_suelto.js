@@ -149,8 +149,10 @@ export const CARTAS = [
   { id: 'radarMalvinas', grupo: 'inteligencia', name: 'RADAR DE PUERTO ARGENTINO',   // (19/10, el autor: "RADAR MALVINAS se llamaria RADAR DE PUERTO ARGENTINO")
     desc: 'Avisa si vienen Harrier',
     quote: 'Del CIC: dos Harrier en la CAP. Atentos.' },
-  { id: 'neptune', grupo: 'inteligencia', name: 'EL NEPTUNE', pide: 'ciclo',
-    desc: 'Solo CICLO: llegada tranquila',
+  // (13/12, el autor via DEMO: de un uso, para el proximo blanco, solo con el Super Etendard en el CICLO. desc y que hace:
+  // PROPUESTA, esperan el OK del autor)
+  { id: 'neptune', grupo: 'inteligencia', name: 'EL NEPTUNE', pide: 'cicloSue', uso: true,
+    desc: 'El blanco ya viene ubicado',
     quote: 'El Neptune los ubicó. Vayan derecho.' },
   { id: 'tracker', grupo: 'inteligencia', name: 'EL TRACKER QUE ESCUCHABA',
     desc: 'Al ras, alarma baja ×2',

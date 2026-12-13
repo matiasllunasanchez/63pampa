@@ -239,7 +239,7 @@ export const LEE = {
     historia: 'La Fuerza Aérea tenía un radar TPS-43 en Puerto Argentino. Desde ahí se seguían los movimientos británicos y se avisaba a los aviones que entraban o salían de las islas. Lo buscaron con misiles antirradar y siguió funcionando hasta el final.',
   },
   neptune: {
-    que: 'Solo CICLO: el blanco ya está ubicado, así que la primera parte de cada aproximación viene más tranquila. La presión sube recién al acercarte.',
+    que: 'El Neptune ya pasó por la posición del blanco: llega ubicado y el Exocet se lanza sin subir a prender el radar.',   // (13/12: PROPUESTA, espera el OK del autor)
     dato: 'UN AVIÓN VIEJO BUSCANDO LA FLOTA',
     historia: 'La Armada tenía dos SP-2H Neptune, patrulleros viejos y sin armas. Con el radar bajo la panza buscaban a la flota británica para guiar a los Super Etendard. Gastados y sin repuestos por el embargo, se retiraron a mediados de mayo.',
   },

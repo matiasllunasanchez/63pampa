@@ -786,7 +786,7 @@ export const STRINGS = {
     death_palos: 'Te llevaste los palos del buque',
     death_estallido: 'Te metiste en la explosión', death_onda: 'La onda expansiva te derribó',
     bl_hundido: '¡HUNDIDO!', bl_averiado: 'AVERIADO', bl_dormida: 'NO DESPERTÓ', bl_falla: 'NO EXPLOTÓ', bl_fallacaida: 'NO EXPLOTÓ', bl_tarde: 'EXPLOTÓ TARDE',
-    bl_corta: 'CORTA', bl_larga: 'LARGA', sq_teBajo: '{c}', bl_cerca: '¡CERCA!', bl_pasada: '¡PASASTE!', bl_perdidos: 'PUNTOS PERDIDOS', exo_ciclo_sale: '¡EXOCET EN CAMINO!', itb_sale: '¡EXOCET DESDE TIERRA!', bl_reencare: 'SIGUE A FLOTE · OTRA PASADA',
+    bl_corta: 'CORTA', bl_larga: 'LARGA', sq_teBajo: '{c}', bl_cerca: '¡CERCA!', bl_pasada: '¡PASASTE!', bl_perdidos: 'PUNTOS PERDIDOS', exo_ciclo_sale: '¡EXOCET EN CAMINO!', itb_sale: '¡EXOCET DESDE TIERRA!', neptune_ubico: 'EL NEPTUNE LO UBICÓ', bl_reencare: 'SIGUE A FLOTE · OTRA PASADA',
     rot_rasante: 'RASANTE', rot_mom1: 'CONCENTRACIÓN', rot_mom2: 'CONCENTRACIÓN MÁXIMA', rot_momMax: 'MÁXIMA',   // (29/11)
     rot_ledi: '¡LE DISTE!', rot_escapa: '¡ESCAPA!',   // (21/11: era ¡ESCAPEN YA!; sin tilde: la letra del rotulo grande no trae vocales acentuadas)
     rot_larga: '¡MUY LARGA!', rot_fallaste: '¡FALLASTE!',
@@ -2140,7 +2140,7 @@ export const STRINGS = {
     death_palos: 'You clipped the ship\'s masts',
     death_estallido: 'You flew into the blast', death_onda: 'The blast wave brought you down',
     bl_hundido: 'SUNK!', bl_averiado: 'DAMAGED', bl_dormida: 'DIDN\'T ARM', bl_falla: 'DUD', bl_fallacaida: 'DUD', bl_tarde: 'LATE BLAST',
-    bl_corta: 'SHORT', bl_larga: 'LONG', sq_teBajo: '{c}', bl_cerca: 'CLOSE!', bl_pasada: 'CLEARED!', bl_perdidos: 'POINTS LOST', exo_ciclo_sale: 'EXOCET AWAY!', itb_sale: 'EXOCET FROM SHORE!', bl_reencare: 'STILL AFLOAT · GO AROUND',
+    bl_corta: 'SHORT', bl_larga: 'LONG', sq_teBajo: '{c}', bl_cerca: 'CLOSE!', bl_pasada: 'CLEARED!', bl_perdidos: 'POINTS LOST', exo_ciclo_sale: 'EXOCET AWAY!', itb_sale: 'EXOCET FROM SHORE!', neptune_ubico: 'THE NEPTUNE FOUND IT', bl_reencare: 'STILL AFLOAT · GO AROUND',
     rot_rasante: 'RASANTE', rot_mom1: 'FOCUS', rot_mom2: 'MAXIMUM FOCUS', rot_momMax: 'MAX',
     rot_ledi: 'DIRECT HIT!', rot_escapa: 'GET OUT!',
     rot_larga: 'WAY LONG!', rot_fallaste: 'YOU MISSED!',
