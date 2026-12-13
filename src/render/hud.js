@@ -158,6 +158,9 @@ function cinta(o) {
     ctx.fillText(o.nombre, bx0 + ancho + 3, py + 7);
   }
   if (o.rot) {
+    // CON LA MISMA LETRA CON LA QUE SE MIDIO (13/12, el autor: el "2.2 km" salia grande y se pasaba por arriba de la
+    // placa): anchoColumna() deja puesta la letra de los avisos (9 px) y el rotulo se dibujaba con esa
+    ctx.font = F_ROT;
     ctx.textAlign = 'left'; ctx.fillStyle = P.dim;   // apagado: es contexto, no un valor
     if (rotAroW) { aroChico(bx0 + 7, y, 2.5, o.rotAro); ctx.fillStyle = P.ink; }
     ctx.fillText(o.rot, bx0 + 4 + rotAroW, y + 2);
