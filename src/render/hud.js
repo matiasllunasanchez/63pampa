@@ -3547,7 +3547,20 @@ const CH_NAFTA = { x: X_NAFTA + 5, y: CUADROS_Y + 5, r: 3.1 };   // (7/12: 3,5 �
 const CH_NAFTA_CUENTA = CH_NAFTA;
 // LISTA PARA LLAMAR (7/12, el autor: "si la gota esta lista para llamar tiene que estar en verde parpadeante de a poco como
 // luz de nafta en ese verde brillante"): toda la gota late suave entre BAJO y 1, a HZ ciclos por segundo
-const CH_LISTA = { COL: '#6dff6d', HZ: 0.8, BAJO: 0.25 };
+// LISTA PARA LLAMAR (12/12, el autor via DEMO: brillante y verde, con un latido lento que dice "disponible"): antes el latido
+// bajaba el alfa al 25 % y la mitad del tiempo la gota se veia verde OSCURO, apagada. Ahora la gota y el aro quedan siempre
+// en verde brillante a pleno, y lo que late —despacio, HZ— es un halo verde alrededor y un toque de blanco en el aro.
+// Mismo lugar y mismo tamaño (rasante-ui-fija): el halo no pasa de HALO px del aro.
+const CH_LISTA = { COL: '#6dff6d', CLARO: '#d8ffd8', HZ: 0.5, HALO: 1.6 };
+/** El latido de la LISTA, 0..1 (lento, suave: seno elevado). */
+const chLate = () => 0.5 + 0.5 * Math.sin(run.t * Math.PI * 2 * CH_LISTA.HZ);
+/** El halo que late alrededor del aro de radio R en (cx, cy). */
+function chHalo(cx, cy, R) {
+  const u = chLate(), g = ctx.createRadialGradient(cx, cy, R * 0.6, cx, cy, R + CH_LISTA.HALO + 0.5);
+  g.addColorStop(0, 'rgba(109,255,109,0)'); g.addColorStop(0.7, `rgba(109,255,109,${0.08 + 0.62 * u})`); g.addColorStop(1, 'rgba(109,255,109,0)');
+  ctx.save(); ctx.globalAlpha = 1; ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(cx, cy, R + CH_LISTA.HALO + 0.5, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+}
 /** La gotita de nafta (punta arriba, panza abajo) centrada en (cx, cy), a escala `e`. */
 function gotaEn(cx, cy, col, e = 1) {
   ctx.save(); ctx.translate(cx, cy); ctx.scale(e, e);
@@ -3561,15 +3574,18 @@ function gotaEn(cx, cy, col, e = 1) {
 }
 function chanchaGota(f, col, lista, num) {
   const { x: cx, y: cy, r: R } = num != null ? CH_NAFTA_CUENTA : CH_NAFTA;
-  const la = lista ? CH_LISTA.BAJO + (1 - CH_LISTA.BAJO) * (0.5 + 0.5 * Math.sin(run.t * Math.PI * 2 * CH_LISTA.HZ)) : 1;
-  if (lista) col = CH_LISTA.COL;
+  if (lista) { col = CH_LISTA.COL; chHalo(cx, cy, R); }
   ctx.save();
   ctx.globalAlpha = 0.8; ctx.fillStyle = '#0a0e11'; ctx.beginPath(); ctx.arc(cx, cy, R + 1, 0, Math.PI * 2); ctx.fill();
-  ctx.globalAlpha = 0.4 * la; ctx.lineWidth = 0.75; ctx.strokeStyle = col;
+  ctx.globalAlpha = lista ? 1 : 0.4; ctx.lineWidth = 0.75; ctx.strokeStyle = col;
   ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
-  ctx.globalAlpha = la;
+  ctx.globalAlpha = 1;
   ctx.lineWidth = 1;
   ctx.beginPath(); ctx.arc(cx, cy, R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0, Math.min(1, f))); ctx.stroke();
+  if (lista) {   // el toque de blanco que late en el aro
+    ctx.globalAlpha = 0.7 * chLate(); ctx.strokeStyle = CH_LISTA.CLARO; ctx.lineWidth = 0.6;
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1;
+  }
   // LOS SEGUNDOS QUE FALTAN (29/11), adentro del aro, en lugar de la gotita
   if (num != null) {
     ctx.globalAlpha = 1; ctx.font = uiFont(NUMEROS.fam, num >= 10 ? 3 : 3.4, ''); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -3591,11 +3607,12 @@ function chanchaIcono(f, col, txt, lista, num) {
   const an = enCabina() ? CABINA_ANCLAS.chancha : null;
   if (!an) { chanchaGota(f, col, lista, num); return; }
   const cx = an[0] / U, cy = an[1] / U, R = an[2] / U;
+  if (lista) { col = CH_LISTA.COL; chHalo(cx, cy, R); }   // (12/12: el mismo verde brillante y el mismo latido lento que afuera)
   ctx.save();
   if (!an) { ctx.globalAlpha = 0.75; ctx.fillStyle = '#0a0e11'; ctx.beginPath(); ctx.arc(cx, cy, R + 1.5, 0, Math.PI * 2); ctx.fill(); }
   ctx.globalAlpha = 0.45; ctx.lineWidth = 1; ctx.strokeStyle = col;
   ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
-  ctx.globalAlpha = lista ? 0.65 + 0.35 * Math.sin(run.t * 6) : 1;
+  ctx.globalAlpha = 1;
   ctx.lineWidth = 1.4;
   ctx.beginPath(); ctx.arc(cx, cy, R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0, Math.min(1, f))); ctx.stroke();
   ctx.globalAlpha = 1;
