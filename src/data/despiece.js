@@ -39,6 +39,21 @@ export const piezaHorneada = n => !!n && PARTES_HOJA.includes(n);
 export const CHUNKS_MAX = 60;
 // segundos humeando antes de disolverse (el mismo reloj `chunkT` del derribo)
 export const CHUNK_LIFE = 4;
+// EL AVION QUE REVIENTA (13/12, el autor con un video de choques en el aire: "quiero que las explosiones de mi avion y de
+// otro sean asi — los pedazos que salen volando, algunos grandes van prendidos fuego con estelas de humo, como mini
+// asteroides"). Tres capas que la bola de siempre no tenia (core/fx.js `estallidoAvion`, render/estallido_avion.js):
+//   · RACIMO: la bola hecha de bocanadas que nacen desparejas, crecen y se enfrian (blanco → amarillo → naranja → marron
+//     → humo negro) y SE QUEDAN en el aire mientras pasas; con un tamaño minimo en pantalla para que a 60 m se lea
+//   · ESQUIRLAS: la nube de chapitas que tumban, frenan con el aire y caen despacio — la que da la escala del destrozo
+//   · METEOROS: los pedazos GRANDES que salen encendidos, con fuego en la punta y una estela de humo que queda en el mundo
+// Las esquirlas y las bocanadas son livianas: no cuentan para CHUNKS_MAX (que es de los pedazos con pieza), tienen su tope.
+export const ESTALLIDO_AVION = {
+  LIVIANOS_MAX: 520,                       // tope de esquirlas + bocanadas vivas
+  RACIMO: { N: 9, R: 2.1, DUR: 3.2, CRECE: 0.38, MIN_PX: 9 },   // bocanadas, radio (u), vida (s), crecida (s), radio minimo en pantalla
+  ESQUIRLAS: { N: 70, V: [6, 24], DRAG: 1.6, G: 7, VIDA: [2.2, 3.8], SIZE: [0.12, 0.34] },
+  METEOROS: { N: [2, 4], V: [13, 22], SUBE: [4, 11], G: 13, DRAG: 0.35, VIDA: 4.2, SIZE: [0.85, 1.25], HUMO_CADA: 0.035,
+    BOCANADA: { R0: 0.32, R1: 1.25, VIDA: 1.7 } },
+};
 // Tope de PARTICULAS vivas (D5). Los pedazos ya tenian su cap; las particulas no tenian ninguno, y
 // son las que se disparan de a decenas por muerte — tres muertes encadenadas con secundarias y
 // columnas de humo son cientos. Al pasarse se van las MAS VIEJAS, que son las que ya casi se

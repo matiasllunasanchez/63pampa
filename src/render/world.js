@@ -21,6 +21,7 @@ import { run } from '../core/run.js';
 import { alfaVida } from '../core/vidaBarra.js';
 import { wake, obstacles, soldiers } from '../core/world.js';
 import { proj, piques } from '../core/fx.js';
+import { drawLiviano, drawFuegoMeteoro } from './estallido_avion.js';
 import { radarP } from '../core/radarPropio.js';   // el radar propio: la cuña solo con eco (15/10)
 import { hzWorld, tiltFade } from '../core/horizon.js';
 import { bendW, paredH } from '../core/zigzag.js';
@@ -3988,6 +3989,8 @@ function dibujarObstaculo(o) {
     ctx.beginPath(); ctx.ellipse(g.x, g.y, R * 1.15, R * 0.3, 0, 0, 6.2832); ctx.stroke();
     ctx.restore();
     ctx.globalAlpha = 1; ctx.lineWidth = 1;
+  } else if (o.type === 'chunk' && o.liviano) {
+    drawLiviano(o);     // el racimo, las esquirlas y la estela de humo del avion que revienta (13/12)
   } else if (o.type === 'chunk' && o.derribado) {
     drawDerribado(o);   // el avion propio que se pierde, entero hasta que revienta (16/10)
   } else if (o.type === 'chunk') {
@@ -4080,6 +4083,7 @@ function dibujarObstaculo(o) {
     }
     ctx.restore();
     ctx.globalAlpha = 1;
+    if (o.meteoro) drawFuegoMeteoro(o, r);   // el pedazo grande va ENCENDIDO (13/12)
   } else if (o.type === 'birds') {
     // BANDADA: aves aleteando (daña al atravesarla, no derriba). Silueta simple en "V".
     // DOS ESPECIES, sorteadas en el spawn (o.white): gaviotas BLANCAS con punta de ala oscura —

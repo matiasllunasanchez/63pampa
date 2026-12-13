@@ -54,7 +54,7 @@ import { obstacles, soldiers, bullets, missiles, pmissiles, parts, popups, strea
          prune, clearWorld } from './core/world.js';
 import { run, resetRun } from './core/run.js';
 import { piqueAgua, puntosArriba, columnaBomba } from './core/fx.js';
-import { proj, popup, explodeAt, polvoSuelo, bloodBurst, despiece, morir, actaDe, stepDestruccion, capParts, MUERTES, derribar, arrastrar, onda } from './core/fx.js';
+import { proj, popup, explodeAt, polvoSuelo, bloodBurst, despiece, morir, actaDe, stepDestruccion, capParts, MUERTES, derribar, arrastrar, onda, estallidoAvion } from './core/fx.js';
 import { ULTIMA_VARIANTE } from './core/fx.js';   // QUITAR con las sondas de v2
 import { CHUNK_LIFE, CHUNKS_MAX, ONDA_T, FLASH_T,
   forzarVariante, variantesDe, recetaDe, MORIBUNDO_MAX, DESPIECE } from './data/despiece.js';
@@ -7831,7 +7831,11 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       // rompiendose en pedazos. La pixel revienta con huecos y viaja con los restos.
       // (EL MISIL revienta mas grande: es la muerte que no deja nada — 12/10, "si es misil, explotar")
       const misil = tipo === 'misil';
-      obstacles.push({ type: 'airboom', pix: true, x: X, y: Y, z: Z, boomT: 0, scale: misil ? 0.95 : 0.5, done: true, vz: spd0 * 0.5, vy2: Y > 3 ? -2 : 0, ph: Math.random() * 6 });
+      // (13/12, el autor con un video de choques en el aire: "quiero que las explosiones de mi avion y de otro sean asi —
+      // los pedazos que salen volando, algunos grandes van prendidos fuego con estelas de humo, como mini asteroides"):
+      // la bola pixel pasa a ser el RACIMO que se enfria y se queda, con la nube de esquirlas y los meteoros encendidos
+      // (core/fx.js `estallidoAvion`). El racimo deja huecos entre bocanadas: no tapa los pedazos, que era lo que cuidaba la pix
+      estallidoAvion(X, Y, Z, { vz: spd0 * 0.5, esc: misil ? 1.2 : 1, meteoros: misil ? 4 : 3 });
       if (misil) { boom(0.3, true); run.shake = 14; }
       else explosionChoque(spd0, X, Y, Z);
       // PEDAZOS GRANDES en el MUNDO ('chunk'): el motor, media ala, la deriva... Vuelan hacia

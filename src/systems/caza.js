@@ -65,7 +65,7 @@ import { hablar } from '../core/voz.js';
 import { bullets, missiles } from '../core/world.js';
 // EL SIDEWINDER: la cuenta de su vuelo es pura y vive aparte (la usa tambien el caza de frente).
 import { lanzarCola } from '../core/aim9.js';
-import { popup, proj, chispazo, explodeAt } from '../core/fx.js';
+import { popup, proj, chispazo, explodeAt, estallidoAvion, despiece, actaDe } from '../core/fx.js';
 import { T } from '../core/i18n.js';
 import { P } from '../data/palette.js';
 import { W, PZ } from '../render/ctx.js';
@@ -509,9 +509,16 @@ function derribar() {
   popup(s.x, s.y - 10, '+' + CAZA_PTS.derribo, P.warn, true);
   hablar('PUMA', T('caza_kill'));
   stats.air++; stats.harriers++;
+  // (13/12, el autor: "quiero que las explosiones de mi avion y de otro sean asi"): el reventon con racimo, nube de
+  // esquirlas y pedazos grandes encendidos con su estela (core/fx.js `estallidoAvion`). La inercia es LA SUYA, que vuela
+  // para tu lado a tu velocidad: el reventon queda colgado adelante y se te viene de a poco a medida que el aire lo frena
+  const vzA = run.spd;
   if (C.final === 'bola') {
     // REVIENTA EN EL AIRE, ahi mismo. No queda nada que seguir: se termina en este cuadro.
-    explodeAt(C.x, C.y, C.z, true);
+    explodeAt(C.x, C.y, C.z, true, true);
+    estallidoAvion(C.x, C.y, C.z, { vz: vzA });
+    const oH = { type: 'plane', x: C.x, y: C.y, z: C.z };
+    despiece(oH, actaDe(oH, { vz: vzA }, 'canon'));
     sfxEn('exHeavy', C.z);
     C.muerto = true;
     return;
@@ -522,6 +529,9 @@ function derribar() {
   // instante por inercia antes de que la gravedad gane, que es lo que lo hace ver PESADO.
   const roto = C.final === 'pedazos';
   explodeAt(C.x, C.y, C.z, roto, true);
+  // `pedazos` se abre: racimo chico, mucha chatarra y dos encendidos; `caida` solo larga un punado de esquirlas
+  if (roto) estallidoAvion(C.x, C.y, C.z, { vz: vzA, esc: 0.7, esquirlas: 1.4, meteoros: 2 });
+  else estallidoAvion(C.x, C.y, C.z, { vz: vzA, racimo: false, esquirlas: 0.35, meteoros: 0 });
   sfxEn(roto ? 'exHeavy' : 'exSmall', C.z);
   C.humo = 1;
   C.vyC = roto ? -5 : 3;
@@ -577,6 +587,7 @@ function stepCaida(dt) {
   if (C.by <= 0.4) {
     // TOCO. Revienta DONDE TOCO y no en el aire — es la mitad del valor de haberlo dejado caer.
     explodeAt(C.bx, 0.6, C.z, true);
+    estallidoAvion(C.bx, 0.8, C.z, { esc: 1.1, meteoros: 2 });
     sfxEn('exHeavy', C.z);
     run.shake = Math.min(9, run.shake + 4);
     C.muerto = true;

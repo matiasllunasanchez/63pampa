@@ -14,7 +14,7 @@ import { POLVO_ABRE, POLVO_BAJA, POLVO_BARRIDO, ESTALLIDO, DERRIBO, ARRASTRE, PI
 import { recetaDe, CHUNKS_MAX, CHUNK_LIFE, SEC_N, SEC_T,
   ONDA_T, ONDA_R, ONDA_PUSH, CERCA, FLASH_T,
   CHAIN_R, CHAIN_DEPTH, CHAIN_DELAY, DESPIECE, PARTS_MAX,
-  dadoDe, elegirVariante, MORIBUNDO_MAX, EYECT_P, EYEC_ASIENTO_T, VIDA_LARGA, piezaHorneada } from '../data/despiece.js';
+  dadoDe, elegirVariante, MORIBUNDO_MAX, EYECT_P, EYEC_ASIENTO_T, VIDA_LARGA, piezaHorneada, ESTALLIDO_AVION } from '../data/despiece.js';
 
 import { W, HOR, F, PZ } from '../render/ctx.js';
 import { bendW } from './zigzag.js';
@@ -271,7 +271,7 @@ export function piqueMunicion(x, z, tipo = 'bala') {
 // unico nuevo es que la receta (cuantos, de que tamaño y color) sale de data/despiece.js.
 
 /** Cuantos pedazos vivos hay ahora mismo. */
-const chunksVivos = () => { let n = 0; for (const o of obstacles) if (o.type === 'chunk') n++; return n; };
+const chunksVivos = () => { let n = 0; for (const o of obstacles) if (o.type === 'chunk' && !o.liviano) n++; return n; };
 
 /** Hace lugar para `n` pedazos nuevos: envejece los MAS VIEJOS hasta el borde de su vida, que es
  *  como se disuelven sin desaparecer de golpe. El cap manda sobre el espectaculo (§4.4) — pero al
@@ -279,7 +279,7 @@ const chunksVivos = () => { let n = 0; for (const o of obstacles) if (o.type ===
 function hacerLugar(n) {
   let sobran = chunksVivos() + n - CHUNKS_MAX;
   if (sobran <= 0) return;
-  const vivos = obstacles.filter(o => o.type === 'chunk');
+  const vivos = obstacles.filter(o => o.type === 'chunk' && !o.liviano);
   vivos.sort((a, b) => b.chunkT - a.chunkT);                 // los mas viejos primero
   // EL CAP ES DURO, y se cobra ACA y no en el prune del cuadro: envejecer al viejo y esperar a que
   // lo barra el filtro no alcanza — entre dos muertes casi simultaneas no siempre hay un cuadro en
@@ -614,6 +614,95 @@ export function onda(x, y, z) {
   }
 }
 
+// ---------------- EL AVION QUE REVIENTA (13/12) ----------------
+// Ver ESTALLIDO_AVION (data/despiece.js). Todo es `chunk` para que lo muevan, lo poden y lo dibujen los dos mundos (el que
+// vuela y el que quedo detenido tras tu derribo) sin un tipo nuevo: `liviano` lo separa del escombro con pieza.
+const EA = ESTALLIDO_AVION;
+const entre = ([a, b]) => a + Math.random() * (b - a);
+const livianosVivos = () => { let n = 0; for (const o of obstacles) if (o.liviano) n++; return n; };
+/** Hace lugar para `n` livianos: se van los mas viejos (las bocanadas casi apagadas, las esquirlas por caer). */
+function lugarLiviano(n) {
+  let sobran = livianosVivos() + n - EA.LIVIANOS_MAX;
+  if (sobran <= 0) return;
+  const vivos = obstacles.filter(o => o.liviano).sort((a, b) => (b.chunkT / b.vida) - (a.chunkT / a.vida));
+  for (let i = 0; i < vivos.length && sobran > 0; i++, sobran--) {
+    const k = obstacles.indexOf(vivos[i]);
+    if (k >= 0) obstacles.splice(k, 1);
+  }
+}
+/** Una BOCANADA de humo en el MUNDO: se queda donde nacio (el mundo la lleva), crece y se apaga. */
+function bocanada(x, y, z, r0, r1, vida, fuego) {
+  obstacles.push({ type: 'chunk', done: true, liviano: 'humo', chunkT: 0, vida, x, y, z,
+    vx: (Math.random() - 0.5) * 0.8, vy: 0.6 + Math.random() * 0.6, vz: 0, r0, r1, fuego, ph: Math.random() * 6.28 });
+}
+
+/** EL AVION REVIENTA: racimo, esquirlas y meteoros (13/12). `vz` es la inercia que traia (relativa al mundo, como la de
+ *  los pedazos); `esc` escala todo (1 = un caza); `meteoros` cuantos pedazos grandes salen encendidos (null = al azar). */
+export function estallidoAvion(x, y, z, { vz = 0, esc = 1, meteoros = null, racimo = true, esquirlas = 1 } = {}) {
+  const R = EA.RACIMO, Q = EA.ESQUIRLAS, M = EA.METEOROS;
+  const nQ = Math.round(Q.N * esquirlas * esc);
+  lugarLiviano((racimo ? 1 : 0) + nQ);
+  if (racimo) {
+    // las bocanadas: posiciones y radios desparejos (un racimo, no una esfera), cada una con su demora
+    const b = [];
+    for (let i = 0; i < R.N; i++) {
+      const a = Math.random() * 6.283, d = i === 0 ? 0 : R.R * esc * (0.35 + Math.random() * 0.65);
+      b.push({ dx: Math.cos(a) * d, dy: Math.sin(a) * d * 0.8, r: R.R * esc * (0.45 + Math.random() * 0.4) * (i === 0 ? 1.25 : 1),
+        t0: i === 0 ? 0 : Math.random() * 0.16, ph: Math.random() * 6.28 });
+    }
+    obstacles.push({ type: 'chunk', done: true, liviano: 'racimo', chunkT: 0, vida: R.DUR, x, y, z,
+      vx: 0, vy: 0.4, vz, b });
+  }
+  for (let i = 0; i < nQ; i++) {
+    // ESQUIRLAS: en todas direcciones (algo mas para arriba: el reventon empuja), con la inercia del avion encima
+    const a = Math.random() * 6.283, e = Math.random() * 2 - 1, v = entre(Q.V) * Math.sqrt(esc), h = Math.sqrt(1 - e * e);
+    obstacles.push({ type: 'chunk', done: true, liviano: 'esquirla', chunkT: 0, vida: entre(Q.VIDA), x, y, z,
+      vx: Math.cos(a) * h * v, vy: e * v + 3, vz: Math.sin(a) * h * v + vz * (0.75 + Math.random() * 0.25),
+      spin: Math.random() * 6.28, vspin: (Math.random() - 0.5) * 22, size: entre(Q.SIZE),
+      c: Math.random() < 0.55 ? '#23262a' : Math.random() < 0.5 ? '#4a5056' : '#7d858c' });
+  }
+  // LOS METEOROS: pedazos grandes con pieza horneada (ala, motor, cola…), encendidos, que salen en abanico y caen en arco
+  const nM = meteoros != null ? meteoros : Math.round(entre(M.N));
+  if (nM > 0) hacerLugar(nM);
+  const partes = recetaDe('plane').partes || [];
+  const giro = Math.random() * 6.283;
+  for (let i = 0; i < nM; i++) {
+    const a = giro + (i / nM) * 6.283 + (Math.random() - 0.5) * 0.9, v = entre(M.V) * Math.sqrt(esc);
+    obstacles.push({ type: 'chunk', done: true, chunkT: 0, meteoro: true, vida: M.VIDA, x, y, z,
+      vx: Math.cos(a) * v, vy: entre(M.SUBE), vz: Math.sin(a) * v * 0.6 + vz * 0.9,
+      spin: Math.random() * 6.28, vspin: (Math.random() - 0.5) * 9, size: entre(M.SIZE) * esc, hot: true,
+      c: '#3c4146', c2: '#6a7178', grav: M.G / 30, parte: partes.length ? partes[(Math.random() * partes.length) | 0] : null,
+      humoT: 0, ph: Math.random() * 6.28 });
+  }
+}
+/** La estela del meteoro: una bocanada cada HUMO_CADA s donde esta (que el mundo se lleva), mas chica y caliente al nacer. */
+function humearMeteoro(o, dt) {
+  const M = EA.METEOROS, B = M.BOCANADA;
+  o.vx *= Math.max(0, 1 - dt * M.DRAG); o.vz *= Math.max(0, 1 - dt * M.DRAG);
+  if (o.y <= 0.2) { o.meteoro = false; o.hot = false; return; }    // toco: se apaga
+  o.humoT += dt;
+  while (o.humoT >= M.HUMO_CADA) {
+    o.humoT -= M.HUMO_CADA;
+    lugarLiviano(1);
+    bocanada(o.x, o.y, o.z, B.R0 * o.size, B.R1 * o.size, B.VIDA * (0.8 + Math.random() * 0.4), true);
+  }
+}
+/** Un cuadro de un liviano. El racimo y la bocanada flotan (suben apenas y frenan); la esquirla frena con el aire y cae. */
+function stepLiviano(o, dt) {
+  o.chunkT += dt;
+  if (o.liviano === 'esquirla') {
+    const Q = EA.ESQUIRLAS, f = Math.max(0, 1 - dt * Q.DRAG);
+    o.vx *= f; o.vz *= f; o.vy = o.vy * f - Q.G * dt;
+    o.spin += o.vspin * dt;
+    if (o.y <= 0) { o.y = 0; o.vx = o.vy = o.vz = o.vspin = 0; }
+  } else {
+    // el racimo frena despacio (es la masa del avion que sigue de largo); la bocanada nace quieta en el aire
+    const f = Math.max(0, 1 - dt * (o.liviano === 'racimo' ? 0.25 : 2.2));
+    o.vx *= f; o.vz *= f;
+  }
+  o.x += o.vx * dt; o.y += o.vy * dt; o.z += o.vz * dt;
+}
+
 // ---------------- EL AVION QUE SE PIERDE (16/10) ----------------
 // El autor: "a veces puede explotar, otras se puede prender fuego, luego se eyecta el piloto y cae en la
 // tierra, y despues de la eyeccion el avion puede explotar o caer prendido fuego, todo al azar. De cada
@@ -643,7 +732,8 @@ export function derribar(av, tipo, look) {
     spin: 0, vspin: 0, size: 1, grav: 0, ph: 0, parte: null,
   };
   // EL GOLPE: o la bola de fuego (sigue cayendo, roto y en llamas) o el fuego que prende
-  if (explota) explodeAt(o.x, o.y, o.z, true, false, true);
+  // (13/12) el golpe que lo rompe larga su racimo, chatarra y un pedazo encendido; el avion sigue cayendo en llamas
+  if (explota) { explodeAt(o.x, o.y, o.z, true, true, true); estallidoAvion(o.x, o.y, o.z, { vz: D.VZ, esc: 0.8, esquirlas: 0.8, meteoros: 1 }); }
   else if (!seco) { boom(0.18, true); chispazoFuego(o); }
   obstacles.push(o);
   return o;
@@ -670,9 +760,12 @@ function stepDerribado(o, dt) {
   if (!o.seco) for (let i = 0; i < 3; i++) parts.push({ x: s.x + (Math.random() - 0.5) * s.k * 1.2, y: s.y + (Math.random() - 0.5) * s.k * 0.6,
     vx: (Math.random() - 0.5) * 14, vy: -8 - Math.random() * 18, life: 0.18 + Math.random() * 0.2,
     c: ['#fff1b0', '#ffc24a', '#ff7a2a'][i], r: Math.max(1, s.k * (0.35 - i * 0.07)) });
-  if (!o.seco) for (let i = 0; i < 2; i++) parts.push({ x: s.x + (Math.random() - 0.5) * s.k, y: s.y,
-    vx: (Math.random() - 0.5) * 10, vy: -14 - Math.random() * 12, life: 0.9 + Math.random() * 0.5,
-    c: Math.random() < 0.6 ? '#2b2b28' : '#4a4a42', r: Math.max(1.4, s.k * 0.5) });
+  // (13/12) LA COLUMNA NEGRA queda en el MUNDO: bocanadas que no se mueven con la camara, asi la estela dibuja por donde cayo
+  if (!o.seco) {
+    o.humoT = (o.humoT || 0) + dt;
+    const B = EA.METEOROS.BOCANADA;
+    while (o.humoT >= EA.METEOROS.HUMO_CADA) { o.humoT -= EA.METEOROS.HUMO_CADA; lugarLiviano(1); bocanada(o.x, o.y, o.z, B.R0 * 1.6, B.R1 * 1.8, B.VIDA * 1.2, true); }
+  }
   const wz = run.dist + o.z;
   const tierra = esTierraEn(o.x, wz);
   const suelo = tierra ? alturaSuelo(o.x, wz) + 0.5 : 1;
@@ -693,7 +786,8 @@ function stepDerribado(o, dt) {
   const toca = o.y <= suelo || o.t > D.MAX_T;
   if (estalla || toca) {
     if (toca) o.y = Math.max(o.y, suelo);
-    explodeAt(o.x, o.y, o.z, true, false, true);
+    explodeAt(o.x, o.y, o.z, true, true, true);
+    estallidoAvion(o.x, o.y, o.z, { vz: o.vz });
     boom(0.25, true);
     despiece({ type: 'plane', x: o.x, y: o.y, z: o.z }, { imp: { vz: o.vz, vy: estalla ? 4 : 8 } });
     if (toca) columnaBomba(o.x, o.y, o.z, !tierra);
@@ -855,7 +949,9 @@ function soltarPedazo(o, n) {
 export function stepChunk(o, dt) {
   if (o.arrastre) { stepArrastre(o, dt); return; }    // el avion que choco y se arrastra (4/12)
   if (o.derribado) { stepDerribado(o, dt); return; }   // el avion propio que se pierde (16/10)
+  if (o.liviano) { stepLiviano(o, dt); return; }        // racimo, esquirla o bocanada del avion que revienta (13/12)
   o.chunkT += dt;
+  if (o.meteoro) humearMeteoro(o, dt);
   // EL PEDAZO ANCLADO AL MUNDO (4/12, el arrastre): `vz` es su velocidad contra el suelo, no contra la camara —
   // frena, queda tirado y la camara lo deja atras. Lo que el mundo le haya corrido a `z` se pisa con `wz`.
   if (o.mundo) o.z = o.wz - run.dist;
