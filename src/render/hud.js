@@ -3496,7 +3496,9 @@ function drawPiloto(charlaVoz, delAvion, avionNombre) {
     ctx.textAlign = 'center'; ctx.fillStyle = P.dim; ctx.fillText(avion, x + PILOTO.lado / 2, y - 3, PILOTO.lado - 3);
     ctx.textAlign = 'left';
   }
-  ctx.font = F_ROT; ctx.textAlign = 'center'; ctx.fillStyle = P.foam;
+  // (13/12, el autor via DEMO: "el nombre abajo de la cara en amarillo"): en el ambar del que vuela — era el rotulo de la
+  // escuadrilla, que ya no lo lleva
+  ctx.font = F_ROT; ctx.textAlign = 'center'; ctx.fillStyle = P.accent;
   ctx.fillText(ape, x + PILOTO.lado / 2, y + PILOTO.alto - 2, PILOTO.lado - 2);
   ctx.textAlign = 'left';
   if (habla) { ctx.strokeStyle = P.accent; ctx.strokeRect(x + 0.5, y + 0.5, PILOTO.lado - 1, PILOTO.alto - 1); }
@@ -3521,7 +3523,7 @@ export function tarjetaPiloto(nombre, x, y, delAvion) {
   const im = retrato(caras.neutro);
   if (im) ctx.drawImage(im, x + 2, y + 2, PILOTO.cara, PILOTO.cara);
   else silueta(x + 2, y + 2, PILOTO.cara);
-  ctx.font = F_ROT; ctx.textAlign = 'center'; ctx.fillStyle = P.foam;
+  ctx.font = F_ROT; ctx.textAlign = 'center'; ctx.fillStyle = P.accent;   // (13/12: en ambar, como la de drawPiloto)
   ctx.fillText(nombre, x + PILOTO.lado / 2, y + PILOTO.alto - 2, PILOTO.lado - 2);
   ctx.textAlign = 'left';
   return true;
@@ -3744,22 +3746,23 @@ function boomPip(n, cx, cy) {
 }
 
 /** LA COLUMNA DEL ESCUADRON (13/12, el autor via DEMO: "la lista de aviones VERTICAL a la izquierda, apilada arriba de la cara
- *  del piloto; que no la tape ningun cartel que suba de abajo; el avion actual con una flechita desde afuera"). Del ancho de
- *  la cara, arriba de todo el nombre pintado del que vuela, y debajo un avion por renglon. Su pie queda arriba de la placa del
- *  modelo y de lo que sube de atras de ella (drawPirueta, hasta 16 de alto), asi que nada de abajo la pisa. En cabina la cara
- *  va a la derecha y la columna con ella. */
-const SQ_VPASO = 8, SQ_NOM_H = 8;   // (8: el reloj del taller de uno no pisa al de al lado)
+ *  del piloto; que no la tape ningun cartel que suba de abajo; el avion actual con una flechita desde afuera"). Despues, el
+ *  mismo dia ("no hace falta tan ancha; sacale el nombre de arriba, ya esta abajo de la cara; el que vuela siempre ABAJO,
+ *  pegado a la cara, y los demas para arriba; los perdidos al final"): del ancho del avioncito, sin rotulo, de abajo para
+ *  arriba — el que vuela, los que esperan en el orden de la fila, los del taller y arriba de todo los caidos. Su pie queda
+ *  arriba de la placa del modelo y de lo que sube de atras de ella (drawPirueta, hasta 16 de alto), asi que nada de abajo la
+ *  pisa. En cabina la cara va a la derecha y la columna con ella, contra su borde derecho. */
+const SQ_VPASO = 8, SQ_W = 11;   // (8: el reloj del taller de uno no pisa al de al lado)
 function cajaSquad() {
-  const w = PILOTO.lado, h = SQ_NOM_H + avionesEnPlaca() * SQ_VPASO + 2;
+  const h = avionesEnPlaca() * SQ_VPASO + 2;
   const pie = PIL_Y() - 8 - 17 - 1;
-  return { x: PIL_X(), y: Math.round(pie - h), w, h };
+  return { x: enCabina() ? PIL_X() + PILOTO.lado - SQ_W : PIL_X(), y: Math.round(pie - h), w: SQ_W, h };
 }
 export function drawSquadPips() {
   // QUIEN VUELA Y QUIEN CAYO SALEN DE LA FILA (core/squad.js), no de la cuenta de vidas: con el
   // CAMBIO DE PILOTO puede volar PATRIA 3 con PATRIA 2 vivo esperando atras. Caido es el que ya no
   // esta en la fila. Con la mecanica apagada da lo mismo que antes — los caidos son los de abajo.
   const manda = alMando(run);
-  const nombre = nombrePlaca(manda);
   const vivos = filaOk(run) ? run.orden : filaDeVidas(run.squad, run.lives);
   const { x, y, w, h } = cajaSquad(), der = enCabina();
   plate(x, y, w, h);
@@ -3772,14 +3775,15 @@ export function drawSquadPips() {
     ctx.restore();
     if (late > 0.35) bordePlaca(x - 1, y - 1, w + 2, h + 2, P.warn);
   }
-  // EL NOMBRE DEL QUE VUELA, EN ACENTO, arriba (apretado al ancho de la cara si no entra), con una raya debajo
-  ctx.fillStyle = P.accent; ctx.font = F_VAL; ctx.textAlign = 'center';
-  ctx.fillText(nombre, x + w / 2, y + 6, w - 4);
-  ctx.textAlign = 'left';
-  ctx.globalAlpha = 0.5; px(x + 2, y + SQ_NOM_H, w - 4, 1, '#3a4750'); ctx.globalAlpha = 1;
+  // EL ORDEN, DE ABAJO PARA ARRIBA: el que vuela; los que esperan, en el orden de la fila; los del taller; los caidos
+  const n = avionesEnPlaca(), todos = [...Array(n).keys()];
+  const enBase = i => (run.enBase || []).some(b => b.n === i);
+  const espera = vivos.filter(i => i !== manda && i < n && !enBase(i));
+  const orden = [manda, ...espera, ...todos.filter(i => i !== manda && !espera.includes(i) && (vivos.includes(i) || enBase(i))),
+    ...todos.filter(i => i !== manda && !vivos.includes(i) && !enBase(i))].filter((i, k, a) => i < n && a.indexOf(i) === k);
   const cx = x + w / 2;
-  for (let i = 0; i < avionesEnPlaca(); i++) {
-    const cy = y + SQ_NOM_H + 4 + i * SQ_VPASO, down = !vivos.includes(i);
+  orden.forEach((i, k) => {
+    const cy = y + h - 1 - SQ_VPASO / 2 - k * SQ_VPASO, down = !vivos.includes(i);
     // el que vuela, en acento; los que esperan, claros; los caidos, SOLO en gris oscuro (12/9: la silueta apagada ya dice
     // que ese no vuelve). LAS FALLAS (PLAN_FALLAS §3): el que espera, en su color — ambar con fallas, rojo con una TOTAL o
     // con dos (y titila); el que esta en la BASE, gris azulado con su reloj del taller encima
@@ -3796,7 +3800,7 @@ export function drawSquadPips() {
     if (base) relojTaller(cx, cy, Math.max(0, Math.min(1, 1 - base.t / BASE_T)));
     golpeFalla(i, cx, cy);
     boomPip(i, cx, cy);
-  }
+  });
 }
 
 /** NIVEL DE ALERTA — cuantos te estan buscando (PLAN_ESTRELLAS_BUSQUEDA §7).
