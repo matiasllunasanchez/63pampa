@@ -62,7 +62,7 @@ const MUSIC_POOL = [
   ['misty', '../assets/music/original/vocales/misty_malvinas.m4a'],
   ['alambre', '../assets/music/original/vocales/alambre.mp3'],
   // (8/12, el autor: "agrega como vocal adicional donde aparecen los vocales tambien, el nuevo tema pegado_al_mar")
-  ['pegado', '../assets/music/original/vocales/pegado_al_mar.m4a'],
+  ['pegado', '../assets/music/original/vocales/Pegado%20al%20mar%20inicio.m4a'],
 ];
 const musPool = MUSIC_POOL.map(([, src]) => { const a = new Audio(src); a.volume = 0.22; return a; });
 // ZONA RASANTE es la pista PRINCIPAL de las partidas de PRUEBAS (el autor, 4/10: "pone zona
@@ -96,7 +96,7 @@ const MUSIC_MISION_TODAS = ORIGINAL_DISCO.length ? ORIGINAL_DISCO.map(f => ORIGI
   '../assets/music/original/instrumental/fiel_de_plata.m4a',
   '../assets/music/original/instrumental/malambomb.m4a',
   '../assets/music/original/vocales/dicen_de_mi.m4a',
-  '../assets/music/original/vocales/pegado_al_mar.m4a',
+  '../assets/music/original/vocales/Pegado%20al%20mar%20inicio.m4a',
   '../assets/music/original/instrumental/tangalfa.m4a',
   '../assets/music/original/instrumental/bandoneon.m4a',
   '../assets/music/original/instrumental/virus_rasante.m4a',
@@ -114,7 +114,10 @@ const SOUNDTRACK_DIR = ['..', 'assets', 'music', 'soundtrack', ''].join('/');
 // OPCIONES. Se compara el nombre del archivo sin extension.
 // (4/12, el autor: "separame los temas de campaña en otra carpeta"): viven en original/campana/, que no se lee; esto queda de resguardo
 const SOLO_CAMPANA = ['el_mate', 'gambeta', 'gambeta2'];
-const deVuelo = src => !SOLO_CAMPANA.includes(decodeURIComponent(String(src).split('/').pop()).replace(/\.[^.]+$/, '').toLowerCase());
+// LOS OCULTOS (12/12, el autor: "ocultar DICEN DE MI 2"): no suenan ni se muestran en ningun lado — ni el azar del vuelo,
+// ni la placa, ni OPCIONES. El archivo queda en la carpeta (Electron la lee entera): se los saca por nombre, sin extension
+const OCULTAS = ['dicen_de_mi_2'];
+const deVuelo = src => { const f = decodeURIComponent(String(src).split('/').pop()).replace(/\.[^.]+$/, '').toLowerCase(); return !SOLO_CAMPANA.includes(f) && !OCULTAS.includes(f); };
 // (4/12: el soundtrack se mudo a original/vocales, asi que el filtro de la campaña vale tambien para original)
 const MUSIC_MISION = MUSIC_MISION_TODAS.filter(deVuelo);
 const MUSIC_SOUNDTRACK = (SOUNDTRACK_DISCO.length ? SOUNDTRACK_DISCO.map(f => SOUNDTRACK_DIR + f.split('/').map(encodeURIComponent).join('/')) : MUSIC_POOL.map(([, src]) => src)).filter(deVuelo);
@@ -124,7 +127,16 @@ const sinRepetir = l => l.filter((x, i) => l.findIndex(y => decodeURIComponent(y
 const MUSIC_VUELO = sinRepetir([...MUSIC_MISION, ...MUSIC_SOUNDTRACK]);
 const SOLO_ORIGINAL = true;   // ver setRunMusic (21/11)
 /** EL NOMBRE DE UN TEMA, del archivo: «nadie_vuela_solo_short.m4a» → NADIE VUELA SOLO (el «short» es del archivo) */
-const nombreTema = src => decodeURIComponent(String(src).split('/').pop()).replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').replace(/\s+short$/i, '').trim().toUpperCase();
+// (12/12, la placa de musica decia «PEGADO AL MAR INICIO»): se limpian las colas de archivo que no son del titulo —
+// «short», «inicio» y el «(1)» de las copias—. El archivo de Pegado al mar se llama asi desde 3b010c68 (antes
+// pegado_al_mar.m4a, mismos bytes): es el tema entero, no un corte aparte
+const COLA_ARCHIVO = /\s+(short|inicio)$|\s*\(\d+\)$/i;
+// LOS TITULOS A MANO: nombre del archivo sin extension, en minuscula → como se muestra. Lo que no este aca sale del archivo
+const TITULOS = {
+  misty_malvinas: 'MANTO DE NEBLINAS',   // (12/12, el autor)
+  zona_rasante: 'ZONA RADAR',            // (12/12, el autor)
+};
+const nombreTema = src => TITULOS[decodeURIComponent(String(src).split('/').pop()).replace(/\.[^.]+$/, '').toLowerCase()] || decodeURIComponent(String(src).split('/').pop()).replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim().replace(COLA_ARCHIVO, '').trim().toUpperCase();
 /** LA MUSICA EN VUELO DEL JUGADOR (OPCIONES, 26/11, el autor: "permitir cambiar musica desde opciones, DENTRO de
  *  opciones"): null = al azar; un nombre de tema = ese, y al terminar vuelve a empezar. Lo que la mision fija
  *  (las etapas del tutorial, 21/11: "siempre, sin posibilidad de cambio") manda igual. */
