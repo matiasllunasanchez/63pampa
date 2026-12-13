@@ -1682,9 +1682,17 @@ export function txtGlifos(s, x, y) {
  *  @param o.barra      0..1, la barrita de tiempo restante (null = no va)
  *  @param o.parpadeo   reloj para los parpadeos (segundos)
  */
+/** LA VOZ DEL TUTORIAL, FIJA (13/12): la caja de la pausa y la radio en vuelo en el MISMO lugar, arriba a la derecha,
+ *  debajo de la cinta del objetivo (hud.js: MARGEN 4 + 11 de alto). En diseño (320 × 180). */
+export const VOZ_DER = { ANCHO: 172, MARGEN: 4, Y: 21 };   // (Y: debajo de la cinta y del cartel que baja de ella)
 export function cajaVN(o) {
   const ease = o.ease === undefined ? 1 : o.ease;
-  const rows = Math.max(2, o.wrap.length);
+  // FIJA ARRIBA A LA DERECHA (13/12, el autor: la caja del tutorial "se mueve a distintos lugares"; tiene que quedar
+  // fija arriba a la derecha, debajo de la cinta del objetivo): `der` — mas angosta, re-partida a su ancho
+  const der = !!o.der;
+  ctx.font = '6px monospace';
+  const wrap = der ? wrapChars(o.wrap.join(' '), Math.floor((VOZ_DER.ANCHO - 56) / ctx.measureText('0').width)) : o.wrap;
+  const rows = Math.max(2, wrap.length);
   // EL BUSTO VA ADENTRO DE LA CAJA (pedido de Matias, 8/2026). Antes asomaba 12 px por encima del
   // borde superior, apoyado en el aire. Al meterlo adentro, su alto —mas el del nombre, que ahora
   // va PEGADO ABAJO— pasa a ser un PISO del alto del panel: si la caja fuera mas baja que el
@@ -1705,7 +1713,7 @@ export function cajaVN(o) {
   const PS = 36, PAD_R = 4;                      // lado del busto y su margen contra el borde
   const ALTO_NOMBRE = 9;                         // el renglon del nombre + su subrayado
   const FILA = 8;                                // alto de renglon del cuerpo
-  const bx = 6, bw = W - 12;
+  const bw = der ? VOZ_DER.ANCHO : W - 12, bx = der ? W - VOZ_DER.ANCHO - VOZ_DER.MARGEN : 6;
   const accN = o.accion ? wrapChars(o.accion, 70).length : 0;
   // EL PIE (29/11, el autor: ANTERIOR se pisaba con el nombre bajo el busto y con el tercer renglon): en el modo
   // historia la caja suma una fila propia abajo para ANTERIOR / SIGUIENTE (promptAvanzar), asi no comparten lugar con
@@ -1714,7 +1722,8 @@ export function cajaVN(o) {
   const bh = Math.max(conCara ? PAD_R * 2 + PS + ALTO_NOMBRE : 30, 12 + rows * FILA + accN * 7) + PIE;
   // `arriba`: la caja cuelga del techo en vez de apoyarse en el piso. La pide la pausa de una LECCION
   // cuando lo que se esta enfocando es la fila de relojes de abajo — la caja la taparia entera.
-  const by = o.arriba ? 6 - (1 - ease) * (bh + 16) : (H - bh - 6) + (1 - ease) * (bh + 16);
+  const by = der ? VOZ_DER.Y   // (sin deslizarse: queda clavada en su lugar)
+    : o.arriba ? 6 - (1 - ease) * (bh + 16) : (H - bh - 6) + (1 - ease) * (bh + 16);
   // panel oscuro con doble borde, el estilo de expediente del juego
   ctx.globalAlpha = 0.94; ctx.fillStyle = '#070b0f'; ctx.fillRect(bx, by, bw, bh);
   ctx.globalAlpha = 1;
@@ -1813,11 +1822,11 @@ export function cajaVN(o) {
   ctx.textAlign = 'left';
   ctx.font = '6px monospace'; ctx.fillStyle = o.tinta || P.ink;
   let left = o.typed === undefined ? Infinity : o.typed, curX = tx0, curY = ty0;
-  for (let i = 0; i < o.wrap.length; i++) {
+  for (let i = 0; i < wrap.length; i++) {
     const y = ty0 + i * FILA;
     if (left <= 0) { curY = y - FILA; break; }
-    const shown = o.wrap[i].slice(0, left);
-    left -= o.wrap[i].length + 1;
+    const shown = wrap[i].slice(0, left);
+    left -= wrap[i].length + 1;
     curX = txtGlifos(shown, tx0, y) + 2; curY = y;
   }
   const t = o.parpadeo || 0;
@@ -1945,7 +1954,8 @@ function drawVozPropia(yo, o) {
 /** LAS TECLAS DE UNA LECCION (M1_CAMBIOS 8): una fila de plaquitas centradas, «ROTULO  tecla», que
  *  cuelga de la caja de dialogo de la pausa. `items` = [{ rot, tecla }], ya traducidos y en la
  *  version del aparato que se esta usando — esto solo dibuja. `y` es el techo de la fila. */
-export function teclasLeccion(items, y, t = 0) {
+const MARGEN_TECLAS = 4;
+export function teclasLeccion(items, y, t = 0, hasta = null) {
   const ALTO = 11, PAD = 4, GAP = 6, SEP = 4, GH = 8;
   // (21/11, el autor: "no uses la palabra STICK: mostra una perilla, o en teclado dibuja una tecla") — si el item
   // trae `glifos` (render/glifos.js), la tecla va dibujada en vez de escrita
@@ -1957,7 +1967,11 @@ export function teclasLeccion(items, y, t = 0) {
   };
   const ms = items.map(medir);
   const total = ms.reduce((t, m) => t + m.w, 0) + GAP * (items.length - 1);
-  let x = Math.round(W / 2 - total / 2);
+  // `hasta` (13/12): { x, y } — alineadas a la derecha contra esa x, a esa altura: al costado de la caja fija del
+  // tutorial (VOZ_DER), asi no bajan a la franja de las laminas. Si no entran al costado, van debajo como siempre
+  const alCostado = hasta && hasta.x - total >= MARGEN_TECLAS;
+  if (alCostado) y = hasta.y;
+  let x = alCostado ? Math.round(hasta.x - total) : Math.round(W / 2 - total / 2);
   ctx.save();
   ctx.textAlign = 'left';
   items.forEach((it, i) => {
@@ -2021,7 +2035,7 @@ const CHV_CARA = 26;   // el retrato del otro: el mismo cuadrado que mi cara
 // se paraba en el medio de la pantalla.
 const OTRO_PAD = 4, OTRO_FILA = 6, OTRO_ENTRA = 0.34;
 const OTRO_CARA_K = 0.45;   // el primer tramo de la entrada es del retrato; el resto, del texto
-let otroK = 0, otroT = -1, otroUlt = null;
+let otroK = 0, otroT = -1, otroUlt = null, otroArriba = false;
 
 // EN CABINA, COMO UN SUBTITULO (21/11, el autor: "que es esto, horrible. Cambiemos la forma en la que se muestran
 // mensajes, chats, y demas en la cabina"): la caja de la derecha entraba encima de los relojes del tablero y se cortaba
@@ -2083,8 +2097,9 @@ function dibujarOtro(v, k, yo) {
   // (19/11, el autor: "los dialogos arriba de la UI"): la cara bajo a la fila, asi que la caja ya no va a su altura
   // sino ARRIBA del tablero, como la mia
   const base = Math.min(yo ? yo.y : Infinity, HUD_TINTA) - VOZ.aire - alto;
-  const y = propiaRadio && yo ? base - 2 - alto : base;
-  subeTecho(y);
+  // (13/12) en el TUTORIAL, fija arriba a la derecha: el mismo lugar que la caja de la pausa (VOZ_DER)
+  const y = otroArriba ? VOZ_DER.Y : propiaRadio && yo ? base - 2 - alto : base;
+  if (!otroArriba) subeTecho(y);   // (arriba no le quita lugar a los carteles de abajo)
   ctx.save();
   ctx.beginPath(); ctx.rect(0, y - 1, caraX - VOZ.aire, alto + 2); ctx.clip();   // sale DE ATRAS del retrato
   ctx.globalAlpha = 0.94; ctx.fillStyle = '#070b0f'; ctx.fillRect(bx, y, tw, alto);
@@ -2126,6 +2141,7 @@ function dibujarOtro(v, k, yo) {
  *  otro tiene que poder irse sola, y para eso hay que seguir dibujandola un ratito despues. */
 export function drawCharla(w) {
   const d = w && w.dlg;
+  otroArriba = !!(w && w.arriba);
   const sc = d && d.seq ? d.seq[d.si] : null;
   const ln = sc && sc.lineas ? sc.lineas[d.li] : null;
   const yo = pilotoCaja();

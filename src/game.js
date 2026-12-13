@@ -11231,7 +11231,7 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
         // `t`: el reloj de la ENTRADA de la caja. Es `run.t` EXTENDIDO con la congelada (ver chvT):
         // con el mundo parado `run.t` no corre, y una caja que mide su entrada con el se queda en
         // ease 0 — o sea, no se dibuja. El render no pregunta la hora, la recibe (convencion 4).
-        screens.drawCharla({ dlg: charla.hablando() ? dlg : null, t: run.t + chvT });
+        screens.drawCharla({ dlg: charla.hablando() ? dlg : null, t: run.t + chvT, arriba: !!(libro && libro.tut) });   // (13/12: en el tutorial, fija arriba a la derecha)
         ctx.restore();
       }
       if (S.state === 'momentum' && momentum.active()) momRender.drawMomentum({
@@ -11434,7 +11434,9 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
         }
         // LA CAJA NO PUEDE TAPAR LO QUE SE EXPLICA: si alguna zona esta en la mitad de abajo —la fila
         // de relojes—, la caja sube al techo.
-        const arriba = zonas.some(z => z.y > DH / 2);
+        // (13/12, el autor: "se mueve a distintos lugares"): en el TUTORIAL la caja queda FIJA arriba a la derecha (screens.js
+        // VOZ_DER) — y con ella las teclas debajo y las laminas (bomba, rasante) en la franja de abajo, como con la caja arriba
+        const der = !!(libro && libro.tut), arriba = der || zonas.some(z => z.y > DH / 2);
         ctx.save(); ctx.scale(U, U);
         // EL MANDO DIBUJADO (render/mando.js, 21/11): la lamina del joystick o del teclado, sobre el velo
         if (lecFoco && lecFoco.mando) { ctx.fillStyle = '#05080acc'; ctx.fillRect(0, 0, DW, DH); drawMando({ pad: padActivo(), t: performance.now() / 1000, a: Math.min(1, dlgT / 0.3) }); }
@@ -11448,7 +11450,7 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
           toque: glifosDe(padActivo() ? padTexto(T('ctrlRasanteP')) : T('ctrlRasanteK'), padActivo()) }); }   // (2/12: el toque es R1/RB · 5)   // (29/11: ◯ / ← vuelve al paso anterior)
         const caja = screens.cajaVN({
           personaje: radioBox.personaje, cara: radioBox.cara, wrap: radioBox.wrap,
-          ease: radioBox.ease, cursor: dlgT > DLG_GRACIA && dlgTyped === Infinity, parpadeo: dlgT, barra: null, arriba, continuar: true,
+          ease: radioBox.ease, cursor: dlgT > DLG_GRACIA && dlgTyped === Infinity, parpadeo: dlgT, barra: null, arriba, der, continuar: true,
           typed: dlgTyped,
         });
         // LAS TECLAS: las pone el juego, no el personaje. Salen de la tabla de CONTROLES (la misma de
@@ -11458,7 +11460,8 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
           const items = lecFoco.teclas.map(id => { if (id === '+') return { mas: true };   // (1/12: los dos juntos)
             const tecla = pad ? padTexto(T('ctrl' + id + 'P')) : T('ctrl' + id + 'K');
             return { rot: T('ctrl' + id), tecla, glifos: glifosDe(tecla, pad) }; });
-          screens.teclasLeccion(items, arriba ? caja.by + caja.bh + 4 : caja.by - 15, performance.now() / 1000);
+          screens.teclasLeccion(items, arriba ? caja.by + caja.bh + 4 : caja.by - 15, performance.now() / 1000,
+            der ? { x: caja.bx - 4, y: caja.by + caja.bh - 11 } : null);   // (13/12: al costado de la caja fija)
         }
         // EL ROTULO DEL DESPEGUE, ENCIMA DEL VELO (21/11, el autor: "el juego arranca en pausa, te muestra el texto en
         // amarillo sobre el velo, luego el dialogo, y cuando desaparece el dialogo de pausa se va el lugar y la fecha")
