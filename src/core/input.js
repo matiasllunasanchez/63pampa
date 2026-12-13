@@ -416,6 +416,11 @@ export function initInput(cv, a) {
       if (isBack(e.code)) { a.rankBack(); e.preventDefault(); return; }
       return;
     }
+    // AGRADECIMIENTOS (13/12): solo se vuelve (ESC / ENTER)
+    if (S.state === 'gracias') {
+      if (isBack(e.code) || isConfirm(e.code)) { if (!e.repeat) a.graciasBack(); e.preventDefault(); }
+      return;
+    }
     // EL ALBUM (22/11): las flechas recorren la grilla; ESC vuelve al menu de modos
     if (S.state === 'album') {
       if (isUp(e.code)) { a.albumNav(0, -1); e.preventDefault(); return; }
@@ -730,6 +735,7 @@ export function initInput(cv, a) {
     if (S.state === 'modeselect') { a.modeSelect(p.y, p.x); return; }
     if (S.state === 'dead' || S.state === 'reintentar') { a.retryPuntero(p.x, p.y, true); return; }   // (REINTENTAR SI / NO)
     if (S.state === 'album') { a.albumToque(p.x, p.y, true); return; }   // (el ALBUM: la figurita o la pestaña)
+    if (S.state === 'gracias') { a.graciasBack(); return; }              // (AGRADECIMIENTOS: un clic vuelve)
     if (a.optPuntero && a.optPuntero(p.x, p.y, true)) return;            // (8/12) OPCIONES (y las de la pausa)
     if (S.state === 'menu') {
       if (p.x < W * 0.28) a.planeNav(-1);
@@ -1383,6 +1389,8 @@ export function initInput(cv, a) {
         if (nr && !nav.r) a.optChange(1);
         if (confirm) a.optConfirm();                           // puede ABRIR una sub-pantalla
         if (hit(1) && !(a.optBack && a.optBack())) a.escToMenu();   // B = volver (o cerrar CONTROLES)
+      } else if (S.state === 'gracias') {
+        if (hit(1) || confirm) a.graciasBack();                // B (o A) = volver
       } else if (S.state === 'ranking') {
         if (nu && !nav.u) a.rankNav(0, -1);
         if (nd && !nav.d) a.rankNav(0, 1);

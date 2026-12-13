@@ -526,6 +526,7 @@ export function drawModeSelect(w) {
     ...(DEV ? [{ name: T('modeDev'), desc: T('modeDevDesc') }] : []),   // solo en dev (core/dev.js)
     { name: T('modeAlbum'), desc: T('modeAlbumDesc'), badge: w.albumNuevos || 0 },   // EL ALBUM DE MALVINAS (22/11): las NUEVAS, en un circulo rojo
     { name: T('modeRanking'), desc: T('modeRankingDesc') },   // EL RANKING DE STEAM (30/11, systems/ranking.js)
+    { name: T('modeGracias'), desc: T('modeGraciasDesc') },   // AGRADECIMIENTOS (13/12, el autor)
     { name: T('modeOptions'), desc: T('modeOptionsDesc') },
     { name: T('modeQuit'), desc: T('modeQuitDesc'), quit: true },
   ];
@@ -2419,6 +2420,46 @@ const ALB = { x: 14, y: 52, celda: 27, filas: 7, px: 212, py: 40, pw: 256, ph: 2
 // ---------- EL RANKING (30/11, el autor: "un LEADERBOARD: puntos totales, por mision y por avion") ----------
 // Tres pestañas; abajo el top 10 mundial y, si no estas entre ellos, tu fila con los de alrededor. Los nombres son los de
 // Steam. Sin Steam (o sin conexion) lo dice y nada mas.
+// AGRADECIMIENTOS (13/12, el autor via FEEDBACK STEAM): el documental que lo motivo (con el icono de YouTube) y los
+// agradecimientos especiales (con el de Instagram). Los iconos, dibujados aca —sin imagenes—; los links son texto.
+function iconoYoutube(x, y, h) {
+  const w = h * 1.42, r = h * 0.28;
+  ctx.fillStyle = '#e8322a'; ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill();
+  ctx.fillStyle = '#ffffff'; ctx.beginPath();
+  ctx.moveTo(x + w * 0.4, y + h * 0.28); ctx.lineTo(x + w * 0.4, y + h * 0.72); ctx.lineTo(x + w * 0.66, y + h * 0.5); ctx.closePath(); ctx.fill();
+  return w;
+}
+function iconoInstagram(x, y, h, col = '#e8eef0') {
+  ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = Math.max(0.8, h * 0.11);
+  const i = ctx.lineWidth / 2;
+  ctx.beginPath(); ctx.roundRect(x + i, y + i, h - 2 * i, h - 2 * i, h * 0.3); ctx.stroke();
+  ctx.beginPath(); ctx.arc(x + h / 2, y + h / 2, h * 0.22, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(x + h * 0.76, y + h * 0.24, h * 0.065, 0, Math.PI * 2); ctx.fill();
+  return h;
+}
+export function drawGracias(w) {
+  panel();
+  const X = 40;
+  ctx.textAlign = 'left'; ctx.fillStyle = P.accent; ctx.font = titleFont(15);
+  ctx.fillText(T('gr_titulo'), X, 24);
+  let y = 50;
+  const iw = iconoYoutube(X, y - 8, 10);
+  ctx.fillStyle = P.accent; ctx.font = menuFont(9); ctx.fillText(T('gr_url'), X + iw + 5, y);
+  y += 16; ctx.fillStyle = P.foam; ctx.font = menuFont(9); ctx.fillText(T('gr_l1'), X, y);
+  y += 12; ctx.fillStyle = P.body; ctx.font = menuFont(8); ctx.fillText(T('gr_l2'), X, y, NW - 2 * X);
+  y += 11; ctx.fillText(T('gr_l3'), X, y, NW - 2 * X);
+  y += 26; ctx.fillStyle = P.accent; ctx.font = menuFont(10); ctx.fillText(T('gr_esp'), X, y);
+  y += 6;
+  for (const h of ['elprofeborda', 'jmrozas', 'pintando_la_historia']) {
+    y += 15;
+    iconoInstagram(X, y - 9, 10);
+    ctx.fillStyle = P.foam; ctx.font = menuFont(9); ctx.fillText(h, X + 15, y);
+  }
+  ctx.textAlign = 'center'; ctx.fillStyle = P.dim; ctx.font = labelFont(7);
+  ctx.fillText(pie('gr_pie'), NW / 2, NH - 10);
+  ctx.textAlign = 'left';
+}
+
 export function drawRanking(w) {
   panel();
   const X = 40, ANCHO = NW - 2 * X, t = w.t || 0;

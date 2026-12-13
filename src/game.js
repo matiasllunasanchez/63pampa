@@ -1035,7 +1035,7 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
     // (el MODO DEV solo aparece en dev — `yarn start`; con `--prod` no: core/dev.js)
     // TUTORIAL ARRIBA DE TODO (17/11, el autor: "un modo mas arriba de historia que sea solo una mision de
     // tutorial"). docs/sistemas/PLAN_TUTORIAL.md
-    const MODES = ['tutorial', 'campaign', 'quick', 'dev', 'album', 'ranking', 'options', 'quit'].filter(m => m !== 'dev' || DEV);
+    const MODES = ['tutorial', 'campaign', 'quick', 'dev', 'album', 'ranking', 'gracias', 'options', 'quit'].filter(m => m !== 'dev' || DEV);
     /** DONDE ARRANCA EL CURSOR del menu de modos: en TUTORIAL mientras no se haya terminado (en prod), y
      *  despues en HISTORIA. En DEV siempre en HISTORIA: los fixtures navegan desde ahi con flechas. */
     const modeInicial = () => MODES.indexOf(!DEV && !tutorialHecho(TUTORIAL_ETAPAS.length) ? 'tutorial' : 'campaign');
@@ -2384,6 +2384,7 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
         albumSel = k >= 0 ? albumLista().indexOf(ALBUM[k]) : 0; albumMirada(); setState('album'); beep(600, 0.06, 'square', 0.05);
       }
       else if (m === 'ranking') { setState('ranking'); beep(600, 0.06, 'square', 0.05); }
+      else if (m === 'gracias') { setState('gracias'); beep(600, 0.06, 'square', 0.05); }   // AGRADECIMIENTOS (13/12)
       else if (m === 'quit') quitGame();
     }
     // EL RANKING (30/11, systems/ranking.js): tres pestañas —TOTAL, MISION, AVION—. Se navega POR FILAS (30/11, el autor:
@@ -2410,6 +2411,7 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       else { const n = (ms[rank.mi].aviones.length || 0) + 1; rank.av = (rank.av + dx + n) % n; beep(520, 0.05, 'square', 0.04); }   // (+1: TODOS)
     }
     function rankBack() { modeSel = MODES.indexOf('ranking'); setState('modeselect'); beep(400, 0.06, 'square', 0.05); }
+    function graciasBack() { modeSel = MODES.indexOf('gracias'); setState('modeselect'); beep(400, 0.06, 'square', 0.05); }
     /** FIN DE UNA CORRIDA: sube la mision, con su avion, y el total de la cuenta (solo libro de vuelo y modos sueltos). */
     /** EL RECORD LOCAL DE VIENTOS, por tabla (5/12: la pantalla del final lo muestra — NUEVO RECORD o MEJOR n). `vientosBest`
      *  queda con el de ANTES de esta corrida: si se lo supero, la pantalla dice NUEVO RECORD. */
@@ -5882,7 +5884,7 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
     const inLobby = () => S.state === 'title' || S.state === 'modeselect' || S.state === 'menu' || S.state === 'options'
       || S.state === 'mejoras' || S.state === 'campmenu' || S.state === 'quickmenu' || S.state === 'pruebas' || S.state === 'cines'
       || S.state === 'maniobras' || S.state === 'mvvars' || S.state === 'libroavion'
-      || S.state === 'misiones' || S.state === 'saves' || S.state === 'dificultad' || S.state === 'album' || S.state === 'ranking';   // (la dificultad: el mismo fondo que el avion, 16/10)
+      || S.state === 'misiones' || S.state === 'saves' || S.state === 'dificultad' || S.state === 'album' || S.state === 'ranking' || S.state === 'gracias';   // (la dificultad: el mismo fondo que el avion, 16/10)
 
     // ESTRELLAS 1..4 (la 4ª = Malvinas, rango S). Compartido por el recuento de nivel y el
     // derribado de survival: exige el DOBLE del par para las Malvinas, que se sientan merecidas.
@@ -6443,7 +6445,7 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
     const canPickMusic = () => gameMode !== 'campaign' && !(libro && !libro.tut)
       && S.state !== 'title' && S.state !== 'modeselect' && S.state !== 'menu' && S.state !== 'options'
       && S.state !== 'mejoras' && S.state !== 'campmenu' && S.state !== 'quickmenu' && S.state !== 'pruebas' && S.state !== 'cines' && S.state !== 'misiones' && S.state !== 'saves' && S.state !== 'story'
-      && S.state !== 'epilogue' && S.state !== 'dificultad' && S.state !== 'album' && S.state !== 'ranking';
+      && S.state !== 'epilogue' && S.state !== 'dificultad' && S.state !== 'album' && S.state !== 'ranking' && S.state !== 'gracias';
 
     // ---------- input ----------
     // CAMARAS (tecla V, cicla): 4 niveles de zoom anclados al sprite del avion.
@@ -6541,7 +6543,7 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       bloqueado: arranqueActivo,   // el arranque del fichin se queda con el mando (render/arranque.js)
       modeNav: dir => { if (avisoTut) { avisoTut.sel = 1 - avisoTut.sel; beep(520, 0.05, 'square', 0.04); return; } modeSel = (modeSel + dir + MODES.length) % MODES.length; beep(520, 0.05, 'square', 0.04); },
       albumNav, albumBack, albumCat, albumToque,
-      rankNav, rankTab, rankBack,
+      rankNav, rankTab, rankBack, graciasBack,
       confirm: () => (avisoTut ? avisoTutElegir(avisoTut.sel) : confirmMode()),
       modeBack: () => { if (avisoTut) { avisoTut = null; beep(400, 0.06, 'square', 0.05); } },
       // el tap y el menu estan los dos en coordenadas de MUNDO (480x270), asi que no hay
@@ -11435,6 +11437,7 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
         const tabla = rank.tab === 0 ? rankingSys.tablaTotal() : rank.tab === 1 ? rankingSys.tablaPorAvion(pa) : (av ? rankingSys.tablaAvion(mi.id, av) : rankingSys.tablaMision(mi.id));
         menus.drawRanking({ tab: rank.tab, fila: rank.fila, misiones: ms, mi: rank.mi, av: rank.av, aviones: avs, pa: rank.pa, datos: rankingSys.ver(tabla), t: run.t, joy: padActivo() });
       }
+      if (S.state === 'gracias') menus.drawGracias({ t: run.t });
       if (S.state === 'album') menus.drawAlbum({ entradas: albumLista(), cat: albumCatI, cats: ALBUM_CATS, todas: ALBUM, vistos: TODO ? albumTodo : albumVistos, nuevos: albumNuevos, sel: albumSel, t: run.t, lee: leeDe, planes: PLANES, joy: padActivo(), padTxt: padActivo() ? padTexto : null });
       // submenu de HISTORIA y lista de partidas: nativas como el selector de modos (puro texto)
       if (S.state === 'campmenu') menus.drawCampMenu({ sel: campSel, rows: campRows(), t: run.t, vista: campVista, orden: libroOrden, dT: deathT, rT: retryT, diaFecha: campVista === 'dia' ? (diasLibro()[campDia] || {}).fecha : null });
