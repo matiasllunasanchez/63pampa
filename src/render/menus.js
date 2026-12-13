@@ -2758,6 +2758,16 @@ function albumIcono(e, cx, cy, lado) {
     iconoEn(0, 0, e.icono, '#e8eef0'); ctx.restore();
   }
 }
+/** LA ESTAMPITA NO ES LA CARTA (13/12, el autor via MARKETING: "esto ya es la estampita, no la carta"): en el album, lo que
+ *  hace va sin las teclas — "(Z / □)", "(H / círculo)", "(J)"… —; lo que no es tecla adentro del parentesis se queda
+ *  ("(Q+E / L1+R1, cayendo)" → "(cayendo)"). El banco de la corrida las sigue mostrando tal cual */
+const TECLA_RE = /^(?:[A-ZÑ]|[A-Z]\+[A-Z]|[LR][123]|[LR][BT]|[LR][12]\+[LR][12]|ENTER|ESPACIO|SPACE|SHIFT|TAB|ESC|□|○|△|✕|◯|c[ií]rculo|cuadrado|tri[aá]ngulo|equis|circle|square|triangle|cross|[↑↓←→])$/i;
+export function sinTeclas(s) {
+  return String(s || '').replace(/\s*\(([^()]*)\)/g, (m, dentro) => {
+    const partes = dentro.split(',').map(x => x.trim()).filter(x => !x.split(/\s*[\/+]\s*|\s+/).filter(Boolean).every(t => TECLA_RE.test(t)));
+    return partes.length === dentro.split(',').length ? m : partes.length ? ' (' + partes.join(', ') + ')' : '';
+  });
+}
 function drawAlbumDetalle(e, visto, w) {
   if (!e) return;
   e = txCarta(e);
@@ -2806,7 +2816,7 @@ function drawAlbumDetalle(e, visto, w) {
   const tx = x + pad + A + 6, tw = pw - pad * 2 - A - 6;
   ctx.fillStyle = P.ink; ctx.font = cartaFont();
   let yy = ay + 10;
-  for (const l of lineasDe(descPlano(e.desc, txDato), tw)) { ctx.fillText(l, tx, yy); yy += 11; }
+  for (const l of lineasDe(sinTeclas(descPlano(e.desc, txDato)), tw)) { ctx.fillText(l, tx, yy); yy += 11; }
   if (e.quote) {
     const cara = caraDe(e.id); yy += 2;
     if (cara) {
@@ -2828,12 +2838,44 @@ function drawAlbumDetalle(e, visto, w) {
     ctx.globalAlpha = 0.35; ctx.fillRect(x + pad + tw2 + 4, yy - 3, ancho - tw2 - 4, 1); ctx.globalAlpha = 1; yy += 9; };
   titulo(T(ROT ? ROT[0] : 'banco_que'));
   ctx.fillStyle = P.body; ctx.font = cartaFontChica();
-  for (const l of lineasDe(L.que, ancho)) { ctx.fillText(l, x + pad, yy); yy += 9; }
+  for (const l of lineasDe(sinTeclas(L.que), ancho)) { ctx.fillText(l, x + pad, yy); yy += 9; }
   if (L.dato) { yy += 4; ctx.fillStyle = P.accent; ctx.font = menuFont(9); ctx.textAlign = 'center'; ctx.fillText(L.dato, x + pw / 2, yy, ancho); ctx.textAlign = 'left'; yy += 10; }
   titulo(T(ROT ? ROT[1] : e.grupo === 'piruetas' ? 'banco_aire' : 'banco_1982'));
   ctx.fillStyle = '#b9a77e'; ctx.font = cartaFontChica();
-  for (const l of lineasDe(L.historia, ancho)) { if (yy > y + ph - 4) break; ctx.fillText(l, x + pad, yy); yy += 9; }
+  // QUE ENTRE ENTERA (13/12, via MARKETING: en CHAFITAS se cortaba en "Las tiras salían de 7"): si no alcanza el lugar, la
+  // letra baja un punto y los renglones se aprietan hasta entrar (nunca menos de 7,5 px)
+  let hl = lineasDe(L.historia, ancho), paso = 9;
+  // (n renglones entran si (n − 1)·paso ≤ lo que queda hasta el pie: el primero ya va en `yy`)
+  const libre = y + ph - 3 - yy;
+  if ((hl.length - 1) * paso > libre) { ctx.font = uiFont('JosefinSans', 7, ''); hl = lineasDe(L.historia, ancho); paso = Math.max(7.5, Math.min(9, libre / Math.max(1, hl.length - 1))); }
+  // …Y SI NI ASI ENTRA (13/12: las salidas largas del libro — r6 pide 19 renglones), SE DESPLAZA SOLA: arranca quieta,
+  // sube despacio hasta mostrar el ultimo renglon, espera y vuelve arriba. Sin teclas nuevas: el album ya usa todas las
+  // flechas para recorrer la grilla. El reloj arranca cada vez que se marca otra estampita.
+  const tope = y + ph - 3, cabe = Math.floor((tope - yy) / paso + 1e-6) + 1;
+  let off = 0;
+  if (hl.length > cabe) {
+    if (ALBUM_INFO.id !== e.id) ALBUM_DESPL.t0 = w.t;
+    const sobra = (hl.length - cabe) * paso, quieto = 2.5, vel = 6, viaje = sobra / vel, ciclo = quieto * 2 + viaje;
+    const u = ((w.t - ALBUM_DESPL.t0) % ciclo + ciclo) % ciclo;
+    off = u < quieto ? 0 : u < quieto + viaje ? (u - quieto) * vel : sobra;
+    ctx.save(); ctx.beginPath(); ctx.rect(x, yy - paso + 1, pw, tope - yy + paso + 1); ctx.clip();
+  }
+  let dibujados = 0;
+  for (let i = 0; i < hl.length; i++) {
+    const ly = yy + i * paso - off;
+    if (ly > tope + 1e-6) break;
+    if (ly < yy - paso + 1) continue;
+    ctx.fillText(hl[i], x + pad, ly); dibujados++;
+  }
+  if (hl.length > cabe) ctx.restore();
+  ALBUM_INFO.id = e.id; ALBUM_INFO.renglones = hl.length; ALBUM_INFO.paso = paso;
+  ALBUM_INFO.cortados = hl.length > cabe ? 0 : hl.length - dibujados;   // (desplazandose, todo se llega a leer)
+  ALBUM_INFO.desplaza = hl.length > cabe;
 }
+/** Lo que entro del texto de la ultima estampita dibujada (para las sondas: `cortados` > 0 = no entro entero). */
+export const ALBUM_INFO = { id: null, renglones: 0, cortados: 0, paso: 0, desplaza: false };
+const ALBUM_DESPL = { t0: 0 };
+if (typeof window !== 'undefined') window.__albumInfo = ALBUM_INFO;
 
 // EL AVISO DE TUTORIAL PENDIENTE (28/11, el autor: "que el juego rompa las bolas o avise con algun modal antes de entrar
 // a otro modo que no sea tutorial si el jugador no paso las primeras 3 etapas"): sobre el menu de modos, una caja con
