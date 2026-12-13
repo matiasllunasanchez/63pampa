@@ -120,7 +120,7 @@ import { drawAim9 } from './render/aim9.js';   // el Sidewinder de los Harrier
 import { drawAden, drawAvisoAden } from './render/aden.js';   // la rafaga de los Harrier
 import * as escapeSys from './systems/escape.js';
 import { drawTirosPopa, capasTirosPopa, drawCap } from './render/escape.js';
-import { stepRecibe } from './systems/recibe.js';
+// import { stepRecibe } from './systems/recibe.js';   // (13/12: el recibimiento decorativo, apagado — ver LA SUELTA)
 import { resetRecibe } from './core/recibe.js';
 import { drawRecibe } from './render/recibe.js';
 import { BL as BL_BLANCO, FASE_ESCAPE, SENAS, CIELO_VUELTA, CAP } from './data/blanco.js';
@@ -9921,8 +9921,10 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
         // ¡LE DISTE! MIENTRAS DURA LA CAMARA LENTA (autor, 8/10): arranca con el impacto armado, en el
         // cartel de arriba; cuando la camara lenta termina (el cruce) sale grande el ¡ESCAPÁ YA!
         { const ln = blancoSys.lento(); if (ln && !lentoPrev) cartel(T('rot_ledi'), '#7fe07a', null, { alerta: true }); lentoPrev = ln; }
-        // EL RECIBIMIENTO: las ametralladoras del buque que te erran (decoracion, systems/recibe.js)
-        stepRecibe(dt, blancoSys.negro(), PZ);
+        // EL RECIBIMIENTO (las ametralladoras del buque que te erran, decoracion — systems/recibe.js) YA NO TIRA (13/12, el
+        // autor via DEMO: "el barco me tira y no me hace daño ni suena"): el fuego del buque es el de verdad, la ARTILLERIA
+        // (systems/artilleria.js: pega, cobra el daño y suena). Para volver: descomentar
+        // stepRecibe(dt, blancoSys.negro(), PZ);
         // LAS SEÑAS, a la radio: lo que Puma canta de la aproximacion. La de OTRA PASADA espera al
         // otro lado del negro, igual que la linea de la vuelta en volverDelBlanco().
         const av = avisosMision();
