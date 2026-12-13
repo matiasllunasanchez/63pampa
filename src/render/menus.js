@@ -1274,7 +1274,7 @@ function libroAvText(m) {
     // (con hora propia —dos salidas del mismo avion, el BELGRANO—: el dia y la hora antes de la carga)
     // (23/11, el autor: "el amarillo muestra el avion a seleccionar y el blanco te dice las cantidades"): abajo
     // ya no va la carga sino cuantos vuelan y que llevan lo mismo; lo del avion lo dicen los iconos de la derecha
-    const n = a.squad || m.cfg.squad || 1;
+    const n = a.filaN || a.squad || m.cfg.squad || 1;   // (`filaN`: los que volaron, si no son los que se juegan — r5 SE, 13/12)
     // ELEGI TU ESCUADRILLA (5/12, el autor): con `fila`, la escuadrilla y su avion, y abajo cuantos y que llevan
     if (a.fila) return { name: tx(a.fila), desc: (n > 1 ? T('libroCantN', { n }) : T('libroCant1')) + ' · ' + tx(a.filaSub || a.cargaTxt) };
     return { name: a.chapa + '  ·  ' + (pl ? txDato(pl.name) : a.plane),

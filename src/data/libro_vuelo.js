@@ -475,7 +475,10 @@ const r5 = {
     // (23/11, el autor: "arriba el nombre o la unidad con codigo"): las matriculas de los dos Super Etendard en la placa
     // del escuadron —antes decia SUPER ÉTENDARD, repetido con el modelo de abajo—. ⚠ A CONFIRMAR (PREGUNTAS_HISTORICAS)
     { chapa: '3-A-202', plane: 'supere', carga: 'exocet', cargaTxt: 'EL ÚLTIMO EXOCET + 1 TANQUE',
-      rol: 'lanza', squad: 2, chapas: ['3-A-202', '3-A-205'],
+      // UNA SOLA VIDA (13/12, el autor: "los dos no tenian exocet asi qe la vida qe tiene el jugador es una sola, solo un
+      // exocet"): volas UN Super Etendard, sin relevo —si te bajan, la mision se pierde— y el otro, el de apoyo con su
+      // radar (PLAN_INVINCIBLE), despega con vos en la formacion (`despeganCon`, sin el misil). La fila sigue diciendo 2.
+      rol: 'lanza', squad: 1, filaN: 2, chapas: ['3-A-202', '3-A-205'],
       // ELEGI TU ESCUADRILLA (5/12, aprobado por el autor): la fila es la escuadrilla, no un avion — sin la matricula,
       // que esta a confirmar (PREGUNTAS_HISTORICAS); abajo cuantos y que llevan
       fila: { es: 'SUPER ÉTENDARD · 2ª ESCUADRILLA AERONAVAL', en: 'SUPER ÉTENDARD · 2ND NAVAL SQUADRON' },
@@ -483,7 +486,7 @@ const r5 = {
       // (29/11, el autor) LA MISION DE CADA ESCUADRILLA, en la pantalla de ELEGI TU AVION (render/menus.js drawLibroAvion)
       mision: { es: 'Encontrar el objetivo, configurar sus coordenadas y lanzar el Exocet', en: 'Find the target, set its coordinates and launch the Exocet' },
       // (23/11: los que despegan con el, en las filas de atras — render/squad.js `extras`)
-      despeganCon: [{ plane: 'a4c', n: 4 }] },
+      despeganCon: [{ plane: 'supere', n: 1 }, { plane: 'a4c', n: 4 }] },
     // (6/12: el A-4C con su propia hoja — data/planes.js)
     { chapa: 'ZONDA 1', plane: 'a4c', carga: 'a4c_invincible', cargaTxt: '3 BOMBAS + 2 TANQUES',
       rol: 'escolta', squad: 4, chapas: ['ZONDA 1', 'ZONDA 2', 'ZONDA 3', 'ZONDA 4'],
