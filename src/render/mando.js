@@ -344,21 +344,13 @@ function placa(txt, x, y, al) {
 // estan todos los sentidos y el R3")
 const FLECHA_PAD = { Roll: '◄ ► ', Brake: '▲ ', MiraB: '▼ ', GasSube: '▲ ▼ ', Pan: '▲ ▼ ' };
 const TXT_PAD = { Brake: 'mandoFrenoLT', GasSube: 'ctrlMant' };   // (REGULADOR: ▲ ▼ GAS)
-/** El icono del stick: circulo oscuro, aro claro y la letra (L / R) en blanco, centrado en (x, y) con radio `r`. */
-function letraStick(n, x, y, r) {
-  ctx.save();
-  ctx.fillStyle = '#26292c'; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = '#c9ced2'; ctx.lineWidth = r * 0.16; ctx.beginPath(); ctx.arc(x, y, r * 0.78, 0, Math.PI * 2); ctx.stroke();
-  ctx.fillStyle = '#ffffff'; ctx.font = 'bold ' + (r * 1.05).toFixed(2) + 'px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText(n, x, y + r * 0.05);
-  ctx.restore();
-}
+// (el icono del stick, `letraStick`, vive en render/glifos.js: lo usan tambien las piruetas, las cartas y el HUD)
 function dibujarPadPng() {
   const s = MI.s, w = 1280 * s, ox = (W - w) / 2, oy = MI.y;
   ctx.drawImage(IMG_MANDO, ox, oy, w, 720 * s);
   // LA L Y LA R ENCIMA DE CADA STICK (1/12, el autor, con el icono: "esto debe estar en el joystick dibujado, en cada stick
   // encima, este y el R"): el circulo oscuro con su aro claro y la letra blanca, sobre la cabeza del stick
-  for (const [n, sx, sy] of [['L', 343, 358], ['R', 765, 493]]) letraStick(n, ox + sx * s, oy + sy * s, 3.6);
+  for (const [n, sx, sy] of [['L', 343, 358], ['R', 765, 493]]) glifos.letraStick(n, ox + sx * s, oy + sy * s, 3.6);
   for (const p of PUNTAS) {
     const x = ox + p.px * s, y = oy + p.py * s;
     const lineas = acPunta(p).map(ac => [(p.flechas ? FLECHA_PAD[ac] || '' : '') + T(p.flechas && TXT_PAD[ac] || 'ctrl' + ac), colorDe(ac)]);
