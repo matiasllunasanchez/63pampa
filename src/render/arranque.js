@@ -273,6 +273,16 @@ function pedirNombre(listo) {
 const BIENV_KEY = 'rasante_bienvenida';
 const VERSION_JUEGO = typeof __RASANTE_VERSION__ !== 'undefined' ? __RASANTE_VERSION__ : '';
 function bienvenidaPendiente() { try { return localStorage.getItem(BIENV_KEY) !== VERSION_JUEGO; } catch (e) { return false; } }
+/** El icono de Instagram (`ig`) o de TikTok, dibujado en SVG (sin imagenes), del alto de la letra y en blanco. */
+function iconoRed(ig) {
+  const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.style.cssText = 'width:1.05em;height:1.05em;vertical-align:-0.17em;margin:0 .12em;';
+  svg.innerHTML = ig
+    ? '<rect x="3" y="3" width="18" height="18" rx="5.2" fill="none" stroke="#eef2f4" stroke-width="2.2"/><circle cx="12" cy="12" r="4.1" fill="none" stroke="#eef2f4" stroke-width="2.2"/><circle cx="17.3" cy="6.7" r="1.35" fill="#eef2f4"/>'
+    : '<path fill="#eef2f4" d="M13.6 2.5h3.2c.3 2.2 1.8 3.7 4 3.9v3.2c-1.5 0-2.9-.45-4-1.2v6.9a6 6 0 1 1-6-6c.3 0 .6 0 .9.07v3.3a2.75 2.75 0 1 0 1.9 2.6V2.5z"/>';
+  return svg;
+}
 function pedirBienvenida(listo) {
   const caja = document.createElement('div');
   caja.id = 'bienvenida-autor';
@@ -281,16 +291,13 @@ function pedirBienvenida(listo) {
   // (13/12, el autor) una grilla: el retrato a la altura del PRIMER renglon del texto; el titulo abajo a la derecha, mas chico
   fila.style.cssText = 'display:grid;grid-template-columns:auto 1fr;column-gap:5vh;row-gap:3vh;align-items:start;max-width:160vh;padding:0 6vh;';
   const marco = document.createElement('div');
-  marco.style.cssText = 'grid-column:1;grid-row:1;padding-top:.62vh;';
+  marco.style.cssText = 'grid-column:1;grid-row:1;';
   const img = document.createElement('img');
   img.src = '../assets/portraits/autor.png';
   img.alt = '';
-  // EL TAMAÑO (13/12, el autor: "mucho mas chica", y despues uno intermedio): ~15vh, llevado a la escala del retrato de
-  // 256 px mas cercana de una lista corta (3/4, 1/2, 1…) en pixeles de pantalla, para que no se ensucie con cualquier fraccion
-  const dpr = devicePixelRatio || 1, quiero = innerHeight * 0.15 * dpr;
-  const k = [0.375, 0.5, 0.75, 1, 1.5, 2].reduce((m, x) => Math.abs(256 * x - quiero) < Math.abs(256 * m - quiero) ? x : m);
-  const lado = 256 * k / dpr;
-  img.style.cssText = `width:${lado}px;height:${lado}px;border:.3vh solid #e8a33d;${k >= 1 ? 'image-rendering:pixelated;' : ''}`;
+  // EL TAMAÑO (13/12, el autor): un cuadrado del alto del bloque de texto, de su primer renglon al ultimo; se mide
+  // apenas el texto entra en pantalla (abajo, ajustarRetrato)
+  img.style.cssText = 'display:block;border:.3vh solid #e8a33d;box-sizing:border-box;';
   marco.append(img);
   const txt = document.createElement('div');
   txt.style.cssText = 'grid-column:2;grid-row:1;font-family:OtflagSans,sans-serif;color:#d6dee1;font-size:2.75vh;line-height:1.45;letter-spacing:.02em;';
@@ -301,10 +308,12 @@ function pedirBienvenida(listo) {
   for (const renglon of T('bienv_cuerpo').split('\n')) {
     const d = document.createElement('div');
     d.style.marginBottom = '1.2vh';
-    // la cuenta de las redes, en ambar
-    const [antes, despues] = renglon.split('@malvinas.rasante');
-    d.append(antes);
-    if (despues !== undefined) { const c = document.createElement('span'); c.textContent = '@malvinas.rasante'; c.style.color = '#e8a33d'; d.append(c, despues); }
+    // la cuenta de las redes, en ambar; {ig} y {tt}, los iconos de Instagram y TikTok (13/12, el autor), claros sobre el negro
+    for (const pedazo of renglon.split(/(@malvinas\.rasante|\{ig\}|\{tt\})/)) {
+      if (pedazo === '@malvinas.rasante') { const c = document.createElement('span'); c.textContent = pedazo; c.style.color = '#e8a33d'; d.append(c); }
+      else if (pedazo === '{ig}' || pedazo === '{tt}') d.append(iconoRed(pedazo === '{ig}'));
+      else if (pedazo) d.append(pedazo);
+    }
     txt.appendChild(d);
   }
   fila.append(hola, marco, txt);
@@ -312,12 +321,24 @@ function pedirBienvenida(listo) {
   pie.style.cssText = 'font-family:Gomarice,monospace;font-size:2.4vh;color:#6f7c80;letter-spacing:.06em;';
   caja.append(fila, pie);
   document.body.appendChild(caja);
+  const ajustarRetrato = () => {
+    const ult = txt.lastElementChild;
+    // de la tapa de las mayusculas del primer renglon a la linea de base del ultimo: se le quita el interlineado de
+    // arriba (~0.21 de la letra) y el de abajo con la cola de las letras (~0.37), medidos sobre la captura
+    const fs = parseFloat(getComputedStyle(txt).fontSize) || 0;
+    const alto = ult ? ult.getBoundingClientRect().bottom - txt.getBoundingClientRect().top - 0.58 * fs : 0;
+    if (alto > 0) { img.style.width = alto + 'px'; img.style.height = alto + 'px'; img.style.marginTop = (0.21 * fs) + 'px'; }
+  };
+  ajustarRetrato();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(ajustarRetrato);
+  window.addEventListener('resize', ajustarRetrato);
   let hecho = false, padPrev = null;
   const cerrar = () => {
     if (hecho) return;
     hecho = true;
     try { localStorage.setItem(BIENV_KEY, VERSION_JUEGO); } catch (e) { }
     window.removeEventListener('keydown', tecla, true);
+    window.removeEventListener('resize', ajustarRetrato);
     caja.remove();
     listo();
   };
