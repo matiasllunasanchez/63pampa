@@ -231,6 +231,21 @@ for (const modo of ['survival', 'cycle']) for (const vidas of [1, 3]) {
   });
 }
 
+// ─── EL CICLO: MORIR CERCA DEL BUQUE NO CAMBIA EL MAPA ──────────────────────────────────────────────────────────────
+// (12/12, el autor probandolo: "la camara volvio, cambio el mapa y el buque desaparecio"): el que entra encara el MISMO
+// buque desde la fila — antes siguienteBlanco sorteaba otra salida. tools/sonda_ciclo_relevo.mjs barre mas distancias
+for (const d of [5000, 600, 30, -100]) {
+  test(`CICLO: morir a ${d} m del buque deja el mismo mapa y el mismo buque`, () => {
+    volar('cycle'); w.__vidas(3); w.__alt(40);
+    const a = JSON.parse(w.__cicloRelevo(d)); cuadros(1);
+    assert.equal(w.__morir('death_sidewinder'), 'relevo');
+    assert.notEqual(hasta(() => JSON.parse(w.__cicloRelevo()).st === 'play', 600), -1, 'el relevo no termino');
+    const b = JSON.parse(w.__cicloRelevo());
+    assert.deepEqual([b.ship, b.obj, b.km], [a.ship, a.obj, a.km], 'cambio la salida (otro mapa u otro buque)');
+    assert.ok(b.bz > 0, `el buque quedo detras de la camara (${b.bz} m)`);
+  });
+}
+
 // ─── ERRAR LA BOMBA NO ES UN DERRIBO ────────────────────────────────────────────────────────────────────────────
 // (memoria rasante-errar-no-es-derribo: pasa el siguiente de la fila o se pierde la mision; nunca se rompe el avion)
 for (const vidas of [1, 3]) {

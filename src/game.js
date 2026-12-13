@@ -8135,12 +8135,15 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       // de avion al siguiente que viene detras" — antes ahi el que entraba aparecia al lado; igual va al blanco siguiente,
       // rebobinarSiCerca)
       if (gameMode === 'cycle') {
+        // (…y con el buque recien cruzado y ya resuelto, la vuelta no lo pasa de nuevo: se queda detras de la camara)
+        const atras = blanco.on ? PZ - blanco.z : -1, reb = atras > 0 ? Math.min(RELEVO_REB_M, Math.max(0, atras - 40)) : RELEVO_REB_M;
+        if (reb < 30) { rr.sigue = true; rr.t = rr.t0 = RELEVO_WRECK * 0.5; return; }
         rr.sigue = false; rr.t = rr.t0 = 0;
         // (12/12, pedido del autor via DEMO: la camara iba adelante, atras y adelante): el odometro ya no salta RELEVO_REB_M
         // adelante al morir para despues rebobinarlos — el agua y el buque daban un tiron de 160 m hacia adelante en el acto y
         // volvian. Ahora el rebobinado sale de donde murio y vuelve de verdad ("todo el mapa queda en su lugar, la camara va para
         // atras", 28/11): el agua, el buque y lo del accidente se alejan juntos, y recien asentado retoma el vuelo (`rr.ciclo`)
-        rr.reb = RELEVO_REB_M; rr.off = rr.reb; rr.ciclo = true;
+        rr.reb = reb; rr.off = rr.reb; rr.ciclo = true;
         rr.rebA = Math.max(rr.t, rr.verHasta || 0) + 0.35;
         rr.rebB = Math.min(rr.rebA + 1.1, RELEVO_DUR - 0.3); rr.rebA = Math.min(rr.rebA, rr.rebB - 0.6);
       }
@@ -8163,8 +8166,9 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       // quedaba detras de la camara sin cruzarse y el pasillo seguia para siempre, "5.0 / 3.4 km")
       if (blancoSys.escapando() || est.hundido || blanco.negroT >= 0 || !(d > -BL_BLANCO.FILA_M) || d >= BL_BLANCO.FILA_M) return;
       if (d <= 0 && est.res) return;   // ya cruzado CON veredicto: eso lo cierra su propio sistema
-      // (CICLO, 3/12: el derribo al lado del buque tampoco lo reencara — el que viene va al blanco siguiente)
-      if (gameMode === 'cycle') { cicloSigueTrasRelevo = true; return; }
+      // (CICLO, 3/12: el derribo al lado del buque iba al blanco siguiente — siguienteBlanco sorteaba OTRA salida: otro mapa
+      // y otro buque. 12/12, el autor via DEMO, probandolo: "la camara volvio, cambio el mapa y el buque desaparecio"; morir
+      // cerca del buque deja el mismo mapa y el mismo buque: el que entra lo encara de nuevo desde la fila, como en PATRIA)
       blancoSys.enFila();
       rr.reb = BL_BLANCO.FILA_M - d;
       run.dist += rr.reb; rr.off = rr.reb; blancoSys.alOdometro();   // el mundo, todavia donde murio
@@ -11824,6 +11828,13 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       window.__derribolog = borrar => { const l = derriboLog.slice(); if (borrar) derriboLog.length = 0; return l; };
       // morir por la puerta real con la causa pedida (relevo o fin): para mirar el derribo de cada causa
       window.__morir = c => { onDeath(c || 'death_sidewinder'); return S.state; };
+      // EL RELEVO DEL CICLO CERCA DEL BUQUE (12/12, tools/regresion.mjs): `d` pone el buque a d m adelante (negativo: ya
+      // cruzado); sin argumento solo lee. `mapa` cambia si se sorteo otra salida (kmPrevios, el objetivo, el cielo)
+      window.__cicloRelevo = d => {
+        if (d !== undefined) { run.dist = objectiveDist - d; blancoSys.alOdometro(); }
+        return JSON.stringify({ st: S.state, ship: objectiveShip, obj: Math.round(objectiveDist), km: +kmPrevios.toFixed(2), sky: cfg.sky,
+          dist: Math.round(run.dist), bz: Math.round(blanco.z - PZ), on: !!blanco.on, esc: blancoSys.escapando(), res: blancoSys.estado().res || '' });
+      };
       // SONDA del ARRASTRE (4/12): el avion que choco, mientras se arrastra, y cuantos pedazos quedan en el mundo
       window.__eyecArr = () => JSON.stringify({ n: run.eyecArr, pts: run.eyecArrPts, score: Math.floor(run.score), eyecto: !!(arrastre && arrastre.eyecto) });
       window.__alt = y => { plane.y = +y; plane.vy = 0; return plane.y; };
