@@ -440,7 +440,7 @@ export function golpe(pm, z0) {
     return true;
   }
   const dano = pm.tanque ? (zn === 'centro' ? BL.DANO_CENTRO : BL.DANO_EXTREMO) : bi.dano[zn];
-  blanco.dano += blanco.unGolpe ? 100 : dano * f;
+  blanco.dano += blanco.unGolpe || pm.itb ? 100 : dano * f;   // (LA ITB, 13/12: el Exocet de tierra lo destroza entero)
   if (blanco.dano >= 100) {
     blanco.hundido = true; blanco.sinkT = 0;
     sumar(BL.PTS_HUNDIDO);

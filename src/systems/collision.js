@@ -998,6 +998,8 @@ export function collisionSystem(dt) {
       // a rozar se pasaba de largo y tocaba el agua (el 1.0 de abajo). Se apoya en EXOCET_PISO y sigue; el rocio lo dibuja
       // game.js. Contra la tierra sigue reventando
       if (pm.exocet && !enTierra && pm.y < EXOCET_PISO) { pm.y = EXOCET_PISO; if (pm.vy < 0) pm.vy = 0; }
+      // (LA ITB, 13/12: el Exocet de tierra vuela de costado, a veces sobre la costa — no revienta contra nada: va al casco)
+      if (pm.itb) { if (pm.y < gy + EXOCET_PISO) { pm.y = gy + EXOCET_PISO; if (pm.vy < 0) pm.vy = 0; } continue; }
       let detonate = pm.y <= (enTierra ? gy + 0.3 : 1.0);
       if (!detonate) for (const sd of soldiers) { if (!sd.dead && Math.abs(sd.z - pm.z) < 6 && Math.abs(sd.x - pm.x) < 4) { detonate = true; break; } }
       // EL TANQUE VACIO CONTRA LA SUPERFICIE no revienta: salpica y se hunde. El lleno si — es nafta

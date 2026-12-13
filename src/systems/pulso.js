@@ -130,9 +130,9 @@ export function enter(desdePasillo, conf) {
     bi: 0,                                // compas en curso
     ti: 0,                                // token en curso DENTRO del compas
     errs: 0,                              // errores cometidos en esta secuencia
-    // errores perdonados (escala por nivel; LA ITB, en CICLO, perdona uno mas). CON EL EXOCET, TRES (23/11, el autor: "se
+    // errores perdonados (escala por nivel). CON EL EXOCET, TRES (23/11, el autor: "se
     // permite fallar 3 teclas de una secuencia; si falla la secuencia se reinicia la mision"): la cuarta errada lo desvia
-    perdon: carry.exocet ? EXOCET_PERDON : errFor(carry.t01) + (run.itb ? 1 : 0),
+    perdon: carry.exocet ? EXOCET_PERDON : errFor(carry.t01),
     motivo: null,                         // por que se fallo (lo canta el render, no un popup)
     tries: carry.tries,                   // fallos gastados (plan §3: 3 y se pierde la mision)
     flak: carry.flak,                     // grados que se acerco el flak (cada fallo lo acerca)

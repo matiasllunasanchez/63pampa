@@ -274,7 +274,7 @@ export const LEE = {
     historia: 'El radar mira en línea recta. Sobre las islas, los pilotos usaban las lomas y los valles para esconderse: entraban por detrás del terreno y aparecían encima del estrecho sin aviso. Hacía falta conocer cada cerro de memoria.',
   },
   itb: {
-    que: 'Solo CICLO: cada blanco te espera sin Sea Cat ni Sea Wolf, porque el Exocet de tierra ya le pegó. Y la prueba del ataque te perdona un error más.',
+    que: 'Un Exocet lanzado desde tierra destroza completamente tu próximo objetivo. Atravesalo y seguí hacia el siguiente.',   // (13/12, el autor via MARKETING, textual; el efecto se cambio a esto: game.js itbLanza)
     dato: 'UN EXOCET DE BARCO, EN UN TRAILER',
     historia: 'Un capitán ingeniero y dos técnicos bajaron un Exocet MM38 de un destructor, lo montaron en un carro y lo armaron con válvulas, porque no había tiempo de programar nada. El 12 de junio, desde tierra, le pegaron al HMS Glamorgan en la popa.',
   },

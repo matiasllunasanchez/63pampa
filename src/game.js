@@ -220,7 +220,7 @@ import { drawCabina } from './render/cabina.js';
 import { glifosDe } from './render/glifos.js';
 import { pitchTarget, applyEnergy, applyDrag, scrapeLimit, speedTarget, windFactor,
          PITCH_LERP, SCRAPE_RECOVER, SCRAPE_LIFT, AFTER_STEP, AFTER_MAX } from './core/physics.js';
-import { BOMBA_CARGA_T, BOMBA_CARGA_VZ, CH_VAIVEN, CH_AJUSTE, CH_IMAN } from './data/tuning.js';
+import { BOMBA_CARGA_T, BOMBA_CARGA_VZ, CH_VAIVEN, CH_AJUSTE, CH_IMAN, ITB } from './data/tuning.js';
 import { BOMBA_EYECTOR, BOMBA_ENVION, BOMBA_PANZA, BOMBA_DERIVA, SPAWN_Z as BOMBA_Z_TOPE, TQ_ALA_X, CH_ETA_RUTA, CH_ROJO, NAFTA_DURA, CH_ROJO_EN, RADAR_TRAS_CHANCHA, CH_ALT, CH_ETA, CHAPITAS, BORDE_DESTELLO, CH_SIEMPRE } from './data/tuning.js';
 import { LAND_APPROACH_M, LAND_ALT0, LAND_SPD_MIN, LAND_SPD_MAX, LAND_SPD_OK, LAND_REG,
          LAND_VY_SUAVE, LAND_VY_DURO, LAND_PITCH_OK, LAND_GEAR_DRAG, LAND_GEAR_MIN_T,
@@ -742,7 +742,9 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       // LAS DE LA HISTORIA (18/10) que actuan en el acto
       else if (id === 'mirage') run.mirageHasta = kmCorrida() + 5;
       else if (id === 'fenix') run.fenix = (run.fenix || 0) + 1;
-      else if (id === 'itb' && blanco.on) seawolfSys.poner(null);   // el blanco que ya esta: sin defensa
+      // LA ITB (13/12, el autor: "Un Exocet lanzado desde tierra destroza completamente tu próximo objetivo. Atravesalo y seguí
+      // hacia el siguiente"): de uso — cada una es UN Exocet de tierra para el proximo blanco (`itbLanza`)
+      else if (id === 'itb') run.itbN = (run.itbN || 0) + 1;
       else if (id === 'municion') { run.msl = run.mslMax || run.msl; run.chapitas = run.chapitasMax;
         for (const f of run.flota || []) if (f) { f.msl = run.mslMax || f.msl; f.chapitas = run.chapitasMax; } }
       libretaEnRun();
@@ -768,7 +770,6 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       run.detK = t('guerraElec') ? 1.5 : 1;      // …y se carga mas lento
       run.defK = t('coordinado') ? 0.6 : 1;      // antiaereos y defensas del buque tiran mas lento
       run.terrenoK = t('terreno') ? 1.8 : 1;     // el margen de roce sobre tierra (flight.js)
-      run.itb = t('itb');
       run.kc130 = t('kc130');
       run.rescate = t('rescate');
     }
@@ -3176,7 +3177,7 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
      *  esperan: la llamada a la Chancha sin pedir, el barrido de Mirage corriendo, el Learjet sin oleada.
      *  De las que se juntan (dos +1 CHANCHA y una sola llamada pedida), las primeras son las gastadas. */
     function cartasDeLaCorrida() {
-      const quedan = { chancha1: run.chanchaGratis || 0, fenix: run.fenix || 0 };
+      const quedan = { chancha1: run.chanchaGratis || 0, fenix: run.fenix || 0, itb: run.itbN || 0 };
       const total = {};
       for (const id of cartasRun) total[id] = (total[id] || 0) + 1;
       const visto = {}, activas = [], usadas = [];
@@ -3776,6 +3777,28 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       if (directo) { cartel(T('exo_ciclo_sale'), '#ff4a3a', nombreObjetivo()); vibraSuelta('bomba'); }
       run.mslCd = 0.5; run.cargaBomba = 0;
       beep(90, 0.12, 'square', 0.05, 55); boom(0.04, true);
+    }
+    /** LA ITB (13/12): con la carta, al asomar el proximo blanco del CICLO sale un Exocet DE TIERRA —desde la costa, de
+     *  costado y por detras tuyo— guiado al casco y sin cruzarse con nada (`directo`). Lo hunde de un golpe (`itb`:
+     *  systems/blanco.js `golpe`), con los puntos del hundido de siempre; vos lo atravesas y seguis al siguiente. */
+    let itbBlanco = null, itbMisil = null;   // (el blanco al que ya se le tiro —uno por carta— y el misil en vuelo)
+    function itbLanza() {
+      if (gameMode !== 'cycle' || !suelto() || runClimax() !== 'suelta') return;
+      const bl = blancoSys.estado(), d = bl.z - PZ, clave = objectiveDist + '|' + (bl.nombre || '');
+      // (si el misil se perdio sin hundirlo —un relevo que vacio el cielo—, la carta no se gasta: vuelve a salir)
+      if (itbMisil && (itbMisil.z >= 9999 || !pmissiles.includes(itbMisil))) {
+        if (!bl.hundido && itbBlanco === clave) { run.itbN = (run.itbN || 0) + 1; itbBlanco = null; }
+        itbMisil = null;
+      }
+      if (!((run.itbN || 0) > 0)) return;
+      if (!bl.on || bl.escapando || bl.hundido || bl.cumplido || itbBlanco === clave || blancoSys.negro() > 0) return;
+      if (d > ITB.LANZA_Z || d < ITB.MIN_Z) return;
+      itbBlanco = clave; run.itbN--;
+      itbMisil = { x: BL_BLANCO.X + ITB.LADO, y: ITB.Y, z: PZ + 2, vz: run.spd, vy: 0, vx: 0, t: 0.5,
+        exocet: true, guia: true, directo: true, itb: true };
+      pmissiles.push(itbMisil);
+      cartel(T('itb_sale'), '#ff4a3a', nombreObjetivo());
+      beep(90, 0.12, 'square', 0.04, 55);
     }
     /** EL EXOCET DEL INVINCIBLE sale del avion (29/11): sin guia —no hay buque en pantalla—, derecho a la linea en que se
      *  solto, y vuela lejos (`lejos`: collision.js no lo poda al pasar SPAWN_Z). La mision cierra EXO_SALE_S despues. */
@@ -4840,8 +4863,7 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
         // (una ESTRUCTURA no trae Sea Cat ni Sea Wolf: son misiles de buque. Si la mision quiere una
         // defensa, la declara con `defensa:`)
         const est = objectiveKind === 'estructura';
-        // (LA ITB, 18/10: en CICLO el Exocet de tierra ya le saco la defensa a cada blanco)
-        seawolfSys.poner(!hayBlanco || (suelto() && run.itb) ? null : q || (est && curMission().defensa === undefined ? null
+        seawolfSys.poner(!hayBlanco ? null : q || (est && curMission().defensa === undefined ? null
           : defensaDe(curMission(), MISSIONS.indexOf(curMission()))));
       }
       if (hayBlanco) cfg.carga = conBombaCentral(cfg.carga);
@@ -6250,7 +6272,7 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       if (gameMode !== 'campaign' && gameMode !== 'cycle') soltarMision();
       // CORRIDA NUEVA DE UN MODO SUELTO: la libreta vacia (las cartas duran la corrida; y sin esto se heredaba
       // la de la ultima campaña, MOMENTUM incluido). El salto de un blanco al otro del ciclo no cuenta.
-      if (suelto() && !encadena) { director.reiniciar(); oleadaVista = 0; pichon = []; cartasRun = []; bancoProx = bancoKm(); bancoPend = 0; bancoOffer = null; run.chanchaGratis = 0; }
+      if (suelto() && !encadena) { director.reiniciar(); oleadaVista = 0; pichon = []; cartasRun = []; bancoProx = bancoKm(); bancoPend = 0; bancoOffer = null; run.chanchaGratis = 0; run.itbN = 0; itbBlanco = itbMisil = null; }
       // LAS FALLAS Y LA BASE son de la corrida (resetRun no los conoce: sin esto pasaban a la campaña)
       if (!encadena) { run.fallasFlota = null; run.enBase = null; run.fallasAlerta = null; run.esquirlas = 0; run.esquirlaT = undefined; }
       // LA SAL DEL PARABRISAS es de la salida (systems/salitre.js): el blanco encadenado del CICLO la conserva
@@ -9893,6 +9915,7 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       // se miden contra el casco de este mismo cuadro.
       if (runClimax() === 'suelta') {
         if (exoPil) exoPilCruce(dt);
+        itbLanza();
         const b = blancoSys.step(dt);
         // ¡LE DISTE! MIENTRAS DURA LA CAMARA LENTA (autor, 8/10): arranca con el impacto armado, en el
         // cartel de arriba; cuando la camara lenta termina (el cruce) sale grande el ¡ESCAPÁ YA!
@@ -10049,7 +10072,7 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       // de 20/40 mm, que salen de sus sistemas. Con la defensa del blanco anulada (la carta ITB), callados.
       {
         const artActivo = runClimax() === 'suelta' && !cfg.devcam && blancoSys.negro() <= 0 && blancoSys.slow() === 1
-          && !blancoSys.escapando() && !(suelto() && run.itb) && !escFin && !(escBl && !escPas);   // (6/12: en la pasada de las bombas, el buque tira)
+          && !blancoSys.escapando() && !escFin && !(escBl && !escPas);   // (6/12: en la pasada de las bombas, el buque tira)
         // (21/11: el sonido del fuego del buque — balas cerca y chapa — mientras el buque te tira, systems/audio.js)
         fuegoBuqueOn = artActivo;
         const ar = artilleria.step(dt, { pz: PZ, k: run.defK || 1, activo: artActivo });

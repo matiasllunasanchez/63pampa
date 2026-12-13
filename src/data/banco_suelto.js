@@ -170,8 +170,8 @@ export const CARTAS = [
   { id: 'terreno', grupo: 'inteligencia', name: 'CONOCER EL TERRENO',
     desc: 'Rozar tierra perdona ×2',
     quote: 'Estudien cada loma. El terreno es nuestro.' },
-  { id: 'itb', grupo: 'inteligencia', name: 'LA ITB', pide: 'ciclo',
-    desc: 'Solo CICLO: Exocet previo',
+  { id: 'itb', grupo: 'inteligencia', name: 'LA ITB', pide: 'ciclo', uso: true,
+    desc: 'Lanzamiento de Exocet desde tierra',   // (13/12, via MARKETING: sin el rotulo del modo; la carta ya sale solo en el CICLO, `pide`)
     quote: 'Ellos tienen la máquina. Nosotros tenemos las manos.' },
   { id: 'kc130', grupo: 'alcance', name: 'SEGUNDO KC-130', necesita: 'sonda', tecla: 'J',
     rota: 'Tu avión no tiene sonda de reabastecimiento',

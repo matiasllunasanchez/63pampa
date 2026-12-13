@@ -3092,3 +3092,7 @@ export const SIN_PREP_S = 1.4;
 // dice — trompa abajo (PITCH, el cabeceo del dibujo: -0,6 son ~12° en la hoja fina), la tos del motor (un golpe de humo
 // cada TOS s) y una flecha roja que titila arriba. Cuenta como "cayendo" con la vy por debajo de VY m/s
 export const SECO_CAE = { PITCH: -0.6, VY: -0.3, TOS: 0.85 };
+
+// LA ITB (13/12, carta del CICLO): el Exocet de tierra sale cuando el blanco esta a LANZA_Z m de pasillo (y no mas cerca que
+// MIN_Z), desde LADO m al costado del casco y a Y m de altura; guiado (collision.js REL_GUIA) llega en ~3 s
+export const ITB = { LANZA_Z: 2400, MIN_Z: 600, LADO: 70, Y: 8 };
