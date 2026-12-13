@@ -2840,6 +2840,10 @@ export function drawAvisoTut({ sel, faltan, t }) {
 export function drawAvisoReinicio({ sel, t }) {
   cajaAviso({ sel, t, titulo: T('avisoReiTitulo'), texto: T('avisoReiTexto'), sub: '', botones: ['avisoReiAhora', 'avisoReiDespues'] });
 }
+/** RESTAURAR VALORES (12/12): la misma caja, CANCELAR de entrada */
+export function drawAvisoRestaurar({ sel, t }) {
+  cajaAviso({ sel, t, titulo: T('avisoResTitulo'), texto: T('avisoResTexto'), sub: T('avisoResSub'), botones: ['avisoResSi', 'avisoResNo'] });
+}
 function cajaAviso({ sel, t, titulo, texto, sub, botones }) {
   ctx.fillStyle = 'rgba(4,7,10,0.72)'; ctx.fillRect(0, 0, NW, NH);
   const w = 300, h = 120, x = Math.round((NW - w) / 2), y = Math.round((NH - h) / 2);
