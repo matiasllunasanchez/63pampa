@@ -278,10 +278,10 @@ function pedirBienvenida(listo) {
   caja.id = 'bienvenida-autor';
   caja.style.cssText = 'position:fixed;inset:0;z-index:60;background:#000;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6vh;cursor:pointer;';
   const fila = document.createElement('div');
-  // (13/12, el autor) una grilla: el titulo arriba, solo; abajo el retrato a la altura del PRIMER renglon del texto
-  fila.style.cssText = 'display:grid;grid-template-columns:auto 1fr;column-gap:5vh;row-gap:11vh;align-items:start;max-width:160vh;padding:0 6vh;';
+  // (13/12, el autor) una grilla: el retrato a la altura del PRIMER renglon del texto; el titulo abajo a la derecha, mas chico
+  fila.style.cssText = 'display:grid;grid-template-columns:auto 1fr;column-gap:5vh;row-gap:3vh;align-items:start;max-width:160vh;padding:0 6vh;';
   const marco = document.createElement('div');
-  marco.style.cssText = 'grid-column:1;grid-row:2;padding-top:.62vh;';
+  marco.style.cssText = 'grid-column:1;grid-row:1;padding-top:.62vh;';
   const img = document.createElement('img');
   img.src = '../assets/portraits/autor.png';
   img.alt = '';
@@ -293,10 +293,10 @@ function pedirBienvenida(listo) {
   img.style.cssText = `width:${lado}px;height:${lado}px;border:.3vh solid #e8a33d;${k >= 1 ? 'image-rendering:pixelated;' : ''}`;
   marco.append(img);
   const txt = document.createElement('div');
-  txt.style.cssText = 'grid-column:2;grid-row:2;font-family:OtflagSans,sans-serif;color:#d6dee1;font-size:2.75vh;line-height:1.45;letter-spacing:.02em;';
+  txt.style.cssText = 'grid-column:2;grid-row:1;font-family:OtflagSans,sans-serif;color:#d6dee1;font-size:2.75vh;line-height:1.45;letter-spacing:.02em;';
   const hola = document.createElement('div');
   hola.textContent = T('bienv_hola');
-  hola.style.cssText = 'grid-column:2;grid-row:1;font-family:Kirana,monospace;font-weight:bold;font-size:5.4vh;color:#e8a33d;';
+  hola.style.cssText = 'grid-column:2;grid-row:2;justify-self:end;font-family:Kirana,monospace;font-weight:bold;font-size:3.6vh;color:#e8a33d;';
   // el cuerpo, renglon por renglon
   for (const renglon of T('bienv_cuerpo').split('\n')) {
     const d = document.createElement('div');
