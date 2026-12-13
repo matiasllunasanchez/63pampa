@@ -3754,7 +3754,7 @@ function boomPip(n, cx, cy) {
  *  arriba — el que vuela, los que esperan en el orden de la fila, los del taller y arriba de todo los caidos. Su pie queda
  *  arriba de la placa del modelo y de lo que sube de atras de ella (drawPirueta, hasta 16 de alto), asi que nada de abajo la
  *  pisa. En cabina la cara va a la derecha y la columna con ella, contra su borde derecho. */
-const SQ_VPASO = 8, SQ_W = 11;   // (8: el reloj del taller de uno no pisa al de al lado)
+const SQ_VPASO = 8, SQ_W = 13;   // (8: el reloj del taller de uno no pisa al de al lado; 13/12: 13 de ancho, por el Skyhawk)
 function cajaSquad() {
   const h = avionesEnPlaca() * SQ_VPASO + 2;
   const pie = PIL_Y() - 8 - 17 - 1;
@@ -3785,7 +3785,7 @@ export function drawSquadPips() {
     const base = pend ? null : (run.enBase || []).find(b => b.n === i);
     const est = !down && run.fallasFlota ? estadoAvion(run.fallasFlota[i]) : 'bien';
     const colFalla = est === 'fallas' ? '#e0a83a' : est === 'muchas' ? (Math.sin(run.t * 8) > -0.2 ? '#e0503a' : '#7a2c22') : null;
-    iconoEn(cx, cy, 'avion', base ? '#5d7686' : down ? '#3a4750' : i === manda ? P.accent : (colFalla || P.foam));
+    iconoEn(cx, cy, 'skyhawk', base ? '#5d7686' : down ? '#3a4750' : i === manda ? P.accent : (colFalla || P.foam));
     // EL QUE VUELA, CON UNA FLECHA DESDE AFUERA (18/10: no con el color de sus fallas): del lado del borde de la pantalla,
     // la punta contra la placa
     if (i === manda) {

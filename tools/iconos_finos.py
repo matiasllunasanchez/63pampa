@@ -148,6 +148,23 @@ for x0 in (1, 8, 15, 22):
     db.rectangle([x0 + 3, 0, x0 + 4, 1], fill=255)
 I['chapitas'] = terminar(im, brillo=br)
 
+# SKYHAWK (13/12, el autor: "una silueta de un skyhawk", para la columna del escuadron): visto desde arriba,
+# nariz a la derecha — ala delta corta (ataque en flecha, fuga casi recta), tomas al costado, la sonda de
+# reabastecimiento adelante y los estabilizadores chicos. La cabina, en el tono del borde. 20x15, fila 7 el eje
+im, d = lienzo(20, 15); det, dd = lienzo(20, 15)
+C = 7
+for x in range(1, 18):
+    for y in (C - 1, C, C + 1): im.putpixel((x, y), 255)
+for x in (0, 18, 19): im.putpixel((x, C), 255)
+for x in (12, 13): im.putpixel((x, C - 2), 255); im.putpixel((x, C + 2), 255)
+for x in range(15, 20): im.putpixel((x, C - 2), 255)
+for k in range(6):
+    for x in range(6, 13 - k): im.putpixel((x, C - 2 - k), 255); im.putpixel((x, C + 2 + k), 255)
+for x in range(1, 4): im.putpixel((x, C - 2), 255); im.putpixel((x, C + 2), 255)
+for x in range(1, 3): im.putpixel((x, C - 3), 255); im.putpixel((x, C + 3), 255)
+det.putpixel((15, C), 255); det.putpixel((16, C), 255)
+I['skyhawk'] = terminar(im, detalle=det)
+
 # los que tienen colores PROPIOS (y no el de quien dibuja): la bomba. En `mono` se dibujan igual con los
 # tonos de un solo color (ver render/iconos.js).
 PAL = {'bomba': {'o': '#3a2a14', 'h': '#fffaf0', 'g': '#efe3c6', 's': '#c4b28e',

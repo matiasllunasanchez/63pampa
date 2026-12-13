@@ -6216,6 +6216,7 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
     // EL DESPEGUE JUGABLE (core/despegue.js): la carrera en curso, o null si el despegue es la animacion
     // de siempre. Lo pide la mision con `despegueJugable: true` (hoy la etapa 1 del tutorial).
     let carrera = null, carreraFallas = 0;
+    let despAutoSonda = false;   // (13/12) la sonda __ciclo (Node) despega sola con el gas de siempre, como antes: la suite no pilotea la carrera
     /** El despegue automatico con las ruedas en la pista (no en el acantilado, ni el tutorial quieto en la cabecera). */
     function ruedasAuto() { return S.state === 'takeoff' && !carrera && !cfg.cliff && plane.y < 1.2 && toT <= 3 && run.spd > 6.5; }
     // EL ATERRIZAJE (§4). Viven con la maquina de estados y no en `run` por la misma regla que los
@@ -6225,7 +6226,6 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
     let landT = 0, landDown = false, landGearT = -1;
     const ATERRIZAJE = false;   // la aproximacion final jugable (ver el bloque de `fases.llegaste`), apagada desde el 18/11
     let levelT = 0;   // temporizador de las tarjetas de transición de nivel / victoria (campaña)
-    let despAutoSonda = false;   // (13/12) la sonda __ciclo (Node) despega sola con el gas de siempre, como antes: la suite no pilotea la carrera
     let briefT = 0;   // temporizador de la tarjeta de briefing corto (ciclo de muerte)
     // Los CONTADORES de la corrida viven en core/state.js (`stats`), porque los escriben varios
     // sistemas. Aca queda solo lastRun: la foto POR VALOR que arma freezeRun() al terminar la

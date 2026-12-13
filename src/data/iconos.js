@@ -69,6 +69,15 @@ export const ICONOS = {
     '#.##...',
     '..#....',
   ] },
+  // (13/12) la COLUMNA DEL ESCUADRON: un Skyhawk visto desde arriba. Se dibuja el fino (data/iconos_finos.js);
+  // este de pixeles es el respaldo y el que da el tamaño
+  skyhawk: { letra: 'A', png: null, pix: [
+    '..#....',
+    '.###...',
+    '#######',
+    '.###...',
+    '..#....',
+  ] },
   bandera: { letra: 'F', png: null, pix: [   // la marca a batir de POR LA PATRIA (el mastil es la columna 0)
     '####',
     '###.',

@@ -284,6 +284,27 @@ export const ICONOS_FINOS = {
     '.oFFFo.....ooo...............',
     '..ooo........................',
   ],
+  // EL SKYHAWK de la columna del escuadron (13/12): sale de tools/iconos_finos.py, pegado a mano porque el
+  // generador ya no tiene la bomba ni el Exocet de este archivo
+  skyhawk: [
+    '.......oo.............',
+    '......ohho............',
+    '......oggho...........',
+    '......ogggho..........',
+    '..oo..oggggho.........',
+    '.ohho.oggggghoo.ooooo.',
+    '.ogghoogggggghhohhhggo',
+    '.oggghhgggggggghssgoo.',
+    'ogggggggggggggggoogggo',
+    '.ogggssggggggggsggsoo.',
+    '.oggsooggggggssoooo...',
+    '.osso.ogggggsoo.......',
+    '..oo..oggggso.........',
+    '......ogggso..........',
+    '......oggso...........',
+    '......osso............',
+    '.......oo.............',
+  ],
 };
 // los de colores propios (la bomba): letra → color. Las mayusculas son otros materiales.
 export const ICONOS_FINOS_PAL = {
