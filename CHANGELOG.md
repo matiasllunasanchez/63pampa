@@ -30,6 +30,8 @@ anterior y se sube el número que corresponde:
 - **Tutorial:** diálogos corregidos por el autor, la caja fija arriba a la derecha y la etapa 3 jugable con mando.
 - **Mando:** los pies de cada pantalla siguen al último dispositivo usado; cada stick dibujado lleva su L o R.
 - **Álbum:** el texto de cada estampita entra entero, sin teclas ni usos; caras nuevas de Puma, Vasco y el Gitano.
+- **Cartas reescritas:** CHAFITAS, MÁS CHAFITAS y CHAFITAS DENSAS con frases nuevas; el SILICONADO M-60 pasa a SILICONA EN AEROSOL, con la historia real del parabrisas siliconado.
+- **Libro de vuelo:** abiertas solo las dos salidas de siempre (Invincible y rescate del Belgrano); el resto, próximamente.
 - **Arreglos:** la bomba ya no sale sin la mira levantada; el paracaídas de la BRP ya no traba el juego; morir en el CICLO cerca del buque deja el mismo buque y la cámara ya no salta.
 
 ## 0.24.0 — 12/12/2026 (Steam BuildID 27350807 en RASANTE; 27351022 en el Playtest)

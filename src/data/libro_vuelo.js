@@ -558,7 +558,8 @@ const r6 = {
 // y la mision de RESCATE BELGRANO, el resto proximamente"): la FULL (Steam y amigos) y la demo, las dos
 // PARA REPASAR (12/12, el autor: todas las salidas que se juegan hoy, abiertas en la demo para revisarlas).
 // Perilla de ida y vuelta: con `false` vuelve a lo de arriba (r5 y r6). (13/12: OK del autor via DEMO, commiteada)
-export const LIBRO_REPASO = true;
+// (13/12, el autor: la 0.25.0 sale con 2 — vuelve a `false`)
+export const LIBRO_REPASO = false;
 const LIBRO_TODAS = ['r6', 'r1', 'r2', 'r3', 'r5', 'r4'];
 export const LIBRO_ABIERTAS = LIBRO_REPASO ? LIBRO_TODAS : ['r5', 'r6'];
 // LA DEMO (la version NO FULL, 27/11, el autor: "dejamos jugar solo las misiones con aviones diferentes, pasar la mision
