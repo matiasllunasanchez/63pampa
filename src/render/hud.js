@@ -3178,7 +3178,7 @@ function causaCorta(c) {
 }
 function drawAvisosCaja() {
   // los que mira el tablero solo: el CAÑON trabado, el ROCE del agua (el mismo ¡PELIGRO! BAJA ALTURA de arriba)
-  avisoSostenido('canon', !!run.overheat && !run.sinCanon, T('bar_overheat'));
+  avisoSostenido('canon', !!run.overheat && !run.sinCanon, T(run.trabado ? 'bar_trabado' : 'bar_overheat'));   // (13/12: trabado por rafagas cortas o falla ≠ recalentado)
   avisoSostenido('alt', run.scrapeVib > 0.6 || (S.state === 'play' && Math.round(plane.y) <= ALT_BAJA.TITILA), T('altBaja'));   // (7/12: ALTURA BAJA)
   avisoSostenido('gas', !!run.gasSeco, T('gas_seco'));   // (27/11: pedis gas con el tanque vacio)
   // EL MOTOR RECALENTADO del REGULADOR (7/12): sale de abajo de la caja del gas mientras este cortado, como el CAÑON TRABADO

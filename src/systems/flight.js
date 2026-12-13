@@ -1133,7 +1133,7 @@ export function flightSystem(dt, deps) {
   const met = METRALLAS[run.metralla] || METRALLAS[1];   // comun, plata u oro (data/tuning.js)
   run.heat -= dt * (gatillo ? GUN_COOL_FIRE : GUN_COOL_IDLE);
   if (run.heat < 0) run.heat = 0;
-  if (run.overheat && run.heat < GUN_RESET) run.overheat = false;
+  if (run.overheat && run.heat < GUN_RESET) { run.overheat = false; run.trabado = false; }
   // LA DE ORO CALIENTA (autor, 9/10): con el gatillo apretado los caños giran `calienta` s antes del
   // primer tiro — lo mismo que tarda su sonido en empezar a disparar. Soltar o recalentar los para, y
   // el sonido vuelve a arrancar del giro (systems/audio.js).
@@ -1144,7 +1144,7 @@ export function flightSystem(dt, deps) {
       if (run.rafagaN <= TS.MAX) {
         run.sueltos = (run.sueltos | 0) + 1;
         if (Math.random() < Math.min(TS.TOPE, TS.BASE + TS.PASO * (run.sueltos - 1))) {
-          run.overheat = true; run.heat = Math.max(run.heat, 1); run.sueltos = 0; beep(140, 0.3, 'sawtooth', 0.05);
+          run.overheat = true; run.trabado = true; run.heat = Math.max(run.heat, 1); run.sueltos = 0; beep(140, 0.3, 'sawtooth', 0.05);   // (13/12: TRABADO, no recalentado — el HUD lo dice)
         }
       } else run.sueltos = 0;
     }
@@ -1227,7 +1227,10 @@ export function flightSystem(dt, deps) {
     // EL FRIO (systems/frio.js `run.frioCanon`): el neumatico del cañon pierde presion — se traba antes (el limite baja)
     // y a veces se traba solo. Con 0 (el aire templado de siempre) es la cuenta de siempre
     const fc = run.frioCanon || 0;
-    if (run.heat >= 1 - (1 - CANON_LIMITE) * fc || (fc > 0 && Math.random() < CANON_TRABA * fc)) { run.overheat = true; run.heat = Math.max(run.heat, 1); beep(140, 0.3, 'sawtooth', 0.05); }
+    // (13/12, el autor via DEMO) EL CARTEL DICE LA CAUSA: el calor de la rafaga larga es RECALENTADO; la traba al azar de la
+    // falla del cañon (como el tiro suelto de arriba) es CAÑON TRABADO
+    const calor = run.heat >= 1 - (1 - CANON_LIMITE) * fc;
+    if (calor || (fc > 0 && Math.random() < CANON_TRABA * fc)) { run.overheat = true; run.trabado = !calor; run.heat = Math.max(run.heat, 1); beep(140, 0.3, 'sawtooth', 0.05); }
     else if (!sfxSrc(met.sfx)) beep(1100 + Math.random() * 300, 0.04, 'square', 0.028);   // web: beep; escritorio: loop de metralla
   }
 

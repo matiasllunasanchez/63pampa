@@ -553,7 +553,7 @@ export function update(dt, inp) {
     });
     if (A.gunSide < 0) A.flashL = 0.07; else A.flashR = 0.07;
     run.heat += GUN_HEAT_SHOT * pipCfg().heat;
-    if (run.heat >= 1) { run.overheat = true; beep(140, 0.3, 'sawtooth', 0.05); }
+    if (run.heat >= 1) { run.overheat = true; run.trabado = false; beep(140, 0.3, 'sawtooth', 0.05); }
     else if (!sfxOne('momGun')) beep(150, 0.05, 'square', 0.05, 70);
   }
 
