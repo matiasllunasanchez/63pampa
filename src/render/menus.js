@@ -81,7 +81,12 @@ export function drawMenu(w) {
     // (PROXIMAMENTE: la silueta, en negro con el borde apenas marcado)
     if (pl.proximo) { ctx.save(); ctx.filter = 'brightness(0) drop-shadow(0 0 0.6px #4a5a62)'; ctx.globalAlpha = 0.85; }
     else if (w.bloqueado) { ctx.save(); ctx.filter = 'grayscale(1) brightness(0.55)'; ctx.globalAlpha = 0.35; }
-    ctx.drawImage(ilus, cx - PW / 2, ya, PW, PH);
+    // SIN TEMBLOR (13/12, el autor via DEMO: "mientras flota, tiembla a los costados"): la flotada es un seno y daba
+    // posiciones de MEDIO pixel del lienzo; sin suavizado, cada cuadro el muestreo comia o duplicaba otra fila de la
+    // ilustracion y los bordes titilaban. Se clava la esquina al pixel entero del LIENZO (la escala del contexto): la
+    // ilustracion se mueve de a un pixel suyo, entera, y la flotada se sigue viendo suave.
+    const M = ctx.getTransform(), px = Math.round(M.a * (cx - PW / 2) + M.e), py = Math.round(M.d * ya + M.f);
+    ctx.drawImage(ilus, (px - M.e) / M.a, (py - M.f) / M.d, Math.round(PW * M.a) / M.a, Math.round(PH * M.d) / M.d);
     if (w.bloqueado) ctx.restore();
     ctx.imageSmoothingEnabled = smooth;
     if (w.bloqueado) candado(cx, ya + PH / 2 - 4, typeof w.bloqueado === 'string' ? w.bloqueado : T('avionBloqueado'));
