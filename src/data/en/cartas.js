@@ -85,7 +85,7 @@ export const EN_CARTAS = {
   "AVIÓN AMIGO": "FRIENDLY PLANE",
   "+1 {avion}": "+1 {avion}",
   "Llegó uno de Río Grande. Vuela con ustedes.": "One came in from Río Grande. Flies with you.",
-  "SILICONA FOTOGRÁFICA": "SILICONA FOTOGRÁFICA",
+  "SILICONA EN AEROSOL": "SILICONA EN AEROSOL",
   "Vidrio siliconado": "Siliconed glass",
   "¡Un aerosol de ferretería! La sal resbala y... perdón, funciona.": "A hardware-store spray can! The salt slides off and... sorry, it works.",
   "TALLER LIVIANO": "LIGHT WORKSHOP",
