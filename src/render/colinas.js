@@ -143,6 +143,19 @@ export function techoColinasCol(sx, camZ) {
 // LO QUE VA ENTRE LAS REBANADAS (11/12, el autor: "la ola aparece DETRAS de la montaña y pasa por encima tuyo pasando
 // por detras de la montaña"): la ola gigante se pintaba con el mar, antes que toda loma, y cualquier cerro la tapaba
 // aunque estuviera mas cerca. Ahora world.js engancha aca su dibujo: antes de cada rebanada, lo que esta mas lejos que ella
+// LOS COLORES DE LAS CARAS EN ENTEROS (13/12, perfil de CPU: `mez` era el 6 % del cuadro sobre tierra — ~60 mil
+// mezclas por cuadro, cada una parseando dos "#rrggbb" y armando otro). La MISMA cuenta que paredes.js `mez` (trunca en
+// cada paso, igual), sobre enteros; el string se arma una vez por cara y se recuerda. Mismos colores, al bit.
+const HEXI = new Map(), STRI = new Map();
+const hexI = c => { let v = HEXI.get(c); if (v === undefined) { v = parseInt(c.slice(1), 16); if (HEXI.size > 512) HEXI.clear(); HEXI.set(c, v); } return v; };
+const strI = v => { let c = STRI.get(v); if (c === undefined) { c = '#' + ((1 << 24) + v).toString(16).slice(1); if (STRI.size > 8192) STRI.clear(); STRI.set(v, c); } return c; };
+function mixI(pa, pb, k) {
+  k = Math.max(0, Math.min(1, k)) || 0;
+  const r = (((pa >> 16) & 255) + (((pb >> 16) & 255) - ((pa >> 16) & 255)) * k) | 0;
+  const g = (((pa >> 8) & 255) + (((pb >> 8) & 255) - ((pa >> 8) & 255)) * k) | 0;
+  const bl = ((pa & 255) + ((pb & 255) - (pa & 255)) * k) | 0;
+  return (r << 16) + (g << 8) + bl;
+}
 let antesRebanada = null;
 export const setAntesRebanada = f => { antesRebanada = f; };
 export function colinasHasta(zCorte) {
@@ -177,6 +190,7 @@ export function colinasHasta(zCorte) {
         const base = mez(T.cerca, T.lejos, (camZ - 110) / 160);   // fundido: un corte por distancia es una raya quieta en pantalla
         const suelo = sueloCol(Math.min(1, Math.max(0, (proj(cam.x, 0, camZ).y - HOR) / (H - HOR))), costa);   // el pasillo, a esta fila
         const dz = S.zPrev - camZ;
+        const baseI = hexI(base), sueloI = hexI(suelo), lejosI = hexI(lejos), luzI = hexI(L.luz), coronaI = hexI(T.corona), somI = hexI(L.som), cuerpoI = hexI(L.cuerpo);
         // LA LUZ POR VERTICE, no por cara (el autor, 4/10: "no quiero que se vea cuadrado"): cada punto de
         // la grilla promedia la pendiente con sus vecinos, y cada cara toma el promedio de sus dos
         // esquinas — el tono FLUYE de una cara a la otra en vez de saltar en un damero. Y con menos
@@ -198,11 +212,11 @@ export function colinasHasta(zCorte) {
           const cara = (CARA[i] + CARA[i + 1]) / 2;
           // (contraste de ladera, no de pasto: con los tonos del suelo la lomada se camuflaba)
           const luz = (LUZ[i] + LUZ[i + 1]) / 2;
-          let col = luz > 0 ? mez(base, luz > 0.3 ? L.luz : T.corona, Math.min(0.6, 0.18 + luz * 1.1))
-            : mez(base, L.som, Math.min(0.6, 0.15 - luz * 1.6));
-          if (cara > 0.25) col = mez(col, L.cuerpo, Math.min(0.55, (cara - 0.25) * 1.4));   // la cara empinada: tierra
-          col = mez(suelo, col, funde((AX[i] + AX[i + 1]) / 2, wz, lado));   // junto al carril, el suelo del pasillo
-          ctx.fillStyle = mez(col, lejos, niebla);
+          let col = luz > 0 ? mixI(baseI, luz > 0.3 ? luzI : coronaI, Math.min(0.6, 0.18 + luz * 1.1))
+            : mixI(baseI, somI, Math.min(0.6, 0.15 - luz * 1.6));
+          if (cara > 0.25) col = mixI(col, cuerpoI, Math.min(0.55, (cara - 0.25) * 1.4));   // la cara empinada: tierra
+          col = mixI(sueloI, col, funde((AX[i] + AX[i + 1]) / 2, wz, lado));   // junto al carril, el suelo del pasillo
+          ctx.fillStyle = strI(mixI(col, lejosI, niebla));
           ctx.beginPath();
           ctx.moveTo(QX[i], QY[i]); ctx.lineTo(QX[i + 1], QY[i + 1]);
           ctx.lineTo(PX[i + 1], PY[i + 1] + 0.6); ctx.lineTo(PX[i], PY[i] + 0.6);

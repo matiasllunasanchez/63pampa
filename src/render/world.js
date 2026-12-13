@@ -1514,13 +1514,22 @@ setMataLoma((s, k, fade, h1, h2, h3, jx, jz, secas) => {
   mataCampo(s, k, h1, h2, h3, jx, jz, secas, mcQuieto, mcClima);
   ctx.globalAlpha = 1;
 });
+// (13/12, perfil de CPU: `px` desde aca era el 3,4 % del cuadro sobre tierra — fijar `fillStyle` interpreta el color
+// cada vez, aunque sea el mismo, y un matojo pinta 3-5 rectangulos casi todos del mismo tono). `pxM`: el mismo rectangulo
+// que `px`, fijando el color solo cuando cambia dentro del matojo. Mismos pixeles.
+let pxMc = null;
+function pxM(x, y, w, h, c) {
+  if (c !== pxMc) { ctx.fillStyle = c; pxMc = c; }
+  ctx.fillRect(Math.round(x), Math.round(y), Math.max(1, Math.round(w)), Math.max(1, Math.round(h)));
+}
 function mataCampo(s, k, h1, h2, h3, jx, jz, secas, quieto, climaP) {
+  pxMc = null;   // (otro pudo cambiar el color desde el matojo anterior)
   if (h1 > 0.93) {                                                   // roca ocasional (con volumen)
     if (veg.piedras(s.x, s.y, k * 2.2, h2)) return;
     const w = Math.max(1, k * 0.75), hh = Math.max(1, k * 0.55), rx = s.x - w / 2, ry = s.y - hh;
-    px(rx, ry, w, hh, theme.land.rock);
-    px(rx, ry, w, Math.max(1, hh * 0.4), '#6b6552');                 // cara iluminada (arriba)
-    px(rx, s.y - Math.max(1, hh * 0.28), w, Math.max(1, hh * 0.28), '#3a3529');   // sombra (base)
+    pxM(rx, ry, w, hh, theme.land.rock);
+    pxM(rx, ry, w, Math.max(1, hh * 0.4), '#6b6552');                 // cara iluminada (arriba)
+    pxM(rx, s.y - Math.max(1, hh * 0.28), w, Math.max(1, hh * 0.28), '#3a3529');   // sombra (base)
   } else {                                                          // matojo de pasto
     const TF = secas ? TUFTS_DRY : TUFTS, TT = secas ? TUFT_TIP_DRY : TUFT_TIP;
     const ci = (h3 * TF.length) | 0;
@@ -1542,12 +1551,12 @@ function mataCampo(s, k, h1, h2, h3, jx, jz, secas, quieto, climaP) {
     // se pinta en DOS tramos: la base queda clavada al suelo y el tramo de arriba ya va
     // corrido. Un solo rect inclinado despegaria el matojo de la tierra.
     const hB = hh * 0.5;
-    px(bx, s.y - hB, w, hB, TF[ci]);                                 // base clavada
-    px(bx + dx * 0.5, by, w, hh - hB + 1, TF[ci]);                   // tramo doblado (+1: sin costura)
-    px(bx + dx, by, w, Math.max(1, hh * 0.4), TT[ci]);               // punta iluminada
+    pxM(bx, s.y - hB, w, hB, TF[ci]);                                 // base clavada
+    pxM(bx + dx * 0.5, by, w, hh - hB + 1, TF[ci]);                   // tramo doblado (+1: sin costura)
+    pxM(bx + dx, by, w, Math.max(1, hh * 0.4), TT[ci]);               // punta iluminada
     if (k > 3) {                                                    // cerca: briznas que se abren
-      px(bx - Math.max(1, w * 0.4) + dx * 0.7, s.y - hh * 0.7, Math.max(1, w * 0.34), hh * 0.7, TF[ci]);
-      px(bx + w + dx * 0.85, s.y - hh * 0.85, Math.max(1, w * 0.34), hh * 0.85, TT[ci]);
+      pxM(bx - Math.max(1, w * 0.4) + dx * 0.7, s.y - hh * 0.7, Math.max(1, w * 0.34), hh * 0.7, TF[ci]);
+      pxM(bx + w + dx * 0.85, s.y - hh * 0.85, Math.max(1, w * 0.34), hh * 0.85, TT[ci]);
     }
   }
 }

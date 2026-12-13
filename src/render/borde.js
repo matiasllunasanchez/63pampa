@@ -161,6 +161,21 @@ export function drawBordeLiviano(ctx, img, sx, sy, sw, sh, dx, dy, dw, dh) {
 // CUANTO BRILLA sale de la COLUMNA del cuadro, que en todas las hojas es el alabeo (o el giro):
 // nivelado casi nada, inclinado a mitad de camino el pico, y en el extremo vuelve a bajar — el
 // vidrio ya mira para otro lado. Late apenas, como un reflejo que tiembla.
+// LAS LECTURAS, EN UN LIENZO DE CPU APARTE (13/12, medido con el perfil de CPU: con helicopteros y el escuadron en
+// pantalla, `getImageData` de `vidrio` y `puntos` se comia el 9-10 % del cuadro, ~3,7 ms cada lectura). Leian el lienzo
+// de la ronda (`o`) recien dibujado en la GPU: cada lectura vaciaba la cola de la GPU. Y fallaban seguido —cada cuadro
+// nuevo de un rotor, de una pose del escuadron, de una direccion de luz—. Ahora se arma lo mismo (el cuadro limpio, o el
+// filo para `puntos`) en `lee`, un lienzo de CPU (`willReadFrequently`) dibujado desde la hoja, y se lee de ahi: sin
+// sincronizar con la GPU. Mismo resultado, mismas caches.
+let lee = null, leeC = null;
+function lienzoLectura(img, sx, sy, sw, sh) {
+  if (!lee) { lee = document.createElement('canvas'); leeC = lee.getContext('2d', { willReadFrequently: true }); }
+  if (lee.width !== sw || lee.height !== sh) { lee.width = sw; lee.height = sh; }
+  leeC.imageSmoothingEnabled = false;
+  leeC.globalCompositeOperation = 'copy';
+  leeC.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+  return leeC;
+}
 const vidrios = new WeakMap();   // img -> Map('sx,sy' -> [x, y, n] | null)
 function vidrio(img, sx, sy, sw, sh) {
   if (!(BORDE_VIDRIO.alfa > 0)) return null;
@@ -168,7 +183,7 @@ function vidrio(img, sx, sy, sw, sh) {
   if (!porImg) { porImg = new Map(); vidrios.set(img, porImg); }
   const clave = sx + ',' + sy;
   if (porImg.has(clave)) return porImg.get(clave);
-  const d = o.getImageData(0, 0, sw, sh).data;
+  const d = lienzoLectura(img, sx, sy, sw, sh).getImageData(0, 0, sw, sh).data;
   let n = 0, mx = 0, my = 0;
   for (let i = 0; i < d.length; i += 4) {
     const r = d[i], g = d[i + 1], b = d[i + 2];
@@ -231,7 +246,12 @@ function puntos(img, sx, sy, sw, sh, lx, ly, esc) {
   const clave = sx + ',' + sy + ',' + Math.round(lx * 8) + ',' + Math.round(ly * 8);
   let lista = porImg.get(clave);
   if (lista) return lista;
-  const D = BORDE_DESTELLO, px = o.getImageData(0, 0, sw, sh).data, celdas = new Map();
+  // (el filo, armado igual que en drawBorde pero en el lienzo de lectura: el cuadro, pintado, menos el cuadro corrido)
+  const ancho = Math.max(1, Math.round(BORDE_ANCHO * esc)), L = lienzoLectura(img, sx, sy, sw, sh);
+  L.globalCompositeOperation = 'source-in'; L.fillStyle = '#fff'; L.fillRect(0, 0, sw, sh);
+  L.globalCompositeOperation = 'destination-out'; L.drawImage(img, sx, sy, sw, sh, -lx * ancho, -ly * ancho, sw, sh);
+  L.globalCompositeOperation = 'copy';
+  const D = BORDE_DESTELLO, px = L.getImageData(0, 0, sw, sh).data, celdas = new Map();
   const celda = Math.max(3, D.celda * esc);
   for (let y = 0; y < sh; y++) {
     for (let x = 0; x < sw; x++) {
