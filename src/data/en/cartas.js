@@ -162,7 +162,7 @@ export const EN_CARTAS = {
   "Los Mirage salen altos. Que los persigan a ellos.": "The Mirages go out high. Let them chase those.",
   "ESCUADRÓN FÉNIX": "FÉNIX SQUADRON",
   "Desvía la próxima oleada": "Diverts the next wave",
-  "Un Learjet civil haciendo de escuadrilla. Más coraje que muchos.": "A civilian Learjet playing squadron. More guts than most.",
+  "Un Learjet haciendo de escuadrilla. Más coraje que muchos.": "A Learjet playing squadron. More guts than most.",
   "ATAQUE COORDINADO": "COORDINATED ATTACK",
   "Las defensas tiran más lento": "Defences fire slower",
   "Entramos por dos rumbos. No van a saber a quién mirar.": "We go in on two headings. They won't know who to watch.",

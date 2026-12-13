@@ -1146,16 +1146,17 @@ test('MODO REGULADOR: la palanca se queda donde la dejas, manda la velocidad, la
     const vFondo = run.spd;
     assert.ok(vFondo > vMedia * 1.1, `a fondo no va mas rapido (${vMedia.toFixed(0)} → ${vFondo.toFixed(0)})`);
     // (12/12, GAS_ZONAS) EL TURBO EN LAS DOS ULTIMAS ZONAS: en 50 no prende; en 60 si; en 100 prende y acelera, y no recarga
-    run.throttle = 0.5; run.abCarga = 1; run.abVacio = false; cuadros(240);
-    tecla('keydown', 'KeyC'); cuadros(30);
+    // (13/12: todo el tramo del turbo con el cielo limpio — a un avion caido no le prende: el relevo deja la palanca en 0.85)
+    const limpio = n => { for (let i = 0; i < n; i++) { missiles.length = 0; obstacles.length = 0; w.__czfin(); run.fuel = Math.max(run.fuel, 50); w.__alt(40); cuadros(1); } };
+    run.throttle = 0.5; run.abCarga = 1; run.abVacio = false; limpio(240);
+    tecla('keydown', 'KeyC'); limpio(30);
     assert.ok(!run.boost, 'con la palanca en 50 la poscombustion prendio');
-    tecla('keyup', 'KeyC'); w.__alt(40); run.throttle = 0.6; run.abCarga = 1; run.abVacio = false; cuadros(30);
-    tecla('keydown', 'KeyC'); cuadros(30);
-    assert.ok(run.boost, `con la palanca en 60 (zona 3) la poscombustion no prendio (${estado()}, gas ${run.throttle.toFixed(2)})`);
+    tecla('keyup', 'KeyC'); w.__alt(40); run.throttle = 0.6; run.abCarga = 1; run.abVacio = false; limpio(30);
+    tecla('keydown', 'KeyC'); limpio(30);
+    assert.ok(run.boost, `con la palanca en 60 (zona 3) la poscombustion no prendio (${estado()} ${JSON.parse(w.__seawolf()).causa || ''}, gas ${run.throttle.toFixed(2)})`);
     // (la zona 4 recalienta a los 6 s: se arranca frio y se mide dentro de esos 6 s)
     // (13/12: a veces un misil o un obstaculo lo bajaba en la espera — estado relevo — y el turbo no prendia: el cielo despejado)
     // (13/12 bis: tambien los Harrier de la cola y la nafta — en la suite entera seguia cayendo de a ratos, gas 0.85 = el relevo)
-    const limpio = n => { for (let i = 0; i < n; i++) { missiles.length = 0; obstacles.length = 0; w.__czfin(); run.fuel = Math.max(run.fuel, 50); w.__alt(40); cuadros(1); } };
     tecla('keyup', 'KeyC'); w.__alt(40); run.throttle = 1; run.regCalor = 0; run.abCarga = 1; run.abVacio = false; limpio(150);
     const vSin = run.spd;
     tecla('keydown', 'KeyC'); limpio(90);

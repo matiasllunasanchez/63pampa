@@ -76,5 +76,7 @@ export const VOZ_CARTA = {
 };
 export const vozDe = id => VOCES[VOZ_CARTA[id]] || null;
 // LA CARITA (22/11, el autor: "en vez del texto, la carita de cada uno mas chico"): el retrato de assets/portraits
-export const CARAS = { pichon: 'pichon_explicando', turco: 'turco_sobrador', vasco: 'vasco_neutro', puma: 'puma_neutro', gitano: 'gitano_sonrisa' };
+// (13/12, el autor: "las caras de puma, vasco, etc, son las viejas, generame las nuevas"): Puma, Vasco y el Gitano usan
+// su cara base del estilo nuevo (assets/source/retratos/pixel/bases/) como `<voz>_carta`; los dialogos siguen con las suyas
+export const CARAS = { pichon: 'pichon_explicando', turco: 'turco_sobrador', vasco: 'vasco_carta', puma: 'puma_carta', gitano: 'gitano_carta' };
 export const caraDe = id => CARAS[VOZ_CARTA[id]] || null;

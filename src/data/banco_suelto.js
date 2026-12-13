@@ -163,7 +163,7 @@ export const CARTAS = [
     quote: 'Los Mirage salen altos. Que los persigan a ellos.' },
   { id: 'fenix', grupo: 'inteligencia', name: 'ESCUADRÓN FÉNIX', uso: true,
     desc: 'Desvía la próxima oleada',
-    quote: 'Un Learjet civil haciendo de escuadrilla. Más coraje que muchos.' },
+    quote: 'Un Learjet haciendo de escuadrilla. Más coraje que muchos.' },
   { id: 'coordinado', grupo: 'inteligencia', name: 'ATAQUE COORDINADO',
     desc: 'Las defensas tiran más lento',
     quote: 'Entramos por dos rumbos. No van a saber a quién mirar.' },
