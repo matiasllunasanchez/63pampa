@@ -2018,16 +2018,21 @@ function drawCartaBanco(u, x, y, k, on, leer, t, lee, rota) {
   ctx.globalAlpha = 0.16; ctx.fillStyle = col; ctx.fillRect(0, 0, CW, C_TOPE); ctx.globalAlpha = 1;   // la cabecera, teñida
   ctx.restore();
   if (rota) ctx.setLineDash([3, 3]);
-  cartaForma(1, 1, CW - 2, CH - 2, R - 1); ctx.strokeStyle = on ? col : '#3a4750'; ctx.lineWidth = 2; ctx.stroke();
+  // DE UN USO (13/12, el autor via DEMO: "no se entiende que es de un uso"): el marco DOBLE y DORADO — el canto grueso
+  // y el filete de adentro a pleno, en el dorado del sello, aunque no sea la elegida. NO SE PUEDE va en gris y punteado,
+  // USADA en el color del grupo con su sello chico: ninguno de los dos se confunde con esto.
+  const deUnUso = u.uso && !rota && !usada, oro = P.accent;
+  cartaForma(1, 1, CW - 2, CH - 2, R - 1); ctx.strokeStyle = deUnUso ? oro : on ? col : '#3a4750'; ctx.lineWidth = 2; ctx.stroke();
   ctx.setLineDash([]);
-  cartaForma(4.5, 4.5, CW - 9, CH - 9, R - 4); ctx.strokeStyle = on ? col : '#2a343b'; ctx.globalAlpha = 0.35; ctx.lineWidth = 0.7; ctx.stroke(); ctx.globalAlpha = 1;
+  if (deUnUso) { cartaForma(4.5, 4.5, CW - 9, CH - 9, R - 4); ctx.strokeStyle = oro; ctx.globalAlpha = on ? 1 : 0.8; ctx.lineWidth = 1.2; ctx.stroke(); ctx.globalAlpha = 1; }
+  else { cartaForma(4.5, 4.5, CW - 9, CH - 9, R - 4); ctx.strokeStyle = on ? col : '#2a343b'; ctx.globalAlpha = 0.35; ctx.lineWidth = 0.7; ctx.stroke(); ctx.globalAlpha = 1; }
   // LA CABECERA: el icono del grupo y su nombre en la letra principal (22/11: "el texto DEFENSA con tipografia, mas
   // principal"; DEFENSA un ESCUDO, ARMAS una BALA, ALCANCE tipo SUPPORT)
   iconoGrupo(u.grupo || 'armas', C_PAD + 5, 11, col);
   // EL NOMBRE EN LA CABECERA (22/11, el autor: "el nombre del objeto en el titulo donde dice DEFENSA o ARMAS, si total
   // el color y el icono ya lo identifican"): el icono del grupo, y al lado el nombre de la carta en su color
   ctx.textAlign = 'right'; ctx.font = labelFont(7);
-  const sello = rota || (usada ? T('cartas_usada') : u.uso ? T('banco_uso') : '');
+  const sello = rota || (usada ? T('cartas_usada') : '');   // (DE UN USO ya no va chiquito aca: va en la faja, sobre el dibujo)
   const selloW = sello ? ctx.measureText(sello).width + 4 : 0;
   if (rota) { ctx.fillStyle = selloCol; ctx.fillText(rota, CW - C_PAD, 14); }
   else if (sello) { ctx.fillStyle = P.accent; ctx.fillText(sello, CW - C_PAD, 14); }
@@ -2049,6 +2054,16 @@ function drawCartaBanco(u, x, y, k, on, leer, t, lee, rota) {
         if (rota) { ctx.filter = 'grayscale(1) brightness(1.15)'; ctx.globalAlpha *= 0.75; }
         dibujoCarta(u, Math.round(CW / 2 - ip / 2), Math.round(yy + (ah - ip) / 2) + bob, ip);
         ctx.filter = 'none'; if (rota) ctx.globalAlpha /= 0.75;
+      }
+      if (deUnUso) {                                                      // LA FAJA: DE UN USO, grande, abajo del dibujo
+        const txt = T('banco_uso');
+        ctx.font = menuFont(12); ctx.textAlign = 'center';
+        const fw = Math.min(CW - 16, ctx.measureText(txt).width + 22), fh = 15, fx = CW / 2 - fw / 2, fy = Math.round(yy + ah - fh - 5);
+        ctx.fillStyle = '#000'; ctx.globalAlpha = 0.45; ctx.fillRect(fx + 1, fy + 2, fw, fh); ctx.globalAlpha = 1;   // la sombra
+        ctx.fillStyle = oro;                                                // la cinta, con las puntas cortadas en V
+        ctx.beginPath(); ctx.moveTo(fx - 6, fy); ctx.lineTo(fx + fw + 6, fy); ctx.lineTo(fx + fw, fy + fh / 2); ctx.lineTo(fx + fw + 6, fy + fh);
+        ctx.lineTo(fx - 6, fy + fh); ctx.lineTo(fx, fy + fh / 2); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#10161a'; ctx.fillText(txt, CW / 2, fy + fh - 3.5, fw - 6);
       }
       if (rota) {                                                         // el sello: NO SE PUEDE, cruzado
         ctx.save(); ctx.translate(CW / 2, yy + ah / 2); ctx.rotate(-0.28);
@@ -2078,7 +2093,8 @@ function drawCartaBanco(u, x, y, k, on, leer, t, lee, rota) {
           ctx.save(); ctx.translate(x0 + IW / 2, 0); ctx.scale(1.6, 1.6);
           if (rota) ctx.filter = 'grayscale(1)';
           if (p.ico === 'chancha') gotaChancha(-4, -4.5, 8);   // (la Chancha, la gota verde como en el tablero)
-          else iconoEn(0, 0, p.ico, '#e8eef0');
+          // (13/12, el autor: "no se entiende el icono"): el ESCUDO va en el dorado de su aguja del tablero, como alla
+          else iconoEn(0, 0, p.ico, p.ico === 'escudo' ? P.accent : '#e8eef0');
           ctx.restore();
           x0 += IW + AIRE / 2;
         } else { ctx.fillText(p.t, x0, 3.5); x0 += ctx.measureText(p.t).width; }

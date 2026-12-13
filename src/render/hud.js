@@ -4489,7 +4489,10 @@ function drawEstante(h) {
   // SOLO LO ELEGIDO, GRANDE Y PARADO (9/12, el autor: "darle prioridad y visibilidad SOLO al arma seleccionada para soltar…
   // mas grande y vertical"): de las dos filas de arriba se dibuja una sola —la elegida (sin eleccion, la del medio)—, al
   // centro de la placa, con la trompa para arriba y x1,5; la flecha con su numero queda a la izquierda, a su altura
-  const hTop = conCh ? ALTO_SEC : CUADRO, solo = yElegida ?? CUADROS_Y + 13, yMid = CUADROS_Y + hTop / 2, VERT = 1.5;
+  const hTop = conCh ? ALTO_SEC : CUADRO, solo = yElegida ?? CUADROS_Y + 13, yMid = CUADROS_Y + hTop / 2;
+  // MAS GRANDE (13/12, el autor via DEMO: "la bomba mas grande dentro de su cuadro"): x2,1 con el estante entero; con las
+  // chafitas abajo el cuadro es mas bajo y la bomba crece hasta lo que entra (el icono mide 10 de largo)
+  const VERT = Math.min(2.1, (hTop - 1) / 10);
   // (27/11, el autor: "que no sobresalga del cuadrado, y las bombas diseñalas mejor con sombras o algo mas claro"): el icono
   // un pelo mas adentro, recortado a la placa, con su sombra dura abajo a la derecha y un punto mas de luz
   const cxI = cx + 0.5;
@@ -4504,10 +4507,15 @@ function drawEstante(h) {
     if (grande) { ctx.beginPath(); ctx.rect(X_RACK + 1, CUADROS_Y + 1, RACK_W - 2, hTop - 2); ctx.clip(); }
     else { ctx.beginPath(); ctx.rect(X_RACK + 1, yy - 6, BOMBA_W + 1, 12); ctx.clip(); }
     // parada: la trompa (que en el icono mira a la derecha) para arriba
-    if (grande) { ctx.translate(cxI, yy); ctx.rotate(-Math.PI / 2); ctx.scale(VERT, VERT); ctx.translate(-cxI, -yy); }
+    // CENTRADA DE VERDAD (13/12, el autor via DEMO: "la bomba se ve corrida a la derecha"): el icono fino (15 de alto) cae
+    // medio pixel fino abajo de su centro —su grilla se redondea a FINO—, y parada esa media fila es hacia la DERECHA; mas la
+    // sombra, que corria x1,7 con la escala. Se corre media fila fina para atras (el CUERPO queda al medio, medido en
+    // pantalla) y la sombra queda a 0,7 de pantalla. Lo mismo para las bombas, el Exocet y los tanques.
+    const somb = grande ? 0.7 / VERT : 0.7;
+    if (grande) { ctx.translate(cxI, yy); ctx.rotate(-Math.PI / 2); ctx.scale(VERT, VERT); ctx.translate(-cxI, -yy); ctx.translate(0, -FINO / 2); }
     else { ctx.translate(cxI, yy); ctx.scale(k, k); ctx.translate(-cxI, -yy); }
     // la sombra: el mismo icono en negro, corrido 0,7 abajo a la derecha
-    ctx.globalAlpha = 0.8; iconoEn(cxI + 0.7, yy + 0.7, ico, '#000000', undefined, true); ctx.globalAlpha = 1;
+    ctx.globalAlpha = 0.8; iconoEn(cxI + somb, yy + somb, ico, '#000000', undefined, true); ctx.globalAlpha = 1;
     iconoEn(cxI, yy, ico, col, undefined, mono);
     // …y un punto mas de luz encima (suma: aclara sin cambiar el dibujo)
     if (!mono) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.22; iconoEn(cxI, yy, ico, col, undefined, mono); }
@@ -4523,11 +4531,16 @@ function drawEstante(h) {
     // (…"numero mas chico y en negrita"): a 3/4, centrado en el cuerpo de la flecha, y pintado dos veces corrido un pixel
     // fino a la derecha para engordar el trazo
     else if (elegida) {
-      // (…"flechita la mitad de chica con numero mas chico adentro, color blanco")
-      const e = 0.5, P_ = FINO * e, xF = X_RACK - 5 - 5 * P_, yF = yy + 0.5 - 7.5 * P_;
-      // (…"el 1 tiene una leve sombra para diferenciarlo del fondo"): la sombra oscura corrida abajo a la derecha, debajo
-      ctx.globalAlpha = 0.55; digito(xF + 2 * P_, yF + P_, n, '#3a1e06', e); digito(xF + 3 * P_, yF + P_, n, '#3a1e06', e); ctx.globalAlpha = 1;
-      digito(xF, yF, n, '#ffffff', e); digito(xF + P_, yF, n, '#ffffff', e);
+      // LA CANTIDAD EN UNA CHAPITA (13/12, el autor via DEMO: "el 1 es la cantidad? ponelo en un cuadradito abajo de la
+      // bomba, encima del dibujo, y saca la flecha"): una placa del color de la flecha (ambar, azul si esta fija) con
+      // borde oscuro, abajo a la derecha, pisando la cola; el numero en blanco con su sombra, como iba en la flecha
+      const e = 0.6, P_ = FINO * e, mas = (n | 0) > 4, bw = mas ? 8 : 4, bh = 4;
+      const bx = X_RACK + RACK_W - 2 - bw, by = CUADROS_Y + hTop - 2 - bh;   // (en la esquina de abajo: pisa la aleta, no el cuerpo)
+      px(bx - 1, by - 1, bw + 2, bh + 2, '#1a1206'); px(bx, by, bw, bh, colFlecha);
+      ctx.globalAlpha = 0.3; px(bx, by, bw, 1, '#ffffff'); ctx.globalAlpha = 1;   // la luz de arriba
+      const xF = mas ? bx + 0.5 : bx + bw / 2 - 4.5 * P_, yF = mas ? by + 0.5 : by + bh / 2 - 7.5 * P_;
+      // (13/12, el autor: "el 1 en negro"): negro y engordado un pixel fino, sin sombra
+      digito(xF, yF, n, '#0a0d0f', e); digito(xF + P_, yF, n, '#0a0d0f', e);
     }
   };
   // LA FLECHA: un cartelito de 4 x 5 con la punta de 3 columnas, en el aire entre el cañon y el estante
@@ -4535,9 +4548,7 @@ function drawEstante(h) {
     // EL VELO (4/12, el autor: "velo en el rectangulo seleccionado de color naranja con opacidad baja"): la fila elegida,
     // adentro del estante, tenida del color de la flecha (abajo de los iconos)
     { ctx.globalAlpha = 0.18; px(X_RACK + 1, CUADROS_Y + 1, RACK_W - 2, hTop - 2, colFlecha); ctx.globalAlpha = 1; }
-    const yF = Math.round(yMid);
-    px(X_RACK - 7, yF - 2, 4, 5, colFlecha);   // el cuerpo, 4 x 5
-    for (let i = 0; i < 3; i++) px(X_RACK - 3 + i, yF - 2 + i, 1, 5 - 2 * i, colFlecha);   // la punta
+    // (13/12: la flecha de afuera se fue — la cantidad va en su chapita, adentro; el lugar de la flecha queda vacio, igual)
   }
   // ARRIBA: el par de ala
   const ya = CUADROS_Y + 5, ala = r ? r.ala : c.ala;
