@@ -149,7 +149,7 @@ let enMision = false, misionSrc = '';
 let temaMenu = null;   // un src de MUSIC_VUELO, o null
 try { const g = localStorage.getItem('rasante_tema'); if (g && MUSIC_VUELO.includes(g)) temaMenu = g; } catch (e) { }
 const mismoSrc = (a, src) => { try { return decodeURIComponent(a.src || '').endsWith(decodeURIComponent(src).replace(/^(\.\.\/)+/, '')); } catch (e) { return false; } };
-export function temaMenuNombre() { return temaMenu ? nombreTema(temaMenu) : 'THE WEIGHT OF HONOR'; }
+export function temaMenuNombre() { return temaMenu ? nombreTema(temaMenu) : 'EL PESO DEL HONOR'; }
 // (9/12, el autor: "ademas de cambiar rapidamente el tema tambien poder cambiar solo instrumental, solo vocal, ambas"):
 // ◄ ► recorren solo los temas del lado elegido
 const delFiltro = src => !filtroVoz || conVoz(src) === (filtroVoz === 'vocal');
