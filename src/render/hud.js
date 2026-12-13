@@ -3664,8 +3664,8 @@ function chanchaIcono(f, col, txt, lista, num) {
   ctx.restore();
 }
 
-function relojTaller(cx, cy, f) {
-  const R = 4, NAR = P.accent;
+function relojTaller(cx, cy, f, col) {
+  const R = 4, NAR = col || P.accent;
   ctx.save();
   ctx.globalAlpha = 0.5;
   ctx.beginPath(); ctx.arc(cx, cy, R - 0.25, 0, Math.PI * 2); ctx.lineWidth = 0.5; ctx.strokeStyle = NAR; ctx.stroke();
@@ -3691,35 +3691,37 @@ function relojTaller(cx, cy, f) {
   ctx.restore();
 }
 
-/** EL GOLPE DE LA FALLA sobre el avion `n` de la placa (centro cx, cy) — 23/11, la ESCUADRILLA CON FALLAS: game.js
- *  arma `run.fallasAlerta` ({ n, t }) y suena la chapa; aca solo el dibujo, de un solo momento (FALLA_ALERTA.DURA): un
- *  destello rojo que tapa el avion y se apaga, el avion sacudido, chispas que saltan y un anillo que se abre. */
-function golpeFalla(n, cx, cy) {
+/** LAS LENGUETAS DE LA FALLA (13/12, el autor via DEMO: "en vez del aviso de escuadrilla con fallas, un tag chico por avion
+ *  que sale de costado de SU icono"): game.js arma `run.fallasAlerta` ({ n, t }) y suena la chapa en `t`; desde ahi, la fila
+ *  del avion `n` saca de atras de la placa CON FALLAS (FALLA_ALERTA.TAG1 s), que se esconde, y enseguida EN REPARACION
+ *  (TAG2 s). Salen hacia la pantalla (del lado contrario al borde) y entran y salen en SALE s. */
+const FALLA_ROJO = '#ff4a32';
+function tagFalla(n, cy, x, w, der) {
   const a = (run.fallasAlerta || []).find(q => q.n === n);
   if (!a) return;
-  const u = (run.t - a.t) / FALLA_ALERTA.DURA;
-  if (u < 0 || u > 1) return;
-  const ROJO = '#ff4a32';
-  ctx.save();
-  // el anillo que se abre
-  ctx.globalAlpha = (1 - u) * 0.9; ctx.strokeStyle = ROJO; ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.arc(cx + 0.5, cy + 0.5, 3 + u * 9, 0, Math.PI * 2); ctx.stroke();
-  // el avion en rojo, sacudido los primeros instantes
-  const sac = u < 0.35 ? Math.round(Math.sin(u * 90) * 1.5) : 0;
-  ctx.globalAlpha = 1;
-  iconoEn(cx + sac, cy, 'avion', u < 0.5 || Math.sin(u * 40) > 0 ? ROJO : '#7a2c22');
-  // el destello del golpe: blanco al principio, enseguida rojo
-  if (u < 0.25) {
-    ctx.globalAlpha = 1 - u / 0.25; ctx.fillStyle = u < 0.08 ? '#ffffff' : ROJO;
-    ctx.fillRect(cx - 3.5 + sac, cy - 3.5, 8, 8);
+  const F = FALLA_ALERTA, v = run.t - a.t;
+  // (13/12, el autor via DEMO): CON FALLAS en letra ROJA sobre el negro, TITILANDO, mientras el engranaje esta rojo
+  // (BEAT 0: sale con el); despues EN REPARACION en ambar, con el engranaje ya ambar
+  const tramos = [[F.BEAT, F.TAG1, T('sq_conFallas'), FALLA_ROJO, true],
+    [F.BEAT + F.TAG1 + F.SALE, F.TAG2, T('sq_enReparacion'), P.accent, false]];
+  for (const [t0, dura, txt, col, titila] of tramos) {
+    const vida = v - t0, resto = dura - vida;
+    if (vida < 0 || resto < -F.SALE) continue;
+    const u = Math.max(0, Math.min(1, Math.min(vida, resto + F.SALE) / F.SALE)), e = 1 - Math.pow(1 - u, 3);
+    ctx.save();
+    ctx.font = 'bold ' + labelFont(3.5);
+    const tw = Math.ceil(ctx.measureText(txt).width) + 4, hh = 6;
+    const borde = der ? x : x + w;                       // el canto de la placa del lado de la pantalla
+    const xt = der ? Math.round(borde - e * (tw + 1)) : Math.round(borde - tw + e * (tw + 1));
+    const yt = Math.round(cy + 0.5 - hh / 2);
+    ctx.beginPath(); der ? ctx.rect(0, 0, borde, H) : ctx.rect(borde, 0, W - borde, H); ctx.clip();   // sale DE ATRAS
+    ctx.fillStyle = '#0a0e11ee'; ctx.fillRect(xt, yt, tw, hh);
+    ctx.fillStyle = col; ctx.fillRect(der ? xt + tw - 1 : xt, yt, 1, hh);
+    if (titila && Math.sin(vida * 14) < -0.35) { ctx.restore(); continue; }   // la letra se apaga a ratos; la lengueta queda   // el canto pegado a la placa, en su color
+    ctx.textAlign = 'center'; ctx.fillStyle = col; ctx.strokeStyle = col; ctx.lineWidth = 0.32; ctx.lineJoin = 'round';
+    ctx.fillText(txt, xt + tw / 2, yt + hh - 1.4); ctx.strokeText(txt, xt + tw / 2, yt + hh - 1.4);
+    ctx.restore();
   }
-  // las chispas: seis rayitas que saltan y caen
-  ctx.globalAlpha = Math.max(0, 1 - u * 1.4); ctx.fillStyle = u < 0.3 ? '#ffd27a' : ROJO;
-  for (let k = 0; k < 6; k++) {
-    const ang = k * 1.047 + n * 0.7, d = 2 + u * 10;
-    ctx.fillRect(Math.round(cx + 0.5 + Math.cos(ang) * d), Math.round(cy + 0.5 + Math.sin(ang) * d * 0.8 + u * u * 4), 1, 1);
-  }
-  ctx.restore();
 }
 
 /** EL CAIDO EXPLOTA EN LA PLACA (6/12): `run.pipBoom` ({ n, t } en reloj de pared, lo arma systems/squad.js startRelevo
@@ -3766,15 +3768,6 @@ export function drawSquadPips() {
   const vivos = filaOk(run) ? run.orden : filaDeVidas(run.squad, run.lives);
   const { x, y, w, h } = cajaSquad(), der = enCabina();
   plate(x, y, w, h);
-  // LA ESCUADRILLA CON FALLAS TAMBIEN LATE (23/11): mientras dura el aviso (run.fallasAlerta), la placa late en rojo y su
-  // borde doble titila al mismo ritmo que el cartel de alerta (drawUnCartel `late`)
-  if ((run.fallasAlerta || []).some(a => run.t >= a.t - FALLA_ALERTA.ANTES && run.t <= a.t + FALLA_ALERTA.DURA)) {
-    const late = 0.5 + 0.5 * Math.sin(performance.now() / 70);
-    ctx.save();
-    ctx.globalAlpha = 0.14 + 0.16 * late; ctx.fillStyle = P.warn; ctx.fillRect(x + 1, y + 1, w - 2, h - 2);
-    ctx.restore();
-    if (late > 0.35) bordePlaca(x - 1, y - 1, w + 2, h + 2, P.warn);
-  }
   // EL ORDEN, DE ABAJO PARA ARRIBA: el que vuela; los que esperan, en el orden de la fila; los del taller; los caidos
   const n = avionesEnPlaca(), todos = [...Array(n).keys()];
   const enBase = i => (run.enBase || []).some(b => b.n === i);
@@ -3783,11 +3776,13 @@ export function drawSquadPips() {
     ...todos.filter(i => i !== manda && !vivos.includes(i) && !enBase(i))].filter((i, k, a) => i < n && a.indexOf(i) === k);
   const cx = x + w / 2;
   orden.forEach((i, k) => {
-    const cy = y + h - 1 - SQ_VPASO / 2 - k * SQ_VPASO, down = !vivos.includes(i);
+    const pend = (run.fallasAlerta || []).some(q => q.n === i && run.t < q.t);   // se va al taller pero su golpe no sono todavia
+    const cy = y + h - 1 - SQ_VPASO / 2 - k * SQ_VPASO, down = !vivos.includes(i) && !pend;
     // el que vuela, en acento; los que esperan, claros; los caidos, SOLO en gris oscuro (12/9: la silueta apagada ya dice
     // que ese no vuelve). LAS FALLAS (PLAN_FALLAS §3): el que espera, en su color — ambar con fallas, rojo con una TOTAL o
     // con dos (y titila); el que esta en la BASE, gris azulado con su reloj del taller encima
-    const base = (run.enBase || []).find(b => b.n === i);
+    // el ENGRANAJE del taller aparece con SU golpe de sonido (run.fallasAlerta), no antes: despues sale CON FALLAS (tagFalla)
+    const base = pend ? null : (run.enBase || []).find(b => b.n === i);
     const est = !down && run.fallasFlota ? estadoAvion(run.fallasFlota[i]) : 'bien';
     const colFalla = est === 'fallas' ? '#e0a83a' : est === 'muchas' ? (Math.sin(run.t * 8) > -0.2 ? '#e0503a' : '#7a2c22') : null;
     iconoEn(cx, cy, 'avion', base ? '#5d7686' : down ? '#3a4750' : i === manda ? P.accent : (colFalla || P.foam));
@@ -3795,12 +3790,16 @@ export function drawSquadPips() {
     // la punta contra la placa
     if (i === manda) {
       const xp = der ? x + w : x - 1, s = der ? 1 : -1;   // la punta pegada a la placa; abre hacia el borde
-      px(xp, cy, 1, 1, P.accent); px(xp + s, cy - 1, 1, 3, P.accent); px(xp + 2 * s, cy - 2, 1, 5, P.accent);
+      // (13/12, el autor via DEMO: "un poco mas grande"): cuatro columnas en vez de tres — llega justo al borde (MARGEN 4)
+      for (let c = 0; c < 4; c++) px(xp + c * s, cy - c, 1, 1 + 2 * c, P.accent);
     }
-    if (base) relojTaller(cx, cy, Math.max(0, Math.min(1, 1 - base.t / BASE_T)));
-    golpeFalla(i, cx, cy);
+    // el engranaje sale ROJO con su falla y queda AMBAR cuando se esconde CON FALLAS (tagFalla)
+    const alr = base && (run.fallasAlerta || []).find(q => q.n === i);
+    const rojo = alr && run.t - alr.t < FALLA_ALERTA.BEAT + FALLA_ALERTA.TAG1;
+    if (base) relojTaller(cx, cy, Math.max(0, Math.min(1, 1 - base.t / BASE_T)), rojo ? FALLA_ROJO : null);
     boomPip(i, cx, cy);
   });
+  orden.forEach((i, k) => tagFalla(i, y + h - 1 - SQ_VPASO / 2 - k * SQ_VPASO, x, w, der));
 }
 
 /** NIVEL DE ALERTA — cuantos te estan buscando (PLAN_ESTRELLAS_BUSQUEDA §7).

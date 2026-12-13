@@ -937,12 +937,12 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       if (tallerPend) { tallerPend = false; tallerAlDespegar(); }
       // drawSquadPips) escalonado FALLA_ALERTA.PASO s, cada uno con su chapa que cruje
       if (tallerMsg) {
-        cartel(T('base_despegue'), '#e0a83a', null, { ico: 'engranaje' });
+        // (13/12, el autor via DEMO) sin cartel: lo dicen las lenguetas de cada avion en la placa (render/hud.js tagFalla)
         run.fallasAlerta = tallerVan.map((n, k) => ({ n, t: run.t + FALLA_ALERTA.ANTES + k * FALLA_ALERTA.PASO, son: false }));
         tallerMsg = 0;
       }
       for (const a of (run.fallasAlerta || [])) if (!a.son && run.t >= a.t) { a.son = true; sfxOne(FALLA_ALERTA.SFX); }
-      if (run.fallasAlerta && run.fallasAlerta.every(a => run.t > a.t + FALLA_ALERTA.DURA)) run.fallasAlerta = null;
+      if (run.fallasAlerta && run.fallasAlerta.every(a => run.t > a.t + FALLA_ALERTA.BEAT + FALLA_ALERTA.TAG1 + FALLA_ALERTA.TAG2 + 2 * FALLA_ALERTA.SALE)) run.fallasAlerta = null;
       for (const b of (run.enBase || []).slice()) {
         b.t -= dt;
         if (b.t > 0) continue;
@@ -12421,8 +12421,9 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       window.__fallas = (f, n) => { if (!run.fallasFlota) run.fallasFlota = []; run.fallasFlota[n === undefined ? alMando(run) : n] = f || {};
         return JSON.stringify({ flota: run.fallasFlota, base: run.enBase, lives: run.lives, orden: run.orden, manda: alMando(run), falCanon: run.falCanon }); };
       // LA ALERTA DE LA ESCUADRILLA CON FALLAS a mano: el cartel y el golpe sobre los numerales `ns` (sin mandarlos al taller)
-      window.__golpeFalla = (ns = [1, 2], sq) => { if (sq) { run.squad = sq; run.lives = sq; run.orden = [...Array(sq).keys()]; }   // (sq: arma una escuadrilla de sq, para verlo donde no la hay)
-        cartel(T('base_despegue'), '#e0a83a', null, { ico: 'engranaje' });
+      window.__golpeFalla = (ns = [1, 2], sq, base) => { if (sq) { run.squad = sq; run.lives = sq; run.orden = [...Array(sq).keys()]; }   // (sq: arma una escuadrilla de sq, para verlo donde no la hay)
+        // (13/12) `base`: ademas los manda al taller como tallerAlDespegar, para ver el engranaje -> CON FALLAS -> EN REPARACION
+        if (base) { run.orden = run.orden.filter(n => !ns.includes(n)); for (const n of ns) { run.lives--; (run.enBase = run.enBase || []).push({ n, t: BASE_T }); } }
         run.fallasAlerta = ns.map((n, k) => ({ n, t: run.t + FALLA_ALERTA.ANTES + k * FALLA_ALERTA.PASO, son: false })); return ns.length; };
       window.__esquirla = () => { run.esquirlas = (run.esquirlas || 0) + 1; return run.esquirlas; };
       window.__banco = () => JSON.stringify({ state: S.state, pend: bancoPend, prox: bancoProx, pichon: pichon.slice(),

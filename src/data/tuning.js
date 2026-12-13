@@ -3037,7 +3037,10 @@ export const VERT_PLANEO = { G: 3, TH: 12, CAIDA: 1.2, SUBE: 7, AMORT: 4, DEMORA
 // arriba a la izquierda un GOLPE — rojo, sacudon, chispas y un anillo que se abre — de a uno: el primero ANTES s despues
 // del cartel, los demas cada PASO s; cada golpe dura DURA s y suena SFX (el del autor, 23/11)
 // (23/11: "primero el engine y luego marca los aviones": ANTES: el cartel primero, despues los golpes)
-export const FALLA_ALERTA = { ANTES: 0.6, PASO: 0.45, DURA: 0.9, SFX: 'planeFail' };   // (23/11: el motor que fallaba con el cartel se saco; solo suena cada avion)
+// (13/12, el autor via DEMO: sin cartel ni golpe rojo): cada avion saca de SU fila de la placa una lengueta CON FALLAS en rojo titilando (TAG1 s)
+// con el engranaje rojo, y despues EN REPARACION en ambar (TAG2 s) con el engranaje ya ambar, que salen de costado en SALE s
+export const FALLA_ALERTA = { ANTES: 0.6, PASO: 0.45, DURA: 0.9, SFX: 'planeFail', TAG1: 3, TAG2: 3, SALE: 0.2,
+  BEAT: 0 };   // BEAT: lo que tarda CON FALLAS despues del engranaje rojo (0: sale con el; el engranaje queda rojo BEAT+TAG1 s)   // (23/11: el motor que fallaba con el cartel se saco; solo suena cada avion)
 
 // LA MUERTE CUESTA PUNTOS (23/11, el autor: "si te matan perdes X cantidad de puntos que duela, si te eyectas, los puntos
 // se conservan… siempre que siga la partida"): al perder un avion y seguir con el siguiente se va PARTE del puntaje
