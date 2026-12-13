@@ -908,11 +908,11 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
      *  los que salieron con alguna falla van solos al taller y la escuadrilla despega con los sanos. Siempre
      *  queda uno en el aire: si todos salieron fallados, despega el que tiene menos. Las fallas que aparezcan
      *  DESPUES (esquirlas, el blanco siguiente del CICLO) ya no se mandan solas: las avisa SHIFT+R en el HUD. */
+    let tallerPend = false;   // (13/12) la corrida arranco y los fallados todavia no se fueron: se van al terminar el despegue
     let tallerMsg = 0;   // cuantos se fueron al despegar: el cartel sale al tomar el mando (stepFallas)
     let tallerVan = [];  // QUIENES se fueron: la placa de la escuadrilla los marca de a uno (run.fallasAlerta)
     function tallerAlDespegar() {
       const grav = n => Object.values(fallasDe(n)).reduce((a, g) => a + g, 0);
-    let tallerPend = false;   // (13/12) la corrida arranco y los fallados todavia no se fueron: se van al terminar el despegue
       const fila = (run.orden || []).slice();
       const sanos = fila.filter(n => grav(n) === 0), fallados = fila.filter(n => grav(n) > 0);
       if (!fallados.length) { tallerMsg = 0; return; }
@@ -928,13 +928,13 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
     /** Una vez por cuadro de vuelo: los de la base, las esquirlas y lo que la falla del cañon le dice al vuelo. */
     function stepFallas(dt) {
       if (!suelto()) { run.falCanon = 0; return; }
+      // LOS FALLADOS SE VAN AL TALLER RECIEN DESPEGADOS (13/12, el autor via DEMO: "cuando despega toda la escuadrilla, ninguno
+      // puede figurar en el taller"): en la pista y en la carrera despega la escuadrilla entera; al tomar el mando se van
+      if (tallerPend) { tallerPend = false; tallerAlDespegar(); }
       run.falCanon = falla('canon');
       // (23/11, el autor: "dejar solo ESCUADRILLA CON FALLAS, y que visualmente te muestre arriba a la izquierda de a uno
       // cuantos fallaron, con una forma visual de color de un solo momento, y un sonido de roto; que no sea texto ni toast"):
       // el cartel queda corto, y cada avion que se fue recibe en la placa de la escuadrilla un GOLPE (render/hud.js
-      // LOS FALLADOS SE VAN AL TALLER RECIEN DESPEGADOS (13/12, el autor via DEMO: "cuando despega toda la escuadrilla, ninguno
-      // puede figurar en el taller"): en la pista y en la carrera despega la escuadrilla entera; al tomar el mando se van
-      if (tallerPend) { tallerPend = false; tallerAlDespegar(); }
       // drawSquadPips) escalonado FALLA_ALERTA.PASO s, cada uno con su chapa que cruje
       if (tallerMsg) {
         // (13/12, el autor via DEMO) sin cartel: lo dicen las lenguetas de cada avion en la placa (render/hud.js tagFalla)
