@@ -121,7 +121,9 @@ function drawCazaSprite(H) {
     const g = Math.max(0, Math.min(1, H.t / H.dur));
     enemyArt.drawFrame(ctx, 'harrier_turn', Math.min(sh.cols - 1, Math.round(g * (sh.cols - 1))), 0,
       s.x, { centerY: s.y }, k, false, false, 0);
-  } else if (trasero && enemyArt.ready('harrier_pasa')) {
+  } else if (trasero && enemyArt.ready('harrier_pasa') && (!enemyArt.ready('harrier_cola') ||
+      Math.abs(Math.atan((s.x - ANCHO / 2) / FOCAL)) >= 5 * Math.PI / 180)) {
+    // (paso B: derecho atras, menos de 5°, sigue harrier_cola —25 alabeos x 9 cabeceos, al doble—: es la que cabecea fino)
     // LA PASADA CON EL COSTADO (13/12, el autor: "que se vea como un avion jugable mas", paso C). El yaw no es un estado del
     // Harrier: es el ANGULO con que la camara lo ve. Con la proyeccion de core/fx.js, tan = (x pantalla - centro) / F, sea
     // cual sea la distancia — cuando te pasa al lado se le ve el flanco y al alejarse vuelve a quedar de cola. La hoja trae

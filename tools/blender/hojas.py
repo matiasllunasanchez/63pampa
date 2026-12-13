@@ -255,7 +255,8 @@ HOJAS = {
                          destino='assets/planes/exocet/tonel.png',
                          frames=[dict(modelo='bl:exocet_cola', rots=[('X', p * R), ('Z', -t * R)])
                                  for p in (6, 5, 4, 3, 2, 0.75, -0.5, -1.75, -3) for t in range(0, 360, 10)]),
-    'harrier_cola': dict(fw=84, fh=84, pos=(0, 2.4, 12.5), fov=40.8078, lookY=0.15, cols=25, nueva=True,
+    # (13/12, paso B: "el doble de calidad") al DOBLE, 168 px, con el modelo nuevo: el `wu` del juego no cambia
+    'harrier_cola': dict(fw=168, fh=168, pos=(0, 2.4, 12.5), fov=40.8078, lookY=0.15, cols=25, nueva=True,
                          frames=[dict(modelo='bl:harrier:atras', rots=[('X', p * R), ('Z', a * R)])
                                  for p in (14, 10.5, 7, 3.5, 0, -3.5, -7, -10.5, -14) for a in range(-60, 61, 5)]),
     # (13/12, el autor: "el Harrier tiene que verse como un avion jugable mas", PASO C) LA PASADA: el Harrier de cola visto
