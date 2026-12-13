@@ -16,6 +16,12 @@ anterior y se sube el número que corresponde:
 - **Y (menor):** contenido o funciones nuevas (modos, aviones, mecánicas, pantallas).
 - **Z (parche):** solo arreglos y ajustes, sin nada nuevo.
 
+## 0.26.0 — 13/12/2026 (Steam BuildID: pendiente)
+
+- **Explosiones de avión nuevas:** una bola de fuego hecha de masas de bloques que se enfría y queda en el aire, una nube de esquirlas que tumban y frenan, y de 2 a 4 pedazos grandes encendidos con estela de humo. Pasa con tu avión al chocar y con los que derribás.
+- **El viento se ve:** ráfagas finas cruzan el cielo hacia el lado al que empuja el viento de costado, desde 0,5 m/s; cuanto más empuja, más ráfagas, más rápidas y más marcadas.
+- **Menús más compactos:** la letra un tercio más chica y las filas más juntas en el menú principal, HISTORIA, ARCADE, LIBRO, MISIONES, PRUEBAS y DIFICULTAD.
+
 ## 0.25.0 — 13/12/2026 (Steam BuildID 27361748 en RASANTE)
 
 - **Bienvenida del autor:** después del idioma y el apodo (y otra vez en cada versión nueva), Mati saluda con su cara de piloto y los foros de Steam y @malvinas.rasante, con los íconos de Instagram y TikTok.
