@@ -31,6 +31,10 @@ import { descTrozos, descPlano } from '../data/desc_iconos.js';
 import { iconoEn } from './iconos.js';
 import { retrato, silueta } from './retratos.js';
 import { drawMando } from './mando.js';
+import { padActivo, padTexto } from '../core/input.js';
+// (13/12, el autor via DEMO) LOS PIES siguen al ultimo mando que se toco: con joystick, la variante `…Pad` (en
+// nomenclatura PlayStation; padTexto la pasa a Xbox o al HOTAS)
+const pie = k => padActivo() ? padTexto(T(k + 'Pad')) : T(k);
 
 // ELECCION DE AVION — la pantalla previa de CICLO DE MUERTE y POR LA PATRIA. Usa los MISMOS
 // roles tipograficos que el lobby (logotipo / rotulo / nombre / texto corrido), para que las dos
@@ -163,7 +167,7 @@ export function drawMenu(w) {
 
   // PIE: una sola linea de teclas (mitad de cuerpo: es ayuda, no contenido)
   ctx.textAlign = 'center'; ctx.fillStyle = '#7d8f95'; ctx.font = labelFont(4.5);
-  ctx.fillText(T('selKeys'), W / 2, H - 6);
+  ctx.fillText(pie('selKeys'), W / 2, H - 6);
 }
 /** EL CANDADO de un avion bloqueado (prod): arco y cuerpo, centrado en (cx, cy), con su rotulo debajo. */
 function candado(cx, cy, txt) {
@@ -955,7 +959,7 @@ export function drawMejoras(w) {
 
   ctx.textAlign = 'center';
   ctx.fillStyle = '#7d8f95'; ctx.font = labelFont(6);
-  ctx.fillText(T('mejKeys'), NW / 2, NH - 14);
+  ctx.fillText(pie('mejKeys'), NW / 2, NH - 14);
 }
 
 /** La tarjeta de la derecha: qué hace la fila marcada y cómo se ejecuta. Todo lo que no entra en
@@ -1734,7 +1738,7 @@ export function drawControles(w) {
   cat.notas.forEach((n, i) => ctx.fillText('· ' + T(n), xa, Math.min(NH - 34, yFin + 4) + i * 11));
   ctx.globalAlpha = 1;
   ctx.textAlign = 'center'; ctx.fillStyle = '#7d8f95'; ctx.font = labelFont(7);
-  ctx.fillText(T(w.foco === 'switch' ? 'ctrlHintSw' : cat.piruetas ? 'ctrlHintPir' : 'ctrlHint'), NW / 2, NH - 10);
+  ctx.fillText(pie(w.foco === 'switch' ? 'ctrlHintSw' : cat.piruetas ? 'ctrlHintPir' : 'ctrlHint'), NW / 2, NH - 10);
   ctx.textAlign = 'left';
 }
 
@@ -1828,7 +1832,7 @@ export function drawUpgrade(w) {
     ctx.fillStyle = P.dim; ctx.font = descFont(11); ctx.textAlign = 'center';
     // con UNA sola carta el pie no puede seguir diciendo "flechas: elegir": no hay segunda opcion
     // y el jugador la busca. Es la pantalla del epilogo de m2, que es la primera vez que ve esto.
-    ctx.fillText(T(w.offer.length > 1 ? 'modeHint' : 'upgHint1'), NW / 2, NH - 14);
+    ctx.fillText(pie(w.offer.length > 1 ? 'modeHint' : 'upgHint1'), NW / 2, NH - 14);
   }
 }
 
@@ -2167,7 +2171,7 @@ export function drawBanco(w) {
     if (on) { ctx.fillStyle = c; ctx.fillRect(cx - 7, cy + 12, 14, 2); }
   });
   ctx.fillStyle = P.dim; ctx.font = descFont(9); ctx.textAlign = 'center';
-  ctx.fillText(T(w.tienda ? 'tienda_hint' : sel >= w.offer.length ? 'banco_hint_rota' : 'banco_hint'), NW / 2, NH - 8);
+  ctx.fillText(pie(w.tienda ? 'tienda_hint' : sel >= w.offer.length ? 'banco_hint_rota' : 'banco_hint'), NW / 2, NH - 8);
   // LA TIENDA DEL SOBREVUELO (23/11): los puntos que tenes y el precio de la marcada (en verde si alcanza)
   if (w.tienda) {
     const tn = w.tienda;
@@ -2217,7 +2221,7 @@ export function drawCarga(w) {
   }
   if (Math.sin(w.t * 4) > -0.3) {
     ctx.fillStyle = P.dim; ctx.font = descFont(11); ctx.textAlign = 'center';
-    ctx.fillText(T('modeHint'), NW / 2, w.bomba ? NH - 4 : NH - 14);   // con la ficha de la bomba, mas abajo
+    ctx.fillText(pie('modeHint'), NW / 2, w.bomba ? NH - 4 : NH - 14);   // con la ficha de la bomba, mas abajo
   }
   ctx.textAlign = 'left';
 }
@@ -2306,7 +2310,7 @@ export function drawPause(w) {
       if (w.alto) w.alto(m, todas.length);
     }
     ctx.fillStyle = P.dim; ctx.font = descFont(9); ctx.textAlign = 'center';
-    ctx.fillText(T('cartas_pie'), NW / 2, NH - 6);
+    ctx.fillText(pie('cartas_pie'), NW / 2, NH - 6);
     ctx.textAlign = 'left';
     return;
   }
@@ -2361,7 +2365,7 @@ export function drawPause(w) {
     ctx.fillText(T('pauseSaved'), NW / 2, yPie + 14);
   }
   ctx.fillStyle = '#7d8f95'; ctx.font = labelFont(7);
-  ctx.fillText(T('pauseHint'), NW / 2, yPie);
+  ctx.fillText(pie('pauseHint'), NW / 2, yPie);
   // LA PLACA DEL TEMA tambien en la raiz de la pausa (9/12, el autor: "quiero poder cambiar la musica en el panel de
   // pausa, ademas de opciones"), arriba a la derecha como en OPCIONES
   drawTemaPlaca(w.tema, NW - 46, 30);
