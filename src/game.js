@@ -8136,7 +8136,11 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       // rebobinarSiCerca)
       if (gameMode === 'cycle') {
         rr.sigue = false; rr.t = rr.t0 = 0;
-        rr.reb = RELEVO_REB_M; run.dist += rr.reb; rr.off = rr.reb; if (blanco.on) blancoSys.alOdometro();
+        // (12/12, pedido del autor via DEMO: la camara iba adelante, atras y adelante): el odometro ya no salta RELEVO_REB_M
+        // adelante al morir para despues rebobinarlos — el agua y el buque daban un tiron de 160 m hacia adelante en el acto y
+        // volvian. Ahora el rebobinado sale de donde murio y vuelve de verdad ("todo el mapa queda en su lugar, la camara va para
+        // atras", 28/11): el agua, el buque y lo del accidente se alejan juntos, y recien asentado retoma el vuelo (`rr.ciclo`)
+        rr.reb = RELEVO_REB_M; rr.off = rr.reb; rr.ciclo = true;
         rr.rebA = Math.max(rr.t, rr.verHasta || 0) + 0.35;
         rr.rebB = Math.min(rr.rebA + 1.1, RELEVO_DUR - 0.3); rr.rebA = Math.min(rr.rebA, rr.rebB - 0.6);
       }
@@ -9214,7 +9218,8 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
           // con eyeccion frena hasta `verHasta` y despues acelera)
           const choque = rr0 && !rr0.cambio && !rr0.solo && !rr0.sigue;
           const retoma = !choque ? 1 : (() => {
-            const u = Math.max(0, Math.min(1, (rr0.t - Math.max(RELEVO_WRECK, rr0.verHasta || 0)) / (rr0.verHasta ? 0.7 : 0.5)));
+            // (en el CICLO, recien cuando el rebobinado ya se asienta: si no, avanzar y volver se pisan)
+            const u = Math.max(0, Math.min(1, (rr0.t - Math.max(RELEVO_WRECK, rr0.verHasta || 0, rr0.ciclo && rr0.rebB !== undefined ? rr0.rebB - 0.25 : 0)) / (rr0.verHasta ? 0.7 : 0.5)));
             return u * u * (3 - 2 * u);
           })();
           // …Y CUANDO ENTRA EL RELEVO, LA CAMARA SIGUE CON EL (autor, 4/10: "la camara debe detenerse en
