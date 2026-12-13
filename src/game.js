@@ -8390,7 +8390,7 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
         pasados: tutPasados, rotos: tutRotos, esquivados: tutEsquivados, misEsq: run.misEsq || {}, overheat: !!run.overheat, enVuelo: S.state === 'play',
         mv: run.mv || null, bombasVuelo: pmissiles.filter(p => !p.tanque).length, climaxHecho: !!run.climaxHecho, termina: tutTermina, pego: blancoSys.alarma() || !!run.climaxHecho,
         faltan: objectiveDist > 0 ? (objectiveDist - run.dist) / objectiveDist : 1, aterrizando: S.state === 'landing', tren: landDown, aterrizo: tutAterrizo,
-        pausado: paused, secundaria: run.secundaria, momentum: tempo.active(), momentumLleno: !tempo.active() && tempo.meterVal() >= 1, chancha: tutChanchaOK, chanchaPedida: chancha.enCurso(),   /* (27/11: el paso se cumple con la carga HECHA, no al llamarla — "esperar a la chancha para seguir") */
+        pausado: paused, secundaria: run.secundaria, secOps: ruedaOpciones(), momentum: tempo.active(), momentumLleno: !tempo.active() && tempo.meterVal() >= 1, chancha: tutChanchaOK, chanchaPedida: chancha.enCurso(),   /* (27/11: el paso se cumple con la carga HECHA, no al llamarla — "esperar a la chancha para seguir") */
         aguante: run.aguante === 1, aguN: run.aguN | 0, rasante: rasante.active(), sal: run.sal || 0, hielo: run.hielo || 0, temp: run.temp,
         chafitas: chapitasSys.nubesEnElAire().length > 0,
         marca: islas.marcado(), objIslas: !!islas.objetivoDe() && !islas.objetivoDe().vivo,
@@ -9730,6 +9730,9 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       // EL BUQUE DEL TUTORIAL ESPERA (21/11): hasta que el tutorial llega al paso de la bomba, el odometro no deja que el
       // buque salga de la bruma (queda mas alla de BL.VISIBLE_Z: no se ve, asi que frenarlo no se nota)
       if (libro && libro.tut && objectiveDist > 0 && tutSys.esperaBlanco()) run.dist = Math.min(run.dist, objectiveDist - BL_BLANCO.VISIBLE_Z - 100);
+      // (13/12, el autor via DEMO: en la etapa 3 "la bomba nunca llega"): la bomba soltada ANTES del paso del buque (probando la
+      // rueda o el boton) vuelve al estante — sin ella el paso de la bomba no se podia cumplir
+      if (libro && libro.tut && objectiveDist > 0 && tutSys.esperaBlanco() && run.mslMax && run.msl <= 0 && !pmissiles.some(p => !p.tanque)) run.msl = run.mslMax;
       // LA SAL EN EL PARABRISAS (17/11): pega volando bajo sobre el mar, se va volando alto; el M-60 la evita
       // EL FRIO EN EL PASILLO (systems/frio.js): la temperatura del cielo y la altura, el hielo en las nubes o la
       // lluvia, el cañon que se traba, la turbulencia del frente frio. (Las islas lo hacen con su clima.) EL TUTORIAL TAMBIEN (20/11, el autor: "meter las

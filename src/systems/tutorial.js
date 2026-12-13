@@ -179,7 +179,9 @@ function cumple(c, s, dt) {
   if (c.tren) return !!s.tren;
   if (c.aterriza) return !!s.aterrizo;
   if (c.cierra) return !s.pausado;
-  if (c.secundaria) return s.secundaria === c.secundaria;
+  // (13/12, el autor via DEMO: en la etapa 3 "el avion se quedo quieto" al usar la rueda): si lo que pide el paso ya no esta
+  // (los tanques soltados antes de tiempo), cuenta como hecho — si no, el paso no se cumple nunca y el buque espera para siempre
+  if (c.secundaria) return s.secundaria === c.secundaria || (!!s.secOps && !s.secOps.includes(c.secundaria));
   if (c.momentum) return !!s.momentum;
   // la barra del MOMENTUM se volvio a llenar sola (y no esta lanzado)
   if (c.momentumLleno) return !!s.momentumLleno;
