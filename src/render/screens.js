@@ -13,7 +13,7 @@ import { radio, restante, visible, log, bloque as radioBloque } from '../core/ra
 import { run } from '../core/run.js';
 import { sinceReady, txtOf, palabrasVisibles } from '../core/dialogue.js';
 import { PLACA_DE_CUADRO } from '../data/placas.js';
-import { HUD_TECHO, cintaCaja, vozMin, VOZ, pilotoCaja, sinTilde, pisoCabina } from './hud.js';
+import { HUD_TECHO, cintaCaja, vozMin, VOZ, pilotoCaja, sinTilde, pisoCabina, VOZ_DER, slotDer } from './hud.js';
 import { enCabina } from '../core/cabina.js';
 import { padActivo, padTexto } from '../core/input.js';
 import { retrato } from './retratos.js';
@@ -1684,7 +1684,6 @@ export function txtGlifos(s, x, y) {
  */
 /** LA VOZ DEL TUTORIAL, FIJA (13/12): la caja de la pausa y la radio en vuelo en el MISMO lugar, arriba a la derecha,
  *  debajo de la cinta del objetivo (hud.js: MARGEN 4 + 11 de alto). En diseño (320 × 180). */
-export const VOZ_DER = { ANCHO: 172, MARGEN: 4, Y: 21 };   // (Y: debajo de la cinta y del cartel que baja de ella)
 export function cajaVN(o) {
   const ease = o.ease === undefined ? 1 : o.ease;
   // FIJA ARRIBA A LA DERECHA (13/12, el autor: la caja del tutorial "se mueve a distintos lugares"; tiene que quedar
@@ -1845,6 +1844,7 @@ export function cajaVN(o) {
   // DEVUELVE SU RECTANGULO. Los controles de avanzar y volver se cuelgan de los bordes de la
   // caja, y la caja cambia de alto con los renglones: si cada uno calculara por su cuenta donde
   // esta el borde, la cuenta viviria en dos lados y se despegarian a la primera correccion.
+  if (der) { slotDer.abajo = by + bh; slotDer.t = performance.now(); }   // (los carteles se apilan debajo: hud.js drawCartel)
   return { bx, by, bw, bh };
 }
 
@@ -2100,6 +2100,7 @@ function dibujarOtro(v, k, yo) {
   // (13/12) en el TUTORIAL, fija arriba a la derecha: el mismo lugar que la caja de la pausa (VOZ_DER)
   const y = otroArriba ? VOZ_DER.Y : propiaRadio && yo ? base - 2 - alto : base;
   if (!otroArriba) subeTecho(y);   // (arriba no le quita lugar a los carteles de abajo)
+  else { slotDer.abajo = y + alto; slotDer.t = performance.now(); }   // (y los carteles van debajo de ella)
   ctx.save();
   ctx.beginPath(); ctx.rect(0, y - 1, caraX - VOZ.aire, alto + 2); ctx.clip();   // sale DE ATRAS del retrato
   ctx.globalAlpha = 0.94; ctx.fillStyle = '#070b0f'; ctx.fillRect(bx, y, tw, alto);

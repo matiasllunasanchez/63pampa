@@ -1786,6 +1786,13 @@ let islasHud = false;   // LAS ISLAS: sin cinta; los carteles arrancan arriba, b
 // EN CABINA, LA RADIO VA DEBAJO DE TODO (21/11): la caja de la voz del otro (render/screens.js) anota aca cuanto alto
 // ocupa abajo, y la pila de carteles se apoya ARRIBA de ella (un cuadro de atraso: la radio se dibuja despues)
 export const pisoCabina = { alto: 0 };
+/** EL LUGAR FIJO DE LAS INDICACIONES (13/12, el autor via DEMO: "la idea es que todos los carteles de indicaciones se manejen
+ *  en el mismo espacio"): arriba a la derecha, debajo de la cinta del objetivo. Ahi va la voz del tutorial (render/screens.js
+ *  cajaVN `der` y la radio del tutorial) y, debajo de ella, la pila de carteles — todos, en el tutorial y fuera de el. En
+ *  diseño (320 × 180). `slotDer`: hasta donde llego la caja de la voz (la anota screens.js, un cuadro de atraso). */
+export const VOZ_DER = { ANCHO: 172, MARGEN: 4, Y: 21 };   // (Y: debajo de la cinta, con aire)
+export const slotDer = { abajo: 0, t: 0 };
+const vozEnSlot = () => performance.now() - slotDer.t < 120;
 /** UN ENGRANAJE chico (radio ~4), centrado en (cx, cy): seis dientes, la rueda y el agujero. Para los carteles de fallas. */
 function engranaje(cx, cy, col) {
   ctx.save();
@@ -1806,12 +1813,14 @@ function drawCartel() {
   // …PERO NUNCA ENCIMA DE LA CINTA (27/11, el autor: "se esta tapando esto en el tutorial"): sin la escuadrilla la placa
   // sube a la fila de la cinta, y el cartel quedaba debajo de ella
   if (enPlacaRadar()) techo = Math.max(cajaZona.y, MARGEN + CARTEL_Y);
+  // (13/12) EN EL LUGAR FIJO de arriba a la derecha (VOZ_DER), y debajo de la voz del tutorial si esta hablando
+  if (!enCabina()) techo = vozEnSlot() ? Math.round(slotDer.abajo) + 3 : VOZ_DER.Y;
   const lista = cartelesAhora(performance.now() / 1000);
   if (enCabina()) {
     let alto = 0;
     for (const a of lista) if (a.k > 0) alto += ((a.c.glifos && a.c.glifos.length) || a.c.okF != null || a.c.espera ? FILA_H + (a.c.sub ? CUENTA_H : 0) + 2 : (a.c.sub ? 12 + (a.c.alerta ? 8 : 4) + 2 : 12) + 2) * a.k;
     techo = H - 3 - pisoCabina.alto - alto;
-  } else techo = esquivaAvion(techo, lista);
+  } else pilaX = null;   // (13/12: la pila ya no va al centro — no hay avion que esquivar)
   const techoIni = techo;
   pilaW = 0;
   for (const a of lista) {
@@ -1929,11 +1938,9 @@ function drawUnCartel(a, techo) {
   // que se puedan stackear… que queden 3 segs y se vayan hacia la derecha": entra CORRIENDO desde la derecha y se va
   // por la derecha; la pila los pone uno debajo del otro, sin pisarse)
   const corre = islasHud && !enCabina(), dx = corre ? Math.round((1 - k) * (W / 2 + w)) : 0;
-  let x = Math.round(W / 2 - w / 2) + dx;
+  // (13/12) alineado a la derecha, en el lugar fijo de las indicaciones (VOZ_DER); en la cabina, al centro como antes
+  let x = enCabina() ? Math.round(W / 2 - w / 2) + dx : W - VOZ_DER.MARGEN - w + dx;
   const techo0 = techo;
-  // al lado de la placa del radar, a su altura: si centrado la pisaria, se corre a su derecha
-  if (enPlacaRadar() && x < cajaIzq.der + 4) x = cajaIzq.der + 4;
-  else if (!enCabina() && x < cajaIzq.der + 3 && techo < cajaIzq.abajo + 3) techo = cajaIzq.abajo + 3;
   // (corrida al costado del avion — esquivaAvion —, el x se suaviza como la altura)
   if (pilaX != null && !enCabina()) x = Math.min(Math.max(x, pilaX), W - MARGEN - w);
   if (a.c.x == null || corre) a.c.x = x;
