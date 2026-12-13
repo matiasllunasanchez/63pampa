@@ -295,7 +295,7 @@ import { RUNWAYS, AIR_START_Y, PORT_H } from './data/runways.js';
 import { sembrarAzar, hashTexto } from './core/azar.js';
 import { pilotosDe } from './data/pilotos_generales.js';
 import { apodoAvion } from './data/apodos_aviones.js';
-import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26/11: el mando — las sueltas y el derribo)
+import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js';   // (26/11: el mando — las sueltas y el derribo)
 
   (() => {
     'use strict';
@@ -12924,6 +12924,9 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       if (dlgPausa && ((S.state !== 'play' && S.state !== 'landing' && !(S.state === 'takeoff' && (carrera || despTut()))) || (dlgT > 1 && !radioVis()))) { dlgPausa = false; lecFoco = null; retenerRadio(false); }
       // …Y EL DIALOGO CONGELADO TAMBIEN (19/11, el autor: "mientras esta en pausa TODO, incluso la musica, debe pausarse"):
       // el mundo quieto del tutorial y las lecciones calla musica y motor igual que la pausa; al seguir, retoma
+      // EL MANDO (13/12, "se clavo el vibrador"): vibra solo en vuelo (o cayendo), sin pausa ni dialogo y con la ventana al
+      // frente; al salir de eso se corta (core/vibra.js vibraVivo). Menu, resultados, fin de mision y pausa: quieto
+      vibraVivo(!paused && !dlgPausa && (PAUSABLE() || S.state === 'dead' || S.state === 'relevo') && (typeof document === 'undefined' || (!document.hidden && (!document.hasFocus || document.hasFocus()))));
       pausarAudio(paused || dlgPausa, paused);   // la pausa calla todo; el dialogo calla los efectos pero deja la musica (systems/audio.js)
       if (paused) {
         pauseT += raw;

@@ -5,6 +5,34 @@
 import { cfg } from './state.js';
 import { HAPTICA as HA } from '../data/tuning.js';
 let hasta = 0, fuerzaAhora = 0;
+// EL MANDO SE CLAVABA VIBRANDO (13/12, el autor: "se clavo el vibrador del joystick"): cada efecto tiene su duracion, pero
+// algunos mandos/drivers no cortan solos si el ultimo pedido se pierde o el juego deja de mandar (pausa, menu, ventana
+// sin foco). VIVO lo decide el cuadro (game.js: solo en vuelo, sin pausa ni dialogo, con la ventana al frente); al
+// apagarse se manda el corte explicito (reset) a todos los mandos, y mientras este apagado no sale ningun efecto
+// (tampoco los de secuencia, que van por setTimeout)
+let vivo = true;
+/** Corta ya la vibracion en todos los mandos conectados. */
+export function vibraCortar() {
+  hasta = 0; fuerzaAhora = 0;
+  if (typeof navigator === 'undefined' || !navigator.getGamepads) return;
+  for (const gp of navigator.getGamepads()) {
+    if (!gp || !gp.connected) continue;
+    try {
+      const va = gp.vibrationActuator;
+      if (va && va.reset) va.reset().catch(() => {});
+      else if (va && va.playEffect) va.playEffect('dual-rumble', { startDelay: 0, duration: 1, strongMagnitude: 0, weakMagnitude: 0 }).catch(() => {});
+      else if (gp.hapticActuators && gp.hapticActuators[0]) gp.hapticActuators[0].pulse(0, 1);
+    } catch (e) { /* sin motor */ }
+  }
+}
+/** Cada cuadro: `si` = el juego puede vibrar ahora. Al pasar a no, corta. */
+export function vibraVivo(si) { si = !!si; if (vivo && !si) vibraCortar(); vivo = si; }
+if (typeof window !== 'undefined' && window.addEventListener) {
+  const apagar = () => vibraVivo(false);
+  window.addEventListener('blur', apagar);
+  window.addEventListener('pagehide', apagar);
+  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.hidden) apagar(); });
+}
 function pad() {
   if (typeof navigator === 'undefined' || !navigator.getGamepads) return null;
   const ps = [...navigator.getGamepads()].filter(g => g && g.connected);
@@ -13,6 +41,7 @@ function pad() {
 /** `fuerte` (motor grande) y `debil` (el chico) 0..1, `ms` cuanto dura. */
 export function vibrar(fuerte, debil, ms) {
   // OPCIONES -> VIBRACION: SI, SUAVE (la mitad) o NO
+  if (!vivo) return false;
   const esc = cfg.vibra == null ? 1 : cfg.vibra;
   if (esc <= 0) return false;
   fuerte *= esc; debil *= esc;
