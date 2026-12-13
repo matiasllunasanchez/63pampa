@@ -79,6 +79,15 @@ export function vidaCartel(txt) {
 export const puntosArriba = { on: false, motivos: [], vuelan: [] };
 // __puntoVuela (sonda): un "+N motivo" desde el medio de la pantalla del mundo, como lo dispararia un blanco
 if (typeof window !== 'undefined') window.__puntoVuela = (n = 200, mot = '', x = 240, y = 120) => { popup(+x, +y, (mot ? mot + ' ' : '') + '+' + n); return JSON.stringify({ on: puntosArriba.on, vuelan: puntosArriba.vuelan.length }); };
+// EL DAÑO VUELA A LA SALUD (12/12, el autor via DEMO: no veia el daño leve ir comiendo el reloj de vida; "como los puntos"):
+// cada golpe que el avion aguanta larga un "-N" rojo que nace en el avion y vuela al reloj de SALUD (render/hud.js
+// danoVuela). Lo llena systems/damage.js (takeHit, roce); { x, y } en px del mundo, n = puntos que pego (escudo + chapa).
+export const danoVuela = [];
+export function danoAlReloj(x, y, n) {
+  if (!(n >= 1) || !Number.isFinite(x) || !Number.isFinite(y)) return;
+  danoVuela.push({ x, y, n: Math.round(n), t0: performance.now() });
+  if (danoVuela.length > 8) danoVuela.shift();
+}
 export function popup(x, y, txt, c, big, enMundo) {
   // (6/12, "de la misma forma y mismo estilo"): tambien "TEXTO +N" (la carpa, el choque de misiles…) — todo puntaje sale igual
   // (6/12, el autor, de los modos sin puntaje en pantalla — libro, tutorial, PERSECUCION, ARENA, PASADAS —: "Ocultarlos ahi"):

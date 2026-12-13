@@ -30,7 +30,7 @@ import { padTexto, inp } from '../core/input.js';
 import { apellidoDe, resortearApellidos } from '../data/apellidos.js';
 import { estadoAvion, BASE_T } from '../data/fallas.js';
 import { shown as dmgShown } from '../systems/damage.js';
-import { proj, puntosArriba } from '../core/fx.js';
+import { proj, puntosArriba, danoVuela } from '../core/fx.js';
 import { scrapeLimit, speedTarget } from '../core/physics.js';
 import { effects } from '../core/damage.js';
 import { T, tx } from '../core/i18n.js';
@@ -836,6 +836,34 @@ let ptsAntes = null;
 // nace donde paso la cosa (core/fx.js puntosArriba.vuelan, en px del mundo), salta un poco ahi y despues se va acelerando
 // en arco hasta el numero del marcador; recien al llegar el numero sube (ptsMostrado) y sale el "+N · motivo" de al lado.
 const VUELA = { NACE: 260, VIAJE: 620, ARCO: 26, GRANDE: 7, CHICO: 3.5 };
+/** EL DAÑO QUE VUELA A LA SALUD (12/12, core/fx.js danoVuela): el mismo salto y el mismo arco que los puntos, en rojo y con
+ *  "-N", hasta el centro del reloj de SALUD (tx, ty). No mueve ni agranda nada del tablero: vuela por encima. */
+function danoVuelan(tx, ty) {
+  const ahora = performance.now(), L = danoVuela;
+  if (!L.length) return;
+  ctx.save(); ctx.textAlign = 'center';
+  for (let i = L.length - 1; i >= 0; i--) {
+    const v = L[i], e = ahora - v.t0;
+    if (e >= VUELA.NACE + VUELA.VIAJE || !(S.state === 'play' || S.state === 'takeoff')) { L.splice(i, 1); continue; }
+    const x0 = v.x / U, y0 = v.y / U;
+    let x, y, sz, a = 1;
+    if (e < VUELA.NACE) {
+      const k = e / VUELA.NACE, rebote = 1 + 0.35 * Math.sin(Math.min(1, k * 1.6) * Math.PI);
+      x = x0; y = y0 - 6 - 4 * k; sz = VUELA.GRANDE * Math.min(1, 0.4 + k * 1.6) * (k < 0.6 ? rebote : 1);
+    } else {
+      const k = (e - VUELA.NACE) / VUELA.VIAJE, q = k * k;
+      const xa = x0, ya = y0 - 10, cx = (xa + tx) / 2, cy = Math.min(ya, ty) - VUELA.ARCO * 0.5;
+      x = (1 - q) * (1 - q) * xa + 2 * (1 - q) * q * cx + q * q * tx;
+      y = (1 - q) * (1 - q) * ya + 2 * (1 - q) * q * cy + q * q * ty;
+      sz = VUELA.GRANDE + (VUELA.CHICO - VUELA.GRANDE) * q; a = k > 0.85 ? 0.4 + 0.6 * (1 - k) / 0.15 : 1;
+    }
+    ctx.globalAlpha = a; ctx.font = `bold ${sz.toFixed(2)}px monospace`;
+    const txt = '-' + v.n;
+    ctx.fillStyle = '#0a0e11'; ctx.fillText(txt, x + 0.5, y + 0.5);
+    ctx.fillStyle = '#ff4a3a'; ctx.fillText(txt, x, y);
+  }
+  ctx.restore();
+}
 const llegaron = [];   // los motivos de los que aterrizaron este cuadro
 /** El puntaje que muestra el marcador: el real menos lo que todavia esta en el aire. */
 export function ptsMostrado() {
@@ -5076,6 +5104,7 @@ export function drawHUD(h) {
   xBrujula = enCabina() ? null : !radarP.tiene ? X_CHANCHA : !h.temp ? X_MACH : run.sinCanon ? X_CANON : null;
   const bruChica = enCabina() || xBrujula !== null ? null : (h.brujula || h.brujulaPasillo || null);
   if (pide((dmgShown() && run.integ < 100) || amarilla() < 0.97 || !!bruChica, 'salud')) relojSalud(xSalud, CUADROS_Y, bruChica);
+  danoVuelan(xSalud + 13, CUADROS_Y + 13);   // (12/12) los "-N" del daño, al reloj de SALUD
   const gCa = falHud('canon');
   if (!run.sinCanon && pide(run.heat > 0.05 || run.overheat || gCa > 0, 'canon')) {   // (sin cañon no hay reloj: 17/10)
     // EL CAÑON no tiene municion que contar —dispara hasta recalentarse y se traba hasta enfriar—,

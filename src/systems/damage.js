@@ -14,7 +14,7 @@ import { run } from '../core/run.js';
 import { cartel } from '../core/cartel.js';
 import { cfg, stats, plane } from '../core/state.js';
 import { parts } from '../core/world.js';
-import { popup, proj } from '../core/fx.js';
+import { popup, proj, danoAlReloj } from '../core/fx.js';
 import { nuevoHumo, apagarHumo, humoFocos } from '../core/humo.js';
 import { PZ } from '../render/ctx.js';
 import { T } from '../core/i18n.js';
@@ -112,8 +112,11 @@ export function takeHit(cause) {
   else {
     const a = absorber(run.escudo, run.integ, DMG[cause]);
     run.escudo = a.escudo; run.escudoT = ESCUDO.demora;
-    r = { integ: a.integ, down: a.down, dmg: Math.round(a.aChapa) };
+    r = { integ: a.integ, down: a.down, dmg: Math.round(a.aChapa), pego: DMG[cause] };
   }
+  // EL "-N" QUE VUELA AL RELOJ DE SALUD (12/12): lo que pego entero (lo que paro el escudo y lo que paso a la chapa), aunque
+  // el escudo lo haya parado todo — la aguja amarilla tambien es vida
+  if (!r.down && r.pego > 0) { const s = proj(plane.x, plane.y, PZ); danoAlReloj(s.x, s.y, r.pego); }
   run.integ = r.integ;
   // EL MANDO (26/11): la bala que pega en la chapa es un tac seco; lo demas, un golpe grave segun cuanto saco
   if (!r.down) { if (esDisparo(cause) && (r.dmg || 0) < 15) vibraBala(); else vibraDano(Math.min(1, (r.dmg || 0) / 40)); }
@@ -134,8 +137,8 @@ export function takeHit(cause) {
   const t = tierOf(run.integ), t0 = tierOf(before);
   // el popup grande sale SOLO al bajar de escalon: un numero cada vez que te rozan es ruido,
   // pero "te quedaste sin turbo" es una noticia y tiene que leerse
+  // (12/12: el "-N%" del medio de la pantalla lo reemplaza el que vuela al reloj, arriba)
   if (t.id !== t0.id) cartel(T('dmg_' + t.id), P.warn);
-  else popup(W / 2, 50, '-' + r.dmg + '%', P.warn);
   return false;
 }
 
@@ -148,11 +151,20 @@ export function takeHit(cause) {
  * por cuadro —el roce ya tiene su sacudon, su vibracion y su "¡SUBI!"— y solo sale el cartel grande
  * al bajar de escalon, que es la noticia.
  */
+// (12/12) el roce es continuo: lo que va comiendo se junta y sale en un "-N" cada ROCE_CADA s (no uno por cuadro)
+const ROCE_CADA = 0.35;
+let roceAcum = 0, roceT = 0;
 export function roce(dt, lim) {
   const before = run.integ;
-  const a = absorber(run.escudo, run.integ, dmgRoce(dt, lim));
+  const pega = dmgRoce(dt, lim);
+  const a = absorber(run.escudo, run.integ, pega);
   run.escudo = a.escudo; run.escudoT = ESCUDO.demora; run.integ = a.integ;
-  if (a.down) return true;
+  if (a.down) { roceAcum = 0; roceT = 0; return true; }
+  roceAcum += pega; roceT += dt;
+  if (roceT >= ROCE_CADA) {
+    if (roceAcum >= 1) { const s = proj(plane.x, plane.y, PZ); danoAlReloj(s.x, s.y, roceAcum); roceAcum -= Math.round(roceAcum); }
+    roceT = 0;
+  }
   if (a.aChapa > 0) {
     stats.dmg = (stats.dmg || 0) + a.aChapa;
     // LA CICATRIZ, una cada 20 puntos que se come el agua: mas o menos lo que deja una trazadora.
