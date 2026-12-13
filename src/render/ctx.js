@@ -43,9 +43,32 @@ export const ctx = cv.getContext('2d');
 const TILDE_FUENTE = 'EmbolismSpark', CON_MARCA = /[áéíóúÁÉÍÓÚñÑüÜ]/;
 const MARCA = { á: 'a', é: 'e', í: 'i', ó: 'o', ú: 'u', Á: 'A', É: 'E', Í: 'I', Ó: 'O', Ú: 'U', ñ: 'n', Ñ: 'N', ü: 'u', Ü: 'U' };
 const fillTextNativo = ctx.fillText.bind(ctx);
+// LA "í" DE OTFLAG SANS (13/12, el autor: "se ve como una l con tilde"). En grande la letra la dibuja bien, pero al cuerpo
+// de los menus (8-9 px de diseño) el acento se pega al palito y se lee una "l" alta. Se escribe la "ı" sin punto (la letra
+// la trae, mismo ancho) y el acento se dibuja aparte, con aire sobre la altura de la x (0.525 del cuerpo)
+const I_FUENTE = 'OtflagSans';
+function fillTextIOtflag(t, x, y, maxW) {
+  const m = /(\d+(?:\.\d+)?)px/.exec(ctx.font), s = m ? +m[1] : 10;
+  const sin = t.replace(/í/g, 'ı');
+  if (maxW === undefined) fillTextNativo(sin, x, y); else fillTextNativo(sin, x, y, maxW);
+  const total = ctx.measureText(sin).width, k = maxW !== undefined && total > maxW ? maxW / total : 1;
+  const al = ctx.textAlign, x0 = al === 'center' ? x - total * k / 2 : (al === 'right' || al === 'end') ? x - total * k : x;
+  ctx.save();
+  ctx.textAlign = 'left';
+  ctx.beginPath();
+  for (let i = 0; i < t.length; i++) {
+    if (t[i] !== 'í') continue;
+    const pre = ctx.measureText(sin.slice(0, i)).width, w = ctx.measureText('ı').width;
+    const cx = x0 + (pre + w / 2) * k, bot = y - s * 0.66, h = s * 0.2, g = Math.max(1, s * 0.09), b2 = s * 0.08;
+    ctx.moveTo(cx - b2, bot); ctx.lineTo(cx - b2 + g, bot); ctx.lineTo(cx + b2 + g, bot - h); ctx.lineTo(cx + b2, bot - h); ctx.closePath();
+  }
+  ctx.fill();
+  ctx.restore();
+}
 ctx.fillText = function (txt, x, y, maxW) {
-  if (maxW === undefined) fillTextNativo(txt, x, y); else fillTextNativo(txt, x, y, maxW);
   const t = String(txt);
+  if (t.includes('í') && ctx.font.includes(I_FUENTE)) { fillTextIOtflag(t, x, y, maxW); return; }
+  if (maxW === undefined) fillTextNativo(txt, x, y); else fillTextNativo(txt, x, y, maxW);
   if (!CON_MARCA.test(t) || !ctx.font.includes(TILDE_FUENTE)) return;
   const m = /(\d+(?:\.\d+)?)px/.exec(ctx.font), s = m ? +m[1] : 10;
   const total = ctx.measureText(t).width, k = maxW !== undefined && total > maxW ? maxW / total : 1;
