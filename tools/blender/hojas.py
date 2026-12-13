@@ -258,6 +258,14 @@ HOJAS = {
     'harrier_cola': dict(fw=84, fh=84, pos=(0, 2.4, 12.5), fov=40.8078, lookY=0.15, cols=25, nueva=True,
                          frames=[dict(modelo='bl:harrier:atras', rots=[('X', p * R), ('Z', a * R)])
                                  for p in (14, 10.5, 7, 3.5, 0, -3.5, -7, -10.5, -14) for a in range(-60, 61, 5)]),
+    # (13/12, el autor: "el Harrier tiene que verse como un avion jugable mas", PASO C) LA PASADA: el Harrier de cola visto
+    # CORRIDO — cuando te pasa al lado se le ve el COSTADO. Misma camara que harrier_cola, al DOBLE (168 px: es el que se ve
+    # enorme), y el yaw por FUERA de todo: filas = 7 yaws (0..60 de a 10; el lado de enfrente es el espejo) x 3 cabeceos,
+    # columnas = 13 alabeos (-60..60 de a 10, el mismo sentido que harrier_cola). render/caza.js elige el yaw del angulo
+    # con que la camara lo ve
+    'harrier_pasa': dict(fw=168, fh=168, pos=(0, 2.4, 12.5), fov=40.8078, lookY=0.15, cols=13, nueva=True,
+                         frames=[dict(modelo='bl:harrier:atras', rots=[('Y', y * R), ('X', p * R), ('Z', a * R)])
+                                 for y in range(0, 61, 10) for p in (10.5, 0, -10.5) for a in range(-60, 61, 10)]),
     # ---------------- FASE 6: LOS SOLDADOS Y LA EYECCION (4/10/2026, tools/blender/modelos_soldados.py) ----------------
     # LA INFANTERIA: el encuadre de tools/bake_soldiers.html — la celda es una VENTANA FIJA de 2,9 unidades
     # con el suelo en la fila 20 (el juego ancla por la celda, no por una caja), de perfil mirando a la

@@ -38,6 +38,7 @@ const FILES = {
   harrier: '../assets/world/enemies/harrier.png',
   harrier_rear: '../assets/world/enemies/harrier_rear.png',
   harrier_cola: '../assets/world/enemies/harrier_cola.png',
+  harrier_pasa: '../assets/world/enemies/harrier_pasa.png',
   roca_baja: '../assets/world/enemies/roca_baja.png',
   roca_media: '../assets/world/enemies/roca_media.png',
   roca_alta: '../assets/world/enemies/roca_alta.png',
@@ -171,6 +172,9 @@ const ARTE = {
   // EL HARRIER DE COLA HORNEADO COMO TU AVION (4/10/2026): 9 alabeos x 5 cabeceos, la camara de las
   // hojas del jugador. Mismo `wu` que la vista de cola a la que reemplaza: no cambia de tamaño.
   harrier_cola: { wu: 4.2 },
+  // LA PASADA (13/12, paso C): la misma camara al doble y con el yaw. Su caja es la UNION de las vistas de costado (mas ancha
+  // que la de cola), asi que el `wu` se saca de la de cola para que el avion mida LO MISMO: 128 px de caja / (48 px / 4,2 x 2)
+  harrier_pasa: { wu: 5.6 },
   // LOS CRESTONES (el `cliff` que se esquiva, 4/10/2026): NO usan `wu` — render/world.js estira el
   // contenido al rectangulo de choque del obstaculo (hw x h), que es lo que hay que esquivar
   roca_baja: { wu: 1 }, roca_media: { wu: 1 }, roca_alta: { wu: 1 },
@@ -319,7 +323,7 @@ export function anclaje(k, i, cx, { bottomY, centerY }, k2, cuadro) {
  *  brillos"). La luz de borde y sus destellos (render/borde.js) se dibujan sobre estas hojas igual
  *  que sobre tu avion: mismo sol, mismo clima, misma niebla. Son los aviones y helicopteros — la
  *  chapa que vuela a contraluz—; lo de tierra y los buques quedan afuera a proposito. */
-const BRILLAN = new Set(['jet', 'harrier', 'harrier_rear', 'harrier_cola', 'harrier_turn', 'chancha',
+const BRILLAN = new Set(['jet', 'harrier', 'harrier_rear', 'harrier_cola', 'harrier_pasa', 'harrier_turn', 'chancha',
   'helo', 'helo_seaking', 'helo_wessex', 'helo_sealynx', 'helo_gazelle', 'helo_scout']);
 
 export function drawFrame(ctx, k, col, row, cx, { bottomY, centerY }, k2, flip, flash, dark) {

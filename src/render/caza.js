@@ -18,7 +18,7 @@
 import { sombraVolador } from './sombras.js';
 import { lucesEnemigo } from './luces_enemigos.js';
 import { detras } from './oclusion.js';
-import { ctx, px, PZ } from './ctx.js';
+import { ctx, px, PZ, W as ANCHO, F as FOCAL } from './ctx.js';
 import { CABINA } from '../core/cabina.js';
 // EN PRIMERA PERSONA (core/cabina.js) el ojo se mete en el avion, pero LA COLA sigue pensada con el
 // avion a 14 m de la camara (CAZA_Z_COLA = 6 es "8 m detras tuyo"): se dibuja corrida lo que se
@@ -121,6 +121,22 @@ function drawCazaSprite(H) {
     const g = Math.max(0, Math.min(1, H.t / H.dur));
     enemyArt.drawFrame(ctx, 'harrier_turn', Math.min(sh.cols - 1, Math.round(g * (sh.cols - 1))), 0,
       s.x, { centerY: s.y }, k, false, false, 0);
+  } else if (trasero && enemyArt.ready('harrier_pasa')) {
+    // LA PASADA CON EL COSTADO (13/12, el autor: "que se vea como un avion jugable mas", paso C). El yaw no es un estado del
+    // Harrier: es el ANGULO con que la camara lo ve. Con la proyeccion de core/fx.js, tan = (x pantalla - centro) / F, sea
+    // cual sea la distancia — cuando te pasa al lado se le ve el flanco y al alejarse vuelve a quedar de cola. La hoja trae
+    // un solo lado (0..60°): el otro es el espejo, con el alabeo espejado para que el dibujo siga al bank de verdad
+    const sh = enemyArt.SHEETS.harrier_pasa, nc = sh.cols;
+    const th = Math.atan((s.x - ANCHO / 2) / FOCAL) * 180 / Math.PI;
+    const flip = th < 0, yi = Math.round(Math.min(60, Math.abs(th)) / 10);
+    let col = Math.max(0, Math.min(nc - 1, Math.round((H.bank * 0.5 + 0.5) * (nc - 1))));
+    if (flip) col = nc - 1 - col;
+    const p = H.pitch || 0, fila = yi * 3 + (p > 0.22 ? 0 : p < -0.22 ? 2 : 1);
+    // la caja es la union de las vistas de costado: el ORIGEN del modelo (el centro del cuadro) va en s.x, no el de la caja
+    const b = sh.box, sc = sh.wu * k / (b.x1 - b.x0 + 1), dx = ((b.x0 + b.x1 + 1) / 2 - sh.fw / 2) * sc;
+    enemyArt.drawFrame(ctx, 'harrier_pasa', col, fila, s.x + (flip ? -dx : dx), { centerY: s.y }, k, flip, false, 0);
+    if (yi <= 2) resplandor(s.x, s.y, k, H);       // el resplandor de las toberas es el de la vista de cola
+    return;
   } else if (trasero && enemyArt.ready('harrier_cola')) {
     // DE COLA, CON LA MOVILIDAD DE TU AVION (pedido del autor 4/10): la hoja `harrier_cola` esta
     // horneada como la del jugador — 9 alabeos de -60 a +60 y los cabeceos en filas (0 trepa, 1
