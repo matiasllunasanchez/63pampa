@@ -54,7 +54,7 @@ export const UPGRADES = [
 const chafita = (k, name, desc, quote, requiere) => ({ id: 'chafitas' + k, chafitas: k, name, tecla: 'H / círculo', desc, quote, requiere });
 export const CHAFITAS = [
   chafita(1, 'CHAFITAS',
-    '+1 {chapitas}. Engaña misiles',
+    'Chafitas. Engaña misiles.',
     'Chaff le dicen los yanquis. Yo les digo chafitas: son chapitas, pero más finitas.'),
   chafita(2, 'MÁS CHAFITAS', '+1 {chapitas}. Dos cargas', '¡Otro cartucho! La máquina de tallarines corta... sí, otro.', 'chafitas1'),
   chafita(3, 'MÁS CHAFITAS', '+1 {chapitas}. Tres cargas', 'Tres. Le di a la manivela toda la noche, no siento el brazo.', 'chafitas2'),

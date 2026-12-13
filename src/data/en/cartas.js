@@ -48,7 +48,7 @@ export const EN_CARTAS = {
   "Uno solo. No lo pierdas.": "Just one. Don't lose it.",
   "Tu avión no cuenta con sistemas electrónicos para llevar un Exocet": "Your plane lacks the electronics to carry an Exocet",
   "CHAFITAS": "CHAFITAS",
-  "+1 {chapitas}. Engaña misiles": "+1 {chapitas}. Fools missiles",
+  "Chafitas. Engaña misiles.": "Chaff. Fools missiles.",
   "Chaff le dicen los yanquis. Yo les digo chafitas: son chapitas, pero más finitas.": "The Yanks call it chaff. I call them chafitas: they're little tin strips, only thinner.",
   "H / círculo": "H / circle",
   "MÁS CHAFITAS": "MORE CHAFITAS",
