@@ -122,7 +122,7 @@ function cinta(o) {
   // …SIN PISAR LA PLACA DEL ESCUADRON (18/10, el autor: "la placa de los aviones pisa la barra"): con
   // ocho aviones la placa de arriba a la izquierda llega hasta el centro. Si se tocan, la cinta arranca
   // despues de la placa, y si entonces no entra hasta el margen derecho, lo que sobra lo pierde la LINEA.
-  const minX = run.squad > 1 ? MARGEN + anchoSquad() + 3 : 0;
+  const minX = MARGEN + anchoColumna() + 3;   // (13/12: la columna de arriba ya no es la del escuadron, que bajo a la cara)
   const bx0 = Math.max(minX, Math.round(W / 2 - total / 2));
   if (conLinea) {
     const sobra = bx0 + total - (W - MARGEN);
@@ -3743,52 +3743,60 @@ function boomPip(n, cx, cy) {
   ctx.restore();
 }
 
-export function drawSquadPips(x, y) {
+/** LA COLUMNA DEL ESCUADRON (13/12, el autor via DEMO: "la lista de aviones VERTICAL a la izquierda, apilada arriba de la cara
+ *  del piloto; que no la tape ningun cartel que suba de abajo; el avion actual con una flechita desde afuera"). Del ancho de
+ *  la cara, arriba de todo el nombre pintado del que vuela, y debajo un avion por renglon. Su pie queda arriba de la placa del
+ *  modelo y de lo que sube de atras de ella (drawPirueta, hasta 16 de alto), asi que nada de abajo la pisa. En cabina la cara
+ *  va a la derecha y la columna con ella. */
+const SQ_VPASO = 8, SQ_NOM_H = 8;   // (8: el reloj del taller de uno no pisa al de al lado)
+function cajaSquad() {
+  const w = PILOTO.lado, h = SQ_NOM_H + avionesEnPlaca() * SQ_VPASO + 2;
+  const pie = PIL_Y() - 8 - 17 - 1;
+  return { x: PIL_X(), y: Math.round(pie - h), w, h };
+}
+export function drawSquadPips() {
   // QUIEN VUELA Y QUIEN CAYO SALEN DE LA FILA (core/squad.js), no de la cuenta de vidas: con el
   // CAMBIO DE PILOTO puede volar PATRIA 3 con PATRIA 2 vivo esperando atras. Caido es el que ya no
   // esta en la fila. Con la mecanica apagada da lo mismo que antes — los caidos son los de abajo.
   const manda = alMando(run);
   const nombre = nombrePlaca(manda);
   const vivos = filaOk(run) ? run.orden : filaDeVidas(run.squad, run.lives);
-  ctx.textAlign = 'left';
-  plate(x, y, anchoSquad(), SQUAD_H);
-  // LA ESCUADRILLA CON FALLAS TAMBIEN LATE (23/11, el autor: "cuando se muestran los aviones rotos, que la seccion de
-  // aviones tambien titile y parpadee igual, el borde"): mientras dura el aviso (run.fallasAlerta), la placa late en rojo
-  // y su borde doble titila al mismo ritmo que el cartel de alerta (drawUnCartel `late`)
+  const { x, y, w, h } = cajaSquad(), der = enCabina();
+  plate(x, y, w, h);
+  // LA ESCUADRILLA CON FALLAS TAMBIEN LATE (23/11): mientras dura el aviso (run.fallasAlerta), la placa late en rojo y su
+  // borde doble titila al mismo ritmo que el cartel de alerta (drawUnCartel `late`)
   if ((run.fallasAlerta || []).some(a => run.t >= a.t - FALLA_ALERTA.ANTES && run.t <= a.t + FALLA_ALERTA.DURA)) {
-    const late = 0.5 + 0.5 * Math.sin(performance.now() / 70), w = anchoSquad();
+    const late = 0.5 + 0.5 * Math.sin(performance.now() / 70);
     ctx.save();
-    ctx.globalAlpha = 0.14 + 0.16 * late; ctx.fillStyle = P.warn; ctx.fillRect(x + 1, y + 1, w - 2, SQUAD_H - 2);
+    ctx.globalAlpha = 0.14 + 0.16 * late; ctx.fillStyle = P.warn; ctx.fillRect(x + 1, y + 1, w - 2, h - 2);
     ctx.restore();
-    if (late > 0.35) bordePlaca(x - 1, y - 1, w + 2, SQUAD_H + 2, P.warn);
+    if (late > 0.35) bordePlaca(x - 1, y - 1, w + 2, h + 2, P.warn);
   }
+  // EL NOMBRE DEL QUE VUELA, EN ACENTO, arriba (apretado al ancho de la cara si no entra), con una raya debajo
+  ctx.fillStyle = P.accent; ctx.font = F_VAL; ctx.textAlign = 'center';
+  ctx.fillText(nombre, x + w / 2, y + 6, w - 4);
+  ctx.textAlign = 'left';
+  ctx.globalAlpha = 0.5; px(x + 2, y + SQ_NOM_H, w - 4, 1, '#3a4750'); ctx.globalAlpha = 1;
+  const cx = x + w / 2;
   for (let i = 0; i < avionesEnPlaca(); i++) {
-    const ax = x + 3 + i * SQ_PASO, down = !vivos.includes(i);
-    // el que vuela, en acento; los que esperan, claros; los caidos, SOLO en gris oscuro. El tachado
-    // rojo encima se comia el avion y gritaba mas que el escuadron entero (pedido del autor, 12/9):
-    // que la silueta siga ahi, apagada, ya dice que ese no vuelve — y es lo que se pidio desde el
-    // principio (un compañero menos, no un numero menos), sin el subrayado.
-    // LAS FALLAS (PLAN_FALLAS §3, modos sueltos): el que espera, en su color — verde bien, ambar con fallas,
-    // rojo con una TOTAL o con dos (y titila); el que esta en la BASE, gris azulado con lo que le falta
+    const cy = y + SQ_NOM_H + 4 + i * SQ_VPASO, down = !vivos.includes(i);
+    // el que vuela, en acento; los que esperan, claros; los caidos, SOLO en gris oscuro (12/9: la silueta apagada ya dice
+    // que ese no vuelve). LAS FALLAS (PLAN_FALLAS §3): el que espera, en su color — ambar con fallas, rojo con una TOTAL o
+    // con dos (y titila); el que esta en la BASE, gris azulado con su reloj del taller encima
     const base = (run.enBase || []).find(b => b.n === i);
     const est = !down && run.fallasFlota ? estadoAvion(run.fallasFlota[i]) : 'bien';
     const colFalla = est === 'fallas' ? '#e0a83a' : est === 'muchas' ? (Math.sin(run.t * 8) > -0.2 ? '#e0503a' : '#7a2c22') : null;
-    // EL QUE VUELA SE MARCA CON UNA FLECHA, no con el color de sus fallas (18/10, el autor: "el avion
-    // seleccionado esta en rojo y titila, deberia ser una flecha; rojo parece atacado o dañado"): va en
-    // acento, quieto, con la flechita debajo. Sus fallas ya las dicen los relojes; las de los que
-    // esperan, su color.
-    iconoEn(ax + 3, y + 5, 'avion', base ? '#5d7686' : down ? '#3a4750' : i === manda ? P.accent : (colFalla || P.foam));
-    if (i === manda) { px(ax + 3, y + SQUAD_H - 2, 1, 1, P.accent); px(ax + 2, y + SQUAD_H - 1, 3, 1, P.accent); }   // la flechita, sobre el borde de la placa
-    // …Y EL RELOJ DEL TALLER ENCIMA (16/11, antes una llave inglesa y una rayita de progreso abajo): el gris
-    // solo se confundia con un caido; el circulo dice "en el taller" y cuanto le falta
-    if (base) relojTaller(ax + 3, y + 5, Math.max(0, Math.min(1, 1 - base.t / BASE_T)));
-    golpeFalla(i, ax + 3, y + 5);
-    boomPip(i, ax + 3, y + 5);
+    iconoEn(cx, cy, 'avion', base ? '#5d7686' : down ? '#3a4750' : i === manda ? P.accent : (colFalla || P.foam));
+    // EL QUE VUELA, CON UNA FLECHA DESDE AFUERA (18/10: no con el color de sus fallas): del lado del borde de la pantalla,
+    // la punta contra la placa
+    if (i === manda) {
+      const xp = der ? x + w : x - 1, s = der ? 1 : -1;   // la punta pegada a la placa; abre hacia el borde
+      px(xp, cy, 1, 1, P.accent); px(xp + s, cy - 1, 1, 3, P.accent); px(xp + 2 * s, cy - 2, 1, 5, P.accent);
+    }
+    if (base) relojTaller(cx, cy, Math.max(0, Math.min(1, 1 - base.t / BASE_T)));
+    golpeFalla(i, cx, cy);
+    boomPip(i, cx, cy);
   }
-  // EL NOMBRE DEL QUE VUELA, EN ACENTO. Estaba en `dim` —el gris de los rotulos— y ahi el piloto
-  // era una etiqueta mas. Es la unica persona que hay en el HUD: va del color del que manda.
-  ctx.fillStyle = P.accent; ctx.font = F_VAL;
-  ctx.fillText(nombre, x + 5 + avionesEnPlaca() * SQ_PASO, y + 8);
 }
 
 /** NIVEL DE ALERTA — cuantos te estan buscando (PLAN_ESTRELLAS_BUSQUEDA §7).
@@ -4073,6 +4081,16 @@ function banderita(x, y, b) {
   ctx.restore();
 }
 const BANDERA_W = 9;
+/** EL ANCHO DE LA COLUMNA DE ARRIBA A LA IZQUIERDA (13/12, el autor via DEMO: "FUERA DE RADAR mas chico y mas arriba, la
+ *  mitad de ancho"): antes la medida la daba la placa del escuadron —con ocho aviones, casi el centro de la pantalla—; desde
+ *  que el escuadron bajo a la columna del piloto, la da lo que dice el panel de radar, con su minimo de las balizas. La
+ *  misma cuenta que drawAlerta con `w` = ALERTA_MIN_W. */
+function anchoColumna(bandera) {
+  ctx.font = avisoFont(9);
+  const wz = Math.max(ALERTA_MIN_W - RADAR_W + 1, ...['hud_detectando', 'hud_fuera_radar', 'hud_zona_radar']
+    .map(k => Math.ceil(ctx.measureText(T(k)).width) + 10 + (bandera ? BANDERA_W + 2 : 0)));
+  return RADAR_W - 1 + wz;
+}
 export function drawAlerta(x, y, w, n, prog, fuera, propio, bandera) {
   // EN LA ZONA DE NUESTRO RADAR (islas, 21/11): no es FUERA DE RADAR sino ZONA RADAR en azul, el radar girando
   if (propio && fuera) fuera = false; else propio = false;
@@ -4661,7 +4679,9 @@ export function drawHUD(h) {
   // alineado"): en 3 la placa del escuadron quedaba un pixel mas arriba que el resto de la fila.
   let ty = MARGEN;
   // vidas del escuadron. Con 1 avion no se dibuja: seria un tablero de nada
-  if (run.squad > 1) { drawSquadPips(MARGEN, ty); ty += SQUAD_H + AIRE; }
+  // (13/12, el autor via DEMO: "la escuadrilla vertical a la izquierda, arriba de la cara del piloto"): ya no ocupa esta
+  // esquina — drawSquadPips la pone en la columna del piloto, y FUERA DE RADAR sube a su lugar
+  if (run.squad > 1) drawSquadPips();
   // …Y JUSTO DEBAJO, EL NIVEL DE ALERTA. A NIVEL CERO TAMBIEN, por pedido del autor (11/9): que el
   // instrumento este ahi antes de que pase nada es lo que le enseña al jugador que existe —y que se
   // puede encender—. Primero eran las cuatro balizas apagadas y el radar; desde la noche del 11/9
@@ -4673,14 +4693,14 @@ export function drawHUD(h) {
   // …O SI ESTAS FUERA DEL HORIZONTE DE RADAR (PLAN_NAFTA_ALCANCE N2): el panel es el que lo dice
   // desde el 25/9, asi que en una mision con ruta tiene que estar aunque no haya sistema de busqueda.
   if (h.estrellas > 0 || h.busqueda || h.fueraRadar) {
-    drawAlerta(MARGEN, ty, anchoSquad(), h.estrellas | 0, h.escondite, !!h.fueraRadar, !!h.radarPropio, h.radarBandera || null);
+    drawAlerta(MARGEN, ty, ALERTA_MIN_W, h.estrellas | 0, h.escondite, !!h.fueraRadar, !!h.radarPropio, h.radarBandera || null);
     ty += ALERTA_H + AIRE;
   }
   // …Y DEBAJO, LA CARGA DEL RADAR con su arma (el Sea Dart), que entra y sale sola (ver drawRadar). (23/11, el autor:
   // "el indicador de radar con el arma dejarlo como estaba antes… estaba perfecto": vuelve aca, en todas las vistas)
-  ty = drawRadar(MARGEN, ty, anchoSquad(), !h.sinRadar && plane.y > (h.radarAlt === undefined ? RADAR_ALT : h.radarAlt));
+  ty = drawRadar(MARGEN, ty, anchoColumna(h.radarBandera), !h.sinRadar && plane.y > (h.radarAlt === undefined ? RADAR_ALT : h.radarAlt));
   // …Y LA DEL SEA WOLF, cuando estas adentro de la zona del buque
-  ty = drawSeaWolf(MARGEN, ty, anchoSquad(), h.seawolf);
+  ty = drawSeaWolf(MARGEN, ty, anchoColumna(h.radarBandera), h.seawolf);
   // PERSECUCION no tiene objetivo NI record: la cinta no tiene contra que medir, asi que el
   // kilometraje se queda aca como contador abierto — la forma que le toca cuando no hay meta.
   if (objectiveDist <= 0 && gameMode !== 'survival') { drawOdo(MARGEN, ty); ty += 12 + AIRE; }

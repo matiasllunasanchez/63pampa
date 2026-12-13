@@ -16,7 +16,7 @@ import { PLANES, SHEET_FW, SHEET_FH, SHEET_NF } from '../data/planes.js';
 import { tobera, llama, PLANE_SCALE, drawGear, drawTren, drawShadow, navLuces } from './plane.js';
 import { drawBorde } from './borde.js';
 import { ANCLAS } from '../data/anclas.js';
-import { drawSquadPips, anchoSquad, cajaAviso } from './hud.js';
+import { drawSquadPips, cajaAviso } from './hud.js';
 import { formationSlots, detras, RELEVO_WRECK, RELEVO_DUR, puestoFormacion } from '../core/squad.js';
 import { pilotName, planeName, rosterActive, fallenPos } from '../systems/squad.js';
 import { skinOf } from '../data/skins.js';
@@ -327,7 +327,7 @@ export function drawRelevo(rv) {
     const txt = T(rv.cambio ? 'sq_atras' : rv.spent === 'seco' ? (rv.perdido ? 'sq_seco_cae' : 'sq_seco') : rv.spent ? 'sq_spent' : rosterActive() && !rv.perdido ? 'sq_dmg' : 'sq_down', { c: nom(rv.fallen) });
     // QUE NO SE PISE CON LA PLACA DEL ESCUADRON (16/10: con 8 aviones la placa llega al medio): si el
     // titular centrado la tocaria, se corre a la derecha hasta despegarse
-    const f0 = ctx.font, placa = 4 + anchoSquad() + 6; ctx.font = f0;   // (anchoSquad cambia la fuente)
+    const placa = 0;   // (13/12: la placa del escuadron ya no esta arriba: bajo a la columna del piloto)
     const tw = ctx.measureText(txt).width;
     ctx.fillText(txt, Math.min(DW - 4 - tw / 2, Math.max(DW / 2, placa + tw / 2)), 10);
   }
@@ -350,7 +350,7 @@ export function drawRelevo(rv) {
     px(DW / 2 - 24, DH - 6, Math.round(48 * rem), 2, P.accent);
   }
   // el tablero del escuadron, con el caido recien tachado: el costo se ve en el momento
-  drawSquadPips(3, 3);
+  drawSquadPips();
 }
 
 /** UN COMPAÑERO TE HACE SEÑAS. Nacio con "MIRAME LA PANZA" (PLAN_VUELTA_REAL V4) y ahora es la
