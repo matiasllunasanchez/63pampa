@@ -29,7 +29,7 @@ import { run } from '../core/run.js';
 import { padTexto, inp } from '../core/input.js';
 import { apellidoDe, resortearApellidos } from '../data/apellidos.js';
 import { estadoAvion, BASE_T } from '../data/fallas.js';
-import { shown as dmgShown } from '../systems/damage.js';
+import { shown as dmgShown, conSalud } from '../systems/damage.js';
 import { proj, puntosArriba, danoVuela } from '../core/fx.js';
 import { scrapeLimit, speedTarget } from '../core/physics.js';
 import { effects } from '../core/damage.js';
@@ -725,7 +725,7 @@ function relojSalud(x, y, bru) { return alTablero(x, y, () => { relojSaludFila(x
 function relojSaludFila(x, y) {
   plate(x, y, CUADRO, CUADRO);
   const cx = x + 13, cy = y + 13, r = 10;
-  const total = dmgShown() ? Math.max(0, Math.min(1, run.integ / 100)) : null;
+  const total = conSalud() ? Math.max(0, Math.min(1, run.integ / 100)) : null;   // (13/12: tambien en ESCUADRON)
   const temp = amarilla();
   const rozando = run.scrapeVib > 0.6;
   const arriba = f => Math.PI + Math.PI * f;              // 180 → 360, por arriba
@@ -5109,7 +5109,7 @@ export function drawHUD(h) {
   // este cuadro: el del termometro (sin termometro: el Super Etendard) o el del cañon (sin cañon: el Neptune)
   xBrujula = enCabina() ? null : !radarP.tiene ? X_CHANCHA : !h.temp ? X_MACH : run.sinCanon ? X_CANON : null;
   const bruChica = enCabina() || xBrujula !== null ? null : (h.brujula || h.brujulaPasillo || null);
-  if (pide((dmgShown() && run.integ < 100) || amarilla() < 0.97 || !!bruChica, 'salud')) relojSalud(xSalud, CUADROS_Y, bruChica);
+  if (pide((conSalud() && run.integ < 100) || amarilla() < 0.97 || !!bruChica, 'salud')) relojSalud(xSalud, CUADROS_Y, bruChica);
   danoVuelan(xSalud + 13, CUADROS_Y + 13);   // (12/12) los "-N" del daño, al reloj de SALUD
   const gCa = falHud('canon');
   if (!run.sinCanon && pide(run.heat > 0.05 || run.overheat || gCa > 0, 'canon')) {   // (sin cañon no hay reloj: 17/10)

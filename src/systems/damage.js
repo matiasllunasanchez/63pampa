@@ -25,7 +25,6 @@ import { applyHit, effects, tierOf, isFatal, absorber, dmgRoce, recargar, ESCUDO
 import { tickDesgaste } from '../core/desgaste.js';
 import { esDisparo, chanceEsquive } from '../core/esquive.js';
 import { FREE_ROLL_V } from '../core/horizon.js';
-import { ADEN } from '../data/tuning.js';
 import * as rasante from './rasante.js';
 import { vibraBala, vibraDano } from '../core/vibra.js';   // (26/11: el mando)
 
@@ -49,6 +48,8 @@ export const tier = () => tierOf(run.integ);
 
 /** ¿Hay que dibujar la integridad? En 'squad' no existe: la barra de vida es el escuadron. */
 export const shown = () => cfg.dmgMode !== 'squad';
+/** ¿Tiene SALUD el avion (la aguja blanca)? Desde el 13/12, en todos los modos: en ESCUADRON la comen los golpes livianos */
+export const conSalud = () => true;
 
 
 /** EL HUMO DEL AVION ROTO (pedido del autor 1/10): por debajo de AVERIA_HUMO el avion larga
@@ -102,13 +103,10 @@ export function takeHit(cause) {
   // LA CAUSA, para el cartel que sale de atras de la caja de SALUD (render/hud.js drawAvisosCaja, 19/11)
   run.golpeCausa = cause; run.golpeN = (run.golpeN | 0) + 1;
   let r;
-  // CHOCAR, o cualquier cosa en ESCUADRON: como siempre, abajo. Lo demas pasa por el ESCUDO.
-  // LA RAFAGA DEL HARRIER EN ESCUADRON (7/12): sin chapa no hay "un poco"; te sacude y te tira recien con ADEN.MATA
-  // tiros en ADEN.VENTANA segundos (quedarte quieto rafaga tras rafaga)
-  if (cause === 'death_aden' && !shown()) {
-    run.adenGolpes = (run.adenGolpes || []).filter(t => run.t - t < ADEN.VENTANA); run.adenGolpes.push(run.t);
-    r = run.adenGolpes.length >= ADEN.MATA ? { integ: 0, down: true, dmg: 100 } : { integ: run.integ, down: false, dmg: 0 };
-  } else if (isFatal(cause) || !shown()) r = applyHit(run.integ, cause, cfg.dmgMode);
+  // CHOCAR, o cualquier cosa en ESCUADRON: como siempre, abajo — salvo los golpes livianos, que le comen la salud
+  // (SQUAD_GOLPE). Lo demas, en los modos con chapa, pasa por el ESCUDO.
+  // (13/12: el ESCUADRON tiene salud — core/damage.js SQUAD_GOLPE —; la rafaga y la popa se la comen y larga su "-N")
+  if (isFatal(cause) || !shown()) { r = applyHit(run.integ, cause, cfg.dmgMode); r.pego = r.down ? 0 : r.dmg; }
   else {
     const a = absorber(run.escudo, run.integ, DMG[cause]);
     run.escudo = a.escudo; run.escudoT = ESCUDO.demora;
@@ -138,7 +136,7 @@ export function takeHit(cause) {
   // el popup grande sale SOLO al bajar de escalon: un numero cada vez que te rozan es ruido,
   // pero "te quedaste sin turbo" es una noticia y tiene que leerse
   // (12/12: el "-N%" del medio de la pantalla lo reemplaza el que vuela al reloj, arriba)
-  if (t.id !== t0.id) cartel(T('dmg_' + t.id), P.warn);
+  if (t.id !== t0.id && shown()) cartel(T('dmg_' + t.id), P.warn);   // (en ESCUADRON los escalones no cambian nada)
   return false;
 }
 

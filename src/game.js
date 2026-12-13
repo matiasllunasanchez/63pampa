@@ -634,6 +634,7 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       if (run.mslMax) run.msl = run.mslMax;
       run.chapitas = run.chapitasMax;
       setState('banco'); engineOff();
+      bancoGas = run.throttle;   // (13/12) la palanca, para devolverla tal cual al elegir (bancoConfirm)
       beep(660, 0.1, 'square', 0.05, 220);
     }
     // EL CARRUSEL (18/10): izquierda / derecha pasan de carta (la ROTA va al final: se lee, no se elige);
@@ -699,6 +700,10 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       cartasRun.push(c.id);   // (las de uso no quedan en la libreta: VER CARTAS las lleva igual)
       aplicarCarta(c);
       bancoOffer = null; bancoPend = Math.max(0, bancoPend - 1);
+      // EL GAS SE QUEDA DONDE ESTABA (13/12, el autor via DEMO: en el CICLO, con el mando, "al elegir una carta el gas bajo a
+      // cero"): la palanca vuelve con el valor de antes del banco y sin lo que el mando haya dejado apretado de gas o freno
+      if (bancoGas != null) { run.throttle = bancoGas; bancoGas = null; }
+      run.regFrenoG = null; inp.gasUp = inp.gasDn = inp.gasAx = 0;
       setState('play');
       beep(880, 0.12, 'square', 0.06);
       cartel(txDato(c.name), P.accent, descPlano(txDato(c.desc), txDato));   // (la estampita nueva sale en su aviso de abajo a la derecha)
@@ -1238,7 +1243,7 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
     // en un momento SEGURO (ver bancoSeguro), con el mundo en pausa (estado 'banco').
     /** Cada cuantos km se abre el banco con ESTE avion (data/perfiles.js: los livianos mas seguido). */
     const bancoKm = () => perfilDe(PLANES[selPlane] && PLANES[selPlane].key).bancoKm || BANCO_KM;
-    let bancoProx = BANCO_KM, bancoPend = 0, bancoOffer = null, bancoSel = 0, bancoT = 0;
+    let bancoProx = BANCO_KM, bancoPend = 0, bancoOffer = null, bancoSel = 0, bancoT = 0, bancoGas = null;
     let cartasRun = [];   // TODAS las elegidas en la corrida, en orden (las de uso tambien): VER CARTAS de la pausa
     let cartasCrece = 0;   // la grande de VER CARTAS crece desde su mini (0..1)
     let cartasSel = 0, cartasVista = 0, cartasLeer = 0, cartasLeerV = 0, cartasLeerMax = 0, cartasN = 0;
@@ -6005,8 +6010,6 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
     // OCULTOS por ahora (autor, 8/10: "creo que no quedan bien los mensajes grandes, ocultalos y
     // manejemos todo en el cuadrado de arriba"). El codigo queda: `true` los vuelve a mostrar.
     const ROTULOS_SUELTA = false;
-    let golpesPopa = 0;   // tiros de popa que aguanto ESTE avion en el escape (en escuadron; ver ESC_GOLPES)
-    const ESC_GOLPES = 3;
     let errarT0 = -1;   // el rotulo ¡LE ERRASTE! antes del negro (performance.now; -1 = no)
     let lentoPrev = false;   // el flanco de la camara lenta de la suelta (para el cartel ¡LE DISTE!)
     let falloT0 = -1;    // el rotulo ¡MUY LARGA! ¡FALLASTE! (performance.now; -1 = no)
@@ -7254,7 +7257,6 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       // salta: `derribar` 'seco'), entra el siguiente de la fila y el puntaje queda entero — es la otra cara de PENA_MUERTE
       if (aPedido && canRelevo(vidasJugables())) {
         const caido = derribar(plane, 'seco', avionPropio());
-        golpesPopa = 0;
         squad.startRelevo(rescate ? 'death_eyecto_islas_tierra' : 'death_eyecto_islas_mar', undefined, true);
         relevoSuelto(caido);
         setState('relevo');
@@ -7372,7 +7374,6 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       // barra llena dice "te vieron" y se vacia sola cuando bajas al agua.
       run.detection = 0.99;
       escapeSys.empezar(PZ);           // la linea recta: el carril y la artilleria de popa (V2)
-      golpesPopa = 0;
     }
     /** EL VIRAJE (PLAN_VUELTA_REAL §2.C): perdiste las estrellas, Puma lo dijo, el cuadro se fue a
      *  negro. La media vuelta la cuenta UN VIDEO —el pasillo nunca rota—: la silueta del avion
@@ -8031,7 +8032,6 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
         missiles.length = 0;
         islas.estallarAvion(tipoDerribo(cause) === 'misil', cause === 'death_sea');
         if (e.relevo && canRelevo(vidasJugables())) {
-          golpesPopa = 0;
           squad.startRelevo(e.causa, undefined, true);
           setState('relevo');
         } else die(e.causa);
@@ -8103,7 +8103,6 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
         const caido = perdido ? derribarLog(plane, tipoDerribo(cause), avionPropio()) : null;
         // (errar la bomba no rompe nada, 5/12: tampoco si llegara por aca — tools/regresion.mjs)
         if (!perdido && !erroSuelta(cause)) { if (relevoRompe()) dmgFX(); else if (tipoDerribo(cause) === 'choque') choqueArrastre(cause); else crashFX(tipoDerribo(cause)); }
-        golpesPopa = 0;                // el que entra trae la chapa sana
         // LA MUERTE CUESTA PUNTOS (23/11, el autor: "si te matan perdes X cantidad de puntos que duela… siempre que siga
         // la partida"): una tajada del puntaje (PENA_MUERTE, data/tuning.js); eyectarse a tiempo la evita (`eyectar`)
         const pena = Math.round(Math.max(0, run.score) * PENA_MUERTE.PARTE);
@@ -9950,10 +9949,9 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
           // todo el tiempo"): ahi cualquier impacto se llevaba el avion, y el artillero —pensado para
           // sacar escudo— bajaba cinco aviones en trece segundos. Ahora es un golpe de chapa, y recien
           // el ESC.GOLPES-esimo de ESTE avion lo baja. Con salud (INTEGRIDAD/VISUAL), la cuenta de siempre.
-          if (!damage.shown()) {
-            golpesPopa++; dmgFX();
-            if (golpesPopa >= ESC_GOLPES) { golpesPopa = 0; onDeath('death_popa'); return; }
-          } else if (damage.takeHit('death_popa')) { onDeath('death_popa'); return; }
+          // (13/12: el ESCUADRON tiene salud — core/damage.js SQUAD_GOLPE.death_popa, 3 tiros como antes —: el golpe pasa por
+          // takeHit en todos los modos, y larga su "-N" al reloj de SALUD)
+          if (damage.takeHit('death_popa')) { onDeath('death_popa'); return; }
           escapeSys.perforar();          // aguantaste el tiro: ¿te perforo un tanque? (V4)
         }
         // LA VIBORA (V3): el unico aviso es un cartel y no una radio — rige el silencio. Dice QUE

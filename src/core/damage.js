@@ -38,7 +38,7 @@ export const DMG = {
   // rafaga y no una ojiva. Tres impactos y estas en el piso.
   death_caza: 34,
   // LA RAFAGA DEL HARRIER (7/12): "disparos que te dañen un poco como metralleta nomas". Era fatal (no estaba aca).
-  // Dos tiros por rafaga: quedarse quieto varias pasadas te tira; en ESCUADRON lo cuenta ADEN.MATA (systems/damage.js).
+  // Dos tiros por rafaga: quedarse quieto varias pasadas te tira; en ESCUADRON le come la salud (SQUAD_GOLPE, abajo).
   death_aden: 12,
   // LA SUELTA: cruzar el buque por debajo de su silueta — "el salto" corto. Se pasaba por encima,
   // rozando antenas y palos (PREGUNTAS_HISTORICAS, "¿SE LE PASABA POR ENCIMA AL BUQUE?"): no es
@@ -54,6 +54,16 @@ export const DMG = {
   // poco mas cerca del luego, quitarte vida nomas". Recien reventada no esta aca: `death_estallido`
   // no tiene numero, asi que mata como un choque.
   death_onda: 34,
+};
+
+/** LA SALUD DEL ESCUADRON (13/12, el autor via DEMO: el ESCUADRON tambien tiene salud, si no el reloj de SALUD no sirve):
+ *  cada avion entra con 100 y los golpes LIVIANOS se la comen; en 0 cae y entra el siguiente. Lo demas sigue de un toque
+ *  (antiaereo, misil, choque…). Sin escudo ni escalones: el avion vuela igual hasta caer. Reemplaza las cuentas sueltas
+ *  de antes — la rafaga del Harrier (ADEN.MATA = 4 en 8 s) y los tiros de popa del escape (ESC_GOLPES = 3) — que no
+ *  se veian en ninguna parte: ahora cada golpe larga su "-N" y baja la aguja blanca */
+export const SQUAD_GOLPE = {
+  death_aden: 20,   // la rafaga del Harrier: 5 tiros y caes (antes 4 dentro de 8 s; ahora no se olvidan)
+  death_popa: 34,   // la artilleria de popa en el escape: 3 tiros, como antes
 };
 
 /** ¿Esta causa mata SIEMPRE, sin importar el modo? (todo lo que no sea "te dispararon") */
@@ -77,7 +87,7 @@ const NOMINAL = TIERS[0];
 /** CUANTO SE ESTA MURIENDO el avion (pedido del autor 1/10): 0 por encima de AVERIA_HUMO, 1 con la
  *  integridad en 0. En ESCUADRON no hay integridad: siempre 0. Lo leen el humo (systems/damage.js) y
  *  el tambaleo del dibujo (render/plane.js), asi los dos crecen juntos. */
-export const agonia = (integ, mode) => mode === 'squad' || integ > AVERIA_HUMO ? 0 : 1 - Math.max(0, integ) / AVERIA_HUMO;
+export const agonia = (integ, mode) => integ > AVERIA_HUMO ? 0 : 1 - Math.max(0, integ) / AVERIA_HUMO;   // (13/12: tambien en ESCUADRON, que ahora tiene salud)
 
 /** El escalon que corresponde a `integ` (0..100). */
 export const tierOf = integ => TIERS.find(t => integ > t.min) || TIERS[TIERS.length - 1];
@@ -93,6 +103,10 @@ export const effects = (integ, mode) => mode === 'integ' ? tierOf(integ) : NOMIN
  * No muta nada: el estado lo escribe systems/damage.js, que es su unico dueño.
  */
 export function applyHit(integ, cause, mode) {
+  if (mode === 'squad' && SQUAD_GOLPE[cause]) {
+    const next = Math.max(0, integ - SQUAD_GOLPE[cause]);
+    return { integ: next, down: next <= 0, dmg: SQUAD_GOLPE[cause] };
+  }
   if (isFatal(cause) || mode === 'squad') return { integ: 0, down: true, dmg: 100 };
   const dmg = DMG[cause];
   const next = Math.max(0, integ - dmg);

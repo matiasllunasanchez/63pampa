@@ -500,13 +500,22 @@ test('mejoras: acepta un Set ademas de un array (owned viaja de las dos formas)'
 // modos. Si esto se afloja, el rasante deja de tener consecuencias y el juego cambia de genero.
 // (El ROCE con el agua ya no entra en "chocar": desde el 11/9, con chapa, pasa por el ESCUDO —
 // ver los tests de escudo, abajo. La cara de una ola, un mastil o una barranca siguen matando.)
-import { applyHit, effects, tierOf, isFatal, DMG_MODES, DMG, absorber, dmgRoce, recargar, ESCUDO } from '../src/core/damage.js';
+import { applyHit, effects, tierOf, isFatal, DMG_MODES, DMG, absorber, dmgRoce, recargar, ESCUDO, SQUAD_GOLPE, agonia } from '../src/core/damage.js';
 import { scrapeLimit as limRoce } from '../src/core/physics.js';
 
-test('averias: en el modo ESCUADRON cualquier impacto cae, como siempre', () => {
+test('averias: en el modo ESCUADRON los impactos caen de una, salvo los livianos que comen la salud (13/12)', () => {
   for (const c of Object.keys(DMG)) {
+    if (SQUAD_GOLPE[c]) continue;
     assert.equal(applyHit(100, c, 'squad').down, true, c + ' deberia caer en modo escuadron');
   }
+  // la rafaga del Harrier: 5 tiros; la popa del escape: 3 — y cada uno saca su "-N"
+  let h = 100, n = 0; while (!applyHit(h, 'death_aden', 'squad').down) { h = applyHit(h, 'death_aden', 'squad').integ; n++; }
+  assert.equal(n + 1, 5, 'la rafaga del Harrier tira al 5to tiro');
+  h = 100; n = 0; while (!applyHit(h, 'death_popa', 'squad').down) { h = applyHit(h, 'death_popa', 'squad').integ; n++; }
+  assert.equal(n + 1, 3, 'la popa tira al 3er tiro');
+  assert.equal(applyHit(100, 'death_aden', 'squad').dmg, SQUAD_GOLPE.death_aden);
+  assert.deepEqual(effects(20, 'squad'), effects(100, 'squad'), 'en ESCUADRON el avion vuela igual hasta caer');
+  assert.ok(agonia(10, 'squad') > 0, 'en ESCUADRON tambien humea cuando le queda poco');
 });
 
 test('averias: chocar MATA en los tres modos (el mar no negocia)', () => {
