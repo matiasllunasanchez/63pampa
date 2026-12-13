@@ -3248,7 +3248,9 @@ function dibujarAro(o) {
       ctx.globalAlpha = a * 0.28; ctx.fillStyle = '#06140a';
       ctx.beginPath(); ctx.ellipse(sc.x, sc.y, rx, sry, 0, 0, Math.PI * 2); ctx.fill();
     }
-    ctx.globalAlpha = a * 0.3; ctx.strokeStyle = C.tubo; ctx.lineWidth = 1; ctx.setLineDash([2, 3]);
+    // (12/12, el autor: el hilo "se pierde en el terreno"): del color del aro — AMARILLO el que se atraviesa, ROJO el que
+    // se rompe a tiros (el de los dos, amarillo: se puede atravesar) — y mas fuerte
+    ctx.globalAlpha = a * 0.75; ctx.strokeStyle = tipo === 'tiro' ? CT.tubo : CP.velo; ctx.lineWidth = 1; ctx.setLineDash([2, 3]);
     ctx.beginPath(); ctx.moveTo(c.x, c.y + ry); ctx.lineTo(sc.x, sc.y); ctx.stroke(); ctx.setLineDash([]);
   }
   const prendido = si || (o.alin && o.z < 140);
