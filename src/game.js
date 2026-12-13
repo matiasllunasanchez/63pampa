@@ -119,7 +119,7 @@ import { va as vientoAltoEst } from './core/vientoAlto.js';
 import { drawAim9 } from './render/aim9.js';   // el Sidewinder de los Harrier
 import { drawAden, drawAvisoAden } from './render/aden.js';   // la rafaga de los Harrier
 import * as escapeSys from './systems/escape.js';
-import { drawTirosPopa, drawCap } from './render/escape.js';
+import { drawTirosPopa, capasTirosPopa, drawCap } from './render/escape.js';
 import { stepRecibe } from './systems/recibe.js';
 import { resetRecibe } from './core/recibe.js';
 import { drawRecibe } from './render/recibe.js';
@@ -10537,6 +10537,8 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
         for (const m of missiles) if (m.z > 3) capasMundo.push({ z: m.z, f: () => pintarMisil(m) });
         for (const b of bullets) capasMundo.push({ z: b.z, f: () => pintarBala(b) });
         for (const pm of pmissiles) capasMundo.push({ z: pm.z, f: () => pintarBomba(pm) });
+        // (12/12) las trazadoras de popa que ya te pasaron: con su profundidad, no encima del avion ni de la ola
+        if (S.state === 'play' && blancoSys.escapando()) capasTirosPopa(PZ, capasMundo, (sx, sy, z) => { const tg = techoCol(sx, z); return tg !== null && sy > tg; });
       }
       capasMundo.sort((a, b) => b.z - a.z);
       for (const c of capasMundo) c.f();
@@ -10551,6 +10553,7 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
         for (const m of missiles) pintarMisil(m);
         for (const b of bullets) pintarBala(b);
         for (const pm of pmissiles) pintarBomba(pm);
+        if (S.state === 'play' && blancoSys.escapando()) { const cs = []; capasTirosPopa(PZ, cs); cs.sort((p, q) => q.z - p.z); for (const c of cs) c.f(); }
       }
 
       // LA COLA, primera pasada: lo que esta MAS LEJOS que el avion (la ventana frontal, la
