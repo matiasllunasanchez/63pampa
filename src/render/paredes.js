@@ -144,9 +144,20 @@ function hash2(a, b) {
  *
  *  Es la misma fuente que dibuja esa fila (`theme.water.base0` / `theme.land.far`), asi que si
  *  algun dia cambia la paleta, cambian los dos juntos. */
+// LA BRUMA DE LEJOS ES DEL AIRE, NO DEL MAR (12/12, el autor: los acantilados de lejos "se ven cortados, una franja
+// plana", y recien de cerca toman su forma). Pasados los 210 m la ladera se pintaba del tono del MAR (water.base0):
+// se fundia con el agua y el cerro lejano se leia como el mar levantado en una banda chata. Ahora la niebla tira al
+// HORIZONTE DEL CIELO, como la bruma de las sierras del fondo (render/sierras.js): la silueta se lee clara contra el
+// agua de abajo y apenas mas oscura que el cielo. NIEBLA_AIRE: cuanto del cielo (1 = se borra contra el cielo).
+const NIEBLA_AIRE = 0.6;
+const MESA_LEJOS = ZZ_NIEBLA_FULL;   // (la meseta lejana: ver drawParedes)
+let nieblaClave = '', nieblaMemo = '';
 function nieblaCol() {
   // con geografia, el suelo de la fila mas lejana es el del tramo que esta en el horizonte
-  return sueloEn(run.dist + ZZ_PARED_Z) === 'land' ? theme.land.far : theme.water.base0;
+  const suelo = sueloEn(run.dist + ZZ_PARED_Z) === 'land' ? theme.land.far : theme.water.base0;
+  const cielo = theme.sky.horizon || suelo, clave = suelo + cielo;
+  if (clave !== nieblaClave) { nieblaClave = clave; nieblaMemo = mez(suelo, cielo, NIEBLA_AIRE); }
+  return nieblaMemo;
 }
 
 /** EL FILO QUE LE PASA POR DELANTE a un punto del callejon: la `y` de PANTALLA del borde de roca
@@ -335,7 +346,16 @@ export function drawParedes() {
           // de la diferencia de PROFUNDIDAD entre las dos columnas, no del ancho hacia afuera.
           ctx.globalAlpha = 1;                                   // opaca, como la ladera
           ctx.fillStyle = mez(mez(T.lejos, T.cerca, Math.min(1, fM * 1.6)), nieblaCol(), niebla);
-          quad(ctx, prev.top.x, tB + SOLAPE, top.x, tA + SOLAPE, fueraA.x, yA, fueraB.x, yB);
+          // …PERO DE LEJOS SE VA (12/12, el autor: los acantilados de lejos "se ven cortados, una franja plana"). Pasada
+          // la niebla total la meseta es UN SOLO COLOR de punta a punta de la pantalla: una banda chata que tapaba el pie
+          // de los cerros y los dejaba como almenas sobre una franja. Medido en Electron (sin ella la silueta se lee
+          // entera); se apaga en alfa entre MESA_LEJOS y 1,5x, cuando ya es pura niebla, y cerca no cambia nada.
+          const mesaA = 1 - Math.max(0, Math.min(1, (camZ - MESA_LEJOS) / (MESA_LEJOS * 0.5)));
+          if (mesaA > 0.01) {
+            ctx.globalAlpha = mesaA;
+            quad(ctx, prev.top.x, tB + SOLAPE, top.x, tA + SOLAPE, fueraA.x, yA, fueraB.x, yB);
+            ctx.globalAlpha = 1;
+          }
           // EL FILO Y EL CAMPO solo cuando la camara mira POR ENCIMA de esta cresta: son detalles
           // de la superficie de arriba, y desde abajo esa superficie no se ve. Va como `if` y NO
           // como `continue` — un `continue` aca se saltearia el dibujo de LA CARA, que es lo unico
