@@ -13051,8 +13051,14 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       if (!trabadoAhora && S.state === 'play') {
         const cs = chancha.snapshot();
         if (cs && cs.conn && !inp.l && !inp.r && !inp.u && !inp.d && !inp.rise && !inp.sink) {
-          const k = Math.min(1, CH_IMAN.K * dt);
-          plane.x += (cs.bx - plane.x) * k; plane.y += (cs.by - plane.y) * k;
+          // (12/12, el autor via DEMO, para probar: "que se vaya solo al centro, suave, no de golpe"): no andaba — la MIRA
+          // MANDA (systems/flight.js) devolvia el avion a run.miraX en el cuadro siguiente. Ahora la mira viaja con el, el
+          // tiron es exponencial con tope de velocidad (CH_IMAN.VMAX) y el vaiven propio del avion se apaga mientras tanto
+          const k = 1 - Math.exp(-CH_IMAN.K * dt), tope = CH_IMAN.VMAX * dt;
+          const mx = Math.max(-tope, Math.min(tope, (cs.bx - plane.x) * k)), my = Math.max(-tope, Math.min(tope, (cs.by - plane.y) * k));
+          plane.x += mx; plane.y += my;
+          if (run.miraX != null) run.miraX += mx;
+          plane.vx *= 1 - k; plane.vy *= 1 - k;
         }
       }
       if (trabadoAhora && !trabaPrev) { trabaDe = { x: plane.x, y: plane.y, bank: plane.bank, pitch: plane.pitch }; trabaK = 0; }

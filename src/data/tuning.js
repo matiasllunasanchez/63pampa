@@ -572,7 +572,8 @@ export const CH_AJUSTE = { T: 0.5, PASA: 1.1, LEAN: 0.5, NOSE: 0.35 };
 // LA CAJA TE ACOMODA (8/12, el autor: "mientras va cargando la barra del cuadrado de la chancha que el avion se vaya
 // acercando solo al centro sin tener que tocar nada. Si tocas algo priorizamos eso y se mueve. Si dejamos de tocar se
 // acerca solo al centro"): adentro de la caja, sin direccion apretada, el avion va hacia la canasta (K = 1/s)
-export const CH_IMAN = { K: 2.2 };
+// (12/12: K 2,2 → 1,3 y VMAX 4 m/s, suave; y ahora anda — la mira lo devolvia, ver game.js. 13/12: OK del autor)
+export const CH_IMAN = { K: 1.3, VMAX: 4 };
 export const CH_WINDOW = 30;     // s desde que aparece hasta que vira a casa
 export const CH_SPD_F = 0.75;    // factor del avance del mundo mientras estas conectado
 // GEOMETRIA DE LA CITA. No estan en el spec y hacen falta para dibujarla: el Hercules va
