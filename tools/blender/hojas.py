@@ -74,14 +74,18 @@ HOJAS = {
                 frames=[dict(modelo='bl:caza', roll=a * R) for a in (-30, -15, 0, 15, 30)]),
     # (25/11, el autor: "los Harriers de frente tambien se ven duros, mas poses"): 25 alabeos (uno cada 2,5°, el mismo
     # rango de ±30°) x 5 cabeceos (+10…-10 de a 5°: la trompa sube y baja). `nivelado` = el cuadro derecho del medio
-    'harrier': dict(fw=128, fh=96, dist=16, lookY=0.2, cols=25, nivelado=2 * 25 + 12,
-                    frames=[dict(modelo='bl:harrier', roll=a * R, pitch=p * R)
+    # (13/12, paso D: "como un avion jugable mas") con la CAMARA DE LAS HOJAS DEL JUGADOR y al doble (168 px), el modelo nuevo.
+    # Las mismas poses: `rots` es la misma matriz de posar() — Rx(-p) Rz(r) Ry(pi) = Ry(pi) Rx(p) Rz(-r)
+    'harrier': dict(fw=168, fh=168, pos=(0, 2.4, 12.5), fov=40.8078, lookY=0.15, cols=25, nueva=True, nivelado=2 * 25 + 12,
+                    frames=[dict(modelo='bl:harrier', rots=[('Y', math.pi), ('X', p * R), ('Z', -a * R)])
                             for p in (10, 5, 0, -5, -10) for a in [x / 2 for x in range(-60, 61, 5)]]),
     'harrier_rear': dict(fw=128, fh=96, dist=16, lookY=0.2, baseYaw=0, cols=5, nivelado=2,
                          frames=[dict(modelo='bl:harrier:atras', roll=a * R) for a in (-30, -15, 0, 15, 30)]),
-    'harrier_turn': dict(fw=128, fh=96, dist=18, lookY=0.2, baseYaw=0, cols=5,
-                         frames=[dict(modelo='bl:harrier', yaw=d * R, roll=r * R)
-                                 for d, r in zip((0, 40, 90, 140, 180), (0, -25, -35, -25, 0))]),
+    # (13/12, paso D) la VUELTA EN U de a 15° (13 cuadros, eran 5) con la misma camara, al doble; el alabeo de la virada
+    # sigue la curva de antes (0 → -35° de costado → 0)
+    'harrier_turn': dict(fw=168, fh=168, pos=(0, 2.4, 12.5), fov=40.8078, lookY=0.15, cols=13, nueva=True,
+                         frames=[dict(modelo='bl:harrier', rots=[('Y', d * R), ('Z', -35 * math.sin(d * R) * R)])
+                                 for d in range(0, 181, 15)]),
     # ---------------- FASE 3: LOS BUQUES ----------------
     # (remodelados en Blender el 4/10/2026: tools/blender/modelos_buques.py)
     # El teleobjetivo casi ortografico (2,42° a 90 unidades) y `clipY: 0`: nada bajo la flotacion,

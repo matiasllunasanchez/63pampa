@@ -167,7 +167,9 @@ const ARTE = {
   jet: { wu: 4.2 },
   // EL SEA HARRIER (B3) hereda el `wu` del jet al que reemplaza, y a proposito: cambiarlo seria
   // cambiar cuanto ocupa el perseguidor en pantalla, o sea el juego. Esto es arte.
-  harrier: { wu: 4.2 },
+  // (13/12, paso D) DE FRENTE y LA VUELTA EN U, horneadas con la camara de harrier_cola: el `wu` sale de la caja de cada hoja con
+  // la medida de la de cola (96 px de caja = 4,2), asi el avion mide LO MISMO de frente, de cola, de costado y girando
+  harrier: { wu: 3.5 },
   harrier_rear: { wu: 4.2 },
   // EL HARRIER DE COLA HORNEADO COMO TU AVION (4/10/2026): 9 alabeos x 5 cabeceos, la camara de las
   // hojas del jugador. Mismo `wu` que la vista de cola a la que reemplaza: no cambia de tamaño.
@@ -178,7 +180,7 @@ const ARTE = {
   // LOS CRESTONES (el `cliff` que se esquiva, 4/10/2026): NO usan `wu` — render/world.js estira el
   // contenido al rectangulo de choque del obstaculo (hw x h), que es lo que hay que esquivar
   roca_baja: { wu: 1 }, roca_media: { wu: 1 }, roca_alta: { wu: 1 },
-  harrier_turn: { wu: 4.2 },
+  harrier_turn: { wu: 6.4 },
   radar: { wu: 6.2 },
   aatruck: { wu: 6.6 },
   // lcu y balloon llevan 3 POSES DE ROLIDO (izq/centro/der): el render las cicla con un seno
