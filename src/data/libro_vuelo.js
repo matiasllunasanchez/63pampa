@@ -561,11 +561,14 @@ const r6 = {
 // (13/12, el autor: la 0.25.0 sale con 2 — vuelve a `false`)
 export const LIBRO_REPASO = false;
 const LIBRO_TODAS = ['r6', 'r1', 'r2', 'r3', 'r5', 'r4'];
-export const LIBRO_ABIERTAS = LIBRO_REPASO ? LIBRO_TODAS : ['r5', 'r6'];
+// LAS QUE SE JUEGAN (13/12, el autor: el Belgrano tambien a PROXIMAMENTE, solo queda el ATAQUE AL INVENCIBLE). La unica
+// linea a tocar para la FULL y la demo; las demas salidas van abajo, en PROXIMAMENTE. (antes ['r5', 'r6'])
+const LIBRO_PUBLICAS = ['r5'];
+export const LIBRO_ABIERTAS = LIBRO_REPASO ? LIBRO_TODAS : LIBRO_PUBLICAS;
 // LA DEMO (la version NO FULL, 27/11, el autor: "dejamos jugar solo las misiones con aviones diferentes, pasar la mision
 // regala estampita de ese avion"): una salida por avion — Neptune, Super Etendard, A-4B, A-4Q y Dagger. La del Invincible
 // repite el Super Etendard y el A-4B: en la demo queda EN DESARROLLO. (a futuro, el autor: "quiza metemos sistema de puntos")
-export const LIBRO_ABIERTAS_DEMO = LIBRO_REPASO ? LIBRO_TODAS : ['r5', 'r6'];   // (1/12: igual que la FULL, ver arriba)
+export const LIBRO_ABIERTAS_DEMO = LIBRO_REPASO ? LIBRO_TODAS : LIBRO_PUBLICAS;   // (1/12: igual que la FULL, ver arriba)
 /** Las salidas, en orden de fecha: es el orden del LIBRO DE VUELO. */
 export const LIBRO_VUELO = [r6, r1, r2, r3, r5, r4];
 
