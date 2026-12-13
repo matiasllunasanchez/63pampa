@@ -16,7 +16,7 @@ anterior y se sube el número que corresponde:
 - **Y (menor):** contenido o funciones nuevas (modos, aviones, mecánicas, pantallas).
 - **Z (parche):** solo arreglos y ajustes, sin nada nuevo.
 
-## 0.25.0 — 13/12/2026 (Steam BuildID: pendiente)
+## 0.25.0 — 13/12/2026 (Steam BuildID 27361748 en RASANTE)
 
 - **Bienvenida del autor:** después del idioma y el apodo (y otra vez en cada versión nueva), Mati saluda con su cara de piloto y los foros de Steam y @malvinas.rasante, con los íconos de Instagram y TikTok.
 - **AGRADECIMIENTOS:** pantalla nueva en el menú, antes de OPCIONES.
