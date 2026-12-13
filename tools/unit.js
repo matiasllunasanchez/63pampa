@@ -154,6 +154,12 @@ test('formacion: N aviones son N-1 puestos, alternando lados y sin encimarse', (
   for (const p of s) assert.ok(p.dz < 0, 'detras del lider = mas cerca de la camara (z menor)');
 });
 
+test('formacion: con 8 aviones (FACIL) toda la escuadrilla entra en la pista, lejos del lente', () => {
+  const s = formationSlots(8);
+  for (const p of s) assert.ok(p.dz >= -9.5 - 1e-9, `un puesto en dz ${p.dz} queda pegado a la camara`);
+  assert.deepEqual(formationSlots(5).map(p => +p.dz.toFixed(2)), [-1.6, -1.6, -6.08, -6.08], 'con dos filas, la de siempre');
+});
+
 // ---------- HORIZONTE GIRATORIO (core/horizon.js): cuanto se inclina el mundo ----------
 // Lo que se prueba es la REGLA, no el dibujo: que FIJO no mueva nada, que el mundo gire al reves
 // que el avion (camara pegada al avion) y que la pirueta le gane al alabeo continuo.

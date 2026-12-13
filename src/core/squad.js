@@ -105,6 +105,10 @@ export function relevoPhase(t) {
  *  lider" con la camara atras significa MAS CERCA de la camara (z menor). */
 export function formationSlots(n) {
   const slots = [];
+  // TODA LA ESCUADRILLA EN LA PISTA (12/12, el autor, con 8 aviones en FACIL: "pone a todo el escuadron en la pista desde
+  // el principio"): la fila 2 va a 4,48 m de la primera (la de siempre) mientras entren; con mas filas se aprietan para
+  // que la ultima quede en FILA_ULT. Antes la 4a caia a 12 m —pegada al lente— y el tope de -10,5 la clavaba encima de la 3a
+  const filas = Math.ceil((n - 1) / 2), paso = filas > 1 ? Math.min(4.48, (FILA_ULT - 1.6) / (filas - 1)) : 0;
   for (let i = 1; i < n; i++) {
     const side = i % 2 === 1 ? -1 : 1;
     const rank = Math.ceil(i / 2);
@@ -113,7 +117,7 @@ export function formationSlots(n) {
     // semiancho— sino que va DETRAS de la primera, en su misma linea. Solo la usan el despegue y su polvo.
     // 2.8 → 1.9 (autor, 4/10: "los otros dos, un poco mas cerca del resto y lejos de la camara, estan
     // muy cerca"): dz negativo es hacia la camara — la segunda fila quedaba a 9 m atras, encima del lente.
-    slots.push({ dx: side * 5.5, dz: -1.6 * rank * (rank > 1 ? 1.9 : 1), dy: 0.55 * rank });
+    slots.push({ dx: side * 5.5, dz: -(1.6 + (rank - 1) * paso), dy: 0.55 * rank });
   }
   return slots;
 }
@@ -150,7 +154,7 @@ export function puestoFormacion(slots, i, px, py, t, op = {}) {
     // puesto. Al dar potencia el lider rueda y cada compañero larga `rueda` s despues (mas cuanto mas atras): se queda
     // atras lo que el lider avanzo en ese tiempo —con tope `hueco` m por fila, para no meterse en la fila de atras— y lo
     // descuenta en `alcanza` s
-    dz: Math.max(-10.5, sl.dz - huecoCarrera(t, q, rank) * (1 - aire)),
+    dz: sl.dz - huecoCarrera(t, q, rank, (LAG_TOPE + Math.min(...slots.map(s => s.dz))) / Math.max(rank, filasDe(slots))) * (1 - aire),
     rank,
   };
 }
@@ -160,12 +164,16 @@ export function puestoFormacion(slots, i, px, py, t, op = {}) {
 export const DESPEGUE_ESC = { DEMORA: 0.55, PRIMERA: 0.45, AZAR: [0, 0.4], TREPA: [0.86, 1.06], TREPA_M: 12, LADO: 0.35,
   RUEDA: [0.25, 0.5], HUECO: [0.9, 1.5], ALCANZA: [2, 3.5] };
 /** Cuanto viene atras de su puesto, en la carrera, el compañero de la fila `rank` (m). */
-function huecoCarrera(t, q, rank) {
+// (el atraso por fila tiene tope `porFila`: lo que deja libre la ultima fila hasta LAG_TOPE repartido entre las filas, asi
+// ninguna se mete en la de atras ni pasa la camara — con dos filas sobra y queda el `hueco` sorteado)
+const FILA_ULT = 9.5, LAG_TOPE = 12;
+function filasDe(slots) { return slots.length > 1 ? Math.ceil(slots.length / 2) : 1; }
+function huecoCarrera(t, q, rank, porFila = Infinity) {
   if (tRueda == null) return 0;
   const tau = t - tRueda, d = q.rueda * rank;
   const avanzo = distLider(t) - distLider(t - d);                                // lo que el lider rodo mientras este esperaba
   const alcanza = Math.max(0, 1 - Math.max(0, tau - d) / q.alcanza);            // y lo va descontando
-  return Math.min(avanzo, q.hueco * rank) * alcanza;
+  return Math.min(avanzo, Math.min(q.hueco, Math.max(0, porFila)) * rank) * alcanza;
 }
 let sorteo = {};
 function irregular(k) {
