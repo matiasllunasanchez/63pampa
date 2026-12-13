@@ -1153,9 +1153,11 @@ test('MODO REGULADOR: la palanca se queda donde la dejas, manda la velocidad, la
     tecla('keydown', 'KeyC'); cuadros(30);
     assert.ok(run.boost, `con la palanca en 60 (zona 3) la poscombustion no prendio (${estado()}, gas ${run.throttle.toFixed(2)})`);
     // (la zona 4 recalienta a los 6 s: se arranca frio y se mide dentro de esos 6 s)
-    tecla('keyup', 'KeyC'); run.throttle = 1; run.regCalor = 0; cuadros(150);
+    // (13/12: a veces un misil o un obstaculo lo bajaba en la espera — estado relevo — y el turbo no prendia: el cielo despejado)
+    const limpio = n => { for (let i = 0; i < n; i++) { missiles.length = 0; obstacles.length = 0; cuadros(1); } };
+    tecla('keyup', 'KeyC'); w.__alt(40); run.throttle = 1; run.regCalor = 0; run.abCarga = 1; run.abVacio = false; limpio(150);
     const vSin = run.spd;
-    tecla('keydown', 'KeyC'); cuadros(90);
+    tecla('keydown', 'KeyC'); limpio(90);
     assert.ok(run.boost, `con la palanca en 100 la poscombustion no prendio (${estado()}, gas ${run.throttle.toFixed(2)}, carga ${run.abCarga.toFixed(2)}, vacio ${run.abVacio}, corte ${run.regCorte}, mv ${run.mv && run.mv.id})`);
     assert.ok(run.spd > vSin * 1.15, `la poscombustion no acelero (${vSin.toFixed(0)} → ${run.spd.toFixed(0)})`);
     tecla('keyup', 'KeyC'); const cg = run.abCarga; cuadros(30);

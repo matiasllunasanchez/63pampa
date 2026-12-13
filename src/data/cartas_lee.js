@@ -98,12 +98,12 @@ export const LEE = {
     // (20/10, el autor: la carta de las primeras chafitas con la maquina de fideos, "detallando". Lo
     // verificado, de docs/historia/MEJORAS_PICHON.md §1; los nombres de las personas van en la placa del
     // cierre, no aca — la regla de atribucion de ese documento)
-    historia: 'Los aviones argentinos no tenían chaff ni bengalas de fábrica. En la II Brigada Aérea, en Paraná, sacaron del depósito los rollos de aluminio que envolvían los escapes de los Canberra. Primero los cortaron a tijera unos chicos de escuela, pero no alcanzaba. Un suboficial propuso una máquina de hacer tallarines: la prestó la fábrica de pastas Via Napoli, y le dieron a la manivela las 24 horas, durante casi una semana. Las tiras salían de 7 centímetros, la medida del radar del Sea Dart. La máquina está hoy en la Sala Histórica de la II Brigada.',
+    historia: 'Los aviones de la Fuerza Aérea no tenían chaff ni bengalas. Para los Canberra, sacaron del depósito los rollos de aluminio que envolvían sus escapes. Primero los cortaron a tijera unos chicos de escuela, pero no alcanzaba. Un suboficial propuso una máquina de hacer tallarines: la prestó la fábrica de pastas Nápoli, y le dieron a la manivela las 24 horas, durante casi una semana. Las tiras salían de 7 centímetros, la medida que calcularon para el radar que guiaba los misiles británicos. La máquina está hoy en la Sala Histórica de la II Brigada Aérea.',
   },
   chafitas2: {
     que: 'Otro cartucho: dos cargas por avión (H / círculo). Cada carga es una nube y una bengala. Usalas cuando el misil ya salió, no antes.',
     dato: 'EN EL FRENO, CON PAPEL HIGIÉNICO',
-    historia: 'En los Mirage y los Dagger, el chaff iba en cartuchos envueltos en papel higiénico, cerrados con cinta y metidos en el freno aerodinámico. Para soltarlo, el piloto abría el freno: justo cuando más necesitaba la velocidad, la perdía.',
+    historia: 'En los Mirage y los Dagger, el chaff iba en cartuchos hechos a mano, envueltos en papel higiénico, cerrados con cinta y metidos dentro del freno aerodinámico. La trampa: los pilotos abrían el freno para aflojar y mantener la formación, y el chaff se iba antes de tiempo.',
   },
   chafitas3: {
     que: 'Tres cargas por avión (H / círculo). Con tres podés gastar una contra el Sea Dart al entrar y te quedan para la vuelta, donde esperan los Harrier.',
@@ -123,7 +123,7 @@ export const LEE = {
   chafPotencia: {
     que: 'La nube de chafitas dura una vez y media más y engaña a los misiles desde más lejos. Las mismas cargas, mejor aprovechadas.',
     dato: 'TIRAS DE 7 CM, A LA MEDIDA',
-    historia: 'El chaff funciona si las tiras tienen la medida justa para la onda del radar que se quiere engañar. Para el radar que guiaba al Sea Dart salieron de siete centímetros. El ancho lo daba la máquina: era el de un tallarín.',
+    historia: 'El chaff funciona si las tiras tienen la medida justa para la onda del radar que se quiere engañar. Para el radar que guiaba los misiles británicos calcularon siete centímetros. El ancho lo daba la máquina: era el de un tallarín.',
   },
   escudo1: {
     que: 'El escudo del avión se recarga el doble de rápido después de un golpe. No aguanta más: vuelve antes, así el segundo golpe te encuentra entero.',
@@ -142,8 +142,8 @@ export const LEE = {
   },
   reparacion: {
     que: 'De uso: la chapa del avión que vuela queda entera otra vez, y el escudo lleno. Solo se ofrece si estás golpeado.',
-    dato: 'REMACHES, CINTA Y UNA NOCHE',
-    historia: 'En las bases del sur se reparaba con lo que había. De los ocho A-4Q de la Armada, al empezar solo volaban tres: los demás tenían fisuras en las alas. Con mantenimiento a destajo llegaron a tener los ocho en condiciones.',
+    dato: 'OCHO A-4Q A RÍO GRANDE',
+    historia: 'La Armada llevó a la guerra sus ocho A-4Q. El 9 de mayo pasaron los ocho a la base de Río Grande.',
   },
   destrabar: {
     que: 'De uso: la bomba atascada en el soporte se destraba y se puede volver a soltar. Solo se ofrece cuando hay una bomba atascada.',
@@ -165,7 +165,7 @@ export const LEE = {
   siliconado: {
     que: 'Volando rasante sobre el mar el rocío deja sal en el parabrisas y la vista se va cerrando de los bordes al centro. Con el vidrio siliconado la sal no se pega: se vuela bajo todo lo que haga falta.',
     dato: 'LA SAL DEL ATLÁNTICO SUR',
-    historia: 'Volando a metros del agua, el rocío se secaba de golpe contra el vidrio y dejaba una costra de sal que no sacaba ni la lluvia. Hubo pilotos que volvieron sin ver la pista y aterrizaron mirando por el costado. El aerosol es del juego: la idea de cuidar el vidrio, no.',
+    historia: 'Volando a metros del agua, la espuma del mar dejaba una costra de sal en el vidrio, y aterrizar se volvía difícil. El aerosol es del juego.',
   },
   tallerLiv: {
     que: 'De uso: arregla las fallas leves y medias (carga lenta, se traba a veces, recalienta…) de hasta tres aviones de la escuadrilla.',
@@ -261,7 +261,7 @@ export const LEE = {
   fenix: {
     que: 'De uso: la próxima vez que la barra de alarma se llene, la oleada se va detrás del Learjet y la barra baja. Se gasta una vez.',
     dato: 'JETS CIVILES EN LA ZONA DE GUERRA',
-    historia: 'El Escuadrón Fénix juntó aviones civiles —Learjet y otros ejecutivos— con pilotos voluntarios. Guiaban a los A-4 como navegantes y hacían de señuelo en las pantallas británicas. El 7 de junio, un Learjet de la Fuerza Aérea en misión de fotografía cayó derribado por un Sea Dart.',
+    historia: 'El Escuadrón Fénix sumó aviones civiles y pilotos voluntarios a los Learjet de la Fuerza Aérea. Guiaban a los aviones de ataque como navegantes y hacían de señuelo en las pantallas británicas. El 7 de junio, un Learjet de la Fuerza Aérea cayó derribado por un Sea Dart del HMS Exeter.',
   },
   coordinado: {
     que: 'Los antiaéreos y las defensas del buque tiran más lento: su recarga corre a un 60%. Todo lo que te dispara desde abajo duda más.',
@@ -276,7 +276,7 @@ export const LEE = {
   itb: {
     que: 'Un Exocet lanzado desde tierra destroza completamente tu próximo objetivo. Atravesalo y seguí hacia el siguiente.',   // (13/12, el autor via MARKETING, textual; el efecto se cambio a esto: game.js itbLanza)
     dato: 'UN EXOCET DE BARCO, EN UN TRAILER',
-    historia: 'Un capitán ingeniero y dos técnicos bajaron un Exocet MM38 de un destructor, lo montaron en un carro y lo armaron con válvulas, porque no había tiempo de programar nada. El 12 de junio, desde tierra, le pegaron al HMS Glamorgan en la popa.',
+    historia: 'Un ingeniero de la Armada y un puñado de técnicos sacaron Exocet MM38 de un destructor, los montaron en un carretón y armaron el control con válvulas, porque no había tiempo de programar nada. El 12 de junio, desde tierra, le pegaron al HMS Glamorgan en la popa.',
   },
 
   // ---------------- PIRUETAS (EN EL AIRE) ----------------
