@@ -16,6 +16,22 @@ anterior y se sube el número que corresponde:
 - **Y (menor):** contenido o funciones nuevas (modos, aviones, mecánicas, pantallas).
 - **Z (parche):** solo arreglos y ajustes, sin nada nuevo.
 
+## 0.25.0 — 13/12/2026 (Steam BuildID: pendiente)
+
+- **Bienvenida del autor:** después del idioma y el apodo (y otra vez en cada versión nueva), Mati saluda con su cara de piloto y los foros de Steam y @malvinas.rasante.
+- **Despegue a mano** en POR LA PATRIA y CICLO con cualquier modo de gas; el libro de vuelo sigue automático. Toda la escuadrilla despega junta: los que tienen fallas se van al taller recién en el aire.
+- **Escuadrilla:** columna vertical arriba de la cara del piloto; cada avión marca CON FALLAS y después EN REPARACIÓN.
+- **Cartas nuevas:** ITB - INSTALACIÓN DE TIRO BERRETA (un Exocet desde tierra destroza tu próximo blanco del CICLO). Las cartas de un uso llevan marco doble dorado y la faja DE UN USO.
+- **Cañón:** las ráfagas cortas seguidas lo traban y dicen CAÑÓN TRABADO; la ráfaga larga sigue diciendo RECALENTADO.
+- **Harrier** con más detalle (líneas de panel, escarapelas, pilones, toberas) y su pasada de costado.
+- **El buque** ya no tira trazadoras de adorno que no hacían daño: el fuego que se ve es el que pega.
+- **Daño:** cada golpe larga un "-N" rojo que nace en el avión y vuela al reloj de SALUD.
+- **OPCIONES** por secciones, RESTAURAR VALORES con confirmación y volúmenes de fábrica nuevos.
+- **Tutorial:** diálogos corregidos por el autor, la caja fija arriba a la derecha y la etapa 3 jugable con mando.
+- **Mando:** los pies de cada pantalla siguen al último dispositivo usado; cada stick dibujado lleva su L o R.
+- **Álbum:** el texto de cada estampita entra entero, sin teclas ni usos; caras nuevas de Puma, Vasco y el Gitano.
+- **Arreglos:** la bomba ya no sale sin la mira levantada; el paracaídas de la BRP ya no traba el juego; morir en el CICLO cerca del buque deja el mismo buque y la cámara ya no salta.
+
 ## 0.24.0 — 12/12/2026 (Steam BuildID 27350807 en RASANTE; 27351022 en el Playtest)
 
 Trae también todo lo de la 0.23.0, que se armó pero nunca se subió a Steam.
