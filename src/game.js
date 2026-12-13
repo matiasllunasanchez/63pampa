@@ -5284,10 +5284,10 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       { desc: 'optdMando', label: () => T('optMando'), opts: ['auto', 'teclado', 'pad'], def: 'auto', names: () => [T('optMando_auto'), T('optMando_teclado'), T('optMando_pad')],
         get: () => mandoModo(), set: v => setMandoModo(v) },
       ...FILAS_CONTROL,
-      { desc: 'optdControles', label: () => T('optSecCtrl'), value: () => T('optCtrlVer'), open: 'controles' },
-
-      { head: 'optSecVuelo' },
+      // MANDO Y VUELO en UNA seccion (13/12, el autor via DEMO): primero el mando, despues lo del vuelo (horizonte, mira),
+      // y al final ver los CONTROLES. La seccion VUELO ya no tiene encabezado propio
       ...FILAS_VUELO,
+      { desc: 'optdControles', label: () => T('optSecCtrl'), value: () => T('optCtrlVer'), open: 'controles' },
       // (8/12, el autor: "mejoras del Pichon no tiene sentido que este ahi, ocultar de la version full"): solo en DEV.
       // Fuera del DEV tampoco se releen sus interruptores (loadOpts): sin la pantalla, una pirueta o una carga apagada de
       // antes no se podria volver a prender — en el juego publicado van todas prendidas
@@ -5610,7 +5610,10 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
     let optEdit = false, optRuedaAcum = 0;
     let optMouse = false;   // la fila la marco el mouse: la lista no se corre (si no, la fila se iria de abajo del puntero)
     // el pie: las teclas que sirven AHORA (en la fila o con el valor tomado), con los botones del mando si es el que se usa
-    const optPie = () => padActivo() ? padTextoIn(T(optEdit ? 'optKeysEditPad' : 'optKeysPad')) : T(optEdit ? 'optKeysEdit' : 'optKeys');
+    // (13/12) en la LISTA de secciones el pie dice ENTRAR, no CAMBIAR
+    const optEnLista = () => (S.state === 'options' && !optSec) || (paused && pauseView === 'opciones' && !pauSec);
+    const optPie = () => { const k = optEdit ? 'optKeysEdit' : optEnLista() ? 'optKeysSecc' : 'optKeys';
+      return padActivo() ? padTextoIn(T(k + 'Pad')) : T(k); };
     const filaEditable = r => !!(r && (r.opts || r.paso) && !(r.off && r.off()));
 
     /** Mueve el cursor SALTEANDO encabezados. Sin esto la lista tendría paradas muertas. */

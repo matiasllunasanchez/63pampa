@@ -378,6 +378,7 @@ export const STRINGS = {
     optNet: 'RED DE RADAR',
     optNetOff: 'NO', optNetEnter: 'AL ENTRAR', optNetAlways: 'SIEMPRE',
     optKeys: '[↑] [↓] ELEGIR      [ENTER] [>] CAMBIAR      [ESC] ATRÁS',
+    optKeysSecc: '[↑] [↓] ELEGIR      [ENTER] [>] ENTRAR      [ESC] ATRÁS', optKeysSeccPad: '▲ ▼ ELEGIR      ✕ ENTRAR      ◯ ATRÁS',
     // (8/12) OPCIONES reordenada: el pie segun donde esta el foco (en la fila o en el valor) y las descripciones de cada fila
     optKeysEdit: '[<] [>] AJUSTAR      [ENTER] [ESC] LISTO', optKeysPad: '▲ ▼ ELEGIR      ✕ CAMBIAR      ◯ ATRÁS', optKeysEditPad: '◄ ► AJUSTAR      ✕ ◯ LISTO',
     optSecGeneral: 'GENERAL', optSecPantalla: 'VIDEO', optSecVuelo: 'VUELO',
@@ -408,7 +409,7 @@ export const STRINGS = {
     // Al mudarse a OPCIONES —que tiene el selector de IDIOMA adentro— quedar a medio traducir se
     // notaria de una, asi que pasan todas por T().
     optSecSonido: 'SONIDO', optSonidoTodo: 'TODO EL SONIDO', optMusicaOn: 'MÚSICA', optTemaVuelo: 'MÚSICA EN VUELO', optTemaAzar: 'MIXTO', optTemaInstr: 'SOLO INSTRUMENTAL', optTemaVocal: 'SOLO VOCAL', optMusSin: 'SIN MÚSICA', optVol_musica: 'VOLUMEN DE MÚSICA', optVol_ambiente: 'VOLUMEN DE AMBIENTE', optVol_unidad: 'VOLUMEN DE UNIDAD',
-    optSecJuego: 'JUEGO', optSecControl: 'MANDOS', optSecPartida: 'PARTIDA',
+    optSecJuego: 'JUEGO', optSecControl: 'MANDO Y VUELO', optSecPartida: 'PARTIDA',
     optSecAmbiente: 'AMBIENTE',
     optNoteAmbiente: 'FONDO y AGUA los elige la campaña en cada misión', optNoteAmbienteK: '', optNoteAmbienteP: '',
     optSecMapa: 'MAPA  ·  solo POR LA PATRIA y CICLO DE MUERTE',
@@ -1786,6 +1787,7 @@ export const STRINGS = {
     optNet: 'RADAR MESH',
     optNetOff: 'OFF', optNetEnter: 'ON ENTERING', optNetAlways: 'ALWAYS',
     optKeys: '[↑] [↓] SELECT      [ENTER] [>] CHANGE      [ESC] BACK',
+    optKeysSecc: '[↑] [↓] SELECT      [ENTER] [>] OPEN      [ESC] BACK', optKeysSeccPad: '▲ ▼ SELECT      ✕ OPEN      ◯ BACK',
     optKeysEdit: '[<] [>] ADJUST      [ENTER] [ESC] DONE', optKeysPad: '▲ ▼ SELECT      ✕ CHANGE      ◯ BACK', optKeysEditPad: '◄ ► ADJUST      ✕ ◯ DONE',
     optSecGeneral: 'GENERAL', optSecPantalla: 'VIDEO', optSecVuelo: 'FLIGHT',
     optdLang: 'The game language.',
@@ -1811,7 +1813,7 @@ export const STRINGS = {
     optdAim: 'The sight stays fixed ahead of the plane, or the mouse moves it.', optdMira: 'The shape of the sight.',
     optdDirector: 'In POR LA PATRIA and CICLO, difficulty adjusts to how you play.',
     optSecSonido: 'SOUND', optSonidoTodo: 'ALL SOUND', optMusicaOn: 'MUSIC', optTemaVuelo: 'IN-FLIGHT MUSIC', optTemaAzar: 'MIXED', optTemaInstr: 'INSTRUMENTAL ONLY', optTemaVocal: 'VOCAL ONLY', optMusSin: 'NO MUSIC', optVol_musica: 'MUSIC VOLUME', optVol_ambiente: 'AMBIENT VOLUME', optVol_unidad: 'UNIT VOLUME',
-    optSecJuego: 'GAME', optSecControl: 'CONTROLS', optSecPartida: 'RUN',
+    optSecJuego: 'GAME', optSecControl: 'CONTROLS & FLIGHT', optSecPartida: 'RUN',
     optSecAmbiente: 'WEATHER',
     optNoteAmbiente: 'SKY and WATER are set by the campaign each mission', optNoteAmbienteK: '', optNoteAmbienteP: '',
     optSecMapa: 'MAP  ·  SURVIVAL and DEATH CYCLE only',
