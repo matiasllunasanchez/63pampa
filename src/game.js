@@ -14,7 +14,7 @@ import { TUTORIAL_ETAPAS, TUT_SCENES, GLOBOS_ALTO } from './data/tutorial.js';
 import { VIENTOS, CLIMA_VIENTOS } from './data/vientos.js';
 import { CTRL_CATEGORIAS } from './data/controles.js';
 import * as tutSys from './systems/tutorial.js';
-import { nuevaCarrera, pasoCarrera, pasoCarreraReg, enControl, cabeceoCarrera, cuentaCarrera, cuestaSubir } from './core/despegue.js';
+import { nuevaCarrera, pasoCarrera, pasoCarreraReg, enControl, cabeceoCarrera, cuentaCarrera, cuestaSubir, intentoSubir } from './core/despegue.js';
 import { etapaHecha, marcarEtapa, tutorialHecho } from './core/tutorial_hecho.js';
 import { SELLOS_MAX as PULSO_SELLOS_MAX } from './core/pulso.js';   // (6/12: el recuento decia /3 con dos sellos)
 import { modoEnCuarentena } from './data/cuarentena.js';
@@ -3092,7 +3092,7 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
     function pauseNav(dir) {
       if (pauseView === 'mapa') { mapaMover(0, dir * MAPA_PASO); return; }
       if (pauseView === 'menu') { const n = pauseRows().length; pauseSel = (pauseSel + dir + n) % n; }
-      else if (pauseView === 'opciones') { if (optEdit) return; optMouse = false; const f = pausaFilas(), n = f.length; opcSel = Math.min(opcSel, n - 1);
+      else if (pauseView === 'opciones') { if (optEdit || avisoRestaurar) return; optMouse = false; const f = pausaFilas(), n = f.length; opcSel = Math.min(opcSel, n - 1);
         for (let k = 0; k < n; k++) { opcSel = (opcSel + dir + n) % n; if (!pausaEsHead(f[opcSel])) break; } }
       else if (pauseView === 'cartas') { cartasLeer = Math.max(0, Math.min(cartasLeerMax, cartasLeer + dir * 30)); return; }
       else if (pauseView === 'save') {
@@ -3108,6 +3108,7 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       if (pauseView === 'controls') { ctrlTabMover(dir); return; }
       if (pauseView === 'menu') { const r = pauseRows()[pauseSel]; if (r && r.id === 'clima') { islas.climaPaso(dir); beep(520, 0.05, 'square', 0.04); return; } }
       if (pauseView === 'opciones') {
+        if (avisoRestaurarTecla('lado')) return;
         if (!optEdit) { if (dir > 0) pauseConfirm(); return; }   // (8/12) ► sobre la fila = entrar, como en OPCIONES
         const r = pausaFilas()[opcSel]; if (r && !r.open) { rowChange(r, dir); beep(520, 0.04, 'square', 0.03); } return; }
       if (pauseView !== 'cartas' || cartasN < 2) return;
@@ -3119,6 +3120,8 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
     function pauseConfirm() {
       if (pauseView === 'opciones') {
         const f = pausaFilas(), r0 = f[Math.min(opcSel, f.length - 1)];
+        if (avisoRestaurarTecla('ok')) return;
+        if (!optEdit && r0 && r0.open === 'restaurar') { abrirRestaurar(); return; }
         if (!optEdit && r0 && r0.open === 'controles') { pauseView = 'controls'; ctrlFoco = 'lista'; beep(600, 0.06, 'square', 0.05); }
         else if (optEdit || (r0 && !r0.head)) optEditar(r0);   // (8/12) ENTER toma el valor de la fila, o lo suelta
         return;
@@ -3155,6 +3158,7 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       }
     }
     function pauseBack() {
+      if (pauseView === 'opciones' && avisoRestaurarTecla('atras')) return;
       if (pauseView === 'opciones' && optEdit) { optEdit = false; beep(420, 0.05, 'square', 0.04); return; }
       if (pauseView !== 'menu') { ctrlFoco = 'lista'; pauseView = 'menu'; beep(400, 0.06, 'square', 0.05); return; }
       pauseToggle();                       // ESC sobre el menu raiz = reanudar
@@ -5200,7 +5204,12 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
     const OPT_TODAS = [
       { head: 'optSecGeneral' },
       { desc: 'optdLang', label: () => T('optLang'), opts: LANGS, names: () => LANGS.map(l => STRINGS[l].langName),
+        restaura: false,   // (RESTAURAR VALORES no cambia el idioma: quien lo eligio no quiere que se le vaya)
         get: () => getLang(), set: v => { setLang(v); applyChrome(); } },
+      // RESTAURAR VALORES (12/12, el autor via DEMO: "un boton para restaurar los valores por defecto"): pide confirmacion
+      // (avisoRestaurar) y vuelve cada fila a su valor de fabrica (`def`, ver restaurarOpciones). Esta en GENERAL para que
+      // salga tambien en las OPCIONES de la pausa
+      { desc: 'optdRestaurar', label: () => T('optRestaurar'), value: () => T('optRestaurarGo'), open: 'restaurar' },
 
       { head: 'optSecPantalla' },
       // PANTALLA COMPLETA o VENTANA (autor, 4/10). El juego abre a pantalla completa (electron/main.js);
@@ -5209,7 +5218,7 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       // monitor). Pasar a o desde SIN BORDES cambia el marco y se aplica al reiniciar: la fila lo avisa
       { desc: 'optdPantalla', label: () => T('optPantalla') + (pantallaReinicia ? ' · ' + T('optAlReiniciar') : ''), opts: ['completa', 'ventana', 'sinbordes'],
         names: () => [T('optPantalla_completa'), T('optPantalla_ventana'), T('optPantalla_sinbordes')],
-        get: () => cfg.pantalla, save: 'rasante_pantalla',
+        get: () => cfg.pantalla, save: 'rasante_pantalla', def: 'completa',
         set: v => { cfg.pantalla = v; const rv = window.rasanteVentana; if (!rv) return; if (rv.modo) pantallaReinicia = !!rv.modo(v); else rv.pantallaCompleta(v === 'completa'); aplicarTamano(); } },
       // EL TAMAÑO DE LA VENTANA (2/12): solo en VENTANA — en completa y sin bordes manda el monitor
       // clave '2': la primera se grabo con 1280×720 de fabrica; con la nueva todos arrancan en DISPOSITIVO
@@ -5221,7 +5230,7 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
         get: () => cfg.escala || 'llenar', save: 'rasante_escala2', set: v => { cfg.escala = v; setEscalaModo(v); } },
       // VSYNC (2/12): se aplica al reiniciar (electron/main.js PANT); sin vsync, el tope de FPS_TOPE
       { desc: 'optdVsync', label: () => T('optVsync') + ' · ' + T('optAlReiniciar'), opts: ['si', 'no'], names: yesNo,
-        get: () => cfg.vsync || (window.rasanteVentana && window.rasanteVentana.vsyncGuardado === false ? 'no' : 'si'), save: 'rasante_vsync',
+        def: 'si', get: () => cfg.vsync || (window.rasanteVentana && window.rasanteVentana.vsyncGuardado === false ? 'no' : 'si'), save: 'rasante_vsync',
         set: v => { cfg.vsync = v; if (window.rasanteVentana && window.rasanteVentana.vsync) window.rasanteVentana.vsync(v === 'si'); } },
 
       // EL FONDO ALREDEDOR DEL JUEGO (3/10): lo que llena el marco que deja la escala entera en una
@@ -5236,7 +5245,7 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       // EL EFECTO CRT (22/11): una clase en el body; la capa es CSS (#crt en styles.css)
       // SIN `save` (22/11, el autor: "el efecto CRT debe estar activado siempre desde el inicio"): cada arranque abre
       // con el CRT prendido —la clase ya viene en el HTML— y apagarlo dura hasta cerrar el juego
-      { desc: 'optdCrt', label: () => T('optCrt'), opts: ['si', 'no'], names: yesNo,
+      { desc: 'optdCrt', label: () => T('optCrt'), opts: ['si', 'no'], names: yesNo, def: 'si',
         get: () => cfg.crt, set: v => { cfg.crt = v; document.body.classList.toggle('crt-si', v === 'si'); } },
       FILA_TEMBLOR,
 
@@ -5245,7 +5254,7 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       // (23/11, el autor: "que la musica se maneje desde opciones: poder bajar o quitar la musica, dejar los sonidos del
       // juego, o quitar todo, y los volumenes"): el parlante flotante se fue (styles.css .barra); TODO EL SONIDO es el
       // mute de siempre (se guarda en 'rasante_muted') y MUSICA apaga solo la musica (el volumen a 0, recuerda el de antes)
-      { desc: 'optdSonidoTodo', label: () => T('optSonidoTodo'), opts: ['si', 'no'], names: yesNo,
+      { desc: 'optdSonidoTodo', label: () => T('optSonidoTodo'), opts: ['si', 'no'], names: yesNo, def: 'si',
         get: () => (isMuted() ? 'no' : 'si'), set: v => setMuted(v === 'no') },
       ...['musica', 'ambiente', 'unidad'].map(p => ({ desc: 'optdVol_' + p, bar: true, label: () => T('optVol_' + p), opts: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
         names: () => [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => n * 10 + '%'),
@@ -5263,7 +5272,7 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       // EL MANDO (2/12, el autor: "dejemos claro cual es el boton desde configuracion que ACTIVA el modo joystick y el modo
       // teclado, de forma seleccionable"): AUTOMATICO = lo ultimo que tocaste (tecla o click → teclado; boton o stick →
       // joystick), y si no, lo que elijas. Lo guarda core/input.js (no usa `save`: tiene su clave)
-      { desc: 'optdMando', label: () => T('optMando'), opts: ['auto', 'teclado', 'pad'], names: () => [T('optMando_auto'), T('optMando_teclado'), T('optMando_pad')],
+      { desc: 'optdMando', label: () => T('optMando'), opts: ['auto', 'teclado', 'pad'], def: 'auto', names: () => [T('optMando_auto'), T('optMando_teclado'), T('optMando_pad')],
         get: () => mandoModo(), set: v => setMandoModo(v) },
       ...FILAS_CONTROL,
       { desc: 'optdControles', label: () => T('optSecCtrl'), value: () => T('optCtrlVer'), open: 'controles' },
@@ -5647,13 +5656,45 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       reinicioVisto = reinicioPend();
       setState('modeselect'); beep(400, 0.06, 'square', 0.05);
     }
+    // RESTAURAR VALORES (12/12): el aviso pregunta antes (sel 1 = CANCELAR de entrada: un ENTER de mas no borra nada)
+    let avisoRestaurar = null;   // { sel } mientras esta abierto
+    function abrirRestaurar() { avisoRestaurar = { sel: 1 }; optEdit = false; beep(300, 0.1, 'square', 0.05); }
+    /** Cada fila vuelve a su `def` y se BORRA su clave guardada: asi el proximo arranque tampoco relee nada viejo (la
+     *  trampa de 'rasante_vert', que pisaba el default de la app con un gas guardado de antes). El idioma no se toca. */
+    function restaurarOpciones() {
+      for (const r of [...OPT_TODAS, MEJ_MASTER]) {
+        if (!r.opts || !r.set || !('def' in r)) continue;
+        try { if (r.get() !== r.def) r.set(r.def); } catch (e) { }
+        if (r.save) try { localStorage.removeItem(r.save); } catch (e) { }
+      }
+      // las que se guardan fuera de `save`: la mira movil (core/input.js) y las piruetas apagadas (DEV)
+      try { localStorage.removeItem('rasante_mira_modo'); } catch (e) { }
+      for (const k in cfg.movesOff) delete cfg.movesOff[k];
+      if (DEV) saveMovesOff();
+    }
+    function avisoRestaurarElegir(sel) {
+      if (!avisoRestaurar) return;
+      avisoRestaurar = null;
+      if (sel === 0) { restaurarOpciones(); cartel(T('optRestaurado'), P.accent); beep(700, 0.08, 'square', 0.05); }
+      else beep(400, 0.06, 'square', 0.05);
+    }
+    /** Las teclas mientras el aviso esta abierto (OPCIONES y pausa). Devuelve true si se lo comio. */
+    function avisoRestaurarTecla(k, dir) {
+      if (!avisoRestaurar) return false;
+      if (k === 'lado') { avisoRestaurar.sel = 1 - avisoRestaurar.sel; beep(520, 0.05, 'square', 0.04); }
+      else if (k === 'ok') avisoRestaurarElegir(avisoRestaurar.sel);
+      else if (k === 'atras') avisoRestaurarElegir(1);
+      return true;
+    }
     /** ENTER en OPCIONES. Hay filas que ABREN una sub-pantalla; el resto sale, como siempre. */
     function optConfirm() {
       if (avisoReinicio) { avisoReinicioElegir(avisoReinicio.sel); return; }
       const r = OPT_ROWS[optRow];
       if (optCtrl && ctrlEnter()) return;
       if (optCtrl) { optCtrl = false; ctrlFoco = 'lista'; beep(400, 0.06, 'square', 0.05); return; }
+      if (avisoRestaurarTecla('ok')) return;
       if (r && r.open === 'controles') { optCtrl = true; ctrlFoco = 'lista'; beep(600, 0.06, 'square', 0.05); return; }
+      if (r && r.open === 'restaurar') { abrirRestaurar(); return; }
       if (r && r.open === 'mejoras') {
         mejSel = mejRows().findIndex(x => !x.head);
         setState('mejoras'); beep(600, 0.06, 'square', 0.05);
@@ -5697,6 +5738,12 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       } catch (e) { }
       // Las de MEJORAS DEL PICHON entran acá aunque vivan en otra pantalla: lo que decide si una
       // fila se relee es que tenga `save`, no dónde se dibuja.
+      // EL VALOR DE FABRICA de cada fila (`def`, lo usa RESTAURAR VALORES): lo que vale ANTES de releer lo guardado. Las
+      // que traen `def` escrito son las que se cargan por otro lado antes de esto (el mute, el mando, la pantalla de Electron)
+      for (const r of [...OPT_TODAS, MEJ_MASTER]) {
+        if (!r.opts || !r.get || r.restaura === false || 'def' in r) continue;
+        try { r.def = r.get(); } catch (e) { }
+      }
       for (const r of [...OPT_ROWS, ...(DEV ? [MEJ_MASTER] : [])]) {
         // (7/12: la fila del GAS MODO es `soloDev` — fuera del DEV el gas guardado de antes pisaba el default de la app)
         if (!r.save || (r.soloDev && !DEV)) continue;
@@ -6525,8 +6572,9 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
         while (Math.abs(ctrlRuedaAcum) >= 40) { ctrlNav(ctrlRuedaAcum > 0 ? 1 : -1); ctrlRuedaAcum -= 40 * Math.sign(ctrlRuedaAcum); }
         return true;
       },
-      optNav: dir => { if (avisoReinicio) return; if (optCtrl) { ctrlNav(dir); return; } if (optEdit) return; optNav(dir); beep(500, 0.04, 'square', 0.03); },
+      optNav: dir => { if (avisoReinicio || avisoRestaurar) return; if (optCtrl) { ctrlNav(dir); return; } if (optEdit) return; optNav(dir); beep(500, 0.04, 'square', 0.03); },
       optChange: dir => { if (avisoReinicio) { avisoReinicio.sel = 1 - avisoReinicio.sel; beep(520, 0.05, 'square', 0.04); return; }
+        if (avisoRestaurarTecla('lado')) return;
         if (optCtrl) { ctrlTabMover(dir); return; }
         if (!optEdit) { if (dir > 0) optConfirm(); return; }   // ► sobre la fila = entrar (igual que A / ENTER); ◄ no hace nada
         optChange(dir); beep(560, 0.05, 'square', 0.04); },
@@ -6534,6 +6582,7 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       // de reinicio si hay un cambio que lo pide (ESC sobre el aviso = DESPUES)
       optBack: () => {
         if (avisoReinicio) { avisoReinicioElegir(1); return true; }
+        if (avisoRestaurarTecla('atras')) return true;
         if (optCtrl) { optCtrl = false; ctrlFoco = 'lista'; beep(400, 0.06, 'square', 0.05); return true; }
         if (optEdit) { optEdit = false; beep(420, 0.05, 'square', 0.04); return true; }   // B / ESC suelta el valor
         const p = reinicioPend(); if (p && p !== reinicioVisto) { avisoReinicio = { sel: 0 }; beep(300, 0.1, 'square', 0.05); return true; }
@@ -6544,6 +6593,12 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       // tomado, un click en ◄ / ► lo corre y uno en la BARRA lo pone donde se clickeo; un click en otra fila la marca.
       // Devuelve true si el puntero era de las opciones. Vale tambien para las de la pausa (mismo dibujo, menus.OPT_HIT)
       optPuntero: (x, y, click) => {
+        // el aviso de RESTAURAR: un click en un boton lo elige; el resto de la pantalla no hace nada mientras esta
+        if (avisoRestaurar && (S.state === 'options' || paused)) {
+          if (click) { const b = menus.AVISO_TUT_HIT.findIndex(q => x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h); if (b >= 0) avisoRestaurarElegir(b); }
+          else { const b = menus.AVISO_TUT_HIT.findIndex(q => x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h); if (b >= 0) avisoRestaurar.sel = b; }
+          return true;
+        }
         const enOpc = S.state === 'options' && !optCtrl && !avisoReinicio, enPausa = paused && pauseView === 'opciones';
         const enRaiz = paused && pauseView === 'menu' && !dlgPausa;
         if (!enOpc && !enPausa && !enRaiz) return false;
@@ -6576,6 +6631,7 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       },
       // la RUEDITA en OPCIONES: con el valor tomado lo corre; si no, pasa de fila
       optRueda: dy => {
+        if (avisoRestaurar && (S.state === 'options' || paused)) return true;
         const enOpc = S.state === 'options' && !optCtrl && !avisoReinicio, enPausa = paused && pauseView === 'opciones';
         if (!enOpc && !enPausa) return false;
         optRuedaAcum += dy;
@@ -8209,11 +8265,11 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       // EL TIRON EN LA CARRERA (5/12, core/despegue.js cabeceoCarrera): con el stick arriba (↑ / W) la trompa se levanta en
       // la pista, como el gas tiene su reloj — quieto en la cabecera o en la cuenta, no
       const quieto = enCuenta || (libro && libro.tut && tutSys.despegueEspera());
-      plane.pitch += (cabeceoCarrera(carrera, !quieto && !!inp.u) - plane.pitch) * Math.min(1, dt * 7);
-      // LE CUESTA SUBIR (9/12, core/despegue.js cuestaSubir): tirando sin potencia suficiente, la trompa y el avion dan
-      // saltitos para arriba y vuelven a apoyarse — un vaiven que dice "quiere y no puede"
-      { const k = quieto ? 0 : cuestaSubir(carrera, !!inp.u, cfg.vert === 'reg');
-        if (k > 0) { const ola = Math.max(0, Math.sin(toT * 7.5)); plane.y += 0.9 * k * ola; plane.pitch += 0.18 * k * ola; } }
+      // LE CUESTA SUBIR (9/12, core/despegue.js cuestaSubir; 12/12 intentoSubir, sin saltos de rana): tirando sin potencia
+      // suficiente la trompa se queda arriba y el avion se aliviana apenas — "quiere y no puede"
+      const intento = intentoSubir(quieto ? 0 : cuestaSubir(carrera, !!inp.u, cfg.vert === 'reg'), toT);
+      plane.pitch += (cabeceoCarrera(carrera, !quieto && !!inp.u) + intento.dp - plane.pitch) * Math.min(1, dt * 7);
+      plane.y += intento.dy;
       // (REGULADOR, 7/12): sin pista no se vuelve a la cabecera — el avion sigue tal cual, al ras del agua; si no levanta, el
       // roce (o la perdida, sin velocidad) hace lo suyo
       if (carrera.sinPista && cfg.vert === 'reg') {
@@ -11430,6 +11486,7 @@ import { vibraSuelta, vibraChoque, vibraMotor } from './core/vibra.js';   // (26
       // LOS CONTROLES abiertos desde OPCIONES: encima, con su propio panel
       if (S.state === 'options' && optCtrl) menus.drawControles({ tab: ctrlTab, scroll: ctrlScroll, foco: ctrlFoco, padTxt: padActivo() ? padTxt : null, joy: padActivo(), velo: false });
       if (S.state === 'options' && avisoReinicio) menus.drawAvisoReinicio({ sel: avisoReinicio.sel, t: performance.now() / 1000 });
+      if (avisoRestaurar && (S.state === 'options' || (paused && pauseView === 'opciones'))) menus.drawAvisoRestaurar({ sel: avisoRestaurar.sel, t: performance.now() / 1000 });
       // MEJORAS DEL PICHON: mismo snapshot de solo lectura que OPCIONES. `card` se resuelve acá
       // (es una función en la fila) para que el render siga sin tocar nada del juego.
       if (S.state === 'mejoras') menus.drawMejoras({

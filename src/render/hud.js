@@ -37,7 +37,7 @@ import { T, tx } from '../core/i18n.js';
 import { AGU, ancho as anchoSector, pos as posInd, ventana as ventanaAgu,
   concentracion as concSeg } from '../core/aguante.js';
 import { P, RADAR_VERDE, RADAR_OPACO, RADAR_GRIS, colDefensa } from '../data/palette.js';
-import { ALTO, FALLA_ALERTA, VIENTO_ALTO, TANQUE_INTERNO_KM, TANQUE_EXTRA_KM, GAS_TOPE, REGULADOR, TURBO_K, DESPEGUE } from '../data/tuning.js';
+import { ALTO, FALLA_ALERTA, VIENTO_ALTO, TANQUE_INTERNO_KM, TANQUE_EXTRA_KM, GAS_TOPE, REGULADOR, TURBO_K, GAS_ZONAS } from '../data/tuning.js';
 import { va as vientoAltoEst } from '../core/vientoAlto.js';
 import { MSL_MAX, RADAR_ALT, EST_MAX, EST_PERDER_S, VOZ_COLS, KMH_U, A_MAR, M_CONO, FLY_TOP, BANDA_ALT, PERF_ALT, ZONAS_GASTO, METRALLAS } from '../data/tuning.js';
 import { machNow } from '../core/mach.js';
@@ -2794,11 +2794,15 @@ function gasArcoBase(x, y, gas, sosten, suave, sinNafta, ab, sobre, j) {
   // estar la aguja para que mi avion levante vuelo, que seria el gas normal, y quiza conviene cambiar el color de la barra"):
   // en el REGULADOR, tres tramos — ROJO hasta la perdida (no sostiene), AMARILLO hasta la del despegue, VERDE de ahi al 100
   // (levanta y vuela normal) —, el surco tenue de cada color y la barra llena del color del tramo donde esta la aguja
-  const secc = cfg.vert === 'reg' ? [(REGULADOR.PERDIDA - REGULADOR.VEL0) / (1 - REGULADOR.VEL0), DESPEGUE.GAS_MIN_REG] : null;
-  const colSecc = v => v < secc[0] ? '#ff4a2a' : v < secc[1] ? '#f2d04a' : '#5fd35a';
+  // LAS 4 ZONAS (12/12, pedido del autor via DEMO: el reloj mostraba 3 tramos y el gas tiene 4): desde las MUESCAS (core/muescas.js, GAS_ZONAS)
+  // los tramos son las cuatro zonas reales de la palanca — 1 AZUL (lenta, recarga el turbo), 2 VERDE, 3 AMARILLO (la que ya
+  // levanta: DESPEGUE.GAS_MIN_REG cae adentro) y 4 ROJO (casi el maximo, el turbo, recalienta) —, cortadas en 25/50/75
+  const NZ = GAS_ZONAS.MUESCAS, ZONA_COL = ['#5fb8d3', '#5fd35a', '#f2d04a', '#ff4a2a'];
+  const secc = cfg.vert === 'reg' ? Array.from({ length: NZ - 1 }, (_, k) => (k + 1) / NZ) : null;
+  const colSecc = v => ZONA_COL[Math.max(0, Math.min(NZ - 1, Math.ceil(v * NZ - 1e-6) - 1))];
   if (secc) {
     ctx.globalAlpha = 0.32;
-    for (const [a0, a1] of [[0, secc[0]], [secc[0], secc[1]], [secc[1], 1]]) { ctx.strokeStyle = colSecc((a0 + a1) / 2); ctx.beginPath(); ctx.arc(cx, cy, R - 1.7, ang(a0), ang(a1)); ctx.stroke(); }
+    for (let k = 0; k < NZ; k++) { ctx.strokeStyle = ZONA_COL[k]; ctx.beginPath(); ctx.arc(cx, cy, R - 1.7, ang(k / NZ), ang((k + 1) / NZ)); ctx.stroke(); }
     ctx.globalAlpha = 1;
   }
   if (secc && sosten > 0) {
@@ -2822,8 +2826,8 @@ function gasArcoBase(x, y, gas, sosten, suave, sinNafta, ab, sobre, j) {
     ctx.beginPath(); ctx.arc(cx, cy, R - 1.7, ang(0.7), A1); ctx.stroke();
     ctx.globalAlpha = 1; ctx.lineWidth = 1.8;
   }
-  // las marcas cada cuarto; el 100 largo (en el REGULADOR, las TRES de los tramos: perdida, despegue y 100, largas y blancas)
-  const marcas = secc ? [secc[0], secc[1], 1] : [0, 0.25, 0.5, 0.75, 1];
+  // las marcas cada cuarto; el 100 largo (en el REGULADOR, las de las zonas —25, 50, 75— y el 100, largas y blancas)
+  const marcas = secc ? [...secc, 1] : [0, 0.25, 0.5, 0.75, 1];
   for (const v of marcas) {
     const largo = secc || v === 1, a = ang(v), r0 = largo ? R - 3.2 : R - 1.2;
     ctx.strokeStyle = largo ? '#e8eef0' : '#6d7d85'; ctx.lineWidth = largo ? 0.8 : 0.5;

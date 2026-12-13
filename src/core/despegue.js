@@ -68,6 +68,18 @@ export function cuestaSubir(c, tira, reg) {
   return Math.max(0, Math.min(1, (c.spd - vr * 0.5) / (vr * 0.5)));
 }
 
+/** QUIERE Y NO PUEDE (12/12, el autor: "cuando no le da la potencia salta como una rana, no tiene que saltar: que intente
+ *  despegar, levantando la trompa y quiza flotando levemente"): con `k` de cuestaSubir, cuanto se levanta la trompa (`dp`,
+ *  sobre cabeceoCarrera) y cuanto flota el avion (`dy`, m). Antes eran saltitos de 0,9 m con medio seno —subia y caia de
+ *  golpe—; ahora la trompa se queda arriba y el avion se aliviana apenas, con un vaiven lento y redondo (coseno: sin quiebre
+ *  al volver a apoyar). INTENTO tiene los numeros. */
+export const INTENTO = { TROMPA: 0.08, FLOTA: 0.18, VAIVEN: 2.6 };
+export function intentoSubir(k, t) {
+  if (!(k > 0)) return { dp: 0, dy: 0 };
+  const ola = 0.5 - 0.5 * Math.cos(t * INTENTO.VAIVEN);
+  return { dp: INTENTO.TROMPA * k * (0.6 + 0.4 * ola), dy: INTENTO.FLOTA * k * ola };
+}
+
 /** DESPEGANDO 3, 2, 1 (6/12, el autor: "que diga despegando 3 2 1 una vez que empiece a contar cuando el jugador tiene la
  *  combinacion"): la cuenta sigue a la carrera —3 al arrancar, 1 cerca de la rotacion— asi no alarga el despegue.
  *  0 = no hay cuenta (en el aire, o sin la combinacion apretada). */
