@@ -96,8 +96,8 @@ export const BOMBA_BRP = { id: 'brp', bomba: 'brp', name: 'BRP-250', tecla: 'Z /
 /** EL SILICONADO M-60 (17/11/2026, el autor): el aerosol del parabrisas. Volando rasante el rocio del mar deja
  *  en el vidrio una costra de sal que va tapando la vista de los bordes al centro (systems/salitre.js); con esta
  *  carta el vidrio esta siliconado y la sal no se pega. Una sola carta, y queda. */
-export const SILICONADO = { id: 'siliconado', name: 'SILICONADO M-60',
-  desc: 'Sin sal en el vidrio',
+export const SILICONADO = { id: 'siliconado', name: 'SILICONA FOTOGRÁFICA',
+  desc: 'Vidrio siliconado',
   quote: '¡Un aerosol de ferretería! La sal resbala y... perdón, funciona.' };
 const tiene = (owned, id) => !!owned && (owned.includes ? owned.includes(id) : owned.has(id));
 /** ¿La libreta `owned` tiene el SILICONADO? (sin el, la sal se pega: systems/salitre.js) */

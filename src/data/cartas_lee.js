@@ -163,9 +163,9 @@ export const LEE = {
 
   // ---------------- EL TALLER ----------------
   siliconado: {
-    que: 'Volando rasante sobre el mar el rocío deja sal en el parabrisas y la vista se va cerrando de los bordes al centro. Con el vidrio siliconado la sal no se pega: se vuela bajo todo lo que haga falta.',
+    que: 'Convierte el parabrisas del avión en hidrofóbico.',
     dato: 'LA SAL DEL ATLÁNTICO SUR',
-    historia: 'Volando a metros del agua, la espuma del mar dejaba una costra de sal en el vidrio, y aterrizar se volvía difícil. El aerosol es del juego.',
+    historia: 'Volar rasante tiene sus problemas. El agua del mar se secaba en el vidrio y dejaba salitre, que poco a poco iba tapando la visión. En Río Gallegos, un bioquímico de la Fuerza Aérea reprodujo el problema en su laboratorio con vidrios y agua de mar, y dio con la solución: una silicona en aerosol de 3M, comprada en un negocio de la ciudad. Desde el 21 de mayo, los A-4B salieron con el parabrisas siliconado.',
   },
   tallerLiv: {
     que: 'Arregla las fallas leves y medias (carga lenta, se traba a veces, recalienta…) de hasta tres aviones de la escuadrilla.',
