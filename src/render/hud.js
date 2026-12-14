@@ -5447,7 +5447,7 @@ function relojito(cx, cy, col) {
 // (9/12, el autor: "sacar los elementos de los cuadrados, meterlos dentro de secciones en el circulo, numero debajo, texto
 // arriba; el NADA deberia decir VACIO con algun icono correspondiente"): el disco partido en porciones, una por opcion; en cada
 // una el nombre arriba, el icono y la cantidad abajo. La señalada se llena de ambar. VACIO es el pilon sin nada colgado
-const RUEDA = { R: 48, HUB: 12, MED: 31, FONDO: 'rgba(8,12,16,0.78)' };
+const RUEDA = { R: 56, HUB: 12, MED: 34, FONDO: 'rgba(8,12,16,0.78)' };
 /** VACIO: el pilon del ala sin carga — el soporte con sus dos ganchos y, abajo, el contorno punteado de lo que no esta. */
 function iconoVacio(x, y, col) {
   ctx.save();
@@ -5505,6 +5505,11 @@ export function drawRuedaSec(r) {
       ctx.restore();
     }
     if (o.n != null) { ctx.font = 'bold 5px monospace'; ctx.fillStyle = vacio ? '#5e676d' : '#ffffff'; ctx.fillText(String(o.n), x, y + 10); }
+    // QUE HACE (13/12, el autor): en chico debajo del dibujo, una linea por cada tramo separado por ' · '
+    if (o.desc) {
+      ctx.font = '4px monospace'; ctx.fillStyle = sel ? col : '#8a949b';
+      o.desc.split(' · ').forEach((l, j) => ctx.fillText(l, x, y + (o.n != null ? 15 : 10) + j * 5));
+    }
   });
   ctx.textAlign = 'left';
   ctx.restore();

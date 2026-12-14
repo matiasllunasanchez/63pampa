@@ -1870,9 +1870,13 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       if (!rueda || S.state !== 'play') return null;
       const nomB = b => b === 'mk17' ? 'MK17' : b === 'snakeye' ? 'MK82' : b === 'brp' ? 'BRP' : T('estanteBomba');
       const ops = rueda.fija ? [run.secundaria] : ruedaOpciones();
+      // (13/12, el autor) QUE HACE CADA UNA, en chico debajo del dibujo: la linea de su carta (data/banco_suelto.js,
+      // upgrades.js) o, la MK-17, lo de su dato curioso. VACIO no lleva
+      const bk = islas.activa() ? 'mk17' : blancoSys.estado().bomba;
+      const descDe = k => { const id = k === 'bomba' ? bk : k; return id && k !== 'nada' && T('ruedaDesc_' + id) !== 'ruedaDesc_' + id ? T('ruedaDesc_' + id) : null; };
       return { sel: rueda.sel, x: rueda.x || 0, y: rueda.y || 0, fija: !!rueda.fija,
         ops: ops.map(k => ({ k, nombre: k === 'tanque' ? T('estanteTanques') : k === 'exocet' ? 'EXOCET' : k === 'nada' ? T('ruedaNada') : nomB(islas.activa() ? 'mk17' : blancoSys.estado().bomba),
-          n: k === 'bomba' ? run.msl : k === 'exocet' ? (run.exoGastado ? 0 : 1) : k === 'tanque' ? (run.tanque ? (run.tanque.pilones || []).length : 2) : null })) };
+          desc: descDe(k), n: k === 'bomba' ? run.msl : k === 'exocet' ? (run.exoGastado ? 0 : 1) : k === 'tanque' ? (run.tanque ? (run.tanque.pilones || []).length : 2) : null })) };
     }
     function secundariaPaso(dir) {
       if (run.secFija) { beep(200, 0.06, 'square', 0.035); return; }
