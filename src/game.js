@@ -6146,6 +6146,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     let mortalArma = false;   // ya se toco ARRIBA dentro de la cobra: falta el ABAJO
     let cieloToques = 0;      // toques de ARRIBA (mano izquierda) dentro de la cobra: al tercero, EL TIRABUZON AL CIELO
     let barrenaToques = 0;    // …y de ABAJO: al tercero, LA BARRENA (la picada vertical en espiral)
+    let picadaToques = 0;     // (13/12) …y en el MORTAL, dos de ABAJO: sigue en picada (moves.mortalAPicada)
     // EL ASCENSOR, AHORA POR MANTENIDO (autor, 11/11: "cambiala por un mantenido… lo mismo para
     // arriba"). Antes era `↑↑↑↑`: cuatro toques repetidos, y el espejo `↓↓↓↓` encima CHOCABA con el
     // TERRAIN MASKING (⟳↓↓↓), que en minusculas es la misma secuencia.
@@ -9807,6 +9808,10 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
           else if (flD && ++barrenaToques >= 3) { barrenaToques = 0; if (avionPuede('barrena')) moves.cobraAlCielo('barrena'); }
         } else {
           mortalArma = false; cieloToques = 0; barrenaToques = 0;
+          // EL MORTAL EN PICADA (13/12, el autor: "el mortal normal y luego si le sumas abajo abajo, baja en picada"): dos
+          // toques de ABAJO durante la vuelta (hasta MORTAL_PICADA.HASTA grados) y sale en la bajada derecha
+          if (run.mv === 'mortal') { if (flD && ++picadaToques >= 2) { picadaToques = 0; if (avionPuede('barrena')) moves.mortalAPicada(); } }
+          else picadaToques = 0;
           // EL CORTE (6/12): la mano contraria a la figura la corta y nivela donde esta — ABAJO al tirabuzon, ARRIBA a la barrena
           if ((run.mv === 'cielo' && flD) || (run.mv === 'barrena' && flU)) moves.cortarCielo();
         }

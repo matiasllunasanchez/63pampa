@@ -18,7 +18,7 @@ import { proj, popup } from '../core/fx.js';
 import { sfxOne, beep } from './audio.js';
 import { P } from '../data/palette.js';
 import { PZ, W, H } from '../render/ctx.js';
-import { FLY_X, FUEL_PIRUETA, SALTO, COBRA, DERRAPE, MORTAL, COBRA_INV, POPUP, QUIEBRE, JINK, PIQUE, ALTO, CIELO } from '../data/tuning.js';
+import { FLY_X, FUEL_PIRUETA, SALTO, COBRA, DERRAPE, MORTAL, COBRA_INV, POPUP, QUIEBRE, JINK, PIQUE, ALTO, CIELO, MORTAL_PICADA } from '../data/tuning.js';
 import { MOVES } from '../data/moves.js';
 import { tx, T } from '../core/i18n.js';
 
@@ -69,7 +69,7 @@ export function startMove(id, dir, tgt, act) {
   // Y solo con COMBUSTIBLE: SI — con el tanque infinito las piruetas siguen siendo gratis, que es
   // lo que las mantiene libres en los modos donde la nafta no es el tema.
   if (B === plane && cfg.fuelOn) run.fuel = Math.max(0, run.fuel - FUEL_PIRUETA);
-  E.mvRoll = 0; E.mvExtra = 0; E.mvGiro = 0; E.mvVertG = 0; E.mvSteep = 0; E.mvCobra = 0; E.mvMortal = 0; E.mvFreno = 0; E.mvSeed = (Math.random() * 9999) | 0;
+  E.mvRoll = 0; E.mvExtra = 0; E.mvGiro = 0; E.mvVertG = 0; E.mvSteep = 0; E.mvCobra = 0; E.mvMortal = 0; E.mvPicada = false; E.mvBajaYa = false; E.mvFreno = 0; E.mvSeed = (Math.random() * 9999) | 0;
   // feedback de entrada: nombre de la maniobra sobre el velocimetro + rafaga de aire. Es del
   // JUGADOR: el rotulo y el sonido dicen "vos hiciste esto". Un actor los apaga (`act.mudo`) o la
   // escena se llenaria de carteles anunciando piruetas que no hizo nadie.
@@ -194,12 +194,23 @@ export function cobraAlMortal() {
   return true;
 }
 
+/** EL MORTAL QUE SIGUE EN PICADA (13/12, el autor: "usar la combinacion de mortal normal y luego si le sumas abajo abajo,
+ *  baja en picada"): arma la salida — la vuelta sigue igual hasta la trompa al mar (270°) y ahi, en vez de cerrar a
+ *  nivel, se va a la bajada derecha de LA BARRENA (hasta CIELO.PISO). Solo hasta MORTAL_PICADA.HASTA grados: despues ya
+ *  esta saliendo derecho. */
+export function mortalAPicada() {
+  if (run.mv !== 'mortal' || run.mvPicada) return false;
+  if ((run.mvMortal || 0) > MORTAL_PICADA.HASTA) return false;
+  run.mvPicada = true;
+  return true;
+}
+
 /** CONVIERTE LA COBRA EN EL TIRABUZON AL CIELO (25/11): la cobra plantada, en vez de bajar la trompa, se va para arriba
  *  rolando. Como el mortal, no pasa por `startMove` (hay una pirueta corriendo) ni vuelve a cobrar nafta. */
 export function cobraAlCielo(id = 'cielo') {
   if (!enCobraPlantada()) return false;
   run.mv = id; run.mvT = 0; run.mvY0 = plane.y; run.mvX0 = plane.x; run.mvTgt = 0; run.mvFase = '';
-  run.mvRoll = 0; run.mvCobra = 0; run.mvFreno = 0; run.mvVert = 0; run.mvVertG = 0;
+  run.mvRoll = 0; run.mvCobra = 0; run.mvFreno = 0; run.mvVert = 0; run.mvVertG = 0; run.mvBajaYa = false;
   return true;
 }
 /** CORTA EL TIRABUZON AL CIELO o LA BARRENA a mitad de camino (6/12, el autor: "quiero poder cortar 'tirabuzón al
@@ -330,6 +341,12 @@ export function movesSystem(dt, inp, act) {
       // sobre lo alto, normal al bajar (MORTAL.VUELTA); la altura sigue a la vuelta: (1−cos θ)/2 de SUBE, asi
       // vuelve a la altura de la que salio. La pose la lee el render (`mvMortal`, hoja 4 extendida).
       const g = vueltaMortal(p);
+      // …Y SI SE PIDIO LA PICADA (mortalAPicada): con la trompa al mar pasa a la bajada derecha de la barrena, ya cayendo
+      if (E.mvPicada && g >= 270) {
+        E.mv = 'barrena'; E.mvT = dt; E.mvY0 = B.y; E.mvX0 = B.x; E.mvTgt = 0; E.mvBajaYa = true; E.mvPicada = false;
+        E.mvMortal = 0; E.mvFreno = 0; E.mvRoll = 0; E.mvCobra = 0; E.mvVert = -1; E.mvVertG = 0; E.mvSteep = -1;
+        break;
+      }
       const th = g * Math.PI / 180;
       E.mvMortal = Math.min(360, g);
       // EL FRENO DE LA COBRA, en la PANZA AL SOL (MORTAL.FRENA): entra mientras la trompa sube, pleno
@@ -588,7 +605,8 @@ export function movesSystem(dt, inp, act) {
       const baja = E.mv === 'barrena';
       if (!E.mvTgt) E.mvTgt = baja ? Math.min(E.mvY0, CIELO.PISO) : Math.max(E.mvY0 + 40, techoCielo());
       const s5 = t => { const c = Math.max(0, Math.min(1, t)); return c * c * c * (c * (c * 6 - 15) + 10); };
-      const u = s5(p), yDes = E.mvY0 + (E.mvTgt - E.mvY0) * u;
+      // (13/12) viniendo del MORTAL EN PICADA la bajada arranca YA cayendo (sale rapida y frena al llegar)
+      const u = baja && E.mvBajaYa ? 1 - Math.pow(1 - Math.min(1, p / (1 - CIELO.NIVELA)), 3) : s5(p), yDes = E.mvY0 + (E.mvTgt - E.mvY0) * u;
       // (30/11, el autor: "LT hacia arriba queda horrible, gira sobre su eje… tiene que ir VERTICAL hacia arriba"): el
       // tirabuzon al cielo ya no rola —el rolido iba al horizonte y giraba el mundo entero—: sube derecho, con la trompa
       // al cielo (la cara de la cobra plantada, `mvVert`: la hoja 6 en su columna 0), y al nivelar baja la trompa por las
@@ -668,7 +686,7 @@ export function movesSystem(dt, inp, act) {
   }
 
   if (E.mvT >= M.dur) {                       // fin: devuelve el avion y arranca el cooldown
-    E.mv = null; E.mvRoll = 0; E.mvGiro = 0; E.mvSteep = 0; E.mvCobra = 0; E.mvMortal = 0; E.mvFreno = 0; E.rollCd = MV_CD;
+    E.mv = null; E.mvRoll = 0; E.mvGiro = 0; E.mvSteep = 0; E.mvCobra = 0; E.mvMortal = 0; E.mvPicada = false; E.mvBajaYa = false; E.mvFreno = 0; E.rollCd = MV_CD;
     E.mvFase = ''; E.mvPose = 0;
     E.mvVert = 0; E.mvVertG = 0;
     if (B === plane) run.derrapeAgua = 0;
@@ -728,7 +746,7 @@ if (typeof window !== 'undefined') window.__mvdbg = () => {
 // una que existe para el jugador y no para el que mide.
 if (typeof window !== 'undefined') window.__mvreset = (y, spd) => {
   run.mv = null; run.mvT = 0; run.mvRoll = 0; run.mvGiro = 0; run.mvSteep = 0; run.mvCobra = 0; run.mvFreno = 0;
-  run.mvFase = ''; run.mvPose = 0; run.derrapeAgua = 0; run.mvMortal = 0;
+  run.mvFase = ''; run.mvPose = 0; run.derrapeAgua = 0; run.mvMortal = 0; run.mvPicada = false; run.mvBajaYa = false;
   run.rollCd = 0;
   plane.x = 0; plane.vx = 0; plane.vy = 0; plane.bank = 0; plane.pitch = 0;
   plane.y = y === undefined ? 24 : +y;

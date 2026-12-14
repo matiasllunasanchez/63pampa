@@ -1389,6 +1389,11 @@ export const CIELO = { SOBRE: 60, VUELTAS: 6, R: 2.5, NIVELA: 0.12, PISO: 6, VUE
 export const MORTAL = { SUBE: 11, FORMA: 3, FRENO: 0.75, CORTE: 0.55, ACERCA: 6, FRENA: [40, 95, 120, 170],
   VUELTA: [[0, 0, 1100], [0.12, 100, 40], [0.45, 115, 40], [1, 360, 200]] };
 
+// EL MORTAL EN PICADA (13/12, el autor: "usar la combinacion de mortal normal y luego si le sumas abajo abajo, baja en
+// picada"): durante el mortal, dos toques de ABAJO (game.js) hasta HASTA grados de la vuelta (la trompa al mar es 270;
+// despues ya sale derecho) y la vuelta sigue en la bajada derecha de la barrena (systems/moves.js mortalAPicada)
+export const MORTAL_PICADA = { HASTA: 300 };
+
 // ---------- LA COBRA MORTAL INVERTIDA (data/moves.js, systems/moves.js) ----------
 // El autor, 4/10: "desde estado normal gira panza arriba, hace el freno como el de la cobra pero queda
 // la punta del avion hacia abajo, avanza de frente hacia la camara y hace una vuelta completa de mortal,
