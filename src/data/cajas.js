@@ -78,7 +78,7 @@ export const CAJAS = {
   puesto_campo: { fw: 48, fh: 40, cols: 2, rows: 1, box: { x0: 9, y0: 5, x1: 38, y1: 31 }, margen: 5 },
   radar: { fw: 48, fh: 48, cols: 4, rows: 1, box: { x0: 11, y0: 9, x1: 44, y1: 36 }, margen: 3 },
   radiosonda: { fw: 48, fh: 48, cols: 3, rows: 1, box: { x0: 11, y0: 5, x1: 36, y1: 42 }, margen: 5 },
-  radiosonda_caja: { fw: 24, fh: 24, cols: 4, rows: 3, box: { x0: 4, y0: 4, x1: 19, y1: 23 }, margen: 0 },
+  radiosonda_caja: { fw: 28, fh: 28, cols: 4, rows: 3, box: { x0: 6, y0: 3, x1: 21, y1: 23 }, margen: 3 },
   radiosonda_jirones: { fw: 32, fh: 32, cols: 4, rows: 1, box: { x0: 6, y0: 12, x1: 23, y1: 22 }, margen: 6 },
   resto_aa: { fw: 48, fh: 48, cols: 1, rows: 1, box: { x0: 8, y0: 12, x1: 44, y1: 31 }, margen: 3 },
   resto_aatruck: { fw: 56, fh: 48, cols: 1, rows: 1, box: { x0: 5, y0: 7, x1: 48, y1: 33 }, margen: 5 },

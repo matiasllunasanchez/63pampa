@@ -174,7 +174,7 @@ HOJAS = {
     # 8 pasos cayendo, para cuando se corta o revienta) y los jirones del latex reventado (4 variantes)
     'radiosonda': dict(fw=48, fh=48, pos=(0, 0.2, 9.0), lookY=-0.45, quarter=0.4, cols=3, nueva=True,
                        frames=[dict(modelo='bl:sonda_vuelo:%r' % b) for b in (-1, 0, 1)]),
-    'radiosonda_caja': dict(fw=24, fh=24, pos=(0, 0.06, 2.2), fov=13, lookY=0.06, quarter=0.4, cols=4, nueva=True,
+    'radiosonda_caja': dict(fw=28, fh=28, pos=(0, -0.02, 2.2), fov=15.2, lookY=-0.02, quarter=0.4, cols=4, nueva=True,
                             frames=[dict(modelo='bl:sonda_caja:%r' % (i * 0.8)) for i in range(4)]
                             + [dict(modelo='bl:sonda_caja_cae:%d' % n) for n in range(8)]),
     'radiosonda_jirones': dict(fw=32, fh=32, pos=(0, 0.3, 4.0), lookY=0.15, quarter=0.4, cols=4, nueva=True,

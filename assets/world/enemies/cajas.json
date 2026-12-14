@@ -1130,17 +1130,17 @@
     "margen": 5
   },
   "radiosonda_caja": {
-    "fw": 24,
-    "fh": 24,
+    "fw": 28,
+    "fh": 28,
     "cols": 4,
     "rows": 3,
     "box": {
-      "x0": 4,
-      "y0": 4,
-      "x1": 19,
+      "x0": 6,
+      "y0": 3,
+      "x1": 21,
       "y1": 23
     },
-    "margen": 0
+    "margen": 3
   },
   "radiosonda_jirones": {
     "fw": 32,
