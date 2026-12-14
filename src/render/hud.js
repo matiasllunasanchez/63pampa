@@ -2377,6 +2377,10 @@ function relojFila(x, y, o) {
       ctx.restore();
     }
   }
+  // LAS RAFAGAS (13/12, el autor: el viento de r5 "insoportable"): una franja RAYADA y tenue por fuera de la escala, sobre
+  // las alturas donde sopla (core/rafagas.js: al ras calma; desde `desde` entra y a `lleno` sopla entera), que se aclara
+  // y corre mientras una rafaga esta pegando (`act`). Se lee de reojo: "baja a las olas y se calma"
+  if (o.rafaga) rafagaArco(cx, cy, r + 1.6, ang, o.rafaga);
   // LA ESCALA SE PINTA UNA VEZ (28/11, PLAN_OPTIMIZACION P4): las marcas, las marcas largas y las franjas no cambian de
   // un cuadro al otro (son ~110 marquitas por reloj); se dibujan en un lienzo aparte la primera vez y despues se pega
   // ese lienzo. Solo cuando se puede pegar al pixel exacto (ver `escalaGuardada`); si no, como siempre.
@@ -2436,6 +2440,24 @@ function relojFila(x, y, o) {
     for (const [tx, ty] of [[0, 0], [medio, 0], [lejos, 0], [0, medio], [lejos, medio], [0, lejos], [medio, lejos], [lejos, lejos]])
       pintaFino(x + tx, y + ty, CANON_METAL.tuerca, met);
   }
+}
+
+const RAFAGA_COL = '#d6e6ef', RAFAGA_A = { BASE: 0.16, ACT: 0.6 }, RAFAGA_N = 22;
+function rafagaArco(cx, cy, rr, ang, R) {
+  const act = Math.max(0, Math.min(1, R.act || 0)), corre = act > 0.05 ? (run.t * (1 + 3 * act)) % 1 : 0;
+  ctx.save(); ctx.strokeStyle = RAFAGA_COL; ctx.lineWidth = 0.8; ctx.lineCap = 'butt';
+  for (let i = 0; i < RAFAGA_N; i++) {
+    const f = R.desde + (1 - R.desde) * ((i + corre) / RAFAGA_N);
+    if (f > 1) continue;
+    // entra de a poco: de `desde` a `lleno` sube de nada a entera
+    const k = Math.max(0, Math.min(1, (f - R.desde) / Math.max(0.001, R.lleno - R.desde)));
+    ctx.globalAlpha = k * (RAFAGA_A.BASE + RAFAGA_A.ACT * act);
+    // el rayado: cada rayita cruzada, de adentro hacia afuera y corrida hacia arriba de la escala
+    const a0 = ang(f), a1 = a0 + 0.09;
+    ctx.beginPath(); ctx.moveTo(cx + Math.cos(a0) * (rr - 1), cy + Math.sin(a0) * (rr - 1));
+    ctx.lineTo(cx + Math.cos(a1) * (rr + 1), cy + Math.sin(a1) * (rr + 1)); ctx.stroke();
+  }
+  ctx.restore();
 }
 
 // ---------- LA BRUJULA (las islas) ----------
@@ -5276,6 +5298,7 @@ export function drawHUD(h) {
   const altEnRojo = altRojo || (altTit && Math.sin(run.t * ALT_BAJA.LATE) > 0);
   reloj(xVuelo(2), CUADROS_Y, conFalla({ val: fA(altVista), ico: 'alt', critico: rozando && !altRojo && !altTit, franjas,
     ...(altRojo || altTit ? { icoCol: altEnRojo ? P.warn : undefined } : {}),
+    rafaga: run.rafagas ? { desde: fA(run.rafagas.desde), lleno: fA(run.rafagas.lleno), act: run.rafagas.act } : null,
     radar: radarOn ? { desde: fA(techo), crece: h.radarScan == null ? 1 : h.radarScan, on: enRadar } : null,
     col: altRojo || altTit ? (altEnRojo ? P.warn : P.foam) : rozando ? (Math.sin(run.t * 30) > 0 ? P.warn : '#7d2f1e') : enRadar ? (latido ? RADAR_VERDE.punta : RADAR_VERDE.onda) : enSuelta ? SUELTA_COL : plane.y <= BANDA_ALT ? P.accent : P.foam,
     zonas: [[0, fA(1.2), P.warn], [fA(1.2) + 0.01, fA(BANDA_ALT), P.accent]].concat(sa ? [[fA(sa[0]), fA(sa[1]), SUELTA_COL]] : []),
