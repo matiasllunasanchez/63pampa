@@ -1469,7 +1469,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     function radioSistemas() {
       for (const ev of blancoSys.eventosSistemas()) {
         if (ev.estado !== 'fuera' || suelto() || run.t - sisRadioT < SIS_RADIO_CADA) continue;
-        if (libro && run.lives < 2) continue;
+        if (libro && run.lives < 2 && !avisaLibro()) continue;
         // (5/12: al final del Exocet que volaste —el impacto, los A-4 que pasan, el recuento— «¡El 909 está apagado! ¡Se
         // puede subir!» no tiene a quien decirselo: ni volando el misil ni despues de que termino)
         if (exoPil || exoCerro || (escBl && !escPas)) continue;   // (…ni en la escolta del A-4C: el portaaviones es el blanco del misil)
@@ -1496,7 +1496,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       if (suelto()) return;   // SIN DIALOGOS en los modos sueltos (autor, 16/10: "al menos por ahora")
       // EL PILOTO AMIGO (PATRIA 2, el libro de vuelo) habla SOLO SI HAY AMIGO: volando solo —se cayeron
       // los demas— esa voz no existe y la linea se calla (autor, 14/10: "siempre que haya al menos uno").
-      if (String(T(key)).startsWith('HALCÓN 2:') && run.lives < 2) return;
+      if (String(T(key)).startsWith('HALCÓN 2:') && run.lives < 2 && !avisaLibro()) return;
       beep(430, 0.06, 'square', 0.04);
       decirLinea(T(key));
     }
@@ -3541,6 +3541,12 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         return { roster: Array.from({ length: n }, (_, i) => i < j.length ? j[i] : resto[(i - j.length) % resto.length]), chapas: orden };
       }
       return { roster: Array.from({ length: n }, (_, i) => i === 0 ? jefe : pool[(i - 1) % pool.length]), chapas: orden };
+    }
+    /** EL QUE AVISA POR RADIO (14/12: COLLAVINO en el Super Etendard de ATAQUE AL INVENCIBLE): el avion elegido del
+     *  libro puede traer `avisa`, un compañero que dice las lineas del numeral aunque se vuele con una sola vida. */
+    function avisaLibro() {
+      const m = libro && !libro.tut && libroDef(), a = m && m.aviones[libro.av || 0];
+      return (a && a.avisa) || null;
     }
     /** LAS VIDAS QUE SE PUEDEN VOLAR. (6/12 al 13/12, EL INVINCIBLE con el A-4C: de los 4, uno volvia con vos y no contaba
      *  para el relevo.) Desde el 13/12 el A-4C vuela con UNA sola vida (data/libro_vuelo.js) y sus compañeros no son vidas
@@ -6358,7 +6364,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // (…y LOS MODOS SUELTOS igual — 23/11, el autor: "en POR LA PATRIA aparece Puma hablando, no deberia": ahi no
       // vuela nadie de la campaña; lo que gritaba Puma lo dice el que vuela detras, PATRIA 2, 3…)
       setVozLibro((libro && libro.av !== null && !libro.tut) || suelto() ? {
-        numeral: () => (run.lives >= 2 ? squad.pilotName(detras(run)) : null),
+        numeral: () => avisaLibro() || (run.lives >= 2 ? squad.pilotName(detras(run)) : null),
         piloto: () => squad.pilotName(alMando(run)),
       } : null);
       if (gameMode !== 'campaign' && gameMode !== 'cycle') soltarMision();

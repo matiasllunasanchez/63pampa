@@ -17,7 +17,8 @@ export const CARA_DE_RADIO = {
   TERO: 'tero_casco', ESTEBAN: 'tero_casco',   // en vuelo van con el casco puesto
   PILOTO: 'tero_casco',   // el del LIBRO DE VUELO: la cara de Esteban hasta tener un retrato propio
   'EL TURCO': 'turco_radio_neutro', TURCO: 'turco_radio_neutro',
-  ISAAC: 'isaac_casco_neutro', URETA: 'ureta_casco_neutro',   // (13/12: los dos jugables del A-4C en EL INVINCIBLE, con casco)
+  ISAAC: 'isaac_casco_neutro', URETA: 'ureta_casco_neutro',
+  FRANCISCO: 'francisco_casco_neutro', COLLAVINO: 'collavino_casco_neutro',   // (14/12: el Super Etendard del Invencible)   // (13/12: los dos jugables del A-4C en EL INVINCIBLE, con casco)
 };
 
 // ---------- LA RADIO DEL LIBRO DE VUELO (17/11, el autor) ----------
