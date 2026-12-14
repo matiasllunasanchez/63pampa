@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RASANTE — Volar bajo y volver</title>
+<meta name="description" content="Rasante es un arcade de vuelo en pixel art que cuenta la Guerra de Malvinas desde la cabina. Misiones basadas en hechos, fechas y flotas reales.">
+<link rel="canonical" href="https://rasante.ar/">
+<link rel="icon" href="img/icono.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="RASANTE — Volar bajo y volver">
+<meta property="og:description" content="Un arcade de vuelo en pixel art sobre la Guerra de Malvinas, contado desde la cabina.">
+<meta property="og:image" content="https://rasante.ar/img/og.jpg">
+<meta property="og:url" content="https://rasante.ar/">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+@font-face{font-family:Josefin;src:url(fonts/JosefinSans-Regular.ttf) format('truetype');font-weight:400;font-display:swap}
+@font-face{font-family:Josefin;src:url(fonts/JosefinSans-Bold.ttf) format('truetype');font-weight:700;font-display:swap}
+:root{--ambar:#ffc441;--naranja:#f08a3c;--noche:#0d1230;--mar:#17205a;--texto:#e9e6f2;--suave:#a9a6c4}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--noche);color:var(--texto);font-family:Josefin,system-ui,sans-serif;font-size:19px;line-height:1.55;-webkit-font-smoothing:antialiased}
+img{display:block;max-width:100%;image-rendering:pixelated}
+a{color:var(--ambar)}
+.envoltura{max-width:1120px;margin:0 auto;padding:0 24px}
+
+/* ---- portada ---- */
+.portada{position:relative;min-height:100svh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;overflow:hidden;padding:80px 24px}
+.portada::before{content:"";position:absolute;inset:0;background:url(img/hero.webp) center 62%/cover no-repeat;image-rendering:pixelated;transform:scale(1.04);animation:deriva 30s ease-in-out infinite alternate}
+.portada::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 60% 45% at 50% 52%,rgba(13,18,48,.62),rgba(13,18,48,0) 75%),linear-gradient(180deg,rgba(13,18,48,.55) 0%,rgba(13,18,48,.05) 35%,rgba(13,18,48,.1) 60%,var(--noche) 100%)}
+@keyframes deriva{to{transform:scale(1.1) translateX(-1.5%)}}
+.portada>*{position:relative;z-index:1}
+.logo{width:min(720px,88vw);filter:drop-shadow(0 4px 24px rgba(0,0,0,.45))}
+.lema{margin-top:28px;font-weight:700;font-size:clamp(22px,3.4vw,34px);letter-spacing:.12em;text-transform:uppercase;text-shadow:0 2px 12px rgba(0,0,0,.6)}
+.bajada{margin-top:10px;max-width:640px;font-size:clamp(17px,2vw,21px);font-weight:700;text-shadow:0 1px 2px rgba(0,0,0,.9),0 2px 14px rgba(0,0,0,.8)}
+.acciones{margin-top:36px;display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+.boton{display:inline-flex;align-items:center;gap:10px;padding:16px 28px;border-radius:4px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;text-decoration:none;font-size:16px;transition:transform .15s,box-shadow .15s}
+.boton:hover{transform:translateY(-2px)}
+.boton.steam{background:var(--ambar);color:#1a1300;box-shadow:0 6px 0 #b8861d}
+.boton.steam:hover{box-shadow:0 8px 0 #b8861d}
+.boton.otro{border:2px solid rgba(255,255,255,.55);color:#fff;background:rgba(13,18,48,.35)}
+.boton svg{width:22px;height:22px;flex:none}
+.flecha{position:absolute;bottom:28px;left:50%;transform:translateX(-50%);z-index:1;color:var(--ambar);font-size:28px;text-decoration:none;animation:salto 2s infinite}
+@keyframes salto{50%{transform:translate(-50%,8px)}}
+
+/* ---- secciones ---- */
+section{padding:96px 0}
+.rotulo{font-weight:700;font-size:14px;letter-spacing:.32em;text-transform:uppercase;color:var(--naranja);margin-bottom:12px}
+h2{font-weight:700;font-size:clamp(30px,4.4vw,48px);line-height:1.1;letter-spacing:.02em;text-transform:uppercase;color:var(--ambar);margin-bottom:28px}
+.video{position:relative;border:3px solid var(--ambar);border-radius:4px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.5);background:#000}
+.video video{display:block;width:100%;height:auto;aspect-ratio:16/9}
+
+.aprende{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:22px}
+.ficha{background:linear-gradient(180deg,var(--mar),rgba(23,32,90,.4));border-left:4px solid var(--ambar);padding:24px 22px;border-radius:2px}
+.ficha h3{font-weight:700;font-size:20px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:8px;color:#fff}
+.ficha p{color:var(--suave);font-size:17px}
+
+.galeria{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.galeria img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:2px;cursor:zoom-in;transition:transform .2s,box-shadow .2s}
+.galeria img:hover{transform:scale(1.02);box-shadow:0 12px 40px rgba(0,0,0,.6)}
+@media(max-width:760px){.galeria{grid-template-columns:1fr 1fr}}
+.visor{position:fixed;inset:0;background:rgba(5,7,20,.94);display:none;align-items:center;justify-content:center;z-index:10;cursor:zoom-out;padding:24px}
+.visor.abierto{display:flex}
+.visor img{max-height:92vh;width:auto;border:3px solid var(--ambar)}
+
+.historia{display:grid;grid-template-columns:1.1fr 1fr;gap:56px;align-items:center}
+@media(max-width:860px){.historia{grid-template-columns:1fr}}
+.historia p+p{margin-top:16px}
+.historia .firma{color:var(--ambar);font-weight:700;letter-spacing:.08em}
+.historia img{border-radius:2px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+
+.cierre{position:relative;text-align:center;padding:120px 24px 64px;background:linear-gradient(180deg,var(--noche),#070a1c)}
+.cierre h2{margin-bottom:12px}
+.cierre p{color:var(--suave)}
+.redes{margin-top:28px;display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+.pie{margin-top:72px;font-size:14px;color:#6f6c8c}
+</style>
+</head>
+<body>
+
+<header class="portada">
+  <img class="logo" src="img/logo.svg" alt="RASANTE">
+  <p class="lema">Volar bajo y volver</p>
+  <p class="bajada">Un arcade de vuelo en pixel art que cuenta la Guerra de Malvinas desde la cabina.</p>
+  <div class="acciones">
+    <a class="boton steam" href="https://store.steampowered.com/app/5176190/" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-9.96 9.04l5.35 2.21a2.83 2.83 0 0 1 1.6-.49h.16l2.38-3.45v-.05a3.77 3.77 0 1 1 3.77 3.77h-.09l-3.39 2.42v.13a2.83 2.83 0 0 1-5.62.48L2.4 14.52A10 10 0 1 0 12 2Zm-4.72 15.2-1.23-.51a2.13 2.13 0 1 0 1.17-2.92l1.27.52a1.57 1.57 0 1 1-1.21 2.91Zm9.46-7.73a2.51 2.51 0 1 0-2.51 2.51 2.51 2.51 0 0 0 2.51-2.51Zm-4.39 0a1.89 1.89 0 1 1 1.88 1.88 1.89 1.89 0 0 1-1.88-1.88Z"/></svg>
+      Agregalo en Steam
+    </a>
+    <a class="boton otro" href="#trailer">Ver el trailer</a>
+  </div>
+  <a class="flecha" href="#trailer" aria-label="Bajar">▾</a>
+</header>
+
+<section id="trailer">
+  <div class="envoltura">
+    <p class="rotulo">Trailer</p>
+    <h2>Un solo objetivo</h2>
+    <div class="video">
+      <video controls preload="none" poster="img/poster.webp" playsinline>
+        <source src="video/trailer.mp4" type="video/mp4">
+      </video>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="envoltura">
+    <p class="rotulo">Lo que vas a aprender jugando</p>
+    <h2>Abril de 1982</h2>
+    <div class="aprende">
+      <div class="ficha"><h3>A volar en rasante</h3><p>Así se escondían los pilotos del radar británico. Subir es que te vean.</p></div>
+      <div class="ficha"><h3>Que el radar no perdona</h3><p>Cada alarma manda Harriers a buscarte, y la única forma de perderlos es volver al ras y aguantar.</p></div>
+      <div class="ficha"><h3>Que la nafta no alcanzaba</h3><p>Sin el Hércules cisterna que te carga en pleno vuelo, no hay ida ni vuelta.</p></div>
+      <div class="ficha"><h3>Que las bombas no siempre explotaban</h3><p>Soltadas demasiado bajo no llegaban a armarse, un problema real de 1982.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="envoltura">
+    <p class="rotulo">Capturas</p>
+    <h2>Desde la cabina</h2>
+    <div class="galeria">
+      <img src="img/01_suelta.webp" alt="Bomba sobre un buque" loading="lazy">
+      <img src="img/01_gancho.webp" alt="Vuelo rasante al atardecer" loading="lazy">
+      <img src="img/02_tut_despegue.webp" alt="Despegue desde la pista" loading="lazy">
+      <img src="img/08_piruetas.webp" alt="Escuadrilla sobre el mar" loading="lazy">
+      <img src="img/07_selector.webp" alt="Selector de aviones" loading="lazy">
+      <img src="img/01_estampitas.webp" alt="Estampitas de Malvinas" loading="lazy">
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="envoltura historia">
+    <div>
+      <p class="rotulo">Por qué existe</p>
+      <h2>No lo hice por dinero</h2>
+      <p>Para muchos, Malvinas es una bandera en la cancha, una frase de un cantito o un sticker de las islas en el auto. Detrás de eso hubo pilotos que aprendieron en un mes a atacar buques al ras del agua, tirando bombas de caída libre pensadas para blancos en tierra.</p>
+      <p>Rasante intenta ser divertido. Pero si después de una misión te quedás con ganas de googlear un poco sobre el tema, entonces cumplió su objetivo. Es un homenaje a los que pusieron el cuerpo, y a los que no volvieron.</p>
+      <p class="firma">— Mati</p>
+    </div>
+    <img src="img/cierre.webp" alt="En homenaje a los veteranos y caídos de Malvinas" loading="lazy">
+  </div>
+</section>
+
+<footer class="cierre">
+  <h2>Seguí el desarrollo</h2>
+  <p>Novedades, clips y detrás de escena en @malvinas.rasante.</p>
+  <div class="redes">
+    <a class="boton steam" href="https://store.steampowered.com/app/5176190/" target="_blank" rel="noopener">Steam</a>
+    <a class="boton otro" href="https://www.instagram.com/malvinas.rasante/" target="_blank" rel="noopener">Instagram</a>
+    <a class="boton otro" href="https://www.tiktok.com/@malvinas.rasante" target="_blank" rel="noopener">TikTok</a>
+  </div>
+  <p class="pie">RASANTE · En homenaje a los veteranos y caídos de Malvinas · 2026</p>
+</footer>
+
+<div class="visor" id="visor"><img alt=""></div>
+<script>
+const visor=document.getElementById('visor'),vi=visor.querySelector('img');
+document.querySelectorAll('.galeria img').forEach(i=>i.onclick=()=>{vi.src=i.src;vi.alt=i.alt;visor.classList.add('abierto')});
+visor.onclick=()=>visor.classList.remove('abierto');
+addEventListener('keydown',e=>{if(e.key==='Escape')visor.classList.remove('abierto')});
+</script>
+</body>
+</html>

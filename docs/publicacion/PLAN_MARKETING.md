@@ -36,6 +36,8 @@ descripción corta de la tienda ([Unity](https://unity.com/blog/tips-strategies-
 
 Ejemplo de tono: *"Volá a ras del mar en las salidas reales de Malvinas, 1982."* — a pulir con vos.
 
+**Qué es Rasante, en palabras de Matías (13/12):** "no es un juego de aviones estilo Ace Combat. Es un arcade que intenta transmitir las complejidades que tenían nuestros pilotos durante la guerra, sin dejar de lado la adrenalina y la diversión." Todas las piezas parten de esto: arcade y divertido, pero con lo difícil de verdad (relojes, nafta, navegar sin equipos, bombas que no se arman).
+
 **La cápsula** (la imagen chica de Steam) es la primera impresión: tiene que leerse en miniatura. Un caso citado:
 una cápsula oscura centrada en el combate rindió peor
 ([Unity](https://unity.com/blog/tips-strategies-for-marketing-indie-games)). Para Rasante, el atardecer naranja con

@@ -162,3 +162,61 @@ PDF: https://www.asociacionatta.com.ar/Libros/La-Fuerza-Aerea-en-Malvinas-Tomo-I
 - **Carta del taller** (dato "UNO DE CADA TRES SE VOLVÍA"): repite la afirmación de la sección 7.
 - **Eyección** (dato "EN EL AGUA HELADA, MINUTOS"): el único caso documentado que se encontró es de más de seis horas, con traje.
 - **Más chafitas** (dato "EN EL FRENO, CON PAPEL HIGIÉNICO"): FAA-II habla de "cintas de papel de aluminio". Falta ver si la revisión anterior de la carta tenía una fuente.
+
+---
+
+## 9. Video aparte: Escuadrón Fénix (pedido de Matías, 13/12)
+
+Es más largo que los de la serie: cuenta una historia y cierra con una pregunta. Es la única excepción a la regla de "nada de preguntas para enganchar", porque la pidió el autor.
+
+| Parte | Duración | Texto en pantalla | Imagen |
+|---|---|---|---|
+| Gancho | 0–3 s | Chico arriba: "¿Sabías del Escuadrón Fénix?". Grande abajo: "Aviones civiles que hacían vuelos de diversión para distraer a los ingleses" | Learjet del juego en vuelo |
+| 1 | 3–9 s | "Learjet, MU-2, Citation, Commander… Se juntaron en el Escuadrón Fénix" | Selector: los aviones del Fénix con su franja ESCUADRÓN FÉNIX |
+| 2 | 9–16 s | "Día y noche volaban hacia las islas para que salieran los Harrier a buscarlos" | Juego: se llena la barra de alarma y la oleada se va detrás del Learjet |
+| 3 | 16–22 s | "Así gastaban aviones, combustible y pilotos ingleses" | El avión propio pasa rasante mientras la oleada se aleja |
+| Homenaje | 22–27 s | "El 7 de junio, un Sea Dart derribó al Learjet T-24. Murieron sus cinco tripulantes." | Placa negra, sin juego detrás |
+| Pregunta | 27–30 s | "¿Cuál es tu avión preferido?" | Selector de aviones, pasando por los siete del Fénix |
+| Cierre | 2,5 s | Placa RASANTE | — |
+
+- **Pie:** "El Escuadrón Fénix. Volá bajo. Rasante, en Steam (link en el perfil)", con #malvinas #escuadronfenix #juegosindie #pixelart.
+- **Fuente (FAA-II, comprobada contra el libro):**
+  - Las misiones de diversión: "Día y noche partían hacia las islas, hasta lograr la reacción de las PAC que salían a interceptarlos".
+  - El desgaste que causaban: "contribuyendo así a agotar sus recursos aéreos mediante la persistencia".
+  - El derribo: "fue la única aeronave perdida del Escuadrón Fénix durante el conflicto".
+  - La pérdida: "Learjet 35 A (T-24) del Grupo 1 Aerofotográfico (Escuadrón Fénix)… derribado por misil Sea Dart… fallecidos".
+  - Los tipos de avión del Escuadrón Fénix salen de las órdenes de vuelo del libro: Learjet 35 A, 25 y 36; MU-2; HS-125; C-500 (Citation); AC-690 (Commander).
+- **En el juego:** el selector tiene siete aviones del Fénix (`data/planes.js`): Learjet 35A, Cessna Citation, Swearingen Merlin, Mitsubishi MU-2, Aerostar 601, Rockwell Turbo Commander e IA-50 Guaraní II. En el texto de pantalla solo se nombran los que aparecen también en las órdenes de vuelo del libro; Merlin, Aerostar y Guaraní no los busqué en el libro. La carta Fénix manda la oleada detrás de un Learjet. Hay que confirmar con la sesión del trailer si ese Learjet se ve en pantalla.
+- **Gancho:** es la frase de Matías con dos cambios. "Aviones de línea" pasó a "aviones civiles", porque el libro no menciona aviones de aerolínea en el Fénix: menciona Learjet, MU-2, HS-125, Citation y Commander. "Radares" pasó a "los ingleses", porque el libro dice que buscaban que despegaran las patrullas aéreas.
+- **Decidido (13/12):** "tu preferido" se refiere al avión, y la toma es el selector de aviones del juego (Matías). El homenaje al T-24 va.
+- **Antes de grabar:** confirmar con la sesión del trailer que el Learjet se ve en pantalla cuando se activa la carta.
+
+---
+
+## 10. Video aparte: "¿Por qué Rasante tiene tantos relojes?" (idea de Matías, 13/12)
+
+La idea es mostrar que el HUD cargado de agujas es a propósito: los pilotos argentinos volaban y combatían mirando relojes y perillas, sin equipos que les hicieran el trabajo.
+
+| Parte | Duración | Texto en pantalla | Imagen |
+|---|---|---|---|
+| Gancho | 0–3 s | "¿Por qué Rasante tiene tantos relojes?" | Plano cerrado del tablero en pleno vuelo, con todas las agujas moviéndose |
+| 1 | 3–9 s | "Porque así volaban ellos" | Se abre el plano: avión rasante sobre el mar y el tablero abajo |
+| 2 | 9–16 s | "Sin navegador: con brújula y velocímetro cruzaban el mar hasta las islas" | Vuelo rasante. La brújula y el velocímetro del tablero, marcados |
+| 3 | 16–23 s | "Y además: combustible, altura, armas, alarma… todo a la vez, combatiendo" | Combate o ataque a un buque, con el tablero a pleno |
+| Remate | 23–27 s | "Y llegaban a la hora: una escuadrilla llegó solo 20 segundos tarde" | Pasada sobre el blanco |
+| Tesis | 27–31 s | "Rasante es un arcade. Pero lo difícil, lo dejamos." | Vuelo rasante a toda velocidad |
+| Cierre | 2,5 s | Placa RASANTE | — |
+
+- **Pie:** "Cada aguja está ahí por algo. Volá bajo. Rasante, en Steam (link en el perfil)".
+- **Idea de fondo (Matías, 13/12):** Rasante no es un juego de aviones tipo Ace Combat. Es un arcade que transmite lo complejo que era para los pilotos, sin perder adrenalina ni diversión. La línea "Tesis" es una propuesta y está para corregir. En el video no se nombra a otro juego.
+- **Fuente (FAA-II, comprobada contra el libro):**
+  - Una escuadrilla de Dagger: "carecían de equipos automáticos para navegar, basados en la brújula y el velocímetro, llegaron a las islas Salvajes solo veinte segundos después de lo previsto".
+  - Otra salida: "La navegación fue a la estima, ya que no contaban con sistema de navegación autónomo, ni tampoco con guiado de aviones Learjet".
+  - Una salida de M-5: "al no poseer ninguna clase de navegador autónomo, el punto de entrada se lo brindó el radar TPS-43".
+- **La comparación con los Sea Harrier (fuente encontrada, 13/12):**
+  - Wikipedia en inglés, "British Aerospace Sea Harrier": "the Harrier employed the latest AIM-9L Sidewinder missiles and the Blue Fox radar". https://en.wikipedia.org/wiki/British_Aerospace_Sea_Harrier
+  - FAA-II también nombra los AIM-9L.
+  - Línea propuesta, entre los segundos 3 y 9: "Los Sea Harrier tenían radar y los misiles más nuevos. Los nuestros, brújula, reloj y velocímetro."
+  - "Indicadores digitales" no va: no hay fuente de que la cabina del Sea Harrier fuera digital.
+  - No hay una fuente directa sobre el reloj, así que "reloj" queda en duda; la versión segura dice solo "brújula y velocímetro".
+- **En el juego:** el tablero de relojes analógicos ya existe; es el HUD de siempre. Conviene grabarlo en modo supervivencia, porque las lecciones del tutorial ponen un velo oscuro encima.

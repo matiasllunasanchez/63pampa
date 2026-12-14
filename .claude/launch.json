@@ -4,9 +4,25 @@
     {
       "name": "game",
       "runtimeExecutable": "python3",
-      "runtimeArgs": ["-m", "http.server", "8475"],
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8475"
+      ],
       "port": 8475,
       "url": "http://localhost:8475"
+    },
+    {
+      "name": "web",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8490",
+        "-d",
+        "web"
+      ],
+      "port": 8490
     }
   ]
 }
