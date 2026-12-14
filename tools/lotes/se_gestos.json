@@ -1,0 +1,72 @@
+[
+ {
+  "in": "assets/source/retratos/pixel/cab_se/francisco_casco_base.png",
+  "out": "assets/source/retratos/pixel/cab_se/francisco_casco_sonrisa.png",
+  "prompt": "keep everything identical: same pilot, same face and features, clean shaven, same helmet with raised visor, same flight suit and flag patch, same cockpit, sea and sky, same art style, colors and skin tone. Change ONLY the facial expression to a clear readable comic expression: big happy grin, eyes crinkled with joy"
+ },
+ {
+  "in": "assets/source/retratos/pixel/cab_se/francisco_casco_base.png",
+  "out": "assets/source/retratos/pixel/cab_se/francisco_casco_preocupado.png",
+  "prompt": "keep everything identical: same pilot, same face and features, clean shaven, same helmet with raised visor, same flight suit and flag patch, same cockpit, sea and sky, same art style, colors and skin tone. Change ONLY the facial expression to a clear readable comic expression: worried, eyebrows tilted up, tense mouth, a sweat drop"
+ },
+ {
+  "in": "assets/source/retratos/pixel/cab_se/francisco_casco_base.png",
+  "out": "assets/source/retratos/pixel/cab_se/francisco_casco_ceno.png",
+  "prompt": "keep everything identical: same pilot, same face and features, clean shaven, same helmet with raised visor, same flight suit and flag patch, same cockpit, sea and sky, same art style, colors and skin tone. Change ONLY the facial expression to a clear readable comic expression: focused determined squint, jaw set, slight frown of concentration, not angry"
+ },
+ {
+  "in": "assets/source/retratos/pixel/cab_se/francisco_casco_base.png",
+  "out": "assets/source/retratos/pixel/cab_se/francisco_casco_roto.png",
+  "prompt": "keep everything identical: same pilot, same face and features, clean shaven, same helmet with raised visor, same flight suit and flag patch, same cockpit, sea and sky, same art style, colors and skin tone. Change ONLY the facial expression to a clear readable comic expression: panic, eyes wide in shock, mouth open screaming"
+ },
+ {
+  "in": "assets/source/retratos/pixel/cab_se/francisco_casco_base.png",
+  "out": "assets/source/retratos/pixel/cab_se/francisco_casco_pirueta.png",
+  "prompt": "keep everything identical: same pilot, same face and features, clean shaven, same helmet with raised visor, same flight suit and flag patch, same cockpit, sea and sky, same art style, colors and skin tone. Change ONLY the facial expression to a clear readable comic expression: straining hard against strong g-force during an aerobatic maneuver, teeth clenched in a grimace-grin, eyes squinted with determination, a drop of sweat"
+ },
+ {
+  "in": "assets/source/retratos/pixel/cab_se/francisco_casco_base.png",
+  "out": "assets/source/retratos/pixel/cab_se/francisco_casco_euforia.png",
+  "prompt": "keep everything identical: same pilot, same face and features, clean shaven, same helmet with raised visor, same flight suit and flag patch, same cockpit, sea and sky, same art style, colors and skin tone. Change ONLY the facial expression to a clear readable comic expression: euphoric whoop of joy, mouth wide open shouting, eyes squeezed in delight, big happy grin"
+ },
+ {
+  "in": "assets/source/retratos/pixel/cab_se/francisco_casco_base.png",
+  "out": "assets/source/retratos/pixel/cab_se/francisco_casco_mareado.png",
+  "prompt": "keep everything identical: same pilot, same face and features, clean shaven, same helmet with raised visor, same flight suit and flag patch, same cockpit, sea and sky, same art style, colors and skin tone. Change ONLY the facial expression to a clear readable comic expression: comically dizzy, eyes as cartoon spirals, wobbly goofy smile, head slightly tilted"
+ },
+ {
+  "in": "assets/source/retratos/pixel/cab_se/collavino_casco_base.png",
+  "out": "assets/source/retratos/pixel/cab_se/collavino_casco_sonrisa.png",
+  "prompt": "keep everything identical: same pilot, same face and features, clean shaven, same helmet with raised visor, same flight suit and flag patch, same cockpit, sea and sky, same art style, colors and skin tone. Change ONLY the facial expression to a clear readable comic expression: big happy grin, eyes crinkled with joy"
+ },
+ {
+  "in": "assets/source/retratos/pixel/cab_se/collavino_casco_base.png",
+  "out": "assets/source/retratos/pixel/cab_se/collavino_casco_preocupado.png",
+  "prompt": "keep everything identical: same pilot, same face and features, clean shaven, same helmet with raised visor, same flight suit and flag patch, same cockpit, sea and sky, same art style, colors and skin tone. Change ONLY the facial expression to a clear readable comic expression: worried, eyebrows tilted up, tense mouth, a sweat drop"
+ },
+ {
+  "in": "assets/source/retratos/pixel/cab_se/collavino_casco_base.png",
+  "out": "assets/source/retratos/pixel/cab_se/collavino_casco_ceno.png",
+  "prompt": "keep everything identical: same pilot, same face and features, clean shaven, same helmet with raised visor, same flight suit and flag patch, same cockpit, sea and sky, same art style, colors and skin tone. Change ONLY the facial expression to a clear readable comic expression: focused determined squint, jaw set, slight frown of concentration, not angry"
+ },
+ {
+  "in": "assets/source/retratos/pixel/cab_se/collavino_casco_base.png",
+  "out": "assets/source/retratos/pixel/cab_se/collavino_casco_roto.png",
+  "prompt": "keep everything identical: same pilot, same face and features, clean shaven, same helmet with raised visor, same flight suit and flag patch, same cockpit, sea and sky, same art style, colors and skin tone. Change ONLY the facial expression to a clear readable comic expression: panic, eyes wide in shock, mouth open screaming"
+ },
+ {
+  "in": "assets/source/retratos/pixel/cab_se/collavino_casco_base.png",
+  "out": "assets/source/retratos/pixel/cab_se/collavino_casco_pirueta.png",
+  "prompt": "keep everything identical: same pilot, same face and features, clean shaven, same helmet with raised visor, same flight suit and flag patch, same cockpit, sea and sky, same art style, colors and skin tone. Change ONLY the facial expression to a clear readable comic expression: straining hard against strong g-force during an aerobatic maneuver, teeth clenched in a grimace-grin, eyes squinted with determination, a drop of sweat"
+ },
+ {
+  "in": "assets/source/retratos/pixel/cab_se/collavino_casco_base.png",
+  "out": "assets/source/retratos/pixel/cab_se/collavino_casco_euforia.png",
+  "prompt": "keep everything identical: same pilot, same face and features, clean shaven, same helmet with raised visor, same flight suit and flag patch, same cockpit, sea and sky, same art style, colors and skin tone. Change ONLY the facial expression to a clear readable comic expression: euphoric whoop of joy, mouth wide open shouting, eyes squeezed in delight, big happy grin"
+ },
+ {
+  "in": "assets/source/retratos/pixel/cab_se/collavino_casco_base.png",
+  "out": "assets/source/retratos/pixel/cab_se/collavino_casco_mareado.png",
+  "prompt": "keep everything identical: same pilot, same face and features, clean shaven, same helmet with raised visor, same flight suit and flag patch, same cockpit, sea and sky, same art style, colors and skin tone. Change ONLY the facial expression to a clear readable comic expression: comically dizzy, eyes as cartoon spirals, wobbly goofy smile, head slightly tilted"
+ }
+]

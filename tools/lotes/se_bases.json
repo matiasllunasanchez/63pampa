@@ -1,0 +1,22 @@
+[
+ {
+  "in": "assets/source/retratos/pixel/cab_se/ref/francisco_cuadro.png",
+  "out": "assets/source/retratos/pixel/cab_se/francisco_casco_base_a.png",
+  "prompt": "keep the same man, same face, same eyes, same nose, same dark brown hair at the temples, clean shaven, same light warm tanned skin, same calm serious look and same art style. Change ONLY the outfit and setting: he now sits inside a 1982 naval attack jet cockpit, wearing a white jet flight helmet with dark visor pushed up on top, olive green flight suit with a light blue and white Argentine flag patch on the shoulder, canopy frame behind him and bright blue sky over the sea, head and shoulders, slightly turned."
+ },
+ {
+  "in": "assets/source/retratos/pixel/cab_se/ref/francisco_cuadro.png",
+  "out": "assets/source/retratos/pixel/cab_se/francisco_casco_base_b.png",
+  "prompt": "keep the same man, same face, same eyes, same nose, same dark brown hair at the temples, clean shaven, same light warm tanned skin, same calm serious look and same art style. Change ONLY the outfit and setting: he now sits inside a 1982 naval attack jet cockpit, wearing a white jet flight helmet with dark visor pushed up on top, olive green flight suit with a light blue and white Argentine flag patch on the shoulder, canopy frame behind him and bright blue sky over the sea, head and shoulders, slightly turned."
+ },
+ {
+  "in": "assets/source/retratos/pixel/cab_se/ref/collavino_cuadro.png",
+  "out": "assets/source/retratos/pixel/cab_se/collavino_casco_base_a.png",
+  "prompt": "keep the same man, same face, same eyes, same nose, same dark brown hair at the temples, clean shaven, same light warm tanned skin, same friendly look with a slight smile and same art style. Change ONLY the outfit and setting: he now sits inside a 1982 naval attack jet cockpit, wearing a white jet flight helmet with dark visor pushed up on top, olive green flight suit with a light blue and white Argentine flag patch on the shoulder, canopy frame behind him and bright blue sky over the sea, head and shoulders, slightly turned."
+ },
+ {
+  "in": "assets/source/retratos/pixel/cab_se/ref/collavino_cuadro.png",
+  "out": "assets/source/retratos/pixel/cab_se/collavino_casco_base_b.png",
+  "prompt": "keep the same man, same face, same eyes, same nose, same dark brown hair at the temples, clean shaven, same light warm tanned skin, same friendly look with a slight smile and same art style. Change ONLY the outfit and setting: he now sits inside a 1982 naval attack jet cockpit, wearing a white jet flight helmet with dark visor pushed up on top, olive green flight suit with a light blue and white Argentine flag patch on the shoulder, canopy frame behind him and bright blue sky over the sea, head and shoulders, slightly turned."
+ }
+]

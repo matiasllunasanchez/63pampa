@@ -496,6 +496,10 @@ const r5 = {
       mision: { es: 'Encontrar el objetivo, configurar sus coordenadas y lanzar el Exocet', en: 'Find the target, set its coordinates and launch the Exocet' },
       // (23/11: los que despegan con el, en las filas de atras — render/squad.js `extras`)
       despeganCon: [{ plane: 'supere', n: 1 }, { plane: 'a4c', n: 4 }],
+      // EL PILOTO Y EL QUE AVISA (14/12, el autor: "al superetendard siempre tiene qe tocarte Francisco… el otro nomas te
+      // avisa de cosas qe van sucediendo"): vuela FRANCISCO, sin sorteo, y COLLAVINO —el otro Super Etendard— dice las
+      // lineas del compañero (HALCÓN 2: la zona de radar, el Exocet en rango…) aunque haya una sola vida (game.js avisaLibro)
+      jugables: ['FRANCISCO'], avisa: 'COLLAVINO',
       contexto: 'R5_SE' },   // (13/12: sus hojas, despues de elegirlo)
     // (6/12: el A-4C con su propia hoja — data/planes.js)
     { chapa: 'ZONDA 1', plane: 'a4c', carga: 'a4c_invincible', cargaTxt: '3 BOMBAS + 2 TANQUES',

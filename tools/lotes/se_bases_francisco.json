@@ -1,0 +1,12 @@
+[
+ {
+  "in": "assets/source/retratos/pixel/cab_se/ref/francisco_cuadro.png",
+  "out": "assets/source/retratos/pixel/cab_se/francisco_casco_base_va.png",
+  "prompt": "keep the same man, same face, same eyes, same nose, same dark brown hair at the temples, clean shaven, same light warm tanned skin, same calm serious look and same art style. Change ONLY the outfit and setting: he now sits inside a 1982 naval attack jet cockpit, wearing a white jet flight helmet with the dark visor fully raised and pushed up on top of the helmet, his whole face and both eyes clearly visible, no sunglasses, no goggles over the eyes, olive green flight suit with a light blue and white Argentine flag patch on the shoulder, canopy frame behind him and bright blue sky over the sea, head and shoulders, slightly turned."
+ },
+ {
+  "in": "assets/source/retratos/pixel/cab_se/ref/francisco_cuadro.png",
+  "out": "assets/source/retratos/pixel/cab_se/francisco_casco_base_vb.png",
+  "prompt": "keep the same man, same face, same eyes, same nose, same dark brown hair at the temples, clean shaven, same light warm tanned skin, same calm serious look and same art style. Change ONLY the outfit and setting: he now sits inside a 1982 naval attack jet cockpit, wearing a white jet flight helmet with the dark visor fully raised and pushed up on top of the helmet, his whole face and both eyes clearly visible, no sunglasses, no goggles over the eyes, olive green flight suit with a light blue and white Argentine flag patch on the shoulder, canopy frame behind him and bright blue sky over the sea, head and shoulders, slightly turned."
+ }
+]

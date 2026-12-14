@@ -106,6 +106,10 @@ nuevos += [('tero_casco_' + g, os.path.join(SRC, 'casco', 'tero_casco_%s.png' % 
 # (13/12) ISAAC y URETA, los dos jugables del A-4C en EL INVINCIBLE: casco y cabina, con todos los gestos (cab_r5/)
 nuevos += [('%s_casco_%s' % (n, g), os.path.join(SRC, 'cab_r5', '%s_casco_%s.png' % (n, 'base' if g == 'neutro' else g)))
            for n in ('isaac', 'ureta') for g in 'neutro sonrisa preocupado ceno roto pirueta euforia mareado'.split()]
+# (14/12) FRANCISCO y COLLAVINO, los dos del Super Etendard en EL INVINCIBLE: igual que ISAAC y URETA (cab_se/). Salen
+# de 256: se bajan a 108 mas abajo
+nuevos += [('%s_casco_%s' % (n, g), os.path.join(SRC, 'cab_se', '%s_casco_%s.png' % (n, 'base' if g == 'neutro' else g)))
+           for n in ('francisco', 'collavino') for g in 'neutro sonrisa preocupado ceno roto pirueta euforia mareado'.split()]
 for n, src in plan + nuevos: print('%-26s <- %s' % (n, os.path.relpath(src, SRC)))
 print(len(plan), 'retratos')
 if '--seco' in sys.argv: sys.exit()
@@ -122,4 +126,6 @@ for n, src in nuevos:
     # (y el mismo dia, a los tres de los Skyhawk, que salen de la misma base: "si, recortalos")
     if n.startswith(('isaac_casco_', 'ureta_casco_', 'piloto_cordobes_cab_', 'piloto_chaqueno_cab_', 'piloto_gallego_cab_')):
         Image.open(src).crop((6, 0, 102, 96)).resize((108, 108), Image.NEAREST).save(os.path.join(DST, n + '.png'))
+    elif n.startswith(('francisco_casco_', 'collavino_casco_')):
+        Image.open(src).convert('RGB').resize((108, 108), Image.NEAREST).save(os.path.join(DST, n + '.png'))
 print('respaldo en', os.path.relpath(VIEJ, R))

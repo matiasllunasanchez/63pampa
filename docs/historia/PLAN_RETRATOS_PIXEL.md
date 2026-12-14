@@ -306,3 +306,15 @@ con casco; "son los unicos dos jugables y se eligen de forma aleatoria al inicia
 - Gestos (`r5_gestos`, `r5_isaac_preocupado`): neutro (=base), sonrisa, preocupado, ceno, roto, pirueta, euforia, mareado.
 - En el juego: `isaac_casco_<gesto>` / `ureta_casco_<gesto>`; `CARA_PILOTO` y `GESTOS_EXTRA` (data/gestos.js), `jugables`
   en el A-4C de r5 (data/libro_vuelo.js) y el sorteo en `libroRoster` (game.js).
+
+## FRANCISCO y COLLAVINO: los jugables del Super Étendard en EL INVINCIBLE (14/12)
+
+Mismo camino que ISAAC y URETA, desde una foto en blanco y negro del autor:
+- **Cuadros:** primero la versión en pista y el cuadro de escuadrilla, después pasados a color (`cab_se/ref/`).
+- **Bases y gestos:**
+  - las bases con casco salen del cuadro de escuadrilla (`tools/lotes/se_bases*.json`; a Francisco se le rehízo la base para que el visor quede levantado);
+  - los 7 gestos, con `tools/lotes/se_gestos.json`.
+- **Cielo:** las ediciones salieron con el cielo gris. Cada cara se pegó sobre la base solo en los píxeles que no son cielo; los crudos quedaron en `cab_se/crudos/`.
+- **Tamaño:** salen de 256 y el instalador los baja a 108.
+- **En el juego:** en la fila del Super Étendard (`libro_vuelo.js`) vuela siempre FRANCISCO (`jugables: ['FRANCISCO']`) y COLLAVINO es el que avisa por radio (`avisa`, game.js `avisaLibro`). Las caras, en `CARA_PILOTO` y `GESTOS_EXTRA` (`gestos.js`) y en `CARA_DE_RADIO` (`core/voz.js`).
+- **Collavino rehecho (14/12):** el autor: "esta literalmente sentado sin agarrar nada". Base nueva con guantes y la mano en la palanca (`se_bases_collavino.json`, `se_gestos_collavino.json`); lo anterior, en `cab_se/descartes/`.
