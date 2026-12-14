@@ -1,0 +1,103 @@
+{
+ "titulo": "ATAQUE AL INVENCIBLE · EL ANTES Y EL PLAN",
+ "tam": [
+  1920,
+  1080
+ ],
+ "orden": "izquierda a derecha, arriba hacia abajo",
+ "fuente_texto": "src/data/libro_vuelo.js R5_CONTEXTO y ficha r5",
+ "nota": "Las imagenes van SIN texto: los recuadros se insertan en codigo. Cada NN.png ya tiene el tamaño de su rect (1920x1080).",
+ "cuadros": [
+  {
+   "n": 1,
+   "archivo": "01.png",
+   "rect": {
+    "x": 24,
+    "y": 24,
+    "w": 1120,
+    "h": 600
+   },
+   "descripcion": "El portaaviones británico con rampa de proa navegando con dos fragatas de escolta; un Harrier despega y otro está en vuelo. Mar gris verdoso, cielo cubierto.",
+   "texto": "30 DE MAYO DE 1982 · El portaaviones Invincible navega con su grupo al este de las islas. Desde ahí despegan los Harrier.",
+   "fuente_img": "h1_c1_invincible.png"
+  },
+  {
+   "n": 2,
+   "archivo": "02.png",
+   "rect": {
+    "x": 1160,
+    "y": 24,
+    "w": 360,
+    "h": 292
+   },
+   "descripcion": "Un destructor británico gris ardiendo en el mar, con humo negro en el centro del barco.",
+   "texto": "4 DE MAYO · SHEFFIELD",
+   "fuente_img": "h1_c2_sheffield.png"
+  },
+  {
+   "n": 3,
+   "archivo": "03.png",
+   "rect": {
+    "x": 1536,
+    "y": 24,
+    "w": 360,
+    "h": 292
+   },
+   "descripcion": "Un buque mercante portacontenedores ardiendo, con humo negro.",
+   "texto": "25 DE MAYO · ATLANTIC CONVEYOR",
+   "fuente_img": "h1_c3_conveyor.png"
+  },
+  {
+   "n": 4,
+   "archivo": "04.png",
+   "rect": {
+    "x": 1160,
+    "y": 332,
+    "w": 736,
+    "h": 292
+   },
+   "descripcion": "Bajo el ala gris de un Super Étendard en tierra: el único Exocet colgado y la mano de un mecánico apoyada en el misil.",
+   "texto": "De los cinco Exocet se usaron cuatro. Queda uno.",
+   "fuente_img": "h1_c4_exocet.png"
+  },
+  {
+   "n": 5,
+   "archivo": "05.png",
+   "rect": {
+    "x": 24,
+    "y": 640,
+    "w": 600,
+    "h": 416
+   },
+   "descripcion": "Pista de Río Grande, estepa y cielo cubierto: despegan juntos dos Super Étendard grises (el primero con el único Exocet bajo el ala, el segundo con un tanque) y cuatro A-4C con camuflaje arena y verde.",
+   "texto": "BASE AERONAVAL RÍO GRANDE · 12:30 · Despegan juntos dos Super Étendard y cuatro A-4C.",
+   "fuente_img": "h1_c5_despegue.png"
+  },
+  {
+   "n": 6,
+   "archivo": "06.png",
+   "rect": {
+    "x": 640,
+    "y": 640,
+    "w": 600,
+    "h": 416
+   },
+   "descripcion": "El KC-130 con camuflaje verde y arena sobre las nubes; una sola manguera sale de la cápsula del ala derecha y un Super Étendard detrás tiene la sonda enchufada a la canasta.",
+   "texto": "Un Hércules los cargará en la ida.",
+   "fuente_img": "h1_c6_carga.png"
+  },
+  {
+   "n": 7,
+   "archivo": "07.png",
+   "rect": {
+    "x": 1256,
+    "y": 640,
+    "w": 640,
+    "h": 416
+   },
+   "descripcion": "El Super Étendard al ras de las olas lanza el Exocet desde abajo del ala; el misil sale con llama y estela.",
+   "texto": null,
+   "fuente_img": "h1_c7_lanzamiento.png"
+  }
+ ]
+}

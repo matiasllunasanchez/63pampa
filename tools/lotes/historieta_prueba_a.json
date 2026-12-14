@@ -1,0 +1,12 @@
+[
+ {
+  "out": "assets/source/historieta/prueba1/c2_pichon.png",
+  "w": 256,
+  "h": 256,
+  "refs": [
+   "assets/source/retratos/pixel/bases/pichon_base.png",
+   "assets/source/retratos/pixel/radio/pichon_radio_base.png"
+  ],
+  "prompt": "medium shot of the same young man from the reference images, short black messy hair, freckles, olive flight suit, no headset, holding up an open notebook full of pencil sketches of a cannon, excited eager face with big smile. Inside a cozy argentine air force hangar in 1982 at dusk, warm lamp light, tools on the wall, olive green tones."
+ }
+]

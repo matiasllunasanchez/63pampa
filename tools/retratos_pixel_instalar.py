@@ -115,4 +115,11 @@ for n, src in plan:
     if not os.path.exists(v): shutil.copy2(os.path.join(DST, n + '.png'), v)  # nunca pisar el respaldo
     shutil.copy2(src, os.path.join(DST, n + '.png'))
 for n, src in nuevos: shutil.copy2(src, os.path.join(DST, n + '.png'))
+# (13/12, el autor: "los indicadores estan dados vuelta… recortemoslas y listo"): a ISAAC y URETA se les saca la franja
+# de los relojes de abajo y se agrandan de nuevo a 108 (el centro de 96x96, al vecino mas cercano)
+from PIL import Image
+for n, src in nuevos:
+    # (y el mismo dia, a los tres de los Skyhawk, que salen de la misma base: "si, recortalos")
+    if n.startswith(('isaac_casco_', 'ureta_casco_', 'piloto_cordobes_cab_', 'piloto_chaqueno_cab_', 'piloto_gallego_cab_')):
+        Image.open(src).crop((6, 0, 102, 96)).resize((108, 108), Image.NEAREST).save(os.path.join(DST, n + '.png'))
 print('respaldo en', os.path.relpath(VIEJ, R))

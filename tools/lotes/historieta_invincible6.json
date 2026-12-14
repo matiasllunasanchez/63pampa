@@ -1,0 +1,25 @@
+[
+ {
+  "out": "assets/source/historieta/invincible/h1_c6_carga.png",
+  "w": 384,
+  "h": 266,
+  "refs": [
+   "assets/source/historieta/invincible/refs/m_herc.png",
+   "assets/source/historieta/invincible/refs/m_se.png"
+  ],
+  "input": "assets/source/historieta/invincible/maquetas/h1_c6_carga.png",
+  "strength": 0.42,
+  "prompt": "A KC-130 Hercules four-engine propeller tanker with green and tan camouflage seen from behind, flying away to the right above white clouds, daylight. A single refuelling hose trails back and down from the pod under its wing to a basket, and a dark grey Super Etendard navy jet flies behind and below with its nose probe plugged into the basket. Keep exactly the same composition, the same aircraft shapes, positions and camouflage as the input image."
+ },
+ {
+  "out": "assets/source/historieta/invincible/h2_c4_version_uk.png",
+  "w": 300,
+  "h": 272,
+  "refs": [
+   "assets/source/historieta/invincible/refs/m_a4c.png"
+  ],
+  "input": "assets/source/historieta/invincible/maquetas/h2_c4_version_uk.png",
+  "strength": 0.42,
+  "prompt": "In the foreground a white Exocet missile diving nose first into the sea at an angle with a white splash where its nose enters the water and a thin smoke trail behind it. In the background a grey british frigate sailing undamaged, tall white water columns from bombs falling beside its hull without hitting it, and an A-4C Skyhawk attack jet with sand and green camouflage flying low over it and away. Cold grey-green South Atlantic sea, overcast sky, 1982. Keep exactly the same composition, the same shapes and positions as the input image."
+ }
+]

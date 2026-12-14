@@ -1,0 +1,80 @@
+{
+ "tam": [
+  960,
+  540
+ ],
+ "escala": 2,
+ "fondo": [
+  14,
+  14,
+  18
+ ],
+ "borde": [
+  14,
+  14,
+  18
+ ],
+ "letra": 12,
+ "cuadros": [
+  {
+   "img": "assets/source/historieta/invincible/h2_c1_misil.png",
+   "rect": [
+    12,
+    12,
+    936,
+    170
+   ],
+   "foco": [
+    0.5,
+    0.55
+   ]
+  },
+  {
+   "img": "assets/source/historieta/invincible/h2_c2_ataque.png",
+   "rect": [
+    12,
+    190,
+    460,
+    170
+   ]
+  },
+  {
+   "img": "assets/source/historieta/invincible/h2_c3_version_ar.png",
+   "rect": [
+    480,
+    190,
+    230,
+    170
+   ],
+   "recuadro": "Según la Argentina…",
+   "recuadro_ancho": 0.9
+  },
+  {
+   "img": "assets/source/historieta/invincible/h2_c4_version_uk.png",
+   "rect": [
+    718,
+    190,
+    230,
+    170
+   ],
+   "recuadro": "Según los británicos…",
+   "recuadro_ancho": 0.9
+  },
+  {
+   "img": "assets/source/historieta/invincible/h2_c5_regreso.png",
+   "rect": [
+    12,
+    368,
+    936,
+    160
+   ],
+   "foco": [
+    0.5,
+    0.45
+   ],
+   "recuadro": "Dos de los cuatro A-4C fueron derribados; sus pilotos no volvieron.",
+   "recuadro_pos": "abajo",
+   "recuadro_ancho": 0.5
+  }
+ ]
+}

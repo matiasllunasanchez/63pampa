@@ -1,0 +1,110 @@
+[
+ {
+  "out": "assets/source/historieta/invincible/h1_c1_invincible.png",
+  "w": 512,
+  "h": 272,
+  "refs": [
+   "assets/source/historieta/invincible/refs/invincible.png"
+  ],
+  "prompt": "a british light aircraft carrier with a ski-jump bow sailing with escort frigates, two jump-jet fighters taking off from its deck, seen from a distance. South Atlantic in 1982, cold grey-green sea, overcast daylight."
+ },
+ {
+  "out": "assets/source/historieta/invincible/h1_c2_sheffield.png",
+  "w": 256,
+  "h": 208,
+  "refs": [
+   "assets/source/historieta/invincible/refs/sheffield.png"
+  ],
+  "prompt": "a grey british destroyer burning at sea, thick black smoke rising from its midship. South Atlantic in 1982, cold grey-green sea, overcast daylight."
+ },
+ {
+  "out": "assets/source/historieta/invincible/h1_c3_conveyor.png",
+  "w": 256,
+  "h": 208,
+  "refs": [],
+  "prompt": "a large merchant container ship burning at sea, black smoke, containers stacked on deck. South Atlantic in 1982, cold grey-green sea, overcast daylight."
+ },
+ {
+  "out": "assets/source/historieta/invincible/h1_c4_exocet.png",
+  "w": 512,
+  "h": 204,
+  "refs": [
+   "assets/source/historieta/invincible/refs/exocet.png",
+   "assets/source/historieta/invincible/refs/supere_exocet.png"
+  ],
+  "prompt": "close-up under the wing of a grey navy jet fighter on the ground: a single sleek white anti-ship missile mounted on its pylon, ground crew hand touching it, argentine naval air base, overcast."
+ },
+ {
+  "out": "assets/source/historieta/invincible/h1_c5_despegue.png",
+  "w": 384,
+  "h": 266,
+  "refs": [
+   "assets/source/historieta/invincible/refs/supere_exocet.png",
+   "assets/source/historieta/invincible/refs/a4c.png"
+  ],
+  "prompt": "six jet fighters taking off together from a windswept patagonian air base runway at midday: two grey navy jets with a missile under the wing and four camouflaged single-engine delta-wing attack jets, flat steppe, overcast sky."
+ },
+ {
+  "out": "assets/source/historieta/invincible/h1_c6_carga.png",
+  "w": 384,
+  "h": 266,
+  "refs": [
+   "assets/source/historieta/invincible/refs/kc130.png"
+  ],
+  "prompt": "a four-engine propeller transport plane refuelling small jet fighters in flight through hoses trailing from its wings, high above clouds over the ocean, daylight."
+ },
+ {
+  "out": "assets/source/historieta/invincible/h1_c7_lanzamiento.png",
+  "w": 400,
+  "h": 260,
+  "refs": [
+   "assets/source/historieta/invincible/refs/supere_exocet.png",
+   "assets/source/historieta/invincible/refs/exocet.png"
+  ],
+  "prompt": "a grey navy jet fighter flying very low over the waves launching a white anti-ship missile that streaks forward with a bright flame and smoke trail. South Atlantic in 1982, cold grey-green sea, overcast daylight."
+ },
+ {
+  "out": "assets/source/historieta/invincible/h2_c1_misil.png",
+  "w": 512,
+  "h": 195,
+  "refs": [
+   "assets/source/historieta/invincible/refs/exocet.png",
+   "assets/source/historieta/invincible/refs/a4c.png"
+  ],
+  "prompt": "a white anti-ship missile skimming just above the waves with a smoke trail, and far behind it four camouflaged delta-wing attack jets following low over the sea. South Atlantic in 1982, cold grey-green sea, overcast daylight."
+ },
+ {
+  "out": "assets/source/historieta/invincible/h2_c2_ataque.png",
+  "w": 336,
+  "h": 256,
+  "refs": [
+   "assets/source/historieta/invincible/refs/a4c.png"
+  ],
+  "prompt": "a camouflaged delta-wing attack jet diving very low toward a grey warship through anti-aircraft fire, tracer bullets and flak bursts around it, sea spray. South Atlantic in 1982, cold grey-green sea, overcast daylight."
+ },
+ {
+  "out": "assets/source/historieta/invincible/h2_c3_version_ar.png",
+  "w": 300,
+  "h": 272,
+  "refs": [
+   "assets/source/historieta/invincible/refs/invincible.png"
+  ],
+  "prompt": "a british light aircraft carrier with a ski-jump bow hit by an explosion, fire and thick black smoke rising from its deck, seen from a distance. South Atlantic in 1982, cold grey-green sea, overcast daylight."
+ },
+ {
+  "out": "assets/source/historieta/invincible/h2_c4_version_uk.png",
+  "w": 300,
+  "h": 272,
+  "refs": [],
+  "prompt": "a white anti-ship missile plunging into the sea with a big splash in the foreground, and in the background a grey british frigate sailing undamaged with water plumes from bombs falling around it. South Atlantic in 1982, cold grey-green sea, overcast daylight."
+ },
+ {
+  "out": "assets/source/historieta/invincible/h2_c5_regreso.png",
+  "w": 320,
+  "h": 272,
+  "refs": [
+   "assets/source/historieta/invincible/refs/a4c.png"
+  ],
+  "prompt": "two camouflaged delta-wing attack jets flying home side by side over a calm sea at dusk, with empty sky where two more should be, melancholic orange sunset."
+ }
+]

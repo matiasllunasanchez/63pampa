@@ -1,0 +1,77 @@
+{
+ "titulo": "ATAQUE AL INVENCIBLE · LO QUE PASÓ",
+ "tam": [
+  1920,
+  1080
+ ],
+ "orden": "izquierda a derecha, arriba hacia abajo",
+ "fuente_texto": "src/data/libro_vuelo.js R5_LO_QUE_PASO",
+ "nota": "Las imagenes van SIN texto: los recuadros se insertan en codigo. Cada NN.png ya tiene el tamaño de su rect (1920x1080).",
+ "cuadros": [
+  {
+   "n": 1,
+   "archivo": "01.png",
+   "rect": {
+    "x": 24,
+    "y": 24,
+    "w": 1240,
+    "h": 472
+   },
+   "descripcion": "El Exocet al ras del agua con su estela; detrás y más bajos, los cuatro A-4C en fila. Cielo cubierto.",
+   "texto": null,
+   "fuente_img": "h2_c1_misil.png"
+  },
+  {
+   "n": 2,
+   "archivo": "02.png",
+   "rect": {
+    "x": 1280,
+    "y": 24,
+    "w": 616,
+    "h": 472
+   },
+   "descripcion": "Un A-4C en picada baja hacia un buque gris entre trazadoras y explosiones de antiaérea.",
+   "texto": null,
+   "fuente_img": "h2_c2_ataque.png"
+  },
+  {
+   "n": 3,
+   "archivo": "03.png",
+   "rect": {
+    "x": 24,
+    "y": 512,
+    "w": 600,
+    "h": 544
+   },
+   "descripcion": "El portaaviones alcanzado por una explosión, fuego y humo negro en la cubierta, visto de lejos.",
+   "texto": "Según la Argentina, el Exocet y las bombas alcanzaron al HMS Invincible.",
+   "fuente_img": "h2_c3_version_ar.png"
+  },
+  {
+   "n": 4,
+   "archivo": "04.png",
+   "rect": {
+    "x": 640,
+    "y": 512,
+    "w": 600,
+    "h": 544
+   },
+   "descripcion": "Adelante, el Exocet entra de punta al mar con una salpicadura; al fondo, la fragata intacta con las columnas de agua de las bombas al lado del casco y un A-4C que se aleja.",
+   "texto": "Según los británicos, el misil cayó al mar y los A-4C atacaron a la fragata Avenger sin acertar.",
+   "fuente_img": "h2_c4_version_uk.png"
+  },
+  {
+   "n": 5,
+   "archivo": "05.png",
+   "rect": {
+    "x": 1256,
+    "y": 512,
+    "w": 640,
+    "h": 544
+   },
+   "descripcion": "Dos A-4C con camuflaje arena y verde vuelven nivelados sobre el mar al atardecer, a contraluz del sol que baja; el lugar de los otros dos queda vacío.",
+   "texto": "Dos de los cuatro A-4C fueron derribados; sus pilotos no volvieron.",
+   "fuente_img": "h2_c5_regreso.png"
+  }
+ ]
+}

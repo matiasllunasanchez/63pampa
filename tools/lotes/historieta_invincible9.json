@@ -1,0 +1,24 @@
+[
+ {
+  "out": "assets/source/historieta/invincible/h2_c1_misil.png",
+  "w": 512,
+  "h": 195,
+  "refs": [
+   "assets/source/historieta/invincible/refs/m_a4c.png"
+  ],
+  "input": "assets/source/historieta/invincible/maquetas/h2_c1_misil.png",
+  "strength": 0.56,
+  "prompt": "Painted comic book panel. A white Exocet anti-ship missile, long slim white body with pointed nose and small cross fins, skimming left to right just above choppy grey-green waves, a thin smoke trail and a line of spray behind it. Behind it, four A-4C Skyhawk attack jets with sand and dark green camouflage flying low in echelon in the same direction, the far ones smaller and hazier. Overcast South Atlantic sky with low cloud bands, cold light, 1982. The aircraft are lit by the same grey light as the sea and sky and belong to the scene. Keep the same composition, positions and aircraft shapes as the input image."
+ },
+ {
+  "out": "assets/source/historieta/invincible/h2_c5_regreso.png",
+  "w": 320,
+  "h": 272,
+  "refs": [
+   "assets/source/historieta/invincible/refs/m_a4c.png"
+  ],
+  "input": "assets/source/historieta/invincible/maquetas/h2_c5_regreso.png",
+  "strength": 0.56,
+  "prompt": "Painted comic book panel. Two A-4C Skyhawk attack jets with sand and dark green camouflage flying level side by side, seen from behind and the side, heading away toward a low sun setting over a dark calm sea, orange and violet dusk sky with glowing cloud bands, a golden reflection on the water. The jets are backlit by the sunset, rim light on their edges, part of the scene. Melancholic, empty space in the formation. Keep the same composition, positions and aircraft shapes as the input image."
+ }
+]

@@ -1,0 +1,52 @@
+[
+ {
+  "out": "assets/source/historieta/prueba1/c1_hangar.png",
+  "w": 512,
+  "h": 224,
+  "refs": [],
+  "prompt": "wide establishing view of an argentine air force base on the windy patagonian coast in 1982 at dusk, an open hangar glowing with warm light, a small grey military jet parked in front, orange and purple sky, sea in the distance"
+ },
+ {
+  "out": "assets/source/historieta/prueba1/c3_turco.png",
+  "w": 256,
+  "h": 256,
+  "refs": [
+   "assets/source/retratos/pixel/bases/turco_base.png",
+   "assets/source/retratos/pixel/radio2/turco_radio_base.png"
+  ],
+  "prompt": "medium shot of the same old mechanic from the reference images: white beard, big bushy white mustache, brown leather aviator cap with goggles on top, dark blue-grey work shirt, cream scarf, no headset, wiping his hands with a greasy rag, rolling his eyes up comically, exasperated but funny, not angry. Inside a cozy argentine air force hangar in 1982 at dusk, warm lamp light, tools on the wall, olive green tones."
+ },
+ {
+  "out": "assets/source/historieta/prueba1/c4_dos.png",
+  "w": 512,
+  "h": 256,
+  "refs": [
+   "assets/source/retratos/pixel/bases/turco_base.png",
+   "assets/source/retratos/pixel/radio2/turco_radio_base.png",
+   "assets/source/retratos/pixel/bases/pichon_base.png",
+   "assets/source/retratos/pixel/radio/pichon_radio_base.png"
+  ],
+  "prompt": "two characters side by side: on the left the same young man from the reference images: short black messy hair, freckles, olive flight suit with brown straps, no headset, eagerly showing an open notebook with cannon sketches; on the right the same old mechanic from the reference images: white beard, big bushy white mustache, brown leather aviator cap with goggles on top, dark blue-grey work shirt, cream scarf, no headset, leaning in and peeking at the notebook with one eyebrow raised, curious despite himself. Inside a cozy argentine air force hangar in 1982 at dusk, warm lamp light, tools on the wall, olive green tones."
+ },
+ {
+  "out": "assets/source/historieta/prueba1/c5_turco.png",
+  "w": 256,
+  "h": 256,
+  "refs": [
+   "assets/source/retratos/pixel/bases/turco_base.png",
+   "assets/source/retratos/pixel/radio2/turco_radio_base.png"
+  ],
+  "prompt": "close-up of the same old mechanic from the reference images: white beard, big bushy white mustache, brown leather aviator cap with goggles on top, dark blue-grey work shirt, cream scarf, no headset, trying to look stern but a small smile escapes under his mustache, eyes twinkling, affectionate. Inside a cozy argentine air force hangar in 1982 at dusk, warm lamp light, tools on the wall, olive green tones."
+ },
+ {
+  "out": "assets/source/historieta/prueba1/c6_pichon.png",
+  "w": 256,
+  "h": 256,
+  "refs": [
+   "assets/source/retratos/pixel/bases/pichon_base.png",
+   "assets/source/retratos/pixel/radio/pichon_radio_base.png",
+   "assets/source/historieta/prueba1/c2_pichon.png"
+  ],
+  "prompt": "close-up of the same young man from the reference images: short black messy hair, freckles, olive flight suit with brown straps, no headset, hugging the notebook to his chest, bashful happy smile, pink blush on his cheeks, eyes closed with joy. Inside a cozy argentine air force hangar in 1982 at dusk, warm lamp light, tools on the wall, olive green tones."
+ }
+]

@@ -1,0 +1,59 @@
+[
+ {
+  "out": "assets/source/historieta/invincible/h1_c5_despegue.png",
+  "w": 384,
+  "h": 266,
+  "refs": [
+   "assets/source/historieta/invincible/refs/m_se.png",
+   "assets/source/historieta/invincible/refs/m_a4c.png"
+  ],
+  "input": "assets/source/historieta/invincible/maquetas/h1_c5_despegue.png",
+  "strength": 0.6,
+  "prompt": "Patagonian navy air base runway at midday, flat dry steppe, overcast grey sky. Six jets taking off together toward the right: in front two dark grey Super Etendard navy jets, the first one carrying a single white Exocet missile under its right wing pointing forward, the second one carrying a fuel tank; behind them four A-4C Skyhawk attack jets with sand and dark green camouflage. Keep exactly the same composition, the same aircraft shapes, positions and camouflage as the input image."
+ },
+ {
+  "out": "assets/source/historieta/invincible/h1_c6_carga.png",
+  "w": 384,
+  "h": 266,
+  "refs": [
+   "assets/source/historieta/invincible/refs/m_herc.png",
+   "assets/source/historieta/invincible/refs/m_se.png"
+  ],
+  "input": "assets/source/historieta/invincible/maquetas/h1_c6_carga.png",
+  "strength": 0.6,
+  "prompt": "A KC-130 Hercules four-engine propeller tanker with green and tan camouflage flying above white clouds over the ocean, daylight. A single refuelling hose with a basket trails back from the pod under its near wing, and a dark grey Super Etendard navy jet flies behind with its probe plugged into the basket. Keep exactly the same composition, the same aircraft shapes, positions and camouflage as the input image."
+ },
+ {
+  "out": "assets/source/historieta/invincible/h2_c1_misil.png",
+  "w": 512,
+  "h": 195,
+  "refs": [
+   "assets/source/historieta/invincible/refs/m_a4c.png"
+  ],
+  "input": "assets/source/historieta/invincible/maquetas/h2_c1_misil.png",
+  "strength": 0.6,
+  "prompt": "A white Exocet anti-ship missile flying left to right just above the waves with a thin smoke trail; behind it, lower and far back, four A-4C Skyhawk attack jets with sand and dark green camouflage flying in a line. Cold grey-green South Atlantic sea, overcast sky, 1982. Keep exactly the same composition, the same aircraft shapes, positions and camouflage as the input image."
+ },
+ {
+  "out": "assets/source/historieta/invincible/h2_c4_version_uk.png",
+  "w": 300,
+  "h": 272,
+  "refs": [
+   "assets/source/historieta/invincible/refs/m_a4c.png"
+  ],
+  "input": "assets/source/historieta/invincible/maquetas/h2_c4_version_uk.png",
+  "strength": 0.6,
+  "prompt": "In the foreground a white missile plunging nose first into the sea with a white splash. In the background a grey british frigate sailing undamaged, with tall white water columns from bombs falling beside its hull without hitting it, and an A-4C Skyhawk attack jet with sand and green camouflage flying low over it and away. Cold grey-green South Atlantic sea, overcast sky, 1982. Keep exactly the same composition, the same aircraft shapes, positions and camouflage as the input image."
+ },
+ {
+  "out": "assets/source/historieta/invincible/h2_c5_regreso.png",
+  "w": 320,
+  "h": 272,
+  "refs": [
+   "assets/source/historieta/invincible/refs/m_a4c.png"
+  ],
+  "input": "assets/source/historieta/invincible/maquetas/h2_c5_regreso.png",
+  "strength": 0.6,
+  "prompt": "Two A-4C Skyhawk attack jets with sand and dark green camouflage flying home side by side over a calm dark sea at dusk, orange sunset sky, empty sky beside them, melancholic. Keep exactly the same composition, the same aircraft shapes, positions and camouflage as the input image."
+ }
+]

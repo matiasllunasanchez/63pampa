@@ -1,0 +1,99 @@
+{
+ "tam": [
+  960,
+  540
+ ],
+ "escala": 2,
+ "fondo": [
+  14,
+  14,
+  18
+ ],
+ "borde": [
+  14,
+  14,
+  18
+ ],
+ "letra": 12,
+ "cuadros": [
+  {
+   "img": "assets/source/historieta/invincible/h1_c1_invincible.png",
+   "rect": [
+    12,
+    12,
+    936,
+    200
+   ],
+   "foco": [
+    0.5,
+    0.45
+   ],
+   "recuadro": "30 DE MAYO DE 1982 · HMS INVINCIBLE",
+   "recuadro_ancho": 0.5
+  },
+  {
+   "img": "assets/source/historieta/invincible/h1_c2_sheffield.png",
+   "rect": [
+    12,
+    220,
+    200,
+    150
+   ],
+   "recuadro": "4 DE MAYO · SHEFFIELD",
+   "recuadro_pos": "abajo",
+   "recuadro_ancho": 0.9
+  },
+  {
+   "img": "assets/source/historieta/invincible/h1_c3_conveyor.png",
+   "rect": [
+    220,
+    220,
+    200,
+    150
+   ],
+   "recuadro": "25 DE MAYO · ATLANTIC CONVEYOR",
+   "recuadro_pos": "abajo",
+   "recuadro_ancho": 0.9
+  },
+  {
+   "img": "assets/source/historieta/invincible/h1_c4_exocet.png",
+   "rect": [
+    428,
+    220,
+    520,
+    150
+   ],
+   "recuadro": "Queda uno.",
+   "recuadro_pos": "abajo"
+  },
+  {
+   "img": "assets/source/historieta/invincible/h1_c5_despegue.png",
+   "rect": [
+    12,
+    378,
+    306,
+    150
+   ],
+   "recuadro": "BASE AERONAVAL RÍO GRANDE · 12:30",
+   "recuadro_ancho": 0.9
+  },
+  {
+   "img": "assets/source/historieta/invincible/h1_c6_carga.png",
+   "rect": [
+    326,
+    378,
+    308,
+    150
+   ]
+  },
+  {
+   "img": "assets/source/historieta/invincible/h1_c7_lanzamiento.png",
+   "rect": [
+    642,
+    378,
+    306,
+    150
+   ]
+  }
+ ]
+}

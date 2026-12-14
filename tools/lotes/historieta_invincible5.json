@@ -1,0 +1,6 @@
+[
+ {"in": "assets/source/historieta/invincible/descartes/h1_c6_carga_v4.png", "out": "assets/source/historieta/invincible/edit_h1_c6_carga.png",
+  "prompt": "keep everything identical: same Hercules tanker, same sky and clouds, same jet, same art style and colors. Change ONLY the refuelling: remove the hose that hangs from the middle of the Hercules fuselage and the floating basket; add one single hose trailing back and down from the refuelling pod under the outer part of the Hercules right wing, ending in a basket that is connected to the probe on the nose of the grey jet, with the grey jet flying behind the Hercules in the same direction."},
+ {"in": "assets/source/historieta/invincible/descartes/h2_c4_version_uk_v4.png", "out": "assets/source/historieta/invincible/edit_h2_c4_version_uk.png",
+  "prompt": "keep everything identical: same frigate, same water columns, same jet, same sea and sky, same art style and colors. Change ONLY the object in the foreground: replace it with a white Exocet missile, a long white cylinder with a pointed nose and small fins, diving nose first into the sea at an angle, its nose entering the water with a big white splash, a thin grey smoke trail behind it."}
+]

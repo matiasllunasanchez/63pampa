@@ -1,0 +1,13 @@
+[
+ {
+  "out": "assets/source/historieta/invincible/h2_c1_misil.png",
+  "w": 512,
+  "h": 195,
+  "refs": [
+   "assets/source/historieta/invincible/refs/m_a4c.png"
+  ],
+  "input": "assets/source/historieta/invincible/maquetas/h2_c1_misil.png",
+  "strength": 0.45,
+  "prompt": "A white Exocet anti-ship missile, a long slim white cylinder with a pointed nose and small fins, flying left to right just above the waves with a thin grey smoke trail behind it; behind it and further back, four A-4C Skyhawk attack jets with sand and dark green camouflage flying in the same direction. Cold grey-green South Atlantic sea, overcast sky, 1982. Keep exactly the same composition, the same shapes, positions and camouflage as the input image."
+ }
+]

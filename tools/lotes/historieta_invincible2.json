@@ -1,0 +1,50 @@
+[
+ {
+  "out": "assets/source/historieta/invincible/h1_c5_despegue.png",
+  "w": 384,
+  "h": 266,
+  "refs": [
+   "assets/source/historieta/invincible/refs/m_se.png",
+   "assets/source/historieta/invincible/refs/m_a4c.png"
+  ],
+  "prompt": "six jet fighters taking off together from a windswept patagonian air base runway at midday: two dark grey swept-wing navy jet fighter with a single vertical tail fin and light blue and white roundels (exactly like the reference model) with a white missile under one wing, and four small single-engine attack jet with a delta wing and one tall single vertical tail fin, sand and dark green camouflage stripes, light blue and white roundels (exactly like the reference model). Flat steppe, overcast sky."
+ },
+ {
+  "out": "assets/source/historieta/invincible/h1_c6_carga.png",
+  "w": 384,
+  "h": 266,
+  "refs": [
+   "assets/source/historieta/invincible/refs/m_herc.png",
+   "assets/source/historieta/invincible/refs/m_se.png",
+   "assets/source/historieta/invincible/refs/m_a4c.png"
+  ],
+  "prompt": "a big four-engine propeller transport plane with high straight wings and green and tan camouflage (exactly like the reference model) refuelling in flight through hoses trailing from its wing pods: behind it a dark grey swept-wing navy jet fighter with a single vertical tail fin and light blue and white roundels (exactly like the reference model) plugged into one hose. High above the clouds over the ocean, daylight."
+ },
+ {
+  "out": "assets/source/historieta/invincible/h1_c7_lanzamiento.png",
+  "w": 400,
+  "h": 260,
+  "refs": [
+   "assets/source/historieta/invincible/refs/m_se.png"
+  ],
+  "prompt": "a dark grey swept-wing navy jet fighter with a single vertical tail fin and light blue and white roundels (exactly like the reference model) flying very low over the waves launching a white anti-ship missile from under its wing; the missile streaks forward with a bright flame and smoke trail. South Atlantic in 1982, cold grey-green sea, overcast daylight."
+ },
+ {
+  "out": "assets/source/historieta/invincible/h2_c2_ataque.png",
+  "w": 336,
+  "h": 256,
+  "refs": [
+   "assets/source/historieta/invincible/refs/m_a4c.png"
+  ],
+  "prompt": "a small single-engine attack jet with a delta wing and one tall single vertical tail fin, sand and dark green camouflage stripes, light blue and white roundels (exactly like the reference model) diving very low toward a grey warship through anti-aircraft fire, tracers and flak bursts around it, sea spray. South Atlantic in 1982, cold grey-green sea, overcast daylight."
+ },
+ {
+  "out": "assets/source/historieta/invincible/h2_c5_regreso.png",
+  "w": 320,
+  "h": 272,
+  "refs": [
+   "assets/source/historieta/invincible/refs/m_a4c.png"
+  ],
+  "prompt": "two small single-engine attack jet with a delta wing and one tall single vertical tail fin, sand and dark green camouflage stripes, light blue and white roundels (exactly like the reference model) flying home side by side over a calm sea at dusk, with empty sky beside them where two more should be, melancholic orange sunset."
+ }
+]
