@@ -103,6 +103,9 @@ nuevos += [('turco_radio_' + g, R3('turco_radio_' + g)) for g in
 nuevos += [('pichon_radio_' + g, R3('pichon_radio_' + g)) for g in 'ruborizado verguenza timido pregunta oops'.split()]
 nuevos += [('pichon_radio_' + g, R4(g)) for g in 'curioso entusiasmado'.split()]
 nuevos += [('tero_casco_' + g, os.path.join(SRC, 'casco', 'tero_casco_%s.png' % g)) for g in 'pirueta euforia mareado'.split()]
+# (13/12) ISAAC y URETA, los dos jugables del A-4C en EL INVINCIBLE: casco y cabina, con todos los gestos (cab_r5/)
+nuevos += [('%s_casco_%s' % (n, g), os.path.join(SRC, 'cab_r5', '%s_casco_%s.png' % (n, 'base' if g == 'neutro' else g)))
+           for n in ('isaac', 'ureta') for g in 'neutro sonrisa preocupado ceno roto pirueta euforia mareado'.split()]
 for n, src in plan + nuevos: print('%-26s <- %s' % (n, os.path.relpath(src, SRC)))
 print(len(plan), 'retratos')
 if '--seco' in sys.argv: sys.exit()

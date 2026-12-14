@@ -294,3 +294,15 @@ Chaqueño v1 (se parecian al Flaco y al Tano) en `cab_caza/descartes/`.
   modos sueltos (`data/pilotos_avion.js`) y los numerales de las salidas del libro con A-4 salen de ahi (`game.js` libroRoster).
   Los demas aviones siguen con los cinco generales; el Hercules, la Chancha.
 - Cuota del plan al cerrar: 41 %.
+
+## ISAAC y URETA: los jugables del A-4C en EL INVINCIBLE (13/12)
+
+Pedido del autor: "un pack de PILOTO ISAAC y piloto URETA solo para uso en mision de invencible", completos, en cabina y
+con casco; "son los unicos dos jugables y se eligen de forma aleatoria al iniciar la mision siendo skyhawks".
+
+- Referencias (cuadros hechos desde las fotos del autor): `cab_r5/ref/`.
+- Bases: desde `cab_caza/cordobes_cab_base` cambiando la cara (lotes `r5_bases`, `r5_ureta_piel`). Las variantes `_a`
+  (desde el cuadro, plano mas abierto) quedan aparte.
+- Gestos (`r5_gestos`, `r5_isaac_preocupado`): neutro (=base), sonrisa, preocupado, ceno, roto, pirueta, euforia, mareado.
+- En el juego: `isaac_casco_<gesto>` / `ureta_casco_<gesto>`; `CARA_PILOTO` y `GESTOS_EXTRA` (data/gestos.js), `jugables`
+  en el A-4C de r5 (data/libro_vuelo.js) y el sorteo en `libroRoster` (game.js).

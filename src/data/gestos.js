@@ -14,7 +14,9 @@
  *  indicativos PATRIA n de los modos rapidos) no tiene cuadro: no hay cara que mostrar. */
 // PILOTO es el de las salidas reales del LIBRO DE VUELO (data/libro_vuelo.js): no se nombra a nadie
 // real, y hasta que haya un retrato propio vuela con la cara de Esteban (autor, 12/10), con casco.
-export const CARA_PILOTO = { TERO: 'tero_casco', PUMA: 'puma', GITANO: 'gitano', VASCO: 'vasco', PICHON: 'pichon', PILOTO: 'tero_casco', ESTEBAN: 'tero_casco' };
+export const CARA_PILOTO = { TERO: 'tero_casco', PUMA: 'puma', GITANO: 'gitano', VASCO: 'vasco', PICHON: 'pichon', PILOTO: 'tero_casco', ESTEBAN: 'tero_casco',
+  // (13/12, el autor) los dos jugables del A-4C en EL INVINCIBLE (data/libro_vuelo.js `jugables`), con casco y todos los gestos
+  ISAAC: 'isaac_casco', URETA: 'ureta_casco' };
 
 /** De MAS a MENOS urgente. Subir de gesto es inmediato; bajar espera `GESTO_SOSTEN`. */
 export const GESTOS = ['roto', 'preocupado', 'sonrisa', 'ceno', 'neutro'];
@@ -22,7 +24,8 @@ export const GESTOS = ['roto', 'preocupado', 'sonrisa', 'ceno', 'neutro'];
 // LAS PIRUETAS EN LA CARA (6/12, el autor: "debe haber mas gestos para TERO en modo piloto, por ejemplo cuando hace
 // piruetas"). Solo los pilotos que tienen esos retratos (GESTOS_EXTRA): durante la maniobra aguanta las G (`pirueta`),
 // al cerrarla festeja (`euforia`), y si encadena dos seguidas queda mareado (`mareado`). Urgencia de todos, de MAS a MENOS.
-export const GESTOS_EXTRA = { tero_casco: ['pirueta', 'euforia', 'mareado'] };
+const PIRUETAS = ['pirueta', 'euforia', 'mareado'];
+export const GESTOS_EXTRA = { tero_casco: PIRUETAS, isaac_casco: PIRUETAS, ureta_casco: PIRUETAS };
 export const GESTOS_ORDEN = ['roto', 'preocupado', 'pirueta', 'mareado', 'euforia', 'sonrisa', 'ceno', 'neutro'];
 export const EUFORIA_T = 2.2, MAREADO_T = 2.5, MAREO_ENTRE = 3;   // segundos (incluyen GESTO_SOSTEN: bajar desde `pirueta` espera); MAREO_ENTRE = dos piruetas mas juntas que esto
 
