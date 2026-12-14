@@ -499,6 +499,9 @@ const r5 = {
       // relevo —si te bajan, la mision se pierde— y los otros tres despegan con vos (`despeganCon`) y escoltan el misil
       // (game.js ESCOLTA_COMPAS, aparte de las vidas). La fila sigue diciendo 4.
       rol: 'escolta', squad: 1, filaN: 4, chapas: ['ZONDA 1', 'ZONDA 2', 'ZONDA 3', 'ZONDA 4'],
+      // LOS JUGABLES (13/12, el autor: "son los unicos dos jugables y se eligen de forma aleatoria al iniciar la mision"):
+      // uno al mando, sorteado en cada salida, y el otro detras (game.js libroRoster); los demas, de los pilotos de los Skyhawk
+      jugables: ['ISAAC', 'URETA'],
       fila: { es: 'ZONDA · A-4C SKYHAWK', en: 'ZONDA · A-4C SKYHAWK' }, filaSub: { es: '3 BOMBAS + 2 TANQUES', en: '3 BOMBS + 2 TANKS' },
       // (5/12, el rol de la escolta como lo dicen la radio y el cartel — strings esc_rol*: despejar y ser la carnada)
       mision: { es: 'Despejar el camino del Exocet y, después del impacto, soltar las bombas sobre el portaaviones', en: "Clear the Exocet's path and, after the impact, drop your bombs on the carrier" },

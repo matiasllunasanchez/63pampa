@@ -3514,6 +3514,13 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // AL MANDO, ESTEBAN (17/11, el autor: "usemos a Esteban como piloto base"); detras, los generales.
       // En el TUTORIAL vuela TERO (18/11, el autor): el Turco y el Pichon le hablan a el
       const jefe = libro && libro.tut ? 'TERO' : 'ESTEBAN';
+      // LOS JUGABLES DE LA SALIDA (13/12, EL INVINCIBLE con el A-4C: ISAAC y URETA): sorteados al empezar, al mando y detras
+      if (av && av.jugables) {
+        const j = av.jugables.slice();
+        if (Math.random() < 0.5) j.reverse();
+        const resto = pool.filter(p => !j.includes(p));
+        return { roster: Array.from({ length: n }, (_, i) => i < j.length ? j[i] : resto[(i - j.length) % resto.length]), chapas: orden };
+      }
       return { roster: Array.from({ length: n }, (_, i) => i === 0 ? jefe : pool[(i - 1) % pool.length]), chapas: orden };
     }
     /** LAS VIDAS QUE SE PUEDEN VOLAR. (6/12 al 13/12, EL INVINCIBLE con el A-4C: de los 4, uno volvia con vos y no contaba
