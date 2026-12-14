@@ -14,6 +14,7 @@
     "full-demo": "npm run build:game && electron . --prod --full",
     "todo": "npm run build:game && electron . --prod --todo",
     "full-demo:2": "npm run build:game && electron . --prod --full --monitor=2",
+    "full-demo:supporter": "npm run build:game && electron . --prod --full --supporter-pack",
     "smoke": "electron tools/smoke.js",
     "feel": "node tools/feeltest.js",
     "syntax": "python3 tools/check_syntax.py",

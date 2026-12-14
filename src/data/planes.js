@@ -18,6 +18,10 @@ import { ANCLAS_RAS } from './anclas_ras.js';
 // HUD y los carteles). `ficha`: de donde salio, que se le hizo y como se uso en la guerra — la FICHA DEL
 // AVION de esa pantalla. Sale de docs/historia/AVIONES_CATALOGO.md (lo verificado); el TC-68, de su nota
 // de abajo. Un dato nuevo se verifica antes de entrar aca (PREGUNTAS_HISTORICAS).
+// EL PACK DE APOYO (14/12, el autor: "ocultar el Pampa del selector salvo con el flag de supporter pack"; a futuro el Mentor
+// B-45 y el DLC de Steam): sin `--supporter-pack` (src/core/dev.js SUPPORTER) no aparecen en el selector de ningun modo
+export const PACK_APOYO = ['pampa'];
+
 export const PLANES = [
   { key: 'sky', guerra: { es: 'En la guerra contamos con 30 A-4B, del Grupo 5 de Caza. Perdimos 10, derribados por los Sea Harrier, los misiles de los buques y la artillería antiaérea.', en: 'In the war we had 30 A-4Bs, of the 5th Fighter Group. We lost 10, shot down by Sea Harriers, ship-launched missiles and anti-aircraft fire.' }, arma: 'faa', nombre: { es: 'DOUGLAS A-4B SKYHAWK', en: 'DOUGLAS A-4B SKYHAWK' },
     ficha: { es: 'Fuerza Aérea, Grupo 5 de Caza, desde Río Gallegos. Diseño norteamericano de los años 50: sin radar, sin contramedidas y sin misiles aire-aire — bombas y dos cañones de 20 mm que se trababan. El chaff era casero, cortado con una máquina de hacer fideos. Se reabastecía en vuelo del KC-130. Fue el caballo de tiro de la guerra y pagó con bajas altas.',

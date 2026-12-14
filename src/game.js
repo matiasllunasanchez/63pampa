@@ -187,7 +187,7 @@ import { cv, ctx, W, H, DW, DH, HOR, F, PZ, SC, px, panel, U, pxFino, avisoFont,
 import * as screens from './render/screens.js';
 import { drawMando, drawDemoRasante, drawDemoBomba, BOMBA_ALTO } from './render/mando.js';
 import { decir as decirRadio, apuntar as apuntarRadio, callar as callarRadio, tickRadio, radio as radioBox, restante as radioRest, visible as radioVis, log as radioLog, retener as retenerRadio, ocupada as radioOcupada } from './core/radioVN.js';
-import { PLANES, SHEET_FW, SHEET_FH, SHEET_NF, SHEET_ROWS, cargarHojas } from './data/planes.js';
+import { PLANES, SHEET_FW, SHEET_FH, SHEET_NF, SHEET_ROWS, cargarHojas, PACK_APOYO } from './data/planes.js';
 import { TIP_DBG } from './render/plane.js';   // QUITAR con __tipdbg
 import { drawDesenfoque, BLUR_DBG } from './render/desenfoque.js';   // BLUR_DBG: QUITAR con __blurdbg
 import { drawBrillo, inicioLuz, luz } from './render/brillo.js';
@@ -258,7 +258,7 @@ import { CARA_DE_RADIO, decirLinea, setVozLibro } from './core/voz.js';
 import { tickAvisoAim9, resetAvisoAim9 } from './systems/avisoAim9.js';   // (6/12) un compañero avisa el Sidewinder en la cola
 import { derrota, esChoque, tipoDerribo } from './data/derrotas.js';
 import { SOBREVUELO, EYECCION_PREMIO, ISLAS_BOMBAS } from './data/islas_teatro.js';
-import { DEV, FULL, TODO } from './core/dev.js';
+import { DEV, FULL, TODO, SUPPORTER } from './core/dev.js';
 import { defensaDe } from './data/defensas.js';
 import { calibreDe, ARTILLERIA } from './data/sistemas_buque.js';
 import * as faunaSys from './systems/fauna.js';
@@ -6830,7 +6830,9 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         fichaScroll = 0;
         // (en el SOBREVUELO se recorren todos: los que no estaban en Puerto Argentino salen con candado, `candadoAvion`)
         const N = PLANES.length + PLANES_PROXIMOS.length;
-        const v = ((selProx >= 0 ? PLANES.length + selProx : selPlane) + dir + N) % N;
+        let v = ((selProx >= 0 ? PLANES.length + selProx : selPlane) + dir + N) % N;
+        // (14/12) los del PACK DE APOYO (data/planes.js PACK_APOYO) no se ven sin `--supporter-pack`: se saltean
+        for (let n = 0; n < N && !SUPPORTER && v < PLANES.length && PACK_APOYO.includes(PLANES[v].key); n++) v = (v + dir + N) % N;
         if (v < PLANES.length) { selPlane = v; selProx = -1; } else selProx = v - PLANES.length;
         beep(dir < 0 ? 520 : 600, 0.05, 'square', 0.04);
       },

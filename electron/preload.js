@@ -13,6 +13,8 @@ contextBridge.exposeInMainWorld('RASANTE_DEV', process.argv.includes('--rasante-
 contextBridge.exposeInMainWorld('RASANTE_FULL', process.argv.includes('--rasante-full'));
 // TODO ABIERTO (src/core/dev.js TODO): `npm run todo`, `--todo` en main.js
 contextBridge.exposeInMainWorld('RASANTE_TODO', process.argv.includes('--rasante-todo'));
+// EL PACK DE APOYO (src/core/dev.js SUPPORTER): `--supporter-pack` en main.js
+contextBridge.exposeInMainWorld('RASANTE_SUPPORTER', process.argv.includes('--rasante-supporter'));
 // OPCIONES -> PANTALLA (src/game.js): pantalla completa o ventana. Lo aplica electron/main.js.
 contextBridge.exposeInMainWorld('rasanteVentana', {
   pantallaCompleta: v => ipcRenderer.send('pantalla-completa', !!v),

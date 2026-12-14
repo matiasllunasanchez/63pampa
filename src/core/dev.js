@@ -21,3 +21,7 @@ export const FULL = typeof window !== 'undefined' && !!window.RASANTE_FULL;
 // lanzable desde npm"): `npm run todo` (main.js --todo, nunca empaquetado). La FULL mas la campaña de Mateo, todas las
 // salidas del libro que existen y el album entero a la vista (sin escribirlo: lo destapado de verdad no se toca).
 export const TODO = typeof window !== 'undefined' && !!window.RASANTE_TODO;
+
+// EL PACK DE APOYO (14/12, el autor): los aviones de src/data/planes.js PACK_APOYO (el Pampa; a futuro el Mentor B-45) solo
+// se ven en el selector con `--supporter-pack` (`npm run full-demo:supporter`, electron/main.js). A futuro, el DLC de Steam
+export const SUPPORTER = typeof window !== 'undefined' && !!window.RASANTE_SUPPORTER;

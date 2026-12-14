@@ -17,6 +17,10 @@ try { if (require('../package.json').rasanteFull) FULL = true; } catch (e) { }
 // por argumento y nunca empaquetado: ningun build lo trae.
 const TODO = !app.isPackaged && process.argv.includes('--todo');
 if (TODO) FULL = true;
+// EL PACK DE APOYO (14/12, el autor: "ocultar el Pampa salvo con un flag de supporter pack"): `--supporter-pack` al correrlo
+// (`npm run full-demo:supporter`). Sin el flag, los aviones del pack (src/data/planes.js PACK_APOYO) no aparecen en el
+// selector. A futuro: el DLC de Steam
+const SUPPORTER = process.argv.includes('--supporter-pack');
 
 // EL ICONO DEL JUEGO (12/10, el autor: "quitar el icono de Electron"). El empaquetado lo toma de build/
 // (electron-builder: icon.icns / icon.ico / icon.png); esto es el de EJECUCION — la ventana en Windows y
@@ -97,7 +101,7 @@ function createWindow() {
       preload: path.join(__dirname, 'preload.js'),
       backgroundThrottling: false,   // (3/12: ver arriba, el juego no se frena a 1 fps)
       // lo lee el preload (window.RASANTE_DEV / RASANTE_FULL: `--full`, la version sin PROXIMAMENTE)
-      additionalArguments: [...(DEV ? ['--rasante-dev'] : []), ...(FULL ? ['--rasante-full'] : []), ...(TODO ? ['--rasante-todo'] : []), ...(PANT.vsync === false ? ['--rasante-novsync'] : [])],
+      additionalArguments: [...(DEV ? ['--rasante-dev'] : []), ...(FULL ? ['--rasante-full'] : []), ...(TODO ? ['--rasante-todo'] : []), ...(SUPPORTER ? ['--rasante-supporter'] : []), ...(PANT.vsync === false ? ['--rasante-novsync'] : [])],
       contextIsolation: true,     // seguridad estándar
       nodeIntegration: false,     // el renderer NO tiene acceso a Node
       // El juego arranca la música al cargar, sin esperar un gesto. Electron YA permite autoplay
