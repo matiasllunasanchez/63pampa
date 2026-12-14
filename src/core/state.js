@@ -40,6 +40,7 @@ export function setState(next) {
  *  fuelOn: el combustible es el RELOJ del run (mantener la secuencia agarrando bidones).
  *  Se puede apagar en el menu [M] (COMBUSTIBLE: NO) para pruebas / vuelo libre. */
 import { PORT_H, AIR_START_Y } from '../data/runways.js';
+import { ORILLA_BASE } from '../data/tuning.js';
 
 // (3/12) CTRL_MIRA: el stick mueve la MIRA de costado y el avion la sigue (systems/flight.js, data/tuning.js MIRA_MANDA)
 export const CTRL_DIRECT = 0, CTRL_BANK = 1, CTRL_MIRA = 2, CTRL_N = 3;
@@ -272,6 +273,7 @@ export const cfg = {
   // mapas y encuadres sin que la partida se mueva sola.
   devcam: false,
 };
+ORILLA_BASE.cfg = cfg;   // (la orilla de COSTA sabe donde termina la base: data/tuning.js shoreAt)
 
 /** Camara del mundo 2D. La comparten el render y el momentum. */
 export const cam = { x: 0, y: 14 };

@@ -943,7 +943,9 @@ export function drawSea(alHorizonte) {
       const f = fRow;   // ya viene clampeado en 1 (ver fRow)
       // (25/11, el autor: "arregla esa union entre pista y tierra"): si DESPUES de la base sigue TIERRA, la franja no
       // es una orilla — no hay agua ni rompiente: el campo de la base se funde con el de afuera en un borde mezclado
-      const tierraSigue = !cfg.cliff && (geoOn ? sueloEn(cfg.coast + PORT_AMP + PORT_FOAM + 2) : cfg.terrain) === 'land';
+      const sigue = geoOn ? sueloEn(cfg.coast + PORT_AMP + PORT_FOAM + 2) : cfg.terrain;
+      // (14/12) si sigue COSTA tambien es tierra: la orilla arranca lejos y entra en diagonal (ORILLA_BASE, data/tuning.js)
+      const tierraSigue = !cfg.cliff && (sigue === 'land' || sigue === 'coast');
       px(-70, y, W + 140, rowH, tierraSigue ? groundCol(LAND_ST, f) : aguaCol(f));
       let land0 = null, rock0 = null, foam0 = null;
       const hayPlaya = PLAYA_PUERTO.ON && !cfg.cliff && !tierraSigue;   // (11/12: canto rodado y arena entre el campo y el agua)

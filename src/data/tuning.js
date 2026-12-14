@@ -479,7 +479,18 @@ export const SHORE_X = 14;
 // titila, scrollea con el terreno). Todos los que necesitan saber "donde esta la orilla a esta
 // profundidad" (render, vuelo, spawn) preguntan aca — una sola fuente, sin desincronizarse.
 // tres escalas: bahias grandes (0.0047), entrantes medianos (0.014) y el mordisco corto (0.055)
-export const shoreAt = wz => SHORE_X + Math.sin(wz * 0.014) * 6 + Math.sin(wz * 0.0047 + 2.0) * 8 + Math.sin(wz * 0.055 + 0.7) * 2.2;
+const shoreBase = wz => SHORE_X + Math.sin(wz * 0.014) * 6 + Math.sin(wz * 0.0047 + 2.0) * 8 + Math.sin(wz * 0.055 + 0.7) * 2.2;
+// LA BASE ES TODA TIERRA (14/12, el autor: "mitad costa, mitad agua con pista se rompe; quiza conviene al inicio hacer que toda
+// la parte de la pista sea tierra, en diagonal hacia adelante"): con despegue, la orilla arranca lejos del lado del agua al
+// terminar la base (cfg.coast) y entra a su lugar en diagonal a lo largo de ORILLA_BASE.ENTRA m. `cfg` lo engancha core/state.js
+// (data no importa de core).
+export const ORILLA_BASE = { cfg: null, ENTRA: 260, LEJOS: 420 };
+export const shoreAt = wz => {
+  const S = shoreBase(wz), c = ORILLA_BASE.cfg;
+  if (!c || c.start === 'air' || !(wz < c.coast + ORILLA_BASE.ENTRA)) return S;
+  const u = Math.max(0, (wz - c.coast) / ORILLA_BASE.ENTRA);
+  return ORILLA_BASE.LEJOS + (S - ORILLA_BASE.LEJOS) * u * (2 - u);   // (ease-out: sale del costado en diagonal y se asienta)
+};
 export const SAND_W = 6;   // ancho de la playa (antes 2.5: era un hilito)
 
 // SALIDA DEL PUERTO (mapa de MAR): donde termina la base de Puerto Argentino y empieza el agua.
