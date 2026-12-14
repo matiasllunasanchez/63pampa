@@ -3454,7 +3454,14 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       const m = libroDef();
       // (…o la misma salida a OTRA HORA: EL RESCATE DEL BELGRANO, dos Neptune iguales en dos salidas — 21/11)
       const distintos = new Set(m.aviones.map(a => a.plane + '|' + a.carga + '|' + (a.hora || ''))).size;
-      if (distintos > 1) setState('libroavion'); else libroDespegar();
+      if (distintos > 1) setState('libroavion'); else libroConfirmar();
+    }
+    /** ELEGIDO EL AVION: si trae sus propias hojas (`contexto` del avion, 13/12: EL INVINCIBLE separa las mecanicas del
+     *  Super Etendard y del A-4C), se cuentan ahora y al terminar despega (la rama 'story', `libro.avPend`); si no, despega. */
+    function libroConfirmar() {
+      const a = libroDef().aviones[libroAvSel];
+      if (a && a.contexto && LIBRO_SCENES[a.contexto]) { libro.avPend = libroAvSel; initStory(a.contexto); setState('story'); return; }
+      libroDespegar();
     }
     // LOS ICONOS DEL AVION CON EL TECLADO (23/11, el autor: "si presiono derecha o izquierda voy pasando por encima de los
     // items uno a uno: primero aparece el selector amarillo en un item y al presionar nuevamente se abre el detalle"):
@@ -6471,7 +6478,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // (9/12, el autor: "en los tutoriales tambien que se tenga que despegar"): todas las etapas, como la 1
       // (13/12, el autor via DEMO): POR LA PATRIA y el CICLO se despegan a mano con CUALQUIER modo de gas, no solo con el
       // REGULADOR — con los otros salia la animacion automatica. El automatico con el rotulo tipeado es solo del LIBRO
-      carrera = ((curMission() && curMission().despegueJugable) || (libro && libro.tut) || ((cfg.vert === 'reg' || (suelto() && !despAutoSonda)) && !libro)) && !cfg.cliff && cfg.start !== 'air' ? nuevaCarrera() : null; carreraFallas = 0;
+      carrera = ((curMission() && curMission().despegueJugable && !despAutoSonda) || (libro && libro.tut) || ((cfg.vert === 'reg' || (suelto() && !despAutoSonda)) && !libro)) && !cfg.cliff && cfg.start !== 'air' ? nuevaCarrera() : null; carreraFallas = 0;
       despAutoSonda = false;
       if (carrera && cfg.vert === 'reg') { carrera.spd = 0; run.throttle = 0; }
       // LA CAMARA ARRANCA DONDE ESTA EL AVION, no en una constante. Con ACANTILADO el avion nace
@@ -6647,7 +6654,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       retryPuntero: (x, y, clic) => retryPuntero(x / U, y / U, clic),
       libroAvNav: dir => libroAvNav(dir),
       libroCapNav: dir => libroCapNav(dir),
-      libroAvConfirm: () => libroDespegar(),
+      libroAvConfirm: () => libroConfirmar(),
       // PAUSA (la logica vive arriba; el input solo enruta). isPaused es el predicado que
       // core/input.js usa para desviar el teclado/el mando al menu en vez de al vuelo.
       isPaused: () => paused,
@@ -9264,6 +9271,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
             // el epilogo ya sabe volver al catalogo (ver su rama, `S.test`).
             else if (testCine) { verEpilogo(); }
             // LIBRO DE VUELO: despues del contexto se elige el avion
+            else if (libro && libro.avPend != null) { libroAvSel = libro.avPend; libro.avPend = null; libroDespegar(); }
             else if (libro && libro.av === null) libroElegir();
             else trasBrief(1.4);
           }
@@ -12082,8 +12090,10 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     // SONDA: arrancar una salida del LIBRO (por id, p. ej. 'r5') con el avion `av` (indice en su `aviones`), sin leer el contexto
     // sonda (30/11, tools/fixture_tablero.js): las salidas del libro y la key de cada avion que se puede elegir
     if (typeof window !== 'undefined') window.__libroSalidas = () => LIBRO_VUELO.map(m => ({ id: m.id, aviones: (m.aviones || []).map(a => a.plane || a.key || a.avion) }));
+    // (13/12) la salida con su CONTEXTO, sin despegar: para recorrer las hojas, ELEGI TU AVION y las hojas del elegido
+    if (typeof window !== 'undefined') window.__libroAbrir = id => { const k = LIBRO_VUELO.findIndex(m => m.id === id); if (k < 0) return false; abrirLibro(k); return S.state; };
     if (typeof window !== 'undefined') window.__libroVolar = (id, av = 0) => { const k = LIBRO_VUELO.findIndex(m => m.id === id); if (k < 0) return false;
-      abrirLibro(k); libroAvSel = av; libroDespegar(); return JSON.stringify({ st: S.state, tramo: libro && libro.tramo }); };
+      abrirLibro(k); libroAvSel = av; despAutoSonda = true; libroDespegar(); return JSON.stringify({ st: S.state, tramo: libro && libro.tramo }); };   // (la sonda despega sola, como __ciclo: EL INVINCIBLE se despega a mano desde el 13/12)
     if (typeof window !== 'undefined') window.__escoltaDbg = () => JSON.stringify({ tramo: libro && libro.tramo, persec: persec.snapshot() && { d: Math.round(persec.snapshot().d), y: +persec.snapshot().y.toFixed(2) }, esc: { t: +escolta.t.toFixed(1), final: escolta.final }, cay: escolta.cayeron, fin: escFin && { t: +escFin.t.toFixed(2), pego: escFin.pego, pasada: escFin.pasada }, bl: escBl, pas: escPas, msl: run.msl, esc: blancoSys.escapando(), horiz: !(runClimax() === 'suelta' || sinObjetivoVisible() || libroEnTramo() === 'sigue' || libroEnTramo() === 'escolta'), se: !!superPasa, spd: Math.round(run.spd), dist: Math.round(run.dist), obj: Math.round(objectiveDist), st: S.state, lives: run.lives });
     // __escT(t): adelanta el reloj de la escolta (QUITAR — para mirar el final sin volar 45 s)
     if (typeof window !== 'undefined') window.__escT = t => { escolta.t = +t; return JSON.stringify({ t: escolta.t, pasa: escolta.pasa, final: escolta.final }); };

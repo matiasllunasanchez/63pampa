@@ -25,6 +25,9 @@
 //     skyhawks pero los usa la maquina"). Toda fila de A-4 (sky, a4c, a4q) lleva `squad: 1` —volas uno, sin relevo: si
 //     te bajan o erras, la mision se pierde— y los demas de la escuadrilla despegan y vuelan con vos como
 //     `despeganCon` (los vuela la maquina, no son vidas). `filaN` mantiene en el menu cuantos volaron.
+//   · EL DESPEGUE ES AUTOMATICO (21/11), con el rotulo tipeado — SALVO EL INVINCIBLE (13/12, el autor): ahi se despega a
+//     mano, como en POR LA PATRIA y el CICLO (`despegueJugable`). Y sus hojas se parten: las de los dos aviones antes de
+//     ELEGI TU AVION y las del elegido despues (`contexto` por avion).
 import { CAMPAIGN_CFG } from './missions.js';
 import { EN_MISIONES } from './en/misiones.js';   // (el ingles de las tarjetas: core/dialogue.js elige `es` o `en`)
 
@@ -492,7 +495,8 @@ const r5 = {
       // (29/11, el autor) LA MISION DE CADA ESCUADRILLA, en la pantalla de ELEGI TU AVION (render/menus.js drawLibroAvion)
       mision: { es: 'Encontrar el objetivo, configurar sus coordenadas y lanzar el Exocet', en: 'Find the target, set its coordinates and launch the Exocet' },
       // (23/11: los que despegan con el, en las filas de atras — render/squad.js `extras`)
-      despeganCon: [{ plane: 'supere', n: 1 }, { plane: 'a4c', n: 4 }] },
+      despeganCon: [{ plane: 'supere', n: 1 }, { plane: 'a4c', n: 4 }],
+      contexto: 'R5_SE' },   // (13/12: sus hojas, despues de elegirlo)
     // (6/12: el A-4C con su propia hoja — data/planes.js)
     { chapa: 'ZONDA 1', plane: 'a4c', carga: 'a4c_invincible', cargaTxt: '3 BOMBAS + 2 TANQUES',
       // UNA SOLA VIDA (13/12, el autor: "la vida que tenemos como jugador es una con los skyhawks"): volas UN A-4C, sin
@@ -505,9 +509,13 @@ const r5 = {
       fila: { es: 'ZONDA · A-4C SKYHAWK', en: 'ZONDA · A-4C SKYHAWK' }, filaSub: { es: '3 BOMBAS + 2 TANQUES', en: '3 BOMBS + 2 TANKS' },
       // (5/12, el rol de la escolta como lo dicen la radio y el cartel — strings esc_rol*: despejar y ser la carnada)
       mision: { es: 'Despejar el camino del Exocet y, después del impacto, soltar las bombas sobre el portaaviones', en: "Clear the Exocet's path and, after the impact, drop your bombs on the carrier" },
-      despeganCon: [{ plane: 'supere', n: 2 }, { plane: 'a4c', n: 3 }] },
+      despeganCon: [{ plane: 'supere', n: 2 }, { plane: 'a4c', n: 3 }],
+      contexto: 'R5_A4C' },   // (13/12: su hoja, despues de elegirlo)
   ],
   contexto: 'R5_CONTEXTO', epi: 'R5_LO_QUE_PASO',
+  // DESPEGUE A MANO (13/12, el autor via DEMO): EL INVINCIBLE se despega como en POR LA PATRIA y el CICLO, con el avion que
+  // sea — la excepcion a TODA SALIDA DEL LIBRO DESPEGA SOLA (ver las reglas de arriba)
+  despegueJugable: true,
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -722,8 +730,14 @@ export const LIBRO_SCENES = {
     ['De los cinco Exocet se usaron cuatro: dos contra el Sheffield el 4 de mayo y dos contra el Atlantic Conveyor el 25. Queda uno.', 'exocet', 'EXOCET AM39 · EL ÚLTIMO'],
     // (las hojas del plan llevan los dibujos de los aviones; la del radar, la barra con la zona donde se lo busca)
     ['EL PLAN. Despegarán juntos dos Super Étendard, uno con el último Exocet, y cuatro A-4C de la Fuerza Aérea. Un Hércules los cargará en la ida.', 'kc130', 'KC-130 · LA CARGA EN LA IDA'],
+  ]),
+  // (13/12, el autor via DEMO: "separar las mecanicas del Super Etendard y del Skyhawk"): las de arriba son de los dos; despues
+  // de ELEGI TU AVION, solo las del elegido (`contexto` de cada avion de r5 — game.js libroConfirmar)
+  R5_SE: tarjeta('R5_SE', r5.name, [
     ['Los Super Étendard buscarán al Invincible con el radar antes de tenerlo a la vista, en la zona donde debería estar. Subir lo encontrará antes, pero los delatará.', 'ui_busca', 'LA ZONA DE BÚSQUEDA'],
     ['Si lo encuentran, lanzarán el Exocet a distancia y volverán al ras a Río Grande.', 'supere_exocet', 'SUPER ÉTENDARD · EL LANZAMIENTO'],
+  ]),
+  R5_A4C: tarjeta('R5_A4C', r5.name, [
     ['Los A-4C los custodiarán hasta el lanzamiento. Después seguirán al misil hasta el portaaviones, bajarán lo que se les cruce y soltarán sus bombas.', 'a4c', 'A-4C · LA ESCOLTA'],
   ]),
   // (25/11: las hojas del ANTES y del PLAN, texto propuesto — espera el OK del autor; la lamina del Belgrano hundiendose
