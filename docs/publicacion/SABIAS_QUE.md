@@ -15,6 +15,7 @@ Las fuentes y citas están en la sección final; las de FAA-II las comprobé con
 | Cierre | 2,5 s | Placa RASANTE: "Agregalo a tu lista de deseados en Steam" |
 
 - **Formato:** vertical 1080x1920, de 15 a 20 s en total.
+- **Excepción, 14/12 (Matías):** los videos que muestran la complejidad (el tablero, varias mecánicas a la vez) van en horizontal 1920x1080, con el cuadro completo, porque el vertical corta el tablero. El vertical "parece un rail shooter".
 - **Texto:** el mismo arriba y abajo en todos los videos de la serie, para que se reconozca.
 - **Música:** una sola pista para toda la serie, a definir.
 - **Pie de publicación:** la frase del gancho, "Volá bajo. Rasante, en Steam (link en el perfil)" y los hashtags. La fuente se puede poner en el pie.
