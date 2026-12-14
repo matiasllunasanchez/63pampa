@@ -3437,6 +3437,12 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
      *  manejar entre Dagger o Skyhawk, ahi si"). Hay eleccion cuando la salida trae mas de un par
      *  avion + carga distinto; si todos son el mismo avion con la misma carga, despega derecho con el
      *  primero (las chapas siguen yendo al escuadron, ver libroRoster). */
+    /** ¿Despego con vos uno IGUAL al tuyo (`despeganCon` de la fila del libro)? Con una sola vida es el que carga a la par en
+     *  la Chancha (13/12). */
+    function compaDespego() {
+      const a = libro && !libro.tut && libroDef() && libroDef().aviones[libro.av || 0], pl = PLANES[selPlane];
+      return !!(a && pl && (a.despeganCon || []).some(d => d.plane === pl.key && d.n > 0));
+    }
     function libroElegir() {
       libroAvSel = 0; libroCap = { sel: -1, abre: false };
       const m = libroDef();
@@ -13080,7 +13086,9 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         // apretando para llegar; y un toque, no tenerla apretada, para que la tecla con la que uno se
         // acomodo en la caja no lo suelte apenas se traba.
         suelta: tironSonda(),
-        compa: !!(run.orden && run.orden.length > 1),   // hay otro en la fila: carga a la par en la otra manguera
+        // hay otro en la fila —o, con una sola vida (13/12: los Skyhawk y el Super Etendard del libro), uno igual que despego
+        // con vos (`despeganCon`)—: carga a la par en la otra manguera
+        compa: !!(run.orden && run.orden.length > 1) || compaDespego(),
       });
       // LA CHARLA EN VUELO va al lado de la CHANCHA y por lo mismo: con el dt del MUNDO. Mientras
       // SE HABLA no llega aca — la atiende la CONGELADA de arriba, con el reloj de pared.
