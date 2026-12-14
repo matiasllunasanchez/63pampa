@@ -16,14 +16,14 @@ anterior y se sube el número que corresponde:
 - **Y (menor):** contenido o funciones nuevas (modos, aviones, mecánicas, pantallas).
 - **Z (parche):** solo arreglos y ajustes, sin nada nuevo.
 
-## 0.28.0 — 14/12/2026 (Steam BuildID: pendiente)
+## 0.28.0 — 14/12/2026 (Steam BuildID: 27381420)
 
 - **Globo meteorológico con radiosonda:** reemplaza a los globos de barrera en el pasillo. Sale uno cada 40 a 70 s, a tres alturas: bajo (la caja casi en el agua), medio (hay que enhebrar la cuerda) o alto (se pasa por debajo de la caja). Sube despacio y el viento lo corre. La esfera y la caja derriban; cortar la cuerda da SONDA CORTADA y puntos, la esfera se escapa y la caja cae al mar; un tiro lo revienta.
 - **Más Harriers:** sin los globos de barrera, en su lugar aparecen cazas (algunos con Sidewinder). Los globos del tutorial siguen igual.
 - **La base es toda tierra:** en las salidas con pista y costa (CICLO), la orilla arranca lejos de la base y se acerca en diagonal; ya no hay una franja de agua al terminar la pista.
 - **Tutorial con el REGULADOR:** la lección de la poscombustión explica que prende arriba del 50 % y se carga con la potencia baja.
 
-## 0.27.0 — 14/12/2026 (Steam BuildID: pendiente)
+## 0.27.0 — 14/12/2026 (no se subió a Steam: fue directo la 0.28.0)
 
 - **Viento más amable:** las ráfagas de costado llegan sueltas (una cada 9 a 15 s), con la mitad de fuerza y calmas al ras: debajo de 20 m casi no empujan. El altímetro marca con una franja rayada las alturas donde sopla y se aclara cuando pega una.
 - **Mortal en picada:** durante el mortal, abajo dos veces y en vez de nivelar sigue en una bajada derecha hasta el ras.
