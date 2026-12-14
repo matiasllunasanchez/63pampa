@@ -166,7 +166,8 @@ function cinta(o) {
     ctx.fillText(o.rot, bx0 + 4 + rotAroW, y + 2);
   }
   let kx = bx0 + 4 + rotW;
-  if (iconoW) { iconoEn(kx + 5, y, o.icono, P.ink); kx += iconoW; }
+  // (13/12, el autor: el avioncito de la cinta pasa a un Skyhawk DE PERFIL; el de la linea de la ruta queda como esta)
+  if (iconoW) { iconoEn(kx + 5, y, o.icono === 'avion' ? 'skyhawkPerfil' : o.icono, P.ink); kx += iconoW; }
   if (conLinea) {
     const x0 = kx, x1 = x0 + linea;
     // via PUNTEADA (pendiente) que se va rellenando continua (recorrido): lee como ruta de mapa

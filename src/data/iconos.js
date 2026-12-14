@@ -78,6 +78,16 @@ export const ICONOS = {
     '.###...',
     '..#....',
   ] },
+  // (13/12, el autor) EL SKYHAWK DE PERFIL, para la cinta de arriba entre los km y los PTS: deriva alta atras, la
+  // cabina, el fuselaje largo con la nariz que cae y el ala baja; apunta a la DERECHA, para donde vuela el avion
+  skyhawkPerfil: { letra: 'A', png: null, pix: [
+    '#..........',
+    '##.........',
+    '##.....##..',
+    '##########.',
+    '.##########',
+    '...###.....',
+  ] },
   bandera: { letra: 'F', png: null, pix: [   // la marca a batir de POR LA PATRIA (el mastil es la columna 0)
     '####',
     '###.',
