@@ -655,7 +655,7 @@ export const SCENES = {
     titulo: 'TODOS VUELVEN', placa: 'linea_atardecer', img: 'M01_7',
     lineas: [
       { id: 'M01_7_010', personaje: null, cara: null, hold: 2.5, tipo: 'NARRADOR',
-        es: 'El escuadrón aterriza. Vuelven los cinco. El Turco va de avión en avión con un pincel finito y la lengua afuera: cinco estrellitas, una en cada uno.', en: 'The squadron lands. All five come back. Turco goes from plane to plane with a fine brush and his tongue sticking out: five little stars, one on each.' },
+        es: 'La escuadrilla aterriza. Vuelven los cinco. El Turco va de avión en avión con un pincel finito y la lengua afuera: cinco estrellitas, una en cada uno.', en: 'The flight lands. All five come back. Turco goes from plane to plane with a fine brush and his tongue sticking out: five little stars, one on each.' },
       { id: 'M01_7_020', personaje: 'EL TURCO', cara: 'turco_ternura', hold: 0,
         es: 'Esta estrellita te pertenece. A vos, no al avión.', en: 'This little star belongs to you. To you, not the plane.' },
       { id: 'M01_7_030', personaje: null, cara: null, hold: 2.5, tipo: 'NARRADOR',
@@ -795,7 +795,7 @@ export const SCENES = {
         es: 'Lo dibujé: un avioncito plateado y un barco enorme, y el avioncito gana. Salió medio chueco el barco. Los barcos son difíciles.', en: 'I drew it: a little silver plane and a huge ship, and the little plane wins. The ship came out kind of crooked. Ships are hard.' },
       // EL ANUNCIO. Desde aca, cada vuelo de Esteban es tambien el vuelo que Mateo no va a hacer.
       { id: 'M04_8_040', personaje: null, cara: null, hold: 0,
-        es: 'Y te cuento algo que no te dije en la despedida porque me daba no sé qué: cuando salga de acá me anoto en la escuela de aviación, pá. Lo tengo decidido hace rato. Quiero volar con vos. Quiero que un día la escuadrilla sea "Aldao y Aldao" y que el Turco ese nos putee a los dos juntos.', en: 'And here\'s something I didn\'t tell you when we said goodbye because it felt weird: when I get out of here I\'m signing up for flight school, Dad. I decided ages ago. I want to fly with you. I want the squadron to be "Aldao and Aldao" one day, and that Turco guy cursing us both out together.' },
+        es: 'Y te cuento algo que no te dije en la despedida porque me daba no sé qué: cuando salga de acá me anoto en la escuela de aviación, pá. Lo tengo decidido hace rato. Quiero volar con vos. Quiero que un día la escuadrilla sea "Aldao y Aldao" y que el Turco ese nos putee a los dos juntos.', en: 'And here\'s something I didn\'t tell you when we said goodbye because it felt weird: when I get out of here I\'m signing up for flight school, Dad. I decided ages ago. I want to fly with you. I want the flight to be "Aldao and Aldao" one day, and that Turco guy cursing us both out together.' },
       { id: 'M04_8_050', personaje: null, cara: null, hold: 2.0,
         es: 'Cuidate mucho. Volá bajo, como me enseñaste. Yo te espero acá, pegadito a la tierra. Mateo.', en: 'Take good care of yourself. Fly low, like you taught me. I\'ll wait for you here, hugging the ground. Mateo.' },
     ],
@@ -1175,7 +1175,7 @@ export const SCENES = {
     titulo: 'EL DUELO NO ESPERA', placa: 'linea_amanecer', img: 'M08_1',
     lineas: [
       { id: 'M08_1_010', personaje: null, cara: null, hold: 0,
-        es: 'La escuadrilla está de duelo, pero la guerra no espera a que termines de llorar. El Atlantic Conveyor trae los helicópteros pesados que le cambian la logística a los británicos. Hundirlo es obligarlos a cruzar las islas a pie.', en: 'The squadron is in mourning, but the war doesn\'t wait for you to finish crying. The Atlantic Conveyor is carrying the heavy helicopters that change the logistics for the British. Sinking it means forcing them to cross the islands on foot.' },
+        es: 'La escuadrilla está de duelo, pero la guerra no espera a que termines de llorar. El Atlantic Conveyor trae los helicópteros pesados que le cambian la logística a los británicos. Hundirlo es obligarlos a cruzar las islas a pie.', en: 'The flight is in mourning, but the war doesn\'t wait for you to finish crying. The Atlantic Conveyor is carrying the heavy helicopters that change the logistics for the British. Sinking it means forcing them to cross the islands on foot.' },
       { id: 'M08_1_020', personaje: 'PUMA', cara: 'puma_neutro', hold: 0,
         es: 'Por el Vasco. Sin gritos, sin euforia. Lo hacemos y volvemos. Todos. ¿Me oyeron? Todos.', en: 'For Vasco. No shouting, no euphoria. We do it and we come back. All of us. You hear me? All of us.' },
     ],
