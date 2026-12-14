@@ -684,8 +684,8 @@ test('escolta (A-4C, r5): el Exocet pega en el casco, despues la pasada con 3 bo
   } finally { w.__escSin(0); w.__trailerInmortal = false; }
 });
 
-// (6/12, el autor, EL INVINCIBLE con el A-4C: "DEBE QUEDAR 1 SOLO mas el jugador con vida como sucedio en la vida real. Asi
-// que uno nunca es jugable ni tampoco puede morir"; "si pega la bomba o no, no pasa nada… le pegue, pase por arriba y el juego
+// (6/12, el autor, EL INVINCIBLE con el A-4C: "DEBE QUEDAR 1 SOLO mas el jugador con vida como sucedio en la vida real"; desde
+// el 13/12 volas con UNA vida y los otros tres son compañeros, no vidas: caen dos y vuelve uno con vos; "si pega la bomba o no, no pasa nada… le pegue, pase por arriba y el juego
 // medio que se reinicio volviendome desde atras y viendo el portaaviones con fuego"): en la pasada tras el Exocet no soltar
 // (o rozar los palos) no trae al de atras a encarar de nuevo — el cruce abre el escape y cierra con el recuento
 test('escolta (A-4C, r5): sin soltar y rozando el buque, el cruce va al escape y al recuento — sin volver a encarar; queda uno con vos', () => {
@@ -699,7 +699,8 @@ test('escolta (A-4C, r5): sin soltar y rozando el buque, el cruce va al escape y
     assert.notEqual(hasta(() => { w.__alt(6); return esc().tramo === 'escolta'; }, 3000), -1, 'no empezo la escolta');
     assert.notEqual(hasta(() => { calma(); w.__alt(6); const d = esc(); return d.pas || d.st !== 'play'; }, 60 * 90), -1, 'no llego la pasada');
     assert.ok(esc().pas, `no arranco la pasada (${JSON.stringify(esc())})`);
-    assert.equal(esc().lives, 2, `no quedan el jugador y uno mas (${esc().lives})`);
+    assert.equal(esc().lives, 1, `el jugador no sigue con su vida (${esc().lives})`);
+    assert.equal(esc().cay, 2, `no cayeron dos de los tres compañeros (${esc().cay})`);
     w.__trailerInmortal = true;   // (la artilleria del buque: aca se mira el camino)
     let estados = new Set(), bzMin = 1e9, volvio = 0;
     assert.notEqual(hasta(() => { const x = exo(); w.__alt(3); estados.add(estado());
@@ -712,7 +713,7 @@ test('escolta (A-4C, r5): sin soltar y rozando el buque, el cruce va al escape y
     assert.notEqual(hasta(() => { if (estado() === 'play') { w.__estset(0); w.__alt(6); } else if (estado() === 'viraje') pulsar('Enter'); return estado() === 'results'; }, 60 * 30), -1, `el escape no cerro con el recuento (${estado()})`);
   } finally { w.__escSin(0); w.__trailerInmortal = false; }
 });
-test('escolta (A-4C, r5): el que vuelve con vos no es un relevo — caido el jugador con los dos derribados, se pierde', () => {
+test('escolta (A-4C, r5): una sola vida — caen dos compañeros sin tocar tus vidas, y caido el jugador se pierde', () => {
   w.__libroVolar('r5', 1);
   assert.notEqual(hasta(() => estado() === 'play', 600), -1, 'r5 con el A-4C no arranco');
   const esc = () => JSON.parse(w.__escoltaDbg());
@@ -721,10 +722,11 @@ test('escolta (A-4C, r5): el que vuelve con vos no es un relevo — caido el jug
   try {
     w.__dist(Math.round(d0.obj * 0.62) - 200);
     assert.notEqual(hasta(() => { w.__alt(6); return esc().tramo === 'escolta'; }, 3000), -1, 'no empezo la escolta');
-    assert.notEqual(hasta(() => { calma(); w.__alt(6); return esc().lives === 2 || esc().st !== 'play'; }, 60 * 60), -1, 'no cayeron los dos');
+    assert.notEqual(hasta(() => { calma(); w.__alt(6); return esc().cay === 2 || esc().st !== 'play'; }, 60 * 60), -1, 'no cayeron los dos');
     cuadros(60);
-    assert.equal(esc().lives, 2, `cayeron de mas (${esc().lives})`);
-  } finally { w.__trailerInmortal = false; }
+    assert.equal(esc().cay, 2, `cayeron de mas (${esc().cay})`);
+    assert.equal(esc().lives, 1, `las caidas tocaron tus vidas (${esc().lives})`);
+  } catch (e) { w.__escSin(0); throw e; } finally { w.__trailerInmortal = false; }
   try {
     w.__morir('death_sidewinder');
     assert.notEqual(hasta(() => estado() === 'dead' || estado() === 'relevo', 60 * 8), -1, `no paso nada al caer (${estado()})`);

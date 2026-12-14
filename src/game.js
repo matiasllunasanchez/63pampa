@@ -3516,10 +3516,10 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       const jefe = libro && libro.tut ? 'TERO' : 'ESTEBAN';
       return { roster: Array.from({ length: n }, (_, i) => i === 0 ? jefe : pool[(i - 1) % pool.length]), chapas: orden };
     }
-    /** LAS VIDAS QUE SE PUEDEN VOLAR (6/12, el autor, EL INVINCIBLE con el A-4C: "DEBE QUEDAR 1 SOLO mas el jugador con vida
-     *  como sucedio en la vida real. Asi que uno nunca es jugable ni tampoco puede morir, debe volar y esquivar"): de los 4
-     *  A-4C, uno vuelve con vos y no es un relevo — toda la decision del relevo (canRelevo) cuenta sin el. */
-    const vidasJugables = () => run.lives - (libroEnTramo() === 'sigue' || libroEnTramo() === 'escolta' ? 1 : 0);
+    /** LAS VIDAS QUE SE PUEDEN VOLAR. (6/12 al 13/12, EL INVINCIBLE con el A-4C: de los 4, uno volvia con vos y no contaba
+     *  para el relevo.) Desde el 13/12 el A-4C vuela con UNA sola vida (data/libro_vuelo.js) y sus compañeros no son vidas
+     *  (ESCOLTA_COMPAS): queda la cuenta de siempre. */
+    const vidasJugables = () => run.lives;
     /** EN QUE TRAMO va una salida con `lanzamiento` (hoy EL INVINCIBLE): 'super' si se eligio el Super
      *  Etendard (hasta el Pulso, que cierra la mision); con el A-4C, 'sigue' detras de los Super Etendard
      *  y 'escolta' desde que sueltan el Exocet. null en las salidas comunes. */
@@ -4518,6 +4518,9 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     const ESCOLTA_GRACIA = 5;                     // la primera, recien a los cinco segundos del cambio
     // (25/11, el autor: "el barco cuando estamos cerca… deben dañar a 2"): caen dos, y recien cerca del portaaviones,
     // cuando su fuego ya esta encima (ESCOLTA_CERCA)
+    // LOS COMPAÑEROS DE LA ESCOLTA (13/12): los otros tres A-4C, aparte de tus vidas (volas con una sola). Caen dos
+    // (ESCOLTA_CAIDAS) y uno vuelve con vos, como el 30 de mayo
+    const ESCOLTA_COMPAS = 3;
     const ESCOLTA_CAIDAS = [0.74, 0.82];   // (5/12: antes de que el buque llegue — ESC_FIN lo trae a los ~38 s a velocidad de crucero)
     // LO QUE VIENE CERCA DEL BUQUE (25/11): desde ESCOLTA_CERCA de la escolta el portaaviones TIRA (Sea Cat contra el
     // grupo, cada FUEGO_CADA s); los compañeros le tiran a lo que se le cruza (de a rafagas, rafagaCompa); y despues del
@@ -4611,7 +4614,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       }
       if (escolta.t >= ESCOLTA_DURA || (escBl && blancoSys.estado().z - PZ <= ESC_FIN.LEJOS)) { escFinArmar(); return false; }
       // los compañeros que quedan vuelan alrededor del misil (el jugador no cuenta: vuela solo)
-      persec.setEscoltas(Math.min(3, run.lives - 1));
+      persec.setEscoltas(ESCOLTA_COMPAS - escolta.cayeron);
       // EL ROL, dicho una vez al empezar: la radio y el cartel (el medidor de arriba a la derecha lo sostiene despues)
       if (!escolta.rolDicho && escolta.t > 1.2) {
         escolta.rolDicho = true;
@@ -4647,13 +4650,11 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       }
       // LOS COMPAÑEROS QUE CAEN: el ultimo puesto de la formacion, con su estallido
       const fr = escolta.t / ESCOLTA_DURA;   // (las caidas de los compañeros, en fracciones del TIEMPO de escolta)
-      if (escolta.cayeron < ESCOLTA_CAIDAS.length && fr >= ESCOLTA_CAIDAS[escolta.cayeron] && vidasJugables() > 1) {   // (el que vuelve con vos no cae: vidasJugables)
+      if (escolta.cayeron < ESCOLTA_CAIDAS.length && fr >= ESCOLTA_CAIDAS[escolta.cayeron]) {   // (caen dos de tres: uno vuelve con vos)
         const pts = persec.puestosEscolta(), p = pts[pts.length - 1];
         if (p) explodeAt(p.x, p.y, p.z, true);
         boom(0.6);
         cartel(T('esc_cae'), P.warn);
-        run.lives -= 1;
-        squad.resetFila();
         escolta.cayeron++;
       }
       return false;
@@ -12064,7 +12065,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     if (typeof window !== 'undefined') window.__libroSalidas = () => LIBRO_VUELO.map(m => ({ id: m.id, aviones: (m.aviones || []).map(a => a.plane || a.key || a.avion) }));
     if (typeof window !== 'undefined') window.__libroVolar = (id, av = 0) => { const k = LIBRO_VUELO.findIndex(m => m.id === id); if (k < 0) return false;
       abrirLibro(k); libroAvSel = av; libroDespegar(); return JSON.stringify({ st: S.state, tramo: libro && libro.tramo }); };
-    if (typeof window !== 'undefined') window.__escoltaDbg = () => JSON.stringify({ tramo: libro && libro.tramo, persec: persec.snapshot() && { d: Math.round(persec.snapshot().d), y: +persec.snapshot().y.toFixed(2) }, esc: { t: +escolta.t.toFixed(1), final: escolta.final }, fin: escFin && { t: +escFin.t.toFixed(2), pego: escFin.pego, pasada: escFin.pasada }, bl: escBl, pas: escPas, msl: run.msl, esc: blancoSys.escapando(), horiz: !(runClimax() === 'suelta' || sinObjetivoVisible() || libroEnTramo() === 'sigue' || libroEnTramo() === 'escolta'), se: !!superPasa, spd: Math.round(run.spd), dist: Math.round(run.dist), obj: Math.round(objectiveDist), st: S.state, lives: run.lives });
+    if (typeof window !== 'undefined') window.__escoltaDbg = () => JSON.stringify({ tramo: libro && libro.tramo, persec: persec.snapshot() && { d: Math.round(persec.snapshot().d), y: +persec.snapshot().y.toFixed(2) }, esc: { t: +escolta.t.toFixed(1), final: escolta.final }, cay: escolta.cayeron, fin: escFin && { t: +escFin.t.toFixed(2), pego: escFin.pego, pasada: escFin.pasada }, bl: escBl, pas: escPas, msl: run.msl, esc: blancoSys.escapando(), horiz: !(runClimax() === 'suelta' || sinObjetivoVisible() || libroEnTramo() === 'sigue' || libroEnTramo() === 'escolta'), se: !!superPasa, spd: Math.round(run.spd), dist: Math.round(run.dist), obj: Math.round(objectiveDist), st: S.state, lives: run.lives });
     // __escT(t): adelanta el reloj de la escolta (QUITAR — para mirar el final sin volar 45 s)
     if (typeof window !== 'undefined') window.__escT = t => { escolta.t = +t; return JSON.stringify({ t: escolta.t, pasa: escolta.pasa, final: escolta.final }); };
     if (typeof window !== 'undefined') window.__escSin = v => { escoltaSinAmenazas = v !== 0; return escoltaSinAmenazas; };

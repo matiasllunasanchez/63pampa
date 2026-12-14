@@ -21,6 +21,10 @@
 //     camino: se propone ahi, y hasta el OK va como `PENDIENTE`.
 //   · De dia. El avion es el del hecho. Lo que no existe en el juego (el Sea Wolf de la Brilliant,
 //     la antiaerea propia de Pradera del Ganso, la Snakeye) NO se finge: se anota como pendiente.
+//   · LOS SKYHAWK, UNA SOLA VIDA (13/12, el autor: "Los skyhawks en libro de vuelo solo tienen una vida"; "son cuatro
+//     skyhawks pero los usa la maquina"). Toda fila de A-4 (sky, a4c, a4q) lleva `squad: 1` —volas uno, sin relevo: si
+//     te bajan o erras, la mision se pierde— y los demas de la escuadrilla despegan y vuelan con vos como
+//     `despeganCon` (los vuela la maquina, no son vidas). `filaN` mantiene en el menu cuantos volaron.
 import { CAMPAIGN_CFG } from './missions.js';
 import { EN_MISIONES } from './en/misiones.js';   // (el ingles de las tarjetas: core/dialogue.js elige `es` o `en`)
 
@@ -260,10 +264,11 @@ const r2 = {
   // C-244 a confirmar). La carga del A-4B: una MK-17 de 1.000 lb al centro y dos tanques (a
   // confirmar con la orden de esa salida).
   aviones: [
-    { chapa: 'C-225', plane: 'sky', carga: 'tanques_bomba', cargaTxt: '1 BOMBA MK-17 + 2 TANQUES' },
-    { chapa: 'C-244', plane: 'sky', carga: 'tanques_bomba', cargaTxt: '1 BOMBA MK-17 + 2 TANQUES' },
-    { chapa: 'C-248', plane: 'sky', carga: 'tanques_bomba', cargaTxt: '1 BOMBA MK-17 + 2 TANQUES' },
-    { chapa: 'C-239', plane: 'sky', carga: 'tanques_bomba', cargaTxt: '1 BOMBA MK-17 + 2 TANQUES' },
+    // (13/12: una sola vida — ver LOS SKYHAWK, UNA SOLA VIDA arriba; los otros tres despegan con vos)
+    { chapa: 'C-225', plane: 'sky', carga: 'tanques_bomba', cargaTxt: '1 BOMBA MK-17 + 2 TANQUES', squad: 1, filaN: 4, despeganCon: [{ plane: 'sky', n: 3 }] },
+    { chapa: 'C-244', plane: 'sky', carga: 'tanques_bomba', cargaTxt: '1 BOMBA MK-17 + 2 TANQUES', squad: 1, filaN: 4, despeganCon: [{ plane: 'sky', n: 3 }] },
+    { chapa: 'C-248', plane: 'sky', carga: 'tanques_bomba', cargaTxt: '1 BOMBA MK-17 + 2 TANQUES', squad: 1, filaN: 4, despeganCon: [{ plane: 'sky', n: 3 }] },
+    { chapa: 'C-239', plane: 'sky', carga: 'tanques_bomba', cargaTxt: '1 BOMBA MK-17 + 2 TANQUES', squad: 1, filaN: 4, despeganCon: [{ plane: 'sky', n: 3 }] },
   ],
   contexto: 'R2_CONTEXTO', epi: 'R2_LO_QUE_PASO',
 };
@@ -328,9 +333,10 @@ const r3 = {
   // Snakeye y dos tanques. El juego cuelga una bomba al centro y dos tanques (`tanques_bomba`); la
   // Snakeye (frena en el aire: se suelta mas bajo) NO existe todavia como bomba — pendiente.
   aviones: [
-    { chapa: '3-A-307', plane: 'a4q', carga: 'tanques_bomba', cargaTxt: '4 MK-82 SNAKEYE + 2 TANQUES' },
-    { chapa: '3-A-312', plane: 'a4q', carga: 'tanques_bomba', cargaTxt: '4 MK-82 SNAKEYE + 2 TANQUES' },
-    { chapa: '3-A-314', plane: 'a4q', carga: 'tanques_bomba', cargaTxt: '4 MK-82 SNAKEYE + 2 TANQUES' },
+    // (13/12: una sola vida — ver LOS SKYHAWK, UNA SOLA VIDA arriba; los otros dos despegan con vos)
+    { chapa: '3-A-307', plane: 'a4q', carga: 'tanques_bomba', cargaTxt: '4 MK-82 SNAKEYE + 2 TANQUES', squad: 1, filaN: 3, despeganCon: [{ plane: 'a4q', n: 2 }] },
+    { chapa: '3-A-312', plane: 'a4q', carga: 'tanques_bomba', cargaTxt: '4 MK-82 SNAKEYE + 2 TANQUES', squad: 1, filaN: 3, despeganCon: [{ plane: 'a4q', n: 2 }] },
+    { chapa: '3-A-314', plane: 'a4q', carga: 'tanques_bomba', cargaTxt: '4 MK-82 SNAKEYE + 2 TANQUES', squad: 1, filaN: 3, despeganCon: [{ plane: 'a4q', n: 2 }] },
   ],
   contexto: 'R3_CONTEXTO', epi: 'R3_LO_QUE_PASO',
 };
@@ -489,11 +495,14 @@ const r5 = {
       despeganCon: [{ plane: 'supere', n: 1 }, { plane: 'a4c', n: 4 }] },
     // (6/12: el A-4C con su propia hoja — data/planes.js)
     { chapa: 'ZONDA 1', plane: 'a4c', carga: 'a4c_invincible', cargaTxt: '3 BOMBAS + 2 TANQUES',
-      rol: 'escolta', squad: 4, chapas: ['ZONDA 1', 'ZONDA 2', 'ZONDA 3', 'ZONDA 4'],
+      // UNA SOLA VIDA (13/12, el autor: "la vida que tenemos como jugador es una con los skyhawks"): volas UN A-4C, sin
+      // relevo —si te bajan, la mision se pierde— y los otros tres despegan con vos (`despeganCon`) y escoltan el misil
+      // (game.js ESCOLTA_COMPAS, aparte de las vidas). La fila sigue diciendo 4.
+      rol: 'escolta', squad: 1, filaN: 4, chapas: ['ZONDA 1', 'ZONDA 2', 'ZONDA 3', 'ZONDA 4'],
       fila: { es: 'ZONDA · A-4C SKYHAWK', en: 'ZONDA · A-4C SKYHAWK' }, filaSub: { es: '3 BOMBAS + 2 TANQUES', en: '3 BOMBS + 2 TANKS' },
       // (5/12, el rol de la escolta como lo dicen la radio y el cartel — strings esc_rol*: despejar y ser la carnada)
       mision: { es: 'Despejar el camino del Exocet y, después del impacto, soltar las bombas sobre el portaaviones', en: "Clear the Exocet's path and, after the impact, drop your bombs on the carrier" },
-      despeganCon: [{ plane: 'supere', n: 2 }] },
+      despeganCon: [{ plane: 'supere', n: 2 }, { plane: 'a4c', n: 3 }] },
   ],
   contexto: 'R5_CONTEXTO', epi: 'R5_LO_QUE_PASO',
 };
