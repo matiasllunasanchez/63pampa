@@ -16,6 +16,11 @@ anterior y se sube el número que corresponde:
 - **Y (menor):** contenido o funciones nuevas (modos, aviones, mecánicas, pantallas).
 - **Z (parche):** solo arreglos y ajustes, sin nada nuevo.
 
+## 0.28.1 — 14/12/2026 (Steam BuildID: pendiente)
+
+- **Pampa, en el pack de apoyo:** el Pampa ya no aparece en el selector de aviones; queda para el pack de apoyo.
+- **Escuadrilla, no escuadrón:** tu grupo de aviones se llama escuadrilla (en inglés, flight) en opciones, la arena, la carta DESATASCAR, la primera misión y los textos en inglés; escuadrón queda para la unidad de la base.
+
 ## 0.28.0 — 14/12/2026 (Steam BuildID: 27381420)
 
 - **Globo meteorológico con radiosonda:** reemplaza a los globos de barrera en el pasillo. Sale uno cada 40 a 70 s, a tres alturas: bajo (la caja casi en el agua), medio (hay que enhebrar la cuerda) o alto (se pasa por debajo de la caja). Sube despacio y el viento lo corre. La esfera y la caja derriban; cortar la cuerda da SONDA CORTADA y puntos, la esfera se escapa y la caja cae al mar; un tiro lo revienta.
