@@ -3443,6 +3443,8 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
      *  primero (las chapas siguen yendo al escuadron, ver libroRoster). */
     /** ¿Despego con vos uno IGUAL al tuyo (`despeganCon` de la fila del libro)? Con una sola vida es el que carga a la par en
      *  la Chancha (13/12). */
+    /** Los que despegan con vos en la salida del libro (`despeganCon`, [{ plane, n }]), o null. */
+    function acompDespegue() { return (libro && !libro.tut && libroDef() && (libroDef().aviones[libro.av || 0] || {}).despeganCon) || null; }
     function compaDespego() {
       const a = libro && !libro.tut && libroDef() && libroDef().aviones[libro.av || 0], pl = PLANES[selPlane];
       return !!(a && pl && (a.despeganCon || []).some(d => d.plane === pl.key && d.n > 0));
@@ -7638,7 +7640,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // el mundo lo vacio el `enter()` del climax; se vuelve al pasillo con el contador de siembra
       // recien puesto para que la vuelta no herede el ultimo intervalo de la aproximacion.
       run.nextSpawn = 320; run.nextBomb = 260; run.nextSoldier = 60;
-      squad.beginExit();
+      squad.beginExit(!!acompDespegue());
       beep(560, 0.12, 'square', 0.05);
       // …Y LA VOZ, del otro lado del negro. Va con el retraso del fundido para que la linea empiece
       // cuando hay algo que ver: dicha en el negro, el jugador la lee sin saber donde esta.
@@ -8401,7 +8403,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // (REGULADOR, 7/12): sin pista no se vuelve a la cabecera — el avion sigue tal cual, al ras del agua; si no levanta, el
       // roce (o la perdida, sin velocidad) hace lo suyo
       if (carrera.sinPista && cfg.vert === 'reg') {
-        carrera = null; setState('play'); squad.beginExit(); llegarAPuerto();
+        carrera = null; setState('play'); squad.beginExit(!!acompDespegue()); llegarAPuerto();
         if (conAuto && suelto()) rutaSys.setLibre(run.dist + ARRANQUE.libreM);
         conAuto = false; autoAire = false;
         return;
@@ -8434,7 +8436,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         if (conAuto && suelto()) rutaSys.setLibre(run.dist + ARRANQUE.libreM);   // (la zona libre de los sueltos)
         if (cfg.vert === 'reg' || suelto()) { conAuto = false; autoAire = false; }
         setState('play'); run.shake = Math.min(6, run.shake + 1);
-        squad.beginExit();
+        squad.beginExit(!!acompDespegue());
         llegarAPuerto();
       }
       parts.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 90 * dt; p.life -= dt; });
@@ -9048,7 +9050,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
           // SIN CARTEL (pedido del autor, 12/9): que aparezca el HUD ya dice que el avion es tuyo.
           if (rotLibro) hudEntra = 0;   // (el del libro entra con un fundido)
           setState('play'); run.shake = Math.min(6, run.shake + 1);
-          squad.beginExit();   // la formacion sale de plano detras de la camara (render/squad.js)
+          squad.beginExit(!!acompDespegue());   // la formacion sale de plano detras de la camara (render/squad.js)
           llegarAPuerto();
         }
         parts.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 90 * dt; p.life -= dt; });
@@ -11102,7 +11104,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         // LOS QUE DESPEGAN CON VOS (23/11, el autor: "en la mision del Invincible falta que despeguen detras los Skyhawks,
         // que se vean al menos y desaparezcan como el resto… van a suceder estos despegues compuestos"): el avion elegido
         // del libro declara `despeganCon` ([{ plane, n }]) y van en las filas de atras de la formacion, con su dibujo
-        const acomp = (libro && !libro.tut && libroDef() && (libroDef().aviones[libro.av || 0] || {}).despeganCon) || null;
+        const acomp = acompDespegue();
         if ((run.squad > 1 || acomp) && cfg.start !== 'air' && !islas.enPasillo() && (S.state === 'takeoff' || (S.state === 'play' && ex !== null)))
           squadRender.drawFormation({ selPlane, exit: S.state === 'play' ? Math.min(1, ex / squad.EXIT_T) : null, extras: acomp });
       }

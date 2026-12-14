@@ -59,7 +59,9 @@ export function resetSquad() { rv = null; exitT = -1; }
 
 /** Al pasar a 'play' desde el despegue: arranca la salida de plano de la formacion.
  *  Con ARRANQUE: EN VUELO no hubo despegue ni formacion, asi que no hay nada que salga. */
-export function beginExit() { if (run.squad > 1 && cfg.start !== 'air') exitT = 0; }
+// (13/12: `extras` — los que despegan con vos (`despeganCon` del libro): con una sola vida la formacion son solo ellos, y
+// tambien tienen que salir de plano en vez de cortarse al aparecer el HUD)
+export function beginExit(extras = false) { if ((run.squad > 1 || extras) && cfg.start !== 'air') exitT = 0; }
 export function tickExit(dt) { if (exitT >= 0) { exitT += dt; if (exitT > EXIT_T) exitT = -1; } }
 
 // ---------- LA FILA Y EL CAMBIO DE PILOTO (core/squad.js, pedido del autor 26/9/2026) ----------
