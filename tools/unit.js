@@ -4526,3 +4526,19 @@ test('esquive: crece con la velocidad y la pirueta lo multiplica', () => {
   assert.ok(chanceEsquive(b, 'agil', 'mortal', 0, 0.5) > z1 * 1.8, 'la pirueta multiplica');
   assert.ok(chanceEsquive(b, 'agil', 'mortal', 0, 1.6) <= ESQUIVE.TOPE + 1e-9, 'tope');
 });
+
+// ---------- LAS RAFAGAS DE COSTADO (13/12, el autor: "el viento es insoportable"; core/rafagas.js) ----------
+import { rafagasNuevo as rafNuevoU, rafagasPaso as rafPasoU, rafagaAltura as rafAltU } from '../src/core/rafagas.js';
+import { RAFAGAS as RAF_U, MIRA_MANDA as MIRA_RAF_U } from '../src/data/tuning.js';
+test('rafagas: episodios sueltos, tope menor que la MIRA y calma al ras', () => {
+  let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const st = rafNuevoU(); let pico = 0, ep = 0, prev = 0, sopla = 0; const dt = 1 / 60, dur = 600;
+  for (let i = 0; i < dur / dt; i++) {
+    const r = rafPasoU(st, dt, 1, 200, rnd);
+    pico = Math.max(pico, Math.abs(r.ax)); const a = r.act > 0.05 ? 1 : 0; if (a && !prev) ep++; prev = a; sopla += a * dt;
+  }
+  assert.ok(pico <= RAF_U.EMPUJE + 1e-9 && pico < MIRA_RAF_U.ACEL, `pico ${pico}`);
+  assert.ok(ep / (dur / 60) >= 3 && ep / (dur / 60) <= 6, `rafagas por minuto ${ep / (dur / 60)}`);
+  assert.ok(sopla / dur < 0.25, `sopla ${sopla / dur}`);
+  near(rafAltU(5), RAF_U.RAS.K); near(rafAltU(RAF_U.RAS.LLENO), 1); assert.ok(rafAltU(40) > RAF_U.RAS.K && rafAltU(40) < 1);
+});

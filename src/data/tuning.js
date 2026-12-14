@@ -2832,6 +2832,14 @@ export const ALTO = {
 //   AVISO     intensidad desde la que el altimetro saca VIENTO FUERTE de atras de su caja (la correntada siempre)
 //   CLIMA     el multiplicador del dia: calmo (cfg.wind apagado), ventoso, tormenta (lluvia >= 2 o cielo de tormenta).
 //             Una mision puede pisarlo con `vientoAlto: n` en sus fases (libro_vuelo `ida`)
+// LAS RAFAGAS DE COSTADO DE LA FASE (13/12, el autor: "el viento es insoportable"; core/rafagas.js): episodios sueltos
+//   CADA   s de calma entre una y otra · DURA  s que dura cada una (sube y baja en campana) · PRIMERA  s hasta la primera
+//   EMPUJE m/s² de costado en el pico (la MIRA corrige a 70: siempre se puede) · BOB  m/s² de sube y baja en el pico
+//   RULO   cuanto ondula dentro de la rafaga · SACUDE  desde que empuje (0..1) sacude la pantalla
+//   RAS    la calma al ras: abajo de CALMA m pega K; sube hasta entero en LLENO m (bajar a la ola es como se esquiva)
+export const RAFAGAS = { CADA: [9, 15], DURA: [1.5, 2.5], PRIMERA: 6, EMPUJE: 35, BOB: 10, RULO: 0.2, SACUDE: 0.6,
+  RAS: { CALMA: 20, LLENO: 60, K: 0.25 } };
+
 export const VIENTO_ALTO = {
   CAPAS: [[80, 0], [300, 0.3], [600, 0.7], [900, 1]],
   FRENTE: 0.22, FRENTE_VAR: 0.35,

@@ -28,7 +28,8 @@ import { T } from '../core/i18n.js';
 import { P } from '../data/palette.js';
 import { W, H, HOR, F, PZ } from '../render/ctx.js';
 import { pasoMuesca, muescaDe, velMuesca, cargaMuesca, turboEn } from '../core/muescas.js';
-import { TURBO, ALTO, RAS_ASIST, ISLAS_BOMBA_RECARGA, SIN_PREP_S, STICK_FONDO, MIRA_MANDA, GAS_TOPE, RADAR_DART, EXO_PIL, REGULADOR, CAM_REG } from '../data/tuning.js';
+import { TURBO, ALTO, RAS_ASIST, ISLAS_BOMBA_RECARGA, SIN_PREP_S, STICK_FONDO, MIRA_MANDA, GAS_TOPE, RADAR_DART, EXO_PIL, REGULADOR, CAM_REG, RAFAGAS } from '../data/tuning.js';
+import { rafagasNuevo, rafagasPaso } from '../core/rafagas.js';
 import { hitbox } from '../core/hitbox.js';
 import { CANON_LIMITE, CANON_TRABA } from '../data/frio.js';
 // LO ALTO (14/11, data/tuning.js ALTO): arriba del carril (FLY_TOP) la trepada y la picada se van soltando
@@ -308,7 +309,7 @@ function vertRasante(dt, inp, G, TH, DIVE) {
 const GUN_X = 0.9;
 let gunSide = 1;   // de que cañon sale el proximo tiro; se turnan
 
-let rafT = 0, vientoTanda = 2;   // (vientoTanda: segundos para la proxima tanda de rafagas en pantalla)   // el reloj de las rafagas de costado (`rafagas`)
+let rafSt = rafagasNuevo(), vientoTanda = 2;   // (vientoTanda: segundos para la proxima tanda de rafagas en pantalla)   // el reloj de las rafagas de costado (`rafagas`)
 let reac = 1, reacT = 1;   // la reaccion de los controles: 1 sin turbo, TURBO.REACCION con (ver abajo); reacT sin el REGULADOR
 export function flightSystem(dt, deps) {
   // PIRUETA activa: systems/moves.js toma el control del avion este frame (escribe vx/vy/bank/
@@ -445,15 +446,17 @@ export function flightSystem(dt, deps) {
   // avion para entender que sucede y que no es un error"): `run.vientoLado` junta lo que te empuja de costado —las
   // rafagas de la fase y el viento de altura—, con su signo (+ hacia la derecha). Lo dibuja render/vientoAvion.js
   let vientoLado = va.k * va.lado;
+  // (13/12, el autor: "el viento es insoportable"): EPISODIOS sueltos con calma en el medio, un tope que el control puede y
+  // CALMA AL RAS (core/rafagas.js, data/tuning.js RAFAGAS). `run.rafagas` lo lee el altimetro (la franja donde sopla)
   { const raf = fsVal('rafagas', 0);
     if (raf > 0) {
-      rafT += dt;
-      const g = Math.sin(rafT * 0.9) * Math.sin(rafT * 2.3 + 1.3) + 0.35 * Math.sin(rafT * 5.1);
-      if (cfg.control !== CTRL_BANK) plane.vx += g * raf * 70 * dt;
-      vientoLado += g * raf;
-      plane.vy += Math.sin(rafT * 1.7 + 0.5) * raf * 22 * dt;
-      if (Math.abs(g) > 0.7) run.shake = Math.max(run.shake, raf * 2);
-    } }
+      const r = rafagasPaso(rafSt, dt, raf, plane.y);
+      if (cfg.control !== CTRL_BANK) plane.vx += r.ax * dt;
+      vientoLado += r.g * 1.3;
+      plane.vy += r.ay * dt;
+      if (Math.abs(r.g) > RAFAGAS.SACUDE) run.shake = Math.max(run.shake, raf * 1.4 * Math.abs(r.g));
+      run.rafagas = { act: r.act, k: r.k, desde: RAFAGAS.RAS.CALMA, lleno: RAFAGAS.RAS.LLENO };
+    } else run.rafagas = null; }
   run.vientoLado = vientoLado;
   // (5/12, el autor: "el efecto de viento debe aparecer cuando el avion se mueve sin que yo lo toque, no siempre"): ¿el
   // jugador esta llevando el avion de costado? Con la mano en el costado la deriva es suya y las lineas no salen
