@@ -169,6 +169,16 @@ HOJAS = {
     'resto_jet': dict(contorno=False, fw=64, fh=48, dist=19, lookY=0.6, quarter=0.35, cols=1, frames=[dict(modelo='bl:restoJet')]),
     'resto_lcu': dict(fw=72, fh=48, dist=17, lookY=0.5, quarter=-0.55, cols=2,
                       frames=[dict(modelo='bl:restoLcu:%d' % n) for n in range(2)]),
+    # EL GLOBO SONDA (14/12, obstaculo `radiosonda`, reemplaza al globo de barrera en el pasillo; modelos_sonda.py): el globo
+    # con su paracaidas en 3 balanceos (como `balloon`; el hilo lo dibuja el juego), la radiosonda sola (4 giros colgando +
+    # 8 pasos cayendo, para cuando se corta o revienta) y los jirones del latex reventado (4 variantes)
+    'radiosonda': dict(fw=48, fh=48, pos=(0, 0.2, 9.0), lookY=-0.45, quarter=0.4, cols=3, nueva=True,
+                       frames=[dict(modelo='bl:sonda_vuelo:%r' % b) for b in (-1, 0, 1)]),
+    'radiosonda_caja': dict(fw=24, fh=24, pos=(0, 0.06, 2.2), fov=13, lookY=0.06, quarter=0.4, cols=4, nueva=True,
+                            frames=[dict(modelo='bl:sonda_caja:%r' % (i * 0.8)) for i in range(4)]
+                            + [dict(modelo='bl:sonda_caja_cae:%d' % n) for n in range(8)]),
+    'radiosonda_jirones': dict(fw=32, fh=32, pos=(0, 0.3, 4.0), lookY=0.15, quarter=0.4, cols=4, nueva=True,
+                               frames=[dict(modelo='bl:sonda_jirones:%d' % n) for n in range(4)]),
     'resto_balloon': dict(fw=48, fh=48, dist=13, lookY=-0.6, quarter=0.4, cols=1, frames=[dict(modelo='bl:restoBalloon')]),
     # ---------------- FASE 5: LAS PARTES DEL DESPIECE ----------------
     # (remodeladas en Blender el 4/10/2026, como la municion: tools/blender/modelos_partes.py)

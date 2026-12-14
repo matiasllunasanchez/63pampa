@@ -1115,5 +1115,44 @@
       "y1": 138
     },
     "margen": 6
+  },
+  "radiosonda": {
+    "fw": 48,
+    "fh": 48,
+    "cols": 3,
+    "rows": 1,
+    "box": {
+      "x0": 11,
+      "y0": 5,
+      "x1": 36,
+      "y1": 42
+    },
+    "margen": 5
+  },
+  "radiosonda_caja": {
+    "fw": 24,
+    "fh": 24,
+    "cols": 4,
+    "rows": 3,
+    "box": {
+      "x0": 4,
+      "y0": 4,
+      "x1": 19,
+      "y1": 23
+    },
+    "margen": 0
+  },
+  "radiosonda_jirones": {
+    "fw": 32,
+    "fh": 32,
+    "cols": 4,
+    "rows": 1,
+    "box": {
+      "x0": 6,
+      "y0": 12,
+      "x1": 23,
+      "y1": 22
+    },
+    "margen": 6
   }
 }
