@@ -44,7 +44,7 @@ import { ARO_COL, ARO_DORADO, ARO_TELA } from '../data/vientos.js';   // (5/12: 
 import { luzDelCielo } from './borde.js';   // (6/12: el brillo del sol de los aviones, en los recortes de lona)
 import { CHUNK_LIFE, ONDA_T, ONDA_R, EYEC_ASIENTO_T } from '../data/despiece.js';
 import { drawParte, yawDe, colorDe } from './partes.js';
-import { OLA_GIGANTE, ALA_PX, FOG_LINTERNA } from '../data/tuning.js';
+import { OLA_GIGANTE, ALA_PX, FOG_LINTERNA, RADIOSONDA } from '../data/tuning.js';
 import { MAR_HONDO, MAR_GRANO, OLA_CRESTA, ESPUMA_VAR, MAR_LEJOS, PIQUE, SHIP_UH, SHIP_DECK, SHORE_X, shoreAt, SAND_W, portJut, PORT_AMP, PORT_FOAM, FLY_X, FLY_TOP, RADAR_ALT, SHIP_H, SPAWN_Z, VEIL_MAX, OLA_WZ, RESACA_MAX, SEA_FOAM_TH, SUN_GLINT_HALF, RADAR_MARCO_LIBRE, RADAR_MARCO_LLENO, RADAR_MARCO_LINEAS, TIERRA_LUZ, TIERRA_AMP, KELP_W, KELP_A,
   ALAMBRE_CADA, ALAMBRE_POSTE, ALAMBRE_H, MOJADO_A, CHARCO_P, CHARCO_H, PASTO_LEAN, PASTO_ONDA, PASTO_V, PASTO_KX, PASTO_KZ, PASTO_ACOSTAR, RACHA_N, RACHA_T, RACHA_A, ESTELA_ABRE, ESTELA_EDAD, CANTO_AGUA, ESTELA_TURBO, ESTELA_TURBO_A } from '../data/tuning.js';
 import { RUNWAYS, PORT_H } from '../data/runways.js';
@@ -52,7 +52,7 @@ import { NOCHE } from '../data/noche.js';
 import { formationSlots, puestoFormacion } from '../core/squad.js';
 import { PLANE_SCALE } from './plane.js';
 import { SHIP_CLASS } from '../data/ships.js';
-import { hitbox, planeBox, hullReach, HULL_Y, SOLDIER, globoY, POSTE } from '../core/hitbox.js';
+import { hitbox, planeBox, hullReach, HULL_Y, SOLDIER, globoY, POSTE, radioPartes } from '../core/hitbox.js';
 import { inBank, fogVis, fogTop, fogFade, alfaCielo } from '../systems/fog.js';
 import { mvTight } from '../data/moves.js';
 import * as boomArt from './boom.js';
@@ -3370,6 +3370,50 @@ function dibujarObstaculo(o) {
       px(s.x - 2.6 * k, s.y - 1.6 * k, 5.2 * k, 3.2 * k, P.dim);
       px(s.x - 2.6 * k, s.y - 1.6 * k, 5.2 * k, Math.max(1, 1.1 * k), P.body);
       px(s.x + 1.8 * k, s.y - 0.4 * k, 1.8 * k, Math.max(1, 1.1 * k), P.bodyDark);
+    }
+  } else if (o.type === 'radiosonda') {
+    // EL GLOBO METEOROLOGICO CON RADIOSONDA (14/12, data/tuning.js RADIOSONDA; core/hitbox.js radioPartes: lo mismo con lo que
+    // se choca). Las hojas horneadas de VISUALES (render/enemies.js radiosonda*): la esfera con el paracaidas, la caja y los
+    // jirones; la CUERDA va en codigo, del paracaidas a la caja. Sin las hojas, el dibujo provisorio de siempre
+    const R = RADIOSONDA, q = radioPartes(o);
+    const s = proj(o.x, q.cy, o.z), kk = s.k || k;
+    if (!o.reventada) sombraVolador(o.x, q.cy, o.z, { env: 2, fam: 'globo' });
+    const hojas = enemyArt.ready('radiosonda') && enemyArt.ready('radiosonda_caja');
+    // reventado, los jirones quedan atados y caen con la caja: la cuerda cuelga de ellos
+    const cuelga = o.reventada ? q.cajaY + R.CAJA.HH + R.CUERDA : q.cuerdaArriba - R.PARA;
+    const cTop = proj(o.x, o.reventada ? cuelga : q.cuerdaArriba, o.z), cBot = proj(o.x, o.reventada ? q.cajaY + R.CAJA.HH : q.cuerdaAbajo, o.z);
+    const caja = proj(o.x, q.cajaY, o.z);
+    if (!o.cortada && q.cajaY > -1) {
+      ctx.strokeStyle = '#d8d4c8'; ctx.lineWidth = Math.max(1, 0.08 * kk); ctx.beginPath();
+      ctx.moveTo(cTop.x, cTop.y); ctx.lineTo(cBot.x, cBot.y); ctx.stroke(); ctx.lineWidth = 1;
+    }
+    if (o.reventada && q.cajaY > -1 && enemyArt.ready('radiosonda_jirones')) {
+      if (o.jiron === undefined) o.jiron = (Math.random() * 4) | 0;
+      enemyArt.drawFrame(ctx, 'radiosonda_jirones', o.jiron, 0, cTop.x, { bottomY: cTop.y }, kk, false);
+    }
+    if (q.cajaY > -1) {
+      if (hojas) {
+        // colgada gira despacio (0-3); suelta cae dando tumbos (4-11)
+        const fr = o.cortada || o.reventada ? 4 + (((run.t * 14 + o.ph * 5) | 0) % 8) : ((run.t * 3 + o.ph * 4) | 0) % 4;
+        enemyArt.drawFrame(ctx, 'radiosonda_caja', fr % 4, (fr / 4) | 0, caja.x, { centerY: caja.y }, kk, false);
+      } else {
+        const bw = R.CAJA.HW * 2 * kk, bh = R.CAJA.HH * 2 * kk;
+        px(caja.x - bw / 2, caja.y - bh / 2, bw, bh, '#e9edf0');
+        px(caja.x - bw / 2, caja.y + bh / 4, bw, Math.max(1, bh / 4), '#9aa3aa');
+      }
+    }
+    if (!o.reventada) {
+      if (hojas) {
+        // TAMBALEO como el globo de siempre: 3 poses cicladas despacio; anclado por el pie del paracaidas
+        const wob = Math.sin(run.t * 1.2 + o.ph * 3), pie = proj(o.x, q.cuerdaArriba - R.PARA, o.z);
+        enemyArt.drawFrame(ctx, 'radiosonda', wob > 0.4 ? 2 : wob < -0.4 ? 0 : 1, 0, pie.x, { bottomY: pie.y }, kk, false);
+      } else {
+        const pw2 = 0.5 * kk, ph3 = R.PARA * kk;
+        px(cTop.x - pw2 / 2, cTop.y - 0.1 * kk, pw2, ph3, '#e8542a');
+        const wob = Math.sin(run.t * 1.2 + o.ph * 3) * 0.08;
+        ctx.fillStyle = '#efe6cf'; ctx.beginPath();
+        ctx.ellipse(s.x, s.y, R.ESFERA.A * kk, R.ESFERA.B * kk, wob, 0, Math.PI * 2); ctx.fill();
+      }
     }
   } else if (o.type === 'helo') {
     const oy = o.y + Math.sin(run.t * 2 + o.ph) * 0.8;

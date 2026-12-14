@@ -89,7 +89,7 @@ export const STRINGS = {
     // EL VIRAJE (PLAN_VUELTA_REAL): el escape termino — se rompe el silencio para esto y nada mas
     vir_perdimos: 'PUMA: Los perdimos. Nadie atrás.', vir_casa: 'PUMA: Comencemos la vuelta a casa.',
     death_mast: 'Chocaste una fragata', death_tree: 'Chocaste un árbol', death_helo: 'Colisión con helicóptero',
-    death_jet: 'Choque con avión enemigo', death_balloon: 'Globo de barrera', death_ballena: 'Choque con una ballena', death_orca: 'Choque con una orca',
+    death_jet: 'Choque con avión enemigo', death_balloon: 'Globo de barrera', death_radiosonda: 'Globo meteorológico', radioCortada: 'SONDA CORTADA', death_ballena: 'Choque con una ballena', death_orca: 'Choque con una orca',
     death_missile: 'Te alcanzó un misil',
     death_aagun: 'Chocaste con el antiaéreo', death_bldg: 'Te estrellaste contra un puesto británico', death_ship: 'Te estrellaste contra el casco de un buque',
     death_lcu: 'Chocaste una barcaza de desembarco', death_gunfire: 'Te alcanzó el fuego desde tierra',
@@ -1565,7 +1565,7 @@ export const STRINGS = {
     fase_vuelta: 'PUMA: Stay on the water all the way home. They can still find us.',
     vir_perdimos: 'PUMA: We lost them. Nobody behind.', vir_casa: 'PUMA: Let\'s start the way home.',
     death_mast: 'You hit a frigate', death_tree: 'You hit a tree', death_helo: 'Collided with a helicopter',
-    death_jet: 'Hit an enemy plane', death_balloon: 'Barrage balloon', death_ballena: 'Hit a whale', death_orca: 'Hit an orca',
+    death_jet: 'Hit an enemy plane', death_balloon: 'Barrage balloon', death_radiosonda: 'Weather balloon', radioCortada: 'RADIOSONDE CUT', death_ballena: 'Hit a whale', death_orca: 'Hit an orca',
     death_missile: 'A missile hit you',
     death_aagun: 'You hit the AA gun', death_bldg: 'You crashed into a British outpost', death_ship: 'You crashed into a ship\'s hull',
     death_lcu: 'You hit a landing craft', death_gunfire: 'Ground fire hit you',

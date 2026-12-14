@@ -1,3 +1,4 @@
+import { RADIOSONDA } from '../data/tuning.js';   // (14/12: el globo meteorologico)
 // CAJAS DE COLISION. Una sola fuente para el que DECIDE el choque (systems/collision.js) y el que
 // las DIBUJA (el overlay de depuracion en render/world.js).
 //
@@ -54,6 +55,24 @@ export function hitbox(o) {
 // se dibuja meciendose ±0,6 que la caja no tenia. Ahora es una ELIPSE —la silueta horneada mide 5,6 x 5 de mundo; la
 // elipse queda adentro, con algo de perdon— contra el rectangulo del avion, a la altura a la que se lo esta viendo.
 export const GLOBO = { A: 2.4, B: 1.9, MECE: 0.6, MECE_V: 1.3 };
+// EL GLOBO METEOROLOGICO (14/12, data/tuning.js RADIOSONDA): la esfera (elipse), la caja (rectangulo) y la CUERDA entre las
+// dos —el paracaidas incluido—, que no mata: se corta. Todo medido desde `o.y`, el centro de la esfera.
+/** Donde esta cada parte: { cy (centro de la esfera), cuerdaArriba, cuerdaAbajo, cajaY }. Cortada, la caja cae sola. */
+export function radioPartes(o) {
+  const R = RADIOSONDA, arriba = o.y - R.ESFERA.B;
+  const abajo = arriba - R.PARA - R.CUERDA;
+  return { cy: o.y, cuerdaArriba: arriba, cuerdaAbajo: abajo, cajaY: o.cajaY != null ? o.cajaY : abajo - R.CAJA.HH };
+}
+/** ¿Que toca el rectangulo del avion? 'esfera' | 'caja' | 'cuerda' | null. */
+export function radioToca(o, px, py, pw, ph) {
+  const R = RADIOSONDA, q = radioPartes(o);
+  const cx = Math.max(px - pw, Math.min(px + pw, o.x)), cy = Math.max(py - ph, Math.min(py + ph, q.cy));
+  const u = (cx - o.x) / R.ESFERA.A, v = (cy - q.cy) / R.ESFERA.B;
+  if (!o.reventada && u * u + v * v < 1) return 'esfera';
+  if (Math.abs(px - o.x) < pw + R.CAJA.HW && Math.abs(py - q.cajaY) < ph + R.CAJA.HH) return 'caja';
+  if (!o.cortada && !o.reventada && Math.abs(px - o.x) < pw + 0.15 && py + ph > q.cuerdaAbajo && py - ph < q.cuerdaArriba) return 'cuerda';
+  return null;
+}
 /** La altura a la que se DIBUJA el globo ahora (render/world.js) — la misma con la que se choca. */
 export const globoY = (o, t) => o.y + Math.sin(t * GLOBO.MECE_V + (o.ph || 0)) * GLOBO.MECE;
 /** ¿El rectangulo del avion (centro px,py, semi-ejes pw,ph) toca la elipse del globo? El punto del avion mas cerca

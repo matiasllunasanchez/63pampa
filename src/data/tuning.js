@@ -2863,6 +2863,20 @@ export const RAFAGAS = { CADA: [9, 15], DURA: [1.5, 2.5], PRIMERA: 6, EMPUJE: 35
 // TIJERA (dos cazas cruzados). Los globos de practica del tutorial no se tocan. OFF: vuelven como siempre
 export const GLOBOS_OCULTOS = { ON: true, JET: 0.25 };
 
+// EL GLOBO METEOROLOGICO CON RADIOSONDA (14/12, el autor: "agreguemos un globo nuevo… algo distinto"; reemplaza a los
+// de barrera, GLOBOS_OCULTOS — el tutorial sigue con los suyos): esfera de latex crema, paracaidas naranja doblado abajo,
+// una cuerda larga y la cajita con antenas. Se esquiva; SUBE despacio y el viento lo corre de costado.
+//   CADA   s entre uno y otro (su propio reloj, fuera de la mezcla) · Y  la altura del centro de la esfera al nacer, en tres
+//          franjas [peso, desde, hasta] (14/12, el autor: "variar sus alturas"): BAJO —la caja casi en el agua, se pasa
+//          por arriba o cortando—, MEDIO —hay que enhebrar la cuerda— y ALTO —se pasa por debajo de la caja—
+//   SUBE   m/s que sube · DERIVA  m/s de costado por cada unidad de viento de costado (run.vientoLado) · TECHO  se va
+//   ESFERA semi-ejes de la elipse (m) · PARA  alto del paracaidas · CUERDA  m de cuerda (la real, 15-30: acortada para que
+//          entre en la franja de vuelo) · CAJA  semi-lados de la cajita
+//   CORTE  cortar la cuerda pasando entre la esfera y la caja: puntos y la esfera que se escapa (m/s) · CAE  g de la caja
+export const RADIOSONDA = { CADA: [40, 70], Y: [[0.35, 14, 17], [0.4, 20, 28], [0.25, 32, 40]], SUBE: 1.2, DERIVA: 1.6, TECHO: 55,
+  ESFERA: { A: 1.6, B: 1.8 }, PARA: 0.8, CUERDA: 10, CAJA: { HW: 0.3, HH: 0.3 },
+  CORTE: { PTS: 400, ESCAPA: 9 }, CAE: 14 };
+
 export const VIENTO_ALTO = {
   CAPAS: [[80, 0], [300, 0.3], [600, 0.7], [900, 1]],
   FRENTE: 0.22, FRENTE_VAR: 0.35,

@@ -208,6 +208,9 @@ export const DESPIECE = {
   // GLOBO: no hay escombro duro; son jirones de tela que caen planeando
   balloon: { masa: 'liviano', n: 5, size: [0.6, 1.6], c: LONA, hot: 0, up: 10, spread: 20, pieza: 'funda',
     bola: null, chispa: null, humo: 0, grav: 0.25, resto: 'resto_balloon' },
+  // EL GLOBO METEOROLOGICO (14/12): jirones de latex crema
+  radiosonda: { masa: 'liviano', n: 5, size: [0.5, 1.2], c: ['#efe6cf', '#d6cbb0', '#e8542a'], hot: 0, up: 8, spread: 18, pieza: null,
+    bola: null, chispa: null, humo: 0, grav: 0.25 },
   // CONSTRUCCION: mamposteria. Pesada, poco vuelo, mucho polvo.
   bldg: { masa: 'pesado', n: 9, size: [0.8, 2.0], c: MAMPO, hot: 0.2, up: 11, spread: 16, pieza: null,
     bola: 'chica', chispa: 'polvo', humo: 4, resto: 'resto_bldg' },

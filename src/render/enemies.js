@@ -48,6 +48,11 @@ const FILES = {
   lcu: '../assets/world/enemies/lcu.png',
   balloon: '../assets/world/enemies/balloon.png',
   balloon_cara: '../assets/world/enemies/balloon_cara.png',   // el del tutorial, con caritas de aerosol (18/11)
+  // EL GLOBO METEOROLOGICO CON RADIOSONDA (14/12, horneado de tools/blender/modelos_sonda.py): la esfera con el paracaidas,
+  // la cajita (cuelga girando / cae dando tumbos) y los jirones del globo reventado
+  radiosonda: '../assets/world/enemies/radiosonda.png',
+  radiosonda_caja: '../assets/world/enemies/radiosonda_caja.png',
+  radiosonda_jirones: '../assets/world/enemies/radiosonda_jirones.png',
   ballena: '../assets/world/enemies/ballena.png',   // LA FAUNA DEL MAR (4/12, systems/fauna.js): la ballena franca austral
   delfin: '../assets/world/enemies/delfin.png',     // …el delfin austral (Peale)
   tonina: '../assets/world/enemies/tonina.png',     // …y la tonina overa (Commerson), mas chica
@@ -188,6 +193,11 @@ const ARTE = {
   lcu: { wu: 8.6 },
   balloon: { wu: 5.6 },
   balloon_cara: { wu: 5.6 },
+  // (14/12) el ancho del CONTENIDO de cada hoja en metros: la esfera mide 3,2 (data/tuning.js RADIOSONDA); la caja, con el
+  // brazo del sensor y las antenas, 1,6; los jirones, en la escala de la esfera
+  radiosonda: { wu: 3.2 },
+  radiosonda_caja: { wu: 1.6 },
+  radiosonda_jirones: { wu: 2.2 },
   // LA FAUNA (4/12): el largo nadando — la ballena, poco menos que la barcaza; el delfin, la mitad de un avion
   ballena: { wu: 7 },
   delfin: { wu: 2.2 },

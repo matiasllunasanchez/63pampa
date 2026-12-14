@@ -54,7 +54,7 @@ const valEst = (clave, base) => pisoEst(clave, val(clave, base), nivelEst());
 import { sembrar as cvSembrar } from './charla.js';
 import { carrilLibre } from './persec.js';
 import { carrilSeguro, puestoLadera, barreraCerca } from '../core/zigzag.js';
-import { ZZ_PARED_TALUD, ZZ_LADERA_P, AIM9, OLA_VARIADO, GLOBOS_OCULTOS } from '../data/tuning.js';
+import { ZZ_PARED_TALUD, ZZ_LADERA_P, AIM9, OLA_VARIADO, GLOBOS_OCULTOS, RADIOSONDA } from '../data/tuning.js';
 import { plane } from '../core/state.js';
 import { scrapeLimit } from '../core/physics.js';
 import { olaBump, climaDe } from '../core/sea.js';
@@ -517,6 +517,8 @@ function spawn() {
 // (3/12, el autor: la fragata chica "en escala no tiene sentido con el avion, parecen stickers de fragatas grandes"): FRAGATA 0
 const SUELTOS = { FORMA: 0.3, FRAGATA: 0, PAUSA: 2 };
 let pausaForma = 0;
+// EL GLOBO METEOROLOGICO (14/12, RADIOSONDA): su propio reloj, fuera de la mezcla (segundos hasta el proximo)
+let radioT = RADIOSONDA.CADA[0];
 /** El sorteo de mar de siempre, desde la segunda franja (`q` en [0.28, 1)): lo que no es fragata. */
 function marSinFragata(q, lane, ph, bidones) {
   if (q < 0.42) obstacles.push({ type: 'birds', x: lane, y: spawnY('birds'), z: SPAWN_Z, ...rumboAve(), white: rnd() < 0.5, done: false, ph });
@@ -813,7 +815,7 @@ function siembraTierra() {
 // LO QUE SE APOYA EN EL SUELO Y LO QUE NO (T3). Va por lista de lo que NO se planta —el aire y el
 // agua— y no por lista de lo que si: si mañana entra un obstaculo de tierra nuevo y nadie se
 // acuerda de esta tabla, queda plantado en la loma, que es lo correcto. Al reves quedaria flotando.
-const EN_EL_AIRE = ['helo', 'jet', 'balloon', 'birds', 'fuel', 'bomb', 'boom', 'ola', 'lcu', 'mast'];
+const EN_EL_AIRE = ['helo', 'jet', 'balloon', 'radiosonda', 'birds', 'fuel', 'bomb', 'boom', 'ola', 'lcu', 'mast'];
 
 /** Le fija `gy` —la altura del suelo donde queda plantado— a todo lo sembrado a partir de `desde`.
  *
@@ -1025,6 +1027,18 @@ export function spawnSystem(dt, objectiveDist) {
     Math.min(objectiveDist * VEIL_STOP, objectiveDist - SPAWN_Z * 1.6))) return;
   // spawn por distancia. En COSTA el campo es mas denso ("hay un desembarco en marcha"): el
   // intervalo se acorta un 35%.
+  // EL GLOBO METEOROLOGICO CON RADIOSONDA (14/12, data/tuning.js RADIOSONDA): uno cada CADA s donde antes habia globos de
+  // barrera (no en el libro ni en el tutorial: `globos: false`); sale en un carril cualquiera, a la altura de la franja
+  if (cfg.globos !== false && val('obstacles', cfg.obstacles) > 0) {
+    radioT -= dt;
+    if (radioT <= 0) {
+      radioT = RADIOSONDA.CADA[0] + rnd() * (RADIOSONDA.CADA[1] - RADIOSONDA.CADA[0]);
+      const x = -SPAWN_X * 0.7 + rnd() * SPAWN_X * 1.4;
+      let u = rnd(), f = RADIOSONDA.Y[RADIOSONDA.Y.length - 1];
+      for (const b of RADIOSONDA.Y) { if (u < b[0]) { f = b; break; } u -= b[0]; }
+      obstacles.push({ type: 'radiosonda', x, y: f[1] + rnd() * (f[2] - f[1]), z: SPAWN_Z, hp: 1, done: false, ph: rnd() * 6.283 });
+    }
+  }
   run.nextSpawn -= run.spd * dt;
   // LA DENSIDAD DEL TRAMO (RF-02). Se resuelve UNA vez y se usa para las dos cosas —la puerta y
   // el intervalo— porque son la misma pregunta: un tramo en 0 no siembra, y uno en 1.8 siembra

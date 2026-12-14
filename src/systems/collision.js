@@ -42,11 +42,11 @@ import { cartel } from '../core/cartel.js';
 import { scrapeLimit } from '../core/physics.js';
 // y la ALTURA se evalua contra el mismo bulto que dibuja el mar: una sola fuente de verdad
 import { olaBump, seaH as seaBase, climaDe } from '../core/sea.js';
-import { hitbox, planeBox, hullReach, HULL_Y, SOLDIER, isSoftStruct, globoToca, partes } from '../core/hitbox.js';
+import { hitbox, planeBox, hullReach, HULL_Y, SOLDIER, isSoftStruct, globoToca, partes, radioToca, radioPartes } from '../core/hitbox.js';
 import { mvTight } from '../data/moves.js';
 // EL SIDEWINDER (30/9/2026): la cuenta de su vuelo, pura, y la voz de Puma que avisa cuando quebrar
 import { lanzarFrente, pasoAim9, quiebreGrupal, perderPorTurbo } from '../core/aim9.js';
-import { AIM9, ADEN, PIQUE, SENUELO_TQ, CHAPITAS, BOOST_PIERDE } from '../data/tuning.js';
+import { AIM9, ADEN, PIQUE, SENUELO_TQ, CHAPITAS, BOOST_PIERDE, RADIOSONDA } from '../data/tuning.js';
 import { hablar } from '../core/voz.js';
 
 /** Golpe NO letal (nube de explosion, bandada): sacude, frena y quema combustible — castiga sin
@@ -240,6 +240,19 @@ export function collisionSystem(dt) {
       // vos llega un poco antes y la que se va te deja pasar. No se toca el avance del pasillo.
       if (o.bvz) o.z += o.bvz * dt;
     }
+    // EL GLOBO METEOROLOGICO (14/12, RADIOSONDA): sube solo y el viento de costado lo corre; cortado, la esfera se escapa
+    // para arriba y la caja cae; reventado, cae la caja. Se va arriba de TECHO o cuando la caja toca el agua
+    if (o.type === 'radiosonda') {
+      const R = RADIOSONDA;
+      o.y += (o.cortada ? R.CORTE.ESCAPA : R.SUBE) * dt;
+      o.x += ((run.vientoLado || 0) * R.DERIVA + Math.sin(run.t * 0.7 + o.ph) * 0.4) * dt;
+      if (o.cortada || o.reventada) {
+        if (o.cajaY == null) { o.cajaY = radioPartes(o).cajaY; o.cajaVy = 0; }
+        o.cajaVy -= R.CAE * dt; o.cajaY += o.cajaVy * dt;
+        if (o.cajaY < 0) { o.cajaY = -50; if (o.reventada || o.y > R.TECHO) o.z = -99; }
+      }
+      if (!o.reventada && o.y > R.TECHO && (o.cajaY == null || o.cajaY < 0)) o.z = -99;
+    }
     // MOVIMIENTO PROPIO (cfg.enemyMove): la personalidad se sortea en spawn.js (sway / drive /
     // home) y aca solo se APLICA — con la llave del menu apagada quedan plantados donde nacieron.
     // (los blancos de PRACTICA del tutorial se mueven siempre: el tutorial no lleva la llave — 26/11, "los globos no se mueven")
@@ -295,7 +308,7 @@ export function collisionSystem(dt) {
     }
     // (el GLOBO se decide a la profundidad del avion y no 1,5 adelante: un poco mas lejos se ve un poco corrido hacia el
     // centro, y lo que se compara tiene que ser lo que se ve al cruzarlo — 27/11)
-    if (!o.done && o.z <= PZ + (o.type === 'balloon' ? 0 : 1.5)) {
+    if (!o.done && o.z <= PZ + (o.type === 'balloon' || o.type === 'radiosonda' ? 0 : 1.5)) {
       o.done = true;
       if (o.type === 'jet') run.jets++;
       // --- especiales sin colision dura ---
@@ -370,7 +383,27 @@ export function collisionSystem(dt) {
         }
         continue;
       }
-      if (o.type === 'airboom' || o.type === 'salpica') continue;     // ya detonada / la columna de agua: solo dibujo
+      if (o.type === 'airboom' || o.type === 'salpica') continue;
+      // EL GLOBO METEOROLOGICO (14/12): la esfera y la caja derriban; la CUERDA (y el paracaidas) se corta —pasar entre las
+      // dos es la jugada—: puntos, la esfera se escapa para arriba y la caja cae al mar
+      if (o.type === 'radiosonda') {
+        if (o.reventada) continue;
+        const { pw: rpw, ph: rph } = planeBox(mvTight(run.mv));
+        const toca = radioToca(o, plane.x, plane.y, rpw, rph);
+        if (toca === 'esfera' || toca === 'caja') {
+          sfxOne('exXsmall'); o.reventada = true;
+          morir(o, { vz: run.spd, vy: 4 }, 0, 'choque');
+          return { death: 'death_radiosonda' };
+        }
+        if (toca === 'cuerda' && !o.cortada) {
+          o.cortada = true;
+          const pts = Math.round(RADIOSONDA.CORTE.PTS * run.multShow);
+          run.score += pts; stats.air++; run.shake = Math.min(6, run.shake + 1.2);
+          const s = proj(o.x, plane.y, PZ); popup(s.x, s.y - 10, T('radioCortada') + ' +' + pts, P.warn);
+          sfxOne('graze');
+        }
+        continue;
+      }     // ya detonada / la columna de agua: solo dibujo
       if (o.type === 'boom') {                                        // meterse en el hongo: daño
         // zona de daño acompaña al dibujo (que ahora es TRIPLE): alto 9→36, ancho ±10
         const top = 9 + Math.min(1, o.boomT / 1.1) * 27;
@@ -865,6 +898,8 @@ export function collisionSystem(dt) {
           // D2: muere con SU receta. La bala ademas EMPUJA — poquito, pero hacia adelante: el
           // escombro sale para el lado del que disparo, que es de donde vino la energia.
           morir(o, { vz: 34 }, 0, 'canon');
+          // (14/12) el globo meteorologico reventado deja la caja cayendo: sigue en el mundo hasta que toca el agua
+          if (o.type === 'radiosonda') { o.reventada = true; o.done = true; } else
           o.z = -99; o.done = true;   // done=true: evita que el obstáculo muerto dispare la colisión del avión
         } else { beep(300, 0.05, 'triangle', 0.04); }
         break;
