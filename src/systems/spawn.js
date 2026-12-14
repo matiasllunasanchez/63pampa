@@ -54,7 +54,7 @@ const valEst = (clave, base) => pisoEst(clave, val(clave, base), nivelEst());
 import { sembrar as cvSembrar } from './charla.js';
 import { carrilLibre } from './persec.js';
 import { carrilSeguro, puestoLadera, barreraCerca } from '../core/zigzag.js';
-import { ZZ_PARED_TALUD, ZZ_LADERA_P, AIM9, OLA_VARIADO } from '../data/tuning.js';
+import { ZZ_PARED_TALUD, ZZ_LADERA_P, AIM9, OLA_VARIADO, GLOBOS_OCULTOS } from '../data/tuning.js';
 import { plane } from '../core/state.js';
 import { scrapeLimit } from '../core/physics.js';
 import { olaBump, climaDe } from '../core/sea.js';
@@ -1074,8 +1074,25 @@ export function spawnSystem(dt, objectiveDist) {
     // escrita colgaria el frame. Seis alcanza para que la densidad se parezca a la pedida.
     // (y de la lista blanca de la fase tambien: si no, el re-sorteo de `solo` lo volveria a aceptar)
     // (el tramo del Exocet: game.js tramoMar — 'ola' en la escolta del A-4C: lo que se le cruza al misil lo pone la escolta)
+    // LOS GLOBOS OCULTOS (14/12, data/tuning.js GLOBOS_OCULTOS): cada globo que salio se saca; el suelto pasa a caza con
+    // chance JET y la pared de globos pasa a la tijera (dos cazas cruzados)
+    if (GLOBOS_OCULTOS.ON) {
+      let pared = null;
+      for (let i = obstacles.length - 1; i >= n0; i--) {
+        const o = obstacles[i];
+        if (o.type !== 'balloon' || o.practica) continue;
+        obstacles.splice(i, 1);
+        if (o.forma === 'pared') pared = o;
+        else if (rnd() < GLOBOS_OCULTOS.JET) obstacles.push({ type: 'jet', x: o.x, y: spawnY('jet'), z: o.z, ...hpOf('jet'), ...mov('jet', o.x), done: false, ph: o.ph });
+      }
+      if (pared) {
+        const lado = rnd() < 0.5 ? 1 : -1, y0 = spawnY('jet'), ph = pared.ph;
+        obstacles.push({ type: 'jet', x: -24 * lado, y: y0, z: SPAWN_Z, ...hpOf('jet'), ...mov('jet', -24 * lado), done: false, ph, forma: 'tijera' });
+        obstacles.push({ type: 'jet', x: 24 * lado, y: y0 + 8, z: SPAWN_Z + 30, ...hpOf('jet'), ...mov('jet', 24 * lado), done: false, ph: ph + 2, forma: 'tijera' });
+      }
+    }
     let solo = run.soloMar === 'ola' ? ['ola'] : run.soloMar ? ['ola', 'birds'] : listaCon(val('solo', null), nivelEst());
-    if (solo && cfg.globos === false) solo = solo.filter(t => t !== 'balloon');
+    if (solo && (cfg.globos === false || GLOBOS_OCULTOS.ON)) solo = solo.filter(t => t !== 'balloon');
     if (solo) {
       for (let i = 0; i < 6 && obstacles.length > n0; i++) {
         const tipo = obstacles[n0].type;

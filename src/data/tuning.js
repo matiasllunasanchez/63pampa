@@ -2845,6 +2845,13 @@ export const ALTO = {
 export const RAFAGAS = { CADA: [9, 15], DURA: [1.5, 2.5], PRIMERA: 6, EMPUJE: 35, BOB: 10, RULO: 0.2, SACUDE: 0.6,
   RAS: { CALMA: 20, LLENO: 60, K: 0.25 } };
 
+// LOS GLOBOS, OCULTOS POR AHORA (14/12, el autor: "ocultemos los globos por ahora y reemplacemos por algunos harriers mas
+// o misiles quiza"; systems/spawn.js): con ON no nace ningun globo de barrera en el pasillo (PATRIA, CICLO, ARCADE,
+// misiones). Cada globo suelto pasa a ser un caza (el `jet`: un Harrier que teje y te busca, y a veces trae su Sidewinder)
+// con chance JET —el resto del hueco queda vacio: un caza pesa mas que un globo— y la PARED de globos pasa a ser la
+// TIJERA (dos cazas cruzados). Los globos de practica del tutorial no se tocan. OFF: vuelven como siempre
+export const GLOBOS_OCULTOS = { ON: true, JET: 0.25 };
+
 export const VIENTO_ALTO = {
   CAPAS: [[80, 0], [300, 0.3], [600, 0.7], [900, 1]],
   FRENTE: 0.22, FRENTE_VAR: 0.35,
