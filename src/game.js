@@ -3478,18 +3478,16 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // el inicio hasta el lanzamiento del misil"): el A-4C ya no despega ni carga del Hercules — arranca EN VUELO unos
       // segundos antes del punto de lanzamiento, el Super Etendard le pasa y suelta el Exocet (pasoSigue). El Super
       // Etendard despega como siempre y su mision cierra al lanzar (exoSaleT)
-      const escoltaAire = !!m.lanzamiento && av.rol === 'escolta';
-      if (m.lanzamiento) cfg.start = escoltaAire ? 'air' : 'runway';
+      // (13/12, el autor: con los Skyhawk "deberia empezar desde el principio como el Super Etendard… y cargar nafta"): el
+      // A-4C vuelve a despegar y a cargar de la Chancha; vuela en 'sigue' toda la ida y el Super Etendard le pasa recien
+      // cerca del lanzamiento (pasoSigue). Una sola salida de punta a punta, sin saltos.
+      if (m.lanzamiento) cfg.start = 'runway';
       selPlane = Math.max(0, PLANES.findIndex(p => p.key === av.plane));
       cfg.carga = av.carga;
       if (av.squad) cfg.squad = av.squad;   // cada avion trae su escuadrilla (la de la salida si no dice)
       reset(); setRunObjective();
       run.t = 0; fadeT = 1.0; sfxOne('lv1');
       setState(afterBrief());
-      if (escoltaAire) {
-        run.dist = Math.max(0, objectiveDist * m.lanzamiento - Math.max(55, run.spd) * (SUPER_PASA + ESCOLTA_ANTES_S));
-        run.nextSpawn = 320; run.nextBomb = 260;
-      }
       if (S.state === 'takeoff') rotLibro = armarRotulo();
       if (m.busqueda) islas.precargar();   // (la busqueda entra al mapa a mitad de vuelo: que ya este cargado)
       beep(880, 0.12, 'square', 0.06);
@@ -4367,11 +4365,10 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     // alto (no esta en el carril: no se lo puede tirar), te pasa, suelta el Exocet adelante y rompe hacia su lado
     // trepando. Lo dibuja render/squad.js drawAvionVuelo; aca solo el reloj (`superPasa`).
     const SUPER_PASA = 4.5, SUPER_SE_VA = 3.5, SUPER_LADO = 11;
-    const ESCOLTA_ANTES_S = 0;   // el A-4C que arranca en vuelo: segundos de vuelo de mas antes de que el Super Etendard le pase (0: entra ya)
     let superPasa = null;   // { t, lanzo } mientras pasa y se va
     function pasoSigue() {
       // (5/12, el autor: "antes de arrancar la mision un mensaje que diga DESPEJÁ EL CAMINO PARA EL EXOCET"): apenas vuela
-      if (!libro.escAviso && S.state === 'play') { libro.escAviso = true; cartel(T('esc_rol_t'), '#5ab4ff', null, { alerta: true }); }   // (un renglon: con el ENTRANDO EN RADAR de al lado entran los dos — core/cartel.js RENGLONES)
+      if (!libro.escAviso && S.state === 'play' && superPasa) { libro.escAviso = true; cartel(T('esc_rol_t'), '#5ab4ff', null, { alerta: true }); }   // (un renglon: con el ENTRANDO EN RADAR de al lado entran los dos — core/cartel.js RENGLONES)
       const lanzaM = objectiveDist * (curMission().lanzamiento || 0);
       const faltaS = (lanzaM - run.dist) / Math.max(1, run.spd);
       if (!superPasa && faltaS <= SUPER_PASA && S.state === 'play') superPasa = { t: 0, lanzo: false };
@@ -4384,6 +4381,10 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         sfxOne('misil');
       }
     }
+    /** EL FINAL DEL A-4C (13/12): desde que el Super Etendard le pasa hasta la escolta — ahi no se ve a donde se va (25/11,
+     *  el autor: "solo perseguimos el misil"). Antes era todo 'sigue', que arrancaba ya en ese punto; ahora 'sigue' es la ida
+     *  entera desde el despegue, y la ida se ve como la del Super Etendard. */
+    function a4cFinal() { const t = libroEnTramo(); return t === 'escolta' || (t === 'sigue' && !!superPasa); }
     /** Donde va el Super Etendard que pasa (mundo: x, y, z desde la camara) y su alabeo. */
     function superPos() {
       const sp = superPasa;
@@ -4517,12 +4518,12 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     //   LEJOS   u adelante del avion donde aparece el buque · VER  s que se lo mira estallar antes del negro de la pasada
     //   CERCA   …o antes, si el casco ya esta a esto · SECO  s sin pegar: sigue igual
     //   PISO    altura minima despues del impacto · VREF/BRUMA  como se acerca durante la escolta (ver pasoEscolta)
-    const ESC_FIN = { LEJOS: 480, VER: 2, CERCA: 70, SECO: 9, PISO: 4, VREF: 150, LEJOS_X: 3, BRUMA: 1400 };
+    const ESC_FIN = { LEJOS: 1000, VER: 2, CERCA: 70, SECO: 9, PISO: 4, VREF: 150, LEJOS_X: 3, BRUMA: 1400 };
     let escFin = null;   // { t, pego, cruzo } desde que se cumple el tiempo de la escolta
     let escBl = false;   // el portaaviones horneado ya esta en el mar (desde que empieza la escolta)
     // LA PASADA CON LAS BOMBAS (6/12, el autor: "permitir lanzar bomba de pasada además de ver explotar el Exocet y el
-    // escape común de siempre"): el Exocet pega y se lo ve estallar; ESC_FIN.VER s despues (o antes, si el casco ya esta a
-    // ESC_FIN.CERCA) el negro y OTRA PASADA de blanco.js —el buque ardiendo a REENCARE_M, las 3 BRP-250 del A-4C y su
+    // escape común de siempre"): el Exocet pega y desde ahi mismo (13/12: sin negro ni
+    // salto atras, blanco.js pasadaSeguida) la pasada de las bombas —el buque ardiendo donde esta, las 3 BRP-250 del A-4C y su
     // artilleria—, y al cruzarlo EL ESCAPE de siempre hasta el viraje y el recuento. El Exocet ya cumplio: errar las bombas
     // no rompe nada, el cruce abre el escape igual (blanco.trasExocet)
     let escPas = false;
@@ -4678,14 +4679,12 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // (sin buque —no deberia pasar— no hay pasada: cierra)
       if (!bl.on) { escFin = null; finishObjective(); return true; }
       // MIENTRAS SE LO VE ESTALLAR, nada te tira (el Sea Dart del radar que aparecia "que nada que ver") y el agua no voltea
-      if (!e.pasada) {
-        missiles.length = 0; run.detection = 0;
-        if (plane.y < ESC_FIN.PISO) { plane.y = ESC_FIN.PISO; if ((plane.vy || 0) < 0) plane.vy = 0; }
-        if (run.t - e.pegoT >= ESC_FIN.VER || bl.z - PZ < ESC_FIN.CERCA) { e.pasada = true; blancoSys.pasadaTrasExocet(); }
-        return false;
-      }
-      // …el negro termina (otraPasada ya puso el buque a REENCARE_M): desde aca manda la suelta de siempre
-      if (bl.negroT < 0 && !bl.pendiente) { escFin = null; escPas = true; }
+      // (13/12, el autor: "hay un fundido negro y el avion sigue volando como si se hubiera movido para atras, viendo el buque
+      // de lejos. No deberia ser asi"): ya no hay negro ni el buque vuelve a REENCARE_M — la pasada de las bombas SIGUE desde
+      // donde estas, hacia el portaaviones que el Exocet acaba de pegar (blanco.js pasadaSeguida). Para que haya con que
+      // apuntar, el buque aparece mas lejos (ESC_FIN.LEJOS) y el misil le pega con el casco todavia a cientos de metros
+      blancoSys.pasadaSeguida();
+      escFin = null; escPas = true;
       return false;
     }
     /** Sale del libro y vuelve a su menu, con el cursor sobre la salida que se acaba de volar. */
@@ -10501,10 +10500,10 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // (6/12, el autor, EL INVINCIBLE con el A-4C: "en el fondo se ve nubes con el barco gigante y al lanzar el Exocet
       // desaparece"): con el A-4C (los tramos 'sigue' y 'escolta') el buque del horizonte no va — crecia con la fraccion de
       // la mision y se apagaba al empezar la escolta. El portaaviones es el horneado de la suelta, que sale de la bruma
-      const barcoHorizonte = runClimax() === 'suelta' || sinObjetivoVisible() || libroEnTramo() === 'sigue' || libroEnTramo() === 'escolta' ? null : () => world.drawApproachBarge(objectiveDist, objectiveShip,
+      const barcoHorizonte = runClimax() === 'suelta' || sinObjetivoVisible() || a4cFinal() ? null : () => world.drawApproachBarge(objectiveDist, objectiveShip,
         S.state === 'pulso' ? fxLejos(null)
           : escolta.pasa >= 0 ? { grow: 1 + 7 * Math.pow(Math.min(1, escolta.pasa / PASA_T), 2), tilt: 0, sink: 0 } : null,
-        runClimax() === 'pasada' && S.state !== 'pulso', libroEnTramo() === 'sigue' || libroEnTramo() === 'escolta');
+        runClimax() === 'pasada' && S.state !== 'pulso', a4cFinal());
       world.setPistaAvion(PLANES[selPlane]);   // la trocha de las rodadas de la pista (render/world.js)
       if (!world3D.isSea()) world.drawSea(barcoHorizonte);   // el mar 2D solo cuando three no lo esta poniendo
       else if (barcoHorizonte) barcoHorizonte();
@@ -10545,7 +10544,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // lleva su propia flecha de cerca — dos marcas para lo mismo eran "muchas flechas" (23/9).
       // (25/11, el autor: "la mira al final con el Invincible y los Skyhawk NO DEBE VERSE, no sabemos donde vamos… solo
       // perseguimos el misil"): con el A-4C ni marca ni nombre del buque
-      const a4cCiego = libroEnTramo() === 'sigue' || libroEnTramo() === 'escolta';
+      const a4cCiego = a4cFinal();
       if (runClimax() !== 'suelta' && !sinObjetivoVisible() && !a4cCiego) world.drawObjectiveMarker(objectiveDist, { nombre: nombreObjetivo(), km: rutaSys.hay() ? Math.round(rutaSys.alBlanco()) : null, exo: run.soloExocet && run.exoUbicado });
       world.drawWake();
       // EL REFLEJO DE LA LUNA, con el agua y debajo de lo que vuela (render/noche.js, 4/10)

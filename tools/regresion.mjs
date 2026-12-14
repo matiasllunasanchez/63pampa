@@ -650,28 +650,33 @@ test('escolta (A-4C, r5): el Exocet pega en el casco, despues la pasada con 3 bo
     let pego = null, f = 0, asoma = -1;
     const { BL: { VISIBLE_Z } } = BLANCO_DATA;
     assert.notEqual(hasta(() => { const d = esc(); f++; if (asoma < 0 && exo().on && exo().bz <= VISIBLE_Z) asoma = f;
-      if (d.fin && d.fin.pego) { pego = { bz: exo().bz, vidas: d.lives }; return true; } calma(); w.__alt(6); return d.st !== 'play'; }, 60 * 80), -1, 'la escolta no termino');
+      if ((d.fin && d.fin.pego) || d.pas) { pego = { bz: exo().bz, vidas: d.lives }; return true; } calma(); w.__alt(6); return d.st !== 'play'; }, 60 * 80), -1, 'la escolta no termino');
     assert.ok(pego, `el Exocet no pego en el casco (${JSON.stringify(exo())}, ${JSON.stringify(esc())})`);
     // (6/12, el autor: "que nunca aparezca y solo aparezca por cercania"): sale de la bruma en el ultimo tramo, no antes
     assert.ok(asoma > f * 0.7, `el portaaviones asomo temprano (cuadro ${asoma} de ${f})`);
     assert.ok(pego.bz > 60, `pego encima del avion (bz ${pego.bz})`);
-    let sinBuque = 0, misiles = 0, mirando = 0;
+    // (13/12, el autor: "hay un fundido negro y el avion sigue volando como si se hubiera movido para atras, viendo el buque
+    // de lejos. No deberia ser asi"): la pasada SIGUE desde el impacto — sin negro y sin que el buque vuelva para atras
+    let sinBuque = 0, misiles = 0;
     assert.notEqual(hasta(() => { const d = esc(); if (!exo().on) sinBuque++; misiles = Math.max(misiles, missiles.filter(m => !m.done).length);
-      if (d.fin && !d.fin.pasada) mirando++; return d.pas || d.st !== 'play'; }, 60 * 10), -1, 'no arranco la pasada de las bombas');
+      return d.pas || d.st !== 'play'; }, 60 * 10), -1, 'no arranco la pasada de las bombas');
     assert.equal(sinBuque, 0, 'el portaaviones desaparecio despues del impacto');
     assert.equal(misiles, 0, `quedo un misil en el aire despues del impacto (${misiles})`);
-    assert.ok(mirando > 60, `no se vio el estallido antes de la pasada (${mirando} cuadros)`);
     assert.equal(esc().lives, pego.vidas, 'se perdio un avion despues del impacto');
-    // 2) LA PASADA: el buque adelante, ardiendo, y las tres bombas del A-4C
+    // 2) LA PASADA: el buque adelante, ardiendo, donde estaba, y las tres bombas del A-4C
     const p0 = esc();
     assert.equal(p0.msl, 3, `el A-4C no tiene sus 3 bombas para la pasada (${p0.msl})`);
-    assert.ok(exo().on && exo().bz > 1000, `el buque no esta adelante para la pasada (${exo().bz})`);
+    assert.ok(exo().on && exo().bz > 400, `el buque no esta adelante para la pasada (${exo().bz})`);
+    assert.ok(exo().bz <= pego.bz + 5, `el buque volvio para atras despues del impacto (${pego.bz} → ${exo().bz})`);
+    let bzMax = exo().bz, negro = 0;
     w.__trailerInmortal = true;   // (la artilleria del buque tira de verdad: aca se mira el camino, no la punteria)
     let soltadas = 0;
     assert.notEqual(hasta(() => { const x = exo(), su = JSON.parse(w.__suelta());
+      if (!esc().esc) { if (x.bz > bzMax + 5) negro++; bzMax = Math.min(bzMax, x.bz); }
       if (x.bz > 150) { w.__alt(12); if (su.listo && su.msl > 0) { w.__bomba(); } } else w.__alt(45);
       soltadas = 3 - su.msl; return esc().esc || estado() !== 'play'; }, 60 * 40), -1, 'el cruce no abrio el escape');
     assert.ok(esc().esc, `al cruzarlo no arranco el escape (${estado()}, ${JSON.stringify(esc())})`);
+    assert.equal(negro, 0, 'el buque salto para atras durante la pasada');
     assert.ok(soltadas >= 1, 'no salio ninguna bomba en la pasada');
     // 3) EL ESCAPE de siempre: perdidas las estrellas, el viraje y el recuento (el video del viraje se saltea con una tecla:
     // en Node no termina solo)

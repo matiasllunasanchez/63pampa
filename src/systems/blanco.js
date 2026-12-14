@@ -843,6 +843,19 @@ export function pasadaTrasExocet() {
   blanco.altPiso = Math.max(plane.y, 6 + blanco.base - AGUA);
 }
 
+/** LA PASADA SEGUIDA (13/12, el autor: despues del Exocet "hay un fundido negro y el avion sigue volando como si se
+ *  hubiera movido para atras, viendo el buque de lejos. No deberia ser asi"): lo mismo que pasadaTrasExocet pero SIN
+ *  negro y SIN mover el buque — seguis volando desde donde estas hacia el portaaviones que el Exocet acaba de pegar, con
+ *  la carga entera, y la pasada es de verdad (ventana, verde, LE DISTE). Al cruzarlo, el escape (`trasExocet`). */
+export function pasadaSeguida() {
+  blanco.conVuelta = true; blanco.cumplido = false; blanco.trasExocet = true; blanco.lento = false; blanco.lentoPend = false;
+  blanco.preNegroT = -1; blanco.negroT = -1; blanco.pendiente = null; blanco.altPiso = -1; blanco.perdidaT = -1;
+  armar();
+  pmissiles.length = 0;
+  for (const k in blanco.dicho) delete blanco.dicho[k];
+  blanco.dicho.asoma = 1;   // (ya se lo esta viendo arder: sin el "ahi esta")
+}
+
 /** OTRA PASADA, armada detras del negro: el buque vuelve al horizonte con su daño encima. */
 function otraPasada() {
   run.dist = objetivo - BL.REENCARE_M;
