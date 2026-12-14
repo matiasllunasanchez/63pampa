@@ -4508,6 +4508,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // alrededor. A la distancia de la persecucion de siempre (60-140) los compañeros eran puntos.
       persec.startPersec({ nombre: 'EXOCET', tipo: 'exocet', banda: [25, 40], desde });
       escolta.amenazaT = ESCOLTA_GRACIA; escolta.cayeron = 0; escolta.final = 0; escolta.t = 0;
+      escAvisoT = 3; escAvisoUlt = 0;   // (el primer aviso, despues de la radio del rol)
       escolta.fuegoT = 0; escolta.raf = [nuevaRafaga(), nuevaRafaga(), nuevaRafaga()]; escolta.pasa = -1; escolta.fuegoDicho = false;
       escolta.rolDicho = false;
       // EL PORTAAVIONES HORNEADO desde ya (ESC_FIN): lejos, detras de la bruma, y se va acercando hasta el final
@@ -4547,6 +4548,28 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     // LOS COMPAÑEROS DE LA ESCOLTA (13/12): los otros tres A-4C, aparte de tus vidas (volas con una sola). Caen dos
     // (ESCOLTA_CAIDAS) y uno vuelve con vos, como el 30 de mayo
     const ESCOLTA_COMPAS = 3;
+    // EL AVISO POR RADIO (13/12, el autor, en la escolta del A-4C: la barra de amenazas fuera —"la idea es no tenerla"— y
+    // en su lugar, con algo adelante del misil, te avisa EL OTRO de los dos que volvieron: si volas Isaac, Ureta, y al reves).
+    // `CADA` s como minimo entre avisos (no satura la radio); `RANGO` m adelante del misil (persec.amenazasExocet); las
+    // lineas, strings esc_aviso1..N (la 1, textual del autor), sin repetir la anterior
+    const ESC_AVISO = { CADA: 7, RANGO: 520, N: 5 };
+    let escAvisoT = 0, escAvisoUlt = 0;
+    /** Quien avisa: el otro jugable de la fila (ISAAC <-> URETA); sin jugables, el numeral 2. */
+    function quienAvisaEsc() {
+      const a = libro && libroDef() && libroDef().aviones[libro.av || 0], yo = squad.pilotName(0);
+      const otro = a && a.jugables && a.jugables.find(n => n !== yo);
+      return otro || squad.planeName(1) || 'ZONDA 2';
+    }
+    function pasoAvisoEsc(dt) {
+      escAvisoT -= dt;
+      if (escAvisoT > 0 || escoltaSinAmenazas) return;
+      if (!persec.amenazasExocet(ESC_AVISO.RANGO).some(a => !a.cebo)) return;
+      let i = 1 + Math.floor(Math.random() * ESC_AVISO.N);
+      if (i === escAvisoUlt) i = i % ESC_AVISO.N + 1;
+      escAvisoUlt = i; escAvisoT = ESC_AVISO.CADA;
+      beep(430, 0.06, 'square', 0.04);
+      decirLinea(quienAvisaEsc() + ': ' + T('esc_aviso' + i));
+    }
     const ESCOLTA_CAIDAS = [0.74, 0.82];   // (5/12: antes de que el buque llegue — ESC_FIN lo trae a los ~38 s a velocidad de crucero)
     // LO QUE VIENE CERCA DEL BUQUE (25/11): desde ESCOLTA_CERCA de la escolta el portaaviones TIRA (Sea Cat contra el
     // grupo, cada FUEGO_CADA s); los compañeros le tiran a lo que se le cruza (de a rafagas, rafagaCompa); y despues del
@@ -4650,6 +4673,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         cartel(T('esc_rol_t'), '#5ab4ff', T('esc_rol_s'));
       }
       pasoAmenazasExo(dt, s);
+      pasoAvisoEsc(dt);
       // LAS AMENAZAS, en la linea del misil
       escolta.amenazaT -= dt;
       if (escolta.amenazaT <= 0) {
@@ -4659,7 +4683,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
           // Harrier en la linea del misil (spawn.js), y cada tanto un SEA DART de frente al grupo
           if (Math.random() < ESCOLTA_DART) missiles.push({ tipo: 'dart', x: s.x + (Math.random() - 0.5) * 10, y: s.y + 2 + Math.random() * 4, z: PZ + 340, done: false });
           else escolta.amenazaT += (sembrarGrupoExo(s.x + (Math.random() - 0.5) * 3, s.y) - 1) * 1.2;   // (6/12: en grupo — y un respiro mas largo)
-          cartel(T('esc_amenaza'), P.warn);
+          // (13/12: sin el cartel — lo avisa por radio el otro piloto, pasoAvisoEsc)
         }
       }
       // …y si una lo alcanza, el misil cae

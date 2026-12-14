@@ -207,7 +207,9 @@ export const cintaRect = () => ({ x: CINTA.x - 12, y: CINTA.y - 11, w: CINTA.w +
 export function drawCinta() {
   const L = snapshot();
   if (!L) return;
-  if (L.tipo === 'exocet') { drawCaminoExo(L); return; }
+  // (13/12, el autor: "la idea es no tenerla"): la cinta del CAMINO DEL EXOCET ya no se dibuja — lo que viene lo avisa por
+  // radio el otro piloto (game.js ESC_AVISO). drawCaminoExo queda por si vuelve
+  if (L.tipo === 'exocet') return;
   const { x, y, w, h } = CINTA;
   // el rango dibujado va de 0 a hi*1.5: mas alla la aguja se clava en el tope, que es exactamente
   // la lectura correcta ("lo estas perdiendo") y no hace falta escala infinita para decirla

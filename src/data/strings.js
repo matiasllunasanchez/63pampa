@@ -106,6 +106,10 @@ export const STRINGS = {
     death_seco: 'Te quedaste sin combustible',
     death_exocet: 'Derribaron el Exocet',
     esc_amenaza: '¡ALGO SE LE CRUZA AL EXOCET!',
+    // EL AVISO DEL OTRO PILOTO (13/12, el autor: la 1 textual; las demas, propuestas y aprobadas por el)
+    esc_aviso1: '¡Hay algo ahí adelante! ¡Abramos fuego!', esc_aviso2: '¡Ojo, viene algo de frente! ¡Fuego!',
+    esc_aviso3: '¡Tenemos algo adelante! ¡A tirarle!', esc_aviso4: '¡Atento, que se le cruza algo al misil! ¡Fuego!',
+    esc_aviso5: '¡Ahí adelante, ahí! ¡Dale, tirale!',
     // EL ROL DEL A-4C EN LA ESCOLTA (5/12, el autor: "destruir todo lo que venga en frente para despejar el camino al exocet,
     // y servir como carnada"): la radio al empezar, el cartel, y las palabras del medidor de arriba a la derecha
     esc_rol: '¡Despejale el camino al Exocet! Bajá todo lo que se le cruce.',
@@ -1576,6 +1580,9 @@ export const STRINGS = {
     death_seco: 'You ran out of fuel',
     death_exocet: 'The Exocet was shot down',
     esc_amenaza: 'SOMETHING IS CROSSING THE EXOCET!',
+    esc_aviso1: 'Something up ahead! Open fire!', esc_aviso2: 'Heads up, something coming head-on! Fire!',
+    esc_aviso3: "We've got something ahead! Shoot it!", esc_aviso4: "Watch out, something's crossing the missile! Fire!",
+    esc_aviso5: 'Right there, up ahead! Go, shoot!',
     esc_rol: 'Clear the Exocet\'s path! Shoot down anything that crosses it.',
     esc_rol_t: 'CLEAR THE PATH FOR THE EXOCET', esc_rol_s: 'SHOOT DOWN ANYTHING THAT CROSSES IT',
     esc_libre: 'CLEAR', esc_amz: 'THREAT', esc_cebo: 'IT\'S ON YOU!',
