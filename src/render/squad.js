@@ -112,16 +112,40 @@ export function drawAvionVuelo(key, x, y, z, bank = 0, pose = null) {
 /** EL COMPAÑERO EN LA OTRA MANGUERA (systems/chancha.js `compaCarga`, 25/11): entra desde atras —detras de la camara,
  *  abajo y abierto hacia su lado— hasta la canasta de la Chancha que no usas, y al soltarte vuelve para atras por el
  *  mismo camino. Es el numeral que te sigue en la fila, con su pintura; nivelado, con la tobera como la tuya. */
+/** EL BAMBOLEO DEL COMPAÑERO EN LA CANASTA (13/12): metros de vaiven de costado y de alto (chicos: la sonda no sale de la
+ *  canasta), alabeo y cabeceo del vaiven (en la escala de la pose: 1 = a fondo), la sacudida de la turbulencia y cuanto
+ *  se inclina al entrar o salir de costado. */
+export const COMPA_BAMBOLEO = { X: 0.12, Y: 0.08, BANK: 0.1, PITCH: 0.08, TURB: 0.05, ENTRA: 0.35 };
 export function drawCompaChancha(selPlane, c) {
   const pl = PLANES[selPlane];
   if (!c || !pl) return;
   const u = c.k * c.k * (3 - 2 * c.k);                        // suave en las dos puntas
-  const x = c.x + c.lado * 7 * (1 - u), y = c.y - 3 * (1 - u), z = c.z - (c.z - 1.5) * (1 - u);
+  // (13/12, el autor: "el compañero en la otra manguera esta completamente quieto y rigido; deberia moverse como mi avion
+  // y bambolearse un poco"): un vaiven chico —lo justo para no salirse de la canasta—, la sacudida de la turbulencia y,
+  // al entrar y al salir, el alabeo hacia donde se mueve (la pose con la convencion del jugador, como la escolta)
+  const t = performance.now() / 1000, CB = COMPA_BAMBOLEO;
+  const dx = Math.sin(t * 0.9) * CB.X + Math.sin(t * 2.3 + 1) * CB.X * 0.4, dy = Math.sin(t * 1.3 + 2) * CB.Y;
+  const du = 6 * c.k * (1 - c.k);                             // cuanto se esta moviendo (0 quieto en la canasta)
+  const bank = Math.max(-1, Math.min(1, -c.lado * du * CB.ENTRA + Math.cos(t * 0.9) * CB.BANK
+    + Math.sin(t * 6.1) * CB.TURB + Math.sin(t * 3.7 + 0.5) * CB.TURB * 0.6));
+  const pitch = Math.cos(t * 1.3 + 2) * CB.PITCH + Math.sin(t * 5.3) * CB.TURB * 0.5 + du * 0.15;
+  const x = c.x + c.lado * 7 * (1 - u) + dx * u, y = c.y - 3 * (1 - u) + dy * u, z = c.z - (c.z - 1.5) * (1 - u);
   if (z < 3.8) return;                                        // todavia (o ya) detras de la camara
   const kRef = proj(0, 0, PZ).k, s = proj(x, y, z), f = s.k / kRef;
-  const hoja = hojaDe(pl, detras(run, 1));
+  let hoja = hojaDe(pl, detras(run, 1));
   if (!hoja) return;
-  const col = (SHEET_NF - 1) / 2, row = 1, k2 = pl.px || 1;
+  // con la pintura de siempre, la HOJA FINA del jugador (13 alabeos x 9 cabeceos); con skin o variante, la base (9 x 3)
+  const fina = hoja === pl.sheetImg && pl.sheet5Ok && ANCLAS.fino;
+  let col, row, AN = ANCLAS.base;
+  if (fina) {
+    const g = 14 * Math.max(-1, Math.min(1, pitch / 0.7));
+    col = Math.round((1 - bank) / 2 * (FINO_NF_V - 1));
+    row = FINO_GRADOS_V.reduce((m, v, i) => Math.abs(v - g) < Math.abs(FINO_GRADOS_V[m] - g) ? i : m, 0);
+    hoja = pl.sheet5Img; AN = ANCLAS.fino;
+  } else {
+    col = Math.max(0, Math.min(SHEET_NF - 1, Math.round((SHEET_NF - 1) / 2 * (1 - bank)))); row = 1;
+  }
+  const k2 = pl.px || 1;
   const w = SHEET_FW * PLANE_SCALE * f * (pl.escala || 1), h = SHEET_FH * PLANE_SCALE * f * (pl.escala || 1);
   const smooth = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
   const sx = col * SHEET_FW * k2, sy = row * SHEET_FH * k2, sw = SHEET_FW * k2, sh = SHEET_FH * k2;
@@ -129,7 +153,7 @@ export function drawCompaChancha(selPlane, c) {
   ctx.drawImage(hoja, sx, sy, sw, sh, s.x - w / 2, s.y - h / 2, w, h);
   encimaHd(hoja, sx, sy, sw, sh, s.x - w / 2, s.y - h / 2, w, h, mezclaHd(w, k2));
   drawBorde(ctx, hoja, sx, sy, sw, sh, s.x - w / 2, s.y - h / 2, w, h);
-  const tb = ANCLAS.base.tob[row] && ANCLAS.base.tob[row][col];
+  const tb = AN.tob[row] && AN.tob[row][col];
   if (tb && !pl.sinTobera) { ctx.save(); ctx.translate(s.x, s.y); tobera(tb[0] * w, tb[1] * h, llama(), w / 84 * 2.4); ctx.restore(); }
   ctx.imageSmoothingEnabled = smooth;
 }
@@ -151,6 +175,9 @@ export function drawEstacionado(key, x, y, z) {
   ctx.imageSmoothingEnabled = smooth;
 }
 
+/** LOS QUE DESPEGAN CON VOS, EN EL AIRE (13/12): desde que altura (m) empiezan a moverse y en cuantos m llegan a todo;
+ *  vaiven (m), alabeo y cabeceo (escala de la pose, 1 = a fondo) y la sacudida de la turbulencia. */
+export const DESP_POSE = { DESDE: 2, RAMPA: 6, X: 0.5, Y: 0.25, BANK: 0.22, PITCH: 0.1, TURB: 0.06 };
 export function drawFormation({ selPlane, exit, extras }) {
   const pl = PLANES[selPlane];
   const slots = formationSlots(run.squad);
@@ -242,6 +269,32 @@ export function drawFormation({ selPlane, exit, extras }) {
       if (exit !== null && exit !== undefined) {
         z -= exit * exit * 11; y += exit * 2.4; x += Math.sign(sl.dx || 1) * exit * 5;
         if (z < 3.8) continue;
+      }
+      // EN EL AIRE SE MUEVEN COMO VOS (13/12, el autor via DEMO: "que no esten estaticos"): ya levantados, cada uno con su
+      // vaiven, el alabeo y el cabeceo que salen de el y la sacudida de la turbulencia, en la hoja fina — como la escolta
+      // (render/persec.js). En la pista, nivelados como siempre
+      const vuela = Math.max(0, Math.min(1, (plane.y - DESP_POSE.DESDE) / DESP_POSE.RAMPA));
+      if (vuela > 0) {
+        const t = run.t, ph = j * 2.1;
+        x += Math.sin(t * 0.8 + ph) * DESP_POSE.X * vuela; y += Math.sin(t * 1.1 + ph) * DESP_POSE.Y * vuela;
+        const bank = (Math.cos(t * 0.8 + ph) * DESP_POSE.BANK + Math.sin(t * 6.3 + ph) * DESP_POSE.TURB) * vuela;
+        const pitch = plane.pitch * 0.7 + (Math.cos(t * 1.1 + ph) * DESP_POSE.PITCH + Math.sin(t * 4.9 + ph) * DESP_POSE.TURB * 0.6) * vuela;
+        if (p2.sheet5Ok && ANCLAS.fino) {
+          const sAir = proj(x, y, z), fA = sAir.k / kRef;
+          const wA = SHEET_FW * PLANE_SCALE * fA * (p2.escala || 1), hA = SHEET_FH * PLANE_SCALE * fA * (p2.escala || 1);
+          const k2 = p2.px || 1, g = 14 * Math.max(-1, Math.min(1, pitch / 0.7));
+          const c5 = Math.round((1 - Math.max(-1, Math.min(1, bank))) / 2 * (FINO_NF_V - 1));
+          const r5 = FINO_GRADOS_V.reduce((m, v, i) => Math.abs(v - g) < Math.abs(FINO_GRADOS_V[m] - g) ? i : m, 0);
+          const sx = c5 * SHEET_FW * k2, sy = r5 * SHEET_FH * k2, sw = SHEET_FW * k2, sh = SHEET_FH * k2, img = p2.sheet5Img;
+          drawShadow(x, y, z, fA, { pk: p2.key, img, sx, sy, sw, sh, w: wA, h: hA });
+          if (run.gear > 0.05 && !drawTren(p2, run.gear, (SHEET_NF - 1) / 2, 1, sAir.x - wA / 2, sAir.y - hA / 2, wA, hA)) { ctx.save(); ctx.translate(sAir.x, sAir.y); drawGear(run.gear, U * fA); ctx.restore(); }
+          ctx.drawImage(img, sx, sy, sw, sh, sAir.x - wA / 2, sAir.y - hA / 2, wA, hA);
+          encimaHd(img, sx, sy, sw, sh, sAir.x - wA / 2, sAir.y - hA / 2, wA, hA, mezclaHd(wA, k2));
+          drawBorde(ctx, img, sx, sy, sw, sh, sAir.x - wA / 2, sAir.y - hA / 2, wA, hA);
+          const tb = ANCLAS.fino.tob[r5] && ANCLAS.fino.tob[r5][c5];
+          if (tb && !p2.sinTobera) { ctx.save(); ctx.translate(sAir.x, sAir.y); tobera(tb[0] * wA, tb[1] * hA, llama(), wA / 84 * 2.4); ctx.restore(); }
+          continue;
+        }
       }
       const s = proj(x, y, z), f = s.k / kRef;
       const hoja = p2.sheetOk ? p2.sheetImg : null, col = (SHEET_NF - 1) / 2, row = plane.pitch > 0.33 ? 0 : 1;
