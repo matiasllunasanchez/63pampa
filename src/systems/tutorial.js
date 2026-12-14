@@ -157,6 +157,10 @@ function cumple(c, s, dt) {
     }
     return c.usa.every(k => vistos[k]);
   }
+  // (14/12) LA POSCOMBUSTION DEL REGULADOR: `boost` la pide PRENDIDA (no la tecla: abajo del 50 % no prende) USA_T s; `gasBajo`, la
+  // potencia en ese tanto o menos —lo que se LEE en el reloj, que redondea— un segundo
+  if (c.boost) { vistos.t_boost = s.boost && !s.mv ? (vistos.t_boost || 0) + dt : 0; return vistos.t_boost >= USA_T; }
+  if (c.gasBajo != null) { vistos.t_gb = (s.gas || 0) < c.gasBajo + 0.005 ? (vistos.t_gb || 0) + dt : 0; return vistos.t_gb >= 1; }
   if (c.pasa != null) { acum = s.pasados - base.pasados; return acum >= c.pasa; }
   if (c.rompe != null) { acum = s.rotos - base.rotos; return acum >= c.rompe; }
   // DESPEJAR (26/11, el autor: "en etapa 2 esquive y/o dispare globos"): cuenta igual romperlo o esquivarlo

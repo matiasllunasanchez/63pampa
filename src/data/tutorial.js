@@ -105,7 +105,7 @@ const ETAPA1 = [
   // jugador AUMENTE la potencia… explicar al inicio que si aumenta la potencia el avion va mas rapido y si la baja va mas
   // lento, si la apaga el avion cae"): los numeros salen de data/tuning.js REGULADOR — la palanca da la velocidad
   // (VEL0 + (1 - VEL0)·p), por debajo de PERDIDA (0,45 de la de 100) no sostiene: p < 21 %; y los mandos muerden enteros
-  // desde AUT_LLENO (0,85): p ≥ 78,6 %. El reloj REDONDEA (render/hud.js gasArco): en 21 % o menos cae (salvo 21,4–21,5), en 80 % o mas
+  // desde AUT_LLENO (0,85): p ≥ 78,6 %. El reloj REDONDEA (render/hud.js gasArco): en 21 % o menos cae (salvo 21,4–21,5) — (14/12) con las zonas (GAS_ZONAS.VEL, velMuesca) la perdida es p < 18,75 %: en 18 % o menos —, en 80 % o mas
   // sube con todo — los numeros de las lineas son los que se LEEN en el reloj (9/12, el autor: "si el indicador dice 20%, informá 20%") Si se tocan esos numeros, cambiar las lineas de TUT1_POTENCIA
   { dice: 'TUT1_POTENCIA', vert: ['reg'], foco: ['gas', 'vel'], teclas: ['Mant'] },
   { dice: 'TUT1_GAS', vert: ['gas', 'fija', 'reg'],   // (9/12: en el REGULADOR la altura tambien se queda al soltar)
@@ -115,8 +115,14 @@ const ETAPA1 = [
   { dice: 'TUT1_ROLAR', foco: ['horizonte'], teclas: ['Roll'],
     sigue: [{ usa: ['rollL', 'rollR'], consigna: 'tutC_rolar' }], remate: 'TUT1_ROLAR_OK' },
   // (27/11, el autor: "poscombustion lo mismo, ademas se va a usar para subir a las nubes")
-  { dice: 'TUT1_TURBO', foco: ['vel'], teclas: ['Boost'],
+  { dice: 'TUT1_TURBO', vert: ['gas', 'fija', 'planeo', 'planeo_m'], foco: ['vel'], teclas: ['Boost'],
     sigue: [{ usa: ['turbo'], consigna: 'tutC_turbo' }], remate: 'TUT1_TURBO_OK' },
+  // LA POSCOMBUSTION DEL REGULADOR (14/12, el autor via DEMO: "el turbo hay que cargarlo con el motor bajo"): prende solo pasando
+  // el 50 % (core/muescas.js turboEn, GAS_ZONAS.TURBO_ZONA) y carga segun la zona (GAS_ZONAS.CARGA: hasta 25 % a full, hasta 50 la
+  // mitad, hasta 75 muy poco, arriba nada). La 1ra consigna pide el turbo PRENDIDO (`boost`, no la tecla: abajo del 50 % no
+  // prende); la 2da, la potencia en 25 % o menos (`gasBajo`, lo que se LEE en el reloj) un segundo
+  { dice: 'TUT1_TURBO_REG', vert: ['reg'], foco: ['vel', 'gas'], teclas: ['Mant', '+', 'Boost'],
+    sigue: [{ boost: true, consigna: 'tutC_turboReg' }, { gasBajo: 0.25, consigna: 'tutC_cargaTurbo', teclas: ['Mant'] }], remate: 'TUT1_TURBO_REG_OK' },
   // (27/11, el autor: "poder rasante y tablero al final"): la pausa guiada sube a los primeros movimientos
   // LA PAUSA GUIADA: el juego abre la pausa en CONTROLES, y para seguir hay que cerrarla
   // (2/12, feedback de Mario: "quitemos el momento donde se abre la pausa… que mencione que apretando START se ven los
@@ -401,7 +407,7 @@ const LISTA = [
   escena('TUT1_DESPEGUE_OK', T(PICHON, 'pichon_radio_entusiasmado', 'Despegaste. Como dice el manual.')),
   escena('TUT1_POTENCIA',
     T(PICHON, 'pichon_radio_explicando', 'Esta es la potencia del motor. Si aumenta o disminuye, variás la velocidad del vuelo. Si la llevás a 0 % empezás a caer. Si la llevás a 100 % por mucho tiempo, recalienta el motor.'),
-    T(PICHON, 'pichon_radio_explicando', 'Con el reloj en 21 % o menos pierde sustentación y no sube. Del 80 % para arriba sube con todo. No hace falta llevarla al 100 %.')),   // (9/12, el autor, textual la primera; sin la del Turco del 100 %: ya lo dice)
+    T(PICHON, 'pichon_radio_explicando', 'Con el reloj en 18 % o menos pierde sustentación y no sube. Del 80 % para arriba sube con todo. No hace falta llevarla al 100 %.')),   // (9/12, el autor, textual la primera; sin la del Turco del 100 %: ya lo dice)
   escena('TUT1_GAS',
     T(TURCO, 'turco_radio_escucha', 'Arriba subí, abajo bajá. Soltá y se queda. Subí un poquito.'),
     B(PICHON, 'pichon_radio_timido', 'Técnicamente es el timón de profundidad…'),
@@ -463,6 +469,10 @@ const LISTA = [
     T(TURCO, 'turco_radio_escucha', 'La rayita azul de la velocidad es lo que te queda de poscombustión: se gasta y se carga sola. No es tanta ciencia culiao.'),
     B(TURCO, 'turco_radio_ceno', 'Por eso mirá la nafta carnero. No es de adorno.')),
   escena('TUT1_TURBO_OK', T(TURCO, 'turco_radio_aprueba', 'Bien culiao. Largalo, que te chupa la nafta ura')),
+  escena('TUT1_TURBO_REG',
+    T(PICHON, 'pichon_radio_explicando', 'Poscombustión: mucha más velocidad, pero gasta el triple. Solo prende con la potencia arriba del 50 %.'),
+    T(TURCO, 'turco_radio_escucha', 'La rayita azul de la velocidá es la carga. Con la potencia baja se carga ligerito; arriba del 75 % no carga nada, ura.')),
+  escena('TUT1_TURBO_REG_OK', T(TURCO, 'turco_radio_aprueba', 'Eso. Bajás pa\' cargar, subís pa\' meterle mecha. No es tanta ciencia, changuito.')),
   escena('TUT1_PAUSA',
     B(TURCO, 'turco_radio_escucha', 'Si te olvidás de algo, apretá ⟦PAUSA⟧: en CONTROLES ta to ordenao.')),
   escena('TUT1_PAUSA_OK', T(TURCO, 'turco_radio_sonrisa', 'Bien. Seguimo.')),

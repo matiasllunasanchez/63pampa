@@ -8572,6 +8572,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         chafitas: chapitasSys.nubesEnElAire().length > 0,
         marca: islas.marcado(), objIslas: !!islas.objetivoDe() && !islas.objetivoDe().vivo,
         vert: cfg.vert,   // (el GAS MODO: el paso del sostén es solo de SUAVE)
+        boost: !!run.boost, gas: run.throttle || 0,   // (14/12: la poscombustion del REGULADOR, TUT1_TURBO_REG)
         radio: radioOcupada(),   // (la que habla y la que espera turno: la pausa no se abre encima de ninguna)
         // (el tablero entero en pantalla: el paso que marca indicadores lo espera — systems/tutorial.js)
         hud: (S.state === 'play' || S.state === 'landing' || (S.state === 'takeoff' && !!carrera)) && hudEntra >= 1 }, SCENES);
