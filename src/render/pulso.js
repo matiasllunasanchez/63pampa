@@ -156,9 +156,15 @@ function drawSkyhawks(f) {
     return { a, u, z: 1.5 + Math.pow(u, 1.35) * 190 };
   }).filter(e => e.u > 0).sort((p, q) => q.z - p.z);
   for (const { a, u, z } of lista) {
-    const x = cam.x + a.lado * (9 - 6.5 * u);
-    const y = plane.y + a.y + u * 2;
-    drawAvionVuelo('a4c', x, y, z, -a.lado * 0.35 * (1 - u));   // (los A-4C de la escolta, 6/12)   // se inclinan hacia adentro al cerrarse
+    // (13/12, el autor: "que se muevan como mi propio avion") un vaiven y un cabeceo propios, y la pose con la hoja fina
+    // y la convencion del jugador (render/squad.js `pose`): se inclinan HACIA ADENTRO al cerrarse — antes, con el signo
+    // de la hoja base, el ala que bajaba era la de afuera
+    const ph = a.t0 * 37, tt = f * 14;
+    const x = cam.x + a.lado * (9 - 6.5 * u) + Math.sin(tt * 1.3 + ph) * 0.5;
+    const y = plane.y + a.y + u * 2 + Math.sin(tt * 1.9 + ph) * 0.35;
+    const bank = -a.lado * 0.45 * (1 - u) + Math.sin(tt * 2.7 + ph) * 0.1;
+    const pitch = 0.12 * (1 - u) + Math.cos(tt * 1.9 + ph) * 0.08;
+    drawAvionVuelo('a4c', x, y, z, -a.lado * 0.35 * (1 - u), { bank, pitch });   // (los A-4C de la escolta, 6/12)
   }
 }
 

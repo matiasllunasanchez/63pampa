@@ -45,21 +45,66 @@ function hojaDe(pl, idx) {
 
 /** UN AVION EN VUELO, suelto (25/11: los A-4C que pasan detras del Exocet en EL INVINCIBLE, render/pulso.js): el avion
  *  `key` en (x, y, z) del mundo, alabeado `bank` (-1..1), con su tobera. Sin tren ni luces. */
-export function drawAvionVuelo(key, x, y, z, bank = 0) {
+/** `pose` (13/12, el autor: los A-4C de la escolta "muy rectos o estaticos, quiero que se muevan como mi propio avion"):
+ *  `{ bank, pitch }` CON LA CONVENCION DEL JUGADOR (render/plane.js: bank +1 = ala derecha abajo, pitch 0,7 = 14° de
+ *  trompa arriba) y con la HOJA FINA del jugador (13 alabeos x 9 cabeceos). Sin `pose`, como siempre: la base nivelada y
+ *  `bank` con su signo de antes (el que usan el Super Etendard, el Learjet y los Dagger). */
+const FINO_NF_V = 13, FINO_GRADOS_V = [14, 10.5, 7, 3.5, 0, -3.5, -7, -10.5, -14];
+/** EL TONEL DE LOS COMPAÑEROS (13/12, el autor: "no giran sobre su eje como con el stick derecho"): cada tanto, cada uno da
+ *  una vuelta entera sobre su eje a la velocidad del rolido libre del jugador (core/horizon.js FREE_ROLL_V: ~1,1 s la
+ *  vuelta), para un lado o para el otro. Puro del reloj `t` y del puesto `i` (nunca dos a la vez ni al mismo ritmo).
+ *  Devuelve los grados de giro a sumar (0 fuera del tonel). */
+export const TONEL_COMPA = { DUR: 1.1, CADA: 5.5, PASO: 1.7, DESDE: 2.5 };
+export function tonelCompa(t, i) {
+  const T0 = TONEL_COMPA, per = T0.CADA + i * T0.PASO, tt = t - T0.DESDE - i * 1.9;
+  if (tt < 0) return 0;
+  const ciclo = Math.floor(tt / per), u = (tt - ciclo * per) / T0.DUR;
+  if (u >= 1) return 0;
+  const dir = (ciclo + i) % 2 ? 1 : -1;
+  return dir * 360 * u * u * (3 - 2 * u);
+}
+export function drawAvionVuelo(key, x, y, z, bank = 0, pose = null) {
   const pl = PLANES.find(p => p.key === key);
   if (!pl || !pl.sheetOk || z < 3.8) return;
   const kRef = proj(0, 0, PZ).k, s = proj(x, y, z);
   if (!(s.k > 0)) return;
   const f = s.k / kRef, k2 = pl.px || 1;
-  const col = Math.max(0, Math.min(SHEET_NF - 1, Math.round((SHEET_NF - 1) / 2 * (1 + bank)))), row = 1;
+  const fina = !!(pose && pl.sheet5Ok && ANCLAS.fino);
+  // EN EL TONEL, LA HOJA 8 DEL JUGADOR (la vuelta entera cada 10°, con los nueve cabeceos de la fina): grados + = ala
+  // derecha abajo, como el alabeo del jugador
+  const h8 = pose && pose.giro && pl.sheet8Ok && pl.sheet8Img.naturalWidth >= 36 * SHEET_FW * k2 && pl.sheet8Img.naturalHeight >= 9 * SHEET_FH * k2;
+  let col, row, img = pl.sheetImg, AN = ANCLAS.base;
+  if (h8) {
+    const ang = Math.max(-1, Math.min(1, pose.bank || 0)) * 60 + pose.giro, g = 14 * Math.max(-1, Math.min(1, (pose.pitch || 0) / 0.7));
+    col = ((Math.round(ang / 10) % 36) + 36) % 36;
+    row = FINO_GRADOS_V.reduce((m, v, i) => Math.abs(v - g) < Math.abs(FINO_GRADOS_V[m] - g) ? i : m, 0);
+    const sx = col * SHEET_FW * k2, sy = row * SHEET_FH * k2, sw = SHEET_FW * k2, sh = SHEET_FH * k2;
+    const w = SHEET_FW * PLANE_SCALE * f * (pl.escala || 1), h = SHEET_FH * PLANE_SCALE * f * (pl.escala || 1);
+    if (!Number.isFinite(s.x + s.y + w + h)) return;
+    const smooth = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(pl.sheet8Img, sx, sy, sw, sh, s.x - w / 2, s.y - h / 2, w, h);
+    encimaHd(pl.sheet8Img, sx, sy, sw, sh, s.x - w / 2, s.y - h / 2, w, h, mezclaHd(w, k2));
+    drawBorde(ctx, pl.sheet8Img, sx, sy, sw, sh, s.x - w / 2, s.y - h / 2, w, h);
+    ctx.imageSmoothingEnabled = smooth;
+    return;   // (sin tobera, como el tonel del jugador)
+  }
+  if (fina) {
+    const b = Math.max(-1, Math.min(1, pose.bank || 0)), g = 14 * Math.max(-1, Math.min(1, (pose.pitch || 0) / 0.7));
+    col = Math.round((1 - b) / 2 * (FINO_NF_V - 1));
+    row = FINO_GRADOS_V.reduce((m, v, i) => Math.abs(v - g) < Math.abs(FINO_GRADOS_V[m] - g) ? i : m, 0);
+    img = pl.sheet5Img; AN = ANCLAS.fino;
+  } else {
+    if (pose) bank = -(pose.bank || 0);
+    col = Math.max(0, Math.min(SHEET_NF - 1, Math.round((SHEET_NF - 1) / 2 * (1 + bank)))); row = 1;
+  }
   const w = SHEET_FW * PLANE_SCALE * f * (pl.escala || 1), h = SHEET_FH * PLANE_SCALE * f * (pl.escala || 1);
   if (!Number.isFinite(s.x + s.y + w + h)) return;
   const sx = col * SHEET_FW * k2, sy = row * SHEET_FH * k2, sw = SHEET_FW * k2, sh = SHEET_FH * k2;
   const smooth = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(pl.sheetImg, sx, sy, sw, sh, s.x - w / 2, s.y - h / 2, w, h);
-  encimaHd(pl.sheetImg, sx, sy, sw, sh, s.x - w / 2, s.y - h / 2, w, h, mezclaHd(w, k2));
-  drawBorde(ctx, pl.sheetImg, sx, sy, sw, sh, s.x - w / 2, s.y - h / 2, w, h);
-  const tb = ANCLAS.base.tob[row] && ANCLAS.base.tob[row][col];
+  ctx.drawImage(img, sx, sy, sw, sh, s.x - w / 2, s.y - h / 2, w, h);
+  encimaHd(img, sx, sy, sw, sh, s.x - w / 2, s.y - h / 2, w, h, mezclaHd(w, k2));
+  drawBorde(ctx, img, sx, sy, sw, sh, s.x - w / 2, s.y - h / 2, w, h);
+  const tb = AN.tob[row] && AN.tob[row][col];
   if (tb && !pl.sinTobera) { ctx.save(); ctx.translate(s.x, s.y); tobera(tb[0] * w, tb[1] * h, llama(), w / 84 * 2.4); ctx.restore(); }
   ctx.imageSmoothingEnabled = smooth;
 }

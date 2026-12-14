@@ -440,6 +440,9 @@ export function setEscoltas(n) { if (L) L.escoltas = Math.max(0, n | 0); }
  *  dibujo y la explosion de cuando cae uno: una sola cuenta. */
 const ESCOLTA_K = 1.8;
 const ESCOLTA_ENTRA = 2.6;   // s que tardan en pasarte desde atras al lanzar
+// la pose de los compañeros (13/12): m/s de costado para el alabeo a fondo, y de alto para la trompa a 14°. Mas chicos que
+// los del jugador (26 y 14): su vaiven es lento y con los del jugador casi no se inclinaban — se veian quietos
+const ESCOLTA_POSE = { BANK: 7, PITCH: 4 };
 const EXOCET_ALT = 4;   // la altura de crucero del misil (rozaolas)
 const EXOCET_SOBRE = 3;   // (5/12) cuanto va por encima de la cresta mas alta que tiene abajo o adelante
 const EXOCET_SUBE = 9;      // (5/12) que tan rapido trepa a la cresta (1/s)
@@ -465,13 +468,21 @@ export function puestosEscolta() {
   // (25/11, el autor: "mis compañeros salen desde atras y aceleran y sobrevuelan cerca del avion, no fijos, vuelan natural"):
   // entran de atras de la camara al lado tuyo en ESCOLTA_ENTRA s, y despues cada uno se mece en su puesto con su propio
   // ritmo (de costado, de alto y de adelante-atras) — nunca dos iguales
-  const u = Math.min(1, L.t / ESCOLTA_ENTRA), e = u * u * (3 - 2 * u);
+  const u = Math.min(1, L.t / ESCOLTA_ENTRA), e = u * u * (3 - 2 * u), de = u < 1 ? 6 * u * (1 - u) / ESCOLTA_ENTRA : 0;
+  const t = L.t;
   return formationSlots(4).slice(0, L.escoltas || 0).map((p, i) => {
-    const x1 = L.x + p.dx * ESCOLTA_K + Math.sin(L.t * 0.8 + i * 2.1) * 2.6 + Math.sin(L.t * 0.31 + i) * 1.6;
-    const y1 = L.y + 1.5 + p.dy * ESCOLTA_K + Math.sin(L.t * 1.1 + i * 1.3) * 1.3;
-    const z1 = L.z + p.dz * ESCOLTA_K * 3 + Math.sin(L.t * 0.55 + i * 1.7) * 9;
+    const x1 = L.x + p.dx * ESCOLTA_K + Math.sin(t * 0.8 + i * 2.1) * 2.6 + Math.sin(t * 0.31 + i) * 1.6;
+    const y1 = L.y + 1.5 + p.dy * ESCOLTA_K + Math.sin(t * 1.1 + i * 1.3) * 1.3;
+    const z1 = L.z + p.dz * ESCOLTA_K * 3 + Math.sin(t * 0.55 + i * 1.7) * 9;
     const x0 = plane.x + (p.dx >= 0 ? 1 : -1) * (5 + i * 2.5), y0 = plane.y + 2 + i, z0 = PZ - 9;
-    return { x: x0 + (x1 - x0) * e, y: y0 + (y1 - y0) * e, z: z0 + (z1 - z0) * e };
+    // (13/12, el autor: "quiero que se muevan como mi propio avion") LA POSE de cada uno sale de su propia velocidad —la
+    // derivada del vaiven y de la entrada—, como la del jugador; y la turbulencia los sacude a cada uno por su lado. La
+    // dibuja render/persec.js con la hoja fina (y la 8 en el tonel: render/squad.js `tonelCompa`)
+    const vx = e * (2.08 * Math.cos(t * 0.8 + i * 2.1) + 0.5 * Math.cos(t * 0.31 + i)) + de * (x1 - x0);
+    const vy = e * 1.43 * Math.cos(t * 1.1 + i * 1.3) + de * (y1 - y0);
+    const sac = Math.sin(t * 7.3 + i * 2.2) * 0.1 + Math.sin(t * 3.1 + i) * 0.06;
+    return { x: x0 + (x1 - x0) * e, y: y0 + (y1 - y0) * e, z: z0 + (z1 - z0) * e, i, t,
+      bank: Math.max(-1, Math.min(1, vx / ESCOLTA_POSE.BANK + sac)), pitch: Math.max(-0.7, Math.min(0.7, vy / ESCOLTA_POSE.PITCH * 0.7 + sac * 0.4)) };
   });
 }
 

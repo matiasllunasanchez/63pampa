@@ -4017,6 +4017,8 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       CADA: [2.4, 3.6], PRIMERA: 2.2, APUNTA: [0.12, 0.3], BALA: 600, SEGURO: 0.7,   // (SEGURO: s despues de que llegan las balas, revienta igual)
       NACE: 720, TIRA: 470,   // (nace lejos y lo bajan antes de que se acerque: el misil va a 300+ m/s)
       PASA_V: 60, PASA_SUBE: 3, PASA_LADO: 6,
+      VAIVEN: [2.6, 1.3],   // m: el vaiven propio de cada uno (x, y) — antes 1,6 y 0,8: casi no se veia
+      TURB: [0.35, 1],      // la sacudida: la de siempre + la que suma `run.shake` a fondo
     };
     let exoSky = null;   // { t, sigT, cayeron, sky: [{ x, y, z, bank, vivo, ph, apunta, blanco, raf }], pasa }
     const exoSkyIdx = () => Math.max(0, PLANES.findIndex(p => p.key === 'a4c'));   // (6/12: son los A-4C de la escolta)
@@ -4033,19 +4035,39 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         e.pasa += dt;
         e.sky.forEach((s, i) => { if (!s.vivo) return;
           const lado = s.dx < 0 ? -1 : 1;
+          const x0 = s.x;
           s.x += (lado * EXO_SKY.PASA_LADO - s.x) * Math.min(1, dt * 1.5); s.y += EXO_SKY.PASA_SUBE * dt * (1 + i * 0.1);
-          s.z += EXO_SKY.PASA_V * dt; s.bank = -lado * 0.25 * Math.sin(e.pasa * 2); });
+          s.z += EXO_SKY.PASA_V * dt; s.bank = -lado * 0.25 * Math.sin(e.pasa * 2);
+          // (13/12) la pose como la tuya: se abre alabeando para su lado y trepa con la trompa arriba
+          const bObj = Math.max(-1, Math.min(1, (dt > 0 ? (s.x - x0) / dt : 0) / 26 + lado * 0.25 * Math.sin(e.pasa * 2)));
+          const pObj = Math.min(0.7, EXO_SKY.PASA_SUBE * (1 + i * 0.1) / 14 * 0.7 + 0.12);
+          s.pb = (s.pb || 0) + (bObj - (s.pb || 0)) * Math.min(1, dt * 9);
+          s.pp = (s.pp || 0) + (pObj - (s.pp || 0)) * Math.min(1, dt * 9); });
         return;
       }
       if (!exoPil) return;
-      // LA FORMACION: pegados al misil, con su vaiven, siempre arriba de la cresta
-      for (const s of e.sky) {
-        if (!s.vivo) continue;
-        const tx = plane.x + s.dx + Math.sin(e.t * 0.8 + s.ph) * 1.6;
-        const ty = Math.max(persec.crestaExocet(tx, PZ + s.dz, 0) + 1.2, plane.y + s.dy + Math.sin(e.t * 1.1 + s.ph) * 0.8);
-        s.bank = Math.max(-0.6, Math.min(0.6, (tx - s.x) * 0.25));
-        s.x += (tx - s.x) * Math.min(1, dt * 3); s.y += (ty - s.y) * Math.min(1, dt * 3); s.z = PZ + s.dz;
-      }
+      // LA FORMACION: pegados al misil, con su vaiven, siempre arriba de la cresta.
+      // (13/12, el autor: "muy rectos o estaticos, quiero que se muevan como mi propio avion") VUELAN COMO VOS: cada uno
+      // sigue tu movimiento con su propio atraso, y la pose sale de SU velocidad con la formula del jugador
+      // (systems/flight.js: alabeo = vx / 26; el cabeceo por la velocidad vertical) y con el mismo peso (vuelo.js: el
+      // alabeo llega a dt*9). La turbulencia los sacude a cada uno por su lado: un poco siempre, mas con `run.shake`
+      // (el frente frio, las explosiones cerca). Se dibujan con la HOJA FINA del jugador (render/squad.js `pose`).
+      const turb = EXO_SKY.TURB[0] + EXO_SKY.TURB[1] * Math.min(1, (run.shake || 0) / 3);
+      e.sky.forEach((s, i) => {
+        if (!s.vivo) return;
+        const t = e.t, ph = s.ph;
+        const jx = Math.sin(t * 2.1 + ph * 3) * Math.sin(t * 4.7 + ph) * 0.9 * turb;
+        const jy = (Math.sin(t * 2.9 + ph * 2) * Math.sin(t * 6.3 + ph * 1.3) + 0.3 * Math.sin(t * 11 + ph)) * 0.7 * turb;
+        const tx = plane.x + s.dx + Math.sin(t * 0.8 + ph) * EXO_SKY.VAIVEN[0] + jx;
+        const ty = Math.max(persec.crestaExocet(tx, PZ + s.dz, 0) + 1.2, plane.y + s.dy + Math.sin(t * 1.1 + ph) * EXO_SKY.VAIVEN[1] + jy);
+        const x0 = s.x, y0 = s.y, kf = Math.min(1, dt * (2.2 + 0.35 * i));
+        s.x += (tx - s.x) * kf; s.y += (ty - s.y) * kf; s.z = PZ + s.dz;
+        const vx = dt > 0 ? (s.x - x0) / dt : 0, vy = dt > 0 ? (s.y - y0) / dt : 0;
+        const bObj = Math.max(-1, Math.min(1, vx / 12 + Math.sin(t * 7.3 + ph * 2.2) * 0.12 * turb));   // (12 y no 26: con la del jugador su vaiven no se veia)
+        const pObj = Math.max(-0.7, Math.min(0.7, vy / 6 * 0.7 + Math.sin(t * 5.1 + ph) * 0.06 * turb));
+        s.pb = (s.pb || 0) + (bObj - (s.pb || 0)) * Math.min(1, dt * 9);
+        s.pp = (s.pp || 0) + (pObj - (s.pp || 0)) * Math.min(1, dt * 9);
+      });
       // LO QUE VIENE DE FRENTE: aparece adelante, en la linea del misil (o cerca)
       const fr = exoTramo();
       e.sigT -= dt;
@@ -4106,7 +4128,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       const e = exoSky; if (!e || S.state !== 'play') return;
       ctx.save();
       ctx.restore();
-      for (const s of e.sky.filter(s => s.vivo).sort((a, b) => b.z - a.z)) squadRender.drawAvionVuelo('a4c', s.x, s.y, s.z, s.bank);
+      for (const s of e.sky.filter(s => s.vivo).sort((a, b) => b.z - a.z)) squadRender.drawAvionVuelo('a4c', s.x, s.y, s.z, s.bank, { bank: s.pb || 0, pitch: s.pp || 0, giro: e.pasa >= 0 ? 0 : squadRender.tonelCompa(e.t, e.sky.indexOf(s)) });   // (13/12: y su tonel, cada tanto)
     }
     /** Un cuadro de vuelo del misil (despues de flightSystem): el piso de velocidad, la nafta roja y el techo. */
     function pasoExoPil(dt) {

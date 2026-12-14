@@ -27,6 +27,7 @@ import * as muni from './municion.js';
 import { run } from '../core/run.js';
 import { luz } from './brillo.js';
 import { llamaExocet, humoExocet, cuadroExocet } from './exocet.js';
+import { drawAvionVuelo, tonelCompa } from './squad.js';
 
 // LA ESTELA DEL EXOCET (autor, 15/10: "el Exocet debe volar marcando estela bien potente"). Va ANCLADA
 // AL MAR y no a la pantalla: cada bocanada queda donde el misil paso (su posicion en el recorrido), asi
@@ -124,16 +125,13 @@ export function drawPersec(selPlane) {
     // LOS COMPAÑEROS, alrededor del misil en los puestos del despegue: del mas lejano al mas cercano,
     // para que el de adelante tape al de atras. Mismo avion que el tuyo, de cola y nivelado.
     const pts = puestosEscolta().slice().sort((a, b) => b.z - a.z);
+    // (13/12, el autor: "muy rectos o estaticos, quiero que se muevan como mi propio avion"; "no giran sobre su eje como con
+    // el stick derecho"): cada uno con su pose —la hoja fina del jugador— y, cada tanto, su tonel (la hoja 8)
     if (yo.sheetOk) {
-      const sm0 = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
-      const col = (SHEET_NF - 1) / 2;
       for (const p of pts) {
         if (p.z < 3.8) continue;   // (al entrar vienen de atras de la camara: 25/11)
-        const q = proj(p.x, p.y, p.z), fq = Math.max(PURS_F_MIN, q.k / kRef);
-        const w = SHEET_FW * PLANE_SCALE * fq * (yo.escala || 1), h = SHEET_FH * PLANE_SCALE * fq * (yo.escala || 1);
-        ctx.drawImage(yo.sheetImg, col * SHEET_FW * (yo.px || 1), SHEET_FH * (yo.px || 1), SHEET_FW * (yo.px || 1), SHEET_FH * (yo.px || 1), q.x - w / 2, q.y - h / 2, w, h);
+        drawAvionVuelo(yo.key, p.x, p.y, p.z, 0, { bank: p.bank, pitch: p.pitch, giro: tonelCompa(p.t, p.i) });
       }
-      ctx.imageSmoothingEnabled = sm0;
     }
     const caja = Math.max(6, 16 * f);
     // (5/12, "el doble de calidad… epico"): el misil de la hoja horneada del tonel (de cola, nivelado) y la llama grande
