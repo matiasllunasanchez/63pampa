@@ -178,6 +178,11 @@ export function drawEstacionado(key, x, y, z) {
 /** LOS QUE DESPEGAN CON VOS, EN EL AIRE (13/12): desde que altura (m) empiezan a moverse y en cuantos m llegan a todo;
  *  vaiven (m), alabeo y cabeceo (escala de la pose, 1 = a fondo) y la sacudida de la turbulencia. */
 export const DESP_POSE = { DESDE: 2, RAMPA: 6, X: 0.5, Y: 0.25, BANK: 0.22, PITCH: 0.1, TURB: 0.06 };
+/** ¿La formacion acompaña tu cabeceo? Solo rodando de verdad o ya en el aire (13/12, el autor via DEMO: "parado en la
+ *  pista, si toco ARRIBA los de al lado tambien levantan la trompa" — solo mira arriba el tuyo). `RODANDO` en las unidades
+ *  de run.spd (parado = 0). */
+export const CABECEO_FILA = { RODANDO: 30, ALTO: 1.5 };
+const cabeceaFila = () => plane.pitch > 0.33 && ((run.spd || 0) > CABECEO_FILA.RODANDO || plane.y > CABECEO_FILA.ALTO);
 export function drawFormation({ selPlane, exit, extras }) {
   const pl = PLANES[selPlane];
   const slots = formationSlots(run.squad);
@@ -219,7 +224,7 @@ export function drawFormation({ selPlane, exit, extras }) {
     // el dibujado de siempre.
     const hoja = hojaDe(pl, detras(run, 1 + i));
     const col = (SHEET_NF - 1) / 2;                      // nivelados: la formacion no banquea
-    const row = plane.pitch > 0.33 ? 0 : 1;              // pero acompañan el cabeceo del lider
+    const row = cabeceaFila() ? 0 : 1;                   // pero acompañan el cabeceo del lider (rodando o en el aire)
     const w = SHEET_FW * PLANE_SCALE * f * (pl.escala || 1), h = SHEET_FH * PLANE_SCALE * f * (pl.escala || 1);
     // (la sombra, con la silueta de ESTE compañero — 11/12, data/sombra.js)
     drawShadow(x, y, z, f, hoja && { pk: pl.key, img: hoja, sx: col * SHEET_FW * (pl.px || 1), sy: row * SHEET_FH * (pl.px || 1), sw: SHEET_FW * (pl.px || 1), sh: SHEET_FH * (pl.px || 1), w, h });
@@ -297,7 +302,7 @@ export function drawFormation({ selPlane, exit, extras }) {
         }
       }
       const s = proj(x, y, z), f = s.k / kRef;
-      const hoja = p2.sheetOk ? p2.sheetImg : null, col = (SHEET_NF - 1) / 2, row = plane.pitch > 0.33 ? 0 : 1;
+      const hoja = p2.sheetOk ? p2.sheetImg : null, col = (SHEET_NF - 1) / 2, row = cabeceaFila() ? 0 : 1;
       const w = SHEET_FW * PLANE_SCALE * f * (p2.escala || 1), h = SHEET_FH * PLANE_SCALE * f * (p2.escala || 1);
       drawShadow(x, y, z, f, hoja && { pk: p2.key, img: hoja, sx: col * SHEET_FW * (p2.px || 1), sy: row * SHEET_FH * (p2.px || 1), sw: SHEET_FW * (p2.px || 1), sh: SHEET_FH * (p2.px || 1), w, h });
       if (!drawTren(p2, run.gear, col, row, s.x - w / 2, s.y - h / 2, w, h)) { ctx.save(); ctx.translate(s.x, s.y); drawGear(run.gear, U * f); ctx.restore(); }
