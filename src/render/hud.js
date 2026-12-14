@@ -5447,7 +5447,7 @@ function relojito(cx, cy, col) {
 // (9/12, el autor: "sacar los elementos de los cuadrados, meterlos dentro de secciones en el circulo, numero debajo, texto
 // arriba; el NADA deberia decir VACIO con algun icono correspondiente"): el disco partido en porciones, una por opcion; en cada
 // una el nombre arriba, el icono y la cantidad abajo. La señalada se llena de ambar. VACIO es el pilon sin nada colgado
-const RUEDA = { R: 56, HUB: 12, MED: 34, FONDO: 'rgba(8,12,16,0.78)' };
+const RUEDA = { R: 52, HUB: 12, MED: 33, FONDO: 'rgba(8,12,16,0.78)' };
 /** VACIO: el pilon del ala sin carga — el soporte con sus dos ganchos y, abajo, el contorno punteado de lo que no esta. */
 function iconoVacio(x, y, col) {
   ctx.save();
@@ -5497,18 +5497,34 @@ export function drawRuedaSec(r) {
     const a = -Math.PI / 2 + i * paso, x = Math.round(cx + Math.cos(a) * RUEDA.MED), y = Math.round(cy + Math.sin(a) * RUEDA.MED);
     const sel = o.k === r.sel, vacio = o.n === 0;
     ctx.font = (sel ? 'bold ' : '') + '5px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = sel ? col : '#aab3b9';
-    ctx.fillText(o.nombre, x, y - 7);
+    ctx.fillText(o.nombre, x, y - 9);
     if (o.k === 'nada') iconoVacio(x, y - 1, sel ? '#ffffff' : '#8a949b');
     else {
-      ctx.save(); ctx.translate(x, y - 1); ctx.scale(1.2, 1.2); ctx.translate(-x, -(y - 1));
+      // (13/12, el autor: "las bombas pueden estar verticales y optimizar espacio"): parado, la nariz abajo
+      ctx.save(); ctx.translate(x, y - 1); ctx.rotate(Math.PI / 2); ctx.scale(1.2, 1.2); ctx.translate(-x, -(y - 1));
       iconoEn(x, y - 1, o.k, vacio ? '#2e3c45' : o.k === 'tanque' ? TANQUE_VERDE : null, undefined, vacio || o.k === 'tanque');
       ctx.restore();
     }
-    if (o.n != null) { ctx.font = 'bold 5px monospace'; ctx.fillStyle = vacio ? '#5e676d' : '#ffffff'; ctx.fillText(String(o.n), x, y + 10); }
+    // LA CANTIDAD, EN EL BORDE DE ADENTRO de su porcion, pegada al stick (13/12, el autor: "el indicador de cantidad ponelo
+    // en la zona del borde interior"): asi la porcion queda para el nombre, el dibujo y lo que hace
+    if (o.n != null) {
+      const qx = Math.round(cx + Math.cos(a) * (HUB + 4)), qy = Math.round(cy + Math.sin(a) * (HUB + 4));
+      ctx.font = 'bold 5px monospace'; ctx.fillStyle = vacio ? '#5e676d' : '#ffffff'; ctx.fillText(String(o.n), qx, qy + 2);
+    }
     // QUE HACE (13/12, el autor): en chico debajo del dibujo, una linea por cada tramo separado por ' · '
     if (o.desc) {
-      ctx.font = '4px monospace'; ctx.fillStyle = sel ? col : '#8a949b';
-      o.desc.split(' · ').forEach((l, j) => ctx.fillText(l, x, y + (o.n != null ? 15 : 10) + j * 5));
+      // (13/12, el autor: "achica la letra a mas de la mitad", y despues "un poco mas grande": 2,4)
+      ctx.font = '2.4px monospace'; ctx.fillStyle = sel ? col : '#aab3b9';
+      // QUE NO SE SALGA DEL DISCO (13/12, el autor: "controla que no se vaya"): cada renglon se corre hacia adentro hasta
+      // entrar en la cuerda del circulo a su altura, y si ni asi entra, se achica
+      o.desc.split(' · ').forEach((l, j) => {
+        const ly = y + 9 + j * 3, dy = Math.abs(ly - 1 - cy), hc = Math.sqrt(Math.max(0, (R - 3) * (R - 3) - dy * dy));
+        let w = ctx.measureText(l).width, f = 2.4;
+        if (w > 2 * hc) { f = Math.max(1.2, f * 2 * hc / w); ctx.font = f + 'px monospace'; w = ctx.measureText(l).width; }
+        const lx = Math.max(cx - hc + w / 2, Math.min(cx + hc - w / 2, x));
+        ctx.fillText(l, lx, ly);
+        if (f !== 2.4) ctx.font = '2.4px monospace';
+      });
     }
   });
   ctx.textAlign = 'left';
