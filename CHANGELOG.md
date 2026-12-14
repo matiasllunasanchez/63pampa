@@ -16,7 +16,17 @@ anterior y se sube el número que corresponde:
 - **Y (menor):** contenido o funciones nuevas (modos, aviones, mecánicas, pantallas).
 - **Z (parche):** solo arreglos y ajustes, sin nada nuevo.
 
-## 0.26.0 — 13/12/2026 (Steam BuildID: pendiente)
+## 0.27.0 — 14/12/2026 (Steam BuildID: pendiente)
+
+- **Viento más amable:** las ráfagas de costado llegan sueltas (una cada 9 a 15 s), con la mitad de fuerza y calmas al ras: debajo de 20 m casi no empujan. El altímetro marca con una franja rayada las alturas donde sopla y se aclara cuando pega una.
+- **Mortal en picada:** durante el mortal, abajo dos veces y en vez de nivelar sigue en una bajada derecha hasta el ras.
+- **Rueda de arma secundaria:** debajo de cada arma, en chico, qué hace (con los textos del autor).
+- **Libro de vuelo, ATAQUE AL INVENCIBLE:** los Skyhawk del libro vuelan con una sola vida y el resto de la escuadrilla despega con vos; ISAAC y URETA (A-4C) y FRANCISCO y COLLAVINO (Super Étendard) son los pilotos jugables, sorteados en cada salida, con retratos con casco; las hojas se separan por avión y se despega a mano; el A-4C despega y carga de la Chancha en una sola salida sin cortes; la escolta ya no tiene barra de amenazas: avisa por radio el otro piloto.
+- **Compañeros vivos:** los aviones que vuelan con vos se mueven como el tuyo (vaivén, turbulencia y algún tonel) en la escolta, la Chancha y el despegue; parados en la pista ya no levantan la trompa.
+- **HUD y menús:** un Skyhawk de perfil en la cinta de km y puntos, y el rótulo de km ya no se sale; en las listas largas entran más filas y aparecen flechitas cuando siguen.
+- **Mando:** la vibración ya no se queda clavada; se corta en pausa, menús y al cambiar de ventana.
+
+## 0.26.0 — 13/12/2026 (solo amigos: no se subió a Steam)
 
 - **Explosiones de avión nuevas:** una bola de fuego hecha de masas de bloques que se enfría y queda en el aire, una nube de esquirlas que tumban y frenan, y de 2 a 4 pedazos grandes encendidos con estela de humo. Pasa con tu avión al chocar y con los que derribás.
 - **El viento se ve:** ráfagas finas cruzan el cielo hacia el lado al que empuja el viento de costado, desde 0,5 m/s; cuanto más empuja, más ráfagas, más rápidas y más marcadas.
