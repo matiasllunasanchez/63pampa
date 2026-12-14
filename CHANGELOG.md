@@ -16,7 +16,7 @@ anterior y se sube el número que corresponde:
 - **Y (menor):** contenido o funciones nuevas (modos, aviones, mecánicas, pantallas).
 - **Z (parche):** solo arreglos y ajustes, sin nada nuevo.
 
-## 0.28.1 — 14/12/2026 (Steam BuildID: pendiente)
+## 0.28.1 — 14/12/2026 (Steam BuildID: 27390801)
 
 - **Pampa, en el pack de apoyo:** el Pampa ya no aparece en el selector de aviones; queda para el pack de apoyo.
 - **Escuadrilla, no escuadrón:** tu grupo de aviones se llama escuadrilla (en inglés, flight) en opciones, la arena, la carta DESATASCAR, la primera misión y los textos en inglés; escuadrón queda para la unidad de la base.
