@@ -4,7 +4,7 @@
 // por eso se puede probar en node (`npm run unit`). Lo que decide CUANDO aparece el vapor y el
 // cono no puede vivir enterrado en el render: es la vara del efecto entero, y si se corre, el
 // efecto deja de significar lo que dice significar.
-import { A_MAR, KMH_U, M_VAPOR, M_CONO, M_CONO_FULL, M_PARPADEO, M_PARPADEO_FULL } from '../data/tuning.js';
+import { A_MAR, KMH_U, M_VAPOR, M_CONO, M_CONO_FULL, M_PARPADEO, M_PARPADEO_FULL, M_BOOM } from '../data/tuning.js';
 
 /** Mach a NIVEL DEL MAR a partir de la velocidad del juego. RASANTE se juega entre 0 y 68 m, asi
  *  que no hay corrección por altura: el mar es el unico sitio donde pasa esto. */
@@ -34,8 +34,16 @@ export function parpadeoAmt(spd) {
   return Math.min(1, (m - M_PARPADEO) / (M_PARPADEO_FULL - M_PARPADEO));
 }
 
-/** ¿Se cruzo hacia el regimen del cono entre dos cuadros? Es el disparador del CRUCE (V3) — el
- *  golpe de una sola vez, que no puede salir de mirar `conoAmt` porque eso es un nivel, no un
- *  evento. */
+/** ¿Se cruzo la barrera del sonido (M_BOOM, Mach 1) entre dos cuadros? Es el disparador del CRUCE (V3) — el golpe de
+ *  una sola vez, que no puede salir de mirar `conoAmt` porque eso es un nivel, no un evento. (15/12: era M_CONO, 0,95;
+ *  ahora solo lo cruza el avion que de verdad pasa Mach 1 — data/perfiles.js `machMax`) */
 export const cruzo = (spdAntes, spdAhora) =>
-  machNow(spdAntes) < M_CONO && machNow(spdAhora) >= M_CONO;
+  machNow(spdAntes) < M_BOOM && machNow(spdAhora) >= M_BOOM;
+
+/** El TECHO de velocidad (en velocidad de juego) de un avion con Mach maximo `mMax` y, con la poscombustion entera,
+ *  `mAfter`: entre uno y otro segun el escalon (`tier` de 0 a `tiers`). null sin techo. */
+export function techoVel(mMax, mAfter, tier, tiers) {
+  if (!mMax) return null;
+  const m = mMax + ((mAfter || mMax) - mMax) * Math.max(0, Math.min(1, tier / Math.max(1, tiers)));
+  return m * A_MAR / KMH_U;
+}

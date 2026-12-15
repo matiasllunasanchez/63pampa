@@ -120,6 +120,7 @@ import { vibraAgua, vibraCanon } from '../core/vibra.js';   // (26/11: el mando 
 import { applyEnergy, applyDrag, ENERGY_DRAG, ENERGY_K, ENERGY_MAX, SPD_MIN, speedTarget, windFactor, pitchTarget, scrapeLimit,
          bankStep, bankVx, BANK_MAX,
          PITCH_LERP, AFTER_STEP, AFTER_MAX, SCRAPE_RECOVER, SCRAPE_LIFT } from '../core/physics.js';
+import { techoVel } from '../core/mach.js';   // (15/12: el techo de velocidad de cada avion)
 
 // altura de la ola bajo el avion (marejada): decide el nivel del mar para el roce. Solo el vuelo
 // la usa (el render del mar tiene su propio campo de olas, seaH).
@@ -392,7 +393,10 @@ export function flightSystem(dt, deps) {
   // (REGULADOR, 7/12): la palanca manda la velocidad — en 0, VEL0 de la de siempre; en 100, la de siempre
   // (12/12) por muesca: GAS_ZONAS.VEL (core/muescas.js velMuesca), la 4 de un salto
   const regK = regV ? velMuesca(run.throttle) : 1;
-  const spdTarget = (spdSin + (spdLleno - spdSin) * avT) * avV * av.spd * velC * cobraF * va.frenoVel * (run.exoPil && run.exoVelX || 1) * regK;
+  // EL TECHO DEL AVION (15/12, data/perfiles.js machMax): el Mach real a nivel del mar; con la poscombustion entera, machAfter
+  // (Mirage/Dagger). El Exocet pilotable no tiene techo de avion
+  const techo = run.exoPil ? null : techoVel(run.machMax, run.machAfter, run.afterTier || 0, AFTER_MAX);
+  const spdTarget = Math.min(techo || Infinity, (spdSin + (spdLleno - spdSin) * avT) * avV * av.spd * velC * cobraF * va.frenoVel * (run.exoPil && run.exoVelX || 1) * regK);
   // lo que la carga y las averias le sacan a tu velocidad, a la vista de la PERSECUCION: el lider
   // vuela en el mismo cielo con la misma carga, y sin esto con bombas colgadas lo perdias siempre
   run.factorVel = av.spd * velC * avV;
@@ -420,6 +424,8 @@ export function flightSystem(dt, deps) {
     const s = run.spd + (spdTarget - run.spd) * Math.min(1, dtA * k) + (cfg.energy ? -vyEnergia * ENERGY_K * dtA : 0);
     run.spd = Math.max(SPD_MIN, Math.min(Math.max(run.spd, spdTarget * ENERGY_MAX), s));
   } else run.spd = cfg.energy ? applyEnergy(run.spd, spdTarget, vyEnergia, dtA) : applyDrag(run.spd, spdTarget, dtA);
+  // (15/12) ni picando pasa su techo: el A-4 no rompe la barrera ni en picada (no hay fuente que lo diga)
+  if (techo) run.spd = Math.min(run.spd, techo);
   // LA VELOCIDAD SOBRE LA DE SIEMPRE (12/12): con ella sube el ESQUIVE (core/esquive.js) — 1 la de siempre, 1,08 la zona 4,
   // ~1,6 con turbo — y la lee la estampita de la fauna de tierra (game.js: pasar despacio)
   { const vS = speedTarget({ t: run.t, rasLevel: run.rasLevel, mult: run.mult, windF: run.windF, boost: false, afterTier: 0 }) * av.spd * velC * avV;
@@ -600,7 +606,7 @@ export function flightSystem(dt, deps) {
     run.miraX += Math.sign(s) * Math.pow(Math.abs(s), M.CURVA) * M.VEL * dosX * dtL;
     run.miraX = Math.max(plane.x - M.LEJOS * dosX, Math.min(plane.x + M.LEJOS * dosX, run.miraX));
     const quiere = Math.max(-M.TOPE * dosX, Math.min(M.TOPE * dosX, (run.miraX - plane.x) * M.SIGUE));
-    const dv = M.ACEL * dosX * reac * dtL;
+    const dv = M.ACEL * dosX * reac * (run.latK || 1) * dtL;   // (15/12: run.latK, lo agil de costado de cada avion)
     plane.vx += Math.max(-dv, Math.min(dv, quiere - plane.vx));
     run.miraFX = run.miraX - plane.x;
     const G = 22, TH = 55, DIVE = 30;
@@ -609,8 +615,9 @@ export function flightSystem(dt, deps) {
     else vertLibre(dtL, G, TH, DIVE);
   } else {
     // (2/12, STICK_FONDO) el stick al fondo empuja un poco mas y deja ir un poco mas rapido de costado
-    const fx = inp.fondoX || 0, topeX = 30 * (1 + STICK_FONDO.VEL * Math.abs(fx)) * (run.regAut || 1) * dosX;
-    plane.vx += ((inp.r - inp.l) * 115 + fx * STICK_FONDO.ACEL) * reac * dosX * dtL;
+    // (15/12: `run.latK`, data/perfiles.js `lateral` — el A-4B se corre mas rapido de costado)
+    const fx = inp.fondoX || 0, latK = run.latK || 1, topeX = 30 * (1 + STICK_FONDO.VEL * Math.abs(fx)) * (run.regAut || 1) * dosX * latK;
+    plane.vx += ((inp.r - inp.l) * 115 + fx * STICK_FONDO.ACEL) * reac * dosX * latK * dtL;
     if (!inp.r && !inp.l) plane.vx *= Math.max(0, 1 - 4.5 * reac * dtL);
     plane.vx = Math.max(-topeX, Math.min(topeX, plane.vx));
     // gas: mantener ARRIBA empuja hacia arriba; al soltar, la gravedad gana y el avión cae

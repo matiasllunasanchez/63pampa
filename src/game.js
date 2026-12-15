@@ -5149,6 +5149,8 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       const avSel = PLANES[selPlane];
       run.vuelo = (avSel && avSel.vuelo) || null;
       run.rolidoK = perfilDe(avSel && avSel.key).rolido;   // el giro libre [Q]/[E] de ESTE avion (data/perfiles.js)
+      // (15/12) el TECHO de velocidad en Mach y lo que se corre de costado (data/perfiles.js machMax/machAfter/lateral)
+      { const pf = perfilDe(avSel && avSel.key); run.machMax = pf.machMax; run.machAfter = pf.machAfter; run.latK = pf.lateral; }
       { const pf = perfilDe(avSel && avSel.key); run.esquiveBase = pf.esquive; run.esquiveClase = pf.maniobras; vientoAltoEst.rayoK = pf.rayo; }   // EL ESQUIVE de ESTE avion (data/perfiles.js)
       frio.reiniciar(); frio.avion(perfilDe(avSel && avSel.key).frio);   // EL FRIO de ESTE avion (data/perfiles.js `frio`)
       fallasFrioHechas = false;

@@ -1578,7 +1578,7 @@ test('cine: las curvas de las rampas entran y salen distinto', () => {
 // Es la unica cuenta del efecto, y si se corre el efecto deja de significar lo que dice: el cono
 // tiene que ser la recompensa de SOSTENER el turbo, no algo que aparece volando de crucero.
 import { machNow, vaporAmt, conoAmt, cruzo } from '../src/core/mach.js';
-import { M_VAPOR, M_CONO, M_CONO_FULL, A_MAR, KMH_U } from '../src/data/tuning.js';
+import { M_VAPOR, M_CONO, M_CONO_FULL, A_MAR, KMH_U, M_BOOM } from '../src/data/tuning.js';
 import { AFTER_MAX, AFTER_CAP } from '../src/core/physics.js';
 
 test('mach: el numero es el del HUD dividido la velocidad del sonido en el mar', () => {
@@ -1606,7 +1606,7 @@ test('mach: el vapor sale de la CARGA, no de la velocidad sola', () => {
 });
 
 test('mach: el CRUCE es un evento, no un nivel', () => {
-  const bajo = A_MAR * (M_CONO - 0.02) / KMH_U, alto = A_MAR * (M_CONO + 0.02) / KMH_U;
+  const bajo = A_MAR * (M_BOOM - 0.02) / KMH_U, alto = A_MAR * (M_BOOM + 0.02) / KMH_U;   // (15/12: el cruce es Mach 1)
   assert.ok(cruzo(bajo, alto), 'de abajo hacia arriba, cruza');
   assert.ok(!cruzo(alto, alto), 'quedarse adentro NO es cruzar (si no, dispara cada cuadro)');
   assert.ok(!cruzo(alto, bajo), 'salir tampoco');

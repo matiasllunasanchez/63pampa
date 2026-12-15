@@ -1937,7 +1937,10 @@ export const CONO_HZ = 1.9;
 // envuelve al avion entero y TITILA: se prende y se apaga a saltos irregulares. Entra en M_PARPADEO,
 // pleno en M_PARPADEO_FULL; PARPADEO_HZ son los saltos por segundo; PARPADEO_APAGA, la fraccion de
 // saltos en que se corta del todo (lo que lo hace parpadeo y no latido).
-export const M_PARPADEO = 0.98, M_PARPADEO_FULL = 1.04, PARPADEO_HZ = 14, PARPADEO_APAGA = 0.25;
+// (15/12, el autor: "el Skyhawk no es supersonico, el Mirage si"): el PARPADEO y el ESTAMPIDO arrancan en Mach 1 justo —
+// el cono sigue desde M_CONO (transonico, lo roza el Super Etendard)—; cada avion tiene su techo (data/perfiles.js `machMax`)
+export const M_BOOM = 1.0;
+export const M_PARPADEO = 1.0, M_PARPADEO_FULL = 1.06, PARPADEO_HZ = 14, PARPADEO_APAGA = 0.25;
 
 // ---------------- LAS CHARLAS EN VUELO (SPEC_CHARLAS_VUELO §2) ----------------
 // Dialogo DURANTE la mision jugable. NACIO como "una pausa sin pausa" —el mundo seguia corriendo y

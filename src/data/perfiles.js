@@ -35,7 +35,12 @@ export const MANIOBRAS = {
 
 // `rayo` (26/11, data/tuning.js TORMENTA_ELEC): cuanto le pega a la electronica un rayo cercano (1 = A-4B). Mas el Neptune
 // (radar grande, mucho equipo), el Hercules y el Super Etendard (avionica de ataque); menos los entrenadores simples
-const BASE = { maniobras: 'agil', rolido: 1, bancoKm: null, grupos: {}, fallasK: 1, frio: {}, esquive: 0.08, rayo: 1 };
+// `machMax` / `machAfter` (15/12, el autor: "el Skyhawk no es supersonico, el Mirage si… mantener velocidad y limitaciones
+// variadas por avion"): el TECHO de velocidad, en Mach a nivel del mar —el real del avion (fuentes en el commit)—; con la
+// poscombustion entera llega a `machAfter` (licencia del juego, solo los Mirage/Dagger). null = sin techo (los lentos ya
+// tienen el suyo en data/planes.js `vuelo`). `lateral`: cuanto mas rapido se corre de costado (1 = el de siempre)
+const BASE = { maniobras: 'agil', rolido: 1, bancoKm: null, grupos: {}, fallasK: 1, frio: {}, esquive: 0.08, rayo: 1,
+  machMax: null, machAfter: null, lateral: 1 };
 
 /** EL ESQUIVE (21/11, el autor: "cualquier pirueta aumenta muchisimo las chances de no recibir disparos y esquivarlos,
  *  va a depender del avion… un % de esquive base segun avion que aumenta bastante con ciertas piruetas que puede o no
@@ -70,36 +75,41 @@ export const ESQUIVE = {
 // maniobrabilidad a baja altura: su ala en delta perdia energia rapidamente al girar cerrado"): por debajo de `alto` m no
 // salen las de giro cerrado y los frenos (`sin`); arriba, las de su clase como siempre
 const RAS_DELTA = { alto: 25, sin: ['breakt', 'sturn', 'splits', 'loyo', 'cobra', 'derrape', 'mortal', 'cobrainv'] };
+// EL A-4B SKYHAWK, SUBSONICO PERO AGIL (15/12, el autor: "mas agilidad lateral y demas para el A-4B"): pierde el
+// estampido (no pasa Mach 0,9 al ras: skyhawk.org, Francillon) y a cambio se corre mas de costado, rola mas rapido y
+// esquiva mas. Numeros de juego, medidos en Node contra el esquive de antes
+const A4B_MACH = 0.9;
+export const A4B_AGIL = { LATERAL: 1.2, ROLIDO: 1.25, ESQUIVE: 0.15 };
 export const PERFILES = {
   // los SKYHAWK: el caballo de tiro. Todo, la base de todo; el banco le tira bombas y taller, y se rompe mas
   // (23/11, el autor: "en el tutorial no estoy viendo la brujula, pongamos la brujula en el Skyhawk tambien"): `brujula: true`
   // — la brujula en todos los modos, como el Super Etendard, pero CON el termometro (que se corre al hueco de al lado)
-  sky: { esquive: 0.1, fallasK: 1.3, grupos: { armas: 1.3, taller: 1.5 }, frio: { brujula: true } },
+  sky: { machMax: A4B_MACH, lateral: A4B_AGIL.LATERAL, rolido: A4B_AGIL.ROLIDO, esquive: A4B_AGIL.ESQUIVE, fallasK: 1.3, grupos: { armas: 1.3, taller: 1.5 }, frio: { brujula: true } },
   // (6/12: el A-4C es la misma celula que el A-4B)
-  a4c: { esquive: 0.1, fallasK: 1.3, grupos: { armas: 1.3, taller: 1.5 }, frio: { brujula: true } },
-  a4q: { esquive: 0.1, fallasK: 1.3, grupos: { armas: 1.3, taller: 1.5 }, frio: { arranque: 1.1, brujula: true } },
+  a4c: { machMax: 0.9, esquive: 0.1, fallasK: 1.3, grupos: { armas: 1.3, taller: 1.5 }, frio: { brujula: true } },
+  a4q: { machMax: 0.9, esquive: 0.1, fallasK: 1.3, grupos: { armas: 1.3, taller: 1.5 }, frio: { arranque: 1.1, brujula: true } },
   // el DAGGER: rapido y nervioso, de ala delta. Rola un poco menos y no hace las de giro largo; el banco, cañon
-  dagger: { esquive: 0.12, maniobras: 'rigido', rolido: 0.9, grupos: { armas: 1.6 }, frio: { canon: 0.5, turbulencia: 0.9 }, ras: RAS_DELTA },
+  dagger: { machMax: 1.13, machAfter: 1.3, esquive: 0.12, maniobras: 'rigido', rolido: 0.9, grupos: { armas: 1.6 }, frio: { canon: 0.5, turbulencia: 0.9 }, ras: RAS_DELTA },
   // el SUPER ETENDARD: el del Exocet. Menos cartas (cada 8 km) pero inteligencia; casi no falla
   // (23/11, el autor: "el Super Etendard no se le congelan las alas; el salitre y el agua no le afectan tanto, tardan mucho
   // mas: tenian un sistema de soplado caliente") — sin hielo, y la sal se pega mucho mas despacio. A VERIFICAR
   // (23/11, el autor: "el Super Etendard no tenia problema de temperatura: quitemos el termometro y pongamos la brujula"):
   // `termometro: false` — sin reloj de temperatura en el tablero; en su lugar, la brujula (pasillo e islas)
-  supere: { rayo: 1.2, esquive: 0.09, rolido: 0.9, bancoKm: 8, grupos: { inteligencia: 2 }, fallasK: 0.5, frio: { canon: 0.5, arranque: 0.7, hielo: 0, sal: 0.35, termometro: false } },
+  supere: { machMax: 0.97, rayo: 1.2, esquive: 0.09, rolido: 0.9, bancoKm: 8, grupos: { inteligencia: 2 }, fallasK: 0.5, frio: { canon: 0.5, arranque: 0.7, hielo: 0, sal: 0.35, termometro: false } },
   // el MIRAGE 5P: el mas rapido y el mas duro de rolar; armas y defensa
-  mirage: { esquive: 0.12, maniobras: 'rigido', rolido: 0.85, grupos: { armas: 1.4, defensa: 1.3 }, frio: { canon: 0.5, turbulencia: 0.9 }, ras: RAS_DELTA },
+  mirage: { machMax: 1.13, machAfter: 1.3, esquive: 0.12, maniobras: 'rigido', rolido: 0.85, grupos: { armas: 1.4, defensa: 1.3 }, frio: { canon: 0.5, turbulencia: 0.9 }, ras: RAS_DELTA },
   // los LIVIANOS: rolan rapido, hacen todo, y el banco abre mas seguido (baratos, faciles de atender)
   pucara: { rayo: 0.8, esquive: 0.15, rolido: 1.35, bancoKm: 5, frio: { canon: 0.8, sal: 0.5, arranque: 1.5, turbulencia: 1.3 } },
-  mb339: { rayo: 0.9, esquive: 0.16, rolido: 1.3, bancoKm: 5, frio: { canon: 0.5, arranque: 1.4, turbulencia: 1.3 } },
-  pampa: { rayo: 0.9, esquive: 0.16, rolido: 1.25, bancoKm: 5, frio: { canon: 0.5, arranque: 0.8, turbulencia: 1.2 } },
+  mb339: { machMax: 0.75, rayo: 0.9, esquive: 0.16, rolido: 1.3, bancoKm: 5, frio: { canon: 0.5, arranque: 1.4, turbulencia: 1.3 } },
+  pampa: { machMax: 0.7, rayo: 0.9, esquive: 0.16, rolido: 1.25, bancoKm: 5, frio: { canon: 0.5, arranque: 0.8, turbulencia: 1.2 } },
   // el HERCULES: 70 toneladas. Nada acrobatico, rola lentisimo; el banco le da municion, taller y chapa
   herc: { rayo: 1.2, esquive: 0.02, maniobras: 'pesado', rolido: 0.25, grupos: { taller: 1.6, defensa: 1.5 }, frio: { hielo: 0.2, sal: 0.6, arranque: 0.8, turbulencia: 0.5 } },
   // los de patrulla y transporte de las secundarias
   neptune: { rayo: 1.4, esquive: 0.03, maniobras: 'pesado', rolido: 0.3, frio: { hielo: 0.4, sal: 0.7, arranque: 1.3, turbulencia: 0.6 } },
   guarani: { esquive: 0.05, maniobras: 'pesado', rolido: 0.35, frio: { turbulencia: 0.9 } },
   // el ESCUADRON FENIX (civiles): rolan como lo que son, ejecutivos
-  learjet: { maniobras: 'rigido', rolido: 0.7, frio: { hielo: 0.3, arranque: 0.8, turbulencia: 0.8 } },
-  citation: { maniobras: 'rigido', rolido: 0.7, frio: { hielo: 0.4, turbulencia: 0.9 } },
+  learjet: { machMax: 0.72, maniobras: 'rigido', rolido: 0.7, frio: { hielo: 0.3, arranque: 0.8, turbulencia: 0.8 } },
+  citation: { machMax: 0.7, maniobras: 'rigido', rolido: 0.7, frio: { hielo: 0.4, turbulencia: 0.9 } },
   merlin: { maniobras: 'rigido', rolido: 0.65, frio: { hielo: 0.4 } },
   mu2: { maniobras: 'rigido', rolido: 0.7, frio: { hielo: 0.6, turbulencia: 0.9 } },
   aerostar: { maniobras: 'rigido', rolido: 0.75, frio: { hielo: 0.7, turbulencia: 1.1 } },
