@@ -170,8 +170,18 @@ export function capacidadesDe(pl, lang = 'es') {
     'Un disparo que te alcanza pasa de largo el ' + esq + '% de las veces; en plena pirueta, mucho más' + (cla < 100 ? ' (las piruetas le rinden el ' + cla + '%)' : ''),
     'A hit that reaches you misses ' + esq + '% of the time; mid-manoeuvre, far more' + (cla < 100 ? ' (manoeuvres give ' + cla + '%)' : ''));
   const rol = pf.rolido < 0.5 ? ['MUY LENTO', 'VERY SLOW'] : pf.rolido < 0.95 ? ['LENTO', 'SLOW'] : pf.rolido > 1.1 ? ['RÁPIDO', 'FAST'] : ['NORMAL', 'NORMAL'];
+  // LA VELOCIDAD MAXIMA (15/12, el autor: "va a ser un spec mas para diferenciar los Dagger de los A-4"): el techo en Mach
+  // (`machMax`) donde lo hay —SUPERSÓNICO si pasa Mach 1—; los lentos sin techo, el % del Skyhawk de siempre
   const vel = pl.vuelo && pl.vuelo.vel ? Math.round(pl.vuelo.vel * 100) : 100;
-  pz('reloj', true, (en ? 'SPEED ' : 'VEL. ') + vel + '%', 'Velocidad ' + vel + '% del Skyhawk · rolido con Q / E ' + rol[0].toLowerCase(),
+  const mStr = m => (en ? m.toFixed(2) : m.toFixed(2).replace('.', ','));
+  if (pf.machMax) {
+    const sup = pf.machMax >= 1, mA = pf.machAfter && pf.machAfter > pf.machMax ? pf.machAfter : null;
+    pz('reloj', true, sup ? (en ? 'SUPER- SONIC' : 'SUPER- SÓNICO')   /* (en dos renglones: entero se apretaba) */ : (en ? 'MAX MACH ' : 'MÁX. MACH ') + mStr(pf.machMax),
+      (sup ? 'Rompe la barrera del sonido: Mach ' + mStr(pf.machMax) + ' al ras' + (mA ? ', Mach ' + mStr(mA) + ' con la poscombustión entera' : '')
+        : 'Velocidad máxima al ras: Mach ' + mStr(pf.machMax) + '. No rompe la barrera del sonido, ni en picada') + ' · rolido con Q / E ' + rol[0].toLowerCase(),
+      (sup ? 'Breaks the sound barrier: Mach ' + mStr(pf.machMax) + ' at sea level' + (mA ? ', Mach ' + mStr(mA) + ' on full afterburner' : '')
+        : 'Top speed at sea level: Mach ' + mStr(pf.machMax) + '. It never breaks the sound barrier, not even diving') + ' · Q / E roll ' + rol[1].toLowerCase());
+  } else pz('reloj', true, (en ? 'SPEED ' : 'VEL. ') + vel + '%', 'Velocidad ' + vel + '% del Skyhawk · rolido con Q / E ' + rol[0].toLowerCase(),
     'Speed ' + vel + '% of the Skyhawk · Q / E roll ' + rol[1].toLowerCase());
   // lo de los modos sueltos (el banco y las fallas): se aclara que es de ahi
   const G = { armas: ['armas', 'weapons'], defensa: ['defensa', 'defence'], alcance: ['alcance', 'range'], poderes: ['poderes', 'powers'],
