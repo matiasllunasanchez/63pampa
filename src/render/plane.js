@@ -14,6 +14,7 @@ import { ctx, px, PZ, U, W, H, HOR, F } from './ctx.js';
 import { reflejoLuz, nucleoLuz } from './luces_enemigos.js';
 import { plane, cfg, S } from '../core/state.js';
 import { run } from '../core/run.js';
+import * as rasante from '../systems/rasante.js';   // (la corrida de esquive: `libre`, la hoja 10)
 import { geoActiva, geoPorPunto, esTierraEn, sueloEn } from '../core/geografia.js';   // G1: agua o tierra, por punto
 import { inp } from '../core/input.js';
 import { proj } from '../core/fx.js';
@@ -126,6 +127,64 @@ export function acercaRas9(selPlane, ras) {
   if (run.mv) ras9UltMv = run.mv;
   const pl = PLANES[selPlane];
   return ras && pl && pl.sheet9Ok && ras9UltMv !== 'derrape' ? RAS9_ACERCA : 1;
+}
+
+// LA HOJA 10 — LA CORRIDA DE ESQUIVE DEL PODER RASANTE (15/12, el autor: los movimientos del avion en la vista a 45° "bien
+// horneados, para aprovecharlo"; la corrida es de systems/rasCorrida.js). Desde la camara de la hoja 3 y al doble (cuadro de
+// 336, tools/blender/hornear.py --vista esquive, la grilla ESQ_FILAS). En la corrida (`rasante.libre()`) la hoja 3 sigue
+// siendo la de volar: la 10 entra cuando el avion hace algo que la 3 no tiene —
+//   · EL SALTO de la ola: con ↑ la trompa sube (filas 4 y 5, +21° y +28°) y al soltar el resorte la baja (fila 6, -21°),
+//     por la velocidad vertical (`plane.vy`, ESQ_VY), con histeresis para que no titile en el borde;
+//   · EL ROCE (`run.rasRoceT`): la trompa se ESPANTA hacia el lado libre —la guiñada, filas 0 a 3— y el ala bambolea;
+//   · EL ESCUDO (`run.rasGolpeT`, 'escudo'): el golpe lo tira DE CANTO (filas 7 a 9, hasta 90°) y se endereza.
+// Las columnas van por el alabeo como en la hoja 3 (bank +1 = -60° = columna 0), de a 10° (de a 15° las de canto).
+const SHEET10_FW = 336;
+const ESQ_VY = { SUBE: 5, ALTO: 12, BAJA: -5, HIST: 1.5 };   // u/s: trepa · trepa fuerte (+28°) · cae · histeresis
+const ESQ_ROCE = { DUR: 0.45, GUINADA: 0.22, BANK: 0.35, HZ: 5 };   // s · s de la guiñada · alabeo del bamboleo · vueltas/s
+const ESQ_ESCUDO = { DUR: 0.55 };                                   // s: de canto (90°) a derecho
+let esqSalto = 0;   // -1 cae · 0 nada · 1 trepa · 2 trepa fuerte
+let esqUlt = null;  // la ultima pose de la hoja 10 que se dibujo (la sonda)
+// SONDAS (QUITAR cuando la corrida este cerrada): `__esq()` la pose de la hoja 10 de recien; `__esqProbar('roce'|'escudo', lado)`
+// dispara el roce o el escudo en el dibujo sin esperar a que pase de verdad (las capturas de tools/)
+if (typeof window !== 'undefined') {
+  window.__esq = () => JSON.stringify(esqUlt);
+  window.__esqProbar = (k, lado = 1) => {
+    if (k === 'roce') { run.rasRoceT = run.t; run.rasRoceX = lado; }
+    if (k === 'escudo') { run.rasGolpeT = run.t; run.rasGolpeTipo = 'escudo'; run.rasRoceX = lado; }
+    return k;
+  };
+}
+/** El bamboleo del roce, a sumar al alabeo (en unidades de bank): arranca hacia el lado libre y se apaga. */
+function esqBamboleo() {
+  const tR = run.t - (run.rasRoceT ?? -9);
+  if (!(tR >= 0 && tR < ESQ_ROCE.DUR)) return 0;
+  const u = tR / ESQ_ROCE.DUR;
+  return (run.rasRoceX || 1) * ESQ_ROCE.BANK * Math.sin(tR * ESQ_ROCE.HZ * Math.PI * 2 + Math.PI / 2) * (1 - u) * (1 - u);
+}
+/** La pose de la hoja 10 que toca ahora, o null (se dibuja la hoja 3). `bank` ya trae el bamboleo. */
+function poseEsquive(bank, vy) {
+  if (!(rasante.libre && rasante.libre())) { esqSalto = 0; return null; }
+  const H = ESQ_VY.HIST;
+  esqSalto = vy > ESQ_VY.ALTO + (esqSalto === 2 ? -H : H) ? 2
+    : vy > ESQ_VY.SUBE + (esqSalto >= 1 ? -H : H) ? 1
+    : vy < ESQ_VY.BAJA - (esqSalto === -1 ? -H : H) ? -1 : 0;
+  const ang = -60 * Math.max(-1, Math.min(1, bank));               // el alabeo en grados de la hoja
+  const c13 = Math.round((ang + 60) / 10);
+  // el escudo: de canto y enderezandose (gana: es un golpe)
+  const tG = run.t - (run.rasGolpeT ?? -9);
+  if (run.rasGolpeTipo === 'escudo' && tG >= 0 && tG < ESQ_ESCUDO.DUR) {
+    const u = tG / ESQ_ESCUDO.DUR, lado = ang !== 0 ? Math.sign(ang) : -(run.rasRoceX || 1);
+    const canto = lado * Math.max(Math.abs(ang), 90 * (1 - u * u));
+    if (Math.abs(canto) > 62) return { r: esqSalto > 0 ? 7 : esqSalto < 0 ? 9 : 8, c: Math.round((canto + 90) / 15), k: 'canto' };
+  }
+  if (esqSalto) return { r: esqSalto === 2 ? 5 : esqSalto === 1 ? 4 : 6, c: c13, k: 'salto' };
+  // el roce: la trompa se espanta al lado libre (+guiñada = mas de cola: el lado del que se aleja la camara)
+  const tR = run.t - (run.rasRoceT ?? -9);
+  if (tR >= 0 && tR < ESQ_ROCE.GUINADA) {
+    const fuerte = tR < ESQ_ROCE.GUINADA * 0.5;
+    return { r: (run.rasRoceX || 1) > 0 ? (fuerte ? 3 : 2) : (fuerte ? 0 : 1), c: c13, k: 'roce' };
+  }
+  return null;
 }
 
 const BOB_Y  = 1.5;    // amplitud del bob vertical (px)
@@ -1170,7 +1229,7 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
   const cobraV = !fl || run.mv === 'derrape' ? (run.mvCobra || 0) : run.mv === 'mortal' ? 0 : poseF.c;
   const cobraPose = cobraHoja(fl, cobraV, run.mv === 'derrape');   // 'fina' | 'empinada' | 'cobra'
   const cobraAlgo = cobraPose !== 'fina';
-  const bank = run.senalT > 0 ? run.senalBank : Math.max(-1, Math.min(1, bankAv + gl.b));
+  const bank = run.senalT > 0 ? run.senalBank : Math.max(-1, Math.min(1, bankAv + gl.b + (ras ? esqBamboleo() : 0)));   // (+ el bamboleo del roce, la corrida)
   ANCLAS = ANCLAS_AVION[pl.key] || ANCLAS_A4;
   const useSheet = pl.sheetOk;   // sprite HORNEADO: el alabeo lo traen los frames
   // EL TONEL, ahora una entrada del catalogo como cualquier otra (data/moves.js). Se lo sigue
@@ -1499,8 +1558,15 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
     else if (steepV && hoja2) { img = hoja2; row = steepV > 0 ? 0 : 1; }
     else if (steepV) row = steepV > 0 ? 0 : 2;
     else if (hoja3) { img = hoja3; F3 = SHEET3_FW; }
-    const FW4 = (F3 || SHEET_FW) * PX, FH4 = (hoja4 ? SHEET4_FH : F3 ? SHEET3_FH : SHEET_FH) * PX;
-    const sx4 = col * FW4, sy4 = row * FH4;
+    // LA HOJA 10 (la corrida de esquive: ver `poseEsquive`), en lugar de la 3 cuando la pose no esta en la 3
+    const hoja10 = img === hoja3 && hoja3 && !run.mv ? (sk ? sk.sheet10Img : (pl.sheet10Ok ? pl.sheet10Img : null)) : null;
+    const esq = hoja10 ? poseEsquive(bank, plane.vy || 0) : null;
+    if (esq) img = hoja10;
+    esqUlt = esq;
+    // (el cuadro de la 10 se mide de la imagen: 13 columnas — no todos los aviones se hornean al mismo `px`)
+    const FW10 = esq ? (Math.round(hoja10.naturalWidth / 13) || SHEET10_FW * PX) : 0;
+    const FW4 = esq ? FW10 : (F3 || SHEET_FW) * PX, FH4 = esq ? FW10 : (hoja4 ? SHEET4_FH : F3 ? SHEET3_FH : SHEET_FH) * PX;
+    const sx4 = (esq ? esq.c : col) * FW4, sy4 = (esq ? esq.r : row) * FH4;
     const dW = spW * K4, dH = spH * K4;           // lo que se dibuja (x1,5 con la hoja de la cobra)
     // fantasmas de la pirueta: 2 copias retrasadas en el giro, translucidas
     if (rolling) for (let gi = 2; gi >= 1; gi--) {
@@ -1529,20 +1595,20 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
     ctx.drawImage(img, sx4, sy4, FW4, FH4, -dW / 2, -dH / 2, dW, dH);
     // (pose fluida) la vista: la hoja y, en las de pirueta (2 y 4), la fila — en la base y la fina las filas ya tienen
     // su fundido (o van sin el, la fina)
-    funde(hoja4 ? 'h4:' + row : img === hoja2 ? 'h2:' + row : F3 ? 'h3' : 'base', img, sx4, sy4, FW4, FH4, -dW / 2, -dH / 2, dW, dH);
+    funde(hoja4 ? 'h4:' + row : img === hoja2 ? 'h2:' + row : esq ? 'h10:' + esq.r : F3 ? 'h3' : 'base', img, sx4, sy4, FW4, FH4, -dW / 2, -dH / 2, dW, dH);
     // (la silueta, para que la NOCHE no le pase el oscurecido de la ola gigante por encima — render/noche.js)
     silueta = { img, sx: sx4, sy: sy4, sw: FW4, sh: FH4, dx: -dW / 2, dy: -dH / 2, dw: dW, dh: dH, m: ctx.getTransform(), t: performance.now() };   // (`t`: cuando — el HUD la usa para que los carteles no tapen al avion, 11/12)
     // LA HOJA DE CERCA (render/hojaHd.js): grande en pantalla —el despegue— se funde encima la horneada al doble
     // (tambien con la FINA, que es la de volar nivelado — la pista —: tiene su `sheet5_hd`)
     // (25/11: y la HOJA 3, la del poder RASANTE a 45° — `sheet3_hd`; su cuadro es el doble del base, de ahi el PX * 2)
-    const aHd = conBase ? mezclaHd(dW, PX) : (F3 === SHEET3_FW && !hoja4) ? mezclaHd(dW, PX * 2) : 0;
+    const aHd = conBase ? mezclaHd(dW, PX) : (F3 === SHEET3_FW && !hoja4 && !esq) ? mezclaHd(dW, PX * 2) : 0;   // (la 10 ya es de cerca)
     if (aHd) encimaHd(img, sx4, sy4, FW4, FH4, -dW / 2, -dH / 2, dW, dH, aHd);
     // LAS PALAS DE LOS HELICOPTEROS, girando (18/11): la hoja trae el rotor sin palas y el horno midio, pose
     // por pose, el cubo y la elipse por donde giran (`AN.rot`, tools/blender/hornear.py)
     if (AN.rot && !hoja4 && img !== hoja2) rotores(dW, dH, AN.rot[rowPose] && AN.rot[rowPose][colPose], AN.rotn);
     // EL FUNDIDO DE FILA: el cabeceo de recien se apaga ENCIMA del nuevo (solo entre filas de la
     // misma hoja; las poses de pirueta y la cobra cambian de hoja y ahi manda la maniobra)
-    if (fundeFila > 0 && !hoja4 && img !== hoja2 && row === rowPose && filaFundida !== row) {
+    if (fundeFila > 0 && !hoja4 && !esq && img !== hoja2 && row === rowPose && filaFundida !== row) {
       const a0 = ctx.globalAlpha;
       ctx.globalAlpha = a0 * fundeFila * fundeFila;   // (cuadratica: el de antes se va rapido)
       ctx.drawImage(img, sx4, filaFundida * FH4, FW4, FH4, -dW / 2, -dH / 2, dW, dH);
@@ -1555,7 +1621,7 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
     // pose de la hoja que se esta dibujando, y el avion ya le recorto de fabrica lo que el ala le
     // tapa (ver hornearCapas en tools/bake_planes.html). Por eso no hay ancla ni offset: si el
     // frame es el mismo, calza.
-    const vista = hoja4 ? 3 : F3 ? 2 : img === hoja2 ? 1 : fino ? 4 : 0;
+    const vista = hoja4 ? 3 : esq ? 9 : F3 ? 2 : img === hoja2 ? 1 : fino ? 4 : 0;   // (9: la '10', data/planes.js)
     dibujarCarga(pl, vista, sx4, sy4, FW4, FH4, dW, dH);
     // LA CHAPERIA, ENCIMA DE LA CHAPA. Va aca —despues del frame y antes de la tobera— porque es
     // pintura sobre el avion, no un efecto en el aire: tiene que taparse con el humo del escape y

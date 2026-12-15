@@ -181,8 +181,30 @@ if VISTA == 'rasvert':
     ANGLES = [0, 10, 20, 30, 40, 50]
     FW = FH = int(arg('--px', '504'))
     CAM = dict(CAM, ref=CAM['ref'] * COBRA_K)
-if VISTA in ('ras', 'rastonel', 'rasvert'):
-    FW = FH = int(arg('--px', '504' if VISTA == 'rasvert' else '168'))
+# `--vista rasesq` (15/12, PRUEBA para la corrida de esquive del poder RASANTE): poses sueltas desde la camara de la hoja 3,
+# con GUIÑADA. `RASESQ='[[cabeceo, alabeo, guinada], ...]'` (grados); una fila, una columna por pose. La guiñada gira
+# sobre el eje vertical del avion antes del cabeceo y el alabeo (+ = trompa a la izquierda de la pantalla... a medir).
+RASESQ = json.loads(os.environ.get('RASESQ', '[]')) if VISTA == 'rasesq' else []
+if VISTA == 'rasesq':
+    PITCHES = [0]
+    ANGLES = list(range(len(RASESQ)))
+# `--vista esquive`: LA HOJA 10 (sheet10.png), LA CORRIDA DE ESQUIVE DEL PODER RASANTE (15/12, el autor: los movimientos del
+# avion en la vista a 45° "bien horneados, para aprovecharlo"). Lo que la hoja 3 no tiene, desde su misma camara y con sus
+# compensaciones: la GUIÑADA (el derrape, el paso al costado), el ALABEO DE CANTO (pasados los 60°) y el SALTO de la ola
+# (cabeceo fuerte arriba y el asiento abajo). Diez filas de 13 columnas; cada fila es (cabeceo, guiñada, alabeos):
+#   0-3  guiñada -20, -10, +10, +20 · cabeceo 0 · alabeo -60..60 cada 10   (la guiñada 0 es la hoja 3)
+#   4-6  cabeceo +21, +28, -21 · alabeo -60..60 cada 10                       (el salto y el asiento)
+#   7-9  cabeceo +14, 0, -14 · alabeo -90..90 cada 15                         (de canto: las puntas son ±75/±90)
+# Guiñada + = la trompa se aleja de la camara (se ve mas de cola); - = se ve mas de costado. Cuadro de 336: la resolucion
+# de la hoja de cerca del poder (sheet3_hd), que es como el poder dibuja el avion. Sin simetria.
+ESQ_FILAS = ([(0, y, list(range(-60, 61, 10))) for y in (-20, -10, 10, 20)]
+             + [(p, 0, list(range(-60, 61, 10))) for p in (21, 28, -21)]
+             + [(p, 0, list(range(-90, 91, 15))) for p in (14, 0, -14)])
+if VISTA == 'esquive':
+    PITCHES = list(range(len(ESQ_FILAS)))
+    ANGLES = list(range(13))
+if VISTA in ('ras', 'rastonel', 'rasvert', 'rasesq', 'esquive'):
+    FW = FH = int(arg('--px', '504' if VISTA == 'rasvert' else '336' if VISTA == 'esquive' else '168'))
     _d = math.hypot(CAM['pos'][1] - CAM['lookY'], CAM['pos'][2])
     _e, _a = math.radians(RAS_ELEV), math.radians(RAS_YAW)
     CAM = dict(CAM, pos=(_d * math.cos(_e) * math.sin(_a), CAM['lookY'] + _d * math.sin(_e), _d * math.cos(_e) * math.cos(_a)))
@@ -636,7 +658,12 @@ def hornear(raiz):
         for col, a in enumerate(ANGLES):
             # LA POSE, como en three: rotation.x = cabeceo, rotation.z = alabeo, orden XYZ
             dp, dr = (RAS_PITCH, RAS_ROLL) if VISTA in ('ras', 'rastonel') else (0, 0)
-            if VISTA == 'rasvert':
+            if VISTA in ('rasesq', 'esquive'):
+                if VISTA == 'esquive': _p, _y, _b = ESQ_FILAS[row][0], ESQ_FILAS[row][1], ESQ_FILAS[row][2][col]
+                else: _p, _b, _y = RASESQ[col]
+                raiz.matrix_basis = (Matrix.Rotation(math.radians(_y), 4, 'Y') @ Matrix.Rotation(math.radians(_p + RAS_PITCH), 4, 'X')
+                                     @ Matrix.Rotation(math.radians(_b + RAS_ROLL), 4, 'Z'))
+            elif VISTA == 'rasvert':
                 # (la hoja 9: la columna suma cabeceo, no alabeo — ver `--vista rasvert`)
                 th = pa + a
                 raiz.matrix_basis = (Matrix.Rotation(math.radians(th + RAS_PITCH * math.cos(math.radians(th))), 4, 'X')

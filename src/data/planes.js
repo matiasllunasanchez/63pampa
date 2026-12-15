@@ -269,7 +269,7 @@ export const SHEET4_FW = 126, SHEET4_FH = 126, SHEET4_K = 1.5;
 export const SHEET_BODY_H = 48;
 // (los campos de las hojas que se piden al primer uso: ver `hojasPerezosas`, mas abajo)
 const CAMPOS_HOJAS = ['sheetOk', 'sheetImg', 'sheet2Ok', 'sheet2Img', 'sheet3Ok', 'sheet3Img', 'sheet4Ok', 'sheet4Img', 'capas',
-  'tren', 'sheet5Ok', 'sheet5Img', 'tren5', 'sheet6Ok', 'sheet6Img', 'sheet7Ok', 'sheet7Img', 'sheet8Ok', 'sheet8Img', 'sheet9Ok', 'sheet9Img', 'variantes'];
+  'tren', 'sheet5Ok', 'sheet5Img', 'tren5', 'sheet6Ok', 'sheet6Img', 'sheet7Ok', 'sheet7Img', 'sheet8Ok', 'sheet8Img', 'sheet9Ok', 'sheet9Img', 'sheet10Ok', 'sheet10Img', 'variantes'];
 PLANES.forEach(pl => {
   // EL HORNO VIEJO (data/horno.js): con `?horno=three` las hojas son las que horneaba three.js,
   // guardadas en <carpeta>/three/. Las capas de carga lo siguen solas: se piden de la carpeta de
@@ -350,8 +350,9 @@ export function cargarHojas(pl) {
     pl.capas = {};
     for (const nom of capasAvion(pl.key)) {
       // (la '5' es la de la HOJA FINA; el horno viejo no la tiene)
-      // (la '9', la de las piruetas verticales del poder: los que la tienen — ver la HOJA 9, mas abajo)
-      pl.capas[nom] = ['', '2', '3', '4', ...(!HORNO_VIEJO ? ['5', '6', '7', '8'] : []), ...(conHoja9(pl) ? ['9'] : [])].map(suf => { const im = new Image(); im.src = dir + nom + suf + '.png'; return im; });
+      // (la '9', la de las piruetas verticales del poder: los que la tienen — ver la HOJA 9, mas abajo; y la '10', la corrida
+      // de esquive del poder, 15/12: vista 9 de este arreglo)
+      pl.capas[nom] = ['', '2', '3', '4', ...(!HORNO_VIEJO ? ['5', '6', '7', '8'] : []), ...(conHoja9(pl) ? ['9', '10'] : [])].map(suf => { const im = new Image(); im.src = dir + nom + suf + '.png'; return im; });
     }
     // LAS VARIANTES DEL ESCUADRON (autor, 8/10: "todos tienen el mismo avion — deberian tener
     // variantes"): cuatro hojas base por avion, una por numeral — otro reparto y tono del camuflaje,
@@ -405,6 +406,15 @@ export function cargarHojas(pl) {
       pl.sheet9Img = new Image();
       pl.sheet9Img.onload = () => { pl.sheet9Ok = true; };
       pl.sheet9Img.src = dir + 'sheet9.png';
+    }
+    // LA HOJA 10 (15/12): LA CORRIDA DE ESQUIVE DEL PODER RASANTE — guiñada, alabeo de canto y el salto de la ola desde la
+    // camara de la hoja 3 (10 filas x 13 columnas, cuadro de 336; tools/blender/hornear.py --vista esquive, donde esta la
+    // grilla). Los mismos aviones que la hoja 9; sin ella, lo de siempre.
+    pl.sheet10Ok = false;
+    if (conHoja9(pl)) {
+      pl.sheet10Img = new Image();
+      pl.sheet10Img.onload = () => { pl.sheet10Ok = true; };
+      pl.sheet10Img.src = dir + 'sheet10.png';
     }
     // (EL SELECTOR ANIMADO, 16/10: las hojas seleccion_anim / seleccion_tonel siguen en cada carpeta, pero el
     // menu dibuja la ilustracion quieta — "deja de moverlos, que floten nomas" — y ya no se piden)
