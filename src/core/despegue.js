@@ -21,7 +21,7 @@ export function pasoCarrera(c, dt, gas, largo, levanta = true) {
   if (!c.aire) {
     if (c.spd >= D.VR && c.gas >= D.GAS_MIN && levanta) c.aire = true;
     else if (c.dist >= largo - D.MARGEN) c.sinPista = true;
-  } else c.y = Math.max(0, c.y + (D.TREPA * c.gas - D.CAE * (1 - c.gas)) * dt);
+  } else { c.y = Math.max(0, c.y + (D.TREPA * c.gas - D.CAE * (1 - c.gas)) * dt); c.tAire = (c.tAire || 0) + dt; }
   return c;
 }
 
@@ -43,7 +43,7 @@ export function pasoCarreraReg(c, dt, gas, largo, levanta) {
     // se terminaba la pista), con el stick arriba y al menos GAS_MIN_REG de palanca
     if (c.spd >= D.VR_REG && c.gas >= D.GAS_MIN_REG && levanta) c.aire = true;
     else if (c.dist >= largo - D.MARGEN) c.sinPista = true;
-  } else c.y = Math.max(0, c.y + (levanta ? D.TREPA * Math.min(1, c.spd / D.VR) : -D.CAE * (1 - Math.min(1, c.spd / D.VR_REG))) * dt);
+  } else { c.y = Math.max(0, c.y + (levanta ? D.TREPA * Math.min(1, c.spd / D.VR) : -D.CAE * (1 - Math.min(1, c.spd / D.VR_REG))) * dt); c.tAire = (c.tAire || 0) + dt; }
   return c;
 }
 
@@ -89,5 +89,7 @@ export function cuentaCarrera(c, combo) {
   return 3 - Math.floor(k * 3);
 }
 
-/** ¿Ya es tuyo? (subio hasta la altura de control) */
-export const enControl = c => c.aire && c.y >= D.CONTROL;
+/** ¿Ya es tuyo? (subio hasta la altura de control) — O LLEVA AIRE_MAX s EN EL AIRE (16/12, el autor: "si no llegan a cierta
+ *  altura queda en pausa y podes volar para siempre"): despegado pero sin trepar (gas abajo, stick suelto) el control llegaba
+ *  nunca; ahora llega igual, a la altura que tenga, y el vuelo hace el resto. */
+export const enControl = c => c.aire && (c.y >= D.CONTROL || (c.tAire || 0) >= D.AIRE_MAX);

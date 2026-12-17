@@ -346,7 +346,7 @@ export const GEAR_T = 0.9;
 // (6/12, el autor: "el avion requiere demasiada distancia de pista para despegar… que sea 1/3 de lo que esta hoy"): ACC 15→40 y
 // GAS_SUBE 0,9→3 — a fondo levanta a los ~50 m (antes ~153), en 1,6 s
 export const DESPEGUE = { SPD0: 6, SPD_MAX: 78, GAS_SUBE: 3, GAS_BAJA: 1.4, ACC: 40, ROCE: 3, VR: 60,
-  GAS_MIN: 0.85, TREPA: 6, CAE: 5, CONTROL: 8, MARGEN: 25, FRENA_REG: 12, VR_REG: 45, GAS_MIN_REG: 0.6 };   // (7/12, el autor: "el gas para que despegue hay que subirlo al 60 o 70")   // (VR_REG/GAS_MIN_REG: el REGULADOR rota con velocidad logica, 7/12)   // (FRENA_REG: REGULADOR, lo que frena el roce con el gas abajo)
+  GAS_MIN: 0.85, TREPA: 6, CAE: 5, CONTROL: 8, MARGEN: 25, FRENA_REG: 12, VR_REG: 45, GAS_MIN_REG: 0.6, AIRE_MAX: 3 };   // (7/12, el autor: "el gas para que despegue hay que subirlo al 60 o 70")   // (VR_REG/GAS_MIN_REG: el REGULADOR rota con velocidad logica, 7/12)   // (FRENA_REG: REGULADOR, lo que frena el roce con el gas abajo)   // (AIRE_MAX, 16/12: despegado, a los 3 s el control es tuyo aunque no haya trepado)
 // EL DESPEGUE AUTOMATICO (game.js, estado 'takeoff' sin carrera): rota a ROTA_AUTO s del arranque (6/12, el autor: "que sea
 // 1/3 de lo que esta hoy"). Era 1,35 s (~38 u de pista); a 0,69 s son ~13 u. La carrera jugable es DESPEGUE (arriba)
 export const ROTA_AUTO = 0.69;

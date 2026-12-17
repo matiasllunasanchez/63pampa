@@ -13,7 +13,7 @@ import { radio, restante, visible, log, bloque as radioBloque } from '../core/ra
 import { run } from '../core/run.js';
 import { sinceReady, txtOf, palabrasVisibles } from '../core/dialogue.js';
 import { PLACA_DE_CUADRO } from '../data/placas.js';
-import { HUD_TECHO, cintaCaja, vozMin, VOZ, pilotoCaja, sinTilde, pisoCabina, VOZ_DER, slotDer, DLG_K } from './hud.js';
+import { HUD_TECHO, HUD_TECHO_DER, cintaCaja, vozMin, VOZ, pilotoCaja, sinTilde, pisoCabina, VOZ_DER, slotDer, DLG_K } from './hud.js';
 import { enCabina } from '../core/cabina.js';
 import { padActivo, padTexto } from '../core/input.js';
 import { retrato } from './retratos.js';
@@ -1941,7 +1941,9 @@ const hablaYo = (yo, nombre) => !!(yo && nombre && sinTilde(nombre) === sinTilde
 function drawVozPropia(yo, o) {
   // (19/11: la cara bajo a la fila de los relojes) LA CAJA SALE PARA ARRIBA, DE ATRAS DE LA CARA: a su derecha ahora
   // estan los relojes, y la voz no puede taparlos
-  const h = yo.alto || yo.lado, x0 = yo.x, y = yo.y - VOZ.aire - h;
+  // (16/12, el autor via DEMO: en el relevo tapaba el rotulo del avion): sale de arriba de la placa del avion (`techo`)
+  const techo = yo.techo != null ? yo.techo : yo.y;
+  const h = yo.alto || yo.lado, x0 = yo.x, y = techo - VOZ.aire - h;
   ctx.font = o.font;
   let anchoTxt = 20;
   for (const f of o.filas) anchoTxt = Math.max(anchoTxt, medirTxt(f));
@@ -1951,7 +1953,7 @@ function drawVozPropia(yo, o) {
   const e = 1 - Math.pow(1 - Math.max(0, Math.min(1, o.ease)), 3);     // entra rapido, frena al llegar
   const by = y + Math.round((1 - e) * (h + VOZ.aire));
   ctx.save();
-  ctx.beginPath(); ctx.rect(0, 0, W, yo.y); ctx.clip();   // sale DE ATRAS de la cara
+  ctx.beginPath(); ctx.rect(0, 0, W, techo); ctx.clip();   // sale DE ATRAS de la cara (y de su placa)
   const bx = der ? x0 + lado - w : x0;
   ctx.globalAlpha = 0.94; ctx.fillStyle = '#070b0f'; ctx.fillRect(bx, by, w, h);
   ctx.globalAlpha = 0.75; ctx.strokeStyle = P.accent; ctx.strokeRect(bx + 0.5, by + 0.5, w - 1, h - 1);
@@ -2129,7 +2131,8 @@ function dibujarOtro(v, k, yo) {
   // a la altura de mi cara; y si mi voz de radio esta en esa banda, esta sube arriba de la mia
   // (19/11, el autor: "los dialogos arriba de la UI"): la cara bajo a la fila, asi que la caja ya no va a su altura
   // sino ARRIBA del tablero, como la mia
-  const base = Math.min(yo ? yo.y : Infinity, HUD_TINTA) - VOZ.aire - alto;
+  // (16/12, el autor via DEMO: la caja tapaba el rotulo SECUNDARIA del estante): se apoya arriba de el (HUD_TECHO_DER)
+  const base = Math.min(yo ? yo.y : Infinity, HUD_TECHO_DER) - VOZ.aire - alto;
   // (13/12) en el TUTORIAL, fija arriba a la derecha: el mismo lugar que la caja de la pausa (VOZ_DER)
   const y = otroArriba ? VOZ_DER.Y : propiaRadio && yo ? base - 2 - alto : base;
   if (!otroArriba) subeTecho(y);   // (arriba no le quita lugar a los carteles de abajo)

@@ -157,6 +157,8 @@ const r1 = {
   cfg: cfgReal({ sky: 'cloudy', fog: 1, fogLen: 1, squad: 2, caza: 0 }),
   chanchaMinT: 40,
   chanchaVeces: { ida: 1, vuelta: 0 },
+  // LA CHANCHA COMO EN 1982 (16/12, el autor via DEMO: "cisterna en un punto fijo, sin pedirla"): no hay tecla; la de la ida viene sola
+  chanchaTecla: false,
   // KM APROXIMADOS (a confirmar): la cita con el Hercules fue en 50º30′S 65º30′O, a ~150 km de Rio
   // Grande; el blanco, a unos 650. LA ZONA DE LA CITA NO ES LA HISTORICA: en el juego, a 150 km de la
   // base el tanque todavia esta lleno y el Hercules te llenaba en dos segundos y se iba (medido: 98%).
@@ -228,6 +230,9 @@ const r2 = {
   cfg: cfgReal({ sky: 'cloudy', fog: 1, fogLen: 1, squad: 4 }),
   chanchaMinT: 40,
   chanchaVeces: { ida: 1, vuelta: 1 },
+  // LA CHANCHA COMO EN 1982 (16/12, el autor via DEMO: "cisterna en un punto fijo, sin pedirla"): no hay tecla; la de la ida y la de la
+  // vuelta vienen solas, cada una en su punto de la ruta (chanchaIda / chanchaVuelta)
+  chanchaTecla: false, chanchaVueltaSola: true,
   // KM APROXIMADOS (a confirmar): de Rio Gallegos al estrecho, unos 780.
   ruta: { blancoKm: 1400, radarKm: 180, niveladoKm: 120, potenciaKm: 50, chanchaIda: [270, 200], chanchaVuelta: [350, 420], chanchaAncla: true },
   // LA RUTA: mar, la costa de la Gran Malvina, el estrecho, la Isla Soledad, y los buques frente a
@@ -465,6 +470,8 @@ const r5 = {
   cfg: cfgReal({ sky: 'cloudy', rain: 1, squad: 2 }),
   chanchaMinT: 40,
   chanchaVeces: { ida: 1, vuelta: 0 },
+  // LA CHANCHA COMO EN 1982 (16/12, el autor via DEMO: "cisterna en un punto fijo, sin pedirla"): no hay tecla; la de la ida viene sola
+  chanchaTecla: false,
   // LA CHANCHA AL ROJO: la de la ida no viene por km — viene cuando la nafta entra al rojo (el ultimo cuarto), y el
   // transito gasta para que eso pase hacia el 80% del tramo alto. La linea del radar espera a que te llene (+ unos
   // segundos). Ver game.js (gastoAlRojo, CH_ROJO).

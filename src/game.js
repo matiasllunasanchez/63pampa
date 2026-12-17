@@ -8288,7 +8288,8 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         if (pena > 0) { run.score -= pena; popup(W / 2, 50, T('penaMuerte', { n: pena.toLocaleString('es-AR') }), P.warn, true); }
         // QUE TE BAJO (13/12, el autor via DEMO: "en la niebla no se que me mata"): en cada relevo, la causa en un cartel
         // —la misma frase del final (data/strings.js death_*)—, para aprender de que cuidarse sin esperar a perder la corrida
-        if (!erroSuelta(cause) && T(cause) !== cause) cartel(T(cause), P.warn);
+        // (16/12, el autor via DEMO: "la causa repetida"): ya no va a la pila — la dice la caja roja de arriba a la derecha
+        // (render/hud.js cartelMuerte, la dibuja el relevo); la frase larga queda para la pantalla del final
         squad.startRelevo(cause, undefined, perdido);   // la mision sigue: descuenta y prepara al companero
         relevoSuelto(caido);
         rebobinarSiCerca();
@@ -11608,11 +11609,20 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         // que se esta explicando. Las zonas vienen en la grilla de DISEÑO y el velo va en la de
         // MUNDO, de ahi el `* U`. Se agujerea con la regla par-impar: el rectangulo de la pantalla
         // y los de las zonas en el mismo trazo, y lo que queda adentro de dos se ve.
-        const zonas = lecFoco ? lecFoco.foco.map(zonaLeccion).filter(Boolean) : [];
         const PADZ = 2;
+        // (16/12, el autor via DEMO: "el marco de ALTURA se pisa con el de POTENCIA"): cada zona con su aire de PADZ; dos
+        // relojes vecinos (3 px entre placas) se cruzaban. Entre vecinos de la misma fila el hueco se parte al medio
+        const marcoDe = new Map();
+        for (const id of (lecFoco ? lecFoco.foco : [])) { const z = zonaLeccion(id); if (z) marcoDe.set(id, { x: z.x - PADZ, y: z.y - PADZ, w: z.w + 2 * PADZ, h: z.h + 2 * PADZ }); }
+        for (const a of marcoDe.values()) for (const b of marcoDe.values()) {
+          if (a === b || a.x >= b.x || a.y >= b.y + b.h || b.y >= a.y + a.h || a.x + a.w <= b.x) continue;
+          const mid = (a.x + a.w + b.x) / 2, bx1 = b.x + b.w;
+          a.w = mid - 0.5 - a.x; b.x = mid + 0.5; b.w = bx1 - b.x;
+        }
+        const zonas = [...marcoDe.values()];
         ctx.fillStyle = VELO_DLG;
         ctx.beginPath(); ctx.rect(0, 0, W, H);
-        for (const z of zonas) ctx.rect((z.x - PADZ) * U, (z.y - PADZ) * U, (z.w + 2 * PADZ) * U, (z.h + 2 * PADZ) * U);
+        for (const z of zonas) ctx.rect(z.x * U, z.y * U, z.w * U, z.h * U);
         ctx.fill('evenodd');
         marcasTutorial(dlgT);
         // …y un marco que respira alrededor de cada una: el ojo tiene que llegar ahi antes que al texto
@@ -11620,7 +11630,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
           ctx.save();
           ctx.globalAlpha = 0.55 + 0.45 * Math.sin(dlgT * 5);
           ctx.strokeStyle = P.accent; ctx.lineWidth = U;
-          for (const z of zonas) ctx.strokeRect((z.x - PADZ) * U, (z.y - PADZ) * U, (z.w + 2 * PADZ) * U, (z.h + 2 * PADZ) * U);
+          for (const z of zonas) ctx.strokeRect(z.x * U, z.y * U, z.w * U, z.h * U);
           ctx.restore();
         }
         // EL NOMBRE DE CADA RECUADRO (18/11, el autor: "en cada cuadrado un texto que aclare VELOCIDAD, GAS, etc."):
@@ -11629,8 +11639,9 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
           ctx.save(); ctx.scale(U, U);
           ctx.font = 'bold ' + labelFont(3.5); ctx.textAlign = 'center';   // (la mitad y en negrita, 19/11)
           lecFoco.foco.forEach(id => {
-            const z = zonaLeccion(id);
-            if (!z) return;
+            const m = marcoDe.get(id);
+            if (!m) return;
+            const z = { x: m.x + PADZ, y: m.y + PADZ, w: m.w - 2 * PADZ, h: m.h - 2 * PADZ };   // (el marco ya partido con su vecino)
             // (21/11, el autor: "dice MACH y ya es brujula"): en las islas ese reloj es la brujula
             const txt = T(id === 'mach' && islas.activa() ? 'foco_brujula' : 'foco_' + id), w = ctx.measureText(txt).width + 3;
             const cx = z.x + z.w / 2, abajo = z.y > DH / 2, y = abajo ? z.y - PADZ - 2 : z.y + z.h + PADZ + 5;

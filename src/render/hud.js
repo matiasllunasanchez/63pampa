@@ -379,6 +379,7 @@ function drawPanelAros(a) {
   const cuentaW = 13 + Math.round(ctx.measureText(cuenta).width), mejorNW = Math.round(ctx.measureText(mejorN).width);
   const w = 5 + Math.max(ptsW + 2 + uniW, cuentaW, mejorRW + 3 + mejorNW) + 5, h = 32, x = W - MARGEN - w, y = MARGEN;
   plate(x, y, w, h);
+  marcaPanelDer(y + h);   // (16/12: la pila de carteles arranca debajo)
   ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   ctx.font = 'bold 9px monospace'; ctx.fillStyle = P.ink; ctx.fillText(pts, x + 5, y + 11);
   ctx.font = F_ROT; ctx.fillStyle = P.dim; ctx.fillText(T('hud_pts'), x + 5 + ptsW + 2, y + 11);
@@ -584,7 +585,10 @@ export function lineasRotulo(fecha, hora, lugar) {
   // (la fecha y el lugar vienen en castellano de la mision: tx() los pasa al idioma activo ANTES de las mayusculas)
   return [fecha && String(tx(fecha)).toUpperCase(), hora && hora + T('rotHs'), lugar && String(tx(lugar)).toUpperCase()].filter(Boolean);
 }
-export function drawRotuloDespegue(rot, sale = 0) {
+/** Donde termina la columna de la izquierda (radar, carga, PTS…), en diseño: la anota drawHUD en cada cuadro. */
+const colIzq = { abajo: 0, t: 0 };
+const ROT_K = 0.44;   // el rotulo, a esta escala desde su esquina
+export function drawRotuloDespegue(rot, sale = 0, y0 = 8, x0 = 10) {
   if (!rot || sale >= 1) return;
   ctx.save();
   ctx.globalAlpha = 1 - sale;
@@ -592,8 +596,7 @@ export function drawRotuloDespegue(rot, sale = 0) {
   // (23/11, el autor: "con sombra negra y mucho mas chico, 3 veces mas chico"): todo a un tercio desde la esquina
   // (23/11, despues: "letra un poco mas grande, y sin sombra, que haga contraste con el fondo… fondo negro con
   // opacidad al 80%"): un poco mas grande, sin sombra y con su placa negra al 80% por renglon
-  const ROT_K = 0.44;
-  ctx.translate(10, 8 + (globalThis.__rotDy || 0)); ctx.scale(ROT_K, ROT_K);   // (__rotDy: solo las capturas de prueba, cuya ventana corta arriba)
+  ctx.translate(x0, y0 + (globalThis.__rotDy || 0)); ctx.scale(ROT_K, ROT_K);   // (__rotDy: solo las capturas de prueba, cuya ventana corta arriba)
   let t = rot.t, y = 10;
   const x = 0, a0 = ctx.globalAlpha;
   // LA LETRA DE LAS DESCRIPCIONES DEL MENU PRINCIPAL (23/11, el autor: "la parte que explica donde estoy, con hora y
@@ -640,7 +643,11 @@ export function drawTakeoff(toT, dsp, auto = 0, suelto = false, sinCuenta, rot =
     const sale = saleCarrera != null ? saleCarrera : sinCuenta ? Math.max(0, Math.min(1, (t - DSP_DURA) / DSP_FUNDE)) : 0;
     const lugar = dsp ? dsp.desde : T('takeoffTitle').replace(/^[^·]*·\s*/, '');
     const lineas = suelto ? [T('takeoffSuelto')] : lineasRotulo(dsp && dsp.fecha, dsp && dsp.hora, lugar);
-    drawRotuloDespegue({ t, lineas }, sale);
+    // (16/12, el autor via DEMO: "RUMBO A MALVINAS pisa la ZONA RADAR"): en los modos sueltos la columna de la izquierda
+    // ya esta dibujada (radar, PTS en el ciclo): el rumbo va debajo de ella, no encima de su primera placa
+    // (…y "alineado con la columna": la placa —que asoma 4 px de letra a la izquierda del texto— al mismo borde que PTS / ZONA RADAR)
+    const enCol = suelto && performance.now() - colIzq.t < 200;
+    drawRotuloDespegue({ t, lineas }, sale, enCol ? Math.max(8, Math.round(colIzq.abajo)) : 8, enCol ? MARGEN + 4 * ROT_K : 10);
   }
   // EL PILOTO AUTOMATICO de los modos sueltos (`auto` segundos despues de la carrera, game.js): la misma
   // cuenta con la bandera, pero ahora dice cuando el avion pasa a ser tuyo. Arriba de todo, chico y
@@ -1027,6 +1034,7 @@ function drawOleada(xd, y, o) {
   ctx.font = 'bold 7px monospace'; const nw = ctx.measureText(num).width;
   const w = Math.ceil(3 + rw + 3 + nw + 3 + 14 + 3), x = xd - w;
   plate(x, y, w, 9);
+  marcaPanelDer(y + 9);   // (16/12: la pila de carteles arranca debajo de la placa — CICLO la tapaba)
   ctx.textAlign = 'left'; ctx.font = F_ROT; ctx.fillStyle = P.dim;
   ctx.fillText(T('hud_oleada'), x + 3, y + 6.5);
   ctx.font = 'bold 7px monospace'; ctx.fillStyle = col;
@@ -1203,6 +1211,8 @@ const xVuelo = i => X_VUELO + i * (CUADRO + AIRE);   // VELOCIDAD, horizonte, AL
  *  veces y el toast siguio esquivando un instrumento que ya no estaba ahi. Con esto, el dia que
  *  las filas se muevan otra vez, la banda se mueve con ellas. */
 export const HUD_TECHO = CUADROS_Y;
+/** …y a la DERECHA, arriba del rotulo SECUNDARIA del estante (16/12: la caja de radio de la derecha se lo comia). */
+export const HUD_TECHO_DER = CUADROS_Y - 13;
 
 /** LAS ZONAS DEL HUD, POR NOMBRE, en la grilla de DISEÑO. Es lo que el FOCO de las lecciones deja
  *  sin velo (M1_CAMBIOS 8), y sale de las MISMAS constantes con que se dibuja cada instrumento: si
@@ -1800,6 +1810,13 @@ export const slotDer = { abajo: 0, t: 0, cx: null, w: 0 };
  *  la pausa (cajaVN), la radio en vuelo y la de la cabina se dibujan a esta escala, todo junto —letra, retrato, margenes—, desde su
  *  esquina de apoyo (render/screens.js escalaDesde) */
 export const DLG_K = 0.8;   // (cx: el centro de la ultima caja; queda aunque la voz se vaya)
+/** Hasta donde llega lo FIJO de arriba a la derecha (el panel de DESTREZA, drawPanelAros; la placa AMENAZA, drawOleada):
+ *  la pila de carteles arranca debajo. Un cuadro de atraso; si en el mismo cuadro anotan dos, manda el mas bajo. */
+const panelDer = { abajo: 0, t: 0 };
+function marcaPanelDer(abajo) {
+  const now = performance.now();
+  panelDer.abajo = now - panelDer.t < 4 ? Math.max(panelDer.abajo, abajo) : abajo; panelDer.t = now;
+}
 const vozEnSlot = () => performance.now() - slotDer.t < 120;
 /** UN ENGRANAJE chico (radio ~4), centrado en (cx, cy): seis dientes, la rueda y el agujero. Para los carteles de fallas. */
 function engranaje(cx, cy, col) {
@@ -1823,6 +1840,9 @@ function drawCartel() {
   if (enPlacaRadar()) techo = Math.max(cajaZona.y, MARGEN + CARTEL_Y);
   // (13/12) EN EL LUGAR FIJO de arriba a la derecha (VOZ_DER), y debajo de la voz del tutorial si esta hablando
   if (!enCabina()) techo = vozEnSlot() ? Math.round(slotDer.abajo) + 3 : VOZ_DER.Y;
+  // (16/12, el autor via DEMO: "DESPEGANDO sale detras del cuadro de MEJOR" en VIENTOS · DESTREZA): el panel de DESTREZA
+  // (drawPanelAros) vive en la misma esquina; con el a la vista, la pila arranca debajo de el
+  if (!enCabina() && performance.now() - panelDer.t < 120) techo = Math.max(techo, Math.round(panelDer.abajo) + 3);
   const lista = cartelesAhora(performance.now() / 1000);
   if (enCabina()) {
     let alto = 0;
@@ -3621,7 +3641,7 @@ function drawPiloto(charlaVoz, delAvion, avionNombre) {
   eyeccionPreparada(x, y);   // (9/12: al final, para que la alarma tape el marco de la voz y quede arriba de la placa del avion)
   // `cara` es la que se esta viendo AHORA (con su gesto): si mi linea tiene que ir arriba porque
   // abajo hay una charla, el toast usa ESTA y no el retrato de radio — ver drawRadioVN
-  cajaPiloto = { x, y, lado: PILOTO.lado, alto: PILOTO.alto, nombre, cara, gesto };
+  cajaPiloto = { x, y, techo: avion ? y - 8 : y, lado: PILOTO.lado, alto: PILOTO.alto, nombre, cara, gesto };   // (techo: la placa del avion, 16/12)
   return x + PILOTO.lado + AIRE;
 }
 
@@ -4845,6 +4865,7 @@ export function drawHUD(h) {
   // EL CONTADOR DE LA MISION (26/11, el autor: "arriba un contador separado del mensaje principal: una cosa es la accion que
   // se solicita y otra el contador general de la mision activa"): BALSAS 1/2 en su placa, debajo de los puntos
   if (h.contador) { drawContador(MARGEN, ty, h.contador); ty += 12 + AIRE; }
+  colIzq.abajo = ty; colIzq.t = performance.now();   // (16/12: de aca para abajo va RUMBO A MALVINAS, drawTakeoff)
   if (h.informe) drawInforme(h.informe);
   // EL ATAJO DEL TALLER (18/10): con aviones con fallas, la tecla que los manda a todos a reparar
   // (4/12, el autor: "esto no debe aparecer… debe ser parte de opciones"): el atajo del taller ya no se anuncia en vuelo; esta en
