@@ -111,10 +111,14 @@ export const CAJA_MUERTE = {
   // sin combustible
   death_fuel: ['mt_sin', 'combustible'], death_seco: ['mt_sin', 'combustible'],
 };
-export function cajaMuerte(causa) {
+/** EL ARMA REAL DEL BUQUE (17/12): si se sabe que pieza tiro (`arma`, data/armamento.js tipos), la caja la nombra en vez de lo
+ *  generico — FUEGO ANTIAEREO, ARTILLERIA DE POPA, SEA DART. Solo para las causas que puede tirar un buque. */
+const ARMA_CAJA = { oerlikon: [ELIM.un, 'oerlikon'], bofors: [ELIM.un, 'bofors'], gpmg: [ELIM.la, 'gpmg'], seaslug: [ELIM.un, 'seaslug'] };
+const CON_ARMA = ['death_gunfire', 'death_popa', 'death_seadart'];
+export function cajaMuerte(causa, arma) {
   const c = String(causa || '');
   if (!c.startsWith('death_') || NO_ES_MUERTE.test(c)) return null;
-  const m = CAJA_MUERTE[c];
+  const m = (CON_ARMA.includes(c) && ARMA_CAJA[arma]) || CAJA_MUERTE[c];
   if (m) return { arr: m[0], gran: 'mg_' + m[1] };
   // (una causa nueva sin fila: segun como cae — no queda la caja vacia)
   const t = tipoDerribo(c);

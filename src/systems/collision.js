@@ -58,15 +58,15 @@ function esquirlaCerca() {
   if (run.t - (run.esquirlaT === undefined ? -9 : run.esquirlaT) < 1.5) return;
   run.esquirlaT = run.t; run.esquirlas = (run.esquirlas || 0) + 1;
 }
-function softHit(msgKey, f) {
+// (17/12, el autor via DEMO: "DAÑO LEVE" deja de ser un texto) — el golpe ahora SACA VIDA, poca: `cause` dice que te pego
+// (para el "-N" rojo que vuela a SALUD, con su palabra) y GOLPE_LEVE cuanto (systems/damage.js golpeLeve)
+const GOLPE_LEVE = { death_birds: 6, death_onda: 8, chico: 10 };
+function softHit(cause, f) {
   const m = f === undefined ? 1 : f;                 // intensidad: 1 = onda expansiva / bandada
   run.spd = Math.max(34, run.spd * (1 - 0.14 * m));
   if (cfg.fuelOn) run.fuel = Math.max(0, run.fuel - 4 * m);   // (6/12: sin COMBUSTIBLE no hay bidones, y el tanque quedaba en 0 para siempre)
   run.shake = Math.min(7, run.shake + 3.2 * m);
-  if (msgKey) {                                      // los golpes chicos no ensucian con popup
-    const s = proj(plane.x, plane.y, PZ);
-    golpeTexto(s.x, s.y - 14, T(msgKey), P.warn);   // (15/12: flota junto al avion, no a la pila de arriba)
-  }
+  if (cause) dmg.golpeLeve(cause, GOLPE_LEVE[cause] || GOLPE_LEVE.chico);
   boom(0.1 * m); if (m > 0.5) sfxOne('waveFly');
 }
 
@@ -87,9 +87,8 @@ function cruzarEstallidos(dt) {
       // cualquier impacto se lleva el avion, es la onda de siempre —sacude, frena y quema nafta—,
       // la misma del hongo de la bomba. Si no, la diferencia con "te elimina" no existiria.
       if (dmg.shown()) {
-        const s = proj(plane.x, plane.y, PZ); golpeTexto(s.x, s.y - 14, T('hitBlast'), P.warn);
-        if (dmg.takeHit('death_onda')) muerte = 'death_onda';
-      } else softHit('hitBlast');
+        if (dmg.takeHit('death_onda')) muerte = 'death_onda';   // (17/12: sin el DAÑO LEVE: el "-N ONDA EXPANSIVA" ya lo dice)
+      } else softHit('death_onda');
       esquirlaCerca();
     }
   }
@@ -371,7 +370,7 @@ export function collisionSystem(dt) {
       if (o.type === 'trench') continue;                              // decorado puro
       if (o.type === 'birds') {                                       // la bandada DAÑA, no derriba
         if (o.adorno || o.disp) continue;                             // (la de ADORNO no se choca; la DESPARRAMADA, tampoco)
-        if (Math.abs(plane.x - o.x) < 4.5 && Math.abs(plane.y - o.y) < 2.6) softHit('hitBirds');
+        if (Math.abs(plane.x - o.x) < 4.5 && Math.abs(plane.y - o.y) < 2.6) softHit('death_birds');
         continue;
       }
       if (o.type === 'bomb') {
@@ -409,7 +408,7 @@ export function collisionSystem(dt) {
       if (o.type === 'boom') {                                        // meterse en el hongo: daño
         // zona de daño acompaña al dibujo (que ahora es TRIPLE): alto 9→36, ancho ±10
         const top = 9 + Math.min(1, o.boomT / 1.1) * 27;
-        if (o.boomT < 4.5 && Math.abs(plane.x - o.x) < 10 && plane.y < top) { softHit('hitBlast'); esquirlaCerca(); }
+        if (o.boomT < 4.5 && Math.abs(plane.x - o.x) < 10 && plane.y < top) { softHit('death_onda'); esquirlaCerca(); }
         continue;
       }
       // Las medidas salen de core/hitbox.js — la MISMA fuente que usa el overlay de depuracion
@@ -447,7 +446,7 @@ export function collisionSystem(dt) {
           // ROMPE — pasarle por encima a un nido y verlo seguir ahi era la mitad del problema.
           // D2: y muere con SU receta (chispazo metalico, su humo), no con la explosion generica.
           morir(o, { vz: run.spd, vy: 4 }, 0, 'choque');
-          softHit('hitSmall', 0.55);
+          softHit('death_' + o.type, 0.55);   // (17/12: "-N" con lo que era; sin palabra propia dice GOLPE)
           o.z = -99; o.done = true;
         } else if (o.type === 'tent') {
           // la carpa es lona: atravesarla no mata — la ARRASA, con premio (juego rasante puro)
@@ -823,6 +822,7 @@ export function collisionSystem(dt) {
         // y el cartel de ESQUIVASTE, que estaban abajo porque antes no habia forma de sobrevivir.
         const c = m.tracer ? 'death_gunfire' : m.tipo === 'wolf' ? (m.def === 'cat' ? 'death_seacat' : 'death_seawolf') : m.tipo === 'dart' ? 'death_seadart' : 'death_missile';
         m.pego = true;
+        run.armaMuerte = m.tracer ? (m.arma || null) : null;   // (17/12: la caja de la muerte nombra la pieza del buque que tiro)
         if (dmg.takeHit(c)) return { death: c };
         continue;
       }

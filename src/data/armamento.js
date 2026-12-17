@@ -132,6 +132,19 @@ export const ARMAMENTO = {
   ] },
 };
 
+/** QUE ARMA DEL BUQUE TE BAJO (17/12, el autor via DEMO: "que la caja de la muerte nombre el arma real"): la clave del arma
+ *  para la caja (data/derrotas.js ARMA_CAJA), o null. La rafaga de POPA del escape no sale de un sistema puntual: es la pieza
+ *  liviana mas pesada que lleva ESE buque (Bofors > Oerlikon > ametralladoras de cubierta). El misil de radar de un buque que
+ *  lleva SEA SLUG (la Glamorgan) es un Sea Slug. */
+const PESO_POPA = ['bofors', 'oerlikon', 'gpmg'];
+export function armaDeMuerte(nombre, causa) {
+  const a = ARMAMENTO[nombre];
+  if (!a) return null;
+  if (causa === 'death_popa') return PESO_POPA.find(t => a.sistemas.some(s => s.tipo === t)) || null;
+  if (causa === 'death_seadart') return a.sistemas.some(s => s.tipo === 'seadart_lanz' && s.nombre === 'SEA SLUG') ? 'seaslug' : null;
+  return null;
+}
+
 /** El armamento de un buque por nombre, o null (un buque sin entrada usa la defensa de respaldo de
  *  data/defensas.js, como antes de este plan). */
 export const armamentoDe = nombre => ARMAMENTO[nombre] || null;

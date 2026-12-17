@@ -150,6 +150,30 @@ export function takeHit(cause) {
   return false;
 }
 
+/** EL GOLPE LEVE (17/12, el autor via DEMO: "DAÑO LEVE no como texto: que saque vida de verdad, poca, con el -N rojo"): la
+ *  bandada, la onda de una explosion vieja, el hongo de la bomba, lo chico que se choca. Pega `n` (escudo y despues chapa,
+ *  como el roce) y vuela al reloj de SALUD con su causa; NO derriba (la chapa no baja de 1: estas cosas nunca mataron). Una vez
+ *  cada GOLPE_LEVE_CADA s por causa: el hongo y la nube cobran cada cuadro que estas adentro. */
+const GOLPE_LEVE_CADA = 0.6;
+const golpeLeveT = {};
+export function golpeLeve(cause, n) {
+  if (!rasante.libre() && rasante.active()) return;
+  if (run.exoPil || !(n > 0)) return;
+  const ahora = performance.now() / 1000;
+  if (ahora - (golpeLeveT[cause] || -9) < GOLPE_LEVE_CADA) return;
+  golpeLeveT[cause] = ahora;
+  const a = absorber(run.escudo, run.integ, n);
+  run.escudo = a.escudo; run.escudoT = ESCUDO.demora;
+  const before = run.integ;
+  run.integ = Math.max(1, a.down ? 1 : a.integ);
+  const s = proj(plane.x, plane.y, PZ); danoAlReloj(s.x, s.y, n, causaGolpe(cause));
+  run.golpeCausa = cause; run.golpeN = (run.golpeN | 0) + 1;
+  if (run.integ < before) { stats.dmg = (stats.dmg || 0) + (before - run.integ); tickDesgaste(1); }
+  const t = tierOf(run.integ), t0 = tierOf(before);
+  if (t.id !== t0.id && shown()) escalonTexto(t.id);
+  vibraDano(Math.min(1, n / 40));
+}
+
 /**
  * ROZAR la superficie `dt` segundos con un margen de `lim` segundos (`scrapeLimit`). Solo con chapa:
  * en ESCUADRON el que llama sigue con su reloj de gracia de siempre. Gasta el escudo y despues la
