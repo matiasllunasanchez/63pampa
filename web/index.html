@@ -13,90 +13,131 @@
 <meta property="og:image" content="https://rasante.ar/img/og.jpg">
 <meta property="og:url" content="https://rasante.ar/">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=VT323&display=swap" rel="stylesheet">
 <style>
-@font-face{font-family:Josefin;src:url(fonts/JosefinSans-Regular.ttf) format('truetype');font-weight:400;font-display:swap}
-@font-face{font-family:Josefin;src:url(fonts/JosefinSans-Bold.ttf) format('truetype');font-weight:700;font-display:swap}
-:root{--ambar:#ffc441;--naranja:#f08a3c;--noche:#0d1230;--mar:#17205a;--texto:#e9e6f2;--suave:#a9a6c4}
+:root{
+  --ambar:#ffc441;--ambar-osc:#b8861d;--naranja:#f08a3c;
+  --noche:#0d1230;--panel:#141a3e;--mar:#1d2766;--borde:#2c3678;
+  --texto:#e9e6f2;--suave:#a9a6c4;--negro:#05071a;
+  --px:4px; /* tamaño de un pixel de la interfaz */
+}
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
-body{background:var(--noche);color:var(--texto);font-family:Josefin,system-ui,sans-serif;font-size:19px;line-height:1.55;-webkit-font-smoothing:antialiased}
+body{background:var(--noche);color:var(--texto);font-family:'VT323',monospace;font-size:24px;line-height:1.25;-webkit-font-smoothing:none;font-smooth:never}
 img{display:block;max-width:100%;image-rendering:pixelated}
 a{color:var(--ambar)}
 .envoltura{max-width:1120px;margin:0 auto;padding:0 24px}
+h1,h2,h3,.boton,.rotulo{font-family:'Pixelify Sans',monospace}
+
+/* lineas de televisor, como el CRT del juego */
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:20;
+  background:repeating-linear-gradient(0deg,rgba(0,0,0,.09) 0 1px,transparent 1px 3px)}
+
+/* esquinas en escalon: el recorte de toda caja pixelada */
+.escalon{clip-path:polygon(
+  0 var(--px),var(--px) var(--px),var(--px) 0,
+  calc(100% - var(--px)) 0,calc(100% - var(--px)) var(--px),100% var(--px),
+  100% calc(100% - var(--px)),calc(100% - var(--px)) calc(100% - var(--px)),calc(100% - var(--px)) 100%,
+  var(--px) 100%,var(--px) calc(100% - var(--px)),0 calc(100% - var(--px)))}
 
 /* ---- portada ---- */
 .portada{position:relative;min-height:100svh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;overflow:hidden;padding:80px 24px}
-.portada::before{content:"";position:absolute;inset:0;background:url(img/hero.webp) center 62%/cover no-repeat;image-rendering:pixelated;transform:scale(1.04);animation:deriva 30s ease-in-out infinite alternate}
-.portada::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 60% 45% at 50% 52%,rgba(13,18,48,.62),rgba(13,18,48,0) 75%),linear-gradient(180deg,rgba(13,18,48,.55) 0%,rgba(13,18,48,.05) 35%,rgba(13,18,48,.1) 60%,var(--noche) 100%)}
-@keyframes deriva{to{transform:scale(1.1) translateX(-1.5%)}}
+.portada::before{content:"";position:absolute;inset:0;background:url(img/hero_px.webp) center 62%/cover no-repeat;image-rendering:pixelated}
+.portada::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(13,18,48,.5) 0%,rgba(13,18,48,0) 30%,rgba(13,18,48,0) 62%,var(--noche) 100%)}
 .portada>*{position:relative;z-index:1}
-.logo{width:min(720px,88vw);filter:drop-shadow(0 4px 24px rgba(0,0,0,.45))}
-.lema{margin-top:28px;font-weight:700;font-size:clamp(22px,3.4vw,34px);letter-spacing:.12em;text-transform:uppercase;text-shadow:0 2px 12px rgba(0,0,0,.6)}
-.bajada{margin-top:10px;max-width:640px;font-size:clamp(17px,2vw,21px);font-weight:700;text-shadow:0 1px 2px rgba(0,0,0,.9),0 2px 14px rgba(0,0,0,.8)}
-.acciones{margin-top:36px;display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
-.boton{display:inline-flex;align-items:center;gap:10px;padding:16px 28px;border-radius:4px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;text-decoration:none;font-size:16px;transition:transform .15s,box-shadow .15s}
+.logo{width:min(880px,90vw);height:auto}
+.cartel{margin-top:30px;background:rgba(5,7,26,.82);border:var(--px) solid var(--ambar);padding:14px 26px 16px;box-shadow:calc(var(--px)*2) calc(var(--px)*2) 0 var(--negro)}
+.lema{font-family:'Pixelify Sans';font-weight:700;font-size:clamp(24px,3.6vw,38px);letter-spacing:.06em;text-transform:uppercase;color:var(--ambar)}
+.bajada{margin-top:4px;font-size:clamp(22px,2.4vw,28px)}
+.tipeo::after{content:"_";animation:titila 1s steps(1) infinite}
+@keyframes titila{50%{opacity:0}}
+.acciones{margin-top:30px;display:flex;gap:18px;flex-wrap:wrap;justify-content:center}
+
+/* botones: bloque con sombra dura que se hunde al apretar */
+.boton{display:inline-flex;align-items:center;gap:12px;padding:14px 24px 12px;font-weight:700;font-size:20px;letter-spacing:.06em;text-transform:uppercase;text-decoration:none;position:relative;
+  box-shadow:0 var(--px) 0 var(--sombra,#000),inset 0 calc(var(--px)*-1) 0 rgba(0,0,0,.25);transition:none}
 .boton:hover{transform:translateY(-2px)}
-.boton.steam{background:var(--ambar);color:#1a1300;box-shadow:0 6px 0 #b8861d}
-.boton.steam:hover{box-shadow:0 8px 0 #b8861d}
-.boton.otro{border:2px solid rgba(255,255,255,.55);color:#fff;background:rgba(13,18,48,.35)}
-.boton svg{width:22px;height:22px;flex:none}
-.flecha{position:absolute;bottom:28px;left:50%;transform:translateX(-50%);z-index:1;color:var(--ambar);font-size:28px;text-decoration:none;animation:salto 2s infinite}
-@keyframes salto{50%{transform:translate(-50%,8px)}}
+.boton:active{transform:translateY(var(--px));box-shadow:none}
+.boton.steam{background:var(--ambar);color:#1a1300;--sombra:var(--ambar-osc)}
+.boton.otro{background:var(--mar);color:#fff;--sombra:var(--negro);outline:var(--px) solid var(--borde);outline-offset:calc(var(--px)*-1)}
+.boton svg{width:24px;height:24px;flex:none}
+.boton .cursor{position:absolute;left:-26px;color:var(--ambar);opacity:0}
+.boton:hover .cursor,.boton:focus-visible .cursor{opacity:1;animation:empuja .5s steps(2) infinite}
+@keyframes empuja{50%{transform:translateX(4px)}}
+.flecha{position:absolute;bottom:26px;left:50%;transform:translateX(-50%);z-index:1;color:var(--ambar);font-family:'Pixelify Sans';font-size:30px;text-decoration:none;animation:salto 1s steps(2) infinite}
+@keyframes salto{50%{transform:translate(-50%,6px)}}
 
 /* ---- secciones ---- */
-section{padding:96px 0}
-.rotulo{font-weight:700;font-size:14px;letter-spacing:.32em;text-transform:uppercase;color:var(--naranja);margin-bottom:12px}
-h2{font-weight:700;font-size:clamp(30px,4.4vw,48px);line-height:1.1;letter-spacing:.02em;text-transform:uppercase;color:var(--ambar);margin-bottom:28px}
-.video{position:relative;border:3px solid var(--ambar);border-radius:4px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.5);background:#000}
-.video video{display:block;width:100%;height:auto;aspect-ratio:16/9}
+section{padding:88px 0;position:relative}
+/* borde de dither entre secciones */
+section+section::before,.cierre::before{content:"";position:absolute;left:0;right:0;top:0;height:8px;
+  background:repeating-conic-gradient(var(--borde) 0 25%,transparent 0 50%) 0 0/8px 8px;opacity:.7}
+.rotulo{font-size:16px;letter-spacing:.3em;text-transform:uppercase;color:var(--naranja);margin-bottom:10px}
+.rotulo::before{content:"▸ "}
+h2{font-weight:700;font-size:clamp(32px,4.6vw,52px);line-height:1;letter-spacing:.02em;text-transform:uppercase;color:var(--ambar);margin-bottom:28px;text-shadow:var(--px) var(--px) 0 #4a2208}
+.estrellas{width:174px;height:auto;margin:-12px auto 26px}
+
+/* marco del video: como un reloj del tablero */
+.marco{background:var(--panel);border:var(--px) solid var(--ambar);padding:var(--px);box-shadow:calc(var(--px)*3) calc(var(--px)*3) 0 var(--negro)}
+.marco video{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#000}
 
 .aprende{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:22px}
-.ficha{background:linear-gradient(180deg,var(--mar),rgba(23,32,90,.4));border-left:4px solid var(--ambar);padding:24px 22px;border-radius:2px}
-.ficha h3{font-weight:700;font-size:20px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:8px;color:#fff}
-.ficha p{color:var(--suave);font-size:17px}
+.ficha{background:var(--panel);border:var(--px) solid var(--borde);padding:20px 20px 22px;box-shadow:calc(var(--px)*2) calc(var(--px)*2) 0 var(--negro);position:relative}
+.ficha::before{content:"";position:absolute;left:calc(var(--px)*-1);top:calc(var(--px)*-1);width:calc(var(--px)*4);height:calc(var(--px)*4);background:var(--ambar)}
+.ficha .num{font-family:'Pixelify Sans';color:var(--naranja);font-size:16px;letter-spacing:.2em}
+.ficha h3{font-weight:700;font-size:20px;letter-spacing:.04em;text-transform:uppercase;margin:6px 0 10px;color:#fff;line-height:1.1}
+.ficha p{color:var(--suave);font-size:22px}
 
-.galeria{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
-.galeria img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:2px;cursor:zoom-in;transition:transform .2s,box-shadow .2s}
-.galeria img:hover{transform:scale(1.02);box-shadow:0 12px 40px rgba(0,0,0,.6)}
+.galeria{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.galeria button{all:unset;cursor:pointer;display:block;border:var(--px) solid var(--borde);background:var(--negro);box-shadow:calc(var(--px)*2) calc(var(--px)*2) 0 var(--negro)}
+.galeria button:hover,.galeria button:focus-visible{border-color:var(--ambar)}
+.galeria img{width:100%;aspect-ratio:16/9;object-fit:cover}
 @media(max-width:760px){.galeria{grid-template-columns:1fr 1fr}}
-.visor{position:fixed;inset:0;background:rgba(5,7,20,.94);display:none;align-items:center;justify-content:center;z-index:10;cursor:zoom-out;padding:24px}
+.visor{position:fixed;inset:0;background:rgba(5,7,20,.95);display:none;align-items:center;justify-content:center;z-index:10;cursor:pointer;padding:24px}
 .visor.abierto{display:flex}
-.visor img{max-height:92vh;width:auto;border:3px solid var(--ambar)}
+.visor img{max-height:90vh;width:auto;border:var(--px) solid var(--ambar)}
 
-.historia{display:grid;grid-template-columns:1.1fr 1fr;gap:56px;align-items:center}
+/* la carta: caja de dialogo como las del juego */
+.historia{display:grid;grid-template-columns:1.15fr 1fr;gap:48px;align-items:center}
 @media(max-width:860px){.historia{grid-template-columns:1fr}}
-.historia p+p{margin-top:16px}
-.historia .firma{color:var(--ambar);font-weight:700;letter-spacing:.08em}
-.historia img{border-radius:2px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.dialogo{background:var(--panel);border:var(--px) solid var(--ambar);padding:22px 24px;box-shadow:calc(var(--px)*3) calc(var(--px)*3) 0 var(--negro)}
+.dialogo p+p{margin-top:14px}
+.firma{display:flex;align-items:center;gap:10px;margin-top:18px;color:var(--ambar);font-family:'Pixelify Sans';font-weight:700;letter-spacing:.08em}
+.historia .foto{border:var(--px) solid var(--borde);box-shadow:calc(var(--px)*3) calc(var(--px)*3) 0 var(--negro)}
 
-.cierre{position:relative;text-align:center;padding:120px 24px 64px;background:linear-gradient(180deg,var(--noche),#070a1c)}
-.cierre h2{margin-bottom:12px}
+.cierre{position:relative;text-align:center;padding:110px 24px 60px;background:var(--negro)}
 .cierre p{color:var(--suave)}
-.redes{margin-top:28px;display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
-.pie{margin-top:72px;font-size:14px;color:#6f6c8c}
+.redes{margin-top:30px;display:flex;gap:18px;justify-content:center;flex-wrap:wrap}
+.pie{margin-top:70px;font-size:20px;color:#6f6c8c}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
 <body>
 
 <header class="portada">
-  <img class="logo" src="img/logo.svg" alt="RASANTE">
-  <p class="lema">Volar bajo y volver</p>
-  <p class="bajada">Un arcade de vuelo en pixel art que cuenta la Guerra de Malvinas desde la cabina.</p>
+  <img class="logo" src="img/logo_px.png" alt="RASANTE" width="222" height="48">
+  <div class="cartel escalon">
+    <p class="lema">Volar bajo y volver</p>
+    <p class="bajada tipeo">Un arcade de vuelo sobre la Guerra de Malvinas, contado desde la cabina</p>
+  </div>
   <div class="acciones">
-    <a class="boton steam" href="https://store.steampowered.com/app/5176190/" target="_blank" rel="noopener">
-      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-9.96 9.04l5.35 2.21a2.83 2.83 0 0 1 1.6-.49h.16l2.38-3.45v-.05a3.77 3.77 0 1 1 3.77 3.77h-.09l-3.39 2.42v.13a2.83 2.83 0 0 1-5.62.48L2.4 14.52A10 10 0 1 0 12 2Zm-4.72 15.2-1.23-.51a2.13 2.13 0 1 0 1.17-2.92l1.27.52a1.57 1.57 0 1 1-1.21 2.91Zm9.46-7.73a2.51 2.51 0 1 0-2.51 2.51 2.51 2.51 0 0 0 2.51-2.51Zm-4.39 0a1.89 1.89 0 1 1 1.88 1.88 1.89 1.89 0 0 1-1.88-1.88Z"/></svg>
+    <a class="boton steam escalon" href="https://store.steampowered.com/app/5176190/" target="_blank" rel="noopener">
+      <span class="cursor">&gt;</span>
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-9.96 9.04l5.35 2.21a2.83 2.83 0 0 1 1.6-.49h.16l2.38-3.45v-.05a3.77 3.77 0 1 1 3.77 3.77h-.09l-3.39 2.42v.13a2.830 2.830 0 0 1-5.62.48L2.4 14.52A10 10 0 1 0 12 2Zm-4.72 15.2-1.23-.51a2.13 2.13 0 1 0 1.170-2.92l1.27.52a1.57 1.57 0 1 1-1.21 2.91Zm9.46-7.73a2.51 2.51 0 1 0-2.51 2.51 2.51 2.51 0 0 0 2.51-2.51Zm-4.39 0a1.89 1.89 0 1 1 1.88 1.88 1.89 1.89 0 0 1-1.880-1.88Z"/></svg>
       Agregalo en Steam
     </a>
-    <a class="boton otro" href="#trailer">Ver el trailer</a>
+    <a class="boton otro escalon" href="#trailer"><span class="cursor">&gt;</span>Ver el trailer</a>
   </div>
-  <a class="flecha" href="#trailer" aria-label="Bajar">▾</a>
+  <a class="flecha" href="#trailer" aria-label="Bajar">▼</a>
 </header>
 
 <section id="trailer">
   <div class="envoltura">
     <p class="rotulo">Trailer</p>
     <h2>Un solo objetivo</h2>
-    <div class="video">
+    <div class="marco escalon">
       <video controls preload="none" poster="img/poster.webp" playsinline>
         <source src="video/trailer.mp4" type="video/mp4">
       </video>
@@ -109,10 +150,10 @@ h2{font-weight:700;font-size:clamp(30px,4.4vw,48px);line-height:1.1;letter-spaci
     <p class="rotulo">Lo que vas a aprender jugando</p>
     <h2>Abril de 1982</h2>
     <div class="aprende">
-      <div class="ficha"><h3>A volar en rasante</h3><p>Así se escondían los pilotos del radar británico. Subir es que te vean.</p></div>
-      <div class="ficha"><h3>Que el radar no perdona</h3><p>Cada alarma manda Harriers a buscarte, y la única forma de perderlos es volver al ras y aguantar.</p></div>
-      <div class="ficha"><h3>Que la nafta no alcanzaba</h3><p>Sin el Hércules cisterna que te carga en pleno vuelo, no hay ida ni vuelta.</p></div>
-      <div class="ficha"><h3>Que las bombas no siempre explotaban</h3><p>Soltadas demasiado bajo no llegaban a armarse, un problema real de 1982.</p></div>
+      <div class="ficha"><span class="num">01</span><h3>A volar en rasante</h3><p>Así se escondían los pilotos del radar británico. Subir es que te vean.</p></div>
+      <div class="ficha"><span class="num">02</span><h3>Que el radar no perdona</h3><p>Cada alarma manda Harriers a buscarte, y la única forma de perderlos es volver al ras y aguantar.</p></div>
+      <div class="ficha"><span class="num">03</span><h3>Que la nafta no alcanzaba</h3><p>Sin el Hércules cisterna que te carga en pleno vuelo, no hay ida ni vuelta.</p></div>
+      <div class="ficha"><span class="num">04</span><h3>Que las bombas no siempre explotaban</h3><p>Soltadas demasiado bajo no llegaban a armarse, un problema real de 1982.</p></div>
     </div>
   </div>
 </section>
@@ -122,12 +163,12 @@ h2{font-weight:700;font-size:clamp(30px,4.4vw,48px);line-height:1.1;letter-spaci
     <p class="rotulo">Capturas</p>
     <h2>Desde la cabina</h2>
     <div class="galeria">
-      <img src="img/01_suelta.webp" alt="Bomba sobre un buque" loading="lazy">
-      <img src="img/01_gancho.webp" alt="Vuelo rasante al atardecer" loading="lazy">
-      <img src="img/02_tut_despegue.webp" alt="Despegue desde la pista" loading="lazy">
-      <img src="img/08_piruetas.webp" alt="Escuadrilla sobre el mar" loading="lazy">
-      <img src="img/07_selector.webp" alt="Selector de aviones" loading="lazy">
-      <img src="img/01_estampitas.webp" alt="Estampitas de Malvinas" loading="lazy">
+      <button><img src="img/01_suelta.webp" alt="Bomba sobre un buque" loading="lazy"></button>
+      <button><img src="img/01_gancho.webp" alt="Vuelo rasante al atardecer" loading="lazy"></button>
+      <button><img src="img/02_tut_despegue.webp" alt="Despegue desde la pista" loading="lazy"></button>
+      <button><img src="img/08_piruetas.webp" alt="Escuadrilla sobre el mar" loading="lazy"></button>
+      <button><img src="img/07_selector.webp" alt="Selector de aviones" loading="lazy"></button>
+      <button><img src="img/01_estampitas.webp" alt="Estampitas de Malvinas" loading="lazy"></button>
     </div>
   </div>
 </section>
@@ -137,21 +178,24 @@ h2{font-weight:700;font-size:clamp(30px,4.4vw,48px);line-height:1.1;letter-spaci
     <div>
       <p class="rotulo">Por qué existe</p>
       <h2>No lo hice por dinero</h2>
-      <p>Para muchos, Malvinas es una bandera en la cancha, una frase de un cantito o un sticker de las islas en el auto. Detrás de eso hubo pilotos que aprendieron en un mes a atacar buques al ras del agua, tirando bombas de caída libre pensadas para blancos en tierra.</p>
-      <p>Rasante intenta ser divertido. Pero si después de una misión te quedás con ganas de googlear un poco sobre el tema, entonces cumplió su objetivo. Es un homenaje a los que pusieron el cuerpo, y a los que no volvieron.</p>
-      <p class="firma">— Mati</p>
+      <div class="dialogo escalon">
+        <p>Para muchos, Malvinas es una bandera en la cancha, una frase de un cantito o un sticker de las islas en el auto. Detrás de eso hubo pilotos que aprendieron en un mes a atacar buques al ras del agua, tirando bombas de caída libre pensadas para blancos en tierra.</p>
+        <p>Rasante intenta ser divertido. Pero si después de una misión te quedás con ganas de googlear un poco sobre el tema, entonces cumplió su objetivo. Es un homenaje a los que pusieron el cuerpo, y a los que no volvieron.</p>
+        <p class="firma">— MATI</p>
+      </div>
     </div>
-    <img src="img/cierre.webp" alt="En homenaje a los veteranos y caídos de Malvinas" loading="lazy">
+    <img class="foto" src="img/cierre.webp" alt="En homenaje a los veteranos y caídos de Malvinas" loading="lazy">
   </div>
 </section>
 
 <footer class="cierre">
   <h2>Seguí el desarrollo</h2>
-  <p>Novedades, clips y detrás de escena en @malvinas.rasante.</p>
+  <img class="estrellas" src="img/estrellas.png" alt="" width="58" height="19">
+  <p>Novedades, clips y detrás de escena en @malvinas.rasante</p>
   <div class="redes">
-    <a class="boton steam" href="https://store.steampowered.com/app/5176190/" target="_blank" rel="noopener">Steam</a>
-    <a class="boton otro" href="https://www.instagram.com/malvinas.rasante/" target="_blank" rel="noopener">Instagram</a>
-    <a class="boton otro" href="https://www.tiktok.com/@malvinas.rasante" target="_blank" rel="noopener">TikTok</a>
+    <a class="boton steam escalon" href="https://store.steampowered.com/app/5176190/" target="_blank" rel="noopener"><span class="cursor">&gt;</span>Steam</a>
+    <a class="boton otro escalon" href="https://www.instagram.com/malvinas.rasante/" target="_blank" rel="noopener"><span class="cursor">&gt;</span>Instagram</a>
+    <a class="boton otro escalon" href="https://www.tiktok.com/@malvinas.rasante" target="_blank" rel="noopener"><span class="cursor">&gt;</span>TikTok</a>
   </div>
   <p class="pie">RASANTE · En homenaje a los veteranos y caídos de Malvinas · 2026</p>
 </footer>
@@ -159,7 +203,7 @@ h2{font-weight:700;font-size:clamp(30px,4.4vw,48px);line-height:1.1;letter-spaci
 <div class="visor" id="visor"><img alt=""></div>
 <script>
 const visor=document.getElementById('visor'),vi=visor.querySelector('img');
-document.querySelectorAll('.galeria img').forEach(i=>i.onclick=()=>{vi.src=i.src;vi.alt=i.alt;visor.classList.add('abierto')});
+document.querySelectorAll('.galeria button').forEach(b=>b.onclick=()=>{const i=b.querySelector('img');vi.src=i.src;vi.alt=i.alt;visor.classList.add('abierto')});
 visor.onclick=()=>visor.classList.remove('abierto');
 addEventListener('keydown',e=>{if(e.key==='Escape')visor.classList.remove('abierto')});
 </script>
