@@ -224,6 +224,7 @@ export const PRUEBAS = [
   // de fabrica para todo).
   { head: 'prSecViejas' },
   {
+    // (DEPRECADO desde el 17/12/2026: el ARENA no se usa mas, el 3D vivo es LAS ISLAS — systems/arena.js)
     id: 'arena', titulo: 'EL ARENA', desc: 'Vuelo libre alrededor del buque · HMS ARDENT',
     // apaga LAS ISLAS por si se vino de ahi: las dos entradas comparten el arena
     setup: a => { a.sonda('malvinas', false); a.arena('m4'); },

@@ -272,6 +272,8 @@ function olaAlLado() {
   }
   return null;
 }
+/** EL VIDRIO SECO al salir (17/12, el autor via DEMO: en la pista, quieto, ya tenia gotas — las de la salida anterior a ras) */
+export function vidrioSeco() { gotas.length = 0; salpicones.length = 0; furia = 0; lavaUlt = 0; }
 export function drawLavado(k) {
   const moja = run.mojaK || 0, nube = run.nubeK || 0, sil = !!run.siliconado;
   const lava = k || 0;   // el lavado de la sal (run.lavaK)

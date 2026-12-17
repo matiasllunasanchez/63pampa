@@ -21,7 +21,7 @@ import { SELLOS_MAX as PULSO_SELLOS_MAX } from './core/pulso.js';   // (6/12: el
 import { modoEnCuarentena } from './data/cuarentena.js';
 import { UPGRADES, nextUpgrades, moveAllowed, loadoutAt, ofertaTrasMision, chafitasDe, metrallaDe, cintaDe, bombaDeLibreta, APAGABLES, siliconadoDe } from './data/upgrades.js';
 import { stepSalitre } from './systems/salitre.js';
-import { drawSalitre, drawLavado } from './render/salitre.js';
+import { drawSalitre, drawLavado, vidrioSeco } from './render/salitre.js';
 import { drawCarril } from './render/carril.js';
 import { tirarFallas, esquirla as tirarEsquirla, estadoAvion, reparar as repararFallas, textoFallas, BASE_T, FALLAS_K } from './data/fallas.js';
 import { ofertaSuelta, precioDe, TIENDA_N, CARTAS as CARTAS_SUELTAS, BANCO_KM, momentumDe, soporteDe, espoletasDe, potenciaDe, escudoDe, bombaSuelta, abDuraDe, abEsperaDe } from './data/banco_suelto.js';
@@ -6314,6 +6314,15 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     let falloT0 = -1;    // el rotulo ¡MUY LARGA! ¡FALLASTE! (performance.now; -1 = no)
     let escapaT0 = -1;   // el rotulo LE DISTE! ESCAPA YA! (cuando arranco, performance.now; -1 = no)
     let momT0 = -1, momNivel = 1;   // el rotulo MOMENTUM NIVEL 1 / 2 (29/11): cuando arranco (performance.now) y cual
+    // LA BOMBA QUE PEGA Y NO EXPLOTA (17/12, el autor via DEMO: "el dud es invisible"): systems/blanco.js deja `impacto` en
+    // el blanco; aca suena el golpe de chapa, tiembla, y pasan ¡LE DIO! y ¡NO EXPLOTÓ! (dudT0: performance.now; -1 = no)
+    let dudT0 = -1, dudK = '', impVisto = 0;
+    function golpeSinEstallar(im) {
+      if (!sfxOne('chapa' + ((Math.random() * 4) | 0), 1, true)) beep(1400, 0.08, 'square', 0.06, -600);
+      setTimeout(() => { if (!paused) beep(58, 0.35, 'sine', 0.1, -22); }, 260);
+      run.shake = Math.min(8, (run.shake || 0) + 2.5);
+      dudT0 = performance.now(); dudK = im.k;
+    }
     let rotPausaUlt = 0;   // (17/12) el ultimo cuadro en pausa de los rotulos que pasan volando (rotulosVuelo)
     let radarT0 = -1;   // ZONA DE RADAR, pintada por la barra del escaneo (17/12, render/rotulo.js drawRotuloRadar): run.t del cruce
     let rotuloT0 = -1, rasPrev = false;   // el rotulo RASANTE: cuando arranco (performance.now) y el flanco
@@ -6512,6 +6521,9 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       if (!encadena) { run.fallasFlota = null; run.enBase = null; run.fallasAlerta = null; run.esquirlas = 0; run.esquirlaT = undefined; }
       // LA SAL DEL PARABRISAS es de la salida (systems/salitre.js): el blanco encadenado del CICLO la conserva
       if (!encadena) { run.sal = 0; run.salAviso = false; run.lavaK = 0; }
+      // Y EL AGUA DEL VIDRIO TAMBIEN (17/12, el autor via DEMO: en la pista, quieto, ya llovia en el vidrio): el rocio, la nube y
+      // las gotas de la salida anterior a ras se quedaban, y `sobreAgua` seguia en true hasta el primer cuadro de vuelo
+      if (!encadena) { run.mojaK = 0; run.nubeK = 0; run.sobreAgua = false; vidrioSeco(); }
       resetAvisoAim9();
       // LOS MODOS SUELTOS (16/10): mundo al azar en cada corrida, y la barra del radar SUMA ESTRELLAS
       // (la alarma) como en las misiones con fases. PERSECUCION usa la cfg cruda: se le devuelve lo
@@ -10212,7 +10224,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
           humedo: nub || arribaTut || cfg.rain > 0 || (!!cfg.fog && y < 40), sacude: cfg.sky === 'storm' ? 1 : cfg.rain >= 2 ? 0.5 : 0 });
       }
       // (LA SAL, con el aire frio: data/frio.js SAL_T)
-      stepSalitre(dt * (frio.perfilAvion().sal ?? 1) * (libro && libro.tut ? run.salTutK || 1 : 1), run.sobreAgua && frio.salOk(), siliconadoDe(pichon));   // (17/12, el autor via DEMO: el cartel SAL EN EL PARABRISAS no aportaba — la sal se ve en el vidrio)
+      stepSalitre(dt * (frio.perfilAvion().sal ?? 1) * (libro && libro.tut ? run.salTutK || 1 : 1), run.sobreAgua && S.state !== 'takeoff' && frio.salOk(), siliconadoDe(pichon));   // (17/12, el autor via DEMO: el cartel SAL EN EL PARABRISAS no aportaba — la sal se ve en el vidrio)
       damage.humoAveria(dt);   // el avion roto larga humo (por debajo de AVERIA_HUMO de integridad)
       // EL ROTULO QUE PASA VOLANDO (render/rotulo.js): en el cuadro en que el poder RASANTE se
       // prende —y con el, cambia la camara—, la palabra cruza la pantalla. Reloj de pared.
@@ -10325,6 +10337,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         // LAS SEÑAS, a la radio: lo que Puma canta de la aproximacion. La de OTRA PASADA espera al
         // otro lado del negro, igual que la linea de la vuelta en volverDelBlanco().
         const av = avisosMision();
+        { const im = blancoSys.estado().impacto; if (im && im.n !== impVisto) { impVisto = im.n; golpeSinEstallar(im); } }
         for (const c of blancoSys.cues()) {
           // LA LARGA SE ESCRIBE GRANDE (autor, 7/10): el rotulo gris ¡MUY LARGA! ¡FALLASTE!
           if (c === 'larga') { if (ROTULOS_SUELTA) falloT0 = performance.now(); cartel(T('rot_larga'), '#c9ced3', T('rot_fallaste'), { alerta: true, subCol: '#ff6a50' }); }
@@ -12082,7 +12095,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       function rotulosVuelo() {
       const ahoraR = performance.now();
       if (paused && rotPausaUlt > 0) { const d = ahoraR - rotPausaUlt;
-        if (rotuloT0 >= 0) rotuloT0 += d; if (momT0 >= 0) momT0 += d; if (falloT0 >= 0) falloT0 += d; if (errarT0 >= 0) errarT0 += d; if (escapaT0 >= 0) escapaT0 += d; }
+        if (rotuloT0 >= 0) rotuloT0 += d; if (momT0 >= 0) momT0 += d; if (falloT0 >= 0) falloT0 += d; if (errarT0 >= 0) errarT0 += d; if (escapaT0 >= 0) escapaT0 += d; if (dudT0 >= 0) dudT0 += d; }
       rotPausaUlt = paused ? ahoraR : 0;
       // EL ROTULO QUE PASA VOLANDO, arriba de todo menos del fundido de mision
       if (rotuloT0 >= 0) {
@@ -12104,6 +12117,18 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         // (30/11, el autor: "MOMENTUM esta bien, NIVEL 1 no, quitar… si activamos el doble es MOMENTUM X2" con la sobrecarga)
         else if (momNivel === 2) drawRotuloSobrecarga(T('rot_mom1'), T('rot_momMax'), tr, ROTULO_CONC);   // (17/12: a la mitad, MÁXIMA abajo)   // (2/12) CONCENTRACION MAXIMA
         else drawRotuloVuelo(T('rot_mom1'), tr, 'momentum', null, null, ROTULO_CONC);   // (17/12: a la mitad)
+      }
+      // ¡LE DIO! y despues ¡NO EXPLOTÓ! (17/12, la bomba que pega sin estallar): mas abajo que los otros, entre el buque y el
+      // avion, para no tapar el casco con la bomba clavada (render/blanco.js drawBombaClavada). La tardia solo dice ¡LE DIO!
+      if (dudT0 >= 0) {
+        const tr = (performance.now() - dudT0) / 1000, t1 = ROTULO_T / 1.6;
+        if (tr > t1 + ROTULO_T || (S.state !== 'play' && S.state !== 'relevo')) dudT0 = -1;
+        else {
+          ctx.save(); ctx.translate(0, Math.round(H * 0.15));
+          if (tr < t1) drawRotuloVuelo(T('rot_leDio'), tr * 1.6, 'verde', null, null, ROTULO_ESCAPE);
+          else if (dudK !== 'tarde') drawRotuloVuelo(T('rot_noExploto'), tr - t1, 'rojo', dudK === 'fallacaida' || dudK === 'dormida' ? T('rot_masAlto') : null, null, ROTULO_ESCAPE);
+          ctx.restore();
+        }
       }
       // ¡MUY LARGA! y despues ¡FALLASTE! (autor, 7/10): como el de abajo, en gris y mas chico
       if (falloT0 >= 0) {

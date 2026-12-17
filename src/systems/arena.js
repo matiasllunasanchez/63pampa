@@ -1,4 +1,7 @@
 // ============================================================================================
+// DEPRECADO DESDE EL 17/12/2026 (el autor: "arena ya no se usa, se usa ISLAS"): el modo ARENA no se usa mas; el 3D vivo
+// es LAS ISLAS. No se le suman cosas.
+// ============================================================================================
 // PENDIENTE — EN CUARENTENA DESDE EL 18/8/2026. Ver PLAN_REFACTOR §4b.
 //
 // Este modulo NO participa del menu ni de ningun flujo de campaña/ciclo: la perilla esta en

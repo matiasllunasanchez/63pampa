@@ -84,6 +84,7 @@ export function resetBlanco(on, nombre, clase, tipo, base) {
   blanco.base = typeof base === 'number' ? base : AGUA;
   blanco.z = 0; blanco.zPrev = 0; blanco.dano = 0; blanco.hundido = false; blanco.sinkT = 0;
   blanco.pasada = 0; blanco.marcas.length = 0; blanco.res = ''; blanco.resT = -9;
+  blanco.impacto = null;   // (17/12: la bomba que pego sin estallar — systems/blanco.js `impacto`)
   blanco.cues.length = 0; for (const k in blanco.dicho) delete blanco.dicho[k];
   blanco.lento = false; blanco.lentoPend = false; blanco.negroT = -1; blanco.salidaT = -1; blanco.pendiente = null; blanco.altPiso = -1;
   blanco.preNegroT = -1; blanco.trabada = false;

@@ -31,7 +31,7 @@ import { padTexto, inp } from '../core/input.js';
 import { apellidoDe, resortearApellidos } from '../data/apellidos.js';
 import { estadoAvion, BASE_T } from '../data/fallas.js';
 import { shown as dmgShown, conSalud } from '../systems/damage.js';
-import { proj, puntosArriba, danoVuela } from '../core/fx.js';
+import { proj, puntosArriba, danoVuela, saludGolpe } from '../core/fx.js';
 import { scrapeLimit, speedTarget } from '../core/physics.js';
 import { effects } from '../core/damage.js';
 import { T, tx } from '../core/i18n.js';
@@ -757,10 +757,21 @@ const amarilla = () => dmgShown() ? Math.max(0, Math.min(1, run.escudo)) : marge
  *  EN ESCUADRON NO HAY CHAPA: un golpe te baja (la vida es el escuadron, arriba a la izquierda). Ahi
  *  el reloj lleva solo la escala de abajo — una aguja de chapa siempre entera seria una mentira. */
 function relojSalud(x, y, bru) { return alTablero(x, y, () => { relojSaludFila(x, y); if (bru) brujulaChica(x, y, bru); }, 13); }
+// EL GOLPE (17/12, el autor via DEMO): con cada golpe que saca vida (core/fx.js danoAlReloj, el mismo que larga las chispas
+// en la chapa) el reloj se prende en rojo —borde y agujas— medio segundo, y la aguja de la chapa BAJA hasta el valor nuevo
+// en vez de saltar (`saludVis`, que persigue a la integridad cuando baja; cuando sube —reparado, otra salida— salta).
+const GOLPE_SALUD = { T: 0.55, BAJA: 9 };   // s del rojo; que tan rapido baja la aguja (por s, exponencial: ~0,35 s)
+let saludVis = null, saludUlt = 0;
 function relojSaludFila(x, y) {
   plate(x, y, CUADRO, CUADRO);
   const cx = x + 13, cy = y + 13, r = 10;
-  const total = conSalud() ? Math.max(0, Math.min(1, run.integ / 100)) : null;   // (13/12: tambien en ESCUADRON)
+  const totalReal = conSalud() ? Math.max(0, Math.min(1, run.integ / 100)) : null;   // (13/12: tambien en ESCUADRON)
+  const ahoraG = performance.now(), dtG = saludUlt ? Math.min(0.1, (ahoraG - saludUlt) / 1000) : 0;
+  saludUlt = ahoraG;
+  if (totalReal === null || saludVis === null || totalReal >= saludVis) saludVis = totalReal;
+  else { saludVis += (totalReal - saludVis) * Math.min(1, dtG * GOLPE_SALUD.BAJA); if (saludVis - totalReal < 0.002) saludVis = totalReal; }
+  const total = saludVis;
+  const golpe = saludGolpe.t0 >= 0 && ahoraG - saludGolpe.t0 < GOLPE_SALUD.T * 1000;
   const temp = amarilla();
   const rozando = run.scrapeVib > 0.6;
   const arriba = f => Math.PI + Math.PI * f;              // 180 → 360, por arriba
@@ -796,11 +807,11 @@ function relojSaludFila(x, y) {
   // EL MINUTERO: amarillo siempre —es su nombre—, rojo y parpadeando cuando queda poco o mientras se
   // esta rozando, que es cuando hay que mirarlo
   agujaSimple(cx, cy, abajo(temp), r - 2,
-    temp < 0.35 || rozando ? (Math.sin(run.t * 16) > 0 ? P.warn : '#7d2f1e') : P.accent);
+    golpe ? '#ff5340' : temp < 0.35 || rozando ? (Math.sin(run.t * 16) > 0 ? P.warn : '#7d2f1e') : P.accent);
   // LA DE LAS HORAS, encima: con el avion sano tapa la base del minutero y le deja la punta afuera.
   // Corta y GORDA: es la que se lee de lejos.
   if (total !== null) {
-    const col = total <= 0.25 ? (Math.sin(run.t * 10) > 0 ? '#ff5340' : P.warn) : P.foam;
+    const col = golpe ? '#ff5340' : total <= 0.25 ? (Math.sin(run.t * 10) > 0 ? '#ff5340' : P.warn) : P.foam;
     aguja(cx, cy, arriba(total), r - 4, { o: AGUJA_BORDE, h: col, g: col, x: P.ink }, 1.3);
   }
   // LA CRUZ en vez de la palabra: es salud, y una cruz lo dice en cualquier idioma y en menos lugar.
@@ -811,7 +822,8 @@ function relojSaludFila(x, y) {
   if (total !== null) iconoEn(x + 3, y + 22, 'escudo', P.accent);
   else iconoEn(x + 3.5, y + 22.5, 'ola', P.accent);
   // CRITICO: la chapa en el ultimo escalon, el escudo en su rojo, o rozando ahora mismo
-  if ((total !== null && total <= 0.25) || temp < 0.35 || rozando) bordeCritico(x, y, CUADRO, CUADRO);
+  if (golpe) bordePlaca(x, y, CUADRO, CUADRO, '#ff5340');   // (17/12: el golpe, fijo, sin titilar)
+  else if ((total !== null && total <= 0.25) || temp < 0.35 || rozando) bordeCritico(x, y, CUADRO, CUADRO);
   escarcha('salud', x, y, run.hielo || 0);
 }
 

@@ -1,4 +1,9 @@
 // ============================================================================================
+// EL MODO ARENA ESTA DEPRECADO DESDE EL 17/12/2026 (el autor: "arena ya no se usa, se usa ISLAS"). El modo 3D vivo es
+// LAS ISLAS. Este archivo NO se borra: LAS ISLAS corren sobre esta misma escena (la rama `enIslas` de `frame`), asi que
+// lo que se toca aca para el 3D va por esa rama. La parte del ARENA (domo, mar de puntos, buque, la camara del vuelo
+// libre) queda como esta: no se le prueban ni se le suman cosas.
+// ============================================================================================
 // PENDIENTE — EN CUARENTENA DESDE EL 18/8/2026. Ver PLAN_REFACTOR §4b.
 //
 // Este modulo NO participa del menu ni de ningun flujo de campaña/ciclo: la perilla esta en

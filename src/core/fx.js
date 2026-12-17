@@ -91,8 +91,12 @@ export const chispasPedidas = [];
 export function golpeTexto(x, y, txt, c) { popup(x, y, txt, c, false, true); }
 // (15/12, el autor via DEMO: "el texto del golpe, flotando cerca del avion; si saca vida, que vuele al indicador de vida") —
 // `mot` es LA CAUSA ("PÁJAROS", "ONDA EXPANSIVA"…): nace con el "-N" junto al avion y viaja con el al reloj de SALUD
+/** EL GOLPE EN EL RELOJ DE SALUD (17/12, el autor via DEMO: "cada vez que te pegan, el reloj de SALUD tiene que reaccionar"):
+ *  cuando fue el ultimo golpe que saco vida (performance.now; -1 = ninguno). Lo lee render/hud.js relojSaludFila. */
+export const saludGolpe = { t0: -1 };
 export function danoAlReloj(x, y, n, mot) {
   if (!(n >= 1) || !Number.isFinite(x) || !Number.isFinite(y)) return;
+  saludGolpe.t0 = performance.now();
   danoVuela.push({ x, y, n: Math.round(n), mot: mot || '', t0: performance.now() });
   chispasPedidas.push(n);   // (17/12: la chispa en la chapa — render/chispas.js)
   if (chispasPedidas.length > 8) chispasPedidas.shift();

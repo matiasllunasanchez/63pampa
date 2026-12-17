@@ -38,6 +38,43 @@ export function drawBlanco() {
   if (blanco.z > BL.VISIBLE_Z || blanco.z < PZ * 0.5) return;
   const z = zVista(blanco.z), s = proj(BL.X, blanco.base, z), m = BL.LEN * s.k * 0.7 + 8;
   detras(s.x - m, s.x + m, s.y - BL.LEN * s.k * 0.6 - 8, s.y + 4, z, dibujarBlanco);
+  drawBombaClavada(z);
+}
+/** LA BOMBA CLAVADA (17/12, el autor via DEMO: "si le pega y no explota no se ve nada"): la que toco el casco sin estallar
+ *  queda a la vista donde entro —la cola con sus cuatro aletas afuera, inclinada como venia— y humea CLAVADA_T s. La que
+ *  estalla TARDE tambien, hasta que estalla (ahi la tapa el fuego). Lee `blanco.impacto` (systems/blanco.js). */
+const CLAVADA_T = 4.5;
+function drawBombaClavada(z) {
+  const im = blanco.impacto;
+  if (!im) return;
+  const edad = run.t - im.t;
+  if (!(edad >= 0 && edad < CLAVADA_T) || (im.k === 'tarde' && !(blanco.tardeT > 0))) return;
+  const s = proj(im.x, im.y, z), k = s.k;
+  const r = Math.max(2.2, 0.3 * k);           // el radio de la cola (una MK-17 tiene ~0,4 m; un poco mas, que se lea de lejos)
+  const a = Math.min(1, edad * 8) * Math.min(1, (CLAVADA_T - edad) / 0.6);
+  ctx.save(); ctx.globalAlpha *= a;
+  // EL HUMO: bocanadas grises que suben y se abren, cada una con su fase
+  for (let i = 0; i < 6; i++) {
+    const u = ((edad * 0.9 + i / 6) % 1), sube = u * (3.2 * k + 16), ab = r * (1.2 + u * 3.2);
+    ctx.globalAlpha = a * (1 - u) * 0.55;
+    ctx.fillStyle = i % 2 ? '#8a8f93' : '#5f6468';
+    ctx.beginPath(); ctx.arc(s.x + Math.sin(edad * 2 + i) * r * 0.8 + u * r * 1.5, s.y - r - sube, ab, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = a;
+  // EL DESTELLO DEL GOLPE (las primeras decimas): un aro blanco que se abre — el ojo va ahi antes que al rotulo
+  if (edad < 0.45) { const u = edad / 0.45; ctx.globalAlpha = a * (1 - u); ctx.strokeStyle = '#fff4d0'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(s.x, s.y, r * (1.5 + u * 6), 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = a; }
+  // LA COLA: el cono de atras, de canto (viene de arriba y de frente: la vemos inclinada hacia la camara)
+  ctx.translate(s.x, s.y); ctx.rotate(-0.35);
+  // el agujero de la chapa, negro, alrededor de donde entro
+  ctx.fillStyle = '#0b0d0e'; ctx.beginPath(); ctx.ellipse(0, 0, r * 1.5, r * 0.7, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#2b2f1c'; ctx.fillRect(-r, -r * 2.2, r * 2, r * 2.2);
+  ctx.fillStyle = '#525c30'; ctx.fillRect(-r * 0.6, -r * 2.2, r * 1.2, r * 2.2);
+  // las cuatro aletas en cruz, en la punta de afuera
+  ctx.fillStyle = '#3b4322';
+  ctx.fillRect(-r * 2.1, -r * 2.6, r * 4.2, Math.max(1, r * 0.45));
+  ctx.fillRect(-Math.max(0.5, r * 0.22), -r * 4.0, Math.max(1, r * 0.45), r * 3);
+  ctx.restore();
 }
 function dibujarBlanco() {
   const z = zVista(blanco.z);   // se DIBUJA a la profundidad comprimida (ver zVista)

@@ -302,6 +302,12 @@ const seña = c => { if (!blanco.dicho[c]) { blanco.dicho[c] = 1; blanco.cues.pu
 /** Las señas pendientes, y se vacian (game.js las pasa a la radio). */
 export const cues = () => blanco.cues.splice(0);
 
+/** EL GOLPE QUE NO REVIENTA (17/12, el autor via DEMO: "cuando la bomba le pega y no explota no se entiende nada"): lo que
+ *  le paso a la bomba que toco el casco sin estallar —'falla', 'fallacaida', 'dormida' o 'tarde'— y donde. Lo leen game.js
+ *  (el ruido, el temblor y el rotulo ¡LE DIO! ¡NO EXPLOTÓ!) y render/blanco.js (la bomba clavada que humea). `n` cuenta. */
+let impactoN = 0;
+const impacto = (k, pm) => { blanco.impacto = { k, x: pm.x, y: Math.max(blanco.base + 1, pm.y), t: run.t, n: ++impactoN }; };
+
 const veredicto = (clave, x, y, z, col) => {
   blanco.res = clave; blanco.resT = run.t;
   seña(clave);
@@ -389,6 +395,7 @@ export function golpe(pm, z0) {
     // LA BOMBA QUE NO DESPERTO: pega, rebota en la chapa y no pasa nada. Chispas y un golpe seco —
     // el sonido de haber hecho todo bien menos la altura.
     veredicto('dormida', pm.x, pm.y, blanco.z, P.warn);
+    impacto('dormida', pm);
     cerca(pm.x, pm.y, blanco.z);
     explodeAt(pm.x, pm.y, blanco.z, false, true, true);
     beep(1400, 0.05, 'square', 0.05, -600);
@@ -421,6 +428,7 @@ export function golpe(pm, z0) {
       // frustracion, sin consejo que dar); si cayo poco, que la suelte mas alto y mas temprano.
       const bien = (pm.t || 0) >= bi.pDet[2];
       veredicto(bien ? 'falla' : 'fallacaida', pm.x, pm.y, blanco.z, P.warn);
+      impacto(r === 'tarde' ? 'tarde' : bien ? 'falla' : 'fallacaida', pm);
       return true;
     }
   }
