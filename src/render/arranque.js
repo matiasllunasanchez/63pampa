@@ -273,12 +273,14 @@ function pedirNombre(listo) {
 const BIENV_KEY = 'rasante_bienvenida';
 const VERSION_JUEGO = typeof __RASANTE_VERSION__ !== 'undefined' ? __RASANTE_VERSION__ : '';
 function bienvenidaPendiente() { try { return localStorage.getItem(BIENV_KEY) !== VERSION_JUEGO; } catch (e) { return false; } }
-/** El icono de Instagram (`ig`) o de TikTok, dibujado en SVG (sin imagenes), del alto de la letra y en blanco. */
-function iconoRed(ig) {
+/** El icono de una red ('ig' Instagram, 'tt' TikTok, 'dc' Discord), dibujado en SVG (sin imagenes), del alto de la letra y en blanco. */
+function iconoRed(red) {
   const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('viewBox', '0 0 24 24');
   svg.style.cssText = 'width:1.05em;height:1.05em;vertical-align:-0.17em;margin:0 .12em;';
-  svg.innerHTML = ig
+  svg.innerHTML = red === 'dc'
+    ? '<path fill="#eef2f4" d="M19.6 5.3A17 17 0 0 0 15.4 4l-.5 1a15.7 15.7 0 0 0-5.8 0l-.5-1a17 17 0 0 0-4.2 1.3C1.7 9.3 1 13.2 1.3 17a17 17 0 0 0 5.2 2.6l1.1-1.8c-.6-.2-1.2-.5-1.7-.8l.4-.3a12.1 12.1 0 0 0 11.4 0l.4.3c-.5.3-1.1.6-1.7.8l1.1 1.8a17 17 0 0 0 5.2-2.6c.4-4.4-.7-8.3-2.9-11.7z"/><ellipse cx="8.6" cy="12.7" rx="1.7" ry="1.9" fill="#000"/><ellipse cx="15.4" cy="12.7" rx="1.7" ry="1.9" fill="#000"/>'
+    : red === 'ig'
     ? '<rect x="3" y="3" width="18" height="18" rx="5.2" fill="none" stroke="#eef2f4" stroke-width="2.2"/><circle cx="12" cy="12" r="4.1" fill="none" stroke="#eef2f4" stroke-width="2.2"/><circle cx="17.3" cy="6.7" r="1.35" fill="#eef2f4"/>'
     : '<path fill="#eef2f4" d="M13.6 2.5h3.2c.3 2.2 1.8 3.7 4 3.9v3.2c-1.5 0-2.9-.45-4-1.2v6.9a6 6 0 1 1-6-6c.3 0 .6 0 .9.07v3.3a2.75 2.75 0 1 0 1.9 2.6V2.5z"/>';
   return svg;
@@ -308,10 +310,10 @@ function pedirBienvenida(listo) {
   for (const renglon of T('bienv_cuerpo').split('\n')) {
     const d = document.createElement('div');
     d.style.marginBottom = '1.2vh';
-    // la cuenta de las redes, en ambar; {ig} y {tt}, los iconos de Instagram y TikTok (13/12, el autor), claros sobre el negro
-    for (const pedazo of renglon.split(/(@malvinas\.rasante|\{ig\}|\{tt\})/)) {
+    // la cuenta de las redes, en ambar; {ig}, {tt} y {dc}, los iconos de Instagram, TikTok y Discord (13/12, el autor), claros sobre el negro
+    for (const pedazo of renglon.split(/(@malvinas\.rasante|\{ig\}|\{tt\}|\{dc\})/)) {
       if (pedazo === '@malvinas.rasante') { const c = document.createElement('span'); c.textContent = pedazo; c.style.color = '#e8a33d'; d.append(c); }
-      else if (pedazo === '{ig}' || pedazo === '{tt}') d.append(iconoRed(pedazo === '{ig}'));
+      else if (/^\{(ig|tt|dc)\}$/.test(pedazo)) d.append(iconoRed(pedazo.slice(1, 3)));
       else if (pedazo) d.append(pedazo);
     }
     txt.appendChild(d);

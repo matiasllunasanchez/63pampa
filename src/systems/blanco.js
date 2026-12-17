@@ -816,13 +816,13 @@ export const perdida = () => blanco.on && blanco.perdidaT >= 0;
 
 /** EL SIGUIENTE EN LA FILA toma la pasada: el buque queda a `BL.FILA_M` —el de atras venia a
  *  segundos— y el avion trae su carga entera. El relevo (game.js) cuenta el cambio de mando. */
-export function enFila() {
+export function enFila(dM = BL.FILA_M) {
   // (tambien despues de un choque en el cruce: el escape y el negro que ese cruce habia armado se
   // desarman — el que viene encara de nuevo)
   blanco.escapando = false; blanco.lento = false; blanco.negroT = -1; blanco.salidaT = -1; blanco.preNegroT = -1;
   blanco.pendiente = null; blanco.altPiso = -1;
-  run.dist = objetivo - BL.FILA_M;
-  blanco.z = blanco.zPrev = PZ + BL.FILA_M;
+  run.dist = objetivo - dM;   // (`dM`, 17/12: los modos sueltos lo ponen mas cerca — game.js RELEVO_ATRAS)
+  blanco.z = blanco.zPrev = PZ + dM;
   armar();
   pmissiles.length = 0;
   for (const k in blanco.dicho) delete blanco.dicho[k];

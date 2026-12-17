@@ -83,6 +83,8 @@ if (typeof window !== 'undefined') window.__puntoVuela = (n = 200, mot = '', x =
 // cada golpe que el avion aguanta larga un "-N" rojo que nace en el avion y vuela al reloj de SALUD (render/hud.js
 // danoVuela). Lo llena systems/damage.js (takeHit, roce); { x, y } en px del mundo, n = puntos que pego (escudo + chapa).
 export const danoVuela = [];
+/** LAS CHISPAS DEL GOLPE (17/12): el daño de cada golpe que saca vida; las ubica y dibuja render/chispas.js sobre tu avion. */
+export const chispasPedidas = [];
 /** EL TEXTO DE UN GOLPE QUE NO SACA VIDA (15/12, el autor via DEMO: los textos de impacto "flotando cerca del avion", no en la
  *  pila de carteles de arriba a la derecha): esquivaste, la onda te freno, el escudo de la corrida… Flota en el mundo, junto
  *  a donde se lo pide (`x`, `y`: px del mundo, el avion), y se apaga ahi. Lo que SI saca vida va por `danoAlReloj`. */
@@ -92,6 +94,8 @@ export function golpeTexto(x, y, txt, c) { popup(x, y, txt, c, false, true); }
 export function danoAlReloj(x, y, n, mot) {
   if (!(n >= 1) || !Number.isFinite(x) || !Number.isFinite(y)) return;
   danoVuela.push({ x, y, n: Math.round(n), mot: mot || '', t0: performance.now() });
+  chispasPedidas.push(n);   // (17/12: la chispa en la chapa — render/chispas.js)
+  if (chispasPedidas.length > 8) chispasPedidas.shift();
   if (danoVuela.length > 8) danoVuela.shift();
 }
 export function popup(x, y, txt, c, big, enMundo) {
@@ -196,6 +200,13 @@ export function columnaBomba(x, y, z, agua) {
 /** UN PIQUE: la columna chica de una trazadora que cae al agua (el escape, PLAN_VUELTA_REAL V2).
  *  La hermana menor de `columnaBomba`: pocas gotas, baja, y se va rapido. */
 export function piqueAgua(x, y, z) {
+  // (17/12, el autor: "sobre TIERRA, las balas del buque levantan agua del suelo"): el suelo bajo el pique decide. En
+  // tierra, terrones y polvo —la columna chica en la paleta de TIERRA, nacida en el suelo, mas ancha y con mas terrones—
+  const wz = run.dist + z;
+  if (esTierraEn(x, wz)) {
+    obstacles.push({ type: 'salpica', x, y: alturaSuelo(x, wz) + 0.2, z, boomT: 0, dur: 0.9, alto: 2.6, h: 2.6, ancho: 1.2, gotas: 22, subeT: 0.08, caeT: 0.5, rocio: 0.4, tierra: true, sem: Math.random() * 99, done: true });
+    return;
+  }
   // (28/11) la columna chica de render/columna.js, como objeto del mundo: avanza con el agua y se queda en el rebobinado
   obstacles.push({ type: 'salpica', x, y, z, boomT: 0, dur: 0.75, alto: 3.2, h: 3.2, ancho: 0.6, gotas: 8, subeT: 0.1, caeT: 0.4, sem: Math.random() * 99, done: true });
 }

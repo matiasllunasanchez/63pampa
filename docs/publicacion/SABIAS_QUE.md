@@ -221,3 +221,10 @@ La idea es mostrar que el HUD cargado de agujas es a propósito: los pilotos arg
   - "Indicadores digitales" no va: no hay fuente de que la cabina del Sea Harrier fuera digital.
   - No hay una fuente directa sobre el reloj, así que "reloj" queda en duda; la versión segura dice solo "brújula y velocímetro".
 - **En el juego:** el tablero de relojes analógicos ya existe; es el HUD de siempre. Conviene grabarlo en modo supervivencia, porque las lecciones del tutorial ponen un velo oscuro encima.
+
+## 11. Archivo de video a mano (material ajeno, dueño sin confirmar)
+
+Material que Matías juntó para usar en videos. Ninguno tiene dueño confirmado; Matías acepta el riesgo de reclamo (14/12: "que lo reclamen y bajo el video, no drama"). No poner origen ni fecha en textos públicos salvo que se verifique.
+
+- **Reel de `bonapartediamon` + `aviacion_de_argentina`** (14/12): https://www.instagram.com/reels/DesW8vYOvg_/ — ~3 min 50 s, vertical. La descripción dice: escena del documental británico "La apuesta de las Malvinas" (1982) sobre San Carlos. **Sin verificar** el documental ni el nombre. Pista para buscar al dueño original.
+- **Archivo de Facebook** (usado en 14 y 15): `~/Downloads/FDownloader.Net_AQNx0k…_720p_(HD).mp4`. Un clip parecido sale en The Aviationist (2020) con crédito "RN via Youtube"; no comprobado que sea la misma toma.

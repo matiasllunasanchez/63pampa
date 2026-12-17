@@ -80,7 +80,15 @@ export function drawMenu(w) {
     ctx.imageSmoothingEnabled = false;
     // (17/10, el autor: "que no lo tape el cuadro… centralo en el contenido libre que tiene"): centrado entre el
     // pie de la franja y el pie de la ficha
-    const ya = (pieFranja + L.ficha.y + L.ficha.h) / 2 - PH / 2 + Math.sin(w.t * 1.3) * 1.5;
+    // LA FLOTADA (17/12, el autor via DEMO: "que flote mas natural"): antes un seno solo (1,3 rad/s, ±1,5) y se notaba el
+    // vaiven de maquina. Ahora dos senos de periodos que no se repiten juntos (7,3 s y 4,1 s) para subir y bajar, una deriva
+    // lenta de costado (11,7 s) y, con FLOTA_CABECEO, un cabeceo de menos de un grado que sigue a la subida: sube con la nariz
+    // apenas arriba, baja con la nariz abajo — como un avion en el aire, no un cartel colgado
+    const tf = w.t, Wf = Math.PI * 2;
+    const yF = Math.sin(tf * Wf / 7.3) * 1.6 + Math.sin(tf * Wf / 4.1 + 1.7) * 0.7;
+    const vyF = Math.cos(tf * Wf / 7.3) * 1.6 * Wf / 7.3 + Math.cos(tf * Wf / 4.1 + 1.7) * 0.7 * Wf / 4.1;   // la velocidad de la subida
+    const xF = Math.sin(tf * Wf / 11.7 + 0.6) * 1.2;
+    const ya = (pieFranja + L.ficha.y + L.ficha.h) / 2 - PH / 2 + (FLOTA.vieja ? Math.sin(tf * 1.3) * 1.5 : yF);
     // BLOQUEADO (prod, 17/11): en gris, apagado, con el candado arriba — se recorre pero no se elige
     // (PROXIMAMENTE: la silueta, en negro con el borde apenas marcado)
     if (pl.proximo) { ctx.save(); ctx.filter = 'brightness(0) drop-shadow(0 0 0.6px #4a5a62)'; ctx.globalAlpha = 0.85; }
@@ -89,8 +97,23 @@ export function drawMenu(w) {
     // posiciones de MEDIO pixel del lienzo; sin suavizado, cada cuadro el muestreo comia o duplicaba otra fila de la
     // ilustracion y los bordes titilaban. Se clava la esquina al pixel entero del LIENZO (la escala del contexto): la
     // ilustracion se mueve de a un pixel suyo, entera, y la flotada se sigue viendo suave.
-    const M = ctx.getTransform(), px = Math.round(M.a * (cx - PW / 2) + M.e), py = Math.round(M.d * ya + M.f);
+    // EL BALANCEO (17/12, el autor via DEMO: "un balanceo leve", no un alabeo de verdad): el dibujo entero se mece ±1,5° con
+    // su propio ritmo (5,9 s, otro que el de la subida), sumado al cabeceo
+    const balanceo = FLOTA.balanceo ? Math.sin(tf * Wf / 5.9 + 0.9) * 1.5 : 0;
+    const cab = ((FLOTA.cabeceo ? -vyF * 0.35 : 0) + balanceo) * Math.PI / 180;   // (cabeceo: grados por px/s; ±0,8° como mucho)
+    if (cab) { ctx.save(); ctx.translate(cx + xF, ya + PH / 2); ctx.rotate(cab); ctx.translate(-(cx + xF), -(ya + PH / 2)); }
+    // LISO (17/12, el autor via DEMO: "se mueve rarisimo, todo trabado"): clavado al pixel, la deriva de ±1,2 y la subida
+    // avanzaban a saltos de un pixel del lienzo (dos de pantalla) cada medio segundo, y con el balanceo el redondeo se hacia
+    // en el espacio GIRADO (M.a sin M.c): el avion saltaba. Ahora la posicion y el giro van con decimales y el dibujo se
+    // muestrea SUAVIZADO ('high'): sin saltos y sin el titileo de filas del 13/12 (ese venia de muestrear al vecino)
+    if (FLOTA.liso && !FLOTA.vieja) {
+      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(ilus, cx + xF - PW / 2, ya, PW, PH);
+    } else {
+    const M = ctx.getTransform(), px = Math.round(M.a * (cx + (FLOTA.vieja ? 0 : xF) - PW / 2) + M.e), py = Math.round(M.d * ya + M.f);
     ctx.drawImage(ilus, (px - M.e) / M.a, (py - M.f) / M.d, Math.round(PW * M.a) / M.a, Math.round(PH * M.d) / M.d);
+    }
+    if (cab) ctx.restore();
     if (w.bloqueado) ctx.restore();
     ctx.imageSmoothingEnabled = smooth;
     if (w.bloqueado) candado(cx, ya + PH / 2 - 4, typeof w.bloqueado === 'string' ? w.bloqueado : T('avionBloqueado'));
@@ -294,6 +317,10 @@ function renglones(txt, ancho) {
 /** La ilustracion GRANDE del avion que se dibuja al doble (el Hercules): seleccion_grande.png, al lado de
  *  la de siempre. Se pide la primera vez y queda en cache; mientras no carga, la normal. */
 const SEL_GRANDE = new Map();
+// SONDA (17/12): `__flota(true)` prende el cabeceo de la propuesta B — QUITAR al elegir
+export const FLOTA = { cabeceo: false, vieja: false, balanceo: true, liso: true };
+// ('a' / 'b' / 'ab' = A con balanceo / 'bb' = B con balanceo)
+if (typeof window !== 'undefined') window.__flota = (m, liso = true) => { FLOTA.liso = liso; FLOTA.cabeceo = m[0] === 'b'; FLOTA.balanceo = m.length === 2; FLOTA.vieja = m === 'vieja'; return m; };
 function selGrande(pl) {
   let im = SEL_GRANDE.get(pl.key);
   if (!im) { im = new Image(); im.src = pl.src.slice(0, pl.src.lastIndexOf('/') + 1) + 'seleccion_grande.png'; SEL_GRANDE.set(pl.key, im); }

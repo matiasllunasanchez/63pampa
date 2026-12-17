@@ -50,7 +50,7 @@ import { MAR_HONDO, MAR_GRANO, OLA_CRESTA, ESPUMA_VAR, MAR_LEJOS, PIQUE, SHIP_UH
 import { RUNWAYS, PORT_H } from '../data/runways.js';
 import { NOCHE } from '../data/noche.js';
 import { formationSlots, puestoFormacion } from '../core/squad.js';
-import { PLANE_SCALE } from './plane.js';
+import { PLANE_SCALE, navPrev } from './plane.js';
 import { SHIP_CLASS } from '../data/ships.js';
 import { hitbox, planeBox, hullReach, HULL_Y, SOLDIER, globoY, POSTE, radioPartes } from '../core/hitbox.js';
 import { inBank, fogVis, fogTop, fogFade, alfaCielo } from '../systems/fog.js';
@@ -76,6 +76,8 @@ let caraGlobo = 0;   // la proxima carita de los globos del tutorial (ver el glo
 const hex2rgb = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 function mkStops(pal) { return { far: hex2rgb(pal.far), mid: hex2rgb(pal.mid), near: hex2rgb(pal.near) }; }
 /** color del suelo a profundidad f (0=horizonte, 1=primer plano), como string css */
+/** Un 'rgb(r,g,b)' multiplicado (la turba de la base: el tono del campo con su vaiven, ver portRow). */
+const mulRgb = (c, k) => c.replace(/\d+/g, v => Math.min(255, Math.round(v * k)));
 function groundCol(st, f) {
   const [a, b, t] = f < 0.5 ? [st.far, st.mid, f / 0.5] : [st.mid, st.near, (f - 0.5) / 0.5];
   return 'rgb(' + (a[0] + (b[0] - a[0]) * t | 0) + ',' + (a[1] + (b[1] - a[1]) * t | 0) + ',' + (a[2] + (b[2] - a[2]) * t | 0) + ')';
@@ -298,8 +300,12 @@ function portRow(y, wz, k, x0, x1, f) {
   // TURBA MALVINENSE, en DEGRADE: eran tres tonos con corte duro segun la fila, y el campo de la base
   // se leia en franjas horizontales ("en la pista lo mismo", el autor 4/10). Los mismos tres tonos,
   // ahora interpolados, y encima las manchas redondas y el grano del campo (groundMottle).
+  // (17/12, el autor via DEMO: "el pasto de la pista es verde y las lomas de arriba de otro color; el corte se nota"): los
+  // tres tonos eran FIJOS (#323a2b…), una turba verde oscura en todos los climas, mientras las lomas y el campo de despues de
+  // la base salen del TEMA (theme.land, que cambia con el cielo). Ahora la turba de la base es el mismo degradado del campo
+  // (groundCol, como el suelo 'land') y el vaiven de tono de antes queda encima, ±7 %: un solo suelo, sin costura
   const vl = Math.max(-1, Math.min(1, (Math.sin(wz * 0.22) + Math.sin(wz * 0.07)) / 1.6));
-  px(x0, y, x1 - x0, rowH, vl > 0 ? mez('#323a2b', '#39402f', vl) : mez('#323a2b', '#2b3226', -vl));
+  px(x0, y, x1 - x0, rowH, mulRgb(groundCol(LAND_ST, f), 1 + vl * 0.07));
   // (SIN el grano de groundMottle: en la base, de cerca, las motas se estiraban con el paralaje y se
   // leia LLUVIA — el autor, 4/10. El campo de la base lleva matojos y matas: ver drawBaseVeg)
   // --- PISTA --- solo se pinta la parte del tramo que le toca (recorte contra [x0,x1))
@@ -548,10 +554,30 @@ function drawLucesPista(dv) {
       ctx.restore();
     }
     // el REFLEJO de las luces de navegacion, al pie de cada punta
+    // (17/12: el tuyo, al pie de donde se DIBUJO su luz el cuadro anterior —plane.js navPrev—; los numerales y los de atras,
+    // abajo, cada uno con las suyas)
+    if (a !== aviones[0]) continue;
+    let np = null;
+    for (const q of navPrev) if (!q.aguaDe && (!np || Math.abs(q.wz - a.z) < Math.abs(np.wz - a.z))) np = q;
     for (const [lado, col] of [[-1, '#ff4a3a'], [1, '#4aff7a']]) {
       const s = proj(a.x + lado * semi, gy, a.z), t = Math.max(1, s.k * 0.12);
+      if (np) s.x = lado < 0 ? np.lx : np.rx;
       ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = L.NAV_A * on; ctx.fillStyle = col;
       ctx.fillRect(s.x - t / 2, s.y, t, Math.max(1, s.k * 0.5));
+      ctx.globalCompositeOperation = 'source-over';
+    }
+  }
+  // (17/12, el autor via DEMO: "el reflejo en el suelo de los numerales, debajo de SUS luces, como el mio") TODOS LOS QUE
+  // PRENDIERON LUCES el cuadro anterior —la formacion y los que despegan atras (render/squad.js)—: el reflejo al pie de cada
+  // punta dibujada, en el suelo de SU profundidad. En la pista y rodando (se apagan al levantar, como el tuyo)
+  if (S.state === 'takeoff') for (const q of navPrev) {
+    if (!q.aguaDe) continue;
+    const on = Math.max(0, 1 - Math.max(0, plane.y - gy) / L.FARO_ALTO);
+    if (on <= 0.02) continue;
+    const s = proj(0, gy, q.wz), t = Math.max(1, s.k * 0.12);
+    for (const [x, col] of [[q.lx, '#ff4a3a'], [q.rx, '#4aff7a']]) {
+      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = L.NAV_A * on; ctx.fillStyle = col;
+      ctx.fillRect(x - t / 2, s.y, t, Math.max(1, s.k * 0.5));
       ctx.globalCompositeOperation = 'source-over';
     }
   }

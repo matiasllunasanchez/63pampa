@@ -89,7 +89,7 @@ export function drawSalitre(sal) {
 import { run } from '../core/run.js';
 import { cv, SC, PZ } from './ctx.js';
 import { obstacles } from '../core/world.js';
-import { plane } from '../core/state.js';
+import { plane, S } from '../core/state.js';
 import { OLA_H, OLA_WZ, OLA_WZ_VAR } from '../data/tuning.js';
 // EL BULTO DE UNA OLA, la misma cuenta que systems/rasCorrida.js `bump` (render no importa systems: copiada con las mismas
 // perillas de data/tuning.js; si cambia alla, cambia aca)
@@ -112,19 +112,24 @@ const AGUA = {
   // chorros que ya nacen corriendo, mas grandes, y la lamina a pleno con el ovalo limpio mas chico
   lava:  { nacen: 45, r: [1.6, 3.2], crece: 0, suelta: 0.05, acel: 60, vmax: 110, cola: 0.35 },
   LAVA_LIMPIO: 0.62, LAVA_LAMINA: 1.0,
+  // A FONDO Y A RAS (17/12, el autor via DEMO: "muy rapido o con turbo, a 5 m o menos, el agua del vidrio se DUPLICA: el
+  // doble de rapido y el doble de cantidad, y se cierra un poco hacia el centro"): `furia` 0..1, con rampa (SUBE/BAJA por s).
+  // RAPIDA: la parte de las gotas que corre al doble (el resto, como siempre). LIMPIO: el ovalo limpio, a esa fraccion.
+  // Sigue siendo decorado: el ovalo achicado no llega al avion ni a la mira
+  FURIA: { ALT: [5, 7], VEL: [1.15, 1.4], SUBE: 2.2, BAJA: 1.2, RAPIDA: 0.7, LIMPIO: 0.82 },
   // LOS SALPICONES DE OLA (16/12, el autor: "al pasar cerca de una ola, salpicones grandes, cortos, del lado de la ola")
   SALPICON: { DUR: 0.8, CERCA: 2.6, GOTAS: 9 },
   perla: { nacen: 18, r: [0.8, 1.5], crece: 0, suelta: 0.15, acel: 420, vmax: 240, cola: 0.05 },
 };
 const gotas = [];
-let lavaUlt = 0, chico = null, mascara = null, lamina = null, mascaraLava = null, splC = null;
+let lavaUlt = 0, chico = null, mascara = null, lamina = null, mascaraLava = null, mascaraFuria = null, splC = null, furia = 0;
 const dentroLimpio = (x, y, e = 1) => {
   const L = AGUA.LIMPIO, nx = (x - W / 2) / (W * L[0] * e), ny = (y - H * L[2]) / (H * L[1] * e);
   return nx * nx + ny * ny < 1;
 };
 // LA MASCARA de la lamina (una vez): 0 en el centro, sube hacia los bordes con ruido, y lenguas que suben desde abajo
 function armarMascara() {
-  mascara = hacerMascara(1); mascaraLava = hacerMascara(AGUA.LAVA_LIMPIO);
+  mascara = hacerMascara(1); mascaraLava = hacerMascara(AGUA.LAVA_LIMPIO); mascaraFuria = hacerMascara(AGUA.FURIA.LIMPIO);
   const mw = mascara.width, mh = mascara.height;
   chico = document.createElement('canvas'); chico.width = mw; chico.height = mh;
   lamina = document.createElement('canvas'); lamina.width = mw; lamina.height = mh;
@@ -154,6 +159,7 @@ function drawLamina(a, t, lava = 0) {
   c.imageSmoothingEnabled = true; c.globalCompositeOperation = 'copy'; c.drawImage(cv, 0, -3 * SC * 4 / 4, cv.width, cv.height, 0, 0, mw, mh);
   l.globalCompositeOperation = 'copy'; l.drawImage(mascara, 0, 0);
   if (lava > 0.01) { l.globalCompositeOperation = 'source-over'; l.globalAlpha = Math.min(1, lava); l.drawImage(mascaraLava, 0, 0); l.globalAlpha = 1; }
+  if (furia > 0.01) { l.globalCompositeOperation = 'source-over'; l.globalAlpha = furia; l.drawImage(mascaraFuria, 0, 0); l.globalAlpha = 1; }
   l.globalCompositeOperation = 'source-in'; l.drawImage(chico, 0, 0);
   // un aclarado frio encima (el agua blanquea lo que hay atras)
   l.globalCompositeOperation = 'source-atop'; l.fillStyle = 'rgba(200,222,230,0.28)'; l.fillRect(0, 0, mw, mh);
@@ -208,7 +214,8 @@ function nace(tipo, e = 1) {
   return null;
 }
 function mk(tipo, x, y, r, A) {
-  { return { tipo, x, y, r, rMax: r * (1.6 + Math.random() * 0.8), t: 0, suelta: A.suelta * (0.5 + Math.random()), v: 0, cola: 0, ang: 0, a: 0, vida: 0 };
+  { return { tipo, x, y, r, rMax: r * (1.6 + Math.random() * 0.8), t: 0, suelta: A.suelta * (0.5 + Math.random()), v: 0, cola: 0, ang: 0, a: 0, vida: 0,
+    rapida: Math.random() < AGUA.FURIA.RAPIDA };   // (17/12: si corre al doble con la furia)
   }
 }
 // EL SALPICON: una mancha de agua que pega y se escurre (el fondo borroso y aclarado, recortado en una forma de chorros)
@@ -273,15 +280,21 @@ export function drawLavado(k) {
   if (ola !== null) { if (ola <= 0) salpicar(-1); if (ola >= 0) salpicar(1); }
   const ahora = performance.now() / 1000, dt = lavaUlt ? Math.min(0.05, ahora - lavaUlt) : 0;
   lavaUlt = ahora;
+  // LA FURIA (17/12): turbo, o bastante sobre la velocidad de siempre (run.velU), y a ras; sube y baja en rampa
+  { const F = AGUA.FURIA, rap = run.boost ? 1 : Math.max(0, Math.min(1, ((run.velU || 1) - F.VEL[0]) / (F.VEL[1] - F.VEL[0])));
+    const bajo = Math.max(0, Math.min(1, (F.ALT[1] - plane.y) / (F.ALT[1] - F.ALT[0])));
+    const obj = (S.state === 'play' ? rap * bajo : 0) * Math.min(1, moja * 1.5);
+    furia = obj > furia ? Math.min(obj, furia + dt * F.SUBE) : Math.max(obj, furia - dt * F.BAJA);
+    if (typeof window !== 'undefined' && window.__furia != null) furia = +window.__furia; }   // (SONDA: fija la furia — QUITAR)
   // la lamina: la nube moja todo; el rocio sin siliconar tambien, menos; con el siliconado el agua no se queda
   const lam = Math.max(nube, sil ? moja * 0.1 : moja * 0.35);
   if (!(lam > 0.01 || moja > 0.01 || lava > 0.01 || gotas.length || salpicones.length)) { lavaUlt = 0; return; }
   ctx.save();
-  drawLamina(Math.max(lam, lava), ahora, lava);
+  drawLamina(Math.min(1, Math.max(lam * (1 + furia * 0.6), lava)), ahora, lava);   // (17/12: con la furia, mas agua en la lamina)
   drawSalpicones(dt);
   // las que nacen este cuadro
   const tipo = sil ? 'perla' : 'pega', cuanta = Math.max(moja, nube * 0.5);
-  for (let i = 0, m = Math.floor(AGUA[tipo].nacen * cuanta * dt + Math.random()); i < m && gotas.length < AGUA.GOTAS; i++) { const g = nace(tipo); if (g) gotas.push(g); }
+  for (let i = 0, m = Math.floor(AGUA[tipo].nacen * cuanta * (1 + furia) * dt + Math.random()); i < m && gotas.length < AGUA.GOTAS * (1 + furia); i++) { const g = nace(tipo, 1 - (1 - AGUA.FURIA.LIMPIO) * furia); if (g) gotas.push(g); }
   for (let i = 0, m = Math.floor(AGUA.lava.nacen * lava * dt + Math.random() * lava); i < m && gotas.length < AGUA.GOTAS * 2.5; i++) { const g = nace('lava', AGUA.LAVA_LIMPIO); if (g) gotas.push(g); }
   const cx = W * AGUA.CX, cy = H * AGUA.CY;
   for (let i = gotas.length - 1; i >= 0; i--) {
@@ -291,7 +304,8 @@ export function drawLavado(k) {
     const dx = g.x - cx, dy = g.y - cy, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d * 0.6 - AGUA.SUBE, u = Math.hypot(ux, uy);
     g.ang = Math.atan2(uy / u, ux / u);
     if (g.t < g.suelta) { g.r = Math.min(g.rMax, g.r + A.crece * dt); }   // pegada: crece
-    else { g.v = Math.min(A.vmax, g.v + A.acel * dt * (g.r / A.r[1])); g.x += ux / u * g.v * dt; g.y += uy / u * g.v * dt; g.r = Math.max(0.6, g.r - 0.15 * dt); }
+    else { const kF = g.rapida ? 1 + furia : 1;   // (17/12: con la furia, la mayoria corre al doble)
+      g.v = Math.min(A.vmax * kF, g.v + A.acel * kF * dt * (g.r / A.r[1])); g.x += ux / u * g.v * dt; g.y += uy / u * g.v * dt; g.r = Math.max(0.6, g.r - 0.15 * dt); }
     g.cola = Math.min(g.r * 9, g.v * A.cola * (g.tipo === 'perla' ? 0.6 : 1) + (g.t > g.suelta ? 1 : 0));
     // entra suave; se va por el borde o se apaga cuando ya no hay agua
     const sobra = moja > 0.01 || nube > 0.01 || lava > 0.01 || g.tipo === 'lava';

@@ -433,21 +433,42 @@ const TIPS = ANCLAS.base.tips;
 
 /** Las luces de navegacion del avion del jugador, en PANTALLA (las puntas ya resueltas con su giro). */
 // (las puntas que llegan son las de la ESTELA, corridas TIP_OUT afuera del ala: las luces van EN la punta)
+// (17/12, el autor via DEMO: "¿por que mis numerales tienen las luces en la punta y yo en el medio?"): las puntas llegan en
+// pixeles de MUNDO medidas con `spW`, pero el sprite se dibuja adentro de una escala mas (U = 1,5: la silueta lo dice, su
+// transformacion es 1,5 veces la del mundo) — la luz caia a 2/3 del ala. Se corrige con la escala de verdad del dibujo
 function navMias(lx, ly, rx, ry, cx, cy, k) {
-  const en = (p, c) => c + (p - c) / TIP_OUT;
+  const B = ctx.getTransform(), sil = silueta;
+  const kS = sil ? Math.hypot(sil.m.a, sil.m.b) / (Math.hypot(B.a, B.b) || 1) : 1;
+  const en = (p, c) => c + (p - c) / TIP_OUT * kS;
   navLuces(en(lx, cx), en(ly, cy), en(rx, cx), en(ry, cy), cx, cy, k, plane.x, PZ, 1, 0);
 }
 /** LAS LUCES DE NAVEGACION de un avion propio en PANTALLA: roja a la izquierda, verde a la derecha y el
  *  destello blanco, con su reflejo si abajo hay agua. `wx, wz` = donde esta en el mundo (para el agua de
  *  abajo), `f` = su escala relativa al lider, `ph` = la fase del destello (que no titilen todos juntos).
  *  La usan el lider y la formacion del despegue (render/squad.js, 13/11). */
-export function navLuces(lx, ly, rx, ry, cx, cy, k, wx, wz, f = 1, ph = 0) {
-  const ySup = proj(wx, 0, wz).y, sobreAgua = !esTierraEn(wx, run.dist + wz);
+// (17/12, el autor via DEMO: "las luces y el reflejo del mio estan bien, los de los numerales no"): el agua de abajo se decidia
+// por avion, en SU punto del mundo, y en la pista el tuyo reflejaba y los de al lado no. Ahora el agua se mira donde esta
+// el LIDER (`aguaDe` = [x, z] del lider; los numerales lo pasan): despegan del mismo piso, reflejan igual
+/** LAS PUNTAS CON LUZ DEL ULTIMO CUADRO, en pantalla, con su `wz` (17/12): el reflejo de la pista de noche (world.js
+ *  drawLucesPista) se dibuja ANTES que los aviones y ponia el pie de cada luz a una semienvergadura fija —la tuya, en
+ *  metros—: en los numerales, mas grandes en pantalla, caia adentro del ala. Ahora cae donde se dibujo la luz. */
+export const navPuntas = [], navPrev = [];   // (navPrev: las del cuadro anterior, que son las que lee la pista)
+let navCuadro = -1;
+let altoLider = 7;   // (px de pantalla de la luz del lider a su suelo, el ultimo cuadro — lo usan los numerales)
+export function navLuces(lx, ly, rx, ry, cx, cy, k, wx, wz, f = 1, ph = 0, aguaDe = null) {
+  if (navCuadro !== run.t) { navCuadro = run.t; navPrev.length = 0; navPrev.push(...navPuntas); navPuntas.length = 0; }
+  // …Y EL LARGO DEL REFLEJO, el del lider a la escala de este: los numerales van con el centro casi al ras del piso de su
+  // puesto (la luz quedaba a 0,1 px del suelo y el reflejo no salia), el tuyo a 1,2 m. Con `aguaDe`, el suelo va a la
+  // misma distancia de la luz que en el tuyo
+  const ySup = proj(wx, 0, wz).y;
+  navPuntas.push({ lx, rx, wz, aguaDe: !!aguaDe });   // (17/12: el reflejo en la PISTA va al pie de estas — render/world.js drawLucesPista)
+  const sobreAgua = aguaDe ? !esTierraEn(aguaDe[0], run.dist + aguaDe[1]) : !esTierraEn(wx, run.dist + wz);
+  if (!aguaDe) altoLider = ySup - ly;   // (desde la LUZ: en los numerales el ala cae mas abajo del centro que en el tuyo)
   const t = Math.max(1, 2 * f), R = Math.max(2.5, 4 * f);   // (22/11: halo chico — "mucha luz, no se entiende nada")
   const una = (x, y, hex, rgb, a) => {
     nucleoLuz(x, y, t * 0.42, rgb, Math.min(1, a * 1.6));   // (22/11: redonda, no el cuadrado de antes)
     luz(ctx, x, y, R, rgb, Math.min(1, a * 0.5));
-    if (sobreAgua) reflejoLuz(x, y, ySup, F / wz, hex, rgb, a * 0.8);
+    if (sobreAgua) reflejoLuz(x, y, aguaDe ? y + altoLider * f : ySup, F / wz, hex, rgb, a * 0.8);
   };
   una(lx, ly, '#ff4a3a', [255, 70, 50], 0.6 * k);
   una(rx, ry, '#4aff7a', [70, 255, 120], 0.6 * k);

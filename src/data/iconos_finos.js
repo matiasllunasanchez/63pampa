@@ -230,24 +230,26 @@ export const ICONOS_FINOS = {
     '..ooo........................',
     '.............................',
   ],
-  // LA BOMBA (28/11, la foto del autor: "la bomba es la que te mando"): la de proposito general NEGRA, con la ojiva roma, la
-  // BANDA NARANJA en su base, el cono de la cola y las aletas en caja gris oscuro. Antes: crema, bandas rojas y cola dorada.
+  // LA BOMBA (28/11, la foto del autor: "la bomba es la que te mando"): era la NEGRA con la banda naranja y las aletas en caja.
+  // (17/12, el autor via DEMO: "mas prolija", con la foto de un modelo como referencia de ESTILO): cuerpo OLIVA con la luz
+  // arriba, la FAJA AMARILLA cerca de la nariz, la ojiva y su espoleta, dos orejas de suspension arriba, el cono de la cola
+  // y las aletas EN FLECHA (arriba, abajo y la del medio de canto). Los colores salen de esa foto, no de un dato de 1982.
   bomba: [
-    '.oooooo......................',
-    'oAAAAAAo.....................',
-    'oBCCCCBo...ooooooooooooo.....',
-    'oBxxxxBo..ohhhhhhhDDhhhhoo...',
-    'oBxxxxBooohhhhhhhhDDhhhhhho..',
-    'oBxxxxBAhhggggggggEEggggggho.',
-    'oBAAAABBggggggggggEEggggggggo',
-    'oBBBBBBBggggggggggEEggggggggK',
-    'oBCCCCBBggggggggggEEggggggggo',
-    'oBxxxxBCsssgggggggEEggggssso.',
-    'oBxxxxBooossssssssFFsssssso..',
-    'oBxxxxBo..osssssssFFssssoo...',
-    'oBAAAABo...ooooooooooooo.....',
-    'oCCCCCCo.....................',
-    '.oooooo......................',
+    '.o...........................',
+    'oAo.........o...o............',
+    'oBAo.....oooJoooJooooooo.....',
+    'oBBAoo.oohhhhhhhhhhhDDhhoo...',
+    'oBBBAAohhgggggggggggEEgghho..',
+    'oBBBBhhgggggggggggggEEggggho.',
+    'oBBBBgggggggggggggggEEgggggJo',
+    'oBBBBgggggggggggggggEEgggggKJ',
+    'oBBBBssgggggggggggggEEggggsLo',
+    'oBBBCssssgggggggggggEEggssso.',
+    'oBBCCBosssssssssssssFFsssso..',
+    'oBCCoo.oosssssssssssFFssoo...',
+    'oCCo.....ooooooooooooooo.....',
+    'oCo..........................',
+    '.o...........................',
   ],
   chapitas: [
     '.....oo.....oo.....oo.....oo.',
@@ -309,5 +311,5 @@ export const ICONOS_FINOS = {
 // los de colores propios (la bomba): letra → color. Las mayusculas son otros materiales.
 export const ICONOS_FINOS_PAL = {
   exocet: { o: '#1c2a33', h: '#f4f8fa', g: '#d8e0e4', s: '#9fb0b8', x: '#2a3338', X: '#4a565c', E: '#e0442c', F: '#b8c6cc' },
-  bomba: { o: '#0b0d0e', h: '#6d7378', g: '#363a3d', s: '#1d2022', A: '#5e6468', B: '#41464a', C: '#2b2f32', D: '#f4aa52', E: '#da842c', F: '#9c5519', J: '#e4e6e7', K: '#c6cacc', L: '#8d9194', x: '#0a0e11' },   // (28/11: negra, banda naranja)
+  bomba: { o: '#14160c', h: '#8d9a5c', g: '#5d6837', s: '#3b4322', A: '#7d8a50', B: '#525c30', C: '#333a1d', D: '#f6dc4a', E: '#dcb820', F: '#8e7612', J: '#e4e6e7', K: '#aeb3b6', L: '#6f7477', x: '#0a0e11' },   // (17/12: oliva, faja amarilla — la foto del modelo; antes negra con banda naranja, 28/11)
 };

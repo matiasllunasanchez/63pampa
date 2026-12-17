@@ -17,11 +17,15 @@ let objetivo = 0;
 let lineas = null;     // el horizonte de radar en fracciones: { entra, sale }
 let libre = 0;         // LA ZONA LIBRE del arranque (modos sueltos): hasta este metro, ni radar ni siembra
 let retenido = false;  // EL RADAR RETENIDO (la Chancha al rojo, 23/11): la linea de la ida espera a `soltarRadar`
+// EL RADAR DEL CICLO (17/12, el autor via DEMO: "ZONA DE RADAR salio con la placa en FUERA DE RADAR"): en CICLO DE MUERTE la
+// linea del radar es la del RITMO del ciclo (la calma hasta CICLO_RITMO.CHILL del tramo, game.js), no la de la ruta real de
+// la mision —que caia en otro lado, o faltaba y el radar estaba siempre—. Fraccion del objetivo, o null fuera del ciclo
+let ciclo = null;
 
 /** Le pasa a la corrida la ruta de la mision. Una ruta invalida NO se usa (y se avisa por consola):
  *  mejor el juego de siempre que km inventados. El unit test la ataja antes de llegar aca. */
 export function setRuta(r, fases, obj) {
-  ruta = null; marcas = null; lineas = null; libre = 0; retenido = false; objetivo = obj > 0 ? obj : 0;
+  ruta = null; marcas = null; lineas = null; libre = 0; retenido = false; ciclo = null; objetivo = obj > 0 ? obj : 0;
   if (!r || !objetivo) return null;
   const e = validarRuta(r, fases);
   if (e.length) { console.warn('[ruta] invalida, se ignora: ' + e.join(' · ')); return null; }
@@ -30,6 +34,9 @@ export function setRuta(r, fases, obj) {
 }
 
 export const hay = () => !!ruta;
+/** CICLO: la linea del radar pasa a ser la fraccion `f` del objetivo (ver `ciclo`). Va despues de setRuta. */
+export const setCiclo = f => { ciclo = f > 0 ? f : null; };
+export const cicloActivo = () => ciclo !== null;
 
 /** LA ZONA LIBRE (data/modos_sueltos.js ARRANQUE): al tomar el control, hasta el metro `m` no hay radar (el
  *  techo se va arriba de todo y el HUD dice FUERA DE RADAR) ni se siembra nada (systems/spawn.js). */
@@ -44,11 +51,12 @@ export const kmEn = p => (ruta ? posKm(p, marcas) : 0);
 /** EL RADAR RETENIDO (EL INVINCIBLE, 23/11, el autor: "la zona de radar recien unos 5 o 10 segundos despues de
  *  cargar"): mientras esta retenido, la linea de la ida no llega aunque se la pase. `soltarRadar()` la corre a
  *  donde estas (si ya la habias pasado), y desde ahi el techo baja con su rampa de siempre. */
-export function retenerRadar() { if (ruta && lineas && lineas.entra > 0) retenido = true; }
+export function retenerRadar() { if (ciclo !== null || (ruta && lineas && lineas.entra > 0)) retenido = true; }
 export const radarRetenido = () => retenido;
 export function soltarRadar() {
   if (!retenido) return;
   retenido = false;
+  if (ciclo !== null) { ciclo = Math.max(ciclo, Math.max(0, run.dist) / objetivo); return; }
   lineas = { ...lineas, entra: Math.max(lineas.entra, Math.max(0, run.dist) / objetivo) };
 }
 
@@ -78,6 +86,7 @@ export const kmPorM = () => (ruta ? kmPorMetro(Math.max(0, run.dist) / objetivo,
  *  la linea de `radarKm` de la ida y la de la vuelta. */
 export function enAlcance() {
   if (enLibre()) return false;
+  if (ciclo !== null) return !retenido && objetivo > 0 && Math.max(0, run.dist) / objetivo >= ciclo;
   if (!ruta) return true;
   if (retenido) return false;
   const p = Math.max(0, run.dist) / objetivo;

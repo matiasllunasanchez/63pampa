@@ -10,14 +10,23 @@ import { run } from '../core/run.js';
 import { blanco, zVista } from '../core/blanco.js';
 import { BL } from '../data/blanco.js';
 import { luzNoche } from './noche.js';
-import { drawColumna } from './columna.js';
+import { drawColumna, PAL_TIERRA } from './columna.js';
+import { esTierraEn, alturaSuelo } from '../core/geografia.js';
 
 // LA COLUMNA, REHECHA (28/11): el dibujo vive en render/columna.js (lo comparten la bomba, los piques y la rompiente).
 export function drawArtilleria(a) {
   if (!a) return;
   // de atras para adelante: la columna cercana tapa a la lejana
   const cols = a.cols.filter(c => c.z > PZ * 0.6).sort((p, q) => q.z - p.z);
-  for (const c of cols) drawColumna(proj(c.x, 1, zVista(c.z)), c, a.alto);
+  // (17/12, el autor: "si estas sobre TIERRA, los impactos levantan agua del suelo"): el suelo bajo CADA impacto decide —en
+  // el agua la columna blanca; en tierra (o la tierra de una costa) un estallido de TIERRA: mas bajo y ancho, nace en el
+  // suelo (las lomas) y despide el doble de terrones, con la nube de polvo de la paleta
+  for (const c of cols) {
+    const wz = run.dist + c.z;
+    if (esTierraEn(c.x, wz)) drawColumna(proj(c.x, alturaSuelo(c.x, wz) + 0.2, zVista(c.z)), c, a.alto * 0.7,
+      { ancho: 3.4, pal: PAL_TIERRA, gotasN: 70, subeT: 0.16, rocio: 0.45 });
+    else drawColumna(proj(c.x, 1, zVista(c.z)), c, a.alto);
+  }
   if (blanco.on && a.fog.length) {
     const z = zVista(blanco.z);
     for (const f of a.fog) {
@@ -36,5 +45,4 @@ export function drawArtilleria(a) {
     }
   }
   ctx.globalAlpha = 1;
-  void run;
 }

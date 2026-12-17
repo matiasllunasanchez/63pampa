@@ -5915,38 +5915,43 @@ export const MUERTE_ROJO = '#ff4a32';
 /** LA CAJA DE LA MUERTE EN DOS PARTES (17/12, el autor via DEMO): arriba una linea chica que entra deslizando de izquierda a
  *  derecha ("TE ELIMINÓ UN"), y debajo la caja roja con lo que te bajo en grande ("SIDEWINDER"). Si el piloto salto, abajo una
  *  linea verde (`eyecto`). `t` son los segundos desde la muerte (game.js `cajaM`); `alfa` la saca. Arriba a la derecha. */
-const CM = { DESLIZA: 0.22, CAJA: 0.16, CAJA_T: 0.12, EYEC_T: 0.2, DX: 46 };
+const CM = { DESLIZA: 0.22, CAJA: 0.16, CAJA_T: 0.2, EYEC_T: 0.2, Y: 104 };
 const sinTildes = s => String(s).toUpperCase().normalize('NFD').replace(/[\u0300-\u0302\u0304-\u036f]/g, '').normalize('NFC');
+// (17/12, el autor via DEMO: "arriba a la derecha no se ve"): entra de la DERECHA hacia la izquierda y se queda en el CENTRO,
+// un poco abajo, arriba de la fila de relojes (sin taparlos ni al avion que cae). La linea chica, la caja y la verde, juntas
 export function cartelMuerte(causa, t = 9, alfa = 1, eyecto = false) {
   const m = cajaMuerte(causa);
   if (!m || alfa <= 0) return;
   const sm = u => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
-  const der = W - MARGEN;
+  const entra = e => (1 - e) * (W / 2 + 60);   // de afuera por la derecha
+  const cx = W / 2, y0 = m.arr ? CM.Y : CM.Y - 6;
   ctx.save();
-  ctx.textAlign = 'right';
-  // la linea de arriba: entra de la izquierda
+  ctx.textAlign = 'center';
   if (m.arr) {
     const e = sm(t / CM.DESLIZA);
-    ctx.globalAlpha = alfa * e; ctx.font = avisoFont(6); ctx.fillStyle = '#ffd2c8';
-    ctx.fillText(sinTildes(T(m.arr)), Math.round(der - 2 - (1 - e) * CM.DX), 8);
+    ctx.globalAlpha = alfa; ctx.font = avisoFont(6);
+    const tx = Math.round(cx + entra(e));
+    ctx.fillStyle = '#0a0e11'; ctx.fillText(sinTildes(T(m.arr)), tx + 0.5, y0 + 0.5);
+    ctx.fillStyle = '#ffd2c8'; ctx.fillText(sinTildes(T(m.arr)), tx, y0);
   }
-  // la caja, debajo, grande
   const uc = (t - CM.CAJA) / CM.CAJA_T;
   if (uc > 0) {
     const e = sm(uc);
     ctx.font = avisoFont(12);
-    const txt = sinTildes(T(m.gran)), w = Math.round(ctx.measureText(txt).width + 14), h = 17, x = der - w, y = 11 - Math.round((1 - e) * 3);
-    ctx.globalAlpha = alfa * e;
+    const txt = sinTildes(T(m.gran)), w = Math.round(ctx.measureText(txt).width + 14), h = 17;
+    const x = Math.round(cx - w / 2 + entra(e)), y = y0 + 3;
+    ctx.globalAlpha = alfa;
     plate(x, y, w, h); bordePlaca(x, y, w, h, MUERTE_ROJO);
-    ctx.globalAlpha = alfa * e * 0.16; ctx.fillStyle = MUERTE_ROJO; ctx.fillRect(x + 1, y + 1, w - 2, h - 2);
-    ctx.globalAlpha = alfa * e; ctx.fillStyle = MUERTE_ROJO; ctx.textAlign = 'center'; ctx.fillText(txt, x + w / 2, y + 13);
+    ctx.globalAlpha = alfa * 0.16; ctx.fillStyle = MUERTE_ROJO; ctx.fillRect(x + 1, y + 1, w - 2, h - 2);
+    ctx.globalAlpha = alfa; ctx.fillStyle = MUERTE_ROJO; ctx.fillText(txt, x + w / 2, y + 13);
   }
-  // PILOTO EYECTADO, en verde (lo bueno de la muerte)
   if (eyecto) {
     if (typeof eyecto !== 'number') eyecto = t;
     const e = sm(eyecto / CM.EYEC_T);
-    ctx.font = avisoFont(6); ctx.textAlign = 'right'; ctx.globalAlpha = alfa * e; ctx.fillStyle = '#7fe07a';
-    ctx.fillText(sinTildes(T('muerte_eyecto')), der - 2, 36 - Math.round((1 - e) * 3));
+    ctx.font = avisoFont(6); ctx.globalAlpha = alfa;
+    const tx = Math.round(cx + entra(e)), ty = y0 + 3 + 17 + 8;
+    ctx.fillStyle = '#0a0e11'; ctx.fillText(sinTildes(T('muerte_eyecto')), tx + 0.5, ty + 0.5);
+    ctx.fillStyle = '#7fe07a'; ctx.fillText(sinTildes(T('muerte_eyecto')), tx, ty);
   }
   ctx.restore();
 }

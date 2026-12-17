@@ -101,7 +101,9 @@ export const CAJA_MUERTE = {
   death_bldg: [CHOC.un, 'bldg'], death_radar: [CHOC.un, 'radar'], death_flag: [CHOC.un, 'flag'], death_depot: [CHOC.un, 'depot'],
   death_tree: [CHOC.un, 'tree'], death_ballena: [CHOC.una, 'ballena'], death_orca: [CHOC.una, 'orca'],
   death_mast: [CHOC.una, 'fragata'], death_lcu: [CHOC.una, 'lcu'], death_tower: [CHOC.una, 'tower'],
-  death_buque: [CHOC.el, 'portaaviones'], death_barrera: [CHOC.el, 'barrera'],
+  death_buque: [CHOC.el, 'portaaviones'],
+  // la barrera del callejon (17/12, el autor: "TE ESTRELLASTE y listo"): sin linea de arriba, la frase entera en la caja
+  death_barrera: [null, 'estrellaste'],
   death_palos: [CHOC.los, 'palos'], death_wire: [CHOC.los, 'wire'],
   // el agua y el suelo
   death_sea: [ESTR[''], 'agua'], death_ola: [ESTR.una, 'ola'], death_land: [ESTR.el, 'terreno'],

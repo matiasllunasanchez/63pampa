@@ -10,7 +10,7 @@
 // SE HORNEA UNA VEZ por palabra, estilo y tamaño en un canvas aparte, a la resolucion del MUNDO
 // (480x270) y no a la del buffer: al pintarlo con el suavizado apagado el buffer 2x lo agranda en
 // pixeles gordos, que es lo que hace que se lea como arcade y no como una tipografia de sistema.
-import { ctx, px, W, H, menuFont, rotuloFont, rotuloChicoFont } from './ctx.js';
+import { ctx, px, W, H, menuFont, rotuloFont, rotuloChicoFont, uiFont } from './ctx.js';
 
 const ESTILOS = {
   fuego: {
@@ -125,6 +125,9 @@ export const ROTULO_NOMBRE = 15;
 export const ROTULO_ESCAPE = 20;
 /** …y el ¡MUY LARGA! / ¡FALLASTE!, mas chico todavia (autor, 7/10). */
 export const ROTULO_FALLO = 16;
+/** CONCENTRACIÓN (17/12, el autor: "a la mitad"): la mitad del ROTULO_ESCAPE de antes; y en la MÁXIMA, MÁXIMA va
+ *  abajo en su renglon, mas grande que CONCENTRACIÓN pero no tanto como era (27). */
+export const ROTULO_CONC = 10, ROTULO_CONC_MAX = 18;
 const ROTULO_SUB = 12;   // las lineas chicas de arriba y abajo ("Toma el mando" / el piloto)
 
 /** Un cuadro del rotulo, `t` segundos despues de que arranco (reloj de pared: la camara lenta no
@@ -220,8 +223,13 @@ function rayosCaja(w, h, n, cruza) {
 export function drawRotuloSobrecarga(txt, x2, t, tamano) {
   if (!(t >= 0 && t <= ROTULO_T)) return;
   const tam = tamano || ROTULO_TAM;
-  const c1 = hornear(txt, 'momentum', tam, rotuloFont), c2 = hornear(x2, 'momentum', Math.round(tam * 1.35), rotuloFont);
-  const gap = Math.round(tam * 0.25), w = c1.width + gap + c2.width, h = Math.max(c1.height, c2.height);
+  // (17/12, el autor: "MÁXIMA abajo, mas grande que la primera linea"): dos renglones centrados, MÁXIMA debajo a ROTULO_CONC_MAX
+  const tam2 = ROTULO_CONC_MAX;
+  const c1 = hornear(txt, 'momentum', tam, rotuloFont), c2 = hornear(x2, 'momentum', tam2, rotuloFont);
+  // de letra a letra, no de canvas a canvas (los dos llevan margen de contorno): el pie de la primera y la cabeza de la segunda
+  const pie1 = tam * CAJA + borde(tam) / 2, cab2 = tam2 * CAJA + borde(tam2) / 2, AIRE = 2 + Math.round(tam2 * 0.3);   // (lugar para la tilde de la Á)
+  const y1 = -(pie1 + AIRE + cab2) / 2, y2 = y1 + pie1 + AIRE + cab2;   // los centros de los dos renglones
+  const w = Math.max(c1.width, c2.width), h = c1.height + c2.height;
   const { ENTRA, QUEDA, SALE } = ROTULO;
   let x, v;
   if (t < ENTRA) { const p = t / ENTRA; x = W + w / 2 + (W / 2 - W - w / 2) * (1 - Math.pow(1 - p, 3)); v = (1 - p) * (1 - p); }
@@ -231,7 +239,7 @@ export function drawRotuloSobrecarga(txt, x2, t, tamano) {
   const tiembla = 1.6 * (1 - v) + 0.4;
   const jx = (Math.random() - 0.5) * 2 * tiembla, jy = (Math.random() - 0.5) * 2 * tiembla;
   const y = Math.round(H * 0.3) + jy;
-  const x1 = -w / 2 + c1.width / 2, xX = w / 2 - c2.width / 2;   // los centros de las dos palabras, relativos al medio
+  const x1 = 0, xX = 0;   // los dos renglones centrados
   const sm = ctx.imageSmoothingEnabled;
   ctx.save();
   ctx.translate(Math.round(x + jx), y); ctx.transform(1, 0, -0.32 * v, 1, 0, 0);
@@ -241,8 +249,8 @@ export function drawRotuloSobrecarga(txt, x2, t, tamano) {
     const d = k * (3 + Math.random() * 2.5);
     ctx.globalAlpha = 0.16 / k;
     for (const sg of [-1, 1]) {
-      ctx.drawImage(c1, Math.round(x1 - c1.width / 2 + sg * d), -Math.round(c1.height / 2));
-      ctx.drawImage(c2, Math.round(xX - c2.width / 2 + sg * d * 1.3), -Math.round(c2.height / 2));
+      ctx.drawImage(c1, Math.round(x1 - c1.width / 2 + sg * d), Math.round(y1 - c1.height / 2));
+      ctx.drawImage(c2, Math.round(xX - c2.width / 2 + sg * d * 1.3), Math.round(y2 - c2.height / 2));
     }
   }
   // MOMENTUM, FALLANDO: a veces se apaga, a veces se corta en franjas corridas (el glitch de la sobrecarga)
@@ -252,19 +260,19 @@ export function drawRotuloSobrecarga(txt, x2, t, tamano) {
     const N = 5, fh = c1.height / N;
     for (let i = 0; i < N; i++) {
       const dx = (Math.random() - 0.5) * 6;
-      ctx.drawImage(c1, 0, i * fh, c1.width, fh, Math.round(x1 - c1.width / 2 + dx), Math.round(-c1.height / 2 + i * fh), c1.width, fh);
+      ctx.drawImage(c1, 0, i * fh, c1.width, fh, Math.round(x1 - c1.width / 2 + dx), Math.round(y1 - c1.height / 2 + i * fh), c1.width, fh);
     }
-  } else ctx.drawImage(c1, Math.round(x1 - c1.width / 2), -Math.round(c1.height / 2));
+  } else ctx.drawImage(c1, Math.round(x1 - c1.width / 2), Math.round(y1 - c1.height / 2));
   ctx.globalAlpha = 1;
   // EL X2, a pleno y con un pulso de escala
   const pulso = 1 + 0.06 * Math.sin(t * 40) + 0.04 * Math.random();
-  ctx.save(); ctx.translate(xX, 0); ctx.scale(pulso, pulso);
+  ctx.save(); ctx.translate(xX, y2); ctx.scale(pulso, pulso);
   ctx.drawImage(c2, -Math.round(c2.width / 2), -Math.round(c2.height / 2));
   // …REPLETO DE RAYOS: por encima, cruzandolo y saliendo de el
   rayosCaja(c2.width * 0.8, c2.height * 0.8, 9, true);
   ctx.restore();
   // unos pocos rayos en MOMENTUM tambien
-  ctx.save(); ctx.translate(x1, 0); rayosCaja(c1.width * 0.85, c1.height * 0.7, 2 + Math.floor(Math.random() * 2), false); ctx.restore();
+  ctx.save(); ctx.translate(x1, y1); rayosCaja(c1.width * 0.85, c1.height * 0.7, 2 + Math.floor(Math.random() * 2), false); ctx.restore();
   ctx.imageSmoothingEnabled = sm;
   ctx.restore();
 }
@@ -312,4 +320,112 @@ export function flechaIn(cx, puntaY, u, verde, dir) {
       if (ch !== '.') px(x0 + i * k, y0 + j * k, k, k, COL[ch]);
     }
   }
+}
+
+// ---------------------------------------------------------------------------------------------
+// ZONA DE RADAR (17/12, el autor: "que aparezca como el RASANTE, pero en VERDE, con una letra de pantalla de
+// radar"), al tamaño del RASANTE y revelada por la barra del escaneo (drawRotuloRadar). La letra: verde de FOSFORO de pantalla de tubo, con su halo y sus lineas de barrido. Tres looks en prueba
+// (RADAR_LOOK); el autor elige uno y los otros se borran.
+//   fosforo   la letra de carrera de RASANTE, con el degrade en verde de fosforo, halo y rayas de tubo
+//   pantalla  letra de bloques (Unitblock), verde plano que titila, halo ancho y rayas de tubo
+//   vector    letra fina (Thernaly) solo con el trazo, como el dibujo vectorial de una pantalla de radar
+export const RADAR_LOOKS = ['fosforo', 'pantalla', 'vector'];
+export let RADAR_LOOK = 'fosforo';
+export function radarLook(l) { if (RADAR_LOOKS.includes(l)) RADAR_LOOK = l; return RADAR_LOOK; }
+const FOSFORO = { claro: '#eaffe8', medio: '#7dff8a', fuerte: '#2fe85a', oscuro: '#0c7a2a', borde: '#021a08', halo: '#36ff6a' };
+const CACHE_RADAR = new Map();
+/** Las rayas del tubo: una fila de cada dos, mas oscura, SOLO donde hay letra (source-atop). */
+function rayasTubo(g, w, h, a) {
+  g.save(); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(0,20,6,' + a + ')';
+  for (let y = 0; y < h; y += 2) g.fillRect(0, y, w, 1);
+  g.restore();
+}
+function hornearRadar(txt, look, tam) {
+  const fam = look === 'pantalla' ? 'Unitblock' : look === 'vector' ? 'Thernaly' : null;
+  const font = fam ? uiFont(fam, tam, '') : rotuloFont(tam);
+  const key = txt + '|' + look + '|' + font;
+  let c = CACHE_RADAR.get(key);
+  if (c) return c;
+  c = document.createElement('canvas');
+  const g = c.getContext('2d');
+  g.font = font;
+  const HALO = look === 'pantalla' ? 7 : 5, pad = borde(tam) + HALO + 2;
+  c.width = Math.ceil(g.measureText(txt).width) + pad * 2;
+  c.height = Math.ceil(tam * 1.25) + pad * 2;
+  g.font = font; g.textBaseline = 'middle'; g.textAlign = 'center'; g.lineJoin = 'round';
+  const cx = c.width / 2, cy = c.height / 2, F = FOSFORO;
+  if (look === 'vector') {
+    // el trazo, dos veces: el halo ancho y borroso, y la linea fina y blanca-verde encima
+    g.shadowColor = F.halo; g.shadowBlur = HALO;
+    g.fillStyle = 'rgba(6,40,14,0.55)'; g.fillText(txt, cx, cy);
+    g.lineWidth = 2; g.strokeStyle = F.fuerte; g.strokeText(txt, cx, cy);
+    g.shadowBlur = 0; g.lineWidth = 1; g.strokeStyle = F.claro; g.strokeText(txt, cx, cy);
+  } else {
+    // el contorno oscuro (como el RASANTE) y el halo verde por fuera
+    g.shadowColor = F.halo; g.shadowBlur = HALO;
+    g.lineWidth = look === 'pantalla' ? Math.max(2, Math.round(tam * 0.14)) : borde(tam);
+    g.strokeStyle = F.borde; g.strokeText(txt, cx, cy);
+    g.shadowBlur = 0;
+    if (look === 'pantalla') { g.fillStyle = F.medio; g.fillText(txt, cx, cy); }
+    else {
+      g.lineWidth = Math.max(1, Math.round(tam * 0.1)); g.strokeStyle = F.oscuro; g.strokeText(txt, cx, cy);
+      const gr = g.createLinearGradient(0, cy - tam * 0.5, 0, cy + tam * 0.5);
+      gr.addColorStop(0, F.claro); gr.addColorStop(0.42, F.medio); gr.addColorStop(0.58, F.fuerte); gr.addColorStop(1, F.oscuro);
+      g.fillStyle = gr; g.fillText(txt, cx, cy);
+    }
+    rayasTubo(g, c.width, c.height, look === 'pantalla' ? 0.4 : 0.3);
+  }
+  CACHE_RADAR.set(key, c);
+  return c;
+}
+/** EL RADAR TE PINTA (17/12, el autor: "que aparezca con la barra vertical… las letras aparecen cuando pasa la barra,
+ *  como un barrido de radar pintandolas"). No vuela: queda donde se queda el RASANTE, al mismo tamaño, y se REVELA de
+ *  izquierda a derecha al paso de la barra del escaneo (world.drawRadarEscaneo, que cruza la pantalla en `barre`
+ *  segundos con el mismo reloj). Lo recien pintado brilla blanco y se asienta en el verde; quieta respira, y al final
+ *  se apaga como el fosforo: titila y se va. `t` en segundos desde el cruce. */
+export const RADAR_QUEDA = 1.3, RADAR_SALE = 0.45;
+/** La MITAD que RASANTE (17/12, el autor: "la mitad de tamaño"). */
+export const RADAR_TAM = ROTULO_TAM / 2;
+export const radarTotal = barre => barre + RADAR_QUEDA + RADAR_SALE;
+export function drawRotuloRadar(txt, t, barre, tamano, look) {
+  const B = barre || 1.1;
+  if (!(t >= 0 && t <= radarTotal(B))) return;
+  const lk = look || RADAR_LOOK;
+  // A LA MITAD DE RASANTE, y si la frase no entrara, baja hasta ocupar el 80 % del ancho
+  let tam = tamano || RADAR_TAM, c = hornearRadar(txt, lk, tam);
+  while (c.width > W * 0.8 && tam > 12) c = hornearRadar(txt, lk, --tam);
+  const w = c.width, h = c.height, x0 = Math.round(W / 2 - w / 2), y0 = Math.round(H * 0.3 - h / 2);
+  const xF = W * t / B;                              // el frente de la barra, en pantalla
+  const ver = Math.max(0, Math.min(w, Math.round(xF - x0)));
+  const sale = Math.max(0, (t - B - RADAR_QUEDA) / RADAR_SALE);
+  if (ver <= 0) return;
+  const sm = ctx.imageSmoothingEnabled;
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  // EL TUBO: 'pantalla' titila y a veces se corre un pixel; los otros apenas respiran. Al salir, se apaga titilando
+  let a = lk === 'pantalla' ? (Math.random() < 0.07 ? 0.45 : 0.88 + 0.12 * Math.sin(t * 50)) : 0.93 + 0.07 * Math.sin(t * 37);
+  const dx = lk === 'pantalla' && Math.random() > 0.94 ? (Math.random() > 0.5 ? 1 : -1) : 0;
+  if (sale > 0) a *= (1 - sale) * (Math.random() < 0.25 * sale ? 0.3 : 1);
+  ctx.globalAlpha = a;
+  ctx.drawImage(c, 0, 0, ver, h, x0 + dx, y0, ver, h);
+  // LO RECIEN PINTADO: los ultimos pixeles detras de la barra, encendidos (copia aditiva que se apaga hacia atras)
+  if (ver < w || xF - x0 - w < 24) {
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 4; i++) {
+      const hasta = Math.min(w, xF - x0 - i * 6), desde = Math.max(0, hasta - 6);
+      if (hasta <= desde) continue;
+      ctx.globalAlpha = 0.85 * (1 - i / 4);
+      ctx.drawImage(c, desde, 0, hasta - desde, h, x0 + desde, y0, hasta - desde, h);
+    }
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  // LA BARRA, sobre la palabra mientras la cruza (la del escaneo ya cruza la pantalla; esta es su punta encendida
+  // a la altura de la letra, para que se lea que es ELLA la que escribe)
+  if (xF < x0 + w + 4) {
+    ctx.globalAlpha = 1; ctx.fillStyle = FOSFORO.claro; ctx.fillRect(Math.round(xF) - 1, y0 - 3, 2, h + 6);
+    ctx.globalAlpha = 0.35; ctx.fillStyle = FOSFORO.halo; ctx.fillRect(Math.round(xF) - 4, y0 - 3, 3, h + 6);
+  }
+  ctx.globalAlpha = 1;
+  ctx.imageSmoothingEnabled = sm;
+  ctx.restore();
 }
