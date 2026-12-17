@@ -4139,24 +4139,29 @@ function bitmap(x, y, filas, col) {
 const DIG3 = ['####.##.##.####', '.#.##..#..#.###', '###..#####..###', '###..#.##..####', '#.##.####..#..#', '####..###..####',
   '####..####.####', '###..#..#.#..#.', '####.#####.####', '####.####..####'];
 const NUM_ALFA = 0.75;
+const DIG_ALTO = [[0], [1, 2], [3], [4, 5], [6]];   // fila del 3×5 -> filas del de 7
 function numeroEn(cx, cy, n, col) {
-  const d = DIG3[n % 10], x0 = Math.round(cx - 1.5), y0 = Math.round(cy - 2.5);
+  const d = DIG3[n % 10], x0 = Math.round(cx - 1.5), y0 = Math.round(cy - 3.5);
   // (17/12, el autor: "muy grandes, tapan el avion… del lado izquierdo, mas chicos, que no tapen el avion"): al costado
   // izquierdo del avion, en su color y a media luz; la columna se ensancho (SQ_NUM) para que no lo pise
   ctx.save(); ctx.globalAlpha *= NUM_ALFA;
-  for (let k = 0; k < 15; k++) if (d[k] === '#') px(x0 + (k % 3), y0 + ((k / 3) | 0), 1, 1, col);
+  // 7 de alto, del alto del avion: el digito de 3×5 con la fila de arriba y la de abajo del medio dobladas
+  for (let k = 0; k < 15; k++) if (d[k] === '#') { const f = (k / 3) | 0; for (const y of DIG_ALTO[f]) px(x0 + (k % 3), y0 + y, 1, 1, col); }
   ctx.restore();
 }
 // (17/12, el autor via DEMO: "agrandá hasta que el alto del texto sea el mismo que el del avion" y "los numeros pegados al borde"):
 // el avion es de pixeles de 5 de alto, como los numeros (AVION_FILA, 9 × 5, delta con la nariz a la derecha); la fila es: 2 de
 // aire, el numero (3), 2, el avion (9), 2
-const AVION_FILA = ['...##....', '#.####...', '#########', '#.####...', '...##....'];
-const SQ_NUM = 7, SQ_VPASO = 7, SQ_W = 18;   // (17/12: SQ_NUM, la franja del numero a la izquierda del avion)   // (8: el reloj del taller de uno no pisa al de al lado; 13/12: 13 de ancho, por el Skyhawk)
+// (17/12, el autor via DEMO: "o achicamos CON FALLAS o agrandamos cada avion para que tengan el mismo alto"): las lenguetas
+// quedan como estan (6 de alto en pantalla) y cada fila crece a 9 de la columna —a SQ_K, 6 en pantalla, el alto de una
+// lengueta—; el avion y el numero, a 7 de alto. La fila: 2 de aire, el numero (3), 2, el avion (11), 2
+const AVION_FILA = ['....##.....', '##..###....', '##.#####...', '###########', '##.#####...', '##..###....', '....##.....'];
+const SQ_NUM = 7, SQ_VPASO = 9, SQ_W = 20;   // (17/12: SQ_NUM, la franja del numero a la izquierda del avion)   // (8: el reloj del taller de uno no pisa al de al lado; 13/12: 13 de ancho, por el Skyhawk)
 /** (17/12, el autor via DEMO: "el SEA CAT de la columna de la izquierda pisa el halcon"): la columna de la escuadrilla se apoya
  *  justo arriba de la placa con el nombre del avion (antes dejaba 17 px vacios) y, si la columna de arriba —radar, su pestaña,
  *  SEA CAT / SEA WOLF, PTS…— baja tanto que la tocaria, las filas se aprietan (SQ_VPASO_MIN). `colIzqAbajo`: hasta donde llego
  *  esa columna (drawHUD, un cuadro de atraso no hace falta: se dibuja antes) */
-const SQ_VPASO_MIN = 6, SQ_IND_H = 10;
+const SQ_VPASO_MIN = 7, SQ_IND_H = 10;
 let colIzqAbajo = 0;
 let sqPaso = SQ_VPASO;
 /** LA COLUMNA, A LA MITAD (17/12, el autor via DEMO: "EXTREMADAMENTE GRANDE — hacelo LA MITAD MAS CHICO TODO", salvo las
@@ -4181,7 +4186,7 @@ export function drawSquadPips() {
   // EL ORDEN ES FIJO (17/12, el autor via DEMO: "al despegar las filas se reordenan — no tiene sentido"): 1 arriba … N abajo,
   // desde la pista y toda la salida. Reparar, caer o el relevo no mueven filas: se mueve la flecha del que vuela
   const orden = [...Array(n).keys()].reverse();
-  const cx = x + 11.5, xNum = x + 3.5;   // el centro del avion y el del numero
+  const cx = x + 12.5, xNum = x + 3.5;   // el centro del avion y el del numero
   ctx.save(); ctx.translate(ax, ay); ctx.scale(K, K); ctx.translate(-ax, -ay); placaK = { ax, ay, k: K };
   plate(x, y, w, h);
   orden.forEach((i, k) => {
@@ -4191,7 +4196,7 @@ export function drawSquadPips() {
     const est = !down && run.fallasFlota ? estadoAvion(run.fallasFlota[i]) : 'bien';
     const colFalla = est === 'fallas' ? '#e0a83a' : est === 'muchas' ? (Math.sin(run.t * 8) > -0.2 ? '#e0503a' : '#7a2c22') : null;
     const colAv = base ? '#5d7686' : down ? '#3a4750' : i === manda ? P.accent : (colFalla || P.foam);
-    bitmap(x + 7, Math.round(cy - 2.5), AVION_FILA, colAv);
+    bitmap(x + 7, Math.round(cy - 3.5), AVION_FILA, colAv);
     // EL NUMERO NO SE VA NUNCA (17/12, el autor via DEMO): el estado le cambia el color, no lo esconde
     numeroEn(xNum, cy, i + 1, down ? '#5a6870' : colAv);
     if (down && !(run.fallasAlerta || []).some(q => q.n === i)) cruzDerribado(cx, cy, (run.pipBoom && run.pipBoom.n === i) ? (performance.now() / 1000 - run.pipBoom.t) / PIP_BOOM : 9);
@@ -4221,7 +4226,7 @@ export function drawSquadPips() {
     tagFalla(i, cy, xs, ws, der); tagDerribado(i, cy, xs, ws, der); tagAviso(i, cy, xs, ws, der);
   });
 }
-const TAG_PASO = 7;
+const TAG_PASO = 6;   // (17/12: el alto de una lengueta y de una fila: vecinas, quedan pegadas y cada una en su fila)
 /** ¿Esta fila tiene una lengueta a la vista? (las mismas ventanas que tagFalla / tagDerribado / tagAviso) */
 function tagActiva(n) {
   const F = FALLA_ALERTA, a = (run.fallasAlerta || []).find(q => q.n === n);
