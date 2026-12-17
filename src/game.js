@@ -2,6 +2,7 @@
 // hace falta bundlear porque Electron carga por file://, donde Chromium bloquea los ES modules.
 import './core/webp.js';   // (27/11) PRIMERO: las imagenes piden su webp sin perdida — ver tools/webp.js
 import { STRINGS } from './data/strings.js';
+import { apellidoDe } from './data/apellidos.js';
 import { P, SKY_PRESETS } from './data/palette.js';
 import { MOM_LAYOUTS, SHIP_CLASS } from './data/ships.js';
 import { SHIPS, MISSIONS, SHIP_MISSIONS, climaxOf, CFG_SIN_MISION, PREFS_QUE_PISA_UNA_MISION } from './data/missions.js';
@@ -580,7 +581,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       if (gameMode === 'cycle' && suelto() && S.state === 'play' && objectiveDist > 0) {
         const fase = enChill ? 'chill' : 'radar';
         if (fase !== cicloFase) {
-          if (fase === 'chill') cartel(T('cicloChill'), '#7fe07a', T('cicloChillSub'), { pestana: 'radar' });   // (17/12: sale de la placa del radar, hud.js drawPestanaRadar)
+          if (fase === 'chill') cartel(T('cicloChill'), '#7fe07a', null, { pestana: 'radar' });   // (17/12: sale de la placa del radar, hud.js drawPestanaRadar; una linea, el autor)
           // (17/12, el autor via DEMO: un solo aviso de entrada) la ZONA DE RADAR la anuncia el rotulo verde del barrido (radarT0), no un cartel rojo
           cicloFase = fase;
         }
@@ -985,7 +986,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
           chapitas: run.chapitasMax, gastoRef: run.gastoLider };
         run.lives++; run.orden.push(b.n);
         beep(780, 0.1, 'square', 0.05, 160);
-        tagAvion(b.n, T('base_vuelve', { n: squad.pilotName(b.n) || '' }), P.accent, T('base_vuelve_sub'));
+        tagAvion(b.n, T('base_vuelve'), P.accent);   // (17/12, el autor: "REPARADO Y LISTO", sin nombre — la fila ya dice cual)
       }
       // LA ESQUIRLA: collision cuenta las explosiones cerca (run.esquirlas); cada una tira el dado
       while (esquirlasVistas < (run.esquirlas || 0)) {
@@ -12135,7 +12136,9 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         // EL PILOTO YA NO VA ESCRITO (autor, 4/10): su TARJETA —cara y nombre— entra desde la izquierda
         // a SU LUGAR DEL HUD, del mismo tamaño, cuando el nombre del avion llega, y se queda: al volver
         // el HUD, la de drawPiloto la reemplaza en el mismo lugar, sin salto.
-        const pil = squad.pilotName(rv.next), tr = rv.t - RELEVO_WRECK;
+        // (17/12, el autor via DEMO: "obviamos el HALCÓN 1"): los numerales sin nombre (HALCÓN N, CAUQUÉN N) entran con su apellido
+        // sorteado —el mismo de la placa del piloto (data/apellidos.js)—, no con el indicativo: el indicativo esta dibujado en la columna
+        const pil0 = squad.pilotName(rv.next), pil = apellidoDe(pil0), tr = rv.t - RELEVO_WRECK;
         // EL AVERIADO, en el mismo rotulo (autor, 4/10: "el texto de averia de arriba en rojo, cambiarlo
         // a usar el texto del nombre del avion — nombre de avion y texto blanco 'AVERIADO, vuelve a
         // base'"). Va en el PRIMER tiempo (los restos): el rotulo entero comprimido a RELEVO_WRECK, asi
@@ -12151,7 +12154,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
             const { ENTRA } = ROTULO, L = tarjetaLugar(), fuera = -TARJETA_LADO - 2;
             const x = tr < ENTRA ? fuera + (L.x - fuera) * (1 - Math.pow(1 - tr / ENTRA, 3)) : L.x;
             // en las coordenadas del HUD (que se dibuja escalado por U): mismo lugar y mismo tamaño
-            ctx.save(); ctx.scale(U, U); tarjetaPiloto(pil, x, L.y, pilotoAvion()); ctx.restore();
+            ctx.save(); ctx.scale(U, U); tarjetaPiloto(pil0, x, L.y, pilotoAvion()); ctx.restore();
           }
         }
       }

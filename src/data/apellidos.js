@@ -25,7 +25,8 @@ export const APELLIDOS = [
 import { PILOTOS_GENERALES, PILOTOS_SKYHAWK } from './pilotos_generales.js';
 const SORTEADOS = new Map();
 const GENERALES = new Set(PILOTOS_GENERALES.concat(PILOTOS_SKYHAWK).map(p => p.nombre).concat(['ESTEBAN']));
-const generico = n => /^HALCÓN \d+$/.test(n) || n === 'PILOTO' || GENERALES.has(n);
+const generico = n => /^(HALCÓN|CAUQUÉN) \d+$/.test(n) ||   // (17/12: CAUQUÉN N tambien — el indicativo va dibujado en la columna)
+  n === 'PILOTO' || GENERALES.has(n);
 export function apellidoDe(nombre) {
   if (!nombre || !generico(nombre)) return nombre;
   if (!SORTEADOS.has(nombre)) {

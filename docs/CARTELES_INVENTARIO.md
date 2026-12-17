@@ -20,6 +20,7 @@ Colores: `P.warn` = naranja de aviso, `P.accent` = acento, `P.dim` = gris apagad
 
 ## Todos los modos de vuelo (pasillo)
 
+> 17/12: sin nombres en la columna de la escuadrilla ni en sus lengüetas (DERRIBADO, VUELVE A LA BASE, REPARADO Y LISTO): arriba de la columna va el indicativo dibujado (halcón, cauquén, zonda, perro, gato, libra) y cada fila lleva su número en el avión. En el relevo, los numerales sin nombre entran con su apellido, no HALCÓN N.
 > 17/12: AMENAZA {n} · MÁS ENEMIGOS y AMENAZA MÁXIMA ya no son carteles: el número nuevo late en rojo en la placa AMENAZA y debajo sale la pestaña MÁS ENEMIGOS (en el tope, AMENAZA MÁXIMA) — ver la fila de la placa.
 > 17/12: los avisos de un avión de la escuadrilla (a la base, volvió, sus fallas, esquirla, último avión, rescate) salen como lengüeta de SU fila en la columna, no en la pila; con un solo avión, cartel. {n} CON FALLAS VUELVEN A LA BASE se fue: cada uno lo dice en su fila.
 > 17/12: DESPEGANDO / TAKING OFF y SAL EN EL PARABRISAS se sacaron en todos los modos (el autor: no aportaban nada; la sal se sigue viendo en el vidrio).
@@ -64,9 +65,9 @@ Se arman sin condición de modo. Cada fila aclara la condición de juego.
 | ESCUADRÓN FÉNIX / La oleada se fue detrás del Learjet | ESCUADRÓN FÉNIX (no se traduce) / The wave went after the Learjet | Barra de detección llena con Fénix disponible (`run.fenix`) | 2,7 s | flight.js:1090 |
 | {piloto} / {lista de fallas} | {pilot} / … | Entra al mando un avión con fallas (cambio de piloto o despegue) | **lengüeta en la fila de ese avión** (17/12), 2,7 s, naranja | game.js:871 |
 | ES EL ÚLTIMO AVIÓN: NO SE PUEDE MANDAR A LA BASE | LAST AIRCRAFT: IT CAN'T GO BACK TO BASE | Pedir "a la base" con un solo avión | **lengüeta en la fila de ese avión** (17/12), 2,7 s, naranja | game.js:881, 909 |
-| {n} VUELVE A LA BASE / VUELVE REPARADO EN {s} S | {n} RETURNS TO BASE / BACK, REPAIRED, IN {s} S | Mandar el avión al taller | **lengüeta en la fila de ese avión** (17/12), 2,7 s | game.js:890 |
+| VUELVE A LA BASE / VUELVE REPARADO EN {s} S | RETURNS TO BASE / BACK, REPAIRED, IN {s} S | Mandar el avión al taller | **lengüeta en la fila de ese avión** (17/12), 2,7 s | game.js:890 |
 | NO HAY AVIONES CON FALLAS | NO FAULTY AIRCRAFT | Pedir mandar a todos los fallados y no hay ninguno | 2,7 s, naranja | game.js:909 |
-| {n} VOLVIÓ A LA ESCUADRILLA / REPARADO Y CON COMBUSTIBLE | {n} REJOINED THE FLIGHT / REPAIRED AND REFUELLED | Vuelve un avión del taller | **lengüeta en la fila de ese avión** (17/12), 2,7 s | game.js:963 |
+| REPARADO Y LISTO | REPAIRED AND READY | Vuelve un avión del taller | **lengüeta en la fila de ese avión** (17/12), 2,7 s | game.js:963 |
 | ¡ESQUIRLA! / {falla} | SHRAPNEL! / … | Una explosión cerca rompe un sistema | **lengüeta en la fila de ese avión** (17/12), 2,7 s, naranja | game.js:972 |
 | FALTAN PUNTOS / CUESTA {n} | NOT ENOUGH POINTS / COSTS {n} | Usar algo que cuesta puntos sin tenerlos | 2,7 s, naranja | game.js:982 |
 | LA BOMBA NO SE DESPRENDE / LAS BOMBAS NO SE DESPRENDEN | THE BOMB WON'T RELEASE / THE BOMBS WON'T RELEASE | Lanzador con falla (también en LAS ISLAS) | 2,7 s, naranja | game.js:7843 |
@@ -76,7 +77,7 @@ Se arman sin condición de modo. Cada fila aclara la condición de juego.
 
 | Texto (ES) | EN | Qué lo dispara | Duración | Archivo |
 |---|---|---|---|---|
-| ZONA TRANQUILA / RECARGÁ Y RESPIRÁ | QUIET ZONE / RELOAD AND BREATHE | Arranca el tramo calmo antes del radar | 2,7 s, verde | game.js:572 |
+| ZONA LIBRE DE RADAR | RADAR-FREE ZONE | Arranca el tramo calmo antes del radar | **pestaña de la placa del radar** (17/12), una línea, 2,7 s, verde | game.js:572 |
 | ZONA DE RADAR / SE ACERCA EL BLANCO | RADAR ZONE / TARGET AHEAD | Termina el tramo calmo | 2,7 s, rojo, alerta | game.js:573 |
 | NUEVO BLANCO / {buque} | NEW TARGET / {ship} | Se encadena el blanco siguiente | 2,7 s | game.js:7314 |
 | FALLASTE — PRÓXIMO BLANCO / {buque} | MISSED — NEXT TARGET / {ship} | Ídem, tras errar | 2,7 s, gris | game.js:7314 |

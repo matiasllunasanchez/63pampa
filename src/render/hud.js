@@ -44,7 +44,7 @@ import { velMuesca, turboEn } from '../core/muescas.js';
 import { MSL_MAX, RADAR_ALT, EST_MAX, EST_PERDER_S, VOZ_COLS, KMH_U, A_MAR, M_CONO, FLY_TOP, BANDA_ALT, PERF_ALT, ZONAS_GASTO, METRALLAS } from '../data/tuning.js';
 import { machNow } from '../core/mach.js';
 import { alMando, filaOk, filaDeVidas } from '../core/squad.js';
-import { pilotName, planeName } from '../systems/squad.js';
+import { pilotName, planeName, rosterActive } from '../systems/squad.js';
 import { active as tempoActive, meterVal as tempoMeter } from '../systems/tempo.js';
 import { meterVal as chMeter, gastada as chGastada, snapshot as chSnap } from '../systems/chancha.js';
 import { litrosQuedan } from '../core/nafta.js';
@@ -3779,7 +3779,7 @@ export function tarjetaPiloto(nombre, x, y, delAvion) {
   if (im) ctx.drawImage(im, x + 2, y + 2, PILOTO.cara, PILOTO.cara);
   else silueta(x + 2, y + 2, PILOTO.cara);
   ctx.font = F_ROT; ctx.textAlign = 'center'; ctx.fillStyle = P.accent;   // (13/12: en ambar, como la de drawPiloto)
-  ctx.fillText(nombre, x + PILOTO.lado / 2, y + PILOTO.alto - 2, PILOTO.lado - 2);
+  ctx.fillText(apellidoDe(nombre), x + PILOTO.lado / 2, y + PILOTO.alto - 2, PILOTO.lado - 2);   // (17/12: HALCÓN N no — su apellido, como drawPiloto)
   ctx.textAlign = 'left';
   return true;
 }
@@ -4098,6 +4098,38 @@ function boomPip(n, cx, cy) {
  *  arriba — el que vuela, los que esperan en el orden de la fila, los del taller y arriba de todo los caidos. Su pie queda
  *  arriba de la placa del modelo y de lo que sube de atras de ella (drawPirueta, hasta 16 de alto), asi que nada de abajo la
  *  pisa. En cabina la cara va a la derecha y la columna con ella, contra su borde derecho. */
+/** EL INDICATIVO DE LA ESCUADRILLA, DIBUJADO (17/12, el autor via DEMO: "sacar los nombres largos — HALCÓN 2 … — de las filas y
+ *  las lenguetas; arriba de la columna un iconito con el dibujo del indicativo, y en cada fila solo su NUMERO"). Los indicativos
+ *  del juego: HALCON (los modos sueltos, core/squad.js callsign), CAUQUEN (la campaña: Condor la llama "Escuadrilla CAUQUEN", y
+ *  es el de los numerales sin nombre, systems/squad.js pilotName), y en el libro ZONDA (los A-4C del Invincible), PERRO y GATO
+ *  (los Dagger del r4) y LIBRA (el Learjet guia). Las salidas del libro con matricula (3-A-202, C-225…) no tienen: sin icono.
+ *  9 × 7, '#' lleno. */
+const INDICATIVOS = {
+  halcon: ['#.......#', '##.....##', '.##.#.##.', '..#####..', '...###...', '....#....', '...#.#...'],
+  cauquen: ['......##.', '.....####', '.....##..', '.#####...', '#######..', '.#####...', '..#..#...'],
+  zonda: ['.######..', '.......#.', '#######..', '.........', '.#######.', '........#', '..#####..'],
+  perro: ['.......##', '#......##', '.#######.', '.#######.', '.##...##.', '.#.....#.', '.#.....#.'],
+  gato: ['.#.#.....', '.###....#', '.###....#', '..######.', '..######.', '..#....#.', '..#....#.'],
+  libra: ['....#....', '#########', '#...#...#', '#...#...#', '##..#..##', '....#....', '..#####..'],
+};
+function indicativoDe(i) {
+  const ch = String(planeName(i) || ''), pil = String(pilotName(i) || '');
+  for (const [k, re] of [['zonda', /^ZONDA\b/], ['perro', /^PERRO\b/], ['gato', /^GATO\b/], ['libra', /^LIBRA\b/]]) if (re.test(ch)) return k;
+  if (/^HALCÓN \d+$/.test(pil)) return 'halcon';
+  if (/^CAUQUÉN \d+$/.test(pil) || (rosterActive() && !planeName(i))) return 'cauquen';
+  return null;
+}
+function bitmap(x, y, filas, col) {
+  filas.forEach((f, r) => { for (let c = 0; c < f.length; c++) if (f[c] === '#') px(x + c, y + r, 1, 1, col); });
+}
+// LOS NUMEROS DE LAS FILAS, en pixeles de 3 × 5 (a este tamaño una letra de verdad se empasta)
+const DIG3 = ['####.##.##.####', '.#.##..#..#.###', '###..#####..###', '###..#.##..####', '#.##.####..#..#', '####..###..####',
+  '####..####.####', '###..#..#.#..#.', '####.#####.####', '####.####..####'];
+function numeroEn(cx, cy, n, col) {
+  const d = DIG3[n % 10], x0 = Math.round(cx - 1.5), y0 = Math.round(cy - 2.5);
+  px(x0 - 1, y0 - 1, 5, 7, col);   // la chapita, del color del avion: las alas siguen asomando a los costados
+  for (let k = 0; k < 15; k++) if (d[k] === '#') px(x0 + (k % 3), y0 + ((k / 3) | 0), 1, 1, '#0a0e11');
+}
 const SQ_VPASO = 8, SQ_W = 13;   // (8: el reloj del taller de uno no pisa al de al lado; 13/12: 13 de ancho, por el Skyhawk)
 function cajaSquad() {
   const h = avionesEnPlaca() * SQ_VPASO + 2;
@@ -4135,7 +4167,9 @@ export function drawSquadPips() {
     const base = pend ? null : (run.enBase || []).find(b => b.n === i);
     const est = !down && run.fallasFlota ? estadoAvion(run.fallasFlota[i]) : 'bien';
     const colFalla = est === 'fallas' ? '#e0a83a' : est === 'muchas' ? (Math.sin(run.t * 8) > -0.2 ? '#e0503a' : '#7a2c22') : null;
-    iconoEn(cx, cy, 'skyhawk', base ? '#5d7686' : down ? '#3a4750' : i === manda ? P.accent : (colFalla || P.foam));
+    const colAv = base ? '#5d7686' : down ? '#3a4750' : i === manda ? P.accent : (colFalla || P.foam);
+    iconoEn(cx, cy, 'skyhawk', colAv);
+    if (!base && !(down && !enBase(i))) numeroEn(cx, cy, i + 1, colAv);   // (17/12: su NUMERO adentro del avion — el nombre se fue)
     // (16/12, el autor via DEMO: "el derribado tiene que leerse DERRIBADO, no un icono gris"): la marca sobria (cruzDerribado) encima del avion
     // apagado — va con la lengueta HALCÓN X DERRIBADO (tagDerribado). SOLO el derribado: el que esta en el taller o con fallas no. Se dibuja despues de la explosion del icono (boomPip)
     if (down && !base && !enBase(i) && !(run.fallasAlerta || []).some(q => q.n === i)) cruzDerribado(cx, cy, (run.pipBoom && run.pipBoom.n === i) ? (performance.now() / 1000 - run.pipBoom.t) / PIP_BOOM : 9);
@@ -4153,6 +4187,9 @@ export function drawSquadPips() {
     if (base) relojTaller(cx, cy, base.cola ? 0 : Math.max(0, Math.min(1, 1 - base.t / BASE_T)), rojo ? FALLA_ROJO : base.cola ? '#5d7686' : null);
     boomPip(i, cx, cy);
   });
+  // EL INDICATIVO, arriba de la columna (17/12): una plaquita del ancho de la columna con su dibujo
+  const ind = indicativoDe(manda);
+  if (ind) { plate(x, y - 10, w, 9); bitmap(Math.round(cx - 4.5), y - 9, INDICATIVOS[ind], P.accent); }
   orden.forEach((i, k) => { const cy = y + h - 1 - SQ_VPASO / 2 - k * SQ_VPASO; tagFalla(i, cy, x, w, der); tagDerribado(i, cy, x, w, der); tagAviso(i, cy, x, w, der); });
 }
 
