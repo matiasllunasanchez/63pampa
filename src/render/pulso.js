@@ -748,6 +748,9 @@ export function drawPulso(w) {
   const exoConfig = Q.exocet && (Q.fase === 'prueba' || Q.fase === 'rojo');
   // (7/12, EXO_INTRO.CABINA: el autor pidio el avion volando de fondo, como en la pausa — la cabina de la V queda a mano)
   if (exoConfig) { if (EXO_INTRO.CABINA) drawCabina(null, []); }   // (sin cabina: el avion lo dibuja el orquestador)
+  // DEPRECADO (17/12, el autor: "lo demas de EL PULSO ya no se usa"): la prueba SIN Exocet, con la cabina 2D vieja
+  // (legacy/momentum_render.js drawCockpit, cockpitv3.png). Ya no la pide ninguna mision (data/cuarentena.js: el suplente es LA
+  // SUELTA; la unica que declara EL PULSO es la r5 del Exocet); queda para las sondas (pulsoProbe, PRUEBAS)
   else if (!cineErrado || cineErrado.cam.modo !== 'chase') {
     if (typeof window !== 'undefined') window.__cabW = cabW;   // QUITAR con __cabdbg
     const cab = momRender.drawCockpit(cabW);

@@ -617,7 +617,8 @@ test('cuarentena: lo apartado juega el suplente, y el dato del autor queda INTAC
   }
   assert.ok(!climaxEnCuarentena(CLIMAX_SUPLENTE), 'el suplente no puede estar el mismo apartado');
   assert.equal(climaxOf({ goal: { kind: 'distance' }, climax: 'arena' }), null, 'sin buque sigue sin haber climax');
-  // el suplente pasa derecho: una mision que ya pedia PULSO no se toca
+  // el suplente pasa derecho: una mision que ya pedia LA SUELTA no se toca, y EL PULSO declarado (el del Exocet) tampoco
+  assert.equal(climaxOf({ goal: { kind: 'ship' }, climax: 'suelta' }), 'suelta');
   assert.equal(climaxOf({ goal: { kind: 'ship' }, climax: 'pulso' }), 'pulso');
 });
 

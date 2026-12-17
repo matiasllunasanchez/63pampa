@@ -15,8 +15,10 @@
  *  el SUPLENTE en su lugar, y conserva su declaracion original para cuando la cuarentena caiga. */
 export const CLIMAX_EN_CUARENTENA = ['arena', 'pasada'];
 
-/** El climax que se juega mientras tanto. EL PULSO es el unico climax fuera de cuarentena. */
-export const CLIMAX_SUPLENTE = 'pulso';
+/** El climax que se juega mientras tanto: LA SUELTA, la del pasillo y de todo el libro. (17/12, el autor via DEMO: "lo demas
+ *  de EL PULSO ya no se usa": antes era EL PULSO, y las misiones de campaña sin LA SUELTA caian en su prueba sin Exocet, con
+ *  la cabina 2D vieja. EL PULSO queda para las que lo declaran — las del Exocet, como la r5 del libro.) */
+export const CLIMAX_SUPLENTE = 'suelta';
 
 /** Modos apartados del menu JUEGO RAPIDO (los `id` de `quickRows` en game.js). No se les toca
  *  el codigo: dejan de tener una fila desde donde entrar. Las sondas y el catalogo de PRUEBAS
