@@ -35,7 +35,7 @@ Se arman sin condición de modo. Cada fila aclara la condición de juego.
 | CHAFITAS / {n} MISIL(ES) DETRÁS DE LA NUBE · ¡ABAJO, YA! — BAJÁ DEL RADAR · QUEDAN {n} | CHAFITAS / … | Tirar chafitas (el subtítulo cambia según el caso) | 2,7 s | game.js:1921 |
 | SIN CHAFITAS | NO CHAFITAS LEFT | Tecla de chafitas sin carga | 2,7 s, gris | game.js:1904 |
 | TE PERDIERON / EN SU RADAR EXPLOTASTE — SIGILO | THEY LOST YOU / ON THEIR SCOPE YOU BLEW UP — STEALTH | Las chafitas dejaron al radar sin rastro: se borran las alarmas | 2,7 s | game.js:9804 |
-| TANQUES FUERA o TANQUE CENTRAL FUERA / +{v}% VELOCIDAD · IBAN CON NAFTA: {l} LITROS AL MAR | TANKS AWAY / CENTER TANK AWAY / … | Soltar los tanques | 2,7 s | game.js:1689 |
+| TANQUES FUERA o TANQUE CENTRAL FUERA / +{v}% VELOCIDAD · IBAN CON COMBUSTIBLE: {l} LITROS AL MAR | TANKS AWAY / CENTER TANK AWAY / … | Soltar los tanques | 2,7 s | game.js:1689 |
 | NO QUEDAN TANQUES | NO TANKS LEFT | Tecla de tanques sin tanques | 2,7 s, gris | game.js:1666 |
 | AL RAS NO / EL ALA DELTA PIERDE ENERGÍA EN GIRO CERRADO: SUBÍ | NOT THIS LOW / … | Pirueta de giro cerrado al ras con un avión que no la hace ahí (`frenaAlRas`) | 2,7 s, cada 3 s como máximo | game.js:6149 |
 | TIEMPO REAL | REAL TIME | Se apaga el MOMENTUM (cámara lenta) | 2,7 s | game.js:7050 |
@@ -67,7 +67,7 @@ Se arman sin condición de modo. Cada fila aclara la condición de juego.
 | ES EL ÚLTIMO AVIÓN: NO SE PUEDE MANDAR A LA BASE | LAST AIRCRAFT: IT CAN'T GO BACK TO BASE | Pedir "a la base" con un solo avión | **lengüeta en la fila de ese avión** (17/12), 2,7 s, naranja | game.js:881, 909 |
 | {n} VUELVE A LA BASE / VUELVE REPARADO EN {s} S | {n} RETURNS TO BASE / BACK, REPAIRED, IN {s} S | Mandar el avión al taller | **lengüeta en la fila de ese avión** (17/12), 2,7 s | game.js:890 |
 | NO HAY AVIONES CON FALLAS | NO FAULTY AIRCRAFT | Pedir mandar a todos los fallados y no hay ninguno | 2,7 s, naranja | game.js:909 |
-| {n} VOLVIÓ A LA ESCUADRILLA / REPARADO Y CON NAFTA | {n} REJOINED THE FLIGHT / REPAIRED AND REFUELLED | Vuelve un avión del taller | **lengüeta en la fila de ese avión** (17/12), 2,7 s | game.js:963 |
+| {n} VOLVIÓ A LA ESCUADRILLA / REPARADO Y CON COMBUSTIBLE | {n} REJOINED THE FLIGHT / REPAIRED AND REFUELLED | Vuelve un avión del taller | **lengüeta en la fila de ese avión** (17/12), 2,7 s | game.js:963 |
 | ¡ESQUIRLA! / {falla} | SHRAPNEL! / … | Una explosión cerca rompe un sistema | **lengüeta en la fila de ese avión** (17/12), 2,7 s, naranja | game.js:972 |
 | FALTAN PUNTOS / CUESTA {n} | NOT ENOUGH POINTS / COSTS {n} | Usar algo que cuesta puntos sin tenerlos | 2,7 s, naranja | game.js:982 |
 | LA BOMBA NO SE DESPRENDE / LAS BOMBAS NO SE DESPRENDEN | THE BOMB WON'T RELEASE / THE BOMBS WON'T RELEASE | Lanzador con falla (también en LAS ISLAS) | 2,7 s, naranja | game.js:7843 |
