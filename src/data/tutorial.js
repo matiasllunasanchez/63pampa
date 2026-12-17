@@ -491,7 +491,7 @@ const LISTA = [
     B(TURCO, 'turco_radio_ojos_cielo', 'Chango tonto, ya ti dicho… eso no se puede… pero… mañana me mostrás.')),   // (27/11: en un solo mensaje)
   escena('TUT1_FIN_OK', T(TURCO, 'turco_radio_sonrisa_escondida', '…Bueno. Mañana me mostrás.')),
   escena('TUT1_LIBRE',
-    T(TURCO, 'turco_radio_sonrisa', 'Volá lo que quierá. Pa terminar: pausa, TERMINAR ETAPA.')),
+    T(TURCO, 'turco_radio_sonrisa', 'Volá como quierá. Pa terminar: pausa, TERMINAR ETAPA.')),
   escena('TUT2_HOLA',
     T(TURCO, 'turco_radio_ceno', 'Hoy, el cañón. Lo he limpiao anoche, no me lo ensucié.'),
     B(PICHON, 'pichon_radio_ruborizado', 'Pusimos globos de práctica. Les dibujé caritas.'),
@@ -625,7 +625,7 @@ const LISTA = [
     B(PICHON, 'pichon_radio_entusiasmado', 'Ahora sí, lo sabés todo.')),
   escena('TUT4_FIN_OK', T(TURCO, 'turco_radio_sonrisa_escondida', 'No sea pelotudo y volvè cajeta. Te wa se pingo yo si no.')),
   escena('TUT4_LIBRE',
-    T(TURCO, 'turco_radio_sonrisa', 'Las islas son tuya, ura. Volalas lo que quierá; cuando te canse: pausa, TERMINAR ETAPA.')),
+    T(TURCO, 'turco_radio_sonrisa', 'Las islas son tuya, ura. Volalas como quierá; cuando te canse: pausa, TERMINAR ETAPA.')),
   // LOS AVISOS: el avion no se cae, pero el golpe se comenta (una al azar, sin repetir la anterior)
   banco('AV_TUT_AGUA',
     T(TURCO, 'turco_radio_grito', '¡El mar, Tero! Pegao, sí. Adentro, no.'),
