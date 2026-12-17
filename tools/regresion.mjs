@@ -1190,3 +1190,41 @@ test('MODO REGULADOR: la palanca se queda donde la dejas, manda la velocidad, la
     assert.equal(run.throttle, 0, 'recalentado, la palanca subio');
   } finally { cfg.vert = vert0; for (const k of ['Tab', 'ShiftLeft', 'KeyC']) tecla('keyup', k); }
 });
+
+// EL INGLES NO SE CAE (17/12, el autor via DEMO: "que todos los textos del juego sigan bien traducidos ES/EN"). Lo que se
+// escribe en castellano y no trae su ingles se ve en castellano en la version en ingles, sin aviso: esto lo frena.
+test('ES/EN: toda clave de strings.js tiene ingles, el guion tambien, y render/ no escribe texto suelto', async () => {
+  const { STRINGS } = await import('../src/data/strings.js');
+  const { SCENES, SECUENCIAS } = await import('../src/data/story.js');
+  const { EN } = await import('../src/data/en/index.js');
+  // EL GUION VIEJO de respaldo (PANTALLAS {title, paras}): ya no se muestra — game.js initStory toma primero
+  // data/story.js SECUENCIAS, que trae su `en` linea por linea. storyC2Intro es de la campaña 2, apagada.
+  const LEGADO = new Set(['storyC2Intro', ...Array.from({ length: 12 }, (_, i) => ['storyM' + (i + 1), 'epiM' + (i + 1)]).flat()]);
+  const falta = Object.keys(STRINGS.es).filter(k => !(k in STRINGS.en) && !LEGADO.has(k));
+  assert.deepEqual(falta, [], 'claves sin ingles en data/strings.js: ' + falta.join(', '));
+  const legadoVivo = [...LEGADO].filter(k => k !== 'storyC2Intro' && !SECUENCIAS[k]);
+  assert.deepEqual(legadoVivo, [], 'estas secuencias ya no estan en story.js y caerian al guion viejo sin ingles: ' + legadoVivo.join(', '));
+  // el guion: cada linea con su `en`, cada titulo en data/en/
+  const sinEn = [], sinTit = [];
+  for (const [id, sc] of Object.entries(SCENES)) {
+    if (sc.titulo && sc.titulo !== id && EN[sc.titulo] == null && EN[String(sc.titulo).trim()] == null) sinTit.push(id + ': ' + sc.titulo);
+    for (const ln of sc.lineas || []) if (ln.es && !ln.en) sinEn.push(id + ' ' + (ln.id || ''));
+  }
+  assert.deepEqual(sinEn, [], 'lineas del guion sin `en` (data/story.js): ' + sinEn.join(', '));
+  assert.deepEqual(sinTit, [], 'titulos del guion sin ingles en data/en/historia.js: ' + sinTit.join(' | '));
+  // TEXTO SUELTO: fillText/strokeText/cartel/popup con un literal que no pasa por T()/tx(). Los permitidos son nombres
+  // propios o iguales en los dos idiomas (y la camara libre, que es de desarrollo).
+  const fs = await import('node:fs'), path = await import('node:path');
+  const PERMITIDOS = /^(SEA HARRIER|ALT |OK|CAM LIBRE|ESCUADRÓN FÉNIX|ZOOM |CAM )/;
+  const dirs = ['src/render', 'src/systems', 'src/systems/islas', 'src/core'];
+  const archivos = dirs.flatMap(d => fs.readdirSync(d).filter(f => f.endsWith('.js')).map(f => path.join(d, f))).concat(['src/game.js']);
+  const sueltos = [];
+  for (const f of archivos) {
+    fs.readFileSync(f, 'utf8').split('\n').forEach((l, i) => {
+      const sinCom = l.replace(/\/\/.*$/, '');
+      for (const m of sinCom.matchAll(/\b(?:fillText|strokeText|cartel|popup)\(\s*(['"`])([^'"`]*[A-Za-zÁÉÍÓÚÑáéíóúñ]{3}[^'"`]*)\1/g))
+        if (!PERMITIDOS.test(m[2])) sueltos.push(`${f}:${i + 1} ${m[2]}`);
+    });
+  }
+  assert.deepEqual(sueltos, [], 'texto visible sin traducir (pasalo por T() con su clave en es y en): ' + sueltos.join(' | '));
+});
