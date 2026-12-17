@@ -6025,8 +6025,8 @@ const CM = { DESLIZA: 0.22, CAJA: 0.16, CAJA_T: 0.2, EYEC_T: 0.2, Y: 104 };
 const sinTildes = s => String(s).toUpperCase().normalize('NFD').replace(/[\u0300-\u0302\u0304-\u036f]/g, '').normalize('NFC');
 // (17/12, el autor via DEMO: "arriba a la derecha no se ve"): entra de la DERECHA hacia la izquierda y se queda en el CENTRO,
 // un poco abajo, arriba de la fila de relojes (sin taparlos ni al avion que cae). La linea chica, la caja y la verde, juntas
-export function cartelMuerte(causa, t = 9, alfa = 1, eyecto = false) {
-  const m = cajaMuerte(causa);
+export function cartelMuerte(causa, t = 9, alfa = 1, eyecto = false, arma = null) {
+  const m = cajaMuerte(causa, arma);
   if (!m || alfa <= 0) return;
   const sm = u => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
   const entra = e => (1 - e) * (W / 2 + 60);   // de afuera por la derecha
