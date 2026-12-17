@@ -13,7 +13,7 @@
 // (LAS ISLAS no carga en Node —el mundo sale de un Worker—; la cabina tiene su tablero: van aparte.)
 globalThis.__shimMide = true;   // (el lienzo de carton mide el texto: las cajas con letra tienen su ancho)
 await import('./shim_dom.mjs');
-const { cuadros } = await import('./shim_dom.mjs');
+const { cuadros, tecla } = await import('./shim_dom.mjs');
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -89,7 +89,8 @@ function mirar(nombre) {
   return fallas;
 }
 
-const MODOS = RAPIDA ? [['cycle', 'CICLO']] : [['survival', 'POR LA PATRIA'], ['cycle', 'CICLO'], ['pasadas', 'PASADAS'], ['arena', 'ARENA'], ['persec', 'PERSECUCION']];
+// (17/12, DEMO: ARENA esta deprecado y PASADAS no se alcanza jugando: fuera de la matriz, no suman ruido)
+const MODOS = RAPIDA ? [['cycle', 'CICLO']] : [['survival', 'POR LA PATRIA'], ['cycle', 'CICLO'], ['persec', 'PERSECUCION']];
 const ESCUADRILLAS = RAPIDA ? [8] : [1, 2, 3, 4, 5, 6, 7, 8];
 const IDIOMAS = RAPIDA ? ['es'] : ['es', 'en'];
 const informe = [];
@@ -120,6 +121,19 @@ test('el HUD sin pisarse: el LIBRO DE VUELO', { skip: RAPIDA }, () => {
     informe.push(...mirar(`LIBRO ${s.id} ${av}`));
     soltar();
   });
+});
+// EL TUTORIAL (etapas 1 a 3; la 4 es LAS ISLAS, que no carga en Node): se despega a mano como lo hace el jugador
+test('el HUD sin pisarse: el tutorial', { skip: RAPIDA }, () => {
+  const pulsar = c => { tecla('keydown', c); cuadros(2); tecla('keyup', c); };
+  for (const k of [0, 1, 2]) {
+    w.__tutorial(k, 0);
+    assert.notEqual(hasta(() => estado() === 'takeoff', 600), -1, `tutorial ${k + 1}: nunca llego a la cabecera`);
+    tecla('keydown', 'KeyW'); tecla('keydown', 'ShiftLeft');
+    let n = -1; for (let i = 0; i < 3600; i++) { if (estado() === 'play') { n = i; break; } if (i % 20 === 0) pulsar('Enter'); cuadros(1); }
+    tecla('keyup', 'KeyW'); tecla('keyup', 'ShiftLeft');
+    assert.notEqual(n, -1, `tutorial ${k + 1}: nunca llego a volar`);
+    for (const sq of [1, 8]) { peorCaso(sq, false); informe.push(...mirar(`TUTORIAL ${k + 1} ×${sq}`)); soltar(); }
+  }
 });
 test('el informe', () => {
   // un renglon por choque distinto (sin el nombre del caso), con cuantos casos lo tienen y el primero
