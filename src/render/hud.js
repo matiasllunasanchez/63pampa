@@ -4135,7 +4135,11 @@ function numeroEn(cx, cy, n, col) {
   for (let k = 0; k < 15; k++) if (d[k] === '#') px(x0 + (k % 3), y0 + ((k / 3) | 0), 1, 1, col);
   ctx.restore();
 }
-const SQ_NUM = 4, SQ_VPASO = 8, SQ_W = 13 + SQ_NUM;   // (17/12: SQ_NUM, la franja del numero a la izquierda del avion)   // (8: el reloj del taller de uno no pisa al de al lado; 13/12: 13 de ancho, por el Skyhawk)
+// (17/12, el autor via DEMO: "agrandá hasta que el alto del texto sea el mismo que el del avion" y "los numeros pegados al borde"):
+// el avion es de pixeles de 5 de alto, como los numeros (AVION_FILA, 9 × 5, delta con la nariz a la derecha); la fila es: 2 de
+// aire, el numero (3), 2, el avion (9), 2
+const AVION_FILA = ['...##....', '#.####...', '#########', '#.####...', '...##....'];
+const SQ_NUM = 7, SQ_VPASO = 7, SQ_W = 18;   // (17/12: SQ_NUM, la franja del numero a la izquierda del avion)   // (8: el reloj del taller de uno no pisa al de al lado; 13/12: 13 de ancho, por el Skyhawk)
 /** (17/12, el autor via DEMO: "el SEA CAT de la columna de la izquierda pisa el halcon"): la columna de la escuadrilla se apoya
  *  justo arriba de la placa con el nombre del avion (antes dejaba 17 px vacios) y, si la columna de arriba —radar, su pestaña,
  *  SEA CAT / SEA WOLF, PTS…— baja tanto que la tocaria, las filas se aprietan (SQ_VPASO_MIN). `colIzqAbajo`: hasta donde llego
@@ -4165,7 +4169,7 @@ export function drawSquadPips() {
   // EL ORDEN ES FIJO (17/12, el autor via DEMO: "al despegar las filas se reordenan — no tiene sentido"): 1 arriba … N abajo,
   // desde la pista y toda la salida. Reparar, caer o el relevo no mueven filas: se mueve la flecha del que vuela
   const orden = [...Array(n).keys()].reverse();
-  const cx = x + SQ_NUM + (w - SQ_NUM) / 2, xNum = x + 2.5;
+  const cx = x + 11.5, xNum = x + 3.5;   // el centro del avion y el del numero
   ctx.save(); ctx.translate(ax, ay); ctx.scale(K, K); ctx.translate(-ax, -ay); placaK = { ax, ay, k: K };
   plate(x, y, w, h);
   orden.forEach((i, k) => {
@@ -4175,8 +4179,9 @@ export function drawSquadPips() {
     const est = !down && run.fallasFlota ? estadoAvion(run.fallasFlota[i]) : 'bien';
     const colFalla = est === 'fallas' ? '#e0a83a' : est === 'muchas' ? (Math.sin(run.t * 8) > -0.2 ? '#e0503a' : '#7a2c22') : null;
     const colAv = base ? '#5d7686' : down ? '#3a4750' : i === manda ? P.accent : (colFalla || P.foam);
-    iconoEn(cx, cy, 'skyhawk', colAv);
-    if (!base && !down) numeroEn(xNum, cy, i + 1, colAv);
+    bitmap(x + 7, Math.round(cy - 2.5), AVION_FILA, colAv);
+    // EL NUMERO NO SE VA NUNCA (17/12, el autor via DEMO): el estado le cambia el color, no lo esconde
+    numeroEn(xNum, cy, i + 1, down ? '#5a6870' : colAv);
     if (down && !(run.fallasAlerta || []).some(q => q.n === i)) cruzDerribado(cx, cy, (run.pipBoom && run.pipBoom.n === i) ? (performance.now() / 1000 - run.pipBoom.t) / PIP_BOOM : 9);
     // EL QUE VUELA, CON UNA FLECHA DESDE AFUERA, la punta contra la placa
     if (i === manda) {
