@@ -6312,6 +6312,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     let falloT0 = -1;    // el rotulo ¡MUY LARGA! ¡FALLASTE! (performance.now; -1 = no)
     let escapaT0 = -1;   // el rotulo LE DISTE! ESCAPA YA! (cuando arranco, performance.now; -1 = no)
     let momT0 = -1, momNivel = 1;   // el rotulo MOMENTUM NIVEL 1 / 2 (29/11): cuando arranco (performance.now) y cual
+    let rotPausaUlt = 0;   // (17/12) el ultimo cuadro en pausa de los rotulos que pasan volando (rotulosVuelo)
     let radarT0 = -1;   // ZONA DE RADAR, pintada por la barra del escaneo (17/12, render/rotulo.js drawRotuloRadar): run.t del cruce
     let rotuloT0 = -1, rasPrev = false;   // el rotulo RASANTE: cuando arranco (performance.now) y el flanco
     let toT = 0, toCount = 4, cuentaBeeps = 0;   // (cuentaBeeps: la sonda __despdbg)
@@ -11902,6 +11903,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         ctx.fillStyle = P.accent; ctx.fillRect(W / 2 - 60, H / 2 + 4, Math.round(120 * Math.max(0, Math.min(1, islas.progreso()))), 3);
         ctx.textAlign = 'left';
       }
+      if (paused) rotulosVuelo();   // (17/12: debajo del velo y del menu de la pausa, quietos)
       if (paused && pauseView === 'mapa') drawMapaIslas(islas.mapaDatos(mapaCur), pauseT);
       // (6/12) LAS OPCIONES DE LA PAUSA se dibujan como las del menu (drawOptions), con las filas de pausaFilas
       else if (paused && pauseView === 'opciones') { const f = pausaFilas(); menus.drawOptions({ t: pauseT, sel: Math.min(opcSel, f.length - 1), rows: f.map(filaVista), edit: optEdit, keys: optPie(), quieta: optMouse,
@@ -12070,6 +12072,14 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       drawCine(cine.state());
 
       // (la etiqueta DEV de la esquina se saco el 8/10 a pedido del autor)
+      // LOS ROTULOS QUE PASAN VOLANDO (17/12, el autor via DEMO: "ZONA DE RADAR sale ENCIMA del menu de PAUSA"): son del
+      // juego, no de la pausa. En vuelo van aca, arriba de todo menos del fundido de mision; en pausa se dibujan ANTES del
+      // velo y el menu (mas abajo, `paused`) y quietos: los relojes de performance.now() se corren lo que dura la pausa
+      function rotulosVuelo() {
+      const ahoraR = performance.now();
+      if (paused && rotPausaUlt > 0) { const d = ahoraR - rotPausaUlt;
+        if (rotuloT0 >= 0) rotuloT0 += d; if (momT0 >= 0) momT0 += d; if (falloT0 >= 0) falloT0 += d; if (errarT0 >= 0) errarT0 += d; if (escapaT0 >= 0) escapaT0 += d; }
+      rotPausaUlt = paused ? ahoraR : 0;
       // EL ROTULO QUE PASA VOLANDO, arriba de todo menos del fundido de mision
       if (rotuloT0 >= 0) {
         const tr = (performance.now() - rotuloT0) / 1000;
@@ -12145,6 +12155,8 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
           }
         }
       }
+      }
+      if (!paused) rotulosVuelo();
 
       // EL VIDEO DEL VIRAJE, a pantalla completa y con bandas si el formato no calza
       if (S.state === 'viraje') {
