@@ -30,6 +30,10 @@ import { sueloEn } from '../core/geografia.js';
 import { PITCH_LERP } from '../core/physics.js';
 import { inp } from '../core/input.js';
 const CAM_ATRASO = 2.2;
+// LA ESTELA DENSA (estelaVuelo): hasta que altura, cada cuantos m un punto (≈ el espaciado de la concentracion suave a
+// velocidad de crucero) y el tope de puntos por cuadro
+const ESTELA_DENSA = { ALT: 5, PASO: 0.4, MAX: 12, ROCIO: 2.5 };   // ROCIO: cuantas gotas mas nacen (ver nSpray)
+let estelaX = null;
 const PICADA_T = 3;   // s de picada sostenida para que el avion se dibuje trompa abajo
 let picadaT = 0;   // m que la camara puede quedar atras del avion en vertical (ver el tope, abajo)
 import { TURBO, ALTO } from '../data/tuning.js';
@@ -226,10 +230,20 @@ export function estelaVuelo(dt, o) {
   const tipX = plane.x + Math.sign(sn || 1) * semi * Math.abs(Math.cos(fi));
   run.cantoAgua = seco0 ? 0 : canto * Math.max(0, Math.min(1, 1 - alt / ESTELA_ALT));
   if (lowI > 0 && !o.pista && !o.tierra) {
-    wake.push({ x: plane.x, z: PZ, i: lowI * (1 - C.APAGA * canto), seed: Math.random() * 100, d: run.derrapeAgua || 0,   // seed: motas estables · d: patinazo del derrape
-      tx: tipX, ti: rayaI, tl: Math.sign(sn || 1) });
-    if (wake.length > 150) wake.shift();
-  }
+    // LA ESTELA DENSA (16/12, el autor: "con la concentracion vi una estela en el agua que me encanto"): la estela siembra un
+    // punto por cuadro, a `spd·dt` m uno del otro, y en camara lenta el dt se achica —los puntos quedan 3 a 6 veces mas
+    // juntos y la V se lee como una cinta de espuma continua—. Bien pegado al agua (ESTELA_DENSA.ALT) se siembra esa misma
+    // densidad a cualquier velocidad: los puntos que faltan entre este cuadro y el anterior, repartidos en el camino
+    const paso = Math.max(0.01, run.spd * dt), ult = wake[wake.length - 1];
+    const n = alt <= ESTELA_DENSA.ALT && ult && estelaX !== null ? Math.min(ESTELA_DENSA.MAX, Math.ceil(paso / ESTELA_DENSA.PASO)) : 1;
+    for (let j = n - 1; j >= 0; j--) {
+      const f = j / n;   // 0 = ahora · cerca de 1 = el cuadro anterior
+      wake.push({ x: plane.x + (estelaX - plane.x) * f || plane.x, z: PZ - paso * f, i: lowI * (1 - C.APAGA * canto), seed: Math.random() * 100, d: run.derrapeAgua || 0,   // seed: motas estables · d: patinazo del derrape
+        tx: tipX, ti: rayaI, tl: Math.sign(sn || 1) });
+    }
+    while (wake.length > 150) wake.shift();
+    estelaX = plane.x;
+  } else estelaX = null;
   for (const wp of wake) wp.z -= run.spd * dt;
   prune(wake, w => w.z > 2.4);
 
@@ -243,14 +257,21 @@ export function estelaVuelo(dt, o) {
   // Queda con `<` estricto —a la altura justa ya estas en el escalon de arriba—; los otros dos
   // numeros son sueltos a proposito: el 2,8 es densidad pura y el 7 tiene hermano en ROCIADA_ALT
   // pero no esta atado, porque la densidad del rocio no tiene por que seguir a otro efecto.
-  const nSpray = Math.round((alt < 2.8 ? 6 : alt < BANDA_ALT ? 3 : alt < 7 ? 1 : 0) * (o.mas || 1) * (1 - C.APAGA * canto));
+  // (16/12, LA ESTELA DENSA) en camara lenta las gotas viven mas cuadros y se juntan muchas mas en pantalla: bien pegado al
+  // agua y sin la concentracion, nacen ESTELA_DENSA.ROCIO veces mas para la misma nube
+  const densa = alt <= ESTELA_DENSA.ALT && !run.tempoVisual ? ESTELA_DENSA.ROCIO : 1;
+  const nSpray = Math.round((alt < 2.8 ? 6 : alt < BANDA_ALT ? 3 : alt < 7 ? 1 : 0) * (o.mas || 1) * (1 - C.APAGA * canto) * densa);
   // LA PUNTA QUE CORTA EL AGUA (CANTO_AGUA): una cortina fina que sale de la punta de abajo, para arriba y hacia afuera
+  // (16/12, el autor: "el chorro del ala no sigue los 45°") CON EL PODER, el agua se barre por el eje de la hoja (AGUA_RAS_GRADOS)
+  // girado con el ala alabeada en pantalla (run.alaGiro, render/plane.js): ni la cortina ni el rocio caen derecho
+  const giroA = o.ras && run.t - run.alaT < 0.25 ? (run.alaGiro || 0) : 0;
+  const gB = o.ras ? AGUA_RAS_GRADOS * Math.PI / 180 + giroA : 0, bX = -Math.sin(gB), bY = Math.cos(gB);
   if (rayaI > 0.05 && !seco0) {
     const sT = proj(tipX, 0, PZ), lado = Math.sign(sn || 1), n = Math.round(C.GOTAS * rayaI + Math.random() * 0.8);
     for (let i = 0; i < n; i++) parts.push({
       x: sT.x + (Math.random() - 0.5) * 2, y: sT.y - 1,
-      vx: lado * C.ABRE * (0.2 + Math.random()) + (Math.random() - 0.5) * 10,
-      vy: -C.SUBE * (0.4 + Math.random() * 0.8) * (0.5 + rayaI * 0.5) + run.spd * ROCIO_BARRIDO * 0.6,
+      vx: lado * C.ABRE * (0.2 + Math.random()) + (Math.random() - 0.5) * 10 + bX * run.spd * ROCIO_BARRIDO * 0.6,
+      vy: -C.SUBE * (0.4 + Math.random() * 0.8) * (0.5 + rayaI * 0.5) + bY * run.spd * ROCIO_BARRIDO * 0.6,
       life: 0.18 + Math.random() * 0.22,
       c: Math.random() < 0.6 ? P.foam : '#f2f7fb',
       r: (0.8 + Math.random() * 0.9) * (run.boost ? ROCIO_TURBO : 1),
@@ -258,13 +279,13 @@ export function estelaVuelo(dt, o) {
     // LA BRUMA: gotas gordas y lentas que quedan flotando sobre la punta (el velo de agua pulverizada)
     for (let i = 0; i < Math.round(C.BRUMA * rayaI + Math.random() * 0.6); i++) parts.push({
       x: sT.x + lado * Math.random() * 5, y: sT.y - 2 - Math.random() * 3,
-      vx: lado * C.ABRE * 0.3 * Math.random(), vy: -(20 + Math.random() * 40) + run.spd * ROCIO_BARRIDO * 0.8,
+      vx: lado * C.ABRE * 0.3 * Math.random() + bX * run.spd * ROCIO_BARRIDO * 0.8, vy: -(20 + Math.random() * 40) + bY * run.spd * ROCIO_BARRIDO * 0.8,
       life: 0.22 + Math.random() * 0.2, c: Math.random() < 0.5 ? P.foam : P.crest, r: 2 + Math.random() * 2,
     });
     // EL SURCO: salpicaduras chicas sobre la raya recien cortada, un poco detras de la punta
     for (let i = 0; i < Math.round(C.SURCO * rayaI + Math.random() * 0.6); i++) {
       const sS = proj(tipX + lado * (Math.random() * C.PAR), 0, PZ - Math.random() * 3);
-      parts.push({ x: sS.x, y: sS.y - 1, vx: lado * (5 + Math.random() * 15), vy: -(30 + Math.random() * 60) + run.spd * ROCIO_BARRIDO,
+      parts.push({ x: sS.x, y: sS.y - 1, vx: lado * (5 + Math.random() * 15) + bX * run.spd * ROCIO_BARRIDO, vy: -(30 + Math.random() * 60) + bY * run.spd * ROCIO_BARRIDO,
         life: 0.12 + Math.random() * 0.14, c: Math.random() < 0.5 ? '#f2f7fb' : P.foam, r: 0.7 + Math.random() * 0.6 });
     }
   }
@@ -306,8 +327,13 @@ export function estelaVuelo(dt, o) {
     // muestra al avion desde 45°, corrido y girado respecto de esa sombra. Colgando el rocio del
     // sprite y las barras de la sombra, los dos se separaban justo al activar el poder.
     const punta = Math.random() < ROCIO_PUNTA;
-    const lado = punta || nace === 0 ? (Math.random() < 0.5 ? -1 : 1) : Math.sign(nace);
-    const bx = s.x + (punta ? lado * ALA_PX : 0);
+    // (16/12) CON EL PODER, EL ALA ALABEADA: las puntas van sobre el ala girada en pantalla (`giroA`) y la de ABAJO —la que
+    // roza el agua— se lleva casi todo
+    const bajo = Math.sin(giroA) >= 0 ? 1 : -1, pesoBajo = 0.5 + 0.45 * Math.min(1, Math.abs(Math.sin(giroA)) / 0.5);
+    const lado = punta ? (giroA ? (Math.random() < pesoBajo ? bajo : -bajo) : (Math.random() < 0.5 ? -1 : 1))
+      : nace === 0 ? (Math.random() < 0.5 ? -1 : 1) : Math.sign(nace);
+    const bx = s.x + (punta ? lado * ALA_PX * Math.cos(giroA) : 0);
+    const by = s.y - 1 + (punta ? lado * ALA_PX * Math.sin(giroA) : 0);
     // LA COLUMNA: la primera mitad del gesto. El vortice levanta el agua DERECHO —una lineita
     // vertical de dos o tres pixeles— y recien despues el aire se la lleva. Va como particulas
     // APARTE y no como una curva porque el paso de particulas es lineal (x += vx*dt, con gravedad
@@ -317,7 +343,7 @@ export function estelaVuelo(dt, o) {
     // desentona con las barridas se la baja ahi sin tocar el pasillo.
     if (punta && Math.random() < (o.ras ? ROCIO_RAS_COLUMNA : ROCIO_COLUMNA)) {
       parts.push({
-        x: bx, y: s.y - 1, vx: (Math.random() - 0.5) * 8, vy: -(150 + Math.random() * 90),
+        x: bx, y: by, vx: (Math.random() - 0.5) * 8, vy: -(150 + Math.random() * 90),
         life: 0.09 + Math.random() * 0.07,
         c: onLand ? '#6b6250' : (Math.random() < 0.5 ? P.foam : '#f2f7fb'),
         r: run.boost ? ROCIO_TURBO : 1,
@@ -342,13 +368,13 @@ export function estelaVuelo(dt, o) {
     // hoja del poder, que lo muestra desde unos 45° al costado: la figura del agua se acuesta y el
     // rocio tiene que acompanarla. Es un giro del eje ENTERO, asi que vale igual con la V abierta o
     // con ROCIO_ABRE en 0 (donde, sin esto, el chorro caia derecho mientras todo se iba en diagonal).
-    const g = (o.ras ? AGUA_RAS_GRADOS : 0) * Math.PI / 180;
+    const g = (o.ras ? AGUA_RAS_GRADOS : 0) * Math.PI / 180 + giroA;   // (y con el ala alabeada, el eje gira con ella)
     const cg = Math.cos(g), sg = Math.sin(g);
     const ex0 = lado * (rAbre / rn), ey0 = rBaja / rn;
     const exr = ex0 * cg - ey0 * sg, eyr = ex0 * sg + ey0 * cg;
     const barrido = run.spd * ROCIO_BARRIDO;
     parts.push({
-      x: bx, y: s.y - 1,
+      x: bx, y: by,
       vx: (Math.random() - 0.5) * 14 + fuera + exr * barrido,
       vy: -(50 + Math.random() * 110) * (0.5 + lowI) * SALTO + eyr * barrido,
       life: 0.25 + Math.random() * 0.3,

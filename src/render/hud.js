@@ -4392,6 +4392,21 @@ function balizasAlerta(x, y, w, n, prog, dx, visto) {
     // es cuando aguantar un poco mas paga, y un parpadeo se ve de reojo, sin mirar la esquina.
     // Parpadea apagandose, no cambiando de rojo: lo que titila es lo que le queda a la alarma.
     if (!titila) px(x + RADAR_W + dx, by, Math.max(1, Math.round(bw * resta)), 1, P.warn);
+    // (16/12, el autor) CON EL PODER RASANTE la alarma se vacia mas rapido, y se ve como todo lo del poder: el neon azul
+    // que respira alrededor de las balizas y los rayos saltando sobre lo que queda de la barra roja, que se achican con
+    // ella (`run.alarmaRas`, lo prende la logica)
+    if (run.alarmaRas) {
+      // (`run.alarmaK`, 0,5…2,5: cuanto mas rapido se vacia, mas prende)
+      const t = run.t, x0 = x + RADAR_W + dx, ik = Math.max(0.35, Math.min(1, ((run.alarmaK || 1) - 0.5) / 2));
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = (0.3 + 0.2 * Math.sin(t * 9)) * (0.5 + 0.5 * ik); ctx.strokeStyle = AB_HALO; ctx.lineWidth = 2.2; ctx.strokeRect(x0 - 0.5, y - 0.5, bw + 1, ALERTA_H + 1);
+      ctx.globalAlpha = 0.75 + 0.25 * Math.sin(t * 23); ctx.strokeStyle = AB_NEON; ctx.lineWidth = 0.7; ctx.strokeRect(x0 + 0.3, y + 0.3, bw - 0.6, ALERTA_H - 0.6);
+      // la barra con halo azul encima del rojo
+      ctx.globalAlpha = 0.6 + 0.3 * Math.sin(t * 17); ctx.fillStyle = AB_NEON; ctx.fillRect(x0, by - 1, Math.max(1, bw * resta), 3);
+      ctx.restore();
+      rayosZona(x0, by - 3, bw, 5, bw * resta);
+      if (ik > 0.5) rayosZona(x0 + 1, y + 1, bw - 2, ALERTA_H - 5);
+    }
   }
 }
 

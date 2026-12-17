@@ -19,6 +19,16 @@ export function stepSalitre(dt, agua, siliconado) {
   // despacio cuando el vidrio quedo limpio o saliste de la nube
   const lava = !siliconado && (run.sal || 0) > 0.002 && Math.abs(y - ALTO.NUBES) < ALTO.ESPESOR;
   run.lavaK = Math.max(0, Math.min(1, (run.lavaK || 0) + (lava ? dt * 3 : -dt * 0.9)));
+  // EL AGUA ANTES QUE LA SAL (16/12, el autor: "primero el vidrio se moja… el agua corre para los costados por la
+  // velocidad; cuando se va, queda la sal"): `run.mojaK` 0..1 es cuanto rocio de frente pega ahora (volando bajo sobre el
+  // agua, mas cuanto mas bajo), `run.nubeK` cuanta humedad de nube, y `run.siliconado` si el vidrio la repele. Lo dibuja
+  // render/salitre.js (drawLavado): solo el dibujo, la sal sigue su cuenta de arriba.
+  const rocio = agua && y < S.ALT[1] ? (y < S.ALT[0] ? 1 : (S.ALT[1] - y) / (S.ALT[1] - S.ALT[0])) : 0;
+  const m0 = run.mojaK || 0;
+  run.mojaK = m0 + (rocio - m0) * Math.min(1, dt * (rocio > m0 ? 4 : 0.8));
+  const enNube = Math.abs(y - ALTO.NUBES) < ALTO.ESPESOR;
+  run.nubeK = Math.max(0, Math.min(1, (run.nubeK || 0) + (enNube ? dt * 2.5 : -dt * 0.9)));
+  run.siliconado = !!siliconado;
   run.sal = Math.max(0, Math.min(1, sal));
   // el cartel, una vez por mision (lo lee game.js: `run.salAviso` lo arma reset)
   if (!run.salAviso && run.sal >= S.AVISO) { run.salAviso = true; return 'aviso'; }

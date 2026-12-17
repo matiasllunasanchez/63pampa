@@ -634,7 +634,9 @@ export const TEMPO_SUAVE = 0.3;
 export const TEMPO_MANO = [1, 1, 1];
 // LA ESTELA ESTROBOSCOPICA del avion con momentum (render/plane.js): copias que quedan donde estuvo, cada PASO s de
 // reloj de pared, N por nivel, con alfa que se apaga
-export const TEMPO_ESTELA = { PASO: [0, 0.055, 0.045], N: [0, 3, 5], ALFA: [0, 0.32, 0.4] };
+// (16/12, el autor: "ni las note"; mas fuertes): ATRAS_K m de pantalla por m de mundo, con tope ATRAS (las copias quedan
+// atras del avion, hacia la camara), BRILLO el alfa de la pasada sumada
+export const TEMPO_ESTELA = { PASO: [0, 0.07, 0.06], N: [0, 5, 7], ALFA: [0, 0.55, 0.65], BRILLO: [0, 0.35, 0.45], ATRAS_K: 1.1, ATRAS: 11 };
 // MOMENTUM SE CARGA CON TIEMPO, NO CON PUNTOS (pedido del autor, 26/9/2026): "tiene que ser por
 // tiempo de casteo, y mejorar con cada mejora — tiene que tener un tiempo de casteo, no por puntos".
 //
