@@ -20,6 +20,7 @@ Colores: `P.warn` = naranja de aviso, `P.accent` = acento, `P.dim` = gris apagad
 
 ## Todos los modos de vuelo (pasillo)
 
+> 17/12: AMENAZA {n} · MÁS ENEMIGOS y AMENAZA MÁXIMA ya no son carteles: el número nuevo late en rojo en la placa AMENAZA y debajo sale la pestaña MÁS ENEMIGOS (en el tope, AMENAZA MÁXIMA) — ver la fila de la placa.
 > 17/12: los avisos de un avión de la escuadrilla (a la base, volvió, sus fallas, esquirla, último avión, rescate) salen como lengüeta de SU fila en la columna, no en la pila; con un solo avión, cartel. {n} CON FALLAS VUELVEN A LA BASE se fue: cada uno lo dice en su fila.
 > 17/12: DESPEGANDO / TAKING OFF y SAL EN EL PARABRISAS se sacaron en todos los modos (el autor: no aportaban nada; la sal se sigue viendo en el vidrio).
 
@@ -58,8 +59,6 @@ Se arman sin condición de modo. Cada fila aclara la condición de juego.
 
 | Texto (ES) | EN | Qué lo dispara | Duración | Archivo |
 |---|---|---|---|---|
-| AMENAZA {n} · MÁS ENEMIGOS | THREAT {n} · MORE ENEMIES | Sube el nivel de amenaza (por km) | 2,7 s, naranja | game.js:536 |
-| AMENAZA MÁXIMA | MAXIMUM THREAT | La amenaza llega al tope | 2,7 s, naranja | game.js:536 |
 | {nombre de la carta} / {descripción} | (texto de la carta, traducido) | Elegir una carta en el banco | 2,7 s | game.js:716 |
 | KIT DE SUPERVIVENCIA / Lo rescataron: vuelve a la escuadrilla | SURVIVAL KIT / He was rescued: back to the flight | 40 s después de una eyección, con la carta de rescate | **lengüeta en la fila de ese avión** (17/12), 2,7 s | game.js:801 |
 | ESCUADRÓN FÉNIX / La oleada se fue detrás del Learjet | ESCUADRÓN FÉNIX (no se traduce) / The wave went after the Learjet | Barra de detección llena con Fénix disponible (`run.fenix`) | 2,7 s | flight.js:1090 |
@@ -201,6 +200,6 @@ Todas duran ≈3,5 s fuera de la cabina (2,7 s en la cabina).
 | Caja | Texto | Modo | Cuándo / dónde | Archivo |
 |---|---|---|---|---|
 | **Causa del derribo (roja)** | AL AGUA / CONTRA EL SUELO / SIN NAFTA / CHOQUE CON {cosa} (HELICÓPTERO, BUQUE, ÁRBOL…) / {arma} (MISIL, SIDEWINDER, SEA DART, FUEGO ANTIAÉREO…) — EN: INTO THE SEA / INTO THE GROUND / OUT OF FUEL / COLLIDED WITH {c} / {c} | todos los modos con relevo, y el derribo final | Al perder un avión (no por cambio de piloto, pasada gastada ni suelta errada). Arriba a la derecha en **y = 2**, por encima de la pila, durante el relevo; en el derribo final, los primeros 2 s | hud.js:5681 (cartelMuerte), squad.js:473, game.js:11591, derrotas.js:74 |
-| **AMENAZA NV. {n} / MAX** (placa con 5 barras) | THREAT LV. {n} | POR LA PATRIA y CICLO | Siempre. Borde derecho, y = 4 (PATRIA) o y = 17 (CICLO, debajo de la cinta) | hud.js:4901, 1031 |
+| **AMENAZA NV. {n} / MAX** (placa con 5 barras) | THREAT LV. {n} | POR LA PATRIA y CICLO | Siempre. Al subir de nivel el número late (grande, rojo, 0,9 s) y sale la pestaña MÁS ENEMIGOS / MORE ENEMIES (AMENAZA MÁXIMA / MAXIMUM THREAT en el tope), 2,7 s. Borde derecho, y = 4 (PATRIA) o y = 17 (CICLO, debajo de la cinta) | hud.js:4901, 1031 |
 | **Panel de DESTREZA** | {puntos} PTS · aro + aros pasados · MEJOR x{racha} | VIENTOS · DESTREZA | Siempre, arriba a la derecha (y = 4, alto 32). La pila arranca debajo | hud.js:351, 371 |
 | Caja de voz fija (`VOZ_DER`) | diálogo | **solo tutorial** | Fuera del tutorial la radio va abajo (`drawCharla arriba: libro.tut`, pausa `der = libro.tut`) | game.js:11536, 11745; screens.js:1727, 2117 |

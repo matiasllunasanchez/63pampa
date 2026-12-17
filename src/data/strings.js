@@ -1464,7 +1464,7 @@ export const STRINGS = {
     mom_turn: '! VIRAJE 180 !', mom_pass_n: 'INTENTO {n}',
     hud_mission: 'MISIÓN {n}/{m}', hud_home: 'A CASA',
     // EL RADAR CON ALCANCE (PLAN_NAFTA_ALCANCE N2): la placa fuera de alcance y los dos cruces
-    hud_oleada: 'AMENAZA', hud_oleadaMax: 'MAX', hud_oleadaSube: 'AMENAZA {n} · MÁS ENEMIGOS', hud_oleadaTope: 'AMENAZA MÁXIMA',
+    hud_oleada: 'AMENAZA', hud_oleadaMax: 'MAX', hud_oleadaSube: 'MÁS ENEMIGOS', hud_oleadaTope: 'AMENAZA MÁXIMA',
     hud_fuera_radar: 'FUERA DE RADAR', hud_zona_radar: 'ZONA RADAR', hud_detectando: 'DETECTANDO...',
     radarEntra: 'ZONA DE RADAR', radarSale: 'FUERA DE RADAR',
     res_title: 'MISIÓN CUMPLIDA', res_salvo: 'VOLVISTE A SALVO', res_fin: 'MISIÓN FINALIZADA', res_total: 'TOTAL', res_rank: 'CALIFICACIÓN:',
@@ -1682,7 +1682,7 @@ export const STRINGS = {
     takeoffHeading: 'heading for San Carlos Strait',
     takeoffControl: 'YOU TAKE CONTROL OF THE PLANE IN', takeoffAuto: 'AUTOPILOT', takeoffSuelto: 'HEADING FOR MALVINAS',
     hud_home: 'HOME',
-    hud_oleada: 'THREAT', hud_oleadaMax: 'MAX', hud_oleadaSube: 'THREAT {n} · MORE ENEMIES', hud_oleadaTope: 'MAXIMUM THREAT',
+    hud_oleada: 'THREAT', hud_oleadaMax: 'MAX', hud_oleadaSube: 'MORE ENEMIES', hud_oleadaTope: 'MAXIMUM THREAT',
     hud_fuera_radar: 'OUT OF RADAR', hud_zona_radar: 'RADAR ZONE', hud_detectando: 'DETECTING...',
     radarEntra: 'RADAR ZONE', radarSale: 'OUT OF RADAR',
     hud_best: 'BEST {n}', kmh: ' KM/H', turboTag: ' AFTERBURNER', alt: ' M',

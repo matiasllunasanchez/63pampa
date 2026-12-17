@@ -1088,12 +1088,43 @@ function drawOleada(xd, y, o) {
   ctx.font = 'bold 7px monospace'; const nw = ctx.measureText(num).width;
   const w = Math.ceil(3 + rw + 3 + nw + 3 + 14 + 3), x = xd - w;
   plate(x, y, w, 9);
-  marcaPanelDer(y + 9);   // (16/12: la pila de carteles arranca debajo de la placa — CICLO la tapaba)
+  // (16/12: la pila de carteles arranca debajo de la placa — CICLO la tapaba; 17/12: y debajo de su pestaña)
+  const s = run.amenazaSube, v = s ? performance.now() / 1000 - s.t : Infinity;
+  const pest = pestanaAmenaza(x, y + 9, w, v, s && s.max);
+  marcaPanelDer(y + 9 + pest);
   ctx.textAlign = 'left'; ctx.font = F_ROT; ctx.fillStyle = P.dim;
   ctx.fillText(T('hud_oleada'), x + 3, y + 6.5);
-  ctx.font = 'bold 7px monospace'; ctx.fillStyle = col;
-  ctx.fillText(num, x + 6 + rw, y + 7);
   for (let i = 0; i < 5; i++) px(x + w - 17 + i * 3, y + 3, 2, 3, o.max || o.frac * 5 > i ? col : '#2a3238');
+  // EL NIVEL QUE SUBE LATE (17/12, el autor via DEMO: "grande en rojo y vuelve a su tamaño"): AMENAZA_SUBE.LATE s
+  ctx.font = 'bold 7px monospace';
+  if (v < AMENAZA_SUBE.LATE) {   // late el NUMERO del nivel (o MAX); "NV." queda quieto
+    const pre = T('hud_oleadaNv') + ' ', val = o.max ? T('hud_oleadaMax') : String(o.n);
+    const pw = ctx.measureText(pre).width, vw = ctx.measureText(val).width;
+    ctx.fillStyle = col; ctx.fillText(pre, x + 6 + rw, y + 7);
+    const u = v / AMENAZA_SUBE.LATE, k = 1 + AMENAZA_SUBE.GRANDE * (u < 0.2 ? u / 0.2 : Math.pow(1 - (u - 0.2) / 0.8, 2));
+    ctx.save(); ctx.translate(x + 6 + rw + pw + vw / 2, y + 4.5); ctx.scale(k, k);
+    ctx.textAlign = 'center'; ctx.fillStyle = u < 0.75 ? FALLA_ROJO : col;
+    ctx.strokeStyle = '#0a0e11'; ctx.lineWidth = 1.2 / k; ctx.lineJoin = 'round';
+    ctx.strokeText(val, 0, 2.5); ctx.fillText(val, 0, 2.5);
+    ctx.restore();
+  } else { ctx.fillStyle = col; ctx.fillText(num, x + 6 + rw, y + 7); }
+}
+/** LA PESTAÑA DE LA AMENAZA (17/12, el autor via DEMO): pasado el latido, MAS ENEMIGOS (en el tope, AMENAZA MAXIMA) sale de
+ *  atras de la placa, como la de ZONA TRANQUILA bajo la del radar (drawPestanaRadar), y se vuelve a meter. Devuelve el alto. */
+const AMENAZA_SUBE = { LATE: 0.9, GRANDE: 1, DESDE: 0.6, DURA: 2.7, SALE: 0.25 };
+function pestanaAmenaza(x, y, w, v, max) {
+  const vida = v - AMENAZA_SUBE.DESDE, resto = AMENAZA_SUBE.DURA - vida;
+  if (!(vida >= 0) || resto < -AMENAZA_SUBE.SALE) return 0;
+  const u = Math.max(0, Math.min(1, Math.min(vida, resto + AMENAZA_SUBE.SALE) / AMENAZA_SUBE.SALE)), k = 1 - Math.pow(1 - u, 3);
+  const h = PEST_H1, yt = Math.round(y - h + h * k), col = P.warn;
+  ctx.save();
+  ctx.beginPath(); ctx.rect(x - 1, y, w + 2, h + 2); ctx.clip();
+  ctx.fillStyle = '#0a0e11dd'; ctx.fillRect(x, yt, w, h);
+  ctx.fillStyle = col; ctx.fillRect(x, yt + h - 1, w, 1); ctx.fillRect(x, yt, 1, h); ctx.fillRect(x + w - 1, yt, 1, h);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  ctx.font = avisoFont(8); ctx.fillStyle = col; ctx.fillText(T(max ? 'hud_oleadaTope' : 'hud_oleadaSube'), x + w / 2, yt + 8, w - 4);
+  ctx.restore();
+  return Math.round((h + 1) * k);
 }
 function drawOdo(x, y) {
   const km = Math.max(0, run.dist) / 1000;

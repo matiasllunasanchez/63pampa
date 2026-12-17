@@ -542,7 +542,9 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // LA OLEADA QUE SUBE se anuncia (el HUD la muestra siempre: drawOleada en render/hud.js)
       const ol = oleadaDe(km);
       if (ol.n > oleadaVista) {
-        if (oleadaVista > 0 && S.state === 'play') cartel(ol.max ? T('hud_oleadaTope') : T('hud_oleadaSube', { n: ol.n }), P.warn);
+        // (17/12, el autor via DEMO: "solo en la barra de AMENAZA"): sin cartel — el numero nuevo late en rojo y debajo de la placa
+        // sale la pestaña MAS ENEMIGOS (render/hud.js drawOleada / pestanaAmenaza)
+        if (oleadaVista > 0 && S.state === 'play') run.amenazaSube = { t: performance.now() / 1000, max: !!ol.max };
         // (POR LA PATRIA: la oleada nueva es el nivel que arranca — con tormenta, a veces trae la gigante)
         if (oleadaVista > 0 && gameMode !== 'cycle' && cfg.sky === 'storm' && Math.random() < OLA_GIGANTE.SUELTO.P_OLEADA) pedirOlaGigante();
         oleadaVista = ol.n;
@@ -12875,6 +12877,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         // (13/12) `base`: ademas los manda al taller como tallerAlDespegar, para ver el engranaje -> CON FALLAS -> EN REPARACION
         if (base) { run.orden = run.orden.filter(n => !ns.includes(n)); for (const n of ns) { run.lives--; (run.enBase = run.enBase || []).push({ n, t: BASE_T }); } }
         run.fallasAlerta = ns.map((n, k) => ({ n, t: run.t + FALLA_ALERTA.ANTES + k * FALLA_ALERTA.PASO, son: false })); return ns.length; };
+      window.__amenaza = max => { run.amenazaSube = { t: performance.now() / 1000, max: !!max }; return true; };   // (17/12: el latido de AMENAZA y su pestaña, para capturas)
       window.__esquirla = () => { run.esquirlas = (run.esquirlas || 0) + 1; return run.esquirlas; };
       window.__banco = () => JSON.stringify({ state: S.state, pend: bancoPend, prox: bancoProx, pichon: pichon.slice(),
         offer: bancoOffer ? bancoOffer.cartas.map(c => c.id) : null, rota: bancoOffer && bancoOffer.rota ? bancoOffer.rota.id : null,
