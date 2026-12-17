@@ -4332,7 +4332,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       if (exoR5 && motivo === 'pego') {
         exoMira = { x: plane.x, y: bl.on ? Math.max(plane.y, bl.base + Math.max(0, altoEn(plane.x)) + 6) : plane.y };
         plane.vx = 0; plane.vy = 0; run.spd = e.spd0; fadeT = 0;
-        if (cabina.on) { cabinaVuelve = true; cabina.on = false; }   // (en primera persona tampoco: nada de la cabina del SE — vuelve en la corrida siguiente)
+        if (cabina.on) cabina.on = false;   // (en primera persona tampoco: nada de la cabina del SE — la sonda __primeraPersona la prende)
         exoSaleT = run.t + EXO_R5.CIERRA; if (exoSky) exoSky.pasa = 0;   // (EL INVINCIBLE: le pegaste — la mision cierra)
         return;
       }
@@ -6603,7 +6603,8 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       charla.resetCharla(); charlaFin = false;   // ni la charla a medio decir de la corrida anterior
       estrellas.resetEstrellas();   // ni las estrellas de la corrida anterior: te buscan por lo que hiciste EN ESTA
       persec.resetPersec();   // PERSECUCION: idem con el lider
-      if (cabinaVuelve) { cabinaVuelve = false; if (islas.enPasillo()) islas.vistaCabina(); else cabina.on = true; }   // (la cabina que se dejo al morir)
+      if (cabinaVuelve) { cabinaVuelve = false; if (islas.enPasillo()) islas.vistaCabina(); }   // (la cabina que se dejo al morir — solo LAS ISLAS: 17/12 el pasillo ya no tiene cabina)
+      if (!islas.enPasillo()) cabina.on = false;
       caida = null; derribo = null; arrastre = null; exoPil = null; exoCerro = false; exoPilPend = false; exoSalida = null; exoTras = null; exoR5 = false; exoSky = null; exoMira = null; escFin = null; escBl = false; escPas = false; run.exoPil = false;   // LA CAIDA EN LLAMAS (y el avion perdido) del derribo anterior
       // …y en el MODO PERSECUCION se arma de entrada, con el roster de la corrida como pool de
       // lideres. No es una mecanica que aparece: es de lo que se trata la partida.
@@ -7146,11 +7147,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
           return;
         }
         if (S.state === 'play' || S.state === 'takeoff') {
-          // FUERA DE PROD POR AHORA (17/11, el autor: "le falta pulir"): la tecla avisa que viene
-          if (!DEV && !FULL) { beep(440, 0.05, 'square', 0.04); cartel(T('cabinaProx'), P.dim); return; }
-          cabina.on = !cabina.on;
-          beep(cabina.on ? 660 : 440, 0.05, 'square', 0.04);
-          cartel(T(cabina.on ? 'camCabina' : 'camTercera'), P.accent);
+          // (17/12, el autor: "ESA CABINA NO SE USA MAS"): en el pasillo la tecla de camara no hace nada
           return;
         }
         camMode = (camMode + 1) % CAM_ZOOMS.length;
@@ -8430,8 +8427,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // atras para ver estallar el avion, y vuelve a la cabina en la corrida siguiente. No al errar la bomba, ni
       // al eyectarte o quedarte seco (ahi el avion no estalla).
       if (cabina.on && !erroSuelta(cause) && !/eyecto|seco|fuel/.test(cause)) {
-        cabinaVuelve = true;
-        if (islas.enPasillo()) islas.vistaAtras(); else cabina.on = false;
+        if (islas.enPasillo()) { cabinaVuelve = true; islas.vistaAtras(); } else cabina.on = false;
       }
       // EN CAMPAÑA, UN CHOQUE NO ES UN AVERIADO (8/10, el autor: "si un avion CHOCA fisicamente un
       // objeto, no puede detenerse ahi la camara y que el avion salga averiado — tiene que EXPLOTAR, y

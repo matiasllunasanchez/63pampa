@@ -23,7 +23,7 @@ export const CABINA = {
 };
 
 export const cabina = {
-  on: typeof location !== 'undefined' && /[?&]cabina\b/.test(location.search),
+  on: false,   // (17/12, el autor: "esa cabina no se usa mas": sin ?cabina; solo la prende la vista de LAS ISLAS)
 };
 
 /** ¿Se esta mirando desde la cabina AHORA? Solo en el vuelo: los menus, el despegue (la formacion
