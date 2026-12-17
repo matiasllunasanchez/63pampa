@@ -808,7 +808,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         rescates[i] -= dt;
         if (rescates[i] > 0) continue;
         rescates.splice(i, 1);
-        if (run.lives + (run.enBase || []).length < run.squad) { squad.sumarAvion(); cartel(T('kitSuperv'), P.accent, T('kitSupervSub')); }
+        if (run.lives + (run.enBase || []).length < run.squad && squad.sumarAvion()) tagAvion(run.orden[run.orden.length - 1], T('kitSuperv'), P.accent, T('kitSupervSub'));   // (17/12: de su fila)
       }
     }
     let chafRepuestoT = 0;
@@ -875,10 +875,18 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       let n = 0;
       for (let i = 0; i < run.squad; i++) if (nueva(i) && ++n > tope) F[i] = { ...(antes[i] || {}) };
     }
-    /** El cartel con las fallas del numeral `n` (al cambiar de avion, al arrancar). */
+    /** LA LENGUETA DE UN AVION (17/12, el autor via DEMO: "todo cartel de un avion de la escuadrilla sale de SU fila, como
+     *  CON FALLAS / EN REPARACION"): en vez de la pila de arriba a la derecha, `txt` (y `sub`, en el mismo renglon) sale de la
+     *  fila del numeral `n` en la columna de la escuadrilla (render/hud.js tagAviso). Sin columna (un solo avion), el cartel. */
+    function tagAvion(n, txt, col, sub) {
+      if (!(run.squad > 1) || !(n >= 0)) { cartel(txt, col, sub); return; }
+      run.tagsAvion = (run.tagsAvion || []).filter(a => a.n !== n);
+      run.tagsAvion.push({ n, txt: sub ? txt + ' · ' + sub : txt, col: col || P.accent, t: performance.now() / 1000 });
+    }
+    /** Las fallas del numeral `n` (al cambiar de avion, al arrancar), en su lengueta. */
     function avisarFallas(n) {
       const t = textoFallas(fallasDe(n), getLang());
-      if (t) cartel(squad.pilotName(n) || T('falla_avion'), P.warn, t);
+      if (t) tagAvion(n, t, P.warn);
     }
     /** Para el banco: ¿hay algo que el TALLER pueda arreglar? */
     const hayFallas = hasta => (run.fallasFlota || []).some(f => Object.values(f || {}).some(g => g > 0 && g <= hasta));
@@ -888,7 +896,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
      *  pierde. El ultimo no se puede mandar. */
     function aLaBase() {
       if (!suelto() || S.state !== 'play') return;
-      if (run.lives < 2) { beep(140, 0.09, 'square', 0.05); cartel(T('base_ultimo'), P.warn); return; }
+      if (run.lives < 2) { beep(140, 0.09, 'square', 0.05); tagAvion(alMando(run), T('base_ultimo'), P.warn); return; }
       const n = alMando(run);
       pedirCambio();
       if (S.state !== 'relevo') return;            // el cambio no salio (trabado): tampoco se va
@@ -897,7 +905,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       if (i >= 0) run.orden.splice(i, 1);
       run.lives--;
       (run.enBase = run.enBase || []).push({ n, t: BASE_T });
-      cartel(T('base_va', { n: squad.pilotName(n) || '' }), '#9fb3c0', T('base_va_sub', { s: BASE_T }));
+      tagAvion(n, T('base_va', { n: squad.pilotName(n) || '' }), '#9fb3c0', T('base_va_sub', { s: BASE_T }));
     }
     /** LOS FALLADOS QUE ESPERAN, en la fila (no el que vuela): los que [SHIFT+R] manda juntos al taller. */
     const falladosEnFila = () => (run.orden || []).filter(n => n !== alMando(run) && estadoAvion(fallasDe(n)) !== 'bien');
@@ -913,12 +921,12 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         run.orden.splice(run.orden.indexOf(n), 1);
         run.lives--; mandados++;
         (run.enBase = run.enBase || []).push({ n, t: BASE_T });
+        tagAvion(n, T('base_va', { n: squad.pilotName(n) || '' }), '#9fb3c0', T('base_va_sub', { s: BASE_T }));   // (17/12: cada uno en su fila)
       }
       const yoFallado = estadoAvion(fallasDe(alMando(run))) !== 'bien';
       if (yoFallado && run.lives >= 2) { aLaBase(); mandados++; }
-      if (!mandados) { beep(140, 0.09, 'square', 0.05); cartel(T(run.lives < 2 ? 'base_ultimo' : 'base_nadie'), P.warn); return; }
-      if (!(yoFallado && mandados === 1 && !fila.length))
-        cartel(T('base_todos', { n: mandados }), '#9fb3c0', T('base_va_sub', { s: BASE_T }));
+      if (!mandados) { beep(140, 0.09, 'square', 0.05); if (run.lives < 2) tagAvion(alMando(run), T('base_ultimo'), P.warn); else cartel(T('base_nadie'), P.warn); return; }
+      // (17/12: ya no hay cartel junto — cada uno lo dice en su fila, tagAvion)
       beep(520, 0.08, 'square', 0.05, -120);
     }
     /** LOS FALLADOS NO DESPEGAN (18/10, el autor: "apenas despegamos te tiene que decir: arrancaste con X
@@ -975,7 +983,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
           chapitas: run.chapitasMax, gastoRef: run.gastoLider };
         run.lives++; run.orden.push(b.n);
         beep(780, 0.1, 'square', 0.05, 160);
-        cartel(T('base_vuelve', { n: squad.pilotName(b.n) || '' }), P.accent, T('base_vuelve_sub'));
+        tagAvion(b.n, T('base_vuelve', { n: squad.pilotName(b.n) || '' }), P.accent, T('base_vuelve_sub'));
       }
       // LA ESQUIRLA: collision cuenta las explosiones cerca (run.esquirlas); cada una tira el dado
       while (esquirlasVistas < (run.esquirlas || 0)) {
@@ -984,7 +992,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         if (!r.sistema) continue;
         run.fallasFlota[n] = r.fallas;
         beep(160, 0.12, 'sawtooth', 0.05, -60);
-        cartel(T('falla_esquirla'), P.warn, textoFallas({ [r.sistema]: r.fallas[r.sistema] || 3 }, getLang()));
+        tagAvion(n, T('falla_esquirla'), P.warn, textoFallas({ [r.sistema]: r.fallas[r.sistema] || 3 }, getLang()));
       }
     }
 
@@ -9790,8 +9798,8 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
             setState('play');
             if (islas.enPasillo()) fadeT = 1.4;   // LAS ISLAS: el avion nuevo aparece desde negro (alfa fadeT/1.4)
             // SIN «TENES EL MANDO» (12/9): el HUD que vuelve ya lo dice. El ULTIMO AVION se queda:
-            // eso no es obvio, y sube al renglon que dejo libre el otro.
-            if (run.lives === 1) cartel(T('sq_last'), P.warn);
+            // eso no es obvio, y sube al renglon que dejo libre el otro. (17/12: en su fila, tagAvion)
+            if (run.lives === 1) tagAvion(alMando(run), T('sq_last'), P.warn);
             beep(980, 0.14, 'square', 0.06);
             run.shake = Math.min(6, run.shake + 1);
           }

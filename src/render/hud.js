@@ -3959,6 +3959,40 @@ function tagFalla(n, cy, x, w, der) {
   }
 }
 
+/** LAS LENGUETAS DE AVISO DE UN AVION (17/12, el autor via DEMO: "todo cartel de un avion de la escuadrilla sale de SU fila"):
+ *  `run.tagsAvion` ({ n, txt, col, t } reloj de pared, los arma game.js tagAvion) — VUELVE A LA BASE, VOLVIO A LA
+ *  ESCUADRILLA, sus fallas, la esquirla, ULTIMO AVION… La misma lengueta que CON FALLAS (tagFalla), del lado de la pantalla,
+ *  TAG_AVISO.DURA s (lo que duraba el cartel). Mientras esa fila tiene CON FALLAS / EN REPARACION o DERRIBADO a la vista, espera
+ *  afuera (no se pisan): esas ya dicen lo suyo. */
+const TAG_AVISO = { DURA: 2.7, SALE: 0.2 };
+function tagAviso(n, cy, x, w, der) {
+  const lista = run.tagsAvion;
+  if (!lista || !lista.length) return;
+  const ahora = performance.now() / 1000;
+  for (let i = lista.length - 1; i >= 0; i--) if (ahora - lista[i].t > TAG_AVISO.DURA + TAG_AVISO.SALE) lista.splice(i, 1);
+  const a = lista.find(q => q.n === n);
+  if (!a) return;
+  const fa = (run.fallasAlerta || []).find(q => q.n === n), F = FALLA_ALERTA;
+  if (fa && run.t - fa.t < F.BEAT + F.TAG1 + F.SALE + F.TAG2 + F.SALE) return;
+  const dt0 = run.derribadoTag;
+  if (dt0 && dt0.n === n && ahora - dt0.t < DERRIBADO_TAG.DURA + DERRIBADO_TAG.SALE) return;
+  const vida = ahora - a.t, resto = TAG_AVISO.DURA - vida;
+  const u = Math.max(0, Math.min(1, Math.min(vida, resto + TAG_AVISO.SALE) / TAG_AVISO.SALE)), e = 1 - Math.pow(1 - u, 3);
+  const txt = String(a.txt).toUpperCase();
+  ctx.save();
+  ctx.font = 'bold ' + labelFont(3.5);
+  const tw = Math.ceil(ctx.measureText(txt).width) + 4, hh = 6;
+  const borde = der ? x : x + w;
+  const xt = der ? Math.round(borde - tw - 1 + (1 - e) * TAG_DESLIZA) : Math.round(borde + 1 - (1 - e) * TAG_DESLIZA);
+  const yt = Math.round(cy + 0.5 - hh / 2);
+  ctx.globalAlpha *= e;
+  ctx.fillStyle = '#0a0e11ee'; ctx.fillRect(xt, yt, tw, hh);
+  ctx.fillStyle = a.col; ctx.fillRect(der ? xt + tw - 1 : xt, yt, 1, hh);
+  ctx.textAlign = 'center'; ctx.fillStyle = a.col; ctx.strokeStyle = a.col; ctx.lineWidth = 0.32; ctx.lineJoin = 'round';
+  ctx.fillText(txt, xt + tw / 2, yt + hh - 1.4); ctx.strokeText(txt, xt + tw / 2, yt + hh - 1.4);
+  ctx.restore();
+}
+
 /** LA MARCA DEL DERRIBADO (16/12, el autor via DEMO: que se lea DERRIBADO pero sobrio — "la cruz roja es muy violenta"; de tres
  *  pruebas —cruz gris, humo, plaquita— eligio la PLAQUITA): encima del icono apagado, BAJA (KIA) en gris sobre negro, como las
  *  de arcade. Solo el derribado: el del taller o con fallas no. `u` es cuanto va de la explosion del icono (boomPip): la marca
@@ -4088,7 +4122,7 @@ export function drawSquadPips() {
     if (base) relojTaller(cx, cy, base.cola ? 0 : Math.max(0, Math.min(1, 1 - base.t / BASE_T)), rojo ? FALLA_ROJO : base.cola ? '#5d7686' : null);
     boomPip(i, cx, cy);
   });
-  orden.forEach((i, k) => { const cy = y + h - 1 - SQ_VPASO / 2 - k * SQ_VPASO; tagFalla(i, cy, x, w, der); tagDerribado(i, cy, x, w, der); });
+  orden.forEach((i, k) => { const cy = y + h - 1 - SQ_VPASO / 2 - k * SQ_VPASO; tagFalla(i, cy, x, w, der); tagDerribado(i, cy, x, w, der); tagAviso(i, cy, x, w, der); });
 }
 
 /** NIVEL DE ALERTA — cuantos te estan buscando (PLAN_ESTRELLAS_BUSQUEDA §7).

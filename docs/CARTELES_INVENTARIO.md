@@ -20,6 +20,7 @@ Colores: `P.warn` = naranja de aviso, `P.accent` = acento, `P.dim` = gris apagad
 
 ## Todos los modos de vuelo (pasillo)
 
+> 17/12: los avisos de un avión de la escuadrilla (a la base, volvió, sus fallas, esquirla, último avión, rescate) salen como lengüeta de SU fila en la columna, no en la pila; con un solo avión, cartel. {n} CON FALLAS VUELVEN A LA BASE se fue: cada uno lo dice en su fila.
 > 17/12: DESPEGANDO / TAKING OFF y SAL EN EL PARABRISAS se sacaron en todos los modos (el autor: no aportaban nada; la sal se sigue viendo en el vidrio).
 
 Se arman sin condición de modo. Cada fila aclara la condición de juego.
@@ -45,7 +46,7 @@ Se arman sin condición de modo. Cada fila aclara la condición de juego.
 | ¡HARRIER EN PANTALLA! | HARRIER ON SCOPE! | Radar propio: eco aéreo | 2,7 s, alerta | game.js:13297 |
 | EL HORIZONTE LO TAPA / SUBÍ PARA VERLO | BELOW THE HORIZON / CLIMB TO SEE IT | Radar propio: blanco bajo el horizonte | 2,7 s | game.js:13300 |
 | RASANTE · {s} S · {n} ROCES / MEJOR CADENA ×{c} | LOW PASS · {s} S · {n} NEAR MISSES / BEST CHAIN ×{c} | Termina una corrida libre del poder RASANTE de más de 2 s (no en ARENA ni PASADAS) | 2,7 s, verde | game.js:13270 |
-| ! ÚLTIMO AVIÓN ! | ! LAST AIRCRAFT ! | Toma el mando el último avión tras un relevo | 2,7 s, naranja | game.js:9609 (y 9586/9593/9600) |
+| ! ÚLTIMO AVIÓN ! | ! LAST AIRCRAFT ! | Toma el mando el último avión tras un relevo | **lengüeta en la fila de ese avión** (17/12), 2,7 s, naranja | game.js:9609 (y 9586/9593/9600) |
 | Frase de la causa (p. ej. "Te alcanzó un misil", "Impactaste el mar") | "A missile hit you", … | Relevo tras un derribo: la frase `death_*` de la causa. No sale si fue errar la suelta | 2,7 s, naranja | game.js:8311 |
 | -{n} PUNTOS | -{n} POINTS | Pena por morir con puntaje > 0 (vía `popup`), en el mismo cuadro que la frase de arriba | 2,7 s, naranja | game.js:8308 |
 | EYECTADO / PILOTO A SALVO · +{n} PUNTOS | EJECTED / PILOT SAFE · +{n} POINTS | Eyectarse mientras el avión chocado se arrastra | 2,7 s | game.js:8003 |
@@ -60,15 +61,14 @@ Se arman sin condición de modo. Cada fila aclara la condición de juego.
 | AMENAZA {n} · MÁS ENEMIGOS | THREAT {n} · MORE ENEMIES | Sube el nivel de amenaza (por km) | 2,7 s, naranja | game.js:536 |
 | AMENAZA MÁXIMA | MAXIMUM THREAT | La amenaza llega al tope | 2,7 s, naranja | game.js:536 |
 | {nombre de la carta} / {descripción} | (texto de la carta, traducido) | Elegir una carta en el banco | 2,7 s | game.js:716 |
-| KIT DE SUPERVIVENCIA / Lo rescataron: vuelve a la escuadrilla | SURVIVAL KIT / He was rescued: back to the flight | 40 s después de una eyección, con la carta de rescate | 2,7 s | game.js:801 |
+| KIT DE SUPERVIVENCIA / Lo rescataron: vuelve a la escuadrilla | SURVIVAL KIT / He was rescued: back to the flight | 40 s después de una eyección, con la carta de rescate | **lengüeta en la fila de ese avión** (17/12), 2,7 s | game.js:801 |
 | ESCUADRÓN FÉNIX / La oleada se fue detrás del Learjet | ESCUADRÓN FÉNIX (no se traduce) / The wave went after the Learjet | Barra de detección llena con Fénix disponible (`run.fenix`) | 2,7 s | flight.js:1090 |
-| {piloto} / {lista de fallas} | {pilot} / … | Entra al mando un avión con fallas (cambio de piloto o despegue) | 2,7 s, naranja | game.js:871 |
-| ES EL ÚLTIMO AVIÓN: NO SE PUEDE MANDAR A LA BASE | LAST AIRCRAFT: IT CAN'T GO BACK TO BASE | Pedir "a la base" con un solo avión | 2,7 s, naranja | game.js:881, 909 |
-| {n} VUELVE A LA BASE / VUELVE REPARADO EN {s} S | {n} RETURNS TO BASE / BACK, REPAIRED, IN {s} S | Mandar el avión al taller | 2,7 s | game.js:890 |
+| {piloto} / {lista de fallas} | {pilot} / … | Entra al mando un avión con fallas (cambio de piloto o despegue) | **lengüeta en la fila de ese avión** (17/12), 2,7 s, naranja | game.js:871 |
+| ES EL ÚLTIMO AVIÓN: NO SE PUEDE MANDAR A LA BASE | LAST AIRCRAFT: IT CAN'T GO BACK TO BASE | Pedir "a la base" con un solo avión | **lengüeta en la fila de ese avión** (17/12), 2,7 s, naranja | game.js:881, 909 |
+| {n} VUELVE A LA BASE / VUELVE REPARADO EN {s} S | {n} RETURNS TO BASE / BACK, REPAIRED, IN {s} S | Mandar el avión al taller | **lengüeta en la fila de ese avión** (17/12), 2,7 s | game.js:890 |
 | NO HAY AVIONES CON FALLAS | NO FAULTY AIRCRAFT | Pedir mandar a todos los fallados y no hay ninguno | 2,7 s, naranja | game.js:909 |
-| {n} CON FALLAS VUELVEN A LA BASE / VUELVE REPARADO EN {s} S | {n} FAULTY AIRCRAFT RETURN TO BASE / … | Mandar a todos los fallados | 2,7 s | game.js:911 |
-| {n} VOLVIÓ A LA ESCUADRILLA / REPARADO Y CON NAFTA | {n} REJOINED THE FLIGHT / REPAIRED AND REFUELLED | Vuelve un avión del taller | 2,7 s | game.js:963 |
-| ¡ESQUIRLA! / {falla} | SHRAPNEL! / … | Una explosión cerca rompe un sistema | 2,7 s, naranja | game.js:972 |
+| {n} VOLVIÓ A LA ESCUADRILLA / REPARADO Y CON NAFTA | {n} REJOINED THE FLIGHT / REPAIRED AND REFUELLED | Vuelve un avión del taller | **lengüeta en la fila de ese avión** (17/12), 2,7 s | game.js:963 |
+| ¡ESQUIRLA! / {falla} | SHRAPNEL! / … | Una explosión cerca rompe un sistema | **lengüeta en la fila de ese avión** (17/12), 2,7 s, naranja | game.js:972 |
 | FALTAN PUNTOS / CUESTA {n} | NOT ENOUGH POINTS / COSTS {n} | Usar algo que cuesta puntos sin tenerlos | 2,7 s, naranja | game.js:982 |
 | LA BOMBA NO SE DESPRENDE / LAS BOMBAS NO SE DESPRENDEN | THE BOMB WON'T RELEASE / THE BOMBS WON'T RELEASE | Lanzador con falla (también en LAS ISLAS) | 2,7 s, naranja | game.js:7843 |
 | ¡OLA GIGANTE! / SUBÍ — POR ENCIMA DEL RADAR | ROGUE WAVE! / CLIMB — ABOVE THE RADAR | Aparece la ola gigante. Se pide al subir la amenaza con tormenta (no en CICLO, game.js:538) o por el sorteo del entorno de los modos sueltos (game.js:6389) | 2,7 s, alerta | collision.js:198 |
