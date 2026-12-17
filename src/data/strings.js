@@ -280,7 +280,6 @@ export const STRINGS = {
     ch_upa: 'No te sueltes. Te llevamos a upa.',
     ch_broken: 'LA CHANCHA NO BAJA MÁS AL SUR.',
     ola_gigante: '¡OLA GIGANTE!', ola_gigante_sub: 'SUBÍ — POR ENCIMA DEL RADAR',
-    salitre: 'SAL EN EL PARABRISAS', salitre_sub: 'LA NUBE LO LAVA — PERO ALLÁ ARRIBA EL RADAR TE VE',
     ch_sinsonda: 'El Dagger no tiene sonda: no hay Chancha para vos.',
     // LA RADIO DEL TRANSITO DEL NARWAL (M4 / m3) — SPEC_TRAMOS T4. Son cuatro claves porque el
     // transito son cuatro tramos: la conversacion entera de GUION_3 no entra en un popup, y lo
@@ -1748,7 +1747,6 @@ export const STRINGS = {
     ch_upa: 'Don\'t let go. We\'ll carry you home.',
     ch_broken: 'THE OLD SOW DOES NOT COME SOUTH ANYMORE.',
     ola_gigante: 'ROGUE WAVE!', ola_gigante_sub: 'CLIMB — ABOVE THE RADAR',
-    salitre: 'SALT ON THE WINDSCREEN', salitre_sub: 'THE CLOUD WASHES IT — BUT UP THERE THE RADAR SEES YOU',
     ch_sinsonda: 'The Dagger has no probe: no sow for you.',
     m5_boca: 'PUMA: There it is. The wolf\'s mouth. We go in, we drop, we get out.',
     m5_salida: 'PUMA: It opens up. Open sea ahead — and the Ardent waiting.',

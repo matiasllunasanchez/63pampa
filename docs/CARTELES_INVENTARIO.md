@@ -20,7 +20,7 @@ Colores: `P.warn` = naranja de aviso, `P.accent` = acento, `P.dim` = gris apagad
 
 ## Todos los modos de vuelo (pasillo)
 
-> 17/12: DESPEGANDO / TAKING OFF se sacó en todos los modos (el autor: no aportaba nada).
+> 17/12: DESPEGANDO / TAKING OFF y SAL EN EL PARABRISAS se sacaron en todos los modos (el autor: no aportaban nada; la sal se sigue viendo en el vidrio).
 
 Se arman sin condición de modo. Cada fila aclara la condición de juego.
 
@@ -28,7 +28,6 @@ Se arman sin condición de modo. Cada fila aclara la condición de juego.
 |---|---|---|---|---|
 | SIN PISTA - A LA CABECERA | OUT OF RUNWAY - BACK TO THE THRESHOLD | Se terminó la pista sin levantar (no pasa con gas REGULADOR) | 2,7 s, naranja | game.js:8522 |
 | BANCO DE NIEBLA | FOG BANK | Entrar a un banco de niebla (una vez por banco) | 2,7 s, naranja | game.js:9077 |
-| SAL EN EL PARABRISAS / LA NUBE LO LAVA — PERO ALLÁ ARRIBA EL RADAR TE VE | SALT ON THE WINDSCREEN / THE CLOUD WASHES IT — BUT UP THERE THE RADAR SEES YOU | Se junta sal volando bajo sobre el mar (aviso del salitre) | 2,7 s | game.js:10002 |
 | ENGELAMIENTO / HIELO EN LAS ALAS: BUSCÁ AIRE MÁS CALIENTE | ICING / ICE ON THE WINGS: FIND WARMER AIR | Hielo > 25 % (alerta > 60 %). También en LAS ISLAS | sostenido | frio.js:37 |
 | EYECTATE / SIN NAFTA (con las teclas dibujadas) | EJECT / OUT OF FUEL | Tanque seco: el avión planea cayendo | sostenido, alerta | game.js:7509 |
 | ! TE DETECTÓ EL RADAR ! / TE DISPARAN DESDE EL BUQUE (en las islas: TE DISPARAN) | ! RADAR HAS YOU ! / THE SHIP IS FIRING AT YOU (THEY ARE FIRING AT YOU) | Primera vez en la corrida que la barra de detección se llena (oleada de Sea Dart) | 2,7 s, naranja | flight.js:1142 |
