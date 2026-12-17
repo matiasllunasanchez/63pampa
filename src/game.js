@@ -192,7 +192,6 @@ import { cv, ctx, W, H, DW, DH, HOR, F, PZ, SC, px, panel, U, pxFino, avisoFont,
 import * as screens from './render/screens.js';
 import { drawMando, drawDemoRasante, drawDemoBomba, BOMBA_ALTO } from './render/mando.js';
 import { decir as decirRadio, apuntar as apuntarRadio, callar as callarRadio, tickRadio, radio as radioBox, restante as radioRest, visible as radioVis, log as radioLog, retener as retenerRadio, ocupada as radioOcupada } from './core/radioVN.js';
-import { armaDeMuerte } from './data/armamento.js';   // (17/12: la caja de la muerte nombra el arma)
 import { PLANES, SHEET_FW, SHEET_FH, SHEET_NF, SHEET_ROWS, cargarHojas, PACK_APOYO } from './data/planes.js';
 import { TIP_DBG } from './render/plane.js';   // QUITAR con __tipdbg
 import { drawDesenfoque, BLUR_DBG } from './render/desenfoque.js';   // BLUR_DBG: QUITAR con __blurdbg
@@ -8524,9 +8523,6 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     /** LA CAJA DE LA MUERTE (17/12): cuanto queda en pantalla desde que muere el avion (render/hud.js cartelMuerte). */
     const CAJA_M_DUR = 2.8;
     let cajaM = null, cajaCaido = null;
-    /** El arma del buque que te bajo (17/12): la trazadora la anota al pegar (`run.armaMuerte`, systems/collision.js); la popa del
-     *  escape y el Sea Slug salen del armamento del buque (data/armamento.js armaDeMuerte) */
-    const armaCaja = c => c === 'death_gunfire' ? run.armaMuerte || null : armaDeMuerte(objectiveShip, c);
     const RELEVO_VER_EYEC = 1.0;   // segundos de camara frenada despues del salto del piloto
 
     /** MORIR ENCARANDO EL BUQUE TAMBIEN REBOBINA (13/11, el autor: "en CICLO DE MUERTE cuando mi avion muere a
@@ -10430,9 +10426,8 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
           if (damage.takeHit('death_popa')) { onDeath('death_popa'); return; }
           escapeSys.perforar();          // aguantaste el tiro: ¿te perforo un tanque? (V4)
         }
-        // LA VIBORA (V3): el unico aviso es un cartel y no una radio — rige el silencio. Dice QUE
-        // hacer, una vez; como se juega lo cuentan los piques que se van cerrando.
-        if (es === 'vibora') cartel(T('esc_vibora'), P.warn);
+        // LA VIBORA (V3): (17/12, el autor: "el ZIGZAGUEA quitalo, no es necesario") sin cartel — lo cuentan los piques
+        // que se van cerrando
         // LA FUGA (V4): el tanque perforado pierde por segundo, vueles como vueles
         if (escapeSys.fugaOn() && cfg.fuelOn) run.fuel = Math.max(0, run.fuel - BL_BLANCO.FUGA_PCT_S * dt);
         stepCap(dt);
@@ -11809,8 +11804,8 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // muestra primero y el relevo viene despues; en el relevo 'atras' sigue en pantalla mientras la camara vuelve y se va sola
       {
         const ahora = performance.now() / 1000, rv = S.state === 'relevo' ? squad.relevo() : null;
-        if (rv && rv.cause && !rv.solo && !rv.spent && !rv.cambio && (!cajaM || cajaM.rv !== rv)) cajaM = { causa: rv.cause, arma: armaCaja(rv.cause), t0: ahora, rv, d: cajaCaido && !cajaCaido.fin ? cajaCaido : null, a: arrastre && !arrastre.fin ? arrastre : null };
-        else if (S.state === 'dead' && (!cajaM || !cajaM.dead)) cajaM = { causa: deathCause, arma: armaCaja(deathCause), t0: ahora, dead: true, d: derribo && !derribo.fin ? derribo : null, a: arrastre && !arrastre.fin ? arrastre : null };
+        if (rv && rv.cause && !rv.solo && !rv.spent && !rv.cambio && (!cajaM || cajaM.rv !== rv)) cajaM = { causa: rv.cause, t0: ahora, rv, d: cajaCaido && !cajaCaido.fin ? cajaCaido : null, a: arrastre && !arrastre.fin ? arrastre : null };
+        else if (S.state === 'dead' && (!cajaM || !cajaM.dead)) cajaM = { causa: deathCause, t0: ahora, dead: true, d: derribo && !derribo.fin ? derribo : null, a: arrastre && !arrastre.fin ? arrastre : null };
         if (cajaM && !cajaM.dead && S.state !== 'relevo' && S.state !== 'play' && S.state !== 'pause') cajaM = null;
         if (cajaM) {
           const t = ahora - cajaM.t0, fin = cajaM.dead ? Infinity : CAJA_M_DUR;
@@ -11820,7 +11815,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
             const ey = (cajaM.d && cajaM.d.eyecto) || (cajaM.a && cajaM.a.eyecto);   // (los de ESTA muerte: el ultimo de antes puede haber saltado)
             if (ey && cajaM.eyT === undefined) cajaM.eyT = t;
             ctx.save(); { const k = ctx.canvas.width / DW; ctx.setTransform(k, 0, 0, k, 0, 0); } ctx.globalAlpha = 1;
-            hud.cartelMuerte(cajaM.causa, t, Math.min(1, (fin - t) / 0.4), cajaM.eyT !== undefined ? t - cajaM.eyT : false, cajaM.arma);
+            hud.cartelMuerte(cajaM.causa, t, Math.min(1, (fin - t) / 0.4), cajaM.eyT !== undefined ? t - cajaM.eyT : false);
             ctx.restore();
           }
         }

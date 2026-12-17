@@ -98,7 +98,6 @@ Se arman sin condición de modo. Cada fila aclara la condición de juego.
 | DEFENSAS DEL BUQUE / FUERA: … DAÑADO: … | SHIP DEFENCES / OUT: … DAMAGED: … | 1,6 a 2,2 s después de otra pasada o de errar, si el buque tiene sistemas rotos | 2,7 s | game.js:1494 (timer 10257) |
 | NECESITÁS UNA BOMBA PARA EL BUQUE | YOU NEED A BOMB FOR THE SHIP | Solo queda la bomba del buque y no está a tiro | 2,7 s, naranja | game.js:7849 |
 | BOMBA ATASCADA / NO SALE HASTA DESATASCARLA | BOMB JAMMED / IT WON'T DROP UNTIL IT'S FREED | Bomba trabada (cada intento) | 2,7 s, naranja | game.js:7855 |
-| ZIGZAGUEA | ZIGZAG | Escape: la artillería de popa tira en "víbora" | 2,7 s, naranja | game.js:10222 |
 
 ## Modos con Exocet (CICLO con Super Etendard, libro de vuelo, campaña; lo que el código permita cargar)
 

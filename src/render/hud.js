@@ -4125,12 +4125,16 @@ function bitmap(x, y, filas, col) {
 // LOS NUMEROS DE LAS FILAS, en pixeles de 3 × 5 (a este tamaño una letra de verdad se empasta)
 const DIG3 = ['####.##.##.####', '.#.##..#..#.###', '###..#####..###', '###..#.##..####', '#.##.####..#..#', '####..###..####',
   '####..####.####', '###..#..#.#..#.', '####.#####.####', '####.####..####'];
+const NUM_ALFA = 0.75;
 function numeroEn(cx, cy, n, col) {
   const d = DIG3[n % 10], x0 = Math.round(cx - 1.5), y0 = Math.round(cy - 2.5);
-  px(x0 - 1, y0 - 1, 5, 7, col);   // la chapita, del color del avion: las alas siguen asomando a los costados
-  for (let k = 0; k < 15; k++) if (d[k] === '#') px(x0 + (k % 3), y0 + ((k / 3) | 0), 1, 1, '#0a0e11');
+  // (17/12, el autor: "muy grandes, tapan el avion… del lado izquierdo, mas chicos, que no tapen el avion"): al costado
+  // izquierdo del avion, en su color y a media luz; la columna se ensancho (SQ_NUM) para que no lo pise
+  ctx.save(); ctx.globalAlpha *= NUM_ALFA;
+  for (let k = 0; k < 15; k++) if (d[k] === '#') px(x0 + (k % 3), y0 + ((k / 3) | 0), 1, 1, col);
+  ctx.restore();
 }
-const SQ_VPASO = 8, SQ_W = 13;   // (8: el reloj del taller de uno no pisa al de al lado; 13/12: 13 de ancho, por el Skyhawk)
+const SQ_NUM = 4, SQ_VPASO = 8, SQ_W = 13 + SQ_NUM;   // (17/12: SQ_NUM, la franja del numero a la izquierda del avion)   // (8: el reloj del taller de uno no pisa al de al lado; 13/12: 13 de ancho, por el Skyhawk)
 function cajaSquad() {
   const h = avionesEnPlaca() * SQ_VPASO + 2;
   const pie = PIL_Y() - 8 - 17 - 1;
@@ -4156,7 +4160,7 @@ export function drawSquadPips() {
   const dtag = run.derribadoTag, dvida = dtag ? performance.now() / 1000 - dtag.t : -1;
   if (dtag && dvida >= 0 && dvida < DERRIBADO_TAG.DURA + DERRIBADO_TAG.SALE && orden.includes(dtag.n))
     orden = [dtag.n, ...orden.filter(i => i !== dtag.n)];
-  const cx = x + w / 2;
+  const cx = x + SQ_NUM + (w - SQ_NUM) / 2, xNum = x + 2.5;   // (17/12: el avion corrido a la derecha; el numero en su franja)
   orden.forEach((i, k) => {
     const pend = (run.fallasAlerta || []).some(q => q.n === i && run.t < q.t);   // se va al taller pero su golpe no sono todavia
     const cy = y + h - 1 - SQ_VPASO / 2 - k * SQ_VPASO, down = !vivos.includes(i) && !pend;
@@ -4169,7 +4173,7 @@ export function drawSquadPips() {
     const colFalla = est === 'fallas' ? '#e0a83a' : est === 'muchas' ? (Math.sin(run.t * 8) > -0.2 ? '#e0503a' : '#7a2c22') : null;
     const colAv = base ? '#5d7686' : down ? '#3a4750' : i === manda ? P.accent : (colFalla || P.foam);
     iconoEn(cx, cy, 'skyhawk', colAv);
-    if (!base && !(down && !enBase(i))) numeroEn(cx, cy, i + 1, colAv);   // (17/12: su NUMERO adentro del avion — el nombre se fue)
+    if (!base && !(down && !enBase(i))) numeroEn(xNum, cy, i + 1, colAv);   // (17/12: su NUMERO adentro del avion — el nombre se fue)
     // (16/12, el autor via DEMO: "el derribado tiene que leerse DERRIBADO, no un icono gris"): la marca sobria (cruzDerribado) encima del avion
     // apagado — va con la lengueta HALCÓN X DERRIBADO (tagDerribado). SOLO el derribado: el que esta en el taller o con fallas no. Se dibuja despues de la explosion del icono (boomPip)
     if (down && !base && !enBase(i) && !(run.fallasAlerta || []).some(q => q.n === i)) cruzDerribado(cx, cy, (run.pipBoom && run.pipBoom.n === i) ? (performance.now() / 1000 - run.pipBoom.t) / PIP_BOOM : 9);
@@ -4189,7 +4193,7 @@ export function drawSquadPips() {
   });
   // EL INDICATIVO, arriba de la columna (17/12): una plaquita del ancho de la columna con su dibujo
   const ind = indicativoDe(manda);
-  if (ind) { plate(x, y - 10, w, 9); bitmap(Math.round(cx - 4.5), y - 9, INDICATIVOS[ind], P.accent); }
+  if (ind) { plate(x, y - 10, w, 9); bitmap(Math.round(x + w / 2 - 4.5), y - 9, INDICATIVOS[ind], P.accent); }
   orden.forEach((i, k) => { const cy = y + h - 1 - SQ_VPASO / 2 - k * SQ_VPASO; tagFalla(i, cy, x, w, der); tagDerribado(i, cy, x, w, der); tagAviso(i, cy, x, w, der); });
 }
 
@@ -6021,8 +6025,8 @@ const CM = { DESLIZA: 0.22, CAJA: 0.16, CAJA_T: 0.2, EYEC_T: 0.2, Y: 104 };
 const sinTildes = s => String(s).toUpperCase().normalize('NFD').replace(/[\u0300-\u0302\u0304-\u036f]/g, '').normalize('NFC');
 // (17/12, el autor via DEMO: "arriba a la derecha no se ve"): entra de la DERECHA hacia la izquierda y se queda en el CENTRO,
 // un poco abajo, arriba de la fila de relojes (sin taparlos ni al avion que cae). La linea chica, la caja y la verde, juntas
-export function cartelMuerte(causa, t = 9, alfa = 1, eyecto = false, arma = null) {
-  const m = cajaMuerte(causa, arma);
+export function cartelMuerte(causa, t = 9, alfa = 1, eyecto = false) {
+  const m = cajaMuerte(causa);
   if (!m || alfa <= 0) return;
   const sm = u => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
   const entra = e => (1 - e) * (W / 2 + 60);   // de afuera por la derecha
