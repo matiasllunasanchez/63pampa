@@ -201,7 +201,12 @@ export function stepDialogue(dt) {
     return null;
   }
   if (holdLeft() > 0) return null;                       // el silencio corre: nada mas pasa aca
-  if (dlg.auto && dlg.t >= autoSecs(n, ln && ln.hold)) return 'auto';
+  // (16/12, el autor via DEMO) los renglones cuentan uno menos, como en la radio (core/radioVN.js durDe): el de dos dura lo que uno
+  // lleno, el de tres lo que hoy dos llenos. Nunca antes de terminar de escribirse (esto corre con la linea ya completa)
+  // …y como el de dos tarda mas en ESCRIBIRSE, se le deja al menos la lectura que le queda al de uno despues del tipeo
+  const cols = (ln && ln.wrap) || WRAP_BODY, nR = Math.min(n, Math.max(1, dlg.wrap.length - 1) * cols), n1 = Math.min(n, cols);
+  const lee = autoSecs(n1, 0) - n1 / TYPE_CPS;
+  if (dlg.auto && dlg.t >= Math.max(autoSecs(nR, ln && ln.hold), n / TYPE_CPS + lee + Math.min((ln && ln.hold) || 0, HOLD_MAX))) return 'auto';
   return null;
 }
 

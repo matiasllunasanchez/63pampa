@@ -11676,7 +11676,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
             const tecla = pad ? padTexto(T('ctrl' + id + 'P')) : T('ctrl' + id + 'K');
             return { rot: T('ctrl' + id), tecla, glifos: glifosDe(tecla, pad) }; });
           screens.teclasLeccion(items, arriba ? caja.by + caja.bh + 4 : caja.by - 15, performance.now() / 1000,
-            der ? { x: caja.bx - 4, y: caja.by + caja.bh - 11 } : null);   // (13/12: al costado de la caja fija)
+            der ? { cx: caja.bx + caja.bw / 2, y: caja.by + caja.bh + 4 } : null);   // (16/12, el autor via DEMO: centradas DEBAJO de la caja fija, no al costado)
         }
         // EL ROTULO DEL DESPEGUE, ENCIMA DEL VELO (21/11, el autor: "el juego arranca en pausa, te muestra el texto en
         // amarillo sobre el velo, luego el dialogo, y cuando desaparece el dialogo de pausa se va el lugar y la fecha")
@@ -12994,7 +12994,24 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         const sub = !tc || tc.prog == null || (tc.n | 0) <= 1 ? null
           : (tc.hecho ? tc.n : Math.min(tc.n, Math.floor(tc.prog))) + ' / ' + tc.n + (tc.segs ? ' ' + T('tutSegs') : '');
         // (21/11, el autor: "el cartel de PRACTICA LIBRE no tiene que quedar para siempre: se va a los 5 s")
-        cartelSostenido('tut', !!tc && !(tutSys.libre() && tc.tp > 5) && (S.state === 'play' || S.state === 'landing' || (S.state === 'takeoff' && !!carrera)) && !dlgPausa && !paused, tc ? T(mant ? 'tutC_mantene' : chLlego ? 'tutC_chanchaCarga' : tc.clave, { n: tc.n }) : '', tc && tc.hecho || chLlego ? '#8fd16a' : mant ? '#f2c230' : P.accent, { glifos: espera || mant ? null : gl, okF, espera: espera || mant }, sub); }
+        // LA CONSIGNA ES LOS MANDOS (16/12, el autor via DEMO: "las tarjetas y el texto dicen lo mismo por separado: unificalo"):
+        // con `partes` ([[tecla, rotulo], …] en data/tutorial.js) cada mando lleva su palabra al lado —[R3] +60 % + [L] DESPEGÁ— y
+        // no hay frase aparte (render/hud.js)
+        // EL STICK DERECHO EN VIVO (16/12, el autor via DEMO): el gesto «stick der ▲ + R3» es UN glifo que muestra lo que el
+        // jugador tiene apretado (render/glifos.js gestoR: 0 nada, 1 el R3, 2 el R3 y arriba) — sin el R3 suelto al lado —; y va a la
+        // DERECHA de su palabra, con su seccion al final (el stick izquierdo a la izquierda, el derecho a la derecha)
+        // (16/12) `dir`: hacia donde pide la potencia (systems/tutorial.js consigna: arriba o abajo del objetivo)
+        const gestoR = (lst, dir) => { const i = lst.findIndex(g => g.k === 'stick' && g.lado === 'R' && g.mantiene && g.clic);
+          if (i < 0) return lst;
+          const d = dir || (lst[i].dirs || [])[0] || 'u', ry = padInfo.ry || 0;
+          const est = padInfo.r3 ? ((d === 'd' ? ry > 0.3 : ry < -0.3) ? 2 : 1) : 0;
+          return lst.filter((g, j) => !(j === i + 1 && g.k === 'hombro')).map((g, j) => j === i ? { ...g, dirs: [d], gestoR: true, est } : g); };
+        // (16/12, el autor via DEMO) cada parte lleva si ya esta HECHA (verde con su check, sin gesto) — render/hud.js
+        const partesC = tc && tc.partes && !espera && !mant
+          ? tc.partes.map(p0 => { const id = p0.id, g0 = gestoR(glifosDe(pad ? padTexto(T('ctrl' + id + 'P')) : T('ctrl' + id + 'K'), pad)
+            .map(g => id === 'Gas' && S.state === 'takeoff' && inp.u && g.k !== 'sep' && g.k !== 'txt' ? { ...g, vivo: true } : g), p0.dir);
+            return { gl: g0, txt: p0.rot ? T(p0.rot) : null, der: g0.some(g => g.gestoR), hecha: !!p0.hecha && !tc.hecho }; }).sort((p, q) => (p.der ? 1 : 0) - (q.der ? 1 : 0)) : null;
+        cartelSostenido('tut', !!tc && !(tutSys.libre() && tc.tp > 5) && (S.state === 'play' || S.state === 'landing' || (S.state === 'takeoff' && !!carrera)) && !dlgPausa && !paused, tc ? T(mant ? 'tutC_mantene' : chLlego ? 'tutC_chanchaCarga' : tc.clave, { n: tc.n }) : '', tc && tc.hecho || chLlego ? '#8fd16a' : mant ? '#f2c230' : P.accent, { glifos: espera || mant || !gl ? null : gestoR(gl), okF, espera: espera || mant, partes: partesC }, sub); }
       // ¡PELIGRO! BAJA ALTURA ARRIBA, APAGADO PARA PROBAR (19/11, el autor: "por ahora quitemos el cartel de peligro
       // baja altura arriba y dejemos solo el que sale de cada control (comentemoslo, no lo borremos)"). Queda el del
       // altimetro (render/hud.js `avisoSostenido('alt', …)`). Para volver: descomentar la linea de abajo.

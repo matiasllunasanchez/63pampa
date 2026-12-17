@@ -91,7 +91,7 @@ const ETAPA1 = [
   // propia linea (TUT1_MANDOS: la de TUT1_MANDO decia "antes de salir")
   // EL DESPEGUE (fase 3): en la cabecera, la carrera con el gas (core/despegue.js)
   { dice: 'TUT1_DESPEGUE', foco: ['gas', 'vel'], teclas: ['Mant', '+', 'Gas'],   // (1/12: LT es el gas — a fondo — y el stick arriba levanta: LOS DOS, '+')
-    sigue: [{ despega: true, consigna: 'tutC_despega' }], remate: 'TUT1_DESPEGUE_OK' },
+    sigue: [{ despega: true, consigna: 'tutC_despega', partes: [['Mant', 'tutP_mas60', { gasMin: 0.6 }], ['Gas', 'tutP_despega', { vuelo: true }]] }], remate: 'TUT1_DESPEGUE_OK' },
   // (21/11, el autor: "el tutorial nunca me explica como despegar" y "Pichon dice hola despues de que ya hablo y
   // despegue, se desordeno todo"): el saludo iba por radio ANTES del despegue con el mundo corriendo, y uno ya habia
   // despegado cuando llegaba la explicacion. Ahora el juego ARRANCA EN PAUSA: los dos saludan, y enseguida el despegue
@@ -122,7 +122,7 @@ const ETAPA1 = [
   // mitad, hasta 75 muy poco, arriba nada). La 1ra consigna pide el turbo PRENDIDO (`boost`, no la tecla: abajo del 50 % no
   // prende); la 2da, la potencia en 25 % o menos (`gasBajo`, lo que se LEE en el reloj) un segundo
   { dice: 'TUT1_TURBO_REG', vert: ['reg'], foco: ['vel', 'gas'], teclas: ['Mant', '+', 'Boost'],
-    sigue: [{ boost: true, consigna: 'tutC_turboReg' }, { gasBajo: 0.25, consigna: 'tutC_cargaTurbo', teclas: ['Mant'] }], remate: 'TUT1_TURBO_REG_OK' },
+    sigue: [{ boost: true, consigna: 'tutC_turboReg', partes: [['Mant', 'tutP_mas50', { gasMin: 0.5 }], ['Boost', 'tutP_turbo', { boost: true }]] }, { gasBajo: 0.25, consigna: 'tutC_cargaTurbo', teclas: ['Mant'] }], remate: 'TUT1_TURBO_REG_OK' },
   // (27/11, el autor: "poder rasante y tablero al final"): la pausa guiada sube a los primeros movimientos
   // LA PAUSA GUIADA: el juego abre la pausa en CONTROLES, y para seguir hay que cerrarla
   // (2/12, feedback de Mario: "quitemos el momento donde se abre la pausa… que mencione que apretando START se ven los
@@ -167,7 +167,12 @@ const ETAPA1 = [
   // (el poder RASANTE) ya pide volver al ras
   { dice: 'TUT1_SAL', sal: 0.7, foco: ['alt'], teclas: ['Mant', '+', 'Gas'], teclasReg: ['Gas'],   // (9/12: en el REGULADOR no se pide subir la potencia)
     salRapido: 8, subeRapido: 3,
-    sigue: [{ salBajo: 0.05, consigna: 'tutC_sal' }], remate: 'TUT1_SAL_OK' },
+    sigue: [{ salBajo: 0.05, consigna: 'tutC_sal', partes: [['Mant', 'tutP_potencia'], ['Gas', 'tutP_mas200', { altSobre: 200 }]] }] },
+  // BAJAR ANTES DEL RASANTE (16/12, el autor via DEMO: "despues del salitre salta directo al rasante perfecto y seguis arriba"):
+  // el vidrio limpio deja al avion alto; primero se baja a una altura normal y recien despues se pide el rasante. La linea del
+  // Pichon (TUT1_SAL_OK, "volvé a rasante") era el remate del salitre: ahora abre este paso
+  { dice: 'TUT1_SAL_OK', foco: ['alt'], teclas: ['Dive'],
+    sigue: [{ altBajo: 30, consigna: 'tutC_bajaRas' }] },
   // (26/11, el autor: "la parte de la mecanica de rasante no se entiende y quiza deberia ser explicada en la etapa 1
   // cuando se vuela rasante"): vino de la etapa 2, pegado al vuelo rasante; sin el esquive con globos de despues
   // LOS PODERES (18/11, el autor: "falta explicar rasante, falta explicar momentum"): el RASANTE se muestra
@@ -310,7 +315,11 @@ const ETAPA4 = [
   // brujula"): `marcaCerca` — desde este paso, la marca del objetivo en pantalla, y solo a MARCA_CERCA m (game.js)
   { dice: 'TUT4_BLANCO', marcaCerca: true,
     sigue: [{ suelta: true, consigna: 'tutC_sueltaBase' }, { objIslas: true, consigna: 'tutC_baseIslas' }], remate: 'TUT4_BLANCO_OK' },
-  { dice: 'TUT4_FIN', remate: 'TUT4_FIN_OK' },
+  { dice: 'TUT4_FIN' },   // (16/12, el autor via DEMO: sin el remate TUT4_FIN_OK —"volvé"—: sigue directo el vuelo libre; la escena queda sin usar)
+  // EL VUELO LIBRE DE LAS ISLAS (16/12, el autor via DEMO: "cuando termina, sugerir que puede seguir volando lo que quiera y terminar
+  // la etapa cuando quiera"): como TUT1_LIBRE, la etapa no se cierra sola — se termina desde la PAUSA (TERMINAR ETAPA)
+  { dice: 'TUT4_LIBRE', teclas: ['Pause'], libre: true,
+    sigue: [{ termina: true, consigna: 'tutC_libre' }] },
 ];
 
 export const TUTORIAL_ETAPAS = [
@@ -398,7 +407,7 @@ const LISTA = [
   escena('TUT1_HOLA',
     T(TURCO, 'turco_radio_sonrisa', 'Hola, Tero. Acá Turco. Tas listo pa vola?,vamo a probà tu pajarraco.'),
     B(PICHON, 'pichon_radio_ruborizado', 'Y yo te asisto por radio. Me leí el manual. Dos veces.'),
-    B(TURCO, 'turco_radio_ceja', 'Los manuales no vuelan, pendejo.')),
+    B(TURCO, 'turco_radio_ceja', 'Los manuales no vuelan, changuito.')),
   escena('TUT1_MANDO',
     T(PICHON, 'pichon_radio_explicando', 'Mirá los mandos antes de salir. En la pausa están todos.')),
   escena('TUT1_DESPEGUE',
@@ -615,6 +624,8 @@ const LISTA = [
     T(TURCO, 'turco_radio_sonrisa', 'Ya conocés las islas. Otra estrellita.'),
     B(PICHON, 'pichon_radio_entusiasmado', 'Ahora sí, lo sabés todo.')),
   escena('TUT4_FIN_OK', T(TURCO, 'turco_radio_sonrisa_escondida', 'No sea pelotudo y volvè cajeta. Te wa se pingo yo si no.')),
+  escena('TUT4_LIBRE',
+    T(TURCO, 'turco_radio_sonrisa', 'Las islas son tuya, ura. Volalas lo que quierá; cuando te canse: pausa, TERMINAR ETAPA.')),
   // LOS AVISOS: el avion no se cae, pero el golpe se comenta (una al azar, sin repetir la anterior)
   banco('AV_TUT_AGUA',
     T(TURCO, 'turco_radio_grito', '¡El mar, Tero! Pegao, sí. Adentro, no.'),

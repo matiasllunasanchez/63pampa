@@ -125,7 +125,14 @@ export function decir(raw, caraDe) {
 const BLOQUE = 3;            // los renglones que entran en la caja en vuelo (25/11, el autor: "agrandar para que entre una linea mas")
 // DOS VELOCIDADES (27/11, el autor: "que los dialogos in game sean el doble de rapido, salvo que tengan 2 o 3 lineas… mensajes
 // cortos y largos"): el de UN renglon dura la mitad; el de dos o tres, como siempre
-const durDe = filas => { const n = filas.join(' ').length, d = Math.min(T_MAX, Math.max(T_MIN, T_MIN + n * T_POR_CHAR)); return filas.length <= 1 ? d / 2 : d; };
+// (16/12, el autor via DEMO: "un dialogo de 2 lineas tiene que durar lo MISMO que uno de 1; recien el de 3 lo que hoy dura el de 2"):
+// los renglones cuentan uno menos —el de dos, como uno lleno; el de tres, como dos llenos—: el texto se mide hasta (renglones - 1)
+// renglones llenos, y hasta dos renglones va la mitad (lo del de UNO)
+const durDe = filas => {
+  const r = filas.length, n = Math.min(filas.join(' ').length, Math.max(1, r - 1) * ANCHO);
+  const d = Math.min(T_MAX, Math.max(T_MIN, T_MIN + n * T_POR_CHAR));
+  return r <= 2 ? d / 2 : d;
+};
 /** Los renglones que muestra AHORA la caja en vuelo (dos, del bloque en curso). La pausa de dialogo usa `wrap` entero. */
 export const bloque = () => radio.wrap.slice(radio.bloque * BLOQUE, radio.bloque * BLOQUE + BLOQUE);
 /** ¿Queda otro bloque de la misma linea? (no si ya se leyo entera en una pausa de dialogo) */

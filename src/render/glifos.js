@@ -292,6 +292,24 @@ export function dibujar(lista, x, y, h, t = 0, col = '#e8eef0', ritmo = false) {
       ctx.beginPath(); ctx.moveTo(bx - r - 1.5, my - u); ctx.lineTo(bx - r * 0.45, my - u); ctx.moveTo(bx + r * 0.45, my - u); ctx.lineTo(bx + r + 1.5, my - u);
       ctx.moveTo(bx, my - u - r - 1.5); ctx.lineTo(bx, my - u - r * 0.45); ctx.moveTo(bx, my - u + r * 0.45); ctx.lineTo(bx, my - u + r + 1.5); ctx.stroke();
       ctx.globalAlpha /= on ? 1 : 0.3;
+    } else if (g.k === 'stick' && g.gestoR) {
+      // EL GESTO DEL STICK DERECHO, PASO A PASO (16/12, el autor via DEMO): sin tocar, se anima solo —R, se hunde (R3),
+      // sube—; con el R3 apretado de verdad queda R3 con el aro NARANJA y anima la subida; con el R3 y el stick arriba se
+      // queda arriba con el aro AMARILLO: el gesto esta hecho. `est` lo pone game.js con lo que lee el mando
+      const r = h / 2 - 0.5, sx = cx + w / 2, kU = ((g.dirs || [])[0] === 'd' ? -1 : 1) * r * 0.42;   // (16/12: hacia abajo si la potencia tiene que bajar)
+      for (const d of g.dirs) flecha(sx, my, d, r + 0.3, g.est === 2 ? '#ffd23a' : '#e8a33d');
+      let lab = g.lado, aro = '#c9ced2', oy = 0;
+      if (g.est === 2) { lab = g.lado + '3'; aro = '#ffd23a'; oy = -kU; }
+      else if (g.est === 1) { const p = (t * 0.9) % 1; lab = g.lado + '3'; aro = '#e8a33d'; oy = -kU * (p < 0.5 ? p / 0.5 : 1 - (p - 0.5) / 0.5); }
+      else {
+        const p = (t * 0.55) % 1;
+        if (p < 0.2) { /* quieto: R */ }
+        else if (p < 0.45) { lab = g.lado + '3'; aro = '#e8a33d'; }
+        else if (p < 0.85) { lab = g.lado + '3'; aro = '#e8a33d'; oy = -kU * Math.min(1, (p - 0.45) / 0.15); }
+        else { oy = -kU * Math.max(0, 1 - (p - 0.85) / 0.1); }
+      }
+      if (aro !== '#c9ced2') { ctx.strokeStyle = aro; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(sx, my + oy * 0.5, r + 1.2, 0, Math.PI * 2); ctx.stroke(); }
+      letraStick(lab, sx, my + oy * 0.5, r, aro);
     } else if (g.k === 'stick' && g.r3) {
       // EL STICK HUNDIDO (R3), en grande: el aro, el hongo amarillo que se hunde y vuelve, y R3 bien legible
       const r = h * 0.7 - 0.5, sx = cx + w / 2, sy = my;

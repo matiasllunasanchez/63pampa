@@ -938,6 +938,8 @@ export function initInput(cv, a) {
     flags.padEyectTodo = !!(down(4) && down(5));   // L1+R1 en CUALQUIER estado: la eyeccion del arrastre (5/12, game.js)
     const hit = i => pressed[i] && !btnPrev[i];                 // flanco de subida
     const ax = i => { const v = gp.axes[i] || 0; return Math.abs(v) < axDz() ? 0 : v; };
+    // (16/12) lo que tiene apretado el jugador en el stick derecho, para que el glifo de la consigna lo muestre (render/glifos.js gestoR)
+    padInfo.r3 = !!pressed[11]; padInfo.ry = ax(3);
     // primera pulsacion del pad: DESBLOQUEA el audio (el navegador no lo hace con el gamepad, solo
     // con teclado/mouse/tactil → sin esto, jugando SOLO con joystick no sonaba la metralla ni la musica)
     if (pressed.some((p, i) => p && !btnPrev[i])) audio();

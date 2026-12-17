@@ -29,6 +29,7 @@ const MANTENER_T = 0.3;
 let ultRoza = false;   // (9/12) la ultima foto rozaba el agua: la consigna de segundos pide SUBIR
 let ultVert = null;   // (9/12) el GAS MODO de la ultima foto: `teclasReg` de un paso vale con el REGULADOR
 const teclasDe = p => (ultVert === 'reg' && p.teclasReg) || p.teclas || [];
+let ultS = {};   // (16/12) la ultima foto entera: el estado de cada parte de la consigna
 let ultAlt = 0;   // la altura de la ultima foto (consigna `alto`)   // (1/12, el autor: "si esta en la altura, que diga mantener y listo": casi en el acto — 0,3 s para no titilar)
 
 /** Arranca una lista de pasos (vacia = apagado), desde el primero — o desde `desde` (25/11: al reintentar despues de
@@ -90,7 +91,24 @@ export function consigna() {
     : c.usa ? c.usa.filter(k => vistos[k]).length : null;
   // (9/12) rozando el agua en una consigna de segundos: la cuenta queda quieta y el cartel pide SUBIR, con el stick arriba
   if (c.bajoTecho != null && ultRoza && okT <= 0) return { clave: 'tutC_subeAgua', n, prog, hecho: false, ok: 0, tp, teclas: ['Gas'], segs: true, mantener: false };
-  return { clave: c.consigna, n, prog, hecho: okT > 0, ok: okT > 0 ? okT / OK_T : 0, tp, teclas: c.teclas || teclasDe(pasos[i]), segs: c.bajoTecho != null,
+  // CADA PARTE CUMPLIDA EN VIVO (16/12, el autor via DEMO: "que se vea cada parte hecha apenas el jugador la hace"): `partes`
+  // trae, por mando, lo que lo cumple ({ gasMin, gasMax, vuelo, boost, altSobre }); sin eso la parte queda pendiente hasta el
+  // final. Y EL GESTO DE LA POTENCIA SALE DE DONDE ESTA (16/12, el autor via DEMO: "a 80 % el -25 % tiene que pedir BAJAR"): por
+  // arriba del objetivo, abajo; por debajo, arriba; adentro, hecha. (El reloj redondea: 59,5 % ya se lee 60)
+  const gas = ultS.gas || 0, ok5 = 0.005;
+  const estadoDe = m => {
+    if (!m) return { hecha: false, dir: null };
+    if (m.gasMin != null) return gas >= m.gasMin - ok5 ? { hecha: true, dir: null } : { hecha: false, dir: 'u' };
+    if (m.gasMax != null) return gas <= m.gasMax + ok5 ? { hecha: true, dir: null } : { hecha: false, dir: 'd' };
+    if (m.vuelo) return { hecha: !!ultS.enVuelo, dir: null };
+    if (m.boost) return { hecha: !!ultS.boost, dir: null };
+    if (m.altSobre != null) return { hecha: (ultS.alt || 0) > m.altSobre, dir: null };
+    return { hecha: false, dir: null };
+  };
+  const partes = c.partes ? c.partes.map(([id, rot, m]) => ({ id, rot, ...estadoDe(m) }))
+    // (una consigna de UNA potencia —`gasBajo`, la carga del -25 %— es una parte sola con su gesto)
+    : c.gasBajo != null ? [{ id: (c.teclas || [])[0] || 'Mant', rot: null, ...estadoDe({ gasMax: c.gasBajo }) }] : null;
+  return { clave: c.consigna, n, prog, hecho: okT > 0, ok: okT > 0 ? okT / OK_T : 0, tp, teclas: c.teclas || teclasDe(pasos[i]), segs: c.bajoTecho != null, partes,
     mantener: c.bajoTecho != null && c.techo != null && okT <= 0 && dentro >= MANTENER_T };
 }
 
@@ -235,7 +253,7 @@ function llego(q, s) {
  *  { tipo: 'radio', linea } · { tipo: 'fin', linea }. */
 export function tick(dt, s, escenas) {
   if (fin) return null;
-  ultAlt = s.alt || 0; ultRoza = !!s.roza; ultVert = s.vert || null;
+  ultAlt = s.alt || 0; ultRoza = !!s.roza; ultVert = s.vert || null; ultS = s;
   const p = pasos[i];
   // EL PASO DE UN SOLO MODO (`vert`, 23/11: el sostén de SUAVE): con otro GAS MODO se saltea entero
   if (fase === 'espera' && p.vert && !p.vert.includes(s.vert)) {

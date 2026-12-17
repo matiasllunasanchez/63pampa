@@ -1795,7 +1795,11 @@ export const pisoCabina = { alto: 0 };
  *  cajaVN `der` y la radio del tutorial) y, debajo de ella, la pila de carteles — todos, en el tutorial y fuera de el. En
  *  diseño (320 × 180). `slotDer`: hasta donde llego la caja de la voz (la anota screens.js, un cuadro de atraso). */
 export const VOZ_DER = { ANCHO: 172, MARGEN: 4, Y: 21 };   // (Y: debajo de la cinta, con aire)
-export const slotDer = { abajo: 0, t: 0 };
+export const slotDer = { abajo: 0, t: 0, cx: null, w: 0 };
+/** EL TAMAÑO DE LOS DIALOGOS (16/12, el autor via DEMO: "achicar el texto de los dialogos un ~20 %, y las cajas con el"): la caja de
+ *  la pausa (cajaVN), la radio en vuelo y la de la cabina se dibujan a esta escala, todo junto —letra, retrato, margenes—, desde su
+ *  esquina de apoyo (render/screens.js escalaDesde) */
+export const DLG_K = 0.8;   // (cx: el centro de la ultima caja; queda aunque la voz se vaya)
 const vozEnSlot = () => performance.now() - slotDer.t < 120;
 /** UN ENGRANAJE chico (radio ~4), centrado en (cx, cy): seis dientes, la rueda y el agujero. Para los carteles de fallas. */
 function engranaje(cx, cy, col) {
@@ -1913,7 +1917,7 @@ function drawUnCartel(a, techo) {
   const conSignos = t => t && limpio(String(t).replace(/¡/g, '\u0001').replace(/!/g, '\u0002')).replace(/\u0001/g, '¡').replace(/\u0002/g, '!');
   const { k } = a, c = { ...a.c, txt: a.c.alerta ? conSignos(a.c.txt) : limpio(a.c.txt), sub: a.c.alerta ? conSignos(a.c.sub) : limpio(a.c.sub) }, col = c.col || P.ink;
   ctx.font = avisoFont(8);
-  const w1 = ctx.measureText(c.txt).width;
+  let w1 = ctx.measureText(c.txt).width;
   // LA LINEA BLANCA VA CHICA (4/10, el autor): en 6 px competia con el titulo. 4 px la deja de nota.
   // (el de ALERTA lleva la segunda linea en la letra de los avisos, como el titulo: es una orden)
   const SUB_PX = c.alerta ? 8 : 4, fSub = c.alerta ? avisoFont(7) : `${SUB_PX}px monospace`;
@@ -1926,17 +1930,52 @@ function drawUnCartel(a, techo) {
   // que me indica que tengo que hacer, se pone VERDE y despues es un CHECK cuando cumplo"): [mando] TEXTO cuenta
   const gl = a.c.glifos && a.c.glifos.length ? a.c.glifos : null;
   const fila = !!gl || c.okF != null || !!c.espera;
+  // LA CONSIGNA DEL TUTORIAL, UNA LINEA FINA (16/12, el autor via DEMO: "las cajas son muy grandes y el espacio esta mal
+  // distribuido"; "UNA linea fina, en secciones, nada de bloque gordo"): [mando + lo que hace] | cuenta. El mando va pegado a su
+  // accion —con `partes`, cada mando con su palabra: [R3] +60 % + [L] DESPEGA—, la cuenta en la MISMA linea, mas chica y en otro
+  // color, separada por una rayita; cumplida, los mandos se tiñen de verde y la ultima seccion es el check
+  const fuera = fila && a.c.id === 'tut' && !enCabina();
+  const L_PX = 6.5, L_CTA = 5.5, L_SEP = 3, L_MAS = 8, L_DIV = 9, L_PAD = 4, L_CHK = 9;
+  const L_H = GLIFO_H + 4;
+  let segs = null, wCta = 0, wChk = 0;
+  if (fuera) {
+    segs = a.c.partes && a.c.partes.length ? a.c.partes.map(p0 => ({ gl: p0.gl, txt: p0.txt != null ? limpio(p0.txt) : c.txt, der: !!p0.der, hecha: !!p0.hecha })) : [{ gl, txt: c.txt, der: !!(gl && gl.some(g0 => g0.gestoR)) }];   // (`der`: el stick derecho va a la derecha de su palabra)
+    for (const s0 of segs) { s0.wg = s0.gl ? glifos.medir(s0.gl, GLIFO_H) : c.espera ? 8 : 0; ctx.font = avisoFont(L_PX); s0.wt = ctx.measureText(s0.txt).width; }
+    // (16/12, el autor via DEMO: "la flecha del stick se mezcla con el borde"): se probo el mando suelto afuera y no gusto; va
+    // ADENTRO, con aire —la caja mas alta (L_ALTO) y un poco mas de margen a su izquierda (L_PAD_G)— para que la flecha no toque
+    segs[0].fuera = false;
+    w1 = segs.reduce((t0, s0) => t0 + (s0.fuera ? 0 : s0.wg + (s0.wg ? L_SEP : 0)) + s0.wt, 0) + L_MAS * (segs.length - 1);
+    if (c.sub) { ctx.font = avisoFont(L_CTA); wCta = ctx.measureText(c.sub).width; }
+    if (c.okF != null) wChk = L_CHK;
+    // (si no entra en el ancho del dialogo, la accion —no la cuenta— va en dos renglones, cortada en el espacio mas parejo)
+    const extra = L_PAD * 2 + (wCta ? L_DIV + wCta : 0) + (wChk ? L_DIV + wChk : 0), maxTut = Math.round(slotDer.w || VOZ_DER.ANCHO);
+    if (segs.length === 1 && extra + w1 > maxTut) {
+      const s0 = segs[0], pal = s0.txt.split(' '); let mejor = null;
+      ctx.font = avisoFont(L_PX);
+      for (let i = 1; i < pal.length; i++) {
+        const l = [pal.slice(0, i).join(' '), pal.slice(i).join(' ')], m = Math.max(ctx.measureText(l[0]).width, ctx.measureText(l[1]).width);
+        if (!mejor || m < mejor.m) mejor = { l, m };
+      }
+      if (mejor) { s0.lineas = mejor.l; w1 += mejor.m - s0.wt; s0.wt = mejor.m; }
+    }
+  }
+  // (16/12, el autor via DEMO: "SUBÍ HASTA UNOS 30 METROS" con demasiado relleno): el aire extra es SOLO para las flechas que
+  // asoman del stick —arriba/abajo suma alto, a la izquierda suma margen—; sin flechas la caja abraza su contenido
+  const flechas = d0 => segs && segs.some(s0 => s0.gl && s0.gl.some(g0 => g0.k === 'stick' && (g0.gestoR ? d0 !== 'l' : (g0.dirs || []).some(d1 => d0 === 'l' ? d1 === 'l' : d1 === 'u' || d1 === 'd'))));
+  const L_ALTO = (segs && segs[0].lineas ? L_H + 7 : L_H) + (flechas('v') ? 4 : 0);
+  const L_PAD_G = segs && segs[0].wg && !segs[0].der && flechas('l') ? 2 : 0;
+  const L_AFUERA = segs && segs[0].fuera ? segs[0].wg + 4 : 0;   // (lo que ocupa el mando suelto, a la izquierda)
   const wIco = gl ? glifos.medir(gl, GLIFO_H) : c.okF != null || c.espera ? 8 : 0;
-  const wCuenta = fila && c.sub ? (ctx.font = avisoFont(CUENTA_PX), ctx.measureText(c.sub).width) : 0;
-  const w3 = fila ? Math.max(wIco + 5 + w1, wCuenta) : 0;
+  const wCuenta = fila && c.sub && !fuera ? (ctx.font = avisoFont(CUENTA_PX), ctx.measureText(c.sub).width) : 0;
+  const w3 = fila ? Math.max((fuera ? 0 : wIco + 5) + w1, wCuenta) : 0;
   const wIcoC = !fila && a.c.ico ? 11 : 0;   // el icono a la izquierda del titulo (`o.ico`)
-  let w = Math.round(Math.max(fila ? 0 : w1 + wIcoC, fila ? 0 : w2, w3) + (c.alerta ? 20 : 12)), h = fila ? FILA_H + (c.sub ? CUENTA_H : 0) : c.sub ? 12 + SUB_PX + 2 : 12;
+  let w = Math.round(fuera ? L_PAD * 2 + L_PAD_G + w1 + (wCta ? L_DIV + wCta : 0) + (wChk ? L_DIV + wChk : 0) : Math.max(fila ? 0 : w1 + wIcoC, fila ? 0 : w2, w3) + (c.alerta ? 20 : 12)), h = fuera ? L_ALTO : fila ? FILA_H + (c.sub ? CUENTA_H : 0) : c.sub ? 12 + SUB_PX + 2 : 12;
   // LA BARRA DE AVANCE (`o.prog` 0..1, 26/11: "el porcentaje del radar tiene que ser mas claro… hoy es un texto larguisimo"):
   // una barra que se llena abajo, adentro de la caja
   if (c.prog != null) { h += 6; w = Math.max(w, 110); }
   // (la medida de FUERA DE RADAR: al menos su ancho y su alto; el texto se centra adentro con `bajaTxt`)
   let bajaTxt = 0;
-  if (enPlacaRadar()) { const h0 = h; w = Math.max(w, cajaZona.w); h = Math.max(h, cajaZona.h); bajaTxt = Math.round((h - h0) / 2); }
+  if (enPlacaRadar() && !fuera) { const h0 = h; w = Math.max(w, cajaZona.w); h = Math.max(h, cajaZona.h); bajaTxt = Math.round((h - h0) / 2); }
   // el lugar en la pila, suavizado (lo guarda el propio cartel del store: es estado de dibujo, nada mas)
   // (LAS ISLAS, fuera de la cabina — 21/11, el autor: "que aparezcan como aparece radar pero de derecha a izquierda,
   // que se puedan stackear… que queden 3 segs y se vayan hacia la derecha": entra CORRIENDO desde la derecha y se va
@@ -1944,6 +1983,9 @@ function drawUnCartel(a, techo) {
   const corre = islasHud && !enCabina(), dx = corre ? Math.round((1 - k) * (W / 2 + w)) : 0;
   // (13/12) alineado a la derecha, en el lugar fijo de las indicaciones (VOZ_DER); en la cabina, al centro como antes
   let x = enCabina() ? Math.round(W / 2 - w / 2) + dx : W - VOZ_DER.MARGEN - w + dx;
+  // (16/12) LA CONSIGNA DEL TUTORIAL, centrada con la caja de la voz (slotDer.cx: la ultima que hablo; antes de la primera, la de
+  // la pausa, VOZ_DER) — sin salirse por la derecha
+  if (a.c.id === 'tut' && !enCabina()) x = Math.min(W - VOZ_DER.MARGEN - w, Math.round((slotDer.cx ?? W - VOZ_DER.MARGEN - VOZ_DER.ANCHO / 2) - (w - L_AFUERA) / 2));   // (centrado el conjunto: mando suelto + caja)
   const techo0 = techo;
   // (corrida al costado del avion — esquivaAvion —, el x se suaviza como la altura)
   if (pilaX != null && !enCabina()) x = Math.min(Math.max(x, pilaX), W - MARGEN - w);
@@ -1991,8 +2033,56 @@ function drawUnCartel(a, techo) {
     ctx.font = fSub; ctx.fillStyle = c.subCol || P.foam;
     conApertura(c.sub, cx, y + 11 + bajaTxt + SUB_PX - (c.alerta ? 1 : 0), SUB_PX);
   }
-  if (fila) {
+  if (fuera) {
+    // UNA LINEA: [mando] accion (+ [mando] accion) | cuenta | check
+    const ok = c.okF, ss = v => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
+    const verdeK = ok == null ? 0 : ss((1 - ok) / 0.3), checkK = ok == null ? 0 : ss((0.8 - ok) / 0.3);
+    const a0 = ctx.globalAlpha, gy = y + Math.round((h - GLIFO_H) / 2), ty = y + Math.round(h / 2) + 2.5, tAhora = performance.now() / 1000;
+    let px1 = x + L_PAD + L_PAD_G;
+    ctx.textAlign = 'left';
+    const division = () => { px1 += Math.floor(L_DIV / 2); ctx.globalAlpha = a0 * 0.45; ctx.fillStyle = col; ctx.fillRect(px1, y + 3, 1, h - 6); ctx.globalAlpha = a0; px1 += Math.ceil(L_DIV / 2); };
+    segs.forEach((s0, i) => {
+      if (i) { ctx.font = avisoFont(L_PX); ctx.fillStyle = P.ink; ctx.textAlign = 'center'; ctx.fillText('+', px1 + L_MAS / 2, ty); ctx.textAlign = 'left'; px1 += L_MAS; }
+      const glifo = gx1 => {
+        // LA PARTE YA HECHA (16/12, el autor via DEMO): en el lugar del mando, el check verde — sin gesto —, y su palabra en verde
+        if (s0.hecha) {
+          const gcx = gx1 + s0.wg / 2, gcy = y + h / 2;
+          ctx.save(); ctx.translate(gcx, gcy); ctx.strokeStyle = CUENTA_VERDE; ctx.lineWidth = 1.6; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+          ctx.beginPath(); ctx.moveTo(-3.2, 0.2); ctx.lineTo(-1, 2.5); ctx.lineTo(3.3, -2.3); ctx.stroke(); ctx.restore();
+        } else if (s0.gl) {
+          glifos.dibujar(s0.gl, gx1, gy, GLIFO_H, tAhora);
+          if (verdeK > 0) { ctx.globalAlpha = a0 * verdeK; ctx.filter = 'brightness(0.9) sepia(1) hue-rotate(50deg) saturate(5)';
+            glifos.dibujar(s0.gl, gx1, gy, GLIFO_H, tAhora); ctx.filter = 'none'; ctx.globalAlpha = a0; }
+        } else if (c.espera && ok == null) relojito(gx1 + 4, y + h / 2, col);
+      };
+      const texto = () => {
+        ctx.font = avisoFont(L_PX); ctx.fillStyle = s0.hecha ? CUENTA_VERDE : c.txtCol || col; ctx.textAlign = 'center';
+        if (s0.lineas) { conApertura(s0.lineas[0], px1 + s0.wt / 2, ty - 3.5, L_PX); conApertura(s0.lineas[1], px1 + s0.wt / 2, ty + 3.5, L_PX); }
+        else conApertura(s0.txt, px1 + s0.wt / 2, ty, L_PX);
+        ctx.textAlign = 'left';
+        px1 += s0.wt;
+      };
+      if (s0.der) { texto(); if (s0.wg) px1 += L_SEP; glifo(px1); px1 += s0.wg; }
+      else { glifo(px1); if (s0.wg) px1 += s0.wg + L_SEP; texto(); }
+    });
+    if (wCta) {
+      division();
+      ctx.font = avisoFont(L_CTA);
+      const m = /^(\d+)( \/ )(\d+)(.*)$/.exec(c.sub), hecha = ok != null;
+      const trozos = m ? [[m[1], hecha ? CUENTA_VERDE : P.ink], [m[2], hecha ? CUENTA_VERDE : P.dim], [m[3] + m[4], CUENTA_VERDE]] : [[c.sub, P.ink]];
+      for (const [tt, cc] of trozos) { ctx.fillStyle = cc; ctx.fillText(tt, px1, ty - 0.5); px1 += ctx.measureText(tt).width; }
+    }
+    if (wChk) {
+      division();
+      const gcx = px1 + L_CHK / 2, gcy = y + h / 2, e = 0.5 + 0.5 * checkK;
+      ctx.save(); ctx.globalAlpha = a0 * checkK; ctx.translate(gcx, gcy); ctx.scale(e, e);
+      ctx.strokeStyle = CUENTA_VERDE; ctx.lineWidth = 1.6; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.beginPath(); ctx.moveTo(-3.2, 0.2); ctx.lineTo(-1, 2.5); ctx.lineTo(3.3, -2.3); ctx.stroke(); ctx.restore();
+    }
+  }
+  if (fila && !fuera) {
     const gx = Math.round(cx - (wIco + 5 + w1) / 2), gy = y + Math.round((FILA_H - GLIFO_H) / 2);   // (el renglon de arriba; la cuenta va abajo)
+
     // CUMPLIDA, EN TRES TIEMPOS Y FUNDIDOS (`okF` 1→0): el mando se tiñe de verde, despues se achica y se apaga
     // mientras el CHECK crece en su lugar. Sin cortes: cada tramo arranca donde termino el anterior
     const ok = c.okF, ss = v => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };

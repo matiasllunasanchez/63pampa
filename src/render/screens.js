@@ -13,7 +13,7 @@ import { radio, restante, visible, log, bloque as radioBloque } from '../core/ra
 import { run } from '../core/run.js';
 import { sinceReady, txtOf, palabrasVisibles } from '../core/dialogue.js';
 import { PLACA_DE_CUADRO } from '../data/placas.js';
-import { HUD_TECHO, cintaCaja, vozMin, VOZ, pilotoCaja, sinTilde, pisoCabina, VOZ_DER, slotDer } from './hud.js';
+import { HUD_TECHO, cintaCaja, vozMin, VOZ, pilotoCaja, sinTilde, pisoCabina, VOZ_DER, slotDer, DLG_K } from './hud.js';
 import { enCabina } from '../core/cabina.js';
 import { padActivo, padTexto } from '../core/input.js';
 import { retrato } from './retratos.js';
@@ -1684,13 +1684,23 @@ export function txtGlifos(s, x, y) {
  */
 /** LA VOZ DEL TUTORIAL, FIJA (13/12): la caja de la pausa y la radio en vuelo en el MISMO lugar, arriba a la derecha,
  *  debajo de la cinta del objetivo (hud.js: MARGEN 4 + 11 de alto). En diseño (320 × 180). */
+/** Dibuja lo que sigue a la escala de los dialogos (DLG_K), anclado en (ax, ay); `escRect` pasa un rectangulo a lo que se ve. */
+function escalaDesde(ax, ay) { ctx.save(); ctx.translate(ax, ay); ctx.scale(DLG_K, DLG_K); ctx.translate(-ax, -ay); }
+const escRect = (ax, ay, x, y, w, h) => ({ x: ax + (x - ax) * DLG_K, y: ay + (y - ay) * DLG_K, w: w * DLG_K, h: h * DLG_K });
 export function cajaVN(o) {
   const ease = o.ease === undefined ? 1 : o.ease;
   // FIJA ARRIBA A LA DERECHA (13/12, el autor: la caja del tutorial "se mueve a distintos lugares"; tiene que quedar
   // fija arriba a la derecha, debajo de la cinta del objetivo): `der` — mas angosta, re-partida a su ancho
   const der = !!o.der;
   ctx.font = '6px monospace';
-  const wrap = der ? wrapChars(o.wrap.join(' '), Math.floor((VOZ_DER.ANCHO - 56) / ctx.measureText('0').width)) : o.wrap;
+  // (16/12, el autor via DEMO: "demasiados renglones") LA CAJA DE LA PAUSA SE ENSANCHA con el texto largo: arranca en
+  // VOZ_DER.ANCHO y crece hacia la izquierda hasta que el texto entra en dos renglones (o hasta el ancho de la pantalla)
+  let anchoDer = VOZ_DER.ANCHO, wrap = o.wrap;
+  if (der) {
+    const cw = ctx.measureText('0').width, todo = o.wrap.join(' '), maxDer = Math.floor((W - 2 * VOZ_DER.MARGEN) / DLG_K);
+    wrap = wrapChars(todo, Math.floor((anchoDer - 56) / cw));
+    while (wrap.length > 2 && anchoDer < maxDer) { anchoDer = Math.min(maxDer, anchoDer + 6); wrap = wrapChars(todo, Math.floor((anchoDer - 56) / cw)); }
+  }
   const rows = Math.max(2, wrap.length);
   // EL BUSTO VA ADENTRO DE LA CAJA (pedido de Matias, 8/2026). Antes asomaba 12 px por encima del
   // borde superior, apoyado en el aire. Al meterlo adentro, su alto —mas el del nombre, que ahora
@@ -1712,7 +1722,7 @@ export function cajaVN(o) {
   const PS = 36, PAD_R = 4;                      // lado del busto y su margen contra el borde
   const ALTO_NOMBRE = 9;                         // el renglon del nombre + su subrayado
   const FILA = 8;                                // alto de renglon del cuerpo
-  const bw = der ? VOZ_DER.ANCHO : W - 12, bx = der ? W - VOZ_DER.ANCHO - VOZ_DER.MARGEN : 6;
+  const bw = der ? anchoDer : W - 12, bx = der ? W - anchoDer - VOZ_DER.MARGEN : 6;
   const accN = o.accion ? wrapChars(o.accion, 70).length : 0;
   // EL PIE (29/11, el autor: ANTERIOR se pisaba con el nombre bajo el busto y con el tercer renglon): en el modo
   // historia la caja suma una fila propia abajo para ANTERIOR / SIGUIENTE (promptAvanzar), asi no comparten lugar con
@@ -1723,6 +1733,10 @@ export function cajaVN(o) {
   // cuando lo que se esta enfocando es la fila de relojes de abajo — la caja la taparia entera.
   const by = der ? VOZ_DER.Y   // (sin deslizarse: queda clavada en su lugar)
     : o.arriba ? 6 - (1 - ease) * (bh + 16) : (H - bh - 6) + (1 - ease) * (bh + 16);
+  // (16/12) A LA ESCALA DE LOS DIALOGOS (DLG_K): la del tutorial desde su esquina de arriba a la derecha; la de arriba desde el
+  // centro de su borde de arriba; la de abajo desde el centro de su borde de abajo
+  const ax = der ? bx + bw : bx + bw / 2, ay = der || o.arriba ? by : by + bh;
+  escalaDesde(ax, ay);
   // panel oscuro con doble borde, el estilo de expediente del juego
   ctx.globalAlpha = 0.94; ctx.fillStyle = '#070b0f'; ctx.fillRect(bx, by, bw, bh);
   ctx.globalAlpha = 1;
@@ -1844,8 +1858,10 @@ export function cajaVN(o) {
   // DEVUELVE SU RECTANGULO. Los controles de avanzar y volver se cuelgan de los bordes de la
   // caja, y la caja cambia de alto con los renglones: si cada uno calculara por su cuenta donde
   // esta el borde, la cuenta viviria en dos lados y se despegarian a la primera correccion.
-  if (der) { slotDer.abajo = by + bh; slotDer.t = performance.now(); }   // (los carteles se apilan debajo: hud.js drawCartel)
-  return { bx, by, bw, bh };
+  ctx.restore();
+  const r = escRect(ax, ay, bx, by, bw, bh);
+  if (der) { slotDer.abajo = r.y + r.h; slotDer.t = performance.now(); slotDer.cx = r.x + r.w / 2; slotDer.w = r.w; }   // (los carteles se apilan debajo: hud.js drawCartel)
+  return { bx: r.x, by: r.y, bw: r.w, bh: r.h };
 }
 
 // ---------- EL TOAST: la radio EN VUELO ----------
@@ -1969,9 +1985,14 @@ export function teclasLeccion(items, y, t = 0, hasta = null) {
   const total = ms.reduce((t, m) => t + m.w, 0) + GAP * (items.length - 1);
   // `hasta` (13/12): { x, y } — alineadas a la derecha contra esa x, a esa altura: al costado de la caja fija del
   // tutorial (VOZ_DER), asi no bajan a la franja de las laminas. Si no entran al costado, van debajo como siempre
-  const alCostado = hasta && hasta.x - total >= MARGEN_TECLAS;
-  if (alCostado) y = hasta.y;
-  let x = alCostado ? Math.round(hasta.x - total) : Math.round(W / 2 - total / 2);
+  // (16/12, el autor via DEMO: "las tarjetas tienen que ir centradas debajo del dialogo"): con `hasta.cx`, centradas bajo la caja
+  // fija, a la altura `hasta.y` (sin salirse de la pantalla); es el mismo lugar donde despues va la consigna en vuelo
+  const bajo = hasta && hasta.cx != null;
+  const alCostado = !bajo && hasta && hasta.x - total >= MARGEN_TECLAS;
+  if (alCostado || bajo) y = hasta.y;
+  let x = bajo ? Math.round(Math.max(MARGEN_TECLAS, Math.min(W - MARGEN_TECLAS - total, hasta.cx - total / 2)))
+    : alCostado ? Math.round(hasta.x - total) : Math.round(W / 2 - total / 2);
+  if (bajo) { slotDer.abajo = Math.max(slotDer.abajo, y + ALTO); slotDer.t = performance.now(); }   // (lo que se apile despues va debajo)
   ctx.save();
   ctx.textAlign = 'left';
   items.forEach((it, i) => {
@@ -2052,7 +2073,8 @@ function dibujarOtroCabina(v, k) {
   const tw = Math.min(Math.round(W * 0.6), Math.ceil(ancho) + CAB_PAD * 2);
   const alto = Math.max(CAB_CARA + 4, 10 + v.wrap.length * CAB_FILA + 2), total = 2 + CAB_CARA + tw;
   const x = Math.round(W / 2 - total / 2), y = Math.round(H - 3 - alto + (1 - e) * (alto + 4));
-  pisoCabina.alto = (alto + 2) * e;
+  pisoCabina.alto = (alto * DLG_K + 2) * e;
+  escalaDesde(W / 2, H - 3);   // (16/12: a la escala de los dialogos, desde el centro de abajo)
   ctx.save();
   ctx.globalAlpha = 0.92 * e; ctx.fillStyle = '#070b0f'; ctx.fillRect(x, y, total, alto);
   ctx.globalAlpha = e; ctx.strokeStyle = '#3a4c58'; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, total - 1, alto - 1);
@@ -2073,11 +2095,22 @@ function dibujarOtroCabina(v, k) {
   }
   if (v.barra > 0) px(x + 1, y + alto - 2, (total - 2) * v.barra, 1, P.accent);
   ctx.restore();
+  ctx.restore();   // (la escala de los dialogos)
 }
 
 function dibujarOtro(v, k, yo) {
   if (enCabina()) { dibujarOtroCabina(v, k); return; }
   ctx.font = '5px monospace';
+  // (16/12, el autor via DEMO: "demasiados renglones") EL TEXTO LARGO ENSANCHA LA CAJA, hasta media pantalla (contando el
+  // retrato y la escala de los dialogos): se re-parte a lo justo para dos renglones. Solo se dibuja distinto — el motor
+  // sigue contando con su wrap — y no toca los renglones en blanco (los saltos de linea a proposito)
+  if (v.wrap.length > 2 && !v.wrap.some(f => f === '')) {
+    const cw = ctx.measureText('0').width, todo = v.wrap.join(' ');
+    const colsMax = Math.floor((W / 2 / DLG_K - CHV_CARA - VOZ.aire - OTRO_PAD * 2) / cw);
+    let cols = Math.max(...v.wrap.map(f => f.length)), ws = v.wrap;
+    while (ws.length > 2 && cols < colsMax) { cols = Math.min(colsMax, cols + 2); ws = wrapChars(todo, cols); }
+    v = { ...v, wrap: ws };
+  }
   let ancho = 40;
   for (const f of v.wrap) ancho = Math.max(ancho, medirTxt(f));
   ctx.font = 'bold 5px monospace';
@@ -2100,7 +2133,10 @@ function dibujarOtro(v, k, yo) {
   // (13/12) en el TUTORIAL, fija arriba a la derecha: el mismo lugar que la caja de la pausa (VOZ_DER)
   const y = otroArriba ? VOZ_DER.Y : propiaRadio && yo ? base - 2 - alto : base;
   if (!otroArriba) subeTecho(y);   // (arriba no le quita lugar a los carteles de abajo)
-  else { slotDer.abajo = y + alto; slotDer.t = performance.now(); }   // (y los carteles van debajo de ella)
+  // (16/12) A LA ESCALA DE LOS DIALOGOS (DLG_K), desde la esquina de la derecha donde se apoya (arriba en el tutorial, abajo si no)
+  const ax = W - VOZ.margen, ay = otroArriba ? y : y + alto, wTot = CHV_CARA + VOZ.aire + tw;
+  if (otroArriba) { slotDer.abajo = y + alto * DLG_K; slotDer.t = performance.now(); slotDer.cx = ax - wTot * DLG_K / 2; slotDer.w = wTot * DLG_K; }   // (cx: el centro de caja + cara ya puestas — la consigna del tutorial se centra ahi)   // (y los carteles van debajo de ella)
+  escalaDesde(ax, ay);
   ctx.save();
   ctx.beginPath(); ctx.rect(0, y - 1, caraX - VOZ.aire, alto + 2); ctx.clip();   // sale DE ATRAS del retrato
   ctx.globalAlpha = 0.94; ctx.fillStyle = '#070b0f'; ctx.fillRect(bx, y, tw, alto);
@@ -2136,6 +2172,7 @@ function dibujarOtro(v, k, yo) {
   ctx.globalAlpha = 0.7; ctx.strokeStyle = P.accent;
   ctx.strokeRect(px0 + 0.5, y + 0.5, CHV_CARA - 1, CHV_CARA - 1);
   ctx.globalAlpha = 1;
+  ctx.restore();   // (la escala de los dialogos)
 }
 
 /** La charla en vuelo. Se la llama SIEMPRE (con `dlg` en null cuando no hay ninguna): la caja del

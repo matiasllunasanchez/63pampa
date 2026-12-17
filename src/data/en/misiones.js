@@ -81,7 +81,7 @@ export const EN_MISIONES = {
   // ---------- EL TUTORIAL: lo que dicen (data/tutorial.js TUT_SCENES) ----------
   "Hola, Tero. Acá Turco. Tas listo pa vola?,vamo a probà tu pajarraco.": "Hi, Tero. Turco here. You're the one flying today: you try out your bird.",
   "Y yo te asisto por radio. Me leí el manual. Dos veces.": "And I'll back you up on the radio. I read the manual. Twice.",
-  "Los manuales no vuelan, pendejo.": "Manuals don't fly, kiddo.",
+  "Los manuales no vuelan, changuito.": "Manuals don't fly, kiddo.",
   "Mirá los mandos antes de salir. En la pausa están todos.": "Check the controls before you go. They're all in the pause menu.",
   "Para despegar, aumentá la potencia arriba del 60 % y, cuando agarre velocidá, tirá pa' arriba y mándale mecha.": "To take off, push the throttle past 60% and, once she picks up speed, pull up.",
   "Con menos del 60 % de potencia no levanta.": "Under 60% throttle she won't lift.",
@@ -150,6 +150,7 @@ export const EN_MISIONES = {
   "Mañana, las armas. Tengo ideas para el cañón…": "Tomorrow, the weapons. I've got ideas for the cannon…",
   "Chango tonto, ya ti dicho… eso no se puede… pero… mañana me mostrás.": "Kiddo, I told you… that can't be done… but… show me tomorrow.",
   "…Bueno. Mañana me mostrás.": "…Fine. Show me tomorrow.",
+  "Las islas son tuya, ura. Volalas lo que quierá; cuando te canse: pausa, TERMINAR ETAPA.": "The islands are yours. Fly them as long as you like; when you've had enough: pause, END STAGE.",
   "Volá lo que quierá. Pa terminar: pausa, TERMINAR ETAPA.": "Fly as much as you like. To finish: pause, END STAGE.",
   "Hoy, el cañón. Lo he limpiao anoche, no me lo ensucié.": "Today, the cannon. I cleaned it last night, don't you go dirtying it.",
   "Pusimos globos de práctica. Les dibujé caritas.": "We set up practice balloons. I drew little faces on them.",
