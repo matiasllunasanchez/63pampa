@@ -3510,7 +3510,7 @@ function drawAvisosCaja() {
  *  icono de avion enganchado"): una placa que SALE DE ATRAS de la del nombre del avion (arriba de la cara), con el avioncito
  *  dando la vuelta en su casillero a la izquierda y el nombre; si esquivo algo, ESQUIVADO abajo. Lo pone systems/moves.js
  *  (`run.pirueta`) al terminar la maniobra. */
-const PIRU_T = 2.2, PIRU_SUBE = 0.18;
+const PIRU_T = 2.2, PIRU_SUBE = 0.18, PIRU_ALTO = 16;   // (PIRU_ALTO: lo mas que sube la placa —15 con ESQUIVADO, + 1—; la escuadrilla va arriba)
 function drawPirueta() {
   const p = run.pirueta; if (!p) return;
   const vida = run.t - p.t, resto = PIRU_T - vida;
@@ -4169,7 +4169,9 @@ let sqPaso = SQ_VPASO;
  *  de la columna. Cada unidad de diseño son 3 px del buffer: con 2/3 cada pixel cae en 2 px enteros (nitido); con 1/2, en 1,5. */
 const SQ_K = 2 / 3;
 function cajaSquad() {
-  const n = avionesEnPlaca(), pie = PIL_Y() - 8 - 2, k = SQ_K;
+  // (17/12, el autor via DEMO: "las piruetas tapan mis aviones… hay que subir mas la escuadrilla, que no tapen"): el pie de la
+  // columna va arriba de lo mas alto que sube la placa de la pirueta (drawPirueta, PIRU_ALTO), no pegado a la del avion
+  const n = avionesEnPlaca(), pie = PIL_Y() - 8 - PIRU_ALTO - 2, k = SQ_K;
   const lugar = (pie - (colIzqAbajo + AIRE)) / k - SQ_IND_H - 2;   // lo que queda para las filas (en unidades de la columna)
   sqPaso = Math.max(SQ_VPASO_MIN, Math.min(SQ_VPASO, Math.floor(lugar / n)));
   const h = n * sqPaso + 2;
