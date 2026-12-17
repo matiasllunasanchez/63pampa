@@ -20,7 +20,7 @@ const GLIFO_CUENTA = '4px monospace';   // (sin uso desde el 30/11: la cuenta va
 // LA CUENTA DE LA CONSIGNA (30/11, el autor: "las cantidades son MUY chicas… centradas debajo del texto principal en blanco
 // y verde… y mas grandes"): un renglon propio, centrado; lo hecho y la barra en blanco, el total en verde; cumplida, verde
 const CUENTA_PX = 8, CUENTA_H = 10, CUENTA_VERDE = '#8fd16a';
-import { cartelesAhora } from '../core/cartel.js';
+import { cartelesAhora, cartel } from '../core/cartel.js';
 import { cajaMuerte } from '../data/derrotas.js';   // (16/12: la causa corta del avion perdido; 17/12: en dos partes)
 import { plane, cfg, S } from '../core/state.js';
 import { cargaDe } from '../data/cargas.js';
@@ -852,6 +852,7 @@ export function placasHud() {
 let zonaId = null;
 const cajasZ = [];
 export const hudForzar = { h: null, run: null };
+globalThis.__hudForzar = hudForzar; globalThis.__hudCartel = cartel; globalThis.__cajasHud = () => cajasHud(); globalThis.__squadPaso = () => squadPaso();   // (las capturas en Electron: tools/hud_matriz_fotos.js)
 function enZona(id, f) { const z0 = zonaId; zonaId = id; try { return f(); } finally { zonaId = z0; } }
 function anota(id, x, y, w, h) { if (!enTablero) cajasZ.push({ id, x: x + placaDx, y, w, h }); }
 /** Todas las cajas del cuadro, con su zona: las placas (la cara sin zona propia: 'piloto') y lo anotado. */
@@ -4181,6 +4182,18 @@ const SQ_NUM = 7, SQ_VPASO = 9, SQ_W = 20;   // (17/12: SQ_NUM, la franja del nu
  *  SEA CAT / SEA WOLF, PTS…— baja tanto que la tocaria, las filas se aprietan (SQ_VPASO_MIN). `colIzqAbajo`: hasta donde llego
  *  esa columna (drawHUD, un cuadro de atraso no hace falta: se dibuja antes) */
 const SQ_VPASO_MIN = 7, SQ_IND_H = 10;
+/** LA ESCUADRILLA ARRIBA A LA IZQUIERDA, FIJA (17/12, el autor via DEMO: "ok" a la opcion 1 — "no debe fallar, la UI completa debe
+ *  ser consistente"): la columna izquierda no alcanzaba para el peor caso (radar + su pestaña + SEA CAT + 8 aviones + los Mirage
+ *  del Peru + la pirueta) sin apretar filas. Ahora es un CARRIL propio en la esquina: arriba, el lugar de las dos filas del Peru
+ *  (reservado siempre, aunque no esten: nada se corre cuando aparecen), su indicativo y las filas, a paso lleno. A su derecha,
+ *  el carril de las lenguetas (SQ_TAB_W) y despues la columna del radar (XIZ_FUERA), que arranca debajo de la cinta (YIZ_FUERA).
+ *  Abajo a la izquierda quedan solo la pirueta, el nombre del avion y la cara. (La cabina tiene su tablero: ahi sigue al
+ *  costado del piloto, como antes.) */
+const SQ_TOP = MARGEN + 6;                    // debajo del rotulo del despegue (RUMBO_Y + RUMBO_H + 2)
+const SQ_PERU_RES = 2 * SQ_VPASO + 2 + 1;     // la placa de los Mirage del Peru (2 filas + bordes) y su aire
+const SQ_TAB_W = 46;                          // el carril de las lenguetas (la mas larga, en ingles, entra)
+export const XIZ_FUERA = MARGEN + Math.ceil(SQ_W * (2 / 3)) + 1 + SQ_TAB_W + AIRE;   // donde arranca la columna del radar
+export const YIZ_FUERA = MARGEN + 11 + AIRE;  // debajo de la cinta de arriba (MARGEN + 11 de alto)
 let colIzqAbajo = 0;
 let sqPaso = SQ_VPASO;
 /** LA COLUMNA, A LA MITAD (17/12, el autor via DEMO: "EXTREMADAMENTE GRANDE — hacelo LA MITAD MAS CHICO TODO", salvo las
@@ -4188,6 +4201,12 @@ let sqPaso = SQ_VPASO;
  *  de la columna. Cada unidad de diseño son 3 px del buffer: con 2/3 cada pixel cae en 2 px enteros (nitido); con 1/2, en 1,5. */
 const SQ_K = 2 / 3;
 function cajaSquad() {
+  if (!enCabina()) {
+    // FUERA DE LA CABINA: anclada arriba; las filas siempre a paso lleno
+    sqPaso = SQ_VPASO;
+    const n = avionesEnPlaca(), ax = MARGEN, ay = SQ_TOP, y = ay + SQ_PERU_RES + SQ_IND_H;
+    return { ax, ay, x: ax, y, w: SQ_W, h: n * sqPaso + 2, k: SQ_K };
+  }
   // (17/12, el autor via DEMO: "las piruetas tapan mis aviones… hay que subir mas la escuadrilla, que no tapen"): el pie de la
   // columna va arriba de lo mas alto que sube la placa de la pirueta (drawPirueta, PIRU_ALTO), no pegado a la del avion
   const n = avionesEnPlaca(), pie = PIL_Y() - 8 - PIRU_ALTO - 2, k = SQ_K;
@@ -4197,7 +4216,9 @@ function cajaSquad() {
   const ax = enCabina() ? PIL_X() + PILOTO.lado : PIL_X();   // el canto de la columna pegado al costado de la pantalla
   return { ax, ay: pie, x: enCabina() ? ax - SQ_W : ax, y: pie - h, w: SQ_W, h, k };
 }
-export function drawSquadPips() {
+// (17/12) la columna se anota SIEMPRE en su zona, la llame quien la llame (render/squad.js la dibuja en el relevo)
+export function drawSquadPips() { return enZona('squad', squadPips); }
+function squadPips() {
   // QUIEN VUELA Y QUIEN CAYO SALEN DE LA FILA (core/squad.js), no de la cuenta de vidas
   const manda = alMando(run);
   const vivos = filaOk(run) ? run.orden : filaDeVidas(run.squad, run.lives);
@@ -5177,7 +5198,7 @@ function drawEstante(h) {
 
 export function drawHUD(h) {
   if (hudForzar.h) h = { ...h, ...hudForzar.h };
-  if (hudForzar.run) Object.assign(run, hudForzar.run);
+  if (hudForzar.run) Object.assign(run, typeof hudForzar.run === 'function' ? hudForzar.run(run) : hudForzar.run);   // (una funcion: lo que depende del reloj)
   cajasZ.length = 0; zonaId = null;
   focoIds = h.foco || [];
   soloTero = !!h.unaVida;
@@ -5202,7 +5223,8 @@ export function drawHUD(h) {
   // al kilometraje y al record, porque los tres contestan la misma pregunta.
   // ARRANCA EN EL MISMO MARGEN QUE LA CINTA Y LA PLACA DEL BLANCO (8/10, el autor: "esto tiene que estar
   // alineado"): en 3 la placa del escuadron quedaba un pixel mas arriba que el resto de la fila.
-  let ty = MARGEN;
+  const xIz = enCabina() ? MARGEN : XIZ_FUERA;   // (17/12: a la derecha del carril de la escuadrilla y sus lenguetas)
+  let ty = enCabina() ? MARGEN : YIZ_FUERA;
   // vidas del escuadron. Con 1 avion no se dibuja: seria un tablero de nada
   // (13/12, el autor via DEMO: "la escuadrilla vertical a la izquierda, arriba de la cara del piloto"): ya no ocupa esta
   // esquina — drawSquadPips la pone en la columna del piloto, y FUERA DE RADAR sube a su lugar
@@ -5217,32 +5239,32 @@ export function drawHUD(h) {
   vigilaAlerta(h.estrellas | 0);
   // EN LA PISTA NO ESTA (17/12, el autor via DEMO: "antes de despegar no aportan nada"): en los modos sueltos la columna
   // —ZONA RADAR, la carga, los PTS— y la placa AMENAZA no se dibujan en la pista; al despegar entran deslizando desde su borde
-  if (h.suelto) ty += Math.round(drawRumbo(h.enPista));
+  if (h.suelto) { const r = Math.round(drawRumbo(h.enPista)); if (enCabina()) ty += r; }   // (fuera de la cabina la columna ya arranca debajo)
   const eIzq = entraPanel(h.suelto && h.enPista), dxIzq = eIzq < 1 ? -Math.round((1 - eIzq) * ENTRA_IZQ_PX) : 0;
   if (dxIzq) { ctx.save(); ctx.translate(dxIzq, 0); placaDx = dxIzq; }
   // …O SI ESTAS FUERA DEL HORIZONTE DE RADAR (PLAN_NAFTA_ALCANCE N2): el panel es el que lo dice
   // desde el 25/9, asi que en una mision con ruta tiene que estar aunque no haya sistema de busqueda.
   if (h.estrellas > 0 || h.busqueda || h.fueraRadar) {
-    enZona('alerta', () => drawAlerta(MARGEN, ty, ALERTA_MIN_W, h.estrellas | 0, h.escondite, !!h.fueraRadar, !!h.radarPropio, h.radarBandera || null));
+    enZona('alerta', () => drawAlerta(xIz, ty, ALERTA_MIN_W, h.estrellas | 0, h.escondite, !!h.fueraRadar, !!h.radarPropio, h.radarBandera || null));
     ty += ALERTA_H + AIRE;
-    ty += drawPestanaRadar(MARGEN, ty - AIRE);
+    ty += drawPestanaRadar(xIz, ty - AIRE);
   }
   // …Y DEBAJO, LA CARGA DEL RADAR con su arma (el Sea Dart), que entra y sale sola (ver drawRadar). (23/11, el autor:
   // "el indicador de radar con el arma dejarlo como estaba antes… estaba perfecto": vuelve aca, en todas las vistas)
-  ty = enZona('radar', () => drawRadar(MARGEN, ty, anchoColumna(h.radarBandera), !h.sinRadar && plane.y > (h.radarAlt === undefined ? RADAR_ALT : h.radarAlt)));
+  ty = enZona('radar', () => drawRadar(xIz, ty, anchoColumna(h.radarBandera), !h.sinRadar && plane.y > (h.radarAlt === undefined ? RADAR_ALT : h.radarAlt)));
   // …Y LA DEL SEA WOLF, cuando estas adentro de la zona del buque
-  ty = enZona('seawolf', () => drawSeaWolf(MARGEN, ty, anchoColumna(h.radarBandera), h.seawolf));
+  ty = enZona('seawolf', () => drawSeaWolf(xIz, ty, anchoColumna(h.radarBandera), h.seawolf));
   // PERSECUCION no tiene objetivo NI record: la cinta no tiene contra que medir, asi que el
   // kilometraje se queda aca como contador abierto — la forma que le toca cuando no hay meta.
-  if (objectiveDist <= 0 && gameMode !== 'survival') { enZona('odo', () => drawOdo(MARGEN, ty)); ty += 12 + AIRE; }
+  if (objectiveDist <= 0 && gameMode !== 'survival') { enZona('odo', () => drawOdo(xIz, ty)); ty += 12 + AIRE; }
   // EL PUNTAJE EN EL CICLO (16/10: "los puntos en ambos modos siempre se muestran"). En POR LA PATRIA
   // ya esta en la cinta de arriba; en el ciclo la cinta es del blanco, asi que va su placa aca.
   // (y en LAS ISLAS, que no tienen cinta: el sobrevuelo junta puntos — 23/11)
   // (17/12, el autor via DEMO) EN EL CICLO los PTS ya no van aca: chicos, arriba de la placa AMENAZA (drawPuntosChico)
-  if (h.brujula && !(gameMode === 'cycle' && h.suelto)) { enZona('pts', () => drawPuntos(MARGEN, ty)); ty += 12 + AIRE; }
+  if (h.brujula && !(gameMode === 'cycle' && h.suelto)) { enZona('pts', () => drawPuntos(xIz, ty)); ty += 12 + AIRE; }
   // EL CONTADOR DE LA MISION (26/11, el autor: "arriba un contador separado del mensaje principal: una cosa es la accion que
   // se solicita y otra el contador general de la mision activa"): BALSAS 1/2 en su placa, debajo de los puntos
-  if (h.contador) { enZona('contador', () => drawContador(MARGEN, ty, h.contador)); ty += 12 + AIRE; }
+  if (h.contador) { enZona('contador', () => drawContador(xIz, ty, h.contador)); ty += 12 + AIRE; }
   if (dxIzq) { ctx.restore(); placaDx = 0; }
   colIzqAbajo = ty;
   if (run.squad > 1) enZona('squad', drawSquadPips);
