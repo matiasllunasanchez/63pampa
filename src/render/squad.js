@@ -16,7 +16,7 @@ import { PLANES, SHEET_FW, SHEET_FH, SHEET_NF } from '../data/planes.js';
 import { tobera, llama, PLANE_SCALE, drawGear, drawTren, drawShadow, navLuces } from './plane.js';
 import { drawBorde } from './borde.js';
 import { ANCLAS } from '../data/anclas.js';
-import { drawSquadPips, cajaAviso, cartelMuerte } from './hud.js';
+import { drawSquadPips, cajaAviso } from './hud.js';
 import { formationSlots, detras, RELEVO_WRECK, RELEVO_DUR, puestoFormacion } from '../core/squad.js';
 import { pilotName, planeName, rosterActive, fallenPos } from '../systems/squad.js';
 import { skinOf } from '../data/skins.js';
@@ -183,34 +183,6 @@ export const DESP_POSE = { DESDE: 2, RAMPA: 6, X: 0.5, Y: 0.25, BANK: 0.22, PITC
  *  de run.spd (parado = 0). */
 export const CABECEO_FILA = { RODANDO: 30, ALTO: 1.5 };
 const cabeceaFila = () => plane.pitch > 0.33 && ((run.spd || 0) > CABECEO_FILA.RODANDO || plane.y > CABECEO_FILA.ALTO);
-/** EL NUMERAL QUE VIENE ATRAS (16/12, el autor via DEMO: "en la zona de aproximacion al buque, el siguiente de la escuadrilla
- *  ya tiene que venir volando DETRAS del jugador a una distancia prudente, que se vea; si te derriban o chocas antes del buque,
- *  la camara sigue y ese toma el mando con espacio para bombardear"). Un avion de la fila (el siguiente: `detras(run, 1)`)
- *  en (x, y, z) del mundo, nivelado, alabeando con `bank`, con la sombra, la tobera y la hoja de cerca como la formacion.
- *  `a`: su alfa (entra y se va fundido). Lo mueve game.js (`numeral`). */
-export function drawNumeral(selPlane, x, y, z, bank, a) {
-  const pl = PLANES[selPlane];
-  if (!pl || z < 3.8 || !(a > 0.01)) return;
-  const s = proj(x, y, z), f = s.k / proj(0, 0, PZ).k;
-  const smooth = ctx.imageSmoothingEnabled;
-  ctx.imageSmoothingEnabled = false;
-  ctx.save(); ctx.globalAlpha *= Math.min(1, a);
-  const hoja = hojaDe(pl, detras(run, 1));
-  const col = Math.round((1 - Math.max(-1, Math.min(1, bank))) / 2 * (SHEET_NF - 1)), row = 1;
-  const PXp = pl.px || 1;
-  const w = SHEET_FW * PLANE_SCALE * f * (pl.escala || 1), h = SHEET_FH * PLANE_SCALE * f * (pl.escala || 1);
-  if (hoja) {
-    drawShadow(x, y, z, f, { pk: pl.key, img: hoja, sx: col * SHEET_FW * PXp, sy: row * SHEET_FH * PXp, sw: SHEET_FW * PXp, sh: SHEET_FH * PXp, w, h });
-    ctx.drawImage(hoja, col * SHEET_FW * PXp, row * SHEET_FH * PXp, SHEET_FW * PXp, SHEET_FH * PXp, s.x - w / 2, s.y - h / 2, w, h);
-    encimaHd(hoja, col * SHEET_FW * PXp, row * SHEET_FH * PXp, SHEET_FW * PXp, SHEET_FH * PXp, s.x - w / 2, s.y - h / 2, w, h, mezclaHd(w, pl.px));
-    drawBorde(ctx, hoja, col * SHEET_FW * PXp, row * SHEET_FH * PXp, SHEET_FW * PXp, SHEET_FH * PXp, s.x - w / 2, s.y - h / 2, w, h);
-    const tb = ANCLAS.base.tob[row] && ANCLAS.base.tob[row][col];
-    if (tb && !pl.sinTobera) { ctx.save(); ctx.translate(s.x, s.y); tobera(tb[0] * w, tb[1] * h, llama(), w / 84 * 2.4); ctx.restore(); }
-  }
-  ctx.restore();
-  ctx.imageSmoothingEnabled = smooth;
-}
-
 export function drawFormation({ selPlane, exit, extras }) {
   const pl = PLANES[selPlane];
   const slots = formationSlots(run.squad);
@@ -280,7 +252,7 @@ export function drawFormation({ selPlane, exit, extras }) {
       const tp = ANCLAS.base.tips[row] && ANCLAS.base.tips[row][col];
       // (EN la punta, sin el TIP_OUT de la estela: ese la saca afuera del ala a proposito)
       if ((run.lucesK || 0) > 0.02 && tp) navLuces(s.x + tp[0] * w, s.y + tp[1] * h, s.x + tp[2] * w, s.y + tp[3] * h,
-        s.x, s.y, run.lucesK, x, z, f, i * 1.9 + 0.7);
+        s.x, s.y, run.lucesK, x, z, f, i * 1.9 + 0.7, [plane.x, PZ]);
     } else if (pl.ready) {
       const w = 76 * PLANE_SCALE * f, h = w * pl.h / pl.w;
       ctx.drawImage(pl.img, s.x - w / 2, s.y - h / 2, w, h);
@@ -326,6 +298,10 @@ export function drawFormation({ selPlane, exit, extras }) {
           drawBorde(ctx, img, sx, sy, sw, sh, sAir.x - wA / 2, sAir.y - hA / 2, wA, hA);
           const tb = ANCLAS.fino.tob[r5] && ANCLAS.fino.tob[r5][c5];
           if (tb && !p2.sinTobera) { ctx.save(); ctx.translate(sAir.x, sAir.y); tobera(tb[0] * wA, tb[1] * hA, llama(), wA / 84 * 2.4); ctx.restore(); }
+          // (17/12: LOS DE ATRAS TAMBIEN, con las puntas de la hoja fina de esta pose — no tenian luces)
+          const tpA = ANCLAS.fino.tips && ANCLAS.fino.tips[r5] && ANCLAS.fino.tips[r5][c5];
+          if ((run.lucesK || 0) > 0.02 && tpA) navLuces(sAir.x + tpA[0] * wA, sAir.y + tpA[1] * hA, sAir.x + tpA[2] * wA, sAir.y + tpA[3] * hA,
+            sAir.x, sAir.y, run.lucesK, x, z, fA, (base + j) * 1.9 + 0.7, [plane.x, PZ]);
           continue;
         }
       }
@@ -341,6 +317,10 @@ export function drawFormation({ selPlane, exit, extras }) {
       drawBorde(ctx, hoja, col * SHEET_FW * k2, row * SHEET_FH * k2, SHEET_FW * k2, SHEET_FH * k2, s.x - w / 2, s.y - h / 2, w, h);
       const tb = ANCLAS.base.tob[row] && ANCLAS.base.tob[row][col];
       if (tb && !p2.sinTobera) { ctx.save(); ctx.translate(s.x, s.y); tobera(tb[0] * w, tb[1] * h, llama(), w / 84 * 2.4); ctx.restore(); }
+      // (17/12) las luces de los de atras, en la pista: las mismas puntas medidas que los tuyos
+      const tpE = ANCLAS.base.tips[row] && ANCLAS.base.tips[row][col];
+      if ((run.lucesK || 0) > 0.02 && tpE) navLuces(s.x + tpE[0] * w, s.y + tpE[1] * h, s.x + tpE[2] * w, s.y + tpE[3] * h,
+        s.x, s.y, run.lucesK, x, z, f, (base + j) * 1.9 + 0.7, [plane.x, PZ]);
     }
   }
   ctx.imageSmoothingEnabled = smooth;
@@ -469,10 +449,7 @@ export function drawRelevo(rv) {
   // todo el mar lleno, el que cayo no siempre vio que lo bajo. Una linea chica, solo mientras cae el avion, y se va.
   // (16/12, el autor via DEMO: "arriba a la derecha, en rojo, la causa corta: CHOQUE CON HELICÓPTERO, MISIL, AL AGUA") — en
   // toda perdida de un avion (no el cambio de piloto, la pasada gastada ni la suelta errada), y se va al tomar el mando
-  if (rv.cause && !rv.solo && !rv.spent && !rv.cambio) {
-    cartelMuerte(rv.cause, Math.min(1, rv.t * 6, (RELEVO_DUR - 0.4 - rv.t) * 3));
-    ctx.textAlign = 'center';
-  }
+  // (17/12: la caja la dibuja game.js —`cajaM`—, que la deja en pantalla aunque el relevo 'atras' termine antes)
   if (rv.t > RELEVO_WRECK && !rv.solo) {
     ctx.font = '7px monospace'; ctx.fillStyle = P.accent;
     if (!planeName(rv.next) && !relevoDerribo(rv)) ctx.fillText(T('sq_take', { c: apellidoDe(pilotName(rv.next)) }), DW / 2, DH - 10);

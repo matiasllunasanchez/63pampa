@@ -78,7 +78,7 @@ export const LEE = {
   soporte1: {
     que: 'Una bomba más colgada (Z / □): dos pasadas antes de quedarte sin nada. El precio es el peso: el avión acelera menos con la carga puesta.',
     dato: 'SIN CHANCHA, UNA SOLA BOMBA',
-    historia: 'El A-4 tenía tres puntos para colgar. Sin reabastecer iban dos tanques y una sola bomba. Con el Hercules en el camino se podían llevar tres de 250 kg. Los A-4Q de la Armada colgaban soportes múltiples para las Snakeye. Cada bomba era nafta que no se llevaba.',
+    historia: 'El A-4 tenía tres puntos para colgar. Sin reabastecer iban dos tanques y una sola bomba. Con el Hercules en el camino se podían llevar tres de 250 kg. Los A-4Q de la Armada colgaban soportes múltiples para las Snakeye. Cada bomba era combustible que no se llevaba.',
   },
   soporte2: {
     que: 'Otra bomba más (Z / □): tres en el estante. El avión se pone pesado y lento para salir del pozo después de cada pasada.',
@@ -190,7 +190,7 @@ export const LEE = {
 
   // ---------------- ALCANCE ----------------
   tanques: {
-    que: 'Dos tanques externos: más nafta, más alcance. Pesan y frenan; los soltás con B. Si los tirás llenos, esa nafta se va al mar.',
+    que: 'Dos tanques externos: más combustible, más alcance. Pesan y frenan; los soltás con B. Si los tirás llenos, ese combustible se va al mar.',
     dato: 'DOS TANQUES Y UNA BOMBA',
     historia: 'Sin reabastecer, un A-4 salía con dos tanques en las alas y una sola bomba abajo. Más de setecientos kilómetros hasta el blanco, cinco a diez minutos sobre la zona, y combustible para una sola pasada. La vuelta era la parte más larga.',
   },
@@ -262,6 +262,11 @@ export const LEE = {
     que: 'La próxima vez que la barra de alarma se llene, la oleada se va detrás del Learjet y la barra baja. Se gasta una vez.',
     dato: 'JETS CIVILES EN LA ZONA DE GUERRA',
     historia: 'El Escuadrón Fénix sumó aviones civiles y pilotos voluntarios a los Learjet de la Fuerza Aérea. Guiaban a los aviones de ataque como navegantes y hacían de señuelo en las pantallas británicas. El 7 de junio, un Learjet de la Fuerza Aérea cayó derribado por un Sea Dart del HMS Exeter.',
+  },
+  peru: {
+    que: 'Dos Mirage 5P peruanos se suman a tu escuadrilla por 30 segundos: llaman la atención de los misiles y de los Harrier. Después se van.',
+    dato: 'LLEGARON CON LA ESCARAPELA PINTADA',
+    historia: 'El Perú envió diez Mirage 5P. Llegaron a Tandil el 5 de junio, con la escarapela argentina ya pintada, y la guerra terminó antes de que entraran en combate.',
   },
   coordinado: {
     que: 'Los antiaéreos y las defensas del buque tiran más lento: su recarga corre a un 60%. Todo lo que te dispara desde abajo duda más.',

@@ -167,7 +167,7 @@ test('aros: los jirones siguen moviendose y se apagan fuera del vuelo (muerte / 
   const g = (await import('node:fs')).readFileSync(new URL('../src/game.js', import.meta.url), 'utf8');
   const i0 = g.indexOf("} else if (S.state === 'dead') {"), i1 = g.indexOf("} else if (S.state === 'relevo') {");
   assert.match(g.slice(i0, i1), /arosSys\.stepJirones\(/, 'la muerte mueve los jirones');
-  assert.match(g.slice(i1, i1 + 6000), /arosSys\.stepJirones\(/, 'el relevo mueve los jirones');
+  assert.match(g.slice(i1, i1 + 9000), /arosSys\.stepJirones\(/, 'el relevo mueve los jirones');
 });
 test('VIENTOS: debajo del cable y al lado del palo se pasa (con roce); el cable mata', async () => {
   const { obstacles } = await import('../src/core/world.js');
@@ -241,10 +241,15 @@ for (const d of [5000, 600, 30, -100]) {
     const a = JSON.parse(w.__cicloRelevo(d)); cuadros(1);
     assert.equal(w.__morir('death_sidewinder'), 'relevo');
     // (12/12, el autor via DEMO: "No puede aparecer el avion apenas me matan el anterior y LUEGO hacer irse la camara hacia
-    // atras"): en todo el relevo el odometro nunca retrocede — sin rebobinado
-    let prev = null, atras = 0;
-    assert.notEqual(hasta(() => { const c = JSON.parse(w.__cicloRelevo()); if (prev && c.st === 'relevo' && c.dist < prev) atras += prev - c.dist; prev = c.dist; return c.st === 'play'; }, 600), -1, 'el relevo no termino');
-    assert.equal(atras, 0, `la camara volvio para atras ${atras.toFixed(0)} m`);
+    // atras"). 17/12, el autor via DEMO: la camara SI vuelve hasta el que venia atras (RELEVO_CORTE 'atras') — lo que no
+    // puede pasar es que el que entra se vea mientras la camara va para atras
+    // (asoma recien en la segunda mitad del viaje para atras: nunca en el lugar de la muerte)
+    // (con el buque ya cruzado, d <= 0, no hay vuelta para atras: el odometro nunca retrocede en el relevo)
+    let distMax = -1e9, vistoMax = -1e9, prev = null, atras = 0;
+    assert.notEqual(hasta(() => { const c = JSON.parse(w.__cicloRelevo()); if (c.st === 'relevo') { distMax = Math.max(distMax, c.dist); if (c.entra) vistoMax = Math.max(vistoMax, c.dist); if (prev !== null && c.dist < prev) atras += prev - c.dist; prev = c.dist; } return c.st === 'play'; }, 600), -1, 'el relevo no termino');
+    const fin = JSON.parse(w.__cicloRelevo()).dist;
+    if (d <= 0) assert.equal(atras, 0, `la camara volvio para atras ${atras.toFixed(0)} m`);
+    else assert.ok(vistoMax <= fin + (distMax - fin) * 0.5 + 30, `el que entra se vio cerca de donde murio el otro (visto a ${vistoMax}, murio hasta ${distMax}, arranca en ${fin})`);
     const b = JSON.parse(w.__cicloRelevo());
     assert.deepEqual([b.ship, b.obj, b.km], [a.ship, a.obj, a.km], 'cambio la salida (otro mapa u otro buque)');
     assert.ok(b.bz > 0, `el buque quedo detras de la camara (${b.bz} m)`);

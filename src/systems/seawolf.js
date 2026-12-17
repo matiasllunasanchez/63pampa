@@ -29,6 +29,7 @@ import { blanco, cajaSistema } from '../core/blanco.js';
 import { BL } from '../data/blanco.js';
 import { SW_SALVA, SW_RECARGA, SW_ALTO } from '../data/tuning.js';
 import { DEFENSAS } from '../data/defensas.js';
+import { terrenoTapa } from '../core/geografia.js';
 import { ESCOLTA } from '../data/sistemas_buque.js';
 
 // LA DEFENSA DE RESPALDO DE ESTE BUQUE: 'cat' | 'wolf' | null (sin defensa cercana). La pone game.js
@@ -86,6 +87,9 @@ function lanzadores() {
 }
 
 const dentroDe = (l, pz) => blanco.on && !blanco.hundido && l.z > pz && l.z - pz < l.D.alcance;
+/** ¿UNA LOMA TAPA AL AVION de este lanzador? (17/12, el autor via DEMO: viniendo de atras de una loma, el buque no te ve
+ *  — core/geografia.js terrenoTapa, la recta del lanzador al avion contra el relieve). Tapado = no te fija ni te tira. */
+const tapadoDe = (l, plane, pz) => terrenoTapa(l.x, l.y, run.dist + l.z, plane.x, plane.y, run.dist + pz);
 
 /** ¿El avion (a profundidad `pz`) esta adentro de la zona de ALGUN lanzador? */
 export const enZona = pz => lanzadores().some(l => dentroDe(l, pz));
@@ -101,7 +105,9 @@ export function step(dt, e) {
   for (const l of lanzadores()) {
     vivos.add(l.k);
     const c = ciclo(l.k);
-    if (!e.activo || !dentroDe(l, e.pz)) { c.fase = 'fuera'; c.t = 0; c.salen = 0; continue; }
+    c.tapado = !!(e.activo && dentroDe(l, e.pz) && tapadoDe(l, e.plane, e.pz));
+    // (tapado por una loma: pierde el enganche — vuelve a fijar de cero cuando asomes; los misiles que ya salieron siguen)
+    if (!e.activo || !dentroDe(l, e.pz) || c.tapado) { c.fase = 'fuera'; c.t = 0; c.salen = 0; continue; }
     // EL CARGADOR DEL LANZADOR REAL (data/defensas.js: 4 el Sea Cat, 6 el Sea Wolf) y su recarga — la
     // ventana para cañonearlo. El de respaldo tira continuo, como siempre. DAÑADO: la mitad y el doble.
     const real = l.k !== 'respaldo', mal = l.estado === 'danado';
@@ -152,6 +158,7 @@ export function snapshot(pz) {
   const dur = !best || !bc ? 1 : fase === 'fija' ? sD.fija : fase === 'recarga' ? recarga : sD.cada;
   return { tipo: best ? best.fam : tipo, nombre: sD ? sD.nombre : '', alcance: sD ? sD.alcance : 0, dentro: !!bc,
     fase, u: bc ? Math.min(1, bc.t / dur) : 0, bz: best ? best.z : blanco.z, bzb: blanco.z, ox: best ? best.x : BL.X,
+    oy: best ? best.y : SW_ALTO, tapado: !!(bc && bc.tapado),
     on: !!best && blanco.on && !blanco.hundido,
     humos: humos.map(h => ({ u: h.edad / HUMO_VIDA, dx: h.dx, dz: h.dz || 0, s: h.semilla })) };
 }

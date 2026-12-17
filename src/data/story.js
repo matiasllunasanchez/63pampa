@@ -138,7 +138,7 @@ export const SCENES = {
       { id: 'M10_TARJETA_010', personaje: null, cara: null, hold: 0,
         es: '5 de junio de 1982 · El enemigo es el clima', en: 'June 5, 1982 · The enemy is the weather' },
       { id: 'M10_TARJETA_020', personaje: null, cara: null, hold: 0,
-        es: 'OBJETIVO · Reconocimiento armado sobre las islas. Salir, mirar, y volver con la nafta que hay.', en: 'OBJECTIVE · Armed reconnaissance over the islands. Go out, look, and come back on the fuel you\'ve got.' },
+        es: 'OBJETIVO · Reconocimiento armado sobre las islas. Salir, mirar, y volver con el combustible que hay.', en: 'OBJECTIVE · Armed reconnaissance over the islands. Go out, look, and come back on the fuel you\'ve got.' },
     ],
   },
   // TANDIL: la segunda y ultima vez que el juego rompe su regla de montaje (la otra es M12).

@@ -82,6 +82,43 @@ export function muerteCorta(causa) {
   return { k: 'muerte_choque', c: g, sino: null };
 }
 
+/** LA CAJA DE LA MUERTE EN DOS PARTES (17/12, el autor via DEMO: "TE ELIMINÓ UN / SIDEWINDER", "TE ESTRELLASTE CON / AGUA"):
+ *  una linea chica arriba (`arr`, mt_*) y abajo, grande, lo que te bajo (`gran`, mg_*). Con el articulo que pide cada cosa.
+ *  Devuelve { arr, gran } (claves de strings) o null si no es una muerte (ver NO_ES_MUERTE). */
+const ELIM = { un: 'mt_elimUn', una: 'mt_elimUna', el: 'mt_elimEl', la: 'mt_elimLa' };
+const CHOC = { un: 'mt_chocUn', una: 'mt_chocUna', el: 'mt_chocEl', los: 'mt_chocLos' };
+const ESTR = { '': 'mt_estr', un: 'mt_estrUn', una: 'mt_estrUna', el: 'mt_estrEl', la: 'mt_estrLa' };
+export const CAJA_MUERTE = {
+  // lo que te tira
+  death_missile: [ELIM.un, 'missile'], death_pintado: [ELIM.un, 'missile'], death_sidewinder: [ELIM.un, 'sidewinder'],
+  death_seadart: [ELIM.un, 'seadart'], death_seawolf: [ELIM.un, 'seawolf'], death_seacat: [ELIM.un, 'seacat'],
+  death_bomb: [ELIM.un, 'seaslug'], death_caza: [ELIM.un, 'caza'],
+  death_aden: [ELIM.el, 'aden'], death_gunfire: [ELIM.el, 'gunfire'], death_45: [ELIM.el, 'c45'],
+  death_aa: [ELIM.la, 'aa'], death_popa: [ELIM.la, 'popa'], death_estallido: [ELIM.la, 'estallido'], death_onda: [ELIM.la, 'onda'],
+  // contra lo que chocas
+  death_helo: [CHOC.un, 'helo'], death_jet: [CHOC.un, 'jet'], death_balloon: [CHOC.un, 'balloon'],
+  death_radiosonda: [CHOC.un, 'radiosonda'], death_ship: [CHOC.un, 'ship'], death_aagun: [CHOC.un, 'aagun'],
+  death_bldg: [CHOC.un, 'bldg'], death_radar: [CHOC.un, 'radar'], death_flag: [CHOC.un, 'flag'], death_depot: [CHOC.un, 'depot'],
+  death_tree: [CHOC.un, 'tree'], death_ballena: [CHOC.una, 'ballena'], death_orca: [CHOC.una, 'orca'],
+  death_mast: [CHOC.una, 'fragata'], death_lcu: [CHOC.una, 'lcu'], death_tower: [CHOC.una, 'tower'],
+  death_buque: [CHOC.el, 'portaaviones'], death_barrera: [CHOC.el, 'barrera'],
+  death_palos: [CHOC.los, 'palos'], death_wire: [CHOC.los, 'wire'],
+  // el agua y el suelo
+  death_sea: [ESTR[''], 'agua'], death_ola: [ESTR.una, 'ola'], death_land: [ESTR.el, 'terreno'],
+  death_cliff: [ESTR.un, 'cliff'], death_pared: [ESTR.la, 'pared'],
+  // sin combustible
+  death_fuel: ['mt_sin', 'combustible'], death_seco: ['mt_sin', 'combustible'],
+};
+export function cajaMuerte(causa) {
+  const c = String(causa || '');
+  if (!c.startsWith('death_') || NO_ES_MUERTE.test(c)) return null;
+  const m = CAJA_MUERTE[c];
+  if (m) return { arr: m[0], gran: 'mg_' + m[1] };
+  // (una causa nueva sin fila: segun como cae — no queda la caja vacia)
+  const t = tipoDerribo(c);
+  return t === 'choque' ? { arr: null, gran: 'mg_choque' } : { arr: ELIM.un, gran: t === 'misil' ? 'mg_missile' : 'mg_gunfire' };
+}
+
 /** Lo que dice la pantalla para la causa `causa`. `veredicto` es el de la ultima bomba sobre el
  *  buque (blanco.res) y solo cuenta cuando se perdio por errar la suelta. Devuelve { que, hist }
  *  con CLAVES de strings (null = no hay). */

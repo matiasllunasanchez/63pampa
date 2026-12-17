@@ -137,7 +137,7 @@ import { blanco, balaTope, cajaSistema, sistemasATiro, altoEn, zVista } from './
 import { drawTrayectoria, drawLineaExocet } from './render/trayectoria.js';
 const BL_ALT_IDEAL = BL_BLANCO.ALT_IDEAL;
 import { drawBlanco, drawBlancoHud, SEMAFORO } from './render/blanco.js';
-import { drawRotuloVuelo, drawRotuloSobrecarga, ROTULO, ROTULO_T, ROTULO_NOMBRE, ROTULO_ESCAPE, ROTULO_FALLO } from './render/rotulo.js';
+import { drawRotuloVuelo, drawRotuloRadar, radarLook, radarTotal, drawRotuloSobrecarga, ROTULO, ROTULO_T, ROTULO_NOMBRE, ROTULO_ESCAPE, ROTULO_FALLO, ROTULO_CONC } from './render/rotulo.js';
 import { tarjetaPiloto, TARJETA_LADO, tarjetaLugar, NUMEROS } from './render/hud.js';
 import { pilotoDelAvion } from './data/pilotos_avion.js';
 import { PULSO, EXO_INTRO } from './data/pulso.js';
@@ -154,6 +154,7 @@ import { drawChancha } from './render/chancha.js';
 import { inp, mouse, pointer, puntero, flags, padInfo, padActivo, mandoCambiar, setMandoModo, mandoModo, initInput , padTexto as padTextoIn } from './core/input.js';
 import { flightSystem } from './systems/flight.js';
 import { drawPlane, anguloPose, acercaRas9 } from './render/plane.js';
+import { drawChispasAvion } from './render/chispas.js';
 import { solSombra } from './render/sombras.js';
 import { drawVientoAvion, resetVientoAvion, vientoAvionEstado } from './render/vientoAvion.js';
 import { drawExocet, drawZonaExo, drawExocetVuelo } from './render/exocet.js';   // (5/12: el Exocet pilotable)
@@ -248,7 +249,7 @@ import * as squad from './systems/squad.js';
 import * as tramos from './systems/tramos.js';
 import * as fases from './systems/fases.js';
 import * as geografia from './systems/geografia.js';
-import { alturaBlanco, alturaSuelo, esTierraEn } from './core/geografia.js';   // el piso de una estructura (PLAN_GEOGRAFIA G5)   // PLAN_GEOGRAFIA: el terreno por tramos
+import { alturaBlanco, alturaSuelo, esTierraEn, tramoEn } from './core/geografia.js';   // el piso de una estructura (PLAN_GEOGRAFIA G5)   // PLAN_GEOGRAFIA: el terreno por tramos
 import * as rutaSys from './systems/ruta.js';
 import * as naftaSys from './systems/nafta.js';
 import * as estrellas from './systems/estrellas.js';
@@ -423,6 +424,8 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     // pasillo infinito (maniobras): un mundo al azar con la presion subiendo no es una vara.
     const FIJO = typeof location !== 'undefined' && /[?&]fijo\b/.test(location.search);
     const suelto = () => (gameMode === 'survival' || gameMode === 'cycle') && !S.test && !libro && !FIJO;
+    /** ¿PERDER UN AVION CUESTA PUNTOS? (PENA_MUERTE, 23/11) — 17/12, el autor via DEMO: en POR LA PATRIA y CICLO no */
+    const penaMuerteVa = () => !((gameMode === 'survival' || gameMode === 'cycle') && !libro);
     // arranca en FACIL cada vez que se abre el juego (autor, 16/10): no se guarda la ultima elegida
     let dificultad = DIF_DEFAULT;
     // la pantalla de la DIFICULTAD (despues del avion): el cursor recorre las cuatro y ATRAS
@@ -496,12 +499,16 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       while (d / largo < finMar) {
         // (CICLO: agua, buque, agua — MAPA.suelosCiclo; el blanco encadenado ya arranca en vuelo, sobre el mar)
         const ciclo = gameMode === 'cycle';
-        let suelo = prev === null ? (ciclo && encadena ? 'mar' : cfg.terrain === 'land' ? 'tierra' : cfg.terrain === 'coast' ? 'costa' : 'mar') : pesado(ciclo ? MAPA.suelosCiclo : MAPA.suelos);
+        // (17/12, el autor via DEMO: "volaba sobre TIERRA, elegi la carta y de golpe estaba sobre el AGUA" — tiene que sentirse
+        // un solo mapa recto e infinito): el blanco encadenado arranca con el suelo que tenias abajo al cerrar el anterior
+        // (`sueloLleva`, siguienteBlanco); el sorteo sigue desde ahi y el buque igual cae en el mar (finMar)
+        let suelo = prev === null ? (ciclo && encadena ? (sueloLleva ? sueloLleva.suelo : 'mar') : cfg.terrain === 'land' ? 'tierra' : cfg.terrain === 'coast' ? 'costa' : 'mar') : pesado(ciclo ? MAPA.suelosCiclo : MAPA.suelos);
+        const sigue = prev === null && ciclo && encadena && sueloLleva && sueloLleva.suelo === suelo ? sueloLleva : null;
         if (suelo === 'isla' && prev !== 'mar') suelo = 'mar';            // una isla va entre mar
         if (prev === 'isla') suelo = 'mar';
         const t = { suelo };
-        if (suelo === 'costa') { if (prev !== 'costa') lado = Math.random() < 0.5 ? 'izq' : 'der'; t.lado = lado; }
-        if (suelo === 'tierra') t.lomas = Math.round(az(MAPA.lomas));
+        if (suelo === 'costa') { if (prev !== 'costa') lado = sigue ? sigue.lado : Math.random() < 0.5 ? 'izq' : 'der'; t.lado = lado; }
+        if (suelo === 'tierra') t.lomas = sigue && sigue.lomas != null ? sigue.lomas : Math.round(az(MAPA.lomas));
         if (suelo === 'mar' && prev !== null && Math.random() < MAPA.paredes) t.paredes = ['izq', 'der', 'ambos'][(Math.random() * 3) | 0];
         if (prev !== null && Math.random() < MAPA.niebla) t.niebla = 1;
         d += (suelo === 'isla' ? 0.5 : az(MAPA.tramoKm)) * 1000;
@@ -517,6 +524,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       }
       return { lista, obj: largo };
     }
+    let sueloLleva = null;    // CICLO: el suelo bajo el avion al cerrar el blanco ({ suelo, lado, lomas }), con el que sigue el siguiente
     let climaKm = Infinity;   // el km en que se vuelve a sortear el clima (lluvia y viento)
     let navF = 1, navT = 0;   // las luces de navegacion propias: 1 prendidas, 0 apagadas (zona de radar)
     let gigNivel = false;     // este nivel (la corrida de POR LA PATRIA, el blanco del CICLO) arranca con la OLA GIGANTE
@@ -563,7 +571,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // LUEGO BOMBA DE BARCO PASA > LUEGO ESCAPA PIERDE ALARMAS > LUEGO CHILL y asi"): el escape ya se juega ANTES del blanco
       // siguiente (blanco.js abre el escape al cruzar), asi que cada tramo arranca CALMO —casi sin enemigos y el radar apagado—
       // hasta CICLO_RITMO.CHILL, y desde ahi entra la ZONA DE RADAR y la presion crece hasta el buque
-      const enChill = gameMode === 'cycle' && suelto() && objectiveDist > 0 && uO < CICLO_RITMO.CHILL;
+      const enChill = gameMode === 'cycle' && suelto() && objectiveDist > 0 && !rutaSys.enAlcance();   // (17/12: la misma linea que el radar — systems/ruta.js setCiclo)
       const uR = Math.max(0, (uO - CICLO_RITMO.CHILL) / (1 - CICLO_RITMO.CHILL));
       const ola = gameMode === 'cycle' && objectiveDist > 0 ? (enChill ? CICLO_RITMO.OLA_CHILL : E.BAJO + (olaBase - E.BAJO) * uR) : 1;
       if (enChill && S.state === 'play') run.detection = 0;
@@ -571,7 +579,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         const fase = enChill ? 'chill' : 'radar';
         if (fase !== cicloFase) {
           if (fase === 'chill') cartel(T('cicloChill'), '#7fe07a', T('cicloChillSub'), { pestana: 'radar' });   // (17/12: sale de la placa del radar, hud.js drawPestanaRadar)
-          else if (cicloFase === 'chill') { cartel(T('cicloRadar'), '#ff6a50', T('cicloRadarSub'), { alerta: true }); beep(520, 0.12, 'square', 0.05, 780); }
+          // (17/12, el autor via DEMO: un solo aviso de entrada) la ZONA DE RADAR la anuncia el rotulo verde del barrido (radarT0), no un cartel rojo
           cicloFase = fase;
         }
       }
@@ -749,6 +757,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // LAS DE LA HISTORIA (18/10) que actuan en el acto
       else if (id === 'mirage') run.mirageHasta = kmCorrida() + 5;
       else if (id === 'fenix') run.fenix = (run.fenix || 0) + 1;
+      else if (id === 'peru') { cargarHojas(PLANES.find(p => p.key === 'mirage')); run.peru = { t: 0, cebos: PERU.LADOS.map(() => ({ x: 0, y: 0, z: 0, aliado: true, n: 0 })) }; }
       // LA ITB (13/12, el autor: "Un Exocet lanzado desde tierra destroza completamente tu próximo objetivo. Atravesalo y seguí
       // hacia el siguiente"): de uso — cada una es UN Exocet de tierra para el proximo blanco (`itbLanza`)
       else if (id === 'itb') run.itbN = (run.itbN || 0) + 1;
@@ -1317,6 +1326,12 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       if (cfg.sky !== sky) { cfg.sky = sky; applyCfg(); }
     }     // LAS ISLAS: el cuadro anterior estabas arriba del techo del radar (el barrido al cruzarlo)
     const radarAlcance = () => (islas.enPasillo() ? islas.radarZonaGb() : rutaSys.enAlcance());
+    /** ¿LA CHANCHA TIENE QUE VENIR AL RAS? (17/12, el autor via DEMO: nunca arriba adentro de una zona de radar): en la zona,
+     *  o con el avion debajo del techo del radar. Lo usan la tecla y los pedidos solos (CICLO, la vuelta del libro) */
+    const chanchaAlRas = () => radarAlcance() || plane.y < fases.techoRadar(RADAR_ALT);
+    /** …y ADENTRO de la zona, alto, NO VIENE (17/12): "al ras" es a la altura del avion al pedirla — alto, el Hercules quedaria
+     *  arriba, a la vista del radar. La tecla lo dice (chAv_radarBaja, sin cobrar); los pedidos solos esperan a que bajes o salgas */
+    const chanchaVedadaAlto = () => !islas.enPasillo() && radarAlcance() && plane.y >= fases.techoRadar(RADAR_ALT);
     let objectiveDist = 0;           // distancia meta puerto→barcaza (0 = sin objetivo / infinito)
     let objectiveShip = '';          // nombre de la barcaza objetivo del run
     // …y de QUE TIPO es ese objetivo ('ship' | 'distance'). El HUD lo necesita para decidir si el
@@ -1584,11 +1599,16 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // "pedir" y te cobraba una estrella por triangularte la radio (V5).
       // …HASTA EL 23/11 (el autor: "y debe aparecer, si estoy en radar debe venir desde el costado en rasante; bajo el
       // radar tambien"): ahora viene igual, AL RAS — entra de costado a la altura del avion (systems/chancha.js `rasa`)
-      const alRas = (conRuta && rutaSys.enAlcance()) || plane.y < fases.techoRadar(RADAR_ALT);
+      // (17/12, el autor via DEMO: "la chancha nunca adentro de una zona de radar, al menos nunca ARRIBA"): la zona de radar
+      // de TODOS los modos (radarAlcance — el CICLO pasada su calma, POR LA PATRIA fuera de la salida), no solo la de la ruta
+      const alRas = chanchaAlRas();
       // LAS ISLAS (19/11, el autor: "la dinamica de la chancha y el combustible, pudiendola pedir cada cierto tiempo
       // y recargando en el aire"): sin barra ni costo, y se vuelve a pedir ISLAS_CHANCHA_CADA segundos despues
       // de la anterior. La cita es la del pasillo de siempre: el Hercules arriba, la canasta, la caja.
       const enIslas = islas.enPasillo();
+      if (!chancha.enCurso() && chanchaVedadaAlto()) {
+        hud.avisoCaja('nafta~ch', T('chAv_radarBaja'), P.warn, 2.2, 'nafta'); beep(150, 0.09, 'square', 0.05); return;
+      }
       if (islasChanchaT > run.t) islasChanchaT = -1e9;   // (de una corrida anterior: run.t volvio a cero)
       // EL CARTEL DE LA CHANCHA (23/11, el autor: "debe haber algun feedback al llamar a la Chancha, algo similar a como dice
       // NAFTA BAJA"): sale de arriba de su icono, en verde si viene y en rojo con el por que si no
@@ -3261,6 +3281,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         let viva = !c.uso;
         if (id in quedan) viva = visto[id] > total[id] - quedan[id];
         if (id === 'mirage') viva = (run.mirageHasta || 0) > kmCorrida() && visto[id] === total[id];
+        if (id === 'peru') viva = !!run.peru && run.peru.t < PERU.DUR && visto[id] === total[id];
         // las repetidas (dos +1 CHANCHA) van en una sola mini, con su cantidad
         const lista = viva ? activas : usadas, ya = lista.find(x => x.id === id);
         if (ya) ya.n++; else lista.push({ ...c, n: 1 });
@@ -4409,6 +4430,14 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
      *  corte la barra hace zoom y lo que queda (de ese corte al blanco) pasa a ser la barra entera. Todo lo que va sobre la
      *  via (radar, gota de la Chancha, zonas de busqueda) se lleva de fraccion del pasillo a esa misma escala. */
     function cintaRuta(chFr, busca) {
+      // (17/12, el autor via DEMO: "lo que falta para la chancha va en la barra del objetivo"): en el CICLO la cinta marca donde
+      // empieza el radar —lo de antes es la calma del tramo— y, en los tramos en que viene sola y todavia no vino, la gotita de
+      // la Chancha en el medio de esa calma
+      if (!rutaSys.hay() && rutaSys.cicloActivo() && objectiveDist > 0) {
+        const rFr = Math.min(0.95, Math.max(CICLO_RITMO.CHILL, rutaSys.libreHasta() / objectiveDist));
+        const vieneCh = cfg.fuelOn && chToca(run.cicloTramo || 1) && (!run.chCicloIda || chancha.enCurso());   // (y mientras viene)
+        return { chanchaFr: vieneCh ? rFr / 2 : chFr, busca, ruta: null, cicloRadarFr: rFr };
+      }
       if (!rutaSys.hay()) return { chanchaFr: chFr, busca, ruta: null };
       const rd = rutaSys.dato(), B = rd.blancoKm, esc = blancoSys.escapando();
       const reg = busca && busca.regreso != null ? busca.regreso : null;
@@ -4536,6 +4565,40 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       if (guia.va && guia.t - guia.tV > GUIA_SE_VA) {
         guia = null; guiaHecha = true;
         if (soyGuia()) { run.climaxHecho = true; finishObjective(); }   // (sin vuelta: tu parte termina en el quiebre)
+      }
+    }
+    /** EL REGALO DEL PERU (17/12, carta de uso): dos Mirage 5P entran de atras, vuelan con vos PERU.DUR segundos a los
+     *  costados y un poco adelante, y se van trepando y abriendose. Mientras estan: los misiles guiados que vienen se van
+     *  contra ellos (`cebo` aliado: revientan a su lado, el Mirage no se consume — systems/collision.js), hasta PERU.CEBOS
+     *  por avion; los Harrier que te siguen rompen y se van (caza.retirar) y no entra ninguna pareja nueva. No se los puede
+     *  derribar. Los dibuja render/squad.js drawAvionVuelo, como al Learjet guia. */
+    const PERU = { DUR: 30, ENTRA: 3, SE_VA: 4, Z: 21, LADOS: [-8, 8], ARRIBA: 3, CEBOS: 4 };
+    const peruVuela = () => !!(run.peru && run.peru.t < PERU.DUR);
+    function peruPos() {
+      const r = run.peru;
+      if (!r) return [];
+      const u = Math.min(1, r.t / PERU.ENTRA), e = u * u * (3 - 2 * u);
+      const v = Math.max(0, Math.min(1, (r.t - PERU.DUR) / PERU.SE_VA)), w = v * v;
+      return PERU.LADOS.map((lx, i) => {
+        const sway = Math.sin(r.t * 0.6 + i * 2.1) * 1.4, alto = Math.sin(r.t * 0.5 + i) * 0.9;
+        return { i, x: cam.x + lx + sway + Math.sign(lx) * w * 50, y: plane.y + PERU.ARRIBA + alto - 3 * (1 - e) + w * 22,
+          z: 1.5 + e * (PERU.Z + i * 3 - 1.5) + w * 60, bank: -0.12 * Math.cos(r.t * 0.6 + i * 2.1) + Math.sign(lx) * 0.9 * Math.min(1, v * 3) };
+      });
+    }
+    function pasoPeru(dt) {
+      const r = run.peru;
+      if (!r || S.state !== 'play') return;
+      r.t += dt;
+      if (r.t > PERU.DUR + PERU.SE_VA) { run.peru = null; return; }
+      const pos = peruPos();
+      pos.forEach((p, i) => Object.assign(r.cebos[i], { x: p.x, y: p.y, z: p.z }));
+      if (!peruVuela() || r.t < PERU.ENTRA * 0.5) return;
+      if (caza.active()) caza.retirar();
+      for (const m of missiles) {
+        if (m.done || m.cebo || m.senuelo || m.sinBlanco || m.tracer || m.tipo === 'aden' || m.fase === 'perdido' || m.fase === 'estallido') continue;
+        let mejor = null, dMin = 1e9;
+        for (const c of r.cebos) { if (c.n >= PERU.CEBOS) continue; const d = Math.abs(c.x - m.x) + Math.abs(c.y - m.y); if (d < dMin) { dMin = d; mejor = c; } }
+        if (mejor) { m.cebo = mejor; mejor.n++; }
       }
     }
     /** Donde va el que no manejas: el Learjet adelante (si volas un Dagger) o los Dagger que pican (si volas el Learjet). */
@@ -5171,6 +5234,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // a las fases porque se ancla a ellas; sin `ruta` (todas las de hoy) queda apagada.
       rutaSys.setRuta(objectiveDist > 0 && curMission() ? curMission().ruta : null,
         curMission() ? curMission().fases : null, objectiveDist);
+      if (gameMode === 'cycle' && suelto() && objectiveDist > 0) rutaSys.setCiclo(CICLO_RITMO.CHILL);   // (17/12: UNA linea de radar en el CICLO)
       if (alRojo()) rutaSys.retenerRadar();   // (la Chancha al rojo: el radar espera a que te llene)
       alcanceAntes = null;
       radarScanT = -1;   // corrida nueva: run.t vuelve a 0 y un reloj viejo se volveria a disparar
@@ -6238,6 +6302,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     let falloT0 = -1;    // el rotulo ¡MUY LARGA! ¡FALLASTE! (performance.now; -1 = no)
     let escapaT0 = -1;   // el rotulo LE DISTE! ESCAPA YA! (cuando arranco, performance.now; -1 = no)
     let momT0 = -1, momNivel = 1;   // el rotulo MOMENTUM NIVEL 1 / 2 (29/11): cuando arranco (performance.now) y cual
+    let radarT0 = -1;   // ZONA DE RADAR, pintada por la barra del escaneo (17/12, render/rotulo.js drawRotuloRadar): run.t del cruce
     let rotuloT0 = -1, rasPrev = false;   // el rotulo RASANTE: cuando arranco (performance.now) y el flanco
     let toT = 0, toCount = 4, cuentaBeeps = 0;   // (cuentaBeeps: la sonda __despdbg)
     let eyectoPend = null;   // LA EYECCION EN LAS ISLAS, mientras el avion vacio cae: { causa, relevo } (ver `eyectar`)
@@ -6493,7 +6558,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       seawolfSys.reset();
       artilleria.reset();
       placaDefT = -1; sisRadioT = -9;
-      reencareTrasChoque = false; cicloSigueTrasRelevo = false;
+      reencareTrasChoque = false; reencareD = null; cicloSigueTrasRelevo = false;
       limpiarCarteles();
       volvioSalvo = false;
       // …y lo mismo, sin parametro, en IDA Y VUELTA: es el banco de pruebas del pasillo largo
@@ -7353,8 +7418,12 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         fallas: run.fallasFlota, orden: (run.orden || []).slice(), base: run.enBase };
       const start = startCiclo !== null ? startCiclo : cfg.start;
       climaLleva = { sky: cfg.sky, water: cfg.water, terrain: cfg.terrain, rain: cfg.rain, fog: cfg.fog, wind: cfg.wind };
+      // (17/12) EL SUELO DE ABAJO pasa al blanco siguiente (sortearGeografia): pasado el final de la geografia el mundo
+      // contesta cfg.terrain — por eso se mira el tramo, y si no hay, la cfg
+      { const r = tramoEn(run.dist + PZ), sl = r ? r.suelo : cfg.terrain;
+        sueloLleva = { suelo: r && r.isla ? 'mar' : sl === 'land' ? 'tierra' : sl === 'coast' ? 'costa' : 'mar', lado: r && r.s === -1 ? 'der' : 'izq', lomas: r ? r.lomas : null }; }
       randomMission();
-      encadena = true; reset(); setRunObjective(true); encadena = false;
+      encadena = true; reset(); setRunObjective(true); encadena = false; sueloLleva = null;
       run.chanchaGratis = lleva.gratis;
       run.cicloTramo = lleva.tramo + 1; run.chCicloExtra = lleva.extra;
       if (cfg.fuelOn) run.fuel = lleva.fuel;   // (el tanque la descuenta solo: naftaSys.sincronizar)
@@ -7501,7 +7570,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         relevoDesde(rescate ? 'death_eyecto_islas_tierra' : 'death_eyecto_islas_mar', undefined, true);
         relevoSuelto(caido);
         setState('relevo');
-        popup(W / 2, 50, T('eyecPuntosOk'), P.accent, true);
+        if (penaMuerteVa()) popup(W / 2, 50, T('eyecPuntosOk'), P.accent, true);   // (17/12: sin pena no hay puntos que salvar)
         return;
       }
       // EL PARACAIDAS: la misma pieza que usan los pilotos enemigos que alcanzan a salir (core/fx.js)
@@ -8374,25 +8443,18 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         if (!perdido && !erroSuelta(cause)) { if (relevoRompe()) dmgFX(); else if (tipoDerribo(cause) === 'choque') choqueArrastre(cause); else crashFX(tipoDerribo(cause)); }
         // LA MUERTE CUESTA PUNTOS (23/11, el autor: "si te matan perdes X cantidad de puntos que duela… siempre que siga
         // la partida"): una tajada del puntaje (PENA_MUERTE, data/tuning.js); eyectarse a tiempo la evita (`eyectar`)
-        const pena = Math.round(Math.max(0, run.score) * PENA_MUERTE.PARTE);
+        // (17/12, el autor via DEMO: "perder un avion en POR LA PATRIA o CICLO NO cuesta puntos") — ver penaMuerteVa
+        const pena = penaMuerteVa() ? Math.round(Math.max(0, run.score) * PENA_MUERTE.PARTE) : 0;
         if (arrastre && !arrastre.fin && arrastre.t < 0.1) arrastre.pena = pena;   // (eyectarse en el arrastre la devuelve, 5/12)
         if (pena > 0) { run.score -= pena; popup(W / 2, 50, T('penaMuerte', { n: pena.toLocaleString('es-AR') }), P.warn, true); }
         // QUE TE BAJO (13/12, el autor via DEMO: "en la niebla no se que me mata"): en cada relevo, la causa en un cartel
         // —la misma frase del final (data/strings.js death_*)—, para aprender de que cuidarse sin esperar a perder la corrida
         // (16/12, el autor via DEMO: "la causa repetida"): ya no va a la pila — la dice la caja roja de arriba a la derecha
         // (render/hud.js cartelMuerte, la dibuja el relevo); la frase larga queda para la pantalla del final
-        // (16/12) EL NUMERAL que venia atras, con espacio hasta el buque: el relevo sale de el (ver NUMERAL)
-        const deNumeral = numeral.a > 0.9 && numeralZona() && blanco.z - PZ > NUMERAL.ESPACIO;
+        cajaCaido = caido;   // (17/12: si el piloto salta, la caja de la muerte lo dice — `cajaM`)
         relevoDesde(cause, undefined, perdido);   // la mision sigue: descuenta y prepara al companero
         relevoSuelto(caido);
-        const rrN = deNumeral ? squad.relevo() : null;
-        if (rrN && !rrN.cambio && !rrN.solo) {
-          const eyecta = !!(caido && caido.tEyecta < Infinity);   // (con eyeccion la camara frena para verlo: el reloj, el de siempre)
-          rrN.numeral = { dz: numeralZ() - PZ, k: eyecta ? 1 : NUMERAL.K };
-          rrN.x0 = numeral.x; rrN.y0 = numeral.y;
-          if (!eyecta) rrN.t = rrN.t0 = RELEVO_WRECK - NUMERAL.WRECK;
-          numeral.a = 0;
-        } else rebobinarSiCerca();
+        rebobinarSiCerca();
         setState('relevo');
       } else die(cause);
     }
@@ -8446,6 +8508,9 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       if (gameMode === 'cycle' && cfg.fuelOn && !islas.activa() && run.fuelIdeal != null) run.fuel = Math.max(0, run.fuelIdeal);
       return r;
     }
+    /** LA CAJA DE LA MUERTE (17/12): cuanto queda en pantalla desde que muere el avion (render/hud.js cartelMuerte). */
+    const CAJA_M_DUR = 2.8;
+    let cajaM = null, cajaCaido = null;
     const RELEVO_VER_EYEC = 1.0;   // segundos de camara frenada despues del salto del piloto
 
     /** MORIR ENCARANDO EL BUQUE TAMBIEN REBOBINA (13/11, el autor: "en CICLO DE MUERTE cuando mi avion muere a
@@ -8469,45 +8534,37 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // (12/12, sin rebobinar): la muerte se ve, el relevo avanza hasta RELEVO_ANTES_BUQUE como mucho, y al terminar el que
       // entra encara el MISMO buque desde la fila con el corte corto de siempre (reencareTrasChoque: enFila y fundido)
       reencareTrasChoque = true;
+      // (17/12, el autor via DEMO: el numeral de atras "no hace falta que se vea"): en POR LA PATRIA y CICLO el que toma el mando
+      // es EL QUE VENIA ATRAS, unos segundos detras —RELEVO_ATRAS m mas lejos del buque, con RELEVO_ATRAS.MIN para alinearse y
+      // nunca mas lejos que la fila—. Como se llega a el, RELEVO_CORTE (ver el bloque del relevo):
+      //   'atras' (el autor, 17/12: "la camara va para atras hasta el avion que venia detras, sin negro"): la muerte se ve, la
+      //           camara vuela para atras hasta su lugar y recien ahi aparece el avion, desde abajo del lente hasta su puesto
+      //   'negro' (la primera version): la camara sigue, corte a negro y el avion ya esta en su lugar
+      reencareD = suelto() && d > 0 ? Math.min(BL_BLANCO.FILA_M, Math.max(RELEVO_ATRAS.MIN, d + RELEVO_ATRAS.M)) : null;
+    }
+    const RELEVO_CORTE = 'atras';   // 'atras' | 'negro' (ver rebobinarSiCerca)
+    // M/MIN: metros · VER: s de la muerte despues del primer tiempo · VUELA: s del viaje para atras · APARECE: desde que parte del
+    // viaje se ve el avion · DZ: metros mas cerca del lente con que asoma
+    // (17/12, el autor via DEMO: "la camara tiene que rebobinar RAPIDO, ir a buscar al que viene atras… y seguir con el", "ya
+    // tiene que venir volando hacia el buque"): VER s despues de la muerte la camara sale para atras, en VUELA s se encuentra
+    // con el que entra —que vuela al buque a la marcha de crucero todo ese tiempo— y llega a SU velocidad; CERCA: metros
+    // delante de la camara desde los que se lo dibuja (lo mas cerca, entra desde abajo del lente)
+    const RELEVO_ATRAS = { M: 350, MIN: 600, VER: 0.7, VUELA: 0.8, CERCA: 4 };
+    const RELEVO_NEGRO = { VER: 0.6, BAJA: 0.45 };   // s despues del primer tiempo · s hasta el negro (vuelve con el fundido de 1,4 s)
+    let reencareD = null, negroRelevo = 0;
+    /** EL QUE ENTRA, mientras la camara vuelve para atras (RELEVO_CORTE 'atras'): null = no se dibuja; un numero = el corrimiento
+     *  de profundidad con que se dibuja (negativo: mas cerca del lente). Fuera de ese relevo, 0. */
+    function entraAtras() {
+      const rr = S.state === 'relevo' && reencareD != null && RELEVO_CORTE === 'atras' ? squad.relevo() : null;
+      if (!rr || rr.cambio || rr.solo) return 0;
+      if (rr.reb === undefined) return null;   // (todavia mirando la muerte: no esta ahi)
+      // EL QUE ENTRA ESTA EN EL MUNDO: `rr.off` metros detras de donde va a quedar —la camara todavia no llego—. Se lo
+      // dibuja a esa profundidad (PZ - off): viene desde atras del lente, pasa por abajo y se acomoda en su puesto
+      return PZ - rr.off < RELEVO_ATRAS.CERCA ? null : -rr.off;
     }
     const RELEVO_ANTES_BUQUE = 150;   // metros: hasta aca puede llevar el relevo al que entra, nunca encima del buque
-    // (16/12: en POR LA PATRIA y CICLO ya no frena — ahi entra EL NUMERAL de abajo; queda para la campaña y el libro)
+    // (16/12: en POR LA PATRIA y CICLO ya no frena — ahi el corte a negro de rebobinarSiCerca; queda para la campaña y el libro)
 
-    // EL NUMERAL QUE VIENE ATRAS (16/12, el autor via DEMO: "sacá la frenada de la camara antes del buque. En la zona de
-    // aproximacion, el siguiente de la escuadrilla ya tiene que venir volando DETRAS tuyo a una distancia prudente, que se vea;
-    // si te derriban o chocas antes del buque, la camara sigue y ese toma el mando con espacio para bombardear"). En la zona
-    // (el buque adelante, a menos de la FILA y sin veredicto) entra desde atras de la camara a su puesto —al costado con lugar,
-    // un poco arriba y NUMERAL.DZ mas cerca del lente— y te sigue con retardo. Si caes con al menos NUMERAL.ESPACIO m hasta el
-    // buque, el relevo sale DE EL: casi sin primer tiempo (WRECK s), derecho a tu puesto y K veces mas rapido, sin rebobinar ni
-    // volver a encarar el buque. Con menos espacio, el reencare de siempre (el buque vuelve a la fila con su fundido).
-    const NUMERAL = { DX: 9, DY: 1.2, DZ: -4, LAG: 2.2, ENTRA: 1.2, SALE: 0.6, ESPACIO: 450, WRECK: 0.25, K: 2.2, ATRAS: 9 };
-    const numeral = { a: 0, x: 0, y: 0, bank: 0, lado: 1, ph: 0, ult: 0 };
-    // (16/12, el autor via DEMO: "aparecio OTRO numeral arriba a la derecha, FIJO, sin volar"): 1) despues de un relevo que no
-    // salio de el (cerca del buque) volvia de golpe a su puesto viejo —el paso no corre fuera de 'play'—: un hueco de mas de
-    // NUMERAL_HUECO s lo saca y entra de nuevo desde atras; 2) clavado a tu costado parecia una calcomania: ahora DERIVA solo
-    // (NUMERAL_DERIVA: metros de vaiven de costado y de altura) y el alabeo sale de ese movimiento
-    const NUMERAL_HUECO = 0.25, NUMERAL_DERIVA = { X: 1.8, Y: 0.6, WX: 0.55, WY: 0.9 };
-    function numeralZona() {
-      if (S.state !== 'play' || !suelto() || runClimax() !== 'suelta' || !blanco.on || !canRelevo(vidasJugables())) return false;
-      const est = blancoSys.estado(), d = blanco.z - PZ;
-      if (blancoSys.escapando() || est.hundido || blanco.negroT >= 0 || est.res) return false;
-      return d > 0 && d < BL_BLANCO.FILA_M;
-    }
-    function pasoNumeral(dt) {
-      const on = numeralZona(), ahora = performance.now() / 1000;
-      if (ahora - numeral.ult > NUMERAL_HUECO) { numeral.a = 0; numeral.x = plane.x; numeral.y = plane.y; }
-      numeral.ult = ahora; numeral.ph += dt;
-      numeral.a = Math.max(0, Math.min(1, numeral.a + (on ? dt / NUMERAL.ENTRA : -dt / NUMERAL.SALE)));
-      if (numeral.a <= 0) { numeral.x = plane.x; numeral.y = plane.y; numeral.lado = plane.x > 0 ? -1 : 1; return; }
-      if (Math.abs(plane.x) > 8) numeral.lado = plane.x > 0 ? -1 : 1;   // del lado con lugar (con histeresis)
-      const D = NUMERAL_DERIVA;
-      const tx = plane.x + numeral.lado * NUMERAL.DX + Math.sin(numeral.ph * D.WX) * D.X;
-      const ty = Math.max(2.4, plane.y + NUMERAL.DY + Math.sin(numeral.ph * D.WY + 1.3) * D.Y);
-      const vx = (tx - numeral.x) * NUMERAL.LAG;
-      numeral.x += vx * dt; numeral.y += (ty - numeral.y) * Math.min(1, dt * NUMERAL.LAG);
-      numeral.bank += (Math.max(-1, Math.min(1, vx / 26)) - numeral.bank) * Math.min(1, dt * 6);
-    }
-    const numeralZ = () => PZ + NUMERAL.DZ - (1 - numeral.a) * NUMERAL.ATRAS;
 
     /** El golpe que no mata: chispas y sacudon (el mismo `dmgFX` del avion que vuelve averiado),
      *  chapa que baja hasta el piso, y el margen del roce devuelto para que el agua no vuelva a
@@ -9052,7 +9109,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // (…recien AL SALIR de la zona sin radar del arranque — 18/10, el autor: "en POR LA PATRIA se escucha el
       // radar apenas arranca, en la zona fuera de radar, y no se ve": el sonido salia al empezar a volar y
       // el barrido, con razon, no. Ahora los dos esperan a `enAlcance`, que ya sabe de la zona libre)
-      if (suelto() && S.state === 'play' && radarScanT < 0 && !rutaSys.hay() && rutaSys.enAlcance() && !islas.enPasillo()) { radarScanT = run.t; sfxOne('radarVerdeInicio'); }
+      if (suelto() && S.state === 'play' && radarScanT < 0 && !rutaSys.hay() && rutaSys.enAlcance() && !islas.enPasillo()) { radarScanT = run.t; sfxOne('radarVerdeInicio'); if (rutaSys.cicloActivo()) radarT0 = run.t; }   // (17/12: el CICLO sin ruta tambien pinta el rotulo al entrar)
       // LAS ISLAS (20/11, el autor: "el efecto del radar y demas debe ser igual a pasillo"): entrar a la zona de un
       // radar britanico es entrar al alcance del pasillo —el barrido verde, su sonido, la barra y las oleadas—;
       // salir lo apaga, y la proxima entrada vuelve a barrer
@@ -9078,7 +9135,10 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         misilCerca(dm); }
       // LA TORMENTA: relampagos, rayos y truenos mientras se vuela (systems/tormenta.js)
       // EL FRENTE DE TORMENTA (systems/frente.js): cambia el cielo escondido en su niebla (o en el blanco de la capa)
-      if (!paused && (S.state === 'play' || S.state === 'relevo') && stepFrente(nubesAltas().blanco)) { applyCfg(CIELO_FUNDIDO); nocheSuave = CIELO_FUNDIDO + 0.5; }
+      // (17/12, el autor via DEMO: "antes de despegar no hay tormenta y apenas despegas cambia TODO a tormenta"): corria solo en
+      // el vuelo, asi que en la pista no estaba la pared, ni la sombra que llega antes, ni la lluvia que sube; al despegar
+      // aparecian de golpe. Ahora corre tambien en el DESPEGUE: el frente se ve venir desde la pista, igual que en el aire
+      if (!paused && (S.state === 'play' || S.state === 'relevo' || S.state === 'takeoff') && stepFrente(nubesAltas().blanco)) { applyCfg(CIELO_FUNDIDO); nocheSuave = CIELO_FUNDIDO + 0.5; }
       pasoTema(Math.min(0.1, dtReal || dt));   // (la mezcla del cielo, si la hay)
       if (cfg.sky === 'storm' && !paused && (S.state === 'play' || S.state === 'takeoff' || S.state === 'relevo' || S.state === 'landing')) stepTormenta(dt, HOR, W);
       run.fgzTormenta = cfg.sky === 'storm' ? fogonazoTormenta() : 0;   // (lo lee la ola gigante: render/world.js)
@@ -9577,8 +9637,10 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
           }
           // …PERO NUNCA HASTA EL BUQUE (13/11): si el relevo lo dejara atras de la camara sin cruzarlo, no habria
           // veredicto y el pasillo seguiria para siempre sin barco. El escuadron se frena RELEVO_ANTES_BUQUE antes.
-          if (!suelto() && blanco.on && !blancoSys.escapando() && objectiveDist > 0 && run.dist < objectiveDist)   // (16/12: en los sueltos no frena — el NUMERAL)
+          if (!suelto() && blanco.on && !blancoSys.escapando() && objectiveDist > 0 && run.dist < objectiveDist)   // (16/12: en los sueltos no frena — el corte a negro, RELEVO_NEGRO)
             adv = Math.min(adv, Math.max(0, objectiveDist - RELEVO_ANTES_BUQUE - run.dist));
+          // (17/12, 'atras'): mientras la camara lo va a buscar, el que entra vuela al buque a la marcha de crucero
+          if (rr0 && reencareD != null && RELEVO_CORTE === 'atras' && !rr0.cambio && !rr0.solo) adv = Math.max(0, run.spd) * dt;
           run.dist += adv;                     // la mision sigue: el escuadron no deja de volar
           if (choque || (rr0 && rr0.sigue)) partesConMundo(adv);   // (16/12: el agua del choque se queda atras)
           for (const o of obstacles) if (choque || (rr0 && rr0.sigue) || (o.type !== 'chunk' && o.type !== 'airboom')) o.z -= adv;
@@ -9586,6 +9648,27 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
           // podes seguir avanzando infinitamente y desaparece el barco"): solo se resincronizaba en el
           // choque, y el relevo que sigue de largo (modos sueltos) corria la distancia con el buque quieto
           if (adv > 0 && blanco.on) blancoSys.alOdometro();
+          // (17/12) EL CORTE A NEGRO del relevo cerca del buque en los sueltos (ver rebobinarSiCerca): la muerte se ve entera —el
+          // arrastre y la eyeccion corren `verHasta`—, la camara sigue, baja a negro en RELEVO_NEGRO.BAJA s y el relevo termina
+          // ahi: el que entra aparece ya en su puesto, RELEVO_ATRAS mas lejos del buque
+          if (rr0 && reencareD != null && !rr0.cambio && !rr0.solo && RELEVO_CORTE === 'atras') {
+            // (17/12, 'atras') VER s despues de la muerte la camara sale a buscar a EL QUE VENIA ATRAS. El vuela al buque a la
+            // marcha (`adv`, arriba) y llega a su puesto —reencareD del buque— justo en rebB; el rebobinado de abajo corre el
+            // odometro de la camara de donde esta hasta el (smoothstep: sale y llega con la marcha del mundo, sin frenar)
+            if (rr0.atrasT0 === undefined) rr0.atrasT0 = rr0.t;
+            if (rr0.reb === undefined) {
+              const a = Math.min(rr0.atrasT0 + RELEVO_ATRAS.VER, RELEVO_DUR - RELEVO_ATRAS.VUELA - 0.05);
+              if (rr0.t >= a) {
+                const w0 = objectiveDist - reencareD - Math.max(0, run.spd) * RELEVO_ATRAS.VUELA;   // donde esta el ahora
+                rr0.rebA = a; rr0.rebB = a + RELEVO_ATRAS.VUELA; rr0.reb = rr0.off = Math.max(0, run.dist - w0);
+              }
+            } else if (rr0.t >= rr0.rebB && rr0.t < RELEVO_DUR) rr0.t = RELEVO_DUR;   // la encontro: sigue el juego con el
+            negroRelevo = 0;
+          } else if (rr0 && reencareD != null && !rr0.cambio && !rr0.solo) {
+            const t0 = Math.min(Math.max(RELEVO_WRECK + RELEVO_NEGRO.VER, rr0.verHasta || 0), RELEVO_DUR - RELEVO_NEGRO.BAJA);   // (el arrastre corre `verHasta` hasta el final: igual llega al negro)
+            negroRelevo = Math.max(0, Math.min(1, (rr0.t - t0) / RELEVO_NEGRO.BAJA));
+            if (negroRelevo >= 1 && rr0.t < RELEVO_DUR) rr0.t = RELEVO_DUR;
+          } else negroRelevo = 0;
           for (const sd of soldiers) sd.z -= adv;
           faunaSys.alAvanzar(adv);
           if (arosOn()) arosSys.stepJirones(dt, dt > 0 ? adv / dt : 0);   // (los pedazos del aro siguen con el mundo, 6/12)
@@ -9604,7 +9687,9 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
           if (rr && rr.reb && (rr.solo || rr.rebA !== undefined)) {
             const a = rr.rebA !== undefined ? rr.rebA : rr.t0, b2 = rr.rebB !== undefined ? rr.rebB : RELEVO_WRECK;
             const u = Math.max(0, Math.min(1, (rr.t - a) / (b2 - a)));
-            const off = rr.reb * (1 - u * u * (3 - 2 * u)), dd = off - rr.off;
+            // ('atras', 17/12: llegada larga —(1-u)^4·(1+4u), sale y llega suave— para que el que entra se vea acomodarse a
+            // su puesto en movimiento; el resto, smoothstep)
+            const off = rr.reb * (rr.atrasT0 !== undefined ? (1 - u) ** 4 * (1 + 4 * u) : 1 - u * u * (3 - 2 * u)), dd = off - rr.off;
             // EL HUMO Y LAS BRASAS DEL CHOQUE SE QUEDAN CON EL CHOQUE (27/11, el autor: "al retroceder retrocedio
             // tambien el efecto del suelo ademas del avion"): las `parts` son de PANTALLA, sin profundidad, y
             // quedaban clavadas mientras el mundo corria. Se corren con lo que la proyeccion mueve el lugar del choque.
@@ -9650,7 +9735,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
           }
           if (squad.updateRelevo(dt) === 'done') {
             // …el que viene tras un CHOQUE EN EL CRUCE encara de nuevo el mismo buque (ver arriba)
-            if (reencareTrasChoque) { reencareTrasChoque = false; blancoSys.enFila(); caza.despejar(); fadeT = 0.55; placaDefT = 1.4; }
+            if (reencareTrasChoque) { reencareTrasChoque = false; blancoSys.enFila(reencareD ?? undefined); caza.despejar(); fadeT = reencareD == null ? 0.55 : RELEVO_CORTE === 'negro' ? 1.4 : 0; reencareD = null; negroRelevo = 0; placaDefT = 1.4; }
             if (cicloSigueTrasRelevo) { cicloSigueTrasRelevo = false; siguienteBlanco(true); return; }
             // lo que cruzo el plano del avion DURANTE la cinematica ya paso de largo: sin esto,
             // collision lo veria "sin resolver" en el primer frame y podria matar en el handoff
@@ -9918,7 +10003,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // salto de sonda cuenta como cruce — es lo que el jugador veria.
       if (rutaSys.libreHasta()) {
         const l = rutaSys.enLibre();
-        if (libreAntes && !l) cartel(T('radarEntra'), P.accent);
+        if (libreAntes && !l && rutaSys.enAlcance()) radarT0 = run.t;   // (17/12: en el CICLO, salir de la zona libre todavia en calma no es entrar al radar)
         libreAntes = l;
       }
       if (rutaSys.hay()) {
@@ -9926,7 +10011,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         if (alcanceAntes !== null && alc !== alcanceAntes) {
           // (8/10: entrar en NARANJA —es un aviso, el rojo queda para lo que mata— y salir en BLANCO: el
           // verde ya es del radar —su tinte, su placa— y de los mensajes buenos, y no se mezclan)
-          cartel(T(alc ? 'radarEntra' : 'radarSale'), alc ? P.accent : P.ink);
+          if (alc) radarT0 = run.t; else cartel(T('radarSale'), P.ink);   // (17/12: la entrada la pinta la barra del escaneo)
           // …y en la IDA un compañero te lo marca con el avion: abajo, y sin radio (SENAS_COMP.radar)
           // (la mision lo puede apagar con `senaRadar: false` — 8/10, las SMALL de prueba)
           if (alc && run.dist < objectiveDist && !(curMission() && curMission().senaRadar === false)) senaCompanero('radar', 1);
@@ -9943,9 +10028,9 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         gastoAlRojo(); tramoMar();
         // LA DE LA VUELTA, SOLA (16/12, por mision: `chanchaVueltaSola`): al entrar a su zona se pide sola, con su ventana
         if (cfg.fuelOn && run.dist > objectiveDist && rd.chanchaVuelta && curMission() && curMission().chanchaVueltaSola && !run.chVueltaPedida
-          && !chancha.snapshot() && rd.blancoKm - rutaSys.aCasa() >= rd.chanchaVuelta[0]) {
+          && !chancha.snapshot() && !chanchaVedadaAlto() && rd.blancoKm - rutaSys.aCasa() >= rd.chanchaVuelta[0]) {
           const r = chancha.pedir({ fuelOn: true, enPasillo: !cfg.devcam, t: run.t, minT: 0, viva: chanchaViva(), auto: true, siempre: true, kmh: run.spd * KMH_U,
-            mitad: 'vuelta', max: 9, eta: CH_ETA_RUTA, rasante: plane.y < fases.techoRadar(RADAR_ALT) });
+            mitad: 'vuelta', max: 9, eta: CH_ETA_RUTA, rasante: chanchaAlRas() });
           if (r === 'ok') { run.chVueltaPedida = true; beep(520, 0.07, 'square', 0.05, 120); chanchaDice('ch_arriba'); }
         }
         if (cfg.fuelOn && run.dist < objectiveDist && rd.chanchaIda) {
@@ -10117,7 +10202,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // prende —y con el, cambia la camara—, la palabra cruza la pantalla. Reloj de pared.
       { const ra = rasante.active(); if (ra && !rasPrev) { rotuloT0 = performance.now(); rasCorrida.resetCorrida();
           // (RAS_LIBRE) los escudos que trajo la aguja
-          if (rasante.libre() && rasante.escudosQuedan() > 0) popup(W / 2, 70, T('ras_escudos', { n: rasante.escudosQuedan() }), P.accent, true); }
+          if (rasante.libre() && rasante.escudosQuedan() > 0) cartel(T('ras_escudos', { n: rasante.escudosQuedan() }), P.accent); }   // (17/12: directo a la pila — por `popup` su "+N" volaba al puntaje como si fueran puntos)
         rasPrev = ra; }
       // EL ALBUM (22/11): los TEMAS se destapan la primera vez que se viven volando
       if (rasante.active()) albumDescubrir('rasante');
@@ -10392,7 +10477,6 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
           if (damage.takeHit(ar.golpe)) { onDeath(ar.golpe); return; }
         }
       }
-      pasoNumeral(dt);   // (16/12: el numeral que viene atras en la zona del buque — antes del choque, para que la muerte lo encuentre)
       const hit = collisionSystem(dt);   // impactos → devuelve { death } si un choque fue fatal
       if (hit && (hit.gigante || !rasante.aguanta(run.t))) { onDeath(hit.death); return; }   // (la GIGANTE no perdona)
       // LOS ROCES DE LA CORRIDA (RAS_LIBRE, systems/rasCorrida.js): lo que acaba de pasar de largo, cuanto margen sobro — de
@@ -10473,7 +10557,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         // acota igual, y ademas hacia que una mision sin cola pasara a tenerla el doble.
         // (BARRIDO DE MIRAGE, 18/10: por unos km no entra ninguna pareja nueva)
         // (EL TRAMO DEL EXOCET, 23/11: sin cazas de base — solo si te pintan, por las estrellas)
-        intensidad: chanchaFrena() ? 0 : suelto() && run.mirageHasta > kmCorrida() ? 0 : pisoEstrella('caza', run.soloMar ? 0 : tramos.val('caza', fases.val('caza', cfg.caza)), run.estrellas),
+        intensidad: chanchaFrena() ? 0 : suelto() && (run.mirageHasta > kmCorrida() || peruVuela()) ? 0 : pisoEstrella('caza', run.soloMar ? 0 : tramos.val('caza', fases.val('caza', cfg.caza)), run.estrellas),
         voces: fases.val('voces', true),
         dist: run.dist, meta: objectiveDist, ciego: inBank(), jets: run.jets,
         // EL RADAR ENCIMA apura a la pareja siguiente (1/10; desde el 3/10 no trae mas a la vez)
@@ -10496,6 +10580,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       if (libroEnTramo() === 'sigue') pasoSigue();
       tickSuper(dt);
       pasoGuia(dt);
+      pasoPeru(dt);
       pasoBuscaExo(dt);
       if (pasoZonas(dt)) return;
       if (pasoZonaLanza()) return;
@@ -10828,7 +10913,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       drawBarreras();   // cruza el pasillo entero: va DESPUES de las laderas y antes de lo que vuela
       // LA SUELTA: el buque es MUNDO (render/blanco.js). Va DESPUES del terreno (13/11): lo de atras queda
       // detras de el, y lo de adelante lo tapa con su filo (drawBlanco se recorta solo)
-      if (runClimax() === 'suelta') { drawBlanco(); drawRecibe(); const sws = seawolfSys.snapshot(PZ); drawHumoSW(sws); drawZonaSW(sws, PZ); drawArtilleria(artilleria.snapshot()); /* (5/12, el autor: "con el exocet la mira naranja sobre el buque NO TIENE SENTIDO"): sin el recuadro de la zona — if (exoPil && !exoPil.cine) drawZonaExo(exoPil.zona, nombreZonaExo(exoPil.zona)); */ }
+      if (runClimax() === 'suelta') { drawBlanco(); drawRecibe(); const sws = seawolfSys.snapshot(PZ); drawHumoSW(sws); drawZonaSW(sws, PZ, plane.y); drawArtilleria(artilleria.snapshot()); /* (5/12, el autor: "con el exocet la mira naranja sobre el buque NO TIENE SENTIDO"): sin el recuadro de la zona — if (exoPil && !exoPil.cine) drawZonaExo(exoPil.zona, nombreZonaExo(exoPil.zona)); */ }
       // cuña roja en el horizonte: hacia donde vamos. En LA SUELTA no: el buque ya esta en el mundo y
       // lleva su propia flecha de cerca — dos marcas para lo mismo eran "muchas flechas" (23/9).
       // (25/11, el autor: "la mira al final con el Invincible y los Skyhawk NO DEBE VERSE, no sabemos donde vamos… solo
@@ -11209,6 +11294,8 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       { const sp = exoSePos(); if (sp && S.state === 'play') squadRender.drawAvionVuelo('supere', sp.x, sp.y, sp.z, sp.bank); }   // (el SE que solto el Exocet, 5/12)
       { const sp = superPos(); if (sp && S.state === 'play') { const su = libroDef() && libroDef().aviones.find(a => a.rol === 'lanza');
         squadRender.drawAvionVuelo(su ? su.plane : 'supere', sp.x, sp.y, sp.z, sp.bank); } }
+      // LOS MIRAGE DEL PERU (carta de uso, 17/12: `pasoPeru`)
+      if (S.state === 'play' && run.peru) for (const p of peruPos().sort((a, b) => b.z - a.z)) squadRender.drawAvionVuelo('mirage', p.x, p.y, p.z, p.bank);
       // EL LEARJET GUIA de la Plymouth (o los Dagger que pican, si volas el Learjet): `guia`
       if (S.state === 'play' && guiaDef()) { const gd = guiaDef(), key = soyGuia() ? gd.bajan : gd.plane;
         for (const p of guiaPos().sort((a, b) => b.z - a.z)) squadRender.drawAvionVuelo(key, p.x, p.y, p.z, p.bank); }
@@ -11311,8 +11398,9 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         if (hzW) ctx.restore();
       }
       if (!rasante.enCabina() && !enCabina() && !(islas.enPasillo() && !islas.vistaPasillo())
-        && !exoMira && (chase || exoFondo || ((S.state !== 'dead' || caida) && S.state !== 'momentum' && S.state !== 'arena' && S.state !== 'pasada' && S.state !== 'pulso'))) (exoPil ? () => drawExocet(squadZoom(), exoTraspasoDz()) : drawPlane)(selPlane, viewMouse, squadZoom() * rasante.zoom(), rasante.active(), squad.cambioDz() + moves.cobraDz() * acercaRas9(selPlane, rasante.active()) + turboDz() + islas.manDz());
-      if (numeral.a > 0 && S.state === 'play') squadRender.drawNumeral(selPlane, numeral.x, numeral.y, numeralZ(), numeral.bank, Math.min(1, numeral.a * 2));   // (16/12: va despues del tuyo: esta mas cerca del lente)
+        && !exoMira && entraAtras() !== null && (chase || exoFondo || ((S.state !== 'dead' || caida) && S.state !== 'momentum' && S.state !== 'arena' && S.state !== 'pasada' && S.state !== 'pulso'))) (exoPil ? () => drawExocet(squadZoom(), exoTraspasoDz()) : drawPlane)(selPlane, viewMouse, squadZoom() * rasante.zoom(), rasante.active(), squad.cambioDz() + (entraAtras() || 0) + moves.cobraDz() * acercaRas9(selPlane, rasante.active()) + turboDz() + islas.manDz());
+      // LAS CHISPAS DEL GOLPE en la chapa de tu avion (17/12, render/chispas.js): justo despues del avion, con su transformacion
+      drawChispasAvion(paused ? 0 : Math.min(0.05, run.dtReal || 1 / 60));
       // EL VIENTO DE COSTADO SOBRE EL AVION (5/12, render/vientoAvion.js): lineas que lo cruzan para donde empuja
       if (S.state === 'play' && !rasante.enCabina() && !enCabina()) {
         const sv = proj(plane.x, plane.y, PZ);
@@ -11701,7 +11789,26 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // MUERTE_NEGRO a DEATH_REVEAL, y la pantalla de fin sube del negro. A pantalla entera, sin la escala.
       // (16/12, el autor via DEMO) EL ULTIMO AVION TAMBIEN DICE QUE LO BAJO: la causa corta, roja, arriba a la derecha (la
       // misma del relevo, render/hud.js cartelMuerte); el negro del fundido la tapa con todo lo demas
-      if (S.state === 'dead' && deathT < DEATH_REVEAL) { ctx.save(); { const k = ctx.canvas.width / DW; ctx.setTransform(k, 0, 0, k, 0, 0); } ctx.globalAlpha = 1; hud.cartelMuerte(deathCause, 1); ctx.restore(); }
+      // (17/12, el autor via DEMO: "TE ELIMINÓ UN / SIDEWINDER", en dos partes) — `cajaM` lleva su propio reloj: la muerte la
+      // muestra primero y el relevo viene despues; en el relevo 'atras' sigue en pantalla mientras la camara vuelve y se va sola
+      {
+        const ahora = performance.now() / 1000, rv = S.state === 'relevo' ? squad.relevo() : null;
+        if (rv && rv.cause && !rv.solo && !rv.spent && !rv.cambio && (!cajaM || cajaM.rv !== rv)) cajaM = { causa: rv.cause, t0: ahora, rv, d: cajaCaido && !cajaCaido.fin ? cajaCaido : null, a: arrastre && !arrastre.fin ? arrastre : null };
+        else if (S.state === 'dead' && (!cajaM || !cajaM.dead)) cajaM = { causa: deathCause, t0: ahora, dead: true, d: derribo && !derribo.fin ? derribo : null, a: arrastre && !arrastre.fin ? arrastre : null };
+        if (cajaM && !cajaM.dead && S.state !== 'relevo' && S.state !== 'play' && S.state !== 'pause') cajaM = null;
+        if (cajaM) {
+          const t = ahora - cajaM.t0, fin = cajaM.dead ? Infinity : CAJA_M_DUR;
+          if (cajaM.dead && !(S.state === 'dead' && deathT < DEATH_REVEAL)) cajaM = null;
+          else if (t > fin) cajaM = null;
+          else {
+            const ey = (cajaM.d && cajaM.d.eyecto) || (cajaM.a && cajaM.a.eyecto);   // (los de ESTA muerte: el ultimo de antes puede haber saltado)
+            if (ey && cajaM.eyT === undefined) cajaM.eyT = t;
+            ctx.save(); { const k = ctx.canvas.width / DW; ctx.setTransform(k, 0, 0, k, 0, 0); } ctx.globalAlpha = 1;
+            hud.cartelMuerte(cajaM.causa, t, Math.min(1, (fin - t) / 0.4), cajaM.eyT !== undefined ? t - cajaM.eyT : false);
+            ctx.restore();
+          }
+        }
+      }
       if (S.state === 'dead' && !erroSuelta(deathCause) && deathT > MUERTE_NEGRO) {
         const u = Math.min(1, (deathT - MUERTE_NEGRO) / (DEATH_REVEAL - MUERTE_NEGRO));
         ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -11959,13 +12066,20 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         if (tr > ROTULO_T || (S.state !== 'play' && S.state !== 'relevo')) rotuloT0 = -1;
         else drawRotuloVuelo(T('rot_rasante'), tr);
       }
+      // ZONA DE RADAR (17/12): al tamaño del RASANTE, en verde de pantalla de radar, revelada por la barra del escaneo
+      // (mismo reloj que world.drawRadarEscaneo: run.t)
+      if (radarT0 >= 0) {
+        const tr = run.t - radarT0;
+        if (tr > radarTotal(world.ESC_BARRE) || tr < 0 || S.state !== 'play') radarT0 = -1;
+        else drawRotuloRadar(T('radarEntra'), tr, world.ESC_BARRE);
+      }
       // MOMENTUM NIVEL 1 / NIVEL 2 (29/11), como el ¡ESCAPA!: en el amarillo del momentum (render/rotulo.js 'momentum')
       if (momT0 >= 0) {
         const tr = (performance.now() - momT0) / 1000;
         if (tr > ROTULO_T || S.state !== 'play') momT0 = -1;
         // (30/11, el autor: "MOMENTUM esta bien, NIVEL 1 no, quitar… si activamos el doble es MOMENTUM X2" con la sobrecarga)
-        else if (momNivel === 2) drawRotuloSobrecarga(T('rot_mom1'), T('rot_momMax'), tr, ROTULO_ESCAPE);   // (2/12) CONCENTRACION MAXIMA
-        else drawRotuloVuelo(T('rot_mom1'), tr, 'momentum', null, null, ROTULO_ESCAPE);
+        else if (momNivel === 2) drawRotuloSobrecarga(T('rot_mom1'), T('rot_momMax'), tr, ROTULO_CONC);   // (17/12: a la mitad, MÁXIMA abajo)   // (2/12) CONCENTRACION MAXIMA
+        else drawRotuloVuelo(T('rot_mom1'), tr, 'momentum', null, null, ROTULO_CONC);   // (17/12: a la mitad)
       }
       // ¡MUY LARGA! y despues ¡FALLASTE! (autor, 7/10): como el de abajo, en gris y mas chico
       if (falloT0 >= 0) {
@@ -12036,8 +12150,8 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       if (cargaProgT > 0) drawCarga(CARGA_T - cargaProgT, 'RASANTE ' + (curLevel + 1));
       if (capasPista) drawMedidorCapas();
       // fundido desde negro (al salir de la historia hacia el despegue) — SIEMPRE al final
-      if (fadeT > 0) {
-        ctx.globalAlpha = Math.min(1, fadeT / 1.4);
+      if (fadeT > 0 || (negroRelevo > 0 && S.state === 'relevo')) {
+        ctx.globalAlpha = Math.max(S.state === 'relevo' ? negroRelevo : 0, Math.min(1, fadeT / 1.4));
         ctx.fillStyle = '#000';
         ctx.fillRect(0, 0, W, H);
         ctx.globalAlpha = 1;
@@ -12228,6 +12342,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // …y `__cola(dz)` un Sidewinder de LA COLA, de atras (el de calor: lo que se lleva la BENGALA)
       window.__cola = (dz = -8) => { missiles.push(lanzarCola({ x: plane.x + 2, y: plane.y + 1, z: PZ + dz }, { x: plane.x, y: plane.y, pz: PZ })); return missiles.length; };
       window.__secund = () => run.secundaria;   // el SECUNDARIO elegido (9/10)
+      window.__setSec = k => { if (k === 'sinPrep') { run.sinPrep = 2.5; return k; } if (/^msl\d$/.test(k)) { run.secundaria = 'bomba'; run.msl = +k[3]; return k; } run.secundaria = k; return k; };   // SONDA (17/12)
       window.__rueda = (on, x, y) => { ruedaSec(on, x, y); return ruedaHud(); };   // (8/12: la rueda del secundario, para capturas)
       window.__lecFoco = () => (lecFoco && lecFoco.demo) || null;   // (9/12: la lamina de la bomba del tutorial, para capturas)
       window.__eyec = () => JSON.stringify({ arma: +(eyecArmT || 0).toFixed(2), ya: eyecPadYa, state: S.state, sec: run.secundaria, msl: run.msl, eyecto: !!eyectoPend, sinPrep: +(run.sinPrep || 0).toFixed(2) });   // (9/12: la eyeccion preparada, para capturas)
@@ -12249,7 +12364,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       window.__cicloRelevo = d => {
         if (d !== undefined) { run.dist = objectiveDist - d; blancoSys.alOdometro(); }
         return JSON.stringify({ st: S.state, ship: objectiveShip, obj: Math.round(objectiveDist), km: +kmPrevios.toFixed(2), sky: cfg.sky,
-          dist: Math.round(run.dist), bz: Math.round(blanco.z - PZ), on: !!blanco.on, esc: blancoSys.escapando(), res: blancoSys.estado().res || '' });
+          dist: Math.round(run.dist), bz: Math.round(blanco.z - PZ), on: !!blanco.on, esc: blancoSys.escapando(), res: blancoSys.estado().res || '', entra: entraAtras() !== null });
       };
       // SONDA del ARRASTRE (4/12): el avion que choco, mientras se arrastra, y cuantos pedazos quedan en el mundo
       window.__eyecArr = () => JSON.stringify({ n: run.eyecArr, pts: run.eyecArrPts, score: Math.floor(run.score), eyecto: !!(arrastre && arrastre.eyecto) });
@@ -12262,6 +12377,8 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       window.__rvdbg = () => { const r = squad.relevo(); return r ? { t: +r.t.toFixed(2), sigue: !!r.sigue, ver: r.verHasta ? +r.verHasta.toFixed(2) : null, camx: +cam.x.toFixed(1), dist: Math.round(run.dist), st: S.state, modo: gameMode } : { st: S.state, dist: Math.round(run.dist) }; };
       // la causa del ULTIMO relevo (y si quedo averiado/perdido): para saber que tumbo al avion
       // el gas (la palanca) y el estado: para ver con que potencia entra el relevo
+      window.__momRot = n => { momT0 = performance.now(); momNivel = n; return n; };   // SONDA (17/12)
+      window.__radarRot = l => { radarLook(l); radarT0 = run.t; radarScanT = run.t; return l; };   // SONDA (17/12)
       window.__gas = () => JSON.stringify({ st: S.state, gas: +(run.throttle || 0).toFixed(3), spd: Math.round(run.spd || 0), vert: cfg.vert });
       window.__relevodbg = () => { const r = squad.relevo(); return JSON.stringify(r ? { cause: r.cause, spent: r.spent, averiado: r.averiado, perdido: r.perdido } : null); };
       window.__pscaer = m => persec.caerLider(m || undefined);
@@ -13454,13 +13571,16 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       { const cur = chancha.enCurso(); if (chPatria() && run.chCurso && !cur) run.chLibreT = run.t + CH_MODO.PATRIA_CADA; run.chCurso = cur; }
       // …y el CICLO: viene SOLA en la calma del principio del tramo y al abrirse el escape (una vez cada una; si no la agarras,
       // se perdio). La ventana es la de siempre (CH_WINDOW); si vas muy rapido queda atras (CH_VEL)
+      // (17/12) LA QUE VINO ARRIBA NO ENTRA AL RADAR: si la zona empieza mientras te espera (en camino o en la cita, sin
+      // enganchar), se va — como la de la ida del libro (`despedir`; la que vino al ras se queda)
+      if (S.state === 'play' && radarAlcance() && chancha.despedir()) chanchaRadio('adios');
       if (chCicloSola() && cfg.fuelOn && S.state === 'play' && !cfg.devcam && !chancha.snapshot()) {
         const u = run.dist / Math.max(1, objectiveDist), esc = blancoSys.escapando();
         const toca = chToca(run.cicloTramo || 1);   // (16/12: solo la ida, en los tramos 5, 9, 13…)
-        const cual = toca && !run.chCicloIda && !esc && u >= CH_MODO.CICLO_IDA_U ? 'chCicloIda' : null;
+        const cual = toca && !run.chCicloIda && !esc && u >= CH_MODO.CICLO_IDA_U && !chanchaVedadaAlto() ? 'chCicloIda' : null;
         if (cual) {
           const r = chancha.pedir({ fuelOn: true, enPasillo: true, t: run.t, minT: 0, viva: true, auto: true, siempre: true, kmh: run.spd * KMH_U,
-            rasante: plane.y < fases.techoRadar(RADAR_ALT) });
+            rasante: chanchaAlRas() });
           // (16/12) los numerales cargan en la chancha que toca, la agarre o no el lider: la nafta ideal vuelve a 100
           if (run.fuelIdeal != null) run.fuelIdeal = 100;
           if (r === 'ok') { run[cual] = true; beep(520, 0.07, 'square', 0.05, 120); chanchaDice('ch_arriba'); }

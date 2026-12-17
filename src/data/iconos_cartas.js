@@ -26,7 +26,7 @@ const DE = {
   tanques: 'tanques', chancha1: 'bidon', kc130: 'bidon',
   momentum1: 'arena', momentum2: 'arena', momentum3: 'arena', rasante1: 'rasante', radar1: 'radar',
   abLargo1: 'motor', abLargo2: 'motor', abLargo3: 'motor', abRapido1: 'reloj', abRapido2: 'reloj', abRapido3: 'reloj',   // (28/11: la poscombustion)
-  radarMalvinas: 'radar', neptune: 'neptune', tracker: 'auriculares', guerraElec: 'antena', mirage: 'mirage',
+  radarMalvinas: 'radar', neptune: 'neptune', tracker: 'auriculares', guerraElec: 'antena', mirage: 'mirage', peru: 'mirage',
   fenix: 'learjet', coordinado: 'pinza', terreno: 'terreno', itb: 'itb', siliconado: 'aerosol',
   // las PIRUETAS, cada una su camino (25/11)
   mask: 'pir_mask', splits: 'pir_splits', breakt: 'pir_breakt', loyo: 'pir_loyo', sturn: 'pir_sturn', popup: 'pir_popup',

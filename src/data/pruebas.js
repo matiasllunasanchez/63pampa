@@ -220,7 +220,7 @@ export const PRUEBAS = [
 
   // IDEAS VIEJAS (autor, 4/10): lo que ya no esta en el juego pero sigue andando, aparte para que no
   // se mezcle con lo vigente — EL ARENA y EL PULSO (climax en cuarentena, data/cuarentena.js), el
-  // MOMENTUM CARGADO y LA CHANCHA CON LA NAFTA JUSTA, y el horno viejo de three.js (el de Blender es el
+  // MOMENTUM CARGADO y LA CHANCHA CON EL COMBUSTIBLE JUSTO, y el horno viejo de three.js (el de Blender es el
   // de fabrica para todo).
   { head: 'prSecViejas' },
   {
@@ -248,7 +248,7 @@ export const PRUEBAS = [
     setup: a => a.persec(),
   },
   {
-    id: 'chancha', titulo: 'LA CHANCHA CON LA NAFTA JUSTA', desc: 'El KC-130 pedido al 8% de tanque: el momento dramatico',
+    id: 'chancha', titulo: 'LA CHANCHA CON EL COMBUSTIBLE JUSTO', desc: 'El KC-130 pedido al 8% de tanque: el momento dramatico',
     setup: a => {
       a.mision('m3', { fuelOn: true });
       a.luego(2, g => { g.sonda('chanafta', 8); g.sonda('chacall'); });

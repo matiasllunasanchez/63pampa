@@ -166,6 +166,11 @@ export const CARTAS = [
   { id: 'fenix', grupo: 'inteligencia', name: 'ESCUADRÓN FÉNIX', uso: true,
     desc: 'Desvía la próxima oleada',
     quote: 'Un Learjet haciendo de escuadrilla. Más coraje que muchos.' },
+  // EL REGALO DEL PERU (17/12, el autor via DEMO: la escolta, variante b): dos Mirage 5P vuelan con vos 30 s —se llevan los
+  // misiles y los Harrier se van— y despues se van. Rara (peso 0.5). game.js `pasoPeru`
+  { id: 'peru', grupo: 'inteligencia', name: 'REGALO DEL PERÚ', uso: true, peso: 0.5,
+    desc: 'Dos Mirage 5P vuelan con vos 30 s',
+    quote: 'Hermanos del Perú. Si los ven a ellos, no te ven a vos.' },
   { id: 'coordinado', grupo: 'inteligencia', name: 'ATAQUE COORDINADO',
     desc: 'Las defensas tiran más lento',
     quote: 'Entramos por dos rumbos. No van a saber a quién mirar.' },

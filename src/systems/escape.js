@@ -23,6 +23,7 @@ export function empezar(pz) {
   escape.carrilX = plane.x;
   xAnt = plane.x;
   escape.rafT = 0.4;   // la primera rafaga llega apenas bajas del salto
+  pred = 0;
 }
 
 export function terminar() { resetEscape(); sonT = 0; }
@@ -56,6 +57,10 @@ function rafaga(n, cx, cy, s) {
 }
 
 let xAnt = 0;
+let pred = 0;   // segundos de vuelo predecible (ESC.CORRIGE_TAU): lo que el artillero ya corrigio
+/** LA DISPERSION DE UNA RAFAGA COMUN (17/12): `s` abierta por la distancia, cerrada por lo que el artillero corrigio. */
+const corregida = s => Math.max(ESC.SIGMA_CORREGIDO, s * lejos() * Math.exp(-pred / ESC.CORRIGE_TAU));
+export const corregido = () => pred;
 /** La puntería empeora con la distancia al buque: cuanto mas escapaste, mas se abren los tiros (ESC.LEJOS_K). */
 const lejos = () => 1 + escape.t * ESC.LEJOS_K;
 /** `callado` (27/11, el autor: "cuando el avion pasa por la zona de recarga del Hercules hace ruido de chapa y efecto de
@@ -66,6 +71,9 @@ export function step(dt, callado) {
   escape.t += dt;
   sonT = callado ? 0 : Math.max(0, sonT - dt);
   escape.panza = panza();
+  // EL ARTILLERO CORRIGE: volando predecible se arma; de lado, rapido, se desarma (17/12, ESC.CORRIGE_*)
+  { const vx = dt > 0 ? (plane.x - xAnt) / dt : 0;
+    pred = Math.abs(vx) > ESC.VX_MIN ? Math.max(0, pred - dt * ESC.CORRIGE_PIERDE) : pred + dt; }
   // EL SALTO TE DEJA ALTO UN RATO: sin la gracia, el techo a 6 completaba la barra del radar en el
   // cuadro del cruce y la oleada de misiles pegaba antes de que pudieras bajar (medido en V0).
   if (escape.t < ESC.GRACIA) run.detection = Math.min(run.detection, 0.9);
@@ -100,7 +108,7 @@ export function step(dt, callado) {
       escape.rafT = ESC.RAFAGA_CADA * (0.8 + Math.random() * 0.4);
       const s = escape.panza ? ESC.SIGMA_PANZA
         : vib ? ESC.SIGMA_RECTA + (ESC.SIGMA_SOL - ESC.SIGMA_RECTA) * escape.sol : ESC.SIGMA_RECTA;
-      rafaga(ESC.POR_RAFAGA, plane.x, plane.y, s * lejos());
+      rafaga(ESC.POR_RAFAGA, plane.x, plane.y, escape.panza ? s * lejos() : corregida(s));
     }
   }
   let hit = false;

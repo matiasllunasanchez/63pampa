@@ -289,6 +289,13 @@ export const ESC = {
   // veces yendo derecho, casi siempre mostrando la panza. La fuga saca nafta por segundo, vueles
   // como vueles — "el tanque pierde aunque no vueles". En % del tanque por segundo.
   FUGA_P: 0.5, FUGA_P_PANZA: 0.8,
+
+  // EL ARTILLERO CORRIGE (17/12, el autor via DEMO: "lo deje quieto y nunca le pegaron… que vaya corrigiendo, que quedarte
+  // quieto te mate y moverte te salve"). `PRED` = segundos que llevas volando PREDECIBLE (de lado a menos de VX_MIN): cada
+  // segundo asi la dispersion de las rafagas comunes se cierra — se multiplica por exp(-PRED / CORRIGE_TAU), con piso
+  // SIGMA_CORREGIDO. Moverte de lado (mas de VX_MIN) la descorrige CORRIGE_PIERDE veces mas rapido de lo que se arma.
+  // La distancia (LEJOS_K) abre solo lo que el artillero todavia no corrigio. Medido en Node (tools: esc_node), ver informe.
+  CORRIGE_TAU: 2.2, SIGMA_CORREGIDO: 2.5, CORRIGE_PIERDE: 3,
   FUGA_PCT_S: 0.18,
 };
 

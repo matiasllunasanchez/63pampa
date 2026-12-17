@@ -851,6 +851,7 @@ export function flightSystem(dt, deps) {
   // hay estado RASANTE, sin estado no hay flow. Se corta en el origen y todo lo de abajo cae solo.
   // (11/12: encarando el buque no — BL_BLANCO.VEDA_RAS_M; `deps.vedaRas` lo mide game.js)
   const veda = !!deps.vedaRas;
+  run.vedaRas = veda;   // (17/12: el cartelito de PERFECTO dice POR QUE no carga — render/hud.js)
   // (16/12, RAS_LIBRE.BUQUE, el autor via DEMO aprobo la propuesta (b)): la CORRIDA ya puesta NO se apaga encarando el buque —
   // te lleva hasta la suelta y el tiron te saca por encima (game.js); la veda sigue sin dejar CARGAR el poder ahi
   if (veda && rasante.active() && !rasante.libre()) rasante.toggle();

@@ -31,7 +31,7 @@ export const TEMAS = [
     historia: 'En mayo y junio el mar estaba a 1-2 °C, con olas de 4-5 m y viento de más de 50 km/h: amarizar era morir. El A-4B tenía antihielo solo en el Pitot, el parabrisas y partes del motor; nada en alas ni cola. El mal tiempo frenó misiones enteras: el 2 de mayo casi nada salió del continente.' },
   { id: 'chancha', arte: 'hercules', name: 'LA CHANCHA', icono: 'chancha', grupo: 'alcance',
     desc: 'El Hercules que te espera a mitad de camino',
-    que: 'El KC-130H cisterna te espera en el camino: te acomodás detrás, metés la sonda en la canasta y cargás nafta en vuelo. Sin ella, el alcance no da para ir y volver.',
+    que: 'El KC-130H cisterna te espera en el camino: te acomodás detrás, metés la sonda en la canasta y cargás combustible en vuelo. Sin ella, el alcance no da para ir y volver.',
     dato: 'EL DAGGER NO TENÍA SONDA',
     historia: 'Los A-4B se reabastecían en vuelo del KC-130H. El Dagger no tenía sonda de reabastecimiento: salía del continente, tenía unos minutos sobre el objetivo y se volvía, sin nadie que lo esperara a mitad de camino.' },
   { id: 'espoletas', arte: 'espoleta', name: 'LAS BOMBAS QUE NO EXPLOTABAN', icono: 'bomba', grupo: 'armas',
@@ -100,7 +100,7 @@ export const TEMAS = [
     historia: 'Contra el A-4B la diferencia era de otra época: el Sea Harrier te buscaba con su radar y te tiraba el AIM-9L de frente. El Skyhawk no tenía radar, ni alerta radar, ni un misil para contestar. Su punto débil: el Blue Fox veía mal hacia abajo sobre mar grueso. Por eso se volaba pegado al agua.' },
   { id: 'cabina_a4', foto: 'ui/cabina_a4.webp', name: 'LA CABINA DEL SKYHAWK', grupo: 'taller',
     desc: 'Un despelote de relojes, y el mar adelante',
-    que: 'Todo es aguja: altura, velocidad, nafta, horizonte, motor. Ninguna pantalla te muestra al enemigo. Al ras, había que leerlo todo de un vistazo, sin dejar de mirar el agua, mientras se esquivaba la antiaérea y se calculaba a ojo dónde iba a caer la bomba. El tablero del juego es eso mismo.',
+    que: 'Todo es aguja: altura, velocidad, combustible, horizonte, motor. Ninguna pantalla te muestra al enemigo. Al ras, había que leerlo todo de un vistazo, sin dejar de mirar el agua, mientras se esquivaba la antiaérea y se calculaba a ojo dónde iba a caer la bomba. El tablero del juego es eso mismo.',
     dato: 'SIN RADAR, SIN ALERTA, SIN MISILES',
     historia: 'El A-4B fue a la guerra sin radar de a bordo, sin alerta radar, sin contramedidas y sin misiles aire-aire: bombas y cañón. Le preguntaron al capitán Pablo Carballo qué sentían cuando se activaba el alertador radar. Contestó: "Nada." No tenían. Lo demás lo ponían los pilotos: oficio, sangre fría y coraje.' },
 ];

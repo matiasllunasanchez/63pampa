@@ -506,6 +506,19 @@ export function alturaSuelo(x, wz) {
   return escalaRelieve(wz) > 0 && esTierraEn(x, wz) ? explanada(tierraH(x, wz) * escalaRelieve(wz), wz) : 0;
 }
 
+/** ¿EL TERRENO TAPA LA LINEA de (x0, y0, wz0) a (x1, y1, wz1)? (17/12, el autor via DEMO: "si hay una loma entre el buque
+ *  y vos, el buque no te ve"). Muestrea `n` puntos de la recta contra `alturaSuelo` —la misma loma que te mata—: tapa si
+ *  alguno queda mas de LOS_MARGEN m por debajo del suelo. Mar y tierra plana nunca tapan (su altura es 0). */
+export const LOS_MUESTRAS = 20, LOS_MARGEN = 0.5;
+export function terrenoTapa(x0, y0, wz0, x1, y1, wz1, n = LOS_MUESTRAS) {
+  if (geoExterna.on) return false;
+  for (let i = 1; i < n; i++) {
+    const t = i / n;
+    if (alturaSuelo(x0 + (x1 - x0) * t, wz0 + (wz1 - wz0) * t) > y0 + (y1 - y0) * t + LOS_MARGEN) return true;
+  }
+  return false;
+}
+
 /** Aplana `h` hacia el piso de la explanada del blanco, si `wz` cae en ella (con fundido: la loma
  *  baja o sube hasta el piso, no se corta). Solo se llama con tierra abajo. */
 function explanada(h, wz) {

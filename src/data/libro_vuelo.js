@@ -699,7 +699,7 @@ export const LIBRO_SCENES = {
     hoyCtx(r1, 'Un Neptune de la Armada encontró esta mañana a la flota británica, al este de las islas.', 'neptune', 'SP-2H NEPTUNE · LA EXPLORACIÓN'),
     ['El 2 de mayo un submarino británico hundió al crucero General Belgrano. La Argentina tiene cinco Exocet y no van a llegar más.', 'belgrano', 'ARA GENERAL BELGRANO'],
     ['El Super Étendard es de la Armada y el único avión argentino que puede lanzar el Exocet: un misil antibuque que se suelta a 20 o 30 millas y llega solo, rozando el agua.', 'supere_exocet', 'SUPER ÉTENDARD · EXOCET AM39'],
-    ['EL PLAN. Saldrán dos Super Étendard, con un Exocet cada uno. Cargarán nafta de un Hércules en la ida y seguirán al ras, sin radar, hasta la posición que pasó el Neptune.', 'kc130', 'KC-130 · LA CARGA EN LA IDA'],
+    ['EL PLAN. Saldrán dos Super Étendard, con un Exocet cada uno. Cargarán combustible de un Hércules en la ida y seguirán al ras, sin radar, hasta la posición que pasó el Neptune.', 'kc130', 'KC-130 · LA CARGA EN LA IDA'],
     // (26/11, el autor: "ajustalo" — decia "prenden el radar una sola vez" y en el juego se prende las veces que haga falta)
     ['La flota debería seguir por ahí. Subirán y prenderán el radar lo justo para encontrar al blanco: cada barrido los delatará. Lanzarán a 20 o 30 millas y volverán al ras a Río Grande. Si un misil falla, quedará el otro.', 'ui_busca', 'LA ZONA DE BÚSQUEDA'],
   ]),
@@ -724,12 +724,12 @@ export const LIBRO_SCENES = {
     'Después del Belgrano la flota argentina se quedó en el continente: los A-4Q de la Armada, hechos para el portaaviones, vuelan desde Río Grande.',
     'Sus bombas tienen cola retardadora: frenan en el aire y dan tiempo a escapar de la explosión, así que se pueden soltar más bajo.',
     'EL PLAN. La primera sección de la Tercera Escuadrilla despegará a las 14:10: tres A-4Q con cuatro bombas cada uno.',
-    'No habrá Hércules: la nafta será la que se lleve. Entrarán al ras por la boca del estrecho, con mal tiempo; ahí debería haber fragatas. Buscarán una y soltarán bajo.']),
+    'No habrá Hércules: el combustible será el que se lleve. Entrarán al ras por la boca del estrecho, con mal tiempo; ahí debería haber fragatas. Buscarán una y soltarán bajo.']),
   R3_LO_QUE_PASO: tarjeta('R3_LO_QUE_PASO', r3.name, [hoy(r3, 'Los tres A-4Q le pegaron a la HMS Ardent; la segunda sección, ocho minutos después, también. La fragata se hundió.'), 'A la salida, dos Sea Harrier derribaron a los tres: dos pilotos se eyectaron y sobrevivieron; el tercero no volvió.'], 'rot_lqp'),
   R4_CONTEXTO: tarjeta('R4_CONTEXTO', r4.name, [
     hoyCtx(r4, 'Los británicos siguen en el estrecho de San Carlos y mueven tropas hacia Bahía Agradable.'),
     'Desde el desembarco del 21 de mayo, las fragatas británicas cuidan el estrecho.',
-    'El Dagger es la versión israelí del Mirage 5, de la Fuerza Aérea: más rápido que el Skyhawk, pero sin sonda para cargar nafta en vuelo.',
+    'El Dagger es la versión israelí del Mirage 5, de la Fuerza Aérea: más rápido que el Skyhawk, pero sin sonda para cargar combustible en vuelo.',
     'EL PLAN. Saldrán de Río Grande dos escuadrillas de Dagger, PERRO y GATO, con tres tanques y dos bombas de 250 kg cada uno: el alcance justo para ir, atacar y volver.',
     'No habrá carga en vuelo: lo que se lleve será lo que haya. En el estrecho debería quedar alguna fragata.']),
   R4_LO_QUE_PASO: tarjeta('R4_LO_QUE_PASO', r4.name, [hoy(r4, 'Uno volvió al rato porque un pájaro le rompió el parabrisas. Los otros cinco encontraron sola a la HMS Plymouth en el estrecho de San Carlos.'), 'Cuatro bombas la alcanzaron: una atravesó la chimenea y otra hizo estallar una carga de profundidad. Quedó fuera de combate. Volvieron todos.'], 'rot_lqp'),
@@ -767,14 +767,14 @@ export const LIBRO_SCENES = {
     ['NUESTRO PLAN. No tenemos la posición exacta del hundimiento.\n\nLos Neptune de la Armada saldrán de Río Grande a buscar en distintas zonas del trayecto, con el radar de búsqueda. Las balsas deberían estar en alguna de ellas.', 'ui_busca', 'LAS ZONAS DE BÚSQUEDA'],
     // (26/11, el autor: "no se si es necesario volar rasante por las dudas, y no siento que este bien explicado, claro y conciso")
     // (26/11, el autor, con su texto: "La barra de arriba marca el trayecto…")
-    ['EN EL CAMINO. La barra de arriba marca el trayecto. Encontrarás zonas de búsqueda marcadas en ella.\n\nLa nafta es justa: cubrí bien las zonas y no dejes ninguna sin revisar.', 'ui_busca', 'LAS ZONAS DE BÚSQUEDA'],
+    ['EN EL CAMINO. La barra de arriba marca el trayecto. Encontrarás zonas de búsqueda marcadas en ella.\n\nEl combustible es justo: cubrí bien las zonas y no dejes ninguna sin revisar.', 'ui_busca', 'LAS ZONAS DE BÚSQUEDA'],
     // (no entraba en una hoja: lo de cada zona va aparte, con la tecla del radar dibujada en el cuadro)
     // (26/11: las nubes empastan el radar —game.js pZona—; sin el radar enemigo, que en esta salida no hay)
     ['EN CADA ZONA. Volamos arriba de las nubes. En cada zona, bajá justo debajo de ellas y prendé el radar hasta cubrirla.\n\nMás alto, más lejos ve. Adentro o arriba de las nubes no ve nada.', 'neptune', 'PRENDER EL RADAR', 'Radar'],
     // (26/11, el autor: "una vez que encuentres la zona aproximada del hundimiento entras en mar abierto. Busca las bengalas,
     // seguilas y prende el radar cuando estes cerca, busca una mancha de aceite en el agua, es donde ocurrio el hundimiento")
     // (26/11, el autor, con su texto; sin la lamina del crucero —repetida— para que el texto use todo el ancho y entre)
-    'EN LA ZONA. Cuando encuentres la zona del hundimiento, entrarás de lleno en el mar abierto.\n\nNos informaron que lanzaron bengalas: seguilas y prendé el radar cerca de cada una. Al lado de algunas hay grupos de balsas; otras están solas.\n\nMarcá cada grupo de balsas con humo. La nafta y las bengalas son contadas.',
+    'EN LA ZONA. Cuando encuentres la zona del hundimiento, entrarás de lleno en el mar abierto.\n\nNos informaron que lanzaron bengalas: seguilas y prendé el radar cerca de cada una. Al lado de algunas hay grupos de balsas; otras están solas.\n\nMarcá cada grupo de balsas con humo. El combustible y las bengalas son contados.',
     // (26/11, el autor: "no hace falta explicarlo con texto; si vas a explicar como marcarlas, usa el cuadrado de la derecha y
     // los sticks o teclas que ya conocemos"): la lamina `mando:Gun` dibuja el mando del cañon (el que suelta el humo)
     // (26/11, el autor, con su texto; y "como debe quedar el espacio con las balsas y el humo": la lamina con la columna de

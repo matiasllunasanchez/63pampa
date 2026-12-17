@@ -17,7 +17,7 @@ const CHOCAN = ['poles', 'tower', 'bldg', 'depot', 'cliff', 'tree'];
 import { AROS, ARO_DORADO, ARO_TIPOS, ARO_TIRO, ARO_TELA, ARO_VARIA } from '../data/vientos.js';
 const DORADO = ARO_DORADO.tubo;
 import { SPAWN_Z, ZZ_PARED_TALUD, ALTO, FLY_TOP, VERT_STICK } from '../data/tuning.js';
-import { RADAR_VERDE } from '../data/palette.js';
+import { RADAR_VERDE, P } from '../data/palette.js';
 import { aroSonido, aroSonidoMult } from './audio.js';
 
 const aros = [];
@@ -203,7 +203,7 @@ function cobrar(o, PZ, tiro) {
   o.paso = 'si'; o.mult = m; o.baleado = tiro;
   if (m) { dorados++; multMax = Math.max(multMax, m); }
   const s = proj(o.x, o.y + o.r, Math.max(PZ, o.z));
-  popup(s.x, s.y, '+' + pts + (m ? '  x' + m : ''), m ? DORADO : tiro ? '#ff8a7a' : RADAR_VERDE.cerca);
+  popup(s.x, s.y, '+' + pts + (m ? '  x' + m : ''), m ? DORADO : tiro ? '#ff8a7a' : P.accent);   // (17/12: los puntos, amarillo como los PTS)
   if (ARO_TELA.ON && !tiro) desgarrar(o); else estallido(o, Math.max(PZ, o.z));
   if (m) aroSonidoMult(m); else aroSonido(racha);
   numerar();

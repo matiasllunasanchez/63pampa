@@ -53,6 +53,7 @@ export const VOZ_CARTA = {
  'guerraElec': 'puma',
  'mirage': 'puma',
  'fenix': 'puma',
+ 'peru': 'puma',
  'coordinado': 'puma',
  'terreno': 'puma',
  'itb': 'puma',

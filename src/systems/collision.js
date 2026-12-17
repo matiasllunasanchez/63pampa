@@ -648,8 +648,8 @@ export function collisionSystem(dt) {
           const s = proj(c.x, c.y, c.z);
           // (la BENGALA no dice nada, 8/10: "no debe decir texto BENGALA, debe verse la bengala brillando
           // entre medio de la nube" — el estallido ahi ya es la noticia)
-          if (!c.esBengala) popup(s.x, s.y - 12, T(c.chapitas ? 'chapitas_senuelo' : 'tanque_senuelo') + ' +' + S.PTS, P.accent, true);
-          if (!c.chapitas) c.z = 9999;
+          if (!c.esBengala && !c.aliado) popup(s.x, s.y - 12, T(c.chapitas ? 'chapitas_senuelo' : 'tanque_senuelo') + ' +' + S.PTS, P.accent, true);
+          if (!c.chapitas && !c.aliado) c.z = 9999;   // (el Mirage del REGALO DEL PERU no se consume: game.js pasoPeru)
           else if (Math.hypot(c.x - plane.x, c.y - plane.y, c.z - PZ) < S.CERCA) { softHit(null, S.SOFT); esquirlaCerca(); }
           m.z = 0; m.done = true;
           run.score += S.PTS; stats.dodges++;

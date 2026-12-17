@@ -20,7 +20,7 @@ import { ANCLAS_RAS } from './anclas_ras.js';
 // de abajo. Un dato nuevo se verifica antes de entrar aca (PREGUNTAS_HISTORICAS).
 // EL PACK DE APOYO (14/12, el autor: "ocultar el Pampa del selector salvo con el flag de supporter pack"; a futuro el Mentor
 // B-45 y el DLC de Steam): sin `--supporter-pack` (src/core/dev.js SUPPORTER) no aparecen en el selector de ningun modo
-export const PACK_APOYO = ['pampa'];
+export const PACK_APOYO = ['pampa', 'mirage'];   // (17/12, el autor: los que no estuvieron en la guerra van al pack)
 
 export const PLANES = [
   { key: 'sky', guerra: { es: 'En la guerra contamos con 30 A-4B, del Grupo 5 de Caza. Perdimos 10, derribados por los Sea Harrier, los misiles de los buques y la artillería antiaérea.', en: 'In the war we had 30 A-4Bs, of the 5th Fighter Group. We lost 10, shot down by Sea Harriers, ship-launched missiles and anti-aircraft fire.' }, arma: 'faa', nombre: { es: 'DOUGLAS A-4B SKYHAWK', en: 'DOUGLAS A-4B SKYHAWK' },
@@ -47,7 +47,7 @@ export const PLANES = [
   // la nariz larga del C, en PREGUNTAS_HISTORICAS ("La pintura del A-4C")
   { key: 'a4c', guerra: { es: 'Del Grupo 4 de Caza, desde San Julián. Atacó a la flota en el estrecho de San Carlos y fue de los que más pagaron.',
       en: 'Of the 4th Fighter Group, flying from San Julián. It attacked the fleet in San Carlos Water and was among those who paid the most.' }, arma: 'faa', nombre: { es: 'DOUGLAS A-4C SKYHAWK', en: 'DOUGLAS A-4C SKYHAWK' },
-    ficha: { es: 'El hermano del A-4B, de otro grupo y otra base. Mismo oficio: volar rasante sobre el agua, subir a soltar la bomba encima del buque y volver con lo que quedara de nafta.',
+    ficha: { es: 'El hermano del A-4B, de otro grupo y otra base. Mismo oficio: volar rasante sobre el agua, subir a soltar la bomba encima del buque y volver con lo que quedara de combustible.',
       en: 'The A-4B\'s brother, from another group and another base. Same trade: fly low over the water, pop up to release the bomb over the ship and come home on whatever fuel was left.' },
     name: 'A-4C', src: '../assets/planes/a4c-skyhawk/seleccion.png', sheet: '../assets/planes/a4c-skyhawk/sheet.png', sheet2: '../assets/planes/a4c-skyhawk/sheet2.png', sheet3: '../assets/planes/a4c-skyhawk/sheet3.png', desc: { es: 'Caza bombardero · el otro Skyhawk', en: 'Fighter-bomber · the other Skyhawk' } },
   // PAMPA 63 — FUERA DE SELECCION POR AHORA (no borrar: los assets estan horneados y el

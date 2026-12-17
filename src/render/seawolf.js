@@ -18,14 +18,36 @@ import { BL } from '../data/blanco.js';
 import { colDefensa } from '../data/palette.js';
 import { SW_ALTO } from '../data/tuning.js';
 import { DEFENSAS } from '../data/defensas.js';
+import { terrenoTapa } from '../core/geografia.js';
 
 const RX = 62, H = 46;            // la cupula: medio ancho y alto (unidades de mundo)
 const ARCO_STEP = 70;             // separacion entre arcos
 const SWEEP = 1.8;                // segundos que tarda el barrido en ir del buque al borde
 const CERCA = 30;                 // lo que esta a menos de esto de la camara no se dibuja
+const TAPA_K = 0.18;              // (17/12) lo tapado por una loma se dibuja a esta fraccion del brillo
+const TAPA_N = 12;                // muestras de la recta lanzador → punto (las del dibujo; la logica usa mas)
+
+/** TRAZA una linea de puntos {x, y, z, s} en dos pasadas: lo que el lanzador VE a la altura del avion a `alpha`, lo que
+ *  una loma le TAPA a alpha·TAPA_K — "la zona cortada detras de la loma" (17/12, el autor via DEMO). `tapa(p)` lo decide. */
+function trazar(pts, alpha, tapa) {
+  for (const p of pts) p.t = tapa(p);
+  for (const oculto of [false, true]) {
+    ctx.globalAlpha = Math.max(0, alpha * (oculto ? TAPA_K : 1));
+    ctx.beginPath();
+    let va = false;
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const p = pts[i], q = pts[i + 1];
+      // el tramo p→q es TAPADO si alguna punta lo esta (asi las dos pasadas se tocan, sin hueco); `q.corte`: no se une
+      if (q.corte || (p.t || q.t) !== oculto) { va = false; continue; }
+      if (!va) ctx.moveTo(p.s.x, p.s.y);
+      ctx.lineTo(q.s.x, q.s.y); va = true;
+    }
+    ctx.stroke();
+  }
+}
 
 /** LA ZONA. `pz` = profundidad del avion. Se ve desde 1,6 veces su alcance y se enciende adentro. */
-export function drawZonaSW(sw, pz) {
+export function drawZonaSW(sw, pz, py) {
   if (!sw || !sw.on) return;
   const SW_ALCANCE = sw.alcance, SEAWOLF_COL = colDefensa(sw.tipo);
   const dist = sw.bz - pz;
@@ -35,28 +57,29 @@ export function drawZonaSW(sw, pz) {
   const pulso = dentro ? 0.6 + 0.4 * Math.abs(Math.sin(run.t * 5)) : 0.7;
   const col = dentro ? SEAWOLF_COL.punta : SEAWOLF_COL.cerca;
   const P3 = (x, y, z) => proj(x, y, zVista(z));
+  // (17/12) ¿una loma le tapa al lanzador este punto de la zona, a TU altura (`py`)? Sin `py` no se tapa nada
+  const oy = sw.oy === undefined ? SW_ALTO : sw.oy, wb = run.dist + sw.bz;
+  const tapa = py === undefined ? () => false : p => terrenoTapa(sw.ox, oy, wb, p.x, py, run.dist + p.z, TAPA_N);
   ctx.save();
   ctx.lineWidth = 1; ctx.strokeStyle = col;
   // el BORDE sobre el agua: la mitad de adelante de la elipse — "de aca en adelante, te tiran"
-  ctx.globalAlpha = 0.75 * vis * pulso;
   ctx.setLineDash([5, 3]);
   // (lo que queda pegado a la camara no se dibuja: a esa escala el borde es un trazo enorme que
   // cruza la pantalla y se lee como un recuadro, no como el limite de algo que esta alla adelante)
-  ctx.beginPath();
-  let va = false;
+  const borde = [];
   for (let k = 0; k <= 32; k++) {
     const a = -Math.PI / 2 + Math.PI * k / 32;
-    const z = sw.bz - SW_ALCANCE * Math.cos(a);
-    if (z <= pz + CERCA) { va = false; continue; }
-    const s = P3(BL.X + RX * Math.sin(a), 0.5, z);
-    va ? ctx.lineTo(s.x, s.y) : ctx.moveTo(s.x, s.y); va = true;
+    const z = sw.bz - SW_ALCANCE * Math.cos(a), x = BL.X + RX * Math.sin(a);
+    if (z <= pz + CERCA) { if (borde.length) borde[borde.length - 1].corte2 = true; continue; }
+    borde.push({ x, z, s: P3(x, 0.5, z), corte: borde.length > 0 && borde[borde.length - 1].corte2 });
   }
-  ctx.stroke(); ctx.setLineDash([]);
+  trazar(borde, 0.75 * vis * pulso, tapa);
+  ctx.setLineDash([]);
   // LOS ARCOS: cortes de la cupula a profundidad constante, anclados al buque (se mueven con el)
   const barrido = sw.bz - ((run.t / SWEEP) % 1) * SW_ALCANCE;
-  for (let d = ARCO_STEP; d < SW_ALCANCE; d += ARCO_STEP) arco(SW_ALCANCE, sw.bz - d, sw.bz, pz, P3, (0.22 + 0.1 * (1 - d / SW_ALCANCE)) * vis * pulso);
+  for (let d = ARCO_STEP; d < SW_ALCANCE; d += ARCO_STEP) arco(SW_ALCANCE, sw.bz - d, sw.bz, pz, P3, (0.22 + 0.1 * (1 - d / SW_ALCANCE)) * vis * pulso, tapa);
   // EL BARRIDO: un arco que sale del buque hacia el borde, mas brillante — el radar de seguimiento
-  arco(SW_ALCANCE, barrido, sw.bz, pz, P3, 0.65 * vis * pulso);
+  arco(SW_ALCANCE, barrido, sw.bz, pz, P3, 0.65 * vis * pulso, tapa);
   // la COSTURA de arriba: el lomo de la cupula, del borde al buque
   ctx.globalAlpha = 0.35 * vis * pulso;
   ctx.beginPath();
@@ -73,18 +96,16 @@ export function drawZonaSW(sw, pz) {
 }
 
 /** Un arco de la cupula a la profundidad `z` (semi-elipse, del agua al agua). */
-function arco(SW_ALCANCE, z, bz, pz, P3, alpha) {
+function arco(SW_ALCANCE, z, bz, pz, P3, alpha, tapa) {
   if (z <= pz + CERCA || z >= bz) return;
   const f = Math.sqrt(Math.max(0, 1 - ((bz - z) / SW_ALCANCE) ** 2));
   if (f < 0.05) return;
-  ctx.globalAlpha = Math.max(0, alpha);
-  ctx.beginPath();
+  const pts = [];
   for (let k = 0; k <= 16; k++) {
-    const a = Math.PI * k / 16;
-    const s = P3(BL.X + RX * f * Math.cos(a), H * f * Math.sin(a), z);
-    k ? ctx.lineTo(s.x, s.y) : ctx.moveTo(s.x, s.y);
+    const a = Math.PI * k / 16, x = BL.X + RX * f * Math.cos(a);
+    pts.push({ x, z, s: P3(x, H * f * Math.sin(a), z) });
   }
-  ctx.stroke();
+  trazar(pts, alpha, tapa || (() => false));
 }
 
 /** EL ENGANCHE: del buque a tu avion, mientras te fija (titila) y durante la salva (fija). */
