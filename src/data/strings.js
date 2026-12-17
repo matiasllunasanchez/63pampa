@@ -814,7 +814,7 @@ export const STRINGS = {
     ras_cuenta: 'RASANTE · {s} S · {n} ROCES', ras_cuenta_sub: 'MEJOR CADENA ×{c}', ras_escudos: '+{n} ESCUDOS', ras_escudo: 'ESCUDO · QUEDAN {n}',
     rot_rasante: 'RASANTE', rot_mom1: 'CONCENTRACIÓN', rot_mom2: 'CONCENTRACIÓN MÁXIMA', rot_momMax: 'MÁXIMA',   // (29/11)
     rot_ledi: '¡LE DISTE!', rot_escapa: '¡ESCAPA!',   // (21/11: era ¡ESCAPEN YA!; sin tilde: la letra del rotulo grande no trae vocales acentuadas)
-    rot_larga: '¡MUY LARGA!', rot_fallaste: '¡FALLASTE!', rot_leDio: '¡LE DISTE!', rot_noExploto: '¡NO EXPLOTÓ!', rot_masAlto: 'SOLTALA MÁS ALTO',
+    rot_larga: '¡MUY LARGA!', rot_fallaste: '¡FALLASTE!', rot_leDio: '¡LE DISTE!', rot_noExploto: '¡NO EXPLOTÓ!', rot_masAlto: 'LA ESPOLETA REQUIERE MÁS ALTURA',
     rot_erraste: '¡LE ERRASTE!', bl_trabada: 'BOMBA ATASCADA', bl_trabadaSub: 'NO SALE HASTA DESATASCARLA',
     bl_bloqueada: 'NECESITÁS UNA BOMBA PARA EL BUQUE',
     arena_out: '! FUERA DE LA ZONA DE COMBATE !', arena_auto: 'REENCARANDO AL BLANCO',
@@ -2190,7 +2190,7 @@ export const STRINGS = {
     ras_cuenta: 'LOW PASS · {s} S · {n} NEAR MISSES', ras_cuenta_sub: 'BEST CHAIN ×{c}', ras_escudos: '+{n} SHIELDS', ras_escudo: 'SHIELD · {n} LEFT',
     rot_rasante: 'RASANTE', rot_mom1: 'FOCUS', rot_mom2: 'MAXIMUM FOCUS', rot_momMax: 'MAX',
     rot_ledi: 'DIRECT HIT!', rot_escapa: 'GET OUT!',
-    rot_larga: 'WAY LONG!', rot_fallaste: 'YOU MISSED!', rot_leDio: 'YOU HIT IT!', rot_noExploto: 'IT DIDN\'T BLOW!', rot_masAlto: 'RELEASE HIGHER',
+    rot_larga: 'WAY LONG!', rot_fallaste: 'YOU MISSED!', rot_leDio: 'YOU HIT IT!', rot_noExploto: 'IT DIDN\'T BLOW!', rot_masAlto: 'THE FUSE NEEDS MORE ALTITUDE',
     rot_erraste: 'MISSED IT!', bl_trabada: 'BOMB JAMMED', bl_trabadaSub: 'IT WON\'T DROP UNTIL IT\'S FREED',
     bl_bloqueada: 'YOU NEED A BOMB FOR THE SHIP',
     arena_out: '! OUTSIDE THE COMBAT ZONE !', arena_auto: 'TURNING BACK TO TARGET',
