@@ -9801,20 +9801,9 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
               flags.startReq = false; flags.anyPress = false;
               return;
             }
-            if (retomaClimax && runClimax() === 'pasada' && pasada.available()) {
-              pasada.enter(false); fadeT = 0.55;
-              if (run.lives === 1) cartel(T('sq_last'), P.warn);
-              beep(980, 0.14, 'square', 0.06);
-              flags.startReq = false; flags.anyPress = false;
-              return;
-            }
-            if (retomaClimax && arena.available()) {
-              arena.enter(); fadeT = 0.55;
-              if (run.lives === 1) cartel(T('sq_last'), P.warn);
-              beep(980, 0.14, 'square', 0.06);
-              flags.startReq = false; flags.anyPress = false;
-              return;
-            }
+            // (17/12, el autor: "ESA CABINA NO SE USA MAS"): el relevo ya no abre la PASADA ni el ARENA — la cabina 2D vieja
+            // (legacy/momentum_render.js drawCockpit, cockpitv3.png). Una mision SIN buque (m1-m3, m9, m10: runClimax cae en
+            // 'pasada') que perdia un avion pasado el objetivo terminaba ahi, con CAÑON AA y trazadoras. Sigue el vuelo
             setState('play');
             if (islas.enPasillo()) fadeT = 1.4;   // LAS ISLAS: el avion nuevo aparece desde negro (alfa fadeT/1.4)
             // SIN «TENES EL MANDO» (12/9): el HUD que vuelve ya lo dice. El ULTIMO AVION se queda:
