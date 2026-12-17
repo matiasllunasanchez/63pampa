@@ -65,6 +65,23 @@ const MISIL = ['death_missile', 'death_seadart', 'death_seawolf', 'death_seacat'
 const BALA = ['death_gunfire', 'death_aa', 'death_aden', 'death_popa', 'death_45', 'death_caza', 'death_onda'];
 export const tipoDerribo = causa => MISIL.includes(causa) ? 'misil' : BALA.includes(causa) ? 'bala' : 'choque';
 
+/** LA CAUSA EN CORTO, para el cartel rojo de arriba a la derecha cuando se pierde un avion (16/12, el autor via DEMO: "corto y
+ *  simple: CHOQUE CON HELICÓPTERO, MISIL, AL AGUA"). Devuelve { k, c } — `k` la clave de strings, `c` la clave de lo que lo
+ *  bajo (golpe_*, para el {c}) — o null si no es una muerte (errar la suelta, el Exocet perdido, la eyeccion, la pasada). */
+const MUERTE_AGUA = ['death_sea', 'death_ola'], MUERTE_SUELO = ['death_land', 'death_cliff', 'death_pared'];
+const MUERTE_NAFTA = ['death_fuel', 'death_seco'];
+const NO_ES_MUERTE = /^death_(fallo_blanco|suelta|exocet_errado|exocet_tarde|sin_contacto|sin_humo|eyecto|pasada)/;
+export function muerteCorta(causa) {
+  const c = String(causa || '');
+  if (!c.startsWith('death_') || NO_ES_MUERTE.test(c)) return null;
+  if (MUERTE_AGUA.includes(c)) return { k: 'muerte_agua' };
+  if (MUERTE_SUELO.includes(c)) return { k: 'muerte_suelo' };
+  if (MUERTE_NAFTA.includes(c)) return { k: 'muerte_nafta' };
+  const g = 'golpe_' + c.slice(6);
+  if (tipoDerribo(c) !== 'choque') return { k: 'muerte_lo', c: g, sino: tipoDerribo(c) === 'misil' ? 'golpe_missile' : 'golpe_gunfire' };
+  return { k: 'muerte_choque', c: g, sino: null };
+}
+
 /** Lo que dice la pantalla para la causa `causa`. `veredicto` es el de la ultima bomba sobre el
  *  buque (blanco.res) y solo cuenta cuando se perdio por errar la suelta. Devuelve { que, hist }
  *  con CLAVES de strings (null = no hay). */

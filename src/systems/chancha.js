@@ -15,7 +15,7 @@
 // jamas — no muere, no aborta, no colisiona. El eslabon debil de la cita sos vos.
 
 import { CH_CHARGE, CH_MIN_T, CH_ETA, CH_ALT, CH_BOX, CH_RATE, CH_WINDOW, CH_SPD_F,
-  CH_Z, CH_HOSE_X, CH_HOSE_Y, CH_HOSE_Z, CH_DERIVA, CH_DERIVA_V, CH_SALIDA, CH_ENGANCHE, CH_RATE_TRABADO, CH_BAJADA_T, CH_BAJADA_H, CH_APARECE_Y } from '../data/tuning.js';
+  CH_Z, CH_HOSE_X, CH_HOSE_Y, CH_HOSE_Z, CH_DERIVA, CH_DERIVA_V, CH_SALIDA, CH_ENGANCHE, CH_RATE_TRABADO, CH_BAJADA_T, CH_BAJADA_H, CH_APARECE_Y, CH_VEL } from '../data/tuning.js';
 
 // FASES: 'idle' (no pasa nada) · 'eta' (pedida, viniendo) · 'cita' (esta arriba) · 'yendo' (se va).
 // No hay estado de JUEGO nuevo: todo esto ocurre adentro de 'play' (RF-06).
@@ -94,7 +94,7 @@ let rumT = 0, bombaT = 0;   // cadencias de audio (motores / bomba de transferen
 /** ¿Donde esta la CANASTA ahora? Es el punto que hay que ir a buscar, y lo comparten la
  *  conexion y el dibujo — si fueran dos cuentas, la caja estaria donde no se ve la canasta. */
 function canasta(l = lado) {
-  return { x: x + l * CH_HOSE_X, y: alturaHoy() - CH_HOSE_Y, z: CH_Z - CH_HOSE_Z };
+  return { x: x + l * CH_HOSE_X, y: alturaHoy() - CH_HOSE_Y, z: CH_Z - atrasZ - CH_HOSE_Z };   // (atrasZ: se quedo atras, CH_VEL)
 }
 
 /** La altura del Hercules AHORA. LLEGA DE ARRIBA (baja a su altura en los primeros CH_BAJADA_T
@@ -115,6 +115,7 @@ function alturaHoy() {
  * `sinBarra` (la de la ida, que estaba planificada: no cuesta barra).
  * NUNCA consume la barra si algun gate falla (RF-01).
  */
+let atrasZ = 0, rapido = false;   // (16/12, CH_VEL) cuanto se quedo atras, y si ya se aviso este exceso
 export function pedir(g) {
   if (!g.fuelOn) return 'nofuel';        // sin combustible el poder no existe: tecla muda
   if (!g.enPasillo) return 'nozone';     // ARENA / PASADA / MINUTOS: ahi la nafta ES el reloj
@@ -132,6 +133,8 @@ export function pedir(g) {
   // de siempre y este renglon no existe.
   if (!siempre && g.conZona && !g.enZona) return 'nozona';
   if (siempre && fase === 'yendo') { fase = 'idle'; rasa = false; }
+  // (16/12, CH_VEL) DEMASIADO RAPIDO: no viene — ni con `siempre` (el orquestador pasa `g.kmh`)
+  if (fase === 'idle' && !g.auto && g.kmh > CH_VEL.MAX_KMH) return 'rapido';   // (la que viene sola viene igual: si vas rapido, queda atras)
   if (fase !== 'idle') return 'used';    // ya viene (o ya esta): no se pide encima
   // LA DE LA IDA NO SE GANA (`sinBarra`, decision del autor 24/9: "lo mas real"): la cita de ida con
   // el Hercules estaba en el plan de vuelo antes de despegar. La de la vuelta si — ahi la Chancha
@@ -218,6 +221,16 @@ export function tick(dt, e) {
   // LA CAJA. Es una caja en (x, y) porque la profundidad la fija ella: sostiene formacion, o sea
   // que estar "detras de la canasta" no es algo que el jugador pueda equivocar — lo que tiene
   // que resolver es la puntada, que son dos ejes y no tres.
+  // (16/12, CH_VEL) DEMASIADO RAPIDO: enganchado te soltas; ella no te sigue y se queda atras hasta que bajes a VUELVE_KMH
+  if (e.kmh > CH_VEL.MAX_KMH && !rapido) { rapido = true; trabado = false; conn = false; connT = 0; out.sig = 'rapido'; }
+  if (rapido && e.kmh > CH_VEL.VUELVE_KMH) {   // (hasta bajar a VUELVE_KMH no vuelve: se queda atras y no engancha)
+    atrasZ = Math.min(CH_VEL.ATRAS_M, atrasZ + CH_VEL.ATRAS_V * dt);
+    if (winT <= 0) { out.sig = 'adios'; irse(); }
+    return out;
+  }
+  rapido = false;
+  atrasZ = Math.max(0, atrasZ - CH_VEL.ATRAS_V * dt);
+  if (atrasZ > 1) { if (winT <= 0) { out.sig = 'adios'; irse(); } return out; }
   const c = canasta();
   const golpe = !!e.golpe;
   // TRABADO, el avion esta en la canasta por definicion: no se mira la caja. Lo que lo suelta es el
@@ -259,7 +272,7 @@ export function tick(dt, e) {
 }
 
 /** Se va por arriba. Lo no cargado se perdio: no hay segunda cita (§8.5). */
-function irse() { fase = 'yendo'; salT = CH_SALIDA; conn = false; trabado = false; espera = false; }
+function irse() { atrasZ = 0; rapido = false; fase = 'yendo'; salT = CH_SALIDA; conn = false; trabado = false; espera = false; }
 
 /** LA DESPEDIDA de la que espera: el orquestador la llama al cruzar la linea del radar (adentro no
  *  entra). Devuelve true si estaba (viniendo o en la cita) y se fue. */
@@ -296,7 +309,7 @@ export function snapshot() {
   if (fase === 'idle') return null;
   const c = canasta();
   return {
-    fase, x, y: alturaHoy(), z: CH_Z,
+    fase, x, y: alturaHoy(), z: CH_Z - atrasZ, atras: atrasZ,
     bx: c.x, by: c.y, bz: c.z,
     // la OTRA manguera (la que no es la de la cita ahora) y de que lado esta la de la cita
     ox: canasta(-lado).x, lado,
@@ -314,6 +327,7 @@ export function cargar(p) { meter = Math.min(1, meter + (p === undefined ? CH_CH
 /** Arranque de PARTIDA (no de vida): barra vacia y el poder sin usar. Lo llama el reset del run,
  *  igual que resetTempo — por eso el "una vez por corrida" sobrevive al relevo. */
 export function resetChancha() {
+  atrasZ = 0; rapido = false;
   fase = 'idle'; meter = 0; usada = false; usos.ida = 0; usos.vuelta = 0; reserva = 1; lastScore = -1; espera = false;
   etaT = 0; winT = 0; salT = 0; pedidoT = 0; conn = false; connT = 0; trabado = false; x = 0; citaT = 0; lado = 1;
   compa = 0; compaAnc = null;

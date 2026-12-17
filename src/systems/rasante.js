@@ -23,7 +23,7 @@
 // el fuego matan igual) y no asiste: ↑ responde siempre, con la fuerza de siempre.
 
 import { RAS_ALT, RAS_SPRING, RAS_CEIL, RAS_DUR, RAS_CAM, RAS_CAMS,
-  RAS_LATIDO, RAS_LAT_T } from '../data/tuning.js';
+  RAS_LATIDO, RAS_LAT_T, RAS_LIBRE, RAS_CORRIDA } from '../data/tuning.js';
 
 // LA BANDA DEL x10 termina en `BANDA_ALT` (data/tuning.js) y ese numero NO vive aca: lo mide
 // flight.js y el orquestador pasa `enBanda` ya resuelto. Si este modulo lo recalculara habria dos
@@ -41,6 +41,7 @@ let t = 0;             // reloj del lanzamiento, en segundos de MUNDO
 let dur = 0;           // los segundos de ESTE lanzamiento; 0 si no hay ninguno
 let usos = 0;          // cuantas veces se lanzo en esta corrida (para la leccion de primera vez)
 let latT = 0;          // reloj del latido
+let graciaHasta = -1;  // (RAS_LIBRE) hasta cuando (reloj del que llama) nada mata despues del golpe que corto el poder
 
 /**
  * TECLA 6. Devuelve la señal para el feedback (game.js pone el beep, la radio y el popup):
@@ -50,7 +51,7 @@ let latT = 0;          // reloj del latido
  * NUNCA consume la barra si no se lanza, que es la misma regla que `chancha.pedir`.
  */
 export function toggle() {
-  if (on) { on = false; t = 0; dur = 0; latT = 0; return 'off'; }
+  if (on) { ultimaT = t; golpeSig = 'fin'; on = false; t = 0; dur = 0; latT = 0; return 'off'; }
   return 'empty';                      // ya no se lanza a mano: el flow lo dispara la racha
 }
 
@@ -64,6 +65,8 @@ export function lanzar(segundos) {
   const s = Math.max(0, +segundos || 0);
   if (on || s <= 0) return null;
   on = true; t = 0; dur = s; latT = 0; usos++;
+  // (RAS_LIBRE) LOS ESCUDOS: los aciertos de mas en la aguja perdonan golpes — cada ESCUDO_CADA por encima de las 7 letras
+  escudos = RAS_LIBRE.ON ? Math.floor(Math.max(0, s - RAS_CORRIDA.ESCUDO_DESDE) / RAS_CORRIDA.ESCUDO_CADA) : 0;
   return 'on';
 }
 
@@ -84,9 +87,10 @@ export function tick(dt, e) {
     // Salir del pasillo —muerte, relevo, climax, devcam— APAGA el poder. La CARGA sobrevive (es
     // de la corrida, como el score y como la barra del MOMENTUM), pero lo lanzado se pierde con
     // el avion: es exactamente la misma regla que sus dos hermanos, y conviene que lo sea.
-    if (on) { on = false; t = 0; latT = 0; }
+    if (on) { ultimaT = t; golpeSig = 'fin'; on = false; t = 0; latT = 0; }   // (RAS_LIBRE: con la cuenta de la corrida)
     return out;
   }
+  if (e.tope) topeS = e.tope;
   if (on) {
     t += dt;
     // EL LATIDO (RF-05). Va aca y no en el audio por el mismo motivo que las señales: este modulo
@@ -98,18 +102,47 @@ export function tick(dt, e) {
       latT += dt;
       if (latT >= ritmo) { latT -= ritmo; out.latido = true; }
     }
-    if (t >= dur) { on = false; t = 0; dur = 0; latT = 0; out.sig = 'end'; }
+    if (t >= dur && !RAS_LIBRE.ON) { on = false; t = 0; dur = 0; latT = 0; out.sig = 'end'; }
+    // (RAS_LIBRE: el tope, MAX_S — 16/12; se va con la cuenta de la corrida, como al caer)
+    else if (RAS_LIBRE.ON && t >= (topeS = e.tope || RAS_LIBRE.MAX_S)) { ultimaT = t; golpeSig = 'fin'; on = false; t = 0; dur = 0; latT = 0; out.sig = 'end'; }
   }
   return out;
 }
 
+/** EL GOLPE (RAS_LIBRE, 15/12). Lo preguntan los que pegan o matan (choque, ola, fauna, disparo) ANTES de cobrar, con su
+ *  reloj `ahora` (run.t). Devuelve true si el golpe NO cuenta: solo si queda un ESCUDO (se gasta, y GRACIA s perdonan lo que
+ *  siga del mismo obstaculo). Sin escudo, los impactos son los del juego. Sin RAS_LIBRE es la ULTI de siempre: nada te toca.
+ *  `quien` = 'choque' | 'disparo' — lo que corto el poder, para el que pone el sonido (ver `ultimoGolpe`). */
+let golpeSig = null, escudos = 0, ultimaT = 0;
+/** Los segundos que duro la ultima corrida (para la cuenta del final). */
+export const ultimaDuracion = () => ultimaT;
+export function aguanta(ahora, quien = 'choque') {
+  if (!RAS_LIBRE.ON) return on;
+  if (ahora < graciaHasta) return true;
+  if (on && escudos > 0) { escudos--; graciaHasta = ahora + RAS_LIBRE.GRACIA; golpeSig = 'escudo'; return true; }   // el escudo se gasta y sigue
+  // (15/12, el autor: "los impactos son normales como el juego") sin escudo, el golpe es el de siempre — daño o muerte, y
+  // el poder se apaga con el avion (`tick`, fuera del pasillo)
+  return false;
+}
+/** El golpe que corto el poder desde la ultima pregunta (y lo consume): el orquestador pone el sonido. */
+export function ultimoGolpe() { const g = golpeSig; golpeSig = null; return g; }
+/** Los escudos que quedan (RAS_LIBRE). */
+export const escudosQuedan = () => (on ? escudos : 0);
+/** Segundos que lleva puesto (la RAMPA de la siembra, RAS_LIBRE). */
+export const tiempo = () => (on ? t : 0);
+/** Cuanto se adensa la siembra ahora (1 = como siempre). */
+export const densidad = () => (on && RAS_LIBRE.ON ? Math.min(RAS_LIBRE.DENS_MAX, 1 + RAS_LIBRE.DENS_K * t) : 1);
+/** ¿Esta en la version de esquive (sin ayuda)? */
+export const libre = () => RAS_LIBRE.ON;
+
 /** ¿El resorte y el colchon estan puestos? Lo pregunta `flight.js` (RF-01, RF-02). */
 export const active = () => on;
 /** Lo que queda del lanzamiento, en segundos — lo dibuja la PALABRA, que se va apagando. */
-export const restante = () => (on ? Math.max(0, dur - t) : 0);
+export const restante = () => (on ? Math.max(0, (RAS_LIBRE.ON ? topeS : dur) - t) : 0);   // (RAS_LIBRE: contra el tope MAX_S)
 /** Los segundos con los que arranco este lanzamiento: la palabra necesita los dos para saber que
  *  fraccion tiene que dibujar encendida. */
-export const duracion = () => dur;
+export const duracion = () => (on && RAS_LIBRE.ON ? topeS : dur);
+let topeS = RAS_LIBRE.MAX_S;   // (16/12: el tope de ESTA corrida — game.js lo pasa en tick: el del tutorial es mas corto)
 /** ¿Es la PRIMERA activacion de esta corrida? La leccion del sapito se muestra una vez (RF-05). */
 export const primeraVez = () => usos === 1;
 
@@ -145,7 +178,7 @@ export function cargar(seg) {
 
 /** Arranque de PARTIDA (no de vida): barra vacia, poder apagado, banda a cero. Lo llama el reset
  *  del run, igual que resetTempo/resetChancha. */
-export function resetRasante() { on = false; t = 0; dur = 0; latT = 0; usos = 0; camNombre = RAS_CAM; }
+export function resetRasante() { on = false; t = 0; dur = 0; latT = 0; usos = 0; camNombre = RAS_CAM; graciaHasta = -1; golpeSig = null; escudos = 0; }
 
 // ---------- SONDAS (QUITAR al cerrar el plan) ----------
 // `__rsdbg()` es la foto entera del poder y `__rscharge(seg)` lo LANZA con los segundos que le
@@ -153,7 +186,7 @@ export function resetRasante() { on = false; t = 0; dur = 0; latT = 0; usos = 0;
 // del fixture — y una racha a mano es justo lo que un fixture no puede hacer bien.
 if (typeof window !== 'undefined') {
   window.__rsdbg = () => JSON.stringify({
-    on, t: +t.toFixed(2), usos,
+    on, t: +t.toFixed(2), usos, escudos,
     resta: +restante().toFixed(2), alt: RAS_ALT, ceil: RAS_CEIL, spring: RAS_SPRING, dur: +dur.toFixed(2),
     cam: camNombre, lift: (RAS_CAMS[camNombre] || {}).lift, piso: (RAS_CAMS[camNombre] || {}).piso,
     lat: (RAS_CAMS[camNombre] || {}).lat || 0,

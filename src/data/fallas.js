@@ -41,8 +41,9 @@ export const MAX_FALLAS = 2;
  *  bombas o cañones". Si ya estaba fallado, le sube un grado. */
 export const ESQUIRLA = { p: 0.25, pesos: { bombas: 40, canon: 40, reabast: 10, altimetro: 10 } };
 
-/** VOLVER A LA BASE: cuanto tarda en volver reparado y lleno (segundos de vuelo). */
-export const BASE_T = 90;
+/** VOLVER A LA BASE: cuanto tarda en volver reparado y lleno (segundos de vuelo). (16/12, el autor via DEMO: el taller repara
+ *  de a UNO —game.js stepFallas— y cada arreglo, mas corto: 90 → 45. Tres fallados vuelven a los 45, 90 y 135 s) */
+export const BASE_T = 45;
 
 /** Elegir un indice segun pesos (con `rnd` 0..1). */
 function pesado(pesos, rnd) {

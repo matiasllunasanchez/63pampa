@@ -215,7 +215,15 @@ function caida(py, vy, piso) {
   }
   return t;
 }
-export function vyAlRas(py, pyIdeal, piso) {
+export function vyAlRas(py, pyIdeal, piso, arriba = false) {
+  // (16/12, RAS_LIBRE.BUQUE) `arriba`: por encima de la altura perfecta tambien — sale empujada hacia abajo para caer en el
+  // mismo tiempo que desde la ideal (con el poder de la corrida, cualquier altura sirve)
+  if (py >= pyIdeal && arriba) {
+    const T = caida(pyIdeal, 0, piso);
+    let lo = -60, hi = 0;
+    for (let i = 0; i < 20; i++) { const m = (lo + hi) / 2; if (caida(py, m, piso) < T) lo = m; else hi = m; }
+    return (lo + hi) / 2;
+  }
   if (py >= pyIdeal) return 0;
   const T = caida(pyIdeal, 0, piso);
   let lo = 0, hi = 40;

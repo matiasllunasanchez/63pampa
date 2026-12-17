@@ -7,6 +7,10 @@
 // Es el sistema mas limpio del motor: solo escribe los arrays del mundo y lee la corrida y el
 // mapa. No dibuja, no suena, no decide transiciones.
 
+import * as rasante from './rasante.js';
+import { patron as rasPatron } from './rasCorrida.js';
+import { RAS_CORRIDA, RAS_LIBRE } from '../data/tuning.js';
+import { blanco } from '../core/blanco.js';
 import { libreHasta } from './ruta.js';
 import { cfg, stats } from '../core/state.js';
 import { run } from '../core/run.js';
@@ -994,6 +998,48 @@ function sorteoPedida(objectiveDist) {
 if (typeof window !== 'undefined') window.__olaGigante = z => { const o = sembrarOlaGigante(); if (z > 0) o.z = +z; return JSON.stringify({ z: o.z, h: o.h, hMax: o.hMax }); };
 if (typeof window !== 'undefined') window.__olaGiganteDbg = () => JSON.stringify({ modo: gigModo, pedida: gigPedida, d: Math.round(run.dist), tierraN: esTierraEn(0, run.dist + OLA_GIGANTE.Z_NACE), mar: marAdelante(OLA_GIGANTE.SUELTO.MAR_M), sky: cfg.sky, previa: +previaGigante().toFixed(2), fg: +(run.fgzTormenta || 0).toFixed(2), gig: obstacles.filter(o => o.kind === 'gigante').map(o => ({ z: Math.round(o.z), h: +o.h.toFixed(1), done: o.done, revelada: o.revelada, rayos: o.rayos })), olas: obstacles.filter(o => o.type === 'ola' && o.kind !== 'gigante').map(o => o.kind[0] + Math.round(o.h)), otros: obstacles.filter(o => o.type !== 'ola').map(o => o.type) });
 
+// ---------- LA CORRIDA DEL RASANTE (RAS_LIBRE, systems/rasCorrida.js) ----------
+// Con el poder puesto y MAR ADELANTE (ni tierra, ni isla, ni callejon, ni barrera) la siembra de siempre se cambia por los
+// PATRONES: filas de fragatas quietas y olas, con una salida garantizada (tools/ras_bot.mjs). Fuera del mar, la de siempre
+// (adensada por `rasante.densidad()`).
+/** Lo que la etapa deja sembrar (null = todo). La usan la siembra de siempre y la corrida. */
+const soloPermitido = () => (run.soloMar === 'ola' ? ['ola'] : run.soloMar ? ['ola', 'birds'] : listaCon(val('solo', null), nivelEst()));
+let rasFalta = 0, rasGx = null, rasOn = false;
+function corridaRasante(dt) {
+  const on = rasante.active() && rasante.libre();
+  if (!on) { rasOn = false; return false; }
+  if (!rasOn) { rasOn = true; rasFalta = RAS_CORRIDA.LLEGADA; rasGx = plane.x; }   // el aire de la llegada
+  // LA ZONA DEL BUQUE (16/12, RAS_LIBRE.BUQUE): con el blanco adelante a menos de ZONA, la corrida no siembra — queda el buque
+  if (blanco.on && !blanco.escapando && blanco.z > 0 && blanco.z < RAS_LIBRE.BUQUE.ZONA) { rasGx = null; return true; }   // (z al buque; el PZ del avion, ~16 m, no cambia nada contra 2200)
+  const zN = run.dist + SPAWN_Z;
+  if (terrSiembra() !== 'sea' || (geoActiva() && (sueloEn(zN) !== 'sea' || islaEn(zN, 60)))
+    || carrilSeguro(run.dist, SPAWN_Z, ZZ_PARED_TALUD) || barreraCerca(zN - 40, 200)) { rasGx = null; return false; }
+  rasFalta -= run.spd * dt;
+  if (rasFalta > 0) return true;
+  // LO QUE PERMITE EL MODO (16/12, el autor via DEMO: "en el tutorial la corrida tira barcos"): la misma lista que la siembra
+  // de siempre (`solo`, abajo). Sin fragatas permitidas, solo patrones de olas; con pajaros permitidos, alguno fuera de la salida
+  const solo = soloPermitido();
+  if (solo && solo.indexOf('ola') < 0) { rasGx = null; return false; }   // (ni olas: la siembra de siempre, con su lista)
+  const sinBuques = !!solo && solo.indexOf('mast') < 0, aves = !solo || solo.indexOf('birds') >= 0;
+  const p = rasPatron(rasante.tiempo(), rasGx ?? plane.x, run.spd, rnd, run.latK || 1, sinBuques);
+  if (aves) for (const f of p.filas) if (rnd() < RAS_CORRIDA.AVES_P) {
+    const lado = f.gx > 0 ? -1 : f.gx < 0 ? 1 : (rnd() < 0.5 ? -1 : 1), x = Math.max(-FLY_X + 4, Math.min(FLY_X - 4, f.gx + lado * (12 + rnd() * 8)));
+    obstacles.push({ type: 'birds', x, y: spawnY('birds'), z: SPAWN_Z + f.dz, ...rumboAve(), white: rnd() < 0.5, done: false, ph: rnd() * 6, rasCorrida: true });
+  }
+  for (const f of p.filas) for (const it of f.items) {
+    const z = SPAWN_Z + f.dz;
+    if (it.type === 'mast') obstacles.push({ type: 'mast', x: it.x, h: SHIP_H, z, done: false, ph: rnd() * 6, rasCorrida: true });
+    else {
+      const o = spawnOla(it.kind, it.h);
+      o.z = z; o.x = it.x || 0; o.rasCorrida = true;
+      if (it.hw) o.hw = it.hw;
+      if (it.gapW) { o.gapX = it.gapX; o.gapW = it.gapW; } else { delete o.gapX; delete o.gapW; }
+    }
+  }
+  rasGx = p.gx; rasFalta = p.largo;
+  return true;
+}
+
 export function spawnSystem(dt, objectiveDist) {
   sorteoOlaGigante(objectiveDist);
   { const gig = giganteViva(), p = gig ? 1 : previaGigante();
@@ -1009,6 +1055,7 @@ export function spawnSystem(dt, objectiveDist) {
   // LA ZONA LIBRE del arranque de los modos sueltos (systems/ruta.js): lo primero que se siembra llega justo
   // donde termina
   if (libreHasta() && run.dist + SPAWN_Z < libreHasta()) return;
+  if (corridaRasante(dt)) return;   // (RAS_LIBRE: sobre el mar, con el poder puesto, siembra la corrida)
   // EL CORDON FINAL es de la APROXIMACION, no del resto de la corrida. La condicion es
   // `dist >= corte`, asi que una vez cruzada se queda cruzada para siempre — y eso, en una mision
   // con VUELTA (PLAN_MISION_CINCO_FASES §11), significaba que pasado el buque no volvia a nacer
@@ -1105,7 +1152,7 @@ export function spawnSystem(dt, objectiveDist) {
         obstacles.push({ type: 'jet', x: 24 * lado, y: y0 + 8, z: SPAWN_Z + 30, ...hpOf('jet'), ...mov('jet', 24 * lado), done: false, ph: ph + 2, forma: 'tijera' });
       }
     }
-    let solo = run.soloMar === 'ola' ? ['ola'] : run.soloMar ? ['ola', 'birds'] : listaCon(val('solo', null), nivelEst());
+    let solo = soloPermitido();
     if (solo && (cfg.globos === false || GLOBOS_OCULTOS.ON)) solo = solo.filter(t => t !== 'balloon');
     if (solo) {
       for (let i = 0; i < 6 && obstacles.length > n0; i++) {
@@ -1150,7 +1197,8 @@ export function spawnSystem(dt, objectiveDist) {
       censo.n++; censo.tipos[t] = (censo.tipos[t] || 0) + 1;
     }
     const dens = terrSiembra() === 'coast' ? 0.65 : 1;
-    run.nextSpawn = Math.max(34, (52 + rnd() * 42) - run.t * 0.8) * dens * SPAWN_DENS / obst;
+    run.nextSpawn = Math.max(34, (52 + rnd() * 42) - run.t * 0.8) * dens * SPAWN_DENS / obst
+      / rasante.densidad();   // (RAS_LIBRE: la corrida se adensa hasta que chocas)
   }
 
   // BOMBARDEO (cualquier mapa, cfg.bombs lo regula desde el menu [M]): bombas que caen del

@@ -28,7 +28,8 @@ import { T } from '../core/i18n.js';
 import { P } from '../data/palette.js';
 import { W, H, HOR, F, PZ } from '../render/ctx.js';
 import { pasoMuesca, muescaDe, velMuesca, cargaMuesca, turboEn } from '../core/muescas.js';
-import { TURBO, ALTO, RAS_ASIST, ISLAS_BOMBA_RECARGA, SIN_PREP_S, STICK_FONDO, MIRA_MANDA, GAS_TOPE, RADAR_DART, EXO_PIL, REGULADOR, CAM_REG, RAFAGAS } from '../data/tuning.js';
+import { RAS_CORRIDA, RAS_LIBRE } from '../data/tuning.js';
+import { TURBO, ALTO, RAS_ASIST, ISLAS_BOMBA_RECARGA, SIN_PREP_S, STICK_FONDO, MIRA_MANDA, GAS_TOPE, RADAR_DART, EXO_PIL, REGULADOR, CAM_REG, RAFAGAS, CH_MODO } from '../data/tuning.js';
 import { rafagasNuevo, rafagasPaso } from '../core/rafagas.js';
 import { hitbox } from '../core/hitbox.js';
 import { CANON_LIMITE, CANON_TRABA } from '../data/frio.js';
@@ -77,6 +78,7 @@ function asistRasante() {
 function algoAdelante() {
   for (const o of obstacles) {
     const dz = o.z - PZ;
+    if (o.rasCorrida || o.type === 'ola' || o.type === 'mast' && rasante.libre()) continue;   // (16/12: lo de la corrida se esquiva, no se tira)
     if (dz > 2 && dz < RAS_ASIST.TIRO_Z && !o.dead && Math.abs(o.x - plane.x) < RAS_ASIST.TIRO_X) return true;
   }
   return false;
@@ -284,7 +286,7 @@ function vertRasante(dt, inp, G, TH, DIVE) {
   const yr = suelo + rasante.alt(), techo = suelo + rasante.ceil(), k = rasante.spring();
   // LA ULTI SOSTIENE SOLA (25/11, el autor: "rasante deberia mantener el gas para que no caiga mientras esta usandose el
   // poder"): el gas, la picada y el viento no la mueven — va clavada al ras, que es "hacer todo perfecto"
-  if (rasante.active()) {
+  if (rasante.active() && !rasante.libre()) {   // (RAS_LIBRE: en la corrida ↑ trepa y al soltar el resorte te baja, RF-01)
     const tgt = Math.max(-20, Math.min(18, (yr - plane.y) * k));
     plane.vy += (tgt - plane.vy) * Math.min(1, dt * k);
     return;
@@ -295,8 +297,10 @@ function vertRasante(dt, inp, G, TH, DIVE) {
   } else {
     // la vertical DESEADA: proporcional al error, con los topes de siempre — el poder no
     // inventa velocidades nuevas, solo cambia hacia donde apunta la que ya habia
-    const tgt = Math.max(-20, Math.min(18, (yr - plane.y) * k));
-    plane.vy += (tgt - plane.vy) * Math.min(1, dt * k);
+    // (16/12, la corrida: resorte mas blando y sin rebote — RAS_LIBRE.MANEJO)
+    const RM = rasante.libre() ? RAS_LIBRE.MANEJO : null, kp = RM ? RM.RESORTE : k, kv = RM ? RM.AMORT : k;
+    const tgt = Math.max(-20, Math.min(18, (yr - plane.y) * kp));
+    plane.vy += (tgt - plane.vy) * Math.min(1, dt * kv);
   }
   if (inp.d) plane.vy -= DIVE * dt;                 // picar sigue siendo picar: el control no se toca
   plane.vy = Math.max(-20, Math.min(18, plane.vy));
@@ -311,6 +315,8 @@ const GUN_X = 0.9;
 let gunSide = 1;   // de que cañon sale el proximo tiro; se turnan
 
 let rafSt = rafagasNuevo(), vientoTanda = 2;   // (vientoTanda: segundos para la proxima tanda de rafagas en pantalla)   // el reloj de las rafagas de costado (`rafagas`)
+let abQuisoAntes = false, abNiegaT = -1e9;   // (16/12: el turbo apretado sin carga — ver AB_NIEGA)
+const AB_NIEGA = { VOL: 0.3, CADA: 0.6 };   // el error del Exocet al 30 %; no mas de uno cada CADA s aunque se aporree
 let reac = 1, reacT = 1;   // la reaccion de los controles: 1 sin turbo, TURBO.REACCION con (ver abajo); reacT sin el REGULADOR
 export function flightSystem(dt, deps) {
   // PIRUETA activa: systems/moves.js toma el control del avion este frame (escribe vx/vy/bank/
@@ -327,7 +333,9 @@ export function flightSystem(dt, deps) {
   // (REGULADOR, 7/12): la poscombustion anda siempre y multiplica la velocidad del gas de ese momento (regK, abajo)
   const regV = cfg.vert === 'reg';
   const abQuiere = inp.turbo && mvAllowsTurbo();
-  if (run.abVacio && run.abCarga >= AB_CARGA.VUELVE) run.abVacio = false;
+  // (16/12, el autor via DEMO: "tengo carga y no prende; no hace falta que este llena: con cualquier carga tiene que prender y
+  // durar menos"): vaciada, se vuelve a prender con SOLTAR y APRETAR otra vez si hay algo de carga (mantenido no tartamudea)
+  if (run.abVacio && (run.abCarga >= AB_CARGA.VUELVE || (!inp.turbo && run.abCarga > 0))) run.abVacio = false;
   // (28/11, el autor: "el poder rasante puede ir en postcombustion sin gastar barra"): con el poder, libre y gratis
   const abGratis = rasante.active();
   // (12/12, GAS_ZONAS, el autor: "en la cuarta zona… solo aqui se puede usar el turbo PERO NUNCA RECARGA"): en el REGULADOR
@@ -336,6 +344,20 @@ export function flightSystem(dt, deps) {
   const muesca = regV ? muescaDe(run) : 4, cargaK = regV ? cargaMuesca(muesca) : 1;
   const abPuede = (!regV || turboEn(run.throttle)) && (abGratis || (!run.abVacio && run.abCarga > 0));
   run.boost = ((abQuiere && abPuede) || mvTurboForzado()) && run.fuel > 0 && av.turbo;
+  // POSCOMBUSTION SIN CARGA (16/12, el autor via DEMO: "cuando aprieto el turbo y no tiene carga, que me avise"): al APRETAR
+  // (el flanco, no mantenido) con la barra vacia —no fuera de la zona del REGULADOR, ni sin nafta, ni con el turbo roto— suena
+  // el error del Exocet bajito y sale POSCOMBUSTION SIN CARGA de atras del velocimetro (render/hud.js, run.abNiega)
+  // (16/12, el autor via DEMO: tambien SIN NAFTA y con la POSCOMBUSTION ROTA por la averia, cada uno con su texto; no con el
+  // REGULADOR debajo del 50 %, que no lo pidio). El orden: sin nafta, rota, sin carga
+  // (16/12, despues: con el REGULADOR debajo de la zona del turbo, FALTA POTENCIA en ambar; SIN CARGA solo con la barra vacia de verdad)
+  const abNo = run.fuel <= 0 ? 'nafta' : !av.turbo ? 'rota' : regV && !turboEn(run.throttle) ? 'potencia'
+    : !abGratis && run.abCarga <= 0.001 ? 'carga' : null;
+  if (abQuiere && !abQuisoAntes && abNo
+    && !mvTurboForzado() && performance.now() - abNiegaT > AB_NIEGA.CADA * 1000) {
+    abNiegaT = run.abNiega = performance.now(); run.abNiegaK = abNo;   // (un sello, no un contador: sobrevive al reset de la corrida)
+    const d = sfxSrc('errorExocet'); sfxOne('errorExocet', d ? d.v * AB_NIEGA.VOL : undefined);
+  }
+  abQuisoAntes = abQuiere;
   if (run.boost && abQuiere && !mvTurboForzado() && !abGratis) {
     run.abCarga = Math.max(0, run.abCarga - dt / (run.abDuraS || AB_CARGA.DURA_S));
     if (run.abCarga <= 0) run.abVacio = true;
@@ -512,7 +534,8 @@ export function flightSystem(dt, deps) {
   // el de la charla: la divergencia 10 del §7 pide que el odometro del bidon se congele HABLANDO,
   // y nunca dijo nada de la canasta. Meterle `chAvance()` seria cambiarle el ritmo de los bidones
   // a LA CHANCHA de arriba, que no es de este item.
-  run.dist += run.spd * dt * chAvance() * cvAvance();
+  // (RAS_LIBRE, 15/12) LA CORRIDA RINDE: lo volado con el poder puesto cuenta KM_K hacia el objetivo (y la ruta)
+  run.dist += run.spd * dt * chAvance() * cvAvance() * (rasante.active() && rasante.libre() ? RAS_CORRIDA.KM_K : 1);
   run.fuelDist += run.spd * dt * cvAvance();
 
   // OBJETIVO cumplido. Segun el tipo de meta (ver GOALS):
@@ -601,7 +624,8 @@ export function flightSystem(dt, deps) {
     // LA MIRA MANDA (3/12, data/tuning.js MIRA_MANDA): el stick mueve la MIRA de costado —de a poco a medias, rapido a
     // fondo— y queda donde la dejaste; el avion vira hacia ella con su propia aceleracion. La mira se dibuja y apunta el
     // cañon por run.miraFX (render/plane.js, abajo). La altura, como siempre.
-    const M = MIRA_MANDA, s = inp.stickX || (inp.r - inp.l);
+    const RM = rasante.active() && rasante.libre() ? RAS_LIBRE.MANEJO : null;   // (16/12: la corrida, mas suelta)
+    const M = RM ? { ...MIRA_MANDA, VEL: RM.MIRA_VEL, TOPE: RM.MIRA_TOPE, ACEL: RM.MIRA_ACEL } : MIRA_MANDA, s = inp.stickX || (inp.r - inp.l);
     if (run.miraX == null) run.miraX = plane.x;
     run.miraX += Math.sign(s) * Math.pow(Math.abs(s), M.CURVA) * M.VEL * dosX * dtL;
     run.miraX = Math.max(plane.x - M.LEJOS * dosX, Math.min(plane.x + M.LEJOS * dosX, run.miraX));
@@ -616,9 +640,10 @@ export function flightSystem(dt, deps) {
   } else {
     // (2/12, STICK_FONDO) el stick al fondo empuja un poco mas y deja ir un poco mas rapido de costado
     // (15/12: `run.latK`, data/perfiles.js `lateral` — el A-4B se corre mas rapido de costado)
-    const fx = inp.fondoX || 0, latK = run.latK || 1, topeX = 30 * (1 + STICK_FONDO.VEL * Math.abs(fx)) * (run.regAut || 1) * dosX * latK;
-    plane.vx += ((inp.r - inp.l) * 115 + fx * STICK_FONDO.ACEL) * reac * dosX * latK * dtL;
-    if (!inp.r && !inp.l) plane.vx *= Math.max(0, 1 - 4.5 * reac * dtL);
+    const RM = rasante.active() && rasante.libre() ? RAS_LIBRE.MANEJO : null;   // (16/12: la corrida, mas suelta)
+    const fx = inp.fondoX || 0, latK = run.latK || 1, topeX = 30 * (RM ? RM.DIR_TOPE : 1) * (1 + STICK_FONDO.VEL * Math.abs(fx)) * (run.regAut || 1) * dosX * latK;
+    plane.vx += ((inp.r - inp.l) * 115 * (RM ? RM.DIR_ACEL : 1) + fx * STICK_FONDO.ACEL) * reac * dosX * latK * dtL;
+    if (!inp.r && !inp.l) plane.vx *= Math.max(0, 1 - (RM ? RM.DIR_FRENO : 4.5) * reac * dtL);
     plane.vx = Math.max(-topeX, Math.min(topeX, plane.vx));
     // gas: mantener ARRIBA empuja hacia arriba; al soltar, la gravedad gana y el avión cae
     const G = 22, TH = 55, DIVE = 30;
@@ -643,8 +668,14 @@ export function flightSystem(dt, deps) {
   run.caeSin = (suaveV && (run.sosten ?? 1) <= 0 || cfg.vert === 'reg' && run.regPerdida) && run.fuel > 0 && plane.vy < -0.3 && !run.mv && !rasante.active() && !agu.activo()
     ? Math.min(1, 0.3 + -plane.vy / 12) : 0;
   if (rollVx !== null) plane.vx = rollVx;
+  // EL TIRON DE LA BOMBA RASANTE (16/12, RAS_LIBRE.BUQUE): soltada con el poder, el avion trepa solo por encima del buque
+  if (run.tironT > 0) {
+    run.tironT -= dt;
+    if (plane.y >= RAS_LIBRE.BUQUE.TIRON_ALT) run.tironT = 0;
+    else plane.vy += (RAS_LIBRE.BUQUE.TIRON_VY - plane.vy) * Math.min(1, dt * 8);
+  }
   // LA AYUDA DEL RASANTE (25/11, RAS_ASIST): con el poder, lo que se te viene encima te corre de costado
-  if (rasante.active() && !run.mv) plane.vx = Math.max(-34, Math.min(34, plane.vx + asistRasante() * dt));
+  if (rasante.active() && !rasante.libre() && !run.mv) plane.vx = Math.max(-34, Math.min(34, plane.vx + asistRasante() * dt));
   // throttle (palanca de gas): sube al dar gas, baja al soltar — solo indicador visual
   // (23/11, el autor: "usar la de GAS y mostrar el casteo ahi: cuando llega a 100 de gas esa barra se carga"): en SUAVE la
   // palanca la mueve LT (mantener), no ↑ — ↑ ↓ ya son subir y bajar como los costados
@@ -731,6 +762,17 @@ export function flightSystem(dt, deps) {
     const extraT = run.boost ? extraTurboPorSeg(base, turboR) * (cfg.turboGastoX || 1) : 0;
     run.fuel -= (base + extraT) * (cfg.fuelScale || 1) * dt / NAFTA_DURA   // (2/12: dura el doble)
       * (CHV_FUEL_FREEZE ? cvAvance() : 1) * naftaSys.escalaGasto();
+    // LA NAFTA IDEAL de los numerales (16/12, CICLO, el relevo la hereda — game.js relevoDesde): crucero normal —el gas del
+    // despegue, REGULADOR.ARRANCA, sin turbo ni el alivio del rasante—, con la misma fase y escalas que la del lider
+    if (run.fuelIdeal != null) {
+      const gasI = cfg.vert === 'reg' ? REGULADOR.GASTO0 + (1 - REGULADOR.GASTO0) * REGULADOR.ARRANCA : 1;
+      // (16/12, "siempre llegan"): un tramo ideal gasta a lo sumo CH_MODO.CICLO_IDEAL_TRAMO —el escape largo o la ida lenta del
+      // lider no cuentan— y nunca baja de 1 %: el numeral ideal llega siempre a la chancha que toca
+      const d = Math.min(FUEL_RATE * fase * gasI * (cfg.fuelScale || 1) * dt / NAFTA_DURA * (CHV_FUEL_FREEZE ? cvAvance() : 1),   // (sin escalaGasto: no solto sus tanques)
+        Math.max(0, CH_MODO.CICLO_IDEAL_TRAMO - (run.idealTramo || 0)));
+      run.idealTramo = (run.idealTramo || 0) + d;
+      run.fuelIdeal = Math.max(1, run.fuelIdeal - d);
+    }
     // …y el % pasa al tanque (externos primero): asi quemarlos aliviana, como con ruta (30/9)
     naftaSys.sincronizar();
   }
@@ -809,7 +851,9 @@ export function flightSystem(dt, deps) {
   // hay estado RASANTE, sin estado no hay flow. Se corta en el origen y todo lo de abajo cae solo.
   // (11/12: encarando el buque no — BL_BLANCO.VEDA_RAS_M; `deps.vedaRas` lo mide game.js)
   const veda = !!deps.vedaRas;
-  if (veda && rasante.active()) rasante.toggle();
+  // (16/12, RAS_LIBRE.BUQUE, el autor via DEMO aprobo la propuesta (b)): la CORRIDA ya puesta NO se apaga encarando el buque —
+  // te lleva hasta la suelta y el tiron te saca por encima (game.js); la veda sigue sin dejar CARGAR el poder ahi
+  if (veda && rasante.active() && !rasante.libre()) rasante.toggle();
   const bandaAMano = cfg.poderes !== false && enPerfecto && !rasante.active() && !run.exoPil && !veda;   // (5/12: el Exocet no carga RASANTE)
   if (bandaAMano) { run.streak = Math.min(AGU.CARGA, run.streak + dt); run.graceT = 0.45; }
   else if (run.graceT > 0 && enPerfecto) run.graceT -= dt;
@@ -1041,7 +1085,9 @@ export function flightSystem(dt, deps) {
     // (EL 909 DEL BUQUE, PLAN_DEFENSAS_BUQUE: cerca de un buque con su Sea Dart apagado, no carga — `radarBuque`)
     // (LA CHANCHA FRENA EL MUNDO, 29/11 — CH_SIEMPRE.FRENA, game.js `run.chanchaFrena`: mientras viene y en la cita la barra
     // no carga, y no sale ninguna oleada nueva de Sea Dart)
-    if (run.radarVisto && !run.chanchaFrena) run.detection += dt / ((cfg.detCargaS || 1.4) * (run.detK || 1)) * radarBuque(); else if (!run.chanchaFrena) run.detection -= dt / 0.9 * (run.trackerK || 1);
+    // (RAS_LIBRE, 15/12) EN LA CORRIDA EL RADAR NO TE VE: la barra solo baja (tu propio radar prendido te sigue delatando)
+    if (rasante.active() && rasante.libre()) run.detection -= dt / 0.9;
+    else if (run.radarVisto && !run.chanchaFrena) run.detection += dt / ((cfg.detCargaS || 1.4) * (run.detK || 1)) * radarBuque(); else if (!run.chanchaFrena) run.detection -= dt / 0.9 * (run.trackerK || 1);
     // EL RADAR PROPIO TE DELATA (15/10): prendido, los buques escuchan la emision — aunque vueles al ras
     // (26/11: FUERA DEL ALCANCE de su radar —la ruta, antes de la linea— no hay nadie que escuche: no delata. EL SHEFFIELD
     // busca ahi, alto y lejos)
@@ -1137,7 +1183,7 @@ export function flightSystem(dt, deps) {
   // (sin cañon —`sinCanon` en data/planes.js, los aviones que no tenian armas— el gatillo no dispara)
   // (…ni con los CAÑONES MUDOS, la falla TOTAL de data/fallas.js: `run.falCanon` 3)
   // (25/11) LA ULTI DISPARA SOLA y no recalienta (RAS_ASIST): tira cuando hay algo adelante
-  const ulti = rasante.active();
+  const ulti = rasante.active() && (!rasante.libre() || RAS_LIBRE.AUTO_TIRO.ON);   // (RAS_LIBRE: el cañon tira solo, 16/12 — AUTO_TIRO; el gatillo sigue)
   if (ulti) { run.heat = 0; run.overheat = false; }
   const gatillo = (inp.fire || (ulti && algoAdelante())) && !inp.apunta && !run.sinCanon && !(run.falCanon >= 3);
   const met = METRALLAS[run.metralla] || METRALLAS[1];   // comun, plata u oro (data/tuning.js)

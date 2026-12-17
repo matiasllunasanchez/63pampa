@@ -39,8 +39,10 @@ export const MANIOBRAS = {
 // variadas por avion"): el TECHO de velocidad, en Mach a nivel del mar —el real del avion (fuentes en el commit)—; con la
 // poscombustion entera llega a `machAfter` (licencia del juego, solo los Mirage/Dagger). null = sin techo (los lentos ya
 // tienen el suyo en data/planes.js `vuelo`). `lateral`: cuanto mas rapido se corre de costado (1 = el de siempre)
+// `alarmaRef` (16/12, el autor via DEMO: "la referencia es POR AVION"): sale de CRUCERO_KMH (abajo) = crucero del A-4 / el
+// suyo. A su velocidad normal (run.velU 1) la alarma corre a 1/alarmaRef: el que de verdad crucero mas rapido la borra antes
 const BASE = { maniobras: 'agil', rolido: 1, bancoKm: null, grupos: {}, fallasK: 1, frio: {}, esquive: 0.08, rayo: 1,
-  machMax: null, machAfter: null, lateral: 1 };
+  machMax: null, machAfter: null, lateral: 1, alarmaRef: 1 };
 
 /** EL ESQUIVE (21/11, el autor: "cualquier pirueta aumenta muchisimo las chances de no recibir disparos y esquivarlos,
  *  va a depender del avion… un % de esquive base segun avion que aumenta bastante con ciertas piruetas que puede o no
@@ -120,7 +122,37 @@ export const PERFILES = {
 };
 
 /** El perfil del avion `key` (con los valores por defecto donde no dice). */
-export const perfilDe = key => ({ ...BASE, ...(PERFILES[key] || {}) });
+// EL CRUCERO REAL de cada avion, en km/h (16/12, el autor via DEMO: la alarma por avion, opcion "crucero real"). Ancla: el
+// A-4 a 801 (valor de juego elegido por el autor: GlobalSecurity, solo un fragmento de busqueda — pagina bloqueada, sin variante
+// ni altura, NO VERIFICADO). Las alturas de las fuentes no son iguales: la comparacion es aproximada. `alarmaRef` = A-4 / este.
+// Fuente y confianza, una por renglon:
+const CRUCERO_A4 = 801;
+export const CRUCERO_KMH = {
+  sky: 801, a4c: 801, a4q: 801,   // GlobalSecurity A4D (fragmento, no verificado) — confianza: ninguna, valor del autor
+  dagger: 956,      // = Mirage 5 (mismo fuselaje; el del Nesher no tiene fuente) — decision del autor
+  mirage: 956,      // 516 kn, sin altura, Mirage 5 generico — Donald & Lake, Encyclopedia of World Military Aircraft (1996) p.129 — media
+  supere: 966,      // 600 mph, sin altura — Air & Space Forces Magazine, Airpower Classics: Super Etendard, oct 2012 — media-baja
+  mb339: 817,       // 441 kt TAS / M0,77, sin altura — SkyBrary M339 (fragmento de busqueda) — baja
+  pampa: 747,       // 403 kn a 4000 m — Jane's All the World's Aircraft 1988–89 pp.3–4 — media-alta
+  herc: 541,        // 292 kn, sin altura (C-130H) — Wikipedia, ficha del C-130H — media
+  pucara: 430,      // 230 kn economico a 1800 m — Jane's Civil & Military Upgrades 1994–95 pp.2–4 — media
+  neptune: 333,     // 180 kn, sin altura (P-2H) — Wilson, Combat Aircraft since 1945 (2000) p.82 — media
+  learjet: 815,     // 440 kt, sin altura (35A) — AOPA Pilot, Quick Look: Learjet 35/36, may 2013 — media (crucero alto)
+  citation: 661,    // 357 kn a 35000 ft (Citation I) — Jane's Civil & Military Upgrades 1994–95 pp.300–301 — media
+  merlin: 560,      // 300 kn a 10000 ft, crucero maximo (Merlin IIIC) — Jane's 1982–83 pp.364–366 — media (no se cual uso la FAA)
+  mu2: 483,         // 261 kn a 25000 ft, economico (MU-2L) — Jane's 1976–77 pp.127–129 — media
+  aerostar: 476,    // 257 kt crucero maximo (601P), sin altura — Plane & Pilot, Piper Aerostar 600/601/700P — baja-media
+  commander: 517,   // 279 kt a 20000 ft, normal (690A) — Twin Commander, ficha del 690A — media-alta
+  guarani: 450,     // 240 kn economico, sin altura — Jane's 1965–66 pp.3–4 — media
+  chinook_faa: 254, chinook_ej: 254,   // 137 kt (CH-47C), sin altura — aero-web.org (fragmento, sin fuente) — baja
+  uh1h: 204,        // 110 kn a 5700 ft — Jane's 1987–88 p.365 — media-alta
+  bell212: 185,     // 100 kn — Bell 212 RFM BHT-212IFR-FM-1 rev 3 — media-alta
+  puma_ej: 248, puma_pna: 248,   // 134 kn economico (SA 330H, no L) — Jane's 1976–77 p.41 — media
+  a109: 285,        // 154 kt normal (A109A) — GlobalAir (fragmento) — baja
+  t34c: 396,        // 214 kn a 17000 ft, crucero maximo — Jane's 1988–89 pp.329–330 — media
+  skyvan: 278,      // 150 kn economico a 10000 ft (Skyvan 3) — Jane's Civil & Military Upgrades 1994–95 pp.228–229 — media-alta
+};
+export const perfilDe = key => ({ ...BASE, ...(CRUCERO_KMH[key] ? { alarmaRef: CRUCERO_A4 / CRUCERO_KMH[key] } : {}), ...(PERFILES[key] || {}) });
 
 /** ¿El avion `key` puede hacer la maniobra `id` (data/moves.js / data/upgrades.js)? `alto` (m sobre el agua o el suelo,
  *  opcional): al ras, el ala delta no hace las de giro cerrado (`ras`). */

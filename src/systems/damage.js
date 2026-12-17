@@ -14,7 +14,7 @@ import { run } from '../core/run.js';
 import { cartel } from '../core/cartel.js';
 import { cfg, stats, plane } from '../core/state.js';
 import { parts } from '../core/world.js';
-import { popup, proj, danoAlReloj } from '../core/fx.js';
+import { popup, proj, danoAlReloj, golpeTexto } from '../core/fx.js';
 import { nuevoHumo, apagarHumo, humoFocos } from '../core/humo.js';
 import { PZ } from '../render/ctx.js';
 import { T } from '../core/i18n.js';
@@ -86,19 +86,29 @@ export const esquiveAhora = () => chanceEsquive(run.esquiveBase ?? 0.08, run.esq
  * Un impacto. Devuelve TRUE si el avion cae (el que llama arma su `{ death }` como siempre).
  * Devuelve FALSE si lo aguanto: acá se avisa, se sacude y se sigue volando.
  */
+/** LA CAUSA DEL GOLPE, en corto (la que antes salia de atras de la caja de SALUD; 15/12 viaja con el "-N"). */
+export function causaGolpe(c) {
+  const k = 'golpe_' + String(c || '').replace(/^death_/, ''), t = T(k);
+  return t && t !== k ? t : T('golpe_generico');
+}
+/** EL ESCALON DE DAÑO ("te quedaste sin turbo"): noticia del golpe — junto al avion, un poco mas abajo que el "-N" (15/12). */
+function escalonTexto(id) { const s = proj(plane.x, plane.y, PZ); golpeTexto(s.x, s.y + 16, T('dmg_' + id), P.warn); }
+
 export function takeHit(cause) {
   // EL ESQUIVE (data/perfiles.js ESQUIVE): un disparo que te alcanzo puede pasar de largo — la base del avion, y
   // mucho mas en plena pirueta. No se cobra, no sacude; sale el cartelito y cuenta como esquivado.
   // (25/11) CON EL PODER RASANTE —la ULTI, RAS_ASIST en data/tuning.js— nada te toca: ni un rasguño
-  if (rasante.active()) return false;
+  if (!rasante.libre() && rasante.active()) return false;
   // (5/12) EL EXOCET PILOTABLE no tiene chapa: el golpe pasa derecho y game.js (`exoAguanta`) le cuenta los disparos
   if (run.exoPil) return true;
   if (esDisparo(cause) && Math.random() < esquiveAhora()) {
     stats.dodges = (stats.dodges || 0) + 1; run.esquivoT = run.t;
-    popup(W / 2, 50, T('esquivo'), P.accent);
+    { const s = proj(plane.x, plane.y, PZ); golpeTexto(s.x, s.y - 14, T('esquivo'), P.accent); }   // (15/12: junto al avion)
     beep(1250, 0.07, 'triangle', 0.035, 1900);
     return false;
   }
+  // (RAS_LIBRE, 15/12) el golpe que te alcanzo —y no esquivaste— CORTA el rasante en vez de pegarte; en la gracia, nada
+  if (rasante.libre() && rasante.aguanta(run.t, 'disparo')) return false;
   const before = run.integ;
   // LA CAUSA, para el cartel que sale de atras de la caja de SALUD (render/hud.js drawAvisosCaja, 19/11)
   run.golpeCausa = cause; run.golpeN = (run.golpeN | 0) + 1;
@@ -114,7 +124,7 @@ export function takeHit(cause) {
   }
   // EL "-N" QUE VUELA AL RELOJ DE SALUD (12/12): lo que pego entero (lo que paro el escudo y lo que paso a la chapa), aunque
   // el escudo lo haya parado todo — la aguja amarilla tambien es vida
-  if (!r.down && r.pego > 0) { const s = proj(plane.x, plane.y, PZ); danoAlReloj(s.x, s.y, r.pego); }
+  if (!r.down && r.pego > 0) { const s = proj(plane.x, plane.y, PZ); danoAlReloj(s.x, s.y, r.pego, causaGolpe(cause)); }   // (15/12: con la causa)
   run.integ = r.integ;
   // EL MANDO (26/11): la bala que pega en la chapa es un tac seco; lo demas, un golpe grave segun cuanto saco
   if (!r.down) { if (esDisparo(cause) && (r.dmg || 0) < 15) vibraBala(); else vibraDano(Math.min(1, (r.dmg || 0) / 40)); }
@@ -136,7 +146,7 @@ export function takeHit(cause) {
   // el popup grande sale SOLO al bajar de escalon: un numero cada vez que te rozan es ruido,
   // pero "te quedaste sin turbo" es una noticia y tiene que leerse
   // (12/12: el "-N%" del medio de la pantalla lo reemplaza el que vuela al reloj, arriba)
-  if (t.id !== t0.id && shown()) cartel(T('dmg_' + t.id), P.warn);   // (en ESCUADRON los escalones no cambian nada)
+  if (t.id !== t0.id && shown()) escalonTexto(t.id);   // (en ESCUADRON los escalones no cambian nada)
   return false;
 }
 
@@ -170,7 +180,7 @@ export function roce(dt, lim) {
     const n = Math.floor(before / 20) - Math.floor(a.integ / 20);
     if (n > 0) tickDesgaste(n);
     const t = tierOf(a.integ), t0 = tierOf(before);
-    if (t.id !== t0.id) cartel(T('dmg_' + t.id), P.warn);
+    if (t.id !== t0.id) escalonTexto(t.id);
   }
   return false;
 }

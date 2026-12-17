@@ -71,5 +71,7 @@ export const FAUNA = {
  *  estas cosas de tierra en una velocidad de fase 1, ahi se considera al elemento visto y se gana la estampita"). TIERRA:
  *  las especies que cuentan asi; CERCA_X / CERCA_Z (m): de costado y hacia adelante del avion, en el pasillo; CERCA_ISLAS
  *  (m): en LAS ISLAS; MARGEN: lo que se tolera por encima de la velocidad de la zona 1 (data/tuning.js GAS_ZONAS.VEL[1]).
- *  Las del mar y el albatros siguen como siempre: con verlas alcanza. */
-export const FAUNA_VISTA = { TIERRA: ['pinguino', 'lobo', 'elefante', 'oveja'], CERCA_X: 70, CERCA_Z: 120, CERCA_ISLAS: 200, MARGEN: 0.08 };
+ *  (16/12, el autor via DEMO: "a 1500 km/h pasando una oveja no la viste"): TODAS las especies piden pasar despacio (la zona 1
+ *  + MARGEN, ~0,58 de la velocidad de siempre) y cerca — las de TIERRA con CERCA_X / CERCA_Z, las del mar y el albatros con
+ *  MAR_X / MAR_Z (son mas grandes y se ven de mas lejos); en LAS ISLAS, CERCA_ISLAS para todas. */
+export const FAUNA_VISTA = { TIERRA: ['pinguino', 'lobo', 'elefante', 'oveja'], CERCA_X: 70, CERCA_Z: 120, MAR_X: 90, MAR_Z: 200, CERCA_ISLAS: 200, MARGEN: 0.08 };

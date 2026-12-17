@@ -574,6 +574,25 @@ export const CH_RATE_TRABADO = 6;   // % de tanque por segundo trabado (lleno en
 // Hercules sacude, la manguera tira y afloja, el piloto corrige. Amplitudes en unidades de mundo (X, Y)
 // y de pose (alabeo y cabeceo, -1..1); tres senos desparejos por eje para que no se lea como un vaiven
 // de reloj, y un TIRON de la manguera cada tanto (TIRON_CADA s).
+// LA CHANCHA TIENE VELOCIDAD (16/12, el autor via DEMO: "hoy la pedis en turbo a cualquier velocidad y carga — esta mal"): por
+// encima de MAX_KMH no viene (contesta su piloto: LINEAS en data/strings.js ch_rapido_*, ninguna dos veces seguidas) y sale
+// DEMASIADO RAPIDO de atras de la nafta; si aceleras enganchado te soltas y ella queda atras ATRAS_V m/s, hasta ATRAS_M; vuelve
+// (y se puede enganchar) por debajo de VUELVE_KMH. Un aviso cada CADA s, como el turbo sin carga. MAX_KMH: 250 kn, el tope del KC-130
+// para reabastecer jets segun la doctrina de EE.UU. (FAS, man.fas.org/dod-101/sys/ac/kc-130.htm); la cifra de los KC-130H
+// argentinos en 1982 NO tiene fuente. VUELVE_KMH en la misma proporcion que antes (370/400).
+export const CH_VEL = { MAX_KMH: 463, VUELVE_KMH: 428, ATRAS_M: 30, ATRAS_V: 20, CADA: 0.6, LINEAS: 8 };
+// LA CHANCHA POR MODO (16/12, el autor via DEMO). PATRIA: con la tecla, una cada PATRIA_CADA s contados desde que SE VA (el
+// costo en puntos es COSTOS.chancha de data/modos_sueltos.js; la carta +1 CHANCHA da una gratis y saltea la espera). CICLO: sin
+// tecla — viene SOLA dos veces por tramo, en la calma del principio (a CICLO_IDA_U del camino) y al abrirse el escape, y espera
+// CH_WINDOW s; si no la agarras, se perdio ese tramo. LIBRO: lo dice cada mision (`chanchaTecla`, `chanchaVueltaSola`).
+// CICLO (16/12, el autor: "volando normal llegas a la chancha entrando en rojo; con mucho turbo, justo; con turbo todo el
+// tiempo te secas antes y usas la extra"): la nafta pasa de un tramo al otro; la Chancha viene sola en la IDA de cada
+// tramo 5, 9, 13… (cada ciclo, el primero tambien, son CICLO_CADA tramos enteros) y hay CICLO_EXTRA llamadas con la tecla por corrida (la carta +1 CHANCHA suma otra).
+// CICLO_NAFTA_K: el gasto del CICLO contra NAFTA_ESCALA. Medido en Electron (A-4B, gas 70 %): la ida al buque ~39 s a
+// 0,316 %/s; el escape (4 estrellas a ESCAPE_EST_S, calculado) 15–30 s → 17–22 % por tramo: 4 tramos son 68–88 %, se llega a
+// cada chancha con ~12–32 % (era ×1,25 con la chancha en el 4: el segundo ciclo ya eran 4 tramos y se secaba).
+// CICLO_IDEAL_TRAMO: el % que gasta a lo sumo un tramo de la nafta IDEAL (la del relevo): 4 tramos x 23 = 92 < 100.
+export const CH_MODO = { PATRIA_CADA: 120, CICLO_IDA_U: 0.04, CICLO_CADA: 4, CICLO_EXTRA: 1, CICLO_NAFTA_K: 1, CICLO_IDEAL_TRAMO: 23 };
 export const CH_VAIVEN = { X: 0.28, Y: 0.16, BANK: 0.09, PITCH: 0.06, TIRON: 0.35, TIRON_CADA: 4.2 };
 // EL AJUSTE A LA CANASTA (23/11, el autor: "el centrado hacia la manguera se esta haciendo INMEDIATO… un movimiento
 // rapido pero secuencial y fluido donde el avion se ajusta al centro"): al trabarse, el avion VA desde donde estaba
@@ -900,6 +919,60 @@ export const RAS_ALT = 2.4;
 //     encima, mas fuerte cuanto mas cerca y mas centrado (systems/flight.js `asistRasante`);
 //   · DISPARA SOLO: el cañon tira cuando hay algo adelante (a menos de TIRO_Z m y TIRO_X de costado), sin recalentar.
 export const RAS_ASIST = { LEJOS: 75, FUERZA: 700, MARGEN: 3.5, DUR: 6, TIRO_Z: 140, TIRO_X: 9 };
+// EL RASANTE COMO CORRIDA DE ESQUIVE (15/12, el autor: "el juego es ESQUIVAR cosas; el avion DISPARA SOLO, y el rasante dura
+// HASTA QUE CHOCAS CON ALGO"). Con ON: sin esquive automatico (lo manejas vos; al soltar, el resorte te devuelve al ras),
+// sin reloj — dura hasta que caes. Los impactos son LOS DEL JUEGO (15/12, el autor: "los impactos son normales como el
+// juego"): daño o muerte como siempre; solo un ESCUDO (RAS_CORRIDA.ESCUDO_*) perdona uno, y GRACIA s lo que siga del mismo
+// obstaculo. (El cañon es del jugador: no dispara solo.) La RAMPA es para que termine: la siembra se adensa DENS_K por segundo de rasante, hasta DENS_MAX.
+// ON false = la ULTI del 25/11 tal cual (inmune, esquiva y dispara sola, dura los segundos juntados). EN PRUEBA.
+// OLAS: las olas son las del juego (antes, con el poder, se atravesaban — 8/10 del autor). false = se atraviesan.
+export const RAS_LIBRE = { ON: true, GRACIA: 1.5, DENS_K: 0.04, DENS_MAX: 2.2, OLAS: true, MAX_S: 45, TUT_S: 15,
+  // EL MANEJO DE LA CORRIDA (16/12, el autor via DEMO: "se siente DURO al moverse; que sea fluido"): solo con la corrida puesta
+  // (systems/flight.js). MIRA (de fabrica): la mira y el avion mas rapidos y con mas empuje (MIRA_MANDA: VEL 20, TOPE 17, ACEL 70).
+  // DIRECTO: multiplica empuje y tope, y FRENO es lo que frena al soltar (4,5 fuera de la corrida: menos = mas deslizamiento).
+  // La vuelta al ras: RESORTE (1/s, RAS_SPRING 6 afuera) y AMORT (con que rapidez la vertical va a buscarlo; igual al resorte
+  // rebotaba —bajaba a 1,5 m antes de asentarse a 2,4—, con 9 llega sin rebote). Medido en Node (16/12): MIRA 14 m de costado
+  // 0,95 -> 0,69 s, tope 17 -> 24 m/s; DIRECTO 0,60 -> 0,53 s; de 10 m al ras 0,52 -> 0,59 s, sin bajar de 2,3 m (antes 1,5)
+  MANEJO: { MIRA_VEL: 30, MIRA_TOPE: 24, MIRA_ACEL: 110, DIR_ACEL: 1.25, DIR_FRENO: 3.5, DIR_TOPE: 1.12, RESORTE: 3.5, AMORT: 9 },
+  // "TE LLEVA AL BLANCO SIN QUE TE VEAN" (16/12, el autor via DEMO). SIGILO: al entrar, CONTACTO PERDIDO —la barra del radar a 0,
+  // los misiles guiados que ya vienen pierden la guia y se abren de costado KICK m/s (como BOOST_PIERDE, pero todos); la placa
+  // AMENAZA sigue normal; la alarma —las estrellas— baja EST_VEL.RAS veces mas rapido (run.alarmaRas, para el dibujo)—. AUTO_TIRO: el cañon tira solo a lo que tenga adelante (RAS_ASIST.TIRO_Z/X, sin recalentar;
+  // no a las fragatas ni a las olas de la corrida), el gatillo sigue andando.
+  SIGILO: { KICK: 16 }, AUTO_TIRO: { ON: true },   // (AUTO_TIRO.ON: el autor lo esta probando — apagarlo vuelve a como era)
+  // EL BUQUE (la propuesta (b)): en la zona de aproximacion (ZONA m antes del buque) la corrida deja de sembrar; con el poder
+  // puesto cualquier altura sirve para soltar (la bomba sale como desde la altura perfecta); al soltar el avion TIRA solo
+  // —TIRON_VY m/s hasta TIRON_ALT m o TIRON_S s— y la corrida termina con su cuenta. Lo que la bomba RASANTE le hace al buque
+  // paga BONO veces sus puntos.
+  // SALVA_M: si llegas a SALVA_M m del buque con la corrida puesta y sin soltar, el tiron igual (la razon de la veda del 11/12:
+  // "termino chocando sin poder esquivarlo") y la corrida termina
+  BUQUE: { ZONA: 2200, TIRON_VY: 16, TIRON_ALT: 24, TIRON_S: 1.8, BONO: 1.5, SALVA_M: 70 } };
+// MAX_S (16/12, el autor via DEMO, jugando el tutorial: "el poder es infinito; tiene que tener un tiempo MAXIMO"): la corrida
+// se termina sola a los MAX_S s aunque no te toquen (con su cuenta, como al caer). 45: el ultimo NIVEL de RAS_CORRIDA arranca
+// a los 30 s, asi que se juegan 15 s a fondo. La barra de la palabra RASANTE se vacia contra este tope. TUT_S: el del TUTORIAL
+// (el paso del poder, data/tutorial.js TUT2_RASANTE, sigue con las laminas del tablero: 15 s muestran la corrida y no se pisan).
+// LOS PATRONES DE LA CORRIDA (systems/rasCorrida.js): sobre el mar, con el poder puesto, la siembra de siempre se cambia por
+// filas de fragatas y olas con UNA salida garantizada (tools/ras_bot.mjs lo prueba con un bot que solo esquiva). Cada NIVEL
+// arranca a `desde` segundos de corrida y suma patrones; aprieta `hueco` (u libres en la puerta), `paso` (u entre filas) y
+// `respiro` (u vacias despues de cada patron). `olaK` = la altura de la marejada contra la base (3 m).
+//   ALCANCE: la fraccion del alcance de costado real que usa el generador para correr la salida (el resto es margen)
+//   SEP_MAST: entre fragatas de una puerta (el casco mata a 7,1 de su centro: con menos de 14,2 no se pasa entre dos)
+//   ROCE_M: el margen (u) por debajo del cual pasar cerca es un ROCE · CADENA_S: s para encadenar el siguiente
+//   SALTO_S: s de aire antes y despues de una ola que se salta · SLALOM_K: el slalom usa menos alcance (da vuelta el costado)
+//   ROCE_PTS: puntos del roce, por el largo de la cadena (hasta CADENA_TOPE)
+//   ESCUDO_CADA: los aciertos de la aguja por encima de ESCUDO_DESDE (las 7 letras) que dan un ESCUDO (un golpe perdonado)
+//   LLEGADA: u vacias entre que arranca el poder y el primer patron
+//   KM_K: lo que rinde la distancia volada en la corrida hacia el objetivo (y el radar no te ve)
+export const RAS_CORRIDA = {
+  ALCANCE: 0.6, SEP_MAST: 13, SLALOM_X: 14, ROMP_LIBRE: 30, ROCE_M: 4, CADENA_S: 2.5, ROCE_PTS: 100, CADENA_TOPE: 10,
+  ESCUDO_DESDE: 7, ESCUDO_CADA: 3, KM_K: 1.5, SALTO_S: 1.4, SLALOM_K: 0.6, LLEGADA: 120,
+  AVES_P: 0.25,   // (16/12) por fila, la chance de una bandada lejos de la salida (si el modo deja pajaros)
+  NIVELES: [
+    { desde: 0, tipos: ['slalom', 'rompiente', 'marejada'], paso: 120, filas: 3, hueco: 18, respiro: 140, olaK: 0.9 },
+    { desde: 8, tipos: ['slalom', 'puerta', 'zigzag', 'rompiente', 'marejada'], paso: 110, filas: 3, hueco: 15, respiro: 110, olaK: 1.1 },
+    { desde: 18, tipos: ['zigzag', 'combo', 'embudo', 'slalom', 'rompiente'], paso: 95, filas: 4, hueco: 12, respiro: 90, olaK: 1.3 },
+    { desde: 30, tipos: ['zigzag', 'combo', 'embudo', 'marejada'], paso: 85, filas: 5, hueco: 10, respiro: 70, olaK: 1.5 },
+  ],
+};
 export const RAS_SPRING = 6;     // rate del lerp de vuelta al ras. Si en el playtest se siente
                                  // "riel", se ABLANDA ESTE NUMERO — no se agrega asistencia (§6.1)
 export const RAS_CEIL = 17;      // techo blando: apenas bajo RADAR_ALT (20), el mismo filo que el
@@ -2575,6 +2648,13 @@ export const LAND_PTS = 2500;        // el premio por la toma perfecta; cada fal
 // de deteccion, que ya existe) y baja si te escondes a ras. Decide QUIEN TE BUSCA — el otro eje,
 // QUE HAY, lo sigue decidiendo la distancia (el `solo` de la fase), y los dos no se mezclan.
 export const EST_MAX = 4;
+// LA VELOCIDAD BORRA LA ALARMA (16/12, el autor via DEMO: "que la velocidad tenga un sentido de juego de verdad"): escondido
+// debajo del radar (obligatorio), el reloj que baja cada estrella corre a k = run.velU / alarmaRef del avion (data/perfiles.js;
+// velU 1 = la velocidad normal de ESE avion, sin turbo), entre MIN y MAX; con la CORRIDA RASANTE puesta, × RAS, y nunca mas que
+// TOPE. A su velocidad normal, el de siempre: EST_PERDER_S por estrella. systems/estrellas.js `step(…, k)`; game.js run.alarmaRas
+export const EST_VEL = { MIN: 0.5, MAX: 2, RAS: 1.5, TOPE: 2.5 };
+/** El factor del reloj del escondite: `u` = velocidad / la normal del avion, `ref` = su alarmaRef, con o sin la corrida. */
+export const alarmaK = (u, ras, ref = 1) => Math.min(EST_VEL.TOPE, Math.max(EST_VEL.MIN, Math.min(EST_VEL.MAX, u / ref)) * (ras ? EST_VEL.RAS : 1));
 // SEGUNDOS CONTINUOS por debajo del techo vigente para bajar una estrella. Continuo y no
 // acumulado: asomarse reinicia el reloj, y eso es lo que lo convierte en un compromiso.
 //
@@ -3063,6 +3143,8 @@ export const VERT_STICK = { ACEL0: 10, ACEL1: 70, RAMPA: 0.5, TOPE: 0.75, TOPE_B
 // hasta llenarse entera (VUELVE 1) para volver a prender. Soltarlo antes de vaciarla la deja recargar y se puede volver a usar
 // Las piruetas que fuerzan el turbo (el dash del break turn) no la gastan. Se dibuja en el reloj del gas (render/hud.js)
 export const AB_CARGA = { DURA_S: 10, RECARGA_S: 10, VUELVE: 1 };   // (y despues: "quiza 10 y 10 mejor")
+// (16/12, el autor via DEMO: "no hace falta que este llena"): VUELVE es ahora lo que prende SIN soltar el boton; soltar y
+// apretar otra vez prende con cualquier carga (systems/flight.js) y dura lo que quede
 export const VERT_SOSTEN = { LLENA_S: 0.45, DURA_S: 10, CAIDA: 3.4, SUBE_SIN: 0.6, DEMORA: 0.8, AGUJA_SUBE: 1.0, AGUJA_BAJA: 0.35, ALCANZA: 0.03,
   PLANEA_S: 7, PICA_RAMPA: 1.5, PICADA: 16 };
 // EL GAS A FONDO SUBE (2/12, el autor: "si el gas se mantiene a 100% por 1 seg, que el avion empiece a subir. La idea es que

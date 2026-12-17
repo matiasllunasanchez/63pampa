@@ -183,7 +183,9 @@ export function startCambio() {
 }
 
 /** El corrimiento de profundidad con que se DIBUJA al que entra en un cambio (0 fuera de uno). */
-export const cambioDz = () => (rv && rv.cambio ? cambioEntraDz(rv.t) : 0);
+// (16/12) EL NUMERAL que venia atras entra desde SU profundidad (rv.numeral.dz, mas cerca de la camara) hasta la del lider
+export const cambioDz = () => (rv && rv.cambio ? cambioEntraDz(rv.t)
+  : rv && rv.numeral ? (() => { const u = Math.max(0, Math.min(1, (rv.t - RELEVO_WRECK) / RELEVO_GRACE)); return rv.numeral.dz * (1 - u * u * (3 - 2 * u)); })() : 0);
 
 /** Un cuadro de la espera entre cambios. */
 export function tickFila(dt) { if (run.cambioCd > 0) run.cambioCd = Math.max(0, run.cambioCd - dt); }
@@ -221,6 +223,8 @@ export function startRelevo(cause, spent, perdido) {
   // el sonido que te acabo de dejar en sfx"): render/hud.js drawSquadPips lo dibuja con `run.pipBoom` (reloj de pared)
   if (!sano && !spent && (!roster || perdido)) {
     run.pipBoom = { n: fallen, t: performance.now() / 1000 };
+    // (16/12, el autor via DEMO): y de su fila sale HALCÓN X DERRIBADO, como el EN REPARACION del taller (render/hud.js tagDerribado)
+    run.derribadoTag = { n: fallen, t: performance.now() / 1000, nombre: pilotName(fallen) };
     sfxOne('deathPlane');
   }
   const t0 = sano ? RELEVO_WRECK - REBOBINA_T : averiado ? RELEVO_WRECK * 0.5 : 0;
@@ -315,7 +319,7 @@ export function fallenPos(r) {
 
 /** Un frame de cinematica. Mueve camara y avion (autopiloto) y devuelve 'done' al terminar. */
 export function updateRelevo(dt) {
-  rv.t += dt * (run.relevoK || 1);   // (RELEVO VETERANO del banco suelto: el siguiente entra antes)
+  rv.t += dt * (run.relevoK || 1) * (rv.numeral ? rv.numeral.k : 1);   // (RELEVO VETERANO del banco suelto: el siguiente entra antes; el NUMERAL que ya venia atras, 16/12, mas rapido)
   const ph = relevoPhase(rv.t);
 
   // CAMPAÑA: el averiado deja ESTELA DE HUMO mientras queda atras — la prueba visible, junto
@@ -378,7 +382,7 @@ export function updateRelevo(dt) {
     // como si reutilizara el mismo avion"): el compañero vuela ABAJO y la curva lo subia hasta los restos del lider y lo
     // volvia a bajar. Con los restos lejos en altura (RELEVO_DY_RESTOS) va derecho a su puesto, como en el cambio
     const lejos = Math.abs(rv.wy - (rv.y0 + rv.y2) / 2) > RELEVO_DY_RESTOS;
-    const recto = rv.cambio || lejos;
+    const recto = rv.cambio || lejos || !!rv.numeral;   // (el NUMERAL de atras va derecho de donde estaba a su puesto)
     const mx = recto ? (rv.x0 + rv.x2) / 2 : rv.wx, my = recto ? (rv.y0 + rv.y2) / 2 : rv.wy + 0.5;
     const bx = a * a * rv.x0 + 2 * a * e * mx + e * e * rv.x2;
     const by = a * a * rv.y0 + 2 * a * e * my + e * e * rv.y2;

@@ -10,6 +10,7 @@
 
 import { plane, cfg, stats } from '../core/state.js';
 import { run } from '../core/run.js';
+import { RAS_LIBRE } from '../data/tuning.js';
 import * as rasante from './rasante.js';
 import { geoActiva, geoPorPunto, esTierraEn, alturaSuelo } from '../core/geografia.js';   // G1: agua o tierra, por punto
 // AVERIAS: los impactos por DISPARO (bomba, misil, trazadora) pueden no matar, segun el modelo
@@ -21,7 +22,7 @@ import { balaTope } from '../core/blanco.js';
 import { BL } from '../data/blanco.js';
 import { BOMBA_G, BOMBA_PLANEO, BOMBA_REL_MAX, SPAWN_Z, TQ_ONDA_X, TQ_ONDA_Z } from '../data/tuning.js';
 import { golpeTanque } from '../core/nafta.js';
-import { proj, popup, explodeAt, bloodBurst, columnaBomba, morir, stepDestruccion, estallido, piqueMunicion, espumaRompe } from '../core/fx.js';
+import { proj, popup, golpeTexto, explodeAt, bloodBurst, columnaBomba, morir, stepDestruccion, estallido, piqueMunicion, espumaRompe } from '../core/fx.js';
 import { ESTALLIDO, OLA_CRESTA } from '../data/tuning.js';
 import { bombaInfo } from '../data/bombas.js';
 import { CHUNK_LIFE, ONDA_T } from '../data/despiece.js';
@@ -64,7 +65,7 @@ function softHit(msgKey, f) {
   run.shake = Math.min(7, run.shake + 3.2 * m);
   if (msgKey) {                                      // los golpes chicos no ensucian con popup
     const s = proj(plane.x, plane.y, PZ);
-    popup(s.x, s.y - 14, T(msgKey), P.warn);
+    golpeTexto(s.x, s.y - 14, T(msgKey), P.warn);   // (15/12: flota junto al avion, no a la pila de arriba)
   }
   boom(0.1 * m); if (m > 0.5) sfxOne('waveFly');
 }
@@ -86,7 +87,7 @@ function cruzarEstallidos(dt) {
       // cualquier impacto se lleva el avion, es la onda de siempre —sacude, frena y quema nafta—,
       // la misma del hongo de la bomba. Si no, la diferencia con "te elimina" no existiria.
       if (dmg.shown()) {
-        const s = proj(plane.x, plane.y, PZ); popup(s.x, s.y - 14, T('hitBlast'), P.warn);
+        const s = proj(plane.x, plane.y, PZ); golpeTexto(s.x, s.y - 14, T('hitBlast'), P.warn);
         if (dmg.takeHit('death_onda')) muerte = 'death_onda';
       } else softHit('hitBlast');
       esquirlaCerca();
@@ -328,11 +329,12 @@ export function collisionSystem(dt) {
         // LA GIGANTE NO PERDONA (14/11, el autor: "si la choco muero"): ni rasante, ni aguante, ni roce de la
         // cresta — o la pasas por arriba (el radar) o te traga
         if (o.kind === 'gigante') {
-          if (plane.y < hAqui + 1.2) return { death: 'death_sea' };
+          if (plane.y < hAqui + 1.2) { run.gigMata = true; return { death: 'death_sea', gigante: true }; }   // (ni la corrida del rasante: RAS_LIBRE)
           continue;
         }
         // (7/12, el autor: "Las olas no me estan matando, deberian"): el estado de AGUANTE ya no las atraviesa — solo el PODER
-        if (hAqui > 0.25 && rasante.active()) {
+        // (RAS_LIBRE.OLAS, 15/12: en la corrida de esquive la ola es una amenaza mas — su cara corta el poder, ver game.js)
+        if (hAqui > 0.25 && rasante.active() && !(rasante.libre() && RAS_LIBRE.OLAS)) {
           if (plane.y < hAqui + 1.2) { run.shake = Math.min(7, run.shake + 1.2); if (!sfxOne('waterNear')) boom(0.06); }
           continue;
         }
@@ -1117,4 +1119,19 @@ function pegaTanque(pm, o) {
     morir(v, { vz: 40, vy: 8 }, 1, 'misil');
     v.z = -99; v.done = true; v.hp = 0;
   }
+}
+
+/** CONTACTO PERDIDO (16/12, RAS_LIBRE.SIGILO): al entrar a la corrida, TODOS los misiles guiados que vienen te pierden —lo mismo
+ *  que la tirada del turbo de arriba, sin tirada—. Devuelve cuantos perdieron la guia. */
+export function perderGuia() {
+  let n = 0;
+  for (const m of missiles) {
+    if (m.done || m.cebo || m.senuelo || m.sinBlanco || m.tracer || m.tipo === 'aden') continue;
+    if (m.tipo === 'aim9') { if (perderPorTurbo(m)) { m.turboPierde = true; n++; } continue; }
+    if (m.z <= PZ) continue;
+    m.sinBlanco = true; m.sinGuia = true;
+    m.kx = (m.x >= plane.x ? 1 : -1) * RAS_LIBRE.SIGILO.KICK;
+    m.vx = (m.vx || 0) + m.kx; n++;
+  }
+  return n;
 }

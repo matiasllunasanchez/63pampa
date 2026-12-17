@@ -47,10 +47,11 @@ export const radarPuedeSubir = () => nivel() === 0 || (run.dartsEsq || 0) >= EST
  *
  *  Devuelve `{ bajo }` con el nivel NUEVO en el cuadro en que se completa un ciclo, o null. Quien
  *  lo anuncia es el orquestador: un sistema no llama hacia arriba. */
-export function step(dt, bajoTecho, perderS) {
+export function step(dt, bajoTecho, perderS, k = 1) {
   perder = perderS > 0 ? perderS : EST_PERDER_S;
   if (nivel() <= 0) { esc = { reloj: 0, fuera: 0 }; return null; }
-  const st = pasoEscondite(dt, esc, !!bajoTecho, perder, EST_GRACIA_S);
+  // (16/12, EST_VEL) escondido, el reloj corre `k` veces: mas rapido cuanto mas rapido volas (la gracia de arriba, igual)
+  const st = pasoEscondite(bajoTecho ? dt * k : dt, esc, !!bajoTecho, perder, EST_GRACIA_S);
   esc = { reloj: st.reloj, fuera: st.fuera };
   if (!st.baja) return null;
   run.estrellas = acotar(nivel() - 1);

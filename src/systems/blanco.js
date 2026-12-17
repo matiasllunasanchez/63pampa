@@ -18,7 +18,7 @@ import { BOMBA_PANZA, BOMBA_DERIVA, TURBO_K } from '../data/tuning.js';
 import { blanco, resetBlanco, altoEn, zonaEn, predecir, holgura, vyAlRas, AGUA, TIERRA, cajaSistema, sistemasATiro, zVista, armarSistemas } from '../core/blanco.js';
 import { SISTEMAS, estadoDe, topeCanon } from '../data/sistemas_buque.js';
 import { parts } from '../core/world.js';
-import { active as rasanteActivo } from './rasante.js';
+import { active as rasanteActivo, libre as rasanteLibre } from './rasante.js';
 import { SHIP_CLASS } from '../data/ships.js';
 import { estructura } from '../data/estructuras.js';
 import { cargaDe } from '../data/cargas.js';
@@ -243,6 +243,8 @@ const yIdeal = () => (altIdeal()[0] + altIdeal()[1]) / 2 - BOMBA_PANZA;
 /** La vy con la que sale la bomba si se suelta AHORA: la del avion, o la lanzada al ras. La usan la
  *  prediccion de aca y `bombaSale()` de game.js — una sola cuenta, o la mira mentiria. */
 export function vySuelta() {
+  // (16/12, RAS_LIBRE.BUQUE) CON LA CORRIDA PUESTA, CUALQUIER ALTURA: arriba de la banda tambien sale como desde la perfecta
+  if (aTiro() && rasanteActivo() && rasanteLibre()) return vyAlRas(plane.y - BOMBA_PANZA, yIdeal(), blanco.base, true);
   return aTiro() && alRas() ? vyAlRas(plane.y - BOMBA_PANZA, yIdeal(), blanco.base) : plane.vy;
 }
 
@@ -441,13 +443,16 @@ export function golpe(pm, z0) {
   }
   const dano = pm.tanque ? (zn === 'centro' ? BL.DANO_CENTRO : BL.DANO_EXTREMO) : bi.dano[zn];
   blanco.dano += blanco.unGolpe || pm.itb ? 100 : dano * f;   // (LA ITB, 13/12: el Exocet de tierra lo destroza entero)
+  // LA BOMBA RASANTE PAGA MAS (16/12, RAS_LIBRE.BUQUE.BONO — game.js le pone `rasK` al soltarla con la corrida puesta)
+  const rk = pm.rasK || 1;
+  if (rk > 1) { const s = proj(pm.x, pm.y, blanco.z); popup(Math.max(40, Math.min(W - 40, s.x)), s.y - 26, T('ras_bono', { k: String(rk).replace('.', ',') }), '#7fe07a'); }
   if (blanco.dano >= 100) {
     blanco.hundido = true; blanco.sinkT = 0;
-    sumar(BL.PTS_HUNDIDO);
+    sumar(Math.round(BL.PTS_HUNDIDO * rk));
     veredicto('hundido', pm.x, pm.y, blanco.z, P.accent);
     explotaBomba(); run.shake = Math.min(8, run.shake + 3);
   } else {
-    sumar(BL.PTS_AVERIA);
+    sumar(Math.round(BL.PTS_AVERIA * rk));
     veredicto('averiado', pm.x, pm.y, blanco.z, P.accent);
   }
   return true;

@@ -120,7 +120,7 @@ export function frame(sc, px, pz, dt, t, mult = 1) {
     const dG = Math.hypot(G.x - px, G.z - pz);
     if (dG > R_BORRA) { borrar(i); continue; }
     // (12/12, data/album.js FAUNA_VISTA) la de TIERRA cuenta de mas cerca (y despacio: eso lo filtra game.js)
-    if (dG < VE) for (const u of G.m) { const sp = G.tipo === 'aire' ? 'albatros' : ESPECIE[u.sp] || u.sp; if (dG < FAUNA_VISTA.CERCA_ISLAS || !FAUNA_VISTA.TIERRA.includes(sp)) vistos.add(sp); }
+    if (dG < VE) for (const u of G.m) { const sp = G.tipo === 'aire' ? 'albatros' : ESPECIE[u.sp] || u.sp; if (dG < FAUNA_VISTA.CERCA_ISLAS) vistos.add(sp); }   // (16/12: todas de cerca; despacio lo filtra game.js)
     for (const u of G.m) {
       if (G.tipo === 'aire') {
         // EL ALBATROS da vueltas planeando, ladeado hacia adentro, subiendo y bajando apenas

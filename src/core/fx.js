@@ -83,9 +83,15 @@ if (typeof window !== 'undefined') window.__puntoVuela = (n = 200, mot = '', x =
 // cada golpe que el avion aguanta larga un "-N" rojo que nace en el avion y vuela al reloj de SALUD (render/hud.js
 // danoVuela). Lo llena systems/damage.js (takeHit, roce); { x, y } en px del mundo, n = puntos que pego (escudo + chapa).
 export const danoVuela = [];
-export function danoAlReloj(x, y, n) {
+/** EL TEXTO DE UN GOLPE QUE NO SACA VIDA (15/12, el autor via DEMO: los textos de impacto "flotando cerca del avion", no en la
+ *  pila de carteles de arriba a la derecha): esquivaste, la onda te freno, el escudo de la corrida… Flota en el mundo, junto
+ *  a donde se lo pide (`x`, `y`: px del mundo, el avion), y se apaga ahi. Lo que SI saca vida va por `danoAlReloj`. */
+export function golpeTexto(x, y, txt, c) { popup(x, y, txt, c, false, true); }
+// (15/12, el autor via DEMO: "el texto del golpe, flotando cerca del avion; si saca vida, que vuele al indicador de vida") —
+// `mot` es LA CAUSA ("PÁJAROS", "ONDA EXPANSIVA"…): nace con el "-N" junto al avion y viaja con el al reloj de SALUD
+export function danoAlReloj(x, y, n, mot) {
   if (!(n >= 1) || !Number.isFinite(x) || !Number.isFinite(y)) return;
-  danoVuela.push({ x, y, n: Math.round(n), t0: performance.now() });
+  danoVuela.push({ x, y, n: Math.round(n), mot: mot || '', t0: performance.now() });
   if (danoVuela.length > 8) danoVuela.shift();
 }
 export function popup(x, y, txt, c, big, enMundo) {

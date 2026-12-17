@@ -21,6 +21,7 @@ import { flechaIn } from './rotulo.js';
 export function drawChancha() {
   const c = snapshot();
   if (!c || c.fase === 'eta') return;                       // en el ETA todavia no esta a la vista
+  if (c.bz < 3) return;   // (16/12, CH_VEL) se quedo atras de la camara: ibas demasiado rapido
   const s = proj(c.x, c.y, c.z);
   const k = F / c.z;
   const w = 26 * k, h = 3.4 * k;                            // el KC-130 es GRANDE: se lee de lejos

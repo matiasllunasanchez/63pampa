@@ -56,7 +56,9 @@ export function enPantalla(lento = true) {
   const out = new Set();
   for (const o of bichos) {
     if (out.has(o.sp)) continue;
-    if (FAUNA_VISTA.TIERRA.includes(o.sp) && (!lento || Math.abs(o.x - plane.x) > FAUNA_VISTA.CERCA_X || o.z > FAUNA_VISTA.CERCA_Z)) continue;
+    // (16/12) todas despacio y cerca: las de tierra con CERCA_*, las del mar y el aire con MAR_* (data/fauna.js FAUNA_VISTA)
+    const tierra = FAUNA_VISTA.TIERRA.includes(o.sp);
+    if (!lento || Math.abs(o.x - plane.x) > (tierra ? FAUNA_VISTA.CERCA_X : FAUNA_VISTA.MAR_X) || o.z > (tierra ? FAUNA_VISTA.CERCA_Z : FAUNA_VISTA.MAR_Z)) continue;
     const B = cuerpo(o.sp, o.modo);
     if (o.modo !== 'tierra' && o.modo !== 'vuela' && o.y + (B.MEDIO || 1) < 0.2) continue;   // abajo del agua
     const s = proj(o.x, o.y, o.z);

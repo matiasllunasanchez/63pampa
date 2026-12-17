@@ -21,6 +21,7 @@ const GLIFO_CUENTA = '4px monospace';   // (sin uso desde el 30/11: la cuenta va
 // y verde… y mas grandes"): un renglon propio, centrado; lo hecho y la barra en blanco, el total en verde; cumplida, verde
 const CUENTA_PX = 8, CUENTA_H = 10, CUENTA_VERDE = '#8fd16a';
 import { cartelesAhora } from '../core/cartel.js';
+import { muerteCorta } from '../data/derrotas.js';   // (16/12: la causa corta del avion perdido)
 import { plane, cfg, S } from '../core/state.js';
 import { cargaDe } from '../data/cargas.js';
 import { AROS, ARO_DORADO } from '../data/vientos.js';
@@ -875,6 +876,12 @@ function danoVuelan(tx, ty) {
     const txt = '-' + v.n;
     ctx.fillStyle = '#0a0e11'; ctx.fillText(txt, x + 0.5, y + 0.5);
     ctx.fillStyle = '#ff4a3a'; ctx.fillText(txt, x, y);
+    // (15/12) LA CAUSA, encima del numero y del mismo color: nace junto al avion y viaja con el
+    if (v.mot) {
+      ctx.font = `bold ${(sz * 0.62).toFixed(2)}px monospace`;
+      ctx.fillStyle = '#0a0e11'; ctx.fillText(v.mot, x + 0.5, y - sz * 0.95 + 0.5);
+      ctx.fillStyle = '#ff7a5a'; ctx.fillText(v.mot, x, y - sz * 0.95);
+    }
   }
   ctx.restore();
 }
@@ -3304,14 +3311,8 @@ function avisoSostenido(id, on, txt, col = P.warn, base, enVivo = false) {
 }
 /** ¿Esta caja tiene un cartel ARRIBA ahora? (para titilar su borde) */
 const avisoVivo = id => { const a = avisos[id]; return !!a && avisoReloj() - a.t0 < a.hasta; };
-// LA CAUSA DEL GOLPE, en corto (la ultima `run.golpeCausa`; ver systems/damage.js takeHit)
-let golpeVisto = 0;
+let abNiegaVisto = 0;   // (16/12) el ultimo turbo sin carga que ya salio de atras del velocimetro
 let rayoVisto = 0;   // el ultimo `rayoN` (core/vientoAlto.js) que ya salio de atras del altimetro
-function causaCorta(c) {
-  const k = 'golpe_' + String(c || '').replace(/^death_/, '');
-  const t = T(k);
-  return t && t !== k ? t : T('golpe_generico');
-}
 function drawAvisosCaja() {
   // los que mira el tablero solo: el CAÑON trabado, el ROCE del agua (el mismo ¡PELIGRO! BAJA ALTURA de arriba)
   avisoSostenido('canon', !!run.overheat && !run.sinCanon, T(run.trabado ? 'bar_trabado' : 'bar_overheat'));   // (13/12: trabado por rafagas cortas o falla ≠ recalentado)
@@ -3332,8 +3333,11 @@ function drawAvisosCaja() {
     avisoSostenido('alt~v', corr || va.k >= VIENTO_ALTO.AVISO || run.windF < 0.97,
       corr ? T('vaCorr') : va.k >= VIENTO_ALTO.AVISO ? T('vaFuerte') : T('vaFrente'), corr ? P.warn : P.crest, 'alt'); }
   // EL RAYO CERCA (26/11): DESCARGA sale de atras del altimetro, en el blanco azulado del rayo (el radar dice lo suyo en su reloj)
+  // POSCOMBUSTION SIN CARGA (16/12): apretaste el turbo con la barra vacia (systems/flight.js run.abNiega) — de atras del velocimetro
+  if (run.abNiega && run.abNiega !== abNiegaVisto) { abNiegaVisto = run.abNiega; avisoCaja('vel', T(run.abNiegaK === 'nafta' ? 'ab_sinNafta' : run.abNiegaK === 'rota' ? 'ab_rota' : run.abNiegaK === 'potencia' ? 'ab_potencia' : 'ab_sinCarga'), run.abNiegaK === 'potencia' ? P.accent : P.warn, 1.4); }
   if ((vientoAltoEst.rayoN | 0) !== rayoVisto) { rayoVisto = vientoAltoEst.rayoN | 0; if (rayoVisto) avisoCaja('alt~r', vientoAltoEst.altiFalla ? T('vaRayoAlti') : T('vaRayo'), '#cfe0ff', 2.4, 'alt'); }
-  if ((run.golpeN | 0) !== golpeVisto) { golpeVisto = run.golpeN | 0; if (golpeVisto) avisoApilado('salud', causaCorta(run.golpeCausa)); }
+  // (15/12, el autor via DEMO: la causa del golpe ya no sale de atras de la caja: nace junto al avion y vuela con el "-N" —
+  // danoVuelan— al reloj de SALUD)
   const ahora = avisoReloj();
   for (const id in avisos) {
     const a = avisos[id], z = zonaHud(a.base || id);
@@ -3782,10 +3786,17 @@ function chanchaGota(f, col, lista, num) {
   ctx.fill();
   ctx.restore();
 }
-function chanchaIcono(f, col, txt, lista, num) {
+/** (16/12, CH_MODO) LAS LLAMADAS EXTRA DEL CICLO (`on` = cuantas): "+N" arriba a la derecha del aro; usadas todas, un "+1" apagado. */
+function chExtra(cx, cy, R, on) {
+  ctx.save(); ctx.font = uiFont(NUMEROS.fam, 3, ''); ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.globalAlpha = on > 0 ? 1 : 0.3; ctx.fillStyle = on > 0 ? CH_AVISO_VERDE : P.dim;
+  ctx.fillText('+' + Math.max(1, on), cx + R + 1, cy - R + 0.5); ctx.restore();
+}
+function chanchaIcono(f, col, txt, lista, num, extra) {
   const an = enCabina() ? CABINA_ANCLAS.chancha : null;
-  if (!an) { chanchaGota(f, col, lista, num); return; }
+  if (!an) { chanchaGota(f, col, lista, num); if (extra != null) chExtra(CH_NAFTA.x, CH_NAFTA.y, CH_NAFTA.r, extra); return; }
   const cx = an[0] / U, cy = an[1] / U, R = an[2] / U;
+  if (extra != null) chExtra(cx, cy, R, extra);
   if (lista) { col = CH_LISTA.COL; chHalo(cx, cy, R); }   // (12/12: el mismo verde brillante y el mismo latido lento que afuera)
   ctx.save();
   if (!an) { ctx.globalAlpha = 0.75; ctx.fillStyle = '#0a0e11'; ctx.beginPath(); ctx.arc(cx, cy, R + 1.5, 0, Math.PI * 2); ctx.fill(); }
@@ -3832,6 +3843,10 @@ function relojTaller(cx, cy, f, col) {
  *  del avion `n` saca de atras de la placa CON FALLAS (FALLA_ALERTA.TAG1 s), que se esconde, y enseguida EN REPARACION
  *  (TAG2 s). Salen hacia la pantalla (del lado contrario al borde) y entran y salen en SALE s. */
 const FALLA_ROJO = '#ff4a32';
+// LAS LENGUETAS YA NO SALEN DE ATRAS DE LA PLACA (16/12, via DEMO, el control de solapes del LIBRO: "ON FALLAS", "LLAS"): el
+// recorte de la placa dejaba el texto cortado mientras salia y entraba. Ahora quedan siempre enteras: aparecen y se deslizan
+// TAG_DESLIZA px desde la placa
+const TAG_DESLIZA = 5;
 function tagFalla(n, cy, x, w, der) {
   const a = (run.fallasAlerta || []).find(q => q.n === n);
   if (!a) return;
@@ -3839,7 +3854,7 @@ function tagFalla(n, cy, x, w, der) {
   // (13/12, el autor via DEMO): CON FALLAS en letra ROJA sobre el negro, TITILANDO, mientras el engranaje esta rojo
   // (BEAT 0: sale con el); despues EN REPARACION en ambar, con el engranaje ya ambar
   const tramos = [[F.BEAT, F.TAG1, T('sq_conFallas'), FALLA_ROJO, true],
-    [F.BEAT + F.TAG1 + F.SALE, F.TAG2, T('sq_enReparacion'), P.accent, false]];
+    [F.BEAT + F.TAG1 + F.SALE, F.TAG2, T((run.enBase || []).some(b => b.n === n && b.cola) ? 'sq_enCola' : 'sq_enReparacion'), P.accent, false]];
   for (const [t0, dura, txt, col, titila] of tramos) {
     const vida = v - t0, resto = dura - vida;
     if (vida < 0 || resto < -F.SALE) continue;
@@ -3848,9 +3863,9 @@ function tagFalla(n, cy, x, w, der) {
     ctx.font = 'bold ' + labelFont(3.5);
     const tw = Math.ceil(ctx.measureText(txt).width) + 4, hh = 6;
     const borde = der ? x : x + w;                       // el canto de la placa del lado de la pantalla
-    const xt = der ? Math.round(borde - e * (tw + 1)) : Math.round(borde - tw + e * (tw + 1));
+    const xt = der ? Math.round(borde - tw - 1 + (1 - e) * TAG_DESLIZA) : Math.round(borde + 1 - (1 - e) * TAG_DESLIZA);
     const yt = Math.round(cy + 0.5 - hh / 2);
-    ctx.beginPath(); der ? ctx.rect(0, 0, borde, H) : ctx.rect(borde, 0, W - borde, H); ctx.clip();   // sale DE ATRAS
+    ctx.globalAlpha *= e;   // (16/12: entra deslizando y apareciendo, sin recorte — ver TAG_DESLIZA)
     ctx.fillStyle = '#0a0e11ee'; ctx.fillRect(xt, yt, tw, hh);
     ctx.fillStyle = col; ctx.fillRect(der ? xt + tw - 1 : xt, yt, 1, hh);
     if (titila && Math.sin(vida * 14) < -0.35) { ctx.restore(); continue; }   // la letra se apaga a ratos; la lengueta queda   // el canto pegado a la placa, en su color
@@ -3858,6 +3873,50 @@ function tagFalla(n, cy, x, w, der) {
     ctx.fillText(txt, xt + tw / 2, yt + hh - 1.4); ctx.strokeText(txt, xt + tw / 2, yt + hh - 1.4);
     ctx.restore();
   }
+}
+
+/** LA MARCA DEL DERRIBADO (16/12, el autor via DEMO: que se lea DERRIBADO pero sobrio — "la cruz roja es muy violenta"; de tres
+ *  pruebas —cruz gris, humo, plaquita— eligio la PLAQUITA): encima del icono apagado, BAJA (KIA) en gris sobre negro, como las
+ *  de arcade. Solo el derribado: el del taller o con fallas no. `u` es cuanto va de la explosion del icono (boomPip): la marca
+ *  aparece mientras se apaga el fuego. */
+const CAIDO_GRIS = '#8d979e';
+function cruzDerribado(cx, cy, u) {
+  const n = Math.max(0, Math.min(1, (u - 0.35) / 0.4));
+  if (n <= 0) return;
+  ctx.save(); ctx.globalAlpha *= n;
+  ctx.font = 'bold ' + labelFont(3);
+  const txt = T('sq_baja'), tw = Math.ceil(ctx.measureText(txt).width) + 3, hh = 5;
+  const xt = Math.round(cx - tw / 2), yt = Math.round(cy - hh / 2);
+  ctx.fillStyle = '#0a0e11dd'; ctx.fillRect(xt, yt, tw, hh);
+  ctx.fillStyle = '#3a4750'; ctx.fillRect(xt, yt, tw, 1); ctx.fillRect(xt, yt + hh - 1, tw, 1);
+  ctx.textAlign = 'center'; ctx.fillStyle = CAIDO_GRIS; ctx.fillText(txt, cx, yt + hh - 1.2);
+  ctx.restore();
+}
+
+/** HALCÓN X DERRIBADO (16/12, el autor via DEMO: "en el panel de la escuadrilla, como el mensaje de reparacion pero con otra
+ *  combinacion de colores"): la misma lengueta que CON FALLAS / EN REPARACION (tagFalla), del lado de la pantalla y saliendo
+ *  de atras de la placa, pero en BLANCO sobre ROJO OSCURO con el canto rojo. `run.derribadoTag` ({ n, t, nombre }, reloj de
+ *  pared) lo arma systems/squad.js startRelevo junto con la explosion del icono. */
+const DERRIBADO_TAG = { DURA: 3.2, SALE: 0.2, FONDO: '#4a0f0bf0', LETRA: '#fff3ee' };
+function tagDerribado(n, cy, x, w, der) {
+  const a = run.derribadoTag;
+  if (!a || a.n !== n) return;
+  const D = DERRIBADO_TAG, vida = performance.now() / 1000 - a.t, resto = D.DURA - vida;
+  if (vida < 0 || resto < -D.SALE) return;
+  const u = Math.max(0, Math.min(1, Math.min(vida, resto + D.SALE) / D.SALE)), e = 1 - Math.pow(1 - u, 3);
+  const txt = T('sq_derribado', { c: a.nombre || '' });
+  ctx.save();
+  ctx.font = 'bold ' + labelFont(3.5);
+  const tw = Math.ceil(ctx.measureText(txt).width) + 4, hh = 6;
+  const borde = der ? x : x + w;
+  const xt = der ? Math.round(borde - tw - 1 + (1 - e) * TAG_DESLIZA) : Math.round(borde + 1 - (1 - e) * TAG_DESLIZA);
+  const yt = Math.round(cy + 0.5 - hh / 2);
+  ctx.globalAlpha *= e;
+  ctx.fillStyle = D.FONDO; ctx.fillRect(xt, yt, tw, hh);
+  ctx.fillStyle = MUERTE_ROJO; ctx.fillRect(der ? xt + tw - 1 : xt, yt, 1, hh);
+  ctx.textAlign = 'center'; ctx.fillStyle = D.LETRA; ctx.strokeStyle = D.LETRA; ctx.lineWidth = 0.32; ctx.lineJoin = 'round';
+  ctx.fillText(txt, xt + tw / 2, yt + hh - 1.4); ctx.strokeText(txt, xt + tw / 2, yt + hh - 1.4);
+  ctx.restore();
 }
 
 /** EL CAIDO EXPLOTA EN LA PLACA (6/12): `run.pipBoom` ({ n, t } en reloj de pared, lo arma systems/squad.js startRelevo
@@ -3908,8 +3967,14 @@ export function drawSquadPips() {
   const n = avionesEnPlaca(), todos = [...Array(n).keys()];
   const enBase = i => (run.enBase || []).some(b => b.n === i);
   const espera = vivos.filter(i => i !== manda && i < n && !enBase(i));
-  const orden = [manda, ...espera, ...todos.filter(i => i !== manda && !espera.includes(i) && (vivos.includes(i) || enBase(i))),
+  let orden = [manda, ...espera, ...todos.filter(i => i !== manda && !espera.includes(i) && (vivos.includes(i) || enBase(i))),
     ...todos.filter(i => i !== manda && !vivos.includes(i) && !enBase(i))].filter((i, k, a) => i < n && a.indexOf(i) === k);
+  // EL DERRIBADO SE QUEDA EN SU FILA MIENTRAS DURA SU LENGUETA (16/12, el autor via DEMO: "la lengueta y la explosion a la altura
+  // del avion que cayo"): el que volaba —abajo de todo— sigue ahi con su explosion y su HALCÓN X DERRIBADO, el que entra va
+  // arriba de el, y recien cuando la lengueta se va (DERRIBADO_TAG) sube con los caidos
+  const dtag = run.derribadoTag, dvida = dtag ? performance.now() / 1000 - dtag.t : -1;
+  if (dtag && dvida >= 0 && dvida < DERRIBADO_TAG.DURA + DERRIBADO_TAG.SALE && orden.includes(dtag.n))
+    orden = [dtag.n, ...orden.filter(i => i !== dtag.n)];
   const cx = x + w / 2;
   orden.forEach((i, k) => {
     const pend = (run.fallasAlerta || []).some(q => q.n === i && run.t < q.t);   // se va al taller pero su golpe no sono todavia
@@ -3922,6 +3987,9 @@ export function drawSquadPips() {
     const est = !down && run.fallasFlota ? estadoAvion(run.fallasFlota[i]) : 'bien';
     const colFalla = est === 'fallas' ? '#e0a83a' : est === 'muchas' ? (Math.sin(run.t * 8) > -0.2 ? '#e0503a' : '#7a2c22') : null;
     iconoEn(cx, cy, 'skyhawk', base ? '#5d7686' : down ? '#3a4750' : i === manda ? P.accent : (colFalla || P.foam));
+    // (16/12, el autor via DEMO: "el derribado tiene que leerse DERRIBADO, no un icono gris"): la marca sobria (cruzDerribado) encima del avion
+    // apagado — va con la lengueta HALCÓN X DERRIBADO (tagDerribado). SOLO el derribado: el que esta en el taller o con fallas no. Se dibuja despues de la explosion del icono (boomPip)
+    if (down && !base && !enBase(i) && !(run.fallasAlerta || []).some(q => q.n === i)) cruzDerribado(cx, cy, (run.pipBoom && run.pipBoom.n === i) ? (performance.now() / 1000 - run.pipBoom.t) / PIP_BOOM : 9);
     // EL QUE VUELA, CON UNA FLECHA DESDE AFUERA (18/10: no con el color de sus fallas): del lado del borde de la pantalla,
     // la punta contra la placa
     if (i === manda) {
@@ -3932,10 +4000,11 @@ export function drawSquadPips() {
     // el engranaje sale ROJO con su falla y queda AMBAR cuando se esconde CON FALLAS (tagFalla)
     const alr = base && (run.fallasAlerta || []).find(q => q.n === i);
     const rojo = alr && run.t - alr.t < FALLA_ALERTA.BEAT + FALLA_ALERTA.TAG1;
-    if (base) relojTaller(cx, cy, Math.max(0, Math.min(1, 1 - base.t / BASE_T)), rojo ? FALLA_ROJO : null);
+    // (16/12, UNA BAHIA) el que espera EN COLA: el reloj vacio y apagado — todavia no lo empezaron (game.js stepFallas)
+    if (base) relojTaller(cx, cy, base.cola ? 0 : Math.max(0, Math.min(1, 1 - base.t / BASE_T)), rojo ? FALLA_ROJO : base.cola ? '#5d7686' : null);
     boomPip(i, cx, cy);
   });
-  orden.forEach((i, k) => tagFalla(i, y + h - 1 - SQ_VPASO / 2 - k * SQ_VPASO, x, w, der));
+  orden.forEach((i, k) => { const cy = y + h - 1 - SQ_VPASO / 2 - k * SQ_VPASO; tagFalla(i, cy, x, w, der); tagDerribado(i, cy, x, w, der); });
 }
 
 /** NIVEL DE ALERTA — cuantos te estan buscando (PLAN_ESTRELLAS_BUSQUEDA §7).
@@ -5191,7 +5260,7 @@ export function drawHUD(h) {
   // …y solo si la mision la TIENE (`h.chanchaViva`, por snapshot): una mision con `chancha: false`
   // no puede pedirla, y un reloj lleno y en verde ahi es un boton que miente.
   const gCh = falHud('reabast');
-  if (cfg.fuelOn && (h.chanchaViva !== false || gCh >= 3) && pide(cv >= 1 || gastada || !!ch || !!h.chIdaLista || gCh > 0 || h.chIslas != null)) {
+  if (cfg.fuelOn && (h.chanchaViva !== false || gCh >= 3) && pide(cv >= 1 || gastada || !!ch || !!h.chIdaLista || gCh > 0 || h.chIslas != null || !!h.chCupo)) {
     // EL FINAL DE LA ESCALA ES LA EMERGENCIA: cuando la aguja llega al icono, la Chancha se puede
     // pedir. Con una cita en curso el numero cuenta lo que importa — cuanto falta para que llegue,
     // cuanto dura la ventana, o cuanto tanque va entrando.
@@ -5211,13 +5280,20 @@ export function drawHUD(h) {
       // LA CUENTA DE LA LLEGADA (29/11, el autor: "la Chancha tarda y no se sabe cuanto"): mientras viene, el aro avanza
       // de la llamada a la llegada (`etaTot`, systems/chancha.js) y adentro van los SEGUNDOS que faltan, en vez de la gotita
       const cuenta = enCita && ch.fase === 'eta' && !ch.espera && ch.etaTot > 0;
-      const f = suReserva ? ch.reserva : cuenta ? 1 - ch.eta / ch.etaTot : enCita ? 1 : gastada ? 0 : h.chIdaLista ? 1 : cv;
+      // (16/12, CH_MODO) EL CUPO POR MODO: en el CICLO las que quedan del tramo (1/2), en PATRIA la espera (m:ss, el aro se llena)
+      const cupo = !enCita ? h.chCupo : null, esp = cupo && cupo.espera > 0 ? cupo : null;
+      // (16/12) en el CICLO: el aro se llena hacia el buque en que viene sola, y adentro los buques que faltan
+      const cic = cupo && cupo.faltan != null ? cupo : null;
+      const f = suReserva ? ch.reserva : cuenta ? 1 - ch.eta / ch.etaTot : enCita ? 1 : esp ? 1 - esp.espera / esp.tot
+        : cic ? 1 - cic.faltan / h.chCada : gastada ? 0 : h.chIdaLista ? 1 : cv;
       const txt = enCita ? (ch.fase === 'eta' ? (ch.espera ? '' : Math.ceil(ch.eta) + 's') : ch.conn ? Math.round(ch.reserva * 100) + '%' : '')
+        : esp ? Math.floor(esp.espera / 60) + ':' + String(esp.espera % 60).padStart(2, '0') : cic ? (cic.faltan > 0 ? String(cic.faltan) : '')
         : lista ? '' : h.chIslas != null ? h.chIslasS + 's' : Math.round(cv * 100) + '%';
       // (7/12, el autor: "si chancha en camino se muestra en verde, el contador con la barra que carga DEBE ESTAR EN VERDE. y
       // la gota en general tambien mismo verde y si esta cargando dejamos en gris"): en curso, el verde del cartel EN CAMINO;
       // enganchada pasando nafta, gris
-      chanchaIcono(f, lista ? verde : enCita ? (ch.conn ? P.dim : CH_AVISO_VERDE) : P.dim, txt, lista, cuenta ? Math.max(0, Math.ceil(ch.eta)) : null);
+      chanchaIcono(f, lista ? verde : enCita ? (ch.conn ? P.dim : CH_AVISO_VERDE) : P.dim, txt, lista,
+        cuenta ? Math.max(0, Math.ceil(ch.eta)) : cic && cic.faltan > 0 ? cic.faltan : null, h.chCupo && h.chCupo.faltan != null ? h.chCupo.extra : null);
       donde.chancha = enCabina() ? [X_NAFTA + CUADRO / 2, CUADROS_Y - 11] : [CH_NAFTA.x, CH_NAFTA.y];
     } else
     reloj(xCha, CUADROS_Y, conFalla({
@@ -5660,6 +5736,27 @@ export function drawRuedaSec(r) {
 /** UN AVISO SUELTO CON LA CARA DE LOS CARTELES (8/12, el autor: "el texto 'Te alcanzo un Sidewinder' esta sin fondo, todo rojo,
  *  feo; tiene que estar acorde a la UI nueva"): la placa, el borde en su color y la letra de los avisos, sin tildes. Para lo
  *  que se dibuja fuera de la pila de carteles (la causa del derribo en el relevo, render/squad.js). */
+/** LA CAUSA DE LA MUERTE, ARRIBA A LA DERECHA Y EN ROJO (16/12, el autor via DEMO: "corto y simple: CHOQUE CON HELICÓPTERO,
+ *  MISIL, AL AGUA" — solo al perder un avion; los golpes que no matan siguen junto al avion). La dibujan el relevo
+ *  (render/squad.js drawRelevo) y el derribado (game.js, estado 'dead'). `alfa` para que entre y se vaya. */
+export const MUERTE_ROJO = '#ff4a32';
+export function textoMuerte(causa) {
+  const m = muerteCorta(causa);
+  if (!m) return null;
+  if (!m.c) return T(m.k);
+  const tc = T(m.c), ok = tc && tc !== m.c;
+  if (ok) return T(m.k, { c: tc });
+  return m.sino ? T(m.k, { c: T(m.sino) }) : T('muerte_choqueSolo');
+}
+export function cartelMuerte(causa, alfa = 1) {
+  const txt = textoMuerte(causa);
+  if (!txt || alfa <= 0) return;
+  ctx.save(); ctx.font = avisoFont(8);
+  const t = String(txt).toUpperCase().normalize('NFD').replace(/[\u0300-\u0302\u0304-\u036f]/g, '').normalize('NFC');
+  const w = Math.round(ctx.measureText(t).width + 16);
+  ctx.restore();
+  cajaAviso(t, MUERTE_ROJO, W - MARGEN - w / 2, 2, Math.min(1, alfa));
+}
 export function cajaAviso(txt, col, cx, y, alfa = 1) {
   const t = String(txt).toUpperCase().normalize('NFD').replace(/[\u0300-\u0302\u0304-\u036f]/g, '').normalize('NFC').replace(/[!¡~]/g, '').trim();
   ctx.save();
