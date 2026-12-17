@@ -845,11 +845,26 @@ export function placasHud() {
   // (30/11: la cara ya puede venir en `placas` —su placa la registra—; no se cuenta dos veces)
   return placas.some(c => c.x === cp.x && c.y === cp.y && c.w === cp.w && c.h === cp.h) ? placas : placas.concat([cp]);
 }
+// LAS CAJAS DEL HUD CON SU ZONA (17/12, el autor via DEMO: "en todos los modos, en todos los aviones y con todas las variantes…
+// hacer tests acordes"): cada placa anota en que zona esta (`zonaId`, la pone drawHUD con enZona) y lo que no es placa —las
+// lenguetas, las pestañas— se anota con `anota`. tools/hud_matriz.mjs las cruza: dos zonas distintas no se pisan nunca.
+// `hudForzar` (solo tests): claves que pisan el snapshot `h` y la corrida antes de dibujar.
+let zonaId = null;
+const cajasZ = [];
+export const hudForzar = { h: null, run: null };
+function enZona(id, f) { const z0 = zonaId; zonaId = id; try { return f(); } finally { zonaId = z0; } }
+function anota(id, x, y, w, h) { if (!enTablero) cajasZ.push({ id, x: x + placaDx, y, w, h }); }
+/** Todas las cajas del cuadro, con su zona: las placas (la cara sin zona propia: 'piloto') y lo anotado. */
+export function cajasHud() {
+  return placasHud().map(c => ({ ...c, id: c.cartel ? 'cartel' : (c.id || 'piloto') })).concat(cajasZ);
+}
+/** (tests) el paso de las filas de la escuadrilla y el de diseño: si difieren, la columna se apreto */
+export function squadPaso() { return { paso: sqPaso, lleno: SQ_VPASO }; }
 let placaDx = 0, placaK = null;   // (17/12) lo que se corre lo que entra deslizando (drawHUD, ENTRA_IZQ): `placas` anota donde se ve
 function plate(x, y, w, h) {
   if (enTablero) return;            // en el tablero de la cabina el reloj va hundido, sin chapa (ver alTablero)
   // (17/12: la columna de la escuadrilla se dibuja achicada —SQ_K—: el tablero de noche tiene que ver su placa achicada)
-  placas.push(placaK ? { x: placaK.ax + (x - placaK.ax) * placaK.k, y: placaK.ay + (y - placaK.ay) * placaK.k, w: w * placaK.k, h: h * placaK.k } : { x: x + placaDx, y, w, h });
+  placas.push(placaK ? { x: placaK.ax + (x - placaK.ax) * placaK.k, y: placaK.ay + (y - placaK.ay) * placaK.k, w: w * placaK.k, h: h * placaK.k, id: zonaId } : { x: x + placaDx, y, w, h, id: zonaId });
   ctx.fillStyle = '#0a0e11bb'; ctx.fillRect(x, y, w, h);
   ctx.fillStyle = '#2e3c45';
   ctx.fillRect(x, y, w, 1); ctx.fillRect(x, y + h - 1, w, 1);
@@ -1844,7 +1859,7 @@ const PUNTA_IZQ = [5, 3, 3, 1, 1];      // filas de arriba: cuanto se come desde
 const PUNTA_DER = [1, 2, 2, 4, 5];      // filas de abajo: cuanto se come desde la derecha
 function plateRota(x, y, w, h) {
   if (enTablero) return;
-  placas.push({ x, y, w, h });
+  placas.push({ x, y, w, h, id: zonaId });
   const izq = j => (j < PUNTA_IZQ.length ? PUNTA_IZQ[j] : 0);
   const der = j => (j >= h - PUNTA_DER.length ? w - 1 - PUNTA_DER[j - (h - PUNTA_DER.length)] : w - 1);
   ctx.fillStyle = '#0a0e11bb';
@@ -1912,6 +1927,7 @@ function drawPestanaRadar(x, y) {
   if (!a || a.k <= 0) return 0;
   const c = a.c, col = c.col || P.accent, w = Math.max(20, cajaIzq.der - x), h = PEST_H1 + (c.sub ? PEST_H2 : 0);
   const yt = Math.round(y - h + h * a.k);   // (sale de atras: arriba de todo queda tapada por la placa)
+  anota('alerta', x, y, w, Math.round((h + 1) * a.k));   // (lo que se ve: sale de atras de la placa de la alerta)
   ctx.save();
   ctx.beginPath(); ctx.rect(x - 1, y, w + 2, h + 2); ctx.clip();
   ctx.fillStyle = '#0a0e11dd'; ctx.fillRect(x, yt, w, h);
@@ -3994,6 +4010,7 @@ function tagFalla(n, cy, x, w, der) {
     const xt = der ? Math.round(borde - tw - 1 + (1 - e) * TAG_DESLIZA) : Math.round(borde + 1 - (1 - e) * TAG_DESLIZA);
     const yt = Math.round(cy + 0.5 - hh / 2);
     ctx.globalAlpha *= e;   // (16/12: entra deslizando y apareciendo, sin recorte — ver TAG_DESLIZA)
+    if (e >= 1) anota('tag', xt, yt, tw, hh);
     ctx.fillStyle = '#0a0e11ee'; ctx.fillRect(xt, yt, tw, hh);
     ctx.fillStyle = col; ctx.fillRect(der ? xt + tw - 1 : xt, yt, 1, hh);
     if (titila && Math.sin(vida * 14) < -0.35) { ctx.restore(); continue; }   // la letra se apaga a ratos; la lengueta queda   // el canto pegado a la placa, en su color
@@ -4030,6 +4047,7 @@ function tagAviso(n, cy, x, w, der) {
   const xt = der ? Math.round(borde - tw - 1 + (1 - e) * TAG_DESLIZA) : Math.round(borde + 1 - (1 - e) * TAG_DESLIZA);
   const yt = Math.round(cy + 0.5 - hh / 2);
   ctx.globalAlpha *= e;
+  if (e >= 1) anota('tag', xt, yt, tw, hh);
   ctx.fillStyle = '#0a0e11ee'; ctx.fillRect(xt, yt, tw, hh);
   ctx.fillStyle = a.col; ctx.fillRect(der ? xt + tw - 1 : xt, yt, 1, hh);
   ctx.textAlign = 'center'; ctx.fillStyle = a.col; ctx.strokeStyle = a.col; ctx.lineWidth = 0.32; ctx.lineJoin = 'round';
@@ -4074,6 +4092,7 @@ function tagDerribado(n, cy, x, w, der) {
   const xt = der ? Math.round(borde - tw - 1 + (1 - e) * TAG_DESLIZA) : Math.round(borde + 1 - (1 - e) * TAG_DESLIZA);
   const yt = Math.round(cy + 0.5 - hh / 2);
   ctx.globalAlpha *= e;
+  if (e >= 1) anota('tag', xt, yt, tw, hh);
   ctx.fillStyle = D.FONDO; ctx.fillRect(xt, yt, tw, hh);
   ctx.fillStyle = MUERTE_ROJO; ctx.fillRect(der ? xt + tw - 1 : xt, yt, 1, hh);
   ctx.textAlign = 'center'; ctx.fillStyle = D.LETRA; ctx.strokeStyle = D.LETRA; ctx.lineWidth = 0.32; ctx.lineJoin = 'round';
@@ -5157,6 +5176,9 @@ function drawEstante(h) {
 }
 
 export function drawHUD(h) {
+  if (hudForzar.h) h = { ...h, ...hudForzar.h };
+  if (hudForzar.run) Object.assign(run, hudForzar.run);
+  cajasZ.length = 0; zonaId = null;
   focoIds = h.foco || [];
   soloTero = !!h.unaVida;
   cajaCinta = null;   // ver cintaCaja: una caja de otro cuadro no cuenta
@@ -5201,30 +5223,30 @@ export function drawHUD(h) {
   // …O SI ESTAS FUERA DEL HORIZONTE DE RADAR (PLAN_NAFTA_ALCANCE N2): el panel es el que lo dice
   // desde el 25/9, asi que en una mision con ruta tiene que estar aunque no haya sistema de busqueda.
   if (h.estrellas > 0 || h.busqueda || h.fueraRadar) {
-    drawAlerta(MARGEN, ty, ALERTA_MIN_W, h.estrellas | 0, h.escondite, !!h.fueraRadar, !!h.radarPropio, h.radarBandera || null);
+    enZona('alerta', () => drawAlerta(MARGEN, ty, ALERTA_MIN_W, h.estrellas | 0, h.escondite, !!h.fueraRadar, !!h.radarPropio, h.radarBandera || null));
     ty += ALERTA_H + AIRE;
     ty += drawPestanaRadar(MARGEN, ty - AIRE);
   }
   // …Y DEBAJO, LA CARGA DEL RADAR con su arma (el Sea Dart), que entra y sale sola (ver drawRadar). (23/11, el autor:
   // "el indicador de radar con el arma dejarlo como estaba antes… estaba perfecto": vuelve aca, en todas las vistas)
-  ty = drawRadar(MARGEN, ty, anchoColumna(h.radarBandera), !h.sinRadar && plane.y > (h.radarAlt === undefined ? RADAR_ALT : h.radarAlt));
+  ty = enZona('radar', () => drawRadar(MARGEN, ty, anchoColumna(h.radarBandera), !h.sinRadar && plane.y > (h.radarAlt === undefined ? RADAR_ALT : h.radarAlt)));
   // …Y LA DEL SEA WOLF, cuando estas adentro de la zona del buque
-  ty = drawSeaWolf(MARGEN, ty, anchoColumna(h.radarBandera), h.seawolf);
+  ty = enZona('seawolf', () => drawSeaWolf(MARGEN, ty, anchoColumna(h.radarBandera), h.seawolf));
   // PERSECUCION no tiene objetivo NI record: la cinta no tiene contra que medir, asi que el
   // kilometraje se queda aca como contador abierto — la forma que le toca cuando no hay meta.
-  if (objectiveDist <= 0 && gameMode !== 'survival') { drawOdo(MARGEN, ty); ty += 12 + AIRE; }
+  if (objectiveDist <= 0 && gameMode !== 'survival') { enZona('odo', () => drawOdo(MARGEN, ty)); ty += 12 + AIRE; }
   // EL PUNTAJE EN EL CICLO (16/10: "los puntos en ambos modos siempre se muestran"). En POR LA PATRIA
   // ya esta en la cinta de arriba; en el ciclo la cinta es del blanco, asi que va su placa aca.
   // (y en LAS ISLAS, que no tienen cinta: el sobrevuelo junta puntos — 23/11)
   // (17/12, el autor via DEMO) EN EL CICLO los PTS ya no van aca: chicos, arriba de la placa AMENAZA (drawPuntosChico)
-  if (h.brujula && !(gameMode === 'cycle' && h.suelto)) { drawPuntos(MARGEN, ty); ty += 12 + AIRE; }
+  if (h.brujula && !(gameMode === 'cycle' && h.suelto)) { enZona('pts', () => drawPuntos(MARGEN, ty)); ty += 12 + AIRE; }
   // EL CONTADOR DE LA MISION (26/11, el autor: "arriba un contador separado del mensaje principal: una cosa es la accion que
   // se solicita y otra el contador general de la mision activa"): BALSAS 1/2 en su placa, debajo de los puntos
-  if (h.contador) { drawContador(MARGEN, ty, h.contador); ty += 12 + AIRE; }
+  if (h.contador) { enZona('contador', () => drawContador(MARGEN, ty, h.contador)); ty += 12 + AIRE; }
   if (dxIzq) { ctx.restore(); placaDx = 0; }
   colIzqAbajo = ty;
-  if (run.squad > 1) drawSquadPips();
-  if (h.informe) drawInforme(h.informe);
+  if (run.squad > 1) enZona('squad', drawSquadPips);
+  if (h.informe) enZona('informe', () => drawInforme(h.informe));
   // EL ATAJO DEL TALLER (18/10): con aviones con fallas, la tecla que los manda a todos a reparar
   // (4/12, el autor: "esto no debe aparecer… debe ser parte de opciones"): el atajo del taller ya no se anuncia en vuelo; esta en
   // PAUSA / OPCIONES → CONTROLES → ESCUADRILLA (data/controles.js 'Taller')
@@ -5240,7 +5262,8 @@ export function drawHUD(h) {
   // LAS ISLAS (21/11, el autor: "en ISLA o ARENA este indicador pierde sentido: quitarlo y usar ese espacio para los
   // toasts de mensajes, apareciendo desde arriba hacia abajo y luego se van por la derecha"): sin la cinta de km
   islasHud = !!h.brujula;
-  drawCartel();
+  enZona('cartel', drawCartel);
+  zonaId = 'cinta';
   // (21/11, el autor: "dentro de la cabina la barra de arriba molesta; en el tutorial, una vez que la explica, que
   // desaparezca"): `sinCinta` la saca (game.js: en cabina, y en el tutorial fuera de su explicacion)
   // VIENTOS · DESTREZA (4/12): en vez de los km a un objetivo que no existe, los aros pasados y los puntos
@@ -5248,6 +5271,7 @@ export function drawHUD(h) {
   else if (islasHud || h.sinCinta) { /* sin cinta */ }
   else if (objectiveDist > 0) drawObjectiveBar(objectiveDist, objectiveShip, h.goalKind, h.vuelta, h.sueltaYa, h.ruta, h.chanchaFr, h.busca, h.cicloRadarFr);
   else if (gameMode === 'survival') drawCorridaBar();
+  zonaId = null;
   // LA AMENAZA de los modos sueltos (cuanto aprieta el mundo ahora, data/modos_sueltos.js OLEADA): chica,
   // arriba a la derecha — en el CICLO, debajo del filo derecho de la cinta, que ahi llega hasta el borde
   if (h.suelto && h.oleada && entraIzq.k > 0) {   // (17/12: en la pista no esta; entra deslizando desde la derecha — ENTRA_IZQ)
@@ -5255,8 +5279,8 @@ export function drawHUD(h) {
     if (dxA) { ctx.save(); ctx.translate(dxA, 0); placaDx = dxA; }
     // (17/12, el autor via DEMO: "los PTS mucho mas chicos, justo arriba de AMENAZA"): en el CICLO, su renglon y AMENAZA uno mas abajo
     let yA = objectiveDist > 0 ? MARGEN + 13 : MARGEN;
-    if (gameMode === 'cycle') { drawPuntosChico(W - MARGEN, yA); yA += 9 + 2; }
-    drawOleada(W - MARGEN, yA, h.oleada);
+    if (gameMode === 'cycle') { enZona('ptsChico', () => drawPuntosChico(W - MARGEN, yA)); yA += 9 + 2; }
+    enZona('amenaza', () => drawOleada(W - MARGEN, yA, h.oleada));
     if (dxA) { ctx.restore(); placaDx = 0; }
   }
 
@@ -5494,8 +5518,9 @@ export function drawHUD(h) {
   // LOS CARTELES QUE SALEN DE ATRAS DE CADA CAJA (antes de la fila: quedan detras y asoman por arriba)
   drawAvisosCaja();
   // LA CARA DEL PILOTO, en la esquina de la fila (ver drawPiloto).
-  drawPiloto(h.charlaVoz, h.pilotoAvion, h.avionNombre);
-  drawPirueta();
+  enZona('piloto', () => drawPiloto(h.charlaVoz, h.pilotoAvion, h.avionNombre));
+  enZona('pirueta', drawPirueta);
+  zonaId = 'fila';   // (lo que sigue es la fila del tablero: la mira filaFija)
 
   // ---- LA NAFTA (izquierda, al lado de SALUD) y LA CHANCHA (derecha, con lo que se carga) ------
   // La chancha solo con COMBUSTIBLE: SI — un reloj que nunca se va a poder usar es ruido ocupando
@@ -5913,6 +5938,7 @@ export function drawHUD(h) {
   // EN CABINA, LAS MANOS VAN DELANTE DE LOS RELOJES (21/11): la palanca tapaba el reloj de abajo al medio al reves
   // (el HUD va escalado a su grilla de diseño: las manos se dibujan en la del mundo, como la cabina)
   if (enCabina()) { ctx.save(); ctx.scale(1 / U, 1 / U); ctx.globalAlpha = 1; drawManos(); ctx.restore(); }
+  zonaId = null;
 }
 
 

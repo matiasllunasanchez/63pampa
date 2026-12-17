@@ -7,7 +7,18 @@ const mudo = new Proxy(function () {}, {
   get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : k === 'then' ? undefined : k === 'length' ? 0 : mudo),
   set: () => true, apply: () => mudo, construct: () => mudo,
 });
-const lienzo = () => ({ width: 480, height: 270, style: {}, getContext: () => mudo, addEventListener() {}, removeEventListener() {},
+// (17/12) EL LIENZO QUE MIDE, solo si lo pide quien importa (`globalThis.__shimMide = true`, tools/hud_matriz.mjs): guarda
+// lo que se le asigna (la letra, sobre todo) y `measureText` da un ancho aproximado —0,62 del cuerpo por letra— en vez de 0,
+// para que las cajas con texto (lenguetas, placas) tengan su ancho. La regresion sigue con el mudo de siempre.
+function contextoQueMide() {
+  const guardado = {};
+  const medir = t => { const m = /(\d+(?:\.\d+)?)px/.exec(guardado.font || ''); const px = m ? +m[1] : 10; return { width: String(t).length * px * 0.62, actualBoundingBoxAscent: px * 0.8, actualBoundingBoxDescent: px * 0.2 }; };
+  return new Proxy({}, {
+    get: (o, k) => (k === 'measureText' ? medir : k === 'then' ? undefined : k in guardado ? guardado[k] : mudo),
+    set: (o, k, v) => { guardado[k] = v; return true; },
+  });
+}
+const lienzo = () => ({ width: 480, height: 270, style: {}, getContext: () => (globalThis.__shimMide ? contextoQueMide() : mudo), addEventListener() {}, removeEventListener() {},
   getBoundingClientRect: () => ({ left: 0, top: 0, width: 480, height: 270 }), toDataURL: () => '', classList: { add() {}, remove() {}, toggle() {}, contains: () => false } });
 const elemento = () => Object.assign(lienzo(), { appendChild() {}, setAttribute() {}, querySelector: () => null, play: () => Promise.resolve(), pause() {}, load() {} });
 const g = globalThis;

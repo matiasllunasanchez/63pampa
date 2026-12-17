@@ -26,6 +26,7 @@
     "maniobras": "electron tools/fixture_maniobras.js",
     "libro": "electron tools/fixture_libro.js",
     "tablero": "electron tools/fixture_tablero.js",
+    "hud:matriz": "HUD_INFORME=1 node --test tools/hud_matriz.mjs",
     "tutorial": "electron tools/fixture_tutorial.js",
     "exocet": "electron tools/fixture_exocet.js",
     "ammo": "electron tools/bake_ammo_run.js",
