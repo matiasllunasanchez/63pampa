@@ -833,10 +833,11 @@ export function placasHud() {
   // (30/11: la cara ya puede venir en `placas` —su placa la registra—; no se cuenta dos veces)
   return placas.some(c => c.x === cp.x && c.y === cp.y && c.w === cp.w && c.h === cp.h) ? placas : placas.concat([cp]);
 }
-let placaDx = 0;   // (17/12) lo que se corre lo que entra deslizando (drawHUD, ENTRA_IZQ): `placas` anota donde se ve
+let placaDx = 0, placaK = null;   // (17/12) lo que se corre lo que entra deslizando (drawHUD, ENTRA_IZQ): `placas` anota donde se ve
 function plate(x, y, w, h) {
   if (enTablero) return;            // en el tablero de la cabina el reloj va hundido, sin chapa (ver alTablero)
-  placas.push({ x: x + placaDx, y, w, h });
+  // (17/12: la columna de la escuadrilla se dibuja achicada —SQ_K—: el tablero de noche tiene que ver su placa achicada)
+  placas.push(placaK ? { x: placaK.ax + (x - placaK.ax) * placaK.k, y: placaK.ay + (y - placaK.ay) * placaK.k, w: w * placaK.k, h: h * placaK.k } : { x: x + placaDx, y, w, h });
   ctx.fillStyle = '#0a0e11bb'; ctx.fillRect(x, y, w, h);
   ctx.fillStyle = '#2e3c45';
   ctx.fillRect(x, y, w, 1); ctx.fillRect(x, y + h - 1, w, 1);
@@ -4135,66 +4136,82 @@ function numeroEn(cx, cy, n, col) {
   ctx.restore();
 }
 const SQ_NUM = 4, SQ_VPASO = 8, SQ_W = 13 + SQ_NUM;   // (17/12: SQ_NUM, la franja del numero a la izquierda del avion)   // (8: el reloj del taller de uno no pisa al de al lado; 13/12: 13 de ancho, por el Skyhawk)
+/** (17/12, el autor via DEMO: "el SEA CAT de la columna de la izquierda pisa el halcon"): la columna de la escuadrilla se apoya
+ *  justo arriba de la placa con el nombre del avion (antes dejaba 17 px vacios) y, si la columna de arriba —radar, su pestaña,
+ *  SEA CAT / SEA WOLF, PTS…— baja tanto que la tocaria, las filas se aprietan (SQ_VPASO_MIN). `colIzqAbajo`: hasta donde llego
+ *  esa columna (drawHUD, un cuadro de atraso no hace falta: se dibuja antes) */
+const SQ_VPASO_MIN = 6, SQ_IND_H = 10;
+let colIzqAbajo = 0;
+let sqPaso = SQ_VPASO;
+/** LA COLUMNA, A LA MITAD (17/12, el autor via DEMO: "EXTREMADAMENTE GRANDE — hacelo LA MITAD MAS CHICO TODO", salvo las
+ *  lenguetas de estado, que quedan como estaban): se dibuja igual que antes pero con la escala SQ_K, anclada al pie izquierdo
+ *  de la columna. Cada unidad de diseño son 3 px del buffer: con 2/3 cada pixel cae en 2 px enteros (nitido); con 1/2, en 1,5. */
+const SQ_K = 2 / 3;
 function cajaSquad() {
-  const h = avionesEnPlaca() * SQ_VPASO + 2;
-  const pie = PIL_Y() - 8 - 17 - 1;
-  return { x: enCabina() ? PIL_X() + PILOTO.lado - SQ_W : PIL_X(), y: Math.round(pie - h), w: SQ_W, h };
+  const n = avionesEnPlaca(), pie = PIL_Y() - 8 - 2, k = SQ_K;
+  const lugar = (pie - (colIzqAbajo + AIRE)) / k - SQ_IND_H - 2;   // lo que queda para las filas (en unidades de la columna)
+  sqPaso = Math.max(SQ_VPASO_MIN, Math.min(SQ_VPASO, Math.floor(lugar / n)));
+  const h = n * sqPaso + 2;
+  const ax = enCabina() ? PIL_X() + PILOTO.lado : PIL_X();   // el canto de la columna pegado al costado de la pantalla
+  return { ax, ay: pie, x: enCabina() ? ax - SQ_W : ax, y: pie - h, w: SQ_W, h, k };
 }
 export function drawSquadPips() {
-  // QUIEN VUELA Y QUIEN CAYO SALEN DE LA FILA (core/squad.js), no de la cuenta de vidas: con el
-  // CAMBIO DE PILOTO puede volar PATRIA 3 con PATRIA 2 vivo esperando atras. Caido es el que ya no
-  // esta en la fila. Con la mecanica apagada da lo mismo que antes — los caidos son los de abajo.
+  // QUIEN VUELA Y QUIEN CAYO SALEN DE LA FILA (core/squad.js), no de la cuenta de vidas
   const manda = alMando(run);
   const vivos = filaOk(run) ? run.orden : filaDeVidas(run.squad, run.lives);
-  const { x, y, w, h } = cajaSquad(), der = enCabina();
-  plate(x, y, w, h);
-  // EL ORDEN, DE ABAJO PARA ARRIBA: el que vuela; los que esperan, en el orden de la fila; los del taller; los caidos
-  const n = avionesEnPlaca(), todos = [...Array(n).keys()];
+  const { ax, ay, x, y, w, h, k: K } = cajaSquad(), der = enCabina();
+  const n = avionesEnPlaca();
   const enBase = i => (run.enBase || []).some(b => b.n === i);
-  const espera = vivos.filter(i => i !== manda && i < n && !enBase(i));
-  let orden = [manda, ...espera, ...todos.filter(i => i !== manda && !espera.includes(i) && (vivos.includes(i) || enBase(i))),
-    ...todos.filter(i => i !== manda && !vivos.includes(i) && !enBase(i))].filter((i, k, a) => i < n && a.indexOf(i) === k);
-  // EL DERRIBADO SE QUEDA EN SU FILA MIENTRAS DURA SU LENGUETA (16/12, el autor via DEMO: "la lengueta y la explosion a la altura
-  // del avion que cayo"): el que volaba —abajo de todo— sigue ahi con su explosion y su HALCÓN X DERRIBADO, el que entra va
-  // arriba de el, y recien cuando la lengueta se va (DERRIBADO_TAG) sube con los caidos
-  const dtag = run.derribadoTag, dvida = dtag ? performance.now() / 1000 - dtag.t : -1;
-  if (dtag && dvida >= 0 && dvida < DERRIBADO_TAG.DURA + DERRIBADO_TAG.SALE && orden.includes(dtag.n))
-    orden = [dtag.n, ...orden.filter(i => i !== dtag.n)];
-  const cx = x + SQ_NUM + (w - SQ_NUM) / 2, xNum = x + 2.5;   // (17/12: el avion corrido a la derecha; el numero en su franja)
+  // EL ORDEN ES FIJO (17/12, el autor via DEMO: "al despegar las filas se reordenan — no tiene sentido"): 1 arriba … N abajo,
+  // desde la pista y toda la salida. Reparar, caer o el relevo no mueven filas: se mueve la flecha del que vuela
+  const orden = [...Array(n).keys()].reverse();
+  const cx = x + SQ_NUM + (w - SQ_NUM) / 2, xNum = x + 2.5;
+  ctx.save(); ctx.translate(ax, ay); ctx.scale(K, K); ctx.translate(-ax, -ay); placaK = { ax, ay, k: K };
+  plate(x, y, w, h);
   orden.forEach((i, k) => {
     const pend = (run.fallasAlerta || []).some(q => q.n === i && run.t < q.t);   // se va al taller pero su golpe no sono todavia
-    const cy = y + h - 1 - SQ_VPASO / 2 - k * SQ_VPASO, down = !vivos.includes(i) && !pend;
-    // el que vuela, en acento; los que esperan, claros; los caidos, SOLO en gris oscuro (12/9: la silueta apagada ya dice
-    // que ese no vuelve). LAS FALLAS (PLAN_FALLAS §3): el que espera, en su color — ambar con fallas, rojo con una TOTAL o
-    // con dos (y titila); el que esta en la BASE, gris azulado con su reloj del taller encima
-    // el ENGRANAJE del taller aparece con SU golpe de sonido (run.fallasAlerta), no antes: despues sale CON FALLAS (tagFalla)
+    const cy = y + h - 1 - sqPaso / 2 - k * sqPaso, down = !vivos.includes(i) && !pend && !enBase(i);
     const base = pend ? null : (run.enBase || []).find(b => b.n === i);
     const est = !down && run.fallasFlota ? estadoAvion(run.fallasFlota[i]) : 'bien';
     const colFalla = est === 'fallas' ? '#e0a83a' : est === 'muchas' ? (Math.sin(run.t * 8) > -0.2 ? '#e0503a' : '#7a2c22') : null;
     const colAv = base ? '#5d7686' : down ? '#3a4750' : i === manda ? P.accent : (colFalla || P.foam);
     iconoEn(cx, cy, 'skyhawk', colAv);
-    if (!base && !(down && !enBase(i))) numeroEn(xNum, cy, i + 1, colAv);   // (17/12: su NUMERO adentro del avion — el nombre se fue)
-    // (16/12, el autor via DEMO: "el derribado tiene que leerse DERRIBADO, no un icono gris"): la marca sobria (cruzDerribado) encima del avion
-    // apagado — va con la lengueta HALCÓN X DERRIBADO (tagDerribado). SOLO el derribado: el que esta en el taller o con fallas no. Se dibuja despues de la explosion del icono (boomPip)
-    if (down && !base && !enBase(i) && !(run.fallasAlerta || []).some(q => q.n === i)) cruzDerribado(cx, cy, (run.pipBoom && run.pipBoom.n === i) ? (performance.now() / 1000 - run.pipBoom.t) / PIP_BOOM : 9);
-    // EL QUE VUELA, CON UNA FLECHA DESDE AFUERA (18/10: no con el color de sus fallas): del lado del borde de la pantalla,
-    // la punta contra la placa
+    if (!base && !down) numeroEn(xNum, cy, i + 1, colAv);
+    if (down && !(run.fallasAlerta || []).some(q => q.n === i)) cruzDerribado(cx, cy, (run.pipBoom && run.pipBoom.n === i) ? (performance.now() / 1000 - run.pipBoom.t) / PIP_BOOM : 9);
+    // EL QUE VUELA, CON UNA FLECHA DESDE AFUERA, la punta contra la placa
     if (i === manda) {
-      const xp = der ? x + w : x - 1, s = der ? 1 : -1;   // la punta pegada a la placa; abre hacia el borde
-      // (13/12, el autor via DEMO: "un poco mas grande"): cuatro columnas en vez de tres — llega justo al borde (MARGEN 4)
+      const xp = der ? x + w : x - 1, s = der ? 1 : -1;
       for (let c = 0; c < 4; c++) px(xp + c * s, cy - c, 1, 1 + 2 * c, P.accent);
     }
-    // el engranaje sale ROJO con su falla y queda AMBAR cuando se esconde CON FALLAS (tagFalla)
     const alr = base && (run.fallasAlerta || []).find(q => q.n === i);
     const rojo = alr && run.t - alr.t < FALLA_ALERTA.BEAT + FALLA_ALERTA.TAG1;
-    // (16/12, UNA BAHIA) el que espera EN COLA: el reloj vacio y apagado — todavia no lo empezaron (game.js stepFallas)
     if (base) relojTaller(cx, cy, base.cola ? 0 : Math.max(0, Math.min(1, 1 - base.t / BASE_T)), rojo ? FALLA_ROJO : base.cola ? '#5d7686' : null);
     boomPip(i, cx, cy);
   });
   // EL INDICATIVO, arriba de la columna (17/12): una plaquita del ancho de la columna con su dibujo
   const ind = indicativoDe(manda);
   if (ind) { plate(x, y - 10, w, 9); bitmap(Math.round(x + w / 2 - 4.5), y - 9, INDICATIVOS[ind], P.accent); }
-  orden.forEach((i, k) => { const cy = y + h - 1 - SQ_VPASO / 2 - k * SQ_VPASO; tagFalla(i, cy, x, w, der); tagDerribado(i, cy, x, w, der); tagAviso(i, cy, x, w, der); });
+  ctx.restore(); placaK = null;
+  // LAS LENGUETAS, A SU TAMAÑO DE SIEMPRE, desde la fila achicada (el canto de la placa y la altura, llevados a la pantalla)
+  const xs = ax + (x - ax) * K, ws = w * K;
+  // las filas ahora son mas bajas que una lengueta (6): dos vecinas con lengueta a la vez se correrian una sobre la otra —
+  // de arriba para abajo, cada una baja lo justo para no pisar a la de arriba (TAG_PASO)
+  let ult = -Infinity;
+  orden.map((i, k) => [i, k]).reverse().forEach(([i, k]) => {   // (de arriba —el 1— para abajo)
+    const cy0 = ay + (y + h - 1 - sqPaso / 2 - k * sqPaso - ay) * K;
+    if (!tagActiva(i)) return;
+    const cy = Math.max(cy0, ult + TAG_PASO); ult = cy;
+    tagFalla(i, cy, xs, ws, der); tagDerribado(i, cy, xs, ws, der); tagAviso(i, cy, xs, ws, der);
+  });
+}
+const TAG_PASO = 7;
+/** ¿Esta fila tiene una lengueta a la vista? (las mismas ventanas que tagFalla / tagDerribado / tagAviso) */
+function tagActiva(n) {
+  const F = FALLA_ALERTA, a = (run.fallasAlerta || []).find(q => q.n === n);
+  if (a && run.t - a.t >= 0 && run.t - a.t < F.BEAT + F.TAG1 + F.SALE + F.TAG2 + F.SALE) return true;
+  const ahora = performance.now() / 1000, d = run.derribadoTag;
+  if (d && d.n === n && ahora - d.t >= 0 && ahora - d.t < DERRIBADO_TAG.DURA + DERRIBADO_TAG.SALE) return true;
+  return (run.tagsAvion || []).some(q => q.n === n && ahora - q.t < TAG_AVISO.DURA + TAG_AVISO.SALE);
 }
 
 /** NIVEL DE ALERTA — cuantos te estan buscando (PLAN_ESTRELLAS_BUSQUEDA §7).
@@ -5143,7 +5160,7 @@ export function drawHUD(h) {
   // vidas del escuadron. Con 1 avion no se dibuja: seria un tablero de nada
   // (13/12, el autor via DEMO: "la escuadrilla vertical a la izquierda, arriba de la cara del piloto"): ya no ocupa esta
   // esquina — drawSquadPips la pone en la columna del piloto, y FUERA DE RADAR sube a su lugar
-  if (run.squad > 1) drawSquadPips();
+  // (17/12: la escuadrilla se dibuja DESPUES de la columna de la izquierda —mas abajo—, para saber hasta donde llego)
   // …Y JUSTO DEBAJO, EL NIVEL DE ALERTA. A NIVEL CERO TAMBIEN, por pedido del autor (11/9): que el
   // instrumento este ahi antes de que pase nada es lo que le enseña al jugador que existe —y que se
   // puede encender—. Primero eran las cuatro balizas apagadas y el radar; desde la noche del 11/9
@@ -5181,6 +5198,8 @@ export function drawHUD(h) {
   // se solicita y otra el contador general de la mision activa"): BALSAS 1/2 en su placa, debajo de los puntos
   if (h.contador) { drawContador(MARGEN, ty, h.contador); ty += 12 + AIRE; }
   if (dxIzq) { ctx.restore(); placaDx = 0; }
+  colIzqAbajo = ty;
+  if (run.squad > 1) drawSquadPips();
   if (h.informe) drawInforme(h.informe);
   // EL ATAJO DEL TALLER (18/10): con aviones con fallas, la tecla que los manda a todos a reparar
   // (4/12, el autor: "esto no debe aparecer… debe ser parte de opciones"): el atajo del taller ya no se anuncia en vuelo; esta en
