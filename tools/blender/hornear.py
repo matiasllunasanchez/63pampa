@@ -193,12 +193,13 @@ if VISTA == 'rasesq':
 # compensaciones: la GUIÑADA (el derrape, el paso al costado), el ALABEO DE CANTO (pasados los 60°) y el SALTO de la ola
 # (cabeceo fuerte arriba y el asiento abajo). Diez filas de 13 columnas; cada fila es (cabeceo, guiñada, alabeos):
 #   0-3  guiñada -20, -10, +10, +20 · cabeceo 0 · alabeo -60..60 cada 10   (la guiñada 0 es la hoja 3)
-#   4-6  cabeceo +21, +28, -21 · alabeo -60..60 cada 10                       (el salto y el asiento)
-#   7-9  cabeceo +14, 0, -14 · alabeo -90..90 cada 15                         (de canto: las puntas son ±75/±90)
+#   4-12 cabeceo +28, +21, +14, +7, 0, -7, -14, -21, -28 · alabeo -60..60 cada 10   (LA ESCALERA del salto y el asiento:
+#        16/12, el autor: "le faltan cuadros subiendo y bajando" — el dibujo funde una fila con la siguiente)
+#   13-15 cabeceo +14, 0, -14 · alabeo -90..90 cada 15                        (de canto: las puntas son ±75/±90)
 # Guiñada + = la trompa se aleja de la camara (se ve mas de cola); - = se ve mas de costado. Cuadro de 336: la resolucion
 # de la hoja de cerca del poder (sheet3_hd), que es como el poder dibuja el avion. Sin simetria.
 ESQ_FILAS = ([(0, y, list(range(-60, 61, 10))) for y in (-20, -10, 10, 20)]
-             + [(p, 0, list(range(-60, 61, 10))) for p in (21, 28, -21)]
+             + [(p, 0, list(range(-60, 61, 10))) for p in (28, 21, 14, 7, 0, -7, -14, -21, -28)]
              + [(p, 0, list(range(-90, 91, 15))) for p in (14, 0, -14)])
 if VISTA == 'esquive':
     PITCHES = list(range(len(ESQ_FILAS)))

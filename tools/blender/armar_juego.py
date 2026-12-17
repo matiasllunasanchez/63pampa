@@ -97,9 +97,9 @@ VISTAS = {  # vista -> (filas, lado del cuadro, sufijo, simetrizar)
     # anclas. Los aviones de hornear_todo.py CON_HOJA9 (anclas: data/anclas_ras.js). sheet9.png
     'rasvert': (6, 504, '9', False),
     # LA CORRIDA DE ESQUIVE DEL PODER RASANTE (15/12, hornear.py --vista esquive): guiñada, alabeo de canto y el salto de la
-    # ola desde la camara de la hoja 3, 10 filas x 13 columnas, cuadro de 336 (el de sheet3_hd). Sin simetria ni anclas
+    # ola desde la camara de la hoja 3, 16 filas x 13 columnas, cuadro de 336 (el de sheet3_hd). Sin simetria ni anclas
     # (por ahora). Los aviones de hornear_todo.py CON_HOJA9 y sus pinturas. sheet10.png y sus capas de carga
-    'esquive': (10, 336, '10', False),
+    'esquive': (16, 336, '10', False),   # (16/12: la escalera de cabeceo, 9 filas en vez de 3)
 }
 COLS_DE = {'fino': 13, 'empinada': 13, 'cobra': 13, 'ras': 25, 'tonelv': 36, 'rastonel': 24, 'tonelp': 36, 'rasvert': 6, 'esquive': 13}   # (piruetas y poder desde el 15/10); la base: 9
 # `VISTAS=cobra .venv-art/bin/python3 armar_juego.py`: arma SOLO esas vistas (las anclas de las otras

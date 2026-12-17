@@ -14,7 +14,6 @@ import { ctx, px, PZ, U, W, H, HOR, F } from './ctx.js';
 import { reflejoLuz, nucleoLuz } from './luces_enemigos.js';
 import { plane, cfg, S } from '../core/state.js';
 import { run } from '../core/run.js';
-import * as rasante from '../systems/rasante.js';   // (la corrida de esquive: `libre`, la hoja 10)
 import { geoActiva, geoPorPunto, esTierraEn, sueloEn } from '../core/geografia.js';   // G1: agua o tierra, por punto
 import { inp } from '../core/input.js';
 import { proj } from '../core/fx.js';
@@ -42,7 +41,7 @@ import { ALA_PX, ROCIADA_ABRE, ROCIADA_BAJA, ROCIADA_RAS_ABRE, ROCIADA_ALT,
          CORTINA_ABRE, CORTINA_ANCHO, CORTINA_BAJA, CORTINA_RAS_ABRE, CORTINA_N, CORTINA_ALT,
          ROCIADA_TURBO, CORTINA_TURBO, CANTO_AGUA,
          ROCIADA_VERTICE, ROCIADA_FILAS, ROCIADA_REVUELTO, ROCIADA_REVUELTO_V,
-         ROCIADA_RAS_CORTE, AVERIA_TAMBALEO, PIQUE, DERRAPE, METRALLAS, TEMPO_ESTELA, SECO_CAE } from '../data/tuning.js';
+         ROCIADA_RAS_CORTE, AVERIA_TAMBALEO, PIQUE, DERRAPE, METRALLAS, TEMPO_ESTELA, TEMPO_SCALE, TEMPO_SUAVE, SECO_CAE, RAS_LIBRE } from '../data/tuning.js';
 import { skinOf } from '../data/skins.js';
 import { mezclaHd, encimaHd } from './hojaHd.js';
 import { alMando } from '../core/squad.js';
@@ -133,16 +132,20 @@ export function acercaRas9(selPlane, ras) {
 // horneados, para aprovecharlo"; la corrida es de systems/rasCorrida.js). Desde la camara de la hoja 3 y al doble (cuadro de
 // 336, tools/blender/hornear.py --vista esquive, la grilla ESQ_FILAS). En la corrida (`rasante.libre()`) la hoja 3 sigue
 // siendo la de volar: la 10 entra cuando el avion hace algo que la 3 no tiene —
-//   · EL SALTO de la ola: con ↑ la trompa sube (filas 4 y 5, +21° y +28°) y al soltar el resorte la baja (fila 6, -21°),
-//     por la velocidad vertical (`plane.vy`, ESQ_VY), con histeresis para que no titile en el borde;
+//   · EL SALTO de la ola: con ↑ la trompa sube y al soltar el resorte la baja. LA ESCALERA (16/12, el autor: "le faltan
+//     cuadros subiendo y bajando"): filas 4 a 12, de +28° a -28° cada 7°. El cabeceo es un ANGULO CONTINUO que persigue a la
+//     velocidad vertical (`plane.vy` x ESQ_CAB.K, suavizado a ESQ_CAB.VEL) y el dibujo FUNDE la fila mas cercana con la
+//     vecina segun lo que falta (`esq.r2`/`esq.a`): sube y baja sin saltos de cuadro;
 //   · EL ROCE (`run.rasRoceT`): la trompa se ESPANTA hacia el lado libre —la guiñada, filas 0 a 3— y el ala bambolea;
-//   · EL ESCUDO (`run.rasGolpeT`, 'escudo'): el golpe lo tira DE CANTO (filas 7 a 9, hasta 90°) y se endereza.
+//   · EL ESCUDO (`run.rasGolpeT`, 'escudo'): el golpe lo tira DE CANTO (filas 13 a 15, hasta 90°) y se endereza.
 // Las columnas van por el alabeo como en la hoja 3 (bank +1 = -60° = columna 0), de a 10° (de a 15° las de canto).
 const SHEET10_FW = 336;
-const ESQ_VY = { SUBE: 5, ALTO: 12, BAJA: -5, HIST: 1.5 };   // u/s: trepa · trepa fuerte (+28°) · cae · histeresis
+// grados por u/s de vy · tope (la escalera) · 1/s del suavizado · grados desde los que deja la hoja 3 · u/s muertos
+const ESQ_CAB = { K: 1.4, TOPE: 28, VEL: 7, ENTRA: 3, MUERTO: 1.5 };
+const ESQ_ESC0 = 4, ESQ_PASO = 7, ESQ_CANTO0 = 13;   // la fila de +28° · grados por fila · la primera de canto
 const ESQ_ROCE = { DUR: 0.45, GUINADA: 0.22, BANK: 0.35, HZ: 5 };   // s · s de la guiñada · alabeo del bamboleo · vueltas/s
 const ESQ_ESCUDO = { DUR: 0.55 };                                   // s: de canto (90°) a derecho
-let esqSalto = 0;   // -1 cae · 0 nada · 1 trepa · 2 trepa fuerte
+let esqCab = 0, esqPrev = -1;   // el cabeceo que se esta dibujando (grados) · el reloj del suavizado
 let esqUlt = null;  // la ultima pose de la hoja 10 que se dibujo (la sonda)
 // SONDAS (QUITAR cuando la corrida este cerrada): `__esq()` la pose de la hoja 10 de recien; `__esqProbar('roce'|'escudo', lado)`
 // dispara el roce o el escudo en el dibujo sin esperar a que pase de verdad (las capturas de tools/)
@@ -154,6 +157,26 @@ if (typeof window !== 'undefined') {
     return k;
   };
 }
+// LA DERIVA (16/12, el autor: "cada tanto el avion se mueve un poco sobre su eje, como lo que hace el stick derecho… para
+// darle dinamismo"): en la corrida, cada ESQ_DERIVA.CADA s (al azar entre los dos) un gesto de DUR s —un ROLIDO chico (bank,
+// ESQ_DERIVA.BANK) o una GUIÑADA (la fila de ±10° fundida sobre la nivelada, hoja 10)— que sube y se apaga (sen), mas un
+// mecido lento que nunca para. Solo el dibujo: ni el vuelo ni la caja de choque se enteran.
+const ESQ_DERIVA = { CADA: [2.2, 4.8], DUR: 1.3, BANK: 0.22, MECE: 0.05, MECE_HZ: 0.23, GUINADA: 0.85 };
+let deriva = { t0: -9, prox: 2, tipo: 'rol', lado: 1 };
+/** El gesto de la deriva ahora: { bank (a sumar), guinada (0..1 con signo: la fila de ±10°) }. */
+function esqDeriva() {
+  if (!RAS_LIBRE.ON) return null;
+  const t = run.t;
+  if (t < deriva.t0) deriva = { t0: -9, prox: t + 2, tipo: 'rol', lado: 1 };   // (corrida nueva: el reloj volvio)
+  if (t >= deriva.prox) {
+    const [a, b] = ESQ_DERIVA.CADA;
+    deriva = { t0: t, prox: t + a + Math.random() * (b - a), tipo: Math.random() < 0.55 ? 'rol' : 'guinada', lado: Math.random() < 0.5 ? -1 : 1 };
+  }
+  const u = (t - deriva.t0) / ESQ_DERIVA.DUR, e = u >= 0 && u < 1 ? Math.sin(Math.PI * u) : 0;
+  const mece = ESQ_DERIVA.MECE * Math.sin(t * ESQ_DERIVA.MECE_HZ * Math.PI * 2);
+  return { bank: mece + (deriva.tipo === 'rol' ? deriva.lado * ESQ_DERIVA.BANK * e : 0),
+           guinada: deriva.tipo === 'guinada' ? deriva.lado * ESQ_DERIVA.GUINADA * e : 0 };
+}
 /** El bamboleo del roce, a sumar al alabeo (en unidades de bank): arranca hacia el lado libre y se apaga. */
 function esqBamboleo() {
   const tR = run.t - (run.rasRoceT ?? -9);
@@ -163,11 +186,10 @@ function esqBamboleo() {
 }
 /** La pose de la hoja 10 que toca ahora, o null (se dibuja la hoja 3). `bank` ya trae el bamboleo. */
 function poseEsquive(bank, vy) {
-  if (!(rasante.libre && rasante.libre())) { esqSalto = 0; return null; }
-  const H = ESQ_VY.HIST;
-  esqSalto = vy > ESQ_VY.ALTO + (esqSalto === 2 ? -H : H) ? 2
-    : vy > ESQ_VY.SUBE + (esqSalto >= 1 ? -H : H) ? 1
-    : vy < ESQ_VY.BAJA - (esqSalto === -1 ? -H : H) ? -1 : 0;
+  const ahora = performance.now() / 1000, dt = esqPrev < 0 ? 0 : Math.min(0.1, ahora - esqPrev); esqPrev = ahora;
+  if (!RAS_LIBRE.ON) { esqCab = 0; return null; }
+  const obj = Math.abs(vy) < ESQ_CAB.MUERTO ? 0 : Math.max(-ESQ_CAB.TOPE, Math.min(ESQ_CAB.TOPE, vy * ESQ_CAB.K));
+  esqCab += (obj - esqCab) * Math.min(1, dt * ESQ_CAB.VEL);
   const ang = -60 * Math.max(-1, Math.min(1, bank));               // el alabeo en grados de la hoja
   const c13 = Math.round((ang + 60) / 10);
   // el escudo: de canto y enderezandose (gana: es un golpe)
@@ -175,14 +197,24 @@ function poseEsquive(bank, vy) {
   if (run.rasGolpeTipo === 'escudo' && tG >= 0 && tG < ESQ_ESCUDO.DUR) {
     const u = tG / ESQ_ESCUDO.DUR, lado = ang !== 0 ? Math.sign(ang) : -(run.rasRoceX || 1);
     const canto = lado * Math.max(Math.abs(ang), 90 * (1 - u * u));
-    if (Math.abs(canto) > 62) return { r: esqSalto > 0 ? 7 : esqSalto < 0 ? 9 : 8, c: Math.round((canto + 90) / 15), k: 'canto' };
+    if (Math.abs(canto) > 62) return { r: ESQ_CANTO0 + (esqCab > 7 ? 0 : esqCab < -7 ? 2 : 1), c: Math.round((canto + 90) / 15), k: 'canto' };
   }
-  if (esqSalto) return { r: esqSalto === 2 ? 5 : esqSalto === 1 ? 4 : 6, c: c13, k: 'salto' };
+  if (Math.abs(esqCab) > ESQ_CAB.ENTRA) {
+    // la escalera: la fila mas cercana y, encima, la vecina con lo que falta (0..0,5)
+    const f = (ESQ_CAB.TOPE - esqCab) / ESQ_PASO, n = Math.round(f), d = f - n;
+    return { r: ESQ_ESC0 + n, c: c13, k: 'salto', r2: ESQ_ESC0 + n + Math.sign(d), a: Math.abs(d) };
+  }
   // el roce: la trompa se espanta al lado libre (+guiñada = mas de cola: el lado del que se aleja la camara)
   const tR = run.t - (run.rasRoceT ?? -9);
   if (tR >= 0 && tR < ESQ_ROCE.GUINADA) {
     const fuerte = tR < ESQ_ROCE.GUINADA * 0.5;
     return { r: (run.rasRoceX || 1) > 0 ? (fuerte ? 3 : 2) : (fuerte ? 0 : 1), c: c13, k: 'roce' };
+  }
+  // la deriva: la guiñada chica fundida sobre la fila nivelada de la escalera (lo que mas se ve: la cercana, abajo)
+  const dv = esqDeriva(), g = dv ? dv.guinada : 0;
+  if (Math.abs(g) > 0.04) {
+    const filaG = g > 0 ? 2 : 1, nivel = ESQ_ESC0 + ESQ_CAB.TOPE / ESQ_PASO, ag = Math.abs(g);
+    return ag > 0.5 ? { r: filaG, c: c13, k: 'deriva', r2: nivel, a: 1 - ag } : { r: nivel, c: c13, k: 'deriva', r2: filaG, a: ag };
   }
   return null;
 }
@@ -923,29 +955,40 @@ export const siluetaAvion = () => silueta;
 // LA ESTELA ESTROBOSCOPICA DEL MOMENTUM (28/11, el autor: "debe tener un efecto motion blur / estroboscopico, y el
 // nivel 2 mas todavia"): el avion deja COPIAS donde estuvo —una cada TEMPO_ESTELA.PASO s de reloj de pared—, en frio y
 // apagandose. Se guarda la posicion de MUNDO y se proyecta con la camara de ahora: la estela es el camino del avion.
-const estelaHist = [];   // [{x, y}], la mas nueva primero
-let estelaReloj = 0, estelaBase = null;   // (estelaBase: la transformada del mundo al entrar a drawPlane)
+const estelaHist = [];   // [{x, y, d}], la mas nueva primero (d: metros de mundo recorridos al dejarla)
+let estelaReloj = 0, estelaBase = null, estelaDist = 0;   // (estelaBase: la transformada del mundo al entrar a drawPlane)
+// (16/12, el autor: "ni las note"): las copias solo se corrian de COSTADO, y volando derecho quedaban todas debajo del
+// avion. Ahora cada copia queda tambien donde estaba el avion en el MUNDO —atras, hacia la camara: mas grande y mas
+// abajo—, con el camino que el mundo hizo desde entonces (lento: la concentracion), mas opaca y con brillo sumado
 function estelaMomentum(img, sx, sy, sw, sh, dW, dH, s, zP) {
   const nv = S.state === 'play' ? (run.tempoVisual || 0) : 0;
   if (!nv) { estelaHist.length = 0; estelaReloj = 0; return; }
-  const E = TEMPO_ESTELA, N = E.N[nv];
-  estelaReloj += Math.min(0.05, run.dtReal || 0.016);
+  const E = TEMPO_ESTELA, N = E.N[nv], dtR = Math.min(0.05, run.dtReal || 0.016);
+  estelaReloj += dtR;
+  estelaDist += (run.spd || 0) * dtR * (nv === 2 ? TEMPO_SCALE : TEMPO_SUAVE);
   if (!estelaHist.length || estelaReloj >= E.PASO[nv]) {
-    estelaReloj = 0; estelaHist.unshift({ x: plane.x, y: plane.y });
+    estelaReloj = 0; estelaHist.unshift({ x: plane.x, y: plane.y, d: estelaDist });
     if (estelaHist.length > N + 1) estelaHist.length = N + 1;
   }
-  const m = ctx.getTransform(), a0 = ctx.globalAlpha;
+  const m = ctx.getTransform(), a0 = ctx.globalAlpha, op0 = ctx.globalCompositeOperation;
   for (let i = Math.min(N, estelaHist.length - 1); i >= 1; i--) {
-    const h = estelaHist[i], q = proj(h.x, h.y, zP);
-    const dx = q.x - s.x, dy = q.y - s.y;
-    if (dx * dx + dy * dy < 1) continue;   // quieto: no hay estela que mostrar
+    const h = estelaHist[i], z = zP - Math.min(E.ATRAS, (estelaDist - h.d) * E.ATRAS_K);
+    if (z < 4) continue;
+    const q = proj(h.x, h.y, z);
+    const dx = q.x - s.x, dy = q.y - s.y, sc = q.k / s.k;
+    if (dx * dx + dy * dy < 1 && Math.abs(sc - 1) < 0.02) continue;   // quieto: no hay estela que mostrar
     const b = estelaBase || m;
-    ctx.setTransform(m.a, m.b, m.c, m.d, m.e + b.a * dx + b.c * dy, m.f + b.b * dx + b.d * dy);
-    ctx.globalAlpha = a0 * E.ALFA[nv] * (1 - (i - 1) / N);
+    ctx.setTransform(m.a * sc, m.b * sc, m.c * sc, m.d * sc, m.e + b.a * dx + b.c * dy, m.f + b.b * dx + b.d * dy);
+    const k = 1 - (i - 1) / N;
     ctx.filter = 'brightness(1.25) hue-rotate(160deg) saturate(0.6)';
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = a0 * E.ALFA[nv] * k;
+    ctx.drawImage(img, sx, sy, sw, sh, -dW / 2, -dH / 2, dW, dH);
+    ctx.globalCompositeOperation = 'lighter';   // el brillo: la copia se suma a lo de atras
+    ctx.globalAlpha = a0 * E.BRILLO[nv] * k;
     ctx.drawImage(img, sx, sy, sw, sh, -dW / 2, -dH / 2, dW, dH);
   }
-  ctx.filter = 'none'; ctx.globalAlpha = a0; ctx.setTransform(m);
+  ctx.filter = 'none'; ctx.globalAlpha = a0; ctx.globalCompositeOperation = op0; ctx.setTransform(m);
 }
 
 /** La mira del cañon se guarda por el buque (ver drawPlane): blanco en el mar adelante y el mouse quieto. No en la
@@ -1229,7 +1272,7 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
   const cobraV = !fl || run.mv === 'derrape' ? (run.mvCobra || 0) : run.mv === 'mortal' ? 0 : poseF.c;
   const cobraPose = cobraHoja(fl, cobraV, run.mv === 'derrape');   // 'fina' | 'empinada' | 'cobra'
   const cobraAlgo = cobraPose !== 'fina';
-  const bank = run.senalT > 0 ? run.senalBank : Math.max(-1, Math.min(1, bankAv + gl.b + (ras ? esqBamboleo() : 0)));   // (+ el bamboleo del roce, la corrida)
+  const bank = run.senalT > 0 ? run.senalBank : Math.max(-1, Math.min(1, bankAv + gl.b + (ras ? esqBamboleo() + ((esqDeriva() || {}).bank || 0) : 0)));   // (+ el bamboleo del roce y la deriva, la corrida)
   ANCLAS = ANCLAS_AVION[pl.key] || ANCLAS_A4;
   const useSheet = pl.sheetOk;   // sprite HORNEADO: el alabeo lo traen los frames
   // EL TONEL, ahora una entrada del catalogo como cualquier otra (data/moves.js). Se lo sigue
@@ -1300,7 +1343,9 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
   // ROLA —el tonel, el giro libre del stick derecho, el medio tonel de una pirueta— se dibuja la columna de la hoja 7
   // que corresponde a ese angulo (la vuelta entera sobre su eje desde esa camara, cada 15°) y la pantalla no gira.
   // (9/12: con la hoja 9, tambien el SPLIT-S y el TIRABUZON, que rolan con la trompa empinada: el rolido manda y va por aca)
-  const hoja7D = ras && useSheet && !HORNO_VIEJO && !imgTV && !hoja9D && (!steepV || (hoja9C && run.mvRoll)) && !cobraAlgo && !enMortalF
+  // (16/12, el autor: "el derrape se ve plano como un papel… gira sobre su base como un trompo"): con el poder, la pose de
+  // cobra del derrape le ganaba a esta hoja y el giro rotaba en pantalla el cuadro de cola. Ahora el derrape ROLA aca.
+  const hoja7D = ras && useSheet && !HORNO_VIEJO && !imgTV && !hoja9D && (!steepV || (hoja9C && run.mvRoll)) && (!cobraAlgo || run.mv === 'derrape') && !enMortalF
     ? (skRas && skRas.sheet7Img ? skRas.sheet7Img : (pl.sheet7Ok ? pl.sheet7Img : null)) : null;
   // (28/11, el autor: "las piruetas en rasante estan mal, como la de stick derecho 2 veces rapido"): el TONEL, el TONEL
   // BARRIL, el BREAK TURN y el DERRAPE rolan con `mvGiro` —antes eso giraba el cuadro en pantalla, de punta—; ahora entra
@@ -1313,10 +1358,13 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
   // (8/12, el autor: "cuando hago la pirueta derrape el rol con el stick derecho es raro"): en el DERRAPE el giro libre
   // rotaba en pantalla el cuadro de la hoja 4 (la trompa a 25°, ya en perspectiva): eje torcido y pixel art serruchado.
   // La hoja 8 trae desde el 8/12 la fila 11, esa pose a 25° dando la vuelta entera: con el stick rolando se dibuja de ahi.
-  // La diagonal del derrape (`mvGiro`) sigue siendo un giro EN PANTALLA, como con la hoja 4. Sin esa fila, como antes.
+  // (16/12: la diagonal del derrape, `mvGiro`, tambien entra aca — ver abajo.) Sin esa fila, como antes.
   const hoja8T = !ras && useSheet && !HORNO_VIEJO && !imgTV && !cobraAlgo && !enMortalF
     ? (skTP && skTP.sheet8Img ? skTP.sheet8Img : (pl.sheet8Ok ? pl.sheet8Img : null)) : null;
-  const h8Der = run.mv === 'derrape' && !!hoja8T && Math.abs(gl.rot) > 0.002 && !!hoja8T.naturalHeight
+  // (16/12, el autor: "gira sobre su base como un trompo en vez de sobre el eje longitudinal"): el giro del derrape
+  // (`mvGiro`, la diagonal) tambien sale de la fila 11 —la vuelta sobre su eje con la trompa a 25°—, no solo con el stick:
+  // ya no se rota el cuadro en pantalla
+  const h8Der = run.mv === 'derrape' && !!hoja8T && !!hoja8T.naturalHeight
     && Math.round(hoja8T.naturalHeight / (SHEET_FH * (pl.px || 1))) >= 12;
   const hoja8C = run.mv !== 'derrape' || h8Der ? hoja8T : null;
   // (1/12, el autor: "si vas bien arriba, presionas para abajo hasta la ultima posicion y rolas, el rol de ese estado es
@@ -1326,7 +1374,7 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
   const h8FilasC = hoja8C && hoja8C.naturalHeight ? Math.round(hoja8C.naturalHeight / (SHEET_FH * (pl.px || 1))) : 1;
   const h8Emp = !!steepV && h8FilasC >= 11 && Math.abs(gl.rot) > 0.002 && !run.mv;
   const hoja8D = hoja8C && (!steepV || h8Emp) ? hoja8C : null;
-  const giroRT = (run.mvRoll || 0) + (h8Der ? 0 : run.mvGiro || 0) + gl.rot + hz + (hoja8D ? bank * Math.PI / 3 : 0);
+  const giroRT = (run.mvRoll || 0) + (run.mvGiro || 0) + gl.rot + hz + (hoja8D ? bank * Math.PI / 3 : 0);
   // (30/11, el autor: "entre la NO ANIMACION y la animacion hay unos frames que se ven horribles, y el roleo en baja
   // calidad"): la hoja 8 se rehorneo con la GRILLA DE LA FINA — la vuelta cada 10° por sus nueve cabeceos, y las columnas
   // de ±60° son los mismos cuadros de la fina—. Con ella el giro libre del stick entra a la hoja 8 desde el primer grado:
@@ -1409,7 +1457,7 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
   // (`mvGiro`: la diagonal del derrape), que el horizonte giratorio no se come como al `mvRoll`
   // + el GIRO LIBRE de [Q]/[E] (`freeRoll`, core/horizon.js): tambien solo del dibujo — el mundo queda quieto
   // (el TONEL EN VERTICAL gira solo con `mvGiro`: el giro sobre el eje ya lo trae la columna de la hoja 6)
-  const rotAp = hoja9D ? 0 : imgRT ? (h8Der && imgRT === hoja8D ? run.mvGiro || 0 : 0) : imgTV ? (run.mvGiro || 0) + (vertMv < 0 && run.mvTonelV == null ? Math.PI : 0) : spinTot + (run.senalT > 0 ? run.senalRot : 0) + (run.mvGiro || 0) + gl.rot;
+  const rotAp = hoja9D ? 0 : imgRT ? 0 : imgTV ? (run.mvGiro || 0) + (vertMv < 0 && run.mvTonelV == null ? Math.PI : 0) : spinTot + (run.senalT > 0 ? run.senalRot : 0) + (run.mvGiro || 0) + gl.rot;
   ctx.rotate(rotAp);
   // EL FUNDIDO ENTRE VISTAS (poseFluida.js `fundido`): el cuadro de recien, encima del nuevo, apagandose. Lo llama cada
   // rama despues de dibujar el suyo, con la vista (`key`) que dibujo; `grande` = otra hoja
@@ -1595,7 +1643,13 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
     ctx.drawImage(img, sx4, sy4, FW4, FH4, -dW / 2, -dH / 2, dW, dH);
     // (pose fluida) la vista: la hoja y, en las de pirueta (2 y 4), la fila — en la base y la fina las filas ya tienen
     // su fundido (o van sin el, la fina)
-    funde(hoja4 ? 'h4:' + row : img === hoja2 ? 'h2:' + row : esq ? 'h10:' + esq.r : F3 ? 'h3' : 'base', img, sx4, sy4, FW4, FH4, -dW / 2, -dH / 2, dW, dH);
+    // (la escalera de la hoja 10: la fila vecina, encima, con lo que le falta al cabeceo para llegar)
+    if (esq && esq.r2 != null && esq.a > 0.02) {
+      const a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * esq.a;
+      ctx.drawImage(img, sx4, esq.r2 * FH4, FW4, FH4, -dW / 2, -dH / 2, dW, dH);
+      ctx.globalAlpha = a0;
+    }
+    funde(hoja4 ? 'h4:' + row : img === hoja2 ? 'h2:' + row : esq ? 'h10:' + esq.k : F3 ? 'h3' : 'base', img, sx4, sy4, FW4, FH4, -dW / 2, -dH / 2, dW, dH);
     // (la silueta, para que la NOCHE no le pase el oscurecido de la ola gigante por encima — render/noche.js)
     silueta = { img, sx: sx4, sy: sy4, sw: FW4, sh: FH4, dx: -dW / 2, dy: -dH / 2, dw: dW, dh: dH, m: ctx.getTransform(), t: performance.now() };   // (`t`: cuando — el HUD la usa para que los carteles no tapen al avion, 11/12)
     // LA HOJA DE CERCA (render/hojaHd.js): grande en pantalla —el despegue— se funde encima la horneada al doble
@@ -1757,6 +1811,11 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
     // porque la punta sale de la pose, el tamaño del sprite y el giro, y eso lo sabe solo el que
     // acaba de dibujarlo.
     run.alaLx = alaLx; run.alaLy = alaLy; run.alaRx = alaRx; run.alaRy = alaRy; run.alaT = run.t;
+    // (16/12, el autor: "el chorro del ala no sigue los 45°") CUANTO ESTA GIRADA EL ALA EN PANTALLA respecto de la pose
+    // nivelada de la misma hoja y fila: el rocio del poder (systems/vuelo.js) gira su eje y sus puntas con esto
+    { const T0 = !T9 && !imgTV && !imgRT && AN.tips[rowPose] ? AN.tips[rowPose][(NF - 1) / 2] : null;
+      const a0 = T0 ? Math.atan2((T0[3] - T0[1]) * spH, (T0[2] - T0[0]) * spW) : 0;
+      run.alaGiro = Math.atan2(alaRy - alaLy, alaRx - alaLx) - a0; }
     tipTrail(alaLx, alaLy, alaRx, alaRy, fuerzaTip);
     // LAS LUCES DE NAVEGACION DE MI AVION (22/10, el autor: "las luces de los aviones, si es de dia, no van
     // encendidas — solo de noche o niebla"): roja en la punta izquierda, verde en la derecha y el destello
