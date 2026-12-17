@@ -25,10 +25,13 @@ const TOPE = 2;
 // que no se apilen y sea legible"): uno con segunda linea vale dos. Lo que sobra sale el mas viejo que no este sostenido
 const RENGLONES = 2;
 const renglones = c => (c.sub && !(c.glifos && c.glifos.length) && c.okF == null && !c.espera ? 2 : 1);
-function recortar(v) {
+// (`pestana`, 17/12: el cartel no va a la pila — sale de una placa del HUD —, asi que no cuenta ni se recorta)
+function recortar(v0) {
+  const v = v0.filter(c => !c.pestana);
   while (v.length > TOPE || (v.length > 1 && v.reduce((n, c) => n + renglones(c), 0) > RENGLONES)) {
     let i = v.length - 1;
     while (i > 0 && v[i].sostenido) i--;
+    v0.splice(v0.indexOf(v[i > 0 ? i : v.length - 1]), 1);
     v.splice(i > 0 ? i : v.length - 1, 1);
   }
 }
@@ -45,7 +48,7 @@ export function cartel(txt, col, sub, o) {
   const ya = v.find(x => x.txt === txt && x.sub === (sub || null) && !x.id);
   if (ya) { ya.t0 = -1; return; }
   // (`o.ico`: un icono a la izquierda del texto — 'engranaje', 23/11 la escuadrilla con fallas)
-  v.unshift({ txt, col: col || null, sub: sub || null, alerta: !!(o && o.alerta), subCol: (o && o.subCol) || null, glifos: (o && o.glifos) || null, ico: (o && o.ico) || null, okF: o && o.okF != null ? o.okF : null, t0: -1, id: null, y: null });   // (`okF`: con el CHECK de cumplido, 27/11)
+  v.unshift({ txt, col: col || null, sub: sub || null, alerta: !!(o && o.alerta), subCol: (o && o.subCol) || null, glifos: (o && o.glifos) || null, ico: (o && o.ico) || null, okF: o && o.okF != null ? o.okF : null, pestana: (o && o.pestana) || null, t0: -1, id: null, y: null });   // (`okF`: con el CHECK de cumplido, 27/11)
   recortar(v);
 }
 

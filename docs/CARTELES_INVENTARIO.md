@@ -20,11 +20,12 @@ Colores: `P.warn` = naranja de aviso, `P.accent` = acento, `P.dim` = gris apagad
 
 ## Todos los modos de vuelo (pasillo)
 
+> 17/12: DESPEGANDO / TAKING OFF se sacó en todos los modos (el autor: no aportaba nada).
+
 Se arman sin condición de modo. Cada fila aclara la condición de juego.
 
 | Texto (ES) | EN | Qué lo dispara | Duración | Archivo |
 |---|---|---|---|---|
-| DESPEGANDO | TAKING OFF | Carrera de despegue con la combinación de gas apretada | sostenido mientras cuenta | game.js:8491 |
 | SIN PISTA - A LA CABECERA | OUT OF RUNWAY - BACK TO THE THRESHOLD | Se terminó la pista sin levantar (no pasa con gas REGULADOR) | 2,7 s, naranja | game.js:8522 |
 | BANCO DE NIEBLA | FOG BANK | Entrar a un banco de niebla (una vez por banco) | 2,7 s, naranja | game.js:9077 |
 | SAL EN EL PARABRISAS / LA NUBE LO LAVA — PERO ALLÁ ARRIBA EL RADAR TE VE | SALT ON THE WINDSCREEN / THE CLOUD WASHES IT — BUT UP THERE THE RADAR SEES YOU | Se junta sal volando bajo sobre el mar (aviso del salitre) | 2,7 s | game.js:10002 |

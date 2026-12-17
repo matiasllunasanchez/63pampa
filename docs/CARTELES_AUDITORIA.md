@@ -57,7 +57,7 @@ Salen del inventario (`docs/CARTELES_INVENTARIO.md`). No los vi en pantalla.
 
 ## Lo que está bien
 
-- VIENTOS DESTREZA: DESPEGANDO ya sale debajo del cuadro de MEJOR (el arreglo de hoy, sin commitear).
+- VIENTOS DESTREZA: DESPEGANDO ya sale debajo del cuadro de MEJOR (el arreglo de hoy, sin commitear). (17/12: el cartel DESPEGANDO se sacó; el arreglo sigue para los demás carteles de esa esquina.)
 - POR LA PATRIA, LAS ISLAS y el libro: la pila y la placa de radar no se tocan.
 - Cuando la radio está arriba a la derecha, los carteles bajan debajo de ella.
 - Con tres carteles a la vez, la pila deja dos, como está pensada.

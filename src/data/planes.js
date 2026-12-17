@@ -59,8 +59,9 @@ export const PLANES = [
   // { key: 'pampa', name: 'PAMPA 63', src: '../assets/planes/pampa-63/seleccion.png', sheet: '../assets/planes/pampa-63/sheet.png', sheet2: '../assets/planes/pampa-63/sheet2.png', sheet3: '../assets/planes/pampa-63/sheet3.png', desc: { es: 'Entrenador biplaza IA-63', en: 'IA-63 two-seat trainer' } },
   // MIRAGE 5P «MARA»: los diez que mando el PERU. Llegaron a Tandil el 5/6/1982 con la
   // escarapela argentina ya pintada y NUNCA entraron en combate (GUION_3 M10, verificado).
-  // Por eso su lugar en el juego es el desbloqueo de M10, con la placa que lo dice de frente:
-  // "Nunca llegaron a combatir. Aca, si." Ver docs/historia/AVIONES_CATALOGO.md.
+  // (17/12, el autor) VOLARLO ES DEL PACK DE APOYO (PACK_APOYO): la HISTORIA ya no lo desbloquea. El epilogo de M10 lo
+  // cuenta (EL REGALO DEL PERU) y la primera mejora del Pichon despues de M10 da su estampita del album (game.js
+  // upgConfirm). Ver docs/historia/AVIONES_CATALOGO.md.
   // EL HERCULES BOMBARDERO (16/10, el autor: "quiero agregar al Hercules como jugable en POR LA PATRIA y
   // CICLO DE MUERTE… este Hercules modificado"): el TC-68, el C-130H de la FAA al que le colgaron dos afustes
   // bajo la raiz del ala (un MER de 6 bombas cada uno) y bombardeo el British Wye (29/5) y el Hercules (8/6). OTRO modelo que la
@@ -82,8 +83,8 @@ export const PLANES = [
     src: '../assets/planes/hercules-bombardero/seleccion.png', sheet: '../assets/planes/hercules-bombardero/sheet.png', sheet2: '../assets/planes/hercules-bombardero/sheet2.png', sheet3: '../assets/planes/hercules-bombardero/sheet3.png',
     desc: { es: 'TC-68 - 12 bombas, lento y pesado, cañón central', en: 'TC-68 - 12 bombs, slow and heavy, centre gun' } },
   { key: 'mirage', guerra: { es: 'El Perú nos envió 10 Mirage 5P: llegaron a Tandil el 5 de junio, con la escarapela ya pintada, y la guerra terminó antes de que entraran en combate.', en: 'Peru sent us 10 Mirage 5Ps: they reached Tandil on 5 June, already wearing the roundel, and the war ended before they saw combat.' }, arma: 'faa', nombre: { es: 'DASSAULT MIRAGE 5P «MARA»', en: 'DASSAULT MIRAGE 5P «MARA»' },
-    ficha: { es: 'Diez Mirage 5P que mandó el Perú. Salieron de La Joya, hicieron escala en Jujuy y aterrizaron en Tandil el 5 de junio de 1982, con la escarapela argentina ya pintada. Los pilotos peruanos volvieron a su país ese mismo día. Nunca entraron en combate. Acá, sí.',
-      en: 'Ten Mirage 5Ps sent by Peru. They left La Joya, stopped in Jujuy and landed at Tandil on 5 June 1982, already wearing the Argentine roundel. The Peruvian pilots flew home that same day. They never saw combat. Here, they do.' },
+    ficha: { es: 'Diez Mirage 5P que mandó el Perú. Salieron de La Joya, hicieron escala en Jujuy y aterrizaron en Tandil el 5 de junio de 1982, con la escarapela argentina ya pintada. Los pilotos peruanos volvieron a su país ese mismo día. Nunca entraron en combate.',
+      en: 'Ten Mirage 5Ps sent by Peru. They left La Joya, stopped in Jujuy and landed at Tandil on 5 June 1982, already wearing the Argentine roundel. The Peruvian pilots flew home that same day. They never saw combat.' },
     name: 'MIRAGE 5P MARA', sonda: false, src: '../assets/planes/mirage-5p/seleccion.png', sheet: '../assets/planes/mirage-5p/sheet.png', sheet2: '../assets/planes/mirage-5p/sheet2.png', sheet3: '../assets/planes/mirage-5p/sheet3.png', desc: { es: 'El regalo del Perú - rápido, con poca autonomía', en: 'Peru\'s gift - fast, short legs' } },
 
   // LOS AVIONES DE LAS MISIONES SECUNDARIAS (16/10, el autor: "nos faltan los aviones de vuelos de diversion

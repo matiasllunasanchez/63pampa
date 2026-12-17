@@ -14,7 +14,7 @@ import { TUTORIAL_ETAPAS, TUT_SCENES, GLOBOS_ALTO } from './data/tutorial.js';
 import { VIENTOS, CLIMA_VIENTOS } from './data/vientos.js';
 import { CTRL_CATEGORIAS } from './data/controles.js';
 import * as tutSys from './systems/tutorial.js';
-import { nuevaCarrera, pasoCarrera, pasoCarreraReg, enControl, cabeceoCarrera, cuentaCarrera, cuestaSubir, intentoSubir } from './core/despegue.js';
+import { nuevaCarrera, pasoCarrera, pasoCarreraReg, enControl, cabeceoCarrera, cuestaSubir, intentoSubir } from './core/despegue.js';
 import { etapaHecha, marcarEtapa, tutorialHecho } from './core/tutorial_hecho.js';
 import { SELLOS_MAX as PULSO_SELLOS_MAX } from './core/pulso.js';   // (6/12: el recuento decia /3 con dos sellos)
 import { modoEnCuarentena } from './data/cuarentena.js';
@@ -570,7 +570,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       if (gameMode === 'cycle' && suelto() && S.state === 'play' && objectiveDist > 0) {
         const fase = enChill ? 'chill' : 'radar';
         if (fase !== cicloFase) {
-          if (fase === 'chill') cartel(T('cicloChill'), '#7fe07a', T('cicloChillSub'));
+          if (fase === 'chill') cartel(T('cicloChill'), '#7fe07a', T('cicloChillSub'), { pestana: 'radar' });   // (17/12: sale de la placa del radar, hud.js drawPestanaRadar)
           else if (cicloFase === 'chill') { cartel(T('cicloRadar'), '#ff6a50', T('cicloRadarSub'), { alerta: true }); beep(520, 0.12, 'square', 0.05, 780); }
           cicloFase = fase;
         }
@@ -2315,6 +2315,10 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       if (sinRastro()) { salirTest(); return; }
       pichon.push(u.id);
       albumDescubrir(u.id);
+      // EL MIRAGE 5P «MARA», EN EL ALBUM (17/12, el autor via DEMO): el Mirage es del pack de apoyo y la HISTORIA ya no lo
+      // desbloquea para volar; despues de m10 (la llegada a Tandil), la primera mejora del Pichon trae su estampita, para
+      // conocer su historia (data/album.js AVIONES: la ficha y la linea de la guerra de data/planes.js)
+      if (!libro && curLevel > MISSIONS.findIndex(m => m.id === 'm10')) albumDescubrir('avion:mirage');
       beep(880, 0.12, 'square', 0.06);
       irAlEpilogo();        // la carta de Mateo va DESPUES del banco (G-09)
     }
@@ -8586,10 +8590,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
           pasoMuesca(run, dt, { sube: !!inp.gasUp, baja: !!inp.gasDn, eje: inp.gasAx || 0, barreS: REGULADOR.BARRE_S });
           pasoCarreraReg(carrera, dt, run.throttle, cfg.coast, !!inp.u);
         } else pasoCarrera(carrera, dt, suaveD ? gasD : !!inp.u, cfg.coast, suaveD ? !!inp.u : true); }
-      // DESPEGANDO (6/12, core/despegue.js cuentaCarrera; 8/12 sin el numero, el autor: "no entiendo que significa el 2"): con la combinacion apretada
-      { const suaveD = cfg.vert === 'planeo' || cfg.vert === 'planeo_m' || cfg.vert === 'reg', quietoC = enCuenta || (libro && libro.tut && tutSys.despegueEspera());
-        const n = quietoC ? 0 : cuentaCarrera(carrera, suaveD ? !!(cfg.vert === 'reg' ? (run.throttle || 0) > 0.01 : inp.mant) && !!inp.u : !!inp.u);
-        cartelSostenido('desp321', n > 0, T('tkDespegando', { n }), P.accent); }
+      // (17/12, el autor via DEMO: "DESPEGANDO no aporta nada"): el cartel de la carrera se fue, en todos los modos
       // APOYADO SOBRE LAS RUEDAS (18/11, "la sombra en la pista esta demasiado adelante"): a 1,2 m, como el despegue
       // automatico (core/state.js resetPlane). A 0 el dibujo quedaba hundido en la pista y la sombra corrida
       const RUEDAS = 1.2;
@@ -9181,9 +9182,6 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       }
 
       // EL DESPEGUE JUGABLE: la carrera con el gas (core/despegue.js) en vez de la animacion
-      // (8/12, el autor: "el cartel de despegando no se va mas"): fuera de la carrera se apaga siempre — salir de la pista por
-      // cualquier puerta (sin pista, relevo, pausa al menu) lo dejaba sostenido para siempre
-      if (!(S.state === 'takeoff' && carrera)) cartelSostenido('desp321', false);
       if (S.state === 'takeoff' && carrera) { pasoDespegue(dt); return; }
       // LAS ETAPAS SIN CARRERA (2 y 3) TAMBIEN ARRANCAN EN PAUSA (21/11, el autor: "en las etapas debe arrancar en pausa con
       // el texto amarillo arriba y el primer dialogo de pausa"): el tutorial corre desde la pista, y el rotulo se va al

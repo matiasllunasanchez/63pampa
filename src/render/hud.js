@@ -586,9 +586,33 @@ export function lineasRotulo(fecha, hora, lugar) {
   // (la fecha y el lugar vienen en castellano de la mision: tx() los pasa al idioma activo ANTES de las mayusculas)
   return [fecha && String(tx(fecha)).toUpperCase(), hora && hora + T('rotHs'), lugar && String(tx(lugar)).toUpperCase()].filter(Boolean);
 }
-/** Donde termina la columna de la izquierda (radar, carga, PTS…), en diseño: la anota drawHUD en cada cuadro. */
-const colIzq = { abajo: 0, t: 0 };
 const ROT_K = 0.44;   // el rotulo, a esta escala desde su esquina
+/** LO QUE ENTRA AL DESPEGAR (17/12): la columna de la izquierda y la placa AMENAZA de los modos sueltos. `k` 0 en la pista,
+ *  sube a 1 en ENTRA_IZQ s desde que el avion es tuyo. */
+const ENTRA_IZQ = 0.5, ENTRA_IZQ_PX = 140;   // (PX: lo que se corre afuera, mas que la placa mas ancha de la columna)
+const entraIzq = { k: 1, t: 0 };
+const suaveEntra = k => 1 - Math.pow(1 - Math.max(0, Math.min(1, k)), 3);
+/** RUMBO A MALVINAS de los modos sueltos (17/12, el autor via DEMO): lo anota drawTakeoff; drawRumbo lo pone en la pista
+ *  donde va la placa del radar y, despegado, lo sube a la esquina (RUMBO_Y) RUMBO_QUEDA s y lo apaga; la columna le deja lugar. */
+const rumboSuelto = { t: 0, lineas: null, sale: 0, visto: -9 };
+const RUMBO_Y = 1, RUMBO_SUBE = 0.3, RUMBO_QUEDA = 2.5, RUMBO_FUNDE = 0.6, RUMBO_H = Math.ceil(13 * ROT_K);
+/** Ya despegado, dibuja el rumbo que dejo la pista (en la pista lo dibuja drawTakeoff) y devuelve cuanto baja la columna para
+ *  dejarle lugar (0 sin rumbo). `visto`: la ultima vez que se dibujo en la pista. */
+function drawRumbo(enPista) {
+  const now = performance.now() / 1000, r = rumboSuelto, d = now - r.visto;
+  if (enPista || !r.lineas || d > RUMBO_QUEDA + RUMBO_FUNDE) return 0;
+  const x0 = MARGEN + 4 * ROT_K;
+  const sube = suaveEntra(d / RUMBO_SUBE), sale = Math.max(r.sale, Math.max(0, (d - RUMBO_QUEDA) / RUMBO_FUNDE));
+  drawRotuloDespegue({ t: 99, lineas: r.lineas }, sale, MARGEN + (RUMBO_Y - MARGEN) * sube, x0);
+  // la columna baja lo que ocupa el rumbo arriba, y vuelve a subir mientras se apaga
+  return Math.max(0, RUMBO_Y + RUMBO_H + 2 - MARGEN) * sube * (1 - suaveEntra(sale));
+}
+function entraPanel(enPista) {
+  const now = performance.now() / 1000, dt = Math.min(0.1, Math.max(0, now - entraIzq.t));
+  entraIzq.t = now;
+  entraIzq.k = enPista ? 0 : Math.min(1, entraIzq.k + dt / ENTRA_IZQ);
+  return suaveEntra(entraIzq.k);
+}
 export function drawRotuloDespegue(rot, sale = 0, y0 = 8, x0 = 10) {
   if (!rot || sale >= 1) return;
   ctx.save();
@@ -644,11 +668,10 @@ export function drawTakeoff(toT, dsp, auto = 0, suelto = false, sinCuenta, rot =
     const sale = saleCarrera != null ? saleCarrera : sinCuenta ? Math.max(0, Math.min(1, (t - DSP_DURA) / DSP_FUNDE)) : 0;
     const lugar = dsp ? dsp.desde : T('takeoffTitle').replace(/^[^·]*·\s*/, '');
     const lineas = suelto ? [T('takeoffSuelto')] : lineasRotulo(dsp && dsp.fecha, dsp && dsp.hora, lugar);
-    // (16/12, el autor via DEMO: "RUMBO A MALVINAS pisa la ZONA RADAR"): en los modos sueltos la columna de la izquierda
-    // ya esta dibujada (radar, PTS en el ciclo): el rumbo va debajo de ella, no encima de su primera placa
-    // (…y "alineado con la columna": la placa —que asoma 4 px de letra a la izquierda del texto— al mismo borde que PTS / ZONA RADAR)
-    const enCol = suelto && performance.now() - colIzq.t < 200;
-    drawRotuloDespegue({ t, lineas }, sale, enCol ? Math.max(8, Math.round(colIzq.abajo)) : 8, enCol ? MARGEN + 4 * ROT_K : 10);
+    // (17/12, el autor via DEMO) EN LOS MODOS SUELTOS, en la pista va en el lugar de la placa del radar —la columna todavia no
+    // esta— y alineado a su borde (la placa asoma 4 px de letra a la izquierda del texto); al despegar lo sube drawHUD (drawRumbo)
+    if (suelto) Object.assign(rumboSuelto, { t, lineas, sale, visto: ahora });
+    drawRotuloDespegue({ t, lineas }, sale, suelto ? MARGEN : 8, suelto ? MARGEN + 4 * ROT_K : 10);
   }
   // EL PILOTO AUTOMATICO de los modos sueltos (`auto` segundos despues de la carrera, game.js): la misma
   // cuenta con la bandera, pero ahora dice cuando el avion pasa a ser tuyo. Arriba de todo, chico y
@@ -810,9 +833,10 @@ export function placasHud() {
   // (30/11: la cara ya puede venir en `placas` —su placa la registra—; no se cuenta dos veces)
   return placas.some(c => c.x === cp.x && c.y === cp.y && c.w === cp.w && c.h === cp.h) ? placas : placas.concat([cp]);
 }
+let placaDx = 0;   // (17/12) lo que se corre lo que entra deslizando (drawHUD, ENTRA_IZQ): `placas` anota donde se ve
 function plate(x, y, w, h) {
   if (enTablero) return;            // en el tablero de la cabina el reloj va hundido, sin chapa (ver alTablero)
-  placas.push({ x, y, w, h });
+  placas.push({ x: x + placaDx, y, w, h });
   ctx.fillStyle = '#0a0e11bb'; ctx.fillRect(x, y, w, h);
   ctx.fillStyle = '#2e3c45';
   ctx.fillRect(x, y, w, 1); ctx.fillRect(x, y + h - 1, w, 1);
@@ -943,6 +967,26 @@ function ptsEn(x, y, w, der) {
     ctx.fillStyle = suma ? '#7fe07a' : P.warn; ctx.fillText(txt, tx, yy);
   }
   ctx.restore();
+}
+/** LOS PTS CHICOS DEL CICLO (17/12): una placa del alto de AMENAZA, alineada a la derecha en `xd`: el numero y PTS. */
+function drawPuntosChico(xd, y) {
+  const pts = String(Math.floor(ptsMostrado()));
+  ctx.font = F_ROT; const rw = ctx.measureText(T('hud_pts')).width;
+  ctx.font = 'bold 7px monospace'; const nw = ctx.measureText(pts).width;
+  const w = Math.ceil(3 + nw + 3 + rw + 3), x = xd - w;
+  plate(x, y, w, 9);
+  marcaPanelDer(y + 9);
+  ctx.textAlign = 'left'; ctx.fillStyle = P.accent; ctx.fillText(pts, x + 3, y + 7);
+  ptsEn(x + 3, y + 7, nw, true);
+  ctx.font = F_ROT; ctx.fillStyle = P.dim; ctx.fillText(T('hud_pts'), x + 6 + nw, y + 6.5);
+  // el multiplicador del turbo, pegado a su izquierda (ver drawPuntos)
+  if (run.boost && S.state === 'play') {
+    const txt = 'x' + String(TURBO_K).replace('.', ','), lat = 0.75 + 0.25 * Math.sin(run.t * 10);
+    ctx.font = 'bold 7px monospace'; const tw = ctx.measureText(txt).width + 6;
+    plate(x - 2 - tw, y, tw, 9);
+    ctx.globalAlpha = lat; ctx.textAlign = 'center'; ctx.fillStyle = '#ff9a3a'; ctx.fillText(txt, x - 2 - tw / 2, y + 7);
+    ctx.globalAlpha = 1; ctx.textAlign = 'left';
+  }
 }
 function drawPuntos(x, y) {
   const pts = String(Math.floor(ptsMostrado()));
@@ -1800,6 +1844,26 @@ const CARTEL_Y = 13;   // cuanto baja: justo debajo de la cinta (11 de alto) con
 // los UI" — un cartel ancho (ARRANCASTE CON N CON FALLAS + su linea) le comia el borde: si no entra al lado,
 // baja hasta debajo de ella.
 const cajaIzq = { der: 0, abajo: 0 };
+/** LA PESTAÑA DE LA PLACA DEL RADAR (17/12, el autor via DEMO: "ZONA TRANQUILA tiene que salir de la placa FUERA DE RADAR,
+ *  como una pestaña"): los carteles con `pestana: 'radar'` (core/cartel.js) no van a la pila de arriba a la derecha: bajan
+ *  de atras de la placa, pegados a su borde de abajo y de su mismo ancho, con el reloj de siempre del cartel (entra, queda,
+ *  sube). `y` es el borde de abajo de la placa; devuelve cuanto baja la columna para dejarle lugar. */
+const PEST_H1 = 10, PEST_H2 = 6;
+function drawPestanaRadar(x, y) {
+  const a = cartelesAhora(performance.now() / 1000).find(e => e.c.pestana === 'radar');
+  if (!a || a.k <= 0) return 0;
+  const c = a.c, col = c.col || P.accent, w = Math.max(20, cajaIzq.der - x), h = PEST_H1 + (c.sub ? PEST_H2 : 0);
+  const yt = Math.round(y - h + h * a.k);   // (sale de atras: arriba de todo queda tapada por la placa)
+  ctx.save();
+  ctx.beginPath(); ctx.rect(x - 1, y, w + 2, h + 2); ctx.clip();
+  ctx.fillStyle = '#0a0e11dd'; ctx.fillRect(x, yt, w, h);
+  ctx.fillStyle = col; ctx.fillRect(x, yt + h - 1, w, 1); ctx.fillRect(x, yt, 1, h); ctx.fillRect(x + w - 1, yt, 1, h);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  ctx.font = avisoFont(8); ctx.fillStyle = col; ctx.fillText(c.txt, x + w / 2, yt + 8, w - 4);
+  if (c.sub) { ctx.font = '4px monospace'; ctx.fillStyle = P.ink; ctx.fillText(c.sub, x + w / 2, yt + PEST_H1 + 3.5, w - 4); }
+  ctx.restore();
+  return Math.round((h + 1) * a.k);
+}
 // EN CABINA LOS CARTELES VAN ABAJO, sobre la consola (20/11: el parabrisas ya esta bastante tapado): la pila se
 // apoya en el borde de abajo y crece hacia arriba
 const CINTA_CABINA_Y = 79;
@@ -1850,7 +1914,7 @@ function drawCartel() {
   // (16/12, el autor via DEMO: "DESPEGANDO sale detras del cuadro de MEJOR" en VIENTOS · DESTREZA): el panel de DESTREZA
   // (drawPanelAros) vive en la misma esquina; con el a la vista, la pila arranca debajo de el
   if (!enCabina() && performance.now() - panelDer.t < 120) techo = Math.max(techo, Math.round(panelDer.abajo) + 3);
-  const lista = cartelesAhora(performance.now() / 1000);
+  const lista = cartelesAhora(performance.now() / 1000).filter(a => !a.c.pestana);   // (las pestañas salen de su placa: drawPestanaRadar)
   if (enCabina()) {
     let alto = 0;
     for (const a of lista) if (a.k > 0) alto += ((a.c.glifos && a.c.glifos.length) || a.c.okF != null || a.c.espera ? FILA_H + (a.c.sub ? CUENTA_H : 0) + 2 : (a.c.sub ? 12 + (a.c.alerta ? 8 : 4) + 2 : 12) + 2) * a.k;
@@ -4913,11 +4977,17 @@ export function drawHUD(h) {
   // tablero de nada, y el HUD de este juego no muestra instrumentos que nunca van a contar algo
   // (misma regla que la Chancha sin combustible).
   vigilaAlerta(h.estrellas | 0);
+  // EN LA PISTA NO ESTA (17/12, el autor via DEMO: "antes de despegar no aportan nada"): en los modos sueltos la columna
+  // —ZONA RADAR, la carga, los PTS— y la placa AMENAZA no se dibujan en la pista; al despegar entran deslizando desde su borde
+  if (h.suelto) ty += Math.round(drawRumbo(h.enPista));
+  const eIzq = entraPanel(h.suelto && h.enPista), dxIzq = eIzq < 1 ? -Math.round((1 - eIzq) * ENTRA_IZQ_PX) : 0;
+  if (dxIzq) { ctx.save(); ctx.translate(dxIzq, 0); placaDx = dxIzq; }
   // …O SI ESTAS FUERA DEL HORIZONTE DE RADAR (PLAN_NAFTA_ALCANCE N2): el panel es el que lo dice
   // desde el 25/9, asi que en una mision con ruta tiene que estar aunque no haya sistema de busqueda.
   if (h.estrellas > 0 || h.busqueda || h.fueraRadar) {
     drawAlerta(MARGEN, ty, ALERTA_MIN_W, h.estrellas | 0, h.escondite, !!h.fueraRadar, !!h.radarPropio, h.radarBandera || null);
     ty += ALERTA_H + AIRE;
+    ty += drawPestanaRadar(MARGEN, ty - AIRE);
   }
   // …Y DEBAJO, LA CARGA DEL RADAR con su arma (el Sea Dart), que entra y sale sola (ver drawRadar). (23/11, el autor:
   // "el indicador de radar con el arma dejarlo como estaba antes… estaba perfecto": vuelve aca, en todas las vistas)
@@ -4930,11 +5000,12 @@ export function drawHUD(h) {
   // EL PUNTAJE EN EL CICLO (16/10: "los puntos en ambos modos siempre se muestran"). En POR LA PATRIA
   // ya esta en la cinta de arriba; en el ciclo la cinta es del blanco, asi que va su placa aca.
   // (y en LAS ISLAS, que no tienen cinta: el sobrevuelo junta puntos — 23/11)
-  if ((gameMode === 'cycle' && h.suelto) || h.brujula) { drawPuntos(MARGEN, ty); ty += 12 + AIRE; }
+  // (17/12, el autor via DEMO) EN EL CICLO los PTS ya no van aca: chicos, arriba de la placa AMENAZA (drawPuntosChico)
+  if (h.brujula && !(gameMode === 'cycle' && h.suelto)) { drawPuntos(MARGEN, ty); ty += 12 + AIRE; }
   // EL CONTADOR DE LA MISION (26/11, el autor: "arriba un contador separado del mensaje principal: una cosa es la accion que
   // se solicita y otra el contador general de la mision activa"): BALSAS 1/2 en su placa, debajo de los puntos
   if (h.contador) { drawContador(MARGEN, ty, h.contador); ty += 12 + AIRE; }
-  colIzq.abajo = ty; colIzq.t = performance.now();   // (16/12: de aca para abajo va RUMBO A MALVINAS, drawTakeoff)
+  if (dxIzq) { ctx.restore(); placaDx = 0; }
   if (h.informe) drawInforme(h.informe);
   // EL ATAJO DEL TALLER (18/10): con aviones con fallas, la tecla que los manda a todos a reparar
   // (4/12, el autor: "esto no debe aparecer… debe ser parte de opciones"): el atajo del taller ya no se anuncia en vuelo; esta en
@@ -4961,7 +5032,15 @@ export function drawHUD(h) {
   else if (gameMode === 'survival') drawCorridaBar();
   // LA AMENAZA de los modos sueltos (cuanto aprieta el mundo ahora, data/modos_sueltos.js OLEADA): chica,
   // arriba a la derecha — en el CICLO, debajo del filo derecho de la cinta, que ahi llega hasta el borde
-  if (h.suelto && h.oleada) drawOleada(W - MARGEN, objectiveDist > 0 ? MARGEN + 13 : MARGEN, h.oleada);
+  if (h.suelto && h.oleada && entraIzq.k > 0) {   // (17/12: en la pista no esta; entra deslizando desde la derecha — ENTRA_IZQ)
+    const dxA = Math.round((1 - suaveEntra(entraIzq.k)) * 70);
+    if (dxA) { ctx.save(); ctx.translate(dxA, 0); placaDx = dxA; }
+    // (17/12, el autor via DEMO: "los PTS mucho mas chicos, justo arriba de AMENAZA"): en el CICLO, su renglon y AMENAZA uno mas abajo
+    let yA = objectiveDist > 0 ? MARGEN + 13 : MARGEN;
+    if (gameMode === 'cycle') { drawPuntosChico(W - MARGEN, yA); yA += 9 + 2; }
+    drawOleada(W - MARGEN, yA, h.oleada);
+    if (dxA) { ctx.restore(); placaDx = 0; }
+  }
 
   // EL CONTADOR DE MISION SE FUE (playtest 29/8). «MISION 3/14» arriba del todo era lo unico del
   // HUD que hablaba del MENU y no del vuelo: en que numero de la campaña estas no cambia nada de lo

@@ -188,7 +188,7 @@ export const SCENES = {
       { id: 'M10_NOTICIA_070', personaje: 'EL TURCO', cara: 'turco_hang_cansado', hold: 3.0,
         es: 'Nadie del otro lado del mundo movió un dedo, m\'hijo. El que movió fue el vecino. Es siempre igual: el que te da una mano es el que también tiene frío.', en: 'Nobody on the other side of the world lifted a finger, son. The one who moved was the neighbor. It\'s always the same: the one who gives you a hand is the one who\'s cold too.' },
       { id: 'M10_NOTICIA_080', personaje: 'GITANO', cara: 'gitano_sonrisa', hold: 0.8,
-        es: 'Bueno. Entonces mañana volamos en Mirage, muchachos.', en: 'Well. Then tomorrow we fly Mirages, boys.' },
+        es: 'Diez Mirage... y nosotros acá, con lo puesto.', en: 'Ten Mirages... and here we are, with what we\'ve got.' },   // (17/12, el autor: el Mirage es del pack de apoyo — la HISTORIA no promete volarlo)
       { id: 'M10_NOTICIA_090', personaje: 'PUMA', cara: 'puma_neutro', hold: 3.0,
         es: '…Tandil.', en: '…Tandil.' },
     ],
@@ -205,10 +205,10 @@ export const SCENES = {
     ],
   },
   M10_MIRAGE: {
-    id: 'M10_MIRAGE', tipo: 'TARJETA', titulo: 'MIRAGE 5P «MARA» — DESBLOQUEADO', placa: 'm10_mirage_fila',
+    id: 'M10_MIRAGE', tipo: 'TARJETA', titulo: 'MIRAGE 5P «MARA» — EL REGALO DEL PERÚ', placa: 'm10_mirage_fila',
     lineas: [
       { id: 'M10_MIRAGE_010', personaje: null, cara: null, hold: 3.0,
-        es: 'Diez llegaron del Perú el 5 de junio de 1982. Nunca llegaron a combatir. Acá, sí.', en: 'Ten arrived from Peru on June 5, 1982. They never saw combat. Here, they do.' },
+        es: 'Diez llegaron del Perú a Tandil el 5 de junio de 1982, con la escarapela argentina ya pintada. Nunca entraron en combate.', en: 'Ten arrived from Peru at Tandil on June 5, 1982, already wearing the Argentine roundel. They never saw combat.' },
     ],
   },
 
