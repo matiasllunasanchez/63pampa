@@ -57,7 +57,7 @@ export const CARTAS = [
     quote: 'Abre las aletas. Frena. Te da tiempo. Andate.' },
   { id: 'espoletas1', grupo: 'armas', name: 'ESPOLETAS', tecla: 'Z / L1',
     desc: '{bomba} arma antes',
-    quote: 'Las rehicimos en dos semanas. El percutor... explotan, listo.' },
+    quote: 'Las rehicimos en dos semanas. Ahora hasta la Bombola explota, listo.' },
   { id: 'espoletas2', grupo: 'armas', name: 'ESPOLETAS II', tecla: 'Z / L1', requiere: 'espoletas1',
     desc: '{bomba} arma al soltar', quote: 'Arma apenas la soltás. Ya se, ya se: cuidado con la onda.' },
   { id: 'soporte1', grupo: 'armas', name: 'SOPORTE MULTIPLE', tecla: 'Z / L1', pide: 'masBombas',

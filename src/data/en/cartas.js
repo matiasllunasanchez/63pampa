@@ -34,7 +34,7 @@ export const EN_CARTAS = {
   "Abre las aletas. Frena. Te da tiempo. Andate.": "Fins open. It brakes. Buys you time. Get out.",
   "ESPOLETAS": "FUZES",
   "{bomba} arma antes": "{bomba} arms sooner",
-  "Las rehicimos en dos semanas. El percutor... explotan, listo.": "We rebuilt them in two weeks. The striker... they go off, that's it.",
+  "Las rehicimos en dos semanas. Ahora hasta la Bombola explota, listo.": "We rebuilt them in two weeks. Now even the Bombola goes off, that's it.",
   "ESPOLETAS II": "FUZES II",
   "{bomba} arma al soltar": "{bomba} arms on release",
   "Arma apenas la soltás. Ya se, ya se: cuidado con la onda.": "Arms the moment you let go. I know, I know: mind the blast.",

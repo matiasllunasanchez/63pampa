@@ -1026,7 +1026,7 @@ export const SCENES = {
       { id: 'M07_ESPOLETAS_030', personaje: 'PICHÓN', cara: 'pichon_orgullo', hold: 0.6,
         es: 'Ya no importa que la suelten al ras. Pega, entra, y revienta adentro.', en: 'It doesn\'t matter anymore if you drop it right on the deck. It hits, goes in, and blows up inside.' },
       { id: 'M07_ESPOLETAS_040', personaje: 'GITANO', cara: 'gitano_neutro', hold: 0.4,
-        es: '¿Y las MK-17? ¿Las inglesas?', en: 'And the MK-17s? The British ones?' },
+        es: '¿Y las Bombolas? ¿Las MK-17 inglesas?', en: 'And the Bombolas? The British MK-17s?' },
       { id: 'M07_ESPOLETAS_050', personaje: 'EL TURCO', cara: 'turco_hang_cansado', hold: 1.0,
         es: 'Al depósito. Quinientos kilos de fierro inglés que no quiere explotar contra los ingleses.', en: 'To the depot. Five hundred kilos of English iron that won\'t explode against the English.' },
       { id: 'M07_ESPOLETAS_060', personaje: 'PUMA', cara: 'puma_neutro', hold: 1.5,
