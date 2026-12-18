@@ -55,6 +55,9 @@ export const SFX_DEF = {
   // del 4,5" (era un pitido). Medidos igual: el salpicon -28,7/-24,1 dB de media, la columna -9 (viene muy fuerte)
   agua0: { f: ['ammo/near_gunshot_attack/water_splashs/universfield-water-splash-02-352021.mp3'], v: 1 },
   agua1: { f: ['ammo/near_gunshot_attack/water_splashs/universfield-water-splash-199583.mp3'], v: 1.0 },
+  // LA BALA PROPIA QUE DA EN EL AGUA (18/12, el autor via DEMO): cuatro golpes cortos (0,5 s) recortados de estos mismos
+  // salpicones (highpass y -18 LUFS); systems/audio.js `balaAlAgua` los alterna y les pone tope (BALA_AGUA, data/tuning.js)
+  balaAgua: { f: ['ammo/near_gunshot_attack/water_splashs/bala_agua_0.mp3', 'ammo/near_gunshot_attack/water_splashs/bala_agua_1.mp3', 'ammo/near_gunshot_attack/water_splashs/bala_agua_2.mp3', 'ammo/near_gunshot_attack/water_splashs/bala_agua_3.mp3'], v: 0.5, alt: true },
   aguaColumna: { f: ['ammo/near_gunshot_attack/water_splashs/freesound_community-water-explosion-1-87160.mp3'], v: 0.2 },
   body: { f: ['body/body_hit0.wav', 'body/body_hit1.wav', 'body/body_hit2.wav', 'body/body_hit3.wav'], v: 0.75 },
   // explosiones por contexto

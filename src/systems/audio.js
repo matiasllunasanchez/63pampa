@@ -6,7 +6,7 @@
 // Lo que necesita saber del juego (estado, config, avion...) NO lo lee de variables globales:
 // entra por parametro. Asi el modulo no depende del closure de game.js y se puede probar solo.
 import { SFXB, SFX_DEF } from '../data/sfx.js';
-import { RAS_MUS, RAS_AGUA, BANDA_ALT, METRALLAS } from '../data/tuning.js';
+import { RAS_MUS, RAS_AGUA, BANDA_ALT, METRALLAS, BALA_AGUA } from '../data/tuning.js';
 import { AUDIO_BLOQUEADO } from '../data/sonido.js';
 import { MEZCLA, FOCO_RADAR, EXPLOSIONES_MAX, METRALLA_TONO, BUS_DE, PERILLAS_SONIDO } from '../data/mezcla.js';
 
@@ -431,6 +431,16 @@ if (typeof window !== 'undefined') window.__sfxdbg = () => {
   for (const rel in sfxPool) for (const a of sfxPool[rel].a) if (a && !a.paused && !a.ended) o[rel.split('/').pop()] = +a.volume.toFixed(3);
   return JSON.stringify({ muted, started: musicStarted, o });
 };
+/** TU BALA EN EL AGUA (18/12, el autor via DEMO): un golpe corto (data/sfx.js balaAgua, alternados), por la cercania `z`,
+ *  con tope (BALA_AGUA.DT) y azar (PROB, TONO): la rafaga larga suena a agua y no a un tambor */
+export function balaAlAgua(z) {
+  const ahora = performance.now() / 1000;
+  if (ahora - balaAguaT < BALA_AGUA.DT || Math.random() > BALA_AGUA.PROB) return;
+  balaAguaT = ahora;
+  const d = SFX_DEF.balaAgua;
+  sfxOne('balaAgua', d.v * BALA_AGUA.V * cercania(z), false, 1 + (Math.random() * 2 - 1) * BALA_AGUA.TONO);
+}
+let balaAguaT = -1;
 /** EL SONIDO DE UN BALAZO EN EL AGUA (21/11, el autor: "sonidos de agua aleatorios por cada efecto de agua que aparece"):
  *  uno de los dos salpicones, a volumen al azar; `cerca` 0..1 lo sube cuanto mas cerca cayo */
 export function salpicon(cerca = 0.5) { sfxOne('agua' + ((Math.random() * 2) | 0), Math.min(1, (0.55 + 0.45 * cerca) * (0.8 + Math.random() * 0.2))); }

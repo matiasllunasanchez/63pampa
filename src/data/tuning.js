@@ -1290,9 +1290,16 @@ export const PIQUE = {
     aden: { alto: 0.6, ancho: 0.6 },
     trazadora: { alto: 0.55, ancho: 0.55 },
     misil: { alto: 1.25, ancho: 1.6 },
+    // (18/12, el autor via DEMO: "en RASANTE los piques de mis balas son chiquitos y lejos"): con el poder, las tuyas
+    balaRas: { alto: 1.5, ancho: 2.6 },
   },
   Z_MAX: 260, BAJO: 9, CAE_G: 14, BALA_SIGUE: 6, ADELANTE: 25, ADELANTE_VAR: 40,
 };
+
+// EL SONIDO DE TU BALA EN EL AGUA (18/12): una rafaga larga no puede ser una ametralladora de chapoteos. DT: s minimos
+// entre dos; PROB: la chance de que suene uno que pasa el tope (asi no marca el compas de la metralla); V: volumen
+// (por la cercania, `cercania(z)`); TONO: ± del tono al azar
+export const BALA_AGUA = { DT: 0.11, PROB: 0.7, V: 1, TONO: 0.12 };
 
 // ---------- LA COBRA: el freno (data/moves.js, systems/moves.js) ----------
 // SUBE: fraccion de la maniobra en que la trompa llega arriba; BAJA: desde cuando vuelve a nivel.

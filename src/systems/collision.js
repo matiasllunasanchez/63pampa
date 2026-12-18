@@ -26,7 +26,7 @@ import { proj, popup, golpeTexto, explodeAt, bloodBurst, columnaBomba, morir, st
 import { ESTALLIDO, OLA_CRESTA } from '../data/tuning.js';
 import { bombaInfo } from '../data/bombas.js';
 import { CHUNK_LIFE, ONDA_T } from '../data/despiece.js';
-import { sfxOne, sfxEn, beep, boom, duck } from '../systems/audio.js';
+import { sfxOne, sfxEn, beep, boom, duck, balaAlAgua } from '../systems/audio.js';
 import { T } from '../core/i18n.js';
 import { P } from '../data/palette.js';
 import { PZ } from '../render/ctx.js';
@@ -867,7 +867,11 @@ export function collisionSystem(dt) {
       // que todavia le pegue a lo que esta justo en la linea de flotacion
       // (en tierra, el suelo es la loma de ese punto, no el nivel del mar)
       if (!b.hunde && yLibre <= (yLibre < PIQUE.Y + 2.5 && esTierraEn(b.x, run.dist + b.z) ? alturaSuelo(b.x, run.dist + b.z) + 0.2 : PIQUE.Y)) {
-        b.hunde = b.z + PIQUE.BALA_SIGUE; piqueMunicion(b.x, b.z, 'bala');
+        // (18/12, el autor via DEMO) CON EL PODER RASANTE, TUS BALAS (`lado`: las del avion, flight.js) levantan un pique
+        // mas grande y suenan al dar en el agua (systems/audio.js balaAlAgua, con tope)
+        const tuyaRas = b.lado !== undefined && rasante.active();
+        b.hunde = b.z + PIQUE.BALA_SIGUE; piqueMunicion(b.x, b.z, tuyaRas ? 'balaRas' : 'bala');
+        if (tuyaRas && !esTierraEn(b.x, run.dist + b.z)) balaAlAgua(b.z);
       }
       if (b.hunde && b.z > b.hunde) { b.z = 999; continue; }
     } else if (b.ty !== undefined) b.y += (b.ty - b.y) * Math.min(1, dt * 14);
