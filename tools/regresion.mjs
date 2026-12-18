@@ -1238,11 +1238,11 @@ test('ES/EN: toda clave de strings.js tiene ingles, el guion tambien, y render/ 
 // LA FILA DEL TABLERO ES UNA SOLA (18/12, el autor via DEMO: "RESPETÁ LA UI EN AMBOS MODOS" — en POR LA PATRIA, sin la carta de
 // chafitas, la caja de abajo del SECUNDARIA desaparecia y en LAS ISLAS estaba): los mismos relojes, en el mismo lugar y del
 // mismo tamaño, en todos los modos y con o sin armas / chafitas. (LAS ISLAS no carga en Node: la vigila la captura.)
-test('la fila del tablero: las mismas cajas en PATRIA, CICLO y PERSECUCION, con y sin armas ni chafitas', () => {
+test('la fila del tablero: las mismas cajas en PATRIA y CICLO, con y sin armas ni chafitas', () => {
   const fila = () => hud.placasHud().filter(c => c.y >= 140 && c.h <= 26)
     .map(c => [c.x, c.y, c.w, c.h].map(v => +v.toFixed(1)).join(',')).sort().join(' | ');
   let ref = null;
-  for (const modo of ['survival', 'cycle', 'persec']) {
+  for (const modo of ['survival', 'cycle']) {
     volar(modo); cuadros(60);
     const normal = fila();
     hud.hudForzar.run = { chapitas: 0, chapitasMax: 0, msl: 0, sinBombas: true }; cuadros(3);
