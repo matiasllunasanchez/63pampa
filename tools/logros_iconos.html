@@ -1,0 +1,64 @@
+<!doctype html>
+<!-- LOS ICONOS DE LOS LOGROS DE STEAM (18/12/2026, data/logros.js). Lo corre tools/logros_run.js (Electron, oculto).
+     Dibuja cada icono con el MISMO dibujo de la estampita (render/menus.js albumIcono) sobre el canvas #g, que aca es
+     solo de esta herramienta (no el del juego), y lo copia a un lienzo aparte de 256x256: logrado y sin lograr (gris). -->
+<html>
+<head><meta charset="utf-8"><title>logros: iconos</title></head>
+<body style="background:#111">
+  <canvas id="g" width="320" height="320"></canvas>
+  <script src="../src/vendor/three.global.js"></script>
+  <script type="module">
+    import { albumIcono } from '../src/render/menus.js';
+    import { ctx, cv } from '../src/render/ctx.js';
+    import { ALBUM } from '../src/data/album.js';
+    import { PLANES } from '../src/data/planes.js';
+    import { LOGROS } from '../src/data/logros.js';
+    import { EN } from '../src/data/en/index.js';
+
+    const LADO = 256, FONDO = '#0d1317';
+    const espera = ms => new Promise(r => setTimeout(r, ms));
+    // (los buques se llaman igual en ingles: HMS …)
+    const nombre = (n, e) => typeof n === 'object' && n ? n : { es: String(n || ''), en: EN[n] || (e && e.tipo === 'buque' ? n : '') };
+
+    function dibujar(e, gris) {
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.filter = 'none'; ctx.globalCompositeOperation = 'source-over';
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      albumIcono(e, LADO / 2, LADO / 2, Math.round(LADO * 0.86));
+      const out = document.createElement('canvas'); out.width = out.height = LADO;
+      const o = out.getContext('2d');
+      o.fillStyle = FONDO; o.fillRect(0, 0, LADO, LADO);
+      if (gris) o.filter = 'grayscale(1) brightness(0.55)';
+      o.drawImage(cv, 0, 0, LADO, LADO, 0, 0, LADO, LADO);
+      o.filter = 'none';
+      // ¿dibujo algo? (un icono vacio = una imagen que no cargo)
+      const d = o.getImageData(0, 0, LADO, LADO).data; let distintos = 0;
+      for (let i = 0; i < d.length; i += 4 * 97) if (d[i] !== 13 || d[i + 1] !== 19 || d[i + 2] !== 23) distintos++;
+      return { url: out.toDataURL('image/png'), vacio: distintos < 5 };
+    }
+
+    window.__logros = async () => {
+      // albumPlanes de menus.js: lo llena drawEstampitaAviso / drawAlbum; aca alcanza con pasarle PLANES por un aviso falso
+      const m = await import('../src/render/menus.js');
+      // (el aviso en t=0 dibuja con globalAlpha 0 y puede cortar antes de su restore: se encierra en save/restore)
+      ctx.save(); try { m.drawEstampitaAviso && m.drawEstampitaAviso({ t0: 0 }, 0, PLANES); } catch (e) { } ctx.restore(); ctx.restore();
+      const filas = [];
+      for (const l of LOGROS) {
+        const e = ALBUM.find(x => x.id === (l.estampita || l.icono));
+        filas.push({ l, e, nom: l.name || (e ? nombre(e.name, e) : { es: '', en: '' }) });
+      }
+      // precarga: un pase que dispara la carga de las imagenes, y se espera
+      for (const f of filas) if (f.e) dibujar(f.e, false);
+      await espera(2500);
+      const out = [];
+      for (const f of filas) {
+        const a = f.e ? dibujar(f.e, false) : null, b = f.e ? dibujar(f.e, true) : null;
+        out.push({ api: f.l.api, estampita: f.l.estampita || null, icono: f.l.icono || null, falta: !f.e,
+          nombre: f.nom, desc: f.l.desc, oculto: !!f.l.oculto, regla: f.l.regla || null,
+          logrado: a && a.url, sinLograr: b && b.url, vacio: !a || a.vacio });
+      }
+      return out;
+    };
+    window.__listo = true;
+  </script>
+</body>
+</html>

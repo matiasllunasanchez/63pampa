@@ -2841,7 +2841,7 @@ function dibujarFoto(im, x, y, w, h, cubrir) {
   ctx.drawImage(im, sx, sy, sw, sh, Math.round(x), Math.round(y), Math.round(w), Math.round(h));
   ctx.imageSmoothingEnabled = suave;
 }
-function albumIcono(e, cx, cy, lado) {
+export function albumIcono(e, cx, cy, lado) {   // (exportada, 18/12: tools/logros_iconos.html hornea los iconos de los LOGROS DE STEAM)
   if (e.foto) { const im = fotoImg(e.foto); if (im) dibujarFoto(im, cx - lado / 2, cy - lado / 2, lado, lado, true); return; }
   // LOS DIBUJOS DE VERDAD, nunca el icono del tablero agrandado: el buque horneado, la ilustracion del avion (tambien
   // la de la mision: el avion con que se volo) o el arte de una carta (los temas lo toman prestado con `arte`)

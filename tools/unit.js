@@ -4626,3 +4626,35 @@ test('el cañon de cada avion: el A-4 tira lo de siempre y las cartas de la escu
   assert.ok(cad('dagger', 2) < cad('sky', 2) && cad('dagger', 2) / cad('dagger', 1) === 2, 'la PLATA multiplica: en el Dagger dobla su base');
   for (const t of Object.values(CANONES)) assert.equal(t.municion, null, 'sin municion: el limite es el calor');
 });
+
+// LOS LOGROS DE STEAM (18/12/2026, data/logros.js; docs/proyecto/PLAN_LOGROS_STEAM.md)
+test('logros: API names unicos y validos, bajo el tope de Steam, y cada estampita ligada existe', async () => {
+  const { LOGROS, apiDe, logrosGanados, AVIONES_LOGRO } = await import('../src/data/logros.js');
+  assert.ok(LOGROS.length <= 100, 'Steam deja 100 logros a una app nueva: hay ' + LOGROS.length);
+  const apis = LOGROS.map(l => l.api);
+  assert.equal(new Set(apis).size, apis.length, 'API names repetidos');
+  for (const l of LOGROS) {
+    assert.match(l.api, /^[A-Z0-9_]+$/, 'API name raro: ' + l.api);
+    assert.ok(l.desc && l.desc.es && l.desc.en, 'sin descripcion ES/EN: ' + l.api);
+    assert.ok(!!l.estampita !== !!l.regla, 'o estampita o regla: ' + l.api);
+    if (l.regla) assert.ok(l.name && l.name.es && l.name.en, 'suelto sin nombre ES/EN: ' + l.api);
+    assert.ok(!/\b[A-Z] ?\/|ESPACIO|SPACE|\bL1\b|\bR1\b/.test(l.desc.es + ' ' + l.desc.en), 'la descripcion nombra teclas: ' + l.api);
+  }
+  // (data/album.js y data/planes.js crean Image al importarse: los ids se leen del archivo)
+  const album = readFileSync(new URL('../src/data/album.js', import.meta.url), 'utf8');
+  const temas = new Set([...album.slice(0, album.indexOf('export const temaDe')).matchAll(/\{ id: '([a-z0-9_]+)'/g)].map(m => m[1]));
+  const planes = new Set([...readFileSync(new URL('../src/data/planes.js', import.meta.url), 'utf8').matchAll(/\bkey: '([a-z0-9_]+)'/g)].map(m => m[1]));
+  for (const l of LOGROS.filter(x => x.estampita && !x.estampita.includes(':'))) assert.ok(temas.has(l.estampita), 'no hay tema ' + l.estampita);
+  for (const k of AVIONES_LOGRO) assert.ok(planes.has(k), 'no hay avion ' + k);
+  assert.equal(apiDe('buque:HMS SHEFFIELD'), 'BUQUE_HMS_SHEFFIELD');
+  // las reglas, sobre un album de juguete
+  const A = [{ id: 'rasante', cat: 'temas' }, { id: 'fauna:orca', cat: 'fauna' }, { id: 'fauna:lobo', cat: 'fauna' },
+    { id: 'splits', cat: 'cartas' }, { id: 'loyo', cat: 'cartas' }, { id: 'canon', cat: 'cartas', nivel: 0 }, { id: 'metralla3', cat: 'cartas', nivel: 2 }];
+  const g = v => logrosGanados(new Set(v), A);
+  assert.deepEqual(g([]), []);
+  assert.ok(g(['rasante']).includes('RASANTE'));
+  assert.ok(!g(['fauna:orca']).includes('FAUNA_TODA') && g(['fauna:orca', 'fauna:lobo']).includes('FAUNA_TODA'));
+  assert.ok(!g(['splits']).includes('MANIOBRAS_TODAS') && g(['splits', 'loyo']).includes('MANIOBRAS_TODAS'), 'todas las maniobras, no una');
+  assert.ok(!g(['canon']).includes('CARTA_ORO') && g(['metralla3']).includes('CARTA_ORO'));
+  assert.ok(g(['rasante', 'fauna:orca', 'fauna:lobo', 'splits']).includes('ALBUM_MITAD') && !g(['rasante', 'splits']).includes('ALBUM_MITAD'));
+});

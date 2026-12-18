@@ -27,6 +27,7 @@ import { tirarFallas, esquirla as tirarEsquirla, estadoAvion, reparar as reparar
 import { ofertaSuelta, precioDe, TIENDA_N, CARTAS as CARTAS_SUELTAS, BANCO_KM, momentumDe, soporteDe, espoletasDe, potenciaDe, escudoDe, bombaSuelta, abDuraDe, abEsperaDe } from './data/banco_suelto.js';
 import { leeDe } from './data/cartas_lee.js';
 import { ALBUM, ALBUM_KEY, ALBUM_CATS, ALBUM_AVION_S } from './data/album.js';
+import { logrosGanados } from './data/logros.js';
 import { FAUNA_VISTA } from './data/fauna.js';
 import { pasoMuesca, muescaDe } from './core/muescas.js';
 import { descPlano } from './data/desc_iconos.js';
@@ -2380,7 +2381,37 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // (23/11, el autor: "las estampitas que aparezcan abajo a la derecha como los logros de Steam"): toda la que se
       // destapa, en la cola del aviso (menus.drawEstampitaAviso); ya no en el cartel del medio
       if (e) albumAvisos.push(e);
+      logrosAlDia();   // (los LOGROS DE STEAM, data/logros.js: el de la estampita y las colecciones que complete)
       return true;
+    }
+    // LOS LOGROS DE STEAM (18/12/2026, docs/proyecto/PLAN_LOGROS_STEAM.md; data/logros.js). Se piden a Steam TODOS los que
+    // corresponden a lo destapado, no solo el nuevo: asi el que destapo estampitas antes de que hubiera logros (Playtest,
+    // amigos), sin Steam abierto o en la demo, los recibe al abrir el juego con Steam. Activar dos veces no hace nada.
+    // Solo en la FULL (la demo no da logros, como recomienda Valve) y solo con Steam prendido (electron/steam.js).
+    // Sin conexion los guarda el cliente de Steam y los sube despues. Si Steam todavia no contesta (recien arrancado, o un
+    // logro que falta cargar en Steamworks), reintenta cada 30 s, hasta 10 veces.
+    const logrosDados = new Set();
+    let logrosProx = 0, logrosIntentos = 0;
+    function logrosSteam() {
+      const st = typeof window !== 'undefined' && window.rasanteSteam;
+      if (!FULL || !st || !st.logro) return null;
+      try { return st.estado().activo ? st : null; } catch (e) { return null; }
+    }
+    function logrosAlDia() {
+      const st = logrosSteam(); if (!st) return;
+      let falto = false;
+      for (const api of logrosGanados(albumVistos, ALBUM)) {
+        if (logrosDados.has(api)) continue;
+        if (st.logro(api)) logrosDados.add(api); else falto = true;
+      }
+      logrosIntentos = falto ? logrosIntentos + 1 : 0;
+    }
+    /** Cada cuadro: la primera vez pone los logros al dia; despues, solo si quedo alguno sin aceptar. */
+    function logrosTic(ahora) {
+      if (ahora < logrosProx || logrosIntentos > 10) return;
+      const primera = !logrosProx;
+      logrosProx = ahora + 30000;
+      if (primera || logrosIntentos) logrosAlDia();
     }
     /** La figurita marcada ya se miro: deja de ser nueva. */
     function albumMirada() { const e = albumLista()[albumSel]; if (e && albumNuevos.delete(e.id)) albumGuardar(); }
@@ -13396,6 +13427,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // cartelSostenido('peligro', S.state === 'play' && run.scrapeVib > 0.6, T('scrape'), P.warn, { alerta: true, subCol: P.ink }, T('scrapeSub'));
       tickCarteles(now / 1000);   // los carteles del pasillo (core/cartel.js): reloj de pared
       albumCabinas();   // (el ALBUM: la cabina del Sea Harrier, a los 20 Harrier bajados)
+      logrosTic(now);   // (los LOGROS DE STEAM: al dia al arrancar, y los reintentos)
       puntosAcumular();   // (los puntos de la cuenta: se juntan para el sistema de desbloqueos que viene)
       // PAUSA: se saltea update() ENTERO (y el reloj del momentum, y el del telon) — el mundo
       // queda clavado tal cual se ve. draw() sigue corriendo: dibuja el frame congelado y el

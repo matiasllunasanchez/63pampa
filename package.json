@@ -74,6 +74,7 @@
     "steam:build:rasante": "node tools/steam.js build rasante",
     "steam:subir:rasante": "node tools/steam.js subir rasante",
     "steam:probar": "npm run build:game && electron . --prod --full --steam",
+    "steam:logros": "electron tools/logros_run.js",
     "webp": "node tools/webp.js",
     "coverage": "node tools/coverage.mjs"
   },

@@ -44,9 +44,16 @@ function arrancarSteam(app) {
 }
 
 // LOS LOGROS: el id es el "API name" que se carga en Steamworks. Sin Steam no hace nada.
+// (18/12, src/data/logros.js) despues de una tanda de activate, UN StoreStats propio (koffi, steam_ranking.js) por si
+// steamworks.js no lo llama: hacerlo dos veces no hace daño. Steam limita cuantas veces por minuto se guarda: por eso
+// se junta la tanda (la puesta al dia del arranque activa varios seguidos) y se guarda una sola vez.
+let guardarT = null;
 function logro(id) {
   if (!cliente || !id) return false;
-  try { return cliente.achievement.activate(String(id)); } catch (e) { return false; }
+  let ok = false;
+  try { ok = cliente.achievement.activate(String(id)); } catch (e) { return false; }
+  if (ok && !guardarT) guardarT = setTimeout(() => { guardarT = null; if (listoRanking()) R.guardarStats(); }, 1500);
+  return ok;
 }
 
 const estado = () => cliente ? { activo: true, nombre: cliente.localplayer.getName() } : { activo: false };

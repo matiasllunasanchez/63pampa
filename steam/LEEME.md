@@ -85,8 +85,8 @@ candado (solo el A-4B en elección libre), el tutorial en orden y en el libro de
 - **Si se abre con doble click en vez de desde Steam:** Steam lo relanza.
 - **Overlay** (Shift+Tab): apagado en Windows y en Mac, porque bajaba los FPS. En Mac el juego le
   saca a Steam la inyección del overlay antes de abrir sus procesos.
-- **Logros:** la página puede llamar `window.rasanteSteam.logro('API_NAME')`. Los logros se
-  definen en Steamworks (*Stats y logros*). Todavía no hay ninguno enganchado en el juego.
+- **Logros:** salen de `src/data/logros.js` (ver la sección de abajo). El juego los pide cuando se destapa
+  la estampita, y al arrancar pide todos los que ya correspondían. Solo en la FULL: la demo no da logros.
 - **Probarlo sin empaquetar:** con Steam abierto y logueado,
 
   ```bash
@@ -100,4 +100,33 @@ candado (solo el A-4B en elección libre), el tutorial en orden y en el libro de
 - **Firma y notarización de Mac:** el `.app` no está firmado con un Developer ID de Apple. Desde
   Steam suele abrir igual, porque Steam no marca la descarga como de internet. Si a alguien no le
   abre, hace falta la cuenta de Apple Developer (USD 99/año) para firmar y notarizar.
-- **Precio** y **logros** (opcionales).
+- **Precio** (opcional).
+
+## Los logros (una sola vez, y cada vez que cambie la lista)
+
+La lista sale de `src/data/logros.js`; el plan, en `docs/proyecto/PLAN_LOGROS_STEAM.md`.
+
+1. **Generar la lista y los íconos:**
+
+   ```bash
+   npm run steam:logros
+   ```
+
+   Deja en `steam/logros/` el archivo `LISTA.md` (API name, nombre y descripción en castellano e inglés, si va
+   oculto) y dos PNG de 256×256 por logro: `API_ACHIEVED.png` y `API_UNACHIEVED.png`.
+2. **Cargarlos:** Steamworks → RASANTE (5176190) → *Stats y logros* → *Logros*. Por cada fila de `LISTA.md`, un
+   logro nuevo:
+   - *API name* tal cual (en mayúsculas);
+   - nombre y descripción en **inglés** (obligatorio) y en **español** (con el selector de idioma);
+   - los íconos: hay una carga en bloque que toma los PNG por su nombre;
+   - si la fila dice *oculto*, en visibilidad va **spoiler**.
+3. **Publicar** (*Publicar*). Sin publicar no valen.
+4. **Probar:** con Steam abierto, `npm run steam:probar` y destapar una estampita (por ejemplo, volar al ras).
+   El logro tiene que aparecer en tu perfil de RASANTE.
+   ⚠ `steam:probar` usa el `appId` de arriba de `config.json`, que hoy es el del **Playtest** (5699270), no el de
+   RASANTE (5176190). No está verificado si el Playtest ve los logros de RASANTE: si no aparecen, se prueba con el
+   App ID de RASANTE.
+5. **La demo:** a la app de la demo **no** se le cargan logros (lo recomienda Valve).
+
+Steam deja hasta 100 logros a una app nueva; `npm run unit` falla si la lista pasa de 100.
+

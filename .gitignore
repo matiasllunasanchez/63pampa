@@ -37,4 +37,6 @@ assets/webp/
 src/data/webp_lista.js
 steam/contenido_rasante/
 steam/generado_rasante/
+# los iconos de los LOGROS DE STEAM (se rehacen con npm run steam:logros; LISTA.md si va al repo)
+steam/logros/*.png
 coverage/

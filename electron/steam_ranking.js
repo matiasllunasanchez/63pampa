@@ -46,6 +46,8 @@ function preparar() {
       completo: lib.func('bool SteamAPI_ISteamUtils_IsAPICallCompleted(void *self, uint64_t call, _Out_ uint8_t *failed)'),
       resultado: lib.func('bool SteamAPI_ISteamUtils_GetAPICallResult(void *self, uint64_t call, _Out_ uint8_t *out, int size, int expected, _Out_ uint8_t *failed)'),
       nombre: lib.func('const char *SteamAPI_ISteamFriends_GetFriendPersonaName(void *self, uint64_t id)'),
+      // (18/12, LOS LOGROS: electron/steam.js) sube a Steam lo que activo steamworks.js; sin conexion, lo guarda el cliente
+      guardar: lib.func('bool SteamAPI_ISteamUserStats_StoreStats(void *self)'),
     };
     stats = f.stats(); utils = f.utils(); friends = f.friends();
     if (!stats || !utils) return false;
@@ -142,4 +144,10 @@ async function bajar(nombre, modo = 'global', desde = 1, hasta = 50, yoId = null
   return { total, filas };
 }
 
-module.exports = { preparar, listo, subir, bajar };
+/** LOS LOGROS (18/12): StoreStats, por si steamworks.js no lo llama despues de `activate` (no esta verificado). */
+function guardarStats() {
+  if (!preparar()) return false;
+  try { return !!F.guardar(stats); } catch (e) { return false; }
+}
+
+module.exports = { preparar, listo, subir, bajar, guardarStats };
