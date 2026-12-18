@@ -7995,7 +7995,8 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // no sale lejos de el. Si lo unico que queda es esa, la tecla no suelta y se dice por que.
       if (runClimax() === 'suelta') {
         if (!blancoSys.tomarBomba()) {
-          if (blancoSys.bloqueada()) { cartel(T('bl_bloqueada'), P.warn); beep(180, 0.08, 'square', 0.04); run.mslCd = 0.5; }
+          if (blancoSys.bloqueada()) { hud.avisoCaja('rack~bl', T('bl_bloqueada'), P.warn, 2.2, 'rack');   // (18/12, el autor via DEMO: sale del SECUNDARIA, de abajo para arriba)
+            beep(180, 0.08, 'square', 0.04); run.mslCd = 0.5; }
           // TRABADA (autor, 8/10): la del buque no salio — el clac del pilon y el cartel
           // (3/12, el autor: "hay que reproducir un sonido que acabo de agregar y el mensaje debe ser claro… cada vez que
           // presiona R3 si esta atascada suena eso"): BOMBA ATASCADA en el cartel de arriba (el del ¡LE DISTE!), su sonido en

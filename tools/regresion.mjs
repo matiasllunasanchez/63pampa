@@ -1234,3 +1234,22 @@ test('ES/EN: toda clave de strings.js tiene ingles, el guion tambien, y render/ 
   const traducidos = lugares.filter(n => EN[n] != null && EN[n] !== n);
   assert.deepEqual(traducidos, [], 'los lugares de LAS ISLAS van en castellano tambien en ingles: ' + traducidos.join(', '));
 });
+
+// LA FILA DEL TABLERO ES UNA SOLA (18/12, el autor via DEMO: "RESPETÁ LA UI EN AMBOS MODOS" — en POR LA PATRIA, sin la carta de
+// chafitas, la caja de abajo del SECUNDARIA desaparecia y en LAS ISLAS estaba): los mismos relojes, en el mismo lugar y del
+// mismo tamaño, en todos los modos y con o sin armas / chafitas. (LAS ISLAS no carga en Node: la vigila la captura.)
+test('la fila del tablero: las mismas cajas en PATRIA, CICLO y PERSECUCION, con y sin armas ni chafitas', () => {
+  const fila = () => hud.placasHud().filter(c => c.y >= 140 && c.h <= 26)
+    .map(c => [c.x, c.y, c.w, c.h].map(v => +v.toFixed(1)).join(',')).sort().join(' | ');
+  let ref = null;
+  for (const modo of ['survival', 'cycle', 'persec']) {
+    volar(modo); cuadros(60);
+    const normal = fila();
+    hud.hudForzar.run = { chapitas: 0, chapitasMax: 0, msl: 0, sinBombas: true }; cuadros(3);
+    const sinNada = fila(); hud.hudForzar.run = null;
+    ref = ref || normal;
+    assert.equal(normal, ref, `${modo}: la fila del tablero no es la de POR LA PATRIA`);
+    assert.equal(sinNada, ref, `${modo}: sin armas ni chafitas la fila cambia de forma (el SECUNDARIA y su caja de chafitas van siempre)`);
+  }
+  assert.ok(ref.includes('294,166,22,6'), 'falta la caja de las chafitas debajo del SECUNDARIA: ' + ref);
+});
