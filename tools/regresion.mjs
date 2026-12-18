@@ -1227,4 +1227,10 @@ test('ES/EN: toda clave de strings.js tiene ingles, el guion tambien, y render/ 
     });
   }
   assert.deepEqual(sueltos, [], 'texto visible sin traducir (pasalo por T() con su clave en es y en): ' + sueltos.join(' | '));
+  // LOS LUGARES DE LAS ISLAS QUEDAN EN CASTELLANO TAMBIEN EN INGLES (18/12, el autor via DEMO): PUERTO ARGENTINO, BAHÍA SAN
+  // CARLOS… es una decision, no un olvido. Que nadie les ponga ingles (ni en data/en/ ni con un { es, en }).
+  const lugares = [...fs.readFileSync('src/systems/islas/islas.js', 'utf8').matchAll(/\{ n: '([^']+)', lon:/g)].map(m => m[1]);
+  assert.ok(lugares.length > 10, 'no encontre la lista de lugares de LAS ISLAS (src/systems/islas/islas.js)');
+  const traducidos = lugares.filter(n => EN[n] != null && EN[n] !== n);
+  assert.deepEqual(traducidos, [], 'los lugares de LAS ISLAS van en castellano tambien en ingles: ' + traducidos.join(', '));
 });
