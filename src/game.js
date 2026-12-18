@@ -144,6 +144,7 @@ import { pilotoDelAvion } from './data/pilotos_avion.js';
 import { PULSO, EXO_INTRO } from './data/pulso.js';
 import { spawnSystem, sembrarAmenaza, modoGigante, pedirOlaGigante, sembrarPractica, sembrarEscape } from './systems/spawn.js';
 import { collisionSystem, perderGuia } from './systems/collision.js';
+import { PERU, crearPeru, pasoPeru as pasoPeruSis, peruDefiende, peruTermino, peruPoses, peruHud, esquivaCebo, golpeCebo } from './systems/peru.js';   // EL REGALO DEL PERU, volado (17/12)
 import * as caza from './systems/caza.js';
 import * as persec from './systems/persec.js';
 import { drawCaza, zv as zvCaza, setLucesCaza } from './render/caza.js';
@@ -761,7 +762,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // LAS DE LA HISTORIA (18/10) que actuan en el acto
       else if (id === 'mirage') run.mirageHasta = kmCorrida() + 5;
       else if (id === 'fenix') run.fenix = (run.fenix || 0) + 1;
-      else if (id === 'peru') { cargarHojas(PLANES.find(p => p.key === 'mirage')); run.peru = { t: 0, cebos: PERU.LADOS.map(() => ({ x: 0, y: 0, z: 0, aliado: true, n: 0 })) }; }
+      else if (id === 'peru') armarPeru();
       // LA ITB (13/12, el autor: "Un Exocet lanzado desde tierra destroza completamente tu próximo objetivo. Atravesalo y seguí
       // hacia el siguiente"): de uso — cada una es UN Exocet de tierra para el proximo blanco (`itbLanza`)
       else if (id === 'itb') run.itbN = (run.itbN || 0) + 1;
@@ -3293,7 +3294,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         let viva = !c.uso;
         if (id in quedan) viva = visto[id] > total[id] - quedan[id];
         if (id === 'mirage') viva = (run.mirageHasta || 0) > kmCorrida() && visto[id] === total[id];
-        if (id === 'peru') viva = !!run.peru && run.peru.t < PERU.DUR && visto[id] === total[id];
+        if (id === 'peru') viva = peruDefiende(run.peru) && visto[id] === total[id];
         // las repetidas (dos +1 CHANCHA) van en una sola mini, con su cantidad
         const lista = viva ? activas : usadas, ya = lista.find(x => x.id === id);
         if (ya) ya.n++; else lista.push({ ...c, n: 1 });
@@ -4579,39 +4580,31 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         if (soyGuia()) { run.climaxHecho = true; finishObjective(); }   // (sin vuelta: tu parte termina en el quiebre)
       }
     }
-    /** EL REGALO DEL PERU (17/12, carta de uso): dos Mirage 5P entran de atras, vuelan con vos PERU.DUR segundos a los
-     *  costados y un poco adelante, y se van trepando y abriendose. Mientras estan: los misiles guiados que vienen se van
-     *  contra ellos (`cebo` aliado: revientan a su lado, el Mirage no se consume — systems/collision.js), hasta PERU.CEBOS
-     *  por avion; los Harrier que te siguen rompen y se van (caza.retirar) y no entra ninguna pareja nueva. No se los puede
-     *  derribar. Los dibuja render/squad.js drawAvionVuelo, como al Learjet guia. */
-    const PERU = { DUR: 30, ENTRA: 3, SE_VA: 4, Z: 21, LADOS: [-8, 8], ARRIBA: 3, CEBOS: 4 };
-    const peruVuela = () => !!(run.peru && run.peru.t < PERU.DUR);
-    function peruPos() {
-      const r = run.peru;
-      if (!r) return [];
-      const u = Math.min(1, r.t / PERU.ENTRA), e = u * u * (3 - 2 * u);
-      const v = Math.max(0, Math.min(1, (r.t - PERU.DUR) / PERU.SE_VA)), w = v * v;
-      return PERU.LADOS.map((lx, i) => {
-        const sway = Math.sin(r.t * 0.6 + i * 2.1) * 1.4, alto = Math.sin(r.t * 0.5 + i) * 0.9;
-        return { i, x: cam.x + lx + sway + Math.sign(lx) * w * 50, y: plane.y + PERU.ARRIBA + alto - 3 * (1 - e) + w * 22,
-          z: 1.5 + e * (PERU.Z + i * 3 - 1.5) + w * 60, bank: -0.12 * Math.cos(r.t * 0.6 + i * 2.1) + Math.sign(lx) * 0.9 * Math.min(1, v * 3) };
-      });
+    /** EL REGALO DEL PERU (17/12, carta de uso; volado el 17/12, el autor via DEMO: "que vuelen como el jugador, que te
+     *  defiendan y que sean mortales"): la logica entera vive en systems/peru.js (se mide en Node); aca solo el mundo que
+     *  ve —obstaculos, misiles, balas, el piso— y los efectos. Mientras defienden, los Harrier que te siguen rompen y se van
+     *  (caza.retirar) y no entra ninguna pareja nueva (`peruVuela`, abajo en la intensidad del caza). */
+    const peruVuela = () => peruDefiende(run.peru);
+    const mundoPeru = () => ({ plane, obstacles, missiles, bullets, spd: run.spd,
+      piso: (x, z) => esTierraEn(x, run.dist + z) ? alturaSuelo(x, run.dist + z) : 0,
+      explota: (x, y, z) => { explodeAt(x, y, z, true); sfxOne('exMedium'); run.shake = Math.min(8, run.shake + 1.5); },
+      chispa: (x, y, z) => explodeAt(x, y, z, false, true, true),
+      humo: (x, y, z) => { if (Math.random() < 0.6) { const s = proj(x, y, z); parts.push({ x: s.x, y: s.y, vx: (Math.random() - 0.5) * 8, vy: -4 - Math.random() * 6, life: 0.8, c: Math.random() < 0.3 ? '#ff8a3a' : P.dim, r: Math.max(1, s.k * 0.45) }); } },
+      pique: (x, z) => piqueAgua(x, 0, z) });
+    /** Arma la carta (los ganchos del cebo los llama systems/collision.js cuando un misil llega a un Mirage). */
+    function armarPeru() {
+      cargarHojas(PLANES.find(p => p.key === 'mirage'));
+      const r = crearPeru(plane);
+      for (const a of r.mir) Object.assign(a.cebo, { esquiva: m => esquivaCebo(a.cebo, m), golpe: m => golpeCebo(r, a.cebo, m, mundoPeru()) });
+      run.peru = r; run.peruHud = peruHud(r);
     }
     function pasoPeru(dt) {
       const r = run.peru;
       if (!r || S.state !== 'play') return;
-      r.t += dt;
-      if (r.t > PERU.DUR + PERU.SE_VA) { run.peru = null; return; }
-      const pos = peruPos();
-      pos.forEach((p, i) => Object.assign(r.cebos[i], { x: p.x, y: p.y, z: p.z }));
-      if (!peruVuela() || r.t < PERU.ENTRA * 0.5) return;
-      if (caza.active()) caza.retirar();
-      for (const m of missiles) {
-        if (m.done || m.cebo || m.senuelo || m.sinBlanco || m.tracer || m.tipo === 'aden' || m.fase === 'perdido' || m.fase === 'estallido') continue;
-        let mejor = null, dMin = 1e9;
-        for (const c of r.cebos) { if (c.n >= PERU.CEBOS) continue; const d = Math.abs(c.x - m.x) + Math.abs(c.y - m.y); if (d < dMin) { dMin = d; mejor = c; } }
-        if (mejor) { m.cebo = mejor; mejor.n++; }
-      }
+      if (pasoPeruSis(r, dt, mundoPeru()) > 0) fuegoCompas = true;
+      run.peruHud = peruHud(r);   // (lo lee la columna de la escuadrilla: render/hud.js filasPeru)
+      if (peruTermino(r)) { run.peru = null; run.peruHud = null; return; }
+      if (peruVuela() && r.t > PERU.ENTRA * 0.5 && caza.active()) caza.retirar();
     }
     /** Donde va el que no manejas: el Learjet adelante (si volas un Dagger) o los Dagger que pican (si volas el Learjet). */
     function guiaPos() {
@@ -6516,7 +6509,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       if (gameMode !== 'campaign' && gameMode !== 'cycle') soltarMision();
       // CORRIDA NUEVA DE UN MODO SUELTO: la libreta vacia (las cartas duran la corrida; y sin esto se heredaba
       // la de la ultima campaña, MOMENTUM incluido). El salto de un blanco al otro del ciclo no cuenta.
-      if (suelto() && !encadena) { director.reiniciar(); oleadaVista = 0; pichon = []; cartasRun = []; bancoProx = bancoKm(); bancoPend = 0; bancoOffer = null; run.chanchaGratis = 0; run.itbN = 0; run.neptuneN = 0; itbBlanco = itbMisil = null; }
+      if (suelto() && !encadena) { director.reiniciar(); oleadaVista = 0; pichon = []; cartasRun = []; bancoProx = bancoKm(); bancoPend = 0; bancoOffer = null; run.chanchaGratis = 0; run.itbN = 0; run.neptuneN = 0; itbBlanco = itbMisil = null; run.peru = null; run.peruHud = null; }
       // LAS FALLAS Y LA BASE son de la corrida (resetRun no los conoce: sin esto pasaban a la campaña)
       if (!encadena) { run.fallasFlota = null; run.enBase = null; run.fallasAlerta = null; run.esquirlas = 0; run.esquirlaT = undefined; }
       // LA SAL DEL PARABRISAS es de la salida (systems/salitre.js): el blanco encadenado del CICLO la conserva
@@ -11308,7 +11301,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       { const sp = superPos(); if (sp && S.state === 'play') { const su = libroDef() && libroDef().aviones.find(a => a.rol === 'lanza');
         squadRender.drawAvionVuelo(su ? su.plane : 'supere', sp.x, sp.y, sp.z, sp.bank); } }
       // LOS MIRAGE DEL PERU (carta de uso, 17/12: `pasoPeru`)
-      if (S.state === 'play' && run.peru) for (const p of peruPos().sort((a, b) => b.z - a.z)) squadRender.drawAvionVuelo('mirage', p.x, p.y, p.z, p.bank);
+      if (S.state === 'play' && run.peru) for (const p of peruPoses(run.peru)) squadRender.drawAvionVuelo('mirage', p.x, p.y, p.z, p.bank, p.pose);
       // EL LEARJET GUIA de la Plymouth (o los Dagger que pican, si volas el Learjet): `guia`
       if (S.state === 'play' && guiaDef()) { const gd = guiaDef(), key = soyGuia() ? gd.bajan : gd.plane;
         for (const p of guiaPos().sort((a, b) => b.z - a.z)) squadRender.drawAvionVuelo(key, p.x, p.y, p.z, p.bank); }

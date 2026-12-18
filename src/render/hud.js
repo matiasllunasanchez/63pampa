@@ -860,6 +860,8 @@ export function cajasHud() {
   return placasHud().map(c => ({ ...c, id: c.cartel ? 'cartel' : (c.id || 'piloto') })).concat(cajasZ);
 }
 /** (tests) el paso de las filas de la escuadrilla y el de diseño: si difieren, la columna se apreto */
+/** Donde arranco la columna del radar en el ultimo cuadro (la matriz: que no quede un hueco a su izquierda). */
+export function xColumnaRadar() { return enCabina() ? MARGEN : Math.round(xIzK.x); }
 export function squadPaso() { return { paso: sqPaso, lleno: SQ_VPASO }; }
 let placaDx = 0, placaK = null;   // (17/12) lo que se corre lo que entra deslizando (drawHUD, ENTRA_IZQ): `placas` anota donde se ve
 function plate(x, y, w, h) {
@@ -4203,6 +4205,9 @@ const xIzK = { x: 0, t: -1 };   // la x de la columna del radar, que se mueve
 const XIZ_MUEVE = 0.12;   // s: lo que tarda en volver cuando se van las lenguetas
 /** Donde va la columna del radar este cuadro: pegada a la escuadrilla, o a la derecha de las lenguetas a la vista. */
 function xIzquierda() {
+  // (18/12, el autor con un avion solo: "no puedo entenderlo" — la columna del radar flotaba junto a un carril vacio): NADA
+  // FLOTA. Sin la columna de la escuadrilla a la vista (un avion, sin los Mirage del Peru) va a la esquina, como siempre
+  if (!(run.squad > 1 || run.peruHud)) { xIzK.x = MARGEN; xIzK.t = run.t; return MARGEN; }
   const meta = Math.max(XIZ_FUERA, Math.ceil(tagDerAnt) + AIRE);
   const dt = xIzK.t < 0 || run.t < xIzK.t ? 1 : Math.min(0.1, run.t - xIzK.t);
   xIzK.t = run.t;
@@ -4228,7 +4233,7 @@ function cajaSquad() {
   // columna va arriba de lo mas alto que sube la placa de la pirueta (drawPirueta, PIRU_ALTO), no pegado a la del avion
   const n = avionesEnPlaca(), pie = PIL_Y() - 8 - PIRU_ALTO - 2, k = SQ_K;
   const lugar = (pie - (colIzqAbajo + AIRE)) / k - SQ_IND_H - 2;   // lo que queda para las filas (en unidades de la columna)
-  sqPaso = Math.max(SQ_VPASO_MIN, Math.min(SQ_VPASO, Math.floor(lugar / n)));
+  sqPaso = Math.max(SQ_VPASO_MIN, Math.min(SQ_VPASO, Math.floor((lugar - (run.peruHud ? 3 : 0)) / (n + (run.peruHud ? 2 : 0)))));   // (17/12: y las dos filas del PERU)
   const h = n * sqPaso + 2;
   const ax = enCabina() ? PIL_X() + PILOTO.lado : PIL_X();   // el canto de la columna pegado al costado de la pantalla
   return { ax, ay: pie, x: enCabina() ? ax - SQ_W : ax, y: pie - h, w: SQ_W, h, k };
@@ -4272,6 +4277,7 @@ function squadPips() {
   // EL INDICATIVO, arriba de la columna (17/12): una plaquita del ancho de la columna con su dibujo
   const ind = indicativoDe(manda);
   if (ind) { plate(x, y - 10, w, 9); bitmap(Math.round(x + w / 2 - 4.5), y - 9, INDICATIVOS[ind], P.accent); }
+  filasPeru(x, ind ? y - 10 : y, w);
   ctx.restore(); placaK = null;
   // LAS LENGUETAS, A SU TAMAÑO DE SIEMPRE, desde la fila achicada (el canto de la placa y la altura, llevados a la pantalla)
   const xs = ax + (x - ax) * K, ws = w * K;
@@ -4286,6 +4292,38 @@ function squadPips() {
   });
 }
 const TAG_PASO = 6;   // (17/12: el alto de una lengueta y de una fila: vecinas, quedan pegadas y cada una en su fila)
+/** LOS MIRAGE DEL PERU EN LA COLUMNA (17/12, el autor via DEMO: "mostrar los dos Mirage, su salud y el tiempo de defensa que
+ *  queda"): dos filas mas, en su propia placa ARRIBA de la columna (y de su indicativo), con la gramatica de las filas — el
+ *  avioncito, de color segun su salud (celeste sano, ambar tocado, rojo parpadeando grave, gris con la cruz caido) — y en
+ *  vez del numero la banderita del Peru. El tiempo que queda es el reloj de anillo del taller, celeste, que se vacia.
+ *  `yPie`: donde apoya (el canto de arriba de la columna). En unidades de la columna (ya escalada). */
+const PERU_COL = '#9fd8ff';
+const PERU_BANDERA = ['#.#', '#.#', '#.#', '#.#', '#.#', '#.#', '#.#'];   // (7 de alto, como AVION_FILA)
+function filasPeru(x, yPie, w) {
+  const h = run.peruHud;
+  if (!h) return;
+  const alto = 2 * sqPaso + 2, y = yPie - 1 - alto;
+  plate(x, y, w, alto);
+  h.mir.forEach((m, k) => {
+    const cy = y + 1 + sqPaso / 2 + k * sqPaso;
+    const col = !m.vivo ? '#3a4750' : m.golpe && Math.sin(run.t * 40) > 0 ? '#ffffff' : m.hp > 0.6 ? PERU_COL : m.hp > 0.3 ? '#e0a83a'
+      : (Math.sin(run.t * 8) > -0.2 ? '#e0503a' : '#7a2c22');
+    bitmap(x + 7, Math.round(cy - 3.5), AVION_FILA, col);
+    // la banderita: rojo-blanco-rojo, a la izquierda como el numero
+    bitmap(x + 2, Math.round(cy - 3.5), PERU_BANDERA, m.vivo ? '#d03030' : '#5a6870');
+    if (m.vivo) for (let r = 0; r < 7; r++) px(x + 3, Math.round(cy - 3.5) + r, 1, 1, '#f0f0f0');
+    if (m.vivo) relojTaller(x + 12.5, cy, h.queda, PERU_COL);
+    else cruzDerribado(x + 12.5, cy, 9);
+  });
+}
+/** Sin escuadrilla (un solo avion) la columna no se dibuja: los Mirage van solos, en su lugar. */
+export function drawPeruSolo() {
+  if (!run.peruHud) return;
+  const { ax, ay, x, y, w, h, k: K } = cajaSquad();
+  ctx.save(); ctx.translate(ax, ay); ctx.scale(K, K); ctx.translate(-ax, -ay);
+  filasPeru(x, y + h, w);
+  ctx.restore();
+}
 /** ¿Esta fila tiene una lengueta a la vista? (las mismas ventanas que tagFalla / tagDerribado / tagAviso) */
 function tagActiva(n) {
   const F = FALLA_ALERTA, a = (run.fallasAlerta || []).find(q => q.n === n);
@@ -4973,13 +5011,14 @@ function drawEstante(h) {
     ctx.fillText(T('estanteHumo'), X_RACK + RACK_W / 2, CUADROS_Y - 2); ctx.textAlign = 'left';
     return;
   }
-  if (!r && !hayAla && !(run.chapitasMax > 0) && !c.exocet && (run.sinBombas || run.soloExocet || !pide(run.msl < (run.mslMax || MSL_MAX)))) return;   // (sin armas, sin estante: 17/10)
+  // (18/12, el autor via DEMO: "RESPETÁ LA UI EN AMBOS MODOS"): el estante va SIEMPRE, con sus dos cajas — sin armas queda
+  // vacio, pero la fila del tablero no cambia de forma (antes, sin armas no habia estante: 17/10)
   // (27/11, el autor: "las chafitas separarlas un poco de las otras dos armas, un espaciado fisicamente real"): DOS placas
   // —arriba tanques y bomba, 16 px; abajo las chafitas, 8 px— con 2 px de aire entre las dos
   // (…"con el rectangulo mas chico, mismo ancho, mas alargado; y hacer mas grandes las bombas"): la de arriba crece a 18 y sus
   // iconos van x1,3; la de las chafitas queda una franja de 6, con el icono x0,7
   const DIG_CHICO = 0.6;   // el digito de las chafitas: 3 px de alto en una cajita de 4 adentro
-  const ALTO_SEC = 18, HUECO = 2, conCh = run.chapitasMax > 0, GRANDE = 1.1, CHICO = 0.5;   // (27/11: 1,3 se salia del cuadro; las chafitas 0,7 → 0,5, "mas chicas")
+  const ALTO_SEC = 18, HUECO = 2, conCh = true, GRANDE = 1.1, CHICO = 0.5;   // (27/11: 1,3 se salia del cuadro; las chafitas 0,7 → 0,5, "mas chicas")
   plate(X_RACK, CUADROS_Y, RACK_W, conCh ? ALTO_SEC : CUADRO);
   if (conCh) plate(X_RACK, CUADROS_Y + ALTO_SEC + HUECO, RACK_W, CUADRO - ALTO_SEC - HUECO);
   const cx = X_RACK + 1 + (BOMBA_W - 1) / 2, xd = X_RACK + 1 + BOMBA_W + 1;
@@ -5035,12 +5074,10 @@ function drawEstante(h) {
    *  pilon arriba —una barra con dos ganchos— y el contorno punteado del icono que colgaba (29 x 15 finos). */
   const lugarVacio = (x, y, ico) => {
     const Lg = 29 * FINO, An = (ico === 'tanque' ? 11 : 13) * FINO;
-    ctx.save(); ctx.lineWidth = FINO * 2; ctx.strokeStyle = '#b4bcc2'; ctx.globalAlpha = 0.85;
-    ctx.setLineDash([FINO * 3, FINO * 2.5]);
+    // (18/12, el autor via DEMO: "el vacio se lee como una bomba gris"): sin el contorno de lo que colgaba — solo el pilon
+    // pelado con sus ganchos (y VACIO abajo): nada con forma de bomba
+    ctx.save(); ctx.globalAlpha = 0.9;
     const x0 = x - Lg / 2 + 0.5, y0 = y - An / 2 + 0.5;
-    ctx.beginPath(); ctx.moveTo(x0 + FINO * 3, y0); ctx.lineTo(x0 + Lg - An / 2, y0); ctx.arc(x0 + Lg - An / 2, y0 + An / 2, An / 2, -Math.PI / 2, Math.PI / 2);
-    ctx.lineTo(x0 + FINO * 3, y0 + An); ctx.closePath(); ctx.stroke();
-    ctx.setLineDash([]); ctx.globalAlpha = 0.9;
     // el pilon: parado, el -y del dibujo es la IZQUIERDA de pantalla — la barra corre a lo largo del cuerpo, a su costado
     const xa = x0 + Lg * 0.3, xb = x0 + Lg * 0.7, yp = y0 - FINO * 2.5;
     ctx.fillStyle = '#7a8389'; ctx.fillRect(xa - FINO * 2, yp - FINO * 2.5, xb - xa + FINO * 4, FINO * 2.5);
@@ -5207,8 +5244,10 @@ function drawEstante(h) {
   // …SEPARADAS: son el ELEMENTO DE APOYO, no un secundario (18/11). Una raya punteada las aparta del estante y van
   // en celeste, con el digito en celeste tambien: se leen como otra cosa, que sale con su propia tecla.
   const yb = CUADROS_Y + ALTO_SEC + HUECO + 3;
-  if (run.chapitasMax > 0) {
-    const n = run.chapitas, APOYO = '#7fc6d8';
+  // (18/12, el autor via DEMO: "¿y los chaffs?" — en POR LA PATRIA se arranca sin chafitas hasta comprar la carta, y la caja
+  // desaparecia): la caja queda siempre; sin chafitas, su 0 en gris
+  {
+    const n = run.chapitas | 0, APOYO = '#7fc6d8';
     fila(yb, 'chapitas', n, n > 0 ? APOYO : VACIO, !(n > 0) || Math.floor(run.t * 3) % 4 !== 0, n > 0 ? APOYO : VACIO, CHICO);
   }
 }
@@ -5285,7 +5324,7 @@ export function drawHUD(h) {
   if (h.contador) { enZona('contador', () => drawContador(xIz, ty, h.contador)); ty += 12 + AIRE; }
   if (dxIzq) { ctx.restore(); placaDx = 0; }
   colIzqAbajo = ty;
-  if (run.squad > 1) enZona('squad', drawSquadPips);
+  if (run.squad > 1) enZona('squad', drawSquadPips); else enZona('squad', drawPeruSolo);   // (17/12: los Mirage del PERU, con o sin escuadrilla)
   if (h.informe) enZona('informe', () => drawInforme(h.informe));
   // EL ATAJO DEL TALLER (18/10): con aviones con fallas, la tecla que los manda a todos a reparar
   // (4/12, el autor: "esto no debe aparecer… debe ser parte de opciones"): el atajo del taller ya no se anuncia en vuelo; esta en

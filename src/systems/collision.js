@@ -630,7 +630,8 @@ export function collisionSystem(dt) {
           // antes iba a un segundo punto y desaparecia de golpe. Ahora te pierde como con la poscombustion (BOOST_PIERDE):
           // sin guia, se abre hacia el lado de la nube, va cayendo de a poco y sigue de largo con su humo hasta pasarte
           // (los 75 puntos los paga el bloque comun cuando pasa)
-          if (c.pasa === 1) {
+          // (17/12) EL MIRAGE DEL PERU ESQUIVA ALGUNOS (systems/peru.js): ese pasa de largo como el de la nube
+          if (c.pasa === 1 || (c.esquiva && c.esquiva(m))) {
             const lado = Math.sign(c.dx || (m.x - plane.x) || 1);
             m.cebo = null; m.sinBlanco = true; m.sinGuia = true;
             m.kx = lado * BOOST_PIERDE.KICK; m.vx = m.kx; m.vy = -3; m.cae = 3;
@@ -650,6 +651,7 @@ export function collisionSystem(dt) {
           if (!c.esBengala && !c.aliado) popup(s.x, s.y - 12, T(c.chapitas ? 'chapitas_senuelo' : 'tanque_senuelo') + ' +' + S.PTS, P.accent, true);
           if (!c.chapitas && !c.aliado) c.z = 9999;   // (el Mirage del REGALO DEL PERU no se consume: game.js pasoPeru)
           else if (Math.hypot(c.x - plane.x, c.y - plane.y, c.z - PZ) < S.CERCA) { softHit(null, S.SOFT); esquirlaCerca(); }
+          if (c.golpe) c.golpe(m);   // (17/12) …pero le pega: systems/peru.js (si lo voltea, su cebo se va a 9999)
           m.z = 0; m.done = true;
           run.score += S.PTS; stats.dodges++;
           continue;

@@ -4543,3 +4543,37 @@ test('rafagas: episodios sueltos, tope menor que la MIRA y calma al ras', () => 
   assert.ok(sopla / dur < 0.25, `sopla ${sopla / dur}`);
   near(rafAltU(5), RAF_U.RAS.K); near(rafAltU(RAF_U.RAS.LLENO), 1); assert.ok(rafAltU(40) > RAF_U.RAS.K && rafAltU(40) < 1);
 });
+
+test('el REGALO DEL PERU: los Mirage maniobran, tiran con el DEFA, se mueren con la tabla del jugador y la carta termina', async () => {
+  const P = await import('../src/systems/peru.js');
+  const { DMG } = await import('../src/core/damage.js');
+  let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const plane = { x: 0, y: 4 }, obstacles = [], missiles = [], bullets = [], muertes = [];
+  const mundo = { plane, obstacles, missiles, bullets, spd: 60, piso: () => 0, explota: (x, y, z, c) => muertes.push(c) };
+  const r = P.crearPeru(plane, rnd), dt = 1 / 60;
+  // un AA en tu carril: alguno se le alinea y le tira (balas del DEFA, daño 1,6)
+  obstacles.push({ type: 'aa', x: 3, y: 1.8, h: 4.4, hp: 3, z: 160, done: false });
+  let xs = new Set(), tiros = 0, roló = false;
+  for (let f = 0; f < 6 * 60; f++) {
+    for (const o of obstacles) o.z -= 60 * dt;
+    tiros += P.pasoPeru(r, dt, mundo, rnd);
+    for (const a of r.mir) { xs.add(Math.round(a.x)); if (a.tonel > 0) roló = true; }
+    obstacles.splice(0, obstacles.length, ...obstacles.filter(o => o.z > -20));
+  }
+  assert.ok(tiros > 0 && bullets.every(b => b.dano === 1.6 && b.compa), 'le tira al AA con el DEFA');
+  assert.ok(xs.size > 4, 'no vuela un recorrido fijo: se mueve de costado');
+  // la tabla del jugador: tres misiles (45) lo voltean, la cruz llega con el tercero
+  const a = r.mir[0];
+  P.golpear(r, a, 'death_missile', mundo); P.golpear(r, a, 'death_missile', mundo);
+  assert.equal(a.hp, 100 - 2 * DMG.death_missile); assert.ok(a.vivo);
+  P.golpear(r, a, 'death_missile', mundo);
+  assert.ok(!a.vivo && a.cebo.z === 9999, 'cae y suelta a los misiles que iban contra el');
+  // chocar mata de una (no esta en la tabla)
+  P.golpear(r, r.mir[1], 'death_choque_peru', mundo);
+  assert.equal(muertes.length, 2);
+  // caidos los dos, la carta termina: deja de defender y, terminada la caida, se cierra
+  P.pasoPeru(r, dt, mundo, rnd);
+  assert.ok(!P.peruDefiende(r));
+  for (let f = 0; f < 4 * 60; f++) P.pasoPeru(r, dt, mundo, rnd);
+  assert.ok(P.peruTermino(r));
+});
