@@ -78,6 +78,9 @@ export function drawMenu(w) {
     const PW = ilus.naturalWidth / 3, PH = ilus.naturalHeight / 3;
     const smooth = ctx.imageSmoothingEnabled;
     ctx.imageSmoothingEnabled = false;
+    // (PROTOTIPO, 17/12: con APILADO prendido el horneado se achica a la izquierda y el apilado va a la derecha)
+    const apOn = APILADO.on && apilado(base), apY = (pieFranja + L.ficha.y + L.ficha.h) / 2;
+    if (apOn) { ctx.save(); ctx.translate(cx - PW * 0.3, apY); ctx.scale(0.6, 0.6); ctx.translate(-cx, -apY); }
     // (17/10, el autor: "que no lo tape el cuadro… centralo en el contenido libre que tiene"): centrado entre el
     // pie de la franja y el pie de la ficha
     // LA FLOTADA (17/12, el autor via DEMO: "que flote mas natural"): antes un seno solo (1,3 rad/s, ±1,5) y se notaba el
@@ -115,6 +118,7 @@ export function drawMenu(w) {
     }
     if (cab) ctx.restore();
     if (w.bloqueado) ctx.restore();
+    if (apOn) { ctx.restore(); drawApilado(apOn, cx + PW * 0.24, apY + 4, w.t); }
     ctx.imageSmoothingEnabled = smooth;
     if (w.bloqueado) candado(cx, ya + PH / 2 - 4, typeof w.bloqueado === 'string' ? w.bloqueado : T('avionBloqueado'));
   }
@@ -317,6 +321,39 @@ function renglones(txt, ancho) {
 /** La ilustracion GRANDE del avion que se dibuja al doble (el Hercules): seleccion_grande.png, al lado de
  *  la de siempre. Se pide la primera vez y queda en cache; mientras no carga, la normal. */
 const SEL_GRANDE = new Map();
+// SPRITE STACKING, PROTOTIPO (17/12, pedido via DEMO): las capas horizontales del modelo (tools/blender/apilar.py →
+// assets/planes/<carpeta>/apilado.png, una tira de capas de abajo hacia arriba) dibujadas una encima de otra a 1 px,
+// girando, al lado del horneado. Solo el A-4B por ahora. `__apilado(true)` lo prende; `APILADO.fps` lo mide. QUITAR o
+// quedarselo segun lo que diga el autor
+export const APILADO = { on: false, giro: 0.55, aplasta: 0.52, escala: 0.95, paso: 0.85 };   // (paso: 0,85 = cos del mismo angulo que da el aplastado)
+const apCache = new Map();
+function apilado(pl) {
+  if (!pl || pl.key !== 'sky') return null;
+  let c = apCache.get(pl.key);
+  if (!c) {
+    c = { img: new Image(), capas: null }; apCache.set(pl.key, c);
+    c.img.onload = () => {
+      const h = c.img.naturalHeight, n = Math.round(c.img.naturalWidth / 79), w = c.img.naturalWidth / n;
+      c.capas = [];
+      for (let j = 0; j < n; j++) { const k = document.createElement('canvas'); k.width = w; k.height = h; k.getContext('2d').drawImage(c.img, j * w, 0, w, h, 0, 0, w, h); c.capas.push(k); }
+    };
+    c.img.src = '../assets/planes/a4-skyhawk/apilado.png';
+  }
+  return c.capas ? c : null;
+}
+function drawApilado(c, x, y, t) {
+  const A = APILADO, ang = t * A.giro, k = A.escala;
+  const n = c.capas.length, w = c.capas[0].width, h = c.capas[0].height;
+  for (let j = 0; j < n; j++) {
+    ctx.save();
+    ctx.translate(x, y + (n / 2 - j) * A.paso * k);
+    ctx.scale(k, k * A.aplasta); ctx.rotate(ang);
+    ctx.drawImage(c.capas[j], -w / 2, -h / 2);
+    ctx.restore();
+  }
+}
+if (typeof window !== 'undefined') window.__apilado = (on = true, o = {}) => { APILADO.on = !!on; Object.assign(APILADO, o); return JSON.stringify(APILADO); };
+
 // SONDA (17/12): `__flota(true)` prende el cabeceo de la propuesta B — QUITAR al elegir
 export const FLOTA = { cabeceo: false, vieja: false, balanceo: true, liso: true };
 // ('a' / 'b' / 'ab' = A con balanceo / 'bb' = B con balanceo)
