@@ -15,6 +15,7 @@ import './shim_dom.mjs';
 import { cuadros, tecla } from './shim_dom.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { MODOS_NODE } from '../src/data/cuarentena.js';
 
 // (el juego avisa por consola lo que no encuentra en Node —el mundo de LAS ISLAS sin Worker, imagenes—: se calla)
 const errOrig = console.error, warnOrig = console.warn, logOrig = console.log;
@@ -361,7 +362,7 @@ function mirarFila(nombre, av, conBrujula = true) {
   if (av) assert.equal(vio.radar, RADAR.includes(av), `${nombre}: radar ${vio.radar ? 'dibujado' : 'ausente'} y el avion ${RADAR.includes(av) ? 'lo lleva' : 'no lo lleva'}`);
   return vio;
 }
-for (const [modo, rotulo] of [['survival', 'POR LA PATRIA'], ['cycle', 'CICLO'], ['pasadas', 'PASADAS'], ['arena', 'ARENA'], ['persec', 'PERSECUCION']]) {
+for (const [modo, rotulo] of MODOS_NODE) {   // (18/12: solo lo jugable — data/cuarentena.js; LAS ISLAS no carga en Node, ver abajo)
   test(`la fila del tablero: todos los aviones en ${rotulo}`, () => {
     const avs = aviones(); assert.ok(avs.length >= 20, `solo ${avs.length} aviones`);
     for (const key of avs) {
@@ -1242,7 +1243,7 @@ test('la fila del tablero: las mismas cajas en PATRIA y CICLO, con y sin armas n
   const fila = () => hud.placasHud().filter(c => c.y >= 140 && c.h <= 26)
     .map(c => [c.x, c.y, c.w, c.h].map(v => +v.toFixed(1)).join(',')).sort().join(' | ');
   let ref = null;
-  for (const modo of ['survival', 'cycle']) {
+  for (const [modo] of MODOS_NODE) {   // (18/12: lo jugable que corre en Node — data/cuarentena.js)
     volar(modo); cuadros(60);
     const normal = fila();
     hud.hudForzar.run = { chapitas: 0, chapitasMax: 0, msl: 0, sinBombas: true }; cuadros(3);

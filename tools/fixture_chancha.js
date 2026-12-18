@@ -224,6 +224,7 @@ app.whenReady().then(async () => {
   // MORTALES arranca con setState('play') —es una aproximacion corta, no una zona— y ahi el poder
   // quedaba disponible. Se prueba ese, que es el que se escapaba.
   console.log('\n6b. en los modos de climax suelto no entra (RF-07):');
+  // APARTADO (guarda): PASADAS MORTALES esta apartada (data/cuarentena.js); esto cuida su codigo, no el juego
   await js("__chamodo('pasadas'); __chaset(9999, 300); __seapop()");
   await js('__chacall()');
   await sleep(250);

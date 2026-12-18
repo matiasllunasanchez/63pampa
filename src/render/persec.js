@@ -1,3 +1,9 @@
+// ################################################################################################################
+// ####  MODULO VIVO, CON UN MODO APARTADO ADENTRO: el dibujo del lider, la cinta y las amenazas del Exocet son del juego:
+// ####  la escolta del Exocet (los compañeros y el tramo al buque; hoy ninguna mision prende `cfg.persec`). Lo APARTADO es el modo de JUEGO
+// ####  RAPIDO 'persec' (PERSECUCION infinita, fuera del menu desde el 4/10: data/cuarentena.js). Se diseña y se
+// ####  prueba contra la escolta del Exocet, NUNCA contra ese modo: lo jugable es data/cuarentena.js MODOS_JUGABLES.
+// ################################################################################################################
 // EL DIBUJO DEL LIDER de la PERSECUCION.
 //
 // Plan: docs/sistemas/PLAN_HARRIERS_PERSECUCION.md, PLAN B · fase N0. La logica vive en

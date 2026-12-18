@@ -1,3 +1,5 @@
+// APARTADO (guarda): el modo PERSECUCION ('persec') esta APARTADO (data/cuarentena.js). Este fixture cuida que su codigo no se pudra;
+// NO prueba el juego ni sirve para decidir nada del juego — lo jugable es data/cuarentena.js MODOS_JUGABLES.
 // FIXTURE DE ACEPTACION de la PERSECUCION (PLAN_HARRIERS_PERSECUCION, PLAN B), corrido en el
 // juego real.
 //   npm run persec                    · PURS_SHOTS=/tmp/x npm run persec   (deja capturas)

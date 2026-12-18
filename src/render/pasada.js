@@ -1,3 +1,8 @@
+// ################################################################################################################
+// ####  APARTADO — NO ESTA EN EL JUEGO: PASADAS MORTALES (la fase PASADA)
+// ####  Fuera del menu y de todo flujo (data/cuarentena.js). Compila y tiene su fixture solo para que no se pudra.
+// ####  NO diseñar, medir, testear ni decidir el juego contra esto: lo jugable es data/cuarentena.js MODOS_JUGABLES.
+// ################################################################################################################
 // ============================================================================================
 // PENDIENTE — EN CUARENTENA DESDE EL 18/8/2026. Ver PLAN_REFACTOR §4b.
 //

@@ -630,7 +630,43 @@ test('cuarentena: HOY no queda ninguna mision jugando algo apartado', () => {
   // y los modos apartados no pueden ser cualquier cosa: los dos que el plan nombra, y la PERSECUCION
   // desde el 4/10 (autor: "no funciona bien y no queda claro")
   assert.deepEqual([...MODOS_EN_CUARENTENA].sort(), ['arena', 'pasadas', 'persec'], 'los modos apartados son MINUTOS SAGRADOS, PASADAS MORTALES y PERSECUCION');
-  assert.ok(modoEnCuarentena('arena') && modoEnCuarentena('pasadas') && !modoEnCuarentena('cycle'));
+  assert.ok(modoEnCuarentena('arena') && modoEnCuarentena('pasadas') && !modoEnCuarentena('cycle'));   // APARTADO (guarda)
+});
+
+// APARTADO (guarda): este test y el de arriba nombran los modos apartados a proposito — custodian la cuarentena
+test('cuarentena: ningun script recorre ni entra a un modo apartado fuera de una guarda rotulada', async () => {
+  // (18/12, el autor via DEMO: la matriz del HUD y el test de los relojes recorrian la PERSECUCION apartada y se decidio
+  // con eso). La lista de modos de cualquier recorrido sale de data/cuarentena.js MODOS_JUGABLES / MODOS_NODE; lo que
+  // custodia el codigo apartado (npm run pasada, persec, chancha, smoke…) se rotula `APARTADO (guarda)` en la linea, en
+  // la de arriba o en la cabecera del archivo (primeras 20 lineas), y dice que cuida codigo apartado, no el juego.
+  const { MODOS_JUGABLES, MODOS_RAPIDOS } = await import('../src/data/cuarentena.js');
+  assert.deepEqual(MODOS_JUGABLES.map(m => m.id), MODOS_RAPIDOS.filter(id => !modoEnCuarentena(id)), 'MODOS_JUGABLES = el menu menos la cuarentena');
+  const fs = await import('node:fs'), path = await import('node:path');
+  const dir = path.dirname(new URL(import.meta.url).pathname);
+  const q = MODOS_EN_CUARENTENA.join('|'), jug = MODOS_JUGABLES.map(m => m.id).join('|');
+  const ENTRA = new RegExp(`(__ciclo\\([^)]*|__chamodo\\(|__prb\\(|gameMode\\s*===?\\s*)['"](${q})['"]`);
+  const QUOTA = new RegExp(`['"](${q})['"]`), JUGQ = new RegExp(`['"](${jug})['"]`);
+  const malos = [];
+  const archivos = [];
+  (function recorrer(d) {
+    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+      if (e.name === 'node_modules' || e.name.startsWith('.')) continue;
+      const f = path.join(d, e.name);
+      if (e.isDirectory()) recorrer(f); else if (/\.(m?js)$/.test(e.name)) archivos.push(f);
+    }
+  })(dir);
+  for (const f of archivos) {
+    const ls = fs.readFileSync(f, 'utf8').split('\n');
+    if (ls.slice(0, 20).some(l => l.includes('APARTADO (guarda)'))) continue;
+    ls.forEach((l, i) => {
+      if (/^\s*\/\//.test(l)) return;
+      const recorre = QUOTA.test(l) && JUGQ.test(l), entra = ENTRA.test(l);
+      if (!recorre && !entra) return;
+      if (l.includes('APARTADO (guarda)') || (i && ls[i - 1].includes('APARTADO (guarda)'))) return;
+      malos.push(`${path.relative(dir, f)}:${i + 1}: ${l.trim().slice(0, 100)}`);
+    });
+  }
+  assert.deepEqual(malos, [], 'modos apartados en un recorrido o una entrada sin `APARTADO (guarda)`; los jugables salen de data/cuarentena.js MODOS_JUGABLES');
 });
 
 test('climax: la campaña respeta la regla del autor — la mayoria PASADA, el ARENA ocasional', () => {

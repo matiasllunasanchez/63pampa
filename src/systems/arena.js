@@ -1,3 +1,8 @@
+// ################################################################################################################
+// ####  APARTADO — NO ESTA EN EL JUEGO: MINUTOS SAGRADOS (el ARENA, deprecado el 17/12)
+// ####  Fuera del menu y de todo flujo (data/cuarentena.js). Compila y tiene su fixture solo para que no se pudra.
+// ####  NO diseñar, medir, testear ni decidir el juego contra esto: lo jugable es data/cuarentena.js MODOS_JUGABLES.
+// ################################################################################################################
 // ============================================================================================
 // DEPRECADO DESDE EL 17/12/2026 (el autor: "arena ya no se usa, se usa ISLAS"): el modo ARENA no se usa mas; el 3D vivo
 // es LAS ISLAS. No se le suman cosas.

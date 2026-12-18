@@ -80,7 +80,6 @@ app.whenReady().then(async () => {
     ['CICLO Dagger', "__cfgset('vert','gas'); __ciclo('dagger','cycle')", true],
     ['CICLO Super Etendard', "__cfgset('vert','gas'); __ciclo('supere','cycle')", false],
     ['POR LA PATRIA A-4B', '__avion(0); __patria()', true],
-    ['PERSECUCION Mirage', "__ciclo('mirage','persec')", true],
     ['LAS ISLAS A-4B', "__avion(0); __sobrevuelo(0)", true],
     ['LAS ISLAS Dagger', "(() => { for (let i = 0; i < 40; i++) if (__avion(i) === 'dagger') return __sobrevuelo(i); })()", false],
     ['TUTORIAL 4', '__tutorial(3, 1)', false],

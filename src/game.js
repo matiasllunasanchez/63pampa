@@ -18,7 +18,7 @@ import * as tutSys from './systems/tutorial.js';
 import { nuevaCarrera, pasoCarrera, pasoCarreraReg, enControl, cabeceoCarrera, cuestaSubir, intentoSubir } from './core/despegue.js';
 import { etapaHecha, marcarEtapa, tutorialHecho } from './core/tutorial_hecho.js';
 import { SELLOS_MAX as PULSO_SELLOS_MAX } from './core/pulso.js';   // (6/12: el recuento decia /3 con dos sellos)
-import { modoEnCuarentena } from './data/cuarentena.js';
+import { modoEnCuarentena, MODOS_RAPIDOS, MODOS_EN_CUARENTENA } from './data/cuarentena.js';
 import { UPGRADES, nextUpgrades, moveAllowed, loadoutAt, ofertaTrasMision, chafitasDe, metrallaDe, cintaDe, bombaDeLibreta, APAGABLES, siliconadoDe } from './data/upgrades.js';
 import { stepSalitre } from './systems/salitre.js';
 import { drawSalitre, drawLavado, vidrioSeco } from './render/salitre.js';
@@ -1102,7 +1102,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     /** La tabla del ranking de DESTREZA: AMBAS sigue en la de siempre ('vientos'); las otras dos, aparte. */
     const tablaDestreza = () => (destrezaTipo === 'ambas' ? 'vientos' : 'vientos_' + destrezaTipo);
     const quickRows = () => (subMenu === 'dev' ? DEV_ROWS : subMenu === 'vientos' ? VIENTOS_ROWS : subMenu === 'destreza' ? DESTREZA_ROWS
-      : [{ id: 'cycle' }, { id: 'survival' }, { id: 'persec' }, { id: 'islas' }, { id: 'vientos' }, { id: 'arena' }, { id: 'pasadas' }]
+      : MODOS_RAPIDOS.map(id => ({ id }))
         .filter(r => !modoEnCuarentena(r.id)))
       .concat([{ id: 'back', back: true }]);
     /** Vuelve de una herramienta del MODO DEV a su submenu, con el cursor en ella. */
@@ -1253,7 +1253,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     // (6/12, el autor: "acabo de salir de destreza, entrar a POR LA PATRIA y aparecio el coso de racha rompiendose"): los
     // modos sueltos no cargan mision y `curLevel` quedaba en VIENTOS — POR LA PATRIA salia con sus aros, sus puntos, su
     // panel y su clima. VIENTOS es VIENTOS solo si el modo es el de la mision (abrirMision: 'cycle' / campaña)
-    const MODOS_SIN_MISION = ['survival', 'persec', 'arena', 'pasadas'];
+    const MODOS_SIN_MISION = ['survival', ...MODOS_EN_CUARENTENA];   // (los apartados tampoco: data/cuarentena.js)
     const chillDef = () => (!libro && !MODOS_SIN_MISION.includes(gameMode) && curMission() && curMission().chill ? curMission() : null);
     const tutPirueta = id => { const d = libro && libro.tut ? libroDef() : null; return !(d && d.veda && d.veda.includes('piruetas') && !(d.piruetasOk || []).includes(id)); };
     // EL TUTORIAL SIN BUQUE NO TIENE FIN (21/11, el autor: "la flechita de objetivo en etapa 1 no va"; "etapa 1 no deberia

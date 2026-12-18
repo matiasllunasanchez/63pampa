@@ -3,6 +3,8 @@
 Mapa de la estructura del código. Para el *qué hace el juego* está el [README](../README.md); esto es
 el *dónde vive cada cosa y por qué*.
 
+> 🚫 **MODOS — LEER ANTES DE TESTEAR O DISEÑAR** *(18/12/2026)*: se juegan **CICLO, POR LA PATRIA, LAS ISLAS y VIENTOS DEL ATLÁNTICO** (más HISTORIA / el libro y el tutorial). **APARTADOS, no están en el juego:** MINUTOS SAGRADOS (`arena`), PASADAS MORTALES (`pasadas`) y PERSECUCIÓN (`persec`). La lista sale de `src/data/cuarentena.js` (`MODOS_JUGABLES`, `MODOS_NODE`): ningún test, matriz ni decisión se arma contra un modo apartado; `tools/unit.js` falla si uno aparece fuera de una guarda rotulada `APARTADO (guarda)`.
+
 El juego era un solo archivo (`src/game.js`, ~3700 líneas) y se partió en módulos con dependencias
 explícitas. `game.js` conserva lo que es genuinamente "el pegamento": el arranque, el bucle
 (`update`/`draw` como orquestadores), el flujo de misión/campaña, la cámara y el cableado del input.

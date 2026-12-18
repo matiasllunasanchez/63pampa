@@ -1,3 +1,5 @@
+// APARTADO (guarda): PASADAS MORTALES (la fase PASADA) esta APARTADO (data/cuarentena.js). Este fixture cuida que su codigo no se pudra;
+// NO prueba el juego ni sirve para decidir nada del juego — lo jugable es data/cuarentena.js MODOS_JUGABLES.
 // FIXTURE DE ACEPTACION de la fase PASADA (SPEC_MODO_PASADA §7), corrido en el juego de verdad.
 //   npm run pasada                     · PASADA_SHOTS=/tmp/x npm run pasada  (deja capturas)
 //

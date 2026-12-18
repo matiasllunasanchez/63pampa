@@ -16,6 +16,7 @@ await import('./shim_dom.mjs');
 const { cuadros, tecla } = await import('./shim_dom.mjs');
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { MODOS_NODE } from '../src/data/cuarentena.js';
 
 const errOrig = console.error, warnOrig = console.warn, logOrig = console.log;
 console.error = console.warn = console.log = () => {};
@@ -93,7 +94,7 @@ function mirar(nombre) {
 }
 
 // (17/12, DEMO: ARENA esta deprecado y PASADAS no se alcanza jugando: fuera de la matriz, no suman ruido)
-const MODOS = RAPIDA ? [['cycle', 'CICLO']] : [['survival', 'POR LA PATRIA'], ['cycle', 'CICLO'], ['persec', 'PERSECUCION']];
+const MODOS = RAPIDA ? [['cycle', 'CICLO']] : MODOS_NODE;   // (18/12: solo lo jugable — data/cuarentena.js)
 const ESCUADRILLAS = RAPIDA ? [8] : [1, 2, 3, 4, 5, 6, 7, 8];
 const IDIOMAS = RAPIDA ? ['es'] : ['es', 'en'];
 const informe = [];

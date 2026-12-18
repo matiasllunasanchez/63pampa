@@ -1,3 +1,9 @@
+// ################################################################################################################
+// ####  APARTADO — NO ESTA EN EL JUEGO: la parte del ARENA (domo, mar de puntos, buque, camara libre)
+// ####  Fuera del menu y de todo flujo (data/cuarentena.js). Compila y tiene su fixture solo para que no se pudra.
+// ####  NO diseñar, medir, testear ni decidir el juego contra esto: lo jugable es data/cuarentena.js MODOS_JUGABLES.
+// ####  EXCEPCION VIVA: LAS ISLAS corren sobre esta escena (rama `enIslas`), y render/world.js usa la geometria del buque.
+// ################################################################################################################
 // ============================================================================================
 // EL MODO ARENA ESTA DEPRECADO DESDE EL 17/12/2026 (el autor: "arena ya no se usa, se usa ISLAS"). El modo 3D vivo es
 // LAS ISLAS. Este archivo NO se borra: LAS ISLAS corren sobre esta misma escena (la rama `enIslas` de `frame`), asi que

@@ -27,5 +27,20 @@ export const CLIMAX_SUPLENTE = 'suelta';
 // 'persec' desde el 4/10 (autor: "no funciona bien y no queda claro"): queda en PRUEBAS → IDEAS VIEJAS.
 export const MODOS_EN_CUARENTENA = ['arena', 'pasadas', 'persec'];
 
+/** LOS MODOS QUE SE JUEGAN (18/12, el autor via DEMO: "que no se vuelva a testear ni diseñar contra lo apartado"): LA UNICA
+ *  LISTA de modos de JUEGO RAPIDO que existen para el jugador. Todo script que recorra modos (tools/hud_matriz.mjs, la
+ *  regresion, fixtures, matrices) sale de aca, nunca de una lista a mano; tools/unit.js falla si un modo apartado aparece en
+ *  tools/ fuera de una guarda rotulada `APARTADO (guarda)`. `node`: corre en Node con `__ciclo(avion, id)` (LAS ISLAS saca el
+ *  mundo de un Worker y VIENTOS es un submenu: se miran en Electron). El HISTORIA / LIBRO y el tutorial no son de esta lista. */
+export const MODOS_RAPIDOS = ['cycle', 'survival', 'persec', 'islas', 'vientos', 'arena', 'pasadas'];   // (el orden del menu)
+export const MODOS_JUGABLES = Object.freeze([
+  { id: 'cycle', rotulo: 'CICLO', node: true },
+  { id: 'survival', rotulo: 'POR LA PATRIA', node: true },
+  { id: 'islas', rotulo: 'LAS ISLAS', node: false },
+  { id: 'vientos', rotulo: 'VIENTOS DEL ATLANTICO', node: false },
+].filter(m => !MODOS_EN_CUARENTENA.includes(m.id)));
+/** Los jugables que corren en Node, como [id, rotulo] — la forma de los `for (const [modo, rotulo] of …)` de los tests. */
+export const MODOS_NODE = MODOS_JUGABLES.filter(m => m.node).map(m => [m.id, m.rotulo]);
+
 export const climaxEnCuarentena = c => CLIMAX_EN_CUARENTENA.includes(c);
 export const modoEnCuarentena = id => MODOS_EN_CUARENTENA.includes(id);

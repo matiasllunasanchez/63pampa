@@ -149,6 +149,7 @@ app.whenReady().then(async () => {
   // DE PASO SE VA UNA FRAGILIDAD VIEJA: contar flechas ataba esta prueba al ORDEN del menu, y ya
   // habia fallado una vez al entrar PERSECUCION (de 2 flechas a 3) con un mensaje que no hablaba
   // de menus. Lo que hay que probar es que la fase ARRANCA Y DIBUJA, no en que renglon vive.
+  // APARTADO (guarda): MINUTOS SAGRADOS esta apartado (data/cuarentena.js); esto cuida su codigo, no el juego
   await win.webContents.executeJavaScript("__prb('arena')");
   await sleep(4000);
   await checkAlive(win, 'arena');

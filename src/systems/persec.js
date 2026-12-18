@@ -1,3 +1,9 @@
+// ################################################################################################################
+// ####  MODULO VIVO, CON UN MODO APARTADO ADENTRO: la logica del lider es del juego: la escolta del Exocet (los
+// ####  compañeros y el tramo al buque; hoy ninguna mision prende `cfg.persec`). Lo APARTADO es el modo de JUEGO
+// ####  RAPIDO 'persec' (PERSECUCION infinita, fuera del menu desde el 4/10: data/cuarentena.js). Se diseña y se
+// ####  prueba contra la escolta del Exocet, NUNCA contra ese modo: lo jugable es data/cuarentena.js MODOS_JUGABLES.
+// ################################################################################################################
 // PERSECUCION: volar de NUMERAL. El lider vuela el pasillo adelante tuyo y vos mantenes la
 // distancia dentro de una banda.
 //
