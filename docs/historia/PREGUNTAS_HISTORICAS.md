@@ -1845,3 +1845,32 @@ Preguntas:
 - ¿Qué pintura llevaban los A-4C del Grupo 4 en mayo de 1982, y en particular los cuatro del 30 de mayo? ¿Había aviones con esquemas distintos?
 - ¿La panza era celeste o gris claro?
 - **La forma:** el A-4C tenía radar de origen (AN/APG-53A, `ARMAMENTO_1982.md`). Se suele decir que eso le alarga la nariz respecto del A-4B, pero no lo verifiqué. En el juego tiene la misma forma que el A-4B: ¿cuánto más larga era la nariz, si lo era? ¿Hay otra diferencia que se vea de afuera, por ejemplo una joroba de aviónica?
+
+## Las bengalas de los Canberra — 17/12
+
+Ernesto Rubén Ureta dice en una entrevista que los Canberra usaban **solo chaff** (`TESTIMONIO_URETA.md`, https://www.youtube.com/watch?v=7WGVVCZrKuc). El juego dice otra cosa:
+- la carta `chafitas3` (`data/cartas_lee.js`): en los Canberra las bengalas "salían de cartuchos de arranque de motor ya usados";
+- `data/tuning.js` (BENGALA) cita a La Nación: "una bengala con paracaídas en cada cartucho del Canberra".
+
+Preguntas:
+- ¿Los Canberra llevaron bengalas caseras, o solo chaff?
+- ¿Ureta hablaba de todo el conflicto o de un período o una misión?
+- En el juego, el ataque al Invincible se hace con A-4C (r5). Si Ureta voló A-4C y no Canberra, lo que dice de los Canberra es de segunda mano. No lo verifiqué.
+
+## El tiempo de armado de la espoleta — 17/12
+
+- **Ureta** (`TESTIMONIO_URETA.md`): el armado tardaba 4 s, los ingenieros lo bajaron a 2 s, y usaban la espoleta con 12 s de retardo.
+- **El pie que propuso MARKETING** para el video de las bombas: "la espoleta tenía tres segundos de armado", citando el libro de la Fuerza Aérea, tomo II.
+
+Preguntas:
+- ¿Cuánto tardaba en armarse: 4, 3 o 2 s? ¿Para qué espoleta y qué bomba? ¿Antes o después del cambio de los ingenieros?
+- Los 12 s de retardo: Ureta lo aclaró. Eran después del impacto, para que pasaran todos los aviones de la escuadrilla antes de que explotaran las bombas. ¿Fue así en todas las misiones, o según el blanco?
+
+## Cuántas bombas llevaba el Dagger — 17/12
+
+- **Ureta** (`TESTIMONIO_URETA.md`): los Dagger podían llevar una sola bomba.
+- **El juego** (`data/cargas.js`, pedido del autor del 12/10): configuración INDIA, 3 tanques y 2 bombas de 250 kg.
+
+Preguntas:
+- ¿Una o dos bombas? ¿Dependía de la distancia al blanco o del peso de la bomba (250 kg o 500 kg)?
+- ¿La configuración INDIA, con 3 tanques, es justamente la que dejaba lugar para una sola bomba?
