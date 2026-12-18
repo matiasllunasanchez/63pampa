@@ -33,7 +33,7 @@ export const STRINGS = {
     // y en la vuelta PUMA vuelve. El jugador no tiene que entender la regla: la escucha.
     fase_salida: 'PUMA: Plata Fiel, en ruta. Nos queda mar por delante.',
     fase_filo: 'PUMA: El radar está cerca. Mantente rasante.',
-    fase_crucero: 'PUMA: Arriba y fuera de radar. Acá el avión gasta menos: a cuidar la nafta.',
+    fase_crucero: 'PUMA: Arriba y fuera de radar. Acá el avión gasta menos: a cuidar el combustible.',
     fase_libre: 'PUMA: Estamos limpios. Podés subir a respirar.',
     fase_descenso: 'PUMA: Bajamos. De acá en adelante no se habla.',
     // los cortes a negro de la trepada y la bajada (15/10)
@@ -163,7 +163,7 @@ export const STRINGS = {
     aim9_chocaron: '¡Se dieron entre ellos! ¡Seguí, seguí!',
     aim9_choque_pop: '{n} SIDEWINDER',
     caza_warn: '¡Rápido por la cola, {c}!',
-    caza_out: 'Se quedó sin nafta el inglés.',
+    caza_out: 'Se quedó sin combustible el inglés.',
     caza_break: '¡Quebrá, {c}, quebrá!',
     caza_hit: '¡Le diste! Se va humeando.',
     caza_kill: '¡Lo bajaste!',
@@ -180,7 +180,7 @@ export const STRINGS = {
     vientosPaz: 'PAZ', vientosPazDesc: 'SIN AROS NI PUNTOS. SOLO VOLAR',
     vientosDestreza: 'DESTREZA', vientosDestrezaDesc: 'PASÁ POR LOS AROS: LA RACHA MULTIPLICA LOS PUNTOS',
     modePersecDesc: 'Volá de numeral. Mantené la distancia con el líder: él sabe por dónde pasar.',
-    purs_releva: '{a} se queda sin nafta. Pegate a {b}.',
+    purs_releva: '{a} se queda sin combustible. Pegate a {b}.',
     purs_aprieta: 'Cerrá la formación, {c}. Se pone feo.',
     purs_tiron: 'Abro poscombustión. ¡Seguime!',
     purs_pegado: 'Así se vuela de numeral.',
@@ -233,7 +233,7 @@ export const STRINGS = {
     ch_rapido_3: 'Esto es un Hércules, no un Mirage. Ponete en {v} km/h.',
     ch_rapido_4: 'Con ese apuro te cargo el viento nomás. Bajá a {v}.',
     ch_rapido_5: 'Pibe, vuelo con cuatro hélices y la panza llena. {v} km/h o nada.',
-    ch_rapido_6: '¿Querés nafta? Frená un poco: {v} km/h.',
+    ch_rapido_6: '¿Querés combustible? Frená un poco: {v} km/h.',
     ch_rapido_7: 'Te veo la cola y nada más. Bajá a {v}, que te espero.',
     ch_rapido_8: 'Más despacio, que se me vuela la manguera. {v} km/h.',
      ras_contacto: 'CONTACTO PERDIDO', ras_contactoSub: 'EL RADAR NO TE VE', ras_bono: 'BOMBA RASANTE ×{k}',
@@ -1115,7 +1115,7 @@ export const STRINGS = {
       {
         img: 'M5_CHANCHA', title: 'LA CHANCHA', paras: [
           'En el regreso, a Gitano no le cierra la cuenta de combustible. Viento de frente, tanque picado, la aguja bajando.',
-          'GITANO: (por primera vez sin humor) Muchachos... no me da. No me da la nafta.',
+          'GITANO: (por primera vez sin humor) Muchachos... no me da. No me da el combustible.',
           'Y de la nada, gorda, lenta, hermosa, aparece la Chancha: el Hércules reabastecedor que se mete donde no debe para darle de comer a un caza moribundo.',
           'LA CHANCHA: Tranquilo, cordobés. La Chancha no abandona a nadie. Tomá, servite.',
           'GITANO: (la voz quebrada) Te amo, gorda. Cuando volvamos te pinto entera de dorado.']
@@ -1353,7 +1353,7 @@ export const STRINGS = {
       {
         img: 'M11_2', title: 'PEDIME QUE LLEGUE', paras: [
           'ESTEBAN: Puma. Mi hijo está en ese monte, y le están tirando desde el mar con todo lo que tienen. Si nadie calla esos cañones esta noche, a la madrugada no hay monte.',
-          'PUMA: Es un viaje de ida, Tero. Y la Chancha está en tierra, rota. Sin Chancha no hay nafta de vuelta. ¿Entendés lo que te digo? No hay vuelta.',
+          'PUMA: Es un viaje de ida, Tero. Y la Chancha está en tierra, rota. Sin Chancha no hay combustible de vuelta. ¿Entendés lo que te digo? No hay vuelta.',
           'ESTEBAN: Entonces no me pidas que vuelva. Pedime que llegue.',
           'GITANO: (sin un solo chiste) No va solo. Ni en pedo va solo. Cuarenta días le cebé mate a este tipo.',
           'PUMA: (sonríe por primera vez en tres misiones) ...Plata Fiel completa, entonces. Una vez más. La última.']

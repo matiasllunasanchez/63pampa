@@ -144,6 +144,7 @@ import { pilotoDelAvion } from './data/pilotos_avion.js';
 import { PULSO, EXO_INTRO } from './data/pulso.js';
 import { spawnSystem, sembrarAmenaza, modoGigante, pedirOlaGigante, sembrarPractica, sembrarEscape } from './systems/spawn.js';
 import { collisionSystem, perderGuia } from './systems/collision.js';
+import { canonDe } from './data/canones.js';
 import { PERU, crearPeru, pasoPeru as pasoPeruSis, peruDefiende, peruTermino, peruPoses, peruHud, esquivaCebo, golpeCebo } from './systems/peru.js';   // EL REGALO DEL PERU, volado (17/12)
 import * as caza from './systems/caza.js';
 import * as persec from './systems/persec.js';
@@ -5280,6 +5281,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       frio.reiniciar(); frio.avion(perfilDe(avSel && avSel.key).frio);   // EL FRIO de ESTE avion (data/perfiles.js `frio`)
       fallasFrioHechas = false;
       run.canon = (avSel && avSel.canon) || null;
+      run.arma = canonDe(avSel && avSel.key);   // (18/12) el cañon de cada avion: data/canones.js — las cartas lo multiplican
       run.calibre = calibreDe(avSel && avSel.key);   // 20 o 30 mm contra los sistemas del buque (PLAN_DEFENSAS_BUQUE)
       run.sinCanon = !!(avSel && avSel.sinCanon);   // los que no tenian armas (el Fenix, el Neptune): sin cañon
       // …ni bombas ni chafitas (`sinArmas`): arrancan sin nada, y el HUD no muestra lo que no tienen

@@ -4613,3 +4613,16 @@ test('el REGALO DEL PERU: los Mirage maniobran, tiran con el DEFA, se mueren con
   for (let f = 0; f < 4 * 60; f++) P.pasoPeru(r, dt, mundo, rnd);
   assert.ok(P.peruTermino(r));
 });
+
+test('el cañon de cada avion: el A-4 tira lo de siempre y las cartas de la escuadrilla multiplican la base', async () => {
+  // (18/12, el autor via DEMO: numeros de juego, solo calor, el 30 mm pega mas tambien contra aviones, cartas por escuadrilla)
+  const { CANONES, canonDe } = await import('../src/data/canones.js');
+  const { METRALLAS, CINTAS } = await import('../src/data/tuning.js');
+  const cad = (k, m) => METRALLAS[m].cad * canonDe(k).cad / METRALLAS[1].cad, cin = (k, c) => CINTAS[c] * canonDe(k).cinta / CINTAS[1];
+  for (const k of ['sky', 'a4c', 'a4q']) for (const m of [1, 2, 3]) assert.equal(cad(k, m), METRALLAS[m].cad, `${k}: la metralla ${m} cambio`);
+  for (const c of [1, 2, 3]) assert.equal(cin('sky', c), CINTAS[c], `A-4: la cinta ${c} cambio`);
+  assert.equal(canonDe('neptune'), CANONES.colt20, 'el que gana el cañon con la carta lleva el generico de siempre');
+  for (const k of ['dagger', 'mirage', 'supere', 'mb339', 'pampa']) assert.ok(canonDe(k).dano > 1 && canonDe(k).cal === 30, `${k}: 30 mm que pega mas`);
+  assert.ok(cad('dagger', 2) < cad('sky', 2) && cad('dagger', 2) / cad('dagger', 1) === 2, 'la PLATA multiplica: en el Dagger dobla su base');
+  for (const t of Object.values(CANONES)) assert.equal(t.municion, null, 'sin municion: el limite es el calor');
+});

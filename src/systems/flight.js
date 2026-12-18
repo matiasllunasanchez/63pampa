@@ -39,7 +39,7 @@ const kAlto = y => Math.max(0, Math.min(1, (y - FLY_TOP) / ALTO.RAMPA));
 const topeSube = y => 18 + (ALTO.VY_SUBE - 18) * kAlto(y);
 const topeBaja = y => -(20 + (ALTO.VY_BAJA - 20) * kAlto(y));
 import { MSL_MAX, MSL_REGEN_HERC, FLY_X, FLY_TOP, ZZ_PARED_TALUD, ZZ_PARED_LIBRE, GEO_ISLA_IMPACTO,
-         METRALLAS, calorTiro, GUN_COOL_FIRE, GUN_COOL_IDLE, GUN_RESET, TIRO_SUELTO, shoreAt, RADAR_ALT,
+         METRALLAS, CINTAS, calorTiro, GUN_COOL_FIRE, GUN_COOL_IDLE, GUN_RESET, TIRO_SUELTO, shoreAt, RADAR_ALT,
          FUEL_RATE, NAFTA_DURA, VERT_FIJA, VERT_PLANEO, VERT_LATERAL, VERT_STICK, VERT_SOSTEN, AB_CARGA, BANDA_ALT, PERF_ALT, CHV_FUEL_FREEZE, RAS_GASTO_F, COBRA } from '../data/tuning.js';
 // LAS FASES (PLAN_MISION_CINCO_FASES §11). Se LEEN, nunca se escriben, igual que los tramos en el
 // sembrador: `fsVal` contesta lo que rige a esta altura del vuelo y cae al valor de siempre cuando
@@ -122,6 +122,7 @@ import { vibraAgua, vibraCanon } from '../core/vibra.js';   // (26/11: el mando 
 import { applyEnergy, applyDrag, ENERGY_DRAG, ENERGY_K, ENERGY_MAX, SPD_MIN, speedTarget, windFactor, pitchTarget, scrapeLimit,
          bankStep, bankVx, BANK_MAX,
          PITCH_LERP, AFTER_STEP, AFTER_MAX, SCRAPE_RECOVER, SCRAPE_LIFT } from '../core/physics.js';
+import { CANONES } from '../data/canones.js';   // (18/12: el cañon de cada avion — run.arma lo pone game.js)
 import { techoVel } from '../core/mach.js';   // (15/12: el techo de velocidad de cada avion)
 
 // altura de la ola bajo el avion (marejada): decide el nivel del mar para el roce. Solo el vuelo
@@ -1208,7 +1209,7 @@ export function flightSystem(dt, deps) {
     if (!gatillo && run.gatilloAntes && !ulti && !run.overheat && (run.rafagaN | 0) >= 1) {
       if (run.rafagaN <= TS.MAX) {
         run.sueltos = (run.sueltos | 0) + 1;
-        if (Math.random() < Math.min(TS.TOPE, TS.BASE + TS.PASO * (run.sueltos - 1))) {
+        if (Math.random() < Math.min(TS.TOPE, TS.BASE + TS.PASO * (run.sueltos - 1)) * (run.arma || CANONES.colt20).traba) {   // (18/12: el DEFA, a gas, se traba menos)
           run.overheat = true; run.trabado = true; run.heat = Math.max(run.heat, 1); run.sueltos = 0; beep(140, 0.3, 'sawtooth', 0.05);   // (13/12: TRABADO, no recalentado — el HUD lo dice)
         }
       } else run.sueltos = 0;
@@ -1221,8 +1222,12 @@ export function flightSystem(dt, deps) {
   run.gunVivo = gatillo && !run.overheat && mvAllowsFire();
   // EL CAÑON DEL AVION (data/planes.js `canon`, el Hercules): uno solo, desde el centro, lento y potente
   const cn = run.canon;
+  // EL CAÑON DE CADA AVION (18/12, data/canones.js): su cadencia y su cinta son la BASE; las cartas de la escuadrilla
+  // (METRALLA, CINTA) la MULTIPLICAN — en el A-4 (colt20) da exactamente lo de siempre: 9 → 18 → 31,5 y 3,125 → 4,7 → 6,25
+  const arma = run.arma || CANONES.colt20, M1 = METRALLAS[1];
+  const cadArma = met.cad * arma.cad / M1.cad, cintaArma = (CINTAS[run.cinta] || CINTAS[1]) * arma.cinta / CINTAS[1];
   // UN SOLO CAÑON (la falla MEDIA): la mitad de los tiros, todos del mismo lado
-  const cad = (cn ? cn.cad : met.cad) * (run.falCanon === 2 ? 0.5 : 1);
+  const cad = (cn ? cn.cad : cadArma) * (run.falCanon === 2 ? 0.5 : 1);
   if (gatillo && !run.overheat && run.giro >= (cn ? 0 : met.calienta) && run.fireT <= 0 && mvAllowsFire()) {
     // la cadencia ARRASTRA el resto, de a lo sumo un cuadro: con `fireT = 1 / cad` cada tiro esperaba
     // el cuadro entero que sobraba, y a 60 fps la de 18 tiros/s tiraba 15
@@ -1281,14 +1286,19 @@ export function flightSystem(dt, deps) {
     // (17/12) CON EL PODER, LA TROMPA MANDA: la bala sale por la recta del cabeceo dibujado (picando, al agua de adelante; la
     // misma recta que la mira). Con la mira del mouse apunta el mouse, como siempre
     if (run.rasCabTiro && !vm.on) ty = plane.y + Math.tan(run.rasCabTiro * Math.PI / 180) * ((zt || 110) - PZ - 3);
+    // LA DISPERSION del arma (18/12, data/canones.js `disp`): el Pucara y los pods abren la rafaga alrededor de la mira
+    if (!cn && arma.disp) { tx += (Math.random() - 0.5) * 8 * arma.disp; ty = Math.max(0, ty + (Math.random() - 0.5) * 8 * arma.disp); }
     const bala = { x: bx, y: plane.y, z: PZ + 3, x0: bx, y0: plane.y, z0: PZ + 3, tx, ty, path: true, lado: cn ? 0 : gunSide };   // (`lado`: de que boca sale, render/ammo.js)
     if (zt) bala.zt = zt;
     if (cn) Object.assign(bala, { dano: cn.dano, vel: cn.vel, gordo: cn.gordo });
-    if (run.potencia > 1) bala.dano = (bala.dano || 1) * run.potencia;   // BALA PERFORANTE (el banco suelto)
+    // EL ARMA PEGA LO SUYO contra aviones y obstaculos (18/12: el 30 mm mas que el 20); contra el buque manda el calibre
+    // (data/sistemas_buque.js CALIBRE_AVION) como siempre: `danoBuque` no lleva el del arma, para no contarlo dos veces
+    if (!cn) { if (arma.dano !== 1) bala.dano = arma.dano; if (arma.vel !== 300) bala.vel = arma.vel; bala.danoBuque = 1; }
+    if (run.potencia > 1) { bala.dano = (bala.dano || 1) * run.potencia; if (bala.danoBuque) bala.danoBuque = run.potencia; }   // BALA PERFORANTE (el banco suelto)
     bullets.push(bala);
     vibraCanon();   // EL MANDO: apenitas, por tiro
     // (el cañon lento calienta lo mismo POR SEGUNDO que la metralla: cada tiro pesa lo que pesan los que no tira)
-    run.heat += calorTiro(run.metralla, run.cinta) * (cn ? met.cad / cn.cad : 1) * (run.potencia > 1 ? 1 + (run.potencia - 1) * 0.15 : 1)   // (su precio: recalienta)
+    run.heat += (cn ? calorTiro(run.metralla, run.cinta) * met.cad / cn.cad : (1 / cintaArma + GUN_COOL_FIRE) / cadArma) * (run.potencia > 1 ? 1 + (run.potencia - 1) * 0.15 : 1)   // (su precio: recalienta)
       * (run.falCanon === 1 ? 1.5 : 1);   // RECALIENTA (la falla LEVE)
     // EL CAÑONAZO del Hercules (16/10, el autor): una explosion chica por tiro; sin samples (web), el beep grave
     if (cn && !sfxOne('herCanon')) beep(150 + Math.random() * 30, 0.09, 'sawtooth', 0.05);   // la CINTA dice cuanto aguanta la rafaga

@@ -1,4 +1,9 @@
-# EL CAÑÓN DE CADA AVIÓN — propuesta (17/12, sin construir)
+# EL CAÑÓN DE CADA AVIÓN — propuesta (17/12) · CONSTRUIDO el 18/12
+
+> **Respuestas del autor (18/12, vía DEMO):** números de juego, sin investigar · solo calor, sin munición · el 30 mm pega más
+> también contra aviones · cartas por ESCUADRILLA. Construido: `data/canones.js` (`CANONES` por tipo + `ARMA_DE` por avión,
+> que VISUALES puede mudar a `planes.js armas`), `systems/flight.js` (base × carta), `run.arma` en game.js. El A-4 y el
+> Hércules quedan idénticos (medido en Node). Pendiente: la ficha del selector no muestra el arma todavía.
 
 Pedido del autor (vía DEMO): que el cañón de cada avión se comporte con sus características reales, y que las cartas sean
 **multiplicadores** sobre esa base, con cambio de look y sonido. VISUALES hace las bocas exactas (Blender) y el look/sonido

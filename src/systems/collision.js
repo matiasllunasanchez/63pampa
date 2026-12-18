@@ -916,7 +916,8 @@ export function collisionSystem(dt) {
     if (b.z >= 999) continue;
     // EL BUQUE DE LA SUELTA (PLAN_DEFENSAS_BUQUE): la bala que cruza el casco le pega a un sistema —su
     // armamento real— o rebota en la chapa. `run.calibre`: 20 o 30 mm, segun el avion.
-    if (blancoSys.balaBuque(b, z0, (b.dano || 1) * (run.calibre || 1))) { b.z = 999; stats.hits++; continue; }
+    // (18/12: `danoBuque` — sin el daño del arma, que contra el buque ya lo pone el calibre)
+    if (blancoSys.balaBuque(b, z0, (b.danoBuque || b.dano || 1) * (run.calibre || 1))) { b.z = 999; stats.hits++; continue; }
     for (const m of missiles) {
       // DE FRENTE SE CRUZAN EN EL MISMO CUADRO (26/11, el autor: "le estoy disparando al que viene de frente, deberian
       // llegar primero mis balas y explotarlo lejos"): el misil ya avanzo hacia vos este cuadro, asi que el tramo que
