@@ -962,6 +962,11 @@ export const RAS_LIBRE = { ON: true, GRACIA: 1.5, DENS_K: 0.04, DENS_MAX: 2.2, O
 //   ESCUDO_CADA: los aciertos de la aguja por encima de ESCUDO_DESDE (las 7 letras) que dan un ESCUDO (un golpe perdonado)
 //   LLEGADA: u vacias entre que arranca el poder y el primer patron
 //   KM_K: lo que rinde la distancia volada en la corrida hacia el objetivo (y el radar no te ve)
+// EL CABECEO DE LA CORRIDA (hoja 10, render/plane.js `poseEsquive`): la trompa sigue a la velocidad vertical (`vy` x K,
+// tope TOPE grados, suavizado a VEL; por debajo de MUERTO m/s no cabecea; la pose se dibuja recien pasados ENTRA grados).
+// (17/12, el autor via DEMO: "los cañones fijos tiran adonde apunta la trompa") lo calcula systems/flight.js (`run.rasCab`)
+// y lo leen el dibujo, las balas y la mira: una sola verdad.
+export const ESQ_CAB = { K: 1.4, TOPE: 28, VEL: 7, ENTRA: 3, MUERTO: 1.5 };
 export const RAS_CORRIDA = {
   ALCANCE: 0.6, SEP_MAST: 13, SLALOM_X: 14, ROMP_LIBRE: 30, ROCE_M: 4, CADENA_S: 2.5, ROCE_PTS: 100, CADENA_TOPE: 10,
   ESCUDO_DESDE: 7, ESCUDO_CADA: 3, KM_K: 1.5, SALTO_S: 1.4, SLALOM_K: 0.6, LLEGADA: 120,

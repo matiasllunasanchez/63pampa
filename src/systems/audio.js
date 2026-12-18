@@ -477,7 +477,7 @@ export function updateSfx(dt, w) {
           sfxStop('descarga');
           const g = sfxLoop(gk);
           if (g) {
-            if (gd.bucle) { try { g.currentTime = 0; } catch (e) { } }    // la de ORO: arranca del giro
+            if (gd.bucle) { try { g.currentTime = gd.entra || 0; } catch (e) { } }    // la de ORO: arranca del giro; la comun, de su primer tiro (`entra`)
             g.volume = gd.v * gainDe(gk);
             // cada rafaga, un tono apenas distinto (METRALLA_TONO): el mismo loop siempre igual cansa
             g.preservesPitch = false; g.playbackRate = 1 + (Math.random() * 2 - 1) * METRALLA_TONO;

@@ -316,6 +316,9 @@ const veredicto = (clave, x, y, z, col) => {
   if (clave === 'hundido') return;
   // …NI LA LARGA (autor, 7/10): esa la cuenta el rotulo gris ¡MUY LARGA! ¡FALLASTE! (game.js)
   if (clave === 'larga') return;
+  // …NI LA QUE NO ESTALLA (17/12, el autor via DEMO: "sacar la tarjeta repetida de arriba a la derecha"): la cuenta el
+  // rotulo del centro, ¡LE DISTE! ¡NO EXPLOTÓ! (game.js dudT0)
+  if (clave === 'falla' || clave === 'fallacaida' || clave === 'dormida') return;
   const s = proj(x, y, z);
   popup(Math.max(40, Math.min(W - 40, s.x)), s.y - 14, T('bl_' + clave), col);
 };

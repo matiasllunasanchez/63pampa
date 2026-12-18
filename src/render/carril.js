@@ -15,9 +15,10 @@ import { ALA_PX } from '../data/tuning.js';
 
 const CARRIL = {
   LARGO: 150,      // m hacia adelante que se dibujan
-  RAYA: 3.5,       // m de cada raya del carril
+  RAYA: 5,         // m de cada raya del carril (17/12, el autor: "muchisimo mas tenue y agrandalo un poco": 3,5 → 5)
   CADA: 9,         // m entre rayas
-  A_CARRIL: 0.65,  // alfa de tu carril (cerca)
+  A_CARRIL: 0.2,   // alfa de tu carril (cerca) (17/12: 0,65 → 0,2)
+  ANCHO: 2.2,      // grosor de las rayas del carril (17/12: 1,6 → 2,2)
   PASO: 7,         // m entre las lineas quietas del mar
   N: 5,            // cuantas a cada lado
   A_MAR: 0.18,     // alfa de las lineas del mar
@@ -48,7 +49,7 @@ export function drawCarril() {
     for (let z = PZ + 1 - fase; z < PZ + C.LARGO; z += C.CADA) {
       if (z < PZ - 2) continue;
       const f = Math.max(0, (z - PZ) / C.LARGO), a = C.A_CARRIL * (1 - f) * (1 - f);
-      raya(x, Math.max(PZ - 2, z), z + C.RAYA, a, '#eef7fb', 1.6);
+      raya(x, Math.max(PZ - 2, z), z + C.RAYA, a, '#eef7fb', C.ANCHO);
     }
   }
   // la sombra de plomada: justo debajo, mas chica y mas oscura cuanto mas cerca del agua

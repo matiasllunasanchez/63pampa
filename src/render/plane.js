@@ -29,7 +29,7 @@ import { drawBorde } from './borde.js';
 import { drawMira } from './miras.js';
 import { anchorSpray, drawSpray } from './rain.js';
 import { HORNO_VIEJO } from '../data/horno.js';
-import { PLANES, SHEET_NF, SHEET_FW, SHEET_FH, SHEET_BODY_H, SHEET3_FW, SHEET3_FH, SHEET4_FW, SHEET4_FH, SHEET4_K } from '../data/planes.js';
+import { PLANES, SHEET_NF, SHEET_FW, SHEET_FH, SHEET_BODY_H, SHEET3_FW, SHEET3_FH, SHEET4_FW, SHEET4_FH, SHEET4_K, bocasDe } from '../data/planes.js';
 import { ANCLAS as ANCLAS_A4 } from '../data/anclas.js';
 import { ANCLAS_AVION } from '../data/anclas_aviones.js';
 import { ANCLAS_RAS } from '../data/anclas_ras.js';
@@ -41,7 +41,7 @@ import { ALA_PX, ROCIADA_ABRE, ROCIADA_BAJA, ROCIADA_RAS_ABRE, ROCIADA_ALT,
          CORTINA_ABRE, CORTINA_ANCHO, CORTINA_BAJA, CORTINA_RAS_ABRE, CORTINA_N, CORTINA_ALT,
          ROCIADA_TURBO, CORTINA_TURBO, CANTO_AGUA,
          ROCIADA_VERTICE, ROCIADA_FILAS, ROCIADA_REVUELTO, ROCIADA_REVUELTO_V,
-         ROCIADA_RAS_CORTE, AVERIA_TAMBALEO, PIQUE, DERRAPE, METRALLAS, TEMPO_ESTELA, TEMPO_SCALE, TEMPO_SUAVE, SECO_CAE, RAS_LIBRE } from '../data/tuning.js';
+         ROCIADA_RAS_CORTE, AVERIA_TAMBALEO, PIQUE, DERRAPE, METRALLAS, TEMPO_ESTELA, TEMPO_SCALE, TEMPO_SUAVE, SECO_CAE, RAS_LIBRE, ESQ_CAB } from '../data/tuning.js';
 import { skinOf } from '../data/skins.js';
 import { mezclaHd, encimaHd } from './hojaHd.js';
 import { alMando } from '../core/squad.js';
@@ -141,7 +141,7 @@ export function acercaRas9(selPlane, ras) {
 // Las columnas van por el alabeo como en la hoja 3 (bank +1 = -60° = columna 0), de a 10° (de a 15° las de canto).
 const SHEET10_FW = 336;
 // grados por u/s de vy · tope (la escalera) · 1/s del suavizado · grados desde los que deja la hoja 3 · u/s muertos
-const ESQ_CAB = { K: 1.4, TOPE: 28, VEL: 7, ENTRA: 3, MUERTO: 1.5 };
+// (ESQ_CAB vive en data/tuning.js desde el 17/12: el cabeceo dibujado es tambien adonde tiran los cañones)
 const ESQ_ESC0 = 4, ESQ_PASO = 7, ESQ_CANTO0 = 13;   // la fila de +28° · grados por fila · la primera de canto
 const ESQ_ROCE = { DUR: 0.45, GUINADA: 0.22, BANK: 0.35, HZ: 5 };   // s · s de la guiñada · alabeo del bamboleo · vueltas/s
 const ESQ_ESCUDO = { DUR: 0.55 };                                   // s: de canto (90°) a derecho
@@ -188,8 +188,10 @@ function esqBamboleo() {
 function poseEsquive(bank, vy) {
   const ahora = performance.now() / 1000, dt = esqPrev < 0 ? 0 : Math.min(0.1, ahora - esqPrev); esqPrev = ahora;
   if (!RAS_LIBRE.ON) { esqCab = 0; return null; }
-  const obj = Math.abs(vy) < ESQ_CAB.MUERTO ? 0 : Math.max(-ESQ_CAB.TOPE, Math.min(ESQ_CAB.TOPE, vy * ESQ_CAB.K));
-  esqCab += (obj - esqCab) * Math.min(1, dt * ESQ_CAB.VEL);
+  // (17/12) el cabeceo lo suaviza systems/flight.js (`run.rasCab`): es tambien adonde tiran los cañones y va la mira
+  if (typeof run.rasCab === 'number') esqCab = run.rasCab;
+  else { const obj = Math.abs(vy) < ESQ_CAB.MUERTO ? 0 : Math.max(-ESQ_CAB.TOPE, Math.min(ESQ_CAB.TOPE, vy * ESQ_CAB.K));
+    esqCab += (obj - esqCab) * Math.min(1, dt * ESQ_CAB.VEL); }
   const ang = -60 * Math.max(-1, Math.min(1, bank));               // el alabeo en grados de la hoja
   const c13 = Math.round((ang + 60) / 10);
   // el escudo: de canto y enderezandose (gana: es un golpe)
@@ -611,19 +613,32 @@ function muzzles(bank) {
 // se esta dibujando (`tips`). Antes iban a ±5 px fijos y debajo del sprite: en la hoja del poder
 // RASANTE (tres cuartos de costado) ese lugar es el fuselaje, y no se veian nunca.
 const FOGON = ['#cf4d16', '#f07c22', '#ffb43c', '#ffe08a', '#fff6d8'];
-const FOGON_RAIZ = 0.24;                           // de la raiz a la punta: donde van los cañones del A-4
+// (de la raiz a la punta, donde van los cañones: por avion, BOCAS en data/planes.js — 17/12)
 // CUANDO SE VE: los 0,05 s que siguen a cada tiro (run.tiroT). Antes se miraba `fireT > 0.06`, que
 // solo servia a 9 tiros/s: a 18 el cuadro entre tiros es mas corto que eso y el fogonazo no salia.
 // Con la de ORO (31,5/s) queda prendido toda la rafaga, cambiando de estrella en cada cuadro.
 const FOGON_DUR = 0.05;
 const fogonOn = () => run.tiroT < FOGON_DUR;
-function fogonazos(spW, spH, tp) {
+function fogonazos(spW, spH, tp, key) {
   if (!tp) return;
+  const B = bocasDe(key);
   // la escala del sprite (84 = el cuadro de la hoja base), y CRECE CON LA METRALLA (autor, 9/10):
   // comun, plata y oro, `fogon` en METRALLAS (data/tuning.js)
   const k = spW / 84 * (METRALLAS[run.metralla] || METRALLAS[1]).fogon;
   // (UN SOLO CAÑON — la falla media —: solo la raiz de un lado)
-  for (const [tx, ty] of run.falCanon === 2 ? [[tp[2], tp[3]]] : [[tp[0], tp[1]], [tp[2], tp[3]]]) estrellaFogon(tx * spW * FOGON_RAIZ, ty * spH * FOGON_RAIZ, k);
+  for (const [tx, ty] of run.falCanon === 2 ? [[tp[2], tp[3]]] : [[tp[0], tp[1]], [tp[2], tp[3]]]) estrellaFogon(tx * spW * B.raiz, ty * spH * B.raiz + B.dy * spH, k);
+}
+// LAS BOCAS EN PANTALLA, para las trazadoras (primero las del poder RASANTE (17/12, el autor: "en rasante a 45 grados se ven feos los
+// disparos"). La bala nace en el mundo a ±GUN_X del centro, pero la hoja a 45° pone los cañones en las raices del ala: sin
+// esto la rafaga salia de atras del fuselaje. Se guardan en pixeles del lienzo (con la transformacion del sprite) y
+// render/ammo.js las pasa a sus coordenadas. `t`: cuando — vieja, no vale (el poder termino).
+export const bocasRas = { t: -1, pts: null, key: null, ras: false };
+function marcarBocas(spW, spH, tp, key, ras) {
+  if (!tp) { bocasRas.t = -1; return; }
+  const B = bocasDe(key);
+  const m = ctx.getTransform();
+  bocasRas.pts = [[tp[0], tp[1]], [tp[2], tp[3]]].map(([tx, ty]) => m.transformPoint(new DOMPoint(tx * spW * B.raiz, ty * spH * B.raiz + B.dy * spH)));
+  bocasRas.key = key; bocasRas.ras = !!ras; bocasRas.t = performance.now();
 }
 function estrellaFogon(x, y, k) {
   const big = Math.random() < 0.45;                // no todos los disparos son iguales
@@ -1653,7 +1668,8 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
     // del ala tambien con la hoja del poder RASANTE.
     // La LLAMA del turbo va ENCIMA: sale de la tobera, que apunta a la camara.
     // (el Hercules tira con UN cañon, desde el centro: una sola estrella, grande, bajo la panza)
-    if (fogonOn() && !hoja4) { if (run.canon) estrellaFogon(0, spH * 0.08, spW / 84 * 0.7 * (run.canon.gordo || 1)); else fogonazos(spW, spH, AN.tips[rowPose][colPose]); }
+    if (fogonOn() && !hoja4) { if (run.canon) estrellaFogon(0, spH * 0.08, spW / 84 * 0.7 * (run.canon.gordo || 1)); else fogonazos(spW, spH, AN.tips[rowPose][colPose], pl.key); }
+    if (!hoja4 && !run.canon) marcarBocas(spW, spH, AN.tips[rowPose] && AN.tips[rowPose][colPose], pl.key, ras);   // (17/12) de donde salen las trazadoras (render/ammo.js)
     // DEBAJO del sprite: la pata nace dentro del ala y solo se ve lo que asoma. El tren horneado va
     // con la hoja BASE (y las skins, misma celula); con las otras hojas, o sin la capa, el dibujado
     const conBase = !F3 && !hoja4 && img !== hoja2;
@@ -1872,7 +1888,9 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
     miraT = ahoraM;
     miraMezcla = vm.on ? Math.min(1, miraMezcla + dtM / MIRA_IR) : Math.max(0, miraMezcla - dtM / MIRA_VUELVE);
     // (2/12: el stick izquierdo al fondo la corre un poco mas alla — systems/flight.js run.miraFX/FY)
-    const fija = proj(plane.x + (run.miraFX || 0), plane.y + plane.pitch * AIM_PITCH + (run.miraFY || 0), 70);
+    // (17/12) CON EL PODER, LA MIRA VA ADONDE APUNTA LA TROMPA DIBUJADA (`run.rasCabTiro`, systems/flight.js): picando, al agua
+    const trompa = run.rasCabTiro ? Math.tan(run.rasCabTiro * Math.PI / 180) * (70 - PZ - 3) : 0;
+    const fija = proj(plane.x + (run.miraFX || 0), plane.y + plane.pitch * AIM_PITCH + (run.miraFY || 0) + trompa, 70);
     const em = miraMezcla * miraMezcla * (3 - 2 * miraMezcla);
     const c = { x: fija.x + (vm.sx - fija.x) * em, y: fija.y + (vm.sy - fija.y) * em };
     // CON JOYSTICK, LA MISMA MIRA A LA MITAD (23/11, el autor: "la mira del joystick es horrible, cambiar por la del mouse

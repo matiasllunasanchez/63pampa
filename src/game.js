@@ -6305,6 +6305,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     let errarT0 = -1;   // el rotulo ¡LE ERRASTE! antes del negro (performance.now; -1 = no)
     let lentoPrev = false;   // el flanco de la camara lenta de la suelta (para el cartel ¡LE DISTE!)
     let falloT0 = -1;    // el rotulo ¡MUY LARGA! ¡FALLASTE! (performance.now; -1 = no)
+    let exploT0 = -1;   // ¡LE DISTE Y EXPLOTÓ! (17/12): cuando arranco, performance.now; -1 = no
     let escapaT0 = -1;   // el rotulo LE DISTE! ESCAPA YA! (cuando arranco, performance.now; -1 = no)
     let momT0 = -1, momNivel = 1;   // el rotulo MOMENTUM NIVEL 1 / 2 (29/11): cuando arranco (performance.now) y cual
     // LA BOMBA QUE PEGA Y NO EXPLOTA (17/12, el autor via DEMO: "el dud es invisible"): systems/blanco.js deja `impacto` en
@@ -7690,7 +7691,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // cruza la pantalla como RASANTE, en verde
       // (8/10: el rotulo grande queda oculto — ROTULOS_SUELTA — y lo dice el cartel de arriba)
       // (8/10: el ¡LE DISTE! ya salio arriba durante la camara lenta; al salir de ella, GRANDE, ¡ESCAPÁ YA!)
-      escapaT0 = performance.now();
+      escapaT0 = performance.now(); exploT0 = -1;   // (17/12: el ¡ESCAPA! lo reemplaza)
       fases.tapar(FASE_ESCAPE);
       estrellas.llenar(libro && libro.tut ? 1 : BL_BLANCO.ESCAPE_EST);   // (8/10: eran todas — el escape era imposible; en el tutorial, una)
       // EL RADAR ENTERO EN ROJO, pero en 0,99 y no en 1: el 1 dispara la oleada de misiles EN EL
@@ -9174,7 +9175,8 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         motorK: cfg.vert === 'reg' ? (inp.brake && !inp.gasUp && !(inp.gasAx > 0) ? 0 : motorSon(run.throttle || 0)) : 1,
         // (23/11: la condicion del cañon misma, systems/flight.js `gunVivo`; con la mira el gatillo LANZA — no suena el cañon)
         // (7/12: cada campo en su renglon — pegados detras de un comentario quedaban comentados y la metralla no sonaba)
-        firing: inp.fire && !!run.gunVivo,
+        // (17/12, el autor: el cañon automatico del poder RASANTE tiraba MUDO — `inp.fire` lo dejaba afuera; `gunVivo` ya es el gatillo real)
+        firing: !!run.gunVivo,
         overheat: run.overheat, metralla: run.metralla, canon: !!run.canon, soldiers, alarmaBuque: blancoSys.alarma(),
         // (21/11, el autor: "el sonido de las balas lo reproducis cuando no me estan disparando… tiene que sonar cuando las
         // balas salen desde el barco"): suena mientras dura una RAFAGA recien disparada (systems/artilleria.js `rafaga`,
@@ -10308,7 +10310,11 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         const b = blancoSys.step(dt);
         // ¡LE DISTE! MIENTRAS DURA LA CAMARA LENTA (autor, 8/10): arranca con el impacto armado, en el
         // cartel de arriba; cuando la camara lenta termina (el cruce) sale grande el ¡ESCAPÁ YA!
-        { const ln = blancoSys.lento(); if (ln && !lentoPrev) cartel(T('rot_ledi'), '#7fe07a', null, { alerta: true }); lentoPrev = ln; }
+        // (17/12, el autor via DEMO: "LE DISTE sale a la DERECHA; tiene que ir al CENTRO, y decir todo: LE DISTE Y EXPLOTÓ"): el
+        // cartel de arriba ya no sale; el que estalla tiene su rotulo al centro, el que no estalla ya tenia el suyo (dudT0)
+        { const ln = blancoSys.lento();
+          if (ln && !lentoPrev) { const im = blancoSys.estado().impacto; if (!(im && im.n !== impVisto) && dudT0 < 0) exploT0 = performance.now(); }
+          lentoPrev = ln; }
         // EL RECIBIMIENTO (las ametralladoras del buque que te erran, decoracion — systems/recibe.js) YA NO TIRA (13/12, el
         // autor via DEMO: "el barco me tira y no me hace daño ni suena"): el fuego del buque es el de verdad, la ARTILLERIA
         // (systems/artilleria.js: pega, cobra el daño y suena). Para volver: descomentar
@@ -12108,6 +12114,12 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
           else if (dudK !== 'tarde') drawRotuloVuelo(T('rot_noExploto'), tr - t1, 'rojo', dudK === 'fallacaida' || dudK === 'dormida' ? T('rot_masAlto') : null, null, ROTULO_ESCAPE);
           ctx.restore();
         }
+      }
+      // ¡LE DISTE Y EXPLOTÓ! (17/12): al centro, donde sale el ¡NO EXPLOTÓ! de la que no estalla
+      if (exploT0 >= 0) {
+        const tr = (performance.now() - exploT0) / 1000;
+        if (tr > ROTULO_T || S.state !== 'play') exploT0 = -1;
+        else { ctx.save(); ctx.translate(0, Math.round(H * 0.15)); drawRotuloVuelo(T('rot_leDioExplo'), tr, 'verde', null, null, ROTULO_ESCAPE); ctx.restore(); }
       }
       // ¡MUY LARGA! y despues ¡FALLASTE! (autor, 7/10): como el de abajo, en gris y mas chico
       if (falloT0 >= 0) {

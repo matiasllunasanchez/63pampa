@@ -21,6 +21,31 @@ import { ANCLAS_RAS } from './anclas_ras.js';
 // EL PACK DE APOYO (14/12, el autor: "ocultar el Pampa del selector salvo con el flag de supporter pack"; a futuro el Mentor
 // B-45 y el DLC de Steam): sin `--supporter-pack` (src/core/dev.js SUPPORTER) no aparecen en el selector de ningun modo
 export const PACK_APOYO = ['pampa', 'mirage'];   // (17/12, el autor: los que no estuvieron en la guerra van al pack)
+// LAS BOCAS DE LOS CAÑONES (17/12, el autor: "ajustemos los disparos de cada avion donde corresponda" — la version
+// RAPIDA; la exacta, medida en Blender pose por pose, queda en docs/proyecto/PLAN_HORNO_BLENDER.md). De donde salen el
+// fogonazo y las trazadoras, por avion: `raiz` = fraccion del camino del centro a la punta del ala (las puntas que mide
+// el horno), `dy` = corrimiento vertical en fraccion del cuadro (+ abajo). Se busca por la CLAVE del avion que se
+// dibuja (`bocasDe(key)`), nunca por el elegido: una escuadrilla mezclada lee cada uno lo suyo.
+// FUENTES: `fuente` dice de donde sale el TIPO de cañon; DONDE van, salvo el A-4, NO esta en los docs (⚠ a verificar).
+export const BOCAS = {
+  _def:   { raiz: 0.24, dy: 0 },
+  // 2 × Colt Mk 12 de 20 mm, "uno en cada raiz alar" (docs/historia/ARMAMENTO_1982.md §2)
+  sky:    { raiz: 0.24, dy: 0, fuente: 'ARMAMENTO_1982.md §2' },
+  a4c:    { raiz: 0.24, dy: 0, fuente: 'ARMAMENTO_1982.md §2' },
+  a4q:    { raiz: 0.24, dy: 0, fuente: 'ARMAMENTO_1982.md §2' },
+  // 2 × DEFA 552 de 30 mm (PREGUNTAS_HISTORICAS.md · AVIONES_CATALOGO.md) — ⚠ la posicion (costados del fuselaje, bajo las tomas)
+  dagger: { raiz: 0.09, dy: 0.05, fuente: 'PREGUNTAS_HISTORICAS.md (tipo) · ⚠ posicion' },
+  mirage: { raiz: 0.09, dy: 0.05, fuente: '⚠ tipo y posicion' },
+  // "mismo DEFA" (CLIMA_FRIO_AVIONES.md, fila con ⚠) — ⚠ la posicion
+  supere: { raiz: 0.09, dy: 0.05, fuente: 'CLIMA_FRIO_AVIONES.md ⚠ · ⚠ posicion' },
+  // 2 × HS.804 de 20 mm + 4 × FN Browning 7,62 (CLIMA_FRIO_AVIONES.md §7) — ⚠ la posicion (costados de la nariz)
+  pucara: { raiz: 0.07, dy: 0.03, fuente: 'CLIMA_FRIO_AVIONES.md §7 (tipo) · ⚠ posicion' },
+  // ⚠ tipo y posicion sin fuente: el lugar de siempre
+  mb339:  { raiz: 0.24, dy: 0, fuente: '⚠' },
+  t34c:   { raiz: 0.24, dy: 0, fuente: '⚠' },
+  a109:   { raiz: 0.24, dy: 0, fuente: '⚠' },
+};
+export const bocasDe = key => BOCAS[key] || BOCAS._def;
 
 export const PLANES = [
   { key: 'sky', guerra: { es: 'En la guerra contamos con 30 A-4B, del Grupo 5 de Caza. Perdimos 10, derribados por los Sea Harrier, los misiles de los buques y la artillería antiaérea.', en: 'In the war we had 30 A-4Bs, of the 5th Fighter Group. We lost 10, shot down by Sea Harriers, ship-launched missiles and anti-aircraft fire.' }, arma: 'faa', nombre: { es: 'DOUGLAS A-4B SKYHAWK', en: 'DOUGLAS A-4B SKYHAWK' },

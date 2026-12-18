@@ -19,7 +19,7 @@ export const SFX_DEF = {
   swoosh: { f: ['slow/swoosh.mp3'], v: 0.7 },
   // armas
   // LAS TRES METRALLAS (9/10, ver METRALLAS en data/tuning.js): un loop por cada una.
-  gun: { f: ['ammo/machinegun_slow.mp3'], v: 1, loop: true },   // (18/10, el autor: metralletas mas bajas, 0.65 → 0.45; y despues, con el grupo de combate mas bajo: "las balas de base un poco mas altas" → 0.62, y "los cañones el doble" → 1)      // COMUN: la de siempre (+30%)
+  gun: { f: ['ammo/machinegun_slow.mp3'], v: 1, loop: true, bucle: [0.33, 5.45], entra: 0.33 },   // (17/12, el autor: "apenas se oye al empezar": el archivo trae ~0,33 s casi mudo al principio y 0,07 al final — la rafaga entra y da vueltas por lo que suena)   // (18/10, el autor: metralletas mas bajas, 0.65 → 0.45; y despues, con el grupo de combate mas bajo: "las balas de base un poco mas altas" → 0.62, y "los cañones el doble" → 1)      // COMUN: la de siempre (+30%)
   // PLATA: minigun_ammo2, sacada del .mov que mando el autor (el audio ya era mp3: se copio sin
   // recodificar). Suena ~11 dB mas fuerte que la comun (media -5,4 contra -16,4 dB): por eso 0.2.
   // LOS COMPAÑEROS TIRANDO (6/12, el autor: "que disparen como dispara mi avion … de a rafagas"): la misma metralla, en su

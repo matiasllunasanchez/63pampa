@@ -29,7 +29,7 @@ import { P } from '../data/palette.js';
 import { W, H, HOR, F, PZ } from '../render/ctx.js';
 import { pasoMuesca, muescaDe, velMuesca, cargaMuesca, turboEn } from '../core/muescas.js';
 import { RAS_CORRIDA, RAS_LIBRE } from '../data/tuning.js';
-import { TURBO, ALTO, RAS_ASIST, ISLAS_BOMBA_RECARGA, SIN_PREP_S, STICK_FONDO, MIRA_MANDA, GAS_TOPE, RADAR_DART, EXO_PIL, REGULADOR, CAM_REG, RAFAGAS, CH_MODO } from '../data/tuning.js';
+import { ESQ_CAB, TURBO, ALTO, RAS_ASIST, ISLAS_BOMBA_RECARGA, SIN_PREP_S, STICK_FONDO, MIRA_MANDA, GAS_TOPE, RADAR_DART, EXO_PIL, REGULADOR, CAM_REG, RAFAGAS, CH_MODO } from '../data/tuning.js';
 import { rafagasNuevo, rafagasPaso } from '../core/rafagas.js';
 import { hitbox } from '../core/hitbox.js';
 import { CANON_LIMITE, CANON_TRABA } from '../data/frio.js';
@@ -1177,6 +1177,14 @@ export function flightSystem(dt, deps) {
   }
 
   // cañón
+  // EL CABECEO DE LA CORRIDA (17/12, el autor via DEMO: "los cañones fijos tiran adonde apunta la trompa"): el mismo que
+  // dibuja la hoja 10 (render/plane.js `poseEsquive`, ESQ_CAB). `rasCabTiro`: el que cuenta para el tiro y la mira —solo
+  // con el poder, sin maniobra, y desde que la pose cabeceada se dibuja (ENTRA); nivelado es 0 y todo queda como siempre
+  if (rasante.active()) {
+    const C = ESQ_CAB, obj = Math.abs(plane.vy || 0) < C.MUERTO ? 0 : Math.max(-C.TOPE, Math.min(C.TOPE, (plane.vy || 0) * C.K));
+    run.rasCab = (run.rasCab || 0) + (obj - (run.rasCab || 0)) * Math.min(1, dt * C.VEL);
+    run.rasCabTiro = !run.mv && Math.abs(run.rasCab) > C.ENTRA ? run.rasCab : 0;
+  } else { run.rasCab = undefined; run.rasCabTiro = 0; }
   // (EL FRIO en las islas: el neumatico del cañon del A-4B recarga lento — systems/islas/islas.js `run.frioCanon`)
   run.fireT -= dt * (1 - 0.5 * (run.frioCanon || 0));
   run.tiroT += dt;
@@ -1270,7 +1278,10 @@ export function flightSystem(dt, deps) {
         if (c0) { ty = c0.y; zt = zEncuentro(cn ? cn.vel : 300); }
       }
     }
-    const bala = { x: bx, y: plane.y, z: PZ + 3, x0: bx, y0: plane.y, z0: PZ + 3, tx, ty, path: true };
+    // (17/12) CON EL PODER, LA TROMPA MANDA: la bala sale por la recta del cabeceo dibujado (picando, al agua de adelante; la
+    // misma recta que la mira). Con la mira del mouse apunta el mouse, como siempre
+    if (run.rasCabTiro && !vm.on) ty = plane.y + Math.tan(run.rasCabTiro * Math.PI / 180) * ((zt || 110) - PZ - 3);
+    const bala = { x: bx, y: plane.y, z: PZ + 3, x0: bx, y0: plane.y, z0: PZ + 3, tx, ty, path: true, lado: cn ? 0 : gunSide };   // (`lado`: de que boca sale, render/ammo.js)
     if (zt) bala.zt = zt;
     if (cn) Object.assign(bala, { dano: cn.dano, vel: cn.vel, gordo: cn.gordo });
     if (run.potencia > 1) bala.dano = (bala.dano || 1) * run.potencia;   // BALA PERFORANTE (el banco suelto)

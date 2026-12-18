@@ -4114,7 +4114,10 @@ function dibujarObstaculo(o) {
           const sw = Math.sin(run.t * 1.6 + (o.ph || 0) + o.x);
           col = 4 + (sw > 0.45 ? 2 : sw < -0.45 ? 0 : 1);           // hamacandose
           esc = kk * (0.55 + 0.45 * Math.min(1, (t - ASI) / 0.35));  // se infla
+          // (17/12, el autor via DEMO: "que se note un poco mas"): el TUYO se abre con un tiron — un rato mas grande y se acomoda
+          if (o.arg && t - ASI < EYEC_SE_NOTE.TIRON) esc *= 1 + EYEC_SE_NOTE.TIRON_K * Math.sin(Math.PI * (t - ASI) / EYEC_SE_NOTE.TIRON);
         }
+        if (o.arg) eyeccionSeNote(t, kk, o);
         const a = enemyArt.anclaje('eyectado', 0, 0, { centerY: 0 }, esc);
         enemyArt.drawFrame(ctx, 'eyectado', col, fila, a ? -a.x : 0, { centerY: a ? -a.y : 0 }, esc, false);
         ctx.restore(); ctx.globalAlpha = 1;
@@ -5514,4 +5517,41 @@ export function drawCampoIslas() {
     px(bx + dx, by, w, Math.max(1, hh * 0.4), TUFT_TIP[ci]);
   }
   ctx.globalAlpha = 1;
+}
+
+// LA EYECCION QUE SE NOTA (17/12, el autor via DEMO: "hacer algunas cositas para que se note un poco mas"): sobre el
+// paracaidas del piloto propio (`o.arg`: todos los caminos — el dado del derribo, Q+E en la caida, a pedido, sin
+// combustible), en coordenadas de la pieza y a su escala `kk`: el FOGONAZO del cohete del asiento y su ESTELA de humo
+// hacia abajo (por donde vino), y LA CUPULA del avion —el vidrio— que salta para un costado dando vueltas. Solo dibujo.
+const EYEC_SE_NOTE = { FUEGO: 0.4, HUMO: 1.4, CUPULA: 0.9, TIRON: 0.5, TIRON_K: 0.35 };
+function eyeccionSeNote(t, kk, o) {
+  const E = EYEC_SE_NOTE, u = Math.max(1, kk * 0.18);
+  // la estela: bocanadas grises que se abren y se apagan, en fila debajo del asiento
+  if (t < E.HUMO) {
+    for (let i = 1; i <= 6; i++) {
+      const edad = t - i * 0.05; if (edad < 0) continue;
+      const al = Math.max(0, 0.55 * (1 - t / E.HUMO) * (1 - i / 7));
+      const rr = u * (1.6 + i * 0.5 + edad * 3);
+      ctx.globalAlpha = al; ctx.fillStyle = i < 2 ? '#d9d4c8' : '#9a9a94';
+      ctx.beginPath(); ctx.arc((Math.sin(i * 2.1 + (o.ph || 0)) * u), i * u * 3.2, rr, 0, 6.2832); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+  // el fogonazo: una lengua blanca y naranja que sale de abajo del asiento y se achica
+  if (t < E.FUEGO) {
+    const f = 1 - t / E.FUEGO, l = u * 9 * f * (0.8 + 0.2 * Math.sin(t * 90));
+    ctx.fillStyle = '#ff9a2e'; ctx.fillRect(Math.round(-u * 1.2), Math.round(u), Math.max(2, Math.round(u * 2.4)), Math.max(2, Math.round(l)));
+    ctx.fillStyle = '#fff4c2'; ctx.fillRect(Math.round(-u * 0.6), Math.round(u), Math.max(1, Math.round(u * 1.2)), Math.max(1, Math.round(l * 0.55)));
+    if (t < 0.08) { ctx.globalAlpha = 0.8 * (1 - t / 0.08); ctx.fillStyle = '#fffbe6'; ctx.beginPath(); ctx.arc(0, u * 2, u * 7, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1; }
+  }
+  // la cupula: sale primero (arriba), se va para el costado contrario a la deriva del piloto y cae girando
+  if (t < E.CUPULA) {
+    const lado = (o.vx || 0) > 0 ? -1 : 1, cx = lado * u * 26 * t, cy = -u * 18 * t + u * 34 * t * t;
+    ctx.save(); ctx.translate(Math.round(cx), Math.round(cy)); ctx.rotate(lado * t * 9);
+    ctx.globalAlpha = Math.min(1, 3 * (E.CUPULA - t));
+    ctx.fillStyle = '#9fd4e6'; ctx.fillRect(Math.round(-u * 3), Math.round(-u), Math.round(u * 6), Math.max(2, Math.round(u * 2)));
+    ctx.fillStyle = '#e9f7fb'; ctx.fillRect(Math.round(-u * 2), Math.round(-u), Math.round(u * 2.5), Math.max(1, Math.round(u * 0.7)));
+    ctx.fillStyle = '#3a4038'; ctx.fillRect(Math.round(-u * 3), Math.round(u * 0.6), Math.round(u * 6), Math.max(1, Math.round(u * 0.5)));
+    ctx.restore(); ctx.globalAlpha = 1;
+  }
 }
