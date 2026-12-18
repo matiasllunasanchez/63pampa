@@ -4012,6 +4012,7 @@ function tagFalla(n, cy, x, w, der) {
     const yt = Math.round(cy + 0.5 - hh / 2);
     ctx.globalAlpha *= e;   // (16/12: entra deslizando y apareciendo, sin recorte — ver TAG_DESLIZA)
     if (e >= 1) anota('tag', xt, yt, tw, hh);
+    if (!der) tagDer = Math.max(tagDer, borde + 1 + tw);   // (lo que corre la columna del radar: xIzquierda)
     ctx.fillStyle = '#0a0e11ee'; ctx.fillRect(xt, yt, tw, hh);
     ctx.fillStyle = col; ctx.fillRect(der ? xt + tw - 1 : xt, yt, 1, hh);
     if (titila && Math.sin(vida * 14) < -0.35) { ctx.restore(); continue; }   // la letra se apaga a ratos; la lengueta queda   // el canto pegado a la placa, en su color
@@ -4049,6 +4050,7 @@ function tagAviso(n, cy, x, w, der) {
   const yt = Math.round(cy + 0.5 - hh / 2);
   ctx.globalAlpha *= e;
   if (e >= 1) anota('tag', xt, yt, tw, hh);
+  if (!der) tagDer = Math.max(tagDer, borde + 1 + tw);   // (lo que corre la columna del radar: xIzquierda)
   ctx.fillStyle = '#0a0e11ee'; ctx.fillRect(xt, yt, tw, hh);
   ctx.fillStyle = a.col; ctx.fillRect(der ? xt + tw - 1 : xt, yt, 1, hh);
   ctx.textAlign = 'center'; ctx.fillStyle = a.col; ctx.strokeStyle = a.col; ctx.lineWidth = 0.32; ctx.lineJoin = 'round';
@@ -4094,6 +4096,7 @@ function tagDerribado(n, cy, x, w, der) {
   const yt = Math.round(cy + 0.5 - hh / 2);
   ctx.globalAlpha *= e;
   if (e >= 1) anota('tag', xt, yt, tw, hh);
+  if (!der) tagDer = Math.max(tagDer, borde + 1 + tw);   // (lo que corre la columna del radar: xIzquierda)
   ctx.fillStyle = D.FONDO; ctx.fillRect(xt, yt, tw, hh);
   ctx.fillStyle = MUERTE_ROJO; ctx.fillRect(der ? xt + tw - 1 : xt, yt, 1, hh);
   ctx.textAlign = 'center'; ctx.fillStyle = D.LETRA; ctx.strokeStyle = D.LETRA; ctx.lineWidth = 0.32; ctx.lineJoin = 'round';
@@ -4186,13 +4189,27 @@ const SQ_VPASO_MIN = 7, SQ_IND_H = 10;
  *  ser consistente"): la columna izquierda no alcanzaba para el peor caso (radar + su pestaña + SEA CAT + 8 aviones + los Mirage
  *  del Peru + la pirueta) sin apretar filas. Ahora es un CARRIL propio en la esquina: arriba, el lugar de las dos filas del Peru
  *  (reservado siempre, aunque no esten: nada se corre cuando aparecen), su indicativo y las filas, a paso lleno. A su derecha,
- *  el carril de las lenguetas (SQ_TAB_W) y despues la columna del radar (XIZ_FUERA), que arranca debajo de la cinta (YIZ_FUERA).
+ *  las lenguetas y la columna del radar (xIzquierda: pegada, o corrida lo que ocupan las lenguetas), debajo de la cinta (YIZ_FUERA).
  *  Abajo a la izquierda quedan solo la pirueta, el nombre del avion y la cara. (La cabina tiene su tablero: ahi sigue al
  *  costado del piloto, como antes.) */
 const SQ_TOP = MARGEN + 6;                    // debajo del rotulo del despegue (RUMBO_Y + RUMBO_H + 2)
 const SQ_PERU_RES = 2 * SQ_VPASO + 2 + 1;     // la placa de los Mirage del Peru (2 filas + bordes) y su aire
-const SQ_TAB_W = 46;                          // el carril de las lenguetas (la mas larga, en ingles, entra)
-export const XIZ_FUERA = MARGEN + Math.ceil(SQ_W * (2 / 3)) + 1 + SQ_TAB_W + AIRE;   // donde arranca la columna del radar
+// (18/12, el autor: "¿DONDE PUSISTE EL RADAR? ¿QUE ES ESTO?" — un carril fijo de 46 dejaba la alerta flotando en el medio
+// del cielo cuando no habia lenguetas): la columna del radar se apoya PEGADA a la escuadrilla (XIZ_FUERA) y se corre a la
+// derecha solo lo que ocupan las lenguetas que estan a la vista (`tagDer`, el canto derecho de la mas larga), y vuelve
+export const XIZ_FUERA = MARGEN + Math.ceil(SQ_W * (2 / 3)) + AIRE;   // donde arranca la columna del radar sin lenguetas
+let tagDer = 0, tagDerAnt = 0;
+const xIzK = { x: 0, t: -1 };   // la x de la columna del radar, que se mueve
+const XIZ_MUEVE = 0.12;   // s: lo que tarda en volver cuando se van las lenguetas
+/** Donde va la columna del radar este cuadro: pegada a la escuadrilla, o a la derecha de las lenguetas a la vista. */
+function xIzquierda() {
+  const meta = Math.max(XIZ_FUERA, Math.ceil(tagDerAnt) + AIRE);
+  const dt = xIzK.t < 0 || run.t < xIzK.t ? 1 : Math.min(0.1, run.t - xIzK.t);
+  xIzK.t = run.t;
+  // les hace lugar de una (ninguna lengueta la pisa) y vuelve suave
+  xIzK.x = meta >= xIzK.x ? meta : Math.max(meta, xIzK.x - (xIzK.x - meta + 1) * dt / XIZ_MUEVE);
+  return Math.round(xIzK.x);
+}
 export const YIZ_FUERA = MARGEN + 11 + AIRE;  // debajo de la cinta de arriba (MARGEN + 11 de alto)
 let colIzqAbajo = 0;
 let sqPaso = SQ_VPASO;
@@ -5200,6 +5217,7 @@ export function drawHUD(h) {
   if (hudForzar.h) h = { ...h, ...hudForzar.h };
   if (hudForzar.run) Object.assign(run, typeof hudForzar.run === 'function' ? hudForzar.run(run) : hudForzar.run);   // (una funcion: lo que depende del reloj)
   cajasZ.length = 0; zonaId = null;
+  tagDerAnt = tagDer; tagDer = 0;   // (las lenguetas se dibujan despues que la columna del radar: manda el cuadro anterior)
   focoIds = h.foco || [];
   soloTero = !!h.unaVida;
   cajaCinta = null;   // ver cintaCaja: una caja de otro cuadro no cuenta
@@ -5223,7 +5241,7 @@ export function drawHUD(h) {
   // al kilometraje y al record, porque los tres contestan la misma pregunta.
   // ARRANCA EN EL MISMO MARGEN QUE LA CINTA Y LA PLACA DEL BLANCO (8/10, el autor: "esto tiene que estar
   // alineado"): en 3 la placa del escuadron quedaba un pixel mas arriba que el resto de la fila.
-  const xIz = enCabina() ? MARGEN : XIZ_FUERA;   // (17/12: a la derecha del carril de la escuadrilla y sus lenguetas)
+  const xIz = enCabina() ? MARGEN : xIzquierda();   // (17/12: a la derecha del carril de la escuadrilla y sus lenguetas)
   let ty = enCabina() ? MARGEN : YIZ_FUERA;
   // vidas del escuadron. Con 1 avion no se dibuja: seria un tablero de nada
   // (13/12, el autor via DEMO: "la escuadrilla vertical a la izquierda, arriba de la cara del piloto"): ya no ocupa esta

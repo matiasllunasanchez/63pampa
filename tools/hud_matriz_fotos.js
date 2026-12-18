@@ -62,6 +62,7 @@ async function caso(nombre, arrancar, peru) {
   const c = JSON.parse(await js('JSON.stringify(__cajasHud())')), p = await js('__squadPaso()');
   const mal = choques(c);
   if (p.paso !== p.lleno) mal.push(`escuadrilla apretada (${p.paso} de ${p.lleno})`);
+  for (const b of c) if (b.w > 0 && b.h > 0 && (b.x < -0.5 || b.y < -0.5 || b.x + b.w > 320.5 || b.y + b.h > 180.5)) mal.push(`se sale de la pantalla: ${b.id}${caja(b)}`);
   console.log(`${mal.length ? '   ✗' : '   ✓'} ${nombre}${mal.length ? ': ' + mal.join(', ') : ''}`);
   fallas += mal.length ? 1 : 0;
   if (OUT) {

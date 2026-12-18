@@ -86,6 +86,9 @@ function mirar(nombre) {
   const fallas = choques().map(m => `${nombre}: se pisan ${m}`);
   const p = hud.squadPaso();
   if (run.squad > 1 && p.paso !== p.lleno) fallas.push(`${nombre}: la escuadrilla se apreto (paso ${p.paso} de ${p.lleno})`);
+  // (18/12, el autor: un medio circulo cortado en el borde izquierdo) NADA AFUERA: ninguna caja se sale de la pantalla (320×180)
+  for (const b of hud.cajasHud()) if (b.w > 0 && b.h > 0 && (b.x < -0.5 || b.y < -0.5 || b.x + b.w > 320.5 || b.y + b.h > 180.5))
+    fallas.push(`${nombre}: se sale de la pantalla ${b.id}`);
   return fallas;
 }
 
