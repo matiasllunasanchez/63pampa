@@ -24,6 +24,7 @@
 // y la campaña nunca pasa por ahi, asi que quien lo necesitara apagado en campaña quedaria
 // atrapado. Ver el bloque OPT_ROWS en game.js.
 import { S, cfg, plane } from './state.js';
+import { ESQUIVE } from '../data/perfiles.js';
 import { run } from './run.js';
 import { SENALES } from '../data/senales.js';
 // LA CURVA DEL ZIGZAG tambien inclina el mundo (PLAN_PASILLO_ZIGZAG Z2). Se importa del
@@ -192,7 +193,7 @@ const FREE_LEVEL = 2.2;
 export function stepHorizon(dt, d) {
   if (S.state !== 'play' && S.state !== 'pulso') {
     // fuera del vuelo el avion vuelve derecho, no se queda torcido para siempre
-    run.freeRoll = 0; run.freeRollV = 0;
+    run.freeRoll = 0; run.freeRollV = 0; run.rolSostT = 0; run.rolSueltoT = 0;
     return;
   }
   // (1/12, el autor: "el rol en el momentum esta lento, deberia ir normal"): con el momentum puesto el giro corre en
@@ -201,6 +202,10 @@ export function stepHorizon(dt, d) {
   // (cada avion rola a su paso: `run.rolidoK`, data/perfiles.js — el Hercules casi nada, el Pucara mas rapido)
   run.freeRollV += (d * FREE_ROLL_V * (run.rolidoK || 1) - run.freeRollV) * Math.min(1, dt * 2.8);
   run.freeRoll += run.freeRollV * dt;
+  // (18/12) cuanto hace que rola SIN SOLTAR (y cuanto que solto): el esquive del rolido es del golpe, no de sostenerlo
+  // (data/perfiles.js ESQUIVE.ROLIDO_FRESCO, lo lee systems/damage.js)
+  if (d) { run.rolSostT = (run.rolSostT || 0) + dt; run.rolSueltoT = 0; }
+  else if ((run.rolSueltoT = (run.rolSueltoT || 0) + dt) >= ESQUIVE.ROLIDO_FRESCO.RECARGA) run.rolSostT = 0;
   // SIN tecla se endereza solo, y por el CAMINO CORTO. Primero se DESCARTAN las vueltas enteras
   // —2*PI es el mismo angulo que 0, asi que restarlas no se ve— y recien despues se interpola a
   // cero. Sin ese descarte el acumulado se queda clavado en 6.28 para siempre: visualmente

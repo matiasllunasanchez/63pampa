@@ -29,7 +29,7 @@ import { RADAR_PROPIO } from './radar_propio.js';
 export const MANIOBRAS = {
   agil: null,
   rigido: ['mask', 'climb', 'climbmax', 'dive', 'divemax', 'tonel', 'breakt', 'sturn', 'jink', 'loyo', 'hiyo', 'salto',
-    'popup', 'splits', 'cobra', 'derrape'],
+    'popup', 'splits', 'cobra', 'derrape', 'gsost'],
   pesado: ['mask', 'climb', 'climbmax', 'dive', 'divemax'],
 };
 
@@ -49,19 +49,40 @@ const BASE = { maniobras: 'agil', rolido: 1, bancoKm: null, grupos: {}, fallasK:
  *  puede hacer cada avion"). Cuando un DISPARO te alcanza (no un choque, no una bomba propia, no la onda) se tira la
  *  chance: base del avion + lo que suma la pirueta en curso × su clase. Si sale, pasa de largo (core/esquive.js). Las
  *  piruetas que el avion no puede hacer no suman porque no las puede hacer. Numeros de juego. */
+// LA ESCALA DE LAS PIRUETAS (18/12, el autor via DEMO): 1 BASICA = un gesto (trepar, picar, pegarse), 2 QUIEBRE = una
+// figura corta, 3 ACROBACIA = una figura larga o encadenada, 4 MAESTRA = la vuelta entera (el mortal), 5 AL LIMITE = la
+// G SOSTENIDA. Lo que vale cada nivel: el bono de esquive mientras dura y la chance de romperle la guia a un misil al
+// arrancarla. (…y el autor: "subi un poco mas la escala, sobre todo las ultimas": la subida es mas empinada arriba, y
+// cada nivel trae su propio TOPE de esquive — ESQUIVE.TOPE_NIVEL — porque con el tope unico de 0,75 los niveles 3 a 5
+// daban lo mismo)
+export const ESQUIVE_NIVEL = [0, 0.15, 0.3, 0.42, 0.54, 0.65];
+// los nombres (internos por ahora: donde se muestran no esta decidido). En ingles: data/en/datos.js
+export const NIVEL_NOMBRE = [null, 'BÁSICA', 'QUIEBRE', 'ACROBACIA', 'MAESTRA', 'AL LÍMITE'];
+export const COMPLEJIDAD = {
+  climb: 1, climbmax: 1, dive: 1, divemax: 1, mask: 1, popup: 1, salto: 1,
+  tonel: 2, sturn: 2, jink: 2, hiyo: 2, loyo: 2, cobra: 2,
+  breakt: 3, splits: 3, derrape: 3, barrel: 3, spin: 3, cielo: 3, barrena: 3, isl_vertical: 3,
+  mortal: 4, cobrainv: 4, isl_vuelta: 4,
+  gsost: 5,
+};
 export const ESQUIVE = {
   TOPE: 0.75,               // nunca invulnerable: aun en la mejor pirueta, uno de cada cuatro te pega
+  // (18/12) …salvo que la pirueta en curso sea de las altas: su nivel (COMPLEJIDAD) trae un tope propio. Nunca 1: aun en
+  // la G SOSTENIDA, uno de cada ocho te pega
+  TOPE_NIVEL: [0.75, 0.75, 0.78, 0.81, 0.85, 0.88],
   // lo que suma cada pirueta MIENTRAS DURA (data/moves.js; las de las islas con `isl_` + su clase)
-  PIRUETA: {
-    jink: 0.4, breakt: 0.4, sturn: 0.35, tonel: 0.35, splits: 0.4, derrape: 0.4,
-    barrel: 0.45, spin: 0.45, mortal: 0.5, cobrainv: 0.5, cobra: 0.3,
-    cielo: 0.35, barrena: 0.35, hiyo: 0.25, salto: 0.15, loyo: 0.25, popup: 0.15, mask: 0.15, climb: 0.1, climbmax: 0.1, dive: 0.1, divemax: 0.15,
-    isl_vuelta: 0.5, isl_vertical: 0.35,
-  },
+  // (18/12, el autor via DEMO: "toda pirueta da buena chance de esquivar, y cuanto mas compleja, mas") — sale de la ESCALA
+  // por complejidad (abajo, ESQUIVE_NIVEL / COMPLEJIDAD), y el mismo numero es la chance de que un misil guiado te PIERDA
+  // al arrancarla (systems/moves.js romperGuia)
+  PIRUETA: null,
   // ROLAR TAMBIEN ESQUIVA (30/11, el autor: "rolar aumenta la probabilidad de esquivar misiles o lo que sea? DEBERIA"): el
   // giro libre [Q]/[E] (core/horizon.js) suma hasta esto rolando a la velocidad del tonel, en proporcion a lo rapido que
   // gira (un avion que rola lento suma menos) y por su clase. No se apila con la pirueta: cuenta la mayor de las dos.
   ROLIDO: 0.3,
+  // …PERO SOLO EL GOLPE DE ROLIDO (18/12, el autor via DEMO: "que no se pueda spamear y pasar el nivel"; medido en Node:
+  // rolar sin soltar dejaba el esquive clavado en el tope, gratis). El bono es entero el primer PLENO s de giro seguido, se
+  // apaga del todo a los APAGA s y vuelve recien tras RECARGA s sin rolar (core/horizon.js lleva la cuenta)
+  ROLIDO_FRESCO: { PLENO: 1, APAGA: 2, RECARGA: 1 },
   // LA VELOCIDAD MANDA (12/12, core/esquive.js): base = (la del avion + K) × la velocidad sobre la de siempre (tope MAX), y
   // la pirueta la multiplica por 1 + PIRUETA × su bono. Un A-4 (0,08): zona 1 ~0,17, zona 4 ~0,36, con turbo ~0,53; en
   // pleno mortal (bono 0,5) se duplica, hasta TOPE. Despacio te pegan mas; rapido, el peligro es chocar
@@ -69,14 +90,19 @@ export const ESQUIVE = {
   // cuanto del bono de la pirueta le toca a cada clase de avion (uno duro la hace mas lenta y abierta)
   CLASE: { agil: 1, rigido: 0.85, pesado: 0.6 },
   // LO QUE SE ESQUIVA: lo que te tiran. Chocar, la bomba propia, la onda y los palos del buque, no.
+  // ROMPER LA GUIA al arrancar una pirueta (18/12): solo los misiles guiados a menos de RANGO de profundidad, y cada misil
+  // tira una sola vez cada CD segundos (encadenar toneles no lo deja tirar de nuevo enseguida)
+  ROMPE: { RANGO: 170, CD: 2.5 },
   CAUSAS: ['death_aa', 'death_aagun', 'death_gunfire', 'death_missile', 'death_sidewinder', 'death_aden', 'death_caza',
     'death_popa', 'death_45', 'death_seacat', 'death_seawolf', 'death_seadart'],
 };
+ESQUIVE.PIRUETA = Object.fromEntries(Object.entries(COMPLEJIDAD).map(([id, n]) => [id, ESQUIVE_NIVEL[n]]));
+
 
 // EL ALA DELTA AL RAS (23/11, el autor: "Dagger/Mirage no pueden hacer todas las piruetas cerca del agua" — "poca
 // maniobrabilidad a baja altura: su ala en delta perdia energia rapidamente al girar cerrado"): por debajo de `alto` m no
 // salen las de giro cerrado y los frenos (`sin`); arriba, las de su clase como siempre
-const RAS_DELTA = { alto: 25, sin: ['breakt', 'sturn', 'splits', 'loyo', 'cobra', 'derrape', 'mortal', 'cobrainv'] };
+const RAS_DELTA = { alto: 25, sin: ['breakt', 'sturn', 'splits', 'loyo', 'cobra', 'derrape', 'mortal', 'cobrainv', 'gsost'] };
 // EL A-4B SKYHAWK, SUBSONICO PERO AGIL (15/12, el autor: "mas agilidad lateral y demas para el A-4B"): pierde el
 // estampido (no pasa Mach 0,9 al ras: skyhawk.org, Francillon) y a cambio se corre mas de costado, rola mas rapido y
 // esquiva mas. Numeros de juego, medidos en Node contra el esquive de antes

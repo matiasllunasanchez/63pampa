@@ -13,12 +13,16 @@ const SPLITS_BAJA = { VY: 42, MAX_S: 4 };   // (12/12) la caida del SPLIT-S con 
 import { plane, cfg, S, stats } from '../core/state.js';
 import { run } from '../core/run.js';
 import { geoActiva, geoPorPunto, esTierraEn } from '../core/geografia.js';   // G1: agua o tierra, por punto
-import { parts } from '../core/world.js';
+import { parts, missiles } from '../core/world.js';
+import { perderPorTurbo } from '../core/aim9.js';
+import { ESQUIVE, COMPLEJIDAD } from '../data/perfiles.js';
+/** lo que cobra arrancar la pirueta `id`, en % de tanque (FUEL_NIVEL para las de nivel 4 y 5, FUEL_PIRUETA las demas) */
+export const costoPirueta = id => FUEL_NIVEL[COMPLEJIDAD[id]] ?? FUEL_PIRUETA;
 import { proj, popup } from '../core/fx.js';
 import { sfxOne, beep } from './audio.js';
 import { P } from '../data/palette.js';
 import { PZ, W, H } from '../render/ctx.js';
-import { FLY_X, FUEL_PIRUETA, SALTO, COBRA, DERRAPE, MORTAL, COBRA_INV, POPUP, QUIEBRE, JINK, PIQUE, ALTO, CIELO, MORTAL_PICADA } from '../data/tuning.js';
+import { FLY_X, FUEL_PIRUETA, SALTO, COBRA, DERRAPE, MORTAL, COBRA_INV, POPUP, QUIEBRE, JINK, PIQUE, ALTO, CIELO, MORTAL_PICADA, GSOST, FUEL_NIVEL, MAREO } from '../data/tuning.js';
 import { MOVES } from '../data/moves.js';
 import { tx, T } from '../core/i18n.js';
 
@@ -59,6 +63,8 @@ export function startMove(id, dir, tgt, act) {
   if (B === plane && !cfg.moves && !MOVES[id].legado) return false;
   if (E.mv || E.rollCd > 0) return false;
   const M = MOVES[id]; if (!M) return false;
+  // EL MAREO (MAREO, data/tuning.js): cuenta la racha del jugador; RESET s sin piruetas la vuelve a cero
+  if (B === plane) { if (run.t - (run.mareoFin ?? -99) > MAREO.RESET) run.mareoN = 0; run.mareoN = (run.mareoN || 0) + 1; }
   E.mv = id; E.mvT = 0; E.mvDir = dir || 1; E.mvY0 = B.y; E.mvX0 = B.x; E.mvTgt = tgt || 0; E.mvFase = '';
   // EL PICO DE NAFTA (PLAN_MISION_CINCO_FASES §3: "si no cuestan, el jugador vuela haciendo
   // toneles"). Va ACA, en el unico lugar por donde entran TODAS las piruetas —el tonel legado
@@ -68,7 +74,7 @@ export function startMove(id, dir, tgt, act) {
   // SOLO AL JUGADOR (`B === plane`): un Fiel piruetando en una cinematica no gasta de tu tanque.
   // Y solo con COMBUSTIBLE: SI — con el tanque infinito las piruetas siguen siendo gratis, que es
   // lo que las mantiene libres en los modos donde la nafta no es el tema.
-  if (B === plane && cfg.fuelOn) run.fuel = Math.max(0, run.fuel - FUEL_PIRUETA);
+  if (B === plane && cfg.fuelOn) run.fuel = Math.max(0, run.fuel - costoPirueta(id));
   E.mvRoll = 0; E.mvExtra = 0; E.mvGiro = 0; E.mvVertG = 0; E.mvSteep = 0; E.mvCobra = 0; E.mvMortal = 0; E.mvPicada = false; E.mvBajaYa = false; E.mvFreno = 0; E.mvSeed = (Math.random() * 9999) | 0;
   // feedback de entrada: nombre de la maniobra sobre el velocimetro + rafaga de aire. Es del
   // JUGADOR: el rotulo y el sonido dicen "vos hiciste esto". Un actor los apaga (`act.mudo`) o la
@@ -76,12 +82,44 @@ export function startMove(id, dir, tgt, act) {
   // (2/12, feedback de Mario: "nombres de piruetas en pantalla cuando las haces bien"): el NOMBRE sale al TERMINARLA (abajo,
   // en el fin), y si en el medio esquivaste algo —misil, balas: stats.dodges— dice ¡ESQUIVADO! al lado
   E.mvMudo = !!(act && act.mudo);
-  if (B === plane) run.mvDodge0 = stats.dodges || 0;
+  if (B === plane) { run.mvDodge0 = stats.dodges || 0; romperGuia(id); }
   if (!(act && act.mudo)) {
     sfxOne('waveFly');
     beep(430, 0.14, 'triangle', 0.05, 820);
   }
   return true;
+}
+
+/** LA ESPERA DEL JUGADOR al cerrar una pirueta: la del mareo (MAREO.ESPERA por la racha), o el BLOQUEO si llego al TOPE —
+ *  ahi la racha vuelve a cero y la cara sigue mareada hasta `run.mareoBloq`. */
+function esperaMareo() {
+  const n = run.mareoN || 0;
+  run.mareoFin = run.t;
+  if (n >= MAREO.TOPE) { run.mareoN = 0; run.mareoBloq = run.t + MAREO.BLOQUEO; return MAREO.BLOQUEO; }
+  return MAREO.ESPERA[n] ?? MAREO.ESPERA[MAREO.ESPERA.length - 1];
+}
+// (¿esta mareado? lo lee render/hud.js de run.mareoN / mareoFin / mareoBloq)
+
+/** TODA PIRUETA PUEDE HACER QUE EL MISIL TE PIERDA (18/12, el autor via DEMO: "como toda pirueta; cuanto mas compleja,
+ *  mas chance"): al arrancarla, cada misil guiado cerca (ESQUIVE.ROMPE.RANGO) tira una vez con la chance de su nivel
+ *  (data/perfiles.js ESQUIVE.PIRUETA) por la clase del avion. El Sidewinder de la cola te pierde como con el turbo de golpe
+ *  (core/aim9.js); los demas dejan de corregir y se abren. Un misil no vuelve a tirar hasta ROMPE.CD. Devuelve cuantos. */
+export function romperGuia(id) {
+  const base = ESQUIVE.PIRUETA[id] || 0;
+  if (!base) return 0;
+  const k = base * (ESQUIVE.CLASE[run.esquiveClase || 'agil'] ?? 1), R = ESQUIVE.ROMPE;
+  let n = 0;
+  for (const m of missiles) {
+    if (m.done || m.cebo || m.senuelo || m.sinBlanco || m.tracer || m.tipo === 'aden') continue;
+    if (Math.abs(m.z - PZ) > R.RANGO || run.t - (m.rompeT ?? -99) < R.CD) continue;
+    m.rompeT = run.t;
+    if (Math.random() >= k) continue;
+    if (m.tipo === 'aim9') { if (perderPorTurbo(m)) { m.turboPierde = true; n++; } continue; }
+    if (m.z <= PZ) continue;
+    m.sinBlanco = true; m.sinGuia = true;
+    m.kx = (m.x >= plane.x ? 1 : -1) * 16; m.vx = (m.vx || 0) + m.kx; n++;
+  }
+  return n;
 }
 
 /** ¿Puede disparar / usar turbo ahora? (lo consultan flight.js y el HUD)
@@ -185,6 +223,8 @@ export const enCobraPlantada = () => run.mv === 'cobra' && run.mvT / MOVES.cobra
  *  esta resta el avion pega un salto vertical de un cuadro al convertir. */
 export function cobraAlMortal() {
   if (!enCobraPlantada()) return false;
+  // (18/12) el mortal es MAESTRA: la cobra ya pago lo suyo, se cobra la diferencia (FUEL_NIVEL)
+  if (cfg.fuelOn) run.fuel = Math.max(0, run.fuel - Math.max(0, costoPirueta('mortal') - costoPirueta('cobra')));
   const P_ENTRA = 0.12;                                   // el arranque de la meseta de MORTAL.VUELTA
   run.mv = 'mortal';
   run.mvT = MOVES.mortal.dur * P_ENTRA;
@@ -235,6 +275,8 @@ const bell = p => Math.sin(Math.PI * Math.max(0, Math.min(1, p)));
  *  topes de FLY_X/FLY_TOP y el roce funcionan igual que siempre). */
 export function movesSystem(dt, inp, act) {
   const B = cuerpoDe(act), E = estadoDe(act);
+  // (la G SOSTENIDA cortada en el medio —un relevo, un choque— no deja el dibujo colgado en la hoja 6)
+  if (E.gsTV && E.mv !== 'gsost') { E.mvTonelV = null; E.gsTV = false; }
   if (!E.mv) return;
   const M = MOVES[E.mv];
   E.mvT += dt;
@@ -554,6 +596,30 @@ export function movesSystem(dt, inp, act) {
       B.pitch = 0;
       break;
     }
+    case 'gsost': {
+      // LA G SOSTENIDA (GSOST, data/tuning.js): la trompa a medio freno, la C de ida al costado girando, la punta, la vuelta
+      // a su carril y la trompa abajo. El dibujo es el v1 PROVISORIO (sin horneado): la cobra de 40° de la hoja 4 al
+      // entrar y salir (`mvCobra`), y en la C la hoja 6 (`mvTonelV`, el lomo de tres cuartos) girada en pantalla (`mvGiro`)
+      const G = GSOST, ss = t => { const c = Math.max(0, Math.min(1, t)); return c * c * (3 - 2 * c); };
+      const sube = ss(p / G.ENTRA), baja = 1 - ss((p - G.VUELVE) / (1 - G.VUELVE));
+      const env = Math.min(sube, baja);                                  // cuanto de la pose esta puesta (0 → 1 → 0)
+      const c = p < G.IDA ? ss((p - G.ENTRA) / (G.IDA - G.ENTRA)) : p < G.PUNTA ? 1 : ss(1 - (p - G.PUNTA) / (G.VUELVE - G.PUNTA));
+      const enC = p > G.ENTRA && p < G.VUELVE;
+      E.mvCobra = enC ? 0 : G.COBRA * env;
+      E.mvFreno = COBRA.CORTE * G.ACERCA * env;
+      if (B === plane) {
+        E.mvTonelV = enC ? dir * G.TV * Math.max(0.15, c) : null; E.gsTV = true;
+        E.mvGiro = enC ? dir * G.GIRO * c * Math.PI / 180 : 0;
+      }
+      E.spd *= Math.exp(-G.FRENO * env * dt);
+      // la C: se corre LADO hacia `dir` y vuelve a donde estaba (persigue la curva, como el salto)
+      const xDes = E.mvX0 + dir * G.LADO * c;
+      B.vx = Math.max(-70, Math.min(70, (xDes - B.x) / Math.max(dtX, 1e-3)));
+      B.vy = 1.5 * env;
+      B.bank = 0; B.pitch = Math.min(1, env * 1.2);
+      if (B === plane && env > 0.6) run.shake = Math.min(4, run.shake + dt * 6);
+      break;
+    }
     case 'sturn': {
       // barrido en S: seno completo — se abre, cruza y VUELVE al carril
       B.vx = dir * 52 * Math.sin(2 * Math.PI * p);
@@ -686,7 +752,8 @@ export function movesSystem(dt, inp, act) {
   }
 
   if (E.mvT >= M.dur) {                       // fin: devuelve el avion y arranca el cooldown
-    E.mv = null; E.mvRoll = 0; E.mvGiro = 0; E.mvSteep = 0; E.mvCobra = 0; E.mvMortal = 0; E.mvPicada = false; E.mvBajaYa = false; E.mvFreno = 0; E.rollCd = MV_CD;
+    if (E.mv === 'gsost' && B === plane) E.mvTonelV = null;   // (la G SOSTENIDA dibujaba con la hoja 6)
+    E.mv = null; E.mvRoll = 0; E.mvGiro = 0; E.mvSteep = 0; E.mvCobra = 0; E.mvMortal = 0; E.mvPicada = false; E.mvBajaYa = false; E.mvFreno = 0; E.rollCd = B === plane ? esperaMareo() : MV_CD;
     E.mvFase = ''; E.mvPose = 0;
     E.mvVert = 0; E.mvVertG = 0;
     if (B === plane) run.derrapeAgua = 0;
@@ -747,7 +814,7 @@ if (typeof window !== 'undefined') window.__mvdbg = () => {
 if (typeof window !== 'undefined') window.__mvreset = (y, spd) => {
   run.mv = null; run.mvT = 0; run.mvRoll = 0; run.mvGiro = 0; run.mvSteep = 0; run.mvCobra = 0; run.mvFreno = 0;
   run.mvFase = ''; run.mvPose = 0; run.derrapeAgua = 0; run.mvMortal = 0; run.mvPicada = false; run.mvBajaYa = false;
-  run.rollCd = 0;
+  run.rollCd = 0; run.mareoN = 0; run.mareoFin = -99; run.mareoBloq = -99;
   plane.x = 0; plane.vx = 0; plane.vy = 0; plane.bank = 0; plane.pitch = 0;
   plane.y = y === undefined ? 24 : +y;
   run.spd = spd === undefined ? 78 : +spd;

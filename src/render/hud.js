@@ -38,7 +38,7 @@ import { T, tx } from '../core/i18n.js';
 import { AGU, ancho as anchoSector, pos as posInd, ventana as ventanaAgu,
   concentracion as concSeg } from '../core/aguante.js';
 import { P, RADAR_VERDE, RADAR_OPACO, RADAR_GRIS, colDefensa } from '../data/palette.js';
-import { ALTO, FALLA_ALERTA, VIENTO_ALTO, TANQUE_INTERNO_KM, TANQUE_EXTRA_KM, GAS_TOPE, REGULADOR, TURBO_K, GAS_ZONAS } from '../data/tuning.js';
+import { ALTO, FALLA_ALERTA, VIENTO_ALTO, TANQUE_INTERNO_KM, TANQUE_EXTRA_KM, GAS_TOPE, REGULADOR, TURBO_K, GAS_ZONAS, MAREO } from '../data/tuning.js';
 import { va as vientoAltoEst } from '../core/vientoAlto.js';
 import { velMuesca, turboEn } from '../core/muescas.js';
 import { MSL_MAX, RADAR_ALT, EST_MAX, EST_PERDER_S, VOZ_COLS, KMH_U, A_MAR, M_CONO, FLY_TOP, BANDA_ALT, PERF_ALT, ZONAS_GASTO, METRALLAS } from '../data/tuning.js';
@@ -54,7 +54,7 @@ import { icono, iconoEn, tonos } from './iconos.js';
 import { ICONO_BUQUE, ICONO_BUQUE_NOMBRE, CANON_METAL } from '../data/iconos.js';
 import { SHIP_CLASS } from '../data/ships.js';
 import { carasGeneral } from '../data/pilotos_generales.js';
-import { CARA_PILOTO, GESTOS, GESTO_SOSTEN, SONRISA_PTS, SONRISA_T, GESTOS_EXTRA, GESTOS_ORDEN, EUFORIA_T, MAREADO_T, MAREO_ENTRE } from '../data/gestos.js';
+import { CARA_PILOTO, GESTOS, GESTO_SOSTEN, SONRISA_PTS, SONRISA_T, GESTOS_EXTRA, GESTOS_ORDEN, EUFORIA_T } from '../data/gestos.js';
 import { radio, visible as radioVisible } from '../core/radioVN.js';
 import { radarP } from '../core/radarPropio.js';
 import { siluetaAvion } from './plane.js';
@@ -3389,11 +3389,15 @@ export const pilotoCaja = () => cajaPiloto;
 export const sinTilde = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
 
 /** Que cara le toca AHORA, por lo mismo que lo dice el tablero. De mas a menos urgente. */
+// (18/12) EL MAREO DE LA RACHA (systems/moves.js lleva la cuenta en run): bloqueado, o con MAREO.CARA o mas piruetas seguidas
+const pilotoMareado = () => run.t < (run.mareoBloq ?? -99)
+  || ((run.mareoN || 0) >= MAREO.CARA && (!!run.mv || run.t - (run.mareoFin ?? -99) <= MAREO.RESET));
 let piruCaraT = -9, euforiaT = 0, mareadoT = 0;   // la ultima pirueta vista (run.pirueta.t) y lo que queda de cada cara
 function gestoDeseado(caras) {
   if (dmgShown() && run.integ <= 30) return 'roto';
   const p = run.pirueta;
-  if (p && p.t !== piruCaraT) { if (p.t - piruCaraT < MAREO_ENTRE) mareadoT = MAREADO_T; else euforiaT = EUFORIA_T; piruCaraT = p.t; }
+  // (18/12: el MAREO ya no sale de dos piruetas juntas — lo da la racha, `pilotoMareado`: cada pirueta cerrada festeja)
+  if (p && p.t !== piruCaraT) { euforiaT = EUFORIA_T; piruCaraT = p.t; }
   // LA PANZA bajo 50 %: volar a un metro con el margen de roce casi agotado dejaba la cara neutra
   // hasta el cuadro en que el avion ya tocaba el agua (se vio en la captura a 1,2 m).
   //
@@ -3404,7 +3408,7 @@ function gestoDeseado(caras) {
   if (golpeT > 0 || run.scrapeVib > 0.6 || run.detection > 0.3 || amarilla() < 0.5
       || (cfg.fuelOn && run.fuel < 25)) return 'preocupado';
   if (caras.pirueta && run.mv) return 'pirueta';
-  if (caras.mareado && mareadoT > 0) return 'mareado';
+  if (caras.mareado && (mareadoT > 0 || pilotoMareado())) return 'mareado';   // (18/12: el MAREO de la racha, systems/moves.js)
   if (caras.euforia && euforiaT > 0) return 'euforia';
   if (sonrisaT > 0) return 'sonrisa';
   if (run.boost || run.overheat || run.heat > 0.5 || run.rasLevel > 0) return 'ceno';

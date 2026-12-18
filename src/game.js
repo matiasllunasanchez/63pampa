@@ -7077,6 +7077,10 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
           case 'rr': return startRoll(1);
           case 'll': return startRoll(-1);
           case 'drul': return mvOk('barrel') && moves.startMove('barrel', 1);
+          // LA G SOSTENIDA (18/12, el autor via DEMO: "independiente del freno, con su propio combo"; Ureta): trompa arriba y dos
+          // veces al costado — la C hacia ese lado. Con cualquier mano, como el tonel. No es carta del banco: sale siempre, como la cobra
+          case 'urr': return avionPuede('gsost') && moves.startMove('gsost', 1);
+          case 'ull': return avionPuede('gsost') && moves.startMove('gsost', -1);
           case 'dlur': return mvOk('barrel') && moves.startMove('barrel', -1);
           // EL ASCENSOR YA NO ES UN COMBO (autor, 11/11: "cambiala por un mantenido… para no repetir
           // tanta combinacion"). `↑↑↑↑` y su espejo `↓↓↓↓` se fueron: ahora es MIRADA SOSTENIDA y

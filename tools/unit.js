@@ -15,7 +15,7 @@ import {
 import { PRUEBAS, momentos } from '../src/data/pruebas.js';
 import { oleadaDe, RAMPA, OLEADA, DIRECTOR } from '../src/data/modos_sueltos.js';
 import * as director from '../src/systems/director.js';
-import { perfilDe, puedeManiobra, ESQUIVE } from '../src/data/perfiles.js';
+import { perfilDe, puedeManiobra, ESQUIVE, ESQUIVE_NIVEL, COMPLEJIDAD, NIVEL_NOMBRE } from '../src/data/perfiles.js';
 import { chanceEsquive, esDisparo } from '../src/core/esquive.js';
 import { tirarFallas as tirarFallasP } from '../src/data/fallas.js';
 import { motivoRota as motivoRotaP, cartaDe as cartaDeP } from '../src/data/banco_suelto.js';
@@ -4493,7 +4493,7 @@ test('esquive: base por avion, la pirueta suma, hay tope y solo se esquivan disp
   assert.ok(ch('pampa', null) > ch('sky', null) && ch('sky', null) > ch('herc', null), 'liviano > A-4 > Hercules');
   assert.ok(ch('sky', 'barrel') > ch('sky', null) + 0.3, 'una pirueta sube bastante');
   assert.ok(ch('mirage', 'jink') < ch('sky', 'jink') + perfilDe('mirage').esquive, 'el rigido le saca menos a la pirueta');
-  for (const k of Object.keys(ESQUIVE.PIRUETA)) assert.ok(ch('pampa', k) <= ESQUIVE.TOPE, 'tope ' + k);
+  for (const k of Object.keys(ESQUIVE.PIRUETA)) assert.ok(ch('pampa', k) <= (ESQUIVE.TOPE_NIVEL[COMPLEJIDAD[k]] || ESQUIVE.TOPE), 'tope ' + k);
   assert.ok(esDisparo('death_aa') && esDisparo('death_sidewinder'));
   for (const c of ['death_sea', 'death_bomb', 'death_onda', 'death_palos', 'death_mast']) assert.equal(esDisparo(c), false, c);
 });
@@ -4561,7 +4561,14 @@ test('esquive: crece con la velocidad y la pirueta lo multiplica', () => {
   const z1 = chanceEsquive(b, 'agil', null, 0, 0.5), z4 = chanceEsquive(b, 'agil', null, 0, 1.08);
   near(z4 / z1, 1.08 / 0.5);
   assert.ok(chanceEsquive(b, 'agil', 'mortal', 0, 0.5) > z1 * 1.8, 'la pirueta multiplica');
-  assert.ok(chanceEsquive(b, 'agil', 'mortal', 0, 1.6) <= ESQUIVE.TOPE + 1e-9, 'tope');
+  assert.ok(chanceEsquive(b, 'agil', 'mortal', 0, 1.6) <= ESQUIVE.TOPE_NIVEL[COMPLEJIDAD.mortal] + 1e-9, 'tope (el de su nivel)');
+  // (18/12) LA ESCALA: cada nivel da mas que el anterior (bono, tope y romper la guia) y ninguno llega a invulnerable
+  for (let n = 1; n < ESQUIVE_NIVEL.length; n++) {
+    assert.ok(ESQUIVE_NIVEL[n] > ESQUIVE_NIVEL[n - 1] && ESQUIVE.TOPE_NIVEL[n] >= ESQUIVE.TOPE_NIVEL[n - 1], 'sube el nivel ' + n);
+    assert.ok(ESQUIVE.TOPE_NIVEL[n] < 0.9 && ESQUIVE_NIVEL[n] < 0.7, 'nunca invulnerable, nivel ' + n);
+    assert.ok(NIVEL_NOMBRE[n], 'nombre del nivel ' + n);
+  }
+  for (const [id, n] of Object.entries(COMPLEJIDAD)) assert.ok(n >= 1 && n < ESQUIVE_NIVEL.length && ESQUIVE.PIRUETA[id] === ESQUIVE_NIVEL[n], 'nivel de ' + id);
 });
 
 // ---------- LAS RAFAGAS DE COSTADO (13/12, el autor: "el viento es insoportable"; core/rafagas.js) ----------

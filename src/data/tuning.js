@@ -1301,6 +1301,25 @@ export const PIQUE = {
 // (por la cercania, `cercania(z)`); TONO: ± del tono al azar
 export const BALA_AGUA = { DT: 0.11, PROB: 0.7, V: 1, TONO: 0.12 };
 
+// EL MAREO DEL PILOTO (18/12, el autor via DEMO: "que no se pueda spamear piruetas y pasar el nivel" — no un bono menor:
+// el piloto se MAREA de dar vueltas). Reemplaza la espera fija de 1,15 s del jugador: ESPERA[n] es la que queda despues
+// de la pirueta n-esima de la racha (las primeras se encadenan sin espera; despues cada una espera mas, y en ese hueco
+// te pueden meter un misil o una bala). Al cerrar la TOPE-esima: BLOQUEO s sin piruetas hasta que se le pasa. La racha
+// vuelve a cero con RESET s sin arrancar ninguna. Una cadena (cobra → mortal, → cielo…) es UNA. La cara: `mareado`
+// (render/hud.js) desde la CARA-esima de la racha hasta que se le pasa
+// (…el autor: "un poco mas encadenadas; mostralo mareado desde los 3 segundos"): tres libres, despues 1, 2 y 3 s, y al
+// cerrar la sexta el bloqueo. La cara aparece recien en la espera de 3 s (antes de la sexta) y sigue en el bloqueo
+export const MAREO = { ESPERA: [0, 0, 0, 1, 2, 3], TOPE: 6, BLOQUEO: 5, RESET: 3, CARA: 5 };
+// LA G SOSTENIDA (18/12, el autor via DEMO; Ureta en docs/historia/TESTIMONIO_URETA.md: "una C con G sostenida, para que el
+// misil no pegue"). Independiente del freno, con su combo (↑→→ / ↑←←). Medida en `p` (fraccion de DUR, data/moves.js):
+//   ENTRA  levanta la trompa hasta COBRA (la MITAD de la pose del freno: nace donde esta el avion, apenas mas cerca)
+//   IDA    hasta aca se corre al costado (LADO) girando la trompa (la C de ida); PUNTA: la sostiene en la otra punta
+//   VUELVE hasta aca desanda la C hasta su carril; despues baja la trompa y sale de frente
+//   TV / GIRO  el dibujo provisorio (v1, sin horneado): la hoja 6 en la columna TV° (el lomo de tres cuartos, la cabina
+//              hacia la camara) girada GIRO° en pantalla hacia el lado de la C
+//   FRENO  lo que sangra la velocidad mientras dura (sale a ~60 %) · ACERCA  cuanto del acercamiento del freno (0,5)
+export const GSOST = { ENTRA: 0.2, IDA: 0.45, PUNTA: 0.58, VUELVE: 0.84, COBRA: 0.45, LADO: 13, TV: 40, GIRO: 105,
+  FRENO: 0.32, ACERCA: 0.5 };
 // ---------- LA COBRA: el freno (data/moves.js, systems/moves.js) ----------
 // SUBE: fraccion de la maniobra en que la trompa llega arriba; BAJA: desde cuando vuelve a nivel.
 // FRENO: 1/s de caida de velocidad mientras la panza esta plantada (exponencial: con 0.75 sobre los
@@ -2485,6 +2504,11 @@ export const NAFTA_DURA = 2;
 // castiga la que te salva la vida, que es exactamente el equilibrio que el item pide.
 // Solo cobra con COMBUSTIBLE: SI; sin el, las piruetas siguen siendo gratis como siempre.
 export const FUEL_PIRUETA = 1.5;
+// LAS DIFICILES CUESTAN MAS (18/12, el autor via DEMO: "MAESTRA y AL LIMITE… quizas cuesten combustible"): el cobro de las
+// de nivel 4 y 5 (data/perfiles.js COMPLEJIDAD), en % de tanque, EN LUGAR del FUEL_PIRUETA. 5% ≈ 3 s de crucero y 8% ≈ 5 s
+// (el crucero gasta FUEL_RATE / NAFTA_DURA = 1,6 %/s). Con el tanque en 0 no se cobra nada mas: el avion cae planeando
+// como siempre (nunca explota). Las otras siguen pagando FUEL_PIRUETA
+export const FUEL_NIVEL = { 4: 5, 5: 8 };
 
 // ---------------- LA NAFTA COMO ALCANCE (docs/sistemas/PLAN_NAFTA_ALCANCE.md) ----------------
 //

@@ -136,6 +136,9 @@ export const MOVES = {
   // docs/historia/PREGUNTAS_HISTORICAS.md). Se pide con la tecla de FRENO ([G] / L2), no con un combo:
   // un freno que hay que tipear no es un freno. `legado`: no la apaga la perilla de maniobras — es un
   // control, como el tonel. Sin disparo (mirando al cielo) ni turbo (el empuje ya va todo al freno).
+  // LA G SOSTENIDA (18/12, Ureta): la C — trompa a medio freno, se corre de costado girando hasta la otra punta y vuelve.
+  // Es la de esquivar misiles: la mas compleja de la escala (data/perfiles.js COMPLEJIDAD 5). Ver GSOST en data/tuning.js
+  gsost: { dur: 2.6, name: 'G SOSTENIDA', steer: null, fire: false, turbo: false, tight: true },
   cobra: { dur: 1.4, name: 'COBRA', steer: null, fire: false, turbo: false, tight: false, legado: true },
   // EL DERRAPE: el freno DE COSTADO (pedido del autor 4/10: "como el zigzag de un esquiador que frena
   // y salpica nieve — lo mismo con agua"). Canto a un lado, canto al otro: en cada canto frena (la
@@ -199,7 +202,7 @@ export const COMBO = {
   jink: '↑←→ · ↑→←', sturn: '←→← · →←→', mask: '⟳↓↓↓', popup: '↓↑↑ (bajo)',
   dive: 'mirar ↓ ⟶ ↓↓', divemax: 'mirar ↓ ⟶ ↓↓ (contra el radar)',
   climb: 'mirar ↑ ⟶ ↑↑', climbmax: 'mirar ↑ ⟶ ↑↑ (contra el radar)', spin: 'Q S E · E S Q',
-  barrel: '↓→↑← · ↓←↑→', tonel: '→→ · ←←',
+  barrel: '↓→↑← · ↓←↑→', tonel: '→→ · ←←', gsost: '↑→→ · ↑←←',
   // LOS FRENOS (4/10): la tecla de freno ([G] / L2), sola o con la mano derecha, y su combo
   // (23/11: el freno es SHIFT izq —mantener altura— + ↑; [G] sigue andando)
   cobra: '[SHIFT+↑] · ⟳↑↓↑', mortal: '[SHIFT+↑] → ↑↓ · ⟳↑↑↓', cobrainv: '[SHIFT+↑]+S · ⟳↓↓↑',

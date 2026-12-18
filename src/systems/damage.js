@@ -24,6 +24,7 @@ import { boom, beep, sfxOne } from './audio.js';
 import { applyHit, effects, tierOf, isFatal, absorber, dmgRoce, recargar, ESCUDO, DMG, agonia } from '../core/damage.js';
 import { tickDesgaste } from '../core/desgaste.js';
 import { esDisparo, chanceEsquive } from '../core/esquive.js';
+import { ESQUIVE } from '../data/perfiles.js';
 import { FREE_ROLL_V } from '../core/horizon.js';
 import * as rasante from './rasante.js';
 import { vibraBala, vibraDano } from '../core/vibra.js';   // (26/11: el mando)
@@ -79,7 +80,9 @@ export function humoAveria(dt) {
 const piruetaEsq = () => run.mv || (run.t - (run.mvEsqT ?? -9) < 0.25 ? run.mvEsq : null);
 /** La chance de esquivar AHORA (la base y la clase del avion las pone el arranque: run.esquiveBase / run.esquiveClase). */
 // (30/11) ROLAR ESQUIVA: lo rapido que gira el giro libre [Q]/[E], sobre la velocidad del tonel (data/perfiles.js ESQUIVE.ROLIDO)
-const rolando = () => Math.min(1, Math.abs(run.freeRollV || 0) / FREE_ROLL_V);
+// (18/12) …y solo el GOLPE de rolido: sostenido, se apaga (data/perfiles.js ESQUIVE.ROLIDO_FRESCO)
+const rolFresco = () => { const F = ESQUIVE.ROLIDO_FRESCO, t = run.rolSostT || 0; return Math.max(0, Math.min(1, 1 - (t - F.PLENO) / (F.APAGA - F.PLENO))); };
+const rolando = () => Math.min(1, Math.abs(run.freeRollV || 0) / FREE_ROLL_V) * rolFresco();
 export const esquiveAhora = () => chanceEsquive(run.esquiveBase ?? 0.08, run.esquiveClase || 'agil', piruetaEsq(), rolando(), run.velU ?? null);   // (12/12: con la velocidad)
 
 /**
