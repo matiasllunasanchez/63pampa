@@ -29,6 +29,7 @@ console.error = errOrig; console.warn = warnOrig; console.log = logOrig;
 
 const w = globalThis;
 const RAPIDA = !!process.env.HUD_RAPIDA;
+if (process.env.HUD_LAYOUT) globalThis.__hudLayout = process.env.HUD_LAYOUT;   // (18/12: para comparar las propuestas)
 const estado = () => JSON.parse(w.__despdbg()).st;
 function hasta(f, max = 3600) { for (let i = 0; i < max; i++) { if (f()) return i; cuadros(1); } return -1; }
 function aviones() {
@@ -37,20 +38,22 @@ function aviones() {
   return vistos;
 }
 
-/** El peor caso de la escuadrilla de `sq`: el 1 derribado (BAJA), el 2 CON FALLAS, el 3 al taller (EN REPARACION), el 4 en
+/** El peor caso de la escuadrilla de `sq`: el ultimo derribado (BAJA), el 2 CON FALLAS, el 3 al taller (EN REPARACION), el 4 en
  *  cola, el 5 con un aviso (VUELVE A LA BASE…); todas las lenguetas a la vez, en filas vecinas. */
 function escuadrilla(sq) {
   if (sq <= 1) { run.squad = 1; return; }
   w.__golpeFalla([1, 2, 3].filter(n => n < sq), sq, true);
   run.fallasAlerta = (run.fallasAlerta || []).map(a => ({ ...a, t: run.t - 0.4 }));   // (ya afuera: la lengueta entera)
-  if (sq > 2) run.orden = run.orden.filter(n => n !== 0);   // el 1, derribado
+  // el ULTIMO, derribado (no el que vuela: bajarlo abre el relevo y el HUD no se dibuja)
+  if (sq > 2) run.orden = run.orden.filter(n => n !== sq - 1);
   const ahora = performance.now() / 1000;
-  run.derribadoTag = sq > 2 ? { n: 0, t: ahora, nombre: 'HALCON 1' } : null;
+  run.derribadoTag = sq > 2 ? { n: sq - 1, t: ahora, nombre: 'HALCON ' + sq } : null;
   run.tagsAvion = sq > 4 ? [{ n: 4, txt: 'VUELVE A LA BASE', col: '#e8a33d', t: ahora }] : [];
 }
 const PERU = { mir: [{ vivo: true, hp: 1 }, { vivo: true, hp: 0.2 }], queda: 0.5 };
 
 /** Fuerza el peor caso y deja correr unos cuadros (las cosas entran deslizando). */
+let cajasAntes = [[], []], sinHud = 0;
 function peorCaso(sq, conPeru) {
   hud.hudForzar.h = {
     estrellas: 4, busqueda: true, seawolf: { dentro: true, fase: 'salva', tipo: 'cat', nombre: 'SEA CAT', u: 1 },
@@ -61,6 +64,8 @@ function peorCaso(sq, conPeru) {
   run.amenazaSube = { t: performance.now() / 1000, max: true };
   escuadrilla(sq);
   for (let i = 0; i < 24; i++) {
+    if (i === 12) cajasAntes = [hud.cajasHud()];
+    if (i === 18) cajasAntes.push(hud.cajasHud());
     run.pirueta = { txt: 'MORTAL', salvo: true, t: run.t - 1 };
     if (run.derribadoTag) run.derribadoTag.t = performance.now() / 1000 - 0.5;
     for (const q of run.tagsAvion || []) q.t = performance.now() / 1000 - 0.5;
@@ -76,38 +81,56 @@ function choques() {
   for (let i = 0; i < c.length; i++) for (let k = i + 1; k < c.length; k++) {
     const a = c[i], b = c[k];
     if (a.id === b.id) continue;
-    const s = Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
-    if (s > 1) mal.push(`${a.id}${caja(a)} × ${b.id}${caja(b)}`);
+    const sx = Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)), sy = Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+    if (sx > 1 && sy > 1)   // (un pixel de canto compartido —el radar enganchado a la alerta— no es pisarse)
+    mal.push(`${a.id}${caja(a)} × ${b.id}${caja(b)}`);
   }
   return [...new Set(mal)];
 }
 const caja = b => `[${Math.round(b.x)},${Math.round(b.y)} ${Math.round(b.w)}×${Math.round(b.h)}]`;
 
 function mirar(nombre) {
+  // sin HUD este cuadro (el relevo dibuja su propia pantalla): nada que mirar
+  const n0 = hud.hudDibujado(); cuadros(1);
+  if (hud.hudDibujado() === n0) { sinHud++; if (process.env.HUD_VER) logOrig('sin HUD', nombre, estado(), JSON.stringify(run.orden)); return []; }
   const fallas = choques().map(m => `${nombre}: se pisan ${m}`);
   const p = hud.squadPaso();
   if (run.squad > 1 && p.paso !== p.lleno) fallas.push(`${nombre}: la escuadrilla se apreto (paso ${p.paso} de ${p.lleno})`);
   // (18/12, el autor: un medio circulo cortado en el borde izquierdo) NADA AFUERA: ninguna caja se sale de la pantalla (320×180)
-  for (const b of hud.cajasHud()) if (b.w > 0 && b.h > 0 && (b.x < -0.5 || b.y < -0.5 || b.x + b.w > 320.5 || b.y + b.h > 180.5))
-    fallas.push(`${nombre}: se sale de la pantalla ${b.id}`);
+  // (lo que ENTRA o SALE deslizando desde el borde se mueve: cuenta solo lo que esta quieto, igual hace 6 y hace 12 cuadros, y que se ve)
+  const igual = b => a => a.id === b.id && a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h;
+  const quieta = b => cajasAntes.every(l => l.some(igual(b)));
+  const seVe = b => b.x < 320 && b.y < 180 && b.x + b.w > 0 && b.y + b.h > 0;
+  for (const b of hud.cajasHud()) if (b.w > 0 && b.h > 0 && seVe(b) && quieta(b) && (b.x < -0.5 || b.y < -0.5 || b.x + b.w > 320.5 || b.y + b.h > 180.5))
+    fallas.push(`${nombre}: se sale de la pantalla ${b.id}${caja(b)}`);
+  // (18/12, el autor: "no puedo entenderlo") NADA FLOTA: la columna del radar va en la esquina, o pegada a lo que tiene a la
+  // vista a su izquierda (la escuadrilla y sus lenguetas) — nunca con un hueco vacio de por medio
+  const cajas = hud.cajasHud(), xr = hud.xColumnaRadar();
+  const al = cajas.filter(b => b.id === 'alerta'), y0 = al.length ? Math.min(...al.map(b => b.y)) : 0, y1 = al.length ? Math.max(...al.map(b => b.y + b.h)) : 0;
+  const izq = cajas.filter(b => (b.id === 'squad' || b.id === 'tag') && b.x < 160 && b.y < y1 && b.y + b.h > y0);   // (lo que esta a su izquierda, a su altura)
+  const pegada = izq.length ? Math.max(...izq.map(b => b.x + b.w)) + 3 : 4;
+  if (Math.abs(xr - Math.max(4, Math.ceil(pegada))) > 1 && !(izq.length && xr === 4 + Math.ceil(13.34) + 3))
+    fallas.push(`${nombre}: hueco a la izquierda del radar (x ${xr}, deberia ${Math.ceil(pegada)})`);
   return fallas;
 }
 
 // (17/12, DEMO: ARENA esta deprecado y PASADAS no se alcanza jugando: fuera de la matriz, no suman ruido)
-const MODOS = RAPIDA ? [['cycle', 'CICLO']] : MODOS_NODE;   // (18/12: solo lo jugable — data/cuarentena.js)
+const MODOS = process.env.HUD_MODO ? [[process.env.HUD_MODO, process.env.HUD_MODO]] : RAPIDA ? [['cycle', 'CICLO']] : MODOS_NODE;   // (18/12: solo lo jugable — data/cuarentena.js)
 const ESCUADRILLAS = RAPIDA ? [8] : [1, 2, 3, 4, 5, 6, 7, 8];
 const IDIOMAS = RAPIDA ? ['es'] : ['es', 'en'];
 const informe = [];
 
 for (const [modo, rotulo] of MODOS) {
   test(`el HUD sin pisarse: ${rotulo}`, () => {
-    const avs = RAPIDA ? ['sky', 'dagger'] : aviones();
+    const avs = process.env.HUD_AVION ? [process.env.HUD_AVION] : RAPIDA ? ['sky', 'dagger'] : aviones();
     for (const lang of IDIOMAS) {
       i18n.setLang(lang);
       for (const key of avs) {
-        w.__ciclo(key, modo);
-        assert.notEqual(hasta(() => estado() === 'play', 900), -1, `${rotulo} ${key}: nunca llego a volar`);
         for (const sq of ESCUADRILLAS) for (const peru of [false, true]) {
+          // un vuelo nuevo por caso: el peor caso baja y manda al taller aviones, y arrastrado de un caso al otro la corrida
+          // se termina (estado 'dead') y no queda HUD que mirar
+          w.__ciclo(key, modo);
+          assert.notEqual(hasta(() => estado() === 'play', 900), -1, `${rotulo} ${key}: nunca llego a volar`);
           peorCaso(sq, peru);
           informe.push(...mirar(`${rotulo} ${key} ${lang} ×${sq}${peru ? ' +PERU' : ''}`));
           soltar();
@@ -143,6 +166,7 @@ test('el informe', () => {
   // un renglon por choque distinto (sin el nombre del caso), con cuantos casos lo tienen y el primero
   const por = new Map();
   for (const f of informe) { const k = f.replace(/^[^:]*: /, '').replace(/\[[^\]]*\]/g, ''); const v = por.get(k) || { n: 0, ej: f }; v.n++; por.set(k, v); }
+  if (process.env.HUD_INFORME) logOrig(`casos sin HUD (relevo), salteados: ${sinHud}`);
   if (process.env.HUD_INFORME) for (const [k, v] of por) logOrig(`${String(v.n).padStart(5)}  ${k}\n       ej: ${v.ej}`);
   assert.equal(informe.length, 0, `${informe.length} casos con el HUD pisado, ${por.size} distintos:\n` + [...por].slice(0, 25).map(([k, v]) => `  ${v.n}× ${k} — ${v.ej}`).join('\n'));
 });

@@ -123,7 +123,7 @@ function cinta(o) {
   // …SIN PISAR LA PLACA DEL ESCUADRON (18/10, el autor: "la placa de los aviones pisa la barra"): con
   // ocho aviones la placa de arriba a la izquierda llega hasta el centro. Si se tocan, la cinta arranca
   // despues de la placa, y si entonces no entra hasta el margen derecho, lo que sobra lo pierde la LINEA.
-  const minX = MARGEN + anchoColumna() + 3;   // (13/12: la columna de arriba ya no es la del escuadron, que bajo a la cara)
+  const minX = MARGEN + anchoColumna() + 3 + (LAYOUT() === 'a' && !enCabina() ? 57 + AIRE : 0);   // (A: y el radar, al lado de la alerta)   // (13/12: la columna de arriba ya no es la del escuadron, que bajo a la cara)
   const bx0 = Math.max(minX, Math.round(W / 2 - total / 2));
   if (conLinea) {
     const sobra = bx0 + total - (W - MARGEN);
@@ -168,7 +168,9 @@ function cinta(o) {
   }
   let kx = bx0 + 4 + rotW;
   // (13/12, el autor: el avioncito de la cinta pasa a un Skyhawk DE PERFIL; el de la linea de la ruta queda como esta)
-  if (iconoW) { iconoEn(kx + 5, y, o.icono === 'avion' ? 'skyhawkPerfil' : o.icono, P.ink); kx += iconoW; }
+  // (18/12, el autor: "este avion hacerlo igual en todos lados… usemos el que se usa en el objetivo de CICLO DE MUERTE"): el
+  // avioncito de la cinta es el MISMO de la linea de la ruta ('avion', data/iconos.js), sin escalar — ya no el Skyhawk de perfil
+  if (iconoW) { iconoEn(kx + 5, y, o.icono, P.ink); kx += iconoW; }
   if (conLinea) {
     const x0 = kx, x1 = x0 + linea;
     // via PUNTEADA (pendiente) que se va rellenando continua (recorrido): lee como ruta de mapa
@@ -862,6 +864,9 @@ export function cajasHud() {
 /** (tests) el paso de las filas de la escuadrilla y el de diseño: si difieren, la columna se apreto */
 /** Donde arranco la columna del radar en el ultimo cuadro (la matriz: que no quede un hueco a su izquierda). */
 export function xColumnaRadar() { return enCabina() ? MARGEN : Math.round(xIzK.x); }
+let hudN = 0;
+/** Cuantas veces se dibujo el HUD (la matriz: un cuadro sin HUD —el relevo— no tiene cajas propias que mirar). */
+export const hudDibujado = () => hudN;
 export function squadPaso() { return { paso: sqPaso, lleno: SQ_VPASO }; }
 let placaDx = 0, placaK = null;   // (17/12) lo que se corre lo que entra deslizando (drawHUD, ENTRA_IZQ): `placas` anota donde se ve
 function plate(x, y, w, h) {
@@ -3540,8 +3545,9 @@ function drawPirueta() {
   const t2 = p.salvo ? T('esquivo') : null;
   const tw = Math.max(ctx.measureText(p.txt).width, t2 ? ctx.measureText(t2).width : 0);
   const IC = 10, hh = t2 ? 15 : 10, w = Math.max(PILOTO.lado, Math.ceil(tw) + IC + 6);
-  const x = enCabina() ? PIL_X() + PILOTO.lado - w : PIL_X();
-  const yb = PIL_Y() - 8;                                  // el canto de arriba de la placa del nombre del avion
+  const pA = LAYOUT() === 'a' && !enCabina();   // (A: al lado de la cara, sale de atras de la fila de relojes)
+  const x = enCabina() ? PIL_X() + PILOTO.lado - w : pA ? PIL_X() + PILOTO.lado + AIRE : PIL_X();
+  const yb = pA ? CUADROS_Y - 1 : PIL_Y() - 8;              // el canto de arriba de la placa del nombre del avion
   const y = Math.round(yb - e * (hh + 1));
   ctx.beginPath(); ctx.rect(0, 0, W, yb); ctx.clip();      // sale DE ATRAS de la placa
   plate(x, y, w, hh);
@@ -4194,7 +4200,16 @@ const SQ_VPASO_MIN = 7, SQ_IND_H = 10;
  *  las lenguetas y la columna del radar (xIzquierda: pegada, o corrida lo que ocupan las lenguetas), debajo de la cinta (YIZ_FUERA).
  *  Abajo a la izquierda quedan solo la pirueta, el nombre del avion y la cara. (La cabina tiene su tablero: ahi sigue al
  *  costado del piloto, como antes.) */
-const SQ_TOP = MARGEN + 6;                    // debajo del rotulo del despegue (RUMBO_Y + RUMBO_H + 2)
+const SQ_TOP = MARGEN + 6;
+const SQ_TOP_B = 40;
+// A (18/12, mock): la columna en el borde IZQUIERDO, debajo de la pila del radar, a una altura FIJA: lo mas bajo de la pila en el
+// peor caso (alerta + pestaña con bajada + SEA CAT, con el radar AL LADO de la alerta y el rumbo del despegue) es ~60, y el
+// Peru sube 7 sobre el canto del encabezado (va a su lado): 70. Abajo apoya sobre la placa del nombre (129): 70 + 56 = 126
+const SQ_TOP_A = 70;
+const anchoPuntos = () => { ctx.font = 'bold 9px monospace'; return Math.max(46, ctx.measureText(String(Math.floor(ptsMostrado()))).width + 24); };
+const anchoContador = c => { ctx.font = 'bold 9px monospace'; const nw = ctx.measureText(c.n + '/' + c.de).width; ctx.font = F_ROT; return Math.max(46, Math.ceil(4 + ctx.measureText(c.rot).width + 6 + nw + 4)); };   // B: debajo de lo mas bajo de la derecha (puntos 17–26 + AMENAZA 28–37 en el CICLO) y su aire
+/** Cual de los dos (18/12, para elegir con capturas): 'b' escuadrilla a la derecha; si no, la de hoy. */
+const LAYOUT = () => globalThis.__hudLayout || 'antes';   // (18/12, el autor: "poneme el coso de FUERA DE RADAR donde estaba": por defecto, como antes de hoy)                    // debajo del rotulo del despegue (RUMBO_Y + RUMBO_H + 2)
 const SQ_PERU_RES = 2 * SQ_VPASO + 2 + 1;     // la placa de los Mirage del Peru (2 filas + bordes) y su aire
 // (18/12, el autor: "¿DONDE PUSISTE EL RADAR? ¿QUE ES ESTO?" — un carril fijo de 46 dejaba la alerta flotando en el medio
 // del cielo cuando no habia lenguetas): la columna del radar se apoya PEGADA a la escuadrilla (XIZ_FUERA) y se corre a la
@@ -4207,7 +4222,7 @@ const XIZ_MUEVE = 0.12;   // s: lo que tarda en volver cuando se van las lenguet
 function xIzquierda() {
   // (18/12, el autor con un avion solo: "no puedo entenderlo" — la columna del radar flotaba junto a un carril vacio): NADA
   // FLOTA. Sin la columna de la escuadrilla a la vista (un avion, sin los Mirage del Peru) va a la esquina, como siempre
-  if (!(run.squad > 1 || run.peruHud)) { xIzK.x = MARGEN; xIzK.t = run.t; return MARGEN; }
+  if (LAYOUT() !== 'hoy' || !(run.squad > 1 || run.peruHud)) { xIzK.x = MARGEN; xIzK.t = run.t; return MARGEN; }
   const meta = Math.max(XIZ_FUERA, Math.ceil(tagDerAnt) + AIRE);
   const dt = xIzK.t < 0 || run.t < xIzK.t ? 1 : Math.min(0.1, run.t - xIzK.t);
   xIzK.t = run.t;
@@ -4223,7 +4238,19 @@ let sqPaso = SQ_VPASO;
  *  de la columna. Cada unidad de diseño son 3 px del buffer: con 2/3 cada pixel cae en 2 px enteros (nitido); con 1/2, en 1,5. */
 const SQ_K = 2 / 3;
 function cajaSquad() {
-  if (!enCabina()) {
+  if (!enCabina() && LAYOUT() === 'a') {
+    sqPaso = SQ_VPASO;
+    const n = avionesEnPlaca(), ax = MARGEN, ay = SQ_TOP_A, y = ay + SQ_IND_H;
+    return { ax, ay, x: ax, y, w: SQ_W, h: n * sqPaso + 2, k: SQ_K };
+  }
+  if (!enCabina() && LAYOUT() === 'b') {
+    // (18/12, el autor: "los controles constantes… PEGADOS a los extremos") B: la columna PEGADA AL BORDE DERECHO, debajo de
+    // AMENAZA, a una altura fija (la del peor caso de la derecha); las lenguetas salen hacia la izquierda, como en la cabina
+    sqPaso = SQ_VPASO;
+    const n = avionesEnPlaca(), ax = W - MARGEN, ay = SQ_TOP_B, y = ay + SQ_PERU_RES + SQ_IND_H;
+    return { ax, ay, x: ax - SQ_W, y, w: SQ_W, h: n * sqPaso + 2, k: SQ_K };
+  }
+  if (!enCabina() && LAYOUT() === 'hoy') {
     // FUERA DE LA CABINA: anclada arriba; las filas siempre a paso lleno
     sqPaso = SQ_VPASO;
     const n = avionesEnPlaca(), ax = MARGEN, ay = SQ_TOP, y = ay + SQ_PERU_RES + SQ_IND_H;
@@ -4244,7 +4271,7 @@ function squadPips() {
   // QUIEN VUELA Y QUIEN CAYO SALEN DE LA FILA (core/squad.js), no de la cuenta de vidas
   const manda = alMando(run);
   const vivos = filaOk(run) ? run.orden : filaDeVidas(run.squad, run.lives);
-  const { ax, ay, x, y, w, h, k: K } = cajaSquad(), der = enCabina();
+  const { ax, ay, x, y, w, h, k: K } = cajaSquad(), der = enCabina() || LAYOUT() === 'b';
   const n = avionesEnPlaca();
   const enBase = i => (run.enBase || []).some(b => b.n === i);
   // EL ORDEN ES FIJO (17/12, el autor via DEMO: "al despegar las filas se reordenan — no tiene sentido"): 1 arriba … N abajo,
@@ -4277,7 +4304,8 @@ function squadPips() {
   // EL INDICATIVO, arriba de la columna (17/12): una plaquita del ancho de la columna con su dibujo
   const ind = indicativoDe(manda);
   if (ind) { plate(x, y - 10, w, 9); bitmap(Math.round(x + w / 2 - 4.5), y - 9, INDICATIVOS[ind], P.accent); }
-  filasPeru(x, ind ? y - 10 : y, w);
+  if (LAYOUT() === 'a') filasPeru(x + w + 1, y, w);   // (A: al LADO del encabezado, apoyado en su canto de abajo)
+  else filasPeru(x, ind ? y - 10 : y, w);
   ctx.restore(); placaK = null;
   // LAS LENGUETAS, A SU TAMAÑO DE SIEMPRE, desde la fila achicada (el canto de la placa y la altura, llevados a la pantalla)
   const xs = ax + (x - ax) * K, ws = w * K;
@@ -4320,9 +4348,9 @@ function filasPeru(x, yPie, w) {
 export function drawPeruSolo() {
   if (!run.peruHud) return;
   const { ax, ay, x, y, w, h, k: K } = cajaSquad();
-  ctx.save(); ctx.translate(ax, ay); ctx.scale(K, K); ctx.translate(-ax, -ay);
+  ctx.save(); ctx.translate(ax, ay); ctx.scale(K, K); ctx.translate(-ax, -ay); placaK = { ax, ay, k: K };   // (18/12: la caja anotada, a escala)
   filasPeru(x, y + h, w);
-  ctx.restore();
+  ctx.restore(); placaK = null;
 }
 /** ¿Esta fila tiene una lengueta a la vista? (las mismas ventanas que tagFalla / tagDerribado / tagAviso) */
 function tagActiva(n) {
@@ -4855,7 +4883,9 @@ function drawRadar(x, y, w, visto) {
   const alLado = libre >= RADAR_MIN_W;
   const sigue = alLado ? y : y + RADAR_H + AIRE;          // al lado no ocupa renglon propio
   let yP = y, hP = RADAR_H;
-  if (alLado) { x = filaAlerta.der - 1; w = libre; yP = filaAlerta.y; hP = ALERTA_H; y = yP + Math.round((ALERTA_H - RADAR_H) / 2); }
+  // (18/12, el autor: "radar encimado con las alarmas"): en A va SEPARADO de las alarmas, con su aire, no compartiendo el canto
+  const gapA = LAYOUT() === 'a' && !enCabina() ? AIRE + 1 : 0;
+  if (alLado) { x = filaAlerta.der - 1 + gapA; w = libre - gapA; yP = filaAlerta.y; hP = ALERTA_H; y = yP + Math.round((ALERTA_H - RADAR_H) / 2); }
   else w = Math.min(w, ANCHO_ALARMAS);
   // entra desde la izquierda de SU lugar, recortada a el (al lado de las alarmas no les pasa por encima)
   ctx.save(); ctx.beginPath(); ctx.rect(x, yP - 1, w + 2, hP + 2); ctx.clip();
@@ -5255,7 +5285,7 @@ function drawEstante(h) {
 export function drawHUD(h) {
   if (hudForzar.h) h = { ...h, ...hudForzar.h };
   if (hudForzar.run) Object.assign(run, typeof hudForzar.run === 'function' ? hudForzar.run(run) : hudForzar.run);   // (una funcion: lo que depende del reloj)
-  cajasZ.length = 0; zonaId = null;
+  cajasZ.length = 0; zonaId = null; hudN++;
   tagDerAnt = tagDer; tagDer = 0;   // (las lenguetas se dibujan despues que la columna del radar: manda el cuadro anterior)
   focoIds = h.foco || [];
   soloTero = !!h.unaVida;
@@ -5281,7 +5311,10 @@ export function drawHUD(h) {
   // ARRANCA EN EL MISMO MARGEN QUE LA CINTA Y LA PLACA DEL BLANCO (8/10, el autor: "esto tiene que estar
   // alineado"): en 3 la placa del escuadron quedaba un pixel mas arriba que el resto de la fila.
   const xIz = enCabina() ? MARGEN : xIzquierda();   // (17/12: a la derecha del carril de la escuadrilla y sus lenguetas)
-  let ty = enCabina() ? MARGEN : YIZ_FUERA;
+  // (18/12) sin la columna de la escuadrilla, la de siempre: en la esquina de arriba, debajo del rumbo
+  const esquina = enCabina() || LAYOUT() !== 'hoy' || !(run.squad > 1 || run.peruHud);
+  const derA = [];   // (A: odometro / puntos / contador van a la derecha, debajo de AMENAZA)
+  let ty = esquina ? MARGEN : YIZ_FUERA;
   // vidas del escuadron. Con 1 avion no se dibuja: seria un tablero de nada
   // (13/12, el autor via DEMO: "la escuadrilla vertical a la izquierda, arriba de la cara del piloto"): ya no ocupa esta
   // esquina — drawSquadPips la pone en la columna del piloto, y FUERA DE RADAR sube a su lugar
@@ -5296,7 +5329,7 @@ export function drawHUD(h) {
   vigilaAlerta(h.estrellas | 0);
   // EN LA PISTA NO ESTA (17/12, el autor via DEMO: "antes de despegar no aportan nada"): en los modos sueltos la columna
   // —ZONA RADAR, la carga, los PTS— y la placa AMENAZA no se dibujan en la pista; al despegar entran deslizando desde su borde
-  if (h.suelto) { const r = Math.round(drawRumbo(h.enPista)); if (enCabina()) ty += r; }   // (fuera de la cabina la columna ya arranca debajo)
+  if (h.suelto) { const r = Math.round(drawRumbo(h.enPista)); if (esquina) ty += r; }   // (fuera de la cabina la columna ya arranca debajo)
   const eIzq = entraPanel(h.suelto && h.enPista), dxIzq = eIzq < 1 ? -Math.round((1 - eIzq) * ENTRA_IZQ_PX) : 0;
   if (dxIzq) { ctx.save(); ctx.translate(dxIzq, 0); placaDx = dxIzq; }
   // …O SI ESTAS FUERA DEL HORIZONTE DE RADAR (PLAN_NAFTA_ALCANCE N2): el panel es el que lo dice
@@ -5308,20 +5341,21 @@ export function drawHUD(h) {
   }
   // …Y DEBAJO, LA CARGA DEL RADAR con su arma (el Sea Dart), que entra y sale sola (ver drawRadar). (23/11, el autor:
   // "el indicador de radar con el arma dejarlo como estaba antes… estaba perfecto": vuelve aca, en todas las vistas)
-  ty = enZona('radar', () => drawRadar(xIz, ty, anchoColumna(h.radarBandera), !h.sinRadar && plane.y > (h.radarAlt === undefined ? RADAR_ALT : h.radarAlt)));
+  ty = enZona('radar', () => drawRadar(xIz, ty, LAYOUT() === 'a' && !enCabina() && filaAlerta ? filaAlerta.der - xIz - 1 + AIRE + 1 + 57 : anchoColumna(h.radarBandera), !h.sinRadar && plane.y > (h.radarAlt === undefined ? RADAR_ALT : h.radarAlt)));
   // …Y LA DEL SEA WOLF, cuando estas adentro de la zona del buque
   ty = enZona('seawolf', () => drawSeaWolf(xIz, ty, anchoColumna(h.radarBandera), h.seawolf));
   // PERSECUCION no tiene objetivo NI record: la cinta no tiene contra que medir, asi que el
   // kilometraje se queda aca como contador abierto — la forma que le toca cuando no hay meta.
-  if (objectiveDist <= 0 && gameMode !== 'survival') { enZona('odo', () => drawOdo(xIz, ty)); ty += 12 + AIRE; }
+  const aDer = LAYOUT() === 'a' && !enCabina();
+  if (objectiveDist <= 0 && gameMode !== 'survival') { if (aDer) derA.push(['odo', 46, (x, y) => drawOdo(x, y)]); else { enZona('odo', () => drawOdo(xIz, ty)); ty += 12 + AIRE; } }
   // EL PUNTAJE EN EL CICLO (16/10: "los puntos en ambos modos siempre se muestran"). En POR LA PATRIA
   // ya esta en la cinta de arriba; en el ciclo la cinta es del blanco, asi que va su placa aca.
   // (y en LAS ISLAS, que no tienen cinta: el sobrevuelo junta puntos — 23/11)
   // (17/12, el autor via DEMO) EN EL CICLO los PTS ya no van aca: chicos, arriba de la placa AMENAZA (drawPuntosChico)
-  if (h.brujula && !(gameMode === 'cycle' && h.suelto)) { enZona('pts', () => drawPuntos(xIz, ty)); ty += 12 + AIRE; }
+  if (h.brujula && !(gameMode === 'cycle' && h.suelto)) { if (aDer) derA.push(['pts', anchoPuntos(), (x, y) => drawPuntos(x, y)]); else { enZona('pts', () => drawPuntos(xIz, ty)); ty += 12 + AIRE; } }
   // EL CONTADOR DE LA MISION (26/11, el autor: "arriba un contador separado del mensaje principal: una cosa es la accion que
   // se solicita y otra el contador general de la mision activa"): BALSAS 1/2 en su placa, debajo de los puntos
-  if (h.contador) { enZona('contador', () => drawContador(xIz, ty, h.contador)); ty += 12 + AIRE; }
+  if (h.contador) { if (aDer) derA.push(['contador', anchoContador(h.contador), (x, y) => drawContador(x, y, h.contador)]); else { enZona('contador', () => drawContador(xIz, ty, h.contador)); ty += 12 + AIRE; } }
   if (dxIzq) { ctx.restore(); placaDx = 0; }
   colIzqAbajo = ty;
   if (run.squad > 1) enZona('squad', drawSquadPips); else enZona('squad', drawPeruSolo);   // (17/12: los Mirage del PERU, con o sin escuadrilla)
@@ -5361,6 +5395,10 @@ export function drawHUD(h) {
     if (gameMode === 'cycle') { enZona('ptsChico', () => drawPuntosChico(W - MARGEN, yA)); yA += 9 + 2; }
     enZona('amenaza', () => drawOleada(W - MARGEN, yA, h.oleada));
     if (dxA) { ctx.restore(); placaDx = 0; }
+  }
+  if (derA.length) {
+    let yR = (objectiveDist > 0 ? MARGEN + 13 : MARGEN) + (h.suelto && h.oleada ? (gameMode === 'cycle' ? 11 : 0) + 9 + 2 : 0);
+    for (const [id, w, f] of derA) { enZona(id, () => f(W - MARGEN - Math.ceil(w), yR)); yR += 12 + AIRE; }
   }
 
   // EL CONTADOR DE MISION SE FUE (playtest 29/8). «MISION 3/14» arriba del todo era lo unico del
