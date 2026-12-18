@@ -1,0 +1,63 @@
+<html><body style="margin:0;background:#000"><canvas id="c" width="960" height="540"></canvas>
+<script>
+const estilo = new URLSearchParams(location.search).get('estilo') || 'fosforo';
+const c = document.getElementById('c'), x = c.getContext('2d');
+const K = 2;   // la lamina es 480x270; el boceto a 960x540
+let R = null, costa = null, costaLapiz = null;
+const V = estilo === 'fosforo' ? '#5ef58a' : '#2a2622', FONDO = estilo === 'fosforo' ? '#04100a' : '#e9dfc8';
+const lerp=(a,b,t)=>a+(b-a)*t, cl=t=>Math.max(0,Math.min(1,t)), ease=t=>1-(1-t)*(1-t);
+function cargar(){ return Promise.all([fetch('ruta_sheffield.json').then(r=>r.json()), new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.src='costa_sheffield.png';})]).then(([r,i])=>{
+  R=r; costa=i;
+  if(estilo!=='fosforo'){ const t=document.createElement('canvas');t.width=i.width;t.height=i.height;const tc=t.getContext('2d');tc.drawImage(i,0,0);tc.globalCompositeOperation='source-in';tc.fillStyle='#2a2622';tc.fillRect(0,0,t.width,t.height);costaLapiz=t; }
+});}
+// temblor de mano, fijo por punto (no tiembla cuadro a cuadro)
+const tj=(i,k)=>estilo==='fosforo'?0:Math.sin(i*12.9898+k*78.233)*1.2;
+function txt(s,a,b,f,al='left',col=V){x.font='bold '+f+'px monospace';x.textAlign=al;
+  if(estilo==='fosforo'){x.shadowColor=V;x.shadowBlur=8;}x.fillStyle=col;x.fillText(s,a,b);x.shadowBlur=0;}
+function tipeado(s,t){return s.slice(0,Math.floor(s.length*cl(t)));}
+function linea(pts,t,dash){ // dibuja la polilinea hasta la fraccion t (por largo)
+  const L=[0];for(let i=1;i<pts.length;i++)L.push(L[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));
+  const hasta=L[L.length-1]*t;x.beginPath();x.moveTo(pts[0][0],pts[0][1]);let cab=pts[0];
+  for(let i=1;i<pts.length;i++){ if(L[i]<=hasta){x.lineTo(pts[i][0],pts[i][1]);cab=pts[i];} else { const u=(hasta-L[i-1])/(L[i]-L[i-1]);cab=[lerp(pts[i-1][0],pts[i][0],u),lerp(pts[i-1][1],pts[i][1],u)];x.lineTo(cab[0],cab[1]);break; } }
+  x.setLineDash(dash||[]);x.stroke();x.setLineDash([]);return cab;}
+window.dibujar = function(T){
+  x.fillStyle=FONDO;x.fillRect(0,0,960,540);
+  x.lineCap='round';x.lineJoin='round';
+  if(estilo==='fosforo'){x.shadowColor=V;x.shadowBlur=10;}
+  x.strokeStyle=V;x.lineWidth=estilo==='fosforo'?3:2.4;
+  // 1) la costa: barrida izquierda→derecha (0–0.9 s), como drawLamina
+  const kc=ease(cl(T/0.9));
+  if(kc>0){x.save();x.beginPath();x.rect(0,0,960*kc,540);x.clip();x.globalAlpha=estilo==='fosforo'?1:0.85;x.drawImage(costaLapiz||costa,0,0,960,540);x.restore();
+    if(kc<1&&estilo==='fosforo'){x.fillStyle='#5ef58a88';x.fillRect(960*kc-1,0,2,540);}}
+  // 2) la base, en el borde oeste (fuera de cuadro): 0.5–1.0 s
+  const pts=R.ruta.map(([a,b],i)=>[a*K+tj(i,1),b*K+tj(i,2)]);
+  const p0=[22,pts[0][1]];
+  const kb=cl((T-0.5)/0.4);
+  if(kb>0){x.globalAlpha=kb;x.fillStyle=V;x.beginPath();x.moveTo(p0[0]-14,p0[1]);x.lineTo(p0[0]-4,p0[1]-8);x.lineTo(p0[0]-4,p0[1]+8);x.fill();
+    txt(tipeado('RÍO GRANDE',cl((T-0.5)/0.5)),p0[0]-6,p0[1]-16,18);x.globalAlpha=1;}
+  // 3) la ruta: 1.0–2.8 s, con la punta del lapiz
+  const kr=ease(cl((T-1.0)/1.8));
+  if(kr>0){x.strokeStyle=V;x.lineWidth=estilo==='fosforo'?3:2.6;const cab=linea([p0,...pts.slice(1)],kr,[14,10]);
+    x.fillStyle=V;x.beginPath();x.arc(cab[0],cab[1],kr<1?5:0,0,7);x.fill();}
+  // la cruz del reabastecimiento cuando la ruta pasa (esquematica, como la lamina vieja)
+  const kx=cl((T-1.55)/0.25);
+  if(kx>0){const [a,b]=[R.cruz[0]*K,R.cruz[1]*K],r=13*kx;x.lineWidth=4;x.beginPath();x.moveTo(a-r,b-r);x.lineTo(a+r,b+r);x.moveTo(a-r,b+r);x.lineTo(a+r,b-r);x.stroke();}
+  // 4) el blanco: el circulo se traza (2.8–3.3 s) y la mira (3.3–3.5)
+  const [bx,by]=[R.blanco[0]*K,R.blanco[1]*K],rb=22;
+  const kk=cl((T-2.8)/0.5);
+  if(kk>0){x.lineWidth=4;x.beginPath();x.arc(bx,by,rb,-Math.PI/2,-Math.PI/2+Math.PI*2*ease(kk));x.stroke();}
+  const km=cl((T-3.3)/0.2);
+  if(km>0){x.lineWidth=3;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){x.beginPath();x.moveTo(bx+dx*rb*0.45,by+dy*rb*0.45);x.lineTo(bx+dx*rb*lerp(0.45,1.5,km),by+dy*rb*lerp(0.45,1.5,km));x.stroke();}}
+  x.shadowBlur=0;
+  // 5) los rotulos tipeados: el blanco y la fecha (3.3–4.2 s)
+  txt(tipeado('HMS SHEFFIELD',cl((T-3.3)/0.5)),bx+rb+14,by+6,20);
+  txt(tipeado('4 DE MAYO DE 1982',cl((T-0.2)/0.7)),24,40,20);
+  txt(tipeado('RÍO GRANDE → LA FLOTA',cl((T-3.6)/0.6)),480,510,18,'center');
+  // el barrido del monitor (solo fosforo)
+  if(estilo==='fosforo'){x.fillStyle='#00000040';for(let y=0;y<540;y+=3)x.fillRect(0,y,960,1);}
+  else {x.fillStyle='#00000008';for(let i=0;i<300;i++){x.fillRect((i*197)%960,(i*331)%540,2,1);}}
+  // 6) el corte al despegue: fundido a negro 4.6–5.0 s
+  const kf=cl((T-4.6)/0.4);if(kf>0){x.fillStyle='rgba(0,0,0,'+kf+')';x.fillRect(0,0,960,540);}
+};
+cargar().then(()=>{window.dibujar(0);document.title='listo';});
+</script></body></html>

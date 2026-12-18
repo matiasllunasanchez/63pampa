@@ -1789,6 +1789,7 @@ Reescritas en `src/data/libro_vuelo.js` (`R1_CONTEXTO` … `R5_CONTEXTO`) como e
 ## La Glasgow (r2) — 29/11
 
 - **¿Bombardeaban las dos?** El texto dice que la Glasgow y la Brilliant "bombardean desde el mar". La Brilliant (Tipo 22 Batch 1) no tenía cañón: tiraba la Glasgow con su 4,5" y la Brilliant la escoltaba con el Sea Wolf. La lámina dibuja eso; el texto sigue igual hasta que lo decidas.
+- **¿Dónde estaba la Glasgow el 12 de mayo, cuando la atacó ORO? (18/12, mapa del libro de vuelo)** El juego dice "dos buques en el estrecho" (`libro_vuelo.js`, r2). No está verificado si eran el estrecho de San Carlos o las aguas frente a Puerto Argentino. Mientras tanto, el mapa marca el blanco con una zona "?" y sin punto. El autor lo va a revisar en el documental.
 
 ## El reloj de combustible — 29/11
 

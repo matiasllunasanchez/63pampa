@@ -123,7 +123,7 @@ function cinta(o) {
   // …SIN PISAR LA PLACA DEL ESCUADRON (18/10, el autor: "la placa de los aviones pisa la barra"): con
   // ocho aviones la placa de arriba a la izquierda llega hasta el centro. Si se tocan, la cinta arranca
   // despues de la placa, y si entonces no entra hasta el margen derecho, lo que sobra lo pierde la LINEA.
-  const minX = MARGEN + anchoColumna() + 3 + (LAYOUT() === 'a' && !enCabina() ? 57 + AIRE : 0);   // (A: y el radar, al lado de la alerta)   // (13/12: la columna de arriba ya no es la del escuadron, que bajo a la cara)
+  const minX = MARGEN + anchoColumna() + 3   // (13/12: la columna de arriba ya no es la del escuadron, que bajo a la cara)
   const bx0 = Math.max(minX, Math.round(W / 2 - total / 2));
   if (conLinea) {
     const sobra = bx0 + total - (W - MARGEN);
@@ -4203,9 +4203,9 @@ const SQ_VPASO_MIN = 7, SQ_IND_H = 10;
 const SQ_TOP = MARGEN + 6;
 const SQ_TOP_B = 40;
 // A (18/12, mock): la columna en el borde IZQUIERDO, debajo de la pila del radar, a una altura FIJA: lo mas bajo de la pila en el
-// peor caso (alerta + pestaña con bajada + SEA CAT, con el radar AL LADO de la alerta y el rumbo del despegue) es ~60, y el
+// peor caso (rumbo del despegue + RADAR + alerta + pestaña con bajada + SEA CAT, uno debajo del otro) termina en ~66; el
 // Peru sube 7 sobre el canto del encabezado (va a su lado): 70. Abajo apoya sobre la placa del nombre (129): 70 + 56 = 126
-const SQ_TOP_A = 70;
+const SQ_TOP_A = 70;   // (con el SEA CAT a la derecha la pila de la izquierda termina en ~50: 50 + 3 + 7 del Peru = 60, holgado)
 const anchoPuntos = () => { ctx.font = 'bold 9px monospace'; return Math.max(46, ctx.measureText(String(Math.floor(ptsMostrado()))).width + 24); };
 const anchoContador = c => { ctx.font = 'bold 9px monospace'; const nw = ctx.measureText(c.n + '/' + c.de).width; ctx.font = F_ROT; return Math.max(46, Math.ceil(4 + ctx.measureText(c.rot).width + 6 + nw + 4)); };   // B: debajo de lo mas bajo de la derecha (puntos 17–26 + AMENAZA 28–37 en el CICLO) y su aire
 /** Cual de los dos (18/12, para elegir con capturas): 'b' escuadrilla a la derecha; si no, la de hoy. */
@@ -4864,7 +4864,7 @@ function balizasAlerta(x, y, w, n, prog, dx, visto) {
  *  la letra de los avisos (`avisoFont`), roja y titilando mientras te estan viendo, apagada mientras
  *  la barra baja. Devuelve el `y` donde sigue la columna. */
 const RADAR_H = 12, RADAR_ENTRA = 0.22;
-let radarK = 0, radarT = -1;
+let radarK = 0, radarT = -1, radarFijo = false;
 // EN EL RENGLON DE LAS ALARMAS (22/11, el autor: "el misil puede ocupar el espacio libre entre las alarmas y el lado
 // derecho del total de aviones; o al menos al mismo ancho de las alarmas"): drawAlerta anota donde termina lo suyo
 // (las balizas y el lugar del cuadro de oleada, o la placa FUERA DE RADAR / DETECTANDO) y la barra usa el resto.
@@ -4874,7 +4874,7 @@ function drawRadar(x, y, w, visto) {
   // el reloj de la entrada sale de `run.t`, como el de la cara: el HUD no recibe dt
   const dt = radarT < 0 || run.t < radarT ? 0 : Math.min(0.1, run.t - radarT);
   radarT = run.t;
-  radarK = run.detection > 0.001 ? Math.min(1, radarK + dt / RADAR_ENTRA) : Math.max(0, radarK - dt / RADAR_ENTRA);
+  radarK = radarFijo ? 1 : run.detection > 0.001 ? Math.min(1, radarK + dt / RADAR_ENTRA) : Math.max(0, radarK - dt / RADAR_ENTRA);
   if (radarK <= 0) return y;
   const e = 1 - Math.pow(1 - radarK, 3);                  // entra rapido y frena al llegar
   // ENGANCHADA a la caja de las alarmas (22/11, el autor: "enganchado en el mismo cosito, porque es parte del radar"):
@@ -4883,9 +4883,7 @@ function drawRadar(x, y, w, visto) {
   const alLado = libre >= RADAR_MIN_W;
   const sigue = alLado ? y : y + RADAR_H + AIRE;          // al lado no ocupa renglon propio
   let yP = y, hP = RADAR_H;
-  // (18/12, el autor: "radar encimado con las alarmas"): en A va SEPARADO de las alarmas, con su aire, no compartiendo el canto
-  const gapA = LAYOUT() === 'a' && !enCabina() ? AIRE + 1 : 0;
-  if (alLado) { x = filaAlerta.der - 1 + gapA; w = libre - gapA; yP = filaAlerta.y; hP = ALERTA_H; y = yP + Math.round((ALERTA_H - RADAR_H) / 2); }
+  if (alLado) { x = filaAlerta.der - 1; w = libre; yP = filaAlerta.y; hP = ALERTA_H; y = yP + Math.round((ALERTA_H - RADAR_H) / 2); }
   else w = Math.min(w, ANCHO_ALARMAS);
   // entra desde la izquierda de SU lugar, recortada a el (al lado de las alarmas no les pasa por encima)
   ctx.save(); ctx.beginPath(); ctx.rect(x, yP - 1, w + 2, hP + 2); ctx.clip();
@@ -4930,14 +4928,14 @@ function drawRadar(x, y, w, visto) {
  *  cuando el avion esta adentro de la zona del buque y se va al salir. La barra es su CICLO —se llena
  *  mientras te engancha (titilando: ya viene) y se vacia en la recarga (la ventana para entrar)— y el
  *  misil del final se prende con la salva. `sw` es la foto de systems/seawolf.js, por el snapshot. */
-let swK = 0, swT = -1;
+let swK = 0, swT = -1, swDerecha = false;
 function drawSeaWolf(x, y, w, sw) {
   const dt = swT < 0 || run.t < swT ? 0 : Math.min(0.1, run.t - swT);
   swT = run.t;
   swK = sw && sw.dentro ? Math.min(1, swK + dt / RADAR_ENTRA) : Math.max(0, swK - dt / RADAR_ENTRA);
   if (swK <= 0) return y;
   const e = 1 - Math.pow(1 - swK, 3);
-  const x0 = Math.round(x - (x + w + 2) * (1 - e));
+  const x0 = Math.round(swDerecha ? x + (W - x) * (1 - e) : x - (x + w + 2) * (1 - e));   // (A: a la derecha, entra desde ese borde)
   plate(x0, y, w, RADAR_H);
   const fase = sw ? sw.fase : 'fuera', fija = fase === 'fija', salva = fase === 'salva';
   // el nombre y el color de ESTA defensa (Sea Cat naranja, Sea Wolf celeste)
@@ -5329,11 +5327,20 @@ export function drawHUD(h) {
   vigilaAlerta(h.estrellas | 0);
   // EN LA PISTA NO ESTA (17/12, el autor via DEMO: "antes de despegar no aportan nada"): en los modos sueltos la columna
   // —ZONA RADAR, la carga, los PTS— y la placa AMENAZA no se dibujan en la pista; al despegar entran deslizando desde su borde
-  if (h.suelto) { const r = Math.round(drawRumbo(h.enPista)); if (esquina) ty += r; }   // (fuera de la cabina la columna ya arranca debajo)
+  if (h.suelto) { const r = Math.round(enZona('rumbo', () => drawRumbo(h.enPista))); if (esquina) ty += r; }   // (fuera de la cabina la columna ya arranca debajo)
   const eIzq = entraPanel(h.suelto && h.enPista), dxIzq = eIzq < 1 ? -Math.round((1 - eIzq) * ENTRA_IZQ_PX) : 0;
   if (dxIzq) { ctx.save(); ctx.translate(dxIzq, 0); placaDx = dxIzq; }
   // …O SI ESTAS FUERA DEL HORIZONTE DE RADAR (PLAN_NAFTA_ALCANCE N2): el panel es el que lo dice
   // desde el 25/9, asi que en una mision con ruta tiene que estar aunque no haya sistema de busqueda.
+  // A (18/12, el autor via DEMO: "las barras de UI BASE tienen que estar si o si en los extremos de la pantalla, no flotando"):
+  // la barra del RADAR va PRIMERA, pegada a la esquina, y FIJA mientras haya columna de alarmas (vacia y apagada si nadie te
+  // busca): si entrara y saliera, las alarmas de abajo subirian y bajarian. Las alarmas, debajo, apoyadas en ella
+  const radarPrimero = LAYOUT() === 'a' && !enCabina() && (h.estrellas > 0 || h.busqueda || h.fueraRadar);
+  if (radarPrimero) {
+    const fa = filaAlerta; filaAlerta = null; radarFijo = true;
+    ty = enZona('radar', () => drawRadar(xIz, ty, anchoColumna(h.radarBandera), !h.sinRadar && plane.y > (h.radarAlt === undefined ? RADAR_ALT : h.radarAlt)));
+    radarFijo = false; filaAlerta = fa;
+  }
   if (h.estrellas > 0 || h.busqueda || h.fueraRadar) {
     enZona('alerta', () => drawAlerta(xIz, ty, ALERTA_MIN_W, h.estrellas | 0, h.escondite, !!h.fueraRadar, !!h.radarPropio, h.radarBandera || null));
     ty += ALERTA_H + AIRE;
@@ -5341,9 +5348,12 @@ export function drawHUD(h) {
   }
   // …Y DEBAJO, LA CARGA DEL RADAR con su arma (el Sea Dart), que entra y sale sola (ver drawRadar). (23/11, el autor:
   // "el indicador de radar con el arma dejarlo como estaba antes… estaba perfecto": vuelve aca, en todas las vistas)
-  ty = enZona('radar', () => drawRadar(xIz, ty, LAYOUT() === 'a' && !enCabina() && filaAlerta ? filaAlerta.der - xIz - 1 + AIRE + 1 + 57 : anchoColumna(h.radarBandera), !h.sinRadar && plane.y > (h.radarAlt === undefined ? RADAR_ALT : h.radarAlt)));
+  if (!radarPrimero) ty = enZona('radar', () => drawRadar(xIz, ty, anchoColumna(h.radarBandera), !h.sinRadar && plane.y > (h.radarAlt === undefined ? RADAR_ALT : h.radarAlt)));
   // …Y LA DEL SEA WOLF, cuando estas adentro de la zona del buque
-  ty = enZona('seawolf', () => drawSeaWolf(xIz, ty, anchoColumna(h.radarBandera), h.seawolf));
+  // (A, 18/12: el SEA CAT es una amenaza como AMENAZA: va al borde DERECHO, debajo de ella —el ultimo, para no correr a nadie
+  // cuando entra y sale—; a la izquierda la pila termina en ~50 y la escuadrilla entra entera arriba de la cara)
+  const swA = LAYOUT() === 'a' && !enCabina();
+  if (!swA) ty = enZona('seawolf', () => drawSeaWolf(xIz, ty, anchoColumna(h.radarBandera), h.seawolf));
   // PERSECUCION no tiene objetivo NI record: la cinta no tiene contra que medir, asi que el
   // kilometraje se queda aca como contador abierto — la forma que le toca cuando no hay meta.
   const aDer = LAYOUT() === 'a' && !enCabina();
@@ -5396,9 +5406,11 @@ export function drawHUD(h) {
     enZona('amenaza', () => drawOleada(W - MARGEN, yA, h.oleada));
     if (dxA) { ctx.restore(); placaDx = 0; }
   }
+  if (swA) { const w = anchoColumna(h.radarBandera); derA.push(['seawolf', w, (x, y) => { swDerecha = true; drawSeaWolf(x, y, w, h.seawolf); swDerecha = false; }]); }
   if (derA.length) {
     let yR = (objectiveDist > 0 ? MARGEN + 13 : MARGEN) + (h.suelto && h.oleada ? (gameMode === 'cycle' ? 11 : 0) + 9 + 2 : 0);
-    for (const [id, w, f] of derA) { enZona(id, () => f(W - MARGEN - Math.ceil(w), yR)); yR += 12 + AIRE; }
+    // (y anotan hasta donde llega lo fijo de la derecha, como AMENAZA: la pila de carteles arranca debajo — el tutorial, 18/12)
+    for (const [id, w, f] of derA) { enZona(id, () => f(W - MARGEN - Math.ceil(w), yR)); if (id !== 'seawolf' || swK > 0) marcaPanelDer(yR + 12); yR += 12 + AIRE; }
   }
 
   // EL CONTADOR DE MISION SE FUE (playtest 29/8). «MISION 3/14» arriba del todo era lo unico del

@@ -1,0 +1,137 @@
+<html><body style="margin:0;background:#000"><canvas id="c" width="960" height="540"></canvas>
+<script>
+// MAPA DEL LIBRO DE VUELO, variante "papel" (18/12, el autor via DEMO): la lista de salidas a la izquierda y, al elegir una,
+// a la DERECHA un plano de las islas con notas a mano sobre esa salida (base, fecha, ruta, que hicieron). Con ?modo=d&t=…
+// el MISMO plano se dibuja animado al empezar la mision (variante D). BOCETO: no es codigo del juego.
+// Las notas salen SOLO de src/data/libro_vuelo.js (fecha, hora, despegue.desde, escuadrilla, aviones, despegue.rumbo, desc).
+const Q = new URLSearchParams(location.search);
+const sel = Q.get('sel') || 'r1', modo = Q.get('modo') || 'lista';
+const c = document.getElementById('c'), x = c.getContext('2d');
+const ACC = '#e8a33d', INK = '#e8eef0', DIM = '#8a9ba1', OFF = '#4a5760', FONDO = '#0b1418';
+const PAPEL = '#e9dfc8', GRAFITO = '#2a2622', ROJO = '#a3321f', MANO = '"Noteworthy", "Bradley Hand", "Marker Felt", cursive';
+const cl = t => Math.max(0, Math.min(1, t)), ease = t => 1 - (1 - t) * (1 - t);
+// --- LOS DATOS (copiados de libro_vuelo.js; el orden es el del libro: por fecha)
+const M = [
+  { id: 'r6', n: 'RESCATE AL BELGRANO', f: '3 DE MAYO DE 1982', h: '≈09:00 · la mancha', desde: 'Base Aeronaval Río Grande', base: 'rgr',
+    esc: 'Escuadrilla Aeronaval de Exploración', av: 'Neptune 2-P-111 · marcadores de humo', rumbo: 'zona de búsqueda: el hundimiento del Belgrano',
+    desc: 'La tarde anterior hundieron al crucero General Belgrano. Un Neptune de la Armada sale de Río Grande a buscar a los náufragos, bajo un techo de nubes de 150 metros y con el mar en temporal.',
+    z: 'afuera_sur' },
+  { id: 'r1', n: 'ATAQUE HMS SHEFFIELD', f: '4 DE MAYO DE 1982', h: '11:04 · lanzamiento', desde: 'Base Aeronaval Río Grande', base: 'rgr',
+    esc: '2ª Escuadrilla Aeronaval de Caza y Ataque', av: '2 Super Étendard · Exocet AM39 + 1 tanque', rumbo: 'blanco: destructor clase 42',
+    desc: 'Dos Super Étendard de la Armada salen de Río Grande a buscar a la flota con un Exocet cada uno. Al ras del mar, con niebla, guiados por un Neptune.',
+    z: 'punto', dest: 'sheffield', coord: '≈52°45′S 57°15′O' },
+  { id: 'r2', n: 'ATAQUE HMS GLASGOW', f: '12 DE MAYO DE 1982', h: '12:30 · despegue', desde: 'Base Aérea Militar Río Gallegos', base: 'rgl',
+    esc: 'Escuadrilla ORO · V Brigada Aérea', av: 'A-4B · 1 bomba MK-17 + 2 tanques', rumbo: 'blanco: destructor clase 42',
+    desc: 'Dos escuadrillas de A-4B salen de Río Gallegos contra dos buques en el estrecho. Volás la segunda, ORO, contra la Glasgow.',
+    z: 'duda' },
+  { id: 'r3', n: 'ATAQUE HMS ARDENT', f: '21 DE MAYO DE 1982', h: '14:10 · despegue', desde: 'Base Aeronaval Río Grande', base: 'rgr',
+    esc: '3ª Escuadrilla Aeronaval de Caza y Ataque', av: '3 A-4Q · 4 MK-82 Snakeye + 2 tanques', rumbo: 'blanco alternativo: bahía San Carlos',
+    desc: 'Tres A-4Q de la Armada, sin Hércules: cada litro contado. El blanco asignado no está; el alternativo, los buques de San Carlos.',
+    z: 'zona', dest: 'san_carlos' },
+  { id: 'r5', n: 'ATAQUE AL INVENCIBLE', f: '30 DE MAYO DE 1982', h: '12:30 · despegue', desde: 'Base Aeronaval Río Grande', base: 'rgr',
+    esc: '2ª Escuadrilla Aeronaval y Grupo 4 de Caza', av: '2 Super Étendard (el último Exocet) + 4 A-4C', rumbo: 'blanco: el grupo de portaaviones',
+    desc: 'Dos Super Étendard con el último Exocet y cuatro A-4C salen juntos de Río Grande a buscar al portaaviones. Primero lanzás el misil; después, lo escoltás.',
+    z: 'rumbo' },
+  { id: 'r4', n: 'ATAQUE HMS PLYMOUTH', f: '8 DE JUNIO DE 1982', h: '≈13:00 · ataque', desde: 'Base Aeronaval Río Grande', base: 'rgr',
+    esc: 'Escuadrillas PERRO y GATO · Grupo 6 de Caza', av: '6 Dagger · 2 bombas de 250 kg + 3 tanques', rumbo: 'rumbo: Bahía Agradable',
+    desc: 'Seis Dagger salen de Río Grande hacia Bahía Agradable. Al ras y muy rápidos, se pasan, y encuentran una fragata sola en el estrecho.',
+    z: 'zona', dest: 'estrecho' },
+];
+const PROX = ['LOS MIRAGE CONTRA LOS SEA HARRIER', 'LOS CANBERRA DEL PRIMERO DE MAYO', 'EL NEPTUNE', 'EL AERMACCHI DEL ESTRECHO', 'LOS DOS PUCARÁ', 'TRES DAGGER CONTRA DOS HARRIER'];
+const m = M.find(q => q.id === sel);
+// --- EL PAPEL: la lamina de 480x270 (costa del DEM, armar_laminas.mapa) recortada a las islas
+const PX = modo === 'd' ? 40 : 404, PY = modo === 'd' ? 120 : 30, PW = modo === 'd' ? 880 : 532, PH = modo === 'd' ? 300 : 480;
+const CX0 = 104, CY0 = 30, CW = 376, CH = 200;              // recorte de la lamina (px de 480x270)
+const MW = modo === 'd' ? 470 : PW - 36, K = MW / CW, MX = PX + 18, MY = PY + 16;
+const L = ([u, v]) => [MX + (u - CX0) * K, MY + (v - CY0) * K];
+let P, costa;
+function mano(s, a, b, f, col = GRAFITO, al = 'left', rot = 0) { x.save(); x.translate(a, b); x.rotate(rot); x.font = f + 'px ' + MANO; x.textAlign = al; x.fillStyle = col; x.fillText(s, 0, 0); x.restore(); }
+function mono(s, a, b, col, f = 12, al = 'left') { x.font = 'bold ' + f + 'px monospace'; x.textAlign = al; x.fillStyle = col; x.fillText(s, a, b); }
+function partir(s, f, w) { x.font = f + 'px ' + MANO; const out = []; let l = ''; for (const p of s.split(' ')) { const t = l ? l + ' ' + p : p; if (x.measureText(t).width > w && l) { out.push(l); l = p; } else l = t; } if (l) out.push(l); return out; }
+// trazo con temblor fijo de lapiz
+const tj = (i, k) => Math.sin(i * 12.9898 + k * 78.233) * 1.1;
+function curva(a, b, ctrl, n = 40) { const pts = []; for (let i = 0; i <= n; i++) { const t = i / n; pts.push([(1 - t) * (1 - t) * a[0] + 2 * (1 - t) * t * ctrl[0] + t * t * b[0] + tj(i, 1), (1 - t) * (1 - t) * a[1] + 2 * (1 - t) * t * ctrl[1] + t * t * b[1] + tj(i, 2)]); } return pts; }
+function trazo(pts, t, dash, col = GRAFITO, w = 2.2) {
+  const Ls = [0]; for (let i = 1; i < pts.length; i++) Ls.push(Ls[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  const hasta = Ls[Ls.length - 1] * t; x.strokeStyle = col; x.lineWidth = w; x.setLineDash(dash || []); x.beginPath(); x.moveTo(...pts[0]); let cab = pts[0];
+  for (let i = 1; i < pts.length; i++) { if (Ls[i] <= hasta) { x.lineTo(...pts[i]); cab = pts[i]; } else { const u = (hasta - Ls[i - 1]) / (Ls[i] - Ls[i - 1]); cab = [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * u, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * u]; x.lineTo(...cab); break; } }
+  x.stroke(); x.setLineDash([]); return cab;
+}
+function punta(pts, col = GRAFITO) { const a = pts[pts.length - 3], b = pts[pts.length - 1], an = Math.atan2(b[1] - a[1], b[0] - a[0]); x.fillStyle = col; x.beginPath(); x.moveTo(...b); x.lineTo(b[0] - 13 * Math.cos(an - 0.45), b[1] - 13 * Math.sin(an - 0.45)); x.lineTo(b[0] - 13 * Math.cos(an + 0.45), b[1] - 13 * Math.sin(an + 0.45)); x.fill(); }
+// --- LA RUTA y EL BLANCO de cada salida (siempre desde el borde oeste: las bases quedan fuera del plano)
+function geometria(m) {
+  const yb = m.base === 'rgl' ? P.lat_rio_gallegos : P.lat_rio_grande;
+  const a = [MX + 4, Math.min(MY + CH * K - 10, L([CX0, yb])[1])];
+  let b, ctrl;
+  if (m.id === 'r1') { const r = P.ruta.map(L); return { a: r[0], pts: r.map((p, i) => [p[0] + tj(i, 1), p[1] + tj(i, 2)]), b: L(P.sheffield), cruz: L(P.cruz) }; }
+  if (m.z === 'punto' || m.z === 'zona') b = L(P[m.dest]);
+  if (m.z === 'duda') b = [(L(P.estrecho)[0] + L(P.stanley)[0]) / 2, L(P.estrecho)[1] + 6];
+  if (m.z === 'rumbo') b = [MX + CW * K - 6, MY + CH * K * 0.72];
+  if (m.z === 'afuera_sur') b = [MX + (150 - CX0 + 40) * K, MY + CH * K - 4];
+  ctrl = [(a[0] + b[0]) / 2, Math.max(a[1], b[1]) + (m.z === 'afuera_sur' ? 0 : 40)];
+  return { a, pts: curva(a, b, ctrl), b };
+}
+function blanco(m, g, k) {
+  if (k <= 0) return; x.globalAlpha = k; const [bx, by] = g.b;
+  if (m.z === 'punto') { x.strokeStyle = ROJO; x.lineWidth = 2.4; x.beginPath(); x.arc(bx, by, 9, 0, 7); x.stroke(); x.beginPath(); x.moveTo(bx - 14, by); x.lineTo(bx + 14, by); x.moveTo(bx, by - 14); x.lineTo(bx, by + 14); x.stroke(); mano(m.coord, bx - 8, by + 30, 15, ROJO, 'center'); }
+  if (m.z === 'zona') { x.strokeStyle = ROJO; x.lineWidth = 2; x.setLineDash([5, 4]); x.beginPath(); x.arc(bx, by, 24, 0, 7); x.stroke(); x.setLineDash([]); mano('zona aprox.', bx + 30, by + 28, 15, ROJO); }
+  if (m.z === 'duda') { x.strokeStyle = ROJO; x.lineWidth = 2; x.setLineDash([5, 4]); x.beginPath(); x.ellipse(bx, by, 62, 26, 0, 0, 7); x.stroke(); x.setLineDash([]); mano('?', bx, by + 12, 36, ROJO, 'center'); mano('¿dónde estaba?', bx + 10, by - 32, 15, ROJO, 'center'); }
+  if (m.z === 'rumbo') { x.fillStyle = '#a3321f22'; x.beginPath(); x.moveTo(bx - 70, by); x.lineTo(bx + 4, by - 46); x.lineTo(bx + 4, by + 46); x.closePath(); x.fill(); mano('?', bx - 22, by + 12, 34, ROJO, 'center'); mano('portaaviones — posición en discusión', bx - 4, by - 54, 14, ROJO, 'right'); }
+  if (m.z === 'afuera_sur') { mano('↓ 55°24′S 61°32′O (fuera del plano)', bx + 14, by - 10, 15, ROJO); }
+  x.globalAlpha = 1;
+}
+// --- EL PLANO (t = 99: entero; en el modo D, animado)
+function plano(t) {
+  x.save(); x.translate(PX + PW / 2, PY + PH / 2); x.rotate(modo === 'd' ? 0 : -0.012); x.translate(-(PX + PW / 2), -(PY + PH / 2));
+  x.fillStyle = '#00000066'; x.fillRect(PX + 6, PY + 8, PW, PH);
+  x.fillStyle = PAPEL; x.fillRect(PX, PY, PW, PH);
+  x.strokeStyle = '#c9bc9e'; x.lineWidth = 1; for (let j = PY + 40; j < PY + PH; j += 26) { x.beginPath(); x.moveTo(PX + 10, j); x.lineTo(PX + PW - 10, j); x.stroke(); }
+  // 1) la costa, barrida de izquierda a derecha (0–0.9 s)
+  const kc = ease(cl(t / 0.9));
+  x.save(); x.beginPath(); x.rect(MX, MY, CW * K * kc, CH * K); x.clip(); x.globalAlpha = 0.85;
+  x.drawImage(costa, CX0, CY0, CW, CH, MX, MY, CW * K, CH * K); x.restore();
+  mano('Islas Malvinas', L(P.stanley)[0] - 70, MY + 26, 18, GRAFITO);
+  // 2) la base, en el borde oeste (0.5–1.0)
+  x.save(); x.beginPath(); x.rect(MX - 2, MY - 2, CW * K + 4, CH * K + 4); x.clip();
+  const g = geometria(m), kb = cl((t - 0.5) / 0.4);
+  if (kb > 0) { x.globalAlpha = kb; mano('← ' + m.desde.replace('Base Aeronaval ', '').replace('Base Aérea Militar ', ''), Math.max(g.a[0], MX) + 4, g.a[1] - (g.cruz ? 30 : 10), 17, GRAFITO); x.globalAlpha = 1; }
+  // 3) la ruta (1.0–2.8), con la punta del lapiz
+  const kr = ease(cl((t - 1.0) / 1.8));
+  if (kr > 0) { const cab = trazo(g.pts, kr, [10, 7]); if (kr >= 1 && m.z !== 'punto' && m.z !== 'zona') punta(g.pts); if (kr < 1) { x.fillStyle = GRAFITO; x.beginPath(); x.arc(cab[0], cab[1], 3, 0, 7); x.fill(); } }
+  if (g.cruz && kr > 0.25) { const [cx, cy] = g.cruz; x.strokeStyle = GRAFITO; x.lineWidth = 2; x.beginPath(); x.moveTo(cx - 7, cy - 7); x.lineTo(cx + 7, cy + 7); x.moveTo(cx - 7, cy + 7); x.lineTo(cx + 7, cy - 7); x.stroke(); mano('Hércules', cx + 10, cy - 12, 14); }
+  // 4) el blanco (2.6–3.1)
+  blanco(m, g, cl((t - 2.6) / 0.5));
+  x.restore();
+  // 5) las notas a mano (3.0–…), escritas renglon por renglon
+  const nx = modo === 'd' ? MX + MW + 20 : MX, ny = modo === 'd' ? MY + 10 : MY + CH * K + 26, nw = modo === 'd' ? PX + PW - nx - 14 : PW - 36;
+  const ren = [[m.n, 21, ROJO], [m.f + ' · ' + m.h, 16], ['Desde ' + m.desde, 16], [m.esc, 16], [m.av, 16], [m.rumbo, 16]];
+  if (modo === 'd') ren.push([m.desc, 15, '#4a443c']);
+  const ren2 = []; for (const [s, f, col] of ren) partir(s, f, nw).forEach((l, i) => ren2.push([(i ? '  ' : '') + l, f, col])); ren.length = 0; ren.push(...ren2);
+  let yy = ny, kt = (t - 3.0) / 0.35;
+  for (const [s, f, col] of ren) { const k = cl(kt); if (k <= 0) break; mano(s.slice(0, Math.ceil(s.length * k)), nx, yy, f, col || GRAFITO); yy += f + 6; kt -= 1; }
+  x.restore();
+}
+// --- LA LISTA (modo lista)
+function lista() {
+  mono('LIBRO DE VUELO', 24, 44, ACC, 22);
+  mono('SALIDAS', 24, 78, DIM, 11);
+  let y = 104;
+  for (const q of M) { const on = q.id === sel;
+    if (on) { x.fillStyle = '#e8a33d22'; x.fillRect(16, y - 18, 372, 40); x.fillStyle = ACC; x.fillRect(16, y - 18, 4, 40); }
+    mono(q.n, 30, y, on ? ACC : INK, 13); mono(q.f, 30, y + 16, on ? INK : DIM, 10); y += 48; }
+  mono('PRÓXIMAMENTE', 24, y + 6, DIM, 11); y += 28;
+  for (const s of PROX) { mono(s, 30, y, OFF, 11); y += 18; }
+  mono('ARRIBA/ABAJO ELEGIR · ENTER VOLAR', 24, 528, DIM, 10);
+  mono('BOCETO · SIN ESCALA FUERA DE LAS ISLAS', 944, 528, '#d94f30', 10, 'right');
+}
+function cuadro(t) { x.fillStyle = FONDO; x.fillRect(0, 0, 960, 540); if (modo !== 'd') lista(); plano(t); }
+window.dibujar = cuadro;
+Promise.all([fetch('puntos.json').then(r => r.json()), fetch('ruta_sheffield.json').then(r => r.json()),
+  new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = 'costa_sheffield.png'; }), document.fonts.ready]).then(([p, r, img]) => {
+  P = { ...p, ruta: r.ruta, cruz: r.cruz };
+  // la costa de fosforo pasada a grafito
+  const t = document.createElement('canvas'); t.width = img.width; t.height = img.height; const tc = t.getContext('2d');
+  tc.drawImage(img, 0, 0); tc.globalCompositeOperation = 'source-in'; tc.fillStyle = GRAFITO; tc.fillRect(0, 0, t.width, t.height); costa = t;
+  cuadro(modo === 'd' ? +(Q.get('t') || 99) : 99); document.title = 'listo';
+});
+</script></body></html>

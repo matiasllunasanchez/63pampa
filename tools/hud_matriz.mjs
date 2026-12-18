@@ -111,6 +111,19 @@ function mirar(nombre) {
   const pegada = izq.length ? Math.max(...izq.map(b => b.x + b.w)) + 3 : 4;
   if (Math.abs(xr - Math.max(4, Math.ceil(pegada))) > 1 && !(izq.length && xr === 4 + Math.ceil(13.34) + 3))
     fallas.push(`${nombre}: hueco a la izquierda del radar (x ${xr}, deberia ${Math.ceil(pegada)})`);
+  // (18/12, el autor via DEMO: "las barras de UI BASE tienen que estar si o si en los extremos de la pantalla, no flotando")
+  // LA BASE NO FLOTA: cada placa base (radar, alarmas, SEA CAT, cinta, PTS, AMENAZA, odometro, contador, cara, relojes) toca un
+  // borde de la pantalla (el margen de 4) o se apoya —a lo sumo el aire de 3 de por medio— en otra base que llega a un borde
+  const BASE = new Set(['rumbo', 'alerta', 'radar', 'seawolf', 'odo', 'pts', 'contador', 'cinta', 'ptsChico', 'amenaza', 'piloto', 'fila']);
+  const bs = cajas.filter(b => BASE.has(b.id) && b.w > 0 && b.h > 0 && seVe(b) && quieta(b));
+  const borde = b => b.x <= 4.5 || b.y <= 4.5 || b.x + b.w >= 315.5 || b.y + b.h >= 175.5;
+  const roza = (a, b) => {
+    const gx = Math.max(a.x, b.x) - Math.min(a.x + a.w, b.x + b.w), gy = Math.max(a.y, b.y) - Math.min(a.y + a.h, b.y + b.h);
+    return (gx <= 4.5 && gy < 0) || (gy <= 4.5 && gx < 0) || (gx <= 0 && gy <= 0);
+  };
+  const ok = new Set(bs.filter(borde));
+  for (let sigue = true; sigue;) { sigue = false; for (const b of bs) if (!ok.has(b) && [...ok].some(o => roza(o, b))) { ok.add(b); sigue = true; } }
+  for (const b of bs) if (!ok.has(b)) fallas.push(`${nombre}: flota ${b.id}${caja(b)}, sin borde ni base al lado`);
   return fallas;
 }
 

@@ -1,0 +1,61 @@
+<html><body style="margin:0;background:#000"><canvas id="c" width="960" height="540"></canvas>
+<script>
+const sel = new URLSearchParams(location.search).get('sel') || 'r1';
+const c=document.getElementById('c'),x=c.getContext('2d');
+const ACC='#e8a33d',INK='#e8eef0',DIM='#8a9ba1',WARN='#d94f30',MAR='#0c1a22',MAR2='#10232d',TIERRA='#2b3a2e',COSTA='#5d7686',OFF='#3a4750';
+x.fillStyle=MAR;x.fillRect(0,0,960,540);
+x.strokeStyle=MAR2;for(let i=0;i<960;i+=40){x.beginPath();x.moveTo(i,0);x.lineTo(i,540);x.stroke();}for(let j=0;j<540;j+=40){x.beginPath();x.moveTo(0,j);x.lineTo(960,j);x.stroke();}
+// el continente: una franja comprimida a la izquierda (sin escala)
+const cont=[[0,0],[150,0],[120,90],[140,170],[110,250],[150,300],[0,310]];
+const tdf=[[0,330],[150,330],[170,390],[240,440],[200,470],[0,470]];
+for(const p of [cont,tdf]){x.beginPath();p.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));x.closePath();x.fillStyle=TIERRA;x.fill();x.strokeStyle=COSTA;x.lineWidth=2;x.stroke();}
+function txt(s,a,b,col,f=11,al='left'){x.font='bold '+f+'px monospace';x.textAlign=al;x.lineJoin='round';x.strokeStyle='#000';x.lineWidth=3;x.strokeText(s,a,b);x.fillStyle=col;x.fillText(s,a,b);}
+const img=new Image();img.src='malvinas.png';
+img.onload=()=>{
+  const IX=430,IY=120,IW=400,IH=252;
+  const t=document.createElement('canvas');t.width=img.width;t.height=img.height;const tc=t.getContext('2d');tc.drawImage(img,0,0);tc.globalCompositeOperation='source-in';tc.fillStyle=TIERRA;tc.fillRect(0,0,t.width,t.height);
+  const o=document.createElement('canvas');o.width=img.width;o.height=img.height;const oc=o.getContext('2d');oc.drawImage(img,0,0);oc.globalCompositeOperation='source-in';oc.fillStyle=COSTA;oc.fillRect(0,0,o.width,o.height);
+  for(const [dx,dy] of [[-1,0],[1,0],[0,-1],[0,1]])x.drawImage(o,IX+dx,IY+dy,IW,IH);x.drawImage(t,IX,IY,IW,IH);
+  const I=(u,v)=>[IX+u*IW,IY+v*IH];
+  // bases (de los datos de libro_vuelo.js); San Julian sin salidas del libro: apagada
+  const B={sj:['SAN JULIÁN',95,90],rgl:['RÍO GALLEGOS',80,215],rgr:['RÍO GRANDE',120,370]};
+  // destinos: zona aproximada (circulo punteado), o direccion sin punto (Invencible)
+  const M={
+    r6:{b:'rgr',n:'RESCATE AL BELGRANO',f:'3 DE MAYO DE 1982',sub:'LA MANCHA DE ACEITE',dest:[330,500],z:'punto'},
+    r1:{b:'rgr',n:'ATAQUE HMS SHEFFIELD',f:'4 DE MAYO DE 1982',sub:'DOS EXOCET CONTRA LA FLOTA',dest:[800,430],z:'zona'},
+    r2:{b:'rgl',n:'ATAQUE HMS GLASGOW',f:'12 DE MAYO DE 1982',sub:'ORO CONTRA LA GLASGOW',dest:I(0.9,0.62),z:'duda'},
+    r3:{b:'rgr',n:'ATAQUE HMS ARDENT',f:'21 DE MAYO DE 1982',sub:'SIN HÉRCULES, A SAN CARLOS',dest:I(0.56,0.5),z:'zona'},
+    r5:{b:'rgr',n:'ATAQUE AL INVENCIBLE',f:'30 DE MAYO DE 1982',sub:'EL ÚLTIMO EXOCET',dest:[945,400],z:'rumbo'},
+    r4:{b:'rgr',n:'ATAQUE HMS PLYMOUTH',f:'8 DE JUNIO DE 1982',sub:'LA FRAGATA SOLA EN EL ESTRECHO',dest:I(0.53,0.36),z:'zona'},
+  };
+  const m=M[sel],bs=m.b;
+  // las otras salidas de la base elegida: flechas tenues
+  for(const [k,q] of Object.entries(M)){ if(q.b!==bs||k===sel)continue; ruta(B[q.b],q.dest,OFF,1,[3,5],k); }
+  ruta(B[bs],m.dest,ACC,2.5,[10,7],sel,true);
+  // destino
+  const [dx,dy]=m.dest;
+  if(m.z==='zona'){x.strokeStyle=ACC;x.lineWidth=2;x.setLineDash([4,4]);x.beginPath();x.arc(dx,dy,26,0,7);x.stroke();x.setLineDash([]);txt('ZONA APROX.',dx,dy+42,WARN,9,'center');}
+  if(m.z==='punto'){x.strokeStyle=ACC;x.lineWidth=2;x.beginPath();x.arc(dx,dy,9,0,7);x.stroke();txt('55°24′S 61°32′O',dx,dy-16,DIM,9,'center');}
+  if(m.z==='duda'){x.strokeStyle=WARN;x.lineWidth=2;x.setLineDash([4,4]);x.beginPath();x.arc(dx,dy,26,0,7);x.stroke();x.setLineDash([]);txt('?',dx,dy+5,WARN,16,'center');}
+  if(m.z==='rumbo'){ // sin punto: la flecha sale del cuadro hacia el grupo de portaaviones, con un abanico de duda
+    x.fillStyle='#e8a33d22';x.beginPath();x.moveTo(860,400);x.lineTo(960,330);x.lineTo(960,470);x.closePath();x.fill();
+    txt('?',920,405,WARN,18,'center');txt('POSICIÓN EN DISCUSIÓN',955,320,WARN,9,'right');}
+  // bases
+  for(const [k,[n,a,b]] of Object.entries(B)){const tiene=Object.values(M).some(q=>q.b===k),on=k===bs;
+    x.fillStyle=on?ACC:(tiene?INK:OFF);x.fillRect(a-6,b-6,12,12);x.fillStyle=MAR;x.fillRect(a-3,b-3,6,6);
+    if(on){x.strokeStyle=ACC;x.lineWidth=2;x.strokeRect(a-11,b-11,22,22);}
+    txt(n,a+14,b+4,on?ACC:(tiene?INK:OFF),12);
+    const cuantas=Object.values(M).filter(q=>q.b===k).length;txt(cuantas?cuantas+(cuantas>1?' SALIDAS':' SALIDA'):'SIN SALIDAS',a+14,b+18,on?DIM:OFF,9);}
+  // la tarjeta
+  const bx=556,by=46,bw=390,bh=96;x.fillStyle='#070a0de8';x.fillRect(bx,by,bw,bh);x.strokeStyle=ACC;x.lineWidth=2;x.strokeRect(bx,by,bw,bh);
+  txt(m.n,bx+12,by+22,ACC,13);txt(m.f+' · DESDE '+B[bs][0],bx+12,by+42,INK,10);txt(m.sub,bx+12,by+64,INK,12);
+  txt('ARRIBA/ABAJO BASE · IZQ/DER SALIDA · ENTER VOLAR',bx+12,by+86,DIM,9);
+  txt('LIBRO DE VUELO',14,28,ACC,18);txt('OPCIÓN E · DESDE DÓNDE SALIERON',946,32,DIM,10,'right');
+  txt('SIN ESCALA · ZONAS APROXIMADAS · BOCETO',14,530,WARN,9);
+  document.title='listo';
+};
+function ruta(b,d,col,w,dash,k,cab){const [,ax,ay]=b,[dx,dy]=d;const cx=(ax+dx)/2,cy=Math.max(ay,dy)+(k==='r6'?-40:60);
+  x.strokeStyle=col;x.lineWidth=w;x.setLineDash(dash);x.beginPath();x.moveTo(ax+8,ay);x.quadraticCurveTo(cx,cy,dx,dy);x.stroke();x.setLineDash([]);
+  if(cab){const t=0.97,px=(1-t)*(1-t)*(ax+8)+2*(1-t)*t*cx+t*t*dx,py=(1-t)*(1-t)*ay+2*(1-t)*t*cy+t*t*dy,an=Math.atan2(dy-py,dx-px);
+    x.fillStyle=col;x.beginPath();x.moveTo(dx,dy);x.lineTo(dx-14*Math.cos(an-0.45),dy-14*Math.sin(an-0.45));x.lineTo(dx-14*Math.cos(an+0.45),dy-14*Math.sin(an+0.45));x.fill();}}
+</script></body></html>
