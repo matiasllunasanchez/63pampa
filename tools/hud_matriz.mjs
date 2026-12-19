@@ -29,7 +29,6 @@ console.error = errOrig; console.warn = warnOrig; console.log = logOrig;
 
 const w = globalThis;
 const RAPIDA = !!process.env.HUD_RAPIDA;
-if (process.env.HUD_LAYOUT) globalThis.__hudLayout = process.env.HUD_LAYOUT;   // (18/12: para comparar las propuestas)
 const estado = () => JSON.parse(w.__despdbg()).st;
 function hasta(f, max = 3600) { for (let i = 0; i < max; i++) { if (f()) return i; cuadros(1); } return -1; }
 function aviones() {
@@ -54,22 +53,26 @@ const PERU = { mir: [{ vivo: true, hp: 1 }, { vivo: true, hp: 0.2 }], queda: 0.5
 
 /** Fuerza el peor caso y deja correr unos cuadros (las cosas entran deslizando). */
 let cajasAntes = [[], []], sinHud = 0;
+let tapadas = new Set();   // (las balizas tapadas en ALGUN cuadro: el cuadro del x4 las pisaba solo mientras se deslizaba)
 function peorCaso(sq, conPeru) {
+  tapadas = new Set();
   hud.hudForzar.h = {
     estrellas: 4, busqueda: true, seawolf: { dentro: true, fase: 'salva', tipo: 'cat', nombre: 'SEA CAT', u: 1 },
     oleada: { nivel: 1, n: 9, frac: 1, max: true }, suelto: true, enPista: false,
   };
-  hud.hudForzar.run = { detection: 0.8, peruHud: conPeru ? PERU : null };
+  hud.hudForzar.run = { detection: 0.8, peruHud: conPeru ? PERU : null, radarWave: 7 };
   cartel('ZONA RADAR', null, 'CON BAJADA DE DOS RENGLONES', { pestana: 'radar' });
   run.amenazaSube = { t: performance.now() / 1000, max: true };
   escuadrilla(sq);
   for (let i = 0; i < 24; i++) {
+    if (i === 14) hud.hudForzar.run.radarWave = 10;   // (19/12: la oleada SUBE a x4 con las cuatro alarmas prendidas — ver balizasTapadas)
     if (i === 12) cajasAntes = [hud.cajasHud()];
     if (i === 18) cajasAntes.push(hud.cajasHud());
     run.pirueta = { txt: 'MORTAL', salvo: true, t: run.t - 1 };
     if (run.derribadoTag) run.derribadoTag.t = performance.now() / 1000 - 0.5;
     for (const q of run.tagsAvion || []) q.t = performance.now() / 1000 - 0.5;
     cuadros(1);
+    for (const b of hud.balizasTapadas()) tapadas.add(caja(b));
   }
 }
 function soltar() { hud.hudForzar.h = null; hud.hudForzar.run = null; run.pirueta = null; run.derribadoTag = null; run.tagsAvion = []; }
@@ -94,6 +97,8 @@ function mirar(nombre) {
   const n0 = hud.hudDibujado(); cuadros(1);
   if (hud.hudDibujado() === n0) { sinHud++; if (process.env.HUD_VER) logOrig('sin HUD', nombre, estado(), JSON.stringify(run.orden)); return []; }
   const fallas = choques().map(m => `${nombre}: se pisan ${m}`);
+  // (19/12, el autor via DEMO: el cuadro del x4 tapaba la cuarta alarma, y aca no se veia: era de la misma zona) NADA SOBRE LAS BALIZAS
+  for (const b of tapadas) fallas.push(`${nombre}: una placa tapa la alarma ${b}`);
   const p = hud.squadPaso();
   if (run.squad > 1 && p.paso !== p.lleno) fallas.push(`${nombre}: la escuadrilla se apreto (paso ${p.paso} de ${p.lleno})`);
   // (18/12, el autor: un medio circulo cortado en el borde izquierdo) NADA AFUERA: ninguna caja se sale de la pantalla (320×180)
@@ -103,14 +108,9 @@ function mirar(nombre) {
   const seVe = b => b.x < 320 && b.y < 180 && b.x + b.w > 0 && b.y + b.h > 0;
   for (const b of hud.cajasHud()) if (b.w > 0 && b.h > 0 && seVe(b) && quieta(b) && (b.x < -0.5 || b.y < -0.5 || b.x + b.w > 320.5 || b.y + b.h > 180.5))
     fallas.push(`${nombre}: se sale de la pantalla ${b.id}${caja(b)}`);
-  // (18/12, el autor: "no puedo entenderlo") NADA FLOTA: la columna del radar va en la esquina, o pegada a lo que tiene a la
-  // vista a su izquierda (la escuadrilla y sus lenguetas) — nunca con un hueco vacio de por medio
-  const cajas = hud.cajasHud(), xr = hud.xColumnaRadar();
-  const al = cajas.filter(b => b.id === 'alerta'), y0 = al.length ? Math.min(...al.map(b => b.y)) : 0, y1 = al.length ? Math.max(...al.map(b => b.y + b.h)) : 0;
-  const izq = cajas.filter(b => (b.id === 'squad' || b.id === 'tag') && b.x < 160 && b.y < y1 && b.y + b.h > y0);   // (lo que esta a su izquierda, a su altura)
-  const pegada = izq.length ? Math.max(...izq.map(b => b.x + b.w)) + 3 : 4;
-  if (Math.abs(xr - Math.max(4, Math.ceil(pegada))) > 1 && !(izq.length && xr === 4 + Math.ceil(13.34) + 3))
-    fallas.push(`${nombre}: hueco a la izquierda del radar (x ${xr}, deberia ${Math.ceil(pegada)})`);
+  // LA PLACA DEL RADAR, SIEMPRE EN LA ESQUINA (19/12): pegada al margen izquierdo, sin hueco
+  const cajas = hud.cajasHud(), al = cajas.filter(b => b.id === 'alerta');
+  if (al.length && Math.abs(Math.min(...al.map(b => b.x)) - 4) > 1) fallas.push(`${nombre}: hueco a la izquierda del radar (x ${Math.min(...al.map(b => b.x))})`);
   // (18/12, el autor via DEMO: "las barras de UI BASE tienen que estar si o si en los extremos de la pantalla, no flotando")
   // LA BASE NO FLOTA: cada placa base (radar, alarmas, SEA CAT, cinta, PTS, AMENAZA, odometro, contador, cara, relojes) toca un
   // borde de la pantalla (el margen de 4) o se apoya —a lo sumo el aire de 3 de por medio— en otra base que llega a un borde

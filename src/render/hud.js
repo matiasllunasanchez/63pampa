@@ -95,69 +95,27 @@ let zoomVisto = 0, zoomT = 0;   // el ultimo corte desde el que se mide la cinta
  *    icono  un icono antes del valor, cuando no hay linea (POR LA PATRIA: el avioncito con los puntos) */
 function cinta(o) {
   const conLinea = o.b != null;
+  const fA = enFilaA() && !o.aros;   // (A, ronda 2: la cinta llena el medio de la fila de arriba, entre el radar y los PTS)
   ctx.font = F_VAL;
-  const aW = Math.round(ctx.measureText(o.a).width);
+  // (A: el lugar del numero es el de la meta —«0 / 700» ocupa lo mismo que «700 / 700»—: la linea no se corre mientras crece)
+  const molde = o.justa || (o.b || '').replace('/ ', ''), aN = Math.round(ctx.measureText(o.a).width), aW = fA ? Math.max(aN, Math.round(ctx.measureText(molde).width)) : aN;
   const bW = o.b ? Math.round(ctx.measureText(o.b).width) : 0;
   ctx.font = F_ROT;
   const uniW = o.uni ? Math.round(ctx.measureText(o.uni).width) + 2 : 0;
   const rotAroW = o.rotAro ? 8 : 0;   // (5/12: el aro chiquito antes del rotulo — VIENTOS · DESTREZA)
   const rotW = o.rot ? Math.round(ctx.measureText(o.rot).width) + 5 + rotAroW : 0;
   const iconoW = o.icono && !conLinea ? 13 : 0;
-  // EL NOMBRE DEL BLANCO, en SU cuadro y en rojo, pegado a los kilometros (playtest 11/9). Estaba a la
-  // izquierda de la ruta, en gris: lejos del numero con el que se asocia. Pegado al total, y del color
-  // del total, el cuadro se lee de un tiron — «2.6 km hasta el HMS SHEFFIELD».
-  // (MEDIDO Y DIBUJADO CON LA MISMA LETRA, F_VAL — 13/11, el autor: "el texto OBJETIVO se ve cortado": se
-  // medía con la del rotulo y se dibujaba con la que dejara puesta la placa del escuadron, mas grande)
-  ctx.font = F_VAL;
-  const nomW = o.nombre ? Math.round(ctx.measureText(o.nombre).width) + 8 : 0;
-  ctx.font = F_ROT;
   let linea = CINTA_LINEA;
   let ancho = 4 + rotW + iconoW + (conLinea ? linea + 5 + 5 : 0) + aW + (o.b ? 3 + bW : 0) + uniW + 4;
-  const conNombre = () => ancho + (nomW ? nomW - 1 : 0);   // el instrumento entero: cinta + cuadro
-  // EL MINIMO: el ancho que la radio necesita para colgar debajo con el MISMO ancho (ver VOZ). Lo
-  // que falta se lo lleva la LINEA de la ruta, que gana resolucion en vez de ganar alto. Sin linea
-  // (POR LA PATRIA sin record) no se estira nada: el toast se defiende solo con el mismo minimo.
-  const min = vozMin();
-  if (conLinea && conNombre() < min) { const falta = min - conNombre(); linea += falta; ancho += falta; }
-  let total = conNombre();
-  // …SIN PISAR LA PLACA DEL ESCUADRON (18/10, el autor: "la placa de los aviones pisa la barra"): con
-  // ocho aviones la placa de arriba a la izquierda llega hasta el centro. Si se tocan, la cinta arranca
-  // despues de la placa, y si entonces no entra hasta el margen derecho, lo que sobra lo pierde la LINEA.
-  const minX = MARGEN + anchoColumna() + 3   // (13/12: la columna de arriba ya no es la del escuadron, que bajo a la cara)
-  const bx0 = Math.max(minX, Math.round(W / 2 - total / 2));
-  if (conLinea) {
-    const sobra = bx0 + total - (W - MARGEN);
-    if (sobra > 0) { const q = Math.min(sobra, linea - 16); linea -= q; ancho -= q; total -= q; }
-  }
-  // …Y SE ESTIRA HASTA EL BORDE DERECHO (4/10, el autor: "usar el resto de barra que tiene a la
-  // derecha"). Arranca donde arrancaba —centrada con su ancho justo— y lo que sobra hasta el margen se
-  // lo lleva la LINEA: mas recorrido, mas resolucion para leer donde estas y donde empieza el radar.
-  if (conLinea) {
-    const libre = Math.max(0, W - MARGEN - (bx0 + total));
-    linea += libre; ancho += libre; total += libre;
-  }
-  // EN CABINA, SOBRE LA VISERA (20/11, el autor: "dentro de la cabina los indicadores deben aparecer debajo, dentro de
-  // la cabina, para no obstruir la vision, y el coso de arriba tambien"): la cinta baja del cielo a la chapa negra
-  // que corona el tablero
-  const py = enCabina() ? CINTA_CABINA_Y : MARGEN, y = py + 5;   // la fila, al medio de una placa de 11
-  plate(bx0, py, ancho, 11);
+  // EL LUGAR: la ruta llena el medio de la fila, entre las dos esquinas, y lo que sobra se lo lleva la LINEA. Sin linea, la placa
+  // mide lo suyo y va al medio (con `justa`, el ancho no cambia con los digitos)
+  const lugar = lugarMedioA(), bx0 = conLinea ? lugar.x : Math.round(W / 2 - ancho / 2);
+  if (conLinea) { linea += lugar.w - ancho; ancho = lugar.w; }
+  const py = MARGEN, hP = fA ? FILA_A : 11, y = py + (fA ? (o.nombre ? 10 : 7) : 5);   // la fila, al medio de una placa de 11 (A: abajo del nombre del blanco)
+  plate(bx0, py, ancho, hP);
   // LA SUELTA: es el momento de soltar → el borde de la cinta titila en verde (y el avion, abajo)
   const verde = !!o.solta && titilaSuelta();
-  if (verde) bordePlaca(bx0, py, ancho, 11, SUELTA_COL);
-  if (o.nombre) {
-    // comparte el canto con la cinta: se lee como una pestaña del mismo instrumento, no como otro
-    plate(bx0 + ancho - 1, py, nomW, 11);
-    // A DISTANCIA DE SOLTAR, EL NOMBRE SE PRENDE EN VERDE (25/11, el autor: "usar la barra de arriba en verde titilando con
-    // el nombre CASCO DE PRACTICA, en verde cuando esta en distancia"): la pestaña del buque se llena de verde al latido
-    // del tablero (titilaSuelta) con la letra oscura, y en el otro medio tiempo queda la letra verde
-    const on = !!o.solta;
-    if (on) {
-      ctx.globalAlpha = verde ? 0.92 : 0.28; ctx.fillStyle = SUELTA_COL; ctx.fillRect(bx0 + ancho, py + 1, nomW - 2, 9);
-      ctx.globalAlpha = 1; bordePlaca(bx0 + ancho - 1, py, nomW, 11, SUELTA_COL);
-    }
-    ctx.font = F_VAL; ctx.textAlign = 'left'; ctx.fillStyle = on ? (verde ? '#0b1a0d' : SUELTA_COL) : P.warn;
-    ctx.fillText(o.nombre, bx0 + ancho + 3, py + 7);
-  }
+  if (verde) bordePlaca(bx0, py, ancho, hP, SUELTA_COL);
   if (o.rot) {
     // CON LA MISMA LETRA CON LA QUE SE MIDIO (13/12, el autor: el "2.2 km" salia grande y se pasaba por arriba de la
     // placa): anchoColumna() deja puesta la letra de los avisos (9 px) y el rotulo se dibujaba con esa
@@ -249,15 +207,21 @@ function cinta(o) {
       iconoEn(pm, y, 'avion', P.ink);
       ctx.restore();
     } else iconoEn(pm, y, 'avion', verde ? SUELTA_COL : P.ink);
+    // (A) EL NOMBRE DEL BLANCO, chico, arriba de su dibujo (sin la palabra OBJETIVO); en verde cuando es momento de soltar
+    if (fA && o.nombre) {
+      ctx.font = F_ROT; ctx.textAlign = 'center'; ctx.fillStyle = o.solta ? (verde ? SUELTA_COL : '#2f8a3c') : P.warn;
+      const nw = ctx.measureText(o.nombre).width;
+      ctx.fillText(o.nombre, Math.min(x1, bx0 + ancho - 3 - nw / 2), py + 5.5);
+    }
     kx = x1 + 8;   // el buque mide 11: medio casco a la derecha del final de la linea
   }
   ctx.textAlign = 'left'; ctx.font = F_VAL;
-  ctx.fillStyle = P.accent; ctx.fillText(o.a, kx, y + 2);
-  if (o.icono === 'avion') ptsEn(kx, y + 2, aW);   // (el puntaje de POR LA PATRIA: los que suman y restan, ahi)
+  ctx.fillStyle = P.accent; ctx.fillText(o.a, kx + aW - aN, y + 2);
+  if (o.icono === 'avion' && !fA) ptsEn(kx, y + 2, aW);   // (el puntaje de POR LA PATRIA: los que suman y restan, ahi)
   kx += aW + 3;
   if (o.b) { ctx.fillStyle = o.metaCol || P.warn; ctx.fillText(o.b, kx, y + 2); kx += bW + 2; }
   if (o.uni) { ctx.font = F_ROT; ctx.fillStyle = o.uniCol || P.dim; ctx.fillText(o.uni, kx, y + 2); }
-  cajaCinta = { x: bx0, w: total, y2: py + 11 };   // la voz cuelga del instrumento ENTERO   // de aca cuelga la radio (ver cintaCaja)
+  cajaCinta = { x: bx0, w: ancho, y2: py + hP, h: hP };   // la voz cuelga del instrumento ENTERO   // de aca cuelga la radio (ver cintaCaja)
 }
 
 /** CON OBJETIVO: contra el buque. El kilometraje va ACA DENTRO y no en su propia placa — «0.1 / 2.6»
@@ -315,7 +279,7 @@ export function drawObjectiveBar(objectiveDist, objectiveShip, kind, vuelta, sol
   const km = (reg != null ? reg * objectiveDist : Math.max(0, run.dist)) / 1000;
   const esBuque = kind !== 'distance';
   cinta({
-    nombre: esBuque ? objectiveShip : null,
+    nombre: esBuque && objectiveShip !== T('ciclo_objetivo') ? objectiveShip : null,   // (sin la palabra OBJETIVO; el CICLO no dice que buque es)
     prog: Math.max(0, Math.min(1, reg != null ? reg : ruta ? ruta.fr : run.dist / objectiveDist)),
     meta: esBuque ? 'buque' : 'distancia',
     buque: esBuque ? (ICONO_BUQUE_NOMBRE[objectiveShip] || ICONO_BUQUE[SHIP_CLASS[objectiveShip]] || 'buque_t42') : null,
@@ -339,9 +303,8 @@ const radarFr = ruta => (ruta && ruta.radarFr != null ? ruta.radarFr : null);
  *  infinito no lo hay. Quedan los km recorridos y el avioncito con el puntaje, en el mismo lugar de la
  *  cinta (de ahi cuelga la radio). El record se ve donde termina la corrida. */
 export function drawCorridaBar() {
-  // …con los KILOMETROS recorridos adelante (16/10, el autor: "poner kilometros recorridos y puntaje")
-  cinta({ rot: (Math.max(0, run.dist) / 1000).toFixed(1) + ' km', icono: 'avion', a: String(Math.floor(ptsMostrado())),
-    uni: T('hud_pts'), uniCol: P.dim, boost: run.boost });
+  // (19/12, el autor via DEMO) los PTS van en su esquina; aca los km, en una placa de su ancho, al medio de la fila
+  cinta({ icono: 'avion', a: (Math.max(0, run.dist) / 1000).toFixed(1), uni: 'km', uniCol: P.dim, boost: run.boost, justa: '999.9' });
 }
 
 /** LA CINTA DE VIENTOS · DESTREZA: los aros pasados, y los puntos (con la racha si hay). */
@@ -351,7 +314,7 @@ export function drawArosBar(a) {
   // en la esquina superior izquierda todos los indicadores estos y el puntaje"): DESTREZA deja la cinta del medio y arma
   // su propio panel arriba a la izquierda (drawPanelAros); la radio, sin cinta, cuelga como en LAS ISLAS
   if (a.destreza !== false) { drawPanelAros(a); return; }
-  cinta({ rot: T('hud_vientosKm', { n: a.km.toFixed(1) }), icono: 'avion',
+  cinta({ aros: true, rot: T('hud_vientosKm', { n: a.km.toFixed(1) }), icono: 'avion',
     a: String(Math.floor(a.score)), uni: T('hud_pts'), uniCol: P.dim, boost: run.boost });
 }
 
@@ -593,27 +556,13 @@ const ROT_K = 0.44;   // el rotulo, a esta escala desde su esquina
  *  sube a 1 en ENTRA_IZQ s desde que el avion es tuyo. */
 const ENTRA_IZQ = 0.5, ENTRA_IZQ_PX = 140;   // (PX: lo que se corre afuera, mas que la placa mas ancha de la columna)
 const entraIzq = { k: 1, t: 0 };
-const suaveEntra = k => 1 - Math.pow(1 - Math.max(0, Math.min(1, k)), 3);
-/** RUMBO A MALVINAS de los modos sueltos (17/12, el autor via DEMO): lo anota drawTakeoff; drawRumbo lo pone en la pista
- *  donde va la placa del radar y, despegado, lo sube a la esquina (RUMBO_Y) RUMBO_QUEDA s y lo apaga; la columna le deja lugar. */
+/** RUMBO A MALVINAS de los modos sueltos: lo anota drawTakeoff; despegado, lo termina de escribir drawAvisoMedio. */
 const rumboSuelto = { t: 0, lineas: null, sale: 0, visto: -9 };
-const RUMBO_Y = 1, RUMBO_SUBE = 0.3, RUMBO_QUEDA = 2.5, RUMBO_FUNDE = 0.6, RUMBO_H = Math.ceil(13 * ROT_K);
-/** Ya despegado, dibuja el rumbo que dejo la pista (en la pista lo dibuja drawTakeoff) y devuelve cuanto baja la columna para
- *  dejarle lugar (0 sin rumbo). `visto`: la ultima vez que se dibujo en la pista. */
-function drawRumbo(enPista) {
-  const now = performance.now() / 1000, r = rumboSuelto, d = now - r.visto;
-  if (enPista || !r.lineas || d > RUMBO_QUEDA + RUMBO_FUNDE) return 0;
-  const x0 = MARGEN + 4 * ROT_K;
-  const sube = suaveEntra(d / RUMBO_SUBE), sale = Math.max(r.sale, Math.max(0, (d - RUMBO_QUEDA) / RUMBO_FUNDE));
-  drawRotuloDespegue({ t: 99, lineas: r.lineas }, sale, MARGEN + (RUMBO_Y - MARGEN) * sube, x0);
-  // la columna baja lo que ocupa el rumbo arriba, y vuelve a subir mientras se apaga
-  return Math.max(0, RUMBO_Y + RUMBO_H + 2 - MARGEN) * sube * (1 - suaveEntra(sale));
-}
 function entraPanel(enPista) {
   const now = performance.now() / 1000, dt = Math.min(0.1, Math.max(0, now - entraIzq.t));
   entraIzq.t = now;
   entraIzq.k = enPista ? 0 : Math.min(1, entraIzq.k + dt / ENTRA_IZQ);
-  return suaveEntra(entraIzq.k);
+  return 1 - Math.pow(1 - entraIzq.k, 3);
 }
 export function drawRotuloDespegue(rot, sale = 0, y0 = 8, x0 = 10) {
   if (!rot || sale >= 1) return;
@@ -673,7 +622,8 @@ export function drawTakeoff(toT, dsp, auto = 0, suelto = false, sinCuenta, rot =
     // (17/12, el autor via DEMO) EN LOS MODOS SUELTOS, en la pista va en el lugar de la placa del radar —la columna todavia no
     // esta— y alineado a su borde (la placa asoma 4 px de letra a la izquierda del texto); al despegar lo sube drawHUD (drawRumbo)
     if (suelto) Object.assign(rumboSuelto, { t, lineas, sale, visto: ahora });
-    drawRotuloDespegue({ t, lineas }, sale, suelto ? MARGEN : 8, suelto ? MARGEN + 4 * ROT_K : 10);
+    if (suelto && enFilaA()) { if (sale < 1) letrasAviso(lineas[0], Math.floor(t * ROTULO_CPS), '#f2cf4a', t * ROTULO_CPS < lineas[0].length || Math.sin(t * 8) > 0); }
+    else drawRotuloDespegue({ t, lineas }, sale, suelto ? MARGEN : 8, suelto ? MARGEN + 4 * ROT_K : 10);
   }
   // EL PILOTO AUTOMATICO de los modos sueltos (`auto` segundos despues de la carrera, game.js): la misma
   // cuenta con la bandera, pero ahora dice cuando el avion pasa a ser tuyo. Arriba de todo, chico y
@@ -854,16 +804,17 @@ export function placasHud() {
 let zonaId = null;
 const cajasZ = [];
 export const hudForzar = { h: null, run: null };
-globalThis.__hudForzar = hudForzar; globalThis.__hudCartel = cartel; globalThis.__cajasHud = () => cajasHud(); globalThis.__squadPaso = () => squadPaso();   // (las capturas en Electron: tools/hud_matriz_fotos.js)
+globalThis.__hudForzar = hudForzar; globalThis.__hudCartel = cartel; globalThis.__cajasHud = () => cajasHud(); globalThis.__squadPaso = () => squadPaso(); globalThis.__balizasTapadas = () => balizasTapadas();   // (las capturas en Electron: tools/hud_matriz_fotos.js)
 function enZona(id, f) { const z0 = zonaId; zonaId = id; try { return f(); } finally { zonaId = z0; } }
 function anota(id, x, y, w, h) { if (!enTablero) cajasZ.push({ id, x: x + placaDx, y, w, h }); }
 /** Todas las cajas del cuadro, con su zona: las placas (la cara sin zona propia: 'piloto') y lo anotado. */
 export function cajasHud() {
   return placasHud().map(c => ({ ...c, id: c.cartel ? 'cartel' : (c.id || 'piloto') })).concat(cajasZ);
 }
+/** (tests) las balizas del cuadro, y cuantas placas habia al dibujarlas (`desde`): las que vienen despues las taparian. */
+const balizasZ = [];
+export const balizasTapadas = () => balizasZ.filter(b => placas.slice(b.desde).some(p => Math.min(p.x + p.w, b.x + b.w) - Math.max(p.x, b.x) > 0.5 && Math.min(p.y + p.h, b.y + b.h) - Math.max(p.y, b.y) > 0.5));
 /** (tests) el paso de las filas de la escuadrilla y el de diseño: si difieren, la columna se apreto */
-/** Donde arranco la columna del radar en el ultimo cuadro (la matriz: que no quede un hueco a su izquierda). */
-export function xColumnaRadar() { return enCabina() ? MARGEN : Math.round(xIzK.x); }
 let hudN = 0;
 /** Cuantas veces se dibujo el HUD (la matriz: un cuadro sin HUD —el relevo— no tiene cajas propias que mirar). */
 export const hudDibujado = () => hudN;
@@ -1007,26 +958,6 @@ function ptsEn(x, y, w, der) {
   }
   ctx.restore();
 }
-/** LOS PTS CHICOS DEL CICLO (17/12): una placa del alto de AMENAZA, alineada a la derecha en `xd`: el numero y PTS. */
-function drawPuntosChico(xd, y) {
-  const pts = String(Math.floor(ptsMostrado()));
-  ctx.font = F_ROT; const rw = ctx.measureText(T('hud_pts')).width;
-  ctx.font = 'bold 7px monospace'; const nw = ctx.measureText(pts).width;
-  const w = Math.ceil(3 + nw + 3 + rw + 3), x = xd - w;
-  plate(x, y, w, 9);
-  marcaPanelDer(y + 9);
-  ctx.textAlign = 'left'; ctx.fillStyle = P.accent; ctx.fillText(pts, x + 3, y + 7);
-  ptsEn(x + 3, y + 7, nw, true);
-  ctx.font = F_ROT; ctx.fillStyle = P.dim; ctx.fillText(T('hud_pts'), x + 6 + nw, y + 6.5);
-  // el multiplicador del turbo, pegado a su izquierda (ver drawPuntos)
-  if (run.boost && S.state === 'play') {
-    const txt = 'x' + String(TURBO_K).replace('.', ','), lat = 0.75 + 0.25 * Math.sin(run.t * 10);
-    ctx.font = 'bold 7px monospace'; const tw = ctx.measureText(txt).width + 6;
-    plate(x - 2 - tw, y, tw, 9);
-    ctx.globalAlpha = lat; ctx.textAlign = 'center'; ctx.fillStyle = '#ff9a3a'; ctx.fillText(txt, x - 2 - tw / 2, y + 7);
-    ctx.globalAlpha = 1; ctx.textAlign = 'left';
-  }
-}
 function drawPuntos(x, y) {
   const pts = String(Math.floor(ptsMostrado()));
   ctx.font = 'bold 9px monospace';
@@ -1114,53 +1045,106 @@ function drawContador(x, y, c) {
   ctx.font = 'bold 9px monospace'; ctx.fillStyle = c.n >= c.de ? '#7fe07a' : P.accent; ctx.textAlign = 'right';
   ctx.fillText(num, x + w - 4, y + 6.5); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
 }
-/** LA AMENAZA (modos sueltos, 18/10): rotulo, el numero en su color —verde al arrancar, ambar, rojo al final—
- *  y una barrita de cinco que se llena hasta el siguiente nivel; en el tope dice MAX. `xd` = el borde DERECHO. */
+/** LOS COLORES DE LA AMENAZA (modos sueltos, 18/10): verde al arrancar, ambar, rojo al final. */
 const OLEADA_COL = ['#7fc8a0', '#c9c25a', P.accent, '#e0703c', P.warn];
-function drawOleada(xd, y, o) {
-  // (el autor, 18/10: "AMENAZA NV. 1, asi")
-  const col = OLEADA_COL[Math.min(4, Math.floor(o.nivel * 5))], num = T('hud_oleadaNv') + ' ' + (o.max ? T('hud_oleadaMax') : String(o.n));
-  ctx.font = F_ROT; const rw = ctx.measureText(T('hud_oleada')).width;
-  ctx.font = 'bold 7px monospace'; const nw = ctx.measureText(num).width;
-  const w = Math.ceil(3 + rw + 3 + nw + 3 + 14 + 3), x = xd - w;
-  plate(x, y, w, 9);
-  // (16/12: la pila de carteles arranca debajo de la placa — CICLO la tapaba; 17/12: y debajo de su pestaña)
-  const s = run.amenazaSube, v = s ? performance.now() / 1000 - s.t : Infinity;
-  const pest = pestanaAmenaza(x, y + 9, w, v, s && s.max);
-  marcaPanelDer(y + 9 + pest);
-  ctx.textAlign = 'left'; ctx.font = F_ROT; ctx.fillStyle = P.dim;
-  ctx.fillText(T('hud_oleada'), x + 3, y + 6.5);
-  for (let i = 0; i < 5; i++) px(x + w - 17 + i * 3, y + 3, 2, 3, o.max || o.frac * 5 > i ? col : '#2a3238');
-  // EL NIVEL QUE SUBE LATE (17/12, el autor via DEMO: "grande en rojo y vuelve a su tamaño"): AMENAZA_SUBE.LATE s
-  ctx.font = 'bold 7px monospace';
-  if (v < AMENAZA_SUBE.LATE) {   // late el NUMERO del nivel (o MAX); "NV." queda quieto
-    const pre = T('hud_oleadaNv') + ' ', val = o.max ? T('hud_oleadaMax') : String(o.n);
-    const pw = ctx.measureText(pre).width, vw = ctx.measureText(val).width;
-    ctx.fillStyle = col; ctx.fillText(pre, x + 6 + rw, y + 7);
-    const u = v / AMENAZA_SUBE.LATE, k = 1 + AMENAZA_SUBE.GRANDE * (u < 0.2 ? u / 0.2 : Math.pow(1 - (u - 0.2) / 0.8, 2));
-    ctx.save(); ctx.translate(x + 6 + rw + pw + vw / 2, y + 4.5); ctx.scale(k, k);
-    ctx.textAlign = 'center'; ctx.fillStyle = u < 0.75 ? FALLA_ROJO : col;
-    ctx.strokeStyle = '#0a0e11'; ctx.lineWidth = 1.2 / k; ctx.lineJoin = 'round';
-    ctx.strokeText(val, 0, 2.5); ctx.fillText(val, 0, 2.5);
-    ctx.restore();
-  } else { ctx.fillStyle = col; ctx.fillText(num, x + 6 + rw, y + 7); }
+// ---------- LA FILA DE ARRIBA, A (18/12, ronda 2, el autor via DEMO) ----------
+// Una sola linea, pegada a los bordes y del mismo alto: RADAR / ALARMAS | RUTA | PTS. Las dos esquinas miden lo mismo
+// y no cambian de ancho (el radar, lo que pide su texto mas largo con la bandera); la ruta llena lo que queda en el medio.
+const FILA_A = 15;   // (= ALERTA_H)
+const enFilaA = () => !enCabina();   // (19/12, el autor via DEMO: aprobada para todos los modos; la cabina tiene su tablero)
+const anchoEsqA = () => anchoColumna(true);
+const lugarMedioA = () => { const w = anchoEsqA(); return { x: MARGEN + w + AIRE, w: W - 2 * (MARGEN + w + AIRE) }; };
+/** LOS PTS, en la esquina de arriba a la derecha; el multiplicador del turbo, adentro. */
+function drawPuntosA() {
+  const w = anchoEsqA(), x = W - MARGEN - w, y = MARGEN, pts = String(Math.floor(ptsMostrado()));
+  plate(x, y, w, FILA_A); marcaPanelDer(y + FILA_A);
+  ctx.font = F_ROT; ctx.textAlign = 'right'; ctx.fillStyle = P.dim; ctx.fillText(T('hud_pts'), x + w - 4, y + 10.5);
+  const xn = x + w - 4 - ctx.measureText(T('hud_pts')).width - 3;
+  ctx.font = 'bold 9px monospace'; ctx.fillStyle = P.accent; ctx.fillText(pts, xn, y + 10.5);
+  const nw = ctx.measureText(pts).width;
+  ctx.textAlign = 'left'; ptsEn(xn - nw, y + 10.5, nw, true);
+  if (run.boost && S.state === 'play') {
+    ctx.save(); ctx.globalAlpha = 0.75 + 0.25 * Math.sin(run.t * 10); ctx.font = 'bold 7px monospace'; ctx.fillStyle = '#ff9a3a';
+    ctx.fillText('x' + String(TURBO_K).replace('.', ','), x + 4, y + 10); ctx.restore();
+  }
 }
-/** LA PESTAÑA DE LA AMENAZA (17/12, el autor via DEMO): pasado el latido, MAS ENEMIGOS (en el tope, AMENAZA MAXIMA) sale de
- *  atras de la placa, como la de ZONA TRANQUILA bajo la del radar (drawPestanaRadar), y se vuelve a meter. Devuelve el alto. */
-const AMENAZA_SUBE = { LATE: 0.9, GRANDE: 1, DESDE: 0.6, DURA: 2.7, SALE: 0.25 };
-function pestanaAmenaza(x, y, w, v, max) {
-  const vida = v - AMENAZA_SUBE.DESDE, resto = AMENAZA_SUBE.DURA - vida;
-  if (!(vida >= 0) || resto < -AMENAZA_SUBE.SALE) return 0;
-  const u = Math.max(0, Math.min(1, Math.min(vida, resto + AMENAZA_SUBE.SALE) / AMENAZA_SUBE.SALE)), k = 1 - Math.pow(1 - u, 3);
-  const h = PEST_H1, yt = Math.round(y - h + h * k), col = P.warn;
+/** LA AMENAZA, solo las rayitas: cinco, que se prenden de a media con cada nivel (OLEADA.km) y no se apagan. Laten al subir. */
+const AMEN_W = 5 * 4 + 5, AMEN_H = 7;
+function drawAmenazaA(y, o) {
+  const x = W - MARGEN - AMEN_W, v = run.amenazaSube ? performance.now() / 1000 - run.amenazaSube.t : Infinity;
+  const col = v < 1.5 && Math.sin(v * 16) > 0 ? '#ffffff' : OLEADA_COL[Math.min(4, Math.floor(o.nivel * 5))], lit = o.max ? 5 : Math.round((1 + (o.n - 1) * 0.4) * 2) / 2;   // (el nivel 1 ya prende una; el tope, las cinco)
+  plate(x, y, AMEN_W, AMEN_H); marcaPanelDer(y + AMEN_H);
+  for (let i = 0; i < 5; i++) { const k = Math.max(0, Math.min(1, lit - i)); px(x + 3 + i * 4, y + 2, 3, 3, '#2a3238'); if (k > 0) px(x + 3 + i * 4, y + 2, k < 1 ? 1.5 : 3, 3, col); }
+}
+/** LOS MISILES QUE TE ESTAN ENGANCHANDO, debajo del radar: dos lugares FIJOS —SEA DART, y SEA CAT / SEA WOLF— que entran del
+ *  borde izquierdo mientras cargan y se van; ninguno corre a nadie. El misil, el nombre y la carga. */
+const MIS_H = 9;
+const misilesAbajoA = () => MARGEN + FILA_A + 2 * (2 + MIS_H);
+function drawMisilesA(visto, sw) {
+  const reloj = t0 => (t0 < 0 || run.t < t0 ? 0 : Math.min(0.1, run.t - t0));
+  const dr = reloj(radarT), ds = reloj(swT); radarT = run.t; swT = run.t;
+  const dart = salioMisil(), lat = Math.sin(run.t * 16) > 0;
+  // CUANTOS POR OLEADA (19/12, el autor via DEMO: el cuadro del x4 tapaba la cuarta alarma): el xN vive en la fila del SEA DART,
+  // al final de la barra. Queda mientras salga mas de uno; al subir titila OLA_VER s y, si la fila no estaba, la trae
+  const ola = olaAhora(), subio = ola.n > 1 && ola.t >= 0 && ola.t < OLA_VER;
+  radarK = run.detection > 0.001 || dart || subio ? Math.min(1, radarK + dr / RADAR_ENTRA) : Math.max(0, radarK - dr / RADAR_ENTRA);
+  swK = sw && sw.dentro ? Math.min(1, swK + ds / RADAR_ENTRA) : Math.max(0, swK - ds / RADAR_ENTRA);
+  const una = (id, n, k, nombre, carga, sale, colN, colB, llama, por = 0) => {
+    if (k <= 0) return;
+    enZona(id, () => {
+      const w = Math.min(84, anchoEsqA()), x = MARGEN - Math.round((w + MARGEN) * Math.pow(1 - k, 3)), y = MARGEN + FILA_A + 2 + n * (MIS_H + 2);
+      plate(x, y, w, MIS_H);
+      iconoEn(x + 3 + (MSL_ICO_W - 1) / 2, y + 4, 'misil', sale && lat ? '#ffffff' : colN, sale && lat ? llama : colN);
+      ctx.font = avisoFont(6.5); ctx.textAlign = 'left'; ctx.fillStyle = colN; ctx.fillText(nombre, x + 15, y + 6.8);
+      const bx = x + 15 + Math.ceil(Math.max(...['SEA DART', 'SEA CAT', 'SEA WOLF'].map(q => ctx.measureText(q).width))) + 3, bw = x + w - 3 - bx - (por > 1 ? 11 : 0);
+      px(bx, y + 3, bw, 3, BAL_APAGADA); px(bx, y + 3, Math.round(bw * Math.max(0, Math.min(1, carga))), 3, colB);
+      if (id === 'radar') ecoChapitas(bx, y + 2, bw);
+      if (por > 1) { ctx.font = 'bold 6px monospace'; ctx.textAlign = 'right'; ctx.fillStyle = subio && Math.floor(ola.t * 6) % 2 ? '#8a3a26' : P.warn; ctx.fillText('x' + por, x + w - 3, y + 6.6); ctx.textAlign = 'left'; }
+    });
+  };
+  una('radar', 0, radarK, 'SEA DART', dart ? 1 : run.detection, dart, visto || dart ? (lat ? P.warn : '#b04630') : P.dim, P.warn, P.accent, ola.n);
+  const fase = sw ? sw.fase : 'fuera', viva = fase === 'fija' || fase === 'salva', C = colDefensa(sw && sw.tipo);
+  una('seawolf', 1, swK, (sw && sw.nombre) || 'SEA WOLF', fase === 'fija' ? sw.u : fase === 'salva' ? 1 : fase === 'recarga' ? 1 - sw.u : 0, fase === 'salva',
+    viva && lat ? C.punta : C.cerca, viva ? C.punta : C.lejos, C.escape);
+}
+/** EL MENSAJE DEL MEDIO (RUMBO A MALVINAS, ZONA LIBRE DE RADAR, MAS ENEMIGOS): flota arriba del horizonte, se escribe, queda un
+ *  momento y se BORRA letra por letra, como con la tecla de borrar. De a uno: si llegan juntos, esperan. Si el avion pasa
+ *  por ahi atras, se aclara. */
+const AVISO = { Y: 44, CPS: 26, BORRA: 34, QUEDA: 1.5, ESPERA: 5 };
+const avisoMedio = { antes: 0, cola: [], vistos: new WeakSet(), amenaza: 0, rumbo: -9 };
+function letrasAviso(txt, n, col, cursor) {
+  if (n <= 0 && !cursor) return;
   ctx.save();
-  ctx.beginPath(); ctx.rect(x - 1, y, w + 2, h + 2); ctx.clip();
-  ctx.fillStyle = '#0a0e11dd'; ctx.fillRect(x, yt, w, h);
-  ctx.fillStyle = col; ctx.fillRect(x, yt + h - 1, w, 1); ctx.fillRect(x, yt, 1, h); ctx.fillRect(x + w - 1, yt, 1, h);
-  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-  ctx.font = avisoFont(8); ctx.fillStyle = col; ctx.fillText(T(max ? 'hud_oleadaTope' : 'hud_oleadaSube'), x + w / 2, yt + 8, w - 4);
+  ctx.font = filaFont(10); ctx.letterSpacing = '1px'; ctx.textAlign = 'left';
+  const w = ctx.measureText(txt).width, x = Math.round((W - w) / 2), vis = txt.slice(0, n), vw = ctx.measureText(vis).width;
+  anota('aviso', x, AVISO.Y - 8, w, 10);
+  const b = cajaAvionHud();
+  if (b && b.x1 > x && b.x0 < x + w && b.y0 < AVISO.Y + 2 && b.y1 > AVISO.Y - 8) ctx.globalAlpha = 0.3;
+  ctx.lineJoin = 'round'; ctx.lineWidth = 2; ctx.strokeStyle = '#0a0e11cc'; ctx.strokeText(vis, x, AVISO.Y);
+  ctx.fillStyle = col; ctx.fillText(vis, x, AVISO.Y);
+  if (cursor) px(Math.round(x + vw) + 1, AVISO.Y - 7, 4, 8, P.accent);
   ctx.restore();
-  return Math.round((h + 1) * k);
+}
+function drawAvisoMedio(enPista) {
+  const A = avisoMedio, now = performance.now() / 1000, pon = (txt, col, listo) => A.cola.push({ txt, col, llega: now, t0: -1, listo });
+  if (run.t < 0.2 || enPista) A.cola.length = 0;
+  // el rumbo que dejo escrito la pista (drawTakeoff)
+  if (!enPista && rumboSuelto.lineas && now - rumboSuelto.visto < 1 && rumboSuelto.sale < 1 && A.rumbo !== rumboSuelto.visto) { A.rumbo = rumboSuelto.visto; pon(rumboSuelto.lineas[0], '#f2cf4a', true); }
+  for (const { c } of cartelesAhora(now)) if (c.pestana === 'radar' && !A.vistos.has(c)) { A.vistos.add(c); pon(c.txt, c.col || P.accent); }
+  const s = run.amenazaSube;
+  if (s && s.t !== A.amenaza) { A.amenaza = s.t; if (now - s.t < 1) pon(T(s.max ? 'hud_oleadaTope' : 'hud_oleadaSube'), '#ff7a5a'); }
+  while (A.cola.length && A.cola[0].t0 < 0 && now - A.cola[0].llega > AVISO.ESPERA) A.cola.shift();
+  const q = A.cola[0];
+  if (!q) return;
+  // UN CARTEL ANCHO de la derecha que llega hasta aca: el mensaje espera (y si ya estaba, se guarda hasta que se vaya)
+  ctx.font = filaFont(10); ctx.letterSpacing = '1px';
+  const der = (W + ctx.measureText(q.txt).width) / 2 + 6; ctx.letterSpacing = '0px';
+  if (pilaIzq < der) { if (q.t0 >= 0) q.t0 += now - A.antes; A.antes = now; return; }
+  A.antes = now;
+  if (q.t0 < 0) q.t0 = now;
+  const L = q.txt.length, sube = q.listo ? 0 : L / AVISO.CPS, t = now - q.t0, baja = t - sube - AVISO.QUEDA;
+  if (baja > L / AVISO.BORRA) { A.cola.shift(); return; }
+  letrasAviso(q.txt, baja > 0 ? L - Math.floor(baja * AVISO.BORRA) : q.listo ? L : Math.min(L, Math.floor(t * AVISO.CPS)), q.col, t < sube || baja > 0 || Math.sin(now * 8) > 0);
 }
 function drawOdo(x, y) {
   const km = Math.max(0, run.dist) / 1000;
@@ -1369,7 +1353,7 @@ export function zonaHud(id) {
   if (id === 'temp') return { x: X_MACH, y: CUADROS_Y, w: CUADRO, h: CUADRO };   // el termometro (drawTemperatura), en la fila
   if (id === 'brujula') return cajaBrujula;   // la brujula chica, en la esquina de la SALUD (6/12)
   if (id === 'rack') return { x: X_RACK, y: CUADROS_Y, w: RACK_W, h: CUADRO };
-  if (id === 'ruta') return cajaCinta ? { x: cajaCinta.x, y: MARGEN, w: cajaCinta.w, h: 11 } : null;
+  if (id === 'ruta') return cajaCinta ? { x: cajaCinta.x, y: MARGEN, w: cajaCinta.w, h: cajaCinta.h } : null;
   if (id === 'radar') return cajaZona;
   if (id === 'radarP') return cajaRadarP;   // (21/11, el autor: "no se explican que el indicador es la zona de radar")
   return null;
@@ -1925,30 +1909,8 @@ const CARTEL_Y = 13;   // cuanto baja: justo debajo de la cinta (11 de alto) con
 // los UI" — un cartel ancho (ARRANCASTE CON N CON FALLAS + su linea) le comia el borde: si no entra al lado,
 // baja hasta debajo de ella.
 const cajaIzq = { der: 0, abajo: 0 };
-/** LA PESTAÑA DE LA PLACA DEL RADAR (17/12, el autor via DEMO: "ZONA TRANQUILA tiene que salir de la placa FUERA DE RADAR,
- *  como una pestaña"): los carteles con `pestana: 'radar'` (core/cartel.js) no van a la pila de arriba a la derecha: bajan
- *  de atras de la placa, pegados a su borde de abajo y de su mismo ancho, con el reloj de siempre del cartel (entra, queda,
- *  sube). `y` es el borde de abajo de la placa; devuelve cuanto baja la columna para dejarle lugar. */
-const PEST_H1 = 10, PEST_H2 = 6;
-function drawPestanaRadar(x, y) {
-  const a = cartelesAhora(performance.now() / 1000).find(e => e.c.pestana === 'radar');
-  if (!a || a.k <= 0) return 0;
-  const c = a.c, col = c.col || P.accent, w = Math.max(20, cajaIzq.der - x), h = PEST_H1 + (c.sub ? PEST_H2 : 0);
-  const yt = Math.round(y - h + h * a.k);   // (sale de atras: arriba de todo queda tapada por la placa)
-  anota('alerta', x, y, w, Math.round((h + 1) * a.k));   // (lo que se ve: sale de atras de la placa de la alerta)
-  ctx.save();
-  ctx.beginPath(); ctx.rect(x - 1, y, w + 2, h + 2); ctx.clip();
-  ctx.fillStyle = '#0a0e11dd'; ctx.fillRect(x, yt, w, h);
-  ctx.fillStyle = col; ctx.fillRect(x, yt + h - 1, w, 1); ctx.fillRect(x, yt, 1, h); ctx.fillRect(x + w - 1, yt, 1, h);
-  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-  ctx.font = avisoFont(8); ctx.fillStyle = col; ctx.fillText(c.txt, x + w / 2, yt + 8, w - 4);
-  if (c.sub) { ctx.font = '4px monospace'; ctx.fillStyle = P.ink; ctx.fillText(c.sub, x + w / 2, yt + PEST_H1 + 3.5, w - 4); }
-  ctx.restore();
-  return Math.round((h + 1) * a.k);
-}
 // EN CABINA LOS CARTELES VAN ABAJO, sobre la consola (20/11: el parabrisas ya esta bastante tapado): la pila se
 // apoya en el borde de abajo y crece hacia arriba
-const CINTA_CABINA_Y = 79;
 let islasHud = false;   // LAS ISLAS: sin cinta; los carteles arrancan arriba, bajan al entrar y se van por la derecha
 // EN CABINA, LA RADIO VA DEBAJO DE TODO (21/11): la caja de la voz del otro (render/screens.js) anota aca cuanto alto
 // ocupa abajo, y la pila de carteles se apoya ARRIBA de ella (un cuadro de atraso: la radio se dibuja despues)
@@ -2006,7 +1968,7 @@ function drawCartel() {
     techo = H - 3 - pisoCabina.alto - alto;
   } else pilaX = null;   // (13/12: la pila ya no va al centro — no hay avion que esquivar)
   const techoIni = techo;
-  pilaW = 0;
+  pilaW = 0; pilaIzq = W;
   for (const a of lista) {
     if (a.k <= 0) continue;
     const h = drawUnCartel(a, techo);   // (devuelve lo que ocupo, contando si tuvo que bajar)
@@ -2023,6 +1985,7 @@ function drawCartel() {
  *  y el avion baja en pantalla, vuelve al centro. Cada cartel suaviza su lugar (`c.x`, `c.y`): se desliza, no salta.
  *  La caja es lo OPACO del cuadro que dibujo plane.js en ESTE cuadro (la hoja trae aire alrededor), pasado de pixeles de
  *  pantalla a la grilla del HUD. Fuera de la cabina; en la cabina la pila ya va abajo. */
+let pilaIzq = 999;   // el canto izquierdo de la pila de carteles (drawAvisoMedio: el mensaje del medio le cede el lugar)
 let pilaAlto = 0, pilaW = 0, pilaCorrida = false, pilaX = null;
 const PILA_MEDIO_W = 58;   // media pila: el cartel mas ancho (la barra de avance) mide ~110
 // LO OPACO DE CADA CUADRO DE LA HOJA, medido una vez (en un lienzo aparte: nunca se lee el del juego)
@@ -2168,7 +2131,7 @@ function drawUnCartel(a, techo) {
   if (a.c.x == null || corre) a.c.x = x;
   a.c.x += (x - a.c.x) * 0.25;
   x = Math.round(a.c.x);
-  pilaW = Math.max(pilaW, w);
+  pilaW = Math.max(pilaW, w); pilaIzq = Math.min(pilaIzq, x);
   const cx = x + w / 2;   // el centro del texto (antes, siempre la mitad de la pantalla)
   if (a.c.y == null) a.c.y = techo;
   a.c.y += (techo - a.c.y) * 0.25;
@@ -3549,7 +3512,7 @@ function drawPirueta() {
   const t2 = p.salvo ? T('esquivo') : null;
   const tw = Math.max(ctx.measureText(p.txt).width, t2 ? ctx.measureText(t2).width : 0);
   const IC = 10, hh = t2 ? 15 : 10, w = Math.max(PILOTO.lado, Math.ceil(tw) + IC + 6);
-  const pA = LAYOUT() === 'a' && !enCabina();   // (A: al lado de la cara, sale de atras de la fila de relojes)
+  const pA = !enCabina();   // (A: al lado de la cara, sale de atras de la fila de relojes)
   const x = enCabina() ? PIL_X() + PILOTO.lado - w : pA ? PIL_X() + PILOTO.lado + AIRE : PIL_X();
   const yb = pA ? CUADROS_Y - 1 : PIL_Y() - 8;              // el canto de arriba de la placa del nombre del avion
   const y = Math.round(yb - e * (hh + 1));
@@ -4024,10 +3987,9 @@ function tagFalla(n, cy, x, w, der) {
     const yt = Math.round(cy + 0.5 - hh / 2);
     ctx.globalAlpha *= e;   // (16/12: entra deslizando y apareciendo, sin recorte — ver TAG_DESLIZA)
     if (e >= 1) anota('tag', xt, yt, tw, hh);
-    if (!der) tagDer = Math.max(tagDer, borde + 1 + tw);   // (lo que corre la columna del radar: xIzquierda)
     ctx.fillStyle = '#0a0e11ee'; ctx.fillRect(xt, yt, tw, hh);
     ctx.fillStyle = col; ctx.fillRect(der ? xt + tw - 1 : xt, yt, 1, hh);
-    if (titila && Math.sin(vida * 14) < -0.35) { ctx.restore(); continue; }   // la letra se apaga a ratos; la lengueta queda   // el canto pegado a la placa, en su color
+    if (titila && Math.sin(vida * 14) < -0.35) ctx.globalAlpha *= 0.35;   // (19/12: la letra baja y vuelve, no se va — con varias filas a la vez, la placa vacia parecia una caja rota)
     ctx.textAlign = 'center'; ctx.fillStyle = col; ctx.strokeStyle = col; ctx.lineWidth = 0.32; ctx.lineJoin = 'round';
     ctx.fillText(txt, xt + tw / 2, yt + hh - 1.4); ctx.strokeText(txt, xt + tw / 2, yt + hh - 1.4);
     ctx.restore();
@@ -4062,7 +4024,6 @@ function tagAviso(n, cy, x, w, der) {
   const yt = Math.round(cy + 0.5 - hh / 2);
   ctx.globalAlpha *= e;
   if (e >= 1) anota('tag', xt, yt, tw, hh);
-  if (!der) tagDer = Math.max(tagDer, borde + 1 + tw);   // (lo que corre la columna del radar: xIzquierda)
   ctx.fillStyle = '#0a0e11ee'; ctx.fillRect(xt, yt, tw, hh);
   ctx.fillStyle = a.col; ctx.fillRect(der ? xt + tw - 1 : xt, yt, 1, hh);
   ctx.textAlign = 'center'; ctx.fillStyle = a.col; ctx.strokeStyle = a.col; ctx.lineWidth = 0.32; ctx.lineJoin = 'round';
@@ -4108,7 +4069,6 @@ function tagDerribado(n, cy, x, w, der) {
   const yt = Math.round(cy + 0.5 - hh / 2);
   ctx.globalAlpha *= e;
   if (e >= 1) anota('tag', xt, yt, tw, hh);
-  if (!der) tagDer = Math.max(tagDer, borde + 1 + tw);   // (lo que corre la columna del radar: xIzquierda)
   ctx.fillStyle = D.FONDO; ctx.fillRect(xt, yt, tw, hh);
   ctx.fillStyle = MUERTE_ROJO; ctx.fillRect(der ? xt + tw - 1 : xt, yt, 1, hh);
   ctx.textAlign = 'center'; ctx.fillStyle = D.LETRA; ctx.strokeStyle = D.LETRA; ctx.lineWidth = 0.32; ctx.lineJoin = 'round';
@@ -4197,44 +4157,12 @@ const SQ_NUM = 7, SQ_VPASO = 9, SQ_W = 20;   // (17/12: SQ_NUM, la franja del nu
  *  SEA CAT / SEA WOLF, PTS…— baja tanto que la tocaria, las filas se aprietan (SQ_VPASO_MIN). `colIzqAbajo`: hasta donde llego
  *  esa columna (drawHUD, un cuadro de atraso no hace falta: se dibuja antes) */
 const SQ_VPASO_MIN = 7, SQ_IND_H = 10;
-/** LA ESCUADRILLA ARRIBA A LA IZQUIERDA, FIJA (17/12, el autor via DEMO: "ok" a la opcion 1 — "no debe fallar, la UI completa debe
- *  ser consistente"): la columna izquierda no alcanzaba para el peor caso (radar + su pestaña + SEA CAT + 8 aviones + los Mirage
- *  del Peru + la pirueta) sin apretar filas. Ahora es un CARRIL propio en la esquina: arriba, el lugar de las dos filas del Peru
- *  (reservado siempre, aunque no esten: nada se corre cuando aparecen), su indicativo y las filas, a paso lleno. A su derecha,
- *  las lenguetas y la columna del radar (xIzquierda: pegada, o corrida lo que ocupan las lenguetas), debajo de la cinta (YIZ_FUERA).
- *  Abajo a la izquierda quedan solo la pirueta, el nombre del avion y la cara. (La cabina tiene su tablero: ahi sigue al
- *  costado del piloto, como antes.) */
-const SQ_TOP = MARGEN + 6;
-const SQ_TOP_B = 40;
-// A (18/12, mock): la columna en el borde IZQUIERDO, debajo de la pila del radar, a una altura FIJA: lo mas bajo de la pila en el
-// peor caso (rumbo del despegue + RADAR + alerta + pestaña con bajada + SEA CAT, uno debajo del otro) termina en ~66; el
-// Peru sube 7 sobre el canto del encabezado (va a su lado): 70. Abajo apoya sobre la placa del nombre (129): 70 + 56 = 126
-const SQ_TOP_A = 70;   // (con el SEA CAT a la derecha la pila de la izquierda termina en ~50: 50 + 3 + 7 del Peru = 60, holgado)
-const anchoPuntos = () => { ctx.font = 'bold 9px monospace'; return Math.max(46, ctx.measureText(String(Math.floor(ptsMostrado()))).width + 24); };
+/** LA ESCUADRILLA, EN EL BORDE IZQUIERDO Y FIJA (18/12, aprobada por el autor el 19/12 via DEMO): debajo de la pila del radar, a
+ *  paso lleno. Lo mas bajo de la pila en el peor caso (el radar y los dos lugares de misiles) termina en 41; los Mirage del Peru,
+ *  justo ARRIBA del halcon, en 55. Abajo, con 8 aviones, apoya sobre la placa del nombre (129): 70 + 56 = 126. (La cabina tiene
+ *  su tablero: ahi sigue al costado del piloto.) */
+const SQ_TOP_A = 70;
 const anchoContador = c => { ctx.font = 'bold 9px monospace'; const nw = ctx.measureText(c.n + '/' + c.de).width; ctx.font = F_ROT; return Math.max(46, Math.ceil(4 + ctx.measureText(c.rot).width + 6 + nw + 4)); };   // B: debajo de lo mas bajo de la derecha (puntos 17–26 + AMENAZA 28–37 en el CICLO) y su aire
-/** Cual de los dos (18/12, para elegir con capturas): 'b' escuadrilla a la derecha; si no, la de hoy. */
-const LAYOUT = () => globalThis.__hudLayout || 'antes';   // (18/12, el autor: "poneme el coso de FUERA DE RADAR donde estaba": por defecto, como antes de hoy)                    // debajo del rotulo del despegue (RUMBO_Y + RUMBO_H + 2)
-const SQ_PERU_RES = 2 * SQ_VPASO + 2 + 1;     // la placa de los Mirage del Peru (2 filas + bordes) y su aire
-// (18/12, el autor: "¿DONDE PUSISTE EL RADAR? ¿QUE ES ESTO?" — un carril fijo de 46 dejaba la alerta flotando en el medio
-// del cielo cuando no habia lenguetas): la columna del radar se apoya PEGADA a la escuadrilla (XIZ_FUERA) y se corre a la
-// derecha solo lo que ocupan las lenguetas que estan a la vista (`tagDer`, el canto derecho de la mas larga), y vuelve
-export const XIZ_FUERA = MARGEN + Math.ceil(SQ_W * (2 / 3)) + AIRE;   // donde arranca la columna del radar sin lenguetas
-let tagDer = 0, tagDerAnt = 0;
-const xIzK = { x: 0, t: -1 };   // la x de la columna del radar, que se mueve
-const XIZ_MUEVE = 0.12;   // s: lo que tarda en volver cuando se van las lenguetas
-/** Donde va la columna del radar este cuadro: pegada a la escuadrilla, o a la derecha de las lenguetas a la vista. */
-function xIzquierda() {
-  // (18/12, el autor con un avion solo: "no puedo entenderlo" — la columna del radar flotaba junto a un carril vacio): NADA
-  // FLOTA. Sin la columna de la escuadrilla a la vista (un avion, sin los Mirage del Peru) va a la esquina, como siempre
-  if (LAYOUT() !== 'hoy' || !(run.squad > 1 || run.peruHud)) { xIzK.x = MARGEN; xIzK.t = run.t; return MARGEN; }
-  const meta = Math.max(XIZ_FUERA, Math.ceil(tagDerAnt) + AIRE);
-  const dt = xIzK.t < 0 || run.t < xIzK.t ? 1 : Math.min(0.1, run.t - xIzK.t);
-  xIzK.t = run.t;
-  // les hace lugar de una (ninguna lengueta la pisa) y vuelve suave
-  xIzK.x = meta >= xIzK.x ? meta : Math.max(meta, xIzK.x - (xIzK.x - meta + 1) * dt / XIZ_MUEVE);
-  return Math.round(xIzK.x);
-}
-export const YIZ_FUERA = MARGEN + 11 + AIRE;  // debajo de la cinta de arriba (MARGEN + 11 de alto)
 let colIzqAbajo = 0;
 let sqPaso = SQ_VPASO;
 /** LA COLUMNA, A LA MITAD (17/12, el autor via DEMO: "EXTREMADAMENTE GRANDE — hacelo LA MITAD MAS CHICO TODO", salvo las
@@ -4242,22 +4170,9 @@ let sqPaso = SQ_VPASO;
  *  de la columna. Cada unidad de diseño son 3 px del buffer: con 2/3 cada pixel cae en 2 px enteros (nitido); con 1/2, en 1,5. */
 const SQ_K = 2 / 3;
 function cajaSquad() {
-  if (!enCabina() && LAYOUT() === 'a') {
+  if (!enCabina()) {
     sqPaso = SQ_VPASO;
     const n = avionesEnPlaca(), ax = MARGEN, ay = SQ_TOP_A, y = ay + SQ_IND_H;
-    return { ax, ay, x: ax, y, w: SQ_W, h: n * sqPaso + 2, k: SQ_K };
-  }
-  if (!enCabina() && LAYOUT() === 'b') {
-    // (18/12, el autor: "los controles constantes… PEGADOS a los extremos") B: la columna PEGADA AL BORDE DERECHO, debajo de
-    // AMENAZA, a una altura fija (la del peor caso de la derecha); las lenguetas salen hacia la izquierda, como en la cabina
-    sqPaso = SQ_VPASO;
-    const n = avionesEnPlaca(), ax = W - MARGEN, ay = SQ_TOP_B, y = ay + SQ_PERU_RES + SQ_IND_H;
-    return { ax, ay, x: ax - SQ_W, y, w: SQ_W, h: n * sqPaso + 2, k: SQ_K };
-  }
-  if (!enCabina() && LAYOUT() === 'hoy') {
-    // FUERA DE LA CABINA: anclada arriba; las filas siempre a paso lleno
-    sqPaso = SQ_VPASO;
-    const n = avionesEnPlaca(), ax = MARGEN, ay = SQ_TOP, y = ay + SQ_PERU_RES + SQ_IND_H;
     return { ax, ay, x: ax, y, w: SQ_W, h: n * sqPaso + 2, k: SQ_K };
   }
   // (17/12, el autor via DEMO: "las piruetas tapan mis aviones… hay que subir mas la escuadrilla, que no tapen"): el pie de la
@@ -4275,7 +4190,7 @@ function squadPips() {
   // QUIEN VUELA Y QUIEN CAYO SALEN DE LA FILA (core/squad.js), no de la cuenta de vidas
   const manda = alMando(run);
   const vivos = filaOk(run) ? run.orden : filaDeVidas(run.squad, run.lives);
-  const { ax, ay, x, y, w, h, k: K } = cajaSquad(), der = enCabina() || LAYOUT() === 'b';
+  const { ax, ay, x, y, w, h, k: K } = cajaSquad(), der = enCabina();
   const n = avionesEnPlaca();
   const enBase = i => (run.enBase || []).some(b => b.n === i);
   // EL ORDEN ES FIJO (17/12, el autor via DEMO: "al despegar las filas se reordenan — no tiene sentido"): 1 arriba … N abajo,
@@ -4308,8 +4223,7 @@ function squadPips() {
   // EL INDICATIVO, arriba de la columna (17/12): una plaquita del ancho de la columna con su dibujo
   const ind = indicativoDe(manda);
   if (ind) { plate(x, y - 10, w, 9); bitmap(Math.round(x + w / 2 - 4.5), y - 9, INDICATIVOS[ind], P.accent); }
-  if (LAYOUT() === 'a') filasPeru(x + w + 1, y, w);   // (A: al LADO del encabezado, apoyado en su canto de abajo)
-  else filasPeru(x, ind ? y - 10 : y, w);
+  filasPeru(x, ind ? y - 10 : y, w);
   ctx.restore(); placaK = null;
   // LAS LENGUETAS, A SU TAMAÑO DE SIEMPRE, desde la fila achicada (el canto de la placa y la altura, llevados a la pantalla)
   const xs = ax + (x - ax) * K, ws = w * K;
@@ -4743,13 +4657,13 @@ export function drawAlerta(x, y, w, n, prog, fuera, propio, bandera) {
   if (alertaK > 0) {
     // (8/10, el autor: "achica el ancho de las alarmas, que tengan el espacio suficiente")
     // (y SIEMPRE ese ancho, 15/10: con `min(w, …)` un indicativo corto —ESPOLA— la achicaba y cortaba la cuarta)
-    const wa = ANCHO_ALARMAS;
+    const wa = enFilaA() ? wTot : ANCHO_ALARMAS;
     // entra rapido y frena al llegar, recortada al canto del radar: sale DE ATRAS de el
     const e = 1 - Math.pow(1 - alertaK, 3), dx = Math.round(-(1 - e) * (wa - RADAR_W + 1));
     ctx.save(); ctx.beginPath(); ctx.rect(x + RADAR_W - 1, y - 3, W, ALERTA_H + 6); ctx.clip();
     // EL CUADRO DE LA OLEADA, DETRAS: sale de izquierda a derecha de atras de las alarmas cuando la tanda
     // crece (x2, x3…), titila un par de segundos y vuelve a entrar. Del mismo tamaño que el del radar.
-    olaCuadro(x + w - 1, y);   // (al FINAL del renglon, 22/11: al lado de las alarmas ahora va enganchada la barra del radar)
+    if (!enFilaA()) olaCuadro(x + w - 1, y);   // (al FINAL del renglon, 22/11: al lado de las alarmas ahora va enganchada la barra del radar)
     balizasAlerta(x, y, wa, n, prog, dx, visto);
     ctx.restore();
   }
@@ -4772,16 +4686,20 @@ export function drawAlerta(x, y, w, n, prog, fuera, propio, bandera) {
 
 /** Lo que miden las alarmas: el radar, las cuatro balizas a paso fijo y aire a los costados. */
 const ANCHO_ALARMAS = 15 + (EST_MAX - 1) * (BAL_W + 3) + BAL_W + 5;
-/** EL CUADRO DE LA OLEADA (8/10): `x` es el canto derecho de las alarmas. Cuando el tamaño de la tanda
+/** EL CUADRO DE LA OLEADA, EN LA CABINA (8/10; afuera el xN va en la fila del SEA DART: drawMisilesA): `x` es el canto derecho de las alarmas. Cuando el tamaño de la tanda
  *  sube (systems/flight.js: un misil mas cada tres oleadas) asoma por atras, se queda OLA_VER s
  *  titilando con el xN adentro, y vuelve. Va dibujado ANTES que las alarmas: lo que no asomo, lo tapan. */
 const OLA_VER = 2.4, OLA_SALE = 0.22;
 let olaPrev = 0, olaT = -9;
-function olaCuadro(x, y) {
-  const ola = run.radarWave > 0 ? 1 + Math.floor((run.radarWave - 1) / 3) : 0;
+/** CUANTOS SEA DART SALEN POR OLEADA (la cuenta de systems/flight.js) y los segundos desde que subio. */
+function olaAhora() {
+  const ola = run.radarWave > 0 ? Math.min(cfg.oleadaMax || Infinity, 1 + Math.floor((run.radarWave - 1) / 3)) : 0;
   if (ola < olaPrev) olaPrev = ola;                 // corrida nueva
   if (ola > olaPrev) { olaPrev = ola; if (ola > 1) olaT = run.t; }
-  const t = run.t - olaT;
+  return { n: ola, t: run.t - olaT };
+}
+function olaCuadro(x, y) {
+  const t = olaAhora().t;
   if (t < 0 || t > OLA_VER + OLA_SALE || olaPrev < 2) return;
   const k = t < OLA_SALE ? t / OLA_SALE : t > OLA_VER ? 1 - (t - OLA_VER) / OLA_SALE : 1;
   const e = 1 - Math.pow(1 - Math.max(0, Math.min(1, k)), 3);
@@ -4824,6 +4742,7 @@ function balizasAlerta(x, y, w, n, prog, dx, visto) {
       : i > alertaDe && run.t - alertaT < ALERTA_NUEVA_S ? 'nueva'
         : i === n && !visto && parpadeo ? 'baja' : 'on';
     baliza(bx0 + (i - 1) * paso, y + 5, modo);
+    if (!dx) balizasZ.push({ x: bx0 + (i - 1) * paso, y: y + 5, w: BAL_W, h: ALERTA_H - 8, desde: placas.length });
   }
   // EL RELOJ DEL ESCONDITE, ROJO Y DESCONTANDO (pedido del autor, 11/9): arranca LLENO apenas se
   // enciende una baliza y baja mientras estas escondido; cuando se vacia, se apaga una y el
@@ -4867,8 +4786,16 @@ function balizasAlerta(x, y, w, n, prog, dx, visto) {
  *  pegada al panel de alerta: todo lo que dice quien te busca vive en esa columna. La palabra va en
  *  la letra de los avisos (`avisoFont`), roja y titilando mientras te estan viendo, apagada mientras
  *  la barra baja. Devuelve el `y` donde sigue la columna. */
+function ecoChapitas(bx, y, bw) {
+  const o = run.chapitasOnda || 0;
+  if (!(o > 0)) return;
+  ctx.save(); ctx.globalAlpha = Math.min(1, o * 1.4);
+  for (let i = 0; i < bw; i += 2) if ((i * 7 + Math.floor(run.t * 24)) % 5 < 2)
+    px(bx + i, y + ((i * 3 + Math.floor(run.t * 18)) % 5), 1, 1, i % 4 ? '#c9d6dd' : '#ffffff');
+  ctx.restore();
+}
 const RADAR_H = 12, RADAR_ENTRA = 0.22;
-let radarK = 0, radarT = -1, radarFijo = false;
+let radarK = 0, radarT = -1;
 // EN EL RENGLON DE LAS ALARMAS (22/11, el autor: "el misil puede ocupar el espacio libre entre las alarmas y el lado
 // derecho del total de aviones; o al menos al mismo ancho de las alarmas"): drawAlerta anota donde termina lo suyo
 // (las balizas y el lugar del cuadro de oleada, o la placa FUERA DE RADAR / DETECTANDO) y la barra usa el resto.
@@ -4878,7 +4805,7 @@ function drawRadar(x, y, w, visto) {
   // el reloj de la entrada sale de `run.t`, como el de la cara: el HUD no recibe dt
   const dt = radarT < 0 || run.t < radarT ? 0 : Math.min(0.1, run.t - radarT);
   radarT = run.t;
-  radarK = radarFijo ? 1 : run.detection > 0.001 ? Math.min(1, radarK + dt / RADAR_ENTRA) : Math.max(0, radarK - dt / RADAR_ENTRA);
+  radarK = run.detection > 0.001 ? Math.min(1, radarK + dt / RADAR_ENTRA) : Math.max(0, radarK - dt / RADAR_ENTRA);
   if (radarK <= 0) return y;
   const e = 1 - Math.pow(1 - radarK, 3);                  // entra rapido y frena al llegar
   // ENGANCHADA a la caja de las alarmas (22/11, el autor: "enganchado en el mismo cosito, porque es parte del radar"):
@@ -4896,10 +4823,8 @@ function drawRadar(x, y, w, visto) {
   plate(x0, yP, w, hP);
   ctx.font = avisoFont(9); ctx.textAlign = 'left';
   ctx.fillStyle = visto ? (Math.sin(run.t * 14) > 0 ? P.warn : '#7d2f1e') : P.dim;
-  // …Y CUANDO DISPARA, DICE QUE (28/9): el misil del radar es el SEA DART. Mientras el misil del
-  // final de la escala esta prendido, la placa lo nombra en vez de decir RADAR.
-  const dispara = salioMisil();
-  const lbl = dispara ? 'SEA DART' : 'RADAR';             // las mismas palabras en los dos idiomas
+  // EL NOMBRE, EL MISMO QUE AFUERA (19/12, el autor via DEMO: un solo nombre en toda la UI): SEA DART, cargue o dispare
+  const dispara = salioMisil(), lbl = 'SEA DART';
   ctx.fillText(lbl, x0 + 3, y + 9);
   // EL MISIL AL FINAL DE LA BARRA (12/9). La barra decia cuanto le falta al radar para fijarte,
   // pero no QUE pasa cuando llega: ahora el final de la escala lo dice con el dibujo de la cosa
@@ -4918,13 +4843,7 @@ function drawRadar(x, y, w, visto) {
   // LAS CHAPITAS EN ESTA BARRA (8/10): la del radar es la que se ve siempre que te detectan, haya o no
   // panel de alarmas. La carga se deshace en eco: granos plateados que titilan por toda la barra y
   // se van apagando con la nube — el operador perdio tu blanco adentro de la mancha.
-  const o = run.chapitasOnda || 0;
-  if (o > 0) {
-    ctx.save(); ctx.globalAlpha = Math.min(1, o * 1.4);
-    for (let i = 0; i < bw; i += 2) if ((i * 7 + Math.floor(run.t * 24)) % 5 < 2)
-      px(bx + i, y + 3 + ((i * 3 + Math.floor(run.t * 18)) % 5), 1, 1, i % 4 ? '#c9d6dd' : '#ffffff');
-    ctx.restore();
-  }
+  ecoChapitas(bx, y + 3, bw);
   return fin();
 }
 
@@ -4932,14 +4851,14 @@ function drawRadar(x, y, w, visto) {
  *  cuando el avion esta adentro de la zona del buque y se va al salir. La barra es su CICLO —se llena
  *  mientras te engancha (titilando: ya viene) y se vacia en la recarga (la ventana para entrar)— y el
  *  misil del final se prende con la salva. `sw` es la foto de systems/seawolf.js, por el snapshot. */
-let swK = 0, swT = -1, swDerecha = false;
+let swK = 0, swT = -1;
 function drawSeaWolf(x, y, w, sw) {
   const dt = swT < 0 || run.t < swT ? 0 : Math.min(0.1, run.t - swT);
   swT = run.t;
   swK = sw && sw.dentro ? Math.min(1, swK + dt / RADAR_ENTRA) : Math.max(0, swK - dt / RADAR_ENTRA);
   if (swK <= 0) return y;
   const e = 1 - Math.pow(1 - swK, 3);
-  const x0 = Math.round(swDerecha ? x + (W - x) * (1 - e) : x - (x + w + 2) * (1 - e));   // (A: a la derecha, entra desde ese borde)
+  const x0 = Math.round(x - (x + w + 2) * (1 - e));
   plate(x0, y, w, RADAR_H);
   const fase = sw ? sw.fase : 'fuera', fija = fase === 'fija', salva = fase === 'salva';
   // el nombre y el color de ESTA defensa (Sea Cat naranja, Sea Wolf celeste)
@@ -5287,8 +5206,7 @@ function drawEstante(h) {
 export function drawHUD(h) {
   if (hudForzar.h) h = { ...h, ...hudForzar.h };
   if (hudForzar.run) Object.assign(run, typeof hudForzar.run === 'function' ? hudForzar.run(run) : hudForzar.run);   // (una funcion: lo que depende del reloj)
-  cajasZ.length = 0; zonaId = null; hudN++;
-  tagDerAnt = tagDer; tagDer = 0;   // (las lenguetas se dibujan despues que la columna del radar: manda el cuadro anterior)
+  cajasZ.length = 0; balizasZ.length = 0; zonaId = null; hudN++;
   focoIds = h.foco || [];
   soloTero = !!h.unaVida;
   cajaCinta = null;   // ver cintaCaja: una caja de otro cuadro no cuenta
@@ -5312,11 +5230,9 @@ export function drawHUD(h) {
   // al kilometraje y al record, porque los tres contestan la misma pregunta.
   // ARRANCA EN EL MISMO MARGEN QUE LA CINTA Y LA PLACA DEL BLANCO (8/10, el autor: "esto tiene que estar
   // alineado"): en 3 la placa del escuadron quedaba un pixel mas arriba que el resto de la fila.
-  const xIz = enCabina() ? MARGEN : xIzquierda();   // (17/12: a la derecha del carril de la escuadrilla y sus lenguetas)
-  // (18/12) sin la columna de la escuadrilla, la de siempre: en la esquina de arriba, debajo del rumbo
-  const esquina = enCabina() || LAYOUT() !== 'hoy' || !(run.squad > 1 || run.peruHud);
+  const xIz = MARGEN, filaA = enFilaA();
   const derA = [];   // (A: odometro / puntos / contador van a la derecha, debajo de AMENAZA)
-  let ty = esquina ? MARGEN : YIZ_FUERA;
+  let ty = MARGEN;
   // vidas del escuadron. Con 1 avion no se dibuja: seria un tablero de nada
   // (13/12, el autor via DEMO: "la escuadrilla vertical a la izquierda, arriba de la cara del piloto"): ya no ocupa esta
   // esquina — drawSquadPips la pone en la columna del piloto, y FUERA DE RADAR sube a su lugar
@@ -5331,45 +5247,32 @@ export function drawHUD(h) {
   vigilaAlerta(h.estrellas | 0);
   // EN LA PISTA NO ESTA (17/12, el autor via DEMO: "antes de despegar no aportan nada"): en los modos sueltos la columna
   // —ZONA RADAR, la carga, los PTS— y la placa AMENAZA no se dibujan en la pista; al despegar entran deslizando desde su borde
-  if (h.suelto) { const r = Math.round(enZona('rumbo', () => drawRumbo(h.enPista))); if (esquina) ty += r; }   // (fuera de la cabina la columna ya arranca debajo)
+  if (filaA) drawAvisoMedio(h.enPista);
   const eIzq = entraPanel(h.suelto && h.enPista), dxIzq = eIzq < 1 ? -Math.round((1 - eIzq) * ENTRA_IZQ_PX) : 0;
   if (dxIzq) { ctx.save(); ctx.translate(dxIzq, 0); placaDx = dxIzq; }
   // …O SI ESTAS FUERA DEL HORIZONTE DE RADAR (PLAN_NAFTA_ALCANCE N2): el panel es el que lo dice
   // desde el 25/9, asi que en una mision con ruta tiene que estar aunque no haya sistema de busqueda.
-  // A (18/12, el autor via DEMO: "las barras de UI BASE tienen que estar si o si en los extremos de la pantalla, no flotando"):
-  // la barra del RADAR va PRIMERA, pegada a la esquina, y FIJA mientras haya columna de alarmas (vacia y apagada si nadie te
-  // busca): si entrara y saliera, las alarmas de abajo subirian y bajarian. Las alarmas, debajo, apoyadas en ella
-  const radarPrimero = LAYOUT() === 'a' && !enCabina() && (h.estrellas > 0 || h.busqueda || h.fueraRadar);
-  if (radarPrimero) {
-    const fa = filaAlerta; filaAlerta = null; radarFijo = true;
-    ty = enZona('radar', () => drawRadar(xIz, ty, anchoColumna(h.radarBandera), !h.sinRadar && plane.y > (h.radarAlt === undefined ? RADAR_ALT : h.radarAlt)));
-    radarFijo = false; filaAlerta = fa;
-  }
   if (h.estrellas > 0 || h.busqueda || h.fueraRadar) {
-    enZona('alerta', () => drawAlerta(xIz, ty, ALERTA_MIN_W, h.estrellas | 0, h.escondite, !!h.fueraRadar, !!h.radarPropio, h.radarBandera || null));
+    enZona('alerta', () => drawAlerta(xIz, ty, filaA ? anchoEsqA() : ALERTA_MIN_W, h.estrellas | 0, h.escondite, !!h.fueraRadar, !!h.radarPropio, h.radarBandera || null));
     ty += ALERTA_H + AIRE;
-    ty += drawPestanaRadar(xIz, ty - AIRE);
   }
   // …Y DEBAJO, LA CARGA DEL RADAR con su arma (el Sea Dart), que entra y sale sola (ver drawRadar). (23/11, el autor:
   // "el indicador de radar con el arma dejarlo como estaba antes… estaba perfecto": vuelve aca, en todas las vistas)
-  if (!radarPrimero) ty = enZona('radar', () => drawRadar(xIz, ty, anchoColumna(h.radarBandera), !h.sinRadar && plane.y > (h.radarAlt === undefined ? RADAR_ALT : h.radarAlt)));
+  const teVe = !h.sinRadar && plane.y > (h.radarAlt === undefined ? RADAR_ALT : h.radarAlt);
+  if (filaA) { drawMisilesA(teVe, h.seawolf); ty = misilesAbajoA(); }
+  else ty = enZona('radar', () => drawRadar(xIz, ty, anchoColumna(h.radarBandera), teVe));
   // …Y LA DEL SEA WOLF, cuando estas adentro de la zona del buque
-  // (A, 18/12: el SEA CAT es una amenaza como AMENAZA: va al borde DERECHO, debajo de ella —el ultimo, para no correr a nadie
-  // cuando entra y sale—; a la izquierda la pila termina en ~50 y la escuadrilla entra entera arriba de la cara)
-  const swA = LAYOUT() === 'a' && !enCabina();
-  if (!swA) ty = enZona('seawolf', () => drawSeaWolf(xIz, ty, anchoColumna(h.radarBandera), h.seawolf));
+  if (!filaA) ty = enZona('seawolf', () => drawSeaWolf(xIz, ty, anchoColumna(h.radarBandera), h.seawolf));
   // PERSECUCION no tiene objetivo NI record: la cinta no tiene contra que medir, asi que el
   // kilometraje se queda aca como contador abierto — la forma que le toca cuando no hay meta.
-  const aDer = LAYOUT() === 'a' && !enCabina();
-  if (objectiveDist <= 0 && gameMode !== 'survival') { if (aDer) derA.push(['odo', 46, (x, y) => drawOdo(x, y)]); else { enZona('odo', () => drawOdo(xIz, ty)); ty += 12 + AIRE; } }
+  if (objectiveDist <= 0 && gameMode !== 'survival') { if (filaA) derA.push(['odo', 46, (x, y) => drawOdo(x, y)]); else { enZona('odo', () => drawOdo(xIz, ty)); ty += 12 + AIRE; } }
   // EL PUNTAJE EN EL CICLO (16/10: "los puntos en ambos modos siempre se muestran"). En POR LA PATRIA
   // ya esta en la cinta de arriba; en el ciclo la cinta es del blanco, asi que va su placa aca.
   // (y en LAS ISLAS, que no tienen cinta: el sobrevuelo junta puntos — 23/11)
-  // (17/12, el autor via DEMO) EN EL CICLO los PTS ya no van aca: chicos, arriba de la placa AMENAZA (drawPuntosChico)
-  if (h.brujula && !(gameMode === 'cycle' && h.suelto)) { if (aDer) derA.push(['pts', anchoPuntos(), (x, y) => drawPuntos(x, y)]); else { enZona('pts', () => drawPuntos(xIz, ty)); ty += 12 + AIRE; } }
+  if (h.brujula && !(gameMode === 'cycle' && h.suelto)) { if (!filaA) { enZona('pts', () => drawPuntos(xIz, ty)); ty += 12 + AIRE; } }
   // EL CONTADOR DE LA MISION (26/11, el autor: "arriba un contador separado del mensaje principal: una cosa es la accion que
   // se solicita y otra el contador general de la mision activa"): BALSAS 1/2 en su placa, debajo de los puntos
-  if (h.contador) { if (aDer) derA.push(['contador', anchoContador(h.contador), (x, y) => drawContador(x, y, h.contador)]); else { enZona('contador', () => drawContador(xIz, ty, h.contador)); ty += 12 + AIRE; } }
+  if (h.contador) { if (filaA) derA.push(['contador', anchoContador(h.contador), (x, y) => drawContador(x, y, h.contador)]); else { enZona('contador', () => drawContador(xIz, ty, h.contador)); ty += 12 + AIRE; } }
   if (dxIzq) { ctx.restore(); placaDx = 0; }
   colIzqAbajo = ty;
   if (run.squad > 1) enZona('squad', drawSquadPips); else enZona('squad', drawPeruSolo);   // (17/12: los Mirage del PERU, con o sin escuadrilla)
@@ -5401,20 +5304,13 @@ export function drawHUD(h) {
   zonaId = null;
   // LA AMENAZA de los modos sueltos (cuanto aprieta el mundo ahora, data/modos_sueltos.js OLEADA): chica,
   // arriba a la derecha — en el CICLO, debajo del filo derecho de la cinta, que ahi llega hasta el borde
-  if (h.suelto && h.oleada && entraIzq.k > 0) {   // (17/12: en la pista no esta; entra deslizando desde la derecha — ENTRA_IZQ)
-    const dxA = Math.round((1 - suaveEntra(entraIzq.k)) * 70);
-    if (dxA) { ctx.save(); ctx.translate(dxA, 0); placaDx = dxA; }
-    // (17/12, el autor via DEMO: "los PTS mucho mas chicos, justo arriba de AMENAZA"): en el CICLO, su renglon y AMENAZA uno mas abajo
-    let yA = objectiveDist > 0 ? MARGEN + 13 : MARGEN;
-    if (gameMode === 'cycle') { enZona('ptsChico', () => drawPuntosChico(W - MARGEN, yA)); yA += 9 + 2; }
-    enZona('amenaza', () => drawOleada(W - MARGEN, yA, h.oleada));
-    if (dxA) { ctx.restore(); placaDx = 0; }
-  }
-  if (swA) { const w = anchoColumna(h.radarBandera); derA.push(['seawolf', w, (x, y) => { swDerecha = true; drawSeaWolf(x, y, w, h.seawolf); swDerecha = false; }]); }
-  if (derA.length) {
-    let yR = (objectiveDist > 0 ? MARGEN + 13 : MARGEN) + (h.suelto && h.oleada ? (gameMode === 'cycle' ? 11 : 0) + 9 + 2 : 0);
-    // (y anotan hasta donde llega lo fijo de la derecha, como AMENAZA: la pila de carteles arranca debajo — el tutorial, 18/12)
-    for (const [id, w, f] of derA) { enZona(id, () => f(W - MARGEN - Math.ceil(w), yR)); if (id !== 'seawolf' || swK > 0) marcaPanelDer(yR + 12); yR += 12 + AIRE; }
+  if (filaA) {
+    // (A, ronda 2) la esquina derecha: los PTS en la fila, y debajo, pegadas al borde, las rayitas de AMENAZA y los contadores
+    let yR = MARGEN;
+    // (19/12, el autor via DEMO: en el TUTORIAL, sin PTS; lo de abajo no sube: las esquinas no se corren)
+    if (!h.aros) { if (!h.tutorial) enZona('pts', drawPuntosA); yR += FILA_A + 2; }
+    if (h.suelto && h.oleada && !h.enPista) { enZona('amenaza', () => drawAmenazaA(yR, h.oleada)); yR += AMEN_H + 2; }
+    for (const [id, w, f] of derA) { enZona(id, () => f(W - MARGEN - Math.ceil(w), yR)); marcaPanelDer(yR + 12); yR += 12 + AIRE; }
   }
 
   // EL CONTADOR DE MISION SE FUE (playtest 29/8). «MISION 3/14» arriba del todo era lo unico del

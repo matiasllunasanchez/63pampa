@@ -15,7 +15,7 @@ const js = s => win.webContents.executeJavaScript(s);
 const FORZAR = `(() => {
   __hudForzar.h = { estrellas: 4, busqueda: true, seawolf: { dentro: true, fase: 'salva', tipo: 'cat', nombre: 'SEA CAT', u: 1 },
     oleada: { nivel: 1, n: 9, frac: 1, max: true }, suelto: true, enPista: false };
-  __hudForzar.run = r => ({ detection: 0.8, peruHud: PERU ? { mir: [{ vivo: true, hp: 1 }, { vivo: true, hp: 0.2 }], queda: 0.5 } : null,
+  window.__ola = 7; __hudForzar.run = r => ({ detection: 0.8, radarWave: window.__ola, peruHud: PERU ? { mir: [{ vivo: true, hp: 1 }, { vivo: true, hp: 0.2 }], queda: 0.5 } : null,
     pirueta: { txt: 'MORTAL', salvo: true, t: r.t - 1 },
     derribadoTag: { n: 0, t: performance.now() / 1000 - 0.5, nombre: 'HALCON 1' },
     tagsAvion: [{ n: 4, txt: 'VUELVE A LA BASE', col: '#e8a33d', t: performance.now() / 1000 - 0.5 }] });
@@ -58,9 +58,14 @@ async function caso(nombre, arrancar, peru) {
   await sleep(2500);
   await js('setInterval(() => window.__alto && __alto(60), 100); 0');
   await js(`var PERU = ${peru}; ${FORZAR}`);
-  await sleep(2200);
+  // LA OLEADA SUBE A x4 con las cuatro alarmas prendidas (19/12): se miran TODOS los cuadros, que una placa al deslizarse no tape una
+  // baliza. Va aca y no solo en tools/hud_matriz.mjs: en Node las letras miden otra cosa, y la caja del x4 caia en otro lado
+  await sleep(700);
+  await js(`window.__tapadas = {}; (function mira() { if (!window.__tapadas) return; for (const b of __balizasTapadas()) __tapadas[Math.round(b.x) + ',' + Math.round(b.y)] = 1; requestAnimationFrame(mira); })(); window.__ola = 10; 0`);
+  await sleep(1500);
+  const tapadas = JSON.parse(await js('(() => { const t = JSON.stringify(Object.keys(__tapadas)); window.__tapadas = null; return t; })()'));
   const c = JSON.parse(await js('JSON.stringify(__cajasHud())')), p = await js('__squadPaso()');
-  const mal = choques(c);
+  const mal = choques(c).concat(tapadas.map(t => 'una placa tapa la alarma de ' + t));
   if (p.paso !== p.lleno) mal.push(`escuadrilla apretada (${p.paso} de ${p.lleno})`);
   for (const b of c) if (b.w > 0 && b.h > 0 && (b.x < -0.5 || b.y < -0.5 || b.x + b.w > 320.5 || b.y + b.h > 180.5)) mal.push(`se sale de la pantalla: ${b.id}${caja(b)}`);
   console.log(`${mal.length ? '   ✗' : '   ✓'} ${nombre}${mal.length ? ': ' + mal.join(', ') : ''}`);

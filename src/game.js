@@ -11687,6 +11687,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         // LA VUELTA, para la barra de objetivo: cuanto llevas hecho del regreso y cuanto mide. Va
         // por snapshot, como el resto — el HUD no pregunta, recibe.
         // (EN EL ESCAPE todavia no: la cinta se queda sobre el buque hasta el viraje)
+        tutorial: !!(libro && libro.tut),
         vuelta: fases.hayVuelta() && run.dist > objectiveDist && !blancoSys.escapando()
           ? { hecho: run.dist - objectiveDist, total: Math.max(1, fases.finVuelta() - objectiveDist) }
           : null,
