@@ -476,8 +476,8 @@ const LISTA = [
     T(PICHON, 'pichon_radio_explicando', 'Poscombustión: mucha más velocidad, pero gasta el triple.'),
     // (30/11: la carga de la poscombustion vive en el reloj de la VELOCIDAD — render/hud.js abArco)
     T(TURCO, 'turco_radio_escucha', 'La rayita azul de la velocidad es lo que te queda de poscombustión: se gasta y se carga sola. No es tanta ciencia culiao.'),
-    B(TURCO, 'turco_radio_ceno', 'Por eso mirá la nafta carnero. No es de adorno.')),
-  escena('TUT1_TURBO_OK', T(TURCO, 'turco_radio_aprueba', 'Bien culiao. Largalo, que te chupa la nafta ura')),
+    B(TURCO, 'turco_radio_ceno', 'Por eso mirá el combustible carnero. No es de adorno.')),
+  escena('TUT1_TURBO_OK', T(TURCO, 'turco_radio_aprueba', 'Bien culiao. Largalo, que te chupa el combustible ura')),
   escena('TUT1_TURBO_REG',
     T(PICHON, 'pichon_radio_explicando', 'Poscombustión: mucha más velocidad, pero gasta el triple. Solo prende con la potencia arriba del 50 %.'),
     T(TURCO, 'turco_radio_escucha', 'La rayita azul de la velocidá es la carga. Con la potencia baja se carga ligerito; arriba del 75 % no carga nada, ura.')),

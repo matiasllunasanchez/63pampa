@@ -114,7 +114,7 @@ export const SCENES = {
       { id: 'M10_HUECO_040', personaje: 'GITANO', cara: 'gitano_roto', hold: 0.5,
         es: 'Turco—', en: 'Turco—' },
       { id: 'M10_HUECO_050', personaje: 'EL TURCO', cara: 'turco_explicando', hold: 1.5,
-        es: 'La bomba de nafta va al tuyo, que viene fallando hace una semana. El equipo de radio al de Tero. Los frenos me los llevo para repuesto. No hay de dónde sacar, cordobés. No baja un tornillo al sur desde hace veinte días. Ni aca.', en: 'The fuel pump goes in yours, it\'s been failing for a week. The radio set goes to Tero\'s. The brakes I keep for spares. There\'s nowhere to get parts, cordobés. Not one screw has come south in twenty days. Not even junk.' },
+        es: 'La bomba de combustible va al tuyo, que viene fallando hace una semana. El equipo de radio al de Tero. Los frenos me los llevo para repuesto. No hay de dónde sacar, cordobés. No baja un tornillo al sur desde hace veinte días. Ni aca.', en: 'The fuel pump goes in yours, it\'s been failing for a week. The radio set goes to Tero\'s. The brakes I keep for spares. There\'s nowhere to get parts, cordobés. Not one screw has come south in twenty days. Not even junk.' },
       // el hold largo es el que convierte una linea de logistica en una linea de duelo
       { id: 'M10_HUECO_060', personaje: 'EL TURCO', cara: 'turco_aguanta_llanto', hold: 3.5,
         es: 'A él ya no le hace falta, m\'hijo. A ustedes sí. Así el changuito sale igual. En los tres.', en: 'He don\'t need it anymore, son. You lot do. That way the kid still flies. In all three.' },
