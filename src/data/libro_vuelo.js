@@ -547,7 +547,7 @@ const r6 = {
   fecha: '3 DE MAYO DE 1982', hora: '≈09:00', horaQue: 'mancha',
   sub: { es: 'LA MANCHA DE ACEITE', en: 'THE OIL SLICK' },   // (5/12, aprobado por el autor: la linea del libro)
   // (25/11, el autor: "Sí, armala" — la descripcion propuesta con el diseño de las zonas)
-  desc: 'La tarde anterior hundieron al crucero General Belgrano. Un Neptune de la Armada sale de Río Grande a buscar a los náufragos, bajo un techo de nubes de 150 metros y con el mar en temporal. Se busca con el radar y siguiendo bengalas.',
+  desc: 'La tarde anterior hundieron al crucero General Belgrano. Un Neptune de la Armada sale a buscar a los náufragos, bajo un techo de nubes de 150 metros y con el mar en temporal. Se busca con el radar y siguiendo bengalas.',
   despegue: { desde: 'BASE AERONAVAL RÍO GRANDE', zona: 'TIERRA DEL FUEGO', rumbo: 'zona de búsqueda: el hundimiento del Belgrano' },
   // LAS ZONAS «?» DE LA BARRA (25/11, game.js `pasoZonas`): `n` franjas de `largo` (fraccion de la ida) repartidas de
   // `desde` a `hasta`; la mancha esta en una al azar y se encuentra con el radar. Al encontrarla, el MAR ABIERTO (`busqueda`)
@@ -730,7 +730,7 @@ export const LIBRO_SCENES = {
     hoyCtx(r4, 'Los británicos siguen en el estrecho de San Carlos y mueven tropas hacia Bahía Agradable.'),
     'Desde el desembarco del 21 de mayo, las fragatas británicas cuidan el estrecho.',
     'El Dagger es la versión israelí del Mirage 5, de la Fuerza Aérea: más rápido que el Skyhawk, pero sin sonda para cargar combustible en vuelo.',
-    'EL PLAN. Saldrán de Río Grande dos escuadrillas de Dagger, PERRO y GATO, con tres tanques y dos bombas de 250 kg cada uno: el alcance justo para ir, atacar y volver.',
+    'EL PLAN. Saldrán de Río Grande dos escuadrillas de Dagger, PERRO y GATO, con tres tanques y sus bombas: el alcance justo para ir, atacar y volver.',
     'No habrá carga en vuelo: lo que se lleve será lo que haya. En el estrecho debería quedar alguna fragata.']),
   R4_LO_QUE_PASO: tarjeta('R4_LO_QUE_PASO', r4.name, [hoy(r4, 'Uno volvió al rato porque un pájaro le rompió el parabrisas. Los otros cinco encontraron sola a la HMS Plymouth en el estrecho de San Carlos.'), 'Cuatro bombas la alcanzaron: una atravesó la chimenea y otra hizo estallar una carga de profundidad. Quedó fuera de combate. Volvieron todos.'], 'rot_lqp'),
   // UNA HOJA POR TIPO DE AVION (23/11, el autor: "en la explicacion de la mision del Invincible, explicar los roles de cada
@@ -764,7 +764,7 @@ export const LIBRO_SCENES = {
     hoyCtx(r6, 'Ayer a las 16:02 un submarino británico torpedeó al crucero General Belgrano.\n\nLo último que sabemos es que navegaba hacia el oeste, de vuelta al continente.', 'belgrano', 'ARA GENERAL BELGRANO', ' · MADRUGADA'),
     ['El crucero se hundió en alrededor de una hora. Hay reportes de balsas en el agua, pero nadie sabe dónde están: en la oscuridad y el mal tiempo, los destructores que lo escoltaban perdieron el contacto.', 'balsas', 'LAS BALSAS'],
     'EL TEMPORAL. Viento, lluvia, mar embravecido y agua helada.\n\nLas nubes están a 150 metros del mar: para ver algo hay que volar debajo de ellas, entre el agua y los 150 metros. No hace falta ir rasante.\n\nCada hora que pasa, el viento y las olas arrastran las balsas más lejos.',
-    ['NUESTRO PLAN. No tenemos la posición exacta del hundimiento.\n\nLos Neptune de la Armada saldrán de Río Grande a buscar en distintas zonas del trayecto, con el radar de búsqueda. Las balsas deberían estar en alguna de ellas.', 'ui_busca', 'LAS ZONAS DE BÚSQUEDA'],
+    ['NUESTRO PLAN. No tenemos la posición exacta del hundimiento.\n\nLos Neptune de la Armada saldrán a buscar en distintas zonas del trayecto, con el radar de búsqueda. Las balsas deberían estar en alguna de ellas.', 'ui_busca', 'LAS ZONAS DE BÚSQUEDA'],
     // (26/11, el autor: "no se si es necesario volar rasante por las dudas, y no siento que este bien explicado, claro y conciso")
     // (26/11, el autor, con su texto: "La barra de arriba marca el trayecto…")
     ['EN EL CAMINO. La barra de arriba marca el trayecto. Encontrarás zonas de búsqueda marcadas en ella.\n\nEl combustible es justo: cubrí bien las zonas y no dejes ninguna sin revisar.', 'ui_busca', 'LAS ZONAS DE BÚSQUEDA'],
@@ -782,7 +782,7 @@ export const LIBRO_SCENES = {
     { es: 'LAS BALSAS. La bengala de humo se lanza como una bomba, adentro de la cúpula azul.\n\nCon cada grupo marcado, subí pasando las nubes, arriba de 260 metros, sin salir de la cúpula, y prendé el radar para informar la posición.\n\nSuerte, compañero.', lamina: 'balsas_humo', laminaTxt: 'LANZAR LA BENGALA DE HUMO', mando: 'TiraB' },
   ]),
   R6_LO_QUE_PASO: tarjeta('R6_LO_QUE_PASO', r6.name, [
-    hoy(r6, 'Poco después de las 9, el Neptune 2-P-111 vio la mancha de aceite bajo las nubes. Siguió buscando y encontró las balsas; voló en círculos sobre ellas hasta que el radar del destructor Piedra Buena lo tomó, y volvió a Río Grande casi sin combustible.', 'belgrano', 'ARA GENERAL BELGRANO'),
+    hoy(r6, 'Poco después de las 9, el Neptune 2-P-111 vio la mancha de aceite bajo las nubes. Siguió buscando y encontró las balsas; voló en círculos sobre ellas hasta que el radar del destructor Piedra Buena lo tomó, y volvió a la base casi sin combustible.', 'belgrano', 'ARA GENERAL BELGRANO'),
     'El submarino era el HMS Conqueror, de propulsión nuclear. El Belgrano estaba fuera de la zona de exclusión que había declarado el Reino Unido y navegaba hacia el oeste, alejándose de las islas.',
     'El rescate siguió hasta el 4 de mayo con los destructores Bouchard y Piedra Buena, el aviso Gurruchaga y el Bahía Paraíso. De los 1.093 tripulantes del Belgrano volvieron 770. Murieron 323, la mayoría en las explosiones del ataque.',
   ], 'rot_lqp'),

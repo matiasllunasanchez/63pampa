@@ -14,6 +14,8 @@ import { tx as txDato } from '../core/i18n.js';   // (el ingles de las cartas y 
 import { CAMPAIGNS } from '../data/campaigns.js';
 import { MISSIONS, climaxOf } from '../data/missions.js';
 import { LIBRO_VUELO, LIBRO_PROXIMAS } from '../data/libro_vuelo.js';
+import { drawLibroPapel } from './libro_papel.js';
+import { CREDITO_COSTA } from '../data/libro_mapa.js';
 import { TUTORIAL_ETAPAS } from '../data/tutorial.js';
 import { BANCO, loadoutAt } from '../data/upgrades.js';
 import { fmtDate } from '../systems/saves.js';
@@ -1301,43 +1303,12 @@ function flechaSigue(xc, y, dir) {
   ctx.globalAlpha = 1;
 }
 
-// CON EL LIBRO DE VUELO son ocho filas (dos encabezados, la campaña, cuatro salidas y ATRAS) y al
-// pie va la descripcion de la salida marcada: no entran con el paso de 34. Mismo paso que PRUEBAS
-// (29) y ventana de SEIS, que es la cuenta de siempre — la sexta descripcion cierra en ~232 y el pie
-// arranca en 240.
-export const LIBRO_ROWS = { y0: 84, rh: 23, headH: 12 };   // (13/12: sin techo de filas — entran las que da la pantalla)   // 34: aire entre resaltes (13/10); la fila abierta decide cuantas entran
 export function drawCampMenu(w) {
-  const conLibro = w.rows.some(r => r.id === 'libro' || r.id === 'dia' || r.id === 'proxima');
   // el rotulo dice en que nivel de HISTORIA estas: la raiz, o adentro de una de sus dos puertas
-  const titulo = w.vista === 'campanas' ? 'campSecCampanas' : w.vista === 'libro' ? 'campSecLibro' : w.vista === 'tutorial' ? 'modeTutorial' : 'campTitle';
-  // ADENTRO DE UN DIA (26/11): el rotulo es LIBRO DE VUELO · la fecha
-  if (w.vista === 'dia') {
-    const geo = { ...LIBRO_ROWS, sinTitulo: true };
-    drawRowMenu(w, titulo, campText, geo);
-    ctx.textAlign = 'left'; ctx.fillStyle = P.dim; ctx.font = labelFont(13);
-    ctx.fillText(T('campSecLibro') + '  ·  ' + tx(w.diaFecha || ''), 40, geo.y0 - 22);
-    libroOrdenSel(w.orden, geo.y0 - 22);
-    return;
-  }
-  drawRowMenu(w, titulo, campText, conLibro ? LIBRO_ROWS : CAMP_ROWS);
-  if (w.vista === 'libro') libroOrdenSel(w.orden, LIBRO_ROWS.y0 - 22);
-  // (la descripcion de la salida ya no va al pie: se abre adentro de su fila, ver drawRowMenu)
-}
-
-/** EL SELECTOR DEL LIBRO (29/11): < POR FECHAS · POR MISIONES >, a la derecha del rotulo; la elegida en acento. */
-function libroOrdenSel(orden, y) {
-  const ops = [['fechas', T('libroOrdenFechas')], ['misiones', T('libroOrdenMisiones')]];
-  ctx.font = labelFont(9); ctx.textAlign = 'left';
-  const sep = '  ·  ', fl = '<  ', fr = '  >';
-  const ancho = ctx.measureText(fl + ops[0][1] + sep + ops[1][1] + fr).width;
-  let x = NW - 30 - ancho;
-  const pon = (t, col, a) => { ctx.fillStyle = col; ctx.globalAlpha = a; ctx.fillText(t, x, y); x += ctx.measureText(t).width; };
-  pon(fl, P.accent, 0.7);
-  pon(ops[0][1], orden === 'fechas' ? P.accent : P.dim, orden === 'fechas' ? 1 : 0.6);
-  pon(sep, P.dim, 0.5);
-  pon(ops[1][1], orden === 'misiones' ? P.accent : P.dim, orden === 'misiones' ? 1 : 0.6);
-  pon(fr, P.accent, 0.7);
-  ctx.globalAlpha = 1;
+  const titulo = w.vista === 'campanas' ? 'campSecCampanas' : w.vista === 'tutorial' ? 'modeTutorial' : 'campTitle';
+  // EL LIBRO Y SUS DIAS, EN PAPEL (18/12): la lista a la izquierda y el plano a la derecha (render/libro_papel.js)
+  if (w.vista === 'libro' || w.vista === 'dia') { drawLibroPapel(w, campText); return; }
+  drawRowMenu(w, titulo, campText, CAMP_ROWS);
 }
 
 // ---------- ELEGI TU AVION (LIBRO DE VUELO) ----------
@@ -2532,6 +2503,9 @@ export function drawGracias(w) {
     ctx.fillStyle = P.foam; ctx.font = menuFont(9); ctx.fillText(h, X + 15, y);
   }
   ctx.textAlign = 'center'; ctx.fillStyle = P.dim; ctx.font = labelFont(7);
+  // LOS DATOS (19/12): de donde sale la costa del mapa del libro. Aparte de los agradecimientos, que son del autor
+  ctx.font = labelFont(5.5); ctx.textAlign = 'left'; ctx.fillText(tx(CREDITO_COSTA), X, NH - 26);
+  ctx.textAlign = 'center'; ctx.font = labelFont(7);
   ctx.fillText(pie('gr_pie'), NW / 2, NH - 10);
   ctx.textAlign = 'left';
 }

@@ -476,7 +476,7 @@ export function initInput(cv, a) {
     if (S.state === 'campmenu') {                                        // submenu de HISTORIA
       if (isUp(e.code)) { a.campNav(-1); e.preventDefault(); return; }
       if (isDown(e.code)) { a.campNav(1); e.preventDefault(); return; }
-      if (isLeft(e.code) || isRight(e.code)) { if (a.campLado) a.campLado(); e.preventDefault(); return; }   // (el libro: POR FECHAS / POR MISIONES)
+      if (isLeft(e.code) || isRight(e.code)) { if (a.campLado) a.campLado(isLeft(e.code) ? -1 : 1); e.preventDefault(); return; }   // (el libro: POR FECHAS / POR MISIONES)
       if (isConfirm(e.code)) { a.campConfirm(); e.preventDefault(); return; }
       if (isBack(e.code)) { a.escToMenu(); e.preventDefault(); return; }
       return;
@@ -1302,7 +1302,7 @@ export function initInput(cv, a) {
       } else if (S.state === 'campmenu') {
         if (nu && !nav.u) a.campNav(-1);
         if (nd && !nav.d) a.campNav(1);
-        if (((nl && !nav.l) || (nr && !nav.r)) && a.campLado) a.campLado();   // (el libro: POR FECHAS / POR MISIONES)
+        if (((nl && !nav.l) || (nr && !nav.r)) && a.campLado) a.campLado(nl && !nav.l ? -1 : 1);   // (el libro: POR FECHAS / POR MISIONES)
         if (confirm) a.campConfirm();
         if (hit(1)) a.escToMenu();                             // B = volver al selector de modos
       } else if (S.state === 'dead' || S.state === 'reintentar') {   // REINTENTAR SI / NO (23/11): ✕ elige, ◯ es NO

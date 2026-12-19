@@ -11,6 +11,9 @@ import { DIFICULTADES, DIF_DEFAULT, RAMPA, ALARMA, DETECCION, nivelCorrida, PERI
 import { MISIONES_PRUEBA } from './data/pruebas_misiones.js';
 import { PLANES_PROXIMOS } from './data/planes_proximos.js';
 import { LIBRO_VUELO, LIBRO_PROXIMAS, LIBRO_SCENES, CAMPANA_BLOQUEADA, LIBRO_ABIERTAS, LIBRO_ABIERTAS_DEMO } from './data/libro_vuelo.js';
+import { LIBRO_MAPA, JUAN } from './data/libro_mapa.js';
+import { retrato } from './render/retratos.js';
+import { pieJuan, tardaLinea } from './render/libro_papel.js';
 import { TUTORIAL_ETAPAS, TUT_SCENES, GLOBOS_ALTO } from './data/tutorial.js';
 import { VIENTOS, CLIMA_VIENTOS } from './data/vientos.js';
 import { CTRL_CATEGORIAS } from './data/controles.js';
@@ -39,7 +42,7 @@ import { BUSQ } from './data/busqueda.js';
 import { DMG_MODES } from './core/damage.js';
 import { L, T, getLang, setLang, applyChrome, txEscenas, setCtrlReg } from './core/i18n.js';
 setCtrlReg(() => cfg.vert === 'reg');   // (9/12: la tabla de CONTROLES dice los mandos del REGULADOR cuando esta puesto)
-import { multOf } from './core/util.js';
+import { multOf, wrapChars } from './core/util.js';
 import { pos as aguPos, ancho as aguAncho, margen as aguMargen, ventana as aguVentana } from './core/aguante.js';
 import { armadoDbg as aguArmado, activo as aguActivo } from './systems/aguante.js';
 import * as dialogue from './core/dialogue.js';
@@ -3364,11 +3367,12 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     // 'raiz' (las dos puertas), 'campanas' (continuar + las campañas) o 'libro' (las salidas). El ATRAS
     // de adentro vuelve a la raiz, con el cursor sobre la puerta de la que se vino.
     let campVista = 'raiz', campDia = 0;
+    let libroIntro = null;   // (18/12) JUAN contando la salida `k` sobre el mapa (data/libro_mapa.js `intro`): { k, li, t0 }, o null
     // EL LIBRO DE DOS MANERAS (29/11, el autor: "permitir agrupar por fechas o por misiones, y volver a los nombres de
     // las misiones con el detalle dentro"): POR FECHAS (los dias, como desde el 26/11) o POR MISIONES (una fila por
     // salida con su NOMBRE, en orden de fecha; al entrar, su detalle). Se cambia con ◄ ► y queda guardado.
     const LIBRO_ORDEN_KEY = 'rasante_libro_orden';
-    let libroOrden = (() => { try { return localStorage.getItem(LIBRO_ORDEN_KEY) === 'misiones' ? 'misiones' : 'fechas'; } catch (e) { return 'fechas'; } })();
+    let libroOrden = (() => { try { return localStorage.getItem(LIBRO_ORDEN_KEY) === 'fechas' ? 'fechas' : 'misiones'; } catch (e) { return 'misiones'; } })();   // (18/12: de fabrica por NOMBRE, como la lista del plano en papel)
     // LOS DIAS DEL LIBRO: las salidas (y las que vienen) agrupadas por fecha, en orden. Cada item es la fila de siempre
     // (`libro` k / `proxima` k). (las que no estan en LIBRO_ABIERTAS, en gris y EN DESARROLLO — 23/11; DEV las abre todas;
     // las que vienen, PROXIMAMENTE tambien en la FULL — 21/11)
@@ -3432,7 +3436,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     ];
     /** Cambia de nivel en HISTORIA y deja el cursor sobre `fila` (o en la primera elegible). */
     function campIr(vista, fila) {
-      campVista = vista;
+      campVista = vista; libroIntro = null;
       // con la campaña BLOQUEADA (la demo) la raiz arranca sobre el LIBRO DE VUELO: es lo que se juega
       if (!fila && vista === 'raiz' && CAMPANA_BLOQUEADA && !TODO) fila = r => r.id === 'secLibro';
       // al ENTRAR al tutorial, el cursor va SIEMPRE a la primera etapa (19/11, el autor: "apenas entramos al menu de
@@ -3443,7 +3447,8 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     }
     /** ◄ ► en el LIBRO DE VUELO (o adentro de un dia): pasa de POR FECHAS a POR MISIONES y vuelta, con el cursor
      *  sobre la misma salida (o el dia que la tiene). */
-    function campLado() {
+    function campLado(dir = 1) {
+      if (libroIntro) { if (dir < 0) juanAtras(); else juanSigue(); return; }
       if (campVista !== 'libro' && campVista !== 'dia') return;
       const r = campRows()[campSel] || {};
       const k = r.id === 'libro' || r.id === 'proxima' ? { id: r.id, k: r.k }
@@ -3457,6 +3462,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     }
     /** Sube un nivel en HISTORIA (ATRAS o ESC adentro de una seccion). */
     function campAtras() {
+      if (libroIntro) { juanAtras(); return; }   // (la linea anterior; de la primera, a la lista)
       if (campVista === 'tutorial') { modeSel = MODES.indexOf('tutorial'); setState('modeselect'); beep(400, 0.06, 'square', 0.05); return; }
       // de adentro de un DIA se vuelve al libro, sobre ese dia
       if (campVista === 'dia') { const g = campDia; campIr('libro', r => r.id === 'dia' && r.g === g); beep(400, 0.06, 'square', 0.05); return; }
@@ -3465,6 +3471,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     }
     /** Mueve el cursor SALTEANDO encabezados (mismo criterio que OPCIONES). */
     function campNav(dir) {
+      if (libroIntro) { if (dir > 0) juanFin(); return; }   // (abajo: SALTAR)
       const rows = campRows();
       let i = campSel;
       for (let k = 0; k < rows.length; k++) {
@@ -3474,7 +3481,29 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       campSel = i;
       beep(520, 0.05, 'square', 0.04);
     }
+    // ---------- JUAN SOBRE EL MAPA (18/12): una linea por vez; el plano se dibuja con lo que dice ----------
+    const introDe = k => { const m = LIBRO_MAPA[(LIBRO_VUELO[k] || {}).id]; return m && m.intro && m.intro.length ? m : null; };
+    const juanT = () => (libroIntro ? (libroIntro.fijo != null ? libroIntro.fijo : (performance.now() - libroIntro.t0) / 1000) : 0);
+    const juanTxt = () => { const l = introDe(libroIntro.k).intro[libroIntro.li]; return l[getLang()] || l.es; };
+    /** Termino de escribirse y de dibujarse la linea. */
+    const juanListo = () => juanT() >= Math.max(juanTxt().length / TYPE_CPS, tardaLinea(introDe(libroIntro.k), libroIntro.li));
+    const caraLinea = l => (l.cara ? JUAN.cara + '_' + l.cara : JUAN.cara);   // (el gesto de cada linea; todos se piden al abrir: sin esto, al cambiar parpadea la silueta)
+    const juanVa = (k, li) => { for (const l of introDe(k).intro) retrato(caraLinea(l)); libroIntro = { k, li, t0: performance.now(), fijo: null }; beep(600, 0.06, 'square', 0.05); };
+    const juanFin = () => { const k = libroIntro.k; libroIntro = null; abrirLibro(k); beep(700, 0.08, 'square', 0.05); };
+    function juanSigue() {
+      const { k, li } = libroIntro;
+      if (!juanListo()) { libroIntro.t0 = -1e7; return; }   // (a mitad: se completa)
+      if (li + 1 < introDe(k).intro.length) juanVa(k, li + 1); else juanFin();
+    }
+    function juanAtras() {
+      const { k, li } = libroIntro;
+      if (li > 0) { juanVa(k, li - 1); return; }
+      libroIntro = null; beep(400, 0.06, 'square', 0.05);
+    }
+    /** Los nombres de las salidas del DIA marcado, para la hoja. */
+    const nombresDia = r => (r && r.id === 'dia' ? ((diasLibro()[r.g] || {}).items || []).map(x => (x.id === 'libro' ? txDato(LIBRO_VUELO[x.k].name) : txDato(LIBRO_PROXIMAS[x.k]))) : null);
     function campConfirm() {
+      if (libroIntro) { juanSigue(); return; }
       const r = campRows()[campSel];
       if (!r || r.head) return;
       if (r.disabled) { beep(140, 0.09, 'square', 0.05); return; }
@@ -3488,6 +3517,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       if (r.id === 'secLibro') { campIr('libro'); beep(600, 0.06, 'square', 0.05); return; }
       if (r.id === 'continue') { savesSel = 0; setState('saves'); beep(600, 0.06, 'square', 0.05); }
       else if (r.id === 'c1') { startCampaign(); beep(700, 0.08, 'square', 0.05); }
+      else if (r.id === 'libro' && introDe(r.k)) juanVa(r.k, 0);
       else if (r.id === 'libro') { abrirLibro(r.k); beep(700, 0.08, 'square', 0.05); }
       else if (r.id === 'tut') { abrirTutorial(r.k); beep(700, 0.08, 'square', 0.05); }
     }
@@ -6889,7 +6919,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       pauseBack: () => pauseBack(),
       // submenu de HISTORIA y lista de partidas guardadas
       campNav: dir => campNav(dir),
-      campLado: () => campLado(),
+      campLado: dir => campLado(dir),
       quickNav: dir => quickNav(dir),
       quickConfirm: () => quickConfirm(),
       campConfirm: () => campConfirm(),
@@ -11908,7 +11938,15 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       if (S.state === 'gracias') menus.drawGracias({ t: run.t });
       if (S.state === 'album') menus.drawAlbum({ entradas: albumLista(), cat: albumCatI, cats: ALBUM_CATS, todas: ALBUM, vistos: TODO ? albumTodo : albumVistos, nuevos: albumNuevos, sel: albumSel, t: run.t, lee: leeDe, planes: PLANES, joy: padActivo(), padTxt: padActivo() ? padTexto : null });
       // submenu de HISTORIA y lista de partidas: nativas como el selector de modos (puro texto)
-      if (S.state === 'campmenu') menus.drawCampMenu({ sel: campSel, rows: campRows(), t: run.t, vista: campVista, orden: libroOrden, dT: deathT, rT: retryT, diaFecha: campVista === 'dia' ? (diasLibro()[campDia] || {}).fecha : null });
+      if (S.state === 'campmenu') menus.drawCampMenu({ sel: campSel, rows: campRows(), t: run.t, vista: campVista, orden: libroOrden, dT: deathT, rT: retryT, diaFecha: campVista === 'dia' ? (diasLibro()[campDia] || {}).fecha : null, dia: nombresDia(campRows()[campSel]), intro: libroIntro ? { m: introDe(libroIntro.k), li: libroIntro.li, t: juanT() } : null });
+      if (S.state === 'campmenu' && libroIntro) {   // la caja de los pilotos, en la grilla de diseño
+        const t = juanT(), txt = juanTxt(), n = Math.floor(t * TYPE_CPS);
+        ctx.save(); ctx.scale(U, U);
+        const caja = screens.cajaVN({ personaje: JUAN.quien, cara: caraLinea(introDe(libroIntro.k).intro[libroIntro.li]), wrap: wrapChars(txt, dialogue.WRAP_BODY), typed: n, cursor: n < txt.length, parpadeo: t, barra: null, pie: true,
+          ease: libroIntro.li ? 1 : 1 - Math.pow(1 - Math.min(1, t / 0.35), 3) });
+        pieJuan(caja, libroIntro.li, juanListo());
+        ctx.restore();
+      }
       if (S.state === 'libroavion' && libro) menus.drawLibroAvion({ m: libroDef(), sel: libroAvSel, cap: libroCap, t: run.t, mouse: { x: puntero.x / U, y: puntero.y / U, on: performance.now() - puntero.t < 6000 } });
       if (S.state === 'dificultad') menus.drawDificultad({ sel: difSel, difs: DIFICULTADES, t: run.t });
       if (S.state === 'quickmenu') (subMenu === 'destreza' ? menus.drawDestrezaMenu : menus.drawQuickMenu)({ sel: quickSel, rows: quickRows(), dev: subMenu === 'dev', titulo: subMenu === 'vientos' ? 'modeVientos' : subMenu === 'destreza' ? 'vientosDestreza' : null, t: run.t });
@@ -12323,6 +12361,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       window.__opciones = sec => { setState('options'); optCtrl = false; optEdit = false; optSec = sec || null; optRow = sec ? 1 : 0; return S.state; };
       window.__optHit = () => JSON.stringify(menus.OPT_HIT.map(h => ({ ...h, fila: (optFilas()[h.i] || {}).save || null })));   // (8/12) donde quedo cada fila, para probar el mouse   // OPCIONES, para capturas
       window.__controles = tab => { setState('options'); optCtrl = true; ctrlTab = tab | 0; return ctrlTab; };
+      window.__juan = (li, t) => { if (libroIntro) { if (li != null) libroIntro.li = li; libroIntro.fijo = t == null ? null : t; } return libroIntro && JSON.stringify({ ...libroIntro, n: introDe(libroIntro.k).intro.length, tarda: introDe(libroIntro.k).intro.map((l, i) => Math.max((l[getLang()] || l.es).length / TYPE_CPS, tardaLinea(introDe(libroIntro.k), i))) }); };   // (18/12: clavar a JUAN en la linea `li` a los `t` segundos, para capturas)
       window.__pantalla = st => { if (st === 'campmenu') campIr('raiz'); setState(st); return S.state; };
       // LA LETRA DE LOS NUMEROS de los relojes, para comparar candidatas: __fuenteNum('Thernaly')
       window.__fuenteNum = f => { NUMEROS.fam = f; return f; };
@@ -12565,7 +12604,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       consigna: tutSys.consigna(), finT: tutFinT,
       carrera: carrera && { gas: +carrera.gas.toFixed(2), spd: Math.round(carrera.spd), dist: Math.round(carrera.dist), aire: carrera.aire }, fallas: carreraFallas }, tutSys.estado()));
     if (typeof window !== 'undefined') window.__librodbg = () => JSON.stringify({
-      state: S.state, libro, avSel: libroAvSel, modo: gameMode, test: S.test, vista: campVista, orden: libroOrden,
+      state: S.state, libro, intro: libroIntro, avSel: libroAvSel, modo: gameMode, test: S.test, vista: campVista, orden: libroOrden,
       dias: diasLibro().map(g => g.items.filter(x => x.id === 'libro').map(x => x.k)),
       fila: (campRows()[campSel] || {}), filas: campRows().map(r => r.head || r.id + (r.k !== undefined ? r.k : '') + (r.disabled ? '-' : '')),
       mision: curMission() && curMission().id, plane: PLANES[selPlane] && PLANES[selPlane].key, carga: cfg.carga,

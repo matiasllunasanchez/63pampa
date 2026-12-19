@@ -285,6 +285,8 @@ const FONTS = {
   // Si algun dia entra otra manuscrita al banco: pasarle antes tools/glifos.js, que es lo que
   // encontro este agujero.
   mano: 'Mayorice',
+  // LAS NOTAS A MANO DEL PLANO DEL LIBRO (18/12, render/libro_papel.js)
+  plano: 'Mayorice',
   // EL AVISO DE RADAR (11/9): la placa que entra desde la izquierda en vuelo. Letra de CARTEL DE
   // DISPLAY y no el monospace de los rotulos: es una alarma, y tiene que verse distinta a todo lo
   // que se lee tranquilo.
@@ -323,6 +325,8 @@ export const labelFont = size => uiFont(FONTS.label, size, '');
 /** LA LETRA A MANO — la birome de Mateo en las paginas del cuaderno. Sin negrita a proposito: una
  *  manuscrita engordada deja de parecer escrita y pasa a parecer un rotulo. */
 export const handFont = size => uiFont(FONTS.mano, size, '');
+/** La letra de las notas del plano del LIBRO DE VUELO (FONTS.plano). */
+export const planoFont = size => uiFont(FONTS.plano, size, '');
 
 /** Escribe texto ajustado a un ancho maximo, cortando entre palabras y bajando `lh` por linea.
  *  A diferencia de wrapChars (que mide en caracteres), este mide en PIXELES con la tipografia

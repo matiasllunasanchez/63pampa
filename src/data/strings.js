@@ -683,7 +683,7 @@ export const STRINGS = {
     continuePrompt: 'CONTINUAR',
     // el par de la caja de historia: ANTERIOR / SIGUIENTE. `continuePrompt` es otra cosa —
     // el 'apreta para seguir' de las pantallas de puntaje— y por eso son dos claves y no una.
-    nextPrompt: 'SIGUIENTE',
+    nextPrompt: 'SIGUIENTE', libroSaltar: 'SALTAR',
     backPrompt: 'ANTERIOR',
     mom_title: 'M O M E N T U M', mom_hint: 'MANTENÉ LA MIRA EN LA ZONA Y DISPARÁ [X]',
     mom_pass: 'PASADA {n}/{m}', mom_clear: 'PASADA COMPLETA!', mom_next: 'PRÓXIMA PASADA >>',
@@ -2076,7 +2076,7 @@ export const STRINGS = {
     modeHint: 'arrows: choose   ENTER / TAP: confirm', modeHintPad: 'd-pad: choose   ✕: confirm',
     portLabel: 'PORT', bargeDown: 'BARGE DESTROYED', reached: 'reached',
     continuePrompt: 'CONTINUE',
-    nextPrompt: 'NEXT',
+    nextPrompt: 'NEXT', libroSaltar: 'SKIP',
     backPrompt: 'BACK',
     mom_title: 'M O M E N T U M', mom_hint: 'KEEP THE SIGHT ON THE ZONE AND FIRE [X]',
     mom_pass: 'PASS {n}/{m}', mom_clear: 'PASS COMPLETE!', mom_next: 'NEXT PASS >>',
