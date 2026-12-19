@@ -88,7 +88,12 @@ export const chispasPedidas = [];
 /** EL TEXTO DE UN GOLPE QUE NO SACA VIDA (15/12, el autor via DEMO: los textos de impacto "flotando cerca del avion", no en la
  *  pila de carteles de arriba a la derecha): esquivaste, la onda te freno, el escudo de la corrida… Flota en el mundo, junto
  *  a donde se lo pide (`x`, `y`: px del mundo, el avion), y se apaga ahi. Lo que SI saca vida va por `danoAlReloj`. */
-export function golpeTexto(x, y, txt, c) { popup(x, y, txt, c, false, true); }
+// (19/12, el autor via DEMO: ESQUIVADO mas chico) `chico`: el tamaño del cartelito RASANTE PERFECTO, y si hay un rotulo
+// grande cruzando, se corre para que no lo tape (game.js, donde se dibujan)
+export function golpeTexto(x, y, txt, c, chico) {
+  const n = popups.length; popup(x, y, txt, c, false, true);
+  if (chico && popups.length > n) popups[popups.length - 1].chico = true;
+}
 // (15/12, el autor via DEMO: "el texto del golpe, flotando cerca del avion; si saca vida, que vuele al indicador de vida") —
 // `mot` es LA CAUSA ("PÁJAROS", "ONDA EXPANSIVA"…): nace con el "-N" junto al avion y viaja con el al reloj de SALUD
 /** EL GOLPE EN EL RELOJ DE SALUD (17/12, el autor via DEMO: "cada vez que te pegan, el reloj de SALUD tiene que reaccionar"):

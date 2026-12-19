@@ -204,6 +204,7 @@ export function capacidadesDe(pl, lang = 'es') {
   const pz = (icono, ok, r, es, eng) => out.push({ icono, ok, r, t: en ? eng : es });
   const cal = CALIBRE_AVION[pl.key] || '20';
   if (pl.sinArmas) pz('canon', false, en ? 'NO GUN' : 'SIN CAÑÓN', 'Sin armas: ni cañón, ni bombas, ni chafitas', 'No weapons: no gun, bombs or chaff');
+  else if (pl.nuncaCanon) pz('canon', false, en ? 'NO GUN' : 'SIN CAÑÓN', 'Sin cañón: ataca con bombas', 'No gun: it attacks with bombs');
   else if (pl.sinCanon) pz('canon', false, en ? 'GUN: UPGR.' : 'CAÑÓN: MEJORA', 'Sin cañón: se gana como mejora', 'No gun: earned as an upgrade');
   else if (pl.canon) pz('canon', true, en ? 'OWN GUN' : 'CAÑÓN PROPIO', 'Su propio cañón', 'Its own gun');
   else pz('canon', true, (en ? 'GUNS ' : 'CAÑÓN ') + cal + ' MM', 'Dos cañones de ' + cal + ' mm', 'Two ' + cal + ' mm guns');

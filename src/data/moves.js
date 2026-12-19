@@ -33,14 +33,15 @@
 // los del stick DERECHO —el que rola— en MAYUSCULA. Todo lo que ROLA se pide con la mano que rola,
 // y todo lo que ZIGZAGUEA se queda en la mano que esquiva. Antes los rolidos estaban en el stick
 // izquierdo, que es el de volar: '←←←' salia solo tratando de pasar entre dos obstaculos.
-// En teclado el "stick derecho" son W/A/S/D con la MIRA FIJA, y Q/E + R/F siempre.
+// En teclado W/A/S/D es siempre el izquierdo; el "stick derecho" son las FLECHAS (con la mano en el mouse, Q/E rolan).
 //
 //   STICK DERECHO — las que ROLAN
 //     →→ / ←←          TONEL derecha / izquierda   (WASD o flechas, da igual)
 //     ↓→↑← / ↓←↑→      TONEL BARRIL (WASD o flechas)
-//     Q S E  TIRABUZON izquierda       E S Q  TIRABUZON derecha   (rolar, picar, rolar al reves)
+//     ↑→↑→→ / ↑←↑←←    G SOSTENIDA derecha / izquierda (WASD o flechas)
+//     ← S →  TIRABUZON izquierda       → S ←  TIRABUZON derecha   (rolar, picar, rolar al reves; con el mouse, Q S E)
 //     ⟳↑↓↑   COBRA                     ⟳↑↑↓   MORTAL              ⟳↓↓↑  COBRA MORTAL INVERTIDA   (tambien [G]: sola, + W, + S)
-//     [Q]+[D] y [E]+[A]  DERRAPE (los mandos cruzados, dos acordes; el primer canto va a la [D];
+//     [←]+[D] y [→]+[A]  DERRAPE (los mandos cruzados, dos acordes; el primer canto va a la [D];
 //                        [E]+[A] y [Q]+[D] es el mismo arrancando para la [A])
 //
 //   LOS DOS STICKS — el ASCENSOR (mirar hacia donde vas y empujar dos veces)
@@ -193,32 +194,34 @@ export const MV_HI = 18, MV_LO = 14;
 // pirueta nueva aparece en el menu sin tocar nada mas, y ninguna lista puede quedar
 // desincronizada de la otra porque hay una sola.
 //
-// Los COMBOS son un ROTULO, no la verdad: la verdad es el dispatcher de game.js, y quien la
-// verifica es `npm run maniobras` (lee los `case` de ahi y prueba la gramatica). Estan escritos
-// pegados al bloque de prosa de arriba —que dice lo mismo— para que un cambio en uno deje al otro
-// a la vista.
+// EL COMBO DE CADA UNA, CON LA MANO DE CADA TOQUE (19/12, el autor via DEMO: el menu dibujaba TODO con el stick derecho y las
+// flechas, y la mayoria sale solo con el izquierdo). `izq↑` es la mano izquierda (stick L · W A S D) y `der↑` la derecha (stick R ·
+// flechas; rolar con la mano en el mouse, Q / E). Nunca una flecha suelta: el dispatcher `combo` de game.js distingue las manos
+// (minuscula / MAYUSCULA). tools/unit.js dibuja cada combo, lo pasa por el teclado y los sticks y mira que el dispatcher lance ESA
+// pirueta: si cambias uno de los dos lados, falla.
+// (`⟶` despues · `mirar` mantener esa mirada, con la derecha · `·` la otra forma o el otro lado · entre parentesis, la condicion ·
+//  `[FRENO]` lo que frena en ese mando y modo de potencia, ver `comboDe`)
 export const COMBO = {
-  splits: '↑↓↓ (alto)', breakt: '↓←← · ↓→→', hiyo: '↑↓↑', loyo: '↓↑↓', salto: '↑↓← · ↑↓→',
-  jink: '↑←→ · ↑→←', sturn: '←→← · →←→', mask: '⟳↓↓↓', popup: '↓↑↑ (bajo)',
-  dive: 'mirar ↓ ⟶ ↓↓', divemax: 'mirar ↓ ⟶ ↓↓ (contra el radar)',
-  climb: 'mirar ↑ ⟶ ↑↑', climbmax: 'mirar ↑ ⟶ ↑↑ (contra el radar)', spin: 'Q S E · E S Q',
-  barrel: '↓→↑← · ↓←↑→', tonel: '→→ · ←←', gsost: '↑→→ · ↑←←',
-  // LOS FRENOS (4/10): la tecla de freno ([G] / L2), sola o con la mano derecha, y su combo
-  // (23/11: el freno es SHIFT izq —mantener altura— + ↑; [G] sigue andando)
-  cobra: '[SHIFT+↑] · ⟳↑↓↑', mortal: '[SHIFT+↑] → ↑↓ · ⟳↑↑↓', cobrainv: '[SHIFT+↑]+S · ⟳↓↓↑',
-  cielo: '[SHIFT+↑] → W W W', barrena: '[SHIFT+↑] → S S S',
-  derrape: '←+D y →+A · →+A y ←+D',   // (22/11: rolar es ← → en el teclado-joystick)
-};
-/** EL MISMO COMBO EN EL JOYSTICK, solo donde no es igual al teclado (19/11): las flechas son la mano derecha
- *  en los dos —las flechas del teclado y el stick derecho—, asi que casi todas se piden igual. Las que usan
- *  letras (Q/E/S/A/D) o el freno [G] (en el joystick, la cruceta ◄) van aca. */
-export const COMBO_PAD = {
-  spin: 'der← izq↓ der→ · der→ izq↓ der←',
-  // (23/11, el autor: el freno es MANTENER ALTURA + el stick derecho hacia arriba)
-  cobra: '[L2+der↑] · ⟳↑↓↑', mortal: '[L2+der↑] → ↑↓ · ⟳↑↑↓', cobrainv: '[L2+der↑]+izq↓ · ⟳↓↓↑',
-  cielo: '[L2+der↑] → izq↑ izq↑ izq↑', barrena: '[L2+der↑] → izq↓ izq↓ izq↓',
+  splits: 'izq↑ izq↓ izq↓ (alto)', popup: 'izq↓ izq↑ izq↑ (bajo)', hiyo: 'izq↑ izq↓ izq↑', loyo: 'izq↓ izq↑ izq↓',
+  breakt: 'izq↓ izq← izq← · izq↓ izq→ izq→', salto: 'izq↑ izq↓ izq← · izq↑ izq↓ izq→',
+  jink: 'izq↑ izq← izq→ · izq↑ izq→ izq←', sturn: 'izq← izq→ izq← · izq→ izq← izq→',
+  mask: 'der↓ izq↓ izq↓', spin: 'der← izq↓ der→ · der→ izq↓ der←',
+  dive: 'mirar ↓ ⟶ izq↓ izq↓', divemax: 'mirar ↓ ⟶ izq↓ izq↓ (contra el radar)',
+  climb: 'mirar ↑ ⟶ izq↑ izq↑', climbmax: 'mirar ↑ ⟶ izq↑ izq↑ (contra el radar)',
+  barrel: 'izq↓ izq→ izq↑ izq← · izq↓ izq← izq↑ izq→', tonel: 'izq→ izq→ · izq← izq←',
+  gsost: 'izq↑ izq→ izq↑ izq→ izq→ · izq↑ izq← izq↑ izq← izq←',
+  // LOS FRENOS (4/10): el freno solo o seguido de la mano izquierda (el avion lee `inp.u` / `inp.d`), y el combo de la derecha
+  cobra: '[FRENO] · der↑ der↓ der↑', mortal: '[FRENO] ⟶ izq↑ izq↓ · der↑ der↑ der↓', cobrainv: '[FRENO]+izq↓ · der↓ der↓ der↑',
+  cielo: '[FRENO] ⟶ izq↑ izq↑ izq↑', barrena: '[FRENO] ⟶ izq↓ izq↓ izq↓',
   derrape: 'der←+izq→ y der→+izq← · der→+izq← y der←+izq→',
 };
+/** Las que salen con CUALQUIER mano (el primer switch del dispatcher): se dibujan con la izquierda y el menu lo dice. */
+export const CUALQUIER_MANO = ['tonel', 'barrel', 'gsost'];
+/** El combo de `id` para dibujarlo: con el freno de ese mando. `reg`: el modo REGULADOR (SHIFT y el stick son el gas: frena otro boton). */
+export const comboDe = (id, pad, reg) => COMBO[id] && COMBO[id].replace(/\[FRENO\]/g, pad ? (reg ? '[L3]' : '[L2+der↑]') : reg ? '[G]' : '[SHIFT+↑]');
+/** El mismo, escrito con las teclas (el menu de DEV). */
+const WASD = { '↑': 'W', '↓': 'S', '←': 'A', '→': 'D' };
+const comboEscrito = id => (comboDe(id, false, true) || '—').replace(/izq([↑↓←→])/g, (_, f) => WASD[f]).replace(/der([↑↓←→])/g, '$1');
 
 /** Las filas del menu MANIOBRAS: la pirueta, con que se pide y que hace.
  *
@@ -228,7 +231,7 @@ export const COMBO_PAD = {
 export const maniobras = () => Object.keys(MOVES).map(id => ({ id, ...MOVES[id] }))
   .map(m => ({
     id: m.id, titulo: m.name,
-    desc: (COMBO[m.id] || '—') + '   ·   ' + m.dur + ' s'
+    desc: comboEscrito(m.id) + '   ·   ' + m.dur + ' s'
       + '   ·   ' + (m.steer ? 'palanca ' + m.steer : 'sin palanca'),
   })).concat(MANIOBRAS_ISLAS);
 
@@ -240,7 +243,7 @@ export const MANIOBRAS_ISLAS = [
   { id: 'isl_ddu', islas: 'ddu', titulo: 'ISLAS · MEDIA VUELTA POR ABAJO', desc: 'S S W   ·   Split-S: rola, pica y sale al revés, más bajo' },
   { id: 'isl_duuu', islas: 'duuu', titulo: 'ISLAS · VERTICAL ARRIBA', desc: 'S W W W   ·   la trompa al cielo, lejos, hasta S S; Q/E gira sobre su eje' },
   { id: 'isl_uddd', islas: 'uddd', titulo: 'ISLAS · PICADA VERTICAL', desc: 'W S S S   ·   de panza, trompa abajo, hasta W W; saca sola cerca del suelo' },
-  { id: 'isl_derrape', islas: 'derrape', titulo: 'ISLAS · DERRAPE', desc: 'Q+D y después E+A   ·   la moto de agua del pasillo, sobre el mapa' },
+  { id: 'isl_derrape', islas: 'derrape', titulo: 'ISLAS · DERRAPE', desc: '←+D y después →+A   ·   la moto de agua del pasillo, sobre el mapa' },
 ];
 
 // LAS TRES PRESENTACIONES (la regla del 16/8: toda maniobra se diseña una vez y se entrega en tres

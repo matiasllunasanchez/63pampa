@@ -7,6 +7,7 @@
 // Capa de sonido REAL sobre el motor procedural: one-shots (sfxOne) y loops con fade
 // (updateSfx, por contexto). En el BUILD WEB tools/build_web.py vacia SFXB → sfxSrc da
 // null, todo esto se apaga solo y quedan los beeps/osciladores de siempre (fallback).
+import { DURA } from './voces.js';
 export const SFXB = '../assets/sfx/';
 export const SFX_DEF = {
   // LA CAMARA LENTA (18/10, el autor: "hay una carpeta slow: slow 3 para la pirueta del freno, slow 1 o slow 2
@@ -119,35 +120,9 @@ export const SFX_DEF = {
   ambWarFar: { f: ['terrain/war_distant.mp3'], v: 0.32, loop: true },  // tierra, guerra lejana
   ambWarNear: { f: ['terrain/war_near_soldats.mp3'], v: 0.42, loop: true }, // soldados corriendo abajo
   ambWind: { f: ['terrain/terrain_wind.mp3'], v: 0.6, loop: true },   // (21/11: 0.3 → 0.6, quedaba a -49 LUFS)    // tierra vacia (tutorial/pruebas)
-  // VOCES DE PILOTO (assets/sfx/audios/pilots): grabaciones de radio que suenan en el RELEVO, el
-  // momento en que un companero asume el mando tras un derribo. Una al azar por relevo.
-  //
-  // El pool son TODOS los archivos de la carpeta, que es lo que se pidio. Varios encajan solos con
-  // el momento ("cambio", "nos estan pegando", "vamos pendejo por la patria"); los `woho` son
-  // festejos y quedan raros justo despues de perder a alguien. Recortar la lista es borrar
-  // renglones de este array — no hay que tocar nada mas.
-  //
-  // VOLUMEN: va por el grupo `voz` (data/mezcla.js), el que mas pesa: suena UNA vez por relevo y dura dos
-  // segundos, y tiene que escucharse por encima del motor. Ademas quien la dispara agacha la musica
-  // mientras habla (PILOT_DUCK en systems/squad.js). (Hasta el 18/10 lo hacia un `m: 1` que salteaba el
-  // maestro; los grupos lo reemplazaron.)
-  // Duran entre 1.42 s y 4.73 s (medido); el mas largo es el de la ñ, que carga bien.
-  pilot: { f: [
-    'audios/pilots/vamos_pendejo_patria.wav',
-    'audios/pilots/viva_patria2.wav',
-    // 'audios/pilots/cambio4.wav',
-    // 'audios/pilots/misilazo.wav',
-    // 'audios/pilots/dio_perfecto_este_se\u00f1or.wav',
-    // 'audios/pilots/ruidointerferencia.wav',
-    // 'audios/pilots/pegadito.wav',
-    'audios/pilots/nos_estan_pegando.wav',
-    'audios/pilots/woho1.wav',
-    'audios/pilots/woho2.wav',
-    'audios/pilots/woho3.wav',
-    'audios/pilots/woho4.wav',
-    'audios/pilots/woho5.wav',
-    'audios/pilots/bien_pibe.wav',
-  ], v: 0.95 },
+  // VOCES DE PILOTO (assets/sfx/audios/pilots). Cual suena y cuando lo deciden data/voces.js y core/voces.js (19/12); aca, el
+  // volumen: va por el grupo `voz` (data/mezcla.js), el que mas pesa, y quien la dispara agacha la musica mientras habla.
+  pilot: { f: Object.keys(DURA).map(k => `audios/pilots/${k}.wav`), v: 0.95 },
   // general
   alarm: { f: ['general/incoming_alarm.wav'], v: 0.45, loop: true },   // a la par del MOMENTUM
   // el arranque del fichin: suena al terminar la carga del BIOS, cuando aparece INSERTE FICHA

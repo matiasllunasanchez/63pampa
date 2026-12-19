@@ -32,3 +32,16 @@ export function silueta(x, y, ps) {
   ctx.fillRect(x + 13 * u, y + 6 * u, 10 * u, 11 * u);
   ctx.fillRect(x + 6 * u, y + 20 * u, 24 * u, 16 * u);
 }
+
+/** EL CUADRO DE UN BUSTO: el fondo y la cara; sin retrato, la silueta con luz de canto. La usan las cajas de dialogo y JUAN. */
+export function busto(name, x, y, ps) {
+  ctx.fillStyle = '#0d1319'; ctx.fillRect(x, y, ps, ps);
+  const im = retrato(name);
+  if (im) { ctx.drawImage(im, x, y, ps, ps); return; }
+  silueta(x, y, ps);
+  const u = ps / 36;
+  ctx.fillRect(x + 15 * u, y + 17 * u, 6 * u, 3 * u);   // cuello
+  ctx.fillStyle = '#31434f';
+  ctx.fillRect(x + 13 * u, y + 6 * u, 3 * u, 11 * u);
+  ctx.fillRect(x + 6 * u, y + 20 * u, 4 * u, 16 * u);
+}

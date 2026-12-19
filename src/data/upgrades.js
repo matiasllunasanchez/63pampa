@@ -33,7 +33,7 @@ export const UPGRADES = [
   { id: 'salto', name: 'SALTO DE OLA', seq: 'arriba abajo izq / arriba abajo der', desc: 'Salta la ola y vuelve al ras', quote: 'Un saltito de rana, culiao. Pasás la ola y al toque abajo de nuevo.' },
   { id: 'hiyo', name: 'HIGH YO-YO', seq: 'arriba abajo arriba', desc: 'Esquive vertical', quote: 'Te colgás arriba y que pase de largo el gil.' },
   { id: 'jink', name: 'JINK', seq: 'arriba izq der', desc: 'Zigzag de 4 quiebres', quote: 'Zigzag de loco. Ni yo sé pa dónde voy, culiao.' },
-  { id: 'spin', name: 'TIRABUZON', seq: 'picar + rolar (der) izq izq', desc: 'Rola picando', quote: 'Girás como trompo y te vas pa abajo. Mareadito, pero vivo.' },
+  { id: 'spin', name: 'TIRABUZON', seq: 'rolar izq, picar, rolar der', desc: 'Rola picando', quote: 'Girás como trompo y te vas pa abajo. Mareadito, pero vivo.' },
   { id: 'climb', name: 'ASCENSO', seq: 'mirar arriba + arriba arriba', desc: 'Sube al techo del radar', quote: 'Subís hasta el techito y te quedas ahí, quietito.' },
   { id: 'climbmax', name: 'SOBRE EL RADAR', seq: 'igual, ya contra el radar', desc: 'Pasa el radar. Te ven', quote: 'Te ven todos, pero llegás. A lo guapo.' },
   { id: 'barrel', name: 'TONEL BARRIL', seq: 'rolar: abajo der arriba izq', desc: 'Vuelve al mismo punto', quote: 'Una vuelta enterita y volvés al mismo lugar. Como el colectivo.' },

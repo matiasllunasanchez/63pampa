@@ -61,6 +61,10 @@ export const blanco = {
   cumplido: false,
   // LA QUE DETONA DESPUES (MK-17): segundos que faltan, y donde pego. -1 = ninguna
   tardeT: -1, tardeX: 0, tardeY: 0,
+  // LO QUE PASO CON CADA BOMBA (19/12, el autor via DEMO: "son dos estados o mensajes a mostrar"): una cola que game.js vacia para
+  // los dos carteles del centro (systems/blanco.js `resultado`). `juzgada`: en esta pasada ya se dijo como salio una; `golpeK`: la
+  // que reviento, hasta que la camara lenta la muestre ('explota', o 'seco' el tanque vacio, que pega y nada mas)
+  resultados: [], juzgada: false, golpeK: null,
   // LOS BOQUETES: donde reventó una bomba, esa franja del casco es humo y fuego — en el cruce se
   // pasa por ahi sin llevarse los palos. { x, r } (centro y media anchura).
   boquetes: [],
@@ -84,6 +88,7 @@ export function resetBlanco(on, nombre, clase, tipo, base) {
   blanco.base = typeof base === 'number' ? base : AGUA;
   blanco.z = 0; blanco.zPrev = 0; blanco.dano = 0; blanco.hundido = false; blanco.sinkT = 0;
   blanco.pasada = 0; blanco.marcas.length = 0; blanco.res = ''; blanco.resT = -9;
+  blanco.resultados.length = 0; blanco.juzgada = false; blanco.golpeK = null;
   blanco.impacto = null;   // (17/12: la bomba que pego sin estallar — systems/blanco.js `impacto`)
   blanco.cues.length = 0; for (const k in blanco.dicho) delete blanco.dicho[k];
   blanco.lento = false; blanco.lentoPend = false; blanco.negroT = -1; blanco.salidaT = -1; blanco.pendiente = null; blanco.altPiso = -1;

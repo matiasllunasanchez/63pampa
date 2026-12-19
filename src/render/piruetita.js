@@ -10,7 +10,7 @@
 // Con la trompa arriba la deriva se acorta (apunta a la camara) y pasada la vertical apunta para abajo; la PUNTA de la
 // trompa asoma como un puntito arriba del fuselaje — asi la cobra (trompa al cielo) no se confunde con una trepada.
 import { ctx } from './ctx.js';
-import { COBRA, JINK, QUIEBRE, COBRA_INV, CIELO, MORTAL } from '../data/tuning.js';
+import { COBRA, JINK, QUIEBRE, COBRA_INV, CIELO, MORTAL, GSOST } from '../data/tuning.js';
 
 const PI = Math.PI, GR = PI / 180;
 const cl = t => Math.max(0, Math.min(1, t));
@@ -85,6 +85,10 @@ const FIG = {
   // LA BARRENA: lo mismo para abajo, trompa al mar
   barrena: p => ({ dy: s5(p) * 10, th: -(p < 1 - CIELO.NIVELA ? ss(p / 0.1) : cl((1 - p) / CIELO.NIVELA)) * PI / 2 }),
   derrape: p => ({ dx: Math.sin(p * 2 * PI) * 8, rol: -Math.sin(p * 2 * PI) * 0.9 }),
+  // LA G SOSTENIDA (18/12): trompa arriba, la C al costado girando, la sostiene en la punta y desanda (GSOST, las mismas fases)
+  gsost: p => { const G = GSOST, env = Math.min(ss(p / G.ENTRA), 1 - ss((p - G.VUELVE) / (1 - G.VUELVE)));
+    const c = p < G.IDA ? ss((p - G.ENTRA) / (G.IDA - G.ENTRA)) : p < G.PUNTA ? 1 : ss(1 - (p - G.PUNTA) / (G.VUELVE - G.PUNTA));
+    return { dx: c * 9, dy: -env * 2, rol: c * G.GIRO * GR, th: env * 0.8 }; },
 };
 const CICLO = 2.2, PAUSA = 0.35;   // s de la vuelta entera y la parte quieta al final
 

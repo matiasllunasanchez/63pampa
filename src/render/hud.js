@@ -8,6 +8,8 @@
 // objectiveDist, objectiveShip, goalKind) vive en game.js y entra por parametro, igual que las
 // otras pantallas (render/screens.js, render/menus.js).
 
+import { crearChispazos } from '../core/chispazo.js';
+import { drawChispazos, manchaLuz, golpeLuz } from './chispazo.js';
 import { ctx, px, DW as W, DH as H, PZ, U, SC, avisoFont, uiFont, labelFont, filaFont } from './ctx.js';
 import { enCabina } from '../core/cabina.js';
 import { CABINA_ANCLAS } from '../data/cabina_anclas.js';
@@ -34,6 +36,7 @@ import { shown as dmgShown, conSalud } from '../systems/damage.js';
 import { proj, puntosArriba, danoVuela, saludGolpe } from '../core/fx.js';
 import { scrapeLimit, speedTarget } from '../core/physics.js';
 import { effects } from '../core/damage.js';
+import { letreros } from '../core/letrero.js';
 import { T, tx } from '../core/i18n.js';
 import { AGU, ancho as anchoSector, pos as posInd, ventana as ventanaAgu,
   concentracion as concSeg } from '../core/aguante.js';
@@ -93,6 +96,28 @@ let zoomVisto = 0, zoomT = 0;   // el ultimo corte desde el que se mide la cinta
  *    uni    unidad al final (o null)
  *    boost  estelas atras del marcador
  *    icono  un icono antes del valor, cuando no hay linea (POR LA PATRIA: el avioncito con los puntos) */
+/** EL BARRIDO DEL RADAR PROPIO sobre la via (19/12, game.js `barridoCinta`): un cono azul que sale del avion hasta donde llega
+ *  el radar, con arcos que viajan a la punta y una marca tenue donde se termina. Se enciende donde encuentra al blanco (en la
+ *  zona azul, o con el buque al alcance); al ras queda corto contra un tope gris: el horizonte lo tapa. */
+function barridoEn(x0, linea, y, prog, b) {
+  const xa = Math.round(x0 + linea * prog), xf = Math.round(x0 + linea * b.f1), dir = xf < xa ? -1 : 1;
+  const corto = b.bajo && !b.ubicado, todo = Math.abs(xf - xa), L = corto ? Math.min(todo, Math.max(9, Math.round(todo * 0.25))) : todo;
+  if (L < 2) return;
+  const alto = d => 1 + 2 * Math.round(Math.min(1, d / Math.min(L, 24)) * 2);   // de 1 a 5 px, simetrico sobre la via
+  ctx.save();
+  ctx.globalAlpha = corto ? 0.14 : b.luz ? 0.4 : 0.2;
+  for (let d = 1; d < L; d++) { const h = alto(d); px(xa + dir * d, y - (h - 1) / 2, 1, h, '#5ab4ff'); }
+  const fase = (performance.now() / 900) % 1, paso = Math.max(10, L / 3);
+  for (let d = fase * paso; d < L; d += paso) {
+    const h = alto(d) + 2;
+    ctx.globalAlpha = (corto ? 0.35 : b.luz ? 1 : 0.5) * Math.min(1, d / 5);
+    const col = b.luz && !corto ? '#d8ecff' : '#5ab4ff', ax = xa + dir * Math.round(d), y0 = y - (h - 1) / 2;
+    px(ax, y0 + 1, 1, h - 2, col); px(ax - dir, y0, 1, 1, col); px(ax - dir, y0 + h - 1, 1, 1, col);   // (curvo: las puntas, un pixel atras)
+  }
+  if (corto) { ctx.globalAlpha = 0.9; px(xa + dir * L, y - 2, 1, 5, '#8a979d'); }   // (el tope: de ahi no pasa)
+  if (!corto && b.f1 < 1 && b.f1 > 0) { ctx.globalAlpha = b.luz ? 0.8 : 0.5; for (let i = -3; i <= 3; i += 2) px(xf, y + i, 1, 1, '#5ab4ff'); }
+  ctx.restore();
+}
 function cinta(o) {
   const conLinea = o.b != null;
   const fA = enFilaA() && !o.aros;   // (A, ronda 2: la cinta llena el medio de la fila de arriba, entre el radar y los PTS)
@@ -103,7 +128,7 @@ function cinta(o) {
   ctx.font = F_ROT;
   const uniW = o.uni ? Math.round(ctx.measureText(o.uni).width) + 2 : 0;
   const rotAroW = o.rotAro ? 8 : 0;   // (5/12: el aro chiquito antes del rotulo — VIENTOS · DESTREZA)
-  const rotW = o.rot ? Math.round(ctx.measureText(o.rot).width) + 5 + rotAroW : 0;
+  const rotW = o.rot ? Math.round(ctx.measureText(o.rot).width) + 5 + rotAroW + (o.desde ? 5 : 0) : 0;   // (o.desde: el medio casco del buque que quedo atras)
   const iconoW = o.icono && !conLinea ? 13 : 0;
   let linea = CINTA_LINEA;
   let ancho = 4 + rotW + iconoW + (conLinea ? linea + 5 + 5 : 0) + aW + (o.b ? 3 + bW : 0) + uniW + 4;
@@ -169,6 +194,7 @@ function cinta(o) {
       ctx.globalAlpha = 0.9; ctx.fillRect(bx0, y - 3, 1, 6); ctx.fillRect(bx1 - 1, y - 3, 1, 6);
       ctx.restore();
     }
+    if (o.barrido) barridoEn(x0, linea, y, o.prog, o.barrido);   // (debajo de la gota, el buque y el avion)
     // DONDE APARECE LA CHANCHA (23/11): la gotita verde de nafta, sobre la via (se va cuando ya vino)
     if (o.chancha != null && o.chancha > 0 && o.chancha < 1) gotaEn(x0 + linea * o.chancha, y - 0.5, '#7fe08d', 1);
     // LAS PUNTAS. Con buque: el muelle y la silueta de SU clase. Por distancia: el muelle y una
@@ -184,8 +210,9 @@ function cinta(o) {
       const fl = Math.max(0, 1 - (performance.now() - zoomT) / 700), col = fl > 0 && Math.floor(fl * 7) % 2 ? P.accent : P.dim;
       px(x0, y - 2, 1, 5, col); px(x0 - 3, y, 1, 1, col); px(x0 - 2, y - 1, 1, 1, col); px(x0 - 2, y + 1, 1, 1, col);
     }
+    else if (o.desde) { zoomVisto = 0; iconoEn(x0, y, o.desde, '#6b777d'); }   // (el escape: el buque que quedo atras)
     else { zoomVisto = 0; iconoEn(x0, y, 'puerto', P.foam, P.dim); }
-    if (o.meta === 'buque') iconoEn(x1, y, o.buque || 'buque_t42', P.warn);
+    if (o.meta === 'buque') iconoEn(x1, y, o.buque || 'buque_t42', o.barrido && o.barrido.eco ? '#d8ecff' : P.warn);   // (el eco: un destello)
     else if (o.busca && o.busca.pregunta) pregunta(x1 - 1, y - 2, o.metaCol || P.warn);   // (r6: no se sabe donde estan)
     else iconoEn(x1 + 1.5, y, 'bandera', o.metaCol || P.warn);   // +1,5: el mastil cae justo en x1
     // el marcador que avanza (+ estelas de turbo)
@@ -254,8 +281,16 @@ function pregunta(x, y, col) {
   x = Math.round(x); y = Math.round(y);
   px(x, y, 3, 1, col); px(x + 2, y + 1, 1, 1, col); px(x + 1, y + 2, 2, 1, col); px(x + 1, y + 4, 1, 1, col);
 }
-export function drawObjectiveBar(objectiveDist, objectiveShip, kind, vuelta, solta, ruta, chanchaFr, busca, cicloRadarFr) {
+export function drawObjectiveBar(objectiveDist, objectiveShip, kind, vuelta, solta, ruta, chanchaFr, busca, cicloRadarFr, escape, barrido) {
   const flip = giroVuelta(!!vuelta || !!(busca && busca.regreso != null));   // (una sola vez por cuadro: el giro lleva reloj)
+  // EL ESCAPE (19/12, el autor via DEMO): el buque queda a la izquierda, apagado, y el avion se le aleja; la bandera verde es
+  // estar a salvo. A la derecha, los km hasta salir del radar si la ruta los tiene; si no, nada (las alarmas ya estan a la vista)
+  if (escape) {
+    cinta({ rot: T('hud_escape'), prog: escape.fr, meta: 'distancia', metaCol: '#7fe07a',
+      desde: ICONO_BUQUE_NOMBRE[objectiveShip] || ICONO_BUQUE[SHIP_CLASS[objectiveShip]] || 'buque_t42',
+      a: escape.km != null ? kmTxt(escape.km) : '', b: '', uni: escape.km != null ? 'km' : null, uniCol: P.dim, boost: run.boost });
+    return;
+  }
   // LA VUELTA CUENTA LO SUYO: cuanto llevas hecho del regreso contra cuanto mide. Pasada la meta, el
   // odometro de la ida ya no es una ruta — «2.8 / 2.2 km» es un numero que se paso, no un lugar.
   if (vuelta) {
@@ -288,7 +323,7 @@ export function drawObjectiveBar(objectiveDist, objectiveShip, kind, vuelta, sol
     // 'km' en MINUSCULA y del color del total: mas chica sin bajar de cuerpo, y es ademas el simbolo
     // correcto del kilometro (el SI no lo escribe en mayuscula)
     uni: 'km', uniCol: P.warn,
-    boost: run.boost, solta, radar: cicloRadarFr != null ? cicloRadarFr : radarFr(ruta), chancha: chanchaFr, busca,
+    boost: run.boost, solta, radar: cicloRadarFr != null ? cicloRadarFr : radarFr(ruta), chancha: chanchaFr, busca, barrido,
     zoom: ruta && ruta.zoom ? ruta.zoom : 0, cortes: ruta ? ruta.cortes : null,
   });
 }
@@ -1126,20 +1161,24 @@ function letrasAviso(txt, n, col, cursor) {
   ctx.restore();
 }
 function drawAvisoMedio(enPista) {
-  const A = avisoMedio, now = performance.now() / 1000, pon = (txt, col, listo) => A.cola.push({ txt, col, llega: now, t0: -1, listo });
+  const A = avisoMedio, now = performance.now() / 1000, pon = (txt, col, listo, libre) => A.cola.push({ txt, col, llega: now, t0: -1, listo, libre });
   if (run.t < 0.2 || enPista) A.cola.length = 0;
   // el rumbo que dejo escrito la pista (drawTakeoff)
   if (!enPista && rumboSuelto.lineas && now - rumboSuelto.visto < 1 && rumboSuelto.sale < 1 && A.rumbo !== rumboSuelto.visto) { A.rumbo = rumboSuelto.visto; pon(rumboSuelto.lineas[0], '#f2cf4a', true); }
-  for (const { c } of cartelesAhora(now)) if (c.pestana === 'radar' && !A.vistos.has(c)) { A.vistos.add(c); pon(c.txt, c.col || P.accent); }
+  for (const { c } of cartelesAhora(now)) if (c.pestana === 'radar' && !A.vistos.has(c)) { A.vistos.add(c); pon(c.txt, c.col || P.accent, false, true); letreros.quita('radar'); }
   const s = run.amenazaSube;
   if (s && s.t !== A.amenaza) { A.amenaza = s.t; if (now - s.t < 1) pon(T(s.max ? 'hud_oleadaTope' : 'hud_oleadaSube'), '#ff7a5a'); }
+  // (19/12) UNO SOLO POR VEZ con los carteles del centro (core/letrero.js): si hay uno, el mensaje espera; y la ZONA DE RADAR y la
+  // ZONA LIBRE se contradicen: la que llega ultima se lleva a la otra
+  const centro = letreros.ahora();
+  if (centro && centro.id === 'radar') A.cola = A.cola.filter(q => !q.libre);
   while (A.cola.length && A.cola[0].t0 < 0 && now - A.cola[0].llega > AVISO.ESPERA) A.cola.shift();
   const q = A.cola[0];
   if (!q) return;
   // UN CARTEL ANCHO de la derecha que llega hasta aca: el mensaje espera (y si ya estaba, se guarda hasta que se vaya)
   ctx.font = filaFont(10); ctx.letterSpacing = '1px';
   const der = (W + ctx.measureText(q.txt).width) / 2 + 6; ctx.letterSpacing = '0px';
-  if (pilaIzq < der) { if (q.t0 >= 0) q.t0 += now - A.antes; A.antes = now; return; }
+  if (pilaIzq < der || centro) { if (q.t0 >= 0) q.t0 += now - A.antes; A.antes = now; return; }
   A.antes = now;
   if (q.t0 < 0) q.t0 = now;
   const L = q.txt.length, sube = q.listo ? 0 : L / AVISO.CPS, t = now - q.t0, baja = t - sube - AVISO.QUEDA;
@@ -2013,7 +2052,7 @@ function opacoDe(img, sx, sy, sw, sh) {
   m.set(k, r);
   return r;
 }
-function cajaAvionHud() {
+export function cajaAvionHud() {
   const s = siluetaAvion();
   if (!s || !s.t || performance.now() - s.t > 60) return null;
   const o = opacoDe(s.img, s.sx, s.sy, s.sw, s.sh);
@@ -2048,9 +2087,8 @@ function drawUnCartel(a, techo) {
   // la letra de los avisos no tiene raya (—): quedaba un hueco en «EN RADAR — AL AGUA»
   // …y SIN SIGNOS (28/9, el autor): la caja ya dice que es un aviso — los "! … !" y "¡…!" y los
   // "~ … ~" de cuando eran textos sueltos sobraban adentro.
-  // …y SIN TILDES (8/10): la letra de los avisos no tiene las vocales acentuadas y "ESCAPÁ" salia
-  // "ESCAP". Se sacan los acentos y se deja la virgulilla (U+0303) para que la Ñ siga siendo Ñ.
-  const limpio = t => t && String(t).normalize('NFD').replace(/[\u0300-\u0302\u0304-\u036f]/g, '').normalize('NFC')
+  // (CON TILDES desde el 19/12: la letra de los avisos las trae vacias, y ahora las dibuja render/ctx.js encima de la vocal)
+  const limpio = t => t && String(t)
     .replace(/[!¡~]/g, '').replace(/\s*—\s*/g, ' - ').replace(/\s+/g, ' ').trim();
   // (el de ALERTA conserva los signos de la segunda linea — 8/10, el autor: "exclamaciones en ESCAPA YA")
   const conSignos = t => t && limpio(String(t).replace(/¡/g, '\u0001').replace(/!/g, '\u0002')).replace(/\u0001/g, '¡').replace(/\u0002/g, '!');
@@ -3306,6 +3344,9 @@ function relojCanon(x, y, metralla) {
     if (k > 0) humoReloj(x, y, k);
   });
 }
+/** EL HERCULES NO TIENE CAÑON (18/12): su lugar en la fila queda, vacio y en gris, como el 0 de las chafitas en SECUNDARIA. */
+const CANON_VACIO = '#4e5a62';
+const relojCanonVacio = (x, y) => reloj(x, y, { val: 0, aguja: false, ico: (bx, by) => balas(bx, by, tonos(CANON_VACIO)), col: CANON_VACIO, txt: '—', txtCol: CANON_VACIO });
 function relojCanonFila(x, y, metralla) {
   const met = METRALLAS[metralla] || METRALLAS[1];
   // MIENTRAS CALIENTA (autor, 9/10: "que la aguja tiemble"): el segundo en que los caños de la de ORO
@@ -3669,6 +3710,7 @@ function eyeccionPreparada(x, y) {
 // (PATRIA 1, PILOTO) sortean uno de data/apellidos.js por corrida, distinto para cada numeral; los que tienen nombre
 // propio (TERO, ESTEBAN…) llevan el suyo
 /** LA SOBRECARGA DEL MOMENTUM X2 sobre la cara del piloto: velo ambar que parpadea, borde que late y rayos del marco. */
+const RAYOS_PILOTO = crearChispazos({ max: 4, cada: 0.08, cadaGrande: 0.55, semilla: 23 });
 function pilotoSobrecarga(x, y) {
   const L = PILOTO.lado, A = PILOTO.cara + 4, r = Math.random();
   ctx.save();
@@ -3676,20 +3718,21 @@ function pilotoSobrecarga(x, y) {
   px(x + 2, y + 2, PILOTO.cara, PILOTO.cara, '#ffd24a');
   ctx.globalAlpha = 0.6 + 0.4 * Math.random();
   ctx.strokeStyle = '#fff08a'; ctx.lineWidth = 0.6; ctx.strokeRect(x + 0.5, y + 0.5, L - 1, A - 1);
-  ctx.globalAlpha = 1; ctx.lineJoin = 'miter';
-  const n = 2 + Math.floor(Math.random() * 3);
-  for (let i = 0; i < n; i++) {
-    // de un punto del borde hacia afuera, en zigzag
-    const lado = Math.floor(Math.random() * 4), f = Math.random();
-    let x0 = x + f * L, y0 = y + f * A;
-    let dx = 0, dy = 0;
-    if (lado === 0) { y0 = y; dy = -1; } else if (lado === 1) { y0 = y + A; dy = 1; } else if (lado === 2) { x0 = x; dx = -1; } else { x0 = x + L; dx = 1; }
-    const largo = 3 + Math.random() * 5;
-    ctx.beginPath(); ctx.moveTo(x0, y0);
-    for (let k = 1; k <= 3; k++) ctx.lineTo(x0 + dx * largo * k / 3 + (Math.random() - 0.5) * 2.5 * (dy !== 0), y0 + dy * largo * k / 3 + (Math.random() - 0.5) * 2.5 * (dx !== 0));
-    ctx.strokeStyle = 'rgba(255,214,60,0.5)'; ctx.lineWidth = 1.4; ctx.stroke();
-    ctx.strokeStyle = '#fffbe2'; ctx.lineWidth = 0.5; ctx.stroke();
-  }
+  ctx.globalAlpha = 1;
+  // LOS RAYOS DEL MARCO (19/12: los mismos del cartel, render/chispazo.js): trepan de un lado al otro o se escapan para afuera
+  const t = performance.now() / 1000, marco = f => {   // el punto a `f` vueltas del marco, y su normal
+    const d = ((f % 1) + 1) % 1 * 2 * (L + A);
+    return d < L ? [d, 0, 0, -1] : d < L + A ? [L, d - L, 1, 0] : d < 2 * L + A ? [2 * L + A - d, A, 0, 1] : [0, 2 * (L + A) - d, -1, 0];
+  };
+  const vivos = RAYOS_PILOTO.paso(t, (azar, grande) => {
+    const f = azar(), p = marco(f), salta = grande || azar() < 0.5;
+    const q = salta ? marco(f + (azar() < 0.5 ? -1 : 1) * (grande ? 0.24 : 0.13 + 0.1 * azar())) : null, r = 5 + azar() * 4, a = Math.atan2(p[3], p[2]) + (azar() - 0.5);
+    return { x0: p[0], y0: p[1], x1: q ? q[0] : p[0] + Math.cos(a) * r, y1: q ? q[1] : p[1] + Math.sin(a) * r, abre: 0.2, salta };
+  });
+  ctx.translate(x, y);
+  for (const r of vivos) { const k = golpeLuz(r, t); if (k > 0) { ctx.globalAlpha = k * 0.8; ctx.drawImage(manchaLuz(), r.x0 - 5, r.y0 - 5, 10, 10); } }
+  ctx.globalAlpha = 1;
+  drawChispazos(vivos, t, 0.75, 1);
   ctx.restore();
 }
 function drawPiloto(charlaVoz, delAvion, avionNombre) {
@@ -5299,7 +5342,7 @@ export function drawHUD(h) {
   // VIENTOS · DESTREZA (4/12): en vez de los km a un objetivo que no existe, los aros pasados y los puntos
   if (h.aros) drawArosBar(h.aros);
   else if (islasHud || h.sinCinta) { /* sin cinta */ }
-  else if (objectiveDist > 0) drawObjectiveBar(objectiveDist, objectiveShip, h.goalKind, h.vuelta, h.sueltaYa, h.ruta, h.chanchaFr, h.busca, h.cicloRadarFr);
+  else if (objectiveDist > 0) drawObjectiveBar(objectiveDist, objectiveShip, h.goalKind, h.vuelta, h.sueltaYa, h.ruta, h.chanchaFr, h.busca, h.cicloRadarFr, h.escape, h.barrido);
   else if (gameMode === 'survival') drawCorridaBar();
   zonaId = null;
   // LA AMENAZA de los modos sueltos (cuanto aprieta el mundo ahora, data/modos_sueltos.js OLEADA): chica,
@@ -5742,7 +5785,7 @@ export function drawHUD(h) {
     relojCanon(X_CANON, CUADROS_Y, run.metralla);
     if (gCa >= 2) alTablero(X_CANON, CUADROS_Y, () => vidrioRoto(X_CANON, CUADROS_Y));
     marcaFalla(X_CANON, CUADROS_Y, gCa);
-  }
+  } else if (run.nuncaCanon && xBrujula !== X_CANON) relojCanonVacio(X_CANON, CUADROS_Y);   // (18/12) la fila es la misma en todos
 
   // ---- EL CENTRO: LOS CUATRO DEL VUELO (playtest 11/9) -----------------------------------------
   // VELOCIDAD, MACH, ALTITUD y GAS, en relojes como los del resto de la fila. Pedido del autor con
@@ -6110,7 +6153,7 @@ export function drawRuedaSec(r) {
 }
 
 /** UN AVISO SUELTO CON LA CARA DE LOS CARTELES (8/12, el autor: "el texto 'Te alcanzo un Sidewinder' esta sin fondo, todo rojo,
- *  feo; tiene que estar acorde a la UI nueva"): la placa, el borde en su color y la letra de los avisos, sin tildes. Para lo
+ *  feo; tiene que estar acorde a la UI nueva"): la placa, el borde en su color y la letra de los avisos. Para lo
  *  que se dibuja fuera de la pila de carteles (la causa del derribo en el relevo, render/squad.js). */
 /** LA CAUSA DE LA MUERTE, ARRIBA A LA DERECHA Y EN ROJO (16/12, el autor via DEMO: "corto y simple: CHOQUE CON HELICÓPTERO,
  *  MISIL, AL AGUA" — solo al perder un avion; los golpes que no matan siguen junto al avion). La dibujan el relevo
@@ -6120,7 +6163,6 @@ export const MUERTE_ROJO = '#ff4a32';
  *  derecha ("TE ELIMINÓ UN"), y debajo la caja roja con lo que te bajo en grande ("SIDEWINDER"). Si el piloto salto, abajo una
  *  linea verde (`eyecto`). `t` son los segundos desde la muerte (game.js `cajaM`); `alfa` la saca. Arriba a la derecha. */
 const CM = { DESLIZA: 0.22, CAJA: 0.16, CAJA_T: 0.2, EYEC_T: 0.2, Y: 104 };
-const sinTildes = s => String(s).toUpperCase().normalize('NFD').replace(/[\u0300-\u0302\u0304-\u036f]/g, '').normalize('NFC');
 // (17/12, el autor via DEMO: "arriba a la derecha no se ve"): entra de la DERECHA hacia la izquierda y se queda en el CENTRO,
 // un poco abajo, arriba de la fila de relojes (sin taparlos ni al avion que cae). La linea chica, la caja y la verde, juntas
 export function cartelMuerte(causa, t = 9, alfa = 1, eyecto = false, arma = null) {
@@ -6135,14 +6177,14 @@ export function cartelMuerte(causa, t = 9, alfa = 1, eyecto = false, arma = null
     const e = sm(t / CM.DESLIZA);
     ctx.globalAlpha = alfa; ctx.font = avisoFont(6);
     const tx = Math.round(cx + entra(e));
-    ctx.fillStyle = '#0a0e11'; ctx.fillText(sinTildes(T(m.arr)), tx + 0.5, y0 + 0.5);
-    ctx.fillStyle = '#ffd2c8'; ctx.fillText(sinTildes(T(m.arr)), tx, y0);
+    ctx.fillStyle = '#0a0e11'; ctx.fillText(T(m.arr), tx + 0.5, y0 + 0.5);
+    ctx.fillStyle = '#ffd2c8'; ctx.fillText(T(m.arr), tx, y0);
   }
   const uc = (t - CM.CAJA) / CM.CAJA_T;
   if (uc > 0) {
     const e = sm(uc);
     ctx.font = avisoFont(12);
-    const txt = sinTildes(T(m.gran)), w = Math.round(ctx.measureText(txt).width + 14), h = 17;
+    const txt = T(m.gran), w = Math.round(ctx.measureText(txt).width + 14), h = 17;
     const x = Math.round(cx - w / 2 + entra(e)), y = y0 + 3;
     ctx.globalAlpha = alfa;
     plate(x, y, w, h); bordePlaca(x, y, w, h, MUERTE_ROJO);
@@ -6154,13 +6196,13 @@ export function cartelMuerte(causa, t = 9, alfa = 1, eyecto = false, arma = null
     const e = sm(eyecto / CM.EYEC_T);
     ctx.font = avisoFont(6); ctx.globalAlpha = alfa;
     const tx = Math.round(cx + entra(e)), ty = y0 + 3 + 17 + 8;
-    ctx.fillStyle = '#0a0e11'; ctx.fillText(sinTildes(T('muerte_eyecto')), tx + 0.5, ty + 0.5);
-    ctx.fillStyle = '#7fe07a'; ctx.fillText(sinTildes(T('muerte_eyecto')), tx, ty);
+    ctx.fillStyle = '#0a0e11'; ctx.fillText(T('muerte_eyecto'), tx + 0.5, ty + 0.5);
+    ctx.fillStyle = '#7fe07a'; ctx.fillText(T('muerte_eyecto'), tx, ty);
   }
   ctx.restore();
 }
 export function cajaAviso(txt, col, cx, y, alfa = 1) {
-  const t = String(txt).toUpperCase().normalize('NFD').replace(/[\u0300-\u0302\u0304-\u036f]/g, '').normalize('NFC').replace(/[!¡~]/g, '').trim();
+  const t = String(txt).toUpperCase().replace(/[!¡~]/g, '').trim();
   ctx.save();
   ctx.globalAlpha = alfa;
   ctx.font = avisoFont(8);

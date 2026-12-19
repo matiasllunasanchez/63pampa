@@ -93,6 +93,10 @@ export function enAlcance() {
   return p >= lineas.entra && (lineas.sale === null || p < lineas.sale);
 }
 
+/** LA SALIDA DEL RADAR en la vuelta (la linea que cierra el escape): a que metro del pasillo, y cuantos km faltan. null si no hay. */
+export const salidaM = () => (ruta && lineas && lineas.sale !== null ? lineas.sale * objetivo : null);
+export const aSalidaKm = () => (ruta && ruta.radarKm ? Math.max(0, ruta.blancoKm + ruta.radarKm - pos()) : 0);
+
 /** El techo del radar corregido por el alcance. Lo aplica `techoRadar()` de systems/fases.js, que
  *  es la puerta unica del techo: detector, red, tinte, estrellas y HUD leen de ahi. Sin ruta
  *  devuelve el mismo numero que recibe. */

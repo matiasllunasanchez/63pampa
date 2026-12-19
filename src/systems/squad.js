@@ -21,7 +21,8 @@ import { proj } from '../core/fx.js';
 import { nuevoHumo, humoFocos } from '../core/humo.js';
 import { FLY_TOP, MSL_MAX, REGULADOR } from '../data/tuning.js';
 import { PZ } from '../render/ctx.js';
-import { beep, sfxOne, duck } from './audio.js';
+import { beep, sfxOne } from './audio.js';
+import { voces, cayoAlguien } from '../core/voces.js';
 import { resetAguante } from './aguante.js';
 import { RELEVO_WRECK, REBOBINA_T, RELEVO_GRACE, RELEVO_DUR, RELEVO_AHORRO, pilotIdx, relevoPhase, callsign, naftaCompanero,
   filaOk, filaDeVidas, CAMBIO_CD, cambioEntraDz } from '../core/squad.js';
@@ -282,13 +283,6 @@ export function startRelevo(cause, spent, perdido) {
   else beep(240, 0.3, 'sawtooth', 0.05, 90);
 }
 
-// Cuanto se agacha la musica mientras habla el piloto. Las grabaciones miden entre 1.42 s
-// (woho5) y 4.73 s (dio_perfecto_este_señor), asi que no hay un numero que las cubra a todas sin
-// dejar la musica baja media eternidad: 3.0 tapa a la mayoria y a las dos mas largas les deja la
-// cola sonando mientras la musica ya volvio, que es cuando el piloto igual esta terminando.
-// De referencia: la cinematica entera del relevo dura 3 s y la voz arranca al segundo.
-const PILOT_DUCK = 3.0;
-
 /** Posicion del AVERIADO durante la cinematica (campaña): pierde velocidad y QUEDA ATRAS —
  *  crece hacia la camara y la pasa (z < 3.8, el umbral de la salida de plano de la formacion),
  *  mientras el nuevo lo SOBREPASA hacia adelante. El corrimiento lateral es SUAVE (seno easeado
@@ -354,11 +348,9 @@ export function updateRelevo(dt) {
       rv.said = true;
       sfxOne('waveFly');                                // la rafaga del companero barriendo al entrar
       beep(620, 0.09, 'square', 0.05);
-      // VOZ DE PILOTO: una grabacion al azar del escuadron (data/sfx.js → `pilot`). Va en el
-      // HANDOFF y no en el derribo: es el companero tomando el mando, y coincide con la linea de
-      // radio que ya aparece en pantalla ("PATRIA n ASUME EL MANDO").
-      // La musica se agacha mientras habla — si no, la voz compite con la pista y no se entiende.
-      if (sfxOne('pilot')) duck(PILOT_DUCK);
+      // VOZ DE PILOTO: va en el HANDOFF y no en el derribo: es el companero tomando el mando, y coincide con la linea de
+      // radio que ya aparece en pantalla ("PATRIA n ASUME EL MANDO"). Cual, y si habla: core/voces.js (19/12)
+      if (cayoAlguien(rv)) voces.evento('relevo', rv.cause);
     }
     // ESQUIVE AUTOMATICO del punto de llegada: si algo letal viene por ese carril, lo corre.
     // Se ajusta el ancla (rv.x2) y no la posicion directa, para que la curva siga siendo curva.

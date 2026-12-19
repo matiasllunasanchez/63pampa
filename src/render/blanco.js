@@ -9,7 +9,9 @@ import { proj } from '../core/fx.js';
 import { run } from '../core/run.js';
 import { cfg } from '../core/state.js';
 import { blanco, altoEn, zVista, cajaSistema } from '../core/blanco.js';
-import { SISTEMAS, SIS_ALCANCE, ESCOLTA } from '../data/sistemas_buque.js';
+import { drawColumna } from './columna.js';
+import { nombresQueEntran } from '../core/hueco.js';
+import { SISTEMAS, SIS_MARCAS_Z, SIS_ORDEN, ESCOLTA } from '../data/sistemas_buque.js';
 import { BL } from '../data/blanco.js';
 import { P } from '../data/palette.js';
 import { drawCascoDelBuque, drawCuerpoBuque } from './world.js';
@@ -37,13 +39,24 @@ export function drawBlanco() {
   if (!blanco.on) return;
   if (blanco.z > BL.VISIBLE_Z || blanco.z < PZ * 0.5) return;
   const z = zVista(blanco.z), s = proj(BL.X, blanco.base, z), m = BL.LEN * s.k * 0.7 + 8;
+  if (blanco.impacto && blanco.impacto.pasa) detras(s.x - m, s.x + m, s.y - BL.LEN * s.k * 0.6 - 8, s.y + 4, z, () => columnaDelOtroLado(z));
   detras(s.x - m, s.x + m, s.y - BL.LEN * s.k * 0.6 - 8, s.y + 4, z, dibujarBlanco);
-  drawBombaClavada(z);
+  if (blanco.impacto) detras(s.x - m, s.x + m, s.y - BL.LEN * s.k * 0.6 - 24, s.y + 4, z, () => drawBombaClavada(z));   // (19/12: un cerro adelante tambien la tapa)
 }
 /** LA BOMBA CLAVADA (17/12, el autor via DEMO: "si le pega y no explota no se ve nada"): la que toco el casco sin estallar
  *  queda a la vista donde entro —la cola con sus cuatro aletas afuera, inclinada como venia— y humea CLAVADA_T s. La que
  *  estalla TARDE tambien, hasta que estalla (ahi la tapa el fuego). Lee `blanco.impacto` (systems/blanco.js). */
 const CLAVADA_T = 4.5;
+/** LA QUE LO ATRAVESO (19/12): la columna de agua del otro lado, ANTES que el buque, asi el casco la tapa y asoma por arriba. En
+ *  segundos del mundo, que en ese momento corre a un tercio (BL.LENTO): sale con el cartel ATRAVESÓ EL OBJETIVO. */
+const SALIDA = { DESDE: 0.22, DURA: 1.5, ALTO: 30 };
+function columnaDelOtroLado(z) {
+  const im = blanco.impacto;
+  if (!im || !im.pasa) return;
+  const t = run.t - im.t - SALIDA.DESDE;
+  if (t < 0 || t > SALIDA.DURA) return;
+  drawColumna(proj(im.x, blanco.base, z * 1.04), { t, vida: SALIDA.DURA, x: im.x + im.n }, SALIDA.ALTO, { ancho: 4, gotasN: 44, subeT: 0.16, caeT: 0.7 });
+}
 function drawBombaClavada(z) {
   const im = blanco.impacto;
   if (!im) return;
@@ -64,6 +77,10 @@ function drawBombaClavada(z) {
   // EL DESTELLO DEL GOLPE (las primeras decimas): un aro blanco que se abre — el ojo va ahi antes que al rotulo
   if (edad < 0.45) { const u = edad / 0.45; ctx.globalAlpha = a * (1 - u); ctx.strokeStyle = '#fff4d0'; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.arc(s.x, s.y, r * (1.5 + u * 6), 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = a; }
+  if (im.pasa) {   // la que lo atraveso no deja la cola afuera: el agujero, y el humo de antes
+    ctx.fillStyle = '#0b0d0e'; ctx.beginPath(); ctx.ellipse(s.x, s.y, r * 1.3, r * 0.9, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.restore(); return;
+  }
   // LA COLA: el cono de atras, de canto (viene de arriba y de frente: la vemos inclinada hacia la camara)
   ctx.translate(s.x, s.y); ctx.rotate(-0.35);
   // el agujero de la chapa, negro, alrededor de donde entro
@@ -196,19 +213,23 @@ function drawEscolta(apE, haze) {
 // ---------- LOS SISTEMAS DEL BUQUE (docs/sistemas/PLAN_DEFENSAS_BUQUE.md, F1/F4) ----------
 // Cada pieza del armamento real lleva su estado A LA VISTA, en el mundo y no en el tablero (memoria
 // del proyecto: el HUD cargado es intencional; lo nuevo va al mundo):
-//   VIVO    corchete ROJO con el nombre (SEA CAT, 909, 4.5…), al entrar en alcance de cañon
+//   VIVO    corchete ROJO con el nombre (SEA CAT, 909, 4.5…), solo de cerca (SIS_MARCAS_Z)
 //   DAÑADO  corchete AMBAR, humo fino gris y alguna chispa
 //   FUERA   corchete GRIS un instante y se apaga; humo negro que sube
 // D4 del autor (20/10): los corchetes van SIEMPRE en el libro de vuelo. En campaña esta por decidir
 // (candidata a mejora del Pichon); hoy la campaña esta bloqueada y se ven igual.
 const SIS_COL = { vivo: '#e0503a', danado: '#e8a33d', fuera: '#7d878c' };
-const SIS_CORCHETE_Z = SIS_ALCANCE * 1.25;   // entran un poco antes del alcance: llegás sabiendo que hay
+const SIS_ENTRA_Z = 50;                      // en cuantas unidades terminan de aparecer desde SIS_MARCAS_Z
 const SIS_GRIS_T = 1.2;                      // cuanto queda el corchete gris despues de sacarlo
+
+let nombresPuestos = new Set();              // los nombres que se leian el cuadro anterior (indices de blanco.sistemas)
+const ordenSis = t => { const i = SIS_ORDEN.indexOf(t); return i < 0 ? SIS_ORDEN.length : i; };
 
 function drawSistemas(z, apE) {
   if (!blanco.sistemas.length || blanco.tipo !== 'buque') return;
-  const conCorchetes = !blanco.hundido && !blanco.escapando && blanco.z < SIS_CORCHETE_Z && blanco.z > PZ * 2;
+  const conCorchetes = !blanco.hundido && !blanco.escapando && blanco.z < SIS_MARCAS_Z && blanco.z > PZ * 2, entra = Math.min(1, (SIS_MARCAS_Z - blanco.z) / SIS_ENTRA_Z);
   const late = 0.6 + 0.4 * Math.abs(Math.sin(run.t * 5));
+  const nombres = [];
   for (let i = 0; i < blanco.sistemas.length; i++) {
     const sis = blanco.sistemas[i];
     if (SISTEMAS[sis.tipo].eterno) continue;
@@ -237,20 +258,29 @@ function drawSistemas(z, apE) {
       const col = SIS_COL[sis.estado];
       const t = Math.max(1, Math.round(k * 0.25)), a = Math.max(2, Math.round(Math.min(hw, hh) * 0.6));
       const xl = Math.round(p.x - hw - 1), xr = Math.round(p.x + hw + 1), yt = Math.round(p.y - hh - 1), yb = Math.round(p.y + hh + 1);
-      ctx.globalAlpha = apE * (sis.estado === 'vivo' ? late : gris ? 1 - (run.t - sis.cambioT) / SIS_GRIS_T : 0.9);
+      ctx.globalAlpha = apE * entra * (sis.estado === 'vivo' ? late : gris ? 1 - (run.t - sis.cambioT) / SIS_GRIS_T : 0.9);
       px(xl, yt, a, t, col); px(xl, yt, t, a, col);
       px(xr - a, yt, a, t, col); px(xr - t, yt, t, a, col);
       px(xl, yb - t, a, t, col); px(xl, yb - a, t, a, col);
       px(xr - a, yb - t, a, t, col); px(xr - t, yb - a, t, a, col);
       // el nombre, chico, arriba del corchete: solo cuando ya se lo puede leer
       if (k > 0.55) {
-        ctx.font = 'bold 6px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
-        ctx.fillStyle = '#0a0e11'; ctx.fillText(tx(sis.nombre), p.x + 1, yt);
-        ctx.fillStyle = col; ctx.fillText(tx(sis.nombre), p.x, yt - 1);
-        ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+        ctx.font = 'bold 6px monospace';
+        const txt = tx(sis.nombre), w = ctx.measureText(txt).width;
+        nombres.push({ id: i, orden: ordenSis(sis.tipo), x: p.x - w / 2, y: yt - 7, w, h: 6, cx: p.x, yt, txt, col, a: ctx.globalAlpha });
       }
     }
   }
+  // LOS NOMBRES, SOLO LOS QUE ENTRAN (19/12, SIS_ORDEN): de lejos uno o dos; de cerca van apareciendo los demas
+  nombres.sort((a, b) => a.orden - b.orden || a.id - b.id);
+  nombresPuestos = nombresQueEntran(nombres, nombresPuestos);
+  ctx.font = 'bold 6px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+  for (const n of nombres) if (nombresPuestos.has(n.id)) {
+    ctx.globalAlpha = n.a;
+    ctx.fillStyle = '#0a0e11'; ctx.fillText(n.txt, n.cx + 1, n.yt);
+    ctx.fillStyle = n.col; ctx.fillText(n.txt, n.cx, n.yt - 1);
+  }
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   ctx.globalAlpha = 1;
 }
 
@@ -445,7 +475,7 @@ const CORCHETES_Z = BL.VISIBLE_Z;
 const AZUL_LOCK = '#4a9eff', MIRA_LOCK = 3;   // (la 3 de assets/ui/miras: el recuadro de esquinas)
 const CORCHETE_VERDE = '#5fd35f';   // (el verde del EXCELENTE: el mismo de los avisos verdes del tablero)
 
-function corchetes(listo, alt, previa, lado) {
+function corchetes(listo, alt, previa, lado, vis) {
   if (blanco.z > BL.VISIBLE_Z || blanco.z < PZ) return;
   const z = zVista(blanco.z);
   const s = proj(BL.X, blanco.base, z), k = s.k;
@@ -473,7 +503,7 @@ function corchetes(listo, alt, previa, lado) {
   const lock = !!run.seLock;
   const COL = lock ? AZUL_LOCK : bienAlto ? CORCHETE_VERDE : '#e8eef0';
   // EL MISMO APARECER DEL BUQUE (drawBlanco), tres veces mas rapido: enteros al primer tercio
-  const apM = Math.min(1, 3 * Math.max(0, (BL.VISIBLE_Z - blanco.z) / (BL.VISIBLE_Z - BL.APARECE_Z)));
+  const apM = vis * Math.min(1, 3 * Math.max(0, (BL.VISIBLE_Z - blanco.z) / (BL.VISIBLE_Z - BL.APARECE_Z)));
   if (apM <= 0) return;
   ctx.globalAlpha = apM * (listo || previa ? 1 : 0.55 + 0.45 * Math.abs(Math.sin(run.t * 4)));
   // DE LEJOS, SOLO LA FLECHA: el buque es una mota en el horizonte, justo donde cae la mira, y los
@@ -562,16 +592,29 @@ export function drawBlancoHud(h, forzar) {
   // (el paso del tutorial que lo nombra llega antes de que el buque se arme: sin foto, el semaforo en LEJOS)
   // (25/11, el autor: "el recorrido de bomba esta raro… sacalo"): el SEMAFORO ya no se dibuja — el momento de soltar lo
   // dice la barra de arriba (render/hud.js: la pestaña del buque se llena de verde y titila). La funcion queda por si vuelve
+  const v = miraFundido();   // (se cuenta siempre, asi al volver el buque no arranca a mitad de un fundido viejo)
   if (!h || !h.enAtaque) return;
+  // SOLO CON LA MIRA LEVANTADA (19/12, el autor via DEMO: la mira de la bomba con sus barritas, solo mientras se mantiene el
+  // boton de apuntar; suelto, nada encima del buque). El Exocet y su lock tienen otro mando: siguen como estaban
+  const exo = !!(h.rack && h.rack.bomba === 'exocet'), vis = exo ? 1 : v;
+  if (vis <= 0) return;
   // LOS EJES DE LA SUELTA (9/12) reemplazan corchetes y flechas para la bomba; el Exocet y el lock del Etendard, como antes
-  if (h.ejeD != null && h.ejeY != null && !run.seLock) ejesSuelta(h);
+  if (h.ejeD != null && h.ejeY != null && !run.seLock) ejesSuelta(h, vis);
   // (9/12, el autor: "corchetes blancos y flecha baja tampoco van ya"): para la bomba manda la mira de la caida; corchetes
   // y flecha quedan para el Exocet y el lock del Etendard
-  else if (run.seLock || (h.rack && h.rack.bomba === 'exocet')) corchetes(h.listo, h.alt, h.previa, h.lado);
+  else if (run.seLock || exo) corchetes(h.listo, h.alt, h.previa, h.lado, vis);
   // LA MIRA SOLO EN VERDE: en la ventana de distancia Y a buena altura. Antes adentro de los
   // corchetes iba tambien una cuenta atras en numeros; el autor los saco el 26/9 ("quitemos los
   // numeros dentro"), asi que lo que queda es binario y se lee de un golpe: o hay mira, o no hay.
-  if (h.listo) mira();
+  if (h.listo) mira(vis);
+}
+/** Cuanto se ve la mira de la bomba, 0..1: `run.apuntaBomba` (el mismo dato que la curva de la caida) con un fundido corto. */
+const MIRA_FUNDE_S = 0.1;
+let miraV = 0, miraT = 0;
+function miraFundido() {
+  const t = performance.now(), dt = Math.min(0.05, Math.max(0, (t - miraT) / 1000)); miraT = t;
+  miraV = Math.max(0, Math.min(1, miraV + (run.apuntaBomba ? dt : -dt) / MIRA_FUNDE_S));
+  return miraV;
 }
 
 /** LA BARRA DE DISTANCIA DE LA SUELTA (9/12). Primero eran dos ejes (el autor: "una linea leve horizontal gris y otra
@@ -595,12 +638,12 @@ function bombita(x, y, col) {
   px(x - 3, y - 1, 6, 3, col); px(x + 3, y, 1, 1, col);
   px(x - 5, y - 2, 1, 5, col); px(x - 4, y, 1, 1, col);
 }
-function ejesSuelta(h) {
+function ejesSuelta(h, vis) {
   if (blanco.z > BL.VISIBLE_Z || blanco.z < PZ) return;
   const armado = !!h.listo;
   // (solo cerca: desde ASOMA antes de la ventana, con fundido; si te pasaste de cerca se va igual)
   const fd = armado ? 1 : h.ejeD > 0 ? Math.max(0, Math.min(1, (EJES.ASOMA - h.ejeD) / 60)) : Math.max(0, Math.min(1, (EJES.ASOMA + h.ejeD) / 60));
-  const apM = fd * Math.min(1, 3 * Math.max(0, (BL.VISIBLE_Z - blanco.z) / (BL.VISIBLE_Z - BL.APARECE_Z)));
+  const apM = vis * fd * Math.min(1, 3 * Math.max(0, (BL.VISIBLE_Z - blanco.z) / (BL.VISIBLE_Z - BL.APARECE_Z)));
   if (apM <= 0) return;
   const z = zVista(blanco.z);
   const s = proj(BL.X, blanco.base, z);
@@ -676,7 +719,7 @@ function semaforo(h, forzar) {
  *  (`cfg.mira`)— un poco mas grande y en verde. Decirlo con la mira y no con una palabra es
  *  decirlo en el idioma que el jugador viene leyendo todo el vuelo: la mira encima de algo
  *  significa "esto es el blanco, ahora". */
-function mira() {
+function mira(vis) {
   if (blanco.z > BL.VISIBLE_Z || blanco.z < PZ) return;
   const z = zVista(blanco.z);
   const s = proj(BL.X, blanco.base, z);
@@ -688,7 +731,7 @@ function mira() {
   // dibujo tenido de un solo tono: apagarla a medias late igual y no la despinta.
   const late = Math.floor(performance.now() / 160) % 2 === 0;
   // MIRA_SIZE del avion es 17: 22 es "un poco mas grande" sin taparle el casco que hay que ver.
-  if (!run.seLock) drawMira(cfg.mira, s.x, Math.round((top + bot) / 2), 22, late ? 1 : 0.55, VERDE_SUELTA);   // (lockeado la pone `corchetes`)
+  if (!run.seLock) drawMira(cfg.mira, s.x, Math.round((top + bot) / 2), 22, (late ? 1 : 0.55) * vis, VERDE_SUELTA);   // (lockeado la pone `corchetes`)
 }
 
 

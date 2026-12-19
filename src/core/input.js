@@ -30,6 +30,8 @@ export const inp = { l: 0, r: 0, u: 0, d: 0, rise: 0, sink: 0, brake: 0, mant: 0
   // LA MIRA DE LA BOMBA (27/9): mantener [F] o el clic derecho apunta; con ella puesta, ESPACIO
   // (el cañon) tira la bomba en vez de disparar. Ver flight.js.
   apunta: false,
+  // …y si la puso la MANO QUE MIRA (↓, o el stick der. abajo): arma el DESCENSO (core/mirada.js, 19/12). El clic derecho y LT, no
+  miraBaja: false,
   // GIRO LIBRE del horizonte (eje X del stick DERECHO). Teclado: rollL/rollR (0 o 1). Joystick:
   // rollAx, analogico -1..1 → el mando rola mas rapido cuanto mas lo empujas.
   rollL: 0, rollR: 0, rollAx: 0,
@@ -60,7 +62,7 @@ const eyecTec = new Set();
 const eyecPar = () => (eyecTec.has('ArrowLeft') && eyecTec.has('ArrowRight')) || (eyecTec.has('KeyQ') && eyecTec.has('KeyE'));
 // (6/12, el gas trabado): al perder el foco con una tecla apretada (Alt-Tab, el overlay) el keyup no llega y quedaba pegada
 addEventListener('blur', () => { eyecTec.clear(); flags.tecEyect = false;
-  for (const k of ['l', 'r', 'u', 'd', 'mant', 'gasUp', 'gasDn', 'gasAx', 'turbo', 'fire', 'msl', 'tanq', 'brake', 'apunta']) if (k in inp) inp[k] = typeof inp[k] === 'boolean' ? false : 0; });
+  for (const k of ['l', 'r', 'u', 'd', 'mant', 'gasUp', 'gasDn', 'gasAx', 'turbo', 'fire', 'msl', 'tanq', 'brake', 'apunta', 'miraBaja']) if (k in inp) inp[k] = typeof inp[k] === 'boolean' ? false : 0; });
 // LA RUEDITA del secundario: cuanto desplazamiento es un paso, y cuanto esperar entre pasos (ms)
 const RUEDA_PASO = 40, RUEDA_ESPERA = 160;
 // LA MIRA SE SUELTA SOLA (9/10, pedido del autor): mover el mouse la despega del avion y, si queda
@@ -429,6 +431,7 @@ export function initInput(cv, a) {
       if (isRight(e.code)) { a.albumNav(1, 0); e.preventDefault(); return; }
       // las SECCIONES (temas, cartas, aviones, buques, misiones): Q / E, como saltar de punto en el mapa
       if (e.code === 'KeyQ' || e.code === 'KeyE') { if (!e.repeat) a.albumCat(e.code === 'KeyQ' ? -1 : 1); e.preventDefault(); return; }
+      if (isConfirm(e.code)) { if (!e.repeat) a.albumOk(); e.preventDefault(); return; }   // (19/12: ampliar / cerrar la estampita)
       if (isBack(e.code)) { a.albumBack(); e.preventDefault(); return; }
       return;
     }
@@ -643,7 +646,7 @@ export function initInput(cv, a) {
     if (!devcamLibre() && !e.repeat && e.code === 'KeyR' && S.state === 'play') a.chapitas();   // B: chafitas (con o sin mouse)
     if (!devcamLibre() && !e.repeat && e.code === 'KeyF' && a.radarToggle) a.radarToggle();     // X: radar (con o sin mouse)
     if (e.code === 'ShiftLeft') { if (regulador()) { inp.gasUp = 1; if (S.state === 'play') inp.ras = true; } else inp.mant = 1; }   // LT: mantener la altura (REGULADOR: subir el gas)
-    if (flechaMira(e.code)) { inp.apunta = true; e.preventDefault(); if (!e.repeat) dirTap('D'); }   // ↓ mantenida: la mira de la bomba (y su toque, para las piruetas)
+    if (flechaMira(e.code)) { inp.apunta = true; inp.miraBaja = true; e.preventDefault(); if (!e.repeat) dirTap('D'); }   // ↓ mantenida: la mira de la bomba (y su toque, para las piruetas)
     // ENTER = R3: con la mira puesta tira la bomba (el gatillo); sin mira, el secundario como [Z]
     if (esR3(e.code) && S.state === 'play' && !e.repeat) {   // (solo el primer toque: las repeticiones del ENTER que cerro un dialogo no tiran nada)
       // (27/11, el autor: "el R3 no lanza la bomba, lanza el arma secundaria: estoy seleccionando los tanques y no lanza
@@ -715,7 +718,7 @@ export function initInput(cv, a) {
     // EL RADAR SE SOSTIENE (23/11, el autor: "que el radar sea activable mientras se presiona la tecla, si se suelta se
     // desactiva"): soltar F / Y lo apaga
     if ((e.code === 'KeyF' || e.code === 'KeyY') && a.radarSoltar) a.radarSoltar();
-    if (e.code === 'ArrowDown') inp.apunta = false;
+    if (e.code === 'ArrowDown') { inp.apunta = false; inp.miraBaja = false; }
     if (e.code === 'ShiftLeft') { inp.mant = 0; inp.gasUp = 0; if (regulador() && !inp.gasDn) inp.ras = false; }
     if (e.code === 'Tab') { inp.gasDn = 0; if (regulador() && !inp.gasUp) inp.ras = false; }
     if (e.code === 'KeyQ') secundarioArriba();
@@ -979,7 +982,7 @@ export function initInput(cv, a) {
     // PAUSA DE DIALOGO con el mando: ✕ / ◯ / Start aceptan, y el vuelo se SUELTA igual que en la
     // pausa — si no, al reanudar queda un eje clavado del cuadro en que se congelo.
     if (inGame && a.isDlgPausa && a.isDlgPausa() && !a.isPaused()) {
-      for (const f of ['l', 'r', 'u', 'd', 'fire', 'turbo', 'msl', 'brake', 'mant', 'gasAx', 'rollAx', 'camAx', 'apunta']) setPad(f, 0);
+      for (const f of ['l', 'r', 'u', 'd', 'fire', 'turbo', 'msl', 'brake', 'mant', 'gasAx', 'rollAx', 'camAx', 'apunta', 'miraBaja']) setPad(f, 0);
       // ✕ acepta la linea; START PAUSA (18/11) — antes la aceptaba, y en el tutorial (casi todo dialogo) START
       // no pausaba nunca. ◯ no acepta: es volver.
       if (hit(0)) a.dlgAceptar();
@@ -992,14 +995,14 @@ export function initInput(cv, a) {
     }
     // la CHARLA EN VUELO con el mando: los mismos botones completan y pasan de linea
     if (inGame && a.isCharla && a.isCharla()) {
-      for (const f of ['l', 'r', 'u', 'd', 'fire', 'turbo', 'msl', 'brake', 'mant', 'gasAx', 'rollAx', 'camAx', 'apunta']) setPad(f, 0);
+      for (const f of ['l', 'r', 'u', 'd', 'fire', 'turbo', 'msl', 'brake', 'mant', 'gasAx', 'rollAx', 'camAx', 'apunta', 'miraBaja']) setPad(f, 0);
       if (hit(0) || hit(1) || hit(9)) a.charlaTecla();
       btnPrev = pressed;
       requestAnimationFrame(pollGamepad);
       return;
     }
     if (inGame && a.isPaused()) {
-      for (const f of ['l', 'r', 'u', 'd', 'fire', 'turbo', 'msl', 'brake', 'mant', 'gasAx', 'rollAx', 'camAx', 'apunta']) setPad(f, 0);
+      for (const f of ['l', 'r', 'u', 'd', 'fire', 'turbo', 'msl', 'brake', 'mant', 'gasAx', 'rollAx', 'camAx', 'apunta', 'miraBaja']) setPad(f, 0);
       // EL MAPA DE LAS ISLAS con el mando: el stick mueve el cursor de corrido (la cruceta, de a paso), ✕ marca,
       // △ va ahi, ▢ borra la marca, L1/R1 saltan de punto
       if (a.mapaAbierto && a.mapaAbierto()) {
@@ -1218,7 +1221,7 @@ export function initInput(cv, a) {
         padHeld.rbMira = down(6) && !padHeld.rbCancel;
       } else { padHeld.rbMira = false; padHeld.rbCancel = false; }
       const miraStick = S.state === 'play' && (reg ? padHeld.rbMira : ax(3) > 0.5), r3 = !reg && down(11) && S.state === 'play';   // (REGULADOR: R3 es el freno)
-      setPad('apunta', miraStick);
+      setPad('apunta', miraStick); setPad('miraBaja', miraStick && !reg);
       setPad('fire', !(reg && padHeld.rbMira) && ((down(0) && !enAgu) || (reg && S.state === 'play' && down(4)) || (r3 && miraStick)));   // (REGULADOR: con la mira de RB, A no suelta la bomba — 9/12)  // ✕ (A) = metralleta (R3 con la mira = la bomba); R1 es MOMENTUM desde el 23/11
       setPad('turbo', down(7));                                // turbo (gatillo)
       // L1 (□ tambien) = EL SECUNDARIO ELEGIDO en el pasillo, como [Z]: la bomba, los TANQUES (mantener
@@ -1280,7 +1283,7 @@ export function initInput(cv, a) {
         for (const k in rNow) { if (rNow[k] && !rPrev[k]) dirTap(k); rPrev[k] = rNow[k]; }
       }
     } else {
-      for (const f of ['l', 'r', 'u', 'd', 'fire', 'turbo', 'msl', 'tanq', 'brake', 'mant', 'gasAx', 'rollAx', 'camAx', 'apunta', 'ras', 'fondoX', 'fondoY', 'stickX', 'auxGas', 'hatX', 'hatY']) setPad(f, 0);   // soltar el vuelo
+      for (const f of ['l', 'r', 'u', 'd', 'fire', 'turbo', 'msl', 'tanq', 'brake', 'mant', 'gasAx', 'rollAx', 'camAx', 'apunta', 'miraBaja', 'ras', 'fondoX', 'fondoY', 'stickX', 'auxGas', 'hatX', 'hatY']) setPad(f, 0);   // soltar el vuelo
       padHeld.l1 = false; padSec = null;
       rPrev.L = rPrev.R = rPrev.U = rPrev.D = 0;   // volver a jugar con el stick sostenido = un toque nuevo
       // navegacion de menus por FLANCO (cruceta o stick)
@@ -1408,7 +1411,8 @@ export function initInput(cv, a) {
         if (nr && !nav.r) a.albumNav(1, 0);
         if (hit(4)) a.albumCat(-1);                            // L1 / R1: la seccion
         if (hit(5)) a.albumCat(1);
-        if (hit(1)) a.albumBack();                             // B = volver
+        if (confirm) a.albumOk();                              // A: ampliar / cerrar la estampita (19/12)
+        else if (hit(1)) a.albumBack();                        // B = volver (o cerrar la ampliada)
       } else if (S.state === 'mejoras') {
         if (nu && !nav.u) a.mejNav(-1);
         if (nd && !nav.d) a.mejNav(1);

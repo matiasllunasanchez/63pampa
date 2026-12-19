@@ -64,6 +64,13 @@ export const ESTADOS = ['vivo', 'danado', 'fuera'];
  *  la ventana de suelta, ~135-190— duraba menos de un segundo; con 600 son ~4 s a crucero, que es lo
  *  que convierte la aproximacion en una decision (cañonear o ir derecho a la ventana). */
 export const SIS_ALCANCE = 600;
+/** DESDE DONDE SE VEN LAS MARCAS de las armas del buque (19/12, el autor via DEMO: "las marcas rojas solo de cerca, no de lejos").
+ *  Antes entraban a 750, antes que el alcance del cañon. No depende de la mira de la bomba. */
+export const SIS_MARCAS_Z = 350;
+
+/** QUE NOMBRE SE LEE cuando de lejos no entran todos (19/12, via DEMO, lo vio VISUALES: de lejos se amontonaban): primero el lanzador de
+ *  misiles, despues lo que lo guia, el cañon grande y la antiaerea. Los demas quedan con su corchete, sin letra, hasta que entran. */
+export const SIS_ORDEN = ['seawolf_lanz', 'seacat_lanz', 'seadart_lanz', 'seawolf_910', 'seacat_dir', 'seadart_909', 'canon_45', 'bofors', 'oerlikon'];
 
 /** DONDE VA LA ESCOLTA (decision D5 del autor, 20/10: se VE). A un costado del pasillo —afuera del
  *  carril de vuelo (FLY_X = 38): no se la cruza ni se la cañonea— y un poco detras del blanco, que es

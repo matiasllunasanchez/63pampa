@@ -4665,3 +4665,208 @@ test('logros: API names unicos y validos, bajo el tope de Steam, y cada estampit
   assert.ok(!g(['canon']).includes('CARTA_ORO') && g(['metralla3']).includes('CARTA_ORO'));
   assert.ok(g(['rasante', 'fauna:orca', 'fauna:lobo', 'splits']).includes('ALBUM_MITAD') && !g(['rasante', 'splits']).includes('ALBUM_MITAD'));
 });
+
+// LOS COMBOS NO SE PISAN (18/12): `npm run maniobras` mira la gramatica de los de una mano; este recorre TOQUE POR TOQUE todos
+// —tambien los de CUALQUIER MANO (tonel, barril, G SOSTENIDA), con las dos manos mezcladas— como el detector de
+// core/input.js: en cada toque prueba los sufijos del mas largo al mas corto. Nada puede dispararse antes del ultimo toque,
+// y el ultimo tiene que dar esa maniobra. `uu` / `dd` quedan afuera: solo valen con el ascenso o el descenso en el aire
+test('combos: ninguno se dispara a mitad de camino de otro, con cualquier mano', () => {
+  const src = readFileSync(new URL('../src/game.js', import.meta.url), 'utf8');
+  const i1 = src.indexOf('switch (seq.toLowerCase())'), i2 = src.indexOf('switch (seq) {', i1), i3 = src.indexOf('launchMissile:', i2);
+  assert.ok(i1 > 0 && i2 > i1 && i3 > i2, 'el dispatcher de combos en game.js');
+  const leer = t => [...t.matchAll(/case '([lrudLRUD]{2,})'/g)].map(m => m[1]);
+  const libres = leer(src.slice(i1, i2)).filter(c => c !== 'uu' && c !== 'dd'), fijos = leer(src.slice(i2, i3));
+  const max = +/COMBO_MAX = (\d+)/.exec(readFileSync(new URL('../src/core/input.js', import.meta.url), 'utf8'))[1];
+  assert.ok(libres.includes('ururr') && libres.includes('ulull') && libres.includes('rr') && fijos.length >= 12, 'se leyeron los combos');
+  const cual = s => libres.includes(s.toLowerCase()) ? s.toLowerCase() : fijos.includes(s) ? s : null;
+  const tocar = seq => { for (let k = 2; k <= seq.length; k++) for (let n = Math.min(k, max); n >= 2; n--) { const c = cual(seq.slice(k - n, k)); if (c) return { c, k }; } return null; };
+  const manos = s => Array.from({ length: 1 << s.length }, (_, b) => [...s].map((c, i) => b >> i & 1 ? c.toUpperCase() : c).join(''));
+  for (const c of libres) for (const s of manos(c)) assert.deepEqual(tocar(s), { c, k: c.length }, `${s} tiene que dar ${c}`);
+  for (const c of fijos) assert.deepEqual(tocar(c), { c, k: c.length }, `${c} completo`);
+});
+
+// LAS VOCES DE LOS PILOTOS (19/12): las reglas de core/voces.js, con una partida larga al azar (sorteo con semilla)
+test('voces: nunca dos a la vez, 2 a 6 s de descanso, sin repetir, calladas escondido y sin compañero', async () => {
+  const { crearVoces, grupoRelevo, cayoAlguien } = await import('../src/core/voces.js');
+  const { VOCES, DURA, GRUPOS, PRIORIDAD } = await import('../src/data/voces.js');
+  const semilla = s => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+  const rnd = semilla(7), v = crearVoces(semilla(3)), dt = 1 / 60, dichas = [];
+  for (let n = 0; n < 60 * 60 * 60; n++) {
+    const tipos = PRIORIDAD.filter(() => rnd() < 0.02);
+    for (const e of tipos) v.evento(e, rnd() < 0.5 ? 'death_seadart' : 'death_sea');
+    const k = v.paso(dt, { oculto: false, callado: false, aviones: 4 });
+    if (k) dichas.push({ k, t: n * dt, tipos });
+  }
+  assert.ok(dichas.length > 300);
+  const huecos = [];
+  for (let i = 1; i < dichas.length; i++) {
+    const h = dichas[i].t - (dichas[i - 1].t + DURA[dichas[i - 1].k]); huecos.push(h);
+    assert.ok(h >= VOCES.DESCANSO[0] - 0.02, `descanso de ${h}`);
+    assert.notEqual(dichas[i].k, dichas[i - 1].k, 'dos veces la misma');
+  }
+  assert.ok(Math.min(...huecos) < 3 && Math.max(...huecos) > 5, 'el descanso varia');
+  for (const d of dichas) if (d.tipos.includes('relevo')) assert.ok(!/woho|bien_pibe|dio_perfecto/.test(d.k), 'con un relevo habla el relevo');
+  // sin repetir tampoco dentro del grupo, aunque en el medio hable otro
+  const w = dichas.filter(d => /woho/.test(d.k)); for (let i = 1; i < w.length; i++) assert.notEqual(w[i].k, w[i - 1].k);
+  const prueba = (tipo, c, causa) => { let n = 0; for (let s = 1; s < 60; s++) { const x = crearVoces(semilla(s)); x.evento(tipo, causa); if (x.paso(dt, { oculto: false, callado: false, aviones: 4, ...c })) n++; assert.equal(x.paso(dt, { oculto: false, callado: false, aviones: 4 }), null, 'la que no salio no espera'); } return n; };
+  for (const tipo of PRIORIDAD) {
+    assert.equal(prueba(tipo, { oculto: true }, 'death_sea'), 0, `${tipo}: escondido, silencio`);
+    assert.equal(prueba(tipo, { callado: true }, 'death_sea'), 0);
+  }
+  assert.equal(prueba('buque', { aviones: 1 }), 0, 'el ultimo avion no tiene quien lo festeje');
+  assert.ok(prueba('buque', { aviones: 2 }) > 0 && prueba('relevo', { aviones: 1 }, 'death_sea') > 0);
+  assert.equal(grupoRelevo('death_seadart'), 'misil'); assert.equal(grupoRelevo('death_gunfire'), 'bala');
+  assert.equal(grupoRelevo('death_palos'), 'choque'); assert.equal(grupoRelevo('death_seco'), 'fuel');
+  assert.ok(cayoAlguien({ cause: 'death_sea' }) && cayoAlguien({ cause: 'death_seco', spent: 'seco' }));
+  assert.ok(!cayoAlguien({ cambio: true }) && !cayoAlguien({ cause: 'death_fallo_blanco', spent: 'suelta' }));
+  for (const g of Object.values(GRUPOS)) for (const k of Object.keys(g)) assert.ok(DURA[k] && existsSync(new URL(`../assets/sfx/audios/pilots/${k}.wav`, import.meta.url)), k);
+});
+
+// EL DIBUJO DE CADA PIRUETA LANZA ESA PIRUETA (19/12, el autor via DEMO: el menu dibujaba todo con la mano derecha y la mayoria sale
+// con la izquierda). Se toma lo que dibuja render/glifos.js, se lo pasa por las teclas (core/input.js) o los sticks, y el
+// dispatcher de game.js tiene que lanzar la misma — en joystick y en teclado, con la derecha en las flechas y en el mouse
+test('piruetas: lo que dibuja el menu es lo que hay que apretar', async () => {
+  const { COMBO, MOVES, CUALQUIER_MANO, comboDe } = await import('../src/data/moves.js');
+  await import('./shim_dom.mjs'); const { comboGlifos } = await import('../src/render/glifos.js');
+  const game = readFileSync(new URL('../src/game.js', import.meta.url), 'utf8'), input = readFileSync(new URL('../src/core/input.js', import.meta.url), 'utf8');
+  const i1 = game.indexOf('switch (seq.toLowerCase())'), i2 = game.indexOf('switch (seq) {', i1), i3 = game.indexOf('launchMissile:', i2);
+  const leer = t => Object.fromEntries([...t.matchAll(/case '([lrudLRUD]{3,5}|rr|ll)': (?:return )?(?:startRoll|.*?startMove\('(\w+)')/g)].map(m => [m[1], m[2] || 'tonel']));
+  const libres = leer(game.slice(i1, i2)), fijos = leer(game.slice(i2, i3)), lanza = s => libres[s.toLowerCase()] || fijos[s] || null;
+  const tabla = n => Object.fromEntries([...new RegExp(`const ${n} = \\{([\\s\\S]*?)\\n?\\};`).exec(input)[1].matchAll(/(\w+): '(\w+)'/g)].map(m => [m[1], m[2]]));
+  const TOK = tabla('TAPTOK'), FIJAS = tabla('KEYMAP'), FLECHAS = tabla('ARROW_STICK'), QE = tabla('KEYMAP_LIBRE');
+  const NOM = { '←': 'ArrowLeft', '→': 'ArrowRight', '↑': 'ArrowUp', '↓': 'ArrowDown' };
+  const toque = (g, mouse) => {
+    if (g.k === 'stick') { const d = g.dirs[0]; return g.lado === 'L' ? d : d.toUpperCase(); }
+    const c = NOM[g.t] || 'Key' + g.t;   // (tocar una flecha devuelve la derecha al teclado: siempre es la mano derecha)
+    return TOK[FIJAS[c] || FLECHAS[c] || (mouse && QE[c])];
+  };
+  const FRENO = { kbreg: 'G', kb: 'SHIFT+↑', padreg: 'L3' }, hechas = new Set();
+  for (const pad of [true, false]) for (const reg of [true, false]) for (const mouse of pad ? [false] : [false, true]) for (const id of Object.keys(MOVES)) {
+    const str = comboDe(id, pad, reg), dice = `${id} ${pad ? 'joystick' : 'teclado'}${mouse ? ' con mouse' : ''}${reg ? ' REGULADOR' : ''}`;
+    assert.ok(str, `${id}: sin combo en data/moves.js`);
+    assert.ok(!/[←→↑↓]/.test(str.replace(/(izq|der|mirar )[←→↑↓]|\[[^\]]*\]/g, '')), `${dice}: una flecha sin mano`);
+    for (const alt of str.split('·').map(a => a.trim())) {
+      const gl = comboGlifos(alt, pad, mouse).gl, freno = /^\[/.test(alt);
+      if (id === 'derrape') { const t = gl.filter(g => g.k !== 'txt').map(g => toque(g, mouse)).join(''); assert.ok(t === 'LrRl' || t === 'RlLr', `${dice}: ${t}`); continue; }
+      let toques = gl.filter(g => g.k === 'tecla' || g.k === 'stick');
+      if (freno) {
+        if (!pad || reg) { const f = gl.find(g => g.k === 'tecla' || g.k === 'hombro'); assert.equal(f.t, FRENO[(pad ? 'pad' : 'kb') + (reg ? 'reg' : '')], dice); if (f.k === 'tecla') toques = toques.slice(1); }
+        else { assert.equal(gl[0].t, 'L2'); toques = toques.filter((g, i) => !(i === 0 && g.lado === 'R')); }
+        // (adentro del freno el juego mira `inp.u` / `inp.d`: la mano izquierda)
+        assert.equal(toques.map(g => toque(g, mouse)).join(''), { cobra: '', mortal: 'ud', cobrainv: 'd', cielo: 'uuu', barrena: 'ddd' }[id], dice); continue;
+      }
+      if (/^mirar/.test(alt)) {
+        const arriba = id.startsWith('climb'); assert.ok(toques[0].hold, dice);
+        assert.equal(toques.map(g => toque(g, mouse)).join(''), arriba ? 'Uuu' : 'Ddd', dice); continue;
+      }
+      const s = toques.map(g => toque(g, mouse)).join('');
+      assert.equal(lanza(s), id, `${dice}: dibuja ${s}`); hechas.add(CUALQUIER_MANO.includes(id) ? s.toLowerCase() : s);
+      assert.equal(CUALQUIER_MANO.includes(id), !!libres[s.toLowerCase()], `${id}: cualquier mano`);
+    }
+  }
+  for (const s of [...Object.keys(libres), ...Object.keys(fijos)]) assert.ok(hechas.has(s), `el combo '${s}' (${lanza(s)}) no esta dibujado`);
+  assert.deepEqual(Object.keys(COMBO).sort(), Object.keys(MOVES).sort());
+});
+
+test('mira baja: el descenso sale al soltar la mira con dos toques seguidos, y nunca por apuntar', async () => {
+  const { crearMiraBaja } = await import('../src/core/mirada.js');
+  const dt = 1 / 60;
+  // guion: [s de mira, s hasta el 1er toque, s entre toques, tira en la mira, picadas con la mira puesta, sube antes]
+  const corre = ({ mira = 0.7, espera = 0.1, entre = 0.15, tira = false, pica = false, sube = false, toques = 2 }) => {
+    const m = crearMiraBaja(); let sale = 0; const paso = o => { if (m.step(dt, { mira: false, tira: false, baja: false, sube: false, ...o })) sale++; };
+    for (let t = 0, i = 0; t < mira; t += dt, i++) paso({ mira: true, baja: pica && i % 8 === 0, tira: tira && i === 20 });
+    for (let t = 0; t < espera; t += dt) paso({});
+    if (sube) paso({ sube: true });
+    for (let k = 0; k < toques; k++) { paso({ baja: true }); for (let t = 0; t < entre; t += dt) paso({}); }
+    return sale;
+  };
+  assert.equal(corre({}), 1, 'mantener, soltar y dos toques');
+  assert.equal(corre({ mira: 5, pica: true, toques: 0 }), 0, 'picar mientras se apunta no es el combo');
+  assert.equal(corre({ mira: 3, pica: true, toques: 1 }), 0, 'los toques de la mira no cuentan para despues');
+  assert.equal(corre({ mira: 0.3 }), 0, 'un toque de mira no arma');
+  assert.equal(corre({ tira: true }), 0, 'despues de tirar, picar es picar');
+  assert.equal(corre({ entre: 0.5 }), 0, 'dos correcciones sueltas no son el combo');
+  assert.equal(corre({ espera: 1.5 }), 0, 'la ventana se cierra');
+  assert.equal(corre({ sube: true }), 0, 'subir desarma');
+});
+
+test('rayos de la concentracion: viven en segundos, se turnan y no tiemblan por cuadro', async () => {
+  const { crearChispazos, brilloRayo, forma, sorteo, RAYO } = await import('../src/core/chispazo.js');
+  const p = forma(0, 0, 40, 10, 0.2, sorteo(3));
+  assert.equal(p.length, 17); assert.deepEqual(p[0], [0, 0]); assert.deepEqual(p[16], [40, 10]);
+  assert.ok(p.every(q => Math.abs(q[1] - q[0] / 4) < 40 * 0.45), 'no se va lejos de la recta');
+  assert.equal(brilloRayo(-0.01), 0); assert.ok(brilloRayo(0.03) > 0.9); assert.equal(brilloRayo(RAYO.CAE + RAYO.QUEDA + RAYO.APAGA), 0);
+  for (const fps of [30, 60, 120]) {
+    const R = crearChispazos({ max: 4, cada: 0.075, cadaGrande: 0.55 }), vistos = new Set(), grandes = new Set();
+    for (let i = 0; i < fps * 4; i++) {
+      const v = R.paso(i / fps, () => ({ x0: 0, y0: 0, x1: 30, y1: 0, abre: 0.2 }));
+      assert.ok(v.length <= 4);
+      for (const r of v) { vistos.add(r); if (r.grande) grandes.add(r); }
+    }
+    assert.ok(vistos.size > 25 && vistos.size < 60, fps + ' fps: ' + vistos.size);
+    assert.ok(grandes.size >= 4 && grandes.size <= 9, 'grandes: ' + grandes.size);
+  }
+});
+
+test('la bomba al buque, en dos mensajes: si le pego o no, y despues que paso', async () => {
+  const B = await import('../src/systems/blanco.js'), { blanco, altoEn } = await import('../src/core/blanco.js'), { BL } = await import('../src/data/blanco.js');
+  const dicen = (pm, tierra) => {   // cruza el casco y, si no le pego, cae
+    B.preparar(true, 'HMS SHEFFIELD', 5000, { PZ: 16, W: 480 }, undefined, { vuelta: true });
+    blanco.z = blanco.zPrev = 200; Object.assign(pm, { z: 205, t: 3 });
+    if (!B.golpe(pm, 190)) B.corta(pm, tierra);
+    return B.resultados().map(r => r.k + (r.tierra ? ':tierra' : '')).join(' ');
+  };
+  const alto = blanco.base + BL.LEN;
+  assert.equal(dicen({ x: 0, y: alto }), 'larga cayo');
+  assert.equal(dicen({ x: BL.LEN / 2 + 3, y: 4 }), 'costado cayo');
+  assert.equal(dicen({ x: 0, y: alto }, true), 'larga cayo:tierra', 'en tierra no dice agua');
+  assert.equal(dicen({ x: 0, y: alto, tanque: 'lleno' }), 'larga', 'un tanque no es una bomba: un solo mensaje');
+  B.preparar(true, 'HMS SHEFFIELD', 5000, { PZ: 16, W: 480 }, undefined, { vuelta: true }); blanco.z = blanco.zPrev = 200;
+  B.corta({ x: 0, y: 1, z: 150 }, false); assert.equal(B.resultados().map(r => r.k).join(' '), 'corta cayo'); assert.equal(blanco.juzgada, true);
+  // la que pega sin armarse: no revienta, y no pide ¡LE ERRASTE!
+  const pm = { x: 0, y: blanco.base + altoEn(0) / 2, z: 205, t: 0.1 }; assert.equal(B.golpe(pm, 190), true);
+  assert.equal(B.resultados().map(r => r.k).join(' '), 'dormida'); assert.equal(blanco.golpeK, null);
+  pm.t = 3; pm.exocet = true; assert.equal(B.golpe(pm, 190), true); assert.equal(blanco.golpeK, 'explota'); assert.equal(B.resultados().length, 0);
+  B.preparar(false);
+});
+
+test('la estampita y los nombres de las armas no pisan nada (core/hueco.js)', async () => {
+  const { seTocan, lugarLibre, nombresQueEntran } = await import('../src/core/hueco.js');
+  const M = { x: 234, w: 82, h: 17, yMin: 40, yMax: 124 }, reloj = { x: 265, y: 146, w: 26, h: 26 }, voz = { x: 190, y: 100, w: 126, h: 28 };
+  assert.equal(lugarLibre([reloj], M), 124);
+  const y = lugarLibre([reloj, voz], M); assert.ok(y + M.h <= voz.y, 'con una voz, arriba de ella');
+  assert.equal(lugarLibre([{ x: 200, y: 0, w: 120, h: 180 }], M), null, 'sin lugar, espera');
+  // LOS NOMBRES: de lejos gana el primero; al acercarse entran todos, y en el limite no titila
+  const it = k => [['a', 0], ['b', 8], ['c', 30]].map(([id, x]) => ({ id, x: x * k, y: 0, w: 20, h: 6 }));
+  assert.deepEqual([...nombresQueEntran(it(0.5))], ['a']);
+  assert.deepEqual([...nombresQueEntran(it(4))], ['a', 'b', 'c']);
+  for (let k = 0.2; k < 5; k += 0.05) { const v = nombresQueEntran(it(k)), q = it(k).filter(i => v.has(i.id)); assert.ok(v.has('a')); for (const m of q) for (const n of q) assert.ok(m === n || !seTocan(m, n)); }
+  const par = d => [{ id: 1, x: 0, y: 0, w: 20, h: 6 }, { id: 2, x: 20 + d, y: 0, w: 20, h: 6 }];
+  assert.equal(nombresQueEntran(par(2)).size, 1); assert.equal(nombresQueEntran(par(2), new Set([1, 2])).size, 2);
+  // todo tipo de arma con nombre tiene su lugar en el orden
+  const { SISTEMAS, SIS_ORDEN } = await import('../src/data/sistemas_buque.js');
+  for (const [t, d] of Object.entries(SISTEMAS)) assert.ok(d.eterno || SIS_ORDEN.includes(t), t);
+});
+test('los carteles no pierden las tildes: ninguno las saca, y las que la letra trae vacias se dibujan', async () => {
+  const fs = await import('node:fs'), leer = f => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+  const h = leer('src/render/hud.js').split('\n').filter(l => l.includes("normalize('NFD')"));
+  assert.equal(h.length, 1, 'solo sinTilde (comparar nombres) puede sacar tildes: ' + h.join(' | ')); assert.ok(h[0].includes('export const sinTilde ='));
+  assert.ok(/AVISO_FUENTE = 'Gomarice'/.test(leer('src/render/ctx.js')));
+});
+
+test('letreros del centro: uno por vez, gana el urgente, y nunca dos que se contradicen', async () => {
+  const { crearTurno, tipeo, LETRERO } = await import('../src/core/letrero.js');
+  const ver = (t, a, hasta, dt = 0.05) => { const v = []; for (let k = a; k <= hasta; k += dt) { const l = t.paso(k); const n = l ? l.txt : '-'; if (v[v.length - 1] !== n) v.push(n); } return v.join(' '); };
+  let t = crearTurno(); t.pon({ id: 'momentum', txt: 'UNO', dura: 2 }, 0); t.paso(0.2); t.pon({ id: 'momentum', txt: 'DOS', dura: 2 }, 0.3);
+  assert.equal(ver(t, 0.3, 5), 'DOS -', 'del mismo grupo, manda el ultimo');
+  t = crearTurno(); t.pon({ id: 'radar', txt: 'RADAR', dura: 2 }, 0); t.paso(0); t.pon({ id: 'escapa', txt: 'ESCAPA', dura: 1.75 }, 0.2);
+  assert.equal(ver(t, 0.2, 6), 'ESCAPA RADAR -', 'el urgente corta y el otro vuelve');
+  t = crearTurno(); t.pon({ id: 'tiro', txt: 'LARGA', dura: 1.1 }, 0); t.pon({ id: 'tiro', txt: 'FALLASTE', dura: 1.1 }, 0); t.pon({ id: 'escapa', txt: 'ESCAPA', dura: 1.75 }, 0.5);
+  assert.equal(ver(t, 0.5, 6), 'LARGA FALLASTE ESCAPA -');
+  t = crearTurno(); t.pon({ id: 'escapa', txt: 'ESCAPA', dura: 1.75 }, 0); t.paso(0); t.pon({ id: 'momentum', txt: 'MOM', dura: 1.75 }, 0.1);
+  assert.equal(ver(t, 0.1, 5), 'ESCAPA -', 'lo que ya no viene a cuento caduca');
+  t = crearTurno(); t.pon({ id: 'escapa', txt: 'ESCAPA', dura: 1.75 }, 0); t.paso(0); t.corre(10);
+  assert.ok(t.paso(10.5).t < 0.6, 'la pausa no lo gasta');
+  // se lee entero bien antes de irse, sea del largo que sea
+  for (const n of [7, 20, 47]) { const d = 1.75 / 1.5; assert.equal(tipeo(n, LETRERO.TIPEA, d).n, n); assert.equal(tipeo(n, d - LETRERO.BORRA - 0.01, d).n, n); assert.equal(tipeo(n, d, d).n, 0); }
+});

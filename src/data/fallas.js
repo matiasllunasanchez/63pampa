@@ -62,10 +62,12 @@ export function recortar(f) {
 }
 
 /** LA TIRADA DE UNA SALIDA para un avion: suma a lo que ya traia (`previas`), sin bajar nada. */
-/** `k`: cuanto mas (o menos) probable es cada falla con este avion (data/perfiles.js `fallasK`). */
-export function tirarFallas(previas = {}, rnd = Math.random, k = 1) {
+/** `k`: cuanto mas (o menos) probable es cada falla con este avion (data/perfiles.js `fallasK`). `sin`: los sistemas que este
+ *  avion NO TIENE (18/12: sin cañon no hay CAÑONES MUDOS que mandar al taller). */
+export function tirarFallas(previas = {}, rnd = Math.random, k = 1, sin = []) {
   const f = { ...previas };
   for (const id of SISTEMAS_ID) {
+    if (sin.includes(id)) continue;
     const s = SISTEMAS[id];
     if (rnd() >= s.base * k) continue;
     const g = pesado(s.grados, rnd) + 1;
@@ -75,10 +77,10 @@ export function tirarFallas(previas = {}, rnd = Math.random, k = 1) {
 }
 
 /** LA ESQUIRLA sobre `f`: con ESQUIRLA.p, un sistema elegido por peso se daña (o sube un grado). Devuelve
- *  { fallas, sistema } — sistema null si no paso nada. */
-export function esquirla(f, rnd = Math.random) {
+ *  { fallas, sistema } — sistema null si no paso nada. `sin`: como en tirarFallas. */
+export function esquirla(f, rnd = Math.random, sin = []) {
   if (rnd() >= ESQUIRLA.p) return { fallas: f, sistema: null };
-  const ids = Object.keys(ESQUIRLA.pesos), id = ids[pesado(ids.map(k => ESQUIRLA.pesos[k]), rnd)];
+  const ids = Object.keys(ESQUIRLA.pesos).filter(k => !sin.includes(k)), id = ids[pesado(ids.map(k => ESQUIRLA.pesos[k]), rnd)];
   const n = { ...f, [id]: Math.min(3, (f[id] || 0) + 1) };
   return { fallas: recortar(n), sistema: id };
 }

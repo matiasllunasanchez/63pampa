@@ -1254,3 +1254,25 @@ test('la fila del tablero: las mismas cajas en PATRIA y CICLO, con y sin armas n
   }
   assert.ok(ref.includes('294,166,22,6'), 'falta la caja de las chafitas debajo del SECUNDARIA: ' + ref);
 });
+
+// EL HERCULES SIN CAÑON (18/12, el autor: "se le saca el cañón"): no lo trae, no lo gana y no se le rompe
+test('el Hercules no lleva cañon: ni de fabrica, ni por carta, ni en las fallas', async () => {
+  const { ofertaSuelta, CARTAS } = await import('../src/data/banco_suelto.js');
+  const { capacidadesDe } = await import('../src/data/perfiles.js');
+  const { tirarFallas, esquirla } = await import('../src/data/fallas.js');
+  const h = PLANES.find(p => p.key === 'herc');
+  assert.ok(h.sinCanon && h.nuncaCanon && !h.canon && !h.sinArmas, 'sin cañon, con bombas');
+  const deCanon = new Set(CARTAS.filter(c => c.id === 'canon' || c.necesita === 'canon').map(c => c.id));
+  assert.ok(deCanon.size >= 6);
+  for (const tiene of [[], ['canon'], ['canon', 'metralla2', 'potencia2']]) for (let k = 0; k < 300; k++) {
+    const { cartas } = ofertaSuelta(tiene, { avion: h, puede: {} });
+    assert.equal(cartas.length, 3, 'le quedan cartas que ofrecer');
+    for (const c of cartas) assert.ok(!deCanon.has(c.id), c.id + ' ofrecida al Hercules');
+  }
+  assert.equal(capacidadesDe(h).find(c => c.icono === 'canon').r, 'SIN CAÑÓN');
+  for (let k = 0; k < 400; k++) {
+    assert.ok(!tirarFallas({}, Math.random, 5, ['canon']).canon);
+    assert.ok(!esquirla({}, Math.random, ['canon']).fallas.canon);
+  }
+  assert.ok(Array.from({ length: 400 }, () => tirarFallas({}, Math.random, 5)).some(f => f.canon), 'los demas, como siempre');
+});

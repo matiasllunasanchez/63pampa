@@ -59,3 +59,7 @@ export const PERILLAS_SONIDO = {
   ambiente: ['ambiente', 'enemigo', 'pantalla'],
   unidad: ['vuelo', 'combate', 'atencion', 'voz'],
 };
+/** LOS VOLUMENES DE FABRICA, de 0 a 10 (19/12, el autor via DEMO: MUSICA 90, AMBIENTE 50, UNIDAD 60; A PRUEBA, quiza la musica
+ *  a 80; antes 70 / 80 / 100). Salen de aca los de arranque (systems/audio.js y la pantalla de OPCIONES), RESTAURAR VALORES y
+ *  el de volver del silencio. El que ya guardo los suyos se los queda. */
+export const VOL_FABRICA = { musica: 9, ambiente: 5, unidad: 6 };

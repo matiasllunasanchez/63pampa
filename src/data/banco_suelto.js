@@ -220,6 +220,7 @@ function ofrecible(c, owned, ctx) {
   const av = ctx.avion;
   // el CAÑON solo existe para los que no lo traen; y las de la metralla, en esos, recien con el CAÑON
   if (c.id === 'canon' && !(av && av.sinCanon)) return false;
+  if (av && av.nuncaCanon && (c.id === 'canon' || c.necesita === 'canon')) return false;   // (18/12: el HERCULES no lo gana nunca)
   if (c.necesita === 'canon' && av && av.sinCanon && !tiene(owned, 'canon')) return false;
   return true;
 }

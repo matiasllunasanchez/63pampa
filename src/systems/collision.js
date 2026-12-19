@@ -1054,7 +1054,7 @@ export function collisionSystem(dt) {
         pm.z = 9999; continue;
       }
       if (detonate) {
-        blancoSys.corta(pm);   // si habia buque adelante: se quedo corta
+        blancoSys.corta(pm, enTierra);   // si habia buque adelante: se quedo corta; si ya lo paso, donde cayo
         explodeAt(pm.x, enTierra ? gy : 1, pm.z, true); run.shake = Math.min(6, run.shake + 1.6);
         columnaBomba(pm.x, enTierra ? gy : 1, pm.z, !enTierra);   // lo que levanta: agua o tierra
         let hit = 0;

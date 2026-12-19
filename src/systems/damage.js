@@ -106,7 +106,7 @@ export function takeHit(cause) {
   if (run.exoPil) return true;
   if (esDisparo(cause) && Math.random() < esquiveAhora()) {
     stats.dodges = (stats.dodges || 0) + 1; run.esquivoT = run.t;
-    { const s = proj(plane.x, plane.y, PZ); golpeTexto(s.x, s.y - 14, T('esquivo'), P.accent); }   // (15/12: junto al avion)
+    { const s = proj(plane.x, plane.y, PZ); golpeTexto(s.x, s.y - 14, T('esquivo'), P.accent, true); }   // (15/12: junto al avion)
     beep(1250, 0.07, 'triangle', 0.035, 1900);
     return false;
   }

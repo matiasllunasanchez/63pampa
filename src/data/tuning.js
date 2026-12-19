@@ -1311,7 +1311,7 @@ export const BALA_AGUA = { DT: 0.11, PROB: 0.7, V: 1, TONO: 0.12 };
 // cerrar la sexta el bloqueo. La cara aparece recien en la espera de 3 s (antes de la sexta) y sigue en el bloqueo
 export const MAREO = { ESPERA: [0, 0, 0, 1, 2, 3], TOPE: 6, BLOQUEO: 5, RESET: 3, CARA: 5 };
 // LA G SOSTENIDA (18/12, el autor via DEMO; Ureta en docs/historia/TESTIMONIO_URETA.md: "una C con G sostenida, para que el
-// misil no pegue"). Independiente del freno, con su combo (↑→→ / ↑←←). Medida en `p` (fraccion de DUR, data/moves.js):
+// misil no pegue"). Independiente del freno, con su combo (↑→↑→→ / ↑←↑←←). Medida en `p` (fraccion de DUR, data/moves.js):
 //   ENTRA  levanta la trompa hasta COBRA (la MITAD de la pose del freno: nace donde esta el avion, apenas mas cerca)
 //   IDA    hasta aca se corre al costado (LADO) girando la trompa (la C de ida); PUNTA: la sostiene en la otra punta
 //   VUELVE hasta aca desanda la C hasta su carril; despues baja la trompa y sale de frente

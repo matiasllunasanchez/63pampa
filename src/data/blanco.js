@@ -177,6 +177,13 @@ export const BL = {
   NEGRO_T: 2.4,
   SALIDA_T: 1.2,
 
+  /** LA ALARMA DEL BUQUE (INCOMING INCOMING, 19/12, el autor via DEMO: solo "cerca del barco o arriba, y quiza un poquito
+   *  mientras se aleja, pero no mas"): suena por DISTANCIA, en unidades de mundo. ANTES: desde donde entra, acercandose (el
+   *  borde lejano de la ventana de suelta, ~444 a 18 m: systems/blanco.js `ejes`), subiendo parejo hasta plena arriba del
+   *  buque. DESPUES: lo que tarda en apagarse al pasarlo (~2,5 s a 140 u/s). El resto del escape, callada. */
+  ALARMA_ANTES: 450,
+  ALARMA_DESPUES: 350,
+
   /** EL ESCAPE (PLAN_VUELTA_REAL §2.B, V0). En una mision CON VUELTA, pegarle no corta: en el cruce
    *  te ponen en todas las estrellas y el pasillo sigue hasta que las pierdas; recien ahi, el
    *  viraje. `EST_S` es cuanto hay que aguantar escondido por estrella — el general

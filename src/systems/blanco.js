@@ -217,6 +217,7 @@ function armar() {
   if (c.bombasN) { blanco.ala = 'bomba'; blanco.alaN = c.bombasN - c.buqueN; blanco.centroN = c.buqueN; }
   if (c.centroN) blanco.centroN = c.centroN;   // (el A-4C del 30 de mayo: tres en el centro — data/cargas.js)
   blanco.tuvoVentana = false;   // pasada nueva: la ventana de la anterior no cuenta
+  blanco.juzgada = false;
   blanco.perdidaT = -1;
   blanco.trabada = false;       // avion nuevo, pilon nuevo
   if (sinArmas) { blanco.ala = null; blanco.alaN = 0; blanco.centroN = 0; }
@@ -304,20 +305,30 @@ export const cues = () => blanco.cues.splice(0);
 
 /** EL GOLPE QUE NO REVIENTA (17/12, el autor via DEMO: "cuando la bomba le pega y no explota no se entiende nada"): lo que
  *  le paso a la bomba que toco el casco sin estallar —'falla', 'fallacaida', 'dormida' o 'tarde'— y donde. Lo leen game.js
- *  (el ruido, el temblor y el rotulo ¡LE DIO! ¡NO EXPLOTÓ!) y render/blanco.js (la bomba clavada que humea). `n` cuenta. */
+ *  (el ruido y el temblor) y render/blanco.js (la bomba clavada que humea; con `pasa`, el agujero y la columna del otro lado). */
 let impactoN = 0;
-const impacto = (k, pm) => { blanco.impacto = { k, x: pm.x, y: Math.max(blanco.base + 1, pm.y), t: run.t, n: ++impactoN }; };
+const impacto = (k, pm, pasa) => { blanco.impacto = { k, x: pm.x, y: Math.max(blanco.base + 1, pm.y), t: run.t, n: ++impactoN, pasa: !!pasa }; resultado(pasa ? 'atraviesa' : k, pm); };
+/** COMO SALIO, para los dos carteles del centro (19/12; game.js `tiroDice`). `k`: 'dormida' | 'falla' | 'fallacaida' | 'tarde' |
+ *  'atraviesa' (pego sin estallar) · 'larga' | 'corta' | 'costado' (no le pego) · 'cayo' (la que no le pego, donde termino) ·
+ *  'estallaTarde'. La que revienta no pasa por aca: la dice la camara lenta (`golpeK`). */
+function resultado(k, pm, tierra) {
+  if (k !== 'cayo' && k !== 'estallaTarde') blanco.juzgada = true;
+  blanco.resultados.push({ k, pm, tierra: !!tierra });
+}
+/** Lo que falta decir, y se vacia. */
+export const resultados = () => blanco.resultados.splice(0);
 
-const veredicto = (clave, x, y, z, col) => {
+const veredicto = (clave, x, y, z, col, mudo) => {
   blanco.res = clave; blanco.resT = run.t;
   seña(clave);
   // ¡HUNDIDO! NO SE ESCRIBE (pedido del autor, 23/9: "el texto hundido quitalo"): lo cuentan la
   // explosion, la camara lenta y Puma. Los demas veredictos si, porque dicen para donde corregir.
   if (clave === 'hundido') return;
-  // …NI LA LARGA (autor, 7/10): esa la cuenta el rotulo gris ¡MUY LARGA! ¡FALLASTE! (game.js)
-  if (clave === 'larga') return;
+  // …NI LA LARGA (autor, 7/10), NI LA CORTA SOBRE EL BUQUE, NI LA QUE ESTALLA TARDE (19/12, `mudo`): las cuentan los carteles del
+  // centro, ¡NO IMPACTÓ! y ¡ESTALLÓ! (game.js `tiroDice`)
+  if (clave === 'larga' || mudo) return;
   // …NI LA QUE NO ESTALLA (17/12, el autor via DEMO: "sacar la tarjeta repetida de arriba a la derecha"): la cuenta el
-  // rotulo del centro, ¡LE DISTE! ¡NO EXPLOTÓ! (game.js dudT0)
+  // rotulo del centro, ¡IMPACTÓ! ¡NO ESTALLÓ! (game.js `tiroDice`)
   if (clave === 'falla' || clave === 'fallacaida' || clave === 'dormida') return;
   const s = proj(x, y, z);
   popup(Math.max(40, Math.min(W - 40, s.x)), s.y - 14, T('bl_' + clave), col);
@@ -384,9 +395,12 @@ export function golpe(pm, z0) {
   // se la saltaria entera en un cuadro.
   if (!(z0 < blanco.zPrev && pm.z >= blanco.z)) return false;
   const h = altoEn(pm.x);
-  if (h < 0) return false;                                   // cruzo por fuera de la eslora
+  if (h < 0) {                                               // cruzo por fuera de la eslora
+    if (!pm.costado && Math.abs(pm.x - BL.X) <= BL.LEN / 2 + 12) { pm.costado = true; resultado('costado', pm); }
+    return false;
+  }
   if (pm.y > blanco.base + h) {                              // por encima: se la lleva el mar de atras
-    if (!pm.larga) { pm.larga = true; veredicto('larga', pm.x, pm.y, blanco.z, P.dim); if (pm.y - (blanco.base + h) <= BL.CERCA_Y) cerca(pm.x, pm.y, blanco.z); }
+    if (!pm.larga) { pm.larga = true; veredicto('larga', pm.x, pm.y, blanco.z, P.dim); resultado('larga', pm); if (pm.y - (blanco.base + h) <= BL.CERCA_Y) cerca(pm.x, pm.y, blanco.z); }
     return false;
   }
   const zn = zonaEn(pm.x);
@@ -431,10 +445,14 @@ export function golpe(pm, z0) {
       // frustracion, sin consejo que dar); si cayo poco, que la suelte mas alto y mas temprano.
       const bien = (pm.t || 0) >= bi.pDet[2];
       veredicto(bien ? 'falla' : 'fallacaida', pm.x, pm.y, blanco.z, P.warn);
-      impacto(r === 'tarde' ? 'tarde' : bien ? 'falla' : 'fallacaida', pm);
+      // EN LAS PUNTAS DEL CASCO LO ATRAVIESA (19/12, el autor via DEMO: "ATRAVESÓ EL OBJETIVO y CAYO AL AGUA"): sale por el otro
+      // lado y levanta agua; en el centro queda adentro. SOLO SE VE: el daño, los puntos y el sorteo son los mismos
+      impacto(r === 'tarde' ? 'tarde' : bien ? 'falla' : 'fallacaida', pm, r !== 'tarde' && zn === 'extremo' && blanco.tipo !== 'estructura');
+      blanco.golpeK = null;
       return true;
     }
   }
+  blanco.golpeK = pm.tanque === 'vacio' ? 'seco' : 'explota'; blanco.juzgada = true;
   if (pm.tanque === 'vacio') explodeAt(pm.x, pm.y, blanco.z, false, true, true);   // chapa contra chapa
   else estalla(pm.x, pm.y, !pm.tanque && (bi.grande || pm.exocet));
   if (pm.exocet) exocetGrande(pm.x, pm.y);
@@ -539,7 +557,7 @@ function tarde(dt) {
   blanco.hundido = true; blanco.sinkT = 0;
   sumar(BL.PTS_HUNDIDO - (blanco.cobroBomba || BL.PTS_AVERIA));   // lo de la falla ya lo habia cobrado al pegar
   // a la vista, el cartelito sobre el buque; ya cruzado, solo lo canta Puma
-  if (blanco.z > PZ) veredicto('tarde', blanco.tardeX, blanco.tardeY, blanco.z, P.accent);
+  if (blanco.z > PZ) { veredicto('tarde', blanco.tardeX, blanco.tardeY, blanco.z, P.accent, true); resultado('estallaTarde', null); }
   else { blanco.res = 'tarde'; blanco.resT = run.t; seña('tarde'); }
   explotaBomba(); run.shake = Math.min(8, run.shake + 3);
 }
@@ -549,10 +567,15 @@ const enBoquete = x => blanco.boquetes.some(b => Math.abs(x - b.x) <= b.r);
 
 /** La bomba `pm` toco el agua. Si fue ANTES del buque, se lo dice: "corta" es la mitad de la
  *  lectura — sin esto errar por corto y errar por largo se ven igual. */
-export function corta(pm) {
-  if (!blanco.on || blanco.escapando || pm.larga || pm.z >= blanco.z) return;
+export function corta(pm, tierra) {
+  if (pm.larga || pm.costado) { if (blanco.on && !pm.tanque) resultado('cayo', pm, tierra); return; }   // la que paso: donde termino
+  if (!blanco.on || blanco.escapando || pm.z >= blanco.z) return;
   if (Math.abs(pm.x - BL.X) > BL.LEN / 2 + 12) return;
-  veredicto('corta', pm.x, blanco.base, pm.z, P.dim);
+  // EL CARTEL DEL CENTRO solo si era para el buque: con el a tiro (un tanque, que se suelta por peso, recien de cerca). De mas lejos
+  // —una bomba del ala para algo del camino— queda el CORTA chico de siempre
+  const alCentro = !blanco.cumplido && (pm.tanque ? aTiro() && blanco.z - PZ < 900 : aTiro());
+  veredicto('corta', pm.x, blanco.base, pm.z, P.dim, alCentro);
+  if (alCentro) { resultado('corta', pm); if (!pm.tanque) resultado('cayo', pm, tierra); }
   cuentaCiclo.cercaZ = Math.round(blanco.z - pm.z);
   if (blanco.z - pm.z <= BL.CERCA_Z) cerca(pm.x, blanco.base, pm.z);
 }
@@ -887,6 +910,8 @@ function otraPasada() {
 /** Estamos en EL ESCAPE (PLAN_VUELTA_REAL V0): el buque quedo atras hundido, y el pasillo sigue
  *  hasta que pierdas las estrellas. */
 export const escapando = () => blanco.on && blanco.escapando;
+/** Del golpe al fin del escape (en las que tienen escape): nada nuevo tapa el tablero — el aviso de estampita espera (game.js). */
+export const enLaHuida = () => blanco.on && (blanco.escapando || (blanco.conVuelta && blanco.cumplido));
 
 /** EL VIRAJE: se termino el escape. El buque sale de escena del todo —ni dibujo, ni alarma, ni
  *  HUD—: lo que sigue es la vuelta. */
@@ -894,9 +919,14 @@ export function terminarEscape() { blanco.escapando = false; blanco.on = false; 
 
 /** El factor del reloj del mundo: BL.LENTO desde el impacto armado hasta el cruce, 1 si no. */
 export const slow = () => blanco.on && blanco.lento ? BL.LENTO : 1;
-/** LA ALARMA DEL BUQUE: suena desde el primer impacto armado (el loop `alarm` de data/sfx.js, el
- *  que usaba el MOMENTUM viejo). Se calla sola cuando el vuelo termina. */
+/** YA LE PEGASTE con una armada (el tutorial lo mira para el paso siguiente). Hasta el 19/12 era tambien la alarma. */
 export const alarma = () => blanco.on && blanco.dano > 0;
+/** LA ALARMA DEL BUQUE, 0..1 por distancia (el loop `alarm` de data/sfx.js): BL.ALARMA_ANTES / ALARMA_DESPUES. */
+export function alarmaVol() {
+  if (!blanco.on || !(blanco.z || blanco.zPrev)) return 0;   // (0 y 0: recien armado, todavia sin lugar)
+  const d = blanco.z - PZ;
+  return Math.max(0, 1 - Math.abs(d) / (d >= 0 ? BL.ALARMA_ANTES : BL.ALARMA_DESPUES));
+}
 
 /** Hay camara lenta obligada ahora (para el marco del MOMENTUM, que se dibuja igual). */
 export const lento = () => blanco.on && blanco.lento;

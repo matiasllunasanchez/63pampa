@@ -10,7 +10,7 @@
 // ⚠ TODOS LOS NUMEROS SON DE JUEGO: la cadencia y la dotacion reales solo estan verificadas para el Colt del A-4
 // (docs/historia/ARMAMENTO_1982.md §2: 1.000 disparos/min por cañon, 100 tiros cada uno), y el juego no las usa: el
 // colt20 es el cañon de siempre, la vara. El DEFA del Mirage 5P y del SUE, el DEFA 553 del MB-339 y del Pampa, y las
-// cadencias de todos: ⚠ sin fuente. El HERCULES no esta aca: su cañon central (data/planes.js `canon`) es invento de juego.
+// cadencias de todos: ⚠ sin fuente. El HERCULES no esta aca: desde el 18/12 no lleva cañon (data/planes.js `nuncaCanon`).
 export const CANONES = {
   colt20:  { cal: 20, cad: 9, dano: 1, cinta: 3.125, disp: 0, vel: 300, traba: 1, municion: null },
   defa30:  { cal: 30, cad: 7, dano: 1.6, cinta: 2.5, disp: 0, vel: 300, traba: 0.6, municion: null },

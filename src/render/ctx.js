@@ -43,6 +43,16 @@ export const ctx = cv.getContext('2d');
 const TILDE_FUENTE = 'EmbolismSpark', CON_MARCA = /[áéíóúÁÉÍÓÚñÑüÜ]/;
 const MARCA = { á: 'a', é: 'e', í: 'i', ó: 'o', ú: 'u', Á: 'A', É: 'E', Í: 'I', Ó: 'O', Ú: 'U', ñ: 'n', Ñ: 'N', ü: 'u', Ü: 'U' };
 const fillTextNativo = ctx.fillText.bind(ctx);
+// …Y LAS DE GOMARICE (19/12, via DEMO, lo vio VISUALES: los carteles decian "PROXIMO BLANCO" y "MASTILES"). La letra de los avisos trae
+// VACIAS las vocales con tilde y la Ñ; cada cartel les sacaba la tilde para que no faltara la letra. Ahora se escribe la letra
+// pelada de Gomarice y la marca va encima, igual que arriba; y el ancho se mide sobre esa misma letra (styles.css las pedia
+// prestadas a OtflagSans, que es casi el doble de ancha)
+const AVISO_FUENTE = 'Gomarice', pelada = t => t.replace(/[áéíóúÁÉÍÓÚñÑüÜ]/g, c => MARCA[c]);
+const medirNativo = ctx.measureText.bind(ctx);
+ctx.measureText = function (txt) {
+  const t = String(txt);
+  return medirNativo(CON_MARCA.test(t) && ctx.font.includes(AVISO_FUENTE) ? pelada(t) : txt);
+};
 // LA "í" DE OTFLAG SANS (13/12, el autor: "se ve como una l con tilde"). En grande la letra la dibuja bien, pero al cuerpo
 // de los menus (8-9 px de diseño) el acento se pega al palito y se lee una "l" alta. Se escribe la "ı" sin punto (la letra
 // la trae, mismo ancho) y el acento se dibuja aparte, con aire sobre la altura de la x (0.525 del cuerpo)
@@ -68,8 +78,9 @@ function fillTextIOtflag(t, x, y, maxW) {
 ctx.fillText = function (txt, x, y, maxW) {
   const t = String(txt);
   if (t.includes('í') && ctx.font.includes(I_FUENTE)) { fillTextIOtflag(t, x, y, maxW); return; }
-  if (maxW === undefined) fillTextNativo(txt, x, y); else fillTextNativo(txt, x, y, maxW);
-  if (!CON_MARCA.test(t) || !ctx.font.includes(TILDE_FUENTE)) return;
+  const marcas = CON_MARCA.test(t), aviso = marcas && ctx.font.includes(AVISO_FUENTE), sale = aviso ? pelada(t) : txt;
+  if (maxW === undefined) fillTextNativo(sale, x, y); else fillTextNativo(sale, x, y, maxW);
+  if (!marcas || !(aviso || ctx.font.includes(TILDE_FUENTE))) return;
   const m = /(\d+(?:\.\d+)?)px/.exec(ctx.font), s = m ? +m[1] : 10;
   const total = ctx.measureText(t).width, k = maxW !== undefined && total > maxW ? maxW / total : 1;
   const al = ctx.textAlign, x0 = al === 'center' ? x - total * k / 2 : (al === 'right' || al === 'end') ? x - total * k : x;
@@ -80,8 +91,8 @@ ctx.fillText = function (txt, x, y, maxW) {
     if (!base) continue;
     const pre = ctx.measureText(t.slice(0, i)).width, w = ctx.measureText(base).width;
     const cx = x0 + (pre + w / 2) * k, mayus = base !== base.toLowerCase();
-    const top = y - s * (mayus ? 0.78 : (base === 'i' ? 0.62 : 0.5));   // arriba de la letra (la i: arriba de su punto)
-    const g = Math.max(0.6, s * 0.075);
+    const top = y - s * (mayus || aviso ? 0.78 : (base === 'i' ? 0.62 : 0.5)) - (aviso ? s * 0.04 : 0);   // arriba de la letra (la i: arriba de su punto)
+    const g = Math.max(0.6, s * (aviso ? 0.12 : 0.075));
     ctx.beginPath();
     if (c === 'ñ' || c === 'Ñ') {                  // la virgulilla: una ese acostada
       const a = w * 0.42 * k, yy = top - s * 0.1;

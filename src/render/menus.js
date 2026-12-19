@@ -16,13 +16,16 @@ import { MISSIONS, climaxOf } from '../data/missions.js';
 import { LIBRO_VUELO, LIBRO_PROXIMAS } from '../data/libro_vuelo.js';
 import { drawLibroPapel } from './libro_papel.js';
 import { CREDITO_COSTA } from '../data/libro_mapa.js';
+import { caraJuan, renglonesJuan, altoJuan } from './juan.js';
+import { cuentaJuan } from '../data/juan_notas.js';
 import { TUTORIAL_ETAPAS } from '../data/tutorial.js';
 import { BANCO, loadoutAt } from '../data/upgrades.js';
 import { fmtDate } from '../systems/saves.js';
 import { iconoDe, ICONO_FW, ICONO_COLS, ICONOS } from '../data/iconos_cartas.js';
 import { capacidadesDe } from '../data/perfiles.js';
 import { CTRL_CATEGORIAS } from '../data/controles.js';
-import { MOVES, COMBO, COMBO_PAD } from '../data/moves.js';
+import { cfg } from '../core/state.js';
+import { MOVES, COMBO, comboDe, CUALQUIER_MANO } from '../data/moves.js';
 import { piruetita } from './piruetita.js';
 import { caraDe } from '../data/voces_cartas.js';
 // LA VERSION del package.json: la mete esbuild al armar el bundle (`--define` en build:game; ninguna capa importa de
@@ -1745,12 +1748,12 @@ export function drawControles(w) {
       if (!id) break;
       const y = y0 + v * PIR_RH;
       if (i % 2) { ctx.fillStyle = '#ffffff'; ctx.globalAlpha = 0.025; ctx.fillRect(xa - 8, y, xv - xa + 16, PIR_RH); ctx.globalAlpha = 1; }
-      const fuente = joy && COMBO_PAD[id] ? padTxt(COMBO_PAD[id]) : COMBO[id];
-      const cg = glifos.comboGlifos(fuente, joy);
+      const fuente = comboPara(id, joy, padTxt);
+      const cg = glifos.comboGlifos(fuente, joy, cfg.aim);
       ctx.textAlign = 'left'; ctx.fillStyle = P.foam; ctx.font = menuFont(10);
       ctx.fillText(txDato(MOVES[id].name), xa, y + 10, 140);
       ctx.fillStyle = P.dim; ctx.font = labelFont(6.5);
-      ctx.fillText(ritmoPirueta(fuente, cg), xa, y + 18, 140);
+      ctx.fillText(ritmoPirueta(fuente, cg, id), xa, y + 18, 140);
       const gw = glifos.dibujar(cg.gl, xg, y + 4, 13, tt + i * 0.37, P.body, true);
       if (cg.espejo) { ctx.fillStyle = P.dim; ctx.font = labelFont(6.5); ctx.fillText(T('ctrlEspejo'), xg + gw + 5, y + 12); }
       // (12/12) EL AVIONCITO haciendo la pirueta, a la derecha de la fila (render/piruetita.js)
@@ -1815,14 +1818,15 @@ function switchMando(joy, foco) {
 const PIR_VIS = 7, PIR_RH = 22;
 export const pirScrollMax = () => Math.max(0, Object.keys(MOVES).length - PIR_VIS);
 /** COMO SE HACE una pirueta, en palabras cortas (debajo de su nombre en CONTROLES → PIRUETAS). */
-function ritmoPirueta(fuente, cg) {
+const comboPara = (id, joy, padTxt) => { const s = comboDe(id, joy, cfg.vert === 'reg'); return joy ? padTxt(s) : s; };
+function ritmoPirueta(fuente, cg, id) {
   // (de la PRIMERA forma: si hay otra, se ve dibujada al lado, despues de la «o»)
   const s = String(fuente || '').split('·')[0], partes = [], c1 = cg.uno || cg;
-  if (/⟳/.test(s)) partes.push(T('ritRolando'));
-  if (/mirar/.test(s)) partes.push(T('ritMirar'));
+  if (/mirar/.test(s)) partes.push(T(/mirar ↓/.test(s) ? 'ritMirarSuelta' : 'ritMirar'));   // (↓ es la mira de la bomba: los toques valen al soltarla)
   if (/\+/.test(s)) partes.push(T('ritJuntas'));
-  const toques = c1.gl.filter(g => (g.k === 'tecla' || g.k === 'stick') && !g.hold).length;
+  const toques = c1.gl.filter((g, i) => (g.k === 'tecla' || g.k === 'stick') && !g.hold && !(i === 0 && s[0] === '[')).length;   // (el freno no es un toque)
   if (toques > 1 && !/\+/.test(s)) partes.push(T('ritRapidos', { n: toques }));
+  if (CUALQUIER_MANO.includes(id)) partes.push(T('ritCualquiera'));
   if (cg.cond) partes.push(txDato(cg.cond));
   return partes.join(' · ') || T('ritToque');
 }
@@ -1960,7 +1964,7 @@ let mandoCarta = { pad: false, padTxt: t => t };
 const CARA_PX = 24;   // la carita de quien dice la frase (el cuadro del dialogo del juego)
 function comoGlifos(u) {
   const { pad, padTxt } = mandoCarta;
-  if (u.seq && COMBO[u.id]) return glifos.comboGlifos(pad && COMBO_PAD[u.id] ? padTxt(COMBO_PAD[u.id]) : COMBO[u.id], pad).gl;
+  if (u.seq && COMBO[u.id]) return glifos.comboGlifos(comboPara(u.id, pad, padTxt), pad, cfg.aim).gl;
   const id = TECLA_CTRL[u.tecla];
   if (!id) return null;
   return glifos.glifosDe(pad ? padTxt(T('ctrl' + id + 'P')) : T('ctrl' + id + 'K'), pad);
@@ -2657,29 +2661,55 @@ export function drawAlbum(w) {
     ctx.fillStyle = '#26323a'; ctx.fillRect(ALB.x + ALBUM_COLS * ALB.celda + 1, ALB.y, 2, hT);
     ctx.fillStyle = P.dim; ctx.fillRect(ALB.x + ALBUM_COLS * ALB.celda + 1, by, 2, bh);
   }
-  drawAlbumDetalle(w.entradas[w.sel], vistos.has((w.entradas[w.sel] || {}).id), w);
-  albumPie(w);
+  const marcada = w.entradas[w.sel], vista = !!marcada && vistos.has(marcada.id);
+  drawAlbumDetalle(marcada, vista, w);
+  if (w.zoom && vista) albumZoom(marcada, w);
+  albumPie(w, vista);
+}
+// LA ESTAMPITA AMPLIADA (19/12, el autor via DEMO: "me gustaria poder hacerle un zoom a las estampitas"): la misma
+// estampita, grande y derecha, sobre el album apagado, con el nombre abajo. El dibujo va a un multiplo ENTERO de sus
+// pixeles (NITIDO): ventana de 192 nativas = 4x las cartas (96 px), 2x los buques. Las fotos, enteras, en una apaisada.
+const ZOOM = { cy: 117, ventana: 192, fotoW: 356, nombre: 245 };
+function albumZoom(e, w) {
+  ctx.fillStyle = 'rgba(3,6,9,0.86)'; ctx.fillRect(0, 0, NW, NH);
+  const col = GRUPO_COL[e.grupo] || P.dim, im = e.foto && fotoImg(e.foto);
+  if (im) {
+    const iw = ZOOM.fotoW, ih = Math.round(iw * im.naturalHeight / im.naturalWidth), b = 9, hw = iw / 2 + b, hh = ih / 2 + b;
+    ctx.save(); ctx.translate(NW / 2, ZOOM.cy);
+    ctx.save(); ctx.translate(4, 5); trazoDentado(hw, hh, 11); ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fill(); ctx.restore();
+    trazoDentado(hw, hh, 11); ctx.fillStyle = EST_PAPEL; ctx.fill();
+    dibujarFoto(im, -iw / 2, -ih / 2, iw, ih);
+    ctx.strokeStyle = 'rgba(80,70,50,0.55)'; ctx.lineWidth = 1; ctx.strokeRect(-iw / 2, -ih / 2, iw, ih);
+    ctx.restore();
+  } else {
+    const s = 58, b = estBorde(e, s), z = ZOOM.ventana / (s - b * 2);
+    estampita(e, NW / 2 - s / 2, ZOOM.cy - s / 2, s, false, col, 0, false, w.t, z);
+  }
+  ctx.textAlign = 'center'; ctx.fillStyle = col;
+  const nombre = txCarta(e).name; letraQueEntra(nombre, menuFont, 13, 8, NW - 40); ctx.fillText(nombre, NW / 2, ZOOM.nombre);
+  ctx.textAlign = 'left';
 }
 // LAS FIGURITAS COMO ESTAMPITAS (23/11, el autor: "a los cuadrados del album, hacelos ESTAMPITAS, fisicamente"). La
 // descubierta es una estampita de papel PEGADA: borde blanco, el dibujo sobre el color de su grupo, un brillo de papel
 // satinado en diagonal, la sombra y un poco torcida (cada una distinto, fijo por su lugar). La marcada se LEVANTA:
 // derecha, mas grande y con mas sombra. La que falta es el HUECO IMPRESO del album: punteado, con su numero y el «?».
 const EST_PAPEL = '#f2efe6', EST_BORDE = 2.6;
+const estBorde = (e, s) => (EST_METAL[e.nivel || 0] ? Math.max(EST_BORDE, s * 0.075) : EST_BORDE);
 /** EL METAL DE LAS MEJORAS (25/11, el autor: "normal, plata y oro, con mas remaches"): `e.nivel` de data/album.js. */
 const EST_METAL = [null,
   { claro: '#eef2f4', medio: '#b9c2c7', oscuro: '#6d777d', remache: '#ffffff' },
   { claro: '#fff0b8', medio: '#e3b54a', oscuro: '#8a5f17', remache: '#fffbe6' }];
 /** EL CONTORNO DENTADO de la estampita ("con borde recortado blanco", 23/11): un cuadrado de lado 2h centrado en 0 con
- *  los mordiscos del troquel (medios circulos hacia adentro) a lo largo de los cuatro lados. */
-function trazoDentado(h) {
-  const n = Math.max(4, Math.round(h * 2 / 4.2)), d = h * 2 / n, r = d * 0.28;
-  ctx.beginPath(); ctx.moveTo(-h, -h);
+ *  los mordiscos del troquel (medios circulos hacia adentro) a lo largo de los cuatro lados. (`hy`: apaisada) */
+function trazoDentado(hx, hy = hx, diente = 4.2) {
+  ctx.beginPath(); ctx.moveTo(-hx, -hy);
   for (let lado = 0; lado < 4; lado++) {
+    const h = lado % 2 ? hy : hx, v = lado % 2 ? hx : hy, n = Math.max(4, Math.round(h * 2 / diente)), d = h * 2 / n, r = d * 0.28;
     for (let k = 0; k < n; k++) {
       const c = -h + d * (k + 0.5);
-      ctx.lineTo(c - r, -h); ctx.arc(c, -h, r, Math.PI, 0, true);
+      ctx.lineTo(c - r, -v); ctx.arc(c, -v, r, Math.PI, 0, true);
     }
-    ctx.lineTo(h, -h);
+    ctx.lineTo(h, -v);
     ctx.rotate(Math.PI / 2);
   }
   ctx.closePath();
@@ -2697,8 +2727,8 @@ function estampitaVacia(x, y, s) {
   ctx.textAlign = 'left';
   ctx.restore();
 }
-function estampita(e, x, y, s, on, col, i, nueva, t) {
-  const giro = on ? 0 : (((i * 7919) % 13) - 6) * 0.006, esc = on ? 1.08 : 1, cx = x + s / 2, cy = y + s / 2;
+function estampita(e, x, y, s, on, col, i, nueva, t, zoom = 0) {   // (`zoom`: la ampliada, derecha y a esa escala)
+  const giro = on || zoom ? 0 : (((i * 7919) % 13) - 6) * 0.006, esc = zoom || (on ? 1.08 : 1), cx = x + s / 2, cy = y + s / 2;
   ctx.save();
   ctx.translate(cx, cy); ctx.rotate(giro); ctx.scale(esc, esc);
   const h = s / 2;
@@ -2714,13 +2744,16 @@ function estampita(e, x, y, s, on, col, i, nueva, t) {
   } else ctx.fillStyle = EST_PAPEL;
   ctx.fill(); ctx.restore();
   // la ventana del dibujo: el oscuro de siempre con el color del grupo (el marco de metal es mas ancho: lleva remaches)
-  const b = met ? Math.max(EST_BORDE, s * 0.075) : EST_BORDE, iw = s - b * 2;
+  const b = estBorde(e, s), iw = s - b * 2;
   ctx.fillStyle = '#141c22'; ctx.fillRect(-h + b, -h + b, iw, iw);
   ctx.globalAlpha = 0.22; ctx.fillStyle = col; ctx.fillRect(-h + b, -h + b, iw, iw); ctx.globalAlpha = 1;
-  albumIcono(e, 0, 0, iw - 1);
+  if (zoom) {   // (a escala 1 otra vez, para caer justo en los pixeles de la pantalla)
+    ctx.save(); ctx.scale(1 / zoom, 1 / zoom); NITIDO = ctx.getTransform().a || 1;
+    albumIcono(e, 0, 0, iw * zoom); NITIDO = 0; ctx.restore();
+  } else albumIcono(e, 0, 0, iw - 1);
   // el brillo del papel satinado: una franja diagonal suave
   ctx.save(); ctx.beginPath(); ctx.rect(-h + b, -h + b, iw, iw); ctx.clip();
-  const fase = on ? ((t * 0.5) % 2) - 0.5 : 0.15;
+  const fase = on || zoom ? ((t * 0.5) % 2) - 0.5 : 0.15;
   const g = ctx.createLinearGradient(-h + s * fase, -h, -h + s * (fase + 0.5), h);
   g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, 'rgba(255,255,255,0.13)'); g.addColorStop(1, 'rgba(255,255,255,0)');
   ctx.fillStyle = g; ctx.fillRect(-h, -h, s, s);
@@ -2747,17 +2780,18 @@ function estampita(e, x, y, s, on, col, i, nueva, t) {
 }
 // EL AVISO DE ESTAMPITA (23/11, el autor: "las estampitas que aparezcan abajo a la derecha como los logros de Steam, y
 // chiquito, y que sea el dibujo de estampita y al lado el nombre"): una placa chica que SUBE desde el borde de abajo a la
-// derecha, la estampita de la grilla a la izquierda y el nombre al lado, y se va. Reloj propio (`ahora`, en segundos de
+// derecha, la estampita de la grilla a la izquierda y el nombre al lado, y se va. (19/12, via DEMO, lo vio VISUALES: ahi tapaba los relojes y el
+// PROXIMA ETAPA del tutorial: entra por el borde DERECHO, a la altura `a.y` que elige game.js, donde no hay nada.) Reloj propio (`ahora`, en segundos de
 // performance.now): el juego puede estar pausado o en un menu y el aviso sigue su curso. Devuelve false cuando termino.
-const AVISO_EST = { dur: 4.2, entra: 0.3, w: 82, h: 17, margen: 4 };
+export const AVISO_EST = { dur: 4.2, entra: 0.3, w: 82, h: 17, margen: 4 };
 export function drawEstampitaAviso(a, ahora, planes) {
   const t = ahora - a.t0, A = AVISO_EST;
   if (t < 0) return true;
-  if (t > A.dur) return false;
+  if (t > A.dur || (a.sale && ahora - a.sale > A.entra)) return false;
   if (planes && planes.length) albumPlanes = planes;
-  const k = Math.max(0, Math.min(1, t / A.entra, (A.dur - t) / A.entra)), e = 1 - (1 - k) * (1 - k);
-  const x = W - A.w - A.margen, s = A.h - 6;   // (la estampita, del alto de la placa)
-  const yy = Math.round(H - (A.h + A.margen) * e);
+  const k = Math.max(0, Math.min(1, t / A.entra, (A.dur - t) / A.entra, a.sale ? 1 - (ahora - a.sale) / A.entra : 1)), e = 1 - (1 - k) * (1 - k);
+  const x = Math.round(W - (A.w + A.margen) * e), s = A.h - 6;   // (la estampita, del alto de la placa)
+  const yy = a.y;
   ctx.save(); ctx.scale(U, U);   // (los menus dibujan en nativas, 480x270; el aviso esta medido en la grilla de diseño)
   ctx.globalAlpha = Math.min(1, e * 1.4);
   ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(x + 1.5, yy + 1.5, A.w, A.h);
@@ -2792,11 +2826,15 @@ function huecoAlbum(x, y, s, on, i) {
 }
 /** COMO SE RECORRE (22/11, el autor: "debe aclarar como recorrer el album, con que botones o teclas"): las teclas o los
  *  botones DIBUJADOS (render/glifos.js, como en CONTROLES) con su accion al lado, segun el mando que se esta usando. */
-function albumPie(w) {
-  const pad = !!w.joy, pt = w.padTxt || (t => t);
-  const partes = [
+function albumPie(w, vista) {
+  const pad = !!w.joy, pt = w.padTxt || (t => t), ok = glifos.glifosDe(pad ? pt('✕') : 'ENTER', pad);
+  const partes = w.zoom && vista ? [
+    [glifos.glifosDe(pad ? pt('cruceta ◄ · stick izq ←') : '← →', pad), T('albumPieRecorrer')],
+    [ok, T('albumPieCerrar')],
+  ] : [
     [glifos.glifosDe(pad ? pt('cruceta ◄ · stick izq ←') : '↑ ↓ ← →', pad), T('albumPieRecorrer')],
     [glifos.glifosDe(pad ? pt('L1 R1') : 'Q E', pad), T('albumPieSeccion')],
+    [ok, T('albumPieAmpliar'), !vista],   // (tapada, no se amplia: apagado, sin correr a los demas)
     [glifos.glifosDe(pad ? pt('◯') : 'ESC', pad), T('albumPieVolver')],
   ];
   const H_ = 10, AIRE = 4, ENTRE = 14;
@@ -2804,10 +2842,11 @@ function albumPie(w) {
   const ancho = partes.reduce((a, [g, t]) => a + glifos.medir(g, H_) + AIRE + ctx.measureText(t).width, 0) + ENTRE * (partes.length - 1);
   let x = Math.round(NW / 2 - ancho / 2);
   const y = NH - 15;
-  for (const [g, t] of partes) {
+  for (const [g, t, off] of partes) {
+    ctx.globalAlpha = off ? 0.3 : 1;
     x += glifos.dibujar(g, x, y, H_, w.t, P.body) + AIRE;
     ctx.fillStyle = P.dim; ctx.font = menuFont(8.5); ctx.textAlign = 'left';
-    ctx.fillText(t, x, y + H_ - 2);
+    ctx.fillText(t, x, y + H_ - 2); ctx.globalAlpha = 1;
     x += ctx.measureText(t).width + ENTRE;
   }
 }
@@ -2833,9 +2872,20 @@ function recorte(im, sx, sy, sw, sh) {
   RECORTES.set(k, c);
   return c;
 }
+/** EL DIBUJO NITIDO (la estampita ampliada): px de pantalla por unidad, o 0. Agranda a un multiplo ENTERO, sin suavizar; si el
+ *  dibujo es mas grande que el hueco (las ilustraciones de los aviones), lo achica suavizado para no romper los trazos. */
+let NITIDO = 0;
+function pegarNitido(im, sx, sy, sw, sh, cx, cy, lado) {
+  const D = NITIDO, cabe = Math.min(lado * D / sw, lado * D / sh), k = cabe >= 1 ? Math.floor(cabe + 1e-6) : cabe * 0.96;
+  const w = Math.round(sw * k), h = Math.round(sh * k), suave = ctx.imageSmoothingEnabled, q = ctx.imageSmoothingQuality;
+  ctx.imageSmoothingEnabled = k < 1; ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(im, sx, sy, sw, sh, Math.round(cx * D - w / 2) / D, Math.round(cy * D - h / 2) / D, w / D, h / D);
+  ctx.imageSmoothingEnabled = suave; ctx.imageSmoothingQuality = q;
+}
 /** Dibuja el cuadro (sx, sy, sw, sh) de `im` recortado a lo visible, entero adentro de `lado` x `lado` centrado en (cx, cy). */
 function dibujarRecortado(im, sx, sy, sw, sh, cx, cy, lado) {
-  const r = recorte(im, sx, sy, sw, sh), k = Math.min((lado - 2) / r.w, (lado - 2) / r.h), w = r.w * k, h = r.h * k;
+  const r = recorte(im, sx, sy, sw, sh); if (NITIDO) return pegarNitido(r.cv, r.x, r.y, r.w, r.h, cx, cy, lado);
+  const k = Math.min((lado - 2) / r.w, (lado - 2) / r.h), w = r.w * k, h = r.h * k;
   const suave = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;   // (pixel art: sin borronear al agrandar)
   ctx.drawImage(r.cv, r.x, r.y, r.w, r.h, Math.round(cx - w / 2), Math.round(cy - h / 2), w, h);
   ctx.imageSmoothingEnabled = suave;
@@ -2871,6 +2921,7 @@ export function albumIcono(e, cx, cy, lado) {   // (exportada, 18/12: tools/logr
   if (e.arte) {
     if (!(CARTAS_IMG.complete && CARTAS_IMG.naturalWidth)) return;
     const k = Math.max(0, ICONOS.indexOf(e.arte)), sx = (k % ICONO_COLS) * ICONO_FW, sy = Math.floor(k / ICONO_COLS) * ICONO_FW;
+    if (NITIDO) return pegarNitido(CARTAS_IMG, sx, sy, ICONO_FW, ICONO_FW, cx, cy, lado);
     ctx.drawImage(CARTAS_IMG, sx, sy, ICONO_FW, ICONO_FW, Math.round(cx - lado / 2), Math.round(cy - lado / 2), lado, lado);
     return;
   }
@@ -2883,6 +2934,7 @@ export function albumIcono(e, cx, cy, lado) {   // (exportada, 18/12: tools/logr
     return;
   }
   if (e.tipo === 'carta') {
+    if (NITIDO) { const n = iconoDe(e); if (CARTAS_IMG.complete && CARTAS_IMG.naturalWidth) pegarNitido(CARTAS_IMG, (n % ICONO_COLS) * ICONO_FW, Math.floor(n / ICONO_COLS) * ICONO_FW, ICONO_FW, ICONO_FW, cx, cy, lado); return; }
     dibujoCarta(e, Math.round(cx - lado / 2), Math.round(cy - lado / 2), lado);
   } else {
     ctx.save(); ctx.translate(cx, cy); const k = lado / 10; ctx.scale(k, k);
@@ -2980,14 +3032,20 @@ function drawAlbumDetalle(e, visto, w) {
   ctx.fillStyle = '#b9a77e'; ctx.font = cartaFontChica();
   // QUE ENTRE ENTERA (13/12, via MARKETING: en CHAFITAS se cortaba en "Las tiras salían de 7"): si no alcanza el lugar, la
   // letra baja un punto y los renglones se aprietan hasta entrar (nunca menos de 7,5 px)
-  let hl = lineasDe(L.historia, ancho), paso = 9;
-  // (n renglones entran si (n − 1)·paso ≤ lo que queda hasta el pie: el primero ya va en `yy`)
-  const libre = y + ph - 3 - yy;
-  if ((hl.length - 1) * paso > libre) { ctx.font = uiFont('JosefinSans', 7, ''); hl = lineasDe(L.historia, ancho); paso = Math.max(7.5, Math.min(9, libre / Math.max(1, hl.length - 1))); }
+  // (18/12, via DEMO) LA HISTORIA LA CUENTA JUAN (data/juan_notas.js: quien si y quien no): su cara a la izquierda, y el texto la
+  // rodea. QUE ENTRE ENTERA (13/12, via MARKETING) Y CON AIRE ABAJO (18/12: CHAFITAS quedaba apoyada en el borde): se prueban
+  // [letra, paso, cara] de mayor a menor hasta que entra (n renglones entran si (n − 1)·paso ≤ lo que queda: el primero va en `yy`)
+  const conJuan = cuentaJuan(e), tope = y + ph - (e.tipo === 'mision' ? 3 : 8);   // (las salidas, como estaban: con mas aire se desplazarian mas)
+  let hl, paso, JL;
+  for (const [fs, p, c] of [[8, 9, 24], [7.5, 8.5, 24], [7, 8, 22], [7, 7.5, 20], ...(conJuan ? [[6.5, 7, 18]] : [])]) {
+    ctx.font = uiFont('JosefinSans', fs, ''); paso = p; JL = conJuan ? c : 0;
+    hl = JL ? renglonesJuan(L.historia, ancho, JL, Math.ceil((altoJuan(JL) - 1) / paso)) : lineasDe(L.historia, ancho).map(t => ({ t, dx: 0 }));
+    if ((hl.length - 1) * paso <= tope - yy) break;
+  }
   // …Y SI NI ASI ENTRA (13/12: las salidas largas del libro — r6 pide 19 renglones), SE DESPLAZA SOLA: arranca quieta,
   // sube despacio hasta mostrar el ultimo renglon, espera y vuelve arriba. Sin teclas nuevas: el album ya usa todas las
   // flechas para recorrer la grilla. El reloj arranca cada vez que se marca otra estampita.
-  const tope = y + ph - 3, cabe = Math.floor((tope - yy) / paso + 1e-6) + 1;
+  const cabe = Math.floor((tope - yy) / paso + 1e-6) + 1;
   let off = 0;
   if (hl.length > cabe) {
     if (ALBUM_INFO.id !== e.id) ALBUM_DESPL.t0 = w.t;
@@ -3001,12 +3059,13 @@ function drawAlbumDetalle(e, visto, w) {
     const ly = yy + i * paso - off;
     if (ly > tope + 1e-6) break;
     if (ly < yy - paso + 1) continue;
-    ctx.fillText(hl[i], x + pad, ly); dibujados++;
+    ctx.fillText(hl[i].t, x + pad + hl[i].dx, ly); dibujados++;
   }
+  if (JL) caraJuan(x + pad, yy - 6 - off, JL);
   if (hl.length > cabe) ctx.restore();
   ALBUM_INFO.id = e.id; ALBUM_INFO.renglones = hl.length; ALBUM_INFO.paso = paso;
   ALBUM_INFO.cortados = hl.length > cabe ? 0 : hl.length - dibujados;   // (desplazandose, todo se llega a leer)
-  ALBUM_INFO.desplaza = hl.length > cabe;
+  ALBUM_INFO.desplaza = hl.length > cabe; ALBUM_INFO.juan = JL; ALBUM_INFO.aire = y + ph - (yy + (hl.length - 1) * paso);
 }
 /** Lo que entro del texto de la ultima estampita dibujada (para las sondas: `cortados` > 0 = no entro entero). */
 export const ALBUM_INFO = { id: null, renglones: 0, cortados: 0, paso: 0, desplaza: false };

@@ -8,7 +8,8 @@
 import { SFXB, SFX_DEF } from '../data/sfx.js';
 import { RAS_MUS, RAS_AGUA, BANDA_ALT, METRALLAS, BALA_AGUA } from '../data/tuning.js';
 import { AUDIO_BLOQUEADO } from '../data/sonido.js';
-import { MEZCLA, FOCO_RADAR, EXPLOSIONES_MAX, METRALLA_TONO, BUS_DE, PERILLAS_SONIDO } from '../data/mezcla.js';
+import { DURA } from '../data/voces.js';
+import { MEZCLA, FOCO_RADAR, EXPLOSIONES_MAX, METRALLA_TONO, BUS_DE, PERILLAS_SONIDO, VOL_FABRICA } from '../data/mezcla.js';
 
 let lastState = 'modeselect';   // ultimo estado conocido, para las llamadas que no lo reciben
 
@@ -279,7 +280,7 @@ if (AUDIO_BLOQUEADO) muted = true;
 // LA MEZCLA POR GRUPOS (18/10, data/mezcla.js): cada sonido sale por su grupo, y el grupo pesa lo que
 // dice MEZCLA × lo que el jugador puso en OPCIONES × el FOCO DEL RADAR (cuando te miran, los demas se
 // corren). Reemplaza al maestro unico de 0.3 y a los `m: 1` que lo salteaban.
-const nivelJugador = { musica: 0.7, ambiente: 0.8, unidad: 1 };   // (13/12) de fabrica, igual que volSel en game.js
+const nivelJugador = Object.fromEntries(Object.entries(VOL_FABRICA).map(([p, v]) => [p, v / 10]));   // de fabrica (data/mezcla.js)
 let focoRadar = 0, focoMeta = 0;   // 0..1: cuanto protagonismo tiene el radar ahora
 /** Lo pone OPCIONES → SONIDO: `perilla` es musica/ambiente/unidad, `v` de 0 a 1. */
 export function setNivel(perilla, v) { if (perilla in nivelJugador) nivelJugador[perilla] = Math.max(0, Math.min(1, +v || 0)); }
@@ -356,6 +357,25 @@ export function sfxOne(key, vol, forzar, rate) {
   a.preservesPitch = false; a.playbackRate = rate || 1;
   playFaded(a, v, d.fi || 0, d.fo || 0, t0);
   return true;
+}
+
+/** LA VOZ DE UN PILOTO (core/voces.js decide cual): suena `k` y la musica se agacha lo que dura. Una sola a la vez.
+ *  `vozPilotoNivel(x)` la baja mientras suena (un misil viniendo: data/voces.js CON_MISIL). */
+let vozA = null, vozK = 1;
+export function vozPiloto(k) {
+  const d = sfxSrc('pilot'); if (!d || muted) return false;
+  const rel = `audios/pilots/${k}.wav`, pool = sfxPool[rel] || (sfxPool[rel] = { i: 0, a: [] });
+  const a = pool.a[0] || (pool.a[0] = new Audio(SFXB + rel));
+  if (vozA && vozA !== a && !vozA.paused) vozA.pause();
+  vozA = a; try { a.currentTime = 0; } catch (e) { }
+  playFaded(a, Math.min(1, d.v * gainDe('pilot') * vozK), 0, 0, 0);
+  duck(DURA[k] || 3);
+  return true;
+}
+export function vozPilotoNivel(x) {
+  vozK = x; if (!vozA || vozA.paused) return;
+  const v = Math.min(1, sfxSrc('pilot').v * gainDe('pilot') * x);
+  vozA.volume += (v - vozA.volume) * 0.2;
 }
 
 /** Apaga un one-shot que este sonando (todas sus variantes y copias del pool) con un fundido de
@@ -541,8 +561,8 @@ export function updateSfx(dt, w) {
       if (on) { sfxTgt.gunCompa = SFX_DEF.gunCompa.v; if (a && !compaPrev) a.volume = SFX_DEF.gunCompa.v * gainDe('gunCompa'); }
       else if (compaPrev && a) { a.volume = 0; a.pause(); }
       compaPrev = on; }
-    // …y la del buque de LA SUELTA, desde que la bomba revienta en el casco (systems/blanco.js)
-    if (w.state === 'play' && w.alarmaBuque) sfxTgt.alarm = SFX_DEF.alarm.v;
+    // …y la del buque de LA SUELTA, por distancia: solo cerca o encima (systems/blanco.js alarmaVol, 0..1)
+    if (w.state === 'play' && w.alarmaBuque > 0) sfxTgt.alarm = SFX_DEF.alarm.v * w.alarmaBuque;
   }
   for (const k of SFX_LOOP_KEYS) {
     const a = sfxLoop(k); if (!a) continue;

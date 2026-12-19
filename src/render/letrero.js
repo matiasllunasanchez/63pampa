@@ -1,0 +1,142 @@
+// LOS CARTELES DEL CENTRO, dibujados (19/12; el turno, en core/letrero.js): cada uno con su rotulo de siempre (render/rotulo.js), RASANTE
+// con la letra del logo, y la ZONA DE RADAR tipeada en la letra del ZONA LIBRE DE RADAR (render/hud.js letrasAviso), mas grande.
+import { ctx, W, H, U, SC, filaFont } from './ctx.js';
+import { P } from '../data/palette.js';
+import { tipeo, LETRERO } from '../core/letrero.js';
+import { drawRotuloVuelo, drawRotuloSobrecarga, anchoRotulo, ROTULO_T } from './rotulo.js';
+import { placasHud, slotDer, VOZ_DER, cajaAvionHud } from './hud.js';
+
+/** ZONA DE RADAR: el color, el cuerpo de la letra (pantalla de 480x270) y el minimo si falta ancho. */
+const RADAR_COL = '#7dff8a', RADAR_TAM = 21, RADAR_MIN = 14;
+/** La altura de siempre y, los del tiro, mas abajo (entre el buque y el avion). */
+const CENTRO = H * 0.3, CENTRO_TIRO = CENTRO + Math.round(H * 0.15);
+
+/** Lo que hay en pantalla: las placas del tablero y la caja del dialogo. */
+const cajas = () => {
+  const v = placasHud().map(p => ({ x0: p.x * U, x1: (p.x + p.w) * U, y0: p.y * U, y1: (p.y + p.h) * U }));
+  if (performance.now() - slotDer.t < 120 && slotDer.cx != null) v.push({ x0: (slotDer.cx - slotDer.w / 2) * U, x1: (slotDer.cx + slotDer.w / 2) * U, y0: VOZ_DER.Y * U, y1: slotDer.abajo * U });
+  return v;
+};
+/** El ancho libre a la altura [y0, y1], entre la placa mas cercana de cada lado. */
+function libre(y0, y1, v) {
+  let a = 8, b = W - 8;
+  for (const p of v) {
+    if (p.y1 < y0 || p.y0 > y1) continue;
+    if (p.x1 < W / 2) a = Math.max(a, p.x1 + 8); else if (p.x0 > W / 2) b = Math.min(b, p.x0 - 8);
+  }
+  return { a, b };
+}
+/** LA ALTURA QUE NO TAPA NADA (19/12, el autor via DEMO: el ¡ESCAPA! caia sobre el avion): la mas cercana a `pref` donde el letrero
+ *  —`arriba` y `abajo` de su renglon, `w` de ancho— no toca ni las cajas del tablero ni el avion. Cada letrero elige al salir y se
+ *  queda ahi; si despues el avion se le mete abajo, elige de nuevo y va en un deslizamiento corto, sin saltar. */
+const SITIO = { AIRE: 6, ROCE: 1, TECHO: 46, PISO: H * 0.74, CORRE: 14, BAJO: 14 };   // BAJO: lo que cuesta mas ir debajo que arriba
+let sitio = null;   // { t0, meta, y, ult }
+function altura(l, pref, arriba, abajo, w, v) {
+  const av = letreroCaja.avion = cajaAvionHud(), obst = av ? v.concat([av]) : v;
+  const toca = (y, m) => obst.some(p => p.x0 < W / 2 + w / 2 + m && p.x1 > W / 2 - w / 2 - m && p.y1 > y - arriba - m && p.y0 < y + abajo + m);
+  const busca = m => {
+    let mejor = null, costo = Infinity;
+    for (let y = SITIO.TECHO + arriba; y <= SITIO.PISO - abajo; y++) {
+      const c = Math.abs(y - pref) + (av && y > (av.y0 + av.y1) / 2 ? SITIO.BAJO : 0);
+      if (c < costo && !toca(y, m)) { mejor = y; costo = c; }
+    }
+    return mejor;
+  };
+  const ahora = performance.now();
+  if (!sitio || sitio.t0 !== l.llega + '|' + l.txt) sitio = { t0: l.llega + '|' + l.txt, meta: null, y: null, ult: ahora };
+  if (sitio.meta == null || toca(sitio.meta, SITIO.ROCE)) sitio.meta = busca(SITIO.AIRE) ?? busca(SITIO.ROCE) ?? sitio.meta ?? pref;
+  if (sitio.y == null) sitio.y = sitio.meta;
+  sitio.y += (sitio.meta - sitio.y) * (1 - Math.exp(-Math.min(0.1, (ahora - sitio.ult) / 1000) * SITIO.CORRE));
+  sitio.ult = ahora;
+  return Math.round(sitio.y);
+}
+/** Donde quedo el ultimo (pruebas y el ESQUIVADO, que se corre de ahi): { x, y, w, h } en pantalla, o null; y el avion que esquivo. */
+export const letreroCaja = { v: null, avion: null };
+/** Dibuja `l` (lo que devuelve el turno). */
+export function drawLetrero(l) {
+  letreroCaja.v = null;
+  if (!l || !l.txt) return;
+  if (l.id === 'radar') return zonaDeRadar(l);
+  // EL ROTULO DE SIEMPRE, comprimido a lo que dura; solo se corre de altura para no tapar el avion ni el dialogo
+  const { estilo = 'hielo', tam = 0, sub = null, sobrecarga = null, logo = false } = l, t = l.t * ROTULO_T / l.dura;
+  const arriba = logo ? 15 : sobrecarga ? 22 : Math.round(tam * 0.62) + 2, abajo = logo ? 15 : sobrecarga ? 20 : Math.round(tam * 0.5) + (sub ? 16 : 2);
+  const w = Math.max(logo ? 190 : anchoRotulo(l.txt, estilo, tam), sobrecarga ? 110 : 0, sub ? sub.length * 6 : 0);
+  const y = altura(l, l.id === 'tiro' ? CENTRO_TIRO : CENTRO, arriba, abajo, w, cajas());
+  ctx.save(); ctx.translate(0, y - CENTRO);
+  if (sobrecarga) drawRotuloSobrecarga(l.txt, sobrecarga, t, tam);
+  else drawRotuloVuelo(l.txt, t, estilo, sub, null, tam, { logo });
+  ctx.restore();
+  letreroCaja.v = { x: W / 2 - w / 2, y: y - arriba, w, h: arriba + abajo };
+}
+/** LA PALABRA RADAR BRILLA COMO UNA PANTALLA DE RADAR (19/12, el autor via DEMO: "debe tener glow como si fuese efectos radar"): un halo
+ *  verde parejo y, encima, un barrido que la cruza una y otra vez; cada letra se enciende cuando pasa y se apaga de a poco, como el
+ *  fosforo. Todo horneado una vez (halo, letra encendida y la estela del barrido): por cuadro son unas pocas copias, sin sombras.
+ *  CRUZA: s que tarda en cruzar la palabra; VUELTA: cada cuanto pasa; APAGA: lo que dura encendida; FONDO: el halo entre pasadas. */
+const BRILLO = { PALABRA: 'RADAR', CRUZA: 0.45, VUELTA: 1.15, APAGA: 0.42, FONDO: 0.5, AIRE: 14, HALO: '#3dff6a', NUCLEO: '#eaffe2' };
+let brilloH = null;   // { key, w, h, halo, nucleo, tmp, estela }
+const lienzo = (w, h) => { const c = document.createElement('canvas'); c.width = Math.ceil(w); c.height = Math.ceil(h); return c; };
+function hornearBrillo(tam, ancho) {
+  const key = tam + '|' + ctx.font + '|' + ctx.letterSpacing;
+  if (brilloH && brilloH.key === key) return brilloH;
+  const A = BRILLO.AIRE, w = Math.ceil(ancho) + A * 2, h = tam + A * 2;
+  const capa = pinta => {
+    const c = lienzo(w * SC, h * SC), g = c.getContext('2d');
+    g.scale(SC, SC); g.font = ctx.font; g.letterSpacing = ctx.letterSpacing; pinta(g, () => g.fillText(BRILLO.PALABRA, A, A + tam));
+    return c;
+  };
+  // (shadowBlur va en pixeles del lienzo, no escala: por eso * SC)
+  const sombra = (g, f, b) => { g.shadowColor = BRILLO.HALO; g.shadowBlur = b * SC; f(); };
+  const halo = capa((g, f) => { g.fillStyle = BRILLO.HALO; sombra(g, f, 11); sombra(g, f, 5); });
+  const nucleo = capa((g, f) => { g.fillStyle = BRILLO.NUCLEO; sombra(g, f, 8); sombra(g, f, 3); });
+  // LA ESTELA: lo encendido que esta cada punto segun hace cuanto paso el barrido; tres vueltas de largo (que nunca falte a los costados), la cabeza a la derecha de cada una
+  const paso = Math.round(ancho / BRILLO.CRUZA * BRILLO.VUELTA) * SC, estela = lienzo(paso * 3, 1), g = estela.getContext('2d');
+  for (let x = 0; x < paso * 3; x++) {
+    const hace = (paso - 1 - x % paso) / paso * BRILLO.VUELTA, sube = Math.min(1, hace / 0.03);   // la cabeza, sin filo duro
+    g.globalAlpha = sube * Math.exp(-hace / BRILLO.APAGA); g.fillRect(x, 0, 1, 1);
+  }
+  return (brilloH = { key, w, h, halo, nucleo, tmp: lienzo(w * SC, h * SC), estela, paso });
+}
+/** El brillo de la palabra que arranca en (x, y), con `vw` px ya escritos y `t` s desde que empezo a escribirse. `capa`: 'halo' (debajo
+ *  de las letras) o 'nucleo' (la letra encendida, encima). */
+function brillo(capa, tam, x, y, ancho, vw, t) {
+  const b = hornearBrillo(tam, ancho), A = BRILLO.AIRE, corte = (vw >= ancho - 0.5 ? b.w : A + vw), cw = Math.round(corte * SC);
+  const pega = (c, a) => { ctx.globalAlpha = a; ctx.drawImage(c, 0, 0, cw, c.height, x - A, y - tam - A, cw / SC, c.height / SC); ctx.globalAlpha = 1; };
+  if (capa === 'halo') pega(b.halo, BRILLO.FONDO);
+  // la estela se corre con el barrido: la cabeza de la vuelta de ahora, en `cab` (px del lienzo)
+  const cab = Math.round((A + ancho * (t % BRILLO.VUELTA) / BRILLO.CRUZA) * SC), g = b.tmp.getContext('2d');
+  g.globalCompositeOperation = 'copy'; g.drawImage(capa === 'halo' ? b.halo : b.nucleo, 0, 0);
+  g.globalCompositeOperation = 'destination-in'; g.drawImage(b.estela, cab - b.paso * 2, 0, b.estela.width, b.tmp.height);
+  pega(b.tmp, 1);
+}
+/** ZONA DE RADAR: la escribe la barra del escaneo al pasar (`barre`: los segundos que tarda en cruzar); si tuvo que esperar su turno, la
+ *  barra ya paso y se tipea. */
+function zonaDeRadar(l) {
+  const cabeza = Math.round(RADAR_TAM * 0.95), pie = 3, v = cajas();
+  ctx.save(); ctx.textAlign = 'left';
+  let tam = RADAR_TAM;
+  const ancho = () => { ctx.font = filaFont(tam); ctx.letterSpacing = (tam / 10) + 'px'; return ctx.measureText(l.txt).width + tam * 0.5; };
+  const y = altura(l, Math.round(CENTRO), cabeza, pie, ancho(), v), lug = libre(y - cabeza, y + pie, v);
+  // si al centro no entra, achica; y si ni asi, se corre al medio de lo que queda libre
+  const medio = 2 * Math.min(W / 2 - lug.a, lug.b - W / 2);
+  while (tam > RADAR_MIN && ancho() > medio) tam--;
+  const w = ancho(), cx = w > medio ? Math.max(lug.a + w / 2, Math.min(lug.b - w / 2, W / 2)) : W / 2, N = l.txt.length;
+  let r = tipeo(N, l.t, l.dura);
+  if (l.t < l.barre && l.t0 - l.llega < 0.1) {
+    const f = Math.max(0, Math.min(1, (W * l.t / l.barre - (cx - w / 2)) / w));
+    r = { n: Math.ceil(N * f), cursor: f > 0 };
+  }
+  if (r.n > 0 || r.cursor) {
+    const x = Math.round(cx - ctx.measureText(l.txt).width / 2), vis = l.txt.slice(0, r.n), vw = ctx.measureText(vis).width;
+    ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(2, tam * 0.2); ctx.strokeStyle = '#0a0e11cc'; ctx.strokeText(vis, x, y);
+    // la palabra que brilla: donde cae en el texto (en ingles va primera) y cuanto hace que empezo a escribirse
+    const i = l.txt.indexOf(BRILLO.PALABRA), hay = i >= 0 && r.n > i, px0 = hay ? ctx.measureText(l.txt.slice(0, i)).width : 0;
+    const bw = hay ? ctx.measureText(BRILLO.PALABRA).width : 0, bv = Math.min(bw, vw - px0);
+    const desde = l.t0 - l.llega < 0.1 ? l.barre * (cx - w / 2 + px0) / W : LETRERO.TIPEA * i / N, bt = Math.max(0, l.t - desde);
+    if (hay) brillo('halo', tam, Math.round(x + px0), y, bw, bv, bt);
+    ctx.fillStyle = RADAR_COL; ctx.fillText(vis, x, y);
+    if (hay) brillo('nucleo', tam, Math.round(x + px0), y, bw, bv, bt);
+    if (r.cursor) { ctx.fillStyle = P.accent; ctx.fillRect(Math.round(x + vw) + 1, Math.round(y - tam * 0.72), Math.round(tam * 0.42), Math.round(tam * 0.8)); }
+  }
+  ctx.restore();
+  letreroCaja.v = { x: cx - w / 2, y: y - cabeza, w, h: cabeza + pie };
+}

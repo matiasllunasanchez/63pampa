@@ -107,26 +107,27 @@ export function glifosDe(texto, pad) {
 
 // LAS PIRUETAS DIBUJADAS (21/11, el autor: "un listado prolijo con todas las combinaciones, con los sticks y las
 // presiones de botones o teclas, con velocidad, veces o mantener: tiene que ser claro"). El combo de data/moves.js
-// (`COMBO` / `COMBO_PAD`) → glifos: las flechas son la mano derecha (teclas de flecha, o el stick DERECHO en el
-// joystick), «izq↓»/«der←» un stick puntual, «[G]» una tecla, «⟳» rolando, «⟶» despues, «mirar ↓» mantener mirando.
+// (`comboDe`) → glifos, con LA MANO de cada toque (19/12): «izq↓» es el stick L o la tecla S, «der←» el stick R o la flecha ←
+// (rolando con la mano en el mouse, `mouse`: Q / E), «[G]» una tecla, «⟶» despues, «mirar ↓» mantener mirando (la derecha).
 // Devuelve { gl, espejo, cond }: `espejo` = tiene la version para el otro lado (·), `cond` = lo que va entre parentesis.
 // El «·» de un combo es DOS COSAS: el mismo combo para el otro lado (TONEL «→→ · ←←») o OTRA FORMA de pedirlo
 // (COBRA «[G] · ⟳↑↓↑»). Si la segunda es la primera espejada, va una sola y «o al revés»; si no, las dos con una «o».
 // (izq/der NO se espejan: son la MANO —el stick—, no el lado al que va el avion)
 const ESPEJO = { '←': '→', '→': '←', Q: 'E', E: 'Q', A: 'D', D: 'A' };
+const MANO_IZQ = { '↑': 'W', '↓': 'S', '←': 'A', '→': 'D' }, RUEDA_QE = { '←': 'Q', '→': 'E' };
 const espejar = s => s.replace(/[←→QEAD]/g, c => ESPEJO[c] || c);
-export function comboGlifos(str, pad) {
+export function comboGlifos(str, pad, mouse = false) {
   const alts = String(str || '').split('·').map(s => s.trim()).filter(Boolean);
   const sinPar = x => x.replace(/\s*\([^)]*\)/g, '').trim();
   const espejo = alts.length > 1 && sinPar(alts[1]) === espejar(sinPar(alts[0]));
   if (alts.length > 1 && !espejo) {
-    const a = comboGlifos(alts[0], pad), b = comboGlifos(alts.slice(1).join(' · '), pad);
+    const a = comboGlifos(alts[0], pad, mouse), b = comboGlifos(alts.slice(1).join(' · '), pad, mouse);
     return { gl: [...a.gl, { k: 'txt', t: getLang() === 'en' ? 'or' : 'o' }, ...b.gl], espejo: false, cond: a.cond, uno: a };   // (8/12: 'or' en ingles, revision de Steam)
   }
   const uno = alts[0] || '', cond = (/\(([^)]*)\)/.exec(uno) || [])[1] || null;
   const s = sinPar(uno);
   const gl = [];
-  const re = /\[[^\]]+\]|mirar\s*[↑↓]|izq[↑↓←→]|der[↑↓←→]|⟳|⟶|→ (?=[↑↓])|[↑↓←→]|\+|\by\b|[A-Z]\b|◄|►/g;
+  const re = /\[[^\]]+\]|mirar\s*[↑↓]|izq[↑↓←→]|der[↑↓←→]|⟶|\+|\by\b|[A-Z]\b|◄|►/g;
   let m;
   while ((m = re.exec(s))) {
     const k = m[0];
@@ -139,10 +140,11 @@ export function comboGlifos(str, pad) {
     } else if (k.startsWith('mirar')) {
       const d = FLECHA[k.slice(-1)];
       gl.push(pad ? { k: 'stick', lado: 'R', dirs: [d], veces: 1, hold: true } : { k: 'tecla', t: k.slice(-1), hold: true });
+    } else if (/^(izq|der)/.test(k) && !pad) {
+      const f = k.slice(-1);
+      gl.push({ k: 'tecla', t: k.startsWith('izq') ? MANO_IZQ[f] : (mouse && RUEDA_QE[f]) || f });
     } else if (/^(izq|der)/.test(k)) gl.push({ k: 'stick', lado: k.startsWith('izq') ? 'L' : 'R', dirs: [FLECHA[k.slice(-1)]], veces: 1 });
-    else if (k === '⟳') gl.push({ k: 'rola' });
-    else if (k === '⟶' || k.startsWith('→ ')) gl.push({ k: 'txt', t: '›' });
-    else if (FLECHA[k]) gl.push(pad ? { k: 'stick', lado: 'R', dirs: [FLECHA[k]], veces: 1 } : { k: 'tecla', t: k });
+    else if (k === '⟶') gl.push({ k: 'txt', t: '›' });
     else if (k === '+' || k === 'y') gl.push({ k: 'txt', t: k === 'y' && getLang() === 'en' ? 'and' : k });
     else gl.push({ k: 'tecla', t: k });
   }

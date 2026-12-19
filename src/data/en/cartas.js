@@ -223,7 +223,7 @@ export const EN_CARTAS = {
   "TIRABUZON": "CORKSCREW",
   "Rola picando": "Rolls while diving",
   "Girás como trompo y te vas pa abajo. Mareadito, pero vivo.": "You spin like a top and head on down. A bit dizzy, but alive.",
-  "picar + rolar (der) izq izq": "dive + roll (right) left left",
+  "rolar izq, picar, rolar der": "roll left, dive, roll right",
   "ASCENSO": "CLIMB",
   "Sube al techo del radar": "Climbs to the radar ceiling",
   "Subís hasta el techito y te quedas ahí, quietito.": "You go up to the ceiling and sit there, nice and still.",

@@ -82,7 +82,7 @@ export function muerteCorta(causa) {
   return { k: 'muerte_choque', c: g, sino: null };
 }
 
-/** LA CAJA DE LA MUERTE EN DOS PARTES (17/12, el autor via DEMO: "TE ELIMINÓ UN / SIDEWINDER", "TE ESTRELLASTE CON / AGUA"):
+/** LA CAJA DE LA MUERTE EN DOS PARTES (17/12, el autor via DEMO: "TE ELIMINÓ UN / SIDEWINDER", "TE ESTRELLASTE CON / AGUA"; CONTRA / EL AGUA, a prueba desde el 19/12):
  *  una linea chica arriba (`arr`, mt_*) y abajo, grande, lo que te bajo (`gran`, mg_*). Con el articulo que pide cada cosa.
  *  Devuelve { arr, gran } (claves de strings) o null si no es una muerte (ver NO_ES_MUERTE). */
 const ELIM = { un: 'mt_elimUn', una: 'mt_elimUna', el: 'mt_elimEl', la: 'mt_elimLa' };

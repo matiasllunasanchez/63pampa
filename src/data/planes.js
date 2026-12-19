@@ -94,8 +94,10 @@ export const PLANES = [
   //   vuelo   `vel` multiplica la velocidad objetivo, `acel` lo rapido que llega a ella, `turbo` cuanto
   //           del turbo le queda ("vuela mas lento, levanta mucha menos velocidad"); `carga: false`: lo
   //           que cuelga no lo frena (12 bombas de 250 kg son el 4% de lo que levanta)
-  //   canon   un solo cañon DESDE EL CENTRO, lento y potente: `cad` tiros/s, `dano` golpes por tiro,
-  //           `vel` de la bala (300 la de siempre), `gordo` el tamaño de la trazadora
+  //   sinCanon + nuncaCanon  SIN CAÑON (18/12, el autor: "se le saca el cañón"): el que tenia en el centro era invento de
+  //           juego, y en la lista de reformas del TC-68 que da un tripulante (Cerruti, docs/historia/PREGUNTAS_HISTORICAS.md)
+  //           no figura ninguno. `nuncaCanon`: tampoco se gana — el banco no le ofrece la carta CAÑON ni las de la
+  //           metralla, y el reloj CAÑON queda en la fila, vacio (render/hud.js)
   //   sinTobera  turbohelice: no hay llama de turbina · sinVariantes: el escuadron vuela la misma hoja
   //   escala / px  se dibuja al DOBLE que un caza ("tiene que ser mas grande"), con las hojas horneadas al
   //           doble de resolucion (cuadro de 168): las proporciones son las del C-130 de verdad
@@ -104,9 +106,9 @@ export const PLANES = [
       en: 'The TC-68: an Air Force C-130H transport fitted with two racks under the wing roots, six bombs each. A cargo plane turned bomber. It attacked the British ship British Wye on 29 May and the tanker Hercules on 8 June.' },
     name: 'HERCULES BOMBARDERO', sonda: false, sinTobera: true, sinVariantes: true, escala: 2, px: 2,
     vuelo: { vel: 0.66, acel: 0.35, turbo: 0.4, carga: false },
-    canon: { cad: 2.4, dano: 4, vel: 230, gordo: 2.4 },
+    sinCanon: true, nuncaCanon: true,
     src: '../assets/planes/hercules-bombardero/seleccion.png', sheet: '../assets/planes/hercules-bombardero/sheet.png', sheet2: '../assets/planes/hercules-bombardero/sheet2.png', sheet3: '../assets/planes/hercules-bombardero/sheet3.png',
-    desc: { es: 'TC-68 - 12 bombas, lento y pesado, cañón central', en: 'TC-68 - 12 bombs, slow and heavy, centre gun' } },
+    desc: { es: 'TC-68 - 12 bombas, lento y pesado, sin cañón', en: 'TC-68 - 12 bombs, slow and heavy, no gun' } },
   { key: 'mirage', guerra: { es: 'El Perú nos envió 10 Mirage 5P: llegaron a Tandil el 5 de junio, con la escarapela ya pintada, y la guerra terminó antes de que entraran en combate.', en: 'Peru sent us 10 Mirage 5Ps: they reached Tandil on 5 June, already wearing the roundel, and the war ended before they saw combat.' }, arma: 'faa', nombre: { es: 'DASSAULT MIRAGE 5P «MARA»', en: 'DASSAULT MIRAGE 5P «MARA»' },
     ficha: { es: 'Diez Mirage 5P que mandó el Perú. Salieron de La Joya, hicieron escala en Jujuy y aterrizaron en Tandil el 5 de junio de 1982, con la escarapela argentina ya pintada. Los pilotos peruanos volvieron a su país ese mismo día. Nunca entraron en combate.',
       en: 'Ten Mirage 5Ps sent by Peru. They left La Joya, stopped in Jujuy and landed at Tandil on 5 June 1982, already wearing the Argentine roundel. The Peruvian pilots flew home that same day. They never saw combat.' },
