@@ -54,3 +54,18 @@ helmet*.
 | El Instructor | `instructor_base.png` | Aerostar · `25_AEROSTAR_EL_INSTRUCTOR` | |
 | El Canoso | `canoso_base.png` | Turbo Commander · `26_COMMANDER_EL_CANOSO` | |
 | El de la Fábrica | `fabrica_base.png` | Guaraní II · `27_GUARANI_EL_DE_LA_FABRICA` | |
+
+## Juan, el que dibuja el mapa (18/12/2026)
+
+`juan_base.png` (108), instalado como `assets/portraits/juan.png`. Inventor mecánico, de hoy; cuenta las notas históricas y el comienzo de cada misión (docs/historia/PRESENTADOR_LIBRO_DE_VUELO.md). Hecho a partir de fotos que pasó el autor, descriptas con palabras: las fotos no se subieron.
+Cara: `tools/lotes/retrato_nuevo.json` (versión a). Ropa: `retrato_inventor.json` (A, delantal de cuero) y
+`retrato_inventor2.json` (un solo lápiz, sin antiparras). El autor eligió la A.
+
+**Gestos de Juan (18/12/2026):** 16, editando `juan_base.png` (`tools/lotes/juan_gestos.json`), con el fondo emparejado en
+local (`tools/retratos_fondo_liso.py`). Instalados como `assets/portraits/juan_<gesto>.png`: hablando, sonrisa, risa,
+pensativo, serio, triste, emocionado, sorpresa, duda, preocupado, orgulloso, guino, idea, senala, dibuja, mate.
+Crudos en `juan/`, finales en `juan/final/`. Hoja: `hoja_juan_gestos.png`. Cuota del plan: 13 % → 9 %.
+
+**Juan con una miniatura en la mano: PROBADO Y DESCARTADO (18-19/12/2026).** El autor las pidió, las pidió más chicas y
+después: "se ve raro, volvamos al lápiz". No están en el juego. Quedan `tools/juan_miniaturas.py`, `juan/mano_palma.png` y
+`hoja_juan_miniaturas.png` por si se retoma.

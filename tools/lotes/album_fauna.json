@@ -1,0 +1,101 @@
+[
+ {
+  "out": "assets/source/album/fauna/lobo.png",
+  "prompt": "A South American sea lion bull resting upright on its long front flippers, chest raised and head held high, thick shaggy brown mane around the neck, short blunt snout with whiskers, small external ears, sleek dark brown body tapering to the hind flippers folded to the side. Three-quarter side view, full body, clean dark outline, flat shaded volumes with a small number of muted natural tones, soft light from the upper left, centered, filling about 80% of the frame, nothing cropped. On a plain white background, no ground, no shadow, no text.",
+  "style": "rd_core__default",
+  "w": 96,
+  "h": 96,
+  "remove_bg": true,
+  "refs": [
+   "assets/source/album/ref_orca.png"
+  ]
+ },
+ {
+  "out": "assets/source/album/fauna/elefante.png",
+  "prompt": "A huge male southern elephant seal lying on its belly, massive fat grey-brown body with rolls of blubber at the neck, head lifted, the big drooping inflatable trunk-like nose hanging over its mouth, small front flippers, dark round eyes, tail flippers at the back. Three-quarter side view, full body, clean dark outline, flat shaded volumes with a small number of muted natural tones, soft light from the upper left, centered, filling about 80% of the frame, nothing cropped. On a plain white background, no ground, no shadow, no text.",
+  "style": "rd_core__default",
+  "w": 96,
+  "h": 96,
+  "remove_bg": true,
+  "refs": [
+   "assets/source/album/ref_orca.png"
+  ]
+ },
+ {
+  "out": "assets/source/album/fauna/pinguino.png",
+  "prompt": "A single gentoo penguin standing upright, body turned slightly to the side, black head with a white patch above the eye, bright orange-red bill, black back and flippers held a little apart, clean white belly, orange webbed feet, stiff black tail. Three-quarter side view, full body, clean dark outline, flat shaded volumes with a small number of muted natural tones, soft light from the upper left, centered, filling about 80% of the frame, nothing cropped. On a plain white background, no ground, no shadow, no text.",
+  "style": "rd_core__default",
+  "w": 96,
+  "h": 96,
+  "remove_bg": true,
+  "refs": [
+   "assets/source/album/ref_orca.png"
+  ]
+ },
+ {
+  "out": "assets/source/album/fauna/oveja.png",
+  "prompt": "A single woolly sheep standing in side view, thick curly cream-white fleece, dark face with a gentle eye, small dark ears out to the sides, four dark thin legs with hooves. Three-quarter side view, full body, clean dark outline, flat shaded volumes with a small number of muted natural tones, soft light from the upper left, centered, filling about 80% of the frame, nothing cropped. On a plain white background, no ground, no shadow, no text.",
+  "style": "rd_core__default",
+  "w": 96,
+  "h": 96,
+  "remove_bg": true,
+  "refs": [
+   "assets/source/album/ref_orca.png"
+  ]
+ },
+ {
+  "out": "assets/source/album/fauna/albatros.png",
+  "prompt": "A single black-browed albatross gliding in flight, very long narrow wings fully spread in a banked diagonal pose, dark slate-brown upper wings and back, pure white head, neck and belly, a dark smudge over the eye, yellow-orange hooked bill, short grey tail. Three-quarter side view, full body, clean dark outline, flat shaded volumes with a small number of muted natural tones, soft light from the upper left, centered, filling about 80% of the frame, nothing cropped. On a plain white background, no ground, no shadow, no text.",
+  "style": "rd_core__default",
+  "w": 96,
+  "h": 96,
+  "remove_bg": true,
+  "refs": [
+   "assets/source/album/ref_orca.png"
+  ]
+ },
+ {
+  "out": "assets/source/album/fauna/tonina.png",
+  "prompt": "A small stocky porpoise-like dolphin in strictly two colors, black and white, leaping in a gentle arc, seen from the side. The whole torso from behind the head to behind the dorsal fin, flank, back and belly, is one single solid pure white area. Only the head, the pectoral flippers, the low rounded dorsal fin, and the rear tail stock with flukes are solid black. Blunt conical head without a beak, small dark eye, light grey shading under the white belly. No stripes, no blue. Clean dark outline, flat shaded volumes, soft light from the upper left, centered, filling about 80% of the frame, nothing cropped. On a plain light green background, no ground, no water, no text.",
+  "style": "rd_core__default",
+  "w": 96,
+  "h": 96,
+  "remove_bg": true,
+  "refs": [
+   "assets/source/album/ref_orca.png"
+  ]
+ },
+ {
+  "out": "assets/source/album/fauna/ballena.png",
+  "prompt": "A southern right whale breaching, seen from the side, huge rotund black body rising diagonally with the head up, enormous head with a strongly arched downturned mouth line, rough whitish callosity patches on top of the snout, above the small eye and on the chin, broad paddle-shaped black flippers, smooth back with absolutely no dorsal fin, wide black tail flukes, a small irregular white patch on the belly. Clean dark outline, flat shaded volumes with a small number of muted natural tones, soft light from the upper left, centered, filling about 80% of the frame, nothing cropped. On a plain light green background, no ground, no water, no text.",
+  "style": "rd_core__default",
+  "w": 96,
+  "h": 96,
+  "remove_bg": true,
+  "refs": [
+   "assets/source/album/fauna/tonina.png"
+  ]
+ },
+ {
+  "out": "assets/source/album/fauna/orca.png",
+  "prompt": "A male orca killer whale leaping in a gentle arc, seen from the side, glossy black body, very tall straight triangular dorsal fin, oval white patch behind the eye, white chin, chest and belly with a white lobe rising on the rear flank, soft grey saddle behind the dorsal fin, big rounded black paddle flippers, black flukes. Clean dark outline, flat shaded volumes with a small number of muted natural tones, soft light from the upper left, centered, filling about 80% of the frame, nothing cropped. On a plain light green background, no ground, no water, no text.",
+  "style": "rd_core__default",
+  "w": 96,
+  "h": 96,
+  "remove_bg": true,
+  "refs": [
+   "assets/source/album/fauna/tonina.png"
+  ]
+ },
+ {
+  "out": "assets/source/album/fauna/delfin.png",
+  "prompt": "A Peale's dolphin leaping in a gentle arc, seen from the side, robust body with a very short stubby beak, dark charcoal-grey back, dark face and dark chin, pale grey patch along the chest flank, white belly, a pale grey curved band sweeping up along the rear flank towards the tail, tall curved dark dorsal fin, dark pointed flippers and flukes. Clean dark outline, flat shaded volumes with a small number of muted natural tones, soft light from the upper left, centered, filling about 80% of the frame, nothing cropped. On a plain light green background, no ground, no water, no text.",
+  "style": "rd_core__default",
+  "w": 96,
+  "h": 96,
+  "remove_bg": true,
+  "refs": [
+   "assets/source/album/fauna/tonina.png"
+  ]
+ }
+]

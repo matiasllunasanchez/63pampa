@@ -9,9 +9,18 @@ un **combo de 3 o 4 toques direccionales**, al estilo de un juego de pelea. Mien
 > decoración: los toques de combo *son* las teclas de volar, así que tener los rolidos en el stick
 > izquierdo garantizaba que `←←←` saliera solo tratando de pasar entre dos obstáculos.
 >
-> En teclado, `W A S D` es **siempre** el stick izquierdo. El "stick derecho" son las **flechas**
-> cuando la mira está FIJA (el default: las dos manos en el teclado), y **Q E / R F** siempre. Con
-> la mira MÓVIL el stick derecho es el mouse, así que las flechas vuelven a volar.
+> En las tablas, `⟳` marca un toque de la mano **derecha**; sin marca, la **izquierda**.
+>
+> En teclado, `W A S D` es **siempre** el stick izquierdo. El "stick derecho" son las **flechas**; con
+> la mano en el mouse, **Q E** también rolan, y tocar una flecha vuelve sola a la configuración de teclado.
+> Las tres que salen con **cualquier mano**: el TONEL, el TONEL BARRIL y la G SOSTENIDA.
+>
+> **DESCENSO** y **DEBAJO DEL RADAR**: ↓ (o el stick derecho abajo, sin REGULADOR) es la mira de la bomba.
+> Se mantiene 0,6 s, se **suelta** y se dan dos toques seguidos de abajo. Con la mira puesta picar no hace
+> nada raro, y si en esa mira soltaste algo, no queda armado (`src/core/mirada.js`).
+>
+> El menú (CONTROLES → PIRUETAS) dibuja cada combo desde `COMBO` (`src/data/moves.js`), con la mano de cada
+> toque; `tools/unit.js` comprueba que lo dibujado lance esa pirueta.
 
 Catálogo (datos): [`src/data/moves.js`](../src/data/moves.js) ·
 Ejecución (cinemática): [`src/systems/moves.js`](../src/systems/moves.js) ·
@@ -77,7 +86,8 @@ hitbox se encoge y el roce paga **+250** en vez de +75.
 | `←→←` / `→←→` | **S-TURN** | 1.1 s | vertical | ✔ | ✗ | ✔ | Se abre a un lado y **vuelve al carril**. Arranca hacia el 2º toque |
 | `↑←→` / `↑→←` | **JINK** | 0.85 s | **nada** | ✔ | ✗ | ✔ | 4 quiebres laterales alternados e impredecibles. Rumbo fuera de tu control. **Amplitud según tu velocidad** |
 | ⟳`↓→↑←` / ⟳`↓←↑→` | **TONEL BARRIL** | 1.4 s | **nada** | ✔ | ✗ | ✔ | La **O grande**: se abre, sube 18 m, pasa **boca arriba** por el techo del círculo y vuelve al punto exacto de partida, rolando 360° |
-| `↓`+⟳`←←` / `↓`+⟳`→→` | **TIRABUZÓN** | 1.0 s | **nada** | ✔ | ✔ | ✔ | Rola 360° **sobre su propio eje** picando derecho. Se va hacia el lado que rola (la mitad que el Split-S). Gana velocidad |
+| `↑→↑→→` / `↑←↑←←` | **G SOSTENIDA** | 2.6 s | **nada** | ✗ | ✗ | ✔ | Con cualquier mano. Levanta la trompa a medio freno, hace una **C** hacia el lado del combo y vuelve a su carril. **Sangra velocidad** y cuesta 8 % de combustible; es la que más chance da de que un misil te pierda |
+| ⟳`←` `↓` ⟳`→` / ⟳`→` `↓` ⟳`←` | **TIRABUZÓN** | 1.0 s | **nada** | ✔ | ✔ | ✔ | Rola 360° **sobre su propio eje** picando derecho. Se va hacia el lado que rola (la mitad que el Split-S). Gana velocidad |
 | ⟳`↓`+`↓↓` | **TERRAIN MASKING** | 1.6 s | lateral | ✔ | ✔ | ✗ | El rasante **pedido a propósito**, sin depender de a qué altura venías |
 | ⟳`↑`+`↑↑` **lejos** | **ASCENSO** | 1.2 s | lateral | ✔ | ✔ | ✗ | Trepa y **se queda** en el techo del radar (20 m): lo más alto que podés estar sin que te pinten |
 | ⟳`↑`+`↑↑` **pegado** | **SOBRE EL RADAR** | 2.0 s | lateral | ✔ | ✔ | ✗ | Solo si ya estás a 16 m o más: **cruza el techo** y te lleva al de vuelo (68 m). Ya expuesto |
@@ -106,7 +116,7 @@ más molesto queda descartado por construcción.
 | secuencia | por qué |
 |---|---|
 | `↓→↑←` | la **vuelta completa** del tonel barril: es una O |
-| `↓`+⟳`←←` | el tirabuzón **pica con una mano y rola con la otra** |
+| ⟳`←` `↓` ⟳`→` | el tirabuzón **pica con una mano y rola con la otra** |
 | ⟳`↑`+`↑↑` | mirás hacia donde vas a ir y **empujás dos veces para allá** |
 | `↑↓↑` | el yo-yo alto sube, pica y vuelve a subir |
 | `↓←←` | picar y **empujar dos veces** al mismo lado: el quiebre |

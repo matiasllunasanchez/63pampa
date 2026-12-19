@@ -1,0 +1,82 @@
+[
+ {
+  "in": "assets/source/retratos/pixel/bases/juan_base.png",
+  "out": "assets/source/retratos/pixel/juan/juan_hablando.png",
+  "prompt": "keep everything identical: the same elderly man, same identity, same bald head, same long nose, same grey eyebrows, same dark brown eyes, same wrinkles, same clean-shaven face, same light tan skin, same teal t-shirt and brown leather apron, same yellow pencil behind his ear, same grey background, same framing, size and art style. Change ONLY his mouth: open mid-sentence as he calmly tells a story, attentive friendly eyes."
+ },
+ {
+  "in": "assets/source/retratos/pixel/bases/juan_base.png",
+  "out": "assets/source/retratos/pixel/juan/juan_sonrisa.png",
+  "prompt": "keep everything identical: the same elderly man, same identity, same bald head, same long nose, same grey eyebrows, same dark brown eyes, same wrinkles, same clean-shaven face, same light tan skin, same teal t-shirt and brown leather apron, same yellow pencil behind his ear, same grey background, same framing, size and art style. Change ONLY his facial expression to a wide warm smile showing his upper teeth, eyes slightly narrowed with joy."
+ },
+ {
+  "in": "assets/source/retratos/pixel/bases/juan_base.png",
+  "out": "assets/source/retratos/pixel/juan/juan_risa.png",
+  "prompt": "keep everything identical: the same elderly man, same identity, same bald head, same long nose, same grey eyebrows, same dark brown eyes, same wrinkles, same clean-shaven face, same light tan skin, same teal t-shirt and brown leather apron, same yellow pencil behind his ear, same grey background, same framing, size and art style. Change ONLY his facial expression to a hearty laugh: mouth open, eyes squeezed shut, cheeks raised."
+ },
+ {
+  "in": "assets/source/retratos/pixel/bases/juan_base.png",
+  "out": "assets/source/retratos/pixel/juan/juan_pensativo.png",
+  "prompt": "keep everything identical: the same elderly man, same identity, same bald head, same long nose, same grey eyebrows, same dark brown eyes, same wrinkles, same clean-shaven face, same light tan skin, same teal t-shirt and brown leather apron, same yellow pencil behind his ear, same grey background, same framing, size and art style. Change ONLY his facial expression and one hand: he looks up to the side, lips pressed, thumb and finger on his chin, thinking."
+ },
+ {
+  "in": "assets/source/retratos/pixel/bases/juan_base.png",
+  "out": "assets/source/retratos/pixel/juan/juan_serio.png",
+  "prompt": "keep everything identical: the same elderly man, same identity, same bald head, same long nose, same grey eyebrows, same dark brown eyes, same wrinkles, same clean-shaven face, same light tan skin, same teal t-shirt and brown leather apron, same yellow pencil behind his ear, same grey background, same framing, size and art style. Change ONLY his facial expression to serious and respectful: mouth closed straight, steady eyes, no smile."
+ },
+ {
+  "in": "assets/source/retratos/pixel/bases/juan_base.png",
+  "out": "assets/source/retratos/pixel/juan/juan_triste.png",
+  "prompt": "keep everything identical: the same elderly man, same identity, same bald head, same long nose, same grey eyebrows, same dark brown eyes, same wrinkles, same clean-shaven face, same light tan skin, same teal t-shirt and brown leather apron, same yellow pencil behind his ear, same grey background, same framing, size and art style. Change ONLY his facial expression to quiet sadness: inner eyebrows raised, eyes looking down, mouth corners slightly down. Dignified, not crying."
+ },
+ {
+  "in": "assets/source/retratos/pixel/bases/juan_base.png",
+  "out": "assets/source/retratos/pixel/juan/juan_emocionado.png",
+  "prompt": "keep everything identical: the same elderly man, same identity, same bald head, same long nose, same grey eyebrows, same dark brown eyes, same wrinkles, same clean-shaven face, same light tan skin, same teal t-shirt and brown leather apron, same yellow pencil behind his ear, same grey background, same framing, size and art style. Change ONLY his facial expression to deeply moved: shiny wet eyes, inner eyebrows raised, a small trembling closed smile."
+ },
+ {
+  "in": "assets/source/retratos/pixel/bases/juan_base.png",
+  "out": "assets/source/retratos/pixel/juan/juan_sorpresa.png",
+  "prompt": "keep everything identical: the same elderly man, same identity, same bald head, same long nose, same grey eyebrows, same dark brown eyes, same wrinkles, same clean-shaven face, same light tan skin, same teal t-shirt and brown leather apron, same yellow pencil behind his ear, same grey background, same framing, size and art style. Change ONLY his facial expression to surprise: eyebrows raised high, eyes wide open, mouth in a small o."
+ },
+ {
+  "in": "assets/source/retratos/pixel/bases/juan_base.png",
+  "out": "assets/source/retratos/pixel/juan/juan_duda.png",
+  "prompt": "keep everything identical: the same elderly man, same identity, same bald head, same long nose, same grey eyebrows, same dark brown eyes, same wrinkles, same clean-shaven face, same light tan skin, same teal t-shirt and brown leather apron, same yellow pencil behind his ear, same grey background, same framing, size and art style. Change ONLY his facial expression to doubt: one eyebrow raised, the other lowered, mouth twisted to one side, as if saying nobody knows for sure."
+ },
+ {
+  "in": "assets/source/retratos/pixel/bases/juan_base.png",
+  "out": "assets/source/retratos/pixel/juan/juan_preocupado.png",
+  "prompt": "keep everything identical: the same elderly man, same identity, same bald head, same long nose, same grey eyebrows, same dark brown eyes, same wrinkles, same clean-shaven face, same light tan skin, same teal t-shirt and brown leather apron, same yellow pencil behind his ear, same grey background, same framing, size and art style. Change ONLY his facial expression to worried: eyebrows drawn together and raised in the middle, tense closed mouth."
+ },
+ {
+  "in": "assets/source/retratos/pixel/bases/juan_base.png",
+  "out": "assets/source/retratos/pixel/juan/juan_orgulloso.png",
+  "prompt": "keep everything identical: the same elderly man, same identity, same bald head, same long nose, same grey eyebrows, same dark brown eyes, same wrinkles, same clean-shaven face, same light tan skin, same teal t-shirt and brown leather apron, same yellow pencil behind his ear, same grey background, same framing, size and art style. Change ONLY his facial expression to proud: chin slightly up, satisfied closed smile, bright eyes."
+ },
+ {
+  "in": "assets/source/retratos/pixel/bases/juan_base.png",
+  "out": "assets/source/retratos/pixel/juan/juan_guino.png",
+  "prompt": "keep everything identical: the same elderly man, same identity, same bald head, same long nose, same grey eyebrows, same dark brown eyes, same wrinkles, same clean-shaven face, same light tan skin, same teal t-shirt and brown leather apron, same yellow pencil behind his ear, same grey background, same framing, size and art style. Change ONLY his facial expression to a playful wink: one eye closed, the other open, a mischievous half smile."
+ },
+ {
+  "in": "assets/source/retratos/pixel/bases/juan_base.png",
+  "out": "assets/source/retratos/pixel/juan/juan_idea.png",
+  "prompt": "keep everything identical: the same elderly man, same identity, same bald head, same long nose, same grey eyebrows, same dark brown eyes, same wrinkles, same clean-shaven face, same light tan skin, same teal t-shirt and brown leather apron, same yellow pencil behind his ear, same grey background, same framing, size and art style. Change ONLY his facial expression and one hand: delighted, eyes wide and bright, open smile, index finger pointing up, as an inventor who just had an idea."
+ },
+ {
+  "in": "assets/source/retratos/pixel/bases/juan_base.png",
+  "out": "assets/source/retratos/pixel/juan/juan_senala.png",
+  "prompt": "keep everything identical: the same elderly man, same identity, same bald head, same long nose, same grey eyebrows, same dark brown eyes, same wrinkles, same clean-shaven face, same light tan skin, same teal t-shirt and brown leather apron, same yellow pencil behind his ear, same grey background, same framing, size and art style. Change ONLY his mouth and one hand: he speaks and points with his index finger to the left side of the image, as if showing a place on a map."
+ },
+ {
+  "in": "assets/source/retratos/pixel/bases/juan_base.png",
+  "out": "assets/source/retratos/pixel/juan/juan_dibuja.png",
+  "prompt": "keep everything identical: the same elderly man, same identity, same bald head, same long nose, same grey eyebrows, same dark brown eyes, same wrinkles, same clean-shaven face, same light tan skin, same teal t-shirt and brown leather apron, same yellow pencil behind his ear, same grey background, same framing, size and art style. Change ONLY his gaze and one hand: he looks down, concentrated, tip of the tongue at the corner of the mouth, holding the yellow pencil in his raised hand as he draws. The pencil is in his hand and no longer behind his ear."
+ },
+ {
+  "in": "assets/source/retratos/pixel/bases/juan_base.png",
+  "out": "assets/source/retratos/pixel/juan/juan_mate.png",
+  "prompt": "keep everything identical: the same elderly man, same identity, same bald head, same long nose, same grey eyebrows, same dark brown eyes, same wrinkles, same clean-shaven face, same light tan skin, same teal t-shirt and brown leather apron, same yellow pencil behind his ear, same grey background, same framing, size and art style. Change ONLY one hand: he holds a mate gourd with a metal straw near his chin, relaxed closed smile."
+ }
+]

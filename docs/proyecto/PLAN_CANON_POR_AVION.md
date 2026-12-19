@@ -23,7 +23,7 @@ por tipo. **No se construye nada hasta el OK del autor.**
 | Munición | — | **no existe**: el límite es el calor |
 | Trabas | `TIRO_SUELTO` + falla de cañón + frío | igual para todos, salvo el frío (`frio.canon` en perfiles.js) |
 | Sonido | data/sfx.js | `gun` / `gunPlata` / `gunOro` según la carta, igual para todos |
-| Excepción | planes.js `canon` | el HÉRCULES: un cañón central, 2,4 tiros/s, daño 4, bala 230, trazadora ×2,4 |
+| Excepción | planes.js `nuncaCanon` | el HÉRCULES: sin cañón, ni por carta (18/12) |
 
 Lo único que ya distingue al avión: el calibre contra el buque, el frío y el Hércules.
 
@@ -56,7 +56,7 @@ en el A-4 y escala en los demás.
 | Pucará | 2 × Hispano-Suiza HS.804 de 20 mm + 4 × FN Browning de 7,62 mm | CLIMA_FRIO_AVIONES §7 | ✅ en el doc |
 | MB-339A | pods DEFA 553 de 30 mm | CLIMA_FRIO_AVIONES §8 dice "el juego le da" | ⚠ **sin verificar** |
 | Pampa | pod DEFA 553 de 30 mm | no estuvo en la guerra; decisión de juego | ⚠ juego |
-| Hércules TC-68 | cañón central | ninguna fuente le da un cañón | ⚠ **invento de juego** (el autor, 16/10) |
+| Hércules TC-68 | **sin cañón** desde el 18/12 (antes, uno central inventado) | ninguna fuente le da un cañón (PREGUNTAS_HISTORICAS, TC-68) | ✅ decisión del autor |
 
 **Sin fuente en los docs:** la cadencia y los tiros por cañón de los DEFA y los HS.804, y la velocidad de boca de
 todos (ARMAMENTO_1982 dice que falta Dagger, Mirage y Super Étendard). Dato a tener en cuenta: el A-4 real tiraba ~33

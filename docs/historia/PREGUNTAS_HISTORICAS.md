@@ -1615,11 +1615,31 @@ cada clase o le alcanza con el más parecido.
 - Las fotos que mandó el autor muestran el pilón bajo la raíz del ala, pegado al fuselaje, con bombas grises
   de anillo amarillo (y en otra, rojas de práctica).
 
-**A verificar:** si alguna vez voló con **6 de 500 kg** (ninguna fuente lo dice; el juego la ofrece como
-segunda carga), qué bomba exacta llevó contra el *British Wye* (29/5) y el *Hercules* (8/6), y si el **cañón
-central** del juego tiene algún asidero: es licencia de juego (el TC-68 no llevaba armas propias).
+**La fuente de un tripulante (18/12/2026):** Com. VGM (R) Roberto M. Cerruti, navegador del TC-68, en el *Boletín de la
+Dirección de Estudios Históricos* n.º 7 de la Fuerza Aérea, pp. 19–26
+(argentina.gob.ar/sites/default/files/2022/09/boletin-direccion-de-estudios-historicos-07.pdf). Leído:
+- **Las reformas, la lista entera (p. 19):** cuatro tanques de combustible en la bodega; **dos MER** en las estaciones
+  externas, con **hasta seis bombas de 250 kg cada uno (doce en total)**; mira de tiro **SFON, la del Pucará**, en el puesto
+  del piloto; un botón en su volante para lanzar; y la caja de control de armas del lado del copiloto.
+- **El cañón:** en esa lista **no figura ninguno**. Cerruti no dice expresamente que no lo tuviera: que no llevaba se deduce
+  de la lista. Aparte, cuenta que Estados Unidos sí tenía C-130 artillados, "de una forma distinta".
+- **La mira:** queda resuelta, **del Pucará**. Aviacionline decía de Canberra. En el mismo boletín (p. 20) el comodoro Cano
+  llama "lanzadores de bombas de Canberra" a los **portabombas**, no a la mira; puede venir de ahí la confusión (inferencia).
+- **El ataque (pp. 21–22 y 26):** vuelo bajo a 40 pies (12 m) hasta el buque; suelta a **130 pies (40 m) y 290 nudos**, los
+  parámetros de armado de las bombas. El 29/5, contra el *British Wye*, salieron **todas juntas, en salva**: la tripulación
+  no sabía que estaban conectadas así, y después pidió cambiarlo.
 
-**Decisión del autor:** pendiente; no bloquea nada.
+**Otras fuentes (18/12; la del Ministerio, leída; las otras dos, vía DEMO):** argentina.gob.ar/node/503666 (dos MER que venían de A-4, mira de Pucará, disparador en
+el volante, ocho bombas de 250 kg sobre el *British Wye*), La Nación del 1/4/2022 y la galería de Aviacionline: describen
+bombas y portabombas, y ninguna menciona un cañón. **8 y 12 no se contradicen:** doce es la capacidad; ocho, lo que esa
+página dice que se tiró ese día.
+
+**En el juego (18/12):** se le sacó el cañón central, que era invento nuestro. La carga no se tocó: 12 de 250 kg.
+
+**A verificar:** si alguna vez voló con **6 de 500 kg** (sigue sin fuente; está en data/cargas.js), y qué bomba exacta llevó
+contra el *British Wye* (29/5) y el *Hercules* (8/6).
+
+**Decisión del autor:** el cañón, afuera ("se le saca el cañón", vía DEMO, 18/12). Lo demás, pendiente; no bloquea nada.
 
 ## LOS AVIONES DE LAS MISIONES SECUNDARIAS, JUGABLES _(16/10/2026 — tools/blender/modelos_aviones.py, src/data/planes.js)_
 

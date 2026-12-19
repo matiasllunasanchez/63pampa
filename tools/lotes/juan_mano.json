@@ -1,0 +1,12 @@
+[
+ {
+  "in": "assets/source/retratos/pixel/bases/juan_base.png",
+  "out": "assets/source/retratos/pixel/juan/mano_palma.png",
+  "prompt": "keep everything identical: the same elderly man, same identity, same face, same bald head, same long nose, same eyebrows, same warm closed smile, same light tan skin, same teal t-shirt and brown leather apron, same yellow pencil behind his ear, same grey background, same framing, size and art style. Change ONLY one arm: he raises his right hand at chest height on the left side of the image, palm up and open, flat and empty, fingers together, as if offering to show a small object resting on it. The hand is empty."
+ },
+ {
+  "in": "assets/source/retratos/pixel/bases/juan_base.png",
+  "out": "assets/source/retratos/pixel/juan/mano_pinza.png",
+  "prompt": "keep everything identical: the same elderly man, same identity, same face, same bald head, same long nose, same eyebrows, same warm closed smile, same light tan skin, same teal t-shirt and brown leather apron, same yellow pencil behind his ear, same grey background, same framing, size and art style. Change ONLY one arm: he raises his right hand at shoulder height on the left side of the image, thumb and index finger pinched together pointing up, holding the tip of a short thin brass rod that points up, like the stand of a scale model. Nothing on top of the rod."
+ }
+]
