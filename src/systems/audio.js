@@ -147,8 +147,9 @@ let enMision = false, misionSrc = '';
 // soundtrack de forma facil arriba a la derecha mostrar el tema reproduciendo y cambiar a otro"): ◄ ► recorren el tema
 // del lobby y todos los de vuelo. El elegido suena YA en los menus y despues en todo vuelo, repetido (lo que la mision
 // fija manda igual). El del lobby = sin eleccion: los menus con el suyo y el vuelo al azar de siempre. Se guarda.
+const TEMA_KEY = 'rasante_tema_fijo';   // (20/12: antes 'rasante_tema', que ademas guardaba lo tocado en la pausa; esa ya no se lee)
 let temaMenu = null;   // un src de MUSIC_VUELO, o null
-try { const g = localStorage.getItem('rasante_tema'); if (g && MUSIC_VUELO.includes(g)) temaMenu = g; } catch (e) { }
+try { const g = localStorage.getItem(TEMA_KEY); if (g && MUSIC_VUELO.includes(g)) temaMenu = g; } catch (e) { }
 const mismoSrc = (a, src) => { try { return decodeURIComponent(a.src || '').endsWith(decodeURIComponent(src).replace(/^(\.\.\/)+/, '')); } catch (e) { return false; } };
 export function temaMenuNombre() { return temaMenu ? nombreTema(temaMenu) : 'EL PESO DEL HONOR'; }
 // (9/12, el autor: "ademas de cambiar rapidamente el tema tambien poder cambiar solo instrumental, solo vocal, ambas"):
@@ -158,13 +159,13 @@ const delFiltro = src => !filtroVoz || conVoz(src) === (filtroVoz === 'vocal');
 export function temaMenuAjustar() {
   if (!temaMenu || delFiltro(temaMenu)) return;
   temaMenu = null;
-  try { localStorage.setItem('rasante_tema', ''); } catch (e) { }
+  try { localStorage.setItem(TEMA_KEY, ''); } catch (e) { }
   curTrack = null; updateMusic(lastState);
 }
 export function temaMenuPaso(d) {
   const l = [null, ...MUSIC_VUELO.filter(delFiltro)], i = l.indexOf(temaMenu);
   temaMenu = l[((i + d) % l.length + l.length) % l.length];
-  try { localStorage.setItem('rasante_tema', temaMenu || ''); } catch (e) { }
+  try { localStorage.setItem(TEMA_KEY, temaMenu || ''); } catch (e) { }
   if (temaMenu) { misionSrc = temaMenu; musMision.src = temaMenu; }
   curTrack = null;
   updateMusic(lastState);
@@ -1258,15 +1259,14 @@ export function setTrack(i) {
 }
 // ◄ ► CON music/original SONANDO (17/10): no hay lista que recorrer — salta a otro tema al azar
 function saltarMision(dir = 1) {
-  // EN ORDEN (26/11): ◄ ► en la pausa recorren los temas uno por uno, y el que queda es el elegido (se repite)
+  // EN ORDEN (26/11): ◄ ► en la pausa recorren los temas uno por uno. VALE PARA ESTE VUELO (20/12, el autor: "me clavaste la
+  // musica alambre todo el tiempo"): al terminar sigue el azar, y el proximo vuelo sortea de nuevo. Antes se repetia y quedaba
+  // guardado como el tema de OPCIONES, para los menus y todos los vuelos. Dejar uno fijo se hace solo desde OPCIONES
   const pool = azarPool || MUSIC_VUELO;
   if (!pool.length) return;
   const i = pool.findIndex(x => decodeURIComponent(x) === decodeURIComponent(misionSrc));
   misionSrc = pool[((i < 0 ? 0 : i + dir) % pool.length + pool.length) % pool.length];
-  musMision.src = misionSrc; elegido = true; misionFija = false; misionLista = null;
-  // (9/12) lo elegido en la pausa queda como el tema de la placa de OPCIONES: sigue en el proximo vuelo
-  temaMenu = MUSIC_VUELO.includes(misionSrc) ? misionSrc : temaMenu;
-  try { localStorage.setItem('rasante_tema', temaMenu || ''); } catch (e) { }
+  musMision.src = misionSrc; elegido = false; misionFija = false; misionLista = null;
   syncPlayerBtn();
   if (musicStarted && !muted && !musPausa) musMision.play().catch(() => { });   // (en la pausa suena al seguir)
 }

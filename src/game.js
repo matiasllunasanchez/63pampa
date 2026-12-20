@@ -3231,6 +3231,9 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     // (27/11, el autor: "lo de marcar lo quitamos, es para el modo dev. Quitemos en produccion poder moverte por el mapa… que
     // lo descubra solo. La realidad es que no tenian"): fuera del modo dev el mapa se abre y se mira, nada mas
     const mapaDev = () => typeof window !== 'undefined' && !!window.RASANTE_DEV;
+    // (20/12, el autor: "habilitame el transporte con click en sobrevuelo de islas"): en el SOBREVUELO el clic (o ENTER) lleva
+    // el avion ahi, tambien en produccion. En el modo dev el clic sigue marcando y el derecho salta
+    const mapaClicVa = () => sobrevuelo && !mapaDev();
     // (27/11, el autor: "si pongo el cursor o el selector con el stick me muestra el nombre de lo que es"): MIRAR el mapa con
     // el cursor —mouse, stick, Q/E de punto en punto— vale en produccion; MARCAR y SALTAR siguen siendo del modo dev
     function mapaMover(du, dv) {
@@ -3285,7 +3288,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     }
     /** IR AHI (I / △ / click derecho / ruedita): el avion salta al cursor, como antes hacia ENTER. */
     function mapaSaltar() {
-      if (!mapaDev()) return;
+      if (!mapaDev() && !mapaClicVa()) return;
       if (!mapaCur) { beep(160, 0.06, 'square', 0.04); return; }
       islas.mapaIr(mapaCur.u, mapaCur.v); mapaCur = null; pauseView = 'menu'; pauseToggle();
       beep(600, 0.06, 'square', 0.05);
@@ -3334,7 +3337,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       if (pauseView === 'save') { doSave(); return; }
       // ENTER en el mapa: si hay cursor, el avion va ahi y se sigue volando
       // ENTER en el mapa: MARCA EL OBJETIVO ahi (19/11; el salto paso a I / △ / click derecho)
-      if (pauseView === 'mapa') { mapaMarcar(); return; }
+      if (pauseView === 'mapa') { if (mapaClicVa()) mapaSaltar(); else mapaMarcar(); return; }
       const r = pauseRows()[pauseSel];
       if (r.id === 'resume') pauseToggle();
       else if (r.id === 'controls') { pauseView = 'controls'; ctrlDeOpc = false; beep(600, 0.06, 'square', 0.05); }
@@ -7094,7 +7097,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       mapaPunto: dir => mapaPunto(dir),
       mapaBorrar: () => mapaBorrar(),
       mapaSaltar: () => mapaSaltar(),
-      mapaClick: (x, y, boton) => { const q = mapaUVde(x, y); if (!q || !mapaPoner(q.u, q.v) || !mapaDev()) return; if (boton === 2 || boton === 1) mapaSaltar(); else mapaMarcar(); },   // (la RUEDITA tambien teletransporta: desarrollo, 21/11)
+      mapaClick: (x, y, boton) => { const q = mapaUVde(x, y); if (!q || !mapaPoner(q.u, q.v) || !(mapaDev() || mapaClicVa())) return; if (boton === 2 || boton === 1 || mapaClicVa()) mapaSaltar(); else mapaMarcar(); },   // (la RUEDITA tambien teletransporta: desarrollo, 21/11)
       mapaHover: (x, y) => { const q = mapaUVde(x, y); if (q) mapaPoner(q.u, q.v); },
       pauseBack: () => pauseBack(),
       // submenu de HISTORIA y lista de partidas guardadas
@@ -12158,7 +12161,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       if (S.state === 'campmenu' && libroIntro) {   // la caja de los pilotos, en la grilla de diseño
         const t = juanT(), txt = juanTxt(), n = Math.floor(t * TYPE_CPS);
         ctx.save(); ctx.scale(U, U);
-        const caja = screens.cajaVN({ personaje: JUAN.quien, cara: caraLinea(introDe(libroIntro.k).intro[libroIntro.li]), wrap: wrapChars(txt, dialogue.WRAP_BODY), typed: n, cursor: n < txt.length, parpadeo: t, barra: null, pie: true,
+        const caja = screens.cajaVN({ papel: true, personaje: JUAN.quien, cara: caraLinea(introDe(libroIntro.k).intro[libroIntro.li]), wrap: wrapChars(txt, dialogue.WRAP_BODY), typed: n, cursor: n < txt.length, parpadeo: t, barra: null, pie: true,
           ease: libroIntro.li ? 1 : 1 - Math.pow(1 - Math.min(1, t / 0.35), 3) });
         pieJuan(caja, libroIntro.li, juanListo());
         ctx.restore();
@@ -12209,7 +12212,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         ctx.textAlign = 'left';
       }
       if (paused) rotulosVuelo();   // (17/12: debajo del velo y del menu de la pausa, quietos)
-      if (paused && pauseView === 'mapa') drawMapaIslas(islas.mapaDatos(mapaCur), pauseT);
+      if (paused && pauseView === 'mapa') drawMapaIslas(islas.mapaDatos(mapaCur), pauseT, mapaClicVa());
       // (6/12) LAS OPCIONES DE LA PAUSA se dibujan como las del menu (drawOptions), con las filas de pausaFilas
       else if (paused && pauseView === 'opciones') { const f = pausaFilas(); menus.drawOptions({ t: pauseT, sel: Math.min(opcSel, f.length - 1), rows: f.map(filaVista), edit: optEdit, keys: optPie(), quieta: optMouse,
           tema: temaPausa() }); }

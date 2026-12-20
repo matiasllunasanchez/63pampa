@@ -2,8 +2,9 @@
 // una hoja rayada con el plano de las islas a lapiz y las notas a mano de la salida marcada (data/libro_mapa.js).
 //
 // La hoja se dibuja en la grilla del mock (960 x 540): `ctx.scale(0.5)` sobre la nativa de los menus. La lista, en la nativa.
-import { ctx, W as NW, H as NH, panel, menuFont, labelFont, filaFont, planoFont } from './ctx.js';
-import { P } from '../data/palette.js';
+import { ctx, W as NW, H as NH, panel, menuFont, labelFont, filaFont, planoFont, uiFont } from './ctx.js';
+import { P, UI } from '../data/palette.js';
+import { cinta } from './papel.js';
 import { T, tx } from '../core/i18n.js';
 import { LIBRO_VUELO } from '../data/libro_vuelo.js';
 import { LIBRO_MAPA, CORTE, PUNTOS, BASES, CREDITO_COSTA, JUAN, TRAZOS, NOMBRES, DESEMBARCO } from '../data/libro_mapa.js';
@@ -133,6 +134,15 @@ function nombres(m, k) {
     claro(q.n, x, y, q.isla ? (G === G_JUAN ? 17 : 15) : 13, q.isla ? ISLA : LUGAR, q.al || 'center', q.isla ? 0.9 : 0.6);
   }
 }
+/** LA FRASE, chiquita y en Malvinas Sans, en el mar de arriba a la izquierda del plano (19/12, pedido del autor). Solo mayusculas:
+ *  la familia no trae tildes ni Ñ. Se escribe mientras sale la costa. */
+const FRASE = ['LAS', 'MALVINAS', 'SON', 'ARGENTINAS'];
+function frase(k) {
+  let quedan = Math.ceil(k * FRASE.join('').length);
+  ctx.save(); ctx.font = uiFont('MalvinasSans', 11, ''); ctx.textAlign = 'left'; ctx.fillStyle = LUGAR;
+  FRASE.forEach((s, i) => { if (quedan > 0) ctx.fillText(s.slice(0, quedan), G.MX + 4, G.MY + 12 + i * 12); quedan -= s.length; });
+  ctx.restore();
+}
 /** EL DESEMBARCO en San Carlos: se escribe con el trazo `marca` si Juan lo nombra; si no, sale con la costa. */
 const avDes = (m, av) => av((m.intro || []).some(l => (l.ver || []).includes('marca')) && !m.marca ? 'marca' : 'costa');
 function desembarco(k) {
@@ -177,6 +187,7 @@ function hoja(fila, textOf, dia, av = () => 1) {
     ctx.globalAlpha = 0.85; ctx.drawImage(im, ix, iy, CORTE.w * G.K, CORTE.h * G.K); ctx.restore();
     if (vivo(kc)) punta = [MX + MW * kc, MY + MH * (0.45 + 0.3 * Math.sin(kc * 26))];
   }
+  if (im) frase(kc);
   // LAS NOTAS: [texto, cuerpo, color, trazo]
   const ren = [], s = fila && fila.id === 'libro' ? LIBRO_VUELO[fila.k] : null, m = s && LIBRO_MAPA[s.id];
   if (m) {
@@ -261,14 +272,13 @@ function lista(w, textOf) {
     const r = rows[i], on = i === sel;
     ctx.textAlign = 'left';
     if (r.head) { ctx.fillStyle = P.dim; ctx.font = labelFont(9); ctx.fillText(T(r.head), X, y + 3); y += alto(i); continue; }
-    const t = textOf(r), col = r.disabled ? (on ? P.dim : '#5a666c') : r.back ? (on ? P.warn : '#7d6a63') : on ? P.accent : P.body;
+    const t = textOf(r), col = r.disabled ? (on ? UI.tintaBaja : '#7c878c') : r.back ? (on ? UI.sello : '#b08a7e') : on ? UI.tinta : P.ink;
     const dos = t.desc && !r.back && (on || !r.disabled);
     if (on) {
-      ctx.fillStyle = col; ctx.globalAlpha = 0.13; ctx.fillRect(X - 7, y - 9, XR - X + 9, dos ? 20 : 13);
-      ctx.globalAlpha = 1; ctx.fillRect(X - 7, y - 9, 2, dos ? 20 : 13);
+      cinta(X - 7, y - 10, XR - X + 13, dos ? 21 : 14);
     }
     ctx.fillStyle = col; entra(t.name, X, y, menuFont, r.disabled ? 6.5 : 8, XR - X);
-    if (dos) { ctx.fillStyle = on ? P.ink : P.dim; entra(t.desc, X, y + 8, filaFont, 6.5, XR - X); }
+    if (dos) { ctx.fillStyle = on ? UI.tinta : P.dim; entra(t.desc, X, y + 8, filaFont, 6.5, XR - X); }
     y += alto(i);
   }
   if (i0 > 0) siguen(y0 - 12, -1);
@@ -300,8 +310,8 @@ function avance(m, li, t, trazo) {
 /** LO QUE SE PUEDE APRETAR, en el pie de la caja (grilla de DISEÑO, como la caja): anterior, saltar y siguiente. */
 export function pieJuan(caja, li, listo) {
   const pad = padActivo(), g = (p, k) => glifos.glifosDe(pad ? padTexto(p) : k, pad), LADO = 8, y = caja.by + caja.bh - 4 - LADO;
-  ctx.font = '5px monospace'; ctx.fillStyle = P.accent; ctx.textAlign = 'left';
-  const pon = (gl, txt, x) => { glifos.dibujar(gl, x, y, LADO, 0, P.accent); const xt = x + glifos.medir(gl, LADO) + 3; ctx.font = '5px monospace'; ctx.fillStyle = P.accent; ctx.textAlign = 'left'; ctx.fillText(txt, xt, y + LADO - 1.5); };   // (medir deja puesta su letra)
+  ctx.font = '5px monospace'; ctx.fillStyle = UI.sello; ctx.textAlign = 'left';
+  const pon = (gl, txt, x) => { glifos.dibujar(gl, x, y, LADO, 0, UI.sello); const xt = x + glifos.medir(gl, LADO) + 3; ctx.font = '5px monospace'; ctx.fillStyle = UI.sello; ctx.textAlign = 'left'; ctx.fillText(txt, xt, y + LADO - 1.5); };   // (medir deja puesta su letra)
   const mide = (gl, txt) => { const a = glifos.medir(gl, LADO); ctx.font = '5px monospace'; return a + 3 + ctx.measureText(txt).width; };
   ctx.globalAlpha = 0.5;
   pon(g('◯', '←'), T('backPrompt'), caja.bx + 39);   // (al pie del texto: abajo de la cara va el nombre)

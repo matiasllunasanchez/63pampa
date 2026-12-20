@@ -21,7 +21,7 @@ export function marco(img) {
 
 function rombo(x, y, r) { ctx.beginPath(); ctx.moveTo(x, y - r); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r); ctx.lineTo(x - r, y); ctx.closePath(); ctx.stroke(); }
 
-export function drawMapaIslas(d, t) {
+export function drawMapaIslas(d, t, clicVa = false) {
   ctx.fillStyle = '#070a0dee'; ctx.fillRect(0, 0, NW, NH);
   ctx.fillStyle = P.accent; ctx.font = titleFont(14); ctx.textAlign = 'left';
   ctx.fillText(T('pauseMapa'), X0, 18);
@@ -162,5 +162,5 @@ export function drawMapaIslas(d, t) {
   if (d.cursor) { y += 4; linea(T('mapaCursor'), '#ffffff', 7); if (d.cursor.punto) linea(d.cursor.punto.n, '#ffffff'); linea(d.cursor.lat, P.foam); linea(d.cursor.lon, P.foam); linea(d.cursor.h + ' m', P.dim); }
   y = NH - 46;
   const dev2 = typeof window !== 'undefined' && !!window.RASANTE_DEV;
-  for (const k of dev2 ? ['mapaTeclas1', 'mapaTeclas2', 'mapaTeclas3', 'mapaTeclas4', 'mapaTeclas5'] : ['mapaTeclasVolver']) linea(T(k), '#9fb0b6', 5);
+  for (const k of dev2 ? ['mapaTeclas1', 'mapaTeclas2', 'mapaTeclas3', 'mapaTeclas4', 'mapaTeclas5'] : clicVa ? ['mapaTeclas1', 'mapaTeclas3', 'mapaTeclasIr', 'mapaTeclasVolver'] : ['mapaTeclasVolver']) linea(T(k), '#9fb0b6', 5);
 }

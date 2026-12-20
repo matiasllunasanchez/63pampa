@@ -12,13 +12,13 @@ const NOMBRE = 7, AIRE = 5;   // el renglon del nombre, y lo que separa la cara 
 export const altoJuan = lado => lado + NOMBRE;
 export const anchoJuan = lado => lado + AIRE;
 /** La cara de Juan, de `lado` px, con la esquina en (x, y). */
-export function caraJuan(x, y, lado) {
+export function caraJuan(x, y, lado, col = P.accent) {
   ctx.save();
   ctx.shadowColor = 'transparent';
   busto(JUAN.cara, x, y, lado);
-  ctx.globalAlpha *= 0.7; ctx.strokeStyle = P.accent; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, lado - 1, lado - 1);
+  ctx.globalAlpha *= 0.7; ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, lado - 1, lado - 1);
   ctx.globalAlpha /= 0.7;
-  ctx.font = 'bold 5px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = P.accent;
+  ctx.font = 'bold 5px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = col;
   ctx.fillText(JUAN.quien, x + lado / 2, y + lado + 5.5);
   ctx.restore();
 }

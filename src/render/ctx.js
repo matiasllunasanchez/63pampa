@@ -233,7 +233,7 @@ export function pxFino(x, y, w, h, c) {
 }
 
 /** Velo semitransparente sobre todo el mundo: la base de las pantallas de menu y de fin. */
-export function panel() { ctx.fillStyle = '#0d1216cc'; ctx.fillRect(0, 0, W, H); }
+export function panel() { ctx.fillStyle = '#0d1216b8'; ctx.fillRect(0, 0, W, H); }
 
 // TIPOGRAFIAS DE MARCA — se eligen ACA, en una palabra por rol. Las familias candidatas estan
 // declaradas en styles.css y van al empaquetado, asi que cambiar de una a otra (o volver al
@@ -267,7 +267,37 @@ if (typeof document !== 'undefined' && document.fonts && document.fonts.load) {
 }
 /** Fuente `fam` al tamaño pedido; hasta que carga (o si `fam` es null) devuelve el monospace de
  *  siempre — el texto nunca queda con una metrica rara a medio cargar. */
+// TRES LETRAS Y NADA MAS (19/12, docs/proyecto/ANALISIS_UI_PARECE_IA.md): el ESTARCIDO de los titulos y carteles
+// (OperationNapalm), la de LECTURA, de palo seco como la de los paneles (OtflagSans), y la MANO de Juan y de Mateo (Mayorice).
+// Aparte quedan el logotipo (Kirana), los numeros de los relojes (NUMEROS.fam) y la frase del mapa (MalvinasSans).
+// Las que se pedian antes se traducen aca, con el factor que conserva el ancho que ocupaban: sacar un renglon la devuelve.
+const FAMILIAS = {
+  EmbolismSpark: ['OtflagSans', 1], GlimpRThin: ['OtflagSans', 0.96], GlimpRThinItalic: ['OtflagSans', 0.96],
+  SmoothElegant: ['OtflagSans', 1], CapsmallClean: ['OtflagSans', 1], JosefinSans: ['OtflagSans', 1.1],
+  Gomarice: ['OperationNapalm', 0.78], AirborneGP: ['OperationNapalm', 1],
+};
+// …Y EL MONOSPACE DEL SISTEMA (unos 260 `ctx.font = '…px monospace'`, distinto en cada computadora) se traduce al escribir
+// `font`, en cualquier lienzo: la de lectura a 1,2 — el alto de mayuscula del monospace, y un poco mas angosta, asi lo que
+// entraba sigue entrando—. Sin negrita: la familia trae un solo peso y la negrita inventada empasta.
+const MONO_K = 1.2, MONO = new Map();
+const reMono = /^(?:bold |normal )?([\d.]+) ?px monospace$/;
+if (typeof CanvasRenderingContext2D !== 'undefined') {
+  const d = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'font');
+  if (d && d.set) Object.defineProperty(CanvasRenderingContext2D.prototype, 'font', {
+    configurable: true, enumerable: d.enumerable, get: d.get,
+    set(v) {
+      let q = v;
+      if (fontReady.OtflagSans && typeof v === 'string' && v.endsWith('monospace')) {
+        q = MONO.get(v);
+        if (!q) { const m = reMono.exec(v); q = m ? Math.round(m[1] * MONO_K * 100) / 100 + 'px OtflagSans' : v; if (MONO.size < 400) MONO.set(v, q); }
+      }
+      d.set.call(this, q);
+    },
+  });
+}
 export function uiFont(fam, size, weight) {
+  const t = FAMILIAS[fam];
+  if (t && fontReady[t[0]]) return Math.round(size * t[1] * 100) / 100 + 'px ' + t[0];
   const w = weight === undefined ? 'bold ' : weight ? weight + ' ' : '';
   return fam && fontReady[fam] ? w + size + 'px ' + fam : w + size + 'px monospace';
 }
@@ -319,6 +349,8 @@ export const rotuloChicoFont = size => uiFont(FONTS.rotuloChico, size, '');
 export const rotuloFont = size => uiFont(FONTS.rotulo, size, '');
 /** Fuente de los avisos de vuelo (la placa del RADAR), sin negrita: la display ya es gruesa. */
 export const avisoFont = size => uiFont(FONTS.aviso, size, '');
+/** EL ESTARCIDO: titulos de mision y carteles (19/12). */
+export const cartelFont = size => uiFont('OperationNapalm', size, '');
 /** Fuente del logotipo al tamaño pedido, con el monospace de siempre como respaldo. */
 export const titleFont = size => uiFont(FONTS.title, size);
 /** Fuente de los nombres de opcion del menu. OJO: el resalte de la fila se MIDE con esta misma

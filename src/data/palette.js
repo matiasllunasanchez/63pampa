@@ -8,6 +8,13 @@ export const P = {
   accent: '#e8a33d', warn: '#d94f30', ink: '#e8eef0', dim: '#8a9ba1',
   cloud: '#4a5761', island: '#1b2429'
 };
+// LA PALETA DE LA INTERFAZ (19/12, docs/proyecto/ANALISIS_UI_PARECE_IA.md): dos materiales. En el aire, CHAPA pintada; en
+// tierra, PAPEL. Lo que se dibuja para la interfaz sale de aca.
+export const UI = {
+  chapa: '#59636a', chapaLuz: '#8e969a', chapaSombra: '#343c41', negro: '#111415', marca: '#e6e3d6', marcaBaja: '#8a908c',
+  verde: '#7fa650', ambar: '#d4ad33', rojo: '#c8452f', azul: '#6f9fc0',
+  mesa: '#1d1a16', papel: '#e9dfc8', papelSombra: '#d3c6a6', renglon: '#c9bc9e', tinta: '#2a2622', tintaBaja: '#675d4a', sello: '#a3321f',
+};
 // EL VERDE DEL RADAR (11/9): el de fosforo de una pantalla de radar, que es lo que hace leer
 // "radar" antes que la forma. Dos intensidades de la misma tinta, del aro a la punta del barrido:
 // VERDE es el radar que te tiene; OPACO, el que esta prendido y mirando pero no tiene a nadie.

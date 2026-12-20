@@ -30,3 +30,6 @@ export const NOCHE = {
   LUNA_HALO: 1.8,  // …y se va cerrando hasta este multiplo del radio
   AUREOLA: 0.3,    // la aureola del astro de noche: la luna brilla, pero "no como el sol" (el autor)
 };
+
+/** ¿Este cielo es de noche? (la chapa del tablero, render/hud.js) */
+export const esNoche = sky => !!NOCHE.CIELOS[sky];

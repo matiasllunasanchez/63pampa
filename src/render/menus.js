@@ -6,7 +6,8 @@ import * as glifos from './glifos.js';
 import { DEV } from '../core/dev.js';
 import { ctx, U, DW as W, DH as H, W as NW, H as NH, px, panel, titleFont, menuFont, descFont, labelFont, uiFont, wrapText, FONT_OTHERS, filaFont, rotuloChicoFont } from './ctx.js';
 import { drawMira } from './miras.js';
-import { P } from '../data/palette.js';
+import { P, UI } from '../data/palette.js';
+import { papel, fichaPapel, cinta, pegada, albumAbierto, veloLista } from './papel.js';
 import { ARO_COL } from '../data/vientos.js';
 import { PLANES, UNIDADES } from '../data/planes.js';
 import { T, getLang, tx } from '../core/i18n.js';
@@ -139,27 +140,26 @@ export function drawMenu(w) {
   // LA FICHA DEL AVION (a la derecha): el marco y su rotulo. El contenido —cifras, historia, carga— llega
   // con su propio item; hoy el lugar queda armado y con la linea del avion de respaldo.
   const F = L.ficha;
-  ctx.fillStyle = '#0a0f12'; ctx.globalAlpha = 0.55; ctx.fillRect(F.x, F.y, F.w, F.h); ctx.globalAlpha = 1;
-  ctx.strokeStyle = '#3a464c'; ctx.lineWidth = 0.6; ctx.strokeRect(F.x + 0.5, F.y + 0.5, F.w - 1, F.h - 1); ctx.lineWidth = 1;
+  fichaPapel(F.x, F.y, F.w, F.h, 1.5);
   // EL NOMBRE COMPLETO encabeza la ficha (16/10, el autor: "el nombre donde esta FICHA DEL AVION")
   const nombre = (pl.nombre && (pl.nombre[getLang()] || pl.nombre.es)) || pl.name;
   // LA FRANJA DE LA FUERZA (17/10, el autor: "un cuadro tipo franja horizontal que muestre el escudo, diga de que
   // fuerza es, y debajo el detalle"): arriba de la columna del avion, a la altura del tope de la ficha. El
   // escudo a 1:1 (tools/escudos.py), al lado el nombre de la fuerza y debajo su detalle (data/planes.js
   // UNIDADES). Antes el escudo iba solo y el texto comun del Fenix se repetia en la ficha de cada avion.
-  ctx.textAlign = 'left'; ctx.fillStyle = P.accent; ctx.font = menuFont(9);
+  ctx.textAlign = 'left'; ctx.fillStyle = UI.sello; ctx.font = menuFont(9);
   ctx.fillText(nombre, F.x + 6, F.y + 11, F.w - 12);
   // la linea corta del avion (lo que es en el juego) y abajo SU HISTORIA: de donde salio, que se le hizo y
   // como se uso en la guerra (`ficha` en data/planes.js; si un avion no la trae, queda la linea sola)
   ctx.font = labelFont(6);
   let lx = F.x + 6;
-  ctx.fillStyle = P.dim;
+  ctx.fillStyle = UI.tintaBaja;
   ctx.fillText((pl.desc[getLang()] || pl.desc.es).toUpperCase(), lx, F.y + 21, F.x + F.w - 6 - lx);
   const ficha = pl.ficha && (pl.ficha[getLang()] || pl.ficha.es);
   FICHA_INFO.max = 0;
   {   // (la ficha de la guerra puede faltar; la CONFIGURACION se dice siempre)
     // en JOSEFIN SANS (16/10, el autor: "otra font mas comoda de leer"): la de esténcil en mayusculas no se leia
-    ctx.fillStyle = P.foam; ctx.font = rotuloChicoFont(5.8);   // (17/11, el autor: mas chica)
+    ctx.fillStyle = UI.tinta; ctx.font = rotuloChicoFont(5.8);   // (17/11, el autor: mas chica)
     // SE DESPLAZA (16/10, el autor: "las flechas arriba/abajo van en el texto de la derecha; si es largo, una
     // flecha arriba o abajo tipo barra para leerlo completo"): se parte en renglones, se ven los que entran y
     // `w.scroll` (las flechas, en game.js) dice desde cual. Si no entra entero, la barra a la derecha.
@@ -175,17 +175,17 @@ export function drawMenu(w) {
     ctx.save(); ctx.beginPath(); ctx.rect(F.x, F.y + 24, F.w, fondo - 2 - (F.y + 24)); ctx.clip();
     for (let i = 0; i < caben + 2 && desde + i < lineas.length; i++) {
       const l = lineas[desde + i];
-      ctx.fillStyle = l.rot ? P.accent : P.foam;
+      ctx.fillStyle = l.rot ? UI.sello : UI.tinta;
       ctx.fillText(l.t, F.x + 6, y0 + i * LH);
     }
     ctx.restore();
     ctx.fillStyle = P.foam;
     if (FICHA_INFO.max > 0) {
       const bx = F.x + F.w - 6, top = F.y + 30, bot = fondo - 3;
-      ctx.fillStyle = '#2e3c45'; ctx.fillRect(bx - 0.5, top + 6, 1, bot - top - 12);   // el riel
+      ctx.fillStyle = UI.renglon; ctx.fillRect(bx - 0.5, top + 6, 1, bot - top - 12);   // el riel
       const alto = (bot - top - 12) * caben / lineas.length, pos = (bot - top - 12 - alto) * desde / FICHA_INFO.max;
-      ctx.fillStyle = P.accent; ctx.fillRect(bx - 1, top + 6 + pos, 2, alto);       // la barra
-      const fl = (y, abajo, on) => { ctx.fillStyle = on ? P.accent : '#3a464c'; ctx.beginPath();
+      ctx.fillStyle = UI.sello; ctx.fillRect(bx - 1, top + 6 + pos, 2, alto);       // la barra
+      const fl = (y, abajo, on) => { ctx.fillStyle = on ? UI.sello : UI.renglon; ctx.beginPath();
         if (abajo) { ctx.moveTo(bx - 2.5, y - 2); ctx.lineTo(bx + 2.5, y - 2); ctx.lineTo(bx, y + 1.5); }
         else { ctx.moveTo(bx - 2.5, y + 2); ctx.lineTo(bx + 2.5, y + 2); ctx.lineTo(bx, y - 1.5); }
         ctx.fill(); };
@@ -233,8 +233,8 @@ function panelCapacidades(pl, R, m, kb) {
   const caps = capacidadesDe(pl, getLang());
   if (!caps.length) return;
   // el fondo del pie, casi opaco: lo que corre por detras se adivina, no se lee encima de los iconos
-  ctx.fillStyle = '#0a0f12'; ctx.globalAlpha = 0.9; ctx.fillRect(R.x, R.y, R.w, R.h); ctx.globalAlpha = 1;
-  ctx.fillStyle = '#3a464c'; ctx.fillRect(R.x + 3, R.y, R.w - 6, 0.6);   // la raya que lo separa del texto
+  ctx.fillStyle = '#ddd1b4'; ctx.globalAlpha = 0.95; ctx.fillRect(R.x, R.y, R.w, R.h); ctx.globalAlpha = 1;
+  ctx.fillStyle = UI.renglon; ctx.fillRect(R.x + 3, R.y, R.w - 6, 0.6);   // la raya que lo separa del texto
   const paso = (R.w - 4) / caps.length, S = Math.min(10, paso - 3), yI = R.y + 2;
   // EL FOCO (13/11, el autor: "que el item se corra hacia la izquierda y a la derecha la seccion de texto; cuando
   // se quita el foco vuelve al listado normal"): con el mouse sobre el pie, la pieza que queda debajo — contada
@@ -256,22 +256,22 @@ function panelCapacidades(pl, R, m, kb) {
   };
   if (sobre >= 0) {
     const c = caps[sobre], ancho = 22;
-    ctx.fillStyle = P.accent; ctx.globalAlpha = 0.2; ctx.fillRect(R.x + 1, R.y + 1, ancho, R.h - 1.5); ctx.globalAlpha = 1;
+    ctx.fillStyle = UI.sello; ctx.globalAlpha = 0.2; ctx.fillRect(R.x + 1, R.y + 1, ancho, R.h - 1.5); ctx.globalAlpha = 1;
     icono(c, Math.round(R.x + 1 + ancho / 2 - S / 2), yI, S);
-    ctx.textAlign = 'center'; ctx.font = labelFont(3.2); ctx.fillStyle = P.accent;
+    ctx.textAlign = 'center'; ctx.font = labelFont(3.2); ctx.fillStyle = UI.sello;
     rotulo2(c.r, R.x + 1 + ancho / 2, yI + S + 3.6, ancho - 1);
-    ctx.textAlign = 'left'; ctx.fillStyle = P.foam; ctx.font = rotuloChicoFont(5.2);
+    ctx.textAlign = 'left'; ctx.fillStyle = UI.tinta; ctx.font = rotuloChicoFont(5.2);
     const lineas = renglones(c.t, R.w - ancho - 7).slice(0, 3), LH = 6;
     const y0 = R.y + R.h / 2 - (lineas.length * LH) / 2 + 4.3;
     lineas.forEach((l, k) => ctx.fillText(l, R.x + ancho + 4, y0 + k * LH));
     return;
   }
   // el SELECTOR del teclado: el recuadro amarillo sobre el item marcado (antes de abrir su detalle)
-  if (kSel >= 0) { ctx.strokeStyle = P.accent; ctx.lineWidth = 0.7; ctx.strokeRect(R.x + 2 + paso * kSel + 0.4, R.y + 0.8, paso - 0.8, R.h - 1.4); }
+  if (kSel >= 0) { ctx.strokeStyle = UI.sello; ctx.lineWidth = 0.7; ctx.strokeRect(R.x + 2 + paso * kSel + 0.4, R.y + 0.8, paso - 0.8, R.h - 1.4); }
   caps.forEach((c, i) => {
     const cx = R.x + 2 + paso * (i + 0.5);
     icono(c, Math.round(cx - S / 2), yI, S);
-    ctx.textAlign = 'center'; ctx.font = labelFont(3.2); ctx.fillStyle = c.ok ? P.foam : '#5d6a70';
+    ctx.textAlign = 'center'; ctx.font = labelFont(3.2); ctx.fillStyle = c.ok ? UI.tinta : '#9a8e74';
     rotulo2(c.r, cx, yI + S + 3.6, paso - 1);
   });
 }
@@ -288,17 +288,16 @@ function franjaFuerza(pl, x, y, w) {
   ctx.font = rotuloChicoFont(3.9);   // letra chica (el autor; 17/11: mas chica todavia)
   const lineas = det ? renglones(det, tw) : [];
   const LH = 4.5, h = Math.max(eh + 6, 11 + lineas.length * LH);
-  ctx.fillStyle = '#0a0f12'; ctx.globalAlpha = 0.55; ctx.fillRect(x, y, w, h); ctx.globalAlpha = 1;
-  ctx.strokeStyle = '#3a464c'; ctx.lineWidth = 0.6; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1); ctx.lineWidth = 1;
+  fichaPapel(x, y, w, h, 1.5);
   if (hay) {
     const smooth = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
     ctx.drawImage(esc, x + 4, y + (h - eh) / 2, ew, eh);
     ctx.imageSmoothingEnabled = smooth;
   }
   ctx.textAlign = 'left';
-  ctx.fillStyle = id === 'fenix' ? '#e77a1a' : P.accent; ctx.font = menuFont(6);
+  ctx.fillStyle = id === 'fenix' ? '#b4500c' : UI.sello; ctx.font = menuFont(6);
   ctx.fillText(U_.nombre[lang] || U_.nombre.es, tx, y + 8, tw);
-  ctx.fillStyle = P.foam; ctx.font = rotuloChicoFont(3.9);
+  ctx.fillStyle = UI.tinta; ctx.font = rotuloChicoFont(3.9);
   lineas.forEach((l, i) => ctx.fillText(l, tx, y + 13.5 + i * LH));
   return y + h;
 }
@@ -563,7 +562,7 @@ function sacaFila() { ctx.letterSpacing = '0px'; }
 const MODE_TITULO_PX = 16;
 
 export function drawModeSelect(w) {
-  panel();
+  veloLista();
   const { y0: yLista } = MODE_ROWS;
   // EL MISMO AIRE ARRIBA Y ABAJO DEL LOGO (autor, 3/10): del borde de arriba a RASANTE, lo mismo
   // que de RASANTE a "ELEGI MODO DE JUEGO". Se mide con la fuente cargada —las alturas de Kirana y
@@ -620,7 +619,7 @@ export function drawModeSelect(w) {
     const on = i === w.modeSel;
     const hFila = on ? RH_C + (rh - RH_C) * abreE : RH_C;
     MODE_HIT.push({ a: y - 9, b: y - 9 + hFila });
-    const col = opts[i].quit ? (on ? P.warn : '#7d6a63') : (on ? P.accent : P.body);
+    const col = opts[i].quit ? (on ? UI.sello : '#b08a7e') : (on ? UI.tinta : P.ink);
     if (on) {
       ctx.font = menuFont(NOMBRE_PX); const mn = ctx.measureText(opts[i].name), wn = mn.width;
       ponFila(i); const md = ctx.measureText(opts[i].desc), wd = md.width; sacaFila();
@@ -631,12 +630,7 @@ export function drawModeSelect(w) {
       const lleno = (y + DESC_DY + md.actualBoundingBoxDescent + AIRE) - arriba;
       const corto = (y + mn.actualBoundingBoxDescent + AIRE) - arriba;
       const altoBox = corto + (lleno - corto) * abreE;
-      ctx.fillStyle = col; ctx.globalAlpha = 0.13;
-      ctx.fillRect(x - PAD_X, arriba, boxW, altoBox); ctx.globalAlpha = 1;
-      ctx.fillStyle = col; ctx.globalAlpha = 0.5;                 // filo izquierdo: ancla la fila
-      ctx.fillRect(x - PAD_X, arriba, 2, altoBox); ctx.globalAlpha = 1;
-      ctx.textAlign = 'left'; ctx.fillStyle = col; ctx.font = CURSOR_FONT;
-      ctx.fillText('>', x - PAD_X - 7, y);
+      cinta(x - PAD_X, arriba, boxW, altoBox);   // (19/12: la fila marcada es una tira de papel)
     }
     ctx.textAlign = 'left';
     ctx.fillStyle = col; ctx.font = menuFont(NOMBRE_PX);   // OtflagSans (la misma con la que se midio)
@@ -653,12 +647,12 @@ export function drawModeSelect(w) {
       ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; ctx.font = menuFont(NOMBRE_PX);
     }
     if (on && abre > 0.6) {                    // la descripcion, a maquina
-      ctx.fillStyle = P.ink; ctx.globalAlpha = 0.9;
+      ctx.fillStyle = UI.tinta; ctx.globalAlpha = 0.9;
       ponFila(i);
       const n = Math.max(0, Math.floor((sDesde - DESPLIEGA_T * 0.6) * TIPEO_CPS));
       const txt = opts[i].desc.slice(0, n);
       ctx.fillText(txt, x, y + DESC_DY);
-      if (n < opts[i].desc.length && Math.sin(ahora / 70) > -0.3) { ctx.globalAlpha = 0.8; px(x + ctx.measureText(txt).width + 1, y + 4, 3, 6, P.accent); }
+      if (n < opts[i].desc.length && Math.sin(ahora / 70) > -0.3) { ctx.globalAlpha = 0.8; px(x + ctx.measureText(txt).width + 1, y + 4, 3, 6, UI.sello); }
       sacaFila();
     }
     ctx.globalAlpha = 1;
@@ -852,22 +846,19 @@ export function drawOptions(w) {
       ctx.fillText(r.ctrl, x, y);
       ctx.textAlign = 'right'; ctx.fillStyle = on ? P.ink : P.dim; ctx.font = labelFont(9);
       ctx.fillText(r.kb, xk, y);
-      ctx.fillStyle = r.pad === '—' ? '#4a565c' : (on ? P.ink : P.dim);
+      ctx.fillStyle = r.pad === '—' ? '#4a565c' : (on ? UI.tinta : P.dim);
       ctx.fillText(r.pad, xv, y);
       y += h; continue;
     }
 
     const on = i === sel, ed = on && w.edit;
-    const AC = r.dev ? OPT_DEV : P.accent;   // (8/12) las opciones de DEV van en azul, para distinguirlas
+    const AC = r.dev ? (on ? '#2f5f86' : OPT_DEV) : UI.sello;   // (8/12) las opciones de DEV van en azul, para distinguirlas
     const hit = { i, a: y - 9, b: y - 9 + h, x0: x - 9, x1: xv + 8, bar: null, izq: null, der: null };
     if (on) {                                        // resalte de la fila marcada, de lado a lado (con su descripcion)
-      ctx.fillStyle = AC; ctx.globalAlpha = ed ? 0.07 : 0.13;
-      ctx.fillRect(x - 9, y - 9, xv - x + 15, h - 1); ctx.globalAlpha = 1;
-      ctx.fillStyle = AC; ctx.globalAlpha = ed ? 0.3 : 0.5;
-      ctx.fillRect(x - 9, y - 9, 2, h - 1); ctx.globalAlpha = 1;
+      cinta(x - 9, y - 10, xv - x + 17, h);
     }
     ctx.globalAlpha = r.off ? 0.4 : 1;
-    ctx.textAlign = 'left'; ctx.fillStyle = on ? AC : (r.dev ? OPT_DEV_APAGADO : P.body); ctx.font = menuFont(11);
+    ctx.textAlign = 'left'; ctx.fillStyle = on ? (r.dev ? AC : UI.tinta) : (r.dev ? OPT_DEV_APAGADO : P.ink); ctx.font = menuFont(11);
     ctx.fillText(r.label, x, y);
 
     // EL VALOR, a la derecha. Tomado: en una caja, con ◄ ► a los costados (son la accion disponible)
@@ -901,25 +892,26 @@ export function drawOptions(w) {
       for (let k = 0; k < OPT_BAR.seg; k++) {
         const lleno = k < Math.round(r.bar.v / r.bar.n * OPT_BAR.seg);
         const cx = b0 + k * (OPT_BAR.w + OPT_BAR.gap);
-        ctx.fillStyle = lleno ? (ed ? AC : (on ? P.ink : P.dim)) : '#2e3c45';
+        ctx.fillStyle = lleno ? (ed ? AC : (on ? UI.tinta : P.dim)) : (on ? UI.renglon : '#2e3c45');
         ctx.globalAlpha = lleno ? 1 : 0.9;
         ctx.fillRect(cx, y - 7, OPT_BAR.w, 8);
       }
       ctx.globalAlpha = r.off ? 0.4 : 1;
       hit.bar = { x0: b0, x1: b0 + barW };
-      ctx.textAlign = 'right'; ctx.fillStyle = ed ? P.ink : (on ? P.ink : P.dim); ctx.font = menuFont(11);
+      ctx.textAlign = 'right'; ctx.fillStyle = ed ? UI.sello : (on ? UI.tinta : P.dim); ctx.font = menuFont(11);
       ctx.fillText(pct, xr, y);
     } else {
-      ctx.textAlign = 'right'; ctx.fillStyle = ed ? P.ink : (on ? P.ink : P.dim); ctx.font = menuFont(11);
+      ctx.textAlign = 'right'; ctx.fillStyle = ed ? UI.sello : (on ? UI.tinta : P.dim); ctx.font = menuFont(11);
       ctx.fillText(r.value + (r.open ? '  ›' : ''), xr, y);
     }
     // VISTA PREVIA: la mira se elige VIÉNDOLA, no leyendo un número
+    if (r.preview === 'mira' && on) { ctx.fillStyle = UI.negro; ctx.fillRect(xl - (ed ? fl : 0) - 20, y - 9, 16, 12); }
     if (r.preview === 'mira') drawMira(r.raw, xl - (ed ? fl : 0) - 12, y - 3.5, 13, on ? 1 : 0.55);
     ctx.globalAlpha = 1;
 
     // LA DESCRIPCION, debajo de la fila marcada, a maquina
     if (on && lineas.length && abre > 0.5) {
-      ctx.textAlign = 'left'; ctx.font = OPT_DESC_FONT(); ctx.fillStyle = P.ink; ctx.globalAlpha = 0.9;
+      ctx.textAlign = 'left'; ctx.font = OPT_DESC_FONT(); ctx.fillStyle = UI.tinta; ctx.globalAlpha = 0.9;
       let quedan = Math.max(0, Math.floor((desde - OPT_DESC.abre * 0.5) * OPT_DESC.cps));
       for (let k = 0; k < lineas.length; k++) {
         const yy = y + 4 + (k + 1) * OPT_DESC.lh;
@@ -927,7 +919,7 @@ export function drawOptions(w) {
         const t = lineas[k].slice(0, quedan); quedan -= t.length;
         ctx.fillText(t, x + 2, yy);
         if (quedan <= 0 && t.length < lineas[k].length) {
-          if (Math.sin(ahora * 14) > -0.3) px(x + 2 + ctx.measureText(t).width + 1, yy - 7, 4, 8, P.accent);
+          if (Math.sin(ahora * 14) > -0.3) px(x + 2 + ctx.measureText(t).width + 1, yy - 7, 4, 8, UI.sello);
           break;
         }
       }
@@ -1001,19 +993,16 @@ export function drawMejoras(w) {
     }
     const on = i === w.sel;
     if (on) {
-      ctx.fillStyle = P.accent; ctx.globalAlpha = 0.13;
-      ctx.fillRect(x - 9, y - 9, xv - x + 15, 13); ctx.globalAlpha = 1;
-      ctx.fillStyle = P.accent; ctx.globalAlpha = 0.5;
-      ctx.fillRect(x - 9, y - 9, 2, 13); ctx.globalAlpha = 1;
+      cinta(x - 9, y - 10, xv - x + 17, 14);
     }
-    ctx.textAlign = 'left'; ctx.fillStyle = on ? P.accent : P.body; ctx.font = menuFont(10);
+    ctx.textAlign = 'left'; ctx.fillStyle = on ? UI.tinta : P.ink; ctx.font = menuFont(10);
     ctx.fillText(r.label, x, y);
     // EL SWITCH. Las de prender/apagar se pintan por color —encendido en el acento del juego,
     // apagado en gris— porque el estado tiene que leerse SIN leer la palabra: con doce filas, lo
     // que se busca de un vistazo es cuál está en gris. Las de escala (RETICULO, HORIZONTE) usan
     // el `< valor >` de siempre; no son un interruptor y no pueden fingir serlo.
     ctx.textAlign = 'right'; ctx.font = menuFont(10);
-    ctx.fillStyle = r.sw ? (r.swOn ? (on ? P.accent : P.foam) : '#5c6a70') : (on ? P.ink : P.dim);
+    ctx.fillStyle = r.sw ? (r.swOn ? (on ? UI.sello : P.foam) : (on ? '#8f846c' : '#7c878c')) : (on ? UI.tinta : P.dim);
     ctx.fillText(on ? '< ' + r.value + ' >' : r.value, xv, y);
     if (r.preview === 'mira') {
       const wv = ctx.measureText(on ? '< ' + r.value + ' >' : r.value).width;
@@ -1164,7 +1153,7 @@ function drawRowMenu(w, titleKey, textOfBase, geo) {
   // resto de los menues, y en ATRAS tambien"): el nombre solo, y la marcada se despliega y escribe su
   // descripcion a maquina. La excepcion es la fila con `mas` (un texto largo que se abre entero).
   const textOf = r => { const t = textOfBase(r); if (t && !t.mas && t.desc) t.compacta = true; return t; };
-  panel();
+  veloLista();
   ctx.textAlign = 'center';
   ctx.fillStyle = P.accent; ctx.font = titleFont(26);
   tituloSub();
@@ -1193,11 +1182,13 @@ function drawRowMenu(w, titleKey, textOfBase, geo) {
   const sDesde = (ahora - selT0) / 1000;
   const abre = Math.min(1, sDesde / DESPLIEGA_T), abreE = 1 - (1 - abre) * (1 - abre);
   const RH_C = geo && geo.rhC ? geo.rhC : Math.round(rh * 0.62);
+  // (19/12) una descripcion que no entra en la pantalla va en renglones: antes se salia por la derecha
+  const descLin = r => { ponFila(0); const l = lineasDe(textOf(r).desc, NW - x - 34); sacaFila(); return l; };
   const alto = i => {
     const r = w.rows[i];
     if (r.head) return headH;
     const t = textOf(r);
-    if (t.compacta) return i === w.sel ? RH_C + (rh - RH_C) * abreE : RH_C;
+    if (t.compacta) return i === w.sel ? RH_C + (rh - RH_C + Math.max(0, descLin(r).length - 1) * 9) * abreE : RH_C;
     return rh + (i === w.sel && t.mas ? masAlto(t.mas) : 0);
   };
   const cap = (geo && geo.view) || w.rows.length, TOPE = NH - ((geo && geo.tope) || 14);
@@ -1230,22 +1221,17 @@ function drawRowMenu(w, titleKey, textOfBase, geo) {
     // ATRAS usa los colores de SALIR del menu principal: las dos son la puerta de salida de su
     // pantalla, y que se pinten igual es lo que las hace reconocibles sin leerlas.
     // (2/12) la etapa del tutorial terminada: VERDE, marcada o no
-    const VERDE_HECHA = '#7fd46a';
-    const col = r.disabled ? '#5a666c' : r.back ? (on ? P.warn : '#7d6a63') : t.hecha ? VERDE_HECHA : on ? P.accent : P.body;
+    const VERDE_HECHA = on ? '#3f6b2a' : '#8fc47c';
+    const col = r.disabled ? (on ? '#8f846c' : '#7c878c') : r.back ? (on ? UI.sello : '#b08a7e') : t.hecha ? VERDE_HECHA : on ? UI.tinta : P.ink;
     const extra = on && t.mas ? masAlto(t.mas) : 0;
     // la compacta: el resalte mide lo que la fila mide AHORA (crece con el despliegue)
     const hFila = t.compacta ? alto(i) : rh;
     if (on) {
       ctx.font = menuFont(NOMBRE_PX); const wn = ctx.measureText(t.name).width;
-      ponFila(i); const wd = ctx.measureText(t.desc).width; sacaFila();
+      const dl = t.compacta ? descLin(r) : [t.desc]; ponFila(i); const wd = Math.max(0, ...dl.map(l => ctx.measureText(l).width)); sacaFila();
       const boxW = extra ? MAS_W + PAD_X * 2 : Math.max(wn, wd) + PAD_X * 2;
       const boxH = t.compacta ? Math.max(12, hFila - (rh - 23)) : 27 + extra;
-      ctx.fillStyle = col; ctx.globalAlpha = 0.13;
-      ctx.fillRect(x - PAD_X, y - 9, boxW, boxH); ctx.globalAlpha = 1;
-      ctx.fillStyle = col; ctx.globalAlpha = 0.5;
-      ctx.fillRect(x - PAD_X, y - 9, 2, boxH); ctx.globalAlpha = 1;
-      ctx.textAlign = 'left'; ctx.fillStyle = col; ctx.font = CURSOR_FONT;
-      ctx.fillText('>', x - PAD_X - 7, y);
+      cinta(x - PAD_X, y - 10, boxW, boxH + 1);
     }
     ctx.textAlign = 'left';
     ctx.fillStyle = col; ctx.font = menuFont(NOMBRE_PX);
@@ -1264,7 +1250,7 @@ function drawRowMenu(w, titleKey, textOfBase, geo) {
       ctx.fillText(t.marca, x + wn + 6, y - 1);
       ctx.globalAlpha = 1;
     }
-    ctx.fillStyle = r.disabled ? '#4a565c' : on ? P.ink : P.dim; ctx.globalAlpha = on ? 0.9 : 0.6;
+    ctx.fillStyle = r.disabled ? '#8f846c' : on ? UI.tinta : P.dim; ctx.globalAlpha = on ? 0.9 : 0.6;
     // LA MISMA fuente de descripcion que el selector de modos (rowFont, hoy filaFont): los
     // submenus se leian con la tipografia de rotulo y quedaban como otra pantalla de otro juego.
     // Se usa para MEDIR arriba y para DIBUJAR aca — si los dos lados no coinciden, el resalte
@@ -1273,17 +1259,21 @@ function drawRowMenu(w, titleKey, textOfBase, geo) {
     if (!t.compacta) ctx.fillText(t.desc, x, y + DESC_DY);
     // la compacta escribe su detalle A MAQUINA cuando ya se abrio, y solo si esta marcada
     else if (on && abre > 0.6) {
-      const n = Math.max(0, Math.floor((sDesde - DESPLIEGA_T * 0.6) * TIPEO_CPS));
-      const txt = t.desc.slice(0, n);
-      ctx.fillText(txt, x, y + DESC_DY);
-      if (n < t.desc.length && Math.sin(ahora / 70) > -0.3) { ctx.globalAlpha = 0.8; px(x + ctx.measureText(txt).width + 1, y + 4, 3, 6, P.accent); }
+      let n = Math.max(0, Math.floor((sDesde - DESPLIEGA_T * 0.6) * TIPEO_CPS));
+      const dl = descLin(r); ponFila(i);
+      for (let k = 0; k < dl.length; k++) {
+        const txt = dl[k].slice(0, n), yl = y + DESC_DY + k * 9;
+        ctx.fillText(txt, x, yl);
+        if (n < dl[k].length) { if (Math.sin(ahora / 70) > -0.3) { ctx.globalAlpha = 0.8; px(x + ctx.measureText(txt).width + 1, yl - 6, 3, 6, UI.sello); } break; }
+        n -= dl[k].length;
+      }
     }
     sacaFila();
     ctx.globalAlpha = 1;
     if (extra) {                                 // LA FILA ABIERTA: la escuadrilla y el texto largo
-      ctx.font = labelFont(8); ctx.fillStyle = P.dim;
+      ctx.font = labelFont(8); ctx.fillStyle = UI.tintaBaja;
       ctx.fillText(t.mas.sub, x, y + 30);
-      ctx.font = descFont(MAS_PX); ctx.fillStyle = P.foam;
+      ctx.font = descFont(MAS_PX); ctx.fillStyle = UI.tinta;
       wrapText(t.mas.texto, x, y + 42, MAS_W, MAS_LH);
     }
     y += t.compacta ? hFila : rh + extra;
@@ -1333,37 +1323,6 @@ function libroAvText(m) {
   };
 }
 export const LIBRO_AV_ROWS = { y0: 140, rh: 23, headH: 12, sinTitulo: true };
-// LA PANTALLA VERDE (23/11, el autor: "la seccion del avion, de fondo el coso verde como tiene la pantalla anterior, ese
-// cuadrado donde pasa la linea, onda television vieja, y fondo verde"): el monitor de fosforo de la TARJETA DE MISION
-// (render/screens.js pantallaVieja / drawLamina) en chico: fondo verde oscuro, la grilla de ploteo, las lineas de barrido,
-// la banda clara que baja y las escuadras de las esquinas.
-const FOSFORO = '94, 245, 138';
-function pantallaVerde(x, y, w, h, t) {
-  ctx.save();
-  ctx.fillStyle = 'rgba(6, 24, 12, 0.86)'; ctx.fillRect(x, y, w, h);
-  ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
-  ctx.fillStyle = `rgba(${FOSFORO}, 0.05)`;
-  for (let gx = x + 12; gx < x + w; gx += 16) ctx.fillRect(gx, y, 0.6, h);
-  for (let gy = y + 12; gy < y + h; gy += 16) ctx.fillRect(x, gy, w, 0.6);
-  ctx.fillStyle = `rgba(${FOSFORO}, 0.07)`;
-  const by = y + ((t * 22) % (h + 30)) - 15;
-  ctx.fillRect(x, by, w, 9);
-  ctx.restore();
-  ctx.save();
-  ctx.strokeStyle = `rgba(${FOSFORO}, 0.22)`; ctx.lineWidth = 0.8; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
-  ctx.strokeStyle = `rgba(${FOSFORO}, 0.55)`; ctx.lineWidth = 1;
-  const E = 8, m = 4;
-  for (const [cx, cy, sx, sy] of [[x + m, y + m, 1, 1], [x + w - m, y + m, -1, 1], [x + m, y + h - m, 1, -1], [x + w - m, y + h - m, -1, -1]]) {
-    ctx.beginPath(); ctx.moveTo(cx + sx * E, cy); ctx.lineTo(cx, cy); ctx.lineTo(cx, cy + sy * E); ctx.stroke();
-  }
-  ctx.restore();
-}
-/** Las lineas de barrido del monitor, ENCIMA de lo que muestra (el avion y sus iconos). */
-function barridoVerde(x, y, w, h) {
-  ctx.save(); ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
-  for (let yy = y; yy < y + h; yy += 2) ctx.fillRect(x, yy, w, 0.7);
-  ctx.restore();
-}
 // LA DISTRIBUCION (23/11, el autor: "el titulo ELEGI TU AVION es mas grande que el nombre de la mision, la fecha esta en
 // el mismo titulo, el texto de abajo esta super lejos, hay muchos cambios de fuente"): arriba el NOMBRE de la salida,
 // grande; debajo la fecha y la hora, chicas, y la escuadrilla con cuantos volaron (en la misma letra de rotulo, sin la
@@ -1402,7 +1361,7 @@ export function drawLibroAvion(w) {
   // EL AVION, en la pantalla verde: la ilustracion del selector, y debajo sus iconos (panelCapacidades, que se dibuja en
   // la grilla de DISEÑO — por eso el rectangulo nativo va dividido por U)
   const M = LAV.mon;
-  pantallaVerde(M.x, M.y, M.w, M.h, w.t);
+  fichaPapel(M.x, M.y, M.w, M.h, 2.5); pegada(M.x + 3, M.y + 1, M.w - 6);
   const a = m.aviones[w.sel], pl = a && PLANES.find(p => p.key === a.plane);
   if (pl && pl.ready) {
     const PW = 164, PH = Math.round(PW * pl.h / pl.w);
@@ -1413,7 +1372,6 @@ export function drawLibroAvion(w) {
     panelCapacidades(pl, { x: (M.x + 7) / U, y: (M.y + M.h - 42) / U, w: (M.w - 14) / U, h: (FICHA_PIE - 1) }, w.mouse, w.cap);
     ctx.restore();
   }
-  barridoVerde(M.x + 1, M.y + 1, M.w - 2, M.h - 2);
 }
 
 // ---------- JUEGO RAPIDO (submenu de los modos sueltos) ----------
@@ -1640,14 +1598,9 @@ export function drawSaves(w) {
   for (let i = 0; i < w.list.length; i++) {
     const y = y0 + i * rh, on = i === w.sel;
     if (on) {
-      ctx.fillStyle = P.accent; ctx.globalAlpha = 0.13;
-      ctx.fillRect(x - 9, y - 11, NW - 60, 16); ctx.globalAlpha = 1;
-      ctx.fillStyle = P.accent; ctx.globalAlpha = 0.5;
-      ctx.fillRect(x - 9, y - 11, 2, 16); ctx.globalAlpha = 1;
-      ctx.fillStyle = P.accent; ctx.font = 'bold 10px monospace';
-      ctx.fillText('>', x - 18, y);
+      cinta(x - 9, y - 11.5, NW - 60, 16);
     }
-    ctx.fillStyle = on ? P.accent : P.body; ctx.font = menuFont(10);
+    ctx.fillStyle = on ? UI.tinta : P.ink; ctx.font = menuFont(10);
     ctx.fillText(saveLabel(w.list[i]), x, y);
   }
 }
@@ -1904,6 +1857,8 @@ const txTexto = v => { const r = txDato(v); return Array.isArray(r) ? r.join('')
 const txCarta = u => u && ({ ...u, name: txTexto(u.name), desc: txTexto(u.desc), quote: txDato(u.quote), motivo: txDato(u.motivo), seq: txDato(u.seq), teclaTxt: txDato(u.tecla) });
 const txLee = L => L && ({ ...L, que: txTexto(L.que), dato: txTexto(L.dato), historia: txTexto(L.historia) });
 const GRUPO_COL = { armas: '#e8a34a', defensa: '#7fc8a0', alcance: '#6fb3e0', poderes: '#c79be8', piruetas: '#e0d070', taller: '#d08a6a', inteligencia: '#9fc0d8', fauna: '#8fd6c0' };   // (fauna, 5/12: el album)
+// los mismos grupos en TINTA, para el papel (19/12)
+const GRUPO_TINTA = { armas: '#9a5a14', defensa: '#3f6b4a', alcance: '#2f5f86', poderes: '#6a4a86', piruetas: '#7d6a1c', taller: '#8a4630', inteligencia: '#44606f', fauna: '#3f706a' };
 const CARTAS_IMG = new Image();
 
 // LA CHANCHA EN LAS CARTAS ES LA GOTA DE NAFTA VERDE (23/11, el autor): la misma gotita del tablero (render/hud.js
@@ -1991,14 +1946,14 @@ function cuerpoCarta(u, lee, rota) {
   // va antes del primer punto es el TITULAR, grande y con los iconos; lo que sigue, la descripcion en letra chica
   const dd = String(u.desc || ''), pto = dd.indexOf('. ');
   const cab = pto > 0 ? dd.slice(0, pto) : dd, resto = pto > 0 ? dd.slice(pto + 2) : '';
-  const tinta = rota ? '#8a949a' : P.ink;
+  const tinta = rota ? '#8f846c' : UI.tinta;
   // (22/11, el autor: "el tamaño de letra el mismo que en GUERRA ELECTRONICA": la del efecto, no una mas grande)
   if (/\{\w+\}/.test(cab)) { out.push({ mix: descTrozos(cab), font: cartaFont(), color: tinta, h: 13 }); out.push({ h: 2 }); }
   else bloque(cab, cartaFont(), tinta, 11, 2, true);
-  if (resto) bloque(resto, cartaFontChica(), P.dim, 9, 2, true);
+  if (resto) bloque(resto, cartaFontChica(), UI.tintaBaja, 9, 2, true);
   const gl = comoGlifos(u);
   if (gl && gl.length) out.push({ gl, h: 13 });
-  if (rota && u.motivo) bloque(u.motivo, cartaFont(), P.warn, 11, 2, true);
+  if (rota && u.motivo) bloque(u.motivo, cartaFont(), UI.sello, 11, 2, true);
   // EL PIE, COMO LA CAJA DE DIALOGO DEL JUEGO (22/11, el autor: "la misma estructura de los dialogos in game: cuadricula
   // a la izquierda, texto que rellene el lado derecho"): caja oscura con borde, el retrato en su cuadro con filete
   // dorado, y a la derecha el nombre en dorado y la frase (screens.js dibujarOtroCabina)
@@ -2064,9 +2019,9 @@ function drawCartaBanco(u, x, y, k, on, leer, t, lee, rota) {
   // `rota` = el SELLO de una carta en gris: el texto (NO SE PUEDE en el banco, USADA en VER CARTAS), o nada
   // USADA (VER MEJORAS) va en color y lo dice chiquito arriba, en naranja (la mini ya lleva el sello);
   // NO SE PUEDE, en gris y con el sello cruzado
-  const usada = rota === T('cartas_usada'), selloCol = P.warn;
+  const usada = rota === T('cartas_usada'), selloCol = UI.sello;
   if (usada) rota = null;
-  const col = rota ? '#6b7680' : (GRUPO_COL[u.grupo] || P.dim);
+  const col = rota ? '#8f846c' : (GRUPO_TINTA[u.grupo] || UI.tintaBaja);
   const { out, cara, alto } = cuerpoCarta(u, on ? lee : null, rota);
   const vista = CH - C_TOPE - 4;   // (sin pie de LEER: la carta usa hasta el borde, igual que cuerpoCarta)
   ctx.save();
@@ -2074,30 +2029,31 @@ function drawCartaBanco(u, x, y, k, on, leer, t, lee, rota) {
   // EL MARCO, CON FORMA DE CARTA (22/11, el autor: "la forma de la carta MAS FORMA DE CARTA"): esquinas redondas, el
   // borde grueso en el color del grupo y un filete fino adentro, como el canto de una carta de verdad
   const R = 9;
-  cartaForma(0, 0, CW, CH, R); ctx.fillStyle = '#10161a'; ctx.fill();
+  cartaForma(2.5, 3, CW, CH, R); ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fill();
   ctx.save(); cartaForma(0, 0, CW, CH, R); ctx.clip();
-  ctx.globalAlpha = 0.16; ctx.fillStyle = col; ctx.fillRect(0, 0, CW, C_TOPE); ctx.globalAlpha = 1;   // la cabecera, teñida
+  papel(0, 0, CW, CH);
+  ctx.fillStyle = col; ctx.fillRect(0, 0, CW, C_TOPE);   // la cabecera, en la tinta del grupo
   ctx.restore();
   if (rota) ctx.setLineDash([3, 3]);
   // DE UN USO (13/12, el autor via DEMO: "no se entiende que es de un uso"): el marco DOBLE y DORADO — el canto grueso
   // y el filete de adentro a pleno, en el dorado del sello, aunque no sea la elegida. NO SE PUEDE va en gris y punteado,
   // USADA en el color del grupo con su sello chico: ninguno de los dos se confunde con esto.
-  const deUnUso = u.uso && !rota && !usada, oro = P.accent;
-  cartaForma(1, 1, CW - 2, CH - 2, R - 1); ctx.strokeStyle = deUnUso ? oro : on ? col : '#3a4750'; ctx.lineWidth = 2; ctx.stroke();
+  const deUnUso = u.uso && !rota && !usada, oro = '#c8912c';
+  cartaForma(1, 1, CW - 2, CH - 2, R - 1); ctx.strokeStyle = deUnUso ? oro : on ? UI.tinta : UI.tintaBaja; ctx.lineWidth = 2; ctx.stroke();
   ctx.setLineDash([]);
   if (deUnUso) { cartaForma(4.5, 4.5, CW - 9, CH - 9, R - 4); ctx.strokeStyle = oro; ctx.globalAlpha = on ? 1 : 0.8; ctx.lineWidth = 1.2; ctx.stroke(); ctx.globalAlpha = 1; }
-  else { cartaForma(4.5, 4.5, CW - 9, CH - 9, R - 4); ctx.strokeStyle = on ? col : '#2a343b'; ctx.globalAlpha = 0.35; ctx.lineWidth = 0.7; ctx.stroke(); ctx.globalAlpha = 1; }
+  else { cartaForma(4.5, 4.5, CW - 9, CH - 9, R - 4); ctx.strokeStyle = on ? UI.tinta : UI.tintaBaja; ctx.globalAlpha = 0.35; ctx.lineWidth = 0.7; ctx.stroke(); ctx.globalAlpha = 1; }
   // LA CABECERA: el icono del grupo y su nombre en la letra principal (22/11: "el texto DEFENSA con tipografia, mas
   // principal"; DEFENSA un ESCUDO, ARMAS una BALA, ALCANCE tipo SUPPORT)
-  iconoGrupo(u.grupo || 'armas', C_PAD + 5, 11, col);
+  iconoGrupo(u.grupo || 'armas', C_PAD + 5, 11, UI.papel);
   // EL NOMBRE EN LA CABECERA (22/11, el autor: "el nombre del objeto en el titulo donde dice DEFENSA o ARMAS, si total
   // el color y el icono ya lo identifican"): el icono del grupo, y al lado el nombre de la carta en su color
   ctx.textAlign = 'right'; ctx.font = labelFont(7);
   const sello = rota || (usada ? T('cartas_usada') : '');   // (DE UN USO ya no va chiquito aca: va en la faja, sobre el dibujo)
   const selloW = sello ? ctx.measureText(sello).width + 4 : 0;
-  if (rota) { ctx.fillStyle = selloCol; ctx.fillText(rota, CW - C_PAD, 14); }
-  else if (sello) { ctx.fillStyle = P.accent; ctx.fillText(sello, CW - C_PAD, 14); }
-  ctx.textAlign = 'left'; ctx.fillStyle = rota ? '#8a949a' : col;
+  if (rota) { ctx.fillStyle = UI.papel; ctx.fillText(rota, CW - C_PAD, 14); }
+  else if (sello) { ctx.fillStyle = UI.papel; ctx.fillText(sello, CW - C_PAD, 14); }
+  ctx.textAlign = 'left'; ctx.fillStyle = UI.papel;
   letraQueEntra(u.name, menuFont, 10, 6, CW - C_PAD * 2 - 13 - selloW);
   ctx.fillText(u.name, C_PAD + 13, 14.5, CW - C_PAD * 2 - 13 - selloW);
   // lo que se desliza: recortado entre la franja de arriba y el pie
@@ -2109,8 +2065,9 @@ function drawCartaBanco(u, x, y, k, on, leer, t, lee, rota) {
     if (r.arte) {
       // el fondo del dibujo: el color del grupo, apenas, con un horizonte
       const ah = r.ah || C_ARTE, ip = Math.min(ICONO_FW, ah);   // (si la carta no entra, el dibujo cede alto)
-      ctx.globalAlpha = 0.10; ctx.fillStyle = col; ctx.fillRect(4, yy, CW - 8, ah); ctx.globalAlpha = 0.18;
-      ctx.fillRect(4, yy + ah * 0.66, CW - 8, 1); ctx.globalAlpha = 1;
+      ctx.fillStyle = '#4b5a62'; ctx.fillRect(7, yy + 3, CW - 14, ah - 3); ctx.globalAlpha = 0.28; ctx.fillStyle = col; ctx.fillRect(7, yy + 3, CW - 14, ah - 3);
+      ctx.globalAlpha = 0.25; ctx.fillStyle = '#12181b'; ctx.fillRect(7, yy + ah * 0.66, CW - 14, ah * 0.34); ctx.globalAlpha = 1;
+      ctx.strokeStyle = UI.tinta; ctx.lineWidth = 0.7; ctx.strokeRect(7, yy + 3, CW - 14, ah - 3);
       if (CARTAS_IMG.complete && CARTAS_IMG.naturalWidth) {
         const bob = on && !rota ? Math.round(Math.sin(t * 2.2) * 1.5) : 0;
         if (rota) { ctx.filter = 'grayscale(1) brightness(1.15)'; ctx.globalAlpha *= 0.75; }
@@ -2157,7 +2114,7 @@ function drawCartaBanco(u, x, y, k, on, leer, t, lee, rota) {
           if (rota) ctx.filter = 'grayscale(1)';
           if (p.ico === 'chancha') gotaChancha(-4, -4.5, 8);   // (la Chancha, la gota verde como en el tablero)
           // (13/12, el autor: "no se entiende el icono"): el ESCUDO va en el dorado de su aguja del tablero, como alla
-          else iconoEn(0, 0, p.ico, p.ico === 'escudo' ? P.accent : '#e8eef0');
+          else iconoEn(0, 0, p.ico, p.ico === 'escudo' ? '#a8741a' : UI.tinta);
           ctx.restore();
           x0 += IW + AIRE / 2;
         } else { ctx.fillText(p.t, x0, 3.5); x0 += ctx.measureText(p.t).width; }
@@ -2165,26 +2122,26 @@ function drawCartaBanco(u, x, y, k, on, leer, t, lee, rota) {
       ctx.restore();
     } else if (r.caja) {
       const bx = C_PAD - 3, bw = CW - 2 * (C_PAD - 3), bh = r.h - 2, by = Math.round(yy);
-      ctx.fillStyle = '#070b0f'; ctx.globalAlpha = 0.92; ctx.fillRect(bx, by, bw, bh); ctx.globalAlpha = 1;
-      ctx.strokeStyle = '#3a4c58'; ctx.lineWidth = 1; ctx.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
+      ctx.fillStyle = '#d9ccac'; ctx.globalAlpha = 0.8; ctx.fillRect(bx, by, bw, bh); ctx.globalAlpha = 1;
+      ctx.strokeStyle = UI.renglon; ctx.lineWidth = 1; ctx.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
       let tx = bx + 4;
       if (r.cara) {
         const cx = bx + 3, cy = by + Math.round((bh - CARA_PX) / 2), img = retrato(r.cara);
         ctx.fillStyle = '#0d1319'; ctx.fillRect(cx, cy, CARA_PX, CARA_PX);
         if (img) { if (rota) ctx.filter = 'grayscale(1)'; ctx.drawImage(img, cx, cy, CARA_PX, CARA_PX); ctx.filter = 'none'; }
         else silueta(cx, cy, CARA_PX);
-        ctx.globalAlpha = 0.7; ctx.strokeStyle = rota ? '#6b7680' : P.accent; ctx.strokeRect(cx + 0.5, cy + 0.5, CARA_PX - 1, CARA_PX - 1); ctx.globalAlpha = 1;
+        ctx.globalAlpha = 0.7; ctx.strokeStyle = rota ? '#8f846c' : UI.sello; ctx.strokeRect(cx + 0.5, cy + 0.5, CARA_PX - 1, CARA_PX - 1); ctx.globalAlpha = 1;
         tx = cx + CARA_PX + 4;
       }
       const altoTxt = (r.nombre ? 8 : 0) + r.lin.length * DLG_FILA;
       let ty = by + Math.round((bh - altoTxt) / 2);
       ctx.textAlign = 'left';
-      if (r.nombre) { ctx.font = labelFont(5.5); ctx.fillStyle = rota ? '#6b7680' : P.accent; ctx.fillText(r.nombre, tx, ty + 6); ty += 8; }
-      ctx.font = r.font; ctx.fillStyle = rota ? '#8a949a' : P.ink;
+      if (r.nombre) { ctx.font = labelFont(5.5); ctx.fillStyle = rota ? '#8f846c' : UI.sello; ctx.fillText(r.nombre, tx, ty + 6); ty += 8; }
+      ctx.font = r.font; ctx.fillStyle = rota ? '#8f846c' : UI.tinta;
       r.lin.forEach((l, i) => ctx.fillText(l, tx, ty + (i + 1) * DLG_FILA - 1.5));
     } else if (r.gl) {
       const gw = glifos.medir(r.gl, 10);
-      glifos.dibujar(r.gl, Math.round(CW / 2 - gw / 2), yy + 1, 10, t, rota ? '#8a949a' : P.body, true);
+      glifos.dibujar(r.gl, Math.round(CW / 2 - gw / 2), yy + 1, 10, t, rota ? '#8f846c' : UI.tinta, true);
     } else if (r.t) {
       ctx.fillStyle = r.color; ctx.font = r.font;
       ctx.textAlign = r.centro ? 'center' : 'left';
@@ -2349,10 +2306,10 @@ export function drawPause(w) {
       todas.forEach((c, i) => {
         const L = lugar[i], x = L.x, yy = top + L.y - off, gris = i >= activas.length, on = i === sel;
         if (yy > bottom || yy + mh < top) return;
-        const col = GRUPO_COL[c.grupo] || P.dim;
-        ctx.fillStyle = '#10161a'; ctx.fillRect(x + 2, yy, mw - 4, mh);
-        ctx.fillStyle = col; ctx.fillRect(x + 2, yy, mw - 4, 2);
-        ctx.strokeStyle = on ? P.accent : '#33404a'; ctx.lineWidth = on ? 2 : 1; ctx.strokeRect(x + 2.5, yy + 0.5, mw - 5, mh - 1); ctx.lineWidth = 1;
+        const col = GRUPO_TINTA[c.grupo] || UI.tintaBaja;
+        papel(x + 2, yy, mw - 4, mh);
+        ctx.fillStyle = col; ctx.fillRect(x + 2, yy, mw - 4, 3);
+        ctx.strokeStyle = on ? P.accent : UI.tintaBaja; ctx.lineWidth = on ? 2 : 1; ctx.strokeRect(x + 2.5, yy + 0.5, mw - 5, mh - 1); ctx.lineWidth = 1;
         // EL NOMBRE EN DOS RENGLONES, o en TRES con la letra mas chica y el dibujo un poco menor (13/12, el autor via
         // MARKETING: los nombres largos —RADAR DE PUERTO ARGENTINO, la ITB— perdian el final). Los que entran en dos, como siempre
         const nom = txTexto(c.name), josefin = t => uiFont('JosefinSans', t, '');
@@ -2364,7 +2321,7 @@ export function drawPause(w) {
         if (CARTAS_IMG.complete && CARTAS_IMG.naturalWidth) {
           dibujoCarta(c, Math.round(x + mw / 2 - lado / 2), yy + 3, lado);
         }
-        ctx.textAlign = 'center'; ctx.fillStyle = P.ink;
+        ctx.textAlign = 'center'; ctx.fillStyle = UI.tinta;
         nl = nl.slice(0, 3);
         if (tres) nl.forEach((l, k) => ctx.fillText(l, x + mw / 2, yy + 42.5 + k * lt));
         else nl.forEach((l, k) => ctx.fillText(l, x + mw / 2, yy + 50 + k * 7 - (nl.length - 1) * 3.5));
@@ -2415,12 +2372,9 @@ export function drawPause(w) {
     for (let i = 0; i < w.saveRows.length; i++) {
       const r = w.saveRows[i], y = y0 + i * rh, on = i === w.saveSel;
       if (on) {
-        ctx.fillStyle = P.accent; ctx.globalAlpha = 0.13;
-        ctx.fillRect(x - 9, y - 11, NW - 84, 16); ctx.globalAlpha = 1;
-        ctx.fillStyle = P.accent; ctx.font = 'bold 10px monospace';
-        ctx.fillText('>', x - 18, y);
+        cinta(x - 9, y - 11.5, NW - 84, 16);
       }
-      ctx.fillStyle = on ? P.accent : P.body; ctx.font = menuFont(10);
+      ctx.fillStyle = on ? UI.tinta : P.ink; ctx.font = menuFont(10);
       // slot nuevo (id null) o partida existente para PISAR
       ctx.fillText(r.id === null ? T('saveNew') : saveLabel(r), x, y);
     }
@@ -2435,14 +2389,11 @@ export function drawPause(w) {
   const y0 = 92, rh = 21;
   for (let i = 0; i < w.rows.length; i++) {
     const r = w.rows[i], y = y0 + i * rh, on = i === w.sel;
-    const col = r.quit ? (on ? P.warn : '#7d6a63') : on ? P.accent : P.body;
+    const col = r.quit ? (on ? UI.sello : '#b08a7e') : on ? UI.tinta : P.ink;
     ctx.textAlign = 'center'; ctx.fillStyle = col; ctx.font = menuFont(11);
     if (on) {
       const wn = ctx.measureText(r.label).width;
-      ctx.fillStyle = col; ctx.globalAlpha = 0.13;
-      ctx.fillRect(NW / 2 - wn / 2 - 10, y - 11, wn + 20, 16); ctx.globalAlpha = 1;
-      ctx.fillStyle = col;
-      ctx.fillText('>', NW / 2 - wn / 2 - 19, y);
+      cinta(NW / 2 - wn / 2 - 10, y - 11.5, wn + 20, 16); ctx.fillStyle = col;
     }
     ctx.fillText(r.label, NW / 2, y);
   }
@@ -2524,8 +2475,8 @@ export function drawRanking(w) {
   // en fila —pestañas, misiones, aviones— y la fila marcada se ve: borde amarillo que late en el elegido, el resto
   // apagado. ◄ ► a los costados cuando hay mas de los que entran.
   const caja = (x, y, cw, ch, on, filaOn) => {
-    ctx.fillStyle = on ? 'rgba(232,163,61,0.20)' : 'rgba(255,255,255,0.04)'; ctx.fillRect(x, y, cw, ch);
-    ctx.strokeStyle = on ? P.accent : 'rgba(255,255,255,0.12)';
+    if (on) papel(x, y, cw, ch); else { ctx.fillStyle = 'rgba(10,13,15,0.55)'; ctx.fillRect(x, y, cw, ch); }
+    ctx.strokeStyle = on ? UI.sello : '#4a5358';
     ctx.globalAlpha = on && filaOn ? 0.65 + 0.35 * Math.sin(t * 6) : on ? 0.8 : 1;
     ctx.lineWidth = on && filaOn ? 1.2 : 0.8; ctx.strokeRect(x + 0.5, y + 0.5, cw - 1, ch - 1); ctx.globalAlpha = 1;
   };
@@ -2549,7 +2500,7 @@ export function drawRanking(w) {
   tabs.forEach((k, i) => {
     const x = X + i * (tw + 4), on = i === w.tab;
     caja(x, y, tw, 14, on, w.fila === 0);
-    ctx.font = menuFont(8.5); ctx.textAlign = 'center'; ctx.fillStyle = on ? P.accent : P.dim;
+    ctx.font = menuFont(8.5); ctx.textAlign = 'center'; ctx.fillStyle = on ? UI.tinta : P.dim;
     ctx.fillText(T(k), x + tw / 2, y + 10); ctx.textAlign = 'left';
   });
   y += 20;
@@ -2564,7 +2515,7 @@ export function drawRanking(w) {
         const iw = 44, ih = Math.min(18, iw * pl.img.naturalHeight / pl.img.naturalWidth);
         ctx.globalAlpha = on ? 1 : 0.55; ctx.drawImage(pl.img, p.x + (CW - iw) / 2, y + 3 + (18 - ih) / 2, iw, ih); ctx.globalAlpha = 1;
       }
-      ctx.font = labelFont(6.5); ctx.textAlign = 'center'; ctx.fillStyle = on ? P.accent : P.dim;
+      ctx.font = labelFont(6.5); ctx.textAlign = 'center'; ctx.fillStyle = on ? UI.tinta : P.dim;
       if (!k) { ctx.font = menuFont(9); ctx.fillText(T('rankTodos'), p.x + CW / 2, y + CH / 2 + 3); ctx.textAlign = 'left'; continue; }
       let nom = pl ? txDato(pl.name) : k;
       while (ctx.measureText(nom).width > CW - 4 && nom.length > 3) nom = nom.slice(0, -2) + '…';
@@ -2581,7 +2532,7 @@ export function drawRanking(w) {
     const tr = tira(items, w.mi, 4);
     for (const p of tr.pos) {
       const on = p.i === w.mi; caja(p.x, y, p.w, 13, on, w.fila === 1);
-      ctx.font = labelFont(7.5); ctx.fillStyle = on ? P.accent : P.foam; ctx.globalAlpha = on ? 1 : 0.7;
+      ctx.font = labelFont(7.5); ctx.fillStyle = on ? UI.tinta : P.foam; ctx.globalAlpha = on ? 1 : 0.7;
       ctx.fillText(ms[p.i].nombre, p.x + 6, y + 9); ctx.globalAlpha = 1;
     }
     flechas(y, 13, tr.izq, tr.der, w.fila === 1);
@@ -2596,14 +2547,14 @@ export function drawRanking(w) {
   if (!filas.length) { ctx.fillStyle = P.dim; ctx.font = labelFont(8.5); ctx.fillText(T('rankVacio'), X, y + 14); return; }
   const yoEnTop = filas.some(f => f.yo), RH = 12;
   const fila = (f, yy) => {
-    if (f.yo) { ctx.fillStyle = P.accent; ctx.globalAlpha = 0.16; ctx.fillRect(X - 4, yy - 8, ANCHO + 8, 11); ctx.globalAlpha = 1; }
-    ctx.font = menuFont(9); ctx.textAlign = 'right'; ctx.fillStyle = f.puesto <= 3 ? P.accent : P.dim;
+    if (f.yo) { cinta(X - 4, yy - 8.5, ANCHO + 8, 11.5); }
+    ctx.font = menuFont(9); ctx.textAlign = 'right'; ctx.fillStyle = f.yo ? UI.tinta : f.puesto <= 3 ? P.accent : P.dim;
     ctx.fillText(String(f.puesto), X + 18, yy);
-    ctx.textAlign = 'left'; ctx.fillStyle = f.yo ? P.accent : P.foam;
+    ctx.textAlign = 'left'; ctx.fillStyle = f.yo ? UI.sello : P.foam;
     let nom = f.nombre || '—';
     while (ctx.measureText(nom).width > ANCHO - 110 && nom.length > 3) nom = nom.slice(0, -2) + '…';
     ctx.fillText(nom, X + 26, yy);
-    ctx.textAlign = 'right'; ctx.fillStyle = f.yo ? P.accent : P.ink;
+    ctx.textAlign = 'right'; ctx.fillStyle = f.yo ? UI.sello : P.ink;
     ctx.fillText(Math.round(f.puntos).toLocaleString('es-AR'), NW - X, yy);
     ctx.textAlign = 'left';
   };
@@ -2620,13 +2571,13 @@ export function drawRanking(w) {
 }
 
 export function drawAlbum(w) {
-  panel();
+  albumAbierto();
   albumPlanes = w.planes || [];
   const n = w.entradas.length, vistos = w.vistos, todas = w.todas || w.entradas;
   const nVistos = todas.filter(e => vistos.has(e.id)).length;
-  ctx.textAlign = 'left'; ctx.fillStyle = P.accent; ctx.font = titleFont(15);
+  ctx.textAlign = 'left'; ctx.fillStyle = UI.sello; ctx.font = titleFont(11);
   ctx.fillText(T('albumTitulo'), ALB.x, 24);
-  ctx.fillStyle = P.dim; ctx.font = labelFont(7);
+  ctx.fillStyle = UI.tintaBaja; ctx.font = labelFont(7);
   const deCat = todas.filter(e => e.cat === (w.cats || [])[w.cat]);
   ctx.fillText(T('albumCuenta', { n: nVistos, de: todas.length }) + '   ·   ' + T('albumCat_' + (w.cats || [])[w.cat]) + ' ' + deCat.filter(e => vistos.has(e.id)).length + '/' + deCat.length, ALB.x, 34);
   // LAS SECCIONES (22/11): una pestaña por clase de figurita, con lo destapado de cada una; Q / E (L1 / R1) cambian
@@ -2638,8 +2589,8 @@ export function drawAlbum(w) {
     const txt = T('albumCat_' + c);   // (el conteo, arriba: con el numero las pestañas pasaban por debajo del boton de musica)
     ctx.font = menuFont(8.5); const tw = ctx.measureText(txt).width;   // (en negrita: la letra de los titulos)
     const on = i === w.cat;
-    if (on) { ctx.fillStyle = P.accent; ctx.globalAlpha = 0.18; ctx.fillRect(tx - 2, 37, tw + 4, 9); ctx.globalAlpha = 1; ctx.fillRect(tx - 2, 45, tw + 4, 1); }
-    ctx.fillStyle = on ? P.accent : P.dim; ctx.fillText(txt, tx, 44);
+    if (on) { ctx.fillStyle = UI.sello; ctx.globalAlpha = 0.18; ctx.fillRect(tx - 2, 37, tw + 4, 9); ctx.globalAlpha = 1; ctx.fillRect(tx - 2, 45, tw + 4, 1); }
+    ctx.fillStyle = on ? UI.sello : UI.tintaBaja; ctx.fillText(txt, tx, 44);
     if (nueva) { ctx.fillStyle = '#e8321e'; ctx.beginPath(); ctx.arc(tx + tw + 2.5, 38.5, 1.8, 0, Math.PI * 2); ctx.fill(); }
     ALBUM_HIT.tabs.push({ c: i, a: tx - 3, b: tx + tw + 5 });
     tx += tw + 8;
@@ -2658,8 +2609,8 @@ export function drawAlbum(w) {
   // la barrita de scroll de la grilla
   if (filasTot > ALB.filas) {
     const hT = ALB.filas * ALB.celda - 3, bh = hT * ALB.filas / filasTot, by = ALB.y + (hT - bh) * desde / (filasTot - ALB.filas);
-    ctx.fillStyle = '#26323a'; ctx.fillRect(ALB.x + ALBUM_COLS * ALB.celda + 1, ALB.y, 2, hT);
-    ctx.fillStyle = P.dim; ctx.fillRect(ALB.x + ALBUM_COLS * ALB.celda + 1, by, 2, bh);
+    ctx.fillStyle = UI.renglon; ctx.fillRect(ALB.x + ALBUM_COLS * ALB.celda + 1, ALB.y, 2, hT);
+    ctx.fillStyle = UI.tintaBaja; ctx.fillRect(ALB.x + ALBUM_COLS * ALB.celda + 1, by, 2, bh);
   }
   const marcada = w.entradas[w.sel], vista = !!marcada && vistos.has(marcada.id);
   drawAlbumDetalle(marcada, vista, w);
@@ -2718,11 +2669,11 @@ function trazoDentado(hx, hy = hx, diente = 4.2) {
 function estampitaVacia(x, y, s) {
   const h = s / 2, b = EST_BORDE, iw = s - b * 2;
   ctx.save(); ctx.translate(x + h, y + h);
-  ctx.save(); ctx.translate(1.2, 1.4); trazoDentado(h); ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fill(); ctx.restore();
-  ctx.save(); trazoDentado(h); ctx.globalAlpha = 0.32; ctx.fillStyle = EST_PAPEL; ctx.fill(); ctx.restore();
-  ctx.fillStyle = '#121a20'; ctx.fillRect(-h + b, -h + b, iw, iw);
-  ctx.setLineDash([2, 2]); ctx.strokeStyle = '#2e3b44'; ctx.lineWidth = 0.8; ctx.strokeRect(-h + b + 1.5, -h + b + 1.5, iw - 3, iw - 3); ctx.setLineDash([]);
-  ctx.textAlign = 'center'; ctx.fillStyle = '#4a5a66'; ctx.font = menuFont(iw * 0.6);
+  ctx.save(); ctx.translate(1.2, 1.4); trazoDentado(h); ctx.fillStyle = 'rgba(60,45,25,0.35)'; ctx.fill(); ctx.restore();
+  ctx.save(); trazoDentado(h); ctx.fillStyle = EST_PAPEL; ctx.fill(); ctx.restore();
+  ctx.fillStyle = '#d9ccac'; ctx.fillRect(-h + b, -h + b, iw, iw);
+  ctx.setLineDash([2, 2]); ctx.strokeStyle = '#a99c7e'; ctx.lineWidth = 0.8; ctx.strokeRect(-h + b + 1.5, -h + b + 1.5, iw - 3, iw - 3); ctx.setLineDash([]);
+  ctx.textAlign = 'center'; ctx.fillStyle = '#a99c7e'; ctx.font = menuFont(iw * 0.6);
   ctx.fillText('?', 0, iw * 0.22);
   ctx.textAlign = 'left';
   ctx.restore();
@@ -2745,8 +2696,8 @@ function estampita(e, x, y, s, on, col, i, nueva, t, zoom = 0) {   // (`zoom`: l
   ctx.fill(); ctx.restore();
   // la ventana del dibujo: el oscuro de siempre con el color del grupo (el marco de metal es mas ancho: lleva remaches)
   const b = estBorde(e, s), iw = s - b * 2;
-  ctx.fillStyle = '#141c22'; ctx.fillRect(-h + b, -h + b, iw, iw);
-  ctx.globalAlpha = 0.22; ctx.fillStyle = col; ctx.fillRect(-h + b, -h + b, iw, iw); ctx.globalAlpha = 1;
+  ctx.fillStyle = '#34424a'; ctx.fillRect(-h + b, -h + b, iw, iw);
+  ctx.globalAlpha = 0.3; ctx.fillStyle = col; ctx.fillRect(-h + b, -h + b, iw, iw); ctx.globalAlpha = 1;
   if (zoom) {   // (a escala 1 otra vez, para caer justo en los pixeles de la pantalla)
     ctx.save(); ctx.scale(1 / zoom, 1 / zoom); NITIDO = ctx.getTransform().a || 1;
     albumIcono(e, 0, 0, iw * zoom); NITIDO = 0; ctx.restore();
@@ -2773,7 +2724,7 @@ function estampita(e, x, y, s, on, col, i, nueva, t, zoom = 0) {   // (`zoom`: l
       }
     }
   }
-  if (on) { ctx.save(); trazoDentado(h + 0.6); ctx.strokeStyle = P.accent; ctx.lineWidth = 1.2; ctx.stroke(); ctx.restore(); }
+  if (on) { ctx.save(); trazoDentado(h + 0.6); ctx.strokeStyle = UI.sello; ctx.lineWidth = 1.2; ctx.stroke(); ctx.restore(); }
   // NUEVA: la esquina roja, ahora como un triangulo sobre el papel
   if (nueva) { ctx.fillStyle = '#e8321e'; ctx.beginPath(); ctx.moveTo(h - 8, -h); ctx.lineTo(h, -h); ctx.lineTo(h, -h + 8); ctx.closePath(); ctx.fill(); }
   ctx.restore();
@@ -2795,32 +2746,32 @@ export function drawEstampitaAviso(a, ahora, planes) {
   ctx.save(); ctx.scale(U, U);   // (los menus dibujan en nativas, 480x270; el aviso esta medido en la grilla de diseño)
   ctx.globalAlpha = Math.min(1, e * 1.4);
   ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(x + 1.5, yy + 1.5, A.w, A.h);
-  ctx.fillStyle = '#0d1419'; ctx.fillRect(x, yy, A.w, A.h);
-  const col = GRUPO_COL[a.e.grupo] || P.accent;
+  papel(x, yy, A.w, A.h);
+  const col = GRUPO_TINTA[a.e.grupo] || UI.sello;
   ctx.fillStyle = col; ctx.fillRect(x, yy, 1.5, A.h);   // el filo del color del grupo
-  ctx.strokeStyle = '#2b3944'; ctx.lineWidth = 0.6; ctx.strokeRect(x + 0.3, yy + 0.3, A.w - 0.6, A.h - 0.6);
+  ctx.strokeStyle = UI.papelSombra; ctx.lineWidth = 0.6; ctx.strokeRect(x + 0.3, yy + 0.3, A.w - 0.6, A.h - 0.6);
   estampita(a.e, x + 4, yy + 2.5, s + 1, false, col, 3, false, ahora);
   const tx = x + 4 + s + 5, tw = A.w - (tx - x) - 4;
   ctx.textAlign = 'left';
-  ctx.fillStyle = P.dim; ctx.font = labelFont(4); ctx.fillText(T('albumNuevo'), tx, yy + 6.5);
-  ctx.fillStyle = P.ink; letraQueEntra(txTexto(a.e.name), menuFont, 5.5, 3.5, tw); ctx.fillText(txTexto(a.e.name), tx, yy + 13.5, tw);
+  ctx.fillStyle = UI.tintaBaja; ctx.font = labelFont(4); ctx.fillText(T('albumNuevo'), tx, yy + 6.5);
+  ctx.fillStyle = UI.tinta; letraQueEntra(txTexto(a.e.name), menuFont, 5.5, 3.5, tw); ctx.fillText(txTexto(a.e.name), tx, yy + 13.5, tw);
   ctx.restore();
   return true;
 }
 function huecoAlbum(x, y, s, on, i) {
-  ctx.fillStyle = '#0d1317'; ctx.fillRect(x, y, s, s);
+  ctx.fillStyle = on ? '#e0d4b6' : '#e3d8bd'; ctx.fillRect(x, y, s, s);
   ctx.save();
-  ctx.setLineDash([2, 2]); ctx.strokeStyle = on ? P.accent : '#2e3b44'; ctx.lineWidth = on ? 1.4 : 0.8;
+  ctx.setLineDash([2, 2]); ctx.strokeStyle = on ? UI.sello : '#b3a688'; ctx.lineWidth = on ? 1.4 : 0.8;
   ctx.strokeRect(x + 1.5, y + 1.5, s - 3, s - 3);
   ctx.restore();
   // (25/11, el autor: "numeros mas protagonistas, signo de pregunta opacidad baja y atras, numeros mas gordos"): el ? queda
   // de FONDO, grande y casi transparente, y el numero impreso del hueco pasa al centro, en negrita y claro
   ctx.textAlign = 'center';
   ctx.save();
-  ctx.globalAlpha = on ? 0.22 : 0.1; ctx.fillStyle = on ? P.accent : '#8a9aa6'; ctx.font = menuFont(s * 0.62);
+  ctx.globalAlpha = on ? 0.22 : 0.1; ctx.fillStyle = on ? UI.sello : '#7d735f'; ctx.font = menuFont(s * 0.62);
   ctx.fillText('?', x + s / 2, y + s * 0.72);
   ctx.restore();
-  ctx.fillStyle = on ? P.accent : '#8796a1'; ctx.font = menuFont(s * 0.34);
+  ctx.fillStyle = on ? UI.sello : '#8f846c'; ctx.font = menuFont(s * 0.34);
   ctx.fillText(String(i + 1), x + s / 2, y + s * 0.62);   // (el numero impreso del hueco, como en un album de verdad)
   ctx.textAlign = 'left';
 }
@@ -2959,30 +2910,28 @@ export const sinMeta = s => String(s || '').replace(META_RE, '').trim();
 function drawAlbumDetalle(e, visto, w) {
   if (!e) return;
   e = txCarta(e);
-  const { px: x, py: y, pw, ph } = ALB, col = GRUPO_COL[e.grupo] || P.dim;
-  ctx.fillStyle = '#0d1317'; ctx.fillRect(x, y, pw, ph);
-  ctx.strokeStyle = visto ? col : '#2a343b'; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, pw - 1, ph - 1);
-  ctx.globalAlpha = 0.16; ctx.fillStyle = col; ctx.fillRect(x + 1, y + 1, pw - 2, 18); ctx.globalAlpha = 1;
+  const { px: x, py: y, pw, ph } = ALB, col = GRUPO_TINTA[e.grupo] || UI.tintaBaja;
+  ctx.fillStyle = visto ? col : UI.renglon; ctx.fillRect(x + 8, y + 18.5, pw - 16, 1);
   const pad = 8, ancho = pw - pad * 2;
   // (25/11, el autor: "rellena esto con una estampita con signo de pregunta y espacios vacios"): sin destapar, el detalle
   // tiene la MISMA forma que el destapado —el nombre, la estampita, lo que hace y la historia— pero vacio: la estampita
   // en blanco con un ?, y renglones grises donde iria el texto. Lo que dice como destaparla va al lado de la estampita
   if (!visto) {
-    const gris = '#26313a', barra = (bx, by, bw2) => { ctx.fillStyle = gris; ctx.fillRect(Math.round(bx), Math.round(by), Math.round(bw2), 4); };
-    ctx.textAlign = 'right'; ctx.fillStyle = '#5a6a74'; ctx.font = menuFont(11);
+    const gris = '#d3c6a6', barra = (bx, by, bw2) => { ctx.fillStyle = gris; ctx.fillRect(Math.round(bx), Math.round(by), Math.round(bw2), 4); };
+    ctx.textAlign = 'right'; ctx.fillStyle = '#a99c7e'; ctx.font = menuFont(11);
     ctx.fillText('? ? ?', x + pw - pad - 4, y + 14);
     ctx.textAlign = 'left';
     const ay = y + 24, A = 58;
     estampitaVacia(x + pad, ay, A);
     const tx = x + pad + A + 6, tw = pw - pad * 2 - A - 6;
-    ctx.font = cartaFont(); ctx.fillStyle = P.dim;
+    ctx.font = cartaFont(); ctx.fillStyle = UI.tintaBaja;
     let yy = ay + 10;
     for (const l of lineasDe(T({ tema: 'albumBloqTema', avion: 'albumBloqAvion', buque: 'albumBloqBuque', mision: 'albumBloqMision', fauna: 'albumBloqFauna' }[e.tipo] || 'albumBloqCarta'), tw)) { ctx.fillText(l, tx, yy); yy += 11; }
     yy += 4;
-    ctx.fillStyle = '#141b21'; ctx.fillRect(tx, yy, 18, 18); ctx.strokeStyle = gris; ctx.strokeRect(tx + 0.5, yy + 0.5, 17, 17);   // la carita
+    ctx.fillStyle = '#e0d4b6'; ctx.fillRect(tx, yy, 18, 18); ctx.strokeStyle = gris; ctx.strokeRect(tx + 0.5, yy + 0.5, 17, 17);   // la carita
     barra(tx + 22, yy + 3, tw * 0.62); barra(tx + 22, yy + 10, tw * 0.45);
     yy = ay + A + 12;
-    const titulo = t => { ctx.fillStyle = '#4a5862'; ctx.font = labelFont(6.5); ctx.fillText(t, x + pad, yy); const tw2 = ctx.measureText(t).width;
+    const titulo = t => { ctx.fillStyle = '#a99c7e'; ctx.font = labelFont(6.5); ctx.fillText(t, x + pad, yy); const tw2 = ctx.measureText(t).width;
       ctx.globalAlpha = 0.25; ctx.fillRect(x + pad + tw2 + 4, yy - 3, ancho - tw2 - 4, 1); ctx.globalAlpha = 1; yy += 8; };
     titulo(T('banco_que'));
     for (const f of [1, 0.94, 0.58]) { barra(x + pad, yy - 3, ancho * f); yy += 9; }
@@ -3002,7 +2951,7 @@ function drawAlbumDetalle(e, visto, w) {
   // (23/11, el autor: "la estampita debe estar en el detalle tambien"): la misma estampita de la grilla, en grande
   estampita(e, x + pad, ay, A, false, col, w.sel, false, w.t);
   const tx = x + pad + A + 6, tw = pw - pad * 2 - A - 6;
-  ctx.fillStyle = P.ink; ctx.font = cartaFont();
+  ctx.fillStyle = UI.tinta; ctx.font = cartaFont();
   let yy = ay + 10;
   for (const l of lineasDe(sinTeclas(descPlano(e.desc, txDato)), tw)) { ctx.fillText(l, tx, yy); yy += 11; }
   if (e.quote) {
@@ -3011,8 +2960,8 @@ function drawAlbumDetalle(e, visto, w) {
       const img = retrato(cara), C = 18;
       ctx.fillStyle = '#0d1319'; ctx.fillRect(tx, yy, C, C);
       if (img) ctx.drawImage(img, tx, yy, C, C);
-      ctx.globalAlpha = 0.7; ctx.strokeStyle = P.accent; ctx.strokeRect(tx + 0.5, yy + 0.5, C - 1, C - 1); ctx.globalAlpha = 1;
-      ctx.font = cartaFontDialogo(); ctx.fillStyle = P.dim;
+      ctx.globalAlpha = 0.7; ctx.strokeStyle = UI.sello; ctx.strokeRect(tx + 0.5, yy + 0.5, C - 1, C - 1); ctx.globalAlpha = 1;
+      ctx.font = cartaFontDialogo(); ctx.fillStyle = UI.tintaBaja;
       lineasDe(e.quote, tw - C - 4).slice(0, 3).forEach((l, i) => ctx.fillText(l, tx + C + 4, yy + 6 + i * DLG_FILA));
     }
   }
@@ -3022,14 +2971,14 @@ function drawAlbumDetalle(e, visto, w) {
   const ROT = { avion: ['albumRotGuerra', 'albumRotFicha'], buque: ['albumRotBuque', 'albumRotPaso'], mision: ['albumRotSalida', 'albumRotContexto'], fauna: ['albumRotJuego', 'albumRotIslas'] }[e.tipo];
   yy = ay + A + 12;
   if (!L) return;
-  const titulo = t => { ctx.fillStyle = P.dim; ctx.font = labelFont(6.5); ctx.fillText(t, x + pad, yy); const tw2 = ctx.measureText(t).width;
+  const titulo = t => { ctx.fillStyle = UI.tintaBaja; ctx.font = labelFont(6.5); ctx.fillText(t, x + pad, yy); const tw2 = ctx.measureText(t).width;
     ctx.globalAlpha = 0.35; ctx.fillRect(x + pad + tw2 + 4, yy - 3, ancho - tw2 - 4, 1); ctx.globalAlpha = 1; yy += 9; };
   titulo(T(ROT ? ROT[0] : 'banco_que'));
-  ctx.fillStyle = P.body; ctx.font = cartaFontChica();
+  ctx.fillStyle = UI.tinta; ctx.font = cartaFontChica();
   for (const l of lineasDe(sinMeta(sinTeclas(L.que)), ancho)) { ctx.fillText(l, x + pad, yy); yy += 9; }
-  if (L.dato) { yy += 4; ctx.fillStyle = P.accent; ctx.font = menuFont(9); ctx.textAlign = 'center'; ctx.fillText(L.dato, x + pw / 2, yy, ancho); ctx.textAlign = 'left'; yy += 10; }
+  if (L.dato) { yy += 4; ctx.fillStyle = UI.sello; ctx.font = menuFont(9); ctx.textAlign = 'center'; ctx.fillText(L.dato, x + pw / 2, yy, ancho); ctx.textAlign = 'left'; yy += 10; }
   titulo(T(ROT ? ROT[1] : e.grupo === 'piruetas' ? 'banco_aire' : 'banco_1982'));
-  ctx.fillStyle = '#b9a77e'; ctx.font = cartaFontChica();
+  ctx.fillStyle = UI.tinta; ctx.font = cartaFontChica();
   // QUE ENTRE ENTERA (13/12, via MARKETING: en CHAFITAS se cortaba en "Las tiras salían de 7"): si no alcanza el lugar, la
   // letra baja un punto y los renglones se aprietan hasta entrar (nunca menos de 7,5 px)
   // (18/12, via DEMO) LA HISTORIA LA CUENTA JUAN (data/juan_notas.js: quien si y quien no): su cara a la izquierda, y el texto la
@@ -3061,7 +3010,7 @@ function drawAlbumDetalle(e, visto, w) {
     if (ly < yy - paso + 1) continue;
     ctx.fillText(hl[i].t, x + pad + hl[i].dx, ly); dibujados++;
   }
-  if (JL) caraJuan(x + pad, yy - 6 - off, JL);
+  if (JL) caraJuan(x + pad, yy - 6 - off, JL, UI.sello);
   if (hl.length > cabe) ctx.restore();
   ALBUM_INFO.id = e.id; ALBUM_INFO.renglones = hl.length; ALBUM_INFO.paso = paso;
   ALBUM_INFO.cortados = hl.length > cabe ? 0 : hl.length - dibujados;   // (desplazandose, todo se llega a leer)
