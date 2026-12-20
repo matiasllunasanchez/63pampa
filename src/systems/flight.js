@@ -1168,7 +1168,7 @@ export function flightSystem(dt, deps) {
     if (!run.radarSeen) {
       run.radarSeen = true;
       // (en LAS ISLAS no hay buque: el aviso no lo nombra)
-      cartel(T('radarLock'), P.warn, T(islasEnPasillo() ? 'radarLockIslas' : 'radarLock2'));
+      cartel(T('radarLock'), P.warn, T(islasEnPasillo() ? 'radarLockIslas' : 'radarLock2'), { pestana: 'alarmas' });   // (19/12: al pie de las alarmas, render/hud.js drawAvisoAlarmas)
     }
     // (el cartel OLEADA xN se fue el 8/10: el tamaño de la oleada lo dice la ultima baliza encendida, `x2`,
     // `x3`… — render/hud.js, balizasAlerta)

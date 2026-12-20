@@ -288,7 +288,7 @@ export const ICONOS = {
   sena_chancha: { letra: 'H', png: null, col2: '#e8842a', pix: [   // a la Chancha: la manguera con su canasta
     '#........', '.#.......', '..#......', '...#.....', '....#....', '.....#...', '.....+++.', '....+...+', '.....+++.',
   ] },
-  // EL MISIL QUE VIENE, al final de la escala del radar (ver hud.js, drawRadar). Un misil COMUN
+  // EL MISIL QUE VIENE, al final de la escala del radar (ver hud.js, drawMisilesA). Un misil COMUN
   // (segunda foto del autor) y al reves que la bomba: apunta a la IZQUIERDA, hacia vos. Cuerpo
   // fino y largo, ojiva en punta, los aletines chicos cerca de la punta —a un cuarto del morro,
   // como en la foto—, el bloque de aletas de cola grande atras, y la llama —el '+'— saliendo.

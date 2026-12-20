@@ -92,7 +92,8 @@ const COL = { texto: '#aab8bc', cab: '#e8eef0', ok: '#7fe07f', ficha: '#e8a33d',
 
 let activo = false;
 /** ¿Esta corriendo? Mientras si, el mando no le llega al juego (core/input.js). */
-export const arranqueActivo = () => activo;
+export const arranqueActivo = () => activo || cambiando;
+let cambiando = false;   // (19/12) la pantalla del apodo abierta desde OPCIONES (cambiarNombre)
 
 // EL NOMBRE DEL PILOTO (30/11, el autor: "antes de arrancar, si no pusimos nombre, pedir nombre de usuario… antes del
 // fichin… input vacio en pantalla negra"). La PRIMERA vez que se abre el juego de verdad, antes de todo el arranque:
@@ -168,7 +169,23 @@ function pedirIdioma(listo) {
   requestAnimationFrame(pad);
 }
 
-function pedirNombre(listo) {
+/** CAMBIAR EL APODO desde OPCIONES (19/12, el autor via DEMO: "que en opciones se pueda cambiar el apodo"): la misma pantalla de la primera vez,
+ *  con el de ahora escrito y con salida. ESC la cierra sin tocar nada; Ⓑ tambien mientras no se haya escrito nada (o con el renglon vacio) y,
+ *  si no, borra: el pie dice cual de las dos hace. `listo(cambio)` al cerrar. Las teclas y el mando no le llegan al juego. */
+export function cambiarNombre(listo) {
+  if (cambiando || typeof document === 'undefined') return;
+  cambiando = true;
+  pedirNombre(cambio => {
+    if (listo) listo(cambio);
+    // el juego recupera el mando recien con los botones sueltos: si no, la Ⓑ o el START que la cerro tambien le llega al menu de atras
+    const suelta = () => {
+      const p = navigator.getGamepads ? [...navigator.getGamepads()].find(q => q && q.connected) : null;
+      if (p && p.buttons.some(b => b && b.pressed)) requestAnimationFrame(suelta); else cambiando = false;
+    };
+    requestAnimationFrame(suelta);
+  }, true);
+}
+function pedirNombre(listo, cambiar = false) {
   const caja = document.createElement('div');
   caja.id = 'nombre-piloto';
   caja.style.cssText = 'position:fixed;inset:0;z-index:60;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.2vh;';
@@ -177,7 +194,8 @@ function pedirNombre(listo) {
   const inp = document.createElement('input');
   inp.maxLength = NOMBRE_MAX; inp.spellcheck = false; inp.autocomplete = 'off';
   const pie = document.createElement('div');
-  pie.textContent = T('nombre_pie');
+  pie.textContent = T(cambiar ? 'nombre_pie_cambia' : 'nombre_pie');
+  if (cambiar) inp.value = nombreGuardado();
   const f = 'Gomarice,monospace';   // (la letra de los avisos del arranque)
   tit.style.cssText = `font-family:Kirana,monospace;font-weight:bold;font-size:6vh;color:#e8eef0;letter-spacing:.04em;text-align:center;`;   // (la letra de RASANTE)
   inp.style.cssText = `font-family:${f};font-size:6vh;color:#ffffff;background:transparent;border:none;border-bottom:.4vh solid #e8a33d;outline:none;text-align:center;width:24ch;letter-spacing:.12em;caret-color:#e8a33d;text-transform:uppercase;`;
@@ -200,17 +218,24 @@ function pedirNombre(listo) {
   piePad.textContent = T('nombre_pie_pad');
   piePad.style.cssText = pie.style.cssText + 'white-space:pre;';
   caja.append(tit, inp, grilla, pie, piePad);
+  if (cambiar) {   // la salida con el mouse
+    const v = document.createElement('div');
+    v.id = 'nombre-volver'; v.textContent = T('nombre_volver');
+    v.style.cssText = `font-family:${f};font-size:2.4vh;color:#8796a0;background:#1b2327;padding:1.2vh 3vh;letter-spacing:.06em;cursor:pointer;user-select:none;`;
+    v.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); cerrar(false); });
+    grilla.after(v);
+  }
   document.body.appendChild(caja);
   setTimeout(() => inp.focus(), 50);
-  let hecho = false, padPrev = { a: true, b: true, s: true }, sel = TECLAS.indexOf('Q'), repT = 0, repK = '';
+  let hecho = false, tocado = false, padPrev = { a: true, b: true, s: true, u: true, d: true, l: true, r: true }, sel = TECLAS.indexOf('Q'), repT = 0, repK = '';
   const pintar = () => teclas.forEach((d, i) => {
     const on = i === sel, letra = esLetra(TECLAS[i]);
     d.style.color = on ? '#000' : letra ? '#aab8bc' : '#8796a0';
     d.style.background = on ? '#e8a33d' : letra ? 'transparent' : '#1b2327';
     d.style.borderColor = on ? '#e8a33d' : letra ? '#2c3438' : '#1b2327';
   });
-  const escribir = c => { const v = limpiarNombre(inp.value + c); if (v !== inp.value) inp.value = v; };
-  const borrar = () => { inp.value = inp.value.slice(0, -1); };
+  const escribir = c => { const v = limpiarNombre(inp.value + c); if (v !== inp.value) inp.value = v; tocado = true; };
+  const borrar = () => { tocado = true; inp.value = inp.value.slice(0, -1); };
   const pulsar = () => { const k = TECLAS[sel]; if (k === BORRAR) borrar(); else if (k === OK) confirmar(); else escribir(k); };
   // moverse en la grilla: las teclas anchas ocupan varias celdas; se busca la tecla de la fila de al lado mas cerca en columna
   const pos = DISPOSICION.map(([, f, c, w]) => ({ f, c: c - 1 + (w - 1) / 2 }));   // (la columna del centro de la tecla)
@@ -225,20 +250,32 @@ function pedirNombre(listo) {
   const confirmar = () => {
     const v = limpiarNombre(inp.value).trim();
     if (!v) { inp.style.borderBottomColor = '#e8321e'; setTimeout(() => { inp.style.borderBottomColor = '#e8a33d'; }, 250); return; }
-    hecho = true;
     try { localStorage.setItem(NOMBRE_KEY, v); } catch (e) { }
+    cerrar(true);
+  };
+  const cerrar = cambio => {
+    if (hecho) return;
+    hecho = true;
     window.removeEventListener('keydown', tecla, true);
     caja.remove();
-    listo();
+    if (cambiar) {   // la tecla que la cerro, si sigue apretada, no le repite al menu de atras
+      const traga = e => { if (e.repeat) { e.stopImmediatePropagation(); e.preventDefault(); } };
+      window.addEventListener('keydown', traga, true);
+      window.addEventListener('keyup', () => window.removeEventListener('keydown', traga, true), { capture: true, once: true });
+    }
+    listo(cambio);
   };
+  const bVuelve = () => cambiar && (!tocado || !inp.value);
   // las teclas no llegan al juego (lo frena el capture), pero el renglon escribe igual (la accion por defecto sigue)
   function tecla(e) {
     e.stopImmediatePropagation();
-    if (e.key === 'Enter') { e.preventDefault(); confirmar(); return; }
+    if (e.key === 'Enter') { e.preventDefault(); if (!e.repeat) confirmar(); return; }   // (el ENTER que la abrio, sostenido, no la cierra)
+    if (e.key === 'Escape') { e.preventDefault(); if (cambiar && !e.repeat) cerrar(false); return; }
+    if (e.key === 'Tab') e.preventDefault();
     if (document.activeElement !== inp) inp.focus();
   }
   window.addEventListener('keydown', tecla, true);
-  inp.addEventListener('input', () => { const v = limpiarNombre(inp.value); if (v !== inp.value) inp.value = v; });
+  inp.addEventListener('input', () => { tocado = true; const v = limpiarNombre(inp.value); if (v !== inp.value) inp.value = v; });
   caja.addEventListener('pointerdown', e => { e.stopPropagation(); inp.focus(); });
   // EL MANDO, sobre el teclado en pantalla: cruceta o stick izquierdo mueven (con repeticion al mantener),
   // Ⓐ pulsa la tecla marcada, Ⓑ borra, START confirma
@@ -249,6 +286,7 @@ function pedirNombre(listo) {
     const p = navigator.getGamepads ? [...navigator.getGamepads()].find(q => q && q.connected) : null;
     // con mando conectado la ayuda es la del mando; sin mando, la del teclado (no las dos a la vez)
     pie.style.display = p ? 'none' : ''; piePad.style.display = p ? '' : 'none';
+    if (cambiar) { const k = T(bVuelve() ? 'nombre_pie_pad_vuelve' : 'nombre_pie_pad'); if (piePad.textContent !== k) piePad.textContent = k; }
     if (p) {
       const b = i => !!(p.buttons[i] && p.buttons[i].pressed), ax = p.axes || [];
       const est = { u: b(12) || ax[1] < -0.6, d: b(13) || ax[1] > 0.6, l: b(14) || ax[0] < -0.6, r: b(15) || ax[0] > 0.6, a: b(0), b: b(1), s: b(9) };
@@ -259,8 +297,8 @@ function pedirNombre(listo) {
       else if (dir) { repT -= dt; if (repT <= 0) { repT = 0.11; paso = true; } }
       if (paso) { if (dir === 'u') mover(-1, 0); else if (dir === 'd') mover(1, 0); else if (dir === 'l') mover(0, -1); else mover(0, 1); }
       if (flanco('a')) pulsar();
-      if (flanco('b')) borrar();
-      if (flanco('s')) confirmar();
+      if (flanco('b')) { if (bVuelve()) cerrar(false); else borrar(); }
+      if (flanco('s') && !hecho) confirmar();
       padPrev = est;
     }
     if (!hecho) requestAnimationFrame(pad);

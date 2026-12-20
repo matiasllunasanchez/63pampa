@@ -22,7 +22,7 @@ import { nuevoHumo, humoFocos } from '../core/humo.js';
 import { FLY_TOP, MSL_MAX, REGULADOR } from '../data/tuning.js';
 import { PZ } from '../render/ctx.js';
 import { beep, sfxOne } from './audio.js';
-import { voces, cayoAlguien } from '../core/voces.js';
+import { voces, cayoAlguien, CAMBIO } from '../core/voces.js';
 import { resetAguante } from './aguante.js';
 import { RELEVO_WRECK, REBOBINA_T, RELEVO_GRACE, RELEVO_DUR, RELEVO_AHORRO, pilotIdx, relevoPhase, callsign, naftaCompanero,
   filaOk, filaDeVidas, CAMBIO_CD, cambioEntraDz } from '../core/squad.js';
@@ -350,7 +350,7 @@ export function updateRelevo(dt) {
       beep(620, 0.09, 'square', 0.05);
       // VOZ DE PILOTO: va en el HANDOFF y no en el derribo: es el companero tomando el mando, y coincide con la linea de
       // radio que ya aparece en pantalla ("PATRIA n ASUME EL MANDO"). Cual, y si habla: core/voces.js (19/12)
-      if (cayoAlguien(rv)) voces.evento('relevo', rv.cause);
+      voces.evento('relevo', cayoAlguien(rv) ? rv.cause : CAMBIO);   // (sin caido, la interferencia: el comodin)
     }
     // ESQUIVE AUTOMATICO del punto de llegada: si algo letal viene por ese carril, lo corre.
     // Se ajusta el ancla (rv.x2) y no la posicion directa, para que la curva siga siendo curva.

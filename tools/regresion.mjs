@@ -1276,3 +1276,48 @@ test('el Hercules no lleva cañon: ni de fabrica, ni por carta, ni en las fallas
   }
   assert.ok(Array.from({ length: 400 }, () => tirarFallas({}, Math.random, 5)).some(f => f.canon), 'los demas, como siempre');
 });
+
+// CICLO: EL QUE ESPERA CON FALLAS LO DICE AL PASAR DE BLANCO (19/12, el autor via DEMO: "Sí, que salga"): CON FALLAS sale de la
+// fila de cada avion que espera fallado —el dado de verdad, en cada blanco nuevo—, solo en esas, sin EN REPARACION detras, y se va
+test('CICLO: al pasar de blanco, CON FALLAS en los que esperan fallados y en nadie mas', async () => {
+  const { run } = await import('../src/core/run.js');
+  const { alMando } = await import('../src/core/squad.js');
+  const { estadoAvion } = await import('../src/data/fallas.js');
+  const { FALLA_ALERTA, duraFallaAlerta } = await import('../src/data/tuning.js');
+  const tags = () => hud.cajasHud().filter(c => c.id === 'tag').length;
+  const nuevoBlanco = () => {
+    run.fallasFlota = []; run.enBase = []; run.tagsAvion = []; run.derribadoTag = null;
+    run.squad = 5; run.lives = 5; run.orden = [0, 1, 2, 3, 4];
+    w.__cartaExo();   // (cumple el objetivo: en CICLO, otro blanco — siguienteBlanco tira el dado — y sus cartas)
+    // LAS CARTAS PRIMERO: con el banco abierto no sale ninguna (run.t corre igual: se consumian atras de las cartas)
+    assert.notEqual(hasta(() => { w.__alt(40); return estado() === 'banco'; }, 900), -1, 'no se abrieron las cartas');
+    cuadros(30); assert.ok(!(run.fallasAlerta || []).length, 'CON FALLAS salio atras de las cartas');
+    assert.notEqual(hasta(() => { w.__alt(40); return estado() === 'play'; }, 900, () => pulsar('Enter')), -1, 'no se cerraron las cartas');
+    run.squad = 5; run.lives = 5; run.enBase = []; run.orden = [0, 1, 2, 3, 4]; cuadros(2);
+    return run.orden.filter(n => n !== alMando(run) && estadoAvion(run.fallasFlota[n]) !== 'bien');
+  };
+  volar('cycle'); w.__alt(40);
+  let con = 0, sin = 0;
+  for (let k = 0; k < 40 && !(con >= 2 && sin >= 2); k++) {
+    const esperan = nuevoBlanco();
+    assert.deepEqual((run.fallasAlerta || []).map(a => a.n), esperan, 'las lenguetas no son las de los que esperan con fallas');
+    assert.ok((run.fallasAlerta || []).every(a => a.solo && a.son), 'sin EN REPARACION detras y sin sonido');
+    esperan.length ? con++ : sin++;
+  }
+  assert.ok(con >= 2 && sin >= 2, `el dado no dio los dos casos (${con} con, ${sin} sin)`);
+  // …Y EN LA PANTALLA: dos que esperan con fallas, dos lenguetas; al rato, ninguna
+  let esperan; for (let k = 0; k < 60; k++) if ((esperan = nuevoBlanco()).length === 2) break;
+  assert.equal(esperan.length, 2, 'el dado no dio dos fallados esperando');
+  const a = run.fallasAlerta.slice(), fin = Math.max(...a.map(q => q.t + duraFallaAlerta(q)));
+  let maximo = 0;
+  const vuela = () => { w.__alt(40); run.tagsAvion = []; if (run.t < fin) maximo = Math.max(maximo, tags()); };
+  assert.notEqual(hasta(() => { vuela(); return run.t >= fin + 0.3 && estado() === 'play'; }, 1800), -1, 'nunca paso el tiempo de la lengueta');
+  assert.equal(maximo, 2, 'una lengueta por avion fallado que espera');
+  cuadros(5); assert.equal(tags(), 0, 'la lengueta no se guardo'); assert.ok(!run.fallasAlerta);
+  assert.ok(fin - Math.max(...a.map(q => q.t)) < FALLA_ALERTA.TAG1 + 1, 'dura lo de CON FALLAS y no sigue con EN REPARACION');
+  // SI SE VA AL TALLER (SHIFT+R) la lengueta se guarda: en su fila habla VUELVE A LA BASE
+  run.fallasAlerta = [{ n: 3, t: run.t, son: true, solo: true }]; run.fallasFlota = [{}, {}, {}, { canon: 2 }, {}]; run.enBase = [];
+  run.squad = 5; run.lives = 5; run.orden = [0, 1, 2, 3, 4]; cuadros(3); assert.ok(run.fallasAlerta, 'mientras espera, sigue');
+  run.orden = [0, 1, 2, 4]; run.lives = 4; run.enBase = [{ n: 3, t: 45 }]; cuadros(3);
+  assert.ok(!(run.fallasAlerta || []).length, 'en el taller ya no es CON FALLAS sola');
+});

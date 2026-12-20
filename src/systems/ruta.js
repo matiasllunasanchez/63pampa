@@ -97,6 +97,10 @@ export function enAlcance() {
 export const salidaM = () => (ruta && lineas && lineas.sale !== null ? lineas.sale * objetivo : null);
 export const aSalidaKm = () => (ruta && ruta.radarKm ? Math.max(0, ruta.blancoKm + ruta.radarKm - pos()) : 0);
 
+/** DONDE EMPIEZA EL RADAR DE VERDAD, en metros del pasillo (19/12, la banda verde de la cinta): la MISMA linea que mira `enAlcance`
+ *  —la del ritmo en el CICLO, la de la ruta, o 0 si esta desde el despegue— y nunca antes de que termine la zona libre. */
+export const entraM = () => Math.max(libre, ciclo !== null ? ciclo * objetivo : ruta && lineas ? lineas.entra * objetivo : 0);
+
 /** El techo del radar corregido por el alcance. Lo aplica `techoRadar()` de systems/fases.js, que
  *  es la puerta unica del techo: detector, red, tinte, estrellas y HUD leen de ahi. Sin ruta
  *  devuelve el mismo numero que recibe. */

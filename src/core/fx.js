@@ -1113,10 +1113,10 @@ export function capParts() {
   if (sobran > 0) parts.splice(0, sobran);
 }
 
-/** Salpicadura de sangre + tierra al eliminar un soldado. */
-export function bloodBurst(sx, sy, n) {
+/** Salpicadura de sangre + tierra al eliminar un soldado. `soloSangre` (19/12): el delfin y la tonina, sin la tierra marron. */
+export function bloodBurst(sx, sy, n, soloSangre = false) {
   for (let i = 0; i < n; i++) {
-    const a = Math.random() * 6.283, sp = 22 + Math.random() * 55, blood = Math.random() < 0.55;
+    const a = Math.random() * 6.283, sp = 22 + Math.random() * 55, blood = soloSangre || Math.random() < 0.55;
     parts.push({
       x: sx + (Math.random() - 0.5) * 3, y: sy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 24, life: 0.35 + Math.random() * 0.45,
       c: blood ? (Math.random() < 0.5 ? '#a81b1b' : '#7a1212') : (Math.random() < 0.5 ? '#6b5a3a' : '#463a26'), r: 1 + Math.random() * 1.6

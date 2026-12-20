@@ -210,6 +210,19 @@ function mezclaOsc(c) {
   return ultOsc;
 }
 
+/** Donde esta ahora lo de noche: { x, y, r } (con aire: se pide un paso antes de moverlo). */
+export function cajasVida() {
+  const dx = cam.x * PAR_LEJOS, out = [];
+  for (const f of fugaces) if (f.on) {   // (la cabeza y la mitad de la cola)
+    const c = V.FUGAZ.cola / 2, t = Math.max(0, f.t - c);
+    out.push({ x: f.x - dx + f.vx * t, y: f.y + f.vy * t, r: Math.hypot(f.vx, f.vy) * (c + 0.1) + 3 });
+  }
+  if (sat.on) out.push({ x: sat.x - dx, y: sat.y, r: 4 });
+  if (avion.on) out.push({ x: avion.x - dx, y: avion.y, r: 5 });
+  if (raro.on) out.push({ x: raro.x - dx, y: raro.y, r: 6 });
+  return out;
+}
+
 /** Lo de noche, ENCIMA de la oscuridad (render/noche.js, adentro del giro del horizonte). Solo si este cuadro
  *  se pinto el cielo 2D: en el climax 3D el horizonte es otro y esto quedaria flotando. */
 export function drawVidaNoche() {

@@ -284,7 +284,7 @@ export function frame(w) {
     // EL TEATRO (systems/islas/teatro3d.js): bases, buques, PAC; y los Harriers del duelo, solo desde arriba
     teatro3d.frame(A3.scene, teatroEscena(), cazasEnMapa(), A3.cam, arriba ? chanchaEnMapa() : null);
     // LA FAUNA (4/12, systems/islas/fauna3d.js): ovejas, pinguinos, lobos, elefantes marinos, orcas y albatros, de adorno
-    fauna3d.frame(A3.scene, px, pz, dtI, w.t || 0, w.cfg.fauna);
+    fauna3d.frame(A3.scene, px, pz, dtI, w.t || 0, w.cfg.fauna, A3.cam);
     // (la red desde arriba; en las vistas del pasillo la dibuja el pasillo en 2D: su mar va encima del 3D)
     radar3d.frame(A3.scene, arriba ? radaresEscena() : null, A3.cam, dtI, (x, z) => islasSuelo(x, z));
     // LOS ESPEJOS DE LA CABINA (21/11, el autor: "en isla deberia" reflejar de verdad): en las islas hay escena 3D,

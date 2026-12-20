@@ -4,6 +4,7 @@
 //   EN TIERRA   `pinguino`, `lobo`, `elefante`, `oveja`, `caballo` — paradas en el suelo
 //   EN EL AIRE  `albatros`
 // Va mezclada con los obstaculos por profundidad (render/world.js dibujarObstaculo).
+import { agrandaLejos } from '../core/avistaje.js';
 import { ctx, px } from './ctx.js';
 import { proj } from '../core/fx.js';
 import { run } from '../core/run.js';
@@ -55,15 +56,9 @@ function cuadroAire(o) {
   return a < -0.6 ? (o.vx > 0 ? 9 : 10) : 8;
 }
 
-/** LO LEJANO SE LEE (5/12, data/fauna.js LEJOS_LEE): cuanto se agranda el dibujo a esta distancia (1 de cerca). */
-function lee(z) {
-  const L = FAUNA.LEJOS_LEE, u = Math.max(0, Math.min(1, (z - L.DESDE) / (L.HASTA - L.DESDE)));
-  return 1 + (L.MAX - 1) * u * (2 - u);
-}
-
 export function dibujarFauna(o) {
   if (!enemyArt.ready(o.sp)) return;
-  const g = lee(o.z);
+  const g = agrandaLejos(o.z);   // (LO LEJANO SE LEE: core/avistaje.js, la misma cuenta que usa la estampita)
   if (o.modo === 'tierra') {
     const s = proj(o.x, o.y, o.z);
     enemyArt.drawFrame(ctx, o.sp, cuadroTierra(o), o.fila, s.x, { bottomY: s.y }, s.k * g, o.flip, false);

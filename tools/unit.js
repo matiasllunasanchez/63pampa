@@ -4870,3 +4870,82 @@ test('letreros del centro: uno por vez, gana el urgente, y nunca dos que se cont
   // se lee entero bien antes de irse, sea del largo que sea
   for (const n of [7, 20, 47]) { const d = 1.75 / 1.5; assert.equal(tipeo(n, LETRERO.TIPEA, d).n, n); assert.equal(tipeo(n, d - LETRERO.BORRA - 0.01, d).n, n); assert.equal(tipeo(n, d, d).n, 0); }
 });
+
+test('estampitas de fauna: solo en un momento tranquilo', async () => {
+  const { tranquilo } = await import('../src/core/avistaje.js');
+  const bien = { lento: true, radar: false, escapa: false, alarma: 0, misiles: 0, caza: false };
+  assert.equal(tranquilo(bien), true);
+  for (const mal of [{ lento: false }, { radar: true }, { escapa: true }, { alarma: 1 }, { misiles: 1 }, { caza: true }])
+    assert.equal(tranquilo({ ...bien, ...mal }), false, JSON.stringify(mal));
+});
+
+test('estampitas de fauna: hay que verla un rato, y cuenta una sola vez por pasada', async () => {
+  const { crearMirador } = await import('../src/core/avistaje.js');
+  const { FAUNA_VISTA: F } = await import('../src/data/fauna.js');
+  const dt = 1 / 60, del = new Set(['delfin']), nada = new Set();
+  const mirar = (m, s, que) => { const v = []; for (let i = 0; i < Math.round(s / dt); i++) v.push(...m.paso(dt, que)); return v; };
+  let m = crearMirador(F.SEG, F.HUECO);
+  assert.deepEqual(mirar(m, F.SEG * 0.5, del), [], 'un destello no cuenta');
+  assert.deepEqual(mirar(m, F.HUECO * 0.5, nada), [], 'lo tapado no suma');
+  assert.deepEqual(mirar(m, F.SEG * 3, del), ['delfin'], 'un hueco corto no vuelve a empezar, y avisa una vez');
+  m = crearMirador(F.SEG, F.HUECO); mirar(m, F.SEG * 0.8, del); mirar(m, F.HUECO * 1.5, nada);
+  assert.deepEqual(mirar(m, F.SEG * 0.5, del), [], 'si se perdio de vista, empieza de nuevo');
+  m.limpia(); assert.deepEqual(mirar(m, F.SEG * 0.8, del), [], 'el despelote borra lo visto');
+});
+
+test('el golpe a un delfin: solo sangre, sin tierra ni tarjeta; el de un soldado, como siempre', async () => {
+  const { bloodBurst } = await import('../src/core/fx.js'), { parts } = await import('../src/core/world.js');
+  const rojos = new Set(['#a81b1b', '#7a1212']), colores = solo => { parts.length = 0; bloodBurst(100, 100, 200, solo); const c = new Set(parts.map(p => p.c)); parts.length = 0; return [...c]; };
+  assert.ok(colores(true).every(c => rojos.has(c)));
+  assert.ok(colores(false).some(c => !rojos.has(c)), 'los soldados conservan la tierra');
+  const f = readFileSync(new URL('../src/systems/fauna.js', import.meta.url), 'utf8');
+  assert.ok(!/golpe_(tonina|delfin)/.test(f), 'sin tarjeta roja');
+});
+
+test('radar: se avisa la entrada y no la salida; el apodo se cambia en OPCIONES, en los dos idiomas', async () => {
+  const { AVISA_SALIDA_RADAR } = await import('../src/data/modos_sueltos.js'), { STRINGS: STR } = await import('../src/data/strings.js');
+  assert.equal(AVISA_SALIDA_RADAR, false);
+  const g = readFileSync(new URL('../src/game.js', import.meta.url), 'utf8');
+  for (const k of ['cicloChill', 'radarSale']) for (const l of g.split('\n').filter(x => x.includes(`'${k}'`))) assert.ok(l.includes('AVISA_SALIDA_RADAR'), `${k} sin la llave: ${l.trim().slice(0, 120)}`);
+  for (const l of ['es', 'en']) for (const k of ['optApodo', 'optdApodo', 'nombre_volver', 'nombre_pie_cambia', 'nombre_pie_pad_vuelve', 'cicloChill', 'radarSale']) assert.ok(STR[l][k], l + ' ' + k);
+});
+
+// 19/12 (via DEMO): una luz del horizonte se veia encima del avion
+test('las luces de noche quedan detras: que imagen cae sobre cada luz, con cualquier giro', async () => {
+  const { destinoDe, cajaDe, seTocan, girado } = await import('../src/core/cajas.js');
+  const im = { width: 10, height: 6 }, cerca = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, a + ' ' + b);
+  assert.deepEqual(destinoDe([im, 1, 2]), [1, 2, 10, 6]); assert.deepEqual(destinoDe([im, 1, 2, 3, 4]), [1, 2, 3, 4]);
+  assert.deepEqual(destinoDe([im, 0, 0, 5, 5, 7, 8, 9, 10]), [7, 8, 9, 10]);
+  const rot = (a, e, f, k = 2) => ({ a: k * Math.cos(a), b: k * Math.sin(a), c: -k * Math.sin(a), d: k * Math.cos(a), e, f });
+  const luz = { x0: 98, y0: 98, x1: 102, y1: 102 };
+  for (const a of [0, 0.6, Math.PI / 2, Math.PI, -2]) {   // nivelado, alabeado, de filo, invertido
+    assert.ok(seTocan(luz, cajaDe(rot(a, 100, 100), -20, -4, 40, 8)), 'encima de la luz, a ' + a);
+    assert.ok(!seTocan(luz, cajaDe(rot(a, 300, 100), -20, -4, 40, 8)), 'lejos, a ' + a);
+  }
+  const c = cajaDe(rot(Math.PI / 2, 0, 0, 1), -20, -4, 40, 8); cerca(c.x0, -4); cerca(c.x1, 4); cerca(c.y0, -20); cerca(c.y1, 20);
+  // la luz rola con el horizonte: el mismo giro que el mundo
+  const [x, y] = girado(110, 50, { a: Math.PI / 2, cx: 100, cy: 50 }); cerca(x, 100); cerca(y, 60); assert.deepEqual(girado(3, 4, null), [3, 4]);
+});
+
+test('carteles del centro: ¡FALLASTE! PRÓXIMO BLANCO sale ultimo, y ¡ESCAPA! va a la mitad', async () => {
+  const { crearTurno, LETREROS } = await import('../src/core/letrero.js'), { STRINGS } = await import('../src/data/strings.js');
+  const t = crearTurno(), v = [];
+  t.pon({ id: 'proximo', txt: 'FALLASTE', dura: 1.75 }, 0); t.pon({ id: 'tiro', txt: 'NO IMPACTO', dura: 1.2 }, 0); t.pon({ id: 'tiro', txt: 'AGUA', dura: 1.3 }, 0); t.pon({ id: 'escapa', txt: 'ESCAPA', dura: 1.75 }, 0);
+  for (let k = 0; k < 8; k += 0.05) { const l = t.paso(k), n = l ? l.txt : '-'; if (v[v.length - 1] !== n) v.push(n); }
+  assert.equal(v.join(' > '), 'NO IMPACTO > AGUA > ESCAPA > FALLASTE > -', 'espera a los otros tres y no caduca');
+  for (const k in LETREROS) if (k !== 'proximo') assert.ok(LETREROS[k].pri > LETREROS.proximo.pri, k);
+  const rot = readFileSync(new URL('../src/render/rotulo.js', import.meta.url), 'utf8'), g = readFileSync(new URL('../src/game.js', import.meta.url), 'utf8');
+  assert.ok(/ROTULO_ESCAPA = ROTULO_ESCAPE \/ 2/.test(rot));
+  for (const id of ['escapa', 'proximo']) assert.ok(new RegExp(`id: '${id}', estilo: 'rojo', tam: ROTULO_ESCAPA,`).test(g), id);
+  for (const l of ['es', 'en']) { assert.ok(STRINGS[l].rot_fallaste && STRINGS[l].rot_proximo, l); assert.ok(!STRINGS[l].cicloErrado, 'nunca los dos'); }
+});
+
+test('voces: la interferencia es el comodin de todo cambio de avion', async () => {
+  const { crearVoces, grupoRelevo, CAMBIO } = await import('../src/core/voces.js'), { GRUPOS } = await import('../src/data/voces.js');
+  for (const g of ['misil', 'bala', 'choque', 'fuel']) assert.equal(GRUPOS[g].ruidointerferencia, 2, g);
+  assert.equal(grupoRelevo(CAMBIO), 'cambio'); assert.deepEqual(Object.keys(GRUPOS.cambio), ['ruidointerferencia']);
+  const c = { oculto: false, callado: false, aviones: 4 };
+  let v = crearVoces(() => 0); v.evento('relevo', CAMBIO); assert.equal(v.paso(0.016, c), 'ruidointerferencia');
+  v.paso(60, c); v.evento('relevo', CAMBIO); assert.equal(v.paso(0.016, c), null, 'nunca la misma dos veces seguidas');
+  v = crearVoces(() => 0); v.evento('relevo', CAMBIO); assert.equal(v.paso(0.016, { ...c, oculto: true }), null);
+});

@@ -29,6 +29,14 @@ let escena = null, reloj = 0;
 // con `avistados()`. La clave del album: la oveja que pasta es oveja, el lobo echado es lobo
 const VE = 900, ESPECIE = { oveja_pasta: 'oveja', lobo_echado: 'lobo' };
 const vistos = new Set();
+/** ¿Se VE en pantalla? (19/12: alcanzaba con estar cerca, aunque quedara atras de la camara.) Adentro del cuadro y de FAUNA_VISTA.PX px. */
+function enCuadro(u, sp, cam) {
+  if (!cam) return false;
+  const p = u.g.position, d = p.distanceTo(cam.position), L = ALTO[sp] || LARGO[sp] || 3.4;
+  if (L * cam.projectionMatrix.elements[5] * 135 / Math.max(1, d) < FAUNA_VISTA.PX) return false;
+  const q = p.clone().project(cam);
+  return q.z < 1 && Math.abs(q.x) <= 1 && Math.abs(q.y) <= 1;
+}
 /** Las especies que se vieron desde la ultima vez (y vacia la lista). */
 export function avistados() { const l = [...vistos]; vistos.clear(); return l; }
 
@@ -110,7 +118,7 @@ function sembrar(px, pz) {
 function borrar(i) { for (const u of grupos[i].m) escena.remove(u.g); grupos.splice(i, 1); }
 
 /** El cuadro: siembra cerca del avion (px, pz locales), borra lo lejano y mueve lo que se mueve. `mult` = cfg.fauna. */
-export function frame(sc, px, pz, dt, t, mult = 1) {
+export function frame(sc, px, pz, dt, t, mult = 1, cam = null) {
   if (escena !== sc) { apagar(); escena = sc; }
   const k = mult == null ? 1 : +mult || 0;
   reloj -= dt;
@@ -120,7 +128,7 @@ export function frame(sc, px, pz, dt, t, mult = 1) {
     const dG = Math.hypot(G.x - px, G.z - pz);
     if (dG > R_BORRA) { borrar(i); continue; }
     // (12/12, data/album.js FAUNA_VISTA) la de TIERRA cuenta de mas cerca (y despacio: eso lo filtra game.js)
-    if (dG < VE) for (const u of G.m) { const sp = G.tipo === 'aire' ? 'albatros' : ESPECIE[u.sp] || u.sp; if (dG < FAUNA_VISTA.CERCA_ISLAS) vistos.add(sp); }   // (16/12: todas de cerca; despacio lo filtra game.js)
+    if (dG < VE) for (const u of G.m) { const sp = G.tipo === 'aire' ? 'albatros' : ESPECIE[u.sp] || u.sp; if (dG < FAUNA_VISTA.CERCA_ISLAS && !vistos.has(sp) && enCuadro(u, G.tipo === 'aire' ? 'albatros' : u.sp, cam)) vistos.add(sp); }   // (16/12: todas de cerca; despacio lo filtra game.js)
     for (const u of G.m) {
       if (G.tipo === 'aire') {
         // EL ALBATROS da vueltas planeando, ladeado hacia adentro, subiendo y bajando apenas

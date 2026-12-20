@@ -6,7 +6,7 @@
 // Se TIÑE una sola vez al cargar (source-in: conserva el alfa del dibujo y le cambia el color), asi
 // que el verde del asset no manda — la mira sale en el acento del juego y no desentona con el HUD.
 
-import { ctx } from './ctx.js';
+import { ctx, SC } from './ctx.js';
 import { P } from '../data/palette.js';
 
 // Recuadros MEDIDOS al pixel sobre el contenido real de cada celda. No son tercios exactos: cada
@@ -44,6 +44,27 @@ function hoja(col) {
   x.fillStyle = col; x.fillRect(0, 0, c.width, c.height);
   SHEET.tintes[col] = c;
   return c;
+}
+
+/** LA MIRA CON HALO (19/12): la misma, teñida de `col` y con su resplandor, horneada una vez por mira, tamaño y color. */
+const BRILLAN = {}, HALO_AIRE = 9;
+export function drawMiraBrillo(id, cx, cy, size, alpha, col, nucleo = col) {
+  if (!SHEET.ready || !SHEET.crudo) return false;
+  const b = BOX[Math.max(0, Math.min(BOX.length - 1, (id | 0) - 1))], h = size * b.sh / b.sw, key = [id, size, col, nucleo].join('|');
+  let c = BRILLAN[key];
+  if (!c) {
+    const x = (c = BRILLAN[key] = document.createElement('canvas')).getContext('2d');
+    c.width = Math.ceil((size + HALO_AIRE * 2) * SC); c.height = Math.ceil((h + HALO_AIRE * 2) * SC);
+    const pinta = o => x.drawImage(o, b.sx, b.sy, b.sw, b.sh, HALO_AIRE * SC, HALO_AIRE * SC, size * SC, h * SC);
+    // un filo oscuro (contra el cielo claro y el fuego), el resplandor y la mira encima
+    x.globalAlpha = 0.8; x.shadowColor = col; x.shadowBlur = 5 * SC; pinta(hoja(col));
+    x.globalAlpha = 1; x.shadowColor = '#1a0000'; x.shadowBlur = 1.5 * SC; pinta(hoja(col)); pinta(hoja(col));
+    x.shadowBlur = 0; pinta(hoja(nucleo)); pinta(hoja(nucleo));
+  }
+  ctx.save(); ctx.globalAlpha *= alpha; ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(c, cx - size / 2 - HALO_AIRE, cy - h / 2 - HALO_AIRE, c.width / SC, c.height / SC);
+  ctx.restore();
+  return true;
 }
 
 /** Dibuja la mira `id` (1..9) centrada en (cx, cy) con `size` de lado. `col` la tiñe de otro color

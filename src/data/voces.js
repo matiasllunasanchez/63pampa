@@ -20,12 +20,14 @@ export const DURA = {
   woho1: 2.57, woho2: 1.51, woho3: 2.51, woho4: 2.01, woho5: 1.43,
 };
 const WOHO = { woho1: 1, woho2: 1, woho3: 1, woho4: 1, woho5: 1 };
-/** LOS GRUPOS: grabacion → peso en el sorteo. El relevo se abre segun que bajo al anterior (`grupoRelevo`). */
+/** LOS GRUPOS: grabacion → peso en el sorteo. El relevo se abre segun que bajo al anterior (`grupoRelevo`). La interferencia es el
+ *  comodin del cambio de avion, sea cual sea la causa (19/12, el autor via DEMO: "en cualquier caso, es un comodin"). */
 export const GRUPOS = {
-  misil: { misilazo: 3, nos_estan_pegando: 2, cambio4: 1 },
-  bala: { nos_estan_pegando: 3, misilazo: 1, cambio4: 1 },
+  misil: { misilazo: 3, nos_estan_pegando: 2, cambio4: 1, ruidointerferencia: 2 },
+  bala: { nos_estan_pegando: 3, misilazo: 1, cambio4: 1, ruidointerferencia: 2 },
   choque: { pegadito: 2, vamos_pendejo_patria: 2, viva_patria2: 2, ruidointerferencia: 2, cambio4: 2 },   // agua, obstaculos, el buque, otro avion
   fuel: { cambio4: 3, ruidointerferencia: 2, viva_patria2: 2, vamos_pendejo_patria: 2 },   // sin combustible, eyectado
+  cambio: { ruidointerferencia: 1 },   // entra otro sin que cayera nadie: el cambio a mano, el que vuelve a la base, la pasada errada
   buque: { bien_pibe: 1, vamos_pendejo_patria: 1, dio_perfecto: 1 },
   woho: WOHO,
 };

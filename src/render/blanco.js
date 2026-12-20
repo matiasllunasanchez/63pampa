@@ -21,7 +21,7 @@ import { mez } from './paredes.js';
 import { flechaIn, flechaLado } from './rotulo.js';
 import { T, tx } from '../core/i18n.js';
 import * as enemyArt from './enemies.js';
-import { drawMira } from './miras.js';
+import { drawMira, drawMiraBrillo } from './miras.js';
 import * as fuego from './fuego.js';
 import { nocheDe, luzNoche } from './noche.js';
 import { reflejoLuz, nucleoLuz } from './luces_enemigos.js';
@@ -29,6 +29,11 @@ import { detras } from './oclusion.js';
 // EL VERDE DE LA SUELTA, el mismo que titila en el tablero (SUELTA_COL de render/hud.js).
 // (27/11, el autor: "cuando esta para disparar NO VERDE, sino amarillo como la mira del avion"): el acento de la mira
 const VERDE_SUELTA = '#e8a33d';
+/** EL MOMENTO PERFECTO DE LA BOMBA (19/12, el autor via DEMO: "la mira del tiro de bomba PERFECTO no se distingue del amarillo, deberia
+ *  ser ROJA CON GLOW y parpadeante"): la mira y las marcas de al lado, en rojo. TITILA: veces por segundo; BAJA: cuanto queda en el
+ *  momento apagado (nunca se va del todo: el punto no se pierde). */
+const PERFECTO = { COL: '#ff2d1f', NUCLEO: '#ff5440', TITILA: 6, BAJA: 0.5 };
+const perfectoLate = () => Math.floor(performance.now() / 1000 * PERFECTO.TITILA * 2) % 2 === 0;
 
 /** El buque, en el mundo. Va ANTES de los obstaculos del pasillo: casi siempre es lo mas lejano. */
 /** EL BLANCO, RECORTADO POR LO QUE TIENE DELANTE (13/11): se dibuja DESPUES del terreno (game.js), asi lo que
@@ -606,7 +611,7 @@ export function drawBlancoHud(h, forzar) {
   // LA MIRA SOLO EN VERDE: en la ventana de distancia Y a buena altura. Antes adentro de los
   // corchetes iba tambien una cuenta atras en numeros; el autor los saco el 26/9 ("quitemos los
   // numeros dentro"), asi que lo que queda es binario y se lee de un golpe: o hay mira, o no hay.
-  if (h.listo) mira(vis);
+  if (h.listo) mira(vis, !exo);
 }
 /** Cuanto se ve la mira de la bomba, 0..1: `run.apuntaBomba` (el mismo dato que la curva de la caida) con un fundido corto. */
 const MIRA_FUNDE_S = 0.1;
@@ -649,7 +654,7 @@ function ejesSuelta(h, vis) {
   const s = proj(BL.X, blanco.base, z);
   const bot = s.y + 1, top = Math.min(bot - 8, proj(BL.X, blanco.base + altoEn(BL.X) * 0.55, z).y);
   const cx = Math.round(s.x), cy = Math.round((top + bot) / 2);   // (el mismo centro que la mira)
-  const { LARGO, ZONA, BARRA } = EJES;
+  const { LARGO, ZONA, BARRA } = EJES, zonaCol = armado ? PERFECTO.COL : ZONA_COL;   // (19/12: armada, roja como la mira)
   // (armado manda: en el borde de la ventana las dos cuentas pueden diferir un cuadro, y la zona no puede mentir)
   const off = Math.round(armado ? ZONA - 2 : ZONA + EJES.ABRE * (1 - Math.exp(-Math.abs(h.ejeD) / EJES.K)));
   ctx.save();
@@ -657,18 +662,18 @@ function ejesSuelta(h, vis) {
   ctx.globalAlpha = apM * 0.35;
   px(cx - LARGO, cy, LARGO * 2 + 1, 1, '#c8d2d6');
   // LA ZONA amarilla: franja tenue y bordes enteros (late armada)
-  ctx.globalAlpha = apM * (armado ? 0.45 + 0.2 * Math.sin(performance.now() / 120) : 0.28);
-  ctx.fillStyle = ZONA_COL; ctx.fillRect(cx - ZONA, cy - BARRA - 1, ZONA * 2 + 1, BARRA * 2 + 3);
+  ctx.globalAlpha = apM * (armado ? (perfectoLate() ? 0.2 : 0.08) : 0.28);
+  ctx.fillStyle = zonaCol; ctx.fillRect(cx - ZONA, cy - BARRA - 1, ZONA * 2 + 1, BARRA * 2 + 3);
   ctx.globalAlpha = apM * 0.9;
-  px(cx - ZONA, cy - BARRA - 1, 1, BARRA * 2 + 3, ZONA_COL); px(cx + ZONA, cy - BARRA - 1, 1, BARRA * 2 + 3, ZONA_COL);
+  px(cx - ZONA, cy - BARRA - 1, 1, BARRA * 2 + 3, zonaCol); px(cx + ZONA, cy - BARRA - 1, 1, BARRA * 2 + 3, zonaCol);
   // la bombita arriba de la zona
   ctx.globalAlpha = apM;
-  bombita(cx, cy - BARRA - 6, '#0a0e11'); bombita(cx, cy - BARRA - 7, ZONA_COL);
+  bombita(cx, cy - BARRA - 6, '#0a0e11'); bombita(cx, cy - BARRA - 7, zonaCol);
   // las barritas de la distancia, ambar con su sombra
   for (const sg of [-1, 1]) {
     const bx = cx + sg * off - (sg < 0 ? 1 : 0);
     px(bx + 1, cy - BARRA + 1, 1, BARRA * 2 + 1, '#0a0e11');
-    px(bx, cy - BARRA, 1, BARRA * 2 + 1, P.accent);
+    px(bx, cy - BARRA, 1, BARRA * 2 + 1, armado ? PERFECTO.COL : P.accent);
   }
   ctx.restore();
   // EN TIERRA, el costado sigue con su flecha (el casco del buque cruza el pasillo entero; la explanada no)
@@ -719,7 +724,7 @@ function semaforo(h, forzar) {
  *  (`cfg.mira`)— un poco mas grande y en verde. Decirlo con la mira y no con una palabra es
  *  decirlo en el idioma que el jugador viene leyendo todo el vuelo: la mira encima de algo
  *  significa "esto es el blanco, ahora". */
-function mira(vis) {
+function mira(vis, perfecto) {
   if (blanco.z > BL.VISIBLE_Z || blanco.z < PZ) return;
   const z = zVista(blanco.z);
   const s = proj(BL.X, blanco.base, z);
@@ -731,6 +736,7 @@ function mira(vis) {
   // dibujo tenido de un solo tono: apagarla a medias late igual y no la despinta.
   const late = Math.floor(performance.now() / 160) % 2 === 0;
   // MIRA_SIZE del avion es 17: 22 es "un poco mas grande" sin taparle el casco que hay que ver.
+  if (perfecto && !run.seLock) { drawMiraBrillo(cfg.mira, s.x, Math.round((top + bot) / 2), 22, (perfectoLate() ? 1 : PERFECTO.BAJA) * vis, PERFECTO.COL, PERFECTO.NUCLEO); return; }
   if (!run.seLock) drawMira(cfg.mira, s.x, Math.round((top + bot) / 2), 22, (late ? 1 : 0.55) * vis, VERDE_SUELTA);   // (lockeado la pone `corchetes`)
 }
 

@@ -16,7 +16,8 @@
 import { run } from '../core/run.js';
 import { plane, cfg } from '../core/state.js';
 import { esTierraEn, alturaSuelo } from '../core/geografia.js';
-import { proj, popup, espumaRompe, piqueAgua } from '../core/fx.js';
+import { proj, popup, bloodBurst, espumaRompe, piqueAgua } from '../core/fx.js';
+import { agrandaLejos } from '../core/avistaje.js';
 import { planeBox } from '../core/hitbox.js';
 import { FAUNA, FAUNA_VISTA } from '../data/fauna.js';
 import { FLY_X, SPAWN_Z } from '../data/tuning.js';
@@ -50,7 +51,7 @@ export function alAvanzar(adv) { if (adv) for (const o of bichos) o.z -= adv; }
 
 // LAS ESTAMPITAS DE FAUNA (5/12, data/album.js FAUNA_ALBUM): las especies que se VEN este cuadro — adentro del cuadro
 // (480x270, render/ctx.js W H), de un tamaño que se distingue y, las del agua, asomadas
-const VE_W = 480, VE_H = 270, VE_PX = 8;
+const VE_W = 480, VE_H = 212;   // (19/12: abajo de 212 lo tapan los relojes)
 // (12/12, data/album.js FAUNA_VISTA): la de TIERRA, solo si pasas cerca y despacio (`lento`, lo decide game.js)
 export function enPantalla(lento = true) {
   const out = new Set();
@@ -63,7 +64,7 @@ export function enPantalla(lento = true) {
     if (o.modo !== 'tierra' && o.modo !== 'vuela' && o.y + (B.MEDIO || 1) < 0.2) continue;   // abajo del agua
     const s = proj(o.x, o.y, o.z);
     if (s.x < 0 || s.x > VE_W || s.y < 0 || s.y > VE_H) continue;
-    if ((B.ANCHO || B.ANCHO_H || 1) * 2 * s.k < VE_PX) continue;   // un punto lejano no cuenta
+    if ((FAUNA_VISTA.LARGO[o.sp] || (B.ANCHO || B.ANCHO_H || 1) * 2) * s.k * agrandaLejos(o.z) < FAUNA_VISTA.PX) continue;   // un punto lejano no cuenta
     out.add(o.sp);
   }
   return out;
@@ -236,10 +237,18 @@ function sembrar(k) {
 }
 
 /** EL GOLPE de lo chico (el delfin, la tonina, el albatros) — como la bandada: frena, sacude y gasta un poco. */
-function golpe(PZ, clave) {
+function frena() {
   run.spd = Math.max(34, run.spd * 0.88); run.shake = Math.min(7, run.shake + 3); if (cfg.fuelOn) run.fuel = Math.max(0, run.fuel - 3);   // (6/12: idem collision.js)
-  const s = proj(plane.x, plane.y, PZ); popup(s.x, s.y - 14, T(clave), P.warn);
   sfxOne('waveFly');
+}
+function golpe(PZ, clave) { frena(); const s = proj(plane.x, plane.y, PZ); popup(s.x, s.y - 14, T(clave), P.warn); }
+/** EL DELFIN Y LA TONINA (19/12, el autor via DEMO: sin el cartel rojo, "que siga dañando y que use el efecto de la sangre que tienen los
+ *  hombrecitos"): el mismo golpe, sin tarjeta; sangre donde pego y la mancha en el avion, que se va lavando (collision.js, los soldados). */
+function golpeSangre(o, PZ) {
+  frena();
+  const s = proj((o.x + plane.x) / 2, Math.max(0.3, (o.y + plane.y) / 2), PZ);
+  bloodBurst(s.x, s.y, 18, true);
+  run.bloodSplat = Math.min(1, run.bloodSplat + 0.5);
 }
 
 /** EL CUADRO de la fauna: avanza con el mundo, siembra (si `siembra`), salta y choca. Devuelve { death } si una ballena
@@ -312,7 +321,7 @@ export function step(dt, siembra, PZ) {
     if (Math.abs(o.z - PZ) < B.HONDO && Math.abs(o.x - plane.x) < ancho + pw && plane.y < arriba && plane.y + 1 > abajo) {
       o.golpeo = true;
       if (grande(o.sp)) { sfxOne('exXsmall'); res = { death: o.sp === 'orca' ? 'death_orca' : 'death_ballena' }; }
-      else golpe(PZ, o.sp === 'tonina' ? 'golpe_tonina' : 'golpe_delfin');
+      else golpeSangre(o, PZ);
     }
   }
   return res;

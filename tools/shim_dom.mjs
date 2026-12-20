@@ -18,6 +18,8 @@ function contextoQueMide() {
     set: (o, k, v) => { guardado[k] = v; return true; },
   });
 }
+// (19/12: render/delante.js —lo que tapa las luces de noche— llama al drawImage original por el prototipo de la clase)
+globalThis.CanvasRenderingContext2D ||= class { drawImage() {} };
 const lienzo = () => ({ width: 480, height: 270, style: {}, getContext: () => (globalThis.__shimMide ? contextoQueMide() : mudo), addEventListener() {}, removeEventListener() {},
   getBoundingClientRect: () => ({ left: 0, top: 0, width: 480, height: 270 }), toDataURL: () => '', classList: { add() {}, remove() {}, toggle() {}, contains: () => false } });
 const elemento = () => Object.assign(lienzo(), { appendChild() {}, setAttribute() {}, querySelector: () => null, play: () => Promise.resolve(), pause() {}, load() {} });

@@ -20,6 +20,7 @@ const FORZAR = `(() => {
     derribadoTag: { n: 0, t: performance.now() / 1000 - 0.5, nombre: 'HALCON 1' },
     tagsAvion: [{ n: 4, txt: 'VUELVE A LA BASE', col: '#e8a33d', t: performance.now() / 1000 - 0.5 }] });
   __hudCartel('ZONA RADAR', null, 'CON BAJADA DE DOS RENGLONES', { pestana: 'radar' });
+  __hudCartel('TE DETECTÓ EL RADAR', '#e0503a', 'TE DISPARAN DESDE EL BUQUE', { pestana: 'alarmas' });
   __golpeFalla([1, 2, 3], 8, true);
 })()`;
 
@@ -68,6 +69,17 @@ async function caso(nombre, arrancar, peru) {
   const mal = choques(c).concat(tapadas.map(t => 'una placa tapa la alarma de ' + t));
   if (p.paso !== p.lleno) mal.push(`escuadrilla apretada (${p.paso} de ${p.lleno})`);
   for (const b of c) if (b.w > 0 && b.h > 0 && (b.x < -0.5 || b.y < -0.5 || b.x + b.w > 320.5 || b.y + b.h > 180.5)) mal.push(`se sale de la pantalla: ${b.id}${caja(b)}`);
+  // LA CABINA, CON LAS PLACAS DE AFUERA (19/12): las mismas cajas en el mismo lugar, y nada encima de nada
+  const comunes = l => ['alerta', 'radar', 'seawolf', 'avisoAlarmas'].map(id => id + l.filter(b => b.id === id).map(caja).join('')).join(' ');
+  const AVISO = "__hudCartel('TE DETECTÓ EL RADAR', '#e0503a', 'TE DISPARAN DESDE EL BUQUE', { pestana: 'alarmas' }); 0";
+  await js(AVISO); await sleep(500);
+  const af = JSON.parse(await js('JSON.stringify(__cajasHud())'));
+  await js(`__primeraPersona(true); ${AVISO}`); await sleep(600);
+  const cab = JSON.parse(await js('JSON.stringify(__cajasHud())'));
+  if (comunes(cab) !== comunes(af)) mal.push(`cabina distinta de afuera: ${comunes(cab)} / ${comunes(af)}`);
+  mal.push(...choques(cab).map(t => 'en la cabina: ' + t));
+  if (OUT) { const d = await js("document.getElementById('g').toDataURL('image/png')"); fs.writeFileSync(path.join(OUT, 'cabina_' + nombre.replace(/[^a-z0-9]+/gi, '_').toLowerCase() + '.png'), Buffer.from(d.split(',')[1], 'base64')); }
+  await js('__primeraPersona(false); 0');
   console.log(`${mal.length ? '   ✗' : '   ✓'} ${nombre}${mal.length ? ': ' + mal.join(', ') : ''}`);
   fallas += mal.length ? 1 : 0;
   if (OUT) {

@@ -22,7 +22,9 @@ import { tapaHorizonte } from './paredes.js';
 import { tapaColinas } from './colinas.js';
 import { techoGigante, trazarGigantes, oscuroGigante } from './world.js';
 import { siluetaAvion } from './plane.js';
-import { drawVidaNoche } from './cielo_vida.js';
+import { drawVidaNoche, cajasVida } from './cielo_vida.js';
+import { nuevoCuadro, detras, dejar } from './delante.js';
+import { girado } from '../core/cajas.js';
 
 /** Que noche hace con el cielo `sky` (null = de dia, no se oscurece nada). */
 export const nocheDe = sky => NOCHE.CIELOS[sky] || null;
@@ -59,7 +61,7 @@ function mascara() {
   return MASC;
 }
 export function drawNoche(n, astro, giro) {
-  if (!n) return;
+  if (!n) { dejar(); return; }
   lienzo();
   if (!lejanas.length) sortearLejanas();
   const sx = cv.width / W, sy = cv.height / H;
@@ -163,9 +165,11 @@ export function drawNoche(n, astro, giro) {
   if (giro) { ctx.translate(giro.cx, giro.cy); ctx.rotate(giro.a); ctx.translate(-giro.cx, -giro.cy); }
   // (el REFLEJO DE LA LUNA ya no va aca: va DEBAJO de los aviones — ver `drawReflejoLuna`)
   // LAS LUCES LEJANAS, encima de la oscuridad: puntos chicos y nitidos con un halo minimo
+  // (19/12: por DETRAS de los aviones, los buques y lo que tengan delante — render/delante.js)
+  detras(() => {
   ctx.save();
   for (const l of lejanas) {
-    const x = W / 2 + (l.x - cam.x * 0.25) * 0.45;
+    const x = xLejana(l);
     if (x < -4 || x > W + 4) continue;
     const y = HOR + l.dy;
     // …Y LO QUE TIENEN DELANTE LAS TAPA (18/10, el autor: "las luces del horizonte se ven por encima de las
@@ -184,7 +188,16 @@ export function drawNoche(n, astro, giro) {
   // LA VIDA DEL CIELO DE NOCHE (21/11, el autor: "de noche alguna estrella fugaz, algun satelite, o rara vez algo
   // desconocido"): encima de la oscuridad, que debajo no se verian (render/cielo_vida.js)
   drawVidaNoche();
+  });
   ctx.restore();   // el giro
+}
+
+const xLejana = l => W / 2 + (l.x - cam.x * 0.25) * 0.45;
+/** Al empezar el mundo: donde van a caer las luces de este cuadro, para juntar lo que se les pone delante. */
+export function preparaLuces(n, giro) {
+  if (!n) { nuevoCuadro(null); return; }
+  const caja = (x, y, r) => { const [gx, gy] = girado(x, y, giro); return { x0: gx - r, y0: gy - r, x1: gx + r, y1: gy + r }; };
+  nuevoCuadro([...lejanas.map(l => caja(xLejana(l), HOR + l.dy, l.g * 1.5 + 2)), ...cajasVida().map(c => caja(c.x, c.y, c.r))]);
 }
 
 /** ¿Hay una ladera entre el ojo y la luz lejana de la pantalla (x, y)? (render/paredes.js) */

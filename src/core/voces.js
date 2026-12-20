@@ -7,8 +7,11 @@
 import { VOCES, PRIORIDAD, DURA, GRUPOS } from '../data/voces.js';
 import { tipoDerribo } from '../data/derrotas.js';
 
+/** La causa de un relevo en el que no cayo nadie. */
+export const CAMBIO = 'cambio';
 /** De que grupo habla el que entra, segun que bajo al anterior. */
 export function grupoRelevo(causa) {
+  if (causa === CAMBIO) return 'cambio';
   const t = tipoDerribo(causa);
   return t !== 'choque' ? t : /fuel|seco|eyecto/.test(causa || '') ? 'fuel' : 'choque';
 }

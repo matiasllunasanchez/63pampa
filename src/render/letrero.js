@@ -58,30 +58,32 @@ export function drawLetrero(l) {
   if (!l || !l.txt) return;
   if (l.id === 'radar') return zonaDeRadar(l);
   // EL ROTULO DE SIEMPRE, comprimido a lo que dura; solo se corre de altura para no tapar el avion ni el dialogo
-  const { estilo = 'hielo', tam = 0, sub = null, sobrecarga = null, logo = false } = l, t = l.t * ROTULO_T / l.dura;
+  const { estilo = 'hielo', tam = 0, sub = null, sobrecarga = null, logo = false, subTam = 0 } = l, t = l.t * ROTULO_T / l.dura;
   const arriba = logo ? 15 : sobrecarga ? 22 : Math.round(tam * 0.62) + 2, abajo = logo ? 15 : sobrecarga ? 20 : Math.round(tam * 0.5) + (sub ? 16 : 2);
   const w = Math.max(logo ? 190 : anchoRotulo(l.txt, estilo, tam), sobrecarga ? 110 : 0, sub ? sub.length * 6 : 0);
   const y = altura(l, l.id === 'tiro' ? CENTRO_TIRO : CENTRO, arriba, abajo, w, cajas());
   ctx.save(); ctx.translate(0, y - CENTRO);
   if (sobrecarga) drawRotuloSobrecarga(l.txt, sobrecarga, t, tam);
-  else drawRotuloVuelo(l.txt, t, estilo, sub, null, tam, { logo });
+  else drawRotuloVuelo(l.txt, t, estilo, sub, null, tam, { logo, subTam });
   ctx.restore();
   letreroCaja.v = { x: W / 2 - w / 2, y: y - arriba, w, h: arriba + abajo };
 }
-/** LA PALABRA RADAR BRILLA COMO UNA PANTALLA DE RADAR (19/12, el autor via DEMO: "debe tener glow como si fuese efectos radar"): un halo
- *  verde parejo y, encima, un barrido que la cruza una y otra vez; cada letra se enciende cuando pasa y se apaga de a poco, como el
- *  fosforo. Todo horneado una vez (halo, letra encendida y la estela del barrido): por cuadro son unas pocas copias, sin sombras.
- *  CRUZA: s que tarda en cruzar la palabra; VUELTA: cada cuanto pasa; APAGA: lo que dura encendida; FONDO: el halo entre pasadas. */
-const BRILLO = { PALABRA: 'RADAR', CRUZA: 0.45, VUELTA: 1.15, APAGA: 0.42, FONDO: 0.5, AIRE: 14, HALO: '#3dff6a', NUCLEO: '#eaffe2' };
-let brilloH = null;   // { key, w, h, halo, nucleo, tmp, estela }
+/** LA FRASE BRILLA COMO UNA PANTALLA DE RADAR (19/12, el autor via DEMO: "debe tener glow como si fuese efectos radar"; despues: "me gusta
+ *  que brille toda la frase ZONA DE RADAR y en secuencia, desde RADAR hacia DE y luego ZONA, una vez que aparecio toda la frase"). Mientras se
+ *  escribe no brilla nada; ya entera, un barrido la recorre desde RADAR —en español, de derecha a izquierda; RADAR ZONE, de izquierda a
+ *  derecha—: la letra se enciende cuando pasa, se apaga de a poco, como el fosforo, y le queda su halo verde. Al terminar la primera pasada la
+ *  frase esta toda encendida, y el barrido vuelve a pasar. Todo horneado una vez (halo, letra encendida y la estela): por cuadro son unas pocas
+ *  copias, sin sombras. CRUZA: s que tarda en cruzar la frase; VUELTA: cada cuanto pasa; APAGA: lo que dura encendida; FONDO: el halo que queda. */
+const BRILLO = { ANCLA: 'RADAR', CRUZA: 0.75, VUELTA: 1.1, APAGA: 0.42, FONDO: 0.5, AIRE: 14, HALO: '#3dff6a', NUCLEO: '#eaffe2' };
+let brilloH = null;   // { key, w, h, halo, nucleo, tmp, estela, paso }
 const lienzo = (w, h) => { const c = document.createElement('canvas'); c.width = Math.ceil(w); c.height = Math.ceil(h); return c; };
-function hornearBrillo(tam, ancho) {
-  const key = tam + '|' + ctx.font + '|' + ctx.letterSpacing;
+function hornearBrillo(txt, tam, ancho) {
+  const key = txt + '|' + tam + '|' + ctx.font + '|' + ctx.letterSpacing;
   if (brilloH && brilloH.key === key) return brilloH;
   const A = BRILLO.AIRE, w = Math.ceil(ancho) + A * 2, h = tam + A * 2;
   const capa = pinta => {
     const c = lienzo(w * SC, h * SC), g = c.getContext('2d');
-    g.scale(SC, SC); g.font = ctx.font; g.letterSpacing = ctx.letterSpacing; pinta(g, () => g.fillText(BRILLO.PALABRA, A, A + tam));
+    g.scale(SC, SC); g.font = ctx.font; g.letterSpacing = ctx.letterSpacing; pinta(g, () => g.fillText(txt, A, A + tam));
     return c;
   };
   // (shadowBlur va en pixeles del lienzo, no escala: por eso * SC)
@@ -96,17 +98,20 @@ function hornearBrillo(tam, ancho) {
   }
   return (brilloH = { key, w, h, halo, nucleo, tmp: lienzo(w * SC, h * SC), estela, paso });
 }
-/** El brillo de la palabra que arranca en (x, y), con `vw` px ya escritos y `t` s desde que empezo a escribirse. `capa`: 'halo' (debajo
- *  de las letras) o 'nucleo' (la letra encendida, encima). */
-function brillo(capa, tam, x, y, ancho, vw, t) {
-  const b = hornearBrillo(tam, ancho), A = BRILLO.AIRE, corte = (vw >= ancho - 0.5 ? b.w : A + vw), cw = Math.round(corte * SC);
-  const pega = (c, a) => { ctx.globalAlpha = a; ctx.drawImage(c, 0, 0, cw, c.height, x - A, y - tam - A, cw / SC, c.height / SC); ctx.globalAlpha = 1; };
-  if (capa === 'halo') pega(b.halo, BRILLO.FONDO);
-  // la estela se corre con el barrido: la cabeza de la vuelta de ahora, en `cab` (px del lienzo)
-  const cab = Math.round((A + ancho * (t % BRILLO.VUELTA) / BRILLO.CRUZA) * SC), g = b.tmp.getContext('2d');
-  g.globalCompositeOperation = 'copy'; g.drawImage(capa === 'halo' ? b.halo : b.nucleo, 0, 0);
+/** El brillo de la frase que arranca en (x, y), con `vw` px a la vista (al borrarse, menos) y `t` s desde que termino de escribirse.
+ *  `capa`: 'halo' (debajo de las letras) o 'nucleo' (la letra encendida, encima). */
+function brillo(capa, txt, tam, x, y, ancho, vw, t) {
+  const b = hornearBrillo(txt, tam, ancho), A = BRILLO.AIRE, cw = Math.round((vw >= ancho - 0.5 ? b.w : A + vw) * SC);
+  const izq = !txt.startsWith(BRILLO.ANCLA), W2 = b.tmp.width, g = b.tmp.getContext('2d');
+  // la cabeza del barrido, en px del lienzo desde el lado de RADAR; la primera pasada no tiene nada adelante todavia
+  const cab = Math.round((A + ancho * (t % BRILLO.VUELTA) / BRILLO.CRUZA) * SC), primera = t < BRILLO.CRUZA;
+  const pega = a => { ctx.globalAlpha = a; ctx.drawImage(b.tmp, 0, 0, cw, b.tmp.height, x - A, y - tam - A, cw / SC, b.tmp.height / SC); ctx.globalAlpha = 1; };
+  const copia = () => { g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'copy'; g.drawImage(capa === 'halo' ? b.halo : b.nucleo, 0, 0); if (izq) g.setTransform(-1, 0, 0, 1, W2, 0); };
+  const oculta = () => { if (primera) g.clearRect(cab, 0, W2, b.tmp.height); };
+  if (capa === 'halo') { copia(); oculta(); pega(BRILLO.FONDO); }
+  copia();
   g.globalCompositeOperation = 'destination-in'; g.drawImage(b.estela, cab - b.paso * 2, 0, b.estela.width, b.tmp.height);
-  pega(b.tmp, 1);
+  oculta(); pega(1);
 }
 /** ZONA DE RADAR: la escribe la barra del escaneo al pasar (`barre`: los segundos que tarda en cruzar); si tuvo que esperar su turno, la
  *  barra ya paso y se tipea. */
@@ -128,13 +133,11 @@ function zonaDeRadar(l) {
   if (r.n > 0 || r.cursor) {
     const x = Math.round(cx - ctx.measureText(l.txt).width / 2), vis = l.txt.slice(0, r.n), vw = ctx.measureText(vis).width;
     ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(2, tam * 0.2); ctx.strokeStyle = '#0a0e11cc'; ctx.strokeText(vis, x, y);
-    // la palabra que brilla: donde cae en el texto (en ingles va primera) y cuanto hace que empezo a escribirse
-    const i = l.txt.indexOf(BRILLO.PALABRA), hay = i >= 0 && r.n > i, px0 = hay ? ctx.measureText(l.txt.slice(0, i)).width : 0;
-    const bw = hay ? ctx.measureText(BRILLO.PALABRA).width : 0, bv = Math.min(bw, vw - px0);
-    const desde = l.t0 - l.llega < 0.1 ? l.barre * (cx - w / 2 + px0) / W : LETRERO.TIPEA * i / N, bt = Math.max(0, l.t - desde);
-    if (hay) brillo('halo', tam, Math.round(x + px0), y, bw, bv, bt);
+    // el brillo arranca con la frase entera: cuando la barra paso la ultima letra, o al terminar el tipeo
+    const anchoT = ctx.measureText(l.txt).width, entera = l.t0 - l.llega < 0.1 ? l.barre * (cx + w / 2) / W : LETRERO.TIPEA, bt = l.t - entera;
+    if (bt > 0) brillo('halo', l.txt, tam, x, y, anchoT, vw, bt);
     ctx.fillStyle = RADAR_COL; ctx.fillText(vis, x, y);
-    if (hay) brillo('nucleo', tam, Math.round(x + px0), y, bw, bv, bt);
+    if (bt > 0) brillo('nucleo', l.txt, tam, x, y, anchoT, vw, bt);
     if (r.cursor) { ctx.fillStyle = P.accent; ctx.fillRect(Math.round(x + vw) + 1, Math.round(y - tam * 0.72), Math.round(tam * 0.42), Math.round(tam * 0.8)); }
   }
   ctx.restore();

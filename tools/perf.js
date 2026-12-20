@@ -46,7 +46,7 @@ ipcMain.on('steam-estado', e => { e.returnValue = null; });
 const TOTALES = ['drawSea', 'drawSeaDots', 'marLejano', 'profundidad', 'drawHud', 'drawTablero', 'drawCampoIslas', 'drawObstacle',
   'drawPlane', 'drawSky', 'drawWorld', 'frameCuerpo', 'collisionSystem', 'flightSystem',
   // el tablero (render/hud.js)
-  'drawHUD', 'relojFila', 'relojSaludFila', 'drawADI', 'gasArco', 'naftaArco', 'termoArco', 'drawBrujula', 'relojCanonFila', 'drawRadar', 'drawEstante', 'plate', 'drawCartel', 'drawObjectiveBar',
+  'drawHUD', 'relojFila', 'relojSaludFila', 'drawADI', 'gasArco', 'naftaArco', 'termoArco', 'drawBrujula', 'relojCanonFila', 'drawMisilesA', 'drawEstante', 'plate', 'drawCartel', 'drawObjectiveBar',
   'aguja', 'agujaSimple', 'icono', 'iconoFino', 'marcaFina', 'escalaReloj', 'escalaGuardada', 'pintaFino', 'uiFont', 'vidrioRoto', 'bordePlaca', 'tuercas', 'plateRota', 'avioncitoAdi', 'conFalla', 'marcaFalla'];
 
 app.whenReady().then(async () => {

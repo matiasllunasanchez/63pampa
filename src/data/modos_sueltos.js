@@ -53,6 +53,10 @@ export const oleadaDe = km => {
   const max = Math.floor(RAMPA.kmPleno / OLEADA.km) + 1, n = Math.min(max, 1 + Math.floor(Math.max(0, km) / OLEADA.km));
   return { n, max: n >= max, frac: n >= max ? 1 : (Math.max(0, km) % OLEADA.km) / OLEADA.km, nivel: nivelCorrida(km) };
 };
+/** LOS AVISOS DE SALIDA DEL RADAR (19/12, el autor via DEMO: "hay que avisar cuando ENTRO al radar y fuera del radar tampoco por
+ *  ahora"): ZONA LIBRE DE RADAR y FUERA DE RADAR, apagados en todos los modos. Con true vuelven. La placa fija del radar no es un
+ *  aviso y sigue; la entrada (ZONA DE RADAR) se avisa siempre. */
+export const AVISA_SALIDA_RADAR = false;
 export const ALARMA = { golpe: [1.15, 1.7], porEstrella: 0.3 };
 export const DETECCION = { cargaS: [5, 1.6] };
 /** El nivel de la corrida (0..1) a `km` volados. */

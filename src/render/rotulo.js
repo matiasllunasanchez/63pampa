@@ -178,6 +178,8 @@ const ROTULO_TAM = 30;
 export const ROTULO_NOMBRE = 15;
 /** El tamaño del ¡LE DISTE! / ¡ESCAPÁ YA! (autor, 7/10: "mas chico el texto"). */
 export const ROTULO_ESCAPE = 20;
+/** El ¡ESCAPA! y el ¡FALLASTE! del CICLO: la mitad (19/12, el autor via DEMO: "el escapa en rojo esta bien pero a la mitad de grande"). */
+export const ROTULO_ESCAPA = ROTULO_ESCAPE / 2, ROTULO_ESCAPA_SUB = 8;
 /** …y el ¡MUY LARGA! / ¡FALLASTE!, mas chico todavia (autor, 7/10). */
 export const ROTULO_FALLO = 16;
 /** CONCENTRACIÓN (17/12, el autor: "a la mitad"): la mitad del ROTULO_ESCAPE de antes; y en la MÁXIMA, MÁXIMA va
@@ -193,7 +195,7 @@ export const anchoRotulo = (txt, estilo, tam) => hornear(txt, estilo, tam, rotul
  *  referencia de Metal Slug que mando el autor). `sub`: una linea CHICA debajo, que vuela pegada
  *  a la palabra (el nombre del piloto). `sobre`: otra igual ARRIBA ("Toma el mando"). Las dos en
  *  Josefin Sans (autor, 27/9): el nombre grita en la de carrera, lo que lo rodea se lee tranquilo.
- *  `op` (19/12): { logo: la palabra con la letra del logo }. */
+ *  `op` (19/12): { logo: la palabra con la letra del logo, subTam }. */
 export function drawRotuloVuelo(txt, t, estilo, sub, sobre, tamano, op = {}) {
   if (!(t >= 0 && t <= ROTULO_T)) return;
   const est = ESTILOS[estilo] ? estilo : 'hielo';
@@ -241,9 +243,9 @@ export function drawRotuloVuelo(txt, t, estilo, sub, sobre, tamano, op = {}) {
   // mayusculas del nombre (media altura de caja + medio contorno) y la cabeza de las del piloto,
   // con SUB_AIRE pixeles de mundo entre medio.
   if (sub) {
-    const cs = hornear(sub, 'blanco', ROTULO_SUB, rotuloChicoFont);
+    const st = op.subTam || ROTULO_SUB, cs = hornear(sub, 'blanco', st, rotuloChicoFont);   // (`subTam`: la de un rotulo a la mitad va mas chica que el)
     const pie = tam * CAJA + borde(tam) / 2;
-    const cabeza = cs.height / 2 - ROTULO_SUB * CAJA - borde(ROTULO_SUB) / 2;
+    const cabeza = cs.height / 2 - st * CAJA - borde(st) / 2;
     ctx.drawImage(cs, -Math.round(cs.width / 2), Math.round(pie + SUB_AIRE - cabeza));
   }
   ctx.imageSmoothingEnabled = sm;

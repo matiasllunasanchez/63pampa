@@ -73,5 +73,9 @@ export const FAUNA = {
  *  (m): en LAS ISLAS; MARGEN: lo que se tolera por encima de la velocidad de la zona 1 (data/tuning.js GAS_ZONAS.VEL[1]).
  *  (16/12, el autor via DEMO: "a 1500 km/h pasando una oveja no la viste"): TODAS las especies piden pasar despacio (la zona 1
  *  + MARGEN, ~0,58 de la velocidad de siempre) y cerca — las de TIERRA con CERCA_X / CERCA_Z, las del mar y el albatros con
- *  MAR_X / MAR_Z (son mas grandes y se ven de mas lejos); en LAS ISLAS, CERCA_ISLAS para todas. */
-export const FAUNA_VISTA = { TIERRA: ['pinguino', 'lobo', 'elefante', 'oveja'], CERCA_X: 70, CERCA_Z: 120, MAR_X: 90, MAR_Z: 200, CERCA_ISLAS: 200, MARGEN: 0.08 };
+ *  MAR_X / MAR_Z (son mas grandes y se ven de mas lejos); en LAS ISLAS, CERCA_ISLAS para todas.
+ *  (19/12, el autor via DEMO: "ni lo vi al delfin"): ademas tiene que estar SEG s a la vista, DIBUJADO de PX px de ancho o mas (pantalla
+ *  de 480x270; LARGO: los m de cada dibujo, render/enemies.js — el pinguino y la tonina, un poco mas: van en grupo) y arriba de los relojes. Medido volando
+ *  despacio: un delfin que salta cerca se ve asi entre 0,25 y 0,6 s, con 0,6 s no llegaba ninguno. HUECO: los s que puede hundirse o taparse sin volver a empezar. Y solo en calma: core/avistaje.js `tranquilo`. */
+export const FAUNA_VISTA = { TIERRA: ['pinguino', 'lobo', 'elefante', 'oveja'], CERCA_X: 70, CERCA_Z: 120, MAR_X: 90, MAR_Z: 200, CERCA_ISLAS: 200, MARGEN: 0.08, SEG: 0.3, HUECO: 0.4, PX: 6,
+  LARGO: { delfin: 2.2, tonina: 2.2, orca: 4.6, albatros: 3.6, pinguino: 2, lobo: 3, elefante: 4, oveja: 2, caballo: 3.7 } };

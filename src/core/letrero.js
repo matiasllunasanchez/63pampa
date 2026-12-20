@@ -9,6 +9,7 @@ export const LETREROS = {
   relevo: { pri: 100, espera: 1, grupo: 'relevo' },    // el nombre del avion
   tiro: { pri: 90, espera: 4 },                        // ¡IMPACTÓ! / ¡NO IMPACTÓ! y lo que sigue, ¡LE ERRASTE!
   escapa: { pri: 80, espera: 4 },
+  proximo: { pri: 40, espera: 8 },                     // ¡FALLASTE! / PRÓXIMO BLANCO (CICLO): el ultimo de todos; game.js lo saca si el blanco ya esta cerca
   momentum: { pri: 60, espera: 1.5, grupo: 'momentum' },
   rasante: { pri: 60, espera: 1.5 },
   radar: { pri: 50, espera: 2, grupo: 'radar' },       // ZONA DE RADAR (la ZONA LIBRE y MÁS ENEMIGOS: render/hud.js drawAvisoMedio)

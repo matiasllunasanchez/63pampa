@@ -17,6 +17,7 @@ const { cuadros, tecla } = await import('./shim_dom.mjs');
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MODOS_NODE } from '../src/data/cuarentena.js';
+import { FALLA_ALERTA } from '../src/data/tuning.js';
 
 const errOrig = console.error, warnOrig = console.warn, logOrig = console.log;
 console.error = console.warn = console.log = () => {};
@@ -42,7 +43,7 @@ function aviones() {
 function escuadrilla(sq) {
   if (sq <= 1) { run.squad = 1; return; }
   w.__golpeFalla([1, 2, 3].filter(n => n < sq), sq, true);
-  run.fallasAlerta = (run.fallasAlerta || []).map(a => ({ ...a, t: run.t - 0.4 }));   // (ya afuera: la lengueta entera)
+  run.fallasAlerta = (run.fallasAlerta || []).map((a, i) => ({ ...a, t: run.t - (i ? 0.4 : FALLA_ALERTA.BEAT + FALLA_ALERTA.TAG1 + FALLA_ALERTA.SALE + 0.4) }));   // (ya afuera: la lengueta entera; el primero, EN REPARACION y con su martillito)
   // el ULTIMO, derribado (no el que vuela: bajarlo abre el relevo y el HUD no se dibuja)
   if (sq > 2) run.orden = run.orden.filter(n => n !== sq - 1);
   const ahora = performance.now() / 1000;
@@ -62,6 +63,7 @@ function peorCaso(sq, conPeru) {
   };
   hud.hudForzar.run = { detection: 0.8, peruHud: conPeru ? PERU : null, radarWave: 7 };
   cartel('ZONA RADAR', null, 'CON BAJADA DE DOS RENGLONES', { pestana: 'radar' });
+  cartel('TE DETECTÓ EL RADAR', '#e0503a', 'TE DISPARAN DESDE EL BUQUE', { pestana: 'alarmas' });   // (19/12: debajo de los dos misiles)
   run.amenazaSube = { t: performance.now() / 1000, max: true };
   escuadrilla(sq);
   for (let i = 0; i < 24; i++) {
@@ -160,6 +162,34 @@ test('el HUD sin pisarse: el LIBRO DE VUELO', { skip: RAPIDA }, () => {
     peorCaso(run.squad || 1, false);
     informe.push(...mirar(`LIBRO ${s.id} ${av}`));
     soltar();
+  });
+});
+// LA CABINA, IGUAL QUE AFUERA (19/12, el autor via DEMO: "Sí, igualalas"): alarmas, los dos misiles y el aviso del radar, las mismas
+// cajas en las dos vistas, en cada avion; y en la cabina tampoco se pisa nada
+const COMUNES = ['alerta', 'radar', 'seawolf', 'avisoAlarmas'];
+test('la cabina: las placas de afuera, en el mismo lugar', () => {
+  const comunes = () => COMUNES.map(id => id + hud.cajasHud().filter(b => b.id === id).map(caja).join(''));
+  const mira = (nombre, sq, peru) => {
+    peorCaso(sq, peru);
+    const afuera = comunes();
+    for (const id of COMUNES) assert.ok(hud.cajasHud().some(b => b.id === id), `${nombre}: falta ${id}`);
+    w.__primeraPersona(true);
+    try {
+      cuadros(1);
+      assert.deepEqual(comunes(), afuera, `${nombre} ×${sq}: las placas de la cabina no son las de afuera`);
+      assert.deepEqual(choques(), [], `${nombre} ×${sq}: se pisan en la cabina`);
+      const p = hud.squadPaso(); assert.equal(p.paso, p.lleno, `${nombre} ×${sq}: la escuadrilla se aprieta en la cabina`);
+    } finally { w.__primeraPersona(false); soltar(); }
+  };
+  for (const modo of ['cycle', 'survival']) for (const key of RAPIDA ? ['sky', 'dagger'] : aviones()) for (const [sq, peru] of [[1, false], [8, true]]) {
+    w.__ciclo(key, modo);
+    assert.notEqual(hasta(() => estado() === 'play', 900), -1, `cabina ${modo} ${key}: nunca llego a volar`);
+    mira(`${modo} ${key}`, sq, peru);
+  }
+  if (!RAPIDA) for (const s of w.__libroSalidas()) s.aviones.forEach((av, i) => {
+    w.__libroVolar(s.id, i);
+    assert.notEqual(hasta(() => estado() === 'play', 3600), -1, `cabina LIBRO ${s.id} ${av}: nunca llego a volar`);
+    mira(`LIBRO ${s.id} ${av}`, run.squad || 1, false);
   });
 });
 // EL TUTORIAL (etapas 1 a 3; la 4 es LAS ISLAS, que no carga en Node): se despega a mano como lo hace el jugador
