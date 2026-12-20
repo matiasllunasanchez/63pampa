@@ -16,6 +16,29 @@ anterior y se sube el número que corresponde:
 - **Y (menor):** contenido o funciones nuevas (modos, aviones, mecánicas, pantallas).
 - **Z (parche):** solo arreglos y ajustes, sin nada nuevo.
 
+## 0.29.0 — 20/12/2026 (Steam BuildID: pendiente)
+
+- **Logros de Steam:** 43 logros atados a las estampitas del álbum. Los que ya te corresponden por lo que tenías destapado se piden al arrancar.
+- **Libro de vuelo, el mapa:** antes de cada salida, Juan la cuenta en pocas líneas mientras el plano se dibuja; se puede ir para atrás, para adelante o saltar. También cuenta la historia de las estampitas del álbum. El libro abre por MISIONES.
+- **Tablero nuevo:** la fila de arriba es la misma en todos los modos y las placas van pegadas a los bordes. La escuadrilla lleva indicativo dibujado, número y orden fijo, y cada aviso de un avión (CON FALLAS, EN REPARACIÓN, VUELVE A LA BASE, DERRIBADO) sale de su fila. La cinta de km marca en verde la zona de radar y el aviso del radar va junto a las alarmas.
+- **Carteles del centro:** salen de a uno, por turno. La bomba lo cuenta en dos mensajes: si impactó y qué pasó después; la que pega y no explota se ve, y puede atravesar el buque. ¡FALLASTE! / PRÓXIMO BLANCO va al centro, ¡ESCAPA! y RUMBO A MALVINAS son más chicos, y la zona de radar se anuncia solo al entrar.
+- **Mira de bomba:** el momento perfecto para soltar es rojo, brilla y titila.
+- **Piruetas:** nueva G SOSTENIDA, una C que se corre al costado y vuelve. Cada pirueta tiene su nivel: las más difíciles esquivan mejor y pueden hacerle perder la guía a un misil, pero gastan combustible. Encadenar muchas marea al piloto y lo deja unos segundos sin piruetas.
+- **Cada avión, su velocidad:** los Skyhawk, el Super Étendard y los demás subsónicos ya no pasan la barrera del sonido; el Dagger sí. La ficha muestra la máxima en Mach. El A-4B es más ágil.
+- **Cada avión, su cañón:** la cadencia, el daño y lo que aguanta antes de trabarse dependen del arma de cada uno. El Hércules no lleva cañón. Las trazadoras salen de las bocas de los cañones.
+- **Carta nueva, REGALO DEL PERÚ:** dos Mirage 5P vuelan 30 segundos con vos, tiran y se llevan los misiles guiados; los pueden derribar.
+- **Poder rasante:** la corrida al ras con dibujos nuevos del avión para subir, bajar, inclinarse y derrapar, rayos en la CONCENTRACIÓN MÁXIMA y piques más grandes, con sonido, de tus balas en el agua.
+- **Agua en el vidrio:** volando bajo se mojan los bordes del parabrisas; el centro queda limpio. La estela al ras es más densa.
+- **Golpes y derribos:** los golpes leves sacan vida y el reloj de SALUD lo marca; la caja de la muerte dice qué te pegó, con el arma real del buque.
+- **Chancha y taller:** en zona de radar la Chancha viene solo si volás al ras. El taller repara de a un avión, en la mitad del tiempo.
+- **Fauna:** estampitas de fauna en el álbum; se ganan volando tranquilo, despacio y con el animal a la vista.
+- **Voces:** los pilotos hablan por radio cuando le pegan a un buque, esquivan, derriban o cambia el avión al mando.
+- **De noche:** las luces del horizonte ya no se ven por encima de los aviones y los buques.
+- **Tutorial:** la consigna va en una línea y cada parte se marca en verde al cumplirla; los diálogos ocupan menos.
+- **Apodo:** se cambia desde OPCIONES o la pausa. Las marcas ya subidas conservan el apodo anterior hasta que las superes.
+- **Arreglos:** un despegue que podía quedar trabado, agua en el vidrio estando en la pista, rótulos encima del menú de pausa y textos en inglés que faltaban.
+- **Fuera:** la cámara de cabina en los vuelos del pasillo.
+
 ## 0.28.1 — 14/12/2026 (Steam BuildID: 27390801)
 
 - **Pampa, en el pack de apoyo:** el Pampa ya no aparece en el selector de aviones; queda para el pack de apoyo.
