@@ -16,7 +16,7 @@ anterior y se sube el número que corresponde:
 - **Y (menor):** contenido o funciones nuevas (modos, aviones, mecánicas, pantallas).
 - **Z (parche):** solo arreglos y ajustes, sin nada nuevo.
 
-## 0.29.0 — 20/12/2026 (Steam BuildID: pendiente)
+## 0.29.0 — 20/12/2026 (Steam BuildID: 27542321)
 
 - **Logros de Steam:** 43 logros atados a las estampitas del álbum. Los que ya te corresponden por lo que tenías destapado se piden al arrancar.
 - **Libro de vuelo, el mapa:** antes de cada salida, Juan la cuenta en pocas líneas mientras el plano se dibuja; se puede ir para atrás, para adelante o saltar. También cuenta la historia de las estampitas del álbum. El libro abre por MISIONES.
