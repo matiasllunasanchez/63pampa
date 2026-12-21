@@ -1910,7 +1910,7 @@ El juego hoy:
 - La ficha del A-4C dice "Del Grupo 4 de Caza, desde San Julián" (`src/data/planes.js`).
 - La panza es `PANZA = '#a6bed2'` (`tools/blender/modelos.py`), un celeste más gris.
 
-**Sin verificar.** Es testimonio de Ureta, en el video que está mirando Matías, que lo contó el 20/12. No se comprobó si es el mismo video ya citado (7WGVVCZrKuc). Ver `TESTIMONIO_URETA.md`, punto 4:
+**Sin verificar.** Es testimonio de Ureta, que contó Matías el 20/12. Matías confirmó que está en el mismo video, cerca de los 23:51: https://www.youtube.com/watch?v=7WGVVCZrKuc&t=1431s Ver `TESTIMONIO_URETA.md`, punto 4:
 - La franja se agregó después de que el fuego propio derribara a dos aviones argentinos.
 - Después los repintaron en un "celeste verde" híbrido, hecho con las pinturas que tenían los vecinos de San Julián.
 - San Julián fue declarada ciudad histórica, alrededor de 2022.
