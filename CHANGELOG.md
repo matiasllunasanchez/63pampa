@@ -16,7 +16,7 @@ anterior y se sube el número que corresponde:
 - **Y (menor):** contenido o funciones nuevas (modos, aviones, mecánicas, pantallas).
 - **Z (parche):** solo arreglos y ajustes, sin nada nuevo.
 
-## 0.30.2 — 21/12/2026 (Steam BuildID: pendiente)
+## 0.30.2 — 21/12/2026 (Steam BuildID: 27578409)
 
 - **Tablero gastado:** tornillos, bisel, juntas, remaches y mugre sobre las placas. Todas las agujas iguales a la de velocidad; la del combustible, más larga y fina. Las marcas de los relojes, con trazo suave.
 - **Arma secundaria:** selector de tres renglones con lámparas, VACÍO en amarillo, y el tanque dibujado en corte con el combustible a su nivel real. La rueda usa los mismos dibujos.
