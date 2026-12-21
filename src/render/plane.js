@@ -42,6 +42,8 @@ import { ALA_PX, ROCIADA_ABRE, ROCIADA_BAJA, ROCIADA_RAS_ABRE, ROCIADA_ALT,
          ROCIADA_RAS_CORTE, AVERIA_TAMBALEO, PIQUE, DERRAPE, METRALLAS, TEMPO_ESTELA, TEMPO_SCALE, TEMPO_SUAVE, SECO_CAE, RAS_LIBRE, ESQ_CAB } from '../data/tuning.js';
 import { skinOf } from '../data/skins.js';
 import { mezclaHd, encimaHd } from './hojaHd.js';
+import { precalentarAvion } from './precalentar.js';
+import { dibujaHoja } from './cuadro.js';   // (21/12) las hojas gigantes, desde su bitmap
 import { alMando } from '../core/squad.js';
 import { pilotName, rosterActive } from '../systems/squad.js';
 import { nivel } from '../core/desgaste.js';   // el avion remendado — GUION_3 §9d, ley 4
@@ -938,7 +940,7 @@ function raizDe(im, sx, sy, sw, sh) {
   try {
     const c = document.createElement('canvas'); c.width = sw; c.height = sh;
     const o = c.getContext('2d', { willReadFrequently: true });
-    o.drawImage(im, sx, sy, sw, sh, 0, 0, sw, sh);
+    dibujaHoja(o, im, sx, sy, sw, sh, 0, 0, sw, sh);
     const d = o.getImageData(0, 0, sw, sh).data;
     let top = -1;
     for (let i = 3; i < d.length && top < 0; i += 4) if (d[i] > 8) top = Math.floor((i >> 2) / sw);
@@ -957,7 +959,7 @@ export function drawTren(pl, g, col, row, x, y, w, h, fino) {
   const sx = col * SHEET_FW * k, sy = row * SHEET_FH * k, sw = SHEET_FW * k, sh = SHEET_FH * k, yy = y - (1 - g) * TREN_SUBE * h;
   const corta = g < 1;
   if (corta) { const r = y + raizDe(im, sx, sy, sw, sh) * h; ctx.save(); ctx.beginPath(); ctx.rect(x - w, r, w * 3, h * 2); ctx.clip(); }
-  ctx.drawImage(im, sx, sy, sw, sh, x, yy, w, h);
+  dibujaHoja(ctx, im, sx, sy, sw, sh, x, yy, w, h);
   encimaHd(im, sx, sy, sw, sh, x, yy, w, h, mezclaHd(w, k));
   if (corta) ctx.restore();
   ctx.globalAlpha = a0;
@@ -1047,10 +1049,10 @@ function estelaMomentum(img, sx, sy, sw, sh, dW, dH, s, zP) {
     ctx.filter = 'brightness(1.25) hue-rotate(160deg) saturate(0.6)';
     ctx.globalCompositeOperation = 'source-over';
     ctx.globalAlpha = a0 * E.ALFA[nv] * k;
-    ctx.drawImage(img, sx, sy, sw, sh, -dW / 2, -dH / 2, dW, dH);
+    dibujaHoja(ctx, img, sx, sy, sw, sh, -dW / 2, -dH / 2, dW, dH);
     ctx.globalCompositeOperation = 'lighter';   // el brillo: la copia se suma a lo de atras
     ctx.globalAlpha = a0 * E.BRILLO[nv] * k;
-    ctx.drawImage(img, sx, sy, sw, sh, -dW / 2, -dH / 2, dW, dH);
+    dibujaHoja(ctx, img, sx, sy, sw, sh, -dW / 2, -dH / 2, dW, dH);
   }
   ctx.filter = 'none'; ctx.globalAlpha = a0; ctx.globalCompositeOperation = op0; ctx.setTransform(m);
 }
@@ -1538,7 +1540,7 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
     if (!fa || !fa.img) return;
     const a0 = ctx.globalAlpha;
     ctx.save(); ctx.rotate(fa.rot - rot); ctx.globalAlpha = a0 * fa.a;
-    ctx.drawImage(fa.img, fa.sx, fa.sy, fa.sw, fa.sh, fa.dx, fa.dy, fa.dw, fa.dh);
+    dibujaHoja(ctx, fa.img, fa.sx, fa.sy, fa.sw, fa.sh, fa.dx, fa.dy, fa.dw, fa.dh);
     ctx.restore();
   };
   if (rolling && !imgTV && !imgRT && !hoja9D) ctx.scale(0.94 + 0.06 * Math.cos(prRoll * Math.PI * 2), 1);   // leve pulso: vende el giro
@@ -1571,7 +1573,7 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
     const n9 = Math.max(1, Math.round(hoja9D.naturalWidth / 6)) || 504, k9 = k9Dib;
     const f9 = Math.floor(k9 / 6), c9 = k9 % 6, sx9 = c9 * n9, sy9 = f9 * n9;
     const dW9 = spW * SHEET4_K, dH9 = spH * SHEET4_K;
-    ctx.drawImage(hoja9D, sx9, sy9, n9, n9, -dW9 / 2, -dH9 / 2, dW9, dH9);
+    dibujaHoja(ctx, hoja9D, sx9, sy9, n9, n9, -dW9 / 2, -dH9 / 2, dW9, dH9);
     funde('h9', hoja9D, sx9, sy9, n9, n9, -dW9 / 2, -dH9 / 2, dW9, dH9, 0);
     drawBorde(ctx, hoja9D, sx9, sy9, n9, n9, -dW9 / 2, -dH9 / 2, dW9, dH9);
     silueta = { img: hoja9D, sx: sx9, sy: sy9, sw: n9, sh: n9, dx: -dW9 / 2, dy: -dH9 / 2, dw: dW9, dh: dH9, m: ctx.getTransform(), t: performance.now() };
@@ -1592,7 +1594,7 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
     const colTV = h6 ? ((Math.round(tonelV / (360 / nTV)) % nTV) + nTV) % nTV : (FINO_NF - 1) / 2;
     const sxT = colTV * FWt, syT = h6 ? 0 : 2 * FHt;      // (sin hoja 6: la fila de 100° de la 4)
     const dWt = spW * SHEET4_K, dHt = spH * SHEET4_K;
-    ctx.drawImage(imgTV, sxT, syT, FWt, FHt, -dWt / 2, -dHt / 2, dWt, dHt);
+    dibujaHoja(ctx, imgTV, sxT, syT, FWt, FHt, -dWt / 2, -dHt / 2, dWt, dHt);
     funde('tv', imgTV, sxT, syT, FWt, FHt, -dWt / 2, -dHt / 2, dWt, dHt);
     drawBorde(ctx, imgTV, sxT, syT, FWt, FHt, -dWt / 2, -dHt / 2, dWt, dHt);
     // (9/12, el autor: "cuando las alas estan congeladas y hago freno o este efecto las alas dejan de estar congeladas"):
@@ -1613,7 +1615,7 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
     const sxR = colRT * FWr, syR = rtPasillo && h8Filas > 1 ? Math.min(h8Filas - 1, filaRT) * FHr : 0;
     // (30/11) SIN GIRO EN PANTALLA: rotar un cuadro de pixel art (sin suavizado) lo deforma y lo pixela — se probo con
     // la pose fluida (`restoGiro`, el resto hasta el angulo real) y bajaba la calidad del tonel. Cuadros de la hoja, tal cual.
-    ctx.drawImage(imgRT, sxR, syR, FWr, FHr, -spW / 2, -spH / 2, spW, spH);
+    dibujaHoja(ctx, imgRT, sxR, syR, FWr, FHr, -spW / 2, -spH / 2, spW, spH);
     // (1/12, el autor: "en ISLAS se nota un MONTON el bajon de calidad del avion estatico y este rotando"): grande en
     // pantalla, la hoja 8 tambien funde encima su version de cerca (sheet8_hd.png), como la fina quieta
     if (rtPasillo) encimaHd(imgRT, sxR, syR, FWr, FHr, -spW / 2, -spH / 2, spW, spH, mezclaHd(spW, PX));
@@ -1636,6 +1638,7 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
     // Es la unica señal en pantalla de que ya no estas volando tu avion. Fuera de campaña no
     // hay roster y `sk` es null, asi que se usa la hoja generica de siempre.
     const sk = rosterActive() ? skinOf(pilotName(alMando(run)), pl) : null;
+    precalentarAvion(pl, sk);   // (21/12) las hojas del poder RASANTE, listas antes de prenderlo (render/precalentar.js)
     let img = fino ? imgFino : sk ? sk.sheetImg : pl.sheetImg;
     const hoja2 = sk ? sk.sheet2Img : (pl.sheet2Ok ? pl.sheet2Img : null);
     // LA HOJA DEL PODER RASANTE. Durante el poder la camara se corre 10 unidades al costado y el
@@ -1686,7 +1689,7 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
       ctx.save();
       ctx.rotate(-run.rollDir * gi * 0.55);
       ctx.globalAlpha = 0.14;
-      ctx.drawImage(img, sx4, sy4, FW4, FH4, -spW / 2, -spH / 2, spW, spH);
+      dibujaHoja(ctx, img, sx4, sy4, FW4, FH4, -spW / 2, -spH / 2, spW, spH);
       ctx.restore();
     }
     // POSTQUEMADOR pegado a la TOBERA. Antes salia de spH/2 (el borde del frame) y al pasar el
@@ -1706,13 +1709,13 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
     // LAS HELICES QUE GIRAN (el Neptune): DETRAS del avion — ver `rotores`
     if (AN.rot && !hoja4 && img !== hoja2) rotores(dW, dH, AN.rot[rowPose] && AN.rot[rowPose][colPose], AN.rotn, true);
     estelaMomentum(img, sx4, sy4, FW4, FH4, dW, dH, s, zP);
-    ctx.drawImage(img, sx4, sy4, FW4, FH4, -dW / 2, -dH / 2, dW, dH);
+    dibujaHoja(ctx, img, sx4, sy4, FW4, FH4, -dW / 2, -dH / 2, dW, dH);
     // (pose fluida) la vista: la hoja y, en las de pirueta (2 y 4), la fila — en la base y la fina las filas ya tienen
     // su fundido (o van sin el, la fina)
     // (la escalera de la hoja 10: la fila vecina, encima, con lo que le falta al cabeceo para llegar)
     if (esq && esq.r2 != null && esq.a > 0.02) {
       const a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * esq.a;
-      ctx.drawImage(img, sx4, esq.r2 * FH4, FW4, FH4, -dW / 2, -dH / 2, dW, dH);
+      dibujaHoja(ctx, img, sx4, esq.r2 * FH4, FW4, FH4, -dW / 2, -dH / 2, dW, dH);
       ctx.globalAlpha = a0;
     }
     funde(hoja4 ? 'h4:' + row : img === hoja2 ? 'h2:' + row : esq ? 'h10:' + esq.k : F3 ? 'h3' : 'base', img, sx4, sy4, FW4, FH4, -dW / 2, -dH / 2, dW, dH);
@@ -1731,7 +1734,7 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
     if (fundeFila > 0 && !hoja4 && !esq && img !== hoja2 && row === rowPose && filaFundida !== row) {
       const a0 = ctx.globalAlpha;
       ctx.globalAlpha = a0 * fundeFila * fundeFila;   // (cuadratica: el de antes se va rapido)
-      ctx.drawImage(img, sx4, filaFundida * FH4, FW4, FH4, -dW / 2, -dH / 2, dW, dH);
+      dibujaHoja(ctx, img, sx4, filaFundida * FH4, FW4, FH4, -dW / 2, -dH / 2, dW, dH);
       if (aHd) encimaHd(img, sx4, filaFundida * FH4, FW4, FH4, -dW / 2, -dH / 2, dW, dH, aHd);
       ctx.globalAlpha = a0;
     }
@@ -2025,7 +2028,7 @@ function dibujarCarga(pl, vista, sx4, sy4, FW4, FH4, dW, dH) {
       if (nom === 'carga_bombas_ext') { if (blanco.centroN <= 0) continue; if (blanco.centroN === 1) mitad = 1; }
     }
     if (mitad) { ctx.save(); ctx.beginPath(); ctx.rect(0, -dH / 2, dW / 2, dH); ctx.clip(); }
-    ctx.drawImage(im, sx4, sy4, FW4, FH4, -dW / 2, -dH / 2, dW, dH);
+    dibujaHoja(ctx, im, sx4, sy4, FW4, FH4, -dW / 2, -dH / 2, dW, dH);
     if (mitad) ctx.restore();
   }
 }

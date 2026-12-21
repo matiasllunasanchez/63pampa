@@ -27,7 +27,7 @@ import { theme } from './theme.js';
 import { cfg } from '../core/state.js';
 import { BORDE_ANCHO, BORDE_FUERZA, BORDE_CIELO, BORDE_CIELO_DEF, BORDE_DESTELLO, BORDE_LUZ, BORDE_NIEBLA, BORDE_VIDRIO } from '../data/tuning.js';
 import { luz } from './brillo.js';
-import { cuadro } from './cuadro.js';
+import { cuadro, dibujaHoja } from './cuadro.js';
 
 // EL BRILLO DEPENDE DEL CLIMA (autor, 4/10: "el brillo no se refleja si hay niebla, hay que bajarle la
 // opacidad; si es noche, cambiar el color; si hay luna llena; y si es noche tormenta casi no tiene").
@@ -108,6 +108,25 @@ export function drawBorde(ctx, img, sx, sy, sw, sh, dx, dy, dw, dh, blando = fal
   ctx.restore();
 }
 
+/** LO QUE `drawBorde` ARMA LA PRIMERA VEZ QUE VE UN CUADRO, ARMADO ANTES (21/12, render/precalentar.js). Al prenderse el
+ *  poder RASANTE el avion pasa a cuadros de 168 px que el borde nunca habia visto: la ronda de lienzos de ese tamaño, el
+ *  cuadro recortado y la lectura del vidrio se hacian en el mismo cuadro —medido con la CPU frenada 4 veces, ~40 ms cada
+ *  una—. Aca se hace solo eso, sin dibujar nada en el juego ni tocar el azar (los destellos, que si lo usan, no se llaman):
+ *  las caches quedan con lo mismo que habria guardado `drawBorde`. */
+export function precalentarBorde(img, sx, sy, sw, sh) {
+  if (cfg.borde === 'off' || BORDE_FUERZA <= 0 || !img) return;
+  const clave = sw + 'x' + sh;
+  let ronda = RONDAS.get(clave);
+  if (!ronda) { ronda = { i: 0, l: [] }; RONDAS.set(clave, ronda); }
+  for (let i = 0; i < BORDE_RONDA; i++) if (!ronda.l[i]) {
+    const c = document.createElement('canvas'); c.width = sw; c.height = sh;
+    const g = c.getContext('2d'); g.clearRect(0, 0, sw, sh);
+    ronda.l[i] = [c, g];
+  }
+  cuadro(img, sx, sy, sw, sh);
+  vidrio(img, sx, sy, sw, sh);
+}
+
 // EL FILO LIVIANO, PARA LO CHICO Y QUE VA DE A CIENTOS (5/12, el autor: "cada vez que el chaff desvia un misil tengo
 // un bajon de fps"). Las 120 tiras de una carga y sus 30 tubos pasaban cada una por `drawBorde`: un lienzo de la ronda
 // reescrito por tira, y como la tira GIRA, la direccion de la luz cambiaba en cada cuadro y la cache de los destellos
@@ -173,7 +192,7 @@ function lienzoLectura(img, sx, sy, sw, sh) {
   if (lee.width !== sw || lee.height !== sh) { lee.width = sw; lee.height = sh; }
   leeC.imageSmoothingEnabled = false;
   leeC.globalCompositeOperation = 'copy';
-  leeC.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+  dibujaHoja(leeC, img, sx, sy, sw, sh, 0, 0, sw, sh);   // (21/12: la hoja gigante, desde su bitmap — render/cuadro.js)
   return leeC;
 }
 const vidrios = new WeakMap();   // img -> Map('sx,sy' -> [x, y, n] | null)
@@ -249,7 +268,7 @@ function puntos(img, sx, sy, sw, sh, lx, ly, esc) {
   // (el filo, armado igual que en drawBorde pero en el lienzo de lectura: el cuadro, pintado, menos el cuadro corrido)
   const ancho = Math.max(1, Math.round(BORDE_ANCHO * esc)), L = lienzoLectura(img, sx, sy, sw, sh);
   L.globalCompositeOperation = 'source-in'; L.fillStyle = '#fff'; L.fillRect(0, 0, sw, sh);
-  L.globalCompositeOperation = 'destination-out'; L.drawImage(img, sx, sy, sw, sh, -lx * ancho, -ly * ancho, sw, sh);
+  L.globalCompositeOperation = 'destination-out'; dibujaHoja(L, img, sx, sy, sw, sh, -lx * ancho, -ly * ancho, sw, sh);
   L.globalCompositeOperation = 'copy';
   const D = BORDE_DESTELLO, px = L.getImageData(0, 0, sw, sh).data, celdas = new Map();
   const celda = Math.max(3, D.celda * esc);

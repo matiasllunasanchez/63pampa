@@ -16,10 +16,26 @@ function modo(k) {
   return m;
 }
 
-/** Un cuadro: `now` del requestAnimationFrame, `trabajo` = ms que tardo el cuadro, `clave` = el modo en el que esta. */
-export function cuadro(now, trabajo, clave) {
+// AL PRENDERSE EL PODER RASANTE (21/12, el autor via DEMO: "mi amigo lo tuvo en windows y generalmente cuando empieza el
+// poder rasante, en el tutorial"): los primeros cuadros de cada vez que se prende, tal cual, para ver si queda un tiron.
+const PODER_CUADROS = 120, PODER_VECES = 6;
+const poderes = [];   // [{ modo, iv: [], tr: [] }], las ultimas PODER_VECES
+let poderAntes = false, poderAhora = null;
+
+/** Un cuadro: `now` del requestAnimationFrame, `trabajo` = ms que tardo el cuadro, `clave` = el modo en el que esta,
+ *  `poder` = si el poder RASANTE esta prendido. */
+export function cuadro(now, trabajo, clave, poder = false) {
   const iv = ultimo ? now - ultimo : 0;
   ultimo = now;
+  if (poder && !poderAntes) {
+    poderAhora = { modo: clave, iv: [], tr: [] };
+    poderes.push(poderAhora); if (poderes.length > PODER_VECES) poderes.shift();
+  }
+  poderAntes = poder;
+  if (poderAhora && iv > 0 && iv < 5000) {
+    poderAhora.iv.push(iv); poderAhora.tr.push(trabajo);
+    if (poderAhora.iv.length >= PODER_CUADROS) poderAhora = null;
+  }
   // un salto de mas de 1 s es una pausa (la ventana minimizada, una carga): no es un cuadro lento
   if (iv > 0 && iv < 1000) {
     const m = modo(clave);
@@ -47,6 +63,16 @@ export function informe() {
     const p50 = pct(m.iv, m.n, 0.5), p95 = pct(m.iv, m.n, 0.95), p99 = pct(m.iv, m.n, 0.99);
     L.push(k.padEnd(20) + String(m.total).padStart(9) + String(Math.round(1000 / p50)).padStart(6) + '   ' +
       (f1(p50) + ' / ' + f1(p95) + ' / ' + f1(p99)).padEnd(31) + f1(pct(m.tr, m.n, 0.5)) + ' / ' + f1(pct(m.tr, m.n, 0.95)) + ' / ' + f1(pct(m.tr, m.n, 0.99)));
+  }
+  if (poderes.length) {
+    L.push('');
+    L.push('PODER RASANTE AL PRENDERSE (los primeros ' + PODER_CUADROS + ' cuadros de cada vez; ms entre cuadros)');
+    poderes.forEach((p, i) => {
+      if (!p.iv.length) return;
+      const peor = Math.max(...p.iv), lentos = p.iv.filter(v => v > 50).length;
+      L.push('#' + (i + 1) + ' ' + p.modo + ' · peor ' + f1(peor) + ' · cuadros de mas de 50 ms: ' + lentos + ' · trabajo peor ' + f1(Math.max(...p.tr)));
+      L.push('   primeros 30: ' + p.iv.slice(0, 30).map(v => Math.round(v)).join(' '));
+    });
   }
   return L.join('\n');
 }

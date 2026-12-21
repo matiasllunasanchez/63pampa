@@ -14095,7 +14095,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       ultCuadro = now;
       // (21/12, RENDIMIENTO) cuanto tarda el cuadro y cada cuanto llega, por modo: render/rendimiento.js
       const t0Cuadro = performance.now();
-      try { frameCuerpo(now); rendimiento.cuadro(now, performance.now() - t0Cuadro, claveRendimiento()); }
+      try { frameCuerpo(now); rendimiento.cuadro(now, performance.now() - t0Cuadro, claveRendimiento(), S.state === 'play' && rasante.active()); }
       catch (e) {
         erroresCuadro++;
         const nota = { t: Date.now(), estado: S.state, msg: String(e && e.message), pila: String(e && e.stack).slice(0, 2000) };

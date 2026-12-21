@@ -122,3 +122,48 @@ del radar son los ~2970 `stroke` nativos, no el armado de los colores.
    - **la aceleración en software:** primero la configuración de Electron/ANGLE;
    - **CPU:** los agrupados de trazos y caras;
    - **RAM:** P5.
+
+## Al prenderse el poder RASANTE (21/12, segunda tanda)
+
+El autor, vía DEMO: «El error de rendimiento mi amigo lo tuvo en windows y generalmente cuando empieza el poder rasante, en
+el tutorial». Medido en esta Mac, en Electron, con la CPU frenada por Chrome (DevTools), cuadro a cuadro desde que se prende
+el poder. Es el trabajo del hilo del juego por cuadro, en ms; la sonda es `btr.js` del scratchpad, no está en el repo.
+
+| | Cuadro normal antes | Primeros cuadros al prenderse | Mientras dura |
+|---|---|---|---|
+| **Antes**, CPU ÷4 | 21 | 150, 830, 250, 250, 416… (en 1 de cada 2 corridas) | ~250 |
+| **Antes**, CPU ÷6 | 34 | 240, 1320, 395, 400… | ~395 |
+| **Después**, CPU ÷4 | 25 | 90–100, y a veces 115–190 | 30–35 |
+| **Después**, CPU ÷6 | 38 | 135–150, y a veces 190 | 40–50 |
+
+Las corridas varían: son 3 a 6 por caso, con 6 a 8 s de vuelo antes de prender el poder.
+
+**Las causas.**
+1. **La hoja 10 de la corrida del poder** (4368×5376, ~94 MB decodificada) y su capa de carga del mismo tamaño pasan el
+   cupo de imágenes decodificadas de Chrome. Mientras duraba el poder, Chrome las descartaba y las volvía a decodificar en
+   cada cuadro. Eso daba los ~250 ms sostenidos.
+2. **La primera vez de cada cosa nueva.** La ronda de lienzos del borde para los cuadros de 168 px, la lectura del vidrio
+   de cada cuadro y la caja del avión que lee el HUD (`opacoDe`, que leía la hoja 10 en la CPU: 230–400 ms) se hacían todas
+   en el mismo cuadro.
+
+**Lo que se hizo.**
+- `render/cuadro.js`: `dibujaHoja`, `residente`. Las hojas de más de 12 millones de píxeles se dibujan desde un
+  `ImageBitmap` de la hoja entera, armado una vez y fuera del hilo del juego. Pasan por ahí `plane.js` (los `drawImage` del
+  avión y de la carga), `borde.js` (las lecturas) y `hud.js` (`opacoDe`).
+- `render/precalentar.js` (nuevo): desde el despegue y de a poco pide esos bitmaps, decodifica las hojas 3, 10, 4, 2 y 9,
+  recorta los cuadros de `sheet3_hd` y deja armado el borde de cada cuadro de la hoja 3 (`borde.js precalentarBorde`, que
+  no llama a los destellos porque usan el azar).
+- `rendimiento.txt` suma «PODER RASANTE AL PRENDERSE»: los primeros 120 cuadros de las últimas 6 veces que se prendió.
+
+**Comprobación de los píxeles.** Cada cosa se probó dibujando con el método viejo y con el nuevo en la misma página:
+- La hoja entera desde el bitmap contra la imagen: 60 casos al azar por hoja, con escala, giro, alfa y con y sin suavizado.
+  Dieron 0 valores distintos.
+- Los recortes de `sheet3_hd`, la hoja 10 y la capa 10: 205 cuadros, también por un lienzo de GPU. Dieron 0.
+- Un primer intento que dibujaba solo el cuadro recortado se descartó: con escala daba ±1 por canal.
+
+**Lo que no se verificó.**
+- Windows: está medido solo en esta Mac.
+- La memoria: cada bitmap residente ocupa lo mismo que la hoja decodificada (hoja 10 ~94 MB, capa 10 ~94 MB, `sheet3_hd`
+  ~56 MB) y ya no se libera. Sin medir en un equipo de 8 GB.
+- Queda un tirón de 90–190 ms en el primer segundo del poder (÷4). El perfil lo reparte entre `tobera` (un `fill` de ~35
+  ms, que parece la espera de la GPU) y lo que queda del borde.

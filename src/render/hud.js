@@ -63,6 +63,7 @@ import { CARA_PILOTO, GESTOS, GESTO_SOSTEN, SONRISA_PTS, SONRISA_T, GESTOS_EXTRA
 import { radio, visible as radioVisible } from '../core/radioVN.js';
 import { radarP } from '../core/radarPropio.js';
 import { siluetaAvion } from './plane.js';
+import { dibujaHoja } from './cuadro.js';   // (21/12) las hojas gigantes, desde su bitmap
 import { esNoche } from '../data/noche.js';
 
 // LAS SILUETAS DE LA RUTA (puerto, buque, avion, bandera) viven en la tabla de iconos
@@ -2343,7 +2344,7 @@ function opacoDe(img, sx, sy, sw, sh) {
     if (!lienzoOpaco) lienzoOpaco = document.createElement('canvas');
     lienzoOpaco.width = w; lienzoOpaco.height = h;
     const g = lienzoOpaco.getContext('2d', { willReadFrequently: true });
-    g.clearRect(0, 0, w, h); g.drawImage(img, sx, sy, sw, sh, 0, 0, w, h);
+    g.clearRect(0, 0, w, h); dibujaHoja(g, img, sx, sy, sw, sh, 0, 0, w, h);   // (21/12: la hoja gigante, desde su bitmap — render/cuadro.js)
     const d = g.getImageData(0, 0, w, h).data;
     let l = w, t = h, rr = -1, bb = -1;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 40) {
