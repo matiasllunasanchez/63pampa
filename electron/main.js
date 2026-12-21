@@ -291,6 +291,10 @@ ipcMain.on('rendimiento-guardar', (e, texto) => {
       'MONITOR: ' + d.size.width + 'x' + d.size.height + ' · escala ' + d.scaleFactor + ' · ' + (d.displayFrequency || '?') + ' Hz · vsync ' + (PANT.vsync === false ? 'NO' : 'si'),
       'PLACA DE VIDEO:\n  ' + gpus,
       'ACELERACION (getGPUFeatureStatus): ' + JSON.stringify(app.getGPUFeatureStatus()),
+      // (21/12) la memoria de TODOS los procesos del juego (pagina, GPU, principal): las hojas grandes viven en los bitmaps del poder
+      'MEMORIA: ' + (() => { try { const m = app.getAppMetrics(); const mb = k => Math.round(k / 1024); return 'total ' + mb(m.reduce((a, x) => a + ((x.memory && x.memory.workingSetSize) || 0), 0)) + ' MB · ' +
+        m.map(x => x.type + ' ' + mb((x.memory && x.memory.workingSetSize) || 0)).join(' · ') + ' (MB, working set)'; } catch (err) { return '(sin datos)'; } })(),
+      'MEMORIA LIBRE DEL EQUIPO: ' + Math.round(require('os').freemem() / 1048576) + ' MB',
       '',
       String(texto || ''),
       '',

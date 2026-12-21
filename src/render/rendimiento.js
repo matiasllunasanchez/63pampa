@@ -5,6 +5,8 @@
 //     refresco del monitor y la version los agrega electron/main.js. Es lo que el jugador nos manda.
 //   · EL CONTADOR DE FPS (OPCIONES -> FPS, apagado de fabrica): un rotulo del HTML arriba a la izquierda, AFUERA del
 //     canvas — no cambia ni un pixel del juego, y no se graba en las capturas del canvas.
+import { SC } from './ctx.js';
+
 const MAX = 3600;   // cuadros que se recuerdan por modo (un minuto a 60 fps): los ultimos, no todos
 const modos = new Map();   // clave -> { iv: Float32Array, tr: Float32Array, n, i, total }
 let ultimo = 0, rotulo = null, verFps = false, ultRotulo = 0, ultInforme = 0;
@@ -55,6 +57,10 @@ export function informe() {
   L.push('PANTALLA: devicePixelRatio ' + (window.devicePixelRatio || 1) + ' · ventana ' + window.innerWidth + 'x' + window.innerHeight +
     ' · pantalla ' + screen.width + 'x' + screen.height);
   const cv = document.getElementById('g');
+  let nit = '?'; try { nit = JSON.parse(localStorage.getItem('rasante_nitidez')) || 'alta'; } catch (e) { nit = 'alta'; }
+  L.push('NITIDEZ: ' + String(nit).toUpperCase() + ' (guardada; vale al reiniciar) · buffer x' + SC + (/[?&]sc=/.test(location.search) ? ' (forzado por ?sc)' : ''));
+  const mem = performance.memory;
+  if (mem) L.push('MEMORIA JS de la pagina: ' + Math.round(mem.usedJSHeapSize / 1048576) + ' MB usados de ' + Math.round(mem.jsHeapSizeLimit / 1048576) + ' MB');
   if (cv) L.push('CANVAS: ' + cv.width + 'x' + cv.height + ' · se ve a ' + Math.round(cv.getBoundingClientRect().width) + 'x' + Math.round(cv.getBoundingClientRect().height) + ' (px CSS)');
   L.push('');
   L.push('MODO                  CUADROS   FPS   INTERVALO ms p50 / p95 / p99   TRABAJO ms p50 / p95 / p99');
