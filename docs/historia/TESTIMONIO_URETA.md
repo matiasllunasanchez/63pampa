@@ -80,6 +80,11 @@ Lo contó el autor el 20/12 como testimonio de Ureta. No está verificado: falta
    - El juego hoy: en r5 la escolta dura 30 s hasta que el Exocet impacta (`ESCOLTA_DURA` en game.js), y la pasada de las bombas llega 2 s después del impacto (`ESC_FIN.VER`).
 3. **Los "copos negros".** La artillería del buque dejaba manchas negras en el aire: los proyectiles que no pegaban estallaban solos a cierta distancia.
    - El juego hoy: el cañón de 4,5" solo levanta columnas de agua o de tierra (`systems/artilleria.js`, `render/columna.js`); no hay estallidos en el aire.
+4. **La pintura de los A-4 de San Julián.** Contado por Matías el 20/12, de un video que está mirando. ¿Es el mismo video citado arriba? No se comprobó.
+   - Se agregó la franja amarilla después de que el fuego propio derribara a dos aviones argentinos.
+   - Después los repintaron en un "celeste verde" hecho con las pinturas que tenían los vecinos de San Julián.
+   - San Julián fue declarada ciudad histórica.
+   - Las referencias y lo que hace hoy el juego están en `PREGUNTAS_HISTORICAS.md`, sección "A-4 de San Julián: franjas amarillas y el celeste verde".
 
 ## Frases
 - "Con poco, hicimos mucho." Al autor le gusta. Antes de usarla citada en un texto público, hay que confirmar en el video que la dice así, textual.

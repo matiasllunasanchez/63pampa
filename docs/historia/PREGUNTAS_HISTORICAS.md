@@ -1910,7 +1910,7 @@ El juego hoy:
 - La ficha del A-4C dice "Del Grupo 4 de Caza, desde San Julián" (`src/data/planes.js`).
 - La panza es `PANZA = '#a6bed2'` (`tools/blender/modelos.py`), un celeste más gris.
 
-**Sin verificar** (lo contó Matías, de un video que está mirando; todavía no dio la fuente):
+**Sin verificar.** Es testimonio de Ureta, en el video que está mirando Matías, que lo contó el 20/12. No se comprobó si es el mismo video ya citado (7WGVVCZrKuc). Ver `TESTIMONIO_URETA.md`, punto 4:
 - La franja se agregó después de que el fuego propio derribara a dos aviones argentinos.
 - Después los repintaron en un "celeste verde" híbrido, hecho con las pinturas que tenían los vecinos de San Julián.
 - San Julián fue declarada ciudad histórica, alrededor de 2022.
@@ -1953,6 +1953,6 @@ Primero se pintaron de amarillo y después se taparon con turquesa, y el amarill
 Respuesta a la duda de Matías, por ahora: las referencias sugieren las dos cosas a la vez, arriba de las alas, en la deriva y debajo de los tanques. Ninguna fuente primaria lo confirma. El juego hoy: solo la franja en las alas (56–70 % de la envergadura), tanques del color de la panza y deriva sin amarillo.
 
 Preguntas:
-- ¿De dónde sale la historia de las pinturas de San Julián?
+- ~~¿De dónde sale la historia de las pinturas de San Julián?~~ Cerrada: la cuenta Ureta (ver arriba).
 - ¿Qué A-4 se repintaron, y desde cuándo?
 - ¿Cuál era el color real de la panza? (Ver también "La pintura del A-4C — 6/12".)
