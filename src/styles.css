@@ -684,3 +684,7 @@
 
 /* EL MOUSE QUIETO SE ESCONDE (2/12, core/input.js): en todo el juego, menus incluidos — moverlo lo trae */
 body.sin-mouse, body.sin-mouse * { cursor: none !important; }
+
+/* LA MANO DE JUAN (20/12, el autor eligio "Caveat"): Caveat Medium, SIL OFL 1.1, (c) 2014 The Caveat Project Authors — la licencia
+   al lado, en assets/fonts/caveat/OFL.txt */
+@font-face { font-family: 'CaveatMedium'; src: url('../assets/fonts/caveat/Caveat-Medium.ttf') format('truetype'); font-display: block; }
