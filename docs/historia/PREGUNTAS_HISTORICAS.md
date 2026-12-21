@@ -1938,6 +1938,20 @@ Cuarta referencia de Matías, sin rótulo. + INVESTIGACIONES la ubica en la etap
 
 Comparado con la primera maqueta, este turquesa es más verde y más saturado. El juego hoy: `PANZA = '#a6bed2'`, un celeste grisáceo.
 
+Quinta referencia de Matías, con su duda: no sabe si la franja iba abajo o arriba de las alas. Es una maqueta a escala con camuflaje verde y marrón. El amarillo cubre la parte de afuera de las alas por arriba, desde las puntas hacia adentro, y hay una franja en la deriva con la bandera.
+
+Sexta referencia de Matías, rotulada "amarillo": una foto que parece de la época, de un A-4 despegando, con camuflaje arena y oscuro. Tiene una franja amarilla en la deriva, con escarapela, y amarillo debajo de los tanques. No se verificó la fecha ni la unidad.
+
+Fuente secundaria (una nota de modelismo, no una fuente primaria; esta sesión no la leyó): https://www.hyperscale.com/2007/features/2004/a4cppds_1.htm. Según + INVESTIGACIONES, dice que en el A-4C las franjas de identificación iban:
+- arriba de las alas;
+- en la deriva;
+- en la cara de afuera de los pilones interiores;
+- debajo de los tanques.
+
+Primero se pintaron de amarillo y después se taparon con turquesa, y el amarillo se transparentaba en parte. Eso uniría el "celeste verde" con tapar las franjas amarillas, pero no está confirmado.
+
+Respuesta a la duda de Matías, por ahora: las referencias sugieren las dos cosas a la vez, arriba de las alas, en la deriva y debajo de los tanques. Ninguna fuente primaria lo confirma. El juego hoy: solo la franja en las alas (56–70 % de la envergadura), tanques del color de la panza y deriva sin amarillo.
+
 Preguntas:
 - ¿De dónde sale la historia de las pinturas de San Julián?
 - ¿Qué A-4 se repintaron, y desde cuándo?
