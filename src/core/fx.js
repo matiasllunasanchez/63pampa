@@ -41,6 +41,16 @@ export function proj(x, y, z) {
   return { x: W / 2 + (x - cam.x + bendW(z)) * k, y: HOR + (cam.y - y) * k, k };
 }
 
+/** LA MISMA PROYECCION, escrita en `o` en vez de en un objeto nuevo (21/12, RENDIMIENTO: los bucles calientes —las
+ *  lomas, render/colinas.js— proyectan miles de vertices por cuadro). Misma cuenta, mismo orden: mismos bits. */
+export function projEn(o, x, y, z) {
+  z += cam.atras;
+  if (z < 0.25) { o.x = -1e5; o.y = -1e5; o.k = 1e-4; return o; }
+  const k = F / z;
+  o.x = W / 2 + (x - cam.x + bendW(z)) * k; o.y = HOR + (cam.y - y) * k; o.k = k;
+  return o;
+}
+
 // CUANTO DURA UN CARTEL: sale del LARGO DEL TEXTO, y no de una constante.
 //
 // Volando rasante nadie lee de un tiron. Se lee en RAFAGAS de decimas, entre correccion y

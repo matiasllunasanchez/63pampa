@@ -8,15 +8,27 @@ import { RADAR_AMIGO_OP } from '../data/tuning.js';
 
 const COL = { gb: [96, 255, 120], arg: [140, 210, 255] };
 
+// (21/12, RENDIMIENTO: el string del color se armaba en cada tramo — miles por cuadro, el 10 % del cuadro en las islas).
+// Se recuerda por color y alfa: EL MISMO texto que antes, armado una sola vez.
+const RGBA = new Map();
+function rgbaDe(r, g, b, aTxt) {
+  const k = (r << 16 | g << 8 | b) + aTxt;   // el alfa ya es texto ("0.123"): la clave es exacta
+  let v = RGBA.get(k);
+  if (v === undefined) { v = `rgba(${r},${g},${b},${aTxt})`; if (RGBA.size > 20000) RGBA.clear(); RGBA.set(k, v); }
+  return v;
+}
+
 export function drawRedIslas(R) {
   if (!R || !R.tramos.length) return;
   // (20/12, el autor via DEMO: "en ISLAS el radar amigo bajar a opacidad 20%"): el nuestro, el 20 % del 0,7 de antes (systems/islas/radar3d.js)
   const c = COL[R.bando] || COL.gb, T = R.tramos, k = R.bando === 'arg' ? RADAR_AMIGO_OP : R.visto ? 1 : 0.7;
   ctx.lineWidth = 1;
+  let ult = null;
   for (let i = 0; i < T.length; i += 6) {
     const a = T[i + 4] * k, o = T[i + 5];
     const m = Math.min(255, 1 + o * 0.6);
-    ctx.strokeStyle = `rgba(${Math.min(255, c[0] * m) | 0},${Math.min(255, c[1] * m) | 0},${Math.min(255, c[2] * m) | 0},${a.toFixed(3)})`;
+    const col = rgbaDe(Math.min(255, c[0] * m) | 0, Math.min(255, c[1] * m) | 0, Math.min(255, c[2] * m) | 0, a.toFixed(3));
+    if (col !== ult) { ctx.strokeStyle = col; ult = col; }   // (21/12) el mismo color no se vuelve a fijar
     ctx.beginPath(); ctx.moveTo(T[i], T[i + 1]); ctx.lineTo(T[i + 2], T[i + 3]); ctx.stroke();
   }
   ctx.lineWidth = 1;

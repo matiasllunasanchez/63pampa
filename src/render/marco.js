@@ -34,8 +34,15 @@ const OVER = 96;
 
 /** Color con alfa en hexa (#rrggbbaa). Mismo helper que drawVeil: el degradado necesita el alfa
  *  DENTRO del color, no en globalAlpha, porque cada parada del degradado tiene el suyo. */
+// (21/12, RENDIMIENTO: ~860 strings por cuadro, dos por fila) EL MISMO texto, recordado por color y byte de alfa
+const HEXA = new Map();
 function hexA(c, k) {
-  return c + Math.round(Math.max(0, Math.min(1, k)) * 255).toString(16).padStart(2, '0');
+  const b = Math.round(Math.max(0, Math.min(1, k)) * 255);
+  let t = HEXA.get(c);
+  if (t === undefined) { t = []; HEXA.set(c, t); }
+  let v = t[b];
+  if (v === undefined) { v = c + b.toString(16).padStart(2, '0'); if (b >= 0 && b <= 255) t[b] = v; }
+  return v;
 }
 
 /** ¿Esta activo el marco? Unico lugar del codigo que sabe que 'off' es el valor apagado. */

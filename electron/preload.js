@@ -25,6 +25,7 @@ contextBridge.exposeInMainWorld('rasanteVentana', {
   vsyncGuardado: process.argv.includes('--rasante-novsync') ? false : true,
   reiniciar: () => ipcRenderer.send('reiniciar'),   // (3/12) cierra y vuelve a abrir el juego (VSYNC, SIN BORDES)
   salir: () => ipcRenderer.send('salir'),   // SALIR del menu: cierra la app entera (electron/main.js)
+  rendimiento: texto => ipcRenderer.send('rendimiento-guardar', String(texto)),   // (21/12) <userData>/rendimiento.txt
 });
 // LOS TEMAS DE music/original, como estan en la carpeta (electron/main.js; los usa systems/audio.js)
 contextBridge.exposeInMainWorld('rasanteMusica', {

@@ -901,6 +901,7 @@ export const radaresEscena = () => (enPasillo() && I.puesto ? { lista: teatro.ra
  *  RADAR_BAJO metros sobre el relieve, con ondas que nacen en el centro. Solo cerca tuyo (se apaga a RED_LEJOS).
  *  Devuelve los tramos YA PROYECTADOS (pixeles) con su alfa: los dibuja render/islas_radar.js. (Desde arriba la
  *  dibuja radar3d.js: en estas vistas el mar del pasillo va encima del 3D.) */
+const RED_OUT = [];   // (21/12) la salida de redRadar, reusada: la dibuja render/islas_radar.js en el mismo cuadro
 const RED_ANILLO = 400, RED_PASO = 120, RED_RAYOS = 96, RED_LEJOS = 4500, RED_CERCA = 1200, ONDA_V = 2500, ONDA_CADA = 5000;
 export function redRadar(t) {
   if (!vistaPasillo() || !I.puesto) return null;
@@ -908,33 +909,41 @@ export function redRadar(t) {
   const r = teatro.radares().find(q => q.n === z.red);   // (teatro.js: encima del radar, o recien entrado a la nuestra)
   if (!r) return null;
   const pz = enCabina() ? CABINA.PZ : CABINA.PZ_AFUERA, sy = Math.sin(P3.yaw), cy = Math.cos(P3.yaw);
-  const out = [];
+  // (21/12, RENDIMIENTO: sin un objeto por punto ni por alfa; el arreglo de salida se reusa) — LA MISMA CUENTA, en el
+  // mismo orden: el punto anterior vive en variables sueltas (pv = no hay) y el actual en qx/qy/qrc/qd
+  const out = RED_OUT; out.length = 0;
+  let pv = false, px = 0, py = 0, prc = 0, pd = 0, qx = 0, qy = 0, qrc = 0, qd = 0;
   const pto = (x, zz) => {
     const dx = x - P3.x, dz = zz - P3.z, d = sy * dx - cy * dz;
-    if (d < 4) return null;
+    if (d < 4) return false;
     const y = Math.max(mundo.sueloH(x, zz), 0) + RADAR_BAJO - P3.g;
     const s = proj(plane.x + cy * dx + sy * dz, y, d + pz);
-    return { x: s.x, y: s.y, rc: Math.hypot(x - r.x, zz - r.z), dist: Math.hypot(dx, dz) };
+    qx = s.x; qy = s.y; qrc = Math.hypot(x - r.x, zz - r.z); qd = Math.hypot(dx, dz);
+    return true;
   };
-  const alfa = (q) => {
-    const lejos = 1 - Math.max(0, Math.min(1, (q.dist - RED_CERCA) / (RED_LEJOS - RED_CERCA)));
-    const dd = (((q.rc - t * ONDA_V) % ONDA_CADA) + ONDA_CADA) % ONDA_CADA;
+  // el tramo del punto anterior al actual, con el alfa del ANTERIOR (como antes: `alfa(a)`)
+  const tramo = () => {
+    const lejos = 1 - Math.max(0, Math.min(1, (pd - RED_CERCA) / (RED_LEJOS - RED_CERCA)));
+    const dd = (((prc - t * ONDA_V) % ONDA_CADA) + ONDA_CADA) % ONDA_CADA;
     const onda = Math.exp(-dd * dd / 90000) + Math.exp(-(ONDA_CADA - dd) * (ONDA_CADA - dd) / 90000);
-    const borde = q.rc > r.r - 400 ? 1 : 0;
-    return { a: lejos * Math.min(1, 0.55 + 0.9 * onda + 0.6 * borde), onda };
+    const borde = prc > r.r - 400 ? 1 : 0;
+    const a = lejos * Math.min(1, 0.55 + 0.9 * onda + 0.6 * borde);
+    if (a > 0.02) out.push(px, py, qx, qy, a, onda);
   };
-  const tramo = (a, b) => { if (!a || !b) return; const k = alfa(a); if (k.a > 0.02) out.push(a.x, a.y, b.x, b.y, k.a, k.onda); };
+  // un paso del recorrido: el punto nuevo, cortado si cae lejos; si hay anterior, el tramo; y el nuevo pasa a anterior
+  const paso = (x, zz) => {
+    const hay = pto(x, zz);
+    if (hay && qd > RED_LEJOS) { pv = false; return; }
+    if (hay && pv) tramo();
+    pv = hay; if (hay) { px = qx; py = qy; prc = qrc; pd = qd; }
+  };
   const D = Math.hypot(P3.x - r.x, P3.z - r.z), th = Math.atan2(P3.z - r.z, P3.x - r.x);
   // los ANILLOS cerca tuyo
   for (let d = RED_ANILLO; d <= r.r; d += RED_ANILLO) {
     if (Math.abs(d - D) > RED_LEJOS) continue;
-    const half = Math.min(Math.PI, RED_LEJOS / Math.max(d, 1) * 1.2), paso = RED_PASO / d;
-    let prev = null;
-    for (let a = th - half; a <= th + half; a += paso) {
-      const q = pto(r.x + Math.cos(a) * d, r.z + Math.sin(a) * d);
-      if (q && q.dist > RED_LEJOS) { prev = null; continue; }
-      tramo(prev, q); prev = q;
-    }
+    const half = Math.min(Math.PI, RED_LEJOS / Math.max(d, 1) * 1.2), pasoA = RED_PASO / d;
+    pv = false;
+    for (let a = th - half; a <= th + half; a += pasoA) paso(r.x + Math.cos(a) * d, r.z + Math.sin(a) * d);
   }
   // los RAYOS que salen del centro
   for (let k = 0; k < RED_RAYOS; k++) {
@@ -942,12 +951,8 @@ export function redRadar(t) {
     // (donde el rayo pasa mas cerca tuyo, y de ahi para los dos lados)
     const along = (P3.x - r.x) * c + (P3.z - r.z) * sn, perp = Math.abs(-(P3.x - r.x) * sn + (P3.z - r.z) * c);
     if (perp > RED_LEJOS || along < -RED_LEJOS) continue;
-    let prev = null;
-    for (let d = Math.max(0, along - RED_LEJOS); d <= Math.min(r.r, along + RED_LEJOS); d += RED_PASO) {
-      const q = pto(r.x + c * d, r.z + sn * d);
-      if (q && q.dist > RED_LEJOS) { prev = null; continue; }
-      tramo(prev, q); prev = q;
-    }
+    pv = false;
+    for (let d = Math.max(0, along - RED_LEJOS); d <= Math.min(r.r, along + RED_LEJOS); d += RED_PASO) paso(r.x + c * d, r.z + sn * d);
   }
   return { tramos: out, bando: r.bando, visto: z.visto };
 }

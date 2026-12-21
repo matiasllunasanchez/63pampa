@@ -273,6 +273,31 @@ function salir() {
   app.quit();
   setTimeout(() => app.exit(0), 2000).unref();
 }
+// EL INFORME DE RENDIMIENTO (21/12, docs/sistemas/RENDIMIENTO_21-12.md): la pagina manda los ms por modo
+// (src/render/rendimiento.js) y aca se le suma lo que solo sabe Electron — la placa, si la aceleracion esta prendida,
+// el refresco del monitor— y se escribe <userData>/rendimiento.txt. Es lo que un jugador con el juego lento nos manda.
+let gpuBasica = null;
+app.whenReady().then(() => app.getGPUInfo('basic').then(i => { gpuBasica = i; }).catch(() => {}));
+ipcMain.on('rendimiento-guardar', (e, texto) => {
+  try {
+    const win = BrowserWindow.fromWebContents(e.sender);
+    const d = win ? screen.getDisplayMatching(win.getBounds()) : screen.getPrimaryDisplay();
+    const gpus = gpuBasica && gpuBasica.gpuDevice ? gpuBasica.gpuDevice.map(g => (g.active ? '[activa] ' : '') + 'vendor 0x' + (g.vendorId || 0).toString(16) +
+      ' device 0x' + (g.deviceId || 0).toString(16) + (g.driverVersion ? ' driver ' + g.driverVersion : '') + (g.deviceString ? ' ' + g.deviceString : '')).join('\n  ') : '(sin datos)';
+    const out = [
+      'RASANTE ' + app.getVersion() + ' · rendimiento · ' + new Date().toISOString(),
+      'SISTEMA: ' + process.platform + ' ' + require('os').release() + ' · ' + process.arch + ' · CPU ' + ((require('os').cpus()[0] || {}).model || '?') +
+        ' x' + require('os').cpus().length + ' · RAM ' + Math.round(require('os').totalmem() / 1073741824) + ' GB · Electron ' + process.versions.electron,
+      'MONITOR: ' + d.size.width + 'x' + d.size.height + ' · escala ' + d.scaleFactor + ' · ' + (d.displayFrequency || '?') + ' Hz · vsync ' + (PANT.vsync === false ? 'NO' : 'si'),
+      'PLACA DE VIDEO:\n  ' + gpus,
+      'ACELERACION (getGPUFeatureStatus): ' + JSON.stringify(app.getGPUFeatureStatus()),
+      '',
+      String(texto || ''),
+      '',
+    ].join('\n');
+    fs.writeFileSync(path.join(app.getPath('userData'), 'rendimiento.txt'), out);
+  } catch (err) { console.error('[RASANTE] rendimiento.txt:', err && err.message); }
+});
 ipcMain.on('salir', () => salir());
 // (3/12, el autor: "si requiere reinicio que un modal confirme y reinicie el juego"): VSYNC y pasar a/desde SIN BORDES
 // se aplican al crear la ventana. REINICIAR AHORA (src/game.js avisoReinicio) abre una copia nueva y cierra esta.

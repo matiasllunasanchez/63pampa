@@ -14,7 +14,8 @@
 import { ctx, px, W, H, HOR, F } from './ctx.js';
 import { cam } from '../core/state.js';
 import { run } from '../core/run.js';
-import { proj } from '../core/fx.js';
+import { proj, projEn } from '../core/fx.js';
+const PQ = { x: 0, y: 0, k: 0 };   // (21/12) el punto proyectado de las lomas, reusado
 import { bendW, paredH } from '../core/zigzag.js';
 import { colinaH, ruido } from '../core/tierra.js';
 import { esTierraEn, rampaTierra, islaEn, sueloEn, orillaS, ladoEn } from '../core/geografia.js';
@@ -181,7 +182,7 @@ export function colinasHasta(zCorte) {
         const t = tierraAdentro(x, wz, costa);
         HS[i] = t > 0 ? colinaH(x, wz) * rampa * t : 0;
         if (HS[i] > hMax) hMax = HS[i];
-        const p = proj(x, HS[i], camZ);
+        const p = projEn(PQ, x, HS[i], camZ);   // (21/12: sin un objeto por vertice)
         PX[i] = p.x; PY[i] = p.y;
       }
       if (S.hay && hMax > 0.05) {

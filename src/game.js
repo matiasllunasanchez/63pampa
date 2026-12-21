@@ -227,6 +227,7 @@ import { drawAureola, AURA_NORMAL, AURA_DBG } from './render/aureola.js';   // A
 import * as menus from './render/menus.js';
 import { drawMapaIslas, marco as marcoMapa } from './render/islas_mapa.js';
 import { drawRedIslas, drawAmenazas } from './render/islas_radar.js';
+import * as rendimiento from './render/rendimiento.js';   // (21/12) rendimiento.txt y el contador de FPS
 import { stepRain, stepSpray, drawRain, RAIN_N, modoNieve, lluviaRapida } from './render/rain.js';
 import { drawViento } from './render/viento.js';
 import { geoExterna } from './core/geografia.js';
@@ -5703,6 +5704,9 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       { desc: 'optdEscala', label: () => T('optEscala'), opts: ['entera', 'llenar'], names: () => [T('optEscala_entera'), T('optEscala_llenar')],
         get: () => cfg.escala || 'llenar', save: 'rasante_escala2', set: v => { cfg.escala = v; setEscalaModo(v); } },
       // VSYNC (2/12): se aplica al reiniciar (electron/main.js PANT); sin vsync, el tope de FPS_TOPE
+      // EL CONTADOR DE FPS (21/12, RENDIMIENTO): un rotulo afuera del juego, apagado de fabrica (render/rendimiento.js)
+      { desc: 'optdFps', label: () => T('optFps'), opts: ['si', 'no'], names: yesNo, def: 'no',
+        get: () => cfg.fps || 'no', save: 'rasante_fps', set: v => { cfg.fps = v; rendimiento.setVerFps(v === 'si'); } },
       { desc: 'optdVsync', label: () => T('optVsync') + ' · ' + T('optAlReiniciar'), opts: ['si', 'no'], names: yesNo,
         def: 'si', get: () => cfg.vsync || (window.rasanteVentana && window.rasanteVentana.vsyncGuardado === false ? 'no' : 'si'), save: 'rasante_vsync',
         set: v => { cfg.vsync = v; if (window.rasanteVentana && window.rasanteVentana.vsync) window.rasanteVentana.vsync(v === 'si'); } },
@@ -14081,10 +14085,17 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     // freno, calentando la GPU. Se salta el cuadro que llega antes de 1/FPS_TOPE (con vsync, ni se mira)
     const FPS_TOPE = 240, SIN_VSYNC = typeof window !== 'undefined' && !!window.rasanteVentana && window.rasanteVentana.vsyncGuardado === false;
     let ultCuadro = -1e9;
+    // EL MODO PARA EL INFORME DE RENDIMIENTO: el menu, o el modo de juego (y LAS ISLAS en 3D aparte, que es otro dibujo)
+    const claveRendimiento = () => {
+      if (S.state !== 'play') return S.state === 'title' || S.state === 'options' ? 'menu' : S.state;
+      return gameMode + (islas.enPasillo() && arena3D.isOn() ? '·islas3D' : '');
+    };
     function frame(now) {
       if (SIN_VSYNC && now - ultCuadro < 1000 / FPS_TOPE - 0.5) { requestAnimationFrame(frame); return; }
       ultCuadro = now;
-      try { frameCuerpo(now); }
+      // (21/12, RENDIMIENTO) cuanto tarda el cuadro y cada cuanto llega, por modo: render/rendimiento.js
+      const t0Cuadro = performance.now();
+      try { frameCuerpo(now); rendimiento.cuadro(now, performance.now() - t0Cuadro, claveRendimiento()); }
       catch (e) {
         erroresCuadro++;
         const nota = { t: Date.now(), estado: S.state, msg: String(e && e.message), pila: String(e && e.stack).slice(0, 2000) };
