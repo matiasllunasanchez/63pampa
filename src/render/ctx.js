@@ -324,7 +324,7 @@ export function tinta(s, x, y, col, sem = 0) {
  *  la de la birome porque el lapiz se lee con menos contraste. Un brillo apenas, el del grafito. `col` null = el gris del grafito. */
 export const GRAFITO_LAPIZ = '#3e3d42';
 const granos = new Map();
-function grano(col) {
+export function grano(col) {
   let pat = granos.get(col);
   if (pat) return pat;
   const c = document.createElement('canvas'); c.width = c.height = 48;
