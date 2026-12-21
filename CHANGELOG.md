@@ -16,6 +16,19 @@ anterior y se sube el número que corresponde:
 - **Y (menor):** contenido o funciones nuevas (modos, aviones, mecánicas, pantallas).
 - **Z (parche):** solo arreglos y ajustes, sin nada nuevo.
 
+## 0.30.2 — 21/12/2026 (Steam BuildID: pendiente)
+
+- **Tablero gastado:** tornillos, bisel, juntas, remaches y mugre sobre las placas. Todas las agujas iguales a la de velocidad; la del combustible, más larga y fina. Las marcas de los relojes, con trazo suave.
+- **Arma secundaria:** selector de tres renglones con lámparas, VACÍO en amarillo, y el tanque dibujado en corte con el combustible a su nivel real. La rueda usa los mismos dibujos.
+- **Testigos:** combustible, velocidad, altura y gas como luces planas de auto viejo, prendidas en su color. Una luz del R3 en POTENCIA.
+- **Horizonte y brújula** centrados; el avioncito del horizonte, en trazo.
+- **Turbina:** el brillo de la tobera sigue al gas, y el turbo vuelve a ser azul eléctrico.
+- **Hielo:** copo nuevo y escarcha en el vidrio.
+- **Alarma:** un solo borde, al mismo ritmo que el aviso.
+- **DESTREZA:** la leyenda en papel, con los aros en lápiz de color.
+- **Piloto y estante:** borde, remaches y foto redondeada. JUAN y el globito de ESTAMPITAS, más chicos.
+- **Arreglo:** los números del conteo antes de la misión ya no salen recortados arriba.
+
 ## 0.30.1 — 21/12/2026 (Steam BuildID: 27573385)
 
 - **Álbum de estampitas, a nuevo:** título en estencil, la primera sección a máquina y la segunda contada por Juan a lápiz, con su cara.
