@@ -21,7 +21,24 @@ export let PZ = 16;      // profundidad a la que vuela el avion (= CABINA.PZ_AFU
 // …salvo en PRIMERA PERSONA (core/cabina.js): ahi el avion queda pegado al ojo. Es la unica escritura,
 // la hace game.js una vez por cuadro; todo lo demas lo LEE (live binding del modulo).
 export function setPZ(z) { PZ = z; }
-export const SC = 2;     // buffer 2x
+// LA NITIDEZ (21/12, el autor via DEMO: "las letras en general estan medio borrosas", "zona de radar, altura, etc, todo se ve
+// blureado"; aprobado "Yes, with the toggle"): el buffer sigue a la PANTALLA. Con 1080 o mas de alto fisico va a 4x (1920x1080) y
+// lo dibujado con codigo —texto, agujas, marcas, cajas— sale a la resolucion del monitor en vez de estirado; debajo, el 2x de
+// siempre. Solo 2 o 4: U·SC tiene que dar entero (con 3 seria 4.5 pixeles por unidad de diseño = medio pixel), y el buffer no
+// pasa de lo que muestra la pantalla. OPCIONES -> NITIDEZ BAJA lo vuelve a 2 (PCs flojas); se aplica al reiniciar.
+// `?sc=2` / `?sc=4` lo fuerza (tools/perf.js mide los dos).
+export const SC_BASE = 2;   // la escala con la que se afino todo: lo que se mide en pixeles del buffer se piensa en esta
+export const SC = (() => {
+  const q = typeof location !== 'undefined' && /[?&]sc=([24])\b/.exec(location.search);
+  if (q) return +q[1];
+  try { if (JSON.parse(localStorage.getItem('rasante_nitidez')) === 'baja') return SC_BASE; } catch (e) { }
+  let alto = 0;
+  try { alto = screen.height * (window.devicePixelRatio || 1); } catch (e) { }
+  return alto >= 1000 ? 4 : SC_BASE;
+})();
+/** Lo que no sigue a la transformacion del contexto (shadowBlur, shadowOffset, `filter: blur(px)`) va en pixeles del BUFFER:
+ *  se multiplica por esto para que mida lo mismo que con el buffer de siempre. */
+export const KSC = SC / SC_BASE;
 
 // GRILLA DE DISEÑO del HUD, las pantallas y los menus. Esas capas son texto y cajas en
 // coordenadas ABSOLUTAS: subir la resolucion no les agrega detalle (el texto ya se rasteriza a la
@@ -143,7 +160,15 @@ let escalaModo = 'llenar';   // (2/12, autor) LLENAR de fabrica
 export function setEscalaModo(m) { escalaModo = m === 'llenar' ? 'llenar' : 'entera'; ajustarEscala(); }
 export function setAreaJuego(fn) { areaJuego = fn; ajustarEscala(); }
 
+// (21/12) CON LA NITIDEZ ALTA EL BUFFER PUEDE SER MAS GRANDE QUE LA CAJA (una ventana chica en un monitor 1080): achicar con vecino
+// mas cercano tira filas y columnas enteras y las rayas finas desaparecen. Ahi, y solo ahi, el navegador achica suavizando.
 export function ajustarEscala() {
+  ajustarCaja();
+  if (!stage) return;
+  const ve = cv.getBoundingClientRect().width * (window.devicePixelRatio || 1);
+  cv.style.imageRendering = ve > 0 && ve < cv.width - 1 ? 'auto' : '';
+}
+function ajustarCaja() {
   if (!stage) return;
   const dpr = window.devicePixelRatio || 1;
   // ADENTRO DEL GABINETE el juego mide lo que mide el tubo, sin escalones: la imagen cubre la
@@ -229,7 +254,7 @@ export function px(x, y, w, h, c) {
  *  mundo y nunca baja de 1: con el, una gota de 0,5 se dibujaba igual que una de 1. */
 export function pxFino(x, y, w, h, c) {
   ctx.fillStyle = c;
-  ctx.fillRect(Math.round(x * SC) / SC, Math.round(y * SC) / SC, Math.max(1, Math.round(w * SC)) / SC, Math.max(1, Math.round(h * SC)) / SC);
+  ctx.fillRect(Math.round(x * SC) / SC, Math.round(y * SC) / SC, Math.max(KSC, Math.round(w * SC)) / SC, Math.max(KSC, Math.round(h * SC)) / SC);   // (lo minimo: medio pixel de mundo, como siempre)
 }
 
 /** Velo semitransparente sobre todo el mundo: la base de las pantallas de menu y de fin. */
@@ -302,14 +327,14 @@ if (typeof CanvasRenderingContext2D !== 'undefined') {
  *  se ven a traves del trazo), cada letra carga un poco mas o un poco menos de tinta (fijo por letra, no titila) y el borde se
  *  corre apenas, como tinta que chupa la fibra. Sin sombra dura. Escribe con la fuente, la alineacion y el alfa que ya tenga `ctx`. */
 const RGB = c => { const h = c.replace('#', ''), n = parseInt(h.length === 3 ? h.replace(/./g, d => d + d) : h, 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
-export function tinta(s, x, y, col, sem = 0) {
+export function tinta(s, x, y, col, sem = 0, corre = 1) {   // corre: cuanto se corre la tinta en la fibra (1 = lo de siempre)
   s = String(s); if (!s) return;
   const a0 = ctx.globalAlpha, al = ctx.textAlign, total = ctx.measureText(s).width;
   let px = al === 'center' ? x - total / 2 : (al === 'right' || al === 'end') ? x - total : x;
   const [r, g, b] = RGB(col);
   ctx.save();
   ctx.globalCompositeOperation = 'multiply'; ctx.textAlign = 'left'; ctx.fillStyle = col;
-  ctx.shadowColor = `rgba(${r},${g},${b},0.4)`; ctx.shadowBlur = 1.8; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0;   // el corrido de la fibra
+  ctx.shadowColor = `rgba(${r},${g},${b},0.4)`; ctx.shadowBlur = 1.8 * KSC * corre; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0;   // el corrido de la fibra
   const k = total / Math.max(1e-6, [...s].reduce((w, c) => w + ctx.measureText(c).width, 0));   // (lo que la letra junta de a pares)
   for (let i = 0; i < s.length; i++) {
     const c = s[i], q = Math.sin((i + 1) * 12.9898 + sem * 78.233) * 43758.5453, carga = 0.66 + 0.3 * (q - Math.floor(q));

@@ -5,7 +5,7 @@
 // de un vistazo de que dependen.
 import * as glifos from './glifos.js';
 import { fichaPapel } from './papel.js';
-import { ctx, DW as W, DH as H, px, panel, wrapText, titleFont, menuFont, descFont, labelFont, handFont, juanFont, rotuloChicoFont, avisoFont, uiFont, cartelFont, tinta, lapiz, fuenteCruda } from './ctx.js';
+import { ctx, KSC, DW as W, DH as H, px, panel, wrapText, titleFont, menuFont, descFont, labelFont, handFont, juanFont, rotuloChicoFont, avisoFont, uiFont, cartelFont, tinta, lapiz, fuenteCruda } from './ctx.js';
 import { P, UI } from '../data/palette.js';
 import { T, L, tx, getLang, fechaMin } from '../core/i18n.js';
 import { wrapChars } from '../core/util.js';
@@ -245,7 +245,7 @@ export function drawResults(w) {
       const y0 = 124, yUlt = Y_PIE - (px ? 14 : 0), lh = cs.length > 1 ? Math.min(12, (yUlt - y0) / (cs.length - 1)) : 12;
       ctx.font = finFont(8); ctx.fillStyle = P.acento; ctx.fillText(T('tutConsejos'), W / 2, 111);
       ctx.save();
-      ctx.shadowColor = FIN_TXT.sombra; ctx.shadowBlur = 2; ctx.shadowOffsetY = 1;
+      ctx.shadowColor = FIN_TXT.sombra; ctx.shadowBlur = 2 * KSC; ctx.shadowOffsetY = KSC;
       cs.forEach((c, i) => {
         const s = '· ' + c; let f = 8;
         ctx.font = finFont(f);
@@ -435,7 +435,7 @@ export function continuar(x, y, t, align = 'center', px0 = 8) {
 }
 function bloque(lines, y, lh, color) {
   ctx.save();
-  ctx.shadowColor = FIN_TXT.sombra; ctx.shadowBlur = 2; ctx.shadowOffsetY = 1;
+  ctx.shadowColor = FIN_TXT.sombra; ctx.shadowBlur = 2 * KSC; ctx.shadowOffsetY = KSC;
   ctx.fillStyle = color;
   lines.forEach((l, i) => ctx.fillText(l, W / 2, y + i * lh));
   ctx.restore();
@@ -663,7 +663,7 @@ export function drawReintentar(w) {
   const R = REINTENTAR_UI;
   ctx.save();
   // (la franja y el filete los pone drawDead: REINTENTAR ya solo sale al perder)
-  ctx.shadowColor = FIN_TXT.sombra; ctx.shadowBlur = 2; ctx.shadowOffsetY = 1;
+  ctx.shadowColor = FIN_TXT.sombra; ctx.shadowBlur = 2 * KSC; ctx.shadowOffsetY = KSC;
   ctx.textAlign = 'right'; ctx.fillStyle = P.ink; ctx.font = finFont(7);
   ctx.fillText(T('retryAsk'), R.preg, R.by + 6.8);
   ctx.shadowColor = 'transparent';

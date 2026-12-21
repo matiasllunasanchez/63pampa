@@ -1,6 +1,6 @@
 // EL PAPEL DE LOS MENUS (19/12, docs/proyecto/ANALISIS_UI_PARECE_IA.md): en tierra, la interfaz es papel. Una sola hoja con su
 // fibra, hecha una vez en un lienzo aparte; cada ficha, cinta o carta es un recorte de esa hoja.
-import { ctx, W as NW, H as NH } from './ctx.js';
+import { ctx, KSC, W as NW, H as NH } from './ctx.js';
 import { UI } from '../data/palette.js';
 
 const K = 2;
@@ -35,7 +35,7 @@ export function hojaPegada(x, y, w, h, { dobla = true, k = 1, cintas = null } = 
   const rnd = azar(semilla(x, y, w));
   ctx.save();
   const s = ctx.createLinearGradient(x, y, x + w, y + h); s.addColorStop(0, 'rgba(0,0,0,0.25)'); s.addColorStop(1, 'rgba(0,0,0,0.6)');
-  ctx.save(); ctx.filter = 'blur(' + (1.5 * k) + 'px)'; ctx.fillStyle = s;
+  ctx.save(); ctx.filter = 'blur(' + (1.5 * k * KSC) + 'px)'; ctx.fillStyle = s;
   ctx.beginPath(); ctx.moveTo(x + k, y + k); ctx.lineTo(x + w + k, y + 1.5 * k); ctx.lineTo(x + w + 3 * k, y + h + 3 * k); ctx.lineTo(x + 1.5 * k, y + h + 1.5 * k); ctx.closePath(); ctx.fill(); ctx.restore();
   const p = dobla ? 4.5 * k : 0;
   ctx.save(); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w, y + h - p); ctx.lineTo(x + w - p, y + h); ctx.lineTo(x, y + h); ctx.closePath(); ctx.clip();
@@ -86,7 +86,7 @@ function cintaA(x, y, w, h) {
   const forma = () => { ctx.beginPath(); pts.forEach(([a, b], i) => i ? ctx.lineTo(a, b) : ctx.moveTo(a, b)); ctx.closePath(); };
   ctx.save();
   ctx.translate(x + w / 2 + dx, y + h / 2); ctx.rotate(ang); ctx.translate(-x - w / 2, -y - h / 2);
-  ctx.save(); ctx.shadowColor = 'rgba(0, 0, 0, 0.55)'; ctx.shadowBlur = 4; ctx.shadowOffsetX = 1; ctx.shadowOffsetY = 1.5;
+  ctx.save(); ctx.shadowColor = 'rgba(0, 0, 0, 0.55)'; ctx.shadowBlur = 4 * KSC; ctx.shadowOffsetX = KSC; ctx.shadowOffsetY = 1.5 * KSC;
   forma(); ctx.fillStyle = UI.papel; ctx.fill(); ctx.restore();
   forma(); ctx.clip(); papel(x, y, w, h); amarilleo(x, y, w, h, rnd);
   ctx.restore();
@@ -100,7 +100,7 @@ function cintaB(x, y, w, h) {
   ctx.translate(x + w / 2, y + h / 2); ctx.rotate(ang); ctx.translate(-x - w / 2, -y - h / 2);
   // la sombra: pegada a la izquierda (casi nada), despegada a la derecha (la punta levantada proyecta mas)
   const s = ctx.createLinearGradient(x, 0, x + w, 0); s.addColorStop(0, 'rgba(0,0,0,0.25)'); s.addColorStop(0.7, 'rgba(0,0,0,0.4)'); s.addColorStop(1, 'rgba(0,0,0,0.6)');
-  ctx.save(); ctx.filter = 'blur(1.5px)'; ctx.fillStyle = s;
+  ctx.save(); ctx.filter = 'blur(' + 1.5 * KSC + 'px)'; ctx.fillStyle = s;
   ctx.beginPath(); ctx.moveTo(x + 1, y + 1); ctx.lineTo(x + w + 1, y + 1.5); ctx.lineTo(x + w + 3, y + h + 3); ctx.lineTo(x + 1, y + h + 1.2); ctx.closePath(); ctx.fill(); ctx.restore();
   // el papel, con la punta de abajo a la derecha doblada para arriba
   const p = 4.5;

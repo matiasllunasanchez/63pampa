@@ -2,7 +2,7 @@
 // finitos como EN LA MIRA con el texto chiquito y me dice que es cada cosa, los vehiculos son con un color azul, las
 // municiones como misiles son con azul mas fluor y tipo brillante onda glow con efecto encendido y apagado").
 // game.js arma la lista (`marcasRadarSE`) mientras el SE tiene el radar prendido; aca solo se dibuja.
-import { ctx, px } from './ctx.js';
+import { ctx, px, KSC } from './ctx.js';
 import { run } from '../core/run.js';
 import { proj } from '../core/fx.js';
 
@@ -22,7 +22,7 @@ export function drawRadarSE(marcas) {
     const l = Math.round(s.x - hw), r = Math.round(s.x + hw), t = Math.round(s.y - hh), b = Math.round(s.y + hh);
     const a = Math.max(2, Math.round(Math.min(hw, hh) * 0.5));
     const col = m.mun ? FLUOR : AZUL;
-    if (m.mun) { ctx.shadowColor = FLUOR; ctx.shadowBlur = prendido ? 6 : 2; ctx.globalAlpha = prendido ? 1 : 0.4; }
+    if (m.mun) { ctx.shadowColor = FLUOR; ctx.shadowBlur = (prendido ? 6 : 2) * KSC; ctx.globalAlpha = prendido ? 1 : 0.4; }
     else { ctx.shadowBlur = 0; ctx.globalAlpha = 0.85; }
     // LOS CORCHETES, de un pixel: las cuatro esquinas
     for (const [x, dx] of [[l, 1], [r, -1]]) for (const [y, dy] of [[t, 1], [b, -1]]) {

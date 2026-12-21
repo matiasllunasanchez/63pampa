@@ -8,7 +8,7 @@
 import { sombraVolador } from './sombras.js';
 import { dibujarFauna } from './fauna.js';
 import { luz } from './brillo.js';
-import { ctx, px, pxFino, W, H, HOR, F, PZ, SC } from './ctx.js';
+import { ctx, px, pxFino, W, H, HOR, F, PZ, SC, KSC } from './ctx.js';
 import { theme, applyTheme } from './theme.js';
 import { caraOla, labioOla, tonoCara } from './ola_cara.js';
 import { rocio } from './rocio.js';   // (11/12: la salpicadura en puntos)
@@ -1938,7 +1938,7 @@ function drawSeaDots(landVisible, coastMode, geoOn) {
   const alfaA = a => { if (a !== gaUlt) { ctx.globalAlpha = a; gaUlt = a; } };
   const punto = (x, y, w, h, c) => {
     if (c !== fsUlt) { ctx.fillStyle = c; fsUlt = c; }
-    ctx.fillRect(Math.round(x * SC) / SC, Math.round(y * SC) / SC, Math.max(1, Math.round(w * SC)) / SC, Math.max(1, Math.round(h * SC)) / SC);
+    ctx.fillRect(Math.round(x * SC) / SC, Math.round(y * SC) / SC, Math.max(KSC, Math.round(w * SC)) / SC, Math.max(KSC, Math.round(h * SC)) / SC);
   };
   let wz = startZ;
   while (wz < dv + farZ) {
