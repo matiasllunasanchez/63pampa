@@ -16,7 +16,15 @@ anterior y se sube el número que corresponde:
 - **Y (menor):** contenido o funciones nuevas (modos, aviones, mecánicas, pantallas).
 - **Z (parche):** solo arreglos y ajustes, sin nada nuevo.
 
-## 0.30.0 — 21/12/2026 (Steam BuildID: pendiente)
+## 0.30.1 — 21/12/2026 (Steam BuildID: pendiente)
+
+- **Álbum de estampitas, a nuevo:** título en estencil, la primera sección a máquina y la segunda contada por Juan a lápiz, con su cara.
+- **El dato de cada estampita**, marcado en rojo y negrita dentro del propio texto.
+- **Las estampitas** van pegadas con cinta, con bordes troquelados, irregulares o rotos, y cada una con su inclinación, también en la grilla.
+- **La grilla** marca la elegida con un velo amarillo.
+- **Más aire** entre secciones.
+
+## 0.30.0 — 21/12/2026 (Steam BuildID: 27563318)
 
 - **Interfaz nueva de metal y papel:** instrumentos y placas rediseñados, color de acento del amarillo del logo, máquina de escribir en las cintas de papel y en el libro de vuelo, la mano de Juan y la de Mateo con letras propias.
 - **Carteles del centro:** todos abajo, los chicos del mismo tamaño. La caja de muerte es un cartel de peligro con franjas rojas; el relevo ya no la pisa.
