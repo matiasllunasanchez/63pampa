@@ -739,7 +739,11 @@ function cuentaBandera(num, frac, y) {
   ctx.font = 'bold ' + fs + 'px monospace';
   ctx.fillStyle = '#0a0e11aa';
   ctx.fillText(num, W / 2 + 1, y + 1);
-  const top = y - fs * 0.75, hgt = fs * 0.78;
+  // LAS FRANJAS SOBRE LA CIFRA DE VERDAD (21/12, el autor via DEMO: "Los numeros de conteo antes de arrancar la mision estan
+  // saliendo recortados arriba"): con el alto fijo (0,75 del cuerpo) la cifra en negrita asomaba por arriba y ahi solo se veia la
+  // sombra. Se mide la caja del dibujo y las tres franjas se reparten sobre ella
+  const m = ctx.measureText(num), asc = m.actualBoundingBoxAscent || fs * 0.75, desc = m.actualBoundingBoxDescent || 0;
+  const top = y - asc - 0.5, hgt = asc + desc + 1;
   const bands = [[0, 1 / 3, CELESTE], [1 / 3, 2 / 3, BLANCO], [2 / 3, 1, CELESTE]];
   for (const [a, b, col] of bands) {
     ctx.save();
