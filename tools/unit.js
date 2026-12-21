@@ -4927,7 +4927,7 @@ test('las luces de noche quedan detras: que imagen cae sobre cada luz, con cualq
   const [x, y] = girado(110, 50, { a: Math.PI / 2, cx: 100, cy: 50 }); cerca(x, 100); cerca(y, 60); assert.deepEqual(girado(3, 4, null), [3, 4]);
 });
 
-test('carteles del centro: ¡FALLASTE! PRÓXIMO BLANCO sale ultimo, y ¡ESCAPA! va a la mitad', async () => {
+test('carteles del centro: ¡FALLASTE! PRÓXIMO BLANCO sale ultimo; ¡ESCAPA!, ¡FALLASTE!, ¡NO IMPACTÓ! y CONCENTRACIÓN del mismo tamaño', async () => {
   const { crearTurno, LETREROS } = await import('../src/core/letrero.js'), { STRINGS } = await import('../src/data/strings.js');
   const t = crearTurno(), v = [];
   t.pon({ id: 'proximo', txt: 'FALLASTE', dura: 1.75 }, 0); t.pon({ id: 'tiro', txt: 'NO IMPACTO', dura: 1.2 }, 0); t.pon({ id: 'tiro', txt: 'AGUA', dura: 1.3 }, 0); t.pon({ id: 'escapa', txt: 'ESCAPA', dura: 1.75 }, 0);
@@ -4935,8 +4935,11 @@ test('carteles del centro: ¡FALLASTE! PRÓXIMO BLANCO sale ultimo, y ¡ESCAPA! 
   assert.equal(v.join(' > '), 'NO IMPACTO > AGUA > ESCAPA > FALLASTE > -', 'espera a los otros tres y no caduca');
   for (const k in LETREROS) if (k !== 'proximo') assert.ok(LETREROS[k].pri > LETREROS.proximo.pri, k);
   const rot = readFileSync(new URL('../src/render/rotulo.js', import.meta.url), 'utf8'), g = readFileSync(new URL('../src/game.js', import.meta.url), 'utf8');
-  assert.ok(/ROTULO_ESCAPA = ROTULO_ESCAPE \/ 2/.test(rot));
-  for (const id of ['escapa', 'proximo']) assert.ok(new RegExp(`id: '${id}', estilo: 'rojo', tam: ROTULO_ESCAPA,`).test(g), id);
+  // (20/12, el autor via DEMO: "No impacto y ESCAPA tienen qe tener el mismo tamaño"; "sí, igualá fallaste y momentum también"): ROTULO_PAR
+  assert.ok(/export const ROTULO_PAR = 15;/.test(rot) && /export const ROTULO_PAR_SUB = 12;/.test(rot));
+  for (const id of ['escapa', 'proximo']) assert.ok(new RegExp(`id: '${id}', estilo: 'rojo', tam: ROTULO_PAR,`).test(g), id);
+  assert.ok(/id: 'momentum', txt: T\('rot_mom1'\), estilo: 'momentum', tam: ROTULO_PAR,/.test(g), 'momentum');
+  assert.ok(/subTam: ROTULO_PAR_SUB/.test(g) && /txt === 'rot_noImpacto' \? ROTULO_PAR : ROTULO_ESCAPE/.test(g), 'sub y no impacto');
   for (const l of ['es', 'en']) { assert.ok(STRINGS[l].rot_fallaste && STRINGS[l].rot_proximo, l); assert.ok(!STRINGS[l].cicloErrado, 'nunca los dos'); }
 });
 

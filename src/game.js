@@ -146,7 +146,7 @@ import { drawBlanco, drawBlancoHud, SEMAFORO } from './render/blanco.js';
 import { letreros } from './core/letrero.js';
 import { drawLetrero, letreroCaja } from './render/letrero.js';
 import { seTocan, lugarLibre } from './core/hueco.js';
-import { radarTotal, ROTULO, ROTULO_T, ROTULO_NOMBRE, ROTULO_ESCAPE, ROTULO_ESCAPA, ROTULO_ESCAPA_SUB, ROTULO_CONC } from './render/rotulo.js';
+import { radarTotal, ROTULO, ROTULO_T, ROTULO_NOMBRE, ROTULO_ESCAPE, ROTULO_PAR, ROTULO_PAR_SUB } from './render/rotulo.js';
 import { tarjetaPiloto, TARJETA_LADO, tarjetaLugar, NUMEROS } from './render/hud.js';
 import { pilotoDelAvion } from './data/pilotos_avion.js';
 import { PULSO, EXO_INTRO } from './data/pulso.js';
@@ -6494,16 +6494,16 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       if (!enVuelo) { for (const id of ['escapa', 'momentum', 'radar']) letreros.quita(id); if (!(tiroSec && tiroSec.acierto && performance.now() < tiroSec.hasta)) letreros.quita('tiro'); }
       if (arranca('rasante', rotuloT0)) pon({ id: 'rasante', txt: T('rot_rasante'), logo: true, dura: ROTULO_T });
       if (arranca('radar', radarT0)) pon({ id: 'radar', txt: T('radarEntra'), dura: radarTotal(world.ESC_BARRE), barre: world.ESC_BARRE });
-      if (arranca('momentum', momT0)) pon({ id: 'momentum', txt: T('rot_mom1'), estilo: 'momentum', tam: ROTULO_CONC, sobrecarga: momNivel === 2 ? T('rot_momMax') : null, dura: ROTULO_T });
+      if (arranca('momentum', momT0)) pon({ id: 'momentum', txt: T('rot_mom1'), estilo: 'momentum', tam: ROTULO_PAR, sobrecarga: momNivel === 2 ? T('rot_momMax') : null, dura: ROTULO_T });
       if (arranca('errar', errarT0)) pon({ id: 'tiro', estilo: 'rojo', tam: ROTULO_ESCAPE, txt: T('rot_erraste'), dura: ROTULO_T / ERRASTE_VEL });
       // (19/12) la que se paso todavia viene cayendo: primero donde cayo, despues el ¡ESCAPA!
       if (escapaT0 >= 0 && letT0.escapa < 0 && tiroSec && !tiroSec.acierto && !tiroSec.cayo && pmissiles.includes(tiroSec.pm) && tiroSec.pm.z < 9999) escapaT0 = Math.max(escapaT0, performance.now() + 20);
       if (escapaT0 < 0 || escapaT0 <= performance.now()) if (arranca('escapa', escapaT0)) {
-        pon({ id: 'escapa', estilo: 'rojo', tam: ROTULO_ESCAPA, txt: T('rot_escapa'), dura: ROTULO_T });
+        pon({ id: 'escapa', estilo: 'rojo', tam: ROTULO_PAR, txt: T('rot_escapa'), dura: ROTULO_T });
       }
       // ¡FALLASTE! — PRÓXIMO BLANCO (19/12, el autor via DEMO: "debe aparecer como aparece ESCAPA… en el medio"): cuando el CICLO pasa al
       // blanco siguiente sin haberle pegado. Sale al final de la cola, y si el otro ya esta cerca no se dice
-      if (proximoErrado && enVuelo) { proximoErrado = false; pon({ id: 'proximo', estilo: 'rojo', tam: ROTULO_ESCAPA, txt: T('rot_fallaste'), sub: T('rot_proximo'), subTam: ROTULO_ESCAPA_SUB, dura: ROTULO_T }); }
+      if (proximoErrado && enVuelo) { proximoErrado = false; pon({ id: 'proximo', estilo: 'rojo', tam: ROTULO_PAR, txt: T('rot_fallaste'), sub: T('rot_proximo'), subTam: ROTULO_PAR_SUB, dura: ROTULO_T }); }
       if (gameMode !== 'cycle' || (objectiveDist > 0 && run.dist > objectiveDist * PROXIMO_HASTA)) letreros.quita('proximo');
       // EL NOMBRE DEL AVION en el relevo: primero el averiado (los restos), despues el que entra — los mismos textos del rotulo
       const rv = !enVuelo && squad.relevo();
@@ -6532,7 +6532,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     function tiroDice(r) {
       const ahora = performance.now(), vivo = !!tiroSec && ahora < tiroSec.hasta;
       const dice = (txt, estilo, dura, sub) => {
-        letreros.pon({ id: 'tiro', estilo, tam: ROTULO_ESCAPE, txt: T(txt), sub: sub ? T(sub) : null, dura }, ahora / 1000);
+        letreros.pon({ id: 'tiro', estilo, tam: txt === 'rot_noImpacto' ? ROTULO_PAR : ROTULO_ESCAPE, txt: T(txt), sub: sub ? T(sub) : null, dura }, ahora / 1000);
         tiroSec.hasta = Math.max(tiroSec.hasta, ahora) + dura * 1000;
       };
       // LO QUE LLEGA DESPUES, de la misma bomba: donde cayo la que no le pego, o la que estallo tarde

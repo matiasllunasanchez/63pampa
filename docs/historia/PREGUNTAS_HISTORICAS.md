@@ -1894,3 +1894,65 @@ Preguntas:
 Preguntas:
 - ¿Una o dos bombas? ¿Dependía de la distancia al blanco o del peso de la bomba (250 kg o 500 kg)?
 - ¿La configuración INDIA, con 3 tanques, es justamente la que dejaba lugar para una sola bomba?
+
+## Ureta: la suelta del Exocet, el orden del 30/5 y los copos negros — 20/12
+Testimonio de Ureta que contó el autor; sin verificar. El detalle está en `docs/historia/TESTIMONIO_URETA.md` (sección del 20/12).
+- ¿El Exocet caía apagado y después prendía, con estela de humo blanco?
+- ¿El 30/5 pegó primero el Exocet, unos 10 km adelante de los A-4C, y ellos soltaron un par de segundos después?
+- ¿Los proyectiles del buque que no pegaban estallaban solos en el aire y dejaban manchas negras?
+
+## A-4 de San Julián: franjas amarillas y el celeste verde (Matías, 20/12)
+
+**Verificado por + INVESTIGACIONES** (argentina.gob.ar/node/371808; esta sesión no leyó la página): las franjas amarillas servían para que la antiaérea propia distinguiera a los aviones argentinos de los enemigos.
+
+El juego hoy:
+- Dos de las cuatro variantes del A-4 llevan franjas amarillas (`tools/blender/modelos.py`, `_variantes`).
+- La ficha del A-4C dice "Del Grupo 4 de Caza, desde San Julián" (`src/data/planes.js`).
+- La panza es `PANZA = '#a6bed2'` (`tools/blender/modelos.py`), un celeste más gris.
+
+**Sin verificar.** Es testimonio de Ureta, que contó Matías el 20/12. Matías confirmó que está en el mismo video, cerca de las 3:20:00 (aproximado, según Matías): https://www.youtube.com/watch?v=7WGVVCZrKuc Ver `TESTIMONIO_URETA.md`, punto 4:
+- La franja se agregó después de que el fuego propio derribara a dos aviones argentinos.
+- Después los repintaron en un "celeste verde" híbrido, hecho con las pinturas que tenían los vecinos de San Julián.
+- San Julián fue declarada ciudad histórica, alrededor de 2022.
+
+Referencia que mandó Matías: una maqueta a escala, no una fuente primaria. Camuflaje arena y marrón arriba, panza turquesa ("celeste verde"), tanques de ala y franja en la deriva, escarapela argentina, sin franjas amarillas a la vista.
+
+Segunda referencia de Matías, rotulada por él "sin nada". + INVESTIGACIONES lo lee como el esquema liso, sin franjas y sin celeste verde; Matías no confirmó esa lectura. Es un A-4 exhibido al aire libre, con la foto fechada el 4/6/97 y una ciudad detrás. Parece un museo, pero el lugar no está verificado. Se ve:
+- arriba, marrón oscuro u oliva;
+- sin franjas amarillas;
+- panza y tanques gris azulado claro;
+- siluetas de buques bajo la cabina (marcas de misiones);
+- un escudo de unidad amarillo y negro en la nariz.
+
+Tercera referencia de Matías, rotulada "amarillo": un A-4 reabasteciéndose en vuelo (la canasta delante de la sonda), con "FUERZA AÉREA ARGENTINA" en la nariz y camuflaje arena y marrón. No se verificó la fecha ni la unidad. No tiene celeste verde. El amarillo de identificación está en:
+- los dos tanques de ala, enteros;
+- una franja en la deriva, con escarapela;
+- el ala, cerca de los pilones.
+
+El juego hoy: el amarillo es solo una franja en las alas, entre el 56 y el 70 % de la envergadura (`tools/blender/modelos.py`, `_variantes`, `AMARILLO_ID`). Los tanques van del color de la panza (`carga.tanque = PANZA`) y la deriva no tiene amarillo.
+
+Cuarta referencia de Matías, sin rótulo. + INVESTIGACIONES la ubica en la etapa del "celeste verde"; Matías no lo confirmó. Es la panza de una maqueta a escala, no una foto de la época:
+- toda la panza en un turquesa verdoso fuerte: alas, los dos tanques y los pilones;
+- una bomba oliva en el pilón central;
+- el camuflaje marrón de arriba apenas asoma en los bordes, con una escarapela y un escudo de unidad cerca de la cola.
+
+Comparado con la primera maqueta, este turquesa es más verde y más saturado. El juego hoy: `PANZA = '#a6bed2'`, un celeste grisáceo.
+
+Quinta referencia de Matías, con su duda: no sabe si la franja iba abajo o arriba de las alas. Es una maqueta a escala con camuflaje verde y marrón. El amarillo cubre la parte de afuera de las alas por arriba, desde las puntas hacia adentro, y hay una franja en la deriva con la bandera.
+
+Sexta referencia de Matías, rotulada "amarillo": una foto que parece de la época, de un A-4 despegando, con camuflaje arena y oscuro. Tiene una franja amarilla en la deriva, con escarapela, y amarillo debajo de los tanques. No se verificó la fecha ni la unidad.
+
+Fuente secundaria (una nota de modelismo, no una fuente primaria; esta sesión no la leyó): https://www.hyperscale.com/2007/features/2004/a4cppds_1.htm. Según + INVESTIGACIONES, dice que en el A-4C las franjas de identificación iban:
+- arriba de las alas;
+- en la deriva;
+- en la cara de afuera de los pilones interiores;
+- debajo de los tanques.
+
+Primero se pintaron de amarillo y después se taparon con turquesa, y el amarillo se transparentaba en parte. Eso uniría el "celeste verde" con tapar las franjas amarillas, pero no está confirmado.
+
+Respuesta a la duda de Matías, por ahora: las referencias sugieren las dos cosas a la vez, arriba de las alas, en la deriva y debajo de los tanques. Ninguna fuente primaria lo confirma. El juego hoy: solo la franja en las alas (56–70 % de la envergadura), tanques del color de la panza y deriva sin amarillo.
+
+Preguntas:
+- ~~¿De dónde sale la historia de las pinturas de San Julián?~~ Cerrada: la cuenta Ureta (ver arriba).
+- ¿Qué A-4 se repintaron, y desde cuándo?
+- ¿Cuál era el color real de la panza? (Ver también "La pintura del A-4C — 6/12".)

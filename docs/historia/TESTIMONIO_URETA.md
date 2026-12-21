@@ -71,6 +71,21 @@ Estas notas las tomó el autor el 17/12/2026 mirando el video. Claude no vio el 
   5. Avanza y repite el movimiento hasta volver al estado inicial, de frente.
   - Lo mismo hacia la izquierda, en espejo.
 
+## El Exocet, el ataque del 30/5 y la artillería del buque — 20/12
+Lo contó el autor el 20/12 como testimonio de Ureta. No está verificado: falta confirmarlo en el video.
+
+1. **La suelta del Exocet.** El Super Etendard soltaba el misil, que caía como apagado o muerto. Después se encendía, salía hacia adelante y dejaba una estela de humo BLANCO (el motor cohete quemando).
+   - El juego hoy: la cinemática horneada (`tools/blender/cine_exocet.py`) lo deja caer 0,35 s (`CAIDA`) antes de prender el motor, con humo `#e2ded6`.
+2. **El ataque al Invincible, 30/5.** Pegó PRIMERO el Exocet. Iba unos 10 km adelante de los A-4C, que seguían su estela, y ellos soltaron un par de segundos después del impacto.
+   - El juego hoy: en r5 la escolta dura 30 s hasta que el Exocet impacta (`ESCOLTA_DURA` en game.js), y la pasada de las bombas llega 2 s después del impacto (`ESC_FIN.VER`).
+3. **Los "copos negros".** La artillería del buque dejaba manchas negras en el aire: los proyectiles que no pegaban estallaban solos a cierta distancia.
+   - El juego hoy: el cañón de 4,5" solo levanta columnas de agua o de tierra (`systems/artilleria.js`, `render/columna.js`); no hay estallidos en el aire.
+4. **La pintura de los A-4 de San Julián.** Contado por Matías el 20/12. Es el mismo video citado arriba (lo confirmó Matías), cerca de las 3:20:00 (aproximado, según Matías): https://www.youtube.com/watch?v=7WGVVCZrKuc
+   - Se agregó la franja amarilla después de que el fuego propio derribara a dos aviones argentinos.
+   - Después los repintaron en un "celeste verde" hecho con las pinturas que tenían los vecinos de San Julián.
+   - San Julián fue declarada ciudad histórica.
+   - Las referencias y lo que hace hoy el juego están en `PREGUNTAS_HISTORICAS.md`, sección "A-4 de San Julián: franjas amarillas y el celeste verde".
+
 ## Frases
 - "Con poco, hicimos mucho." Al autor le gusta. Antes de usarla citada en un texto público, hay que confirmar en el video que la dice así, textual.
 
