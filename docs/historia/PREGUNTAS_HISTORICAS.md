@@ -1931,6 +1931,13 @@ Tercera referencia de Matías, rotulada "amarillo": un A-4 reabasteciéndose en 
 
 El juego hoy: el amarillo es solo una franja en las alas, entre el 56 y el 70 % de la envergadura (`tools/blender/modelos.py`, `_variantes`, `AMARILLO_ID`). Los tanques van del color de la panza (`carga.tanque = PANZA`) y la deriva no tiene amarillo.
 
+Cuarta referencia de Matías, sin rótulo. + INVESTIGACIONES la ubica en la etapa del "celeste verde"; Matías no lo confirmó. Es la panza de una maqueta a escala, no una foto de la época:
+- toda la panza en un turquesa verdoso fuerte: alas, los dos tanques y los pilones;
+- una bomba oliva en el pilón central;
+- el camuflaje marrón de arriba apenas asoma en los bordes, con una escarapela y un escudo de unidad cerca de la cola.
+
+Comparado con la primera maqueta, este turquesa es más verde y más saturado. El juego hoy: `PANZA = '#a6bed2'`, un celeste grisáceo.
+
 Preguntas:
 - ¿De dónde sale la historia de las pinturas de San Julián?
 - ¿Qué A-4 se repintaron, y desde cuándo?
