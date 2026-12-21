@@ -1900,3 +1900,24 @@ Testimonio de Ureta que contó el autor; sin verificar. El detalle está en `doc
 - ¿El Exocet caía apagado y después prendía, con estela de humo blanco?
 - ¿El 30/5 pegó primero el Exocet, unos 10 km adelante de los A-4C, y ellos soltaron un par de segundos después?
 - ¿Los proyectiles del buque que no pegaban estallaban solos en el aire y dejaban manchas negras?
+
+## A-4 de San Julián: franjas amarillas y el celeste verde (Matías, 20/12)
+
+**Verificado por + INVESTIGACIONES** (argentina.gob.ar/node/371808; esta sesión no leyó la página): las franjas amarillas servían para que la antiaérea propia distinguiera a los aviones argentinos de los enemigos.
+
+El juego hoy:
+- Dos de las cuatro variantes del A-4 llevan franjas amarillas (`tools/blender/modelos.py`, `_variantes`).
+- La ficha del A-4C dice "Del Grupo 4 de Caza, desde San Julián" (`src/data/planes.js`).
+- La panza es `PANZA = '#a6bed2'` (`tools/blender/modelos.py`), un celeste más gris.
+
+**Sin verificar** (lo contó Matías, de un video que está mirando; todavía no dio la fuente):
+- La franja se agregó después de que el fuego propio derribara a dos aviones argentinos.
+- Después los repintaron en un "celeste verde" híbrido, hecho con las pinturas que tenían los vecinos de San Julián.
+- San Julián fue declarada ciudad histórica, alrededor de 2022.
+
+Referencia que mandó Matías: una maqueta a escala, no una fuente primaria. Camuflaje arena y marrón arriba, panza turquesa ("celeste verde"), tanques de ala y franja en la deriva, escarapela argentina, sin franjas amarillas a la vista.
+
+Preguntas:
+- ¿De dónde sale la historia de las pinturas de San Julián?
+- ¿Qué A-4 se repintaron, y desde cuándo?
+- ¿Cuál era el color real de la panza? (Ver también "La pintura del A-4C — 6/12".)
