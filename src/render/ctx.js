@@ -251,7 +251,7 @@ export function panel() { ctx.fillStyle = '#0d1216b8'; ctx.fillRect(0, 0, W, H);
 // Se cargan todas, se usen o no: tenerlas listas es lo que permite comparar una contra otra en
 // pantalla sin tocar el CSS ni el empaquetado.
 export const FONT_BRAND = ['Kirana', 'OtflagSans', 'Gomarice', 'MalvinasSans', 'AirborneGP', 'JosefinSans'];
-export const FONT_SIMPLE = ['Opencare', 'Vegabond', 'Cochocib', 'Kabur', 'Mayorice', 'SpecialElite'];   // (la maquina de escribir, 20/12)
+export const FONT_SIMPLE = ['Opencare', 'Vegabond', 'Cochocib', 'Kabur', 'Mayorice', 'SpecialElite', 'JustAnotherHand'];   // (la maquina de escribir, 20/12)
 // assets/fonts/simple/others/ — la tanda en prueba (ver DESC_TRY en render/menus.js)
 export const FONT_OTHERS = ['EmbolismSpark', 'GlimpRThin', 'GlimpRThinItalic', 'SmoothElegant',
   'Capsmall', 'CapsmallClean', 'OperationNapalm', 'OperationNapalmItalic', 'USSRStencil'];   // la tercera tanda (13/10)
@@ -272,6 +272,7 @@ if (typeof document !== 'undefined' && document.fonts && document.fonts.load) {
 // Aparte quedan el logotipo (Kirana), los numeros de los relojes (NUMEROS.fam) y la frase del mapa (MalvinasSans).
 // Las que se pedian antes se traducen aca, con el factor que conserva el ancho que ocupaban: sacar un renglon la devuelve.
 const FAMILIAS = {
+  JustAnotherHand: ['JustAnotherHand', 1.35],   // (20/12) a igual cuerpo sale tres cuartos de las otras manos
   EmbolismSpark: ['OtflagSans', 1], GlimpRThin: ['OtflagSans', 0.96], GlimpRThinItalic: ['OtflagSans', 0.96],
   SmoothElegant: ['OtflagSans', 1], CapsmallClean: ['OtflagSans', 1], JosefinSans: ['OtflagSans', 1.1],
   Gomarice: ['OperationNapalm', 0.78], AirborneGP: ['OperationNapalm', 1],
@@ -350,8 +351,10 @@ const FONTS = {
   // Si algun dia entra otra manuscrita al banco: pasarle antes tools/glifos.js, que es lo que
   // encontro este agujero.
   mano: 'Mayorice',
-  // LAS NOTAS A MANO DEL PLANO DEL LIBRO (18/12, render/libro_papel.js)
-  plano: 'Mayorice',
+  // LA MANO DE JUAN (20/12, el autor: "hay qe elegir una fuente para mateo y otra para juan", y eligio "La A"): el inventor y
+  // mecanico de hoy escribe con MARCADOR (Just Another Hand); Mateo, el conscripto del 82, sigue con la birome (`mano`). Todo lo
+  // que Juan escribe a mano: las notas del plano del LIBRO (render/libro_papel.js) y la nota historica (screens.js notaHistorica)
+  juan: 'JustAnotherHand',
   // EL AVISO DE RADAR (11/9): la placa que entra desde la izquierda en vuelo. Letra de CARTEL DE
   // DISPLAY y no el monospace de los rotulos: es una alarma, y tiene que verse distinta a todo lo
   // que se lee tranquilo.
@@ -392,8 +395,9 @@ export const labelFont = size => uiFont(FONTS.label, size, '');
 /** LA LETRA A MANO — la birome de Mateo en las paginas del cuaderno. Sin negrita a proposito: una
  *  manuscrita engordada deja de parecer escrita y pasa a parecer un rotulo. */
 export const handFont = size => uiFont(FONTS.mano, size, '');
-/** La letra de las notas del plano del LIBRO DE VUELO (FONTS.plano). */
-export const planoFont = size => uiFont(FONTS.plano, size, '');
+/** LA LETRA A MANO DE JUAN (FONTS.juan): las notas del plano del LIBRO DE VUELO y la nota historica. */
+export const juanFont = size => uiFont(FONTS.juan, size, '');
+export const planoFont = juanFont;
 
 /** Escribe texto ajustado a un ancho maximo, cortando entre palabras y bajando `lh` por linea.
  *  A diferencia de wrapChars (que mide en caracteres), este mide en PIXELES con la tipografia

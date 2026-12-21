@@ -112,6 +112,13 @@
     src: url('../assets/fonts/special_elite/SpecialElite.ttf') format('truetype');
     font-display: block;
   }
+  /* A MANO, CON MARCADOR (20/12, el autor: "y otra es esta para probar"): Just Another Hand, Apache 2.0, (c) 2010 Brian J.
+     Bonislawsky DBA Astigmatic — la licencia al lado, en assets/fonts/just_another_hand/ */
+  @font-face {
+    font-family: 'JustAnotherHand';
+    src: url('../assets/fonts/just_another_hand/JustAnotherHand-Regular.ttf') format('truetype');
+    font-display: block;
+  }
 
   /* assets/fonts/simple/others/ — la tanda que se esta probando ahora en el menu de modos */
   @font-face {

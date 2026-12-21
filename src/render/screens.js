@@ -5,7 +5,7 @@
 // de un vistazo de que dependen.
 import * as glifos from './glifos.js';
 import { fichaPapel } from './papel.js';
-import { ctx, DW as W, DH as H, px, panel, wrapText, titleFont, menuFont, descFont, labelFont, handFont, rotuloChicoFont, avisoFont, uiFont, cartelFont, tinta } from './ctx.js';
+import { ctx, DW as W, DH as H, px, panel, wrapText, titleFont, menuFont, descFont, labelFont, handFont, juanFont, rotuloChicoFont, avisoFont, uiFont, cartelFont, tinta } from './ctx.js';
 import { P, UI } from '../data/palette.js';
 import { T, L, tx, getLang } from '../core/i18n.js';
 import { wrapChars } from '../core/util.js';
@@ -499,7 +499,7 @@ const ORO = '214, 160, 70';
 // banco). OJO: dibuja las vocales acentuadas SIN la tilde (tools/glifos.js) — el autor lo sabe y la
 // eligio igual. La unica del banco con tildes es Mayorice (handFont). Un poco mas grande que la
 // letra de imprenta porque la manuscrita a 7 px se empasta. Tinta clara, color papel.
-const notaFont = () => handFont(9.5);
+const notaFont = () => juanFont(9.5);   // (20/12: la nota la escribe JUAN, con su marcador — ctx.js FONTS.juan)
 // LA CUENTA JUAN (18/12, el autor via DEMO): su cara a la izquierda y el texto al lado, siguiendo por abajo si es largo. El
 // recuadro no crece por la cara mas de lo que hay: si con ella no entra, la cara se achica, y la nota sale igual que antes.
 export const NOTA_INFO = { renglones: 0, lado: 0, alto: 0, lugar: 0, salio: false };   // (sonda: la ultima nota dibujada)
