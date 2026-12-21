@@ -16,6 +16,20 @@ anterior y se sube el número que corresponde:
 - **Y (menor):** contenido o funciones nuevas (modos, aviones, mecánicas, pantallas).
 - **Z (parche):** solo arreglos y ajustes, sin nada nuevo.
 
+## 0.30.0 — 21/12/2026 (Steam BuildID: pendiente)
+
+- **Interfaz nueva de metal y papel:** instrumentos y placas rediseñados, color de acento del amarillo del logo, máquina de escribir en las cintas de papel y en el libro de vuelo, la mano de Juan y la de Mateo con letras propias.
+- **Carteles del centro:** todos abajo, los chicos del mismo tamaño. La caja de muerte es un cartel de peligro con franjas rojas; el relevo ya no la pisa.
+- **Amenaza:** MÁS ENEMIGOS y AMENAZA MÁXIMA en rojo con brillo; la barra sube sobre el aviso y vuelve a su lugar.
+- **Exocet desde tierra:** la carta lo lanza de atrás del avión, te pasa y pega en el blanco; avisa la radio y se ve el impacto.
+- **r5, la escolta del A-4C:** 30 segundos, el portaaviones sale de la bruma ya cerca y la pasada de bombas llega después del impacto.
+- **Rueda del secundario:** al abrirla el mundo casi se frena, con un velo oscuro.
+- **Bruma del mar:** bancos bajos sobre el agua que el avión abre al atravesarlos.
+- **Libro de vuelo:** fechas en minúscula, epígrafes a mano, nombres de las islas en el mapa; la ficha del avión sin lo de los modos sueltos.
+- **LAS ISLAS:** nueva vista de la eyección.
+- **Menús:** subtítulos en mayúscula y minúscula; ajustes de textos de ARCADE, VIENTOS y DESTREZA.
+- **Arreglos:** la estampita nueva se despega del fondo del aviso; FUERA DE RADAR centrado en su placa; reparación de la escuadrilla en rojo oscuro; radar amigo más tenue.
+
 ## 0.29.0 — 20/12/2026 (Steam BuildID: 27542321)
 
 - **Logros de Steam:** 43 logros atados a las estampitas del álbum. Los que ya te corresponden por lo que tenías destapado se piden al arrancar.
