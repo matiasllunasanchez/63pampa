@@ -4,7 +4,7 @@
 // global ni lo modifican — la seleccion la maneja el input; aca solo se dibuja.
 import * as glifos from './glifos.js';
 import { DEV } from '../core/dev.js';
-import { ctx, U, DW as W, DH as H, W as NW, H as NH, px, panel, titleFont, menuFont, descFont, labelFont, uiFont, wrapText, FONT_OTHERS, filaFont, rotuloChicoFont, fuenteCruda } from './ctx.js';
+import { ctx, U, DW as W, DH as H, W as NW, H as NH, px, panel, titleFont, menuFont, descFont, labelFont, uiFont, wrapText, FONT_OTHERS, filaFont, rotuloChicoFont, fuenteCruda, tinta } from './ctx.js';
 import { drawMira } from './miras.js';
 import { P, UI } from '../data/palette.js';
 import { papel, fichaPapel, cinta, pegada, albumAbierto, veloLista } from './papel.js';
@@ -555,7 +555,14 @@ const rowFont = i => {
 // nombre de la fila pasa de 12 a 8 y el detalle de 10 a 7; las filas guardan su alto (el mouse sigue calzando)
 const FILA_PX = 7, FILA_ESPACIO = '1px';
 const NOMBRE_PX = 8, DESC_DY = 10, CURSOR_FONT = 'bold 7px monospace';
-function ponFila(i) { ctx.font = rowFont(i); ctx.letterSpacing = DESC_TRY ? '0px' : FILA_ESPACIO; }
+// EN LA CINTA DE PAPEL, A MAQUINA (20/12, el autor: "probemos con esta para los menus en la parte blanca de abajo aver com queda",
+// y antes: "con el fondo papel creo qe no tiene sentido"): el detalle de la fila marcada va en Special Elite, en tinta. Fuera del
+// papel (las filas sin marcar que muestran su detalle) sigue la de siempre
+const CINTA_PX = 8;
+function ponFila(i, papel = false) {
+  if (papel && !DESC_TRY) { ctx.font = fuenteCruda('SpecialElite', CINTA_PX); ctx.letterSpacing = '0px'; return; }
+  ctx.font = rowFont(i); ctx.letterSpacing = DESC_TRY ? '0px' : FILA_ESPACIO;
+}
 function sacaFila() { ctx.letterSpacing = '0px'; }
 
 /** El logotipo del selector de modo, mas chico que en la portada (autor, 3/10: "mas chico"). */
@@ -622,7 +629,7 @@ export function drawModeSelect(w) {
     const col = opts[i].quit ? (on ? UI.sello : '#b08a7e') : (on ? UI.tinta : P.ink);
     if (on) {
       ctx.font = menuFont(NOMBRE_PX); const mn = ctx.measureText(opts[i].name), wn = mn.width;
-      ponFila(i); const md = ctx.measureText(opts[i].desc), wd = md.width; sacaFila();
+      ponFila(i, true); const md = ctx.measureText(opts[i].desc), wd = md.width; sacaFila();
       const boxW = Math.max(wn, wd) + PAD_X * 2;
       // EL MISMO AIRE ARRIBA Y ABAJO (autor, 16/10): el recuadro va del tope del nombre al pie de la
       // descripcion con AIRE de cada lado — y mientras se despliega, crece con la fila.
@@ -648,10 +655,10 @@ export function drawModeSelect(w) {
     }
     if (on && abre > 0.6) {                    // la descripcion, a maquina
       ctx.fillStyle = UI.tinta; ctx.globalAlpha = 0.9;
-      ponFila(i);
+      ponFila(i, true);
       const n = Math.max(0, Math.floor((sDesde - DESPLIEGA_T * 0.6) * TIPEO_CPS));
       const txt = opts[i].desc.slice(0, n);
-      ctx.fillText(txt, x, y + DESC_DY);
+      tinta(txt, x, y + DESC_DY, UI.tinta, i);
       if (n < opts[i].desc.length && Math.sin(ahora / 70) > -0.3) { ctx.globalAlpha = 0.8; px(x + ctx.measureText(txt).width + 1, y + 4, 3, 6, UI.sello); }
       sacaFila();
     }
@@ -1183,7 +1190,7 @@ function drawRowMenu(w, titleKey, textOfBase, geo) {
   const abre = Math.min(1, sDesde / DESPLIEGA_T), abreE = 1 - (1 - abre) * (1 - abre);
   const RH_C = geo && geo.rhC ? geo.rhC : Math.round(rh * 0.62);
   // (19/12) una descripcion que no entra en la pantalla va en renglones: antes se salia por la derecha
-  const descLin = r => { ponFila(0); const l = lineasDe(textOf(r).desc, NW - x - 34); sacaFila(); return l; };
+  const descLin = r => { ponFila(0, true); const l = lineasDe(textOf(r).desc, NW - x - 34); sacaFila(); return l; };
   const alto = i => {
     const r = w.rows[i];
     if (r.head) return headH;
@@ -1228,7 +1235,7 @@ function drawRowMenu(w, titleKey, textOfBase, geo) {
     const hFila = t.compacta ? alto(i) : rh;
     if (on) {
       ctx.font = menuFont(NOMBRE_PX); const wn = ctx.measureText(t.name).width;
-      const dl = t.compacta ? descLin(r) : [t.desc]; ponFila(i); const wd = Math.max(0, ...dl.map(l => ctx.measureText(l).width)); sacaFila();
+      const dl = t.compacta ? descLin(r) : [t.desc]; ponFila(i, true); const wd = Math.max(0, ...dl.map(l => ctx.measureText(l).width)); sacaFila();
       const boxW = extra ? MAS_W + PAD_X * 2 : Math.max(wn, wd) + PAD_X * 2;
       const boxH = t.compacta ? Math.max(12, hFila - (rh - 23)) : 27 + extra;
       cinta(x - PAD_X, y - 10, boxW, boxH + 1);
@@ -1255,15 +1262,15 @@ function drawRowMenu(w, titleKey, textOfBase, geo) {
     // submenus se leian con la tipografia de rotulo y quedaban como otra pantalla de otro juego.
     // Se usa para MEDIR arriba y para DIBUJAR aca — si los dos lados no coinciden, el resalte
     // de la fila deja de calzar con el texto.
-    ponFila(i);
-    if (!t.compacta) ctx.fillText(t.desc, x, y + DESC_DY);
+    ponFila(i, on);
+    if (!t.compacta) { if (on) tinta(t.desc, x, y + DESC_DY, ctx.fillStyle, i); else ctx.fillText(t.desc, x, y + DESC_DY); }
     // la compacta escribe su detalle A MAQUINA cuando ya se abrio, y solo si esta marcada
     else if (on && abre > 0.6) {
       let n = Math.max(0, Math.floor((sDesde - DESPLIEGA_T * 0.6) * TIPEO_CPS));
-      const dl = descLin(r); ponFila(i);
+      const dl = descLin(r); ponFila(i, true);
       for (let k = 0; k < dl.length; k++) {
         const txt = dl[k].slice(0, n), yl = y + DESC_DY + k * 9;
-        ctx.fillText(txt, x, yl);
+        tinta(txt, x, yl, ctx.fillStyle, i + k);
         if (n < dl[k].length) { if (Math.sin(ahora / 70) > -0.3) { ctx.globalAlpha = 0.8; px(x + ctx.measureText(txt).width + 1, yl - 6, 3, 6, UI.sello); } break; }
         n -= dl[k].length;
       }

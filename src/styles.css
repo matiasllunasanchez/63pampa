@@ -105,6 +105,14 @@
     font-display: block;
   }
 
+  /* LA MAQUINA DE ESCRIBIR (20/12, el autor: "probemos con esta para los menus en la parte blanca de abajo"): Special Elite,
+     Apache 2.0, (c) 2010 Brian J. Bonislawsky DBA Astigmatic — la licencia va al lado, en assets/fonts/special_elite/ */
+  @font-face {
+    font-family: 'SpecialElite';
+    src: url('../assets/fonts/special_elite/SpecialElite.ttf') format('truetype');
+    font-display: block;
+  }
+
   /* assets/fonts/simple/others/ — la tanda que se esta probando ahora en el menu de modos */
   @font-face {
     font-family: 'EmbolismSpark';

@@ -251,7 +251,7 @@ export function panel() { ctx.fillStyle = '#0d1216b8'; ctx.fillRect(0, 0, W, H);
 // Se cargan todas, se usen o no: tenerlas listas es lo que permite comparar una contra otra en
 // pantalla sin tocar el CSS ni el empaquetado.
 export const FONT_BRAND = ['Kirana', 'OtflagSans', 'Gomarice', 'MalvinasSans', 'AirborneGP', 'JosefinSans'];
-export const FONT_SIMPLE = ['Opencare', 'Vegabond', 'Cochocib', 'Kabur', 'Mayorice'];
+export const FONT_SIMPLE = ['Opencare', 'Vegabond', 'Cochocib', 'Kabur', 'Mayorice', 'SpecialElite'];   // (la maquina de escribir, 20/12)
 // assets/fonts/simple/others/ — la tanda en prueba (ver DESC_TRY en render/menus.js)
 export const FONT_OTHERS = ['EmbolismSpark', 'GlimpRThin', 'GlimpRThinItalic', 'SmoothElegant',
   'Capsmall', 'CapsmallClean', 'OperationNapalm', 'OperationNapalmItalic', 'USSRStencil'];   // la tercera tanda (13/10)
