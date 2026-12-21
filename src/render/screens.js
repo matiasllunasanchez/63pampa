@@ -5,7 +5,7 @@
 // de un vistazo de que dependen.
 import * as glifos from './glifos.js';
 import { fichaPapel } from './papel.js';
-import { ctx, DW as W, DH as H, px, panel, wrapText, titleFont, menuFont, descFont, labelFont, handFont, juanFont, rotuloChicoFont, avisoFont, uiFont, cartelFont, tinta } from './ctx.js';
+import { ctx, DW as W, DH as H, px, panel, wrapText, titleFont, menuFont, descFont, labelFont, handFont, juanFont, rotuloChicoFont, avisoFont, uiFont, cartelFont, tinta, lapiz } from './ctx.js';
 import { P, UI } from '../data/palette.js';
 import { T, L, tx, getLang } from '../core/i18n.js';
 import { wrapChars } from '../core/util.js';
@@ -37,9 +37,9 @@ function tintSil(img, color) {
   x.fillStyle = color; x.fillRect(0, 0, c.width, c.height);
   return c;
 }
-// GANADO = dorado (P.accent) · NO GANADO = BLANCO. Antes el 'no ganado' era gris azulado y se
+// GANADO = dorado (P.acento) · NO GANADO = BLANCO. Antes el 'no ganado' era gris azulado y se
 // perdia contra las ilustraciones de fondo; el blanco se lee sobre cualquier foto.
-MAL.img.onload = () => { MAL.ready = true; MAL.gold = tintSil(MAL.img, P.accent); MAL.dim = tintSil(MAL.img, P.ink); };
+MAL.img.onload = () => { MAL.ready = true; MAL.gold = tintSil(MAL.img, P.acento); MAL.dim = tintSil(MAL.img, P.ink); };
 MAL.img.src = '../assets/ui/malvinas.webp';
 
 // FONDOS DE FIN DE PARTIDA: ilustraciones que reemplazan al mundo del juego detras del recuento y
@@ -166,7 +166,7 @@ function drawMalvinas(cx, cy, s, won, t, rot) {
   ctx.translate(cx, cy); ctx.rotate(rot || 0); ctx.scale(sc, sc);
   if (won) {                                               // halo dorado que pulsa
     ctx.globalAlpha = 0.16 + Math.max(0, Math.sin(t * 4)) * 0.12;
-    ctx.fillStyle = P.accent;
+    ctx.fillStyle = P.acento;
     ctx.beginPath(); ctx.arc(0, 0, 11, 0, 6.2832); ctx.fill();
     ctx.globalAlpha = 1;
   }
@@ -176,7 +176,7 @@ function drawMalvinas(cx, cy, s, won, t, rot) {
     ctx.imageSmoothingEnabled = true;                     // emblema chico: bordes suaves lee mejor
     ctx.drawImage(tex, -w / 2, -h / 2, w, h);
   } else {                                                // fallback vectorial (imagen no cargada)
-    ctx.fillStyle = won ? P.accent : P.ink;
+    ctx.fillStyle = won ? P.acento : P.ink;
     ctx.beginPath();
     ctx.moveTo(-7, -1); ctx.lineTo(-5.5, -3.5); ctx.lineTo(-3, -3); ctx.lineTo(-2.2, -0.5);
     ctx.lineTo(-3.2, 2.2); ctx.lineTo(-5, 3.2); ctx.lineTo(-6.8, 1.5); ctx.closePath(); ctx.fill();
@@ -207,7 +207,7 @@ export function drawAward(cx, cy, stars, appearT, t, sc) {
     ctx.save();
     ctx.translate(x0 + i * gap, cy); ctx.scale((1 + pop * 0.5) * S, (1 + pop * 0.5) * S);
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = 'bold 13px monospace';
-    ctx.fillStyle = on ? P.accent : P.ink;     // ganada dorada · pendiente BLANCA (legible sobre foto)
+    ctx.fillStyle = on ? P.acento : P.ink;     // ganada dorada · pendiente BLANCA (legible sobre foto)
     ctx.fillText(on ? '★' : '☆', 0, 0);
     ctx.restore();
   }
@@ -230,7 +230,7 @@ export function drawResults(w) {
     const nom = (R.mission.etapa ? R.mission.etapa + ' · ' : '') + tx(R.mission.name);
     let ft = 18; ctx.font = titleFont(ft);
     while (ctx.measureText(nom).width > W - 16 && ft > 10) { ft -= 1; ctx.font = titleFont(ft); }
-    ctx.textAlign = 'center'; ctx.fillStyle = P.accent;
+    ctx.textAlign = 'center'; ctx.fillStyle = P.acento;
     ctx.fillText(nom, W / 2, 22);
     ctx.font = finFont(9); bloque([T(R.tut.titulo)], 36, 11, P.ink);
     drawAward(W / 2, 64, R.stars, stT2, w.t, 1.6);
@@ -243,7 +243,7 @@ export function drawResults(w) {
       const cs = R.tut.consejos, px = R.tut.proxima;
       const Y_PIE = H - 19;   // la base mas baja para lo de arriba del CONTINUAR (su boton arranca en H - 15)
       const y0 = 124, yUlt = Y_PIE - (px ? 14 : 0), lh = cs.length > 1 ? Math.min(12, (yUlt - y0) / (cs.length - 1)) : 12;
-      ctx.font = finFont(8); ctx.fillStyle = P.accent; ctx.fillText(T('tutConsejos'), W / 2, 111);
+      ctx.font = finFont(8); ctx.fillStyle = P.acento; ctx.fillText(T('tutConsejos'), W / 2, 111);
       ctx.save();
       ctx.shadowColor = FIN_TXT.sombra; ctx.shadowBlur = 2; ctx.shadowOffsetY = 1;
       cs.forEach((c, i) => {
@@ -255,7 +255,7 @@ export function drawResults(w) {
       });
       ctx.restore();
       ctx.textAlign = 'center';
-      if (px) { ctx.font = finFont(8); ctx.fillStyle = P.accent; ctx.fillText(T('tutProxima', { n: px.etapa, name: tx(px.name) }), W / 2, Math.min(Y_PIE, y0 + (cs.length - 1) * lh + 14)); }
+      if (px) { ctx.font = finFont(8); ctx.fillStyle = P.acento; ctx.fillText(T('tutProxima', { n: px.etapa, name: tx(px.name) }), W / 2, Math.min(Y_PIE, y0 + (cs.length - 1) * lh + 14)); }
     }
     if (stT2 > 1.4) continuar(W / 2, H - 7, w.t);
     return;
@@ -267,7 +267,7 @@ export function drawResults(w) {
   // sobre una franja oscura que tapa la foto donde hay texto, y el CONTINUAR con su renglon propio abajo.
   velo();
   ctx.textAlign = 'center';
-  ctx.fillStyle = P.accent; ctx.font = titleFont(18);
+  ctx.fillStyle = P.acento; ctx.font = titleFont(18);
   // (6/12, el autor: "muy encimado arriba"): el bloque de arriba baja y respira, la tabla usa el lugar que quedaba libre
   ctx.fillText(T(R.puntos === false ? 'res_fin' : R.salvo ? 'res_salvo' : 'res_title'), W / 2, 30);
   ctx.font = finFont(8); bloque([tx(R.mission.name)], 43, 10, P.ink);   // legible: ver FIN_TXT
@@ -320,7 +320,7 @@ function totalEnLinea(total, y) {
   const x = Math.round(W / 2 - (wr + sep + wn) / 2);
   ctx.textAlign = 'left';
   ctx.fillStyle = P.dim; ctx.font = labelFont(6); ctx.fillText(rot, x, y - 1);
-  ctx.fillStyle = P.accent; ctx.font = menuFont(12); ctx.fillText(num, x + wr + sep, y);
+  ctx.fillStyle = P.acento; ctx.font = menuFont(12); ctx.fillText(num, x + wr + sep, y);
   ctx.textAlign = 'center';
 }
 /** EL DESGLOSE DEL RECUENTO, en el idioma de tablaVientos: dos grupos lado a lado —VUELO y COMBATE—, cada fila con su
@@ -344,7 +344,7 @@ function tablaRecuento(R, hasta, y) {
     ctx.textAlign = 'left'; ctx.font = labelFont(5.5); ctx.fillStyle = g.col;
     ctx.fillText(g.tit, x + RF.pad, y + 7.5);
     const vistas = g.filas.filter(f => f.i < hasta), tot = vistas.reduce((s, f) => s + (f.r.v || 0), 0);
-    ctx.textAlign = 'right'; ctx.font = menuFont(6); ctx.fillStyle = tot >= 1 ? P.accent : P.dim;
+    ctx.textAlign = 'right'; ctx.font = menuFont(6); ctx.fillStyle = tot >= 1 ? P.acento : P.dim;
     ctx.fillText(vistas.length ? (tot >= 1 ? '+' + nf(tot) : '—') : '', x + RF.col - RF.pad, y + 7.5);
     ctx.fillStyle = 'rgba(255, 255, 255, 0.08)'; ctx.fillRect(x + RF.pad, y + RF.cab - 0.5, RF.col - RF.pad * 2, 0.5);
     g.filas.forEach(({ r, i }, k) => {
@@ -354,7 +354,7 @@ function tablaRecuento(R, hasta, y) {
       ctx.textAlign = 'left'; ctx.font = labelFont(5.5); ctx.fillStyle = P.foam; ctx.fillText(T(r.k), x + RF.pad, fy);
       ctx.textAlign = 'right'; ctx.font = menuFont(6); ctx.fillStyle = P.ink;
       if (r.n !== undefined) ctx.fillText(String(r.n), x + RF.col - 34, fy);
-      ctx.fillStyle = vivo ? P.accent : P.dim; ctx.fillText(vivo ? '+' + nf(r.v) : '—', x + RF.col - RF.pad, fy);
+      ctx.fillStyle = vivo ? P.acento : P.dim; ctx.fillText(vivo ? '+' + nf(r.v) : '—', x + RF.col - RF.pad, fy);
       ctx.globalAlpha = 1;
     });
   });
@@ -370,7 +370,7 @@ export function drawBrief(w) {
   ctx.textAlign = 'center';
   ctx.fillStyle = P.dim; ctx.font = '6px monospace';
   ctx.fillText(T('brief_title'), W / 2, 30);
-  ctx.fillStyle = P.accent; ctx.font = 'bold 12px monospace';
+  ctx.fillStyle = P.acento; ctx.font = 'bold 12px monospace';
   ctx.fillText(tx(m.name), W / 2, 48);
   ctx.fillStyle = '#5c6e73'; ctx.font = '6px monospace';
   ctx.fillText(tx(m.date), W / 2, 60);
@@ -387,7 +387,7 @@ export function drawBrief(w) {
     ctx.fillText(T('brief_goal') + '  ' + goalTxt, W / 2, 84 + lines.length * 11 + 14);
   }
   if (w.briefT > 0.6 && Math.sin(w.t * 4) > -0.3) {
-    ctx.fillStyle = P.accent; ctx.font = 'bold 7px monospace';
+    ctx.fillStyle = P.acento; ctx.font = 'bold 7px monospace';
     ctx.fillText(T('brief_go'), W / 2, H - 16);
   }
 }
@@ -428,9 +428,9 @@ export function continuar(x, y, t, align = 'center', px0 = 8) {
   const pad = padActivo(), gl = glifos.glifosDe(pad ? padTexto('✕') : 'ENTER', pad);
   const wk = glifos.medir(gl, h), gap = 3, total = wk + gap + wt;
   const x0 = align === 'right' ? x - total : x - total / 2;
-  glifos.dibujar(gl, x0, y - h + 1, h, t, (t * 1.25) % 1 < 0.22 ? P.accent : '#e8eef0');
-  ctx.fillStyle = P.accent; ctx.fillText(txt, x0 + wk + gap, y);
-  ctx.strokeStyle = P.accent; ctx.lineWidth = 0.3; ctx.strokeText(txt, x0 + wk + gap, y);   // (mas negrita)
+  glifos.dibujar(gl, x0, y - h + 1, h, t, (t * 1.25) % 1 < 0.22 ? P.acento : '#e8eef0');
+  ctx.fillStyle = P.acento; ctx.fillText(txt, x0 + wk + gap, y);
+  ctx.strokeStyle = P.acento; ctx.lineWidth = 0.3; ctx.strokeText(txt, x0 + wk + gap, y);   // (mas negrita)
   ctx.restore();
 }
 function bloque(lines, y, lh, color) {
@@ -471,7 +471,7 @@ function tablaVientos(v, y) {
     ctx.fillText(g.tit, x + VF.pad, y + 6.5);
     // el total del grupo, arriba a la derecha
     const tot = g.filas.reduce((s, f) => s + (f[2] || 0), 0);
-    ctx.textAlign = 'right'; ctx.fillStyle = tot >= 1 ? P.accent : P.dim; ctx.font = menuFont(5);
+    ctx.textAlign = 'right'; ctx.fillStyle = tot >= 1 ? P.acento : P.dim; ctx.font = menuFont(5);
     ctx.fillText(tot >= 1 ? '+' + n(tot) : '—', x + VF.col - VF.pad, y + 6.5);
     ctx.fillStyle = 'rgba(255, 255, 255, 0.08)'; ctx.fillRect(x + VF.pad, y + VF.cab - 1, VF.col - VF.pad * 2, 0.5);
     g.filas.forEach(([rot, dato, pts, vivo], k) => {
@@ -479,7 +479,7 @@ function tablaVientos(v, y) {
       ctx.globalAlpha = vivo ? 1 : 0.4;
       ctx.textAlign = 'left'; ctx.font = labelFont(5); ctx.fillStyle = P.foam; ctx.fillText(rot, x + VF.pad, fy);
       ctx.textAlign = 'right'; ctx.font = menuFont(6); ctx.fillStyle = P.ink; ctx.fillText(dato, x + VF.col - 25, fy);
-      if (pts != null) { ctx.font = menuFont(6); ctx.fillStyle = vivo ? P.accent : P.dim; ctx.fillText(pts >= 1 ? '+' + n(pts) : '—', x + VF.col - VF.pad, fy); }
+      if (pts != null) { ctx.font = menuFont(6); ctx.fillStyle = vivo ? P.acento : P.dim; ctx.fillText(pts >= 1 ? '+' + n(pts) : '—', x + VF.col - VF.pad, fy); }
       ctx.globalAlpha = 1;
     });
   });
@@ -535,7 +535,7 @@ function notaHistorica(txt, yFondo, yMin) {
   // el texto
   ctx.save(); ctx.translate(bx + 8 - W / 2, 0);   // `bloque` dibuja en W/2: se corre al margen
   ctx.textAlign = 'left'; ctx.font = notaFont();
-  lines.forEach((l, i) => { ctx.save(); ctx.translate(l.dx, 0); tinta(l.t, W / 2, by + 11 + i * LH, UI.tinta, i + l.t.length); ctx.restore(); });   // (20/12) tinta en el papel
+  lines.forEach((l, i) => { ctx.save(); ctx.translate(l.dx, 0); lapiz(l.t, W / 2, by + 11 + i * LH, null, i + l.t.length); ctx.restore(); });   /* (20/12) a lapiz: la escribe Juan */   // (20/12) tinta en el papel
   ctx.restore();
   caraJuan(bx + 6, by + 3, lado, UI.sello);
   ctx.textAlign = 'center';
@@ -594,7 +594,7 @@ export function drawDead(w) {
     yFinPuntaje = yScore + 5;
     if (w.best > 0) {
       const supera = Math.floor(w.score) >= w.best;
-      ctx.fillStyle = supera ? P.accent : P.dim; ctx.font = avisoFont(6);
+      ctx.fillStyle = supera ? P.acento : P.dim; ctx.font = avisoFont(6);
       ctx.fillText(supera ? T('newRecord') : T('bestDead', { n: Math.floor(w.best).toLocaleString('es-AR') }), W / 2, yFinPuntaje + 7);
       yFinPuntaje += 7;
     }
@@ -611,12 +611,12 @@ export function drawDead(w) {
   // LOS PILOTOS EYECTADOS EN EL ARRASTRE (5/12): lo que sumaron, aparte — ya estan adentro del puntaje
   if (w.eyecArr > 0) {
     yFinPuntaje += 11;
-    ctx.fillStyle = P.accent; ctx.font = menuFont(7);   // (la del puntaje: la de los carteles no trae el +)
+    ctx.fillStyle = P.acento; ctx.font = menuFont(7);   // (la del puntaje: la de los carteles no trae el +)
     ctx.fillText(T('eyecArrFin', { c: w.eyecArr, n: Math.floor(w.eyecArrPts).toLocaleString('es-AR') }), W / 2, yFinPuntaje);
   }
   if (w.best > 0 && !bestHecho) {
     const supera = Math.floor(w.score) >= w.best;
-    ctx.fillStyle = supera ? P.accent : P.dim;
+    ctx.fillStyle = supera ? P.acento : P.dim;
     // en la letra gorda de los carteles (Gomarice): la fina se perdia sobre la foto. Mismo paso que
     // de las estrellas al puntaje, para que los tres renglones queden parejos (autor, 16/10)
     ctx.font = avisoFont(8);
@@ -669,10 +669,10 @@ export function drawReintentar(w) {
   ctx.shadowColor = 'transparent';
   [['retrySi', R.si], ['retryNo', R.no]].forEach(([k, x], i) => {
     const on = w.sel === i;
-    if (on) { ctx.fillStyle = P.accent; ctx.globalAlpha = 0.22 + 0.08 * Math.sin(w.t * 5); ctx.fillRect(x, R.by, R.bw, R.bh); ctx.globalAlpha = 1; }
-    ctx.strokeStyle = on ? P.accent : '#3a464c'; ctx.lineWidth = 0.7;
+    if (on) { ctx.fillStyle = P.acento; ctx.globalAlpha = 0.22 + 0.08 * Math.sin(w.t * 5); ctx.fillRect(x, R.by, R.bw, R.bh); ctx.globalAlpha = 1; }
+    ctx.strokeStyle = on ? P.acento : '#3a464c'; ctx.lineWidth = 0.7;
     ctx.strokeRect(x + 0.5, R.by + 0.5, R.bw - 1, R.bh - 1); ctx.lineWidth = 1;
-    ctx.textAlign = 'center'; ctx.fillStyle = on ? P.accent : P.dim; ctx.font = finFont(6.5);
+    ctx.textAlign = 'center'; ctx.fillStyle = on ? P.acento : P.dim; ctx.font = finFont(6.5);
     ctx.fillText(T(k), x + R.bw / 2, R.by + 6.6);
   });
   ctx.restore();
@@ -682,7 +682,7 @@ export function drawReintentar(w) {
 export function drawVictory(w) {
   panel();
   ctx.textAlign = 'center';
-  ctx.fillStyle = P.accent; ctx.font = titleFont(20);
+  ctx.fillStyle = P.acento; ctx.font = titleFont(20);
   ctx.fillText(T('vic_titulo'), W / 2, 34);
   ctx.fillStyle = P.dim; ctx.font = descFont(10);
   ctx.fillText(T('vic_prueba'), W / 2, 52);
@@ -700,13 +700,13 @@ export function drawVictory(w) {
     px(W / 2 - 40, 102, 80, 1, P.dim);                       // filete separador
     ctx.font = descFont(10);
     wrapText(T('quoteIorio'), W / 2, 118, W - 60, 13);
-    ctx.fillStyle = P.accent; ctx.font = descFont(9);
+    ctx.fillStyle = P.acento; ctx.font = descFont(9);
     ctx.fillText(T('quoteIorioBy'), W / 2, 148);
     ctx.globalAlpha = 1;
   }
 
   if (w.levelT > VIC_QUOTE_T + 1.6 && Math.sin(w.t * 4) > -0.3) {
-    ctx.fillStyle = P.accent; ctx.font = descFont(10);
+    ctx.fillStyle = P.acento; ctx.font = descFont(10);
     ctx.fillText(T('anyKeyMenu'), W / 2, H - 12);
   }
 }
@@ -780,7 +780,7 @@ export function interstitial(txt, p, t) {
   // o sea que el jugador va a ver el mismo texto dos veces seguidas. Con dos fuentes distintas se
   // leen como dos pantallas de dos juegos; con la misma, la negra es la que ANTICIPA a la otra.
   //
-  // (Antes iba con `titleFont(16)` en `P.accent` — el logotipo del menu, que es la familia de la
+  // (Antes iba con `titleFont(16)` en `P.acento` — el logotipo del menu, que es la familia de la
   // PORTADA y no la del expediente.)
   ctx.fillStyle = P.warn; ctx.font = cartelFont(14);
   // SE PARTE EN RENGLONES, con el mismo ancho de 32 caracteres que la tarjeta. Sin esto los
@@ -923,7 +923,7 @@ export function drawStory(w) {
     curX = W / 2 + ctx.measureText(shown).width / 2 + 2; curY = y;
   }
   // cursor de maquina de escribir (bloque titilante)
-  if (!d.done && Math.sin(d.seqT * 14) > -0.5) px(curX, curY - 6, 4, 7, P.accent);
+  if (!d.done && Math.sin(d.seqT * 14) > -0.5) px(curX, curY - 6, 4, 7, P.acento);
   // PROMPT de avance. Solo cuando se PUEDE avanzar: durante el `hold` desaparece, y esa ausencia
   // es la señal visible del silencio obligatorio (RF-07).
   const last = d.si + 1 >= d.seq.length && d.li + 1 >= ((sc.lineas || []).length);
@@ -933,7 +933,7 @@ export function drawStory(w) {
   // progreso: un puntito por LINEA de la escena en curso (la unidad del motor)
   const n = (sc.lineas || []).length;
   for (let i = 0; i < n; i++)
-    px(W / 2 - n * 4 + i * 8 + 2, H - 13, 3, 3, i === d.li ? P.accent : '#2e3c45');
+    px(W / 2 - n * 4 + i * 8 + 2, H - 13, 3, 3, i === d.li ? P.acento : '#2e3c45');
 }
 
 // ---------- LA TARJETA DE MISION ----------
@@ -1419,7 +1419,7 @@ function drawCuaderno(w, d, sc, ln, hoja) {
  *  silencio impide adelantarse, no volver a leer. */
 function promptCuaderno(w, d, last) {
   const y = H - 4 - LADO_TECLA, base = y + LADO_TECLA - 2;   // el mismo renglon para los dos
-  ctx.font = '5px monospace'; ctx.fillStyle = P.accent;
+  ctx.font = '5px monospace'; ctx.fillStyle = P.acento;
   // ANTERIOR pegado al borde izquierdo. PALABRA Y DESPUES ICONO, igual que SIGUIENTE: los dos son
   // el mismo control en direcciones opuestas y tienen que armarse con las mismas piezas en el
   // mismo orden. Antes iba al reves (icono y despues palabra) y arriba de todo, y quedaban dos
@@ -1475,13 +1475,13 @@ function promptCuaderno(w, d, last) {
 function dibujarTeclaFlecha(x, y, lado, dir, color) {
   const r = Math.max(1.5, lado * 0.23);
   ctx.save();
-  ctx.strokeStyle = color || P.accent; ctx.lineWidth = lado < 8 ? 0.7 : 1;
+  ctx.strokeStyle = color || P.acento; ctx.lineWidth = lado < 8 ? 0.7 : 1;
   ctx.beginPath();
   if (ctx.roundRect) ctx.roundRect(x + 0.5, y + 0.5, lado - 1, lado - 1, r);
   else ctx.rect(x + 0.5, y + 0.5, lado - 1, lado - 1);
   ctx.stroke();
   const cx = x + lado / 2, cy = y + lado / 2, p2 = lado * 0.23;
-  ctx.fillStyle = color || P.accent;                 // la punta mira segun `dir`: -1 izq, +1 der
+  ctx.fillStyle = color || P.acento;                 // la punta mira segun `dir`: -1 izq, +1 der
   ctx.beginPath();
   ctx.moveTo(cx + dir * p2 * 1.3, cy);
   ctx.lineTo(cx - dir * p2, cy - p2); ctx.lineTo(cx - dir * p2, cy + p2);
@@ -1499,7 +1499,7 @@ const LADO_TECLA = 8;
  *  (core/input.js: cualquier boton avanza, el ◯ vuelve). */
 const mandoAvanza = dir => glifos.glifosDe(padActivo() ? padTexto(dir > 0 ? '✕' : '◯') : (dir > 0 ? '→' : '←'), padActivo());
 function promptAvanzar(w, d, last, caja, estilo) {
-  const col = (estilo && estilo.color) || P.accent, LADO = (estilo && estilo.lado) || LADO_TECLA;
+  const col = (estilo && estilo.color) || P.acento, LADO = (estilo && estilo.lado) || LADO_TECLA;
   const fuente = (estilo && estilo.fuente) || '5px monospace';
   // LOS DOS CONTROLES SE CUELGAN DE LA CAJA (pedido de Matias, 27/8), no de la pantalla:
   //
@@ -1677,7 +1677,7 @@ export function cajaVN(o) {
   escalaDesde(ax, ay);
   // panel oscuro con doble borde, el estilo de expediente del juego
   // (19/12) los dos materiales de la interfaz: `papel` (Juan, en tierra) una ficha; lo demas, una chapa con su filo
-  const acento = o.papel ? UI.sello : P.accent;
+  const acento = o.papel ? UI.sello : P.acento;
   if (o.papel) fichaPapel(bx, by, bw, bh, 1.5);
   else {
     ctx.fillStyle = UI.chapaSombra; ctx.fillRect(bx, by, bw, bh); ctx.fillStyle = UI.chapaLuz; ctx.fillRect(bx, by, bw, 0.67);
@@ -1892,7 +1892,7 @@ function drawVozPropia(yo, o) {
   ctx.beginPath(); ctx.rect(0, 0, W, techo); ctx.clip();   // sale DE ATRAS de la cara (y de su placa)
   const bx = der ? x0 + lado - w : x0;
   ctx.globalAlpha = 0.94; ctx.fillStyle = '#070b0f'; ctx.fillRect(bx, by, w, h); anotaVoz(bx, by, w, h);
-  ctx.globalAlpha = 0.75; ctx.strokeStyle = P.accent; ctx.strokeRect(bx + 0.5, by + 0.5, w - 1, h - 1);
+  ctx.globalAlpha = 0.75; ctx.strokeStyle = P.acento; ctx.strokeRect(bx + 0.5, by + 0.5, w - 1, h - 1);
   ctx.globalAlpha = 1; ctx.textAlign = 'left'; ctx.fillStyle = P.ink;
   const n = o.filas.length, ty0 = by + Math.round((h - n * o.paso) / 2) + o.paso - 1;
   let left = o.typed == null ? Infinity : o.typed;
@@ -1900,7 +1900,7 @@ function drawVozPropia(yo, o) {
     txtGlifos(o.filas[i].slice(0, left), bx + PROPIA_PAD, ty0 + i * o.paso);
     left -= o.filas[i].length + 1;                    // +1: el espacio que se comio el wrap
   }
-  if (o.barra > 0) px(bx + 1, by + h - 2, (w - 2) * o.barra, 1, P.accent);
+  if (o.barra > 0) px(bx + 1, by + h - 2, (w - 2) * o.barra, 1, P.acento);
   ctx.restore();
   subeTecho(y);
 }
@@ -1937,7 +1937,7 @@ export function teclasLeccion(items, y, t = 0, hasta = null) {
     const m = ms[i];
     if (it.mas) { ctx.font = 'bold 8px monospace'; ctx.fillStyle = P.ink; ctx.textAlign = 'center'; ctx.fillText('+', x + m.w / 2, y + 8); ctx.textAlign = 'left'; x += m.w + GAP; return; }
     ctx.globalAlpha = 0.94; ctx.fillStyle = '#070b0f'; ctx.fillRect(x, y, m.w, ALTO); anotaVoz(x, y, m.w, ALTO);
-    ctx.globalAlpha = 1; ctx.strokeStyle = P.accent; ctx.strokeRect(x + 0.5, y + 0.5, m.w - 1, ALTO - 1);
+    ctx.globalAlpha = 1; ctx.strokeStyle = P.acento; ctx.strokeRect(x + 0.5, y + 0.5, m.w - 1, ALTO - 1);
     ctx.font = '5px monospace'; ctx.fillStyle = P.dim; ctx.fillText(it.rot, x + PAD, y + 7);
     if (it.glifos) glifos.dibujar(it.glifos, x + PAD + m.a + SEP, y + (ALTO - GH) / 2, GH, t);
     else { ctx.font = 'bold 6px monospace'; ctx.fillStyle = P.ink; ctx.fillText(it.tecla, x + PAD + m.a + SEP, y + 8); }
@@ -2020,18 +2020,18 @@ function dibujarOtroCabina(v, k) {
   ctx.fillStyle = '#0d1319'; ctx.fillRect(x + 2, cy, CAB_CARA, CAB_CARA);
   const im = v.cara ? portraitImg(v.cara) : null;
   if (im) ctx.drawImage(im, x + 2, cy, CAB_CARA, CAB_CARA);
-  ctx.globalAlpha = 0.7 * e; ctx.strokeStyle = P.accent; ctx.strokeRect(x + 2.5, cy + 0.5, CAB_CARA - 1, CAB_CARA - 1);
+  ctx.globalAlpha = 0.7 * e; ctx.strokeStyle = P.acento; ctx.strokeRect(x + 2.5, cy + 0.5, CAB_CARA - 1, CAB_CARA - 1);
   ctx.globalAlpha = e;
   const tx = x + 2 + CAB_CARA + CAB_PAD;
   ctx.textAlign = 'left';
-  if (v.personaje) { ctx.font = 'bold 5px monospace'; ctx.fillStyle = P.accent; ctx.fillText(v.personaje, tx, y + 7); }
+  if (v.personaje) { ctx.font = 'bold 5px monospace'; ctx.fillStyle = P.acento; ctx.fillText(v.personaje, tx, y + 7); }
   ctx.font = '5px monospace'; ctx.fillStyle = P.ink;
   let left = v.typed == null ? Infinity : v.typed;
   for (let i = 0; i < v.wrap.length && left > 0; i++) {
     txtGlifos(v.wrap[i].slice(0, left), tx, y + 13 + i * CAB_FILA);
     left -= v.wrap[i].length + 1;
   }
-  if (v.barra > 0) px(x + 1, y + alto - 2, (total - 2) * v.barra, 1, P.accent);
+  if (v.barra > 0) px(x + 1, y + alto - 2, (total - 2) * v.barra, 1, P.acento);
   ctx.restore();
   ctx.restore();   // (la escala de los dialogos)
 }
@@ -2082,7 +2082,7 @@ function dibujarOtro(v, k, yo) {
   ctx.globalAlpha = 1; ctx.strokeStyle = '#3a4c58'; ctx.strokeRect(bx + 0.5, y + 0.5, tw - 1, alto - 1);
   ctx.textAlign = 'left';
   if (v.personaje) {
-    ctx.font = 'bold 5px monospace'; ctx.fillStyle = P.accent;
+    ctx.font = 'bold 5px monospace'; ctx.fillStyle = P.acento;
     ctx.fillText(v.personaje, bx + OTRO_PAD, y + 6);
   }
   // EL TIPEO ES DEL MOTOR: `typed` cuenta sobre el texto ENTERO y se va gastando renglon por renglon
@@ -2095,7 +2095,7 @@ function dibujarOtro(v, k, yo) {
   // la barrita de tiempo de la radio, al ras del borde de abajo: es la unica forma honesta de decir
   // "esto se va a ir" sin pedirle al jugador que mire un reloj. La charla no la lleva: dura lo que
   // dura la conversacion.
-  if (v.barra > 0) px(bx + 1, y + alto - 2, (tw - 2) * v.barra, 1, P.accent);
+  if (v.barra > 0) px(bx + 1, y + alto - 2, (tw - 2) * v.barra, 1, P.acento);
   ctx.restore();
   // EL RETRATO, contra el borde: es de donde viene la voz, igual que mi cara del otro lado
   const px0 = caraX;
@@ -2108,7 +2108,7 @@ function dibujarOtro(v, k, yo) {
     ctx.fillRect(px0 + 13 * u, y + 6 * u, 10 * u, 11 * u);
     ctx.fillRect(px0 + 6 * u, y + 20 * u, 24 * u, 16 * u);
   }
-  ctx.globalAlpha = 0.7; ctx.strokeStyle = P.accent;
+  ctx.globalAlpha = 0.7; ctx.strokeStyle = P.acento;
   ctx.strokeRect(px0 + 0.5, y + 0.5, CHV_CARA - 1, CHV_CARA - 1);
   ctx.globalAlpha = 1;
   ctx.restore();   // (la escala de los dialogos)
@@ -2183,7 +2183,7 @@ export function drawRadioPanel() {
     ctx.globalAlpha = a;
     // el NOMBRE en acento y lo dicho en tinta normal: en un chat, quien habla se busca primero
     const nom = e.personaje ? e.personaje + ': ' : '';
-    ctx.fillStyle = P.accent; ctx.fillText(nom, bx + 4, y + 5);
+    ctx.fillStyle = P.acento; ctx.fillText(nom, bx + 4, y + 5);
     ctx.fillStyle = P.ink;
     txtGlifos(txt.slice(nom.length), bx + 4 + ctx.measureText(nom).width, y + 5);
     y += PANEL_FILA;

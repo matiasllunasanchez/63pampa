@@ -11,6 +11,7 @@
 //
 // Todo en la grilla del HUD (320x180): `h` es el alto de la fila (8-10 px). Sin estado: se parsea y se dibuja.
 import { ctx } from './ctx.js';
+import { P } from '../data/palette.js';
 import { T, getLang } from '../core/i18n.js';
 // las palabras sueltas entre mandos («o», «y») se escriben en el idioma activo AL DIBUJAR: adentro la lista sigue
 // diciendo 'o' / 'y', que es lo que miran los separadores de `apretados`
@@ -206,12 +207,12 @@ export function teclaGenerica(x, y, h, t, pad) {
   if (pad) {
     const r = h / 2 - 0.5, cx = x + h / 2, my = y + h / 2 + (aprieta ? 0.6 : 0);
     ctx.fillStyle = '#1c2226'; ctx.beginPath(); ctx.arc(cx, y + h / 2 + 1, r, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = aprieta ? '#e8a33d' : '#2b3337'; ctx.beginPath(); ctx.arc(cx, my, r, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = aprieta ? P.acento : '#2b3337'; ctx.beginPath(); ctx.arc(cx, my, r, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = '#7f9099'; ctx.lineWidth = 0.8; ctx.stroke();
   } else {
     const w = h * 1.5, dy = aprieta ? 1 : 0;
     ctx.fillStyle = '#5b666c'; redondo(x, y + 1, w, h - 1, 1.6); ctx.fill();
-    ctx.fillStyle = aprieta ? '#e8a33d' : '#d9dfe2'; redondo(x, y + dy, w, h - 2 - dy, 1.6); ctx.fill();
+    ctx.fillStyle = aprieta ? P.acento : '#d9dfe2'; redondo(x, y + dy, w, h - 2 - dy, 1.6); ctx.fill();
     ctx.restore();
     return w;
   }
@@ -279,7 +280,7 @@ export function dibujar(lista, x, y, h, t = 0, col = '#e8eef0', ritmo = false) {
     } else if (g.k === 'tecla') {
       // LA TECLA: la tapa clara, el borde de abajo mas oscuro (la profundidad) y la letra
       ctx.fillStyle = '#5b666c'; redondo(cx, y + 1, w, h - 1, 1.6); ctx.fill();
-      ctx.fillStyle = aprieta ? '#e8a33d' : '#d9dfe2'; redondo(cx, y, w, h - (aprieta ? 3 : 2), 1.6); ctx.fill();
+      ctx.fillStyle = aprieta ? P.acento : '#d9dfe2'; redondo(cx, y, w, h - (aprieta ? 3 : 2), 1.6); ctx.fill();
       if (FLECHA[g.t]) flecha(cx + w / 2, y + (h - 2) / 2, FLECHA[g.t], 0.4, '#1c2226');
       else { ctx.font = FUENTE(h); ctx.fillStyle = '#1c2226'; ctx.fillText(g.t, cx + w / 2, y + (h - 2) / 2 + 0.5); }
     } else if (g.k === 'buque') {
@@ -299,15 +300,15 @@ export function dibujar(lista, x, y, h, t = 0, col = '#e8eef0', ritmo = false) {
       // sube—; con el R3 apretado de verdad queda R3 con el aro NARANJA y anima la subida; con el R3 y el stick arriba se
       // queda arriba con el aro AMARILLO: el gesto esta hecho. `est` lo pone game.js con lo que lee el mando
       const r = h / 2 - 0.5, sx = cx + w / 2, kU = ((g.dirs || [])[0] === 'd' ? -1 : 1) * r * 0.42;   // (16/12: hacia abajo si la potencia tiene que bajar)
-      for (const d of g.dirs) flecha(sx, my, d, r + 0.3, g.est === 2 ? '#ffd23a' : '#e8a33d');
+      for (const d of g.dirs) flecha(sx, my, d, r + 0.3, g.est === 2 ? '#ffd23a' : P.acento);
       let lab = g.lado, aro = '#c9ced2', oy = 0;
       if (g.est === 2) { lab = g.lado + '3'; aro = '#ffd23a'; oy = -kU; }
-      else if (g.est === 1) { const p = (t * 0.9) % 1; lab = g.lado + '3'; aro = '#e8a33d'; oy = -kU * (p < 0.5 ? p / 0.5 : 1 - (p - 0.5) / 0.5); }
+      else if (g.est === 1) { const p = (t * 0.9) % 1; lab = g.lado + '3'; aro = P.acento; oy = -kU * (p < 0.5 ? p / 0.5 : 1 - (p - 0.5) / 0.5); }
       else {
         const p = (t * 0.55) % 1;
         if (p < 0.2) { /* quieto: R */ }
-        else if (p < 0.45) { lab = g.lado + '3'; aro = '#e8a33d'; }
-        else if (p < 0.85) { lab = g.lado + '3'; aro = '#e8a33d'; oy = -kU * Math.min(1, (p - 0.45) / 0.15); }
+        else if (p < 0.45) { lab = g.lado + '3'; aro = P.acento; }
+        else if (p < 0.85) { lab = g.lado + '3'; aro = P.acento; oy = -kU * Math.min(1, (p - 0.45) / 0.15); }
         else { oy = -kU * Math.max(0, 1 - (p - 0.85) / 0.1); }
       }
       if (aro !== '#c9ced2') { ctx.strokeStyle = aro; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(sx, my + oy * 0.5, r + 1.2, 0, Math.PI * 2); ctx.stroke(); }
@@ -318,8 +319,8 @@ export function dibujar(lista, x, y, h, t = 0, col = '#e8eef0', ritmo = false) {
       const hunde = (t * 1.1) % 1 < 0.45;
       ctx.fillStyle = '#c9d3d7'; ctx.beginPath(); ctx.arc(sx, sy, r, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = '#7d8b92'; ctx.lineWidth = 0.8; ctx.stroke();
-      ctx.fillStyle = hunde ? '#e8a33d' : '#2b3338'; ctx.beginPath(); ctx.arc(sx, sy, r * (hunde ? 0.62 : 0.74), 0, Math.PI * 2); ctx.fill();
-      if (hunde) { ctx.strokeStyle = '#e8a33d'; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.arc(sx, sy, r + 1.3, 0, Math.PI * 2); ctx.stroke(); }
+      ctx.fillStyle = hunde ? P.acento : '#2b3338'; ctx.beginPath(); ctx.arc(sx, sy, r * (hunde ? 0.62 : 0.74), 0, Math.PI * 2); ctx.fill();
+      if (hunde) { ctx.strokeStyle = P.acento; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.arc(sx, sy, r + 1.3, 0, Math.PI * 2); ctx.stroke(); }
       ctx.font = `bold ${Math.max(4, Math.round(h * 0.5))}px monospace`; ctx.fillStyle = hunde ? '#14100a' : '#e8eef0';
       ctx.fillText(g.lado + '3', sx, sy + 0.4);
     } else if (g.k === 'stick') {
@@ -327,7 +328,7 @@ export function dibujar(lista, x, y, h, t = 0, col = '#e8eef0', ritmo = false) {
       // CUAL STICK (13/12, el autor via DEMO: "el stick con la R adentro como el tutorial"): el icono del mando de
       // CONTROLES (`letraStick`, la letra grande adentro) que se corre hacia donde se mueve; las flechas, alrededor
       const r = h / 2 - 0.5, sx = cx + (w - (g.veces > 1 ? 8 : 0)) / 2;
-      for (const d of g.dirs) flecha(sx, my, d, r + 0.3, '#e8a33d');
+      for (const d of g.dirs) flecha(sx, my, d, r + 0.3, P.acento);
       // a donde va el hongo: recorre las direcciones, de a una
       let ox = 0, oy = 0, hunde = false;
       if (g.vivo) {
@@ -345,27 +346,27 @@ export function dibujar(lista, x, y, h, t = 0, col = '#e8eef0', ritmo = false) {
         const k = (p < 0.12 ? p / 0.12 : p < 0.86 ? 1 : Math.max(0, (1 - p) / 0.14)) * r * 0.42;
         ox = d === 'l' ? -k : d === 'r' ? k : 0; oy = d === 'u' ? -k : d === 'd' ? k : 0;
         hunde = g.clic && p > 0.45 && p < 0.66;
-        if (hunde) { ctx.strokeStyle = '#e8a33d'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(sx, my, r + 1.2, 0, Math.PI * 2); ctx.stroke(); }
+        if (hunde) { ctx.strokeStyle = P.acento; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(sx, my, r + 1.2, 0, Math.PI * 2); ctx.stroke(); }
       } else if (g.dirs.length) {
         const d = g.dirs[Math.floor(t * 1.4) % g.dirs.length], k = Math.min(1, (t * 1.4 % 1) * 3) * r * 0.42;
         ox = d === 'l' ? -k : d === 'r' ? k : 0; oy = d === 'u' ? -k : d === 'd' ? k : 0;
       }
       // (corrido un poco hacia donde va; apretado o hundido, con el aro amarillo — hundido dice R3)
-      letraStick(hunde ? g.lado + '3' : g.lado, sx + ox * 0.5, my + oy * 0.5, r, hunde || aprieta ? '#e8a33d' : '#c9ced2');
-      if (g.veces > 1) { ctx.font = FUENTE(h); ctx.fillStyle = '#e8a33d'; ctx.fillText('×' + g.veces, cx + w - 4, my + 0.5); }
+      letraStick(hunde ? g.lado + '3' : g.lado, sx + ox * 0.5, my + oy * 0.5, r, hunde || aprieta ? P.acento : '#c9ced2');
+      if (g.veces > 1) { ctx.font = FUENTE(h); ctx.fillStyle = P.acento; ctx.fillText('×' + g.veces, cx + w - 4, my + 0.5); }
     } else if (g.k === 'cara') {
       const r = h / 2 - 0.5;
-      ctx.fillStyle = aprieta ? '#e8a33d' : '#2b3337'; ctx.beginPath(); ctx.arc(cx + w / 2, my, r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = aprieta ? P.acento : '#2b3337'; ctx.beginPath(); ctx.arc(cx + w / 2, my, r, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = '#7f9099'; ctx.lineWidth = 0.8; ctx.stroke();
       ctx.font = FUENTE(h); ctx.fillStyle = aprieta ? '#1c2226' : '#e8eef0'; ctx.fillText(g.t, cx + w / 2, my + 0.5);
     } else if (g.k === 'hombro') {
-      ctx.fillStyle = aprieta ? '#e8a33d' : '#2b3337'; redondo(cx, y + 1, w, h - 2, 3); ctx.fill();
+      ctx.fillStyle = aprieta ? P.acento : '#2b3337'; redondo(cx, y + 1, w, h - 2, 3); ctx.fill();
       ctx.strokeStyle = '#7f9099'; ctx.lineWidth = 0.8; ctx.stroke();
       ctx.font = FUENTE(h); ctx.fillStyle = aprieta ? '#1c2226' : '#e8eef0'; ctx.fillText(g.t, cx + w / 2, my + 0.5);
     } else if (g.k === 'rola') {
       // ROLANDO: una flecha en circulo; mientras «se aprieta», gira
       const r = h / 2 - 1.2, a0 = aprieta ? t * 9 : 0.6;
-      ctx.strokeStyle = aprieta ? '#e8a33d' : '#9fb3c0'; ctx.lineWidth = 1.1;
+      ctx.strokeStyle = aprieta ? P.acento : '#9fb3c0'; ctx.lineWidth = 1.1;
       ctx.beginPath(); ctx.arc(cx + w / 2, my, r, a0, a0 + Math.PI * 1.5); ctx.stroke();
       const ex = cx + w / 2 + Math.cos(a0 + Math.PI * 1.5) * r, ey = my + Math.sin(a0 + Math.PI * 1.5) * r;
       ctx.fillStyle = ctx.strokeStyle; ctx.beginPath(); ctx.arc(ex, ey, 1.2, 0, Math.PI * 2); ctx.fill();
@@ -373,7 +374,7 @@ export function dibujar(lista, x, y, h, t = 0, col = '#e8eef0', ritmo = false) {
       const a = h / 3, ox = cx + (w - a * 3) / 2, oy = y + (h - a * 3) / 2;
       ctx.fillStyle = '#2b3337'; ctx.fillRect(ox + a, oy, a, a * 3); ctx.fillRect(ox, oy + a, a * 3, a);
       const p = { u: [1, 0], d: [1, 2], l: [0, 1], r: [2, 1] }[g.dir];
-      ctx.fillStyle = aprieta ? '#ffd27a' : '#e8a33d'; ctx.fillRect(ox + p[0] * a, oy + p[1] * a, a, a);
+      ctx.fillStyle = aprieta ? '#ffd27a' : P.acento; ctx.fillRect(ox + p[0] * a, oy + p[1] * a, a, a);
     } else {
       ctx.font = `${Math.max(4, Math.round(h * 0.5))}px monospace`; ctx.fillStyle = col;
       ctx.fillText(vis(g.t), cx + w / 2, my + 0.5);

@@ -12,7 +12,7 @@ const NOMBRE = 7, AIRE = 5;   // el renglon del nombre, y lo que separa la cara 
 export const altoJuan = lado => lado + NOMBRE;
 export const anchoJuan = lado => lado + AIRE;
 /** La cara de Juan, de `lado` px, con la esquina en (x, y). */
-export function caraJuan(x, y, lado, col = P.accent) {
+export function caraJuan(x, y, lado, col = P.acento) {
   ctx.save();
   ctx.shadowColor = 'transparent';
   busto(JUAN.cara, x, y, lado);

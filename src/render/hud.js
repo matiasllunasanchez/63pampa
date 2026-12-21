@@ -678,7 +678,7 @@ export function drawRotuloDespegue(rot, sale = 0, y0 = 8, x0 = 10) {
     ctx.fillText(vis, x, y);
     // el cursor: en el renglon que se esta escribiendo, y titilando en el ultimo cuando ya termino
     const escribiendo = n < txt.length, ultimo = i === rot.lineas.length - 1;
-    if (escribiendo ? Math.sin(performance.now() / 70) > -0.3 : ultimo && Math.sin(rot.t * 8) > 0) { ctx.globalAlpha = a0 * 0.8; px(x + w + 1, y - 7, 4, 8, P.accent); }
+    if (escribiendo ? Math.sin(performance.now() / 70) > -0.3 : ultimo && Math.sin(rot.t * 8) > 0) { ctx.globalAlpha = a0 * 0.8; px(x + w + 1, y - 7, 4, 8, P.acento); }
     y += 14;
     if (escribiendo) break;
   }
@@ -1267,7 +1267,7 @@ function letrasAviso(txt, n, col, cursor, k = 1) {
   if (b && b.x1 > x && b.x0 < x + w && b.y0 < y + 2 * k && b.y1 > y - 8 * k) ctx.globalAlpha = 0.3;
   ctx.lineJoin = 'round'; ctx.lineWidth = 2 * k; ctx.strokeStyle = '#0a0e11cc'; ctx.strokeText(vis, x, y);
   ctx.fillStyle = col; ctx.fillText(vis, x, y);
-  if (cursor) px(Math.round(x + vw) + 1, y - 7 * k, 4 * k, 8 * k, P.accent);
+  if (cursor) px(Math.round(x + vw) + 1, y - 7 * k, 4 * k, 8 * k, P.acento);
   ctx.restore();
 }
 function drawAvisoMedio(enPista) {
@@ -3896,10 +3896,10 @@ function drawPiloto(charlaVoz, delAvion, avionNombre) {
   }
   // (13/12, el autor via DEMO: "el nombre abajo de la cara en amarillo"): en el ambar del que vuela — era el rotulo de la
   // escuadrilla, que ya no lo lleva
-  ctx.font = F_ROT; ctx.textAlign = 'center'; ctx.fillStyle = P.accent;
+  ctx.font = F_ROT; ctx.textAlign = 'center'; ctx.fillStyle = P.acento;
   ctx.fillText(ape, x + PILOTO.lado / 2, y + PILOTO.alto - 2, PILOTO.lado - 2);
   ctx.textAlign = 'left';
-  if (habla) { ctx.strokeStyle = P.accent; ctx.strokeRect(x + 0.5, y + 0.5, PILOTO.lado - 1, PILOTO.alto - 1); }
+  if (habla) { ctx.strokeStyle = P.acento; ctx.strokeRect(x + 0.5, y + 0.5, PILOTO.lado - 1, PILOTO.alto - 1); }
   eyeccionPreparada(x, y);   // (9/12: al final, para que la alarma tape el marco de la voz y quede arriba de la placa del avion)
   // `cara` es la que se esta viendo AHORA (con su gesto): si mi linea tiene que ir arriba porque
   // abajo hay una charla, el toast usa ESTA y no el retrato de radio — ver drawRadioVN
@@ -3921,7 +3921,7 @@ export function tarjetaPiloto(nombre, x, y, delAvion) {
   const im = retrato(caras.neutro);
   if (im) ctx.drawImage(im, x + 2, y + 2, PILOTO.cara, PILOTO.cara);
   else silueta(x + 2, y + 2, PILOTO.cara);
-  ctx.font = F_ROT; ctx.textAlign = 'center'; ctx.fillStyle = P.accent;   // (13/12: en ambar, como la de drawPiloto)
+  ctx.font = F_ROT; ctx.textAlign = 'center'; ctx.fillStyle = P.acento;   // (13/12: en ambar, como la de drawPiloto)
   ctx.fillText(apellidoDe(nombre), x + PILOTO.lado / 2, y + PILOTO.alto - 2, PILOTO.lado - 2);   // (17/12: HALCÓN N no — su apellido, como drawPiloto)
   ctx.textAlign = 'left';
   return true;
@@ -4398,7 +4398,7 @@ function squadPips() {
   });
   // EL INDICATIVO, arriba de la columna (17/12): una plaquita del ancho de la columna con su dibujo
   const ind = indicativoDe(manda);
-  if (ind) { plate(x, y - 10, w, 9); bitmap(Math.round(x + w / 2 - 4.5), y - 9, INDICATIVOS[ind], P.accent); }
+  if (ind) { plate(x, y - 10, w, 9); bitmap(Math.round(x + w / 2 - 4.5), y - 9, INDICATIVOS[ind], P.acento); }
   filasPeru(x, ind ? y - 10 : y, w);
   ctx.restore(); placaK = null;
   // LAS LENGUETAS, A SU TAMAÑO DE SIEMPRE, desde la fila achicada (el canto de la placa y la altura, llevados a la pantalla)

@@ -23,7 +23,7 @@ function rombo(x, y, r) { ctx.beginPath(); ctx.moveTo(x, y - r); ctx.lineTo(x + 
 
 export function drawMapaIslas(d, t, clicVa = false) {
   ctx.fillStyle = '#070a0dee'; ctx.fillRect(0, 0, NW, NH);
-  ctx.fillStyle = P.accent; ctx.font = titleFont(14); ctx.textAlign = 'left';
+  ctx.fillStyle = P.acento; ctx.font = titleFont(14); ctx.textAlign = 'left';
   ctx.fillText(T('pauseMapa'), X0, 18);
   if (!d || !d.img) { ctx.fillStyle = P.dim; ctx.font = uiFont('monospace', 7); ctx.fillText('…', X0, 40); return; }
   const m = marco(d.img), aP = q => [m.x + q.u * m.w, m.y + q.v * m.h];
@@ -86,7 +86,7 @@ export function drawMapaIslas(d, t, clicVa = false) {
     const [x, y] = aP(d.obj), r = (d.obj.vivo ? OBJ_R : 3) + (d.obj.vivo ? Math.sin(t * 6) * 0.8 : 0);
     if (d.obj.vivo) {
       const [ax, ay] = aP(d.avion);
-      ctx.save(); ctx.strokeStyle = P.accent; ctx.globalAlpha = 0.7; ctx.lineWidth = 1; ctx.setLineDash([2, 2]);
+      ctx.save(); ctx.strokeStyle = P.acento; ctx.globalAlpha = 0.7; ctx.lineWidth = 1; ctx.setLineDash([2, 2]);
       ctx.beginPath(); ctx.moveTo(Math.round(ax) + 0.5, Math.round(ay) + 0.5); ctx.lineTo(Math.round(x) + 0.5, Math.round(y) + 0.5); ctx.stroke();
       ctx.setLineDash([]);
       const u = (t % OBJ_PULSO) / OBJ_PULSO;
@@ -95,16 +95,16 @@ export function drawMapaIslas(d, t, clicVa = false) {
       ctx.strokeStyle = '#000'; ctx.lineWidth = 3;
       ctx.strokeRect(Math.round(x - r) + 0.5, Math.round(y - r) + 0.5, Math.round(r * 2), Math.round(r * 2));
     }
-    ctx.strokeStyle = d.obj.vivo ? P.accent : P.dim; ctx.lineWidth = 1;
+    ctx.strokeStyle = d.obj.vivo ? P.acento : P.dim; ctx.lineWidth = 1;
     ctx.strokeRect(Math.round(x - r) + 0.5, Math.round(y - r) + 0.5, Math.round(r * 2), Math.round(r * 2));
     if (!d.obj.vivo) { ctx.beginPath(); ctx.moveTo(x - r, y - r); ctx.lineTo(x + r, y + r); ctx.stroke(); }
     else {
-      ctx.fillStyle = P.accent; ctx.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 2);
+      ctx.fillStyle = P.acento; ctx.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 2);
       // (el nombre a la derecha; si no entra, a la izquierda)
       ctx.font = 'bold 6px monospace';
       const txt = d.obj.n + ' ' + (d.obj.d / 1000).toFixed(1) + ' km', w = ctx.measureText(txt).width;
       const lx = x + r + 4 + w > m.x + m.w ? x - r - 4 - w : x + r + 4;
-      nombre(txt, Math.round(lx), Math.round(y) + 2, P.accent);
+      nombre(txt, Math.round(lx), Math.round(y) + 2, P.acento);
     }
   }
   // LA GUIA DEL TUTORIAL: una flecha que late sobre la base costera, MARCA ACA, y abajo del mapa como se hace
@@ -151,13 +151,13 @@ export function drawMapaIslas(d, t, clicVa = false) {
   const cx = X0 + MW + 10;
   let y = 40;
   const linea = (txt, col, f = 6) => { ctx.fillStyle = col; ctx.font = uiFont('monospace', f); ctx.fillText(txt, cx, y); y += f + 3; };
-  linea(T('mapaAqui'), P.accent, 7);
+  linea(T('mapaAqui'), P.acento, 7);
   linea(d.lat, P.foam); linea(d.lon, P.foam);
   linea(T('mapaAlt', { a: d.alt, s: d.suelo }), P.dim);
   linea(T('mapaRumbo', { r: d.rumbo }), P.dim);
   y += 4;
   if (d.cerca) linea(T('mapaCerca', { n: d.cerca.n, d: (d.cerca.d / 1000).toFixed(1) }), P.dim, 5);
-  if (d.obj && d.obj.vivo) { y += 4; linea(T('mapaObjetivo'), P.accent, 7); linea(d.obj.n + '  ' + (d.obj.d / 1000).toFixed(1) + ' km', P.accent); }
+  if (d.obj && d.obj.vivo) { y += 4; linea(T('mapaObjetivo'), P.acento, 7); linea(d.obj.n + '  ' + (d.obj.d / 1000).toFixed(1) + ' km', P.acento); }
   if (d.marca) { y += 4; linea(T('mapaMarca'), '#ffe14d', 7); linea(d.marca.n + '  ' + (d.marca.d / 1000).toFixed(1) + ' km', '#ffe14d'); }
   if (d.cursor) { y += 4; linea(T('mapaCursor'), '#ffffff', 7); if (d.cursor.punto) linea(d.cursor.punto.n, '#ffffff'); linea(d.cursor.lat, P.foam); linea(d.cursor.lon, P.foam); linea(d.cursor.h + ' m', P.dim); }
   y = NH - 46;

@@ -317,6 +317,46 @@ export function tinta(s, x, y, col, sem = 0) {
   }
   ctx.restore();
 }
+/** EL LAPIZ DE JUAN (20/12, el autor via DEMO: "los textos de mateo seran a lapicera, los de juan a lapiz"). Lo mismo que `tinta`
+ *  pero en grafito: sin corrido (el lapiz no sangra en la fibra), con GRANO (una trama de puntos de distinta carga que deja ver el
+ *  papel, del color que se pida: el plano tiene sus marcas en lapiz rojo) y la PRESION de cada letra pareja-dispareja, mas suave que
+ *  la de la birome porque el lapiz se lee con menos contraste. Un brillo apenas, el del grafito. `col` null = el gris del grafito. */
+export const GRAFITO_LAPIZ = '#3e3d42';
+const granos = new Map();
+function grano(col) {
+  let pat = granos.get(col);
+  if (pat) return pat;
+  const c = document.createElement('canvas'); c.width = c.height = 48;
+  const g = c.getContext('2d'), [r, gg, b] = RGB(col), im = g.createImageData(48, 48);
+  let q = 7;
+  for (let i = 0; i < 48 * 48; i++) {
+    q = (q * 16807) % 2147483647; const u = q / 2147483647;
+    im.data[i * 4] = r; im.data[i * 4 + 1] = gg; im.data[i * 4 + 2] = b;
+    im.data[i * 4 + 3] = 255 * (u < 0.12 ? 0.35 : 0.72 + 0.28 * u);   // casi todo cargado; algun hueco donde el papel no tomo grafito
+  }
+  g.putImageData(im, 0, 0);
+  pat = ctx.createPattern(c, 'repeat'); pat.setTransform(new DOMMatrix().scale(0.5));   // (el grano mas fino que un pixel de diseño)
+  granos.set(col, pat); return pat;
+}
+export function lapiz(s, x, y, col = null, sem = 0) {
+  s = String(s); if (!s) return;
+  col = col || GRAFITO_LAPIZ;
+  const a0 = ctx.globalAlpha, al = ctx.textAlign, total = ctx.measureText(s).width;
+  let px = al === 'center' ? x - total / 2 : (al === 'right' || al === 'end') ? x - total : x;
+  ctx.save();
+  ctx.textAlign = 'left'; ctx.fillStyle = grano(col);
+  const k = total / Math.max(1e-6, [...s].reduce((w, c) => w + ctx.measureText(c).width, 0));
+  const xs = [];
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i], q = Math.sin((i + 1) * 12.9898 + sem * 78.233) * 43758.5453, presion = 0.8 + 0.2 * (q - Math.floor(q));
+    if (c !== ' ') { ctx.globalAlpha = a0 * presion; ctx.fillText(c, px, y); xs.push([c, px]); }
+    px += ctx.measureText(c).width * k;
+  }
+  // el brillo del grafito: un velo claro apenas corrido hacia arriba, solo encima de lo escrito
+  ctx.globalCompositeOperation = 'source-atop'; ctx.globalAlpha = a0 * 0.10; ctx.fillStyle = '#c8c8d0';
+  for (const [c, x0] of xs) ctx.fillText(c, x0, y - 0.4);
+  ctx.restore();
+}
 /** LA FAMILIA TAL CUAL, sin pasar por FAMILIAS (20/12, el autor via DEMO: "la letra EN HOMENAJE BLA BLA estaba mejor antes" y el
  *  arranque con "letra de maquinita"): para los lugares que vuelven a su letra de antes mientras el resto del mapeo espera su respuesta. */
 export function fuenteCruda(fam, size) { return fontReady[fam] ? size + 'px ' + fam : size + 'px monospace'; }

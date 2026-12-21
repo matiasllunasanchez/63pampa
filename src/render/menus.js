@@ -380,7 +380,7 @@ export function drawDificultad(w) {
   const d = w.difs[w.sel];
   if (!d) return;
   // EL ESCUADRON de la marcada, abajo: uno por vida, el que vuela en dorado
-  const col = d.id === 'gloria' ? P.warn : P.accent, y = NH - 34;
+  const col = d.id === 'gloria' ? P.warn : P.acento, y = NH - 34;
   ctx.save(); ctx.scale(U, U);
   for (let i = 0; i < d.aviones; i++) avioncito(28 + i * 11, y / U, i === 0 ? col : P.ink, i === 0 ? 1 : 0.7);
   ctx.restore();
@@ -438,7 +438,7 @@ export const MODE_ROWS = { y0: DEV ? 80 : 96, rh: 25 };   // (13/12, el autor: "
 export const MODE_HIT = [];
 
 // EL LOGO (12/10, el autor): el SVG que diseño — RASANTE, la linea, las tres estrellas y las Malvinas —
-// reemplaza al texto en Kirana de la portada y del selector de modo. En el ambar de siempre (P.accent,
+// reemplaza al texto en Kirana de la portada y del selector de modo. En el ambar de siempre (P.acento,
 // escrito en el SVG). Salio de assets/rasante_logofinal.svg sin la placa que lo envolvia (venia con las
 // letras CALADAS en un rectangulo blanco) y con el viewBox recortado al dibujo. Si no cargo, el texto
 // de siempre: la portada nunca queda sin nombre.
@@ -513,7 +513,7 @@ function titulo(cx, yBase, px) {
 export function drawTitle(w) {
   ctx.textAlign = 'center';
   if (logoListo()) logoHacia(NW / 2, 68, 230);
-  else { ctx.fillStyle = P.accent; ctx.font = titleFont(34); ctx.fillText(T('title'), NW / 2, 62); }   // logotipo: Kirana
+  else { ctx.fillStyle = P.acento; ctx.font = titleFont(34); ctx.fillText(T('title'), NW / 2, 62); }   // logotipo: Kirana
   // "BATALLA POR MALVINAS · ATLANTICO SUR · 1982", CHICO Y ABAJO, arriba del homenaje (12/10, el autor):
   // debajo del logo competia con el; aca es el contexto del homenaje, que es donde se lee.
   ctx.fillStyle = P.ink; ctx.globalAlpha = 0.55; ctx.font = '6px monospace';
@@ -524,7 +524,7 @@ export function drawTitle(w) {
   ctx.fillStyle = P.ink; ctx.globalAlpha = 0.8; ctx.font = fuenteCruda('EmbolismSpark', 15);   // (20/12) su letra de antes, con las tildes dibujadas
   ctx.fillText(T('homage'), NW / 2, NH - 42); ctx.globalAlpha = 1;
   if (Math.sin(w.t * 3.2) > -0.35) {                       // parpadeo lento: invita sin apurar
-    ctx.fillStyle = P.accent; ctx.font = labelFont(11);    // mas chico: no le gana al homenaje
+    ctx.fillStyle = P.acento; ctx.font = labelFont(11);    // mas chico: no le gana al homenaje
     ctx.fillText(T('pressStart'), NW / 2, NH - 22);
   }
   // el idioma dejo de estar aca: ahora vive en OPCIONES, dentro del menu de modos
@@ -578,7 +578,7 @@ export function drawModeSelect(w) {
   ctx.font = menuFont(12);
   const topeRotulo = yLista - 14 - ctx.measureText(T('modeCampaign')).actualBoundingBoxAscent;
   ctx.textAlign = 'center';
-  ctx.fillStyle = P.accent; ctx.font = titleFont(MODE_TITULO_PX);   // mismo logotipo que la portada
+  ctx.fillStyle = P.acento; ctx.font = titleFont(MODE_TITULO_PX);   // mismo logotipo que la portada
   if (logoListo()) {
     // EL LOGO, mas chico que en la portada, en el medio del hueco de arriba (mismo aire arriba y abajo)
     // 160 y no 130 (el autor, 12/10: "mas grande"): lo que entra en el hueco con aire arriba y abajo
@@ -738,7 +738,7 @@ function drawTemaPlaca(tema, xd, y) {
   ctx.font = labelFont(9); ctx.textAlign = 'right';
   const txt = tema.nombre ? '\u266A  ' + tema.nombre : '', wt = txt ? ctx.measureText(txt).width : 0;
   const xr = tema.cambia ? xd - FA - FG : xd;   // borde derecho del texto
-  ctx.fillStyle = P.accent; ctx.globalAlpha = 0.9;
+  ctx.fillStyle = P.acento; ctx.globalAlpha = 0.9;
   if (txt) ctx.fillText(txt, xr, y);
   ctx.globalAlpha = 1;
   const xa = xr - wt - FG;                        // punta derecha de la flecha izquierda
@@ -746,7 +746,7 @@ function drawTemaPlaca(tema, xd, y) {
   if (tema.modo) {
     ctx.font = labelFont(7);
     const wm = ctx.measureText(tema.modo).width, xm1 = (tema.cambia ? xa - FA : txt ? xr - wt : xd) - 10, xm0 = xm1 - wm - 8;
-    ctx.strokeStyle = tema.apagada ? P.dim : P.accent; ctx.globalAlpha = 0.6;
+    ctx.strokeStyle = tema.apagada ? P.dim : P.acento; ctx.globalAlpha = 0.6;
     ctx.strokeRect(xm0 + 0.5, y - 10.5, xm1 - xm0 - 1, 12); ctx.globalAlpha = 1;
     ctx.fillStyle = tema.apagada ? P.dim : P.ink; ctx.textAlign = 'right';
     ctx.fillText(tema.modo, xm1 - 4, y - 1.5);
@@ -766,7 +766,7 @@ function drawTemaPlaca(tema, xd, y) {
 export function drawOptions(w) {
   panel();
   ctx.textAlign = 'center';
-  ctx.fillStyle = P.accent; ctx.font = titleFont(26);
+  ctx.fillStyle = P.acento; ctx.font = titleFont(26);
   tituloSub();
 
   const x = 40;
@@ -816,11 +816,11 @@ export function drawOptions(w) {
     if (r.head) {
       // ENCABEZADO: más chico y en la fuente de rótulo, con una línea al costado que lo separa
       // del bloque anterior sin gastar una fila entera en un espacio en blanco.
-      ctx.textAlign = 'left'; ctx.fillStyle = (r.dev ? OPT_DEV : P.accent); ctx.globalAlpha = 0.85;
+      ctx.textAlign = 'left'; ctx.fillStyle = (r.dev ? OPT_DEV : P.acento); ctx.globalAlpha = 0.85;
       ctx.font = labelFont(9);
       ctx.fillText(r.head, x, y);
       const wh = ctx.measureText(r.head).width;
-      ctx.globalAlpha = 0.25; ctx.strokeStyle = (r.dev ? OPT_DEV : P.accent);
+      ctx.globalAlpha = 0.25; ctx.strokeStyle = (r.dev ? OPT_DEV : P.acento);
       ctx.beginPath(); ctx.moveTo(x + wh + 8, y - 3.5); ctx.lineTo(xv, y - 3.5); ctx.stroke();
       ctx.globalAlpha = 1;
       y += h; continue;
@@ -844,9 +844,9 @@ export function drawOptions(w) {
     if (r.ctrl) {
       const on = i === sel;
       if (on) {
-        ctx.fillStyle = P.accent; ctx.globalAlpha = 0.10;
+        ctx.fillStyle = P.acento; ctx.globalAlpha = 0.10;
         ctx.fillRect(x - 9, y - 9, xv - x + 15, 14); ctx.globalAlpha = 1;
-        ctx.fillStyle = P.accent; ctx.globalAlpha = 0.4;
+        ctx.fillStyle = P.acento; ctx.globalAlpha = 0.4;
         ctx.fillRect(x - 9, y - 9, 2, 14); ctx.globalAlpha = 1;
       }
       ctx.textAlign = 'left'; ctx.fillStyle = on ? P.foam : P.body; ctx.font = menuFont(10);
@@ -942,7 +942,7 @@ export function drawOptions(w) {
     const bx = NW - 30, by = y0 - 10, bh = AV;
     px(bx, by, 2, bh, '#2e3c45');
     const th = Math.max(8, Math.round(bh * vis / n));
-    px(bx, by + Math.round((bh - th) * (top / Math.max(1, n - vis))), 2, th, P.accent);
+    px(bx, by + Math.round((bh - th) * (top / Math.max(1, n - vis))), 2, th, P.acento);
   }
 
   ctx.textAlign = 'center';
@@ -972,7 +972,7 @@ const MEJ_CARD = { x: 250, w: 200, y: 100, h: 142 };
 export function drawMejoras(w) {
   panel();
   ctx.textAlign = 'center';
-  ctx.fillStyle = P.accent; ctx.font = titleFont(26);
+  ctx.fillStyle = P.acento; ctx.font = titleFont(26);
   tituloSub();
 
   const x = 40, xv = MEJ_CARD.x - 16;    // borde derecho de los valores de la lista
@@ -989,11 +989,11 @@ export function drawMejoras(w) {
   for (let v = 0; v < vis; v++) {
     const i = top + v, r = w.rows[i], y = y0 + v * rh;
     if (r.head) {
-      ctx.textAlign = 'left'; ctx.fillStyle = P.accent; ctx.globalAlpha = 0.85;
+      ctx.textAlign = 'left'; ctx.fillStyle = P.acento; ctx.globalAlpha = 0.85;
       ctx.font = labelFont(9);
       ctx.fillText(r.head, x, y);
       const wh = ctx.measureText(r.head).width;
-      ctx.globalAlpha = 0.25; ctx.strokeStyle = P.accent;
+      ctx.globalAlpha = 0.25; ctx.strokeStyle = P.acento;
       ctx.beginPath(); ctx.moveTo(x + wh + 8, y - 3.5); ctx.lineTo(xv, y - 3.5); ctx.stroke();
       ctx.globalAlpha = 1;
       continue;
@@ -1021,7 +1021,7 @@ export function drawMejoras(w) {
     const bx = MEJ_CARD.x - 8, by = y0 - 10, bh = view * rh;
     px(bx, by, 2, bh, '#2e3c45');
     const th = Math.max(8, Math.round(bh * view / n));
-    px(bx, by + Math.round((bh - th) * (top / (n - view))), 2, th, P.accent);
+    px(bx, by + Math.round((bh - th) * (top / (n - view))), 2, th, P.acento);
   }
 
   drawMejCard(w.rows[w.sel]);
@@ -1044,9 +1044,9 @@ function drawMejCard(r) {
 
   const px0 = x + 12, maxW = cw - 24;
   ctx.textAlign = 'left';
-  ctx.fillStyle = P.accent; ctx.font = menuFont(12);
+  ctx.fillStyle = P.acento; ctx.font = menuFont(12);
   ctx.fillText(card.name, px0, y + 20);
-  ctx.strokeStyle = P.accent; ctx.globalAlpha = 0.25;
+  ctx.strokeStyle = P.acento; ctx.globalAlpha = 0.25;
   ctx.beginPath(); ctx.moveTo(px0, y + 26.5); ctx.lineTo(x + cw - 12, y + 26.5); ctx.stroke();
   ctx.globalAlpha = 1;
 
@@ -1162,7 +1162,7 @@ function drawRowMenu(w, titleKey, textOfBase, geo) {
   const textOf = r => { const t = textOfBase(r); if (t && !t.mas && t.desc) t.compacta = true; return t; };
   veloLista();
   ctx.textAlign = 'center';
-  ctx.fillStyle = P.accent; ctx.font = titleFont(26);
+  ctx.fillStyle = P.acento; ctx.font = titleFont(26);
   tituloSub();
 
   const { y0, rh, headH } = geo || CAMP_ROWS, x = 40, PAD_X = 9;
@@ -1213,10 +1213,10 @@ function drawRowMenu(w, titleKey, textOfBase, geo) {
   for (let i = i0; i < iN; i++) {
     const r = w.rows[i];
     if (r.head) {   // ENCABEZADO de seccion: mismo lenguaje que OPCIONES (rotulo + linea al lado)
-      ctx.textAlign = 'left'; ctx.fillStyle = P.accent; ctx.globalAlpha = 0.85; ctx.font = labelFont(9);
+      ctx.textAlign = 'left'; ctx.fillStyle = P.acento; ctx.globalAlpha = 0.85; ctx.font = labelFont(9);
       ctx.fillText(T(r.head), x, y);
       const wh = ctx.measureText(T(r.head)).width;
-      ctx.globalAlpha = 0.25; ctx.strokeStyle = P.accent;
+      ctx.globalAlpha = 0.25; ctx.strokeStyle = P.acento;
       ctx.beginPath(); ctx.moveTo(x + wh + 8, y - 3.5); ctx.lineTo(NW - 30, y - 3.5); ctx.stroke();
       ctx.globalAlpha = 1;
       y += headH;
@@ -1298,7 +1298,7 @@ function drawRowMenu(w, titleKey, textOfBase, geo) {
 
 /** La flechita de "hay mas": un triangulo de 7 px de ancho, la punta en (xc, y) mirando a `dir` (1 abajo, -1 arriba). */
 function flechaSigue(xc, y, dir) {
-  ctx.fillStyle = P.accent; ctx.globalAlpha = 0.85;
+  ctx.fillStyle = P.acento; ctx.globalAlpha = 0.85;
   ctx.beginPath(); ctx.moveTo(xc - 3.5, y - 4 * dir); ctx.lineTo(xc + 3.5, y - 4 * dir); ctx.lineTo(xc, y); ctx.closePath(); ctx.fill();
   ctx.globalAlpha = 1;
 }
@@ -1359,11 +1359,11 @@ export function drawLibroAvion(w) {
     const rot = T('libroMision') + ' ', txt = tx(a0.mision), max = NW - 30 - 40;   // (la pantalla verde ya no esta al lado: llega hasta las rayas)
     let fz = 8.5;
     for (; fz > 6; fz -= 0.25) { ctx.font = labelFont(fz); if (ctx.measureText(rot + txt).width <= max) break; }
-    ctx.fillStyle = P.accent; ctx.fillText(rot, 40, 93);
+    ctx.fillStyle = P.acento; ctx.fillText(rot, 40, 93);
     ctx.fillStyle = P.foam; ctx.fillText(txt, 40 + ctx.measureText(rot).width, 93);
     ctx.font = labelFont(8.5);
   }
-  ctx.fillStyle = P.accent;
+  ctx.fillStyle = P.acento;
   ctx.fillText(T('libroElegir'), 40, G.y0 - 22);
   // EL AVION, en la pantalla verde: la ilustracion del selector, y debajo sus iconos (panelCapacidades, que se dibuja en
   // la grilla de DISEÑO — por eso el rectangulo nativo va dividido por U)
@@ -1500,7 +1500,7 @@ export function drawMvVarsMenu(w) {
   if (!w.mv) return;
   ctx.textAlign = 'left'; ctx.font = labelFont(8); ctx.fillStyle = P.dim;
   ctx.fillText(T('mvTitle').split('·')[0].trim(), 40, NH - 30);
-  ctx.font = descFont(11); ctx.fillStyle = P.accent;
+  ctx.font = descFont(11); ctx.fillStyle = P.acento;
   ctx.fillText(w.mv.titulo + '   ·   ' + w.mv.desc, 40, NH - 18);
 }
 
@@ -1568,7 +1568,7 @@ export function drawMisionesMenu(w) {
   mx += ctx.measureText(T('misModoLbl')).width + 8;
   for (const m of modos) {
     const on = m === w.modo, txt = T('misModo_' + m);
-    ctx.fillStyle = on ? P.accent : P.dim;
+    ctx.fillStyle = on ? P.acento : P.dim;
     ctx.globalAlpha = on ? 1 : 0.55;
     ctx.fillText(on ? '[' + txt + ']' : ' ' + txt + ' ', mx, NH - 8);
     mx += ctx.measureText(on ? '[' + txt + ']' : ' ' + txt + ' ').width + 6;
@@ -1589,7 +1589,7 @@ function saveLabel(r) {
 export function drawSaves(w) {
   panel();
   ctx.textAlign = 'center';
-  ctx.fillStyle = P.accent; ctx.font = titleFont(26);
+  ctx.fillStyle = P.acento; ctx.font = titleFont(26);
   tituloSub();
   const x = 40, y0 = 100, rh = 17;
   ctx.textAlign = 'left'; ctx.fillStyle = P.dim; ctx.font = labelFont(13);
@@ -1623,7 +1623,7 @@ function teclaCaja(txt, xDer, y, on) {
   ctx.font = labelFont(8);
   const w = Math.ceil(ctx.measureText(txt).width) + 8, x = xDer - w;
   ctx.fillStyle = '#0d1418'; ctx.globalAlpha = 0.9; ctx.fillRect(x, y - 8, w, 11); ctx.globalAlpha = 1;
-  ctx.strokeStyle = on ? P.accent : '#4c5b62'; ctx.lineWidth = 1;
+  ctx.strokeStyle = on ? P.acento : '#4c5b62'; ctx.lineWidth = 1;
   ctx.strokeRect(x + 0.5, y - 8.5, w - 1, 11);
   ctx.fillStyle = on ? P.foam : P.ink; ctx.textAlign = 'left';
   ctx.fillText(txt, x + 4, y);
@@ -1656,7 +1656,7 @@ export function drawControles(w) {
   ctx.fillStyle = '#0b1013'; ctx.fillRect(0, 0, NW, NH); panel();
   const cat = CTRL_CATEGORIAS[(w.tab + CTRL_N) % CTRL_N], padTxt = w.padTxt || (t => t);
   // (21/11: el titulo a la izquierda para dejarle la derecha al switch TECLADO ↔ JOYSTICK)
-  ctx.textAlign = 'left'; ctx.fillStyle = P.accent; ctx.font = titleFont(22);
+  ctx.textAlign = 'left'; ctx.fillStyle = P.acento; ctx.font = titleFont(22);
   ctx.fillText(T('optSecCtrl'), 40, 38);
   switchMando(!!w.joy, w.foco === 'switch');
   // LAS PESTAÑAS: todas a la vista, la elegida encendida y subrayada
@@ -1665,8 +1665,8 @@ export function drawControles(w) {
   let x = NW / 2 - (anchos.reduce((a, b) => a + b, 0) + sep * (CTRL_N - 1)) / 2;
   CTRL_CATEGORIAS.forEach((c, i) => {
     const on = c === cat;
-    if (on) { ctx.fillStyle = P.accent; ctx.globalAlpha = 0.14; ctx.fillRect(x - 5, 47, anchos[i] + 10, 14); ctx.globalAlpha = 1; ctx.fillRect(x - 5, 60, anchos[i] + 10, 1.5); }
-    ctx.textAlign = 'left'; ctx.fillStyle = on ? P.accent : P.dim; ctx.globalAlpha = on ? 1 : 0.7;
+    if (on) { ctx.fillStyle = P.acento; ctx.globalAlpha = 0.14; ctx.fillRect(x - 5, 47, anchos[i] + 10, 14); ctx.globalAlpha = 1; ctx.fillRect(x - 5, 60, anchos[i] + 10, 1.5); }
+    ctx.textAlign = 'left'; ctx.fillStyle = on ? P.acento : P.dim; ctx.globalAlpha = on ? 1 : 0.7;
     ctx.fillText(T('ctrlCat_' + c.id), x, 57); ctx.globalAlpha = 1;
     x += anchos[i] + sep;
   });
@@ -1722,8 +1722,8 @@ export function drawControles(w) {
     // las flechitas de que hay mas, arriba y abajo
     ctx.textAlign = 'center'; ctx.font = labelFont(8);
     const tl = 0.6 + 0.4 * Math.sin(tt * 4);
-    if (sc > 0) { ctx.globalAlpha = tl; ctx.fillStyle = P.accent; ctx.fillText('▲', NW / 2, y0 + 2); ctx.globalAlpha = 1; }
-    if (sc < pirScrollMax()) { ctx.globalAlpha = tl; ctx.fillStyle = P.accent; ctx.fillText('▼', NW / 2, y0 + PIR_VIS * PIR_RH + 6); ctx.globalAlpha = 1; }
+    if (sc > 0) { ctx.globalAlpha = tl; ctx.fillStyle = P.acento; ctx.fillText('▲', NW / 2, y0 + 2); ctx.globalAlpha = 1; }
+    if (sc < pirScrollMax()) { ctx.globalAlpha = tl; ctx.fillStyle = P.acento; ctx.fillText('▼', NW / 2, y0 + PIR_VIS * PIR_RH + 6); ctx.globalAlpha = 1; }
     ctx.textAlign = 'left';
     yFin = y0 + PIR_VIS * PIR_RH + 11;
   } else {
@@ -1761,15 +1761,15 @@ function switchMando(joy, foco) {
   ctx.strokeStyle = '#3a464c'; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
   // la perilla: el lado elegido encendido
   const kx = joy ? x + m : x;
-  ctx.fillStyle = P.accent; ctx.globalAlpha = 0.9; ctx.fillRect(kx + 2, y + 2, m - 4, h - 4); ctx.globalAlpha = 1;
+  ctx.fillStyle = P.acento; ctx.globalAlpha = 0.9; ctx.fillRect(kx + 2, y + 2, m - 4, h - 4); ctx.globalAlpha = 1;
   ctx.font = labelFont(9); ctx.textAlign = 'center';
   ctx.fillStyle = joy ? P.dim : '#0b1013'; ctx.fillText(T('ctrlSwTeclado'), x + m / 2, y + 14);
   ctx.fillStyle = joy ? '#0b1013' : P.dim; ctx.fillText(T('ctrlSwJoy'), x + m + m / 2, y + 14);
   // ELEGIDO (con el cursor encima): el marco en acento, latiendo, y abajo como se cambia
   if (foco) {
-    ctx.globalAlpha = 0.6 + 0.4 * Math.sin(performance.now() / 160); ctx.strokeStyle = P.accent; ctx.lineWidth = 1.2;
+    ctx.globalAlpha = 0.6 + 0.4 * Math.sin(performance.now() / 160); ctx.strokeStyle = P.acento; ctx.lineWidth = 1.2;
     ctx.strokeRect(x - 1.5, y - 1.5, w + 3, h + 3); ctx.globalAlpha = 1;
-    ctx.fillStyle = P.accent; ctx.font = labelFont(6); ctx.fillText(T('ctrlSwCambia'), x + w / 2, y + h + 8);
+    ctx.fillStyle = P.acento; ctx.font = labelFont(6); ctx.fillText(T('ctrlSwCambia'), x + w / 2, y + h + 8);
   } else { ctx.fillStyle = P.dim; ctx.font = labelFont(6); ctx.globalAlpha = 0.8; ctx.fillText('▲', x + w / 2, y + h + 8); ctx.globalAlpha = 1; }
   ctx.textAlign = 'left';
 }
@@ -1807,7 +1807,7 @@ function mandoDibujado(texto, pad, xr, y) {
 export function drawUpgrade(w) {
   panel();
   ctx.textAlign = 'center';
-  ctx.fillStyle = P.accent; ctx.font = titleFont(24);
+  ctx.fillStyle = P.acento; ctx.font = titleFont(24);
   ctx.fillText(T(w.libreta ? 'upgTitleLib' : 'upgTitle'), NW / 2, 42);
   // el ritual de la dupla, en voz baja (es el termometro del cariño del Turco)
   ctx.fillStyle = P.dim; ctx.font = descFont(11);
@@ -1822,15 +1822,15 @@ export function drawUpgrade(w) {
   const x = 52, wCard = NW - 104, hCard = 62, y0 = 100;
   for (let i = 0; i < w.offer.length; i++) {
     const u = txCarta(w.offer[i]), y = y0 + i * (hCard + 10), on = i === w.sel;
-    ctx.globalAlpha = on ? 0.16 : 0.06; ctx.fillStyle = on ? P.accent : P.body;
+    ctx.globalAlpha = on ? 0.16 : 0.06; ctx.fillStyle = on ? P.acento : P.body;
     ctx.fillRect(x, y, wCard, hCard); ctx.globalAlpha = 1;
-    ctx.strokeStyle = on ? P.accent : '#3a464c'; ctx.strokeRect(x + 0.5, y + 0.5, wCard, hCard);
+    ctx.strokeStyle = on ? P.acento : '#3a464c'; ctx.strokeRect(x + 0.5, y + 0.5, wCard, hCard);
     if (on) {
-      ctx.fillStyle = P.accent; ctx.font = 'bold 12px monospace';
+      ctx.fillStyle = P.acento; ctx.font = 'bold 12px monospace';
       ctx.textAlign = 'left'; ctx.fillText('>', x - 16, y + 26);
     }
     ctx.textAlign = 'left';
-    ctx.fillStyle = on ? P.accent : P.body; ctx.font = menuFont(12);
+    ctx.fillStyle = on ? P.acento : P.body; ctx.font = menuFont(12);
     ctx.fillText(u.name, x + 12, y + 18);
     ctx.fillStyle = P.body; ctx.font = descFont(10);
     ctx.fillText(descPlano(u.desc, txDato), x + 12, y + 33);
@@ -2197,7 +2197,7 @@ export function drawBanco(w) {
   mandoCarta = { pad: !!w.joy, padTxt: w.padTxt || (t => t) };
   panel();
   ctx.textAlign = 'center';
-  ctx.fillStyle = P.accent; ctx.font = titleFont(18);
+  ctx.fillStyle = P.acento; ctx.font = titleFont(18);
   ctx.fillText(T(w.tienda ? 'tienda_titulo' : 'banco_titulo'), NW / 2, 22);
   ctx.fillStyle = P.dim; ctx.font = descFont(9);
   ctx.fillText(w.tienda ? T('tienda_sub') : T('banco_sub', { n: w.libreta }), NW / 2, 35);
@@ -2237,19 +2237,19 @@ export function drawBanco(w) {
 export function drawCarga(w) {
   panel();
   ctx.textAlign = 'center';
-  ctx.fillStyle = P.accent; ctx.font = titleFont(24);
+  ctx.fillStyle = P.acento; ctx.font = titleFont(24);
   ctx.fillText(T('cargaTitle'), NW / 2, 40);
   ctx.fillStyle = P.body; ctx.font = labelFont(12);
   ctx.fillText(T('cargaSub'), NW / 2, 62);
   const x = 52, wCard = NW - 104, hCard = 50, y0 = 76;
   for (let i = 0; i < w.rows.length; i++) {
     const r = w.rows[i], y = y0 + i * (hCard + 8), on = i === w.sel;
-    ctx.globalAlpha = on ? 0.16 : 0.06; ctx.fillStyle = on ? P.accent : P.body;
+    ctx.globalAlpha = on ? 0.16 : 0.06; ctx.fillStyle = on ? P.acento : P.body;
     ctx.fillRect(x, y, wCard, hCard); ctx.globalAlpha = 1;
-    ctx.strokeStyle = on ? P.accent : '#3a464c'; ctx.strokeRect(x + 0.5, y + 0.5, wCard, hCard);
+    ctx.strokeStyle = on ? P.acento : '#3a464c'; ctx.strokeRect(x + 0.5, y + 0.5, wCard, hCard);
     ctx.textAlign = 'left';
-    if (on) { ctx.fillStyle = P.accent; ctx.font = 'bold 12px monospace'; ctx.fillText('>', x - 16, y + 22); }
-    ctx.fillStyle = on ? P.accent : P.body; ctx.font = menuFont(12);
+    if (on) { ctx.fillStyle = P.acento; ctx.font = 'bold 12px monospace'; ctx.fillText('>', x - 16, y + 22); }
+    ctx.fillStyle = on ? P.acento : P.body; ctx.font = menuFont(12);
     ctx.fillText(r.nombre, x + 12, y + 17);
     ctx.textAlign = 'right'; ctx.fillStyle = P.dim; ctx.font = labelFont(9);
     ctx.fillText(r.datos, x + wCard - 10, y + 17);
@@ -2281,7 +2281,7 @@ export function drawPause(w) {
   if (w.view === 'cartas' && w.cartas) {
     const { activas, usadas } = w.cartas, todas = [...activas, ...usadas];
     ctx.textAlign = 'center';
-    ctx.fillStyle = P.accent; ctx.font = titleFont(18); ctx.fillText(T('pauseCartas'), NW / 2, 22);
+    ctx.fillStyle = P.acento; ctx.font = titleFont(18); ctx.fillText(T('pauseCartas'), NW / 2, 22);
     if (!todas.length) {
       ctx.fillStyle = P.dim; ctx.font = cartaFont(); ctx.fillText(T('cartas_ninguna'), NW / 2, 130);
       if (w.alto) w.alto(0, 0);
@@ -2305,7 +2305,7 @@ export function drawPause(w) {
       ctx.save(); ctx.beginPath(); ctx.rect(0, top - 2, NW, vista + 2); ctx.clip();
       for (const tt of titulos) {
         const yy = top + tt.y - off;
-        ctx.textAlign = 'left'; ctx.font = labelFont(8); ctx.fillStyle = tt.gris ? '#8a959b' : P.accent;
+        ctx.textAlign = 'left'; ctx.font = labelFont(8); ctx.fillStyle = tt.gris ? '#8a959b' : P.acento;
         ctx.fillText(tt.t, x0 + 2, yy + 9);
         const tw = ctx.measureText(tt.t).width;
         ctx.globalAlpha = 0.3; ctx.fillRect(x0 + tw + 8, yy + 5, cols * mw - tw - 10, 1); ctx.globalAlpha = 1;
@@ -2316,7 +2316,7 @@ export function drawPause(w) {
         const col = GRUPO_TINTA[c.grupo] || UI.tintaBaja;
         papel(x + 2, yy, mw - 4, mh);
         ctx.fillStyle = col; ctx.fillRect(x + 2, yy, mw - 4, 3);
-        ctx.strokeStyle = on ? P.accent : UI.tintaBaja; ctx.lineWidth = on ? 2 : 1; ctx.strokeRect(x + 2.5, yy + 0.5, mw - 5, mh - 1); ctx.lineWidth = 1;
+        ctx.strokeStyle = on ? P.acento : UI.tintaBaja; ctx.lineWidth = on ? 2 : 1; ctx.strokeRect(x + 2.5, yy + 0.5, mw - 5, mh - 1); ctx.lineWidth = 1;
         // EL NOMBRE EN DOS RENGLONES, o en TRES con la letra mas chica y el dibujo un poco menor (13/12, el autor via
         // MARKETING: los nombres largos —RADAR DE PUERTO ARGENTINO, la ITB— perdian el final). Los que entran en dos, como siempre
         const nom = txTexto(c.name), josefin = t => uiFont('JosefinSans', t, '');
@@ -2334,7 +2334,7 @@ export function drawPause(w) {
         else nl.forEach((l, k) => ctx.fillText(l, x + mw / 2, yy + 50 + k * 7 - (nl.length - 1) * 3.5));
         if (c.n > 1) {                                                     // la cantidad
           ctx.font = labelFont(8); const t2 = '×' + c.n, w2 = ctx.measureText(t2).width + 6;
-          ctx.fillStyle = P.accent; ctx.fillRect(x + mw - 4 - w2, yy + 3, w2, 10);
+          ctx.fillStyle = P.acento; ctx.fillRect(x + mw - 4 - w2, yy + 3, w2, 10);
           ctx.fillStyle = '#10161a'; ctx.fillText(t2, x + mw - 4 - w2 / 2, yy + 11);
         }
         if (gris) {                                                        // usada: el velo y el sello
@@ -2342,14 +2342,14 @@ export function drawPause(w) {
           ctx.save(); ctx.translate(x + mw / 2, yy + 23); ctx.rotate(-0.28);
           ctx.font = labelFont(8); ctx.textAlign = 'center';
           const tw = ctx.measureText(T('cartas_usada')).width;
-          ctx.strokeStyle = P.accent; ctx.lineWidth = 1; ctx.strokeRect(-tw / 2 - 3, -7, tw + 6, 10);
-          ctx.fillStyle = P.accent; ctx.fillText(T('cartas_usada'), 0, 1);
+          ctx.strokeStyle = P.acentoPapel; ctx.lineWidth = 1; ctx.strokeRect(-tw / 2 - 3, -7, tw + 6, 10);
+          ctx.fillStyle = P.acentoPapel; ctx.fillText(T('cartas_usada'), 0, 1);   // (20/12) letra sobre papel: el amarillo oscurecido
           ctx.restore();
         }
         // LA ELEGIDA: un velo del color del borde, encima de todo (tambien del velo de las usadas)
         if (on) {
-          ctx.globalAlpha = 0.22; ctx.fillStyle = P.accent; ctx.fillRect(x + 2, yy, mw - 4, mh); ctx.globalAlpha = 1;
-          ctx.strokeStyle = P.accent; ctx.lineWidth = 2; ctx.strokeRect(x + 2.5, yy + 0.5, mw - 5, mh - 1); ctx.lineWidth = 1;
+          ctx.globalAlpha = 0.22; ctx.fillStyle = P.acento; ctx.fillRect(x + 2, yy, mw - 4, mh); ctx.globalAlpha = 1;
+          ctx.strokeStyle = P.acento; ctx.lineWidth = 2; ctx.strokeRect(x + 2.5, yy + 0.5, mw - 5, mh - 1); ctx.lineWidth = 1;
         }
       });
       ctx.restore();
@@ -2367,7 +2367,7 @@ export function drawPause(w) {
     return;
   }
   ctx.textAlign = 'center';
-  ctx.fillStyle = P.accent; ctx.font = titleFont(24);
+  ctx.fillStyle = P.acento; ctx.font = titleFont(24);
   ctx.fillText(w.titulo || T('pauseTitle'), NW / 2, 56);
 
   if (w.view === 'controls') { drawControles({ tab: w.ctrlTab | 0, scroll: w.ctrlScroll | 0, foco: w.ctrlFoco, padTxt: w.padTxt, joy: w.joy, velo: false }); return; }
@@ -2407,7 +2407,7 @@ export function drawPause(w) {
   const yPie = y0 + (w.rows.length - 1) * rh + 22;
   // flash de confirmacion del guardado (late un rato y se va)
   if (w.msg >= 0 && w.msg < 1.6) {
-    ctx.fillStyle = Math.sin(w.t * 10) > -0.4 ? P.accent : P.dim; ctx.font = menuFont(10);
+    ctx.fillStyle = Math.sin(w.t * 10) > -0.4 ? P.acento : P.dim; ctx.font = menuFont(10);
     ctx.fillText(T('pauseSaved'), NW / 2, yPie + 14);
   }
   ctx.fillStyle = '#7d8f95'; ctx.font = labelFont(7);
@@ -2449,15 +2449,15 @@ function iconoInstagram(x, y, h, col = '#e8eef0') {
 export function drawGracias(w) {
   panel();
   const X = 40;
-  ctx.textAlign = 'left'; ctx.fillStyle = P.accent; ctx.font = titleFont(15);
+  ctx.textAlign = 'left'; ctx.fillStyle = P.acento; ctx.font = titleFont(15);
   ctx.fillText(T('gr_titulo'), X, 24);
   let y = 50;
   const iw = iconoYoutube(X, y - 8, 10);
-  ctx.fillStyle = P.accent; ctx.font = menuFont(9); ctx.fillText(T('gr_url'), X + iw + 5, y);
+  ctx.fillStyle = P.acento; ctx.font = menuFont(9); ctx.fillText(T('gr_url'), X + iw + 5, y);
   y += 16; ctx.fillStyle = P.foam; ctx.font = menuFont(9); ctx.fillText(T('gr_l1'), X, y);
   y += 12; ctx.fillStyle = P.body; ctx.font = menuFont(8); ctx.fillText(T('gr_l2'), X, y, NW - 2 * X);
   y += 11; ctx.fillText(T('gr_l3'), X, y, NW - 2 * X);
-  y += 26; ctx.fillStyle = P.accent; ctx.font = menuFont(10); ctx.fillText(T('gr_esp'), X, y);
+  y += 26; ctx.fillStyle = P.acento; ctx.font = menuFont(10); ctx.fillText(T('gr_esp'), X, y);
   y += 6;
   for (const h of ['elprofeborda', 'jmrozas', 'pintando_la_historia']) {
     y += 15;
@@ -2475,7 +2475,7 @@ export function drawGracias(w) {
 export function drawRanking(w) {
   panel();
   const X = 40, ANCHO = NW - 2 * X, t = w.t || 0;
-  ctx.textAlign = 'left'; ctx.fillStyle = P.accent; ctx.font = titleFont(15);
+  ctx.textAlign = 'left'; ctx.fillStyle = P.acento; ctx.font = titleFont(15);
   ctx.fillText(T('rankTitulo'), X, 24);
   ctx.fillStyle = P.dim; ctx.font = labelFont(7.5); ctx.fillText(T('rankSub'), X, 34);   // (30/11, el autor: el subtitulo)
   // UNA CAJA ELEGIBLE (30/11, el autor: "algo mas intuitivo para cambiar modos y aviones"): las tres filas son botones
@@ -2488,7 +2488,7 @@ export function drawRanking(w) {
     ctx.lineWidth = on && filaOn ? 1.2 : 0.8; ctx.strokeRect(x + 0.5, y + 0.5, cw - 1, ch - 1); ctx.globalAlpha = 1;
   };
   const flechas = (y, ch, hayIzq, hayDer, filaOn) => {
-    ctx.font = menuFont(9); ctx.fillStyle = filaOn ? P.accent : P.dim; ctx.textAlign = 'center';
+    ctx.font = menuFont(9); ctx.fillStyle = filaOn ? P.acento : P.dim; ctx.textAlign = 'center';
     if (hayIzq) ctx.fillText('◄', X - 9, y + ch / 2 + 3);
     if (hayDer) ctx.fillText('►', NW - X + 9, y + ch / 2 + 3);
     ctx.textAlign = 'left';
@@ -2555,7 +2555,7 @@ export function drawRanking(w) {
   const yoEnTop = filas.some(f => f.yo), RH = 12;
   const fila = (f, yy) => {
     if (f.yo) { cinta(X - 4, yy - 8.5, ANCHO + 8, 11.5); }
-    ctx.font = menuFont(9); ctx.textAlign = 'right'; ctx.fillStyle = f.yo ? UI.tinta : f.puesto <= 3 ? P.accent : P.dim;
+    ctx.font = menuFont(9); ctx.textAlign = 'right'; ctx.fillStyle = f.yo ? UI.tinta : f.puesto <= 3 ? P.acento : P.dim;
     ctx.fillText(String(f.puesto), X + 18, yy);
     ctx.textAlign = 'left'; ctx.fillStyle = f.yo ? UI.sello : P.foam;
     let nom = f.nombre || '—';
@@ -3062,7 +3062,7 @@ function cajaAviso({ sel, t, titulo, texto, sub, botones }) {
   const bw = 118, bh = 22, by = y + h - bh - 12;
   botones.forEach((id, i) => {
     const bx = Math.round(NW / 2 + (i ? 6 : -6 - bw)), on = sel === i;
-    ctx.fillStyle = on ? (i ? P.dim || '#3a4650' : P.accent) : '#18222a'; ctx.fillRect(bx, by, bw, bh);
+    ctx.fillStyle = on ? (i ? P.dim || '#3a4650' : P.acento) : '#18222a'; ctx.fillRect(bx, by, bw, bh);
     ctx.strokeStyle = on ? P.ink : '#3a4650'; ctx.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
     ctx.fillStyle = on ? '#0d1216' : P.ink; ctx.font = menuFont(10);
     ctx.fillText(T(id), bx + bw / 2, by + 15);

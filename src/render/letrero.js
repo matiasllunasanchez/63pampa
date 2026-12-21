@@ -138,7 +138,7 @@ function zonaDeRadar(l) {
     if (bt > 0) brillo('halo', l.txt, tam, x, y, anchoT, vw, bt);
     ctx.fillStyle = RADAR_COL; ctx.fillText(vis, x, y);
     if (bt > 0) brillo('nucleo', l.txt, tam, x, y, anchoT, vw, bt);
-    if (r.cursor) { ctx.fillStyle = P.accent; ctx.fillRect(Math.round(x + vw) + 1, Math.round(y - tam * 0.72), Math.round(tam * 0.42), Math.round(tam * 0.8)); }
+    if (r.cursor) { ctx.fillStyle = P.acento; ctx.fillRect(Math.round(x + vw) + 1, Math.round(y - tam * 0.72), Math.round(tam * 0.42), Math.round(tam * 0.8)); }
   }
   ctx.restore();
   letreroCaja.v = { x: cx - w / 2, y: y - cabeza, w, h: cabeza + pie };

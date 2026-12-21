@@ -88,7 +88,7 @@ const biosTxt = k => (k === 'bios_jugador' ? T(k) + ': ' + nombreGuardado()
 // despues bajaron ("a INSERTE FICHA bajarle un poco mas de calidad, y a presione cualquier tecla un
 // poco tambien"). A pantalla completa el tubo estira el canvas, asi que menos es mas tosco.
 const BW = 320, BH = 180, RES = 1, RES_FICHA = 3, RES_AVISO = 4;
-const COL = { texto: '#aab8bc', cab: '#e8eef0', ok: '#7fe07f', ficha: '#e8a33d', aviso: '#e8eef0' };
+const COL = { texto: '#aab8bc', cab: '#e8eef0', ok: '#7fe07f', ficha: '#ffc441', aviso: '#e8eef0' };
 
 let activo = false;
 /** ¿Esta corriendo? Mientras si, el mando no le llega al juego (core/input.js). */
@@ -129,7 +129,7 @@ function pedirIdioma(listo) {
   const pie = document.createElement('div');
   pie.style.cssText = 'font-family:Gomarice,monospace;font-size:2.4vh;color:#6f7c80;letter-spacing:.06em;';
   const pintar = () => {
-    botones.forEach((d, i) => { const on = i === sel; d.style.color = on ? '#000' : '#aab8bc'; d.style.background = on ? '#e8a33d' : 'transparent'; d.style.borderColor = on ? '#e8a33d' : '#2c3438'; });
+    botones.forEach((d, i) => { const on = i === sel; d.style.color = on ? '#000' : '#aab8bc'; d.style.background = on ? '#ffc441' : 'transparent'; d.style.borderColor = on ? '#ffc441' : '#2c3438'; });
     pie.textContent = IDIOMAS[sel][0] === 'es' ? '◄ ►  ELEGIR     ·     ENTER / Ⓐ  CONFIRMAR' : '◄ ►  CHOOSE     ·     ENTER / Ⓐ  CONFIRM';
   };
   const mover = d => { sel = (sel + d + IDIOMAS.length) % IDIOMAS.length; pintar(); };
@@ -198,7 +198,7 @@ function pedirNombre(listo, cambiar = false) {
   if (cambiar) inp.value = nombreGuardado();
   const f = 'Gomarice,monospace';   // (la letra de los avisos del arranque)
   tit.style.cssText = `font-family:Kirana,monospace;font-weight:bold;font-size:6vh;color:#e8eef0;letter-spacing:.04em;text-align:center;`;   // (la letra de RASANTE)
-  inp.style.cssText = `font-family:${f};font-size:6vh;color:#ffffff;background:transparent;border:none;border-bottom:.4vh solid #e8a33d;outline:none;text-align:center;width:24ch;letter-spacing:.12em;caret-color:#e8a33d;text-transform:uppercase;`;
+  inp.style.cssText = `font-family:${f};font-size:6vh;color:#ffffff;background:transparent;border:none;border-bottom:.4vh solid #ffc441;outline:none;text-align:center;width:24ch;letter-spacing:.12em;caret-color:#ffc441;text-transform:uppercase;`;
   pie.style.cssText = `font-family:${f};font-size:2.4vh;color:#6f7c80;letter-spacing:.06em;`;
   // EL TECLADO EN PANTALLA (8/12, revision de Steam: "The user is unable to enter Nick Name when only using a
   // controller. No virtual keyboard appears"): una grilla de letras que se maneja con la cruceta o el stick
@@ -231,8 +231,8 @@ function pedirNombre(listo, cambiar = false) {
   const pintar = () => teclas.forEach((d, i) => {
     const on = i === sel, letra = esLetra(TECLAS[i]);
     d.style.color = on ? '#000' : letra ? '#aab8bc' : '#8796a0';
-    d.style.background = on ? '#e8a33d' : letra ? 'transparent' : '#1b2327';
-    d.style.borderColor = on ? '#e8a33d' : letra ? '#2c3438' : '#1b2327';
+    d.style.background = on ? '#ffc441' : letra ? 'transparent' : '#1b2327';
+    d.style.borderColor = on ? '#ffc441' : letra ? '#2c3438' : '#1b2327';
   });
   const escribir = c => { const v = limpiarNombre(inp.value + c); if (v !== inp.value) inp.value = v; tocado = true; };
   const borrar = () => { tocado = true; inp.value = inp.value.slice(0, -1); };
@@ -249,7 +249,7 @@ function pedirNombre(listo, cambiar = false) {
   pintar();
   const confirmar = () => {
     const v = limpiarNombre(inp.value).trim();
-    if (!v) { inp.style.borderBottomColor = '#e8321e'; setTimeout(() => { inp.style.borderBottomColor = '#e8a33d'; }, 250); return; }
+    if (!v) { inp.style.borderBottomColor = '#e8321e'; setTimeout(() => { inp.style.borderBottomColor = '#ffc441'; }, 250); return; }
     try { localStorage.setItem(NOMBRE_KEY, v); } catch (e) { }
     cerrar(true);
   };
@@ -337,20 +337,20 @@ function pedirBienvenida(listo) {
   img.alt = '';
   // EL TAMAÑO (13/12, el autor): un cuadrado del alto del bloque de texto, de su primer renglon al ultimo; se mide
   // apenas el texto entra en pantalla (abajo, ajustarRetrato)
-  img.style.cssText = 'display:block;border:.3vh solid #e8a33d;box-sizing:border-box;';
+  img.style.cssText = 'display:block;border:.3vh solid #ffc441;box-sizing:border-box;';
   marco.append(img);
   const txt = document.createElement('div');
   txt.style.cssText = 'grid-column:2;grid-row:1;font-family:OtflagSans,sans-serif;color:#d6dee1;font-size:2.75vh;line-height:1.45;letter-spacing:.02em;';
   const hola = document.createElement('div');
   hola.textContent = T('bienv_hola');
-  hola.style.cssText = 'grid-column:2;grid-row:2;justify-self:end;font-family:Kirana,monospace;font-weight:bold;font-size:3.6vh;color:#e8a33d;';
+  hola.style.cssText = 'grid-column:2;grid-row:2;justify-self:end;font-family:Kirana,monospace;font-weight:bold;font-size:3.6vh;color:#ffc441;';
   // el cuerpo, renglon por renglon
   for (const renglon of T('bienv_cuerpo').split('\n')) {
     const d = document.createElement('div');
     d.style.marginBottom = '1.2vh';
     // la cuenta de las redes, en ambar; {ig}, {tt} y {dc}, los iconos de Instagram, TikTok y Discord (13/12, el autor), claros sobre el negro
     for (const pedazo of renglon.split(/(@malvinas\.rasante|\{ig\}|\{tt\}|\{dc\})/)) {
-      if (pedazo === '@malvinas.rasante') { const c = document.createElement('span'); c.textContent = pedazo; c.style.color = '#e8a33d'; d.append(c); }
+      if (pedazo === '@malvinas.rasante') { const c = document.createElement('span'); c.textContent = pedazo; c.style.color = '#ffc441'; d.append(c); }
       else if (/^\{(ig|tt|dc)\}$/.test(pedazo)) d.append(iconoRed(pedazo.slice(1, 3)));
       else if (pedazo) d.append(pedazo);
     }
