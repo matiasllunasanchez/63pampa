@@ -1924,6 +1924,13 @@ Segunda referencia de Matías, rotulada por él "sin nada". + INVESTIGACIONES lo
 - siluetas de buques bajo la cabina (marcas de misiones);
 - un escudo de unidad amarillo y negro en la nariz.
 
+Tercera referencia de Matías, rotulada "amarillo": un A-4 reabasteciéndose en vuelo (la canasta delante de la sonda), con "FUERZA AÉREA ARGENTINA" en la nariz y camuflaje arena y marrón. No se verificó la fecha ni la unidad. No tiene celeste verde. El amarillo de identificación está en:
+- los dos tanques de ala, enteros;
+- una franja en la deriva, con escarapela;
+- el ala, cerca de los pilones.
+
+El juego hoy: el amarillo es solo una franja en las alas, entre el 56 y el 70 % de la envergadura (`tools/blender/modelos.py`, `_variantes`, `AMARILLO_ID`). Los tanques van del color de la panza (`carga.tanque = PANZA`) y la deriva no tiene amarillo.
+
 Preguntas:
 - ¿De dónde sale la historia de las pinturas de San Julián?
 - ¿Qué A-4 se repintaron, y desde cuándo?
