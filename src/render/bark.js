@@ -41,7 +41,7 @@ export function drawBark(txt, p) {
   ctx.fillStyle = '#05070a';
   ctx.font = 'bold 15px monospace';
   ctx.fillText(txt, W / 2 + 1, y + 1);
-  ctx.fillStyle = P.accent;
+  ctx.fillStyle = P.acento;
   ctx.fillText(txt, W / 2, y);
   ctx.restore();
   ctx.textAlign = 'left';

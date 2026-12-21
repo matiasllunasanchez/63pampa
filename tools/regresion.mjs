@@ -1252,7 +1252,7 @@ test('la fila del tablero: las mismas cajas en PATRIA y CICLO, con y sin armas n
     assert.equal(normal, ref, `${modo}: la fila del tablero no es la de POR LA PATRIA`);
     assert.equal(sinNada, ref, `${modo}: sin armas ni chafitas la fila cambia de forma (el SECUNDARIA y su caja de chafitas van siempre)`);
   }
-  assert.ok(ref.includes('294,166,22,6'), 'falta la caja de las chafitas debajo del SECUNDARIA: ' + ref);
+  assert.ok(ref.includes('294,170,22,6'), 'falta la caja de las chafitas debajo del SECUNDARIA: ' + ref);
 });
 
 // EL HERCULES SIN CAÑON (18/12, el autor: "se le saca el cañón"): no lo trae, no lo gana y no se le rompe

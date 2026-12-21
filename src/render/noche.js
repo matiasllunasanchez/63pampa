@@ -28,7 +28,7 @@ import { girado } from '../core/cajas.js';
 
 /** Que noche hace con el cielo `sky` (null = de dia, no se oscurece nada). */
 export const nocheDe = sky => NOCHE.CIELOS[sky] || null;
-export const esNoche = sky => !!nocheDe(sky);
+export { esNoche } from '../data/noche.js';
 
 let D = null, gd = null;
 function lienzo() {

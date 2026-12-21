@@ -61,7 +61,7 @@ const TECLAS = [
 ];
 // el color de cada familia de accion (vuelo, armas, el resto), igual en el teclado y en su leyenda
 const FAMILIA = { GunRas: 1, Fly: 0, Gas: 0, RegAux: 0, GasSube: 0, GasBaja: 0, Dive: 0, Direccion: 0, Mant: 0, Brake: 0, Roll: 0, Pan: 0, Boost: 0, Gun: 1, Msl: 1, MiraB: 1, TiraB: 1, MiraSec: 1, RbSec: 1, Secund: 1, Chapitas: 1 };
-const COLORES = ['#e8a33d', '#ff6a5a', '#6fe3ff'];
+const COLORES = [P.acento, '#ff6a5a', '#6fe3ff'];
 const colorDe = ac => COLORES[FAMILIA[ac] ?? 2];
 
 function redondo(x, y, w, h, r) {
@@ -84,7 +84,7 @@ export function drawMando({ pad, t = 0, a = 1, completo = false }) {
   // (`completo`) no va: ahi ya estas
   ctx.textAlign = 'center';
   if (!completo) { ctx.font = 'bold 8px monospace'; ctx.fillStyle = '#ffd23f'; ctx.fillText(T('mandoNota'), W / 2, 13); }
-  ctx.font = 'bold 7px monospace'; ctx.fillStyle = P.accent;
+  ctx.font = 'bold 7px monospace'; ctx.fillStyle = P.acento;
   ctx.fillText(T(pad ? (padInfo.hotas ? 'mandoTituloHotas' : 'mandoTituloPad') : 'mandoTituloKb'), W / 2, 24);
   if (pad && padInfo.hotas) dibujarHotas(t); else if (pad) dibujarPad(t); else if (completo) dibujarTecladoCompleto(); else dibujarTeclado(t);
   ctx.restore();
@@ -193,7 +193,7 @@ function dibujarTecladoCompleto() {
   // CON LA MANO EN EL MOUSE (23/11): lo que cambia, debajo. Se prende solo al mover el mouse en vuelo (core/input.js)
   const ym = yl + Math.ceil(vistos.length / cols) * 10 + 3;
   ctx.fillStyle = BORDE; ctx.fillRect(x0, ym - 4, ancho, 0.4);
-  ctx.font = 'bold 4px monospace'; ctx.fillStyle = P.accent; ctx.fillText(T('mandoMouseTit'), x0, ym);
+  ctx.font = 'bold 4px monospace'; ctx.fillStyle = P.acento; ctx.fillText(T('mandoMouseTit'), x0, ym);
   ctx.font = '3.6px monospace'; ctx.fillStyle = '#c9d2d6';
   ctx.fillText(T('mandoMouse1'), x0, ym + 5.5, ancho);
   ctx.fillText(T('mandoMouse2'), x0, ym + 10.5, ancho);
@@ -480,11 +480,11 @@ export function drawDemoRasante({ t = 0, a = 1, y0 = 24, pad = true, foco = 0, a
   ctx.globalAlpha = a; ctx.font = 'bold 7px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#5d6a71';
   ctx.fillText('►', xs[1] - GAP / 2, yB); ctx.fillText('►', xs[2] - GAP / 2, yB);
   // 1 · VOLÁ PERFECTO: la barra naranja, con PERFECTO arriba ("la barra naranja debe decir PERFECTO arriba")
-  titulo(1, T('demoRas1'), P.accent);
+  titulo(1, T('demoRas1'), P.acento);
   ctx.globalAlpha = alfa(1);
   // (27/11, el autor: "innecesario repetirlo, deja uno — el que se lee mejor"): el titulo ya dice RASANTE PERFECTO;
   // el rotulo chico RASANTE/PERFECTO de arriba de la barra se saco
-  barra(xs[0], yB - 2, CW, 5, P.accent, '#ffe0a0', foco === 1 || !foco ? lleno1 : 1);
+  barra(xs[0], yB - 2, CW, 5, P.acento, '#ffe0a0', foco === 1 || !foco ? lleno1 : 1);
   nota(1, T('demoRas1n', { n: CARGA, m: getLang() === 'es' ? String(PERF_ALT).replace('.', ',') : PERF_ALT }));   // (4/12: los metros, los del techo de PERFECTO)
   // 2 · GAS EN EL AZUL: la barra azul con su sector y LA AGUJA (no una rayita: un fiel con cabeza)
   titulo(2, T('demoRas2'), RAS_AZUL);
@@ -493,7 +493,7 @@ export function drawDemoRasante({ t = 0, a = 1, y0 = 24, pad = true, foco = 0, a
   const late = 0.75 + 0.25 * Math.sin(t * 8);
   ctx.globalAlpha = alfa(2) * (enAzul ? 1 : late); sectorAzul(xs[1], yB - 4, CW, 8, sec0, secW);
   ctx.globalAlpha = alfa(2);
-  agujaToque(xs[1] + Math.round(pos * (CW - 1)) + 0.5, yB - 4, 8, enAzul ? P.accent : '#ffffff');
+  agujaToque(xs[1] + Math.round(pos * (CW - 1)) + 0.5, yB - 4, 8, enAzul ? P.acento : '#ffffff');
   // EL TOQUE (2/12, el autor: el boton del rasante deja de ser SUBIR): R1/RB en el mando, el 5 en el teclado — el glifo real
   // (`toque`, armado por game.js con la tabla de CONTROLES), que se ilumina con la aguja en el azul
   {
@@ -507,7 +507,7 @@ export function drawDemoRasante({ t = 0, a = 1, y0 = 24, pad = true, foco = 0, a
         g.addColorStop(0, 'rgba(255,190,90,0.55)'); g.addColorStop(1, 'rgba(255,190,90,0)');
         ctx.fillStyle = g; ctx.fillRect(sx - wg, sy - wg, wg * 2, wg * 2);
       }
-      glifos.dibujar(toque, sx - wg / 2, sy - h / 2, h, t, enAzul ? P.accent : '#8a969c');
+      glifos.dibujar(toque, sx - wg / 2, sy - h / 2, h, t, enAzul ? P.acento : '#8a969c');
     }
   }
   nota(2, T('demoRas2n'), '#c9d3d7', 8);   // (4/12: abajo del boton que cuelga bajo el azul — el texto nuevo es mas largo y lo pisaba)
@@ -547,11 +547,11 @@ export function drawDemoBomba({ t = 0, a = 1, y0 = 34, pad = false, padTxt = nul
   const yT = y0 + 6, yB = y0 + 20, yC = y0 + 33;
   const PASO = 2.6, foco = 1 + Math.floor(t / PASO) % 3, tl = t % PASO;   // el paso en foco y su reloj
   const alfa = k => a * (k === foco ? 1 : 0.22);
-  const AMA = '#e8a33d';
+  const AMA = P.acento;
   // (4/12, el autor: los textos nuevos, mas largos): el titulo achica la letra hasta entrar en su columna y la nota se corta
   // sola por palabras al ancho de la columna (hasta cinco renglones: BOMBA_ALTO)
   const titulo = (k, txt) => {
-    ctx.globalAlpha = alfa(k); ctx.textAlign = 'left'; ctx.fillStyle = k === foco ? P.accent : '#8a969c';
+    ctx.globalAlpha = alfa(k); ctx.textAlign = 'left'; ctx.fillStyle = k === foco ? P.acento : '#8a969c';
     const s = k + ' · ' + txt; let f = 6; ctx.font = `bold ${f}px monospace`;
     while (ctx.measureText(s).width > CW - 2 && f > 4) { f -= 0.2; ctx.font = `bold ${f}px monospace`; }
     ctx.fillText(s, xs[k - 1], yT);

@@ -6,7 +6,19 @@ export const P = {
   sea: '#2e4a4e', sea2: '#33545a', seaDeep: '#22383c', crest: '#7fa3a0', foam: '#cfe3df',
   body: '#93a7ab', bodyDark: '#4c5b60', canopy: '#cfe8f2',
   accent: '#e8a33d', warn: '#d94f30', ink: '#e8eef0', dim: '#8a9ba1',
+  // EL AMARILLO DEL LOGO (20/12, el autor: "El logo ya no cambia. Asi que usemos el amarillo del logo como color de acento del
+  // rediseño"): el #ffc441 de assets/ui/logo_rasante.svg. Es el acento de la INTERFAZ (titulos, filas marcadas, pestañas, marcos).
+  // `accent` queda para lo que en vuelo ya quiere decir algo (el puntaje ganado, las zonas de los relojes, chispas y blancos).
+  // Sobre PAPEL el amarillo no se lee como letra: ahi va `acentoPapel`, el mismo tono oscurecido (o la tinta).
+  acento: '#ffc441', acentoPapel: '#8a6410',
   cloud: '#4a5761', island: '#1b2429'
+};
+// LA PALETA DE LA INTERFAZ (19/12, docs/proyecto/ANALISIS_UI_PARECE_IA.md): dos materiales. En el aire, CHAPA pintada; en
+// tierra, PAPEL. Lo que se dibuja para la interfaz sale de aca.
+export const UI = {
+  chapa: '#59636a', chapaLuz: '#8e969a', chapaSombra: '#343c41', negro: '#111415', marca: '#e6e3d6', marcaBaja: '#8a908c',
+  verde: '#7fa650', ambar: '#ffc441', rojo: '#c8452f', azul: '#6f9fc0',
+  mesa: '#1d1a16', papel: '#e9dfc8', papelSombra: '#d3c6a6', renglon: '#c9bc9e', tinta: '#2a2622', tintaBaja: '#675d4a', sello: '#a3321f',
 };
 // EL VERDE DEL RADAR (11/9): el de fosforo de una pantalla de radar, que es lo que hace leer
 // "radar" antes que la forma. Dos intensidades de la misma tinta, del aro a la punta del barrido:

@@ -29,7 +29,7 @@
 // cuando la pantalla diga presionar cualquier tecla"): antes una tecla adelantaba hasta el aviso; ahora
 // solo cuenta EN el aviso, y ahi es la ficha. Las teclas, los clics y los botones del mando no llegan
 // al juego mientras esto corre.
-import { cv, avisoFont } from './ctx.js';
+import { cv, fuenteCruda } from './ctx.js';
 import { SFX_DEF } from '../data/sfx.js';
 import { PLANES } from '../data/planes.js';
 import { T, getLang, setLang, applyChrome } from '../core/i18n.js';
@@ -87,8 +87,57 @@ const biosTxt = k => (k === 'bios_jugador' ? T(k) + ': ' + nombreGuardado()
 // calidad"). RES_FICHA y RES_AVISO: los dos carteles — subieron a 8 ("un poquito menos borroso") y
 // despues bajaron ("a INSERTE FICHA bajarle un poco mas de calidad, y a presione cualquier tecla un
 // poco tambien"). A pantalla completa el tubo estira el canvas, asi que menos es mas tosco.
-const BW = 320, BH = 180, RES = 1, RES_FICHA = 3, RES_AVISO = 4;
-const COL = { texto: '#aab8bc', cab: '#e8eef0', ok: '#7fe07f', ficha: '#e8a33d', aviso: '#e8eef0' };
+const BW = 320, BH = 180, RES = 1, RES_FICHA = 4, RES_AVISO = 4;   // (21/12: la ficha a 4, para que la VGA caiga en pixel entero)
+// LA LETRA DEL BIOS (21/12, el autor: "usemos esta para letra de BIOS"): Flexi IBM VGA True (VileR, CC BY-SA 4.0), la de la placa
+// VGA de verdad. A 8 de la grilla (= 32 px del canvas a RES_BIOS 4) cada pixel de la letra es 2 px de alto: entero, sin borroneo
+// vertical. Lo horizontal no puede ser entero: la version True ya viene corregida a 4:3 (el pixel de la VGA era 3/4 de ancho).
+const RES_BIOS = 4, BIOS_PX = 8;
+// …y los carteles (21/12, el autor: "y para inserte ficha y credito tambien y presione tecla"): a RES 4 cada cuerpo es N/4 pixeles
+// de la VGA: 28 → 7 por pixel, 16 → 4, 8 → 2. Si no cargo la VGA, la maquinita de antes (Gomarice) con su cuerpo de antes.
+const cartel = (vga, gom) => { const f = fuenteCruda('FlexiVGA', vga); return f.endsWith('monospace') ? fuenteCruda('Gomarice', gom) : f; };
+// PIXEL DURO (21/12, el autor: "el efecto del texto de bios un poco mas pixelado ?"): la VGA no se escribe con fillText (que la
+// suaviza: la version True tiene el pixel de 3/4 de ancho) sino como MAPA DE BITS: cada renglon se escribe una vez en un lienzo
+// aparte a su grilla nativa (9x16 por letra: la letra estirada 4/3 de ancho, que es la VGA de pixel cuadrado), se le saca el
+// suavizado (cada pixel, prendido o apagado) y se pega agrandado sin suavizar. Se lee el LIENZO APARTE, nunca el del juego.
+// (Se probo tambien a media resolucion, el pixel el doble: no se leia.)
+const vgaMapas = new Map();
+const rgbDe = col => { const h = String(col).replace('#', ''); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16) || 0); };
+function vgaMapa(txt, col) {
+  const clave = txt + '|' + col;
+  let m = vgaMapas.get(clave); if (m) return m;
+  // se escribe a 4x (64 px) y cada pixel de la letra se prende si su CUADRADO de 4x4 esta tapado a mas de la mitad (a 16 px el
+  // borde de cada columna cae entre dos pixeles y el umbral se comia trazos: la R parecia N; mirar solo el centro corria la
+  // grilla una columna y el acento agudo de la Á/É salia como un borron a la izquierda, que se leia grave). Asi sale el mapa VGA
+  // tal cual: la A da 10 38 6C C6.
+  const w0 = Math.max(1, txt.length * 9), Z = 4, big = document.createElement('canvas'); big.width = w0 * Z; big.height = 16 * Z;
+  const xb = big.getContext('2d', { willReadFrequently: true });
+  xb.font = 16 * Z + 'px FlexiVGA'; xb.textBaseline = 'top'; xb.fillStyle = '#fff';
+  xb.save(); xb.scale(4 / 3, 1); xb.fillText(txt, 0, 0); xb.restore();
+  const src = xb.getImageData(0, 0, big.width, big.height).data;
+  const c = document.createElement('canvas'); c.width = w0; c.height = 16;
+  const x = c.getContext('2d', { willReadFrequently: true });
+  const [r, gg, b] = rgbDe(col);
+  { const im = x.createImageData(w0, 16), d = im.data;
+    for (let py = 0; py < 16; py++) for (let px = 0; px < w0; px++) {
+      let a = 0;
+      for (let v = 0; v < Z; v++) for (let u = 0; u < Z; u++) a += src[((py * Z + v) * big.width + px * Z + u) * 4 + 3];
+      const i = (py * w0 + px) * 4;
+      d[i] = r; d[i + 1] = gg; d[i + 2] = b; d[i + 3] = a >= 128 * Z * Z ? 255 : 0;
+    }
+    x.putImageData(im, 0, 0); }
+  m = c;
+  vgaMapas.set(clave, m); return m;
+}
+/** Escribe `txt` en VGA de pixel duro, `alto` unidades de la grilla de alto (16 pixeles de letra). Devuelve el ancho. */
+function vgaTexto(g, txt, x, y, alto, col, al = 'left') {
+  if (!txt) return 0;
+  const m = vgaMapa(txt, col), w = txt.length * 9 * alto / 16;
+  const x0 = al === 'center' ? x - w / 2 : al === 'right' ? x - w : x;
+  const liso = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false;
+  g.drawImage(m, x0, y, w, alto); g.imageSmoothingEnabled = liso;
+  return w;
+}
+const COL = { texto: '#aab8bc', cab: '#e8eef0', ok: '#7fe07f', ficha: '#ffc441', aviso: '#e8eef0' };
 
 let activo = false;
 /** ¿Esta corriendo? Mientras si, el mando no le llega al juego (core/input.js). */
@@ -129,7 +178,7 @@ function pedirIdioma(listo) {
   const pie = document.createElement('div');
   pie.style.cssText = 'font-family:Gomarice,monospace;font-size:2.4vh;color:#6f7c80;letter-spacing:.06em;';
   const pintar = () => {
-    botones.forEach((d, i) => { const on = i === sel; d.style.color = on ? '#000' : '#aab8bc'; d.style.background = on ? '#e8a33d' : 'transparent'; d.style.borderColor = on ? '#e8a33d' : '#2c3438'; });
+    botones.forEach((d, i) => { const on = i === sel; d.style.color = on ? '#000' : '#aab8bc'; d.style.background = on ? '#ffc441' : 'transparent'; d.style.borderColor = on ? '#ffc441' : '#2c3438'; });
     pie.textContent = IDIOMAS[sel][0] === 'es' ? '◄ ►  ELEGIR     ·     ENTER / Ⓐ  CONFIRMAR' : '◄ ►  CHOOSE     ·     ENTER / Ⓐ  CONFIRM';
   };
   const mover = d => { sel = (sel + d + IDIOMAS.length) % IDIOMAS.length; pintar(); };
@@ -198,7 +247,7 @@ function pedirNombre(listo, cambiar = false) {
   if (cambiar) inp.value = nombreGuardado();
   const f = 'Gomarice,monospace';   // (la letra de los avisos del arranque)
   tit.style.cssText = `font-family:Kirana,monospace;font-weight:bold;font-size:6vh;color:#e8eef0;letter-spacing:.04em;text-align:center;`;   // (la letra de RASANTE)
-  inp.style.cssText = `font-family:${f};font-size:6vh;color:#ffffff;background:transparent;border:none;border-bottom:.4vh solid #e8a33d;outline:none;text-align:center;width:24ch;letter-spacing:.12em;caret-color:#e8a33d;text-transform:uppercase;`;
+  inp.style.cssText = `font-family:${f};font-size:6vh;color:#ffffff;background:transparent;border:none;border-bottom:.4vh solid #ffc441;outline:none;text-align:center;width:24ch;letter-spacing:.12em;caret-color:#ffc441;text-transform:uppercase;`;
   pie.style.cssText = `font-family:${f};font-size:2.4vh;color:#6f7c80;letter-spacing:.06em;`;
   // EL TECLADO EN PANTALLA (8/12, revision de Steam: "The user is unable to enter Nick Name when only using a
   // controller. No virtual keyboard appears"): una grilla de letras que se maneja con la cruceta o el stick
@@ -231,8 +280,8 @@ function pedirNombre(listo, cambiar = false) {
   const pintar = () => teclas.forEach((d, i) => {
     const on = i === sel, letra = esLetra(TECLAS[i]);
     d.style.color = on ? '#000' : letra ? '#aab8bc' : '#8796a0';
-    d.style.background = on ? '#e8a33d' : letra ? 'transparent' : '#1b2327';
-    d.style.borderColor = on ? '#e8a33d' : letra ? '#2c3438' : '#1b2327';
+    d.style.background = on ? '#ffc441' : letra ? 'transparent' : '#1b2327';
+    d.style.borderColor = on ? '#ffc441' : letra ? '#2c3438' : '#1b2327';
   });
   const escribir = c => { const v = limpiarNombre(inp.value + c); if (v !== inp.value) inp.value = v; tocado = true; };
   const borrar = () => { tocado = true; inp.value = inp.value.slice(0, -1); };
@@ -249,7 +298,7 @@ function pedirNombre(listo, cambiar = false) {
   pintar();
   const confirmar = () => {
     const v = limpiarNombre(inp.value).trim();
-    if (!v) { inp.style.borderBottomColor = '#e8321e'; setTimeout(() => { inp.style.borderBottomColor = '#e8a33d'; }, 250); return; }
+    if (!v) { inp.style.borderBottomColor = '#e8321e'; setTimeout(() => { inp.style.borderBottomColor = '#ffc441'; }, 250); return; }
     try { localStorage.setItem(NOMBRE_KEY, v); } catch (e) { }
     cerrar(true);
   };
@@ -337,20 +386,20 @@ function pedirBienvenida(listo) {
   img.alt = '';
   // EL TAMAÑO (13/12, el autor): un cuadrado del alto del bloque de texto, de su primer renglon al ultimo; se mide
   // apenas el texto entra en pantalla (abajo, ajustarRetrato)
-  img.style.cssText = 'display:block;border:.3vh solid #e8a33d;box-sizing:border-box;';
+  img.style.cssText = 'display:block;border:.3vh solid #ffc441;box-sizing:border-box;';
   marco.append(img);
   const txt = document.createElement('div');
   txt.style.cssText = 'grid-column:2;grid-row:1;font-family:OtflagSans,sans-serif;color:#d6dee1;font-size:2.75vh;line-height:1.45;letter-spacing:.02em;';
   const hola = document.createElement('div');
   hola.textContent = T('bienv_hola');
-  hola.style.cssText = 'grid-column:2;grid-row:2;justify-self:end;font-family:Kirana,monospace;font-weight:bold;font-size:3.6vh;color:#e8a33d;';
+  hola.style.cssText = 'grid-column:2;grid-row:2;justify-self:end;font-family:Kirana,monospace;font-weight:bold;font-size:3.6vh;color:#ffc441;';
   // el cuerpo, renglon por renglon
   for (const renglon of T('bienv_cuerpo').split('\n')) {
     const d = document.createElement('div');
     d.style.marginBottom = '1.2vh';
     // la cuenta de las redes, en ambar; {ig}, {tt} y {dc}, los iconos de Instagram, TikTok y Discord (13/12, el autor), claros sobre el negro
     for (const pedazo of renglon.split(/(@malvinas\.rasante|\{ig\}|\{tt\}|\{dc\})/)) {
-      if (pedazo === '@malvinas.rasante') { const c = document.createElement('span'); c.textContent = pedazo; c.style.color = '#e8a33d'; d.append(c); }
+      if (pedazo === '@malvinas.rasante') { const c = document.createElement('span'); c.textContent = pedazo; c.style.color = '#ffc441'; d.append(c); }
       else if (/^\{(ig|tt|dc)\}$/.test(pedazo)) d.append(iconoRed(pedazo.slice(1, 3)));
       else if (pedazo) d.append(pedazo);
     }
@@ -443,7 +492,7 @@ export function arrancar({ alEmpezar, alPrender, alFinBios, alCargado, alFicha, 
   // EL BOOTING DE LA PC (autor, 16/10): suena desde el negro, antes de que prenda el tubo
   if (alEmpezar) alEmpezar();
   b.classList.add('arranque-bios');
-  bios.width = BW * RES; bios.height = BH * RES;
+  bios.width = BW * RES_BIOS; bios.height = BH * RES_BIOS;
   const g = bios.getContext('2d');
 
   // EL RELOJ: `fase` y el momento en que empezo, en segundos de pared
@@ -454,7 +503,7 @@ export function arrancar({ alEmpezar, alPrender, alFinBios, alCargado, alFicha, 
     fase = f; desde = ahora();
     // el cartel, mas nitido: el canvas se agranda una sola vez al entrar a la ficha (o a lo que siga,
     // si una tecla salteo el BIOS)
-    const res = f === 'ficha' ? RES_FICHA : f === 'aviso' || f === 'credito' ? RES_AVISO : RES;
+    const res = f === 'ficha' ? RES_FICHA : f === 'aviso' || f === 'credito' ? RES_AVISO : f === 'bios' || f === 'espera' ? RES_BIOS : RES;
     if (bios.width !== BW * res) { bios.width = BW * res; bios.height = BH * res; }
   };
   const relojes = [];
@@ -533,11 +582,12 @@ function dibujar(g, fase, t, durRenglon) {
   g.textBaseline = 'top';
   const parpadeo = periodo => (t % periodo) < periodo * 0.6;
   if (fase === 'bios') {
-    g.font = 'bold 7px monospace'; g.textAlign = 'left';
+    const vga = fuenteCruda('FlexiVGA', BIOS_PX), hayVga = !vga.endsWith('monospace');
+    g.font = hayVga ? vga : 'bold 7px monospace'; g.textAlign = 'left';
     // AIRE ENTRE LETRAS (16/10, el autor: "esta todo muy encimado y no se lee, separa las letras"): a 7 px y a
-    // la resolucion baja del BIOS las letras se pegaban; un pixel de mas entre cada una
-    if ('letterSpacing' in g) g.letterSpacing = '1px';
-    let tt = t - ARRANQUE.BIOS_DESDE, y = 10, cursorY = 10, cursorX = 12;
+    // la resolucion baja del BIOS las letras se pegaban; un pixel de mas entre cada una. (La VGA ya trae su aire en la celda.)
+    if ('letterSpacing' in g) g.letterSpacing = hayVga ? '0px' : '1px';
+    let tt = t - ARRANQUE.BIOS_DESDE, y = 10, cursorY = 10, cursorX = 12, cursorCol = COL.texto;
     for (const [clave, tipo] of BIOS) {
       const txt = biosTxt(clave);
       if (tt < 0) break;
@@ -546,39 +596,46 @@ function dibujar(g, fase, t, durRenglon) {
       if (tipo === 'apodo') { g.save(); g.shadowColor = COL.ficha; g.shadowBlur = 3 + 3 * (0.5 + 0.5 * Math.sin(t * 5)); }
       // los renglones normales se tipean; los demas aparecen enteros y lo que corre es su numero
       const visible = tipo === 'ok' || tipo === 'cab' || tipo === 'apodo' ? txt.slice(0, Math.ceil(txt.length * Math.min(1, u * 1.6))) : txt;
-      g.fillText(visible, 12, y);
+      const esc = (s, x0) => hayVga ? vgaTexto(g, s, x0, y, BIOS_PX, g.fillStyle, 'left') : (g.fillText(s, x0, y), g.measureText(s).width);
+      const ancho = s => hayVga ? s.length * 9 * BIOS_PX / 16 : g.measureText(s).width;
+      esc(visible, 12);
       if (tipo === 'apodo') g.restore();
-      let fin = 12 + g.measureText(visible).width;
-      if (tipo === 'ok' && u >= 1) { g.fillStyle = COL.ok; g.fillText('OK', 216, y); fin = 230; }
+      let fin = 12 + ancho(visible);
+      if (tipo === 'ok' && u >= 1) { g.fillStyle = COL.ok; esc('OK', 216); fin = 230; }
       if (tipo === 'mem') {
         const k = Math.round(640 * u), num = String(k).padStart(4, '0') + 'K';
-        g.fillText(num, 70, y);
-        if (u >= 1) { g.fillStyle = COL.ok; g.fillText('OK', 216, y); }
-        fin = 70 + g.measureText(num).width;
+        esc(num, 70);
+        if (u >= 1) { g.fillStyle = COL.ok; esc('OK', 216); }
+        fin = 70 + ancho(num);
       }
       if (tipo === 'carga') {
         const puntos = '.'.repeat(Math.floor(u * 6));
-        g.fillText(puntos, 12 + g.measureText(txt).width + 2, y);
-        fin += 2 + g.measureText(puntos).width;
+        esc(puntos, 12 + ancho(txt) + 2);
+        fin += 2 + ancho(puntos);
       }
-      cursorY = y; cursorX = fin + 2;
+      cursorY = y; cursorX = fin + 2; cursorCol = tipo === 'cab' ? COL.cab : tipo === 'apodo' ? COL.ficha : COL.texto;
       tt -= dur; y += 10;
     }
-    if (parpadeo(0.5)) { g.fillStyle = COL.texto; g.fillRect(cursorX, cursorY + 6, 5, 1); }
+    if (parpadeo(0.5)) { g.fillStyle = cursorCol; g.fillRect(cursorX, cursorY + (hayVga ? 7 : 6), hayVga ? 4.5 : 5, hayVga ? 1 : 1); }
     if ('letterSpacing' in g) g.letterSpacing = '0px';
   } else if (fase === 'ficha' || fase === 'aviso' || fase === 'credito') {
     // EL CARTEL, UNO SOLO Y EN EL MEDIO: INSERTE FICHA fijo mientras suena el insert coin; al
     // terminar el sonido lo REEMPLAZA la invitacion, del mismo porte y titilando. Cuando cae la
     // ficha la invitacion queda quieta y aparece el credito.
     g.textAlign = 'center'; g.fillStyle = COL.ficha;
-    if (fase === 'ficha') { g.font = avisoFont(30); g.fillText(T('bios_ficha'), BW / 2, BH / 2 - 22); }
+    // la VGA de pixel duro (vgaTexto) si ya cargo; si no, la maquinita de antes (Gomarice) con su cuerpo de antes
+    const hayVga = !fuenteCruda('FlexiVGA', 8).endsWith('monospace');
+    const pon = (s, x, y, vga, gom, al, col, max = 0) => {
+      if (hayVga) return vgaTexto(g, s, x, y, vga, col, al);
+      g.font = cartel(vga, gom); g.textAlign = al; g.fillStyle = col; max ? g.fillText(s, x, y, max) : g.fillText(s, x, y);
+    };
+    if (fase === 'ficha') pon(T('bios_ficha'), BW / 2, BH / 2 - 22, 28, 30, 'center', COL.ficha);
     else if (fase === 'credito' || parpadeo(1.0)) {
-      g.font = avisoFont(16);
-      g.fillText(T('bios_tecla'), BW / 2, BH / 2 - 20, BW - 16);
-      g.fillText(T('bios_continuar'), BW / 2, BH / 2 + 2, BW - 16);
+      // LETRA DE MAQUINITA (20/12, el autor): Gomarice; desde el 21/12 la VGA del BIOS
+      pon(T('bios_tecla'), BW / 2, BH / 2 - 20, 16, 16, 'center', COL.ficha, BW - 16);
+      pon(T('bios_continuar'), BW / 2, BH / 2 + 2, 16, 16, 'center', COL.ficha, BW - 16);
     }
-    g.font = 'bold 7px monospace';
-    // CREDITO 1 apenas aparece PRESIONE CUALQUIER TECLA (autor, 16/10), no recien con la ficha
-    if (fase === 'aviso' || fase === 'credito') { g.textAlign = 'right'; g.fillStyle = COL.texto; g.fillText(T('bios_credito'), BW - 10, BH - 14); }
+    // CREDITO 1 apenas aparece PRESIONE CUALQUIER TECLA (autor, 16/10), no recien con la ficha (20/12: la letra del cartel)
+    if (fase === 'aviso' || fase === 'credito') pon(T('bios_credito'), BW - 10, BH - 14, 8, 9, 'right', COL.texto);
   }
 }

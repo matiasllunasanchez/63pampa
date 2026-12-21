@@ -3,7 +3,7 @@
 import { ctx, W, H, U, SC, filaFont } from './ctx.js';
 import { P } from '../data/palette.js';
 import { tipeo, LETRERO } from '../core/letrero.js';
-import { drawRotuloVuelo, drawRotuloSobrecarga, anchoRotulo, ROTULO_T } from './rotulo.js';
+import { drawRotuloVuelo, drawRotuloSobrecarga, anchoRotulo, ROTULO_T, ROTULO_PAR, ROTULO_ESCAPE, ROTULO_CONC_MAX } from './rotulo.js';
 import { placasHud, slotDer, VOZ_DER, cajaAvionHud } from './hud.js';
 import { enCabina } from '../core/cabina.js';
 
@@ -15,6 +15,10 @@ const CENTRO = H * 0.3, CENTRO_TIRO = CENTRO + Math.round(H * 0.15);
  *  los carteles por ahi", "total se leen"): entre el avion y el tablero, para que no tapen el blanco en el horizonte. En CABINA (la vista
  *  de LAS ISLAS) no: ahi abajo esta el panel de instrumentos, y siguen a la altura de siempre. */
 const CENTRO_BAJO = Math.round(H * 0.64);
+/** Cuanto se agranda cada cartel del centro en el rediseño (ver drawLetrero). */
+const LETRERO_K = { tiro: 4 / 3, escapa: 4 / 3, proximo: 4 / 3, relevo: 4 / 3, momentum: 4 / 3 };
+/** …y sus lineas chicas (la del relevo, "Próximo piloto…", quedo en 12) y MÁXIMA, el segundo renglon de CONCENTRACIÓN. */
+const SUB_K = { tiro: 4 / 3 }, MAXIMA_K = 7 / 6;
 const pref = id => enCabina() ? (id === 'tiro' ? CENTRO_TIRO : CENTRO) : CENTRO_BAJO;
 
 /** Lo que hay en pantalla: las placas del tablero y la caja del dialogo. */
@@ -64,13 +68,26 @@ export function drawLetrero(l) {
   if (!l || !l.txt) return;
   if (l.id === 'radar') return zonaDeRadar(l);
   // EL ROTULO DE SIEMPRE, comprimido a lo que dura; solo se corre de altura para no tapar el avion ni el dialogo
-  const { estilo = 'hielo', tam = 0, sub = null, sobrecarga = null, logo = false, subTam = 0 } = l, t = l.t * ROTULO_T / l.dura;
-  const arriba = logo ? 15 : sobrecarga ? 22 : Math.round(tam * 0.62) + 2, abajo = logo ? 15 : sobrecarga ? 20 : Math.round(tam * 0.5) + (sub ? 16 : 2);
-  const w = Math.max(logo ? 190 : anchoRotulo(l.txt, estilo, tam), sobrecarga ? 110 : 0, sub ? sub.length * 6 : 0);
+  const { estilo = 'hielo', sub = null, sobrecarga = null, logo = false } = l, t = l.t * ROTULO_T / l.dura;
+  // UN TERCIO MAS GRANDES EN EL REDISEÑO (21/12, PRUEBA, el autor via DEMO: "FALLASTE, NOMBRE RELEVO, ESCAPA NO IMPACTO Y ESTALLO
+  // mas grandes? 1/3 mas grandes?"): el estarcido es angosto y a igual cuerpo se leia mas chico que en main. Sus lineas de abajo
+  // (CAYÓ AL AGUA, PRÓXIMO BLANCO, "Próximo piloto…") en la misma proporcion: 12 → 16. CONCENTRACIÓN y el resto, como estaban.
+  // (21/12, el autor despues de verlo: "vamos con esta version solo qe no impacto en el mismo tamaño que estalló y con el
+  // letter-spacing un poco mas grande", "Proximo piloto... mas chico como la primera version", "Concentracion maxima mas grande"
+  // y "maxima tambien pero menos"): ¡NO IMPACTÓ! (el unico 'tiro' a ROTULO_PAR) sube al cuerpo de ¡ESTALLÓ!, con aire entre
+  // letras; la linea chica del relevo vuelve a 12; CONCENTRACIÓN un tercio mas y MÁXIMA (ROTULO_CONC_MAX) un sexto
+  // (21/12, el autor: "escapa mas grande como no impacto, proximo blanco mas chico, fallaste como no impacto tambien"):
+  // ¡ESCAPA! y ¡FALLASTE! tambien al cuerpo de ¡ESTALLÓ! con el aire entre letras; PRÓXIMO BLANCO vuelve a su 12
+  const noImp = (l.id === 'tiro' && l.tam === ROTULO_PAR) || l.id === 'escapa' || l.id === 'proximo', K = l.id === 'momentum' && !sobrecarga ? 1 : LETRERO_K[l.id] || 1;   // (la CONCENTRACIÓN sola, como estaba)
+  const tam = noImp ? Math.round(ROTULO_ESCAPE * K) : Math.round((l.tam || 0) * K), esp = noImp ? Math.round(tam * 0.08) : 0;
+  const subK = SUB_K[l.id] || 1, subTam = sub && subK !== 1 ? Math.round((l.subTam || 12) * subK) : (l.subTam || 0);
+  const tam2 = sobrecarga ? Math.round(ROTULO_CONC_MAX * MAXIMA_K) : 0;
+  const arriba = logo ? 15 : sobrecarga ? Math.round(22 * K) : Math.round(tam * 0.62) + 2, abajo = logo ? 15 : sobrecarga ? Math.round(20 * MAXIMA_K) : Math.round(tam * 0.5) + (sub ? Math.round(16 * subK) : 2);
+  const w = Math.max(logo ? 190 : anchoRotulo(l.txt, estilo, tam) + esp * l.txt.length, sobrecarga ? Math.round(110 * K) : 0, sub ? sub.length * 6 * (subTam || 12) / 12 : 0);
   const y = altura(l, pref(l.id), arriba, abajo, w, cajas());
   ctx.save(); ctx.translate(0, y - CENTRO);
-  if (sobrecarga) drawRotuloSobrecarga(l.txt, sobrecarga, t, tam);
-  else drawRotuloVuelo(l.txt, t, estilo, sub, null, tam, { logo, subTam });
+  if (sobrecarga) drawRotuloSobrecarga(l.txt, sobrecarga, t, tam, tam2);
+  else drawRotuloVuelo(l.txt, t, estilo, sub, null, tam, { logo, subTam, esp });
   ctx.restore();
   letreroCaja.v = { x: W / 2 - w / 2, y: y - arriba, w, h: arriba + abajo };
 }
@@ -144,7 +161,7 @@ function zonaDeRadar(l) {
     if (bt > 0) brillo('halo', l.txt, tam, x, y, anchoT, vw, bt);
     ctx.fillStyle = RADAR_COL; ctx.fillText(vis, x, y);
     if (bt > 0) brillo('nucleo', l.txt, tam, x, y, anchoT, vw, bt);
-    if (r.cursor) { ctx.fillStyle = P.accent; ctx.fillRect(Math.round(x + vw) + 1, Math.round(y - tam * 0.72), Math.round(tam * 0.42), Math.round(tam * 0.8)); }
+    if (r.cursor) { ctx.fillStyle = RADAR_COL; ctx.fillRect(Math.round(x + vw) + 1, Math.round(y - tam * 0.72), Math.round(tam * 0.42), Math.round(tam * 0.8)); }
   }
   ctx.restore();
   letreroCaja.v = { x: cx - w / 2, y: y - cabeza, w, h: cabeza + pie };

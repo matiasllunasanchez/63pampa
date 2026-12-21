@@ -233,7 +233,7 @@ export function pxFino(x, y, w, h, c) {
 }
 
 /** Velo semitransparente sobre todo el mundo: la base de las pantallas de menu y de fin. */
-export function panel() { ctx.fillStyle = '#0d1216cc'; ctx.fillRect(0, 0, W, H); }
+export function panel() { ctx.fillStyle = '#0d1216b8'; ctx.fillRect(0, 0, W, H); }
 
 // TIPOGRAFIAS DE MARCA — se eligen ACA, en una palabra por rol. Las familias candidatas estan
 // declaradas en styles.css y van al empaquetado, asi que cambiar de una a otra (o volver al
@@ -251,7 +251,7 @@ export function panel() { ctx.fillStyle = '#0d1216cc'; ctx.fillRect(0, 0, W, H);
 // Se cargan todas, se usen o no: tenerlas listas es lo que permite comparar una contra otra en
 // pantalla sin tocar el CSS ni el empaquetado.
 export const FONT_BRAND = ['Kirana', 'OtflagSans', 'Gomarice', 'MalvinasSans', 'AirborneGP', 'JosefinSans'];
-export const FONT_SIMPLE = ['Opencare', 'Vegabond', 'Cochocib', 'Kabur', 'Mayorice'];
+export const FONT_SIMPLE = ['Opencare', 'Vegabond', 'Cochocib', 'Kabur', 'Mayorice', 'SpecialElite', 'JustAnotherHand', 'CaveatMedium', 'FlexiVGA'];   // (la maquina de escribir, 20/12)
 // assets/fonts/simple/others/ — la tanda en prueba (ver DESC_TRY en render/menus.js)
 export const FONT_OTHERS = ['EmbolismSpark', 'GlimpRThin', 'GlimpRThinItalic', 'SmoothElegant',
   'Capsmall', 'CapsmallClean', 'OperationNapalm', 'OperationNapalmItalic', 'USSRStencil'];   // la tercera tanda (13/10)
@@ -267,7 +267,103 @@ if (typeof document !== 'undefined' && document.fonts && document.fonts.load) {
 }
 /** Fuente `fam` al tamaño pedido; hasta que carga (o si `fam` es null) devuelve el monospace de
  *  siempre — el texto nunca queda con una metrica rara a medio cargar. */
+// TRES LETRAS Y NADA MAS (19/12, docs/proyecto/ANALISIS_UI_PARECE_IA.md): el ESTARCIDO de los titulos y carteles
+// (OperationNapalm), la de LECTURA, de palo seco como la de los paneles (OtflagSans), y la MANO de Juan y de Mateo (Mayorice).
+// Aparte quedan el logotipo (Kirana), los numeros de los relojes (NUMEROS.fam) y la frase del mapa (MalvinasSans).
+// Las que se pedian antes se traducen aca, con el factor que conserva el ancho que ocupaban: sacar un renglon la devuelve.
+const FAMILIAS = {
+  JustAnotherHand: ['JustAnotherHand', 1.35],
+  CaveatMedium: ['CaveatMedium', 1.1],   // (20/12, "achicala u poco nomas") la mano de Juan: a igual cuerpo sale mas chica que las otras manos   // (20/12) a igual cuerpo sale tres cuartos de las otras manos
+  EmbolismSpark: ['OtflagSans', 1], GlimpRThin: ['OtflagSans', 0.96], GlimpRThinItalic: ['OtflagSans', 0.96],
+  SmoothElegant: ['OtflagSans', 1], CapsmallClean: ['OtflagSans', 1], JosefinSans: ['OtflagSans', 1.1],
+  Gomarice: ['OperationNapalm', 0.78], AirborneGP: ['OperationNapalm', 1],
+};
+// …Y EL MONOSPACE DEL SISTEMA (unos 260 `ctx.font = '…px monospace'`, distinto en cada computadora) se traduce al escribir
+// `font`, en cualquier lienzo: la de lectura a 1,2 — el alto de mayuscula del monospace, y un poco mas angosta, asi lo que
+// entraba sigue entrando—. Sin negrita: la familia trae un solo peso y la negrita inventada empasta.
+const MONO_K = 1.2, MONO = new Map();
+const reMono = /^(?:bold |normal )?([\d.]+) ?px monospace$/;
+if (typeof CanvasRenderingContext2D !== 'undefined') {
+  const d = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'font');
+  if (d && d.set) Object.defineProperty(CanvasRenderingContext2D.prototype, 'font', {
+    configurable: true, enumerable: d.enumerable, get: d.get,
+    set(v) {
+      let q = v;
+      if (fontReady.OtflagSans && typeof v === 'string' && v.endsWith('monospace')) {
+        q = MONO.get(v);
+        if (!q) { const m = reMono.exec(v); q = m ? Math.round(m[1] * MONO_K * 100) / 100 + 'px OtflagSans' : v; if (MONO.size < 400) MONO.set(v, q); }
+      }
+      d.set.call(this, q);
+    },
+  });
+}
+/** TINTA EN EL PAPEL (20/12, el autor via DEMO: "las letras cursiva escritas a mano van encima del papel y tienen qe ir como
+ *  efecto escritura den papel"). La letra a mano no se pega encima como un calco: se MULTIPLICA con el papel (la veta y las manchas
+ *  se ven a traves del trazo), cada letra carga un poco mas o un poco menos de tinta (fijo por letra, no titila) y el borde se
+ *  corre apenas, como tinta que chupa la fibra. Sin sombra dura. Escribe con la fuente, la alineacion y el alfa que ya tenga `ctx`. */
+const RGB = c => { const h = c.replace('#', ''), n = parseInt(h.length === 3 ? h.replace(/./g, d => d + d) : h, 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+export function tinta(s, x, y, col, sem = 0) {
+  s = String(s); if (!s) return;
+  const a0 = ctx.globalAlpha, al = ctx.textAlign, total = ctx.measureText(s).width;
+  let px = al === 'center' ? x - total / 2 : (al === 'right' || al === 'end') ? x - total : x;
+  const [r, g, b] = RGB(col);
+  ctx.save();
+  ctx.globalCompositeOperation = 'multiply'; ctx.textAlign = 'left'; ctx.fillStyle = col;
+  ctx.shadowColor = `rgba(${r},${g},${b},0.4)`; ctx.shadowBlur = 1.8; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0;   // el corrido de la fibra
+  const k = total / Math.max(1e-6, [...s].reduce((w, c) => w + ctx.measureText(c).width, 0));   // (lo que la letra junta de a pares)
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i], q = Math.sin((i + 1) * 12.9898 + sem * 78.233) * 43758.5453, carga = 0.66 + 0.3 * (q - Math.floor(q));
+    if (c !== ' ') { ctx.globalAlpha = a0 * carga; ctx.fillText(c, px, y); }
+    px += ctx.measureText(c).width * k;
+  }
+  ctx.restore();
+}
+/** EL LAPIZ DE JUAN (20/12, el autor via DEMO: "los textos de mateo seran a lapicera, los de juan a lapiz"). Lo mismo que `tinta`
+ *  pero en grafito: sin corrido (el lapiz no sangra en la fibra), con GRANO (una trama de puntos de distinta carga que deja ver el
+ *  papel, del color que se pida: el plano tiene sus marcas en lapiz rojo) y la PRESION de cada letra pareja-dispareja, mas suave que
+ *  la de la birome porque el lapiz se lee con menos contraste. Un brillo apenas, el del grafito. `col` null = el gris del grafito. */
+export const GRAFITO_LAPIZ = '#3e3d42';
+const granos = new Map();
+function grano(col) {
+  let pat = granos.get(col);
+  if (pat) return pat;
+  const c = document.createElement('canvas'); c.width = c.height = 48;
+  const g = c.getContext('2d'), [r, gg, b] = RGB(col), im = g.createImageData(48, 48);
+  let q = 7;
+  for (let i = 0; i < 48 * 48; i++) {
+    q = (q * 16807) % 2147483647; const u = q / 2147483647;
+    im.data[i * 4] = r; im.data[i * 4 + 1] = gg; im.data[i * 4 + 2] = b;
+    im.data[i * 4 + 3] = 255 * (u < 0.12 ? 0.35 : 0.72 + 0.28 * u);   // casi todo cargado; algun hueco donde el papel no tomo grafito
+  }
+  g.putImageData(im, 0, 0);
+  pat = ctx.createPattern(c, 'repeat'); pat.setTransform(new DOMMatrix().scale(0.5));   // (el grano mas fino que un pixel de diseño)
+  granos.set(col, pat); return pat;
+}
+export function lapiz(s, x, y, col = null, sem = 0) {
+  s = String(s); if (!s) return;
+  col = col || GRAFITO_LAPIZ;
+  const a0 = ctx.globalAlpha, al = ctx.textAlign, total = ctx.measureText(s).width;
+  let px = al === 'center' ? x - total / 2 : (al === 'right' || al === 'end') ? x - total : x;
+  ctx.save();
+  ctx.textAlign = 'left'; ctx.fillStyle = grano(col);
+  const k = total / Math.max(1e-6, [...s].reduce((w, c) => w + ctx.measureText(c).width, 0));
+  const xs = [];
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i], q = Math.sin((i + 1) * 12.9898 + sem * 78.233) * 43758.5453, presion = 0.8 + 0.2 * (q - Math.floor(q));
+    if (c !== ' ') { ctx.globalAlpha = a0 * presion; ctx.fillText(c, px, y); xs.push([c, px]); }
+    px += ctx.measureText(c).width * k;
+  }
+  // el brillo del grafito: un velo claro apenas corrido hacia arriba, solo encima de lo escrito
+  ctx.globalCompositeOperation = 'source-atop'; ctx.globalAlpha = a0 * 0.10; ctx.fillStyle = '#c8c8d0';
+  for (const [c, x0] of xs) ctx.fillText(c, x0, y - 0.4);
+  ctx.restore();
+}
+/** LA FAMILIA TAL CUAL, sin pasar por FAMILIAS (20/12, el autor via DEMO: "la letra EN HOMENAJE BLA BLA estaba mejor antes" y el
+ *  arranque con "letra de maquinita"): para los lugares que vuelven a su letra de antes mientras el resto del mapeo espera su respuesta. */
+export function fuenteCruda(fam, size) { return fontReady[fam] ? size + 'px ' + fam : size + 'px monospace'; }
 export function uiFont(fam, size, weight) {
+  const t = FAMILIAS[fam];
+  if (t && fontReady[t[0]]) return Math.round(size * t[1] * 100) / 100 + 'px ' + t[0];
   const w = weight === undefined ? 'bold ' : weight ? weight + ' ' : '';
   return fam && fontReady[fam] ? w + size + 'px ' + fam : w + size + 'px monospace';
 }
@@ -296,8 +392,11 @@ const FONTS = {
   // Si algun dia entra otra manuscrita al banco: pasarle antes tools/glifos.js, que es lo que
   // encontro este agujero.
   mano: 'Mayorice',
-  // LAS NOTAS A MANO DEL PLANO DEL LIBRO (18/12, render/libro_papel.js)
-  plano: 'Mayorice',
+  // LA MANO DE JUAN (20/12, el autor: "hay qe elegir una fuente para mateo y otra para juan"; primero Just Another Hand, despues
+  // probo Quentin y Caveat y eligio "Caveat"): el inventor y mecanico de hoy anota a LAPIZ (ctx.js lapiz) en cursiva suelta;
+  // Mateo, el conscripto del 82, sigue con la birome (`mano`). Todo lo
+  // que Juan escribe a mano: las notas del plano del LIBRO (render/libro_papel.js) y la nota historica (screens.js notaHistorica)
+  juan: 'CaveatMedium',
   // EL AVISO DE RADAR (11/9): la placa que entra desde la izquierda en vuelo. Letra de CARTEL DE
   // DISPLAY y no el monospace de los rotulos: es una alarma, y tiene que verse distinta a todo lo
   // que se lee tranquilo.
@@ -319,6 +418,8 @@ export const rotuloChicoFont = size => uiFont(FONTS.rotuloChico, size, '');
 export const rotuloFont = size => uiFont(FONTS.rotulo, size, '');
 /** Fuente de los avisos de vuelo (la placa del RADAR), sin negrita: la display ya es gruesa. */
 export const avisoFont = size => uiFont(FONTS.aviso, size, '');
+/** EL ESTARCIDO: titulos de mision y carteles (19/12). */
+export const cartelFont = size => uiFont('OperationNapalm', size, '');
 /** Fuente del logotipo al tamaño pedido, con el monospace de siempre como respaldo. */
 export const titleFont = size => uiFont(FONTS.title, size);
 /** Fuente de los nombres de opcion del menu. OJO: el resalte de la fila se MIDE con esta misma
@@ -336,8 +437,9 @@ export const labelFont = size => uiFont(FONTS.label, size, '');
 /** LA LETRA A MANO — la birome de Mateo en las paginas del cuaderno. Sin negrita a proposito: una
  *  manuscrita engordada deja de parecer escrita y pasa a parecer un rotulo. */
 export const handFont = size => uiFont(FONTS.mano, size, '');
-/** La letra de las notas del plano del LIBRO DE VUELO (FONTS.plano). */
-export const planoFont = size => uiFont(FONTS.plano, size, '');
+/** LA LETRA A MANO DE JUAN (FONTS.juan): las notas del plano del LIBRO DE VUELO y la nota historica. */
+export const juanFont = size => uiFont(FONTS.juan, size, '');
+export const planoFont = juanFont;
 
 /** Escribe texto ajustado a un ancho maximo, cortando entre palabras y bajando `lh` por linea.
  *  A diferencia de wrapChars (que mide en caracteres), este mide en PIXELES con la tipografia

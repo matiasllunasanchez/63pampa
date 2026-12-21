@@ -2549,6 +2549,23 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     // sea tutorial si el jugador no paso las primeras 3 etapas"): HISTORIA y JUEGO RAPIDO lo piden; IR AL TUTORIAL (de
     // entrada) o JUGAR IGUAL. Salta cada vez que se entra mientras falten — esa es la idea (render/menus.js drawAvisoTut)
     let avisoTut = null;   // { m, sel } mientras esta abierto
+    // LA BIENVENIDA DE JUAN (21/12, el autor via DEMO: "Apenas entramos al juego y se abre el menu deberiamos mostrar un modal con
+    // JUAN…" y "Only the first time"): la primera vez que se abre el menu de modos; al cerrarla queda guardada y no sale mas.
+    // Para volver a verla (pruebas): `?juan=1` en la url, o `__juanBienvenida()` en la consola.
+    const JUAN_BIENV_KEY = 'rasante_juan_bienvenida';
+    let juanBienv = false, juanBienvMiro = false;
+    function juanBienvMira() {
+      if (juanBienvMiro) return; juanBienvMiro = true;
+      let visto = false, forzar = false;
+      try { visto = localStorage.getItem(JUAN_BIENV_KEY) === '1'; } catch (e) { }
+      try { forzar = new URLSearchParams(location.search).get('juan') === '1'; } catch (e) { }
+      juanBienv = !visto || forzar;
+    }
+    function juanBienvCierra() {
+      juanBienv = false; beep(600, 0.06, 'square', 0.05);
+      try { localStorage.setItem(JUAN_BIENV_KEY, '1'); } catch (e) { }
+    }
+    if (typeof window !== 'undefined') window.__juanBienvenida = () => { juanBienvMiro = true; juanBienv = true; return true; };
     const TUT_BASICO = 3;
     const tutFaltan = () => [...Array(TUT_BASICO).keys()].filter(k => !etapaHecha(k));
     function avisoTutElegir(sel) {
@@ -3231,6 +3248,9 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     // (27/11, el autor: "lo de marcar lo quitamos, es para el modo dev. Quitemos en produccion poder moverte por el mapa… que
     // lo descubra solo. La realidad es que no tenian"): fuera del modo dev el mapa se abre y se mira, nada mas
     const mapaDev = () => typeof window !== 'undefined' && !!window.RASANTE_DEV;
+    // (20/12, el autor: "habilitame el transporte con click en sobrevuelo de islas"): en el SOBREVUELO el clic (o ENTER) lleva
+    // el avion ahi, tambien en produccion. En el modo dev el clic sigue marcando y el derecho salta
+    const mapaClicVa = () => sobrevuelo && !mapaDev();
     // (27/11, el autor: "si pongo el cursor o el selector con el stick me muestra el nombre de lo que es"): MIRAR el mapa con
     // el cursor —mouse, stick, Q/E de punto en punto— vale en produccion; MARCAR y SALTAR siguen siendo del modo dev
     function mapaMover(du, dv) {
@@ -3285,7 +3305,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     }
     /** IR AHI (I / △ / click derecho / ruedita): el avion salta al cursor, como antes hacia ENTER. */
     function mapaSaltar() {
-      if (!mapaDev()) return;
+      if (!mapaDev() && !mapaClicVa()) return;
       if (!mapaCur) { beep(160, 0.06, 'square', 0.04); return; }
       islas.mapaIr(mapaCur.u, mapaCur.v); mapaCur = null; pauseView = 'menu'; pauseToggle();
       beep(600, 0.06, 'square', 0.05);
@@ -3334,7 +3354,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       if (pauseView === 'save') { doSave(); return; }
       // ENTER en el mapa: si hay cursor, el avion va ahi y se sigue volando
       // ENTER en el mapa: MARCA EL OBJETIVO ahi (19/11; el salto paso a I / △ / click derecho)
-      if (pauseView === 'mapa') { mapaMarcar(); return; }
+      if (pauseView === 'mapa') { if (mapaClicVa()) mapaSaltar(); else mapaMarcar(); return; }
       const r = pauseRows()[pauseSel];
       if (r.id === 'resume') pauseToggle();
       else if (r.id === 'controls') { pauseView = 'controls'; ctrlDeOpc = false; beep(600, 0.06, 'square', 0.05); }
@@ -7018,14 +7038,15 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     const exoVeda = h => { for (const k of EXO_VEDA) { const f = h[k]; if (typeof f === 'function') h[k] = (...a) => (exoPil ? undefined : f(...a)); } return h; };
     initInput(cv, exoVeda({
       bloqueado: arranqueActivo,   // el arranque del fichin se queda con el mando (render/arranque.js)
-      modeNav: dir => { if (avisoTut) { avisoTut.sel = 1 - avisoTut.sel; beep(520, 0.05, 'square', 0.04); return; } modeSel = (modeSel + dir + MODES.length) % MODES.length; beep(520, 0.05, 'square', 0.04); },
+      modeNav: dir => { if (juanBienv) return; if (avisoTut) { avisoTut.sel = 1 - avisoTut.sel; beep(520, 0.05, 'square', 0.04); return; } modeSel = (modeSel + dir + MODES.length) % MODES.length; beep(520, 0.05, 'square', 0.04); },
       albumNav, albumBack, albumCat, albumToque, albumOk,
       rankNav, rankTab, rankBack, graciasBack,
-      confirm: () => (avisoTut ? avisoTutElegir(avisoTut.sel) : confirmMode()),
-      modeBack: () => { if (avisoTut) { avisoTut = null; beep(400, 0.06, 'square', 0.05); } },
+      confirm: () => (juanBienv ? juanBienvCierra() : avisoTut ? avisoTutElegir(avisoTut.sel) : confirmMode()),
+      modeBack: () => { if (juanBienv) { juanBienvCierra(); return; } if (avisoTut) { avisoTut = null; beep(400, 0.06, 'square', 0.05); } },
       // el tap y el menu estan los dos en coordenadas de MUNDO (480x270), asi que no hay
       // conversion. La geometria sale de menus.MODE_ROWS, la misma que usa el dibujo.
       modeSelect: (py, pxT) => {
+        if (juanBienv) { juanBienvCierra(); return; }   // (un click en cualquier lado la cierra)
         if (avisoTut) { const i = menus.AVISO_TUT_HIT.findIndex(b => py >= b.y && py < b.y + b.h && (pxT == null || (pxT >= b.x && pxT < b.x + b.w))); if (i >= 0) avisoTutElegir(i); return; }
         // (16/10: las filas son compactas y la marcada se despliega — el rango de cada una lo anota el dibujo)
         const row = menus.MODE_HIT.findIndex(h => py >= h.a && py < h.b);
@@ -7035,6 +7056,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // donde se vino — mandarlo al selector principal obligaria a bajar el mismo escalon otra vez.
       // Desde cualquier otro lado (historia, submenu de campaña, modo camara) va al selector.
       escToMenu: () => {
+        if (juanBienv && S.state === 'modeselect') { juanBienvCierra(); return; }
         if (avisoTut) { avisoTut = null; beep(400, 0.06, 'square', 0.05); return; }
         // en PRUEBAS la salida es el CATALOGO, no el menu principal: el modo es elegir momento
         // tras momento, y hacerte volver a entrar por la puerta cada vez lo vuelve inutilizable.
@@ -7094,7 +7116,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       mapaPunto: dir => mapaPunto(dir),
       mapaBorrar: () => mapaBorrar(),
       mapaSaltar: () => mapaSaltar(),
-      mapaClick: (x, y, boton) => { const q = mapaUVde(x, y); if (!q || !mapaPoner(q.u, q.v) || !mapaDev()) return; if (boton === 2 || boton === 1) mapaSaltar(); else mapaMarcar(); },   // (la RUEDITA tambien teletransporta: desarrollo, 21/11)
+      mapaClick: (x, y, boton) => { const q = mapaUVde(x, y); if (!q || !mapaPoner(q.u, q.v) || !(mapaDev() || mapaClicVa())) return; if (boton === 2 || boton === 1 || mapaClicVa()) mapaSaltar(); else mapaMarcar(); },   // (la RUEDITA tambien teletransporta: desarrollo, 21/11)
       mapaHover: (x, y) => { const q = mapaUVde(x, y); if (q) mapaPoner(q.u, q.v); },
       pauseBack: () => pauseBack(),
       // submenu de HISTORIA y lista de partidas guardadas
@@ -11907,6 +11929,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         // fundido y la RADIO, y la primera version apagaba el bloque entero — medido, el avion se
         // quedaba volando a pleno color sin un solo cuadro de fundido.
         const perdidaUI = blancoSys.perdida();
+        hud.etiquetasSin(dlgPausa && lecFoco ? lecFoco.foco : null);   // (20/12) el nombre del reloj marcado va en su placa, no abajo
         ctx.save(); ctx.scale(U, U); ctx.globalAlpha = hudEntra; if (!perdidaUI) hud.drawHUD({ best, gameMode, curLevel, enPista: S.state === 'takeoff',   /* (6/12: en la pista no se dibuja el RASANTE PERFECTO del avion) */ pilotoAvion: pilotoAvion(), avionNombre: apodoAvion(PLANES[selPlane]), avionKey: (PLANES[selPlane] || {}).key,   /* (29/11: los litros del reloj de nafta) */ aros: run.puntosVientos && !enCabina() ? { score: run.score || 0, destreza: arosOn(), km: Math.max(0, run.dist) / 1000, ...arosSys.estado() } : null, sinCinta: enCabina() || !!chillDef() || (!!libro && !!libro.tut && !(curMission() && curMission().etapa === 1) && !(dlgPausa && lecFoco && lecFoco.foco.includes('ruta')) && !blancoSys.asomado())   /* (5/12, el autor: "la barra de ruta deberia estar fija siempre en toda la primer etapa del tutorial, porque te la explica") */, objectiveDist, objectiveShip: nombreObjetivo(), goalKind: objectiveKind,
         // (y cuanto barrio el ESCANEO desde que entro el radar, 0..1: el altimetro levanta su franja verde con la barra)
         radarScan: radarScanT >= 0 ? Math.min(1, (run.t - radarScanT) / world.ESC_BARRE) : 1,
@@ -12144,7 +12167,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // PORTADA y MODOS van en coordenadas NATIVAS (fuera del scale): mas pixeles por letra.
       // El fondo (drawPpalBg) si va escalado — es la grilla de diseño y cubre toda la pantalla.
       if (S.state === 'title') menus.drawTitle({ t: run.t });
-      if (S.state === 'modeselect') { menus.drawModeSelect({ modeSel, t: run.t, albumNuevos: albumNuevos.size }); if (avisoTut) menus.drawAvisoTut({ sel: avisoTut.sel, faltan: tutFaltan(), t: performance.now() / 1000 }); }
+      if (S.state === 'modeselect') { menus.drawModeSelect({ modeSel, t: run.t, albumNuevos: albumNuevos.size }); if (avisoTut) menus.drawAvisoTut({ sel: avisoTut.sel, faltan: tutFaltan(), t: performance.now() / 1000 }); if (!arranqueActivo()) juanBienvMira(); if (juanBienv) menus.drawJuanBienvenida(); }
       if (S.state === 'ranking') {
         const ms = rankingSys.misiones(), mi = ms[rank.mi] || ms[0], avs = rankingSys.aviones();
         const av = rank.av > 0 ? mi.aviones[rank.av - 1] : null, pa = avs[rank.pa] || avs[0];
@@ -12158,7 +12181,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       if (S.state === 'campmenu' && libroIntro) {   // la caja de los pilotos, en la grilla de diseño
         const t = juanT(), txt = juanTxt(), n = Math.floor(t * TYPE_CPS);
         ctx.save(); ctx.scale(U, U);
-        const caja = screens.cajaVN({ personaje: JUAN.quien, cara: caraLinea(introDe(libroIntro.k).intro[libroIntro.li]), wrap: wrapChars(txt, dialogue.WRAP_BODY), typed: n, cursor: n < txt.length, parpadeo: t, barra: null, pie: true,
+        const caja = screens.cajaVN({ papel: true, personaje: JUAN.quien, cara: caraLinea(introDe(libroIntro.k).intro[libroIntro.li]), wrap: wrapChars(txt, dialogue.WRAP_BODY), typed: n, cursor: n < txt.length, parpadeo: t, barra: null, pie: true,
           ease: libroIntro.li ? 1 : 1 - Math.pow(1 - Math.min(1, t / 0.35), 3) });
         pieJuan(caja, libroIntro.li, juanListo());
         ctx.restore();
@@ -12209,10 +12232,10 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         ctx.textAlign = 'left';
       }
       if (paused) rotulosVuelo();   // (17/12: debajo del velo y del menu de la pausa, quietos)
-      if (paused && pauseView === 'mapa') drawMapaIslas(islas.mapaDatos(mapaCur), pauseT);
+      if (paused && pauseView === 'mapa') drawMapaIslas(islas.mapaDatos(mapaCur), pauseT, mapaClicVa());
       // (6/12) LAS OPCIONES DE LA PAUSA se dibujan como las del menu (drawOptions), con las filas de pausaFilas
       else if (paused && pauseView === 'opciones') { const f = pausaFilas(); menus.drawOptions({ t: pauseT, sel: Math.min(opcSel, f.length - 1), rows: f.map(filaVista), edit: optEdit, keys: optPie(), quieta: optMouse,
-          tema: temaPausa() }); }
+          tema: temaPausa(), enJuego: true }); }
       else if (paused) menus.drawPause({
         view: pauseView, titulo: null,
         sel: pauseSel, saveSel, rows: pauseRows(),
@@ -12338,7 +12361,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // LOS CONTROLES abiertos desde OPCIONES: encima, con su propio panel
       if (S.state === 'options' && optCtrl) menus.drawControles({ tab: ctrlTab, scroll: ctrlScroll, foco: ctrlFoco, padTxt: padActivo() ? padTxt : null, joy: padActivo(), velo: false });
       if (S.state === 'options' && avisoReinicio) menus.drawAvisoReinicio({ sel: avisoReinicio.sel, t: performance.now() / 1000 });
-      if (avisoRestaurar && (S.state === 'options' || (paused && pauseView === 'opciones'))) menus.drawAvisoRestaurar({ sel: avisoRestaurar.sel, t: performance.now() / 1000 });
+      if (avisoRestaurar && (S.state === 'options' || (paused && pauseView === 'opciones'))) menus.drawAvisoRestaurar({ sel: avisoRestaurar.sel, t: performance.now() / 1000, enJuego: !!paused });
       // MEJORAS DEL PICHON: mismo snapshot de solo lectura que OPCIONES. `card` se resuelve acá
       // (es una función en la fila) para que el render siga sin tocar nada del juego.
       if (S.state === 'mejoras') menus.drawMejoras({
