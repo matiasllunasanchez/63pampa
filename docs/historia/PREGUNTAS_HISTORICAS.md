@@ -1917,6 +1917,13 @@ El juego hoy:
 
 Referencia que mandó Matías: una maqueta a escala, no una fuente primaria. Camuflaje arena y marrón arriba, panza turquesa ("celeste verde"), tanques de ala y franja en la deriva, escarapela argentina, sin franjas amarillas a la vista.
 
+Segunda referencia de Matías, rotulada por él "sin nada". + INVESTIGACIONES lo lee como el esquema liso, sin franjas y sin celeste verde; Matías no confirmó esa lectura. Es un A-4 exhibido al aire libre, con la foto fechada el 4/6/97 y una ciudad detrás. Parece un museo, pero el lugar no está verificado. Se ve:
+- arriba, marrón oscuro u oliva;
+- sin franjas amarillas;
+- panza y tanques gris azulado claro;
+- siluetas de buques bajo la cabina (marcas de misiones);
+- un escudo de unidad amarillo y negro en la nariz.
+
 Preguntas:
 - ¿De dónde sale la historia de las pinturas de San Julián?
 - ¿Qué A-4 se repintaron, y desde cuándo?
