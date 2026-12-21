@@ -6054,6 +6054,9 @@ export function drawHUD(h) {
 /** LOS ROTULOS DE AYUDA DE LA FILA (17/12): debajo de cada reloj, su nombre —los de los focos del tutorial (foco_*), los
  *  mismos en ES/EN—. Cada lugar dice lo que hay en el ESTE cuadro (la brujula grande, el radar o el termometro toman lugares
  *  de otros segun el avion) y solo si se dibujo su placa. El de la carga (SECUNDARIA) lo pone el estante, en naranja. */
+let sinEtiqueta = [];
+/** Los relojes que una leccion esta marcando (game.js, lecFoco): su nombre ya va en la placa del marco. */
+export function etiquetasSin(ids) { sinEtiqueta = ids || []; }
 function etiquetasFila(h) {
   const hay = x => placas.some(c => Math.abs(c.x - x) < 0.5 && Math.abs(c.y - CUADROS_Y) < 0.5);
   const quien = (x, def) => cajaBrujula && cajaBrujula.grande && cajaBrujula.x === x ? 'foco_brujula'
@@ -6066,7 +6069,9 @@ function etiquetasFila(h) {
   const y = CUADROS_Y + CUADRO + 3.4;
   for (const [x, def] of lugares) {
     const id = quien(x, def);
-    if (id && hay(x)) ctx.fillText(T(id), x + CUADRO / 2, y, CUADRO);
+    // (20/12) el reloj EN FOCO (el del tutorial o el de una leccion) ya lleva su nombre en la placa de arriba, y su marco tachaba el de abajo
+    const enFoco = id && id.startsWith('foco_') && ((focoK.get(id.slice(5)) || 0) > 0 || sinEtiqueta.includes(id.slice(5)));
+    if (id && hay(x) && !enFoco) ctx.fillText(T(id), x + CUADRO / 2, y, CUADRO);
   }
   ctx.restore();
 }

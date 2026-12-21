@@ -5,7 +5,7 @@
 // de un vistazo de que dependen.
 import * as glifos from './glifos.js';
 import { fichaPapel } from './papel.js';
-import { ctx, DW as W, DH as H, px, panel, wrapText, titleFont, menuFont, descFont, labelFont, handFont, rotuloChicoFont, avisoFont, uiFont, cartelFont } from './ctx.js';
+import { ctx, DW as W, DH as H, px, panel, wrapText, titleFont, menuFont, descFont, labelFont, handFont, rotuloChicoFont, avisoFont, uiFont, cartelFont, tinta } from './ctx.js';
 import { P, UI } from '../data/palette.js';
 import { T, L, tx, getLang } from '../core/i18n.js';
 import { wrapChars } from '../core/util.js';
@@ -535,7 +535,7 @@ function notaHistorica(txt, yFondo, yMin) {
   // el texto
   ctx.save(); ctx.translate(bx + 8 - W / 2, 0);   // `bloque` dibuja en W/2: se corre al margen
   ctx.textAlign = 'left'; ctx.font = notaFont();
-  lines.forEach((l, i) => { ctx.save(); ctx.translate(l.dx, 0); ctx.fillStyle = UI.tinta; ctx.fillText(l.t, W / 2, by + 11 + i * LH); ctx.restore(); });
+  lines.forEach((l, i) => { ctx.save(); ctx.translate(l.dx, 0); tinta(l.t, W / 2, by + 11 + i * LH, UI.tinta, i + l.t.length); ctx.restore(); });   // (20/12) tinta en el papel
   ctx.restore();
   caraJuan(bx + 6, by + 3, lado, UI.sello);
   ctx.textAlign = 'center';
@@ -1334,10 +1334,10 @@ function drawCuaderno(w, d, sc, ln, hoja) {
   // UN TRAZO DE BIROME va DOS VECES: la segunda apenas corrida y muy tenue. Un boligrafo no deja
   // un borde limpio — deja el trazo y un halo del lado donde la punta se apoya. Sin eso la letra
   // se ve nitida como una fuente y no espesa como tinta.
+  // (20/12) …y la tinta va EN la hoja, multiplicada con el papel y desigual letra por letra (ctx.js tinta)
   const trazo = (str, x, y, a) => {
-    ctx.fillStyle = CUAD.tinta;
-    ctx.globalAlpha = a * 0.30; ctx.fillText(str, x + 0.35, y + 0.35);
-    ctx.globalAlpha = a; ctx.fillText(str, x, y);
+    ctx.globalAlpha = a * 0.30; tinta(str, x + 0.35, y + 0.35, CUAD.tinta, str.length);
+    ctx.globalAlpha = a; tinta(str, x, y, CUAD.tinta, str.length);
     ctx.globalAlpha = 1;
   };
   const sem = (ln && ln.id ? ln.id.length : 0) + d.li * 3;    // el temblor es fijo por linea

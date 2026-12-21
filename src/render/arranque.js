@@ -29,7 +29,7 @@
 // cuando la pantalla diga presionar cualquier tecla"): antes una tecla adelantaba hasta el aviso; ahora
 // solo cuenta EN el aviso, y ahi es la ficha. Las teclas, los clics y los botones del mando no llegan
 // al juego mientras esto corre.
-import { cv, avisoFont } from './ctx.js';
+import { cv, fuenteCruda } from './ctx.js';
 import { SFX_DEF } from '../data/sfx.js';
 import { PLANES } from '../data/planes.js';
 import { T, getLang, setLang, applyChrome } from '../core/i18n.js';
@@ -571,13 +571,13 @@ function dibujar(g, fase, t, durRenglon) {
     // terminar el sonido lo REEMPLAZA la invitacion, del mismo porte y titilando. Cuando cae la
     // ficha la invitacion queda quieta y aparece el credito.
     g.textAlign = 'center'; g.fillStyle = COL.ficha;
-    if (fase === 'ficha') { g.font = avisoFont(30); g.fillText(T('bios_ficha'), BW / 2, BH / 2 - 22); }
+    if (fase === 'ficha') { g.font = fuenteCruda('Gomarice', 30); g.fillText(T('bios_ficha'), BW / 2, BH / 2 - 22); }
     else if (fase === 'credito' || parpadeo(1.0)) {
-      g.font = avisoFont(16);
+      g.font = fuenteCruda('Gomarice', 16);   // LETRA DE MAQUINITA (20/12, el autor): la de antes, Gomarice
       g.fillText(T('bios_tecla'), BW / 2, BH / 2 - 20, BW - 16);
       g.fillText(T('bios_continuar'), BW / 2, BH / 2 + 2, BW - 16);
     }
-    g.font = 'bold 7px monospace';
+    g.font = fuenteCruda('Gomarice', 9);   // (20/12) el credito con la misma letra de maquinita
     // CREDITO 1 apenas aparece PRESIONE CUALQUIER TECLA (autor, 16/10), no recien con la ficha
     if (fase === 'aviso' || fase === 'credito') { g.textAlign = 'right'; g.fillStyle = COL.texto; g.fillText(T('bios_credito'), BW - 10, BH - 14); }
   }

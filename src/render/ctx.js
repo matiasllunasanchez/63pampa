@@ -295,6 +295,30 @@ if (typeof CanvasRenderingContext2D !== 'undefined') {
     },
   });
 }
+/** TINTA EN EL PAPEL (20/12, el autor via DEMO: "las letras cursiva escritas a mano van encima del papel y tienen qe ir como
+ *  efecto escritura den papel"). La letra a mano no se pega encima como un calco: se MULTIPLICA con el papel (la veta y las manchas
+ *  se ven a traves del trazo), cada letra carga un poco mas o un poco menos de tinta (fijo por letra, no titila) y el borde se
+ *  corre apenas, como tinta que chupa la fibra. Sin sombra dura. Escribe con la fuente, la alineacion y el alfa que ya tenga `ctx`. */
+const RGB = c => { const h = c.replace('#', ''), n = parseInt(h.length === 3 ? h.replace(/./g, d => d + d) : h, 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+export function tinta(s, x, y, col, sem = 0) {
+  s = String(s); if (!s) return;
+  const a0 = ctx.globalAlpha, al = ctx.textAlign, total = ctx.measureText(s).width;
+  let px = al === 'center' ? x - total / 2 : (al === 'right' || al === 'end') ? x - total : x;
+  const [r, g, b] = RGB(col);
+  ctx.save();
+  ctx.globalCompositeOperation = 'multiply'; ctx.textAlign = 'left'; ctx.fillStyle = col;
+  ctx.shadowColor = `rgba(${r},${g},${b},0.4)`; ctx.shadowBlur = 1.8; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0;   // el corrido de la fibra
+  const k = total / Math.max(1e-6, [...s].reduce((w, c) => w + ctx.measureText(c).width, 0));   // (lo que la letra junta de a pares)
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i], q = Math.sin((i + 1) * 12.9898 + sem * 78.233) * 43758.5453, carga = 0.66 + 0.3 * (q - Math.floor(q));
+    if (c !== ' ') { ctx.globalAlpha = a0 * carga; ctx.fillText(c, px, y); }
+    px += ctx.measureText(c).width * k;
+  }
+  ctx.restore();
+}
+/** LA FAMILIA TAL CUAL, sin pasar por FAMILIAS (20/12, el autor via DEMO: "la letra EN HOMENAJE BLA BLA estaba mejor antes" y el
+ *  arranque con "letra de maquinita"): para los lugares que vuelven a su letra de antes mientras el resto del mapeo espera su respuesta. */
+export function fuenteCruda(fam, size) { return fontReady[fam] ? size + 'px ' + fam : size + 'px monospace'; }
 export function uiFont(fam, size, weight) {
   const t = FAMILIAS[fam];
   if (t && fontReady[t[0]]) return Math.round(size * t[1] * 100) / 100 + 'px ' + t[0];

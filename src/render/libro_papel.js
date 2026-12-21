@@ -2,7 +2,7 @@
 // una hoja rayada con el plano de las islas a lapiz y las notas a mano de la salida marcada (data/libro_mapa.js).
 //
 // La hoja se dibuja en la grilla del mock (960 x 540): `ctx.scale(0.5)` sobre la nativa de los menus. La lista, en la nativa.
-import { ctx, W as NW, H as NH, panel, menuFont, labelFont, filaFont, planoFont, uiFont } from './ctx.js';
+import { ctx, W as NW, H as NH, panel, menuFont, labelFont, filaFont, planoFont, uiFont, tinta } from './ctx.js';
 import { P, UI } from '../data/palette.js';
 import { cinta } from './papel.js';
 import { T, tx } from '../core/i18n.js';
@@ -28,7 +28,7 @@ function costa() {
 function mano(s, x, y, px, col = GRAFITO, al = 'left', max = 0) {
   ctx.font = planoFont(px);
   while (max && px > 10 && ctx.measureText(s).width > max) { px -= 0.5; ctx.font = planoFont(px); }
-  ctx.textAlign = al; ctx.fillStyle = col; ctx.fillText(s, x, y);
+  ctx.textAlign = al; tinta(s, x, y, col, s.length);   // (20/12) tinta en el papel, no un calco encima
 }
 // el temblor del lapiz: fijo por punto, no baila
 const tiembla = (i, k) => Math.sin(i * 12.9898 + k * 78.233) * 1.1;
@@ -121,9 +121,11 @@ function blanco(m, [x, y], k) {
 /** LOS NOMBRES DEL MAPA: a lapiz clarito, con un halo del color del papel para que la costa no los tape. */
 const LUGAR = '#75694f', ISLA = '#4f4229';
 function claro(s, x, y, px, col, al, halo = 0.6) {
-  ctx.save(); ctx.font = planoFont(px); ctx.textAlign = al; ctx.lineJoin = 'round';
-  ctx.save(); ctx.globalAlpha = halo; ctx.strokeStyle = ctx.shadowColor = PAPEL; ctx.shadowBlur = 6; ctx.lineWidth = halo > 0.6 ? 4 : 3; ctx.strokeText(s, x, y); ctx.restore();
-  ctx.fillStyle = col; ctx.fillText(s, x, y); ctx.restore();
+  ctx.save(); ctx.font = planoFont(px); ctx.textAlign = al;
+  // (20/12) sin el RESPLANDOR de papel que lo despegaba como un calco: el que dibuja el plano corta la costa donde escribe (un
+  // hueco nitido, sin desenfoque) y la tinta va EN el papel
+  ctx.save(); ctx.globalAlpha = halo; ctx.strokeStyle = PAPEL; ctx.lineJoin = 'round'; ctx.lineWidth = halo > 0.6 ? 3.5 : 2.5; ctx.strokeText(s, x, y); ctx.restore();
+  tinta(s, x, y, col, s.length + 7); ctx.restore();
 }
 function nombres(m, k) {
   for (const id of Object.keys(NOMBRES)) {

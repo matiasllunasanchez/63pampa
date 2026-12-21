@@ -4,7 +4,7 @@
 // global ni lo modifican — la seleccion la maneja el input; aca solo se dibuja.
 import * as glifos from './glifos.js';
 import { DEV } from '../core/dev.js';
-import { ctx, U, DW as W, DH as H, W as NW, H as NH, px, panel, titleFont, menuFont, descFont, labelFont, uiFont, wrapText, FONT_OTHERS, filaFont, rotuloChicoFont } from './ctx.js';
+import { ctx, U, DW as W, DH as H, W as NW, H as NH, px, panel, titleFont, menuFont, descFont, labelFont, uiFont, wrapText, FONT_OTHERS, filaFont, rotuloChicoFont, fuenteCruda } from './ctx.js';
 import { drawMira } from './miras.js';
 import { P, UI } from '../data/palette.js';
 import { papel, fichaPapel, cinta, pegada, albumAbierto, veloLista } from './papel.js';
@@ -521,7 +521,7 @@ export function drawTitle(w) {
   // HOMENAJE: es lo ultimo que se lee antes de empezar, y va en la manuscrita — es la razon de
   // ser del juego, no un pie de pagina (ver docs/REFERENCIAS.md). Antes vivia perdido abajo de
   // la pantalla de eleccion de avion.
-  ctx.fillStyle = P.ink; ctx.globalAlpha = 0.8; ctx.font = descFont(15);
+  ctx.fillStyle = P.ink; ctx.globalAlpha = 0.8; ctx.font = fuenteCruda('EmbolismSpark', 15);   // (20/12) su letra de antes, con las tildes dibujadas
   ctx.fillText(T('homage'), NW / 2, NH - 42); ctx.globalAlpha = 1;
   if (Math.sin(w.t * 3.2) > -0.35) {                       // parpadeo lento: invita sin apurar
     ctx.fillStyle = P.accent; ctx.font = labelFont(11);    // mas chico: no le gana al homenaje
