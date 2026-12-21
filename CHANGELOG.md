@@ -16,7 +16,7 @@ anterior y se sube el número que corresponde:
 - **Y (menor):** contenido o funciones nuevas (modos, aviones, mecánicas, pantallas).
 - **Z (parche):** solo arreglos y ajustes, sin nada nuevo.
 
-## 0.30.1 — 21/12/2026 (Steam BuildID: pendiente)
+## 0.30.1 — 21/12/2026 (Steam BuildID: 27573385)
 
 - **Álbum de estampitas, a nuevo:** título en estencil, la primera sección a máquina y la segunda contada por Juan a lápiz, con su cara.
 - **El dato de cada estampita**, marcado en rojo y negrita dentro del propio texto.
