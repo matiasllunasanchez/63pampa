@@ -4,11 +4,10 @@
 // global ni lo modifican — la seleccion la maneja el input; aca solo se dibuja.
 import * as glifos from './glifos.js';
 import { DEV } from '../core/dev.js';
-import { ctx, U, DW as W, DH as H, W as NW, H as NH, px, panel, titleFont, menuFont, descFont, labelFont, uiFont, wrapText, FONT_OTHERS, filaFont, rotuloChicoFont, fuenteCruda, tinta, juanFont, lapiz } from './ctx.js';
+import { ctx, U, DW as W, DH as H, W as NW, H as NH, px, panel, titleFont, menuFont, descFont, labelFont, uiFont, wrapText, FONT_OTHERS, filaFont, rotuloChicoFont, fuenteCruda, tinta, juanFont, lapiz, grano, GRAFITO_LAPIZ } from './ctx.js';
 import { drawMira } from './miras.js';
 import { P, UI } from '../data/palette.js';
 import { papel, fichaPapel, hojaPegada, cinta, pegada, albumAbierto, veloLista, cintaAncha } from './papel.js';
-import { ARO_COL } from '../data/vientos.js';
 import { PLANES, UNIDADES } from '../data/planes.js';
 import { T, getLang, tx, fechaMin } from '../core/i18n.js';   // (fechaMin: las fechas del LIBRO en minuscula, 21/12)
 import { tx as txDato } from '../core/i18n.js';   // (el ingles de las cartas y del album: ver txCarta)
@@ -1442,42 +1441,62 @@ export function drawDestrezaMenu(w) {
   const items = [['pasa', 'destrezaLeyPasa'], ['tiro', 'destrezaLeyTiro'], ['ambos', 'destrezaLeyAmbos']];
   const { x, y, w: an, h: al } = DESTREZA_LEY;
   ctx.save();
-  // la chapa: oscura, con su canto y cuatro remaches
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.45)'; ctx.fillRect(x + 2, y + 2, an, al);
-  ctx.fillStyle = 'rgba(16, 19, 22, 0.88)'; ctx.fillRect(x, y, an, al);
-  ctx.strokeStyle = '#4c555c'; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, an - 1, al - 1);
-  ctx.fillStyle = '#6b757c';
-  for (const [rx, ry] of [[x + 5, y + 5], [x + an - 5, y + 5], [x + 5, y + al - 5], [x + an - 5, y + al - 5]]) { ctx.beginPath(); ctx.arc(rx, ry, 1.3, 0, Math.PI * 2); ctx.fill(); }
-  // el titulo, en dos renglones si no entra en uno
-  ctx.textAlign = 'center'; ctx.font = labelFont(8.5); ctx.fillStyle = P.dim;
+  // (21/12, el autor via DEMO: "estilo de UI similar al nuevo con hojas y demas, quizas los circulos dibujados por JUAN ?"): una HOJA
+  // pegada con cinta, como los menus del rediseño; titulo y rotulos a maquina, y los tres aros dibujados a lapiz de color por Juan
+  // (sobre el papel claro el aro plateado no se veia: a lapiz, en ocre y rojo, si). La prendida: entera y subrayada a mano; las otras, apagadas
+  hojaPegada(x, y, an, al);
+  ctx.textAlign = 'center'; ctx.font = fuenteCruda('SpecialElite', 8); ctx.fillStyle = UI.tintaBaja;
   const tit = T('destrezaLeyTit'), pal = tit.split(' '), lin = [];
   for (const p of pal) { const l = lin.length ? lin[lin.length - 1] + ' ' + p : p; if (lin.length && ctx.measureText(l).width <= an - 18) lin[lin.length - 1] = l; else lin.push(p); }
   lin.forEach((l, i) => ctx.fillText(l, x + an / 2, y + 17 + i * 10));
   const y0 = y + 26 + lin.length * 10, paso = (y + al - 12 - y0) / 3;
   items.forEach(([t, k], i) => {
-    const cy = y0 + paso * (i + 0.5), cx = x + 22, on = id === 'destreza_ambas' || id === 'destreza_' + t;
-    if (on) {   // la prendida: el marco del aro y la rayita, en el amarillo del logo
-      ctx.strokeStyle = P.acento; ctx.lineWidth = 1; ctx.strokeRect(cx - 12.5, cy - 12.5, 25, 25);
-      ctx.fillStyle = P.acento; ctx.fillRect(x + 4, cy - 8, 2, 16);
+    const cy = y0 + paso * (i + 0.5), cx = x + 24, on = id === 'destreza_ambas' || id === 'destreza_' + t;
+    ctx.globalAlpha = on ? 1 : 0.35;
+    aroLapiz(cx, cy, 9, t, i);
+    ctx.textAlign = 'left'; ctx.font = fuenteCruda('SpecialElite', 9); ctx.fillStyle = UI.tinta;
+    const tx = cx + 20, txt = T(k);
+    ctx.fillText(txt, tx, cy + 3.5);
+    if (on) {   // el subrayado, a mano: un trazo de lapiz apenas torcido
+      const tw = ctx.measureText(txt).width;
+      ctx.strokeStyle = grano(GRAFITO_LAPIZ); ctx.lineWidth = 1; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(tx - 1, cy + 7); ctx.quadraticCurveTo(tx + tw / 2, cy + 8.2 + (i % 2 ? -0.6 : 0.6), tx + tw + 2, cy + 6.6); ctx.stroke();
     }
-    ctx.globalAlpha = on ? 1 : 0.3;
-    aroLeyenda(cx, cy, 8, t);
-    ctx.textAlign = 'left'; ctx.font = labelFont(9.5); ctx.fillStyle = on ? P.ink : P.dim;
-    ctx.fillText(T(k), cx + 20, cy + 3.5);
     ctx.globalAlpha = 1;
   });
   ctx.restore();
 }
-/** Un aro de la leyenda: amarillo con el sol, rojo con la mira, o mitad y mitad. */
-function aroLeyenda(cx, cy, r, t) {
-  const am = ARO_COL.pasa.tubo, ro = ARO_COL.tiro.tubo;
-  ctx.lineWidth = 2.2;
-  const arco = (a0, a1, col) => { ctx.strokeStyle = col; ctx.beginPath(); ctx.arc(cx, cy, r, a0, a1); ctx.stroke(); };
-  if (t === 'ambos') { arco(Math.PI / 2, Math.PI * 1.5, ro); arco(-Math.PI / 2, Math.PI / 2, am); }
-  else arco(0, Math.PI * 2, t === 'pasa' ? am : ro);
-  if (t === 'pasa') { ctx.fillStyle = ARO_COL.pasa.sol; ctx.beginPath(); ctx.arc(cx, cy, 2.2, 0, Math.PI * 2); ctx.fill(); }
-  if (t === 'tiro') { ctx.strokeStyle = ro; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(cx - r + 2, cy); ctx.lineTo(cx + r - 2, cy); ctx.moveTo(cx, cy - r + 2); ctx.lineTo(cx, cy + r - 2); ctx.stroke(); }
-  ctx.lineWidth = 1;
+// los lapices de color de Juan: el amarillo del aro hecho ocre (el amarillo claro no se lee en el papel) y el rojo
+const LAPIZ_ARO = { pasa: '#c08a12', tiro: '#b3301f' };
+/** Un aro de la leyenda, A LAPIZ: dos pasadas de trazo apenas desparejo (como un circulo hecho a mano, que no cierra justo), el
+ *  amarillo con un punto en el medio, el rojo con su mira, el de mitad y mitad partido. */
+function aroLapiz(cx, cy, r, t, sem) {
+  let q = 11 + sem * 7;
+  const rnd = () => { q = (q * 16807) % 2147483647; return q / 2147483647; };
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  const arco = (a0, a1, col, pasadas = 2) => {
+    for (let p = 0; p < pasadas; p++) {
+      ctx.strokeStyle = grano(col); ctx.lineWidth = p ? 0.9 : 1.4;
+      const dr = (rnd() - 0.5) * 0.9, ex = 0.12 + rnd() * 0.2, n = 28;
+      ctx.beginPath();
+      for (let k = 0; k <= n; k++) {
+        const a = a0 + (a1 - a0 + (a1 - a0 > 6 ? ex : 0)) * k / n, rr = r + dr + Math.sin(a * 3 + p * 2 + sem) * 0.45;
+        const px = cx + Math.cos(a) * rr, py = cy + Math.sin(a) * rr * 0.97;
+        k ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+      }
+      ctx.stroke();
+    }
+  };
+  if (t === 'ambos') { arco(Math.PI / 2, Math.PI * 1.5, LAPIZ_ARO.tiro); arco(-Math.PI / 2, Math.PI / 2, LAPIZ_ARO.pasa); }
+  else arco(-0.6, Math.PI * 2 - 0.6, LAPIZ_ARO[t]);
+  if (t === 'pasa') {   // el sol: un puntito rellenado a lapiz
+    ctx.fillStyle = grano(LAPIZ_ARO.pasa); ctx.beginPath(); ctx.arc(cx + 0.2, cy - 0.1, 2.4, 0, Math.PI * 2); ctx.fill();
+  }
+  if (t === 'tiro') {   // la mira, dos rayas a pulso
+    ctx.strokeStyle = grano(LAPIZ_ARO.tiro); ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(cx - r + 2.5, cy + 0.3); ctx.lineTo(cx + r - 2, cy - 0.3); ctx.moveTo(cx - 0.3, cy - r + 2.5); ctx.lineTo(cx + 0.4, cy + r - 2); ctx.stroke();
+  }
+  ctx.restore();
 }
 
 // ---------- PRUEBAS (el catalogo de momentos, COMO_PROBAR §4) ----------

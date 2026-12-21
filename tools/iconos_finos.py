@@ -113,10 +113,19 @@ im, d = lienzo(16, 16)
 d.rectangle([5, 0, 10, 15], fill=255); d.rectangle([0, 5, 15, 10], fill=255)
 I['vida'] = terminar(im)
 # ESCUDO: con la costura del medio
-im, d = lienzo(13, 15); det, dd = lienzo(13, 15)
-d.polygon([(0, 0), (12, 0), (12, 7), (6, 14), (0, 7)], fill=255)
-dd.rectangle([6, 2, 6, 11], fill=255)
-I['escudo'] = terminar(im, detalle=det)
+# ESCUDO = LA CHAPA DEL AVION (21/12, el autor: "eso no parece un escudo", "Que represente realmente la armadura o la resistencia del
+# avion, puede ser una chapa", "Una chapa con remaches"): una chapa apenas torcida, con la punta de arriba a la derecha doblada
+# (en luz), un remache en cada esquina, el reflejo en diagonal y un abollon
+im, d = lienzo(15, 13); det, dd = lienzo(15, 13); br, db = lienzo(15, 13)
+CHAPA_F = ['###########....', '############...', '#############..', '##############.'] + ['###############'] * 8 + ['.##############']
+for y, fila in enumerate(CHAPA_F):
+    for x, c in enumerate(fila):
+        if c == '#': im.putpixel((x, y), 255)
+for x, y in ((2, 2), (12, 5), (12, 10), (2, 10)): det.putpixel((x, y), 255); br.putpixel((x - 1, y - 1), 255)   # remache y su brillo
+for y, (a, b) in enumerate(((9, 10), (10, 11), (11, 12), (12, 13))): br.putpixel((a, y), 255); br.putpixel((b, y), 255)   # el doblez, en luz
+for x, y in ((5, 8), (6, 7), (7, 6), (8, 5)): br.putpixel((x, y), 255)   # el reflejo
+for x, y in ((9, 8), (10, 9)): det.putpixel((x, y), 255)                 # el abollon
+I['escudo'] = terminar(im, detalle=det, brillo=br)
 # OLA: el NIVEL DEL MAR — dos crestas gruesas, la espuma arriba
 im, d = lienzo(19, 7)
 d.line([(k, 3 + 2 * np.sin(k / 18 * 2 * np.pi * 2 + np.pi / 2)) for k in range(19)], fill=255, width=3)

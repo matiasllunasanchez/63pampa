@@ -930,6 +930,7 @@ function chapaFila() {
   const y = CUADROS_Y - CHAPA.Y, k = im.naturalHeight / CHAPA.ALTO, sube = H - y - CHAPA.LABIO, L = CHAPA.LABIO;
   ctx.drawImage(im, 0, 0, im.naturalWidth, sube * k, 0, y, W, sube);
   ctx.drawImage(im, 0, (CHAPA.ALTO - L) * k, im.naturalWidth, L * k, 0, H - L, W, L);
+  { const c = hornoHud('chapa', W, H - y, chapaGastada); if (c) ctx.drawImage(c, 0, y, W, H - y); }
   // de noche, apagada: solo los relojes tienen luz (tableroNoche tiñe las cajas, no la chapa)
   if (esNoche(cfg.sky)) { ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = '#5a4a3c'; ctx.fillRect(0, CUADROS_Y - CHAPA.Y, W, CHAPA.ALTO); ctx.restore(); }
 }
@@ -958,7 +959,185 @@ function plate(x, y, w, h, forma) {
   if (forma === 'nada') return;     // (su pieza ya la dibujo quien llama: el estante)
   const im = reloj ? pieza('reloj_' + f) : forma ? pieza(forma) : null;
   if (reloj) formaDe.set(x + ',' + y, f);
+  if (im && forma === 'cara') {   // (21/12, el autor: "la parte del piloto tambien, borde y remaches, y quiza redondear los bordes")
+    ctx.save(); ctx.beginPath(); ctx.roundRect(x, y, w, h, RADIO_MARCO); ctx.clip(); ctx.drawImage(im, x, y, w, h); ctx.restore();
+    const c = hornoHud('cara:' + w + 'x' + h, w, h, (g, k) => marcoGastado(g, k, w, h, 77, REMACHES_CARA(w, h))); if (c) ctx.drawImage(c, x, y, w, h);
+    return;
+  }
   if (im) ctx.drawImage(im, x, y, w, h); else chapita(x, y, w, h);
+  if (reloj && im) { const c = hornoHud('placa:' + f + ':' + Math.round(x), CUADRO, CUADRO, (g, k) => placaGastada(g, k, f, Math.round(x))); if (c) ctx.drawImage(c, x, y, CUADRO, CUADRO); }
+}
+
+// ---------- EL PANEL GASTADO (21/12, el autor via DEMO: "metele tornillos con mas detalles y sombra a los bordes de los
+// indicadores", "la chapa del fondo tambien", "mas panel de avion con detalles, suciedad, etc") ----------
+// Encima de las piezas horneadas (assets/ui/tablero): tornillos con cabeza, ranura y su hueco; el bisel de cada placa (luz
+// arriba a la izquierda, sombra abajo a la derecha) y la mugre de un tablero usado — tierra en las esquinas y alrededor de
+// los tornillos, pintura saltada en los cantos, rayones, alguna mancha de aceite. Fijo (semilla por lugar, nada por cuadro) y
+// apagado: la cara de los relojes no se toca (la mugre va recortada afuera de la boca). Se hornea UNA vez por tamaño de
+// pantalla en un lienzo aparte (nunca se lee el canvas del juego) y despues es un drawImage.
+const HORNO_HUD = new Map();
+function hornoHud(clave, w, h, dib) {
+  if (typeof document === 'undefined' || !ctx.getTransform) return null;
+  let k; try { k = ctx.getTransform().a; } catch { return null; }
+  if (!(k > 0)) return null;
+  const key = clave + '@' + k.toFixed(3);
+  if (HORNO_HUD.has(key)) return HORNO_HUD.get(key);
+  let c = null;
+  try {
+    c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w * k)); c.height = Math.max(1, Math.ceil(h * k));
+    const g = c.getContext('2d');
+    if (!g || !g.createRadialGradient || !g.arc) c = null; else { g.scale(k, k); dib(g, k); }
+  } catch { c = null; }
+  HORNO_HUD.set(key, c);
+  return c;
+}
+const azarHud = s => () => { s = (s * 16807 + 11) % 2147483647; return s / 2147483647; };
+/** Un tornillo de cabeza redonda: hundido en su hueco, con brillo arriba a la izquierda, ranura (o cruz) girada como quedo. */
+function tornillo(g, k, cx, cy, r, ang, cruz) {
+  const px1 = 1 / k;
+  let gr = g.createRadialGradient(cx, cy, r * 0.8, cx, cy, r * 2.6);   // la tierra que junta alrededor
+  gr.addColorStop(0, 'rgba(30,24,15,0.38)'); gr.addColorStop(1, 'rgba(30,24,15,0)');
+  g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, r * 2.6, 0, Math.PI * 2); g.fill();
+  g.fillStyle = 'rgba(6,8,9,0.9)'; g.beginPath(); g.arc(cx + 0.15, cy + 0.2, r + 0.35, 0, Math.PI * 2); g.fill();   // el hueco
+  gr = g.createRadialGradient(cx - r * 0.4, cy - r * 0.45, r * 0.1, cx, cy, r);
+  gr.addColorStop(0, '#b6bec2'); gr.addColorStop(0.55, '#737d83'); gr.addColorStop(1, '#353c41');
+  g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
+  const L = r * 0.8, ranura = a => {
+    const ux = Math.cos(a) * L, uy = Math.sin(a) * L, nx = -Math.sin(a) * px1 * 0.8, ny = Math.cos(a) * px1 * 0.8;
+    g.strokeStyle = '#121618'; g.lineWidth = Math.max(0.28, 1.1 * px1); g.beginPath(); g.moveTo(cx - ux, cy - uy); g.lineTo(cx + ux, cy + uy); g.stroke();
+    g.strokeStyle = 'rgba(225,232,236,0.3)'; g.lineWidth = 0.6 * px1; g.beginPath(); g.moveTo(cx - ux + nx, cy - uy + ny); g.lineTo(cx + ux + nx, cy + uy + ny); g.stroke();
+  };
+  ranura(ang); if (cruz) ranura(ang + Math.PI / 2);
+  g.strokeStyle = 'rgba(255,255,255,0.28)'; g.lineWidth = 0.8 * px1; g.beginPath(); g.arc(cx, cy, r - 0.5 * px1, Math.PI * 1.05, Math.PI * 1.6); g.stroke();
+}
+/** Rayones, pintura saltada y manchas dentro de (x, y, w, h), con su semilla. */
+function desgaste(g, k, rnd, x, y, w, h, n) {
+  for (let i = 0; i < n.manchas; i++) {   // aceite y tierra, ovalos apagados
+    const cx = x + rnd() * w, cy = y + rnd() * h, rx = 1.5 + rnd() * 4, gr = g.createRadialGradient(cx, cy, 0, cx, cy, rx);
+    gr.addColorStop(0, `rgba(22,17,10,${n.fuerza * (0.12 + rnd() * 0.14)})`); gr.addColorStop(1, 'rgba(22,17,10,0)');
+    g.fillStyle = gr; g.beginPath(); g.ellipse(cx, cy, rx, rx * (0.5 + rnd() * 0.5), rnd() * 3, 0, Math.PI * 2); g.fill();
+  }
+  g.lineCap = 'round';
+  for (let i = 0; i < n.rayones; i++) {   // rayones finos, claros (el metal debajo)
+    const x0 = x + rnd() * w, y0 = y + rnd() * h, a = rnd() * Math.PI, l = 1.2 + rnd() * 3.5;
+    g.strokeStyle = `rgba(205,212,216,${n.fuerza * (0.1 + rnd() * 0.12)})`; g.lineWidth = 0.7 / k;
+    g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0 + Math.cos(a) * l, y0 + Math.sin(a) * l * 0.4); g.stroke();
+  }
+}
+/** La placa de un reloj (26 x 26): bisel, esquinas sucias, cantos saltados, rayones y los cuatro tornillos de verdad. */
+function placaGastada(g, k, forma, sem) {
+  const L = CUADRO, rnd = azarHud(sem * 131 + 17), c = L / 2, rb = 11.9;
+  const boca0 = () => { if (forma === 'redondo') g.arc(c, c, rb, 0, Math.PI * 2); else { g.moveTo(c - rb, c); g.arc(c, c, rb, Math.PI, 0); g.lineTo(c + rb, c + rb); g.lineTo(c - rb, c + rb); g.closePath(); } };
+  g.save(); g.beginPath(); g.rect(0, 0, L, L); boca0(); g.clip('evenodd');
+  // el bisel: el canto de arriba y el de la izquierda con luz, los de abajo y la derecha en sombra
+  g.fillStyle = 'rgba(255,255,255,0.16)'; g.fillRect(0, 0, L, 1 / k); g.fillRect(0, 0, 1 / k, L);
+  g.fillStyle = 'rgba(0,0,0,0.42)'; g.fillRect(0, L - 1 / k, L, 1 / k); g.fillRect(L - 1 / k, 0, 1 / k, L);
+  g.fillStyle = 'rgba(0,0,0,0.16)'; g.fillRect(0, L - 2 / k, L, 1 / k); g.fillRect(L - 2 / k, 0, 1 / k, L);
+  // la tierra en las esquinas
+  for (const [ex, ey] of [[0, 0], [L, 0], [0, L], [L, L]]) {
+    const gr = g.createRadialGradient(ex, ey, 0, ex, ey, 6.5);
+    gr.addColorStop(0, `rgba(30,24,15,${0.3 + rnd() * 0.15})`); gr.addColorStop(1, 'rgba(30,24,15,0)');
+    g.fillStyle = gr; g.fillRect(ex - 7, ey - 7, 14, 14);
+  }
+  // la pintura saltada en los cantos: puntitos del metal claro
+  for (let i = 0; i < 4; i++) {
+    const lado = (rnd() * 4) | 0, u = 3 + rnd() * (L - 6), w = (1 + rnd() * 1.5) / k * 1.4, hh = (1 + rnd()) / k;
+    const [qx, qy] = [[u, 0.2], [L - 0.2 - hh, u], [u, L - 0.2 - hh], [0.2, u]][lado];
+    g.fillStyle = `rgba(165,172,176,${0.25 + rnd() * 0.2})`; g.fillRect(qx, qy, lado % 2 ? hh : w, lado % 2 ? w : hh);
+  }
+  desgaste(g, k, rnd, 0, 0, L, L, { manchas: 2, rayones: 3, fuerza: 1.1 });
+  g.restore();
+  // el hueco de la boca: la sombra arriba a la izquierda (esta hundida) y un filo de luz abajo a la derecha
+  g.lineWidth = 0.7; g.strokeStyle = 'rgba(0,0,0,0.4)'; g.beginPath(); g.arc(c, c, rb + 0.35, Math.PI * 0.95, Math.PI * 1.75); g.stroke();
+  if (forma === 'redondo') { g.strokeStyle = 'rgba(255,255,255,0.1)'; g.beginPath(); g.arc(c, c, rb + 0.35, Math.PI * 1.95, Math.PI * 2.75); g.stroke(); }
+  // los cuatro tornillos, cada uno con la ranura como quedo; alguno de cruz
+  // (21/12, el autor: "quiza en estos casos no hace falta poner remaches" / "en los qe no son circulares" / "en la parte de arriba quiza
+  // si pero no en esta"): en las placas de boca REDONDA las esquinas quedan libres y van los cuatro; en las de ARCO la cara baja
+  // hasta las esquinas de abajo (icono y numero): ahi solo los dos de arriba
+  const esq = forma === 'redondo' ? [[2.3, 2.3], [L - 2.3, 2.3], [2.3, L - 2.3], [L - 2.3, L - 2.3]] : [[2.3, 2.3], [L - 2.3, 2.3]];
+  // (la SALUD, redonda, lleva iconos en las dos esquinas de la izquierda —la cruz y la chapa—: ahi solo los de la derecha, el
+  // autor 21/12: "ACA PODES ponerle tornillo abajo a lderecha")
+  // …y la NAFTA lleva la gota de la Chancha arriba a la izquierda: ahi solo el de arriba a la derecha ("aca uno arriba a la derecha")
+  const izqLibre = sem !== Math.round(X_SALUD) && sem !== Math.round(X_NAFTA);
+  for (const [tx, ty] of esq) { const a = rnd() * Math.PI, cruz = rnd() < 0.3; if (izqLibre || tx > L / 2) tornillo(g, k, tx, ty, 1.25, a, cruz); }
+}
+/** UN MARCO (la cara del piloto, el estante): esquinas redondeadas, bisel, mugre en las esquinas, cantos saltados y una fila
+ *  de remaches chicos en `rem` ([x, y] en unidades). Recortado al rectangulo redondeado de RADIO_MARCO. */
+const RADIO_MARCO = 2.5;
+function remache(g, x, y) {
+  g.fillStyle = 'rgba(0,0,0,0.5)'; g.beginPath(); g.arc(x + 0.12, y + 0.14, 0.55, 0, Math.PI * 2); g.fill();
+  g.fillStyle = 'rgba(150,158,163,0.85)'; g.beginPath(); g.arc(x, y, 0.42, 0, Math.PI * 2); g.fill();
+  g.fillStyle = 'rgba(235,240,242,0.7)'; g.beginPath(); g.arc(x - 0.14, y - 0.14, 0.18, 0, Math.PI * 2); g.fill();
+}
+function marcoGastado(g, k, w, h, sem, rem) {
+  const rnd = azarHud(sem), p1 = 1 / k;
+  g.save(); g.beginPath(); g.roundRect(0, 0, w, h, RADIO_MARCO); g.clip();
+  for (const [ex, ey] of [[0, 0], [w, 0], [0, h], [w, h]]) {   // la tierra en las esquinas
+    const gr = g.createRadialGradient(ex, ey, 0, ex, ey, 5.5);
+    gr.addColorStop(0, `rgba(30,24,15,${0.3 + rnd() * 0.15})`); gr.addColorStop(1, 'rgba(30,24,15,0)');
+    g.fillStyle = gr; g.fillRect(ex - 6, ey - 6, 12, 12);
+  }
+  for (let i = 0; i < 4; i++) {   // la pintura saltada en los cantos
+    const lado = (rnd() * 4) | 0, u = 3 + rnd() * ((lado % 2 ? h : w) - 6), l = (1 + rnd() * 1.5) * p1 * 1.4, hh = (1 + rnd()) * p1;
+    const [qx, qy] = [[u, 0.2], [w - 0.2 - hh, u], [u, h - 0.2 - hh], [0.2, u]][lado];
+    g.fillStyle = `rgba(165,172,176,${0.25 + rnd() * 0.2})`; g.fillRect(qx, qy, lado % 2 ? hh : l, lado % 2 ? l : hh);
+  }
+  g.restore();
+  // el bisel: el contorno oscuro y la luz del lado de arriba a la izquierda
+  g.lineWidth = p1; g.strokeStyle = 'rgba(0,0,0,0.5)'; g.beginPath(); g.roundRect(p1 / 2, p1 / 2, w - p1, h - p1, RADIO_MARCO); g.stroke();
+  g.save(); g.beginPath(); g.moveTo(0, 0); g.lineTo(w, 0); g.lineTo(0, h); g.closePath(); g.clip();
+  g.strokeStyle = 'rgba(255,255,255,0.2)'; g.beginPath(); g.roundRect(1.5 * p1, 1.5 * p1, w - 3 * p1, h - 3 * p1, RADIO_MARCO - p1); g.stroke();
+  g.restore();
+  for (const [rx, ry] of rem) remache(g, rx, ry);
+}
+/** La cara del piloto: el marco tiene 2 de ancho alrededor de la foto; los remaches van por el medio del marco (arriba y a
+ *  los costados de la foto) y en las dos puntas de abajo, en la franja del apellido. */
+const REMACHES_CARA = (w, h) => [[w * 0.25, 1], [w * 0.5, 1], [w * 0.75, 1], [1, 8], [1, 16], [w - 1, 8], [w - 1, 16], [2.2, h - 2.2], [w - 2.2, h - 2.2]];
+function estanteGastado(g, k, altoSec, hueco) {
+  const ventana = (x, y, w, h) => {   // la sombra de adentro de una ventana hundida
+    const a = g.createLinearGradient(0, y, 0, y + 2.2); a.addColorStop(0, 'rgba(0,0,0,0.42)'); a.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = a; g.fillRect(x, y, w, 2.2);
+    const b = g.createLinearGradient(x, 0, x + 1.6, 0); b.addColorStop(0, 'rgba(0,0,0,0.3)'); b.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = b; g.fillRect(x, y, 1.6, h);
+    g.fillStyle = 'rgba(255,255,255,0.08)'; g.fillRect(x, y + h - 1 / k, w, 1 / k);
+  };
+  ventana(1.5, 1.5, RACK_W - 3, altoSec - 3);
+  ventana(1.5, altoSec + hueco + 1.2, RACK_W - 3, CUADRO - altoSec - hueco - 2.4);
+  const yh = altoSec + hueco / 2;
+  marcoGastado(g, k, RACK_W, CUADRO, 91, [[3, yh], [RACK_W / 2, yh], [RACK_W - 3, yh]]);
+}
+/** LA CHAPA DE ATRAS: el canto de arriba con su luz y su sombra, una fila de remaches, las juntas entre paneles, tornillos en
+ *  algunos huecos entre relojes y en las puntas, y la mugre. `h` = desde el borde de arriba de la chapa hasta abajo. */
+function chapaGastada(g, k) {
+  const rnd = azarHud(4242), h = H - (CUADROS_Y - CHAPA.Y);
+  // el canto de arriba: un filo de luz y la sombra que tira hacia abajo
+  g.fillStyle = 'rgba(255,255,255,0.2)'; g.fillRect(0, 0, W, 1 / k);
+  const sb = g.createLinearGradient(0, 1 / k, 0, 2.4); sb.addColorStop(0, 'rgba(0,0,0,0.3)'); sb.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = sb; g.fillRect(0, 1 / k, W, 2.4);
+  // la mugre de abajo (donde apoya la mano) y las manchas
+  const sd = g.createLinearGradient(0, h - 9, 0, h); sd.addColorStop(0, 'rgba(26,20,12,0)'); sd.addColorStop(1, 'rgba(26,20,12,0.22)');
+  g.fillStyle = sd; g.fillRect(0, h - 9, W, 9);
+  desgaste(g, k, rnd, 0, 0, W, h, { manchas: 30, rayones: 45, fuerza: 1.5 });
+  // los huecos entre relojes (el de la cara y el del estante incluidos): una junta, con un remache arriba (21/12: sin tornillos
+  // en el medio ni remache abajo — quedaban pegados a los numeros de los relojes de al lado)
+  for (let i = 0; i <= 9; i++) {
+    const gx = COL(i) - AIRE / 2;
+    {
+      g.fillStyle = 'rgba(0,0,0,0.38)'; g.fillRect(gx - 0.5 / k, CHAPA.Y, 1 / k, CUADRO);
+      g.fillStyle = 'rgba(255,255,255,0.09)'; g.fillRect(gx + 0.5 / k, CHAPA.Y, 1 / k, CUADRO);
+      for (const ry of [CHAPA.Y + 3]) {   // el remache sobre la junta
+        g.fillStyle = 'rgba(0,0,0,0.45)'; g.beginPath(); g.arc(gx + 0.1, ry + 0.1, 0.5, 0, Math.PI * 2); g.fill();
+        g.fillStyle = 'rgba(200,208,212,0.5)'; g.beginPath(); g.arc(gx - 0.12, ry - 0.12, 0.26, 0, Math.PI * 2); g.fill();
+      }
+    }
+  }
+  // la fila de remaches del canto de arriba
+  for (let x = 3.5; x < W - 2; x += 6.5) {
+    g.fillStyle = 'rgba(0,0,0,0.4)'; g.beginPath(); g.arc(x + 0.08, 1.15, 0.42, 0, Math.PI * 2); g.fill();
+    g.fillStyle = 'rgba(205,212,216,0.42)'; g.beginPath(); g.arc(x - 0.1, 1.0, 0.2, 0, Math.PI * 2); g.fill();
+  }
+  // las puntas: un tornillo en cada esquina de la chapa, en el margen
+  for (const tx of [MARGEN / 2, W - MARGEN / 2]) for (const ty of [CHAPA.Y + 3.5, h - 5]) tornillo(g, k, tx, ty, 1.05, rnd() * Math.PI, rnd() < 0.3);
 }
 
 // EL CUENTAKILOMETROS SUELTO. Queda para el unico modo que no tiene NI objetivo NI record contra
@@ -1924,8 +2103,10 @@ function drawADI() {
   // CABECEO: trepar baja el horizonte (el avion queda por encima), picar lo sube. 5 px = medio
   // radio a cabeceo pleno — suficiente para leerlo sin que el suelo se vaya de la bola.
   const po = Math.max(-1, Math.min(1, plane.pitch)) * 5;
-  // el centro de la bola cae en el centro del pixel (cx, cy), como la bola de pixeles de antes
-  const ox = cx + 0.5, oy = cy + 0.5, R = r + 0.5;
+  // (21/12, el autor: "puede ser qe la pelota este descentrada, qe haya mas negro del lado izquierdo qe el derecho ?"): SI — la bola
+  // iba en cx + 0,5 (el centro del pixel de la bola vieja) y la boca de la pieza (assets/ui/tablero/reloj_redondo.png, 39 px, boca
+  // de 2 a 36) esta centrada en el medio del cuadro: medio punto de mas de negro a la izquierda y arriba. Ahora, en el centro
+  const ox = cx, oy = cy, R = r + 0.5;
   const i0 = Math.floor((ox - R) / FINO), i1 = Math.ceil((ox + R) / FINO);
   const j0 = Math.floor((oy - R) / FINO), j1 = Math.ceil((oy + R) / FINO);
   for (let j = j0; j < j1; j++) {
@@ -1999,7 +2180,7 @@ function avioncitoAdi(ox, oy) {
 // se ponia roja, pero una aguja de ocho pixeles se ve si la estas mirando; un borde entero que
 // parpadea se ve DE REOJO, que es como se mira un tablero mientras se vuela. Todos titilan EN FASE
 // (el mismo reloj): dos alarmas a la vez se leen como una alarma, no como un arbolito.
-const CRIT_HZ = 3;
+// (21/12: el reloj de fase es el de bordesAvisos, 140 ms — ver bordeCritico)
 // EL VERDE DE "LISTA" (playtest 12/9): cuando la Chancha llega al 100% deja el ambar y se pone
 // VERDE —aguja, numero, icono y borde—, y en vez de TITILAR (que es el idioma del peligro, ver
 // bordeCritico) PARPADEA LENTO: dos tonos del mismo verde, ciclo de casi tres segundos, que es lo
@@ -2454,9 +2635,15 @@ function bordePlaca(x, y, w, h, col) {
   ctx.fillRect(x, y, w, 1); ctx.fillRect(x, y + h - 1, w, 1);
   ctx.fillRect(x, y, 1, h); ctx.fillRect(x + w - 1, y, 1, h);
 }
+// LA ALARMA PRENDE EL MARCO DE AFUERA (21/12, el autor: "aveces se pone rojo el otro borde qe no es"): eran DOS bordes rojos
+// titilando cada uno con su reloj — el labio de la boca (esto, con run.t a CRIT_HZ) y el marco de la caja del cartel
+// (bordesAvisos, performance.now cada 140 ms) — y segun el cuadro se veia uno u otro. Ahora la alarma de todos los relojes es
+// el MARCO DE LA PLACA y titila con el mismo reloj que el del cartel: con cartel o sin el, es un solo borde. (bordePlaca, el de
+// los estados que no son alarma —turbo, carga, hielo—, sigue prendiendo el labio)
 function bordeCritico(x, y, w, h) {
-  if (Math.floor(run.t * CRIT_HZ * 2) % 2) return;
-  bordePlaca(x, y, w, h, P.warn);
+  if (Math.floor(performance.now() / 140) % 2) return;
+  if (enTablero) { bordePlaca(x, y, w, h, P.warn); return; }   // (en la cabina, el aro: el mismo que dibuja bordesAvisos)
+  ctx.save(); ctx.strokeStyle = P.warn; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1); ctx.restore();
 }
 
 /** Una linea en PIXELES REALES (FINO) de `grosor` pixeles: la tinta de las rajas del vidrio roto, la misma
@@ -2821,6 +3008,7 @@ function relojFila(x, y, o) {
     if (o.rayos) rayosAguja(cx, cy, a, 8.5);
   }
   if (o.roto) vidrioRoto(x, y);
+  if (o.rayos) placaElectrica(x, y);
   if (o.borde) bordePlaca(x, y, CUADRO, CUADRO, o.borde);   // el fijo primero: el critico manda
   if (o.critico) bordeCritico(x, y, CUADRO, CUADRO);
   // LAS OCHO TUERCAS del metal, encima de todo (tambien del borde que titila): las cuatro esquinas y
@@ -3023,9 +3211,11 @@ function naftaArco(x, y, o) {
   // la aguja: LA NAFTA, a la altura de la franja
   ctx.save();
   const a = ang(v);
-  ctx.strokeStyle = o.colAguja; ctx.lineWidth = 0.9; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * (R - 0.8), cy + Math.sin(a) * (R - 0.8)); ctx.stroke();
-  ctx.fillStyle = '#5d6a71'; ctx.beginPath(); ctx.arc(cx, cy, 1.1, 0, Math.PI * 2); ctx.fill();
+  // (21/12, el autor: "La de nafta me parece qe esta bien igual, hagamosla distinta" / "Similar pero mas larga y fina"): la unica
+  // que no es la de la velocidad — un trazo con el eje gris, ahora hasta las marcas y mas fino
+  ctx.strokeStyle = o.colAguja; ctx.lineWidth = 0.6; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * (R + 0.4), cy + Math.sin(a) * (R + 0.4)); ctx.stroke();
+  ctx.fillStyle = '#5d6a71'; ctx.beginPath(); ctx.arc(cx, cy, 0.95, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
   if (o.cargando) bordePlaca(x, y, CUADRO, CUADRO, SUELTA_COL);
   else if (o.bajo) bordeCritico(x, y, CUADRO, CUADRO);
@@ -3033,7 +3223,9 @@ function naftaArco(x, y, o) {
 // LA POSCOMBUSTION EN EL RELOJ DEL GAS (28/11, el autor: "una aguja de POST COMBUSTION mas chica… color azul, similar al
 // radioactivo pero azul, barra mas chica y por debajo de la de gas"): un arco por dentro del del gas, neon azul que respira,
 // y su aguja corta. Carga sin turbo, se gasta con el (flight.js, AB_CARGA)
-const AB_NEON = '#6f9fc0', AB_HALO = '#2b4a63', AB_CLARO = '#d5e2e8';   // (19/12: el azul de la pintura, no neon)
+// (19/12 habia pasado al azul de la pintura, '#6f9fc0' / '#2b4a63' / '#d5e2e8'; 21/12, el autor: "SIENTO QE EL azul del indicador de
+// velocidad con turbo poscombustion perdio el color azul electrico, volve a ponerlo"): el azul ELECTRICO otra vez
+const AB_NEON = '#3fa9ff', AB_HALO = '#1f6dff', AB_CLARO = '#cdeeff';
 function abArco(cx, cy, r, ang, carga) {
   const t = run.t, usa = !!run.boost, vacio = !!run.abVacio;
   ctx.save(); ctx.lineCap = 'butt';
@@ -3075,6 +3267,47 @@ function rayosAguja(cx, cy, a, L) {
     for (let j = 1; j <= 3; j++) {
       const f = largo * j / 3, z = (rnd(i * 5 + j) - 0.5) * 1.2;
       ctx.lineTo(x + nx * lado * f + ux * z, y + ny * lado * f + uy * z);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+/** LA PLACA ENTERA ELECTRIZADA (21/12, el autor: "llena todo el indicador con los bordes tambien de efecto electricidad azul"):
+ *  con turbo, todo el reloj de la velocidad se llena del azul electrico que respira, el labio de la boca prendido, y por el
+ *  borde corren arcos quebrados azules y blancos (los de rayosAguja), distintos cada pocos cuadros. En la cabina, el aro. */
+function placaElectrica(x, y) {
+  const t = run.t, q = Math.floor(t * 18), rnd = k => { const v = Math.sin(q * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); };
+  const L = CUADRO, resp = 0.5 + 0.5 * Math.sin(t * 10), cx = x + L / 2, cy = enTablero ? y + tableroCy : y + L / 2, R = 12.5;
+  // el borde como recorrido: punto y normal hacia afuera a la distancia u (el cuadro de la placa, o el aro en la cabina)
+  const per = enTablero ? 2 * Math.PI * R : 4 * L;
+  const borde = u => {
+    u = ((u % per) + per) % per;
+    if (enTablero) { const a = u / R; return [cx + Math.cos(a) * R, cy + Math.sin(a) * R, Math.cos(a), Math.sin(a), -Math.sin(a), Math.cos(a)]; }
+    const lado = Math.floor(u / L), d = u - lado * L;
+    return [[x + d, y, 0, -1, 1, 0], [x + L, y + d, 1, 0, 0, 1], [x + L - d, y + L, 0, 1, -1, 0], [x, y + L - d, -1, 0, 0, -1]][lado];
+  };
+  const forma = () => { ctx.beginPath(); if (enTablero) ctx.arc(cx, cy, R, 0, Math.PI * 2); else ctx.rect(x + 0.5, y + 0.5, L - 1, L - 1); };
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  // todo el reloj, lleno de azul que respira (sumado: la aguja y los numeros se siguen leyendo, encendidos)
+  ctx.globalCompositeOperation = 'lighter';
+  const g = ctx.createRadialGradient(cx, cy, 2, cx, cy, L * 0.75);
+  g.addColorStop(0, 'rgba(63, 169, 255, 0.12)'); g.addColorStop(1, 'rgba(31, 109, 255, 0.5)');
+  ctx.globalAlpha = 0.55 + 0.35 * resp; ctx.fillStyle = g; forma(); ctx.fill();
+  ctx.strokeStyle = AB_HALO; ctx.globalAlpha = 0.5 + 0.3 * resp; ctx.lineWidth = 2.6; ctx.stroke();
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.globalAlpha = 0.85 + 0.15 * Math.sin(t * 23); ctx.strokeStyle = Math.sin(t * 14) > 0 ? AB_CLARO : AB_NEON; ctx.lineWidth = 0.6; forma(); ctx.stroke();
+  // el labio de la boca, prendido
+  const f = !enTablero && formaDe.get(x + ',' + y);
+  if (f) { boca(x, y, f); ctx.strokeStyle = AB_NEON; ctx.globalAlpha = 0.6 + 0.3 * resp; ctx.lineWidth = 0.8; ctx.stroke(); }
+  // los arcos que corren por el borde y saltan para afuera y para adentro
+  ctx.globalAlpha = 1; ctx.lineWidth = 0.5;
+  for (let i = 0; i < 7; i++) {
+    const u0 = per * rnd(i), largo = 4 + 7 * rnd(i + 3);
+    ctx.strokeStyle = rnd(i + 11) > 0.45 ? AB_NEON : '#ffffff';
+    ctx.beginPath();
+    for (let j = 0; j <= 5; j++) {
+      const [bx, by, nx, ny] = borde(u0 + largo * j / 5), z = j && j < 5 ? (rnd(i * 7 + j) - 0.5) * 3.2 : 0;
+      j ? ctx.lineTo(bx + nx * z, by + ny * z) : ctx.moveTo(bx, by);
     }
     ctx.stroke();
   }
@@ -3310,10 +3543,8 @@ function gasArcoBase(x, y, gas, sosten, suave, sinNafta, ab, sobre, j) {
   }
   ctx.save();
   const a = ang(gas);
-  ctx.strokeStyle = sinNafta ? (Math.sin(run.t * 10) > 0 ? P.warn : P.dim) : sobre > 0.2 ? (Math.sin(run.t * 12) > 0 ? P.warn : '#7d2f1e') : lb ? GAS_LB.COL : gas >= 0.95 ? P.accent : '#e8eef0';
-  ctx.lineWidth = 0.9; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * (R - 0.8), cy + Math.sin(a) * (R - 0.8)); ctx.stroke();
-  ctx.fillStyle = '#5d6a71'; ctx.beginPath(); ctx.arc(cx, cy, 1.1, 0, Math.PI * 2); ctx.fill();
+  // (21/12, el autor: "las agujas no son consistentes, copiemos la de velocidad en todos lados"): la aguja de los relojes redondos
+  agujaSimple(cx, cy, a, R - 0.8, sinNafta ? (Math.sin(run.t * 10) > 0 ? P.warn : P.dim) : sobre > 0.2 ? (Math.sin(run.t * 12) > 0 ? P.warn : '#7d2f1e') : lb ? GAS_LB.COL : gas >= 0.95 ? P.accent : '#e8eef0');
   ctx.restore();
 }
 function termoArco(x, y, t, f0, col) {
@@ -3340,9 +3571,7 @@ function termoArco(x, y, t, f0, col) {
   numUni(String(Math.round(t.c)), '°C', x + CUADRO - 3, y + CUADRO - 4, 5.5, col);
   // la aguja: blanca, desde el eje de abajo; en la franja del hielo, celeste
   const a = ang(f(t.c)), hielo = t.c <= 2;
-  ctx.strokeStyle = hielo ? '#9fdcff' : '#e8eef0'; ctx.lineWidth = 0.9; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * (R - 0.8), cy + Math.sin(a) * (R - 0.8)); ctx.stroke();
-  ctx.fillStyle = '#5d6a71'; ctx.beginPath(); ctx.arc(cx, cy, 1.1, 0, Math.PI * 2); ctx.fill();
+  agujaSimple(cx, cy, a, R - 0.8, hielo ? '#9fdcff' : '#e8eef0');   // (21/12: la de la velocidad, como todas)
   ctx.restore();
   // el borde celeste con hielo juntandose, critico cuando ya hay mucho (como antes)
   if (t.hielo > 0.25) bordePlaca(x, y, CUADRO, CUADRO, '#9fdcff');
@@ -5089,7 +5318,14 @@ function drawEstante(h) {
   // iconos van x1,3; la de las chafitas queda una franja de 6, con el icono x0,7
   const DIG_CHICO = 0.6;   // el digito de las chafitas: 3 px de alto en una cajita de 4 adentro
   const ALTO_SEC = 18, HUECO = 2, conCh = true, GRANDE = 1.1, CHICO = 0.5;   // (27/11: 1,3 se salia del cuadro; las chafitas 0,7 → 0,5, "mas chicas")
-  { const im = !enTablero && pieza('estante'); if (im) ctx.drawImage(im, X_RACK, CUADROS_Y, RACK_W, CUADRO); estanteHecho = !!im; }
+  // (21/12, el autor: "esta parte falta mejorar"): como la cara del piloto — esquinas redondeadas, bisel, mugre y remaches (en
+  // el hueco oscuro entre las dos cajas), y las dos ventanas hundidas (su sombra adentro, arriba y a la izquierda)
+  { const im = !enTablero && pieza('estante');
+    if (im) {
+      ctx.save(); ctx.beginPath(); ctx.roundRect(X_RACK, CUADROS_Y, RACK_W, CUADRO, RADIO_MARCO); ctx.clip(); ctx.drawImage(im, X_RACK, CUADROS_Y, RACK_W, CUADRO); ctx.restore();
+      const c = hornoHud('estante', RACK_W, CUADRO, (g, k) => estanteGastado(g, k, ALTO_SEC, HUECO)); if (c) ctx.drawImage(c, X_RACK, CUADROS_Y, RACK_W, CUADRO);
+    }
+    estanteHecho = !!im; }
   plate(X_RACK, CUADROS_Y, RACK_W, conCh ? ALTO_SEC : CUADRO, estanteHecho ? 'nada' : undefined);
   if (conCh) plate(X_RACK, CUADROS_Y + ALTO_SEC + HUECO, RACK_W, CUADRO - ALTO_SEC - HUECO, estanteHecho ? 'nada' : undefined);
   const cx = X_RACK + 1 + (BOMBA_W - 1) / 2, xd = X_RACK + 1 + BOMBA_W + 1;

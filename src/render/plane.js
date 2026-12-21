@@ -23,8 +23,6 @@ import { SOMBRA } from '../data/sombra.js';
 import { sombraVolador } from './sombras.js';   // (11/12: la sombra con la silueta del avion)
 import { drawCono, drawVaporAla, drawCruce, drawParpadeo } from './mach.js';
 import { luz } from './brillo.js';
-import { nocheDe } from './noche.js';
-import { NOCHE } from '../data/noche.js';
 import { drawBorde } from './borde.js';
 import { drawMira } from './miras.js';
 import { anchorSpray, drawSpray } from './rain.js';
@@ -294,6 +292,13 @@ function giroLibre() {
 }
 
 export function tobera(x, y0, f, esc, forzar) {
+  // (21/12, "0% turbina apagada"): la hoja horneada trae la boca al rojo; con la palanca abajo se tapa con el hollin de la boca
+  // apagada (el disco oscuro de turbina-potencia), que se va a medida que sube el gas
+  const apagada = Math.max(0, 1 - Math.min(1, f) / 0.25);
+  if (apagada > 0.01) {
+    const cara0 = forzar ? 1 : (1 - Math.min(1, Math.abs(plane.pitch) / 0.33)) * (run.mvSteep ? 0 : 1), u0 = esc || 1;
+    if (cara0 > 0.02) { ctx.fillStyle = `rgba(24,22,21,${0.92 * apagada * cara0})`; ctx.beginPath(); ctx.ellipse(x, y0, 1.5 * u0, 1.2 * u0, 0, 0, 6.2832); ctx.fill(); }
+  }
   if (f <= 0.01) return;
   // SE APAGA AL CABECEAR. Cuando el avion trepa o pica, la hoja cambia de fila y el sprite ya no
   // muestra el cano de frente: el ancla fija de TOBERA_F cae sobre el LOMO del avion y el circulo
@@ -313,11 +318,22 @@ export function tobera(x, y0, f, esc, forzar) {
   // borde neto mal ubicado se lee como un circulo pegado encima del avion — que es justo lo que se
   // veia al cabecear. El resplandor no tiene borde, asi que aunque el ancla no sea perfecta se
   // lee como luz y no como una calcomania.
-  const k = f * cara;
-  const R = u * (3.2 + f * 5.0) * p;
+  // (21/12, el autor via DEMO: "usemos la logica de encender las turbinas 0% turbina apagada 100% super brillante, turbo turbina
+  // brillante y un poco azulada velo un poco azulado tambien combinado con el turbo"): `f` es la palanca (0..1) y el turbo la pasa
+  // (hasta TURBO_F); `az` 0..1 cuanto turbo se ve: los colores se van a un blanco azulado y alrededor queda un velo azul
+  const az = toberaAz, mez = (a, b) => a.map((v, i) => Math.round(v + (b[i] - v) * az)).join(',');
+  const fb = Math.min(1, f);
+  const k = fb * cara;
+  // el velo azulado del turbo: grande, suave, por debajo de todo
+  if (az > 0.01) {
+    const Rv = u * 13 * p, gv = ctx.createRadialGradient(x, y0, 0, x, y0, Rv);
+    gv.addColorStop(0, `rgba(120,190,255,${0.32 * az * cara})`); gv.addColorStop(0.5, `rgba(70,140,255,${0.14 * az * cara})`); gv.addColorStop(1, 'rgba(40,100,255,0)');
+    ctx.fillStyle = gv; ctx.beginPath(); ctx.ellipse(x, y0, Rv, Rv * 0.72, 0, 0, 6.2832); ctx.fill();
+  }
+  const R = u * (3.2 + fb * 5.0 + az * 1.5) * p;
   const g = ctx.createRadialGradient(x, y0, 0, x, y0, R);
-  g.addColorStop(0, `rgba(255,170,90,${0.34 * k})`);
-  g.addColorStop(0.45, `rgba(224,110,36,${0.22 * k})`);
+  g.addColorStop(0, `rgba(${mez([255, 170, 90], [200, 230, 255])},${(0.34 + 0.3 * fb) * k})`);
+  g.addColorStop(0.45, `rgba(${mez([224, 110, 36], [90, 160, 255])},${(0.22 + 0.2 * fb) * k})`);
   g.addColorStop(1, 'rgba(180,70,22,0)');
   ctx.fillStyle = g;
   ctx.beginPath(); ctx.ellipse(x, y0, R, R * 0.72, 0, 0, 6.2832); ctx.fill();
@@ -326,21 +342,30 @@ export function tobera(x, y0, f, esc, forzar) {
   // amarillo en el centro que se va a naranja. Late con el mismo pulso y tampoco tiene borde neto.
   const r2 = R * 0.34;
   const g2 = ctx.createRadialGradient(x, y0, 0, x, y0, r2);
-  g2.addColorStop(0, `rgba(255,240,150,${0.75 * k})`);
-  g2.addColorStop(0.5, `rgba(255,180,60,${0.5 * k})`);
+  g2.addColorStop(0, `rgba(${mez([255, 240, 150], [240, 250, 255])},${Math.min(1, 0.6 + 0.4 * fb) * k})`);
+  g2.addColorStop(0.5, `rgba(${mez([255, 180, 60], [140, 200, 255])},${(0.4 + 0.3 * fb) * k})`);
   g2.addColorStop(1, 'rgba(240,120,30,0)');
   ctx.fillStyle = g2;
   ctx.beginPath(); ctx.ellipse(x, y0, r2, r2 * 0.72, 0, 0, 6.2832); ctx.fill();
+  // A FONDO, SUPER BRILLANTE: el ojo blanco de la boca, sumado, que solo aparece en la parte alta de la palanca
+  const hot = Math.max(0, (fb - 0.55) / 0.45) * cara;
+  if (hot > 0.01) {
+    const o = ctx.globalCompositeOperation; ctx.globalCompositeOperation = 'lighter';
+    const r3 = R * 0.22, g3 = ctx.createRadialGradient(x, y0, 0, x, y0, r3);
+    g3.addColorStop(0, `rgba(${mez([255, 250, 225], [235, 245, 255])},${0.9 * hot})`); g3.addColorStop(1, `rgba(${mez([255, 200, 90], [120, 190, 255])},0)`);
+    ctx.fillStyle = g3; ctx.beginPath(); ctx.ellipse(x, y0, r3, r3 * 0.72, 0, 0, 6.2832); ctx.fill();
+    ctx.globalCompositeOperation = o;
+  }
   ctx.globalAlpha = 1;
   // …Y LA BOCA AL ROJO DERRAMA LUZ (render/brillo.js). El resplandor de arriba es la boca misma;
   // esto es lo que esa boca le hace al AIRE de alrededor. Crece con `f`, o sea con la poscombustion:
   // es la manera de que acelerar se VEA ademas de oirse.
-  luz(ctx, x, y0, R * 2.6, [255, 150, 70], 0.6 * k);
+  luz(ctx, x, y0, R * 2.6, az > 0.5 ? [110, 170, 255] : [255, 150, 70], 0.6 * k);
 }
 
 /** La intensidad de ESTE cuadro, suavizada. Sin la rampa, apretar turbo hacia SALTAR la llama de
  *  3 a 9 px en un cuadro y se leia como un parpadeo, no como una aceleracion. */
-let flameF = 0;
+let flameF = 0, toberaAz = 0;
 let miraMezcla = 0, miraT = -1;   // la mira entre fija (0) y el cursor (1) — ver el final de drawPlane
 const MIRA_IR = 0.1, MIRA_VUELVE = 0.4;   // s: soltarse hacia el cursor / volver a fija
 /** La intensidad de la tobera de ESTE cuadro, para el escuadron: despegan con vos, a la par. */
@@ -353,8 +378,11 @@ function stepFlame() {
   // …SALVO DE NOCHE (autor, 7/10: "la parte de la turbina deberia brillar un poco porque esta
   // prendida, no tanto como turbo pero que ilumine algo"): ahi no hay asset que se vea, y la turbina
   // encendida es una brasa — un piso NOCHE.TOBERA de la llama, que tambien derrama su luz.
-  const quiere = run.fuel <= 0 ? 0 : run.boost ? 1 : nocheDe(cfg.sky) ? NOCHE.TOBERA : 0;
+  // (21/12, el autor via DEMO: "0% turbina apagada 100% super brillante, turbo turbina brillante y un poco azulada"): LA PALANCA
+  // MANDA, de dia y de noche — 0 apagada, a fondo encendida del todo; el turbo, a fondo y azul (`toberaAz`)
+  const quiere = run.fuel <= 0 ? 0 : run.boost ? 1 : Math.max(0, Math.min(1, run.throttle || 0));
   flameF += (quiere - flameF) * 0.18;
+  toberaAz += ((run.fuel > 0 && run.boost ? 1 : 0) - toberaAz) * 0.15;
   return flameF;
 }
 
