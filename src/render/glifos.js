@@ -11,7 +11,7 @@
 //
 // Todo en la grilla del HUD (320x180): `h` es el alto de la fila (8-10 px). Sin estado: se parsea y se dibuja.
 import { ctx } from './ctx.js';
-import { P } from '../data/palette.js';
+import { P, UI } from '../data/palette.js';
 import { T, getLang } from '../core/i18n.js';
 // las palabras sueltas entre mandos («o», «y») se escriben en el idioma activo AL DIBUJAR: adentro la lista sigue
 // diciendo 'o' / 'y', que es lo que miran los separadores de `apretados`
@@ -230,10 +230,15 @@ export function letraStick(n, x, y, r, aro = '#c9ced2') {
   ctx.restore();
 }
 const AIRE = 1;   // (21/11, "linea visual mas corta": menos aire entre mandos)
+// SOBRE PAPEL (21/12, el autor, en una carta de maniobra: "no se notan las flechas"): cuando la letra de la fila es oscura (tinta
+// sobre papel), las flechitas del stick van en tinta, mas grandes, y el stick deja mas aire a los costados para que no se toquen
+// con el mando de al lado. Sobre fondo oscuro, como siempre (el amarillo se lee).
+const esTinta = col => { const m = /^#([0-9a-f]{6})$/i.exec(col || ''); if (!m) return false; const n = parseInt(m[1], 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) < 140; };   // (la carta rota, #8f846c, es papel; el gris de los fondos oscuros, #8a969c para arriba, no)
+let enPapel = false;
 /** Cuanto mide cada glifo de ancho, con el alto `h`. */
 function ancho(g, h) {
   if (g.k === 'sep') { ctx.font = `bold ${Math.max(4, Math.round(h * 0.6))}px monospace`; return Math.max(6, Math.ceil(ctx.measureText(T('glOacc')).width + 2)); }   // la «ó» entre alternativas (22/11, el autor: "la letra ó con acento en vez del |")
-  if (g.k === 'stick') return g.r3 ? Math.ceil(h * 1.4) : h + (g.dirs.length ? 2 : 0) + (g.veces > 1 ? 8 : 0);
+  if (g.k === 'stick') return g.r3 ? Math.ceil(h * 1.4) : h + (g.dirs.length ? (enPapel ? 8 : 2) : 0) + (g.veces > 1 ? 8 : 0);
   if (g.k === 'buque') return Math.ceil(h * 2.2);
   if (g.k === 'cara' || g.k === 'cruceta' || g.k === 'rola') return h;
   ctx.font = FUENTE(h);
@@ -242,14 +247,18 @@ function ancho(g, h) {
   ctx.font = `${Math.max(4, Math.round(h * 0.5))}px monospace`;
   return Math.ceil(ctx.measureText(vis(g.t)).width);
 }
-export function medir(lista, h) { return lista.reduce((a, g, i) => a + ancho(g, h) + (i ? AIRE : 0), 0); }
+export function medir(lista, h, col) {
+  const antes = enPapel; enPapel = esTinta(col);
+  const r = lista.reduce((a, g, i) => a + ancho(g, h) + (i ? AIRE : 0), 0);
+  enPapel = antes; return r;
+}
 
-function flecha(cx, cy, d, r, col) {
+function flecha(cx, cy, d, r, col, k = 1) {
   ctx.fillStyle = col;
   const [ux, uy] = { l: [-1, 0], r: [1, 0], u: [0, -1], d: [0, 1] }[d];
   const px = cx + ux * r, py = cy + uy * r, sx = -uy, sy = ux;
   ctx.beginPath();
-  ctx.moveTo(px + ux * 2, py + uy * 2); ctx.lineTo(px + sx * 1.6, py + sy * 1.6); ctx.lineTo(px - sx * 1.6, py - sy * 1.6);
+  ctx.moveTo(px + ux * 2 * k, py + uy * 2 * k); ctx.lineTo(px + sx * 1.6 * k, py + sy * 1.6 * k); ctx.lineTo(px - sx * 1.6 * k, py - sy * 1.6 * k);
   ctx.closePath(); ctx.fill();
 }
 function redondo(x, y, w, h, r) {
@@ -263,6 +272,8 @@ function redondo(x, y, w, h, r) {
 /** Dibuja la fila con su esquina izquierda en (x, y) y alto `h`. `t` (s) anima la perilla (va y viene). */
 export function dibujar(lista, x, y, h, t = 0, col = '#e8eef0', ritmo = false) {
   ctx.save();
+  const antesPapel = enPapel; enPapel = esTinta(col);
+  const flechaStick = (sx, my, d, r, c) => enPapel ? flecha(sx, my, d, r + 0.6, UI.tinta, 1.7) : flecha(sx, my, d, r, c);
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   let cx = x;
   const ap = ritmo ? apretados(lista, t) : null;
@@ -300,7 +311,7 @@ export function dibujar(lista, x, y, h, t = 0, col = '#e8eef0', ritmo = false) {
       // sube—; con el R3 apretado de verdad queda R3 con el aro NARANJA y anima la subida; con el R3 y el stick arriba se
       // queda arriba con el aro AMARILLO: el gesto esta hecho. `est` lo pone game.js con lo que lee el mando
       const r = h / 2 - 0.5, sx = cx + w / 2, kU = ((g.dirs || [])[0] === 'd' ? -1 : 1) * r * 0.42;   // (16/12: hacia abajo si la potencia tiene que bajar)
-      for (const d of g.dirs) flecha(sx, my, d, r + 0.3, g.est === 2 ? '#ffd23a' : P.acento);
+      for (const d of g.dirs) flechaStick(sx, my, d, r + 0.3, g.est === 2 ? '#ffd23a' : P.acento);
       let lab = g.lado, aro = '#c9ced2', oy = 0;
       if (g.est === 2) { lab = g.lado + '3'; aro = '#ffd23a'; oy = -kU; }
       else if (g.est === 1) { const p = (t * 0.9) % 1; lab = g.lado + '3'; aro = P.acento; oy = -kU * (p < 0.5 ? p / 0.5 : 1 - (p - 0.5) / 0.5); }
@@ -328,7 +339,7 @@ export function dibujar(lista, x, y, h, t = 0, col = '#e8eef0', ritmo = false) {
       // CUAL STICK (13/12, el autor via DEMO: "el stick con la R adentro como el tutorial"): el icono del mando de
       // CONTROLES (`letraStick`, la letra grande adentro) que se corre hacia donde se mueve; las flechas, alrededor
       const r = h / 2 - 0.5, sx = cx + (w - (g.veces > 1 ? 8 : 0)) / 2;
-      for (const d of g.dirs) flecha(sx, my, d, r + 0.3, P.acento);
+      for (const d of g.dirs) flechaStick(sx, my, d, r + 0.3, P.acento);
       // a donde va el hongo: recorre las direcciones, de a una
       let ox = 0, oy = 0, hunde = false;
       if (g.vivo) {
@@ -383,5 +394,6 @@ export function dibujar(lista, x, y, h, t = 0, col = '#e8eef0', ritmo = false) {
     cx += w;
   });
   ctx.restore();
+  enPapel = antesPapel;
   return cx - x;
 }

@@ -610,6 +610,8 @@ export const STRINGS = {
     modeTutorial: 'TUTORIAL', modeTutorialDesc: 'Lo básico para volar',
     tutC_radarSube: 'SUBÍ POR ENCIMA DEL NIVEL DEL RADAR', tutC_radarBaja: 'VOLVÉ POR DEBAJO DEL NIVEL DEL RADAR',
     avisoTutTitulo: 'TODAVÍA NO TERMINASTE EL TUTORIAL', avisoTutTexto: 'Sin las primeras tres etapas vas a volar sin saber lo básico.', avisoTutFaltan: 'TE FALTAN LAS ETAPAS {n}', avisoTutIr: 'IR AL TUTORIAL', avisoTutIgual: 'JUGAR IGUAL',
+    // LA BIENVENIDA DE JUAN (21/12): el texto que escribio el autor, tal cual (solo la tilde de emoción). render/menus.js drawJuanBienvenida
+    juanBienvTexto: 'Rasante puede resultar algo complejo al inicio. Es un juego que intenta transmitir las complejidades de nuestros pilotos argentinos durante la guerra, manteniendo emoción y adrenalina.\nPara una mejor experiencia te recomiendo finalizar el tutorial antes de jugar cualquier modo.\nSaludos. Volá bajo.', juanBienvOk: 'ENTENDIDO',
     avisoResTitulo: '¿RESTAURAR VALORES?', avisoResTexto: 'Todas las opciones vuelven a como vienen de fábrica.', avisoResSub: 'El idioma no cambia.', avisoResSi: 'RESTAURAR', avisoResNo: 'CANCELAR',
     optRestaurar: 'RESTAURAR VALORES', optRestaurarGo: 'RESTAURAR', optdRestaurar: 'Vuelve todas las opciones a como vienen de fábrica.', optRestaurado: 'OPCIONES RESTAURADAS',
     avisoReiTitulo: 'HAY QUE REINICIAR', avisoReiTexto: 'Este cambio de pantalla se aplica al volver a abrir el juego.', avisoReiAhora: 'REINICIAR AHORA', avisoReiDespues: 'DESPUÉS',
@@ -2022,6 +2024,8 @@ export const STRINGS = {
     modeTutorial: 'TUTORIAL', modeTutorialDesc: 'The basics of flying',
     tutC_radarSube: 'CLIMB ABOVE THE RADAR LEVEL', tutC_radarBaja: 'DROP BACK BELOW THE RADAR LEVEL',
     avisoTutTitulo: 'YOU HAVE NOT FINISHED THE TUTORIAL', avisoTutTexto: 'Without the first three stages you will fly without the basics.', avisoTutFaltan: 'STAGES LEFT: {n}', avisoTutIr: 'GO TO TUTORIAL', avisoTutIgual: 'PLAY ANYWAY',
+    // (21/12) la traduccion es propuesta, sin OK del autor todavia
+    juanBienvTexto: 'Rasante can feel somewhat complex at first. It\'s a game that tries to convey the complexities our Argentine pilots faced during the war, while keeping the emotion and adrenaline.\nFor the best experience, I recommend finishing the tutorial before playing any mode.\nRegards. Fly low.', juanBienvOk: 'GOT IT',
     avisoResTitulo: 'RESTORE DEFAULTS?', avisoResTexto: 'Every option goes back to its factory value.', avisoResSub: 'The language stays.', avisoResSi: 'RESTORE', avisoResNo: 'CANCEL',
     optRestaurar: 'RESTORE DEFAULTS', optRestaurarGo: 'RESTORE', optdRestaurar: 'Puts every option back to its factory value.', optRestaurado: 'OPTIONS RESTORED',
     avisoReiTitulo: 'RESTART NEEDED', avisoReiTexto: 'This display change applies when the game opens again.', avisoReiAhora: 'RESTART NOW', avisoReiDespues: 'LATER',

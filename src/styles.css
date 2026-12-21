@@ -688,3 +688,6 @@ body.sin-mouse, body.sin-mouse * { cursor: none !important; }
 /* LA MANO DE JUAN (20/12, el autor eligio "Caveat"): Caveat Medium, SIL OFL 1.1, (c) 2014 The Caveat Project Authors — la licencia
    al lado, en assets/fonts/caveat/OFL.txt */
 @font-face { font-family: 'CaveatMedium'; src: url('../assets/fonts/caveat/Caveat-Medium.ttf') format('truetype'); font-display: block; }
+/* LA LETRA DEL BIOS (21/12, el autor: "usemos esta para letra de BIOS"): Flexi IBM VGA True, de VileR (int10.org), CC BY-SA 4.0 —
+   la licencia y el README al lado, en assets/fonts/flexi_ibm_vga/ */
+@font-face { font-family: 'FlexiVGA'; src: url('../assets/fonts/flexi_ibm_vga/Flexi_IBM_VGA_True.ttf') format('truetype'); font-display: block; }

@@ -912,7 +912,8 @@ export function drawStory(w) {
   // Una linea con `tipo: 'NARRADOR'` se pinta en gris frio, fuera del registro de la escena: no
   // es tinta, no es voz, es el juego hablando.
   const narra = ln && ln.tipo === 'NARRADOR';
-  ctx.fillStyle = narra ? '#7d8f97' : (STORY_STYLES[tipo] || '#9fb0b6');
+  const colTxt = narra ? '#7d8f97' : (STORY_STYLES[tipo] || '#9fb0b6');
+  ctx.fillStyle = colTxt;
   let left = d.typed, curX = W / 2, curY = yText;
   for (let i = 0; i < d.wrap.length; i++) {
     const y = yText + i * 11;
@@ -923,7 +924,7 @@ export function drawStory(w) {
     curX = W / 2 + ctx.measureText(shown).width / 2 + 2; curY = y;
   }
   // cursor de maquina de escribir (bloque titilante)
-  if (!d.done && Math.sin(d.seqT * 14) > -0.5) px(curX, curY - 6, 4, 7, P.acento);
+  if (!d.done && Math.sin(d.seqT * 14) > -0.5) px(curX, curY - 6, 4, 7, colTxt); // (21/12, el autor: "el indicador de tipeo tecla del color de cada texto")
   // PROMPT de avance. Solo cuando se PUEDE avanzar: durante el `hold` desaparece, y esa ausencia
   // es la señal visible del silencio obligatorio (RF-07).
   const last = d.si + 1 >= d.seq.length && d.li + 1 >= ((sc.lineas || []).length);
@@ -1014,13 +1015,13 @@ function drawLamina(ln, d, yTop) {
   // …o el mando ENCIMA del dibujo (`ln.mando`): abajo al centro de la lamina, mas chico
   if (ln.mando && im && k >= 1) {
     const pad = padActivo(), gl = glifos.glifosDe(pad ? padTexto(T('ctrl' + ln.mando + 'P')) : T('ctrl' + ln.mando + 'K'), pad);
-    const gh = 11, gw = glifos.medir(gl, gh);
+    const gh = 11, gw = glifos.medir(gl, gh, TARJ.tinta);
     ctx.globalAlpha = 1;   // (despues del barrido del monitor: encima y entera)
     glifos.dibujar(gl, Math.round(x + (w - gw) / 2), Math.round(y + h - gh - 3), gh, performance.now() / 1000, TARJ.tinta, true);
   }
   if (mando && k > 0) {
     const pad = padActivo(), gl = glifos.glifosDe(pad ? padTexto(T('ctrl' + mando[1] + 'P')) : T('ctrl' + mando[1] + 'K'), pad);
-    const gh0 = 18, gh = Math.min(gh0, Math.floor(gh0 * (w - 12) / Math.max(1, glifos.medir(gl, gh0)))), gw = glifos.medir(gl, gh);   // (que entre en el cuadro)
+    const gh0 = 18, gh = Math.min(gh0, Math.floor(gh0 * (w - 12) / Math.max(1, glifos.medir(gl, gh0, TARJ.tinta)))), gw = glifos.medir(gl, gh, TARJ.tinta);   // (que entre en el cuadro)
     ctx.globalAlpha = Math.min(1, k * 2);
     glifos.dibujar(gl, Math.round(x + (w - gw) / 2), Math.round(y + (h - gh) / 2), gh, performance.now() / 1000, TARJ.tinta, true);
     ctx.globalAlpha = 1;

@@ -77,21 +77,21 @@ const padDe = tam => borde(tam) + 2;
  *  entre el nombre del avion y el piloto de abajo. */
 const CAJA = 0.36, SUB_AIRE = 2;
 
-function hornear(txt, estilo, tam, fuente) {
+function hornear(txt, estilo, tam, fuente, esp = 0) {
   const font = (fuente || menuFont)(tam);
-  const key = txt + '|' + estilo + '|' + font;
+  const key = txt + '|' + estilo + '|' + font + '|' + esp;
   let c = CACHE.get(key);
   if (c) return c;
   const e = ESTILOS[estilo] || ESTILOS.fuego;
   c = document.createElement('canvas');
   const g = c.getContext('2d');
-  g.font = font;
+  g.font = font; g.letterSpacing = esp + 'px';   // (`esp`: aire entre letras, 21/12)
   const grueso = borde(tam);
   const pad = padDe(tam);
   c.width = Math.ceil(g.measureText(txt).width) + pad * 2;
   c.height = Math.ceil(tam * 1.25) + pad * 2;
-  g.font = font; g.textBaseline = 'middle'; g.textAlign = 'center'; g.lineJoin = 'round';
-  const cx = c.width / 2, cy = c.height / 2;
+  g.font = font; g.letterSpacing = esp + 'px'; g.textBaseline = 'middle'; g.textAlign = 'center'; g.lineJoin = 'round';
+  const cx = c.width / 2 + esp / 2, cy = c.height / 2;   // (el letterSpacing deja aire tambien despues de la ultima letra)
   // EL CONTORNO, de afuera hacia adentro: el grueso casi negro y un filo del color del estilo.
   g.lineWidth = grueso; g.strokeStyle = e.borde; g.strokeText(txt, cx, cy);
   g.lineWidth = Math.max(1, Math.round(tam * 0.1)); g.strokeStyle = e.filo; g.strokeText(txt, cx, cy);
@@ -207,7 +207,7 @@ export function drawRotuloVuelo(txt, t, estilo, sub, sobre, tamano, op = {}) {
   const est = ESTILOS[estilo] ? estilo : 'hielo';
   // en AIRBORNE GP (27/9, pedido del autor): la letra de carrera es la del rotulo que vuela
   const tam = tamano || ROTULO_TAM;
-  const c = (op.logo && hornearLogo(est, tam)) || hornear(txt, est, tam, rotuloFont), w = c.width, h = c.height;
+  const c = (op.logo && hornearLogo(est, tam)) || hornear(txt, est, tam, rotuloFont, op.esp || 0), w = c.width, h = c.height;
   const [e1, e2] = ESTILOS[est].estela;
   const { ENTRA, QUEDA, SALE } = ROTULO;
   let x, v, pop = 1;
@@ -335,11 +335,12 @@ function luzLetras(b, vivos, t, cx, cy) {
   g.globalAlpha = 1; g.globalCompositeOperation = 'destination-in'; g.drawImage(b.luz, 0, 0);
   ctx.drawImage(b.tmp, Math.round(cx - w / 2), Math.round(cy - h / 2));
 }
-export function drawRotuloSobrecarga(txt, x2, t, tamano) {
+export function drawRotuloSobrecarga(txt, x2, t, tamano, tamano2) {
   if (!(t >= 0 && t <= ROTULO_T)) return;
   const tam = tamano || ROTULO_TAM;
   // (17/12, el autor: "MÁXIMA abajo, mas grande que la primera linea"): dos renglones centrados, MÁXIMA debajo a ROTULO_CONC_MAX
-  const tam2 = ROTULO_CONC_MAX;
+  // (o al `tamano2` que mande render/letrero.js)
+  const tam2 = tamano2 || ROTULO_CONC_MAX;
   const c1 = hornear(txt, 'momentum', tam, rotuloFont), c2 = hornear(x2, 'momentum', tam2, rotuloFont);
   // de letra a letra, no de canvas a canvas (los dos llevan margen de contorno): el pie de la primera y la cabeza de la segunda
   const pie1 = tam * CAJA + borde(tam) / 2, cab2 = tam2 * CAJA + borde(tam2) / 2, AIRE = 2 + Math.round(tam2 * 0.3);   // (lugar para la tilde de la Á)
@@ -367,6 +368,12 @@ export function drawRotuloSobrecarga(txt, x2, t, tamano) {
       ctx.drawImage(c1, Math.round(x1 - c1.width / 2 + sg * d), Math.round(y1 - c1.height / 2));
       ctx.drawImage(c2, Math.round(xX - c2.width / 2 + sg * d * 1.3), Math.round(y2 - c2.height / 2));
     }
+  }
+  // CONCENTRACIÓN, BARRIDA (21/12, el autor: "la palabra concentracion en BLUR MOVIMIENTO"): una estela de copias que se apagan
+  // hacia atras —a la derecha, de donde viene—, solo en la primera palabra; MÁXIMA se queda con el temblor de arriba
+  for (let k = 1; k <= 7; k++) {
+    ctx.globalAlpha = 0.3 * (1 - k / 8);
+    ctx.drawImage(c1, Math.round(x1 - c1.width / 2 + k * (2.4 + Math.random() * 0.8)), Math.round(y1 - c1.height / 2));
   }
   // MOMENTUM, FALLANDO: a veces se apaga, a veces se corta en franjas corridas (el glitch de la sobrecarga)
   const r = Math.random();

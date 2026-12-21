@@ -4,10 +4,10 @@
 // global ni lo modifican — la seleccion la maneja el input; aca solo se dibuja.
 import * as glifos from './glifos.js';
 import { DEV } from '../core/dev.js';
-import { ctx, U, DW as W, DH as H, W as NW, H as NH, px, panel, titleFont, menuFont, descFont, labelFont, uiFont, wrapText, FONT_OTHERS, filaFont, rotuloChicoFont, fuenteCruda, tinta } from './ctx.js';
+import { ctx, U, DW as W, DH as H, W as NW, H as NH, px, panel, titleFont, menuFont, descFont, labelFont, uiFont, wrapText, FONT_OTHERS, filaFont, rotuloChicoFont, fuenteCruda, tinta, juanFont, lapiz } from './ctx.js';
 import { drawMira } from './miras.js';
 import { P, UI } from '../data/palette.js';
-import { papel, fichaPapel, cinta, pegada, albumAbierto, veloLista } from './papel.js';
+import { papel, fichaPapel, hojaPegada, cinta, pegada, albumAbierto, veloLista } from './papel.js';
 import { ARO_COL } from '../data/vientos.js';
 import { PLANES, UNIDADES } from '../data/planes.js';
 import { T, getLang, tx } from '../core/i18n.js';
@@ -140,7 +140,9 @@ export function drawMenu(w) {
   // LA FICHA DEL AVION (a la derecha): el marco y su rotulo. El contenido —cifras, historia, carga— llega
   // con su propio item; hoy el lugar queda armado y con la linea del avion de respaldo.
   const F = L.ficha;
-  fichaPapel(F.x, F.y, F.w, F.h, 1.5);
+  // (21/12) pegada con cinta; sin doblez (abajo va la tira de iconos) y la tirita de la izquierda a media altura del canto:
+  // en la esquina chocaba con la de la franja de al lado
+  hojaPegada(F.x, F.y, F.w, F.h, { dobla: false, k: 2 / 3 });   // (la diagonal de siempre: abajo a la izquierda no toca el ultimo icono)
   // EL NOMBRE COMPLETO encabeza la ficha (16/10, el autor: "el nombre donde esta FICHA DEL AVION")
   const nombre = (pl.nombre && (pl.nombre[getLang()] || pl.nombre.es)) || pl.name;
   // LA FRANJA DE LA FUERZA (17/10, el autor: "un cuadro tipo franja horizontal que muestre el escudo, diga de que
@@ -159,14 +161,15 @@ export function drawMenu(w) {
   FICHA_INFO.max = 0;
   {   // (la ficha de la guerra puede faltar; la CONFIGURACION se dice siempre)
     // en JOSEFIN SANS (16/10, el autor: "otra font mas comoda de leer"): la de esténcil en mayusculas no se leia
-    ctx.fillStyle = UI.tinta; ctx.font = rotuloChicoFont(5.8);   // (17/11, el autor: mas chica)
+    // (21/12, el autor: "en los aviones tambien, maquina de escribir"): la historia, a maquina y en tinta
+    ctx.fillStyle = UI.tinta; ctx.font = fuenteCruda('SpecialElite', FICHA_MAQ);
     // SE DESPLAZA (16/10, el autor: "las flechas arriba/abajo van en el texto de la derecha; si es largo, una
     // flecha arriba o abajo tipo barra para leerlo completo"): se parte en renglones, se ven los que entran y
     // `w.scroll` (las flechas, en game.js) dice desde cual. Si no entra entero, la barra a la derecha.
     // EL PIE DE LA FICHA es la CONFIGURACION (13/11, el autor: "como footer debajo de la descripcion, el texto
     // por detras, y que el scroll deje ver todo"): el texto corre por detras del pie, pero el desplazamiento se
     // cuenta hasta el borde de arriba del pie — el ultimo renglon siempre se puede subir hasta verse entero
-    const LH = 7.2, y0 = F.y + 31, anchoT = F.w - 18, fondo = F.y + F.h - FICHA_PIE;
+    const LH = FICHA_MAQ * 1.25, y0 = F.y + 31, anchoT = F.w - 18, fondo = F.y + F.h - FICHA_PIE;
     const lineas = ficha ? renglones(ficha, anchoT).map(t => ({ t })) : [];
     const caben = Math.floor((fondo - 4 - y0) / LH) + 1;
     FICHA_INFO.max = Math.max(0, lineas.length - caben);
@@ -223,6 +226,8 @@ function rotulo2(txt, cx, y, ancho) {
   ctx.fillText(txt.slice(0, corte), cx, y, ancho);
   ctx.fillText(txt.slice(corte + 1), cx, y + 3.4, ancho);
 }
+/** La maquina de escribir de la eleccion de avion (21/12): la historia de la ficha y el detalle de la franja. */
+const FICHA_MAQ = 5.1, FRANJA_MAQ = 3.9, CAP_MAQ_MIN = 3.9;
 /** El alto del pie de la ficha: la tira de la CONFIGURACION. */
 const FICHA_PIE = 24;
 /** La tira de capacidades del avion `pl` (data/perfiles.js capacidadesDe) en el rectangulo `R` (el pie de la
@@ -260,9 +265,15 @@ function panelCapacidades(pl, R, m, kb) {
     icono(c, Math.round(R.x + 1 + ancho / 2 - S / 2), yI, S);
     ctx.textAlign = 'center'; ctx.font = labelFont(3.2); ctx.fillStyle = UI.sello;
     rotulo2(c.r, R.x + 1 + ancho / 2, yI + S + 3.6, ancho - 1);
-    ctx.textAlign = 'left'; ctx.fillStyle = UI.tinta; ctx.font = rotuloChicoFont(5.2);
-    const lineas = renglones(c.t, R.w - ancho - 7).slice(0, 3), LH = 6;
-    const y0 = R.y + R.h / 2 - (lineas.length * LH) / 2 + 4.3;
+    // A MAQUINA, como la ficha (21/12, el autor via DEMO: "Yes, typewriter"): arranca en el cuerpo de la ficha y
+    // achica de a decimas hasta que entra entero en el pie (el mas largo, el Mirage, queda en 4.3: mas que la franja)
+    ctx.textAlign = 'left'; ctx.fillStyle = UI.tinta;
+    let tam = FICHA_MAQ, lineas;
+    for (;; tam = Math.round((tam - 0.1) * 10) / 10) {
+      ctx.font = fuenteCruda('SpecialElite', tam); lineas = renglones(c.t, R.w - ancho - 7);
+      if (lineas.length * tam * 1.15 <= R.h - 2 || tam <= CAP_MAQ_MIN) break;
+    }
+    const LH = tam * 1.15, y0 = R.y + R.h / 2 - (lineas.length * LH) / 2 + tam * 0.8;
     lineas.forEach((l, k) => ctx.fillText(l, R.x + ancho + 4, y0 + k * LH));
     return;
   }
@@ -285,10 +296,11 @@ function franjaFuerza(pl, x, y, w) {
   const tx = x + 4 + (hay ? ew + 5 : 0), tw = x + w - 4 - tx;
   // el detalle de la unidad (el Fenix) o, si no tiene, cuantos hubo y cuantos se perdieron de este avion
   const det = (U_.detalle && (U_.detalle[lang] || U_.detalle.es)) || (pl.guerra && (pl.guerra[lang] || pl.guerra.es));
-  ctx.font = rotuloChicoFont(3.9);   // letra chica (el autor; 17/11: mas chica todavia)
+  ctx.font = fuenteCruda('SpecialElite', FRANJA_MAQ);   // (21/12) a maquina, como la ficha
   const lineas = det ? renglones(det, tw) : [];
-  const LH = 4.5, h = Math.max(eh + 6, 11 + lineas.length * LH);
-  fichaPapel(x, y, w, h, 1.5);
+  // el aire de abajo como el de la ficha (21/12, DEMO: "antiaérea." casi tocaba el borde): 4.5 bajo el ultimo renglon
+  const LH = FRANJA_MAQ * 1.2, h = Math.max(eh + 6, lineas.length ? 13.5 + (lineas.length - 1) * LH + 4.5 : 11);
+  hojaPegada(x, y, w, h, { k: 2 / 3 });   // (21/12, el autor: "aca tambien bordes ambos con cinta")
   if (hay) {
     const smooth = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
     ctx.drawImage(esc, x + 4, y + (h - eh) / 2, ew, eh);
@@ -297,7 +309,7 @@ function franjaFuerza(pl, x, y, w) {
   ctx.textAlign = 'left';
   ctx.fillStyle = id === 'fenix' ? '#b4500c' : UI.sello; ctx.font = menuFont(6);
   ctx.fillText(U_.nombre[lang] || U_.nombre.es, tx, y + 8, tw);
-  ctx.fillStyle = UI.tinta; ctx.font = rotuloChicoFont(3.9);
+  ctx.fillStyle = UI.tinta; ctx.font = fuenteCruda('SpecialElite', FRANJA_MAQ);
   lineas.forEach((l, i) => ctx.fillText(l, tx, y + 13.5 + i * LH));
   return y + h;
 }
@@ -376,7 +388,7 @@ export function drawDificultad(w) {
   const rows = [...w.difs.map((d, i) => ({ i })), { back: true }];
   const lang = getLang();
   drawRowMenu({ sel: w.sel, rows, t: w.t }, 'difElegir', r => r.back ? { name: T('menuBack'), desc: T('difAtras') }
-    : { name: w.difs[r.i][lang] || w.difs[r.i].es, desc: w.difs[r.i].aviones === 1 ? T('difAvion') : T('difAviones', { n: w.difs[r.i].aviones }) }, DIF_ROWS);
+    : { name: w.difs[r.i][lang] || w.difs[r.i].es, desc: w.difs[r.i].aviones === 1 ? T('difAvion') : T('difAviones', { n: w.difs[r.i].aviones }) }, { ...DIF_ROWS, cinta: 3 });   // (21/12) despues del avion: RECORTADA
   const d = w.difs[w.sel];
   if (!d) return;
   // EL ESCUADRON de la marcada, abajo: uno por vida, el que vuela en dorado
@@ -706,7 +718,7 @@ export const OPT_HIT = [];
 const OPT_DESC = { lh: 10, max: 2, abre: 0.14, cps: 70 };
 // (8/12, el autor: "la letra de la descripcion cambiemosla a otra que se entienda mejor"): la de los rotulos, recta y
 // clara, en vez de la manuscrita del menu principal
-const OPT_DESC_FONT = () => labelFont(10);
+const OPT_DESC_FONT = () => fuenteCruda('SpecialElite', CINTA_PX);   // (21/12, el autor: "el texto sub usar el maquina de escribir"): como las otras tiras
 const OPT_BAR = { seg: 10, w: 5, gap: 1 };   // 10 segmentos de 5 px: el volumen de 0 a 10
 let optVista = { top: 0, sel: -1, selT: 0, n: -1 };
 
@@ -767,7 +779,7 @@ export function drawOptions(w) {
   panel();
   ctx.textAlign = 'center';
   ctx.fillStyle = P.acento; ctx.font = titleFont(26);
-  tituloSub();
+  if (!w.enJuego) tituloSub();   // (21/12) en la pausa, sin logo: arriba a la derecha esta el puntaje del tablero
 
   const x = 40;
   ctx.textAlign = 'left'; ctx.fillStyle = P.dim; ctx.font = labelFont(13);
@@ -791,8 +803,10 @@ export function drawOptions(w) {
   const lineas = rs ? optDescLineas(rs.desc, xv - x - 6) : [];
   const descH = lineas.length ? lineas.length * OPT_DESC.lh + 3 : 0;
   const abre = Math.min(1, desde / OPT_DESC.abre), abreE = 1 - (1 - abre) * (1 - abre);
-  const alto = i => rh + (i === sel ? Math.round(descH * abreE) : 0);
-  const altoLleno = i => rh + (i === sel ? descH : 0);
+  // (21/12, via DEMO: la tira de dos renglones se comia la fila de abajo) entre la tira abierta y la fila siguiente, AIRE de mas
+  const AIRE = descH ? 5 : 0;
+  const alto = i => rh + (i === sel ? Math.round((descH + AIRE) * abreE) : 0);
+  const altoLleno = i => rh + (i === sel ? descH + AIRE : 0);
 
   // LA VENTANA: se mueve solo cuando la fila marcada (con su descripcion abierta) se sale. Subiendo, se arrastra el
   // encabezado de arriba: una fila suelta sin su titulo no dice a que seccion pertenece.
@@ -862,7 +876,7 @@ export function drawOptions(w) {
     const AC = r.dev ? (on ? '#2f5f86' : OPT_DEV) : UI.sello;   // (8/12) las opciones de DEV van en azul, para distinguirlas
     const hit = { i, a: y - 9, b: y - 9 + h, x0: x - 9, x1: xv + 8, bar: null, izq: null, der: null };
     if (on) {                                        // resalte de la fila marcada, de lado a lado (con su descripcion)
-      cinta(x - 9, y - 10, xv - x + 17, h);
+      cinta(x - 9, y - 10, xv - x + 17, h - Math.round(AIRE * abreE), w.enJuego ? 1 : 2);   // (21/12, el autor: "dentro del juego usemos las recortadas con zigzag")
     }
     ctx.globalAlpha = r.off ? 0.4 : 1;
     ctx.textAlign = 'left'; ctx.fillStyle = on ? (r.dev ? AC : UI.tinta) : (r.dev ? OPT_DEV_APAGADO : P.ink); ctx.font = menuFont(11);
@@ -926,7 +940,7 @@ export function drawOptions(w) {
         const t = lineas[k].slice(0, quedan); quedan -= t.length;
         ctx.fillText(t, x + 2, yy);
         if (quedan <= 0 && t.length < lineas[k].length) {
-          if (Math.sin(ahora * 14) > -0.3) px(x + 2 + ctx.measureText(t).width + 1, yy - 7, 4, 8, UI.sello);
+          if (Math.sin(ahora * 14) > -0.3) px(x + 2 + ctx.measureText(t).width + 1, yy - 7, 4, 8, UI.tinta); // (21/12, el autor: "el indicador de tipeo tecla del color de cada texto")
           break;
         }
       }
@@ -1000,7 +1014,7 @@ export function drawMejoras(w) {
     }
     const on = i === w.sel;
     if (on) {
-      cinta(x - 9, y - 10, xv - x + 17, 14);
+      cinta(x - 9, y - 10, xv - x + 17, 14, 3);   // (21/12) MEJORAS, adentro de OPCIONES: RECORTADA
     }
     ctx.textAlign = 'left'; ctx.fillStyle = on ? UI.tinta : P.ink; ctx.font = menuFont(10);
     ctx.fillText(r.label, x, y);
@@ -1238,7 +1252,7 @@ function drawRowMenu(w, titleKey, textOfBase, geo) {
       const dl = t.compacta ? descLin(r) : [t.desc]; ponFila(i, true); const wd = Math.max(0, ...dl.map(l => ctx.measureText(l).width)); sacaFila();
       const boxW = extra ? MAS_W + PAD_X * 2 : Math.max(wn, wd) + PAD_X * 2;
       const boxH = t.compacta ? Math.max(12, hFila - (rh - 23)) : 27 + extra;
-      cinta(x - PAD_X, y - 10, boxW, boxH + 1);
+      cinta(x - PAD_X, y - 10, boxW, boxH + 1, geo.cinta || 2);   // (21/12) los menus de adentro: la PEGADA; mas adentro, geo.cinta 3
     }
     ctx.textAlign = 'left';
     ctx.fillStyle = col; ctx.font = menuFont(NOMBRE_PX);
@@ -1308,7 +1322,7 @@ export function drawCampMenu(w) {
   const titulo = w.vista === 'campanas' ? 'campSecCampanas' : w.vista === 'tutorial' ? 'modeTutorial' : 'campTitle';
   // EL LIBRO Y SUS DIAS, EN PAPEL (18/12): la lista a la izquierda y el plano a la derecha (render/libro_papel.js)
   if (w.vista === 'libro' || w.vista === 'dia') { drawLibroPapel(w, campText); return; }
-  drawRowMenu(w, titulo, campText, CAMP_ROWS);
+  drawRowMenu(w, titulo, campText, w.vista === 'campanas' ? { ...CAMP_ROWS, cinta: 3 } : CAMP_ROWS);   // (21/12) CAMPAÑAS, hermana del libro: RECORTADA
 }
 
 // ---------- ELEGI TU AVION (LIBRO DE VUELO) ----------
@@ -1340,7 +1354,7 @@ export const LIBRO_AV_ROWS = { y0: 140, rh: 23, headH: 12, sinTitulo: true };
 // lista (y0 - 12, donde empieza su resalte) en vez de al lado del encabezado; el avion y sus iconos, mas juntos adentro.
 const LAV = { mon: { x: NW - 30 - 192, y: LIBRO_AV_ROWS.y0 - 12, w: 192, h: 124 }, planoY: 40 };
 export function drawLibroAvion(w) {
-  const m = w.m, rows = m.aviones.map((a, i) => ({ i })), G = LIBRO_AV_ROWS;
+  const m = w.m, rows = m.aviones.map((a, i) => ({ i })), G = { ...LIBRO_AV_ROWS, cinta: 3 };   // (21/12) adentro del libro: RECORTADA
   drawRowMenu({ sel: w.sel, rows, t: w.t }, 'libroElegir', libroAvText(m), G);
   ctx.textAlign = 'left';
   ctx.font = menuFont(17); ctx.fillStyle = P.foam;
@@ -1414,22 +1428,41 @@ export const QUICK_ROWS = { y0: 92, rh: 25, headH: 14 };   // 36: aire entre res
 export function drawQuickMenu(w) { drawRowMenu(w, w.titulo || (w.dev ? 'devTitle' : 'quickTitle'), quickText, QUICK_ROWS); }
 
 /** LA PREGUNTA DE DESTREZA (5/12, el autor: "solo atravesar, solo disparos o ambas… y ahi agregamos la explicacion de que
- *  hacer"): las tres filas de JUEGO RAPIDO y, abajo, la leyenda de los colores — el aro amarillo con el sol se atraviesa,
- *  el rojo con la mira se baja a balazos, el de mitad y mitad, como quieras. La eleccion marcada prende su aro. */
+ *  hacer"): las tres filas de JUEGO RAPIDO y la leyenda de los colores — el aro amarillo con el sol se atraviesa,
+ *  el rojo con la mira se baja a balazos, el de mitad y mitad, como quieras. La eleccion marcada prende su aro (MIXTO, los tres).
+ *  (21/12, el autor: "Toda la parte de los aros qe se muestra abajo podria estar en la parte derecha en una seccion cuadrada qe
+ *  sobra a la derecha"): la leyenda va en una CHAPA a la derecha, un aro por renglon; abajo no queda nada. Chapa y no papel:
+ *  el canto plateado del aro amarillo sobre papel claro no se ve. */
+const DESTREZA_LEY = { x: 318, y: 96, w: 140, h: 136 };
 export function drawDestrezaMenu(w) {
   drawRowMenu(w, w.titulo, quickText, QUICK_ROWS);
   const id = (w.rows[w.sel] || {}).id;
   const items = [['pasa', 'destrezaLeyPasa'], ['tiro', 'destrezaLeyTiro'], ['ambos', 'destrezaLeyAmbos']];
-  const y = NH - 34, paso = 120, x0 = NW / 2 - paso;
+  const { x, y, w: an, h: al } = DESTREZA_LEY;
   ctx.save();
-  ctx.textAlign = 'center'; ctx.font = labelFont(9); ctx.fillStyle = P.dim;
-  ctx.fillText(T('destrezaLeyTit'), NW / 2, y - 14);
+  // la chapa: oscura, con su canto y cuatro remaches
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.45)'; ctx.fillRect(x + 2, y + 2, an, al);
+  ctx.fillStyle = 'rgba(16, 19, 22, 0.88)'; ctx.fillRect(x, y, an, al);
+  ctx.strokeStyle = '#4c555c'; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, an - 1, al - 1);
+  ctx.fillStyle = '#6b757c';
+  for (const [rx, ry] of [[x + 5, y + 5], [x + an - 5, y + 5], [x + 5, y + al - 5], [x + an - 5, y + al - 5]]) { ctx.beginPath(); ctx.arc(rx, ry, 1.3, 0, Math.PI * 2); ctx.fill(); }
+  // el titulo, en dos renglones si no entra en uno
+  ctx.textAlign = 'center'; ctx.font = labelFont(8.5); ctx.fillStyle = P.dim;
+  const tit = T('destrezaLeyTit'), pal = tit.split(' '), lin = [];
+  for (const p of pal) { const l = lin.length ? lin[lin.length - 1] + ' ' + p : p; if (lin.length && ctx.measureText(l).width <= an - 18) lin[lin.length - 1] = l; else lin.push(p); }
+  lin.forEach((l, i) => ctx.fillText(l, x + an / 2, y + 17 + i * 10));
+  const y0 = y + 26 + lin.length * 10, paso = (y + al - 12 - y0) / 3;
   items.forEach(([t, k], i) => {
-    const cx = x0 + i * paso, on = id === 'destreza_ambas' || id === 'destreza_' + t;
+    const cy = y0 + paso * (i + 0.5), cx = x + 22, on = id === 'destreza_ambas' || id === 'destreza_' + t;
+    if (on) {   // la prendida: el marco del aro y la rayita, en el amarillo del logo
+      ctx.strokeStyle = P.acento; ctx.lineWidth = 1; ctx.strokeRect(cx - 12.5, cy - 12.5, 25, 25);
+      ctx.fillStyle = P.acento; ctx.fillRect(x + 4, cy - 8, 2, 16);
+    }
     ctx.globalAlpha = on ? 1 : 0.3;
-    aroLeyenda(cx - 30, y, 7, t);
-    ctx.textAlign = 'left'; ctx.font = labelFont(9); ctx.fillStyle = on ? P.ink : P.dim;
-    ctx.fillText(T(k), cx - 19, y + 3);
+    aroLeyenda(cx, cy, 8, t);
+    ctx.textAlign = 'left'; ctx.font = labelFont(9.5); ctx.fillStyle = on ? P.ink : P.dim;
+    ctx.fillText(T(k), cx + 20, cy + 3.5);
+    ctx.globalAlpha = 1;
   });
   ctx.restore();
 }
@@ -1605,7 +1638,7 @@ export function drawSaves(w) {
   for (let i = 0; i < w.list.length; i++) {
     const y = y0 + i * rh, on = i === w.sel;
     if (on) {
-      cinta(x - 9, y - 11.5, NW - 60, 16);
+      cinta(x - 9, y - 11.5, NW - 60, 16, 3);   // (21/12) PARTIDAS, adentro de HISTORIA › CONTINUAR: RECORTADA
     }
     ctx.fillStyle = on ? UI.tinta : P.ink; ctx.font = menuFont(10);
     ctx.fillText(saveLabel(w.list[i]), x, y);
@@ -2147,7 +2180,7 @@ function drawCartaBanco(u, x, y, k, on, leer, t, lee, rota) {
       ctx.font = r.font; ctx.fillStyle = rota ? '#8f846c' : UI.tinta;
       r.lin.forEach((l, i) => ctx.fillText(l, tx, ty + (i + 1) * DLG_FILA - 1.5));
     } else if (r.gl) {
-      const gw = glifos.medir(r.gl, 10);
+      const gw = glifos.medir(r.gl, 10, UI.tinta);
       glifos.dibujar(r.gl, Math.round(CW / 2 - gw / 2), yy + 1, 10, t, rota ? '#8f846c' : UI.tinta, true);
     } else if (r.t) {
       ctx.fillStyle = r.color; ctx.font = r.font;
@@ -2379,7 +2412,7 @@ export function drawPause(w) {
     for (let i = 0; i < w.saveRows.length; i++) {
       const r = w.saveRows[i], y = y0 + i * rh, on = i === w.saveSel;
       if (on) {
-        cinta(x - 9, y - 11.5, NW - 84, 16);
+        cinta(x - 9, y - 11.5, NW - 84, 16);   // (21/12) en vuelo, la de zigzag
       }
       ctx.fillStyle = on ? UI.tinta : P.ink; ctx.font = menuFont(10);
       // slot nuevo (id null) o partida existente para PISAR
@@ -2554,7 +2587,7 @@ export function drawRanking(w) {
   if (!filas.length) { ctx.fillStyle = P.dim; ctx.font = labelFont(8.5); ctx.fillText(T('rankVacio'), X, y + 14); return; }
   const yoEnTop = filas.some(f => f.yo), RH = 12;
   const fila = (f, yy) => {
-    if (f.yo) { cinta(X - 4, yy - 8.5, ANCHO + 8, 11.5); }
+    if (f.yo) { cinta(X - 4, yy - 8.5, ANCHO + 8, 11.5, 2); }
     ctx.font = menuFont(9); ctx.textAlign = 'right'; ctx.fillStyle = f.yo ? UI.tinta : f.puesto <= 3 ? P.acento : P.dim;
     ctx.fillText(String(f.puesto), X + 18, yy);
     ctx.textAlign = 'left'; ctx.fillStyle = f.yo ? UI.sello : P.foam;
@@ -3033,40 +3066,112 @@ if (typeof window !== 'undefined') window.__albumInfo = ALBUM_INFO;
 // las etapas que faltan y dos botones — IR AL TUTORIAL (el marcado de entrada) o JUGAR IGUAL. game.js `avisoTut`.
 export const AVISO_TUT_HIT = [];   // [{ x, y, w, h }] de cada boton, para el tap
 export function drawAvisoTut({ sel, faltan, t }) {
-  cajaAviso({ sel, t, titulo: T('avisoTutTitulo'), texto: T('avisoTutTexto'),
+  // (21/12, el autor via DEMO: "Luego los carteles de jugar igual y qe se yo misma mecanica, juan preguntando o avisando"): lo
+  // avisa JUAN, con su cara y a lapiz; los textos son los de siempre (reescribirlos en su voz espera el OK del autor)
+  hojaJuan({ sel, titulo: T('avisoTutTitulo'), parrafos: [T('avisoTutTexto')],
     sub: T('avisoTutFaltan', { n: faltan.map(k => k + 1).join(' · ') }), botones: ['avisoTutIr', 'avisoTutIgual'] });
 }
-// EL AVISO DE REINICIO (3/12, el autor: "si requiere reinicio que un modal confirme luego del cambio para que aplique y
-// reinicie el juego"): al salir de OPCIONES con VSYNC o SIN BORDES cambiados. game.js `avisoReinicio`.
-export function drawAvisoReinicio({ sel, t }) {
-  cajaAviso({ sel, t, titulo: T('avisoReiTitulo'), texto: T('avisoReiTexto'), sub: '', botones: ['avisoReiAhora', 'avisoReiDespues'] });
+// LA BIENVENIDA DE JUAN (21/12, el autor via DEMO: "Apenas entramos al juego y se abre el menu deberiamos mostrar un modal con
+// JUAN diciendo: … y boton ENTENDIDO"; "Only the first time"): sobre el menu de modos, la primera vez. game.js `juanBienv`.
+export function drawJuanBienvenida() {
+  hojaJuan({ sel: 0, titulo: '', parrafos: String(T('juanBienvTexto')).split('\n'), sub: '', botones: ['juanBienvOk'] });
 }
-/** RESTAURAR VALORES (12/12): la misma caja, CANCELAR de entrada */
-export function drawAvisoRestaurar({ sel, t }) {
-  cajaAviso({ sel, t, titulo: T('avisoResTitulo'), texto: T('avisoResTexto'), sub: T('avisoResSub'), botones: ['avisoResSi', 'avisoResNo'] });
-}
-function cajaAviso({ sel, t, titulo, texto, sub, botones }) {
-  ctx.fillStyle = 'rgba(4,7,10,0.72)'; ctx.fillRect(0, 0, NW, NH);
-  const w = 300, h = 120, x = Math.round((NW - w) / 2), y = Math.round((NH - h) / 2);
-  ctx.fillStyle = '#0d1418'; ctx.fillRect(x, y, w, h);
-  const late = 0.6 + 0.4 * Math.sin(t * 4);
-  ctx.globalAlpha = late; ctx.fillStyle = P.warn; ctx.fillRect(x, y, w, 2); ctx.globalAlpha = 1;
-  ctx.strokeStyle = P.warn; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
-  ctx.textAlign = 'center';
-  ctx.fillStyle = P.warn; ctx.font = menuFont(14); ctx.fillText(titulo, NW / 2, y + 26);
-  ctx.fillStyle = P.ink; ctx.font = descFont(9);
-  ctx.fillText(texto, NW / 2, y + 46);
-  ctx.fillStyle = P.dim || P.ink; ctx.font = filaFont(8);
-  if (sub) ctx.fillText(sub, NW / 2, y + 62);
+/** LA HOJA DE JUAN: la misma hoja pegada del aviso, con su cara a la izquierda y lo que dice a LAPIZ en su letra (Caveat,
+ *  ctx.js FONTS.juan), en parrafos; arriba, si hay, el titulo con resaltador. Debajo, las respuestas como en hojaAviso. */
+function hojaJuan({ sel, titulo, parrafos, sub, botones, nivel = 2 }) {
+  ctx.fillStyle = 'rgba(4,7,10,0.74)'; ctx.fillRect(0, 0, NW, NH);
+  // (21/12, el autor: "el cuadrado de JUAN puede estar dentro del bloque de texto"): la cara arriba a la izquierda y el texto
+  // la rodea — los renglones a su altura van corridos a su derecha; los de abajo, del ancho entero
+  const w = 330, LADO = 34, PAD = 14, CARA_H = LADO + 9, tx0 = PAD + LADO + 10, anchoT = w - PAD * 2;
+  const hTit = titulo ? 18 : 0, hSub = sub ? 14 : 0;
+  // el texto, primero medido: { t, dx } por renglon (null = el aire entre parrafos)
+  let fz = 12.5, lineas = [], LH = 0, AIRE_P = 0, altoTxt = 0;
+  for (; fz >= 10; fz -= 0.5) {
+    ctx.font = juanFont(fz); LH = fz * 0.95; AIRE_P = LH * 0.45; lineas = [];
+    let yy = hTit;   // desde el borde de arriba del texto
+    const dx = () => (yy < CARA_H ? tx0 - PAD : 0);
+    parrafos.forEach((p, i) => {
+      if (i) { lineas.push(null); yy += AIRE_P; }
+      let l = '';
+      for (const pal of String(p).split(' ')) {
+        if (l && ctx.measureText(l + ' ' + pal).width > anchoT - dx()) { lineas.push({ t: l, dx: dx() }); yy += LH; l = pal; }
+        else l = l ? l + ' ' + pal : pal;
+      }
+      if (l) { lineas.push({ t: l, dx: dx() }); yy += LH; }
+    });
+    altoTxt = yy - hTit;
+    if (altoTxt <= 150) break;
+  }
+  const h = Math.max(CARA_H + PAD * 2 - 2, PAD + hTit + altoTxt + hSub + PAD - 2);
+  const bh = 18, x = Math.round((NW - w) / 2), y = Math.round((NH - (h + 18 + bh)) / 2);
+  hojaPegada(x, y, w, h);
+  caraJuan(x + PAD, y + PAD, LADO, UI.sello);
+  let yy = y + PAD;
+  ctx.textAlign = 'left';
+  if (titulo) {
+    const ancho = w - tx0 - PAD;
+    ctx.font = menuFont(12); const tw = Math.min(ancho, ctx.measureText(titulo).width);
+    ctx.fillStyle = P.acento; ctx.globalAlpha = 0.6; ctx.fillRect(x + tx0 - 3, yy, tw + 6, 11); ctx.globalAlpha = 1;
+    ctx.fillStyle = UI.tinta; ctx.fillText(titulo, x + tx0, yy + 10, ancho);
+    yy += hTit;
+  }
+  ctx.font = juanFont(fz); yy += LH * 0.75;
+
+  lineas.forEach((l, i) => { if (l === null) { yy += AIRE_P; return; } lapiz(l.t, x + PAD + l.dx, yy, null, i + l.t.length); yy += LH; });
+  if (sub) { ctx.font = juanFont(Math.max(10, fz - 1.5)); lapiz(sub, x + PAD + (yy - y - PAD - LH * 0.75 < CARA_H ? tx0 - PAD : 0), yy + 2, UI.sello, 7); }
+  // las respuestas, como en hojaAviso
   AVISO_TUT_HIT.length = 0;
-  const bw = 118, bh = 22, by = y + h - bh - 12;
+  const bw = 130, by = y + h + 18;
+  ctx.fillStyle = 'rgba(4,7,10,0.8)'; ctx.fillRect(x, by - 8, w, bh + 16);
+  ctx.textAlign = 'center';
   botones.forEach((id, i) => {
-    const bx = Math.round(NW / 2 + (i ? 6 : -6 - bw)), on = sel === i;
-    ctx.fillStyle = on ? (i ? P.dim || '#3a4650' : P.acento) : '#18222a'; ctx.fillRect(bx, by, bw, bh);
-    ctx.strokeStyle = on ? P.ink : '#3a4650'; ctx.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
-    ctx.fillStyle = on ? '#0d1216' : P.ink; ctx.font = menuFont(10);
-    ctx.fillText(T(id), bx + bw / 2, by + 15);
+    const bx = botones.length === 1 ? Math.round(NW / 2 - bw / 2) : Math.round(NW / 2 + (i ? 8 : -8 - bw)), on = sel === i;
+    ctx.font = menuFont(11); const lw = ctx.measureText(T(id)).width;
+    if (on) cinta(bx + bw / 2 - lw / 2 - 10, by, lw + 20, bh, nivel);
+    ctx.fillStyle = on ? UI.tinta : P.ink; ctx.fillText(T(id), bx + bw / 2, by + 13);
     AVISO_TUT_HIT.push({ x: bx, y: by, w: bw, h: bh });
   });
   ctx.textAlign = 'left';
+}
+/** EL AVISO EN PAPEL (21/12, el autor: "el cartel de todavia no terminaste el tutorial tambien tiene qe tener estilo nuevo"):
+ *  una hoja pegada con cinta sobre el menu velado — el titulo marcado con resaltador en el amarillo del logo, el texto a
+ *  maquina — y debajo, sobre lo oscuro, las dos respuestas como filas de menu: la marcada en la tira PEGADA (un nivel
+ *  adentro del menu principal). Mismos textos y mismos botones (AVISO_TUT_HIT) que la caja de antes. */
+function hojaAviso({ sel, titulo, texto, sub, botones, nivel = 2 }) {
+  ctx.fillStyle = 'rgba(4,7,10,0.74)'; ctx.fillRect(0, 0, NW, NH);
+  const w = 320, h = 86, x = Math.round((NW - w) / 2), y = Math.round(NH / 2 - 62);
+  hojaPegada(x, y, w, h);   // (21/12) la hoja grande, con sus dos cintas en diagonal
+  ctx.textAlign = 'center';
+  // el titulo, con una pasada de resaltador detras
+  ctx.font = menuFont(13); const tw = Math.min(w - 20, ctx.measureText(titulo).width);
+  ctx.fillStyle = P.acento; ctx.globalAlpha = 0.6; ctx.fillRect(NW / 2 - tw / 2 - 5, y + 16, tw + 10, 11); ctx.globalAlpha = 1;
+  ctx.fillStyle = UI.tinta; ctx.fillText(titulo, NW / 2, y + 27, w - 20);
+  // el texto, a maquina; si no entra, un punto menos
+  let fz = 8.5; for (; fz > 6.5; fz -= 0.25) { ctx.font = fuenteCruda('SpecialElite', fz); if (ctx.measureText(texto).width <= w - 24) break; }
+  ctx.fillStyle = UI.tinta; ctx.fillText(texto, NW / 2, y + 50);
+  if (sub) { for (let fs = 7.5; fs > 6; fs -= 0.25) { ctx.font = fuenteCruda('SpecialElite', fs); if (ctx.measureText(sub).width <= w - 24) break; } ctx.fillStyle = P.acentoPapel; ctx.fillText(sub, NW / 2, y + 68); }
+  // las respuestas, como filas de menu sobre lo oscuro
+  AVISO_TUT_HIT.length = 0;
+  const bw = 130, bh = 18, by = y + h + 18;
+  // (21/12) debajo de las respuestas, mas oscuro: el menu de atras no se tiene que leer entre los botones
+  ctx.fillStyle = 'rgba(4,7,10,0.8)'; ctx.fillRect(x, by - 8, w, bh + 16);
+  botones.forEach((id, i) => {
+    const bx = Math.round(NW / 2 + (i ? 8 : -8 - bw)), on = sel === i;
+    ctx.font = menuFont(11); const lw = ctx.measureText(T(id)).width;
+    if (on) cinta(bx + bw / 2 - lw / 2 - 10, by, lw + 20, bh, nivel);
+    ctx.fillStyle = on ? UI.tinta : P.ink; ctx.fillText(T(id), bx + bw / 2, by + 13);
+    AVISO_TUT_HIT.push({ x: bx, y: by, w: bw, h: bh });
+  });
+  ctx.textAlign = 'left';
+}
+// EL AVISO DE REINICIO (3/12, el autor: "si requiere reinicio que un modal confirme luego del cambio para que aplique y
+// reinicie el juego"): al salir de OPCIONES con VSYNC o SIN BORDES cambiados. game.js `avisoReinicio`.
+// (21/12, el autor via DEMO: "Yes, both"): en la hoja de papel como el del tutorial; se abre desde OPCIONES, asi que sus
+// respuestas van en la tira RECORTADA (mas adentro)
+export function drawAvisoReinicio({ sel }) {
+  hojaAviso({ sel, titulo: T('avisoReiTitulo'), texto: T('avisoReiTexto'), sub: '', botones: ['avisoReiAhora', 'avisoReiDespues'], nivel: 3 });
+}
+/** RESTAURAR VALORES (12/12): la misma caja, CANCELAR de entrada */
+export function drawAvisoRestaurar({ sel, enJuego }) {   // (21/12) en papel; desde la pausa, la tira de zigzag
+  hojaAviso({ sel, titulo: T('avisoResTitulo'), texto: T('avisoResTexto'), sub: T('avisoResSub'), botones: ['avisoResSi', 'avisoResNo'], nivel: enJuego ? 1 : 3 });
 }

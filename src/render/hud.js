@@ -678,7 +678,7 @@ export function drawRotuloDespegue(rot, sale = 0, y0 = 8, x0 = 10) {
     ctx.fillText(vis, x, y);
     // el cursor: en el renglon que se esta escribiendo, y titilando en el ultimo cuando ya termino
     const escribiendo = n < txt.length, ultimo = i === rot.lineas.length - 1;
-    if (escribiendo ? Math.sin(performance.now() / 70) > -0.3 : ultimo && Math.sin(rot.t * 8) > 0) { ctx.globalAlpha = a0 * 0.8; px(x + w + 1, y - 7, 4, 8, P.acento); }
+    if (escribiendo ? Math.sin(performance.now() / 70) > -0.3 : ultimo && Math.sin(rot.t * 8) > 0) { ctx.globalAlpha = a0 * 0.8; px(x + w + 1, y - 7, 4, 8, '#f2cf4a'); } // (21/12, el autor: "el indicador de tipeo tecla del color de cada texto")
     y += 14;
     if (escribiendo) break;
   }
@@ -1267,7 +1267,7 @@ function letrasAviso(txt, n, col, cursor, k = 1) {
   if (b && b.x1 > x && b.x0 < x + w && b.y0 < y + 2 * k && b.y1 > y - 8 * k) ctx.globalAlpha = 0.3;
   ctx.lineJoin = 'round'; ctx.lineWidth = 2 * k; ctx.strokeStyle = '#0a0e11cc'; ctx.strokeText(vis, x, y);
   ctx.fillStyle = col; ctx.fillText(vis, x, y);
-  if (cursor) px(Math.round(x + vw) + 1, y - 7 * k, 4 * k, 8 * k, P.acento);
+  if (cursor) px(Math.round(x + vw) + 1, y - 7 * k, 4 * k, 8 * k, col); // (21/12, el autor: "el indicador de tipeo tecla del color de cada texto")
   ctx.restore();
 }
 function drawAvisoMedio(enPista) {

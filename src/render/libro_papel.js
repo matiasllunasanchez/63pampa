@@ -282,7 +282,7 @@ function lista(w, textOf) {
     const t = textOf(r), col = r.disabled ? (on ? UI.tintaBaja : '#7c878c') : r.back ? (on ? UI.sello : '#b08a7e') : on ? UI.tinta : P.ink;
     const dos = t.desc && !r.back && (on || !r.disabled);
     if (on) {
-      cinta(X - 7, y - 10, XR - X + 13, dos ? 21 : 14);
+      cinta(X - 7, y - 10, XR - X + 13, dos ? 21 : 14, 3);   // (21/12) el libro, mas adentro: la RECORTADA
     }
     ctx.fillStyle = col; entra(t.name, X, y, menuFont, r.disabled ? 6.5 : 8, XR - X);
     // la linea chica: en la cinta marcada, a maquina y en tinta (como las cintas de los menus); en las otras, sobre el fondo oscuro,
@@ -320,8 +320,8 @@ function avance(m, li, t, trazo) {
 export function pieJuan(caja, li, listo) {
   const pad = padActivo(), g = (p, k) => glifos.glifosDe(pad ? padTexto(p) : k, pad), LADO = 8, y = caja.by + caja.bh - 4 - LADO;
   ctx.font = '5px monospace'; ctx.fillStyle = UI.sello; ctx.textAlign = 'left';
-  const pon = (gl, txt, x) => { glifos.dibujar(gl, x, y, LADO, 0, UI.sello); const xt = x + glifos.medir(gl, LADO) + 3; ctx.font = '5px monospace'; ctx.fillStyle = UI.sello; ctx.textAlign = 'left'; ctx.fillText(txt, xt, y + LADO - 1.5); };   // (medir deja puesta su letra)
-  const mide = (gl, txt) => { const a = glifos.medir(gl, LADO); ctx.font = '5px monospace'; return a + 3 + ctx.measureText(txt).width; };
+  const pon = (gl, txt, x) => { glifos.dibujar(gl, x, y, LADO, 0, UI.sello); const xt = x + glifos.medir(gl, LADO, UI.sello) + 3; ctx.font = '5px monospace'; ctx.fillStyle = UI.sello; ctx.textAlign = 'left'; ctx.fillText(txt, xt, y + LADO - 1.5); };   // (medir deja puesta su letra)
+  const mide = (gl, txt) => { const a = glifos.medir(gl, LADO, UI.sello); ctx.font = '5px monospace'; return a + 3 + ctx.measureText(txt).width; };
   ctx.globalAlpha = 0.5;
   pon(g('◯', '←'), T('backPrompt'), caja.bx + 39);   // (al pie del texto: abajo de la cara va el nombre)
   const gs = g('cruceta ▼', '↓'); pon(gs, T('libroSaltar'), caja.bx + (caja.bw - mide(gs, T('libroSaltar'))) / 2);
