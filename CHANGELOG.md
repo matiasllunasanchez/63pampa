@@ -21,9 +21,9 @@ anterior y se sube el número que corresponde:
 - **Tablero gastado:** tornillos, bisel, juntas, remaches y mugre sobre las placas. Todas las agujas iguales a la de velocidad; la del combustible, más larga y fina. Las marcas de los relojes, con trazo suave.
 - **Arma secundaria:** selector de tres renglones con lámparas, VACÍO en amarillo, y el tanque dibujado en corte con el combustible a su nivel real. La rueda usa los mismos dibujos.
 - **Testigos:** combustible, velocidad, altura y gas como luces planas de auto viejo, prendidas en su color. Una luz del R3 en POTENCIA.
-- **Horizonte y brújula** centrados; el avioncito del horizonte, en trazo.
+- **Horizonte y brújula** centrados, también las letras de la brújula; el avioncito del horizonte, en trazo. En ALTURA, POTENCIA y CAÑÓN, la aguja y la escala un poco más arriba.
 - **Turbina:** el brillo de la tobera sigue al gas, y el turbo vuelve a ser azul eléctrico.
-- **Hielo:** copo nuevo y escarcha en el vidrio.
+- **Hielo:** copo nuevo y escarcha en el vidrio; cubre la caja entera, tornillos incluidos, con agujas de hielo rectas.
 - **Alarma:** un solo borde, al mismo ritmo que el aviso.
 - **DESTREZA:** la leyenda en papel, con los aros en lápiz de color.
 - **Piloto y estante:** borde, remaches y foto redondeada. JUAN y el globito de ESTAMPITAS, más chicos.
