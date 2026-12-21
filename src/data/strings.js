@@ -2245,7 +2245,7 @@ export const STRINGS = {
     base_va_sub: 'BACK, REPAIRED, IN {s} S', base_vuelve: 'REPAIRED AND READY',
     banco_titulo: 'UPGRADES', banco_sub: 'CHOOSE AN UPGRADE TO USE UNTIL THE END OF THE LEVEL',
     banco_rota: 'NOT POSSIBLE', banco_uso: 'ONE USE',
-    modeAlbum: 'STICKERS', modeAlbumDesc: 'What you have discovered about the Malvinas war: cards, weapons and what flying there was like',
+    modeAlbum: 'STICKERS', modeAlbumDesc: 'Learn about what you played',
     modeGracias: 'THANKS', modeGraciasDesc: 'TO THE PEOPLE WHO MADE THIS GAME POSSIBLE',
     gr_titulo: 'THANKS', gr_url: '@malvinasdiaxdia',
     gr_l1: 'Thanks to the people at @malvinasdiaxdia', gr_l2: 'Their excellent work motivated me a lot to make this game.',
