@@ -7,7 +7,10 @@ import { P } from '../data/palette.js';
 import { JUAN } from '../data/libro_mapa.js';
 import { busto } from './retratos.js';
 
-const NOMBRE = 7, AIRE = 5;   // el renglon del nombre, y lo que separa la cara del texto
+// (21/12, el autor via DEMO: "el espacio entre el nombre y el texto de abajo tiene qe ser el mismo qe hay a la derecha, y el nombre mas
+// chico"): el nombre en 3,5 (era 5) y su renglon de 7 a 4,5; AIRE es lo que separa la cara del texto a la derecha Y el nombre del
+// primer renglon de abajo
+export const NOMBRE = 4.5, AIRE = 5;
 /** Lo que ocupa la cara de `lado` px con su nombre. */
 export const altoJuan = lado => lado + NOMBRE;
 export const anchoJuan = lado => lado + AIRE;
@@ -18,8 +21,8 @@ export function caraJuan(x, y, lado, col = P.acento) {
   busto(JUAN.cara, x, y, lado);
   ctx.globalAlpha *= 0.7; ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, lado - 1, lado - 1);
   ctx.globalAlpha /= 0.7;
-  ctx.font = 'bold 5px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = col;
-  ctx.fillText(JUAN.quien, x + lado / 2, y + lado + 5.5);
+  ctx.font = 'bold 3.5px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = col;
+  ctx.fillText(JUAN.quien, x + lado / 2, y + lado + NOMBRE);
   ctx.restore();
 }
 /** Parte `txt` con la fuente ACTIVA dejandole lugar a la cara: los primeros `n` renglones, corridos a su derecha; los que
@@ -32,4 +35,12 @@ export function renglonesJuan(txt, ancho, lado, n) {
   }
   if (line) out.push({ t: line, dx: dx() });
   return out;
+}
+/** El texto que rodea a Juan con la letra ACTIVA, la cara arriba a la izquierda a `subeCara` arriba del primer renglon (base en 0):
+ *  `n` = cuantos renglones van al costado de la cara (su parte de arriba cae al lado de cara + nombre) y `dy` = cuanto se corren los
+ *  que siguen para que entre el nombre y el primero de abajo haya justo AIRE, como entre la cara y el texto. */
+export function juanAlLado(lado, paso, subeCara) {
+  const asc = ctx.measureText('Hd').actualBoundingBoxAscent || paso * 0.6, pie = lado + NOMBRE - subeCara;
+  const n = Math.max(1, Math.ceil((pie + asc) / paso));
+  return { n, dy: pie + AIRE + asc - n * paso };
 }

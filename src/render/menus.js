@@ -16,7 +16,7 @@ import { MISSIONS, climaxOf } from '../data/missions.js';
 import { LIBRO_VUELO, LIBRO_PROXIMAS } from '../data/libro_vuelo.js';
 import { drawLibroPapel } from './libro_papel.js';
 import { CREDITO_COSTA } from '../data/libro_mapa.js';
-import { caraJuan, renglonesJuan, altoJuan } from './juan.js';
+import { caraJuan, renglonesJuan, altoJuan, juanAlLado } from './juan.js';
 import { MARCAS } from '../data/album_marcas.js';
 import { cuentaJuan } from '../data/juan_notas.js';
 import { TUTORIAL_ETAPAS } from '../data/tutorial.js';
@@ -659,8 +659,10 @@ export function drawModeSelect(w) {
     // blanco adentro con un poco de aire"): pegada a la esquina de arriba del nombre
     if (opts[i].badge > 0) {
       const mn = ctx.measureText(opts[i].name), num = String(Math.min(99, opts[i].badge));
-      ctx.font = menuFont(8); const tw = ctx.measureText(num).width;
-      const r = Math.max(5, tw / 2 + 2.5), bx = x + mn.width + r + 1, by = y - mn.actualBoundingBoxAscent + 1;
+      // (21/12, el autor via DEMO: "mas chico el indicador de notificacion" / "y alineado con estampitas"): 2/3 del tamaño, centrado
+      // en el alto de las mayusculas del nombre y con un poco de aire despues de la palabra
+      ctx.font = menuFont(5.5); const tw = ctx.measureText(num).width;
+      const r = Math.max(3.4, tw / 2 + 1.7), bx = x + mn.width + r + 2.5, by = y - mn.actualBoundingBoxAscent / 2;
       ctx.fillStyle = '#e8321e'; ctx.beginPath(); ctx.arc(bx, by, r, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(num, bx, by + 0.5);
@@ -3154,18 +3156,19 @@ function drawAlbumDetalle(e, visto, w) {
   // rodea. QUE ENTRE ENTERA (13/12, via MARKETING) Y CON AIRE ABAJO (18/12: CHAFITAS quedaba apoyada en el borde): se prueban
   // [letra, paso, cara] de mayor a menor hasta que entra (n renglones entran si (n − 1)·paso ≤ lo que queda: el primero va en `yy`)
   const conJuan = cuentaJuan(e), tope = y + ph - (e.tipo === 'mision' ? 3 : 8) - (fraseH ? fraseH + 12 : 0);   // (las salidas, como estaban: con mas aire se desplazarian mas)
-  let hl, paso, JL;
+  let hl, paso, JL, jd = { n: 0, dy: 0 };
   for (const [fs, p, c] of [[8, 10, 24], [8, 9, 24], [7.5, 8.5, 24], [7, 8, 22], [7, 7.5, 20], ...(conJuan ? [[6.5, 7, 18]] : [])]) {
     // (21/12, el autor via DEMO: "JUAN es LO QUE DICE JUAN… siempre qe habla juan esta con handrwiting"): lo que cuenta Juan, con su
     // letra y a lapiz (la Caveat, en el mismo cuerpo, sale mas chica que la Josefin); lo que no cuenta el, como estaba
     ctx.font = conJuan ? juanFont(fs) : uiFont('JosefinSans', fs, ''); paso = p; JL = conJuan ? c : 0;
-    hl = JL ? renglonesJuan(hisTxt, ancho, JL, Math.ceil((altoJuan(JL) - 1) / paso)) : lineasDe(hisTxt, ancho).map(t => ({ t, dx: 0 }));
-    if ((hl.length - 1) * paso <= tope - yy) break;
+    jd = JL ? juanAlLado(JL, paso, 6) : { n: 0, dy: 0 };
+    hl = JL ? renglonesJuan(hisTxt, ancho, JL, jd.n) : lineasDe(hisTxt, ancho).map(t => ({ t, dx: 0 }));
+    if ((hl.length - 1) * paso + (hl.length > jd.n ? jd.dy : 0) <= tope - yy) break;
   }
   // …Y SI NI ASI ENTRA (13/12: las salidas largas del libro — r6 pide 19 renglones), SE DESPLAZA SOLA: arranca quieta,
   // sube despacio hasta mostrar el ultimo renglon, espera y vuelve arriba. Sin teclas nuevas: el album ya usa todas las
   // flechas para recorrer la grilla. El reloj arranca cada vez que se marca otra estampita.
-  const cabe = Math.floor((tope - yy) / paso + 1e-6) + 1;
+  const cabe = Math.floor((tope - yy - (hl.length > jd.n ? Math.max(0, jd.dy) : 0)) / paso + 1e-6) + 1;
   let off = 0;
   if (hl.length > cabe) {
     if (ALBUM_INFO.id !== e.id) ALBUM_DESPL.t0 = w.t;
@@ -3177,7 +3180,7 @@ function drawAlbumDetalle(e, visto, w) {
   let dibujados = 0;
   const hTr = tramosMarca(hl.map(l => l.t), hisTxt, marcaH);
   for (let i = 0; i < hl.length; i++) {
-    const ly = yy + i * paso - off;
+    const ly = yy + i * paso - off + (i >= jd.n ? jd.dy : 0);   // (21/12: los de abajo de Juan, a AIRE de su nombre)
     if (ly > tope + 1e-6) break;
     if (ly < yy - paso + 1) continue;
     lineaMarcada(hTr[i], x + pad + hl[i].dx, ly, (t, tx2, ty, on) => {

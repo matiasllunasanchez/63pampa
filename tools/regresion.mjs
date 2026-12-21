@@ -1252,7 +1252,9 @@ test('la fila del tablero: las mismas cajas en PATRIA y CICLO, con y sin armas n
     assert.equal(normal, ref, `${modo}: la fila del tablero no es la de POR LA PATRIA`);
     assert.equal(sinNada, ref, `${modo}: sin armas ni chafitas la fila cambia de forma (el SECUNDARIA y su caja de chafitas van siempre)`);
   }
-  assert.ok(ref.includes('294,170,22,6'), 'falta la caja de las chafitas debajo del SECUNDARIA: ' + ref);
+  // (21/12, el autor: "EXCELENTE lo del arma secundaria"): el SECUNDARIA es UN selector con luces de 22 x 26 —tanques, bomba y chafitas en
+  // sus renglones— en vez de dos cajas; tiene que estar siempre, el mismo
+  assert.ok(ref.includes('294,150,22,26'), 'falta el selector del SECUNDARIA: ' + ref);
 });
 
 // EL HERCULES SIN CAÑON (18/12, el autor: "se le saca el cañón"): no lo trae, no lo gana y no se le rompe

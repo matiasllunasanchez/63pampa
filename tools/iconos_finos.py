@@ -174,6 +174,97 @@ for x in range(1, 3): im.putpixel((x, C - 3), 255); im.putpixel((x, C + 3), 255)
 det.putpixel((15, C), 255); det.putpixel((16, C), 255)
 I['skyhawk'] = terminar(im, detalle=det)
 
+# (21/12, el autor: "todos estos iconos hay qe mejorarlos… los de combustible, velocidad, agua altura, y gas… igual como mejoramos la
+# chapa"): los cuatro de abajo con volumen —luz de un lado y sombra del otro, reflejos, juntas, la manguera del surtidor, el viento
+# detras de los cheurones, la espuma de la ola, el fuelle y las marcas de la guia del gas—. Dibujados con el rasterizador en
+# Python puro de la sesion (aca no habia numpy ni PIL) y pegados TERMINADOS: pisan a los de arriba.
+I['nafta'] = [
+    '.....................',
+    '...oooooooo..........',
+    '..ohhhhhhhho...oooo..',
+    '.ohggggggggho.ohhhho.',
+    '.oghggsssssgo.oggggo.',
+    '.oghhhxxxxsgo.oggggo.',
+    '.oghhxxxxxsgoogssgso.',
+    '.oghxxxxxxsgogooogo..',
+    '.oghxxxxxxsgoo..ogo..',
+    '.oghhhhhhhsgo...ogo..',
+    '.oghsssssssgo...ogo..',
+    '.oghoooooosgo...ogo..',
+    '.oghhhhhhhsgho..oso..',
+    '.oghsssssssgshooho...',
+    '.oghoooooosgoshoso...',
+    '.oghhhhhhhsgoosgo....',
+    '.oghggggggsgoooo.....',
+    'ohgggggggggghho......',
+    'ogggggggggggggo......',
+    'ossssssssssssso......',
+    '.ooooooooooooo.......',
+]
+I['vel'] = [
+    '.....ooo...ooo.....',
+    '....ohhho.ohhho....',
+    '.ooo.ohgho.ohgho...',
+    'ogggo.ohgho.ohgho..',
+    '.ooo..oshghooshgho.',
+    '.......oshgo.oshgo.',
+    '.oooo...oshho.oshho',
+    'oggggo...ogggo.oggo',
+    '.oooo...ohgso.ohgso',
+    '.......ohgso.ohgso.',
+    '.ooo..ohgssoohgsso.',
+    'ogggo.ogsso.ogsso..',
+    '.ooo.ohsso.ohsso...',
+    '....ogsso.ogsso....',
+    '.....ooo...ooo.....',
+]
+I['alt'] = [
+    '..........o..........',
+    '.........oho.........',
+    '........ohgho........',
+    '.......ohgggho.......',
+    '......ohgggggho......',
+    '.....ohgggggggho.....',
+    '....ohgggggggggho....',
+    '...ogssghgggsgssgo...',
+    '....oooghgggsgooo....',
+    '......oghgggsgo......',
+    '......oghgggsgo......',
+    '......oghgggsgo......',
+    '......osgssssso..o...',
+    '......oohooooo.oohoo.',
+    '.oo.oohhghho.oohhghho',
+    'ohhohhgggghhohhggggho',
+    'ogghgggsssgghgggsssgo',
+    'osgggssooosgggssoooso',
+    '.osssoo...osssoo...o.',
+    '..ooo......ooo.......',
+    '.....................',
+]
+I['gas'] = [
+    '......ooooo......',
+    '.....ohhhhho.....',
+    '....ohhhgggho....',
+    '...ohghhggggho...',
+    '...oghgggggggo...',
+    '...ogggggggggo...',
+    '...osgggggggso...',
+    '....osgggggso....',
+    '.....osgggso.....',
+    '......ohgso......',
+    '......ohgso......',
+    '.....oohgsoo.....',
+    '....ohgsssgho....',
+    '....ogooooogo....',
+    '.ooooghhhhhgoooo.',
+    'ohhghgggsggghghho',
+    'oggossssossssoggo',
+    'oggoooooooooooggo',
+    'ogghhhhhhhhhhhggo',
+    'ossssssssssssssso',
+    '.ooooooooooooooo.',
+]
+
 # los que tienen colores PROPIOS (y no el de quien dibuja): la bomba. En `mono` se dibujan igual con los
 # tonos de un solo color (ver render/iconos.js).
 PAL = {'bomba': {'o': '#3a2a14', 'h': '#fffaf0', 'g': '#efe3c6', 's': '#c4b28e',
