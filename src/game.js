@@ -3696,7 +3696,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     let libroCap = { sel: -1, abre: false };
     function libroCapNav(dir) {
       const a = libroDef().aviones[libroAvSel], pl = a && PLANES.find(p => p.key === a.plane);
-      const n = pl ? capacidadesDe(pl, getLang()).length : 0;
+      const n = pl ? capacidadesDe(pl, getLang(), { libro: true }).length : 0;   // (21/12: la tira del libro, sin lo de los modos sueltos)
       if (!n) return;
       if (libroCap.sel < 0) libroCap = { sel: dir > 0 ? 0 : n - 1, abre: false };
       else libroCap = { sel: (libroCap.sel + dir + n) % n, abre: true };

@@ -198,8 +198,13 @@ export function frenaAlRas(key, id, alto) {
  *  en el selector: cada pieza es un icono de la hoja de las cartas (`icono`, data/iconos_cartas.js), un rotulo
  *  corto debajo (`r`), si la tiene o no (`ok`: false la tacha) y el detalle que sale al pasar el mouse (`t`).
  *  Solo dice lo que ya decide el juego (planes.js, este perfil, el calibre y el radar). */
-export function capacidadesDe(pl, lang = 'es') {
+/** `op.libro` (21/12, el autor via DEMO, eligiendo avion en el LIBRO DE VUELO: "esta descripcion aca no aplica porque estoy por
+ *  jugar una mision historica porque me hablas de modos de juego ?"): sin lo que es de los modos sueltos — la MEJORA cada tantos
+ *  km (el banco: solo `suelto()` en game.js) y las FALLAS (su texto es de POR LA PATRIA y CICLO) — y el Exocet sin el "se gana
+ *  como mejora": en el libro lo trae la carga de la mision. */
+export function capacidadesDe(pl, lang = 'es', op = {}) {
   if (!pl) return [];
+  const libro = !!op.libro;
   const en = lang === 'en', pf = perfilDe(pl.key), out = [];
   const pz = (icono, ok, r, es, eng) => out.push({ icono, ok, r, t: en ? eng : es });
   const cal = CALIBRE_AVION[pl.key] || '20';
@@ -208,7 +213,7 @@ export function capacidadesDe(pl, lang = 'es') {
   else if (pl.sinCanon) pz('canon', false, en ? 'GUN: UPGR.' : 'CAÑÓN: MEJORA', 'Sin cañón: se gana como mejora', 'No gun: earned as an upgrade');
   else if (pl.canon) pz('canon', true, en ? 'OWN GUN' : 'CAÑÓN PROPIO', 'Su propio cañón', 'Its own gun');
   else pz('canon', true, (en ? 'GUNS ' : 'CAÑÓN ') + cal + ' MM', 'Dos cañones de ' + cal + ' mm', 'Two ' + cal + ' mm guns');
-  if (pl.key === 'supere') pz('exocet', true, 'EXOCET', 'Puede llevar el Exocet AM39 (se gana como mejora)', 'Can carry the Exocet AM39 (earned as an upgrade)');
+  if (pl.key === 'supere') pz('exocet', true, 'EXOCET', libro ? 'Puede llevar el Exocet AM39' : 'Puede llevar el Exocet AM39 (se gana como mejora)', libro ? 'Can carry the Exocet AM39' : 'Can carry the Exocet AM39 (earned as an upgrade)');
   // (13/11, el autor: "no se entiende que es SI / NO"): el rotulo NOMBRA la cosa; si no la tiene, va en gris
   pz('hercules', pl.sonda !== false, en ? 'TANKER' : 'CHANCHA',
     pl.sonda === false ? 'Sin sonda de reabastecimiento: no hay Chancha' : 'Reabastece en vuelo de la Chancha (el KC-130)',
@@ -246,6 +251,7 @@ export function capacidadesDe(pl, lang = 'es') {
   const G = { armas: ['armas', 'weapons'], defensa: ['defensa', 'defence'], alcance: ['alcance', 'range'], poderes: ['poderes', 'powers'],
     taller: ['taller', 'workshop'], inteligencia: ['inteligencia', 'intelligence'], piruetas: ['piruetas', 'manoeuvres'] };
   const mas = Object.keys(pf.grupos).filter(g => pf.grupos[g] > 1).map(g => G[g] ? G[g][en ? 1 : 0] : g);
+  if (libro) return out;   // (lo que sigue es de los modos sueltos)
   const km = pf.bancoKm || 6;
   pz('cajon', true, (en ? 'UPGR. ' : 'MEJORA ') + km + ' KM', 'En POR LA PATRIA y CICLO: una mejora cada ' + km + ' km' + (mas.length ? ', con más cartas de ' + mas.join(' y ') : ''),
     'In POR LA PATRIA and CICLO: an upgrade every ' + km + ' km' + (mas.length ? ', with more ' + mas.join(' and ') + ' cards' : ''));

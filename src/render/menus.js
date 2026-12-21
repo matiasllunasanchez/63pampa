@@ -227,15 +227,16 @@ function rotulo2(txt, cx, y, ancho) {
   ctx.fillText(txt.slice(corte + 1), cx, y + 3.4, ancho);
 }
 /** La maquina de escribir de la eleccion de avion (21/12): la historia de la ficha y el detalle de la franja. */
-const FICHA_MAQ = 5.1, FRANJA_MAQ = 3.9, CAP_MAQ_MIN = 3.9;
+// (21/12, el autor via DEMO: "texto mas chico en esta zona"): el detalle de los iconos arranca en 4.6, no en el cuerpo de la ficha
+const FICHA_MAQ = 5.1, FRANJA_MAQ = 3.9, CAP_MAQ = 4.6, CAP_MAQ_MIN = 3.9;
 /** El alto del pie de la ficha: la tira de la CONFIGURACION. */
 const FICHA_PIE = 24;
 /** La tira de capacidades del avion `pl` (data/perfiles.js capacidadesDe) en el rectangulo `R` (el pie de la
  *  ficha), con el texto de la historia corriendo por detras. `m` = el mouse en la grilla de diseño ({x, y, on}). */
 /** `kb` (opcional, ELEGI TU AVION del libro): { sel, abre } — el item marcado con el TECLADO (o el mando) y si su
  *  detalle esta abierto; manda igual que el mouse. */
-function panelCapacidades(pl, R, m, kb) {
-  const caps = capacidadesDe(pl, getLang());
+function panelCapacidades(pl, R, m, kb, libro = false) {
+  const caps = capacidadesDe(pl, getLang(), { libro });
   if (!caps.length) return;
   // el fondo del pie, casi opaco: lo que corre por detras se adivina, no se lee encima de los iconos
   ctx.fillStyle = '#ddd1b4'; ctx.globalAlpha = 0.95; ctx.fillRect(R.x, R.y, R.w, R.h); ctx.globalAlpha = 1;
@@ -268,7 +269,7 @@ function panelCapacidades(pl, R, m, kb) {
     // A MAQUINA, como la ficha (21/12, el autor via DEMO: "Yes, typewriter"): arranca en el cuerpo de la ficha y
     // achica de a decimas hasta que entra entero en el pie (el mas largo, el Mirage, queda en 4.3: mas que la franja)
     ctx.textAlign = 'left'; ctx.fillStyle = UI.tinta;
-    let tam = FICHA_MAQ, lineas;
+    let tam = CAP_MAQ, lineas;
     for (;; tam = Math.round((tam - 0.1) * 10) / 10) {
       ctx.font = fuenteCruda('SpecialElite', tam); lineas = renglones(c.t, R.w - ancho - 7);
       if (lineas.length * tam * 1.15 <= R.h - 2 || tam <= CAP_MAQ_MIN) break;
@@ -1390,7 +1391,7 @@ export function drawLibroAvion(w) {
   }
   if (pl) {
     ctx.save(); ctx.scale(U, U);
-    panelCapacidades(pl, { x: (M.x + 7) / U, y: (M.y + M.h - 42) / U, w: (M.w - 14) / U, h: (FICHA_PIE - 1) }, w.mouse, w.cap);
+    panelCapacidades(pl, { x: (M.x + 7) / U, y: (M.y + M.h - 42) / U, w: (M.w - 14) / U, h: (FICHA_PIE - 1) }, w.mouse, w.cap, true);   // (21/12) el libro: sin lo de los modos sueltos
     ctx.restore();
   }
 }
