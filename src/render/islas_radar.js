@@ -4,12 +4,14 @@
 import { ctx, W, H } from './ctx.js';
 import { T } from '../core/i18n.js';
 import { anilloCercania } from './cercania.js';
+import { RADAR_AMIGO_OP } from '../data/tuning.js';
 
 const COL = { gb: [96, 255, 120], arg: [140, 210, 255] };
 
 export function drawRedIslas(R) {
   if (!R || !R.tramos.length) return;
-  const c = COL[R.bando] || COL.gb, T = R.tramos, k = R.bando === 'gb' && R.visto ? 1 : 0.7;
+  // (20/12, el autor via DEMO: "en ISLAS el radar amigo bajar a opacidad 20%"): el nuestro, el 20 % del 0,7 de antes (systems/islas/radar3d.js)
+  const c = COL[R.bando] || COL.gb, T = R.tramos, k = R.bando === 'arg' ? RADAR_AMIGO_OP : R.visto ? 1 : 0.7;
   ctx.lineWidth = 1;
   for (let i = 0; i < T.length; i += 6) {
     const a = T[i + 4] * k, o = T[i + 5];

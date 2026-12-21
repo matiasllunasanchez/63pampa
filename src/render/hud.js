@@ -55,6 +55,7 @@ import { litrosQuedan } from '../core/nafta.js';
 import { attitude } from '../core/horizon.js';
 import { retrato, silueta } from './retratos.js';
 import { icono, iconoEn, tonos } from './iconos.js';
+import { RUEDA, bloque as bloqueRueda } from '../core/rueda_texto.js';
 import { ICONO_BUQUE, ICONO_BUQUE_NOMBRE, CANON_METAL } from '../data/iconos.js';
 import { SHIP_CLASS } from '../data/ships.js';
 import { carasGeneral } from '../data/pilotos_generales.js';
@@ -1192,10 +1193,18 @@ function drawPuntosA() {
 }
 /** LA AMENAZA, solo las rayitas: cinco, que se prenden de a media con cada nivel (OLEADA.km) y no se apagan. Laten al subir. */
 const AMEN_W = 5 * 4 + 5, AMEN_H = 7;
-function drawAmenazaA(y, o) {
-  const x = W - MARGEN - AMEN_W, v = run.amenazaSube ? performance.now() / 1000 - run.amenazaSube.t : Infinity;
-  const col = v < 1.5 && Math.sin(v * 16) > 0 ? '#ffffff' : OLEADA_COL[Math.min(4, Math.floor(o.nivel * 5))], lit = o.max ? 5 : Math.round((1 + (o.n - 1) * 0.4) * 2) / 2;   // (el nivel 1 ya prende una; el tope, las cinco)
-  plate(x, y, AMEN_W, AMEN_H); marcaPanelDer(y + AMEN_H);
+function drawAmenazaA(y0, o) {
+  // (21/12) arriba del aviso MÁS ENEMIGOS, o volviendo de ahi a su lugar (ver avisoMedio.barra)
+  const B = avisoMedio.barra, ahora = performance.now() / 1000, x0 = W - MARGEN - AMEN_W;
+  if (B && B.fin == null && ahora - B.visto > 0.1) B.fin = B.visto;   // (el aviso quedo esperando: vuelve)
+  const u = !B ? 1 : B.fin == null ? 0 : Math.min(1, (ahora - B.fin) / BARRA_VUELTA), e = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+  if (B && u >= 1) avisoMedio.barra = null;
+  const x = B ? Math.round(B.x + (x0 - B.x) * e) : x0, y = B ? Math.round(B.y + (y0 - B.y) * e) : y0;
+  const v = run.amenazaSube ? performance.now() / 1000 - run.amenazaSube.t : Infinity;
+  // (21/12, el autor via DEMO: "El cuadradito deberia ser rojo"): el rojo de MÁS ENEMIGOS en todos los niveles —antes OLEADA_COL, verde →
+  // amarillo → naranja → rojo segun el nivel—; el titileo blanco al subir queda
+  const col = v < 1.5 && Math.sin(v * 16) > 0 ? '#ffffff' : AMENAZA.SUBE, lit = o.max ? 5 : Math.round((1 + (o.n - 1) * 0.4) * 2) / 2;   // (el nivel 1 ya prende una; el tope, las cinco)
+  plate(x, y, AMEN_W, AMEN_H); if (x === x0 && y === y0) marcaPanelDer(y + AMEN_H);
   for (let i = 0; i < 5; i++) { const k = Math.max(0, Math.min(1, lit - i)); px(x + 3 + i * 4, y + 2, 3, 3, '#2a3238'); if (k > 0) px(x + 3 + i * 4, y + 2, k < 1 ? 1.5 : 3, 3, col); }
 }
 /** LOS MISILES QUE TE ESTAN ENGANCHANDO, debajo del radar: dos lugares FIJOS —SEA DART, y SEA CAT / SEA WOLF— que entran del
@@ -1253,10 +1262,18 @@ function drawAvisoAlarmas(x, y, w) {
  *  momento y se BORRA letra por letra, como con la tecla de borrar. De a uno: si llegan juntos, esperan. Si el avion pasa
  *  por ahi atras, se aclara. */
 const AVISO = { Y: 44, CPS: 26, BORRA: 34, QUEDA: 1.5, ESPERA: 5 };
-const avisoMedio = { antes: 0, cola: [], vistos: new WeakSet(), amenaza: 0, rumbo: -9 };
+/** MÁS ENEMIGOS / AMENAZA MÁXIMA (21/12, el autor via DEMO: "el mas enemigos debe ser rojo mas fuerte y glow"): antes #ff7a5a (salmon); ahora
+ *  el rojo de la caja de la muerte y su resplandor (MUERTE_GLOW), un poco mas en la MÁXIMA. El contorno oscuro de siempre lo deja leer sobre todo. */
+const AMENAZA = { SUBE: '#ff3b24', TOPE: '#ff2a14', GLOW: 8, GLOW_TOPE: 12 };
+const avisoMedio = { antes: 0, cola: [], vistos: new WeakSet(), amenaza: 0, rumbo: -9, barra: null };
+/** LA BARRA DE AMENAZA VIENE AL AVISO (21/12, el autor via DEMO: "cuando aparece MAS ENEMIGOS la barrita que suma enemigos que esta a la
+ *  derecha se pone por encima centrado del texto mas enemigos, y cuando se va el texto la barrita se mueve hacia la derecha a su ubicacion,
+ *  para que el usuario entienda eso"): mientras se ve el aviso, drawAmenazaA la dibuja centrada arriba del texto (`barra`: donde y hasta
+ *  cuando); al irse el aviso vuelve a su lugar en BARRA_VUELTA s, con aceleracion y frenada. Una sola barra: la del lugar no se dibuja. */
+const BARRA_VUELTA = 0.6, BARRA_AIRE = 3;
 /** `k`: la escala (RUMBO A MALVINAS va a la mitad, RUMBO_K; los demas, enteros), alrededor del mismo centro. */
 const RUMBO_K = 0.5;   // (19/12, el autor via DEMO: "RUMBO A MALVINAS mas chico, a la mitad")
-function letrasAviso(txt, n, col, cursor, k = 1) {
+function letrasAviso(txt, n, col, cursor, k = 1, glow = 0) {
   if (n <= 0 && !cursor) return;
   ctx.save();
   ctx.font = filaFont(10 * k); ctx.letterSpacing = k + 'px'; ctx.textAlign = 'left';
@@ -1266,18 +1283,20 @@ function letrasAviso(txt, n, col, cursor, k = 1) {
   const b = cajaAvionHud();
   if (b && b.x1 > x && b.x0 < x + w && b.y0 < y + 2 * k && b.y1 > y - 8 * k) ctx.globalAlpha = 0.3;
   ctx.lineJoin = 'round'; ctx.lineWidth = 2 * k; ctx.strokeStyle = '#0a0e11cc'; ctx.strokeText(vis, x, y);
+  // el resplandor: dos pasadas con sombra roja (una sola casi no se veia sobre el cielo claro)
+  if (glow) { ctx.save(); ctx.shadowColor = MUERTE_GLOW; ctx.shadowBlur = glow * (ctx.getTransform().a || 1); ctx.fillStyle = col; ctx.fillText(vis, x, y); ctx.fillText(vis, x, y); ctx.restore(); }
   ctx.fillStyle = col; ctx.fillText(vis, x, y);
   if (cursor) px(Math.round(x + vw) + 1, y - 7 * k, 4 * k, 8 * k, col); // (21/12, el autor: "el indicador de tipeo tecla del color de cada texto")
   ctx.restore();
 }
 function drawAvisoMedio(enPista) {
-  const A = avisoMedio, now = performance.now() / 1000, pon = (txt, col, listo, libre, k = 1) => A.cola.push({ txt, col, llega: now, t0: -1, listo, libre, k });
-  if (run.t < 0.2 || enPista) A.cola.length = 0;
+  const A = avisoMedio, now = performance.now() / 1000, pon = (txt, col, listo, libre, k = 1, glow = 0, amenaza = false) => A.cola.push({ txt, col, llega: now, t0: -1, listo, libre, k, glow, amenaza });
+  if (run.t < 0.2 || enPista) { A.cola.length = 0; A.barra = null; }
   // el rumbo que dejo escrito la pista (drawTakeoff)
   if (!enPista && rumboSuelto.lineas && now - rumboSuelto.visto < 1 && rumboSuelto.sale < 1 && A.rumbo !== rumboSuelto.visto) { A.rumbo = rumboSuelto.visto; pon(rumboSuelto.lineas[0], '#f2cf4a', true, false, RUMBO_K); }
   for (const { c } of cartelesAhora(now)) if (c.pestana === 'radar' && !A.vistos.has(c)) { A.vistos.add(c); pon(c.txt, c.col || P.accent, false, true); letreros.quita('radar'); }
   const s = run.amenazaSube;
-  if (s && s.t !== A.amenaza) { A.amenaza = s.t; if (now - s.t < 1) pon(T(s.max ? 'hud_oleadaTope' : 'hud_oleadaSube'), '#ff7a5a'); }
+  if (s && s.t !== A.amenaza) { A.amenaza = s.t; if (now - s.t < 1) pon(T(s.max ? 'hud_oleadaTope' : 'hud_oleadaSube'), s.max ? AMENAZA.TOPE : AMENAZA.SUBE, false, false, 1, s.max ? AMENAZA.GLOW_TOPE : AMENAZA.GLOW, true); }
   // (19/12) UNO SOLO POR VEZ con los carteles del centro (core/letrero.js): si hay uno, el mensaje espera; y la ZONA DE RADAR y la
   // ZONA LIBRE se contradicen: la que llega ultima se lleva a la otra
   const centro = letreros.ahora();
@@ -1292,8 +1311,13 @@ function drawAvisoMedio(enPista) {
   A.antes = now;
   if (q.t0 < 0) q.t0 = now;
   const L = q.txt.length, sube = q.listo ? 0 : L / AVISO.CPS, t = now - q.t0, baja = t - sube - AVISO.QUEDA;
-  if (baja > L / AVISO.BORRA) { A.cola.shift(); return; }
-  letrasAviso(q.txt, baja > 0 ? L - Math.floor(baja * AVISO.BORRA) : q.listo ? L : Math.min(L, Math.floor(t * AVISO.CPS)), q.col, t < sube || baja > 0 || Math.sin(now * 8) > 0, q.k);
+  if (baja > L / AVISO.BORRA) { A.cola.shift(); if (q.amenaza && A.barra && A.barra.fin == null) A.barra.fin = now; return; }
+  if (q.amenaza) {
+    ctx.font = filaFont(10 * q.k);
+    const top = Math.round(AVISO.Y - 3 * (1 - q.k)) - Math.ceil(ctx.measureText('M').actualBoundingBoxAscent || 7);
+    A.barra = { x: Math.round(W / 2 - AMEN_W / 2), y: top - BARRA_AIRE - AMEN_H, visto: now, fin: null };
+  }
+  letrasAviso(q.txt, baja > 0 ? L - Math.floor(baja * AVISO.BORRA) : q.listo ? L : Math.min(L, Math.floor(t * AVISO.CPS)), q.col, t < sube || baja > 0 || Math.sin(now * 8) > 0, q.k, q.glow);
 }
 function drawOdo(x, y) {
   const km = Math.max(0, run.dist) / 1000;
@@ -4327,6 +4351,11 @@ function numeroEn(cx, cy, n, col) {
 // quedan como estan (6 de alto en pantalla) y cada fila crece a 9 de la columna —a SQ_K, 6 en pantalla, el alto de una
 // lengueta—; el avion y el numero, a 7 de alto. La fila: 2 de aire, el numero (3), 2, el avion (11), 2
 const SQ_AZUL = '#5ab4ff';
+/** EL QUE SE REPARA POR FALLAS (20/12, el autor via DEMO: "con fallas los aviones pueden ser de color rojo oscuro mientras se reparan ?";
+ *  despues: "no se nota el tiempo qe tarda"): el avion y su numero en ROJO OSCURO —averiado, no el rojo de peligro (P.warn)— y lo reparado
+ *  le vuelve AZUL desde la cola hacia la nariz, al ritmo del taller (BASE_T): lleno = listo. `TALLER_RELOJ`: el relojito encima, o no. */
+const TALLER_ROJO = '#8a2c26';
+const TALLER_RELOJ = false;
 const AVION_FILA = ['....##.....', '##..###....', '##.#####...', '###########', '##.#####...', '##..###....', '....##.....'];
 const SQ_NUM = 7, SQ_VPASO = 9, SQ_W = 20;   // (17/12: SQ_NUM, la franja del numero a la izquierda del avion)   // (8: el reloj del taller de uno no pisa al de al lado; 13/12: 13 de ancho, por el Skyhawk)
 /** EN LA CABINA la columna se apoya arriba de la placa de la pirueta, al costado del piloto; si no entra hasta el techo de la
@@ -4382,8 +4411,11 @@ function squadPips() {
     // CUATRO ESTADOS (19/12, el autor via DEMO: "disponible, actual, reparacion o reparando, y derribado"): DISPONIBLE azul, ACTUAL ambar con
     // la flecha, REPARANDO claro con el reloj y el martillito (en cola: el reloj vacio, sin martillito), DERRIBADO la calavera gris. Un avion
     // con fallas que espera en la fila se ve disponible
-    const colAv = base ? P.foam : down ? CAIDO.GRIS : i === manda ? P.accent : SQ_AZUL;
+    const repara = base && !base.cola, fRep = repara ? Math.max(0, Math.min(1, 1 - base.t / BASE_T)) : 0;
+    const colAv = repara ? TALLER_ROJO : base ? P.foam : down ? CAIDO.GRIS : i === manda ? P.accent : SQ_AZUL;
     if (!down) bitmap(x + 7, Math.round(cy - 3.5), AVION_FILA, colAv);
+    // lo ya reparado, en azul: columnas del dibujo desde la cola (izquierda) hasta donde va el taller
+    if (repara && fRep > 0) { ctx.save(); ctx.beginPath(); ctx.rect(x + 7, cy - 4, Math.round(AVION_FILA[0].length * fRep), 8); ctx.clip(); bitmap(x + 7, Math.round(cy - 3.5), AVION_FILA, SQ_AZUL); ctx.restore(); }
     // EL NUMERO NO SE VA NUNCA (17/12, el autor via DEMO): el estado le cambia el color, no lo esconde
     ctx.save(); if (down) ctx.globalAlpha *= CAIDO.ALFA / NUM_ALFA;   // (el del caido, tan apagado como su calavera)
     numeroEn(xNum, cy, i + 1, colAv); ctx.restore();
@@ -4393,7 +4425,7 @@ function squadPips() {
       const xp = der ? x + w : x - 1, s = der ? 1 : -1;
       for (let c = 0; c < 4; c++) px(xp + c * s, cy - c, 1, 1 + 2 * c, P.accent);
     }
-    if (base) relojTaller(cx, cy, base.cola ? 0 : Math.max(0, Math.min(1, 1 - base.t / BASE_T)), null, true);
+    if (base && (base.cola || TALLER_RELOJ)) relojTaller(cx, cy, base.cola ? 0 : fRep, null, true);
     boomPip(i, cx, cy);
   });
   // EL INDICATIVO, arriba de la columna (17/12): una plaquita del ancho de la columna con su dibujo
@@ -4830,8 +4862,11 @@ export function drawAlerta(x, y, w, n, prog, fuera, propio, bandera) {
     const nuestra = propio || bandera === 'arg';
     ctx.fillStyle = detectando ? (latido ? RADAR_VERDE.punta : RADAR_VERDE.cerca)
       : fuera ? P.foam : nuestra ? RADAR_AZUL.eje : RADAR_VERDE.eje;
+    // CENTRADO DE VERDAD (21/12, el autor via DEMO: "fuera de radar esta mas abajo, centralo verticalmente"): la mayuscula al medio de la
+    // placa —antes la linea de base iba en 11 de 15 y la letra quedaba un punto baja; ahora en 10—; igual para los tres estados
+    // (medido en captura: la mayuscula de avisoFont(9) ocupa 5 puntos —measureText da mas, el cuadro de la fuente— y la placa 13 por dentro)
     ctx.fillText(T(detectando ? 'hud_detectando' : fuera ? 'hud_fuera_radar' : 'hud_zona_radar'),
-      x + RADAR_W - 1 + Math.round((wz + bw) / 2), y + 11);
+      x + RADAR_W - 1 + Math.round((wz + bw) / 2), y + 10);
     ctx.restore();
     ctx.textAlign = 'left';
   }
@@ -6110,7 +6145,6 @@ function relojito(cx, cy, col) {
 // (9/12, el autor: "sacar los elementos de los cuadrados, meterlos dentro de secciones en el circulo, numero debajo, texto
 // arriba; el NADA deberia decir VACIO con algun icono correspondiente"): el disco partido en porciones, una por opcion; en cada
 // una el nombre arriba, el icono y la cantidad abajo. La señalada se llena de ambar. VACIO es el pilon sin nada colgado
-const RUEDA = { R: 52, HUB: 12, MED: 33, FONDO: 'rgba(8,12,16,0.78)' };
 /** VACIO: el pilon del ala sin carga — el soporte con sus dos ganchos y, abajo, el contorno punteado de lo que no esta. */
 function iconoVacio(x, y, col) {
   ctx.save();
@@ -6134,6 +6168,7 @@ export function drawRuedaSec(r) {
     const a = -Math.PI / 2 + i * paso;
     ctx.beginPath(); ctx.arc(cx, cy, R, a - paso / 2, a + paso / 2); ctx.arc(cx, cy, HUB, a + paso / 2, a - paso / 2, true); ctx.closePath();
     ctx.fillStyle = 'rgba(232,163,61,0.26)'; ctx.fill();
+    if (n === 1) { ctx.beginPath(); ctx.arc(cx, cy, HUB, 0, Math.PI * 2); }   // (una sola: sin la raya que cierra la porcion)
     ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.stroke();
   });
   // las rayas entre porciones y el aro
@@ -6155,40 +6190,24 @@ export function drawRuedaSec(r) {
     ctx.fillStyle = 'rgba(8,12,16,0.85)'; ctx.fillRect(Math.round(cx - tw / 2), ty - 7, tw, 10);
     px(Math.round(cx - tw / 2), ty + 2, tw, 1, P.accent);
     ctx.fillStyle = P.accent; ctx.fillText(t, cx, ty); }
-  // EN CADA PORCION: el nombre arriba, el icono y la cantidad abajo
+  // EN CADA PORCION: el nombre, el dibujo y lo que hace, un bloque centrado que entra entero en ella (20/12, core/rueda_texto.js)
   r.ops.forEach((o, i) => {
-    const a = -Math.PI / 2 + i * paso, x = Math.round(cx + Math.cos(a) * RUEDA.MED), y = Math.round(cy + Math.sin(a) * RUEDA.MED);
-    const sel = o.k === r.sel, vacio = o.n === 0;
-    ctx.font = (sel ? 'bold ' : '') + '5px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = sel ? col : '#aab3b9';
-    ctx.fillText(o.nombre, x, y - 9);
-    if (o.k === 'nada') iconoVacio(x, y - 1, sel ? '#ffffff' : '#8a949b');
+    const b = bloqueRueda(n, i, o), x = cx + b.x, yi = cy + b.yIco, sel = o.k === r.sel, vacio = o.n === 0;
+    const letra = (t, tx, ty, f, neg) => { ctx.font = (neg ? 'bold ' : '') + f + 'px monospace'; ctx.fillText(t, tx, ty + f * 0.36); };   // (ty = el medio de las mayusculas)
+    ctx.textAlign = 'center'; ctx.fillStyle = sel ? col : '#aab3b9';
+    letra(o.nombre, x, cy + b.yNom, RUEDA.F_NOM, sel);
+    // QUE HACE (13/12, el autor): en chico debajo del dibujo ("achica la letra a mas de la mitad", y despues "un poco mas grande": 2,4)
+    b.lineas.forEach(l => letra(l.t, x, cy + l.y, RUEDA.F_DESC));
+    if (o.k === 'nada') iconoVacio(Math.round(x), Math.round(yi), sel ? '#ffffff' : '#8a949b');
     else {
       // (13/12, el autor: "las bombas pueden estar verticales y optimizar espacio"): parado, la nariz abajo
-      ctx.save(); ctx.translate(x, y - 1); ctx.rotate(Math.PI / 2); ctx.scale(1.2, 1.2); ctx.translate(-x, -(y - 1));
-      iconoEn(x, y - 1, o.k, vacio ? '#2e3c45' : o.k === 'tanque' ? TANQUE_VERDE : null, undefined, vacio || o.k === 'tanque');
+      ctx.save(); ctx.translate(x, yi); ctx.rotate(Math.PI / 2); ctx.scale(1.2, 1.2);
+      iconoEn(-0.5, -0.5, o.k, vacio ? '#2e3c45' : o.k === 'tanque' ? TANQUE_VERDE : null, undefined, vacio || o.k === 'tanque');
       ctx.restore();
     }
     // LA CANTIDAD, EN EL BORDE DE ADENTRO de su porcion, pegada al stick (13/12, el autor: "el indicador de cantidad ponelo
-    // en la zona del borde interior"): asi la porcion queda para el nombre, el dibujo y lo que hace
-    if (o.n != null) {
-      const qx = Math.round(cx + Math.cos(a) * (HUB + 4)), qy = Math.round(cy + Math.sin(a) * (HUB + 4));
-      ctx.font = 'bold 5px monospace'; ctx.fillStyle = vacio ? '#5e676d' : '#ffffff'; ctx.fillText(String(o.n), qx, qy + 2);
-    }
-    // QUE HACE (13/12, el autor): en chico debajo del dibujo, una linea por cada tramo separado por ' · '
-    if (o.desc) {
-      // (13/12, el autor: "achica la letra a mas de la mitad", y despues "un poco mas grande": 2,4)
-      ctx.font = '2.4px monospace'; ctx.fillStyle = sel ? col : '#aab3b9';
-      // QUE NO SE SALGA DEL DISCO (13/12, el autor: "controla que no se vaya"): cada renglon se corre hacia adentro hasta
-      // entrar en la cuerda del circulo a su altura, y si ni asi entra, se achica
-      o.desc.split(' · ').forEach((l, j) => {
-        const ly = y + 9 + j * 3, dy = Math.abs(ly - 1 - cy), hc = Math.sqrt(Math.max(0, (R - 3) * (R - 3) - dy * dy));
-        let w = ctx.measureText(l).width, f = 2.4;
-        if (w > 2 * hc) { f = Math.max(1.2, f * 2 * hc / w); ctx.font = f + 'px monospace'; w = ctx.measureText(l).width; }
-        const lx = Math.max(cx - hc + w / 2, Math.min(cx + hc - w / 2, x));
-        ctx.fillText(l, lx, ly);
-        if (f !== 2.4) ctx.font = '2.4px monospace';
-      });
-    }
+    // en la zona del borde interior")
+    if (o.n != null) { ctx.fillStyle = vacio ? '#5e676d' : '#ffffff'; letra(String(o.n), cx + b.cant.x, cy + b.cant.y, 5, true); }
   });
   ctx.textAlign = 'left';
   ctx.restore();
@@ -6204,9 +6223,34 @@ export const MUERTE_ROJO = '#ff4a32';
 /** LA CAJA DE LA MUERTE EN DOS PARTES (17/12, el autor via DEMO): arriba una linea chica que entra deslizando de izquierda a
  *  derecha ("TE ELIMINÓ UN"), y debajo la caja roja con lo que te bajo en grande ("SIDEWINDER"). Si el piloto salto, abajo una
  *  linea verde (`eyecto`). `t` son los segundos desde la muerte (game.js `cajaM`); `alfa` la saca. Arriba a la derecha. */
-const CM = { DESLIZA: 0.22, CAJA: 0.16, CAJA_T: 0.2, EYEC_T: 0.2, Y: 104 };
+// (21/12, el autor via DEMO: "el CHOCASTE y todas las acciones similares un poco mas abajo xq chocan con el texto del relevo"): Y 104 → 112,
+// que la linea chica de arriba quede debajo de la linea del relevo ("Próximo piloto toma el mando…") con un respiro; sigue arriba de los relojes
+const CM = { DESLIZA: 0.22, CAJA: 0.16, CAJA_T: 0.2, EYEC_T: 0.2, Y: 112, H: 22, BORDE: 5 };
+/** EL ESTILO DE CARTEL DE PELIGRO (21/12, el autor via DEMO: "Me gustaria mejorar / renovar el estilo de esa caja… meter el texto adentro y
+ *  que los bordes sean mas finos pero en vez de amarillo rojo y con glow"): la franja oscura con el texto, arriba y abajo una tira fina de
+ *  rayas diagonales rojas y oscuras entre dos hilos rojos, y un resplandor rojo alrededor (lo unico blando: las rayas van al pixel).
+ *  Alto CM.H = hilo 1 + rayas 3 + hilo 1 + franja 12 + hilo 1 + rayas 3 + hilo 1. El texto, blanco calido: sobre la franja negra y entre el
+ *  rojo es lo que mas se lee (el rojo sobre rojo se perdia). */
+export const MUERTE_TEXTO = '#fff1ec', MUERTE_FONDO = '#0b0d10', MUERTE_GLOW = 'rgba(255, 50, 30, 0.85)';
+function cajaPeligro(x, y, w, h) {
+  const ROJO = MUERTE_ROJO, a = ctx.globalAlpha;
+  // el resplandor: un rectangulo con sombra roja, debajo de todo
+  ctx.save(); ctx.shadowColor = MUERTE_GLOW; ctx.shadowBlur = 10 * (ctx.getTransform().a || 1);
+  ctx.fillStyle = ROJO; ctx.fillRect(x, y, w, h); ctx.restore();
+  ctx.globalAlpha = a;
+  ctx.fillStyle = MUERTE_FONDO; ctx.fillRect(x, y, w, h);
+  // los hilos rojos: el marco y los dos de adentro que cierran las tiras
+  ctx.fillStyle = ROJO;
+  ctx.fillRect(x, y, w, 1); ctx.fillRect(x, y + h - 1, w, 1); ctx.fillRect(x, y, 1, h); ctx.fillRect(x + w - 1, y, 1, h);
+  ctx.fillRect(x, y + 4, w, 1); ctx.fillRect(x, y + h - 5, w, 1);
+  // las rayas: periodo 6 (3 rojo, 3 oscuro), tres filas, corridas un pixel por fila para la diagonal
+  for (const ty of [y + 1, y + h - 4]) for (let r = 0; r < 3; r++)
+    for (let i = 1; i < w - 1; i++) if ((i + r) % 6 < 3) ctx.fillRect(x + i, ty + r, 1, 1);
+}
 // (17/12, el autor via DEMO: "arriba a la derecha no se ve"): entra de la DERECHA hacia la izquierda y se queda en el CENTRO,
 // un poco abajo, arriba de la fila de relojes (sin taparlos ni al avion que cae). La linea chica, la caja y la verde, juntas
+/** DONDE QUEDO LA CAJA (21/12): el relevo (render/letrero.js) la esquiva, como a las placas — su linea "Próximo piloto…" la pisaba. */
+export const cajaMuerteHud = { t: 0, x0: 0, x1: 0, y0: 0, y1: 0 };
 export function cartelMuerte(causa, t = 9, alfa = 1, eyecto = false, arma = null) {
   const m = cajaMuerte(causa, arma);
   if (!m || alfa <= 0) return;
@@ -6226,18 +6270,22 @@ export function cartelMuerte(causa, t = 9, alfa = 1, eyecto = false, arma = null
   if (uc > 0) {
     const e = sm(uc);
     ctx.font = avisoFont(12);
-    const txt = T(m.gran), w = Math.round(ctx.measureText(txt).width + 14), h = 17;
+    const txt = T(m.gran), w = Math.round(ctx.measureText(txt).width + 16), h = CM.H;
     const x = Math.round(cx - w / 2 + entra(e)), y = y0 + 3;
     ctx.globalAlpha = alfa;
-    plate(x, y, w, h); bordePlaca(x, y, w, h, MUERTE_ROJO);
-    ctx.globalAlpha = alfa * 0.16; ctx.fillStyle = MUERTE_ROJO; ctx.fillRect(x + 1, y + 1, w - 2, h - 2);
-    ctx.globalAlpha = alfa; ctx.fillStyle = MUERTE_ROJO; ctx.fillText(txt, x + w / 2, y + 13);
+    cajaPeligro(x, y, w, h);
+    if (e >= 1) Object.assign(cajaMuerteHud, { t: performance.now(), x0: x - 2, x1: x + w + 2, y0: m.arr ? y0 - 7 : y - 2, y1: y + h + 2 + (eyecto ? 10 : 0) });
+    // CENTRADA DE VERDAD (21/12, el autor via DEMO: "ademas tampoco esta centrado verticalmente, centralo", con el SIDEWINDER de ejemplo):
+    // el alto de la mayuscula al medio de la FRANJA OSCURA —antes la linea de base iba fija a 13 de 17 y la letra quedaba baja—
+    const capH = ctx.measureText('H').actualBoundingBoxAscent || 9, bY = y + CM.BORDE, bH = h - 2 * CM.BORDE;
+    const base = Math.round(bY + (bH + capH) / 2);
+    ctx.globalAlpha = alfa; ctx.fillStyle = MUERTE_TEXTO; ctx.fillText(txt, x + w / 2, base);
   }
   if (eyecto) {
     if (typeof eyecto !== 'number') eyecto = t;
     const e = sm(eyecto / CM.EYEC_T);
     ctx.font = avisoFont(6); ctx.globalAlpha = alfa;
-    const tx = Math.round(cx + entra(e)), ty = y0 + 3 + 17 + 8;
+    const tx = Math.round(cx + entra(e)), ty = y0 + 3 + CM.H + 8;
     ctx.fillStyle = '#0a0e11'; ctx.fillText(T('muerte_eyecto'), tx + 0.5, ty + 0.5);
     ctx.fillStyle = '#7fe07a'; ctx.fillText(T('muerte_eyecto'), tx, ty);
   }

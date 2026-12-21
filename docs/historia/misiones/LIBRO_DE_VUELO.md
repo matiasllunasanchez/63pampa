@@ -153,3 +153,12 @@ En el juego van como `PENDIENTE` hasta el OK. El dato de arriba de la tarjeta (f
 2. Los destructores Bouchard y Piedrabuena y el aviso Gurruchaga fueron para allá; el 4 de mayo el Bahía Paraíso rescató a los últimos. Volvieron 770 sobrevivientes. Murieron 323 tripulantes.
 
 > ⚠ Las cifras (770 y 323) y los nombres de los buques hay que confirmarlos antes de aprobar el texto.
+
+## ⏳ Pendiente: las láminas del contexto, a pixel art (21/12)
+El autor, sobre la lámina del HMS Invincible: "y este ahora lo dejamos asi pero lo vamos a cambiar por una imagen en pixelart generada con retrodiffusion". Por ahora quedan como están. No se genera nada hasta que él lo arranque: gastar en Retro Diffusion necesita su OK explícito.
+
+Las láminas de hoy (dibujo de línea horneado, `assets/libro/<nombre>.png`, `src/data/libro_vuelo.js` `LIBRO_SCENES`), con su pie de foto:
+- **Blancos:** `invincible` (HMS INVINCIBLE), `sheffield` (HMS SHEFFIELD · TIPO 42), `glasgow_brilliant` (HMS GLASGOW · HMS BRILLIANT), `belgrano` (ARA GENERAL BELGRANO). La Ardent (r3) y la Plymouth (r4) no tienen lámina.
+- **Aviones:** `neptune`, `supere_exocet`, `kc130`, `a4b_bomba`, `a4c`.
+- **Armas y defensas:** `exocet`, `espoleta`, `seawolf_seacat`.
+- **Otras:** `ui_busca` (la zona de búsqueda), `balsas`.

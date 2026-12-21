@@ -276,7 +276,7 @@ export const cfg = {
 ORILLA_BASE.cfg = cfg;   // (la orilla de COSTA sabe donde termina la base: data/tuning.js shoreAt)
 
 /** Camara del mundo 2D. La comparten el render y el momentum. */
-export const cam = { x: 0, y: 14 };
+export const cam = { x: 0, y: 14, atras: 0 };   // (`atras`: m que la camara quedo detras de su lugar — la eyeccion de LAS ISLAS, core/eyeccion_islas.js)
 
 /** El avion. bank/pitch son estado VISUAL suavizado (animacion), no afectan el vuelo. */
 export const plane = { x: 0, y: 1.2, vx: 0, vy: 0, bank: 0, pitch: 0 };

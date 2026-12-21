@@ -966,6 +966,11 @@ export const sobreTierra = () => enPasillo() && P3.g > 0.3;
 export const altFija = () => enPasillo() && P3.altFija !== null;
 
 /** Donde esta el avion en el mapa (x, z), su rumbo y el suelo bajo el: lo lee la camara del pasillo. */
+/** Lo mas alto del suelo a `d1`..`d2` m DETRAS del avion, medido desde el suelo de abajo suyo (la camara de la eyeccion). */
+export const sueloDetras = (d1, d2) => {
+  const sy = Math.sin(P3.yaw), cy = Math.cos(P3.yaw), h = d => Math.max(mundo.sueloH(P3.x - sy * d, P3.z + cy * d), 0);
+  return Math.max(h(d1), h((d1 + d2) / 2), h(d2)) - P3.g;
+};
 export const marco = () => ({ x: P3.x, z: P3.z, yaw: P3.yaw, g: P3.g });
 
 /** El avion del pasillo puesto en el mapa, con la forma que lee la escena 3D (la del arena). */

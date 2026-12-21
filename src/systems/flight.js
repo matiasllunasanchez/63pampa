@@ -701,7 +701,7 @@ export function flightSystem(dt, deps) {
       if (run.throttle > R.FRENO_GAS) run.throttle = Math.max(R.FRENO_GAS, run.throttle - dtL / R.FRENO_BAJA_S);
     } else if (run.regFrenoG != null) {
       if (mano) run.regFrenoG = null;
-      else { run.throttle = Math.min(run.regFrenoG, run.throttle + dtL / R.BARRE_S); if (run.throttle >= run.regFrenoG - 1e-4) run.regFrenoG = null; }
+      else { run.throttle = Math.min(run.regFrenoG, run.throttle + dtL / R.FRENO_VUELVE_S); if (run.throttle >= run.regFrenoG - 1e-4) run.regFrenoG = null; }
     }
     // EL RECALENTAMIENTO (REGULADOR.CALIENTA_S): a fondo calienta, abajo enfria; al tope el motor se corta hasta REARMA
     const fondo = run.throttle >= R.CALIENTA_DESDE;   // (9/12, el autor: "que recaliente desde 90 para arriba")

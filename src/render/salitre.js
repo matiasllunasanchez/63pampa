@@ -172,34 +172,85 @@ function drawLamina(a, t, lava = 0) {
 
   ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = sm;
 }
-// LA GOTA: cabeza ovalada y cola que se afina, apuntando para atras del camino (ang = hacia donde va)
-function formaGota(r, L) {
-  ctx.beginPath(); ctx.moveTo(0, -r);
-  ctx.ellipse(0, 0, r * 1.12, r, 0, -Math.PI / 2, Math.PI / 2);
-  ctx.quadraticCurveTo(-L * 0.35, r * 0.75, -L - r, 0);
-  ctx.quadraticCurveTo(-L * 0.35, -r * 0.75, 0, -r);
-  ctx.closePath();
+// LAS GOTAS EN PIXELES (20/12, el autor, de un juego de surf: "mira este efecto de agua sobre la pantalla, mejremos las gotas
+// actuales para lograr esto"): gotitas de pixel que agarran la luz, en RACIMOS, con un destello corto, y se apagan. Siguen las
+// reglas del 16/12 (centro limpio, bordes y desde abajo, ovaladas con COLA). Todo HORNEADO una vez: una gota es un drawImage de
+// cabeza y uno de cola, un racimo uno solo, un destello uno (antes cada gota recortaba y copiaba el fondo: la refraccion se fue).
+const GOTA = { R: [1, 1.5, 2, 2.5, 3, 3.5], RACIMO: { NACEN: 3.2, MAX: 9, VIDA: [0.8, 1.7], SUBE: 7, ABRE: 3, VARIAS: 8 },
+  DESTELLO: { CADA: 1.6, DURA: 0.22 } };
+let hGota = null, hCola = null, hEstrella = null, hRacimos = null;
+const enPix = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), im = g.createImageData(w, h);
+  const pon = (x, y, R, G, B, A) => { if (x < 0 || y < 0 || x >= w || y >= h) return; const i = (y * w + x) * 4; im.data[i] = R; im.data[i + 1] = G; im.data[i + 2] = B; im.data[i + 3] = 255 * A; };
+  f(pon); g.putImageData(im, 0, 0); return c; };
+function hornearGotas() {
+  // LA CABEZA: ovalo de agua casi transparente, el borde de abajo a la derecha oscuro, el de arriba claro y un pixel de luz
+  hGota = GOTA.R.map(r => { const rx = r * 1.12 * SC, ry = r * SC, w = Math.ceil(rx * 2) + 2, h = Math.ceil(ry * 2) + 2;
+    return enPix(w, h, pon => { for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const nx = (x + 0.5 - w / 2) / rx, ny = (y + 0.5 - h / 2) / ry, d = Math.sqrt(nx * nx + ny * ny);
+      if (d > 1) continue;
+      if (d > 0.72) { if (nx + ny > 0.3) pon(x, y, 10, 34, 46, 0.5); else if (nx + ny < -0.4) pon(x, y, 228, 246, 255, 0.6); else pon(x, y, 150, 205, 225, 0.4); }
+      else pon(x, y, 175, 222, 240, 0.22);
+    }
+    const hx = Math.round(w / 2 - rx * 0.4), hy = Math.round(h / 2 - ry * 0.45), t = r >= 2 ? 2 : 1;
+    for (let a = 0; a < t; a++) for (let b = 0; b < t; b++) pon(hx + a, hy + b, 255, 255, 255, 1);
+    pon(Math.round(w / 2 + rx * 0.25), Math.round(h / 2 + ry * 0.5), 214, 240, 255, 0.75); }); });
+  // LA COLA: una cuña que se afina hacia atras (izquierda), estirada a lo que corra la gota
+  hCola = enPix(32, 9, pon => { for (let x = 0; x < 32; x++) { const u = x / 31, hh = 4.5 * u; for (let y = 0; y < 9; y++) { const dy = Math.abs(y + 0.5 - 4.5);
+    if (dy <= hh) pon(x, y, dy > hh - 1 ? 120 : 190, dy > hh - 1 ? 180 : 228, dy > hh - 1 ? 205 : 242, (dy > hh - 1 ? 0.3 : 0.2) * u); } } });
+  // EL DESTELLO: una cruz de pixeles (chica y grande)
+  hEstrella = [2, 4].map(L => { const n = L * 2 + 1; return enPix(n, n, pon => { for (let k = -L; k <= L; k++) { const a = 1 - Math.abs(k) / (L + 1);
+    pon(L + k, L, 225, 245, 255, a); pon(L, L + k, 225, 245, 255, a); } pon(L, L, 255, 255, 255, 1); }); });
+  // LOS RACIMOS: gotitas sueltas amontonadas, de 1 o 2 pixeles, algunas con luz; se guardan las que destellan
+  hRacimos = [];
+  for (let v = 0; v < GOTA.RACIMO.VARIAS; v++) {
+    const w = 64, h = 40, pts = [], n = 10 + ((hash(v, 3) * 14) | 0);
+    for (let i = 0; i < n; i++) { const a = hash(v * 31 + i, 7) * Math.PI * 2, d = Math.sqrt(-2 * Math.log(1 - hash(v * 17 + i, 9) * 0.95)) * 0.45;
+      pts.push({ x: Math.round(w / 2 + Math.cos(a) * d * 22), y: Math.round(h / 2 + Math.sin(a) * d * 12), g: hash(i, v * 5) < 0.3 ? 2 : 1, b: hash(v, i * 11) }); }
+    const c = enPix(w, h, pon => { for (const p of pts) { const col = p.b > 0.7 ? [255, 255, 255] : p.b > 0.35 ? [214, 242, 255] : [160, 214, 236], al = 0.45 + 0.5 * p.b;
+      for (let a = 0; a < p.g; a++) for (let b = 0; b < p.g; b++) pon(p.x + a, p.y + b, ...col, al);
+      if (p.g === 2) pon(p.x, p.y, 255, 255, 255, 1); } });
+    hRacimos.push({ c, luz: pts.filter(p => p.b > 0.6).slice(0, 3).map(p => ({ x: (p.x - w / 2) / SC, y: (p.y - h / 2) / SC, f: hash(p.x, p.y) * 6.3 })) });
+  }
 }
-function gota(g) {
-  const r = g.r, L = r * 0.6 + g.cola, k = g.a;
+// la cabeza y la cola, en el marco de la gota (girado hacia donde va; la cola para atras)
+function gota(g, m, luz) {
+  const k = g.a * luz;
   if (k < 0.02) return;
-  ctx.save(); ctx.translate(g.x, g.y); ctx.rotate(g.ang);
-  formaGota(r, L);
-  ctx.save(); ctx.clip();
-  // la refraccion: lo que hay alrededor, dado vuelta y achicado adentro de la gota
-  const R = r * 4.5;
-  ctx.rotate(-g.ang); ctx.scale(-1, -1); ctx.globalAlpha = 0.9 * k;
-  ctx.drawImage(cv, (g.x - R) * SC, (g.y - R) * SC, R * 2 * SC, R * 2 * SC, -r * 1.3, -r * 1.3, r * 2.6, r * 2.6);
-  ctx.restore();
-  // el borde oscuro y el brillo de abajo (la luz que junta la gota)
-  ctx.globalAlpha = 0.3 * k; ctx.strokeStyle = '#0b1e28'; ctx.lineWidth = Math.max(0.4, r * 0.25); ctx.stroke();
-  ctx.globalAlpha = 0.3 * k; ctx.fillStyle = '#dcefff';
-  ctx.beginPath(); ctx.ellipse(r * 0.15, r * 0.45, r * 0.55, r * 0.25, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.restore();
-  // el brillo de arriba, sin girar: la luz viene de arriba
-  ctx.globalAlpha = 0.9 * k; ctx.fillStyle = '#ffffff';
-  ctx.beginPath(); ctx.arc(g.x - r * 0.3, g.y - r * 0.4, Math.max(0.45, r * 0.28), 0, Math.PI * 2); ctx.fill();
-  ctx.globalAlpha = 1;
+  const i = Math.max(0, Math.min(GOTA.R.length - 1, Math.round((g.r - 1) * 2))), sp = hGota[i], r = GOTA.R[i], L = r * 0.6 + g.cola;
+  ctx.setTransform(m); ctx.translate(g.x, g.y); ctx.rotate(g.ang);
+  ctx.globalAlpha = k; ctx.drawImage(hCola, -L - r * 0.4, -r * 0.8, L + r * 0.4, r * 1.6);
+  ctx.rotate(-g.ang); ctx.drawImage(sp, -sp.width / SC / 2, -sp.height / SC / 2, sp.width / SC, sp.height / SC);
+  // EL DESTELLO: cada tanto la luz de arriba le pega a la gota
+  const D = GOTA.DESTELLO, f = ((g.t + g.fase) % D.CADA) / D.DURA;
+  if (f < 1) { const e = hEstrella[f > 0.3 && f < 0.7 ? 1 : 0], s = e.width / SC; ctx.globalAlpha = k * (1 - Math.abs(f - 0.5)); ctx.drawImage(e, -r * 0.4 - s / 2, -r * 0.45 - s / 2, s, s); }
+}
+const racimos = [];
+function naceRacimo(e) {
+  for (let n = 0; n < 10; n++) {
+    // de los BORDES y sobre todo DESDE ABAJO (el 16/12): arriba casi nunca
+    const a = Math.random() * Math.PI * 2, rr = 1.08 + Math.random() * 0.55;
+    const x = W / 2 + Math.cos(a) * rr * W * AGUA.LIMPIO[0], y = H * AGUA.LIMPIO[2] + Math.sin(a) * rr * H * AGUA.LIMPIO[1];
+    if (Math.sin(a) < -0.2 && Math.random() < 0.75) continue;
+    if (x < 8 || x > W - 8 || y < 8 || y > H - 6 || dentroLimpio(x, y, e * 1.12)) continue;
+    const R = GOTA.RACIMO;
+    return { x, y, v: (Math.random() * R.VARIAS) | 0, t: 0, vida: R.VIDA[0] + Math.random() * (R.VIDA[1] - R.VIDA[0]), sale: Math.sign(x - W / 2) || 1 };
+  }
+  return null;
+}
+function drawRacimos(dt, cuanta, e, luz) {
+  const R = GOTA.RACIMO;
+  for (let i = 0, m = Math.floor(R.NACEN * cuanta * (1 + furia) * dt + Math.random()); i < m && racimos.length < R.MAX * (1 + furia); i++) { const q = naceRacimo(e); if (q) racimos.push(q); }
+  for (let i = racimos.length - 1; i >= 0; i--) {
+    const q = racimos[i]; q.t += dt;
+    if (q.t >= q.vida) { racimos.splice(i, 1); continue; }
+    q.y -= R.SUBE * dt; q.x += q.sale * R.ABRE * dt;
+    const u = q.t / q.vida, a = (u < 0.12 ? u / 0.12 : (1 - u) / 0.88) * luz, h = hRacimos[q.v], w = h.c.width / SC, hh = h.c.height / SC;
+    ctx.globalAlpha = a; ctx.drawImage(h.c, q.x - w / 2, q.y - hh / 2, w, hh);
+    for (const p of h.luz) {   // las que destellan, cada una a su ritmo
+      const s = Math.sin(q.t * 9 + p.f); if (s < 0.75) continue;
+      const st = hEstrella[s > 0.93 ? 1 : 0], z = st.width / SC; ctx.globalAlpha = a * (s - 0.75) * 4; ctx.drawImage(st, q.x + p.x - z / 2, q.y + p.y - z / 2, z, z);
+    }
+  }
 }
 function nace(tipo, e = 1) {
   const A = AGUA[tipo];
@@ -215,7 +266,7 @@ function nace(tipo, e = 1) {
 }
 function mk(tipo, x, y, r, A) {
   { return { tipo, x, y, r, rMax: r * (1.6 + Math.random() * 0.8), t: 0, suelta: A.suelta * (0.5 + Math.random()), v: 0, cola: 0, ang: 0, a: 0, vida: 0,
-    rapida: Math.random() < AGUA.FURIA.RAPIDA };   // (17/12: si corre al doble con la furia)
+    rapida: Math.random() < AGUA.FURIA.RAPIDA, fase: Math.random() * GOTA.DESTELLO.CADA };   // (17/12: si corre al doble con la furia)
   }
 }
 // EL SALPICON: una mancha de agua que pega y se escurre (el fondo borroso y aclarado, recortado en una forma de chorros)
@@ -273,8 +324,8 @@ function olaAlLado() {
   return null;
 }
 /** EL VIDRIO SECO al salir (17/12, el autor via DEMO: en la pista, quieto, ya tenia gotas — las de la salida anterior a ras) */
-export function vidrioSeco() { gotas.length = 0; salpicones.length = 0; furia = 0; lavaUlt = 0; }
-export function drawLavado(k) {
+export function vidrioSeco() { gotas.length = 0; racimos.length = 0; salpicones.length = 0; furia = 0; lavaUlt = 0; }
+export function drawLavado(k, luz = 1) {
   const moja = run.mojaK || 0, nube = run.nubeK || 0, sil = !!run.siliconado;
   const lava = k || 0;   // el lavado de la sal (run.lavaK)
   // la ola al lado: salpica de ese lado (una marejada entera, de los dos)
@@ -290,10 +341,13 @@ export function drawLavado(k) {
     if (typeof window !== 'undefined' && window.__furia != null) furia = +window.__furia; }   // (SONDA: fija la furia — QUITAR)
   // la lamina: la nube moja todo; el rocio sin siliconar tambien, menos; con el siliconado el agua no se queda
   const lam = Math.max(nube, sil ? moja * 0.1 : moja * 0.35);
-  if (!(lam > 0.01 || moja > 0.01 || lava > 0.01 || gotas.length || salpicones.length)) { lavaUlt = 0; return; }
+  if (!(lam > 0.01 || moja > 0.01 || lava > 0.01 || gotas.length || salpicones.length || racimos.length)) { lavaUlt = 0; return; }
   ctx.save();
   drawLamina(Math.min(1, Math.max(lam * (1 + furia * 0.6), lava)), ahora, lava);   // (17/12: con la furia, mas agua en la lamina)
   drawSalpicones(dt);
+  if (!hGota) hornearGotas();
+  const m = ctx.getTransform(), sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
+  drawRacimos(dt, Math.max(moja, nube * 0.5, lava), 1 - (1 - AGUA.FURIA.LIMPIO) * furia, luz);
   // las que nacen este cuadro
   const tipo = sil ? 'perla' : 'pega', cuanta = Math.max(moja, nube * 0.5);
   for (let i = 0, m = Math.floor(AGUA[tipo].nacen * cuanta * (1 + furia) * dt + Math.random()); i < m && gotas.length < AGUA.GOTAS * (1 + furia); i++) { const g = nace(tipo, 1 - (1 - AGUA.FURIA.LIMPIO) * furia); if (g) gotas.push(g); }
@@ -314,7 +368,8 @@ export function drawLavado(k) {
     g.a = sobra ? Math.min(1, g.a + dt * 4) : Math.max(0, g.a - dt * 1.5);
     if (!sobra) g.vida += dt;
     if (g.x < -10 || g.x > W + 10 || g.y < -10 || g.y > H + 10 || g.vida > 1.2) { gotas.splice(i, 1); continue; }
-    gota(g);
+    gota(g, m, luz);
   }
+  ctx.setTransform(m); ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = sm;
   ctx.restore();
 }

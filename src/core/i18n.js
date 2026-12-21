@@ -58,6 +58,14 @@ export function tx(v) {
   return EN[k] != null ? EN[k] : v;
 }
 
+/** LA FECHA DEL LIBRO EN MINUSCULA (21/12, el autor via DEMO: "no usar mayuscula"): los datos la traen en mayusculas
+ *  («30 DE MAYO DE 1982», «30 MAY 1982») y se muestra «30 de mayo de 1982» / «30 May 1982» — en ingles el mes va con mayuscula. */
+const MESES_EN = /\b(january|february|march|april|may|june|july|august|september|october|november|december)\b/g;
+export function fechaMin(s) {
+  if (s == null) return s;
+  return String(s).toLowerCase().replace(MESES_EN, m => m[0].toUpperCase() + m.slice(1));
+}
+
 /** Las escenas del guion (data/story.js) listas para el idioma activo: el texto de cada linea ya
  *  trae su `en` (lo elige core/dialogue.js); aca se traducen el titulo, el que habla (los que no son
  *  nombres propios: MECANICO, TODOS...) y la acotacion. Copias: SCENES no se toca. */

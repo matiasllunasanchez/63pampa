@@ -5,7 +5,7 @@
 import { ctx, W as NW, H as NH, panel, menuFont, labelFont, filaFont, planoFont, uiFont, tinta, lapiz as aLapiz, fuenteCruda } from './ctx.js';
 import { P, UI } from '../data/palette.js';
 import { cinta } from './papel.js';
-import { T, tx } from '../core/i18n.js';
+import { T, tx, fechaMin } from '../core/i18n.js';
 import { LIBRO_VUELO } from '../data/libro_vuelo.js';
 import { LIBRO_MAPA, CORTE, PUNTOS, BASES, CREDITO_COSTA, JUAN, TRAZOS, NOMBRES, DESEMBARCO } from '../data/libro_mapa.js';
 import * as glifos from './glifos.js';
@@ -131,7 +131,8 @@ function nombres(m, k) {
   for (const id of Object.keys(NOMBRES)) {
     const q = { ...NOMBRES[id], ...(m && m.nombres && m.nombres[id]) }, [x, y] = L(q.en), p = q.punto && L(PUNTOS[q.punto]);
     if (k * G.MW < x - G.MX) continue;   // (salen con la costa, a medida que pasa el lapiz)
-    if (q.raya) { const r = typeof q.raya === 'string' ? L(PUNTOS[q.raya]) : L(q.raya); linea([[x + (q.al === 'left' ? -3 : 0), y - (q.al === 'left' ? 4 : 13)], r], LUGAR, 1, [2, 4]); }
+    // (la raya sale de abajo del rotulo si lo que nombra esta mas abajo — la GRAN MALVINA, 20/12 —, y de arriba si no)
+    if (q.raya) { const r = typeof q.raya === 'string' ? L(PUNTOS[q.raya]) : L(q.raya); linea([[x + (q.al === 'left' ? -3 : 0), q.al === 'left' ? y - 4 : r[1] > y ? y + 3 : y - 13], r], LUGAR, 1, [2, 4]); }
     if (p) { ctx.fillStyle = LUGAR; ctx.beginPath(); ctx.arc(p[0], p[1], 2.6, 0, Math.PI * 2); ctx.fill(); }
     claro(q.n, x, y, q.isla ? (G === G_JUAN ? 17 : 15) : 13, q.isla ? ISLA : LUGAR, q.al || 'center', q.isla ? 0.9 : 0.6);
   }
@@ -220,10 +221,10 @@ function hoja(fila, textOf, dia, av = () => 1) {
     blanco(m, destino(m), av('blanco'));
     if (vivo(av('blanco'))) punta = destino(m);
     ctx.restore();
-    ren.push([tx(s.name), 21, ROJO, 'fecha'], [tx(s.fecha) + ' · ' + s.hora + ' · ' + T('libroHora_' + s.horaQue), 16, GRAFITO, 'fecha'], ...m.notas.map(n => [tx(n), 16, GRAFITO, 'notas']));
+    ren.push([tx(s.name), 21, ROJO, 'fecha'], [fechaMin(tx(s.fecha)) + ' · ' + s.hora + ' · ' + T('libroHora_' + s.horaQue), 16, GRAFITO, 'fecha'], ...m.notas.map(n => [tx(n), 16, GRAFITO, 'notas']));
     if (fila.disabled) ren.push([T('libroProximamente'), 16, ROJO, 'notas']);
   } else if (fila && fila.id === 'dia') {
-    nombres(null, kc); ren.push([tx(fila.fecha), 21, ROJO], ...dia.map(n => [n, 16]));
+    nombres(null, kc); ren.push([fechaMin(tx(fila.fecha)), 21, ROJO], ...dia.map(n => [n, 16]));
   } else if (fila && fila.id === 'proxima') {
     nombres(null, kc);
     const t = textOf({ ...fila, porMision: true });

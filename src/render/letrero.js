@@ -4,7 +4,7 @@ import { ctx, W, H, U, SC, filaFont } from './ctx.js';
 import { P } from '../data/palette.js';
 import { tipeo, LETRERO } from '../core/letrero.js';
 import { drawRotuloVuelo, drawRotuloSobrecarga, anchoRotulo, ROTULO_T, ROTULO_PAR, ROTULO_ESCAPE, ROTULO_CONC_MAX } from './rotulo.js';
-import { placasHud, slotDer, VOZ_DER, cajaAvionHud } from './hud.js';
+import { placasHud, slotDer, VOZ_DER, cajaAvionHud, cajaMuerteHud } from './hud.js';
 import { enCabina } from '../core/cabina.js';
 
 /** ZONA DE RADAR: el color, el cuerpo de la letra (pantalla de 480x270) y el minimo si falta ancho. */
@@ -25,6 +25,8 @@ const pref = id => enCabina() ? (id === 'tiro' ? CENTRO_TIRO : CENTRO) : CENTRO_
 const cajas = () => {
   const v = placasHud().map(p => ({ x0: p.x * U, x1: (p.x + p.w) * U, y0: p.y * U, y1: (p.y + p.h) * U }));
   if (performance.now() - slotDer.t < 120 && slotDer.cx != null) v.push({ x0: (slotDer.cx - slotDer.w / 2) * U, x1: (slotDer.cx + slotDer.w / 2) * U, y0: VOZ_DER.Y * U, y1: slotDer.abajo * U });
+  // (21/12) la caja de la muerte (TE ELIMINÓ UN / SIDEWINDER): el relevo que sale con ella no la pisa
+  const cm = cajaMuerteHud; if (performance.now() - cm.t < 120) v.push({ x0: cm.x0 * U, x1: cm.x1 * U, y0: cm.y0 * U, y1: cm.y1 * U });
   return v;
 };
 /** El ancho libre a la altura [y0, y1], entre la placa mas cercana de cada lado. */

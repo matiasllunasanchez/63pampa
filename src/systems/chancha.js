@@ -105,6 +105,15 @@ function alturaHoy() {
   return base + CH_ALT + (fase === 'yendo' ? (CH_SALIDA - salT) * 14 : 0);
 }
 
+/** ¿HAY ZONA DE RADAR ENEMIGO ACA, AHORA? (20/12, el autor: "la chancha no se puede llamar a aveces en juegos donde no hay radar como
+ *  los de vientos del atlantico porqe estoy demasiado alto… solo debe estar esa limitacion si ESTOY EN ZONA DE RADAR"). `alcance` solo no
+ *  alcanza: sin ruta da siempre que si, aunque el modo vuele sin radar. Es LA pregunta de todo lo de la Chancha (game.js chanchaZona).
+ *  `e` = { alcance, modo (cfg.radar), sinArriba (fases.sinRadarArriba), islasSinRadar }. */
+export const zonaRadar = e => !!e.alcance && e.modo !== 'off' && !e.sinArriba && !e.islasSinRadar;
+/** (17/12) En la zona, o debajo del techo del radar, viene AL RAS; en la zona y alto, NO VIENE (en LAS ISLAS si). */
+export const vieneAlRas = e => zonaRadar(e) || e.y < e.techo;
+export const vedadaAlto = e => !e.islas && zonaRadar(e) && e.y >= e.techo;
+
 /**
  * EL PEDIDO (tecla 5). Devuelve por que NO se pudo, o 'ok'. Los gates se preguntan en orden de
  * lo mas estructural a lo mas circunstancial, asi la respuesta que llega es siempre la mas

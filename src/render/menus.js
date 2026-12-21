@@ -10,7 +10,7 @@ import { P, UI } from '../data/palette.js';
 import { papel, fichaPapel, hojaPegada, cinta, pegada, albumAbierto, veloLista } from './papel.js';
 import { ARO_COL } from '../data/vientos.js';
 import { PLANES, UNIDADES } from '../data/planes.js';
-import { T, getLang, tx } from '../core/i18n.js';
+import { T, getLang, tx, fechaMin } from '../core/i18n.js';   // (fechaMin: las fechas del LIBRO en minuscula, 21/12)
 import { tx as txDato } from '../core/i18n.js';   // (el ingles de las cartas y del album: ver txCarta)
 import { CAMPAIGNS } from '../data/campaigns.js';
 import { MISSIONS, climaxOf } from '../data/missions.js';
@@ -1115,7 +1115,7 @@ function campText(r) {
   // UN DIA DEL LIBRO CON VARIAS SALIDAS (26/11, el agrupador por dia): la fecha, y cuantas pasaron ese dia
   // (1/12, el autor: "el texto proximamente podemos quitarlo y ya se asume con la agrupacion y el titulo"): las que no se
   // juegan van debajo del encabezado PROXIMAMENTE, en gris, sin la marca ni EN DESARROLLO al lado
-  if (r.id === 'dia') return { name: tx(r.fecha), desc: T('libroSalidasDia', { n: r.n }), compacta: true };
+  if (r.id === 'dia') return { name: fechaMin(tx(r.fecha)), desc: T('libroSalidasDia', { n: r.n }), compacta: true };
   if (r.id === 'libro') {
     const m = LIBRO_VUELO[r.k], av = PLANES.find(p => p.key === m.aviones[0].plane);
     // LA LINEA DE LA SALIDA (5/12, el autor: "el 30 de mayo despegaron Super Etendard y Skyhawk… 12:30 EL ULTIMO EXOCET"):
@@ -1124,7 +1124,7 @@ function campText(r) {
     // POR MISIONES (29/11, el autor: "volver a los nombres de las misiones con el detalle dentro"): el NOMBRE es el
     // titulo y la fecha baja a la linea chica, con la hora y el avion; el detalle se ve al entrar
     if (r.porMision) return { name: tx(m.name),
-      desc: tx(m.fecha) + '  ·  ' + linea, compacta: true };
+      desc: fechaMin(tx(m.fecha)) + '  ·  ' + linea, compacta: true };
     // ADENTRO DE SU DIA (`enDia`): el titulo es el NOMBRE (la fecha ya esta arriba)
     if (r.enDia) return { name: tx(m.name),
       desc: linea, compacta: true };
@@ -1132,14 +1132,14 @@ function campText(r) {
     // (26/11, el autor: "en vez de los nombres de cosas, pongamos fechas"): la FECHA es el titulo de la fila y el nombre
     // de la salida baja a la linea chica, con la hora y el avion
     // (…"y los nombres adentro": la fila no los dice — se ven al entrar, en el contexto)
-    if (r.disabled) return { name: tx(m.fecha), desc: tx(m.name), compacta: true };
-    return { name: tx(m.fecha), desc: linea,
+    if (r.disabled) return { name: fechaMin(tx(m.fecha)), desc: tx(m.name), compacta: true };
+    return { name: fechaMin(tx(m.fecha)), desc: linea,
       compacta: true };
   }
   // LAS QUE VIENEN (17/10): el nombre y, pegado a la fecha, EN DESARROLLO
   if (r.id === 'proxima') {
     const m = LIBRO_PROXIMAS[r.k], es = getLang() !== 'en';
-    const f = m.fecha ? (es ? m.fecha.es : m.fecha.en) : T('libroSinFecha');
+    const f = m.fecha ? fechaMin(es ? m.fecha.es : m.fecha.en) : T('libroSinFecha');
     if (r.porMision) return { name: es ? m.es : m.en, desc: f, compacta: true };
     if (r.enDia) return { name: es ? m.es : m.en, desc: f, compacta: true };
     return { name: f, desc: es ? m.es : m.en, compacta: true };
@@ -1340,7 +1340,7 @@ function libroAvText(m) {
     // ELEGI TU ESCUADRILLA (5/12, el autor): con `fila`, la escuadrilla y su avion, y abajo cuantos y que llevan
     if (a.fila) return { name: tx(a.fila), desc: (n > 1 ? T('libroCantN', { n }) : T('libroCant1')) + ' · ' + tx(a.filaSub || a.cargaTxt) };
     return { name: a.chapa + '  ·  ' + (pl ? txDato(pl.name) : a.plane),
-      desc: (a.hora ? tx(a.fecha || m.fecha).replace(/ (DE )?\d{4}$/, '').replace(' DE ', ' ') + ' · ' + a.hora + ' · ' : '')   // (la fecha corta: entera no entraba; en ingles, «3 MAY»)
+      desc: (a.hora ? fechaMin(tx(a.fecha || m.fecha).replace(/ (DE )?\d{4}$/, '').replace(' DE ', ' ')) + ' · ' + a.hora + ' · ' : '')   // (la fecha corta: entera no entraba; en ingles, «3 MAY»)
         + (n > 1 ? T('libroCant', { n }) : T('libroCant1')) };
   };
 }
@@ -1361,7 +1361,7 @@ export function drawLibroAvion(w) {
   ctx.font = menuFont(17); ctx.fillStyle = P.foam;
   ctx.fillText(tx(m.name), 40, 50);
   ctx.font = labelFont(8.5); ctx.fillStyle = P.dim;
-  ctx.fillText(tx(m.fecha) + '  ·  ' + m.hora, 40, 62);
+  ctx.fillText(fechaMin(tx(m.fecha)) + '  ·  ' + m.hora, 40, 62);
   // LA ESCUADRILLA, con la salida y antes de la lista (23/11, el autor: "el nombre de la escuadrilla y demas tiene que
   // estar arriba, antes de ELEGI TU AVION"): de quien es la salida y cuantos volaron (el del avion marcado)
   // (5/12, el autor: "esta parte de VOLARON 2 AVIONES bla bla no la pondria"): sale el renglon de cuantos volaron —ya lo
@@ -2776,6 +2776,8 @@ function estampita(e, x, y, s, on, col, i, nueva, t, zoom = 0) {   // (`zoom`: l
 // PROXIMA ETAPA del tutorial: entra por el borde DERECHO, a la altura `a.y` que elige game.js, donde no hay nada.) Reloj propio (`ahora`, en segundos de
 // performance.now): el juego puede estar pausado o en un menu y el aviso sigue su curso. Devuelve false cuando termino.
 export const AVISO_EST = { dur: 4.2, entra: 0.3, w: 82, h: 17, margen: 4 };
+const EST_HUECO = '#8a7a5c';
+const EST_SOMBRA = 0;   // (a prueba: 0 sin sombra, o ~0.14, un cuarto de la de antes, pareja)   // (el carton detras de la estampita del aviso: ver drawEstampitaAviso)
 export function drawEstampitaAviso(a, ahora, planes) {
   const t = ahora - a.t0, A = AVISO_EST;
   if (t < 0) return true;
@@ -2791,6 +2793,14 @@ export function drawEstampitaAviso(a, ahora, planes) {
   const col = GRUPO_TINTA[a.e.grupo] || UI.sello;
   ctx.fillStyle = col; ctx.fillRect(x, yy, 1.5, A.h);   // el filo del color del grupo
   ctx.strokeStyle = UI.papelSombra; ctx.lineWidth = 0.6; ctx.strokeRect(x + 0.3, yy + 0.3, A.w - 0.6, A.h - 0.6);
+  // QUE LA ESTAMPITA SE DESPEGUE DEL PAPEL (21/12, el autor via DEMO: "cuando ganas una estampita in game, la estampita se pierde con el mismo
+  // color del fondo, ajustar"): el dentado crema se perdia contra la placa crema. Detras, un hueco mas oscuro (el carton del album) y la sombra
+  // (sin sombra desde el 21/12, ver EST_SOMBRA): el borde claro recorta contra el carton
+  { const ex = x + 4, ey = yy + 2.5, es = s + 1;
+    ctx.fillStyle = EST_HUECO; ctx.fillRect(ex - 1.5, ey - 1.5, es + 3, es + 3);
+    // (21/12, el autor: "quitale sombra", "que parece descentrada", "o bajale opacidad bastante"): sin corrimiento; EST_SOMBRA 0 = sin sombra,
+    // si no, una sombra pareja alrededor (medio punto de cada lado) a esa opacidad
+    if (EST_SOMBRA > 0) { ctx.fillStyle = `rgba(40, 28, 14, ${EST_SOMBRA})`; ctx.fillRect(ex - 0.5, ey - 0.5, es + 1, es + 1); } }
   estampita(a.e, x + 4, yy + 2.5, s + 1, false, col, 3, false, ahora);
   const tx = x + 4 + s + 5, tw = A.w - (tx - x) - 4;
   ctx.textAlign = 'left';

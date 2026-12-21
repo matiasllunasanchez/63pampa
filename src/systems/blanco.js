@@ -453,6 +453,7 @@ export function golpe(pm, z0) {
     }
   }
   blanco.golpeK = pm.tanque === 'vacio' ? 'seco' : 'explota'; blanco.juzgada = true;
+  blanco.golpeItb = !!pm.itb;   // (20/12: el Exocet de tierra se canta en el cuadro del impacto, sin esperar la camara lenta — game.js)
   if (pm.tanque === 'vacio') explodeAt(pm.x, pm.y, blanco.z, false, true, true);   // chapa contra chapa
   else estalla(pm.x, pm.y, !pm.tanque && (bi.grande || pm.exocet));
   if (pm.exocet) exocetGrande(pm.x, pm.y);

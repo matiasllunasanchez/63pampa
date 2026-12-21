@@ -23,6 +23,13 @@ export const BL = {
    *  rato (23/9), cuando pasarle por encima te derribaba y habia que dejar paso por proa y popa.
    *  El perfil de alturas de abajo se escala con esto. */
   LEN: 80,
+  /** LA ESLORA DE CADA BUQUE (20/12, el autor via DEMO: "Portaaviones en relacion al avion no es tan grande, deberia ser
+   *  muchisimo mas grande"): LEN es la de siempre (80 u ≈ 94 m, la de un destructor) y la de todos los que no figuran aca.
+   *  El que figura la cambia ENTERA —el dibujo, el perfil de alturas, la zona de maquinas, las cajas de sus sistemas—: lo
+   *  que se ve es lo que se golpea. core/blanco.js `resetBlanco` la pone al armar cada blanco.
+   *  HMS INVINCIBLE: 210 m de eslora a 1,17 m por unidad (KMH_U) = 180 u. */
+  LEN_BASE: 80,
+  ESLORA: { 'HMS INVINCIBLE': 180 },
   /** Centro lateral del buque. 0 es el eje del pasillo: el buque atraviesa el carril entero. */
   X: 0,
   /** Desde que profundidad se lo dibuja: el MARGEN DE TIEMPO. Una unidad son 1,17 m (`KMH_U`) y

@@ -24,8 +24,11 @@ export const PUNTOS = {
  *  `en`: donde va el rotulo (px de la lamina); `punto`: el puntito; `raya`: hasta donde llega la raya. En castellano siempre.
  *  Una salida los corre con `nombres: { id: { … } }` cuando su ruta o su circulo pasan por ahi. */
 export const NOMBRES = {
-  gran_malvina: { n: 'GRAN MALVINA', en: [196, 124], isla: true },
-  soledad: { n: 'ISLA SOLEDAD', en: [288, 102], isla: true },
+  // (20/12, el autor via DEMO: "texto gran malvina y isla soledad ponerlo fuera de las islas o en algun lado donde no moleste"):
+  // en el MAR, con su raya hasta la isla — la Gran Malvina arriba (no pasa ninguna ruta), la Soledad abajo de Lafonia (donde ya la
+  // ponia la Glasgow)
+  gran_malvina: { n: 'GRAN MALVINA', en: [212, 68], isla: true, raya: [200, 100] },
+  soledad: { n: 'ISLA SOLEDAD', en: [300, 166], al: 'left', isla: true, raya: [272, 140] },
   estrecho: { n: 'Estrecho de San Carlos', en: [163, 173], raya: [225, 143] },
   puerto: { n: 'Puerto Argentino', punto: 'stanley', en: [326, 113], al: 'left' },
   pradera: { n: 'Pradera del Ganso', punto: 'pradera', en: [318, 138], al: 'left', raya: 'pradera' },
@@ -74,7 +77,7 @@ export const LIBRO_MAPA = {
     notas: [GRANDE, { es: '2ª Escuadrilla Aeronaval de Caza y Ataque', en: '2nd Naval Fighter and Attack Squadron' },
       { es: '2 Super Étendard · Exocet AM39 + 1 tanque', en: '2 Super Étendard · Exocet AM39 + 1 tank' },
       { es: 'blanco: destructor clase 42', en: 'target: Type 42 destroyer' }] },
-  r2: { base: 'rio_gallegos', z: 'duda', nombres: { soledad: { en: [306, 162], al: 'left', raya: [276, 147] }, gran_malvina: { en: [196, 136] }, puerto: { en: [326, 92] } }, donde: { es: '¿dónde estaba?', en: 'where was it?' },
+  r2: { base: 'rio_gallegos', z: 'duda', nombres: { puerto: { en: [326, 92] } }, donde: { es: '¿dónde estaba?', en: 'where was it?' },
     intro: [
       { ver: ['costa', 'fecha', 'base'], cara: 'hablando', es: '12 de mayo de 1982. Esta vez salieron de Río Gallegos: ocho Skyhawk, en dos escuadrillas.',
           en: '12 May 1982. This time they left from Río Gallegos: eight Skyhawks, in two flights.' },
@@ -87,7 +90,7 @@ export const LIBRO_MAPA = {
       { es: 'A-4B · 1 bomba MK-17 + 2 tanques', en: 'A-4B · 1 MK-17 bomb + 2 tanks' },
       { es: 'blanco: destructor clase 42', en: 'target: Type 42 destroyer' }] },
   r3: { base: 'rio_grande', z: 'zona', lugar: 'san_carlos', donde: { es: 'zona aprox.', en: 'approx. area' },
-    desembarco: true, nombres: { soledad: { en: [296, 118] } },
+    desembarco: true,
     intro: [
       { ver: ['costa', 'fecha', 'marca'], cara: 'serio', es: '21 de mayo de 1982. Ese día los británicos desembarcaron en San Carlos, en esta bahía.',
           en: '21 May 1982. That day the British landed at San Carlos, in this bay.' },
@@ -112,7 +115,7 @@ export const LIBRO_MAPA = {
       { es: '2 Super Étendard (el último Exocet) + 4 A-4C', en: '2 Super Étendard (the last Exocet) + 4 A-4C' },
       { es: 'blanco: el grupo de portaaviones', en: 'target: the carrier group' }] },
   r4: { base: 'rio_grande', z: 'zona', lugar: 'estrecho', donde: { es: 'zona aprox.', en: 'approx. area' },
-    marca: { lugar: 'agradable', n: 'Bahía Agradable' }, desembarco: true, nombres: { puerto: { en: [326, 99] }, soledad: { en: [293, 99] } },
+    marca: { lugar: 'agradable', n: 'Bahía Agradable' }, desembarco: true, nombres: { puerto: { en: [326, 99] } },
     intro: [
       { ver: ['costa', 'fecha'], cara: 'serio', es: '8 de junio de 1982. Los británicos llevaban más de dos semanas en las islas.',
           en: '8 June 1982. The British had been on the islands for more than two weeks.' },

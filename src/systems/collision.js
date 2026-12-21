@@ -973,14 +973,16 @@ export function collisionSystem(dt) {
       // la bomba: un misil no se queda atras.
       pm.motor = true;
       // (el GUIADO de EL SHEFFIELD sale con el buque todavia lejos —hasta 4 km de pasillo—: va mucho mas rapido, o tardaba 14 s)
-      pm.vz = pm.guia ? Math.min(run.spd + EXOCET.REL_GUIA, pm.vz + EXOCET.ACEL * 3 * dt) : Math.min(run.spd + EXOCET.REL, pm.vz + EXOCET.ACEL * dt);
+      pm.vz = pm.rel != null ? run.spd + pm.rel   // (la ITB, 20/12: la velocidad se la regula game.js itbLanza para pegarle a la vista)
+        : pm.guia ? Math.min(run.spd + EXOCET.REL_GUIA, pm.vz + EXOCET.ACEL * 3 * dt) : Math.min(run.spd + EXOCET.REL, pm.vz + EXOCET.ACEL * dt);
       pm.vy += ((EXOCET.RAS - pm.y) * 3 - pm.vy) * Math.min(1, dt * 4); pm.y += pm.vy * dt;
       // (el DIRECTO del CICLO sale de cualquier altura: al bajar a rozar el agua se pasaba de largo y la tocaba — medido desde 25 m)
       if (pm.directo && pm.y < EXOCET.RAS) { pm.y = EXOCET.RAS; pm.vy = Math.max(0, pm.vy); }
       pm.z += (pm.vz - run.spd) * dt;
       // GUIADO (EL SHEFFIELD, 26/11, el autor: "se lanza solo si la secuencia es correcta y despues apunta solo"): el que
       // sale del Pulso va al centro del casco; el de la suelta comun sigue derecho a la linea en que lo soltaste
-      if (pm.guia) { pm.vx = 0; pm.x += (BL.X - pm.x) * Math.min(1, dt * 2.5); }
+      // (la ITB, 20/12: mientras te pasa sigue derecho a tu costado; recien adelante tuyo dobla al casco)
+      if (pm.guia && !(pm.itb && pm.z < PZ + 30)) { pm.vx = 0; pm.x += (BL.X - pm.x) * Math.min(1, dt * 2.5); }
       pm.humoT = (pm.humoT || 0) + dt;
       if (pm.humoT > 0.04) { pm.humoT = 0; (pm.humo = pm.humo || []).push({ x: pm.x, y: pm.y, wz: run.dist + pm.z, t: 0 }); }
     } else {

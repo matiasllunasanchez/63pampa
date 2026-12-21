@@ -12,9 +12,13 @@ const GRANDE = 0.6;   // mas ancho que esto de la pantalla no es una cosa: es un
 let mask = null, fondo = null, cajas = [], sucia = false, mirando = false;
 const lienzo = () => { const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; return c.getContext('2d'); };
 
+// EL DE SIEMPRE SE REPONE, NO SE BORRA (20/12, los FPS en Windows): con `delete ctx.drawImage` todo el dibujo quedaba mas lento
+// desde la primera noche y para el resto de la partida, tambien de dia (medido en Electron con la CPU ÷4: 22 → 25 ms el cuadro)
+const nativo = CanvasRenderingContext2D.prototype.drawImage;
+ctx.drawImage = nativo;
 function recortar(g, cs) { g.beginPath(); for (const c of cs) g.rect(c.x0, c.y0, c.x1 - c.x0, c.y1 - c.y0); g.clip(); }
 function mirada(...a) {
-  CanvasRenderingContext2D.prototype.drawImage.apply(ctx, a);
+  nativo.apply(ctx, a);
   if (ctx.globalCompositeOperation !== 'source-over' || ctx.globalAlpha < 0.05) return;
   const [x, y, w, h] = destinoDe(a), m = ctx.getTransform(), c = cajaDe(m, x, y, w, h);
   if (c.x1 - c.x0 > cv.width * GRANDE) return;
@@ -39,7 +43,7 @@ export function nuevoCuadro(cs) {
 /** Desde aca, lo que se dibuje cuenta como delante… */
 export function mirar() { if (cajas.length && !mirando) { ctx.drawImage = mirada; mirando = true; } }
 /** …hasta aca. */
-export function dejar() { if (mirando) { delete ctx.drawImage; mirando = false; } }
+export function dejar() { if (mirando) { ctx.drawImage = nativo; mirando = false; } }
 /** Pinta las luces (`f`) y les devuelve encima lo que tenian delante. */
 export function detras(f) {
   dejar();

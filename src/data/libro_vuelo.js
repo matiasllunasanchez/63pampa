@@ -461,7 +461,7 @@ const r5 = {
   goal: { kind: 'ship', ship: 'HMS INVINCIBLE', dist: Math.round(LARGO * 1.2 * 0.75 / (1 - INV_TRANSITO)) },
   climax: 'pulso',
   // DONDE SE LANZA EL EXOCET: a esta fraccion de la ida, no en el blanco. Lo que queda de ahi al
-  // portaaviones es la escolta del A-4C (~45% de la ida, ~1:30 de vuelo).
+  // portaaviones es la escolta del A-4C (la manda su reloj, game.js ESCOLTA_DURA: 30 s desde el 20/12, mas el misil solo al buque).
   lanzamiento: +(INV_TRANSITO + 0.30 * (1 - INV_TRANSITO) / 0.75).toFixed(4),   // (el 0.55 de antes, corrido por el transito largo)
   pulsoLejos: 0.45,           // el buque, de lejos: el encuadre del Pulso multiplicado por esto
   pulsoBombas: 1, pulsoT01: 1,   // el ultimo Exocet; el Pulso de fines de mayo
@@ -655,7 +655,7 @@ const cabezaEn = c => {
   return k > 0 && EN_MISIONES[c.slice(0, k)] ? EN_MISIONES[c.slice(0, k)] + (EN_MISIONES[c.slice(k)] || c.slice(k)) : c;
 };
 const tarjeta =(id, titulo, lineas, rotulo) => ({
-  id, tipo: 'TARJETA', titulo, rotulo,
+  id, tipo: 'TARJETA', titulo, rotulo, libro: true,   // (`libro`: el texto a maquina y los pies de foto a mano — render/screens.js drawTarjeta, 21/12)
   lineas: lineas.map((l, i) => {
     // (una linea puede ser texto, [texto, lamina, rotulo] o { es, lamina, laminaTxt, fecha })
     const { es: es1, lamina, laminaTxt, cabeza, mando } = Array.isArray(l) ? { es: l[0], lamina: l[1], laminaTxt: l[2], mando: l[3] } : typeof l === 'string' ? { es: l } : l;

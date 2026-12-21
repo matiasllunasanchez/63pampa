@@ -70,6 +70,9 @@ export function lanzar(segundos) {
   return 'on';
 }
 
+/** El tope de la corrida segun donde se vuela: el tutorial, LAS ISLAS (20/12: 6 s) o el pasillo. */
+export const topeDe = e => (e.tutorial ? RAS_LIBRE.TUT_S : e.islas ? RAS_LIBRE.ISLAS_S : RAS_LIBRE.MAX_S);
+
 /**
  * Una vez por cuadro, con el dt del MUNDO (no el crudo): asi el poder dura lo mismo en tiempo de
  * juego aunque se lo lance en camara lenta, que es como convive con el MOMENTUM (RF-06) — el

@@ -5,9 +5,9 @@
 // de un vistazo de que dependen.
 import * as glifos from './glifos.js';
 import { fichaPapel } from './papel.js';
-import { ctx, DW as W, DH as H, px, panel, wrapText, titleFont, menuFont, descFont, labelFont, handFont, juanFont, rotuloChicoFont, avisoFont, uiFont, cartelFont, tinta, lapiz } from './ctx.js';
+import { ctx, DW as W, DH as H, px, panel, wrapText, titleFont, menuFont, descFont, labelFont, handFont, juanFont, rotuloChicoFont, avisoFont, uiFont, cartelFont, tinta, lapiz, fuenteCruda } from './ctx.js';
 import { P, UI } from '../data/palette.js';
-import { T, L, tx, getLang } from '../core/i18n.js';
+import { T, L, tx, getLang, fechaMin } from '../core/i18n.js';
 import { wrapChars } from '../core/util.js';
 import { clamp01 } from '../core/physics.js';
 import { radio, restante, visible, log, bloque as radioBloque } from '../core/radioVN.js';
@@ -995,7 +995,7 @@ function laminaImg(n) {
   }
   return im.tinta;
 }
-function drawLamina(ln, d, yTop) {
+function drawLamina(ln, d, yTop, libro = false) {
   // UNA LAMINA QUE ES UN MANDO (26/11): `mando:<Nombre>` dibuja el control de la tabla de CONTROLES (strings `ctrl<Nombre>K`
   // en teclado, `…P` en joystick) con los glifos de siempre — la tecla o el boton que ya conocemos, apretandose
   const mando = /^mando:(\w+)$/.exec(ln.lamina || '');
@@ -1028,9 +1028,18 @@ function drawLamina(ln, d, yTop) {
   }
   // el rotulo, cuando ya esta dibujada
   if (ln.laminaTxt && (k >= 1 || mando)) {
-    ctx.globalAlpha = 0.9; ctx.font = 'bold 5px monospace'; ctx.textAlign = 'center';
-    ctx.fillStyle = TARJ.tinta;
-    ctx.fillText(tx(ln.laminaTxt), x + w / 2, y + h + 11);
+    ctx.textAlign = 'center';
+    if (libro) {
+      // EL PIE DE FOTO A MANO (21/12, el autor via DEMO: "esto escrito a mano", "los pies de las fotos"): lo anota Juan a lapiz,
+      // como las notas del plano (render/libro_papel.js) — el libro es suyo. Se achica si no entra debajo de la ficha
+      const s = tx(ln.laminaTxt);
+      let fs = 9; for (; fs > 5; fs -= 0.5) { ctx.font = juanFont(fs); if (ctx.measureText(s).width <= w + 4) break; }
+      ctx.globalAlpha = 1; lapiz(s, x + w / 2, y + h + 12, TARJ.tinta, s.length);
+    } else {
+      ctx.globalAlpha = 0.9; ctx.font = 'bold 5px monospace';
+      ctx.fillStyle = TARJ.tinta;
+      ctx.fillText(tx(ln.laminaTxt), x + w / 2, y + h + 11);
+    }
   }
   ctx.restore();
 }
@@ -1095,11 +1104,22 @@ function drawTarjeta(w, d, sc, ln) {
   // EL SUBTITULO (26/11, el autor: "EL TEMPORAL usalo como subtitulo, con un salto de linea y sin punto, dale protagonismo"):
   // `ln.subtitulo` (data/libro_vuelo.js tarjeta) en su renglon, mas grande, y el texto tipeado empieza abajo
   const yText = ln && ln.subtitulo ? yText0 + 16 : yText0;
+  // EL LIBRO, A MAQUINA (21/12, el autor via DEMO: "este texto debe ser maquinas de escribir"): Special Elite en tinta, como las
+  // otras tiras tipeadas del rediseño. A 7,5 px si el renglon mas ancho entra en la columna (al lado de la lamina, si hay);
+  // si no, la tarjeta entera baja lo justo. Las de la campaña siguen como estaban
+  const maq = !!sc.libro, fMaq = fs => fuenteCruda('SpecialElite', fs);
+  let fsMaq = 7.5;
+  if (maq) {
+    const nC = (ln && ln.nCabeza) || 0, ancho = (ln && ln.lamina ? W - TARJ.x - LAM_ESC - LAM.w - 12 : W - 18) - TARJ.x;
+    ctx.font = fMaq(fsMaq);
+    const mas = Math.max(1, ...d.wrap.slice(nC).map(r => ctx.measureText(r).width));
+    if (mas > ancho) fsMaq = Math.floor(fsMaq * ancho / mas * 4) / 4;
+  }
   if (ln && ln.subtitulo && palabrasVisibles() > 0) {
-    ctx.font = 'bold 10px monospace'; ctx.fillStyle = TARJ.tinta;
+    ctx.font = maq ? fMaq(9.5) : 'bold 10px monospace'; ctx.fillStyle = TARJ.tinta;
     ctx.fillText(tx(ln.subtitulo), TARJ.x, yText0 + 2);
   }
-  ctx.font = 'bold 7px monospace'; ctx.fillStyle = TARJ.tinta;
+  ctx.font = maq ? fMaq(fsMaq) : 'bold 7px monospace'; ctx.fillStyle = TARJ.tinta;
   // EL TEXTO NUNCA PISA ANTERIOR / SIGUIENTE (29/11, el autor: "los textos nunca deben pisar los botones; si no entra,
   // scroll hacia abajo"): el bloque se recorta en TARJ_PISO —arriba de los controles y de los puntitos— y, si es mas
   // largo, se corre (TSCROLL): mientras se tipea sigue al cursor; despues lo mueven la rueda, ↑ ↓ y el stick
@@ -1124,11 +1144,12 @@ function drawTarjeta(w, d, sc, ln) {
   for (let i = 0; i < d.wrap.length; i++) {
     if (left <= 0) break;
     const y = ys[i] - off;
-    const shown = d.wrap[i].slice(0, left);
+    let shown = d.wrap[i].slice(0, left);
     left -= d.wrap[i].length + 1;
     if (!shown) continue;
     const cab = i < nCab;
-    ctx.font = cab ? '5px monospace' : FUENTE; ctx.globalAlpha = cab ? 0.75 : 1;
+    if (cab && i === 0) shown = fechaMin(shown);   // (la fecha, en minuscula: 21/12, "no usar mayuscula")
+    ctx.font = cab ? (maq ? fMaq(6) : '5px monospace') : FUENTE; ctx.globalAlpha = cab ? 0.75 : 1;
     ctx.fillText(shown, TARJ.x, cab ? y - 2 : y);
     curX = TARJ.x + ctx.measureText(shown).width + 1; curY = y; yFin = y;
   }
@@ -1153,7 +1174,7 @@ function drawTarjeta(w, d, sc, ln) {
     ctx.globalAlpha = 0.6; ctx.fillRect(xF - 0.5, yTope + 8 + (alto * (1 - vista)) * (off / TSCROLL.max), 1, alto * vista);
     ctx.restore();
   }
-  if (ln && ln.lamina) drawLamina(ln, d, yText0 - 6);
+  if (ln && ln.lamina) drawLamina(ln, d, yText0 - 6, maq);
   const last = d.si + 1 >= d.seq.length && d.li + 1 >= ((sc.lineas || []).length);
   // LOS CONTROLES, VERDES Y ADENTRO DE LAS ESCUADRAS (autor, 16/10): la caja es el recuadro que
   // marcan las cuatro esquinas de pantallaVieja, y el verde es el del fosforo

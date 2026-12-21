@@ -12,7 +12,7 @@ import { blanco } from '../core/blanco.js';
 import { BL as BL_BLANCO } from '../data/blanco.js';
 import { ctx, px, PZ, U, W, H, HOR, F } from './ctx.js';
 import { reflejoLuz, nucleoLuz } from './luces_enemigos.js';
-import { plane, cfg, S } from '../core/state.js';
+import { cam, plane, cfg, S } from '../core/state.js';
 import { run } from '../core/run.js';
 import { geoActiva, geoPorPunto, esTierraEn, sueloEn } from '../core/geografia.js';   // G1: agua o tierra, por punto
 import { inp } from '../core/input.js';
@@ -1040,8 +1040,9 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
   const zP = PZ + (dz || 0);
   if (zP < 3.8) return;
   const s = proj(plane.x, plane.y, zP);
-  const kDz = dz ? s.k / proj(plane.x, plane.y, PZ).k : 1;
-  if (dz) camScale *= kDz;
+  const lejos = dz || cam.atras;   // (`cam.atras`: la camara se quedo con el que se eyecto — core/eyeccion_islas.js)
+  const kDz = lejos ? s.k * PZ / F : 1;
+  if (lejos) camScale *= kDz;
   // EL CRUCE (PLAN_TRANSONICO V3): las rayas van en coordenadas de MUNDO y SIN la rotacion del
   // alabeo — rayan la pantalla, no el avion. Por eso se dibujan aca arriba, antes del save() que
   // traslada y rota. Su reloj es propio y corre con el dt real: el cruce no se dilata con el

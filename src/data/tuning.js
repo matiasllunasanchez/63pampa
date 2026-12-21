@@ -926,7 +926,7 @@ export const RAS_ASIST = { LEJOS: 75, FUERZA: 700, MARGEN: 3.5, DUR: 6, TIRO_Z: 
 // obstaculo. (El cañon es del jugador: no dispara solo.) La RAMPA es para que termine: la siembra se adensa DENS_K por segundo de rasante, hasta DENS_MAX.
 // ON false = la ULTI del 25/11 tal cual (inmune, esquiva y dispara sola, dura los segundos juntados). EN PRUEBA.
 // OLAS: las olas son las del juego (antes, con el poder, se atravesaban — 8/10 del autor). false = se atraviesan.
-export const RAS_LIBRE = { ON: true, GRACIA: 1.5, DENS_K: 0.04, DENS_MAX: 2.2, OLAS: true, MAX_S: 45, TUT_S: 15,
+export const RAS_LIBRE = { ON: true, GRACIA: 1.5, DENS_K: 0.04, DENS_MAX: 2.2, OLAS: true, MAX_S: 45, TUT_S: 15, ISLAS_S: 6,   // (ISLAS_S, 20/12, el autor: "El efecto RASANTE en islas dura mucho volvamos a 6 segundos base")
   // EL MANEJO DE LA CORRIDA (16/12, el autor via DEMO: "se siente DURO al moverse; que sea fluido"): solo con la corrida puesta
   // (systems/flight.js). MIRA (de fabrica): la mira y el avion mas rapidos y con mas empuje (MIRA_MANDA: VEL 20, TOPE 17, ACEL 70).
   // DIRECTO: multiplica empuje y tope, y FRENO es lo que frena al soltar (4,5 fuera de la corrida: menos = mas deslizamiento).
@@ -3043,6 +3043,19 @@ export const TORMENTA_ELEC = {
 //   TAPA     (5/12, el autor: "nunca debe cubrirte toda la pantalla al 100%, debe dejarte un 80% maximo y clava ahi"):
 //            hasta donde se DIBUJA la costra. 0,60 tapa el 80 % de la pantalla (medido sobre el umbral de render/salitre.js);
 //            la sal sigue juntandose hasta 1 —el estado no cambia—, pero el vidrio se queda en ese 80 %. En todos los modos
+// LA BRUMA DEL MAR (20/12, el autor, de un juego de surf: "BRuma o vapor… cuando el avion la atraviesa"; render/bruma.js). Bancos
+// bajos sobre el mar, RAROS: uno cada CADA_M m (≈ 55-100 s a la marcha de siempre; en VIENTOS DEL ATLANTICO, CADA_CHILL). Solo
+// dibujo. Donde: el pasillo sobre el mar, sin tormenta ni lluvia fuerte; ni en el tutorial, ni en LAS ISLAS, ni en la suelta (game.js
+// brumaPuede). De noche tambien: la oscurece el velo de siempre.
+//   NACE_Z   a cuantos m adelante aparece (APARECE_S en aparecer) · ANCHO/LARGO/ALTO  el banco (m) · COPOS  cuantos copos (cada
+//   uno un drawImage), de COPO m · ALFA  su opacidad · CERCA  [m] donde se apaga lo que llega a la camara (el avion afuera va a 16 m) · TECHO_PX  ancho maximo de un copo en pantalla
+//   ABRE_M  cuanto mas alla del copo lo corre el avion · EMPUJE m/s de costado · FRENA 1/s · ASIENTA_S  lo que tarda en volver
+//   a cerrarse · ROZA_M  sobre el banco tambien lo toca · JIRONES  tope de la estela, JIRON_S por s adentro, JIRON_VIDA s
+//   ROCIO_M  debajo de esto, adentro del banco, rocio blanco · VELO  el blanqueo en primera persona, adentro
+export const BRUMA = { CADA_M: [6000, 11000], CADA_CHILL: [3500, 7000], NACE_Z: 300, APARECE_S: 1.5, ANCHO: [45, 85], LARGO: [70, 140],
+  ALTO: [4, 8], COPOS: 26, COPO: [10, 18], ALFA: 0.62, CERCA: [6, 15], TECHO_PX: 150, ABRE_M: 3, EMPUJE: 9, FRENA: 1.1, ASIENTA_S: 7, ROZA_M: 2,
+  JIRONES: 22, JIRON_S: 9, JIRON_VIDA: 1.8, ROCIO_M: 3, VELO: 0.16 };
+export const GOTA_NOCHE = 0.55;   // (20/12) de noche las gotas del vidrio y sus destellos, a esta fraccion (render/salitre.js)
 export const SALITRE = { LLENO_S: 170, ALT: [BANDA_ALT, 9], NUBE_S: 6, LIMPIA_S: 75, AVISO: 0.16, TAPA: 0.6,
   OPACO: [0.55, 0.9], BORDE: 0.07, RUIDO: 0.2 };
 
@@ -3084,7 +3097,8 @@ export const VERT_MODOS = ['gas', 'fija', 'planeo', 'planeo_m', 'reg'];
 // (7/12, el autor: "ajustemos lo mas parecido a lo real"; "el turbo lo podemos activar siempre, multiplicador de la velocidad
 // segun el gas que este en ese momento"): como un avion de verdad, sin motor frena rapido y al dar motor recupera mas
 // despacio; la SUSTENTACION es de la velocidad — por debajo de la de perdida el avion se cae, sea cual sea la palanca.
-//   BARRE_S  segundos para llevar la palanca de punta a punta · VEL0  la velocidad en 0 (fraccion de la de siempre;
+//   BARRE_S  segundos para llevar la palanca de punta a punta (1 → 2, 20/12, el autor: "Bajar velocidad de gas / potencia al
+//   aumentar o disminuir") · FRENO_VUELVE_S  lo que tarda en volver sola al soltar el freno (la de antes) · VEL0  la velocidad en 0 (fraccion de la de siempre;
 //   en 100 es la de siempre) · FRENA  cuantas veces mas rapido frena de lo que acelera · PERDIDA  la velocidad de
 //   perdida, fraccion de la de 100 · ARRANCA  la palanca al empezar un vuelo sin despegue · RELEVO  el piso de la palanca del avion que entra al cambiar de avion (RELEVO_K × la que llevabas) (9/12, el autor: "la potencia NO PUEDE venir en 0, que venga en 40 o 50%") · GASTO0  la nafta en ralenti
 //   (fraccion del gasto a fondo; el turbo lo sigue multiplicando)
@@ -3102,12 +3116,13 @@ export const VERT_MODOS = ['gas', 'fija', 'planeo', 'planeo_m', 'reg'];
 // quiza el doble del normal, en un margen normal de 40 a 89 sonido normal, y menos del 40 bajito… y 0 nada cero"): el
 // volumen de las tomas de crucero por la palanca — 0 = mudo; hasta BAJO_HASTA, BAJO; de ahi a FONDO_DESDE, 1; arriba sube
 // hasta FONDO en el 100 %
+export const RUEDA_LENTO = { ESCALA: 0.1, SUAVE_S: 0.15, VELO: 0.35 };   // (20/12, core/rueda_lento.js) el mundo con la rueda del secundario abierta: ESCALA de su velocidad (0 = pausa), lo que tarda en entrar y salir, y la opacidad del velo negro
 export const MOTOR_SON = { BAJO_HASTA: 0.4, BAJO: 0.4, FONDO_DESDE: 0.9, FONDO: 2.6 };   // (7/12: FONDO 2 → 2,6, "un poco mas alto el motor al 100%")
 /** El multiplicador del volumen del motor para la palanca `g` (0..1). */
 export const motorSon = g => (g <= 0.005 ? 0 : g < MOTOR_SON.BAJO_HASTA ? MOTOR_SON.BAJO
   : g < MOTOR_SON.FONDO_DESDE ? 1 : 1 + (MOTOR_SON.FONDO - 1) * Math.min(1, (g - MOTOR_SON.FONDO_DESDE) / (1 - MOTOR_SON.FONDO_DESDE)));
 export const CAM_REG = { DOS_DESDE: 0.5, DOS_VEL: 1.8, BAJO_M: 10, BAJO_RAMPA: 4, MIRA_VY: 15, MIRA_K: 0.8, QUIETO_VY: 3, LIM_MAX: 0.6, LIM_S: 1.5, RESP: 3 };
-export const REGULADOR = { CALIENTA_DESDE: /* (9/12: desde 90 %, antes 99 %) */ 0.9, FRENO_GAS: 0.2, FRENO_BAJA_S: 0.6, BARRE_S: 1, VEL0: 0.3, FRENA: 1.5, PERDIDA: 0.45, ARRANCA: 0.7, RELEVO:   /* (ARRANCA 1 → 0,7, 9/12, el autor: "cuando despegamos automaticamente el gas esta al 100%, debe estar en un valor razonable") */ 0.4, RELEVO_K: /* (11/12: el relevo entra con este tanto del gas que llevabas, nunca menos de RELEVO) */ 0.85, GASTO0: 0.3, AUT_MIN: 0.45, AUT_LLENO: 0.85, AUT_MAX: 1.15,
+export const REGULADOR = { CALIENTA_DESDE: /* (9/12: desde 90 %, antes 99 %) */ 0.9, FRENO_GAS: 0.2, FRENO_BAJA_S: 0.6, FRENO_VUELVE_S: 1, BARRE_S: 2, VEL0: 0.3, FRENA: 1.5, PERDIDA: 0.45, ARRANCA: 0.7, RELEVO:   /* (ARRANCA 1 → 0,7, 9/12, el autor: "cuando despegamos automaticamente el gas esta al 100%, debe estar en un valor razonable") */ 0.4, RELEVO_K: /* (11/12: el relevo entra con este tanto del gas que llevabas, nunca menos de RELEVO) */ 0.85, GASTO0: 0.3, AUT_MIN: 0.45, AUT_LLENO: 0.85, AUT_MAX: 1.15,
   // EL RECALENTAMIENTO (7/12, el autor: "que no pueda estar siempre al 100%; se apaga el gas luego de estar bastante tiempo en
   // 100%"): CALIENTA_S segundos a fondo y el motor se corta (la palanca a 0, sin subir hasta enfriarse a REARMA); desde AVISO
   // el reloj tiembla, se pone al rojo y humea (la sobrecarga de render/hud.js). Por debajo de 100 se enfria en ENFRIA_S
@@ -3266,6 +3281,13 @@ export const SIN_PREP_S = 1.4;
 // cada TOS s) y una flecha roja que titila arriba. Cuenta como "cayendo" con la vy por debajo de VY m/s
 export const SECO_CAE = { PITCH: -0.6, VY: -0.3, TOS: 0.85 };
 
-// LA ITB (13/12, carta del CICLO): el Exocet de tierra sale cuando el blanco esta a LANZA_Z m de pasillo (y no mas cerca que
-// MIN_Z), desde LADO m al costado del casco y a Y m de altura; guiado (collision.js REL_GUIA) llega en ~3 s
-export const ITB = { LANZA_Z: 2400, MIN_Z: 600, LADO: 70, Y: 8 };
+// LA ITB (13/12, carta del CICLO). 20/12, el autor via DEMO: "debe verse pasar cerca el exocet volando con la estela blanca y yendo hacia el
+// barco apenas se usa la carta e impactando": sale APENAS se elige la carta (de vuelta en vuelo), de atras tuyo —DETRAS m antes del avion,
+// LADO m a su derecha y ALTO m mas arriba—, te pasa a PASA_REL m/s durante PASA_T s y despues regula su velocidad para pegarle al casco
+// cuando el buque esta a IMPACTA_Z m (a la vista); entre REL_MIN y REL_MAX m/s mas rapido que vos. Si el blanco ya esta mas cerca que
+// MIN_Z, la carta espera al siguiente. Hasta el 20/12 salia con el buque a 2400 m, 70 m al costado del casco, y llegaba en ~3 s
+export const ITB = { MIN_Z: 600, IMPACTA_Z: 1800, DETRAS: 10, LADO: 6, ALTO: 2.5, PASA_REL: 90, PASA_T: 1.4, REL_MIN: 60, REL_MAX: 650 };
+
+/** LAS ISLAS: la opacidad del radar AMIGO, el celeste, en la cupula (systems/islas/radar3d.js) y en la red de las vistas del pasillo
+ *  (render/islas_radar.js). 20/12, el autor via DEMO: "en ISLAS el radar amigo bajar a opacidad 20%" — el 20 % del 0,7 lleno. */
+export const RADAR_AMIGO_OP = 0.14;

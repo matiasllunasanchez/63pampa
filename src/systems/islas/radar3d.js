@@ -7,6 +7,7 @@
 // salen de el, con ondas que nacen en el centro y se van para afuera. Se ve la del radar en cuya zona estas
 // (el de ellos en verde, como el del pasillo; el nuestro, celeste), y solo cerca tuyo: se desvanece de lejos.
 // Los datos: islas.js `radaresEscena` (teatro.js `radares` y `zona`).
+import { RADAR_AMIGO_OP } from '../../data/tuning.js';
 const THREE = window.THREE || null;
 const ANILLO = 1000;      // m entre anillos
 const PASO = 300;         // m de cada tramo (la red sigue el relieve de a tramos cortos)
@@ -71,7 +72,9 @@ export function frame(scene, E, cam, dt, suelo) {
     q.obj.position.set(r.x, 0, r.z);
     const dentro = E.zona && E.zona.red === r.n;   // (teatro.js: encima del radar, o recien entrado a la nuestra)
     q.k += ((dentro ? 1 : 0) - q.k) * Math.min(1, dt * 1.5);
-    q.mat.uniforms.uOp.value = q.k * (r.bando === 'gb' ? (E.zona.visto ? 1 : 0.7) : 0.35);   // (12/12, el autor: "en islas bajar al 50% de opacidad el radar amigo": el celeste, de 0,7 a 0,35)
+    // EL RADAR AMIGO, el celeste: 12/12, el autor: "en islas bajar al 50% de opacidad el radar amigo" (0,7 → 0,35); 20/12, el autor via
+    // DEMO: "en ISLAS el radar amigo bajar a opacidad 20%" — el 20 % del 0,7 lleno = 0,14 (lo mismo en la red del pasillo, render/islas_radar.js)
+    q.mat.uniforms.uOp.value = q.k * (r.bando === 'gb' ? (E.zona.visto ? 1 : 0.7) : RADAR_AMIGO_OP);
     q.mat.uniforms.uT.value = t;
     q.mat.uniforms.uCam.value.copy(cam.position);
     q.obj.visible = q.k > 0.01;

@@ -23,6 +23,7 @@ import { boom, duck } from '../systems/audio.js';
 /** Proyeccion pseudo-3D: mundo (x,y,z) → pantalla. Devuelve tambien `k` (escala en esa z).
  *  Es la primitiva mas usada del juego (~40 sitios): la lee todo el render y las colisiones. */
 export function proj(x, y, z) {
+  z += cam.atras;   // (0 siempre, salvo la eyeccion de LAS ISLAS: core/eyeccion_islas.js)
   // DETRAS DEL OJO no hay pantalla. Con la camara de persecucion nada llega aca (el avion va 14 m
   // adelante); en PRIMERA PERSONA (core/cabina.js) el ojo esta en el avion y lo que ya paso —la
   // formacion, la cola, una pieza que vuela para atras— cae a z <= 0: se manda afuera del cuadro y

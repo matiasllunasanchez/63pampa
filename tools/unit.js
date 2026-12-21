@@ -4952,3 +4952,107 @@ test('voces: la interferencia es el comodin de todo cambio de avion', async () =
   v.paso(60, c); v.evento('relevo', CAMBIO); assert.equal(v.paso(0.016, c), null, 'nunca la misma dos veces seguidas');
   v = crearVoces(() => 0); v.evento('relevo', CAMBIO); assert.equal(v.paso(0.016, { ...c, oculto: true }), null);
 });
+
+test('eyeccion en LAS ISLAS: la camara se queda con el piloto y despues alcanza al avion', async () => {
+  const { nuevaVista, pasoVista, faltaVer, EYEC_VISTA: E } = await import('../src/core/eyeccion_islas.js');
+  for (const spd of [20, 70, 150]) {
+    const v = nuevaVista(9); let ant = 0, enCuadro = 0;
+    assert.equal(v.lado, 9, 'sale de donde estaba el avion');
+    for (let t = 0; t < 8 && !v.fin; t += 1 / 60) {
+      pasoVista(v, 1 / 60, spd, true);
+      assert.ok(v.atras - ant <= spd / 60 + 1e-9, 'la camara frena, nunca va para atras'); ant = v.atras;
+      if (v.z > 8) enCuadro += 1 / 60;
+    }
+    assert.ok(enCuadro > 2.5, `${spd}: ${enCuadro}`); assert.ok(v.fin && v.atras < 1e-6, 'termina detras del avion');
+  }
+  const c = nuevaVista(); for (let i = 0; i < 600; i++) pasoVista(c, 1 / 60, 70, i < 30);
+  assert.ok(c.z === E.Z && !c.fin && c.atras > 0, 'chocado el avion, la camara se queda con el piloto');
+  assert.equal(faltaVer(null), 0); assert.equal(faltaVer(nuevaVista()), E.MINIMO); assert.equal(faltaVer(c), 0);
+});
+
+// ---------- 20/12: la palanca mas lenta, el RASANTE de LAS ISLAS, la rueda que frena el mundo y la musica que quedaba clavada ----------
+test('la palanca del REGULADOR tarda BARRE_S de punta a punta, igual para subir que para bajar', async () => {
+  const { pasoMuesca } = await import('../src/core/muescas.js'), { REGULADOR } = await import('../src/data/tuning.js');
+  assert.equal(REGULADOR.BARRE_S, 2); assert.equal(REGULADOR.FRENO_VUELVE_S, 1); assert.equal(REGULADOR.FRENO_BAJA_S, 0.6);
+  const tarda = (th, e, fin) => { const r = { throttle: th }; let t = 0; while (Math.abs(r.throttle - fin) > 1e-6 && t < 9) { pasoMuesca(r, 1 / 60, { ...e, barreS: REGULADOR.BARRE_S }); t += 1 / 60; } return t; };
+  for (const t of [tarda(0, { sube: true }, 1), tarda(1, { baja: true }, 0), tarda(0, { eje: 1 }, 1)]) assert.ok(Math.abs(t - 2) < 0.05, 'tardo ' + t);
+});
+test('el RASANTE dura 6 s en LAS ISLAS; el pasillo y el tutorial, lo de siempre', async () => {
+  const ras = await import('../src/systems/rasante.js');
+  assert.deepEqual([ras.topeDe({ islas: true }), ras.topeDe({}), ras.topeDe({ tutorial: true, islas: true })], [6, 45, 15]);
+  for (const aciertos of [7, 20]) {   // (mas aciertos dan escudos, nunca mas tiempo)
+    ras.tick(0, { inPlay: false }); assert.equal(ras.lanzar(aciertos), 'on');
+    const e = { inPlay: true, tope: ras.topeDe({ islas: true }) }; let t = 0, sig = null;
+    ras.tick(0, e); assert.equal(ras.duracion(), 6); assert.equal(ras.restante(), 6);
+    while (!sig && t < 60) { t += 1 / 60; sig = ras.tick(1 / 60, e).sig; }
+    assert.equal(sig, 'end'); assert.ok(Math.abs(t - 6) < 0.05, 'duro ' + t); assert.equal(ras.active(), false);
+  }
+});
+test('la rueda del secundario frena el mundo y cada forma de cerrarla lo devuelve', async () => {
+  const R = await import('../src/core/rueda_lento.js'), { RUEDA_LENTO } = await import('../src/data/tuning.js');
+  const ab = { rueda: { sel: 'bomba' }, estado: 'play', pausa: false, dialogo: false, foco: true };
+  assert.equal(R.frena(ab), true);
+  let k = 0, t = 0; while (k < 1) { k = R.paso(k, true, 1 / 60); t += 1 / 60; }
+  assert.ok(Math.abs(t - RUEDA_LENTO.SUAVE_S) < 0.03); assert.ok(Math.abs(R.escala(1) - RUEDA_LENTO.ESCALA) < 1e-9); assert.equal(R.velo(1), RUEDA_LENTO.VELO);
+  for (const e of [{ rueda: null }, { estado: 'dead' }, { estado: 'relevo' }, { pausa: true }, { dialogo: true }, { foco: false }]) {
+    assert.equal(R.frena({ ...ab, ...e }), false, JSON.stringify(e));
+    let q = 1; for (let i = 0; i < 12; i++) q = R.paso(q, false, 1 / 60); assert.equal(q, 0);
+  }
+  assert.equal(R.escala(0), 1); assert.equal(R.velo(0), 0);
+});
+test('cambiar el tema en la pausa no toca el tema fijo de OPCIONES', () => {
+  const a = readFileSync(new URL('../src/systems/audio.js', import.meta.url), 'utf8');
+  const f = a.slice(a.indexOf('function saltarMision'), a.indexOf('\n}', a.indexOf('function saltarMision')));
+  assert.ok(f.length > 100); assert.ok(!/setItem|temaMenu/.test(f), 'saltarMision vuelve a guardar el tema');
+  assert.match(a, /TEMA_KEY = 'rasante_tema_fijo'/); assert.ok(!/etItem\('rasante_tema'/.test(a), 'se sigue usando la clave vieja');
+});
+test('la rueda del secundario: nombre, dibujo y cada renglon entran en su porcion, con aire (1 a 4 opciones, ES y EN)', async () => {
+  const { bloque, holgura, RUEDA } = await import('../src/core/rueda_texto.js'), { STRINGS } = await import('../src/data/strings.js');
+  for (const L of ['es', 'en']) {
+    const t = STRINGS[L], descs = Object.keys(t).filter(k => k.startsWith('ruedaDesc_')).map(k => k.slice(10));
+    assert.ok(descs.length >= 5);
+    const nom = { tanque: t.estanteTanques, exocet: 'EXOCET', mk17: 'MK17', snakeye: 'MK82', brp: 'BRP' };
+    const ops = [{ k: 'nada', nombre: t.ruedaNada, n: null }, ...descs.map(k => ({ k, nombre: nom[k] || t.estanteBomba, desc: t['ruedaDesc_' + k], n: 2 }))];
+    for (let n = 1; n <= 4; n++) for (let i = 0; i < n; i++) for (const o of ops) {
+      const b = bloque(n, i, o), q = `${L} ${o.k} en ${i + 1}/${n}`;
+      for (const c of b.cajas) { const s = holgura(n, i, c.x, c.y, c.w, c.h); assert.ok(s >= RUEDA.MARGEN - 1e-9, `${q}: queda a ${s.toFixed(2)} del borde (piden ${RUEDA.MARGEN}) — acortar el texto`); }
+      assert.ok(b.sobra >= RUEDA.MARGEN - 1e-9, q + ': toca la cantidad');
+      assert.equal(b.lineas.map(l => l.t).join(' '), (o.desc || '').replaceAll(' · ', ' '), q + ': se perdio texto');
+      for (let j = 1; j < b.cajas.length; j++) assert.ok(b.cajas[j].y - b.cajas[j].h / 2 > b.cajas[j - 1].y + b.cajas[j - 1].h / 2, q + ': renglones encimados');
+    }
+  }
+  assert.ok(holgura(3, 1, 28, 28, 60, 2) < 0, 'un renglon largo tiene que saltar');
+});
+
+test('chancha: la altura solo la veda EN ZONA DE RADAR, en todos los modos (20/12, VIENTOS la rechazaba sin tener radar)', async () => {
+  const ch = await import('../src/systems/chancha.js'), ruta = await import('../src/systems/ruta.js'), fases = await import('../src/systems/fases.js');
+  const { run } = await import('../src/core/run.js').then(m => (m.run ? m : import('../src/core/state.js'))), { VIENTOS } = await import('../src/data/vientos.js');
+  const { LIBRO_VUELO } = await import('../src/data/libro_vuelo.js'), { RADAR_ALT } = await import('../src/data/tuning.js');
+  const CHILL = +/const CICLO_RITMO = \{ CHILL: ([\d.]+)/.exec(readFileSync(new URL('../src/game.js', import.meta.url), 'utf8'))[1];
+  const d0 = run.dist, obj = 10000;
+  const arma = (m, o = {}) => { fases.setFases(m ? m.fases || null : null, obj); ruta.setRuta(m ? m.ruta : null, m ? m.fases : null, obj); ruta.setLibre(o.libre || 0); if (o.ciclo) ruta.setCiclo(CHILL); };
+  const ve = (modo, dist, y, isla) => { run.dist = dist;
+    const e = { alcance: isla ? isla.gb : ruta.enAlcance(), modo, sinArriba: fases.sinRadarArriba(RADAR_ALT), islasSinRadar: !!isla && !isla.radar, islas: !!isla, y, techo: fases.techoRadar(RADAR_ALT) };
+    return { zona: ch.zonaRadar(e), veda: ch.vedadaAlto(e), ras: ch.vieneAlRas(e) }; };
+  const ALTO = 60, BAJO = 8;
+  const pide = (q, modo, dist, zona, isla) => {
+    const a = ve(modo, dist, ALTO, isla), b = ve(modo, dist, BAJO, isla);
+    assert.equal(a.zona, zona, q + ': zona'); assert.equal(a.veda, zona && !isla, q + ': alto'); assert.equal(b.veda, false, q + ': bajo no se veda nunca');
+    assert.equal(b.ras, true, q + ': bajo viene al ras'); if (zona) assert.equal(a.ras, true, q + ': en la zona, al ras');
+  };
+  try {
+    assert.equal(VIENTOS.cfg.radar, 'off', 'VIENTOS vuela sin radar');
+    arma(VIENTOS); assert.equal(ruta.enAlcance(), true, 'sin ruta el alcance dice que si: por eso no alcanza con el');
+    pide('VIENTOS', VIENTOS.cfg.radar, 5000, false); assert.equal(ve('off', 5000, ALTO).ras, false, 'VIENTOS alto: llega de arriba, como siempre');
+    arma(null, { ciclo: true }); pide('CICLO en calma', 'normal', 100, false); pide('CICLO en zona', 'normal', 9000, true);
+    arma(null, { libre: 2000 }); pide('PATRIA en la salida', 'normal', 500, false); pide('PATRIA en zona', 'normal', 9000, true);
+    const L = LIBRO_VUELO.find(m => m.id === 'r2'); assert.ok(L, 'una del libro con ruta');
+    arma(L); const en = []; for (let d = 0; d < obj * 2; d += 50) { run.dist = d; en.push(ruta.enAlcance()); }
+    const entra = en.indexOf(true), sale = en.indexOf(false, entra); assert.ok(entra > 0 && sale > entra, 'la ruta tiene antes, zona y despues');
+    const veEn = k => ve(L.cfg.radar, k * 50, 60);
+    assert.equal(veEn(0).veda, false, 'LIBRO antes'); assert.equal(veEn(sale + 40).veda, false, 'LIBRO despues'); assert.equal(veEn((entra + sale) >> 1).veda, true, 'LIBRO en zona');
+    const B = LIBRO_VUELO.find(m => m.cfg.radar === 'off'); arma(B); pide('LIBRO sin radar', 'off', 5000, false);
+    arma(null);
+    pide('ISLAS en zona', 'normal', 5000, true, { gb: true, radar: true }); pide('ISLAS fuera', 'normal', 5000, false, { gb: false, radar: true }); pide('ISLAS sin radar', 'normal', 5000, false, { gb: true, radar: false });
+  } finally { run.dist = d0; fases.setFases(null, 0); ruta.setRuta(null, null, 0); }
+});

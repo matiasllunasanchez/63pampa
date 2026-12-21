@@ -795,11 +795,11 @@ test('escolta (A-4C, r5): amenazas en grupo y de distintos angulos, los compañe
       let f = 0, temprano = 0, visto = 0;
       hasta(() => { w.__alt(12); deJugador(); raf.paso(); gr.paso(); f++;
         const d = esc(), x = exo();
-        if (f < 60 * 27) { visto++; if (x.on && x.bz <= VISIBLE_Z) temprano++; }
+        if (f < 60 * 18) { visto++; if (x.on && x.bz <= VISIBLE_Z) temprano++; }
         return d.fin || d.st !== 'play'; }, 60 * 90);
       assert.ok(f > 60 * 20, `la escolta duro poco para medir (${(f / 60).toFixed(1)} s, ${JSON.stringify(esc())})`);
-      // el portaaviones: los primeros 27 s, mas alla de la bruma (no se dibuja)
-      assert.ok(visto > 60 * 15 && temprano === 0, `el portaaviones se vio temprano (${temprano} de ${visto} cuadros)`);
+      // el portaaviones: el primer 60% de la escolta, mas alla de la bruma (no se dibuja) — 18 de 30 s (20/12; antes 27 de 45)
+      assert.ok(visto > 60 * 12 && temprano === 0, `el portaaviones se vio temprano (${temprano} de ${visto} cuadros)`);
       // las amenazas: de a varias, abiertas de costado y de alto
       assert.ok(gr.juntas.some(n => n >= 2), `nunca vinieron de a varias (${JSON.stringify(gr.juntas)})`);
       assert.ok(gr.dx.some(v => Math.abs(v) >= 5), `todas vinieron de frente (dx ${gr.dx.map(v => v.toFixed(1))})`);
