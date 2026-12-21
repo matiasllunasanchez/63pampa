@@ -1894,3 +1894,9 @@ Preguntas:
 Preguntas:
 - ¿Una o dos bombas? ¿Dependía de la distancia al blanco o del peso de la bomba (250 kg o 500 kg)?
 - ¿La configuración INDIA, con 3 tanques, es justamente la que dejaba lugar para una sola bomba?
+
+## Ureta: la suelta del Exocet, el orden del 30/5 y los copos negros — 20/12
+Testimonio de Ureta que contó el autor; sin verificar. El detalle está en `docs/historia/TESTIMONIO_URETA.md` (sección del 20/12).
+- ¿El Exocet caía apagado y después prendía, con estela de humo blanco?
+- ¿El 30/5 pegó primero el Exocet, unos 10 km adelante de los A-4C, y ellos soltaron un par de segundos después?
+- ¿Los proyectiles del buque que no pegaban estallaban solos en el aire y dejaban manchas negras?
