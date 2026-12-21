@@ -2909,7 +2909,9 @@ let escalaCmp = null;
 if (typeof window !== 'undefined') window.__escalaComparar = on => { if (on) { escalaCmp = { relojes: 0, distintos: 0, valores: 0, max: 0 }; return 'ok'; } const r = JSON.stringify(escalaCmp); escalaCmp = null; return r; };
 function relojFila(x, y, o) {
   plate(x, y, CUADRO, CUADRO, 'arco');
-  const cx = x + 13, cy = y + 16, r = 10;
+  // (21/12, el autor: "hay indicadores qe tienen esta forma son mas panzones, levantalos un poco con la aguja… qe haya mas aire entre
+  // la aguja y la fila de valores de abajo"): el eje sube de 16 a 14,5; la VELOCIDAD queda como estaba ("estos qedan como estan")
+  const cx = x + 13, cy = y + (o.cy ?? 14.5), r = 10;
   const ang = f => Math.PI + Math.PI * Math.max(0, Math.min(1, f));
   const met = o.metal ? CANON_METAL.pal[o.metal] : null;
   // EL MARCO DE METAL: dos pixeles, el de afuera oscuro y el de adentro con bisel (luz arriba e
@@ -3083,34 +3085,33 @@ function escarcha(id, x, y, nivel) {
     // el vidrio empañado de frio — (23/11, el autor: "los indicadores congelados hacerlos mucho mejor, no se entiende que
     // estan congelados"): mas blanco, escarcha que crece desde las esquinas, borde de hielo doble y el COPO
     // (…y "que me permita ver el valor": el velo apenas, y la escarcha solo en las esquinas — la aguja y el numero se leen)
-    // (21/12, el autor: "mejora un poco mas el efecto hielo sobre el control"): ESCARCHA EN EL VIDRIO — en vez del velo plano y el
-    // doble cuadrado blanco, la helada se pega a la boca del reloj: un vidrio que se empaña de afuera para adentro (el centro, la
-    // aguja y el numero quedan limpios), helechos de hielo que crecen desde el borde y un filo celeste con brillo en la boca
-    const forma = formaDe.get(x + ',' + y) || 'redondo', k = Math.min(1, nivel);
-    ctx.save(); boca(x, y, forma); ctx.clip();
-    const cxv = x + W0 / 2, cyv = y + W0 / 2, gv = ctx.createRadialGradient(cxv, cyv, 5 + 3 * (1 - k), cxv, cyv, 14);
-    gv.addColorStop(0, 'rgba(210,240,255,0)'); gv.addColorStop(1, 'rgba(225,246,255,' + (0.25 + 0.45 * k).toFixed(3) + ')');
+    // (21/12, el autor: "mejora un poco mas el efecto hielo sobre el control"; despues: "estaba bien qe sea todo el borde", "en todos
+    // los indicadores… si un efecto los afecta tiene qe afectar todo el borde con tornillos todo", "ademas es raro parecen hojas"):
+    // la helada toma la CAJA ENTERA — chapa, tornillos y vidrio —: se empaña de afuera para adentro (el centro, la aguja y el
+    // numero quedan limpios), le crecen AGUJAS de hielo rectas desde los bordes (cristales, no hojas) y el borde entero se escarcha
+    const k = Math.min(1, nivel);
+    ctx.save(); ctx.beginPath(); ctx.roundRect(x, y, W0, W0, RADIO_MARCO); ctx.clip();
+    const cxv = x + W0 / 2, cyv = y + W0 / 2, gv = ctx.createRadialGradient(cxv, cyv, 5 + 3 * (1 - k), cxv, cyv, 18);
+    gv.addColorStop(0, 'rgba(210,240,255,0)'); gv.addColorStop(1, 'rgba(225,246,255,' + (0.3 + 0.45 * k).toFixed(3) + ')');
     ctx.fillStyle = gv; ctx.fillRect(x, y, W0, W0);
-    // los helechos: ramas que salen del borde hacia el centro, mas largas cuanto mas hielo (siempre las mismas por reloj)
     let sem = 0; for (const ch of id) sem = (sem * 31 + ch.charCodeAt(0)) % 9973;
     const rnd = () => { sem = (sem * 9301 + 49297) % 233280; return sem / 233280; };
-    ctx.strokeStyle = 'rgba(240,250,255,0.85)'; ctx.lineCap = 'round';
-    for (let i = 0; i < 9; i++) {
-      const a0 = rnd() * Math.PI * 2, umbral = rnd() * 0.5;
-      if (k < umbral) { rnd(); rnd(); continue; }
-      const largo = (2.5 + rnd() * 4) * Math.min(1, (k - umbral) / 0.4), ax = cxv + Math.cos(a0) * 12, ay = cyv + Math.sin(a0) * 12, ad = a0 + Math.PI + (rnd() - 0.5) * 0.6;
-      const ex = ax + Math.cos(ad) * largo, ey = ay + Math.sin(ad) * largo;
-      ctx.lineWidth = 0.45; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(ex, ey);
-      for (let t = 0.3; t < 0.95; t += 0.22) {   // las hojitas del helecho, de a pares
-        const hx = ax + (ex - ax) * t, hy = ay + (ey - ay) * t, hl = largo * 0.28 * (1 - t * 0.6);
-        for (const d of [-0.8, 0.8]) { ctx.moveTo(hx, hy); ctx.lineTo(hx + Math.cos(ad + d) * hl, hy + Math.sin(ad + d) * hl); }
-      }
-      ctx.lineWidth = 0.3; ctx.stroke();
+    ctx.strokeStyle = 'rgba(240,250,255,0.9)'; ctx.lineCap = 'round'; ctx.lineWidth = 0.35; ctx.beginPath();
+    for (let i = 0; i < 16; i++) {
+      // de un borde (0 arriba, 1 der, 2 abajo, 3 izq) hacia adentro, torcida un poco; a veces se parte en dos, en angulo cerrado
+      const lado = i % 4, u = 0.08 + rnd() * 0.84, umbral = rnd() * 0.55, largo0 = 2 + rnd() * 4.5, tuerce = (rnd() - 0.5) * 0.9, parte = rnd();
+      if (k < umbral) continue;
+      const largo = largo0 * Math.min(1, (k - umbral) / 0.35);
+      const [ax, ay, ad] = lado === 0 ? [x + u * W0, y, Math.PI / 2] : lado === 1 ? [x + W0, y + u * W0, Math.PI] : lado === 2 ? [x + u * W0, y + W0, -Math.PI / 2] : [x, y + u * W0, 0];
+      const d = ad + tuerce, ex = ax + Math.cos(d) * largo, ey = ay + Math.sin(d) * largo;
+      ctx.moveTo(ax, ay); ctx.lineTo(ex, ey);
+      if (parte > 0.45) { const mx = ax + (ex - ax) * 0.5, my = ay + (ey - ay) * 0.5, d2 = d + (parte > 0.72 ? 0.5 : -0.5); ctx.moveTo(mx, my); ctx.lineTo(mx + Math.cos(d2) * largo * 0.45, my + Math.sin(d2) * largo * 0.45); }
     }
+    ctx.stroke();
     ctx.restore();
-    // el filo de hielo de la boca, con su brillo
-    ctx.save(); ctx.globalAlpha = Math.min(1, 0.4 + k); ctx.shadowColor = '#bfe8ff'; ctx.shadowBlur = 3 * (ctx.getTransform().a || 1);
-    ctx.strokeStyle = '#cdeeff'; ctx.lineWidth = 0.7; boca(x, y, forma); ctx.stroke(); ctx.restore();
+    // el borde de la caja entera, escarchado y con brillo
+    ctx.save(); ctx.globalAlpha = Math.min(1, 0.45 + k); ctx.shadowColor = '#bfe8ff'; ctx.shadowBlur = 3 * (ctx.getTransform().a || 1);
+    ctx.strokeStyle = '#cdeeff'; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.roundRect(x + 0.45, y + 0.45, W0 - 0.9, W0 - 0.9, RADIO_MARCO); ctx.stroke(); ctx.restore();
     // (el copo del medio se saco el mismo 23/11; va el ICONO, chico, arriba a la derecha)
     if (nivel > 0.15) iconoHielo(x + W0 - 1 - COPO_PLACA, y + 1);
   }
@@ -3493,7 +3494,7 @@ function motorCortado(x, y) {
 }
 function gasArcoBase(x, y, gas, sosten, suave, sinNafta, ab, sobre, j) {
   plate(x, y, CUADRO, CUADRO, 'arco');
-  const cx = x + CUADRO / 2, cy = y + ARCO_CY, R = 10.8;
+  const cx = x + CUADRO / 2, cy = y + ARCO_CY - 1.5, R = 10.8;   // (21/12: "levantalos un poco… mas aire" — 1,5 mas arriba que la nafta)
   const A0 = Math.PI * 1.13, A1 = Math.PI * 1.87;
   const ang = v => A0 + (A1 - A0) * Math.max(0, Math.min(1, v));
   ctx.save();
@@ -3551,7 +3552,7 @@ function gasArcoBase(x, y, gas, sosten, suave, sinNafta, ab, sobre, j) {
   // LA LUZ DEL R3 (21/12, el autor: "tiene qe estar apagada y cuando se enciende es cuando aprete R3", "debe ser parte del indicador y
   // del tablero esa luz, como estan en las armas secundarias pero un poco mas grande"): la lampara del selector, adentro de la cara negra arriba al medio (21/12: "centrada y arriba qe tiene mas espacio"),
   // izquierda, en el REGULADOR (el unico modo donde el R3 hace algo); antes titilaban el icono, el numero y el borde
-  if (cfg.vert === 'reg') { ctx.save(); boca(x, y, 'arco'); ctx.clip(); ctx.translate(x + CUADRO / 2, y + 4.2); ctx.scale(1.3, 1.3); lampara(0, 0, GAS_LB.COL, lb); ctx.restore(); }
+  if (cfg.vert === 'reg') { ctx.save(); boca(x, y, 'arco'); ctx.clip(); ctx.translate(x + CUADRO / 2, y + 3.4); ctx.scale(1.3, 1.3); lampara(0, 0, GAS_LB.COL, lb); ctx.restore(); }
   // (en sobrecarga el numero va en ROJO y tiembla aparte, mas que el reloj)
   const nx = sobre > 0 ? j(3) * 1.6 * sobre : 0, ny = sobre > 0 ? j(4) * 1.6 * sobre : 0;
   numUni(String(Math.round(Math.max(0, Math.min(1, gas)) * 100)), '%', x + CUADRO - 3 + nx, y + CUADRO - 4 + ny, 5.5, sinNafta ? P.warn : sobre > 0.2 ? '#ff3b2a' : P.dim);
@@ -3623,6 +3624,24 @@ function drawTemperatura(x, y, t) {
   ctx.restore();
 }
 
+/** DONDE CAE DE VERDAD EL CENTRO DE UNA LETRA (21/12): se la escribe una vez en un lienzo aparte (nunca se lee el del juego), con
+ *  textAlign center y textBaseline middle, y se miden sus pixeles. Devuelve cuanto se corre su dibujo del punto pedido, en
+ *  unidades. Las metricas de la fuente no alcanzaban: segun la letra y la resolucion corrian la N, la E, la S y la O. */
+const centroCache = new Map();
+function centroLetra(l, font) {
+  const clave = font + '|' + l;
+  let c = centroCache.get(clave);
+  if (c) return c;
+  const K = 16, N = 160, cv2 = document.createElement('canvas'); cv2.width = cv2.height = N;
+  const g = cv2.getContext('2d', { willReadFrequently: true });
+  g.scale(K, K); g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText(l, N / K / 2, N / K / 2);
+  const d = g.getImageData(0, 0, N, N).data;
+  let x0 = N, x1 = -1, y0 = N, y1 = -1;
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (d[(j * N + i) * 4 + 3] > 100) { if (i < x0) x0 = i; if (i > x1) x1 = i; if (j < y0) y0 = j; if (j > y1) y1 = j; }
+  c = x1 < 0 ? [0, 0] : [((x0 + x1 + 1) / 2 - N / 2) / K, ((y0 + y1 + 1) / 2 - N / 2) / K];
+  centroCache.set(clave, c);
+  return c;
+}
 function drawBrujula(x, y, b) {
   alTablero(x, y, () => {
     plate(x, y, CUADRO, CUADRO);
@@ -3641,7 +3660,10 @@ function drawBrujula(x, y, b) {
     [['N', 0], ['E', Math.PI / 2], ['S', Math.PI], [T('brujula_oeste'), Math.PI * 1.5]].forEach(([l, a]) => {
       const t = angDe(a);
       ctx.fillStyle = l === 'N' ? P.accent : P.dim;
-      ctx.fillText(l, cx + Math.cos(t) * (r - 4.2), cy + Math.sin(t) * (r - 4.2));
+      // (21/12, el autor: "no esta centrada la brujula"): centrada por el DIBUJO de la letra, no por su caja — segun la fuente y la
+      // resolucion, el centro de la caja corria las letras contra el eje del medio
+      const [dx, dy] = centroLetra(l, ctx.font), lx = cx + Math.cos(t) * (r - 4.2), ly = cy + Math.sin(t) * (r - 4.2);
+      ctx.fillText(l, lx - dx, ly - dy);
     });
     // EL MORRO, FIJO (21/12, el autor: "qe no sea un renglon, qe sea una puntita de flecha… similar al del horizonte"): el triangulito
     // blanco que apunta al centro, con su borde, arriba de la escala
@@ -6409,7 +6431,7 @@ export function drawHUD(h) {
   const zonasVel = turboAca ? [[tope(false), tope(true), AB_NEON]] : [];
   // SIN TURBO PARA SIEMPRE (la averia paso el escalon del medio): el vidrio se raja y la marca
   // naranja no esta. El avion no vuelve a llegar ahi en toda la corrida.
-  reloj(xVuelo(0), CUADROS_Y, { val: kmh / VEL_TOPE, ico: run.boost ? 'turbo' : 'vel',
+  reloj(xVuelo(0), CUADROS_Y, { cy: 16, val: kmh / VEL_TOPE, ico: run.boost ? 'turbo' : 'vel',
     icoCol: run.boost ? AB_NEON : P.dim, col: colVel, marcas: marcasVel, zonas: zonasVel,
     roto: dmgShown() && !ef.turbo, borde: run.boost ? AB_NEON : null,
     txt: String(Math.round(kmh)), uni: 'km/h', txtCol: run.boost ? AB_NEON : P.dim,
