@@ -10,6 +10,8 @@ export const SIN_JUAN = new Set([
   'avion:citation', 'avion:merlin', 'avion:mu2', 'avion:aerostar', 'avion:commander', 'avion:guarani', 'avion:chinook_faa',
   'avion:chinook_ej', 'avion:bell212', 'avion:puma_ej', 'avion:puma_pna', 'avion:skyvan',
 ]);
-const CUENTA = new Set(['carta', 'tema', 'avion', 'buque']);   // (la salida lleva EL CONTEXTO, y la fauna no es la guerra)
+// (21/12, el autor: "mismas fuentes todo" / "aplica a todo el album de estampitas por favor"): las estampitas de TODOS los tipos
+// (tambien misiones y fauna) llevan la segunda seccion en el lapiz de Juan y con su cara... salvo las de SIN_JUAN (el autor, 21/12:
+// "no inventos no cosas reales": Juan solo cuenta lo real).
 /** ¿La historia de esta estampita la cuenta Juan? */
-export const cuentaJuan = e => CUENTA.has(e.tipo) && !SIN_JUAN.has(e.id);
+export const cuentaJuan = e => !!e && !SIN_JUAN.has(e.id);

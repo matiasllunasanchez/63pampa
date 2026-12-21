@@ -7,7 +7,7 @@ import { DEV } from '../core/dev.js';
 import { ctx, U, DW as W, DH as H, W as NW, H as NH, px, panel, titleFont, menuFont, descFont, labelFont, uiFont, wrapText, FONT_OTHERS, filaFont, rotuloChicoFont, fuenteCruda, tinta, juanFont, lapiz } from './ctx.js';
 import { drawMira } from './miras.js';
 import { P, UI } from '../data/palette.js';
-import { papel, fichaPapel, hojaPegada, cinta, pegada, albumAbierto, veloLista } from './papel.js';
+import { papel, fichaPapel, hojaPegada, cinta, pegada, albumAbierto, veloLista, cintaAncha } from './papel.js';
 import { ARO_COL } from '../data/vientos.js';
 import { PLANES, UNIDADES } from '../data/planes.js';
 import { T, getLang, tx, fechaMin } from '../core/i18n.js';   // (fechaMin: las fechas del LIBRO en minuscula, 21/12)
@@ -18,6 +18,7 @@ import { LIBRO_VUELO, LIBRO_PROXIMAS } from '../data/libro_vuelo.js';
 import { drawLibroPapel } from './libro_papel.js';
 import { CREDITO_COSTA } from '../data/libro_mapa.js';
 import { caraJuan, renglonesJuan, altoJuan } from './juan.js';
+import { MARCAS } from '../data/album_marcas.js';
 import { cuentaJuan } from '../data/juan_notas.js';
 import { TUTORIAL_ETAPAS } from '../data/tutorial.js';
 import { BANCO, loadoutAt } from '../data/upgrades.js';
@@ -2693,13 +2694,32 @@ const EST_METAL = [null,
   { claro: '#fff0b8', medio: '#e3b54a', oscuro: '#8a5f17', remache: '#fffbe6' }];
 /** EL CONTORNO DENTADO de la estampita ("con borde recortado blanco", 23/11): un cuadrado de lado 2h centrado en 0 con
  *  los mordiscos del troquel (medios circulos hacia adentro) a lo largo de los cuatro lados. (`hy`: apaisada) */
+/** EL ID HECHO NUMERO (fijo por estampita): de aca salen la cinta, el borde y el giro del detalle del album. */
+const hashId = id => [...String(id)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+/** EL BORDE DE LA ESTAMPITA DEL DETALLE (21/12, el autor via DEMO: "bordes de estampitas irregulares a veces entre ellas, diferentes,
+ *  quiza rotas algunas o recortadas"): lo pone estampita() mientras dibuja la del detalle; null = el troquelado parejo de siempre.
+ *  { tipo: 'dentado' | 'irregular' | 'rota', sem, lado } */
+let BORDE_EST = null;
+function bordeDe(id) {
+  const h = hashId(id), v = (h >>> 7) % 6;
+  // (sin las recortadas a tijera: "estampitas rectas no me copa me parece")
+  return { tipo: ['dentado', 'dentado', 'irregular', 'rota', 'dentado', 'irregular'][v], sem: h, lado: (h >>> 11) % 4 };
+}
 function trazoDentado(hx, hy = hx, diente = 4.2) {
-  ctx.beginPath(); ctx.moveTo(-hx, -hy);
+  const B = BORDE_EST;
+  let sem = B ? B.sem : 0;
+  const rnd = () => { sem = (sem * 1664525 + 1013904223) >>> 0; return sem / 4294967296; };
+  ctx.beginPath();
+  ctx.moveTo(-hx, -hy);
   for (let lado = 0; lado < 4; lado++) {
     const h = lado % 2 ? hy : hx, v = lado % 2 ? hx : hy, n = Math.max(4, Math.round(h * 2 / diente)), d = h * 2 / n, r = d * 0.28;
-    for (let k = 0; k < n; k++) {
-      const c = -h + d * (k + 0.5);
-      ctx.lineTo(c - r, -v); ctx.arc(c, -v, r, Math.PI, 0, true);
+    if (B && B.tipo === 'rota' && lado === B.lado) {   // ROTA DE UN COSTADO: el papel arrancado, a los tirones y hacia adentro
+      for (let u = -h; u < h; u += 1.6) ctx.lineTo(u, -v + 0.4 + rnd() * 2.2 + (rnd() < 0.2 ? 1.4 : 0));
+    } else {
+      for (let k = 0; k < n; k++) {
+        const irr = B && B.tipo === 'irregular', c = -h + d * (k + 0.5) + (irr ? (rnd() - 0.5) * d * 0.35 : 0), rr = irr ? d * (0.16 + rnd() * 0.22) : r;
+        ctx.lineTo(c - rr, -v); ctx.arc(c, -v, rr, Math.PI, 0, true);
+      }
     }
     ctx.lineTo(h, -v);
     ctx.rotate(Math.PI / 2);
@@ -2719,13 +2739,22 @@ function estampitaVacia(x, y, s) {
   ctx.textAlign = 'left';
   ctx.restore();
 }
-function estampita(e, x, y, s, on, col, i, nueva, t, zoom = 0) {   // (`zoom`: la ampliada, derecha y a esa escala)
-  const giro = on || zoom ? 0 : (((i * 7919) % 13) - 6) * 0.006, esc = zoom || (on ? 1.08 : 1), cx = x + s / 2, cy = y + s / 2;
+function estampita(e, x, y, s, on, col, i, nueva, t, zoom = 0, pegadaHoja = false) {   // (`zoom`: la ampliada, derecha y a esa escala)
+  // (`pegadaHoja`: "para darle mas realidad y realismo, y inclinadas pegadas distinto": la del detalle, con su giro y su borde)
+  // (21/12, el autor: "Sí, también la grilla"): las chicas de la grilla llevan el mismo borde y el mismo giro que su detalle; la marcada
+  // (levantada) y la ampliada, derechas
+  const giro = pegadaHoja ? giroDe(e.id) : on || zoom ? 0 : giroDe(e.id), esc = zoom || (on ? 1.08 : 1), cx = x + s / 2, cy = y + s / 2;
+  BORDE_EST = bordeDe(e.id);
   ctx.save();
   ctx.translate(cx, cy); ctx.rotate(giro); ctx.scale(esc, esc);
   const h = s / 2;
   // la sombra sobre la hoja del album (mas larga levantada), con el mismo dentado
-  ctx.save(); ctx.translate(on ? 2.5 : 1.2, on ? 3 : 1.4); trazoDentado(h); ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fill(); ctx.restore();
+  // (`pegadaHoja`, 21/12, el autor via DEMO: "hacele una sombra muy chica porqe la idea es qe no este suelta sino pegada"): la del
+  // detalle, apenas un borde de 0,6 px y suave
+  // (y "qe sea uniforme en toda la estampita como borde"): sin corrimiento, un trazo fino y suave por todo el dentado (la mitad de
+  // adentro la tapa el papel: queda un borde de ~0,7 px parejo en los cuatro lados)
+  if (pegadaHoja) { ctx.save(); trazoDentado(h); ctx.strokeStyle = 'rgba(0,0,0,0.28)'; ctx.lineWidth = 1.4; ctx.lineJoin = 'round'; ctx.stroke(); ctx.restore(); }
+  else { ctx.save(); ctx.translate(on ? 2.5 : 1.2, on ? 3 : 1.4); trazoDentado(h); ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fill(); ctx.restore(); }
   // el papel, troquelado — o, en las MEJORAS de plata y de oro, la chapa de ese metal, con su brillo en diagonal
   const met = EST_METAL[e.nivel || 0];
   ctx.save(); trazoDentado(h);
@@ -2765,11 +2794,20 @@ function estampita(e, x, y, s, on, col, i, nueva, t, zoom = 0) {   // (`zoom`: l
       }
     }
   }
-  if (on) { ctx.save(); trazoDentado(h + 0.6); ctx.strokeStyle = UI.sello; ctx.lineWidth = 1.2; ctx.stroke(); ctx.restore(); }
+  // LA MARCADA (21/12, el autor: "el borde rojo de seleccion es una banda, usemos amarillo rasante y qe sea un velo por encima de la
+  // estampita y el borde mucho mas leve, qe el velo sea el qe te de indicio de seleccion"): un velo del amarillo del logo encima de
+  // toda la estampita y un borde fino y suave del mismo amarillo
+  if (on) {
+    ctx.save(); trazoDentado(h); ctx.fillStyle = P.acento; ctx.globalAlpha = 0.3; ctx.fill(); ctx.restore();
+    ctx.save(); trazoDentado(h + 0.4); ctx.strokeStyle = P.acento; ctx.globalAlpha = 0.6; ctx.lineWidth = 0.6; ctx.stroke(); ctx.restore();
+  }
   // NUEVA: la esquina roja, ahora como un triangulo sobre el papel
   if (nueva) { ctx.fillStyle = '#e8321e'; ctx.beginPath(); ctx.moveTo(h - 8, -h); ctx.lineTo(h, -h); ctx.lineTo(h, -h + 8); ctx.closePath(); ctx.fill(); }
   ctx.restore();
+  BORDE_EST = null;
 }
+/** El giro de la estampita del detalle: entre −3,6° y +3,6°, fijo por su id. */
+const giroDe = id => (((hashId(id) >>> 13) % 7) - 3) * 0.021;
 // EL AVISO DE ESTAMPITA (23/11, el autor: "las estampitas que aparezcan abajo a la derecha como los logros de Steam, y
 // chiquito, y que sea el dibujo de estampita y al lado el nombre"): una placa chica que SUBE desde el borde de abajo a la
 // derecha, la estampita de la grilla a la izquierda y el nombre al lado, y se va. (19/12, via DEMO, lo vio VISUALES: ahi tapaba los relojes y el
@@ -2994,40 +3032,101 @@ function drawAlbumDetalle(e, visto, w) {
   // la cabecera: el icono del grupo y el nombre
   // (alineado a la DERECHA: arriba al centro de la pantalla flota el boton de musica del lobby y tapaba el nombre)
   iconoGrupo(e.grupo || 'armas', x + pw - pad - 4, y + 10, col);
-  ctx.textAlign = 'right'; ctx.fillStyle = col; ctx.font = menuFont(11);
+  // (21/12, el autor via DEMO: "va en la letra q usas en 'BASE AEREA...'"): la del rotulo del despegue (hud.js drawRotuloDespegue)
+  ctx.textAlign = 'right'; ctx.fillStyle = col; ctx.font = filaFont(11); ctx.letterSpacing = '1px';
   ctx.fillText(e.name, x + pw - pad - 12, y + 14, pw - pad * 2 - 60);
-  ctx.textAlign = 'left';
+  ctx.letterSpacing = '0px'; ctx.textAlign = 'left';
   // el dibujo, y a su derecha lo que hace en una linea y la frase con la carita
   const ay = y + 24, A = 58;
   // (23/11, el autor: "la estampita debe estar en el detalle tambien"): la misma estampita de la grilla, en grande
-  estampita(e, x + pad, ay, A, false, col, w.sel, false, w.t);
+  estampita(e, x + pad, ay, A, false, col, w.sel, false, w.t, 0, true);
+  // PEGADA A LA HOJA (21/12, el autor via DEMO: "la estampita ponele una cinta como estan hechos los items de menus y demas",
+  // "desde arriba a la izquierda, y sino quitale al sombra, a algunas agregale cinta a otras quitale la sombra", "o hacele una sombra
+  // muy chica"): segun la estampita —fijo por su id—, una cinta ancha de hojaPegada en la esquina de arriba a la izquierda, o
+  // ninguna; las dos con la sombra chica de `pegadaHoja`
+  // (y "variá las cintas en los extremos o en otros costados en diferentes estampitas"): con cinta, el lugar tambien sale del id —
+  // una de las 4 esquinas, el medio de un costado (cruzando el borde) o dos esquinas opuestas—, con un poco de giro
+  // (y "tanto la cinta como las estampitas": la cinta va donde quedo la esquina con la estampita girada, pero con su propio angulo)
+  { const h = hashId(e.id);
+    if (h % 2) {
+      const x0 = x + pad, g = (((h >>> 5) % 7) - 3) * 0.05, m = 2.5;
+      const P = { tl: [x0 + m, ay + m, -0.75], tr: [x0 + A - m, ay + m, 0.75], br: [x0 + A - m, ay + A - m, -0.75], bl: [x0 + m, ay + A - m, 0.75],
+        t: [x0 + A / 2, ay + 1, Math.PI / 2], b: [x0 + A / 2, ay + A - 1, Math.PI / 2], l: [x0 + 1, ay + A / 2, 0], r: [x0 + A - 1, ay + A / 2, 0] };
+      const LUGARES = [['tl'], ['tr'], ['br'], ['bl'], ['t'], ['b'], ['l'], ['r'], ['tl', 'br'], ['tr', 'bl']];
+      const gi = giroDe(e.id), ccx = x0 + A / 2, ccy = ay + A / 2, co = Math.cos(gi), si = Math.sin(gi);
+      LUGARES[(h >>> 1) % LUGARES.length].forEach((k, i) => { const dx = P[k][0] - ccx, dy = P[k][1] - ccy;
+        cintaAncha(ccx + dx * co - dy * si, ccy + dx * si + dy * co, P[k][2] + (i ? -g : g), 2 / 3); });
+    } }
   const tx = x + pad + A + 6, tw = pw - pad * 2 - A - 6;
-  ctx.fillStyle = UI.tinta; ctx.font = cartaFont();
+  // (21/12, el autor via DEMO: "y arriba en la descripcion del objeto tambien"): a maquina y mas chica, como QUE HACE
+  ctx.fillStyle = UI.tinta; ctx.font = fuenteCruda('SpecialElite', 7.5);
   let yy = ay + 10;
-  for (const l of lineasDe(sinTeclas(descPlano(e.desc, txDato)), tw)) { ctx.fillText(l, tx, yy); yy += 11; }
-  if (e.quote) {
-    const cara = caraDe(e.id); yy += 2;
-    if (cara) {
-      const img = retrato(cara), C = 18;
-      ctx.fillStyle = '#0d1319'; ctx.fillRect(tx, yy, C, C);
-      if (img) ctx.drawImage(img, tx, yy, C, C);
-      ctx.globalAlpha = 0.7; ctx.strokeStyle = UI.sello; ctx.strokeRect(tx + 0.5, yy + 0.5, C - 1, C - 1); ctx.globalAlpha = 1;
-      ctx.font = cartaFontDialogo(); ctx.fillStyle = UI.tintaBaja;
-      lineasDe(e.quote, tw - C - 4).slice(0, 3).forEach((l, i) => ctx.fillText(l, tx + C + 4, yy + 6 + i * DLG_FILA));
-    }
+  for (const l of lineasDe(sinTeclas(descPlano(e.desc, txDato)), tw)) { ctx.fillText(l, tx, yy); yy += 9.5; }
+  const yArriba = yy;   // (donde termina la descripcion, arriba a la derecha)
+  // LA FRASE CON LA CARITA (las cartas), ABAJO A LA DERECHA Y CON COMILLAS " " (21/12, el autor: "<< esto no son comillas, \" ESO SON COMILLAS"; antes, el autor: "los dialogos los podemos bajar anes de
+  // juan", y despues "dialogos de los personajes abajo a la deercha con comillas"): lo ultimo de la hoja, alineada a la derecha con la
+  // cara a su derecha. Se mide antes (`fraseH`) para que la historia le deje el lugar
+  const caraF = e.quote && caraDe(e.id), CF = 18;
+  let fraseL = [], fraseH = 0;
+  if (caraF) {
+    ctx.font = cartaFontDialogo();
+    fraseL = lineasDe('"' + String(e.quote).trim() + '"', ancho * 0.8 - CF - 4).slice(0, 3);
+    fraseH = Math.max(CF, 6 + (fraseL.length - 1) * DLG_FILA + 3);
   }
+  const frase = () => {
+    if (!caraF) return;
+    const img = retrato(caraF), xF = x + pw - pad - CF, yF = y + ph - 8 - fraseH;
+    ctx.fillStyle = '#0d1319'; ctx.fillRect(xF, yF, CF, CF);
+    if (img) ctx.drawImage(img, xF, yF, CF, CF);
+    ctx.globalAlpha = 0.7; ctx.strokeStyle = UI.sello; ctx.strokeRect(xF + 0.5, yF + 0.5, CF - 1, CF - 1); ctx.globalAlpha = 1;
+    ctx.font = cartaFontDialogo(); ctx.fillStyle = UI.tintaBaja; ctx.textAlign = 'right';
+    fraseL.forEach((l, i) => ctx.fillText(l, xF - 4, yF + 6 + i * DLG_FILA));
+    ctx.textAlign = 'left';
+  };
   // LO QUE SE APRENDE: que hace, el dato y la historia (data/cartas_lee.js para las cartas; data/album.js los temas)
   const L = txLee(e.tipo === 'carta' ? (w.lee && w.lee(e.id)) : e);
   // los rotulos de cada seccion: la carta y el tema dicen QUE HACE / EN 1982; el avion, el buque y la salida, lo suyo
   const ROT = { avion: ['albumRotGuerra', 'albumRotFicha'], buque: ['albumRotBuque', 'albumRotPaso'], mision: ['albumRotSalida', 'albumRotContexto'], fauna: ['albumRotJuego', 'albumRotIslas'] }[e.tipo];
-  yy = ay + A + 12;
+  // QUE HACE SUBE AL LADO DE LA ESTAMPITA (21/12, el autor: "hay demasiado espacio arriba, pongamos el titulo como esta y un salto
+  // de linea y el QUE HACE debajo cubriendo alrededor de toda la estampita"): si al lado del dibujo entra el rotulo y un renglon,
+  // arranca ahi, angosto, y cuando pasa el pie de la estampita sigue del ancho entero; si no entra, abajo como antes
+  const pie = ay + A + 6;
+  const alLado = yArriba + 4 + 9 + 8 <= pie + 2;
+  yy = alLado ? yArriba + 4 : ay + A + 12;
   if (!L) return;
-  const titulo = t => { ctx.fillStyle = UI.tintaBaja; ctx.font = labelFont(6.5); ctx.fillText(t, x + pad, yy); const tw2 = ctx.measureText(t).width;
-    ctx.globalAlpha = 0.35; ctx.fillRect(x + pad + tw2 + 4, yy - 3, ancho - tw2 - 4, 1); ctx.globalAlpha = 1; yy += 9; };
-  titulo(T(ROT ? ROT[0] : 'banco_que'));
-  ctx.fillStyle = UI.tinta; ctx.font = cartaFontChica();
-  for (const l of lineasDe(sinMeta(sinTeclas(L.que)), ancho)) { ctx.fillText(l, x + pad, yy); yy += 9; }
-  if (L.dato) { yy += 4; ctx.fillStyle = UI.sello; ctx.font = menuFont(9); ctx.textAlign = 'center'; ctx.fillText(L.dato, x + pw / 2, yy, ancho); ctx.textAlign = 'left'; yy += 10; }
+  const titulo = (t, x0 = x + pad, w0 = ancho) => { ctx.fillStyle = UI.tintaBaja; ctx.font = labelFont(6.5); ctx.fillText(t, x0, yy); const tw2 = ctx.measureText(t).width;
+    ctx.globalAlpha = 0.35; ctx.fillRect(x0 + tw2 + 4, yy - 3, w0 - tw2 - 4, 1); ctx.globalAlpha = 1; yy += 9; };
+  // (21/12, el autor via DEMO: "arriba en QUE HACE es maquina de escribir tambien mas chica"): el texto de QUE HACE, a maquina
+  ctx.fillStyle = UI.tinta; ctx.font = fuenteCruda('SpecialElite', 6.5);
+  // EL DATO, MARCADO EN EL TEXTO (21/12, data/album_marcas.js): si el trozo esta en lo que se muestra, va en negrita roja ahi
+  // adentro y la linea roja del dato no sale; si no (otro idioma, o sin marca), la linea como antes
+  const mk = MARCAS[e.id], queTxt = sinMeta(sinTeclas(L.que)).replace(/\s+/g, ' '), hisTxt = String(L.historia || '').replace(/\s+/g, ' ');
+  const marcaQ = mk && mk[0] === 'q' && queTxt.includes(mk[1]) ? mk[1] : null, marcaH = mk && mk[0] === 'h' && hisTxt.includes(mk[1]) ? mk[1] : null;
+  // (los renglones que todavia caen al lado del dibujo van en la columna de la derecha; los de abajo, del ancho entero)
+  // (21/12, el autor via DEMO: "separacion entre secciones … para darle mas aire a los textos"): renglones de 9 (antes 8), y SIN
+  // VIUDAS: si al lado del dibujo arranca y abajo queda una sola palabrita suelta ("lluvia."), todo el QUE HACE va abajo del dibujo,
+  // del ancho entero
+  const PQ = 9;
+  let bajo = !alLado;
+  const alDibujo = y0 => !bajo && y0 - 6 < ay + A;
+  const partir = y0 => { const r = []; let line = '', yq = y0;
+    for (const wd of queTxt.split(' ')) {
+      const prueba = line ? line + ' ' + wd : wd, wMax = alDibujo(yq) ? tw : ancho;
+      if (line && ctx.measureText(prueba).width > wMax) { r.push({ t: line, y: yq }); line = wd; yq += PQ; } else line = prueba;
+    }
+    if (line) r.push({ t: line, y: yq });
+    return r; };
+  let qL = partir(yy + 9);
+  if (!bajo) { const abajo = qL.filter(l => !alDibujo(l.y));
+    if (abajo.length === 1 && qL.length > 1 && ctx.measureText(abajo[0].t).width < ancho * 0.4) { bajo = true; yy = pie + 4; qL = partir(yy + 9); } }
+  { const f = ctx.font; if (bajo) titulo(T(ROT ? ROT[0] : 'banco_que')); else titulo(T(ROT ? ROT[0] : 'banco_que'), tx, tw); ctx.font = f; ctx.fillStyle = UI.tinta; }
+  tramosMarca(qL.map(l => l.t), queTxt, marcaQ).forEach((tr, i) => { const ql = qL[i]; lineaMarcada(tr, alDibujo(ql.y) ? tx : x + pad, ql.y, (t, tx2, ty, on) => {
+    ctx.fillStyle = on ? UI.sello : UI.tinta; ctx.fillText(t, tx2, ty); if (on) ctx.fillText(t, tx2 + 0.35, ty); }); });
+  yy = qL.length ? qL[qL.length - 1].y + PQ : yy;
+  if (yy < pie + 4) yy = pie + 4;   // (lo que sigue, ya abajo del dibujo)
+  yy += 7;   // (el aire entre secciones: ~un renglon en blanco)
+  ctx.fillStyle = UI.tinta;
+  if (L.dato && !marcaQ && !marcaH) { yy += 4; ctx.fillStyle = UI.sello; ctx.font = menuFont(9); ctx.textAlign = 'center'; ctx.fillText(L.dato, x + pw / 2, yy, ancho); ctx.textAlign = 'left'; yy += 10; }
   titulo(T(ROT ? ROT[1] : e.grupo === 'piruetas' ? 'banco_aire' : 'banco_1982'));
   ctx.fillStyle = UI.tinta; ctx.font = cartaFontChica();
   // QUE ENTRE ENTERA (13/12, via MARKETING: en CHAFITAS se cortaba en "Las tiras salían de 7"): si no alcanza el lugar, la
@@ -3035,11 +3134,13 @@ function drawAlbumDetalle(e, visto, w) {
   // (18/12, via DEMO) LA HISTORIA LA CUENTA JUAN (data/juan_notas.js: quien si y quien no): su cara a la izquierda, y el texto la
   // rodea. QUE ENTRE ENTERA (13/12, via MARKETING) Y CON AIRE ABAJO (18/12: CHAFITAS quedaba apoyada en el borde): se prueban
   // [letra, paso, cara] de mayor a menor hasta que entra (n renglones entran si (n − 1)·paso ≤ lo que queda: el primero va en `yy`)
-  const conJuan = cuentaJuan(e), tope = y + ph - (e.tipo === 'mision' ? 3 : 8);   // (las salidas, como estaban: con mas aire se desplazarian mas)
+  const conJuan = cuentaJuan(e), tope = y + ph - (e.tipo === 'mision' ? 3 : 8) - (fraseH ? fraseH + 12 : 0);   // (las salidas, como estaban: con mas aire se desplazarian mas)
   let hl, paso, JL;
-  for (const [fs, p, c] of [[8, 9, 24], [7.5, 8.5, 24], [7, 8, 22], [7, 7.5, 20], ...(conJuan ? [[6.5, 7, 18]] : [])]) {
-    ctx.font = uiFont('JosefinSans', fs, ''); paso = p; JL = conJuan ? c : 0;
-    hl = JL ? renglonesJuan(L.historia, ancho, JL, Math.ceil((altoJuan(JL) - 1) / paso)) : lineasDe(L.historia, ancho).map(t => ({ t, dx: 0 }));
+  for (const [fs, p, c] of [[8, 10, 24], [8, 9, 24], [7.5, 8.5, 24], [7, 8, 22], [7, 7.5, 20], ...(conJuan ? [[6.5, 7, 18]] : [])]) {
+    // (21/12, el autor via DEMO: "JUAN es LO QUE DICE JUAN… siempre qe habla juan esta con handrwiting"): lo que cuenta Juan, con su
+    // letra y a lapiz (la Caveat, en el mismo cuerpo, sale mas chica que la Josefin); lo que no cuenta el, como estaba
+    ctx.font = conJuan ? juanFont(fs) : uiFont('JosefinSans', fs, ''); paso = p; JL = conJuan ? c : 0;
+    hl = JL ? renglonesJuan(hisTxt, ancho, JL, Math.ceil((altoJuan(JL) - 1) / paso)) : lineasDe(hisTxt, ancho).map(t => ({ t, dx: 0 }));
     if ((hl.length - 1) * paso <= tope - yy) break;
   }
   // …Y SI NI ASI ENTRA (13/12: las salidas largas del libro — r6 pide 19 renglones), SE DESPLAZA SOLA: arranca quieta,
@@ -3055,18 +3156,37 @@ function drawAlbumDetalle(e, visto, w) {
     ctx.save(); ctx.beginPath(); ctx.rect(x, yy - paso + 1, pw, tope - yy + paso + 1); ctx.clip();
   }
   let dibujados = 0;
+  const hTr = tramosMarca(hl.map(l => l.t), hisTxt, marcaH);
   for (let i = 0; i < hl.length; i++) {
     const ly = yy + i * paso - off;
     if (ly > tope + 1e-6) break;
     if (ly < yy - paso + 1) continue;
-    ctx.fillText(hl[i].t, x + pad + hl[i].dx, ly); dibujados++;
+    lineaMarcada(hTr[i], x + pad + hl[i].dx, ly, (t, tx2, ty, on) => {
+      if (JL) { lapiz(t, tx2, ty, on ? UI.sello : null, i + t.length); if (on) lapiz(t, tx2 + 0.35, ty, UI.sello, i + t.length); }
+      else { ctx.fillStyle = on ? UI.sello : UI.tinta; ctx.fillText(t, tx2, ty); if (on) ctx.fillText(t, tx2 + 0.35, ty); }
+    });
+    ctx.fillStyle = UI.tinta;
+    dibujados++;
   }
   if (JL) caraJuan(x + pad, yy - 6 - off, JL, UI.sello);
   if (hl.length > cabe) ctx.restore();
+  frase();
   ALBUM_INFO.id = e.id; ALBUM_INFO.renglones = hl.length; ALBUM_INFO.paso = paso;
   ALBUM_INFO.cortados = hl.length > cabe ? 0 : hl.length - dibujados;   // (desplazandose, todo se llega a leer)
   ALBUM_INFO.desplaza = hl.length > cabe; ALBUM_INFO.juan = JL; ALBUM_INFO.aire = y + ph - (yy + (hl.length - 1) * paso);
 }
+/** Los renglones `lineas` (partidos de `txt` por espacios) en tramos [texto, marcado]: marcado lo que cae dentro de `marca`. */
+function tramosMarca(lineas, txt, marca) {
+  const s0 = marca ? txt.indexOf(marca) : -1, s1 = s0 + (marca ? marca.length : 0); let pos = 0;
+  return lineas.map(l => {
+    const a = txt.indexOf(l, pos); if (a >= 0) pos = a + l.length;
+    if (s0 < 0 || a < 0 || s1 <= a || s0 >= a + l.length) return [[l, false]];
+    const i0 = Math.max(0, s0 - a), i1 = Math.min(l.length, s1 - a);
+    return [[l.slice(0, i0), false], [l.slice(i0, i1), true], [l.slice(i1), false]].filter(t => t[0]);
+  });
+}
+/** Un renglon en tramos, uno detras del otro desde `x` (la letra activa; `pinta(t, x, y, marcado)` dibuja cada uno). */
+function lineaMarcada(tr, x, y, pinta) { let cx = x; for (const [t, on] of tr) { pinta(t, cx, y, on); cx += ctx.measureText(t).width; } }
 /** Lo que entro del texto de la ultima estampita dibujada (para las sondas: `cortados` > 0 = no entro entero). */
 export const ALBUM_INFO = { id: null, renglones: 0, cortados: 0, paso: 0, desplaza: false };
 const ALBUM_DESPL = { t0: 0 };

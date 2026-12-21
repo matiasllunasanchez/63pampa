@@ -48,13 +48,18 @@ export function hojaPegada(x, y, w, h, { dobla = true, k = 1, cintas = null } = 
   // (`cintas`: [u, v, angulo] en fraccion de la hoja, por si alguna hoja las necesita en otro lado)
   for (const [u, v, a] of cintas || [[1, 0, 0.75], [0, 1, 0.75]]) {
     const fuera = 2 * k, cx = x + u * w + (u === 0 ? -fuera : u === 1 ? fuera : 0), cy = y + v * h + (v === 0 ? -fuera : v === 1 ? fuera : 0);
-    ctx.save(); ctx.translate(cx, cy); ctx.rotate(a + (rnd() - 0.5) * 0.15);
-    const tw = 26 * k, th = 8 * k;
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.18)'; ctx.fillRect(-tw / 2 + 0.5 * k, -th / 2 + 0.5 * k, tw, th);
-    ctx.fillStyle = 'rgba(226, 212, 170, 0.85)'; ctx.fillRect(-tw / 2, -th / 2, tw, th);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.14)'; ctx.fillRect(-tw / 2, -th / 2, tw, 0.6 * k);
-    ctx.restore();
+    cintaAncha(cx, cy, a + (rnd() - 0.5) * 0.15, k);
   }
+  ctx.restore();
+}
+/** UNA CINTA ANCHA de las de hojaPegada, centrada en (cx, cy) y girada `a` (21/12: tambien la estampita del album, "como para que
+ *  parezca 'pegada' a la hoja"). */
+export function cintaAncha(cx, cy, a, k = 1) {
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(a);
+  const tw = 26 * k, th = 8 * k;
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.18)'; ctx.fillRect(-tw / 2 + 0.5 * k, -th / 2 + 0.5 * k, tw, th);
+  ctx.fillStyle = 'rgba(226, 212, 170, 0.85)'; ctx.fillRect(-tw / 2, -th / 2, tw, th);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.14)'; ctx.fillRect(-tw / 2, -th / 2, tw, 0.6 * k);
   ctx.restore();
 }
 // UNA TIRA POR PROFUNDIDAD (21/12, el autor: "El efecto de hoja en cada item de mision podria estar mejor ?", y despues de
