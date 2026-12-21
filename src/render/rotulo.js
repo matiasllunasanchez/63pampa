@@ -180,6 +180,12 @@ export const ROTULO_NOMBRE = 15;
 export const ROTULO_ESCAPE = 20;
 /** El ¡ESCAPA! y el ¡FALLASTE! del CICLO: la mitad (19/12, el autor via DEMO: "el escapa en rojo esta bien pero a la mitad de grande"). */
 export const ROTULO_ESCAPA = ROTULO_ESCAPE / 2, ROTULO_ESCAPA_SUB = 8;
+/** ¡NO IMPACTÓ! y ¡ESCAPA!, DEL MISMO TAMAÑO (20/12, el autor via DEMO: "No impacto y ESCAPA tienen qe tener el mismo tamaño, no
+ *  impacto debe ser mas chica, Y ESCAPA mas grande"): a mitad de camino entre los dos (20 y 10). */
+export const ROTULO_PAR = 15;
+/** …y despues ¡FALLASTE! y CONCENTRACIÓN tambien (20/12, el autor via DEMO: "sí, igualá fallaste y momentum también"); la linea chica
+ *  de ¡FALLASTE! (PRÓXIMO BLANCO) crece en la misma proporcion: 8 → 12. MÁXIMA, el segundo renglon, sigue en ROTULO_CONC_MAX. */
+export const ROTULO_PAR_SUB = 12;
 /** …y el ¡MUY LARGA! / ¡FALLASTE!, mas chico todavia (autor, 7/10). */
 export const ROTULO_FALLO = 16;
 /** CONCENTRACIÓN (17/12, el autor: "a la mitad"): la mitad del ROTULO_ESCAPE de antes; y en la MÁXIMA, MÁXIMA va

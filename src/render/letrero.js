@@ -5,11 +5,17 @@ import { P } from '../data/palette.js';
 import { tipeo, LETRERO } from '../core/letrero.js';
 import { drawRotuloVuelo, drawRotuloSobrecarga, anchoRotulo, ROTULO_T } from './rotulo.js';
 import { placasHud, slotDer, VOZ_DER, cajaAvionHud } from './hud.js';
+import { enCabina } from '../core/cabina.js';
 
 /** ZONA DE RADAR: el color, el cuerpo de la letra (pantalla de 480x270) y el minimo si falta ancho. */
 const RADAR_COL = '#7dff8a', RADAR_TAM = 21, RADAR_MIN = 14;
 /** La altura de siempre y, los del tiro, mas abajo (entre el buque y el avion). */
 const CENTRO = H * 0.3, CENTRO_TIRO = CENTRO + Math.round(H * 0.15);
+/** TODOS DEBAJO DEL AVION (20/12, el autor via DEMO, sobre el ¡ESTALLÓ! encima de la isla del Invincible: "bajalo sino", "y pone todos
+ *  los carteles por ahi", "total se leen"): entre el avion y el tablero, para que no tapen el blanco en el horizonte. En CABINA (la vista
+ *  de LAS ISLAS) no: ahi abajo esta el panel de instrumentos, y siguen a la altura de siempre. */
+const CENTRO_BAJO = Math.round(H * 0.64);
+const pref = id => enCabina() ? (id === 'tiro' ? CENTRO_TIRO : CENTRO) : CENTRO_BAJO;
 
 /** Lo que hay en pantalla: las placas del tablero y la caja del dialogo. */
 const cajas = () => {
@@ -37,7 +43,7 @@ function altura(l, pref, arriba, abajo, w, v) {
   const busca = m => {
     let mejor = null, costo = Infinity;
     for (let y = SITIO.TECHO + arriba; y <= SITIO.PISO - abajo; y++) {
-      const c = Math.abs(y - pref) + (av && y > (av.y0 + av.y1) / 2 ? SITIO.BAJO : 0);
+      const c = Math.abs(y - pref) + (enCabina() && av && y > (av.y0 + av.y1) / 2 ? SITIO.BAJO : 0);
       if (c < costo && !toca(y, m)) { mejor = y; costo = c; }
     }
     return mejor;
@@ -61,7 +67,7 @@ export function drawLetrero(l) {
   const { estilo = 'hielo', tam = 0, sub = null, sobrecarga = null, logo = false, subTam = 0 } = l, t = l.t * ROTULO_T / l.dura;
   const arriba = logo ? 15 : sobrecarga ? 22 : Math.round(tam * 0.62) + 2, abajo = logo ? 15 : sobrecarga ? 20 : Math.round(tam * 0.5) + (sub ? 16 : 2);
   const w = Math.max(logo ? 190 : anchoRotulo(l.txt, estilo, tam), sobrecarga ? 110 : 0, sub ? sub.length * 6 : 0);
-  const y = altura(l, l.id === 'tiro' ? CENTRO_TIRO : CENTRO, arriba, abajo, w, cajas());
+  const y = altura(l, pref(l.id), arriba, abajo, w, cajas());
   ctx.save(); ctx.translate(0, y - CENTRO);
   if (sobrecarga) drawRotuloSobrecarga(l.txt, sobrecarga, t, tam);
   else drawRotuloVuelo(l.txt, t, estilo, sub, null, tam, { logo, subTam });
@@ -120,7 +126,7 @@ function zonaDeRadar(l) {
   ctx.save(); ctx.textAlign = 'left';
   let tam = RADAR_TAM;
   const ancho = () => { ctx.font = filaFont(tam); ctx.letterSpacing = (tam / 10) + 'px'; return ctx.measureText(l.txt).width + tam * 0.5; };
-  const y = altura(l, Math.round(CENTRO), cabeza, pie, ancho(), v), lug = libre(y - cabeza, y + pie, v);
+  const y = altura(l, Math.round(pref(l.id)), cabeza, pie, ancho(), v), lug = libre(y - cabeza, y + pie, v);
   // si al centro no entra, achica; y si ni asi, se corre al medio de lo que queda libre
   const medio = 2 * Math.min(W / 2 - lug.a, lug.b - W / 2);
   while (tam > RADAR_MIN && ancho() > medio) tam--;
