@@ -16,6 +16,15 @@ anterior y se sube el número que corresponde:
 - **Y (menor):** contenido o funciones nuevas (modos, aviones, mecánicas, pantallas).
 - **Z (parche):** solo arreglos y ajustes, sin nada nuevo.
 
+## 0.30.3 — 21/12/2026
+
+- **Poder RASANTE sin tirón:** al prenderse, el avión cambia a imágenes muy grandes que se cargaban en ese momento y, en equipos flojos, el juego se trababa mientras duraba el poder. Ahora se dejan listas desde el despegue. Medido en Mac con el procesador frenado: el peor cuadro bajó de 0,8–1,3 s a 0,1–0,2 s, y mientras dura, de ~250 a ~30 ms. Esas imágenes ocupan unos 250 MB más de memoria; sin medir en equipos de 8 GB ni en Windows.
+- **Nitidez:** con pantallas de 1080 o más de alto, el juego se dibuja al doble de resolución: texto, agujas y marcas salen nítidos. OPCIONES → VIDEO → NITIDEZ BAJA vuelve a la de antes, para equipos flojos (se aplica al reiniciar).
+- **FPS:** OPCIONES → VIDEO → FPS muestra los cuadros por segundo arriba a la izquierda, afuera del juego. Apagado de fábrica.
+- **rendimiento.txt:** el juego anota cómo anda (cuadros por modo, el arranque del poder RASANTE, la placa de video, el monitor, la nitidez y la memoria) en un archivo para mandarnos si anda lento.
+- **Radar y bruma** de LAS ISLAS, un poco más livianos, con el mismo dibujo.
+- **Carteles de un renglón**, centrados en vertical.
+
 ## 0.30.2 — 21/12/2026 (Steam BuildID: 27578409)
 
 - **Tablero gastado:** tornillos, bisel, juntas, remaches y mugre sobre las placas. Todas las agujas iguales a la de velocidad; la del combustible, más larga y fina. Las marcas de los relojes, con trazo suave.
