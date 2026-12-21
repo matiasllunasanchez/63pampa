@@ -10,7 +10,7 @@
 
 import { crearChispazos } from '../core/chispazo.js';
 import { drawChispazos, manchaLuz, golpeLuz } from './chispazo.js';
-import { ctx, px, DW as W, DH as H, PZ, U, SC, avisoFont, uiFont, labelFont, filaFont } from './ctx.js';
+import { ctx, px, DW as W, DH as H, PZ, U, SC, SC_BASE, avisoFont, uiFont, labelFont, filaFont } from './ctx.js';
 import { enCabina } from '../core/cabina.js';
 import { CABINA_ANCLAS } from '../data/cabina_anclas.js';
 import { drawManos } from './cabina.js';
@@ -147,8 +147,8 @@ function zonaRadarEn(x0, linea, y, prog, z, busca) {
 }
 // LA LETRA DE LA CINTA (19/12, el autor via DEMO: "aca usar letra mas chica"): 14 y 12 px enteros del lienzo
 // (eran 18 y 15; con 13 y 11 el nombre se empastaba), y el ancho que deja se lo lleva la ruta
-const F_CINTA = 14 / (U * SC) + 'px monospace', F_CINTA_ROT = 12 / (U * SC) + 'px monospace', CINTA_PIE = 5 / 3;
-const F_CINTA_KM = 11 / (U * SC) + 'px monospace';   // (el numero que se mueve: "obvio 754 mas chico")
+const F_CINTA = 14 / (U * SC_BASE) + 'px monospace', F_CINTA_ROT = 12 / (U * SC_BASE) + 'px monospace', CINTA_PIE = 5 / 3;
+const F_CINTA_KM = 11 / (U * SC_BASE) + 'px monospace';   // (el numero que se mueve: "obvio 754 mas chico")
 /** EL NOMBRE CORTO DEL BLANCO (19/12, el autor via DEMO: "el nombre acortado del buque"): sin HMS / RFA / ARA; si igual no entra en lo que
  *  mide el mas largo de los de ahora (INVINCIBLE), la ultima palabra (CONVEYOR, GALAHAD, BELGRANO). */
 const NOMBRE_MAX = 10;
@@ -2505,7 +2505,7 @@ function drawUnCartel(a, techo) {
   ctx.textAlign = 'center';
   ctx.font = avisoFont(8); ctx.fillStyle = col;
   if (!fila) {
-    conApertura(c.txt, cx + wIcoC / 2, y + 9 + bajaTxt, 8);
+    conApertura(c.txt, cx + wIcoC / 2, c.sub ? y + 9 + bajaTxt : y + (c.prog != null ? h - 6 : h) / 2 + capMedia(avisoFont(8)), 8);   // (21/12: un renglon solo, centrado por las mayusculas)
     if (a.c.ico === 'engranaje') engranaje(Math.round(cx + wIcoC / 2 - w1 / 2 - 6.5), y + 6 + bajaTxt, '#ff4a32');   // (23/11: en rojo)
   }
   if (c.sub && !fila) {
@@ -2516,7 +2516,7 @@ function drawUnCartel(a, techo) {
     // UNA LINEA: [mando] accion (+ [mando] accion) | cuenta | check
     const ok = c.okF, ss = v => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
     const verdeK = ok == null ? 0 : ss((1 - ok) / 0.3), checkK = ok == null ? 0 : ss((0.8 - ok) / 0.3);
-    const a0 = ctx.globalAlpha, gy = y + Math.round((h - GLIFO_H) / 2), ty = y + Math.round(h / 2) + 2.5, tAhora = performance.now() / 1000;
+    const a0 = ctx.globalAlpha, gy = y + Math.round((h - GLIFO_H) / 2), ty = y + h / 2 + capMedia(avisoFont(L_PX)), tAhora = performance.now() / 1000;
     let px1 = x + L_PAD + L_PAD_G;
     ctx.textAlign = 'left';
     const division = () => { px1 += Math.floor(L_DIV / 2); ctx.globalAlpha = a0 * 0.45; ctx.fillStyle = col; ctx.fillRect(px1, y + 3, 1, h - 6); ctx.globalAlpha = a0; px1 += Math.ceil(L_DIV / 2); };
@@ -2682,7 +2682,7 @@ function pxLinea(x0, y0, x1, y1, col) {
 // medio chuecos" (el autor, 9/10). Todo gira sobre el MISMO centro exacto, escala y aguja.
 
 /** Un pixel REAL en la grilla de diseño (un tercio). */
-const FINO = 1 / (U * SC);
+const FINO = 1 / (U * SC_BASE);   // (21/12: fijo en un tercio de unidad — con la nitidez alta solo cambia el filo, no el tamaño)
 const ESCALA_COL = '#8a908c', ESCALA_LARGA = '#e6e3d6';   // las marcas del reloj simple: cortas y largas
 const AGUJA_BORDE = '#0a0e11';                            // el borde de la aguja simple: el fondo de la placa
 
@@ -6766,6 +6766,25 @@ const CM = { DESLIZA: 0.22, CAJA: 0.16, CAJA_T: 0.2, EYEC_T: 0.2, Y: 112, H: 22,
  *  Alto CM.H = hilo 1 + rayas 3 + hilo 1 + franja 12 + hilo 1 + rayas 3 + hilo 1. El texto, blanco calido: sobre la franja negra y entre el
  *  rojo es lo que mas se lee (el rojo sobre rojo se perdia). */
 export const MUERTE_TEXTO = '#fff1ec', MUERTE_FONDO = '#0b0d10', MUERTE_GLOW = 'rgba(255, 50, 30, 0.85)';
+/** MEDIA ALTURA DE LAS MAYUSCULAS de una letra (21/12, el autor via DEMO: "centra verticalmente"): para centrar un renglon en una caja
+ *  por el DIBUJO de las mayusculas — la linea de base va en el medio + esto —, no por la caja de la fuente; mide la H, asi la tilde
+ *  de la Á no lo empuja. */
+const capCache = new Map();
+function capMedia(font) {
+  // por los PIXELES de la H en un lienzo aparte (nunca el del juego): las metricas de la stencil no coinciden con lo que dibuja.
+  // Se guarda solo con las letras ya cargadas — antes, la medida de la de reemplazo quedaria pegada
+  let v = capCache.get(font);
+  if (v != null) return v;
+  const K = 16, N = 200, c = document.createElement('canvas'); c.width = c.height = N;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.scale(K, K); g.font = font; g.textBaseline = 'alphabetic'; g.fillStyle = '#fff'; g.fillText('H', 2, N / K * 0.7);
+  const d = g.getImageData(0, 0, N, N).data;
+  let y0 = N, y1 = -1;
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (d[(j * N + i) * 4 + 3] > 100) { if (j < y0) y0 = j; if (j > y1) y1 = j; }
+  v = y1 < 0 ? 2 : N * 0.7 / 1 / K * 1 - ((y0 + y1 + 1) / 2) / K;
+  if (document.fonts && document.fonts.status === 'loaded') capCache.set(font, v);
+  return v;
+}
 function cajaPeligro(x, y, w, h) {
   const ROJO = MUERTE_ROJO, a = ctx.globalAlpha;
   // el resplandor: un rectangulo con sombra roja, debajo de todo

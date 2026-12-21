@@ -1,6 +1,6 @@
 // EL DIBUJO DE UN ICONO DEL TABLERO. La tabla de que hay y que letra lo reemplaza mientras tanto
 // vive en data/iconos.js; aca solo se dibuja.
-import { ctx, U, SC } from './ctx.js';
+import { ctx, U, SC_BASE } from './ctx.js';
 import { ICONOS } from '../data/iconos.js';
 import { ICONOS_FINOS, ICONOS_FINOS_PAL } from '../data/iconos_finos.js';
 
@@ -9,7 +9,7 @@ import { ICONOS_FINOS, ICONOS_FINOS_PAL } from '../data/iconos_finos.js';
 // en un tono oscuro del mismo color. Se dibujan en lugar del de pixeles (`pix`) cuando existen, en el
 // mismo lugar y centrados igual, asi que nadie que llame cambia. Solo en la grilla de DISEÑO (el
 // tablero): ahi un tercio cae justo en el pixel real.
-const FINO = 1 / (U * SC);
+const FINO = 1 / (U * SC_BASE);   // (el pixel del dibujo: un tercio de unidad, con cualquier nitidez)
 const HUECO = '#0a0e11';                    // lo calado: el fondo de la placa
 const TONOS = new Map();
 /** Los tonos de un color '#rgb' o '#rrggbb' (con o sin alfa), con las letras de las balas del cañon

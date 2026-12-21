@@ -5703,6 +5703,10 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // LA ESCALA (2/12, "selector de resolucion"): el juego se dibuja siempre en la misma grilla; esto es como se estira
       { desc: 'optdEscala', label: () => T('optEscala'), opts: ['entera', 'llenar'], names: () => [T('optEscala_entera'), T('optEscala_llenar')],
         get: () => cfg.escala || 'llenar', save: 'rasante_escala2', set: v => { cfg.escala = v; setEscalaModo(v); } },
+      // LA NITIDEZ (21/12, el autor via DEMO: "Yes, with the toggle"): ALTA dibuja a la resolucion del monitor (render/ctx.js SC),
+      // BAJA vuelve al buffer de siempre, para PCs flojas. El buffer se arma al cargar: se aplica al reiniciar
+      { desc: 'optdNitidez', label: () => T('optNitidez') + ' · ' + T('optAlReiniciar'), opts: ['alta', 'baja'], names: () => [T('optNitidez_alta'), T('optNitidez_baja')],
+        def: 'alta', get: () => cfg.nitidez || 'alta', save: 'rasante_nitidez', set: v => { cfg.nitidez = v; } },
       // VSYNC (2/12): se aplica al reiniciar (electron/main.js PANT); sin vsync, el tope de FPS_TOPE
       // EL CONTADOR DE FPS (21/12, RENDIMIENTO): un rotulo afuera del juego, apagado de fabrica (render/rendimiento.js)
       { desc: 'optdFps', label: () => T('optFps'), opts: ['si', 'no'], names: yesNo, def: 'no',

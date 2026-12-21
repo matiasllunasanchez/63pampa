@@ -673,7 +673,7 @@ export function drawModeSelect(w) {
       ponFila(i, true);
       const n = Math.max(0, Math.floor((sDesde - DESPLIEGA_T * 0.6) * TIPEO_CPS));
       const txt = opts[i].desc.slice(0, n);
-      tinta(txt, x, y + DESC_DY, UI.tinta, i);
+      tinta(txt, x, y + DESC_DY, UI.tinta, i, 0.5);   // (21/12, el autor via DEMO: "un poco mas nitido tambien aca": la tinta corre la mitad)
       if (n < opts[i].desc.length && Math.sin(ahora / 70) > -0.3) { ctx.globalAlpha = 0.8; px(x + ctx.measureText(txt).width + 1, y + 4, 3, 6, UI.sello); }
       sacaFila();
     }

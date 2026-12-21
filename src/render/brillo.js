@@ -26,7 +26,7 @@
 //
 // DONDE VA (`drawBrillo`). Despues del mundo y del desenfoque del turbo, ANTES de la aureola, los
 // tintes y el HUD: es un efecto de LENTE, pero el tablero no es parte de lo que la lente mira.
-import { cv, ctx } from './ctx.js';
+import { cv, ctx, KSC } from './ctx.js';
 import { cfg } from '../core/state.js';
 import { BRILLO_RADIO, BRILLO_FUERZA, BRILLO_ESCALA } from '../data/tuning.js';
 
@@ -34,8 +34,9 @@ let L = null, B = null, gl = null, gb = null;
 let emitio = false;
 
 function lienzos() {
-  const w = Math.max(1, Math.round(cv.width / BRILLO_ESCALA));
-  const h = Math.max(1, Math.round(cv.height / BRILLO_ESCALA));
+  // (21/12) la capa mide lo mismo con cualquier nitidez (240x135): el radio del desenfoque va en SUS pixeles
+  const w = Math.max(1, Math.round(cv.width / (BRILLO_ESCALA * KSC)));
+  const h = Math.max(1, Math.round(cv.height / (BRILLO_ESCALA * KSC)));
   if (L && L.width === w && L.height === h) return;
   L = document.createElement('canvas'); L.width = w; L.height = h; gl = L.getContext('2d');
   B = document.createElement('canvas'); B.width = w; B.height = h; gb = B.getContext('2d');
@@ -62,7 +63,7 @@ export function inicioLuz() {
 export function luz(c, x, y, r, rgb, a) {
   if (cfg.brillo === 'off' || !(a > 0) || !(r > 0)) return;
   lienzos();
-  const m = c.getTransform(), q = 1 / BRILLO_ESCALA;
+  const m = c.getTransform(), q = 1 / (BRILLO_ESCALA * KSC);
   gl.setTransform(m.a * q, m.b * q, m.c * q, m.d * q, m.e * q, m.f * q);
   const k = Math.min(1, a), [R, G, Bl] = rgb;
   const g = gl.createRadialGradient(x, y, 0, x, y, r);
