@@ -2529,109 +2529,131 @@ export function drawGracias(w) {
 }
 
 export function drawRanking(w) {
+  // AL PAPEL (21/12, el autor via DEMO: "actualicemos toda la UI de aca con el nuevo esquema de UI"): el encabezado de los submenus
+  // (logo arriba a la derecha, el nombre y su raya), a la IZQUIERDA lo que se elige —pestañas, mision, avion— con la marcada en su
+  // tira de papel, y a la DERECHA la tabla en una HOJA PEGADA, escrita a maquina: el puesto, el piloto y los puntos; la tuya
+  // resaltada con marcador y los tres primeros en el rojo del sello.
   panel();
-  const X = 40, ANCHO = NW - 2 * X, t = w.t || 0;
-  ctx.textAlign = 'left'; ctx.fillStyle = P.acento; ctx.font = titleFont(15);
-  ctx.fillText(T('rankTitulo'), X, 24);
-  ctx.fillStyle = P.dim; ctx.font = labelFont(7.5); ctx.fillText(T('rankSub'), X, 34);   // (30/11, el autor: el subtitulo)
-  // UNA CAJA ELEGIBLE (30/11, el autor: "algo mas intuitivo para cambiar modos y aviones"): las tres filas son botones
-  // en fila —pestañas, misiones, aviones— y la fila marcada se ve: borde amarillo que late en el elegido, el resto
-  // apagado. ◄ ► a los costados cuando hay mas de los que entran.
-  const caja = (x, y, cw, ch, on, filaOn) => {
-    if (on) papel(x, y, cw, ch); else { ctx.fillStyle = 'rgba(10,13,15,0.55)'; ctx.fillRect(x, y, cw, ch); }
-    ctx.strokeStyle = on ? UI.sello : '#4a5358';
-    ctx.globalAlpha = on && filaOn ? 0.65 + 0.35 * Math.sin(t * 6) : on ? 0.8 : 1;
-    ctx.lineWidth = on && filaOn ? 1.2 : 0.8; ctx.strokeRect(x + 0.5, y + 0.5, cw - 1, ch - 1); ctx.globalAlpha = 1;
+  ctx.textAlign = 'center'; ctx.fillStyle = P.acento; ctx.font = titleFont(26);
+  tituloSub();
+  const X = 40, t = w.t || 0;
+  ctx.textAlign = 'left'; ctx.fillStyle = P.dim; ctx.font = labelFont(13);
+  ctx.fillText(T('rankTitulo'), X, 86);
+  ctx.strokeStyle = '#3a464c'; ctx.globalAlpha = 0.5;
+  ctx.beginPath(); ctx.moveTo(X, 91.5); ctx.lineTo(NW - 30, 91.5); ctx.stroke();
+  ctx.globalAlpha = 1;
+
+  // LA COLUMNA DE LA IZQUIERDA. La fila con el foco lleva el cursor > afuera, como el menu principal
+  const LW = 156, R = RANK_PAPEL;
+  const cursor = (fila, cy) => {
+    if (w.fila !== fila || Math.sin(t * 7) < -0.35) return;
+    ctx.fillStyle = P.acento; ctx.font = menuFont(9); ctx.textAlign = 'left'; ctx.fillText('>', X - 15, cy + 3.2);
   };
-  const flechas = (y, ch, hayIzq, hayDer, filaOn) => {
-    ctx.font = menuFont(9); ctx.fillStyle = filaOn ? P.acento : P.dim; ctx.textAlign = 'center';
-    if (hayIzq) ctx.fillText('◄', X - 9, y + ch / 2 + 3);
-    if (hayDer) ctx.fillText('►', NW - X + 9, y + ch / 2 + 3);
+  const flechas = (x, cw, cy, izq, der, on) => {
+    ctx.font = menuFont(8); ctx.textAlign = 'center'; ctx.fillStyle = on ? UI.tinta : P.dim;
+    if (izq) ctx.fillText('◄', x + 6, cy + 3); if (der) ctx.fillText('►', x + cw - 6, cy + 3);
     ctx.textAlign = 'left';
   };
-  // una tira con scroll: `items` [{ w }], `sel` el elegido; devuelve [{ x, w }] visibles
-  const tira = (items, sel, gap) => {
-    let x0 = 0; const xs = items.map(it => { const x = x0; x0 += it.w + gap; return x; });
-    const total = x0 - gap; let corr = 0;
-    if (total > ANCHO) { const c = xs[sel] + items[sel].w / 2; corr = Math.max(0, Math.min(total - ANCHO, c - ANCHO / 2)); }
-    return { pos: items.map((it, i) => ({ x: X + xs[i] - corr, w: it.w, i })).filter(p => p.x + p.w > X - 1 && p.x < NW - X + 1),
-      izq: corr > 0, der: total - corr > ANCHO + 1 };
-  };
-  // FILA 0: las pestañas, tres botones del mismo ancho
-  let y = 40;
-  const tabs = ['rankTotal', 'rankAvion', 'rankMision'], tw = (ANCHO - 8) / 3;   // (TOTAL, POR AVION, POR JUEGO)
+  // el subtitulo (30/11, el autor), partido en la columna: a la derecha va la hoja
+  ctx.fillStyle = P.dim; ctx.font = labelFont(7);
+  let y = 102;
+  for (const l of renglones(T('rankSub'), LW)) { ctx.fillText(l, X, y); y += 8; }
+  // las pestañas: tres palabras; la elegida en su tira
+  y += 9;
+  const tabs = ['rankTotal', 'rankAvion', 'rankMision'];
+  ctx.font = menuFont(8.5);
+  const anchos = tabs.map(k => ctx.measureText(T(k)).width), libre = (LW - anchos.reduce((a, b) => a + b, 0)) / 2;
+  let tx0 = X;
   tabs.forEach((k, i) => {
-    const x = X + i * (tw + 4), on = i === w.tab;
-    caja(x, y, tw, 14, on, w.fila === 0);
-    ctx.font = menuFont(8.5); ctx.textAlign = 'center'; ctx.fillStyle = on ? UI.tinta : P.dim;
-    ctx.fillText(T(k), x + tw / 2, y + 10); ctx.textAlign = 'left';
+    const on = i === w.tab, tw = anchos[i];
+    if (on) cinta(tx0 - 4, y - 8.5, tw + 8, 12, 2);
+    ctx.font = menuFont(8.5); ctx.fillStyle = on ? UI.tinta : P.ink; ctx.globalAlpha = on || w.fila === 0 ? 1 : 0.7;
+    ctx.fillText(T(k), tx0, y); ctx.globalAlpha = 1;
+    tx0 += tw + libre;
   });
-  y += 20;
-  // LOS AVIONES, con su dibujo y su nombre: `keys` (null = la tarjeta TODOS), el elegido `sel`, en la fila `nf`
-  const filaAviones = (keys, sel, nf) => {
-    const CW = 58, CH = 32;
-    const tr = tira(keys.map(() => ({ w: CW })), sel, 4);
-    for (const p of tr.pos) {
-      const on = p.i === sel, k = keys[p.i], pl = k && PLANES.find(q => q.key === k);
-      caja(p.x, y, CW, CH, on, w.fila === nf);
-      if (pl && pl.ready && pl.img && pl.img.naturalWidth) {
-        const iw = 44, ih = Math.min(18, iw * pl.img.naturalHeight / pl.img.naturalWidth);
-        ctx.globalAlpha = on ? 1 : 0.55; ctx.drawImage(pl.img, p.x + (CW - iw) / 2, y + 3 + (18 - ih) / 2, iw, ih); ctx.globalAlpha = 1;
-      }
-      ctx.font = labelFont(6.5); ctx.textAlign = 'center'; ctx.fillStyle = on ? UI.tinta : P.dim;
-      if (!k) { ctx.font = menuFont(9); ctx.fillText(T('rankTodos'), p.x + CW / 2, y + CH / 2 + 3); ctx.textAlign = 'left'; continue; }
-      let nom = pl ? txDato(pl.name) : k;
-      while (ctx.measureText(nom).width > CW - 4 && nom.length > 3) nom = nom.slice(0, -2) + '…';
-      ctx.fillText(nom, p.x + CW / 2, y + CH - 4); ctx.textAlign = 'left';
+  cursor(0, y - 3);
+  y += 14;
+  // UN AVION en su ficha de papel: el dibujo grande y el nombre a maquina (`k` null = TODOS)
+  const fichaAvion = (keys, sel, nf) => {
+    const k = keys[sel], pl = k && PLANES.find(q => q.key === k), on = w.fila === nf, CH = 40;
+    fichaPapel(X, y, LW, CH, 1.5);
+    if (pl && pl.ready && pl.img && pl.img.naturalWidth) {
+      const iw = 74, ih = Math.min(24, iw * pl.img.naturalHeight / pl.img.naturalWidth);
+      ctx.drawImage(pl.img, X + (LW - iw) / 2, y + 3 + (24 - ih) / 2, iw, ih);
     }
-    flechas(y, CH, tr.izq, tr.der, w.fila === nf);
+    ctx.textAlign = 'center';
+    if (!k) { ctx.font = fuenteCruda('SpecialElite', 9); tinta(T('rankTodos'), X + LW / 2, y + CH / 2 + 3, UI.tinta, 7); }
+    else { ctx.font = fuenteCruda('SpecialElite', 7); let nom = pl ? txDato(pl.name) : k; while (ctx.measureText(nom).width > LW - 30 && nom.length > 3) nom = nom.slice(0, -2) + '…'; tinta(nom, X + LW / 2, y + CH - 4, UI.tinta, sel); }
+    ctx.textAlign = 'left';
+    flechas(X, LW, y + CH / 2, sel > 0, sel < keys.length - 1, on);
+    cursor(nf, y + CH / 2);
     y += CH + 6;
   };
-  if (w.tab === 0) { ctx.fillStyle = P.dim; ctx.font = labelFont(8); ctx.fillText(T('rankTotalDesc'), X, y + 8); y += 14; }
-  else if (w.tab === 2) {
-    // POR JUEGO: FILA 1 las misiones; FILA 2 el filtro de avion, que arranca en TODOS
-    ctx.font = labelFont(7.5);
-    const ms = w.misiones || [], items = ms.map(m => ({ w: Math.ceil(ctx.measureText(m.nombre).width) + 12 }));
-    const tr = tira(items, w.mi, 4);
-    for (const p of tr.pos) {
-      const on = p.i === w.mi; caja(p.x, y, p.w, 13, on, w.fila === 1);
-      ctx.font = labelFont(7.5); ctx.fillStyle = on ? UI.tinta : P.foam; ctx.globalAlpha = on ? 1 : 0.7;
-      ctx.fillText(ms[p.i].nombre, p.x + 6, y + 9); ctx.globalAlpha = 1;
-    }
-    flechas(y, 13, tr.izq, tr.der, w.fila === 1);
-    y += 19;
-    filaAviones([null, ...(((w.misiones || [])[w.mi] || {}).aviones || [])], w.av, 2);
-  } else filaAviones(w.aviones || [], w.pa, 1);   // POR AVION (tab 1): solo los aviones
-  // LA TABLA
-  const d = w.datos || {};
+  if (w.tab === 0) {
+    // TOTAL: lo que suma, a maquina sobre una tira
+    ctx.font = fuenteCruda('SpecialElite', 7);
+    const ls = renglones(T('rankTotalDesc'), LW - 10);
+    fichaPapel(X, y, LW, ls.length * 9 + 7, 1.5);
+    ls.forEach((l, i) => tinta(l, X + 5, y + 10 + i * 9, UI.tinta, i));
+  } else if (w.tab === 2) {
+    // POR JUEGO: la mision en su tira, con ◄ ► si hay mas; abajo el avion (arranca en TODOS)
+    const ms = w.misiones || [], m = ms[w.mi];
+    cinta(X, y, LW, 14, 2);
+    ctx.font = menuFont(8); ctx.textAlign = 'center'; ctx.fillStyle = UI.tinta;
+    let nom = m ? m.nombre : '—'; while (ctx.measureText(nom).width > LW - 26 && nom.length > 3) nom = nom.slice(0, -2) + '…';
+    ctx.fillText(nom, X + LW / 2, y + 10); ctx.textAlign = 'left';
+    flechas(X, LW, y + 7, w.mi > 0, w.mi < ms.length - 1, w.fila === 1);
+    cursor(1, y + 7);
+    y += 20;
+    fichaAvion([null, ...((m || {}).aviones || [])], w.av, 2);
+  } else fichaAvion(w.aviones || [], w.pa, 1);   // POR AVION (tab 1): solo los aviones
+
+  // LA HOJA, a la derecha
+  hojaPegada(R.x, R.y, R.w, R.h, { dobla: true, k: 0.8 });
+  const sx = R.x + 10, sw = R.w - 20, d = w.datos || {};
+  ctx.font = fuenteCruda('SpecialElite', 8);
   const msg = d.estado === 'sinSteam' ? 'rankSinSteam' : d.estado === 'error' ? 'rankError' : d.estado === 'cargando' ? 'rankCargando' : null;
-  if (msg) { ctx.fillStyle = P.dim; ctx.font = labelFont(8.5); ctx.fillText(T(msg), X, y + 14); return; }
   const filas = (d.top || []).slice();
-  if (!filas.length) { ctx.fillStyle = P.dim; ctx.font = labelFont(8.5); ctx.fillText(T('rankVacio'), X, y + 14); return; }
-  const yoEnTop = filas.some(f => f.yo), RH = 12;
-  const fila = (f, yy) => {
-    if (f.yo) { cinta(X - 4, yy - 8.5, ANCHO + 8, 11.5, 2); }
-    ctx.font = menuFont(9); ctx.textAlign = 'right'; ctx.fillStyle = f.yo ? UI.tinta : f.puesto <= 3 ? P.acento : P.dim;
-    ctx.fillText(String(f.puesto), X + 18, yy);
-    ctx.textAlign = 'left'; ctx.fillStyle = f.yo ? UI.sello : P.foam;
-    let nom = f.nombre || '—';
-    while (ctx.measureText(nom).width > ANCHO - 110 && nom.length > 3) nom = nom.slice(0, -2) + '…';
-    ctx.fillText(nom, X + 26, yy);
-    ctx.textAlign = 'right'; ctx.fillStyle = f.yo ? UI.sello : P.ink;
-    ctx.fillText(Math.round(f.puntos).toLocaleString('es-AR'), NW - X, yy);
+  const aviso = clave => {   // lo que se dice cuando no hay tabla: a maquina, en el medio de la hoja
+    ctx.textAlign = 'center'; ctx.font = fuenteCruda('SpecialElite', 8.5);
+    const ls = renglones(T(clave), sw - 10), y0 = R.y + R.h / 2 - (ls.length - 1) * 5.5;
+    ls.forEach((l, i) => tinta(l, R.x + R.w / 2, y0 + i * 11, UI.tinta, i + 3));
     ctx.textAlign = 'left';
   };
-  y += 12;
-  const cabe = Math.max(3, Math.floor((NH - 12 - y) / RH));
+  if (msg) { aviso(msg); return; }
+  if (!filas.length) { aviso('rankVacio'); return; }
+  const RH = 10.5, yoEnTop = filas.some(f => f.yo);
+  const fila = (f, yy, i) => {
+    ctx.font = fuenteCruda('SpecialElite', 8);
+    if (f.yo) {   // la tuya, con marcador amarillo (el resaltado de la seleccion en el papel)
+      ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = 'rgba(255, 214, 64, 0.75)';
+      ctx.beginPath(); ctx.moveTo(sx - 3, yy - 7.2); ctx.lineTo(sx + sw + 3, yy - 7.6); ctx.lineTo(sx + sw + 2, yy + 2.4); ctx.lineTo(sx - 2, yy + 2.8); ctx.closePath(); ctx.fill(); ctx.restore();
+    }
+    ctx.textAlign = 'right';
+    tinta(String(f.puesto), sx + 16, yy, f.puesto <= 3 ? UI.sello : UI.tinta, i);
+    ctx.textAlign = 'left';
+    let nom = f.nombre || '—';
+    while (ctx.measureText(nom).width > sw - 82 && nom.length > 3) nom = nom.slice(0, -2) + '…';
+    tinta(nom, sx + 24, yy, UI.tinta, i + 20);
+    ctx.textAlign = 'right';
+    tinta(Math.round(f.puntos).toLocaleString(getLang() === 'en' ? 'en-US' : 'es-AR'), sx + sw, yy, UI.tinta, i + 40);
+    ctx.textAlign = 'left';
+  };
+  let yy = R.y + 15;
+  const cabe = Math.max(3, Math.floor((R.y + R.h - 6 - yy) / RH) + 1);
   const mio = (d.mio || []).filter(f => !filas.some(g => g.puesto === f.puesto));
   const extra = !yoEnTop && mio.length ? Math.min(3, mio.length) : 0;
   const nTop = Math.min(filas.length, cabe - (extra ? extra + 1 : 0));
-  for (const f of filas.slice(0, nTop)) { fila(f, y); y += RH; }
+  filas.slice(0, nTop).forEach((f, i) => { fila(f, yy, i); yy += RH; });
   if (extra) {
-    ctx.fillStyle = P.dim; ctx.fillRect(X, y - 6, ANCHO, 0.6); y += 6;
-    for (const f of mio.slice(0, extra)) { fila(f, y); y += RH; }
+    // el corte: una linea de puntos a maquina entre el top y los tuyos
+    ctx.textAlign = 'center'; ctx.font = fuenteCruda('SpecialElite', 8); tinta('· · · · ·', R.x + R.w / 2, yy - 2, UI.tinta, 9); ctx.textAlign = 'left';
+    yy += RH;
+    mio.slice(0, extra).forEach((f, i) => { fila(f, yy, i + 60); yy += RH; });
   }
 }
+/** La hoja de la tabla del RANKING, en coordenadas de mundo. */
+const RANK_PAPEL = { x: 212, y: 100, w: 238, h: 158 };
 
 export function drawAlbum(w) {
   albumAbierto();
