@@ -5056,3 +5056,39 @@ test('chancha: la altura solo la veda EN ZONA DE RADAR, en todos los modos (20/1
     pide('ISLAS en zona', 'normal', 5000, true, { gb: true, radar: true }); pide('ISLAS fuera', 'normal', 5000, false, { gb: false, radar: true }); pide('ISLAS sin radar', 'normal', 5000, false, { gb: true, radar: false });
   } finally { run.dist = d0; fases.setFases(null, 0); ruta.setRuta(null, null, 0); }
 });
+
+// CONTRARRELOJ (21/12, data/contrarreloj.js — los numeros aprobados por el autor): la apuesta es el 10 % de los puntos con
+// tope y minimo, paga x0,5 / x1 / x3 / x8 neto, llegar a los aros gana en el acto, el reloj vencido o el derribo pierden lo
+// apostado, y la tabla local guarda solo las ganadas, de mayor a menor.
+test('CONTRARRELOJ: la apuesta, el reloj, como termina y la tabla local', async () => {
+  const cr = await import('../src/systems/contrarreloj.js');
+  const { CONTRARRELOJ: C } = await import('../src/data/contrarreloj.js');
+  assert.equal(cr.apuestaDe(9999), 0, 'con menos del minimo se apuesta');
+  assert.equal(cr.apuestaDe(10000), 1000);
+  assert.equal(cr.apuestaDe(123456), 12300, 'el 10 %, redondeado a 100');
+  assert.equal(cr.apuestaDe(9e6), C.TOPE, 'sin tope');
+  assert.deepEqual(C.NIVELES.map(n => cr.ganaDe(10000, n)), [5000, 10000, 30000, 80000]);
+  assert.deepEqual(C.TIEMPOS.map(s => cr.arosDe(s, 'facil')), [15, 40, 65]);
+  for (const s of C.TIEMPOS) for (let i = 1; i < 4; i++) assert.ok(C.AROS[s][i] > C.AROS[s][i - 1], `${s} s: los aros no suben con el nivel`);
+  // gana al llegar, aunque sobre tiempo; los aros de antes de apostar no cuentan
+  cr.elegir({ seg: 60, nivel: 'facil' });
+  assert.equal(cr.apostar(5000), null, 'aposto sin puntos');
+  let c = cr.apostar(200000);
+  assert.equal(cr.paso(1, 7), null);
+  for (let i = 1; i < 15; i++) assert.equal(cr.paso(1, 7 + i), null);
+  assert.equal(cr.paso(1, 22), 'ganada');
+  assert.equal(cr.neto(), 10000);
+  // el reloj vencido pierde lo apostado
+  cr.elegir({ seg: 60, nivel: 'extrema' });
+  c = cr.apostar(200000);
+  let fin = null; for (let i = 0; i < 61 * 10 && !fin; i++) fin = cr.paso(0.1, 3);
+  assert.equal(fin, 'tiempo'); assert.equal(cr.neto(), -20000); assert.equal(cr.quedan(), 0);
+  // el derribo tambien; y una vez terminada no se cambia
+  cr.apostar(200000); assert.equal(cr.terminar('derribo'), 'derribo'); assert.equal(cr.terminar('abandono'), null); assert.equal(cr.actual().fin, 'derribo');
+  // la tabla: solo las ganadas, de mayor a menor, a lo sumo MEJORES
+  let L = [];
+  for (const g of [5, 50, 20, 1, 80, 30]) L = cr.anotar(L, { fin: 'ganada', gana: g, aros: 1, seg: 60, nivel: 'facil' }, '21/12').lista;
+  assert.deepEqual(L.map(x => x.gana), [80, 50, 30, 20, 5]);
+  assert.equal(cr.anotar(L, { fin: 'tiempo', gana: 999 }).puesto, -1, 'una perdida entro en la tabla');
+  cr.soltar();
+});

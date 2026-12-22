@@ -283,7 +283,7 @@ function lista(w, textOf) {
     const t = textOf(r), col = r.disabled ? (on ? UI.tintaBaja : '#7c878c') : r.back ? (on ? UI.sello : '#b08a7e') : on ? UI.tinta : P.ink;
     const dos = t.desc && !r.back && (on || !r.disabled);
     if (on) {
-      cinta(X - 7, y - 10, XR - X + 13, dos ? 21 : 14, 3);   // (21/12) el libro, mas adentro: la RECORTADA
+      cinta(X - 7, y - (dos ? 8.2 : 10), XR - X + 13, dos ? 19.6 : 14, 3);   // (21/12) el libro, mas adentro: la RECORTADA
     }
     ctx.fillStyle = col; entra(t.name, X, y, menuFont, r.disabled ? 6.5 : 8, XR - X);
     // la linea chica: en la cinta marcada, a maquina y en tinta (como las cintas de los menus); en las otras, sobre el fondo oscuro,

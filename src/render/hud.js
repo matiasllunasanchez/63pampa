@@ -401,6 +401,7 @@ export function drawArosBar(a) {
   // (5/12, el autor: "en destreza haya un contador de aros… y la racha actual mas caracteristica con quiza un X sin el aro…
   // en la esquina superior izquierda todos los indicadores estos y el puntaje"): DESTREZA deja la cinta del medio y arma
   // su propio panel arriba a la izquierda (drawPanelAros); la radio, sin cinta, cuelga como en LAS ISLAS
+  if (a.cr) { drawPanelCR(a); return; }   // (CONTRARRELOJ, 21/12: el reloj y los aros de la apuesta)
   if (a.destreza !== false) { drawPanelAros(a); return; }
   cinta({ aros: true, rot: T('hud_vientosKm', { n: a.km.toFixed(1) }), icono: 'avion',
     a: String(Math.floor(a.score)), uni: T('hud_pts'), uniCol: P.dim, boost: run.boost });
@@ -446,6 +447,28 @@ function drawPanelAros(a) {
   ctx.fillText(mejorN, x + 5 + mejorRW + 3, y + 29);
   ptsEn(x - 4, y + 11, 0, true);   // (6/12: los puntos que suman, al lado del numero)
   drawRachaAros(a);
+}
+
+/** EL PANEL DEL CONTRARRELOJ (21/12), en el lugar del de DESTREZA: arriba el RELOJ que baja (en rojo y titilando los
+ *  ultimos 10 s) y debajo el aro con los cobrados sobre los que pide la apuesta. Sin puntos ni racha: se juega la apuesta. */
+function drawPanelCR(a) {
+  const c = a.cr, s = Math.max(0, Math.ceil(c.quedan)), reloj = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  const cuenta = (c.cuenta || 0) + '/' + c.aros, apurado = s <= 10 && !c.fin;
+  ctx.font = 'bold 14px monospace';
+  const relW = Math.round(ctx.measureText('0:00').width);
+  ctx.font = 'bold 9px monospace';
+  const cuentaW = 13 + Math.round(ctx.measureText(cuenta).width);
+  const w = 6 + Math.max(relW, cuentaW) + 6, h = 34, x = W - MARGEN - w, y = MARGEN;
+  plate(x, y, w, h);
+  marcaPanelDer(y + h);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  ctx.font = 'bold 14px monospace';
+  ctx.fillStyle = apurado ? (Math.floor(performance.now() / 250) % 2 ? ROJO_ROTO : '#ffb0a6') : P.ink;
+  ctx.fillText(reloj, x + w / 2, y + 15);
+  ctx.save(); ctx.translate(x + 9, y + 24.5); ctx.scale(1 / U, 1 / U); aroIcono(0, 0, 4.2 * U, 'ambos'); ctx.restore();
+  ctx.textAlign = 'left'; ctx.font = 'bold 9px monospace';
+  ctx.fillStyle = c.cuenta >= c.aros ? RADAR_VERDE.cerca : P.ink;
+  ctx.fillText(cuenta, x + 18, y + 28);
 }
 
 /** LA RACHA, COMO EN UN JUEGO DE PELEA (5/12, el autor: "LA RACHA no me gusta que este FIJA, debe salir desde afuera como

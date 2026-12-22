@@ -31,7 +31,7 @@ export function fichaPapel(x, y, w, h, sombra = 2) {
  *  la tira PEGADA en una ficha grande — dos tiritas de cinta de enmascarar sobre las esquinas de arriba (la mitad afuera, para
  *  no tapar nada de adentro), la sombra que crece hacia abajo a la derecha (la hoja despegada) y, con `dobla`, la punta de
  *  abajo a la derecha doblada. `k` escala cinta y doblez (1 = la grilla de los menus; 2/3 en la grilla chica de diseño). */
-export function hojaPegada(x, y, w, h, { dobla = true, k = 1, cintas = null } = {}) {
+export function hojaPegada(x, y, w, h, { dobla = true, k = 1, cintas = null, afuera = 2 } = {}) {
   const rnd = azar(semilla(x, y, w));
   ctx.save();
   const s = ctx.createLinearGradient(x, y, x + w, y + h); s.addColorStop(0, 'rgba(0,0,0,0.25)'); s.addColorStop(1, 'rgba(0,0,0,0.6)');
@@ -45,9 +45,10 @@ export function hojaPegada(x, y, w, h, { dobla = true, k = 1, cintas = null } = 
   // DOS CINTAS ANCHAS EN ESQUINAS OPUESTAS (21/12, el autor via DEMO: "las cintas en los cuadrados grandes podes ponerlas mas
   // anchas y en dos extremos opuestos ?"): arriba a la derecha y abajo a la izquierda —la de abajo a la derecha queda para el
   // doblez—, cruzadas sobre la esquina y corridas un poco hacia afuera, para tapar lo menos posible de adentro
-  // (`cintas`: [u, v, angulo] en fraccion de la hoja, por si alguna hoja las necesita en otro lado)
+  // (`cintas`: [u, v, angulo] en fraccion de la hoja, por si alguna hoja las necesita en otro lado; `afuera`: cuanto se
+  // corren de la esquina — negativo, hacia adentro: la cinta cruza los dos bordes y muerde el papel)
   for (const [u, v, a] of cintas || [[1, 0, 0.75], [0, 1, 0.75]]) {
-    const fuera = 2 * k, cx = x + u * w + (u === 0 ? -fuera : u === 1 ? fuera : 0), cy = y + v * h + (v === 0 ? -fuera : v === 1 ? fuera : 0);
+    const fuera = afuera * k, cx = x + u * w + (u === 0 ? -fuera : u === 1 ? fuera : 0), cy = y + v * h + (v === 0 ? -fuera : v === 1 ? fuera : 0);
     cintaAncha(cx, cy, a + (rnd() - 0.5) * 0.15, k);
   }
   ctx.restore();
@@ -75,8 +76,18 @@ function amarilleo(x, y, w, h, rnd) {
   g.addColorStop(0, 'rgba(120, 85, 30, 0.22)'); g.addColorStop(0.08, 'rgba(120, 85, 30, 0)'); g.addColorStop(0.92, 'rgba(120, 85, 30, 0)'); g.addColorStop(1, 'rgba(120, 85, 30, 0.22)');
   ctx.fillStyle = g; ctx.fillRect(x - 3, y - 3, w + 6, h + 6);
 }
+// LA LETRA SIEMPRE ADENTRO DEL PAPEL (21/12, el autor, con el titulo de VIDEO asomando por arriba de la tira: "arregla"): la tira
+// gira sobre su centro y la letra va derecha, asi que en una fila ancha las puntas suben y bajan (w / 2) · ang. El que llama
+// pasa el rectangulo que tiene que quedar TAPADO; aca la inclinacion se limita para que la punta no se corra mas de CAE_MAX
+// (cuanto mas ancha, mas derecha) y el papel crece justo eso arriba y abajo.
+const CAE_MAX = 1;
+export function inclina(w, ang) {
+  const a = Math.sign(ang) * Math.min(Math.abs(ang), CAE_MAX / Math.max(1, w / 2));
+  return { ang: a, crece: Math.abs(a) * w / 2 };
+}
 function cintaA(x, y, w, h) {
-  const rnd = azar(semilla(x, y, w)), ang = (rnd() - 0.5) * 0.022, dx = (rnd() - 0.5) * 2;
+  const rnd = azar(semilla(x, y, w)), inc = inclina(w, (rnd() - 0.5) * 0.022), ang = inc.ang, dx = (rnd() - 0.5) * 2;
+  y -= inc.crece + 0.3; h += (inc.crece + 0.3) * 2;   // (0,3: lo que ondula el borde)
   // el borde: arriba y abajo apenas ondulado (corte de tijera a mano); las puntas, ROTAS, con dientes de distinto largo
   const pts = [];
   for (let u = 0; u <= w; u += 5) pts.push([x + u, y + (rnd() - 0.5) * 0.6]);
@@ -91,11 +102,25 @@ function cintaA(x, y, w, h) {
   forma(); ctx.clip(); papel(x, y, w, h); amarilleo(x, y, w, h, rnd);
   ctx.restore();
 }
-function cintaB(x, y, w, h) {
+// COMO ESTA PEGADA CADA FILA (21/12, el autor: "quiza podemos ir poniendo cintas variables segun punto de menu para darle mas
+// variedad", "qe no sea siempre la misma inclinacion"): un modo por punto del menu, fijo para esa fila y distinto del de las
+// vecinas. `ang`: la inclinacion de la tira (rad; poca, que la letra va derecha). `tiras`: [punta, alto, corre, giro, largo,
+// ancho] — punta 0 = izquierda, 1 = derecha; alto 0 = arriba, 1 = abajo; corre = px hacia adentro; largo 0 = el alto de la fila.
+// Nada pisa la letra: a la izquierda viven en el margen (la letra arranca 14 px adentro) y a la derecha, solo en la esquina.
+const PEGADOS = [
+  { ang: -0.007, tiras: [[0, 0.5, 3, 0.24, 0, 7]] },                                  // la de siempre, cruzada
+  { ang: 0.012, tiras: [[0, 0, 1.5, 0.72, 15, 6], [1, 0, 1, -0.8, 13, 5.5]] },        // las dos esquinas de arriba
+  { ang: 0.004, tiras: [[0, 0.5, 2.5, -0.17, 0, 8]] },                                // cruzada para el otro lado, mas ancha
+  { ang: -0.013, tiras: [[0, 0, 1.5, 0.95, 13, 5.5], [0, 1, 1.5, -0.6, 14, 5.5]] },   // las dos esquinas de la izquierda
+  { ang: 0.009, tiras: [[0, 0.5, 2, 0.05, 0, 6], [1, 0, 1, -0.55, 14, 6]] },          // casi derecha, y una esquina
+  { ang: -0.003, tiras: [[0, 0.5, 2.5, 0.36, 0, 5.5], [0, 0.5, 2.5, -0.3, 0, 5.5]] }, // dos cruzadas en X
+];
+function cintaB(x, y, w, h, variante = 0) {
   // (21/12, el autor: "todos los qe usen la cinta, corramoslos un poco a la derecha para q no se superponga el titulo"): la tira
   // arranca 5 mas a la izquierda y la tirita de cinta va en ese margen, asi no pisa la letra (que queda en su columna de siempre)
   x -= 5; w += 5;
-  const rnd = azar(semilla(x, y, w)), ang = (rnd() - 0.5) * 0.016;
+  const rnd = azar(semilla(x, y, w)), pega = PEGADOS[variante % PEGADOS.length], inc = inclina(w, pega.ang), ang = inc.ang;
+  y -= inc.crece; h += inc.crece * 2;
   ctx.save();
   ctx.translate(x + w / 2, y + h / 2); ctx.rotate(ang); ctx.translate(-x - w / 2, -y - h / 2);
   // la sombra: pegada a la izquierda (casi nada), despegada a la derecha (la punta levantada proyecta mas)
@@ -108,18 +133,23 @@ function cintaB(x, y, w, h) {
   papel(x, y, w, h); amarilleo(x, y, w, h, rnd); ctx.restore();
   ctx.fillStyle = UI.papelSombra; ctx.beginPath(); ctx.moveTo(x + w, y + h - p); ctx.lineTo(x + w - p, y + h - p); ctx.lineTo(x + w - p, y + h); ctx.closePath(); ctx.fill();   // el dorso del doblez
   ctx.strokeStyle = 'rgba(90, 70, 40, 0.35)'; ctx.lineWidth = 0.5; ctx.stroke();
-  // la tirita de cinta de enmascarar, cruzada sobre la punta izquierda
-  ctx.translate(x + 3, y + h / 2); ctx.rotate(0.22 + (rnd() - 0.5) * 0.12);   // casi parada, mas adentro que afuera: se lee cinta, no flecha
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.18)'; ctx.fillRect(-3, -h / 2 - 1, 7, h + 3);
-  ctx.fillStyle = 'rgba(226, 212, 170, 0.82)'; ctx.fillRect(-3.5, -h / 2 - 1.5, 7, h + 3);
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.14)'; ctx.fillRect(-3.5, -h / 2 - 1.5, 7, 1);
+  // las tiritas de cinta de enmascarar, segun como este pegada esta fila
+  for (const [u, v, corre, giro, largo, an] of pega.tiras) {
+    const L = largo || h + 3;
+    ctx.save(); ctx.translate(u ? x + w - corre : x + corre, y + v * h); ctx.rotate(giro);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.18)'; ctx.fillRect(-an / 2 + 0.5, -L / 2 + 0.5, an, L);
+    ctx.fillStyle = 'rgba(226, 212, 170, 0.82)'; ctx.fillRect(-an / 2, -L / 2, an, L);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.14)'; ctx.fillRect(-an / 2, -L / 2, an, 1);
+    ctx.restore();
+  }
   ctx.restore();
 }
 /** LA CINTA de la fila marcada. `nivel` 1 (o nada): la del menu principal, cortada a mano con las puntas dentadas;
  *  2: PEGADA (los menus de adentro); 3: RECORTADA (mas adentro: el libro de vuelo y lo que sigue). */
-export function cinta(x, y, w, h, nivel = 1) {
+/** `variante`: que punto del menu es (la PEGADA cambia de cintas y de inclinacion con el). */
+export function cinta(x, y, w, h, nivel = 1, variante = 0) {
   if (nivel >= 3) return cintaA(x, y, w, h);
-  if (nivel === 2) return cintaB(x, y, w, h);
+  if (nivel === 2) return cintaB(x, y, w, h, variante);
   const n = Math.max(2, Math.round(h / 3)), d = h / n;
   const forma = (dx, dy) => {
     ctx.beginPath(); ctx.moveTo(x + dx, y + dy); ctx.lineTo(x + w + dx, y + dy);

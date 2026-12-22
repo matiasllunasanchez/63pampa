@@ -32,12 +32,13 @@ export const MODOS_EN_CUARENTENA = ['arena', 'pasadas', 'persec'];
  *  regresion, fixtures, matrices) sale de aca, nunca de una lista a mano; tools/unit.js falla si un modo apartado aparece en
  *  tools/ fuera de una guarda rotulada `APARTADO (guarda)`. `node`: corre en Node con `__ciclo(avion, id)` (LAS ISLAS saca el
  *  mundo de un Worker y VIENTOS es un submenu: se miran en Electron). El HISTORIA / LIBRO y el tutorial no son de esta lista. */
-export const MODOS_RAPIDOS = ['cycle', 'survival', 'persec', 'islas', 'vientos', 'arena', 'pasadas'];   // (el orden del menu)
+export const MODOS_RAPIDOS = ['cycle', 'survival', 'persec', 'islas', 'vientos', 'contrarreloj', 'arena', 'pasadas'];   // (21/12: CONTRARRELOJ despues de VIENTOS)   // (el orden del menu)
 export const MODOS_JUGABLES = Object.freeze([
   { id: 'cycle', rotulo: 'CICLO', node: true },
   { id: 'survival', rotulo: 'POR LA PATRIA', node: true },
   { id: 'islas', rotulo: 'LAS ISLAS', node: false },
   { id: 'vientos', rotulo: 'VIENTOS DEL ATLANTICO', node: false },
+  { id: 'contrarreloj', rotulo: 'CONTRARRELOJ', node: false },   // (21/12: la apuesta sobre VIENTOS · DESTREZA)
 ].filter(m => !MODOS_EN_CUARENTENA.includes(m.id)));
 /** Los jugables que corren en Node, como [id, rotulo] — la forma de los `for (const [modo, rotulo] of …)` de los tests. */
 export const MODOS_NODE = MODOS_JUGABLES.filter(m => m.node).map(m => [m.id, m.rotulo]);

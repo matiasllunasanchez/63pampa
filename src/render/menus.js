@@ -29,6 +29,7 @@ import { cfg } from '../core/state.js';
 import { MOVES, COMBO, comboDe, CUALQUIER_MANO } from '../data/moves.js';
 import { piruetita } from './piruetita.js';
 import { caraDe } from '../data/voces_cartas.js';
+import { CONTRARRELOJ } from '../data/contrarreloj.js';   // (21/12: la apuesta del CONTRARRELOJ)
 // LA VERSION del package.json: la mete esbuild al armar el bundle (`--define` en build:game; ninguna capa importa de
 // fuera de src/). Sin bundle (las pruebas en Node) queda vacia
 // eslint-disable-next-line no-undef
@@ -616,7 +617,7 @@ export function drawModeSelect(w) {
     { name: T('modeQuick'), desc: T('modeQuickDesc') },
     ...(DEV ? [{ name: T('modeDev'), desc: T('modeDevDesc') }] : []),   // solo en dev (core/dev.js)
     { name: T('modeAlbum'), desc: T('modeAlbumDesc'), badge: w.albumNuevos || 0 },   // EL ALBUM DE MALVINAS (22/11): las NUEVAS, en un circulo rojo
-    { name: T('modeRanking'), desc: T('modeRankingDesc') },   // EL RANKING DE STEAM (30/11, systems/ranking.js)
+    { name: T('modeStats'), desc: T('modeStatsDesc') },   // LAS ESTADISTICAS DEL JUGADOR (21/12, systems/estadisticas.js)
     { name: T('modeGracias'), desc: T('modeGraciasDesc') },   // AGRADECIMIENTOS (13/12, el autor)
     { name: T('modeOptions'), desc: T('modeOptionsDesc') },
     { name: T('modeQuit'), desc: T('modeQuitDesc'), quit: true },
@@ -807,8 +808,9 @@ export function drawOptions(w) {
   const descH = lineas.length ? lineas.length * OPT_DESC.lh + 3 : 0;
   const abre = Math.min(1, desde / OPT_DESC.abre), abreE = 1 - (1 - abre) * (1 - abre);
   // (21/12, via DEMO: la tira de dos renglones se comia la fila de abajo) entre la tira abierta y la fila siguiente, AIRE de mas
-  const AIRE = descH ? 5 : 0;
-  const alto = i => rh + (i === sel ? Math.round((descH + AIRE) * abreE) : 0);
+  // (…y BAJA: la fila marcada se corre un pelo, que la punta de arriba de la tira no pise la fila anterior)
+  const BAJA = 1.5, AIRE = descH ? 5 + BAJA : BAJA * 2;
+  const alto = i => rh + (i === sel ? (descH + AIRE) * abreE : 0);
   const altoLleno = i => rh + (i === sel ? descH + AIRE : 0);
 
   // LA VENTANA: se mueve solo cuando la fila marcada (con su descripcion abierta) se sale. Subiendo, se arrastra el
@@ -875,11 +877,14 @@ export function drawOptions(w) {
       y += h; continue;
     }
 
-    const on = i === sel, ed = on && w.edit;
+    const on = i === sel, ed = on && w.edit, baja = on ? BAJA * abreE : 0;
+    y += baja;
     const AC = r.dev ? (on ? '#2f5f86' : OPT_DEV) : UI.sello;   // (8/12) las opciones de DEV van en azul, para distinguirlas
     const hit = { i, a: y - 9, b: y - 9 + h, x0: x - 9, x1: xv + 8, bar: null, izq: null, der: null };
     if (on) {                                        // resalte de la fila marcada, de lado a lado (con su descripcion)
-      cinta(x - 9, y - 10, xv - x + 17, h - Math.round(AIRE * abreE), w.enJuego ? 1 : 2);   // (21/12, el autor: "dentro del juego usemos las recortadas con zigzag")
+      // (21/12, el autor: "arregla") el rectangulo tapa la mayuscula CON TILDE y abajo deja el mismo aire; sin descripcion, justo
+      const tapa = descH ? h - AIRE * abreE + 1.2 : 15.3;
+      cinta(x - 9, y - 11.2, xv - x + 17, tapa, w.enJuego ? 1 : 2, i);   // (21/12, el autor: "dentro del juego usemos las recortadas con zigzag")
     }
     ctx.globalAlpha = r.off ? 0.4 : 1;
     ctx.textAlign = 'left'; ctx.fillStyle = on ? (r.dev ? AC : UI.tinta) : (r.dev ? OPT_DEV_APAGADO : P.ink); ctx.font = menuFont(11);
@@ -950,7 +955,7 @@ export function drawOptions(w) {
       ctx.globalAlpha = 1;
     }
     OPT_HIT.push(hit);
-    y += h;
+    y += h - baja;
   }
 
   // BARRA DE SCROLL: solo si hay más entradas de las que entran.
@@ -1255,7 +1260,7 @@ function drawRowMenu(w, titleKey, textOfBase, geo) {
       const dl = t.compacta ? descLin(r) : [t.desc]; ponFila(i, true); const wd = Math.max(0, ...dl.map(l => ctx.measureText(l).width)); sacaFila();
       const boxW = extra ? MAS_W + PAD_X * 2 : Math.max(wn, wd) + PAD_X * 2;
       const boxH = t.compacta ? Math.max(12, hFila - (rh - 23)) : 27 + extra;
-      cinta(x - PAD_X, y - 10, boxW, boxH + 1, geo.cinta || 2);   // (21/12) los menus de adentro: la PEGADA; mas adentro, geo.cinta 3
+      cinta(x - PAD_X, y - 10, boxW, boxH + 1, (geo && geo.cinta) || 2, i + titleKey.length);   // (21/12) los menus de adentro: la PEGADA; mas adentro, geo.cinta 3
     }
     ctx.textAlign = 'left';
     ctx.fillStyle = col; ctx.font = menuFont(NOMBRE_PX);
@@ -1414,6 +1419,12 @@ function quickText(r) {
   if (r.id === 'destreza_tiro') return { name: T('destrezaTiro'), desc: T('destrezaTiroDesc') };
   if (r.id === 'destreza_ambas') return { name: T('destrezaAmbas'), desc: T('destrezaAmbasDesc') };
   if (r.id === 'arena') return { name: T('modeArena'), desc: T('modeArenaDesc') };
+  // CONTRARRELOJ (21/12): la fila de ARCADE, el TIEMPO, los AROS de cada nivel con lo que pagan, y APOSTAR DE NUEVO
+  if (r.id === 'contrarreloj') return { name: T('modeCR'), desc: T('modeCRDesc') };
+  if (r.id === 'cr_otra') return { name: T('crOtra'), desc: T('crOtraDesc') };
+  if (r.id && r.id.startsWith('cr_')) return { name: T('cr_' + r.seg), desc: T('crSegDesc', { n: CONTRARRELOJ.AROS[r.seg][CONTRARRELOJ.AROS[r.seg].length - 1] }) };
+  if (r.id && r.id.startsWith('crn_')) return { name: T('crn_' + r.nivel) + ' · ' + T('crAros', { n: r.aros }),
+    desc: r.disabled ? T('crSinPuntos') : T('crnDesc', { g: crNum(r.gana), x: crPaga(r.nivel) }) };
   // las cuatro del MODO DEV: los mismos rotulos que tenian en el menu principal
   if (r.id === 'pruebas') return { name: T('modePruebas'), desc: T('modePruebasDesc') };
   if (r.id === 'cines') return { name: T('modeCines'), desc: T('modeCinesDesc') };
@@ -1497,6 +1508,84 @@ function aroLapiz(cx, cy, r, t, sem) {
   if (t === 'tiro') {   // la mira, dos rayas a pulso
     ctx.strokeStyle = grano(LAPIZ_ARO.tiro); ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(cx - r + 2.5, cy + 0.3); ctx.lineTo(cx + r - 2, cy - 0.3); ctx.moveTo(cx - 0.3, cy - r + 2.5); ctx.lineTo(cx + 0.4, cy + r - 2); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// ---------- CONTRARRELOJ (21/12, data/contrarreloj.js) ----------
+// Las tres pantallas de la apuesta son filas de ARCADE (drawRowMenu) y, a la derecha, UNA HOJA pegada como la de DESTREZA,
+// a maquina: en el TIEMPO, tus puntos, lo que se pone y tus mejores apuestas; en los AROS, la cuenta de la elegida; en el
+// RESULTADO, como termino y lo que le hizo a la cuenta. Los numeros, con el punto de los miles del idioma.
+const crNum = n => Math.round(n || 0).toLocaleString(getLang() === 'en' ? 'en-US' : 'es-AR');
+const crPaga = nivel => 'x' + String(CONTRARRELOJ.PAGA[nivel]).replace('.', getLang() === 'en' ? '.' : ',');
+const crTiempo = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const CR_VERDE = '#3f6b2a';   // (el verde de lo ganado, oscuro: se lee sobre el papel)
+const CR_HOJA = { x: 300, y: 92, w: 160, h: 158 };
+// cada pantalla, pegada distinto (21/12, el autor: "qe no sea siempre la misma inclinacion"): [u, v, angulo] de cada cinta
+const CR_CINTAS = { cr: [[1, 0, 0.85], [0, 1, 0.62]], crapuesta: [[0, 0, -0.62], [1, 0, 0.95]], crfin: [[1, 0, 0.6], [0, 1, 0.98]] };
+const CR_TITULO = { cr: 'crTitTiempo', crapuesta: 'crTitAros', crfin: 'modeCR' };
+export function drawContrarreloj(w) {
+  drawRowMenu(w, CR_TITULO[w.vista] || 'modeCR', quickText, QUICK_ROWS);
+  const { x, y, w: an, h: al } = CR_HOJA, cx = x + an / 2, X0 = x + 12, X1 = x + an - 12;
+  ctx.save();
+  hojaPegada(x, y, an, al, { afuera: -3.2, cintas: CR_CINTAS[w.vista] });   // (21/12, el autor: "las cintas estan mal puestas, mas encima de los bordes")
+  const maq = (n, col = UI.tinta) => { ctx.font = fuenteCruda('SpecialElite', n); ctx.fillStyle = col; };
+  /** un renglon rotulo ...... valor */
+  const renglon = (yy, rot, val, col = UI.tinta) => {
+    ctx.textAlign = 'left'; maq(8, UI.tintaBaja); ctx.fillText(rot, X0, yy);
+    ctx.textAlign = 'right'; maq(9, col); ctx.fillText(val, X1, yy);
+  };
+  const raya = yy => { ctx.strokeStyle = grano(GRAFITO_LAPIZ); ctx.lineWidth = 0.8; ctx.globalAlpha = 0.6;
+    ctx.beginPath(); ctx.moveTo(X0, yy); ctx.quadraticCurveTo(cx, yy + 0.8, X1, yy - 0.3); ctx.stroke(); ctx.globalAlpha = 1; };
+  /** un texto que se parte en renglones del ancho de la hoja */
+  const parrafo = (yy, txt, n = 7.5, col = UI.tintaBaja, paso = 9) => {
+    maq(n, col); ctx.textAlign = 'center';
+    const pal = String(txt).split(' '), lin = [];
+    for (const p of pal) { const l = lin.length ? lin[lin.length - 1] + ' ' + p : p; if (lin.length && ctx.measureText(l).width <= an - 22) lin[lin.length - 1] = l; else lin.push(p); }
+    lin.forEach((l, i) => ctx.fillText(l, cx, yy + i * paso));
+    return yy + lin.length * paso;
+  };
+  ctx.textAlign = 'center'; maq(9, UI.tintaBaja);
+  if (w.vista === 'crfin' && w.corrida) {
+    const c = w.corrida, gano = c.fin === 'ganada', neto = gano ? c.gana : -c.apuesta;
+    ctx.fillText(T('crFin_' + c.fin), cx, y + 20);
+    maq(18, gano ? CR_VERDE : UI.sello); ctx.fillText((gano ? '+' : '−') + crNum(Math.abs(neto)), cx, y + 44);
+    maq(7.5, UI.tintaBaja); ctx.fillText(T('crPuntos'), cx, y + 54);
+    raya(y + 62);
+    renglon(y + 76, T('crRotAros'), c.cuenta + ' / ' + c.aros);
+    renglon(y + 89, T('crRotTiempo'), crTiempo(c.t) + ' / ' + crTiempo(c.seg));
+    renglon(y + 102, T('crRotPusiste'), crNum(c.apuesta));
+    raya(y + 110);
+    renglon(y + 124, T('crRotCuenta'), crNum(c.despues != null ? c.despues : w.puntos));
+    if (gano && w.puesto >= 0) parrafo(y + 141, T('crEntro', { n: w.puesto + 1 }), 8, UI.sello);
+  } else if (w.vista === 'crapuesta') {
+    const fila = w.rows[w.sel] || {}, nivel = fila.nivel || w.eleccion.nivel, seg = w.eleccion.seg;
+    ctx.fillText(T('crHojaApuesta'), cx, y + 20);
+    raya(y + 27);
+    renglon(y + 42, T('crRotTiempo'), crTiempo(seg));
+    renglon(y + 55, T('crRotAros'), String(fila.aros || '—'));
+    renglon(y + 68, T('crRotPaga'), crPaga(nivel));
+    raya(y + 76);
+    if (w.apuesta) {
+      renglon(y + 90, T('crRotPones'), crNum(w.apuesta));
+      renglon(y + 103, T('crRotSiLlegas'), '+' + crNum(fila.gana), CR_VERDE);
+      renglon(y + 116, T('crRotSiNo'), '−' + crNum(w.apuesta), UI.sello);
+      parrafo(y + 133, T('crReglas'));
+    } else {
+      renglon(y + 90, T('crRotCuenta'), crNum(w.puntos));
+      parrafo(y + 108, T('crFalta', { n: crNum(CONTRARRELOJ.MINIMO - w.puntos) }), 8, UI.sello);
+    }
+  } else {
+    // (21/12, el autor: "no entiendo aca porqe dice tu apuesta si no seleccione nada"): todavia no hay apuesta — los puntos que
+    // tenes, lo que arriesga cada una (o lo que falta para poder) y las que ganaste
+    ctx.fillText(T('crRotCuenta'), cx, y + 20);
+    maq(16); ctx.fillText(crNum(w.puntos), cx, y + 38);
+    const yy = w.apuesta ? parrafo(y + 51, T('crArriesga', { n: crNum(w.apuesta) })) : parrafo(y + 51, T('crFalta', { n: crNum(CONTRARRELOJ.MINIMO - w.puntos) }), 7.5, UI.sello);
+    raya(yy - 2);
+    ctx.textAlign = 'center'; maq(8, UI.tintaBaja); ctx.fillText(T('crMejores'), cx, yy + 11);
+    const L = (w.mejores || []).slice(0, CONTRARRELOJ.MEJORES);
+    if (!L.length) parrafo(yy + 24, T('crSinMejores'));
+    L.forEach((m, i) => renglon(yy + 24 + i * 11, (i + 1) + '. ' + T('crAros', { n: m.aros }) + ' · ' + crTiempo(m.seg), '+' + crNum(m.gana)));
   }
   ctx.restore();
 }
@@ -2533,18 +2622,12 @@ export function drawRanking(w) {
   // (logo arriba a la derecha, el nombre y su raya), a la IZQUIERDA lo que se elige —pestañas, mision, avion— con la marcada en su
   // tira de papel, y a la DERECHA la tabla en una HOJA PEGADA, escrita a maquina: el puesto, el piloto y los puntos; la tuya
   // resaltada con marcador y los tres primeros en el rojo del sello.
-  panel();
-  ctx.textAlign = 'center'; ctx.fillStyle = P.acento; ctx.font = titleFont(26);
-  tituloSub();
-  const X = 40, t = w.t || 0;
-  ctx.textAlign = 'left'; ctx.fillStyle = P.dim; ctx.font = labelFont(13);
-  ctx.fillText(T('rankTitulo'), X, 86);
-  ctx.strokeStyle = '#3a464c'; ctx.globalAlpha = 0.5;
-  ctx.beginPath(); ctx.moveTo(X, 91.5); ctx.lineTo(NW - 30, 91.5); ctx.stroke();
-  ctx.globalAlpha = 1;
+  const X = EST_X, t = w.t || 0;
+  encabezadoEstad('ranking');
 
   // LA COLUMNA DE LA IZQUIERDA. La fila con el foco lleva el cursor > afuera, como el menu principal
-  const LW = 156, R = RANK_PAPEL;
+  const LW = EST_LW, R = EST_HOJA;
+  RANK_HIT.length = 0;
   const cursor = (fila, cy) => {
     if (w.fila !== fila || Math.sin(t * 7) < -0.35) return;
     ctx.fillStyle = P.acento; ctx.font = menuFont(9); ctx.textAlign = 'left'; ctx.fillText('>', X - 15, cy + 3.2);
@@ -2556,23 +2639,8 @@ export function drawRanking(w) {
   };
   // el subtitulo (30/11, el autor), partido en la columna: a la derecha va la hoja
   ctx.fillStyle = P.dim; ctx.font = labelFont(7);
-  let y = 102;
-  for (const l of renglones(T('rankSub'), LW)) { ctx.fillText(l, X, y); y += 8; }
-  // las pestañas: tres palabras; la elegida en su tira
-  y += 9;
-  const tabs = ['rankTotal', 'rankAvion', 'rankMision'];
-  ctx.font = menuFont(8.5);
-  const anchos = tabs.map(k => ctx.measureText(T(k)).width), libre = (LW - anchos.reduce((a, b) => a + b, 0)) / 2;
-  let tx0 = X;
-  tabs.forEach((k, i) => {
-    const on = i === w.tab, tw = anchos[i];
-    if (on) cinta(tx0 - 4, y - 8.5, tw + 8, 12, 2);
-    ctx.font = menuFont(8.5); ctx.fillStyle = on ? UI.tinta : P.ink; ctx.globalAlpha = on || w.fila === 0 ? 1 : 0.7;
-    ctx.fillText(T(k), tx0, y); ctx.globalAlpha = 1;
-    tx0 += tw + libre;
-  });
-  cursor(0, y - 3);
-  y += 14;
+  renglones(T(w.tab === 3 ? 'est_sub' : 'rankDesc'), LW).slice(0, 2).forEach((l, i) => ctx.fillText(l, X, 102 + i * 8));
+  let y = EST_Y0;
   // UN AVION en su ficha de papel: el dibujo grande y el nombre a maquina (`k` null = TODOS)
   const fichaAvion = (keys, sel, nf) => {
     const k = keys[sel], pl = k && PLANES.find(q => q.key === k), on = w.fila === nf, CH = 40;
@@ -2587,26 +2655,42 @@ export function drawRanking(w) {
     ctx.textAlign = 'left';
     flechas(X, LW, y + CH / 2, sel > 0, sel < keys.length - 1, on);
     cursor(nf, y + CH / 2);
+    RANK_HIT.push({ x0: X, x1: X + LW, y0: y, y1: y + CH, fila: nf });
     y += CH + 6;
   };
-  if (w.tab === 0) {
-    // TOTAL: lo que suma, a maquina sobre una tira
-    ctx.font = fuenteCruda('SpecialElite', 7);
-    const ls = renglones(T('rankTotalDesc'), LW - 10);
-    fichaPapel(X, y, LW, ls.length * 9 + 7, 1.5);
-    ls.forEach((l, i) => tinta(l, X + 5, y + 10 + i * 9, UI.tinta, i));
-  } else if (w.tab === 2) {
-    // POR JUEGO: la mision en su tira, con ◄ ► si hay mas; abajo el avion (arranca en TODOS)
-    const ms = w.misiones || [], m = ms[w.mi];
-    cinta(X, y, LW, 14, 2);
-    ctx.font = menuFont(8); ctx.textAlign = 'center'; ctx.fillStyle = UI.tinta;
-    let nom = m ? m.nombre : '—'; while (ctx.measureText(nom).width > LW - 26 && nom.length > 3) nom = nom.slice(0, -2) + '…';
-    ctx.fillText(nom, X + LW / 2, y + 10); ctx.textAlign = 'left';
-    flechas(X, LW, y + 7, w.mi > 0, w.mi < ms.length - 1, w.fila === 1);
-    cursor(1, y + 7);
-    y += 20;
-    fichaAvion([null, ...((m || {}).aviones || [])], w.av, 2);
-  } else fichaAvion(w.aviones || [], w.pa, 1);   // POR AVION (tab 1): solo los aviones
+  // LAS PESTAÑAS, una debajo de la otra como en MIS DATOS (21/12); debajo de la elegida se abre lo suyo
+  const abre = () => {
+    y -= 4;
+    if (w.tab === 0 || w.tab === 3) {
+      // TOTAL: lo que suma, a maquina sobre una tira (y CONTRARRELOJ: que es de aca)
+      ctx.font = fuenteCruda('SpecialElite', 7);
+      const ls = renglones(T(w.tab === 3 ? 'rankCRDesc' : 'rankTotalDesc'), LW - 10);
+      fichaPapel(X, y, LW, ls.length * 9 + 7, 1.5);
+      ls.forEach((l, i) => tinta(l, X + 5, y + 10 + i * 9, UI.tinta, i));
+      y += ls.length * 9 + 13;
+    } else if (w.tab === 2) {
+      // POR JUEGO: la mision en su tira, con ◄ ► si hay mas; abajo el avion (arranca en TODOS)
+      const ms = w.misiones || [], m = ms[w.mi];
+      cinta(X, y, LW, 14, 2);
+      ctx.font = menuFont(8); ctx.textAlign = 'center'; ctx.fillStyle = UI.tinta;
+      let nom = m ? m.nombre : '—'; while (ctx.measureText(nom).width > LW - 26 && nom.length > 3) nom = nom.slice(0, -2) + '…';
+      ctx.fillText(nom, X + LW / 2, y + 10); ctx.textAlign = 'left';
+      flechas(X, LW, y + 7, w.mi > 0, w.mi < ms.length - 1, w.fila === 1);
+      cursor(1, y + 7);
+      RANK_HIT.push({ x0: X, x1: X + LW, y0: y, y1: y + 14, fila: 1 });
+      y += 20;
+      fichaAvion([null, ...((m || {}).aviones || [])], w.av, 2);
+    } else fichaAvion(w.aviones || [], w.pa, 1);   // POR AVION (tab 1): solo los aviones
+    y += 7;
+  };
+  RANK_TABS.forEach((k, i) => {
+    const on = i === w.tab;
+    pestania(T(k), y, on, false);
+    if (on) cursor(0, y - 3);
+    RANK_HIT.push({ x0: X - 15, x1: X + LW, y0: y - 11, y1: y + 5, i });
+    y += EST_PASO;
+    if (on) abre();
+  });
 
   // LA HOJA, a la derecha
   hojaPegada(R.x, R.y, R.w, R.h, { dobla: true, k: 0.8 });
@@ -2620,6 +2704,20 @@ export function drawRanking(w) {
     ls.forEach((l, i) => tinta(l, R.x + R.w / 2, y0 + i * 11, UI.tinta, i + 3));
     ctx.textAlign = 'left';
   };
+  if (w.tab === 3) {   // CONTRARRELOJ: las mejores apuestas ganadas en este equipo (game.js, rasante_contrarreloj_mejores)
+    const L = (w.mejores || []).slice(0, CONTRARRELOJ.MEJORES);
+    if (!L.length) { aviso('crSinMejores'); return; }
+    ctx.textAlign = 'center'; tinta(T('crMejores'), R.x + R.w / 2, R.y + 19, UI.sello, 5);
+    L.forEach((f, i) => {
+      const yy = R.y + 42 + i * 22;
+      ctx.font = fuenteCruda('SpecialElite', 9); ctx.textAlign = 'right';
+      tinta(String(i + 1), sx + 16, yy, UI.sello, i);
+      tinta('+' + crNum(f.gana), sx + sw, yy, CR_VERDE, i + 40);
+      ctx.textAlign = 'left'; tinta(T('crAros', { n: f.aros }) + ' · ' + crTiempo(f.seg), sx + 24, yy, UI.tinta, i + 20);
+      ctx.font = fuenteCruda('SpecialElite', 6.5); tinta(T('crn_' + f.nivel) + (f.fecha ? ' · ' + f.fecha : ''), sx + 24, yy + 8.5, UI.tintaBaja, i + 60);
+    });
+    ctx.textAlign = 'left'; return;
+  }
   if (msg) { aviso(msg); return; }
   if (!filas.length) { aviso('rankVacio'); return; }
   const RH = 10.5, yoEnTop = filas.some(f => f.yo);
@@ -2652,8 +2750,6 @@ export function drawRanking(w) {
     mio.slice(0, extra).forEach((f, i) => { fila(f, yy, i + 60); yy += RH; });
   }
 }
-/** La hoja de la tabla del RANKING, en coordenadas de mundo. */
-const RANK_PAPEL = { x: 212, y: 100, w: 238, h: 158 };
 
 export function drawAlbum(w) {
   albumAbierto();
@@ -3349,4 +3445,179 @@ export function drawAvisoReinicio({ sel }) {
 /** RESTAURAR VALORES (12/12): la misma caja, CANCELAR de entrada */
 export function drawAvisoRestaurar({ sel, enJuego }) {   // (21/12) en papel; desde la pausa, la tira de zigzag
   hojaAviso({ sel, titulo: T('avisoResTitulo'), texto: T('avisoResTexto'), sub: T('avisoResSub'), botones: ['avisoResSi', 'avisoResNo'], nivel: enJuego ? 1 : 3 });
+}
+
+// ---------- LAS ESTADISTICAS DEL JUGADOR (21/12, el autor via DEMO: "agregar un punto de menu con el detalle del puntaje actual del
+// jugador en detalle de cada mision y demas, tiempos y cosas asi interesantes de datos del jugador"; systems/estadisticas.js) ----------
+// El mismo esquema que el RANKING en papel: el encabezado de los submenus, a la IZQUIERDA las cinco pestañas (la marcada en su tira) y
+// a la DERECHA una HOJA PEGADA escrita a maquina. Todo en coordenadas nativas: con el buffer a 4x el texto sale a la resolucion del monitor.
+export const EST_TABS = ['est_t_resumen', 'est_t_libro', 'est_t_arcade', 'est_t_aviones', 'est_t_records'];
+export const EST_HIT = [];   // [{ y0, y1, i }] de cada pestaña, en nativas (el clic)
+// LAS DOS PANTALLAS DE ESTADISTICAS (21/12, el autor via DEMO: "estadisticas y ranking creo qe deberia ir dentro de un unico punto de
+// menu, no ?"): MIS DATOS (drawEstadisticas) y RANKING (drawRanking). Comparten el encabezado con sus dos pestañas y las medidas
+// —la columna, el paso de las pestañas y la hoja—: al pasar de una a la otra no salta nada
+export const RANK_TABS = ['rankTotal', 'rankAvion', 'rankMision', 'est_m_contrarreloj'];
+export const RANK_HIT = [];          // [{ x0, x1, y0, y1, i | fila }]: las pestañas y las filas del RANKING
+export const EST_VISTAS_HIT = [];    // [{ x0, x1, y0, y1, id }]: MIS DATOS y RANKING, `id` = el estado del juego
+const EST_HOJA = { x: 184, y: 100, w: 266, h: 158 }, EST_X = 40, EST_LW = 128, EST_Y0 = 128, EST_PASO = 16;
+function encabezadoEstad(cual) {
+  panel();
+  ctx.textAlign = 'center'; ctx.fillStyle = P.acento; ctx.font = titleFont(26);
+  tituloSub();
+  ctx.textAlign = 'left'; ctx.fillStyle = P.dim; ctx.font = labelFont(13);
+  ctx.fillText(T('est_titulo'), EST_X, 86);
+  ctx.strokeStyle = '#3a464c'; ctx.globalAlpha = 0.5;
+  ctx.beginPath(); ctx.moveTo(EST_X, 91.5); ctx.lineTo(NW - 30, 91.5); ctx.stroke();
+  ctx.globalAlpha = 1;
+  EST_VISTAS_HIT.length = 0;
+  let x = EST_HOJA.x + 6;
+  for (const [id, k] of [['estadisticas', 'est_v_datos'], ['ranking', 'rankTitulo']]) {
+    const on = id === cual; ctx.font = menuFont(10);
+    const tw = ctx.measureText(T(k)).width;
+    if (on) cinta(x - 6, 74.5, tw + 12, 15, 2);
+    ctx.font = menuFont(10); ctx.textAlign = 'left'; ctx.fillStyle = on ? UI.tinta : P.ink; ctx.globalAlpha = on ? 1 : 0.75;
+    ctx.fillText(T(k), x, 85.5); ctx.globalAlpha = 1;
+    EST_VISTAS_HIT.push({ x0: x - 8, x1: x + tw + 8, y0: 72, y1: 92, id });
+    x += tw + 22;
+  }
+}
+/** Una pestaña de la columna: la elegida en su tira de papel, con el cursor afuera si `cur`. */
+function pestania(txt, y, on, cur) {
+  ctx.font = menuFont(8.5); ctx.textAlign = 'left';
+  if (on) cinta(EST_X - 4, y - 9.3, Math.min(EST_LW, ctx.measureText(txt).width) + 8, 12.8, 2);
+  ctx.font = menuFont(8.5); ctx.fillStyle = on ? UI.tinta : P.ink; ctx.globalAlpha = on ? 1 : 0.75;
+  ctx.fillText(txt, EST_X, y, EST_LW); ctx.globalAlpha = 1;
+  if (cur) { ctx.fillStyle = P.acento; ctx.font = menuFont(9); ctx.fillText('>', EST_X - 15, y); }
+}
+const estNum = n => Math.round(n || 0).toLocaleString(getLang() === 'en' ? 'en-US' : 'es-AR');
+/** Una duracion larga: «11 h 37 min», «12 min», «45 s». */
+function estDur(s) {
+  s = Math.round(s || 0);
+  if (s >= 3600) return Math.floor(s / 3600) + ' h ' + String(Math.floor((s % 3600) / 60)).padStart(2, '0') + ' min';
+  if (s >= 60) return Math.floor(s / 60) + ' min';
+  return s + ' s';
+}
+/** Un tiempo de mision: «6:52» (o «1:02:10»). */
+function estReloj(s) {
+  s = Math.round(s || 0); const p = n => String(n).padStart(2, '0');
+  return s >= 3600 ? Math.floor(s / 3600) + ':' + p(Math.floor((s % 3600) / 60)) + ':' + p(s % 60) : Math.floor(s / 60) + ':' + p(s % 60);
+}
+function estFecha(ts) { const d = new Date(ts), p = n => String(n).padStart(2, '0'); return p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + d.getFullYear(); }
+/** Una estrellita a lapiz: llena si `llena`, si no el contorno. */
+function estEstrella(cx, cy, r, llena) {
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; ctx.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); }
+  ctx.closePath();
+  ctx.save(); ctx.globalCompositeOperation = 'multiply';
+  if (llena) { ctx.fillStyle = UI.sello; ctx.fill(); } else { ctx.strokeStyle = 'rgba(60, 45, 30, 0.45)'; ctx.lineWidth = 0.5; ctx.stroke(); }
+  ctx.restore();
+}
+export function drawEstadisticas(w) {
+  const X = EST_X, LW = EST_LW, t = w.t || 0;
+  encabezadoEstad('estadisticas');
+  // LA COLUMNA DE LA IZQUIERDA: el subtitulo y las pestañas, una debajo de la otra
+  ctx.fillStyle = P.dim; ctx.font = labelFont(7);
+  let y = 102;
+  for (const l of renglones(T('est_sub'), LW).slice(0, 2)) { ctx.fillText(l, X, y); y += 8; }
+  y = EST_Y0;
+  EST_HIT.length = 0;
+  EST_TABS.forEach((k, i) => {
+    const on = i === w.tab;
+    pestania(T(k), y, on, on && Math.sin(t * 7) > -0.35);
+    EST_HIT.push({ y0: y - 11, y1: y + 5, x1: X + LW, i });
+    y += EST_PASO;
+  });
+  const d = w.datos || {};
+  if (w.muestra) { ctx.fillStyle = UI.sello; ctx.font = labelFont(7); ctx.fillText(T('est_muestra'), X, NH - 12); }
+
+  // LA HOJA, a la derecha
+  const R = EST_HOJA;
+  hojaPegada(R.x, R.y, R.w, R.h, { dobla: true, k: 0.8 });
+  const sx = R.x + 12, sw = R.w - 24, RH = 11;
+  let yy = R.y + 17, sem = 0;
+  const F = px => fuenteCruda('SpecialElite', px);
+  const corta = (s, max) => { s = String(s); while (ctx.measureText(s).width > max && s.length > 3) s = s.slice(0, -2) + '…'; return s; };
+  // un renglon «RUBRO . . . . . VALOR», con los puntos de la maquina entre los dos
+  const renglon = (rot, val, nota) => {
+    ctx.font = F(7.5); ctx.textAlign = 'left';
+    const r = corta(T(rot), sw * 0.62); tinta(r, sx, yy, UI.tinta, sem++);
+    ctx.textAlign = 'right'; tinta(val, sx + sw, yy, UI.tinta, sem++);
+    const x0 = sx + ctx.measureText(r).width + 4, x1 = sx + sw - ctx.measureText(val).width - 4;
+    ctx.font = F(6); const xn = nota ? x1 - ctx.measureText(nota).width - 4 : x1;   // (la nota va sin puntos debajo)
+    ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = 'rgba(60, 45, 30, 0.35)';
+    for (let x = x0; x < xn; x += 3) ctx.fillRect(x, yy - 0.6, 0.7, 0.7);
+    ctx.restore();
+    if (nota) { ctx.font = F(6); ctx.textAlign = 'right'; tinta(nota, x1 - 2, yy, UI.sello, sem++); }
+    ctx.textAlign = 'left'; yy += RH;
+  };
+  // una tabla: `cols` [{ k, x, al }] (x relativo a sx), `filas` [[celdas]] (una celda puede ser { est: n })
+  const tabla = (cols, filas) => {
+    ctx.font = F(6);
+    for (const c of cols) { if (!c.k) continue; ctx.textAlign = c.al || 'left'; tinta(T(c.k), sx + c.x, yy, UI.sello, sem++); }   // (sin rotulo: las estrellas se explican solas)
+    ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = 'rgba(60, 45, 30, 0.4)'; ctx.fillRect(sx, yy + 2.5, sw, 0.5); ctx.restore();
+    yy += RH + 1;
+    for (const f of filas) {
+      cols.forEach((c, j) => {
+        const v = f[j];
+        if (v && typeof v === 'object') { for (let s = 0; s < 4; s++) estEstrella(sx + c.x - 9 + s * 6, yy - 2.6, 2.4, s < v.est); return; }
+        ctx.font = F(7.5); ctx.textAlign = c.al || 'left';
+        tinta(j === 0 ? corta(v, (cols[1].x - (cols[1].al === 'right' ? 40 : 4))) : v, sx + c.x, yy, UI.tinta, sem++);
+      });
+      yy += RH;
+    }
+    ctx.textAlign = 'left';
+  };
+  const vacio = clave => {
+    ctx.textAlign = 'center'; ctx.font = F(8.5);
+    const ls = renglones(T(clave), sw - 10), y0 = R.y + R.h / 2 - (ls.length - 1) * 5.5;
+    ls.forEach((l, i) => tinta(l, R.x + R.w / 2, y0 + i * 11, UI.tinta, i + 3));
+    ctx.textAlign = 'left';
+  };
+  const mis = d.misiones || {}, avs = d.aviones || {}, raya = '—';
+  if (w.tab === 0) {   // RESUMEN
+    const libro = LIBRO_VUELO.filter(m => (mis[m.id] || {}).ok > 0).length;
+    const fav = Object.keys(avs).sort((a, b) => (avs[b].segs || 0) - (avs[a].segs || 0))[0];
+    const pl = fav && (avs[fav].segs || 0) > 0 ? PLANES.find(p => p.key === fav) : null;
+    const de = (a) => a ? a[0] + ' / ' + a[1] : raya;
+    renglon('est_puntos', estNum(w.puntos));
+    renglon('est_horas', estDur(d.segs));
+    renglon('est_salidas', estNum(d.corridas));
+    renglon('est_cumplidas', estNum(d.cumplidas));
+    renglon('est_libro', libro + ' / ' + LIBRO_VUELO.length);
+    renglon('est_estampitas', de(w.estampitas));
+    renglon('est_logros', de(w.logros));
+    renglon('est_tutorial', de(w.tutorial));
+    renglon('est_favorito', pl ? txDato(pl.name) : raya);
+    renglon('est_desde', d.desde ? estFecha(d.desde) : raya);
+  } else if (w.tab === 1) {   // LIBRO DE VUELO
+    tabla([{ k: 'est_c_mision', x: 0 }, { k: 'est_c_mejor', x: 132, al: 'right' }, { k: '', x: 158, al: 'center' },
+      { k: 'est_c_tiempo', x: 208, al: 'right' }, { k: 'est_c_cumplida', x: sw, al: 'right' }],
+    LIBRO_VUELO.map(m => { const r = mis[m.id] || {};
+      return [tx(m.name), r.mejor ? estNum(r.mejor) : raya, { est: r.est || 0 }, r.tMin ? estReloj(r.tMin) : raya, (r.ok || 0) + ' / ' + (r.int || 0)]; }));
+  } else if (w.tab === 2) {   // ARCADE
+    tabla([{ k: 'est_c_modo', x: 0 }, { k: 'est_c_mejor', x: 122, al: 'right' }, { k: 'est_c_larga', x: 166, al: 'right' },
+      { k: 'est_c_km', x: 196, al: 'right' }, { k: 'est_c_salidas', x: sw, al: 'right' }],
+    (w.arcade || []).map(a => { const r = mis[a.id] || {};
+      return [a.nombre, a.id === 'islas' ? raya : r.mejor ? estNum(r.mejor) : raya, r.tMax ? estReloj(r.tMax) : raya, r.km ? estNum(r.km) : raya, estNum(r.int)]; }));
+  } else if (w.tab === 3) {   // AVIONES
+    const ks = Object.keys(avs).filter(k => (avs[k].segs || 0) >= 1 || avs[k].salidas).sort((a, b) => (avs[b].segs || 0) - (avs[a].segs || 0));
+    if (!ks.length) vacio('est_vacio');
+    else tabla([{ k: 'est_c_avion', x: 0 }, { k: 'est_c_tiempo_av', x: 150, al: 'right' }, { k: 'est_c_salidas', x: 192, al: 'right' }, { k: 'est_c_mejor', x: sw, al: 'right' }],
+      ks.slice(0, 11).map(k => { const pl = PLANES.find(p => p.key === k), r = avs[k];
+        return [pl ? txDato(pl.name) : k, estDur(r.segs), estNum(r.salidas), r.mejor ? estNum(r.mejor) : raya]; }));
+  } else {   // RECORDS Y CURIOSIDADES
+    const pct = d.disparos ? Math.round(100 * d.impactos / d.disparos) + '%' : raya;
+    renglon('est_aire', estNum(d.aire));
+    renglon('est_tierra', estNum(d.tierra));
+    renglon('est_harriers', estNum(d.harriers));
+    renglon('est_buques', estNum(d.buques));
+    renglon('est_disparos', estNum(d.disparos));
+    renglon('est_punteria', pct);
+    renglon('est_ras', d.rasMax ? T('est_nivel').replace('{n}', d.rasMax) : raya);
+    renglon('est_roces', estNum(d.roces));
+    renglon('est_esquives', estNum(d.esquives));
+    renglon('est_aterrizajes', estNum(d.aterrizajes), d.perfectos ? T('est_perfectos').replace('{n}', d.perfectos) : null);
+    renglon('est_eyecciones', estNum(d.eyecciones));
+    renglon('est_km', estNum(d.km));
+  }
 }

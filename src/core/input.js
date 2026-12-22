@@ -408,14 +408,22 @@ export function initInput(cv, a) {
       if (isBack(e.code)) { a.mejBack(); e.preventDefault(); return; }
       return;
     }
-    // EL RANKING (30/11): arriba/abajo pasa de fila (pestañas, mision, avion), izq/der cambia la de la fila; Q / E la pestaña; ESC vuelve
+    // EL RANKING (30/11): arriba/abajo pasa de fila (pestañas, mision, avion), izq/der cambia la de la fila; Q / E, a MIS DATOS (21/12); ESC vuelve
     if (S.state === 'ranking') {
       if (isUp(e.code)) { a.rankNav(0, -1); e.preventDefault(); return; }
       if (isDown(e.code)) { a.rankNav(0, 1); e.preventDefault(); return; }
       if (isLeft(e.code)) { a.rankNav(-1, 0); e.preventDefault(); return; }
       if (isRight(e.code)) { a.rankNav(1, 0); e.preventDefault(); return; }
-      if (e.code === 'KeyQ' || e.code === 'KeyE' || e.code === 'Tab') { if (!e.repeat) a.rankTab(e.code === 'KeyQ' ? -1 : 1); e.preventDefault(); return; }
-      if (isBack(e.code)) { a.rankBack(); e.preventDefault(); return; }
+      if (e.code === 'KeyQ' || e.code === 'KeyE' || e.code === 'Tab') { if (!e.repeat) a.estadVista(); e.preventDefault(); return; }
+      if (isBack(e.code)) { if (!e.repeat) a.estadBack(); e.preventDefault(); return; }
+      return;
+    }
+    // LAS ESTADISTICAS (21/12): arriba / abajo o izquierda / derecha, la pestaña; Q / E, al RANKING; volver, al menu
+    if (S.state === 'estadisticas') {
+      if (isUp(e.code) || isLeft(e.code)) { a.estadNav(-1); e.preventDefault(); return; }
+      if (isDown(e.code) || isRight(e.code)) { a.estadNav(1); e.preventDefault(); return; }
+      if (e.code === 'KeyQ' || e.code === 'KeyE' || e.code === 'Tab') { if (!e.repeat) a.estadVista(); e.preventDefault(); return; }
+      if (isBack(e.code)) { if (!e.repeat) a.estadBack(); e.preventDefault(); return; }
       return;
     }
     // AGRADECIMIENTOS (13/12): solo se vuelve (ESC / ENTER)
@@ -738,6 +746,8 @@ export function initInput(cv, a) {
     if (S.state === 'modeselect') { a.modeSelect(p.y, p.x); return; }
     if (S.state === 'dead' || S.state === 'reintentar') { a.retryPuntero(p.x, p.y, true); return; }   // (REINTENTAR SI / NO)
     if (S.state === 'album') { a.albumToque(p.x, p.y, true); return; }   // (el ALBUM: la figurita o la pestaña)
+    if (S.state === 'estadisticas') { a.estadToque(p.x, p.y, true); return; }   // (las ESTADISTICAS: la pestaña)
+    if (S.state === 'ranking') { a.rankToque(p.x, p.y); return; }        // (…y su RANKING: la pestaña, la mision o el avion)
     if (S.state === 'gracias') { a.graciasBack(); return; }              // (AGRADECIMIENTOS: un clic vuelve)
     if (a.optPuntero && a.optPuntero(p.x, p.y, true)) return;            // (8/12) OPCIONES (y las de la pausa)
     if (S.state === 'menu') {
@@ -1396,14 +1406,18 @@ export function initInput(cv, a) {
         if (hit(1) && !(a.optBack && a.optBack())) a.escToMenu();   // B = volver (o cerrar CONTROLES)
       } else if (S.state === 'gracias') {
         if (hit(1) || confirm) a.graciasBack();                // B (o A) = volver
+      } else if (S.state === 'estadisticas') {                // (21/12) la pestaña; B = volver
+        if ((nu && !nav.u) || (nl && !nav.l)) a.estadNav(-1);
+        if ((nd && !nav.d) || (nr && !nav.r)) a.estadNav(1);
+        if (hit(4) || hit(5)) a.estadVista();                  // L1 / R1: MIS DATOS o RANKING
+        if (hit(1)) a.estadBack();
       } else if (S.state === 'ranking') {
         if (nu && !nav.u) a.rankNav(0, -1);
         if (nd && !nav.d) a.rankNav(0, 1);
         if (nl && !nav.l) a.rankNav(-1, 0);
         if (nr && !nav.r) a.rankNav(1, 0);
-        if (hit(4)) a.rankTab(-1);                             // L1 / R1: la pestaña
-        if (hit(5)) a.rankTab(1);
-        if (hit(1)) a.rankBack();                              // B = volver
+        if (hit(4) || hit(5)) a.estadVista();                  // L1 / R1: MIS DATOS o RANKING
+        if (hit(1)) a.estadBack();                             // B = volver
       } else if (S.state === 'album') {
         if (nu && !nav.u) a.albumNav(0, -1);
         if (nd && !nav.d) a.albumNav(0, 1);

@@ -46,7 +46,7 @@ export const estado = () => ({ racha, pasados, vivos: aros.length, pts: ptsAros,
 /** LOS QUE VIENEN, en orden: cada aro sin pasar sabe que numero de la racha seria si se lo agarra (y si es dorado). */
 function numerar() {
   let n = racha;
-  for (const o of aros.filter(a => !a.paso).sort((a, b) => a.z - b.z)) { n++; o.n = n; o.mult = multAro(n); }
+  for (const o of aros.filter(a => !a.paso).sort((a, b) => a.z - b.z)) { n++; o.n = n; o.mult = soloCuenta ? 0 : multAro(n); }
 }
 
 /** LA LINEA (4/12, el autor tras volarlo: "siento que los aros estan ubicados raro, como que son dificiles de pasar"). Ya no
@@ -140,6 +140,10 @@ function lugar(R = AROS.R) {
   return { x, y, piso, escalera: !llego, lo, hi, corrido: !!obs };
 }
 
+/** CONTRARRELOJ (21/12, data/contrarreloj.js): los aros solo se CUENTAN — no pagan puntos ni hay dorados; lo que se juega es
+ *  la apuesta. game.js lo prende al arrancar la apuesta y lo apaga en DESTREZA. */
+let soloCuenta = 0;   // (los aros que pide la apuesta; 0 = DESTREZA, con sus puntos)
+export const fijarCuenta = meta => { soloCuenta = Math.max(0, meta | 0); };
 /** EL TIPO del aro nuevo (data/vientos.js ARO_TIPOS): 'ambos', 'pasa' (atravesable) o 'tiro' (disparable). */
 let tipoFijo = null;
 /** Todos los aros nuevos de un tipo; null vuelve al sorteo. game.js lo fija al arrancar con la eleccion de DESTREZA (SOLO
@@ -198,12 +202,12 @@ function mover(o, dt) {
 /** El aro se cobra (pasado o baleado): sube la racha y paga lo que dice `ptsAro`. */
 function cobrar(o, PZ, tiro) {
   racha++; pasados++; rachaMax = Math.max(rachaMax, racha);
-  const m = multAro(racha), pts = ptsAro(racha);
+  const m = soloCuenta ? 0 : multAro(racha), pts = soloCuenta ? 0 : ptsAro(racha);
   run.score += pts; ptsAros += pts;
   o.paso = 'si'; o.mult = m; o.baleado = tiro;
   if (m) { dorados++; multMax = Math.max(multMax, m); }
   const s = proj(o.x, o.y + o.r, Math.max(PZ, o.z));
-  popup(s.x, s.y, '+' + pts + (m ? '  x' + m : ''), m ? DORADO : tiro ? '#ff8a7a' : P.accent);   // (17/12: los puntos, amarillo como los PTS)
+  popup(s.x, s.y, soloCuenta ? pasados + '/' + soloCuenta : '+' + pts + (m ? '  x' + m : ''), m ? DORADO : tiro ? '#ff8a7a' : P.accent);   // (CONTRARRELOJ: el numero del aro)   // (17/12: los puntos, amarillo como los PTS)
   if (ARO_TELA.ON && !tiro) desgarrar(o); else estallido(o, Math.max(PZ, o.z));
   if (m) aroSonidoMult(m); else aroSonido(racha);
   numerar();

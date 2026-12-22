@@ -32,7 +32,7 @@ import { tirarFallas, esquirla as tirarEsquirla, estadoAvion, reparar as reparar
 import { ofertaSuelta, precioDe, TIENDA_N, CARTAS as CARTAS_SUELTAS, BANCO_KM, momentumDe, soporteDe, espoletasDe, potenciaDe, escudoDe, bombaSuelta, abDuraDe, abEsperaDe } from './data/banco_suelto.js';
 import { leeDe } from './data/cartas_lee.js';
 import { ALBUM, ALBUM_KEY, ALBUM_CATS, ALBUM_AVION_S } from './data/album.js';
-import { logrosGanados } from './data/logros.js';
+import { logrosGanados, LOGROS } from './data/logros.js';
 import { FAUNA_VISTA } from './data/fauna.js';
 import { pasoMuesca, muescaDe } from './core/muescas.js';
 import { descPlano } from './data/desc_iconos.js';
@@ -120,6 +120,7 @@ import { arrancar, arranqueActivo, cambiarNombre, nombreGuardado } from './rende
 import * as muni from './render/municion.js';
 import * as blancoSys from './systems/blanco.js';
 import * as rankingSys from './systems/ranking.js';
+import * as estad from './systems/estadisticas.js';   // (21/12: la pantalla ESTADISTICAS)
 import * as seawolfSys from './systems/seawolf.js';
 import * as artilleria from './systems/artilleria.js';
 import * as capas from './systems/capas.js';
@@ -294,6 +295,8 @@ import * as fauna3d from './systems/islas/fauna3d.js';   // (5/12: lo que se vio
 import { cineExocetSonido } from './render/cine_exocet.js';   // (5/12: la cinematica del Exocet — window.cineExocet(onEnd), la llama el control del misil)
 cineExocetSonido({ motor: () => sfxOne('exocetSale'), callar: () => sfxStop('exocetSale', 0.3) });   // (5/12: el motor del misil en la cinematica)
 import * as arosSys from './systems/aros.js';   // (4/12: los aros de VIENTOS DEL ATLANTICO · DESTREZA)
+import * as crSys from './systems/contrarreloj.js';   // (21/12: CONTRARRELOJ, la apuesta de aros contra el tiempo)
+import { CONTRARRELOJ } from './data/contrarreloj.js';
 import * as arcoirisSys from './systems/arcoiris.js';   // (6/12: el arcoiris de DESTREZA — render/arcoiris.js lo dibuja)
 import { drawArcoiris } from './render/arcoiris.js';
 import { BOMBAS, bombaDe, bombaInfo } from './data/bombas.js';
@@ -1103,7 +1106,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     // (el MODO DEV solo aparece en dev — `yarn start`; con `--prod` no: core/dev.js)
     // TUTORIAL ARRIBA DE TODO (17/11, el autor: "un modo mas arriba de historia que sea solo una mision de
     // tutorial"). docs/sistemas/PLAN_TUTORIAL.md
-    const MODES = ['tutorial', 'campaign', 'quick', 'dev', 'album', 'ranking', 'gracias', 'options', 'quit'].filter(m => m !== 'dev' || DEV);
+    const MODES = ['tutorial', 'campaign', 'quick', 'dev', 'album', 'stats', 'gracias', 'options', 'quit'].filter(m => m !== 'dev' || DEV);
     /** DONDE ARRANCA EL CURSOR del menu de modos: en TUTORIAL mientras no se haya terminado (en prod), y
      *  despues en HISTORIA. En DEV siempre en HISTORIA: los fixtures navegan desde ahi con flechas. */
     const modeInicial = () => MODES.indexOf(!DEV && !tutorialHecho(TUTORIAL_ETAPAS.length) ? 'tutorial' : 'campaign');
@@ -1133,7 +1136,14 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     let destrezaTipo = 'ambas';   // 'pasa' | 'tiro' | 'ambas'
     /** La tabla del ranking de DESTREZA: AMBAS sigue en la de siempre ('vientos'); las otras dos, aparte. */
     const tablaDestreza = () => (destrezaTipo === 'ambas' ? 'vientos' : 'vientos_' + destrezaTipo);
+    // CONTRARRELOJ (21/12, data/contrarreloj.js): dos preguntas y el resultado, con las mismas filas de JUEGO RAPIDO — 'cr' elige
+    // el TIEMPO, 'crapuesta' los AROS (cada nivel con lo que paga) y 'crfin' muestra como termino (APOSTAR DE NUEVO / VOLVER)
+    const CR_ROWS = () => CONTRARRELOJ.TIEMPOS.map(seg => ({ id: 'cr_' + seg, seg }));
+    const CR_APUESTA_ROWS = () => CONTRARRELOJ.NIVELES.map(nivel => ({ id: 'crn_' + nivel, nivel, seg: crSys.eleccion().seg,
+      aros: crSys.arosDe(crSys.eleccion().seg, nivel), gana: crSys.ganaDe(crSys.apuestaDe(puntosCuenta), nivel), disabled: !crSys.apuestaDe(puntosCuenta) }));
+    const CR_FIN_ROWS = [{ id: 'cr_otra' }];
     const quickRows = () => (subMenu === 'dev' ? DEV_ROWS : subMenu === 'vientos' ? VIENTOS_ROWS : subMenu === 'destreza' ? DESTREZA_ROWS
+      : subMenu === 'cr' ? CR_ROWS() : subMenu === 'crapuesta' ? CR_APUESTA_ROWS() : subMenu === 'crfin' ? CR_FIN_ROWS
       : MODOS_RAPIDOS.map(id => ({ id }))
         .filter(r => !modoEnCuarentena(r.id)))
       .concat([{ id: 'back', back: true }]);
@@ -2606,8 +2616,8 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         albumCatI = k >= 0 ? ALBUM_CATS.indexOf(ALBUM[k].cat) : 0;
         albumSel = k >= 0 ? albumLista().indexOf(ALBUM[k]) : 0; albumMirada(); setState('album'); beep(600, 0.06, 'square', 0.05);
       }
-      else if (m === 'ranking') { setState('ranking'); beep(600, 0.06, 'square', 0.05); }
       else if (m === 'gracias') { setState('gracias'); beep(600, 0.06, 'square', 0.05); }   // AGRADECIMIENTOS (13/12)
+      else if (m === 'stats') { estadTab = 0; rank.fila = 0; setState('estadisticas'); beep(600, 0.06, 'square', 0.05); }   // ESTADISTICAS (21/12): MIS DATOS y RANKING
       else if (m === 'quit') quitGame();
     }
     // EL RANKING (30/11, systems/ranking.js): tres pestañas —TOTAL, MISION, AVION—. Se navega POR FILAS (30/11, el autor:
@@ -2618,13 +2628,16 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     // solo los aviones (`pa`), con la tabla de ese avion en cualquier mision. Las pestañas: TOTAL, POR AVION y POR JUEGO
     // (30/11, el autor: "pongamos TOTAL, POR AVION y POR JUEGO") — POR JUEGO es la de las misiones
     const rank = { tab: 0, mi: 0, av: 0, pa: 0, fila: 0 };
-    const rankFilas = () => (rank.tab === 0 ? 1 : rank.tab === 1 ? 2 : 3);
-    function rankTab(d) { rank.tab = (rank.tab + d + 3) % 3; rank.fila = Math.min(rank.fila, rankFilas() - 1); beep(520, 0.05, 'square', 0.04); }
+    // (21/12: dentro de ESTADISTICAS, con las pestañas EN VERTICAL y la de CONTRARRELOJ, que es la tabla local) Las filas de la pestaña
+    // elegida se abren debajo de ella: abajo entra en sus filas y despues pasa a la pestaña que sigue; arriba, al reves
+    const RANK_FILAS = [1, 2, 3, 1];   // TOTAL, POR AVION, POR JUEGO, CONTRARRELOJ (= menus.RANK_TABS)
+    function rankTab(d) { const n = RANK_FILAS.length; rank.tab = (rank.tab + d + n) % n; rank.fila = 0; beep(520, 0.05, 'square', 0.04); }
     function rankNav(dx, dy) {
       const ms = rankingSys.misiones();
       if (dy) {
-        const f = Math.max(0, Math.min(rankFilas() - 1, rank.fila + dy));
-        if (f !== rank.fila) { rank.fila = f; beep(520, 0.05, 'square', 0.04); }
+        const f = rank.fila + dy;
+        if (f < 0 || f >= RANK_FILAS[rank.tab]) rankTab(dy);
+        else { rank.fila = f; beep(520, 0.05, 'square', 0.04); }
         return;
       }
       if (!dx) return;
@@ -2633,8 +2646,43 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       else if (rank.fila === 1) { rank.mi = (rank.mi + dx + ms.length) % ms.length; rank.av = 0; beep(520, 0.05, 'square', 0.04); }
       else { const n = (ms[rank.mi].aviones.length || 0) + 1; rank.av = (rank.av + dx + n) % n; beep(520, 0.05, 'square', 0.04); }   // (+1: TODOS)
     }
-    function rankBack() { modeSel = MODES.indexOf('ranking'); setState('modeselect'); beep(400, 0.06, 'square', 0.05); }
+    /** El clic en el RANKING: una pestaña, o una fila (a la izquierda del medio, la anterior; a la derecha, la siguiente). */
+    function rankToque(x, y) {
+      if (estadCabeza(x, y)) return;
+      const h = menus.RANK_HIT.find(r => x >= r.x0 && x < r.x1 && y >= r.y0 && y < r.y1);
+      if (!h) return;
+      if (h.fila) { rank.fila = h.fila; rankNav(x < (h.x0 + h.x1) / 2 ? -1 : 1, 0); }
+      else if (h.i !== rank.tab || rank.fila) { rank.tab = h.i; rank.fila = 0; beep(520, 0.05, 'square', 0.04); }
+    }
     function graciasBack() { modeSel = MODES.indexOf('gracias'); setState('modeselect'); beep(400, 0.06, 'square', 0.05); }
+    // LA PANTALLA DE ESTADISTICAS (21/12, menus.drawEstadisticas): arriba / abajo (o izquierda / derecha) cambia la pestaña; volver, al menu.
+    // `?estad=muestra` (o `__estadMuestra()` en la consola) la llena con datos de muestra, sin guardarlos.
+    let estadTab = 0;
+    let estadMuestra = (() => { try { return new URLSearchParams(location.search).get('estad') === 'muestra'; } catch (e) { return false; } })();
+    if (estadMuestra) estad.muestra(true);
+    function estadNav(dir) { const n = menus.EST_TABS.length; estadTab = (estadTab + dir + n) % n; beep(520, 0.05, 'square', 0.04); }
+    function estadBack() { modeSel = MODES.indexOf('stats'); setState('modeselect'); beep(400, 0.06, 'square', 0.05); }
+    /** MIS DATOS / RANKING (21/12, el autor via DEMO: "estadisticas y ranking creo qe deberia ir dentro de un unico punto de menu"):
+     *  las dos pantallas de ESTADISTICAS. Son dos, asi que cambiar para cualquier lado es ir a la otra. */
+    function estadVista() { setState(S.state === 'ranking' ? 'estadisticas' : 'ranking'); beep(600, 0.05, 'square', 0.04); }
+    /** El clic en las pestañas de arriba, iguales en las dos. Devuelve si cayo ahi. */
+    function estadCabeza(x, y) {
+      const h = menus.EST_VISTAS_HIT.find(r => x >= r.x0 && x < r.x1 && y >= r.y0 && y < r.y1);
+      if (h && h.id !== S.state) estadVista();
+      return !!h;
+    }
+    function estadToque(x, y, clic) {
+      if (estadCabeza(x, y)) return;
+      const h = menus.EST_HIT.find(r => y >= r.y0 && y < r.y1 && x < r.x1);
+      if (h && h.i !== estadTab) { estadTab = h.i; if (clic) beep(520, 0.05, 'square', 0.04); }
+    }
+    function drawEstad() {
+      // (los nombres cortos: los del ranking no entran en la hoja)
+      const arcade = ['patria', 'ciclo', 'vientos', 'vientos_pasa', 'vientos_tiro', 'vientos_paz', 'contrarreloj', 'islas'].map(id => ({ id, nombre: T('est_m_' + id) }));
+      menus.drawEstadisticas({ tab: estadTab, t: run.t, datos: estad.leer(), muestra: estadMuestra, puntos: estadMuestra ? 1843260 : puntosCuenta, arcade,
+        estampitas: [albumVistos.size, ALBUM.length], logros: [logrosGanados(albumVistos, ALBUM).length, LOGROS.length],
+        tutorial: [TUTORIAL_ETAPAS.filter((e, k) => etapaHecha(k)).length, TUTORIAL_ETAPAS.length] });
+    }
     /** FIN DE UNA CORRIDA: sube la mision, con su avion, y el total de la cuenta (solo libro de vuelo y modos sueltos). */
     /** EL RECORD LOCAL DE VIENTOS, por tabla (5/12: la pantalla del final lo muestra — NUEVO RECORD o MEJOR n). `vientosBest`
      *  queda con el de ANTES de esta corrida: si se lo supero, la pantalla dice NUEVO RECORD. */
@@ -2643,7 +2691,41 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       const k = 'rasante_vientos_best_' + mision;
       try { vientosBest = +(localStorage.getItem(k) || 0) || 0; if ((run.score || 0) > vientosBest) localStorage.setItem(k, String(Math.floor(run.score))); } catch (e) { vientosBest = 0; }
     }
+    // LAS ESTADISTICAS DEL JUGADOR (21/12, systems/estadisticas.js; la pantalla, menus.drawEstadisticas). Se anota lo mismo que
+    // sube al ranking —el libro de vuelo, PATRIA, CICLO, VIENTOS— y LAS ISLAS. Las herramientas no: de las corridas con S.test,
+    // solo VIENTOS y LAS ISLAS desde JUEGO RAPIDO (no desde el menu DEV)
+    let estadCicloT = 0;   // CICLO: los segundos de los buques anteriores de esta corrida (como kmPrevios)
+    function estadMision() {
+      if (sinRastro()) {
+        if (testBack !== 'quickmenu' || subMenu === 'dev') return null;
+        if (chillDef() && crSys.actual()) return 'contrarreloj';   // (corre sobre DESTREZA, pero es otra cosa: no va con los aros sueltos)
+        return chillDef() ? (arosOn() ? tablaDestreza() : 'vientos_paz') : sobrevuelo ? 'islas' : null;
+      }
+      if (libro && libro.tut) return null;
+      const m = libro ? libroDef() : null;
+      return m ? m.id : gameMode === 'survival' ? 'patria' : gameMode === 'cycle' ? 'ciclo' : null;
+    }
+    function estadVuelo() {
+      const pl = PLANES[selPlane];
+      return { segs: run.t || 0, km: Math.max(0, run.dist || 0) / 1000, aire: stats.air, tierra: stats.soldiers + stats.zones,
+        harriers: stats.harriers, disparos: stats.shots, impactos: stats.hits, roces: stats.grazes, esquives: stats.dodges,
+        rasMax: stats.bestRas, eyecciones: run.eyectados || 0, avion: pl && pl.key };
+    }
+    function estadTramo(errado) {
+      if (estadMision() !== 'ciclo') return;
+      estad.tramo({ ...estadVuelo(), buques: errado ? 0 : 1 });
+      estadCicloT += run.t || 0;
+    }
+    function estadFin(cumplida, estrellas) {
+      const mision = estadMision(); if (!mision) return;
+      const v = estadVuelo(), m = libro ? libroDef() : null, ciclo = mision === 'ciclo';
+      estad.corrida({ ...v, mision, cumplida, estrellas, puntos: mision === 'islas' || mision === 'contrarreloj' ? 0 : run.score || 0,
+        buques: cumplida && m && m.goal && m.goal.ship ? 1 : 0,
+        tTotal: ciclo ? estadCicloT + v.segs : v.segs, kmTotal: ciclo ? kmPrevios + v.km : v.km, aterrizo: stats.land ? stats.land.n : 0 });
+      estadCicloT = 0;
+    }
     function rankingFin() {
+      if (crSys.actual()) return;   // (CONTRARRELOJ, 21/12: solo su tabla local — no sube a las de VIENTOS ni a Steam)
       // VIENTOS · DESTREZA (4/12, el autor: los puntos de los aros al ranking de Steam): corre como mision suelta (S.test), asi
       // que no deja rastro en la cuenta — sube solo su tabla
       // (4/12: PAZ tambien, con su tabla — MISION_VIENTOS_PAZ)
@@ -2728,11 +2810,73 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     }
     /** ¿Corre VIENTOS DEL ATLANTICO en DESTREZA? (los aros, el puntaje y su ranking) */
     const arosOn = () => { const m = chillDef(); return !!m && m.id === 'vientos' && vientosModo === 'destreza'; };
+    // ---------- CONTRARRELOJ (21/12) ----------
+    /** La pantalla del TIEMPO (desde ARCADE o desde el resultado), con el cursor en el ultimo elegido. */
+    function crAbrir() {
+      crSys.soltar(); arosSys.fijarCuenta(0);
+      subMenu = 'cr'; quickSel = Math.max(0, CONTRARRELOJ.TIEMPOS.indexOf(crSys.eleccion().seg));
+      if (S.state !== 'quickmenu') setState('quickmenu');
+      beep(600, 0.08, 'square', 0.05);
+    }
+    /** VOLVER: de los AROS al TIEMPO; del TIEMPO o del resultado, a ARCADE con el cursor en CONTRARRELOJ. */
+    function crAtras() {
+      if (subMenu === 'crapuesta') { subMenu = 'cr'; quickSel = Math.max(0, CONTRARRELOJ.TIEMPOS.indexOf(crSys.eleccion().seg)); }
+      else { crSys.soltar(); subMenu = 'quick'; quickSel = Math.max(0, quickRows().findIndex(r => r.id === 'contrarreloj')); }
+      beep(400, 0.06, 'square', 0.05);
+    }
+    /** APOSTAR: arma la apuesta y arranca VIENTOS · DESTREZA con los aros mezclados, que solo se cuentan. */
+    function crApostar(fila) {
+      if (!fila || fila.disabled) { beep(150, 0.09, 'square', 0.05); return; }
+      crSys.elegir({ nivel: fila.nivel });
+      const c = crSys.apostar(puntosCuenta);
+      if (!c) { beep(150, 0.09, 'square', 0.05); return; }
+      // lo apostado sale de lo GUARDADO ya (en memoria, al terminar: crAplicar): cerrar el juego en plena apuesta tambien la pierde
+      try { localStorage.setItem(PUNTOS_KEY, String(Math.max(0, Math.round(puntosCuenta - c.apuesta)))); } catch (e) { }
+      vientosModo = 'destreza'; destrezaTipo = 'ambas';
+      arosSys.fijarTipo(null); arosSys.fijarCuenta(c.aros);
+      islas.activar(false); S.test = false; prbTasks.length = 0; prbTrasAvion = null; sobrevuelo = false;
+      beep(700, 0.08, 'square', 0.05);
+      abrirMision(NIVELES.indexOf(VIENTOS), { volver: 'quickmenu', avion: CAMPAIGN_PLANE });
+    }
+    /** EL RESULTADO A LA CUENTA, una sola vez: lo ganado suma y lo apostado se resta de `rasante_puntos` (nunca debajo de
+     *  cero); la apuesta ganada entra en la tabla local. */
+    const CR_MEJORES_KEY = 'rasante_contrarreloj_mejores';
+    let crPuesto = -1;
+    const crMejores = () => { try { const v = JSON.parse(localStorage.getItem(CR_MEJORES_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
+    function crAplicar() {
+      const c = crSys.actual();
+      if (!c || !c.fin || c.aplicado) return;
+      c.aplicado = true;
+      c.antes = Math.round(puntosCuenta);
+      puntosCuenta = Math.max(0, puntosCuenta + crSys.neto());
+      c.despues = Math.round(puntosCuenta);
+      try { localStorage.setItem(PUNTOS_KEY, String(c.despues)); } catch (e) { }
+      const hoy = new Date(), fecha = hoy.getDate() + '/' + (hoy.getMonth() + 1);
+      const r = crSys.anotar(crMejores(), c, fecha);
+      crPuesto = r.puesto;
+      if (r.puesto >= 0) { try { localStorage.setItem(CR_MEJORES_KEY, JSON.stringify(r.lista)); } catch (e) { } }
+    }
+    /** LA APUESTA TERMINA (llego, se acabo el tiempo, el derribo o salir desde la pausa): se cobra y se sale de la corrida a
+     *  la pantalla del resultado. `fin`: el motivo si todavia corria. */
+    function crCerrar(fin) {
+      if (crSys.corre()) crSys.terminar(fin || 'abandono');
+      crAplicar();
+      beep(crSys.actual() && crSys.actual().fin === 'ganada' ? 880 : 180, 0.18, 'square', 0.05);
+      if (S.test) salirTest(); else { paused = false; setState('quickmenu'); }
+    }
     function quickConfirm() {
       const id = quickRows()[quickSel].id;
       sobrevuelo = false;
       if (id === 'back' && subMenu === 'vientos') { vientosAtras(); return; }
       if (id === 'back' && subMenu === 'destreza') { destrezaAtras(); return; }
+      if (id === 'back' && (subMenu === 'cr' || subMenu === 'crapuesta' || subMenu === 'crfin')) { crAtras(); return; }
+      if (id === 'contrarreloj' || id === 'cr_otra') { crAbrir(); return; }
+      if (id.startsWith('cr_')) {
+        crSys.elegir({ seg: quickRows()[quickSel].seg });
+        subMenu = 'crapuesta'; quickSel = Math.max(0, CONTRARRELOJ.NIVELES.indexOf(crSys.eleccion().nivel));
+        beep(600, 0.08, 'square', 0.05); return;
+      }
+      if (id.startsWith('crn_')) { crApostar(quickRows()[quickSel]); return; }
       if (id === 'back') { modeSel = MODES.indexOf(subMenu); setState('modeselect'); beep(400, 0.06, 'square', 0.05); return; }
       if (id === 'vientos') { subMenu = 'vientos'; quickSel = vientosModo === 'destreza' ? 1 : 0; beep(600, 0.08, 'square', 0.05); return; }
       // (21/11, el autor: "puse CORONADO DE GLORIA, despues FACIL, y quedo lockeado en 1 avion"): LAS ISLAS QUEDABAN
@@ -2758,6 +2902,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         vientosModo = id === 'vientos_paz' ? 'paz' : 'destreza';
         if (vientosModo === 'destreza') destrezaTipo = id.slice('destreza_'.length);
         arosSys.fijarTipo(vientosModo === 'destreza' && destrezaTipo !== 'ambas' ? destrezaTipo : null);   // (los aros que se eligieron)
+        arosSys.fijarCuenta(0); crSys.soltar();   // (sin la apuesta del CONTRARRELOJ: los aros pagan sus puntos)
         islas.activar(false); prbTasks.length = 0; prbTrasAvion = null;
         beep(700, 0.08, 'square', 0.05);
         abrirMision(NIVELES.indexOf(VIENTOS), { volver: 'quickmenu', avion: CAMPAIGN_PLANE });
@@ -2976,7 +3121,10 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       fadeT = 1.4;
     }
     function salirTest() {
+      // CONTRARRELOJ (21/12): salir con la apuesta corriendo es perderla; con la apuesta resuelta, la salida es el resultado
+      if (crSys.actual()) { if (crSys.corre()) crSys.terminar('abandono'); crAplicar(); testBack = 'quickmenu'; subMenu = 'crfin'; quickSel = 0; }
       if (chillDef() && S.state === 'play') rankingFin();   // (VIENTOS — PAZ y DESTREZA — se termina desde la PAUSA: la corrida sube igual)
+      if ((chillDef() || sobrevuelo) && S.state === 'play') estadFin(false, 0);   // (…y LAS ISLAS: las ESTADISTICAS, 21/12)
       sobrevuelo = false; islas.modoLibre(false);
       S.test = false; prbTasks.length = 0; prbNeutro();
       if (capasPista) { capas.parar(); capasPista = null; }   // la musica en capas es de esa corrida
@@ -3242,7 +3390,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       ...(libro && libro.tut && tutSys.libre() ? [{ id: 'terminar', label: T('pauseTerminar') }] : []),
       // REINICIAR (23/11, el autor: "la PAUSA, en mision o en lo que sea, debe tener la opcion para REINICIAR"):
       // lo mismo que el SI de REINTENTAR tras perder (reintentarMuerte) — mismo modo, misma mision, mismo avion
-      { id: 'reiniciar', label: T('pauseReiniciar') },
+      ...(crSys.corre() ? [] : [{ id: 'reiniciar', label: T('pauseReiniciar') }]),   // (CONTRARRELOJ: reiniciar no borra la apuesta)
       { id: 'quit', label: T('pauseQuit'), quit: true },
     ];
     // OPCIONES de la pausa (19/11, el autor: "un menu llamado OPCIONES dentro de PAUSA y ahi adentro la musica
@@ -6330,7 +6478,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     const inLobby = () => S.state === 'title' || S.state === 'modeselect' || S.state === 'menu' || S.state === 'options'
       || S.state === 'mejoras' || S.state === 'campmenu' || S.state === 'quickmenu' || S.state === 'pruebas' || S.state === 'cines'
       || S.state === 'maniobras' || S.state === 'mvvars' || S.state === 'libroavion'
-      || S.state === 'misiones' || S.state === 'saves' || S.state === 'dificultad' || S.state === 'album' || S.state === 'ranking' || S.state === 'gracias';   // (la dificultad: el mismo fondo que el avion, 16/10)
+      || S.state === 'misiones' || S.state === 'saves' || S.state === 'dificultad' || S.state === 'album' || S.state === 'ranking' || S.state === 'gracias' || S.state === 'estadisticas';   // (la dificultad: el mismo fondo que el avion, 16/10)
 
     // ESTRELLAS 1..4 (la 4ª = Malvinas, rango S). Compartido por el recuento de nivel y el
     // derribado de survival: exige el DOBLE del par para las Malvinas, que se sientan merecidas.
@@ -6865,7 +7013,8 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       if (libro && libro.tut) { cfg.detCargaS = 1.4 * 2.2; cfg.oleadaMax = 1; cfg.turboGastoX = 3; } else cfg.oleadaMax = cfg.turboGastoX = null;   // (28/11: en el tutorial la poscombustion gasta el triple — flight.js)
       // …y CON COMBUSTIBLE (autor, 16/10): la nafta es el reloj, y sin ella la Chancha no existe
       if (suelto()) { cfg.fuelOn = true; cfg.fuelScale = islas.activa() ? NAFTA_ISLAS : NAFTA_ESCALA * (gameMode === 'cycle' ? CH_MODO.CICLO_NAFTA_K : 1); }   // (27/11: en las islas, mas)
-      kmPrevios = 0;
+      if (crSys.corre()) cfg.fuelOn = false;   // (CONTRARRELOJ, 21/12: el limite es el reloj — sin gasto de combustible ni Chancha)
+      kmPrevios = 0; estadCicloT = 0;
       if (startCiclo !== null) { cfg.start = startCiclo; startCiclo = null; }
       // …y LOS MODOS SUELTOS SALEN SIEMPRE DE LA PISTA (18/10, el autor: "¿por que no se arranca desde el
       // aeropuerto?"), aunque OPCIONES diga EN VUELO: se devuelve en el proximo reset, como el del ciclo
@@ -7010,7 +7159,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     const canPickMusic = () => gameMode !== 'campaign' && !(libro && !libro.tut)
       && S.state !== 'title' && S.state !== 'modeselect' && S.state !== 'menu' && S.state !== 'options'
       && S.state !== 'mejoras' && S.state !== 'campmenu' && S.state !== 'quickmenu' && S.state !== 'pruebas' && S.state !== 'cines' && S.state !== 'misiones' && S.state !== 'saves' && S.state !== 'story'
-      && S.state !== 'epilogue' && S.state !== 'dificultad' && S.state !== 'album' && S.state !== 'ranking' && S.state !== 'gracias';
+      && S.state !== 'epilogue' && S.state !== 'dificultad' && S.state !== 'album' && S.state !== 'ranking' && S.state !== 'gracias' && S.state !== 'estadisticas';
 
     // ---------- input ----------
     // CAMARAS (tecla V, cicla): 4 niveles de zoom anclados al sprite del avion.
@@ -7108,7 +7257,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       bloqueado: arranqueActivo,   // el arranque del fichin se queda con el mando (render/arranque.js)
       modeNav: dir => { if (juanBienv) return; if (avisoTut) { avisoTut.sel = 1 - avisoTut.sel; beep(520, 0.05, 'square', 0.04); return; } modeSel = (modeSel + dir + MODES.length) % MODES.length; beep(520, 0.05, 'square', 0.04); },
       albumNav, albumBack, albumCat, albumToque, albumOk,
-      rankNav, rankTab, rankBack, graciasBack,
+      rankNav, rankToque, graciasBack, estadNav, estadVista, estadBack, estadToque,
       confirm: () => (juanBienv ? juanBienvCierra() : avisoTut ? avisoTutElegir(avisoTut.sel) : confirmMode()),
       modeBack: () => { if (juanBienv) { juanBienvCierra(); return; } if (avisoTut) { avisoTut = null; beep(400, 0.06, 'square', 0.05); } },
       // el tap y el menu estan los dos en coordenadas de MUNDO (480x270), asi que no hay
@@ -7136,6 +7285,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         // del selector PAZ / DESTREZA, ESC vuelve a JUEGO RAPIDO
         if (S.state === 'quickmenu' && subMenu === 'vientos') { vientosAtras(); return; }
         if (S.state === 'quickmenu' && subMenu === 'destreza') { destrezaAtras(); return; }
+        if (S.state === 'quickmenu' && (subMenu === 'cr' || subMenu === 'crapuesta' || subMenu === 'crfin')) { crAtras(); return; }
         // adentro de una seccion de HISTORIA, ESC sube un nivel (a CAMPAÑAS / LIBRO DE VUELO)
         if (S.state === 'campmenu' && campVista !== 'raiz') { campAtras(); return; }
         // desde una herramienta del MODO DEV, ESC vuelve a su submenu y no al menu principal
@@ -7747,6 +7897,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       albumMisionCumplida();   // (el ALBUM, 22/11: el avion, la salida y su buque)
       rankingFin();            // (el RANKING de Steam, 30/11)
       freezeRun();
+      estadFin(true, lastRun ? lastRun.stars : 0);   // (las ESTADISTICAS, 21/12)
       setState('results'); levelT = 0; resT = 0; resRow = 0;
       beep(700, 0.15, 'square', 0.06, 1000);
       engineOff();
@@ -7761,6 +7912,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     const CICLO_RITMO = { CHILL: 0.3, OLA_CHILL: 0.15, OBST: 0.45, OBST_TECHO: 0.9, RALEAR: { balloon: 0.2, helo: 0.45, mast: 0.5 } };   // (RALEAR: la fraccion que queda de cada tipo)
     let cicloFase = null;   // 'chill' | 'radar': para el cartel al cambiar
     function siguienteBlanco(errado = false) {
+      estadTramo(errado);   // (las ESTADISTICAS: reset() cera los contadores del buque que se deja atras)
       const lleva = { score: run.score, lives: run.lives, squad: run.squad, est: run.estrellas,
         km: kmPrevios + Math.max(0, run.dist) / 1000, gratis: run.chanchaGratis || 0,
         tramo: run.cicloTramo || 1, extra: run.chCicloExtra || 0, fuel: run.fuel, fuelIdeal: run.fuelIdeal,   // (16/12: la nafta pasa al tramo siguiente)
@@ -8620,10 +8772,12 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       if (exoPil) { if (!exoAguanta(cause)) terminarExoPil('choque', cause); return; }   // (el misil choco: revienta el misil, no el avion)
       if ((exoR5 && exoSaleT >= 0) || (escFin && escFin.pego)) { plane.y = Math.max(plane.y, 6); if (plane.vy < 0) plane.vy = 0; return; }   // (el Exocet ya pego: la mision esta ganada — se mira la pasada de los A-4, no se muere)
       if (arosOn()) arosSys.cortar();   // (5/12: los aros de DESTREZA vuelven al primer verde)
+      if (crSys.corre()) { crSys.terminar('derribo'); crAplicar(); }   // (CONTRARRELOJ: el derribo pierde la apuesta)
       if (libro && libro.tut) libro.desde = tutSys.estado().paso;   // (25/11: REINTENTAR retoma el tutorial en este paso)
       // (28/11: …y si el buque ya cayo, el reintento retoma el ESCAPE sin volver a bombardear — ver abrirTutorial)
       if (libro && libro.tut) libro.hundio = !!run.climaxHecho || blancoSys.escapando() || !!blancoSys.estado().hundido;
-      if (S.state === 'play' || S.state === 'landing') rankingFin();   // (el RANKING de Steam, 30/11: la corrida que termina)
+      const estadCorria = S.state === 'play' || S.state === 'landing';
+      if (estadCorria) rankingFin();   // (el RANKING de Steam, 30/11: la corrida que termina)
       spdMuerte = run.spd;   // (16/12: la camara sigue a esta velocidad)
       setState('dead'); deathCause = cause; deathT = 0; retrySel = 0;   // (REINTENTAR arranca siempre en SI)
       // …y POR QUE: la bomba errada se explica por su ultimo veredicto sobre el buque
@@ -8643,6 +8797,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // POR LA PATRIA: el derribado ES el fin del "nivel" → estrellas por puntaje. En campaña/ciclo
       // morir es fracaso (no se cumplio el objetivo): sin estrellas.
       deadStars = gameMode === 'survival' ? starsFor(Math.floor(run.score), SURVIVAL_PAR) : 0;
+      if (estadCorria) estadFin(false, deadStars);   // (las ESTADISTICAS, 21/12)
       deadBg = (Math.random() * screens.LOSE_BG_N) | 0;
       factIdx = (factIdx + 1) % L().facts.length;
       // campaña: el ultimo avion tampoco explota — la escuadrilla entera quedo averiada y la
@@ -9800,6 +9955,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
 
       if (S.state !== 'play') {
         if (S.state === 'dead') deathT += dt;
+        if (S.state === 'dead' && crSys.actual() && deathT > DEATH_REVEAL) { crCerrar('derribo'); flags.anyPress = false; return; }   // (CONTRARRELOJ: sin REINTENTAR — el resultado)
         if (S.state === 'victory') levelT += dt;
         parts.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 90 * dt; p.life -= dt; });
         prune(parts, p => p.life > 0); capParts();
@@ -10885,6 +11041,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       }   // (la ULTI: inalcanzable, RAS_ASIST)
       // LA FAUNA DEL MAR (4/12, systems/fauna.js): ballenas y delfines; siembra donde siembra el pasillo, salta y choca
       if (arosOn()) arosSys.step(dt, faunaSiembra && !islas.activa(), PZ);
+      if (crSys.corre() && crSys.paso(dt, arosSys.estado().pasados)) { crCerrar(); return; }   // (CONTRARRELOJ: llego o se acabo el tiempo)
       if (run.puntosVientos) puntosV.step(dt, faunaSys.visibles(), PZ);   // (tiempo, km, rasante, piruetas, fauna)   // (los aros de VIENTOS · DESTREZA, systems/aros.js)
       { const fz = faunaSys.step(dt, faunaSiembra && !islas.activa(), PZ); faunaSiembra = false;
         if (fz && fz.death && !rasante.aguanta(run.t)) { onDeath(fz.death); return; } }
@@ -12042,7 +12199,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         // quedaba volando a pleno color sin un solo cuadro de fundido.
         const perdidaUI = blancoSys.perdida();
         hud.etiquetasSin(dlgPausa && lecFoco ? lecFoco.foco : null);   // (20/12) el nombre del reloj marcado va en su placa, no abajo
-        ctx.save(); ctx.scale(U, U); ctx.globalAlpha = hudEntra; if (!perdidaUI) hud.drawHUD({ best, gameMode, curLevel, enPista: S.state === 'takeoff',   /* (6/12: en la pista no se dibuja el RASANTE PERFECTO del avion) */ pilotoAvion: pilotoAvion(), avionNombre: apodoAvion(PLANES[selPlane]), avionKey: (PLANES[selPlane] || {}).key,   /* (29/11: los litros del reloj de nafta) */ aros: run.puntosVientos && !enCabina() ? { score: run.score || 0, destreza: arosOn(), km: Math.max(0, run.dist) / 1000, ...arosSys.estado() } : null, sinCinta: enCabina() || !!chillDef() || (!!libro && !!libro.tut && !(curMission() && curMission().etapa === 1) && !(dlgPausa && lecFoco && lecFoco.foco.includes('ruta')) && !blancoSys.asomado())   /* (5/12, el autor: "la barra de ruta deberia estar fija siempre en toda la primer etapa del tutorial, porque te la explica") */, objectiveDist, objectiveShip: nombreObjetivo(), goalKind: objectiveKind,
+        ctx.save(); ctx.scale(U, U); ctx.globalAlpha = hudEntra; if (!perdidaUI) hud.drawHUD({ best, gameMode, curLevel, enPista: S.state === 'takeoff',   /* (6/12: en la pista no se dibuja el RASANTE PERFECTO del avion) */ pilotoAvion: pilotoAvion(), avionNombre: apodoAvion(PLANES[selPlane]), avionKey: (PLANES[selPlane] || {}).key,   /* (29/11: los litros del reloj de nafta) */ aros: run.puntosVientos && !enCabina() ? { score: run.score || 0, destreza: arosOn(), km: Math.max(0, run.dist) / 1000, ...arosSys.estado(), cr: crSys.actual() ? { ...crSys.actual(), quedan: crSys.quedan() } : null } : null, sinCinta: enCabina() || !!chillDef() || (!!libro && !!libro.tut && !(curMission() && curMission().etapa === 1) && !(dlgPausa && lecFoco && lecFoco.foco.includes('ruta')) && !blancoSys.asomado())   /* (5/12, el autor: "la barra de ruta deberia estar fija siempre en toda la primer etapa del tutorial, porque te la explica") */, objectiveDist, objectiveShip: nombreObjetivo(), goalKind: objectiveKind,
         // (y cuanto barrio el ESCANEO desde que entro el radar, 0..1: el altimetro levanta su franja verde con la barra)
         radarScan: radarScanT >= 0 ? Math.min(1, (run.t - radarScanT) / world.ESC_BARRE) : 1,
         radarAlt: fases.techoRadar(RADAR_ALT), sinRadar: cfg.radar === 'off' || islas.sinRadar() || fases.sinRadarArriba(RADAR_ALT), altFija: islas.altFija(), brujula: islas.brujula(), brujulaPasillo: brujulaPasillo(), temp: sinTermometro() ? null : islas.temperatura() || frio.estado() || (islas.enPasillo() ? null : { c: frio.tempPasillo(cfg, plane.y), hielo: 0, canon: 0 }),   // (21/11: en la pista tambien, "debe estar siempre")
@@ -12285,9 +12442,10 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         const ms = rankingSys.misiones(), mi = ms[rank.mi] || ms[0], avs = rankingSys.aviones();
         const av = rank.av > 0 ? mi.aviones[rank.av - 1] : null, pa = avs[rank.pa] || avs[0];
         const tabla = rank.tab === 0 ? rankingSys.tablaTotal() : rank.tab === 1 ? rankingSys.tablaPorAvion(pa) : (av ? rankingSys.tablaAvion(mi.id, av) : rankingSys.tablaMision(mi.id));
-        menus.drawRanking({ tab: rank.tab, fila: rank.fila, misiones: ms, mi: rank.mi, av: rank.av, aviones: avs, pa: rank.pa, datos: rankingSys.ver(tabla), t: run.t, joy: padActivo() });
+        menus.drawRanking({ tab: rank.tab, fila: rank.fila, misiones: ms, mi: rank.mi, av: rank.av, aviones: avs, pa: rank.pa, datos: rank.tab === 3 ? null : rankingSys.ver(tabla), mejores: crMejores(), t: run.t, joy: padActivo() });
       }
       if (S.state === 'gracias') menus.drawGracias({ t: run.t });
+      if (S.state === 'estadisticas') drawEstad();   // (21/12)
       if (S.state === 'album') menus.drawAlbum({ entradas: albumLista(), cat: albumCatI, cats: ALBUM_CATS, todas: ALBUM, vistos: TODO ? albumTodo : albumVistos, nuevos: albumNuevos, sel: albumSel, zoom: albumZoom, t: run.t, lee: leeDe, planes: PLANES, joy: padActivo(), padTxt: padActivo() ? padTexto : null });
       // submenu de HISTORIA y lista de partidas: nativas como el selector de modos (puro texto)
       if (S.state === 'campmenu') menus.drawCampMenu({ sel: campSel, rows: campRows(), t: run.t, vista: campVista, orden: libroOrden, dT: deathT, rT: retryT, diaFecha: campVista === 'dia' ? (diasLibro()[campDia] || {}).fecha : null, dia: nombresDia(campRows()[campSel]), intro: libroIntro ? { m: introDe(libroIntro.k), li: libroIntro.li, t: juanT() } : null });
@@ -12301,7 +12459,10 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       }
       if (S.state === 'libroavion' && libro) menus.drawLibroAvion({ m: libroDef(), sel: libroAvSel, cap: libroCap, t: run.t, mouse: { x: puntero.x / U, y: puntero.y / U, on: performance.now() - puntero.t < 6000 } });
       if (S.state === 'dificultad') menus.drawDificultad({ sel: difSel, difs: DIFICULTADES, t: run.t });
-      if (S.state === 'quickmenu') (subMenu === 'destreza' ? menus.drawDestrezaMenu : menus.drawQuickMenu)({ sel: quickSel, rows: quickRows(), dev: subMenu === 'dev', titulo: subMenu === 'vientos' ? 'modeVientos' : subMenu === 'destreza' ? 'vientosDestreza' : null, t: run.t });
+      const crMenu = subMenu === 'cr' || subMenu === 'crapuesta' || subMenu === 'crfin';
+      if (S.state === 'quickmenu' && crMenu) menus.drawContrarreloj({ sel: quickSel, rows: quickRows(), vista: subMenu, t: run.t, puntos: Math.round(puntosCuenta),
+        apuesta: crSys.apuestaDe(puntosCuenta), eleccion: crSys.eleccion(), corrida: crSys.actual(), mejores: crMejores(), puesto: crPuesto });
+      else if (S.state === 'quickmenu') (subMenu === 'destreza' ? menus.drawDestrezaMenu : menus.drawQuickMenu)({ sel: quickSel, rows: quickRows(), dev: subMenu === 'dev', titulo: subMenu === 'vientos' ? 'modeVientos' : subMenu === 'destreza' ? 'vientosDestreza' : null, t: run.t });
       if (S.state === 'pruebas') menus.drawPruebasMenu({ sel: prbSel, rows: prbRows(), t: run.t });
       if (S.state === 'cines') menus.drawCinesMenu({ sel: cinSel, rows: cinRows(), t: run.t });
       if (S.state === 'maniobras') menus.drawManiobrasMenu({ sel: mvSel, rows: mvRows(), t: run.t });
@@ -12978,8 +13139,11 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     // SONDA de la cuenta del despegue (5/12): el reloj, la cuenta, cuantos beeps sono y si la carrera esta quieta
     if (typeof window !== 'undefined') window.__despdbg = () => JSON.stringify({ st: S.state, toT: +toT.toFixed(2), cuenta: toCount, beeps: cuentaBeeps, carrera: !!carrera, spd: +run.spd.toFixed(1), tut: despTut() });
     if (typeof window !== 'undefined') window.__beeps0 = () => { cuentaBeeps = 0; };
-    if (typeof window !== 'undefined') window.__rapido = id => { for (const sm of ['quick', 'vientos', 'destreza']) { subMenu = sm; const i = quickRows().findIndex(r => r.id === id); if (i >= 0) { quickSel = i; quickConfirm(); return S.state; } } subMenu = 'quick'; return null; };
+    if (typeof window !== 'undefined') window.__rapido = id => { for (const sm of ['quick', 'vientos', 'destreza', 'cr', 'crapuesta', 'crfin']) { subMenu = sm; const i = quickRows().findIndex(r => r.id === id); if (i >= 0) { quickSel = i; quickConfirm(); return S.state; } } subMenu = 'quick'; return null; };
     // __aros(): los aros, la racha y el puntaje · __aroGuia(): clava el avion (via __czalto) en el centro del proximo aro sin pasar
+    // sondas del CONTRARRELOJ (21/12): la apuesta en juego, y terminarla a mano con `cuenta` aros (las capturas, los tests)
+    if (typeof window !== 'undefined') window.__cr = () => JSON.stringify({ sub: subMenu, puntos: Math.round(puntosCuenta), corrida: crSys.actual(), mejores: crMejores() });
+    if (typeof window !== 'undefined') window.__crFin = (fin, cuenta) => { const c = crSys.actual(); if (!crSys.corre()) return null; if (cuenta != null) c.cuenta = cuenta; if (fin === 'tiempo') c.t = c.seg; crCerrar(fin); return fin; };
     if (typeof window !== 'undefined') window.__aroTipo = t => { arosSys.fijarTipo(t); return t || null; };   // (QUITAR) los aros nuevos de un solo tipo
     if (typeof window !== 'undefined') window.__aros = () => JSON.stringify({ on: arosOn(), modo: vientosModo, tipo: destrezaTipo, score: Math.round(run.score || 0), ...arosSys.estado(), sub: subMenu });
     if (typeof window !== 'undefined') window.__arosLista = () => arosSys.visibles().map(o => { if (!o.id) o.id = Math.random().toString(36).slice(2, 7); return { id: o.id, x: +o.x.toFixed(1), y: +o.y.toFixed(1), wz: Math.round(run.dist + o.z), tierra: esTierraEn(o.x, run.dist + o.z), piso: +alturaSuelo(o.x, run.dist + o.z).toFixed(1), cerca: obstacles.filter(b => (b.type === 'cliff' || b.type === 'tree') && Math.abs(b.z - o.z) < 15).map(b => b.type[0] + Math.round(b.x)).join(' ') }; });
@@ -13315,6 +13479,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         return window.__banco();
       };
       // EL ALBUM (22/11): abrirlo ya, en la figurita `i` (para mirarlo)
+      window.__estadMuestra = (on = true) => { estadMuestra = !!on; estad.muestra(estadMuestra); estadTab = 0; setState('estadisticas'); return estad.leer(); };   // (21/12: la pantalla con datos de muestra)
       window.__album = (i, cat) => { if (cat != null) albumCatI = cat | 0; albumSel = Math.max(0, Math.min(albumLista().length - 1, i | 0)); setState('album'); return albumSel; };
       window.__albumDar = id => albumDescubrir(id);
       window.__bancoElegir = i => { bancoSel = i | 0; bancoT = 1; bancoConfirm(); return window.__banco(); };
