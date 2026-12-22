@@ -230,8 +230,8 @@ import { stepTormenta, resetTormenta, fogonazoTormenta, rayosVivos, rayoCerca } 
 import { nocheDe, drawNoche, luzNoche, drawReflejoLuna, preparaLuces } from './render/noche.js';
 import { mirar as mirarDelante, dejar as dejarDelante } from './render/delante.js';
 import { MAR } from './render/mar_nuevo.js';
-import { UPGRADE } from './core/upgrade.js';   // (22/12) todo lo visual nuevo, con un solo interruptor
-import { cieloNuevo, solNuevo, drawCieloNuevo, marcaSol, solDerecho } from './render/cielo_nuevo.js';   // (22/12: el atardecer del Atlantico Sur, con el mar nuevo)
+import { UPGRADE, upgrade, pedirUpgrade, fijaUpgrade } from './core/upgrade.js';   // (22/12) todo lo visual nuevo, con un solo interruptor
+import { cieloNuevo, horneaCielo, solNuevo, drawCieloNuevo, marcaSol, solDerecho } from './render/cielo_nuevo.js';   // (22/12: el atardecer del Atlantico Sur, con el mar nuevo)
 import { drawAtardecer } from './render/atardecer.js';   // (10-11/12: el atardecer, cielo naranja y mar carbon)
 import { NOCHE } from './data/noche.js';
 import { drawAureola, AURA_NORMAL, AURA_DBG } from './render/aureola.js';   // AURA_DBG: QUITAR con __auradbg
@@ -329,7 +329,7 @@ import { drawIslas } from './render/islas.js';   // PLAN_GEOGRAFIA G4: la tierra
 import * as charla from './systems/charla.js';
 import { FIELES } from './data/pilots.js';
 import * as squadRender from './render/squad.js';
-import { turboDz } from './systems/vuelo.js';
+import { turboDz, estelaAtras } from './systems/vuelo.js';
 // LAS PIRUETAS DE ACTOR (PLAN_MANIOBRAS_FASES M1): un Fiel entra, vuela una maniobra y se va. Es
 // puesta en escena — no dispara, no choca y no toca al jugador (regla §3.7 del plan).
 import * as wingmv from './systems/wingmv.js';
@@ -3447,6 +3447,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     function pauseToggle() {
       // (18/11: TAMBIEN encima de un dialogo congelado — START y ESC pausan siempre; el dialogo espera debajo)
       if (!paused && (!PAUSABLE() || cfg.devcam)) return;
+      if (paused && (avisoUpgTecla('atras') || (pauseView === 'opciones' && avisoUpgToca()))) return;   // (START: el aviso de UPGRADE primero)
       paused = !paused;
       if (paused) {
         pauseSel = 0; pauseView = 'menu'; pauseMsgT = -9;
@@ -3525,7 +3526,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     function pauseNav(dir) {
       if (pauseView === 'mapa') { mapaMover(0, dir * MAPA_PASO); return; }
       if (pauseView === 'menu') { const n = pauseRows().length; pauseSel = (pauseSel + dir + n) % n; }
-      else if (pauseView === 'opciones') { if (optEdit || avisoRestaurar) return; optMouse = false; const f = pausaFilas(), n = f.length; opcSel = Math.min(opcSel, n - 1);
+      else if (pauseView === 'opciones') { if (optEdit || avisoRestaurar || avisoUpg) return; optMouse = false; const f = pausaFilas(), n = f.length; opcSel = Math.min(opcSel, n - 1);
         for (let k = 0; k < n; k++) { opcSel = (opcSel + dir + n) % n; if (!pausaEsHead(f[opcSel])) break; } }
       else if (pauseView === 'cartas') { cartaElige(menus.cartaFila(cartasSel, dir)); return; }   // (22/12) ▲▼: la fila de arriba o la de abajo de la mano
       else if (pauseView === 'save') {
@@ -3541,6 +3542,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       if (pauseView === 'controls') { ctrlTabMover(dir); return; }
       if (pauseView === 'menu') { const r = pauseRows()[pauseSel]; if (r && r.id === 'clima') { islas.climaPaso(dir); beep(520, 0.05, 'square', 0.04); return; } }
       if (pauseView === 'opciones') {
+        if (avisoUpgTecla('lado')) return;
         if (avisoRestaurarTecla('lado')) return;
         if (!optEdit) { if (dir > 0) pauseConfirm(); return; }   // (8/12) ► sobre la fila = entrar, como en OPCIONES
         const r = pausaFilas()[opcSel]; if (r && !r.open) { rowChange(r, dir); beep(520, 0.04, 'square', 0.03); } return; }
@@ -3562,7 +3564,15 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       if (clic) { const i = menus.cartaEn(x, y, bancoSel); if (i === bancoSel) bancoConfirm(); else if (i >= 0) bancoNav(i - bancoSel); }
       return true;
     }
+    /** REINICIAR la mision desde la pausa. */
+    function pausaReinicia() {
+      paused = false;
+      if (dlgPausa) { dlgPausa = false; lecFoco = null; callarRadio(); retenerRadio(false); }
+      reintentarMuerte();
+      beep(600, 0.09, 'square', 0.05);
+    }
     function pauseConfirm() {
+      if (avisoUpgTecla('ok')) return;
       if (pauseView === 'opciones') {
         const f = pausaFilas(), r0 = f[Math.min(opcSel, f.length - 1)];
         if (avisoRestaurarTecla('ok')) return;
@@ -3570,7 +3580,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         if (!optEdit && r0 && r0.open === 'apodo') { abrirApodo(); return; }
         if (!optEdit && r0 && r0.open === 'secc') { pauSecIr(r0.secc); return; }
         if (!optEdit && r0 && r0.open === 'controles') { pauseView = 'controls'; ctrlDeOpc = true; ctrlFoco = 'lista'; beep(600, 0.06, 'square', 0.05); }
-        else if (optEdit || (r0 && !r0.head)) optEditar(r0);   // (8/12) ENTER toma el valor de la fila, o lo suelta
+        else if (optEdit || (r0 && !r0.head)) { optEditar(r0); if (!optEdit) avisoUpgToca(); }   // (8/12) ENTER toma el valor de la fila, o lo suelta
         return;
       }
       if (pauseView === 'controls' && ctrlEnter()) return;
@@ -3589,15 +3599,12 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       else if (r.id === 'save') { pauseView = 'save'; saveSel = 0; beep(600, 0.06, 'square', 0.05); }
       else if (r.id === 'terminar') { tutTermina = true; tutFinT = 0; pauseToggle(); }   // (25/11, el autor: "apreté terminar etapa y no me sacó"): sale ya, sin los 4 s de vuelo del final
       else if (r.id === 'reiniciar') {
-        paused = false;
-        if (dlgPausa) { dlgPausa = false; lecFoco = null; callarRadio(); retenerRadio(false); }
-        reintentarMuerte();
-        beep(600, 0.09, 'square', 0.05);
+        pausaReinicia();
       }
       else if (r.id === 'quit') {
         // SALIR: la partida muere aca (sin guardado implicito — guardar es una decision del
         // jugador, no un efecto colateral de irse)
-        paused = false;
+        paused = false; fijaUpgrade();
         if (S.test) salirTest();
         else if (libro) volverAlLibro();
         else { setState('modeselect'); modeSel = modeInicial(); }
@@ -3605,8 +3612,10 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       }
     }
     function pauseBack() {
+      if (avisoUpgTecla('atras')) return;
       if (pauseView === 'opciones' && avisoRestaurarTecla('atras')) return;
-      if (pauseView === 'opciones' && optEdit) { optEdit = false; beep(420, 0.05, 'square', 0.04); return; }
+      if (pauseView === 'opciones' && optEdit) { optEdit = false; beep(420, 0.05, 'square', 0.04); avisoUpgToca(); return; }
+      if (pauseView === 'opciones' && avisoUpgToca()) return;
       if (pauseView === 'opciones' && pauSec) { pauSecIr(null); return; }   // (13/12) de la seccion a la lista
       if (pauseView !== 'menu') { ctrlFoco = 'lista'; pauseView = pauseView === 'controls' && ctrlDeOpc ? 'opciones' : 'menu'; ctrlDeOpc = false; beep(400, 0.06, 'square', 0.05); return; }
       pauseToggle();                       // ESC sobre el menu raiz = reanudar
@@ -5925,8 +5934,8 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         get: () => cfg.unaImagen || 'si', save: 'rasante_una_imagen_prueba', set: v => { cfg.unaImagen = v; LOOK.una = v === 'si'; } },
       // UPGRADE (22/12, el autor: "encapsulemos todo lo nuevo… que vayamos agregando aca"): un interruptor para todas las mejoras
       // visuales. Una mejora nueva NO suma otra fila: se anota en core/upgrade.js. Apagado de fabrica
-      { desc: 'optdUpgrade', label: () => T('optUpgrade'), opts: ['no', 'si'], names: () => [T('optNo'), T('optYes')], def: 'no',
-        get: () => (UPGRADE.on ? 'si' : 'no'), save: 'rasante_upgrade', set: v => { UPGRADE.on = v === 'si'; } },
+      { desc: 'optdUpgrade', label: () => T('optUpgrade') + (paused && UPGRADE.pedido !== UPGRADE.on ? ' · ' + T('optAlReiniciar') : ''), opts: ['no', 'si'], names: () => [T('optNo'), T('optYes')], def: 'no',
+        get: () => (UPGRADE.pedido ? 'si' : 'no'), save: 'rasante_upgrade', set: v => pedirUpgrade(v === 'si', paused) },   // (en la pausa: ver avisoUpg)
       { desc: 'optdNitidez', label: () => T('optNitidez') + ' · ' + T('optAlReiniciar'), opts: ['alta', 'baja'], names: () => [T('optNitidez_alta'), T('optNitidez_baja')],
         def: 'alta', get: () => cfg.nitidez || 'alta', save: 'rasante_nitidez', set: v => { cfg.nitidez = v; } },
       // VSYNC (2/12): se aplica al reiniciar (electron/main.js PANT); sin vsync, el tope de FPS_TOPE
@@ -6407,6 +6416,23 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       if (sel === 0) { window.rasanteVentana.reiniciar(); return; }
       reinicioVisto = reinicioPend();
       setState('modeselect'); beep(400, 0.06, 'square', 0.05);
+    }
+    // EL AVISO DE UPGRADE (22/12, el autor: "que sea activable desde opciones antes de arrancar a cualquier mision, si requiere
+    // reiniciar debe avisar un modal"): en OPCIONES del menu va en el acto. En la PAUSA el mundo no cambia a mitad de vuelo: al soltar el
+    // valor (o al irse de la pantalla) pregunta si se reinicia la mision. Una vez por cambio; SEGUIR ASI marcado de entrada.
+    let avisoUpg = null, upgVisto = false;   // { sel, reinicia } mientras esta abierto
+    function avisoUpgToca() {
+      if (UPGRADE.pedido === UPGRADE.on) { upgVisto = false; return false; }
+      if (!paused || upgVisto || islas.enPasillo()) return false;
+      avisoUpg = { sel: 1, reinicia: !crSys.corre() }; upgVisto = true; optEdit = false; beep(300, 0.1, 'square', 0.05); return true;
+    }
+    /** Las teclas mientras esta abierto. Devuelve true si se la comio. */
+    function avisoUpgTecla(k) {
+      if (!avisoUpg) return false;
+      if (k === 'lado') { if (avisoUpg.reinicia) { avisoUpg.sel = 1 - avisoUpg.sel; beep(520, 0.05, 'square', 0.04); } return true; }
+      const va = k === 'ok' && avisoUpg.reinicia && avisoUpg.sel === 0; avisoUpg = null;
+      if (va) { fijaUpgrade(); pausaReinicia(); } else beep(400, 0.06, 'square', 0.05);
+      return true;
     }
     // RESTAURAR VALORES (12/12): el aviso pregunta antes (sel 1 = CANCELAR de entrada: un ENTER de mas no borra nada)
     let avisoRestaurar = null;   // { sel } mientras esta abierto
@@ -7033,6 +7059,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     let fogWarned = false;   // el aviso de entrada al banco sale UNA vez por banco
     let faunaSiembra = false;   // (4/12: el pasillo sembro este cuadro — la fauna siembra solo ahi, systems/fauna.js)
     function reset() {
+      if (!encadena) { fijaUpgrade(); upgVisto = false; }   // (22/12: UPGRADE se decide al arrancar y no cambia en toda la mision)
       if (!encadena) cortarSonidos();   // (7/12: partida nueva o reinicio = todos los efectos cortados; el blanco encadenado sigue)
       resetVientoAvion();
       faunaSys.reset();   // (4/12: la fauna del mar)
@@ -7481,6 +7508,11 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
           else { const b = menus.AVISO_TUT_HIT.findIndex(q => x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h); if (b >= 0) avisoRestaurar.sel = b; }
           return true;
         }
+        if (avisoUpg && paused) {
+          const b = menus.AVISO_TUT_HIT.findIndex(q => x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h);
+          if (b >= 0) { if (avisoUpg.reinicia) avisoUpg.sel = b; if (click) avisoUpgTecla('ok'); }
+          return true;
+        }
         const enOpc = S.state === 'options' && !optCtrl && !avisoReinicio, enPausa = paused && pauseView === 'opciones';
         const enRaiz = paused && pauseView === 'menu' && !dlgPausa;
         if (!enOpc && !enPausa && !enRaiz) return false;
@@ -7513,7 +7545,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       },
       // la RUEDITA en OPCIONES: con el valor tomado lo corre; si no, pasa de fila
       optRueda: dy => {
-        if (avisoRestaurar && (S.state === 'options' || paused)) return true;
+        if ((avisoRestaurar && (S.state === 'options' || paused)) || (avisoUpg && paused)) return true;
         const enOpc = S.state === 'options' && !optCtrl && !avisoReinicio, enPausa = paused && pauseView === 'opciones';
         if (!enOpc && !enPausa) return false;
         optRuedaAcum += dy;
@@ -7930,6 +7962,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     }
     /** Pide por adelantado el telon de `sky` (el FRENTE DE TORMENTA cambia el cielo a mitad de vuelo). */
     function precargarCielo(sky) {
+      if (upgrade('cielo')) { horneaCielo(sky); return; }
       const e = TBACK ? TBACK_MAP[sky] : null;
       if (!e || tbackImgs[e.f]) return;
       const im = tbackImgs[e.f] = new Image();
@@ -10219,6 +10252,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
             popups.forEach(p => { p.y -= p.vy * dt; p.life -= dt; });
             prune(popups, p => p.life > 0);
           }
+          estelaAtras(advMuerte, dt);
           if (arosOn()) arosSys.stepJirones(dt, dt > 0 ? advMuerte / dt : 0);   // (los pedazos del aro no quedan clavados en el aire)
           // REINTENTAR SI / NO (23/11): ya no reintenta con cualquier tecla — se elige en el pie (input.js →
           // retryNav / retryElegir, ver `reintentarMuerte` y `volverAlOrigen`)
@@ -10269,7 +10303,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
             adv = Math.min(adv, Math.max(0, objectiveDist - RELEVO_ANTES_BUQUE - run.dist));
           // (17/12, 'atras'): mientras la camara lo va a buscar, el que entra vuela al buque a la marcha de crucero
           if (rr0 && reencareD != null && RELEVO_CORTE === 'atras' && !rr0.cambio && !rr0.solo) adv = Math.max(0, run.spd) * dt;
-          run.dist += adv;                     // la mision sigue: el escuadron no deja de volar
+          run.dist += adv; estelaAtras(adv, dt);   // la mision sigue: el escuadron no deja de volar
           if (choque || (rr0 && rr0.sigue)) partesConMundo(adv);   // (16/12: el agua del choque se queda atras)
           for (const o of obstacles) if (choque || (rr0 && rr0.sigue) || (o.type !== 'chunk' && o.type !== 'airboom')) o.z -= adv;
           // EL BUQUE SIGUE AL ODOMETRO EN TODO RELEVO QUE AVANZA (13/11, el autor: "si moris cerca del barco
@@ -12740,6 +12774,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // LOS CONTROLES abiertos desde OPCIONES: en su lugar, sobre la misma foto (22/12)
       if (S.state === 'options' && optCtrl) menus.drawControles({ tab: ctrlTab, scroll: ctrlScroll, foco: ctrlFoco, padTxt: padActivo() ? padTxt : null, joy: padActivo() });
       if (S.state === 'options' && avisoReinicio) menus.drawAvisoReinicio({ sel: avisoReinicio.sel, t: performance.now() / 1000 });
+      if (avisoUpg && paused) menus.drawAvisoUpgrade(avisoUpg);
       if (avisoRestaurar && (S.state === 'options' || (paused && pauseView === 'opciones'))) menus.drawAvisoRestaurar({ sel: avisoRestaurar.sel, t: performance.now() / 1000, enJuego: !!paused });
       // MEJORAS DEL PICHON: mismo snapshot de solo lectura que OPCIONES. `card` se resuelve acá
       // (es una función en la fila) para que el render siga sin tocar nada del juego.
@@ -12933,6 +12968,8 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       window.__vientoAlto = () => JSON.stringify({ ...vientoAltoEst, x: +plane.x.toFixed(1), y: +plane.y.toFixed(1), spd: Math.round(run.spd) });
       window.__hielo = n => { if (n != null) run.hielo = +n; return run.hielo; };
       // CONTROLES abiertos en la pestaña `tab`, para fotografiarlos: __controles(0)
+      window.__upg = () => ({ on: UPGRADE.on, pedido: UPGRADE.pedido, aviso: avisoUpg && { ...avisoUpg } });   // sonda del aviso de UPGRADE
+      window.__filaOpc = () => ((paused ? pausaFilas()[opcSel] : optFilas()[optRow]) || {}).save || null;   // (la fila marcada, en OPCIONES o en la pausa)
       window.__opciones = sec => { setState('options'); optCtrl = false; optEdit = false; optSec = sec || null; optRow = sec ? 1 : 0; return S.state; };
       window.__optHit = () => JSON.stringify(menus.OPT_HIT.map(h => ({ ...h, fila: (optFilas()[h.i] || {}).save || null })));   // (8/12) donde quedo cada fila, para probar el mouse   // OPCIONES, para capturas
       window.__controles = tab => { setState('options'); optCtrl = true; ctrlTab = tab | 0; return ctrlTab; };

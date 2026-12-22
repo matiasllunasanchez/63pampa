@@ -1487,3 +1487,39 @@ test('la mira del Super Etendard es la suya en todos los modos, y los demas llev
     assert.ok(s.includes('miraVuelo(') && !/\bdrawMira\(/.test(s), `${f}: la mira de vuelo va por miraVuelo`);
   }
 });
+
+// ---- LA SALPICADURA SE VA CON EL AVION (22/12, el autor: "si muero en el aire cerca del agua, el efecto de salpicadura del avion se
+// mantiene cuando el avion desaparecio")
+test('la estela del agua no queda quieta donde desaparecio el avion', async () => {
+  const { wake } = await import('../src/core/world.js');
+  volar('survival');
+  for (let i = 0; i < 12; i++) wake.push({ x: 0, z: 9 + i * 0.5, i: 1, seed: i, d: 0 });   // (puesta a mano: el suelo de la corrida se sortea)
+  w.__morir('death_sidewinder'); cuadros(90);
+  assert.notEqual(estado(), 'play'); assert.equal(wake.length, 0, 'la estela sigue ahi sin avion');
+});
+
+// ---- UPGRADE SE DECIDE AL ARRANCAR (22/12, el autor: "que sea activable desde opciones antes de arrancar a cualquier mision, si requiere
+// reiniciar debe avisar un modal"; "el mar debe ser uno solo durante toda la partida")
+test('UPGRADE: en OPCIONES va en el acto; en la pausa avisa y no cambia el mundo hasta reiniciar', async () => {
+  const { T } = await import('../src/core/i18n.js'), { UPGRADE } = await import('../src/core/upgrade.js');
+  const pd = () => JSON.parse(w.__pausedbg()), u = () => w.__upg();
+  /** Baja hasta la fila de UPGRADE en la pantalla abierta y le cambia el valor (ENTER, ►, ENTER). */
+  const cambiar = () => { for (let i = 0; i < 40 && w.__filaOpc() !== 'rasante_upgrade'; i++) pulsar('ArrowDown'); assert.equal(w.__filaOpc(), 'rasante_upgrade', 'no esta la fila UPGRADE'); pulsar('Enter'); pulsar('ArrowRight'); pulsar('Enter'); };
+  const enPausa = () => { pulsar('Escape'); assert.ok(pd().paused, 'no se pauso'); for (let k = pd().pausaFilas.indexOf('opciones'); k > 0; k--) pulsar('ArrowDown'); pulsar('Enter');
+    for (let k = pd().pausaFilas.indexOf(T('optSecPantalla')); k > 0; k--) pulsar('ArrowDown'); pulsar('Enter'); cambiar(); };
+  UPGRADE.on = UPGRADE.pedido = false;
+  try {
+    w.__opciones('optSecPantalla'); cambiar();
+    assert.deepEqual(u(), { on: true, pedido: true, aviso: null }, 'desde OPCIONES no se prendio en el acto');
+    volar('survival'); assert.equal(UPGRADE.on, true, 'la mision no arranco con UPGRADE');
+    enPausa();
+    assert.ok(u().aviso, 'la pausa no aviso que hay que reiniciar'); assert.equal(u().on, true, 'cambio el mundo a mitad de vuelo');
+    pulsar('Enter');   // SEGUIR ASI, marcado de entrada
+    assert.deepEqual(u(), { on: true, pedido: false, aviso: null });
+    for (let k = 0; k < 4 && pd().paused; k++) pulsar('Escape');
+    assert.ok(!pd().paused && !u().aviso, 'el aviso volvio a salir'); assert.equal(u().on, true);
+    volar('survival'); assert.equal(u().on, false, 'la mision siguiente no tomo lo elegido');
+    enPausa(); assert.ok(u().aviso); pulsar('ArrowLeft'); pulsar('Enter');   // REINICIAR MISION
+    assert.ok(!pd().paused, 'no reinicio'); assert.deepEqual(u(), { on: true, pedido: true, aviso: null });
+  } finally { UPGRADE.on = UPGRADE.pedido = false; try { localStorage.removeItem('rasante_upgrade'); } catch (e) { } }
+});

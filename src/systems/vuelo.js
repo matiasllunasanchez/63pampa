@@ -206,6 +206,16 @@ function polvoRas(nAgua, ancho, cerca, alt) {
   }
 }
 
+/** LA ESTELA SIN AVION: el que la dejaba ya no esta (murio o entra el que sigue) y se queda atras con el agua. Quieta, seguia abajo de
+ *  donde habia desaparecido (22/12, el autor: "el efecto de salpicadura del avion se mantiene cuando el avion desaparecio").
+ *  Ademas se deshace sola: hay muertes en las que el mundo se frena (`d` = 0) y ahi tampoco tiene que quedar. */
+const ESTELA_SOLA = 0.18;   // s: en eso la espuma baja a un tercio
+export function estelaAtras(d, dt) {
+  estelaX = null; const k = Math.exp(-dt / ESTELA_SOLA);
+  for (const w of wake) { w.z -= d; w.i *= k; }
+  prune(wake, w => w.z > 2.4 && w.i > 0.02);
+}
+
 /** EL AGUA QUE LEVANTAS al volar a ras: la estela sobre el mar y el rocio que salta.
  *
  *  Vive aca por la misma razon que el resto de la cama: era codigo de `flight.js` y hace falta

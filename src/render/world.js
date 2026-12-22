@@ -13,7 +13,7 @@ import { luz } from './brillo.js';
 import { ctx, px, pxFino, W, H, HOR, F, PZ, SC, KSC } from './ctx.js';
 import { theme, applyTheme } from './theme.js';
 import { caraOla, labioOla, tonoCara } from './ola_cara.js';
-import { aguaNueva, penacho, TONOS } from './salpicadura.js';
+import { aguaNueva, penacho, TONOS, tonosDelClima } from './salpicadura.js';
 import { rocio } from './rocio.js';   // (11/12: la salpicadura en puntos)
 import { OLA_CARA } from '../data/ola_cara.js';
 import { AGUA_DET, ORILLA, PLAYA_PUERTO } from '../data/agua_detalle.js';   // (11/12: rayitas de viento y vetas de espuma)   // (11/12: la cara de la ola, columna por columna)
@@ -31,7 +31,7 @@ import { hzWorld, tiltFade } from '../core/horizon.js';
 import { bendW, paredH } from '../core/zigzag.js';
 import { setAntesPared, mez } from './paredes.js';
 import { recorteDetras, soltarRecorte, techoCol, techoTerreno, hayTerrenoFijo } from './oclusion.js';
-import { TIERRA, tierraLista, hayTierraALaVista } from './tierra_nueva.js';
+import { TIERRA, BASE, tierraLista, hayTierraALaVista } from './tierra_nueva.js';
 import { drawColinas, colinasPintadas, setMataLoma, pastoFade, setAntesRebanada } from './colinas.js';   // las lomadas de afuera del carril (30/9)
 import { drawDerribado, drawEstacionado } from './squad.js';   // el avion propio que se pierde (16/10)
 // EL MAR VIVE EN core/sea.js — puro, sin canvas ni stores — porque la colision de las olas tiene
@@ -599,7 +599,7 @@ const TROTE_V = 2.6, TROTE_RANGO = 8, TROTE_ZANCADA = 2.6;   // (RANGO chico: va
  *  pasto (en su estado de viento), matas de las islas y alguna piedra, sobre la turba de la base y a
  *  los costados de la pista — nunca encima de ella ni de su banquina. La misma grilla de mundo que el
  *  campo de TIERRA (drawLand): deterministas, no titilan. */
-function drawBaseVeg(dv) {
+function drawBaseVeg(dv, soloGente = false) {   // (soloGente: con la tierra nueva el pasto lo pone la placa; quedan los conscriptos)
   const R = RUNWAYS[cfg.runway] || RUNWAYS[0];
   if (R.ground === 'asphalt') return;                       // plataforma de asfalto: no hay campo
   const gy = cfg.cliff ? PORT_H : 0;
@@ -615,6 +615,7 @@ function drawBaseVeg(dv) {
       const ix = Math.round(wx / SP);
       const h1 = hash2(ix * 3 + 11, iz * 7 - 5);
       if (h1 < 0.52) continue;
+      if (soloGente && !(h1 > 0.972 && Math.abs(wx) < R.hw + 30)) continue;
       const h2 = hash2(ix + 401, iz - 77), h3 = hash2(ix - 19, iz + 233);
       const jx = wx + (h2 - 0.5) * SP, jz = wz + (h3 - 0.5) * SP;
       const s = proj(jx, gy, jz - dv);
@@ -923,17 +924,25 @@ export function drawFog() {
 // `alHorizonte` (13/11): lo que esta en el horizonte —el buque de la aproximacion— se dibuja DESPUES del suelo y
 // ANTES de las lomadas: todo lo que se levanta esta mas cerca que el horizonte y lo tiene que tapar (el autor:
 // "el barco del horizonte aparece por encima de algo fisico del pasillo")
-// EL MAR NUEVO (22/12, prueba): solo mar abierto al atardecer. Con costa, tierra o la base a la vista, el de siempre
+// EL MAR Y LA TIERRA NUEVOS (22/12, UPGRADE): de principio a fin de la mision, con cualquier clima y con la base a la vista
 let marNuevoVa = false, tierraVa = false;
 export const tierraNuevaActiva = () => marNuevoVa && tierraVa;
 export const marNuevoActivo = () => marNuevoVa;
 function puedeMarNuevo(dv, landVisible) {
   tierraVa = false;
-  if (cfg.sky !== 'dusk' || landVisible) return false;
-  if (upgrade('tierra')) { if (geoExterna.on || !marNuevoListo()) return false; if (!tierraLista()) return false; tierraVa = hayTierraALaVista(dv); return true; }
-  if (cfg.terrain !== 'sea') return false;
+  if (geoExterna.on || !marNuevoListo()) return false;   // (LAS ISLAS son otro mundo, en 3D)
+  if (upgrade('tierra') && tierraLista()) { laBase(dv, landVisible); tierraVa = hayTierraALaVista(dv); return true; }
+  if (landVisible || cfg.terrain !== 'sea') return false;
   if (geoActiva()) for (let z = 1; z < 2500; z *= 1.12) { const s = sueloEn(dv + z); if ((s && s !== 'sea') || playaCerca(dv + z)) return false; }
-  return marNuevoListo();
+  return true;
+}
+/** LA BASE DE DESPEGUE para la placa (render/tierra_nueva.js `BASE`): hasta donde llega, su pista y sus marcas, de data/runways.js. */
+function laBase(dv, hay) {
+  BASE.hay = hay; if (!hay) return;
+  const R = RUNWAYS[cfg.runway] || RUNWAYS[0], asf = R.ground === 'asphalt', c = hex2rgb(R.surf || '#5c6164');
+  BASE.fin = cfg.coast - dv; BASE.hw = asf ? 1e4 : R.hw || -1e3; BASE.alto = cfg.cliff ? PORT_H : 0;
+  BASE.marcas = [asf || !R.center ? 0 : R.center === 'amarilla' ? 1 : 2, R.edge ? 1 : 0, R.skid ? 1 : 0, R.umbral && PLAYA_PUERTO.ON ? 1 : 0];
+  BASE.medidas = [trocha, rueda, asf ? -PORT_AMP * 2 : PORT_AMP + PLAYA_PUERTO.PISTA_FIN, R.umbral ? PLAYA_PUERTO.PAD : 0]; BASE.color = c.map(v => v / 255);
 }
 function drawMarNuevo(dv, alHorizonte) {
   if (tierraVa) return drawTierraNueva(dv, alHorizonte);
@@ -965,6 +974,7 @@ function drawTierraNueva(dv, alHorizonte) {
   ctx.globalAlpha = 1;
   if (geoOn || cfg.terrain === 'land') drawAlambre(dv, hayRelieve(cfg), geoOn);
   colinasPintadas(true);
+  if (BASE.hay) { drawBaseVeg(dv, true); drawEstacionados(dv); drawLucesPista(dv); ctx.globalAlpha = 1; }
 }
 // LO QUE ESTA PARADO EN EL CAMPO (`h` > 0: tira sombra) y lo que lo cruza volando (`h` < 0: solo baja la luz alrededor)
 const campoN = [], ALTO_CAMPO = { tree: 6, soldier: 1.8, tel: 9, poste: 8, mast: 12 }, NO_CAMPO = { ola: 1, salpica: 1, boom: 1, aro: 1 };
@@ -1008,6 +1018,7 @@ export function drawSea(alHorizonte) {
   // sin base de despegue (misiones de REGRESO) no hay tierra al principio del mapa
   const landVisible = cfg.start !== 'air' && dv < cfg.coast + 80;
   marNuevoVa = MAR.va = upgrade('mar') && puedeMarNuevo(dv, landVisible);
+  if (marNuevoVa) tonosDelClima();
   paletaNueva(marNuevoVa); TIERRA.va = marNuevoVa && tierraVa;
   if (marNuevoVa) { drawMarNuevo(dv, alHorizonte); return; }
   // ACANTILADO: la base esta sobre una MESETA a PORT_H. Para el raster eso es simplemente otra

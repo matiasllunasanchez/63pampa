@@ -373,3 +373,26 @@ son tres: mar, cielo y tierra. La lista está en `core/upgrade.js`; la próxima 
   con los mismos errores que ya daban sin este cambio.
 - **También se probó prendido** con la cabina en primera persona. Siguen sin probar Windows, las placas integradas, la niebla y la
   salida de la base.
+
+## 16. De principio a fin (22/12/2026)
+
+El autor: *"EL mar debe ser UNO SOLO DURANTE TODA LA PARTIDA"*, *"todas las mejoras habladas están de principio a fin en la misión"*. Lo
+nuevo andaba solo al atardecer y lejos de la base; por eso cambiaba el agua después del despegue y al entrar en una tormenta.
+
+- **Un juego de colores por clima** (`render/climas_nuevos.js`): atardecer, amanecer, claro, sol, nublado, tormenta, noche y luna. El mar,
+  la tierra, el cielo, las sierras, la bruma y la espuma salen de ahí. Cuando un frente cambia el cielo en vuelo, se funden con él.
+- **El cielo** se hornea una vez por clima y quedan guardados tres. El de tormenta se prepara antes de que llegue el frente. De noche
+  está la luna grande; con nublado y tormenta no hay astro.
+- **La base**: el suelo nuevo llega hasta la pista. El pasto no crece encima y del cemento no saltan terrones. Los números salen
+  de `data/runways.js`.
+- **La salpicadura al morir**: la estela quedaba quieta donde había desaparecido el avión. Ahora se va para atrás con el agua
+  y se deshace sola en menos de un segundo, aunque en esa muerte el mundo se frene (`estelaAtras`, en `systems/vuelo.js`). Vale también
+  con UPGRADE apagado, y tiene su prueba en `tools/regresion.mjs`.
+- **Recorridas:** las seis salidas del libro, tres etapas del tutorial, CICLO y PATRIA, más cuatro corridas a los saltos por la geografía sorteada:
+  2.540 cuadros mirados, ninguno con el dibujo viejo. Un frente de tormenta entero, 750 cuadros, tampoco.
+- **Tiempo por cuadro** (M4 Pro, mediana, viejo → nuevo): base al atardecer 11,9 → 5,6 ms; base en el campo 26,4 → 4,7; tormenta 13 → 5,3;
+  campo de noche 28,9 → 5; costa 22,7 → 4,9.
+- **Cuándo se aplica:** desde OPCIONES → Video, antes de una misión, en el acto y sin reiniciar el juego. Desde la pausa no cambia el
+  mundo a mitad de vuelo: un aviso ofrece REINICIAR MISIÓN o SEGUIR ASÍ, y si se sigue queda para la próxima (`UPGRADE.pedido` y `on`,
+  en `core/upgrade.js`; se igualan en `reset`, de `game.js`). En CONTRARRELOJ el aviso no ofrece reiniciar, como la pausa.
+- **Afuera:** LAS ISLAS, que es otro mundo en 3D. Siguen sin probar Windows y las placas integradas.

@@ -3531,6 +3531,10 @@ function hojaAviso({ sel, titulo, texto, sub, botones }) {
 export function drawAvisoReinicio({ sel }) {
   hojaAviso({ sel, titulo: T('avisoReiTitulo'), texto: T('avisoReiTexto'), sub: '', botones: ['avisoReiAhora', 'avisoReiDespues'] });
 }
+/** UPGRADE cambiado en la pausa (22/12): se aplica al arrancar una mision. Sin `reinicia` (CONTRARRELOJ) solo avisa. */
+export function drawAvisoUpgrade({ sel, reinicia }) {
+  hojaAviso({ sel: reinicia ? sel : 0, titulo: T('avisoUpgTitulo'), texto: T('avisoUpgTexto'), sub: T('avisoUpgSub'), botones: reinicia ? ['avisoUpgSi', 'avisoUpgNo'] : ['avisoUpgNo'] });
+}
 /** RESTAURAR VALORES (12/12): la misma caja, CANCELAR de entrada */
 export function drawAvisoRestaurar({ sel }) {   // (21/12) en papel
   hojaAviso({ sel, titulo: T('avisoResTitulo'), texto: T('avisoResTexto'), sub: T('avisoResSub'), botones: ['avisoResSi', 'avisoResNo'] });

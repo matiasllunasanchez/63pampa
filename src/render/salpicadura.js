@@ -12,10 +12,13 @@ import { ctx, W, SC, PZ, F } from './ctx.js';
 import { MAR, agua } from './mar_nuevo.js';
 import { proj } from '../core/fx.js';
 import { run } from '../core/run.js';
+import { clima } from './climas_nuevos.js';
 
 export const aguaNueva = () => upgrade('mar') && MAR.va;
 // de la mas iluminada a la sombra
 export const TONOS = ['#fff0d0', '#ecd2ad', '#b8a898', '#77797f'];
+/** Una vez por cuadro (render/world.js): la espuma que vuela, con la luz del clima. */
+export const tonosDelClima = () => { const t = clima().tonos; for (let i = 0; i < 4; i++) TONOS[i] = t[i]; };
 const TINTE = { '#f4fbff': 0, '#f2f7fb': 0, '#ffffff': 0, '#e8f4f0': 0, '#cfe3df': 1, '#d6e8e4': 1, '#dff1f7': 1, '#7fa3a0': 2, '#9dbcb8': 2, '#aed2cc': 2 };
 /** El color de un agua de siempre, con la luz de este mar. Lo que no es agua vuelve igual. */
 export const tinte = c => { const i = aguaNueva() ? TINTE[c] : undefined; return i === undefined ? c : TONOS[i]; };

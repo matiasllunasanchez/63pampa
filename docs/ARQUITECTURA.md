@@ -282,7 +282,7 @@ Lo que queda es genuinamente el pegamento:
 | que ←/→ rolen en vez de mover de costado | `cfg.control` + `bankStep`/`bankVx` en `core/physics.js`, aplicados en `systems/flight.js` |
 | una perilla de ajuste (zona de vuelo, momentum) | `data/tuning.js` |
 | a qué altura vuela un enemigo, o el techo de radar | `data/tuning.js` (`SPAWN_Y`, `RADAR_ALT`) — **una sola fuente para los tres terrenos** |
-| **una mejora visual nueva** (UPGRADE) | `core/upgrade.js`: se anota en `PIEZAS` y se consulta con `upgrade('nombre')` donde se dibuja. Todas van con un solo interruptor, OPCIONES → Video → UPGRADE, apagado de fábrica; no llevan fila propia |
+| **una mejora visual nueva** (UPGRADE) | `core/upgrade.js`: se anota en `PIEZAS` y se consulta con `upgrade('nombre')` donde se dibuja. Todas van con un solo interruptor, OPCIONES → Video → UPGRADE, apagado de fábrica; no llevan fila propia. Prendido, va de principio a fin de la misión y con cualquier clima: los colores de cada cielo, en `render/climas_nuevos.js` |
 | desde qué distancia se ven los enemigos | `data/tuning.js` (`SPAWN_Z`) + `APPROACH_*` en `render/world.js` — **no** es `F` (ver el comentario de `SPAWN_Z`) |
 | agregar un buque / sus zonas críticas | `data/ships.js` (es data; la lógica de ARENA y del fallback es genérica) |
 | una misión nueva | `data/missions.js` |

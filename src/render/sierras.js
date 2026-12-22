@@ -20,6 +20,7 @@ import { cam } from '../core/state.js';
 import { ruido } from '../core/tierra.js';
 import { P } from '../data/palette.js';
 import { cieloNuevo } from './cielo_nuevo.js';
+import { clima } from './climas_nuevos.js';
 
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const bay = (x, y) => BAYER[(y & 3) * 4 + (x & 3)] / 16 - 0.5;
@@ -41,8 +42,8 @@ const SOL_R = 120;           // a que distancia del sol (px) la cresta empieza a
 /** Seis tonos de la sierra (sombra honda … ladera al sol, y la nieve), del cielo de ahora, fundidos `bruma` con
  *  el horizonte. La base son los dos colores de las sierras viejas (P.island y la ladera '#2a3844'). */
 function tonosDe(bruma) {
-  if (cieloNuevo()) {   // (22/12) A CONTRALUZ del atardecer nuevo: ciruela oscuro, apenas encendidas del lado del sol
-    const hz = [226, 104, 40], t = [[44, 22, 30], [58, 29, 35], [78, 38, 39], [108, 52, 42], [146, 72, 46], [206, 128, 88]];
+  if (cieloNuevo()) {   // (22/12) A CONTRALUZ del cielo nuevo, con los tonos de cada clima (render/climas_nuevos.js)
+    const { hz, t } = clima().sierra;
     return t.map(c => mezcla(c, hz, bruma * 0.8));
   }
   const sk = theme.sky, hz = hex(sk.horizon || '#a0a8b0');
@@ -104,7 +105,7 @@ function hornear(s, tonos, izq, nieve, E = 1) {   // E: pixeles de dibujo por pi
 let horneadoDe = '';
 const horno = new Map();   // sierra → { L: {cv, rim}, R: {cv, rim} }
 function hornearSiCambio(isles) {
-  const sk = theme.sky, clave = sk.horizon + sk.skyMid + sk.skyTop + sk.sun + P.island + isles.length + (cieloNuevo() ? 'n' : '');
+  const sk = theme.sky, clave = sk.horizon + sk.skyMid + sk.skyTop + sk.sun + P.island + isles.length + (cieloNuevo() ? 'n' + clima().nombre : '');
   if (clave === horneadoDe) return;
   horneadoDe = clave;
   horno.clear();

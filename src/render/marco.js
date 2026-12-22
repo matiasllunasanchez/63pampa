@@ -27,7 +27,7 @@ import { bendW, paredesTapan } from '../core/zigzag.js';
 import { run } from '../core/run.js';
 import { lomadasDe } from '../core/geografia.js';
 import { oscuroGigante } from './world.js';
-import { cieloNuevo, BRUMA_NUEVA } from './cielo_nuevo.js';
+import { cieloNuevo, brumaNueva } from './cielo_nuevo.js';
 
 // margen de dibujo hacia afuera de la pantalla: con el HORIZONTE GIRATORIO el mundo rota y las
 // esquinas dejan de estar tapadas por el borde. Mismo motivo que el -70/W+140 del cielo.
@@ -67,7 +67,7 @@ export function drawMarco() {
   const og = 1 - oscuroGigante();
   if (og <= 0.01) return;
   const nuevo = cfg.marco === 'bruma' && cieloNuevo(), A0 = MARCO_A[cfg.marco] * (nuevo ? 0.45 : 1);   // (22/12: mas floja, para no teñir la espuma de las olas)
-  const col = nuevo ? BRUMA_NUEVA : MARCO_COL[cfg.marco], aL = A0 * (1 - tapaLado(-1)) * og, aR = A0 * (1 - tapaLado(1)) * og;
+  const col = nuevo ? brumaNueva() : MARCO_COL[cfg.marco], aL = A0 * (1 - tapaLado(-1)) * og, aR = A0 * (1 - tapaLado(1)) * og;
   const reachMax = W * MARCO_REACH;
 
   if (cam.y <= 0.1) return;   // camara al ras: la fila no tiene profundidad y la cuenta se dispara
