@@ -228,6 +228,10 @@ import * as menus from './render/menus.js';
 import { drawMapaIslas, marco as marcoMapa } from './render/islas_mapa.js';
 import { drawRedIslas, drawAmenazas } from './render/islas_radar.js';
 import * as rendimiento from './render/rendimiento.js';   // (21/12) rendimiento.txt y el contador de FPS
+import { LOOK, pantalla as unaPantalla, luzTablero } from './render/unaImagen.js';   // (21/12) UNA SOLA IMAGEN, de prueba
+// cuanto sol hay por cielo (el reflejo en los vidrios) y en que estados va la pantalla de UNA SOLA IMAGEN
+const SOL_CIELO = { sun: 1, clear: 1, dusk: 0.8, dawn: 0.9, cloudy: 0.3, storm: 0.1, night: 0.5, moon: 0.7 };
+const VUELO_UNA = ['play', 'takeoff', 'relevo', 'momentum', 'arena', 'pasada', 'pulso'];
 import { stepRain, stepSpray, drawRain, RAIN_N, modoNieve, lluviaRapida } from './render/rain.js';
 import { drawViento } from './render/viento.js';
 import { geoExterna } from './core/geografia.js';
@@ -5705,6 +5709,10 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         get: () => cfg.escala || 'llenar', save: 'rasante_escala2', set: v => { cfg.escala = v; setEscalaModo(v); } },
       // LA NITIDEZ (21/12, el autor via DEMO: "Yes, with the toggle"): ALTA dibuja a la resolucion del monitor (render/ctx.js SC),
       // BAJA vuelve al buffer de siempre, para PCs flojas. El buffer se arma al cargar: se aplica al reiniciar
+      // UNA SOLA IMAGEN (21/12, el autor via DEMO, de prueba): barrido y grano sobre todo, la luz del cielo en el tablero y la
+      // mira y los marcos de los dialogos en pixel (render/unaImagen.js). Apagada de fabrica: es para comparar
+      { desc: 'optdUnaImagen', label: () => T('optUnaImagen'), opts: ['no', 'si'], names: () => [T('optNo'), T('optYes')], def: 'no',
+        get: () => cfg.unaImagen || 'no', save: 'rasante_una_imagen', set: v => { cfg.unaImagen = v; LOOK.una = v === 'si'; } },
       { desc: 'optdNitidez', label: () => T('optNitidez') + ' · ' + T('optAlReiniciar'), opts: ['alta', 'baja'], names: () => [T('optNitidez_alta'), T('optNitidez_baja')],
         def: 'alta', get: () => cfg.nitidez || 'alta', save: 'rasante_nitidez', set: v => { cfg.nitidez = v; } },
       // VSYNC (2/12): se aplica al reiniciar (electron/main.js PANT); sin vsync, el tope de FPS_TOPE
@@ -12041,6 +12049,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         // quedaba volando a pleno color sin un solo cuadro de fundido.
         const perdidaUI = blancoSys.perdida();
         hud.etiquetasSin(dlgPausa && lecFoco ? lecFoco.foco : null);   // (20/12) el nombre del reloj marcado va en su placa, no abajo
+        if (LOOK.una) unaPantalla(performance.now() / 1000, true);   // UNA SOLA IMAGEN: la pasada entera, sobre el mundo y antes del tablero
         ctx.save(); ctx.scale(U, U); ctx.globalAlpha = hudEntra; if (!perdidaUI) hud.drawHUD({ best, gameMode, curLevel, enPista: S.state === 'takeoff',   /* (6/12: en la pista no se dibuja el RASANTE PERFECTO del avion) */ pilotoAvion: pilotoAvion(), avionNombre: apodoAvion(PLANES[selPlane]), avionKey: (PLANES[selPlane] || {}).key,   /* (29/11: los litros del reloj de nafta) */ aros: run.puntosVientos && !enCabina() ? { score: run.score || 0, destreza: arosOn(), km: Math.max(0, run.dist) / 1000, ...arosSys.estado() } : null, sinCinta: enCabina() || !!chillDef() || (!!libro && !!libro.tut && !(curMission() && curMission().etapa === 1) && !(dlgPausa && lecFoco && lecFoco.foco.includes('ruta')) && !blancoSys.asomado())   /* (5/12, el autor: "la barra de ruta deberia estar fija siempre en toda la primer etapa del tutorial, porque te la explica") */, objectiveDist, objectiveShip: nombreObjetivo(), goalKind: objectiveKind,
         // (y cuanto barrio el ESCANEO desde que entro el radar, 0..1: el altimetro levanta su franja verde con la barra)
         radarScan: radarScanT >= 0 ? Math.min(1, (run.t - radarScanT) / world.ESC_BARRE) : 1,
@@ -12126,6 +12135,10 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         // las cajas EXACTAS de cada instrumento que se dibujo en este cuadro (hud.placasHud), no en
         // bandas: las bandas teñian tambien el mundo entre reloj y reloj.
         tableroNoche(nocheDe(cfg.sky), hud.placasHud());
+        // UNA SOLA IMAGEN (21/12, de prueba): la luz de la escena en los vidrios — el tono del cielo (de noche ya lo pone
+        // tableroNoche), el reflejo del sol que se corre con el alabeo y la sombra de la nube (render/unaImagen.js)
+        if (LOOK.una) { const sk = SKY_PRESETS[cfg.sky] || {}, nn = !!nocheDe(cfg.sky);
+          luzTablero({ tono: nn ? null : sk.sunGlow, sol: (SOL_CIELO[cfg.sky] ?? 0.6) * (nn ? 0.4 : 1), bank: plane.bank || 0, nube: run.nubeK || 0, t: run.t }, hud.placasHud()); }
         // EL FOCO DEL PASO QUE SE PRACTICA (29/11): el resto del tablero apagado y lo que se usa, mas grande (render/hud.js)
         if (libro && libro.tut && !dlgPausa && !perdidaUI) hud.focoPaso(tutSys.focoPractica(), performance.now() / 1000);
         if (ruedaK > 0) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = ruedaLento.velo(ruedaK); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, cv.width, cv.height); ctx.restore(); }   // (20/12) el velo
@@ -12560,6 +12573,8 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       }
       }
       if (!paused) rotulosVuelo();
+      // UNA SOLA IMAGEN (21/12, de prueba): barrido, grano y viñeta sobre todo el cuadro de vuelo (render/unaImagen.js)
+      if (LOOK.una && VUELO_UNA.includes(S.state)) unaPantalla(performance.now() / 1000, false);   // (la suave; la entera va antes del tablero)
 
       // EL VIDEO DEL VIRAJE, a pantalla completa y con bandas si el formato no calza
       if (S.state === 'viraje') {

@@ -18,6 +18,7 @@ import { HUD_TECHO, HUD_TECHO_DER, cintaCaja, vozMin, VOZ, pilotoCaja, sinTilde,
 import { enCabina } from '../core/cabina.js';
 import { padActivo, padTexto } from '../core/input.js';
 import { retrato, busto } from './retratos.js';
+import { LOOK, marcoPixel } from './unaImagen.js';
 import { caraJuan, renglonesJuan, altoJuan, anchoJuan } from './juan.js';
 
 // Segundos que la pantalla de victoria espera antes de traer la frase de cierre. No es un valor
@@ -1701,6 +1702,7 @@ export function cajaVN(o) {
   // (19/12) los dos materiales de la interfaz: `papel` (Juan, en tierra) una ficha; lo demas, una chapa con su filo
   const acento = o.papel ? UI.sello : P.acento;
   if (o.papel) fichaPapel(bx, by, bw, bh, 1.5);
+  else if (LOOK.una) marcoPixel(bx, by, bw, bh, { fondo: UI.negro, borde: UI.chapaLuz, luz: UI.chapaSombra, sombra: UI.chapaSombra });   // (UNA SOLA IMAGEN)
   else {
     ctx.fillStyle = UI.chapaSombra; ctx.fillRect(bx, by, bw, bh); ctx.fillStyle = UI.chapaLuz; ctx.fillRect(bx, by, bw, 0.67);
     ctx.fillStyle = UI.negro; ctx.fillRect(bx + 1.67, by + 1.67, bw - 3.33, bh - 3.33);
@@ -1710,8 +1712,8 @@ export function cajaVN(o) {
   if (conCara) {
     const px0 = bx + 6, py0 = by + PAD_R, ps = PS;
     busto(o.cara, px0, py0, ps);   // (sin retrato, la silueta)
-    ctx.globalAlpha = 0.7; ctx.strokeStyle = acento;
-    ctx.strokeRect(px0 + 0.5, py0 + 0.5, ps - 1, ps - 1); ctx.globalAlpha = 1;
+    if (LOOK.una) marcoPixel(px0, py0, ps, ps, { borde: acento, bordeA: 0.8 });
+    else { ctx.globalAlpha = 0.7; ctx.strokeStyle = acento; ctx.strokeRect(px0 + 0.5, py0 + 0.5, ps - 1, ps - 1); ctx.globalAlpha = 1; }
     tx0 = px0 + ps + 8; nameX = px0 + ps / 2;
   }
   // EL NOMBRE VA SIEMPRE PEGADO DEBAJO DEL BUSTO, no al fondo del panel. Colgado del fondo se
@@ -1913,8 +1915,11 @@ function drawVozPropia(yo, o) {
   ctx.save();
   ctx.beginPath(); ctx.rect(0, 0, W, techo); ctx.clip();   // sale DE ATRAS de la cara (y de su placa)
   const bx = der ? x0 + lado - w : x0;
-  ctx.globalAlpha = 0.94; ctx.fillStyle = '#070b0f'; ctx.fillRect(bx, by, w, h); anotaVoz(bx, by, w, h);
-  ctx.globalAlpha = 0.75; ctx.strokeStyle = P.acento; ctx.strokeRect(bx + 0.5, by + 0.5, w - 1, h - 1);
+  if (LOOK.una) { marcoPixel(bx, by, w, h, { fondo: '#070b0f', fondoA: 0.94, borde: P.acento, bordeA: 0.8, luz: '#1c262e' }); anotaVoz(bx, by, w, h); }
+  else {
+    ctx.globalAlpha = 0.94; ctx.fillStyle = '#070b0f'; ctx.fillRect(bx, by, w, h); anotaVoz(bx, by, w, h);
+    ctx.globalAlpha = 0.75; ctx.strokeStyle = P.acento; ctx.strokeRect(bx + 0.5, by + 0.5, w - 1, h - 1);
+  }
   ctx.globalAlpha = 1; ctx.textAlign = 'left'; ctx.fillStyle = P.ink;
   const n = o.filas.length, ty0 = by + Math.round((h - n * o.paso) / 2) + o.paso - 1;
   let left = o.typed == null ? Infinity : o.typed;
@@ -2100,8 +2105,12 @@ function dibujarOtro(v, k, yo) {
   escalaDesde(ax, ay);
   ctx.save();
   ctx.beginPath(); ctx.rect(0, y - 1, caraX - VOZ.aire, alto + 2); ctx.clip();   // sale DE ATRAS del retrato
-  ctx.globalAlpha = 0.94; ctx.fillStyle = '#070b0f'; ctx.fillRect(bx, y, tw, alto); anotaVoz(bx, y, tw, alto);
-  ctx.globalAlpha = 1; ctx.strokeStyle = '#3a4c58'; ctx.strokeRect(bx + 0.5, y + 0.5, tw - 1, alto - 1);
+  if (LOOK.una) { marcoPixel(bx, y, tw, alto, { fondo: '#070b0f', fondoA: 0.94, borde: '#4a6070', luz: '#1c262e' }); anotaVoz(bx, y, tw, alto); }
+  else {
+    ctx.globalAlpha = 0.94; ctx.fillStyle = '#070b0f'; ctx.fillRect(bx, y, tw, alto); anotaVoz(bx, y, tw, alto);
+    ctx.globalAlpha = 1; ctx.strokeStyle = '#3a4c58'; ctx.strokeRect(bx + 0.5, y + 0.5, tw - 1, alto - 1);
+  }
+  ctx.globalAlpha = 1;
   ctx.textAlign = 'left';
   if (v.personaje) {
     ctx.font = 'bold 5px monospace'; ctx.fillStyle = P.acento;
@@ -2130,8 +2139,8 @@ function dibujarOtro(v, k, yo) {
     ctx.fillRect(px0 + 13 * u, y + 6 * u, 10 * u, 11 * u);
     ctx.fillRect(px0 + 6 * u, y + 20 * u, 24 * u, 16 * u);
   }
-  ctx.globalAlpha = 0.7; ctx.strokeStyle = P.acento;
-  ctx.strokeRect(px0 + 0.5, y + 0.5, CHV_CARA - 1, CHV_CARA - 1);
+  if (LOOK.una) marcoPixel(px0, y, CHV_CARA, CHV_CARA, { borde: P.acento, bordeA: 0.8 });
+  else { ctx.globalAlpha = 0.7; ctx.strokeStyle = P.acento; ctx.strokeRect(px0 + 0.5, y + 0.5, CHV_CARA - 1, CHV_CARA - 1); }
   ctx.globalAlpha = 1;
   ctx.restore();   // (la escala de los dialogos)
 }
