@@ -14,8 +14,9 @@
 //               la imagen del autor), y ES EL DE FABRICA. La imagen CUBRE la ventana entera y el
 //               juego se hace del tamaño de su PANTALLA, un tubo negro medido a mano en la imagen
 //               (FICHIN) — ctx.js, `setAreaJuego`. El tubo es mas cuadrado que 16:9: quedan bandas
-//               negras arriba y abajo, adentro del vidrio, como en un CRT de verdad. Encima va el
-//               resplandor chico, como luz del juego sobre el marco (ver styles.css).
+//               negras arriba y abajo, adentro del vidrio, como en un CRT de verdad. SIN LUZ hacia
+//               afuera (21/12, el autor via DEMO: "quitar el blur qe sale hacia afuera… se ve un recorte
+//               horrible de luz rara"): antes el resplandor teñia el marco; en este fondo no corre.
 //
 // EL RESPLANDOR ES BARATO A PROPOSITO. No corre en el bucle del juego: un reloj propio a AMB_HZ
 // copia el canvas grande a uno de AMB_W x AMB_H en DOS pasos (achicar 960 -> 32 de un saque con
@@ -34,7 +35,7 @@ export const FONDOS = ['negro', 'resplandor', 'fichin'];
 // sino un `filter` del canvas 2D al copiar, sobre AMB_W x AMB_H pixeles, 15 veces por segundo. La copia final es
 // mas grande que antes (128x72 en vez de 32x18) para que estirada al monitor quede lisa sin el blur de CSS.
 const AMB_W = 128, AMB_H = 72;    // la copia final, ya desenfocada: la estira el CSS sin filtro
-const AMB_FILTRO = { resplandor: 'blur(2.5px) saturate(1.3) brightness(.65)', fichin: 'blur(2px) saturate(1.5) brightness(.95)' };
+const AMB_FILTRO = 'blur(2.5px) saturate(1.3) brightness(.65)';
 const AMB_BORDE = 10;             // la copia se dibuja mas grande que el canvas: el desenfoque se apaga afuera, no en el borde
 const MID_W = 120, MID_H = 68;    // el paso intermedio de la reduccion
 const AMB_HZ = 15;                // copias por segundo
@@ -76,12 +77,6 @@ export function zoomDePantalla() {
   return 2;
 }
 let zoom = 3;
-/** Cuanto se sale la luz del juego por cada lado en el FICHIN, en fraccion del juego. */
-const LUZ_SALE = 0.22;
-/** …salvo ARRIBA, donde casi no sale (autor, 4/10): ahi el tubo tiene encima el marco del monitor, y
- *  la luz que subia lo teñia en una franja ancha por encima del logo, que no se alineaba con nada. */
-const LUZ_ARRIBA = 0.03;
-
 let reloj = null, fondo = 'negro', observado = false;
 
 /** LA VISTA DEL ARRANQUE (autor, 3/10): mientras el fichin arranca se ve el GABINETE ENTERO; al
@@ -120,7 +115,7 @@ function copiar(g, gm, mid, primera) {
   if (document.hidden) return;
   gm.drawImage(cv, 0, 0, MID_W, MID_H);
   g.globalAlpha = primera ? 1 : AMB_MEZCLA;
-  g.filter = AMB_FILTRO[fondo] || AMB_FILTRO.resplandor;
+  g.filter = AMB_FILTRO;
   g.drawImage(mid, -AMB_BORDE, -AMB_BORDE * AMB_H / AMB_W, AMB_W + 2 * AMB_BORDE, AMB_H + 2 * AMB_BORDE * AMB_H / AMB_W);
   g.filter = 'none';
 }
@@ -180,21 +175,10 @@ function calzarFichin() {
   // el juego, clavado en el tubo (styles.css lo saca del flujo en este modo; el ancho lo pone
   // ajustarEscala con areaFichin, y el alto sale del aspect-ratio)
   stage.style.left = g.x + 'px'; stage.style.top = g.y + 'px';
-  const r = { left: g.x, top: g.y, width: g.w, height: g.h };
-  // LA LUZ DEL JUEGO (el resplandor en modo ambilight, ver styles.css): sobre el juego y LUZ_SALE
-  // de mas por lado, que es hasta donde llega a teñir el marco del monitor
-  const a = document.getElementById('ambiente');
-  if (a) {
-    const mx = r.width * LUZ_SALE, my = r.height * LUZ_SALE, arriba = r.height * LUZ_ARRIBA;
-    a.style.left = (r.left - mx) + 'px'; a.style.top = (r.top - arriba) + 'px';
-    a.style.width = (r.width + mx * 2) + 'px'; a.style.height = (r.height + arriba + my) + 'px';
-  }
 }
 
-/** Devuelve el resplandor a la ventana entera y el juego a su lugar (sale del modo FICHIN). */
-function soltarLuz() {
-  const a = document.getElementById('ambiente');
-  if (a) a.style.left = a.style.top = a.style.width = a.style.height = '';
+/** Devuelve el juego a su lugar (sale del modo FICHIN). */
+function soltarJuego() {
   const stage = cv && cv.parentElement;
   if (stage) stage.style.left = stage.style.top = '';
 }
@@ -250,9 +234,8 @@ export function setFondo(modo) {
   if (typeof document === 'undefined' || !document.body) return;
   fondo = FONDOS.includes(modo) ? modo : 'negro';
   for (const m of FONDOS) document.body.classList.toggle('fondo-' + m, m === fondo);
-  // el resplandor corre tambien en el FICHIN: ahi es la luz del juego sobre el gabinete
-  if (fondo === 'resplandor' || fondo === 'fichin') prenderResplandor(); else apagarResplandor();
-  if (fondo !== 'fichin') soltarLuz();
+  if (fondo === 'resplandor') prenderResplandor(); else apagarResplandor();   // (solo ahi hay copia y reloj)
+  if (fondo !== 'fichin') soltarJuego();
   // el tamaño del juego depende del fondo: adentro del gabinete manda su pantalla, si no la ventana
   setAreaJuego(fondo === 'fichin' ? areaFichin : null);
   if (fondo === 'fichin') {
