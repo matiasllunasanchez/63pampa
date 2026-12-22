@@ -9059,6 +9059,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     /** LA CAJA DE LA MUERTE (17/12): cuanto queda en pantalla desde que muere el avion (render/hud.js cartelMuerte). */
     const CAJA_M_DUR = 2.8;
     let cajaM = null, cajaCaido = null;
+    let cajaRv = null;   // (22/12) el relevo que ya mostro su caja: al vencer NO se vuelve a crear, aunque el relevo dure mas que ella
     /** El arma del buque que te bajo (17/12): la trazadora la anota al pegar (`run.armaMuerte`, systems/collision.js); la popa del
      *  escape y el Sea Slug salen del armamento del buque (data/armamento.js armaDeMuerte) */
     const armaCaja = c => c === 'death_gunfire' ? run.armaMuerte || null : armaDeMuerte(objectiveShip, c);
@@ -12397,7 +12398,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // muestra primero y el relevo viene despues; en el relevo 'atras' sigue en pantalla mientras la camara vuelve y se va sola
       {
         const ahora = performance.now() / 1000, rv = S.state === 'relevo' ? squad.relevo() : null;
-        if (rv && rv.cause && !rv.solo && !rv.spent && !rv.cambio && (!cajaM || cajaM.rv !== rv)) cajaM = { causa: rv.cause, arma: armaCaja(rv.cause), t0: ahora, rv, d: cajaCaido && !cajaCaido.fin ? cajaCaido : null, a: arrastre && !arrastre.fin ? arrastre : null };
+        if (rv && rv.cause && !rv.solo && !rv.spent && !rv.cambio && cajaRv !== rv) { cajaRv = rv; cajaM = { causa: rv.cause, arma: armaCaja(rv.cause), t0: ahora, d: cajaCaido && !cajaCaido.fin ? cajaCaido : null, a: arrastre && !arrastre.fin ? arrastre : null }; }
         else if (S.state === 'dead' && (!cajaM || !cajaM.dead)) cajaM = { causa: deathCause, arma: armaCaja(deathCause), t0: ahora, dead: true, d: derribo && !derribo.fin ? derribo : null, a: arrastre && !arrastre.fin ? arrastre : null };
         if (cajaM && !cajaM.dead && S.state !== 'relevo' && S.state !== 'play' && S.state !== 'pause') cajaM = null;
         if (cajaM) {
@@ -12986,6 +12987,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // el gas (la palanca) y el estado: para ver con que potencia entra el relevo
       window.__momRot = n => { momT0 = performance.now(); momNivel = n; return n; };   // SONDA (17/12)
       window.__gas = () => JSON.stringify({ st: S.state, gas: +(run.throttle || 0).toFixed(3), spd: Math.round(run.spd || 0), vert: cfg.vert });
+      window.__cajaMuerte = () => (cajaM ? { causa: cajaM.causa, dead: !!cajaM.dead } : null);   // la caja que esta en pantalla (22/12)
       window.__relevodbg = () => { const r = squad.relevo(); return JSON.stringify(r ? { cause: r.cause, spent: r.spent, averiado: r.averiado, perdido: r.perdido } : null); };
       window.__pscaer = m => persec.caerLider(m || undefined);
       window.__psscore = () => Math.floor(run.score);

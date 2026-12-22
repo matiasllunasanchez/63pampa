@@ -948,6 +948,44 @@ test('derribo con escuadron: sin titular DERRIBADO, el nombre del que entra con 
   cuadros(90);   // (dibuja el rotulo y la placa: que no reviente)
 });
 
+// ─── LA CAJA DE LA MUERTE SALE UNA VEZ ──────────────────────────────────────────────────────────────────────────
+// (22/12, el autor: "me estrelle con el terreno, el cartel desaparecio, hubo cambio de avion, y cuando aparecio mi relevo y ya empece
+// a jugar volvio a aparecer el cartel"): un relevo mas largo que la caja la volvia a crear al vencer, y seguia en el vuelo
+test('la caja de la muerte: una vez por relevo, no vuelve con el que entra, y la muerte siguiente la muestra', () => {
+  /** Mata al que vuela y mira la caja hasta un segundo despues de volver a volar (la que volvia nacia antes, en el final del relevo). */
+  const caida = (que, { eyecta = false, pausa = false } = {}) => {
+    let veces = 0, antes = false, enVuelo = 0, relevo = 0, n = 0;
+    const mira = () => { const c = w.__cajaMuerte(); if (c && !antes) { veces++; assert.equal(c.causa, 'death_terrain', que + ': otra causa'); } antes = !!c; };
+    const paso = () => { cuadros(1); mira(); };
+    // (inmortal salvo en el golpe: que otra muerte del vuelo no traiga su propia caja)
+    w.__trailerInmortal = false; w.__alt(60); w.__morir('death_terrain'); w.__trailerInmortal = true; mira();
+    if (eyecta) { tecla('keydown', 'KeyQ'); tecla('keydown', 'KeyE'); }
+    for (; n < 60 * 25 && enVuelo < 60; n++) {
+      if (eyecta && n === 60) { tecla('keyup', 'KeyQ'); tecla('keyup', 'KeyE'); }
+      paso();
+      if (estado() === 'relevo') relevo++;
+      // (durante el relevo no se puede pausar: se pausa ni bien entra el compañero)
+      if (pausa && enVuelo === 10) { pausa = false; pulsar('Escape'); mira(); assert.ok(JSON.parse(w.__pausedbg()).paused, que + ': no se pauso'); for (let i = 0; i < 60 * 3; i++) paso(); pulsar('Escape'); mira(); }
+      if (estado() === 'play') { w.__alt(60); enVuelo++; }
+    }
+    assert.ok(relevo > 60, `${que}: no hubo relevo (${relevo} cuadros)`);
+    assert.equal(veces, 1, `${que}: la caja salio ${veces} veces (relevo de ${(relevo / 60).toFixed(1)} s)`);
+    return relevo / 60;
+  };
+  let largo = 0;
+  try {
+    for (const modo of ['survival', 'cycle']) {
+      volar(modo); w.__vidas(6);
+      largo = Math.max(largo, caida(modo + ' · choque'), caida(modo + ' · con eyeccion', { eyecta: true }));
+      if (modo === 'survival') { caida('otra vez la misma causa'); caida('con una pausa', { pausa: true }); }
+    }
+    assert.ok(largo > 2.8, `ningun relevo duro mas que la caja (${largo.toFixed(1)} s): la prueba no mira nada`);
+    // EL ULTIMO AVION: la caja de la muerte final sale igual
+    w.__trailerInmortal = false; w.__vidas(1); w.__morir('death_terrain'); cuadros(3);
+    assert.equal(estado(), 'dead'); assert.ok((w.__cajaMuerte() || {}).dead, 'el ultimo avion no muestra la caja');
+  } finally { w.__trailerInmortal = false; }
+});
+
 // ─── LAS ALARMAS DEL RADAR NO SE AMONTONAN ──────────────────────────────────────────────────────────────────────────────
 // (5/12, el autor: "las alarmas del radar en general suben muy rapido, entre la 1 y la 2 hubo 2 segundos; entre alarma y
 // alarma debe haber por lo menos 4 misiles lanzados desde lejos y esquivados")
