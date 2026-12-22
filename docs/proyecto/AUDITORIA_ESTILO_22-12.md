@@ -174,27 +174,28 @@ el jugador no los ve.
 
 ---
 
-# Guía de estilo de Rasante (BORRADOR)
+# Guía de estilo de Rasante
 
-**Sin aprobar. La versión final la decide Matías.** La regla 3 puede cambiar según TECHO VISUAL. Las marcadas con (?) dependen de la sección 4.
+**Estilo elegido por Matías el 22/12/2026: "cada mundo, lo suyo", con base fija** ([propuesta](PROPUESTA_ESTILO_22-12.md)). Cambia el material, no la forma
+de usarlo. El juego todavía no la cumple. La regla 3 puede cambiar según TECHO VISUAL. Las marcadas con (?) dependen de la sección 4.
 
 | # | Sí | No | Mirá |
 |---|---|---|---|
-| 1 | En tierra, todo sobre papel | Texto suelto o tablas negras sobre un velo | [Estadísticas](../auditoria_ui/estilo_22-12_si_estadisticas.jpg) |
-| 2 | En el aire, chapa, tornillos y relojes | Papel en el tablero | [Tablero](../auditoria_ui/estilo_22-12_si_tablero.jpg) |
+| 1 | El papel es el protagonista y puede tapar el fondo: Historia, libro de vuelo y estampitas van en una hoja justa. Cuanto más adentro de la historia, más papel, máquina de escribir y Juan. En lo demás, el texto va directo sobre la imagen | Hojas más grandes que su contenido; cajas negras o chapas que tapen el fondo, y menos si hay arte | [Estilo elegido](../auditoria_ui/propuesta_22-12_titulos_logo.jpg) |
+| 2 | En el aire, chapa, tornillos y relojes. En pausa, solo título y lista sobre el vuelo oscurecido | Papel en el tablero; papel o chapa detrás de la pausa | [Tablero](../auditoria_ui/estilo_22-12_si_tablero.jpg) |
 | 3 | El mundo en píxel, la interfaz nítida | Letras pixeladas en menús, halos en carteles (?) | [Tablero](../auditoria_ui/estilo_22-12_si_tablero.jpg) |
 | 4 | Lo que dice Juan, en lápiz, con su cara y su nombre | Lápiz para otro, o Juan en letra de menú | [Lo que pasó](../auditoria_ui/estilo_22-12_si_lo_que_paso.jpg) |
 | 5 | Los que hablan en vuelo, en caja negra con borde amarillo | Una caja nueva por personaje | [Mejoras, la frase](../auditoria_ui/estilo_22-12_si_mejoras.jpg) |
 | 6 | Una letra por tarea: logo para títulos, máquina para datos sobre papel, la de menú para filas y textos, estarcida para carteles en vuelo y cartas | Elegir la letra por pantalla | [Hoja de misión](../auditoria_ui/estilo_22-12_si_hoja_mision.jpg) |
-| 7 | Todo título, con la letra del logo: amarillo sobre oscuro, rojo sello sobre papel | Títulos grises, lisos o estarcidos; la letra del logo en filas o párrafos | [Estampitas](../auditoria_ui/estilo_22-12_si_estampitas.jpg) |
-| 8 | Lo elegido es una tira de papel: filas, botones y pestañas | Cajas con borde amarillo, subrayados | [Botones](../auditoria_ui/estilo_22-12_si_aviso_botones.jpg) |
+| 7 | Todo título, igual al logo: misma letra, trazo y espacio ([medidas](PROPUESTA_ESTILO_22-12.md)), color plano. Amarillo sobre oscuro, rojo sello sobre papel. Para leer, se oscurece el fondo | Sombras, halos o cajas detrás; títulos grises, lisos o estarcidos; la letra del logo en filas o párrafos | [Estampitas](../auditoria_ui/estilo_22-12_si_estampitas.jpg) |
+| 8 | Lo elegido lleva la insignia: estrella, nombre en color y línea. Una estrella a la izquierda; si la lista está centrada, una a cada lado. Amarilla; rojo sello sobre papel | Sombras, cajas amarillas u otra marca | [Estilo elegido](../auditoria_ui/propuesta_22-12_titulos_logo.jpg) |
 | 9 | Las teclas, dibujadas, al pie | Corchetes, flechas sueltas, texto pelado | [Estampitas](../auditoria_ui/estilo_22-12_si_estampitas.jpg) |
 | 10 | Amarillo del logo para lo activo; rojo sello en papel; rojo vivo solo para alarma | Un color nuevo escrito a mano | [Tablero](../auditoria_ui/estilo_22-12_si_tablero.jpg) |
 | 11 | Cada dato, una vez: si está el nombre, sobra el ícono (?) | Dos frases o un ícono que repiten lo mismo | Salud, en el [tablero](../auditoria_ui/estilo_22-12_si_tablero.jpg) |
 | 12 | Mayúscula en títulos, filas y pausa | Frases enteras en mayúscula | [Estadísticas](../auditoria_ui/estilo_22-12_si_estadisticas.jpg) |
-| 13 | Cinta en hojas y filas | Cinta en avisos (?) | [Mejoras](../auditoria_ui/estilo_22-12_si_mejoras.jpg), sin cinta |
+| 13 | Cinta en hojas | Cinta en avisos (?) | [Mejoras](../auditoria_ui/estilo_22-12_si_mejoras.jpg), sin cinta |
 | 14 | "Combustible"; coma decimal; voseo | "Nafta"; "0.2 km" | [Tablero](../auditoria_ui/estilo_22-12_si_tablero.jpg) |
 
 **Excepciones aprobadas:** el tablero y la mira del Super Étendard, la lámpara roja del Skyhawk y el arranque de máquina arcade.
 
-**Antes de sumar una pantalla:** ¿es tierra o aire?, ¿quién habla?, ¿usa la hoja, la tira, el título y las teclas que ya existen?
+**Antes de sumar una pantalla:** ¿de qué mundo es?, ¿quién habla?, ¿usa el material, la insignia, el título y las teclas que ya existen?
