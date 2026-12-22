@@ -3216,15 +3216,12 @@ function naftaArco(x, y, o) {
   // LOS TANQUES QUE CUELGAN (4/12, el autor: "en el indicador de nafta debe haber la cantidad de tanques que tenga dibujados
   // en blanco arriba a la derecha, uno al lado del otro. Si los largue o no los tengo, desaparecen"): uno por externo
   // (run.tanque.tanques: soltarlos los saca), arriba a la derecha (la Chancha se mudo a la izquierda)
-  if (o.tanquesN > 0) {
-    ctx.save(); ctx.fillStyle = '#e8eef0';
-    for (let i = 0; i < o.tanquesN; i++) {
-      const tx = x + CUADRO - 4 - i * 3.4, ty = y + 2;
-      ctx.beginPath(); ctx.moveTo(tx + 1, ty); ctx.lineTo(tx + 2, ty + 1.3); ctx.lineTo(tx + 2, ty + 4); ctx.lineTo(tx + 1.5, ty + 4.7);
-      ctx.lineTo(tx + 0.5, ty + 4.7); ctx.lineTo(tx, ty + 4); ctx.lineTo(tx, ty + 1.3); ctx.closePath(); ctx.fill();
-      ctx.fillRect(tx - 0.4, ty + 4, 2.8, 0.5);   // las aletas
-    }
-    ctx.restore();
+  // (21/12, el autor via DEMO: "cambiar estos dos tanques por dos luces verdes en el centro"): una LUZ por tanque de afuera, las del
+  // estante (lampara), centradas arriba; el que se solto o se vacio queda con la luz APAGADA —no desaparece: se sigue contando—
+  const nT = Math.max(tanquesCarga(), o.tanquesN || 0);
+  if (nT > 0) {
+    const PASO = nT > 2 ? 3.4 : 4.4, lx0 = x + CUADRO / 2 - (nT - 1) * PASO / 2;
+    for (let i = 0; i < nT; i++) lampara(lx0 + i * PASO, y + 3.6, LUZ.verde, i < (o.tanquesN || 0));
   }
   // el numero, CHICO (23/11: "el 100 % mas chico para quitarle tanto ruido")
   // (30/11, el autor: "la L de litros no es tan clara"): la L como el km/h (numUni)
@@ -5499,6 +5496,11 @@ function pilonVacio(icx, cy) {
   ctx.fillStyle = '#6f787e'; ctx.fillRect(icx - 3.6, cy - 1.6, 7.2, 0.7);
   ctx.strokeStyle = '#8d969b'; ctx.lineWidth = 0.4;
   for (const gx of [icx - 2, icx + 2]) { ctx.beginPath(); ctx.moveTo(gx, cy - 0.9); ctx.lineTo(gx, cy + 0.3); ctx.lineTo(gx + 0.7, cy + 0.3); ctx.stroke(); }
+}
+/** Cuantos tanques de afuera trae la carga al salir (los soltados se siguen contando: su luz queda apagada). */
+function tanquesCarga() {
+  const c = cargaDe(cfg.carga);
+  return (c.ala === 'tanque' ? 2 : 0) + (c.babor === 'tanque' ? 1 : 0) + (c.centro === 'tanque' ? 1 : 0);
 }
 /** Cuanto les queda a los tanques de afuera, 0..1 (el promedio de los que siguen colgados). */
 function nivelTanques() {
