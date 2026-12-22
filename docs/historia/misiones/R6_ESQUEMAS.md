@@ -1,0 +1,38 @@
+# EL RESCATE DEL BELGRANO (r6): las hojas como esquema
+
+> 22/12/2026. Mismo criterio que R5_ESQUEMAS.md: una frase corta a máquina y lo demás a lápiz, sobre las fotos. El autor aprobó llevarlo a las otras cinco misiones ("Sí, todas"); **las frases y las notas de acá esperan que las vea en el juego.** El párrafo de antes no se perdió: queda en `largo` (src/data/libro_vuelo.js) y es el que cuenta el álbum.
+
+## Antes de volar
+
+| Hoja | Antes | Ahora | A lápiz | Inglés |
+|---|---|---|---|---|
+| 1 | Ayer a las 16:02 un submarino británico torpedeó al crucero General Belgrano. Lo último que sabemos es que navegaba hacia el oeste, de vuelta al continente. | Un submarino británico torpedeó al crucero General Belgrano. | ayer, a las 16:02 / lo último que sabemos: / navegaba hacia el oeste, de vuelta al continente | A British submarine torpedoed the cruiser General Belgrano. — yesterday, at 16:02 / the last thing we know: / she was sailing west, back to the mainland |
+| 2 | El crucero se hundió en alrededor de una hora. Hay reportes de balsas en el agua, pero nadie sabe dónde están: en la oscuridad y el mal tiempo, los destructores que lo escoltaban perdieron el contacto. | Hay reportes de balsas, pero nadie sabe dónde están. | se hundió en alrededor de una hora / de noche y con mal tiempo, / los destructores de la escolta / perdieron el contacto | There are reports of rafts, but nobody knows where they are. — she sank in about an hour / in the dark and bad weather, / the escorting destroyers / lost contact |
+| 3 | Viento, lluvia, mar embravecido y agua helada. Las nubes están a 150 metros del mar: para ver algo hay que volar debajo de ellas, entre el agua y los 150 metros. No hace falta ir rasante. Cada hora que pasa, el viento y las olas arrastran las balsas más lejos. | EL TEMPORAL. Para ver algo hay que volar debajo de las nubes. | las nubes / 150 metros / no hace falta ir rasante / viento, lluvia, mar / embravecido, agua helada / cada hora, las balsas / están más lejos | To see anything we must fly below the clouds. — the clouds / 150 meters / no need to hug the sea / wind, rain, rough / sea, freezing water / every hour, the rafts / are farther away |
+| 4 | No tenemos la posición exacta del hundimiento. Los Neptune de la Armada saldrán a buscar en distintas zonas del trayecto, con el radar de búsqueda. Las balsas deberían estar en alguna de ellas. | NUESTRO PLAN. No tenemos la posición exacta del hundimiento. | buscarán por zonas, / con el radar / las balsas deberían estar / en alguna de ellas | We do not have the exact position of the sinking. — will search by zones, / with the radar / the rafts should be / in one of them |
+| 5 | La barra de arriba marca el trayecto. Encontrarás zonas de búsqueda marcadas en ella. El combustible es justo: cubrí bien las zonas y no dejes ninguna sin revisar. | EN EL CAMINO. La barra de arriba marca el trayecto. | una zona de búsqueda / no dejes ninguna / sin revisar / el combustible es justo | The bar at the top shows the route. — a search zone / don't leave any / unchecked / fuel is tight |
+| 6 | Volamos arriba de las nubes. En cada zona, bajá justo debajo de ellas y prendé el radar hasta cubrirla. Más alto, más lejos ve. Adentro o arriba de las nubes no ve nada. | EN CADA ZONA. Bajá justo debajo de las nubes y prendé el radar. | adentro o arriba, no ve nada / hasta cubrir la zona / más alto, más lejos ve | Go just below the clouds and switch on the radar. — inside or above, it sees nothing / until the zone is covered / the higher, the farther it sees |
+| 7 | Cuando encuentres la zona del hundimiento, entrarás de lleno en el mar abierto. Nos informaron que lanzaron bengalas: seguilas y prendé el radar cerca de cada una. Al lado de algunas hay grupos de balsas; otras están solas. Marcá cada grupo de balsas con humo. El combustible y las bengalas son contados. | EN LA ZONA. Marcá cada grupo de balsas con humo. | 1. lanzaron bengalas: seguilas / 2. prendé el radar cerca de cada una / (algunas no tienen balsas) / 3. si hay un grupo, marcalo con humo / combustible y bengalas, contados | Mark each group of rafts with smoke. — 1. they fired flares: follow them / 2. use the radar near each one / (some have no rafts) / 3. mark any group with smoke / fuel and flares are limited |
+| 8 | La bengala de humo se lanza como una bomba, adentro de la cúpula azul. Con cada grupo marcado, subí pasando las nubes, arriba de 260 metros, sin salir de la cúpula, y prendé el radar para informar la posición. Suerte, compañero. | LAS BALSAS. La bengala de humo se lanza como una bomba. | 1. lanzala adentro de la cúpula azul / 2. subí arriba de 260 metros, / sin salir de la cúpula / 3. radar: informá la posición / Suerte, compañero. | The smoke flare is dropped like a bomb. — 1. drop it inside the blue dome / 2. climb above 260 meters, / without leaving the dome / 3. radar: report the position / Good luck, comrade. |
+
+## Lo que pasó
+
+| Hoja | Antes | Ahora | A lápiz | Inglés |
+|---|---|---|---|---|
+| 1 | Poco después de las 9, el Neptune 2-P-111 vio la mancha de aceite bajo las nubes. Siguió buscando y encontró las balsas; voló en círculos sobre ellas hasta que el radar del destructor Piedra Buena lo tomó, y volvió a la base casi sin combustible. | El Neptune encontró las balsas. | 1. poco después de las 9, vio la mancha de aceite / 2. voló en círculos sobre las balsas hasta que / lo tomó el radar del destructor Piedra Buena / 3. volvió casi / sin combustible | The Neptune found the rafts. — 1. shortly after 9, the crew saw the oil slick / 2. it circled over the rafts until the radar / of the destroyer Piedra Buena got it / 3. it came back / almost out of fuel |
+| 2 | El submarino era el HMS Conqueror, de propulsión nuclear. El Belgrano estaba fuera de la zona de exclusión que había declarado el Reino Unido y navegaba hacia el oeste, alejándose de las islas. | Estaba fuera de la zona de exclusión y se alejaba de las islas. | hacia el oeste / la zona la había / declarado el / Reino Unido / el submarino: / HMS Conqueror, / de propulsión / nuclear | She was outside the exclusion zone, sailing away from the islands. — heading west / the zone had been / declared by the / United Kingdom / the submarine: / HMS Conqueror, / nuclear- / powered |
+| 3 | El rescate siguió hasta el 4 de mayo con los destructores Bouchard y Piedra Buena, el aviso Gurruchaga y el Bahía Paraíso. De los 1.093 tripulantes del Belgrano volvieron 770. Murieron 323, la mayoría en las explosiones del ataque. | De 1.093 tripulantes volvieron 770. | murieron 323 / la mayoría, en las explosiones / hasta el 4 de mayo, el Bouchard, el Piedra Buena, / el Gurruchaga y el Bahía Paraíso | Of her crew of 1,093, 770 came back. — 323 died / most of them in the explosions / until 4 May, the Bouchard, the Piedra Buena, / the Gurruchaga and the Bahía Paraíso |
+
+## Datos
+
+- Fuentes: los textos del 26/11, con los del autor, y PREGUNTAS_HISTORICAS.md («El rescate del Belgrano»). No se agregó ningún dato.
+- Las instrucciones de juego quedaron todas: la barra, bajar de las nubes, el radar, las bengalas, el humo adentro de la cúpula, subir arriba de 260 metros e informar.
+- Las teclas siguen dibujadas sobre la foto (radar y bengala de humo) y cambian con el joystick.
+
+## Fotos que faltan
+
+- El submarino HMS Conqueror y los buques del rescate: van escritos a lápiz.
+
+## La línea de Juan (en el juego desde el 22/12, con el OK del autor)
+
+- JUAN, en LO QUE PASÓ, hoja 1: «La hora en que encontraron las balsas no la tengo segura: las fuentes no coinciden.» / "I'm not sure what time they found the rafts: the sources don't agree." Sale de PREGUNTAS_HISTORICAS.md (de 09:55 a 13:20, según la fuente).

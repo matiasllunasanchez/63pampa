@@ -1527,6 +1527,8 @@ menos de 90 km.
    prendido?
 3. ¿El Mirage 5P Mara tenía algún radar utilizable para buscar buques, o solo un telémetro?
 
+_(22/12: los puntos 1 y 2 tienen respuesta con fuentes en "La cabina del Super Étendard en mayo de 1982", al final.)_
+
 **Decisión del autor:** pendiente.
 
 
@@ -1809,7 +1811,26 @@ Reescritas en `src/data/libro_vuelo.js` (`R1_CONTEXTO` … `R5_CONTEXTO`) como e
 ## La Glasgow (r2) — 29/11
 
 - **¿Bombardeaban las dos?** El texto dice que la Glasgow y la Brilliant "bombardean desde el mar". La Brilliant (Tipo 22 Batch 1) no tenía cañón: tiraba la Glasgow con su 4,5" y la Brilliant la escoltaba con el Sea Wolf. La lámina dibuja eso; el texto sigue igual hasta que lo decidas.
+  - **Respuesta (22/12): el cañoneo solo pudo ser de la Glasgow. Seguridad alta.** El primer lote del Tipo 22, el de la Brilliant, se diseñó sin cañón principal: lo más grande que tenía eran Bofors de 40 mm (https://en.wikipedia.org/wiki/Type_22_frigate, https://en.wikipedia.org/wiki/HMS_Brilliant_(F90)). La Glasgow cañoneaba con su 4,5" (https://en.wikipedia.org/wiki/HMS_Glasgow_(D88)), que después se trabó (https://www.airuniversity.af.edu/JIPA/Display/Article/3004451/).
+  - **La versión argentina dice dos:** el Comunicado n.º 44 del Estado Mayor Conjunto informó que "dos fragatas inglesas efectuaron cañoneo sobre Puerto Argentino" (https://fundacionmalvinas.org/12-de-mayo/). + INVESTIGACIONES lo lee así: los buques eran dos, pero uno solo tenía con qué tirar a tierra. El comunicado da las 11:32; otro parte de la misma página, de 10:30 a 12:16.
+  - **Texto propuesto:** "La Glasgow bombardea Puerto Argentino; la Brilliant la cubre." / "Glasgow shells Puerto Argentino; Brilliant covers her." Lápiz: "la Glasgow / bombardea" y "la Brilliant / la cubre" ("Glasgow / shells", "Brilliant / covers her"). El autor decide, porque se aparta de la letra del comunicado.
+- **¿Cómo cayeron los tres de CUÑA? (22/12)** Dos por Sea Wolf y uno contra el mar, al esquivar otro misil. **Seguridad alta en el dos más uno; media-alta en quién fue cada uno.**
+  - **Versión argentina (Fuerza Aérea, Dirección de Estudios Históricos,** https://www.argentina.gob.ar/fuerzaaerea/direccion-de-estudios-historicos/mayo**):** Nívoli, alcanzado por un Sea Wolf antes de llegar al blanco. Ibarlucea, por otro, después de lanzar su bomba. Bustos, ya en el escape, chocó contra el mar al tratar de esquivar un misil. Coincide https://fundacionmalvinas.org/los-valientes-halcones-del-12-de-mayo-de-1982/. Volvió solo Vázquez.
+  - **Versión británica:** dos derribados por Sea Wolf y el tercero al mar tratando de evadir el misil, sin decir quién (https://www.naval-history.net/F64-Falklands-Argentine_aircraft_lost.htm). La Air University, de Estados Unidos, da los mismos nombres que la Fuerza Aérea.
+  - **En desacuerdo:** Wikipedia en inglés (HMS Glasgow) da a Bustos e Ibarlucea por derribados y a Nívoli al mar, evadiendo restos. Un resumen diario de fundacionmalvinas.org/12-de-mayo atribuye los dos derribos a la "artillería antiaérea". Queda la versión de la Fuerza Aérea.
+  - **El juego hoy:** "los Sea Wolf de la Brilliant bajaron a tres" (`libro_vuelo.js`, R2_LO_QUE_PASO, y la carta del Sea Wolf en `album.js`) no es exacto. El comentario "bajo a dos" sí.
+  - **Texto propuesto:** la línea tipeada "De ocho A-4B volvieron cuatro." queda igual (el cuarto fue Gavazzi, de ORO, derribado por fuego propio). Lápiz: "tres de CUÑA: / a dos les dio / el Sea Wolf; / uno tocó el mar / al esquivarlo" / "three from CUÑA: / two hit / by Sea Wolf; / one hit the sea / evading it". Texto largo: "Los Sea Wolf de la Brilliant bajaron a dos de CUÑA; el tercero se estrelló en el mar al esquivar otro." / "Brilliant's Sea Wolf brought down two of CUÑA; the third hit the sea evading another."
+- **Resuelto (22/12):** el autor aprobó las dos correcciones y ya están en el libro (`libro_vuelo.js`, R2_CONTEXTO y R2_LO_QUE_PASO), en español e inglés, sin commitear.
 - **¿Dónde estaba la Glasgow el 12 de mayo, cuando la atacó ORO? (18/12, mapa del libro de vuelo)** El juego dice "dos buques en el estrecho" (`libro_vuelo.js`, r2). No está verificado si eran el estrecho de San Carlos o las aguas frente a Puerto Argentino. Mientras tanto, el mapa marca el blanco con una zona "?" y sin punto. El autor lo va a revisar en el documental.
+
+## La hora del Sheffield (r1) — 22/12
+
+- **¿A qué hora lanzaron? A las 11:04, hora argentina.** El libro está bien. **Seguridad alta en la versión argentina.**
+- **Fuentes argentinas:** "A las 1104 horas" iniciaron el ataque y Bedacarratz disparó "de inmediato"; Mayora, segundos después (https://fundacionmalvinas.org/coan-el-hundimiento-del-hms-sheffield/). También las 11:04 en https://www.infobae.com/sociedad/2023/05/04/el-ataque-mortal-al-sheffield-el-valor-de-los-pilotos-los-temibles-exocet-y-una-operacion-planeada-al-detalle/ y en La Nación (26/8/2026).
+- **Fuentes británicas:** la cronología del anexo H de la Junta Investigadora, según la transcribe Fernando Fontenla, pone los lanzamientos a las 14:02:02 y 14:02:10 y el impacto a las 14:03:00 (http://fernandofontenla.com.ar/index-en.php?sec=the-last-exocet-and-the-hms-invincible-1). Fontenla aclara que las dos horas de lanzamiento son supuestas. En el relato, la misma página da el impacto a las 14:04. No se pudo bajar el informe original.
+- **Por qué aparece 11:02 / 11:04:** con tres horas de diferencia, 14:02 y 14:04 son 11:02 y 11:04. Es una inferencia: esa pareja parece venir del reloj británico. + INVESTIGACIONES no encontró en el repo la nota del álbum que las menciona.
+- **No mezclar los dos relojes:** el misil tardó un rato en llegar, así que "lanzamiento 11:04" no va con "impacto 11:04". Con el lanzamiento a las 11:04, no poner hora de impacto: ninguna fuente argentina leída la da.
+- **Texto:** sin cambios. "A las 11:04 lanzaron los dos." / "At 11:04 both of them launched." Lápiz, si hace falta: "11:04, / hora argentina" / "11:04, / Argentine time". Si el álbum dice 11:02, corregirlo a 11:04 y sacar la hora de impacto.
 
 ## El reloj de combustible — 29/11
 
@@ -1956,3 +1977,71 @@ Preguntas:
 - ~~¿De dónde sale la historia de las pinturas de San Julián?~~ Cerrada: la cuenta Ureta (ver arriba).
 - ¿Qué A-4 se repintaron, y desde cuándo?
 - ¿Cuál era el color real de la panza? (Ver también "La pintura del A-4C — 6/12".)
+
+## La cabina del Super Étendard en mayo de 1982 — 22/12
+
+**Contexto:** el autor quiere un tablero propio para el Super Étendard, "mas digital y tecnologica". Mandó una tabla comparativa sin origen conocido y una foto de cabina que la tabla acredita a "Horacio J. Claria". + INVESTIGACIONES no vio ni la tabla ni la foto: acá se verifican sus afirmaciones, según las pasó DEMO.
+
+**En una línea:** el avión era mixto. Tenía visor HUD, pantalla de radar, navegación inercial y alertador, sobre un tablero lleno de relojes. No era una cabina de pantallas.
+
+Fuentes (todas leídas, salvo que se diga):
+- **[SCI]** Mariano Sciaroni, "El 23 de mayo de 1982 y la Segunda Escuadrilla…", revista de la Escuela de Guerra Naval n.º 67 (sitio de la Armada): https://fadara.armada.mil.ar/assets/publicaciones/doc/malvinas-escuadrilla-aviacion-naval-sciaroni20220505115148.pdf. La más fuerte: es sobre los aviones argentinos y cita a sus pilotos.
+- **[JOR]** Cap. de Corbeta Gustavo Jordán, "El avión Super Etendard en la guerra de las Falkland", Revista de Marina (Chile), 5/1988: https://revistamarina.cl/revistas/1988/5/jordan.pdf (leída en la copia de archive.org). Cita en su bibliografía el libro de Haynes de 1983.
+- **[COM]** COMAERO, "Équipements II" (historia oficial francesa del equipamiento aeronáutico): https://www.irsem.fr/storage/file_manager_files/2025/03/52-carpentier-equipements-ii.pdf
+- **[LAR]** Marcelo Larraquy, "La Guerra Invisible", extracto: https://fundacionmalvinas.org/4-de-mayo/. Relato de un periodista, no la voz directa de los pilotos.
+- **[BED]** Augusto Bedacarratz, texto propio: https://www.infobae.com/sociedad/2019/05/19/el-piloto-naval-que-hundio-al-sheffield-en-malvinas-los-ingleses-planeaban-atacar-a-los-super-etendard-en-el-continente/
+- **[CAP]** Claudio Caputti, "La historia del radar Agave" (foro Interdefensa, 2013; copia de archive.org). Secundaria, sin fuentes citadas.
+- **[BAN]** Fotos de cabina de Emmanuel Banon, un Super Étendard **francés** con el Agave original, Landivisiau, unos diez años antes de 2003: https://www.aircraftresourcecenter.com/awa01/501-600/awa523-SuperEtendard-Banon/00.shtm. La cabina argentina puede diferir en detalles.
+- **[FFA]** http://www.ffaa.net/aircraft/super-etendard/super-etendard_fr.htm
+
+**1. HUD: CONFIRMADO.**
+- Thomson-CSF VE 120, de tubo de rayos catódicos, el primero de ese tipo hecho por Thomson-CSF en Francia [COM].
+- Mostraba horizonte, velocidad, altura y rumbo. A pedido del piloto, la información del radar para apuntar [JOR].
+- Los pilotos argentinos lo usaron: el entrenamiento en Francia incluía el HUD y el inercial (Ramón Josa, citado por La Nación, 26/8/2026).
+- El 4 de mayo "el visor" marcaba las millas al blanco, y al enganchar mostraba el buque con una letra **A**, de *accroché* [LAR].
+- El color no figura en ninguna fuente leída. No se encontró un dibujo de la simbología de 1982.
+
+**2. Radar Agave: CONFIRMADO.**
+- **Pantalla:** redonda, a la derecha del tablero, al lado del HUD [BAN]; tubo de 10 cm [CAP]. Color del trazo: no encontrado (en las fotos está apagada).
+- **Qué dibujaba:** ecos, sin nombres. "Tres ecos, uno grande al medio, y dos chicos" (Barraza, 25 de mayo, La Nación). El avión no podía saber qué buque era: eso lo aportaba el Neptune [BED].
+- **Modos:** búsqueda aire-aire, búsqueda aire-superficie, designación para el misil, seguimiento automático, telemetría y mapa del terreno [JOR].
+- **Barrido:** 70° a cada lado. Escalas de 5 a 80 millas [JOR].
+- **Imagen congelada:** podía dejar de emitir y conservar la imagen [CAP]; la usaron el 4 de mayo [JOR].
+- **Alcance** (punto 1 de "EL RADAR AGAVE"): un destructor, del orden de **45 millas** (83 km); un patrullero, 25; un avión, de 10 a 16 [JOR]. Volando a 300–600 m, de 50 a 55 km contra un buque grande o mediano [CAP]. El `ALCANCE_KM: 90` del juego queda cerca del máximo.
+- **El 4 de mayo** (punto 2): emitieron dos veces; la primera no dio ecos. Esa primera duró **5 segundos** [BED]; 3 según [CAP]. **Las alturas no coinciden:** 2.500 pies y después debajo de un techo de nubes de 600 pies [LAR]; 1.000 y 500 pies, estimadas [JOR]. El 23 de mayo, 2.500 pies en la primera de tres [SCI].
+
+**3. Navegación inercial: CONFIRMADO.**
+- **Fabricante:** SAGEM, con licencia de la norteamericana Kearfott [COM]. La tabla acierta. Modelo exacto: no encontrado.
+- **Error:** 1,2 millas por hora de vuelo. Alinearlo en tierra llevaba 8 minutos como mínimo [JOR].
+- **Qué cargaban:** la latitud y longitud que dictó el Neptune por radio, de corrido [LAR], se cargó en el inercial de los dos aviones [JOR].
+- **Cómo llegaba el blanco al Exocet:** el radar enganchaba el eco y el inercial le pasaba datos al misil. La designación tardaba **36 segundos** [JOR]. [CAP] dice otra cosa: datos cargados a mano y no menos de un minuto y medio. Sin resolver.
+- **Teclado o perillas, y qué leía el piloto:** no encontrado. Solo consta una "pantalla de navegación" Crouzet tipo 97 [JOR, que escribe "Creusot"].
+
+**4. Alertador radar (RWR): CONFIRMADO en los aviones argentinos en 1982.**
+- Thomson-CSF **BF**; ellos lo llamaban MAE. Sonó en los dos aviones el 23 de mayo. "Tuvimos una señal MAE en proa, en los dos aviones simultáneamente" (Agotegaray) [SCI].
+- **Qué daba:** solo distinguía un radar de búsqueda de uno de control de tiro, sin analizar la señal [SCI]. Indicaba al menos una dirección ("en proa") y había una **luz de alarma** (Cabanillas, que lo escuchó por radio) [SCI].
+- También detectó a los buques el 4 y el 25 de mayo [JOR].
+- **Daba falsas alarmas:** las dos del 23 de mayo; una pudo ser el radar de un Hércules propio [SCI].
+- Dónde estaba el indicador en el tablero y qué sonido hacía: no encontrado.
+
+**4 bis. Chaff y bengalas: NO ENCONTRADO para los argentinos en 1982.**
+- Ninguna fuente leída los menciona a bordo. No prueba que no los tuvieran.
+- Lo francés: el contenedor DB-3141 se vio "en los modelos franceses" [JOR], y los lanzadores Alkan 5081 son del estándar 4, que la aviación naval francesa recibió desde octubre de 2000 [FFA].
+
+**5. Relojes: CONFIRMADO, la mayoría.** Se leen en [BAN]: horizonte de bola grande al centro, horizonte de reserva, velocidad, altímetro, vueltas y tobera del motor, presión hidráulica, radioaltímetro, consumo y cantidad de combustible. Digitales, solo los números de las radios (VHF y VOR/ILS). Debajo del HUD hay una fila de botones de modo (se leen AS, AA, INT, FUS, EXT).
+
+**6. La columna del A-4:**
+- **Sin radar en el B y el Q:** confirmado para el Q (http://malvinasguerraaerea.blogspot.com/2016/11/los-4q-skyhawk-del-grupo-aereo.html). Para el B, ya estaba en ARMAMENTO_1982.md §6.
+- **Radar del C "fuera de uso":** a medias. Llegaron con el AN/APG-53A; servía en solo 6 de los 25 comprados (https://www.hyperscale.com/features/2001/a4cpc_1.htm, modelismo), y los técnicos lo mantuvieron mientras pudieron (el blog de arriba). Cuántos andaban en mayo de 1982: no encontrado.
+- **Sin RWR:** confirmado para el B (Carballo, ARMAMENTO_1982.md §6). En el Q no figura en la lista de equipos, pero ninguna fuente dice que no lo tuviera. La Armada empezó en 1978 un lanzador de chaff para el Q y lo canceló (el mismo blog).
+- **Tipo de mira:** no encontrado.
+
+**Lo que hoy el juego muestra distinto** (para decidir, sin cambiar nada):
+- El radar del Super Étendard le pone nombre a cada cosa, misiles incluidos (`src/render/radarSE.js`). El Agave mostraba ecos sin nombre. Lo pidió el autor.
+- El Super Étendard no tiene un alertador propio. La regla "sin RWR, el aviso es humano" (SPEC_MODO_PASADA.md) vale para el A-4, no para él.
+- Lleva chafitas y bengalas como los demás: sin fuente para 1982.
+- El radar se prende desde los 22 m (`ALT_MIN`); los relatos hablan de entre 150 y 760 m.
+
+**Falta:** el color de la pantalla y del HUD, la simbología, el indicador del BF y el panel del inercial. Una foto de una cabina argentina encendida, o un piloto o mecánico de la Escuadrilla, lo resolvería.
+
+**Decisión del autor:** pendiente.

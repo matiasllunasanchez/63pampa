@@ -74,6 +74,9 @@ va como `PENDIENTE`. **Ninguno nombra personas.**
   bajaron a tres de CUÑA. Una bomba de ORO atravesó a la Glasgow de lado a lado y estalló en el agua: el
   destructor quedó fuera de combate el resto de la guerra. Al volver, uno de ORO cruzó Pradera del Ganso
   y lo derribó la antiaérea propia.*
+- **Corregido el 22/12 (OK del autor):** bombardeaba solo la Glasgow, la Brilliant la cubría; y el Sea Wolf bajó
+  a dos de CUÑA, el tercero se estrelló en el mar al esquivar otro. Textos en `R2_ESQUEMAS.md`; fuentes en
+  `PREGUNTAS_HISTORICAS.md`, «La Glasgow (r2)».
 
 ### La Ardent
 - **Descripción:** *Tres A-4Q de la Armada, sin Hércules: cada litro contado. El blanco asignado no
