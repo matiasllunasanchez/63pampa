@@ -53,6 +53,9 @@ PIEZAS_CAPA = {'tanques_ala': ('tanques_ala', 'pilon_ala'), 'bombas_ala': ('bomb
 # `--sin-sonda`: hornea el avion SIN la sonda de reabastecimiento. La usa armar_juego.py para que la
 # columna nivelada se pueda simetrizar sin duplicar la sonda del A-4, que va de UN solo lado (ver ahi).
 SIN_SONDA = '--sin-sonda' in ARGS
+# `--con-tren` (22/12): el avion CON las ruedas afuera y sin carga, para verlo ESTACIONADO (la base de la pantalla de dificultad;
+# lo arma tools/blender/armar_estacionados.py)
+CON_TREN = '--con-tren' in ARGS
 MODELO = arg('--modelo', 'out/sky.json')
 OUT = os.path.join(AQUI, arg('--out', 'out/sky_cel'))
 FW = FH = int(arg('--px', '84'))
@@ -880,7 +883,7 @@ if __name__ == '__main__':
         mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
         K = dict(mat_cel=mat_cel, mat_cel_nodo=mat_cel_nodo, mat_emisivo=mat_emisivo, lin=lin,
                  perilla=perilla, mezcla=mezcla, ocultar_si=ocultar_si,
-                 cargas=bool(GUARDAR or CAPA), controles=CONTROLES, insignias=SELECTOR, vista=VISTA)
+                 cargas=bool(GUARDAR or CAPA or CON_TREN), controles=CONTROLES, insignias=SELECTOR, vista=VISTA)
         raiz = mod.construir(MODELO, T, K) if MODELO in getattr(mod, 'FICHAS', {}) else getattr(mod, MODELO)(T, K)
         # LA COMPENSACION DE CABECEO PROPIA de una ficha (`ras_pitch`, 9/12: ver modelos.py A4): el armador la deja en la
         # raiz del modelo (los cazas de modelos.py y los de modelos_aviones.py, que llegan por getattr)
@@ -899,6 +902,10 @@ if __name__ == '__main__':
                 if ob.name in todas: ob.hide_render = True        # las otras cargas: afuera
                 elif CAPA == 'tren': ob.hide_render = True        # el tren va entero (ver PIEZAS_CAPA)
                 else: ob.is_holdout = True                        # el avion: tapa sin pintar
+        if CON_TREN and not CAPA:
+            for g, obs in K.get('piezas', {}).items():
+                if g != 'tren':
+                    for o in obs: o.hide_render = True
     if SIN_SONDA:
         for ob in raiz.children_recursive:
             if ob.name.startswith('sonda'): ob.hide_render = True

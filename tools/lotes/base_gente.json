@@ -1,0 +1,17 @@
+[
+ {
+  "out": "assets/source/fondos/base_gente/mecanicos_a.png",
+  "prompt": "Three separate small full body figures of 1980s air force ground crew mechanics, side by side in one row, far apart from each other, seen from a high three-quarter camera angle. Left figure: mechanic kneeling on one knee, facing right, reaching forward with a big wrench in his hand. Middle figure: mechanic standing, facing left, head tilted looking up, one arm raised high holding an orange rag. Right figure: mechanic walking to the right, leaning forward, pushing a yellow wheeled tool cart with both arms. Olive green overalls, dark cap, black boots. Simple chunky readable silhouettes, few flat colors, bold dark outlines, limbs clearly separated from the body. Plain white background, wide empty margins, no ground, no shadow under feet.",
+  "style": "rd_core__default", "w": 384, "h": 160, "remove_bg": true
+ },
+ {
+  "out": "assets/source/fondos/base_gente/pilotos_a.png",
+  "prompt": "Three separate small full body figures of a 1980s air base, side by side in one row, far apart from each other, seen from a high three-quarter camera angle. Left figure: ground marshaller seen from the front, standing with legs apart and both arms raised up in a wide V, holding a short orange signal wand in each hand, orange vest over olive overalls, ear protectors. Middle figure: fighter pilot standing, facing right, olive green flight suit, white flight helmet held under his arm at the hip, short dark hair. Right figure: fighter pilot walking to the left, one hand raised in greeting, olive green flight suit, grey survival vest, short dark hair. Simple chunky readable silhouettes, few flat colors, bold dark outlines, limbs clearly separated from the body. Plain white background, wide empty margins, no ground, no shadow under feet.",
+  "style": "rd_core__default", "w": 384, "h": 160, "remove_bg": true
+ },
+ {
+  "out": "assets/source/fondos/base_gente/objetos_a.png",
+  "prompt": "Four separate airfield ground equipment objects, side by side in one row, far apart from each other, seen from a high three-quarter camera angle. First: a yellow wheeled tool cart with drawers and a red toolbox on top. Second: a short yellow boarding ladder for a fighter cockpit, standing. Third: an olive green upright fuel drum with a hand pump and hose. Fourth: a small low yellow aircraft tow tractor with four black wheels, an empty seat and a steering wheel, facing right. Simple chunky readable shapes, few flat colors, bold dark outlines. Plain white background, wide empty margins, no ground, no shadow under the objects.",
+  "style": "rd_core__default", "w": 448, "h": 160, "remove_bg": true
+ }
+]

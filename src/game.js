@@ -12512,7 +12512,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       }
       if (S.state === 'results') screens.drawResults({ lastRun, resRow, resT, t: run.t, bg: winBg });
       if (S.state === 'brief') screens.drawBrief({ mission: curMission(), goalLabel: goalOf(curMission()).label(curMission().goal), briefT, t: run.t });
-      if (S.state === 'victory') screens.drawVictory({ score: run.score, levelT, t: run.t });
+      if (S.state === 'victory') screens.drawVictory({ score: run.score, levelT, t: run.t, bg: winBg });
       if (S.state === 'epilogue' || S.state === 'story')
         screens.drawStory({ dlg, state: S.state, t: run.t, canAdvance: dialogue.canAdvance() });
       // EL INTERSTICIAL VA ACA ADENTRO, con la historia y no con los menus: dibuja en la grilla de
@@ -12544,7 +12544,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         ctx.restore();
       }
       if (S.state === 'libroavion' && libro) menus.drawLibroAvion({ m: libroDef(), sel: libroAvSel, cap: libroCap, t: run.t, mouse: { x: puntero.x / U, y: puntero.y / U, on: performance.now() - puntero.t < 6000 } });
-      if (S.state === 'dificultad') menus.drawDificultad({ sel: difSel, difs: DIFICULTADES, t: run.t });
+      if (S.state === 'dificultad') menus.drawDificultad({ sel: difSel, difs: DIFICULTADES, pl: PLANES[selPlane], t: run.t });
       const crMenu = subMenu === 'cr' || subMenu === 'crapuesta' || subMenu === 'crfin';
       if (S.state === 'quickmenu' && crMenu) menus.drawContrarreloj({ sel: quickSel, rows: quickRows(), vista: subMenu, t: run.t, puntos: Math.round(puntosCuenta),
         apuesta: crSys.apuestaDe(puntosCuenta), eleccion: crSys.eleccion(), corrida: crSys.actual(), mejores: crMejores(), puesto: crPuesto });
@@ -12712,13 +12712,13 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // (la sustitucion vive en `padTexto`, arriba: la comparten esta pantalla y las lecciones.
       // 'cruceta' se deja: vale para las dos familias)
       const padTxt = padTexto;
-      if (S.state === 'options') menus.drawOptions({
+      if (S.state === 'options' && !optCtrl) menus.drawOptions({
         t: run.t, sel: optRow,
         rows: optFilas().map(filaVista), edit: optEdit && !optCtrl, keys: optPie(), quieta: optMouse,
         tema: { nombre: musicaOn() ? temaMenuNombre() : '', cambia: musicaOn(), modo: musModoTxt(), apagada: !musicaOn() },   // la placa del tema, arriba a la derecha (9/12)
       });
-      // LOS CONTROLES abiertos desde OPCIONES: encima, con su propio panel
-      if (S.state === 'options' && optCtrl) menus.drawControles({ tab: ctrlTab, scroll: ctrlScroll, foco: ctrlFoco, padTxt: padActivo() ? padTxt : null, joy: padActivo(), velo: false });
+      // LOS CONTROLES abiertos desde OPCIONES: en su lugar, sobre la misma foto (22/12)
+      if (S.state === 'options' && optCtrl) menus.drawControles({ tab: ctrlTab, scroll: ctrlScroll, foco: ctrlFoco, padTxt: padActivo() ? padTxt : null, joy: padActivo() });
       if (S.state === 'options' && avisoReinicio) menus.drawAvisoReinicio({ sel: avisoReinicio.sel, t: performance.now() / 1000 });
       if (avisoRestaurar && (S.state === 'options' || (paused && pauseView === 'opciones'))) menus.drawAvisoRestaurar({ sel: avisoRestaurar.sel, t: performance.now() / 1000, enJuego: !!paused });
       // MEJORAS DEL PICHON: mismo snapshot de solo lectura que OPCIONES. `card` se resuelve acá

@@ -3,9 +3,10 @@
 //
 // La hoja se dibuja en la grilla del mock (960 x 540): `ctx.scale(0.5)` sobre la nativa de los menus. La lista, en la nativa.
 import { nombreMenu, enMayus } from '../data/nombres_menu.js';   // (21/12) el nombre de la salida en mayuscula y minuscula
-import { ctx, W as NW, H as NH, panel, menuFont, labelFont, planoFont, uiFont, tinta, lapiz as aLapiz, fuenteCruda } from './ctx.js';
-import { P, UI } from '../data/palette.js';
-import { cinta, cintaAncha } from './papel.js';
+import { ctx, W as NW, H as NH, panel, labelFont, planoFont, uiFont, lapiz as aLapiz } from './ctx.js';
+import { UI } from '../data/palette.js';
+import { hojaPegada, cintaAncha } from './papel.js';
+import { tituloLogo, anchoTitulo, entra, maquina, FILA_L, cuerpoChica, filaMaquina, rotuloParte } from './estilo.js';
 import { T, tx, fechaMin } from '../core/i18n.js';
 import { LIBRO_VUELO } from '../data/libro_vuelo.js';
 import { LIBRO_MAPA, CORTE, PUNTOS, BASES, CREDITO_COSTA, JUAN, TRAZOS, NOMBRES, DESEMBARCO } from '../data/libro_mapa.js';
@@ -304,54 +305,46 @@ function hoja(fila, textOf, dia, av = () => 1) {
 }
 
 // ---------- LA COLUMNA DE LA IZQUIERDA ----------
-const X = 15, XR = 192, Y_FIN = NH - 10;
-/** Escribe `s` en `max` px, achicando la letra si hace falta. */
-function entra(s, x, y, fuente, px, max, tin = null) {
-  ctx.font = fuente(px);
-  while (px > 5 && ctx.measureText(s).width > max) { px -= 0.25; ctx.font = fuente(px); }
-  if (tin) tinta(s, x, y, tin, s.length); else ctx.fillText(s, x, y);
-}
-/** LA MAQUINA DE ESCRIBIR de las cintas (20/12, el autor: "estas deberian ir iguales, la de libro de vuelo con maquina de escribir"). */
-const maquina = px => fuenteCruda('SpecialElite', px);
+// EN SU HOJA, A MAQUINA (22/12, el autor: "a medida que nos vamos metiendo en la historia van apareciendo papeles, máquinas de escribir y
+// JUAN quizás"; y a pasar la lista a papel: "Sí, seguí"): todo lo escrito a la izquierda va en un papel, los nombres incluidos, y lo
+// elegido lleva la insignia de los menus (render/estilo.js) en vez de la tira. HOJA_L: el papel; la del plano se apoya encima
+const X = 21, XR = 191, HOJA_L = { x: 5, y: 7, w: 194, fin: NH - 6 }, Y_FIN = NH - 17;
 function orden(cual, y) {
   let x = X; ctx.font = labelFont(9);
-  const pon = (t, col, a) => { ctx.fillStyle = col; ctx.globalAlpha = a; ctx.fillText(t, x, y); x += ctx.measureText(t).width; };
-  const op = (id, t) => pon(t, cual === id ? P.acento : P.dim, cual === id ? 1 : 0.6);
-  pon('<  ', P.acento, 0.7); op('fechas', enMayus(T('libroOrdenFechas'))); pon('  ·  ', P.dim, 0.5); op('misiones', enMayus(T('libroOrdenMisiones'))); pon('  >', P.acento, 0.7);
-  ctx.globalAlpha = 1;
+  const pon = (t, col) => { ctx.fillStyle = col; ctx.fillText(t, x, y); x += ctx.measureText(t).width; };
+  const op = (id, t) => pon(t, cual === id ? UI.sello : UI.tintaBaja);
+  pon('<  ', UI.sello); op('fechas', enMayus(T('libroOrdenFechas'))); pon('  ·  ', UI.tintaBaja); op('misiones', enMayus(T('libroOrdenMisiones'))); pon('  >', UI.sello);
 }
 function siguen(y, dir) {
-  ctx.fillStyle = P.acento; ctx.globalAlpha = 0.85; ctx.beginPath();
-  ctx.moveTo(XR - 7, y - 4 * dir); ctx.lineTo(XR, y - 4 * dir); ctx.lineTo(XR - 3.5, y); ctx.fill(); ctx.globalAlpha = 1;
+  ctx.fillStyle = UI.sello; ctx.beginPath();
+  ctx.moveTo(XR - 7, y - 4 * dir); ctx.lineTo(XR, y - 4 * dir); ctx.lineTo(XR - 3.5, y); ctx.fill();
 }
 function lista(w, textOf) {
-  const { rows, sel } = w;
-  let y0 = 60;
-  if (w.vista === 'dia') { ctx.fillStyle = P.body; entra(tx(w.diaFecha || ''), X, y0, labelFont, 11, XR - X); y0 += 18; }
-  else orden(w.orden, 38);
-  const alto = i => { const r = rows[i]; return r.head ? 15 : r.back ? 16 : r.disabled ? (i === sel ? 21 : 11) : 24; };
+  const { rows, sel } = w, esDia = w.vista === 'dia', y0 = esDia ? 66 : 63;
+  const alto = i => { const r = rows[i]; return r.head ? 15 : r.back ? 19 : r.disabled ? (i === sel ? FILA_L : 11) : FILA_L; };
   // la ventana: arranca lo mas arriba que deja ver la marcada entera y la que sigue
   let i0 = 0;
   const hasta = b => { let h = 0; for (let k = i0; k <= b; k++) h += alto(k); return h; };
   while (i0 < sel && y0 + hasta(Math.min(rows.length - 1, sel + 1)) > Y_FIN) i0++;
+  // LA HOJA mide lo que mide la lista (con una de las que vienen abierta, asi no cambia al mover el cursor) y no pasa de la pantalla
+  const todo = rows.reduce((h, r) => h + (r.head ? 15 : r.back ? 19 : r.disabled ? 11 : FILA_L), 0) + (rows.some(r => r.disabled) ? FILA_L - 11 : 0);
+  hojaPegada(HOJA_L.x, HOJA_L.y, HOJA_L.w, Math.min(HOJA_L.fin, y0 + todo) - HOJA_L.y, { dobla: false, cintas: [], id: 'libro|lista' });
+  const tit = enMayus(T('campSecLibro'));
+  tituloLogo(tit, X, 32, Math.min(15, 15 * (XR - X) / anchoTitulo(tit, 15)), UI.sello);
+  if (esDia) entra(tx(w.diaFecha || ''), X, 47, maquina, 10, XR - X, UI.tinta); else orden(w.orden, 46);
+  const pxChica = cuerpoChica(rows.filter(r => !r.head && !r.back && !r.disabled).map(r => textOf(r).desc || ''), XR - X);
   let y = y0, i = i0;
   for (; i < rows.length && y + alto(i) <= Y_FIN + 8; i++) {
     const r = rows[i], on = i === sel;
     ctx.textAlign = 'left';
-    if (r.head) { ctx.fillStyle = P.dim; ctx.font = labelFont(9); ctx.fillText(enMayus(T(r.head)), X, y + 3); y += alto(i); continue; }
-    const t = textOf(r), col = r.disabled ? (on ? UI.tintaBaja : '#7c878c') : r.back ? (on ? UI.sello : '#b08a7e') : on ? UI.tinta : P.ink;
-    const dos = t.desc && !r.back && (on || !r.disabled);
-    if (on) {
-      cinta(X - 7, y - (dos ? 8.2 : 10), XR - X + 13, dos ? 19.6 : 14, 3);   // (21/12) el libro, mas adentro: la RECORTADA
-    }
-    ctx.fillStyle = col; entra(enMayus(t.name), X, y, menuFont, r.disabled ? 6.5 : 8, XR - X);
-    // la linea chica: en la cinta marcada, a maquina y en tinta (como las cintas de los menus); en las otras, sobre el fondo oscuro,
-    // la de los subtitulos de los menus (21/12, "Mayus - minus": la de estencil no tiene minusculas)
-    if (dos) { ctx.fillStyle = on ? UI.tinta : P.dim; if (on) entra(t.desc, X, y + 8, maquina, 7.5, XR - X, UI.tinta); else entra(t.desc, X, y + 8, labelFont, 7, XR - X); }
-    y += alto(i);
+    if (r.head) { rotuloParte(enMayus(T(r.head)), X, y + 3, XR - X); y += alto(i); continue; }
+    if (r.back) y += 3;
+    const t = textOf(r), col = on ? UI.sello : r.disabled ? UI.tintaBaja : r.back ? '#8a4a38' : UI.tinta;
+    filaMaquina({ x: X, y, ancho: XR - X, nombre: enMayus(t.name), desc: !r.back && (on || !r.disabled) ? t.desc : '', on, col, px: r.disabled ? 7 : 8.5, pxChica });
+    y += alto(i) - (r.back ? 3 : 0);
   }
-  if (i0 > 0) siguen(y0 - 12, -1);
-  if (i < rows.length) siguen(NH - 5, 1);
+  if (i0 > 0) siguen(y0 - 10, -1);
+  if (i < rows.length) siguen(NH - 11, 1);
 }
 // ---------- JUAN ----------
 /** Los trazos de la linea `li` (la ultima suma los que no nombro ninguna) y cuanto tardan. */
@@ -397,7 +390,7 @@ export function drawLibroPapel(w, textOf) {
     const { m, li, t } = w.intro;
     G = G_JUAN; hoja(w.rows[w.sel], textOf, [], q => avance(m, li, t, q)); G = G_LISTA;
   } else {
-    ctx.textAlign = 'left'; ctx.fillStyle = P.acento; ctx.font = menuFont(12); ctx.fillText(enMayus(T('campSecLibro')), X, 24);
+    ctx.textAlign = 'left';
     lista(w, textOf); hoja(w.rows[w.sel], textOf, w.dia || []);
   }
   ctx.textAlign = 'left';

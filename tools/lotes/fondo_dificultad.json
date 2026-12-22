@@ -1,0 +1,30 @@
+[
+ {
+  "out": "assets/source/fondos/dificultad_a.png",
+  "prompt": "High elevated three-quarter view, as seen from a control tower, looking down on a wide EMPTY concrete military airfield apron. The large concrete floor fills the lower two thirds of the picture, dry, clean and smooth, with thin joints between slabs, a few faded white parking lines and small old oil stains. The whole floor is completely empty: no aircraft, no vehicles, no people, no objects standing on it. Two corrugated metal arched hangars and a small control tower far away along the top edge. Clear cold winter morning, pale blue sky with thin clouds, long soft shadows. Flat Patagonian steppe and low hills beyond, early 1980s air base. Bold dark outlines, dithered shading, muted realistic colors, crisp details. No rain, no text, no letters, no flags, no airplanes.",
+  "style": "rd_core__default",
+  "w": 480,
+  "h": 270
+ },
+ {
+  "out": "assets/source/fondos/dificultad_b.png",
+  "prompt": "High elevated three-quarter view, as seen from a control tower, looking down on a wide EMPTY concrete military airfield apron. The large concrete floor fills the lower two thirds of the picture, dry, clean and smooth, with thin joints between slabs, a few faded white parking lines and small old oil stains. The whole floor is completely empty: no aircraft, no vehicles, no people, no objects standing on it. A row of low corrugated hangars with closed doors along the top right edge, a windsock far away. Sunset, warm orange horizon and dark blue sky above, the concrete catches a warm glow. Flat Patagonian steppe and low hills beyond, early 1980s air base. Bold dark outlines, dithered shading, muted realistic colors, crisp details. No rain, no text, no letters, no flags, no airplanes.",
+  "style": "rd_core__default",
+  "w": 480,
+  "h": 270
+ },
+ {
+  "out": "assets/source/fondos/dificultad_c.png",
+  "prompt": "High elevated three-quarter view, as seen from a control tower, looking down on a wide EMPTY concrete military airfield apron. The large concrete floor fills the lower two thirds of the picture, dry, clean and smooth, with thin joints between slabs, a few faded white parking lines and small old oil stains. The whole floor is completely empty: no aircraft, no vehicles, no people, no objects standing on it. One big open hangar at the top right corner with warm light inside, sandbag walls at its sides. Dusk before dawn, deep blue sky, cool blue concrete, a few small apron lamps far away. Flat Patagonian steppe and low hills beyond, early 1980s air base. Bold dark outlines, dithered shading, muted realistic colors, crisp details. No rain, no text, no letters, no flags, no airplanes.",
+  "style": "rd_core__default",
+  "w": 480,
+  "h": 270
+ },
+ {
+  "out": "assets/source/fondos/dificultad_d.png",
+  "prompt": "High elevated three-quarter view, as seen from a control tower, looking down on a wide EMPTY concrete military airfield apron. The large concrete floor fills the lower two thirds of the picture, dry, clean and smooth, with thin joints between slabs, a few faded white parking lines and small old oil stains. The whole floor is completely empty: no aircraft, no vehicles, no people, no objects standing on it. Camouflaged arched shelters and earth berms along the top edge, a distant runway behind. Overcast cold afternoon, layered grey clouds, soft even light, grey green steppe grass. Flat Patagonian steppe and low hills beyond, early 1980s air base. Bold dark outlines, dithered shading, muted realistic colors, crisp details. No rain, no text, no letters, no flags, no airplanes.",
+  "style": "rd_core__default",
+  "w": 480,
+  "h": 270
+ }
+]
