@@ -57,6 +57,9 @@ export function tx(v) {
   const k = v.trim();
   return EN[k] != null ? EN[k] : v;
 }
+/** EL NOMBRE DE UN BUQUE COMO SE MUESTRA (22/12, el autor: "y pone INVENCIBLE no INVINCIBLE"). 'HMS INVINCIBLE' es la clave en ships.js,
+ *  armamento.js, blanco.js… y no cambia: esto va solo al DIBUJAR. En castellano, sin HMS (mezclaria los dos idiomas). */
+export const buqueTx = n => (n === 'HMS INVINCIBLE' && LANG === 'es' ? 'INVENCIBLE' : n);
 
 /** LA FECHA DEL LIBRO EN MINUSCULA (21/12, el autor via DEMO: "no usar mayuscula"): los datos la traen en mayusculas
  *  («30 DE MAYO DE 1982», «30 MAY 1982») y se muestra «30 de mayo de 1982» / «30 May 1982» — en ingles el mes va con mayuscula. */

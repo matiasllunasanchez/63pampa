@@ -6,6 +6,7 @@
 //   · EL CONTADOR DE FPS (OPCIONES -> FPS, apagado de fabrica): un rotulo del HTML arriba a la izquierda, AFUERA del
 //     canvas — no cambia ni un pixel del juego, y no se graba en las capturas del canvas.
 import { SC } from './ctx.js';
+import { limiteFps } from '../core/limite_fps.js';
 
 const MAX = 3600;   // cuadros que se recuerdan por modo (un minuto a 60 fps): los ultimos, no todos
 const modos = new Map();   // clave -> { iv: Float32Array, tr: Float32Array, n, i, total }
@@ -49,6 +50,7 @@ export function cuadro(now, trabajo, clave, poder = false) {
 }
 
 const pct = (a, n, k) => { const s = Array.from(a.subarray(0, n)).sort((x, y) => x - y); return s[Math.min(n - 1, Math.floor((n - 1) * k))]; };
+const media = (a, n) => { let s = 0; for (let k = 0; k < n; k++) s += a[k]; return s / n; };   // (con 60 en un monitor de 144 los pasos son desparejos: la mediana diria 72 o 48)
 const f1 = v => (Math.round(v * 10) / 10).toFixed(1);
 
 /** El texto del informe (sin lo de la placa, que lo pone electron/main.js). */
@@ -59,6 +61,8 @@ export function informe() {
   const cv = document.getElementById('g');
   let nit = '?'; try { nit = JSON.parse(localStorage.getItem('rasante_nitidez')) || 'alta'; } catch (e) { nit = 'alta'; }
   L.push('NITIDEZ: ' + String(nit).toUpperCase() + ' (guardada; vale al reiniciar) · buffer x' + SC + (/[?&]sc=/.test(location.search) ? ' (forzado por ?sc)' : ''));
+  L.push('LIMITE DE FPS: ' + ({ no: 'SIN LIMITE', 60: '60', mitad: 'LA MITAD DEL MONITOR' })[limiteFps.modo()] +
+    (limiteFps.modo() === 'no' ? '' : limiteFps.activo() ? ' (a ' + f1(limiteFps.fps()) + ')' : ' (no limita en este monitor)') + ' · refresco ' + (f1(limiteFps.hz()) + ' Hz'));
   const mem = performance.memory;
   if (mem) L.push('MEMORIA JS de la pagina: ' + Math.round(mem.usedJSHeapSize / 1048576) + ' MB usados de ' + Math.round(mem.jsHeapSizeLimit / 1048576) + ' MB');
   if (cv) L.push('CANVAS: ' + cv.width + 'x' + cv.height + ' · se ve a ' + Math.round(cv.getBoundingClientRect().width) + 'x' + Math.round(cv.getBoundingClientRect().height) + ' (px CSS)');
@@ -67,7 +71,7 @@ export function informe() {
   for (const [k, m] of modos) {
     if (m.n < 30) continue;
     const p50 = pct(m.iv, m.n, 0.5), p95 = pct(m.iv, m.n, 0.95), p99 = pct(m.iv, m.n, 0.99);
-    L.push(k.padEnd(20) + String(m.total).padStart(9) + String(Math.round(1000 / p50)).padStart(6) + '   ' +
+    L.push(k.padEnd(20) + String(m.total).padStart(9) + String(Math.round(1000 / media(m.iv, m.n))).padStart(6) + '   ' +
       (f1(p50) + ' / ' + f1(p95) + ' / ' + f1(p99)).padEnd(31) + f1(pct(m.tr, m.n, 0.5)) + ' / ' + f1(pct(m.tr, m.n, 0.95)) + ' / ' + f1(pct(m.tr, m.n, 0.99)));
   }
   if (poderes.length) {
@@ -104,7 +108,7 @@ export function setVerFps(v) {
 
 function pintarRotulo() {
   if (!rotulo || !recientes.length) return;
-  const s = recientes.slice().sort((x, y) => x - y), med = s[Math.floor((s.length - 1) * 0.5)], peor = s[s.length - 1];
+  const s = recientes.slice().sort((x, y) => x - y), med = media(s, s.length), peor = s[s.length - 1];
   rotulo.textContent = 'FPS ' + Math.round(1000 / med) + ' · ' + f1(med) + ' ms · peor ' + f1(peor) + ' ms';
   recientes.length = 0;
 }

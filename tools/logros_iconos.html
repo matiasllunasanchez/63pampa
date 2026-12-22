@@ -10,7 +10,7 @@
   <script type="module">
     import { albumIcono } from '../src/render/menus.js';
     import { ctx, cv } from '../src/render/ctx.js';
-    import { ALBUM } from '../src/data/album.js';
+    import { ALBUM, REGISTRO } from '../src/data/album.js';
     import { PLANES } from '../src/data/planes.js';
     import { LOGROS } from '../src/data/logros.js';
     import { EN } from '../src/data/en/index.js';
@@ -43,7 +43,7 @@
       ctx.save(); try { m.drawEstampitaAviso && m.drawEstampitaAviso({ t0: 0 }, 0, PLANES); } catch (e) { } ctx.restore(); ctx.restore();
       const filas = [];
       for (const l of LOGROS) {
-        const e = ALBUM.find(x => x.id === (l.estampita || l.icono));
+        const e = [...ALBUM, ...REGISTRO].find(x => x.id === (l.estampita || l.icono));
         filas.push({ l, e, nom: l.name || (e ? nombre(e.name, e) : { es: '', en: '' }) });
       }
       // precarga: un pase que dispara la carga de las imagenes, y se espera

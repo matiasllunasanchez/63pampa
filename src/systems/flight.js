@@ -694,8 +694,9 @@ export function flightSystem(dt, deps) {
     // donde estaba; al soltar vuelve sola. Sin nafta no sube; con el motor cortado (recalentado), tampoco
     // (12/12, pedido del autor via DEMO: sin escalones fijos, que pueda quedar en 74 o 76): CONTINUA otra vez, como el 7/12;
     // las cuatro zonas de GAS_ZONAS son bandas (velocidad, recarga, turbo desde la TURBO_ZONA), no muescas
-    pasoMuesca(run, dtL, { sube: gasOn, baja: !!inp.gasDn, eje: axN, barreS: R.BARRE_S, sinSubir: !!run.regCorte });
-    const mano = (gasOn ? 1 : 0) - (inp.gasDn ? 1 : 0) + axN;
+    const salto = run.fuel > 0 ? inp.gasRueda || 0 : Math.min(0, inp.gasRueda || 0); inp.gasRueda = 0;   // (22/12: la ruedita)
+    pasoMuesca(run, dtL, { sube: gasOn, baja: !!inp.gasDn, eje: axN, salto, barreS: R.BARRE_S, sinSubir: !!run.regCorte });
+    const mano = (gasOn ? 1 : 0) - (inp.gasDn ? 1 : 0) + axN + salto;
     if (inp.brake) {
       if (run.regFrenoG == null) run.regFrenoG = run.throttle;
       if (run.throttle > R.FRENO_GAS) run.throttle = Math.max(R.FRENO_GAS, run.throttle - dtL / R.FRENO_BAJA_S);

@@ -1,0 +1,8 @@
+[
+ {
+  "out": "assets/source/hud/cartas/metralla_e.png",
+  "prompt": "A Colt Mk 12 20 mm jet aircraft cannon firing, slim long steel barrel pointing to the upper left with a bright orange and yellow muzzle flash at its tip, thin gas tube above the barrel, long machined grey steel receiver with a round feeder on top, belt of brass 20 mm shells hanging at the back. Clean dark outline, flat shaded volumes, bright steel highlights, crisp details, isolated on a plain white background, no text.",
+  "input": "assets/source/hud/cartas/metralla_maqueta2.png", "strength": 0.3,
+  "style": "rd_core__default", "w": 96, "h": 96, "remove_bg": true
+ }
+]

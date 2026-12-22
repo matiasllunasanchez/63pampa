@@ -1,0 +1,13 @@
+[
+ {
+  "out": "assets/source/hud/cartas/llave_a.png",
+  "prompt": "A single adjustable wrench, a steel crescent spanner with a knurled adjusting screw, lying diagonally over a square riveted aluminium aircraft skin panel. Worn polished steel with bright highlights, some grease stains and scratches, grey panel with rows of small round rivets and seams, wrench casting a short shadow on the panel. Clean dark outline, flat shaded volumes, muted military colors, readable at small size, centered, isolated on a plain white background, no ground, no floor, no text, no letters.",
+  "style": "rd_core__default", "w": 96, "h": 96, "remove_bg": true
+ },
+ {
+  "out": "assets/source/hud/cartas/llave_b.png",
+  "prompt": "A steel adjustable wrench with its jaw open, worn and shiny, lying diagonally on top of a square grey riveted aircraft metal panel with rounded rivets along its edges. Clean dark outline, strong volume and contrast between the bright wrench and the darker panel, flat shading, muted colors, readable at small size, same composition.",
+  "input": "assets/source/hud/cartas/llave_maqueta.png", "strength": 0.55,
+  "style": "rd_core__default", "w": 96, "h": 96, "remove_bg": true
+ }
+]

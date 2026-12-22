@@ -24,7 +24,7 @@
 import { ctx, W, H, px, pxFino } from './ctx.js';
 import { P } from '../data/palette.js';
 import { alfaVida, reloj } from '../core/vidaBarra.js';
-import { T } from '../core/i18n.js';
+import { T, buqueTx } from '../core/i18n.js';
 import { run } from '../core/run.js';
 import { cfg } from '../core/state.js';
 import { drawMira } from './miras.js';
@@ -158,7 +158,7 @@ export function drawPasada(w) {
     if (rs && rs.w > 2) {
       ctx.globalAlpha = aName * 0.6;
       ctx.font = '6px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = P.dim;
-      ctx.fillText(objectiveShip, rs.x + rs.w / 2, rs.y - 5);
+      ctx.fillText(buqueTx(objectiveShip), rs.x + rs.w / 2, rs.y - 5);
       ctx.globalAlpha = 1;
     }
   }
@@ -528,7 +528,7 @@ export function drawPasada(w) {
   // ---- letterbox + tablero ----
   ctx.fillStyle = '#05080b'; ctx.fillRect(0, 0, W, 13); ctx.fillRect(0, H - 13, W, 13);
   ctx.font = 'bold 8px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = P.warn;
-  ctx.fillText(T('pasada_title') + '  ·  ' + objectiveShip, W / 2, 9);
+  ctx.fillText(T('pasada_title') + '  ·  ' + buqueTx(objectiveShip), W / 2, 9);
 
   if (dmgShown()) {
     const iv = Math.max(0, Math.min(1, run.integ / 100));

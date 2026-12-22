@@ -12,11 +12,11 @@ export const zonaDe = th => (th || 0) <= 1e-6 ? 0 : Math.min(N, Math.ceil(Math.m
 export const muescaDe = r => zonaDe(r.throttle || 0);
 
 /** Un paso de la palanca, continuo: `sube`/`baja` la corren a 1/`barreS` por segundo, `eje` (el stick der., -1..1) suma su
- *  parte. `sinSubir` (sin nafta, motor cortado): solo baja. */
-export function pasoMuesca(r, dt, { sube = false, baja = false, eje = 0, barreS = 1, sinSubir = false } = {}) {
+ *  parte. `salto` (22/12): lo que pidio la ruedita, de una. `sinSubir` (sin nafta, motor cortado): solo baja. */
+export function pasoMuesca(r, dt, { sube = false, baja = false, eje = 0, salto = 0, barreS = 1, sinSubir = false } = {}) {
   let mano = (sube ? 1 : 0) - (baja ? 1 : 0) + (eje || 0);
-  if (sinSubir) mano = Math.min(0, mano);
-  r.throttle = Math.max(0, Math.min(1, (r.throttle || 0) + mano * dt / Math.max(0.05, barreS)));
+  if (sinSubir) { mano = Math.min(0, mano); salto = Math.min(0, salto); }
+  r.throttle = Math.max(0, Math.min(1, (r.throttle || 0) + mano * dt / Math.max(0.05, barreS) + salto));
   return r.throttle;
 }
 

@@ -171,6 +171,9 @@ if __name__ == '__main__':
     # `--escala N`: el mismo encuadre N veces mas grande (para mirar el MODELO, no la hoja)
     esc = int(H.arg('--escala', '1'))
     H.FW, H.FH = S['fw'] * esc, S['fh'] * esc
+    # (22/12) `sol` y `bandas`: la luz propia de una hoja (el Exocet en vuelo)
+    if 'sol' in S: H.SOL = S['sol']
+    if 'bandas' in S: H.BANDAS = S['bandas']
     sc = H.limpiar()
     T = H.vacio_tres()
     camara(T)
@@ -190,7 +193,9 @@ if __name__ == '__main__':
         H.guardar(T, primero)
     else:
         os.makedirs(OUT, exist_ok=True)
+        parte, partes = (int(x) for x in H.arg('--parte', '0/1').split('/'))   # (22/12) `--parte 0/4`: un cuarto de los cuadros, para hornear en paralelo
         for i, fr in enumerate(S['frames']):
+            if i % partes != parte: continue
             raiz = fuentes[fr['modelo']]
             mostrar(raiz); posar(raiz, fr)
             bpy.context.view_layer.update()

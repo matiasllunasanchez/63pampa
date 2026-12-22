@@ -31,13 +31,15 @@ import { VOL_FABRICA } from './data/mezcla.js';
 import { tirarFallas, esquirla as tirarEsquirla, estadoAvion, reparar as repararFallas, textoFallas, BASE_T, FALLAS_K } from './data/fallas.js';
 import { ofertaSuelta, precioDe, TIENDA_N, CARTAS as CARTAS_SUELTAS, BANCO_KM, momentumDe, soporteDe, espoletasDe, potenciaDe, escudoDe, bombaSuelta, abDuraDe, abEsperaDe } from './data/banco_suelto.js';
 import { leeDe } from './data/cartas_lee.js';
-import { ALBUM, ALBUM_KEY, ALBUM_CATS, ALBUM_AVION_S } from './data/album.js';
+import { ALBUM, REGISTRO, ALBUM_KEY, ALBUM_CATS, ALBUM_AVION_S, destapadas, fundir, cuentan } from './data/album.js';
+import { AVIONES_FENIX, AVIONES_ABIERTOS } from './data/album_lista.js';
+import * as hechosSys from './systems/album_hechos.js';
 import { logrosGanados, LOGROS } from './data/logros.js';
 import { FAUNA_VISTA } from './data/fauna.js';
 import { pasoMuesca, muescaDe } from './core/muescas.js';
 import { descPlano } from './data/desc_iconos.js';
 import { nombreMenu } from './data/nombres_menu.js';
-import { tx as txDato } from './core/i18n.js';   // (el ingles de las cartas al elegirlas: data/en/cartas.js)
+import { tx as txDato, buqueTx } from './core/i18n.js';   // (el ingles de las cartas al elegirlas: data/en/cartas.js)
 import { perfilDe, puedeManiobra, capacidadesDe, frenaAlRas } from './data/perfiles.js';
 import * as frio from './systems/frio.js';
 import { BRUMA, GOTA_NOCHE } from './data/tuning.js';
@@ -60,6 +62,7 @@ dialogue.usarIdioma(getLang);   // (8/12, revision de Steam: las lineas en el id
 import { S, setState, cfg, cam, plane, stats, resetPlane, resetStats, CTRL_DIRECT, CTRL_BANK, CTRL_MIRA } from './core/state.js';
 import { hzWorld, stepHorizon } from './core/horizon.js';
 import { cabina, enCabina, CABINA } from './core/cabina.js';
+import { limiteFps, MITAD_HZ } from './core/limite_fps.js';
 import { nuevaVista, pasoVista, faltaVer, EYEC_VISTA } from './core/eyeccion_islas.js';
 import { obstacles, soldiers, bullets, missiles, pmissiles, parts, popups, streaks, wake, gusts, estallidos,
          prune, clearWorld } from './core/world.js';
@@ -124,6 +127,8 @@ import * as rankingSys from './systems/ranking.js';
 import * as estad from './systems/estadisticas.js';   // (21/12: la pantalla ESTADISTICAS)
 import * as seawolfSys from './systems/seawolf.js';
 import * as artilleria from './systems/artilleria.js';
+import * as coposSys from './systems/copos.js';
+import { drawCopos } from './render/copos.js';
 import * as capas from './systems/capas.js';
 import { intensidadCruda, suavizar } from './core/intensidad.js';
 import { PISTAS_CAPAS, CAPAS_PRUEBA } from './data/musica_capas.js';
@@ -221,7 +226,7 @@ import { setFrente, sortearFrente, resetFrente, hayFrente, frenteManda, stepFren
 import { drawFrenteMuro, drawFrenteNiebla, solTapado } from './render/frente.js';
 import { drawRayos } from './render/rayos.js';
 import { stepTormenta, resetTormenta, fogonazoTormenta, rayosVivos, rayoCerca } from './systems/tormenta.js';
-import { nocheDe, drawNoche, tableroNoche, luzNoche, drawReflejoLuna, preparaLuces } from './render/noche.js';
+import { nocheDe, drawNoche, luzNoche, drawReflejoLuna, preparaLuces } from './render/noche.js';
 import { mirar as mirarDelante, dejar as dejarDelante } from './render/delante.js';
 import { drawAtardecer } from './render/atardecer.js';   // (10-11/12: el atardecer, cielo naranja y mar carbon)
 import { NOCHE } from './data/noche.js';
@@ -230,6 +235,7 @@ import * as menus from './render/menus.js';
 import { drawMapaIslas, marco as marcoMapa } from './render/islas_mapa.js';
 import { drawRedIslas, drawAmenazas } from './render/islas_radar.js';
 import * as rendimiento from './render/rendimiento.js';   // (21/12) rendimiento.txt y el contador de FPS
+import { sigueCamara, UI_CORRE, conUI } from './render/temblor.js';
 import { LOOK, pantalla as unaPantalla, luzTablero } from './render/unaImagen.js';   // (21/12) UNA SOLA IMAGEN, de prueba
 // cuanto sol hay por cielo (el reflejo en los vidrios) y en que estados va la pantalla de UNA SOLA IMAGEN
 const SOL_CIELO = { sun: 1, clear: 1, dusk: 0.8, dawn: 0.9, cloudy: 0.3, storm: 0.1, night: 0.5, moon: 0.7 };
@@ -752,7 +758,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // EL GAS SE QUEDA DONDE ESTABA (13/12, el autor via DEMO: en el CICLO, con el mando, "al elegir una carta el gas bajo a
       // cero"): la palanca vuelve con el valor de antes del banco y sin lo que el mando haya dejado apretado de gas o freno
       if (bancoGas != null) { run.throttle = bancoGas; bancoGas = null; }
-      run.regFrenoG = null; inp.gasUp = inp.gasDn = inp.gasAx = 0;
+      run.regFrenoG = null; inp.gasUp = inp.gasDn = inp.gasAx = inp.gasRueda = 0;
       setState('play');
       beep(880, 0.12, 'square', 0.06);
       cartel(txDato(c.name), P.accent, descPlano(txDato(c.desc), txDato));   // (la estampita nueva sale en su aviso de abajo a la derecha)
@@ -833,7 +839,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       const cz = caza.active();
       // (23/11, el autor: "si Puerto Argentino me avisa de los Harriers tiene que ser como Condor, solo que en vez de Condor
       // debe decir PUERTO ARGENTINO, y usar el icono de radio"): por la radio, no un cartel
-      if (cz && !cazaAntes && run.radarMalv) { beep(430, 0.06, 'square', 0.04); decirLinea('PUERTO ARGENTINO: ' + T('radarMalv_harrier')); }
+      if (cz && !cazaAntes && run.radarMalv) { beep(430, 0.06, 'square', 0.04); decirLinea('PUERTO ARGENTINO: ' + T('radarMalv_harrier')); albumDescubrir('est:radarMalvinas'); }
       cazaAntes = cz;
       const ey = run.eyectados || 0;
       if (ey > eyectVistos) { if (run.rescate) for (let i = eyectVistos; i < ey; i++) rescates.push(40); eyectVistos = ey; }
@@ -933,12 +939,14 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       if (!suelto() || S.state !== 'play') return;
       if (run.lives < 2) { beep(140, 0.09, 'square', 0.05); tagAvion(alMando(run), T('base_ultimo'), P.warn); return; }
       const n = alMando(run);
+      const conFallas = estadoAvion(fallasDe(n)) !== 'bien';
       pedirCambio();
       if (S.state !== 'relevo') return;            // el cambio no salio (trabado): tampoco se va
       // el que salio quedo al fondo de la fila: se lo saca de ahi y va a la base
       const i = run.orden.lastIndexOf(n);
       if (i >= 0) run.orden.splice(i, 1);
       run.lives--;
+      if (conFallas) albumDescubrir('est:fallas');   // (el ALBUM, 21/12)
       (run.enBase = run.enBase || []).push({ n, t: BASE_T });
       tagAvion(n, T('base_va', { n: squad.pilotName(n) || '' }), '#9fb3c0', T('base_va_sub', { s: BASE_T }));
     }
@@ -954,7 +962,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       for (const n of fila) {
         if (run.lives < 2) break;
         run.orden.splice(run.orden.indexOf(n), 1);
-        run.lives--; mandados++;
+        run.lives--; mandados++; albumDescubrir('est:fallas');
         (run.enBase = run.enBase || []).push({ n, t: BASE_T });
         tagAvion(n, T('base_va', { n: squad.pilotName(n) || '' }), '#9fb3c0', T('base_va_sub', { s: BASE_T }));   // (17/12: cada uno en su fila)
       }
@@ -1415,7 +1423,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     // (3/12, el autor: "modo productivo real (el que tiene 2 misiones) dejar skyhawks y superetendard solo en ciclo de muerte y
     // por la patria. El resto de aviones dejarlos visibles pero no seleccionables"): en la FULL, en esos dos modos, se eligen
     // los Skyhawk (A-4B y A-4Q) y el Super Étendard; los demas con candado. Los otros modos de la FULL siguen con todos.
-    const FULL_PATRIA_CICLO = ['sky', 'a4q', 'a4c', 'supere'];   // (6/12: + el A-4C, otro Skyhawk)
+    const FULL_PATRIA_CICLO = AVIONES_ABIERTOS;   // (6/12: + el A-4C, otro Skyhawk)
     const avionBloqueado = i => {
       if (DEV || TODO || (typeof window !== 'undefined' && window.__trailerAviones)) return false;
       // (4/12, el autor: "no hay avion para probar sobrevuelo"): el SOBREVUELO abre el selector con gameMode 'survival'
@@ -1787,6 +1795,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         if (mejor) m.cebo = mejor;
       }
       run.cargaTanque = 0;
+      if (!(libro && libro.tut)) albumDescubrir('est:tanques');   // (el ALBUM, 21/12)
       beep(240, 0.12, 'square', 0.06, 90);
       run.shake = Math.max(run.shake, 1.5);
       const gana = Math.round((velRelativa(naftaSys.colgadoAhora(bombasAhora)) / velAntes - 1) * 100);
@@ -2213,7 +2222,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     /** Un cuadro del motor de historia. Devuelve la señal de pressDialogue() ('complete', 'next',
      *  'scene', 'end') o null; QUIEN DECIDE A DONDE IR es el que llama, no el motor. */
     function stepStory(dt) {
-      const before = dlg.typed, palAntes = dialogue.palabrasVisibles(), scAntes = dialogue.scene();
+      const before = dlg.typed + dlg.luego, palAntes = dialogue.palabrasVisibles(), scAntes = dialogue.scene();
       const auto = dialogue.stepDialogue(dt);
       // LA TARJETA DE MISION SUENA DISTINTO (autor, 16/10): un beep al azar por PALABRA del titulo y
       // la tecla de verdad (short_key) por cada letra de abajo, sobre el zumbido de la pantalla.
@@ -2225,8 +2234,8 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // "cada 3 letras a ver"): a 15 letras por segundo la tecla sonaba como una rafaga; de a tres queda
       // en 5 por segundo. La que no suena tampoco cae al tic.
       const TECLA_CADA = 3;
-      if (dlg.typed > before && !isMuted()) {
-        if (enTarjeta) { if (dlg.typed % TECLA_CADA === 1 && !sfxOne('tecla')) beep(1300 + Math.random() * 1100, 0.014, 'square', 0.013); }
+      if (dlg.typed + dlg.luego > before && !isMuted()) {
+        if (enTarjeta) { if (!dlg.luego && dlg.typed % TECLA_CADA === 1 && !sfxOne('tecla')) beep(1300 + Math.random() * 1100, 0.014, 'square', 0.013); }
         else beep(1300 + Math.random() * 1100, 0.014, 'square', 0.013);
       }
       // gracia de 0.4 s AL EMPEZAR LA SECUENCIA: la tecla que confirmo CAMPAÑA en el menu no debe
@@ -2428,12 +2437,18 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     // se miro en el album. El menu principal las cuenta en la fila ALBUM y cada figurita lleva su marca hasta que el
     // cursor pasa por ella. En vuelo, un tema nuevo sale con cartel; una carta, en el cartel de la eleccion.
     const albumNuevos = albumLeer(ALBUM_KEY + '_nuevos');
+    for (const id of [...albumNuevos]) if (!ALBUM.some(e => e.id === id)) albumNuevos.delete(id);   // (21/12: lo que dejo de ser estampita)
+    // LO DE ANTES (21/12/2026, data/album_lista.js `de`): lo guardado no se borra nunca. La primera vez, las estampitas nuevas que
+    // cuentan algo que ya se tenia quedan ganadas, aparte (`_fund`): se ven, pero no son un hecho y no dan el logro.
+    const albumFund = (() => { try { const g = localStorage.getItem(ALBUM_KEY + '_fund'); if (g != null) return new Set(JSON.parse(g)); } catch (e) { }
+      const f = fundir(albumVistos); try { localStorage.setItem(ALBUM_KEY + '_fund', JSON.stringify(f)); } catch (e) { } return new Set(f); })();
+    let albumDest = destapadas(albumVistos, albumFund);   // lo que se ve destapado
     /** LA COLA DE AVISOS de estampita nueva: se muestran de a una, abajo a la derecha (`albumAviso` la que va). */
     const albumAvisos = []; let albumAviso = null;
     // DONDE VA (19/12, via DEMO, lo vio VISUALES: tapaba la brujula, el cañon y la bomba, y el PRÓXIMA ETAPA del tutorial). EN VUELO, el lugar
     // libre mas bajo del borde derecho, arriba de los relojes: ni placas, ni voces, ni el cartel del centro, ni el avion. EN EL FIN DE
     // UNA ETAPA del tutorial, al lado de las estrellas. En cualquier otra pantalla espera en la cola: sale en el vuelo que sigue
-    const EST = menus.AVISO_EST, EST_FIN_Y = 56, EST_Y = 115;   // (EST_Y: deja lugar a las lenguetas que suben de los relojes, SIN PREPARAR)
+    const EST = menus.AVISO_EST, EST_FIN_Y = 53, EST_Y = 109;   // (EST_Y: deja lugar a las lenguetas que suben de los relojes, SIN PREPARAR)
     function cajasEstampita() {
       if (S.state === 'results') return lastRun && lastRun.tut ? [] : null;
       if (S.state !== 'play' || paused || dlgPausa || (islas.enPasillo() && !islas.listo())) return null;
@@ -2447,9 +2462,11 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     /** Destapa `id`. Devuelve true si era nueva. `rapido`: vale tambien en JUEGO RAPIDO (VIENTOS, el SOBREVUELO DE LAS
      *  ISLAS…), que corre con S.test puesto pero es un modo de juego, no una herramienta (las estampitas de fauna, 5/12) */
     function albumDescubrir(id, rapido) {
-      if (!id || albumVistos.has(id) || (sinRastro() && !(rapido && testBack === 'quickmenu')) || !ALBUM.some(e => e.id === id)) return false;
-      albumVistos.add(id); albumNuevos.add(id); albumGuardar();
-      const e = ALBUM.find(x => x.id === id);
+      if (!id || albumVistos.has(id) || (sinRastro() && !(rapido && testBack === 'quickmenu')) || !(ALBUM.some(e => e.id === id) || REGISTRO.some(e => e.id === id))) return false;
+      // (21/12) se anota TODO —los logros miran tambien las cartas elegidas—, pero avisa solo lo que es estampita y no se veia
+      const e = albumDest.has(id) ? null : ALBUM.find(x => x.id === id);
+      albumVistos.add(id); if (e) albumNuevos.add(id); albumGuardar(); albumDest = destapadas(albumVistos, albumFund);
+      if (id.startsWith('avion:') && AVIONES_FENIX.includes(id.slice(6))) albumDescubrir('est:fenix', rapido);
       // (23/11, el autor: "las estampitas que aparezcan abajo a la derecha como los logros de Steam"): toda la que se
       // destapa, en la cola del aviso (menus.drawEstampitaAviso); ya no en el cartel del medio
       if (e) albumAvisos.push(e);
@@ -2472,7 +2489,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     function logrosAlDia() {
       const st = logrosSteam(); if (!st) return;
       let falto = false;
-      for (const api of logrosGanados(albumVistos, ALBUM)) {
+      for (const api of logrosGanados(albumVistos, REGISTRO, { lista: ALBUM, vistos: albumDest })) {
         if (logrosDados.has(api)) continue;
         if (st.logro(api)) logrosDados.add(api); else falto = true;
       }
@@ -2490,7 +2507,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     /** LA ESTAMPITA AMPLIADA (19/12, via DEMO): confirmar o el clic en la marcada la abre grande; confirmar, volver o un clic la
      *  cierran en la misma. Las tapadas no se amplian. */
     let albumZoom = false;
-    const albumVe = e => !!e && (TODO ? albumTodo : albumVistos).has(e.id);
+    const albumVe = e => !!e && (TODO ? albumTodo : albumDest).has(e.id);
     function albumOk() {
       if (!albumZoom && !albumVe(albumLista()[albumSel])) { beep(220, 0.06, 'square', 0.04); return; }
       albumZoom = !albumZoom; beep(albumZoom ? 600 : 400, 0.06, 'square', 0.05);
@@ -2546,7 +2563,25 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       puntosPrev = sc;   // (al arrancar otra corrida vuelve a 0: se sigue contando desde ahi)
     }
     /** MISION COMPLETADA: el avion con que se volo, y en el libro de vuelo la salida y su buque. */
+    // LOS HECHOS DEL VUELO (21/12, systems/album_hechos.js): lo que pasa este cuadro, y las estampitas que se ganan con eso
+    hechosSys.ponerClases([...albumLeer(ALBUM_KEY + '_radares')]);
+    let albumClases = hechosSys.clasesVistas().length;
+    function albumHechos(dt) {
+      if (S.state !== 'play' || sinRastro() || (libro && libro.tut)) return;
+      const bl = blancoSys.estado(), conRadar = cfg.radar !== 'voz' && cfg.radar !== 'off';
+      const ids = hechosSys.paso({ dist: run.dist, overheat: !!run.overheat, trabado: !!run.trabado, bombaTrabada: blancoSys.trabada(),
+        msl: run.msl || 0, chapitas: run.chapitas || 0, chapitasMax: run.chapitasMax || 0, enganados: missiles.filter(m => m.cebo && (m.cebo.chapitas || m.cebo.esBengala)),
+        visto: conRadar && !!run.radarVisto, det: conRadar ? run.detection : 0, arriba: conRadar && !!run.radarVisto,
+        clase: bl.on && bl.nombre ? SHIP_CLASS[bl.nombre] || null : null,
+        rozaTierra: run.scrapeT > 0 && esTierraEn(plane.x, run.dist + PZ), momentum: tempo.active(),
+        hundido: !!bl.hundido, itb: !!bl.golpeItb, bomba: bl.bomba, sal: (run.sal || 0) >= SALITRE.AVISO, conRadar }, dt);
+      for (const id of ids) albumDescubrir(id);
+      if (hechosSys.clasesVistas().length !== albumClases) { albumClases = hechosSys.clasesVistas().length;
+        try { localStorage.setItem(ALBUM_KEY + '_radares', JSON.stringify(hechosSys.clasesVistas())); } catch (e) { } }
+    }
     function albumMisionCumplida() {
+      if ((run.sal || 0) >= SALITRE.AVISO) albumDescubrir('est:siliconado');
+      if (libro && !libro.tut && (libroDef() || {}).id === 'r5') albumDescubrir('est:kc130');
       const pl = PLANES[selPlane]; if (pl) albumDescubrir('avion:' + pl.key);
       const m = libro && !libro.tut ? libroDef() : null;
       if (m) { albumDescubrir('mision:' + m.id); if (m.goal && m.goal.ship) albumDescubrir('buque:' + m.goal.ship); }
@@ -2685,7 +2720,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // (los nombres cortos: los del ranking no entran en la hoja)
       const arcade = ['patria', 'ciclo', 'vientos', 'vientos_pasa', 'vientos_tiro', 'vientos_paz', 'contrarreloj', 'islas'].map(id => ({ id, nombre: T('est_m_' + id) }));
       menus.drawEstadisticas({ tab: estadTab, t: run.t, datos: estad.leer(), muestra: estadMuestra, puntos: estadMuestra ? 1843260 : puntosCuenta, arcade,
-        estampitas: [albumVistos.size, ALBUM.length], logros: [logrosGanados(albumVistos, ALBUM).length, LOGROS.length],
+        estampitas: [albumDest.size, cuentan(ALBUM, albumDest).length], logros: [logrosGanados(albumVistos, REGISTRO, { lista: ALBUM, vistos: albumDest }).length, LOGROS.length],
         tutorial: [TUTORIAL_ETAPAS.filter((e, k) => etapaHecha(k)).length, TUTORIAL_ETAPAS.length] });
     }
     /** FIN DE UNA CORRIDA: sube la mision, con su avion, y el total de la cuenta (solo libro de vuelo y modos sueltos). */
@@ -3487,7 +3522,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       if (pauseView === 'menu') { const n = pauseRows().length; pauseSel = (pauseSel + dir + n) % n; }
       else if (pauseView === 'opciones') { if (optEdit || avisoRestaurar) return; optMouse = false; const f = pausaFilas(), n = f.length; opcSel = Math.min(opcSel, n - 1);
         for (let k = 0; k < n; k++) { opcSel = (opcSel + dir + n) % n; if (!pausaEsHead(f[opcSel])) break; } }
-      else if (pauseView === 'cartas') { cartasLeer = Math.max(0, Math.min(cartasLeerMax, cartasLeer + dir * 30)); return; }
+      else if (pauseView === 'cartas') { cartaElige(menus.cartaFila(cartasSel, dir)); return; }   // (22/12) ▲▼: la fila de arriba o la de abajo de la mano
       else if (pauseView === 'save') {
         const n = pauseSaveRows().length;
         if (n) saveSel = (saveSel + dir + n) % n;
@@ -3505,10 +3540,22 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         if (!optEdit) { if (dir > 0) pauseConfirm(); return; }   // (8/12) ► sobre la fila = entrar, como en OPCIONES
         const r = pausaFilas()[opcSel]; if (r && !r.open) { rowChange(r, dir); beep(520, 0.04, 'square', 0.03); } return; }
       if (pauseView !== 'cartas' || cartasN < 2) return;
-      const s2 = Math.max(0, Math.min(cartasN - 1, cartasSel + dir));
+      cartaElige(cartasSel + dir);
+    }
+    /** Pasar a la carta `i` de VER CARTAS: crece a la izquierda. */
+    function cartaElige(i) {
+      const s2 = Math.max(0, Math.min(cartasN - 1, i));
       if (s2 === cartasSel) return;
       cartasSel = s2; cartasLeer = cartasLeerV = 0; cartasCrece = 0;
       beep(520, 0.05, 'square', 0.04);
+    }
+    /** EL MOUSE EN LAS CARTAS (22/12), en coordenadas nativas. En VER CARTAS pasar por encima la elige; en el banco y la tienda, el
+     *  clic en una de los costados la trae al medio y el clic en la del medio la elige. Devuelve si la pantalla es suya. */
+    function cartasPuntero(x, y, clic) {
+      if (paused && pauseView === 'cartas') { const i = menus.cartaEn(x, y, cartasSel); if (i >= 0) cartaElige(i); return true; }
+      if (S.state !== 'banco' || paused || !bancoOffer) return false;
+      if (clic) { const i = menus.cartaEn(x, y, bancoSel); if (i === bancoSel) bancoConfirm(); else if (i >= 0) bancoNav(i - bancoSel); }
+      return true;
     }
     function pauseConfirm() {
       if (pauseView === 'opciones') {
@@ -4292,7 +4339,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         out.push({ x: h.x, y: h.y, z: zvCaza(h.z), w: 8, h: 3, txt: T('rse_jet'), mun: false });
       }
       const b = blancoSys.estado();
-      if (b.on && b.z > PZ && b.z < BL_BLANCO.VISIBLE_Z) out.push({ x: BL_BLANCO.X, y: b.base + 5, z: zVista(b.z), w: BL_BLANCO.LEN, h: 10, txt: b.nombre || T('rse_mast'), mun: false });
+      if (b.on && b.z > PZ && b.z < BL_BLANCO.VISIBLE_Z) out.push({ x: BL_BLANCO.X, y: b.base + 5, z: zVista(b.z), w: BL_BLANCO.LEN, h: 10, txt: b.nombre || T('rse_mast'), mun: false, fijo: !!run.seLock });
       for (const m of missiles) {
         if (m.done || m.z <= PZ + 1 || m.z > PZ + RADAR_SE_LEJOS) continue;
         out.push({ x: m.x, y: m.y, z: m.z, w: 1.5, h: 1.5, txt: T(RADAR_SE_MISIL[m.tipo] || RADAR_SE_MISIL[m.def] || 'rse_m'), mun: true });
@@ -4570,6 +4617,15 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       ctx.save();
       ctx.restore();
       for (const s of e.sky.filter(s => s.vivo).sort((a, b) => b.z - a.z)) squadRender.drawAvionVuelo('a4c', s.x, s.y, s.z, s.bank, { bank: s.pb || 0, pitch: s.pp || 0, giro: e.pasa >= 0 ? 0 : squadRender.tonelCompa(e.t, e.sky.indexOf(s)) });   // (13/12: y su tonel, cada tanto)
+    }
+    /** LO QUE UN COPO NEGRO NO PUEDE TAPAR (render/copos.js): los misiles que vienen, las piezas marcadas del buque y la mira, en pantalla. */
+    function coposCuida() {
+      if (!coposSys.snapshot().length) return [];
+      const l = [proj(plane.x, plane.y, 110)], b = blancoSys.estado();
+      if (pointer.on) l.push({ x: pointer.x, y: pointer.y });
+      for (const m of missiles) if (!m.done && m.z > PZ) l.push(proj(m.x, m.y, m.buque ? zVista(m.z) : m.z));
+      if (b.on && !b.hundido) for (const s of b.sistemas) if (s.estado !== 'fuera') { const c = cajaSistema(s); l.push(proj(c.x, c.y + c.hy, zVista(b.z))); }
+      return l;
     }
     /** Un cuadro de vuelo del misil (despues de flightSystem): el piso de velocidad, la nafta roja y el techo. */
     function pasoExoPil(dt) {
@@ -5555,7 +5611,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     /** EL NOMBRE QUE SE MUESTRA del objetivo: en CICLO DE MUERTE no tiene nombre ("al azar, sin nombre e
      *  infinitos", PLAN_ROGUELIKE_SUELTOS §4); en lo demas, el del buque. (`objectiveShip` sigue siendo la
      *  clave del buque: de ella salen su perfil, su defensa y su Pulso.) */
-    const nombreObjetivo = () => (gameMode === 'cycle' && suelto() ? T('ciclo_objetivo') : txDato(objectiveShip));   // (el CASCO DE PRÁCTICA del tutorial: data/en/misiones.js)
+    const nombreObjetivo = () => (gameMode === 'cycle' && suelto() ? T('ciclo_objetivo') : buqueTx(txDato(objectiveShip)));   // (el CASCO DE PRÁCTICA del tutorial: data/en/misiones.js)
     function setRunObjective(keepMusic) {
       if (gameMode === 'campaign' || gameMode === 'cycle' || gameMode === 'arena' || gameMode === 'pasadas') {
         const m = curMission(), g = goalOf(m);
@@ -5858,8 +5914,8 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         get: () => cfg.escala || 'llenar', save: 'rasante_escala2', set: v => { cfg.escala = v; setEscalaModo(v); } },
       // LA NITIDEZ (21/12, el autor via DEMO: "Yes, with the toggle"): ALTA dibuja a la resolucion del monitor (render/ctx.js SC),
       // BAJA vuelve al buffer de siempre, para PCs flojas. El buffer se arma al cargar: se aplica al reiniciar
-      // UNA SOLA IMAGEN (21/12, el autor via DEMO, de prueba): barrido y grano sobre todo, la luz del cielo en el tablero y la
-      // mira y los marcos de los dialogos en pixel (render/unaImagen.js). Prendida de fabrica; apagada queda apagada
+      // UNA SOLA IMAGEN (21/12, el autor via DEMO, de prueba): barrido y grano sobre todo, la luz del cielo en el tablero y
+      // los marcos de los dialogos en pixel (render/unaImagen.js). Prendida de fabrica; apagada queda apagada
       { desc: 'optdUnaImagen', label: () => T('optUnaImagen'), opts: ['no', 'si'], names: () => [T('optNo'), T('optYes')], def: 'si',   // (21/12, el autor: "Sí, dejala": prendida de fabrica. La clave es nueva para que no gane un NO guardado mientras era de prueba)
         get: () => cfg.unaImagen || 'si', save: 'rasante_una_imagen_prueba', set: v => { cfg.unaImagen = v; LOOK.una = v === 'si'; } },
       { desc: 'optdNitidez', label: () => T('optNitidez') + ' · ' + T('optAlReiniciar'), opts: ['alta', 'baja'], names: () => [T('optNitidez_alta'), T('optNitidez_baja')],
@@ -5868,6 +5924,10 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // EL CONTADOR DE FPS (21/12, RENDIMIENTO): un rotulo afuera del juego, apagado de fabrica (render/rendimiento.js)
       { desc: 'optdFps', label: () => T('optFps'), opts: ['si', 'no'], names: yesNo, def: 'no',
         get: () => cfg.fps || 'no', save: 'rasante_fps', set: v => { cfg.fps = v; rendimiento.setVerFps(v === 'si'); } },
+      // EL LIMITE DE FPS (22/12, core/limite_fps.js): al instante, con vsync o sin
+      { desc: 'optdLimFps', label: () => T('optLimFps'), opts: ['no', '60', 'mitad'], def: 'no',
+        names: () => { const hz = limiteFps.hz(); return [T('optLimFps_no'), '60', T('optLimFps_mitad') + (hz >= MITAD_HZ ? ' · ' + Math.round(hz / 2) : '')]; },
+        get: () => cfg.limFps || 'no', save: 'rasante_limite_fps', set: v => { cfg.limFps = v; limiteFps.fijar(v); } },
       { desc: 'optdVsync', label: () => T('optVsync') + ' · ' + T('optAlReiniciar'), opts: ['si', 'no'], names: yesNo,
         def: 'si', get: () => cfg.vsync || (window.rasanteVentana && window.rasanteVentana.vsyncGuardado === false ? 'no' : 'si'), save: 'rasante_vsync',
         set: v => { cfg.vsync = v; if (window.rasanteVentana && window.rasanteVentana.vsync) window.rasanteVentana.vsync(v === 'si'); } },
@@ -6819,6 +6879,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     let rotLibro = null, rotSale = 0, hudEntra = 1;
     // EL ROTULO DE LA CARRERA JUGABLE (21/11): se queda mientras dura la primera pausa de dialogo y se va cuando se cierra
     let dspVisto = false, dspSale = 0;
+    let coposSfxT = 0;   // (22/12) el respiro entre un estallido negro que suena y el siguiente
     let fuegoBuqueOn = false;   // el buque de LA SUELTA te esta tirando (la artilleria activa)
     let piqueRafT = 0;   // el proximo pique de la rafaga del buque en el agua
     /** ¿Un despegue del TUTORIAL? (con carrera jugable o el de siempre): ahi el tutorial corre desde la pista */
@@ -7064,7 +7125,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       chLlenaT = -1; kRojo = 0;
       rasante.resetRasante();   // la barra del RASANTE es de la corrida: se gana volando bajo
       seawolfSys.reset();
-      artilleria.reset();
+      artilleria.reset(); coposSys.reset(); coposSfxT = 0;
       placaDefT = -1; sisRadioT = -9;
       reencareTrasChoque = false; reencareD = null; cicloSigueTrasRelevo = false;
       limpiarCarteles();
@@ -7086,8 +7147,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       charla.resetCharla(); charlaFin = false;   // ni la charla a medio decir de la corrida anterior
       estrellas.resetEstrellas();   // ni las estrellas de la corrida anterior: te buscan por lo que hiciste EN ESTA
       persec.resetPersec();   // PERSECUCION: idem con el lider
-      if (cabinaVuelve) { cabinaVuelve = false; if (islas.enPasillo()) islas.vistaCabina(); }   // (la cabina que se dejo al morir — solo LAS ISLAS: 17/12 el pasillo ya no tiene cabina)
-      if (!islas.enPasillo()) cabina.on = false;
+      islas.sinCabina();   // (22/12: toda corrida arranca afuera — ni la de la partida anterior ni la que se dejo al morir)
       caida = null; derribo = null; arrastre = null; exoPil = null; exoCerro = false; exoPilPend = false; exoSalida = null; exoTras = null; exoR5 = false; exoSky = null; exoMira = null; escFin = null; escBl = false; escPas = false; run.exoPil = false;   // LA CAIDA EN LLAMAS (y el avion perdido) del derribo anterior
       // …y en el MODO PERSECUCION se arma de entrada, con el roster de la corrida como pool de
       // lideres. No es una mecanica que aparece: es de lo que se trata la partida.
@@ -7404,6 +7464,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // EL MOUSE EN OPCIONES (8/12): pasar por encima marca la fila; un click la toma (o abre su pantalla); con el valor
       // tomado, un click en ◄ / ► lo corre y uno en la BARRA lo pone donde se clickeo; un click en otra fila la marca.
       // Devuelve true si el puntero era de las opciones. Vale tambien para las de la pausa (mismo dibujo, menus.OPT_HIT)
+      cartasPuntero: (x, y, clic) => cartasPuntero(x, y, clic),   // (22/12) VER CARTAS, el banco y la tienda
       optPuntero: (x, y, click) => {
         // el aviso de RESTAURAR: un click en un boton lo elige; el resto de la pantalla no hace nada mientras esta
         if (avisoRestaurar && (S.state === 'options' || paused)) {
@@ -7624,17 +7685,19 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         carteles.vivos = carteles.vivos.filter(c => !/^ZOOM /.test(c.txt));
         cartel('ZOOM ' + (3 - z) + '/3', P.accent);
       },
+      // [F9], sin mencion en ningun lado: la cabina de LAS ISLAS, en construccion (islas.js)
+      cabinaOculta: () => { if (S.state === 'play' && !paused && islas.enPasillo() && !cfg.devcam && !eyecVista) islas.cabinaOculta(); },
       cycleCamera: () => {
         // en el ARENA la misma tecla conmuta cabina ↔ tercera persona (decision del prompt:
         // toggle EN VIVO, no una opcion de menu)
         if (S.state === 'arena') { arena.toggleView(); return; }
         if (S.state === 'pasada') { pasada.toggleView(); return; }
         // EN EL PASILLO, la PRIMERA PERSONA (core/cabina.js, espiga F0 del 14/10): tercera ↔ cabina
-        // EN LAS ISLAS, las tres vistas de Dusk Patrol (arriba, atras y la cabina del pasillo)
+        // EN LAS ISLAS, las vistas de afuera (hoy hay una sola: camara.js CON_ARRIBA). La cabina va aparte, oculta: `cabinaOculta`
         if (islas.enPasillo()) {
-          const v = islas.cambiarVista();
+          const v = islas.cambiarVista(); if (v === null) return;
           beep(520 + v * 120, 0.05, 'square', 0.04);
-          cartel(T(['camArriba', 'camAtras', 'camCabina'][v]), P.accent);
+          cartel(T(['camArriba', 'camAtras'][v]), P.accent);
           return;
         }
         if (S.state === 'play' || S.state === 'takeoff') {
@@ -8073,7 +8136,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         obstacles.push(piloto);
         // (20/12, el autor via DEMO: "no se ve al piloto") LA CAMARA SE QUEDA CON EL — core/eyeccion_islas.js. Desde la cabina sale
         // a la de atras, como al morir: adentro del avion vacio no hay nada que ver
-        if (cabina.on) { cabinaVuelve = true; islas.vistaAtras(); }
+        if (cabina.on) islas.vistaAtras();
         eyecVista = Object.assign(nuevaVista(plane.x - cam.x), { o: piloto, g: islas.marco().g, ms: performance.now() });
         run.fuel = 0; run.boost = false;
         const causa = aPedido ? (rescate ? 'death_eyecto_islas_tierra' : 'death_eyecto_islas_mar') : (rescate ? 'death_eyecto_tierra' : 'death_eyecto_mar');
@@ -8846,7 +8909,6 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     // vista, rolando y en llamas, y revienta recien al tocar el agua o el suelo (crashFX). `deathT` se
     // queda en cero mientras cae: el fundido y la pantalla de fin cuentan desde el impacto.
     let caida = null;      // { t, vy, roll, dir } mientras el avion cae en llamas
-    let cabinaVuelve = false;   // se murio en la cabina: la camara salio a la de atras y vuelve en la proxima corrida
     // EL AVION QUE SE PIERDE AL AZAR (16/10), fuera de la campaña: lo que no es choque (misil, fuego) y
     // todavia esta en el aire. El objeto vive en el mundo (core/fx.js `derribar`); `derribo` es el del
     // ultimo avion, para que el fundido espere a que termine de caer.
@@ -8951,10 +9013,10 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // las del pasillo no existian—. En el prototipo revienta con cualquier causa (19/11, el autor)
       islas.estallarAvion(tipoDerribo(cause) === 'misil', cause === 'death_sea');
       // MORIR EN LA CABINA (20/11, el autor: "camara afuera a 3ra persona y explosion"): la camara sale a la de
-      // atras para ver estallar el avion, y vuelve a la cabina en la corrida siguiente. No al errar la bomba, ni
+      // atras para ver estallar el avion (22/12: y ahi se queda). No al errar la bomba, ni
       // al eyectarte o quedarte seco (ahi el avion no estalla).
       if (cabina.on && !erroSuelta(cause) && !/eyecto|seco|fuel/.test(cause)) {
-        if (islas.enPasillo()) { cabinaVuelve = true; islas.vistaAtras(); } else cabina.on = false;
+        if (islas.enPasillo()) islas.vistaAtras(); else cabina.on = false;
       }
       // EN CAMPAÑA, UN CHOQUE NO ES UN AVERIADO (8/10, el autor: "si un avion CHOCA fisicamente un
       // objeto, no puede detenerse ahi la camara y que el avion salga averiado — tiene que EXPLOTAR, y
@@ -9196,7 +9258,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         if (cfg.vert === 'reg') {
           // (REGULADOR, 7/12): la palanca como en vuelo — se queda donde la dejas (SHIFT / TAB, LB + stick der.)
           // (12/12) continua, como en vuelo (core/muescas.js)
-          pasoMuesca(run, dt, { sube: !!inp.gasUp, baja: !!inp.gasDn, eje: inp.gasAx || 0, barreS: REGULADOR.BARRE_S });
+          pasoMuesca(run, dt, { sube: !!inp.gasUp, baja: !!inp.gasDn, eje: inp.gasAx || 0, salto: inp.gasRueda || 0, barreS: REGULADOR.BARRE_S }); inp.gasRueda = 0;
           pasoCarreraReg(carrera, dt, run.throttle, cfg.coast, !!inp.u);
         } else pasoCarrera(carrera, dt, suaveD ? gasD : !!inp.u, cfg.coast, suaveD ? !!inp.u : true); }
       // (17/12, el autor via DEMO: "DESPEGANDO no aporta nada"): el cartel de la carrera se fue, en todos los modos
@@ -9349,7 +9411,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         chafitas: chapitasSys.nubesEnElAire().length > 0,
         marca: islas.marcado(), objIslas: !!islas.objetivoDe() && !islas.objetivoDe().vivo,
         vert: cfg.vert,   // (el GAS MODO: el paso del sostén es solo de SUAVE)
-        boost: !!run.boost, gas: run.throttle || 0,   // (14/12: la poscombustion del REGULADOR, TUT1_TURBO_REG)
+        boost: !!run.boost, gas: run.throttle || 0, carga: run.abCarga ?? 1,   // (14/12: la poscombustion del REGULADOR, TUT1_TURBO_REG)
         radio: radioOcupada(),   // (la que habla y la que espera turno: la pausa no se abre encima de ninguna)
         // (el tablero entero en pantalla: el paso que marca indicadores lo espera — systems/tutorial.js)
         hud: (S.state === 'play' || S.state === 'landing' || (S.state === 'takeoff' && !!carrera)) && hudEntra >= 1 }, SCENES);
@@ -9368,7 +9430,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         if (a.paso.blancos) sembrarBlancos(a.paso.blancos);
         // lo que el paso necesita listo para enseñarse sin hacer esperar: las barras llenas, el RASANTE puesto
         // (para verlo), la nafta baja (para que la Chancha tenga sentido)
-        for (const b of a.paso.llena || []) { if (b === 'momentum') tempo.llenar(); else if (b === 'chancha') chancha.llenarBarra(); }
+        for (const b of a.paso.llena || []) { if (b === 'momentum') tempo.llenar(); else if (b === 'chancha') chancha.llenarBarra(); else if (b === 'turbo') { run.abCarga = 1; run.abVacio = false; } }
         // los PODERES se prenden recien en el paso que los enseña (`poderes`): antes, volar bajo en la practica del
         // cañon abria el RASANTE sin que nadie lo explicara
         if (a.paso.poderes) cfg.poderes = true;
@@ -9917,7 +9979,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         // poder aterrizar"): la velocidad la manda LA PALANCA, como en vuelo (LAND_REG.SPD0 + SPD_GAS × gas), y el freno la
         // baja; el stick sigue siendo el cabeceo (la vy de abajo)
         if (cfg.vert === 'reg') {
-          pasoMuesca(run, dt, { sube: !!inp.gasUp, baja: !!inp.gasDn, eje: inp.gasAx || 0, barreS: REGULADOR.BARRE_S });   // (12/12: continua)
+          pasoMuesca(run, dt, { sube: !!inp.gasUp, baja: !!inp.gasDn, eje: inp.gasAx || 0, salto: inp.gasRueda || 0, barreS: REGULADOR.BARRE_S }); inp.gasRueda = 0;   // (12/12: continua)
           const tgt = LAND_REG.SPD0 + LAND_REG.SPD_GAS * run.throttle;
           run.spd += Math.max(-LAND_REG.FRENA, Math.min(LAND_REG.ACC, (tgt - run.spd) * 1.5)) * dt;
           if (inp.brake) run.spd -= LAND_REG.FRENO * dt;
@@ -10264,7 +10326,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
               for (const m of missiles) m.z -= dd;
               for (const m of pmissiles) m.z -= dd;
               for (const bl of bullets) bl.z -= dd;
-              artilleria.correr(dd);
+              artilleria.correr(dd); coposSys.correr(dd);
             }
             blancoSys.alOdometro();
           }
@@ -10333,7 +10395,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
             // (17/12, el autor: "ESA CABINA NO SE USA MAS"): el relevo ya no abre la PASADA ni el ARENA — la cabina 2D vieja
             // (legacy/momentum_render.js drawCockpit, cockpitv3.png). Una mision SIN buque (m1-m3, m9, m10: runClimax cae en
             // 'pasada') que perdia un avion pasado el objetivo terminaba ahi, con CAÑON AA y trazadoras. Sigue el vuelo
-            setState('play');
+            setState('play'); islas.sinCabina();
             if (islas.enPasillo()) fadeT = 1.4;   // LAS ISLAS: el avion nuevo aparece desde negro (alfa fadeT/1.4)
             // SIN «TENES EL MANDO» (12/9): el HUD que vuelve ya lo dice. El ULTIMO AVION se queda:
             // eso no es obvio, y sube al renglon que dejo libre el otro. (17/12: en su fila, tagAvion)
@@ -10724,7 +10786,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // mar toda la escolta (escBl) y la mira del cañon se guardaba por el buque (render/plane.js miraBuque). Aca tu trabajo
       // es bajar lo que se le cruza al misil: la mira del cañon queda
       run.miraCanon = escBl && !escFin && !escPas;
-      run.seLock = esSuper() && !!run.exoUbicado && !exoPil;   // (5/12: el SE con el blanco lockeado — todo en azul, render/blanco.js)
+      run.seLock = esSuper() && !!run.exoUbicado && !exoPil;   // (5/12: el SE con el blanco lockeado — su mira cuadrada, render/blanco.js)
       // EL BUQUE DEL TUTORIAL ESPERA (21/11): hasta que el tutorial llega al paso de la bomba, el odometro no deja que el
       // buque salga de la bruma (queda mas alla de BL.VISIBLE_Z: no se ve, asi que frenarlo no se nota)
       if (libro && libro.tut && objectiveDist > 0 && tutSys.esperaBlanco()) run.dist = Math.min(run.dist, objectiveDist - BL_BLANCO.VISIBLE_Z - 100);
@@ -10766,6 +10828,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       if (obstacles.some(o => o.type === 'manpad' && !o.done && o.z > PZ && o.z < 300)) albumDescubrir('antiaereo');
       if (radarP.on) albumDescubrir('radar_sue');
       if (S.state === 'play') albumVolando(dt);
+      albumHechos(dt);
       { const bl = blancoSys.estado(); if (bl.hundido && bl.nombre) albumDescubrir('buque:' + bl.nombre); }
       if (missiles.some(m => m.tipo === 'dart' && !m.done)) albumDescubrir('seadart');
       { const res = blancoSys.estado().res; if (res === 'falla' || res === 'fallacaida' || res === 'dormida') albumDescubrir('espoletas'); }
@@ -11014,6 +11077,9 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         // (21/11: el sonido del fuego del buque — balas cerca y chapa — mientras el buque te tira, systems/audio.js)
         fuegoBuqueOn = artActivo;
         const ar = artilleria.step(dt, { pz: PZ, k: run.defK || 1, activo: artActivo });
+        // LOS COPOS NEGROS (22/12, systems/copos.js): lo que no pega revienta solo en el aire. Solo se ve; suena bajito y no cada uno
+        coposSfxT -= dt;
+        if (coposSys.step(dt, { pz: PZ, activo: artActivo }) && coposSfxT <= 0) { coposSfxT = 0.28; sfxOne('copo'); }
         // LOS PIQUES DE LA RAFAGA (21/11): mientras sale una rafaga del buque, las balas pican el agua alrededor tuyo
         if (artilleria.rafaga()) {
           piqueRafT -= dt;
@@ -11237,6 +11303,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       const ruidoT = k => { const v = Math.sin(run.t * 91.7 + k * 78.233) * 43758.5453; return v - Math.floor(v) - 0.5; };
       const sx = ruidoT(1) * run.shake * cfg.temblor, sy = ruidoT(2) * run.shake * cfg.temblor;   // (OPCIONES → TEMBLOR, 6/12)
       const cm = momentum.cam();
+      sigueCamara(Math.round(sx), Math.round(sy));   // (22/12: el tablero, los carteles y las voces hacen la mitad — render/temblor.js)
       ctx.save(); ctx.translate(Math.round(sx) - cm.x, Math.round(sy) - cm.y);   // momentum: el mundo se mueve, la mira no
       // EL BORDE QUE QUEDABA AL DESCUBIERTO (11/12, el autor: "a veces se mueve la pantalla y se ve LLUVIA abajo"): al correr
       // el mundo con el sacudon (o el momentum), el filo opuesto quedaba sin pintar y asomaba lo del cuadro anterior. Se
@@ -11500,7 +11567,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       drawBarreras();   // cruza el pasillo entero: va DESPUES de las laderas y antes de lo que vuela
       // LA SUELTA: el buque es MUNDO (render/blanco.js). Va DESPUES del terreno (13/11): lo de atras queda
       // detras de el, y lo de adelante lo tapa con su filo (drawBlanco se recorta solo)
-      if (runClimax() === 'suelta') { drawBlanco(); drawRecibe(); const sws = seawolfSys.snapshot(PZ); drawHumoSW(sws); drawZonaSW(sws, PZ, plane.y); drawArtilleria(artilleria.snapshot()); /* (5/12, el autor: "con el exocet la mira naranja sobre el buque NO TIENE SENTIDO"): sin el recuadro de la zona — if (exoPil && !exoPil.cine) drawZonaExo(exoPil.zona, nombreZonaExo(exoPil.zona)); */ }
+      if (runClimax() === 'suelta') { drawBlanco(); drawRecibe(); const sws = seawolfSys.snapshot(PZ); drawHumoSW(sws); drawZonaSW(sws, PZ, plane.y); drawArtilleria(artilleria.snapshot()); drawCopos(coposSys.snapshot(), coposCuida()); /* (5/12, el autor: "con el exocet la mira naranja sobre el buque NO TIENE SENTIDO"): sin el recuadro de la zona — if (exoPil && !exoPil.cine) drawZonaExo(exoPil.zona, nombreZonaExo(exoPil.zona)); */ }
       // cuña roja en el horizonte: hacia donde vamos. En LA SUELTA no: el buque ya esta en el mundo y
       // lleva su propia flecha de cerca — dos marcas para lo mismo eran "muchas flechas" (23/9).
       // (25/11, el autor: "la mira al final con el Invincible y los Skyhawk NO DEBE VERSE, no sabemos donde vamos… solo
@@ -12088,14 +12155,14 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
             ...caza.snapshot().map(h => ({ l: h.x - plane.x, up: h.y - plane.y, d: CABINA.PZ_AFUERA - h.z, bank: h.bank || 0, tipo: 'caza' })),
             ...missiles.filter(m => !m.done && m.z < PZ).map(m => ({ l: m.x - plane.x, up: (m.y || 0) - plane.y, d: PZ - m.z, tipo: 'misil' })),
           ];
-          drawCabina(atras, contactos);
+          conUI(() => drawCabina(atras, contactos));   // (22/12: tiembla con sus relojes)
           const apunta = proj(plane.x, plane.y + plane.pitch * 5, 70);   // la mira va SOBRE el vidrio
           drawMira(cfg.mira, W / 2 + cm.x, apunta.y + (hzP || 0) + cm.y, 17, 0.9);
         }
 
         ctx.textAlign = 'center';
         const franja = rotuloFranja(), avS = franja && proj(plane.x, plane.y, PZ);
-        for (const p of popups) {
+        conUI(() => { for (const p of popups) {
           // EL CHICO (ESQUIVADO, 19/12): del tamaño del cartelito RASANTE PERFECTO; con un rotulo grande cruzando, abajo del avion
           let py = p.y; if (p.chico && franja && py > franja.y0 - 2 && py < franja.y1 + 6) py = Math.max(franja.y1 + 8, avS.y + 14);
           // los `big` son los premios de RIESGO (roce, pirueta): van en negrita y mas grandes
@@ -12105,7 +12172,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
           ctx.globalAlpha = Math.min(1, p.life); ctx.fillStyle = p.c; ctx.fillText(p.txt, p.chico && enCabina() ? W / 2 : p.x,
             // (el chico, en cabina: sobre el borde oscuro del tablero — en la consola lo tapaba la mano; con el rotulo de errar, justo abajo)
             !enCabina() ? py : p.chico ? (franja && franja.y1 > 120 ? 146 : 129) : Math.max(p.y + 105, 215));
-        }
+        } });
         ctx.globalAlpha = 1;
       }
 
@@ -12210,6 +12277,8 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         const perdidaUI = blancoSys.perdida();
         hud.etiquetasSin(dlgPausa && lecFoco ? lecFoco.foco : null);   // (20/12) el nombre del reloj marcado va en su placa, no abajo
         if (LOOK.una) unaPantalla(performance.now() / 1000, true);   // UNA SOLA IMAGEN: la pasada entera, sobre el mundo y antes del tablero
+        // (22/12) la UI no hereda entero el sacudon de la camara: de aca al final del bloque, lo suyo nomas (render/temblor.js)
+        ctx.save(); ctx.translate(UI_CORRE.dx, UI_CORRE.dy); UI_CORRE.on = true;
         ctx.save(); ctx.scale(U, U); ctx.globalAlpha = hudEntra; if (!perdidaUI) hud.drawHUD({ best, gameMode, curLevel, enPista: S.state === 'takeoff',   /* (6/12: en la pista no se dibuja el RASANTE PERFECTO del avion) */ pilotoAvion: pilotoAvion(), avionNombre: apodoAvion(PLANES[selPlane]), avionKey: (PLANES[selPlane] || {}).key,   /* (29/11: los litros del reloj de nafta) */ aros: run.puntosVientos && !enCabina() ? { score: run.score || 0, destreza: arosOn(), km: Math.max(0, run.dist) / 1000, ...arosSys.estado(), cr: crSys.actual() ? { ...crSys.actual(), quedan: crSys.quedan() } : null } : null, sinCinta: enCabina() || !!chillDef() || (!!libro && !!libro.tut && !(curMission() && curMission().etapa === 1) && !(dlgPausa && lecFoco && lecFoco.foco.includes('ruta')) && !blancoSys.asomado())   /* (5/12, el autor: "la barra de ruta deberia estar fija siempre en toda la primer etapa del tutorial, porque te la explica") */, objectiveDist, objectiveShip: nombreObjetivo(), goalKind: objectiveKind,
         // (y cuanto barrio el ESCANEO desde que entro el radar, 0..1: el altimetro levanta su franja verde con la barra)
         radarScan: radarScanT >= 0 ? Math.min(1, (run.t - radarScanT) / world.ESC_BARRE) : 1,
@@ -12294,11 +12363,11 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         // EL TABLERO DE NOCHE: los relojes en ambar, como la cabina de la foto (render/noche.js) — en
         // las cajas EXACTAS de cada instrumento que se dibujo en este cuadro (hud.placasHud), no en
         // bandas: las bandas teñian tambien el mundo entre reloj y reloj.
-        tableroNoche(nocheDe(cfg.sky), hud.placasHud());
+        hud.luzDeNoche(nocheDe(cfg.sky));   // (22/12: los Skyhawk, con su lamparita roja en cada reloj — render/luz_skyhawk.js)
         // UNA SOLA IMAGEN (21/12, de prueba): la luz de la escena en los vidrios — el tono del cielo (de noche ya lo pone
         // tableroNoche), el reflejo del sol que se corre con el alabeo y la sombra de la nube (render/unaImagen.js)
         if (LOOK.una) { const sk = SKY_PRESETS[cfg.sky] || {}, nn = !!nocheDe(cfg.sky);
-          luzTablero({ tono: nn ? null : sk.sunGlow, sol: (SOL_CIELO[cfg.sky] ?? 0.6) * (nn ? 0.4 : 1), bank: plane.bank || 0, nube: run.nubeK || 0, t: run.t }, hud.placasHud()); }
+          luzTablero({ tono: nn ? null : sk.sunGlow, sol: (SOL_CIELO[cfg.sky] ?? 0.6) * (nn ? 0.4 : 1), bank: plane.bank || 0, nube: run.nubeK || 0, t: run.t }, hud.placasLuz()); }
         // EL FOCO DEL PASO QUE SE PRACTICA (29/11): el resto del tablero apagado y lo que se usa, mas grande (render/hud.js)
         if (libro && libro.tut && !dlgPausa && !perdidaUI) hud.focoPaso(tutSys.focoPractica(), performance.now() / 1000);
         if (ruedaK > 0) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = ruedaLento.velo(ruedaK); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, cv.width, cv.height); ctx.restore(); }   // (20/12) el velo
@@ -12341,6 +12410,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         // ease 0 — o sea, no se dibuja. El render no pregunta la hora, la recibe (convencion 4).
         screens.drawCharla({ dlg: charla.hablando() ? dlg : null, t: run.t + chvT, arriba: !!(libro && libro.tut) });   // (13/12: en el tutorial, fija arriba a la derecha)
         ctx.restore();
+        UI_CORRE.on = false; ctx.restore();   // (el sacudon de la UI)
       }
       if (S.state === 'momentum' && momentum.active()) momRender.drawMomentum({
         mom: momentum.active(), momPhase: momentum.phase(), phases: momentum.phases(), msl: run.msl, objectiveShip, t: run.t,
@@ -12461,7 +12531,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       }
       if (S.state === 'gracias') menus.drawGracias({ t: run.t });
       if (S.state === 'estadisticas') drawEstad();   // (21/12)
-      if (S.state === 'album') menus.drawAlbum({ entradas: albumLista(), cat: albumCatI, cats: ALBUM_CATS, todas: ALBUM, vistos: TODO ? albumTodo : albumVistos, nuevos: albumNuevos, sel: albumSel, zoom: albumZoom, t: run.t, lee: leeDe, planes: PLANES, joy: padActivo(), padTxt: padActivo() ? padTexto : null });
+      if (S.state === 'album') menus.drawAlbum({ entradas: albumLista(), cat: albumCatI, cats: ALBUM_CATS, todas: ALBUM, vistos: TODO ? albumTodo : albumDest, nuevos: albumNuevos, sel: albumSel, zoom: albumZoom, t: run.t, lee: leeDe, planes: PLANES, joy: padActivo(), padTxt: padActivo() ? padTexto : null });
       // submenu de HISTORIA y lista de partidas: nativas como el selector de modos (puro texto)
       if (S.state === 'campmenu') menus.drawCampMenu({ sel: campSel, rows: campRows(), t: run.t, vista: campVista, orden: libroOrden, dT: deathT, rT: retryT, diaFecha: campVista === 'dia' ? (diasLibro()[campDia] || {}).fecha : null, dia: nombresDia(campRows()[campSel]), intro: libroIntro ? { m: introDe(libroIntro.k), li: libroIntro.li, t: juanT() } : null });
       if (S.state === 'campmenu' && libroIntro) {   // la caja de los pilotos, en la grilla de diseño
@@ -12489,10 +12559,9 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       if (S.state === 'upgrade') menus.drawUpgrade({ offer: upgOffer, sel: upgSel, t: upgT, libreta: curLevel >= 7 });
       if (S.state === 'banco' && bancoOffer) {
         const cSel = bancoOffer.cartas[Math.min(bancoSel, bancoOffer.cartas.length - 1)];
-        const r = menus.drawBanco({ tienda: bancoOffer.tienda ? { puntos: Math.floor(run.score), precio: cSel && bancoSel < bancoOffer.cartas.length ? precioDe(cSel) : null } : null,
+        menus.drawBanco({ tienda: bancoOffer.tienda ? { puntos: Math.floor(run.score), precio: cSel && bancoSel < bancoOffer.cartas.length ? precioDe(cSel) : null } : null,
           offer: bancoOffer.cartas, rota: bancoOffer.rota, sel: bancoSel, vista: bancoVista,
           leer: bancoLeerV, sacude: bancoSacude, lee: leeDe, t: bancoT, libreta: pichon.length, joy: padActivo(), padTxt: padActivo() ? padTexto : null });
-        bancoLeerMax = r ? r.leerMax : 0;
       }
       if (S.state === 'carga') menus.drawCarga({ rows: filasCarga(), sel: cargaSel, t: cargaT, bomba: fichaBomba() });
       // EL AVISO DE ESTAMPITA NUEVA, a la derecha, donde no haya nada (de a una; `lugarEstampita`)
@@ -12835,6 +12904,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // LA MIRA: suelta o fija, y el modo (para la vuelta sola a los 5 s): __miradbg()
       window.__miradbg = () => ({ on: mouse.on, aim: cfg.aim, x: Math.round(mouse.x), y: Math.round(mouse.y), st: S.state, dist: Math.round(run.dist), obj: Math.round(objectiveDist), t: +run.t.toFixed(1), fuel: Math.round(run.fuel || 0) });
       // EL FUEGO DEL BUQUE de la suelta: si la artilleria esta activa, si hay rafaga, cuantas trazadoras y la defensa cercana
+      window.__copos = () => coposSys.snapshot().length || coposSys.enMapa().length;
       window.__fuegodbg = () => ({ activo: fuegoBuqueOn, rafaga: artilleria.rafaga(), traz: missiles.filter(m => m.tracer && !m.done).length, sw: !!seawolfSys.snapshot(PZ), clima: runClimax(), sis: blancoSys.negro ? blancoSys.negro() : null });
       // EL HIELO a mano (0..1), para mirar la escarcha de los relojes y las alas — y verla derretirse: __hielo(0.9)
       // EL VIENTO DE ALTURA (systems/vientoAlto.js): su estado y donde esta el avion
@@ -14273,13 +14343,20 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     // freno, calentando la GPU. Se salta el cuadro que llega antes de 1/FPS_TOPE (con vsync, ni se mira)
     const FPS_TOPE = 240, SIN_VSYNC = typeof window !== 'undefined' && !!window.rasanteVentana && window.rasanteVentana.vsyncGuardado === false;
     let ultCuadro = -1e9;
+    // (22/12) SIN VSYNC el refresco no se puede medir con los cuadros: lo dice el sistema, y se vuelve a preguntar por si la ventana
+    // cambia de monitor
+    if (SIN_VSYNC && window.rasanteVentana.refresco) {
+      const pedir = () => window.rasanteVentana.refresco().then(hz => limiteFps.entorno(true, hz)).catch(() => {});
+      limiteFps.entorno(true, 0); pedir(); setInterval(pedir, 3000);
+    }
     // EL MODO PARA EL INFORME DE RENDIMIENTO: el menu, o el modo de juego (y LAS ISLAS en 3D aparte, que es otro dibujo)
     const claveRendimiento = () => {
       if (S.state !== 'play') return S.state === 'title' || S.state === 'options' ? 'menu' : S.state;
       return gameMode + (islas.enPasillo() && arena3D.isOn() ? '·islas3D' : '');
     };
     function frame(now) {
-      if (SIN_VSYNC && now - ultCuadro < 1000 / FPS_TOPE - 0.5) { requestAnimationFrame(frame); return; }
+      if (SIN_VSYNC && !limiteFps.activo() && now - ultCuadro < 1000 / FPS_TOPE - 0.5) { requestAnimationFrame(frame); return; }
+      if (!limiteFps.toca(now)) { requestAnimationFrame(frame); return; }   // (OPCIONES -> LIMITE DE FPS: el cuadro entero se saltea)
       ultCuadro = now;
       // (21/12, RENDIMIENTO) cuanto tarda el cuadro y cada cuanto llega, por modo: render/rendimiento.js
       const t0Cuadro = performance.now();

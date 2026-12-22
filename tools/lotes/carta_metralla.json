@@ -1,0 +1,14 @@
+[
+ {
+  "out": "assets/source/hud/cartas/metralla_c.png",
+  "prompt": "A 20 mm jet fighter aircraft cannon firing, removed from the aircraft: long thick round steel barrel pointing to the upper left with a bright orange and yellow muzzle flash at the tip, gas tube above the barrel, compact machined grey steel receiver, curved belt of brass 20 mm shells feeding at the back. Clean dark outline, thick readable shapes, flat shaded volumes, bright steel highlights, isolated on a plain white background, no tripod, no stock, no grip, no text.",
+  "input": "assets/source/hud/cartas/metralla_maqueta.png", "strength": 0.45,
+  "style": "rd_core__default", "w": 96, "h": 96, "remove_bg": true
+ },
+ {
+  "out": "assets/source/hud/cartas/metralla_d.png",
+  "prompt": "A 20 mm jet fighter aircraft cannon firing, removed from the aircraft: long thick round steel barrel pointing to the upper left with a bright orange and yellow muzzle flash at the tip, gas tube above the barrel, compact machined grey steel receiver, curved belt of brass 20 mm shells feeding at the back. Clean dark outline, thick readable shapes, flat shaded volumes, bright steel highlights, isolated on a plain white background, no tripod, no stock, no grip, no text.",
+  "input": "assets/source/hud/cartas/metralla_maqueta.png", "strength": 0.7,
+  "style": "rd_core__default", "w": 96, "h": 96, "remove_bg": true
+ }
+]

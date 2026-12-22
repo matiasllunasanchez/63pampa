@@ -1,6 +1,7 @@
 // EL DIBUJO DE CADA CARTA DEL BANCO (18/10/2026). La hoja assets/hud/cartas.png la hornea Blender
 // (tools/blender/modelos_cartas.py, hoja `cartas` de tools/blender/hojas.py): 96 x 96 por cuadro, 8 columnas,
 // EN ESTE ORDEN — el mismo que ICONOS_CARTAS de hojas.py (si se cambia alla, aca). Datos puros.
+// (22/12: `canon` y `llave` son de Retro Diffusion: tools/cartas_rd.py los pega encima; correrlo despues de rehornear la hoja.)
 export const ICONOS = ['canon', 'cinta', 'bala', 'brp', 'snakeye', 'espoleta', 'ter', 'exocet',
   'chafitas', 'chapa', 'casco', 'llave', 'a4', 'caja_herr', 'motor', 'reloj',
   'cajon', 'tanques', 'hercules', 'arena', 'rasante', 'radar', 'neptune', 'auriculares',

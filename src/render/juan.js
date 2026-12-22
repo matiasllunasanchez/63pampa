@@ -18,7 +18,7 @@ export const anchoJuan = lado => lado + AIRE;
 export function caraJuan(x, y, lado, col = P.acento) {
   ctx.save();
   ctx.shadowColor = 'transparent';
-  busto(JUAN.cara, x, y, lado);
+  busto(JUAN.cara + '_hablando', x, y, lado);   // (21/12, el autor: "cambia a juan en la descripciones como si estuviese hablando")
   ctx.globalAlpha *= 0.7; ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, lado - 1, lado - 1);
   ctx.globalAlpha /= 0.7;
   ctx.font = 'bold 3.5px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = col;

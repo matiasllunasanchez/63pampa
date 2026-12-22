@@ -56,6 +56,7 @@ import * as avion3d from './islas/avion3d.js';
 import * as proy3d from './islas/proyectiles3d.js';
 import * as objetivo3d from './islas/objetivo3d.js';
 import * as estallido3d from './islas/estallido3d.js';
+import * as copos3d from './islas/copos3d.js';
 import * as teatro3d from './islas/teatro3d.js';
 import * as radar3d from './islas/radar3d.js';
 import { proyectiles as islasProyectiles, objetivoDe as islasObjetivo, mira as islasMira, aro as islasAro, tomarEstallidos, avionMuerto, teatroEscena, teatroTodo, cazasEnMapa, chanchaEnMapa, radaresEscena, busquedaEscena, vientoMapa, pistaEscena } from './islas/islas.js';
@@ -273,7 +274,8 @@ export function frame(w) {
     // (la MIRA solo desde arriba: en las vistas del pasillo esta la del pasillo)
     const arriba = !pas && islasCam.vista() === islasCam.ARRIBA;
     proy3d.crear(A3.scene); const zh = islasCam.ZOOMS[islasCam.nivelZoom()];
-    proy3d.frame(islasProyectiles(), true, arriba ? islasMira(zh * 0.42) : null, zh / islasCam.ZOOMS[1], dtI, rr.domElement.height / 2, islasAro());
+    const tiros3 = islasProyectiles();
+    proy3d.frame(tiros3, true, arriba ? islasMira(zh * 0.42) : null, zh / islasCam.ZOOMS[1], dtI, rr.domElement.height / 2, islasAro());
     // LAS EXPLOSIONES EN 3D: en todas las camaras
     estallido3d.crear(A3.scene); estallido3d.frame(tomarEstallidos(), dtI, (x, z) => Math.max(islasSuelo(x, z), 0));
     objetivo3d.frame(A3.scene, islasObjetivo());
@@ -283,6 +285,8 @@ export function frame(w) {
     pista3d.frame(A3.scene, pistaEscena());
     // EL TEATRO (systems/islas/teatro3d.js): bases, buques, PAC; y los Harriers del duelo, solo desde arriba
     teatro3d.frame(A3.scene, teatroEscena(), cazasEnMapa(), A3.cam, arriba ? chanchaEnMapa() : null);
+    // LOS COPOS NEGROS del fuego de los buques (22/12, systems/islas/copos3d.js). No tapan los misiles, los buques ni la mira
+    copos3d.crear(A3.scene); copos3d.frame(A3.cam, res, A, tiros3, teatroEscena(), islasAro());
     // LA FAUNA (4/12, systems/islas/fauna3d.js): ovejas, pinguinos, lobos, elefantes marinos, orcas y albatros, de adorno
     fauna3d.frame(A3.scene, px, pz, dtI, w.t || 0, w.cfg.fauna, A3.cam);
     // (la red desde arriba; en las vistas del pasillo la dibuja el pasillo en 2D: su mar va encima del 3D)
@@ -301,7 +305,7 @@ export function frame(w) {
   A3.sea.visible = true;
   avion3d.ver(false);
   proy3d.frame([], false);
-  estallido3d.apagar();
+  estallido3d.apagar(); copos3d.apagar();
   teatro3d.apagar(teatroTodo());
   fauna3d.apagar();
   radar3d.apagar();

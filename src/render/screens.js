@@ -4,7 +4,7 @@
 // estado global — asi se pueden dibujar en cualquier momento (util para probarlas sueltas) y se ve
 // de un vistazo de que dependen.
 import * as glifos from './glifos.js';
-import { fichaPapel } from './papel.js';
+import { fichaPapel, cintaAncha } from './papel.js';
 import { ctx, KSC, DW as W, DH as H, px, panel, wrapText, titleFont, menuFont, descFont, labelFont, handFont, juanFont, rotuloChicoFont, avisoFont, uiFont, cartelFont, tinta, lapiz, fuenteCruda } from './ctx.js';
 import { P, UI } from '../data/palette.js';
 import { T, L, tx, getLang, fechaMin } from '../core/i18n.js';
@@ -12,14 +12,16 @@ import { wrapChars } from '../core/util.js';
 import { clamp01 } from '../core/physics.js';
 import { radio, restante, visible, log, bloque as radioBloque } from '../core/radioVN.js';
 import { run } from '../core/run.js';
-import { sinceReady, txtOf, palabrasVisibles } from '../core/dialogue.js';
+import { sinceReady, txtOf, luegoDe, palabrasVisibles } from '../core/dialogue.js';
 import { PLACA_DE_CUADRO } from '../data/placas.js';
 import { HUD_TECHO, HUD_TECHO_DER, cintaCaja, vozMin, VOZ, pilotoCaja, sinTilde, pisoCabina, VOZ_DER, slotDer, DLG_K } from './hud.js';
 import { enCabina } from '../core/cabina.js';
 import { padActivo, padTexto } from '../core/input.js';
 import { retrato, busto } from './retratos.js';
 import { LOOK, marcoPixel } from './unaImagen.js';
-import { caraJuan, renglonesJuan, altoJuan, anchoJuan } from './juan.js';
+import { caraJuan, renglonesJuan, altoJuan } from './juan.js';
+import { JUAN } from '../data/libro_mapa.js';
+import { trazosDe, largoDe, duraPaso, notaDe, PAUSA_ESQ } from '../core/esquema.js';
 
 // Segundos que la pantalla de victoria espera antes de traer la frase de cierre. No es un valor
 // de "sensacion" como los de data/tuning.js: es el ritmo de UNA pantalla, y vive con ella.
@@ -161,21 +163,19 @@ function drawEndBg(list, idx, a, velo = END_VEIL) {
 // Las filas entran de a una acumulando el total; despues caen las estrellas y la calificacion.
 // LAS MALVINAS como 4ª "estrella" (rango S): la silueta real de las islas (assets/images/malvinas.webp),
 // dorada y con halo cuando se gano, tenue cuando falta. Si la imagen no cargo aun, cae a un vector.
+// (22/12) "estrellas mas chicas, malvinas mas grande, proporcionalmente parecidas": `ISLAS_W` es lo que SE VE de las islas, no la imagen
+// —que trae aire alrededor: MAL_VE es la caja de lo pintado—. El halo es el brillo de la silueta: un circulo tocaba la tercera estrella.
+const ISLAS_W = 17.5, MAL_VE = { x: 30 / 445, y: 18 / 280, w: 387 / 445, h: 250 / 280 };
 function drawMalvinas(cx, cy, s, won, t, rot) {
   const sc = s * (won ? 1 + Math.sin(t * 4) * 0.04 : 1);   // late apenas cuando se gano
   ctx.save();
   ctx.translate(cx, cy); ctx.rotate(rot || 0); ctx.scale(sc, sc);
-  if (won) {                                               // halo dorado que pulsa
-    ctx.globalAlpha = 0.16 + Math.max(0, Math.sin(t * 4)) * 0.12;
-    ctx.fillStyle = P.acento;
-    ctx.beginPath(); ctx.arc(0, 0, 11, 0, 6.2832); ctx.fill();
-    ctx.globalAlpha = 1;
-  }
   const tex = won ? MAL.gold : MAL.dim;
   if (MAL.ready && tex) {
-    const w = 20, h = w * MAL.img.naturalHeight / MAL.img.naturalWidth;
+    const w = ISLAS_W / MAL_VE.w, h = w * MAL.img.naturalHeight / MAL.img.naturalWidth;
     ctx.imageSmoothingEnabled = true;                     // emblema chico: bordes suaves lee mejor
-    ctx.drawImage(tex, -w / 2, -h / 2, w, h);
+    if (won) { ctx.shadowColor = P.acento; ctx.shadowBlur = (1.6 + Math.max(0, Math.sin(t * 4)) * 1.4) * KSC * s; }   // el halo que pulsa
+    ctx.drawImage(tex, -(MAL_VE.x + MAL_VE.w / 2) * w, -(MAL_VE.y + MAL_VE.h / 2) * h, w, h);
   } else {                                                // fallback vectorial (imagen no cargada)
     ctx.fillStyle = won ? P.acento : P.ink;
     ctx.beginPath();
@@ -193,27 +193,36 @@ function drawMalvinas(cx, cy, s, won, t, rot) {
 // GALARDON reutilizable: 3 estrellas + las Malvinas como 4ª, en FILA HORIZONTAL centrada en (cx,cy).
 // Lo usan el recuento de fin de nivel (campaña/ciclo) y el DERRIBADO de POR LA PATRIA. `appearT` es el
 // reloj de la animacion de entrada: las estrellas entran de a una y las islas al final.
-const AWARD_GAP = 16;                                      // separación entre elementos (a escala 1)
+const ESTRELLA_R = 6.5, AWARD_AIRE = 5;                      // el radio de la estrella y el aire entre lo que se ve (a escala 1)
+/** Una estrella DIBUJADA (22/12: el ★ de la letra cambiaba de tamaño entre Windows y Mac), centrada por lo que ocupa. */
+function estrella(r, llena) {
+  const R = llena ? r : r - 0.75, dy = r * (1 - Math.cos(Math.PI / 5)) / 2;   // (la hueca, por dentro: con el trazo mide lo mismo)
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? R * 0.4 : R;
+    ctx[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, dy + Math.sin(a) * q);
+  }
+  ctx.closePath();
+  if (llena) { ctx.fillStyle = P.acento; ctx.fill(); }     // ganada dorada · pendiente BLANCA (legible sobre foto)
+  else { ctx.strokeStyle = P.ink; ctx.lineWidth = 0.9; ctx.lineJoin = 'miter'; ctx.stroke(); }
+}
 /** `sc` agranda todo el galardón. Las pantallas de fin lo muestran GRANDE y arriba de todo: el
  *  premio es lo primero que el jugador tiene que ver, los números vienen después. */
 export function drawAward(cx, cy, stars, appearT, t, sc) {
-  const S = sc || 1, gap = AWARD_GAP * S;
-  // los 4 centros van simétricos alrededor de cx: -1.5·gap .. +1.5·gap. El pequeño corrimiento a la
-  // izquierda compensa que las islas (4º) son más anchas que una estrella.
-  const x0 = cx - 1.5 * gap - 3 * S;
+  // (22/12) el mismo aire entre BORDES, no entre centros, y la fila entera centrada en cx: las islas son mas anchas que una estrella
+  const S = sc || 1, aw = 2 * ESTRELLA_R * Math.sin(Math.PI * 0.4), paso = aw + AWARD_AIRE;
+  const x0 = -(3 * paso + ISLAS_W) / 2;
   for (let i = 0; i < 3; i++) {
     const a = appearT - i * 0.22;
     if (a < 0) continue;
-    const on = i < stars, pop = Math.max(0, 1 - a * 4);
+    const k = (1 + Math.max(0, 1 - a * 4) * 0.5) * S;
     ctx.save();
-    ctx.translate(x0 + i * gap, cy); ctx.scale((1 + pop * 0.5) * S, (1 + pop * 0.5) * S);
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = 'bold 13px monospace';
-    ctx.fillStyle = on ? P.acento : P.ink;     // ganada dorada · pendiente BLANCA (legible sobre foto)
-    ctx.fillText(on ? '★' : '☆', 0, 0);
+    ctx.translate(cx + (x0 + i * paso + aw / 2) * S, cy); ctx.scale(k, k);
+    estrella(ESTRELLA_R, i < stars);
     ctx.restore();
   }
   const ma = appearT - 3 * 0.22 - 0.15;                   // las Malvinas, un toque despues
-  if (ma >= 0) drawMalvinas(x0 + 3 * gap, cy, (1 + Math.max(0, 1 - ma * 3.5) * 0.8) * S, stars >= 4, t, 0);
+  if (ma >= 0) drawMalvinas(cx + (x0 + 3 * paso + ISLAS_W / 2) * S, cy, (1 + Math.max(0, 1 - ma * 3.5) * 0.2) * S, stars >= 4, t, 0);
   ctx.textBaseline = 'alphabetic';                        // el resto de las pantallas asume esto
 }
 
@@ -582,7 +591,7 @@ export function drawDead(w) {
   if (hasAward) drawAward(W / 2, yAward, w.stars, w.awardT, w.t, 1.25);
 
   // PUNTAJE — chico y PEGADO al galardon (autor, 16/10): es el pie del premio, no un segundo titular
-  const yScore = hasAward ? yAward + 17 : 66 + baja;
+  const yScore = hasAward ? yAward + 20 : 66 + baja;
   let yFinPuntaje = yScore;
   // VIENTOS DEL ATLANTICO (5/12, el autor: "organizame esta informacion que esta forma de mostrar la info es HORRIBLE,
   // aplica UX"): el puntaje grande con el record debajo, y el desglose en una tabla por grupos (ver tablaVientos)
@@ -666,7 +675,7 @@ export function drawReintentar(w) {
   // (la franja y el filete los pone drawDead: REINTENTAR ya solo sale al perder)
   ctx.shadowColor = FIN_TXT.sombra; ctx.shadowBlur = 2 * KSC; ctx.shadowOffsetY = KSC;
   ctx.textAlign = 'right'; ctx.fillStyle = P.ink; ctx.font = finFont(7);
-  ctx.fillText(T('retryAsk'), R.preg, R.by + 6.8);
+  ctx.fillText(T('retryAsk').toUpperCase(), R.preg, R.by + 6.8);
   ctx.shadowColor = 'transparent';
   [['retrySi', R.si], ['retryNo', R.no]].forEach(([k, x], i) => {
     const on = w.sel === i;
@@ -674,7 +683,7 @@ export function drawReintentar(w) {
     ctx.strokeStyle = on ? P.acento : '#3a464c'; ctx.lineWidth = 0.7;
     ctx.strokeRect(x + 0.5, R.by + 0.5, R.bw - 1, R.bh - 1); ctx.lineWidth = 1;
     ctx.textAlign = 'center'; ctx.fillStyle = on ? P.acento : P.dim; ctx.font = finFont(6.5);
-    ctx.fillText(T(k), x + R.bw / 2, R.by + 6.6);
+    ctx.fillText(T(k).toUpperCase(), x + R.bw / 2, R.by + 6.6);
   });
   ctx.restore();
 }
@@ -975,7 +984,7 @@ function hojaInforme() {
   ctx.drawImage(hojaLienzo, 0, 0, W, H);
 }
 
-const TARJ = { x: 18, juan: 22, cap: 21, titulo: 30, tituloRot: 38, tituloFs: 18, rojo: UI.sello, tinta: UI.tinta };
+const TARJ = { x: 18, cap: 21, titulo: 30, tituloRot: 38, tituloFs: 18, rojo: UI.sello, tinta: UI.tinta };
 // LA LAMINA DE LA LINEA (23/11, data/libro_vuelo.js `tarjeta`): a la derecha del texto, lo que dice el renglon —el avion, el misil,
 // el buque, el mapa—. Hasta el 21/12 se dibujaba de izquierda a derecha mientras se tipeaba; ahora es una foto (drawFotos, abajo).
 // (23/11, el autor: "centrame el contenido… el cuadrado sobresale de la linea roja… todo alineado, centrado y con espaciados
@@ -1047,8 +1056,7 @@ function pegarFoto([n, pie], [fx, fy, w, h, giro], x0, y0, k, pegada, libro, ln)
   // la cinta, arriba al medio, cuando ya apoyo
   if (pegada > 0) {
     ctx.globalAlpha = 0.85 * pegada; ctx.translate(0, -alto / 2); ctx.rotate(-giro * 2.5);
-    ctx.fillStyle = '#d6c48c'; ctx.fillRect(-9, -2.6, 18, 5.2);
-    ctx.fillStyle = 'rgba(255, 250, 225, 0.35)'; ctx.fillRect(-9, -2.6, 18, 1.2);
+    cintaAncha(0, 0, 0, 2 / 3, { largo: 27, ancho: 8, alfa: 1 });   // (21/12) la misma cinta que las hojas
   }
   ctx.restore();
 }
@@ -1076,6 +1084,55 @@ function drawFotos(ln, d, yTop, libro) {
     pegarFoto(f, FOTO_LUGAR[fotos.length][i], x0, yTop, k, Math.max(0, Math.min(1, (u - 1) * 5)), libro, ln);
   });
 }
+// EL ESQUEMA DE LA HOJA (22/12; los pasos y sus tiempos, core/esquema.js): las fotos a lo ancho y, a lapiz de Juan, flechas, fechas y
+// cantidades. Al pasar de hoja, las fotos de la anterior se van por la derecha, como siempre.
+const ESQ = { ln: null, antes: null, t: 0 };
+const entraFoto = u => { const v = Math.min(1, u) - 1; return 1 + 1.9 * v * v * v + 0.9 * v * v; };   // (frena llegando, se pasa apenas y vuelve)
+const fotosEsq = ln => ln.esquema.filter(p => p.foto).concat(ln.fotoLuego || []);
+function fotoEsq(p, u) { if (u > 0) pegarFoto(p.foto, p.en, 0, 0, entraFoto(u / FOTO.entra), Math.max(0, Math.min(1, (u / FOTO.entra - 1) * 7)), true, p); }
+function drawEsquema(ln, d) {
+  const ahora = performance.now();
+  if (ESQ.ln !== ln || ahora - ESQ.t > 400) { ESQ.antes = ESQ.ln && ESQ.ln !== ln && ahora - ESQ.t <= 400 ? ESQ.ln : null; ESQ.ln = ln; }
+  ESQ.t = ahora;
+  const sal = d.t / FOTO.sale;
+  if (ESQ.antes && sal < 1) for (const p of fotosEsq(ESQ.antes)) pegarFoto(p.foto, p.en, 0, 0, 1 - sal * sal, 0, true, null);
+  if (d.tEsq === null) return;
+  const lang = getLang();
+  let t = d.t - d.tEsq;
+  for (const p of ln.esquema) {
+    if (t <= 0) break;
+    const dur = duraPaso(p, lang), k = Math.min(1, t / (dur - PAUSA_ESQ));
+    if (p.foto) fotoEsq(p, t);
+    else if (p.nota) {
+      const s = notaDe(p, lang); ctx.font = juanFont(p.px || 11); ctx.textAlign = 'left';
+      // (centrada con su ancho entero: a medio escribir no se corre)
+      lapiz(s.slice(0, Math.ceil(s.length * k)), p.al === 'left' ? p.en[0] : p.en[0] - ctx.measureText(s).width / 2, p.en[1], p.col === 'sello' ? UI.sello : null, s.length);
+    } else trazoEsq(p, k);
+    t -= dur;
+  }
+  // la foto de lo que dice Juan despues entra con su caja
+  if (ln.fotoLuego && d.tLuego !== null) fotoEsq(ln.fotoLuego, d.t - d.tLuego);
+}
+/** Un trazo de lapiz a medio hacer (`k` 0..1), con su punta si es una flecha. */
+function trazoEsq(p, k) {
+  const qs = trazosDe(p);
+  let q = k * qs.reduce((s, r) => s + largoDe(r), 0);
+  ctx.save(); ctx.strokeStyle = TARJ.tinta; ctx.globalAlpha = 0.85; ctx.lineWidth = 0.9; ctx.lineCap = ctx.lineJoin = 'round';
+  ctx.beginPath();
+  for (const r of qs) {
+    if (q <= 0) break;
+    ctx.moveTo(r[0][0], r[0][1]);
+    for (let i = 1; i < r.length && q > 0; i++) {
+      const [x0, y0] = r[i - 1], [x1, y1] = r[i], l = Math.hypot(x1 - x0, y1 - y0), f = Math.min(1, q / l);
+      ctx.lineTo(x0 + (x1 - x0) * f, y0 + (y1 - y0) * f); q -= l;
+    }
+  }
+  if (p.flecha && k >= 1) {
+    const r = qs[0], b = r[r.length - 1], z = r[r.length - 4], an = Math.atan2(b[1] - z[1], b[0] - z[0]);
+    for (const g of [-0.5, 0.45]) { ctx.moveTo(b[0], b[1]); ctx.lineTo(b[0] - 5 * Math.cos(an + g), b[1] - 5 * Math.sin(an + g)); }
+  }
+  ctx.stroke(); ctx.restore();
+}
 // EL SCROLL DE LA TARJETA (29/11, el autor: "los textos nunca deben pisar los botones de ANTERIOR y SIGUIENTE; si el
 // texto no entra, scroll hacia abajo"). TARJ_PISO: la base del ultimo renglon visible, arriba de los controles (y 155)
 // y de los puntitos (y 158). `t` = el ultimo cuadro en que se dibujo una tarjeta: el scroll solo vale con una en pantalla
@@ -1095,6 +1152,17 @@ export function tarjetaScroll(dy) {
   TSCROLL.manual = TSCROLL.off < TSCROLL.max - 0.5;
   return true;
 }
+// JUAN HABLA DESPUES DE LA HOJA (22/12, el autor, en LO QUE PASÓ del Invencible: "ponelo abajo y como dialogo adicional a la card",
+// "como dialogo y no como texto final de card"): la caja de dialogos de siempre (cajaVN), chica y encima de la hoja, a la izquierda de
+// la foto que acompaña. Sube cuando la hoja termino de escribirse. DJ: su lugar, arriba de los controles y de los puntitos
+const DJ = { x: 14, w: 218, piso: 151.5, busto: 21 };
+function dialogoJuan(d) {
+  if (d.tLuego === null || d.t < d.tLuego) return;
+  ctx.font = juanFont(9);
+  const wrap = renglonesJuan(luegoDe(d.seq[d.si].lineas[d.li]), DJ.w - DJ.busto - 20, 0, 0).map(r => r.t);
+  cajaVN({ papel: true, en: DJ, personaje: JUAN.quien, cara: JUAN.cara + '_hablando', wrap, typed: d.luego, cursor: !d.done, parpadeo: d.seqT,
+    ease: 1 - Math.pow(1 - Math.min(1, (d.t - d.tLuego) / 0.35), 3) });
+}
 function drawTarjeta(w, d, sc, ln) {
   hojaInforme();
   ctx.textAlign = 'left';
@@ -1104,10 +1172,9 @@ function drawTarjeta(w, d, sc, ln) {
   // final de la primer cuadricula"): la base del titulo en la segunda linea de la grilla (y 30, pantallaVieja); con
   // rotulo, el rotulo sube y el titulo baja lo justo para no pisarse
   const yTit = rot ? TARJ.tituloRot : TARJ.titulo;
-  // LO QUE PASÓ LO CUENTA JUAN (18/12, via DEMO): su cara en la cabeza, a la izquierda del rotulo y del titulo — al lado del
-  // texto lo angostaria, y los largos ya se desplazan
-  const deJuan = sc.rotulo === 'rot_lqp', xCab = TARJ.x + (deJuan ? anchoJuan(TARJ.juan) : 0);
-  if (deJuan) caraJuan(TARJ.x, TARJ.cap - 5, TARJ.juan, TARJ.tinta);   // (21/12, el autor: "juan en amarillo no se lee", "negro")
+  // (JUAN YA NO VA EN LA CABEZA de LO QUE PASÓ — 22/12, el autor: "juan sacalo de ahi arriba", primero en el Invencible y despues en
+  // las seis: habla abajo, en su caja, donde tenga algo que decir — dialogoJuan)
+  const xCab = TARJ.x;
   if (rot) {
     ctx.font = 'bold 6px monospace'; ctx.fillStyle = UI.tintaBaja;
     ctx.fillText(rot, xCab, TARJ.cap);
@@ -1191,7 +1258,8 @@ function drawTarjeta(w, d, sc, ln) {
   ctx.font = FUENTE;
   // el cursor: un bloque del alto de la letra, titilando a medio segundo como el de una terminal; recien
   // aparece cuando empieza a tipear (antes, el titulo es lo unico que pasa) y no se va al terminar
-  if (d.typed > 0 && (d.done ? (d.seqT % 1) < 0.5 : Math.sin(d.seqT * 14) > -0.5)) {
+  // (cuando habla Juan, el cursor es el de su caja)
+  if (d.typed > 0 && !(d.tLuego !== null && d.t >= d.tLuego) && (d.done ? (d.seqT % 1) < 0.5 : Math.sin(d.seqT * 14) > -0.5)) {
     ctx.fillRect(curX, curY - 6, 4, 7);
   }
   ctx.globalAlpha = 1;
@@ -1209,7 +1277,8 @@ function drawTarjeta(w, d, sc, ln) {
     ctx.globalAlpha = 0.6; ctx.fillRect(xF - 0.5, yTope + 8 + (alto * (1 - vista)) * (off / TSCROLL.max), 1, alto * vista);
     ctx.restore();
   }
-  if (ln && ln.lamina) drawFotos(ln, d, yText0 - 6, maq);
+  if (ln && ln.esquema) drawEsquema(ln, d); else if (ln && ln.lamina) drawFotos(ln, d, yText0 - 6, maq);
+  if (ln && ln.luego) dialogoJuan(d);
   const last = d.si + 1 >= d.seq.length && d.li + 1 >= ((sc.lineas || []).length);
   // LOS CONTROLES, VERDES Y ADENTRO DE LAS ESCUADRAS (autor, 16/10): la caja es el recuadro que
   // marcan las cuatro esquinas de pantallaVieja, y el verde es el del fosforo
@@ -1676,6 +1745,7 @@ export function txtGlifos(s, x, y) {
  *  @param o.cursor     dibujar el cursor de tipeo
  *  @param o.barra      0..1, la barrita de tiempo restante (null = no va)
  *  @param o.parpadeo   reloj para los parpadeos (segundos)
+ *  @param o.en         { x, w, piso, busto }: la caja chica, apoyada en `piso` y encima de otra cosa (Juan en LO QUE PASÓ)
  */
 /** LA VOZ DEL TUTORIAL, FIJA (13/12): la caja de la pausa y la radio en vuelo en el MISMO lugar, arriba a la derecha,
  *  debajo de la cinta del objetivo (hud.js: MARGEN 4 + 11 de alto). En diseño (320 × 180). */
@@ -1714,28 +1784,29 @@ export function cajaVN(o) {
   // EL BUSTO SE QUEDA EN 36 (pedido de Matias, 27/8): se probo en 22 y a esa escala la cara deja
   // de leerse, que es justo para lo que esta. El alto de la caja lo bajan los renglones, no el
   // retrato — y con el wrap ancho ya alcanza.
-  const PS = 36, PAD_R = 4;                      // lado del busto y su margen contra el borde
+  const en = o.en, PS = en ? en.busto : 36, PAD_R = en ? 3.5 : 4;                      // lado del busto y su margen contra el borde
   const ALTO_NOMBRE = 9;                         // el renglon del nombre + su subrayado
-  const FILA = 8;                                // alto de renglon del cuerpo
-  const bw = der ? anchoDer : W - 12, bx = der ? W - anchoDer - VOZ_DER.MARGEN : 6;
+  const FILA = o.papel ? 9.5 : 8;                // alto de renglon del cuerpo (la letra de Juan, mas grande)
+  const bw = en ? en.w : der ? anchoDer : W - 12, bx = en ? en.x : der ? W - anchoDer - VOZ_DER.MARGEN : 6;
   const accN = o.accion ? wrapChars(o.accion, 70).length : 0;
   // EL PIE (29/11, el autor: ANTERIOR se pisaba con el nombre bajo el busto y con el tercer renglon): en el modo
   // historia la caja suma una fila propia abajo para ANTERIOR / SIGUIENTE (promptAvanzar), asi no comparten lugar con
   // nada. La radio en vuelo no tiene esos controles y no la pide.
   const PIE = o.pie ? 10 : 0;
-  const bh = Math.max(conCara ? PAD_R * 2 + PS + ALTO_NOMBRE : 30, 12 + rows * FILA + accN * 7) + PIE;
+  const bh = en ? Math.max(PAD_R + PS + ALTO_NOMBRE - 0.5, 6 + rows * FILA) : Math.max(conCara ? PAD_R * 2 + PS + ALTO_NOMBRE : 30, 12 + rows * FILA + accN * 7) + PIE;
   // `arriba`: la caja cuelga del techo en vez de apoyarse en el piso. La pide la pausa de una LECCION
   // cuando lo que se esta enfocando es la fila de relojes de abajo — la caja la taparia entera.
-  const by = der ? VOZ_DER.Y   // (sin deslizarse: queda clavada en su lugar)
+  const by = en ? en.piso - bh + (1 - ease) * (H - en.piso + bh) : der ? VOZ_DER.Y   // (sin deslizarse: queda clavada en su lugar)
     : o.arriba ? 6 - (1 - ease) * (bh + 16) : (H - bh - 6) + (1 - ease) * (bh + 16);
   // (16/12) A LA ESCALA DE LOS DIALOGOS (DLG_K): la del tutorial desde su esquina de arriba a la derecha; la de arriba desde el
   // centro de su borde de arriba; la de abajo desde el centro de su borde de abajo
   const ax = der ? bx + bw : bx + bw / 2, ay = der || o.arriba ? by : by + bh;
-  escalaDesde(ax, ay);
+  if (en) ctx.save(); else escalaDesde(ax, ay);
   // panel oscuro con doble borde, el estilo de expediente del juego
   // (19/12) los dos materiales de la interfaz: `papel` (Juan, en tierra) una ficha; lo demas, una chapa con su filo
   const acento = o.papel ? UI.sello : P.acento;
   if (o.papel) fichaPapel(bx, by, bw, bh, 1.5);
+  if (en) { ctx.strokeStyle = acento; ctx.lineWidth = 0.7; ctx.strokeRect(bx + 1.7, by + 1.7, bw - 3.4, bh - 3.4); }   // (sobre otra hoja: con marco propio)
   else if (LOOK.una) marcoPixel(bx, by, bw, bh, { fondo: UI.negro, borde: UI.chapaLuz, luz: UI.chapaSombra, sombra: UI.chapaSombra });   // (UNA SOLA IMAGEN)
   else {
     ctx.fillStyle = UI.chapaSombra; ctx.fillRect(bx, by, bw, bh); ctx.fillStyle = UI.chapaLuz; ctx.fillRect(bx, by, bw, 0.67);
@@ -1754,12 +1825,12 @@ export function cajaVN(o) {
   // despegaba del retrato apenas la caja crecia con los renglones, y quedaban el busto arriba y
   // su nombre tres renglones abajo, sin nada que los atara.
   if (o.personaje) {
-    ctx.font = 'bold 6px monospace'; ctx.fillStyle = acento;
+    ctx.font = `bold ${en ? 4.5 : 6}px monospace`; ctx.fillStyle = acento;
     if (nameX !== null) {
-      const nameY = by + PAD_R + PS + 7;
+      const nameY = by + PAD_R + PS + (en ? 5 : 7);
       ctx.textAlign = 'center'; ctx.fillText(o.personaje, nameX, nameY);
       const nw = ctx.measureText(o.personaje).width;
-      px(nameX - nw / 2, nameY + 2, nw, 1, acento);
+      if (!en) px(nameX - nw / 2, nameY + 2, nw, 1, acento);
     } else {
       ctx.textAlign = 'left'; ctx.fillText(o.personaje, tx0, by + 9);
     }
@@ -1805,7 +1876,7 @@ export function cajaVN(o) {
     dy = acc.length * 7 + 2;                                   // + el aire que la separa del dialogo
   }
   // la linea (los renglones ya vienen partidos por quien llama)
-  const ty0 = (conCara ? by + PAD_R + 6 : by + 13) + dy;   // primer renglon a la altura del busto
+  const ty0 = en ? by + (bh - (wrap.length - 1) * FILA) / 2 + 2.5 : (conCara ? by + PAD_R + 6 : by + 13) + dy;   // primer renglon a la altura del busto
   // TODO A LA IZQUIERDA, dialogo y narracion por igual (pedido de Matias, 29/8/2026).
   //
   // La narracion venia CENTRADA, con este argumento: no la dice nadie, asi que no se alinea contra
@@ -1820,14 +1891,16 @@ export function cajaVN(o) {
   // alineado a la izquierda el problema no existe, el texto arranca clavado en tx0 y solo crece
   // hacia la derecha.)
   ctx.textAlign = 'left';
-  ctx.font = '6px monospace'; ctx.fillStyle = o.papel ? UI.tinta : o.tinta || P.ink;
+  // (21/12, el autor: "siempre qe habla juan esta con handrwiting"): en papel habla JUAN, a lapiz
+  ctx.font = o.papel ? juanFont(9) : '6px monospace'; ctx.fillStyle = o.papel ? UI.tinta : o.tinta || P.ink;
   let left = o.typed === undefined ? Infinity : o.typed, curX = tx0, curY = ty0;
   for (let i = 0; i < wrap.length; i++) {
     const y = ty0 + i * FILA;
     if (left <= 0) { curY = y - FILA; break; }
     const shown = wrap[i].slice(0, left);
     left -= wrap[i].length + 1;
-    curX = txtGlifos(shown, tx0, y) + 2; curY = y;
+    if (o.papel) { lapiz(shown, tx0, y, null, i); curX = tx0 + ctx.measureText(shown).width + 2; } else curX = txtGlifos(shown, tx0, y) + 2;
+    curY = y;
   }
   const t = o.parpadeo || 0;
   if (o.cursor && Math.sin(t * 14) > -0.5) px(curX, curY - 5, 3, 6, acento);
@@ -1846,7 +1919,7 @@ export function cajaVN(o) {
   // caja, y la caja cambia de alto con los renglones: si cada uno calculara por su cuenta donde
   // esta el borde, la cuenta viviria en dos lados y se despegarian a la primera correccion.
   ctx.restore();
-  const r = escRect(ax, ay, bx, by, bw, bh);
+  const r = en ? { x: bx, y: by, w: bw, h: bh } : escRect(ax, ay, bx, by, bw, bh);
   if (der) { slotDer.abajo = r.y + r.h; slotDer.t = performance.now(); slotDer.cx = r.x + r.w / 2; slotDer.w = r.w; }   // (los carteles se apilan debajo: hud.js drawCartel)
   return { bx: r.x, by: r.y, bw: r.w, bh: r.h };
 }

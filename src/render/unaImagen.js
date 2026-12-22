@@ -5,12 +5,18 @@
 //      viñeta) sobre el tablero y los dialogos
 //   2. la LUZ DE LA ESCENA en los vidrios del tablero: el tono del cielo, un reflejo de sol que se corre con el alabeo y
 //      la sombra de la nube (de noche ya los tiñe tableroNoche: eso no se toca)
-//   3. la MIRA y los MARCOS de los dialogos en pixel de mundo, sin suavizado (el texto sigue nitido)
+//   3. los MARCOS de los dialogos en pixel de mundo, sin suavizado (el texto sigue nitido). La mira volvio a la nitida (22/12)
 // Rendimiento (GENERAL optimizo para una PC floja): todo lo grande se hornea una vez. Por cuadro: dos rellenos de pantalla
 // con el patron de barrido y grano, la viñeta horneada y rectangulos chicos. Sin shadowBlur ni filtros por cuadro.
 import { ctx, cv, W, H, SC } from './ctx.js';
+import { UI_CORRE } from './temblor.js';
 
 export const LOOK = { una: true };   // prendida de fabrica (21/12); la fila de OPCIONES > VIDEO la apaga
+
+// CUANTO SE NOTA (21/12, el autor, despues de jugarla: "realmente no se distingue nada con el efecto de 1 sola imagen, bajarlo a
+// 1/3"): UN numero para todo lo que va encima — barrido, grano, viñeta, cielo, nube y sol. 1 = como nacio, 0 = nada.
+// Los marcos en pixel no son una fuerza: no lo miran.
+const FUERZA = 1 / 3;
 
 // ---------- 1. LA PANTALLA ----------
 // DOS PASADAS: la entera (barrido + grano + viñeta) sobre el MUNDO, antes del tablero; y una a la mitad (barrido + grano,
@@ -54,10 +60,10 @@ export function pantalla(t, fuerte) {
   // el grano salta de lugar ~12 veces por segundo
   if (Math.abs(t - granoT) > 0.083) { granoT = t; granoX = (Math.random() * TESELA) | 0; granoY = (Math.random() * TESELA) | 0; }
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'source-over';
-  ctx.globalAlpha = fuerte ? 1 : 0.5;
+  ctx.globalAlpha = (fuerte ? 1 : 0.5) * FUERZA;
   patron.setTransform(new DOMMatrix().translate(granoX * k, granoY * k));
   ctx.fillStyle = patron; ctx.fillRect(0, 0, cv.width, cv.height);
-  if (fuerte) { ctx.globalAlpha = 1; ctx.drawImage(vineta, 0, 0); }
+  if (fuerte) { ctx.globalAlpha = FUERZA; ctx.drawImage(vineta, 0, 0); }
   ctx.restore();
 }
 
@@ -77,17 +83,17 @@ export function luzTablero(o, zonas) {
   if (!zonas || !zonas.length) return;
   if (!reflejo) hornearReflejo();
   ctx.save();
-  ctx.beginPath(); for (const z of zonas) ctx.rect(z.x, z.y, z.w, z.h); ctx.clip();
+  ctx.beginPath(); for (const z of zonas) if (z.redondo) { ctx.moveTo(z.x + z.w, z.y + z.h / 2); ctx.arc(z.x + z.w / 2, z.y + z.h / 2, z.w / 2, 0, Math.PI * 2); } else ctx.rect(z.x, z.y, z.w, z.h); ctx.clip();
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
   for (const z of zonas) { x0 = Math.min(x0, z.x); x1 = Math.max(x1, z.x + z.w); y0 = Math.min(y0, z.y); y1 = Math.max(y1, z.y + z.h); }
   // el tono del cielo: suave, que no tape agujas ni pelee con los rojos
-  if (o.tono) { ctx.globalCompositeOperation = 'soft-light'; ctx.globalAlpha = 0.35; ctx.fillStyle = o.tono; ctx.fillRect(x0, y0, x1 - x0, y1 - y0); }
+  if (o.tono) { ctx.globalCompositeOperation = 'soft-light'; ctx.globalAlpha = 0.35 * FUERZA; ctx.fillStyle = o.tono; ctx.fillRect(x0, y0, x1 - x0, y1 - y0); }
   // la nube: el vidrio se apaga mientras la atravesas
-  if (o.nube > 0.01) { ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = 0.55 * o.nube; ctx.fillStyle = '#7d868c'; ctx.fillRect(x0, y0, x1 - x0, y1 - y0); }
+  if (o.nube > 0.01) { ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = 0.55 * o.nube * FUERZA; ctx.fillStyle = '#7d868c'; ctx.fillRect(x0, y0, x1 - x0, y1 - y0); }
   // el reflejo: cruza en diagonal; con el alabeo se corre de lado a lado y se inclina
   if (o.sol > 0.01 && o.nube < 0.95) {
     const ancho = x1 - x0, cx = x0 + ancho * (0.5 + Math.max(-0.6, Math.min(0.6, (o.bank || 0) * 0.9 + (o.x || 0) * 0.25)));
-    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.17 * o.sol * (1 - o.nube);
+    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.17 * o.sol * (1 - o.nube) * FUERZA;
     ctx.translate(cx, (y0 + y1) / 2); ctx.rotate(-0.5 + (o.bank || 0) * 0.3);
     const L = (y1 - y0) * 3 + 40;
     ctx.drawImage(reflejo, -20, -L / 2, 40, L);
@@ -98,9 +104,11 @@ export function luzTablero(o, zonas) {
 // ---------- 3. EN PIXEL DE MUNDO ----------
 /** Un rectangulo de la transformacion actual, pasado a pixeles del buffer y pegado a la grilla del mundo. */
 function aGrilla(x, y, w, h) {
-  const m = ctx.getTransform(), k = cv.width / W, sn = v => Math.round(v / k) * k;
+  const m = ctx.getTransform(), k = cv.width / W;
+  // (con la UI temblando, la grilla va corrida lo mismo que ella: render/temblor.js)
+  const ox = UI_CORRE.on ? UI_CORRE.x * k : 0, oy = UI_CORRE.on ? UI_CORRE.y * k : 0, sn = (v, o) => Math.round((v - o) / k) * k + o;
   const ax = m.a * x + m.e, ay = m.d * y + m.f, bx = m.a * (x + w) + m.e, by = m.d * (y + h) + m.f;
-  return { x0: sn(Math.min(ax, bx)), y0: sn(Math.min(ay, by)), x1: sn(Math.max(ax, bx)), y1: sn(Math.max(ay, by)), k };
+  return { x0: sn(Math.min(ax, bx), ox), y0: sn(Math.min(ay, by), oy), x1: sn(Math.max(ax, bx), ox), y1: sn(Math.max(ay, by), oy), k };
 }
 /** EL MARCO DE PIXEL: borde de un pixel de mundo con las esquinas cortadas, luz arriba y sombra abajo, sin suavizado.
  *  `o` = { fondo, fondoA, borde, bordeA, luz, sombra }. Respeta el clip que haya. */
@@ -114,45 +122,5 @@ export function marcoPixel(x, y, w, h, o) {
   ctx.fillRect(x0, y0 + k, k, al - 2 * k); ctx.fillRect(x1 - k, y0 + k, k, al - 2 * k);
   if (o.luz) { ctx.fillStyle = o.luz; ctx.fillRect(x0 + k, y0 + k, an - 2 * k, k); }
   if (o.sombra) { ctx.fillStyle = o.sombra; ctx.fillRect(x0 + k, y1 - 2 * k, an - 2 * k, k); }
-  ctx.restore();
-}
-/** Una imagen bajada a pixeles de mundo, con el alfa en escalones (`pasos`: 1 = recortada, sin medias tintas), horneada
- *  una vez por `clave`. La dibuja pegada a la grilla con su esquina en (x, y) y de w × h (transformacion actual). */
-const PIXELADOS = new Map();
-export const MIRA_CUBRE = { n: 5 };   // cuantos de los 16 puntos del bloque tiene que cubrir la mira para que el pixel se prenda
-export function pegarPixel(clave, src, sx, sy, sw, sh, x, y, w, h, pasos = 1) {
-  const { x0, y0, x1, y1, k } = aGrilla(x, y, w, h), nw = Math.max(1, (x1 - x0) / k), nh = Math.max(1, (y1 - y0) / k);
-  const key = clave + '|' + nw + 'x' + nh + '|' + pasos + '|' + MIRA_CUBRE.n;
-  let c = PIXELADOS.get(key);
-  if (!c) {
-    c = document.createElement('canvas'); c.width = nw; c.height = nh;
-    const g = c.getContext('2d');
-    if (pasos <= 1) {
-      // RECORTADA (la mira): se baja a 4 veces el tamaño y cada pixel de mundo toma lo MAS fuerte de su bloque de 4 × 4 —
-      // promediando, las lineas finas de la mira se perdian y quedaban solo las esquinas
-      const Q = 4, t = document.createElement('canvas'); t.width = nw * Q; t.height = nh * Q;
-      const tg = t.getContext('2d'); tg.imageSmoothingEnabled = true; tg.imageSmoothingQuality = 'high';
-      tg.drawImage(src, sx, sy, sw, sh, 0, 0, t.width, t.height);
-      const d0 = tg.getImageData(0, 0, t.width, t.height).data, im = g.createImageData(nw, nh), d = im.data;   // (lienzos aparte: el del juego no se lee nunca)
-      for (let py = 0; py < nh; py++) for (let px = 0; px < nw; px++) {
-        let best = -1, bi = 0, cub = 0;
-        for (let j = 0; j < Q; j++) for (let i = 0; i < Q; i++) { const o = ((py * Q + j) * t.width + px * Q + i) * 4; if (d0[o + 3] > 100) cub++; if (d0[o + 3] > best) { best = d0[o + 3]; bi = o; } }
-        const o = (py * nw + px) * 4;
-        if (cub >= MIRA_CUBRE.n) { d[o] = d0[bi]; d[o + 1] = d0[bi + 1]; d[o + 2] = d0[bi + 2]; d[o + 3] = 255; }
-      }
-      g.putImageData(im, 0, 0);
-    } else {
-      g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
-      g.drawImage(src, sx, sy, sw, sh, 0, 0, nw, nh);
-      const im = g.getImageData(0, 0, nw, nh), d = im.data;   // (un lienzo aparte: el del juego no se lee nunca)
-      for (let i = 3; i < d.length; i += 4) d[i] = Math.round(Math.min(1, d[i] / 255 * 1.15) * pasos) / pasos * 255;   // el halo, en escalones
-      g.putImageData(im, 0, 0);
-    }
-    if (PIXELADOS.size > 200) PIXELADOS.clear();
-    PIXELADOS.set(key, c);
-  }
-  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(c, x0, y0, nw * k, nh * k);
   ctx.restore();
 }

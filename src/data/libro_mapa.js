@@ -11,9 +11,9 @@
 //   rumbo   la posicion esta discutida: una flecha y un "?" (el Invencible)
 //   fuera   cae afuera del plano: se dice donde (el Belgrano)
 // LOS PUNTOS estan en px de la lamina de 480 x 270 (la proyeccion de tools/blender/armar_laminas.py `mapa`; los saca
-// docs/proyecto/mapa_hitos/prototipo/puntos.py). La costa es assets/libro/plano_costa.png, el recorte CORTE de esa lamina.
+// docs/proyecto/mapa_hitos/prototipo/puntos.py). La costa es data/libro_costa.js (tools/libro_costa.py), en esa misma lamina.
 
-/** El pedazo de la lamina que muestra el papel: es el tamaño de plano_costa.png. */
+/** El pedazo de la lamina que muestra el papel. */
 export const CORTE = { x: 104, y: 30, w: 376, h: 200 };
 export const PUNTOS = {
   sheffield: [343.5, 190.8], san_carlos: [259.1, 95.6], estrecho: [246.2, 104.2], stanley: [317.5, 109.8], pradera: [264.2, 120.2], hercules: [160.6, 210],
@@ -52,12 +52,12 @@ const GRANDE = { es: 'Desde Base Aeronaval Río Grande', en: 'From Río Grande N
 // Los textos, en castellano y en ingles, son los aprobados por el autor (19/12, via DEMO y HISTORIA): docs/historia/PRESENTADOR_LIBRO_DE_VUELO.md.
 export const JUAN = { quien: 'JUAN', cara: 'juan' };
 /** Los trazos del plano y cuanto tarda el lapiz en cada uno (s). */
-export const TRAZOS = { costa: 1.3, fecha: 1, base: 0.5, marca: 0.7, hercules: 1.2, ruta: 1.6, blanco: 0.8, notas: 2 };
+export const TRAZOS = { costa: 2.6, nombres: 1.6, fecha: 1, base: 0.5, marca: 0.7, hercules: 1.2, ruta: 1.6, blanco: 0.8, notas: 2 };
 export const LIBRO_MAPA = {
   r6: { base: 'rio_grande', baseDuda: true, z: 'fuera',   // (baseDuda: que saliera de Rio Grande no esta confirmado — PREGUNTAS_HISTORICAS, r6)
     donde: { es: '55°24\'S 61°32\'O (fuera del plano)', en: '55°24\'S 61°32\'W (off the map)' },
     intro: [
-      { ver: ['costa', 'fecha'], cara: 'triste', es: '3 de mayo de 1982. El día anterior habían hundido al crucero General Belgrano.',
+      { ver: ['costa', 'nombres', 'fecha'], cara: 'triste', es: '3 de mayo de 1982. El día anterior habían hundido al crucero General Belgrano.',
           en: '3 May 1982. The day before, the cruiser General Belgrano had been sunk.' },
       { ver: ['blanco'], cara: 'dibuja', es: 'Fue más al sur que las islas. No me entró en la hoja, así que te anoté las coordenadas.',
           en: 'It was farther south than the islands. It didn\'t fit on the page, so I wrote down the coordinates for you.' },
@@ -68,7 +68,7 @@ export const LIBRO_MAPA = {
       { es: 'zona de búsqueda: el hundimiento del Belgrano', en: 'search area: the sinking of the Belgrano' }] },
   r1: { base: 'rio_grande', z: 'punto', lugar: 'sheffield', donde: { es: 'aprox. 52°45\'S 57°15\'O', en: 'approx. 52°45\'S 57°15\'W' }, hercules: true,
     intro: [
-      { ver: ['costa', 'fecha', 'base'], cara: 'hablando', es: '4 de mayo de 1982. Dos aviones de la Armada salieron de Río Grande a buscar a la flota británica.',
+      { ver: ['costa', 'nombres', 'fecha', 'base'], cara: 'hablando', es: '4 de mayo de 1982. Dos aviones de la Armada salieron de Río Grande a buscar a la flota británica.',
           en: '4 May 1982. Two Navy planes left Río Grande to look for the British fleet.' },
       { ver: ['hercules'], cara: 'dibuja', es: 'La cruz es la cita con el Hércules. En realidad fue más al oeste: la dibujé en el borde para que entrara.',
           en: 'The cross is where they met the Hércules. It was really farther west: I drew it at the edge so it would fit.' },
@@ -79,7 +79,7 @@ export const LIBRO_MAPA = {
       { es: 'blanco: destructor clase 42', en: 'target: Type 42 destroyer' }] },
   r2: { base: 'rio_gallegos', z: 'duda', nombres: { puerto: { en: [326, 92] } }, donde: { es: '¿dónde estaba?', en: 'where was it?' },
     intro: [
-      { ver: ['costa', 'fecha', 'base'], cara: 'hablando', es: '12 de mayo de 1982. Esta vez salieron de Río Gallegos: ocho Skyhawk, en dos escuadrillas.',
+      { ver: ['costa', 'nombres', 'fecha', 'base'], cara: 'hablando', es: '12 de mayo de 1982. Esta vez salieron de Río Gallegos: ocho Skyhawk, en dos escuadrillas.',
           en: '12 May 1982. This time they left from Río Gallegos: eight Skyhawks, in two flights.' },
       { ver: ['ruta'], cara: 'serio', es: 'Iban contra dos buques británicos.',
           en: 'They were going after two British ships.' },
@@ -92,7 +92,7 @@ export const LIBRO_MAPA = {
   r3: { base: 'rio_grande', z: 'zona', lugar: 'san_carlos', donde: { es: 'zona aprox.', en: 'approx. area' },
     desembarco: true,
     intro: [
-      { ver: ['costa', 'fecha', 'marca'], cara: 'serio', es: '21 de mayo de 1982. Ese día los británicos desembarcaron en San Carlos, en esta bahía.',
+      { ver: ['costa', 'nombres', 'fecha', 'marca'], cara: 'serio', es: '21 de mayo de 1982. Ese día los británicos desembarcaron en San Carlos, en esta bahía.',
           en: '21 May 1982. That day the British landed at San Carlos, in this bay.' },
       { ver: ['base', 'ruta'], cara: 'hablando', es: 'Desde Río Grande salieron tres aviones de la Armada.',
           en: 'Three Navy planes left from Río Grande.' },
@@ -103,7 +103,7 @@ export const LIBRO_MAPA = {
       { es: 'blanco alternativo: bahía San Carlos', en: 'alternate target: Bahía San Carlos' }] },
   r5: { base: 'rio_grande', z: 'rumbo', desembarco: true, nombres: { puerto: { en: [326, 101] }, pradera: { en: [322, 121] } }, donde: { es: 'portaaviones: posición en discusión', en: 'carrier: position disputed' },
     intro: [
-      { ver: ['costa', 'fecha', 'base'], cara: 'hablando', es: '30 de mayo de 1982. La Armada y la Fuerza Aérea salieron juntas de Río Grande.',
+      { ver: ['costa', 'nombres', 'fecha', 'base'], cara: 'hablando', es: '30 de mayo de 1982. La Armada y la Fuerza Aérea salieron juntas de Río Grande.',
           en: '30 May 1982. The Navy and the Air Force left Río Grande together.' },
       { ver: ['ruta'], cara: 'senala', es: 'Iban a buscar a un portaaviones, el Invencible, al este de las islas.',
           en: 'They were going to look for an aircraft carrier, the Invincible, east of the islands.' },
@@ -117,7 +117,7 @@ export const LIBRO_MAPA = {
   r4: { base: 'rio_grande', z: 'zona', lugar: 'estrecho', donde: { es: 'zona aprox.', en: 'approx. area' },
     marca: { lugar: 'agradable', n: 'Bahía Agradable' }, desembarco: true, nombres: { puerto: { en: [326, 99] } },
     intro: [
-      { ver: ['costa', 'fecha'], cara: 'serio', es: '8 de junio de 1982. Los británicos llevaban más de dos semanas en las islas.',
+      { ver: ['costa', 'nombres', 'fecha'], cara: 'serio', es: '8 de junio de 1982. Los británicos llevaban más de dos semanas en las islas.',
           en: '8 June 1982. The British had been on the islands for more than two weeks.' },
       { ver: ['base', 'marca'], cara: 'senala', es: 'De Río Grande salieron seis Dagger. Iban para Bahía Agradable, por acá.',
           en: 'Six Daggers left Río Grande. They were heading for Bahía Agradable, around here.' },

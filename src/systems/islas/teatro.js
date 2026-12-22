@@ -25,6 +25,7 @@ import * as harriers from './harriers.js';
 import { posBomba } from './objetivo.js';
 import { beep, sfxOne, salpicon } from '../audio.js';
 import * as soldados from './soldados.js';
+import * as copos from '../copos.js';
 import { lanzamiento } from './proyectiles3d.js';
 
 // LA HUELLA de cada pieza en metros (radio para balas y bombas, alto) y sus golpes
@@ -58,6 +59,7 @@ export function reiniciar() {
   const liberar = o => { if (o && o.__g) o.__g.traverse(m => { if (m.geometry) m.geometry.dispose(); if (m.material) m.material.dispose(); }); };
   for (const o of [...T.trincheras, ...T.banderas]) { fuera(o); liberar(o); }
   T.trincheras.length = T.banderas.length = 0;
+  copos.reset(); coposT = 0;
   harriers.reiniciar();
   T.armado = false; T.piezas.length = T.buques.length = T.pac.length = T.soldados.length = T.radares.length = 0; T.t = 0; T.bases = [];
   T.zona = { gb: null, arg: null, visto: false }; T.vistoT = 99; T.eventos.length = 0;
@@ -198,6 +200,7 @@ function enRecorrido(c, s) {
 /** LA CHANCHA FRENA EL MUNDO (29/11, CH_SIEMPRE.FRENA en data/tuning.js; lo pone islas.js cada cuadro): mientras viene y
  *  dura la cita, ninguna PAC sale a buscarte ni te salta encima. Las que ya estan en tu cola siguen. */
 let frena = false;
+let coposT = 0;   // s hasta que pueda sonar otro copo negro
 export function frenar(on) { frena = !!on; }
 
 export function paso(dt, P, pz, boom, jugando) {
@@ -278,6 +281,19 @@ export function paso(dt, P, pz, boom, jugando) {
       if (enAgua(x, z)) { boom(x, 0, z, 1.6, 'agua'); sfxOne('aguaColumna', 0.8 + rnd() * 0.2); }
     }
     break;
+  }
+  // LOS COPOS NEGROS (22/12, el autor: "sumá los copos también en las islas"; systems/copos.js, los mismos del pasillo): los proyectiles
+  // del cañon de un buque britanico VIVO que te tiene a tiro (el alcance de su arma corta), reventando solos en el aire. Solo se ven. Las
+  // lanchas de desembarco no llevan cañon; el dañado tira menos, y el hundido, nada
+  {
+    const tiran = [];
+    if (jugando) for (const b of T.buques) {
+      if (!b.vivo || b.bando !== 'gb' || b.clase === 'lcu') continue;
+      const A = (DEFENSA[b.clase] || DEFENSA.log).corto, d = Math.hypot(b.x - P.x, b.z - P.z);
+      if (A && d < A.alcance) tiran.push({ id: b, x: b.x, z: b.z, u: 1 - d / A.alcance, k: DANADO_MIN + (1 - DANADO_MIN) * b.vida / 100 });
+    }
+    coposT -= dt;
+    if (copos.pasoMapa(dt, { x: P.x, z: P.z, yaw: P.yaw, alto }, tiran, (x, z) => Math.max(mundo.sueloH(x, z), 0)) && coposT <= 0) { coposT = 0.28; sfxOne('copo'); }
   }
   for (const b of T.buques) {
     // EL QUE SE HUNDE: escora y baja de a poco (teatro3d.js lo dibuja con `hund`); su bandera con el

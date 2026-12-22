@@ -72,6 +72,9 @@ export const SFX_DEF = {
   exHeavyDist: { f: [0, 1, 2, 3].map(i => 'explosions/heavy_dist_explosion' + i + '.wav'), v: 0.7 },
   exMedium: { f: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(i => 'explosions/medium_explosion' + i + '.wav'), v: 0.7 },
   exSmall: { f: [0, 1, 2, 3].map(i => 'explosions/small_explosion' + i + '.wav'), v: 0.75 },
+  // EL COPO NEGRO del fuego del buque (22/12, systems/copos.js): el mismo estallido chico y seco, bajito. `./` en la ruta: le da sus propias
+  // voces — compartiendo las de exXsmall contaba para el tope de explosiones a la vez y callaba las de verdad
+  copo: { f: ['explosions/./xsmall_explosion.wav', 'explosions/./xsmall_explosion2.wav'], v: 0.13, alt: true },
   exXsmall: { f: ['explosions/xsmall_explosion.wav', 'explosions/xsmall_explosion2.wav'], v: 0.6 },
   // EL AVION DEL CAIDO QUE EXPLOTA EN LA PLACA DEL ESCUADRON (6/12, el autor: "que explote el avion muerto en la barra de
   // arriba a la izquierda con el sonido que te acabo de dejar en sfx"). Medido: ~12 dB arriba de las medianas (media

@@ -12,7 +12,7 @@
 // usa Dusk Patrol para 1982 y estan A VERIFICAR (ver LUGARES).
 import { popup, explodeAt, columnaBomba, proj } from '../../core/fx.js';
 import { cartel, cartelSostenido, carteles } from '../../core/cartel.js';
-import { T, getLang, tx } from '../../core/i18n.js';
+import { T, getLang, tx, buqueTx } from '../../core/i18n.js';
 import { sfxOne } from '../audio.js';
 import * as objetivo from './objetivo.js';
 import * as teatro from './teatro.js';
@@ -618,7 +618,7 @@ export function mapaDatos(cursor) {
   // LOS PUNTOS ELEGIBLES (el cursor se les pega; Q/E y L1/R1 saltan de uno a otro, de oeste a este)
   const puntos = [...lug.map(l => ({ k: 'lugar', n: l.n, u: l.u, v: l.v })),
     // (un buque no tiene nombre —SIN IDENTIFICADOR—: el cursor dice que es un buque y nada mas; antes escribia «null»)
-    ...teat.filter(q => q.k !== 'pac').map(q => ({ k: q.k, n: q.n || T(q.k === 'buque' ? 'mapaBuque' : 'mapaPunto'), u: q.u, v: q.v })),
+    ...teat.filter(q => q.k !== 'pac').map(q => ({ k: q.k, n: buqueTx(q.n) || T(q.k === 'buque' ? 'mapaBuque' : 'mapaPunto'), u: q.u, v: q.v })),
     ...(obj && obj.vivo ? [{ k: 'obj', n: obj.n, u: obj.u, v: obj.v }] : [])].sort((a, b) => a.u - b.u);
   const asp = mundo.MAP_D / mundo.MAP_W;
   if (cur) {
@@ -864,11 +864,11 @@ function avisosRadar(dt) {
     else if (e.k === 'le_diste') {
       const amigo = e.bando === 'arg';
       const sub = amigo ? T('islasEraNuestro') : T('islasGolpe_' + e.res, { d: e.dano || 0 });
-      cartel(T(e.res === 'cerca' ? 'islasCasiA' : 'islasLeDiste', { n: tx(e.n) }), amigo ? P.warn : e.res === 'detona' || e.res === 'exocet_hunde' ? '#7fe07a' : P.accent, sub, { alerta: e.res !== 'balas' && e.res !== 'cerca' });
+      cartel(T(e.res === 'cerca' ? 'islasCasiA' : 'islasLeDiste', { n: buqueTx(tx(e.n)) }), amigo ? P.warn : e.res === 'detona' || e.res === 'exocet_hunde' ? '#7fe07a' : P.accent, sub, { alerta: e.res !== 'balas' && e.res !== 'cerca' });
       if (!amigo && e.res !== 'balas' && e.res !== 'cerca') run.score += e.res === 'detona' || e.res === 'exocet_hunde' ? 6000 : 800;
     }
-    else if (e.k === 'hundido') cartel(T('islasHundido', { n: tx(e.n) }), e.bando === 'arg' ? P.warn : '#7fe07a', e.bando === 'arg' ? T('islasEraNuestro') : null, { alerta: true });
-    else if (e.k === 'fuego_amigo') cartel(T('islasFuegoAmigo'), P.warn, T('islasFuegoAmigoSub', { n: tx(e.n) }), { alerta: true });
+    else if (e.k === 'hundido') cartel(T('islasHundido', { n: buqueTx(tx(e.n)) }), e.bando === 'arg' ? P.warn : '#7fe07a', e.bando === 'arg' ? T('islasEraNuestro') : null, { alerta: true });
+    else if (e.k === 'fuego_amigo') cartel(T('islasFuegoAmigo'), P.warn, T('islasFuegoAmigoSub', { n: buqueTx(tx(e.n)) }), { alerta: true });
     else if (e.k === 'vienen' && e.avisa) cartel(T('islasVienen'), P.warn, T('islasVienenSub', { d: (e.d / 1000).toFixed(0) }));
   }
   // (los puntos ya no salen como cartel: suben al marcador de arriba — render/hud.js `ptsEn`, 23/11)
@@ -1116,16 +1116,26 @@ export function mira(d = 60) {
 export const vistaArriba = () => camara.vista() === camara.ARRIBA;
 export const zoom = dir => camara.zoom(dir);
 
-/** LAS VISTAS (Dusk Patrol): la tecla de vista del arena cicla arriba → atras → cabina. */
+/** LAS VISTAS: la tecla de camara (camara.js `siguiente`). La vista nueva, o null si no hay otra. */
 export function cambiarVista() {
   const v = camara.siguiente();
-  cabina.on = v === camara.CABINA;            // en la cabina, la del PASILLO con su HUD (game.js `enCabina`)
+  if (v !== null) cabina.on = false;
   return v;
 }
 
-/** Morir en la cabina: la camara sale a la de atras (con su viaje); la corrida siguiente vuelve a la cabina. */
+/** LA CABINA, EN CONSTRUCCION (22/12, el autor: "qe sea una tecla rara del teclado nomas"): [F9] entra y sale; al salir vuelve a la
+ *  vista de antes. Sin cartel ni mencion en ningun lado. En la cabina, la del PASILLO con su HUD (game.js `enCabina`). */
+let antesDeCabina = camara.ATRAS;
+export function cabinaOculta() {
+  if (camara.vista() === camara.CABINA) camara.ir(antesDeCabina);
+  else { antesDeCabina = camara.vista(); camara.ir(camara.CABINA); }
+  cabina.on = camara.vista() === camara.CABINA;
+}
+
+/** Morir o eyectarse en la cabina: la camara sale a la de atras (con su viaje). */
 export function vistaAtras() { camara.ir(camara.ATRAS); cabina.on = false; }
-export function vistaCabina() { camara.poner(camara.CABINA); cabina.on = true; }
+/** Cada corrida y cada avion nuevo arrancan AFUERA: nadie queda en la cabina sin haber apretado la tecla. */
+export function sinCabina() { if (camara.vista() === camara.CABINA) camara.poner(camara.ATRAS); cabina.on = false; }
 
 /** El nombre del lugar mas cercano, cuando cambia. */
 export function lugares(A, dt) {

@@ -13,6 +13,7 @@
 // mundo, asi sale tan nitido como el resto con la nitidez alta. El horneado es { width, height } en pixeles de MUNDO (lo que miden
 // todos los calculos de lugar) + `img`, el lienzo grande: se pega con `pega`/`pegaTira`, nunca con drawImage directo.
 import { ctx, px, W, H, SC, menuFont, rotuloFont, rotuloChicoFont } from './ctx.js';
+import { fuerzaUI, azarUI, puntoMundo } from './temblor.js';
 import { crearChispazos } from '../core/chispazo.js';
 import { drawChispazos, manchaLuz, golpeLuz } from './chispazo.js';
 const K = SC;
@@ -370,17 +371,17 @@ export function drawRotuloSobrecarga(txt, x2, t, tamano, tamano2) {
   else if (t < ENTRA + QUEDA) { x = W / 2; v = 0; }
   else { const p = (t - ENTRA - QUEDA) / SALE; x = W / 2 + (-w / 2 - W / 2) * p * p * p; v = p * p; }
   // TEMBLANDO: un sacudon de un par de pixeles por cuadro, mas fuerte cuanto mas quieta (cargandose)
-  const tiembla = 1.6 * (1 - v) + 0.4;
-  const jx = (Math.random() - 0.5) * 2 * tiembla, jy = (Math.random() - 0.5) * 2 * tiembla;
+  const fz = fuerzaUI(), tiembla = (1.6 * (1 - v) + 0.4) * 2 * fz;
+  const jx = puntoMundo(azarUI(21, t) * tiembla), jy = puntoMundo(azarUI(22, t) * tiembla);
   const y = Math.round(H * 0.3) + jy;
   const x1 = 0, xX = 0;   // los dos renglones centrados
   const sm = ctx.imageSmoothingEnabled;
   ctx.save();
-  ctx.translate(Math.round(x + jx), y); ctx.transform(1, 0, -0.32 * v, 1, 0, 0);
+  ctx.translate(Math.round(x) + jx, y); ctx.transform(1, 0, -0.32 * v, 1, 0, 0);
   ctx.imageSmoothingEnabled = false;
   // EL BLUR DE COSTADO: copias tenues corridas a izquierda y derecha, que tiemblan — la energia que se escapa
   for (let k = 1; k <= 3; k++) {
-    const d = k * (3 + Math.random() * 2.5);
+    const d = k * (4.25 + azarUI(22 + k, t) * 2.5 * fz);
     ctx.globalAlpha = 0.16 / k;
     for (const sg of [-1, 1]) {
       pega(c1, Math.round(x1 - c1.width / 2 + sg * d), Math.round(y1 - c1.height / 2));
@@ -391,7 +392,7 @@ export function drawRotuloSobrecarga(txt, x2, t, tamano, tamano2) {
   // hacia atras —a la derecha, de donde viene—, solo en la primera palabra; MÁXIMA se queda con el temblor de arriba
   for (let k = 1; k <= 7; k++) {
     ctx.globalAlpha = 0.3 * (1 - k / 8);
-    pega(c1, Math.round(x1 - c1.width / 2 + k * (2.4 + Math.random() * 0.8)), Math.round(y1 - c1.height / 2));
+    pega(c1, Math.round(x1 - c1.width / 2 + k * (2.8 + azarUI(26, t) * 0.8 * fz)), Math.round(y1 - c1.height / 2));
   }
   // MOMENTUM, FALLANDO: a veces se apaga, a veces se corta en franjas corridas (el glitch de la sobrecarga)
   const r = Math.random();
@@ -399,13 +400,13 @@ export function drawRotuloSobrecarga(txt, x2, t, tamano, tamano2) {
   if (r > 0.82) {
     const N = 5, fh = c1.height / N;
     for (let i = 0; i < N; i++) {
-      const dx = (Math.random() - 0.5) * 6;
-      pegaTira(c1, 0, i * fh, c1.width, fh, Math.round(x1 - c1.width / 2 + dx), Math.round(y1 - c1.height / 2 + i * fh), c1.width, fh);
+      const dx = puntoMundo(azarUI(30 + i, t) * 6 * fz);
+      pegaTira(c1, 0, i * fh, c1.width, fh, Math.round(x1 - c1.width / 2) + dx, Math.round(y1 - c1.height / 2 + i * fh), c1.width, fh);
     }
   } else pega(c1, Math.round(x1 - c1.width / 2), Math.round(y1 - c1.height / 2));
   ctx.globalAlpha = 1;
   // EL X2, a pleno y con un pulso de escala
-  const pulso = 1 + 0.06 * Math.sin(t * 40) + 0.04 * Math.random();
+  const pulso = 1.02 + (0.06 * Math.sin(t * 40) + 0.04 * azarUI(27, t)) * fz;
   ctx.save(); ctx.translate(xX, y2); ctx.scale(pulso, pulso);
   pega(c2, -Math.round(c2.width / 2), -Math.round(c2.height / 2));
   // …Y LOS RAYOS, de letra a letra y entre los dos renglones, con la luz donde pegan

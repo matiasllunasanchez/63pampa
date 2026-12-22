@@ -15,6 +15,8 @@ contextBridge.exposeInMainWorld('RASANTE_FULL', process.argv.includes('--rasante
 contextBridge.exposeInMainWorld('RASANTE_TODO', process.argv.includes('--rasante-todo'));
 // EL PACK DE APOYO (src/core/dev.js SUPPORTER): `--supporter-pack` en main.js
 contextBridge.exposeInMainWorld('RASANTE_SUPPORTER', process.argv.includes('--rasante-supporter'));
+// LA RUEDITA AL REVES (22/12): el desplazamiento «natural» de la Mac (src/core/input.js RUEDA_SIGNO)
+contextBridge.exposeInMainWorld('RASANTE_SCROLL_NATURAL', process.argv.includes('--rasante-scrollnatural'));
 // OPCIONES -> PANTALLA (src/game.js): pantalla completa o ventana. Lo aplica electron/main.js.
 contextBridge.exposeInMainWorld('rasanteVentana', {
   pantallaCompleta: v => ipcRenderer.send('pantalla-completa', !!v),
@@ -22,6 +24,8 @@ contextBridge.exposeInMainWorld('rasanteVentana', {
   modo: m => ipcRenderer.sendSync('pantalla-modo', String(m)),
   tamano: (w, h) => ipcRenderer.send('ventana-tamano', w, h),
   vsync: on => ipcRenderer.send('pantalla-vsync', !!on),
+  escala: () => ipcRenderer.sendSync('pantalla-escala'),   // (22/12) la del sistema, sin el zoom de la pagina (render/ctx.js escalaPantalla)
+  refresco: () => ipcRenderer.invoke('pantalla-refresco'),   // (22/12) los Hz del monitor donde esta la ventana (LIMITE DE FPS sin vsync)
   vsyncGuardado: process.argv.includes('--rasante-novsync') ? false : true,
   reiniciar: () => ipcRenderer.send('reiniciar'),   // (3/12) cierra y vuelve a abrir el juego (VSYNC, SIN BORDES)
   salir: () => ipcRenderer.send('salir'),   // SALIR del menu: cierra la app entera (electron/main.js)

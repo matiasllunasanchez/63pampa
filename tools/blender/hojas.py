@@ -269,6 +269,15 @@ HOJAS = {
                          destino='assets/planes/exocet/tonel.png',
                          frames=[dict(modelo='bl:exocet_cola', rots=[('X', p * R), ('Z', -t * R)])
                                  for p in (6, 5, 4, 3, 2, 0.75, -0.5, -1.75, -3) for t in range(0, 360, 10)]),
+    # (22/12, el autor: "el exocet todavia visualmente no me convence cuando lo estoty manejando, se siente qe es un papel qe
+    # esta apuntando hacia arriba"): LA HOJA DE VUELO. La camara va EN EL EJE del misil —nivelado, la trompa queda tapada por la
+    # cola, no arriba— y se hornea lo que le faltaba: la GUIÑADA. Cuadro (fila = cabeceo x 9 + guiñada; columna = rolido cada 10
+    # grados, un cuarto de vuelta: el misil es igual cada 90). El sol, mas de arriba y de adelante, y la sombra mas honda.
+    'exocet_vuelo': dict(fw=120, fh=120, pos=(0, 0, 15.6), fov=29.72, lookY=0, cols=9, nueva=True, cajas=False,
+                         sol=(-3.2, 6, 0.6), bandas=[(0.0, (0.34, 0.38, 0.50)), (0.10, (0.66, 0.68, 0.75)), (0.34, (0.88, 0.88, 0.88)), (0.62, (1.08, 1.04, 0.96))],
+                         destino='assets/planes/exocet/vuelo.png',
+                         frames=[dict(modelo='bl:exocet_vuelo', rots=[('Y', -y * R), ('X', p * R), ('Z', -t * R)])
+                                 for p in (17, 14, 11, 8, 5.5, 1.5, -3.5, -8, -13) for y in (-16, -12, -8, -4, 0, 4, 8, 12, 16) for t in range(0, 90, 10)]),
     # (13/12, paso B: "el doble de calidad") al DOBLE, 168 px, con el modelo nuevo: el `wu` del juego no cambia
     'harrier_cola': dict(fw=168, fh=168, pos=(0, 2.4, 12.5), fov=40.8078, lookY=0.15, cols=25, nueva=True,
                          frames=[dict(modelo='bl:harrier:atras', rots=[('X', p * R), ('Z', a * R)])
@@ -422,3 +431,6 @@ HOJAS = {
     'faro': dict(contorno=False, nueva=True, fw=24, fh=72, dist=28, lookY=5.2, quarter=0.3, cols=1,
                  frames=[dict(modelo='bl:faro')]),
 }
+# EL PORTAAVIONES DE CERCA (22/12, el autor: "el invencible se siente chico tiene qe ser el doble o el triple"): el mismo buque, la misma
+# camara, al DOBLE de pixeles (a cuatro veces perdia el pixel del resto) — con mas eslora, la hoja de 190 px se estiraba doce veces. La usa render/world.js cuando se lo ve grande.
+HOJAS['buque_cv_hd'] = {**HOJAS['buque_cv'], 'fw': 480, 'fh': 144, 'nueva': True, 'cajas': False, 'destino': 'assets/world/enemies/buque_cv_hd.png'}

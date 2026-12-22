@@ -110,6 +110,7 @@ const FILES = {
   buque_t21: '../assets/world/enemies/buque_t21.png',
   buque_log: '../assets/world/enemies/buque_log.png',
   buque_cv: '../assets/world/enemies/buque_cv.png',
+  buque_cv_hd: '../assets/world/enemies/buque_cv_hd.png',
   // LA BASE COSTERA, el blanco en tierra (data/estructuras.js `hoja`), con el teleobjetivo de los buques
   base_costera: '../assets/world/enemies/base_costera.png',
   proa_t42: '../assets/world/enemies/proa_t42.png',
@@ -282,6 +283,11 @@ for (const k in CAJAS) {
   SHEETS[k] = { fw: c.fw, fh: c.fh, cols: c.cols, rows: c.rows, box: c.box, puntos: c.puntos, ...a };
 }
 
+// EL PORTAAVIONES DE CERCA (22/12, tools/blender/hojas.py `buque_cv_hd`): el mismo encuadre al doble de pixeles — su caja es la de buque_cv x2
+if (SHEETS.buque_cv && !HORNO_VIEJO) {
+  const c = SHEETS.buque_cv, b = c.box;
+  SHEETS.buque_cv_hd = { ...c, fw: c.fw * 2, fh: c.fh * 2, box: { x0: b.x0 * 2, y0: b.y0 * 2, x1: b.x1 * 2 + 1, y1: b.y1 * 2 + 1 } };
+}
 for (const k in SHEETS) {
   const s = SHEETS[k];
   s.img = new Image();

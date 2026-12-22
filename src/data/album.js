@@ -64,8 +64,8 @@ export const TEMAS = [
   { id: 'seawolf', buque: 't21', name: 'EL SEA WOLF', grupo: 'defensa',
     desc: 'La defensa cercana de los Tipo 22',
     que: 'El misil corto de las fragatas Tipo 22, bueno contra los que vienen bajo. Su punto débil: dos aviones que se cruzan lo confunden.',
-    dato: 'DE OCHO A-4B VOLVIERON CUATRO',
-    historia: 'El 12 de mayo, los Sea Wolf de la Brilliant bajaron a tres A-4B de la escuadrilla CUÑA. El 25 de mayo, el de la Broadsword no pudo resolver a dos A-4 que se cruzaban y no disparó: ese ataque terminó con el Coventry hundido.' },
+    dato: 'LES DIO A DOS A-4B',
+    historia: 'El 12 de mayo cayeron tres A-4B de la escuadrilla CUÑA: a dos les dieron los Sea Wolf de la Brilliant, y el tercero tocó el mar al esquivar otro misil. El 25 de mayo, el de la Broadsword no pudo resolver a dos A-4 que se cruzaban y no disparó: ese ataque terminó con el Coventry hundido.' },
   { id: 'sidewinder', sprite: { src: 'ammo/aim9_album', n: 1, fr: 0 }, name: 'EL SIDEWINDER', grupo: 'defensa',
     desc: 'El misil de los Sea Harrier',
     que: 'El misil de calor de los Sea Harrier. El AIM-9L te puede tirar de frente: quemar el turbo o quebrar encima lo hace seguir de largo.',
@@ -108,8 +108,10 @@ export const TEMAS = [
 export const temaDe = id => TEMAS.find(t => t.id === id) || null;
 
 import { CARTAS } from './banco_suelto.js';
+import { LEE } from './cartas_lee.js';
+import { NUEVAS, ORDEN_GUERRA, DIBUJO_TEMA, DE_TEMA, AVIONES_ALBUM, AVIONES_ABIERTOS, AVIONES_FENIX, DE_AVION, DIBUJO_BUQUE, BUQUE_SOLO_SALIDA, MISIONES_ALBUM } from './album_lista.js';
 import { PLANES } from './planes.js';
-import { LIBRO_VUELO, LIBRO_SCENES, PENDIENTE } from './libro_vuelo.js';
+import { LIBRO_VUELO, LIBRO_SCENES, PENDIENTE, LIBRO_ABIERTAS, LIBRO_PROXIMAS } from './libro_vuelo.js';
 import { ARMAMENTO } from './armamento.js';
 import { SHIP_CLASS } from './ships.js';
 
@@ -123,7 +125,9 @@ import { SHIP_CLASS } from './ships.js';
 const ARMA = { faa: 'FUERZA AÉREA', armada: 'ARMADA', ejercito: 'EJERCITO', pna: 'PREFECTURA', civil: 'CIVIL' };
 // (8/12, revision de Steam: el ingles del album salia en castellano) cada linea va como { es, en } con el ingles de la
 // propia escena: tx() la resuelve al dibujar (antes iba solo el castellano y el diccionario no lo tenia)
-const lineas = id => ((LIBRO_SCENES[id] && LIBRO_SCENES[id].lineas) || []).filter(l => l.es && l.es !== PENDIENTE).map(l => ({ es: l.es, en: l.en || l.es }));
+const lineas = id => ((LIBRO_SCENES[id] && LIBRO_SCENES[id].lineas) || []).filter(l => l.es && l.es !== PENDIENTE).flatMap(l => [l.largo || l, l.luego]).filter(Boolean).map(l => ({ es: l.es, en: l.en || l.es }))   /* (22/12) `largo`: el parrafo entero, cuando la hoja del libro es un esquema con una frase corta; `luego`: lo que Juan agrega despues en el libro (la version britanica) */;
+/** Sin la fecha del primer renglon de la hoja («4 DE MAYO DE 1982», parrafo aparte): en la estampita ya va en rojo, arriba. */
+const sinFecha = t => String(t).replace(/^\d{1,2} [^\n]*1982\n\n/, '');
 const DEF = { canon_45: 'cañón de 4,5"', seadart_lanz: 'Sea Dart', seacat_lanz: 'Sea Cat', seawolf_lanz: 'Sea Wolf', oerlikon: '20 mm' };
 const defensas = n => [...new Set(((ARMAMENTO[n] || {}).sistemas || []).map(x => DEF[x.tipo]).filter(Boolean))];
 /** Una lista con separadores entre los trozos (cada trozo se traduce aparte). */
@@ -142,10 +146,10 @@ export const AVIONES = PLANES.map(pl => ({
 export const BUQUES = LIBRO_OK.filter(m => m.goal && m.goal.ship).map(m => {
   const n = m.goal.ship, a = ARMAMENTO[n] || {};
   return { id: 'buque:' + n, tipo: 'buque', cat: 'buques', grupo: 'defensa', name: n, buque: SHIP_CLASS[n] || 't21',
-    desc: a.clase ? (a.clase === 'Invincible' ? 'Portaaviones clase Invincible' : a.clase) : '',
+    desc: a.clase ? (a.clase === 'Invincible' ? 'Portaaviones clase Invencible' : a.clase) : '',
     // `que` y `historia` van en TROZOS (se traducen de a uno y se juntan al dibujar)
-    que: [...(a.clase ? [a.clase, '. '] : []), ...(defensas(n).length ? ['Defensas: ', ...conComas(defensas(n)), '.'] : [])],
-    dato: m.fecha, historia: conEspacios(lineas(m.id.toUpperCase() + '_LO_QUE_PASO')) };
+    que: [...(a.clase ? [a.clase === 'Invincible' ? { es: 'Invencible', en: 'Invincible' } : a.clase, '. '] : []), ...(defensas(n).length ? ['Defensas: ', ...conComas(defensas(n)), '.'] : [])],
+    dato: m.fecha, historia: conEspacios(lineas(m.id.toUpperCase() + '_LO_QUE_PASO').map(l => ({ es: sinFecha(l.es), en: sinFecha(l.en) }))) };
 });
 export const MISIONES = LIBRO_OK.map(m => ({
   id: 'mision:' + m.id, tipo: 'mision', cat: 'misiones', grupo: 'inteligencia', name: m.name, plane: m.aviones && m.aviones[0] && m.aviones[0].plane,
@@ -226,12 +230,43 @@ function nivelCarta(c) {
   while (k && k.requiere && familia(k.requiere) === familia(k.id)) { d++; k = CARTAS.find(x => x.id === k.requiere); }
   return Math.min(2, d);
 }
-/** Las secciones del album, en orden (cada una es una pestaña). */
-export const ALBUM_CATS = ['temas', 'cartas', 'aviones', 'buques', 'misiones', 'fauna'];
-/** Todas las figuritas, en orden de seccion. */
-export const ALBUM = [
+/** EL REGISTRO (21/12/2026): todo lo que el juego ANOTA como hecho o elegido, sea estampita o no. Es lo que se guarda y lo que
+ *  miran los logros de Steam (`CARTAS_25` cuenta cartas elegidas). Lo que se VE en el album es `ALBUM`, abajo. */
+export const REGISTRO = [
   ...TEMAS.map(t => ({ ...t, tipo: 'tema', cat: 'temas' })),
   ...CARTAS.map(c => ({ ...c, tipo: 'carta', cat: 'cartas', nivel: nivelCarta(c) })),
   ...AVIONES, ...BUQUES, ...MISIONES, ...FAUNA_ALBUM,
 ];
+
+// ---------- EL ALBUM (21/12/2026, data/album_lista.js): cada estampita, una curiosidad que se gana volando ----------
+const deLee = n => { const L = (n.lee && LEE[n.lee]) || {}; return { que: L.que, dato: L.dato, historia: L.historia }; };
+export const GUERRA = ORDEN_GUERRA.map(k => {
+  if (k[0] === ':') { const t = temaDe(k.slice(1)), d = DIBUJO_TEMA[t.id];
+    // (el dibujo nuevo reemplaza al que tenia: albumIcono mira foto, sprite, buque, arte, en ese orden)
+    return { ...t, ...(d ? { arte: null, buque: null, sprite: null, ...d } : {}), de: DE_TEMA[t.id] || [], tipo: 'tema', cat: 'temas' }; }
+  const n = NUEVAS[k];
+  return { ...deLee(n), desc: '', ...n, id: 'est:' + k, marca: n.lee, tipo: 'tema', cat: 'temas',
+    prox: k === 'fenix' && !AVIONES_FENIX.some(a => AVIONES_ABIERTOS.includes(a)) };   // (se gana volando uno del Fénix)
+});
+const AVIONES_EST = AVIONES_ALBUM.map(k => ({ ...AVIONES.find(a => a.plane === k), de: DE_AVION[k] || [], prox: !AVIONES_ABIERTOS.includes(k) }));
+const abierta = id => LIBRO_ABIERTAS.includes(id);
+const BUQUES_EST = BUQUES.map(b => { const m = LIBRO_OK.find(x => x.goal && x.goal.ship === b.id.slice(6));
+  // (22/12, el autor: "y pone INVENCIBLE no INVINCIBLE"): en castellano; en ingles y en los ids, como siempre
+  return { ...b, ...(b.name === 'HMS INVINCIBLE' ? { name: { es: 'INVENCIBLE', en: 'HMS INVINCIBLE' } } : {}), ...(DIBUJO_BUQUE[b.name] ? { buque: null, ...DIBUJO_BUQUE[b.name] } : {}), prox: BUQUE_SOLO_SALIDA.includes(b.name) && !abierta(m.id) }; });
+const MISIONES_EST = MISIONES_ALBUM.map(m => {
+  if (m.libro) return { ...MISIONES.find(x => x.id === 'mision:' + m.libro), plane: null, ...m.dibujo, ...(m.resumen ? { historia: m.resumen } : {}), prox: !abierta(m.libro) };
+  const p = LIBRO_PROXIMAS.find(x => (m.s ? x.s === m.s : x.es === m.es));
+  return { id: 'mision:' + m.k, tipo: 'mision', cat: 'misiones', grupo: 'inteligencia', name: { es: p.es, en: p.en }, desc: p.fecha,
+    que: '', dato: p.fecha, historia: '', ...m.dibujo, prox: true };
+});
+/** Las secciones del album, en orden (cada una es una pestaña). */
+export const ALBUM_CATS = ['temas', 'aviones', 'buques', 'misiones', 'fauna'];
+/** Las estampitas, en orden de seccion. `prox`: PRÓXIMAMENTE — se ve el lugar, no cuenta en el total. */
+export const ALBUM = [...GUERRA, ...AVIONES_EST, ...BUQUES_EST, ...MISIONES_EST, ...FAUNA_ALBUM];
+/** Lo que se ve destapado: lo ganado, y lo que una partida de antes ya tenia con otro nombre (`fundidas`). */
+export const destapadas = (vistos, fundidas) => new Set(ALBUM.filter(e => vistos.has(e.id) || (fundidas && fundidas.has(e.id))).map(e => e.id));
+/** LAS DE UNA PARTIDA DE ANTES (una sola vez): las estampitas nuevas que ya se habian ganado con la vieja. */
+export const fundir = vistos => ALBUM.filter(e => !vistos.has(e.id) && (e.de || []).some(x => vistos.has(x))).map(e => e.id);
+/** Las que cuentan: las que hoy se pueden ganar, y las PRÓXIMAMENTE que alguien ya tenia. */
+export const cuentan = (lista, vistos) => lista.filter(e => !e.prox || vistos.has(e.id));
 export const ALBUM_KEY = 'rasante_album';

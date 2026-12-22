@@ -10,7 +10,7 @@
 // horizonte de verdad; la cabina es la imagen de siempre (la del PULSO), sin relojes vivos; LA COLA
 // (el Harrier que se te pone atras a z 6) queda DELANTE del ojo.
 //
-// Se conmuta con [V] / el boton de camara del mando (game.js `cycleCamera`), y `?cabina` arranca en ella.
+// EN CONSTRUCCION Y OCULTA (22/12): solo en LAS ISLAS, con [F9] del teclado (islas.js `cabinaOculta`), sin ningun texto que la nombre.
 // SIN render/ctx.js: lo importa core/horizon.js, que se prueba en Node (ctx toca `document`). El `PZ`
 // lo pone game.js (`aplicarCabina` alla), leyendo `enCabina()` de aca.
 import { S } from './state.js';

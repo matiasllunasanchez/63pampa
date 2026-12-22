@@ -22,6 +22,8 @@ export const SOMBRA = {
     // ala en FLECHA con cola: A-4, Super Etendard
     flecha: [[0, 0.78], [0.06, 0.6], [0.08, 0.2], [0.5, -0.2], [0.5, -0.3], [0.09, -0.24], [0.07, -0.5], [0.22, -0.64],
       [0.22, -0.7], [0.05, -0.66], [0, -0.72]],
+    // EL EXOCET (22/12): el que volas tiraba la sombra del Super Etendard. Un cuerpo largo y fino que se va hacia adelante desde la tobera (q 0)
+    misil: [[0, 1], [0.09, 0.94], [0.12, 0.8], [0.12, 0.5], [0.5, 0.34], [0.5, 0.29], [0.12, 0.29], [0.12, 0.11], [0.36, 0.05], [0.36, 0.02], [0.12, 0], [0, 0]],
     // DELTA sin cola horizontal, nariz larga: Mirage, Dagger
     delta: [[0, 0.95], [0.05, 0.72], [0.07, 0.3], [0.5, -0.55], [0.5, -0.6], [0.08, -0.6], [0.06, -0.8], [0, -0.82]],
     // ala RECTA con cola: entrenadores, Pucara, aviones de enlace, transportes
@@ -34,6 +36,7 @@ export const SOMBRA = {
     heli: [[0, 0.32], [0.08, 0.24], [0.09, -0.08], [0.03, -0.14], [0.025, -0.56], [0.1, -0.58], [0.1, -0.62], [0, -0.62]],
   },
   PLANTA_DE: {
+    exocet: { p: 'misil', lz: 5 },
     sky: 'a4', a4c: 'a4', a4q: 'a4', supere: 'flecha', mirage: 'delta', dagger: 'delta',
     pampa: 'recta', mb339: 'recta', t34c: 'recta', learjet: 'recta', citation: 'recta', commander: 'recta', aerostar: 'bimotor',
     pucara: 'bimotor', guarani: 'bimotor', merlin: 'bimotor', mu2: 'bimotor', skyvan: 'bimotor', neptune: 'bimotor',

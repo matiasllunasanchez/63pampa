@@ -107,7 +107,7 @@ const ETAPA1 = [
   // (VEL0 + (1 - VEL0)·p), por debajo de PERDIDA (0,45 de la de 100) no sostiene: p < 21 %; y los mandos muerden enteros
   // desde AUT_LLENO (0,85): p ≥ 78,6 %. El reloj REDONDEA (render/hud.js gasArco): en 21 % o menos cae (salvo 21,4–21,5) — (14/12) con las zonas (GAS_ZONAS.VEL, velMuesca) la perdida es p < 18,75 %: en 18 % o menos —, en 80 % o mas
   // sube con todo — los numeros de las lineas son los que se LEEN en el reloj (9/12, el autor: "si el indicador dice 20%, informá 20%") Si se tocan esos numeros, cambiar las lineas de TUT1_POTENCIA
-  { dice: 'TUT1_POTENCIA', vert: ['reg'], foco: ['gas', 'vel'], teclas: ['Mant'] },
+  { dice: 'TUT1_POTENCIA', vert: ['reg'], foco: ['gas', 'vel'], teclas: ['Mant', 'MantBaja'] },
   { dice: 'TUT1_GAS', vert: ['gas', 'fija', 'reg'],   // (9/12: en el REGULADOR la altura tambien se queda al soltar)
     foco: ['gas', 'alt'], teclas: ['Gas'],
     sigue: [{ altSobre: 30, consigna: 'tutC_subi' }], remate: 'TUT1_GAS_OK' },
@@ -121,8 +121,11 @@ const ETAPA1 = [
   // el 50 % (core/muescas.js turboEn, GAS_ZONAS.TURBO_ZONA) y carga segun la zona (GAS_ZONAS.CARGA: hasta 25 % a full, hasta 50 la
   // mitad, hasta 75 muy poco, arriba nada). La 1ra consigna pide el turbo PRENDIDO (`boost`, no la tecla: abajo del 50 % no
   // prende); la 2da, la potencia en 25 % o menos (`gasBajo`, lo que se LEE en el reloj) un segundo
-  { dice: 'TUT1_TURBO_REG', vert: ['reg'], foco: ['vel', 'gas'], teclas: ['Mant', '+', 'Boost'],
-    sigue: [{ boost: true, consigna: 'tutC_turboReg', partes: [['Mant', 'tutP_mas50', { gasMin: 0.5 }], ['Boost', 'tutP_turbo', { boost: true }]] }, { gasBajo: 0.25, consigna: 'tutC_cargaTurbo', teclas: ['Mant'] }], remate: 'TUT1_TURBO_REG_OK' },
+  // (22/12, el autor via DEMO: que se entienda que con la potencia baja se recarga, y que con la alta se usa pero no recarga): ahora
+  // se HACE con la carga a la vista —foco en VELOCIDAD y POTENCIA—: gastarla hasta `cargaBajo` y, con 50 % o menos, verla volver
+  // hasta `cargaSobre`. El 50 y no el 25: con 18 o menos el avion cae. `llena: turbo` arranca con la carga entera
+  { dice: 'TUT1_TURBO_REG', vert: ['reg'], foco: ['vel', 'gas'], teclas: ['Mant', '+', 'Boost'], llena: ['turbo'],
+    sigue: [{ boost: true, cargaBajo: 0.6, consigna: 'tutC_turboReg', partes: [['Mant', 'tutP_mas50', { gasMin: 0.5 }], ['Boost', 'tutP_turbo', { boost: true }]] }, { cargaSobre: 0.8, consigna: 'tutC_cargaTurbo', teclas: ['MantBaja'], partes: [['MantBaja', 'tutP_menos50', { gasMax: 0.5 }]] }], remate: 'TUT1_TURBO_REG_OK' },
   // (27/11, el autor: "poder rasante y tablero al final"): la pausa guiada sube a los primeros movimientos
   // LA PAUSA GUIADA: el juego abre la pausa en CONTROLES, y para seguir hay que cerrarla
   // (2/12, feedback de Mario: "quitemos el momento donde se abre la pausa… que mencione que apretando START se ven los
@@ -167,7 +170,7 @@ const ETAPA1 = [
   // (el poder RASANTE) ya pide volver al ras
   { dice: 'TUT1_SAL', sal: 0.7, foco: ['alt'], teclas: ['Mant', '+', 'Gas'], teclasReg: ['Gas'],   // (9/12: en el REGULADOR no se pide subir la potencia)
     salRapido: 8, subeRapido: 3,
-    sigue: [{ salBajo: 0.05, consigna: 'tutC_sal', partes: [['Mant', 'tutP_potencia'], ['Gas', 'tutP_mas200', { altSobre: 200 }]] }] },
+    sigue: [{ salBajo: 0.05, consigna: 'tutC_sal', partes: [['Gas', 'tutP_mas200', { altSobre: 200 }]] }] },
   // BAJAR ANTES DEL RASANTE (16/12, el autor via DEMO: "despues del salitre salta directo al rasante perfecto y seguis arriba"):
   // el vidrio limpio deja al avion alto; primero se baja a una altura normal y recien despues se pide el rasante. La linea del
   // Pichon (TUT1_SAL_OK, "volvé a rasante") era el remate del salitre: ahora abre este paso
@@ -238,7 +241,7 @@ const ETAPA2 = [
   // (26/11, el autor: "inmediatamente de esquivar el primer misil trasero, viene otro y a ese le lanzamos chafitas; para
   // explicar, pausa y el Turco dice…"): sin Harriers — el misil de atras sale primero (`misilPrimero`) y la pausa llega
   // con el misil ya en la cola
-  { dice: 'TUT2_CHAFITAS', teclas: ['Chapitas'], chafitas: 3, misil: 'cola', misilPrimero: true, cuando: { misil: true },
+  { dice: 'TUT2_CHAFITAS', foco: ['rack'], teclas: ['Chapitas'], chafitas: 3, misil: 'cola', misilPrimero: true, cuando: { misil: true },
     sigue: [{ chafitas: true, consigna: 'tutC_chafitas' }], remate: 'TUT2_CHAFITAS_OK' },
   // EL MOMENTUM, PROBADO (21/11, el autor: "probarlo esquivando globos varias veces y esperar la recarga, frenar el
   // juego para avisar como lanzarlo"): lanzarlo, esquivar globos con el tiempo lento, esperar que la barra se llene
@@ -267,7 +270,7 @@ const ETAPA3 = [
     // condicion gana sobre la del paso (systems/tutorial.js consigna)
     sigue: [{ altSobre: 24, consigna: 'tutC_radarSube', teclas: ['Gas'] }, { altBajo: 16, consigna: 'tutC_radarBaja', teclas: ['Dive'] }], remate: 'TUT3_RADAR_OK' },
   // EL SECUNDARIO (18/11, "falta explicar cambio de bomba"): el estante, pasar a los tanques y volver a la bomba
-  { dice: 'TUT3_SECUND', foco: ['rack'], teclas: ['Secund'],
+  { dice: 'TUT3_SECUND', foco: ['rack', 'nafta'], teclas: ['Secund'],
     sigue: [{ secundaria: 'tanque', consigna: 'tutC_secTanque' }, { secundaria: 'bomba', consigna: 'tutC_secBomba' }], remate: 'TUT3_SECUND_OK' },
   // (21/11, el autor: "para lanzarla, stick derecho para arriba y clic R3: eso tiene que explicar el tutorial")
   // (21/11, el autor: "la marca verde de buque debo mostrarla ahi"; "no tenes forma de medir segundos"): el foco va en
@@ -325,7 +328,7 @@ const ETAPA4 = [
 export const TUTORIAL_ETAPAS = [
   // (21/11, el autor: "karera2 en la etapa 1 del tutorial")
   { ...base, id: 'tut1', etapa: 1, name: 'DESPEGAR Y VOLAR', despegueJugable: true, musica: 'original:fiel_de_plata',
-    desc: { es: 'Gas, altura, el radar y el agua. Lo justo para no caerse.', en: 'Throttle, altitude, radar and the sea. Just enough not to fall.' },
+    desc: { es: 'Potencia, poscombustión, altura y el agua. Lo justo para no caerse.', en: 'Power, afterburner, altitude and the sea. Just enough not to fall.' },
     // (su propia fase: SOLO OLAS — sin pajaros ni nada mas en la primera etapa)
     fases: [{ tipo: 'rasante', hasta: 1, solo: ['ola'], bombs: 0, bidones: false }],
     cfg: P({ sky: 'dawn', terrain: 'sea' }), pasos: ETAPA1,
@@ -335,11 +338,11 @@ export const TUTORIAL_ETAPAS = [
     veda: ['momentum', 'canon', 'secundaria', 'chafitas', 'chancha', 'piruetas'], piruetasOk: [],   // (1/12: la sal ya no va con piruetas)
     // los consejos de la pantalla del final (screens.drawResults); «⟦PAUSA⟧», «⟦Gun⟧»… se dibujan como el boton o la tecla
     // segun el aparato (5/12, el autor: "ajustar los consejos con iconos claros dependiendo si es teclado o joystick")
-    consejos: { es: ['Volá a menos de 5 metros del agua, sin tocarla: eso es ir al rasante.', 'Con ⟦PAUSA⟧ ves todos los botones, en CONTROLES.'],
-      en: ['Fly under 5 meters above the sea without touching it: that is flying rasante.', 'Press ⟦PAUSA⟧ to see every button, in CONTROLS.'] } },
+    consejos: { es: ['Volá a menos de 5 metros del agua, sin tocarla: eso es ir al rasante.', 'La poscombustión se carga con la potencia baja. En rojo, no carga.', 'Con ⟦PAUSA⟧ ves todos los botones, en CONTROLES.'],
+      en: ['Fly under 5 meters above the sea without touching it: that is flying rasante.', 'The afterburner recharges at low power. In the red, it does not.', 'Press ⟦PAUSA⟧ to see every button, in CONTROLS.'] } },
   // (las etapas 2 y 3 todavia son el tramo vacio de la fase 1: sus pasos llegan en las fases 4 y 5)
   { ...base, id: 'tut2', etapa: 2, name: 'PELEAR', musica: 'original:tangalfa',   // (21/11, el autor: "tangalfa para la etapa 2")
-    desc: { es: 'El cañón, el calor, los Harriers y el tonel.', en: 'The cannon, the heat, the Harriers and the barrel roll.' },
+    desc: { es: 'El cañón, los Harriers, los misiles y la concentración.', en: 'The cannon, the Harriers, the missiles and focus.' },
     cfg: P({ sky: 'clear', terrain: 'sea' }), pasos: ETAPA2,   // (los poderes los prende el paso del MOMENTUM)
     consejos: { es: ['Tirá con ⟦Gun⟧ en ráfagas cortas: si tirás de corrido, el cañón se calienta y se traba.', 'Ponete en la línea del blanco antes de tirar.', 'Hay más de veinte piruetas: las ves todas en ⟦PAUSA⟧ → CONTROLES → PIRUETAS.'],
       en: ['Fire ⟦Gun⟧ in short bursts: hold it too long and the cannon overheats and jams.', 'Line up with the target before you fire.', 'There are over twenty stunts: see them all in ⟦PAUSA⟧ → CONTROLS → STUNTS.'] } },
@@ -361,8 +364,8 @@ export const TUTORIAL_ETAPAS = [
     ],
     aviones: [{ ...AVION[0], carga: 'tanques_bomba' }],
     cfg: P({ sky: 'dusk', terrain: 'sea', carga: 'tanques_bomba', radar: 'normal', fuelOn: true, fuelScale: 0.2, momentum: true }), pasos: ETAPA3,   // (sin poderes: el RASANTE te clava al ras y no deja subir a soltar la bomba)
-    consejos: { es: ['Volá por debajo del nivel del radar: si lo pasás, te ven.', 'Soltá la bomba con ⟦TiraB⟧, alta y temprano.', 'Ya podés volar el LIBRO DE VUELO, en HISTORIA.'],
-      en: ['Stay under the radar line: cross it and you get burned.', 'Drop the bomb with ⟦TiraB⟧, high and early.', 'You can now fly the FLIGHT LOG, in CAMPAIGN.'] } },
+    consejos: { es: ['Volá por debajo del nivel del radar: si lo pasás, te ven.', 'Soltá la bomba con ⟦TiraB⟧ cuando la mira titila en rojo.', 'Ya podés volar el LIBRO DE VUELO, en HISTORIA.'],
+      en: ['Stay under the radar line: cross it and you get burned.', 'Drop the bomb with ⟦TiraB⟧ when the sight blinks red.', 'You can now fly the FLIGHT LOG, in CAMPAIGN.'] } },
   // (21/11, el autor: "etapa de islas: fernetardo + virus rasante + carnavalitox + chamoide"): en ese orden, y vuelve a empezar
   { ...base, id: 'tut4', etapa: 4, name: 'LAS ISLAS', islas: true,
     musica: 'lista:original/instrumental/fenretardo.mp3|original/instrumental/virus_rasante.m4a|original/instrumental/carnavalitox.mp3|original/instrumental/chamoide.m4a',
@@ -382,8 +385,8 @@ export const TUTORIAL_ETAPAS = [
     // (27/11, el autor: "en isla dura MUY POCO el combustible, tiene que durar lo suficiente como para poder ir recargando"):
     // sin escala era la del pasillo de medio minuto (FUEL_RATE: ~31 s de tanque). Con NAFTA_ISLAS, ~5 min
     cfg: P({ sky: 'cloudy', terrain: 'sea', start: 'air', carga: 'tanques_bomba', radar: 'normal', fuelOn: true, fuelScale: NAFTA_ISLAS, momentum: true }), pasos: ETAPA4,
-    consejos: { es: ['En las islas la altura se mide desde el suelo: el cerro te la come.', 'Con ⟦PAUSA⟧ abrís el MAPA: marcá un punto y seguí la brújula.', 'Adentro de un radar inglés, abajo de 20 m.'],
-      en: ['On the islands altitude is measured from the ground: hills eat it.', 'Press ⟦PAUSA⟧ for the MAP: mark a point and follow the compass.', 'Inside a British radar, stay under 20 m.'] } },
+    consejos: { es: ['En las islas la altura se mide desde el suelo: el cerro te la come.', 'Con ⟦PAUSA⟧ abrís el MAPA: marcá un punto y seguí la brújula.', 'Escarcha en los relojes: tenés hielo. Bajá, que cerca del mar hace menos frío.'],
+      en: ['On the islands altitude is measured from the ground: hills eat it.', 'Press ⟦PAUSA⟧ for the MAP: mark a point and follow the compass.', 'Frost on the gauges means ice. Go lower: it is warmer near the sea.'] } },
 ];
 
 // ---------------------------------------------------------------------------------------------
@@ -415,8 +418,8 @@ const LISTA = [
     B(PICHON, 'pichon_radio_explicando', 'Con menos del 60 % de potencia no levanta.')),   // (9/12: REGULADOR — rota a VR_REG con la palanca en GAS_MIN_REG y el stick arriba; no levanta solo)
   escena('TUT1_DESPEGUE_OK', T(PICHON, 'pichon_radio_entusiasmado', 'Despegaste. Como dice el manual.')),
   escena('TUT1_POTENCIA',
-    T(PICHON, 'pichon_radio_explicando', 'Esta es la potencia del motor. Si aumenta o disminuye, variás la velocidad del vuelo. Si la llevás a 0 % empezás a caer. Si la llevás a 100 % por mucho tiempo, recalienta el motor.'),
-    T(PICHON, 'pichon_radio_explicando', 'Con el reloj en 18 % o menos pierde sustentación y no sube. Del 80 % para arriba sube con todo. No hace falta llevarla al 100 %.')),   // (9/12, el autor, textual la primera; sin la del Turco del 100 %: ya lo dice)
+    // (22/12: las dos pausas en una, y al dia: recalienta desde REGULADOR.CALIENTA_DESDE, 90 %, y al pasarse el motor se corta)
+    T(PICHON, 'pichon_radio_explicando', 'Esta es la potencia del motor: más potencia, más velocidad. En 18 % o menos empezás a caer. Arriba del 90 % por mucho tiempo, el motor recalienta y se corta.')),   // (9/12, el autor, textual la primera; sin la del Turco del 100 %: ya lo dice)
   escena('TUT1_GAS',
     T(TURCO, 'turco_radio_escucha', 'Arriba subí, abajo bajá. Soltá y se queda. Subí un poquito.'),
     B(PICHON, 'pichon_radio_timido', 'Técnicamente es el timón de profundidad…'),
@@ -459,7 +462,7 @@ const LISTA = [
     B(PICHON, 'pichon_radio_pensativo', 'El clima cambia todo el tiempo. Mirá el cielo antes de salir.')),
   escena('TUT1_HIELO_OK', T(PICHON, 'pichon_radio_sonrisa', 'Se derritió. Por eso volamos rasante.')),
   escena('TUT1_TABLERO',
-    T(TURCO, 'turco_radio_escucha', 'Esto es lo importante: velocidá, horizonte y altura. Lo demás, de reojo.'),
+    T(TURCO, 'turco_radio_escucha', 'Esto es lo importante: velocidá, horizonte, altura y potencia. Lo demás, de reojo: si el marco de un reloj titila en rojo, ahí tenés el problema.'),
     B(TURCO, 'turco_radio_orgullo', 'Los relojes los he calibrao yo. Tamos chelo.')),
   escena('TUT1_ESQUIVAR',
     T(PICHON, 'pichon_radio_explicando', 'Si algo viene de frente, deslizate al costado.'),
@@ -479,8 +482,8 @@ const LISTA = [
     B(TURCO, 'turco_radio_ceno', 'Por eso mirá el combustible carnero. No es de adorno.')),
   escena('TUT1_TURBO_OK', T(TURCO, 'turco_radio_aprueba', 'Bien culiao. Largalo, que te chupa el combustible ura')),
   escena('TUT1_TURBO_REG',
-    T(PICHON, 'pichon_radio_explicando', 'Poscombustión: mucha más velocidad, pero gasta el triple. Solo prende con la potencia arriba del 50 %.'),
-    T(TURCO, 'turco_radio_escucha', 'La rayita azul de la velocidá es la carga. Con la potencia baja se carga ligerito; arriba del 75 % no carga nada, ura.')),
+    T(PICHON, 'pichon_radio_explicando', 'Poscombustión: mucha más velocidad, pero gasta el triple. Solo prende con la potencia en amarillo o en rojo, arriba del 50 %.'),
+    T(TURCO, 'turco_radio_escucha', 'La rayita azul de la velocidá es la carga. Con la potencia baja se carga ligerito; en amarillo, apenas; en rojo, nada, ura.')),
   escena('TUT1_TURBO_REG_OK', T(TURCO, 'turco_radio_aprueba', 'Eso. Bajás pa\' cargar, subís pa\' meterle mecha. No es tanta ciencia, changuito.')),
   escena('TUT1_PAUSA',
     B(TURCO, 'turco_radio_escucha', 'Si te olvidás de algo, apretá ⟦PAUSA⟧: en CONTROLES ta to ordenao.')),
@@ -527,7 +530,7 @@ const LISTA = [
   escena('TUT2_MISIL_COLA_OK', T(TURCO, 'turco_radio_carcajada', '¡Se fue de largo! Ya está.')),
   escena('TUT2_MISIL_COLA_TEDIO', B(PICHON, 'pichon_radio_explicando', 'Muy temprano o muy tarde. Esperá el grito. Ahí va otro.')),
   escena('TUT2_CHAFITAS',
-    T(TURCO, 'turco_radio_grito', 'Lanzá chaff para perderlo.'),
+    T(TURCO, 'turco_radio_grito', 'Lanzá chaff para perderlo. Si la luz azul está prendida, te quedan.'),
     B(PICHON, 'pichon_radio_ruborizado', 'Chafitas, Turco. Les puse de nombre chafitas.')),
   escena('TUT2_CHAFITAS_OK', T(TURCO, 'turco_radio_sonrisa_escondida', 'Que dice? Chafitas…')),
   escena('TUT2_RASANTE',
@@ -561,20 +564,20 @@ const LISTA = [
     B(PICHON, 'pichon_radio_sonrisa', 'Abajo del radar no existimos.')),
   escena('TUT3_RADAR_OK', T(TURCO, 'turco_radio_desconfiado', 'El radar avisa y después te tirà. Tenés poco tiempo para bajar. Ma vale que seas rápido.')),
   escena('TUT3_SECUND',
-    T(TURCO, 'turco_radio_escucha', 'Abajo a la derecha está todo lo que podés soltar. Podés soltar la bomba o los tanques de combustible pa ganar velocidà, pero perdés capacidad de combustible.')),
+    T(TURCO, 'turco_radio_escucha', 'Abajo a la derecha está lo que podés soltar: la luz amarilla marca lo elegido. Si largás los tanques ganás velocidà, pero perdés combustible y se apagan sus luces verdes.')),
   escena('TUT3_SECUND_OK', T(TURCO, 'turco_radio_desconfiado', 'Bien. No largués los tanques en vez de la bomba. No seas abombao')),
   escena('TUT3_NAFTA',
-    T(PICHON, 'pichon_radio_preocupado', 'Mirá el combustible: queda poco. El turbo y el ras lo gastan.')),
+    T(PICHON, 'pichon_radio_preocupado', 'Mirá el combustible: queda poco. Lo gastan la poscombustión, la potencia alta y volar al ras.')),
   escena('TUT3_CHANCHA',
-    T(TURCO, 'turco_radio_escucha', 'Llamá a la Chancha, el Hércules cisterna. Ponete atrás y abajo de la manguera, quietito.')),
+    T(TURCO, 'turco_radio_escucha', 'Llamá a la Chancha, el Hércules cisterna. Bajá la potencia y ponete atrás y abajo de la manguera, quietito: si vas muy ligero, te soltás.')),
   escena('TUT3_CHANCHA_OK', T(TURCO, 'turco_radio_risa', 'La Chancha no falla nunca. Bueno, casi.')),
   escena('TUT3_BLANCO',
     // (27/11, el autor, textual)
-    T(PICHON, 'pichon_radio_alerta', 'Ahí está el buque. Ponete a su altura, mantené LT para ver la caída y, cuando la mira del buque se ponga amarilla y titile, ¡soltá la bomba con □!',
-      'Ahí está el buque. Ponete a su altura, mantené ↓ para ver la caída y, cuando la mira del buque se ponga amarilla y titile, ¡soltá la bomba con ENTER!'),
+    T(PICHON, 'pichon_radio_alerta', 'Ahí está el buque. Ponete a su altura, mantené LT para ver la caída y, cuando la mira del buque titile en rojo, ¡soltá la bomba con □!',
+      'Ahí está el buque. Ponete a su altura, mantené ↓ para ver la caída y, cuando la mira del buque titile en rojo, ¡soltá la bomba con ENTER!'),
     // (27/11, el autor: "y eso ponerlo en el tutorial, en la explicacion"): era la flecha BAJÁ/SUBÍ y el EXCELENTE verde; desde el
     // 9/12 la barra de distancia con su zona amarilla (render/blanco.js `ejesSuelta`)
-    B(PICHON, 'pichon_radio_explicando', 'Sobre el buque, dos barritas se acercan a la zona amarilla. Cuando entran, sale la mira: ¡soltá!'),
+    B(PICHON, 'pichon_radio_explicando', 'Sobre el buque, dos barritas se acercan a la zona amarilla. Cuando entran, se pone todo rojo: ¡soltá!'),
     B(PICHON, 'pichon_radio_sonrisa', 'Si errás, otra pasada. El casco no se va.')),
   escena('TUT3_ESCAPE',
     T(TURCO, 'turco_radio_risa', '¡Le diste! Ahora escapá rasante, que te tiran.')),

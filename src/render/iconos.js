@@ -113,6 +113,22 @@ export function iconoEn(cx, cy, nombre, col, col2, mono) {
   }
 }
 
+/** Hasta donde llega LO PINTADO del icono `nombre` a cada lado del centro que se le pasa a iconoEn: `{ izq, der }`, en sus
+ *  unidades. Los finos son mas anchos que los de pixeles y no quedan centrados: el que escribe al lado lo necesita. */
+const BORDES = new Map();
+export function bordeIcono(nombre) {
+  let b = BORDES.get(nombre);
+  if (b) return b;
+  const d = ICONOS[nombre], fino = !(d && d.png) && ICONOS_FINOS[nombre], filas = fino || (d && d.pix);
+  if (!filas) return { izq: 3.5, der: 3.5 };
+  const w = filas[0].length, p = fino ? FINO : 1, x0 = fino ? 0.5 - w / 2 * FINO : Math.round(-(w - 1) / 2);
+  let a = w, z = 0;
+  for (const f of filas) for (let i = 0; i < w; i++) if (f[i] !== '.') { a = Math.min(a, i); z = Math.max(z, i + 1); }
+  b = { izq: -(x0 + a * p), der: x0 + z * p };
+  BORDES.set(nombre, b);
+  return b;
+}
+
 /** Dibuja el icono `nombre` en un cuadrado de `lado`. Sin PNG todavia, dibuja su letra. */
 export function icono(x, y, lado, nombre, col, col2) {
   const d = ICONOS[nombre];

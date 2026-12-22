@@ -57,7 +57,7 @@ const TECLAS = [
   { t: 'ENTER', c: 8.6, f: 1.5, w: 1.8, ac: 'TiraB' }, { t: 'SHIFT', c: 8, f: 3, w: 2, ac: 'Boost' },
   { t: '↑', c: 11, f: 3, ac: 'Pan' }, { t: '←', c: 10, f: 4, ac: 'Roll' }, { t: '↓', c: 11, f: 4, ac: 'MiraB' }, { t: '→', c: 12, f: 4, ac: 'Roll' },
   // la cruceta, en el numpad
-  { t: '8', c: 14, f: 1, ac: 'Secund' }, { t: '4', c: 13, f: 2, ac: 'Brake' }, { t: '6', c: 15, f: 2, ac: 'Chancha' }, { t: '2', c: 14, f: 3, ac: 'Cam' },
+  { t: '8', c: 14, f: 1, ac: 'Secund' }, { t: '4', c: 13, f: 2, ac: 'Brake' }, { t: '6', c: 15, f: 2, ac: 'Chancha' }, { t: '2', c: 14, f: 3, ac: 'Cambio' },
 ];
 // el color de cada familia de accion (vuelo, armas, el resto), igual en el teclado y en su leyenda
 const FAMILIA = { GunRas: 1, Fly: 0, Gas: 0, RegAux: 0, GasSube: 0, GasBaja: 0, Dive: 0, Direccion: 0, Mant: 0, Brake: 0, Roll: 0, Pan: 0, Boost: 0, Gun: 1, Msl: 1, MiraB: 1, TiraB: 1, MiraSec: 1, RbSec: 1, Secund: 1, Chapitas: 1 };
@@ -311,7 +311,7 @@ const PUNTAS = [
   { n: 'L', px: 68, py: 374, al: 'izq', ac: ['Direccion'], l3: true, dy: -2.6 },   // stick izquierdo
   { n: '✚▲', px: 25, py: 446, al: 'izq', ac: ['EyectaRas'], dy: 0.8 },   // (9/12: + el toque del rasante, en UN renglon)            // cruceta ▲ (9/12: eyectar, con la eyeccion preparada)
   { n: '✚◄', px: 25, py: 485, al: 'izq', ac: ['EyectaPrep'], dy: 1.9 },        // cruceta ◄ (9/12: preparar / cancelar la eyeccion)
-  { n: 'BACK', px: 527, py: 45, al: 'arr', ac: ['Cam'], dx: -14 },                // BACK / SELECT (23/11: la camara)
+  { n: 'BACK', px: 527, py: 45, al: 'arr', ac: [], dx: -14 },                // BACK / SELECT (22/12: sin uso, hay una sola camara)
   { n: 'START', px: 733, py: 45, al: 'arr', ac: ['Pause'], dx: 6 },                      // START
   { n: 'RT', px: 1138, py: 76, al: 'der', ac: ['Boost'] },                     // RT
   { n: 'RB', px: 1186, py: 158, al: 'der', ac: ['Tempo'] },                          // RB (28/11: sin uso por ahora)
@@ -596,7 +596,8 @@ export function drawDemoBomba({ t = 0, a = 1, y0 = 34, pad = false, padTxt = nul
   else if (pad) { stick(xs[0] + 14, yB, abajo, false); ctx.textAlign = 'left'; ctx.font = 'bold 8px monospace'; ctx.fillStyle = AMA; ctx.fillText('▼', xs[0] + 28, yB + 1); }
   else tecla(xs[0] + 14, yB, '↓', foco === 1 && tl > 0.3);
   nota(1, pad && padTxt ? padTxt(T('demoBomba1p')) : T(pad ? 'demoBomba1p' : 'demoBomba1k'));
-  // 2 · MOMENTO EXACTO: el nombre del buque que titila en amarillo
+  // 2 · MOMENTO EXACTO: la mira sobre el buque, en rojo como la de verdad (render/blanco.js PERFECTO, 19/12; aca desde el 22/12)
+  const ROJA = '#ff2d1f';
   titulo(2, T('demoBomba2'));
   ctx.globalAlpha = alfa(2);
   // (27/11, el autor: "NO TITILA EL NOMBRE, titila la mira… el jugador va a mirar la mira del buque"): un casco chico con
@@ -607,8 +608,8 @@ export function drawDemoBomba({ t = 0, a = 1, y0 = 34, pad = false, padTxt = nul
   ctx.beginPath(); ctx.moveTo(bxS - 18, byS - 1); ctx.lineTo(bxS + 18, byS - 1); ctx.lineTo(bxS + 14, byS + 3); ctx.lineTo(bxS - 15, byS + 3); ctx.closePath(); ctx.fill();
   ctx.fillRect(bxS - 6, byS - 5, 10, 4); ctx.fillRect(bxS - 1, byS - 9, 2, 4);
   const ga = ctx.globalAlpha;
-  if (!drawMira(cfg.mira, bxS, byS - 2, 17, (titila ? 1 : 0.35) * ga, AMA)) {
-    ctx.strokeStyle = AMA; ctx.globalAlpha = (titila ? 1 : 0.35) * ga; ctx.strokeRect(bxS - 7, byS - 9, 14, 14);
+  if (!drawMira(cfg.mira, bxS, byS - 2, 17, (titila ? 1 : 0.35) * ga, ROJA)) {
+    ctx.strokeStyle = ROJA; ctx.globalAlpha = (titila ? 1 : 0.35) * ga; ctx.strokeRect(bxS - 7, byS - 9, 14, 14);
   }
   ctx.globalAlpha = ga;
   nota(2, T('demoBomba2n'));

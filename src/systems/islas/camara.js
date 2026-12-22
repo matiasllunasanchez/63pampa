@@ -26,15 +26,14 @@ export function pesoCabina() {
   return (C.previa === CABINA ? 1 : 0) * (1 - s) + (C.vista === CABINA ? 1 : 0) * s;
 }
 export const mezclaLista = () => C.mezcla >= 0.99;
-/** Ciclo de Dusk Patrol: arriba → atras → cabina → arriba.
- *  …DESDE ARRIBA, OCULTA (20/11, el autor: "esta vista en tercera desde arriba podemos ocultarla y mejorarla a
- *  futuro y concentrarnos solo en 3ra desde atras o 1ra desde cabina"): el ciclo es atras ⇄ cabina. Sigue
- *  existiendo para la sonda (`__malvinas({ vista: 0 })`); `CON_ARRIBA` la vuelve al ciclo. */
+/** La tecla de camara: arriba ⇄ atras. La de ARRIBA esta oculta (20/11, el autor: "esta vista en tercera desde arriba podemos
+ *  ocultarla y mejorarla a futuro") y la CABINA salio del ciclo (22/12, el autor: "es un feature en construccion y no quiero qe haya
+ *  indicio en ningubn lado y qe sea una tecla rara del teclado nomas": islas.js `cabinaOculta`), asi que hoy la tecla no hace nada
+ *  y no figura en CONTROLES. Con `CON_ARRIBA` vuelven las dos vistas; entonces, devolver tambien la fila 'Cam'. Devuelve la vista, o null. */
 const CON_ARRIBA = false;
 export function siguiente() {
-  C.previa = C.vista;
-  C.vista = CON_ARRIBA ? (C.vista + 1) % 3 : C.vista === CABINA ? ATRAS : CABINA;
-  C.mezcla = 0; return C.vista;
+  if (!CON_ARRIBA) return null;
+  ir(C.vista === ATRAS ? ARRIBA : ATRAS); return C.vista;
 }
 export function reiniciar() { C.iniciada = false; }
 /** Pone una vista de una (sin viaje): la sonda __malvinas({ vista }). */

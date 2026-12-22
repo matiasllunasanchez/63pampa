@@ -70,6 +70,10 @@ const APARTE = {
   'BANDONEON DE ACERO2': 'Bandoneón de acero 2', 'LAST AIRES1': 'Last Aires 1', 'LAST AIRES2': 'Last Aires 2', 'WARDONEON1': 'Wardoneon 1', 'WARDONEON2': 'Wardoneon 2',
 };
 export const NOMBRES_MENU = Object.assign(Object.fromEntries(LISTA.map(n => [n.toUpperCase(), n])), APARTE);
+/** TITULOS, ITEMS Y PESTAÑAS DE LOS MENUS, EN MAYUSCULAS (22/12, el autor via DEMO: "estas palabras OPCIONES GENERAL VIDEO, etc en
+ *  mayuscula, los textos de abajo son los que queria en minus"). Al DIBUJAR, sobre el texto con sus tildes y eñes: las mismas claves
+ *  las usan los valores y las descripciones, que siguen en mayuscula y minuscula. */
+export const enMayus = s => (typeof s === 'string' ? s.toUpperCase() : s);
 /** El nombre para un menu: `s` ya traducido (tx). Las cartas numeradas (CONCENTRACIÓN II) y las pistas (TRACK 3) salen de
  *  su nombre base. Lo que no esta en la lista vuelve igual. */
 export function nombreMenu(s) {

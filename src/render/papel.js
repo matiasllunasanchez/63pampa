@@ -38,10 +38,12 @@ export function fichaPapel(x, y, w, h, sombra = 2) {
  *    evita   la hoja vecina, [id, sin]: las cintas nunca quedan en los mismos lugares que las de ella
  *    dobla   false = las puntas de abajo quedan sanas
  *    cintas  puestas a mano: [[u, v, angulo], ...] en fraccion de la hoja, en vez de las que le tocan por su id
- *    afuera  cuanto se corren de la esquina; negativo, hacia adentro (21/12, el autor, en CONTRARRELOJ: "mas encima de los bordes")
+ *            ([] = sin cinta: el mismo papel y la misma sombra, suelto)
+ *    afuera  cuanto se corren de la esquina; negativo, hacia adentro (21/12, el autor, en CONTRARRELOJ: "mas encima de los bordes",
+ *            y en el RANKING: "qe sostienen esas cintas ?"): todas muerden la hoja lo mismo
  *    k       escala cintas y puntas (1 = la grilla de los menus; 2/3 en la grilla chica de diseño)
  *  Se hornea una vez por hoja (HOJAS) y despues es un solo drawImage. */
-export function hojaPegada(x, y, w, h, { dobla = true, k = 1, id = null, sin = [], evita = null, cintas = null, afuera = -1.5 } = {}) {
+export function hojaPegada(x, y, w, h, { dobla = true, k = 1, id = null, sin = [], evita = null, cintas = null, afuera = -3.2 } = {}) {
   const m = ctx.getTransform(), e = m.a || SC, quien = id || 'en' + semilla(x, y, w), MG = 24 * k;
   const clave = [quien, x.toFixed(1), y.toFixed(1), w.toFixed(1), h.toFixed(1), k.toFixed(2), e, dobla, sin, evita, cintas, afuera].join('|');
   let c = HOJAS.get(clave);

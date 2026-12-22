@@ -202,7 +202,7 @@ export const LEE = {
   kc130: {
     que: 'Con la carta, la Chancha (J) llega en la mitad de tiempo y carga más rápido una vez enganchado. Solo aviones con sonda.',
     dato: 'DOS CISTERNAS, Y SE RESERVARON LAS DOS',
-    historia: 'Con dos cisternas en toda la guerra, cuántos aviones podían atacar lejos dependía de ellos. Para el ataque al Invincible del 30 de mayo se reservaron los dos. Sin los Hercules, buena parte de los ataques no habrían llegado.',
+    historia: 'Con dos cisternas en toda la guerra, cuántos aviones podían atacar lejos dependía de ellos. Para el ataque al Invencible del 30 de mayo se reservaron los dos. Sin los Hercules, buena parte de los ataques no habrían llegado.',
   },
 
   // ---------------- PODERES ----------------

@@ -4666,6 +4666,56 @@ test('logros: API names unicos y validos, bajo el tope de Steam, y cada estampit
   assert.ok(g(['rasante', 'fauna:orca', 'fauna:lobo', 'splits']).includes('ALBUM_MITAD') && !g(['rasante', 'splits']).includes('ALBUM_MITAD'));
 });
 
+// LAS ESTAMPITAS (21/12/2026, data/album_lista.js + systems/album_hechos.js)
+test('album: la lista combinada, sus dibujos y lo que se gana volando', async () => {
+  const { NUEVAS, ORDEN_GUERRA, DIBUJO_TEMA, DE_TEMA, MISIONES_ALBUM, DIBUJO_BUQUE } = await import('../src/data/album_lista.js');
+  const { LEE } = await import('../src/data/cartas_lee.js');
+  const { ICONOS } = await import('../src/data/iconos_cartas.js');
+  const fuente = readFileSync(new URL('../src/data/album.js', import.meta.url), 'utf8');
+  const temas = [...fuente.slice(0, fuente.indexOf('export const temaDe')).matchAll(/\{ id: '([a-z0-9_]+)'/g)].map(m => m[1]);
+  const orden = ORDEN_GUERRA.map(k => k.replace(':', ''));
+  assert.equal(new Set(orden).size, orden.length, 'estampitas repetidas');
+  assert.deepEqual(ORDEN_GUERRA.filter(k => k[0] === ':').map(k => k.slice(1)).sort(), [...temas].sort(), 'todos los temas de siempre siguen');
+  assert.deepEqual(ORDEN_GUERRA.filter(k => k[0] !== ':').sort(), Object.keys(NUEVAS).sort(), 'cada nueva, en el orden');
+  assert.equal(MISIONES_ALBUM.length, 18, 'las 18 misiones del libro');
+  // el album se tiene que poder llenar: lo que no se puede volar hoy es PRÓXIMAMENTE y no cuenta (el candado del selector y el album, la misma lista)
+  const { AVIONES_ABIERTOS, AVIONES_ALBUM } = await import('../src/data/album_lista.js');
+  assert.ok(AVIONES_ABIERTOS.every(k => AVIONES_ALBUM.includes(k)), 'un avion abierto sin estampita');
+  assert.match(readFileSync(new URL('../src/game.js', import.meta.url), 'utf8'), /FULL_PATRIA_CICLO = AVIONES_ABIERTOS;/);
+  for (const [k, n] of Object.entries(NUEVAS)) {
+    assert.ok(n.name && (n.que || (LEE[n.lee] || {}).que) && (n.historia || (LEE[n.lee] || {}).historia), 'sin texto: ' + k);
+    if (n.lee) assert.ok(LEE[n.lee], 'sin lectura: ' + n.lee);
+    if (n.arte) assert.ok(ICONOS.includes(n.arte), 'sin icono: ' + n.arte);
+  }
+  for (const d of [...Object.values(NUEVAS), ...Object.values(DIBUJO_TEMA), ...Object.values(DIBUJO_BUQUE), ...MISIONES_ALBUM.map(m => m.dibujo)]) {
+    const f = d.foto || (d.sprite && d.sprite.src + '.png');
+    if (f) assert.ok(existsSync(new URL('../assets/' + f, import.meta.url)), 'falta el dibujo ' + f);
+  }
+  // una carta vieja no la cuentan dos estampitas
+  const de = [...Object.values(NUEVAS).flatMap(n => n.de), ...Object.values(DE_TEMA).flat()];
+  assert.equal(new Set(de).size, de.length, 'una carta vieja va a dos estampitas');
+  // lo que se gana: un cuadro del vuelo adentro, los ids afuera
+  const H = await import('../src/systems/album_hechos.js');
+  const p = (o, dt = 0.016) => H.paso({ dist: 0, msl: 3, chapitas: 2, chapitasMax: 2, det: 0, visto: false, conRadar: true, ...o }, dt);
+  H.reset(); H.ponerClases([]);
+  assert.deepEqual(p({}), [], 'volar derecho no da nada');
+  assert.deepEqual(p({ msl: 2 }), []); assert.deepEqual(p({ msl: 1 }), ['est:soporte'], 'dos bombas soltadas');
+  H.reset(); p({}); p({ chapitas: 1 }); assert.deepEqual(p({ chapitas: 0 }), ['est:chafitas']);
+  H.reset(); const m = { tipo: 'aim9' };
+  assert.deepEqual(p({ enganados: [m] }), ['est:bengalas']); assert.deepEqual(p({ enganados: [m] }), [], 'el mismo misil, una vez');
+  assert.deepEqual(p({ enganados: [{ tipo: 'dart' }] }), ['est:fideos']);
+  assert.deepEqual(p({ overheat: true, trabado: true }), ['est:colt']); assert.deepEqual(p({ overheat: true }), ['est:metralla']);
+  H.reset(); p({ det: 0.7 }); assert.deepEqual(p({ det: 0 }), ['est:guerraElec'], 'te vieron y los perdiste');
+  H.reset(); assert.deepEqual(p({ hundido: true, bomba: 'brp' }), ['est:brp', 'est:tampoco']); assert.deepEqual(p({ hundido: true, bomba: 'brp' }), []);
+  H.reset(); p({ visto: true }); assert.ok(!p({ hundido: true }).includes('est:tampoco'), 'te vieron');
+  p({}); assert.ok(p({ hundido: true }).includes('est:tampoco'), 'el buque siguiente es otra llegada');
+  H.reset(); assert.ok(!p({ hundido: true, conRadar: false }).includes('est:tampoco'), 'sin radar en la mision no vale');
+  assert.deepEqual(p({ hundido: false }), []); assert.deepEqual(p({ hundido: true, itb: true, visto: true }), ['est:itb']);
+  H.reset(); p({ visto: true, clase: 't42' }); p({ visto: true, clase: 't21' }); assert.ok(p({ visto: true, clase: 'inv' }).includes('est:tracker'));
+  H.reset(); H.ponerClases([]); assert.deepEqual(p({ arriba: true }, 59), []); assert.deepEqual(p({ arriba: true }, 2), ['est:mirage']);
+});
+// (fin de LAS ESTAMPITAS)
+
 // LOS COMBOS NO SE PISAN (18/12): `npm run maniobras` mira la gramatica de los de una mano; este recorre TOQUE POR TOQUE todos
 // —tambien los de CUALQUIER MANO (tonel, barril, G SOSTENIDA), con las dos manos mezcladas— como el detector de
 // core/input.js: en cada toque prueba los sufijos del mas largo al mas corto. Nada puede dispararse antes del ultimo toque,
@@ -5091,4 +5141,24 @@ test('CONTRARRELOJ: la apuesta, el reloj, como termina y la tabla local', async 
   assert.deepEqual(L.map(x => x.gana), [80, 50, 30, 20, 5]);
   assert.equal(cr.anotar(L, { fin: 'tiempo', gana: 999 }).puesto, -1, 'una perdida entro en la tabla');
   cr.soltar();
+});
+
+// EL LIMITE DE FPS (22/12, OPCIONES -> VIDEO): pasos parejos donde el monitor lo permite y la cuenta justa donde no
+test('LIMITE DE FPS: uno de cada n cuadros, parejos, en cada monitor', async () => {
+  const { nuevoLimite } = await import('../src/core/limite_fps.js');
+  const corre = (hz, modo, o = {}) => {
+    const L = o.L || nuevoLimite(), T = 1000 / hz, pasos = []; L.fijar(modo); if (o.sin) L.entorno(true, o.inf);
+    let t = o.t || 1000, u = 0;
+    for (let i = 0; i < hz * 10; i++) { t += T; const now = t + (i % 3 - 1) * 0.04; if (L.toca(now)) { if (u && i > hz * 2) pasos.push(now - u); u = now; } }
+    return { L, t, fps: 1000 * pasos.length / pasos.reduce((a, b) => a + b, 0), salto: Math.max(...pasos) - Math.min(...pasos), T };
+  };
+  for (const [hz, modo, fps, parejo] of [[60, 'no', 60, 1], [60, '60', 60, 1], [60, 'mitad', 60, 1], [120, '60', 60, 1], [120, 'mitad', 60, 1], [119.88, '60', 59.94, 1],
+    [144, 'no', 144, 1], [144, '60', 60, 0], [144, 'mitad', 72, 1], [165, '60', 60, 0], [165, 'mitad', 82.5, 1], [240, '60', 60, 1], [240, 'mitad', 120, 1]]) {
+    const r = corre(hz, modo);
+    assert.ok(Math.abs(r.fps - fps) < 0.6, `${hz} Hz ${modo}: ${r.fps.toFixed(1)} fps y no ${fps}`);
+    assert.ok(r.salto < (parejo ? 0.3 : r.T + 0.3), `${hz} Hz ${modo}: pasos desparejos (${r.salto.toFixed(2)} ms)`);
+  }
+  assert.ok(Math.abs(corre(900, 'mitad', { sin: true, inf: 144 }).fps - 72) < 0.6, 'sin vsync, la mitad de 144');
+  const a = corre(144, 'mitad'), b = corre(60, 'mitad', a), c = corre(144, 'mitad', b);   // la ventana cambia de monitor
+  assert.ok(Math.abs(b.fps - 60) < 0.6 && Math.abs(c.fps - 72) < 0.6, `al cambiar de monitor: ${b.fps.toFixed(1)} y ${c.fps.toFixed(1)}`);
 });

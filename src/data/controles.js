@@ -13,9 +13,9 @@ export const CTRL_CATEGORIAS = [
   // (MOVILIDAD sin TREN: el aterrizaje esta apagado, 18/11)
   // (19/11, el autor: "el 3D lo sacamos": sin FRENO, MEDIA VUELTA ni REPARTO DE ENERGIA, y sin las notas del 3D;
   // SOLTAR TANQUES se junta en SOLTAR SECUNDARIA)
-  { id: 'movilidad', filas: ['Fly', 'Gas', 'Dive', 'Mant', 'Roll', 'Pan', 'Boost'], notas: ['ctrlHands'] },
+  { id: 'movilidad', filas: ['Fly', 'Gas', 'Dive', 'Mant', 'MantBaja', 'Roll', 'Pan', 'Boost'], notas: ['ctrlHands'] },
   { id: 'armas', filas: ['Gun', 'Secund', 'Msl', 'MiraB', 'TiraB', 'Chapitas', 'Aim'], notas: ['ctrlWasd'] },
   { id: 'piruetas', piruetas: true, notas: ['ctrlPirNota'] },
-  { id: 'escuadrilla', filas: ['Chancha', 'Rasante', 'EyectaPrep', 'Eyecta', 'Taller', 'Tempo', 'Radar', 'Cambio', 'Cam'], notas: [] },   // (17/12: sin la nota de la cabina PROXIMAMENTE — la cabina del pasillo no va mas)
+  { id: 'escuadrilla', filas: ['Chancha', 'Rasante', 'EyectaPrep', 'Eyecta', 'Taller', 'Tempo', 'Radar', 'Cambio'], notas: [] },   // (22/12: sin la fila 'Cam' — hoy hay una sola vista, systems/islas/camara.js CON_ARRIBA)
   { id: 'general', filas: ['Pause', 'Mapa', 'Music', 'Inv'], notas: ['ctrlSame', 'ctrlBoth'] },
 ];

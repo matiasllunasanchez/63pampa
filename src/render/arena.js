@@ -22,7 +22,7 @@
 import { ctx, W, H, px, HOR, pxFino } from './ctx.js';
 import { P } from '../data/palette.js';
 import { alfaVida, reloj } from '../core/vidaBarra.js';
-import { T } from '../core/i18n.js';
+import { T, buqueTx } from '../core/i18n.js';
 import { run } from '../core/run.js';
 import { cfg } from '../core/state.js';
 import { drawMira } from './miras.js';
@@ -350,7 +350,7 @@ export function drawArena(w) {
   // ---- letterbox + tablero ----
   ctx.fillStyle = '#05080b'; ctx.fillRect(0, 0, W, 13); ctx.fillRect(0, H - 13, W, 13);
   ctx.font = 'bold 8px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = P.warn;
-  ctx.fillText(T('mom_title') + '  ·  ' + objectiveShip, W / 2, 9);
+  ctx.fillText(T('mom_title') + '  ·  ' + buqueTx(objectiveShip), W / 2, 9);
 
   // CALOR DEL CAÑON (E5): el arena dejo de tener un boton de disparo infinito. Va arriba a la
   // IZQUIERDA — el tablero de abajo ya esta lleno y arriba a la derecha vive el indicador de

@@ -1,6 +1,6 @@
 // Proceso principal de Electron: crea la ventana y carga el juego (src/index.html).
 // El juego es una app canvas autocontenida; Electron solo la envuelve en una ventana nativa.
-const { app, BrowserWindow, Menu, ipcMain, screen } = require('electron');
+const { app, BrowserWindow, Menu, ipcMain, screen, systemPreferences } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const steam = require('./steam');
@@ -101,7 +101,9 @@ function createWindow() {
       preload: path.join(__dirname, 'preload.js'),
       backgroundThrottling: false,   // (3/12: ver arriba, el juego no se frena a 1 fps)
       // lo lee el preload (window.RASANTE_DEV / RASANTE_FULL: `--full`, la version sin PROXIMAMENTE)
-      additionalArguments: [...(DEV ? ['--rasante-dev'] : []), ...(FULL ? ['--rasante-full'] : []), ...(TODO ? ['--rasante-todo'] : []), ...(SUPPORTER ? ['--rasante-supporter'] : []), ...(PANT.vsync === false ? ['--rasante-novsync'] : [])],
+      additionalArguments: [...(DEV ? ['--rasante-dev'] : []), ...(FULL ? ['--rasante-full'] : []), ...(TODO ? ['--rasante-todo'] : []), ...(SUPPORTER ? ['--rasante-supporter'] : []), ...(PANT.vsync === false ? ['--rasante-novsync'] : []),
+        // (22/12) LA RUEDITA ES LA POTENCIA: con el desplazamiento «natural» de la Mac llega dada vuelta. Sin tocar ('') viene prendido
+        ...(MAC && systemPreferences.getUserDefault('com.apple.swipescrolldirection', 'string') !== '0' ? ['--rasante-scrollnatural'] : [])],
       contextIsolation: true,     // seguridad estándar
       nodeIntegration: false,     // el renderer NO tiene acceso a Node
       // El juego arranca la música al cargar, sin esperar un gesto. Electron YA permite autoplay
@@ -111,7 +113,21 @@ function createWindow() {
     },
   });
 
-  Menu.setApplicationMenu(null);          // sin menú nativo (es un juego)
+  // SIN MENU NATIVO (es un juego). En Mac `null` NO lo saca (22/12): el de fabrica de Electron queda cargado, escondido, con su
+  // ⌘− / ⌘+ / ⌘0 que achican o agrandan LA PAGINA y Chromium lo guarda para siempre. Ahi va el mismo menu sin esas tres filas.
+  Menu.setApplicationMenu(!MAC ? null : Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'fileMenu' }, { role: 'editMenu' },
+    { label: 'View', submenu: [{ role: 'reload' }, { role: 'forceReload' }, { role: 'toggleDevTools' }, { type: 'separator' }, { role: 'togglefullscreen' }] },
+    { role: 'windowMenu' }]));
+  // EL ZOOM DE LA PAGINA, SIEMPRE EN 1 (22/12, el autor: "a los textos les falta mas nitidez"): con un zoom guardado (0,83) el
+  // juego creia tener una pantalla mas chica y dibujaba a la mitad. Se corrige apenas la pagina entra, y queda corregido en disco.
+  const zoomEnUno = () => {
+    const c = win.webContents, z = c.getZoomLevel();
+    if (!z) return;
+    if (win.__zoomVenia === undefined) win.__zoomVenia = c.getZoomFactor();   // (para rendimiento.txt)
+    c.setZoomLevel(0);
+  };
+  win.webContents.on('did-navigate', zoomEnUno);
+  win.webContents.on('did-finish-load', () => { zoomEnUno(); win.webContents.setVisualZoomLevelLimits(1, 1).catch(() => {}); });
   win.__sinBordes = sinBordes;
   if (MAC && !sinBordes) win.setSimpleFullScreen(true);
   if (sinBordes) win.setBounds(disp.bounds);
@@ -245,6 +261,15 @@ ipcMain.on('ventana-tamano', (e, ancho, alto) => {
 });
 // (2/12) VSYNC: se guarda y se aplica al reiniciar (los interruptores de Chromium van antes de abrir)
 ipcMain.on('pantalla-vsync', (e, on) => { guardarPantalla({ vsync: !!on }); });
+// (22/12) la escala del SISTEMA en el monitor de la ventana, sin el zoom de la pagina (devicePixelRatio trae los dos juntos)
+ipcMain.on('pantalla-escala', e => {
+  const w = BrowserWindow.fromWebContents(e.sender);
+  e.returnValue = (w ? screen.getDisplayMatching(w.getBounds()) : screen.getPrimaryDisplay()).scaleFactor || 0;
+});
+ipcMain.handle('pantalla-refresco', e => {
+  const w = BrowserWindow.fromWebContents(e.sender);
+  return (w ? screen.getDisplayMatching(w.getBounds()) : screen.getPrimaryDisplay()).displayFrequency || 0;
+});
 function guardarPantalla(cambio) {
   try { fs.writeFileSync(PANTALLA_JSON(), JSON.stringify({ ...leerPantalla(), ...cambio })); } catch (e) { }
 }
@@ -289,6 +314,8 @@ ipcMain.on('rendimiento-guardar', (e, texto) => {
       'SISTEMA: ' + process.platform + ' ' + require('os').release() + ' · ' + process.arch + ' · CPU ' + ((require('os').cpus()[0] || {}).model || '?') +
         ' x' + require('os').cpus().length + ' · RAM ' + Math.round(require('os').totalmem() / 1073741824) + ' GB · Electron ' + process.versions.electron,
       'MONITOR: ' + d.size.width + 'x' + d.size.height + ' · escala ' + d.scaleFactor + ' · ' + (d.displayFrequency || '?') + ' Hz · vsync ' + (PANT.vsync === false ? 'NO' : 'si'),
+      'ZOOM DE LA PAGINA: ' + (win ? Math.round(win.webContents.getZoomFactor() * 100) + ' % (nivel ' + win.webContents.getZoomLevel() + ')' +
+        (win.__zoomVenia ? ' · al abrir venia guardado en ' + Math.round(win.__zoomVenia * 100) + ' % y se corrigio' : '') : '?'),
       'PLACA DE VIDEO:\n  ' + gpus,
       'ACELERACION (getGPUFeatureStatus): ' + JSON.stringify(app.getGPUFeatureStatus()),
       // (21/12) la memoria de TODOS los procesos del juego (pagina, GPU, principal): las hojas grandes viven en los bitmaps del poder

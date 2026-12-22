@@ -7,6 +7,7 @@ data/libro_vuelo.js. Despues: node tools/webp.js y npm run build:game.
 Uso: .venv-art/bin/python tools/libro_fotos.py
 """
 import os
+import sys
 from PIL import Image, ImageDraw, ImageEnhance
 
 RAIZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
@@ -78,6 +79,56 @@ def conveyor(a):
     return ImageEnhance.Contrast(a.convert('L').convert('RGB')).enhance(1.1)
 
 
+# LAS DE LAS OTRAS CINCO MISIONES (22/12): salen de lo que ya estaba en el juego, sin gastar — las estampitas del album y los
+# aviones de la pantalla de eleccion, pegados sobre un cielo liso
+EST = os.path.join(RAIZ, 'assets/source/album/estampas/')
+AVI = os.path.join(RAIZ, 'assets/planes/')
+ALB = os.path.join(RAIZ, 'assets/world/album/est_')   # (las que quedaron en el album: varias se rehicieron despues del original)
+
+
+def cielo(w=384, h=216, tono=(150, 166, 178)):
+    a = Image.new('RGB', (w, h), tono); d = ImageDraw.Draw(a)
+    claro, medio = tuple(min(255, c + 22) for c in tono), tuple(min(255, c + 10) for c in tono)
+    d.rectangle([0, int(h * 0.62), w, h], fill=medio)
+    for x, y, n in [(20, 58, 9), (210, 34, 11), (300, 92, 8), (70, 176, 12), (232, 190, 10)]:
+        for i in range(n):   # nubes de escalones, como las de las estampitas
+            alto = 3 * (1 + (i * 7 + x) % 4) if 0 < i < n - 1 else 3
+            d.rectangle([x + i * 9, y - alto, x + i * 9 + 8, y + 3], fill=claro)
+    return a
+
+
+def pegar(a, im, x, y, w):
+    c = im.crop(im.getbbox()); c = c.resize((w, round(c.height * w / c.width)), Image.LANCZOS)
+    c.putalpha(c.getchannel('A').point(lambda v: 255 if v > 110 else 0))
+    a.paste(c, (x, y), c)
+    return a
+
+
+def avion(nombre, w=330, y=36, tono=(150, 166, 178)):
+    return lambda _: pegar(cielo(tono=tono), Image.open(AVI + nombre + '/seleccion_grande.png').convert('RGBA'), (384 - w) // 2, y, w)
+
+
+def objeto(nombre, w, x, y, tono=(196, 200, 194)):
+    # (un objeto suelto, sobre un fondo liso claro: sin nubes)
+    return lambda _: pegar(Image.new('RGB', (384, 216), tono), Image.open(EST + nombre + '.png').convert('RGBA').resize((512, 512), Image.NEAREST), x, y, w)
+
+
+def eyeccion(_):
+    return pegar(cielo(), Image.open(EST + 'eyeccion.png').convert('RGBA').resize((512, 512), Image.NEAREST), 98, 4, 186)
+
+
+def harriers(_):
+    h = Image.open(os.path.join(RAIZ, 'assets/world/enemies/harrier_pasa.png')).convert('RGBA'); a = cielo()
+    pegar(a, h.crop((168 * 9, 0, 168 * 10, 168)), 196, 24, 138)
+    return pegar(a, h.crop((168 * 8, 0, 168 * 9, 168)), 40, 78, 150)
+
+
+def pradera(a):
+    # sin la columna de humo de la izquierda (es de la batalla del 28 de mayo; la Glasgow fue el 12): se tapa con lo de al lado
+    a.paste(a.crop((20, 30, 40, 72)), (40, 30))
+    return a
+
+
 # nombre: (archivo, izquierda, arriba, ancho del recorte, retoque) — el alto sale de 16:9
 FOTOS = {
     'invincible': ('h1_c1_invincible', 14, 0, 483, None),
@@ -90,13 +141,50 @@ FOTOS = {
     'kc130_se': ('h1_c6_carga', 0, 36, 384, recarga_se),
     'balsas': (NUEVAS + 'balsas_b', 0, 0, 384, None),
     'a4c': (NUEVAS + 'a4c_b', 0, 0, 384, None),
+    # (22/12) dos escenas ya hechas, para las hojas del Invencible: los Super Etendard en la pista y los A-4C detras del misil
+    'se_pista': ('h1_c5_despegue', 76, 140, 224, None),
+    'a4c_misil': ('h2_c1_misil', 22, 0, 460, None),
+    'a4b': (AVI + 'a4-skyhawk/seleccion_grande', 0, 0, 384, avion('a4-skyhawk')),
+    'a4q': (AVI + 'a4q/seleccion_grande', 0, 0, 384, avion('a4q', tono=(116, 138, 158))),
+    'dagger': (AVI + 'iai-dagger/seleccion_grande', 0, 0, 384, avion('iai-dagger')),
+    'neptune': (AVI + 'sp2h-neptune/seleccion_grande', 0, 0, 384, avion('sp2h-neptune', 282, 10, (128, 142, 152))),
+    'seawolf': (EST + 'seawolf', 0, 0, 384, objeto('seawolf', 108, 138, 4)),
+    'seacat': (EST + 'seacat', 0, 0, 384, objeto('seacat', 150, 117, 14)),
+    'eyeccion': (EST + 'eyeccion', 0, 0, 384, eyeccion),
+    'harriers': (EST + 'eyeccion', 0, 0, 384, harriers),
+    'pradera': (ALB + 'mision_pradera', 0, 32, 130, pradera),
+    'glasgow': (ALB + 'buque_glasgow', 0, 5, 192, None),
+    'glasgow_bomba': (ALB + 'mision_r2', 0, 28, 192, None),
+    'ardent': (ALB + 'buque_ardent', 0, 22, 192, None),
+    'ardent_hundida': (ALB + 'mision_r3', 0, 20, 192, None),
+    'plymouth': (ALB + 'buque_plymouth', 0, 18, 192, None),
+    'plymouth_ataque': (ALB + 'mision_r4', 0, 28, 192, None),
+    'sheffield_misil': (ALB + 'mision_r1', 0, 28, 192, None),
+    'san_carlos': (ALB + 'mision_sancarlos', 0, 32, 192, None),
+    'neptune_balsas': (ALB + 'mision_r6b', 0, 2, 192, None),
     'version_ar': ('h2_c3_version_ar', 0, 50, 300, None),
     'version_uk': ('h2_c4_version_uk', 0, 46, 300, version_uk),
 }
 
+def mapa_estrecho():
+    # EL MAPA DEL ESTRECHO (22/12): la costa del plano de Juan (src/data/libro_costa.js), a linea, en verde como las demas laminas
+    # (render/screens.js laminaImg la pasa a tinta). Recorte: x 214..334, y 62..129.5 del plano de 480 x 270
+    import re
+    z, x0, y0, k = 480 / 120, 214, 62, 4
+    a = Image.new('RGBA', (480 * k, 270 * k), (0, 0, 0, 0)); d = ImageDraw.Draw(a)
+    for m in re.finditer(r'p: \[([\d,\s-]+)\]', open(os.path.join(RAIZ, 'src/data/libro_costa.js'), encoding='utf-8').read()):
+        q = [int(v) / 100 for v in m.group(1).split(',') if v.strip()]
+        pts = [((q[i] - x0) * z * k, (q[i + 1] - y0) * z * k) for i in range(0, len(q) - 1, 2)]
+        d.line(pts + pts[:1], fill=(127, 255, 159, 255), width=2 * k, joint='curve')
+    a.resize((480, 270), Image.LANCZOS).save(os.path.join(RAIZ, 'assets/libro/mapa_estrecho.png')); print('ok mapa_estrecho')
+
+
 if __name__ == '__main__':
     os.makedirs(A, exist_ok=True)
+    solo = sys.argv[1:]   # (con nombres, hornea solo esas)
+    if not solo or 'mapa_estrecho' in solo: mapa_estrecho()
     for n, (f, x, y, w, retoque) in FOTOS.items():
+        if solo and n not in solo: continue
         a = Image.open(os.path.join(DE, f + '.png')).convert('RGB')
         if retoque: a = retoque(a)
         h = min(round(w * 9 / 16), a.height - y)

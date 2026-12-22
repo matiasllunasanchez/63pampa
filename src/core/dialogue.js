@@ -12,6 +12,7 @@
 //   - el que suena y el que decide a donde ir despues los maneja game.js con las señales que
 //     devuelven stepDialogue()/pressDialogue() — los sistemas no llaman "hacia arriba".
 import { wrapChars } from './util.js';
+import { duraEsquema, letrasEsquema } from './esquema.js';   // (puro tambien)
 
 // Velocidad del tipeo. El spec pide ~30 cps (RF-02) y ahi estuvo hasta el 27/8; jugado, 30 va
 // DEMASIADO rapido — la linea termina antes de que el ojo la alcance y el tipeo deja de ser una
@@ -44,6 +45,9 @@ export const dlg = {
   typed: 0,       // caracteres ya tipeados de la linea
   accTyped: 0,    // ...y de la acotacion, que se escribe ANTES (ver ACC_PAUSA)
   done: false,    // la linea termino de tipearse
+  tEsq: null,     // instante de `t` en que arranca el dibujo de la hoja (`ln.esquema`, core/esquema.js); null = todavia no
+  tLuego: null,   // instante de `t` en que entra lo que se dice DESPUES de la linea (`ln.luego`); null = todavia no
+  luego: 0,       // caracteres ya tipeados de eso
   wrap: [],       // la linea partida en renglones, para el render
   lang: 'es',
   auto: false,    // auto-avance (RF-03): apagado por defecto
@@ -175,7 +179,7 @@ export function palabrasVisibles() {
 
 function startLine() {
   const ln = line(), txt = txtOf(ln);
-  dlg.t = 0; dlg.tDone = 0; dlg.typed = 0; dlg.accTyped = 0;
+  dlg.t = 0; dlg.tDone = 0; dlg.typed = 0; dlg.accTyped = 0; dlg.tEsq = null; dlg.tLuego = null; dlg.luego = 0;
   dlg.done = !txt;                  // una linea vacia (o una escena sin lineas) ya esta "completa"
   dlg.wrap.length = 0;
   // LOS SALTOS DE LINEA (26/11, el autor: "usa el recurso de separar, saltos de linea"): cada '\n' corta el renglon y
@@ -187,6 +191,13 @@ function startLine() {
   }
 }
 
+// LO QUE SE DICE DESPUES, EN LA MISMA HOJA (22/12, el autor, sobre Juan en LO QUE PASÓ: "ponelo abajo y como dialogo adicional a la
+// card"): `ln.luego` = { es, en } se tipea cuando la linea termino, tras una pausa, y la linea recien queda completa con los dos. Un
+// toque completa todo junto y el siguiente avanza, como siempre
+export const LUEGO_PAUSA = 0.8;
+const idiomaYa = () => (idioma ? idioma() : dlg.lang);
+export function luegoDe(ln) { return (ln && ln.luego && (ln.luego[idiomaYa()] || ln.luego.es)) || ''; }
+
 /** Avanza el reloj. Devuelve 'auto' el cuadro en que el auto-avance pide pasar de linea (game.js
  *  decide: es el mismo camino que un toque del jugador). */
 export function stepDialogue(dt) {
@@ -197,7 +208,14 @@ export function stepDialogue(dt) {
   if (!dlg.done) {
     // el reloj del dialogo arranca DESPUES de la acotacion y de su pausa
     dlg.typed = Math.min(n, Math.floor(Math.max(0, dlg.t - retraso) * TYPE_CPS));
-    if (dlg.typed >= n) { dlg.done = true; dlg.tDone = dlg.t; }
+    // EL DIBUJO DE LA HOJA (22/12) arranca con la primera letra y la linea no esta completa hasta que termino
+    if (ln && ln.esquema && dlg.tEsq === null && (dlg.typed > 0 || !n)) dlg.tEsq = dlg.t + 0.2;
+    if (dlg.typed >= n && (!ln || !ln.esquema || dlg.t - dlg.tEsq >= duraEsquema(ln.esquema, idiomaYa()))) {
+      const n2 = luegoDe(ln).length;
+      if (n2 && dlg.tLuego === null) dlg.tLuego = dlg.t + LUEGO_PAUSA;
+      if (n2) dlg.luego = Math.min(n2, Math.floor(Math.max(0, dlg.t - dlg.tLuego) * TYPE_CPS));
+      if (dlg.luego >= n2) { dlg.done = true; dlg.tDone = dlg.t; }
+    }
     return null;
   }
   if (holdLeft() > 0) return null;                       // el silencio corre: nada mas pasa aca
@@ -206,8 +224,20 @@ export function stepDialogue(dt) {
   // …y como el de dos tarda mas en ESCRIBIRSE, se le deja al menos la lectura que le queda al de uno despues del tipeo
   const cols = (ln && ln.wrap) || WRAP_BODY, nR = Math.min(n, Math.max(1, dlg.wrap.length - 1) * cols), n1 = Math.min(n, cols);
   const lee = autoSecs(n1, 0) - n1 / TYPE_CPS;
+  // (con algo dicho despues, se le deja leer eso desde que se termino de escribir)
+  const n2 = luegoDe(ln).length;
+  if (dlg.auto && ln && ln.esquema && dlg.t - dlg.tDone < autoSecs(letrasEsquema(ln.esquema, idiomaYa()), ln.hold) / 2) return null;
+  if (dlg.auto && n2 && dlg.t - dlg.tDone < autoSecs(n2, ln.hold) - n2 / TYPE_CPS) return null;
   if (dlg.auto && dlg.t >= Math.max(autoSecs(nR, ln && ln.hold), n / TYPE_CPS + lee + Math.min((ln && ln.hold) || 0, HOLD_MAX))) return 'auto';
   return null;
+}
+
+/** La linea entera de golpe, con lo que se dice despues. */
+function completar() {
+  dlg.typed = txtOf(line()).length; dlg.luego = luegoDe(line()).length;
+  if (dlg.luego && (dlg.tLuego === null || dlg.tLuego > dlg.t)) dlg.tLuego = dlg.t;
+  dlg.tEsq = -1e6;                                       // (el dibujo, entero)
+  dlg.done = true; dlg.tDone = dlg.t;
 }
 
 /** Un toque del jugador. Devuelve que hizo:
@@ -216,7 +246,7 @@ export function stepDialogue(dt) {
  *   null       = SE IGNORO, porque esta corriendo un `hold` (RF-07: el silencio no se saltea). */
 export function pressDialogue() {
   if (!dlg.done) {                                       // completar, NUNCA saltear (RF-02)
-    dlg.typed = txtOf(line()).length; dlg.done = true; dlg.tDone = dlg.t;
+    completar();
     return 'complete';
   }
   if (holdLeft() > 0) return null;
@@ -252,9 +282,7 @@ export function backDialogue() {
     dlg.sceneT = 99;                          // la escena anterior ya entro: no se re-anima
   } else return null;
   startLine();
-  dlg.typed = txtOf(line()).length;           // ya escrita: se vuelve para leer, no para esperar
-  dlg.done = true;
-  dlg.tDone = dlg.t;
+  completar();                                // ya escrita: se vuelve para leer, no para esperar
   return 'back';
 }
 

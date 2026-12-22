@@ -220,7 +220,7 @@ const r2 = {
   goal: { kind: 'ship', ship: 'HMS GLASGOW', dist: LARGO },
   climax: 'suelta',
   // LA MK-17 (la de las espoletas que fallaban en todo mayo) y el SEA WOLF: lo tiraba la Brilliant, que
-  // escoltaba a la Glasgow, y fue lo que bajo a la escuadrilla CUÑA. El juego lo pone en el blanco.
+  // escoltaba a la Glasgow, y fue lo que bajo a dos de la escuadrilla CUÑA. El juego lo pone en el blanco.
   bomba: 'mk17', defensa: 'wolf',
   // EL SEA WOLF DE LA BRILLIANT, CONFUNDIDO (PLAN_DEFENSAS_BUQUE F5): contra CUÑA funciono —bajo a dos—,
   // y contra ORO, la que se vuela, su sistema fallo con los aviones cruzandose (≈ fuentes britanicas,
@@ -649,7 +649,13 @@ export const LIBRO_PROXIMAS = [
 // `[texto, lamina, rotulo]` — la lamina es assets/libro/<lamina>.png (dibujo de linea en fosforo verde, horneado por
 // tools/blender/hornear_laminas.py) y se dibuja a la derecha de la tarjeta mientras se tipea (render/screens.js
 // drawTarjeta); el `rotulo` va chico debajo. Con lamina el texto se angosta a LAMINA_WRAP caracteres.
-const LAMINA_WRAP = 38;
+const LAMINA_WRAP = 38, ESQ_WRAP = 62;
+// (22/12) los pasos de un esquema, cortos (core/esquema.js): foto · nota a lapiz (`I` = desde la izquierda, `R` = en rojo) · flecha · trazo suelto
+const F = (lam, pie, x, y, w, h, giro, mas) => ({ foto: [lam, pie], en: [x, y, w, h, giro], ...mas });
+const N = (es, en, x, y, px = 11, mas) => ({ nota: { es, en }, en: [x, y], px, ...mas });
+const FL = (...flecha) => ({ flecha }), LI = (...linea) => ({ linea }), I = { al: 'left' }, R = { col: 'sello' };
+const ola = (x0, x1, y, a = 1.6) => ({ linea: Array.from({ length: Math.round((x1 - x0) / 4) + 1 }, (_, i) => [x0 + i * 4, y + Math.sin(i * 1.25) * a]) });
+const sinSub = t => t.replace(/^[A-ZÁÉÍÓÚÑ][A-ZÁÉÍÓÚÑ ]{2,}\. /, '');
 /** Un renglon de la cabeza en ingles: la fecha (con su « · MADRUGADA») o el lugar, por el diccionario. */
 const cabezaEn = c => {
   if (EN_MISIONES[c]) return EN_MISIONES[c];
@@ -660,7 +666,7 @@ const tarjeta =(id, titulo, lineas, rotulo) => ({
   id, tipo: 'TARJETA', titulo, rotulo, libro: true,   // (`libro`: el texto a maquina y los pies de foto a mano — render/screens.js drawTarjeta, 21/12)
   lineas: lineas.map((l, i) => {
     // (una linea puede ser texto, [texto, lamina, rotulo] o { es, lamina, laminaTxt, fecha })
-    const { es: es1, lamina: lam, laminaTxt: lamTxt, cabeza, mando } = Array.isArray(l) ? { es: l[0], lamina: l[1], laminaTxt: l[2], mando: l[3] } : typeof l === 'string' ? { es: l } : l;
+    const { es: es1, lamina: lam, laminaTxt: lamTxt, cabeza, mando, juan, largo, esquema, fotoLuego, wrap } = Array.isArray(l) ? { es: l[0], lamina: l[1], laminaTxt: l[2], mando: l[3] } : typeof l === 'string' ? { es: l } : l;
     // VARIAS FOTOS EN UN RENGLON (21/12): la lamina puede ser una lista de [lamina, pie] (hasta 3); entran de a una
     const fotos = Array.isArray(lam) ? lam : null, lamina = fotos ? fotos[0][0] : lam, laminaTxt = fotos ? fotos[0][1] : lamTxt;
     // EL SUBTITULO (26/11, el autor: "EL TEMPORAL lo estas usando como subtitulo, usalo como tal, dejale un salto de linea y
@@ -678,6 +684,10 @@ const tarjeta =(id, titulo, lineas, rotulo) => ({
     return { id: id + '_' + String((i + 1) * 10).padStart(3, '0'), personaje: null, cara: null, hold: 0, es, en,
       ...(sub ? { subtitulo: sub[1] } : {}),
       ...(cabeza ? { nCabeza: cabeza.length } : {}),
+      ...(juan ? { luego: { es: juan, en: EN_MISIONES[juan] || '' } } : {}),   // (lo que dice JUAN despues, en su caja: screens.js drawTarjeta)
+      // EL ESQUEMA (22/12, core/esquema.js): la frase corta y sus pasos; `largo`, el texto entero que cuenta el album
+      ...(esquema ? { esquema, wrap: wrap || ESQ_WRAP } : {}), ...(fotoLuego ? { fotoLuego } : {}),
+      ...(largo ? { largo: { es: sinSub(largo), en: sinSub(EN_MISIONES[largo] || largo) } } : {}),
       ...(mando ? { mando } : {}),   // (el mando dibujado ENCIMA de la lamina: render/screens.js drawLamina)
       ...(lamina ? { lamina, laminaTxt: laminaTxt || '', wrap: LAMINA_WRAP } : {}),
       ...(fotos ? { fotos } : {}) };
@@ -688,8 +698,7 @@ const tarjeta =(id, titulo, lineas, rotulo) => ({
 // render/screens.js drawTarjeta la dibuja arriba a la derecha del bloque tipeado
 // (26/11, despues: "la primera diapositiva —fecha · hora · base— unificarla con la segunda": `hoyCtx` suma el LUGAR debajo
 // de la fecha, y la hoja suelta de `dato` ya no va)
-const hoy = (m, es, lamina, laminaTxt, extra = '') => ({ es, lamina, laminaTxt, cabeza: [m.fecha + extra] });
-const hoyCtx = (m, es, lamina, laminaTxt, extra = '') => ({ es, lamina, laminaTxt, cabeza: [m.fecha + extra, m.despegue.desde] });
+// (22/12: van en `cabeza`, en cada hoja)
 
 export const LIBRO_SCENES = {
   // EL CONTEXTO DE CADA SALIDA (23/11, el autor: "que cada mision te cuente EL CONTEXTO DONDE SUCEDE HOY, LO QUE SUCEDIO
@@ -700,61 +709,311 @@ export const LIBRO_SCENES = {
   // siempre (aprobado el 23/11); solo se le cuelgan los dibujos
   // (28/11, el autor: "EL PLAN… en FUTURO, con suposiciones… lo mismo para todas las misiones"): el plan se cuenta antes
   // de salir — saldrán, cargarán, debería estar —; lo que nadie podía saber (el pájaro del Dagger) va a LO QUE PASÓ
+  // LAS OTRAS CINCO, TAMBIEN ESQUEMAS (22/12, el autor, sobre las del Invencible: "Sí, todas"): una frase corta por hoja y lo demas a
+  // lapiz sobre las fotos. `largo` = el parrafo aprobado de antes, el que cuenta el album; tablas y fuentes en
+  // docs/historia/misiones/R1_ESQUEMAS.md … R6_ESQUEMAS.md
   R1_CONTEXTO: tarjeta('R1_CONTEXTO', r1.name, [
-    hoyCtx(r1, 'Un Neptune de la Armada encontró esta mañana a la flota británica, al este de las islas.', 'neptune', 'SP-2H NEPTUNE · LA EXPLORACIÓN'),
-    ['El 2 de mayo un submarino británico hundió al crucero General Belgrano. La Argentina tiene cinco Exocet y no van a llegar más.', 'belgrano', 'ARA GENERAL BELGRANO'],
-    ['El Super Étendard es de la Armada y el único avión argentino que puede lanzar el Exocet: un misil antibuque que se suelta a 20 o 30 millas y llega solo, rozando el agua.', 'fotos/exocet_ala', 'SUPER ÉTENDARD · EXOCET AM39'],
-    ['EL PLAN. Saldrán dos Super Étendard, con un Exocet cada uno. Cargarán combustible de un Hércules en la ida y seguirán al ras, sin radar, hasta la posición que pasó el Neptune.', 'fotos/kc130_se', 'KC-130 · LA CARGA EN LA IDA'],
+    { cabeza: [r1.fecha, r1.despegue.desde], es: 'Un Neptune encontró a la flota británica.', wrap: 30,
+      largo: 'Un Neptune de la Armada encontró esta mañana a la flota británica, al este de las islas.', esquema: [
+        F('neptune', 'SP-2H NEPTUNE', 172, 58, 114, 64, 0.02),
+        FL([166, 106], [142, 104], [126, 114]),
+        N('esta mañana,', 'this morning,', 84, 118, 13), N('al este de las islas', 'east of the islands', 84, 131, 13),
+        N('de la Armada', 'Navy', 229, 146, 12),
+      ] },
+    { es: 'La Argentina tiene cinco Exocet.',
+      largo: 'El 2 de mayo un submarino británico hundió al crucero General Belgrano. La Argentina tiene cinco Exocet y no van a llegar más.', esquema: [
+        F('belgrano', 'ARA GENERAL BELGRANO', 24, 72, 88, 49.5, -0.025),
+        N('2 de mayo: lo hundió', '2 May: sunk by', 68, 140, 11), N('un submarino británico', 'a British submarine', 68, 150, 11),
+        F('exocet', 'EXOCET AM39', 176, 72, 114, 46, 0.015),
+        LI([133, 86], [132, 104]), LI([138, 85], [138, 104]), LI([144, 86], [143, 104]), LI([149, 85], [149, 103]), LI([129, 101], [154, 88]),
+        N('no van a llegar más', 'no more are coming', 233, 145, 14, R),
+      ] },
+    { es: 'El único avión argentino que puede lanzar el Exocet.',
+      largo: 'El Super Étendard es de la Armada y el único avión argentino que puede lanzar el Exocet: un misil antibuque que se suelta a 20 o 30 millas y llega solo, rozando el agua.', esquema: [
+        F('fotos/exocet_ala', 'SUPER ÉTENDARD · EXOCET AM39', 100, 70, 120, 67.5, -0.015),
+        N('de la Armada', 'Navy', 56, 84, 12.5), FL([56, 89], [66, 104], [92, 102]),
+        N('se suelta a', 'released from', 56, 128, 11.5), N('20 o 30 millas', '20 or 30 miles', 56, 139, 11.5),
+        FL([227, 118], [244, 122], [260, 110]),
+        N('y llega solo,', 'and flies alone,', 266, 90, 11), N('rozando el agua', 'skimming the water', 266, 101, 11),
+      ] },
+    { es: 'EL PLAN. Saldrán dos, con un Exocet cada uno.',
+      largo: 'EL PLAN. Saldrán dos Super Étendard, con un Exocet cada uno. Cargarán combustible de un Hércules en la ida y seguirán al ras, sin radar, hasta la posición que pasó el Neptune.', esquema: [
+        F('fotos/se_pista', 'SUPER ÉTENDARD', 24, 98, 68, 38.3, -0.02),
+        FL([98, 116], [104, 98], [114, 98]),
+        F('fotos/kc130_se', 'HÉRCULES KC-130', 121, 81, 78, 43.9, 0.015),
+        N('cargan en la ida', 'fuel on the way out', 160, 146, 11.5),
+        FL([206, 92], [222, 96], [222, 124]),
+        N('al ras,', 'low,', 256, 98, 12), N('sin radar', 'radar off', 256, 110, 12),
+        FL([224, 130], [254, 133], [284, 130]), { mas: [293, 130] },
+        N('hasta donde los', 'to where the', 256, 143, 11), N('vio el Neptune', 'Neptune saw them', 256, 153, 11),
+      ] },
     // (26/11, el autor: "ajustalo" — decia "prenden el radar una sola vez" y en el juego se prende las veces que haga falta)
-    ['La flota debería seguir por ahí. Subirán y prenderán el radar lo justo para encontrar al blanco: cada barrido los delatará. Lanzarán a 20 o 30 millas y volverán al ras a Río Grande. Si un misil falla, quedará el otro.', 'ui_busca', 'LA ZONA DE BÚSQUEDA'],
+    { es: 'Prenderán el radar lo justo para encontrar al blanco.',
+      largo: 'La flota debería seguir por ahí. Subirán y prenderán el radar lo justo para encontrar al blanco: cada barrido los delatará. Lanzarán a 20 o 30 millas y volverán al ras a Río Grande. Si un misil falla, quedará el otro.', esquema: [
+        F('ui_busca', 'LA FLOTA DEBERÍA SEGUIR POR AHÍ', 24, 72, 132, 42, -0.012),
+        N('1. subir y prender el radar', '1. climb, then radar on', 172, 82, 11.5, I),
+        N('2. lanzar a 20 o 30 millas', '2. launch from 20 or 30 miles', 172, 97, 11.5, I),
+        N('3. volver al ras a Río Grande', '3. fly back low to Río Grande', 172, 112, 11.5, I),
+        FL([92, 126], [84, 134], [80, 137]), N('cada barrido los delata', 'every sweep gives them away', 88, 148, 12.5, R),
+        N('si un misil falla, queda el otro', 'if one fails, there is the other', 172, 135, 11.5, I),
+      ] },
   ]),
   R1_LO_QUE_PASO: tarjeta('R1_LO_QUE_PASO', r1.name, [
-    hoy(r1, 'A las 11:04 los dos Super Étendard lanzaron sus Exocet desde 20 a 30 millas, y volvieron al ras a Río Grande.', 'fotos/lanzamiento', 'EXOCET AM39'),
-    ['Uno alcanzó al HMS Sheffield. Murieron 20 tripulantes. Se hundió seis días después, mientras lo remolcaban.', 'fotos/sheffield', 'HMS SHEFFIELD · TIPO 42'],
+    { cabeza: [r1.fecha], es: 'A las 11:04 lanzaron los dos.', wrap: LAMINA_WRAP,
+      largo: 'A las 11:04 los dos Super Étendard lanzaron sus Exocet desde 20 a 30 millas, y volvieron al ras a Río Grande.', esquema: [
+        F('fotos/lanzamiento', 'SUPER ÉTENDARD', 178, 62, 110, 61.9, -0.02),
+        N('desde 20 a 30 millas', 'from 20 to 30 miles', 76, 104, 13), FL([132, 100], [152, 92], [171, 98]),
+        FL([210, 140], [180, 146], [148, 139]),
+        N('volvieron al ras', 'they flew back low', 96, 132, 13), N('a Río Grande', 'to Río Grande', 96, 145, 13),
+      ] },
+    { es: 'Uno alcanzó al HMS Sheffield.', wrap: LAMINA_WRAP,
+      largo: 'Uno alcanzó al HMS Sheffield. Murieron 20 tripulantes. Se hundió seis días después, mientras lo remolcaban.', esquema: [
+        F('fotos/sheffield_misil', 'EXOCET AM39', 24, 80, 72, 40.5, -0.025),
+        FL([102, 98], [109, 92], [117, 97]),
+        F('fotos/sheffield', 'HMS SHEFFIELD', 122, 77, 86, 48.4, 0.015),
+        N('murieron', '20 crew', 260, 95, 13), N('20 tripulantes', 'members died', 260, 108, 13),
+        N('se hundió seis días después, mientras lo remolcaban', 'she sank six days later, while under tow', 160, 149, 12.5),
+      ] },
   ], 'rot_lqp'),
   R2_CONTEXTO: tarjeta('R2_CONTEXTO', r2.name, [
-    // (29/11, el autor: "agregar imagen en el primer texto: los dos buques britanicos y la bandera, Glasgow y Brilliant
-    // bombardeando desde el mar Puerto Argentino" — tools/blender/modelos_libro.py `glasgow_brilliant`)
-    hoyCtx(r2, 'Dos buques británicos, la Glasgow y la Brilliant, bombardean desde el mar las posiciones de Puerto Argentino. Es el último día de niebla.', 'glasgow_brilliant', 'HMS GLASGOW · HMS BRILLIANT'),
-    // (29/11, el autor: "la imagen de la espoleta, representativa" y "el A-4B: el buque, el avion y la caida de la bomba, para mostrar
-    // la dificultad de embocarle" — hornear_laminas.py `espoleta` y `a4b_bomba`)
-    ['En mayo las espoletas fallan seguido: muchas bombas atraviesan el buque sin estallar.', 'espoleta', 'LA BOMBA QUE NO ESTALLA'],
-    ['El A-4B Skyhawk de la Fuerza Aérea no tiene misiles antibuque: ataca con una bomba, y para soltarla tiene que pasar por encima del buque, adentro de su antiaérea.', 'a4b_bomba', 'A-4B · LA CAÍDA DE LA BOMBA'],
-    'EL PLAN. Dos escuadrillas de A-4B despegan de Río Gallegos: la escuadrilla CUÑA, a las 12:20, contra la Brilliant, y la escuadrilla ORO, a las 12:30, contra la Glasgow.',
+    // (22/12, aprobado por el autor: tiraba solo la Glasgow, la Brilliant no tenia cañon; PREGUNTAS_HISTORICAS "La Glasgow (r2)")
+    { cabeza: [r2.fecha, r2.despegue.desde], es: 'La Glasgow bombardea Puerto Argentino; la Brilliant la cubre.', wrap: 31,
+      largo: 'La Glasgow bombardea desde el mar las posiciones de Puerto Argentino; la Brilliant la cubre. Es el último día de niebla.', esquema: [
+        F('glasgow_brilliant', '', 156, 56, 134, 71, 0.015),
+        FL([204, 143], [201, 130], [213, 117]), N('la Brilliant', 'Brilliant', 200, 151, 12),
+        FL([276, 143], [281, 126], [270, 110]), N('la Glasgow', 'Glasgow', 272, 151, 12),
+        N('desde el mar', 'from the sea', 80, 124, 12.5), N('el último día de niebla', 'on the last day of fog', 80, 138, 12.5),
+      ] },
+    { es: 'Muchas bombas atraviesan el buque sin estallar.',
+      largo: 'En mayo las espoletas fallan seguido: muchas bombas atraviesan el buque sin estallar.', esquema: [
+        F('espoleta', 'LA BOMBA QUE NO ESTALLA', 98, 68, 124, 69.8, -0.015),
+        N('entra', 'goes in', 266, 82, 13), FL([248, 78], [214, 68], [186, 76]),
+        FL([128, 126], [108, 140], [86, 122]), N('y sale', 'and comes out', 54, 103, 12), N('entera', 'in one piece', 54, 115, 12),
+        N('en mayo,', 'in May,', 266, 112, 12, R), N('las espoletas', 'the fuzes', 266, 124, 12, R), N('fallan seguido', 'often fail', 266, 136, 12, R),
+      ] },
+    { es: 'Para soltar la bomba, el A-4B tiene que pasar por encima del buque.', wrap: 70,
+      largo: 'El A-4B Skyhawk de la Fuerza Aérea no tiene misiles antibuque: ataca con una bomba, y para soltarla tiene que pasar por encima del buque, adentro de su antiaérea.', esquema: [
+        F('a4b_bomba', 'LA CAÍDA DE LA BOMBA', 126, 70, 164, 52, 0.01),
+        F('fotos/a4b', 'A-4B · FUERZA AÉREA', 26, 74, 74, 41.6, -0.025),
+        N('no tiene misiles', 'no anti-ship', 63, 137, 11.5), N('antibuque', 'missiles', 63, 148, 11.5),
+        FL([280, 137], [288, 118], [262, 96]), N('adentro de su antiaérea', 'inside its anti-aircraft fire', 204, 149, 13, R),
+      ] },
+    { es: 'EL PLAN. Dos escuadrillas de A-4B despegan de Río Gallegos.',
+      largo: 'EL PLAN. Dos escuadrillas de A-4B despegan de Río Gallegos: la escuadrilla CUÑA, a las 12:20, contra la Brilliant, y la escuadrilla ORO, a las 12:30, contra la Glasgow.', esquema: [
+        F('fotos/a4b', 'A-4B SKYHAWK', 24, 91, 76, 42.8, -0.02),
+        FL([106, 108], [114, 92], [128, 92]), N('CUÑA · 12:20', 'CUÑA · 12:20', 164, 96, 13),
+        FL([205, 92], [214, 89], [224, 92]), N('la Brilliant', 'Brilliant', 262, 96, 13),
+        FL([106, 116], [114, 131], [128, 131]), N('ORO · 12:30', 'ORO · 12:30', 164, 135, 13),
+        FL([205, 131], [212, 127], [220, 130]), F('fotos/glasgow', 'HMS GLASGOW', 228, 106, 64, 36, 0.02),
+      ] },
     // (29/11, el autor: "graficar el Sea Wolf y el Sea Cat y poner la diferencia, explicar")
-    ['Irán al ras sobre el agua: una pasada por encima de cada buque, bombas y afuera.\n\nLa Brilliant tendría Sea Wolf: nuevo, guiado por radar y muy rápido. El Sea Cat, más viejo, lo guía a mano un operador. No habrá que quedarse cerca.', 'seawolf_seacat', 'SEA WOLF · SEA CAT']]),
-  R2_LO_QUE_PASO: tarjeta('R2_LO_QUE_PASO', r2.name, [hoy(r2, 'De ocho A-4B volvieron cuatro: los Sea Wolf de la Brilliant bajaron a tres de CUÑA.'), 'Una bomba de ORO atravesó a la Glasgow de lado a lado y estalló en el agua: el destructor quedó fuera de combate el resto de la guerra.', 'Al volver, uno de ORO cruzó Pradera del Ganso y lo derribó la antiaérea propia.'], 'rot_lqp'),
+    { es: 'Irán al ras: una pasada por encima de cada buque, bombas y afuera.', wrap: 70,
+      largo: 'Irán al ras sobre el agua: una pasada por encima de cada buque, bombas y afuera.\n\nLa Brilliant tendría Sea Wolf: nuevo, guiado por radar y muy rápido. El Sea Cat, más viejo, lo guía a mano un operador. No habrá que quedarse cerca.', esquema: [
+        F('fotos/seawolf', 'SEA WOLF', 26, 72, 84, 47.3, -0.02),
+        N('nuevo, por radar', 'new, radar-guided', 68, 140, 11.5), N('y muy rápido', 'and very fast', 68, 151, 11.5),
+        N('la Brilliant', 'Brilliant', 160, 82, 11.5), N('lo tendría', 'would have it', 160, 93, 11.5), FL([146, 98], [134, 108], [118, 102]),
+        F('fotos/seacat', 'SEA CAT', 210, 72, 84, 47.3, 0.02),
+        N('más viejo: lo guía', 'older: guided by', 252, 140, 11.5), N('a mano un operador', 'hand, by an operator', 252, 151, 11.5),
+        N('no quedarse', "don't stay", 160, 126, 13, R), N('cerca', 'close', 160, 139, 13, R),
+      ] },
+  ]),
+  R2_LO_QUE_PASO: tarjeta('R2_LO_QUE_PASO', r2.name, [
+    // (22/12, aprobado por el autor: el Sea Wolf bajo a dos de CUÑA; el tercero toco el mar al esquivar otro)
+    { cabeza: [r2.fecha], es: 'De ocho A-4B volvieron cuatro.', wrap: LAMINA_WRAP,
+      largo: 'De ocho A-4B volvieron cuatro. Los Sea Wolf de la Brilliant bajaron a dos de CUÑA; el tercero se estrelló en el mar al esquivar otro.', esquema: [
+        F('fotos/seawolf', 'SEA WOLF', 192, 60, 96, 54, 0.02),
+        N('tres de CUÑA:', 'three from CUÑA:', 92, 104, 13, R),
+        N('a dos les dio el Sea Wolf;', 'two hit by Sea Wolf;', 92, 119, 13), FL([156, 116], [172, 121], [187, 108]),
+        N('uno tocó el mar', 'one hit the sea', 92, 134, 13), N('al esquivarlo', 'evading it', 92, 146, 13),
+      ] },
+    { es: 'La Glasgow quedó fuera de combate el resto de la guerra.',
+      largo: 'Una bomba de ORO atravesó a la Glasgow de lado a lado y estalló en el agua: el destructor quedó fuera de combate el resto de la guerra.', esquema: [
+        F('fotos/glasgow_bomba', 'HMS GLASGOW', 104, 77, 112, 63, -0.015),
+        N('una bomba de ORO', 'a bomb from ORO', 56, 92, 10.5), N('la atravesó', 'went through her', 58, 104, 11.5), N('de lado a lado', 'side to side', 58, 116, 11.5),
+        FL([72, 121], [108, 146], [154, 118]),
+        N('y estalló', 'and exploded', 264, 98, 12), N('en el agua', 'in the water', 264, 110, 12), FL([234, 90], [222, 82], [211, 92]),
+      ] },
+    { es: 'A uno de ORO lo derribó la antiaérea propia.',
+      largo: 'Al volver, uno de ORO cruzó Pradera del Ganso y lo derribó la antiaérea propia.', esquema: [
+        F('fotos/a4b', 'ESCUADRILLA ORO', 212, 78, 80, 45, 0.02),
+        FL([206, 100], [168, 82], [132, 98]),
+        F('fotos/pradera', 'PRADERA DEL GANSO', 26, 77, 98, 55.1, -0.02),
+        N('al volver, la cruzó', 'on the way back,', 168, 122, 11.5), N('por encima', 'he flew over it', 168, 133, 11.5),
+      ] },
+  ], 'rot_lqp'),
   R3_CONTEXTO: tarjeta('R3_CONTEXTO', r3.name, [
-    hoyCtx(r3, 'Los británicos desembarcan en San Carlos, y sus fragatas cubren el estrecho.'),
-    'Después del Belgrano la flota argentina se quedó en el continente: los A-4Q de la Armada, hechos para el portaaviones, vuelan desde Río Grande.',
-    'Sus bombas tienen cola retardadora: frenan en el aire y dan tiempo a escapar de la explosión, así que se pueden soltar más bajo.',
-    'EL PLAN. La primera sección de la Tercera Escuadrilla despegará a las 14:10: tres A-4Q con cuatro bombas cada uno.',
-    'No habrá Hércules: el combustible será el que se lleve. Entrarán al ras por la boca del estrecho, con mal tiempo; ahí debería haber fragatas. Buscarán una y soltarán bajo.']),
-  R3_LO_QUE_PASO: tarjeta('R3_LO_QUE_PASO', r3.name, [hoy(r3, 'Los tres A-4Q le pegaron a la HMS Ardent; la segunda sección, ocho minutos después, también. La fragata se hundió.'), 'A la salida, dos Sea Harrier derribaron a los tres: dos pilotos se eyectaron y sobrevivieron; el tercero no volvió.'], 'rot_lqp'),
+    { cabeza: [r3.fecha, r3.despegue.desde], es: 'Los británicos desembarcan en San Carlos.', wrap: 28,
+      largo: 'Los británicos desembarcan en San Carlos, y sus fragatas cubren el estrecho.', esquema: [
+        F('fotos/san_carlos', 'EL ESTRECHO DE SAN CARLOS', 158, 58, 130, 73, 0.015),
+        N('sus fragatas', 'their frigates', 82, 118, 13), N('cubren el estrecho', 'cover the strait', 82, 131, 13),
+        FL([128, 122], [150, 128], [176, 116]),
+      ] },
+    { es: 'Los A-4Q, hechos para el portaaviones, vuelan desde Río Grande.', wrap: 70,
+      largo: 'Después del Belgrano la flota argentina se quedó en el continente: los A-4Q de la Armada, hechos para el portaaviones, vuelan desde Río Grande.', esquema: [
+        F('fotos/a4q', 'A-4Q · ARMADA', 26, 72, 116, 65.3, -0.02),
+        N('después del Belgrano,', 'after the Belgrano,', 176, 92, 13, I), N('la flota argentina', 'the Argentine fleet', 176, 106, 13, I), N('se quedó en el continente', 'stayed on the mainland', 176, 120, 13, I),
+        FL([200, 126], [180, 142], [150, 132]),
+      ] },
+    { es: 'Sus bombas frenan en el aire.',
+      largo: 'Sus bombas tienen cola retardadora: frenan en el aire y dan tiempo a escapar de la explosión, así que se pueden soltar más bajo.', esquema: [
+        F('fotos/a4q', 'A-4Q', 26, 70, 70, 39.4, -0.02),
+        FL([102, 100], [140, 100], [148, 132]), ola(112, 296, 141),
+        N('la cola retardadora', 'the retarding tail', 158, 112, 11.5, I), N('las frena', 'slows them down', 158, 123, 11.5, I),
+        FL([104, 82], [190, 72], [288, 76]), N('y da tiempo a escapar', 'and gives time to escape', 236, 91, 12.5),
+        N('se pueden', 'they can be', 60, 134, 12, R), N('soltar más bajo', 'dropped lower', 60, 146, 12, R),
+      ] },
+    { es: 'EL PLAN. Tres A-4Q despegarán a las 14:10.',
+      largo: 'EL PLAN. La primera sección de la Tercera Escuadrilla despegará a las 14:10: tres A-4Q con cuatro bombas cada uno.', esquema: [
+        F('fotos/a4q', 'A-4Q', 24, 83, 58, 32.6, -0.03), F('fotos/a4q', 'A-4Q', 92, 91, 58, 32.6, 0.02), F('fotos/a4q', 'A-4Q', 160, 84, 58, 32.6, -0.015),
+        { llave: [229, 82, 132] }, N('4 bombas', '4 bombs', 270, 105, 15), N('cada uno', 'each', 270, 119, 15),
+        N('la primera sección de la Tercera Escuadrilla', 'the first section of the Third Squadron', 122, 149, 12),
+      ] },
+    { es: 'Buscarán una fragata y soltarán bajo.',
+      largo: 'No habrá Hércules: el combustible será el que se lleve. Entrarán al ras por la boca del estrecho, con mal tiempo; ahí debería haber fragatas. Buscarán una y soltarán bajo.', esquema: [
+        N('sin Hércules: el combustible', 'no Hercules: the fuel', 26, 80, 12, { ...I, ...R }), N('será el que se lleve', 'is what they carry', 26, 92, 12, { ...I, ...R }),
+        N('al ras, por la boca', 'low, through the mouth', 26, 114, 12.5, I), N('del estrecho,', 'of the strait,', 26, 126, 12.5, I), N('con mal tiempo', 'in bad weather', 26, 138, 12.5, I),
+        FL([112, 134], [142, 140], [166, 122]),
+        F('fotos/ardent', 'AHÍ DEBERÍA HABER FRAGATAS', 174, 70, 116, 65.3, 0.02),
+      ] },
+  ]),
+  R3_LO_QUE_PASO: tarjeta('R3_LO_QUE_PASO', r3.name, [
+    { cabeza: [r3.fecha], es: 'La HMS Ardent se hundió.', wrap: LAMINA_WRAP,
+      largo: 'Los tres A-4Q le pegaron a la HMS Ardent; la segunda sección, ocho minutos después, también. La fragata se hundió.', esquema: [
+        F('fotos/ardent_hundida', 'HMS ARDENT', 172, 60, 116, 65.3, 0.02),
+        N('1. le pegaron los tres A-4Q', '1. all three A-4Qs hit her', 26, 104, 11.5, I), FL([149, 101], [157, 96], [166, 98]),
+        N('2. ocho minutos después,', '2. eight minutes later,', 26, 124, 11.5, I), N('también la segunda sección', 'so did the second section', 26, 136, 11.5, I), FL([150, 134], [168, 144], [194, 138]),
+      ] },
+    { es: 'A la salida, dos Sea Harrier derribaron a los tres.',
+      largo: 'A la salida, dos Sea Harrier derribaron a los tres: dos pilotos se eyectaron y sobrevivieron; el tercero no volvió.', esquema: [
+        F('fotos/harriers', 'SEA HARRIER', 26, 80, 88, 49.5, -0.02),
+        FL([120, 102], [129, 95], [138, 101]),
+        F('fotos/eyeccion', 'LA EYECCIÓN', 144, 78, 78, 43.9, 0.02),
+        N('dos se eyectaron y sobrevivieron', 'two ejected and survived', 172, 149, 12.5),
+        N('el tercero', 'the third', 270, 102, 14, R), N('no volvió', 'did not return', 268, 116, 13.5, R),
+      ] },
+  ], 'rot_lqp'),
   R4_CONTEXTO: tarjeta('R4_CONTEXTO', r4.name, [
-    hoyCtx(r4, 'Los británicos siguen en el estrecho de San Carlos y mueven tropas hacia Bahía Agradable.'),
-    'Desde el desembarco del 21 de mayo, las fragatas británicas cuidan el estrecho.',
-    'El Dagger es la versión israelí del Mirage 5, de la Fuerza Aérea: más rápido que el Skyhawk, pero sin sonda para cargar combustible en vuelo.',
-    'EL PLAN. Saldrán de Río Grande dos escuadrillas de Dagger, PERRO y GATO, con tres tanques y sus bombas: el alcance justo para ir, atacar y volver.',
-    'No habrá carga en vuelo: lo que se lleve será lo que haya. En el estrecho debería quedar alguna fragata.']),
-  R4_LO_QUE_PASO: tarjeta('R4_LO_QUE_PASO', r4.name, [hoy(r4, 'Uno volvió al rato porque un pájaro le rompió el parabrisas. Los otros cinco encontraron sola a la HMS Plymouth en el estrecho de San Carlos.'), 'Cuatro bombas la alcanzaron: una atravesó la chimenea y otra hizo estallar una carga de profundidad. Quedó fuera de combate. Volvieron todos.'], 'rot_lqp'),
+    { cabeza: [r4.fecha, r4.despegue.desde], es: 'Los británicos mueven tropas hacia Bahía Agradable.', wrap: 28,
+      largo: 'Los británicos siguen en el estrecho de San Carlos y mueven tropas hacia Bahía Agradable.', esquema: [
+        F('mapa_estrecho', 'LAS ISLAS', 156, 56, 134, 75.4, 0.01),
+        { mas: [206, 94] }, N('San Carlos', 'San Carlos', 217, 104, 8, I),
+        FL([208, 100], [216, 118], [248, 115]), { mas: [254, 114] }, N('Bahía', 'Bahía', 270.5, 123, 7.5), N('Agradable', 'Agradable', 270.5, 129.5, 7.5),
+        N('siguen en el estrecho', 'they are still in', 80, 122, 12.5), N('de San Carlos', 'San Carlos Strait', 80, 135, 12.5),
+        FL([128, 126], [156, 122], [190, 106]),
+      ] },
+    { es: 'Las fragatas británicas cuidan el estrecho.',
+      largo: 'Desde el desembarco del 21 de mayo, las fragatas británicas cuidan el estrecho.', esquema: [
+        F('fotos/san_carlos', 'EL ESTRECHO DE SAN CARLOS', 26, 72, 124, 67, -0.015),
+        N('desde el desembarco', 'since the landing', 178, 98, 14, I), N('del 21 de mayo', 'on 21 May', 178, 113, 14, I),
+        FL([204, 119], [184, 138], [156, 126]),
+      ] },
+    { es: 'El Dagger no puede cargar combustible en vuelo.',
+      largo: 'El Dagger es la versión israelí del Mirage 5, de la Fuerza Aérea: más rápido que el Skyhawk, pero sin sonda para cargar combustible en vuelo.', esquema: [
+        F('fotos/dagger', 'DAGGER · FUERZA AÉREA', 100, 70, 120, 67.5, -0.015),
+        N('la versión israelí', 'the Israeli version', 54, 86, 11.5), N('del Mirage 5', 'of the Mirage 5', 54, 97, 11.5),
+        N('más rápido que', 'faster than', 54, 124, 11.5), N('el Skyhawk', 'the Skyhawk', 54, 135, 11.5),
+        N('no tiene sonda', 'it has no probe', 266, 92, 13.5, R), FL([266, 98], [262, 122], [216, 117]),
+      ] },
+    { es: 'EL PLAN. Dos escuadrillas de Dagger saldrán de Río Grande.',
+      largo: 'EL PLAN. Saldrán de Río Grande dos escuadrillas de Dagger, PERRO y GATO, con tres tanques y sus bombas: el alcance justo para ir, atacar y volver.', esquema: [
+        F('fotos/dagger', 'PERRO', 26, 90, 72, 40.5, -0.02), { mas: [108, 110] }, F('fotos/dagger', 'GATO', 118, 90, 72, 40.5, 0.02),
+        { llave: [201, 86, 142] },
+        N('3 tanques', '3 tanks', 257, 94, 13), N('y sus bombas:', 'and their bombs:', 257, 107, 13),
+        N('el alcance justo', 'just enough range', 257, 123, 11.5, R), N('para ir, atacar', 'to go, attack', 257, 134, 11.5, R), N('y volver', 'and come back', 257, 145, 11.5, R),
+      ] },
+    { es: 'Sin carga en vuelo: lo que se lleve será lo que haya.',
+      largo: 'No habrá carga en vuelo: lo que se lleve será lo que haya. En el estrecho debería quedar alguna fragata.', esquema: [
+        N('Río Grande', 'Río Grande', 54, 112, 14),
+        FL([60, 98], [116, 72], [178, 88]), N('ir, atacar', 'go, attack', 118, 96, 13),
+        F('fotos/plymouth', 'DEBERÍA QUEDAR UNA FRAGATA', 186, 72, 104, 58.5, 0.02),
+        FL([180, 128], [116, 150], [60, 120]), N('y volver', 'and return', 116, 126, 13),
+      ] },
+  ]),
+  R4_LO_QUE_PASO: tarjeta('R4_LO_QUE_PASO', r4.name, [
+    { cabeza: [r4.fecha], es: 'Cinco Dagger encontraron sola a la HMS Plymouth.', wrap: LAMINA_WRAP,
+      largo: 'Uno volvió al rato porque un pájaro le rompió el parabrisas. Los otros cinco encontraron sola a la HMS Plymouth en el estrecho de San Carlos.', esquema: [
+        F('fotos/plymouth', 'HMS PLYMOUTH', 180, 60, 108, 60.8, 0.02),
+        N('en el estrecho de San Carlos', 'in San Carlos Strait', 234, 147, 12),
+        N('eran seis: uno volvió al rato,', 'there were six: one turned back,', 26, 118, 11.5, I), N('un pájaro le rompió el parabrisas', 'a bird broke his windscreen', 26, 131, 11.5, I),
+      ] },
+    { es: 'La Plymouth quedó fuera de combate.',
+      largo: 'Cuatro bombas la alcanzaron: una atravesó la chimenea y otra hizo estallar una carga de profundidad. Quedó fuera de combate. Volvieron todos.', esquema: [
+        F('fotos/plymouth_ataque', 'HMS PLYMOUTH', 104, 77, 112, 63, 0.015),
+        N('4 bombas:', '4 bombs:', 54, 90, 14), N('una atravesó', 'one went through', 54, 108, 12), N('la chimenea', 'the funnel', 54, 120, 12),
+        FL([84, 116], [128, 130], [159, 112]),
+        N('otra hizo estallar', 'another one', 266, 86, 11.5), N('una carga', 'set off a', 266, 97, 11.5), N('de profundidad', 'depth charge', 266, 108, 11.5), FL([258, 113], [238, 128], [198, 116]),
+        N('volvieron todos', 'all came back', 266, 140, 13),
+      ] },
+  ], 'rot_lqp'),
   // UNA HOJA POR TIPO DE AVION (23/11, el autor: "en la explicacion de la mision del Invincible, explicar los roles de cada
   // tipo de avion y como funciona; una hoja para cada tipo de avion"): el que lanza, el que escolta y la cisterna, cada uno
   // con su lamina y lo que se hace con el en el juego
+  // LAS HOJAS DEL INVENCIBLE SON ESQUEMAS (22/12, el autor: "qe el usuario lea el menor bloque de texto posible, qe sean cuadros
+  // sinopticos"): los textos, aprobados por el; tabla y fuentes en docs/historia/misiones/R5_ESQUEMAS.md. `largo` = el parrafo de antes
   R5_CONTEXTO: tarjeta('R5_CONTEXTO', r5.name, [
-    hoyCtx(r5, 'El portaaviones Invincible navega con su grupo al este de las islas. Desde ahí despegan los Harrier.', 'fotos/invincible', 'HMS INVINCIBLE'),
-    ['De los cinco Exocet se usaron cuatro: dos contra el Sheffield el 4 de mayo y dos contra el Atlantic Conveyor el 25. Queda uno.', [['fotos/sheffield', 'HMS SHEFFIELD'], ['fotos/conveyor', 'ATLANTIC CONVEYOR'], ['fotos/exocet_ala', 'EL ÚLTIMO EXOCET']]],
-    // (las hojas del plan llevan los dibujos de los aviones; la del radar, la barra con la zona donde se lo busca)
-    ['EL PLAN. Despegarán juntos dos Super Étendard, uno con el último Exocet, y cuatro A-4C de la Fuerza Aérea. Un Hércules los cargará en la ida.', 'fotos/kc130', 'KC-130 · LA CARGA EN LA IDA'],
+    { cabeza: [r5.fecha, r5.despegue.desde], es: 'Desde el Invencible despegan los Harrier.', wrap: 30,
+      largo: 'El portaaviones Invencible navega con su grupo al este de las islas. Desde ahí despegan los Harrier.', esquema: [
+        { foto: ['fotos/invincible', 'PORTAAVIONES INVENCIBLE'], en: [148, 55, 118, 66.4, -0.015] },
+        { flecha: [[284, 66], [268, 58], [240, 76]] }, { nota: { es: 'Harrier', en: 'Harrier' }, en: [287, 76], px: 11 },
+        { flecha: [[118, 119], [138, 122], [158, 107]] }, { nota: { es: 'su grupo', en: 'her group' }, en: [95, 122], px: 11 },
+        { nota: { es: 'al este de las islas', en: 'east of the islands' }, en: [207, 144], px: 12 },
+      ] },
+    { es: 'Queda un solo Exocet.',
+      largo: 'De los cinco Exocet se usaron cuatro: dos contra el Sheffield el 4 de mayo y dos contra el Atlantic Conveyor el 25. Queda uno.', esquema: [
+        { foto: ['fotos/sheffield', 'HMS SHEFFIELD'], en: [22, 71, 72, 40.5, -0.025] },
+        { flecha: [[98, 88], [111, 112], [92, 130]] },
+        { nota: { es: '4 de mayo', en: '4 May' }, en: [62, 134], px: 12 }, { nota: { es: '2 Exocet', en: '2 Exocets' }, en: [62, 146], px: 12 },
+        { foto: ['fotos/conveyor', 'ATLANTIC CONVEYOR'], en: [122, 73, 72, 40.5, 0.02] },
+        { flecha: [[198, 90], [211, 114], [192, 131]] },
+        { nota: { es: '25 de mayo', en: '25 May' }, en: [161, 135], px: 12 }, { nota: { es: '2 Exocet', en: '2 Exocets' }, en: [161, 147], px: 12 },
+        { foto: ['fotos/exocet_ala', 'EXOCET AM39'], en: [222, 71, 72, 40.5, -0.015] },
+        { flecha: [[298, 88], [310, 112], [290, 129]] },
+        { nota: { es: 'el último de cinco', en: 'the last of five' }, en: [248, 137], px: 12.5, col: 'sello' },
+      ] },
+    { es: 'EL PLAN. Despegarán todos juntos.',
+      largo: 'EL PLAN. Despegarán juntos dos Super Étendard, uno con el último Exocet, y cuatro A-4C de la Fuerza Aérea. Un Hércules los cargará en la ida.', esquema: [
+        { foto: ['fotos/se_pista', 'SUPER ÉTENDARD'], en: [24, 82, 62, 35, -0.02] },
+        { nota: { es: '2: uno lleva', en: '2: one carries' }, en: [55, 137], px: 11 }, { nota: { es: 'el último Exocet', en: 'the last Exocet' }, en: [55, 147], px: 11 },
+        { mas: [99, 99] },
+        { foto: ['fotos/a4c', 'A-4C SKYHAWK'], en: [111, 82, 62, 35, 0.02] },
+        { nota: { es: '4 de la', en: '4 from the' }, en: [142, 138], px: 11 }, { nota: { es: 'Fuerza Aérea', en: 'Air Force' }, en: [142, 148], px: 11 },
+        { llave: [184, 77, 125] },
+        { foto: ['fotos/kc130', 'HÉRCULES KC-130'], en: [207, 73, 84, 47.3, -0.015] },
+        { nota: { es: 'los carga en la ida', en: 'fuel on the way out' }, en: [249, 143], px: 11 },
+      ] },
   ]),
   // (13/12, el autor via DEMO: "separar las mecanicas del Super Etendard y del Skyhawk"): las de arriba son de los dos; despues
   // de ELEGI TU AVION, solo las del elegido (`contexto` de cada avion de r5 — game.js libroConfirmar)
   R5_SE: tarjeta('R5_SE', r5.name, [
-    ['Los Super Étendard buscarán al Invincible con el radar antes de tenerlo a la vista, en la zona donde debería estar. Subir lo encontrará antes, pero los delatará.', 'ui_busca', 'LA ZONA DE BÚSQUEDA'],
-    ['Si lo encuentran, lanzarán el Exocet a distancia y volverán al ras a Río Grande.', 'fotos/lanzamiento', 'SUPER ÉTENDARD · EL LANZAMIENTO'],
+    { es: 'Lo buscarán con el radar, antes de verlo.',
+      largo: 'Los Super Étendard buscarán al Invencible con el radar antes de tenerlo a la vista, en la zona donde debería estar. Subir lo encontrará antes, pero los delatará.', esquema: [
+        { foto: ['ui_busca', 'LA ZONA DE BÚSQUEDA'], en: [60, 69, 188, 48, -0.008] },
+        { flecha: [[274, 100], [264, 112], [232, 101]] },
+        { nota: { es: 'debería', en: 'she should' }, en: [280, 84], px: 11 }, { nota: { es: 'estar acá', en: 'be here' }, en: [280, 94], px: 11 },
+        { flecha: [[36, 142], [31, 116], [37, 88]] },
+        { nota: { es: 'subir: lo encuentra antes,', en: 'climbing: finds her sooner,' }, en: [44, 143], px: 12, al: 'left' },
+        { nota: { es: 'pero los delata', en: 'but gives them away' }, en: [215, 143], px: 12, col: 'sello' },
+      ] },
+    { es: 'Si lo encuentran, lanzarán.', largo: 'Si lo encuentran, lanzarán el Exocet a distancia y volverán al ras a Río Grande.', esquema: [
+        { foto: ['fotos/lanzamiento', 'SUPER ÉTENDARD'], en: [100, 68, 118, 66.4, -0.015] },
+        { flecha: [[84, 118], [112, 136], [146, 125]] },
+        { nota: { es: '1. Exocet,', en: '1. Exocet, from' }, en: [54, 106], px: 11.5 }, { nota: { es: 'a distancia', en: 'a distance' }, en: [54, 117], px: 11.5 },
+        { flecha: [[264, 106], [266, 136], [230, 134]] },
+        { nota: { es: '2. vuelta al ras', en: '2. back low' }, en: [262, 90], px: 11.5 }, { nota: { es: 'a Río Grande', en: 'to Río Grande' }, en: [262, 101], px: 11.5 },
+      ] },
   ]),
   R5_A4C: tarjeta('R5_A4C', r5.name, [
-    ['Los A-4C los custodiarán hasta el lanzamiento. Después seguirán al misil hasta el portaaviones, bajarán lo que se les cruce y soltarán sus bombas.', 'fotos/ataque', 'A-4C · LA ESCOLTA'],
+    { es: 'Los A-4C irán detrás del misil.',
+      largo: 'Los A-4C los custodiarán hasta el lanzamiento. Después seguirán al misil hasta el portaaviones, bajarán lo que se les cruce y soltarán sus bombas.', esquema: [
+        { foto: ['fotos/lanzamiento', 'EL LANZAMIENTO'], en: [22, 72, 72, 40.5, -0.02] },
+        { nota: { es: '1. custodiar hasta', en: '1. guard until' }, en: [58, 134], px: 11 }, { nota: { es: 'el lanzamiento', en: 'the launch' }, en: [58, 144], px: 11 },
+        { flecha: [[100, 95], [108, 90], [116, 94]] },
+        { foto: ['fotos/a4c_misil', 'EL EXOCET'], en: [119, 75, 82, 35, 0.015] },
+        { nota: { es: '2. seguir al misil y', en: '2. follow it, bring down' }, en: [160, 135], px: 11 }, { nota: { es: 'bajar lo que se cruce', en: 'whatever crosses' }, en: [160, 145], px: 11 },
+        { flecha: [[204, 95], [211, 90], [218, 94]] },
+        { foto: ['fotos/invincible', 'INVENCIBLE'], en: [225, 72, 70, 40.5, -0.015] },
+        { nota: { es: '3. soltar las bombas', en: '3. drop the bombs' }, en: [259, 134], px: 11 }, { nota: { es: 'en el portaaviones', en: 'on the carrier' }, en: [259, 144], px: 11 },
+      ] },
   ]),
   // (25/11: las hojas del ANTES y del PLAN, texto propuesto — espera el OK del autor; la lamina del Belgrano hundiendose
   // con las balsas, tools/blender/modelos_libro.py `belgrano_hundiendose`)
@@ -766,34 +1025,114 @@ export const LIBRO_SCENES = {
     // (26/11, el autor: "a ese momento sabian que estaba fuera de la zona? quiza conviene explicarlo despues, y poner tipo
     // 'lo ultimo que sabemos es que se dirigia al continente'"): el nombre del submarino y lo de la zona de exclusion van
     // a LO QUE PASÓ
-    hoyCtx(r6, 'Ayer a las 16:02 un submarino británico torpedeó al crucero General Belgrano.\n\nLo último que sabemos es que navegaba hacia el oeste, de vuelta al continente.', 'belgrano', 'ARA GENERAL BELGRANO', ' · MADRUGADA'),
-    ['El crucero se hundió en alrededor de una hora. Hay reportes de balsas en el agua, pero nadie sabe dónde están: en la oscuridad y el mal tiempo, los destructores que lo escoltaban perdieron el contacto.', 'fotos/balsas', 'LAS BALSAS'],
-    'EL TEMPORAL. Viento, lluvia, mar embravecido y agua helada.\n\nLas nubes están a 150 metros del mar: para ver algo hay que volar debajo de ellas, entre el agua y los 150 metros. No hace falta ir rasante.\n\nCada hora que pasa, el viento y las olas arrastran las balsas más lejos.',
-    ['NUESTRO PLAN. No tenemos la posición exacta del hundimiento.\n\nLos Neptune de la Armada saldrán a buscar en distintas zonas del trayecto, con el radar de búsqueda. Las balsas deberían estar en alguna de ellas.', 'ui_busca', 'LAS ZONAS DE BÚSQUEDA'],
-    // (26/11, el autor: "no se si es necesario volar rasante por las dudas, y no siento que este bien explicado, claro y conciso")
+    { cabeza: [r6.fecha + ' · MADRUGADA', r6.despegue.desde], es: 'Un submarino británico torpedeó al crucero General Belgrano.', wrap: 31,
+      largo: 'Ayer a las 16:02 un submarino británico torpedeó al crucero General Belgrano.\n\nLo último que sabemos es que navegaba hacia el oeste, de vuelta al continente.', esquema: [
+        F('belgrano', 'ARA GENERAL BELGRANO', 162, 58, 126, 68, 0.015),
+        N('ayer, a las 16:02', 'yesterday, at 16:02', 26, 120, 13, I),
+        N('lo último que sabemos:', 'the last thing we know:', 26, 138, 11.5, I), N('navegaba hacia el oeste, de vuelta al continente', 'she was sailing west, back to the mainland', 26, 150, 11.5, I),
+        FL([286, 146], [262, 152], [240, 147]),
+      ] },
+    { es: 'Hay reportes de balsas, pero nadie sabe dónde están.',
+      largo: 'El crucero se hundió en alrededor de una hora. Hay reportes de balsas en el agua, pero nadie sabe dónde están: en la oscuridad y el mal tiempo, los destructores que lo escoltaban perdieron el contacto.', esquema: [
+        F('fotos/balsas', 'LAS BALSAS', 26, 71, 118, 66.4, -0.02),
+        N('se hundió en alrededor de una hora', 'she sank in about an hour', 228, 86, 11.5),
+        N('de noche y con mal tiempo,', 'in the dark and bad weather,', 228, 112, 11.5), N('los destructores de la escolta', 'the escorting destroyers', 228, 124, 11.5), N('perdieron el contacto', 'lost contact', 228, 138, 13, R),
+      ] },
+    { es: 'EL TEMPORAL. Para ver algo hay que volar debajo de las nubes.',
+      largo: 'EL TEMPORAL. Viento, lluvia, mar embravecido y agua helada.\n\nLas nubes están a 150 metros del mar: para ver algo hay que volar debajo de ellas, entre el agua y los 150 metros. No hace falta ir rasante.\n\nCada hora que pasa, el viento y las olas arrastran las balsas más lejos.', esquema: [
+        ola(134, 294, 88, 2), N('las nubes', 'the clouds', 268, 101, 11),
+        F('fotos/neptune', 'NEPTUNE', 138, 98, 54, 27, -0.02), ola(134, 294, 146, 1.2),
+        { llave: [202, 93, 142] }, N('150 metros', '150 meters', 256, 121, 13),
+        N('no hace falta ir rasante', 'no need to hug the sea', 257, 135, 9.5),
+        N('viento, lluvia, mar', 'wind, rain, rough', 70, 92, 11.5), N('embravecido, agua helada', 'sea, freezing water', 70, 103, 11.5),
+        N('cada hora, las balsas', 'every hour, the rafts', 70, 126, 12, R), N('están más lejos', 'are farther away', 70, 138, 12, R),
+      ] },
+    { es: 'NUESTRO PLAN. No tenemos la posición exacta del hundimiento.',
+      largo: 'NUESTRO PLAN. No tenemos la posición exacta del hundimiento.\n\nLos Neptune de la Armada saldrán a buscar en distintas zonas del trayecto, con el radar de búsqueda. Las balsas deberían estar en alguna de ellas.', esquema: [
+        F('neptune', 'LOS NEPTUNE DE LA ARMADA', 26, 84, 90, 50.6, -0.02),
+        FL([122, 108], [136, 98], [152, 100]), N('buscarán por zonas,', 'will search by zones,', 206, 96, 13), N('con el radar', 'with the radar', 206, 109, 13),
+        FL([206, 114], [208, 120], [206, 125]), N('las balsas deberían estar', 'the rafts should be', 206, 136, 13), N('en alguna de ellas', 'in one of them', 206, 149, 13),
+      ] },
     // (26/11, el autor, con su texto: "La barra de arriba marca el trayecto…")
-    ['EN EL CAMINO. La barra de arriba marca el trayecto. Encontrarás zonas de búsqueda marcadas en ella.\n\nEl combustible es justo: cubrí bien las zonas y no dejes ninguna sin revisar.', 'ui_busca', 'LAS ZONAS DE BÚSQUEDA'],
-    // (no entraba en una hoja: lo de cada zona va aparte, con la tecla del radar dibujada en el cuadro)
+    { es: 'EN EL CAMINO. La barra de arriba marca el trayecto.',
+      largo: 'EN EL CAMINO. La barra de arriba marca el trayecto. Encontrarás zonas de búsqueda marcadas en ella.\n\nEl combustible es justo: cubrí bien las zonas y no dejes ninguna sin revisar.', esquema: [
+        F('ui_busca', 'LA BARRA DE ARRIBA', 26, 85, 176, 32, -0.008),
+        FL([130, 144], [178, 146], [176, 112]), N('una zona de búsqueda', 'a search zone', 76, 147, 12.5),
+        N('no dejes ninguna', "don't leave any", 258, 96, 12.5), N('sin revisar', 'unchecked', 258, 109, 12.5),
+        N('el combustible es justo', 'fuel is tight', 252, 140, 12, R),
+      ] },
     // (26/11: las nubes empastan el radar —game.js pZona—; sin el radar enemigo, que en esta salida no hay)
-    ['EN CADA ZONA. Volamos arriba de las nubes. En cada zona, bajá justo debajo de ellas y prendé el radar hasta cubrirla.\n\nMás alto, más lejos ve. Adentro o arriba de las nubes no ve nada.', 'neptune', 'PRENDER EL RADAR', 'Radar'],
+    { es: 'EN CADA ZONA. Bajá justo debajo de las nubes y prendé el radar.',
+      largo: 'EN CADA ZONA. Volamos arriba de las nubes. En cada zona, bajá justo debajo de ellas y prendé el radar hasta cubrirla.\n\nMás alto, más lejos ve. Adentro o arriba de las nubes no ve nada.', esquema: [
+        N('adentro o arriba, no ve nada', 'inside or above, it sees nothing', 160, 91, 11.5, { ...I, ...R }),
+        ola(156, 296, 102, 2.6), FL([146, 86], [136, 98], [148, 118]),
+        F('neptune', 'PRENDER EL RADAR', 26, 85, 92, 50, -0.02, { mando: 'Radar' }),
+        N('hasta cubrir la zona', 'until the zone is covered', 226, 124, 13), N('más alto, más lejos ve', 'the higher, the farther it sees', 226, 142, 12),
+      ] },
     // (26/11, el autor: "una vez que encuentres la zona aproximada del hundimiento entras en mar abierto. Busca las bengalas,
-    // seguilas y prende el radar cuando estes cerca, busca una mancha de aceite en el agua, es donde ocurrio el hundimiento")
-    // (26/11, el autor, con su texto; sin la lamina del crucero —repetida— para que el texto use todo el ancho y entre)
-    'EN LA ZONA. Cuando encuentres la zona del hundimiento, entrarás de lleno en el mar abierto.\n\nNos informaron que lanzaron bengalas: seguilas y prendé el radar cerca de cada una. Al lado de algunas hay grupos de balsas; otras están solas.\n\nMarcá cada grupo de balsas con humo. El combustible y las bengalas son contados.',
+    // seguilas y prende el radar cuando estes cerca")
+    { es: 'EN LA ZONA. Marcá cada grupo de balsas con humo.',
+      largo: 'EN LA ZONA. Cuando encuentres la zona del hundimiento, entrarás de lleno en el mar abierto.\n\nNos informaron que lanzaron bengalas: seguilas y prendé el radar cerca de cada una. Al lado de algunas hay grupos de balsas; otras están solas.\n\nMarcá cada grupo de balsas con humo. El combustible y las bengalas son contados.', esquema: [
+        F('fotos/neptune_balsas', 'EL MAR ABIERTO', 184, 82, 106, 57, 0.02),
+        N('1. lanzaron bengalas: seguilas', '1. they fired flares: follow them', 26, 90, 12, I),
+        N('2. prendé el radar cerca de cada una', '2. use the radar near each one', 26, 104, 10.5, I), N('(algunas no tienen balsas)', '(some have no rafts)', 36, 114, 10, I),
+        N('3. si hay un grupo, marcalo con humo', '3. mark any group with smoke', 26, 128, 10.5, I),
+        N('combustible y bengalas, contados', 'fuel and flares are limited', 26, 146, 12, { ...I, ...R }),
+      ] },
     // (26/11, el autor: "no hace falta explicarlo con texto; si vas a explicar como marcarlas, usa el cuadrado de la derecha y
-    // los sticks o teclas que ya conocemos"): la lamina `mando:Gun` dibuja el mando del cañon (el que suelta el humo)
-    // (26/11, el autor, con su texto; y "como debe quedar el espacio con las balsas y el humo": la lamina con la columna de
-    // humo y, encima, la tecla que lo suelta)
-    { es: 'LAS BALSAS. La bengala de humo se lanza como una bomba, adentro de la cúpula azul.\n\nCon cada grupo marcado, subí pasando las nubes, arriba de 260 metros, sin salir de la cúpula, y prendé el radar para informar la posición.\n\nSuerte, compañero.', lamina: 'balsas_humo', laminaTxt: 'LANZAR LA BENGALA DE HUMO', mando: 'TiraB' },
+    // los sticks o teclas que ya conocemos"): la tecla que suelta el humo va dibujada encima de la foto (`mando`)
+    { es: 'LAS BALSAS. La bengala de humo se lanza como una bomba.',
+      largo: 'LAS BALSAS. La bengala de humo se lanza como una bomba, adentro de la cúpula azul.\n\nCon cada grupo marcado, subí pasando las nubes, arriba de 260 metros, sin salir de la cúpula, y prendé el radar para informar la posición.\n\nSuerte, compañero.', esquema: [
+        F('balsas_humo', 'LANZAR LA BENGALA DE HUMO', 26, 84, 104, 54, -0.015, { mando: 'TiraB' }),
+        N('1. lanzala adentro de la cúpula azul', '1. drop it inside the blue dome', 146, 90, 11.5, I),
+        N('2. subí arriba de 260 metros,', '2. climb above 260 meters,', 146, 105, 11.5, I), N('sin salir de la cúpula', 'without leaving the dome', 157, 116, 11.5, I),
+        N('3. radar: informá la posición', '3. radar: report the position', 146, 131, 11.5, I),
+        N('Suerte, compañero.', 'Good luck, comrade.', 226, 149, 14, R),
+      ] },
   ]),
   R6_LO_QUE_PASO: tarjeta('R6_LO_QUE_PASO', r6.name, [
-    hoy(r6, 'Poco después de las 9, el Neptune 2-P-111 vio la mancha de aceite bajo las nubes. Siguió buscando y encontró las balsas; voló en círculos sobre ellas hasta que el radar del destructor Piedra Buena lo tomó, y volvió a la base casi sin combustible.', 'belgrano', 'ARA GENERAL BELGRANO'),
-    'El submarino era el HMS Conqueror, de propulsión nuclear. El Belgrano estaba fuera de la zona de exclusión que había declarado el Reino Unido y navegaba hacia el oeste, alejándose de las islas.',
-    'El rescate siguió hasta el 4 de mayo con los destructores Bouchard y Piedra Buena, el aviso Gurruchaga y el Bahía Paraíso. De los 1.093 tripulantes del Belgrano volvieron 770. Murieron 323, la mayoría en las explosiones del ataque.',
+    { cabeza: [r6.fecha], es: 'El Neptune encontró las balsas.', wrap: LAMINA_WRAP,
+      largo: 'Poco después de las 9, el Neptune 2-P-111 vio la mancha de aceite bajo las nubes. Siguió buscando y encontró las balsas; voló en círculos sobre ellas hasta que el radar del destructor Piedra Buena lo tomó, y volvió a la base casi sin combustible.', esquema: [
+        // (22/12, el autor: "sumá la frase de Juan"): su caja va abajo, y lo demas se corrio para arriba y a la derecha
+        F('fotos/neptune_balsas', 'NEPTUNE 2-P-111', 216, 58, 78, 43.9, 0.02),
+        N('1. poco después de las 9, vio la mancha de aceite', '1. shortly after 9, the crew saw the oil slick', 22, 91, 10, { ...I, agil: 2.3 }),
+        N('2. voló en círculos sobre las balsas hasta que', '2. it circled over the rafts until the radar', 22, 103, 10, { ...I, agil: 2.3 }),
+        N('lo tomó el radar del destructor Piedra Buena', 'of the destroyer Piedra Buena got it', 31, 112.5, 10, { ...I, agil: 2.3 }),
+        N('3. volvió casi', '3. it came back', 269.5, 130, 9.8, { agil: 2.3 }), N('sin combustible', 'almost out of fuel', 269.5, 140, 9.8, { agil: 2.3 }),
+      ],
+      juan: 'La hora en que encontraron las balsas no la tengo segura: las fuentes no coinciden.' },
+    { es: 'Estaba fuera de la zona de exclusión y se alejaba de las islas.', wrap: 70,
+      largo: 'El submarino era el HMS Conqueror, de propulsión nuclear. El Belgrano estaba fuera de la zona de exclusión que había declarado el Reino Unido y navegaba hacia el oeste, alejándose de las islas.', esquema: [
+        F('belgrano', 'ARA GENERAL BELGRANO', 104, 77, 112, 60, -0.01),
+        FL([96, 118], [70, 124], [34, 118]), N('hacia el oeste', 'heading west', 60, 136, 13),
+        N('la zona la había', 'the zone had been', 56, 86, 11), N('declarado el', 'declared by the', 56, 97, 11), N('Reino Unido', 'United Kingdom', 56, 108, 11),
+        N('el submarino:', 'the submarine:', 264, 90, 11.5), N('HMS Conqueror,', 'HMS Conqueror,', 264, 104, 13, R), N('de propulsión', 'nuclear-', 264, 117, 11.5), N('nuclear', 'powered', 264, 128, 11.5),
+      ] },
+    { es: 'De 1.093 tripulantes volvieron 770.', wrap: LAMINA_WRAP,
+      largo: 'El rescate siguió hasta el 4 de mayo con los destructores Bouchard y Piedra Buena, el aviso Gurruchaga y el Bahía Paraíso. De los 1.093 tripulantes del Belgrano volvieron 770. Murieron 323, la mayoría en las explosiones del ataque.', esquema: [
+        N('murieron 323', '323 died', 90, 94, 17, R), N('la mayoría, en las explosiones', 'most of them in the explosions', 90, 108, 11.5),
+        F('fotos/balsas', 'EL RESCATE', 184, 64, 106, 56, 0.02),
+        N('hasta el 4 de mayo, el Bouchard, el Piedra Buena,', 'until 4 May, the Bouchard, the Piedra Buena,', 160, 141, 11.5), N('el Gurruchaga y el Bahía Paraíso', 'the Gurruchaga and the Bahía Paraíso', 160, 152, 11.5),
+      ] },
   ], 'rot_lqp'),
   R5_LO_QUE_PASO: tarjeta('R5_LO_QUE_PASO', r5.name, [
     // (21/12, el autor: "la version FIRME va a ser la argentina por encima de la britanica, no esta mal comentarla"; el texto, con su OK)
-    hoy(r5, 'El Exocet y las bombas alcanzaron al HMS Invincible. Los pilotos lo vieron, y lo contaron igual cuando los interrogaron por separado.\n\nLos británicos lo niegan: dicen que el misil cayó al mar y que los A-4C atacaron a la fragata Avenger.', [['fotos/version_ar', 'HMS INVINCIBLE, 30 DE MAYO'], ['fotos/version_uk', 'SEGÚN LOS BRITÁNICOS']]),
-    ['Dos de los cuatro A-4C fueron derribados; sus pilotos no volvieron.', 'fotos/a4c', 'A-4C SKYHAWK'],
+    // (22/12, el autor: "juan sacalo de ahi arriba, ponelo abajo y como dialogo adicional a la card qe solo diga lo qe los britanicos
+    // dicen", "como dialogo y no como texto final de card"): la hoja cuenta la argentina; `juan`, la britanica, en su caja
+    { cabeza: [r5.fecha], es: 'El Exocet y las bombas alcanzaron al Invencible.', wrap: LAMINA_WRAP,
+      largo: 'El Exocet y las bombas alcanzaron al Invencible. Los pilotos lo vieron, y lo contaron igual cuando los interrogaron por separado.', esquema: [
+        { foto: ['fotos/version_ar', 'INVENCIBLE, 30 DE MAYO'], en: [193, 60, 88, 44, -0.028] },
+        { flecha: [[112, 101], [150, 105], [185, 92]] },
+        { nota: { es: 'los pilotos lo vieron', en: 'the pilots saw it' }, en: [24, 104], px: 11, al: 'left' },
+        { nota: { es: 'por separado, contaron lo mismo', en: 'questioned separately, same story' }, en: [24, 115], px: 11, al: 'left' },
+      ],
+      juan: 'Los británicos lo niegan: dicen que el misil cayó al mar y que los A-4C atacaron a la fragata Avenger.',
+      fotoLuego: { foto: ['fotos/version_uk', 'SEGÚN LOS BRITÁNICOS'], en: [239, 119, 56, 26, 0.022] } },
+    { es: 'Dos pilotos no volvieron.', wrap: LAMINA_WRAP, largo: 'Dos de los cuatro A-4C fueron derribados; sus pilotos no volvieron.', esquema: [
+        { foto: ['fotos/a4c', 'A-4C SKYHAWK'], en: [193, 60, 106, 59.6, -0.02] },
+        { nota: { es: '4 A-4C', en: '4 A-4Cs' }, en: [41, 108], px: 15 },
+        { flecha: [[73, 104], [86, 98], [98, 103]] },
+        { nota: { es: '2 derribados', en: '2 shot down' }, en: [138, 108], px: 15, col: 'sello' },
+      ] },
   ], 'rot_lqp'),
 };

@@ -71,10 +71,10 @@ export const LOGROS = [
     desc: { es: 'Conseguí una carta de oro.', en: 'Get a gold card.' } },
   { api: 'CARTAS_25', icono: 'chafitas1', regla: { cat: 'cartas', min: 25 },
     name: { es: 'EL MAZO', en: 'THE DECK' },
-    desc: { es: 'Juntá 25 cartas distintas en el álbum.', en: 'Collect 25 different cards in the album.' } },
+    desc: { es: 'Elegí 25 cartas de mejora distintas.', en: 'Pick 25 different upgrade cards.' } },
   { api: 'CARTAS_TODAS', icono: 'exocet', regla: { cat: 'cartas', todas: true },
     name: { es: 'EL MAZO ENTERO', en: 'THE FULL DECK' },
-    desc: { es: 'Juntá todas las cartas en el álbum.', en: 'Collect every card in the album.' } },
+    desc: { es: 'Elegí alguna vez todas las cartas de mejora.', en: 'Pick every upgrade card at least once.' } },
   { api: 'ALBUM_MITAD', icono: 'rasante', regla: { fraccion: 0.5 },
     name: { es: 'MEDIO ÁLBUM', en: 'HALF THE ALBUM' },
     desc: { es: 'Completá la mitad del álbum de estampitas.', en: 'Fill in half of the sticker album.' } },
@@ -86,8 +86,12 @@ export const LOGROS = [
 export const LOGRO_DE = new Map(LOGROS.filter(l => l.estampita).map(l => [l.estampita, l.api]));
 export const SUELTOS = LOGROS.filter(l => l.regla);
 
-/** ¿Se cumple la regla de un suelto? `vistos`: Set de ids destapados; `album`: data/album.js ALBUM. */
-export function cumple(regla, vistos, album) {
+/** ¿Se cumple la regla de un suelto? `vistos`: Set de ids destapados; `album`: data/album.js REGISTRO (todo lo que se anota:
+ *  las cartas elegidas cuentan aunque ya no sean estampita). MEDIO ALBUM y EL ALBUM LLENO miran las estampitas que se ven:
+ *  `est.lista` (ALBUM) y `est.vistos`; las PRÓXIMAMENTE no cuentan. */
+export function cumple(regla, vistos, album, est) {
+  if (regla.fraccion && est) { const l = est.lista.filter(e => !e.prox);
+    return l.length > 0 && l.filter(e => est.vistos.has(e.id)).length >= Math.ceil(l.length * regla.fraccion); }
   if (regla.fraccion) return album.length > 0 && album.filter(e => vistos.has(e.id)).length >= Math.ceil(album.length * regla.fraccion);
   let pool = album.filter(e => e.cat === regla.cat);
   if (regla.maniobras) pool = pool.filter(e => MOVES[e.id]);
@@ -99,9 +103,9 @@ export function cumple(regla, vistos, album) {
 }
 
 /** Todos los API names que corresponden a lo destapado (ligados + sueltos cumplidos). */
-export function logrosGanados(vistos, album) {
+export function logrosGanados(vistos, album, est) {
   const out = [];
   for (const [id, api] of LOGRO_DE) if (vistos.has(id)) out.push(api);
-  for (const s of SUELTOS) if (cumple(s.regla, vistos, album)) out.push(s.api);
+  for (const s of SUELTOS) if (cumple(s.regla, vistos, album, est)) out.push(s.api);
   return out;
 }

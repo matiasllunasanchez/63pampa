@@ -200,6 +200,35 @@ def exocet_cola(T, K):
                          (z0 + 0.62 * Lm, 0.045, 0.045, r * 1.02), (z0 + 0.66 * Lm, 0.03, 0.025, r * 1.0)], m, mat_um(K), n=8, expo=2.0, cerrar=(True, True))
     return raiz
 
+def exocet_vuelo(T, K):
+    """EL EXOCET PILOTABLE, SEGUNDA VERSION (22/12, el autor: "se siente qe es un papel qe esta apuntando hacia arriba"): el AM39 a la misma
+    escala, con la TOBERA EN EL ORIGEN — cabecea y guiña sobre la cola y la llama queda siempre en el mismo punto del cuadro.
+    Sin el umbilical: asi es igual cada 90 grados y la hoja lleva solo un cuarto de vuelta (render/exocet.js). Alas y timones
+    mas oscuros que el cuerpo: de atras es lo que los separa."""
+    raiz = B._raiz(T, 'Exocet en vuelo')
+    m = exocet_am39(T, K)
+    m.parent = raiz
+    Lm, r, e = 4.69, 0.174, 5.5
+    zc = Lm / 2
+    m.location = (0, 0, -zc * e)
+    m.scale = (e, e, e)
+    ma, mt = K['mat_cel']('exocet_ala_v', '#bcbfb4'), K['mat_cel']('exocet_timon_v', '#a0a498')
+    for o in m.children_recursive:
+        if o.type != 'MESH': continue
+        if o.name.startswith(('ala', 'timon')): o.scale = (1, 2.2, 1)   # (de canto miden menos de un pixel y se perdian contra el mar)
+        if o.name.startswith('ala'): o.data.materials.clear(); o.data.materials.append(ma)
+        elif o.name.startswith('timon'): o.data.materials.clear(); o.data.materials.append(mt)
+    tob, boca = K['mat_cel']('exocet_tobera', '#3a3a36'), K['mat_cel']('exocet_boca', '#121212')
+    quem, faja = K['mat_cel']('exocet_quemado', '#6a5a4a'), K['mat_cel']('exocet_faja', '#3f4a44')
+    M.loft('tobera', [(zc - 0.02, r * 0.86, r * 0.86, 0), (zc + 0.03, r * 0.7, r * 0.7, 0)], m, tob, n=24, expo=2.0, cerrar=(False, False))
+    M.loft('boca', [(zc + 0.031, r * 0.55, r * 0.55, 0), (zc + 0.032, r * 0.55, r * 0.55, 0)], m, boca, n=24, expo=2.0, cerrar=(True, True))
+    M.loft('labio', [(zc + 0.03, r * 0.7, r * 0.7, 0), (zc + 0.031, r * 0.56, r * 0.56, 0)], m, quem, n=24, expo=2.0, cerrar=(False, False))
+    z0 = -Lm / 2
+    for f0, f1 in ((0.10, 0.22), (0.40, 0.44), (0.80, 0.83)):
+        M.loft('faja', [(z0 + f0 * Lm, r * (0.78 if f0 == 0.10 else 1.012), r * (0.78 if f0 == 0.10 else 1.012), 0),
+                        (z0 + f1 * Lm, r * 1.012, r * 1.012, 0)], m, faja, n=24, expo=2.0, cerrar=(False, False))
+    return raiz
+
 def mat_um(K):
     return K['mat_cel']('exocet_umbilical', '#c4c3b8')
 

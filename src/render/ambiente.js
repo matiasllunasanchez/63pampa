@@ -26,7 +26,7 @@
 // elegido el reloj no existe.
 //
 // Sin #ambiente en la pagina (el build web viejo, una herramienta) no hace nada.
-import { cv, setAreaJuego } from './ctx.js';
+import { cv, setAreaJuego, escalaPantalla } from './ctx.js';
 
 export const FONDOS = ['negro', 'resplandor', 'fichin'];
 
@@ -71,7 +71,7 @@ const ULTRA_ALTO = { 1: 0.8, 2: 0.87, 3: 0.94 };
  *  Es solo el de fabrica: lo que el jugador elija en OPCIONES se guarda y manda. */
 export function zoomDePantalla() {
   if (typeof screen === 'undefined') return 3;
-  const css = screen.width, fis = css * (window.devicePixelRatio || 1);
+  const css = screen.width, fis = css * escalaPantalla();
   if (css < 1700) return 3;
   if (fis >= 3800) return 1;
   return 2;

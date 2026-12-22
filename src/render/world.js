@@ -16,6 +16,7 @@ import { OLA_CARA } from '../data/ola_cara.js';
 import { AGUA_DET, ORILLA, PLAYA_PUERTO } from '../data/agua_detalle.js';   // (11/12: rayitas de viento y vetas de espuma)   // (11/12: la cara de la ola, columna por columna)
 import * as veg from './vegetacion.js';
 import * as soldierArt from './soldiers.js';
+import { buqueTx } from '../core/i18n.js';
 import { cam, cfg, S, plane } from '../core/state.js';
 import { run } from '../core/run.js';
 import { alfaVida } from '../core/vidaBarra.js';
@@ -4672,7 +4673,7 @@ function drawBowApproach(g, objectiveShip) {
   // palo (de proa no hay eslora sobre la que apoyarlo)
   if (bw > 2.2) {
     ctx.font = '9px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = P.warn; ctx.globalAlpha = 0.85;
-    ctx.fillText(objectiveShip, bx, waterY - Math.max(3, hTop) - 6);
+    ctx.fillText(buqueTx(objectiveShip), bx, waterY - Math.max(3, hTop) - 6);
     ctx.globalAlpha = 1;
   }
 }
@@ -4712,6 +4713,7 @@ function hojaBuque(nombre, n) {
   return enemyArt.ready(k) ? k : null;
 }
 
+const HD_DESDE = 100;   // px de pantalla (de diseño) desde los que el casco usa su hoja `_hd`
 /** El casco del buque del pasillo. `len` es la ESLORA EN PIXELES y `waterline` la flotacion: los
  *  dos salen de la cuenta larga de `drawApproachBarge`, que es quien sabe a que distancia esta.
  *
@@ -4743,7 +4745,9 @@ export function drawCascoDelBuque(nombre, cx, len, deckY, uh, hullH, haze, fx) {
   // lo mismo que el `mixHex` del 2D —aquel mezcla hacia el color del horizonte y este hacia la
   // sombra— pero hace el trabajo que importa, que es que el buque lejano no compita en contraste
   // con los obstaculos del pasillo. Anotado en PLAN_HORNEADO §5.
-  enemyArt.drawFrame(ctx, hoja, col, 0, cx, { bottomY: waterY }, len, false, false, haze * 0.8);
+  // (22/12) DE CERCA, la misma hoja al doble de pixeles si la hay (`<hoja>_hd`: el portaaviones, que ahora mide 360 u)
+  const fina = hoja + '_hd', cual = len >= HD_DESDE && enemyArt.SHEETS[fina] && enemyArt.ready(fina) ? fina : hoja;
+  enemyArt.drawFrame(ctx, cual, col, 0, cx, { bottomY: waterY }, len, false, false, haze * 0.8);
   if (hundiendo) return;                      // el que se hunde ya no hace bigote de proa
   // EL AGUA (materia = codigo): bigote de proa y la flotacion picoteada, lo mas claro del buque.
   const u = Math.max(1, uh);
@@ -4913,7 +4917,7 @@ export function drawApproachBarge(objectiveDist, objectiveShip, fx, deProa, sinN
   if (sc > NOMBRE_SC && S.state !== 'pulso' && !sinNombre) {   // ya cerca: nombre sobre el barco (con el A-4C de EL INVINCIBLE, no)
     nombreVisT = performance.now();
     ctx.font = '9px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = P.warn; ctx.globalAlpha = 0.85;
-    ctx.fillText(objectiveShip, bx, by - uh * 4.6);
+    ctx.fillText(buqueTx(objectiveShip), bx, by - uh * 4.6);
     ctx.globalAlpha = 1;
   }
 }

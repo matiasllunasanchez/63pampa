@@ -5,6 +5,7 @@
 import { ctx, px, KSC } from './ctx.js';
 import { run } from '../core/run.js';
 import { proj } from '../core/fx.js';
+import { VERDE_LOCK } from './blanco.js';
 
 const AZUL = '#4a9eff', FLUOR = '#6ff8ff';
 
@@ -21,7 +22,7 @@ export function drawRadarSE(marcas) {
     const hw = Math.max(m.mun ? 4 : 6, m.w * s.k * 0.6), hh = Math.max(m.mun ? 4 : 5, m.h * s.k * 0.6);
     const l = Math.round(s.x - hw), r = Math.round(s.x + hw), t = Math.round(s.y - hh), b = Math.round(s.y + hh);
     const a = Math.max(2, Math.round(Math.min(hw, hh) * 0.5));
-    const col = m.mun ? FLUOR : AZUL;
+    const col = m.mun ? FLUOR : m.fijo ? VERDE_LOCK : AZUL;   // (22/12: el blanco FIJADO, del verde de su mira)
     if (m.mun) { ctx.shadowColor = FLUOR; ctx.shadowBlur = (prendido ? 6 : 2) * KSC; ctx.globalAlpha = prendido ? 1 : 0.4; }
     else { ctx.shadowBlur = 0; ctx.globalAlpha = 0.85; }
     // LOS CORCHETES, de un pixel: las cuatro esquinas

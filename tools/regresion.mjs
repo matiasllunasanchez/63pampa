@@ -302,7 +302,7 @@ test('una sola tecla (Q) no eyecta', () => {
 const BANDA = 60;   // de la fila para arriba, lo que cuenta como "arriba de otro" (la cinta y el radar de arriba quedan lejos)
 function filaFija(nombre) {
   const z = id => hud.zonaHud(id);
-  const gas = z('gas'), salud = z('salud'), paso = z('horizonte').x - z('vel').x, lugarRadar = gas.x + paso;
+  const gas = z('gas'), salud = z('salud'), paso = z('nafta').x - z('salud').x, lugarRadar = gas.x + paso;
   assert.equal(z('canon').x, gas.x + 2 * paso, 'el cañon ya no esta dos lugares despues del gas');
   const lugares = new Set([...['salud', 'nafta', 'mach', 'vel', 'horizonte', 'alt', 'gas', 'canon', 'rack'].map(id => z(id).x), lugarRadar]);
   const pil = Math.min(...['salud', 'nafta'].map(id => z(id).x));   // lo de la izquierda de la SALUD es la columna del piloto
@@ -1180,9 +1180,9 @@ test('MODO REGULADOR: la palanca se queda donde la dejas, manda la velocidad, la
     volarReg();
     w.__alt(30);
     run.throttle = 1; cuadros(30);
-    // (12/12) LA PALANCA ES CONTINUA: un toque corto de TAB la baja un poco (no salta a la zona de abajo); mantenido baja
-    tecla('keydown', 'Tab'); cuadros(3); tecla('keyup', 'Tab'); cuadros(10);
-    assert.ok(run.throttle > 0.85 && run.throttle < 0.99, `un toque de TAB no la bajo un poco (${run.throttle.toFixed(2)})`);
+    // (12/12) LA PALANCA ES CONTINUA: un toque corto de SHIFT + ↓ la baja un poco (no salta a la zona de abajo); mantenido baja
+    tecla('keydown', 'ShiftLeft'); tecla('keydown', 'ArrowDown'); cuadros(3); tecla('keyup', 'ArrowDown'); tecla('keyup', 'ShiftLeft'); cuadros(10);
+    assert.ok(run.throttle > 0.85 && run.throttle < 0.99, `un toque de SHIFT + ↓ no la bajo un poco (${run.throttle.toFixed(2)})`);
     run.throttle = 0.5; cuadros(30);
     const mitad = run.throttle;
     assert.ok(Math.abs(mitad - 0.5) < 1e-6, `la palanca en 50 no se quedo en 50 (${mitad.toFixed(2)})`);
@@ -1193,9 +1193,13 @@ test('MODO REGULADOR: la palanca se queda donde la dejas, manda la velocidad, la
     assert.ok(Math.abs(plane.y - y0) < 3, `con gas a medias se fue de altura (${y0.toFixed(1)} → ${plane.y.toFixed(1)})`);
     // la velocidad sigue a la palanca: a fondo mas rapido que a medias
     const vMedia = run.spd;
-    tecla('keydown', 'ShiftLeft'); cuadros(90); tecla('keyup', 'ShiftLeft');
-    assert.ok(run.throttle >= 0.999, `SHIFT no la llevo a 100 (${run.throttle.toFixed(2)})`);
-    cuadros(240);
+    tecla('keydown', 'ShiftLeft'); cuadros(60); assert.ok(Math.abs(run.throttle - mitad) < 1e-6, 'SHIFT solo movio la palanca');
+    tecla('keydown', 'ArrowUp'); cuadros(90); tecla('keyup', 'ArrowUp'); tecla('keyup', 'ShiftLeft');
+    assert.ok(run.throttle >= 0.999, `SHIFT + ↑ no la llevo a 100 (${run.throttle.toFixed(2)})`);
+    // SHIFT + RUEDITA (22/12): lo que junta core/input.js en `gasRueda` corre la palanca una vez, y se gasta
+    { const { inp } = await import('../src/core/input.js'); inp.gasRueda = -0.05; cuadros(20);
+      assert.ok(Math.abs(run.throttle - 0.95) < 1e-6 && inp.gasRueda === 0, `la ruedita no la bajo 5 (${run.throttle.toFixed(3)})`); }
+    run.throttle = 1; cuadros(240);
     const vFondo = run.spd;
     assert.ok(vFondo > vMedia * 1.1, `a fondo no va mas rapido (${vMedia.toFixed(0)} → ${vFondo.toFixed(0)})`);
     // (12/12, GAS_ZONAS) EL TURBO EN LAS DOS ULTIMAS ZONAS: en 50 no prende; en 60 si; en 100 prende y acelera, y no recarga
@@ -1227,9 +1231,9 @@ test('MODO REGULADOR: la palanca se queda donde la dejas, manda la velocidad, la
     volarReg();   // (la perdida de arriba puede haber terminado en el agua)
     run.regCorte = false; run.regCalor = 0.98; run.throttle = 1; w.__alt(80); cuadros(60);
     assert.ok(run.regCorte && run.throttle === 0, `a fondo no se recalento (calor ${run.regCalor.toFixed(2)}, gas ${run.throttle})`);
-    tecla('keydown', 'ShiftLeft'); cuadros(30); tecla('keyup', 'ShiftLeft');
+    tecla('keydown', 'ShiftLeft'); tecla('keydown', 'ArrowUp'); cuadros(30); tecla('keyup', 'ArrowUp'); tecla('keyup', 'ShiftLeft');
     assert.equal(run.throttle, 0, 'recalentado, la palanca subio');
-  } finally { cfg.vert = vert0; for (const k of ['Tab', 'ShiftLeft', 'KeyC']) tecla('keyup', k); }
+  } finally { cfg.vert = vert0; for (const k of ['ArrowUp', 'ArrowDown', 'ShiftLeft', 'KeyC']) tecla('keyup', k); }
 });
 
 // EL INGLES NO SE CAE (17/12, el autor via DEMO: "que todos los textos del juego sigan bien traducidos ES/EN"). Lo que se
@@ -1381,4 +1385,93 @@ test('HOJAS PEGADAS: cada una fija por su id, sin cinta en los lugares vedados y
     formas.add(JSON.stringify([a.cintas, a.punta, a.canto, a.giro]));
   }
   assert.ok(formas.size >= PLANES.length, 'dos aviones con la misma hoja');
+});
+
+// LAS ESTAMPITAS SE GANAN VOLANDO (21/12/2026, data/album_lista.js, systems/album_hechos.js): cada hecho, sobre el juego de verdad
+test('album: lo que pasa en el vuelo destapa su estampita; elegir una carta, no', async () => {
+  const { run } = await import('../src/core/run.js');
+  const { missiles } = await import('../src/core/world.js');
+  const blancoSys = await import('../src/systems/blanco.js');
+  const naftaSys = await import('../src/systems/nafta.js');
+  volar('cycle');
+  const tiene = id => (JSON.parse(localStorage.getItem('rasante_album')) || []).includes(id);
+  const alto = (y, n = 4) => { for (let i = 0; i < n; i++) { w.__alt(y); run.integ = 100; cuadros(1); } };
+  // (con la suite entera, otra prueba pudo ganarla antes: el album es uno solo)
+  const gana = (id, f, n) => { if (tiene(id)) return; f(); alto(12, n); assert.ok(tiene(id), 'no se gano ' + id); };
+  const itbAntes = tiene('est:itb'); w.__albumDar('itb'); w.__albumDar('escudo1');
+  assert.ok(tiene('itb') && tiene('escudo1') && tiene('est:itb') === itbAntes, 'la carta se anota para los logros, sin dar la estampita');
+  alto(12);
+  gana('est:metralla', () => { run.heat = 1; run.overheat = true; run.trabado = false; });
+  gana('est:colt', () => { run.heat = 1; run.overheat = true; run.trabado = true; });
+  run.heat = 0; run.overheat = run.trabado = false;
+  run.chapitasMax = 2; run.chapitas = 2; alto(12); run.chapitas = 1; alto(12);
+  gana('est:chafitas', () => { run.chapitas = 0; });
+  // (el CICLO arranca con el radar apagado: se sube hasta que la alarma casi se llena, y se baja al ras)
+  // (y se repite si en el medio paso algo que no es esto: un relevo, el blanco siguiente)
+  for (let q = 0; q < 4 && !tiene('est:guerraElec'); q++) {
+    for (let i = 0; i < 2400 && run.detection < 0.7; i++) alto(60, 1);
+    alto(12, 120);
+  }
+  assert.ok(tiene('est:guerraElec'), 'te vieron y los perdiste: no se gano est:guerraElec');
+  const { inp } = await import('../src/core/input.js');
+  run.tanque = { ...run.tanque, tanques: [100, 100], pilones: ['ala', 'ala'] };   // (como los cuelga la carta TANQUES DE ALA o la salida del 12 de mayo)
+  assert.ok(naftaSys.quedaParaSoltar());
+  gana('est:tanques', () => { inp.apunta = true; alto(12, 2); tecla('keydown', 'KeyB'); alto(12, 3); tecla('keyup', 'KeyB'); inp.apunta = false; });   // (sin la mira levantada no se suelta nada)
+  const bl = blancoSys.estado(), antes = { hundido: bl.hundido, bomba: bl.bomba, itb: bl.golpeItb };
+  gana('est:brp', () => { bl.hundido = false; alto(12, 2); bl.bomba = 'brp'; bl.golpeItb = false; bl.hundido = true; }, 1);
+  Object.assign(bl, { hundido: antes.hundido, bomba: antes.bomba, golpeItb: antes.itb });
+  missiles.length = 0;
+});
+
+// (22/12, el autor: "es un feature en construccion y no quiero qe haya indicio en ningubn lado y qe sea una tecla rara del teclado
+// nomas"): la cabina de LAS ISLAS entra solo con [F9]; ningun control ni texto la nombra, y en las misiones no existe
+test('la cabina en construccion: ninguna pantalla la nombra y la tecla de camara no la abre', async () => {
+  const { STRINGS } = await import('../src/data/strings.js');
+  const { CTRL_CATEGORIAS } = await import('../src/data/controles.js');
+  const { siguiente, CABINA } = await import('../src/systems/islas/camara.js');
+  const fs = await import('node:fs');
+  for (const l of ['es', 'en']) {
+    for (const [k, v] of Object.entries(STRINGS[l])) {
+      if (typeof v !== 'string' || /^arena_v/.test(k)) continue;   // (arena_v*: el ARENA viejo, solo en MODO DEV)
+      assert.ok(!/primera persona|first.person|\bF9\b/i.test(v), `${l}.${k} la nombra: ${v.slice(0, 80)}`);
+      if (/^(ctrl|cam[A-Z]|opt|pageFooter)/.test(k)) assert.ok(!/cabina|cockpit/i.test(v), `${l}.${k} la nombra: ${v.slice(0, 80)}`);
+    }
+  }
+  assert.ok(!CTRL_CATEGORIAS.some(c => (c.filas || []).includes('Cam')), 'CONTROLES ofrece cambiar de camara y hay una sola');
+  for (let i = 0; i < 4; i++) assert.notEqual(siguiente(), CABINA, 'la tecla de camara abre la cabina');
+  assert.ok(/e\.code === 'F9'/.test(fs.readFileSync('src/core/input.js', 'utf8')), 'se perdio la tecla oculta');
+});
+
+// EL LIMITE DE FPS (22/12, OPCIONES -> VIDEO): saltea cuadros enteros y el juego va a la misma velocidad; el mando no pierde toques
+test('LIMITE DE FPS: la misma distancia en el mismo tiempo, y el mando no pierde un toque en un cuadro salteado', async () => {
+  const { limiteFps } = await import('../src/core/limite_fps.js');
+  const { run } = await import('../src/core/run.js');
+  volar('survival');
+  const vuela = (hz, modo) => {
+    limiteFps.fijar(modo); cuadros(100, 1 / hz);   // (mide el monitor)
+    run.fuel = 100; const j0 = limiteFps.jugados(), t0 = run.t; calma();
+    let d = 0, prev = run.dist;
+    for (let i = 0; i < hz * 2; i++) { run.spd = 40; cuadros(1, 1 / hz); d += Math.max(0, run.dist - prev); prev = run.dist; if (i % 30 === 0) calma(); }
+    return { fps: (limiteFps.jugados() - j0) / 2, t: run.t - t0, d };
+  };
+  w.__trailerInmortal = true;
+  const filas = [];
+  try {
+    for (const [hz, modos] of [[60, ['no', 'mitad']], [120, ['60']], [144, ['no', '60', 'mitad']], [165, ['60', 'mitad']], [240, ['60']]]) for (const modo of modos) filas.push({ hz, modo, ...vuela(hz, modo) });
+    if (process.env.VER) console.log(filas.map(f => `${f.hz} ${f.modo}: ${f.fps} fps, reloj ${f.t.toFixed(3)} s, ${f.d.toFixed(1)} m`).join('\n'));
+    for (const f of filas) assert.ok(Math.abs(f.t - 2) < 0.03, `${f.hz} Hz ${f.modo}: en 2 s el juego corrio ${f.t.toFixed(2)} s`);
+    // EL MANDO: START apretado UN solo refresco, caiga donde caiga
+    const nav = globalThis.navigator, antes = nav.getGamepads;
+    const boton = { on: false }, gp = { index: 0, connected: true, id: 'prueba', mapping: 'standard', axes: [0, 0, 0, 0],
+      get buttons() { return Array.from({ length: 17 }, (_, i) => ({ pressed: i === 9 && boton.on, value: 0 })); } };
+    nav.getGamepads = () => [gp];
+    try {
+      limiteFps.fijar('mitad'); cuadros(200, 1 / 144);
+      let pausa = JSON.parse(w.__pausedbg()).paused;
+      for (let k = 0; k < 6; k++) {
+        cuadros(10 + k, 1 / 144); boton.on = true; cuadros(1, 1 / 144); boton.on = false; cuadros(8, 1 / 144);
+        const p = JSON.parse(w.__pausedbg()).paused; assert.notEqual(p, pausa, `se perdio el toque ${k + 1}`); pausa = p;
+      }
+    } finally { nav.getGamepads = antes; }
+  } finally { limiteFps.fijar('no'); w.__trailerInmortal = false; cuadros(120); }
 });

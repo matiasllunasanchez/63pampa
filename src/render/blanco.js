@@ -4,7 +4,7 @@
 // y la MISMA hoja horneada que el buque de la aproximacion), y el HUD de la suelta, que es cabina
 // (va nivelado, sobre el avion). Ninguna de las dos decide nada: el HUD recibe su foto ya
 // calculada por systems/blanco.js (convencion 4 — el render no importa sistemas).
-import { ctx, px, W, PZ } from './ctx.js';
+import { ctx, px, W, PZ, SC } from './ctx.js';
 import { proj } from '../core/fx.js';
 import { run } from '../core/run.js';
 import { cfg } from '../core/state.js';
@@ -19,7 +19,7 @@ import { estructura } from '../data/estructuras.js';
 import { PERFIL } from '../data/blanco.js';
 import { mez } from './paredes.js';
 import { flechaIn, flechaLado } from './rotulo.js';
-import { T, tx } from '../core/i18n.js';
+import { T, tx, buqueTx } from '../core/i18n.js';
 import * as enemyArt from './enemies.js';
 import { drawMira, drawMiraBrillo } from './miras.js';
 import * as fuego from './fuego.js';
@@ -477,7 +477,29 @@ const CORCHETES_Z = BL.VISIBLE_Z;
 // EL SUPER ETENDARD CON EL BLANCO LOCKEADO (5/12, el autor: "cuando el objetivo con el radar queda LOCKEADO hay que pasar
 // todo a azul, el texto de en la mira cambia al nombre del buque o sino directamente 'objetivo fijado' y la mira que es
 // amarilla pasa a azul por ser superetendard, usemos otra mira diferente fisicamente mas cuadrada"): `run.seLock` (game.js)
-const AZUL_LOCK = '#4a9eff', MIRA_LOCK = 3;   // (la 3 de assets/ui/miras: el recuadro de esquinas)
+// (22/12, el autor: "cambiar el color de la mira del superetendard a verde y lamitad mas chica"): VERDE —el de la pantalla de su
+// tablero, render/tablero_su.js VF.cl— y de 22 a 11. Que esta FIJADO ya no lo dice el color: lo dicen la forma (la cuadrada sale solo
+// asi; sin fijar hay corchetes y nada adentro), el latido y el nombre del buque en lugar de EN LA MIRA.
+export const VERDE_LOCK = '#7dff6a';
+const LOCK_LADO = 11;
+/** LA MIRA DEL BLANCO FIJADO: las cuatro esquinas y las cuatro chicas de adentro (la 3 de assets/ui/miras), dibujada A ESTE tamaño y
+ *  clavada al pixel de pantalla —achicar la hoja dejaba los trazos desparejos—, con un filo oscuro para la espuma, la niebla y el cielo. */
+function miraLock(cx, cy, alfa) {
+  const q = v => Math.max(1, Math.round(v * SC)) / SC, x0 = Math.round(cx * SC) / SC, y0 = Math.round(cy * SC) / SC, f = 1 / SC, a0 = ctx.globalAlpha;
+  const esquinas = (m, largo, g, o) => {
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+      const x = x0 + sx * m, y = y0 + sy * m;               // la punta de la esquina; los trazos van hacia adentro
+      ctx.fillRect((sx < 0 ? x : x - largo) - o, (sy < 0 ? y : y - g) - o, largo + o * 2, g + o * 2);
+      ctx.fillRect((sx < 0 ? x : x - g) - o, (sy < 0 ? y : y - largo) - o, g + o * 2, largo + o * 2);
+    }
+  };
+  for (const [col, a, o] of [['#06140a', 0.55, f], [VERDE_LOCK, 1, 0]]) {
+    ctx.globalAlpha = a0 * alfa * a; ctx.fillStyle = col;
+    esquinas(q(LOCK_LADO / 2), q(LOCK_LADO * 0.38), q(LOCK_LADO * 0.075), o);
+    esquinas(q(LOCK_LADO * 0.19), q(LOCK_LADO * 0.11), q(LOCK_LADO * 0.035), o);
+  }
+  ctx.globalAlpha = a0;
+}
 const CORCHETE_VERDE = '#5fd35f';   // (el verde del EXCELENTE: el mismo de los avisos verdes del tablero)
 
 function corchetes(listo, alt, previa, lado, vis) {
@@ -506,7 +528,7 @@ function corchetes(listo, alt, previa, lado, vis) {
   // (en TIERRA, ademas, encima de la zona marcada: `lado`)
   const bienAlto = !alt && !lado;
   const lock = !!run.seLock;
-  const COL = lock ? AZUL_LOCK : bienAlto ? CORCHETE_VERDE : '#e8eef0';
+  const COL = lock ? VERDE_LOCK : bienAlto ? CORCHETE_VERDE : '#e8eef0';
   // EL MISMO APARECER DEL BUQUE (drawBlanco), tres veces mas rapido: enteros al primer tercio
   const apM = vis * Math.min(1, 3 * Math.max(0, (BL.VISIBLE_Z - blanco.z) / (BL.VISIBLE_Z - BL.APARECE_Z)));
   if (apM <= 0) return;
@@ -530,15 +552,15 @@ function corchetes(listo, alt, previa, lado, vis) {
   // es el corchete en verde y la mira. Que desaparezcan ES la señal.
   if (!cerca) return;
   if (lock) {
-    // LOCKEADO: el nombre del buque (o OBJETIVO FIJADO) donde iba EN LA MIRA, y la mira cuadrada en azul adentro
+    // LOCKEADO: el nombre del buque (o OBJETIVO FIJADO) donde iba EN LA MIRA, y la mira cuadrada adentro (22/12: todo en verde)
     ctx.globalAlpha = apM;
     ctx.font = 'bold 4px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    const yTxt = top - 5, txt = blanco.nombre || T('obj_fijado');
+    const yTxt = top - 5, txt = buqueTx(blanco.nombre) || T('obj_fijado');
     ctx.fillStyle = '#0a0e11'; ctx.fillText(txt, cx + 0.6, yTxt + 0.6);
-    ctx.fillStyle = AZUL_LOCK; ctx.fillText(txt, cx, yTxt);
+    ctx.fillStyle = VERDE_LOCK; ctx.fillText(txt, cx, yTxt);
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
     const late = Math.floor(performance.now() / 160) % 2 === 0;
-    drawMira(MIRA_LOCK, cx, Math.round((top + bot) / 2), 22, late ? 1 : 0.6, AZUL_LOCK);
+    miraLock(cx, Math.round((top + bot) / 2), late ? 1 : 0.75);
     ctx.globalAlpha = 1;
     return;
   }
@@ -771,7 +793,7 @@ function cuentaAtras(c) {
   // MIRA_SIZE del avion es 17: 22 es "un poco mas grande" sin taparle el casco que hay que ver. El
   // latido va en el ALFA y no en el color porque la mira es un dibujo tenido de un solo tono:
   // apagarla a medias late igual y no la despinta.
-  if (run.seLock) drawMira(MIRA_LOCK, s.x, y, 22, late ? 1 : 0.6, AZUL_LOCK);
+  if (run.seLock) miraLock(s.x, y, late ? 1 : 0.75);
   else drawMira(cfg.mira, s.x, y, 22, late ? 1 : 0.55, VERDE_SUELTA);
   // …Y EL NUMERO ADENTRO. El cuerpo sale de la caja, asi que crece con el buque igual que los
   // corchetes que lo contienen: piso de 7 para que de lejos se siga leyendo —ahi la caja mide 8 px

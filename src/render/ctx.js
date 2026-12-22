@@ -21,6 +21,12 @@ export let PZ = 16;      // profundidad a la que vuela el avion (= CABINA.PZ_AFU
 // …salvo en PRIMERA PERSONA (core/cabina.js): ahi el avion queda pegado al ojo. Es la unica escritura,
 // la hace game.js una vez por cuadro; todo lo demas lo LEE (live binding del modulo).
 export function setPZ(z) { PZ = z; }
+/** Pixeles fisicos por px CSS DEL MONITOR. No es devicePixelRatio: ese trae ademas el zoom de la pagina (22/12: un ⌘− guardado
+ *  lo dejaba en 0,83 y un monitor 1080 pasaba por uno de 900). La app lo pregunta afuera; en un navegador, lo que hay. */
+export function escalaPantalla() {
+  try { const e = window.rasanteVentana.escala(); if (e > 0) return e; } catch (e) { }
+  return (typeof window !== 'undefined' && window.devicePixelRatio) || 1;
+}
 // LA NITIDEZ (21/12, el autor via DEMO: "las letras en general estan medio borrosas", "zona de radar, altura, etc, todo se ve
 // blureado"; aprobado "Yes, with the toggle"): el buffer sigue a la PANTALLA. Con 1080 o mas de alto fisico va a 4x (1920x1080) y
 // lo dibujado con codigo —texto, agujas, marcas, cajas— sale a la resolucion del monitor en vez de estirado; debajo, el 2x de
@@ -33,7 +39,7 @@ export const SC = (() => {
   if (q) return +q[1];
   try { if (JSON.parse(localStorage.getItem('rasante_nitidez')) === 'baja') return SC_BASE; } catch (e) { }
   let alto = 0;
-  try { alto = screen.height * (window.devicePixelRatio || 1); } catch (e) { }
+  try { alto = screen.height * escalaPantalla(); } catch (e) { }
   return alto >= 1000 ? 4 : SC_BASE;
 })();
 /** Lo que no sigue a la transformacion del contexto (shadowBlur, shadowOffset, `filter: blur(px)`) va en pixeles del BUFFER:
@@ -170,7 +176,7 @@ export function ajustarEscala() {
 }
 function ajustarCaja() {
   if (!stage) return;
-  const dpr = window.devicePixelRatio || 1;
+  const dpr = window.devicePixelRatio || 1;   // (con el zoom de la pagina incluido, a proposito: pasa px CSS de ESTA pagina a pixeles)
   // ADENTRO DEL GABINETE el juego mide lo que mide el tubo, sin escalones: la imagen cubre la
   // pantalla entera y el mueble pone la medida (pedido del autor, 3/10). Es la unica escala no
   // entera que queda, y es a sabiendas: el fichin a pantalla llena vale mas que el pixel exacto.

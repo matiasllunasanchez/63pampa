@@ -2,13 +2,14 @@
 // una hoja rayada con el plano de las islas a lapiz y las notas a mano de la salida marcada (data/libro_mapa.js).
 //
 // La hoja se dibuja en la grilla del mock (960 x 540): `ctx.scale(0.5)` sobre la nativa de los menus. La lista, en la nativa.
-import { nombreMenu } from '../data/nombres_menu.js';   // (21/12) el nombre de la salida en mayuscula y minuscula
-import { ctx, W as NW, H as NH, panel, menuFont, labelFont, filaFont, planoFont, uiFont, tinta, lapiz as aLapiz, fuenteCruda } from './ctx.js';
+import { nombreMenu, enMayus } from '../data/nombres_menu.js';   // (21/12) el nombre de la salida en mayuscula y minuscula
+import { ctx, W as NW, H as NH, panel, menuFont, labelFont, planoFont, uiFont, tinta, lapiz as aLapiz, fuenteCruda } from './ctx.js';
 import { P, UI } from '../data/palette.js';
-import { cinta } from './papel.js';
+import { cinta, cintaAncha } from './papel.js';
 import { T, tx, fechaMin } from '../core/i18n.js';
 import { LIBRO_VUELO } from '../data/libro_vuelo.js';
 import { LIBRO_MAPA, CORTE, PUNTOS, BASES, CREDITO_COSTA, JUAN, TRAZOS, NOMBRES, DESEMBARCO } from '../data/libro_mapa.js';
+import { COSTA } from '../data/libro_costa.js';
 import * as glifos from './glifos.js';
 import { padActivo, padTexto } from '../core/input.js';
 
@@ -20,10 +21,42 @@ const G_LISTA = hojaDe(404, 30, 532, 480, 496, 422, 336, 496, -0.012), G_JUAN = 
 let G = G_LISTA;
 const L = ([u, v]) => [G.MX + (u - CORTE.x) * G.K, G.MY + (v - G.v0) * G.K];
 
-let costaImg = null;
-function costa() {
-  if (!costaImg) { costaImg = new Image(); costaImg.src = '../assets/libro/plano_costa.png'; }
-  return costaImg.complete && costaImg.naturalWidth ? costaImg : null;
+// LA COSTA, DE UN TRAZO (22/12, el autor: "qe se dibuje el contorno de las islas y luego las lineas y un texto"): el lapiz recorre cada
+// contorno (data/libro_costa.js), mas lento en las curvas. `COSTO`: lo que lleva gastado al llegar a cada punto; entre contornos, el salto
+const GIRO = 1.1, SALTO = 9;   // px de la lamina que "cuestan" un giro de un radian y levantar el lapiz
+const TRAZO_COSTA = (() => {
+  let c = 0;
+  return COSTA.map(({ id, p }) => {
+    const pts = [], costo = [], ritmo = id === 'islote' ? 0.5 : 1;   // (los islotes, al pasar: el tiempo es de las dos islas)
+    for (let i = 0; i < p.length; i += 2) pts.push([p[i] / 100, p[i + 1] / 100]);
+    pts.forEach((q, i) => {
+      if (i) {
+        const a = pts[i - 1], d = [q[0] - a[0], q[1] - a[1]], z = i > 1 ? pts[i - 2] : a, e = [a[0] - z[0], a[1] - z[1]];
+        c += ritmo * (Math.hypot(d[0], d[1]) + (i > 1 ? GIRO * Math.min(1.2, Math.abs(Math.atan2(e[0] * d[1] - e[1] * d[0], e[0] * d[0] + e[1] * d[1]))) : 0));
+      }
+      costo.push(c);
+    });
+    c += SALTO;
+    return { pts, costo };
+  });
+})();
+const COSTO_COSTA = TRAZO_COSTA[TRAZO_COSTA.length - 1].costo.at(-1);
+/** Dibuja la costa hasta `k` (0..1) y devuelve donde quedo la punta (null si esta entera). */
+function costa(k) {
+  const q = k * COSTO_COSTA; let punta = null;
+  ctx.save(); ctx.globalAlpha = 0.85; ctx.strokeStyle = GRAFITO; ctx.lineWidth = 1.55 * G.K; ctx.lineJoin = ctx.lineCap = 'round';
+  ctx.beginPath();
+  for (const { pts, costo } of TRAZO_COSTA) {
+    if (costo[0] >= q) { if (k < 1 && punta) { const s = Math.max(0, 1 - (costo[0] - q) / SALTO), b = L(pts[0]); punta = [punta[0] + (b[0] - punta[0]) * s, punta[1] + (b[1] - punta[1]) * s]; } break; }
+    ctx.moveTo(...L(pts[0])); punta = L(pts[0]);
+    for (let i = 1; i < pts.length; i++) {
+      const f = Math.min(1, (q - costo[i - 1]) / (costo[i] - costo[i - 1] || 1)), a = pts[i - 1], b = pts[i];
+      punta = L([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]); ctx.lineTo(punta[0], punta[1]);
+      if (f < 1) break;
+    }
+  }
+  ctx.stroke(); ctx.restore();
+  return k < 1 ? punta || L(TRAZO_COSTA[0].pts[0]) : null;
 }
 /** Texto a mano; con `max`, se achica hasta entrar. */
 function mano(s, x, y, px, col = GRAFITO, al = 'left', max = 0) {
@@ -91,52 +124,72 @@ function circulo(x, y, rx, ry, dash, k = 1) {
 }
 /** Lo escrito hasta `k` (0..1). */
 const van = (s, k) => (k >= 1 ? s : s.slice(0, Math.ceil(s.length * k)));
-/** EL BLANCO: la primera mitad es el dibujo; la segunda, lo que lleva escrito. */
+/** EL BLANCO: el dibujo, la raya que lleva al texto y, cuando llega, lo escrito. Devuelve la punta del lapiz. */
 function blanco(m, [x, y], k) {
-  if (k <= 0) return;
-  const { MX, MW } = G, d = Math.min(1, k * 2), e = Math.max(0, k * 2 - 1), entero = tx(m.donde), donde = van(entero, e);
+  if (k <= 0) return null;
+  const { MX, MW } = G, d = Math.min(1, k / 0.4), ry = Math.max(0, Math.min(1, (k - 0.4) / 0.2)), e = Math.max(0, (k - 0.6) / 0.4), entero = tx(m.donde), donde = van(entero, e);
+  let en = [x, y];
+  const raya = (x0, x1) => { if (ry > 0) { const h = hasta([[x0, y], [x1, y]], ry); linea(h, ROJO, 1, [2, 4]); en = h[h.length - 1]; } };
+  const pon = (px, X, Y, max) => { mano(donde, X, Y, px, ROJO, 'left', max); if (e > 0) en = [X + ctx.measureText(donde).width, Y]; };
   if (m.z === 'punto') {
     circulo(x, y, 9, 9, null, d);
     if (d >= 1) { linea([[x - 14, y], [x + 14, y]], ROJO, 2.4); linea([[x, y - 14], [x, y + 14]], ROJO, 2.4); }
-    mano(donde, x + 20, y + 5, 15, ROJO, 'left', MX + MW - x - 22);
+    pon(15, x + 20, y + 5, MX + MW - x - 22);
   } else if (m.z === 'zona') {
     circulo(x, y, 24 * G.E, 24 * G.E, [5, 4], d);
     ctx.font = planoFont(15); const xt = MX + MW - 4 - ctx.measureText(entero).width;
-    if (e > 0) linea([[x + 24 * G.E + 2, y], [xt - 8, y]], ROJO, 1, [2, 4]);   // (la raya que lleva al texto)
-    mano(donde, xt, y + 5, 15, ROJO);
+    raya(x + 24 * G.E + 2, xt - 8);
+    pon(15, xt, y + 5);
   } else if (m.z === 'duda') {
     circulo(x, y, 62 * G.E, 26 * G.E, [5, 4], d);
     if (d >= 1) mano('?', x, y + 12, 36, ROJO, 'center');
     ctx.font = planoFont(15); const xt = MX + MW - 4 - ctx.measureText(entero).width;
-    if (e > 0) linea([[x + 62 * G.E + 2, y], [xt - 8, y]], ROJO, 1, [2, 4]);
-    mano(donde, xt, y + 5, 15, ROJO);
+    raya(x + 62 * G.E + 2, xt - 8);
+    pon(15, xt, y + 5);
   } else if (m.z === 'rumbo') {
     ctx.save(); ctx.globalAlpha = d; ctx.fillStyle = '#a3321f22'; ctx.beginPath(); ctx.moveTo(x - 70, y); ctx.lineTo(x + 4, y - 46); ctx.lineTo(x + 4, y + 46); ctx.closePath(); ctx.fill(); ctx.restore();
     if (d >= 1) mano('?', x - 22, y - 8, 34, ROJO, 'center');
-    ctx.font = planoFont(14); mano(donde, x - 4 - ctx.measureText(entero).width, y - 54, 14, ROJO);
+    ctx.font = planoFont(14); pon(14, x - 4 - ctx.measureText(entero).width, y - 54);
   } else {
     linea(hasta([[x + 24, y - 24], [x + 24, y - 8]], d), ROJO, 2); if (d >= 1) flecha([x + 24, y - 24], [x + 24, y], ROJO);
-    mano(donde, x + 36, y - 8, 15, ROJO);
+    pon(15, x + 36, y - 8);
   }
+  return k < 1 ? en : null;
 }
 /** LOS NOMBRES DEL MAPA: a lapiz clarito, con un halo del color del papel para que la costa no los tape. */
 const LUGAR = '#75694f', ISLA = '#4f4229';
-function claro(s, x, y, px, col, al, halo = 0.6) {
-  ctx.save(); ctx.font = planoFont(px); ctx.textAlign = al;
+function claro(s, x, y, px, col, al, halo = 0.6, k = 1) {
+  const sem = s.length + 7;
+  ctx.save(); ctx.font = planoFont(px); ctx.textAlign = 'left'; if (al === 'center') x -= ctx.measureText(s).width / 2;   // (a medio escribir, no se corre)
+  s = van(s, k); const fin = [x + ctx.measureText(s).width, y];
   // (20/12) sin el RESPLANDOR de papel que lo despegaba como un calco: el que dibuja el plano corta la costa donde escribe (un
   // hueco nitido, sin desenfoque) y la tinta va EN el papel
   ctx.save(); ctx.globalAlpha = halo; ctx.strokeStyle = PAPEL; ctx.lineJoin = 'round'; ctx.lineWidth = halo > 0.6 ? 3.5 : 2.5; ctx.strokeText(s, x, y); ctx.restore();
-  aLapiz(s, x, y, col, s.length + 7); ctx.restore();   // (20/12) a lapiz, como todo lo de Juan
+  aLapiz(s, x, y, col, sem); ctx.restore();   // (20/12) a lapiz, como todo lo de Juan
+  return fin;
 }
-function nombres(m, k) {
-  for (const id of Object.keys(NOMBRES)) {
+/** De a uno (22/12): la raya sale del lugar hacia el rotulo y, cuando llega, se escribe el nombre. `des`: el DESEMBARCO, si va con ellos.
+ *  Devuelve donde quedo la punta del lapiz. */
+function nombres(m, k, des = false) {
+  if (k <= 0) return null;
+  const LETRA = 7, todos = Object.keys(NOMBRES).map(id => {
     const q = { ...NOMBRES[id], ...(m && m.nombres && m.nombres[id]) }, [x, y] = L(q.en), p = q.punto && L(PUNTOS[q.punto]);
-    if (k * G.MW < x - G.MX) continue;   // (salen con la costa, a medida que pasa el lapiz)
     // (la raya sale de abajo del rotulo si lo que nombra esta mas abajo — la GRAN MALVINA, 20/12 —, y de arriba si no)
-    if (q.raya) { const r = typeof q.raya === 'string' ? L(PUNTOS[q.raya]) : L(q.raya); linea([[x + (q.al === 'left' ? -3 : 0), q.al === 'left' ? y - 4 : r[1] > y ? y + 3 : y - 13], r], LUGAR, 1, [2, 4]); }
+    const r = q.raya && (typeof q.raya === 'string' ? L(PUNTOS[q.raya]) : L(q.raya));
+    const raya = r && [r, [x + (q.al === 'left' ? -3 : 0), q.al === 'left' ? y - 4 : r[1] > y ? y + 3 : y - 13]];
+    return { q, x, y, p, raya, lr: raya ? largo(raya) : 0, lt: q.n.length * LETRA };
+  });
+  const lDes = 260; let quedan = k * (todos.reduce((a, o) => a + o.lr + o.lt, 0) + (des ? lDes : 0)), punta = null;
+  for (const { q, x, y, p, raya, lr, lt } of todos) {
+    if (quedan <= 0) return punta;
+    if (raya) { const h = hasta(raya, Math.min(1, quedan / lr)); linea(h, LUGAR, 1, [2, 4]); punta = h[h.length - 1]; }
     if (p) { ctx.fillStyle = LUGAR; ctx.beginPath(); ctx.arc(p[0], p[1], 2.6, 0, Math.PI * 2); ctx.fill(); }
-    claro(q.n, x, y, q.isla ? (G === G_JUAN ? 17 : 15) : 13, q.isla ? ISLA : LUGAR, q.al || 'center', q.isla ? 0.9 : 0.6);
+    const e = Math.min(1, (quedan - lr) / lt);
+    if (e > 0) punta = claro(q.n, x, y, q.isla ? (G === G_JUAN ? 17 : 15) : 13, q.isla ? ISLA : LUGAR, q.al || 'center', q.isla ? 0.9 : 0.6, e);
+    quedan -= lr + lt;
   }
+  if (des && quedan > 0) punta = desembarco(Math.min(1, quedan / lDes));
+  return k < 1 ? punta : null;
 }
 /** LA FRASE, chiquita y en Malvinas Sans, en el mar de arriba a la izquierda del plano (19/12, pedido del autor). Solo mayusculas:
  *  la familia no trae tildes ni Ñ. Se escribe mientras sale la costa. */
@@ -150,25 +203,30 @@ function frase(k) {
   FRASE.forEach((s, i) => { if (quedan > 0) ctx.fillText(s.slice(0, quedan), cx - anchos[i] / 2, G.MY + 12 + i * 12); quedan -= s.length; });
   ctx.restore();
 }
-/** EL DESEMBARCO en San Carlos: se escribe con el trazo `marca` si Juan lo nombra; si no, sale con la costa. */
-const avDes = (m, av) => av((m.intro || []).some(l => (l.ver || []).includes('marca')) && !m.marca ? 'marca' : 'costa');
+/** EL DESEMBARCO en San Carlos: se escribe con el trazo `marca` si Juan lo nombra; si no, sale con los nombres. */
+const avDes = (m, av) => av((m.intro || []).some(l => (l.ver || []).includes('marca')) && !m.marca ? 'marca' : 'nombres');
 function desembarco(k) {
-  if (k <= 0) return;
+  if (k <= 0) return null;
   const [x, y] = L(PUNTOS[DESEMBARCO.lugar]), xt = G.MX + G.MW - 4, yt = G.MY + (G === G_JUAN ? 22 : 50), sub = tx(DESEMBARCO.sub);
   linea([[x - 4, y - 4], [x + 4, y + 4]], GRAFITO, 1.6); linea([[x - 4, y + 4], [x + 4, y - 4]], GRAFITO, 1.6);
   ctx.font = planoFont(13); const w = ctx.measureText(sub).width;
-  linea(hasta([[x + 6, y - 6], [xt - w - 6, yt + 6]], Math.min(1, k * 2)), LUGAR, 1, [2, 4]);
-  const e = Math.max(0, k * 2 - 1);
-  mano(van(DESEMBARCO.n, e), xt - w, yt, 14, LUGAR); mano(van(sub, e), xt - w, yt + 15, 13, LUGAR);
+  const h = hasta([[x + 6, y - 6], [xt - w - 6, yt + 6]], Math.min(1, k * 2)); linea(h, LUGAR, 1, [2, 4]);
+  const e = Math.max(0, k * 2 - 1), n = DESEMBARCO.n.length / (DESEMBARCO.n.length + sub.length), s1 = van(DESEMBARCO.n, Math.min(1, e / n)), s2 = van(sub, Math.max(0, (e - n) / (1 - n)));
+  if (k >= 1) { mano(DESEMBARCO.n, xt - w, yt, 14, LUGAR); mano(sub, xt - w, yt + 15, 13, LUGAR); return null; }
+  if (e <= 0) return h[h.length - 1];
+  mano(s1, xt - w, yt, 14, LUGAR); let fin = [xt - w + ctx.measureText(s1).width, yt];
+  if (s2) { mano(s2, xt - w, yt + 15, 13, LUGAR); fin = [xt - w + ctx.measureText(s2).width, yt + 15]; }
+  return fin;
 }
 /** UN LUGAR CON NOMBRE (`marca` de data/libro_mapa.js): una crucecita y una raya hasta su rotulo, en el margen. */
 function marca(q, k) {
-  if (k <= 0) return;
+  if (k <= 0) return null;
   const [x, y] = L(PUNTOS[q.lugar]), xt = G.MX + G.MW - 4, yt = y + 24;
   linea([[x - 4, y - 4], [x + 4, y + 4]], GRAFITO, 2); linea([[x - 4, y + 4], [x + 4, y - 4]], GRAFITO, 2);
   ctx.font = planoFont(15); const w = ctx.measureText(q.n).width;
-  linea(hasta([[x + 8, y + (yt > y ? 4 : -4)], [xt - w - 8, yt - 5]], Math.min(1, k * 2)), GRAFITO, 1, [2, 4]);
-  mano(van(q.n, Math.max(0, k * 2 - 1)), xt - w, yt, 15);
+  const h = hasta([[x + 8, y + (yt > y ? 4 : -4)], [xt - w - 8, yt - 5]], Math.min(1, k * 2)), s = van(q.n, Math.max(0, k * 2 - 1)); linea(h, GRAFITO, 1, [2, 4]);
+  mano(s, xt - w, yt, 15);
+  return k >= 1 ? null : k > 0.5 ? [xt - w + ctx.measureText(s).width, yt] : h[h.length - 1];
 }
 /** Parte un renglon a mano al ancho `max`. */
 function partir(s, px, max) {
@@ -187,20 +245,21 @@ function hoja(fila, textOf, dia, av = () => 1) {
   ctx.fillStyle = '#00000066'; ctx.fillRect(PX + 6, PY + 8, PW, PH);
   ctx.fillStyle = PAPEL; ctx.fillRect(PX, PY, PW, PH);
   for (let y = PY + 40; y < PY + PH; y += 26) linea([[PX + 10, y], [PX + PW - 10, y]], RENGLON, 1);
-  const im = costa(), kc = av('costa');
-  if (im && kc > 0) {
-    const [ix, iy] = L([CORTE.x, CORTE.y]);
-    ctx.save(); ctx.beginPath(); ctx.rect(MX, PY + 4, MW * kc, PH - 8); ctx.clip();
-    ctx.globalAlpha = 0.85; ctx.drawImage(im, ix, iy, CORTE.w * G.K, CORTE.h * G.K); ctx.restore();
-    if (vivo(kc)) punta = [MX + MW * kc, MY + MH * (0.45 + 0.3 * Math.sin(kc * 26))];
+  // PEGADA (21/12, el autor: "Sí, en las dos"): dos cintas en puntas opuestas, debajo de lo escrito
+  cintaAncha(PX + PW - 7, PY + 7, 0.82, 2, { largo: 28, ancho: 8.5 }); cintaAncha(PX + 7, PY + PH - 7, 0.7, 2, { largo: 24, ancho: 7.5 });
+  const kc = av('costa'), kn = av('nombres');
+  if (kc > 0) {
+    ctx.save(); ctx.beginPath(); ctx.rect(MX, PY + 4, MW, PH - 8); ctx.clip();
+    punta = costa(kc); ctx.restore();
   }
-  if (im) frase(kc);
+  frase(kc);
   // LAS NOTAS: [texto, cuerpo, color, trazo]
   const ren = [], s = fila && fila.id === 'libro' ? LIBRO_VUELO[fila.k] : null, m = s && LIBRO_MAPA[s.id];
   if (m) {
     ctx.save(); ctx.beginPath(); ctx.rect(MX - 2, MY - 2, MW + 4, MH + 4); ctx.clip();
-    nombres(m, kc);
-    if (m.desembarco) desembarco(avDes(m, av));
+    const conNombres = m.desembarco && avDes(m, q => q) === 'nombres';
+    punta = nombres(m, kn, conNombres) || punta;
+    if (m.desembarco && !conNombres) punta = desembarco(av('marca')) || punta;
     const pts = ruta(m), fin = pts[pts.length - 1], yb = pts[0][1] - (m.hercules ? 26 : m.lugar ? 24 : 10);
     const fh = m.hercules ? largo(pts.slice(0, 2)) / largo(pts) : 0, kh = m.hercules ? av('hercules') : 1, kr = av('ruta');
     const k = fh * Math.min(1, kh * 1.6) + (1 - fh) * kr, kb = av('base');
@@ -218,18 +277,17 @@ function hoja(fila, textOf, dia, av = () => 1) {
       linea([[cx - 7, cy - 7], [cx + 7, cy + 7]], GRAFITO, 2); linea([[cx - 7, cy + 7], [cx + 7, cy - 7]], GRAFITO, 2);
       mano(van('Hércules', (kh - 0.6) / 0.4), cx + 12, cy - 10, 14);
     }
-    if (m.marca) marca(m.marca, av('marca'));
-    blanco(m, destino(m), av('blanco'));
-    if (vivo(av('blanco'))) punta = destino(m);
+    if (m.marca) punta = marca(m.marca, av('marca')) || punta;
+    punta = blanco(m, destino(m), av('blanco')) || punta;
     ctx.restore();
-    ren.push([nombreMenu(tx(s.name)), 21, ROJO, 'fecha'], [fechaMin(tx(s.fecha)) + ' · ' + s.hora + ' · ' + T('libroHora_' + s.horaQue), 16, GRAFITO, 'fecha'], ...m.notas.map(n => [tx(n), 16, GRAFITO, 'notas']));
+    ren.push([enMayus(nombreMenu(tx(s.name))), 21, ROJO, 'fecha'], [fechaMin(tx(s.fecha)) + ' · ' + s.hora + ' · ' + T('libroHora_' + s.horaQue), 16, GRAFITO, 'fecha'], ...m.notas.map(n => [tx(n), 16, GRAFITO, 'notas']));
     if (fila.disabled) ren.push([T('libroProximamente'), 16, ROJO, 'notas']);
   } else if (fila && fila.id === 'dia') {
-    nombres(null, kc); ren.push([fechaMin(tx(fila.fecha)), 21, ROJO], ...dia.map(n => [n, 16]));
+    nombres(null, kn); ren.push([enMayus(fechaMin(tx(fila.fecha))), 21, ROJO], ...dia.map(n => [n, 16]));
   } else if (fila && fila.id === 'proxima') {
-    nombres(null, kc);
+    nombres(null, kn);
     const t = textOf({ ...fila, porMision: true });
-    ren.push([nombreMenu(t.name), 21, ROJO], [t.desc, 16], [T('libroProximamente'), 16]);
+    ren.push([enMayus(nombreMenu(t.name)), 21, ROJO], [t.desc, 16], [T('libroProximamente'), 16]);
   }
   const todos = ren.flatMap(([t, px, col, tr]) => partir(t, px, G.nw).map(r => [r, px, col, tr]));
   let y = G.ny;
@@ -259,7 +317,7 @@ function orden(cual, y) {
   let x = X; ctx.font = labelFont(9);
   const pon = (t, col, a) => { ctx.fillStyle = col; ctx.globalAlpha = a; ctx.fillText(t, x, y); x += ctx.measureText(t).width; };
   const op = (id, t) => pon(t, cual === id ? P.acento : P.dim, cual === id ? 1 : 0.6);
-  pon('<  ', P.acento, 0.7); op('fechas', T('libroOrdenFechas')); pon('  ·  ', P.dim, 0.5); op('misiones', T('libroOrdenMisiones')); pon('  >', P.acento, 0.7);
+  pon('<  ', P.acento, 0.7); op('fechas', enMayus(T('libroOrdenFechas'))); pon('  ·  ', P.dim, 0.5); op('misiones', enMayus(T('libroOrdenMisiones'))); pon('  >', P.acento, 0.7);
   ctx.globalAlpha = 1;
 }
 function siguen(y, dir) {
@@ -280,16 +338,16 @@ function lista(w, textOf) {
   for (; i < rows.length && y + alto(i) <= Y_FIN + 8; i++) {
     const r = rows[i], on = i === sel;
     ctx.textAlign = 'left';
-    if (r.head) { ctx.fillStyle = P.dim; ctx.font = labelFont(9); ctx.fillText(T(r.head), X, y + 3); y += alto(i); continue; }
+    if (r.head) { ctx.fillStyle = P.dim; ctx.font = labelFont(9); ctx.fillText(enMayus(T(r.head)), X, y + 3); y += alto(i); continue; }
     const t = textOf(r), col = r.disabled ? (on ? UI.tintaBaja : '#7c878c') : r.back ? (on ? UI.sello : '#b08a7e') : on ? UI.tinta : P.ink;
     const dos = t.desc && !r.back && (on || !r.disabled);
     if (on) {
       cinta(X - 7, y - (dos ? 8.2 : 10), XR - X + 13, dos ? 19.6 : 14, 3);   // (21/12) el libro, mas adentro: la RECORTADA
     }
-    ctx.fillStyle = col; entra(t.name, X, y, menuFont, r.disabled ? 6.5 : 8, XR - X);
+    ctx.fillStyle = col; entra(enMayus(t.name), X, y, menuFont, r.disabled ? 6.5 : 8, XR - X);
     // la linea chica: en la cinta marcada, a maquina y en tinta (como las cintas de los menus); en las otras, sobre el fondo oscuro,
-    // la letra de siempre (como en los menus)
-    if (dos) { ctx.fillStyle = on ? UI.tinta : P.dim; if (on) entra(t.desc, X, y + 8, maquina, 7.5, XR - X, UI.tinta); else entra(t.desc, X, y + 8, filaFont, 6.5, XR - X); }
+    // la de los subtitulos de los menus (21/12, "Mayus - minus": la de estencil no tiene minusculas)
+    if (dos) { ctx.fillStyle = on ? UI.tinta : P.dim; if (on) entra(t.desc, X, y + 8, maquina, 7.5, XR - X, UI.tinta); else entra(t.desc, X, y + 8, labelFont, 7, XR - X); }
     y += alto(i);
   }
   if (i0 > 0) siguen(y0 - 12, -1);
@@ -339,7 +397,7 @@ export function drawLibroPapel(w, textOf) {
     const { m, li, t } = w.intro;
     G = G_JUAN; hoja(w.rows[w.sel], textOf, [], q => avance(m, li, t, q)); G = G_LISTA;
   } else {
-    ctx.textAlign = 'left'; ctx.fillStyle = P.acento; ctx.font = menuFont(12); ctx.fillText(T('campSecLibro'), X, 24);
+    ctx.textAlign = 'left'; ctx.fillStyle = P.acento; ctx.font = menuFont(12); ctx.fillText(enMayus(T('campSecLibro')), X, 24);
     lista(w, textOf); hoja(w.rows[w.sel], textOf, w.dia || []);
   }
   ctx.textAlign = 'left';

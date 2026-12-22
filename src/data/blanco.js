@@ -27,9 +27,10 @@ export const BL = {
    *  muchisimo mas grande"): LEN es la de siempre (80 u ≈ 94 m, la de un destructor) y la de todos los que no figuran aca.
    *  El que figura la cambia ENTERA —el dibujo, el perfil de alturas, la zona de maquinas, las cajas de sus sistemas—: lo
    *  que se ve es lo que se golpea. core/blanco.js `resetBlanco` la pone al armar cada blanco.
-   *  HMS INVINCIBLE: 210 m de eslora a 1,17 m por unidad (KMH_U) = 180 u. */
+   *  HMS INVINCIBLE: 210 m de eslora a 1,17 m por unidad (KMH_U) = 180 u.
+   *  (22/12, el autor: "el invencible se siente chico tiene qe ser el doble o el triple"): 360, EL DOBLE de su medida real — exagerado a proposito */
   LEN_BASE: 80,
-  ESLORA: { 'HMS INVINCIBLE': 180 },
+  ESLORA: { 'HMS INVINCIBLE': 360 },
   /** Centro lateral del buque. 0 es el eje del pasillo: el buque atraviesa el carril entero. */
   X: 0,
   /** Desde que profundidad se lo dibuja: el MARGEN DE TIEMPO. Una unidad son 1,17 m (`KMH_U`) y

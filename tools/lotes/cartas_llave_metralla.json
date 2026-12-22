@@ -1,0 +1,26 @@
+[
+ {
+  "out": "assets/source/hud/cartas/llave_c.png",
+  "prompt": "A worn steel adjustable wrench lying diagonally on top of a square grey riveted aluminium aircraft skin panel. The panel has seams and rows of small round rivets, scratches and grease stains; the wrench is bright polished steel with highlights, an open jaw and a knurled adjusting screw, casting a short dark shadow on the panel. Clean dark outline, flat shaded volumes, muted colors, strong contrast between bright wrench and darker panel, readable at small size, whole panel visible, isolated on a plain white background, no text, no letters.",
+  "input": "assets/source/hud/cartas/llave_maqueta11.png", "strength": 0.6,
+  "style": "rd_core__default", "w": 96, "h": 96, "remove_bg": true
+ },
+ {
+  "out": "assets/source/hud/cartas/llave_d.png",
+  "prompt": "A worn steel adjustable wrench lying diagonally on top of a square grey riveted aluminium aircraft skin panel. The panel has seams and rows of small round rivets, scratches and grease stains; the wrench is bright polished steel with highlights, an open jaw and a knurled adjusting screw, casting a short dark shadow on the panel. Clean dark outline, flat shaded volumes, muted colors, strong contrast between bright wrench and darker panel, readable at small size, whole panel visible, isolated on a plain white background, no text, no letters.",
+  "input": "assets/source/hud/cartas/llave_maqueta11.png", "strength": 0.8,
+  "style": "rd_core__default", "w": 96, "h": 96, "remove_bg": true
+ },
+ {
+  "out": "assets/source/hud/cartas/metralla_a.png",
+  "prompt": "The same 20 mm aircraft autocannon as the reference, taken out of a jet fighter and shown alone, firing: long slim barrel pointing to the upper left with a bright orange and yellow muzzle flash at its tip, chunky machined grey steel receiver with round drum feed on top, a curved belt of brass 20 mm shells feeding into it. Large in the frame, filling most of the canvas, thick readable shapes, clean dark outline, flat shaded volumes, muted gunmetal colors, isolated on a plain white background, no tripod, no stock, no grip, no ground, no text, no letters.",
+  "refs": ["assets/world/album/est_colt.png"],
+  "style": "rd_core__default", "w": 96, "h": 96, "remove_bg": true
+ },
+ {
+  "out": "assets/source/hud/cartas/metralla_b.png",
+  "prompt": "Close view of the wing root of a camouflaged 1960s attack jet with its 20 mm cannon firing: a long slim gun barrel sticks out forward from the leading edge fairing beside the round engine air intake, pointing left, with a bright orange and yellow muzzle flash at the tip and a few brass shell cases falling below. Green and brown camouflage, riveted panels. Large in the frame, thick readable shapes, clean dark outline, flat shaded volumes, isolated cutaway piece on a plain white background, no pilot, no ground, no text, no letters.",
+  "refs": ["assets/world/album/est_colt.png"],
+  "style": "rd_core__default", "w": 96, "h": 96, "remove_bg": true
+ }
+]

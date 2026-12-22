@@ -11,6 +11,7 @@
 // Espacio de coordenadas: MUNDO (480×270, W/H de ctx.js) — es la capa donde vive la cabina.
 import { ctx, W, H, PZ, px } from './ctx.js';
 import { plane, cam } from '../core/state.js';
+import { fuerzaUI, conUI } from './temblor.js';
 import { drawAvionVuelo } from './squad.js';
 import { proj } from '../core/fx.js';
 import { P } from '../data/palette.js';
@@ -480,7 +481,7 @@ function tecla(cx, cy, lado, g, est, k) {
   // Sin los tres tramos era un fundido rojo, que se lee como "se puso roja" y no como "se rompio".
   let tx = 0, ty = 0, alfa = 1, escala = 1;
   if (mal) {
-    const tiembla = Math.max(0, 1 - k / 0.55) * C.ROJO_TIEMBLA;
+    const tiembla = Math.max(0, 1 - k / 0.55) * C.ROJO_TIEMBLA * fuerzaUI();
     // temblor ERRATICO: dos senos de frecuencias sin relacion armonica, que es lo que hace que no
     // se lea como una vibracion prolija sino como algo que se sacude roto
     tx = (Math.sin(k * 97) + Math.sin(k * 53.7)) * 0.5 * tiembla;
@@ -815,7 +816,7 @@ export function drawPulso(w) {
     if (kc > 0) {
       const mueve = kc < 1 || baja;
       if (mueve) { ctx.save(); ctx.translate((1 - kc) * W * 0.6, baja); }
-      drawCinta(Q, w.toks || [], t);
+      conUI(() => drawCinta(Q, w.toks || [], t));
       if (mueve) ctx.restore();
     }
     // PREPARADOS, LISTOS, YA: abajo de la cinta, cada palabra entra grande y se asienta
