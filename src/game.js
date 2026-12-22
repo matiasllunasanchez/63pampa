@@ -120,7 +120,7 @@ import * as pulsoRender from './render/pulso.js';
 import * as machRender from './render/mach.js';
 import * as cine from './systems/cine.js';
 import { drawCine } from './render/cine.js';
-import { fichinEntero, acercarFichin, setFondo, FONDOS, setZoomFichin, ZOOMS, zoomDePantalla, salirDelFichin } from './render/ambiente.js';
+import { setFondo, FONDOS } from './render/ambiente.js';
 import { arrancar, arranqueActivo, cambiarNombre, nombreGuardado } from './render/arranque.js';
 import * as muni from './render/municion.js';
 import * as blancoSys from './systems/blanco.js';
@@ -352,45 +352,17 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
 
     // EL FONDO alrededor del juego (render/ambiente.js), con el de fabrica; si hay uno guardado lo
     // pone loadOpts() al leer la fila de OPCIONES
-    // el acercamiento de fabrica sale del monitor (render/ambiente.js); si hay uno elegido en OPCIONES,
-    // loadOpts() lo pone despues
-    cfg.fichinZoom = zoomDePantalla();
-    setZoomFichin(cfg.fichinZoom);
-    // EL JUEGO ARRANCA SIEMPRE EN EL FICHIN ENTERO (21/10, el autor: "el inicio SIEMPRE tiene que arrancar con
-    // fichin, luego convertir a pantalla completa o con resplandor o la configuracion que tenga"). Mientras dura
-    // el arranque el fondo es el gabinete, diga lo que diga OPCIONES —loadOpts corre despues y lo pisaba—; al
-    // terminar, el acercamiento y recien ahi el fondo elegido (ver `alTerminar`).
-    let fondoEnArranque = true;
-    setFondo('fichin');
-    // EL ARRANQUE DEL FICHIN (render/arranque.js): negro, el gabinete, el tubo que se prende, el
-    // BIOS, INSERTE FICHA, la ficha y PRESIONE CUALQUIER TECLA.
+    // SIN FICHIN (22/12, el autor: "quiero que siempre vaya directo a pantalla completa… y que no haga ese frenado que hace desde fichin
+    // a pantalla"): el arranque se ve desde el primer cuadro al tamaño final. El frenado era el gabinete acercandose y saliendo:
+    // unos 3 segundos en los que el juego cambiaba de tamaño en cada cuadro.
+    setFondo(cfg.fondo);
+    // EL ARRANQUE (render/arranque.js): negro, el tubo que se prende, el BIOS, INSERTE FICHA, la ficha y PRESIONE CUALQUIER TECLA.
     // La musica de la portada espera a que el jugador "continue".
     retenerMusica(true);
-    // …y el GABINETE ENTERO hasta la ficha: al echarla, la camara se acerca a como se juega
-    // (render/ambiente.js). Tambien al terminar, por si el arranque se salteo (pruebas, sin ?intro).
-    fichinEntero();
     arrancar({ alEmpezar: () => arranquePc('alto'), alFinBios: () => arranquePc('bajo'),
       alPrender: sonidoTubo, alCargado: () => sfxOne('insertCoin'),
-      alFicha: () => { sonidoFicha(); acercarFichin(); },
+      alFicha: sonidoFicha,
       alTerminar: () => { arranquePc(false); retenerMusica(false);
-        // EL FICHIN, Y DESPUES LO ELEGIDO. Con el arranque entero la ficha ya empezo el acercamiento; sin
-        // arranque (MODO DEV) el gabinete se ve un momento entero y recien ahi se acerca. Terminado el
-        // acercamiento (ACERCA_T de render/ambiente.js), el fondo de OPCIONES. En las pruebas (sin el
-        // preload de Electron) no hay espera: el fondo elegido de una.
-        const app = typeof window !== 'undefined' && window.RASANTE_APP;
-        // EL CAMBIO, POR NEGRO (22/10, el autor: "el efecto que acerca y cambia al resplandor tiene que ser
-        // menos violento, hoy cambia de un segundo a otro"): se funde a negro medio segundo, recien ahi cambia
-        // el fondo (y con el el tamaño y el lugar del juego, que es lo que saltaba), y vuelve del negro con
-        // el fundido largo del arranque (#arranque y `fondo-cambio` en styles.css).
-        // (22/10: y no por negro — ACERCANDO: el juego crece hasta su lugar y el gabinete de atras se
-        // agranda, se desenfoca y se va; render/ambiente.js `salirDelFichin`)
-        const aplicar = () => {
-          fondoEnArranque = false;
-          if (cfg.fondo !== 'fichin') salirDelFichin(cfg.fondo);
-        };
-        if (!app) { acercarFichin(); fondoEnArranque = false; if (cfg.fondo !== 'fichin') setFondo(cfg.fondo); }
-        else if (window.RASANTE_DEV) setTimeout(() => { acercarFichin(); setTimeout(aplicar, 1500); }, 900);
-        else { acercarFichin(); setTimeout(aplicar, 900); }
         // EN MODO DEV, DIRECTO AL MENU (8/10, core/dev.js): sin portada que pida una tecla
         if (typeof window !== 'undefined' && window.RASANTE_DEV && S.state === 'title') setState('modeselect');
       } });
@@ -5950,15 +5922,10 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         def: 'si', get: () => cfg.vsync || (window.rasanteVentana && window.rasanteVentana.vsyncGuardado === false ? 'no' : 'si'), save: 'rasante_vsync',
         set: v => { cfg.vsync = v; if (window.rasanteVentana && window.rasanteVentana.vsync) window.rasanteVentana.vsync(v === 'si'); } },
 
-      // EL FONDO ALREDEDOR DEL JUEGO (3/10): lo que llena el marco que deja la escala entera en una
-      // ventana que no es multiplo del buffer — negro, el resplandor del propio juego o el gabinete.
+      // EL FONDO ALREDEDOR DEL JUEGO (3/10): lo que llena el marco que queda cuando la ventana no es 16:9 — negro o el resplandor del
+      // propio juego. (22/12: el fichin se saco; el que lo tenia guardado cae en el de fabrica, porque loadOpts ignora lo que no esta en `opts`)
       { desc: 'optdFondo', label: () => T('optFondo'), opts: FONDOS, names: () => FONDOS.map(f => T('optFondo_' + f)),
-        // clave '2': la primera ('rasante_fondo') se grabo con NEGRO de fabrica; con clave nueva todos
-        // arrancan en el FICHIN, que paso a ser el default (autor, 3/10)
-        get: () => cfg.fondo, set: v => { cfg.fondo = v; if (!fondoEnArranque) setFondo(v); }, save: 'rasante_fondo2' },   // (en el arranque manda el fichin)
-      // CUAN CERCA DEL FICHIN (3/10): 1 el gabinete entero, 2 y 3 acercan y el juego crece
-      { desc: 'optdZoom', label: () => T('optZoom'), opts: ZOOMS, names: () => ZOOMS.map(String),
-        get: () => cfg.fichinZoom, set: v => { cfg.fichinZoom = v; setZoomFichin(v); }, save: 'rasante_fichin_zoom4' },   // la clave cambia con cada default nuevo (3/10 el 2; 4/10 el 3, despues segun el monitor): asi todos arrancan en el nuevo
+        get: () => cfg.fondo, set: v => { cfg.fondo = v; setFondo(v); }, save: 'rasante_fondo2' },
       // EL EFECTO CRT (22/11): una clase en el body; la capa es CSS (#crt en styles.css)
       // SIN `save` (22/11, el autor: "el efecto CRT debe estar activado siempre desde el inicio"): cada arranque abre
       // con el CRT prendido —la clase ya viene en el HTML— y apagarlo dura hasta cerrar el juego

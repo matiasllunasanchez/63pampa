@@ -229,7 +229,7 @@
   }
 
   /* EL FONDO alrededor del juego: OPCIONES -> FONDO pone una clase en el body (fondo-negro,
-     fondo-resplandor, fondo-fichin) y aca solo se muestra la capa que corresponde.
+     fondo-resplandor) y aca solo se muestra la capa que corresponde.
 
      EL RESPLANDOR (render/ambiente.js): una copia de 32x18 del juego, estirada a toda la ventana
      DETRAS de todo. El blur se come los pixeles, el brillo bajo lo deja de fondo y no de figura, y
@@ -247,38 +247,6 @@
   body.fondo-resplandor #ambiente {
     display: block;
   }
-  /* EL FICHIN: el gabinete de arcade. El tamaño y la posicion los pone render/ambiente.js para que
-     el agujero de la pantalla caiga justo sobre el juego; si la imagen no esta, no se ve nada. */
-  #fichin {
-    position: fixed;
-    z-index: -2;
-    pointer-events: none;
-    display: none;
-    background: url('../assets/ui/fondo_fichin.jpg') center / 100% 100% no-repeat;
-  }
-  body.fondo-fichin #fichin {
-    display: block;
-  }
-  /* el vidrio del tubo, negro parejo (ver index.html): del tamaño del gabinete, asi sigue su escala, el acercamiento y la
-     salida. El trazo a media tinta suaviza el borde contra el marco */
-  #fichin-tubo {
-    position: absolute;
-    inset: 0;
-    width: 100%; height: 100%;
-    fill: #000;
-    stroke: rgba(0, 0, 0, .5);
-    stroke-width: 3;
-  }
-  /* el cartel de la ranura en ingles, sobre el INSERTA FICHA de la imagen (en px de la imagen de 2752x1535:
-     x 1290..1466, y 1268..1360). Solo con el juego en ingles (i18n.js pone el lang de la pagina). */
-  #fichin-coin {
-    position: absolute;
-    left: 46.87%; top: 82.6%; width: 6.4%; height: 6%;
-    display: none;
-  }
-  html[lang="en"] #fichin-coin {
-    display: block;
-  }
   #ambiente canvas {
     width: 100%;
     height: 100%;
@@ -294,28 +262,6 @@
     position: absolute;
     inset: 0;
     background: radial-gradient(ellipse at center, transparent 40%, rgba(0, 0, 0, .6) 100%);
-  }
-
-  /* EL JUEGO CON FORMA DE TUBO (3/10): esquinas redondeadas y el borde hundido en sombra, para que no sea un rectangulo pegado
-     encima de una curva. (La luz del juego sobre el gabinete se saco el 21/12, ver render/ambiente.js.) */
-  /* el encabezado y el pie de la pagina web no tienen lugar en el mueble (en Electron ya no estan) */
-  body.fondo-fichin > header,
-  body.fondo-fichin > footer {
-    display: none;
-  }
-  body.fondo-fichin .stage {
-    position: fixed;   /* clavado en el tubo: left/top los pone ambiente.js */
-    margin: 0;
-    border-radius: 3% / 5%;
-    overflow: hidden;
-  }
-  body.fondo-fichin .stage::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    box-shadow: inset 0 0 18px 4px rgba(0, 0, 0, .7);
-    pointer-events: none;
   }
 
   /* EL EFECTO CRT (22/11, OPCIONES -> CRT): una capa de CSS encima del canvas, el render no se entera.
@@ -347,7 +293,7 @@
       linear-gradient(to bottom, transparent 55%, rgba(0, 0, 0, .08) 55%) 0 0 / 100% calc(100% / 180);
   }
 
-  /* EL ARRANQUE (render/arranque.js): negro → se funde el gabinete con el tubo apagado → el tubo SE
+  /* EL ARRANQUE (render/arranque.js): negro con el tubo apagado → el tubo SE
      PRENDE como un televisor. Las clases del body ya vienen del HTML, asi el primer pintado es negro.
      El fundido (1.4s) es ARRANQUE.FUNDE: si se cambia uno, el otro. */
   #arranque {
@@ -363,25 +309,12 @@
     opacity: 1;
     transition: none;
   }
-  /* DEL FICHIN AL FONDO ELEGIDO, ACERCANDO (22/10, render/ambiente.js `salirDelFichin`): mientras dura, el gabinete se sigue viendo
-     —encima del resplandor que ya prendio, debajo del juego— y crece desenfocandose hasta desaparecer */
-  body.fichin-saliendo #fichin {
-    display: block;
-    z-index: 0;
-    will-change: transform, filter, opacity;
-  }
-  body.fichin-saliendo .stage {
-    z-index: 1;
-    will-change: transform;
-    overflow: hidden;
-    animation: tuboSale 1.1s cubic-bezier(.45, 0, .2, 1) both;   /* SALE_T de ambiente.js: la forma de tubo se abre con el juego */
-  }
-  @keyframes tuboSale {
-    from { border-radius: 3% / 5%; }
-    to { border-radius: 0; }
-  }
-  /* …y el RESPLANDOR recien aparece, en fundido, cuando el gabinete ya se fue: detras de el asomaba como un recorte de luz */
-  body.fichin-saliendo #ambiente {
+  /* DURANTE EL ARRANQUE, TODO NEGRO alrededor (22/12, sin el fichin): en una pantalla que no es 16:9 el resplandor de la portada, que ya
+     corre abajo, asomaba arriba y abajo del BIOS. Aparece en fundido cuando el arranque termina */
+  body.arranque-negro, body.arranque-apagado, body.arranque-bios { background: #000; }
+  body.arranque-negro #ambiente,
+  body.arranque-apagado #ambiente,
+  body.arranque-bios:not(.arranque-sale) #ambiente {
     opacity: 0;
   }
   #ambiente {

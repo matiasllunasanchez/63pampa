@@ -13,19 +13,11 @@
 </head>
 
 <body class="arranque-negro arranque-apagado crt-si">
-  <!-- EL ARRANQUE (render/arranque.js): el telon negro del primer pintado, que se funde al gabinete -->
+  <!-- EL ARRANQUE (render/arranque.js): el telon negro del primer pintado -->
   <div id="arranque" aria-hidden="true"></div>
   <!-- EL FONDO alrededor del juego, segun OPCIONES -> FONDO (render/ambiente.js): el resplandor
-       (el juego borroneado detras del juego) o el gabinete del fichin -->
+       (el juego borroneado detras del juego) o negro -->
   <div id="ambiente" aria-hidden="true"><canvas></canvas></div>
-  <div id="fichin" aria-hidden="true">
-    <!-- EL VIDRIO, NEGRO PAREJO (21/12, el autor via DEMO: "se nota demasiado el borde con lineas de lo qe realmente es la pantalla"):
-         la imagen trae rayas tenues pintadas adentro del tubo, y se veian alrededor del juego, que es mas chico. Esta forma las tapa:
-         el contorno del tubo, medido en px de la imagen de 2752x1535 sobre el filete negro que lo separa del marco -->
-    <svg id="fichin-tubo" viewBox="0 0 2752 1535" preserveAspectRatio="none"><polygon points="767,310 778,310 778,299 784,299 784,290 866,290 866,284 998,284 998,279 1004,279 1004,273 1744,273 1744,279 1750,279 1750,285 1882,285 1882,290 1958,290 1958,299 1972,299 1972,310 1978,310 1978,336 1983,336 1983,390 1989,390 1989,452 1994,452 1994,528 2001,528 2001,628 2006,628 2006,772 2012,772 2012,908 2006,908 2006,982 2001,982 2001,1018 1995,1018 1995,1026 1984,1026 1984,1032 1964,1032 1964,1037 1884,1037 1884,1043 1780,1043 1780,1048 1638,1048 1638,1054 1104,1054 1104,1048 962,1048 962,1043 858,1043 858,1037 780,1037 780,1032 762,1032 762,1026 751,1026 751,1018 745,1018 745,980 738,980 738,906 733,906 733,770 739,770 739,624 744,624 744,526 750,526 750,450 756,450 756,388 761,388 761,334 767,334"/></svg>
-    <!-- EN INGLES, el cartel de la ranura (que en la imagen dice INSERTA FICHA) se tapa con uno negro (revision de Steam) -->
-    <svg id="fichin-coin" viewBox="0 0 176 92" preserveAspectRatio="none"><rect width="176" height="92" fill="#0b0a09"/><text x="88" y="40" text-anchor="middle" fill="#f0a63a" font-family="Gomarice, monospace" font-size="30" letter-spacing="2">INSERT</text><text x="88" y="78" text-anchor="middle" fill="#f0a63a" font-family="Gomarice, monospace" font-size="30" letter-spacing="2">COIN</text></svg>
-  </div>
   <!-- EL TRACK Y EL MUTE, arriba al centro de la VENTANA y no del juego: van sobre el gabinete del
        fichin (autor, 3/10). Se muestran recien cuando termina el arranque (styles.css, .barra). -->
   <div id="barra" class="barra"><div id="player" class="player" role="group" aria-label="Reproductor de música"

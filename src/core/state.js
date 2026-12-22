@@ -194,17 +194,11 @@ export const cfg = {
   // bombas—, y los de atras vuelan a crucero economico. PRENDIDO de fabrica desde el 27/9 (pedido
   // del autor). En false el escuadron es, cuadro por cuadro, el de antes de que existiera.
   cambioPiloto: true,
-  // EL FONDO ALREDEDOR DEL JUEGO (3/10): 'negro' | 'resplandor' | 'fichin' — ver render/ambiente.js.
-  // EL RESPLANDOR DE FABRICA (17/11, el autor: "el modo default debe ser el que agarra casi el 100% de
-  // pantalla y desaparece el marco… repliquemos a prod"). Antes era el FICHIN, y una instalacion nueva
-  // quedaba con el gabinete de marco. El ARRANQUE sigue siendo en el fichin (game.js, 21/10): al echar la
-  // ficha se acerca y pasa a este.
+  // EL FONDO ALREDEDOR DEL JUEGO (3/10): 'negro' | 'resplandor' — ver render/ambiente.js. EL RESPLANDOR DE FABRICA (17/11, el autor: "el
+  // modo default debe ser el que agarra casi el 100% de pantalla y desaparece el marco"). El fichin se saco el 22/12.
   fondo: 'resplandor',
   // EL EFECTO CRT (22/11): scanlines + fosforo + viñeta en CSS (#crt en styles.css). Prendido de fabrica.
   crt: 'si',
-  // …y cuan cerca se lo mira: 1 el gabinete entero, 2 hasta la mitad de las manos, 3 un poco mas.
-  // El 2 de fabrica el 3/10; el 3 desde el 4/10 (autor).
-  fichinZoom: 3,   // al arrancar lo pisa zoomDePantalla() (render/ambiente.js): notebook 3, 1920 el 2, 4K el 1
   // PANTALLA COMPLETA o VENTANA (4/10): completa de fabrica; la aplica Electron (electron/main.js)
   pantalla: 'completa',
   // (2/12, OPCIONES -> PANTALLA) el tamaño en VENTANA, la ESCALA ('entera' pixel perfecto | 'llenar') y el VSYNC

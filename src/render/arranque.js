@@ -1,6 +1,6 @@
-// EL ARRANQUE DEL FICHIN (pedido del autor, 3/10/2026). Al abrir el programa:
+// EL ARRANQUE (pedido del autor, 3/10/2026; desde el 22/12 sin el gabinete alrededor: a pantalla completa de entrada). Al abrir el programa:
 //
-//   1. NEGRO, y se FUNDE el gabinete con el tubo apagado.
+//   1. NEGRO, el tubo apagado.
 //      Ya desde aca suena el BOOTING de la PC (autor, 16/10): fuerte bajo el BIOS, bajito desde INSERTE
 //      FICHA, y se va con la portada.
 //   2. El tubo SE PRENDE como un televisor (la animacion es de styles.css, el sonido de audio.js).
@@ -17,7 +17,7 @@
 // es muy baja"): las cuentas siguen en 320x180 y las letras salen nitidas. El estado vive en clases del <body> que ya vienen puestas desde el HTML,
 // asi el primer pintado ya es negro:
 //   arranque-negro    el telon negro (#arranque) tapa todo
-//   arranque-apagado  el tubo esta apagado: no se ve nada adentro del gabinete
+//   arranque-apagado  el tubo esta apagado: no se ve nada
 //   arranque-bios     el #bios tapa al juego
 //
 // SOLO EN EL JUEGO DE VERDAD. La pantalla espera una tecla y se queda con todas mientras corre, asi
@@ -38,7 +38,7 @@ const N_SONIDOS = new Set(Object.values(SFX_DEF).flatMap(d => d.f || [])).size;
 
 /** Los tiempos, en segundos. FUNDE es el de styles.css (#arranque): si se cambia uno, el otro. */
 export const ARRANQUE = {
-  NEGRO: 0.4, FUNDE: 1.4, ESPERA: 0.45,   // telon, fundido del gabinete, tubo apagado a la vista
+  NEGRO: 0.4, FUNDE: 1.4, ESPERA: 0.45,   // telon, su fundido y el tubo apagado (desde el 22/12, todo negro)
   PRENDE: 0.8,                            // la animacion del tubo
   BIOS_DESDE: 0.5,                        // desde que prende el tubo hasta la primera letra
   LINEA: 0.2, MEMORIA: 0.7, CARGA: 0.9,   // cada renglon, el conteo de memoria, los puntos de CARGANDO
