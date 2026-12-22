@@ -1271,7 +1271,7 @@ test('el Hercules no lleva cañon: ni de fabrica, ni por carta, ni en las fallas
     assert.equal(cartas.length, 3, 'le quedan cartas que ofrecer');
     for (const c of cartas) assert.ok(!deCanon.has(c.id), c.id + ' ofrecida al Hercules');
   }
-  assert.equal(capacidadesDe(h).find(c => c.icono === 'canon').r, 'SIN CAÑÓN');
+  assert.equal(capacidadesDe(h).find(c => c.icono === 'canon').r, 'Sin cañón');
   for (let k = 0; k < 400; k++) {
     assert.ok(!tirarFallas({}, Math.random, 5, ['canon']).canon);
     assert.ok(!esquirla({}, Math.random, ['canon']).fallas.canon);

@@ -36,6 +36,7 @@ import { logrosGanados, LOGROS } from './data/logros.js';
 import { FAUNA_VISTA } from './data/fauna.js';
 import { pasoMuesca, muescaDe } from './core/muescas.js';
 import { descPlano } from './data/desc_iconos.js';
+import { nombreMenu } from './data/nombres_menu.js';
 import { tx as txDato } from './core/i18n.js';   // (el ingles de las cartas al elegirlas: data/en/cartas.js)
 import { perfilDe, puedeManiobra, capacidadesDe, frenaAlRas } from './data/perfiles.js';
 import * as frio from './systems/frio.js';
@@ -6196,7 +6197,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
      *  Pichon te dio HASTA AHORA se cuenta en el banco entre misiones, que es su lugar. */
     function mejUpgrades() { return UPGRADES; }
     const mejMoveRow = u => ({
-      label: () => txDato(u.name), opts: [true, false], names: onOff, sw: true,
+      label: () => nombreMenu(txDato(u.name)), opts: [true, false], names: onOff, sw: true,
       get: () => !cfg.movesOff[u.id],
       set: v => { if (v) delete cfg.movesOff[u.id]; else cfg.movesOff[u.id] = 1; saveMovesOff(); },
       card: () => u,
@@ -6282,7 +6283,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     // la pausa.
     const PAUSA_SECC = ['optSecGeneral', 'optSecPantalla', 'optSecSonido', 'optSecControl', 'optSecAmbiente'];
     const PAUSA_NO = ['rasante_fondo', 'rasante_agua', 'rasante_lluvia'];
-    const FILA_PISTA = { label: () => T('pausePista'), value: () => '◄ ' + currentTrackName() + ' ►',
+    const FILA_PISTA = { label: () => T('pausePista'), value: () => '◄ ' + nombreMenu(currentTrackName()) + ' ►',
       paso: d => { (d < 0 ? prevTrack : nextTrack)(); beep(520, 0.05, 'square', 0.04); } };
     let pauSec = null, pauSecRow = 0, ctrlDeOpc = false;   // (ctrlDeOpc: los CONTROLES se abrieron desde la seccion: ESC vuelve ahi)   // la seccion abierta en las opciones de la pausa (null = la lista)
     const pausaFilas = () => pauSec ? filasDeSecc(pausaTodas(), pauSec) : listaSecciones(pausaTodas());

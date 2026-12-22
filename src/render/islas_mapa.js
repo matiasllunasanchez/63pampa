@@ -24,7 +24,7 @@ function rombo(x, y, r) { ctx.beginPath(); ctx.moveTo(x, y - r); ctx.lineTo(x + 
 export function drawMapaIslas(d, t, clicVa = false) {
   ctx.fillStyle = '#070a0dee'; ctx.fillRect(0, 0, NW, NH);
   ctx.fillStyle = P.acento; ctx.font = titleFont(14); ctx.textAlign = 'left';
-  ctx.fillText(T('pauseMapa'), X0, 18);
+  ctx.fillText(T('pauseMapa').toUpperCase(), X0, 18);
   if (!d || !d.img) { ctx.fillStyle = P.dim; ctx.font = uiFont('monospace', 7); ctx.fillText('…', X0, 40); return; }
   const m = marco(d.img), aP = q => [m.x + q.u * m.w, m.y + q.v * m.h];
   ctx.imageSmoothingEnabled = false;

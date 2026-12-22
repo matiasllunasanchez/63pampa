@@ -21,10 +21,10 @@
 /** LAS DIFICULTADES, en el orden en que se recorren en la pantalla del avion (arriba/abajo).
  *  `aviones` = el escuadron (las vidas). `k` = cuanto pesa el mundo de entrada (multiplica la presion). */
 export const DIFICULTADES = [
-  { id: 'facil', es: 'FÁCIL', en: 'EASY', aviones: 8, k: 0.75, ayudas: true },
-  { id: 'normal', es: 'NORMAL', en: 'NORMAL', aviones: 6, k: 1, ayudas: true },   // (16/10: 8 / 6 / 3 / 1)
-  { id: 'dificil', es: 'DIFÍCIL', en: 'HARD', aviones: 3, k: 1.3, ayudas: false },
-  { id: 'gloria', es: 'CORONADO DE GLORIA', en: 'CROWNED IN GLORY', aviones: 1, k: 1.5, ayudas: false },
+  { id: 'facil', es: 'Fácil', en: 'Easy', aviones: 8, k: 0.75, ayudas: true },
+  { id: 'normal', es: 'Normal', en: 'Normal', aviones: 6, k: 1, ayudas: true },   // (16/10: 8 / 6 / 3 / 1)
+  { id: 'dificil', es: 'Difícil', en: 'Hard', aviones: 3, k: 1.3, ayudas: false },
+  { id: 'gloria', es: 'Coronado de Gloria', en: 'Crowned in Glory', aviones: 1, k: 1.5, ayudas: false },
 ];
 // `ayudas` (20/11, el autor: "las miras que marcan a los Harriers y al objetivo estan bien, pero deben ser quitables:
 // en realidad no tenian eso"): los INDICADORES DE AYUDA —el recuadro y las flechas de los Harriers, las esquinas

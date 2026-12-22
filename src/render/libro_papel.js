@@ -2,6 +2,7 @@
 // una hoja rayada con el plano de las islas a lapiz y las notas a mano de la salida marcada (data/libro_mapa.js).
 //
 // La hoja se dibuja en la grilla del mock (960 x 540): `ctx.scale(0.5)` sobre la nativa de los menus. La lista, en la nativa.
+import { nombreMenu } from '../data/nombres_menu.js';   // (21/12) el nombre de la salida en mayuscula y minuscula
 import { ctx, W as NW, H as NH, panel, menuFont, labelFont, filaFont, planoFont, uiFont, tinta, lapiz as aLapiz, fuenteCruda } from './ctx.js';
 import { P, UI } from '../data/palette.js';
 import { cinta } from './papel.js';
@@ -221,14 +222,14 @@ function hoja(fila, textOf, dia, av = () => 1) {
     blanco(m, destino(m), av('blanco'));
     if (vivo(av('blanco'))) punta = destino(m);
     ctx.restore();
-    ren.push([tx(s.name), 21, ROJO, 'fecha'], [fechaMin(tx(s.fecha)) + ' · ' + s.hora + ' · ' + T('libroHora_' + s.horaQue), 16, GRAFITO, 'fecha'], ...m.notas.map(n => [tx(n), 16, GRAFITO, 'notas']));
+    ren.push([nombreMenu(tx(s.name)), 21, ROJO, 'fecha'], [fechaMin(tx(s.fecha)) + ' · ' + s.hora + ' · ' + T('libroHora_' + s.horaQue), 16, GRAFITO, 'fecha'], ...m.notas.map(n => [tx(n), 16, GRAFITO, 'notas']));
     if (fila.disabled) ren.push([T('libroProximamente'), 16, ROJO, 'notas']);
   } else if (fila && fila.id === 'dia') {
     nombres(null, kc); ren.push([fechaMin(tx(fila.fecha)), 21, ROJO], ...dia.map(n => [n, 16]));
   } else if (fila && fila.id === 'proxima') {
     nombres(null, kc);
     const t = textOf({ ...fila, porMision: true });
-    ren.push([t.name, 21, ROJO], [t.desc, 16], [T('libroProximamente'), 16]);
+    ren.push([nombreMenu(t.name), 21, ROJO], [t.desc, 16], [T('libroProximamente'), 16]);
   }
   const todos = ren.flatMap(([t, px, col, tr]) => partir(t, px, G.nw).map(r => [r, px, col, tr]));
   let y = G.ny;
