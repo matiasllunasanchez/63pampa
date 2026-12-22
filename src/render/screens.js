@@ -15,7 +15,7 @@ import { radio, restante, visible, log, bloque as radioBloque } from '../core/ra
 import { run } from '../core/run.js';
 import { sinceReady, txtOf, luegoDe, palabrasVisibles } from '../core/dialogue.js';
 import { PLACA_DE_CUADRO } from '../data/placas.js';
-import { HUD_TECHO, HUD_TECHO_DER, cintaCaja, vozMin, VOZ, pilotoCaja, sinTilde, pisoCabina, VOZ_DER, slotDer, DLG_K } from './hud.js';
+import { HUD_TECHO, HUD_TECHO_DER, cintaCaja, vozMin, VOZ, pilotoCaja, sinTilde, pisoCabina, enPanel, VOZ_DER, slotDer, DLG_K } from './hud.js';
 import { enCabina } from '../core/cabina.js';
 import { padActivo, padTexto } from '../core/input.js';
 import { retrato, busto } from './retratos.js';
@@ -1922,13 +1922,15 @@ export const vozSinRadio = () => { nuevoCuadroVoz(); otroUlt = null; otroK = 0; 
 const subeTecho = y => { techoAhora = techoAhora == null ? y : Math.min(techoAhora, y); };
 const hablaYo = (yo, nombre) => !!(yo && nombre && sinTilde(nombre) === sinTilde(yo.nombre));
 
+let propiaCab = 0;   // (22/12) en la cabina, el lugar que ocupa mi voz este cuadro en la ventana de la radio (→ pisoCabina)
 /** Mi caja, al lado de mi cara. `o` = { filas, font, paso, typed (o null: todo), ease 0..1, barra }. */
 function drawVozPropia(yo, o) {
   // (19/11: la cara bajo a la fila de los relojes) LA CAJA SALE PARA ARRIBA, DE ATRAS DE LA CARA: a su derecha ahora
   // estan los relojes, y la voz no puede taparlos
   // (16/12, el autor via DEMO: en el relevo tapaba el rotulo del avion): sale de arriba de la placa del avion (`techo`)
   const techo = yo.techo != null ? yo.techo : yo.y;
-  const h = yo.alto || yo.lado, x0 = yo.x, y = techo - VOZ.aire - h;
+  // (22/12, el autor: "los indicadores esten DENTRO del avion") en la cabina va en la ventana de la radio, al alto del texto
+  const cab = enCabina(), h = cab ? o.filas.length * o.paso + 8 : yo.alto || yo.lado, x0 = yo.x, y = techo - VOZ.aire - h;
   ctx.font = o.font;
   let anchoTxt = 20;
   for (const f of o.filas) anchoTxt = Math.max(anchoTxt, medirTxt(f));
@@ -1937,9 +1939,13 @@ function drawVozPropia(yo, o) {
   const w = Math.min(der ? x0 + lado - VOZ.margen : W - VOZ.margen - x0, Math.ceil(anchoTxt) + PROPIA_PAD * 2);
   const e = 1 - Math.pow(1 - Math.max(0, Math.min(1, o.ease)), 3);     // entra rapido, frena al llegar
   const by = y + Math.round((1 - e) * (h + VOZ.aire));
+  const bx = der ? x0 + lado - w : x0;
+  if (cab) propiaCab = h * e; else subeTecho(y);
+  enPanel('radio', bx, y, w, h, () => cajaVozPropia(o, { bx, by, w, h, techo }));
+}
+function cajaVozPropia(o, { bx, by, w, h, techo }) {
   ctx.save();
   ctx.beginPath(); ctx.rect(0, 0, W, techo); ctx.clip();   // sale DE ATRAS de la cara (y de su placa)
-  const bx = der ? x0 + lado - w : x0;
   if (LOOK.una) { marcoPixel(bx, by, w, h, { fondo: '#070b0f', fondoA: 0.94, borde: P.acento, bordeA: 0.8, luz: '#1c262e' }); anotaVoz(bx, by, w, h); }
   else {
     ctx.globalAlpha = 0.94; ctx.fillStyle = '#070b0f'; ctx.fillRect(bx, by, w, h); anotaVoz(bx, by, w, h);
@@ -1954,7 +1960,6 @@ function drawVozPropia(yo, o) {
   }
   if (o.barra > 0) px(bx + 1, by + h - 2, (w - 2) * o.barra, 1, P.acento);
   ctx.restore();
-  subeTecho(y);
 }
 
 /** LAS TECLAS DE UNA LECCION (M1_CAMBIOS 8): una fila de plaquitas centradas, «ROTULO  tecla», que
@@ -2064,7 +2069,10 @@ function dibujarOtroCabina(v, k) {
   const alto = Math.max(CAB_CARA + 4, 10 + v.wrap.length * CAB_FILA + 2), total = 2 + CAB_CARA + tw;
   const x = Math.round(W / 2 - total / 2), y = Math.round(H - 3 - alto + (1 - e) * (alto + 4));
   pisoCabina.alto = (alto * DLG_K + 2) * e;
-  escalaDesde(W / 2, H - 3);   // (16/12: a la escala de los dialogos, desde el centro de abajo)
+  // (22/12, el autor: "los indicadores esten DENTRO del avion") en la ventana de la radio del tablero
+  enPanel('radio', x, y, total, alto, () => cajaOtroCabina(v, k, e, { x, y, total, alto, tw }));
+}
+function cajaOtroCabina(v, k, e, { x, y, total, alto, tw }) {
   ctx.save();
   ctx.globalAlpha = 0.92 * e; ctx.fillStyle = '#070b0f'; ctx.fillRect(x, y, total, alto); anotaVoz(x, y, total, alto);
   ctx.globalAlpha = e; ctx.strokeStyle = '#3a4c58'; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, total - 1, alto - 1);
@@ -2085,7 +2093,6 @@ function dibujarOtroCabina(v, k) {
   }
   if (v.barra > 0) px(x + 1, y + alto - 2, (total - 2) * v.barra, 1, P.acento);
   ctx.restore();
-  ctx.restore();   // (la escala de los dialogos)
 }
 
 function dibujarOtro(v, k, yo) {
@@ -2197,7 +2204,7 @@ export function drawCharla(w) {
   const dt = otroT < 0 || ahora < otroT ? 0 : Math.min(0.1, ahora - otroT);
   otroT = ahora;
   otroK = activa ? Math.min(1, otroK + dt / OTRO_ENTRA) : Math.max(0, otroK - dt / OTRO_ENTRA);
-  pisoCabina.alto = 0;
+  pisoCabina.alto = propiaCab; propiaCab = 0;
   if (otroK <= 0) { otroUlt = null; return; }
   if (otroUlt) dibujarOtro(otroUlt, otroK, yo);
 }

@@ -13,6 +13,27 @@ import { drawChispazos, manchaLuz, golpeLuz } from './chispazo.js';
 import { ctx, px, DW as W, DH as H, PZ, U, SC, SC_BASE, avisoFont, uiFont, labelFont, filaFont } from './ctx.js';
 import { enCabina } from '../core/cabina.js';
 import { CABINA_ANCLAS } from '../data/cabina_anclas.js';
+/** LA PLACA, ADENTRO DEL TABLERO (22/12, el autor: "los indicadores esten DENTRO del avion"): en primera persona, lo que `fn`
+ *  dibuja en la caja (x, y, w, h) del HUD se achica hasta entrar en la ventana `id` de la cabina (data/cabina_anclas.js).
+ *  `parte` = que tramo de la ventana usa ([0, 0.5] la mitad izquierda); `corta` = recortar lo que se pase. Afuera, `fn` y nada mas. */
+export function enPanel(id, x, y, w, h, fn, parte = null, corta = true) {
+  let a = enCabina() ? CABINA_ANCLAS[id] : null;
+  if (!a) return fn();
+  if (a.length === 3) a = [a[0] - a[2], a[1] - a[2], a[0] + a[2], a[1] + a[2]];
+  if (parte) a = [a[0] + (a[2] - a[0]) * parte[0], a[1], a[0] + (a[2] - a[0]) * parte[1], a[3]];
+  const k = Math.min((a[2] - a[0]) / U / w, (a[3] - a[1]) / U / h) * 0.97;
+  ctx.save();
+  if (corta) { ctx.beginPath(); ctx.rect(a[0] / U, a[1] / U, (a[2] - a[0]) / U, (a[3] - a[1]) / U); ctx.clip(); }
+  ctx.translate((a[0] + a[2]) / 2 / U, (a[1] + a[3]) / 2 / U); ctx.scale(k, k); ctx.translate(-(x + w / 2), -(y + h / 2));
+  const np = placas.length, v = { x: a[0] / U, y: a[1] / U, w: (a[2] - a[0]) / U, h: (a[3] - a[1]) / U };
+  try { return fn(); } finally {
+    ctx.restore();
+    // (sus cajas, donde SE VEN: ya achicadas; `ventana` la mira tools/hud_matriz.mjs)
+    const lleva = c => ({ x: v.x + v.w / 2 + (c.x - x - w / 2) * k, y: v.y + v.h / 2 + (c.y - y - h / 2) * k, w: c.w * k, h: c.h * k, ventana: v });
+    for (const c of placas.slice(np)) Object.assign(c, lleva(c));
+    if (id === 'piloto' && cajaPiloto) cajaPiloto.panel = lleva({ x: cajaPiloto.x, y: cajaPiloto.y, w: cajaPiloto.lado, h: cajaPiloto.alto });
+  }
+}
 import { drawManos } from './cabina.js';
 import * as glifos from './glifos.js';
 import { barraCaja, sectorAzul, agujaToque, casilleros, RAS_AZUL } from './pulsoRas.js';
@@ -916,7 +937,8 @@ const placas = [];
 /** Las cajas de los instrumentos del ultimo drawHUD (y la de la cara), en la grilla de DISEÑO. */
 export function placasHud() {
   if (!cajaPiloto) return placas;
-  const cp = { x: cajaPiloto.x, y: cajaPiloto.y, w: cajaPiloto.lado, h: cajaPiloto.alto };
+  const cp = cajaPiloto.panel || { x: cajaPiloto.x, y: cajaPiloto.y, w: cajaPiloto.lado, h: cajaPiloto.alto };
+  if (cajaPiloto.panel) return placas.concat([cp]);   // (en la cabina la cara va en su ventana, achicada: enPanel)
   // (30/11: la cara ya puede venir en `placas` —su placa la registra—; no se cuenta dos veces)
   return placas.some(c => c.x === cp.x && c.y === cp.y && c.w === cp.w && c.h === cp.h) ? placas : placas.concat([cp]);
 }
@@ -1768,7 +1790,7 @@ function drawMisilesA(visto, sw) {
   swK = sw && sw.dentro ? Math.min(1, swK + ds / RADAR_ENTRA) : Math.max(0, swK - ds / RADAR_ENTRA);
   const una = (id, n, k, nombre, carga, sale, colN, colB, llama, por = 0) => {
     if (k <= 0) return;
-    enZona(id, () => {
+    enZona(id, () => enPanel('avisos', MARGEN, MARGEN + FILA_A + 2 + n * (MIS_H + 2), Math.min(84, anchoEsqA()), MIS_H, () => {
       const w = Math.min(84, anchoEsqA()), x = MARGEN - Math.round((w + MARGEN) * Math.pow(1 - k, 3)), y = MARGEN + FILA_A + 2 + n * (MIS_H + 2);
       if (conChapa('MISILES')) { misilA(id, x, y, w, nombre, carga, sale, lat, id === 'radar' ? visto || dart : viva, por, subio && Math.floor(ola.t * 6) % 2); return; }
       plate(x, y, w, MIS_H);
@@ -1778,7 +1800,7 @@ function drawMisilesA(visto, sw) {
       px(bx, y + 3, bw, 3, BAL_APAGADA); px(bx, y + 3, Math.round(bw * Math.max(0, Math.min(1, carga))), 3, colB);
       if (id === 'radar') ecoChapitas(bx, y + 2, bw);
       if (por > 1) { ctx.font = 'bold 6px monospace'; ctx.textAlign = 'right'; ctx.fillStyle = subio && Math.floor(ola.t * 6) % 2 ? '#8a3a26' : P.warn; ctx.fillText('x' + por, x + w - 3, y + 6.6); ctx.textAlign = 'left'; }
-    });
+    }, n ? [0.5, 1] : [0, 0.5]));
   };
   const fase = sw ? sw.fase : 'fuera', viva = fase === 'fija' || fase === 'salva', C = colDefensa(sw && sw.tipo);
   una('radar', 0, radarK, 'SEA DART', dart ? 1 : run.detection, dart, visto || dart ? (lat ? P.warn : '#b04630') : P.dim, P.warn, P.accent, ola.n);
@@ -2664,10 +2686,17 @@ function drawCartel() {
   } else pilaX = null;   // (13/12: la pila ya no va al centro — no hay avion que esquivar)
   const techoIni = techo;
   pilaW = 0; pilaIzq = W;
+  const pila = () => {
   for (const a of lista) {
     if (a.k <= 0) continue;
     const h = drawUnCartel(a, techo);   // (devuelve lo que ocupo, contando si tuvo que bajar)
     techo += (h + 2) * a.k;
+  }
+  };
+  if (!enCabina()) pila();
+  else if (lista.some(a => a.k > 0)) {   // en la cabina: en la ventana de la radio, y si alguien esta hablando, en la de los avisos
+    const alto = Math.max(15, H - 3 - pisoCabina.alto - techoIni), an = alto > 20 ? 124 : 108;
+    enPanel(pisoCabina.alto > 0 ? 'avisos' : 'radio', W / 2 - an / 2, techoIni, an, alto + 1, pila);
   }
   pilaAlto = techo - techoIni;
 }
@@ -3382,11 +3411,11 @@ function rafagaArco(cx, cy, rr, ang, R) {
 // LA TEMPERATURA EXTERIOR (20/11, el autor: "otro indicador de temperatura exterior, perilla, grados centigrados, y
 // un icono que indique frio, templado y calor… prevencion de engelamiento"). LAS ISLAS: arriba de la brujula; en la
 // CABINA, en el relojito de arriba del panelito izquierdo (hornear_cabina.py `tablero_izq`, (-0,352; -0,262) r 0,030
-// sobre el tablero), proyectado con la camara del juego como las anclas (F 135, HOR 96): ANCLA_TEMP.
+// sobre el tablero), proyectado con la camara del juego como las anclas (F 135, HOR 96): su ancla es `temp`.
 // La escala va de -20 a +30 °C; la franja celeste es la del HIELO (+1 para abajo: con humedad, se junta). El icono:
 // un termometro azul con un copo (frio, hasta +2), verde (templado, hasta +15) o rojo con sol (calor). Con hielo
 // juntandose el borde va celeste, y critico cuando ya hay mucho.
-const ANCLA_TEMP = [143.53, 167.82, 8.22], T_MIN = -20, T_MAX = 30;
+const T_MIN = -20, T_MAX = 30;
 // LA ESCARCHA (21/11, el autor: "congelamos el indicador de hielo cuando las alas estan congeladas, y el borde de la
 // vida tambien; y cuando se derriten se convierten en agua y se van"): cristales que crecen desde el borde de la caja
 // hacia adentro a medida que se junta hielo (`nivel` 0..1, run.hielo), y un velo celeste encima. Cada cristal tiene su
@@ -3948,8 +3977,10 @@ function drawTemperatura(x, y, t) {
   if (!enCabina() || enTablero) return fn();
   // EN CABINA, a su relojito (el mismo traslado y escala que `alTablero`)
   ctx.save();
-  ctx.translate(ANCLA_TEMP[0] / U, ANCLA_TEMP[1] / U);
-  const k = (ANCLA_TEMP[2] / U) / 12.5; ctx.scale(k, k);
+  const an = CABINA_ANCLAS.temp;
+  if (!an) { ctx.restore(); return; }   // (el Super Etendard no lo lleva)
+  ctx.translate(an[0] / U, an[1] / U);
+  const k = (an[2] / U) / 12.5; ctx.scale(k, k);
   ctx.translate(-(x + 13), -(y + 16));
   enTablero = true; fn(); enTablero = false;
   ctx.restore();
@@ -5059,7 +5090,11 @@ function cajaSquad() {
   return { ax, ay: pie, x: enCabina() ? ax - SQ_W : ax, y: pie - h, w: SQ_W, h, k };
 }
 // (17/12) la columna se anota SIEMPRE en su zona, la llame quien la llame (render/squad.js la dibuja en el relevo)
-export function drawSquadPips() { return enZona('squad', squadPips); }
+export function drawSquadPips() {
+  if (!enCabina()) return enZona('squad', squadPips);
+  const c = cajaSquad();
+  return enZona('squad', () => enPanel('squad', c.ax - c.w * c.k, c.ay - (c.h + 10) * c.k, (c.w + 5) * c.k, (c.h + 10) * c.k, squadPips, null, false));
+}
 function squadPips() {
   if (conChapa('ESCUADRILLA')) { if (avionA) prestaAlta(avionA); columnaA(); return; }   // (el relevo la dibuja sin pasar por drawHUD)
   // QUIEN VUELA Y QUIEN CAYO SALEN DE LA FILA (core/squad.js), no de la cuenta de vidas
@@ -6250,7 +6285,7 @@ export function drawHUD(h) {
   // …O SI ESTAS FUERA DEL HORIZONTE DE RADAR (PLAN_NAFTA_ALCANCE N2): el panel es el que lo dice
   // desde el 25/9, asi que en una mision con ruta tiene que estar aunque no haya sistema de busqueda.
   if (h.estrellas > 0 || h.busqueda || h.fueraRadar) {
-    enZona('alerta', () => drawAlerta(xIz, ty, anchoEsqA(), h.estrellas | 0, h.escondite, !!h.fueraRadar, !!h.radarPropio, h.radarBandera || null));
+    enZona('alerta', () => enPanel('zona', xIz, ty, anchoEsqA(), ALERTA_H, () => drawAlerta(xIz, ty, anchoEsqA(), h.estrellas | 0, h.escondite, !!h.fueraRadar, !!h.radarPropio, h.radarBandera || null)));
     ty += ALERTA_H + AIRE;
   }
   // …Y DEBAJO, LA CARGA DEL RADAR con su arma (el Sea Dart), que entra y sale sola (ver drawMisilesA). (23/11, el autor:
@@ -6265,11 +6300,11 @@ export function drawHUD(h) {
   // EL PUNTAJE EN EL CICLO (16/10: "los puntos en ambos modos siempre se muestran"). En POR LA PATRIA
   // ya esta en la cinta de arriba; en el ciclo la cinta es del blanco, asi que va su placa aca.
   // (y en LAS ISLAS, que no tienen cinta: el sobrevuelo junta puntos — 23/11)
-  if (h.brujula && !(gameMode === 'cycle' && h.suelto)) { if (!filaA) { enZona('pts', () => drawPuntos(xIz, ty)); ty += 12 + AIRE; } }
+  if (h.brujula && !(gameMode === 'cycle' && h.suelto)) { if (!filaA) { enZona('pts', () => enPanel('pts', xIz, ty, 46, 12, () => drawPuntos(xIz, ty))); ty += 12 + AIRE; } }
   // EL CONTADOR DE LA MISION (26/11, el autor: "arriba un contador separado del mensaje principal: una cosa es la accion que
   // se solicita y otra el contador general de la mision activa"): BALSAS 1/2 en su placa, debajo de los puntos
   if (h.contador) { if (filaA) derA.push(['contador', anchoContador(h.contador), (x, y) => drawContador(x, y, h.contador)]); else { enZona('contador', () => drawContador(xIz, ty, h.contador)); ty += 12 + AIRE; } }
-  enZona('avisoAlarmas', () => drawAvisoAlarmas(xIz, misilesAbajoA() + 1, Math.min(84, anchoEsqA())));
+  enZona('avisoAlarmas', () => enPanel('radio', xIz, misilesAbajoA() + 1, Math.min(84, anchoEsqA()), AVISO_ALA_H, () => drawAvisoAlarmas(xIz, misilesAbajoA() + 1, Math.min(84, anchoEsqA()))));
   if (dxIzq) { ctx.restore(); placaDx = 0; }
   if (run.squad > 1) enZona('squad', drawSquadPips); else enZona('squad', drawPeruSolo);   // (17/12: los Mirage del PERU, con o sin escuadrilla)
   if (h.informe) enZona('informe', () => drawInforme(h.informe));
@@ -6548,8 +6583,8 @@ export function drawHUD(h) {
   // LOS CARTELES QUE SALEN DE ATRAS DE CADA CAJA (antes de la fila: quedan detras y asoman por arriba)
   drawAvisosCaja();
   // LA CARA DEL PILOTO, en la esquina de la fila (ver drawPiloto).
-  enZona('piloto', () => drawPiloto(h.charlaVoz, h.pilotoAvion, h.avionNombre));
-  enZona('pirueta', drawPirueta);
+  enZona('piloto', () => enPanel('piloto', PIL_X(), PIL_Y() - 8, PILOTO.lado, PILOTO.alto + 8, () => drawPiloto(h.charlaVoz, h.pilotoAvion, h.avionNombre), null, false));
+  enZona('pirueta', () => enPanel('piloto', PIL_X(), PIL_Y() - 8, PILOTO.lado, PILOTO.alto + 8, drawPirueta, null, false));
   zonaId = 'fila';   // (lo que sigue es la fila del tablero: la mira filaFija)
 
   // ---- LA NAFTA (izquierda, al lado de SALUD) y LA CHANCHA (derecha, con lo que se carga) ------
@@ -6712,6 +6747,7 @@ export function drawHUD(h) {
   if (radarP.tiene) {
     if (radarEnFila) radarReloj(X_RADAR, CUADROS_Y);
     else if (radarArriba) radarReloj(X_CARGA, yRadarArriba);
+    else if (CABINA_ANCLAS.radar) { enTablero = true; enPanel('radar', X_CARGA, CUADROS_Y, CUADRO, CUADRO, () => radarReloj(X_CARGA, CUADROS_Y), null, false); enTablero = false; }
     else radarPropio(X_CARGA, CUADROS_Y - AIRE - ALERTA_H);
   }
   donde.radar = radarEnFila ? [X_RADAR + CUADRO / 2, CUADROS_Y] : radarArriba ? [X_CARGA + CUADRO / 2, yRadarArriba]
@@ -6892,7 +6928,7 @@ export function drawHUD(h) {
   // (26/11, el autor: "estoy harto de que la UI de pasillo difiera de la isla… no puede haber 2 indicadores uno arriba del
   // otro"): la regla del PASILLO — la brujula va en el lugar del termometro solo si el avion no lo tiene; nunca apilada.
   // Con termometro, el rumbo al objetivo lo da la marca en pantalla (game.js, con su flecha al costado si quedo atras)
-  if (bru && enCabina() && !h.temp) drawBrujula(X_MACH, CUADROS_Y, bru);
+  if (bru && enCabina()) drawBrujula(X_MACH, CUADROS_Y, bru);
   // (afuera de la cabina: GRANDE en el lugar libre de la fila —xBrujula—; si la fila esta llena, chica en la SALUD — 6/12)
   else if (bru && xBrujula !== null) { drawBrujula(xBrujula, CUADROS_Y, bru); cajaBrujula = SU ? zonaSu('brujula') : { x: xBrujula, y: CUADROS_Y, w: CUADRO, h: CUADRO, grande: true }; }
   // (21/11, el autor: "no pongas arriba el coso, metelo todo en horizontal"): en la fila, en el lugar que era el

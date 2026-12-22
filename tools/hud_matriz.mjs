@@ -164,29 +164,35 @@ test('el HUD sin pisarse: el LIBRO DE VUELO', { skip: RAPIDA }, () => {
     soltar();
   });
 });
-// LA CABINA, IGUAL QUE AFUERA (19/12, el autor via DEMO: "Sí, igualalas"): alarmas, los dos misiles y el aviso del radar, las mismas
-// cajas en las dos vistas, en cada avion; y en la cabina tampoco se pisa nada
+// LA CABINA TIENE SU TABLERO (22/12, el autor: "los indicadores esten DENTRO del avion"; reemplaza al "igualalas" del 19/12, que las
+// queria en el mismo lugar que afuera): alarmas, los dos misiles y el aviso del radar ESTAN, cada una adentro de su ventana, en cada
+// avion; y en la cabina tampoco se pisa nada
 const COMUNES = ['alerta', 'radar', 'seawolf', 'avisoAlarmas'];
-test('la cabina: las placas de afuera, en el mismo lugar', () => {
-  const comunes = () => COMUNES.map(id => id + hud.cajasHud().filter(b => b.id === id).map(caja).join(''));
+test('la cabina: las placas de afuera, adentro del tablero', () => {
+  const adentro = b => b.ventana && b.x >= b.ventana.x - 0.5 && b.y >= b.ventana.y - 0.5
+    && b.x + b.w <= b.ventana.x + b.ventana.w + 0.5 && b.y + b.h <= b.ventana.y + b.ventana.h + 0.5;
   const mira = (nombre, sq, peru) => {
     peorCaso(sq, peru);
-    const afuera = comunes();
     for (const id of COMUNES) assert.ok(hud.cajasHud().some(b => b.id === id), `${nombre}: falta ${id}`);
     w.__primeraPersona(true);
     try {
       cuadros(1);
-      assert.deepEqual(comunes(), afuera, `${nombre} ×${sq}: las placas de la cabina no son las de afuera`);
+      for (const id of COMUNES) {
+        const suyas = hud.cajasHud().filter(b => b.id === id);
+        assert.ok(suyas.length, `${nombre} ×${sq}: en la cabina falta ${id}`);
+        assert.deepEqual(suyas.filter(b => !adentro(b)).map(caja), [], `${nombre} ×${sq}: ${id} se sale de su ventana`);
+      }
       assert.deepEqual(choques(), [], `${nombre} ×${sq}: se pisan en la cabina`);
       const p = hud.squadPaso(); assert.equal(p.paso, p.lleno, `${nombre} ×${sq}: la escuadrilla se aprieta en la cabina`);
     } finally { w.__primeraPersona(false); soltar(); }
   };
-  for (const modo of ['cycle', 'survival']) for (const key of RAPIDA ? ['sky', 'dagger'] : aviones()) for (const [sq, peru] of [[1, false], [8, true]]) {
+  const solo = process.env.HUD_MODO, avs = process.env.HUD_AVION ? [process.env.HUD_AVION] : RAPIDA ? ['sky', 'dagger'] : aviones();
+  for (const modo of solo === 'libro' ? [] : solo ? [solo] : ['cycle', 'survival']) for (const key of avs) for (const [sq, peru] of [[1, false], [8, true]]) {
     w.__ciclo(key, modo);
     assert.notEqual(hasta(() => estado() === 'play', 900), -1, `cabina ${modo} ${key}: nunca llego a volar`);
     mira(`${modo} ${key}`, sq, peru);
   }
-  if (!RAPIDA) for (const s of w.__libroSalidas()) s.aviones.forEach((av, i) => {
+  if (!RAPIDA && (!solo || solo === 'libro')) for (const s of w.__libroSalidas()) s.aviones.forEach((av, i) => {
     w.__libroVolar(s.id, i);
     assert.notEqual(hasta(() => estado() === 'play', 3600), -1, `cabina LIBRO ${s.id} ${av}: nunca llego a volar`);
     mira(`LIBRO ${s.id} ${av}`, run.squad || 1, false);

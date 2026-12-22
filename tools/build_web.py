@@ -138,9 +138,9 @@ def main():
         js, _ = sub_path(js, f'../assets/planes/{d}/sheet3.png', '')
     # LA CABINA DE PRIMERA PERSONA (render/cabina.js, 960x540, ~280 KB): TAMPOCO entra. En la web la
     # vista de cabina se juega sin el dibujo del tablero (se ve el mundo y el HUD de siempre).
-    js, _ = sub_path(js, '../assets/planes/cabina.png', '')
-    js, _ = sub_path(js, '../assets/planes/cabina_palanca.png', '')
-    js, _ = sub_path(js, '../assets/planes/cabina_acelerador.png', '')
+    for c in ('sky', 'dagger', 'supere'):
+        for parte in ('', '_palanca', '_acelerador', '_espejo_izq', '_espejo_der'):
+            js, _ = sub_path(js, f'../assets/planes/cabina_{c}{parte}.png', '')
     # CAPAS DE CARGA (tanques y bombas): NO se re-embeben. Su ruta se ARMA en data/planes.js
     # (carpeta de la hoja + nombre de la capa + sufijo), asi que no aparece literal en el bundle y
     # esta pasada no la puede ver. En la web el avion vuela limpio — el fallback de siempre — y el

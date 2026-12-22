@@ -254,6 +254,7 @@ import { MIRA_IDS } from './render/miras.js';
 import * as momRender from './legacy/momentum_render.js';
 import { miraVuelo } from './render/miras.js';
 import { drawCabina } from './render/cabina.js';
+let cabinaLuego = null;   // la cabina de este cuadro, a dibujar despues de los tintes del mundo
 import { glifosDe } from './render/glifos.js';
 import { pitchTarget, applyEnergy, applyDrag, scrapeLimit, speedTarget, windFactor,
          PITCH_LERP, SCRAPE_RECOVER, SCRAPE_LIFT, AFTER_STEP, AFTER_MAX } from './core/physics.js';
@@ -12155,9 +12156,13 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
             ...caza.snapshot().map(h => ({ l: h.x - plane.x, up: h.y - plane.y, d: CABINA.PZ_AFUERA - h.z, bank: h.bank || 0, tipo: 'caza' })),
             ...missiles.filter(m => !m.done && m.z < PZ).map(m => ({ l: m.x - plane.x, up: (m.y || 0) - plane.y, d: PZ - m.z, tipo: 'misil' })),
           ];
-          conUI(() => drawCabina(atras, contactos));   // (22/12: tiembla con sus relojes)
-          const apunta = proj(plane.x, plane.y + plane.pitch * 5, 70);   // la mira va SOBRE el vidrio
-          miraVuelo(PLANES[selPlane] && PLANES[selPlane].key, cfg.mira, W / 2 + cm.x, apunta.y + (hzP || 0) + cm.y, 17, 0.9);
+          // (22/12) se dibuja mas abajo, DESPUES de la noche y del verde del radar: son el aire de afuera, y la tapaban
+          cabinaLuego = () => {
+            const key = PLANES[selPlane] && PLANES[selPlane].key;
+            conUI(() => drawCabina(atras, contactos, key));   // (22/12: tiembla con sus relojes)
+            const apunta = proj(plane.x, plane.y + plane.pitch * 5, 70);   // la mira va SOBRE el vidrio
+            miraVuelo(key, cfg.mira, W / 2 + cm.x, apunta.y + (hzP || 0) + cm.y, 17, 0.9);
+          };
         }
 
         ctx.textAlign = 'center';
@@ -12255,6 +12260,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // que la red: quien apago RED DE RADAR no quiere que el radar le pinte la pantalla.
       // (de noche ya se dibujo, ANTES de la oscuridad — ver `tinteRadar` arriba)
       tinteRadar();
+      if (cabinaLuego) { cabinaLuego(); cabinaLuego = null; }   // LA CABINA, en todo estado (tambien en la caida)
       // HUD en GRILLA DE DISEÑO (320x180): se dibuja con ctx.scale(U). Ver la nota de DW/DH en
       // render/ctx.js — U x SC da 3 exacto, asi que no hay medio pixel ni borroneo.
       // LA CINTA DE FORMACION va ADENTRO del ctx.scale(U): es HUD, o sea grilla de DISEÑO (320x180),

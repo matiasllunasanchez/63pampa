@@ -1,37 +1,127 @@
 // LA CABINA EN PRIMERA PERSONA (docs/sistemas/PLAN_PRIMERA_PERSONA.md, F2 — 14/10/2026).
 //
 // La imagen la hornea Blender desde el ojo del piloto con LA MISMA proyeccion del juego (tools/blender/
-// hornear_cabina.py): se dibuja tal cual, a pantalla completa y clavada — la cabina es el avion; lo que
+// hornear_cabinas.py): se dibuja tal cual, a pantalla completa y clavada — la cabina es el avion; lo que
 // rola y cabecea es el mundo de atras. Al doble (960x540): el buffer del juego.
 //
-// Las ANCLAS (data/cabina_anclas.js) dicen donde cae cada reloj del tablero y el colimador. F3 dibuja
-// ahi los relojes vivos de render/hud.js; hoy el HUD de siempre sigue encima.
+// Las ANCLAS (data/cabina_anclas.js) dicen donde cae cada reloj, cada ventana del tablero y el colimador: ahi dibuja
+// render/hud.js sus relojes vivos y sus placas.
 //
 // Sin la imagen (todavia no cargo) no se dibuja cabina: se ve el mundo y el HUD, nada se rompe.
 import { ctx, cv, W, H, HOR, SC, F } from './ctx.js';
 import { inp } from '../core/input.js';
 import { run } from '../core/run.js';
-import { CABINA_CAPAS, CABINA_ANCLAS } from '../data/cabina_anclas.js';
+import { CABINA_CAPAS, CABINA_ANCLAS, cabinaDe, ponerCabina } from '../data/cabina_anclas.js';
+import { cfg, plane } from '../core/state.js';
+import { esNoche } from '../data/noche.js';
+import { luzMetal } from './unaImagen.js';
+import { theme } from './theme.js';
 
-const IMG = new Image();
-IMG.src = '../assets/planes/cabina.png';
+// UNA CABINA POR AVION (22/12, el autor: "que cada cabina de cada avion sea distinta"): se carga la del avion que se vuela, la
+// primera vez que se pide. (rutas literales: tools/build_web.py las ve y las saca del build web)
+const RUTAS = {
+  sky: { base: '../assets/planes/cabina_sky.png', palanca: '../assets/planes/cabina_sky_palanca.png', acelerador: '../assets/planes/cabina_sky_acelerador.png',
+    espejo_izq: '../assets/planes/cabina_sky_espejo_izq.png', espejo_der: '../assets/planes/cabina_sky_espejo_der.png' },
+  dagger: { base: '../assets/planes/cabina_dagger.png', palanca: '../assets/planes/cabina_dagger_palanca.png', acelerador: '../assets/planes/cabina_dagger_acelerador.png',
+    espejo_izq: '../assets/planes/cabina_dagger_espejo_izq.png', espejo_der: '../assets/planes/cabina_dagger_espejo_der.png' },
+  supere: { base: '../assets/planes/cabina_supere.png', palanca: '../assets/planes/cabina_supere_palanca.png', acelerador: '../assets/planes/cabina_supere_acelerador.png',
+    espejo_izq: '../assets/planes/cabina_supere_espejo_izq.png', espejo_der: '../assets/planes/cabina_supere_espejo_der.png' },
+};
+const JUEGOS = {};
+let IMG = new Image(), puesta = null;
+export function avionCabina(key) {
+  const c = cabinaDe(key);
+  if (c === puesta) return;
+  puesta = c; ponerCabina(c);
+  if (!JUEGOS[c]) { JUEGOS[c] = {}; for (const n in RUTAS[c]) { JUEGOS[c][n] = new Image(); JUEGOS[c][n].src = RUTAS[c][n]; } }
+  const J = JUEGOS[c];
+  IMG = J.base; CAPA.palanca = J.palanca; CAPA.acelerador = J.acelerador;
+  for (const n of ['espejo_izq', 'espejo_der']) ESPEJO[n] = { img: J[n], cv: null };
+}
+
+// LA LUZ DE AFUERA ENTRA (22/12): el horneado es neutro y aca toma el color del cielo, con un filo claro en los cantos de
+// arriba; de noche queda a oscuras y las luces rojas del tablero alumbran los relojes. Se calcula UNA vez por imagen y cielo,
+// en un lienzo aparte (nunca se lee el canvas del juego).
+const TENIDAS = new Map();
+let enIslas = false;
+const rgb = c => (c[0] === '#' ? [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)) : c.match(/\d+/g).map(Number));
+const NARANJA = (o, i) => o[i + 3] > 100 && o[i] > 90 && o[i] - o[i + 2] > 45 && o[i] - o[i + 1] > 18;
+function conLuz(im, base) {
+  const noche = esNoche(cfg.sky) && !enIslas, id = [im.src, enIslas, cfg.sky, theme.sky.metal].join('|');
+  if (TENIDAS.has(id)) return TENIDAS.get(id);
+  const c = document.createElement('canvas'), w = c.width = im.naturalWidth, h = c.height = im.naturalHeight;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(im, 0, 0);
+  const D = g.getImageData(0, 0, w, h), d = D.data, o = new Uint8ClampedArray(d);
+  const filo = enIslas ? [196, 204, 212] : rgb(theme.sky.sunGlow), kf = noche ? 0.30 : 0.55;
+  const k = noche ? [0.20, 0.25, 0.36] : rgb(luzMetal() || '#ffffff').map(v => 1.12 * v / 255);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = (y * w + x) * 4;
+    if (!o[i + 3]) continue;
+    let q = i;
+    if (base && NARANJA(o, i)) {   // el filito naranja que deja el horno en los cantos: toma el color del vecino mas oscuro
+      let n = 0, min = 1e9, cand = i;
+      for (let a = -2; a <= 2; a++) for (let e = -2; e <= 2; e++) {
+        const X = x + a, Y = y + e, j = (Y * w + X) * 4;
+        if (X < 0 || Y < 0 || X >= w || Y >= h) continue;
+        if (NARANJA(o, j)) n++;
+        else if (o[j + 3] > 200 && o[j] + o[j + 1] + o[j + 2] < min) { min = o[j] + o[j + 1] + o[j + 2]; cand = j; }
+      }
+      if (n < 12) q = cand;
+    }
+    const hondo = base ? 1 - 0.38 * Math.max(0, (y / h - 0.45) / 0.55) : 0.95;   // (mas oscuro hacia el piso)
+    let arriba = 0;
+    for (let n = 1; n <= 3 && !arriba; n++) if (y >= n && o[((y - n) * w + x) * 4 + 3] < 30) arriba = n;
+    const a = kf * [0, 1, 0.5, 0.22][arriba];
+    for (let n = 0; n < 3; n++) { const v = o[q + n] * k[n] * hondo; d[i + n] = v + (filo[n] - v) * a; }
+  }
+  g.putImageData(D, 0, 0);
+  if (noche && base) {
+    g.globalCompositeOperation = 'source-atop';
+    for (const n in CABINA_ANCLAS) {
+      const A = CABINA_ANCLAS[n];
+      if (A.length !== 3 || A[2] < 7.4 || n === 'chancha' || n === 'radar') continue;
+      const R = A[2] * 4.6, q = g.createRadialGradient(A[0] * 2, A[1] * 2 - 8, 2, A[0] * 2, A[1] * 2 - 8, R);
+      q.addColorStop(0, 'rgba(255,120,80,0.34)'); q.addColorStop(1, 'rgba(255,90,50,0)');
+      g.fillStyle = q; g.fillRect(A[0] * 2 - R, A[1] * 2 - 8 - R, R * 2, R * 2);
+    }
+  }
+  if (TENIDAS.size > 24) TENIDAS.clear();
+  TENIDAS.set(id, c);
+  return c;
+}
+// EL VIDRIO: dos bandas apenas claras que se corren con el alabeo, y el tinte verdoso de la mira
+let bandas = null;
+function drawVidrio() {
+  if (!bandas) {
+    bandas = document.createElement('canvas'); bandas.width = 200; bandas.height = 270;
+    const g = bandas.getContext('2d');
+    for (const [x, an, a] of [[40, 34, 0.10], [92, 12, 0.07]]) {
+      const q = g.createLinearGradient(x, 0, x + an, 0);
+      q.addColorStop(0, 'rgba(255,255,255,0)'); q.addColorStop(0.5, `rgba(255,255,255,${a})`); q.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = q; g.fillRect(x, 0, an, 270);
+    }
+  }
+  ctx.save();
+  if (esNoche(cfg.sky)) ctx.globalAlpha *= 0.45;
+  ctx.beginPath(); ctx.rect(140, 0, 200, 125); ctx.clip();
+  ctx.translate(250 + (plane.bank || 0) * 40, -30); ctx.rotate(0.5); ctx.drawImage(bandas, -100, 0);
+  ctx.restore();
+  const ancho = CABINA_ANCLAS.radar && puesta === 'supere' ? 50 : 26;
+  ctx.fillStyle = 'rgba(150,215,190,0.07)'; ctx.fillRect(W / 2 - ancho / 2, ancho > 26 ? 78 : 83, ancho, 62);
+}
 const lista = () => IMG.complete && IMG.naturalWidth > 0;
 
-// LAS MANOS SE MUEVEN CON EL MANDO (el autor, 15/10): la palanca con la mano derecha (3x3 poses: fila =
-// picar / centro / trepar, columna = izquierda / centro / derecha) y el acelerador con la izquierda
-// (freno / normal / turbo), horneados aparte (tools/blender/armar_cabina.py). Se elige la pose de lo que
-// el jugador APRIETA, no del avion: es su mano.
+// LAS MANOS SE MUEVEN CON EL MANDO (el autor, 15/10): la palanca con la derecha —una sola pose que GIRA sobre su pie, de
+// corrido (22/12; antes saltaba entre 3x3)— y el acelerador con la izquierda (freno / normal / turbo), horneados aparte
+// (tools/blender/armar_cabinas.py). Sale de lo que el jugador APRIETA, no del avion: es su mano.
 const CAPA = {};
-// (rutas literales: tools/build_web.py las ve y las saca del build web, como la base)
-for (const [n, src] of [['palanca', '../assets/planes/cabina_palanca.png'], ['acelerador', '../assets/planes/cabina_acelerador.png']]) {
-  CAPA[n] = new Image(); CAPA[n].src = src;
-}
-function drawCapa(n, fila, col) {
+const PIE = { x: 240, y: 424, giro: 0.15, cabeceo: 5, vel: 11 }, baston = { l: 0, c: 0, t: 0 };
+function drawCapa(n, col) {
   const im = CAPA[n], c = CABINA_CAPAS[n];
-  if (!(im.complete && im.naturalWidth && c)) return;
-  ctx.drawImage(im, col * c.fw, fila * c.fh, c.fw, c.fh, c.x, c.y, c.w, c.h);
+  if (!(im && im.complete && im.naturalWidth && c)) return;
+  ctx.drawImage(conLuz(im), col * c.fw, 0, c.fw, c.fh, c.x, c.y, c.w, c.h);
 }
-const signo = v => v > 0.3 ? 1 : v < -0.3 ? -1 : 0;
 
 // LOS RELOJES DE RELLENO ANDAN (20/11, el autor: "las agujas que no tienen indicador y son solo relleno hay que
 // ponerlas que se muevan, tiemblen y cada tanto bajen o suban, alguna mas fija y mas lenta y otra mas rapida"): el
@@ -81,11 +171,7 @@ function drawAgujas() {
 // se copia una franja vertical de ese lado, con el horizonte a la altura donde el espejo lo tiene, y se dibuja
 // DADA VUELTA, un poco oscurecida (es un vidrio) y recortada con la forma del vidrio (assets/planes/cabina_espejo_*,
 // horneada con la cabina). Asi el espejo cambia con el cielo, el horizonte que rola, el clima y la tierra o el mar.
-const ESPEJO = {};
-for (const [n, src] of [['espejo_izq', '../assets/planes/cabina_espejo_izq.png'], ['espejo_der', '../assets/planes/cabina_espejo_der.png']]) {
-  ESPEJO[n] = { img: new Image(), cv: null };
-  ESPEJO[n].img.src = src;
-}
+const ESPEJO = {};   // (los llena avionCabina)
 const ESPEJO_HOR = 0.58;   // a que altura del vidrio cae el horizonte (el mar abajo, como el horneado)
 const ESPEJO_ZOOM = 1.9;   // cuanto mundo entra: la franja que se copia es este tanto mas grande que el vidrio
 function copiarEspejos(atras, contactos) {
@@ -159,17 +245,20 @@ function vidrio(E, x, tw, th) {
 function drawEspejos() {
   for (const n in ESPEJO) {
     const E = ESPEJO[n], c = CABINA_CAPAS[n];
-    if (E.listo) ctx.drawImage(E.cv, c.x, c.y, c.w, c.h);
+    if (E.listo && E.cv) ctx.drawImage(E.cv, c.x, c.y, c.w, c.h);
   }
 }
 
-/** `atras` = el cuadro de la camara de atras (las islas) o null; `contactos` = lo que viene de atras en el pasillo. */
-export function drawCabina(atras = null, contactos = null) {
+/** `key` = el avion que se vuela; `atras` = el cuadro de la camara de atras (las islas) o null; `contactos` = lo que viene de atras en el pasillo. */
+export function drawCabina(atras = null, contactos = null, key = null) {
+  avionCabina(key);
   if (!lista()) return;
   const s = ctx.imageSmoothingEnabled;
   ctx.imageSmoothingEnabled = false;
   copiarEspejos(atras, contactos);   // (ANTES de la cabina: lo que se copia es el mundo)
-  ctx.drawImage(IMG, 0, 0, W, H);
+  enIslas = !!atras;
+  drawVidrio();
+  ctx.drawImage(conLuz(IMG, true), 0, 0, W, H);
   drawEspejos();
   drawAgujas();
   drawManos();
@@ -183,9 +272,14 @@ export function drawManos() {
   if (!lista()) return;
   const s = ctx.imageSmoothingEnabled;
   ctx.imageSmoothingEnabled = false;
-  const lado = signo((inp.r - inp.l) + (inp.rollAx || 0));
-  const cabeceo = signo(inp.u - inp.d);                       // + trepar = palanca atras
-  drawCapa('acelerador', 0, inp.brake ? 0 : (inp.turbo || run.boost) ? 2 : 1);
-  drawCapa('palanca', cabeceo + 1, lado + 1);
+  const tope = v => Math.max(-1, Math.min(1, v)), t = performance.now(), k = Math.min(1, Math.min(0.1, (t - baston.t) / 1000) * PIE.vel);
+  baston.t = t;
+  baston.l += (tope((inp.r - inp.l) + (inp.rollAx || 0)) - baston.l) * k;
+  baston.c += (tope(inp.u - inp.d) - baston.c) * k;           // + trepar = palanca atras
+  drawCapa('acelerador', inp.brake ? 0 : (inp.turbo || run.boost) ? 2 : 1);
+  ctx.save();
+  ctx.translate(PIE.x, PIE.y + baston.c * PIE.cabeceo); ctx.rotate(baston.l * PIE.giro); ctx.translate(-PIE.x, -PIE.y);
+  drawCapa('palanca', 0);
+  ctx.restore();
   ctx.imageSmoothingEnabled = s;
 }
