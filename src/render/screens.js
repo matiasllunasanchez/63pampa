@@ -6,7 +6,7 @@
 import * as glifos from './glifos.js';
 import { fichaPapel, cintaAncha, hojaPegada } from './papel.js';
 import { ctx, KSC, U, DW as W, DH as H, px, wrapText, titleFont, menuFont, labelFont, handFont, juanFont, rotuloChicoFont, avisoFont, uiFont, tinta, lapiz, fuenteCruda } from './ctx.js';
-import { tituloLogo, anchoTitulo, entra, maquina, insignia } from './estilo.js';
+import { tituloLogo, anchoTitulo, entra, maquina, insignia, letraPestania } from './estilo.js';
 import { P, UI } from '../data/palette.js';
 import { T, L, tx, getLang, fechaMin } from '../core/i18n.js';
 import { wrapChars } from '../core/util.js';
@@ -607,13 +607,13 @@ export function drawReintentar(w) {
   ctx.save();
   // (la franja y el filete los pone drawDead: REINTENTAR ya solo sale al perder)
   ctx.shadowColor = FIN_TXT.sombra; ctx.shadowBlur = 2 * KSC; ctx.shadowOffsetY = KSC;
-  ctx.textAlign = 'right'; ctx.fillStyle = P.ink; ctx.font = finFont(7);
+  ctx.textAlign = 'right'; ctx.fillStyle = P.ink; ctx.font = letraPestania(U);   // (22/12) la letra de los menus, en la grilla de diseño
   ctx.fillText(T('retryAsk'), R.preg, R.by + 6.8);
   ctx.shadowColor = 'transparent';
   [['retrySi', R.si], ['retryNo', R.no]].forEach(([k, x], i) => {
     // (22/12) la INSIGNIA de los menus en vez del recuadro; la caja del mouse es la misma
     const on = w.sel === i, xt = x + 9;
-    ctx.textAlign = 'left'; ctx.fillStyle = on ? P.acento : P.ink; ctx.font = finFont(7); ctx.fillText(T(k), xt, R.by + 6.8);
+    ctx.textAlign = 'left'; ctx.fillStyle = on ? P.acento : P.ink; ctx.font = letraPestania(U); ctx.fillText(T(k), xt, R.by + 6.8);
     if (on) { const an = ctx.measureText(T(k)).width; ctx.save(); ctx.translate(xt, R.by + 6.8); ctx.scale(1 / U, 1 / U); insignia(0, 0, an * U, P.acento); ctx.restore(); }
   });
   ctx.restore();

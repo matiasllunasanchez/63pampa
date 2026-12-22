@@ -3,10 +3,10 @@
 //
 // La hoja se dibuja en la grilla del mock (960 x 540): `ctx.scale(0.5)` sobre la nativa de los menus. La lista, en la nativa.
 import { nombreMenu, enMayus } from '../data/nombres_menu.js';   // (21/12) el nombre de la salida en mayuscula y minuscula
-import { ctx, W as NW, H as NH, panel, labelFont, planoFont, uiFont, lapiz as aLapiz } from './ctx.js';
+import { ctx, W as NW, H as NH, panel, planoFont, uiFont, lapiz as aLapiz } from './ctx.js';
 import { UI } from '../data/palette.js';
 import { hojaPegada, cintaAncha } from './papel.js';
-import { tituloLogo, anchoTitulo, entra, maquina, FILA_L, cuerpoChica, filaMaquina, rotuloParte } from './estilo.js';
+import { tituloLogo, anchoTitulo, entra, maquina, altoFila, renglonesChicos, filaMaquina, rotuloParte, letraPestania } from './estilo.js';
 import { T, tx, fechaMin } from '../core/i18n.js';
 import { LIBRO_VUELO } from '../data/libro_vuelo.js';
 import { LIBRO_MAPA, CORTE, PUNTOS, BASES, CREDITO_COSTA, JUAN, TRAZOS, NOMBRES, DESEMBARCO } from '../data/libro_mapa.js';
@@ -310,7 +310,7 @@ function hoja(fila, textOf, dia, av = () => 1) {
 // elegido lleva la insignia de los menus (render/estilo.js) en vez de la tira. HOJA_L: el papel; la del plano se apoya encima
 const X = 21, XR = 191, HOJA_L = { x: 5, y: 7, w: 194, fin: NH - 6 }, Y_FIN = NH - 17;
 function orden(cual, y) {
-  let x = X; ctx.font = labelFont(9);
+  let x = X; ctx.font = letraPestania();
   const pon = (t, col) => { ctx.fillStyle = col; ctx.fillText(t, x, y); x += ctx.measureText(t).width; };
   const op = (id, t) => pon(t, cual === id ? UI.sello : UI.tintaBaja);
   pon('<  ', UI.sello); op('fechas', enMayus(T('libroOrdenFechas'))); pon('  ·  ', UI.tintaBaja); op('misiones', enMayus(T('libroOrdenMisiones'))); pon('  >', UI.sello);
@@ -321,18 +321,20 @@ function siguen(y, dir) {
 }
 function lista(w, textOf) {
   const { rows, sel } = w, esDia = w.vista === 'dia', y0 = esDia ? 66 : 63;
-  const alto = i => { const r = rows[i]; return r.head ? 15 : r.back ? 19 : r.disabled ? (i === sel ? FILA_L : 11) : FILA_L; };
+  // (22/12) la letra es la de todos los menus: el renglon que no entra se parte en dos y la fila crece, en vez de achicarse
+  const parten = p => rows.map(r => (r.head || r.back ? [] : renglonesChicos(textOf(r).desc, XR - X, p)));
+  let chicos = parten(false); if (chicos.some(l => l.length > 1)) chicos = parten(true);
+  const alto = i => { const r = rows[i]; return r.head ? 15 : r.back ? 19 : r.disabled && i !== sel ? 11 : altoFila(chicos[i].length); };
   // la ventana: arranca lo mas arriba que deja ver la marcada entera y la que sigue
   let i0 = 0;
   const hasta = b => { let h = 0; for (let k = i0; k <= b; k++) h += alto(k); return h; };
   while (i0 < sel && y0 + hasta(Math.min(rows.length - 1, sel + 1)) > Y_FIN) i0++;
   // LA HOJA mide lo que mide la lista (con una de las que vienen abierta, asi no cambia al mover el cursor) y no pasa de la pantalla
-  const todo = rows.reduce((h, r) => h + (r.head ? 15 : r.back ? 19 : r.disabled ? 11 : FILA_L), 0) + (rows.some(r => r.disabled) ? FILA_L - 11 : 0);
+  const todo = rows.reduce((h, r, i) => h + (r.head ? 15 : r.back ? 19 : r.disabled ? 11 : altoFila(chicos[i].length)), 0) + Math.max(0, ...rows.map((r, i) => (r.disabled ? altoFila(chicos[i].length) - 11 : 0)));
   hojaPegada(HOJA_L.x, HOJA_L.y, HOJA_L.w, Math.min(HOJA_L.fin, y0 + todo) - HOJA_L.y, { dobla: false, cintas: [], id: 'libro|lista' });
   const tit = enMayus(T('campSecLibro'));
   tituloLogo(tit, X, 32, Math.min(15, 15 * (XR - X) / anchoTitulo(tit, 15)), UI.sello);
   if (esDia) entra(tx(w.diaFecha || ''), X, 47, maquina, 10, XR - X, UI.tinta); else orden(w.orden, 46);
-  const pxChica = cuerpoChica(rows.filter(r => !r.head && !r.back && !r.disabled).map(r => textOf(r).desc || ''), XR - X);
   let y = y0, i = i0;
   for (; i < rows.length && y + alto(i) <= Y_FIN + 8; i++) {
     const r = rows[i], on = i === sel;
@@ -340,7 +342,7 @@ function lista(w, textOf) {
     if (r.head) { rotuloParte(enMayus(T(r.head)), X, y + 3, XR - X); y += alto(i); continue; }
     if (r.back) y += 3;
     const t = textOf(r), col = on ? UI.sello : r.disabled ? UI.tintaBaja : r.back ? '#8a4a38' : UI.tinta;
-    filaMaquina({ x: X, y, ancho: XR - X, nombre: enMayus(t.name), desc: !r.back && (on || !r.disabled) ? t.desc : '', on, col, px: r.disabled ? 7 : 8.5, pxChica });
+    filaMaquina({ x: X, y, ancho: XR - X, nombre: enMayus(t.name), lineas: on || !r.disabled ? chicos[i] : [], on, col });
     y += alto(i) - (r.back ? 3 : 0);
   }
   if (i0 > 0) siguen(y0 - 10, -1);
