@@ -1,6 +1,6 @@
 // EL PAPEL DE LOS MENUS (19/12, docs/proyecto/ANALISIS_UI_PARECE_IA.md): en tierra, la interfaz es papel. Una sola hoja con su
 // fibra, hecha una vez en un lienzo aparte; cada ficha, cinta o carta es un recorte de esa hoja.
-import { ctx, KSC, W as NW, H as NH } from './ctx.js';
+import { ctx, SC, KSC, W as NW, H as NH } from './ctx.js';
 import { UI } from '../data/palette.js';
 
 const K = 2;
@@ -17,9 +17,9 @@ function laHoja() {
   return hoja || (hoja = lienzo(g => { g.fillStyle = UI.papel; g.fillRect(0, 0, NW, NH); fibra(g, azar(1982), 0, 0, NW, NH, 1500); }));
 }
 /** Pinta papel en el rectangulo (para usar con un recorte ya puesto, o solo). */
-export function papel(x, y, w, h) {
+export function papel(x, y, w, h, g = ctx) {
   const sx = Math.min(Math.max(0, x), NW - 1), sy = Math.min(Math.max(0, y), NH - 1);
-  ctx.drawImage(laHoja(), sx * K, sy * K, Math.min(w, NW - sx) * K, Math.min(h, NH - sy) * K, x, y, w, h);
+  g.drawImage(laHoja(), sx * K, sy * K, Math.min(w, NW - sx) * K, Math.min(h, NH - sy) * K, x, y, w, h);
 }
 /** Una FICHA: papel con su sombra dura y el filo. */
 export function fichaPapel(x, y, w, h, sombra = 2) {
@@ -28,39 +28,111 @@ export function fichaPapel(x, y, w, h, sombra = 2) {
   ctx.fillStyle = UI.papelSombra; ctx.fillRect(x, y + h - 0.7, w, 0.7); ctx.fillRect(x + w - 0.7, y, 0.7, h);
 }
 /** UNA HOJA PEGADA CON CINTA (21/12, el autor, en la eleccion de avion: "aca tambien bordes ambos con cinta"): el lenguaje de
- *  la tira PEGADA en una ficha grande — dos tiritas de cinta de enmascarar sobre las esquinas de arriba (la mitad afuera, para
- *  no tapar nada de adentro), la sombra que crece hacia abajo a la derecha (la hoja despegada) y, con `dobla`, la punta de
- *  abajo a la derecha doblada. `k` escala cinta y doblez (1 = la grilla de los menus; 2/3 en la grilla chica de diseño). */
-export function hojaPegada(x, y, w, h, { dobla = true, k = 1, cintas = null } = {}) {
-  const rnd = azar(semilla(x, y, w));
-  ctx.save();
-  const s = ctx.createLinearGradient(x, y, x + w, y + h); s.addColorStop(0, 'rgba(0,0,0,0.25)'); s.addColorStop(1, 'rgba(0,0,0,0.6)');
-  ctx.save(); ctx.filter = 'blur(' + (1.5 * k * KSC) + 'px)'; ctx.fillStyle = s;
-  ctx.beginPath(); ctx.moveTo(x + k, y + k); ctx.lineTo(x + w + k, y + 1.5 * k); ctx.lineTo(x + w + 3 * k, y + h + 3 * k); ctx.lineTo(x + 1.5 * k, y + h + 1.5 * k); ctx.closePath(); ctx.fill(); ctx.restore();
-  const p = dobla ? 4.5 * k : 0;
-  ctx.save(); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w, y + h - p); ctx.lineTo(x + w - p, y + h); ctx.lineTo(x, y + h); ctx.closePath(); ctx.clip();
-  papel(x, y, w, h); amarilleo(x, y, w, h, rnd); ctx.restore();
-  ctx.strokeStyle = 'rgba(90, 70, 40, 0.35)'; ctx.lineWidth = 0.5 * k; ctx.stroke();
-  if (dobla) { ctx.fillStyle = UI.papelSombra; ctx.beginPath(); ctx.moveTo(x + w, y + h - p); ctx.lineTo(x + w - p, y + h - p); ctx.lineTo(x + w - p, y + h); ctx.closePath(); ctx.fill(); }
-  // DOS CINTAS ANCHAS EN ESQUINAS OPUESTAS (21/12, el autor via DEMO: "las cintas en los cuadrados grandes podes ponerlas mas
-  // anchas y en dos extremos opuestos ?"): arriba a la derecha y abajo a la izquierda —la de abajo a la derecha queda para el
-  // doblez—, cruzadas sobre la esquina y corridas un poco hacia afuera, para tapar lo menos posible de adentro
-  // (`cintas`: [u, v, angulo] en fraccion de la hoja, por si alguna hoja las necesita en otro lado)
-  for (const [u, v, a] of cintas || [[1, 0, 0.75], [0, 1, 0.75]]) {
-    const fuera = 2 * k, cx = x + u * w + (u === 0 ? -fuera : u === 1 ? fuera : 0), cy = y + v * h + (v === 0 ? -fuera : v === 1 ? fuera : 0);
-    cintaAncha(cx, cy, a + (rnd() - 0.5) * 0.15, k);
+ *  la tira PEGADA en una ficha grande.
+ *  CADA HOJA, DISTINTA (21/12, el autor via DEMO: "variar las posiciones de las cintas, los anchos, las hojas con irregularidades,
+ *  inclinaciones, etc", "darle una pasada general a todo el juego"): de su `id` salen, siempre iguales, donde van las cintas y
+ *  cuantas, su largo, ancho y angulo, el corte del borde, un canto arrancado, una punta doblada o rota y la inclinacion. Se
+ *  inclina SOLO EL PAPEL, y hacia afuera: el texto, los iconos y el mouse siguen en el rectangulo (x, y, w, h).
+ *    id      quien es la hoja (sin `id`, su lugar y su ancho: que no se use asi si se mueve)
+ *    sin     lugares donde NO va cinta (ver LUGARES), para no tapar teclas, titulos o la hoja de al lado
+ *    evita   la hoja vecina, [id, sin]: las cintas nunca quedan en los mismos lugares que las de ella
+ *    dobla   false = las puntas de abajo quedan sanas
+ *    cintas  puestas a mano: [[u, v, angulo], ...] en fraccion de la hoja, en vez de las que le tocan por su id
+ *    afuera  cuanto se corren de la esquina; negativo, hacia adentro (21/12, el autor, en CONTRARRELOJ: "mas encima de los bordes")
+ *    k       escala cintas y puntas (1 = la grilla de los menus; 2/3 en la grilla chica de diseño)
+ *  Se hornea una vez por hoja (HOJAS) y despues es un solo drawImage. */
+export function hojaPegada(x, y, w, h, { dobla = true, k = 1, id = null, sin = [], evita = null, cintas = null, afuera = -1.5 } = {}) {
+  const m = ctx.getTransform(), e = m.a || SC, quien = id || 'en' + semilla(x, y, w), MG = 24 * k;
+  const clave = [quien, x.toFixed(1), y.toFixed(1), w.toFixed(1), h.toFixed(1), k.toFixed(2), e, dobla, sin, evita, cintas, afuera].join('|');
+  let c = HOJAS.get(clave);
+  if (!c) {
+    c = document.createElement('canvas'); c.width = Math.ceil((w + 2 * MG) * e); c.height = Math.ceil((h + 2 * MG) * e);
+    const g = c.getContext('2d'); g.scale(e, e); g.translate(MG - x, MG - y);
+    horneaHoja(g, x, y, w, h, k, rasgosHoja(quien, { sin, evita, dobla, cintas }), afuera);
+    if (HOJAS.size >= 12) HOJAS.delete(HOJAS.keys().next().value);
+    HOJAS.set(clave, c);
   }
-  ctx.restore();
+  // al pixel entero de la pantalla: 1 a 1, sin volver a suavizar
+  const px = Math.round(e * (x - MG) + (m.e || 0)), py = Math.round(e * (y - MG) + (m.f || 0));
+  ctx.drawImage(c, (px - (m.e || 0)) / e, (py - (m.f || 0)) / e, c.width / e, c.height / e);
+}
+const HOJAS = new Map();
+/** LOS LUGARES DE UNA CINTA: [u, v, angulo] en fraccion de la hoja. Las esquinas, cruzadas; los cantos, a lo largo hacia afuera. */
+const LUGARES = {
+  tl: [0, 0, -0.75], tr: [1, 0, 0.75], bl: [0, 1, 0.75], br: [1, 1, -0.75],
+  t: [0.5, 0, Math.PI / 2], t1: [0.2, 0, Math.PI / 2], t2: [0.8, 0, Math.PI / 2], b: [0.5, 1, Math.PI / 2], l: [0, 0.4, 0], r: [1, 0.55, 0],
+};
+const PEGADAS = [['tr', 'bl'], ['tl', 'br'], ['tl', 'tr'], ['t'], ['t1', 't2'], ['tl', 'r'], ['tr', 'l'], ['tl', 'tr', 'bl'], ['t', 'bl'], ['t1', 'tr'], ['tl', 't2'], ['tl', 'tr', 'br']];
+const hashHoja = s => { let n = 2166136261; for (let i = 0; i < s.length; i++) n = Math.imul(n ^ s.charCodeAt(i), 16777619); n ^= n >>> 13; n = Math.imul(n, 1540483477); return (n ^ (n >>> 15)) >>> 0; };
+/** LOS RASGOS de una hoja: funcion pura de su id (la mira tools/unit.js). */
+export function rasgosHoja(id, { sin = [], evita = null, dobla = true, cintas: aMano = null } = {}) {
+  const puede = PEGADAS.filter(p => !p.some(q => sin.includes(q)));
+  const otra = evita ? rasgosHoja(evita[0], { sin: evita[1] }).lugares.join() : '';
+  const lista = puede.filter(p => p.join() !== otra);
+  const rnd = azar(1 + hashHoja(id) % 2147483645); rnd(); rnd();
+  const toca = lista[Math.floor(rnd() * lista.length)] || puede[0] || ['t'];
+  const lugares = aMano ? aMano.map(([u, v]) => Object.keys(LUGARES).find(q => LUGARES[q][0] === u && LUGARES[q][1] === v) || '') : toca;
+  const cintas = lugares.map((q, i) => ({ q, sitio: aMano ? aMano[i] : LUGARES[q], largo: 19 + rnd() * 13, ancho: 6.5 + rnd() * 3.5, giro: (rnd() - 0.5) * (aMano ? 0.1 : 0.36), corre: aMano ? 0 : (rnd() - 0.5) * 0.08, alfa: 0.76 + rnd() * 0.14 }));
+  // la punta tocada: en una esquina sin cinta, doblada, rota o nada
+  const libres = (dobla ? ['br', 'tr', 'bl', 'tl'] : ['tr', 'tl']).filter(q => !lugares.includes(q));
+  const u = rnd(), punta = libres.length && u < 0.8 ? { q: libres[Math.floor(rnd() * libres.length)], rota: u > 0.5, p: 3.8 + rnd() * 2.4 } : null;
+  const canto = rnd() < 0.45 ? Math.floor(rnd() * 4) : -1;   // el canto arrancado (0 arriba, 1 derecha, 2 abajo, 3 izquierda)
+  const giro = (rnd() < 0.5 ? -1 : 1) * (0.35 + rnd() * 0.65);
+  return { lugares, cintas, punta, canto, giro, sem: 1 + hashHoja(id + '*') % 2147483645 };
+}
+function horneaHoja(g, x, y, w, h, k, R, afuera) {
+  const rnd = azar(R.sem), cx = x + w / 2, cy = y + h / 2, ang = R.giro * Math.min(0.018, 2.4 * k / Math.max(w, h));
+  const co = Math.cos(ang), si = Math.sin(ang);
+  // EL BORDE: un poco mas grande que el rectangulo (al girar no se mete en el texto) y apenas ondulado; el canto arrancado, con dientes
+  const B = 1.1 * k, X0 = x - B, Y0 = y - B, X1 = x + w + B, Y1 = y + h + B, P = R.punta ? R.punta.p * k : 0, q = R.punta && R.punta.q;
+  const esq = [['tl', X0, Y0, 1, 1], ['tr', X1, Y0, -1, 1], ['br', X1, Y1, -1, -1], ['bl', X0, Y1, 1, -1]];
+  const gira = ([a, b]) => [cx + (a - cx) * co - (b - cy) * si, cy + (a - cx) * si + (b - cy) * co];
+  const pts = [];
+  for (let i = 0; i < 4; i++) {
+    const [n0, ax, ay, sx0, sy0] = esq[i], [n1, bx, by, sx1, sy1] = esq[(i + 1) % 4], hor = i % 2 === 0, roto = R.canto === i;
+    // de una esquina a la otra; la punta tocada le come `P` a los dos cantos que la tocan
+    const a = hor ? [ax + (n0 === q ? sx0 * P : 0), ay] : [ax, ay + (n0 === q ? sy0 * P : 0)];
+    const b = hor ? [bx + (n1 === q ? sx1 * P : 0), by] : [bx, by + (n1 === q ? sy1 * P : 0)];
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(2, Math.round(L / ((roto ? 1.7 : 11) * k)));
+    const nx = hor ? 0 : (i === 1 ? 1 : -1), ny = hor ? (i === 0 ? -1 : 1) : 0;   // hacia afuera
+    for (let j = 0; j <= n; j++) {
+      const f = j / n, d = j === 0 || j === n ? 0 : roto ? rnd() * 1.5 * k - 0.3 * k : (rnd() - 0.4) * 0.9 * k;
+      pts.push(gira([a[0] + (b[0] - a[0]) * f + nx * d, a[1] + (b[1] - a[1]) * f + ny * d]));
+    }
+    if (n1 === q && R.punta.rota) {   // la punta rota: el corte de un canto al otro, con dientes
+      const c = hor ? [bx, by + sy1 * P] : [bx + sx1 * P, by];
+      for (let j = 1; j < 5; j++) { const f = j / 5, d = (rnd() - 0.5) * 1.3 * k; pts.push(gira([b[0] + (c[0] - b[0]) * f + d, b[1] + (c[1] - b[1]) * f + d])); }
+    }
+  }
+  const forma = (f = p => p) => { g.beginPath(); pts.forEach((p, i) => { const [a, b] = f(p); i ? g.lineTo(a, b) : g.moveTo(a, b); }); g.closePath(); };
+  // la sombra crece hacia abajo a la derecha: la hoja despegada
+  const s = g.createLinearGradient(x, y, x + w, y + h); s.addColorStop(0, 'rgba(0,0,0,0.25)'); s.addColorStop(1, 'rgba(0,0,0,0.6)');
+  g.save(); g.filter = 'blur(' + (1.5 * k * KSC) + 'px)'; g.fillStyle = s;
+  forma(([a, b]) => [a + k * (1 + 2 * (a - x) / w), b + k * (1 + 2 * (b - y) / h)]); g.fill(); g.restore();
+  g.save(); forma(); g.clip(); papel(x - 5 * k, y - 5 * k, w + 10 * k, h + 10 * k, g); amarilleo(x, y, w, h, rnd, g); g.restore();
+  forma(); g.strokeStyle = 'rgba(90, 70, 40, 0.35)'; g.lineWidth = 0.5 * k; g.stroke();
+  if (R.punta && !R.punta.rota) {   // el dorso del doblez
+    const [, ex, ey, sx, sy] = esq.find(c => c[0] === q);
+    g.fillStyle = UI.papelSombra; g.beginPath();
+    [[ex, ey + sy * P], [ex + sx * P, ey + sy * P], [ex + sx * P, ey]].map(gira).forEach(([a, b], i) => i ? g.lineTo(a, b) : g.moveTo(a, b)); g.closePath(); g.fill(); g.stroke();
+  }
+  for (const c of R.cintas) {
+    const [u, v, a] = c.sitio, corner = u % 1 === 0 && v % 1 === 0, su = u === 0 ? -1 : u === 1 ? 1 : 0, sv = v === 0 ? -1 : v === 1 ? 1 : 0;
+    // en la esquina, cruzando los dos bordes (`afuera`); en el canto, a lo largo hacia afuera: adentro quedan 4
+    const largo = corner ? c.largo : c.largo * 0.6, f = corner ? afuera : largo / 2 - 4;
+    const p = gira([x + (corner ? u : u + (su ? 0 : c.corre)) * w + su * f * k, y + (corner ? v : v + (sv ? 0 : c.corre)) * h + sv * f * k]);
+    cintaAncha(p[0], p[1], a + ang + c.giro, k, { g, largo, ancho: c.ancho, alfa: c.alfa });
+  }
 }
 /** UNA CINTA ANCHA de las de hojaPegada, centrada en (cx, cy) y girada `a` (21/12: tambien la estampita del album, "como para que
  *  parezca 'pegada' a la hoja"). */
-export function cintaAncha(cx, cy, a, k = 1) {
-  ctx.save(); ctx.translate(cx, cy); ctx.rotate(a);
-  const tw = 26 * k, th = 8 * k;
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.18)'; ctx.fillRect(-tw / 2 + 0.5 * k, -th / 2 + 0.5 * k, tw, th);
-  ctx.fillStyle = 'rgba(226, 212, 170, 0.85)'; ctx.fillRect(-tw / 2, -th / 2, tw, th);
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.14)'; ctx.fillRect(-tw / 2, -th / 2, tw, 0.6 * k);
-  ctx.restore();
+export function cintaAncha(cx, cy, a, k = 1, { g = ctx, largo = 26, ancho = 8, alfa = 0.85 } = {}) {
+  g.save(); g.translate(cx, cy); g.rotate(a);
+  const tw = largo * k, th = ancho * k;
+  g.fillStyle = 'rgba(0, 0, 0, 0.18)'; g.fillRect(-tw / 2 + 0.5 * k, -th / 2 + 0.5 * k, tw, th);
+  g.fillStyle = `rgba(226, 212, 170, ${alfa})`; g.fillRect(-tw / 2, -th / 2, tw, th);
+  g.fillStyle = 'rgba(255, 255, 255, 0.14)'; g.fillRect(-tw / 2, -th / 2, tw, 0.6 * k);
+  g.restore();
 }
 // UNA TIRA POR PROFUNDIDAD (21/12, el autor: "El efecto de hoja en cada item de mision podria estar mejor ?", y despues de
 // jugarlo: "este estilo creo qe me gusta mas que la cinta en ESTE PRIMER MENU, luego en los menues dentro dejemos el de cita,
@@ -69,11 +141,11 @@ export function cintaAncha(cx, cy, a, k = 1) {
 // sombra blanda, amarillo distinto por fila).
 const semilla = (x, y, w) => 1 + ((Math.round(x) * 73856093) ^ (Math.round(y) * 19349663) ^ (Math.round(w) * 83492791)) % 2147483646;
 /** El amarilleo de cada tira: el mismo papel, un poco mas viejo o mas nuevo segun la fila. */
-function amarilleo(x, y, w, h, rnd) {
-  ctx.fillStyle = `rgba(170, 125, 45, ${0.05 + rnd() * 0.12})`; ctx.fillRect(x - 3, y - 3, w + 6, h + 6);
-  const g = ctx.createLinearGradient(x, 0, x + w, 0);   // las puntas, mas tocadas
+function amarilleo(x, y, w, h, rnd, c = ctx) {
+  c.fillStyle = `rgba(170, 125, 45, ${0.05 + rnd() * 0.12})`; c.fillRect(x - 3, y - 3, w + 6, h + 6);
+  const g = c.createLinearGradient(x, 0, x + w, 0);   // las puntas, mas tocadas
   g.addColorStop(0, 'rgba(120, 85, 30, 0.22)'); g.addColorStop(0.08, 'rgba(120, 85, 30, 0)'); g.addColorStop(0.92, 'rgba(120, 85, 30, 0)'); g.addColorStop(1, 'rgba(120, 85, 30, 0.22)');
-  ctx.fillStyle = g; ctx.fillRect(x - 3, y - 3, w + 6, h + 6);
+  c.fillStyle = g; c.fillRect(x - 3, y - 3, w + 6, h + 6);
 }
 function cintaA(x, y, w, h) {
   const rnd = azar(semilla(x, y, w)), ang = (rnd() - 0.5) * 0.022, dx = (rnd() - 0.5) * 2;
@@ -131,10 +203,6 @@ export function cinta(x, y, w, h, nivel = 1) {
   forma(1.5, 1.5); ctx.fillStyle = 'rgba(0, 0, 0, 0.45)'; ctx.fill();
   forma(0, 0); ctx.clip(); papel(x, y, w, h);
   ctx.restore();
-}
-/** Dos tiritas de cinta de enmascarar en las esquinas de arriba de una lamina pegada. */
-export function pegada(x, y, w) {
-  for (const [cx, a] of [[x, -0.6], [x + w, 0.6]]) { ctx.save(); ctx.translate(cx, y); ctx.rotate(a); ctx.fillStyle = 'rgba(214, 196, 140, 0.9)'; ctx.fillRect(-7, -2.5, 14, 5); ctx.restore(); }
 }
 /** EL ALBUM ABIERTO sobre la mesa: las dos paginas y el lomo. */
 export function albumAbierto() {

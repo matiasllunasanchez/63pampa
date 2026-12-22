@@ -1323,3 +1323,18 @@ test('CICLO: al pasar de blanco, CON FALLAS en los que esperan fallados y en nad
   run.orden = [0, 1, 2, 4]; run.lives = 4; run.enBase = [{ n: 3, t: 45 }]; cuadros(3);
   assert.ok(!(run.fallasAlerta || []).length, 'en el taller ya no es CON FALLAS sola');
 });
+
+test('HOJAS PEGADAS: cada una fija por su id, sin cinta en los lugares vedados y nunca igual a la vecina (21/12)', async () => {
+  const { rasgosHoja } = await import('../src/render/papel.js'), { PLANES } = await import('../src/data/planes.js');
+  const formas = new Set();
+  for (const p of PLANES) for (const f of ['faa', 'armada', 'fenix']) {
+    const sin = ['bl', 'br', 'b', 'l'], franja = rasgosHoja('fuerza|' + f, { sin: ['r'] });
+    const op = { sin, evita: ['fuerza|' + f, ['r']], dobla: false }, a = rasgosHoja('avion|' + p.key, op);
+    assert.deepEqual(a, rasgosHoja('avion|' + p.key, op), `${p.key}: la hoja cambia de un cuadro a otro`);
+    assert.ok(a.lugares.length && !a.lugares.some(q => sin.includes(q)), `${p.key}: cinta en un lugar vedado (${a.lugares})`);
+    assert.notEqual(a.lugares.join(), franja.lugares.join(), `${p.key}: las cintas, iguales a las de la franja de al lado`);
+    assert.ok(!a.punta || !['bl', 'br'].includes(a.punta.q), `${p.key}: la punta de abajo pisa los iconos`);
+    formas.add(JSON.stringify([a.cintas, a.punta, a.canto, a.giro]));
+  }
+  assert.ok(formas.size >= PLANES.length, 'dos aviones con la misma hoja');
+});

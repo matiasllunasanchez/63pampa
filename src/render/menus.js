@@ -7,7 +7,7 @@ import { DEV } from '../core/dev.js';
 import { ctx, U, DW as W, DH as H, W as NW, H as NH, px, panel, titleFont, menuFont, descFont, labelFont, uiFont, wrapText, FONT_OTHERS, filaFont, rotuloChicoFont, fuenteCruda, tinta, juanFont, lapiz, grano, GRAFITO_LAPIZ } from './ctx.js';
 import { drawMira } from './miras.js';
 import { P, UI } from '../data/palette.js';
-import { papel, fichaPapel, hojaPegada, cinta, pegada, albumAbierto, veloLista, cintaAncha } from './papel.js';
+import { papel, fichaPapel, hojaPegada, cinta, albumAbierto, veloLista, cintaAncha } from './papel.js';
 import { PLANES, UNIDADES } from '../data/planes.js';
 import { T, getLang, tx, fechaMin } from '../core/i18n.js';   // (fechaMin: las fechas del LIBRO en minuscula, 21/12)
 import { tx as txDato } from '../core/i18n.js';   // (el ingles de las cartas y del album: ver txCarta)
@@ -140,9 +140,9 @@ export function drawMenu(w) {
   // LA FICHA DEL AVION (a la derecha): el marco y su rotulo. El contenido —cifras, historia, carga— llega
   // con su propio item; hoy el lugar queda armado y con la linea del avion de respaldo.
   const F = L.ficha;
-  // (21/12) pegada con cinta; sin doblez (abajo va la tira de iconos) y la tirita de la izquierda a media altura del canto:
-  // en la esquina chocaba con la de la franja de al lado
-  hojaPegada(F.x, F.y, F.w, F.h, { dobla: false, k: 2 / 3 });   // (la diagonal de siempre: abajo a la izquierda no toca el ultimo icono)
+  // (21/12) pegada con cinta, distinta por avion y nunca como la de la franja; abajo y a la izquierda no lleva cinta ni punta: ahi estan
+  // los iconos, las teclas y la hoja de al lado
+  hojaPegada(F.x, F.y, F.w, F.h, { dobla: false, k: 2 / 3, id: 'avion|' + pl.key, evita: ['fuerza|' + (pl.escuadron || pl.arma), FRANJA_SIN], sin: ['bl', 'br', 'b', 'l'] });
   // EL NOMBRE COMPLETO encabeza la ficha (16/10, el autor: "el nombre donde esta FICHA DEL AVION")
   const nombre = (pl.nombre && (pl.nombre[getLang()] || pl.nombre.es)) || pl.name;
   // LA FRANJA DE LA FUERZA (17/10, el autor: "un cuadro tipo franja horizontal que muestre el escudo, diga de que
@@ -289,6 +289,7 @@ function panelCapacidades(pl, R, m, kb, libro = false) {
 }
 /** LA FRANJA DE LA FUERZA del avion `pl` en (x, y), de ancho `w`: fondo como el de la ficha, el escudo a la
  *  izquierda y a su derecha el nombre de la fuerza (naranja el Fenix, acento los demas) y el detalle. */
+const FRANJA_SIN = ['r'];   // (a la derecha esta la ficha del avion)
 function franjaFuerza(pl, x, y, w) {
   const id = pl.escuadron || pl.arma, U_ = UNIDADES[id];
   if (!U_) return y;
@@ -301,7 +302,7 @@ function franjaFuerza(pl, x, y, w) {
   const lineas = det ? renglones(det, tw) : [];
   // el aire de abajo como el de la ficha (21/12, DEMO: "antiaérea." casi tocaba el borde): 4.5 bajo el ultimo renglon
   const LH = FRANJA_MAQ * 1.2, h = Math.max(eh + 6, lineas.length ? 13.5 + (lineas.length - 1) * LH + 4.5 : 11);
-  hojaPegada(x, y, w, h, { k: 2 / 3 });   // (21/12, el autor: "aca tambien bordes ambos con cinta")
+  hojaPegada(x, y, w, h, { k: 2 / 3, id: 'fuerza|' + id, sin: FRANJA_SIN });   // (21/12, el autor: "aca tambien bordes ambos con cinta")
   if (hay) {
     const smooth = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
     ctx.drawImage(esc, x + 4, y + (h - eh) / 2, ew, eh);
@@ -1385,8 +1386,8 @@ export function drawLibroAvion(w) {
   // EL AVION, en la pantalla verde: la ilustracion del selector, y debajo sus iconos (panelCapacidades, que se dibuja en
   // la grilla de DISEÑO — por eso el rectangulo nativo va dividido por U)
   const M = LAV.mon;
-  fichaPapel(M.x, M.y, M.w, M.h, 2.5); pegada(M.x + 3, M.y + 1, M.w - 6);
   const a = m.aviones[w.sel], pl = a && PLANES.find(p => p.key === a.plane);
+  hojaPegada(M.x, M.y, M.w, M.h, { dobla: false, id: 'libro|' + m.id + '|' + w.sel, sin: ['bl', 'br', 'b', 'l', 't1'] });   // (21/12) una hoja por avion; las cintas, lejos de la lista y de los iconos
   if (pl && pl.ready) {
     const PW = 164, PH = Math.round(PW * pl.h / pl.w);
     ctx.drawImage(pl.img, M.x + (M.w - PW) / 2, Math.round(M.y + LAV.planoY - PH / 2 + Math.sin(w.t * 1.6) * 2), PW, PH);
@@ -1446,7 +1447,7 @@ export function drawDestrezaMenu(w) {
   // (21/12, el autor via DEMO: "estilo de UI similar al nuevo con hojas y demas, quizas los circulos dibujados por JUAN ?"): una HOJA
   // pegada con cinta, como los menus del rediseño; titulo y rotulos a maquina, y los tres aros dibujados a lapiz de color por Juan
   // (sobre el papel claro el aro plateado no se veia: a lapiz, en ocre y rojo, si). La prendida: entera y subrayada a mano; las otras, apagadas
-  hojaPegada(x, y, an, al);
+  hojaPegada(x, y, an, al, { id: 'destreza', sin: ['l'] });
   ctx.textAlign = 'center'; ctx.font = fuenteCruda('SpecialElite', 8); ctx.fillStyle = UI.tintaBaja;
   const tit = T('destrezaLeyTit'), pal = tit.split(' '), lin = [];
   for (const p of pal) { const l = lin.length ? lin[lin.length - 1] + ' ' + p : p; if (lin.length && ctx.measureText(l).width <= an - 18) lin[lin.length - 1] = l; else lin.push(p); }
@@ -2609,7 +2610,7 @@ export function drawRanking(w) {
   } else fichaAvion(w.aviones || [], w.pa, 1);   // POR AVION (tab 1): solo los aviones
 
   // LA HOJA, a la derecha
-  hojaPegada(R.x, R.y, R.w, R.h, { dobla: true, k: 0.8 });
+  hojaPegada(R.x, R.y, R.w, R.h, { k: 0.8, id: 'ranking', sin: ['l'] });
   const sx = R.x + 10, sw = R.w - 20, d = w.datos || {};
   ctx.font = fuenteCruda('SpecialElite', 8);
   const msg = d.estado === 'sinSteam' ? 'rankSinSteam' : d.estado === 'error' ? 'rankError' : d.estado === 'cargando' ? 'rankCargando' : null;
@@ -3279,7 +3280,7 @@ function hojaJuan({ sel, titulo, parrafos, sub, botones, nivel = 2 }) {
   }
   const h = Math.max(CARA_H + PAD * 2 - 2, PAD + hTit + altoTxt + hSub + PAD - 2);
   const bh = 18, x = Math.round((NW - w) / 2), y = Math.round((NH - (h + 18 + bh)) / 2);
-  hojaPegada(x, y, w, h);
+  hojaPegada(x, y, w, h, { id: 'juan|' + (titulo || parrafos[0]), sin: ['bl', 'br', 'b'] });
   caraJuan(x + PAD, y + PAD, LADO, UI.sello);
   let yy = y + PAD;
   ctx.textAlign = 'left';
@@ -3315,7 +3316,7 @@ function hojaJuan({ sel, titulo, parrafos, sub, botones, nivel = 2 }) {
 function hojaAviso({ sel, titulo, texto, sub, botones, nivel = 2 }) {
   ctx.fillStyle = 'rgba(4,7,10,0.74)'; ctx.fillRect(0, 0, NW, NH);
   const w = 320, h = 86, x = Math.round((NW - w) / 2), y = Math.round(NH / 2 - 62);
-  hojaPegada(x, y, w, h);   // (21/12) la hoja grande, con sus dos cintas en diagonal
+  hojaPegada(x, y, w, h, { id: 'aviso|' + titulo, sin: ['bl', 'br', 'b'] });   // (abajo van las respuestas)
   ctx.textAlign = 'center';
   // el titulo, con una pasada de resaltador detras
   ctx.font = menuFont(13); const tw = Math.min(w - 20, ctx.measureText(titulo).width);
