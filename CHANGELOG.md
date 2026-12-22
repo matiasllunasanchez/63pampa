@@ -16,6 +16,27 @@ anterior y se sube el número que corresponde:
 - **Y (menor):** contenido o funciones nuevas (modos, aviones, mecánicas, pantallas).
 - **Z (parche):** solo arreglos y ajustes, sin nada nuevo.
 
+## 0.31.0 — 22/12/2026
+
+- **Super Étendard:** tablero propio, negro con pantalla verde, y su mira, verde y de esquinas rectas, en todos los modos.
+- **Barra de arriba nueva:** radar, distancia al blanco y puntos en placas de metal con tornillos; en el Super Étendard, pantallas verdes. En la distancia se ve la silueta del avión que volás y la de un buque.
+- **Misiles y escuadrilla:** cada misil que te apunta y la columna de aviones, en placas del mismo estilo.
+- **Agujas** del Skyhawk y los demás tableros de chapa, más nítidas.
+- **Color del cielo en el tablero:** el metal toma la luz del momento: cálido al atardecer, azul de noche, gris con tormenta. Se apaga con UNA SOLA IMAGEN.
+- **Exocet pilotado**, con estela blanca. Las explosiones de la artillería son copos negros, también en LAS ISLAS. El Invencible, al doble de tamaño.
+- **Álbum de 83 estampitas.**
+- **Libro de vuelo:** las seis misiones contadas con esquemas, y fotos pegadas en la historia.
+- **CONTRARRELOJ:** modo nuevo; se apuestan puntos a juntar aros antes de que se acabe el tiempo.
+- **ESTADÍSTICAS:** tus datos por misión, avión y modo, con el RANKING adentro, en papel.
+- **Menús:** mayúscula y minúscula en todos los textos; cada hoja y cada tira, pegada distinto.
+- **Cartas:** versión con franja y dibujos nuevos.
+- **Tablero:** luces por los tanques de afuera, luz de noche del Skyhawk y reloj de SALUD sin la cruz.
+- **Potencia con el teclado:** en REGULADOR, SHIFT con las flechas o la ruedita.
+- **LÍMITE DE FPS:** OPCIONES → VIDEO: sin límite, 60 o la mitad del monitor.
+- **UNA SOLA IMAGEN:** barrido y grano sobre todo el cuadro; se apaga en OPCIONES → VIDEO.
+- **Carteles** más nítidos y el RELEVO a la mitad. Tutorial al día.
+- **Arreglos:** un zoom de ventana guardado ya no ablanda los textos; la caja de la muerte no vuelve a salir con el que entra; la luz de la turbina se prende en el despegue automático; en el Super Étendard, el aro rojo de COMBUSTIBLE BAJO ya no tapa la gota; el tubo del arranque, en un solo negro.
+
 ## 0.30.3 — 21/12/2026
 
 - **Poder RASANTE sin tirón:** al prenderse, el avión cambia a imágenes muy grandes que se cargaban en ese momento y, en equipos flojos, el juego se trababa mientras duraba el poder. Ahora se dejan listas desde el despegue. Medido en Mac con el procesador frenado: el peor cuadro bajó de 0,8–1,3 s a 0,1–0,2 s, y mientras dura, de ~250 a ~30 ms. Esas imágenes ocupan unos 250 MB más de memoria; sin medir en equipos de 8 GB ni en Windows.

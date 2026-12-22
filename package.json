@@ -1,6 +1,6 @@
 {
   "name": "rasante",
-  "version": "0.30.3",
+  "version": "0.31.0",
   "description": "RASANTE — juego arcade 2D de vuelo rasante en Malvinas 1982. Migración a Electron para Steam.",
   "private": true,
   "main": "electron/main.js",
