@@ -559,7 +559,7 @@ export function sueloBlanco() {
  *  adelante/atras y —en una isla parcial— el de los costados. Negativo: afuera, en el agua. Los dos
  *  van por separado porque suben distinto: la entrada es la pendiente de `borde`, el costado que da
  *  al canal es un flanco empinado. */
-function islaBorde(x, wz, r) {
+export function islaBorde(x, wz, r) {
   const B = bordes(x, wz, r);
   return Math.min(B.sz, B.sx);
 }

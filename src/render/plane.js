@@ -24,6 +24,7 @@ import { sombraVolador } from './sombras.js';   // (11/12: la sombra con la silu
 import { drawCono, drawVaporAla, drawCruce, drawParpadeo } from './mach.js';
 import { luz } from './brillo.js';
 import { drawBorde } from './borde.js';
+import { aguaNueva, rociada, manojo, conElMar } from './salpicadura.js';
 import { miraVuelo } from './miras.js';
 import { anchorSpray, drawSpray } from './rain.js';
 import { HORNO_VIEJO } from '../data/horno.js';
@@ -1106,7 +1107,16 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
   // el rocio es de AGUA: con geografia, se pregunta que hay bajo el avion (G1). Una sola vez: lo
   // usan la rociada, las cortinas y la erupcion del roce — sobre tierra ninguna es de agua (4/10)
   const seco = geoPorPunto() ? esTierraEn(plane.x, run.dist + PZ) : cfg.terrain === 'land';
-  if (churn > 0 && S.state === 'play' && !seco) {
+  // CON EL MAR NUEVO (22/12) las barras son gotas (render/salpicadura.js); la V que queda flotando la pinta el mar
+  const nueva = aguaNueva() && !seco && S.state === 'play';
+  if (nueva && churn > 0) {
+    conElMar(() => rociada(plane.x, zP, churn, Math.max(0, 1 - plane.y / CORTINA_ALT) * cantoK, { turbo: run.boost ? ROCIADA_TURBO : 1, corte: ras ? ROCIADA_RAS_CORTE : 0, punta: TIP_X / sh.k }));
+    if (run.scrapeT > 0 && run.scrapeVib > 0) for (let i = 0, er = Math.min(1, run.scrapeVib), f = Math.floor(run.t * 30); i < 16; i++) {   // el roce: el agua explota bajo la panza
+      const q = Math.sin(i * 12.9898 + f * 78.233) * 43758.5453, r = q - Math.floor(q); ctx.globalAlpha = er * (0.5 + 0.5 * r);
+      manojo(sh.x + (((i * 0.618) % 1) - 0.5) * 32, sh.y - 1 - r * 9, 2.4 - r, i * 7 + f, r < 0.3 ? 2 : r < 0.7 ? 1 : 0); }
+    ctx.globalAlpha = 1;
+  }
+  if (churn > 0 && S.state === 'play' && !seco && !nueva) {
     // el turbo engorda el chorro: entra por el `pulse`, que ya multiplica el ancho de los brazos
     // y de la lengua, asi que el gesto entero crece sin tocar la geometria de la V.
     const pulse = (0.8 + 0.2 * Math.sin(run.t * 22)) * (run.boost ? ROCIADA_TURBO : 1);
@@ -1279,14 +1289,18 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
         const u = q.k / 9.6, r = hash(i * 31 + j, cuadro);
         const w = Math.max(1, (4 - 2.6 * tt) * u * (0.6 + dA) * (0.7 + 0.6 * r));
         ctx.globalAlpha = dA * (0.95 - 0.7 * tt) * (0.7 + 0.3 * r);
+        if (nueva) { manojo(q.x, q.y, w * 0.8, i * 31 + j * 7 + cuadro, tt < 0.25 ? 0 : r < 0.5 ? 1 : 2); continue; }
         px(q.x - w / 2, q.y - w / 2, w, Math.max(1, w * 0.8), tt < 0.3 ? '#f4fbff' : r < 0.5 ? P.crest : P.foam);
       }
     }
     // la raiz: el agua apilada contra el casco, maciza, del lado hacia donde sale
     const u0 = sh.k / 9.6;
     ctx.globalAlpha = Math.min(1, dA * 1.3);
+    if (nueva) for (let i = 0; i < 14; i++) manojo(sh.x + haciaX * (i / 13) * 13 * u0, sh.y - 1 - (1 - i / 13) * 3 * u0 * ((i * 0.618) % 1), 2.6 * u0, i * 13 + cuadro, i % 3);
+    else {
     px(sh.x - (haciaX < 0 ? 10 * u0 : 0), sh.y - 1 - 3 * u0, 10 * u0, 3 * u0, '#f4fbff');
     px(sh.x - (haciaX < 0 ? 14 * u0 : 0), sh.y - 2, 14 * u0, 2, P.foam);
+    }
   }
   ctx.globalAlpha = 1;
 

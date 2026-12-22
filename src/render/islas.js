@@ -21,6 +21,7 @@ import { geo, islaAltura, islaX } from '../core/geografia.js';
 import { theme } from './theme.js';
 import { caraLadera, tierraArriba, mez } from './paredes.js';
 import { colinasHasta } from './colinas.js';
+import { islaPintada } from './tierra_nueva.js';
 import { GEO_ISLA_Z, GEO_ISLA_NIEBLA_Z0, GEO_ISLA_NIEBLA_FULL, GEO_ISLA_NIEBLA_MAX } from '../data/tuning.js';
 
 const MUESTRAS = 28;        // puntos por rebanada: el perfil de costado a costado
@@ -59,6 +60,7 @@ export function drawIslas() {
   for (let j = geo.islas.length - 1; j >= 0; j--) {
     const r = geo.islas[j];
     colinasHasta(r.d1 - dv);
+    if (islaPintada(r)) continue;   // (22/12) ya la pinto la tierra nueva
     if (r.d1 - dv <= 3 || r.d0 - dv >= GEO_ISLA_Z) continue;
     const zLejos = Math.min(GEO_ISLA_Z, r.d1 - dv), zCerca = Math.max(3, r.d0 - dv);
     let hPrev = null, izPrev = null, zPrev = 0;

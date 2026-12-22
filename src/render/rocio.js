@@ -4,6 +4,7 @@
 // radios rx, ry): `n` puntos sembrados por `sem` (estables cuadro a cuadro: no titilan), con color y alfa. Lo usa la
 // estela del avion (world.js drawWake) y lo puede usar cualquier agua que salpique.
 import { pxFino } from './ctx.js';
+import { tinte } from './salpicadura.js';
 
 function hash(a, b) {
   let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263);
@@ -14,6 +15,7 @@ function hash(a, b) {
 /** Una nube de rocio. `sube` (px) corre los puntos de afuera hacia arriba: el rocio que vuela, no un charco. */
 export function rocio(ctx, cx, cy, rx, ry, n, sem, color, alfa, sube = 0) {
   if (!(alfa > 0.01) || n < 1) return;
+  color = tinte(color);   // (con el mar nuevo, el agua toma su luz)
   ctx.fillStyle = color;
   const N = Math.min(60, Math.round(n));
   for (let i = 0; i < N; i++) {

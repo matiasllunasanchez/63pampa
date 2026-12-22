@@ -25,6 +25,7 @@ import { proj } from '../core/fx.js';
 import { pared, paredH, paredXAt, paredCara, bendW, barreraCerca } from '../core/zigzag.js';
 import { alturaSuelo, sueloEn } from '../core/geografia.js';
 import { theme } from './theme.js';
+import { paredesPintadas } from './tierra_nueva.js';
 import { ZZ_PARED_Z, ZZ_PARED_PASO, ZZ_MESETA_W, ZZ_NIEBLA_Z0, ZZ_NIEBLA_FULL,
   ZZ_PARED_X } from '../data/tuning.js';
 
@@ -229,6 +230,13 @@ export function tapaHorizonte(sx, sy) {
 
 /** ¿Hay algo que dibujar? Barato y primero: sin paredes esto no cuesta ni un `proj`. */
 export const hayParedes = () => !!pared();
+/** El alto con el que se DIBUJA la ladera: el de paredH, promediado sobre el tramo que cubre cada rebanada (de cerca, el mismo). */
+export function altoDibujo(wz, lado, paso) {
+  if (paso <= 6) return paredH(wz, lado);
+  const n = Math.min(8, Math.ceil(paso / 5)); let s = 0, ok = 0;
+  for (let i = 0; i < n; i++) { const hi = paredH(wz + paso * ((i + 0.5) / n - 0.5), lado); if (hi > 0.05) { s += hi; ok++; } }
+  return ok * 2 > n ? s / ok : 0;
+}
 
 /** Las laderas del cuadro. Se llama despues del terreno y antes de los obstaculos.
  *
@@ -250,9 +258,9 @@ const TRAS_PEND = 1.7;     // cuanto se retira la cresta del cerro por metro que
 const TRAS_BRUMA = 0.78;   // bruma minima del cerro aun de cerca (1 = color del aire)
 const TRAS_SUAVE = 90;     // m: el cerro sigue al macizo, no al filo — se promedia el alto sobre este tramo
 // la cresta del cerro: tres ondas largas y un quiebre corto, deterministas por metro de mundo (nada titila al avanzar)
-const crestaTras = (wz, lado) => 0.78 + 0.22 * Math.sin(wz * 0.0105 + lado * 2.1) + 0.14 * Math.sin(wz * 0.031 + lado * 5.3)
+export const crestaTras = (wz, lado) => 0.78 + 0.22 * Math.sin(wz * 0.0105 + lado * 2.1) + 0.14 * Math.sin(wz * 0.031 + lado * 5.3)
   + 0.08 * Math.sin(wz * 0.083 + lado) + 0.06 * Math.sin(wz * 0.21 + lado * 7) + 0.04 * Math.sin(wz * 0.53 + lado * 11);
-function altoTras(wz, lado) {
+export function altoTras(wz, lado) {
   let s = 0, n = 0;
   for (let i = -2; i <= 2; i++) { const h = paredH(wz + i * TRAS_SUAVE / 4, lado); s += h; n++; }
   return s / n;
@@ -295,7 +303,7 @@ function drawTrasfondo(dv, T, L) {
 
 export function drawParedes() {
   const p = pared();
-  if (!p) return;
+  if (!p || paredesPintadas()) return;   // (22/12) las pinto la tierra nueva
   const dv = run.dist;
   const T = tierraArriba();
   const L = caraLadera();

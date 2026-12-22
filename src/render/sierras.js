@@ -19,6 +19,7 @@ import { theme } from './theme.js';
 import { cam } from '../core/state.js';
 import { ruido } from '../core/tierra.js';
 import { P } from '../data/palette.js';
+import { cieloNuevo } from './cielo_nuevo.js';
 
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const bay = (x, y) => BAYER[(y & 3) * 4 + (x & 3)] / 16 - 0.5;
@@ -40,6 +41,10 @@ const SOL_R = 120;           // a que distancia del sol (px) la cresta empieza a
 /** Seis tonos de la sierra (sombra honda … ladera al sol, y la nieve), del cielo de ahora, fundidos `bruma` con
  *  el horizonte. La base son los dos colores de las sierras viejas (P.island y la ladera '#2a3844'). */
 function tonosDe(bruma) {
+  if (cieloNuevo()) {   // (22/12) A CONTRALUZ del atardecer nuevo: ciruela oscuro, apenas encendidas del lado del sol
+    const hz = [226, 104, 40], t = [[44, 22, 30], [58, 29, 35], [78, 38, 39], [108, 52, 42], [146, 72, 46], [206, 128, 88]];
+    return t.map(c => mezcla(c, hz, bruma * 0.8));
+  }
   const sk = theme.sky, hz = hex(sk.horizon || '#a0a8b0');
   const sombra = hex(P.island), luz = mezcla(hex('#2a3844'), hex(sk.sun || '#ffe0a0'), 0.12);
   const t = [mezcla(sombra, [0, 0, 0], 0.25), sombra, mezcla(sombra, luz, 0.5), luz, mezcla(luz, hz, 0.3),
@@ -57,70 +62,71 @@ function cresta(x, w, h, sem) {
 }
 
 /** Hornea la sierra `s` con la luz de un lado (`izq`: el sol a la izquierda). Devuelve { cv, rim }. */
-function hornear(s, tonos, izq, nieve) {
-  const w = Math.max(2, Math.round(s.w)), h = Math.ceil(s.h * 1.25) + 3, sem = s.seed;
+function hornear(s, tonos, izq, nieve, E = 1) {   // E: pixeles de dibujo por pixel del mundo (2 = la grilla del mar y el cielo nuevos)
+  const w = Math.max(2, Math.round(s.w)) * E, h = (Math.ceil(s.h * 1.25) + 3) * E, sem = s.seed;
   const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
   const rim = document.createElement('canvas'); rim.width = w; rim.height = h;
   const img = cv.getContext('2d').createImageData(w, h), ir = rim.getContext('2d').createImageData(w, h);
   const T = new Float32Array(w + 2);
-  for (let x = -1; x <= w; x++) T[x + 1] = cresta(x, w, s.h, sem);
+  for (let x = -1; x <= w; x++) T[x + 1] = cresta(x / E, w / E, s.h, sem) + (E > 1 ? (ruido(x / 1.7, 9.1, sem + 13) - 0.5) * 0.9 * Math.min(1, x / 12, (w - x) / 12) : 0);
   const alto = x => T[Math.max(0, Math.min(w + 1, x + 1))];
   const sol = theme.sky.sun ? mezcla(hex(theme.sky.sun), [255, 246, 222], 0.4) : [255, 246, 222];
   for (let x = 0; x < w; x++) {
     const t = alto(x);
     // la PENDIENTE: lo que sube hacia el sol se ilumina
-    const pend = (alto(x + 1) - alto(x - 1)) * (izq ? -1 : 1);
+    const pend = (alto(x + E) - alto(x - E)) * (izq ? -1 : 1);
     for (let y = 0; y < h; y++) {
-      const yy = h - 1 - y;                                   // alto sobre el horizonte
+      const yy = (h - 1 - y) / E;                                   // alto sobre el horizonte
       // el filo de la cresta, con un poco de trama (nunca una linea limpia)
-      if (yy > t + bay(x, y) * 0.9) continue;
+      if (yy > t + bay(x, y) * 0.9 / E) continue;
       const i = (y * w + x) * 4;
       const v = yy / Math.max(1, t);                          // 0 al pie, 1 en la cresta
       // las VETAS: canaletas que bajan por la ladera (ruido estirado en vertical, movido con la pendiente)
-      const veta = ruido(x / 1.6 + yy * 0.18 * (pend > 0 ? -1 : 1), yy / 7, sem + 11) - 0.5;
+      const veta = ruido(x / 1.6 / E + yy * 0.18 * (pend > 0 ? -1 : 1), yy / 7, sem + 11) - 0.5;
       let lum = 1.35 + Math.max(-1.3, Math.min(1.4, pend * 1.1)) + veta * 1.2 + v * 0.5;
       if (yy < 1.5) lum -= 0.3;                               // el pie, mas oscuro antes de la bruma
       let k = Math.max(0, Math.min(4, Math.floor(lum + bay(x, y) * 0.9)));
       // la NIEVE: en lo alto de las cumbres grandes, mas abajo en las laderas al sol que en las de sombra
-      if (nieve && t > NIEVE_DESDE && yy > t - 2.2 - ruido(x / 3, 1.1, sem + 5) * 2.4 + (pend > 0 ? -0.6 : 0.4)) k = pend > -0.15 ? 5 : 4;
+      if (nieve && t > NIEVE_DESDE && yy > t - 2.2 - ruido(x / 3 / E, 1.1, sem + 5) * 2.4 + (pend > 0 ? -0.6 : 0.4)) k = pend > -0.15 ? 5 : 4;
       // la BRUMA AL PIE: los ultimos dos px se funden con el horizonte, en trama
       if (yy < 2.5 && bay(x, y) + 0.5 > yy / 2.5) k = 4;
       const c = tonos[k];
       img.data[i] = c[0]; img.data[i + 1] = c[1]; img.data[i + 2] = c[2]; img.data[i + 3] = 255;
       // EL FILO para el sol: la fila de arriba de la cresta del lado que mira al astro
-      if (yy > t - 1.2 && pend > -0.3) { ir.data[i] = sol[0]; ir.data[i + 1] = sol[1]; ir.data[i + 2] = sol[2]; ir.data[i + 3] = 255; }
+      if (yy > t - 1.2 / E && pend > -0.3) { ir.data[i] = sol[0]; ir.data[i + 1] = sol[1]; ir.data[i + 2] = sol[2]; ir.data[i + 3] = 255; }
     }
   }
   cv.getContext('2d').putImageData(img, 0, 0);
   rim.getContext('2d').putImageData(ir, 0, 0);
-  return { cv, rim };
+  return { cv, rim, w: w / E, h: h / E };
 }
 
 let horneadoDe = '';
 const horno = new Map();   // sierra → { L: {cv, rim}, R: {cv, rim} }
 function hornearSiCambio(isles) {
-  const sk = theme.sky, clave = sk.horizon + sk.skyMid + sk.skyTop + sk.sun + P.island + isles.length;
+  const sk = theme.sky, clave = sk.horizon + sk.skyMid + sk.skyTop + sk.sun + P.island + isles.length + (cieloNuevo() ? 'n' : '');
   if (clave === horneadoDe) return;
   horneadoDe = clave;
   horno.clear();
   const tl = tonosDe(LEJOS.bruma), tc = tonosDe(SIERRA_BRUMA);
-  for (const s of lejanas) horno.set(s, { L: hornear(s, tl, true, false), R: hornear(s, tl, false, false) });
-  for (const s of isles) horno.set(s, { L: hornear(s, tc, true, true), R: hornear(s, tc, false, true) });
+  const E = cieloNuevo() ? 2 : 1;
+  for (const s of lejanas) horno.set(s, { L: hornear(s, tl, true, false, E), R: hornear(s, tl, false, false, E) });
+  for (const s of isles) horno.set(s, { L: hornear(s, tc, true, true, E), R: hornear(s, tc, false, true, E) });
 }
 
 function una(s, cx, sol) {
   const h = horno.get(s);
   if (!h) return;
   const lado = sol ? (sol.x < cx + s.w / 2 ? h.L : h.R) : h.L;
-  const x0 = Math.round(cx * 2) / 2, y0 = HOR + 1 - lado.cv.height;
-  ctx.drawImage(lado.cv, x0, y0);
+  const x0 = Math.round(cx * 2) / 2, y0 = HOR + 1 - lado.h;
+  ctx.drawImage(lado.cv, x0, y0, lado.w, lado.h);
   if (sol) {
     const dx = cx + s.w / 2 - sol.x, dy = HOR - sol.y;
     const d = Math.sqrt(dx * dx + dy * dy) - s.w / 2;
     if (d < SOL_R) {
       const a0 = ctx.globalAlpha;
       ctx.globalAlpha = a0 * 0.55 * Math.min(1, 1 - d / SOL_R);
-      ctx.drawImage(lado.rim, x0, y0);
+      ctx.drawImage(lado.rim, x0, y0, lado.w, lado.h);
       ctx.globalAlpha = a0;
     }
   }

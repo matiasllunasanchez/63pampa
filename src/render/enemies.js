@@ -344,6 +344,17 @@ export function anclaje(k, i, cx, { bottomY, centerY }, k2, cuadro) {
 const BRILLAN = new Set(['jet', 'harrier', 'harrier_rear', 'harrier_cola', 'harrier_pasa', 'harrier_turn', 'chancha',
   'helo', 'helo_seaking', 'helo_wessex', 'helo_sealynx', 'helo_gazelle', 'helo_scout']);
 
+// A CONTRALUZ SOBRE EL MAR NUEVO (22/12): el sol esta detras del barco, y su contorno de arriba se enciende. La silueta entera
+// en color de sol, corrida `px` pixeles hacia arriba y pintada ANTES del barco: asoma solo el filo, y mide lo mismo de lejos
+// (el filo de render/borde.js es de la hoja: a 150 m mide menos que un pixel). Una copia teñida por cuadro, guardada.
+export const contraluz = { px: 0 };
+const siluetas = new WeakMap();
+function silueta(img, sx, sy, sw, sh) {
+  let m = siluetas.get(img); if (!m) siluetas.set(img, m = new Map());
+  const q = sx + ',' + sy; let c = m.get(q);
+  if (!c) { c = document.createElement('canvas'); c.width = sw; c.height = sh; const x = c.getContext('2d'); x.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#ffcf94'; x.fillRect(0, 0, sw, sh); if (m.size < 48) m.set(q, c); }
+  return c;
+}
 export function drawFrame(ctx, k, col, row, cx, { bottomY, centerY }, k2, flip, flash, dark) {
   const s = SHEETS[k], b = s.box;
   const cw = b.x1 - b.x0 + 1, ch = b.y1 - b.y0 + 1;
@@ -376,6 +387,7 @@ export function drawFrame(ctx, k, col, row, cx, { bottomY, centerY }, k2, flip, 
   ctx.imageSmoothingEnabled = false;
   ctx.translate(cx, 0);
   if (flip) ctx.scale(-1, 1);
+  if (contraluz.px && !flash) ctx.drawImage(silueta(s.img, col * s.fw, row * s.fh, s.fw, s.fh), -cxf, top - contraluz.px, W, H);
   ctx.drawImage(img, sx, sy, s.fw, s.fh, -cxf, top, W, H);
   // el filo se calcula sobre la HOJA (no sobre el tinte): la silueta es la misma, y asi la cache de
   // destellos de render/borde.js es una sola por cuadro aunque el bicho este a contraluz o golpeado

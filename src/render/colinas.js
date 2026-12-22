@@ -90,6 +90,8 @@ const cuadro = { activo: false, camZ: 0, pintadas: 0, T: null, L: null, lejos: '
 
 /** Arranca las lomadas del cuadro. Va despues del suelo (raster + matas) y antes de todo lo que se
  *  levanta; pinta hasta `zCorte` (lo que queda mas cerca lo pinta `colinasHasta`). */
+/** (22/12) LA TIERRA NUEVA (render/tierra_nueva.js) ya pinto las lomas: aca queda solo la cuenta, para lo que se recorta contra ellas. */
+export function colinasPintadas(si) { cuadro.activo = false; cuadro.hubo = si; cuadro.pintadas = 0; colinasHasta(0); }
 export function drawColinas(zCorte) {
   const t0 = performance.now();
   cuadro.activo = false; cuadro.hubo = false; cuadro.pintadas = 0;

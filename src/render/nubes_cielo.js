@@ -22,6 +22,7 @@ import { run } from '../core/run.js';
 import { ruido } from '../core/tierra.js';
 import { NUBES_CAPAS, NUBES_POR_CIELO, NUBES_SOL } from '../data/cielo.js';
 import { pasoVida, drawVidaDia } from './cielo_vida.js';
+import { cieloNuevo, drawBancoNuevo } from './cielo_nuevo.js';
 
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const bay = (x, y) => BAYER[(y & 3) * 4 + (x & 3)] / 16 - 0.5;
@@ -162,6 +163,12 @@ function hornearSiCambio() {
  *  avion lejano). Va despues del telon y antes de las sierras (game.js). `zfx` es el giro del fondo por el
  *  rumbo; `sol` el astro en pantalla ({ x, y } o null). */
 export function drawNubesCielo(zfx, sol) {
+  if (cieloNuevo()) {   // (22/12) los bancos horneados, con la misma vida entre capa y capa
+    pasoVida();
+    drawBancoNuevo(0, zfx); drawVidaDia('lejos'); drawVidaDia('baja');
+    drawBancoNuevo(1, zfx); for (const n of ['sol', 'cirro', 'alta']) drawVidaDia(n);
+    return;
+  }
   hornearSiCambio();
   pasoVida();
   const mult = NUBES_POR_CIELO[cfg.sky] ?? 1;

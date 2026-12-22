@@ -5,12 +5,15 @@
 // dejo aplicados los transforms de camara/roll/zoom antes de llamar aca. El cielo alto (degradado,
 // sol, nubes, islas) y los loops de entidades del jugador siguen inline en el orquestador.
 
+import { upgrade } from '../core/upgrade.js';
+import { MAR, marNuevoListo, pintaMarNuevo, alturaMarNuevo, cuantoFondo } from './mar_nuevo.js';
 import { sombraVolador } from './sombras.js';
 import { dibujarFauna } from './fauna.js';
 import { luz } from './brillo.js';
 import { ctx, px, pxFino, W, H, HOR, F, PZ, SC, KSC } from './ctx.js';
 import { theme, applyTheme } from './theme.js';
 import { caraOla, labioOla, tonoCara } from './ola_cara.js';
+import { aguaNueva, penacho, TONOS } from './salpicadura.js';
 import { rocio } from './rocio.js';   // (11/12: la salpicadura en puntos)
 import { OLA_CARA } from '../data/ola_cara.js';
 import { AGUA_DET, ORILLA, PLAYA_PUERTO } from '../data/agua_detalle.js';   // (11/12: rayitas de viento y vetas de espuma)   // (11/12: la cara de la ola, columna por columna)
@@ -20,7 +23,7 @@ import { buqueTx } from '../core/i18n.js';
 import { cam, cfg, S, plane } from '../core/state.js';
 import { run } from '../core/run.js';
 import { alfaVida } from '../core/vidaBarra.js';
-import { wake, obstacles, soldiers } from '../core/world.js';
+import { wake, obstacles, soldiers, missiles } from '../core/world.js';
 import { proj, piques } from '../core/fx.js';
 import { drawLiviano, drawFuegoMeteoro } from './estallido_avion.js';
 import { radarP } from '../core/radarPropio.js';   // el radar propio: la cuña solo con eco (15/10)
@@ -28,7 +31,8 @@ import { hzWorld, tiltFade } from '../core/horizon.js';
 import { bendW, paredH } from '../core/zigzag.js';
 import { setAntesPared, mez } from './paredes.js';
 import { recorteDetras, soltarRecorte, techoCol, techoTerreno, hayTerrenoFijo } from './oclusion.js';
-import { drawColinas, setMataLoma, pastoFade, setAntesRebanada } from './colinas.js';   // las lomadas de afuera del carril (30/9)
+import { TIERRA, tierraLista, hayTierraALaVista } from './tierra_nueva.js';
+import { drawColinas, colinasPintadas, setMataLoma, pastoFade, setAntesRebanada } from './colinas.js';   // las lomadas de afuera del carril (30/9)
 import { drawDerribado, drawEstacionado } from './squad.js';   // el avion propio que se pierde (16/10)
 // EL MAR VIVE EN core/sea.js — puro, sin canvas ni stores — porque la colision de las olas tiene
 // que evaluar la MISMA superficie que se dibuja, y un sistema no puede importar del render.
@@ -60,6 +64,7 @@ import * as boomArt from './boom.js';
 import { drawColumna, PAL_AGUA, PAL_TIERRA } from './columna.js';
 import * as blastArt from './blast.js';
 import * as enemyArt from './enemies.js';
+import { contraluz } from './enemies.js';
 import * as momentum from '../legacy/momentum.js';
 import * as momRender from '../legacy/momentum_render.js';
 // R3 — EL HANDOFF. La escala aparente sale de la camara del CLIMAX (una sola definicion, ver
@@ -918,6 +923,74 @@ export function drawFog() {
 // `alHorizonte` (13/11): lo que esta en el horizonte —el buque de la aproximacion— se dibuja DESPUES del suelo y
 // ANTES de las lomadas: todo lo que se levanta esta mas cerca que el horizonte y lo tiene que tapar (el autor:
 // "el barco del horizonte aparece por encima de algo fisico del pasillo")
+// EL MAR NUEVO (22/12, prueba): solo mar abierto al atardecer. Con costa, tierra o la base a la vista, el de siempre
+let marNuevoVa = false, tierraVa = false;
+export const tierraNuevaActiva = () => marNuevoVa && tierraVa;
+export const marNuevoActivo = () => marNuevoVa;
+function puedeMarNuevo(dv, landVisible) {
+  tierraVa = false;
+  if (cfg.sky !== 'dusk' || landVisible) return false;
+  if (upgrade('tierra')) { if (geoExterna.on || !marNuevoListo()) return false; if (!tierraLista()) return false; tierraVa = hayTierraALaVista(dv); return true; }
+  if (cfg.terrain !== 'sea') return false;
+  if (geoActiva()) for (let z = 1; z < 2500; z *= 1.12) { const s = sueloEn(dv + z); if ((s && s !== 'sea') || playaCerca(dv + z)) return false; }
+  return marNuevoListo();
+}
+function drawMarNuevo(dv, alHorizonte) {
+  if (tierraVa) return drawTierraNueva(dv, alHorizonte);
+  const clima = climaDe(cfg), olas = juntarOlas(dv), conC = olasConCresta();
+  nuevoN++; geoFilas.mar = rowEnd() - HOR; geoFilas.tierra = geoFilas.costa = geoFilas.playa = 0; marFila.fill(1);
+  silHay = false; siluetaAgua(dv, olas, clima, false, false, true);   // solo la cuenta: con ella se recorta lo de atras
+  pintaMarNuevo(dv, clima, conC, MAR.sol, run.solTapado, bendW, cosasDelAgua(dv, clima), pieGigante(), piques);
+  crestas(conC, dv, clima);
+  ctx.globalAlpha = 1;
+  if (alHorizonte) trasElAgua(alHorizonte);
+  gigEmpieza(); lomadas();
+}
+let nuevoN = 0;
+// LO QUE SIGUE DIBUJADO COMO SIEMPRE (las islas y los acantilados) toma los tonos del campo nuevo: pasto seco a contraluz, no verde
+const LAND_N = { far: '#5b3d2a', mid: '#57462a', near: '#4b4226', tuft: '#a98a4a', rock: '#4a4036', furrow: '#2a2118' }, CLAND_N = { far: '#6b4d38', mid: '#76593f', near: '#7d6348', furrow: '#3d2f22' };
+function paletaNueva(si) { if (si) { if (theme.land === LAND) theme.land = LAND_N; if (theme.cland === CLAND) theme.cland = CLAND_N; } else { if (theme.land === LAND_N) theme.land = LAND; if (theme.cland === CLAND_N) theme.cland = CLAND; } }
+/** EL SUELO ENTERO con tierra a la vista (render/tierra_nueva.js): la costa, la playa que cruza, el campo y las lomas. */
+function drawTierraNueva(dv, alHorizonte) {
+  const clima = climaDe(cfg), olas = juntarOlas(dv), conC = olasConCresta(), geoOn = geoActiva();
+  let mar = 0; for (let z = 1; z < 6000; z = z * 1.06 + 0.5) { const s = sueloEn(dv + z); if (s !== 'land' || playaCerca(dv + z)) { mar = 1; break; } }
+  nuevoN++; geoFilas.mar = mar ? 1 : 0; geoFilas.tierra = 1; geoFilas.costa = geoFilas.playa = 0;
+  silHay = false; if (mar) siluetaAgua(dv, olas, clima, false, true, true);
+  const flota = cfg.terrain === 'coast' && !geoOn;
+  const entre = alHorizonte || flota ? () => { if (flota) trasElAgua(drawFleet); if (alHorizonte) trasElAgua(alHorizonte); ctx.globalAlpha = 1; } : null;
+  gigEmpieza(); const og = gigPend && obstacles.find(o => o.type === 'ola' && o.kind === 'gigante' && o.z > 0.35), gig = og ? { z: og.z, pinta: () => { olasGigantes(run.dist, 0); gigPend = false; ctx.globalAlpha = 1; const v = gigVis[gigVis.length - 1]; if (v) gig.alto = cam.y + (HOR - v.tops[v.tops.length >> 1].y) * v.z / F; } } : null;
+  pintaMarNuevo(dv, clima, conC, MAR.sol, run.solTapado, bendW, cosasDelAgua(dv, clima), pieGigante(), piques,
+    { agua: mar, entre, gig, cosas: cosasDelCampo(dv), viento: PASTO_LEAN[clima] || 0 });
+  if (mar) crestas(conC, dv, clima);
+  ctx.globalAlpha = 1;
+  if (geoOn || cfg.terrain === 'land') drawAlambre(dv, hayRelieve(cfg), geoOn);
+  colinasPintadas(true);
+}
+// LO QUE ESTA PARADO EN EL CAMPO (`h` > 0: tira sombra) y lo que lo cruza volando (`h` < 0: solo baja la luz alrededor)
+const campoN = [], ALTO_CAMPO = { tree: 6, soldier: 1.8, tel: 9, poste: 8, mast: 12 }, NO_CAMPO = { ola: 1, salpica: 1, boom: 1, aro: 1 };
+function cosasDelCampo(dv) {
+  campoN.length = 0;
+  for (const o of obstacles) { if (!(o.z > 4) || o.z > 380 || NO_CAMPO[o.type] || o.done === true && o.boomT !== undefined || !Number.isFinite(o.x)) continue;
+    if (!esTierraEn(o.x, dv + o.z)) continue;
+    const vuela = VUELA[o.type] || (o.y || 0) > 5 + (o.gy || 0);
+    campoN.push({ x: o.x, z: o.z, hw: Math.min(8, VUELA[o.type] || o.hw || o.r || 1.6), h: vuela ? -4 : Math.min(14, o.h || ALTO_CAMPO[o.type] || 3) }); }
+  return campoN.sort((a, b) => a.z - b.z);
+}
+// LO QUE HAY QUE VER SOBRE EL AGUA (22/12): lo que apoya en ella (`h` > 0: lleva reflejo y linea de flotacion) y lo que la
+// cruza volando (`h` < 0: solo se apaga el sol alrededor). De cerca a lejos, con tope
+const anchoApoya = o => { if (o.type !== 'mast') return APOYA[o.type]; const s = ((o.ph || 0) * 7.13) % 1; return s < 0.15 ? 3 : s < 0.30 ? 3.6 : 5.5; };   // (el mismo sorteo de barco de drawObstacle: pesquero, costero, fragata)
+const APOYA = { mast: 5.5, lcu: 4.2 }, VUELA = { helo: 5, jet: 5, balloon: 3, birds: 4, radiosonda: 2, fuel: 1.5, bomb: 1.5 };
+const cosasN = [];
+function pieGigante() { const o = obstacles.find(o => o.type === 'ola' && o.kind === 'gigante' && o.z > 0.35); return o ? Math.max(Math.min(3.2, o.z * 0.6), o.z - o.wz * 1.25) : 0; }
+function cosasDelAgua(dv, clima) {
+  cosasN.length = 0;
+  for (const o of obstacles) { if (!(o.z > 4) || o.z > 420) continue;
+    if (APOYA[o.type]) cosasN.push({ x: o.x, y: 0.4, z: o.z, hw: anchoApoya(o), h: o.h || 4 });
+    else if (VUELA[o.type]) { cosasN.push({ x: o.x, y: o.y || 6, z: o.z, hw: VUELA[o.type], h: -4 });
+      if (o.type === 'balloon') cosasN.push({ x: o.xa !== undefined ? o.xa : o.x, y: 1, z: o.z, hw: 0.8, h: 2 }); } }
+  for (const m of missiles) if (m.z > 4 && m.z < 420) cosasN.push({ x: m.x, y: m.y, z: m.z, hw: 1.5, h: -2 });
+  return cosasN.sort((a, b) => a.z - b.z);
+}
 export function drawSea(alHorizonte) {
   refreshGround();   // el suelo es TEMA: si cambio el cielo, cambian sus tablas
   rowH = hzWorld() ? 2 : 1;   // ver rowH: con el mundo derecho no cambia NADA del dibujo de siempre
@@ -934,6 +1007,9 @@ export function drawSea(alHorizonte) {
   const dv = run.dist + momentum.drift();   // distancia VISUAL (drift del momentum incluido)
   // sin base de despegue (misiones de REGRESO) no hay tierra al principio del mapa
   const landVisible = cfg.start !== 'air' && dv < cfg.coast + 80;
+  marNuevoVa = MAR.va = upgrade('mar') && puedeMarNuevo(dv, landVisible);
+  paletaNueva(marNuevoVa); TIERRA.va = marNuevoVa && tierraVa;
+  if (marNuevoVa) { drawMarNuevo(dv, alHorizonte); return; }
   // ACANTILADO: la base esta sobre una MESETA a PORT_H. Para el raster eso es simplemente otra
   // altura de suelo: la camara la ve desde (cam.y - PORT_H) en vez de cam.y, asi que a una misma
   // fila de pantalla la meseta cae MAS CERCA en z que el mar. La pared del acantilado son las
@@ -1162,6 +1238,7 @@ export function drawPiques() {
     if (alto < 0.5) continue;
     const abajo = Math.max(1, k * C.BOCA * p.ancho);
     const arriba = Math.max(1.4, k * C.ABRE * p.ancho) * (0.7 + 0.3 * sube + 0.4 * u);   // la V se abre
+    if (aguaNueva() && !p.tierra) { penacho(s, { t: edad, vida, x: p.x + p.t0 * 7 }, Math.max(6, Math.min(C.ALTO_PX, k * C.ALTO * p.alto)) / k, { ancho: Math.max(1.2, k * C.ABRE * p.ancho) / k, subeT: C.SUBE, caeT: vida * 0.6, denso: 0.7 }); continue; }
     const rgb = p.rgb;   // el agua, o el color de ESE suelo (arena, turba)
     // el penacho: una V corta, opaca abajo y que se pierde arriba
     const g = ctx.createLinearGradient(0, s.y, 0, s.y - alto);
@@ -1845,7 +1922,7 @@ const SIL = { PASO_PX: 2, FILA: 0.035, TECHO_M: 6, DESDE_Z: 3 };
 const silY = new Float32Array(W + 1), silZ = new Float32Array(W + 1);
 let silZMin = Infinity;
 let silHay = false;
-function siluetaAgua(dv, olas, clima, landVisible, geoOn) {
+function siluetaAgua(dv, olas, clima, landVisible, geoOn, sinPintar) {
   silHay = false;
   let hOlaMax = 0;
   for (const o of olas) if (o.h > hOlaMax) hOlaMax = o.h;
@@ -1865,8 +1942,9 @@ function siluetaAgua(dv, olas, clima, landVisible, geoOn) {
     const k = F / camZ, cx = cam.x - bendW(camZ), paso = SIL.PASO_PX / k, half = (W / 2 + 4) / k;
     const filaMar = seaHFila(wz, run.t);
     for (let wx = Math.max(xL, cx - half); wx < Math.min(xR, cx + half); wx += paso) {
-      let h = seaHConFila(filaMar, wx, wz, run.t, clima);
-      for (let i = 0; i < olas.length; i++) { const o = olas[i]; h += olaBump(o, wx - o.x, dv + o.z - wz); }
+      let h;
+      if (sinPintar) h = alturaMarNuevo(wx, wz, run.t, olas, dv, clima);
+      else { h = seaHConFila(filaMar, wx, wz, run.t, clima); for (let i = 0; i < olas.length; i++) { const o = olas[i]; h += olaBump(o, wx - o.x, dv + o.z - wz); } }
       if (h <= cam.y) continue;
       const sp = proj(wx, h, camZ);
       if (sp.y >= HOR) continue;
@@ -1874,7 +1952,7 @@ function siluetaAgua(dv, olas, clima, landVisible, geoOn) {
       for (let c = c0; c <= c1; c++) if (sp.y < silY[c]) { silY[c] = sp.y; silZ[c] = camZ; silHay = true; if (camZ < silZMin) silZMin = camZ; }
     }
   }
-  if (!silHay) return;
+  if (!silHay || sinPintar) return;
   for (let c = 0; c <= W; c++) {
     if (silY[c] >= HOR + 1) continue;
     const f = Math.min(1, cam.y * F / silZ[c] / (H - HOR));
@@ -2268,7 +2346,7 @@ export function sombraGigante() {
   }
   return s;
 }
-const GIG_AGUA = 0.6;
+const GIG_AGUA = 0.6, GIG_HONDO = [9, 16, 20];
 const GIG_TRANSICION = 14;   // m de altura de camara en que el filo de lejos pasa de levantarse a verse por arriba
 const hexRgb = c => [1, 3, 5].map(i => parseInt(String(c).slice(i, i + 2), 16) || 0);
 // el agua ya pintada justo debajo del pie de la ola (con el giro del mundo: se lee por la transformada del contexto)
@@ -2367,7 +2445,9 @@ function olasGigantes(dv, zCorte = 0) {
     // (28/11, el autor: "la ola gigante es diferente al color del agua del juego"): EL COLOR DEL AGUA DE VERDAD —
     // el que quedo pintado en el mar al pie de la ola (raster, hondura y puntos), promediado a lo ancho. Antes era
     // el tono hondo a GIG_AGUA de su luz y se leia como una franja gris aparte
-    const hondo = aguaAlPie(bots) || hexRgb(theme.water.base0 || '#151d1c').map(v => v * GIG_AGUA | 0);
+    // (22/12, con el mar nuevo: el agua del pie esta llena de cielo y la pared salia marron sobre marron. Va el fondo del
+    // agua, sin reflejo: la mole oscura de siempre)
+    const hondo = marNuevoVa ? GIG_HONDO : aguaAlPie(bots) || hexRgb(theme.water.base0 || '#151d1c').map(v => v * GIG_AGUA | 0);
     ctx.fillStyle = cara > 0.02 ? `rgb(${hondo[0] + 16 * cara | 0},${hondo[1] + 22 * cara | 0},${hondo[2] + 34 * cara | 0})` : `rgb(${hondo[0]},${hondo[1]},${hondo[2]})`;
     ctx.fill();
     // LA CARA, UNA VEZ DESCUBIERTA (11/12, el autor: "misma logica con la ola gigante, es la que mas se visualiza"): la de las
@@ -2485,7 +2565,8 @@ function crestas(olas, dv, clima) {
       if (f < C.PUNTA) continue;
       const bk = Math.min(1, (f - C.PUNTA) / (C.MIN - C.PUNTA)), borde = bk * bk * (3 - 2 * bk);
       if (borde < 1 && hash2(Math.round(wx / paso), 4271) > 0.35 + 0.65 * borde) continue;
-      const s = proj(wx, seaBase(wx, wzR, run.t, clima) + a, camZ);
+      const fondo = marNuevoVa ? 1 + (seaBase(wx, wzR, run.t, clima) - 1) * cuantoFondo(f) : seaBase(wx, wzR, run.t, clima);
+      const s = proj(wx, fondo + a, camZ);
       if (s.x < -4 || s.x > W + 4) continue;
       const fuerza = Math.max(0, (f - C.MIN) / (1 - C.MIN));      // 0 en el borde de la brecha, 1 plena
       // el borde: ruido SUAVE a lo largo del filo (un hash por columna era un peine de barras)
@@ -2496,7 +2577,7 @@ function crestas(olas, dv, clima) {
       // cuando se choca no se entiende con que me choque"). La ola era el campo de puntos levantado
       // —agua salpicada de huecos— y la cresta; ahora la CARA, del filo hasta el mar, va llena: arriba
       // el verde del agua iluminada, abajo el hondo. Detras de la espuma, que se pinta encima.
-      const base = proj(wx, seaBase(wx, wzR, run.t, clima), camZ);
+      const base = proj(wx, fondo, camZ);
       // DETRAS DEL TERRENO, TAPADA (12/12): lo que queda por debajo del filo de un acantilado, una isla o una loma que
       // esta mas cerca no se pinta — si la cresta entera queda abajo, la columna no va
       const tt = hayTierra ? techoTerreno(s.x, camZ) : null;
@@ -2541,6 +2622,7 @@ function crestas(olas, dv, clima) {
 // medida que envejecen; y lo viejo se disuelve en MOTAS de espuma sueltas (con posicion fija
 // por punto — wp.seed — para que no titilen cuadro a cuadro).
 export function drawWake() {
+  if (aguaNueva()) { ctx.globalAlpha = 1; ctx.lineCap = 'butt'; return; }   // (con el mar nuevo la estela es espuma del agua: render/mar_nuevo.js)
   // CON TURBO LA ESTELA ES OTRA (F3.4): mas ancha y mas blanca. El turbo ya se oye y ya quema
   // nafta; esto es lo que lo hace VERSE desde afuera del avion — el agua atras tuyo cambia.
   // Es un multiplicador y no un dibujo aparte a proposito: la estela sigue siendo una sola.
@@ -2850,7 +2932,28 @@ function cable(a, b, panza, hasta, bajo) {
   ctx.lineWidth = 1;
 }
 
+/** LA LINEA DE FLOTACION (22/12): lo que apoya en el mar nuevo se corta en el agua que tiene ahi (menos 1,3 m: su dibujo
+ *  apoya en y 0 y el mar en calma llega a 1,3; entero se comia medio casco de los pesqueros). Solo una ola que pasa lo tapa y lleva su espuma. La ola que
+ *  le pasa por encima lo tapa como mucho hasta 0,4 de su alto: el choque sigue ahi y se tiene que ver. */
+function sobreElAgua(o, dibujar) {
+  const hw = anchoApoya(o), dv = run.dist + momentum.drift(), k = F / o.z, clima = climaDe(cfg), olas = juntarOlas(dv), N = 8, xs = [], ys = [];
+  for (let i = 0; i <= N; i++) { const wx = o.x + (i / N * 2 - 1) * hw * 1.3, h = Math.max(0.12, Math.min(alturaMarNuevo(wx, dv + o.z, run.t, olas, dv, clima) - 1.3, (o.h || 4) * 0.4)), p = proj(wx, h, o.z); xs.push(p.x); ys.push(p.y); }
+  ctx.save(); ctx.beginPath(); ctx.moveTo(xs[0] - 60, -400); ctx.lineTo(xs[0] - 60, ys[0]);
+  for (let i = 0; i <= N; i++) ctx.lineTo(xs[i], ys[i]);
+  ctx.lineTo(xs[N] + 60, ys[N]); ctx.lineTo(xs[N] + 60, -400); ctx.closePath(); ctx.clip(); ctx.beginPath();
+  contraluz.px = Math.max(0.5, Math.min(1.5, 0.35 + 0.12 * k)); try { dibujar(); } finally { contraluz.px = 0; } ctx.restore();
+  // la espuma: del ancho del casco, un pixel del mar de lejos, mas gruesa de cerca; late despacio
+  const a0 = Math.min(1, (430 - o.z) / 80), g = Math.max(0.5, 0.22 * k), paso = Math.max(0.5, (xs[N - 1] - xs[1]) / 22);
+  for (let x = xs[1], i = 0; x < xs[N - 1]; x += paso, i++) { const u = (x - xs[0]) / (xs[N] - xs[0]) * N, j = Math.min(N - 1, u | 0), y = ys[j] + (ys[j + 1] - ys[j]) * (u - j);
+    const h = hash2(i, Math.floor(run.t * 3) + ((o.ph || 0) * 100 | 0)); ctx.globalAlpha = Math.max(0, a0) * (0.55 + 0.45 * h);
+    pxFino(x, y - g * (0.4 + 0.5 * h), paso + 0.3, g, TONOS[h > 0.5 ? 0 : 1]); }
+  ctx.globalAlpha = 1;
+}
 export function drawObstacle(o) {
+  if (marNuevoVa && APOYA[o.type] && o.z > 4) return sobreElAgua(o, () => drawObstacle0(o));
+  return drawObstacle0(o);
+}
+function drawObstacle0(o) {
   // (13/11: TODO obstaculo se recorta contra el terreno de adelante — laderas, islas, lomadas y olas —, no
   // solo el antiaereo de ladera; el filo es por columna, con la forma de la tierra: render/oclusion.js)
   if (o.type === 'ola' || !(o.z > 8)) return dibujarObstaculo(o);
@@ -3392,7 +3495,9 @@ function dibujarObstaculo(o) {
     if (enemyArt.ready(hojaG)) {
       // TAMBALEO: 3 poses de rolido, cicladas despacio y desfasadas por globo (o.ph)
       const wob = Math.sin(run.t * 1.2 + o.ph * 3);
+      if (marNuevoVa) contraluz.px = Math.max(0.5, Math.min(1.5, 0.35 + 0.12 * k));   // (22/12) el filo al sol, como lo que apoya en el agua
       enemyArt.drawFrame(ctx, hojaG, wob > 0.4 ? 2 : wob < -0.4 ? 0 : 1, hojaG === 'balloon' ? 0 : o.cara, s.x, { centerY: s.y }, k, false);
+      contraluz.px = 0;
     } else {
       px(s.x - 2.6 * k, s.y - 1.6 * k, 5.2 * k, 3.2 * k, P.dim);
       px(s.x - 2.6 * k, s.y - 1.6 * k, 5.2 * k, Math.max(1, 1.1 * k), P.body);
@@ -3982,6 +4087,7 @@ function dibujarObstaculo(o) {
       ctx.globalAlpha = 1;
     }
   } else if (o.type === 'salpica') {
+    if (aguaNueva() && !o.tierra) { penacho(proj(o.x, o.y, o.z), { t: o.boomT, vida: o.dur, x: o.x + o.sem }, o.alto, { ancho: o.ancho, subeT: o.subeT, caeT: o.caeT }); return; }
     // LA COLUMNA DE AGUA (o de tierra) de la bomba, el pique y la rompiente (28/11, render/columna.js)
     drawColumna(proj(o.x, o.y, o.z), { t: o.boomT, vida: o.dur, x: o.x + o.sem }, o.alto,
       { ancho: o.ancho, pal: o.tierra ? PAL_TIERRA : PAL_AGUA, gotasN: o.gotas, subeT: o.subeT, caeT: o.caeT, rocio: o.rocio });
@@ -4188,6 +4294,11 @@ function dibujarObstaculo(o) {
       const pose = w > 0.4 ? 1 : w < -0.4 ? -1 : 0;             // 1 = alas arriba · 0 = planeo · -1 = abajo
       const wl = 0.75 * k * sc, hh2 = Math.max(1, 0.22 * k * sc);
       const lift = pose * 0.38 * k * sc;
+      if (marNuevoVa && !o.white) {                             // negras contra el sol: el lomo y las alas encendidos por arriba
+        const f = Math.max(0.5, Math.min(1.5, 0.3 + 0.1 * k));
+        pxFino(bx2 - wl - 0.2 * k * sc, by2 - lift - hh2 / 2 - f, wl, f + 0.5, '#ffcf94'); pxFino(bx2 + 0.2 * k * sc, by2 - lift - hh2 / 2 - f, wl, f + 0.5, '#ffcf94');
+        pxFino(bx2 - 0.28 * k * sc, by2 - 0.14 * k * sc - f, Math.max(1, 0.56 * k * sc), f + 0.5, '#ffe2b4');
+      }
       // cuerpo: un punto con panza — el pivote del que salen las alas
       px(bx2 - 0.28 * k * sc, by2 - 0.14 * k * sc, Math.max(1, 0.56 * k * sc), Math.max(1, 0.34 * k * sc), cuerpo);
       px(bx2 - 0.28 * k * sc, by2 + 0.06 * k * sc, Math.max(1, 0.56 * k * sc), Math.max(1, 0.14 * k * sc), panza);

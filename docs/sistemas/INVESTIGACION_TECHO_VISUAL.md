@@ -184,3 +184,192 @@ Tiempo por cuadro en una Mac M4 Pro, mismo vuelo, 3 pasadas (procesador y placa)
 6,7 ms. Peor cuadro: hoy 18,5 a 30,5 ms; nuevo 11,7 a 17,7 ms.
 
 Solo cubre atardecer en mar abierto. Con costa, base o tierra a menos de 2.500 m vuelve el mar de hoy.
+
+## 9. Olas y obstáculos (22/12/2026)
+
+Segunda vuelta, a partir de lo que dijo el autor: *"El problema con el agua son los obstaculos y las olas como obstaculos"*.
+La copia nueva es `mar-nuevo-2/`, al lado de la anterior, con el video `mar_olas_y_obstaculos.mp4`.
+
+**Qué había detrás.** El oleaje de fondo no hace daño, pero sube hasta unos 3,8 m: más que una marejada chica, que mata. Con
+puntos no se nota; en la primera versión del mar nuevo, que es una superficie llena, las dos cosas se leían igual.
+
+**Qué cambió** (solo dibujo: ni física, ni tamaños, ni aparición):
+
+- El fondo se aplana al 30 % y pierde la espuma. Lo claro sobre el agua es una ola que choca, algo que apoya o la estela.
+  Donde hay una ola, la superficie vuelve a ser la del choque (0,14 px de diferencia media, 0,55 la peor).
+- Cada ola lleva cresta blanca, cara verde azulada y sombra al pie. La espuma se abre recién cuando ya pasó el avión.
+- Barcos y lanchón llevan línea de flotación y reflejo oscuro, y una ola los tapa como mucho hasta 0,4 de su alto.
+- El reflejo del sol se apaga alrededor de las olas y de los obstáculos.
+
+**Desde cuántos metros se distingue**, atardecer, sobre la franja del sol, exigencia media. Mismo vuelo y misma semilla. Se
+compara cada cosa con lo que la rodea; una ola cuenta cuando se le sigue la mitad del ancho.
+
+| | A 6 m, hoy | A 6 m, nuevo | A 14 m, hoy | A 14 m, nuevo |
+|---|---|---|---|---|
+| Marejada chica (2,5 m) | 49 | 454 | 137 | 443 |
+| Marejada (4,5 m) | 38 | 476 | 126 | 443 |
+| Rompiente | 115 | 498 | 192 | 487 |
+| Rebelde | 443 | 465 | 93 | 454 |
+| Fragata | 40 | 70 | 90 | 160 |
+| Lanchón | 70 | 130 | 130 | 190 |
+| Globo | 60 | 110 | 50 | 240 |
+| Helicóptero | 140 | 140 | 100 | 230 |
+| Aves blancas | 210 | 210 | 150 | 210 |
+
+Peor caso (ola con una fragata detrás, sobre el sol y ladeado, a 6 m): rompiente de 234 a 300, marejada de 37 a 256, fragata
+de 40 a 70. La gigante, medida por sus bordes, queda pareja.
+
+**Lo que no alcanza todavía:**
+
+- La fragata a 6 m y contra el sol mejora, pero 70 m siguen siendo cerca de medio segundo.
+- Las aves negras no se distinguen sobre el agua a 6 m en ninguna de las dos versiones. El Sea Dart no se pudo medir bien: queda detrás de la mira.
+- El mar nuevo solo se prende al atardecer y en mar abierto. Nublado y de noche se ve el mar de hoy, y ahí las olas de hoy ya
+  se distinguen de lejos (marejada de 4,5 m a 6 m de altura: 498 m nublado, 377 de noche).
+
+**Pruebas:** unitarias 339 de 339, regresión 63 de 63. El fixture del agua no está en verde: fallan los mismos dos pasos (roce
+de cresta y aviso por radio) en las dos versiones. Tiempo por cuadro en la M4 Pro: hoy 12,8 a 12,9 ms de media, nuevo 6,1 a 6,2.
+Windows y placas integradas, sin probar.
+
+## 10. Salpicaduras y contraluz (22/12/2026)
+
+Tercera vuelta. El autor probó la copia anterior y pidió seguir: *"al cambiar el mar las particulas y demas efectos de
+salpicadura deben mejorar y estar acorde"*. La copia es `mar-nuevo-3/`, con el video `mar_salpicaduras.mp4`.
+
+**Qué desentonaba.** Todos los efectos de agua usaban blancos fríos de mediodía y se dibujaban con barras y cuadrados más
+gruesos que el píxel del mar nuevo.
+
+**Qué cambió** (solo dibujo, y solo con el mar nuevo prendido):
+
+- **La estela** es espuma pintada en el agua, con su perspectiva y su inclinación. Incluye la raya del ala que corta.
+- **Lo que cae al agua** (bombas, disparos, ola que rompe) levanta una columna de hebras y gotas, y deja un anillo de espuma.
+- **Las gotas** de la rociada, el derrape y el roce son granos finos a contraluz: crema del lado del sol, gris en la sombra.
+  Se inclinan con el mar.
+- **Barcos, lanchón y aves negras** llevan encendido el filo de arriba, que mide lo mismo de lejos que de cerca.
+
+El código nuevo está en `render/salpicadura.js`; la espuma que flota, en `render/mar_nuevo.js`.
+
+**Desde cuántos metros se distingue**, con el mismo método que en la sección 9 (exigencia media, sobre la franja del sol):
+
+| | A 6 m: hoy / antes / ahora | A 14 m: hoy / antes / ahora |
+|---|---|---|
+| Fragata | 40 / 70 / 130 | 80 / 160 / 190 |
+| Lanchón | 80 / 130 / 210 | 130 / 190 / 280 |
+| Aves negras | 0 / 0 / 100 | 20 / 40 / 130 |
+
+Las olas, el globo, el helicóptero y las aves blancas quedan igual o apenas mejor. En el peor caso (fragata detrás de una ola,
+sobre el sol y ladeado, a 6 m) la fragata sigue en 70 m.
+
+**Tiempo por cuadro** en la M4 Pro, a ras y con bombas y disparos cayendo: hoy 15,4 a 15,7 ms de media, nuevo 9,9 a 10,1. Con
+el procesador frenado cuatro veces: hoy 36,2, nuevo 27,4. Windows y placas integradas, sin probar.
+
+**Pruebas:** unitarias 339 de 339 y regresión 63 de 63 (esta, antes de un último ajuste al grosor de la estela). La ola
+dibujada contra la que choca: 0,14 px de diferencia media y 0,82 la peor; la malla del mar no se tocó. El fixture del agua no
+se volvió a correr. Quedan sin cambiar la bruma de los bancos y las gotas del vidrio.
+
+## 11. El agua que sube (22/12/2026)
+
+El autor probó la copia 3 y mandó fotos de un ekranoplano a ras: *"el agua deberia elevarse quizas ?"*. La copia es
+`mar-nuevo-4/`, con el video `mar_agua_que_sube.mp4`.
+
+**Qué cambió** (solo dibujo): detrás del avión hay dos cortinas de rocío. Nacen finas bajo las alas, suben hasta unos 2 m, se
+abren y se deshacen. Son más fuertes cuanto más bajo se vuela y crecen a fondo y en el derrape. Se dibujan con el mar
+(`pintaParedes`, en `render/mar_nuevo.js`), detrás del avión y por debajo de los obstáculos. Alto y apertura: `MAR.pared`.
+
+**No tapan lo que viene.** A 3 m de altura, las distancias a las que se distingue cada cosa son iguales con y sin cortinas
+(exigencia media, sobre el sol y de costado).
+
+**Pruebas:** unitarias 339 de 339 y regresión 63 de 63. Tiempo por cuadro en la M4 Pro, a ras: hoy 15,8 ms de media, nuevo 9,7.
+Con el procesador frenado cuatro veces: hoy 38,8, nuevo 32,4, con un único cuadro suelto de 159 ms sin explicar. Windows, sin probar.
+
+## 12. El cielo del atardecer (22/12/2026)
+
+Copia `mar-nuevo-5/`, con el video `cielo_atardecer.mp4`. Reemplaza el fondo de desierto (`sunrise.png`) por uno propio. Se
+mantiene el naranja encendido que el autor pidió el 11/12.
+
+**Qué cambió** (solo dibujo, y solo con el cielo `dusk` y el mar nuevo prendido):
+- `render/cielo_nuevo.js`: fondo, sol bajo y bancos de nubes, a la grilla de 960 × 540. Se hornea una vez en la placa de video;
+  por cuadro son unos pocos `drawImage`. No usa imágenes de archivo.
+- Las sierras pasan a esa grilla y quedan a contraluz.
+- La bruma de los costados es cálida y más floja: la primera versión teñía la espuma de las olas.
+- El destello sigue al sol cuando el mundo se ladea.
+- El globo lleva el filo encendido, como los barcos.
+
+También se ve sobre tierra, aunque el suelo es el de hoy.
+
+**Distancias a 6 m, exigencia media, contra el sol (copia 4 → copia 5):** fragata 130 → 300 m, lanchón 210 → 320, aves negras
+100 → 110, helicóptero 160 → 150, rebelde 465 → 476, marejada chica 410 → 487. **El globo baja de 110 a 30**: a la vista se lee,
+pero la medición lo compara con un entorno que junta cielo claro y mar oscuro. Queda por confirmar jugando.
+
+**Pruebas:** unitarias 339 de 339 y regresión 63 de 63. Tiempo por cuadro en la M4 Pro, a ras: hoy 16,1 ms de media, nuevo 11,2.
+Con el procesador frenado cuatro veces: hoy 43,2, nuevo 31,3 (269 cuadros). La Mac estaba indexando archivos durante la medición,
+así que vale la comparación y no el número suelto. Windows, sin probar.
+
+## 13. El agua según la velocidad (22/12/2026)
+
+El autor aprobó el atardecer y pidió que el agua *"deberia variar segun la velocidad, alargarse con mas velocidad, achicarse y
+acortarse con menos"*. Copia `mar-nuevo-6/`, con el video `agua_velocidad.mp4`.
+
+Las cortinas, la estela y las gotas salen de una sola tabla, `AGUA_VEL` (`render/mar_nuevo.js`), y cambian de corrido:
+
+| | 190 km/h | 590 km/h | 990 km/h |
+|---|---|---|---|
+| Largo de las cortinas | 3,6 m | 10,5 m | 25 m (pasa la cámara) |
+| Alto | 0,55 m | 1,6 m | 2,7 m |
+| Apertura de la V, por metro | 0,36 | 0,28 | 0,21 |
+
+La altura de vuelo sigue mandando igual que antes: más bajo, más agua. **Pruebas:** unitarias 339 de 339 y regresión 63 de 63. A
+fondo y a ras, en la M4 Pro: hoy 16,8 ms por cuadro, nuevo 11,1 (269 cuadros). Windows, sin probar.
+
+## 14. La tierra (22/12/2026)
+
+El autor pidió mejorar la tierra *"de la misma forma que mejoramos el mar"* y después la unión con el agua, un *"pixel art prolijo
+fino"* que no parezca un juego de PlayStation 1, y tierra y pedazos de arbusto volando al pasar al ras. Copia `mar-nuevo-7/`, con el
+video `tierra_nueva.mp4`. Como el mar nuevo, solo se ve en el atardecer; los demás climas y la base siguen con el suelo de hoy.
+
+- **Suelo:** una malla con relieve, pasto, turba, piedra, arena y charcos. Cada material usa ocho colores elegidos a mano, y las
+  manchas miden siempre lo mismo en pantalla, cerca o lejos (`RAMPA` y `racimo`, en `render/tierra_nueva.js`).
+- **Acantilados:** la roca se dibuja sobre la misma pared con la que se choca. No cambian ni el choque ni la aparición de obstáculos.
+- **Unión con el agua:** espuma, sombra y reflejo al pie de la roca, piedras mojadas, rompiente en la playa y agua que salta donde
+  la ola gigante pega contra la pared.
+- **Al pasar al ras:** polvo a los costados, terrones, pedazos de arbusto y briznas (`render/piezas_nuevas.js`).
+- **Si la placa de video no puede con el dibujo nuevo,** el juego vuelve solo al de siempre. Se vio al fallar una prueba.
+
+**Tiempo por cuadro, media en la M4 Pro, misma corrida:**
+
+| | Hoy | Nuevo |
+|---|---|---|
+| Tierra a ras | 42,5 ms | 6,6 ms |
+| Tierra a media altura | 39,7 ms | 6,0 ms |
+| Acantilados | 22,8 ms | 7,6 ms |
+| Costa | 30,0 ms | 7,1 ms |
+
+La máquina estaba ocupada con otras pruebas: vale la comparación y no el número suelto.
+
+**Obstáculos:** en las capturas se leen todos. La medición de contraste es dispar: mejoran el soldado, el cañón antiaéreo y el
+lanzamisiles de hombro; bajan el globo de cerca (de 54% a 2%), la bandera, los postes y el helicóptero. Queda por confirmar jugando.
+
+**Sin probar:** Windows, placas de video integradas, niebla y el paso de la base a la tierra nueva.
+
+**Pruebas:** unitarias 339 de 339 y regresión 63 de 63. Después de la regresión solo cambió el color de las piedras al pie del
+acantilado.
+
+Con el procesador frenado cuatro veces, media por cuadro, hoy → nuevo: tierra a ras 76,3 → 16,2 ms; media altura 70,7 → 16,0;
+acantilados 47,1 → 20,9; costa 74,3 → 16,7.
+
+## 15. En el juego, apagado (22/12/2026)
+
+El autor pidió pasarlo al juego. El mar, el cielo y la tierra nuevos ya están en `src/`, **apagados de fábrica y sin commitear**. Se
+prenden en OPCIONES → Video → **UPGRADE** (`rasante_upgrade`), al instante y sin reiniciar.
+
+**UPGRADE junta todas las mejoras visuales nuevas** (el autor: *"encapsulemos todo lo nuevo"*, *"que vayamos agregando acá"*). Hoy
+son tres: mar, cielo y tierra. La lista está en `core/upgrade.js`; la próxima mejora se anota ahí y no lleva una opción propia.
+
+- **Archivos nuevos:** `core/upgrade.js` y, en `src/render/`, `mar_nuevo.js`, `cielo_nuevo.js`, `tierra_nueva.js`, `piezas_nuevas.js` y `salpicadura.js`.
+- **Archivos tocados:** `core/geografia.js`, `data/strings.js`, `game.js` y, en `render/`, `atardecer`, `colinas`, `enemies`,
+  `islas`, `marco`, `nubes_cielo`, `paredes`, `plane`, `rocio`, `sierras` y `world`. Las sondas de las copias no pasaron.
+- **Apagado, el juego se ve igual que antes:** 28 capturas con la misma semilla (atardecer, tormenta, noche y nublado, sobre mar,
+  costa y tierra) salieron idénticas a las de antes del cambio.
+- **Pruebas:** unitarias 339 de 339, regresión 63 de 63, `feel`, `cine`, sintaxis y los dos lints en verde. `smoke` y `libro` fallan,
+  con los mismos errores que ya daban sin este cambio.
+- **También se probó prendido** con la cabina en primera persona. Siguen sin probar Windows, las placas integradas, la niebla y la
+  salida de la base.

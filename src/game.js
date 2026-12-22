@@ -67,6 +67,7 @@ import { nuevaVista, pasoVista, faltaVer, EYEC_VISTA } from './core/eyeccion_isl
 import { obstacles, soldiers, bullets, missiles, pmissiles, parts, popups, streaks, wake, gusts, estallidos,
          prune, clearWorld } from './core/world.js';
 import { run, resetRun } from './core/run.js';
+import { aguaNueva, esAgua, gota, conElMar } from './render/salpicadura.js';
 import { piqueAgua, puntosArriba, columnaBomba, golpeTexto, danoAlReloj } from './core/fx.js';
 import { proj, popup, explodeAt, polvoSuelo, bloodBurst, despiece, morir, actaDe, stepDestruccion, capParts, MUERTES, derribar, arrastrar, onda, estallidoAvion } from './core/fx.js';
 import { ULTIMA_VARIANTE } from './core/fx.js';   // QUITAR con las sondas de v2
@@ -228,6 +229,9 @@ import { drawRayos } from './render/rayos.js';
 import { stepTormenta, resetTormenta, fogonazoTormenta, rayosVivos, rayoCerca } from './systems/tormenta.js';
 import { nocheDe, drawNoche, luzNoche, drawReflejoLuna, preparaLuces } from './render/noche.js';
 import { mirar as mirarDelante, dejar as dejarDelante } from './render/delante.js';
+import { MAR } from './render/mar_nuevo.js';
+import { UPGRADE } from './core/upgrade.js';   // (22/12) todo lo visual nuevo, con un solo interruptor
+import { cieloNuevo, solNuevo, drawCieloNuevo, marcaSol, solDerecho } from './render/cielo_nuevo.js';   // (22/12: el atardecer del Atlantico Sur, con el mar nuevo)
 import { drawAtardecer } from './render/atardecer.js';   // (10-11/12: el atardecer, cielo naranja y mar carbon)
 import { NOCHE } from './data/noche.js';
 import { drawAureola, AURA_NORMAL, AURA_DBG } from './render/aureola.js';   // AURA_DBG: QUITAR con __auradbg
@@ -5919,6 +5923,10 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // los marcos de los dialogos en pixel (render/unaImagen.js). Prendida de fabrica; apagada queda apagada
       { desc: 'optdUnaImagen', label: () => T('optUnaImagen'), opts: ['no', 'si'], names: () => [T('optNo'), T('optYes')], def: 'si',   // (21/12, el autor: "Sí, dejala": prendida de fabrica. La clave es nueva para que no gane un NO guardado mientras era de prueba)
         get: () => cfg.unaImagen || 'si', save: 'rasante_una_imagen_prueba', set: v => { cfg.unaImagen = v; LOOK.una = v === 'si'; } },
+      // UPGRADE (22/12, el autor: "encapsulemos todo lo nuevo… que vayamos agregando aca"): un interruptor para todas las mejoras
+      // visuales. Una mejora nueva NO suma otra fila: se anota en core/upgrade.js. Apagado de fabrica
+      { desc: 'optdUpgrade', label: () => T('optUpgrade'), opts: ['no', 'si'], names: () => [T('optNo'), T('optYes')], def: 'no',
+        get: () => (UPGRADE.on ? 'si' : 'no'), save: 'rasante_upgrade', set: v => { UPGRADE.on = v === 'si'; } },
       { desc: 'optdNitidez', label: () => T('optNitidez') + ' · ' + T('optAlReiniciar'), opts: ['alta', 'baja'], names: () => [T('optNitidez_alta'), T('optNitidez_baja')],
         def: 'alta', get: () => cfg.nitidez || 'alta', save: 'rasante_nitidez', set: v => { cfg.nitidez = v; } },
       // VSYNC (2/12): se aplica al reiniciar (electron/main.js PANT); sin vsync, el tope de FPS_TOPE
@@ -11454,9 +11462,11 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
                       y: (HOR - e.hor * dhS) + e.sol.y * dhS, col: e.col };
         }
       }
+      const cieloN = !world3D.isSea() && cieloNuevo(); if (cieloN) { solPant = solNuevo(FONDO_PAR, zfxT); marcaSol(); }
       const tbA = tbackImg();                  // imagen de fondo del clima (si esta cargada)
       const tb2 = world3D.isSea() ? null : tbA;      // en mar-3D la pinta el telon de three
-      if (!world3D.isSea()) {
+      if (cieloN) drawCieloNuevo(FONDO_PAR, zfxT, MARGEN_TELON);
+      else if (!world3D.isSea()) {
       if (tb2) {
         // FONDO por clima: cover con el horizonte de la imagen clavado en HOR (trae su propio
         // sol) + parallax suave (x0.8) para que el telon tambien respire
@@ -11533,6 +11543,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
           : escolta.pasa >= 0 ? { grow: 1 + 7 * Math.pow(Math.min(1, escolta.pasa / PASA_T), 2), tilt: 0, sink: 0 } : null,
         runClimax() === 'pasada' && S.state !== 'pulso', a4cFinal());
       world.setPistaAvion(PLANES[selPlane]);   // la trocha de las rodadas de la pista (render/world.js)
+      MAR.sol = solPant;
       if (!world3D.isSea()) world.drawSea(barcoHorizonte);   // el mar 2D solo cuando three no lo esta poniendo
       else if (barcoHorizonte) barcoHorizonte();
       // la barcaza objetivo creciendo en el horizonte. El tercer parametro es lo que EL PULSO le
@@ -11914,7 +11925,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
 
       // EL ATARDECER (10-11/12, render/atardecer.js): cielo naranja encendido, mar carbon.
       // Adentro del giro, para que el corte siga al horizonte. LAS ISLAS no (su clima es el de Dusk Patrol, tal cual)
-      if ((S.state === 'play' || S.state === 'takeoff') && cfg.sky === 'dusk' && !islas.enPasillo()) { const R = Math.hypot(W / 2 + Math.abs(cm.x), H / 2 + Math.abs(cm.y)) + 30 + Math.abs(hzP); drawAtardecer(ctx, W / 2 - R, H / 2 - R, W / 2 + R, H / 2 + R); }   // (el circulo que encierra la pantalla: cubre a cualquier giro, sin pintar de mas)
+      if ((S.state === 'play' || S.state === 'takeoff') && cfg.sky === 'dusk' && !islas.enPasillo()) { const R = Math.hypot(W / 2 + Math.abs(cm.x), H / 2 + Math.abs(cm.y)) + 30 + Math.abs(hzP); drawAtardecer(ctx, W / 2 - R, H / 2 - R, W / 2 + R, H / 2 + R, 1, world.marNuevoActivo(), !world3D.isSea() && cieloNuevo()); }   // (el circulo que encierra la pantalla: cubre a cualquier giro, sin pintar de mas)
 
       // fin del HORIZONTE GIRATORIO: de aca en adelante todo va NIVELADO — el avion, su mira, la
       // formacion y los popups son el lado "cabina", igual que en el momentum.
@@ -11924,7 +11935,10 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // avion al ras) van DETRAS del avion y al 60% (pedido del autor 3/10: "estan POR ENCIMA del
       // avion"). El resto de las particulas sigue encima, mas abajo.
       if (S.state !== 'momentum' && S.state !== 'arena' && S.state !== 'pasada') {
-        for (const p of (islas.enPasillo() && !islas.vistaPasillo() ? [] : parts)) if (p.fondo || p.atras) { ctx.globalAlpha = Math.min(1, p.life * 2) * (p.fondo ? PARTS_FONDO_A : 1); pxFino(p.x, p.y, p.r, p.r, p.c); }
+        const aguaN = aguaNueva() && !islas.enPasillo();   // (22/12) las gotas del mar nuevo: render/salpicadura.js
+        for (const p of (islas.enPasillo() && !islas.vistaPasillo() ? [] : parts)) if (p.fondo || p.atras) { ctx.globalAlpha = Math.min(1, p.life * 2) * (p.fondo ? PARTS_FONDO_A : 1); if (aguaN && esAgua(p.c)) conElMar(() => gota(p));
+          else if (p.fondo && !p.atras && world.tierraNuevaActiva()) { /* a ras, la tierra, los terrones y los arbustos los dibuja la placa: render/piezas_nuevas.js */ }
+          else pxFino(p.x, p.y, p.r, p.r, p.c); }
         ctx.globalAlpha = 1;
       }
 
@@ -12137,7 +12151,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // en momentum/arena, particulas y popups los dibuja su propio render (nivelados, sobre el
       // barco); dibujarlos tambien aca dejaria una copia fantasma
       if (S.state !== 'momentum' && S.state !== 'arena' && S.state !== 'pasada') {
-        for (const p of (islas.enPasillo() && !islas.vistaPasillo() ? [] : parts)) { if (p.fondo || p.atras) continue; ctx.globalAlpha = Math.min(1, p.life * 2); pxFino(p.x, p.y, p.r, p.r, p.c); }
+        for (const p of (islas.enPasillo() && !islas.vistaPasillo() ? [] : parts)) { if (p.fondo || p.atras) continue; ctx.globalAlpha = Math.min(1, p.life * 2); if (aguaNueva() && esAgua(p.c)) conElMar(() => gota(p)); else pxFino(p.x, p.y, p.r, p.r, p.c); }
         ctx.globalAlpha = 1;
         // (la cabina va DESPUES de las particulas —el rocio es de afuera— y antes de los carteles)
         // LA CABINA (PRIMERA PERSONA — core/cabina.js, render/cabina.js): la horneada en Blender con la
@@ -12235,7 +12249,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         if (sg > 0.01) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 0.72 * sg * (1 - 0.75 * fgz); ctx.fillStyle = '#010204'; ctx.fillRect(0, 0, cv.width, cv.height); ctx.restore(); } }
       drawBrillo(noche ? NOCHE.BRILLO : undefined, !!noche);
       // (de noche la luna no es el sol: su aureola va apenas — NOCHE.AUREOLA)
-      drawAureola(solPant, (rasante.active() ? 1 : AURA_NORMAL) * (noche ? NOCHE.AUREOLA : 1) * (1 - (run.solTapado || 0)));   // (la pared del FRENTE tapa el sol)
+      drawAureola(cieloNuevo() && !world3D.isSea() ? solDerecho(solPant) : solPant, (rasante.active() ? 1 : AURA_NORMAL) * (noche ? NOCHE.AUREOLA : 1) * (1 - (run.solTapado || 0)));   // (la pared del FRENTE tapa el sol)
       // (EL TOQUE DEL RASANTE ya no tiñe la pantalla — 3/12, el autor: "la pantalla roja o la verde no tiene ningun sentido,
       // dejemos [la pantalla] para los efectos radar y momentum": el acierto y el error se ven SOBRE LA BARRA, render/hud.js)
       // MOMENTUM: tinte frio + viñeta mientras el tiempo esta partido. Va sobre el MUNDO y bajo
