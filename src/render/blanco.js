@@ -21,7 +21,7 @@ import { mez } from './paredes.js';
 import { flechaIn, flechaLado } from './rotulo.js';
 import { T, tx, buqueTx } from '../core/i18n.js';
 import * as enemyArt from './enemies.js';
-import { drawMira, drawMiraBrillo } from './miras.js';
+import { drawMira, drawMiraBrillo, miraEsquinas, VERDE_LOCK } from './miras.js';
 import * as fuego from './fuego.js';
 import { nocheDe, luzNoche } from './noche.js';
 import { reflejoLuz, nucleoLuz } from './luces_enemigos.js';
@@ -480,26 +480,11 @@ const CORCHETES_Z = BL.VISIBLE_Z;
 // (22/12, el autor: "cambiar el color de la mira del superetendard a verde y lamitad mas chica"): VERDE —el de la pantalla de su
 // tablero, render/tablero_su.js VF.cl— y de 22 a 11. Que esta FIJADO ya no lo dice el color: lo dicen la forma (la cuadrada sale solo
 // asi; sin fijar hay corchetes y nada adentro), el latido y el nombre del buque en lugar de EN LA MIRA.
-export const VERDE_LOCK = '#7dff6a';
+export { VERDE_LOCK };
 const LOCK_LADO = 11;
-/** LA MIRA DEL BLANCO FIJADO: las cuatro esquinas y las cuatro chicas de adentro (la 3 de assets/ui/miras), dibujada A ESTE tamaño y
+/** LA MIRA DEL BLANCO FIJADO: las cuatro esquinas y las cuatro chicas de adentro (la 3 de assets/ui/miras), dibujada (render/miras.js) A ESTE tamaño y
  *  clavada al pixel de pantalla —achicar la hoja dejaba los trazos desparejos—, con un filo oscuro para la espuma, la niebla y el cielo. */
-function miraLock(cx, cy, alfa) {
-  const q = v => Math.max(1, Math.round(v * SC)) / SC, x0 = Math.round(cx * SC) / SC, y0 = Math.round(cy * SC) / SC, f = 1 / SC, a0 = ctx.globalAlpha;
-  const esquinas = (m, largo, g, o) => {
-    for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
-      const x = x0 + sx * m, y = y0 + sy * m;               // la punta de la esquina; los trazos van hacia adentro
-      ctx.fillRect((sx < 0 ? x : x - largo) - o, (sy < 0 ? y : y - g) - o, largo + o * 2, g + o * 2);
-      ctx.fillRect((sx < 0 ? x : x - g) - o, (sy < 0 ? y : y - largo) - o, g + o * 2, largo + o * 2);
-    }
-  };
-  for (const [col, a, o] of [['#06140a', 0.55, f], [VERDE_LOCK, 1, 0]]) {
-    ctx.globalAlpha = a0 * alfa * a; ctx.fillStyle = col;
-    esquinas(q(LOCK_LADO / 2), q(LOCK_LADO * 0.38), q(LOCK_LADO * 0.075), o);
-    esquinas(q(LOCK_LADO * 0.19), q(LOCK_LADO * 0.11), q(LOCK_LADO * 0.035), o);
-  }
-  ctx.globalAlpha = a0;
-}
+function miraLock(cx, cy, alfa) { miraEsquinas(cx, cy, LOCK_LADO, alfa, true); }
 const CORCHETE_VERDE = '#5fd35f';   // (el verde del EXCELENTE: el mismo de los avisos verdes del tablero)
 
 function corchetes(listo, alt, previa, lado, vis) {

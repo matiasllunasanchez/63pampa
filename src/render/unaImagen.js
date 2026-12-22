@@ -10,6 +10,10 @@
 // con el patron de barrido y grano, la viñeta horneada y rectangulos chicos. Sin shadowBlur ni filtros por cuadro.
 import { ctx, cv, W, H, SC } from './ctx.js';
 import { UI_CORRE } from './temblor.js';
+import { theme } from './theme.js';
+import { cfg } from '../core/state.js';
+import { esNoche } from '../data/noche.js';
+import { SKY_PRESETS } from '../data/palette.js';
 
 export const LOOK = { una: true };   // prendida de fabrica (21/12); la fila de OPCIONES > VIDEO la apaga
 
@@ -99,6 +103,51 @@ export function luzTablero(o, zonas) {
     ctx.drawImage(reflejo, -20, -L / 2, 40, L);
   }
   ctx.restore();
+}
+
+// ---------- 2b. EL COLOR DEL CIELO EN EL METAL ----------
+// (22/12, el autor: "Probemos esto aver.", y sobre las muestras: "Fuerte") La chapa, las placas de los relojes y el marco de la cara toman la luz del cielo: calida al
+// atardecer, azulada de noche, gris con tormenta, nada al mediodia. Solo el METAL: se tiñe apenas se dibuja, antes de las agujas, los
+// numeros y las luces. El color sale de la paleta del cielo (`metal`), que ya se mezcla de a poco cuando el cielo cambia (theme.js).
+export const METAL = { TINTE: 1, FILO: 0.32, NOCHE: 0.34 };   // cuanto tiñe de dia (0..1), cuanto prende el filo de arriba y cuanta luz de cielo cae sobre el metal con las lamparas prendidas (noche, luna, tormenta). Aparte de FUERZA
+/** LAS ISLAS dibujan su propio cielo, siempre cubierto, sin mirar la paleta (la partida puede decir "amanecer"): game.js avisa cual tomar, cada cuadro.
+ *  null = el de la paleta. */
+let cieloPropio = null;
+export function cieloDelMetal(c) { cieloPropio = (c && SKY_PRESETS[c]) || null; }
+const cieloDe = () => cieloPropio || theme.sky;
+const rgbDe = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+let metalDe = '', metalCss = null, filoDe = '', filoG = null;
+/** El color por el que se multiplica el metal, o null si no hay nada que teñir. */
+export function luzMetal() {
+  const c = LOOK.una && cieloDe().metal; if (!c) return null;
+  const id = c + METAL.TINTE;
+  if (id !== metalDe) { metalDe = id; const v = rgbDe(c).map(q => Math.round(255 - (255 - q) * METAL.TINTE)); metalCss = Math.min(...v) > 252 ? null : 'rgb(' + v + ')'; }
+  return metalCss;
+}
+/** Tiñe lo que ya esta dibujado. `camino` arma el recorte; sin el, el rectangulo entero. */
+export function tinteMetal(x, y, w, h, camino, k = 1) {
+  if (esNoche(cfg.sky)) { luzCielo(x, y, w, h, camino, k); return; }   // (de noche el metal es casi negro: multiplicarlo no se ve, se le suma la claridad del cielo)
+  const c = luzMetal(); if (!c) return;
+  ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = c;
+  if (camino) { ctx.beginPath(); camino(); ctx.fill('evenodd'); } else ctx.fillRect(x, y, w, h);
+  ctx.restore();
+}
+/** DE NOCHE, la claridad del cielo cayendo de arriba sobre el metal: azul con luna, gris con tormenta. */
+const luces = new Map();
+function luzCielo(x, y, w, h, camino, k) {
+  const c = LOOK.una && METAL.NOCHE > 0 && cieloDe().metal; if (!c) return;
+  const id = c + y + '|' + h; let g = luces.get(id);
+  if (!g) { if (luces.size > 60) luces.clear(); const v = rgbDe(c); g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, `rgba(${v},1)`); g.addColorStop(0.35, `rgba(${v},0.62)`); g.addColorStop(1, `rgba(${v},0.34)`); luces.set(id, g); }
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = METAL.NOCHE * k; ctx.fillStyle = g;
+  if (camino) { ctx.beginPath(); camino(); ctx.fill('evenodd'); } else ctx.fillRect(x, y, w, h);
+  ctx.restore();
+}
+/** El filo de la chapa contra el mundo: la claridad del horizonte cae sobre el canto y se apaga hacia abajo. */
+export function filoMetal(y, k = 1) {
+  if (!luzMetal()) return;
+  const c = cieloDe().sunGlow, id = c + y;
+  if (id !== filoDe) { filoDe = id; const v = rgbDe(c); filoG = ctx.createLinearGradient(0, y, 0, y + 34); for (const [q, a] of [[0, 1], [0.03, 0.6], [0.12, 0.26], [1, 0.12]]) filoG.addColorStop(q, `rgba(${v},${a})`); }
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = METAL.FILO * k; ctx.fillStyle = filoG; ctx.fillRect(0, y, W, H); ctx.restore();
 }
 
 // ---------- 3. EN PIXEL DE MUNDO ----------

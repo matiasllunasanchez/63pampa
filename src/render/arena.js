@@ -25,7 +25,7 @@ import { alfaVida, reloj } from '../core/vidaBarra.js';
 import { T, buqueTx } from '../core/i18n.js';
 import { run } from '../core/run.js';
 import { cfg } from '../core/state.js';
-import { drawMira } from './miras.js';
+import { miraVuelo } from './miras.js';
 import { MSL_MAX } from '../data/tuning.js';
 import { PLANES, SHEET_FW, SHEET_FH, SHEET_NF } from '../data/planes.js';
 import { PITCH_ROW } from '../core/physics.js';
@@ -322,7 +322,7 @@ export function drawArena(w) {
   const ax = app.vis ? app.x : W / 2, ay = app.vis ? app.y : H / 2;
   // la MIRA elegida en el menu [M] (cfg.mira, 1..9) — la misma del PASILLO. Si la hoja no cargo
   // todavia, cae al reticulo vectorial de siempre.
-  if (!drawMira(cfg.mira, ax, ay, 16, A.hitFx ? 1 : 0.85)) {
+  if (!miraVuelo(PLANES[selPlane] && PLANES[selPlane].key, cfg.mira, ax, ay, 16, A.hitFx ? 1 : 0.85)) {
     const mc = A.hitFx ? P.accent : P.ink;
     ctx.strokeStyle = mc; ctx.globalAlpha = 0.9;
     ctx.strokeRect(ax - 5, ay - 5, 10, 10);

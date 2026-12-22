@@ -11,6 +11,7 @@
 // radar redondo y el arma con tres pulsadores. Los demas botones son de adorno: apagados siempre, sin nombre.
 //
 // LO QUIETO VA HORNEADO (K.horno): panel, adornos, caras, numeros y vidrios. Por cuadro van agujas, numeros y luces.
+import { tinteMetal, filoMetal } from './unaImagen.js';
 import { ctx as LIENZO, DW as W, DH as H, U, SC, fuenteCruda } from './ctx.js';
 import { T } from '../core/i18n.js';
 import { cfg, plane } from '../core/state.js';
@@ -111,6 +112,7 @@ export function drawPanelSu(k) {
     if (n) { g.globalCompositeOperation = 'multiply'; g.fillStyle = '#c89a62'; g.fillRect(0, 1.3, W, h); g.globalCompositeOperation = 'source-over'; }
   });
   if (c) ctx.drawImage(c, 0, fila() - 1, W, h);
+  tinteMetal(0, fila() - 1, W, h); filoMetal(fila() - 1, n ? 1.1 : 0.8);   // (UNA SOLA IMAGEN: el color del cielo)
 }
 
 // ---- LOS CUATRO RELOJES ---------------------------------------------------------------------------------------------------
@@ -157,6 +159,7 @@ function noFunciona(cx, cy, w) {
 function relojSu(x, y, o) {
   const muerto = o.falla >= 3, al = o.alarma && !muerto;
   const cara = K.horno('su:cara:' + (o.met ? o.met.h : ''), 28, 28, g => caraReloj(g, o.met)); if (cara) ctx.drawImage(cara, x - 1, y - 1, 28, 28);
+  tinteMetal(x, y, 26, 26, () => { ctx.arc(x + 13, y + 13, 12.3, 0, TAU); ctx.moveTo(x + 13 + 11.3, y + 13); ctx.arc(x + 13, y + 13, 11.3, 0, TAU); });
   chico(x, y, () => {
     const cx = LUG, cy = LUG;
     if (al) { const g = ctx.createRadialGradient(cx, cy, 5, cx, cy, 11.9); g.addColorStop(0, 'rgba(255,60,34,0.02)'); g.addColorStop(1, 'rgba(255,60,34,0.42)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, 11.9, 0, TAU); ctx.fill(); }
@@ -409,6 +412,7 @@ function combustible(x, y, o, d) {
   if (o.carga && o.carga[1] > o.carga[0]) S.push([o.carga[0], o.carga[1], `rgba(232,163,61,${o.carga[2].toFixed(2)})`]);   // lo que entro de la Chancha
   relojSu(x, y, { v, nums: NCOMB, sect: S, cortes: o.cortes, marcas: [[0.25, VF.roja]].concat(o.bingo != null ? [[o.bingo, VF.amb]] : []), txt: o.txt, uni: o.uni, alarma: avisa, aro: o.cargando ? VF.amb : null, colAguja: o.colAguja, colTxt: o.cargando ? VF.amb : null,
     centro: d.gasto ? (cx, cy) => flechasGasto(cx, cy + 3.2, d.gasto) : null });
+  K.borde('nafta');   // el aro del cartel, abajo de la gota y de las luces
   const nT = Math.max(K.tanquesCarga(), o.tanquesN || 0); for (let i = 0; i < nT; i++) K.lampara(x + 24.2 - (nT - 1 - i) * 3.1, y + 1.9, '#7dff8a', i < (o.tanquesN || 0));   // una luz por tanque de afuera
   if (d.ch) chancha(x, y, d.ch);
 }
@@ -442,7 +446,7 @@ export function drawTableroSu(d, k) {
   if (d.nafta) combustible(X.nafta, y, d.nafta, d);
   pantalla(X.pantalla, y, d);
   if (d.gas) potencia(X.gas, y, d.gas);
-  if (d.radar) { radar(X.radar, y, !!(run.soloExocet && run.exoUbicado)); detector(X.radar + C - 4.4, y + 0.2, d.h); }
+  if (d.radar) { radar(X.radar, y, !!(run.soloExocet && run.exoUbicado)); K.borde('radarP'); detector(X.radar + C - 4.4, y + 0.2, d.h); }
   canon(X.canon, y, d.canon, d);
   armas(X.rack, y, K.rackW, d.h, d.falla.bombas | 0);
   // LOS NOMBRES, debajo de cada uno (el que esta en foco ya lo lleva arriba)
@@ -452,3 +456,5 @@ export function drawTableroSu(d, k) {
   ctx.fillText(T('estanteSec'), X.rack + K.rackW / 2, y + C + ETQ, K.rackW + 6);
   ctx.restore();
 }
+/** Lo que usan los instrumentos de arriba (render/barra_alta.js y hud.js) para hablar el mismo idioma: los colores, la letra, los digitos y el tubo. */
+export const kitSu = { VF, seg7, testigo, fT, tuboFondo, tuboVidrio, prestar: k => { K = k; } };

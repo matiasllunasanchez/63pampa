@@ -24,7 +24,7 @@ import { sombraVolador } from './sombras.js';   // (11/12: la sombra con la silu
 import { drawCono, drawVaporAla, drawCruce, drawParpadeo } from './mach.js';
 import { luz } from './brillo.js';
 import { drawBorde } from './borde.js';
-import { drawMira } from './miras.js';
+import { miraVuelo } from './miras.js';
 import { anchorSpray, drawSpray } from './rain.js';
 import { HORNO_VIEJO } from '../data/horno.js';
 import { PLANES, SHEET_NF, SHEET_FW, SHEET_FH, SHEET_BODY_H, SHEET3_FW, SHEET3_FH, SHEET4_FW, SHEET4_FH, SHEET4_K, bocasDe } from '../data/planes.js';
@@ -1941,7 +1941,7 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
     // (3/12, el autor: "la mira se agranda unicamente si moves el mouse; quieto vuelve al estilo joystick aunque estes en
     // teclado, la idea quiza es usar solo teclado"): con teclado igual que con joystick — a la mitad, y entera con el mouse
     const tam = MIRA_SIZE * (0.5 + 0.5 * em);
-    if (!drawMira(cfg.mira, c.x, c.y, tam, 0.7 + 0.2 * em)) {
+    if (!miraVuelo(pl.key, cfg.mira, c.x, c.y, tam, 0.7 + 0.2 * em)) {
       ctx.globalAlpha = 0.7;
       px(c.x - 5, c.y, 3, 1.5, P.accent); px(c.x + 3, c.y, 3, 1.5, P.accent);
       px(c.x, c.y - 5, 1.5, 3, P.accent); px(c.x, c.y + 3, 1.5, 3, P.accent);

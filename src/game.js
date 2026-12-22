@@ -236,7 +236,7 @@ import { drawMapaIslas, marco as marcoMapa } from './render/islas_mapa.js';
 import { drawRedIslas, drawAmenazas } from './render/islas_radar.js';
 import * as rendimiento from './render/rendimiento.js';   // (21/12) rendimiento.txt y el contador de FPS
 import { sigueCamara, UI_CORRE, conUI } from './render/temblor.js';
-import { LOOK, pantalla as unaPantalla, luzTablero } from './render/unaImagen.js';   // (21/12) UNA SOLA IMAGEN, de prueba
+import { LOOK, pantalla as unaPantalla, luzTablero, cieloDelMetal } from './render/unaImagen.js';   // (21/12) UNA SOLA IMAGEN, de prueba
 // cuanto sol hay por cielo (el reflejo en los vidrios) y en que estados va la pantalla de UNA SOLA IMAGEN
 const SOL_CIELO = { sun: 1, clear: 1, dusk: 0.8, dawn: 0.9, cloudy: 0.3, storm: 0.1, night: 0.5, moon: 0.7 };
 const VUELO_UNA = ['play', 'takeoff', 'relevo', 'momentum', 'arena', 'pasada', 'pulso'];
@@ -252,7 +252,7 @@ import { lanzarCola, lanzarFrente } from './core/aim9.js';
 import { humo as humoHorneado } from './render/fuego.js';
 import { MIRA_IDS } from './render/miras.js';
 import * as momRender from './legacy/momentum_render.js';
-import { drawMira } from './render/miras.js';
+import { miraVuelo } from './render/miras.js';
 import { drawCabina } from './render/cabina.js';
 import { glifosDe } from './render/glifos.js';
 import { pitchTarget, applyEnergy, applyDrag, scrapeLimit, speedTarget, windFactor,
@@ -12157,7 +12157,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
           ];
           conUI(() => drawCabina(atras, contactos));   // (22/12: tiembla con sus relojes)
           const apunta = proj(plane.x, plane.y + plane.pitch * 5, 70);   // la mira va SOBRE el vidrio
-          drawMira(cfg.mira, W / 2 + cm.x, apunta.y + (hzP || 0) + cm.y, 17, 0.9);
+          miraVuelo(PLANES[selPlane] && PLANES[selPlane].key, cfg.mira, W / 2 + cm.x, apunta.y + (hzP || 0) + cm.y, 17, 0.9);
         }
 
         ctx.textAlign = 'center';
@@ -12277,6 +12277,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         const perdidaUI = blancoSys.perdida();
         hud.etiquetasSin(dlgPausa && lecFoco ? lecFoco.foco : null);   // (20/12) el nombre del reloj marcado va en su placa, no abajo
         if (LOOK.una) unaPantalla(performance.now() / 1000, true);   // UNA SOLA IMAGEN: la pasada entera, sobre el mundo y antes del tablero
+        cieloDelMetal(islas.enPasillo() ? (nocheDe(cfg.sky) ? 'storm' : 'cloudy') : null);   // (22/12) el metal toma el color del cielo; LAS ISLAS dibujan el suyo, cubierto
         // (22/12) la UI no hereda entero el sacudon de la camara: de aca al final del bloque, lo suyo nomas (render/temblor.js)
         ctx.save(); ctx.translate(UI_CORRE.dx, UI_CORRE.dy); UI_CORRE.on = true;
         ctx.save(); ctx.scale(U, U); ctx.globalAlpha = hudEntra; if (!perdidaUI) hud.drawHUD({ best, gameMode, curLevel, enPista: S.state === 'takeoff',   /* (6/12: en la pista no se dibuja el RASANTE PERFECTO del avion) */ pilotoAvion: pilotoAvion(), avionNombre: apodoAvion(PLANES[selPlane]), avionKey: (PLANES[selPlane] || {}).key,   /* (29/11: los litros del reloj de nafta) */ aros: run.puntosVientos && !enCabina() ? { score: run.score || 0, destreza: arosOn(), km: Math.max(0, run.dist) / 1000, ...arosSys.estado(), cr: crSys.actual() ? { ...crSys.actual(), quedan: crSys.quedan() } : null } : null, sinCinta: enCabina() || !!chillDef() || (!!libro && !!libro.tut && !(curMission() && curMission().etapa === 1) && !(dlgPausa && lecFoco && lecFoco.foco.includes('ruta')) && !blancoSys.asomado())   /* (5/12, el autor: "la barra de ruta deberia estar fija siempre en toda la primer etapa del tutorial, porque te la explica") */, objectiveDist, objectiveShip: nombreObjetivo(), goalKind: objectiveKind,

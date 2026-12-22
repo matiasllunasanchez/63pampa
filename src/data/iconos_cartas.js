@@ -13,7 +13,8 @@ export const ICONOS = ['canon', 'cinta', 'bala', 'brp', 'snakeye', 'espoleta', '
   'eyeccion', 'rapier', 'chaf2', 'chaf3', 'chaf4', 'chaf_rec', 'chaf_den',
   'pir_mask', 'pir_splits', 'pir_breakt', 'pir_loyo', 'pir_sturn', 'pir_popup', 'pir_hiyo', 'pir_jink',
   'pir_spin', 'pir_climb', 'pir_climbmax', 'pir_barrel', 'pir_salto',
-  'llave_bomba'];   // (3/12: DESATASCAR — la bomba con la llave inglesa)
+  'llave_bomba',   // (3/12: DESATASCAR — la bomba con la llave inglesa)
+  'dagger_posc'];   // (22/12, el autor: el Dagger del logro ENCENDIDO RÁPIDO; no sale de Blender, lo pega tools/cartas_rd.py)
 export const ICONO_FW = 96, ICONO_COLS = 8;
 
 /** Carta → dibujo. Las familias comparten (las tres de MOMENTUM, las cuatro CHAFITAS…). */
@@ -26,7 +27,7 @@ const DE = {
   tallerLiv: 'caja_herr', tallerPes: 'motor', vuelta: 'reloj', municion: 'cajon',
   tanques: 'tanques', chancha1: 'bidon', kc130: 'bidon',
   momentum1: 'arena', momentum2: 'arena', momentum3: 'arena', rasante1: 'rasante', radar1: 'radar',
-  abLargo1: 'motor', abLargo2: 'motor', abLargo3: 'motor', abRapido1: 'reloj', abRapido2: 'reloj', abRapido3: 'reloj',   // (28/11: la poscombustion)
+  abLargo1: 'motor', abLargo2: 'motor', abLargo3: 'motor', abRapido1: 'dagger_posc', abRapido2: 'dagger_posc', abRapido3: 'dagger_posc',   // (28/11: la poscombustion; 22/12: el Dagger en vez del reloj)
   radarMalvinas: 'radar', neptune: 'neptune', tracker: 'auriculares', guerraElec: 'antena', mirage: 'mirage', peru: 'mirage',
   fenix: 'learjet', coordinado: 'pinza', terreno: 'terreno', itb: 'itb', siliconado: 'aerosol',
   // las PIRUETAS, cada una su camino (25/11)

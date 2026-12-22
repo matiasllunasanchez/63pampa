@@ -10,9 +10,13 @@ HOJA, FUENTES = RAIZ / 'assets/hud/cartas.png', RAIZ / 'assets/source/hud/cartas
 FW, COLS = 96, 8
 # cuadro (el orden de ICONOS, src/data/iconos_cartas.js): fuente, cuanto baja
 RD = {0: ('metralla_e.png', 4),    # canon: el Colt Mk 12 de 20 mm tirando
-      11: ('llave_d.png', 0)}      # llave: la llave ajustable sobre la chapa remachada
+      11: ('llave_d.png', 0),      # llave: la llave ajustable sobre la chapa remachada
+      56: ('../carta_dagger_posc.png', 0)}   # dagger_posc: el Dagger con la llama (ENCENDIDO RÁPIDO); no existe en la hoja de Blender
 
 hoja = Image.open(HOJA).convert('RGBA')
+alto = (max(RD) // COLS + 1) * FW   # los cuadros que Blender no hornea van en filas de mas: la hoja crece si hace falta
+if hoja.height < alto:
+    h = Image.new('RGBA', (hoja.width, alto), (0, 0, 0, 0)); h.paste(hoja, (0, 0)); hoja = h
 for n, (f, dy) in RD.items():
     im = Image.open(FUENTES / f).convert('RGBA')
     im.putalpha(im.getchannel('A').point(lambda a: 255 if a > 127 else 0))

@@ -1475,3 +1475,15 @@ test('LIMITE DE FPS: la misma distancia en el mismo tiempo, y el mando no pierde
     } finally { nav.getGamepads = antes; }
   } finally { limiteFps.fijar('no'); w.__trailerInmortal = false; cuadros(120); }
 });
+
+// LA MIRA DEL SUPER ETENDARD (22/12, el autor: "el super etendard en mision de libro de vuelo tiene mira de skyhawk")
+test('la mira del Super Etendard es la suya en todos los modos, y los demas llevan la de OPCIONES', async () => {
+  const { miraVuelo } = await import('../src/render/miras.js');
+  assert.equal(miraVuelo('supere', 1, 100, 100, 17, 1), true, 'la del Super Etendard se dibuja con codigo');
+  for (const k of ['sky', 'a4q', 'a4c', 'dagger', undefined]) assert.equal(miraVuelo(k, 1, 100, 100, 17, 1), false, `${k}: la de la hoja (aca no hay imagenes: no se dibuja)`);
+  const { readFileSync } = await import('node:fs');
+  for (const f of ['game.js', 'render/plane.js', 'render/arena.js', 'render/pasada.js']) {
+    const s = readFileSync(new URL('../src/' + f, import.meta.url), 'utf8');
+    assert.ok(s.includes('miraVuelo(') && !/\bdrawMira\(/.test(s), `${f}: la mira de vuelo va por miraVuelo`);
+  }
+});

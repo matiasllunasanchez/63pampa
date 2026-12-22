@@ -27,7 +27,8 @@ import { alfaVida, reloj } from '../core/vidaBarra.js';
 import { T, buqueTx } from '../core/i18n.js';
 import { run } from '../core/run.js';
 import { cfg } from '../core/state.js';
-import { drawMira } from './miras.js';
+import { miraVuelo } from './miras.js';
+import { PLANES } from '../data/planes.js';
 import { drawCockpit, salpicar } from '../legacy/momentum_render.js';
 import { drawThirdPlane, shipArrow, COCKPIT_MIRA } from './arena.js';
 import * as world3D from '../systems/three-arena.js';
@@ -409,7 +410,7 @@ export function drawPasada(w) {
   // ---- MIRA: proyectada desde el MUNDO, sobre el punto adonde apunta el morro ----
   const app = world3D.project(A.pos.x + A.fwd.x * 400, A.pos.y + A.fwd.y * 400, A.pos.z + A.fwd.z * 400);
   const ax = app.vis ? app.x : W / 2, ay = app.vis ? app.y : H / 2;
-  if (!drawMira(cfg.mira, ax, ay, 16, A.hitFx ? 1 : 0.85)) {
+  if (!miraVuelo(PLANES[selPlane] && PLANES[selPlane].key, cfg.mira, ax, ay, 16, A.hitFx ? 1 : 0.85)) {
     const mc = A.hitFx ? P.accent : P.ink;
     ctx.strokeStyle = mc; ctx.globalAlpha = 0.9;
     ctx.strokeRect(ax - 5, ay - 5, 10, 10);

@@ -83,3 +83,35 @@ export function drawMira(id, cx, cy, size, alpha, col) {
   ctx.imageSmoothingEnabled = sm;
   return true;
 }
+
+/** LA MIRA DEL SUPER ETENDARD (22/12, el autor: "cambiar el color de la mira del superetendard a verde y lamitad mas chica"; "el
+ *  super etendard en mision de libro de vuelo tiene mira de skyhawk"): cuatro esquinas rectas, verdes, dibujadas con codigo. Es
+ *  la de vuelo en TODOS los modos (`miraVuelo`) y la del blanco enganchado (render/blanco.js `miraLock`). Sin enganchar lleva un
+ *  punto en el centro; enganchada (`fija`), cuatro esquinas chicas adentro. Todo cae en pixeles enteros del buffer. */
+export const VERDE_LOCK = '#7dff6a';
+export function miraEsquinas(cx, cy, lado, alfa, fija) {
+  const q = v => Math.max(1, Math.round(v * SC)) / SC, x0 = Math.round(cx * SC) / SC, y0 = Math.round(cy * SC) / SC, f = 1 / SC, a0 = ctx.globalAlpha;
+  const esquinas = (m, largo, g, o) => {
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+      const x = x0 + sx * m, y = y0 + sy * m;               // la punta de la esquina; los trazos van hacia adentro
+      ctx.fillRect((sx < 0 ? x : x - largo) - o, (sy < 0 ? y : y - g) - o, largo + o * 2, g + o * 2);
+      ctx.fillRect((sx < 0 ? x : x - g) - o, (sy < 0 ? y : y - largo) - o, g + o * 2, largo + o * 2);
+    }
+  };
+  const p = q(0.5);   // (medio lado del punto: no crece con la mira)
+  for (const [col, a, o] of [['#06140a', 0.55, f], [VERDE_LOCK, 1, 0]]) {
+    ctx.globalAlpha = a0 * alfa * a; ctx.fillStyle = col;
+    if (fija) { esquinas(q(lado / 2), q(lado * 0.38), q(lado * 0.075), o); esquinas(q(lado * 0.19), q(lado * 0.11), q(lado * 0.035), o); }
+    else { esquinas(q(lado / 2), q(lado * 0.27), q(0.7), o); ctx.fillRect(x0 - p - o, y0 - p - o, (p + o) * 2, (p + o) * 2); }
+  }
+  ctx.globalAlpha = a0;
+}
+
+/** LA MIRA DE VUELO del avion `key`: el Super Etendard lleva la suya; los demas, la de OPCIONES. */
+export function miraVuelo(key, id, cx, cy, size, alpha) {
+  if (key !== 'supere') return drawMira(id, cx, cy, size, alpha);
+  miraEsquinas(cx, cy, SE_BASE + size * SE_CRECE, alpha, false);
+  return true;
+}
+// quieta mide lo mismo que la redonda (8,5); con el mouse, 13 y no 17: un cuadrado de 17 tapaba mas que el circulo y se comia la del enganche (11)
+const SE_BASE = 4, SE_CRECE = 0.53;
