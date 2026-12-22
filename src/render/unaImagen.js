@@ -10,7 +10,7 @@
 // con el patron de barrido y grano, la viñeta horneada y rectangulos chicos. Sin shadowBlur ni filtros por cuadro.
 import { ctx, cv, W, H, SC } from './ctx.js';
 
-export const LOOK = { una: false };
+export const LOOK = { una: true };   // prendida de fabrica (21/12); la fila de OPCIONES > VIDEO la apaga
 
 // ---------- 1. LA PANTALLA ----------
 // DOS PASADAS: la entera (barrido + grano + viñeta) sobre el MUNDO, antes del tablero; y una a la mitad (barrido + grano,

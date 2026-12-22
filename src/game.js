@@ -5859,9 +5859,9 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // LA NITIDEZ (21/12, el autor via DEMO: "Yes, with the toggle"): ALTA dibuja a la resolucion del monitor (render/ctx.js SC),
       // BAJA vuelve al buffer de siempre, para PCs flojas. El buffer se arma al cargar: se aplica al reiniciar
       // UNA SOLA IMAGEN (21/12, el autor via DEMO, de prueba): barrido y grano sobre todo, la luz del cielo en el tablero y la
-      // mira y los marcos de los dialogos en pixel (render/unaImagen.js). Apagada de fabrica: es para comparar
-      { desc: 'optdUnaImagen', label: () => T('optUnaImagen'), opts: ['no', 'si'], names: () => [T('optNo'), T('optYes')], def: 'no',
-        get: () => cfg.unaImagen || 'no', save: 'rasante_una_imagen', set: v => { cfg.unaImagen = v; LOOK.una = v === 'si'; } },
+      // mira y los marcos de los dialogos en pixel (render/unaImagen.js). Prendida de fabrica; apagada queda apagada
+      { desc: 'optdUnaImagen', label: () => T('optUnaImagen'), opts: ['no', 'si'], names: () => [T('optNo'), T('optYes')], def: 'si',   // (21/12, el autor: "Sí, dejala": prendida de fabrica. La clave es nueva para que no gane un NO guardado mientras era de prueba)
+        get: () => cfg.unaImagen || 'si', save: 'rasante_una_imagen_prueba', set: v => { cfg.unaImagen = v; LOOK.una = v === 'si'; } },
       { desc: 'optdNitidez', label: () => T('optNitidez') + ' · ' + T('optAlReiniciar'), opts: ['alta', 'baja'], names: () => [T('optNitidez_alta'), T('optNitidez_baja')],
         def: 'alta', get: () => cfg.nitidez || 'alta', save: 'rasante_nitidez', set: v => { cfg.nitidez = v; } },
       // VSYNC (2/12): se aplica al reiniciar (electron/main.js PANT); sin vsync, el tope de FPS_TOPE

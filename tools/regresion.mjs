@@ -13,6 +13,7 @@
 // Un test nuevo por cada regla que se rompa de nuevo: el bug arreglado no vuelve.
 import './shim_dom.mjs';
 import { cuadros, tecla } from './shim_dom.mjs';
+import { LOOK as LOOK_UNA } from '../src/render/unaImagen.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MODOS_NODE } from '../src/data/cuarentena.js';
@@ -1251,6 +1252,10 @@ test('la fila del tablero: las mismas cajas en PATRIA y CICLO, con y sin armas n
     const sinNada = fila(); hud.hudForzar.run = null;
     ref = ref || normal;
     assert.equal(normal, ref, `${modo}: la fila del tablero no es la de POR LA PATRIA`);
+    // (21/12) UNA SOLA IMAGEN (OPCIONES > VIDEO) pinta encima: apagada y prendida, las mismas cajas en el mismo lugar
+    const unaAntes = LOOK_UNA.una;
+    try { for (const una of [false, true]) { LOOK_UNA.una = una; cuadros(3); assert.equal(fila(), ref, `${modo}: con UNA SOLA IMAGEN ${una ? 'prendida' : 'apagada'} la fila cambia`); } }
+    finally { LOOK_UNA.una = unaAntes; }
     assert.equal(sinNada, ref, `${modo}: sin armas ni chafitas la fila cambia de forma (el SECUNDARIA y su caja de chafitas van siempre)`);
   }
   // (21/12, el autor: "EXCELENTE lo del arma secundaria"): el SECUNDARIA es UN selector con luces de 22 x 26 —tanques, bomba y chafitas en

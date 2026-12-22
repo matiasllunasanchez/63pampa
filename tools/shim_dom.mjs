@@ -20,6 +20,13 @@ function contextoQueMide() {
 }
 // (19/12: render/delante.js —lo que tapa las luces de noche— llama al drawImage original por el prototipo de la clase)
 globalThis.CanvasRenderingContext2D ||= class { drawImage() {} };
+// (21/12) LA MATRIZ DE LOS PATRONES (el grano del papel, las nubes altas, UNA SOLA IMAGEN): sin ella el cuadro se cortaba con un
+// ReferenceError antes de dibujar el tablero. La cuenta 2D de verdad: [a b c d e f], translate y scale por la derecha.
+globalThis.DOMMatrix ||= class DOMMatrix {
+  constructor(m = [1, 0, 0, 1, 0, 0]) { [this.a, this.b, this.c, this.d, this.e, this.f] = m; }
+  translate(x = 0, y = 0) { return new DOMMatrix([this.a, this.b, this.c, this.d, this.a * x + this.c * y + this.e, this.b * x + this.d * y + this.f]); }
+  scale(x = 1, y = x) { return new DOMMatrix([this.a * x, this.b * x, this.c * y, this.d * y, this.e, this.f]); }
+};
 const lienzo = () => ({ width: 480, height: 270, style: {}, getContext: () => (globalThis.__shimMide ? contextoQueMide() : mudo), addEventListener() {}, removeEventListener() {},
   getBoundingClientRect: () => ({ left: 0, top: 0, width: 480, height: 270 }), toDataURL: () => '', classList: { add() {}, remove() {}, toggle() {}, contains: () => false } });
 const elemento = () => Object.assign(lienzo(), { appendChild() {}, setAttribute() {}, querySelector: () => null, play: () => Promise.resolve(), pause() {}, load() {} });
