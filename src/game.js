@@ -149,7 +149,7 @@ import { drawBlanco, drawBlancoHud, SEMAFORO } from './render/blanco.js';
 import { letreros } from './core/letrero.js';
 import { drawLetrero, letreroCaja } from './render/letrero.js';
 import { seTocan, lugarLibre } from './core/hueco.js';
-import { radarTotal, ROTULO, ROTULO_T, ROTULO_NOMBRE, ROTULO_ESCAPE, ROTULO_PAR, ROTULO_PAR_SUB } from './render/rotulo.js';
+import { radarTotal, ROTULO, ROTULO_T, ROTULO_RELEVO, ROTULO_RELEVO_SUB, ROTULO_ESCAPE, ROTULO_PAR, ROTULO_PAR_SUB } from './render/rotulo.js';
 import { tarjetaPiloto, TARJETA_LADO, tarjetaLugar, NUMEROS } from './render/hud.js';
 import { pilotoDelAvion } from './data/pilotos_avion.js';
 import { PULSO, EXO_INTRO } from './data/pulso.js';
@@ -6596,7 +6596,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
           letRelevo = { rv: rv.next, fase };
           const derribo = squadRender.relevoDerribo(rv), nom = averiado ? squad.planeName(rv.fallen) : squad.planeName(rv.next) || (derribo ? apellidoDe(squad.pilotName(rv.next)) : null);
           if (nom) letreros.limpia();   // (lo que venia diciendo el que cayo, no vuelve despues)
-          if (nom) pon({ id: 'relevo', estilo: 'fuego', tam: ROTULO_NOMBRE, txt: nom, sub: averiado ? T('sq_dmg_sub') : derribo ? T('sq_proximo') : null, dura: averiado ? RELEVO_WRECK - rv.t : ROTULO_T });
+          if (nom) pon({ id: 'relevo', estilo: 'fuego', tam: ROTULO_RELEVO, subTam: ROTULO_RELEVO_SUB, txt: nom, sub: averiado ? T('sq_dmg_sub') : derribo ? T('sq_proximo') : null, dura: averiado ? RELEVO_WRECK - rv.t : ROTULO_T });
         }
       } else letRelevo = null;
       drawLetrero(letreros.paso(ahora));
