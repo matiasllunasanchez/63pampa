@@ -975,10 +975,8 @@ function hojaInforme() {
 }
 
 const TARJ = { x: 18, juan: 22, cap: 21, titulo: 30, tituloRot: 38, tituloFs: 18, rojo: UI.sello, tinta: UI.tinta };
-// LA LAMINA DE LA LINEA (23/11, data/libro_vuelo.js `tarjeta`): el dibujo de linea en fosforo verde de lo que dice el
-// renglon —el avion, el misil, el buque, el mapa—, a la derecha del texto. SE DIBUJA MIENTRAS SE TIPEA: una barrida de
-// izquierda a derecha con un borde mas brillante (el haz), titila apenas como la letra, lleva las lineas de barrido
-// del monitor encima, cuatro escuadras chicas alrededor y el rotulo abajo.
+// LA LAMINA DE LA LINEA (23/11, data/libro_vuelo.js `tarjeta`): a la derecha del texto, lo que dice el renglon —el avion, el misil,
+// el buque, el mapa—. Hasta el 21/12 se dibujaba de izquierda a derecha mientras se tipeaba; ahora es una foto (drawFotos, abajo).
 // (23/11, el autor: "centrame el contenido… el cuadrado sobresale de la linea roja… todo alineado, centrado y con espaciados
 // uniformes"): la lamina se arma contra el MARGEN DERECHO de la tarjeta, el mismo que el izquierdo (TARJ.x, donde termina la
 // linea roja): sus escuadras (3 px afuera) terminan justo ahi. Arriba arranca a la altura de la primera linea del texto.
@@ -988,6 +986,7 @@ function laminaImg(n) {
   let im = LAM_IMG[n];
   if (!im) { im = LAM_IMG[n] = new Image(); im.src = LAM.src + n + '.png'; }
   if (!im.complete || !im.naturalWidth) return null;
+  if (n.startsWith('fotos/')) return im;   // (21/12: las de assets/libro/fotos/ son a color, van como estan)
   // el dibujo de linea, pasado a TINTA (los archivos vienen en verde sobre transparente)
   if (!im.tinta) {
     const c = im.tinta = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
@@ -995,53 +994,86 @@ function laminaImg(n) {
   }
   return im.tinta;
 }
-function drawLamina(ln, d, yTop, libro = false) {
-  // UNA LAMINA QUE ES UN MANDO (26/11): `mando:<Nombre>` dibuja el control de la tabla de CONTROLES (strings `ctrl<Nombre>K`
-  // en teclado, `…P` en joystick) con los glifos de siempre — la tecla o el boton que ya conocemos, apretandose
-  const mando = /^mando:(\w+)$/.exec(ln.lamina || '');
-  const im = mando ? null : laminaImg(ln.lamina);
-  const largo = Math.max(1, String(ln.es || '').length);
-  const k = Math.max(0, Math.min(1, d.typed / (largo * 0.55)));   // termina de dibujarse antes que el texto
-  const { w, h } = LAM, x = W - TARJ.x - LAM_ESC - w, y = yTop;
+// LAS FOTOS PEGADAS (21/12, el autor: "fotos pegadas en la historia… la parte derecha deberian ser efectos de fotos que vienen
+// desde el costado, no aparecer lateralmente tipo radar"): cada lamina es una foto de borde claro con su pie, que ENTRA DESLIZANDO
+// desde afuera de la hoja, por la derecha, un poco girada, y se asienta en su lugar; recien ahi se le pone la cinta. Si el
+// renglon lleva varias, caen de a una. Al pasar de renglon, la de antes se va por donde vino. El reloj es el del renglon (d.t).
+const FOTO = { entra: 0.62, sale: 0.3, entre: 0.85, borde: 3, pie: 11 };
+/** Donde va cada foto (x, y desde la esquina de la columna; w, h de la imagen; giro) segun cuantas trae el renglon. */
+const FOTO_LUGAR = {
+  1: [[0, 0, 106, 59.6, -0.02]],
+  2: [[0, 0, 88, 44, -0.028], [46, 59, 56, 26, 0.022]],   // (la primera manda: 21/12, el autor: "pesa firme la argentina")
+  3: [[-1, 0, 51, 28.7, -0.035], [56, 2, 51, 28.7, 0.03], [15, 44, 76, 40, -0.015]],
+};
+const fotosDe = ln => (!ln || !ln.lamina ? [] : ln.fotos || [[ln.lamina, ln.laminaTxt]]);
+const FOTOS_EST = { ln: null, desde: 0, antes: [], t: 0 };
+/** Una foto en su lugar; `k` 0..1 = cuanto entro (0 = afuera, a la derecha). `pegada` 0..1 = la cinta. */
+function pegarFoto([n, pie], [fx, fy, w, h, giro], x0, y0, k, pegada, libro, ln) {
+  const mando = /^mando:(\w+)$/.exec(n), b = FOTO.borde, W2 = w / 2 + b, chica = w < 90, alto = h + b + FOTO.pie - (chica ? 2 : 0);
+  const cx = x0 + fx + w / 2, cy = y0 + fy - b + alto / 2, lejos = W + 24 + W2 - cx;
   ctx.save();
-  // la ficha pegada: el carton claro con su sombra, y dos cintas en las esquinas de arriba
-  ctx.fillStyle = '#b9ab8a'; ctx.fillRect(x - 2, y - 1, w + 6, h + 5);
-  ctx.fillStyle = '#f4eedf'; ctx.fillRect(x - 3, y - 3, w + 6, h + 6);
-  ctx.strokeStyle = UI.renglon; ctx.lineWidth = 0.5; ctx.strokeRect(x - 1, y - 1, w + 2, h + 2);
-  for (const [cx, g] of [[x - 1, -0.6], [x + w + 1, 0.6]]) { ctx.save(); ctx.translate(cx, y - 1.5); ctx.rotate(g); ctx.fillStyle = 'rgba(214, 196, 140, 0.85)'; ctx.fillRect(-7, -2.4, 14, 4.8); ctx.restore(); }
-  if (im && k > 0) {   // se dibuja de izquierda a derecha mientras se tipea
-    ctx.save(); ctx.beginPath(); ctx.rect(x, y, w * k, h); ctx.clip(); ctx.drawImage(im, x, y, w, h); ctx.restore();
+  ctx.translate(cx + lejos * (1 - k), cy - 5 * (1 - k)); ctx.rotate(giro + 0.2 * (1 - k));
+  // la sombra: larga mientras viene por el aire, corta cuando apoya
+  const so = 1.2 + 3.5 * Math.min(1, Math.abs(1 - k) * 3);
+  ctx.fillStyle = 'rgba(60, 46, 26, 0.32)'; ctx.fillRect(-W2 + so, -alto / 2 + so, W2 * 2, alto);
+  ctx.fillStyle = '#f6f1e4'; ctx.fillRect(-W2, -alto / 2, W2 * 2, alto);
+  ctx.strokeStyle = '#cdbf9f'; ctx.lineWidth = 0.4; ctx.strokeRect(-W2, -alto / 2, W2 * 2, alto);
+  const ix = -w / 2, iy = -alto / 2 + b, im = mando ? null : laminaImg(n);
+  if (im) {
+    // (cubre la ventana, recortada al centro; suavizada: son dibujos mas grandes que su lugar)
+    const iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height, z = Math.max(w / iw, h / ih), sw = w / z, sh = h / z;
+    const suave = ctx.imageSmoothingEnabled, q = ctx.imageSmoothingQuality;
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(im, (iw - sw) / 2, (ih - sh) / 2, sw, sh, ix, iy, w, h);
+    ctx.imageSmoothingEnabled = suave; ctx.imageSmoothingQuality = q;
   }
-  // …o el mando ENCIMA del dibujo (`ln.mando`): abajo al centro de la lamina, mas chico
-  if (ln.mando && im && k >= 1) {
-    const pad = padActivo(), gl = glifos.glifosDe(pad ? padTexto(T('ctrl' + ln.mando + 'P')) : T('ctrl' + ln.mando + 'K'), pad);
-    const gh = 11, gw = glifos.medir(gl, gh, TARJ.tinta);
-    ctx.globalAlpha = 1;   // (despues del barrido del monitor: encima y entera)
-    glifos.dibujar(gl, Math.round(x + (w - gw) / 2), Math.round(y + h - gh - 3), gh, performance.now() / 1000, TARJ.tinta, true);
+  ctx.strokeStyle = 'rgba(60, 50, 34, 0.45)'; ctx.lineWidth = 0.4; ctx.strokeRect(ix, iy, w, h);
+  // UN MANDO (26/11): `mando:<Nombre>` es la foto entera; `ln.mando` va ENCIMA del dibujo, abajo al centro, con la foto ya pegada
+  const cual = mando ? mando[1] : pegada >= 1 && ln && ln.mando;
+  if (cual) {
+    const pad = padActivo(), gl = glifos.glifosDe(pad ? padTexto(T('ctrl' + cual + 'P')) : T('ctrl' + cual + 'K'), pad);
+    const g0 = mando ? 18 : 11, gh = Math.min(g0, Math.floor(g0 * (w - 12) / Math.max(1, glifos.medir(gl, g0, TARJ.tinta)))), gw = glifos.medir(gl, gh, TARJ.tinta);
+    glifos.dibujar(gl, -gw / 2, mando ? iy + (h - gh) / 2 : iy + h - gh - 3, gh, performance.now() / 1000, TARJ.tinta, true);
   }
-  if (mando && k > 0) {
-    const pad = padActivo(), gl = glifos.glifosDe(pad ? padTexto(T('ctrl' + mando[1] + 'P')) : T('ctrl' + mando[1] + 'K'), pad);
-    const gh0 = 18, gh = Math.min(gh0, Math.floor(gh0 * (w - 12) / Math.max(1, glifos.medir(gl, gh0, TARJ.tinta)))), gw = glifos.medir(gl, gh, TARJ.tinta);   // (que entre en el cuadro)
-    ctx.globalAlpha = Math.min(1, k * 2);
-    glifos.dibujar(gl, Math.round(x + (w - gw) / 2), Math.round(y + (h - gh) / 2), gh, performance.now() / 1000, TARJ.tinta, true);
-    ctx.globalAlpha = 1;
-  }
-  // el rotulo, cuando ya esta dibujada
-  if (ln.laminaTxt && (k >= 1 || mando)) {
+  // EL PIE, en el borde de abajo: en el libro lo anota Juan a lapiz (21/12, el autor via DEMO: "esto escrito a mano", "los pies de
+  // las fotos"); en las demas tarjetas, como estaba. Se achica hasta entrar
+  if (pie) {
+    const s = tx(pie), fuente = fs => (libro ? juanFont(fs) : 'bold ' + fs + 'px monospace');
+    let fs = libro ? (chica ? 7.5 : 9) : 5; for (; fs > 4; fs -= 0.5) { ctx.font = fuente(fs); if (ctx.measureText(s).width <= w) break; }
     ctx.textAlign = 'center';
-    if (libro) {
-      // EL PIE DE FOTO A MANO (21/12, el autor via DEMO: "esto escrito a mano", "los pies de las fotos"): lo anota Juan a lapiz,
-      // como las notas del plano (render/libro_papel.js) — el libro es suyo. Se achica si no entra debajo de la ficha
-      const s = tx(ln.laminaTxt);
-      let fs = 9; for (; fs > 5; fs -= 0.5) { ctx.font = juanFont(fs); if (ctx.measureText(s).width <= w + 4) break; }
-      ctx.globalAlpha = 1; lapiz(s, x + w / 2, y + h + 12, TARJ.tinta, s.length);
-    } else {
-      ctx.globalAlpha = 0.9; ctx.font = 'bold 5px monospace';
-      ctx.fillStyle = TARJ.tinta;
-      ctx.fillText(tx(ln.laminaTxt), x + w / 2, y + h + 11);
-    }
+    if (libro) lapiz(s, 0, iy + h + (chica ? 7 : 8), TARJ.tinta, s.length); else { ctx.fillStyle = TARJ.tinta; ctx.fillText(s, 0, iy + h + 7.5); }
+  }
+  // la cinta, arriba al medio, cuando ya apoyo
+  if (pegada > 0) {
+    ctx.globalAlpha = 0.85 * pegada; ctx.translate(0, -alto / 2); ctx.rotate(-giro * 2.5);
+    ctx.fillStyle = '#d6c48c'; ctx.fillRect(-9, -2.6, 18, 5.2);
+    ctx.fillStyle = 'rgba(255, 250, 225, 0.35)'; ctx.fillRect(-9, -2.6, 18, 1.2);
   }
   ctx.restore();
+}
+/** Las fotos del renglon `ln` (data/libro_vuelo.js), entrando con el reloj del renglon. */
+function drawFotos(ln, d, yTop, libro) {
+  const E = FOTOS_EST, x0 = W - TARJ.x - FOTO.borde - LAM.w, fotos = fotosDe(ln), ahora = performance.now();
+  if (E.ln !== ln || ahora - E.t > 400) {
+    // (la pantalla se cerro y volvio: no hay foto de antes. Con la misma foto que recien, se queda quieta)
+    const antes = E.ln && E.ln !== ln && ahora - E.t <= 400 ? fotosDe(E.ln) : [];
+    const igual = antes.length && antes.map(f => f[0]).join() === fotos.map(f => f[0]).join();
+    E.antes = igual ? [] : antes; E.desde = igual ? -99 : null; E.ln = ln;
+  }
+  E.t = ahora;
+  // arrancan con la primera letra (en el primer renglon, despues de que se arma el titulo)
+  if (E.desde === null && (d.typed > 0 || d.done)) E.desde = d.t;
+  const t = E.desde === null ? 0 : d.t - E.desde;
+  const sal = Math.min(1, t / FOTO.sale);
+  if (E.antes.length && sal < 1) E.antes.forEach((f, i) => pegarFoto(f, FOTO_LUGAR[E.antes.length][i], x0, yTop, 1 - sal * sal, 0, libro, null));
+  const t0 = E.antes.length ? FOTO.sale * 0.6 : 0;
+  fotos.forEach((f, i) => {
+    const u = (t - t0 - i * FOTO.entre) / FOTO.entra;
+    if (E.desde === null || u <= 0) return;
+    // frena llegando, se pasa apenas y vuelve
+    const v = Math.min(1, u) - 1, k = 1 + 1.9 * v * v * v + 0.9 * v * v;
+    pegarFoto(f, FOTO_LUGAR[fotos.length][i], x0, yTop, k, Math.max(0, Math.min(1, (u - 1) * 5)), libro, ln);
+  });
 }
 // EL SCROLL DE LA TARJETA (29/11, el autor: "los textos nunca deben pisar los botones de ANTERIOR y SIGUIENTE; si el
 // texto no entra, scroll hacia abajo"). TARJ_PISO: la base del ultimo renglon visible, arriba de los controles (y 155)
@@ -1074,7 +1106,7 @@ function drawTarjeta(w, d, sc, ln) {
   // LO QUE PASÓ LO CUENTA JUAN (18/12, via DEMO): su cara en la cabeza, a la izquierda del rotulo y del titulo — al lado del
   // texto lo angostaria, y los largos ya se desplazan
   const deJuan = sc.rotulo === 'rot_lqp', xCab = TARJ.x + (deJuan ? anchoJuan(TARJ.juan) : 0);
-  if (deJuan) caraJuan(TARJ.x, TARJ.cap - 5, TARJ.juan);
+  if (deJuan) caraJuan(TARJ.x, TARJ.cap - 5, TARJ.juan, TARJ.tinta);   // (21/12, el autor: "juan en amarillo no se lee", "negro")
   if (rot) {
     ctx.font = 'bold 6px monospace'; ctx.fillStyle = UI.tintaBaja;
     ctx.fillText(rot, xCab, TARJ.cap);
@@ -1129,7 +1161,9 @@ function drawTarjeta(w, d, sc, ln) {
   const yUlt = ys.length ? ys[ys.length - 1] : yText;
   const clave = (sc.id || sc.titulo) + '#' + d.si + '#' + d.li;
   if (TSCROLL.clave !== clave) { TSCROLL.clave = clave; TSCROLL.off = 0; TSCROLL.manual = false; }
-  TSCROLL.max = Math.max(0, yUlt + 2 - TARJ_PISO); TSCROLL.t = performance.now();
+  // (un texto que se pasa por 2 px entra igual, arriba de los controles: sin esto se corria y cortaba la fecha)
+  const sobra = yUlt + 2 - TARJ_PISO;
+  TSCROLL.max = sobra <= 2 ? 0 : sobra; TSCROLL.t = performance.now();
   // el renglon que se esta tipeando (o el ultimo)
   let iCur = 0;
   for (let i = 0, left = d.typed; i < d.wrap.length && left > 0; i++) { iCur = i; left -= d.wrap[i].length + 1; }
@@ -1174,7 +1208,7 @@ function drawTarjeta(w, d, sc, ln) {
     ctx.globalAlpha = 0.6; ctx.fillRect(xF - 0.5, yTope + 8 + (alto * (1 - vista)) * (off / TSCROLL.max), 1, alto * vista);
     ctx.restore();
   }
-  if (ln && ln.lamina) drawLamina(ln, d, yText0 - 6, maq);
+  if (ln && ln.lamina) drawFotos(ln, d, yText0 - 6, maq);
   const last = d.si + 1 >= d.seq.length && d.li + 1 >= ((sc.lineas || []).length);
   // LOS CONTROLES, VERDES Y ADENTRO DE LAS ESCUADRAS (autor, 16/10): la caja es el recuadro que
   // marcan las cuatro esquinas de pantallaVieja, y el verde es el del fosforo

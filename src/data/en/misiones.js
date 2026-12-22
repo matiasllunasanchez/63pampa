@@ -69,6 +69,9 @@ export const EN_MISIONES = {
   "LAS BALSAS": "THE RAFTS",
   "A-4B · LA CAÍDA DE LA BOMBA": "A-4B · THE BOMB'S FALL",
   "A-4C · LA ESCOLTA": "A-4C · THE ESCORT",
+  "ATLANTIC CONVEYOR": "ATLANTIC CONVEYOR",
+  "HMS INVINCIBLE, 30 DE MAYO": "HMS INVINCIBLE, 30 MAY",
+  "SEGÚN LOS BRITÁNICOS": "ACCORDING TO THE BRITISH",
   "EXOCET AM39 · EL ÚLTIMO": "EXOCET AM39 · THE LAST ONE",
   "HMS SHEFFIELD · TIPO 42": "HMS SHEFFIELD · TYPE 42",
   "KC-130 · LA CARGA EN LA IDA": "KC-130 · REFUELING ON THE WAY OUT",
@@ -305,7 +308,7 @@ export const EN_MISIONES = {
   "Poco después de las 9, el Neptune 2-P-111 vio la mancha de aceite bajo las nubes. Siguió buscando y encontró las balsas; voló en círculos sobre ellas hasta que el radar del destructor Piedra Buena lo tomó, y volvió a la base casi sin combustible.": "Shortly after 9, Neptune 2-P-111 spotted the oil slick under the clouds. It kept searching and found the rafts; it flew in circles over them until the radar of the destroyer Piedra Buena picked it up, and returned to base almost out of fuel.",
   "El submarino era el HMS Conqueror, de propulsión nuclear. El Belgrano estaba fuera de la zona de exclusión que había declarado el Reino Unido y navegaba hacia el oeste, alejándose de las islas.": "The submarine was HMS Conqueror, nuclear-powered. The Belgrano was outside the exclusion zone the United Kingdom had declared and was sailing west, away from the islands.",
   "El rescate siguió hasta el 4 de mayo con los destructores Bouchard y Piedra Buena, el aviso Gurruchaga y el Bahía Paraíso. De los 1.093 tripulantes del Belgrano volvieron 770. Murieron 323, la mayoría en las explosiones del ataque.": "The rescue went on until 4 May with the destroyers Bouchard and Piedra Buena, the aviso Gurruchaga and the Bahía Paraíso. Of the Belgrano's 1,093 crew, 770 came back. 323 died, most of them in the explosions of the attack.",
-  "Según la Argentina, el Exocet y las bombas alcanzaron al HMS Invincible. Según los británicos, el misil cayó al mar y los A-4C atacaron a la fragata Avenger sin acertar.": "According to Argentina, the Exocet and the bombs hit HMS Invincible. According to the British, the missile fell into the sea and the A-4Cs attacked the frigate Avenger without hitting her.",
+  "El Exocet y las bombas alcanzaron al HMS Invincible. Los pilotos lo vieron, y lo contaron igual cuando los interrogaron por separado.\n\nLos británicos lo niegan: dicen que el misil cayó al mar y que los A-4C atacaron a la fragata Avenger.": "The Exocet and the bombs hit HMS Invincible. The pilots saw it, and told the same story when they were questioned separately.\n\nThe British deny it: they say the missile fell into the sea and the A-4Cs attacked the frigate Avenger.",
   "Dos de los cuatro A-4C fueron derribados; sus pilotos no volvieron.": "Two of the four A-4Cs were shot down; their pilots did not come back.",
   // (8/12, revision de Steam: lo que faltaba en ingles del tutorial y las descripciones de las salidas del album)
   "Rolar: girás sobre tu eje. El horizonte te dice cómo quedaste.": "Rolling: you spin on your axis. The horizon tells you how you ended up.",

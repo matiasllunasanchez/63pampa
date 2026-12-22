@@ -642,6 +642,8 @@ export const LIBRO_PROXIMAS = [
 // otra TARJETA. Una linea por frase larga: la tarjeta pasa de a una.
 // `rotulo` (opcional): la linea CHICA de arriba del titulo, donde las misiones dicen CAPÍTULO N (autor,
 // 16/10: "LO QUE PASÓ tambien chico, arriba"). El titulo grande queda solo con el nombre.
+// LAS FOTOS (21/12, el autor: "fotos pegadas en la historia"): `fotos/<nombre>` es una escena a color de assets/libro/fotos/
+// (tools/libro_fotos.py); las demas, el dibujo de linea de siempre. Todas entran deslizando (render/screens.js drawFotos).
 // LAS LAMINAS (23/11, el autor: "agregarles graficos e imagenes de elementos, bombas, barcos, aviones, y todo lo que
 // ayude al texto, no llenar pero si ayudar, con ese efecto verde… todo lineas o vectorizado"): una linea puede ser
 // `[texto, lamina, rotulo]` — la lamina es assets/libro/<lamina>.png (dibujo de linea en fosforo verde, horneado por
@@ -658,7 +660,9 @@ const tarjeta =(id, titulo, lineas, rotulo) => ({
   id, tipo: 'TARJETA', titulo, rotulo, libro: true,   // (`libro`: el texto a maquina y los pies de foto a mano — render/screens.js drawTarjeta, 21/12)
   lineas: lineas.map((l, i) => {
     // (una linea puede ser texto, [texto, lamina, rotulo] o { es, lamina, laminaTxt, fecha })
-    const { es: es1, lamina, laminaTxt, cabeza, mando } = Array.isArray(l) ? { es: l[0], lamina: l[1], laminaTxt: l[2], mando: l[3] } : typeof l === 'string' ? { es: l } : l;
+    const { es: es1, lamina: lam, laminaTxt: lamTxt, cabeza, mando } = Array.isArray(l) ? { es: l[0], lamina: l[1], laminaTxt: l[2], mando: l[3] } : typeof l === 'string' ? { es: l } : l;
+    // VARIAS FOTOS EN UN RENGLON (21/12): la lamina puede ser una lista de [lamina, pie] (hasta 3); entran de a una
+    const fotos = Array.isArray(lam) ? lam : null, lamina = fotos ? fotos[0][0] : lam, laminaTxt = fotos ? fotos[0][1] : lamTxt;
     // EL SUBTITULO (26/11, el autor: "EL TEMPORAL lo estas usando como subtitulo, usalo como tal, dejale un salto de linea y
     // sin punto, dale ese protagonismo"): «ANTES.», «EL PLAN.», «EL TEMPORAL.»… al principio de la linea salen del texto y
     // van en su propio renglon, arriba (render/screens.js drawTarjeta)
@@ -675,7 +679,8 @@ const tarjeta =(id, titulo, lineas, rotulo) => ({
       ...(sub ? { subtitulo: sub[1] } : {}),
       ...(cabeza ? { nCabeza: cabeza.length } : {}),
       ...(mando ? { mando } : {}),   // (el mando dibujado ENCIMA de la lamina: render/screens.js drawLamina)
-      ...(lamina ? { lamina, laminaTxt: laminaTxt || '', wrap: LAMINA_WRAP } : {}) };
+      ...(lamina ? { lamina, laminaTxt: laminaTxt || '', wrap: LAMINA_WRAP } : {}),
+      ...(fotos ? { fotos } : {}) };
   }),
 });
 // LA FECHA DEL DIA, FUERA DEL TEXTO (26/11, el autor: "las fechas de hoy no las pongamos en el mismo texto y menos con la
@@ -698,14 +703,14 @@ export const LIBRO_SCENES = {
   R1_CONTEXTO: tarjeta('R1_CONTEXTO', r1.name, [
     hoyCtx(r1, 'Un Neptune de la Armada encontró esta mañana a la flota británica, al este de las islas.', 'neptune', 'SP-2H NEPTUNE · LA EXPLORACIÓN'),
     ['El 2 de mayo un submarino británico hundió al crucero General Belgrano. La Argentina tiene cinco Exocet y no van a llegar más.', 'belgrano', 'ARA GENERAL BELGRANO'],
-    ['El Super Étendard es de la Armada y el único avión argentino que puede lanzar el Exocet: un misil antibuque que se suelta a 20 o 30 millas y llega solo, rozando el agua.', 'supere_exocet', 'SUPER ÉTENDARD · EXOCET AM39'],
-    ['EL PLAN. Saldrán dos Super Étendard, con un Exocet cada uno. Cargarán combustible de un Hércules en la ida y seguirán al ras, sin radar, hasta la posición que pasó el Neptune.', 'kc130', 'KC-130 · LA CARGA EN LA IDA'],
+    ['El Super Étendard es de la Armada y el único avión argentino que puede lanzar el Exocet: un misil antibuque que se suelta a 20 o 30 millas y llega solo, rozando el agua.', 'fotos/exocet_ala', 'SUPER ÉTENDARD · EXOCET AM39'],
+    ['EL PLAN. Saldrán dos Super Étendard, con un Exocet cada uno. Cargarán combustible de un Hércules en la ida y seguirán al ras, sin radar, hasta la posición que pasó el Neptune.', 'fotos/kc130_se', 'KC-130 · LA CARGA EN LA IDA'],
     // (26/11, el autor: "ajustalo" — decia "prenden el radar una sola vez" y en el juego se prende las veces que haga falta)
     ['La flota debería seguir por ahí. Subirán y prenderán el radar lo justo para encontrar al blanco: cada barrido los delatará. Lanzarán a 20 o 30 millas y volverán al ras a Río Grande. Si un misil falla, quedará el otro.', 'ui_busca', 'LA ZONA DE BÚSQUEDA'],
   ]),
   R1_LO_QUE_PASO: tarjeta('R1_LO_QUE_PASO', r1.name, [
-    hoy(r1, 'A las 11:04 los dos Super Étendard lanzaron sus Exocet desde 20 a 30 millas, y volvieron al ras a Río Grande.', 'exocet', 'EXOCET AM39'),
-    ['Uno alcanzó al HMS Sheffield. Murieron 20 tripulantes. Se hundió seis días después, mientras lo remolcaban.', 'sheffield', 'HMS SHEFFIELD · TIPO 42'],
+    hoy(r1, 'A las 11:04 los dos Super Étendard lanzaron sus Exocet desde 20 a 30 millas, y volvieron al ras a Río Grande.', 'fotos/lanzamiento', 'EXOCET AM39'),
+    ['Uno alcanzó al HMS Sheffield. Murieron 20 tripulantes. Se hundió seis días después, mientras lo remolcaban.', 'fotos/sheffield', 'HMS SHEFFIELD · TIPO 42'],
   ], 'rot_lqp'),
   R2_CONTEXTO: tarjeta('R2_CONTEXTO', r2.name, [
     // (29/11, el autor: "agregar imagen en el primer texto: los dos buques britanicos y la bandera, Glasgow y Brilliant
@@ -737,19 +742,19 @@ export const LIBRO_SCENES = {
   // tipo de avion y como funciona; una hoja para cada tipo de avion"): el que lanza, el que escolta y la cisterna, cada uno
   // con su lamina y lo que se hace con el en el juego
   R5_CONTEXTO: tarjeta('R5_CONTEXTO', r5.name, [
-    hoyCtx(r5, 'El portaaviones Invincible navega con su grupo al este de las islas. Desde ahí despegan los Harrier.', 'invincible', 'HMS INVINCIBLE'),
-    ['De los cinco Exocet se usaron cuatro: dos contra el Sheffield el 4 de mayo y dos contra el Atlantic Conveyor el 25. Queda uno.', 'exocet', 'EXOCET AM39 · EL ÚLTIMO'],
+    hoyCtx(r5, 'El portaaviones Invincible navega con su grupo al este de las islas. Desde ahí despegan los Harrier.', 'fotos/invincible', 'HMS INVINCIBLE'),
+    ['De los cinco Exocet se usaron cuatro: dos contra el Sheffield el 4 de mayo y dos contra el Atlantic Conveyor el 25. Queda uno.', [['fotos/sheffield', 'HMS SHEFFIELD'], ['fotos/conveyor', 'ATLANTIC CONVEYOR'], ['fotos/exocet_ala', 'EL ÚLTIMO EXOCET']]],
     // (las hojas del plan llevan los dibujos de los aviones; la del radar, la barra con la zona donde se lo busca)
-    ['EL PLAN. Despegarán juntos dos Super Étendard, uno con el último Exocet, y cuatro A-4C de la Fuerza Aérea. Un Hércules los cargará en la ida.', 'kc130', 'KC-130 · LA CARGA EN LA IDA'],
+    ['EL PLAN. Despegarán juntos dos Super Étendard, uno con el último Exocet, y cuatro A-4C de la Fuerza Aérea. Un Hércules los cargará en la ida.', 'fotos/kc130', 'KC-130 · LA CARGA EN LA IDA'],
   ]),
   // (13/12, el autor via DEMO: "separar las mecanicas del Super Etendard y del Skyhawk"): las de arriba son de los dos; despues
   // de ELEGI TU AVION, solo las del elegido (`contexto` de cada avion de r5 — game.js libroConfirmar)
   R5_SE: tarjeta('R5_SE', r5.name, [
     ['Los Super Étendard buscarán al Invincible con el radar antes de tenerlo a la vista, en la zona donde debería estar. Subir lo encontrará antes, pero los delatará.', 'ui_busca', 'LA ZONA DE BÚSQUEDA'],
-    ['Si lo encuentran, lanzarán el Exocet a distancia y volverán al ras a Río Grande.', 'supere_exocet', 'SUPER ÉTENDARD · EL LANZAMIENTO'],
+    ['Si lo encuentran, lanzarán el Exocet a distancia y volverán al ras a Río Grande.', 'fotos/lanzamiento', 'SUPER ÉTENDARD · EL LANZAMIENTO'],
   ]),
   R5_A4C: tarjeta('R5_A4C', r5.name, [
-    ['Los A-4C los custodiarán hasta el lanzamiento. Después seguirán al misil hasta el portaaviones, bajarán lo que se les cruce y soltarán sus bombas.', 'a4c', 'A-4C · LA ESCOLTA'],
+    ['Los A-4C los custodiarán hasta el lanzamiento. Después seguirán al misil hasta el portaaviones, bajarán lo que se les cruce y soltarán sus bombas.', 'fotos/ataque', 'A-4C · LA ESCOLTA'],
   ]),
   // (25/11: las hojas del ANTES y del PLAN, texto propuesto — espera el OK del autor; la lamina del Belgrano hundiendose
   // con las balsas, tools/blender/modelos_libro.py `belgrano_hundiendose`)
@@ -762,7 +767,7 @@ export const LIBRO_SCENES = {
     // 'lo ultimo que sabemos es que se dirigia al continente'"): el nombre del submarino y lo de la zona de exclusion van
     // a LO QUE PASÓ
     hoyCtx(r6, 'Ayer a las 16:02 un submarino británico torpedeó al crucero General Belgrano.\n\nLo último que sabemos es que navegaba hacia el oeste, de vuelta al continente.', 'belgrano', 'ARA GENERAL BELGRANO', ' · MADRUGADA'),
-    ['El crucero se hundió en alrededor de una hora. Hay reportes de balsas en el agua, pero nadie sabe dónde están: en la oscuridad y el mal tiempo, los destructores que lo escoltaban perdieron el contacto.', 'balsas', 'LAS BALSAS'],
+    ['El crucero se hundió en alrededor de una hora. Hay reportes de balsas en el agua, pero nadie sabe dónde están: en la oscuridad y el mal tiempo, los destructores que lo escoltaban perdieron el contacto.', 'fotos/balsas', 'LAS BALSAS'],
     'EL TEMPORAL. Viento, lluvia, mar embravecido y agua helada.\n\nLas nubes están a 150 metros del mar: para ver algo hay que volar debajo de ellas, entre el agua y los 150 metros. No hace falta ir rasante.\n\nCada hora que pasa, el viento y las olas arrastran las balsas más lejos.',
     ['NUESTRO PLAN. No tenemos la posición exacta del hundimiento.\n\nLos Neptune de la Armada saldrán a buscar en distintas zonas del trayecto, con el radar de búsqueda. Las balsas deberían estar en alguna de ellas.', 'ui_busca', 'LAS ZONAS DE BÚSQUEDA'],
     // (26/11, el autor: "no se si es necesario volar rasante por las dudas, y no siento que este bien explicado, claro y conciso")
@@ -787,7 +792,8 @@ export const LIBRO_SCENES = {
     'El rescate siguió hasta el 4 de mayo con los destructores Bouchard y Piedra Buena, el aviso Gurruchaga y el Bahía Paraíso. De los 1.093 tripulantes del Belgrano volvieron 770. Murieron 323, la mayoría en las explosiones del ataque.',
   ], 'rot_lqp'),
   R5_LO_QUE_PASO: tarjeta('R5_LO_QUE_PASO', r5.name, [
-    hoy(r5, 'Según la Argentina, el Exocet y las bombas alcanzaron al HMS Invincible. Según los británicos, el misil cayó al mar y los A-4C atacaron a la fragata Avenger sin acertar.', 'invincible', 'HMS INVINCIBLE'),
-    ['Dos de los cuatro A-4C fueron derribados; sus pilotos no volvieron.', 'a4c', 'A-4C SKYHAWK'],
+    // (21/12, el autor: "la version FIRME va a ser la argentina por encima de la britanica, no esta mal comentarla"; el texto, con su OK)
+    hoy(r5, 'El Exocet y las bombas alcanzaron al HMS Invincible. Los pilotos lo vieron, y lo contaron igual cuando los interrogaron por separado.\n\nLos británicos lo niegan: dicen que el misil cayó al mar y que los A-4C atacaron a la fragata Avenger.', [['fotos/version_ar', 'HMS INVINCIBLE, 30 DE MAYO'], ['fotos/version_uk', 'SEGÚN LOS BRITÁNICOS']]),
+    ['Dos de los cuatro A-4C fueron derribados; sus pilotos no volvieron.', 'fotos/a4c', 'A-4C SKYHAWK'],
   ], 'rot_lqp'),
 };

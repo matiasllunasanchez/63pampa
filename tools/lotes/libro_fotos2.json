@@ -1,0 +1,24 @@
+[
+ {
+  "out": "assets/source/album/libro/a4c_solo_a.png",
+  "prompt": "An A-4C Skyhawk small single-seat attack jet, exactly the same aircraft, colors, camouflage bands and drawing style as the reference image: stubby fuselage, small round air intake behind the cockpit, tall single tail fin, delta wing, long straight refuelling probe on the nose. Flying to the right in level flight, clean side view seen slightly from below. No propellers, no weapons, whole aircraft inside the frame, clean dark outline. On a plain magenta background, nothing else, no text.",
+  "style": "rd_core__default",
+  "w": 192,
+  "h": 112,
+  "remove_bg": true,
+  "refs": [
+   "assets/source/album/libro/a4c_b.png"
+  ]
+ },
+ {
+  "out": "assets/source/album/libro/a4c_solo_b.png",
+  "prompt": "An A-4C Skyhawk small single-seat attack jet, exactly the same aircraft, colors, camouflage bands and drawing style as the reference image: stubby fuselage, small round air intake behind the cockpit, tall single tail fin, delta wing, long straight refuelling probe on the nose. Flying to the right in level flight, clean side view seen slightly from below. No propellers, no weapons, whole aircraft inside the frame, clean dark outline. On a plain magenta background, nothing else, no text.",
+  "style": "rd_core__default",
+  "w": 192,
+  "h": 112,
+  "remove_bg": true,
+  "refs": [
+   "assets/source/album/libro/a4c_b.png"
+  ]
+ }
+]

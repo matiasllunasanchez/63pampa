@@ -1,0 +1,24 @@
+[
+ {
+  "out": "assets/source/album/libro/se_solo_a.png",
+  "prompt": "A Dassault Super Etendard single-seat naval strike jet, exactly the same aircraft, dark grey color and drawing style as the reference image: long slim fuselage, pointed black nose, air intakes on the sides behind the cockpit, single tall vertical tail fin with the tailplane part way up, swept wing seen edge-on. Flying to the right in level flight, clean side view. No missile, no weapons, no propellers, no writing on the fuselage, whole aircraft inside the frame, clean dark outline. On a plain magenta background, nothing else, no text.",
+  "style": "rd_core__default",
+  "w": 192,
+  "h": 112,
+  "remove_bg": true,
+  "refs": [
+   "assets/libro/fotos/lanzamiento.png"
+  ]
+ },
+ {
+  "out": "assets/source/album/libro/se_solo_b.png",
+  "prompt": "A Dassault Super Etendard single-seat naval strike jet, exactly the same aircraft, dark grey color and drawing style as the reference image: long slim fuselage, pointed black nose, air intakes on the sides behind the cockpit, single tall vertical tail fin with the tailplane part way up, swept wing seen edge-on. Flying to the right in level flight, clean side view. No missile, no weapons, no propellers, no writing on the fuselage, whole aircraft inside the frame, clean dark outline. On a plain magenta background, nothing else, no text.",
+  "style": "rd_core__default",
+  "w": 192,
+  "h": 112,
+  "remove_bg": true,
+  "refs": [
+   "assets/libro/fotos/lanzamiento.png"
+  ]
+ }
+]

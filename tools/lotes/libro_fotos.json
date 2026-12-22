@@ -1,0 +1,64 @@
+[
+ {
+  "out": "assets/source/album/libro/balsas_a.png",
+  "prompt": "Several round orange inflatable life rafts with orange tent-like canopies scattered on a huge stormy dark sea at dawn, two of them close and big in the foreground with huddled survivors in dark coats looking out of the canopy opening, the others smaller further away, tall grey-green waves with white foam, low heavy storm clouds, spray, no ship in sight. Clean dark outlines, flat shaded volumes, muted cold South Atlantic palette, overcast light, detailed illustration of a real historical scene. No text, no letters, no watermark.",
+  "style": "rd_core__default",
+  "w": 384,
+  "h": 216,
+  "refs": [
+   "assets/source/historieta/invincible/h1_c2_sheffield.png"
+  ]
+ },
+ {
+  "out": "assets/source/album/libro/balsas_b.png",
+  "prompt": "Several round orange inflatable life rafts with orange tent-like canopies scattered on a huge stormy dark sea at dawn, two of them close and big in the foreground with huddled survivors in dark coats looking out of the canopy opening, the others smaller further away, tall grey-green waves with white foam, low heavy storm clouds, spray, no ship in sight. Clean dark outlines, flat shaded volumes, muted cold South Atlantic palette, overcast light, detailed illustration of a real historical scene. No text, no letters, no watermark.",
+  "style": "rd_core__default",
+  "w": 384,
+  "h": 216,
+  "refs": [
+   "assets/source/historieta/invincible/h1_c2_sheffield.png"
+  ]
+ },
+ {
+  "out": "assets/source/album/libro/a4c_a.png",
+  "prompt": "A single A-4C Skyhawk: a small single-seat subsonic attack jet with one short delta wing low on a stubby fuselage, one tall single vertical tail fin with a small delta tailplane half way up, small half-round air intakes on both sides just behind the bubble cockpit, a long straight refuelling probe sticking forward from the right side of the nose, sand and dark green camouflage bands exactly like the jet in the reference image, light blue and white roundels, flying very low and fast just above the waves, seen in three-quarter side view from slightly ahead, flying to the right, large in the frame, wings level, spray lifting from the sea behind it, grey sky. Clean dark outlines, flat shaded volumes, muted cold South Atlantic palette, overcast light, detailed illustration of a real historical scene. No text, no letters, no watermark.",
+  "style": "rd_core__default",
+  "w": 384,
+  "h": 216,
+  "refs": [
+   "assets/source/album/libro/ref_a4c.png"
+  ]
+ },
+ {
+  "out": "assets/source/album/libro/a4c_b.png",
+  "prompt": "A single A-4C Skyhawk: a small single-seat subsonic attack jet with one short delta wing low on a stubby fuselage, one tall single vertical tail fin with a small delta tailplane half way up, small half-round air intakes on both sides just behind the bubble cockpit, a long straight refuelling probe sticking forward from the right side of the nose, sand and dark green camouflage bands exactly like the jet in the reference image, light blue and white roundels, flying very low and fast just above the waves, seen in three-quarter side view from slightly ahead, flying to the right, large in the frame, wings level, spray lifting from the sea behind it, grey sky. Clean dark outlines, flat shaded volumes, muted cold South Atlantic palette, overcast light, detailed illustration of a real historical scene. No text, no letters, no watermark.",
+  "style": "rd_core__default",
+  "w": 384,
+  "h": 216,
+  "refs": [
+   "assets/source/album/libro/ref_a4c.png"
+  ]
+ },
+ {
+  "out": "assets/source/album/libro/recarga_a.png",
+  "prompt": "Air to air refuelling over a sea of clouds. On the right, large, a KC-130 Hercules four-engine propeller tanker in green and tan camouflage exactly like the one in the reference image, flying to the right; from a pod under its left wing a long thin hose trails straight back, ending in a small round basket. On the left, behind and slightly below the tanker, a small A-4C Skyhawk: a small single-seat subsonic attack jet with one short delta wing low on a stubby fuselage, one tall single vertical tail fin with a small delta tailplane half way up, small half-round air intakes on both sides just behind the bubble cockpit, a long straight refuelling probe sticking forward from the right side of the nose, sand and dark green camouflage bands exactly like the jet in the reference image, light blue and white roundels, its probe plugged into the basket at the end of the hose, flying in the same direction. Both aircraft whole inside the frame, clear gap between them. Clean dark outlines, flat shaded volumes, muted cold South Atlantic palette, overcast light, detailed illustration of a real historical scene. No text, no letters, no watermark.",
+  "style": "rd_core__default",
+  "w": 384,
+  "h": 216,
+  "refs": [
+   "assets/source/album/libro/ref_kc130.png",
+   "assets/source/album/libro/ref_a4c.png"
+  ]
+ },
+ {
+  "out": "assets/source/album/libro/recarga_b.png",
+  "prompt": "Air to air refuelling over a sea of clouds. On the right, large, a KC-130 Hercules four-engine propeller tanker in green and tan camouflage exactly like the one in the reference image, flying to the right; from a pod under its left wing a long thin hose trails straight back, ending in a small round basket. On the left, behind and slightly below the tanker, a small A-4C Skyhawk: a small single-seat subsonic attack jet with one short delta wing low on a stubby fuselage, one tall single vertical tail fin with a small delta tailplane half way up, small half-round air intakes on both sides just behind the bubble cockpit, a long straight refuelling probe sticking forward from the right side of the nose, sand and dark green camouflage bands exactly like the jet in the reference image, light blue and white roundels, its probe plugged into the basket at the end of the hose, flying in the same direction. Both aircraft whole inside the frame, clear gap between them. Clean dark outlines, flat shaded volumes, muted cold South Atlantic palette, overcast light, detailed illustration of a real historical scene. No text, no letters, no watermark.",
+  "style": "rd_core__default",
+  "w": 384,
+  "h": 216,
+  "refs": [
+   "assets/source/album/libro/ref_kc130.png",
+   "assets/source/album/libro/ref_a4c.png"
+  ]
+ }
+]

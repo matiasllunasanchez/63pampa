@@ -6501,7 +6501,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     const sceneProbe = (() => {
       try {
         const id = new URLSearchParams(location.search).get('scene');
-        return id && SCENES[id] ? SCENES[id] : null;
+        return (id && (SCENES[id] || LIBRO_SCENES[id])) || null;   // (21/12: tambien las del libro de vuelo)
       } catch (e) { return null; }
     })();
     // SONDA DE LA PASADA (SPEC_MODO_PASADA §7) — QUITAR al cerrar el modo. Dos formas, y la
