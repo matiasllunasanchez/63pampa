@@ -778,7 +778,10 @@ function medirGrupos(es, ref) {
 test('escolta (A-4C, r5): amenazas en grupo y de distintos angulos, los compañeros tiran rafagas, el portaaviones sale de la bruma ya cerca', async () => {
   const ps = await import('../src/systems/persec.js');
   const { BL: { VISIBLE_Z } } = BLANCO_DATA;
-  conSemilla(7, () => {
+  // TRES ESCOLTAS JUNTAS (21/12, el autor: "Ok"): la musica, la lluvia y el polvo sortean del mismo Math.random que las amenazas, asi
+  // que lo que deja la partida anterior cambia la escolta aun con la misma semilla, y una floja sola fallaba 1 de cada 5
+  const raf = medirRafagas(bullets), gr = medirGrupos(o => o.amenaza && !o.done, () => ps.snapshot() || { x: 0, y: 0 });
+  for (const semilla of [7, 8, 9]) conSemilla(semilla, () => {
     w.__libroVolar('r5', 1);
     assert.notEqual(hasta(() => estado() === 'play', 600), -1, 'r5 con el A-4C no arranco');
     const esc = () => JSON.parse(w.__escoltaDbg());
@@ -787,8 +790,6 @@ test('escolta (A-4C, r5): amenazas en grupo y de distintos angulos, los compañe
     try {
       w.__dist(Math.round(d0.obj * 0.62) - 200);
       assert.notEqual(hasta(() => { w.__alt(12); return esc().tramo === 'escolta'; }, 3000), -1, 'no empezo la escolta');
-      const raf = medirRafagas(bullets);
-      const gr = medirGrupos(o => o.amenaza && !o.done, () => ps.snapshot() || { x: 0, y: 0 });
       // (sin el cañon del jugador el misil a veces cae —limpiar el camino es SU trabajo—: el test hace de jugador y saca lo
       // que los compañeros dejan llegar a 12 u del misil)
       const deJugador = () => { const m = ps.snapshot(); if (m) for (const o of obstacles) if (o.amenaza && !o.done && o.z - m.z < 12) o.done = true; };
@@ -800,17 +801,17 @@ test('escolta (A-4C, r5): amenazas en grupo y de distintos angulos, los compañe
       assert.ok(f > 60 * 20, `la escolta duro poco para medir (${(f / 60).toFixed(1)} s, ${JSON.stringify(esc())})`);
       // el portaaviones: el primer 60% de la escolta, mas alla de la bruma (no se dibuja) — 18 de 30 s (20/12; antes 27 de 45)
       assert.ok(visto > 60 * 12 && temprano === 0, `el portaaviones se vio temprano (${temprano} de ${visto} cuadros)`);
-      // las amenazas: de a varias, abiertas de costado y de alto
-      assert.ok(gr.juntas.some(n => n >= 2), `nunca vinieron de a varias (${JSON.stringify(gr.juntas)})`);
-      assert.ok(gr.dx.some(v => Math.abs(v) >= 5), `todas vinieron de frente (dx ${gr.dx.map(v => v.toFixed(1))})`);
-      assert.ok(Math.max(...gr.dy) - Math.min(...gr.dy) >= 4, `todas a la misma altura (dy ${gr.dy.map(v => v.toFixed(1))})`);
-      // los compañeros: rafagas de varias balas, como el cañon del jugador
-      assert.ok(raf.forma, 'las balas de los compañeros no son como las del jugador');
-      assert.ok(raf.rafagas.length >= 3, `los compañeros casi no tiraron (${JSON.stringify(raf.rafagas)})`);
-      assert.ok(raf.rafagas.filter(n => n >= 2).length >= raf.rafagas.length * 0.6, `tiran de a un tiro (${JSON.stringify(raf.rafagas)})`);
-      assert.ok(Math.max(...raf.rafagas) >= 3, `rafagas muy cortas (${JSON.stringify(raf.rafagas)})`);
     } finally { w.__trailerInmortal = false; }
   });
+  // las amenazas: de a varias, abiertas de costado y de alto
+  assert.ok(gr.juntas.filter(n => n >= 2).length >= 2, `casi nunca vinieron de a varias en tres escoltas (${JSON.stringify(gr.juntas)})`);
+  assert.ok(gr.dx.some(v => Math.abs(v) >= 5), `todas vinieron de frente (dx ${gr.dx.map(v => v.toFixed(1))})`);
+  assert.ok(Math.max(...gr.dy) - Math.min(...gr.dy) >= 4, `todas a la misma altura (dy ${gr.dy.map(v => v.toFixed(1))})`);
+  // los compañeros: rafagas de varias balas, como el cañon del jugador
+  assert.ok(raf.forma, 'las balas de los compañeros no son como las del jugador');
+  assert.ok(raf.rafagas.length >= 6, `los compañeros casi no tiraron en tres escoltas (${JSON.stringify(raf.rafagas)})`);
+  assert.ok(raf.rafagas.filter(n => n >= 2).length >= raf.rafagas.length * 0.6, `tiran de a un tiro (${JSON.stringify(raf.rafagas)})`);
+  assert.ok(Math.max(...raf.rafagas) >= 3, `rafagas muy cortas (${JSON.stringify(raf.rafagas)})`);
 });
 
 // ─── LAS OPCIONES DE LA PAUSA ──────────────────────────────────────────────────────────────────────────────────────
@@ -1322,4 +1323,19 @@ test('CICLO: al pasar de blanco, CON FALLAS en los que esperan fallados y en nad
   run.squad = 5; run.lives = 5; run.orden = [0, 1, 2, 3, 4]; cuadros(3); assert.ok(run.fallasAlerta, 'mientras espera, sigue');
   run.orden = [0, 1, 2, 4]; run.lives = 4; run.enBase = [{ n: 3, t: 45 }]; cuadros(3);
   assert.ok(!(run.fallasAlerta || []).length, 'en el taller ya no es CON FALLAS sola');
+});
+
+test('HOJAS PEGADAS: cada una fija por su id, sin cinta en los lugares vedados y nunca igual a la vecina (21/12)', async () => {
+  const { rasgosHoja } = await import('../src/render/papel.js'), { PLANES } = await import('../src/data/planes.js');
+  const formas = new Set();
+  for (const p of PLANES) for (const f of ['faa', 'armada', 'fenix']) {
+    const sin = ['bl', 'br', 'b', 'l'], franja = rasgosHoja('fuerza|' + f, { sin: ['r'] });
+    const op = { sin, evita: ['fuerza|' + f, ['r']], dobla: false }, a = rasgosHoja('avion|' + p.key, op);
+    assert.deepEqual(a, rasgosHoja('avion|' + p.key, op), `${p.key}: la hoja cambia de un cuadro a otro`);
+    assert.ok(a.lugares.length && !a.lugares.some(q => sin.includes(q)), `${p.key}: cinta en un lugar vedado (${a.lugares})`);
+    assert.notEqual(a.lugares.join(), franja.lugares.join(), `${p.key}: las cintas, iguales a las de la franja de al lado`);
+    assert.ok(!a.punta || !['bl', 'br'].includes(a.punta.q), `${p.key}: la punta de abajo pisa los iconos`);
+    formas.add(JSON.stringify([a.cintas, a.punta, a.canto, a.giro]));
+  }
+  assert.ok(formas.size >= PLANES.length, 'dos aviones con la misma hoja');
 });

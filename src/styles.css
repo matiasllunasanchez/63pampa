@@ -251,13 +251,23 @@
      el agujero de la pantalla caiga justo sobre el juego; si la imagen no esta, no se ve nada. */
   #fichin {
     position: fixed;
-    z-index: -2;   /* debajo del resplandor, que en este modo le tiñe el marco */
+    z-index: -2;
     pointer-events: none;
     display: none;
     background: url('../assets/ui/fondo_fichin.jpg') center / 100% 100% no-repeat;
   }
   body.fondo-fichin #fichin {
     display: block;
+  }
+  /* el vidrio del tubo, negro parejo (ver index.html): del tamaño del gabinete, asi sigue su escala, el acercamiento y la
+     salida. El trazo a media tinta suaviza el borde contra el marco */
+  #fichin-tubo {
+    position: absolute;
+    inset: 0;
+    width: 100%; height: 100%;
+    fill: #000;
+    stroke: rgba(0, 0, 0, .5);
+    stroke-width: 3;
   }
   /* el cartel de la ranura en ingles, sobre el INSERTA FICHA de la imagen (en px de la imagen de 2752x1535:
      x 1290..1466, y 1268..1360). Solo con el juego en ingles (i18n.js pone el lang de la pagina). */
@@ -286,26 +296,8 @@
     background: radial-gradient(ellipse at center, transparent 40%, rgba(0, 0, 0, .6) 100%);
   }
 
-  /* EL FICHIN CON AMBILIGHT (3/10, "darle forma ambilight a los bordes"). Dos cosas:
-     1. LA LUZ DEL JUEGO SOBRE EL GABINETE: el mismo resplandor, pero del tamaño del juego y un poco
-        mas (ambiente.js lo calza), ENCIMA de la imagen y en modo `screen` — solo aclara: el marco
-        del monitor y la madera toman el color de lo que pasa en pantalla, y las bandas negras del
-        tubo se iluminan como el vidrio de un CRT. Sin viñeta ni recorte: el blur tiene que salir.
-     2. EL JUEGO CON FORMA DE TUBO: esquinas redondeadas y el borde hundido en sombra, para que no
-        sea un rectangulo pegado encima de una curva. */
-  body.fondo-fichin #ambiente {
-    display: block;
-    inset: auto;
-    overflow: visible;
-    mix-blend-mode: screen;
-    opacity: .7;
-  }
-  body.fondo-fichin #ambiente::after {
-    display: none;
-  }
-  body.fondo-fichin #ambiente canvas {
-    transform: none;
-  }
+  /* EL JUEGO CON FORMA DE TUBO (3/10): esquinas redondeadas y el borde hundido en sombra, para que no sea un rectangulo pegado
+     encima de una curva. (La luz del juego sobre el gabinete se saco el 21/12, ver render/ambiente.js.) */
   /* el encabezado y el pie de la pagina web no tienen lugar en el mueble (en Electron ya no estan) */
   body.fondo-fichin > header,
   body.fondo-fichin > footer {
@@ -347,6 +339,13 @@
   body.crt-si #crt {
     display: block;
   }
+  /* …SIN LAS FRANJAS DE FOSFORO mientras corre el arranque (21/12): sobre el negro del BIOS aclaraban apenas el rectangulo del
+     juego contra el vidrio, que es negro parejo. Las scanlines y la viñeta quedan: solo oscurecen. */
+  body.arranque-bios:not(.arranque-sale) #crt {
+    background:
+      radial-gradient(ellipse at center, transparent 66%, rgba(0, 0, 0, .18) 100%),
+      linear-gradient(to bottom, transparent 55%, rgba(0, 0, 0, .08) 55%) 0 0 / 100% calc(100% / 180);
+  }
 
   /* EL ARRANQUE (render/arranque.js): negro → se funde el gabinete con el tubo apagado → el tubo SE
      PRENDE como un televisor. Las clases del body ya vienen del HTML, asi el primer pintado es negro.
@@ -374,6 +373,16 @@
   body.fichin-saliendo .stage {
     z-index: 1;
     will-change: transform;
+    overflow: hidden;
+    animation: tuboSale 1.1s cubic-bezier(.45, 0, .2, 1) both;   /* SALE_T de ambiente.js: la forma de tubo se abre con el juego */
+  }
+  @keyframes tuboSale {
+    from { border-radius: 3% / 5%; }
+    to { border-radius: 0; }
+  }
+  /* …y el RESPLANDOR recien aparece, en fundido, cuando el gabinete ya se fue: detras de el asomaba como un recorte de luz */
+  body.fichin-saliendo #ambiente {
+    opacity: 0;
   }
   #ambiente {
     transition: opacity .8s ease-out;
@@ -396,14 +405,6 @@
     display: block;
   }
   body.arranque-sale #bios {
-    opacity: 0;
-  }
-  body.arranque-apagado #ambiente,
-  /* ...y SIN LUZ MIENTRAS EL BIOS TAPA AL JUEGO (autor, 16/10): el resplandor copia el canvas del
-     juego, que abajo ya esta pintando la portada, asi que el borde se teñia con una pantalla que se
-     ve negra (BIOS, INSERTE FICHA, PRESIONE CUALQUIER TECLA). Vuelve en fundido (la transicion de
-     #ambiente) cuando la ficha da paso a la portada: `arranque-sale` es ese momento. */
-  body.arranque-bios:not(.arranque-sale) #ambiente {
     opacity: 0;
   }
   /* EL TUBO: un punto que se abre en una raya horizontal, la raya que se abre hacia arriba y abajo

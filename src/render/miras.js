@@ -8,6 +8,7 @@
 
 import { ctx, SC } from './ctx.js';
 import { P } from '../data/palette.js';
+import { LOOK, pegarPixel } from './unaImagen.js';
 
 // Recuadros MEDIDOS al pixel sobre el contenido real de cada celda. No son tercios exactos: cada
 // celda de la hoja tiene distinto aire alrededor, y cortar a 626/3 las dejaba descentradas.
@@ -62,7 +63,8 @@ export function drawMiraBrillo(id, cx, cy, size, alpha, col, nucleo = col) {
     x.shadowBlur = 0; pinta(hoja(nucleo)); pinta(hoja(nucleo));
   }
   ctx.save(); ctx.globalAlpha *= alpha; ctx.imageSmoothingEnabled = true;
-  ctx.drawImage(c, cx - size / 2 - HALO_AIRE, cy - h / 2 - HALO_AIRE, c.width / SC, c.height / SC);
+  if (LOOK.una) pegarPixel('brillo|' + key, c, 0, 0, c.width, c.height, cx - size / 2 - HALO_AIRE, cy - h / 2 - HALO_AIRE, c.width / SC, c.height / SC, 3);   // (UNA SOLA IMAGEN)
+  else ctx.drawImage(c, cx - size / 2 - HALO_AIRE, cy - h / 2 - HALO_AIRE, c.width / SC, c.height / SC);
   ctx.restore();
   return true;
 }
@@ -78,7 +80,8 @@ export function drawMira(id, cx, cy, size, alpha, col) {
   const sm = ctx.imageSmoothingEnabled;
   ctx.globalAlpha = alpha == null ? 1 : alpha;
   ctx.imageSmoothingEnabled = true;   // se baja de ~150px a ~17: el suavizado lee mucho mejor
-  ctx.drawImage(tint, b.sx, b.sy, b.sw, b.sh, cx - size / 2, cy - h / 2, size, h);
+  if (LOOK.una) pegarPixel('mira|' + id + '|' + (col || P.accent), tint, b.sx, b.sy, b.sw, b.sh, cx - size / 2, cy - h / 2, size, h);   // (UNA SOLA IMAGEN: en pixel de mundo)
+  else ctx.drawImage(tint, b.sx, b.sy, b.sw, b.sh, cx - size / 2, cy - h / 2, size, h);
   ctx.globalAlpha = 1;
   ctx.imageSmoothingEnabled = sm;
   return true;
