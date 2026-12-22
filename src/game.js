@@ -9642,6 +9642,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         toT += dt;
         const spdBase0 = Math.min(150, 62 + run.t * 2.8);
         run.spd = 6 + spdBase0 * Math.min(1, toT / 2.0);
+        run.gasVis = Math.min(1, toT / 2.0);   // (21/12) la turbina se prende con la aceleracion; la palanca no se toca
         run.dist += run.spd * dt;
         // ACANTILADO: no hay rotacion ni ascenso — el avion ya esta arriba y lo que sigue es el
         // vacio. Sin acantilado, la carrera termina en el clasico tirar de la palanca.

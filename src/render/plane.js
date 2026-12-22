@@ -367,7 +367,7 @@ export function tobera(x, y0, f, esc, forzar) {
 
 /** La intensidad de ESTE cuadro, suavizada. Sin la rampa, apretar turbo hacia SALTAR la llama de
  *  3 a 9 px en un cuadro y se leia como un parpadeo, no como una aceleracion. */
-let flameF = 0, toberaAz = 0;
+let flameF = 0, toberaAz = 0, gasVisF = 0;
 let miraMezcla = 0, miraT = -1;   // la mira entre fija (0) y el cursor (1) — ver el final de drawPlane
 const MIRA_IR = 0.1, MIRA_VUELVE = 0.4;   // s: soltarse hacia el cursor / volver a fija
 /** La intensidad de la tobera de ESTE cuadro, para el escuadron: despegan con vos, a la par. */
@@ -382,7 +382,13 @@ function stepFlame() {
   // encendida es una brasa — un piso NOCHE.TOBERA de la llama, que tambien derrama su luz.
   // (21/12, el autor via DEMO: "0% turbina apagada 100% super brillante, turbo turbina brillante y un poco azulada"): LA PALANCA
   // MANDA, de dia y de noche — 0 apagada, a fondo encendida del todo; el turbo, a fondo y azul (`toberaAz`)
-  const quiere = run.fuel <= 0 ? 0 : run.boost ? 1 : Math.max(0, Math.min(1, run.throttle || 0));
+  // EL DESPEGUE AUTOMATICO TAMBIEN PRENDE (21/12, el autor: "cuando despego… la luz de la potencia no se prende", "deberia"): ahi
+  // nadie mueve la palanca, asi que manda `run.gasVis` (0..1, solo para la vista: game.js lo sube con la carrera). Al tomar el
+  // mando el resto se apaga de a poco hacia lo que diga la palanca, sin salto
+  const enAuto = S.state === 'takeoff' && run.gasVis > 0;
+  gasVisF = enAuto ? run.gasVis : S.state === 'play' ? gasVisF * 0.96 : 0;
+  const palanca = Math.max(0, Math.min(1, run.throttle || 0));
+  const quiere = run.fuel <= 0 ? 0 : run.boost ? 1 : enAuto ? gasVisF : Math.max(palanca, gasVisF);
   flameF += (quiere - flameF) * 0.18;
   toberaAz += ((run.fuel > 0 && run.boost ? 1 : 0) - toberaAz) * 0.15;
   return flameF;
@@ -1776,7 +1782,11 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
     } else {
       parches(spW, spH, AN.tips[rowPose][colPose], nivel(), AN);
       const tb = AN.tob[rowPose][colPose];
-      if (tb && !pl.sinTobera) tobera(tb[0] * spW, tb[1] * spH, ff, spW / 84 * 2.4);
+      // CON LA TROMPA ARRIBA TAMBIEN (21/12, el autor: "cuando despego, al menos en contrarreloj la luz de la potencia no se
+      // prende"): el apagado por cabeceo de `tobera` era de cuando el ancla era fija; esta se mide pose por pose (null si la boca
+      // no se ve). Tirando para levantar, el cabeceo pasa de 0,33 y la turbina quedaba a oscuras a fondo. Las hojas de pirueta,
+      // que no tienen ancla propia aca, siguen como estaban
+      if (tb && !pl.sinTobera) tobera(tb[0] * spW, tb[1] * spH, ff, spW / 84 * 2.4, !run.mvSteep && img !== hoja2 && !esq);
       // SIN NAFTA, EL MOTOR APAGADO (1/12, el autor: "la nafta, apagar el motor con el humito"): la boca deja de brillar
       if (tb && !pl.sinTobera && run.fuel <= 0) toberaApagada(tb[0] * spW, tb[1] * spH, spW / 84 * 2.4);
     }

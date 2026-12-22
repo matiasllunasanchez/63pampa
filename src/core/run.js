@@ -80,6 +80,7 @@ export const run = {
   abDuraS: null,   // las cartas de la poscombustion (banco_suelto abDuraDe / abEsperaDe); null = AB_CARGA
   abEsperaS: null,
   throttle: 0,     // palanca de gas: SOLO indicador visual
+  gasVis: 0,       // (21/12) la luz de la turbina en el despegue AUTOMATICO, 0..1: solo la vista (render/plane.js stepFlame)
 
   // --- puntaje y rachas ---
   score: 0,
@@ -257,7 +258,7 @@ export function resetRun() {
     puntosK: 1,   // (12/12: el multiplicador de turbo / concentracion va antes que `score`, que lo lee)
     t: 0, dist: 0, spd: 6, fuelDist: 0, sosten: 1,   // (sosten: la flechita de LT de SUAVE, 23/11 — arranca llena)
     integ: 100, escudo: 1, escudoT: 0, hurtT: 0,
-    fuel: 100, abCarga: 1, abVacio: false, tanque: null, naftaCap: 0, fuelSync: 100, naftaKm: false, naftaCap0: 0, gastoK: 1, chapitas: 0, chapitasMax: 0, chapitasOnda: 0, secundaria: 'bomba', secFija: false, heat: 0, overheat: false, detection: 0, radarVisto: false, radarWave: 0, radarSeen: false, estrellas: 0, dartsEsq: 0, climaxHecho: 0, boost: false, throttle: cfg.vert === 'reg' ? REGULADOR.ARRANCA : 0, regCalor: 0, regCorte: false,   // (REGULADOR, 7/12: la palanca arriba; el despegue la pisa)
+    fuel: 100, abCarga: 1, abVacio: false, tanque: null, naftaCap: 0, fuelSync: 100, naftaKm: false, naftaCap0: 0, gastoK: 1, chapitas: 0, chapitasMax: 0, chapitasOnda: 0, secundaria: 'bomba', secFija: false, heat: 0, overheat: false, detection: 0, radarVisto: false, radarWave: 0, radarSeen: false, estrellas: 0, dartsEsq: 0, climaxHecho: 0, boost: false, gasVis: 0, throttle: cfg.vert === 'reg' ? REGULADOR.ARRANCA : 0, regCalor: 0, regCorte: false,   // (REGULADOR, 7/12: la palanca arriba; el despegue la pisa)
    
     eyecArr: 0, eyecArrPts: 0,   // (la eyeccion del ARRASTRE, 5/12: cuantos pilotos salvaste y lo que sumaron)
     score: 0, mult: 1, multShow: 1, streak: 0, rasLevel: 0, graceT: 0, rasAlto: -9,
