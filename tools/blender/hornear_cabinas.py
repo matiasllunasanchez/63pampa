@@ -127,14 +127,25 @@ C.ACEL_C=(-0.372,-0.268,-0.365); C.PALANCA_C=(0.0,-0.462,-0.415)
 def rect(r,px,mat,z=0.0,alto=0.004,bisel=0.002,nom='rec'):
     d=-Z-z; x0,x1=X(px[0],d),X(px[2],d); y0,y1=Y(px[1],d),Y(px[3],d)
     return C.bloque(nom,r,mat,((x0+x1)/2,(y0+y1)/2,-d-alto/2),(x1-x0,y0-y1,alto),bisel=bisel)
-def tornillo(r,m,px,py):
-    d=-Z-.004; C.cilindro_z('tornillo',r,m['metal'],(X(px,d),Y(py,d),-d),0.0036,0.003,seg=8)
+PUESTOS=[]
+def tornillo_i(r,m,px,py,z=.004,k=1.0):
+    # EL TORNILLO DE UN INDICADOR (22/12, el autor: "le faltan tornillos o remaches a los indicadores"): el avellanado oscuro, la
+    # cabeza y la ranura, cada una girada distinto. `k` = tamaño. Nunca dos encimados
+    if any(math.hypot(px-a,py-b)<4.4 for a,b in PUESTOS): return
+    PUESTOS.append((px,py))
+    d=-Z-z; x,y,u=X(px,d),Y(py,d),d/F; a=(px*7.3+py*3.1)%math.pi
+    C.cilindro_z('torn_h',r,m['hueco'],(x,y,-d),1.75*u*k,.0016,seg=16); C.cilindro_z('torn_c',r,m['cabeza'],(x,y,-d+.0016),1.25*u*k,.0024,seg=16)
+    C.placa('torn_s',r,m['hueco'],V((x,y,-d+.0031)),V((math.cos(a),math.sin(a),0)),V((-math.sin(a),math.cos(a),0)),V((0,0,1)),(2.3*u*k,.52*u*k,.0008),bisel=0)
+def libre(px,py,yo):
+    # que el tornillo caiga en chapa: ni sobre otro reloj ni sobre otra ventana
+    en=lambda p,q:p[0]-q<px<p[2]+q and p[1]-q<py<p[3]+q
+    return any(en(p,-1.5) for p in D['chapas']) and not any(n!=yo and math.hypot(px-c[0],py-c[1])<c[2]*1.13+1.6 for n,c in D['rel'].items()) and not any(n!=yo and en(p,3.6) for n,p in D['rec'].items())
 def reloj(l,r,m,c):
     d=-Z-0.0075; x,y,R=X(c[0],d),Y(c[1],d),c[2]/F*d
     C.cilindro_z('aro',r,m['bisel'],(x,y,Z+.004),R*1.13,.010,seg=36); C.cilindro_z('esfera',r,m['esfera'],(x,y,Z+.0095),R,.002,seg=36)
-    if AV=='dagger':
-        for k in range(4):
-            a=math.pi/4+k*math.pi/2; C.cilindro_z('torn_r',r,m['metal'],(x+math.cos(a)*R*1.2,y+math.sin(a)*R*1.2,Z+.004),.0034,.004,seg=6)
+    for k in range(4):                                   # la brida: cuatro tornillos en cuadro, como en un tablero de verdad
+        a=math.pi/4+k*math.pi/2; px,py=c[0]+math.cos(a)*(c[2]*1.13+2.6),c[1]+math.sin(a)*(c[2]*1.13+2.6)
+        if libre(px,py,l) and not(l=='radar' and AV=='supere'): tornillo_i(r,m,px,py)   # (el radar los lleva en su marco)
 def reloj_pulsera(r,mg,K,W,E):
     d=(E-W).normalized(); p=W+d*0.066+V((0,-1,0))*0.004; u,v=C.ejes_de(d)
     C.tubo_libre('malla',r,mg('goma','#1b1a18'),[(p+d*s,u,v,.0445,.0420) for s in (-.0055,.0055)],n=26,tapas=(False,False))
@@ -144,15 +155,15 @@ def reloj_pulsera(r,mg,K,W,E):
     for x,y in ((.0,.0072),(.005,.002)): C.hueso('ag',r,K['mat_emisivo']('ag_r','#e8e6d6'),q+n*.0062,q+n*.0062+a*x+b*y,.0012,.0009,seg=6)
 def cabina(T,K):
     raiz=bpy.data.objects.new('cabina',None); bpy.context.scene.collection.objects.link(raiz); raiz.parent=T
-    cel=K['mat_cel']; m={n:cel(n,c) for n,c in dict(panel=D['panel'],otro=D['otro'],visera='#17191b',marco=D['marco'],consola=D['consola'],bisel='#24292b',marca=C.MARCA,metal=C.METAL,goma=C.GOMA,amarillo=C.AMARILLO,rojo=C.ROJO,piso=C.PISO,acolchado=D['acol'],fuelle=C.FUELLE,negro='#1a1d1f').items()}
+    cel=K['mat_cel']; m={n:cel(n,c) for n,c in dict(panel=D['panel'],otro=D['otro'],visera='#17191b',marco=D['marco'],consola=D['consola'],bisel='#24292b',marca=C.MARCA,metal=C.METAL,goma=C.GOMA,amarillo=C.AMARILLO,rojo=C.ROJO,piso=C.PISO,acolchado=D['acol'],fuelle=C.FUELLE,negro='#1a1d1f',hueco='#0b0d0e',cabeza='#8d9598').items()}
     m['esfera']=K['mat_emisivo']('esfera',C.ESFERA)
     for i,p in enumerate(D['chapas']): 
         rect(raiz,p,m['panel' if i==0 or AV=='sky' else 'otro'],z=-0.004*(i>0),alto=.03,bisel=.007,nom='chapa')
-        for a in (p[0]+4,p[2]-4):
-            for b in (p[1]+(10 if i==0 else 4),p[3]-4): tornillo(raiz,m,a,b)
     if AV=='supere':
         rect(raiz,(168,186,204,222),m['otro'],z=.0015,alto=.004,nom='sub'); rect(raiz,(212,193,264,220),m['otro'],z=.0015,alto=.004,nom='sub')
         rect(raiz,(278,173,328,223),m['negro'],z=.004,alto=.016,bisel=.006,nom='marco_radar')
+        for a in(281.6,324.4):
+            for b in(176.6,219.4): tornillo_i(raiz,m,a,b,z=.021)
         C.bloque('capucha',raiz,m['visera'],(X(303),Y(171),Z+.03),(.105,.014,.075),bisel=.006)
         for k in range(14):
             a=math.pi*(.05+k*.9/13); C.cilindro_z('luz_r',raiz,m['metal'],(X(303)-math.cos(a)*.086,Y(198)+math.sin(a)*.086,Z+.021),.0022,.002,seg=6)
@@ -160,13 +171,22 @@ def cabina(T,K):
         rect(raiz,(200,186,238,224),m['bisel'],z=.0015,alto=.006,nom='sub'); rect(raiz,(241,186,275,225),m['bisel'],z=.0015,alto=.004,nom='sub')
         rect(raiz,(216,254,266,268),m['negro'],z=.002,alto=.004,nom='estaciones')
         for k in range(5): C.tecla(raiz,m,X(262-k*3 if k>2 else 222+k*4),Y(258),Z+.006)
-    for c in D['rel'].values(): reloj('r',raiz,m,c)
+    for n,c in D['rel'].items(): reloj(n,raiz,m,c)
     for n,p in D['rec'].items():                          # las ventanas de los indicadores
         if n in('piloto','radio'):                         # en una placa montada sobre la consola derecha, mas cerca
             rect(raiz,(p[0]-4,p[1]-4,p[2]+4,p[3]+4),m['otro'],z=.125,alto=.014,bisel=.004,nom='placa_d')
             rect(raiz,(p[0]-1.5,p[1]-1.5,p[2]+1.5,p[3]+1.5),m['bisel'],z=.128,alto=.004,nom='marco_v'); rect(raiz,p,m['esfera'],z=.131,alto=.003,bisel=.0005,nom='ventana')
+            for a in(p[0]-2.7,p[2]+2.7):
+                for b in(p[1]-2.7,p[3]+2.7): tornillo_i(raiz,m,a,b,z=.139,k=.72)
             continue
         rect(raiz,(p[0]-2,p[1]-2,p[2]+2,p[3]+2),m['bisel'],z=.003,alto=.005,nom='marco_v'); rect(raiz,p,m['esfera'],z=.005,alto=.003,bisel=0.0005,nom='ventana')
+        for a in(p[0]-3.9,p[2]+3.9):
+            for b in(p[1]+2.5,p[3]-2.5):
+                if libre(a,b,n): tornillo_i(raiz,m,a,b,k=.85)
+    for i,p in enumerate(D['chapas']):                    # y los de las chapas, donde quede lugar
+        for a in (p[0]+4,p[2]-4):
+            for b in (p[1]+(10 if i==0 else 4),p[3]-4):
+                if libre(a,b,None): tornillo_i(raiz,m,a,b)
     # llaves: palanquitas (sky), tapas rectangulares (dagger), botonera del visor (supere)
     if AV=='sky':
         for p in (153,159,321,327): C.tecla(raiz,m,X(p),Y(180 if p in(153,327) else 175),Z+.006)
