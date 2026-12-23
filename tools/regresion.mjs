@@ -21,7 +21,12 @@ import { MODOS_NODE } from '../src/data/cuarentena.js';
 // (el juego avisa por consola lo que no encuentra en Node —el mundo de LAS ISLAS sin Worker, imagenes—: se calla)
 const errOrig = console.error, warnOrig = console.warn, logOrig = console.log;
 console.error = console.warn = console.log = () => {};
+// UPGRADE (23/12) viene prendido, y asi corre todo. Con el dibujo de antes: UPGRADE=no npm run regresion
+const { UPGRADE } = await import('../src/core/upgrade.js'), CON_UPGRADE = process.env.UPGRADE !== 'no';
+localStorage.setItem('rasante_upgrade', '"no"');   // (la clave vieja: un NO de cuando era de prueba no tiene que contar)
 await import('../src/game.js');
+const DE_FABRICA = { on: UPGRADE.on, pedido: UPGRADE.pedido };
+UPGRADE.on = UPGRADE.pedido = CON_UPGRADE;
 const hud = await import('../src/render/hud.js');
 const { cfg } = await import('../src/core/state.js');
 const ARRANQUE = cfg.start;   // ('runway': `__ciclo` lo deja en 'air' y VIENTOS ya no tendria carrera)
@@ -448,6 +453,19 @@ function exocetDelSE() {
   } finally { w.__trailerInmortal = false; }
 }
 const exo = () => JSON.parse(w.__exo());
+// (23/12, el autor: "si estoy muy lejos la configuracion es mas dificil, si estoy demasiado cerca es mas facil")
+const pulsoSys = await import('../src/systems/pulso.js');
+for (const [id, lejos, cerca] of [['r5', 0.6142, 0.925], ['r1', 0.24, 0.93]]) test(`Exocet del SE en ${id}: de lejos la configuracion es mas larga que de cerca, y cada lanzamiento trae la suya`, () => {
+  const largo = f => {
+    w.__libroVolar(id, 0); assert.notEqual(hasta(() => estado() === 'play', 4000, () => pulsar('Enter')), -1, `${id} no arranco`);
+    const d0 = JSON.parse(w.__escoltaDbg()); w.__trailerInmortal = true;
+    try { w.__dist(Math.round(d0.obj * f)); cuadros(2); w.__exoLanza(); assert.notEqual(hasta(() => estado() === 'pulso', 200), -1, `no entro al Pulso a ${f}`);
+      const q = pulsoSys.state(); return { n: q.bars.slice(0, 3).reduce((a, b) => a + b.toks.length, 0), k: q.lanza.k, km: q.lanza.km }; } finally { w.__trailerInmortal = false; }
+  };
+  const a = largo(lejos), b = largo(cerca), c = largo(lejos);
+  assert.ok(a.k > b.k && a.km > b.km && c.k > b.k, JSON.stringify([a, b, c]));
+  assert.ok(a.n > b.n + 2 && c.n > b.n + 2, `lejos ${a.n} y ${c.n} flechas, cerca ${b.n}`);
+});
 const BLANCO_DATA = await import('../src/data/blanco.js');
 // (lo que se cruza al azar —pajaros, ballenas— revienta al misil y vuelve flaky la cuenta: se saca todo menos las olas,
 // que son justo lo que el agua tiene que perdonar)
@@ -1498,13 +1516,18 @@ test('la estela del agua no queda quieta donde desaparecio el avion', async () =
   assert.notEqual(estado(), 'play'); assert.equal(wake.length, 0, 'la estela sigue ahi sin avion');
 });
 
+// ---- UPGRADE VIENE PRENDIDO (23/12, el autor: "Que venga prendido UPGRADE siempre"), tambien para el que habia guardado NO mientras era de prueba
+test('UPGRADE: prendido de fabrica, y el NO guardado en la clave vieja no cuenta', () => {
+  assert.deepEqual(DE_FABRICA, { on: true, pedido: true }, 'no viene prendido (o gano el NO de la clave vieja)');
+});
+
 // ---- UPGRADE SE DECIDE AL ARRANCAR (22/12, el autor: "que sea activable desde opciones antes de arrancar a cualquier mision, si requiere
 // reiniciar debe avisar un modal"; "el mar debe ser uno solo durante toda la partida")
 test('UPGRADE: en OPCIONES va en el acto; en la pausa avisa y no cambia el mundo hasta reiniciar', async () => {
-  const { T } = await import('../src/core/i18n.js'), { UPGRADE } = await import('../src/core/upgrade.js');
+  const { T } = await import('../src/core/i18n.js');
   const pd = () => JSON.parse(w.__pausedbg()), u = () => w.__upg();
   /** Baja hasta la fila de UPGRADE en la pantalla abierta y le cambia el valor (ENTER, ►, ENTER). */
-  const cambiar = () => { for (let i = 0; i < 40 && w.__filaOpc() !== 'rasante_upgrade'; i++) pulsar('ArrowDown'); assert.equal(w.__filaOpc(), 'rasante_upgrade', 'no esta la fila UPGRADE'); pulsar('Enter'); pulsar('ArrowRight'); pulsar('Enter'); };
+  const cambiar = () => { for (let i = 0; i < 40 && w.__filaOpc() !== 'rasante_upgrade2'; i++) pulsar('ArrowDown'); assert.equal(w.__filaOpc(), 'rasante_upgrade2', 'no esta la fila UPGRADE'); pulsar('Enter'); pulsar('ArrowRight'); pulsar('Enter'); };
   const enPausa = () => { pulsar('Escape'); assert.ok(pd().paused, 'no se pauso'); for (let k = pd().pausaFilas.indexOf('opciones'); k > 0; k--) pulsar('ArrowDown'); pulsar('Enter');
     for (let k = pd().pausaFilas.indexOf(T('optSecPantalla')); k > 0; k--) pulsar('ArrowDown'); pulsar('Enter'); cambiar(); };
   UPGRADE.on = UPGRADE.pedido = false;
@@ -1521,5 +1544,57 @@ test('UPGRADE: en OPCIONES va en el acto; en la pausa avisa y no cambia el mundo
     volar('survival'); assert.equal(u().on, false, 'la mision siguiente no tomo lo elegido');
     enPausa(); assert.ok(u().aviso); pulsar('ArrowLeft'); pulsar('Enter');   // REINICIAR MISION
     assert.ok(!pd().paused, 'no reinicio'); assert.deepEqual(u(), { on: true, pedido: true, aviso: null });
-  } finally { UPGRADE.on = UPGRADE.pedido = false; try { localStorage.removeItem('rasante_upgrade'); } catch (e) { } }
+  } finally { UPGRADE.on = UPGRADE.pedido = CON_UPGRADE; try { localStorage.removeItem('rasante_upgrade2'); } catch (e) { } }
+});
+// ---- LAS EXPLOSIONES NUEVAS (23/12, el autor: "quiero mejorar muchisimo las explosiones … de todo lo que explote"): van con UPGRADE, y apagado queda lo de antes
+// (aca no hay imagenes: que se VEA bien se mira en el juego; esto cuida que ningun tipo rompa el cuadro y que apagado no entre nada nuevo)
+test('EXPLOSIONES: ningun tipo rompe con UPGRADE ni sin el; apagado no se usa ninguna nueva', () => {
+  const dib = () => w.__explo().dibujos;
+  try {
+    for (const on of [true, false]) {
+      UPGRADE.on = UPGRADE.pedido = on; volar('survival'); const antes = dib();
+      for (const q of ['grande', 'chica', 'bomba', 'avion', 'choque', 'columna']) { w.__explota(q, 0, 6, 70, 90); cuadros(45); }
+      if (!on) assert.equal(dib(), antes, 'apagado dibujo una explosion nueva');
+    }
+  } finally { UPGRADE.on = UPGRADE.pedido = CON_UPGRADE; }
+});
+// ---- EL FUEGO NUEVO (23/12, el autor: "las balas con sus colores y sus impactos"): los impactos se anotan solo con UPGRADE, y no cambian lo que se juega
+test('FUEGO: con UPGRADE cada golpe deja su chispazo y se apaga solo; sin el no se anota ninguno', async () => {
+  const { impacta, impactos } = await import('../src/core/impactos.js'), { arrastrar } = await import('../src/core/fx.js'), { run } = await import('../src/core/run.js');
+  try {
+    for (const on of [true, false]) {
+      UPGRADE.on = UPGRADE.pedido = on; volar('survival'); impactos.length = 0;
+      for (const c of ['metal', 'tierra', 'choque']) impacta(0, 6, 60, c);
+      arrastrar({ x: 0, y: 8, vx: 0, vy: 0, roll: 0 }, 0, false, null);
+      assert.equal(impactos.length, on ? 4 : 0); cuadros(120);
+      assert.ok(impactos.every(o => run.t - o.t0 < 1.3), 'quedo un chispazo viejo');   // (el avion que se arrastra sigue sacando nuevos)
+    }
+  } finally { UPGRADE.on = UPGRADE.pedido = CON_UPGRADE; }
+});
+// ---- LA EYECCION NUEVA (23/12, el autor: "mejora la parte visual de la eyeccion, el piloto eyectandose con el paracaidas y todo")
+test('EYECCION: con UPGRADE el piloto que toca el piso se queda ahi; sin UPGRADE, el rebote de siempre', async () => {
+  const { stepChunk } = await import('../src/core/fx.js'), mundo = await import('../src/core/run.js');   // (`run` se lee del modulo: `volar` pone otro)
+  try {
+    for (const on of [true, false]) {
+      UPGRADE.on = UPGRADE.pedido = on; volar('survival');
+      const o = { type: 'chunk', chunkT: 2, paraca: true, soltoAsiento: true, x: 0, y: 1, z: 30, vx: 0, vy: -4, vz: 0, spin: 0, vspin: 0, size: .95, grav: .1, vida: 3, ph: 0, parte: null, arg: true };
+      let alto = 0; for (let i = 0; i < 90; i++) { const y = o.y; stepChunk(o, 1 / 60); if (o.y > y) alto++; }
+      if (!on) { assert.equal(o.toco, undefined, 'apagado cambio el toque'); continue; }
+      assert.ok(o.toco > 2, 'no toco'); assert.equal(alto, 0, 'reboto'); assert.ok(o.vida >= o.toco + 3, 'se va antes de verse'); assert.ok(Math.abs(o.wz - mundo.run.dist - o.z) < 1e-6, 'no quedo clavado al mundo');
+    }
+  } finally { UPGRADE.on = UPGRADE.pedido = CON_UPGRADE; }
+});
+// ---- SE ROMPE POR DONDE PEGO (23/12, el autor: "si colisiona un ala, romper esa ala, y asi")
+test('ROTURA: el ala que pega es la que se rompe y para ese lado rola; sin UPGRADE, el avion entero de siempre', async () => {
+  const { parteDelGolpe, anotaGolpe } = await import('../src/core/rotura.js'), { arrastrar } = await import('../src/core/fx.js'), { obstacles } = await import('../src/core/world.js');
+  const caja = (x, hw, oy = 9, hh = 9) => ({ x, hw, oy, hh }), que = q => { const g = parteDelGolpe(0, 9, q, 2.1, 1); return g.parte + g.lado; };
+  assert.deepEqual([caja(2.4, 1), caja(-2.4, 1), caja(0, 3), caja(0, 3, 10.6, 1), caja(0, 3, 7.4, 1), caja(5, 1)].map(que), ['ala1', 'ala-1', 'trompa0', 'cola0', 'panza0', 'ala1']);
+  try {
+    for (const on of [true, false]) for (const l of [1, -1]) {
+      UPGRADE.on = UPGRADE.pedido = on; volar('survival'); anotaGolpe(0, 9, caja(l * 2.4, 1), 2.1, 1);
+      const o = arrastrar({ x: 0, y: 9, vx: 0, vy: 0, roll: 0 }, { sel: 0 }, false, null), t = obstacles.filter(q => q.trozo);
+      if (!on) { assert.ok(!o.roto && !t.length, 'apagado se rompio'); continue; }
+      assert.ok(o.roto[l > 0 ? 'der' : 'izq'] && !o.roto[l > 0 ? 'izq' : 'der']); assert.equal(t.length, 1); assert.equal(t[0].trozo, l); cuadros(12); assert.ok(o.roll * l > 0, 'rolo para el otro lado');
+    }
+  } finally { UPGRADE.on = UPGRADE.pedido = CON_UPGRADE; }
 });

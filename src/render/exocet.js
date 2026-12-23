@@ -13,6 +13,8 @@ import { BL } from '../data/blanco.js';
 import { SHEET_FW } from '../data/planes.js';
 import { cuadro } from './cuadro.js';
 import { luz } from './brillo.js';
+import { upgrade } from '../core/upgrade.js';
+import { exocetNuevo } from './exocet_nuevo.js';
 
 // EL TONEL (5/12, el autor: "el rol del misil se ve HORRIBLE, deberia verse desde atras, tiene que tener los mismos movimientos
 // que el avion, si lo rolas gira como si fuese un papel"): la vuelta entera sobre su eje horneada en Blender
@@ -212,6 +214,7 @@ export function drawExocet(camScale, dz = 0) {
   cabSuave = cabSuave == null ? cabMeta : cabSuave + (cabMeta - cabSuave) * VUELO.SIGUE;
   guiSuave += (Math.max(-1, Math.min(1, (plane.vx || 0) / VUELO.VX)) - guiSuave) * VUELO.SIGUE;
   sombraVolador(plane.x, plane.y, PZ + dz, { f: 0.45, env: 2.9, pk: 'exocet', rumbo: guiSuave * 0.28 });   // (11/12: render/sombras.js)
+  if (upgrade('aviones')) { exocetNuevo(s, cabSuave, guiSuave, rolSuave, sc, PZ + dz); return; }   // UPGRADE (23/12): en 3D, con su fuego y su humo
   ctx.save();
   ctx.translate(s.x, s.y);
   if (vueloOk) {

@@ -222,7 +222,7 @@ export const LEE = {
     historia: 'Licencia del juego. El tiempo real también era corto: horas de vuelo para tener cinco a diez minutos sobre la zona y una sola pasada. Todo se jugaba en esos minutos.',
   },
   rasante1: {
-    que: 'La banda azul del RASANTE (5) es un 40% más ancha: más fácil de sostener al ras y de cobrar el bonus de volar bajo.',
+    que: 'La banda amarilla del RASANTE (5) es un 40% más ancha: más fácil de sostener al ras y de cobrar el bonus de volar bajo.',
     dato: 'HAY RELATOS DE PASADAS A 3 METROS',
     historia: 'Para no ser vistos por el radar de los buques, los pilotos argentinos volaban pegados al agua: quince a treinta metros, y hay relatos de pasadas a tres. La costra de sal en el parabrisas, después de horas al ras, dificultaba el aterrizaje.',
   },

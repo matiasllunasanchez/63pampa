@@ -51,6 +51,7 @@ import { AR } from '../data/arena.js';   // LOOK_MAX: cuanto inclina la camara e
 // LAS ISLAS REALES (prototipo I0, docs/proyecto/ANALISIS_ISLAS_REALES.md): cuando la sonda __malvinas las
 // prende, el mundo de la escena deja de ser el ring sobre el mar y pasa a ser el mapa real.
 import * as islas3d from './islas/terreno3d.js';
+import { DET_AMP_GLSL } from './islas/mundo.js';
 import * as islasCam from './islas/camara.js';
 import * as avion3d from './islas/avion3d.js';
 import * as proy3d from './islas/proyectiles3d.js';
@@ -59,7 +60,7 @@ import * as estallido3d from './islas/estallido3d.js';
 import * as copos3d from './islas/copos3d.js';
 import * as teatro3d from './islas/teatro3d.js';
 import * as radar3d from './islas/radar3d.js';
-import { proyectiles as islasProyectiles, objetivoDe as islasObjetivo, mira as islasMira, aro as islasAro, tomarEstallidos, avionMuerto, teatroEscena, teatroTodo, cazasEnMapa, chanchaEnMapa, radaresEscena, busquedaEscena, vientoMapa, pistaEscena } from './islas/islas.js';
+import { proyectiles as islasProyectiles, objetivoDe as islasObjetivo, mira as islasMira, aro as islasAro, tomarEstallidos, avionMuerto, teatroEscena, teatroTodo, cazasEnMapa, chanchaEnMapa, radaresEscena, busquedaEscena, vientoMapa, pistaEscena, pistaSuelo as islasPista } from './islas/islas.js';
 import * as pista3d from './islas/pista3d.js';
 import * as busqueda3d from './islas/busqueda3d.js';
 import * as fauna3d from './islas/fauna3d.js';
@@ -231,7 +232,9 @@ export function frame(w) {
   // (28/11, PLAN_OPTIMIZACION P1): EL TAMAÑO DEL CUADRO SE PIDE UNA VEZ. En las vistas del pasillo de las islas se pedia
   // primero el del arena y despues el de la isla: el renderer se redimensionaba DOS veces por cuadro (setSize rehace el
   // bufer de WebGL) y eso era el 30 % del cuadro de las islas. Ahora se pide directo el que se va a usar
-  const r = w.islas && w.vistaPasillo ? useRenderer(islasCam.RENDER_W, islasCam.RENDER_H) : useRenderer(AW, AH);
+  // (22/12, UPGRADE: en LAS ISLAS el cuadro va con el pixel fino del pasillo, `fk` por pixel del juego — render/islas_finas.js)
+  const fino = w.islas && w.vistaPasillo && w.fino && w.fino.vaFina() ? w.fino : null, fk = A3.fk = fino ? fino.FINO : 1;
+  const r = w.islas && w.vistaPasillo ? useRenderer(islasCam.RENDER_W * fk, islasCam.RENDER_H * fk) : useRenderer(AW, AH);
   if (!r) { window.__a3 = 'no renderer'; return false; }
   window.__a3 = 'ok';
   palette(w);
@@ -264,7 +267,7 @@ export function frame(w) {
     // margen, y game.js lo pega en el mismo lugar que el mar 3D del pasillo, adentro del giro del mundo
     const pas = !!w.vistaPasillo;
     A3.islasPasillo = pas;
-    const rr = pas ? useRenderer(islasCam.RENDER_W, islasCam.RENDER_H) : r;
+    const rr = pas ? useRenderer(islasCam.RENDER_W * fk, islasCam.RENDER_H * fk) : r;
     const res = pas ? { x: islasCam.RENDER_W, y: islasCam.RENDER_H } : { x: AW, y: AH };
     if (pas) islasCam.framePasillo(A3.cam, w.pasCam, w.pz, w.marco);
     else islasCam.frame(A3.cam, A, dtI, islasSuelo);
@@ -296,8 +299,10 @@ export function frame(w) {
     // misiles—. Un render chico a una textura, leido a un lienzo 2D que render/cabina.js recorta con la forma de
     // cada vidrio. Solo en cabina (de afuera no hay espejos).
     A3.espejoOk = false;
+    if (w.fino) { w.fino.ver(false); avion3d.pintura(null); pista3d.luz(null); }
     if (pas && islasCam.vista() === islasCam.CABINA) espejoAtras(rr, w, A);
     islas3d.frame(A3.cam, w, A, res);
+    if (fino) { islas3d.agranda(fk); fino.crear(A3.scene, islas3d.uniforms(), DET_AMP_GLSL, islasCam.RENDER_W, islasCam.RENDER_H); fino.frame(rr, dtI * (w.vel || 0), { avion: A.pos, ras: Math.max(0, 1 - (py - Math.max(islasSuelo(px, pz), 0)) / 14), viento: Math.hypot(...vientoMapa()), pista: islasPista(), cosas: teatroEscena() }); islas3d.ver(false); fino.ver(true); avion3d.pintura(fino.uniforms()); pista3d.luz(fino.luzPista()); }
     rr.render(A3.scene, A3.cam);
     A3.on = true;
     return true;
@@ -499,7 +504,7 @@ function espejoAtras(rr, w, A) {
 /** EL CUADRO DE ATRAS para los espejos de la cabina (islas), o null fuera de ellas. */
 export function espejo() { return A3.on && A3.espejoOk ? A3.espejoCv : null; }
 
-export function view() { return A3.islasPasillo && A3.on ? useRenderer(islasCam.RENDER_W, islasCam.RENDER_H).domElement : useRenderer(AW, AH).domElement; }
+export function view() { return A3.islasPasillo && A3.on ? useRenderer(islasCam.RENDER_W * A3.fk, islasCam.RENDER_H * A3.fk).domElement : useRenderer(AW, AH).domElement; }
 /** Donde se pega el cuadro en la grilla del juego: en la vista pasillo de las islas, el lienzo con margen en
  *  el mismo lugar que el mar 3D del pasillo; si no, la pantalla. */
 export function blit() { return A3.islasPasillo && A3.on ? { x: islasCam.RENDER_X, y: islasCam.RENDER_Y, w: islasCam.RENDER_W, h: islasCam.RENDER_H, pasillo: true } : { x: 0, y: 0, w: AW, h: AH, pasillo: false }; }

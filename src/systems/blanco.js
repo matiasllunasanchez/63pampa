@@ -9,6 +9,8 @@
 // las bombas: aca solo se juzga lo que la bomba hizo.
 import { plane, cfg } from '../core/state.js';
 import { run } from '../core/run.js';
+import { upgrade } from '../core/upgrade.js';
+import { impacta } from '../core/impactos.js';
 import { pmissiles, missiles, obstacles } from '../core/world.js';
 import { popup, explodeAt, columnaBomba, proj, onda, estallido } from '../core/fx.js';
 import { T, tx } from '../core/i18n.js';
@@ -158,6 +160,7 @@ export const eventosSistemas = () => sisEventos.splice(0);
 
 /** Chispas contra la chapa: en espacio de pantalla (como todas las `parts`), donde se DIBUJA el buque. */
 function chispas(x, y, n, col) {
+  if (upgrade('fuego')) { impacta(x, y, blanco.z, 'metal', col ? 0.7 : n > 1 ? 1.5 : 1, 'buque'); return; }   // (23/12)
   const p = proj(x, y, zVista(blanco.z));
   for (let i = 0; i < n; i++) parts.push({ x: p.x, y: p.y, vx: (Math.random() - 0.5) * 40, vy: -Math.random() * 30,
     life: 0.25 + Math.random() * 0.2, c: col || '#ffd27a', r: 1 });

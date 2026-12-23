@@ -364,8 +364,8 @@ export const TUTORIAL_ETAPAS = [
     ],
     aviones: [{ ...AVION[0], carga: 'tanques_bomba' }],
     cfg: P({ sky: 'dusk', terrain: 'sea', carga: 'tanques_bomba', radar: 'normal', fuelOn: true, fuelScale: 0.2, momentum: true }), pasos: ETAPA3,   // (sin poderes: el RASANTE te clava al ras y no deja subir a soltar la bomba)
-    consejos: { es: ['Volá por debajo del nivel del radar: si lo pasás, te ven.', 'Soltá la bomba con ⟦TiraB⟧ cuando la mira titila en rojo.', 'Ya podés volar el LIBRO DE VUELO, en HISTORIA.'],
-      en: ['Stay under the radar line: cross it and you get burned.', 'Drop the bomb with ⟦TiraB⟧ when the sight blinks red.', 'You can now fly the FLIGHT LOG, in CAMPAIGN.'] } },
+    consejos: { es: ['Volá por debajo del nivel del radar: si lo pasás, te ven.', 'Soltá la bomba con ⟦TiraB⟧ cuando la mira titila en verde.', 'Ya podés volar el LIBRO DE VUELO, en HISTORIA.'],
+      en: ['Stay under the radar line: cross it and you get burned.', 'Drop the bomb with ⟦TiraB⟧ when the sight blinks green.', 'You can now fly the FLIGHT LOG, in CAMPAIGN.'] } },
   // (21/11, el autor: "etapa de islas: fernetardo + virus rasante + carnavalitox + chamoide"): en ese orden, y vuelve a empezar
   { ...base, id: 'tut4', etapa: 4, name: 'LAS ISLAS', islas: true,
     musica: 'lista:original/instrumental/fenretardo.mp3|original/instrumental/virus_rasante.m4a|original/instrumental/carnavalitox.mp3|original/instrumental/chamoide.m4a',
@@ -536,7 +536,7 @@ const LISTA = [
   escena('TUT2_RASANTE',
     // (27/11, el autor, textual; los segundos son AGU.CARGA de core/aguante.js —el autor escribio 6, el juego pide 4—; va como numero por el lint de capas)
     T(PICHON, 'pichon_radio_explicando', `Cuando te mantengas en rasante aparecerá una barra naranja: PERFECTO. Si mantenés esa altura por ${CARGA_PERF} segundos, podés armar el RASANTE perfecto.`),
-    T(TURCO, 'turco_radio_escucha', 'Luego de los 4 segundos, aparece otra barra con una zona azul. Presioná ⟦RASANTE⟧ cuando la aguja pase esa zona. Cada acierto es una carga.'),
+    T(TURCO, 'turco_radio_escucha', 'Luego de los 4 segundos, aparece otra barra con una zona amarilla. Presioná ⟦RASANTE⟧ cuando la aguja pase esa zona. Cada acierto es una carga.'),
     T(PICHON, 'pichon_radio_explicando', 'Cada acierto llena una carga del poder RASANTE. Una vez que lo completás, se lanza la habilidad y te vas a sentir indestructible por unos segundos.')),
   escena('TUT2_RASANTE_OK', T(PICHON, 'pichon_radio_risa', '¡Eso es RASANTE! Nadie te toca mientras dura.')),
   escena('TUT2_RAS_ESQUIVA',
@@ -573,11 +573,11 @@ const LISTA = [
   escena('TUT3_CHANCHA_OK', T(TURCO, 'turco_radio_risa', 'La Chancha no falla nunca. Bueno, casi.')),
   escena('TUT3_BLANCO',
     // (27/11, el autor, textual)
-    T(PICHON, 'pichon_radio_alerta', 'Ahí está el buque. Ponete a su altura, mantené LT para ver la caída y, cuando la mira del buque titile en rojo, ¡soltá la bomba con □!',
-      'Ahí está el buque. Ponete a su altura, mantené ↓ para ver la caída y, cuando la mira del buque titile en rojo, ¡soltá la bomba con ENTER!'),
+    T(PICHON, 'pichon_radio_alerta', 'Ahí está el buque. Ponete a su altura, mantené LT para ver la caída y, cuando la mira del buque titile en verde, ¡soltá la bomba con □!',
+      'Ahí está el buque. Ponete a su altura, mantené ↓ para ver la caída y, cuando la mira del buque titile en verde, ¡soltá la bomba con ENTER!'),
     // (27/11, el autor: "y eso ponerlo en el tutorial, en la explicacion"): era la flecha BAJÁ/SUBÍ y el EXCELENTE verde; desde el
     // 9/12 la barra de distancia con su zona amarilla (render/blanco.js `ejesSuelta`)
-    B(PICHON, 'pichon_radio_explicando', 'Sobre el buque, dos barritas se acercan a la zona amarilla. Cuando entran, se pone todo rojo: ¡soltá!'),
+    B(PICHON, 'pichon_radio_explicando', 'Sobre el buque, dos barritas se acercan a la zona amarilla. Cuando entran, se pone todo verde: ¡soltá!'),
     B(PICHON, 'pichon_radio_sonrisa', 'Si errás, otra pasada. El casco no se va.')),
   escena('TUT3_ESCAPE',
     T(TURCO, 'turco_radio_risa', '¡Le diste! Ahora escapá rasante, que te tiran.')),

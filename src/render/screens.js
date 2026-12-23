@@ -1917,8 +1917,10 @@ const vozZ = [];
 const anotaVoz = (x, y, w, h) => {
   const m = ctx.getTransform && ctx.getTransform(), k = ctx.canvas && ctx.canvas.width / W;
   if (m && k && m.a) vozZ.push({ x: (m.a * x + m.e) / k, y: (m.d * y + m.f) / k, w: w * m.a / k, h: h * m.d / k, t: performance.now() });
+  vencidas();   // (22/12: antes se vaciaba solo en `cajasVoz`, que en un vuelo sin estampitas no lo llama nadie, y crecia sin fin)
 };
-export function cajasVoz() { const a = performance.now() - 60; while (vozZ.length && vozZ[0].t < a) vozZ.shift(); return vozZ; }
+const vencidas = () => { const a = performance.now() - 60; while (vozZ.length && vozZ[0].t < a) vozZ.shift(); };
+export function cajasVoz() { vencidas(); return vozZ; }
 function nuevoCuadroVoz() { techoPrev = techoAhora; techoAhora = null; propiaRadio = false; radioOtro = null; }
 /** CON EL DIALOGO CONGELADO no se dibuja el toast (drawRadioVN), y la caja de la derecha (drawCharla) seguia mostrando
  *  la ultima linea de radio que vio: el remate del paso anterior quedaba al lado de la pausa nueva (21/11, el autor:

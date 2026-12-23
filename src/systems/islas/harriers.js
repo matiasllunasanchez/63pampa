@@ -7,8 +7,8 @@
 // es un avion EN EL MAPA (x, y absoluta, z), que vuela de verdad:
 //   · PERSIGUE: apunta adonde vas a estar (con anticipacion), gira con su radio (GIRO rad/s), sube y baja hacia tu
 //     altura sin meterse en el relieve, y va un poco mas rapido que vos. El numeral va abierto al costado.
-//   · CAÑON: con la proa encima tuyo (CONO) y cerca (CAÑON_R) FIJA tu punto —el aviso de siempre del pasillo— y
-//     larga la rafaga a ese punto: los mismos tiros 'aden' de collision.js. Moverte en el aviso te salva.
+//   · CAÑON: con la proa encima tuyo (CONO) y cerca (CAÑON_R), o antes de cada misil (AVISO_R), larga una rafaga hacia
+//     vos con mala punteria (core/punteria_aden.js): los mismos tiros 'aden' de collision.js.
 //   · MISIL: un poco mas lejos (MISIL_R) te tira EL SIDEWINDER DE HOY (core/aim9.js): de cola si esta atras tuyo,
 //     de frente si esta adelante. Se esquiva como siempre (la maniobra en la zona, la poscombustion).
 //   · TU CAÑON LO BAJA (HP balas): cae en llamas, girando, y revienta contra el suelo o el agua.
@@ -21,8 +21,8 @@ import { missiles, bullets } from '../../core/world.js';
 import { plane, stats } from '../../core/state.js';
 import { run } from '../../core/run.js';
 import { lanzarCola, lanzarFrente } from '../../core/aim9.js';
+import { apuntaAden, nuevaRafaga } from '../../core/punteria_aden.js';
 import { AIM9, ADEN } from '../../data/tuning.js';
-import { RAFAGA_ISLAS } from '../../data/islas_teatro.js';
 import { beep } from '../audio.js';
 
 const V_MIN = 210, V_MAX = 330, V_K = 1.12;      // m/s: un poco mas rapido que vos
@@ -30,6 +30,9 @@ const GIRO = 0.62;                                // rad/s (≈ 350 m de radio a
 const SUBE = 55;                                  // m/s de trepada / picada como mucho
 const PISO = 45;                                  // m sobre el relieve (mira 400 m adelante)
 const CONO = 0.13, CAÑON_R = 1100, CAÑON_CD = [3.5, 5.5];
+// LA RAFAGA DE AVISO (23/12, el autor: "primero disparen y luego tiren el misil"): el que todavia no te disparo y tiene misil, tira desde mas lejos y con
+// menos punteria que nadie (AVISO_R, AVISO_CONO); recien AVISO_MIS s despues del ultimo tiro sale el Sidewinder. Cada misil lleva la suya.
+const AVISO_R = 3000, AVISO_CONO = 0.35, AVISO_MIS = 0.8;
 const MISIL_R = [900, 3200], MISIL_CONO = 0.4, MISIL_CD = 7;
 const HP = 3, LEJOS = 12000, TIEMPO = 150;
 // EL CHOQUE EN EL AIRE (21/11, el autor: "los aviones DEBEN PODER COLISIONAR; si chocan mueren ambos (lo choco un Harrier)
@@ -74,7 +77,7 @@ export function soltar(c, aviones, n) {
   for (let i = 0; i < n; i++) {
     const a = aviones[i] && aviones[i].x !== undefined ? aviones[i] : { x: c.x, z: c.z, y: c.alt, yaw: 0 };
     H.push({ pac: c, i, x: a.x, y: a.y, z: a.z, yaw: a.yaw, roll: 0, pitch: 0, v: 230, hp: HP, fase: 'caza', t: 0,
-      gunCD: rnd(1.5, 3), misCD: rnd(2, 4), aim9: AIM9.POR_HARRIER, rafaga: null, cae: null });
+      gunCD: rnd(1.5, 3), misCD: rnd(2, 4), aim9: AIM9.POR_HARRIER, avisado: false, rafaga: null, cae: null });
   }
   c.__bajados = 0;
 }
@@ -178,28 +181,29 @@ export function paso(dt, P, pz, boom, jugando) {
     // ---- LOS TIROS ----
     const aMi = Math.atan2(dx0, -dz0), apunta = Math.abs(envolver(aMi - h.yaw));
     h.gunCD -= dt; h.misCD -= dt;
-    // EL CAÑON: fija tu punto (el aviso) y despues la rafaga a ese punto
-    if (!h.rafaga && h.gunCD <= 0 && dist < CAÑON_R && apunta < CONO) {
-      h.rafaga = { tx: plane.x, ty: plane.y, t: 0, n: 0 };
-      beep(980, 0.06, 'square', 0.04);
+    // EL CAÑON: de cerca, y ANTES DE CADA MISIL desde mas lejos (23/12)
+    const avisa = h.aim9 > 0 && !h.avisado;
+    if (!h.rafaga && h.gunCD <= 0 && dist < (avisa ? AVISO_R : CAÑON_R) && apunta < (avisa ? AVISO_CONO : CONO)) {
+      h.rafaga = { tx: plane.x, ty: plane.y, ...nuevaRafaga() };
     }
     if (h.rafaga) {
       const r = h.rafaga;
       r.t += dt;
-      if (r.n < RAFAGA_ISLAS && r.t >= ADEN.AVISO + r.n * ADEN.GAP) {
+      if (!r.n) { r.tx = plane.x; r.ty = plane.y; }
+      if (r.n < r.N && r.t >= ADEN.AVISO + r.n * ADEN.GAP) {
         r.n++;
         const c = carril(h.x, h.y, h.z);
-        missiles.push({ tipo: 'aden', x0: c.x, y0: c.y, z0: c.z, x: c.x, y: c.y, z: c.z, tx: r.tx, ty: r.ty, t: 0, done: false });
+        missiles.push({ tipo: 'aden', x0: c.x, y0: c.y, z0: c.z, x: c.x, y: c.y, z: c.z, ...apuntaAden(r, plane), t: 0, done: false });
         beep(160, 0.07, 'square', 0.06, 90);
       }
-      if (r.n >= RAFAGA_ISLAS) { h.rafaga = null; h.gunCD = rnd(CAÑON_CD[0], CAÑON_CD[1]); }
+      if (r.n >= r.N) { h.rafaga = null; h.avisado = true; h.misCD = Math.max(h.misCD, AVISO_MIS); h.gunCD = rnd(CAÑON_CD[0], CAÑON_CD[1]); }
     }
     // EL SIDEWINDER (el de hoy): de cola si esta atras tuyo, de frente si esta adelante
-    if (h.aim9 > 0 && h.misCD <= 0 && dist > MISIL_R[0] && dist < MISIL_R[1] && apunta < MISIL_CONO) {
+    if (h.aim9 > 0 && h.avisado && !h.rafaga && h.misCD <= 0 && dist > MISIL_R[0] && dist < MISIL_R[1] && apunta < MISIL_CONO) {
       const c = carril(h.x, h.y, h.z), b = { x: plane.x, y: plane.y, vx: plane.vx, vy: plane.vy || 0, spd: run.spd, pz };
       const m = c.z < pz ? lanzarCola({ x: c.x, y: c.y, z: Math.max(c.z, pz - 120) }, b, AIM9, null) : lanzarFrente(c, b);
       missiles.push(m);
-      h.aim9--; h.misCD = MISIL_CD;
+      h.aim9--; h.avisado = false; h.misCD = MISIL_CD; h.gunCD = Math.max(h.gunCD, MISIL_CD - 2.5);
       beep(220, 0.32, 'sawtooth', 0.05, 900);   // el siseo del motor cohete
     }
   }

@@ -216,6 +216,5 @@ export const RADAR_BAJO = RADAR_ALT;
 export const PAC_VECTOR = 22000;   // hasta cuanto viene una PAC cuando el radar te ve
 export const PAC_VEL_VECTOR = 300; // m/s como minimo cuando viene a buscarte (y 1,7 veces la tuya: te alcanza)
 export const PAC_OLVIDA = 10;      // s sin que el radar te vea: la PAC vuelve a su circulo
-export const RAFAGA_ISLAS = 6;     // tiros de cada rafaga de cañon de los Harriers (el pasillo: 2)
 // una PAC que se fue (no la bajaste) vuelve a su circulo a los (s)
 export const PAC_VUELVE = 60;

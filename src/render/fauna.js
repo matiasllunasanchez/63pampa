@@ -11,6 +11,7 @@ import { run } from '../core/run.js';
 import { P } from '../data/palette.js';
 import * as enemyArt from './enemies.js';
 import { FAUNA } from '../data/fauna.js';
+import { elementoNuevo, aguaDelBicho, soploFino } from './elementos_nuevos.js';   // (22/12, UPGRADE)
 
 const GRANDE = { ballena: 1, orca: 1 };
 const MEDIO = { ballena: 3.5, orca: 2.2, delfin: 1.1, tonina: 1.1 };
@@ -80,6 +81,7 @@ export function dibujarFauna(o) {
   ctx.restore();
   // EL FILO DE ESPUMA donde el cuerpo corta el agua
   const ancho = (GRANDE[o.sp] ? (o.modo === 'nada' || o.t0 == null ? (o.sp === 'orca' ? 3.5 : 5.5) : 2.2) : 1.2) * k;
+  if (elementoNuevo(o.sp)) { aguaDelBicho(ctx, s.x, agua, ancho, k, o.vx < 0 ? -1 : 1, o.modo === 'nada' ? .5 : .8, (o.ph * 1000) | 0); return; }
   ctx.globalAlpha = 0.55;
   px(s.x - ancho / 2, agua - Math.max(1, 0.25 * k), ancho, Math.max(1, 0.35 * k), P.foam);
   ctx.globalAlpha = 1;
@@ -96,6 +98,7 @@ function soplo(o, x, agua, k) {
   const H = Math.max(S.MIN_PX, S.ALTO * k) * sube, R = Math.max(1.5, S.ANCHO * k * (0.6 + 0.8 * u));
   const vx = x + (o.vx > 0.2 ? 1 : -1) * 0.9 * k;            // el espiraculo, un poco adelante del centro
   const deriva = u * u * 0.8 * R;                            // el viento lo lleva para atras
+  if (elementoNuevo('ballena')) { soploFino(ctx, vx, agua - 0.5, H, R, u, k, 0.8, (o.ph * 1000) | 0); return; }
   ctx.save();
   for (let i = 0; i < 4; i++) {                              // la nube de arriba: tres o cuatro bocanadas que se abren
     const f = 0.55 + i * 0.15, cx = vx + deriva * f + (i % 2 ? -0.35 : 0.35) * R, cy = agua - H * f;

@@ -19,6 +19,7 @@
 //
 // En un espacio abierto la legibilidad es requisito, no adorno: sin la flecha al buque y el
 // altimetro, a los tres segundos no sabes donde estas.
+import { etiqueta, corchete } from './marcas.js';
 import { ctx, W, H, px, HOR, pxFino } from './ctx.js';
 import { P } from '../data/palette.js';
 import { alfaVida, reloj } from '../core/vidaBarra.js';
@@ -26,6 +27,7 @@ import { T, buqueTx } from '../core/i18n.js';
 import { run } from '../core/run.js';
 import { cfg } from '../core/state.js';
 import { miraVuelo } from './miras.js';
+import { dibujaHoja } from './cuadro.js';
 import { MSL_MAX } from '../data/tuning.js';
 import { PLANES, SHEET_FW, SHEET_FH, SHEET_NF } from '../data/planes.js';
 import { PITCH_ROW } from '../core/physics.js';
@@ -72,7 +74,7 @@ export function drawThirdPlane(A, selPlane) {
   if (!p.vis) return;
   const bx = p.x + Math.sin(A.t * 1.6) * 1.5;
   const by = p.y + Math.sin(A.t * 2.3) * 1.5;
-  ctx.drawImage(pl.sheetImg, col * SHEET_FW * (pl.px || 1), row * SHEET_FH * (pl.px || 1), SHEET_FW * (pl.px || 1), SHEET_FH * (pl.px || 1),
+  dibujaHoja(ctx, pl.sheetImg, col * SHEET_FW * (pl.px || 1), row * SHEET_FH * (pl.px || 1), SHEET_FW * (pl.px || 1), SHEET_FH * (pl.px || 1),
     Math.round(bx - spW / 2), Math.round(by - spH / 2), spW, spH);
 }
 
@@ -202,15 +204,7 @@ export function drawArena(w) {
     const open = z.open > 0;
     const blink = open || painted || Math.sin(A.t * 7) > -0.4;
     if (blink) {
-      ctx.strokeStyle = open ? '#ffffff' : painted ? P.accent : P.warn;
-      ctx.lineWidth = open ? 2 : 1; ctx.globalAlpha = 0.9;
-      const c = Math.max(2, Math.min(r.w, r.h) * 0.28);
-      ctx.beginPath();
-      ctx.moveTo(r.x, r.y + c); ctx.lineTo(r.x, r.y); ctx.lineTo(r.x + c, r.y);
-      ctx.moveTo(r.x + r.w - c, r.y); ctx.lineTo(r.x + r.w, r.y); ctx.lineTo(r.x + r.w, r.y + c);
-      ctx.moveTo(r.x, r.y + r.h - c); ctx.lineTo(r.x, r.y + r.h); ctx.lineTo(r.x + c, r.y + r.h);
-      ctx.moveTo(r.x + r.w - c, r.y + r.h); ctx.lineTo(r.x + r.w, r.y + r.h); ctx.lineTo(r.x + r.w, r.y + r.h - c);
-      ctx.stroke(); ctx.globalAlpha = 1;
+      corchete(r.x, r.y, r.x + r.w, r.y + r.h, open ? '#ffffff' : painted ? P.accent : P.warn, { g: open ? 1.25 : 0.6 });
     }
     // el reticulo ESTA pintando esta zona: el arco de carga dice cuanto falta. Sin esto, pintar
     // es un tiempo muerto sin respuesta y se suelta el boton antes de que enganche.
@@ -221,9 +215,7 @@ export function drawArena(w) {
       ctx.arc(r.x + r.w / 2, r.y + r.h / 2, Math.max(6, Math.min(r.w, r.h) * 0.6), -Math.PI / 2, -Math.PI / 2 + k * 6.283);
       ctx.stroke(); ctx.lineWidth = 1; ctx.globalAlpha = 1;
     }
-    ctx.font = '6px monospace'; ctx.textAlign = 'center';
-    ctx.fillStyle = open ? '#ffffff' : painted ? P.accent : P.warn;
-    ctx.fillText(open ? T('arena_open') : T(z.label), r.x + r.w / 2, r.y - 3);
+    etiqueta(open ? T('arena_open') : T(z.label), r.x + r.w / 2, r.y - 2, open ? '#ffffff' : painted ? P.accent : P.warn, { fuerte: open });
     const bw = Math.min(r.w, 40), bx0 = r.x + (r.w - bw) / 2;
     // la vida de la zona, solo despues de pegarle (6/12, core/vidaBarra.js)
     const av = alfaVida(z.hitT, reloj());

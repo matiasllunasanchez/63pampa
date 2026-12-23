@@ -27,6 +27,7 @@ import { PLANES, SHEET_FW, SHEET_FH, SHEET_NF } from '../data/planes.js';
 import { PURS_WASH_D, PURS_F_MIN } from '../data/tuning.js';
 import { PLANE_SCALE } from './plane.js';
 import { drawBorde } from './borde.js';
+import { dibujaHoja } from './cuadro.js';
 import { snapshot, puestosEscolta, amenazasExocet } from '../systems/persec.js';
 import { T } from '../core/i18n.js';
 import * as muni from './municion.js';
@@ -159,7 +160,7 @@ export function drawPersec(selPlane) {
     // dejaria de enseñar nada.
     const col = Math.round((1 - Math.max(-1, Math.min(1, L.bank))) / 2 * (SHEET_NF - 1));
     const w = SHEET_FW * PLANE_SCALE * f * (pl.escala || 1), h = SHEET_FH * PLANE_SCALE * f * (pl.escala || 1);
-    ctx.drawImage(pl.sheetImg, col * SHEET_FW * (pl.px || 1), SHEET_FH * (pl.px || 1), SHEET_FW * (pl.px || 1), SHEET_FH * (pl.px || 1),
+    dibujaHoja(ctx, pl.sheetImg, col * SHEET_FW * (pl.px || 1), SHEET_FH * (pl.px || 1), SHEET_FW * (pl.px || 1), SHEET_FH * (pl.px || 1),
       s.x - w / 2, s.y - h / 2, w, h);
     // la luz de borde, igual que tu avion y el escuadron: es el mismo A-4 y tiene que verse igual
     drawBorde(ctx, pl.sheetImg, col * SHEET_FW * (pl.px || 1), SHEET_FH * (pl.px || 1), SHEET_FW * (pl.px || 1), SHEET_FH * (pl.px || 1), s.x - w / 2, s.y - h / 2, w, h);

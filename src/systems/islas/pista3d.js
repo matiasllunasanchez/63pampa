@@ -103,6 +103,8 @@ function armarGeo(p) {
   return geo;
 }
 
+/** CON UPGRADE la pista toma la luz del clima (`c` = [r, g, b]); null: la de siempre. */
+export function luz(c) { if (R.g) { if (c) R.g.material.color.setRGB(c[0], c[1], c[2]); else R.g.material.color.setRGB(1, 1, 1); } }
 /** Un cuadro: `p` = islas.pistaEscena() o null. */
 export function frame(escena, p) {
   if (!THREE) return;

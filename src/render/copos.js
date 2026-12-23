@@ -7,6 +7,7 @@ import { COPOS as C } from '../data/copos.js';
 import { LADO, FORMAS, manchas, radio, alfa, cuidado } from '../core/copos.js';
 import { nocheDe, luzNoche } from './noche.js';
 import { cfg } from '../core/state.js';
+import { fuegoNuevo, nubeNegra } from './fuego_nuevo.js';
 
 const hojas = {};
 function hoja(noche) {
@@ -28,6 +29,7 @@ export function drawCopos(copos, cuida) {
     if (c.t < 0 || c.z < PZ * 0.5) continue;
     const p = proj(c.x, c.y, c.z), r = Math.min(C.R_MAX, radio(c) * p.k);
     const a = alfa(c) * Math.min(1, Math.max(0, (c.z - PZ * 0.5) / PZ)) * cuidado(p.x, p.y, r, cuida);
+    if (fuegoNuevo()) { nubeNegra(p.x, p.y, r, c.t, c.forma, a); if (c.t < 0.1) luzNoche(ctx, p.x, p.y, 5 + r, [255, 190, 110], 0.5 * (1 - c.t / 0.1)); continue; }   // (23/12, UPGRADE)
     if (a > 0.02) {
       ctx.globalAlpha = a;
       const l = r * 2.5;

@@ -16,6 +16,8 @@ import { proj } from '../core/fx.js';
 import { PLANES, SHEET_FW, SHEET_FH, SHEET_NF } from '../data/planes.js';
 import { PLANE_SCALE } from './plane.js';
 import * as enemyArt from './enemies.js';
+import { poseJet, finHarrier } from './aviones_nuevos.js';
+import { dibujaHoja } from './cuadro.js';
 
 /** Los actores en escena, del mas lejano al mas cercano (pintor correcto: uno puede pasar por
  *  delante de otro). `selPlane` es el avion elegido — los Fieles vuelan el mismo modelo.
@@ -41,7 +43,7 @@ export function drawActores(selPlane, lista) {
     if (B.bando === 'blanco') {
       if (enemyArt.ready('jet')) {
         const col = Math.round((Math.max(-1, Math.min(1, -B.bank)) * 0.5 + 0.5) * (enemyArt.SHEETS.jet.cols - 1));
-        enemyArt.drawFrame(ctx, 'jet', col, 0, s.x, { centerY: s.y - B.pitch * 1.8 * f }, s.k, false, false);
+        poseJet(B.bank); enemyArt.drawFrame(ctx, 'jet', col, 0, s.x, { centerY: s.y - B.pitch * 1.8 * f }, s.k, false, false); finHarrier();
       }
       continue;
     }
@@ -61,7 +63,7 @@ export function drawActores(selPlane, lista) {
       const pc = Math.max(-1, Math.min(1, B.pitch));
       const row = pc > 0.33 ? 0 : pc < -0.33 ? 2 : 1;
       const w = SHEET_FW / U * PLANE_SCALE * (pl.escala || 1), h = SHEET_FH / U * PLANE_SCALE * (pl.escala || 1);
-      ctx.drawImage(hoja, col * SHEET_FW * (pl.px || 1), row * SHEET_FH * (pl.px || 1), SHEET_FW * (pl.px || 1), SHEET_FH * (pl.px || 1), -w / 2, -h / 2, w, h);
+      dibujaHoja(ctx, hoja, col * SHEET_FW * (pl.px || 1), row * SHEET_FH * (pl.px || 1), SHEET_FW * (pl.px || 1), SHEET_FH * (pl.px || 1), -w / 2, -h / 2, w, h);
     } else if (pl.ready) {
       const w = 76 / U * PLANE_SCALE, h = w * pl.h / pl.w;
       ctx.drawImage(pl.img, -w / 2, -h / 2, w, h);

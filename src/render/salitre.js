@@ -8,6 +8,7 @@
 // escalon (NIV escalones: la sal sube en minutos, no en cuadros), asi que cada cuadro es un drawImage.
 import { ctx, W, H } from './ctx.js';
 import { SALITRE } from '../data/tuning.js';
+import { costraNueva } from './salitre_nuevo.js';
 
 const NIV = 64;
 let lienzo = null, g = null, img = null, umbral = null, base = null, grano = null, nivelHecho = -1;
@@ -64,6 +65,7 @@ function pintar(nivel) {
 /** La costra, con `sal` 0..1 (run.sal). */
 export function drawSalitre(sal) {
   if (!(sal > 0.004)) return;
+  if (upgrade('lluvia') && costraNueva(sal, ruido, hash)) return;   // (23/12: los cristales; mientras se arman, la de siempre)
   if (!lienzo) armar();
   const nivel = Math.max(1, Math.round(Math.min(sal, SALITRE.TAPA) * NIV));   // (5/12: nunca mas del 80 % de la pantalla — SALITRE.TAPA)
   if (nivel !== nivelHecho) pintar(nivel);
@@ -87,6 +89,10 @@ export function drawSalitre(sal) {
 // castiga: liviana, solo en los bordes, el centro siempre limpio (la sal, systems/salitre.js, es aparte).
 // Cuanta agua: `run.mojaK` (el rocio de volar bajo), `run.nubeK` (la nube) y `k` (el lavado de la sal); reloj de pared.
 import { run } from '../core/run.js';
+import { upgrade } from '../core/upgrade.js';
+import { pintaGota, drawVidrioLluvia, vidrioSecoLluvia } from './lluvia_nueva.js';
+import { tamanoGota, juntaGotas, tiembla } from './gotas_vidrio.js';
+import { drawSalpiconOla, salpiconSeco } from './salpicon_ola.js';   // (23/12) el salpicon de la ola, con UPGRADE
 import { cv, SC, PZ } from './ctx.js';
 import { obstacles } from '../core/world.js';
 import { plane, S } from '../core/state.js';
@@ -216,6 +222,7 @@ function hornearGotas() {
 function gota(g, m, luz) {
   const k = g.a * luz;
   if (k < 0.02) return;
+  if (upgrade('lluvia')) { ctx.setTransform(m); ctx.imageSmoothingEnabled = true; pintaGota(g.x, g.y, g.r * 0.8 * tiembla(g, 1 / 60), g.ang, g.cola, k, Math.floor(g.fase * 7)); ctx.imageSmoothingEnabled = false; return; }
   const i = Math.max(0, Math.min(GOTA.R.length - 1, Math.round((g.r - 1) * 2))), sp = hGota[i], r = GOTA.R[i], L = r * 0.6 + g.cola;
   ctx.setTransform(m); ctx.translate(g.x, g.y); ctx.rotate(g.ang);
   ctx.globalAlpha = k; ctx.drawImage(hCola, -L - r * 0.4, -r * 0.8, L + r * 0.4, r * 1.6);
@@ -259,7 +266,7 @@ function nace(tipo, e = 1) {
     if (tipo === 'perla') { const a = Math.random() * Math.PI * 2, rr = 1.05 + Math.random() * 0.5; x = W / 2 + Math.cos(a) * rr * W * AGUA.LIMPIO[0]; y = H * AGUA.LIMPIO[2] + Math.sin(a) * rr * H * AGUA.LIMPIO[1]; }
     else { x = Math.random() * W; y = Math.random() * H * 0.82; }
     if (x < 2 || x > W - 2 || y < 2 || y > H * 0.82 || dentroLimpio(x, y, e)) continue;
-    const r = A.r[0] + Math.random() * (A.r[1] - A.r[0]);
+    const r = upgrade('lluvia') ? tamanoGota(A.r[0], A.r[1]) : A.r[0] + Math.random() * (A.r[1] - A.r[0]);   // (23/12: de tamaños bien distintos)
     return mk(tipo, x, y, r, A);
   }
   return null;
@@ -324,12 +331,14 @@ function olaAlLado() {
   return null;
 }
 /** EL VIDRIO SECO al salir (17/12, el autor via DEMO: en la pista, quieto, ya tenia gotas — las de la salida anterior a ras) */
-export function vidrioSeco() { gotas.length = 0; racimos.length = 0; salpicones.length = 0; furia = 0; lavaUlt = 0; }
-export function drawLavado(k, luz = 1) {
+export function vidrioSeco() { gotas.length = 0; racimos.length = 0; salpicones.length = 0; furia = 0; lavaUlt = 0; vidrioSecoLluvia(); salpiconSeco(); }
+/** El agua del vidrio: la de volar bajo, la de la nube y, con UPGRADE, la de la lluvia. */
+export function drawLavado(k, luz = 1) { lavado(k, luz); if (upgrade('lluvia')) { drawVidrioLluvia(luz); drawSalpiconOla(luz, olaBulto); } }
+function lavado(k, luz) {
   const moja = run.mojaK || 0, nube = run.nubeK || 0, sil = !!run.siliconado;
   const lava = k || 0;   // el lavado de la sal (run.lavaK)
   // la ola al lado: salpica de ese lado (una marejada entera, de los dos)
-  const ola = olaAlLado();
+  const ola = upgrade('lluvia') ? null : olaAlLado();
   if (ola !== null) { if (ola <= 0) salpicar(-1); if (ola >= 0) salpicar(1); }
   const ahora = performance.now() / 1000, dt = lavaUlt ? Math.min(0.05, ahora - lavaUlt) : 0;
   lavaUlt = ahora;
@@ -353,6 +362,7 @@ export function drawLavado(k, luz = 1) {
   for (let i = 0, m = Math.floor(AGUA[tipo].nacen * cuanta * (1 + furia) * dt + Math.random()); i < m && gotas.length < AGUA.GOTAS * (1 + furia); i++) { const g = nace(tipo, 1 - (1 - AGUA.FURIA.LIMPIO) * furia); if (g) gotas.push(g); }
   for (let i = 0, m = Math.floor(AGUA.lava.nacen * lava * dt + Math.random() * lava); i < m && gotas.length < AGUA.GOTAS * 2.5; i++) { const g = nace('lava', AGUA.LAVA_LIMPIO); if (g) gotas.push(g); }
   const cx = W * AGUA.CX, cy = H * AGUA.CY;
+  if (upgrade('lluvia')) juntaGotas(gotas);   // (23/12: las que se tocan se hacen una)
   for (let i = gotas.length - 1; i >= 0; i--) {
     const g = gotas[i], A = AGUA[g.tipo];
     g.t += dt;

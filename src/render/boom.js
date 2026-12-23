@@ -34,8 +34,10 @@ export const H_WORLD = 40;
 
 /** Dibuja el hongo de `o` a la escala `k`, anclado al piso. */
 import { luz } from './brillo.js';
+import { explotaHongo } from './explosion_nueva.js';   // (23/12, UPGRADE)
 
 export function drawBoom(ctx, px, proj, o, k) {
+  if (explotaHongo(o, H_WORLD * (o.escala || 1), DUR)) return;
   const t = Math.max(0, Math.min(0.999, o.boomT / DUR));
   const f = FRAMES[(t * FRAMES.length) | 0];
   const base = proj(o.x, 0, o.z);

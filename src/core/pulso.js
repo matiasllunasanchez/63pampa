@@ -8,7 +8,7 @@
 // La unidad de dificultad es `t01`: el avance de campaña normalizado 0..1 (mision 1 = 0, ultima
 // = 1). Se elige asi y no "numero de nivel" porque los modos tienen largos distintos — CICLO y
 // PATRIA entran con su propia fraccion sin que estas cuentas sepan de misiones.
-import { PULSO, PULSO_PREMIO, COMPASES, REMATE, POOL_BASICO } from '../data/pulso.js';
+import { EXO_DIF, PULSO, PULSO_PREMIO, COMPASES, REMATE, POOL_BASICO } from '../data/pulso.js';
 import { moveAllowed } from '../data/upgrades.js';
 
 const clamp01 = v => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -97,3 +97,21 @@ export function puntosDe(base, s) {
  *  desde que se borro la zona brava (9dcc01c2); el recuento decia "/3" igual (6/12). */
 export const SELLOS_MAX = 2;
 export const sellosN = s => (s ? (s.limpio ? 1 : 0) + (s.rapido ? 1 : 0) : 0);
+
+// ---------------- EL EXOCET: la combinacion segun la distancia (23/12, data/pulso.js EXO_DIF) ----------------
+const EJE = { u: ['d', ['l', 'r']], d: ['u', ['l', 'r']], l: ['r', ['u', 'd']], r: ['l', ['u', 'd']] };
+/** Las tres combinaciones (distancia, rumbo, altura) para un lanzamiento a `k` (0 cerca, 1 lejos). `azar` se pasa en los tests. */
+export function exoCombos(k, azar = Math.random) {
+  const E = EXO_DIF, [min, max] = E.ITEM, uno = l => l[Math.min(l.length - 1, Math.floor(azar() * l.length))];
+  const dif = clamp01(clamp01(Number.isFinite(k) ? k : 0.5) + (azar() * 2 - 1) * E.AZAR);
+  const total = Math.max(min * 3, Math.min(max * 3, Math.round(lerp(E.TECLAS[0], E.TECLAS[1], dif))));
+  const n = [0, 1, 2].map(() => Math.floor(total / 3)), i0 = Math.floor(azar() * 3) % 3;
+  for (let i = 0; i < total % 3; i++) n[(i0 + i) % 3]++;
+  if (azar() < E.DISPAR) { const a = Math.floor(azar() * 3) % 3, b = (a + 1 + Math.floor(azar() * 2) % 2) % 3; if (n[a] > min && n[b] < max) { n[a]--; n[b]++; } }
+  const repite = E.REPITE * Math.max(0, 1 - dif / E.SIN_REPETIR), gira = lerp(E.GIRA[0], E.GIRA[1], dif);
+  let p = null, pp = null;
+  return n.map(m => Array.from({ length: m }, () => {
+    let t; if (!p) t = uno(['u', 'd', 'l', 'r']); else if (azar() < repite) t = p; else if (azar() < gira) { const o = EJE[p][1], q = o.filter(v => v !== pp); t = uno(q.length ? q : o); } else t = EJE[p][0];
+    pp = p; p = t; return t;
+  }));
+}

@@ -56,6 +56,12 @@ export function penacho(b, c, alto, { ancho = 2.6, subeT = 0.25, caeT = 0.8, den
   // caer se cortan de abajo hacia arriba y quedan huecos
   const paso = R > 26 ? 1.5 : R > 7 ? 1 : 0.5, cae = 1 - fin, M = Math.ceil(R / paso), qb = 1 - Math.min(1, t / subeT), sb = 1 - qb * qb, hierve = Math.floor(t * 24);
   const suave = v => { const n = Math.floor(v), f = v - n, w = f * f * (3 - 2 * f); return h1(sem + 13, n) * (1 - w) + h1(sem + 13, n + 1) * w; };
+  // EL PIE (23/12, UPGRADE): la columna nace de una boca redonda y no de un corte recto, y alrededor hierve la espuma que se abre
+  const pieN = upgrade('fuego') && R > 2, hondo = u => pieN ? Math.sqrt(Math.max(0, 1 - u * u)) * R * 0.2 : 0;
+  if (pieN) {
+    const abre = 1 + 1.1 * (1 - Math.exp(-t * 2.4)), nE = Math.min(260, 30 + R * 7) | 0, va = Math.min(1, t / 0.05) * Math.min(1, (c.vida - t) / Math.max(0.2, c.vida * 0.6));
+    for (let j = 0; j < nE; j++) { const an = h1(sem + 31, j) * 6.2832, e = h1(sem + 32, j), d = R * abre * (0.72 + 0.42 * e * e), w = Math.max(0.5, Math.min(3, R * 0.13)) * (0.5 + h1(sem + 33, j)); ctx.globalAlpha = va * (0.95 - 0.55 * e); ctx.fillStyle = TONOS[e < 0.35 ? 1 : 2]; grano(b.x + Math.cos(an) * d - w / 2, b.y + Math.sin(an) * d * 0.22, w, 0.5 + (w > 1.2 ? 0.5 : 0)); }
+  }
   for (let i = -M; i <= M; i++) {
     const u = i * paso / R, a = h1(sem + 11, i), e = h1(sem + 12, i); if (cae > 0.1 && a < cae * 1.15) continue;
     const techo = Math.sqrt(Math.max(0, 1 - 0.92 * u * u)) * (0.62 + 0.34 * suave(u * 2.6 + 50) + 0.06 * a), y = techo * sb * (1 - 0.8 * cae * cae) * H; if (y < 0.6) continue;
@@ -63,7 +69,7 @@ export function penacho(b, c, alto, { ancho = 2.6, subeT = 0.25, caeT = 0.8, den
     ctx.globalAlpha = Math.min(1, 0.25 + fin * 1.1) * 0.95;
     const xh = h => b.x + i * paso * (0.7 + 0.5 * h * h) * (1 + 0.12 * Math.sin(h * 5 + sem));
     for (let q = 0; q < TR; q++) { const h0 = q / TR * 0.68, h1b = (q + 1) / TR * 0.68; if (y * h1b < pie) continue;    // macizo hasta el 68 %
-      ctx.fillStyle = TONOS[Math.max(0, Math.min(3, base + (q === 0 && e > 0.4 ? 1 : 0) - (q >= TR - 2 && luz > -0.1 ? 1 : 0)))]; grano(xh(h0 + 0.05), b.y - y * h1b, paso, y * (h1b - h0) + 0.5); }
+      ctx.fillStyle = TONOS[Math.max(0, Math.min(3, base + (q === 0 && e > 0.4 ? 1 : 0) - (q >= TR - 2 && luz > -0.1 ? 1 : 0)))]; grano(xh(h0 + 0.05), b.y - y * h1b, paso, y * (h1b - h0) + 0.5 + (q ? 0 : hondo(u))); }
     ctx.fillStyle = TONOS[Math.max(0, base - 1)];                                                                      // la punta: gotas cada vez mas ralas
     for (let h = 0.68, n = 0; h < 1.12; h += Math.max(0.045, paso * 0.9 / y), n++) if (h1(sem + i * 7 + hierve, n) > (h - 0.6) * 1.9) grano(xh(h) + (h1(i, n) - 0.5) * paso * 2 * h, b.y - y * h, paso, paso);
   }

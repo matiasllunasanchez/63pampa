@@ -65,6 +65,8 @@ export const ctx = cv.getContext('2d');
 // la alineacion y el `maxWidth` de la llamada; las alturas son fracciones del cuerpo de la letra.
 const TILDE_FUENTE = 'EmbolismSpark', CON_MARCA = /[áéíóúÁÉÍÓÚñÑüÜ]/;
 const MARCA = { á: 'a', é: 'e', í: 'i', ó: 'o', ú: 'u', Á: 'A', É: 'E', Í: 'I', Ó: 'O', Ú: 'U', ñ: 'n', Ñ: 'N', ü: 'u', Ü: 'U' };
+// (22/12: en una funcion, para ponerselas tambien al lienzo donde se hornea la tinta — `multiplica`, mas abajo)
+function ponMarcas(ctx) {
 const fillTextNativo = ctx.fillText.bind(ctx);
 // …Y LAS DE GOMARICE (19/12, via DEMO, lo vio VISUALES: los carteles decian "PROXIMO BLANCO" y "MASTILES"). La letra de los avisos trae
 // VACIAS las vocales con tilde y la Ñ; cada cartel les sacaba la tilde para que no faltara la letra. Ahora se escribe la letra
@@ -132,6 +134,8 @@ ctx.fillText = function (txt, x, y, maxW) {
   }
   ctx.restore();
 };
+}
+ponMarcas(ctx);
 cv.width = W * SC;
 cv.height = H * SC;
 
@@ -322,6 +326,37 @@ if (typeof CanvasRenderingContext2D !== 'undefined') {
 const RGB = c => { const h = c.replace('#', ''), n = parseInt(h.length === 3 ? h.replace(/./g, d => d + d) : h, 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
 export function tinta(s, x, y, col, sem = 0, corre = 1) {   // corre: cuanto se corre la tinta en la fibra (1 = lo de siempre)
   s = String(s); if (!s) return;
+  const m = /(\d+(?:\.\d+)?)px/.exec(ctx.font), q = m ? +m[1] : 10, w = ctx.measureText(s).width, al = ctx.textAlign;
+  const x0 = al === 'center' ? x - w / 2 : (al === 'right' || al === 'end') ? x - w : x, k = Math.abs(ctx.getTransform().a) || 1, aire = q * 0.6 + 6 * KSC * corre / k;
+  multiplica('t|' + s + '|' + x + '|' + y + '|' + col + '|' + sem + '|' + corre, x0 - aire, y - q * 1.3 - aire, x0 + w + aire, y + q * 0.5 + aire, g => tintaEn(g, s, x, y, col, sem, corre));
+}
+/** LO QUE SE MULTIPLICA SOBRE EL PAPEL, HORNEADO (22/12). Cada letra de `tinta` era una mezcla `multiply` con su sombra, en cada
+ *  cuadro, y cada una le hace releer el lienzo a la placa: ESTADISTICAS iba a 24 cuadros por segundo. Multiplicar una por una es lo
+ *  mismo que multiplicarlas juntas: `dibuja(g)` se hace UNA vez sobre un lienzo blanco (el 1 de la cuenta), en el mismo lugar
+ *  exacto de la grilla de pixeles, y ese lienzo va de una sobre el papel. Se hornea recien la SEGUNDA vez que se pide igual: lo que
+ *  se mueve o aparece de a poco se dibuja directo. `id` = lo que cambia el dibujo; x0..y1 = la caja que lo encierra. */
+const HORNEADO = new Map(), HORNEADO_PX = 6e6;   // (como mucho 6 Mpx: 24 MB; se va lo que hace mas que no se usa)
+let horneadoPx = 0;
+export function multiplica(id, x0, y0, x1, y1, dibuja) {
+  const m = ctx.getTransform(), X = Math.floor(m.a * x0 + m.e), Y = Math.floor(m.d * y0 + m.f), w = Math.ceil(m.a * x1 + m.e) - X, h = Math.ceil(m.d * y1 + m.f) - Y;
+  if (m.b || m.c || !(m.a > 0 && m.d > 0 && w > 0 && h > 0) || w * h > 2e6 || globalThis.__sinHornear) { dibuja(ctx); return; }
+  id += '|' + ctx.font + '|' + ctx.textAlign + '|' + ctx.globalAlpha + '|' + m.a + '|' + m.d + '|' + m.e + '|' + m.f;
+  let c = HORNEADO.get(id);
+  if (c === undefined) { if (HORNEADO.size > 900) HORNEADO.clear(), horneadoPx = 0; HORNEADO.set(id, null); dibuja(ctx); return; }
+  HORNEADO.delete(id);
+  if (!c) {
+    c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d'); ponMarcas(g);
+    g.fillStyle = '#fff'; g.fillRect(0, 0, w, h);
+    g.setTransform(m.a, 0, 0, m.d, m.e - X, m.f - Y); g.font = ctx.font; g.textAlign = ctx.textAlign; g.globalAlpha = ctx.globalAlpha;
+    dibuja(g); horneadoPx += w * h;
+    for (const [k, v] of HORNEADO) { if (horneadoPx <= HORNEADO_PX) break; HORNEADO.delete(k); if (v) horneadoPx -= v.width * v.height; }
+  }
+  HORNEADO.set(id, c);
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'multiply'; ctx.shadowColor = 'transparent';
+  ctx.drawImage(c, X, Y); ctx.restore();
+}
+function tintaEn(ctx, s, x, y, col, sem, corre) {
   const a0 = ctx.globalAlpha, al = ctx.textAlign, total = ctx.measureText(s).width;
   let px = al === 'center' ? x - total / 2 : (al === 'right' || al === 'end') ? x - total : x;
   const [r, g, b] = RGB(col);

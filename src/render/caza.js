@@ -28,6 +28,7 @@ import { proj } from '../core/fx.js';
 import { P } from '../data/palette.js';
 import * as enemyArt from './enemies.js';
 import { snapshot } from '../systems/caza.js';
+import { poseHarrier, finHarrier } from './aviones_nuevos.js';
 
 const PH_DARK = 0.5, PH_SQUASH = 0.74;
 
@@ -78,10 +79,10 @@ function drawTobera(sx, sy, k, t) {
  *  `tobera()` de render/plane.js, que late y se apaga al cabecear (si no ves la boca, no brilla). La
  *  estrella horneada del centro se fue: el Harrier no tiene tobera de cola, y se leia como un
  *  incendio pegado en la espalda. */
-function resplandor(sx, sy, k, H) {
+function resplandor(sx, sy, k, H, ang) {
   const cara = 1 - Math.min(1, Math.abs(H.pitch || 0) / 0.45);
   if (cara <= 0.02) return;
-  const a = (H.bank || 0) * Math.PI / 3;                 // el alabeo de la pose (±60°): las bocas rotan con el avion
+  const a = ang != null ? ang : (H.bank || 0) * Math.PI / 3;                 // el alabeo de la pose (±60°): las bocas rotan con el avion
   const p = 0.86 + 0.10 * Math.sin(H.t * 30) + Math.random() * 0.04;
   const R = Math.max(2, 0.55 * k * p);
   for (const sg of [-1, 1]) {
@@ -108,6 +109,24 @@ function drawCazaSprite(H) {
   // acompaña al movimiento — que es la mitad de por que parecia estatico.
   const pose = cols => Math.max(0, Math.min(cols - 1, Math.round((H.bank * 0.5 + 0.5) * (cols - 1))));
 
+  // UPGRADE: UNA SOLA REGLA PARA TODO EL DUELO (22/12, el autor: "el harrier tambien qe tenga buena movilidad"). Como esta el avion y no que hoja toca:
+  // se inclina HACIA DONDE VA (las hojas de siempre lo inclinan al reves: derecha del cuadro con el ala izquierda baja), se le ve el costado segun el
+  // angulo con que lo mira la camara, y la vuelta en U gira para el lado que se va, echado adentro del viraje y arrancando del alabeo que traia.
+  {
+    const th = Math.atan((s.x - ANCHO / 2) / FOCAL) * 180 / Math.PI, bk = H.bank || 0;
+    let y = th, al = -bk * 60;
+    if (H.fase === 'recola' && H.dur > 0) {
+      const g = Math.max(0, Math.min(1, H.t / H.dur)), u = Math.min(1, g / 0.3), e = u * u * (3 - 2 * u);
+      y -= H.lado * 180 * g; al = al * (1 - e) - H.lado * 35 * Math.sin(Math.PI * g) * e;
+    } else if (H.deFrente) { y = 180 + th; al = bk * 30; }
+    const po = poseHarrier(y, Math.max(-1, Math.min(1, (H.pitch || 0) / 0.6)) * (H.deFrente ? 10 : 14), al);
+    if (po) {
+      enemyArt.drawFrame(ctx, 'harrier_cola', 12, 4, s.x, { centerY: s.y }, k, po.espejo, false, 0);
+      finHarrier();
+      if (Math.abs(((y + 540) % 360) - 180) < 25) resplandor(s.x, s.y, k, H, al * Math.PI / 180);
+      return;
+    }
+  }
   // LA RECOLA SE DIBUJA GIRANDO (PLAN_HORNEADO B3). La hoja `harrier_turn` —cinco yaws de cola
   // (0°) a frente (180°), con el alabeo de la virada— existia horneada desde antes y NINGUN
   // archivo del juego la nombraba: se horneaba en cada pasada y no se dibujaba nunca. La recola es

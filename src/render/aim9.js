@@ -28,6 +28,8 @@ import * as blastArt from './blast.js';
 import { drawBorde } from './borde.js';
 import { luzNoche } from './noche.js';
 import { T } from '../core/i18n.js';
+import { upgrade } from '../core/upgrade.js';
+import { aim9Nuevo } from './aim9_nuevo.js';
 
 const HOJA = { src: '../assets/ammo/aim9.png', img: new Image(), ready: false };
 HOJA.img.onload = () => { HOJA.ready = true; };
@@ -212,6 +214,7 @@ function drawEstallido(m) {
 
 export function drawAim9(m) {
   if (m.z <= 2) return;
+  if (upgrade('elementos') && aim9Nuevo(m)) return;   // (23/12: en 3D, con su humo, su fuego y su sombra)
   if (m.fase === 'estallido') { drawEstallido(m); return; }
   estela(m);
   const s = proj(m.x, m.y, m.z), k = s.k;

@@ -23,6 +23,7 @@ import { zVista } from '../core/blanco.js';
 const proj = (x, y, z) => projReal(x, y, zVista(z));
 import { luzNoche } from './noche.js';
 import { bocasRas } from './plane.js';
+import { fuegoNuevo, trazadora, TUYA } from './fuego_nuevo.js';
 
 // del nucleo encendido al rescoldo. El indice 0 es la cabeza; de ahi para atras, enfriando.
 const HOT = ['#fffdf2', '#ffeeb4', '#ffcf62', '#f59a2e', '#cf6418', '#8d3d10'];
@@ -100,6 +101,10 @@ export function drawBullet(b) {
   // (las del avion que se dibujo —traen `lado`—; las de los compañeros salen de su propio caño en el mundo)
   const bo = b.path && b.lado !== undefined ? bocasDiseno() : null;
   const en = bo ? enBoca(b, bo) : (z => { const q = at(b, z); return proj(q.x, q.y, z); });
+  if (fuegoNuevo()) {   // (23/12, UPGRADE: la raya de luz, tambien con la camara a 45 grados — render/fuego_nuevo.js)
+    const ras = bo && bocasRas.ras, B = en(b.z), A = en(Math.max(b.path ? b.z0 : PZ + 1, b.z - (ras ? RAS_TRAZA.LARGO : 9)));
+    trazadora(B, A, TUYA, { g: b.gordo || 1, sem: Math.round((b.x0 || 0) * 97 + (b.ty || 0) * 31) }); luzNoche(ctx, B.x, B.y, 4 + B.k * 0.8, [255, 180, 90], 0.55); return;
+  }
   if (bo && bocasRas.ras) { drawBulletRas(b, en); return; }
   // ESTELA, de atras hacia adelante para que lo caliente quede encima de lo frio
   for (let i = TAIL_N; i >= 1; i--) {

@@ -4,6 +4,9 @@
 // leer el lienzo. Los colores se arman una vez por tema (cambian con el cielo y el agua, no por cuadro).
 import { pxFino } from './ctx.js';
 import { theme } from './theme.js';
+import { upgrade } from '../core/upgrade.js';
+import { clima } from './climas_nuevos.js';
+import { MAR } from './mar_nuevo.js';
 import { OLA_CARA as C } from '../data/ola_cara.js';
 
 const rgb = c => [1, 3, 5].map(i => parseInt(String(c).slice(i, i + 2), 16) || 0);
@@ -16,7 +19,18 @@ function hash(a, b) {
 }
 
 let llave = '', PAL = null;
+// CON EL MAR NUEVO (22/12): la cara con el agua y el cielo del clima. Arriba la ola es fina y deja pasar la luz de atras; abajo, el hondo
+let llaveN = null, PALN = null;
+function paletaNueva() {
+  const c = clima(); if (c === llaveN) return PALN; llaveN = c;
+  const v = (...t) => hex([0, 1, 2].map(i => 255 * Math.min(1, t.reduce((a, [q, k, o = 0]) => a + q[o + i] * k, 0))));
+  const tono = f => { const u = Math.min(1, f / 0.75), w = u * u * (3 - 2 * u);   // 0 = el labio, 1 = el pie
+    return v([c.cuerpo, 1.75 * (1 - w) + 0.75 * w], [c.hondo, 0.55 * w], [c.ref, 0.30 * (1 - w) ** 2, 3], [c.ref, 0.10 * (1 - w), 0]); };
+  let a = 0; const franjas = C.FRANJAS.map(f => { const m = (a + f.hasta) / 2; a = f.hasta; return tono(m); });
+  return PALN = { franjas, raya: v([c.cuerpo, 1.5], [c.ref, 0.28, 3]), filo: v([c.ref, 0.75, 0], [c.brillo, 0.35]), espuma: c.tonos[0] };
+}
 function paleta() {
+  if (upgrade('elementos') && MAR.va) return paletaNueva();
   const w = theme.water, s = theme.sky, k = [w.base0, w.base2, w.mid, w.deep, s.sunGlow, s.horizon].join();
   if (k === llave && PAL) return PAL;
   llave = k;
@@ -43,6 +57,17 @@ export function tonoCara(f) {
   const P = paleta();
   for (let i = 0; i < C.FRANJAS.length; i++) if (f <= C.FRANJAS[i].hasta) return P.franjas[i];
   return P.franjas[P.franjas.length - 1];
+}
+
+/** LO QUE HAY DETRAS DE LA CARA, con el agua nueva (23/12/2026, el autor, de la ola: "esta bien que se vea detras? quiza si pero blurreado no?"). Por
+ *  encima del horizonte (`yH`) la cara va OPACA, con sus mismas franjas: tapa las sierras. De ahi para abajo se va soltando en FUNDE px, asi lo de
+ *  atras aparece de a poco y difuso. Antes eran dos tonos lisos del mar viejo cortados en la linea del horizonte, y parecia otra ola atras. */
+const FUNDE = 18, PASOS = 6;
+export function fondoCara(ctx, sx, sy, ancho, alto, yH, a) {
+  const P = paleta(), pie = sy + alto; let y0 = sy;
+  ctx.globalAlpha = a;
+  for (let i = 0; i < C.FRANJAS.length && y0 < yH; i++) { const y1 = Math.min(yH, sy + alto * C.FRANJAS[i].hasta); if (y1 > y0) { pxFino(sx, y0, ancho, y1 - y0 + 0.5, P.franjas[i]); y0 = y1; } }
+  for (let j = 0; j < PASOS && y0 < pie; j++) { const y1 = Math.min(pie, y0 + FUNDE / PASOS); ctx.globalAlpha = a * (1 - (j + 0.5) / PASOS); pxFino(sx, y0, ancho, y1 - y0, tonoCara((y0 - sy) / alto)); y0 = y1; }
 }
 
 /** El cuerpo de la cara: las franjas, las rayitas y las lineas de espuma. `a` = alfa del cuerpo; `col` = columna estable

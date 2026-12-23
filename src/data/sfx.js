@@ -173,4 +173,10 @@ export const SFX_DEF = {
   bombaAtascada: { f: ['ammo/bomb_stucked.mp3'], v: 0.9 },   // (23/11, el autor: "esta ALTISIMO… la mitad mas bajo": 0.8 → 0.4)
   lanzaMisil: { f: ['ammo/lauching_missil.mp3', 'ammo/lauching_missil_2.mp3'], v: 0.3, offset: 0.14 },
   radarVerdeInicio: { f: ['radars/green_radar_start.mp3'], v: 0.7, offset: 0.18 },
+  // LOS INTERRUPTORES (23/12, el autor: "Puse 3 sonidos de switches, cada vez q cambio de arma secundaria debe sonar alguno de esos, usar en casi todos los
+  // sonidos qe encienden cosas o luces"). Suenan por `interruptor()` (systems/audio.js), nunca dos veces seguidas el mismo. Uno por entrada: cada archivo trae
+  // su silencio adelante (`offset`: el clic cae con la tecla) y su volumen (medido: el primero suena ~2,6 veces mas que los otros; `v` los empareja)
+  switch1: { f: ['general/switches/soundreality-light-switch-156813.mp3'], v: 0.9, offset: 0.045 },
+  switch2: { f: ['general/switches/dragon-studio-light-switch-on-382714.mp3'], v: 2.4, offset: 0.06 },
+  switch3: { f: ['general/switches/dragon-studio-light-switch-382712.mp3'], v: 2.2, offset: 0.132 },
 };

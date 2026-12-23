@@ -21,6 +21,9 @@ import { ctx, px, W, H } from './ctx.js';
 import { cfg, S } from '../core/state.js';
 import { run } from '../core/run.js';
 import { hzWorld } from '../core/horizon.js';
+import { upgrade } from '../core/upgrade.js';
+import { nocheDe } from './noche.js';
+import { stepLluvia, drawLluvia } from './lluvia_nueva.js';
 
 export const RAIN_N = 4;                       // NO · GARUA · LLUVIA · TORMENTA
 const VISIBLE = [0, 55, 145, 280];             // gotas en pantalla, por intensidad
@@ -80,7 +83,9 @@ function seed(p) { p.x = X0 + Math.random() * SPAN_X; p.y = Y0 + Math.random() *
 /** Un cuadro del campo. Va en update() y ARRIBA de los early-return de la maquina de estados: si
  *  fuera abajo, la lluvia se congelaria durante el relevo del escuadron. */
 export function stepRain(dt) {
-  const n = onNow() ? VISIBLE[cfg.rain] || 0 : 0;
+  const nueva = upgrade('lluvia') && !nieve;   // (la nieve, como siempre)
+  if (nueva && onNow()) stepLluvia(dt, cfg.rain, fallAngle(), rapida);
+  const n = onNow() && !nueva ? VISIBLE[cfg.rain] || 0 : 0;
   while (drops.length > n) drops.pop();
   while (drops.length < n) {
     const p = { x: 0, y: 0, d: LAYERS[drops.length % LAYERS.length] };
@@ -199,6 +204,7 @@ export function drawSpray() {
 /** Dibuja el campo. Va DESPUES del mundo y del `restore` del horizonte giratorio, y ANTES del
  *  avion: la lluvia esta entre vos y el mundo, pero no delante de tu propio avion. */
 export function drawRain() {
+  if (upgrade('lluvia') && !nieve && onNow()) { drawLluvia(nocheDe(cfg.sky)); return; }
   if (!drops.length || !onNow()) return;
   const a = fallAngle(), dx = -Math.sin(a), dy = Math.cos(a);
   if (nieve) {

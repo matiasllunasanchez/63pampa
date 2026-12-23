@@ -2,6 +2,7 @@
 // la usan tambien la BOMBA que cae al agua o al suelo, el PIQUE de una trazadora y la ROMPIENTE de la ola
 // (core/fx.js las siembra como obstaculos `salpica`, render/world.js las dibuja). Datos por parametro, sin sistemas.
 import { ctx, px } from './ctx.js';
+import { columnaNueva } from './fuego_nuevo.js';
 import { rocio as nube } from './rocio.js';   // (11/12: la salpicadura en puntos)
 
 // LA COLUMNA, REHECHA (28/11, el autor: "el chorro de agua que explota de abajo hacia arriba, mejoralo visualmente"): era un
@@ -29,6 +30,7 @@ function velo(x, y, rx, ry, a, c) {
 export function drawColumna(b, c, alto, { ancho = 2.6, pal = PAL_AGUA, gotasN = 34, subeT = 0.25, caeT = 0.8, rocio = 0.65 } = {}) {
   const k = b.k;
   if (k <= 0) return;
+  if (columnaNueva(b, c, alto, pal === PAL_TIERRA, { ancho, subeT, caeT })) return;   // (23/12, UPGRADE)
   const t = Math.max(0, c.t), sem = hash(c.x * 13.37 + c.vida) * 100;
   if (c.t < 0) return;
   const COL_LUZ = pal.luz, COL_CUERPO = pal.cuerpo, COL_MEDIO = pal.medio, COL_SOMBRA = pal.sombra, COL_HONDO = pal.hondo, COL_ESPUMA = pal.espuma;

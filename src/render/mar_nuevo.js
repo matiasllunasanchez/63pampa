@@ -20,7 +20,7 @@ import { OLA_WZ, SEA_WIND_AMP, OLA_CRESTA } from '../data/tuning.js';
 import { seaH, olaBump } from '../core/sea.js';
 import { esTierraEn, alturaSuelo } from '../core/geografia.js';
 import { paredH, paredCara } from '../core/zigzag.js';
-import { TIERRA, volando, enLaPista, preparaIslas, islasAlSombreador, armaTierra, tierraLista, pintaTierra, llenaFilas, texFilas, subeFilas, faseResaca, RESACA_GLSL, ORILLA_GLSL, anchoArena, TX } from './tierra_nueva.js';
+import { TIERRA, volando, enLaPista, preparaIslas, islasAlSombreador, armaTierra, tierraLista, pintaTierra, llenaFilas, texFilas, subeFilas, faseResaca, LENGUA_GLSL, ORILLA_GLSL, anchoArena, TX } from './tierra_nueva.js';
 
 const AN = 960, AL = 540, FILAS = 380, COLS = 168, MAX_OLAS = 8, MAX_COSAS = 14, N_EST = 18, MAX_AROS = 10, ABRE0 = 1.5;   // donde nace cada brazo de la estela (m del eje)
 export const MAR = { protege: 3, rizo: 0.75, barrido: 0.05, estira: 0, calma: 0.18, plano: 0.3, ms: 0, va: false, pared: { abre: 0.22 } };   // pared: las cortinas de agua (alto en m, en cuantos m suben, cuanto se vuelcan)   // protege: 0 nada · 1 menos reflejo · 2 agua oscura · 3 las dos
@@ -45,7 +45,7 @@ layout(location=1) in float aLado;     // 0 fila lejana, 1 fila cercana
 layout(location=2) in vec4 aFila;      // z lejos, corrimiento del carril lejos, z cerca, corrimiento cerca
 uniform vec2 uCam; uniform mat3 uM; uniform float uFase[5]; uniform float uViento; uniform int uN;
 uniform vec4 uOla[${MAX_OLAS}]; uniform vec4 uOlb[${MAX_OLAS}]; uniform float uPlano;
-uniform highp sampler2D uFi; uniform int uTi; uniform float uResa; out vec4 vA; out float vB; out vec2 vPa; ${ORILLA_GLSL}
+uniform highp sampler2D uFi; uniform int uTi; out vec4 vA; out float vB; flat out vec4 vPe,vPd; ${ORILLA_GLSL}
 out vec2 vP; out vec2 vQ;
 float ola(int i, vec2 p){ vec4 a=uOla[i], b=uOlb[i]; float dz=a.y-p.y, x=p.x-a.x; float g=exp(-dz*dz/(2.*a.w*a.w));
   if(b.x>0.) g*=exp(-x*x/(2.*b.x*b.x)); if(b.z>0.) g*=1.-exp(-(x-b.y)*(x-b.y)/(2.*b.z*b.z)); return a.z*g; }
@@ -55,7 +55,7 @@ void main(){
   float ap=1.-smoothstep(500.,1300.,z);   // a esa distancia la ola mide menos que un pixel
   float fr=0.,sube=0.; for(int i=0;i<uN;i++){ float b=ola(i,vec2(wx,z)); sube+=b; fr=max(fr,b/max(uOla[i].z,.01)); }
   float h=1.+ap*mix(uPlano,1.,smoothstep(0.,.10,fr))*(sin(z*.035+uFase[0])*.9+sin(z*.22+uFase[1])*.65+sin(z*.09+wx*.15+uFase[2])*.5+sin(wx*.30+z*.05+uFase[3])*.35+sin(wx*.115+z*.165+uFase[4])*uViento);
-  vA=vec4(-1000.,0.,0.,0.); vB=0.; vPa=vec2(-400.,400.); if(uTi>0){ int f=gl_InstanceID+int(aLado); vPa=texelFetch(uFi,ivec2(4,f),0).zw; vA=texelFetch(uFi,ivec2(1,f),0); vB=texelFetch(uFi,ivec2(2,f),0).x; h*=mix(.12,1.,smoothstep(1.,-9.,adentro(vA,vB,wx,z))); }   // en la orilla el agua baja a la arena
+  vA=vec4(-1000.,0.,0.,0.); vB=0.; vPe=vec4(4000.,4000.,1.,1.); vPd=vec4(1e4,1e4,4000.,4000.); if(uTi>0){ int f=gl_InstanceID+int(aLado); vPe=texelFetch(uFi,ivec2(5,f),0); vPd=texelFetch(uFi,ivec2(6,f),0); vA=texelFetch(uFi,ivec2(1,f),0); vB=texelFetch(uFi,ivec2(2,f),0).x; h*=mix(.12,1.,smoothstep(1.,-9.,adentro(vA,vB,wx,z))); }   // en la orilla el agua baja a la arena
   h+=sube;
   vec3 s=uM*vec3(${(W / 2).toFixed(1)}*z+(wx-uCam.x+bend)*${F.toFixed(1)}, ${HOR.toFixed(1)}*z+(uCam.y-h)*${F.toFixed(1)}, z);   // homogenea: dividir por z es proj()
   gl_Position=vec4(s.x*2.-z, z-s.y*2., z-1.2, z);
@@ -64,7 +64,7 @@ void main(){
 
 const FRAG = `#version 300 es
 precision highp float; precision highp int;
-in vec2 vP; in vec2 vQ; in vec4 vA; in float vB; in vec2 vPa; out vec4 o; uniform float uPlano; uniform int uTi; uniform float uResa; ${RESACA_GLSL} ${ORILLA_GLSL}
+in vec2 vP; in vec2 vQ; in vec4 vA; in float vB; flat in vec4 vPe,vPd; out vec4 o; uniform float uPlano; uniform int uTi; uniform vec2 uResa; ${ORILLA_GLSL}
 // LO QUE HAY QUE VER, en pixeles del mundo desde el centro del horizonte (sin el giro): uOlp = x, y de la cresta, y del pie,
 // semiancho (0 = de lado a lado); uCosa = x, y del agua donde apoya (o del centro si vuela), semiancho, alto (negativo = vuela)
 uniform vec4 uOlp[${MAX_OLAS}]; uniform float uGig; uniform int uNc; uniform vec4 uCosa[${MAX_COSAS}];
@@ -79,15 +79,16 @@ float h2(ivec2 p){ uint n=uint(p.x)*374761393u^uint(p.y)*668265263u; n=(n^(n>>13
 vec3 rz(vec2 p,int per){ vec2 i=floor(p),f=p-i; vec2 u=f*f*(3.-2.*f),d=6.*f*(1.-f); ivec2 a=ivec2(i); int y0=((a.y%per)+per)%per,y1=(y0+1)%per;
   float A=h2(ivec2(a.x,y0)),B=h2(ivec2(a.x+1,y0)),C=h2(ivec2(a.x,y1)),D=h2(ivec2(a.x+1,y1)),k=A-B-C+D;
   return vec3(A+(B-A)*u.x+(C-A)*u.y+k*u.x*u.y, d*(vec2(B-A,C-A)+k*u.yx)); }
+${LENGUA_GLSL}
 // EL CIELO QUE REFLEJA, y toda la luz del clima (render/climas_nuevos.js)
-uniform vec3 uRef[4],uHondo,uCuerpo,uBrillo,uEsp,uLz,uTope;
+uniform float uEl; uniform vec3 uRef[4],uHondo,uCuerpo,uBrillo,uEsp,uLz,uTope;
 vec3 cielo(float e){ e=clamp(e,0.,1.);
   vec3 a=uRef[0],b=uRef[1],c=uRef[2],d=uRef[3];
   return e<.08?mix(a,b,e/.08):e<.30?mix(b,c,(e-.08)/.22):mix(c,d,clamp((e-.30)/.40,0.,1.)); }
 void main(){
   vec2 p=vP; float z=p.y, k=${F.toFixed(1)}/z;
-  // LA ORILLA: el agua termina donde llega la lengua de la resaca (la misma cuenta de core/sea.js)
-  float ade=-1000.,leng=0.,arena=6.; if(uTi>0){ ade=adentro(vA,vB,p.x,z); arena=${anchoArena}; leng=arena*resaca(vA.y!=0.?z:p.x*1.7,uResa); if(ade>leng) discard; }
+  // LA ORILLA: el agua termina donde llega la lengua de la resaca (render/tierra_nueva.js, lengua)
+  float ade=-1000.,leng=0.; vec4 le=vec4(0.); if(uTi>0){ ade=adentro(vA,vB,p.x,z); if(ade>-40.){ le=vA.y!=0.?lengua(z,mod(uDv,4096.)+z,uResa):lengua(p.x*1.7,p.x,uResa); leng=${anchoArena}*le.x; } if(ade>leng) discard; }
   float ojo=max(uCam.y-1.,.6);
   vec2 pie=vec2(.5/k, max(.5/k, .5*z*z/(${F.toFixed(1)}*ojo)));     // cuanto mide este pixel en el agua
   // la pendiente de la MISMA superficie que se levanto
@@ -138,7 +139,7 @@ void main(){
     if(w.w>0.){ float pie=(qs.y-w.y)/max(2.,al*.7); if(pie>-.05) sombra=max(sombra,.8*(1.-smoothstep(.0,1.,pie))*(1.-smoothstep(w.z*.8,w.z*1.15+.5,abs(qs.x-w.x)))); } }
   // la gigante: su sombra sobre el agua de adelante, y el sol apagado bajo la pared
   if(uGig>0.){ float pie=(qs.y-uGig)/14.; sombra=max(sombra,.9*(1.-smoothstep(0.,1.,pie))); tapa=max(tapa,1.-smoothstep(.5,3.,pie)); }
-  kSol*=1.-.94*tapa; c*=(1.-.45*tapa)*(1.-.8*sombra);
+  kSol*=1.-.94*tapa; c*=(1.-.45*tapa)*(1.-(uEl>0.?.48:.8)*sombra);
   float destello=D*uSol*kSol*1.25;
   // CERCA Y RAPIDO el reflejo cambia entero de un cuadro al otro: son fogonazos, y tapan la estela. Se apaga segun cuantos
   // pixeles recorre el agua por cuadro en ese lugar de la pantalla
@@ -146,7 +147,21 @@ void main(){
   c+=uBrillo*destello;
   c*=kAgua;
   // LAS OLAS QUE SE CHOCAN: mismos umbrales que el mar de hoy (OLA_CARA): cara oscura al pie, clara arriba, labio de espuma
-  if(dom>.12){ float f=frac; vec3 pieC=vec3(.030,.055,.068)*uLz, arr=vec3(.20,.36,.36)*uLz; vec3 cc=mix(pieC,arr,smoothstep(.15,.95,f));
+  if(dom>.12&&uEl>0.){ float f=frac, on=cara*smoothstep(.10,.32,f); float fx=1.-smoothstep(.30,.95,pie.x*4.), rom=0.; for(int i=0;i<uN;i++) if(uOla[i]==od) rom=uOlb[i].w;
+    // LA CARA (22/12): hondo al pie, agua en el medio y arriba, donde la ola es fina, la luz del cielo que la atraviesa. Las vetas suben por
+    // la cara hacia el labio: es el agua que la ola se va chupando
+    float v1=rz(vec2(p.x*1.5+f*1.3,f*3.-uT*.9),4096).x, v2=mix(.5,rz(vec2(p.x*4.6+f*2.,f*6.-uT*1.6),4096).x,fx), ve=v1*.55+v2*.45;
+    vec3 cc=mix(uHondo*.75,uCuerpo*1.25,smoothstep(.10,.60,f)); cc=mix(cc,uCuerpo*1.6+uRef[0]*.34,smoothstep(.50,.92,f)); cc*=.80+.22*step(.42,ve)+.26*step(.60,ve);
+    vec3 e1=vec3(.93,.90,.84)*uEsp,e2=vec3(.70,.66,.61)*uEsp,e3=vec3(.43,.42,.42)*uEsp;
+    // hilos de espuma vieja, cortados
+    float hl=rz(vec2(p.x*2.6+7.,f*9.-uT*1.6),4096).x; cc=mix(cc,e3,step(.80,hl)*smoothstep(.30,.75,f)*.55);
+    // EL LABIO: el borde de abajo sube y baja, gotea en flecos y, al romper, se derrama por la cara con agujeros
+    float n1=rz(vec2(p.x*.7,uT*1.4),4096).x, n2=mix(.5,rz(vec2(p.x*2.9+3.,uT*3.2),4096).x,fx), n3=mix(.5,rz(vec2(p.x*6.1,floor(uT*7.)),4096).x,fx);
+    float lb=.955-.10*n1-.07*n2-rom*.42*(.35+.65*n1)-.24*n3*n3*n3*(1.+rom); float ag=rz(vec2(p.x*2.1+uT*.4,f*14.+uT*(1.+3.*rom)),4096).x*.55+rz(vec2(p.x*5.+9.,f*30.+uT*5.),4096).x*.45;
+    float d=(f-lb)/max(.02,1.-lb), hay=step(0.,d)*step(.30+.34*(1.-d),ag+.34*d); vec3 es=d>.62&&ag>.34?e1:ag>.56?e1:ag>.42?e2:e3;
+    float cerca=smoothstep(20.,11.,z); hay*=mix(1.,step(.44,ag),cerca)*(1.-.35*cerca);
+    c=mix(c,mix(cc,es,hay),on*.96);
+  } else if(dom>.12){ float f=frac; vec3 pieC=uHondo*.8, arr=min(uCuerpo*1.5+uRef[1]*.22,vec3(.8)); vec3 cc=mix(pieC,arr,smoothstep(.15,.95,f));
     float ray=rz(vec2(p.x*2.2,f*26.+uT*1.2),4096).x; cc*=.90+.24*step(.66,ray)*step(.3,f);
     c=mix(c,cc,cara*smoothstep(.12,.35,f)*.92); 
     float esp=rz(vec2(q.x*1.7,uT*3.),4096).x; 
@@ -175,16 +190,24 @@ void main(){
     float an=rz(vec2(p.x*1.6,q.y*1.6),4096).x*.6+rz(vec2(p.x*4.1,q.y*3.7),4096).x*.4, an2=rz(vec2(p.x*3.1+9.,q.y*1.3),4096).x;
 r+=(an-.5)*.55; float b=max(.8*exp(-pow((r-.85)/.2,2.)),1.1*(1.-smoothstep(.0,.75,r))); espu=max(espu,smoothstep(.0,.35,b*a.w-(.15+.75*an2))); }
   if(espu>0.){ vec3 fo=mix(vec3(.24,.30,.33),vec3(.74,.67,.57)*uEsp,smoothstep(.25,1.,espu)); c=mix(c,fo,min(1.,espu*1.15)*.88); }
-  // LA ORILLA: la lengua de espuma, la rompiente baja de atras y el bajio, mas claro
-  if(ade>-40.){ float d=leng-ade; float n=rz(vec2(p.x*1.3,q.y*1.3),4096).x*.6+rz(vec2(p.x*3.7+5.,q.y*3.7),4096).x*.4, an=max(1.,pie.y*.7);
-    c=mix(c,vec3(.17,.175,.155)*uLz,(1.-smoothstep(0.,22.,d))*.5);
-    float l1=1.-smoothstep(.5*an,1.6*an+1.2*n,d), l2=exp(-pow((d-5.5-2.*n-1.5*sin(p.x*.05+z*.07))/(.8*an),2.))*step(.45,n)*.7; float e=max(l1*(.55+.45*n),l2); if(e>.22) c=e>.62?vec3(.86,.74,.60)*uEsp:e>.42?vec3(.64,.55,.47)*uEsp:mix(c,vec3(.46,.41,.38)*uEsp,.75); }
+  // LA ORILLA: el bajio, mas claro, y la lamina de agua sobre la arena. Lo que AVANZA es un frente grueso con encaje atras; lo que VUELVE, un hilo cortado
+  // y las hebras que se lleva el agua; y atras la que viene, que se arma, corre hacia la playa y es la lengua siguiente
+  if(ade>-40.){ float d=leng-ade, w1=vA.y!=0.?q.y:p.x, an=max(.42,vA.y!=0.?pie.x*1.5:pie.y*.6), av=le.y;
+    float n=rz(vec2(p.x*1.3,q.y*1.3),4096).x*.6+rz(vec2(p.x*3.7+5.,q.y*3.7),4096).x*.4, nl=rz(vec2(p.x*.95+7.,q.y*.95),4096).x*.65+rz(vec2(p.x*2.7,q.y*2.7),4096).x*.35;
+    c=mix(c,vec3(.17,.175,.155)*uLz,(1.-smoothstep(0.,22.,d))*.5); if(ade>0.) c=mix(c,vec3(.235,.205,.185)*uLz,.5);
+    float sube=(1.-smoothstep(.55*an,1.35*an+1.5*n,d))*(.60+.42*n), enc=step(abs(2.*nl-1.)*(1.+.30*d),.30)*step(d,6.)*(d<1.6?.66:.46);
+    float baja=(1.-smoothstep(.4*an,1.1*an+.2,d))*step(.38,n)*.66, heb=step(.69,rz(vec2(ade*.45+uT*1.1,w1*4.),16384).x)*step(.40,rz(vec2(p.x*5.,q.y*5.),20480).x)*(1.-smoothstep(1.5,8.,d))*(1.-smoothstep(70.,150.,z))*.46;
+    float cr=1.-clamp((le.w-.10)/.90,0.,1.), lo=abs(2.*rz(vec2(mod(floor(-((vA.y!=0.?z:p.x*1.7)*${(0.05).toFixed(4)}+uResa.x+1.5708)/6.283185)+1.-uResa.y,61.)*7.+3.,w1*.0625),256).x-1.);
+    float bo=-ade-13.*cr+(lo-.4)*3.*(1.-cr*.5)-(n-.5)*1.8, viene=exp(-pow(bo/(.55*an+.30+.35*(1.-cr)),2.))*step(.36+.12*cr,n)*smoothstep(.10,.32,le.w)*(.50+.46*(1.-cr));
+    float e=max(max(mix(baja,sube,av),av*enc),max((1.-av)*heb,viene)); if(e>.22) c=e>.62?vec3(.86,.74,.60)*uEsp:e>.42?vec3(.64,.55,.47)*uEsp:mix(c,vec3(.46,.41,.38)*uEsp,.75); }
   // EL PIE DEL ACANTILADO (22/12, el autor: "mejoremos esta union entre agua y tierra"): la sombra y el reflejo de la roca, quebrados por el
   // rizado; el cuello de espuma que sube y baja con el oleaje, y los hilos que suelta hacia afuera
-  float dp=min(p.x-vPa.x,vPa.y-p.x);
+  // …en TODO el contorno (22/12, el autor: "los extremos tienen qe tener olas y costa, no cortados"): la ladera de afuera y las puntas tambien
+  float dp=1e4,af=0.,sg=0.; for(int j=0;j<2;j++){ float x=j==0?-p.x:p.x, fu=j==0?vPd.x:vPd.y, ad=(j==0?vPd.z:vPd.w)-x, ae=x-(j==0?vPe.x:vPe.y), ks=j==0?vPe.z:vPe.w; if(fu>50.) continue;
+    float dd=max(ad,ae*ks); if(fu>0.) dd=length(vec2(max(dd,0.),fu)); if(dd<dp){ dp=dd; af=fu>0.||ae*ks>ad?1.:0.; sg=fu>0.?1.:af*sqrt(max(0.,1.-ks*ks)); } }
   if(dp<34.&&dp>-3.){ vec2 qe=vec2(p.x,q.y); float r1=rz(vec2(p.x*.5,q.y*.25),1024).x, r2=rz(vec2(p.x*1.5+7.,q.y*.75),3072).x, r3=rz(vec2(p.x*4.+3.,q.y*2.),8192).x; float dr=dp+(r1-.5)*9.+(r2-.5)*4.;
     c=mix(c,vec3(.070,.050,.046)*uLz*(1.+.8*step(.62,r2)),(1.-smoothstep(3.,17.,dr))*.80); float som=1.-smoothstep(0.,4.,dp); c*=1.-.45*som;
-    float ol=pow(.5+.5*sin(uT*1.3+q.y*.0859),2.), n=r2*.55+r3*.45, an=max(.45,pie.x*1.6); float cu=an+(.5+1.9*ol)*(.35+r1)+(n-.5)*1.6;
+    float ol=pow(.5+.5*sin(uT*1.3+q.y*.0859),2.), n=r2*.55+r3*.45, an=max(.45,max(pie.x*1.6,min(14.,pie.y*.8*sg))); float cu=an+(.5+1.9*ol)*(.35+r1)*(1.+.7*af)+(n-.5)*1.6;
     float e=0.; if(dp<cu) e=dp<cu*.45?1.:.62; else { float h=dp-cu-1.2-2.4*(1.-ol)-1.6*r1; if(abs(h)<max(.22,pie.x)&&n>.46) e=.45; float h3=dp-7.5-3.*r1-1.5*ol; if(abs(h3)<max(.18,pie.x)&&n>.58) e=max(e,.28); }
     float hay=rz(vec2(q.y*.125,11.),512).x*.6+rz(vec2(q.y*.5,29.),2048).x*.4; if(hay+.25*ol<.44) e=e>.9?(dp<an*.8?.62:0.):e*.8; if(e>.9&&n<.42) e=.62; if(e>0.&&n>.27+.12*step(e,.5)) c=uEsp*(e>.9?vec3(.86,.74,.60):e>.55?vec3(.62,.53,.46):e>.4?vec3(.47,.41,.38):vec3(.31,.28,.28)); }
   // SIN ESPUMA DE ADORNO (22/12, Matias: el problema son las olas como obstaculos): lo claro sobre el agua es siempre una
@@ -309,6 +332,8 @@ function arma() {
 
 export const marNuevoListo = () => { if (!upgrade('mar') || roto) return false; if (!gl) arma(); return !roto; };
 
+/** Donde esta el astro en pantalla y cuanto alumbra (0 = tapado), segun el ultimo mar pintado: lo lee render/luz_elementos.js. */
+export const solAhora = { x: W / 2, y: HOR - 12, f: 0 };
 /** Pinta el mar entero en el cuadro. `dv` distancia visual · `clima` · `olas` las vivas · `sol` {x,y} en pantalla o null · `bendW` el zigzag. */
 /** Cuanto del oleaje de fondo se dibuja segun la ola que haya ahi (`fr`, 0 a 1): entero donde hay ola que choca (es la cuenta
  *  del choque: mar de fondo + bulto), aplanado donde no hay nada. El de siempre sube hasta 3,8 m sin hacer daño, mas que una
@@ -349,14 +374,14 @@ export function pintaMarNuevo(dv, clima, olas, sol, tapado, bendW, cosas, pieGig
   gl.useProgram(prM); gl.bindVertexArray(vao); gl.activeTexture(gl.TEXTURE0);
   if (tierra) preparaIslas(dv);
   if (tierra) { llenaFilas(datM, FILAS + 1, zL, zN, dv, bendW, true); subeFilas(gl, texM, datM, FILAS + 1); }
-  gl.uniform1i(U.uFi, 0); islasAlSombreador(gl, U); climaAlSombreador(gl, U); gl.uniform1i(U.uTi, tierra ? 1 : 0); gl.uniform1f(U.uResa, faseResaca(dv));
+  gl.uniform1i(U.uFi, 0); islasAlSombreador(gl, U); climaAlSombreador(gl, U); gl.uniform1i(U.uTi, tierra ? 1 : 0); gl.uniform2f(U.uResa, ...faseResaca(dv));
   let n = 0;
   for (const o of olas) {
     if (n >= MAX_OLAS) break;
     const lejos = Math.max(0, Math.min(1, (OLA_CRESTA.Z_MAX - o.z) / OLA_CRESTA.FADE_Z));
     // de cerca, la altura entera SIEMPRE (es la que pega); de lejos crece igual que su cresta
     const ap = o.z < 250 ? 1 : lejos * lejos * (3 - 2 * lejos) * Math.min(1, Math.max(0, t - (o.nace ?? -1e9)) / OLA_CRESTA.FADE_T);
-    va.set([o.x || 0, o.z, o.h * ap, o.wz || OLA_WZ], n * 4); vb.set([o.hw || 0, o.gapX || 0, o.gapW || 0, 0], n * 4);
+    va.set([o.x || 0, o.z, o.h * ap, o.wz || OLA_WZ], n * 4); vb.set([o.hw || 0, o.gapX || 0, o.gapW || 0, o.breakT ? Math.min(1, Math.max(0, t - o.breakT) / 0.9) : 0], n * 4);
     const ko = F / o.z, bx = seaH(o.x || 0, dv + o.z, t, clima);
     vp.set([((o.x || 0) - cam.x + bendW(o.z)) * ko, (cam.y - bx - o.h * ap) * ko, (cam.y - 1) * F / Math.max(2, o.z - (o.wz || OLA_WZ) * 2), o.hw ? o.hw * 1.3 * ko : 0], n * 4);
     n++;
@@ -372,11 +397,12 @@ export function pintaMarNuevo(dv, clima, olas, sol, tapado, bendW, cosas, pieGig
   gl.uniform4fv(U['uOla[0]'], va); gl.uniform4fv(U['uOlb[0]'], vb); gl.uniform4fv(U['uOlp[0]'], vp); gl.uniform1i(U.uNc, nc); gl.uniform1f(U.uGig, pieGig ? cam.y * F / pieGig : 0); gl.uniform4fv(U['uCosa[0]'], vc); gl.uniform1f(U.uPlano, MAR.plano);
   aguaSegunVelocidad(); const na = espumaQueFlota(piques, dv); gl.uniform4fv(U['uEst2[0]'], vE); gl.uniform2fv(U['uPun[0]'], vPu); gl.uniform1i(U.uNa, na); gl.uniform1f(U.uLar, Math.max(5, agua.largo * 1.25)); gl.uniform1f(U.uAb, agua.abre); gl.uniform4fv(U['uAro[0]'], vA);
   gl.uniform1f(U.uDv, dv % 4096); gl.uniform1f(U.uEst, MAR.estira); gl.uniform1f(U.uCalma, MAR.calma); gl.uniform1f(U.uVel, (run.spd || 0) / 60); gl.uniform1f(U.uMv, Math.max(0.05, (run.spd || 0) / 60 * MAR.barrido)); gl.uniform1f(U.uT, t % 3600); gl.uniform1f(U.uRizo, MAR.rizo);
+  solAhora.x = sol ? sol.x : W / 2; solAhora.y = sol ? sol.y : HOR - 12; solAhora.f = sol ? 1 - Math.min(1, tapado || 0) : 0;
   const s = sol || { x: W / 2, y: HOR - 12 }, sx = (s.x - W / 2) / F, sy = Math.max(0.05, (HOR - s.y) / F), sl = Math.hypot(sx, sy, 1);
   gl.uniform3f(U.uS, sx / sl, sy / sl, 1 / sl); gl.uniform1f(U.uSol, sol ? 1 - Math.min(1, tapado || 0) : 0);
   const k = F / PZ, ax = W / 2 + (plane.x - cam.x + bendW(PZ)) * k, ay = HOR + (cam.y - plane.y) * k;
   gl.uniform4f(U.uAvion, (M.a * ax + M.c * ay + M.e) / cw * AN, (M.b * ax + M.d * ay + M.f) / ch * AL, 150, 62);
-  gl.uniform1i(U.uProt, MAR.protege); gl.uniform2f(U.uRes, AN, AL);
+  gl.uniform1i(U.uProt, MAR.protege); gl.uniform1f(U.uEl, upgrade('elementos') ? 1 : 0); gl.uniform2f(U.uRes, AN, AL);
   if (!tierra || tierra.agua) gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, (COLS + 1) * 2, FILAS);
   if (tierra) {
     // LO DEL HORIZONTE (el buque de la aproximacion, la flota) va ENTRE el agua y la tierra: los cerros lo tapan. Se vuelca el

@@ -247,6 +247,12 @@ Todo lo que pinta. `draw()` en `game.js` gestiona los transforms y delega acá.
 | `enemies.js` | hojas horneadas de enemigos y props (helo, jet, vehículos, barcaza, globo, AA, carpa, depósito, puesto, fragata) — cajas medidas sobre el alfa; `world.js` cae a su dibujo a mano si una hoja no cargó |
 | `soldiers.js` | hoja **horneada** de los soldados (correr × 6 / cuerpo a tierra, × guarnición y desembarco) |
 | `boom.js` / `blast.js` | hongo de bomba / bola de fuego frontal (hojas de explosión) |
+| `explosion_nueva.js` | UPGRADE, pieza `explosiones`: todo lo que explota (bombas, blancos, aviones en vuelo, LAS ISLAS). Hoja `world/explosions/fina.png` + `data/explosiones.js`, simulada con `tools/blender/explosion_simula.py` → `explosion_luz.py` → `explosion_empaca.py`; se tiñe con la luz del clima. `boom.js`, `blast.js`, `estallido_avion.js`, `pulso.js` y `world.js` la llaman y, apagada, dibujan lo de antes |
+| `fuego_nuevo.js` | UPGRADE, pieza `fuego`: trazadoras (ámbar lo propio, rojo lo que viene), chispazos de impacto (metal, tierra, choque), columnas de tierra y nubes negras de la antiaérea. Los impactos los anota `core/impactos.js` (`impacta`), que no toca daño ni tiempos. La llaman `ammo.js`, `aden.js`, `recibe.js`, `artilleria.js`, `columna.js`, `chispas.js`, `copos.js`, `world.js` y `game.js` |
+| `municion_nueva.js` | UPGRADE, pieza `fuego`: bombas, Sea Cat, Sea Wolf y Sea Dart con luz del clima, llama y estela. Hoja `ammo/fina.png`, horneada con `tools/blender/municion_fina.py` |
+| `avion_roto.js` | UPGRADE, pieza `fuego`: el avión que choca, partido por donde pegó, y el ala o la cola que sale volando (cortadas de la misma hoja). Qué parte pegó lo dice `core/rotura.js`, que anota `systems/collision.js`; la caída, `core/fx.js` (`rompeParte`). No cambia qué choque mata |
+| `eyeccion_nueva.js` | UPGRADE, pieza `fuego`: el piloto que se eyecta (asiento con cohete, cabina que vuela, paracaídas, llegada al agua o a la tierra), con luz del clima, sombra y reflejo. Hoja `eyectado_up.png` y puntos de las cuerdas `data/eyeccion_puntos.js`, los dos de `tools/blender/eyeccion_fina.py`. Cuándo salta y por dónde va, en `core/fx.js`; en el pasillo la cámara lo sigue desde `camEyec` (`game.js`). Prueba en LAS ISLAS: `tools/fixture_eyeccion.js` |
+| `mira_bombardeo.js` | UPGRADE, pieza `fuego`: curva de caída, aro y mira del buque. Gris todavía no, ámbar preparate, verde soltá. El verde de soltá (`SOLTA`) vale también con UPGRADE apagado, porque los textos del tutorial lo nombran |
 | `miras.js` | la hoja de miras (`assets/miras.webp`), que elige la fila MIRA de **MEJORAS DEL PICHÓN** |
 | `hud.js` | instrumentos, avisos, barra de objetivo, cuenta regresiva del despegue, tablero del escuadrón |
 | `squad.js` | la formación del despegue (y su salida de plano) + la sobreimpresión de la cinemática del relevo |
@@ -282,7 +288,7 @@ Lo que queda es genuinamente el pegamento:
 | que ←/→ rolen en vez de mover de costado | `cfg.control` + `bankStep`/`bankVx` en `core/physics.js`, aplicados en `systems/flight.js` |
 | una perilla de ajuste (zona de vuelo, momentum) | `data/tuning.js` |
 | a qué altura vuela un enemigo, o el techo de radar | `data/tuning.js` (`SPAWN_Y`, `RADAR_ALT`) — **una sola fuente para los tres terrenos** |
-| **una mejora visual nueva** (UPGRADE) | `core/upgrade.js`: se anota en `PIEZAS` y se consulta con `upgrade('nombre')` donde se dibuja. Todas van con un solo interruptor, OPCIONES → Video → UPGRADE, apagado de fábrica; no llevan fila propia. Prendido, va de principio a fin de la misión y con cualquier clima: los colores de cada cielo, en `render/climas_nuevos.js` |
+| **una mejora visual nueva** (UPGRADE) | `core/upgrade.js`: se anota en `PIEZAS` y se consulta con `upgrade('nombre')` donde se dibuja. Todas van con un solo interruptor, OPCIONES → Video → UPGRADE, prendido de fábrica desde el 23/12; no llevan fila propia. Prendido, va de principio a fin de la misión y con cualquier clima: los colores de cada cielo, en `render/climas_nuevos.js` |
 | desde qué distancia se ven los enemigos | `data/tuning.js` (`SPAWN_Z`) + `APPROACH_*` en `render/world.js` — **no** es `F` (ver el comentario de `SPAWN_Z`) |
 | agregar un buque / sus zonas críticas | `data/ships.js` (es data; la lógica de ARENA y del fallback es genérica) |
 | una misión nueva | `data/missions.js` |

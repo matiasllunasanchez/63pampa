@@ -21,43 +21,50 @@ function rampa(dia, gris, luz) {
 // esp: la espuma · lz: la luz sobre lo demas (roca mojada, bajio, charcos) · tope: lo mas claro que puede salir · b1/b2: el aire de cerca y de lejos
 // amb: la luz del cielo sobre la tierra · sol: cuanta del sol · bruma: el velo de los costados · astro: el color del destello, o null (tapado)
 const C = {
-  dusk: { ref: [[.80,.47,.20],[.72,.36,.13],[.47,.27,.17],[.23,.17,.17]], hondo: [.040,.066,.090], cuerpo: [.066,.100,.122], brillo: [1,.62,.26], esp: [1,1,1], lz: [1,1,1], tope: [.98,.90,.72], topeT: [.93,.80,.58],
+  dusk: { elS: [.46,.40,.50], elL: [1.12,.80,.60], elF: [1,.74,.40,.95], elA: [.30,.17,.11], ref: [[.80,.47,.20],[.72,.36,.13],[.47,.27,.17],[.23,.17,.17]], hondo: [.040,.066,.090], cuerpo: [.066,.100,.122], brillo: [1,.62,.26], esp: [1,1,1], lz: [1,1,1], tope: [.98,.90,.72], topeT: [.93,.80,.58],
     b1: [.335,.225,.185], b2: [.62,.33,.18], amb: 1, sol: 1, dia: 0, gris: 0, luz: [1,1,1], bruma: '#c4693a', astro: '255,176,92', polvo: [1,1,1],
     sierra: { hz: [226,104,40], t: [[44,22,30],[58,29,35],[78,38,39],[108,52,42],[146,72,46],[206,128,88]] } },
-  dawn: { ref: [[.88,.62,.42],[.70,.50,.40],[.38,.38,.40],[.20,.27,.31]], hondo: [.032,.074,.090], cuerpo: [.058,.122,.134], brillo: [1,.74,.42], esp: [1,1.04,1.14], lz: [1,1,1.02], tope: [.98,.93,.82], topeT: [.95,.86,.68],
+  dawn: { elS: [.56,.54,.62], elL: [1.10,.96,.84], elF: [1,.86,.62,.85], elA: [.30,.26,.25], ref: [[.88,.62,.42],[.70,.50,.40],[.38,.38,.40],[.20,.27,.31]], hondo: [.032,.074,.090], cuerpo: [.058,.122,.134], brillo: [1,.74,.42], esp: [1,1.04,1.14], lz: [1,1,1.02], tope: [.98,.93,.82], topeT: [.95,.86,.68],
     b1: [.40,.33,.28], b2: [.74,.52,.37], amb: 1.12, sol: 1, dia: .5, gris: .05, luz: [1,.99,.95], bruma: '#c79a78', astro: '255,196,120', polvo: [1.05,1.05,1.05],
     sierra: { hz: [222,158,116], t: [[42,40,50],[54,50,58],[74,64,68],[106,84,78],[150,112,88],[226,186,150]] } },
-  clear: { ref: [[.80,.80,.75],[.62,.71,.76],[.37,.49,.59],[.22,.33,.44]], hondo: [.030,.086,.106], cuerpo: [.056,.148,.168], brillo: [.86,.80,.66], esp: [1.08,1.20,1.42], lz: [1,1.10,1.22], tope: [1,.98,.94], topeT: [.97,.94,.84],
+  clear: { elS: [.52,.62,.74], elL: [1.05,1.05,1.02], elF: [1,.98,.90,.80], elA: [.18,.30,.36], ref: [[.80,.80,.75],[.62,.71,.76],[.37,.49,.59],[.22,.33,.44]], hondo: [.030,.086,.106], cuerpo: [.056,.148,.168], brillo: [.86,.80,.66], esp: [1.08,1.20,1.42], lz: [1,1.10,1.22], tope: [1,.98,.94], topeT: [.97,.94,.84],
     b1: [.47,.51,.51], b2: [.72,.75,.74], amb: 1.55, sol: .62, dia: .92, gris: .04, luz: [1,1,.97], bruma: '#c3ccce', astro: '255,236,180', polvo: [1.25,1.35,1.5],
     sierra: { hz: [196,206,208], t: [[36,48,58],[48,61,70],[68,81,86],[94,104,102],[134,138,124],[226,232,234]] } },
-  sun: { ref: [[.72,.84,.92],[.52,.72,.87],[.28,.50,.72],[.16,.34,.57]], hondo: [.024,.096,.128], cuerpo: [.046,.172,.198], brillo: [.80,.78,.70], esp: [1.10,1.24,1.50], lz: [1,1.14,1.32], tope: [1,1,1], topeT: [.98,.96,.88],
+  sun: { elS: [.54,.66,.80], elL: [1.12,1.12,1.06], elF: [1,.99,.92,.80], elA: [.14,.32,.42], ref: [[.72,.84,.92],[.52,.72,.87],[.28,.50,.72],[.16,.34,.57]], hondo: [.024,.096,.128], cuerpo: [.046,.172,.198], brillo: [.80,.78,.70], esp: [1.10,1.24,1.50], lz: [1,1.14,1.32], tope: [1,1,1], topeT: [.98,.96,.88],
     b1: [.47,.56,.60], b2: [.66,.79,.88], amb: 1.7, sol: .50, dia: 1, gris: 0, luz: [1.04,1.04,1], bruma: '#c6dcea', astro: '255,232,168', polvo: [1.35,1.45,1.6],
     sierra: { hz: [172,204,226], t: [[34,52,68],[46,66,80],[64,86,96],[90,110,110],[130,144,130],[232,240,246]] } },
-  cloudy: { ref: [[.66,.70,.71],[.55,.59,.61],[.41,.45,.48],[.30,.34,.38]], hondo: [.044,.074,.086], cuerpo: [.080,.124,.136], brillo: [0,0,0], esp: [1.02,1.14,1.36], lz: [.88,1,1.14], tope: [.94,.95,.94], topeT: [.86,.87,.82],
+  cloudy: { elS: [.60,.66,.70], elL: [.96,1.0,1.0], elF: [.86,.90,.90,.55], elA: [.24,.31,.34], ref: [[.66,.70,.71],[.55,.59,.61],[.41,.45,.48],[.30,.34,.38]], hondo: [.044,.074,.086], cuerpo: [.080,.124,.136], brillo: [0,0,0], esp: [1.02,1.14,1.36], lz: [.88,1,1.14], tope: [.94,.95,.94], topeT: [.86,.87,.82],
     b1: [.42,.45,.46], b2: [.60,.64,.65], amb: 2.15, sol: 0, dia: 1, gris: .32, luz: [.86,.89,.88], bruma: '#b4bcc0', astro: null, polvo: [1.0,1.1,1.25],
     sierra: { hz: [160,168,170], t: [[40,48,54],[52,60,65],[70,78,82],[92,98,99],[116,121,119],[196,202,204]] } },
   // (de noche y con tormenta encima va el velo azul de data/noche.js, que se come dos tercios del contraste: aca va de mas)
-  storm: { ref: [[.74,.80,.84],[.60,.66,.72],[.40,.46,.52],[.24,.29,.35]], hondo: [.030,.050,.066], cuerpo: [.120,.170,.195], brillo: [0,0,0], esp: [1.12,1.30,1.60], lz: [.85,1,1.2], tope: [1,1,1], topeT: [.96,.98,.96],
+  storm: { elS: [.70,.86,.98], elL: [1.45,1.62,1.75], elF: [.95,1,1,1], elA: [.24,.33,.40], ref: [[.74,.80,.84],[.60,.66,.72],[.40,.46,.52],[.24,.29,.35]], hondo: [.030,.050,.066], cuerpo: [.120,.170,.195], brillo: [0,0,0], esp: [1.12,1.30,1.60], lz: [.85,1,1.2], tope: [1,1,1], topeT: [.96,.98,.96],
     b1: [.44,.50,.55], b2: [.58,.65,.71], amb: 3.0, sol: 0, dia: 1, gris: .40, luz: [.98,1.04,1.08], bruma: '#7d8890', astro: null, polvo: [1.1,1.2,1.4],
     sierra: { hz: [112,124,136], t: [[18,22,28],[26,32,38],[40,47,54],[60,69,75],[86,95,100],[190,202,208]] } },
-  night: { ref: [[.66,.80,.98],[.50,.63,.84],[.28,.39,.60],[.14,.21,.37]], hondo: [.024,.044,.074], cuerpo: [.100,.150,.205], brillo: [.62,.68,.74], esp: [1.05,1.28,1.65], lz: [.8,1,1.35], tope: [1,1,1], topeT: [.94,1,1],
+  night: { elS: [.58,.74,.98], elL: [1.25,1.45,1.75], elF: [.88,.96,1,1], elA: [.18,.27,.42], ref: [[.66,.80,.98],[.50,.63,.84],[.28,.39,.60],[.14,.21,.37]], hondo: [.024,.044,.074], cuerpo: [.100,.150,.205], brillo: [.62,.68,.74], esp: [1.05,1.28,1.65], lz: [.8,1,1.35], tope: [1,1,1], topeT: [.94,1,1],
     b1: [.36,.46,.60], b2: [.48,.62,.80], amb: 2.7, sol: .45, dia: 1, gris: .50, luz: [.92,1.04,1.24], bruma: '#6f86ab', astro: '188,214,255', polvo: [1.1,1.3,1.6],
     sierra: { hz: [96,122,164], t: [[12,18,32],[18,27,44],[32,44,66],[54,70,96],[88,108,138],[200,218,240]] } },
 };
 C.moon = { ...C.night, ref: [[.74,.82,.92],[.56,.64,.76],[.32,.39,.50],[.17,.22,.32]], b2: [.54,.63,.74] };
-const CLAVES = ['ref', 'hondo', 'cuerpo', 'brillo', 'esp', 'lz', 'tope', 'topeT', 'b1', 'b2', 'amb', 'sol', 'rampa', 'polvo', 'ch1', 'ch2'];
+const CLAVES = ['ref', 'hondo', 'cuerpo', 'brillo', 'esp', 'lz', 'tope', 'topeT', 'b1', 'b2', 'amb', 'sol', 'rampa', 'polvo', 'ch1', 'ch2', 'elS', 'elL', 'elF', 'elA'];
 for (const c of Object.values(C)) { c.rampa = rampa(c.dia, c.gris, c.luz); c.ref = c.ref.flat();
   c.ch1 = c.dia ? c.cuerpo.map((v, i) => v * 0.7 + c.ref[6 + i] * 0.35) : [.070, .072, .088]; c.ch2 = c.dia ? c.ref.slice(6, 9).map((v, i) => v * 0.6 + c.ref[3 + i] * 0.3) : [.205, .130, .100]; }   // los charcos: agua quieta con el cielo adentro
 const mez = (a, b, k) => (typeof a === 'number' ? a + (b - a) * k : Float32Array.from(a, (v, i) => v + (b[i] - v) * k));
 const hex = c => '#' + c.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
 
 let cual = null, antes = null, hoy = null, kHoy = -1;
-const nombre = () => (C[cfg.sky] ? cfg.sky : 'dusk');
+// LAS ISLAS traen su propio clima (systems/islas/clima.js): game.js lo pone aca por cuadro, y todo lo que toma la luz de `clima()` va con el
+let deIslas = null;
+export function climaDeIslas(q) { deIslas = q; }   // { de, a, k } con los nombres de C, o null: manda el cielo elegido
+/** El cielo que alumbra: el de las islas si estas en ellas, si no el elegido. */
+export const enLasIslas = () => !!deIslas;
+export const cieloDeLuz = () => (deIslas ? deIslas.a : cfg.sky);
+const nombre = () => (deIslas ? deIslas.a : C[cfg.sky] ? cfg.sky : 'dusk');
 /** EL CLIMA DE AHORA, ya mezclado. Si el cielo cambia fundiendose (el frente de tormenta: render/theme.js) la luz va con el; si cambia de
  *  golpe (otra mision), de golpe. `mezcla` = 0..1 de avance y `antes` = el cielo que se va (render/cielo_nuevo.js los funde igual). */
 export function clima() {
-  const n = nombre(), u = temaMezcla();
-  if (n !== cual) { antes = cual && u !== null ? cual : null; cual = n; kHoy = -1; }
+  const n = nombre(), u = deIslas ? (deIslas.de && deIslas.de !== n ? deIslas.k : null) : temaMezcla();
+  if (deIslas) { const d = u === null ? null : deIslas.de; if (n !== cual || d !== antes) { cual = n; antes = d; kHoy = -1; } }
+  else if (n !== cual) { antes = cual && u !== null ? cual : null; cual = n; kHoy = -1; }
   if (u === null) antes = null;
   const k = antes ? Math.round(u * u * (3 - 2 * u) * 48) / 48 : 1;
   if (k === kHoy) return hoy;

@@ -11,6 +11,7 @@ import { cfg } from '../core/state.js';
 import { blanco, altoEn, zVista, cajaSistema } from '../core/blanco.js';
 import { drawColumna } from './columna.js';
 import { nombresQueEntran } from '../core/hueco.js';
+import { etiqueta, corchete, medida } from './marcas.js';
 import { SISTEMAS, SIS_MARCAS_Z, SIS_ORDEN, ESCOLTA } from '../data/sistemas_buque.js';
 import { BL } from '../data/blanco.js';
 import { P } from '../data/palette.js';
@@ -23,6 +24,7 @@ import { T, tx, buqueTx } from '../core/i18n.js';
 import * as enemyArt from './enemies.js';
 import { drawMira, drawMiraBrillo, miraEsquinas, VERDE_LOCK } from './miras.js';
 import * as fuego from './fuego.js';
+import { miraBombaNueva, reglaBuque, SOLTA } from './mira_bombardeo.js';
 import { nocheDe, luzNoche } from './noche.js';
 import { reflejoLuz, nucleoLuz } from './luces_enemigos.js';
 import { detras } from './oclusion.js';
@@ -32,7 +34,8 @@ const VERDE_SUELTA = '#e8a33d';
 /** EL MOMENTO PERFECTO DE LA BOMBA (19/12, el autor via DEMO: "la mira del tiro de bomba PERFECTO no se distingue del amarillo, deberia
  *  ser ROJA CON GLOW y parpadeante"): la mira y las marcas de al lado, en rojo. TITILA: veces por segundo; BAJA: cuanto queda en el
  *  momento apagado (nunca se va del todo: el punto no se pierde). */
-const PERFECTO = { COL: '#ff2d1f', NUCLEO: '#ff5440', TITILA: 6, BAJA: 0.5 };
+// (23/12, el autor, con la mira tapada por los avisos de los tiros: "el rojo se pierde me parece"): de rojo a VERDE, con UPGRADE y sin el
+const PERFECTO = { COL: SOLTA.col, NUCLEO: SOLTA.nucleo, TITILA: 6, BAJA: 0.5 };
 const perfectoLate = () => Math.floor(performance.now() / 1000 * PERFECTO.TITILA * 2) % 2 === 0;
 
 /** El buque, en el mundo. Va ANTES de los obstaculos del pasillo: casi siempre es lo mas lejano. */
@@ -261,30 +264,20 @@ function drawSistemas(z, apE) {
     const gris = sis.estado === 'fuera' && run.t - sis.cambioT < SIS_GRIS_T;
     if (conCorchetes && (sis.estado !== 'fuera' || gris)) {
       const col = SIS_COL[sis.estado];
-      const t = Math.max(1, Math.round(k * 0.25)), a = Math.max(2, Math.round(Math.min(hw, hh) * 0.6));
-      const xl = Math.round(p.x - hw - 1), xr = Math.round(p.x + hw + 1), yt = Math.round(p.y - hh - 1), yb = Math.round(p.y + hh + 1);
+      const xl = p.x - hw - 1, xr = p.x + hw + 1, yt = p.y - hh - 1, yb = p.y + hh + 1;
       ctx.globalAlpha = apE * entra * (sis.estado === 'vivo' ? late : gris ? 1 - (run.t - sis.cambioT) / SIS_GRIS_T : 0.9);
-      px(xl, yt, a, t, col); px(xl, yt, t, a, col);
-      px(xr - a, yt, a, t, col); px(xr - t, yt, t, a, col);
-      px(xl, yb - t, a, t, col); px(xl, yb - a, t, a, col);
-      px(xr - a, yb - t, a, t, col); px(xr - t, yb - a, t, a, col);
+      corchete(xl, yt, xr, yb, col, { g: k > 1.5 ? 0.75 : 0.5 });
       // el nombre, chico, arriba del corchete: solo cuando ya se lo puede leer
-      if (k > 0.55) {
-        ctx.font = 'bold 6px monospace';
-        const txt = tx(sis.nombre), w = ctx.measureText(txt).width;
-        nombres.push({ id: i, orden: ordenSis(sis.tipo), x: p.x - w / 2, y: yt - 7, w, h: 6, cx: p.x, yt, txt, col, a: ctx.globalAlpha });
+      if (k > 0.55 && !run.seLock) {   // (22/12: con el buque FIJADO para el Exocet, solo el nombre del buque)
+        const txt = tx(sis.nombre), [w, h] = medida(txt);
+        nombres.push({ id: i, orden: ordenSis(sis.tipo), x: p.x - w / 2, y: yt - 1.5 - h, w, h, cx: p.x, yt: yt - 1.5, txt, col, a: ctx.globalAlpha });
       }
     }
   }
   // LOS NOMBRES, SOLO LOS QUE ENTRAN (19/12, SIS_ORDEN): de lejos uno o dos; de cerca van apareciendo los demas
   nombres.sort((a, b) => a.orden - b.orden || a.id - b.id);
   nombresPuestos = nombresQueEntran(nombres, nombresPuestos);
-  ctx.font = 'bold 6px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
-  for (const n of nombres) if (nombresPuestos.has(n.id)) {
-    ctx.globalAlpha = n.a;
-    ctx.fillStyle = '#0a0e11'; ctx.fillText(n.txt, n.cx + 1, n.yt);
-    ctx.fillStyle = n.col; ctx.fillText(n.txt, n.cx, n.yt - 1);
-  }
+  ctx.globalAlpha = 1; for (const n of nombres) if (nombresPuestos.has(n.id)) etiqueta(n.txt, n.cx, n.yt, n.col, { alfa: n.a });
   ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   ctx.globalAlpha = 1;
 }
@@ -490,7 +483,7 @@ const CORCHETE_VERDE = '#5fd35f';   // (el verde del EXCELENTE: el mismo de los 
 function corchetes(listo, alt, previa, lado, vis) {
   if (blanco.z > BL.VISIBLE_Z || blanco.z < PZ) return;
   const z = zVista(blanco.z);
-  const s = proj(BL.X, blanco.base, z), k = s.k;
+  const s = proj(BL.X, blanco.base, z);
   // CON TAMAÑO MINIMO: a la distancia de suelta la zona real mide 14 x 4 px y los corchetes se
   // confundian con las marcas de la mira. Nunca mas chicos que 20 x 8: de lejos dicen "ahi", de
   // cerca abrazan la zona exacta.
@@ -500,7 +493,7 @@ function corchetes(listo, alt, previa, lado, vis) {
   const bot = s.y + 1, top = Math.min(bot - 8, proj(BL.X, blanco.base + altoEn(BL.X) * 0.55, z).y);
   // MAS GRUESOS (pedido del autor, 26/9). Eran k*0.35 con piso de 1 px, o sea una linea de un
   // pixel casi siempre: al lado de la mira verde no se leian como un marco sino como ruido.
-  const t = Math.max(1, Math.round(k * 0.35)), a = Math.max(4, (xr - xl) * 0.2);   // (27/11: mas finito)
+  // (22/12: esquinas finas con filo oscuro, las mismas de todas las marcas: render/marcas.js)
   // EN DISTANCIA DE SOLTAR, verde y titilando con el latido del tablero (render/hud.js):
   // corchetes y mira dicen "ahora" junto con la cinta, el altimetro y el estante.
   // …y ANTES, en la PREVIA (8/10): verde FIJO —llegando a la zona, corregi—; titila recien cuando es ya
@@ -522,11 +515,7 @@ function corchetes(listo, alt, previa, lado, vis) {
   // corchetes encima lo tapaban entero (playtest 23/9: "aparece cuando ya estas demasiado cerca").
   // Los corchetes entran cuando ya hay casco que abrazar.
   const cerca = blanco.z < CORCHETES_Z;
-  if (cerca) for (const [x, d] of [[xl, 1], [xr, -1]]) {
-    px(x - (d < 0 ? t : 0), top, t, bot - top, COL);
-    px(d > 0 ? x : x - a, top, a, t, COL);
-    px(d > 0 ? x : x - a, bot - t, a, t, COL);
-  }
+  if (cerca) corchete(xl, top, xr, bot, COL, { g: 0.6 });
   ctx.globalAlpha = 1;
   // …Y LA FLECHA, QUE CAMBIO DE OFICIO (pedido del autor, 26/9). Era un "IN ▼" clavado arriba del
   // buque que decia "ahi esta" — algo que el buque ya dice solo— y ahora dice lo UNICO que el
@@ -539,11 +528,7 @@ function corchetes(listo, alt, previa, lado, vis) {
   if (lock) {
     // LOCKEADO: el nombre del buque (o OBJETIVO FIJADO) donde iba EN LA MIRA, y la mira cuadrada adentro (22/12: todo en verde)
     ctx.globalAlpha = apM;
-    ctx.font = 'bold 4px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    const yTxt = top - 5, txt = buqueTx(blanco.nombre) || T('obj_fijado');
-    ctx.fillStyle = '#0a0e11'; ctx.fillText(txt, cx + 0.6, yTxt + 0.6);
-    ctx.fillStyle = VERDE_LOCK; ctx.fillText(txt, cx, yTxt);
-    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    etiqueta(buqueTx(blanco.nombre) || T('obj_fijado'), cx, top - 2, VERDE_LOCK);
     const late = Math.floor(performance.now() / 160) % 2 === 0;
     miraLock(cx, Math.round((top + bot) / 2), late ? 1 : 0.75);
     ctx.globalAlpha = 1;
@@ -553,11 +538,7 @@ function corchetes(listo, alt, previa, lado, vis) {
     // EN LA MIRA (era EXCELENTE) donde estaba la palabra de la flecha (arriba del corchete), en verde, mientras la altura este bien
     ctx.globalAlpha = apM;
     // (28/11, el autor: "EN LA MIRA, mas chico y mas cerca del barco"): 4 px, pegado arriba del corchete
-    ctx.font = 'bold 4px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    const yTxt = top - 5;
-    ctx.fillStyle = '#0a0e11'; ctx.fillText(T('bl_excelente'), cx + 0.6, yTxt + 0.6);
-    ctx.fillStyle = CORCHETE_VERDE; ctx.fillText(T('bl_excelente'), cx, yTxt);
-    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    etiqueta(T('bl_excelente'), cx, top - 2, CORCHETE_VERDE, { fuerte: true });
     ctx.globalAlpha = 1;
     return;
   }
@@ -567,11 +548,7 @@ function corchetes(listo, alt, previa, lado, vis) {
     ctx.globalAlpha = apM;
     const xp = lado > 0 ? xl - 3 + lt : xr + 3 - lt, ym = (top + bot) / 2;
     flechaLado(xp, ym, 1, 'blanco', lado);
-    ctx.font = 'bold 5px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    const tx = lado > 0 ? xp - 25 : xp + 25, txt = T(lado > 0 ? 'bl_der' : 'bl_izq');
-    ctx.fillStyle = '#0a0e11'; ctx.fillText(txt, tx + 0.6, ym + 0.6);
-    ctx.fillStyle = '#ffffff'; ctx.fillText(txt, tx, ym);
-    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    etiqueta(T(lado > 0 ? 'bl_der' : 'bl_izq'), lado > 0 ? xp - 25 : xp + 25, ym + 3.5, '#e8eef0');
     ctx.globalAlpha = 1;
   }
   // (9/12, el autor: "lo que antes decia BAJA con flechita no lo pongamos mas, ahora usamos la mira de la caida para
@@ -664,6 +641,8 @@ function ejesSuelta(h, vis) {
   const { LARGO, ZONA, BARRA } = EJES, zonaCol = armado ? PERFECTO.COL : ZONA_COL;   // (19/12: armada, roja como la mira)
   // (armado manda: en el borde de la ventana las dos cuentas pueden diferir un cuadro, y la zona no puede mentir)
   const off = Math.round(armado ? ZONA - 2 : ZONA + EJES.ABRE * (1 - Math.exp(-Math.abs(h.ejeD) / EJES.K)));
+  const nueva = miraBombaNueva(); if (nueva) reglaBuque(cx, cy, { largo: LARGO, zona: armado ? 15 : ZONA + 4, off: armado ? 18 : off + 5, alto: armado ? 11 : BARRA + 1, est: armado ? 2 : h.previa ? 1 : 0, alfa: apM });   // (23/12, UPGRADE)
+  if (!nueva) {
   ctx.save();
   // el eje, leve y gris
   ctx.globalAlpha = apM * 0.35;
@@ -683,6 +662,7 @@ function ejesSuelta(h, vis) {
     px(bx, cy - BARRA, 1, BARRA * 2 + 1, armado ? PERFECTO.COL : P.accent);
   }
   ctx.restore();
+  }
   // EN TIERRA, el costado sigue con su flecha (el casco del buque cruza el pasillo entero; la explanada no)
   if (h.lado) {
     ctx.save(); ctx.globalAlpha = apM;

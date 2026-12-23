@@ -2,6 +2,7 @@
 // minutos, mezclando de uno al otro en CLIMA_PASA s (los numeros se interpolan: la lluvia se cierra de a poco, el mar
 // crece). Lo leen: el terreno (terreno3d.js: olas, bruma, nubes, luz, nieve), game.js (la lluvia y la tormenta del
 // pasillo, y su sonido) e islas.js (el viento empuja y sacude al avion).
+import { geoExterna } from '../../core/geografia.js';
 import { CLIMAS, CLIMA_CADA, CLIMA_PASA, VIENTO_DESDE } from '../../data/islas_clima.js';
 
 const NUM = ['lluvia', 'viento', 'rafagas', 'olas', 'bruma', 'nubes', 'oscuro', 'nieveH', 'temp'];
@@ -40,8 +41,8 @@ function calcular() {
   v.tormenta = (C.de.tormenta ? 1 - e : 0) + (C.a.tormenta ? e : 0);
   const dir = (VIENTO_DESDE + 180 + C.giro) * Math.PI / 180;   // hacia donde va (0 = norte, como el rumbo)
   v.vx = Math.sin(dir) * v.viento; v.vz = -Math.cos(dir) * v.viento;
-  v.id = C.a.id; v.n = C.a.n; v.en = C.a.en;
-  C.v = v;
+  v.id = C.a.id; v.n = C.a.n; v.en = C.a.en; v.de = C.de.id; v.k = e;
+  C.v = geoExterna.clima = v;
 }
 
 export function paso(dt) {
@@ -55,7 +56,7 @@ export function paso(dt) {
 export const ahora = () => C.v;
 /** El clima nuevo que hay que anunciar (una vez), o null. */
 export function tomarAviso() { const a = C.avisar; C.avisar = null; return a; }
-export function reiniciar() { C.a = C.de = null; C.v = null; C.avisar = null; }
+export function reiniciar() { C.a = C.de = null; C.v = geoExterna.clima = null; C.avisar = null; }
 
 // SONDA: __clima() dice cual; __clima('temporal') lo pone de una; __clima('+') pasa al siguiente mezclando
 if (typeof window !== 'undefined') window.__clima = id => {

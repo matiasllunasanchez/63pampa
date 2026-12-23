@@ -6,10 +6,19 @@ const { app, BrowserWindow } = require('electron'); const path = require('path')
 const REPO = process.env.REPO || path.join(__dirname, '..'), MINIMO = 2.5;
 const CASOS = [['afuera', 60, false], ['cabina', 60, true], ['bajo', 12, false]];
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'eyec-'));
+// (el espia va ANTES que el juego: render/delante.js se guarda el drawImage de fabrica al cargar y puesto despues no se enteraba, 23/12)
+const ESPIA = path.join(tmp, 'espia.js');
+fs.writeFileSync(ESPIA, `window.__vis = [];
+    (() => { const d = CanvasRenderingContext2D.prototype.drawImage;
+      CanvasRenderingContext2D.prototype.drawImage = function (i, ...a) {
+        if (this.canvas.id === 'g' && i && /eyectado/.test(i.src || '') && this.globalAlpha > 0.5) { const m = this.getTransform(), k = a.length > 4 ? 4 : 0, x = a[k], y = a[k + 1];
+          const c = m.transformPoint({ x: x + (a[k + 2] || 0) / 2, y: y + (a[k + 3] || 0) / 2 });
+          if (c.x > 0 && c.x < this.canvas.width && c.y > 0 && c.y < this.canvas.height) window.__vis.push(performance.now()); }
+        return d.call(this, i, ...a); }; })();`);
 app.commandLine.appendSwitch('mute-audio'); app.setPath('userData', tmp); app.on('window-all-closed', () => {});
 const zz = ms => new Promise(r => setTimeout(r, ms));
 async function caso([n, alto, cabina]) {
-  const w = new BrowserWindow({ width: 1280, height: 720, show: false, webPreferences: { backgroundThrottling: false } });
+  const w = new BrowserWindow({ width: 1280, height: 720, show: false, webPreferences: { backgroundThrottling: false, preload: ESPIA, contextIsolation: false, sandbox: false } });
   const ev = s => w.webContents.executeJavaScript(s), st = () => ev('JSON.parse(__pausedbg()).state');
   await w.loadFile(path.join(REPO, 'src/index.html'), { query: { prod: '1' } });
   await zz(2500); await ev('__sobrevuelo(0)');
@@ -18,12 +27,6 @@ async function caso([n, alto, cabina]) {
   if (cabina) { await ev('__primeraPersona(true); 0'); await zz(1200); }
   // se lo sostiene en el aire hasta que salta; desde ahi, el avion vacio hace lo suyo
   await ev(`window.__trailerInmortal = true; window.__al = setInterval(() => __alto(${alto}), 16); window.__vis = []; window.__chau = null;
-    (() => { const d = CanvasRenderingContext2D.prototype.drawImage, g = document.getElementById('g');
-      CanvasRenderingContext2D.prototype.drawImage = function (i, ...a) {
-        if (i && /eyectado/.test(i.src || '') && this.globalAlpha > 0.5) { const m = this.getTransform(), k = a.length > 4 ? 4 : 0, x = a[k], y = a[k + 1];
-          const c = m.transformPoint({ x: x + (a[k + 2] || 0) / 2, y: y + (a[k + 3] || 0) / 2 });
-          if (c.x > 0 && c.x < this.canvas.width && c.y > 0 && c.y < this.canvas.height) window.__vis.push(performance.now()); }
-        return d.call(this, i, ...a); }; })();
     window.__vr = setInterval(() => { const e = JSON.parse(__eyec()).eyecto; if (e && !__chau) { __chau = performance.now(); clearInterval(__al); window.__trailerInmortal = false; } }, 8); 0`);
   await zz(300);
   const tec = (t, ks) => ev(ks.map(k => `window.dispatchEvent(new KeyboardEvent('${t}', { code: '${k}', key: '${k}', bubbles: true }))`).join(';') + '; 0');

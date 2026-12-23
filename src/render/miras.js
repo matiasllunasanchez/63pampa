@@ -8,6 +8,8 @@
 
 import { ctx, SC } from './ctx.js';
 import { P } from '../data/palette.js';
+import { upgrade } from '../core/upgrade.js';
+import { miraNueva, pegoAhora, MIRA_BASE } from './mira_nueva.js';
 
 // Recuadros MEDIDOS al pixel sobre el contenido real de cada celda. No son tercios exactos: cada
 // celda de la hoja tiene distinto aire alrededor, y cortar a 626/3 las dejaba descentradas.
@@ -46,9 +48,17 @@ function hoja(col) {
   return c;
 }
 
+/** Con UPGRADE (render/mira_nueva.js): la base se dibuja con codigo; las otras ocho, de esta hoja, estampadas al tamaño justo. */
+const lista = id => (id | 0) === MIRA_BASE || SHEET.ready && !!SHEET.crudo;
+const sello = id => (x, C, u, e) => {
+  const b = BOX[Math.max(0, Math.min(BOX.length - 1, (id | 0) - 1))], h = u * b.sh / b.sw, o = hoja(x.fillStyle); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+  for (const [i, j] of e ? [[-e, 0], [e, 0], [0, -e], [0, e]] : [[0, 0]]) x.drawImage(o, b.sx, b.sy, b.sw, b.sh, C - u / 2 + i, C - h / 2 + j, u, h);
+};
+
 /** LA MIRA CON HALO (19/12): la misma, teñida de `col` y con su resplandor, horneada una vez por mira, tamaño y color. */
 const BRILLAN = {}, HALO_AIRE = 9;
 export function drawMiraBrillo(id, cx, cy, size, alpha, col, nucleo = col) {
+  if (upgrade('mira') && lista(id)) return miraNueva(id, cx, cy, size, alpha, col, { nucleo, brillo: true, sello: sello(id) });
   if (!SHEET.ready || !SHEET.crudo) return false;
   const b = BOX[Math.max(0, Math.min(BOX.length - 1, (id | 0) - 1))], h = size * b.sh / b.sw, key = [id, size, col, nucleo].join('|');
   let c = BRILLAN[key];
@@ -70,7 +80,8 @@ export function drawMiraBrillo(id, cx, cy, size, alpha, col, nucleo = col) {
 /** Dibuja la mira `id` (1..9) centrada en (cx, cy) con `size` de lado. `col` la tiñe de otro color
  *  (por defecto, el acento del juego). Devuelve false si la hoja todavia no cargo, para que quien
  *  llama pueda pintar su propio fallback. */
-export function drawMira(id, cx, cy, size, alpha, col) {
+export function drawMira(id, cx, cy, size, alpha, col, pego = 0) {
+  if (upgrade('mira') && lista(id)) return miraNueva(id | 0 || MIRA_BASE, cx, cy, size, alpha == null ? 1 : alpha, col || P.accent, { sello: sello(id), pego });
   if (!SHEET.ready || !SHEET.crudo) return false;
   const tint = hoja(col || P.accent);
   const b = BOX[Math.max(0, Math.min(BOX.length - 1, (id | 0) - 1))];
@@ -109,7 +120,7 @@ export function miraEsquinas(cx, cy, lado, alfa, fija) {
 
 /** LA MIRA DE VUELO del avion `key`: el Super Etendard lleva la suya; los demas, la de OPCIONES. */
 export function miraVuelo(key, id, cx, cy, size, alpha) {
-  if (key !== 'supere') return drawMira(id, cx, cy, size, alpha);
+  if (key !== 'supere') return drawMira(id, cx, cy, size, alpha, undefined, upgrade('mira') ? pegoAhora() : 0);
   miraEsquinas(cx, cy, SE_BASE + size * SE_CRECE, alpha, false);
   return true;
 }

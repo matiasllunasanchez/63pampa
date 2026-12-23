@@ -8,6 +8,7 @@
 // data/planes.js ni data/skins.js. Si no cargo (build web, horno viejo) devuelve null y se dibuja como siempre.
 import { ctx } from './ctx.js';
 import { cuadro as cuadroHd } from './cuadro.js';
+import { esAvionNuevo } from './aviones_nuevos.js';
 import { SHEET_FW } from '../data/planes.js';
 
 // (la base y la FINA —sheet5, skin_<x>5, tren5, 23/11—: nivelado, en la pista, el lider se dibuja con la fina)
@@ -44,6 +45,7 @@ export function mezclaHd(dW, px) {
 
 /** Dibuja ENCIMA el mismo cuadro de la hoja de cerca, fundido. `sx..sh` es el recorte en la hoja base. */
 export function encimaHd(img, sx, sy, sw, sh, x, y, w, h, a) {
+  if (esAvionNuevo(img)) return;   // UPGRADE: ya salio fino
   const hd = a > 0.01 ? hojaHd(img) : null;
   if (!hd) return;
   const r = hd.naturalWidth / img.naturalWidth;

@@ -39,7 +39,8 @@ export const DMG = {
   death_caza: 34,
   // LA RAFAGA DEL HARRIER (7/12): "disparos que te dañen un poco como metralleta nomas". Era fatal (no estaba aca).
   // Dos tiros por rafaga: quedarse quieto varias pasadas te tira; en ESCUADRON le come la salud (SQUAD_GOLPE, abajo).
-  death_aden: 12,
+  // (23/12: 12 -> 8, "daño leve, o moderado si impactan varias veces": pegan uno o dos por rafaga)
+  death_aden: 8,
   // LA SUELTA: cruzar el buque por debajo de su silueta — "el salto" corto. Se pasaba por encima,
   // rozando antenas y palos (PREGUNTAS_HISTORICAS, "¿SE LE PASABA POR ENCIMA AL BUQUE?"): no es
   // chocar una pared, es llevarse los palos puestos. Como un misil enganchado: dos y listo.
@@ -62,7 +63,7 @@ export const DMG = {
  *  de antes — la rafaga del Harrier (ADEN.MATA = 4 en 8 s) y los tiros de popa del escape (ESC_GOLPES = 3) — que no
  *  se veian en ninguna parte: ahora cada golpe larga su "-N" y baja la aguja blanca */
 export const SQUAD_GOLPE = {
-  death_aden: 20,   // la rafaga del Harrier: 5 tiros y caes (antes 4 dentro de 8 s; ahora no se olvidan)
+  death_aden: 8,    // la rafaga del Harrier (23/12: 20 -> 8, "daño leve, o moderado si impactan varias veces")
   death_popa: 34,   // la artilleria de popa en el escape: 3 tiros, como antes
 };
 

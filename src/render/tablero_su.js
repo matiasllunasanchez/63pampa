@@ -14,6 +14,7 @@
 import { tinteMetal, filoMetal } from './unaImagen.js';
 import { ctx as LIENZO, DW as W, DH as H, U, SC, fuenteCruda } from './ctx.js';
 import { T, dec } from '../core/i18n.js';
+import { nombrePintado } from './nombres.js';
 import { cfg, plane } from '../core/state.js';
 import { run } from '../core/run.js';
 import { inp } from '../core/input.js';
@@ -24,6 +25,8 @@ import { nocheDe } from './noche.js';
 import { iconoEn } from './iconos.js';
 import { azarUI, fuerzaUI } from './temblor.js';
 import { CANON_METAL } from '../data/iconos.js';
+import { dibTiro, TINTE_BAÑO } from './canon_metal.js';
+import { dibSombra, dibHundido, dibVidrio, tonosBoca, luz, SOMBRA_AGUJA } from './caja_reloj.js';
 import { GAS_ZONAS, REGULADOR, METRALLAS } from '../data/tuning.js';
 
 let K = null;   // lo que presta hud.js: las medidas de la fila y sus dibujos (ver prestaSu)
@@ -119,29 +122,33 @@ export function drawPanelSu(k) {
 const CHICO = 0.95, R = 11.3, CA0 = Math.PI * 0.77, CAW = Math.PI * 1.46, cAng = v => CA0 + CAW * lim(v);
 const LUG = 13;   // el centro
 const chico = (x, y, f) => { ctx.save(); ctx.translate(x + LUG, y + LUG); ctx.scale(CHICO, CHICO); ctx.translate(-LUG, -LUG); f(); ctx.restore(); };
-const chicoG = (g, f) => { g.translate(14, 14); g.scale(CHICO, CHICO); g.translate(-LUG, -LUG); f(); };   // (la pieza horneada mide 28: el bisel pasa un pelo de los 26)
-function caraReloj(g, met) {
+const chicoG = (g, f, m = 1) => { g.translate(LUG + m, LUG + m); g.scale(CHICO, CHICO); g.translate(-LUG, -LUG); f(); };   // (`m` = el margen de la pieza horneada: el bisel pasa un pelo de los 26, y su sombra, mas)
+const SOM = 3, CARA_SU = ['#030404', '#090c0d', '#171d20'];   // el margen de lo que lleva sombra; y la cara, casi negra (la de chapa es mas clara)
+/** La sombra de un boton o de una ventana sobre el panel (render/caja_reloj.js). */
+function sombraSu(x, y, w, h, r) { const c = K.horno('su:sombra:' + w.toFixed(2) + 'x' + h, w + 2 * SOM, h + 2 * SOM, (g, k) => dibSombra(g, k, SOM, w, h, r)); if (c) ctx.drawImage(c, x - SOM, y - SOM, w + 2 * SOM, h + 2 * SOM); }
+/** El bisel, el fondo y los numeros de la escala, pintados en el (22/12, el autor: "sin borde, metelo detras"): la aguja y la luz de la alarma les pasan por delante. */
+function caraReloj(g, k, met, nums) {
   chicoG(g, () => {
     const cx = LUG, cy = LUG, l = g.createLinearGradient(0, 0, met ? 26 : 0, 26);
-    if (met) { l.addColorStop(0, met.g || met.h); l.addColorStop(0.45, met.h); l.addColorStop(1, met.s); } else { l.addColorStop(0, '#6a7477'); l.addColorStop(0.5, '#363e41'); l.addColorStop(1, '#22282a'); }
-    g.fillStyle = '#040505'; g.beginPath(); g.arc(cx, cy, 13.3, 0, TAU); g.fill(); g.fillStyle = l; g.beginPath(); g.arc(cx, cy, 12.9, 0, TAU); g.fill();
-    g.fillStyle = '#07090a'; g.beginPath(); g.arc(cx, cy, 11.9, 0, TAU); g.fill();
+    if (met) { l.addColorStop(0, met.g); l.addColorStop(0.22, met.h); l.addColorStop(0.5, met.g); l.addColorStop(0.78, met.s); l.addColorStop(1, met.g); } else { l.addColorStop(0, '#6a7477'); l.addColorStop(0.5, '#363e41'); l.addColorStop(1, '#22282a'); }
+    // (22/12: el aro apoya en el panel —su sombra—, cae hacia adentro y la cara queda hundida: render/caja_reloj.js)
+    const disco = (r, f) => { g.fillStyle = f; g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.fill(); };
+    dibSombra(g, k, -0.3, 26.6, 26.6, 13.3); disco(13.3, '#040505'); disco(13, l); disco(12.6, luz(g, 26, tonosBoca(met).canto)); disco(11.8, luz(g, 26, CARA_SU));
     const q = g.createRadialGradient(cx, cy, 5, cx, cy, 11.9); q.addColorStop(0, 'rgba(150,215,200,0.02)'); q.addColorStop(1, 'rgba(150,215,200,0.13)'); g.fillStyle = q; g.beginPath(); g.arc(cx, cy, 11.9, 0, TAU); g.fill();
-  });
+    dibHundido(g, k, 26, c => { c.moveTo(cx + 11.8, cy); c.arc(cx, cy, 11.8, 0, TAU); });
+    g.font = fN(3.4); g.textAlign = 'center'; g.fillStyle = BLANCO;
+    if (nums) [0.25, 0.5, 0.75].forEach((v, i) => { const a = cAng(v); g.fillText(nums[i], cx + Math.cos(a) * (R - 4.5), cy + Math.sin(a) * (R - 4.5) + 1.2); });
+  }, SOM);
 }
-/** Lo que va ENCIMA de la aguja: rayas, numeros (con su sombra: la aguja pasa por atras y el 75 no se tapa), la ventanita y el vidrio. */
-function frenteReloj(g, nums) {
+/** Lo que va ENCIMA de la aguja: las rayas y el vidrio. */
+function frenteReloj(g) {
   chicoG(g, () => {
     const cx = LUG, cy = LUG;
     for (let i = 0; i <= 20; i++) {
       const a = cAng(i / 20), L = i % 5 ? 1.4 : 2.4; g.strokeStyle = i % 5 ? 'rgba(236,242,240,0.65)' : BLANCO; g.lineWidth = i % 5 ? 0.33 : 0.55;
       g.beginPath(); g.moveTo(cx + Math.cos(a) * (R - L), cy + Math.sin(a) * (R - L)); g.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R); g.stroke();
     }
-    g.font = fN(3.4); g.textAlign = 'center'; g.lineJoin = 'round';
-    [0.25, 0.5, 0.75].forEach((v, i) => { const a = cAng(v), x = cx + Math.cos(a) * (R - 4.5), y = cy + Math.sin(a) * (R - 4.5) + 1.2; g.strokeStyle = '#07090a'; g.lineWidth = 1.5; g.strokeText(nums[i], x, y); g.fillStyle = BLANCO; g.fillText(nums[i], x, y); });
-    g.fillStyle = '#000'; g.beginPath(); g.roundRect(cx - 7.2, cy + 5.4, 14.4, 5.4, 0.6); g.fill(); g.strokeStyle = 'rgba(150,164,160,0.6)'; g.lineWidth = 0.3; g.stroke();
-    g.save(); g.beginPath(); g.arc(cx, cy, 11.9, 0, TAU); g.clip(); const v = g.createLinearGradient(cx - 8, cy - 12, cx + 2, cy); v.addColorStop(0, 'rgba(255,255,255,0.16)'); v.addColorStop(1, 'rgba(255,255,255,0)');
-    g.fillStyle = v; g.beginPath(); g.ellipse(cx - 3, cy - 7.5, 11, 5.5, -0.45, 0, TAU); g.fill(); g.restore();
+    dibVidrio(g, 26, 'redondo', 11.8);
   });
 }
 const arcoR = (r, a, b, col, w) => { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.arc(LUG, LUG, r, cAng(a), cAng(b)); ctx.stroke(); };
@@ -158,10 +165,18 @@ function noFunciona(cx, cy, w) {
  *        tiembla, met, roto, falla 0..3, sinAguja } */
 function relojSu(x, y, o) {
   const muerto = o.falla >= 3, al = o.alarma && !muerto;
-  const cara = K.horno('su:cara:' + (o.met ? o.met.h : ''), 28, 28, g => caraReloj(g, o.met)); if (cara) ctx.drawImage(cara, x - 1, y - 1, 28, 28);
-  tinteMetal(x, y, 26, 26, () => { ctx.arc(x + 13, y + 13, 12.3, 0, TAU); ctx.moveTo(x + 13 + 11.3, y + 13); ctx.arc(x + 13, y + 13, 11.3, 0, TAU); });
+  const cara = K.horno('su:cara:' + (o.met ? o.met.h : '') + ':' + (muerto ? '' : o.nums.join()), 26 + 2 * SOM, 26 + 2 * SOM, (g, k) => caraReloj(g, k, o.met, muerto ? null : o.nums)); if (cara) ctx.drawImage(cara, x - SOM, y - SOM, 26 + 2 * SOM, 26 + 2 * SOM);
+  ctx.save(); if (o.met) ctx.globalAlpha *= TINTE_BAÑO; tinteMetal(x, y, 26, 26, () => { ctx.arc(x + 13, y + 13, 12.3, 0, TAU); ctx.moveTo(x + 13 + 11.3, y + 13); ctx.arc(x + 13, y + 13, 11.3, 0, TAU); }); ctx.restore();
   chico(x, y, () => {
     const cx = LUG, cy = LUG;
+    // EL VALOR, PINTADO EN EL FONDO (22/12, el autor: "sin el fondo negro… los numeros directo atras", "2/3", "sin borde, metelo
+    // detras"): antes iba en una ventanita negra, encima. Ahora la luz de la alarma, la aguja y el vidrio le pasan por delante.
+    // En alarma va CLARO, como el 25 y el 75 ("Pasalo, en claro"): en rojo se perdia sobre el fondo rojo, y del aviso ya se encargan el aro y la aguja
+    if (!muerto) {
+      const col = al ? BLANCO : o.colTxt || BLANCO; ctx.textAlign = 'left';
+      ctx.font = fN(2); const wu = o.uni ? ctx.measureText(o.uni).width + 0.4 : 0; ctx.font = fN(3.27); const wt = ctx.measureText(o.txt).width, x0 = cx - (wt + wu) / 2;
+      ctx.fillStyle = col; ctx.fillText(o.txt, x0, cy + 9.2); if (o.uni) { ctx.font = fN(2); ctx.fillStyle = al ? col : '#9fb0ab'; ctx.fillText(o.uni, x0 + wt + 0.4, cy + 9.13); }
+    }
     if (al) { const g = ctx.createRadialGradient(cx, cy, 5, cx, cy, 11.9); g.addColorStop(0, 'rgba(255,60,34,0.02)'); g.addColorStop(1, 'rgba(255,60,34,0.42)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, 11.9, 0, TAU); ctx.fill(); }
     ctx.lineCap = 'butt';
     if (!muerto) {
@@ -171,9 +186,12 @@ function relojSu(x, y, o) {
     }
     if (o.centro) o.centro(cx, cy);
   });
-  const frente = K.horno('su:frente:' + o.nums.join(), 28, 28, g => frenteReloj(g, o.nums));
+  const frente = K.horno('su:frente', 28, 28, frenteReloj);
   const aguja = () => chico(x, y, () => {
     const cx = LUG, cy = LUG, a = cAng(o.v) + (o.tiembla || 0), ca = al ? VF.roja : o.colAguja || '#ffffff';
+    // su sombra en la cara
+    ctx.save(); ctx.globalAlpha *= SOMBRA_AGUJA.A; ctx.translate(cx + SOMBRA_AGUJA.X, cy + SOMBRA_AGUJA.Y); ctx.strokeStyle = ctx.fillStyle = '#000'; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.moveTo(-Math.cos(a) * 2.2, -Math.sin(a) * 2.2); ctx.lineTo(Math.cos(a) * (R - 0.8), Math.sin(a) * (R - 0.8)); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, 1.6, 0, TAU); ctx.fill(); ctx.restore();
     brasaGira('aguja' + ca, cx, cy, a, 5, 3, R + 2, 3, () => { glow(ca, 1); ctx.strokeStyle = ca; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(-2.2, 0); ctx.lineTo(R - 0.8, 0); ctx.stroke(); });
     ctx.save(); ctx.strokeStyle = ca; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(cx - Math.cos(a) * 2.2, cy - Math.sin(a) * 2.2); ctx.lineTo(cx + Math.cos(a) * (R - 0.8), cy + Math.sin(a) * (R - 0.8)); ctx.stroke(); ctx.restore();
     ctx.fillStyle = '#20282a'; ctx.beginPath(); ctx.arc(cx, cy, 1.4, 0, TAU); ctx.fill(); ctx.strokeStyle = ca; ctx.lineWidth = 0.35; ctx.stroke();
@@ -183,11 +201,6 @@ function relojSu(x, y, o) {
   chico(x, y, () => {
     const cx = LUG, cy = LUG;
     if (!muerto) for (const [v, col] of o.marcas || []) { const a = cAng(v); ctx.strokeStyle = col; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * (R - 2.8), cy + Math.sin(a) * (R - 2.8)); ctx.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R); ctx.stroke(); }
-    if (!muerto) {
-      const col = al ? VF.roja : o.colTxt || BLANCO; ctx.textAlign = 'left';
-      ctx.font = fN(3); const wu = o.uni ? ctx.measureText(o.uni).width + 0.6 : 0; ctx.font = fN(4.9); const wt = ctx.measureText(o.txt).width, x0 = cx - (wt + wu) / 2;
-      ctx.fillStyle = col; ctx.fillText(o.txt, x0, cy + 9.8); if (o.uni) { ctx.font = fN(3); ctx.fillStyle = al ? col : '#9fb0ab'; ctx.fillText(o.uni, x0 + wt + 0.6, cy + 9.7); }
-    }
     if (o.roto || o.falla >= 2) { ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, 11.9, 0, TAU); ctx.clip(); rajas(); ctx.restore(); }
     if (muerto) { ctx.fillStyle = 'rgba(7,9,10,0.6)'; ctx.beginPath(); ctx.arc(cx, cy, 11.9, 0, TAU); ctx.fill(); noFunciona(cx, cy, 20); anillo('#8a2a1e'); }
     else if (al) anillo(parpa(3));
@@ -212,8 +225,11 @@ function tuboVidrio(g, w, h, redondo) {
 }
 /** EL TUBO: marco oscuro, vidrio abombado, fosforo verde. `dib` dibuja adentro. */
 function tubo(x, y, w, h, dib, redondo) {
-  const kk = w + 'x' + h, a = K.horno('su:tubo:' + kk, w, h, g => tuboFondo(g, w, h, redondo)), b = K.horno('su:vidrio:' + kk, w, h, g => tuboVidrio(g, w, h, redondo));
-  if (a) ctx.drawImage(a, x, y, w, h);
+  const kk = w + 'x' + h, a = K.horno('su:tubo:' + kk, w + 2 * SOM, h + 2 * SOM, (g, k) => {
+    dibSombra(g, k, SOM, w, h, redondo ? w / 2 : 3.2); g.translate(SOM, SOM); tuboFondo(g, w, h, redondo);
+    dibHundido(g, k, w, c => { if (redondo) { c.moveTo(w - 1.3, h / 2); c.arc(w / 2, h / 2, w / 2 - 1.3, 0, TAU); } else c.roundRect(1.3, 1.3, w - 2.6, h - 2.6, 2.55); });
+  }), b = K.horno('su:vidrio:' + kk, w, h, g => tuboVidrio(g, w, h, redondo));
+  if (a) ctx.drawImage(a, x - SOM, y - SOM, w + 2 * SOM, h + 2 * SOM);
   ctx.save(); caja(ctx, x, y, w, h, 1.3, redondo); ctx.clip(); dib(); sinGlow(); ctx.restore();
   if (b) ctx.drawImage(b, x, y, w, h);
 }
@@ -375,14 +391,14 @@ function armas(x, y, w, h, falla) {
   const e = K.estante(h), exo = e.exo && e.sel === 1, nT = e.hayTanq ? e.nTanq : 0, n = e.sel === 0 ? nT : e.nBomba, ubicado = !!(run.soloExocet && run.exoUbicado) && !run.exoGastado;
   const t = falla >= 3 ? T('fallaNo') + ' ' + T('fallaFunciona') : e.sel < 0 ? '' : e.humo != null ? T(e.humo > 0 ? 'su_listo' : 'estanteVacio') : !(n > 0) ? T(e.sel === 1 && run.bombaRecarga > 0 ? 'su_recarga' : 'estanteVacio') : e.atasc ? T('su_trabada') : !exo ? T('su_listo')
     : ubicado ? T('su_ubicado') : radarP.on ? T('su_buscando') : T('su_sinUbicar');
-  ctx.fillStyle = '#050607'; ctx.beginPath(); ctx.roundRect(x, y, w, 6.6, 0.8); ctx.fill(); ctx.strokeStyle = '#475053'; ctx.lineWidth = 0.3; ctx.stroke(); ctx.fillStyle = '#1c0f02'; ctx.fillRect(x + 0.8, y + 0.8, w - 1.6, 5);
+  sombraSu(x, y, w, 6.6, 0.8); ctx.fillStyle = '#050607'; ctx.beginPath(); ctx.roundRect(x, y, w, 6.6, 0.8); ctx.fill(); ctx.strokeStyle = '#475053'; ctx.lineWidth = 0.3; ctx.stroke(); ctx.fillStyle = '#1c0f02'; ctx.fillRect(x + 0.8, y + 0.8, w - 1.6, 5);
   if (run.bombaRecarga > 0) { ctx.fillStyle = '#5a3a10'; ctx.fillRect(x + 0.8, y + 0.8, (w - 1.6) * lim(run.bombaRecarga), 5); }
   const col = e.atasc || falla >= 3 ? VF.roja : VF.amb; ctx.textAlign = 'center'; ctx.fillStyle = col; ctx.font = fT(4.6); const wt = ctx.measureText(t).width, q = wt > w - 2.6 ? Math.max(3.2, 4.6 * (w - 2.6) / wt) : 4.6; brasa('renglon' + t + col + q.toFixed(2), x + w / 2, y + 3.3 + q * 0.33, w / 2 + 1, 6, w / 2 + 1, 3, () => { ctx.font = fT(q); ctx.textAlign = 'center'; ctx.fillStyle = col; glow(col, 0.7); ctx.fillText(t, 0, 0, w - 2); }); ctx.textAlign = 'left';
   const alto = 5.6, verde = exo && ubicado || e.verde;
   const colSel = e.atasc ? parpa(4) : verde ? (late(3) ? VF.luz : VF.cl) : run.secFija ? VF.azul : VF.amb;
   const F = [['tanque', T('estanteTanques'), nT, e.sel === 0], [e.exo ? 'exocet' : 'bomba', e.humo != null ? T('estanteHumo') : e.nom, e.humo != null ? e.humo : e.nBomba, e.sel === 1 || e.humo != null], ['chapitas', T('su_chafitas'), e.nCh, false]];
   F.forEach(([ico, nom, m, sel], i) => {
-    const yy = y + 7.4 + i * (alto + 0.9), hay = m > 0, on = sel && hay && falla < 3, bw = w - 5.6; testigo(x, yy, bw, alto, colSel, on);
+    const yy = y + 7.4 + i * (alto + 0.9), hay = m > 0, on = sel && hay && falla < 3, bw = w - 5.6; sombraSu(x, yy, bw, alto, 0.9); testigo(x, yy, bw, alto, colSel, on);
     if (sel && !on) { ctx.strokeStyle = colSel; ctx.lineWidth = 0.4; ctx.beginPath(); ctx.roundRect(x + 0.6, yy + 0.6, bw - 1.2, alto - 1.2, 0.6); ctx.stroke(); }   // elegida y vacia: solo el canto
     ctx.save(); ctx.translate(x + 3.5, yy + alto / 2 + 0.1); ctx.scale(0.5, 0.5); if (!hay) ctx.globalAlpha = 0.35;
     const tinta = on ? '#0b0f0c' : '#c9d3d0'; if (ico === 'chapitas') K.cartucho(0, 0, tinta, hay); else iconoEn(-0.5, -0.5, ico, tinta, undefined, true); ctx.restore();
@@ -434,7 +450,7 @@ function canon(x, y, metralla, d) {
   if (metralla == null) { relojSu(x, y, { v: 0, nums: N25, sect: [], txt: '–', uni: '', colAguja: '#4e5a62', colTxt: '#7b8683' }); return; }
   const m = METRALLAS[metralla] || METRALLAS[1], cal = m.calienta > 0 && run.giro > 0 && run.giro < m.calienta, met = metralla >= 3 ? CANON_METAL.pal.oro : metralla >= 2 ? CANON_METAL.pal.plata : null;
   relojSu(x, y, { v: run.heat, nums: N25, sect: [[0.75, 1, VF.roja]], txt: String(Math.round(run.heat * 100)), uni: '%', alarma: run.overheat || run.heat > 0.75, met, falla: d.falla.canon | 0, tiembla: cal ? 0.13 * (0.35 + 0.65 * run.giro / m.calienta) * (azarUI(13) + 0.5) * fuerzaUI() : 0,
-    centro: (cx, cy) => { for (let i = 0; i < 3; i++) { const q = cx - 2.9 + i * 2.2; ctx.fillStyle = met ? met.h : '#b9a06a'; ctx.fillRect(q, cy + 2.9, 1.4, 1.8); ctx.beginPath(); ctx.moveTo(q, cy + 2.8); ctx.lineTo(q + 0.7, cy + 1.7); ctx.lineTo(q + 1.4, cy + 2.8); ctx.fill(); } } });   // las balas: en plata o en oro con la mejora
+    centro: (cx, cy) => { const p = met || CANON_METAL.pal.comun, c = K.horno('su:balas:' + p.g, 8, 5, g => { g.rotate(-Math.PI / 2); for (let i = 0; i < 3; i++) dibTiro(g, -4.3, 1.8 + i * 2.2, 4.1, 1.45, p); }); if (c) ctx.drawImage(c, cx - 4, cy + 1.8, 8, 5); } });   // las balas: en plata o en oro con la mejora
   const k = run.overheat ? 1 : run.heat > 0.75 ? 0.25 + 0.5 * (run.heat - 0.75) / 0.25 : 0; if (k > 0) K.humo(x, y, k);
 }
 /** `d` = lo que junto hud.js en el cuadro (ver SU): { salud, nafta, ch, gasto, vel, bru, alt, gas, radar, canon, falla, fija, baja, h } */
@@ -450,11 +466,12 @@ export function drawTableroSu(d, k) {
   canon(X.canon, y, d.canon, d);
   armas(X.rack, y, K.rackW, d.h, d.falla.bombas | 0);
   // LOS NOMBRES, debajo de cada uno (el que esta en foco ya lo lleva arriba)
-  ctx.font = 'bold 3px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = esNoche(cfg.sky) ? NOCHE_COL : '#c4cecb'; ctx.shadowBlur = 0;
-  const rot = (id, x, w, t) => { if (!K.enFoco(id)) ctx.fillText(t || T(id === 'radar' ? 'rse_radar' : 'foco_' + id), x + w / 2, y + C + ETQ, w); }, L = SU_TERCIO, xp = X.pantalla;
+  ctx.shadowBlur = 0; const noche = esNoche(cfg.sky);
+  const rot = (id, x, w, t) => { if (!K.enFoco(id)) nombrePintado(t || T(id === 'radar' ? 'rse_radar' : 'foco_' + id), x + w / 2, y + C + ETQ, w, 'su', noche, K.horno); }, L = SU_TERCIO, xp = X.pantalla;
   rot('salud', X.salud, C); rot('nafta', X.nafta, C); rot('vel', xp, L); rot('horizonte', xp + L, SU_ANCHO - 2 * L, T('foco_brujula') + ' · ' + T('foco_horizonte')); rot('alt', xp + SU_ANCHO - L, L); rot('gas', X.gas, C); rot('radar', X.radar, C); rot('canon', X.canon, C);
-  ctx.fillText(T('estanteSec'), X.rack + K.rackW / 2, y + C + ETQ, K.rackW + 6);
+  nombrePintado(T('estanteSec'), X.rack + K.rackW / 2, y + C + ETQ, K.rackW + 6, 'su', noche, K.horno);
   ctx.restore();
 }
 /** Lo que usan los instrumentos de arriba (render/barra_alta.js y hud.js) para hablar el mismo idioma: los colores, la letra, los digitos y el tubo. */
-export const kitSu = { VF, seg7, testigo, fT, tuboFondo, tuboVidrio, prestar: k => { K = k; } };
+export const kitSu = { VF, seg7, testigo, fT, tuboFondo, tuboVidrio, prestar: k => { K = k; },
+  brasa, txtF, linF, lienzo: () => ctx };   // (23/12: para el tablero del Exocet, render/tablero_exocet.js)

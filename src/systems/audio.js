@@ -270,6 +270,14 @@ let duckT = 0;   // ducking: las explosiones grandes agachan la musica un instan
 // se quedan — y el agua sube. Es un flag y no un parametro de `updateMusic` porque `updateSfx` lo
 // necesita tambien, y pasarlo dos veces era pedir que se desincronicen.
 let rasOn = false;
+// >>> ENGANCHE FUTURO: LA MUSICA DEL MODO RASANTE (22/12, el autor: "quizas en el modo rasante vamos a poner otra musica, pero la
+// tengo que armar: deja el espacio marcado por ahi en el codigo para enganchar a futuro"). TODAVIA NO HAY TEMA: hoy el modo no cambia
+// la pista, solo baja la que suena a un hilo (RAS_MUS, data/tuning.js). Cuando este:
+//   1. el archivo, en assets/music/, y su Audio aca arriba, como `musStory`
+//   2. `updateMusic`: con `rasOn` y en juego, `want` es ese tema; sumarlo a las dos listas que pausan a los demas, y darle su volumen
+//      (el RAS_MUS de ahi es para la pista de la partida; al soltar el poder, esa sigue sola)
+//   3. `volumenMusicaJuego`: lo mismo para la musica en capas (systems/capas.js)
+// `rasOn` se prende al completar RASANTE y se apaga al gastarlo o al caer.
 /** ¿El poder RASANTE esta puesto? Lo dice el orquestador una vez por cuadro. */
 export function setRasante(v) { rasOn = !!v; }
 try { muted = localStorage.getItem('rasante_muted') === '1'; } catch (e) { }
@@ -358,6 +366,29 @@ export function sfxOne(key, vol, forzar, rate) {
   a.preservesPitch = false; a.playbackRate = rate || 1;
   playFaded(a, v, d.fi || 0, d.fo || 0, t0);
   return true;
+}
+
+/** EL INTERRUPTOR (23/12, data/sfx.js switch1…3): algo se PRENDE o se APAGA. Uno de los tres al azar, nunca el mismo dos veces seguidas.
+ *   si    el pitido de antes: suena si no hay samples (build web) o si el archivo no cargo
+ *   vol   multiplica el volumen; tono: 1 = tal cual, menos = mas grave (apagado, o un arma que no te queda)
+ *   luz   la prendio el JUEGO y no una tecla: si hace menos de CLIC_JUNTAS s sono otro clic, calla (varias luces juntas = un clic) */
+const CLICS = ['switch1', 'switch2', 'switch3'], CLIC_JUNTAS = 0.25;
+let clicUlt = '', clicT = -1e9;
+const clicRoto = k => { const p = sfxPool[SFX_DEF[k].f[0]]; return !!p && p.a.some(a => a && a.error); };
+/** Los tres, cargados de antes: asi el primero no llega tarde y se sabe si alguno falta. (Desde `audio()`, la primera tecla.) */
+function cargarClics() {
+  if (!SFXB) return;
+  for (const k of CLICS) { const rel = SFX_DEF[k].f[0]; if (sfxPool[rel]) continue;
+    const a = new Audio(SFXB + rel); a.preload = 'auto'; sfxPool[rel] = { i: 0, a: [a] }; }
+}
+export function interruptor({ si = null, vol = 1, tono = 1, luz = false } = {}) {
+  if (muted) return;
+  const ahora = performance.now() / 1000;
+  if (luz && ahora - clicT < CLIC_JUNTAS) return;
+  clicT = ahora;
+  const hay = CLICS.filter(k => k !== clicUlt && sfxSrc(k) && !clicRoto(k)), k = hay[(Math.random() * hay.length) | 0];
+  if (!k || !sfxOne(k, SFX_DEF[k].v * vol, false, tono * (0.97 + Math.random() * 0.06))) { if (si) si(); return; }
+  clicUlt = k;
 }
 
 /** LA VOZ DE UN PILOTO (core/voces.js decide cual): suena `k` y la musica se agacha lo que dura. Una sola a la vez.
@@ -1038,6 +1069,7 @@ export function audio() {
       eng = { o, g };
     } catch (e) { }
   }
+  cargarClics();
   startMusicOnce();   // la música arranca en la primera interacción (autoplay policy)
 }
 export function beep(f, dur, type, vol, slide) {

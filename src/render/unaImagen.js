@@ -138,7 +138,7 @@ function luzCielo(x, y, w, h, camino, k) {
   const c = LOOK.una && METAL.NOCHE > 0 && cieloDe().metal; if (!c) return;
   const id = c + y + '|' + h; let g = luces.get(id);
   if (!g) { if (luces.size > 60) luces.clear(); const v = rgbDe(c); g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, `rgba(${v},1)`); g.addColorStop(0.35, `rgba(${v},0.62)`); g.addColorStop(1, `rgba(${v},0.34)`); luces.set(id, g); }
-  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = METAL.NOCHE * k; ctx.fillStyle = g;
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha *= METAL.NOCHE * k; ctx.fillStyle = g;
   if (camino) { ctx.beginPath(); camino(); ctx.fill('evenodd'); } else ctx.fillRect(x, y, w, h);
   ctx.restore();
 }

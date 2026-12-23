@@ -41,8 +41,10 @@ const H_REF = 85;
 
 /** Dibuja la bola de fuego de `o` (usa o.boomT y o.scale) a la escala de pantalla `k`. */
 import { luz } from './brillo.js';
+import { explotaBola } from './explosion_nueva.js';   // (23/12, UPGRADE)
 
 export function drawBlast(ctx, proj, o, k) {
+  if (explotaBola(o, SIZE * (o.scale || 1))) return;
   const t = o.boomT / DUR;
   if (t >= 1) return;                                  // ya termino: no dibuja nada
   const f = FRAMES[Math.min(NF - 1, (t * NF) | 0)];

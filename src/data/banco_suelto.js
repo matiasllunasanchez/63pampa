@@ -138,7 +138,7 @@ export const CARTAS = [
   { id: 'abRapido3', grupo: 'poderes', name: 'ENCENDIDO RÁPIDO III', tecla: 'C / RT', requiere: 'abRapido2',
     desc: 'Poscombustión vuelve en 1 s', quote: 'Prende al toque, changuito. Ni pestañeé.' },
   { id: 'rasante1', grupo: 'poderes', name: 'RASANTE FINO', tecla: '5',
-    desc: '{rasante} banda más ancha', quote: 'Ensanché la banda azul. No es trampa, es ingeniería. Un poco.' },
+    desc: '{rasante} banda más ancha', quote: 'Ensanché la banda amarilla. No es trampa, es ingeniería. Un poco.' },
   { id: 'radar1', grupo: 'poderes', name: 'RADAR DE GUARDIA', tecla: 'Y', necesita: 'radar',
     rota: 'Tu avión no lleva radar de busqueda',
     desc: 'Radar gratis. Recarga ×2', quote: 'No se apaga nunca. Yo tampoco, desde que lo armé.' },

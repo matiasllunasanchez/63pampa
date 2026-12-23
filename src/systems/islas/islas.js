@@ -10,6 +10,7 @@
 //
 // EL LUGAR MAS CERCANO aparece en pantalla al acercarse (orientacion sin flechas). Los nombres son los que
 // usa Dusk Patrol para 1982 y estan A VERIFICAR (ver LUGARES).
+import { popups } from '../../core/world.js';
 import { popup, explodeAt, columnaBomba, proj } from '../../core/fx.js';
 import { cartel, cartelSostenido, carteles } from '../../core/cartel.js';
 import { T, getLang, tx, buqueTx } from '../../core/i18n.js';
@@ -114,6 +115,8 @@ function enPista(x, z) {
   return Math.abs(largo) < q.largo / 2 && Math.abs(lado) < q.ancho / 2 + PISTA.margen ? { largo, lado } : null;
 }
 // (25/11: tambien en el TUTORIAL, que arranca recien levantado de ella — la etapa 4; aterrizar sigue siendo del libre)
+/** La pista aunque no se dibuje (el pasto con UPGRADE no crece encima). */
+export const pistaSuelo = () => I.pista || null;
 export const pistaEscena = () => (enPasillo() && (I.libre || I.tut) && I.pista ? I.pista : null);
 /** ¿Las islas estan corriendo CON el radar apagado? (flight.js no carga la barra; el HUD no la muestra) */
 export const sinRadar = () => enPasillo() && !I.radar;
@@ -1149,7 +1152,7 @@ export function lugares(A, dt) {
   I.avisoT = Math.max(0, I.avisoT - dt);
   if (best && best !== I.lugar && I.avisoT <= 0) {
     // (ABAJO, arriba del tablero: arriba de todo se pisaba con la radio — "CHANCHA, … TENGO SECO" — y los carteles)
-    popup(MEDIO, 205, best.n, '#8fc8ec', true, true);
+    popup(MEDIO, 217, best.n, '#8fc8ec', true, true); if (popups.length) popups[popups.length - 1].lugar = true;   // (la etiqueta chica de render/marcas.js, al pie del mundo)
     I.avisoT = 4;
   }
   if (best) I.lugar = best;

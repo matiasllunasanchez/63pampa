@@ -16,6 +16,8 @@ import { theme } from './theme.js';
 import { cam } from '../core/state.js';
 import { run } from '../core/run.js';
 import { ALTO } from '../data/tuning.js';
+import { upgrade } from '../core/upgrade.js';
+import { nubesVolumen } from './nubes_volumen.js';
 
 const N = 256;   // lado de la textura (tileable)
 
@@ -86,13 +88,16 @@ export function nubesAltas(camY = cam.y) {
   const sobre = camY - ALTO.NUBES;
   const capa = Math.max(0, Math.min(1, (sobre - ALTO.ESPESOR * 0.3) / (ALTO.ENTRA_YA || 120)));
   const blanco = Math.max(0, 1 - Math.abs(sobre) / ALTO.ESPESOR);
-  return { capa, blanco };
+  // `bajo`: cuanto se la ve ya desde ABAJO al subir (23/12, render/nubes_volumen.js); lejos de la capa manda el cielo pintado
+  const bajo = upgrade('cielo') && sobre < 0 ? Math.max(0, Math.min(1, (camY / ALTO.NUBES - 0.42) / 0.30)) : 0;
+  return { capa, blanco, bajo };
 }
 
 /** La capa (desde arriba) o el blanco (adentro). Va despues del mundo de abajo y antes de lo que vuela
  *  cerca (misiles, cazas, el avion): game.js. */
 export function drawNubesAltas() {
-  const { capa, blanco } = nubesAltas();
+  const n = nubesAltas(), { capa, blanco } = n;
+  if (upgrade('cielo') && nubesVolumen(n)) return;
   if (capa <= 0 && blanco <= 0) return;
   if (capa > 0) {
     const p = textura(), h = cam.y - ALTO.NUBES, S = ALTO.TEXEL;

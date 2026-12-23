@@ -56,9 +56,11 @@ const COCKPIT = {
   vidrio: 0.3873,
 };
 
-// arte de la cabina (marco del visor). Se precarga al importar; hasta que este listo se
-// dibuja el fallback vectorial de abajo, asi el primer momentum nunca aparece vacio.
-const COCKPIT_ASSET = { src: COCKPIT.src, img: new Image(), ready: false, vista: null };
+// arte de la cabina (marco del visor). Hasta que este listo se dibuja el fallback vectorial de abajo.
+// SE PIDE CUANDO HACE FALTA (22/12): se cargaba al abrir el juego —79 MB y ~0,3 s leyendola— y ya solo la dibujan el
+// ARENA, la PASADA y EL PULSO sin Exocet, los tres apartados (data/cuarentena.js). La pide `drawCockpit`, la primera vez. La MEDIDA va
+// escrita (`dim`): el PULSO del Exocet no dibuja esta cabina pero ubica cosas con su caja (`cajaCabina`), y no puede esperarla.
+const COCKPIT_ASSET = { src: COCKPIT.src, img: new Image(), ready: false, vista: null, dim: { naturalWidth: 6053, naturalHeight: 3275 } };
 // EL VIDRIO, MAS CLARO (autor, 12/10: "se ve horrible el barco"). El PNG trae el parabrisas como una
 // capa semitransparente palida, y desde la cabina era una cupula lechosa encima del buque — se lo
 // encontro apagando capas una por una: sin la cabina, el buque se ve nitido. No se toca el arte: al
@@ -79,7 +81,7 @@ function vistaDeCabina(img) {
   } catch (e) { return null; }   // sin lectura de pixeles (canvas contaminado): el PNG tal cual
 }
 COCKPIT_ASSET.img.onload = () => { COCKPIT_ASSET.vista = vistaDeCabina(COCKPIT_ASSET.img); COCKPIT_ASSET.ready = true; };
-COCKPIT_ASSET.img.src = COCKPIT_ASSET.src;
+function pedirCabina() { if (!COCKPIT_ASSET.img.src) COCKPIT_ASSET.img.src = COCKPIT_ASSET.src; }
 
 // ---- BARCAZA 2D (casco + superestructura) ----
 // Compartida por el ARENA VIEJO (fallback sin 3D) y por la APROXIMACION en el PASILLO, que es
@@ -417,8 +419,7 @@ export function cajaCabina(w) {
   // (apuntar mueve el MUNDO detras del vidrio, no la cabina)
   const bx = Math.sin(w.mom.t * 1.4) * 1.5;
   const by = Math.sin(w.mom.t * 2.2) * 2;
-  const im = COCKPIT_ASSET.img;
-  if (!(COCKPIT_ASSET.ready && im.naturalWidth)) return { bx, by, top: by, h: H, vidrio: by + V_VIDRIO * H, dw: W + 12 };
+  const im = COCKPIT_ASSET.dim;
   // ESCALA UNIFORME y ALTO PRIMERO (ver altoDe/MIRA_PLENA arriba): el mayor alto que no se sale
   // por ninguno de los dos bordes, y el ancho detras por la proporcion real del PNG. La cabina
   // no se deforma nunca y no se recorta nunca; si algun dia se re-exporta a otra proporcion,
@@ -446,6 +447,7 @@ export function cajaCabina(w) {
 
 export function drawCockpit(w) {
   const { mom, t } = w;
+  pedirCabina();
   const caja = cajaCabina(w);
   const bx = caja.bx, by = caja.by;
   const im = COCKPIT_ASSET.img;

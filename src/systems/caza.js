@@ -65,6 +65,7 @@ import { hablar } from '../core/voz.js';
 import { bullets, missiles } from '../core/world.js';
 // EL SIDEWINDER: la cuenta de su vuelo es pura y vive aparte (la usa tambien el caza de frente).
 import { lanzarCola } from '../core/aim9.js';
+import { apuntaAden, nuevaRafaga } from '../core/punteria_aden.js';
 import { popup, proj, chispazo, explodeAt, estallidoAvion, despiece, actaDe } from '../core/fx.js';
 import { T } from '../core/i18n.js';
 import { P } from '../data/palette.js';
@@ -156,7 +157,8 @@ export function start(opts = {}) {
     humoT: 0, estT: 0, tiroT: 0,
     // LA RAFAGA (ADEN): `gunT` el reloj de la asomada, `gunHecho` si ya tiro en esta, `rafaga` la que
     // esta en curso ({ tx, ty, t, n }: el punto fijado, el reloj y cuantos tiros salieron)
-    gunT: 0, gunHecho: false, rafaga: null,
+    // `avisado` (23/12): ya te disparo, puede tirarte el Sidewinder; se gasta en la asomada en que lo tira (`tiroMisil`)
+    gunT: 0, gunHecho: false, rafaga: null, avisado: false, tiroMisil: false,
     // LOS SIDEWINDER que le quedan y el que tiene en el aire. Nunca dos a la vez: el segundo sale
     // recien cuando el primero se resolvio (te pego, o lo perdiste de una maniobra).
     aim9: AIM9.POR_HARRIER, misil: null, libreT: 0, tiroHace: 99,
@@ -170,9 +172,6 @@ export function start(opts = {}) {
     muerto: false,
     // DE UNA PATRULLA (la arma el director): se va cuando gasto sus misiles o sus pasadas
     patrulla: !!opts.patrulla,
-    // LAS ISLAS (20/11, el autor: "agreguemos los disparos de metralleta ESQUIVABLES"): rafagas mas largas
-    // (cuantos tiros; 0 = ADEN.N, la del pasillo). Siguen yendo al punto fijado: moverse en el aviso salva.
-    rafagaN: opts.rafaga || 0,
   };
   // EL SEGUNDO DE LA PATRULLA entra un poco mas atras: se los ve llegar de a uno, no encimados
   if (opts.atras) h.z += opts.atras;
@@ -319,7 +318,7 @@ function lanzarAim9() {
   // despues de perder el primero —en la asomada siguiente— y le pisaba al jugador el "¡se fue de
   // largo!" justo cuando se lo ganaba. Con el respiro, el segundo llega en la pasada que sigue.
   if (!patrulla && C.aim9 < AIM9.POR_HARRIER && C.libreT < AIM9.COLA_RESPIRO) return;
-  C.aim9--; C.tiroHace = 0;
+  C.aim9--; C.tiroHace = 0; C.tiroMisil = true;
   const p = pilon();
   // LA ZONA por la que se acerca: con otro misil ya en el aire (o siendo patrulla), cada uno toma la
   // primera libre de AIM9.ZONAS — un ala, la otra, arriba, abajo — y cierra hacia el centro. El
@@ -349,13 +348,12 @@ function lanzarAim9() {
   if (patrulla && C.aim9 > 0) C.tiroT = AIM9.PATRULLA_GAP;
 }
 
-/** LA RAFAGA DEL HARRIER (pedido del autor 1/10): FIJA el punto donde estas ahora y lo marca. Los
- *  tiros salen despues (`stepRafaga`), todos a ese punto: no te siguen. Moverse en el aviso salva. */
+/** LA RAFAGA DEL HARRIER (1/10; rehecha el 23/12: ver ADEN en data/tuning.js): es el AVISO del misil. Los tiros salen
+ *  en `stepRafaga`, hacia vos y con mala punteria (core/punteria_aden.js). */
 function armarRafaga() {
   if (run.exoPil) return;   // (5/12: al Exocet no lo persigue nadie de atras)
   C.gunHecho = true;
-  C.rafaga = { tx: plane.x, ty: plane.y, t: 0, n: 0 };
-  beep(980, 0.06, 'square', 0.04);   // el clic del aviso: te fijo
+  C.rafaga = { tx: plane.x, ty: plane.y, ...nuevaRafaga() };
 }
 
 /** Un cuadro de la rafaga en curso: pasado el AVISO, un tiro cada GAP al punto fijado. Los tiros
@@ -364,15 +362,16 @@ function stepRafaga(dt) {
   const r = C.rafaga;
   if (!r) return;
   r.t += dt;
-  const N = C.rafagaN || ADEN.N;
+  if (!r.n) { r.tx = plane.x; r.ty = plane.y; }
+  const N = r.N;
   if (r.n < N && r.t >= ADEN.AVISO + r.n * ADEN.GAP) {
     r.n++;
     const x0 = C.x, y0 = C.y - 0.3, z0 = C.z;
-    missiles.push({ tipo: 'aden', x0, y0, z0, x: x0, y: y0, z: z0, tx: r.tx, ty: r.ty, t: 0, done: false });
+    missiles.push({ tipo: 'aden', x0, y0, z0, x: x0, y: y0, z: z0, ...apuntaAden(r, plane), t: 0, done: false });
     C.fx.push({ k: 'humo', x: x0, y: y0, z: z0, life: 0.25, r: 0.6 });
     beep(160, 0.07, 'square', 0.06, 90);   // el golpe seco del 30 mm
   }
-  if (r.n >= N) C.rafaga = null;
+  if (r.n >= N) { C.rafaga = null; C.avisado = true; }
 }
 
 /** EL PUNTO FIJADO de las rafagas en AVISO, para el dibujo: { x, y, u } (u = 0..1 del aviso). */
@@ -432,18 +431,19 @@ function stepFx(dt) {
 function stepAmague(dt) {
   const meta = C.asoma ? 1 : 0;
   C.asomaK += (meta - C.asomaK) * Math.min(1, dt * 3.2);
-  if (C.asoma && C.amague + 1 >= CAZA_AMAGUE_TIRA && !C.humo && C.tiroT > 0 && pilonAVista()) {
+  if (C.asoma && C.avisado && !C.rafaga && C.amague + 1 >= CAZA_AMAGUE_TIRA && !C.humo && C.tiroT > 0 && pilonAVista()) {
     C.tiroT -= dt;
     if (C.tiroT <= 0) lanzarAim9();
   }
   // LA RAFAGA: en las asomadas que no son del Sidewinder (ver ADEN en data/tuning.js)
-  const tocaAim9 = C.amague + 1 >= CAZA_AMAGUE_TIRA && C.aim9 > 0 && !misilVivo();
+  const tocaAim9 = C.avisado && C.amague + 1 >= CAZA_AMAGUE_TIRA && C.aim9 > 0 && !misilVivo();
   if (C.asoma && !C.humo && !C.manso && !C.gunHecho && !C.rafaga && !tocaAim9 && pilonAVista()) {
     C.gunT -= dt;
     if (C.gunT <= 0) armarRafaga();
   }
   C.amT -= dt;
-  if (C.amT > 0) return;
+  if (C.amT > 0 || (C.asoma && C.rafaga)) return;   // (23/12: no se esconde a mitad de la rafaga)
+  if (C.asoma && C.tiroMisil) { C.avisado = false; C.tiroMisil = false; }   // el proximo misil lleva su propia rafaga
   if (C.asoma) { C.asoma = false; C.amague++; C.amT = entre(CAZA_AMAGUE_GAP); }
   else { C.asoma = true; C.amT = entre(CAZA_AMAGUE_T); C.tiroT = 0.25; C.gunT = ADEN.ESPERA; C.gunHecho = false; }
 }

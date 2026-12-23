@@ -12,6 +12,7 @@ import { BL } from '../data/blanco.js';
 import { luzNoche } from './noche.js';
 import { drawColumna, PAL_TIERRA } from './columna.js';
 import { esTierraEn, alturaSuelo } from '../core/geografia.js';
+import { fuegoNuevo, fogonazo, SUYA } from './fuego_nuevo.js';
 
 // LA COLUMNA, REHECHA (28/11): el dibujo vive en render/columna.js (lo comparten la bomba, los piques y la rompiente).
 export function drawArtilleria(a) {
@@ -31,6 +32,7 @@ export function drawArtilleria(a) {
     const z = zVista(blanco.z);
     for (const f of a.fog) {
       const s = proj(f.x, blanco.base + BL.LEN * 0.11, z), r = Math.max(2, 3 * s.k) * (1 - f.u * 0.5);
+      if (fuegoNuevo()) { fogonazo(s.x, s.y, r * 1.5, f.u, SUYA, Math.round(f.x * 131) + 5); luzNoche(ctx, s.x, s.y, 6 + s.k * 4, [255, 210, 120], 0.6 * (1 - f.u)); continue; }
       // EL FOGONAZO (11/12: era un cuadrado amarillo palido): un resplandor redondo con una estrella de cuatro puntas
       // que se apaga, y la bocanada gris que queda en la boca del cañon
       const v = 1 - f.u, g = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, r * 1.4);

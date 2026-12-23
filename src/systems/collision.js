@@ -16,12 +16,15 @@ import { geoActiva, geoPorPunto, esTierraEn, alturaSuelo } from '../core/geograf
 // AVERIAS: los impactos por DISPARO (bomba, misil, trazadora) pueden no matar, segun el modelo
 // de vida elegido en OPCIONES. Chocar algo sigue matando siempre — ver core/damage.js.
 import * as dmg from './damage.js';
+import { tickFragata } from './fragata.js';
 import { obstacles, soldiers, bullets, missiles, pmissiles, parts, prune, estallidos } from '../core/world.js';
 import * as blancoSys from './blanco.js';
 import { balaTope } from '../core/blanco.js';
 import { BL } from '../data/blanco.js';
 import { BOMBA_G, BOMBA_PLANEO, BOMBA_REL_MAX, SPAWN_Z, TQ_ONDA_X, TQ_ONDA_Z } from '../data/tuning.js';
 import { golpeTanque } from '../core/nafta.js';
+import { impacta } from '../core/impactos.js';
+import { anotaGolpe } from '../core/rotura.js';   // (23/12: que parte del avion pego)
 import { proj, popup, golpeTexto, explodeAt, bloodBurst, columnaBomba, morir, stepDestruccion, estallido, piqueMunicion, espumaRompe } from '../core/fx.js';
 import { ESTALLIDO, OLA_CRESTA } from '../data/tuning.js';
 import { bombaInfo } from '../data/bombas.js';
@@ -272,7 +275,7 @@ export function collisionSystem(dt) {
         // encima: no es un misil que clava el rumbo, es un avion que se te cruza.
         o.xa += Math.max(-o.home, Math.min(o.home, (plane.x - o.xa) * 0.9)) * dt;
       }
-      if (o.vx) {
+      if (o.vx && !o.real) {
         o.x += o.vx * dt;
         // rebote en los bordes del carril: los vehiculos de la costa no se meten al agua, y la
         // fragata (mast) y los de tierra rebotan en el limite de spawn
@@ -288,11 +291,12 @@ export function collisionSystem(dt) {
       // los de la LADERA (zigzag Z5) quedan exentos: estan PARADOS ARRIBA del cerro, no metidos
       // adentro. El tope mira la x y la altura del cerro, no la del objeto, asi que sin esta
       // excepcion los empujaria al agua — que es exactamente lo contrario de lo que se busca.
-      if (!o.enLadera) {
+      if (!o.enLadera && !o.real) {
         const tx = topeCarril(o.x, run.dist + o.z, ZZ_PARED_TALUD);
         if (tx !== o.x) { o.x = tx; if (o.vx) o.vx = -o.vx; if (o.xa !== undefined) o.xa = tx; }
       }
     }
+    if (o.real) tickFragata(o, dt, plane, PZ, run.defK || 1);
     // BARCAZA navegando: entra de la derecha hacia la playa; al TOCAR la costa encalla y
     // desembarca su patrulla (que sale corriendo hacia la izquierda)
     if (o.type === 'lcu' && o.sailing) {
@@ -420,12 +424,12 @@ export function collisionSystem(dt) {
       let dy = Math.abs(plane.y - oy) - (hh + ph2);
       // (5/12) LO QUE TIENE HUECOS se choca por PARTES (core/hitbox.js `partes`: los postes con su cable, la torre): toca si
       // toca alguna; para el ROCE vale la parte mas cerca (la que tenga el mayor de los dos margenes mas chico)
-      const pp = partes(o);
+      const pp = partes(o); let caja = { x: o.x, hw, oy, hh };
       if (pp) {
         let mejor = Infinity;
         for (const q of pp) {
           const qx = Math.abs(plane.x - q.x) - (q.hw + pw), qy = Math.abs(plane.y - q.oy) - (q.hh + ph2);
-          if (Math.max(qx, qy) < mejor) { mejor = Math.max(qx, qy); dx = qx; dy = qy; }
+          if (Math.max(qx, qy) < mejor) { mejor = Math.max(qx, qy); dx = qx; dy = qy; caja = q; }
         }
       }
       const reach = hullReach(o, hw);
@@ -471,7 +475,8 @@ export function collisionSystem(dt) {
           //
           // El acantilado queda afuera: es terreno, no un objeto. Reventarlo sería mentir sobre
           // de qué está hecho el mundo.
-          if (o.type !== 'cliff') {
+          anotaGolpe(plane.x, plane.y, caja, pw, ph2);
+          if (o.type !== 'cliff' && !o.real) {   // (la fragata grande sigue ahi: un avion no la borra)
             sfxOne(o.type === 'depot' || o.type === 'lcu' ? 'exXheavy' : 'exXsmall');
             morir(o, { vz: run.spd, vy: 4 }, 0, 'choque');
             o.z = -99; o.done = true;               // el objeto ya no está: sus restos son lo que queda
@@ -673,11 +678,11 @@ export function collisionSystem(dt) {
       m.x = m.x0 + (m.tx - m.x0) * u; m.y = m.y0 + (m.ty - m.y0) * u; m.z = m.z0 + (PZ - m.z0) * u;
       if (!m.done && u >= 1) {
         m.done = true;
-        if (Math.abs(plane.x - m.tx) < ADEN.R_X && Math.abs(plane.y - m.ty) < ADEN.R_Y) {
+        if (m.bien && Math.abs(plane.x - m.tx) < ADEN.R_X && Math.abs(plane.y - m.ty) < ADEN.R_Y) {
           explodeAt(plane.x, plane.y, PZ + 0.6, false, true, true);
           if (dmg.takeHit('death_aden')) return { death: 'death_aden' };
         } else {
-          run.score += ADEN.PTS; stats.dodges++;
+          if (m.bien) { run.score += ADEN.PTS; stats.dodges++; }   // (23/12: el que ya iba mal no es un esquive tuyo)
           // EL TIRO QUE NO TE DIO PEGA EN EL AGUA, CORTO, delante tuyo (2/10): la rafaga levanta su
           // fila de piques — como en las fotos. (Delante y no donde "caeria" de verdad, detras: a
           // esta velocidad la camara lo pasa en una decima y no se lo veria nunca.)
@@ -803,7 +808,8 @@ export function collisionSystem(dt) {
     m.z -= (run.spd + (m.tracer ? 150 : 85)) * dt;
     // (`ox`/`oy`: el error de punteria del montaje del buque — systems/artilleria.js. Sin el, el guiado
     // se comia la dispersion y toda trazadora iba al centro del avion)
-    if (m.sinBlanco) { m.x += m.kx * dt; if (m.cae) m.y = Math.max(-2, m.y - m.cae * dt); }   // (te perdio con la poscombustion o el chaff: sigue derecho, abriendose)
+    if (m.recta) { m.x += m.kx * dt; m.y += m.ky * dt; }   // (la trazadora de la fragata grande: derecho a donde estabas, systems/fragata.js)
+    else if (m.sinBlanco) { m.x += m.kx * dt; if (m.cae) m.y = Math.max(-2, m.y - m.cae * dt); }   // (te perdio con la poscombustion o el chaff: sigue derecho, abriendose)
     else {
     // (`lat`, 12/12: el misil de las ISLAS entra al carril corrido de costado —en la linea del que lo tiro— y con los 20
     // m/s del pasillo pasaba a 200-500 m de vos: "los sea darts en islas no estan llegando ni cerca de la ubicacion de mi
@@ -894,7 +900,7 @@ export function collisionSystem(dt) {
       if (o.z < z0 - 2 || o.z > b.z + 2) continue;
       const oy = o.y, air = o.type === 'helo' || o.type === 'jet';
       if (Math.abs(b.x - o.x) < (air ? 5.6 : 3) && Math.abs(b.y - oy) < (air ? 3 : 2.4)) {
-        o.hp -= b.dano || 1; o.hitT = run.t; b.z = 999; stats.hits++;   // hitT: lo lee el fogonazo del render
+        o.hp -= b.dano || 1; o.hitT = run.t; impacta(b.x, b.y, o.z - 0.5, 'metal', b.dano || 1); b.z = 999; stats.hits++;   // hitT: lo lee el fogonazo del render
         if (o.hp <= 0) {
           const pts = o.type === 'helo' ? 300 : o.type === 'jet' ? 250
             : o.type === 'aa' || o.type === 'aatruck' ? 350 : o.type === 'manpad' ? 220 : o.type === 'radar' ? 300

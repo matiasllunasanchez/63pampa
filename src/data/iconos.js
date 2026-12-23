@@ -327,33 +327,12 @@ export const ICONO_BUQUE = { t42: 'buque_t42', t21: 'buque_t21', log: 'buque_log
  *  (`log`) porque no hay otra, pero arriba si se puede decir la verdad. */
 export const ICONO_BUQUE_NOMBRE = { 'ATLANTIC CONVEYOR': 'buque_carga' };
 
-// EL RELOJ DEL CAÑON, ATORNILLADO (9/10, pedido del autor: "las balas mas finas y largas, dorado,
-// borde dorado [...] borde de cuadrado mas gordo con tuercas alrededor como asegurado"). A diferencia
-// del resto de esta tabla, estos dibujos van en PIXELES REALES —un tercio del de diseño—: una bala
-// fina con borde no entra en la grilla de diseño (con borde arriba y abajo, el dorado era UN pixel).
-// Los pinta `relojCanon` en render/hud.js. Cada letra es un color de la paleta del metal; '.' es vacio.
-// DOS METALES (9/10): la METRALLA DE PLATA y la de ORO (data/upgrades.js) usan el mismo dibujo; la
-// COMUN es el reloj simple de antes. o borde · h luz · g cuerpo · s sombra · x el hueco del perno.
+// LOS METALES DEL CAÑON (9/10; las balas y la chapa, a trazo desde el 22/12: render/canon_metal.js): la METRALLA comun, la de PLATA y la de
+// ORO (data/upgrades.js). o borde · h luz · g cuerpo · s sombra · x el hueco del eje de la aguja · p los mismos tonos para la punta de la bala.
 export const CANON_METAL = {
   pal: {
-    oro: { o: '#6b4a10', h: '#ffe08a', g: '#e2aa32', s: '#a87a1c', x: '#2a1c06' },
-    plata: { o: '#46505a', h: '#ffffff', g: '#c3ccd4', s: '#86929e', x: '#161b20' },
+    comun: { o: '#343b3d', h: '#bfc8cb', g: '#8a9ba1', s: '#616d71', p: { o: '#2a3032', h: '#8a9ba1', g: '#616d71', s: '#434b4e' } },
+    plata: { o: '#46505a', h: '#ffffff', g: '#c3ccd4', s: '#86929e', x: '#161b20', p: { o: '#333b43', h: '#c3ccd4', g: '#86929e', s: '#56616b' } },
+    oro: { o: '#6b4a10', h: '#ffe08a', g: '#e2aa32', s: '#a87a1c', x: '#2a1c06', p: { o: '#4a260f', h: '#ffc08a', g: '#cf7f42', s: '#8a4c22' } },
   },
-  // vaina, el engarce (la columna oscura) y la punta ojival — 24x5, o sea 8 de diseño de largo
-  bala: [
-    '.ooooooooooooooooooo....',
-    'ohhhhhhhhhhhhhohhhhhoo..',
-    'ogggggggggggggogggggggoo',
-    'osssssssssssssosssssoo..',
-    '.ooooooooooooooooooo....',
-  ],
-  // la tuerca, 6x6 (2 de diseño): va centrada sobre el marco, que tambien mide 2; el centro es el perno
-  tuerca: [
-    '.oooo.',
-    'ohhhgo',
-    'ohxxgo',
-    'ogxxso',
-    'ogssso',
-    '.oooo.',
-  ],
 };

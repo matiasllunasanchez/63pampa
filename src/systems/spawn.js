@@ -7,12 +7,14 @@
 // Es el sistema mas limpio del motor: solo escribe los arrays del mundo y lee la corrida y el
 // mapa. No dibuja, no suena, no decide transiciones.
 
+import { sorteaFragata, despejado } from './fragata.js';
 import * as rasante from './rasante.js';
 import { patron as rasPatron } from './rasCorrida.js';
 import { RAS_CORRIDA, RAS_LIBRE } from '../data/tuning.js';
 import { blanco } from '../core/blanco.js';
 import { libreHasta } from './ruta.js';
 import { cfg, stats } from '../core/state.js';
+import { upgrade } from '../core/upgrade.js';
 import { run } from '../core/run.js';
 import { obstacles, soldiers, popups, bullets, missiles, pmissiles, estallidos } from '../core/world.js';
 import { OLA_MAS, OLA_H, OLA_RATE, OLA_GAP_MIN, OLA_H_VAR, OLA_WZ, OLA_WZ_VAR, OLA_ROMP_P, OLA_ROMP_HW, OLA_REB_P, OLA_REB_D0,
@@ -404,7 +406,7 @@ function spawn() {
     }
     else if (r < 0.30) obstacles.push(enLadera('aa') || { ...nidoAA(), x: landLane(), z: SPAWN_Z, done: false, ph });
     else if (r < 0.40) {
-      const h = 7.5 + rnd() * 4;
+      const h = (7.5 + rnd() * 4) * aMedida(.74);
       // armed: tiene soldados adentro tirando al avion (rafaga corta, hay que esquivar)
       obstacles.push({ type: 'bldg', x: landLane(), h, y: h / 2, z: SPAWN_Z, ...hpOf('bldg'), armed: rnd() < 0.6, shots: 2, cd: 0, done: false, ph });
     }
@@ -436,7 +438,7 @@ function spawn() {
     else if (r < 0.35) estacion(lane, ph);   // (6/12: la antena con su casilla, nunca en fila)
     else if (r < 0.42) { if (!repite('poles')) obstacles.push({ type: 'poles', x: lane, h: 9 + rnd() * 3, z: SPAWN_Z, done: false, ph }); }
     else if (r < 0.48) campamento(lane, ph);   // (6/12: la bandera flamea en un campamento)
-    else if (r < 0.55) { const h = 4.5 + rnd() * 2; obstacles.push({ type: 'depot', x: lane, h, y: h / 2, z: SPAWN_Z, ...hpOf('depot'), done: false, ph }); }
+    else if (r < 0.55) { const h = (4.5 + rnd() * 2) * aMedida(.8); obstacles.push({ type: 'depot', x: lane, h, y: h / 2, z: SPAWN_Z, ...hpOf('depot'), done: false, ph }); }
     else if (r < 0.61) {                                            // campamento / antiaereo
       if (rnd() < 0.5) {
         obstacles.push({ type: 'tent', x: lane, h: 3.4, y: 1.4, z: SPAWN_Z, ...hpOf('tent'), done: false, ph });
@@ -491,6 +493,7 @@ function spawn() {
   // LOS MODOS SUELTOS (3/12, el autor: "los buques chicos son horribles… pongamos muchos menos" y "la forma de aparecer
   // enemigos no tiene una estructura esquivable o destructible"): la fragata chica baja a SUELTOS.FRAGATA y una parte del
   // sorteo sale como FORMACION — un grupo armado con su hueco o su blanco (ver `formacion`)
+  if (despejado()) return;   // (la fragata cruzada pide aire)
   if (cfg.siembraSuelta) {
     if (pausaForma > 0) { pausaForma--; return; }   // (entre grupos queda aire)
     // EL RALEO DEL CICLO: desde que el ciclo es todo mar (MAPA.suelosCiclo) ya no hay tramos de tierra donde no nacia
@@ -501,11 +504,12 @@ function spawn() {
     // en CICLO no hay formaciones — `cfg.formaciones` lo pone aplicarPresion, solo fuera del ciclo
     const FORMA = cfg.formaciones ? SUELTOS.FORMA : 0;
     if (r < FORMA) { formacion(); return; }
-    if (r < FORMA + SUELTOS.FRAGATA) { obstacles.push({ type: 'mast', x: lane, h: SHIP_H, z: SPAWN_Z, ...mov('mast'), done: false, ph }); return; }
+    if (r < FORMA + SUELTOS.FRAGATA) { const fg = sorteaFragata(rnd); if (fg) { obstacles.push(fg); return; } obstacles.push({ type: 'mast', x: lane, h: SHIP_H, z: SPAWN_Z, ...mov('mast'), done: false, ph }); return; }
     // el resto, repartido como el sorteo de siempre sin la fragata (aves, globos, helicopteros, cazas, bidon)
     const q = 0.28 + (r - FORMA - SUELTOS.FRAGATA) / (1 - FORMA - SUELTOS.FRAGATA) * 0.72;
     return marSinFragata(q, lane, ph, bidones);
   }
+  const fg = r < 0.28 ? sorteaFragata(rnd) : null; if (fg) { obstacles.push(fg); return; }
   if (r < 0.28) obstacles.push({ type: 'mast', x: lane, h: SHIP_H, z: SPAWN_Z, ...mov('mast'), done: false, ph });
   else if (r < 0.42) obstacles.push({ type: 'birds', x: lane, y: spawnY('birds'), z: SPAWN_Z, ...rumboAve(), white: rnd() < 0.5, done: false, ph });
   else if (r < 0.54) obstacles.push({ type: 'balloon', x: lane, y: spawnY('balloon'), z: SPAWN_Z, ...hpOf('balloon'), ...mov('balloon', lane), done: false, ph });
@@ -583,12 +587,14 @@ function repite(t) {
   if (visto[t] != null && run.dist - visto[t] < SOLO[t]) return true;
   visto[t] = run.dist; return false;
 }
+/** Con UPGRADE, el puesto y el deposito miden lo que se dibuja (core/hitbox.js A_ESCALA): el puesto, unos 7 de alto; antes chocaban hasta 9,5. */
+const aMedida = f => (upgrade('elementos') ? f : 1);
 /** LA ESTACION: la antena y su casilla al costado (del lado de adentro del pasillo, un poco mas atras). */
 function estacion(x, ph) {
   if (repite('tower')) return;
   obstacles.push({ type: 'tower', x, h: 16 + rnd() * 9, z: SPAWN_Z, ...hpOf('tower'), done: false, ph });
-  const lado = x > 0 ? -1 : 1, h = 4 + rnd() * 1.2;
-  obstacles.push({ type: 'depot', x: x + lado * (6 + rnd() * 2), h, y: h / 2, z: SPAWN_Z + 3, ...hpOf('depot'), done: false, ph: ph + 1 });
+  const lado = x > 0 ? -1 : 1, h = (4 + rnd() * 1.2) * aMedida(.8);
+  obstacles.push({ type: 'depot', x: x + lado * (6 + rnd() * 2 + (upgrade('elementos') ? 2.5 : 0)), h, y: h / 2, z: SPAWN_Z + 3, ...hpOf('depot'), done: false, ph: ph + 1 });
 }
 /** LA BANDERA en su campamento: el mastil y la carpa al lado. */
 function campamento(x, ph) {
@@ -685,7 +691,7 @@ export function armarEstancia(x, ph, op = {}) {
   // el VEHICULO estacionado, del otro lado: un Land Rover (oliva/azul/crema) o, menos, el tractor con su carro
   if (rnd() < (op.vehiculo != null ? op.vehiculo : 0.55)) {
     if (rnd() < 0.3) deco('tractor', 0, x - lado * entre([8, 10]), z0 - entre([2, 5]));
-    else deco('landrover', (rnd() * 3) | 0, x - lado * entre([7, 9]), z0 - entre([2, 5]));
+    else deco('landrover', (rnd() * 3) | 0, x - lado * entre([7, 9]), z0 - entre([2, 5]), { esc: upgrade('elementos') ? 0.8 : 1 });   // (22/12: 4,4 de largo, como el de verdad)
   }
   // una CASA VECINA, mas atras
   if (rnd() < (op.vecina != null ? op.vecina : 0.3)) casa(x - lado * entre([13, 16]), z0 + entre([12, 18]));
@@ -801,9 +807,9 @@ function siembraTierra() {
   if (r < 0.16) obstacles.push({ ...nidoAA(), x, z: SPAWN_Z, done: false, ph });
   else if (r < 0.28) obstacles.push({ type: 'aatruck', x, h: 4.6, y: 1.9, z: SPAWN_Z, ...hpOf('aatruck'), cd: 1.3 + rnd() * AA_CD, done: false, ph });
   else if (r < 0.38) obstacles.push({ type: 'radar', x, h: 5, y: 2, z: SPAWN_Z, ...hpOf('radar'), done: false, ph });
-  else if (r < 0.48) { const h = 4.5 + rnd() * 2; obstacles.push({ type: 'depot', x, h, y: h / 2, z: SPAWN_Z, ...hpOf('depot'), done: false, ph }); }
+  else if (r < 0.48) { const h = (4.5 + rnd() * 2) * aMedida(.8); obstacles.push({ type: 'depot', x, h, y: h / 2, z: SPAWN_Z, ...hpOf('depot'), done: false, ph }); }
   else if (r < 0.56) obstacles.push({ type: 'tent', x, h: 3.4, y: 1.4, z: SPAWN_Z, ...hpOf('tent'), done: false, ph });
-  else if (r < 0.62) { const h = 7.5 + rnd() * 4; obstacles.push({ type: 'bldg', x, h, y: h / 2, z: SPAWN_Z, ...hpOf('bldg'), armed: rnd() < 0.6, shots: 2, cd: 0, done: false, ph }); }
+  else if (r < 0.62) { const h = (7.5 + rnd() * 4) * aMedida(.74); obstacles.push({ type: 'bldg', x, h, y: h / 2, z: SPAWN_Z, ...hpOf('bldg'), armed: rnd() < 0.6, shots: 2, cd: 0, done: false, ph }); }
   else if (r < 0.68) estacion(x, ph);   // (6/12)
   else if (r < 0.78) { if (cfg.formaciones) formacion(); }
   else if (r < 0.86) obstacles.push({ type: 'helo', x, y: spawnY('helo'), z: SPAWN_Z, ...hpOf('helo'), ...mov('helo', x), done: false, ph });

@@ -143,3 +143,6 @@ export function drawBancoNuevo(i, zfx) {
     for (let x = x0; x < W + 90; x += AN) if (x + AN > -90) ctx.drawImage(im, x, HOR + 1 - b.alto, AN, b.alto); });
   ctx.imageSmoothingEnabled = sm; ctx.globalAlpha = a0;
 }
+/** LAS ISLAS (render/islas_finas.js): las tres imagenes del cielo de un clima, horneadas; null si la placa no puede. */
+export function imagenesDelCielo(n) { if (!hechos.has(n)) horneaCielo(n); return hechos.get(n) || null; }
+/** Los colores del horizonte y del alto del astro de un clima. */

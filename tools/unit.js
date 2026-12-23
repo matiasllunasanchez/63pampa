@@ -20,6 +20,10 @@ import { chanceEsquive, esDisparo } from '../src/core/esquive.js';
 import { tirarFallas as tirarFallasP } from '../src/data/fallas.js';
 import { motivoRota as motivoRotaP, cartaDe as cartaDeP } from '../src/data/banco_suelto.js';
 
+// UPGRADE (23/12) viene prendido, y asi corre todo. Con el dibujo de antes: UPGRADE=no npm run unit
+import { UPGRADE } from '../src/core/upgrade.js';
+if (process.env.UPGRADE === 'no') UPGRADE.on = UPGRADE.pedido = false;
+
 const near = (a, b, tol = 1e-6) => assert.ok(Math.abs(a - b) <= tol, `${a} != ${b}`);
 
 test('cabeceo: la zona muerta ignora los toques cortos', () => {
@@ -508,9 +512,9 @@ test('averias: en el modo ESCUADRON los impactos caen de una, salvo los livianos
     if (SQUAD_GOLPE[c]) continue;
     assert.equal(applyHit(100, c, 'squad').down, true, c + ' deberia caer en modo escuadron');
   }
-  // la rafaga del Harrier: 5 tiros; la popa del escape: 3 — y cada uno saca su "-N"
+  // la rafaga del Harrier: 13 tiros (23/12: daño leve, eran 5); la popa del escape: 3 — y cada uno saca su "-N"
   let h = 100, n = 0; while (!applyHit(h, 'death_aden', 'squad').down) { h = applyHit(h, 'death_aden', 'squad').integ; n++; }
-  assert.equal(n + 1, 5, 'la rafaga del Harrier tira al 5to tiro');
+  assert.equal(n + 1, 13, 'la rafaga del Harrier tira al 13er tiro');
   h = 100; n = 0; while (!applyHit(h, 'death_popa', 'squad').down) { h = applyHit(h, 'death_popa', 'squad').integ; n++; }
   assert.equal(n + 1, 3, 'la popa tira al 3er tiro');
   assert.equal(applyHit(100, 'death_aden', 'squad').dmg, SQUAD_GOLPE.death_aden);
@@ -719,8 +723,8 @@ test('carril: ensancharlo NO cambia la dificultad del medio', () => {
 // Es la unica perilla de dificultad del climax, y si se rompe no da error: simplemente la prueba
 // queda regalada o imposible, y eso solo se descubre jugando la campaña entera.
 import { beatFor, barsFor, errFor, poolFor, armar,
-  parSecsFor, sellosDe, puntosDe, sellosN } from '../src/core/pulso.js';
-import { PULSO, PULSO_PREMIO, PULSO_CLASE, COMPASES, PULSO_IMPACTO, POOL_BASICO } from '../src/data/pulso.js';
+  parSecsFor, sellosDe, puntosDe, sellosN, exoCombos } from '../src/core/pulso.js';
+import { EXO_DIF, PULSO, PULSO_PREMIO, PULSO_CLASE, COMPASES, PULSO_IMPACTO, POOL_BASICO } from '../src/data/pulso.js';
 
 test('pulso: el margen se achica con el nivel y con el flak', () => {
   assert.ok(beatFor(0, 0) > beatFor(1, 0), 'la ultima mision tiene que apretar mas que la primera');
@@ -5174,4 +5178,41 @@ test('AVISOS: cada clave existe en los dos idiomas, el tono es de los cuatro y l
   assert.equal(avisoDe(STRINGS.es.fogIn).tono, 'dato', 'el banco de niebla es un dato');
   assert.equal(avisoDe(STRINGS.es.tanques_fuera).tono, 'calla', 'los tanques ya se ven caer');
   assert.equal(avisoDe('UN TEXTO QUE NO ESTÁ EN LA TABLA').tono, 'dato', 'lo desconocido sale igual, como dato');
+});
+
+// ---------------- EL EXOCET: la combinacion segun la distancia (23/12) ----------------
+const azarFijo = s => () => { s = (s * 16807 + 11) % 2147483647; return s / 2147483647; };
+const muestraExo = (k, n = 1500) => { const az = azarFijo(1 + Math.abs(Math.round(k * 1000))); return Array.from({ length: n }, () => exoCombos(k, az)); };
+const giros = c => { const t = c.flat(); let g = 0; for (let i = 1; i < t.length; i++) if (t[i] !== t[i - 1]) g++; return g; };
+test('exocet: la combinacion respeta los limites y siempre se puede teclear', () => {
+  for (const k of [0, 0.25, 0.5, 0.75, 1, -3, 9, NaN, undefined]) for (const c of muestraExo(Number.isFinite(k) ? k : 0.5, 1).concat(Array.from({ length: 300 }, () => exoCombos(k)))) {
+    assert.equal(c.length, 3);
+    for (const i of c) { assert.ok(i.length >= EXO_DIF.ITEM[0] && i.length <= EXO_DIF.ITEM[1], `una carga de ${i.length}`); for (const t of i) assert.ok('udlr'.includes(t) && t.length === 1, `tecla rara ${t}`); }
+    const n = c.flat().length; assert.ok(n >= EXO_DIF.TECLAS[0] && n <= EXO_DIF.TECLAS[1], `${n} teclas`);
+  }
+});
+test('exocet: de mas lejos, mas larga y con mas cambios (en promedio, sin bajar nunca)', () => {
+  let l0 = 0, g0 = 0;
+  for (let k = 0; k <= 1.001; k += 0.1) {
+    const m = muestraExo(Math.min(1, k)), l = m.reduce((a, c) => a + c.flat().length, 0) / m.length, g = m.reduce((a, c) => a + giros(c), 0) / m.length;
+    assert.ok(l > l0 && g > g0, `a ${k.toFixed(1)}: ${l.toFixed(2)} teclas y ${g.toFixed(2)} cambios, antes ${l0.toFixed(2)} y ${g0.toFixed(2)}`); l0 = l; g0 = g;
+  }
+});
+test('exocet: dos lanzamientos de la misma distancia no salen iguales, y de lejos no se repite ninguna', () => {
+  for (const k of [0, 0.5, 1]) assert.ok(new Set(muestraExo(k, 200).map(c => c.map(i => i.join('')).join('-'))).size > 100, `a ${k} salen casi todas iguales`);
+  for (const c of muestraExo(1)) assert.equal(giros(c), c.flat().length - 1, 'de lejos salio una flecha repetida');
+});
+
+// EL AGUA DEL VIDRIO (23/12/2026, el autor: "si las gotas se chocan (diferentes velocidades) se unen en una / mas grande" y "a veces parecen
+// todas del mismo tamaño, darle mas variabilidad"): render/gotas_vidrio.js
+test('gotas del vidrio: dos que se tocan quedan en una sola, mas grande que cualquiera; las que no, siguen siendo dos', async () => {
+  const { juntaGotas, GOTA_MAX } = await import('../src/render/gotas_vidrio.js'), g = (x, r, v = 0, t = 1) => ({ x, y: 0, r, v, t });
+  const L = [g(0, 1, 90), g(2, 2, 10), g(40, 1), g(0, 1, 0, -0.1)]; juntaGotas(L);
+  assert.equal(L.length, 3, 'la de 0 y la de 2 se tocan; la de 40 esta lejos y la ultima todavia no cayo');
+  const una = L.find(q => q.r > 1.5); assert.ok(una.r > 2.1, `quedo de ${una.r}`); assert.ok(una.v > 10 && una.v < 50, 'la grande manda en la velocidad'); assert.ok(una.x > 1 && una.x < 2);
+  const M = Array.from({ length: 30 }, () => g(0, 3)); juntaGotas(M); assert.equal(M.length, 1); assert.ok(M[0].r <= GOTA_MAX, 'con tope');
+});
+test('gotas del vidrio: de tamaños bien distintos — muchas minimas, pocas gordas', async () => {
+  const { tamanoGota } = await import('../src/render/gotas_vidrio.js'), T = Array.from({ length: 4000 }, () => tamanoGota(1, 2.4)).sort((a, b) => a - b);
+  assert.ok(T[2000] < 1, `la del medio mide ${T[2000]}`); assert.ok(T[3800] > T[2000] * 3, 'las gordas, al menos el triple que la del medio'); assert.ok(T[3999] <= 4.8 && T[0] >= 0.35);
 });

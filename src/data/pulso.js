@@ -69,7 +69,17 @@ export const PULSO = {
 //   LLENA  se prende el visor verde, despues la cruceta, despues entra la cinta de teclas
 //   CUENTA lo que dura cada palabra: PREPARADOS, LISTOS — y con el YA ya se puede apretar
 //   BAJA   px que baja la cinta de teclas en el Exocet: sin la cabina, el avion vuela justo donde estaba la tecla del centro
-export const EXO_INTRO = { FADE: 0.5, LLENA: 1.2, CUENTA: 0.75, CABINA: false, BAJA: 52 };
+export const EXO_INTRO = { FADE: 0.5, LLENA: 1.2, CUENTA: 0.75, CABINA: false, BAJA: 52, PANTALLA: 'B' };
+// CUANTO PIDE LA CONFIGURACION DEL EXOCET, SEGUN DESDE DONDE LO LANZAS (23/12, el autor: "a veces mas faciles otro mas dificiles
+// otro mas largo otro mas corto segun la distancia… si estoy muy lejos la configuracion es mas dificil, si estoy demasiado cerca
+// es mas facil"). `k` = 0 en el lanzamiento mas cercano que la mision permite, 1 en el mas lejano (game.js lanzaK). El tiempo por
+// tecla NO cambia: cambian el largo y el dibujo de la combinacion. Los pares son [cerca, lejos].
+//   TECLAS  flechas en total, entre las tres cargas (antes, 9 siempre)   ITEM  minimo y maximo de cada carga
+//   AZAR    cuanto se corre `k` al sortear: dos lanzamientos de la misma distancia no salen iguales
+//   REPITE  chance de repetir la flecha anterior; desde SIN_REPETIR no se repite nunca
+//   GIRA    chance de doblar (↑ →) en vez de volver sobre la misma linea (↑ ↓)
+//   DISPAR  chance de pasarle una tecla de una carga a otra
+export const EXO_DIF = { TECLAS: [6, 15], ITEM: [2, 5], AZAR: 0.1, REPITE: 0.6, SIN_REPETIR: 0.6, GIRA: [0.2, 0.9], DISPAR: 0.4 };
 export const PULSO_CINTA = {
   PASO: 44,        // separacion entre teclas de la cinta, en pixeles de mundo
   TECLA: 24,       // lado de la tecla del CENTRO (la que hay que apretar ahora)

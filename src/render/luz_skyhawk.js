@@ -14,8 +14,8 @@ const SKYHAWKS = { sky: 1, a4c: 1, a4q: 1 };
 export const esSkyhawk = av => !!SKYHAWKS[av];
 /** El color con que se apaga lo que no es reloj (la escuadrilla, los paneles de arriba): luz neutra, un pelo calida. */
 export const TINTE_SKY = 'rgb(212,186,178)';
-/** La chapa de atras y los nombres pintados en ella, de noche. */
-export const CHAPA_SKY = '#434246', ROTULO_SKY = '#b3aaa4';
+/** La chapa de atras, de noche (los nombres pintados en ella: render/nombres.js). */
+export const CHAPA_SKY = '#434246';
 /** El horizonte en blanco y negro: cielo claro, tierra negra (de lo cercano a la linea a lo lejano). El negro de la bola es un CARBON,
  *  mas claro que el aro y el bisel, y el `canto` es el filo de luz de la pelota contra el aro: asi se lee el redondel entero (22/12, el
  *  autor, con la foto del de verdad: "el negro de la pelota adentro y el negro de afuera son distintos"). */
@@ -42,7 +42,7 @@ function sombra(g, C, forma, a, f, claros) {
   gr.addColorStop(0, 'rgba(255,196,186,1)'); gr.addColorStop(0.45, 'rgba(226,180,172,0.6)'); gr.addColorStop(1, 'rgba(167,161,158,0)'); g.fillStyle = gr; g.fillRect(0, 0, C, C);
   g.restore();
   for (const [px, py] of claros) {   // las lucecitas que asoman de la boca (el escudo, la Chancha) no quedan mitad apagadas
-    gr = g.createRadialGradient(px, py, 3.6, px, py, 6.2); gr.addColorStop(0, '#c9c3bf'); gr.addColorStop(1, 'rgba(201,195,191,0)'); g.fillStyle = gr; g.fillRect(0, 0, C, C);
+    gr = g.createRadialGradient(px, py, 3.6, px, py, 4.9); gr.addColorStop(0, '#c9c3bf'); gr.addColorStop(1, 'rgba(201,195,191,0)'); g.fillStyle = gr; g.fillRect(0, 0, C, C);
   }
 }
 /** La lampara: un punto contra el vidrio y su resplandor, que no llega al otro lado. */

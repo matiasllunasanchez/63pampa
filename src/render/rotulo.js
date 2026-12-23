@@ -1,6 +1,6 @@
-// LAS LETRAS DE ARCADE — rotulos grandes con relleno en degrade y contorno grueso.
 // LOS ROTULOS GRANDES. Desde el 23/12/2026, lisos y con la letra del logo (ver ESTILOS); lo que sigue cuenta de donde vienen.
 //
+// LAS LETRAS DE ARCADE — rotulos grandes con relleno en degrade y contorno grueso.
 //
 // Referencia del autor (23/9/2026): el "MISSION 1 COMPLETE!" y el "IN ▼" de un arcade de los
 // noventa (docs/produccion/REFERENCIAS_ARCADE.md). Dos estilos, uno por referencia:

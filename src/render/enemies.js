@@ -14,6 +14,7 @@
 // enemigo: subirla agranda al bicho en pantalla sin tocar la colision (los hitboxes viven en
 // core/hitbox.js y no leen nada de aca). Esa SI es a mano, porque no es una medida.
 import { drawBorde } from './borde.js';
+import { upgrade } from '../core/upgrade.js';
 import { CAJAS as CAJAS_HORNO } from '../data/cajas.js';
 import { CAJAS_THREE } from '../data/cajas_three.js';
 import { ANCLAS_CUADROS } from '../data/anclas_cuadros.js';   // (23/11) las anclas medidas en cada pose
@@ -276,6 +277,8 @@ const ARTE = {
 
 // La union de las dos mitades: lo medido y lo decidido. Si el horno agrega una hoja sin entrada
 // en ARTE, el juego lo dice en voz alta al arrancar en vez de dibujarla del tamaño de un pixel.
+import { dibujaHoja } from './cuadro.js';
+import { elementoNuevo, dibujaElemento } from './elementos_nuevos.js';
 export const SHEETS = {};
 for (const k in CAJAS) {
   const c = CAJAS[k], a = ARTE[k];
@@ -357,6 +360,7 @@ function silueta(img, sx, sy, sw, sh) {
 }
 export function drawFrame(ctx, k, col, row, cx, { bottomY, centerY }, k2, flip, flash, dark) {
   const s = SHEETS[k], b = s.box;
+  if (!dark && elementoNuevo(k)) return dibujaElemento(ctx, k, s, col, row, cx, { bottomY, centerY }, k2, flip, flash);
   const cw = b.x1 - b.x0 + 1, ch = b.y1 - b.y0 + 1;
   const scale = s.wu * k2 / cw;                    // px de pantalla por px de hoja
   const W = s.fw * scale, H = s.fh * scale;
@@ -371,7 +375,8 @@ export function drawFrame(ctx, k, col, row, cx, { bottomY, centerY }, k2, flip, 
     tintCtx.globalCompositeOperation = 'source-over';
     tintCtx.drawImage(s.img, sx, sy, s.fw, s.fh, 0, 0, s.fw, s.fh);
     tintCtx.globalCompositeOperation = 'source-in';
-    tintCtx.fillStyle = '#f2f6f4';
+    if (upgrade('fuego')) tintCtx.globalCompositeOperation = 'source-atop';   // (23/12: un velo, asi se ve el bicho y donde le pegaste)
+    tintCtx.fillStyle = upgrade('fuego') ? 'rgba(255,236,200,.38)' : '#f2f6f4';
     tintCtx.fillRect(0, 0, s.fw, s.fh);
     img = tint; sx = 0; sy = 0;
   } else if (dark > 0) {
@@ -388,7 +393,7 @@ export function drawFrame(ctx, k, col, row, cx, { bottomY, centerY }, k2, flip, 
   ctx.translate(cx, 0);
   if (flip) ctx.scale(-1, 1);
   if (contraluz.px && !flash) ctx.drawImage(silueta(s.img, col * s.fw, row * s.fh, s.fw, s.fh), -cxf, top - contraluz.px, W, H);
-  ctx.drawImage(img, sx, sy, s.fw, s.fh, -cxf, top, W, H);
+  dibujaHoja(ctx, img, sx, sy, s.fw, s.fh, -cxf, top, W, H);
   // el filo se calcula sobre la HOJA (no sobre el tinte): la silueta es la misma, y asi la cache de
   // destellos de render/borde.js es una sola por cuadro aunque el bicho este a contraluz o golpeado
   if (BRILLAN.has(k) && !flash) drawBorde(ctx, s.img, col * s.fw, row * s.fh, s.fw, s.fh, -cxf, top, W, H, k === 'chancha');   // (7/12: los de la Chancha, chicos y difusos)

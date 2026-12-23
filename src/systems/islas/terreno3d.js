@@ -498,6 +498,9 @@ export function frame(cam, w, A, res) {
 }
 
 export function ver(on) { if (T.malla) T.malla.visible = on; }
+/** Los uniforms del terreno, para la pintura con UPGRADE (render/islas_finas.js), y la camara llevada a `k` pixeles por pixel del juego. */
+export const uniforms = () => T.mat.uniforms;
+export function agranda(k) { const U = T.mat.uniforms; U.uPP.value.multiplyScalar(k); U.uFoc.value *= k; U.uRes.value.multiplyScalar(k); }
 
 /** El SUELO para otros shaders (la sombra del avion, avion3d.js): los mismos uniforms del terreno —el mapa,
  *  el relieve fino, el origen—, compartidos por referencia, y el GLSL de la altura (`hgt`), el mismo que

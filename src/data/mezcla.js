@@ -46,7 +46,7 @@ export const BUS_DE = {
   lanzaMisil: 'enemigo', balasCerca: 'enemigo', agua0: 'enemigo', agua1: 'enemigo', aguaColumna: 'enemigo', chapa0: 'enemigo', chapa1: 'enemigo', chapa2: 'enemigo', chapa3: 'enemigo',
   radarAzul: 'atencion', radarDetecta: 'atencion', radarVerde: 'atencion', radarVerdeInicio: 'atencion',
   radarDetectando: 'atencion', exocetSale: 'atencion', errorExocet: 'voz',   // (23/11, el autor: "mas alto": va con la radio, a pleno)
-  alarm: 'atencion', planeFail: 'atencion',
+  alarm: 'atencion', planeFail: 'atencion', switch1: 'atencion', switch2: 'atencion', switch3: 'atencion',
   pilot: 'voz',
   insertCoin: 'pantalla', bootPc: 'pantalla', tituloBeep: 'pantalla', tecla: 'pantalla',
 };

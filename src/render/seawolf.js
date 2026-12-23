@@ -18,6 +18,7 @@ import { BL } from '../data/blanco.js';
 import { colDefensa } from '../data/palette.js';
 import { SW_ALTO } from '../data/tuning.js';
 import { DEFENSAS } from '../data/defensas.js';
+import { misilNuevo } from './municion_nueva.js';
 import { terrenoTapa } from '../core/geografia.js';
 
 const RX = 62, H = 46;            // la cupula: medio ancho y alto (unidades de mundo)
@@ -127,6 +128,7 @@ export function drawEngancheSW(sw, plane, pz) {
  *  venir y elegir el momento del quiebre. Se dibuja a la profundidad COMPRIMIDA del buque (zVista):
  *  si no, a lo lejos no salia del casco sino de un punto mas cerca. */
 export function drawMisilSW(m) {
+  if (misilNuevo(m, m.def === 'cat' ? 'seacat' : 'seawolf', { vx: m.vx || 0, vy: m.vy || 0, vz: -(DEFENSAS[m.def] || DEFENSAS.wolf).vel, tr: m.tr && m.tr.length ? m.tr : null, comprime: true })) return;   // (23/12, UPGRADE)
   // EL SEA CAT es mas gordo y lento, con estela de HUMO naranja oscuro; el Sea Wolf, fino y blanco
   const cat = m.def === 'cat', SEAWOLF_COL = colDefensa(m.def);
   const P3 = (x, y, z) => proj(x, y, zVista(z));

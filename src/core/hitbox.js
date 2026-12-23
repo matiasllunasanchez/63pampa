@@ -1,3 +1,5 @@
+import { partesFragata } from './fragata.js';
+import { upgrade } from './upgrade.js';
 import { RADIOSONDA } from '../data/tuning.js';   // (14/12: el globo meteorologico)
 // CAJAS DE COLISION. Una sola fuente para el que DECIDE el choque (systems/collision.js) y el que
 // las DIBUJA (el overlay de depuracion en render/world.js).
@@ -24,6 +26,12 @@ const TALL_HW = { tree: 1.4, tower: 1.6, flag: 0.8, poles: 6.5 };
 const STRUCT = ['tent', 'aa', 'bldg', 'lcu', 'radar', 'aatruck', 'depot', 'mast', 'manpad'];
 const STRUCT_HW = { tent: 2.4, aa: 1.7, bldg: 3.0, lcu: 3.6, radar: 2.4, aatruck: 2.6, depot: 3.4, mast: 2.0, manpad: 1.6 };
 
+// A ESCALA (22/12, el autor: "Casa mas chica q camion ?"): el puesto y el deposito se dibujaban a poco mas de la mitad del alto con el que
+// chocan (5,6 contra 9,5; 3,4 contra 5,5) y el puesto quedaba del ancho del camion. Con UPGRADE se encuentran en el
+// medio: el choque baja (systems/spawn.js `aMedida`: el puesto, unos 7 de alto), el dibujo (`esc`) lo llena y el semi-ancho (`hw`, por unidad de alto) lo sigue. Las que traen `hoja` (estancia, costa) ya median lo suyo.
+const A_ESCALA = { bldg: { esc: 1.65, hw: 0.52 }, depot: { esc: 1.6, hw: 1.0 } };
+export const aEscala = o => (!o.hoja && A_ESCALA[o.type] && upgrade('elementos') ? A_ESCALA[o.type] : null);
+
 const AIR = ['helo', 'jet'];
 
 export const isTall = t => TALL.indexOf(t) >= 0;
@@ -38,6 +46,7 @@ export const isAir = t => AIR.indexOf(t) >= 0;
  *  colisionaria al nivel del mar. Los que no lo traen (el aire, el agua) valen 0. */
 export function hitbox(o) {
   const gy = o.gy || 0;
+  if (o.real) return { hw: 29, hh: 2.8, oy: gy + 2.8 };   // (la fragata grande: el bulto; se choca por `partes`)
   if (isTall(o.type)) {
     // el ACANTILADO trae SU ancho (cada uno se sortea distinto), asi que no sale de la tabla
     return { hw: o.type === 'cliff' ? o.hw : TALL_HW[o.type], hh: o.h, oy: o.h / 2 + gy };
@@ -45,7 +54,7 @@ export function hitbox(o) {
   // (5/12: la casa y el galpon, al ras del techo dibujado — sin el margen de 0,4 arriba: se pasa rozando)
   // (6/12: `o.hw` — lo de la ESTANCIA que se choca como `bldg` pero no mide lo que la casa de siempre: el galpon de
   // esquila, largo; el puesto del ovejero, chico. Lo pone systems/spawn.js `armarEstancia`)
-  if (isStruct(o.type)) return { hw: o.hw || STRUCT_HW[o.type], hh: o.h / 2 + (CENIDOS.includes(o.type) ? 0 : 0.4), oy: o.h / 2 + gy };
+  if (isStruct(o.type)) return { hw: o.hw || (aEscala(o) ? aEscala(o).hw * o.h : STRUCT_HW[o.type]), hh: o.h / 2 + (CENIDOS.includes(o.type) ? 0 : 0.4), oy: o.h / 2 + gy };
   const air = isAir(o.type);
   return { hw: air ? 3 : 2.6, hh: air ? 1.6 : 1.9, oy: o.y };
 }
@@ -94,6 +103,7 @@ export const POSTE = { SEP: 6, PALO: 0.4, CABLE_ARRIBA: 0.4, CABLE_ABAJO: 2.7 };
 const CENIDOS = ['bldg', 'depot'];
 export function partes(o) {
   const gy = o.gy || 0, h = o.h;
+  if (o.real) return partesFragata(o);
   if (o.type === 'poles' && o.linea) return [{ x: o.x, hw: POSTE.PALO, oy: gy + h / 2, hh: h / 2 }];   // (6/12: el poste de una LINEA, solo)
   if (o.type === 'poles') {
     const P = POSTE, c0 = h - P.CABLE_ABAJO, c1 = h - P.CABLE_ARRIBA;
@@ -126,7 +136,7 @@ export function hullReach(o, hw) {
   // la FRAGATA es el caso original de este barrido y por eso se llama "casco": el buque mide 11
   // unidades de eslora visible pero arriba solo asoma el castillo (STRUCT_HW.mast = 2). Sin esto,
   // pasar a ras del agua por encima de la cubierta no chocaria nada.
-  if (o.type === 'mast') return 5;
+  if (o.type === 'mast') return o.real ? 0 : 5;
   if (!isTall(o.type) || partes(o)) return 0;   // (5/12: postes y torres se chocan por sus PARTES)
   // el acantilado usa SU ancho + el pedregal del pie: con el 5 fijo mataba de lejos, fuera de la
   // roca dibujada (una muerte invisible)

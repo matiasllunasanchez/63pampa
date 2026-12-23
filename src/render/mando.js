@@ -17,7 +17,7 @@ import { padInfo, hotasVivo } from '../core/input.js';
 // (8/12, revision de Steam: en ingles la barra decia ESPACIO) el rotulo de la tecla en el idioma activo
 const rotuloTecla = t => (t === 'ESPACIO' && getLang() === 'en' ? 'SPACE' : t);
 import * as glifos from './glifos.js';
-import { barraCaja, sectorAzul, agujaToque, casilleros, RAS_AZUL, SURCO } from './pulsoRas.js';
+import { barraCaja, sectorZona, agujaToque, logoLetras, logoPie, ORO } from './pulsoRas.js';
 
 const BORDE = '#7f9099', TINTA = '#1c2226';
 
@@ -484,14 +484,14 @@ export function drawDemoRasante({ t = 0, a = 1, y0 = 24, pad = true, foco = 0, a
   ctx.globalAlpha = alfa(1);
   // (27/11, el autor: "innecesario repetirlo, deja uno — el que se lee mejor"): el titulo ya dice RASANTE PERFECTO;
   // el rotulo chico RASANTE/PERFECTO de arriba de la barra se saco
-  barra(xs[0], yB - 2, CW, 5, P.acento, '#ffe0a0', foco === 1 || !foco ? lleno1 : 1);
+  barra(xs[0], yB - 1.2, CW, 3.4, P.acento, '#ffe0a0', foco === 1 || !foco ? lleno1 : 1);
   nota(1, T('demoRas1n', { n: CARGA, m: getLang() === 'es' ? String(PERF_ALT).replace('.', ',') : PERF_ALT }));   // (4/12: los metros, los del techo de PERFECTO)
   // 2 · GAS EN EL AZUL: la barra azul con su sector y LA AGUJA (no una rayita: un fiel con cabeza)
-  titulo(2, T('demoRas2'), RAS_AZUL);
+  titulo(2, T('demoRas2'), ORO);
   ctx.globalAlpha = alfa(2);
-  barra(xs[1], yB - 4, CW, 8, RAS_AZUL, '#bfe2ff', 0, true);
+  barra(xs[1], yB - 4, CW, 8, undefined, undefined, 0, true);
   const late = 0.75 + 0.25 * Math.sin(t * 8);
-  ctx.globalAlpha = alfa(2) * (enAzul ? 1 : late); sectorAzul(xs[1], yB - 4, CW, 8, sec0, secW);
+  ctx.globalAlpha = alfa(2) * (enAzul ? 1 : late); sectorZona(xs[1], yB - 4, CW, 8, sec0, secW);
   ctx.globalAlpha = alfa(2);
   agujaToque(xs[1] + Math.round(pos * (CW - 1)) + 0.5, yB - 4, 8, enAzul ? P.acento : '#ffffff');
   // EL TOQUE (2/12, el autor: el boton del rasante deja de ser SUBIR): R1/RB en el mando, el 5 en el teclado — el glifo real
@@ -512,11 +512,11 @@ export function drawDemoRasante({ t = 0, a = 1, y0 = 24, pad = true, foco = 0, a
   }
   nota(2, T('demoRas2n'), '#c9d3d7', 8);   // (4/12: abajo del boton que cuelga bajo el azul — el texto nuevo es mas largo y lo pisaba)
   // 3 · LA PALABRA: una letra por acierto
-  titulo(3, T('demoRas3'), RAS_AZUL);
+  titulo(3, T('demoRas3'), ORO);
   ctx.globalAlpha = alfa(3);
-  const PAL = 'RASANTE', nL = foco === 3 || !foco ? letras : 0;
-  casilleros(xs[2], yB - 5, CW, 10, PAL, nL);
-  nota(3, nL >= 7 ? T('demoRas3ok') : T('demoRas3n'), nL >= 7 ? RAS_AZUL : '#c9d3d7');
+  const nL = foco === 3 || !foco ? letras : 0;
+  logoLetras(xs[2], yB - 8, CW, nL, false, nL >= 7 ? t : null); if (nL >= 7) logoPie(xs[2], yB - 8, CW, 1, t, (t % 11) - 8.3125);   // (22/12: el logo; completo, con su pie)
+  nota(3, nL >= 7 ? T('demoRas3ok') : T('demoRas3n'), nL >= 7 ? ORO : '#c9d3d7', 4);   // (22/12: 4 mas abajo, por el pie del logo)
   // ATRAS (29/11, el autor: "volver atras con B, para poder ver el paso anterior"): desde el paso 2, abajo a la derecha,
   // el boton que vuelve (`atras` = los glifos de render/glifos.js, ya armados por game.js) y la flecha hacia atras
   if (atras) {
@@ -596,8 +596,8 @@ export function drawDemoBomba({ t = 0, a = 1, y0 = 34, pad = false, padTxt = nul
   else if (pad) { stick(xs[0] + 14, yB, abajo, false); ctx.textAlign = 'left'; ctx.font = 'bold 8px monospace'; ctx.fillStyle = AMA; ctx.fillText('▼', xs[0] + 28, yB + 1); }
   else tecla(xs[0] + 14, yB, '↓', foco === 1 && tl > 0.3);
   nota(1, pad && padTxt ? padTxt(T('demoBomba1p')) : T(pad ? 'demoBomba1p' : 'demoBomba1k'));
-  // 2 · MOMENTO EXACTO: la mira sobre el buque, en rojo como la de verdad (render/blanco.js PERFECTO, 19/12; aca desde el 22/12)
-  const ROJA = '#ff2d1f';
+  // 2 · MOMENTO EXACTO: la mira sobre el buque, en verde como la de verdad (render/blanco.js PERFECTO, 19/12; aca desde el 22/12)
+  const ROJA = '#3dff5e';   // (23/12: VERDE, el de render/mira_bombardeo.js SOLTA)
   titulo(2, T('demoBomba2'));
   ctx.globalAlpha = alfa(2);
   // (27/11, el autor: "NO TITILA EL NOMBRE, titila la mira… el jugador va a mirar la mira del buque"): un casco chico con

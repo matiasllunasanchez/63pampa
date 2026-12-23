@@ -1093,14 +1093,13 @@ export const LIBRO_SCENES = {
   R6_LO_QUE_PASO: tarjeta('R6_LO_QUE_PASO', r6.name, [
     { cabeza: [r6.fecha], es: 'El Neptune encontró las balsas.', wrap: LAMINA_WRAP,
       largo: 'Poco después de las 9, el Neptune 2-P-111 vio la mancha de aceite bajo las nubes. Siguió buscando y encontró las balsas; voló en círculos sobre ellas hasta que el radar del destructor Piedra Buena lo tomó, y volvió a la base casi sin combustible.', esquema: [
-        // (22/12, el autor: "sumá la frase de Juan"): su caja va abajo, y lo demas se corrio para arriba y a la derecha
-        F('fotos/neptune_balsas', 'NEPTUNE 2-P-111', 216, 58, 78, 43.9, 0.02),
-        N('1. poco después de las 9, vio la mancha de aceite', '1. shortly after 9, the crew saw the oil slick', 22, 91, 10, { ...I, agil: 2.3 }),
-        N('2. voló en círculos sobre las balsas hasta que', '2. it circled over the rafts until the radar', 22, 103, 10, { ...I, agil: 2.3 }),
-        N('lo tomó el radar del destructor Piedra Buena', 'of the destroyer Piedra Buena got it', 31, 112.5, 10, { ...I, agil: 2.3 }),
-        N('3. volvió casi', '3. it came back', 269.5, 130, 9.8, { agil: 2.3 }), N('sin combustible', 'almost out of fuel', 269.5, 140, 9.8, { agil: 2.3 }),
-      ],
-      juan: 'La hora en que encontraron las balsas no la tengo segura: las fuentes no coinciden.' },
+        // (22/12, el autor: "el dialogo de juan se confunde con la hoja… Se supone qe la hoja escrita es por juan"): sin su caja. La duda
+        // de la hora (las fuentes no coinciden) queda como un (?), a mano
+        F('fotos/neptune_balsas', 'NEPTUNE 2-P-111', 206, 62, 88, 49.5, 0.02),
+        N('1. poco después de las 9 (?), vio', '1. shortly after 9 (?), the crew', 26, 94, 12, I), N('la mancha de aceite', 'saw the oil slick', 37, 105, 12, I),
+        N('2. voló en círculos sobre las balsas', '2. it circled over the rafts', 26, 121, 12, I),
+        N('3. volvió casi sin combustible', '3. it came back almost out of fuel', 26, 137, 12, I),
+      ] },
     { es: 'Estaba fuera de la zona de exclusión y se alejaba de las islas.', wrap: 70,
       largo: 'El submarino era el HMS Conqueror, de propulsión nuclear. El Belgrano estaba fuera de la zona de exclusión que había declarado el Reino Unido y navegaba hacia el oeste, alejándose de las islas.', esquema: [
         F('belgrano', 'ARA GENERAL BELGRANO', 104, 77, 112, 60, -0.01),
@@ -1117,17 +1116,18 @@ export const LIBRO_SCENES = {
   ], 'rot_lqp'),
   R5_LO_QUE_PASO: tarjeta('R5_LO_QUE_PASO', r5.name, [
     // (21/12, el autor: "la version FIRME va a ser la argentina por encima de la britanica, no esta mal comentarla"; el texto, con su OK)
-    // (22/12, el autor: "juan sacalo de ahi arriba, ponelo abajo y como dialogo adicional a la card qe solo diga lo qe los britanicos
-    // dicen", "como dialogo y no como texto final de card"): la hoja cuenta la argentina; `juan`, la britanica, en su caja
+    // (22/12, el autor, despues de verlo como dialogo de Juan: "se confunde con la hoja… Se supone qe la hoja escrita es por juan"): la hoja
+    // cuenta la argentina; lo que dicen los britanicos, abajo, en una nota mas chica al lado de su foto
     { cabeza: [r5.fecha], es: 'El Exocet y las bombas alcanzaron al Invencible.', wrap: LAMINA_WRAP,
       largo: 'El Exocet y las bombas alcanzaron al Invencible. Los pilotos lo vieron, y lo contaron igual cuando los interrogaron por separado.', esquema: [
         { foto: ['fotos/version_ar', 'INVENCIBLE, 30 DE MAYO'], en: [193, 60, 88, 44, -0.028] },
         { flecha: [[112, 101], [150, 105], [185, 92]] },
-        { nota: { es: 'los pilotos lo vieron', en: 'the pilots saw it' }, en: [24, 104], px: 11, al: 'left' },
-        { nota: { es: 'por separado, contaron lo mismo', en: 'questioned separately, same story' }, en: [24, 115], px: 11, al: 'left' },
-      ],
-      juan: 'Los británicos lo niegan: dicen que el misil cayó al mar y que los A-4C atacaron a la fragata Avenger.',
-      fotoLuego: { foto: ['fotos/version_uk', 'SEGÚN LOS BRITÁNICOS'], en: [239, 119, 56, 26, 0.022] } },
+        { nota: { es: 'los pilotos lo vieron', en: 'the pilots saw it' }, en: [24, 104], px: 12, al: 'left' },
+        { nota: { es: 'por separado, contaron lo mismo', en: 'questioned separately, same story' }, en: [24, 115], px: 12, al: 'left' },
+        { foto: ['fotos/version_uk', 'SEGÚN LOS BRITÁNICOS'], en: [239, 119, 56, 26, 0.022] },
+        N('los británicos lo niegan: dicen que', 'the British deny it: they say the jets', 24, 134, 10.5, I),
+        N('atacaron a la fragata Avenger', 'attacked the frigate Avenger', 24, 144.5, 10.5, I),
+      ] },
     { es: 'Dos pilotos no volvieron.', wrap: LAMINA_WRAP, largo: 'Dos de los cuatro A-4C fueron derribados; sus pilotos no volvieron.', esquema: [
         { foto: ['fotos/a4c', 'A-4C SKYHAWK'], en: [193, 60, 106, 59.6, -0.02] },
         { nota: { es: '4 A-4C', en: '4 A-4Cs' }, en: [41, 108], px: 15 },

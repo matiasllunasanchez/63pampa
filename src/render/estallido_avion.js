@@ -5,6 +5,7 @@
 import { ctx, px } from './ctx.js';
 import { proj } from '../core/fx.js';
 import { ESTALLIDO_AVION } from '../data/despiece.js';
+import { explotaAvion, esquirlaFina, copo, explosionNueva, fuegoPegado } from './explosion_nueva.js';   // (23/12, UPGRADE)
 
 const R = ESTALLIDO_AVION.RACIMO;
 // el ciclo del fuego que se enfria: [hasta (fraccion de la vida), color, luz]
@@ -56,6 +57,7 @@ function masa(x, y, r, c, luz, sombra, sem, t) {
 /** El racimo: las bocanadas de la bola, cada una con su edad. Con un radio minimo en pantalla (R.MIN_PX) que agranda el
  *  racimo entero alrededor de su centro: de lejos se lee una explosion, no un punto. */
 function drawRacimo(o) {
+  if (explotaAvion(o)) return;
   const s0 = proj(o.x, o.y, o.z);
   const rMax = o.b.reduce((m, b) => Math.max(m, b.r), 0) || 1;
   const m = Math.max(1, R.MIN_PX / (rMax * s0.k));
@@ -83,6 +85,7 @@ function drawBocanada(o) {
   const s = proj(o.x, o.y, o.z);
   if (s.k <= 0) return;
   const u = o.chunkT / o.vida;
+  if (explosionNueva()) { copo(s.x, s.y, Math.min(120, (o.r0 + (o.r1 - o.r0) * Math.sqrt(u)) * 2.5 * s.k), o.chunkT, Math.floor(o.ph * 1000), (1 - u * u) * cerca(o.z), o.fuego); ctx.globalAlpha = 1; return; }
   const r = (o.r0 + (o.r1 - o.r0) * Math.sqrt(u)) * s.k;
   const caliente = o.fuego && o.chunkT < 0.12;
   const c = caliente ? (o.chunkT < 0.05 ? '#ffc24a' : '#d0601e') : '#2f2b29';
@@ -97,6 +100,7 @@ function drawEsquirla(o) {
   if (s.k <= 0) return;
   const r = Math.min(5, Math.max(1, o.size * 2 * s.k));
   const sn = Math.sin(o.spin), h = Math.max(1, Math.round(r * Math.abs(sn)));
+  if (explosionNueva()) { esquirlaFina(s.x, s.y, o.size * 1.5 * s.k, o); return; }
   ctx.globalAlpha = Math.min(1, (o.vida - o.chunkT) / 0.5, Math.max(0, (o.z - 2) / 6));
   px(Math.round(s.x - r / 2), Math.round(s.y - h / 2), Math.max(1, Math.round(r)), h, sn > 0.6 ? '#9aa3aa' : o.c);
   ctx.globalAlpha = 1;
@@ -112,6 +116,7 @@ export function drawLiviano(o) {
 /** EL FUEGO del meteoro, pegado a su pieza (en coordenadas de pantalla, sin el giro): un nucleo que titila y su halo. */
 export function drawFuegoMeteoro(o, r) {
   const s = proj(o.x, o.y, o.z);
+  if (fuegoPegado(s.x, s.y, Math.max(2, Math.min(14, r * 0.7)), o.chunkT, Math.floor(o.ph * 100))) return;
   const t = o.chunkT * 22 + o.ph, f = 0.85 + 0.15 * Math.sin(t) + 0.08 * Math.sin(t * 2.7);
   const R0 = Math.max(2, Math.min(9, r * 0.42) * f);
   // el fuego del pedazo: una masa chica que hierve rapido, con el nucleo blanco

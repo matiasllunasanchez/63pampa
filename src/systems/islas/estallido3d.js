@@ -10,6 +10,8 @@ import { HORNO_VIEJO } from '../../data/horno.js';
 import { PARTES_HOJA } from '../../data/despiece.js';
 import { P as PAL } from '../../data/palette.js';
 import { marco } from './islas.js';
+import { upgrade } from '../../core/upgrade.js';
+import { HOJAS } from '../../core/hojas_explosion.js';   // (23/12, UPGRADE: las explosiones nuevas)
 const THREE = window.THREE || null;
 // los POOLS (fijos: nada se crea por cuadro). Las bolas son un anillo que busca un lugar libre antes de pisar.
 const N_BOLA = 720, N_PED = 900, N_PARTE = 36, N_CHAPA = 160, N_EMI = 56, N_ONDA = 4;
@@ -199,6 +201,32 @@ function pasoPartes(dt, suelo) {
 }
 
 const rnd = (a, b) => a + Math.random() * (b - a);
+// LAS EXPLOSIONES NUEVAS (23/12, UPGRADE): la bola simulada, cuadro por cuadro, parada en el mapa; y las bocanadas con su luz. Los lienzos
+// los pinta render/explosion_nueva.js con el clima de las islas; cada cuadro sube a la placa la primera vez que se ve.
+const NV = { version: 0, tex: {}, copos: [], viejas: [] };
+const nuevas = () => upgrade('explosiones') && HOJAS.version > 0;
+function alDia() {   // cambio el clima (o recien se pintaron): los cuadros se vuelven a pedir. Los que estan en uso se sueltan al rato
+  if (!nuevas() || NV.version === HOJAS.version) return;
+  NV.version = HOJAS.version; for (const t of NV.viejas) t.dispose(); NV.viejas = Object.values(NV.tex); NV.tex = {};
+  if (!NV.copos.length) for (let i = 0; i < 6; i++) { const c = HOJAS.copo(i); if (c) { const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; NV.copos.push(t); } }
+}
+function cuadroTex(fam, i) {
+  const k = fam + i; if (NV.tex[k]) return NV.tex[k];
+  const c = HOJAS.cuadro && HOJAS.cuadro(fam, i); if (!c) return null;
+  const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; return (NV.tex[k] = t);
+}
+/** LA BOLA NUEVA de `D` m de ancho. `suelo`: nace del piso. `lento`: las grandes van mas despacio. */
+function bolaNueva(x, y, z, D, { suelo = false, lento = 1, d = 0, vx = 0, vz = 0 } = {}) {
+  const F = suelo ? HOJAS.suelo : HOJAS.aire;
+  bola({ x, y, z, vx, vy: suelo ? 0 : 1.5, vz, t: 0, d, vida: (HOJAS.T[HOJAS.T.length - 1] + 0.5) * lento, r0: D / 0.76, r1: D / 0.76, c0: [1, 1, 1], c1: [1, 1, 1], a0: 1, a1: 1, suma: false, fam: F[(Math.random() * F.length) | 0], lento, alPie: suelo });
+}
+/** El fogonazo, la bola y su humo, en lugar de las camadas de bolas lisas. Lo que venia volando sigue y deja fuego atras. */
+function reventon(e, D, { suelo = false, lento = 1.25, piso = 0 } = {}) {
+  const y = suelo ? piso : e.y, vx = e.vx || 0, vz = e.vz || 0, v = Math.hypot(vx, vz);
+  bola({ x: e.x, y: y + (suelo ? D * 0.2 : 0), z: e.z, vx: 0, vy: 0, vz: 0, t: 0, d: 0, vida: 0.16, r0: D * 1.1, r1: D * 1.9, c0: [1, 1, 0.9], c1: [1, 0.72, 0.35], a0: 1, a1: 0, suma: true, blanda: true });
+  bolaNueva(e.x, y, e.z, D, { suelo, lento, vx: suelo ? 0 : vx * 0.75, vz: suelo ? 0 : vz * 0.75 });
+  if (!suelo && v > 25) for (let j = 1; j <= 4; j++) { const q = j * 0.09; bolaNueva(e.x + vx * 0.7 * q, e.y + rnd(-0.1, 0.1) * D, e.z + vz * 0.7 * q, D * (0.72 - j * 0.07), { d: q, lento }); }
+}
 let ib = 0;
 function bola(o) {
   // busca un lugar libre cerca del cursor (el humo largo no se pisa) y si no hay, pisa el mas viejo
@@ -210,6 +238,9 @@ function bola(o) {
   // (los fogonazos, lisos; el resto, una bocanada girada que gira despacio)
   s.material.map = o.blanda ? R.tex : R.texs[(Math.random() * N_BOCANADA) | 0];
   s.material.rotation = Math.random() * 6.283; o.gira = o.blanda ? 0 : rnd(-0.7, 0.7);
+  s.center.set(0.5, o.alPie ? 0 : 0.5);
+  if (o.fam) { s.material.map = cuadroTex(o.fam, 0) || R.tex; s.material.rotation = 0; o.gira = 0; }
+  else if (!o.blanda && NV.copos.length && nuevas()) { s.material.map = NV.copos[(Math.random() * NV.copos.length) | 0]; s.material.rotation = rnd(-0.5, 0.5); o.gira = rnd(-0.25, 0.25); }
 }
 
 /** Un estallido nuevo: { x, y, z, esc, tipo: 'fuego' | 'avion' | 'agua' | 'chispas' | 'astillas' | 'perfora' | 'detona' | 'humea',
@@ -221,7 +252,9 @@ function nuevo(e, suelo) {
   // EL AGUA: la columna (28/11), no la bola de rocio
   if (agua) { columnaAgua(e, k * 1.1); return; }
   if (e.tipo === 'avion') despiece(e);
-  if (!agua) {
+  const neo = nuevas(), piso = neo ? suelo(e.x, e.z) : 0;
+  if (neo && !agua) reventon(e, 30 * k, { suelo: e.tipo !== 'avion' && e.y - piso < 6 * k + 2, piso: Math.max(0, piso) });
+  else if (!agua) {
     // EL FOGONAZO: blanco, enorme y cortito
     bola({ x: e.x, y: e.y + 2, z: e.z, vx: 0, vy: 0, vz: 0, t: 0, d: 0, vida: 0.18, r0: 22 * k, r1: 34 * k, c0: [1, 1, 0.9], c1: [1, 0.8, 0.4], a0: 1, a1: 0, suma: true, blanda: true });
     // LA BOLA DE FUEGO: bolas que nacen escalonadas, crecen y viran de amarillo a rojo oscuro
@@ -230,7 +263,7 @@ function nuevo(e, suelo) {
       r0: rnd(4, 7) * k, r1: rnd(14, 22) * k, c0: [1, 0.92, 0.55], c1: [0.75, 0.18, 0.04], a0: 1, a1: 0, suma: true });
   }
   // EL HUMO (o el ROCIO, en el agua): sube, se abre y se apaga despacio
-  for (let i = 0; i < (agua ? 8 : 9); i++) bola({ x: e.x + rnd(-5, 5) * k, y: e.y + rnd(2, 8) * k, z: e.z + rnd(-5, 5) * k,
+  for (let i = 0; i < (agua ? 8 : neo ? 3 : 9); i++) bola({ x: e.x + rnd(-5, 5) * k, y: e.y + rnd(2, 8) * k, z: e.z + rnd(-5, 5) * k,
     vx: (e.vx || 0) * 0.3 + rnd(-2, 2), vy: agua ? rnd(10, 22) * k : rnd(3, 7), vz: (e.vz || 0) * 0.3 + rnd(-2, 2), t: 0, d: agua ? i * 0.03 : 0.2 + i * 0.07,
     vida: agua ? rnd(1, 1.6) : rnd(2.4, 3.6), r0: rnd(5, 9) * k, r1: rnd(20, 34) * k,
     c0: agua ? [0.95, 0.97, 1] : [0.32, 0.28, 0.25], c1: agua ? [0.8, 0.85, 0.88] : [0.5, 0.5, 0.5], a0: agua ? 0.9 : 0.75, a1: 0, suma: false, g: agua ? 14 : 0 });
@@ -418,10 +451,11 @@ const IMPACTOS = {
   },
   // BOMBA QUE DETONA: lo grande
   detona(e, k, suelo) {
-    const agua = enAgua(e, suelo), piso = agua ? 0.5 : suelo(e.x, e.z) + 0.5;
-    bola({ x: e.x, y: e.y + 3, z: e.z, vx: 0, vy: 0, vz: 0, t: 0, d: 0, vida: 0.25, r0: 40 * k, r1: 62 * k, c0: [1, 1, 0.92], c1: [1, 0.82, 0.45], a0: 1, a1: 0, suma: true, blanda: true });
+    const agua = enAgua(e, suelo), piso = agua ? 0.5 : suelo(e.x, e.z) + 0.5, neo = nuevas();
+    if (neo) reventon({ ...e, vx: 0, vz: 0 }, 74 * k, { suelo: true, piso, lento: 1.9 });
+    else bola({ x: e.x, y: e.y + 3, z: e.z, vx: 0, vy: 0, vz: 0, t: 0, d: 0, vida: 0.25, r0: 40 * k, r1: 62 * k, c0: [1, 1, 0.92], c1: [1, 0.82, 0.45], a0: 1, a1: 0, suma: true, blanda: true });
     // la bola de fuego: crece en camadas y sube
-    for (let i = 0; i < 22; i++) bola({ x: e.x + rnd(-6, 6) * k, y: e.y + rnd(0, 8) * k, z: e.z + rnd(-6, 6) * k,
+    for (let i = 0; i < (neo ? 0 : 22); i++) bola({ x: e.x + rnd(-6, 6) * k, y: e.y + rnd(0, 8) * k, z: e.z + rnd(-6, 6) * k,
       vx: (e.vx || 0) * 0.3 + rnd(-8, 8) * k, vy: rnd(4, 14) * k, vz: (e.vz || 0) * 0.3 + rnd(-8, 8) * k, t: 0, d: i * 0.035, vida: rnd(1.2, 2),
       r0: rnd(6, 10) * k, r1: rnd(26, 40) * k, c0: [1, 0.93, 0.6], c1: [0.65, 0.14, 0.03], a0: 1, a1: 0, suma: true, sube: 6 });
     onda(e.x, piso, e.z, 130 * k, 0.8);
@@ -472,11 +506,12 @@ const DERRIBO = {
 };
 function derribo(e, k, suelo, D) {
   const piso = Math.max(0.3, suelo(e.x, e.z)), y = Math.max(e.y, piso + 1);
+  const neo = nuevas(); if (neo) reventon({ ...e, vx: 0, vz: 0 }, D.bolaR[1] * (D.hongo ? 2.9 : 2.5) * k, { suelo: true, piso: piso - 0.3, lento: D.hongo ? 1.9 : 1.4 });
   // 1. EL FOGONAZO (luz) y un segundo resplandor naranja que tarda un poco mas
   bola({ x: e.x, y: y + 1, z: e.z, vx: 0, vy: 0, vz: 0, t: 0, d: 0, vida: 0.16, r0: D.flash * k, r1: D.flash * 1.5 * k, c0: [1, 1, 0.92], c1: [1, 0.85, 0.5], a0: 1, a1: 0, suma: true, blanda: true });
   bola({ x: e.x, y: y + 2, z: e.z, vx: 0, vy: 0, vz: 0, t: 0, d: 0.05, vida: 0.5, r0: D.flash * 0.8 * k, r1: D.flash * 1.2 * k, c0: [1, 0.6, 0.2], c1: [0.6, 0.15, 0.02], a0: 0.7, a1: 0, suma: true, blanda: true });
   // 2. LA BOLA DE FUEGO: camadas escalonadas; el corazon blanco-amarillo, el borde rojo oscuro
-  for (let i = 0; i < D.bola; i++) {
+  for (let i = 0; i < (neo ? 0 : D.bola); i++) {
     const a = rnd(0, 6.283), d = rnd(0, 4) * k;
     bola({ x: e.x + Math.cos(a) * d, y: y + rnd(0, 4) * k, z: e.z + Math.sin(a) * d,
       vx: Math.cos(a) * rnd(2, 8) * k + (e.vx || 0) * 0.1, vy: rnd(3, 10) * k, vz: Math.sin(a) * rnd(2, 8) * k + (e.vz || 0) * 0.1,
@@ -484,11 +519,11 @@ function derribo(e, k, suelo, D) {
       c0: i < 3 ? [1, 1, 0.8] : [1, 0.85, 0.45], c1: D.fuegoC1, a0: 1, a1: 0, suma: true, sube: 5 });
   }
   // las mismas camadas, por DETRAS, en humo oscuro: le da cuerpo al fuego (el aditivo solo se lavaba contra el cielo)
-  for (let i = 0; i < Math.ceil(D.bola * 0.7); i++) bola({ x: e.x + rnd(-3, 3) * k, y: y + rnd(1, 5) * k, z: e.z + rnd(-3, 3) * k,
+  for (let i = 0; i < (neo ? 0 : Math.ceil(D.bola * 0.7)); i++) bola({ x: e.x + rnd(-3, 3) * k, y: y + rnd(1, 5) * k, z: e.z + rnd(-3, 3) * k,
     vx: rnd(-3, 3) * k, vy: rnd(4, 9) * k, vz: rnd(-3, 3) * k, t: 0, d: 0.25 + i * 0.05, vida: rnd(2.2, 3.4),
     r0: rnd(5, 8) * k, r1: rnd(D.bolaR[0] * 1.1, D.bolaR[1] * 1.3) * k, c0: [0.16, 0.13, 0.11], c1: [0.34, 0.33, 0.32], a0: 0.85, a1: 0, suma: false, sube: 4 });
   // 3. EL HONGO (nafta): un tallo de fuego que sube y una cabeza que se abre arriba
-  if (D.hongo) {
+  if (D.hongo && !neo) {
     for (let i = 0; i < 10; i++) bola({ x: e.x + rnd(-2, 2) * k, y: y + i * 2.2 * k, z: e.z + rnd(-2, 2) * k, vx: 0, vy: rnd(14, 20) * k, vz: 0,
       t: 0, d: 0.1 + i * 0.03, vida: rnd(1, 1.5), r0: rnd(4, 6) * k, r1: rnd(9, 13) * k, c0: [1, 0.85, 0.4], c1: [0.55, 0.1, 0.02], a0: 1, a1: 0, suma: true });
     for (let i = 0; i < 14; i++) { const a = (i / 14) * 6.283;
@@ -513,7 +548,8 @@ function derribo(e, k, suelo, D) {
     const dd = 0.35 + j * rnd(0.3, 0.55), a = rnd(0, 6.283), r = rnd(2, 6) * k, sx = e.x + Math.cos(a) * r, sz = e.z + Math.sin(a) * r, sy = y + rnd(0, 3) * k;
     const kk = D.hongo ? 1.3 : rnd(0.5, 0.8);
     bola({ x: sx, y: sy, z: sz, vx: 0, vy: 0, vz: 0, t: 0, d: dd, vida: 0.12, r0: 8 * kk * k, r1: 13 * kk * k, c0: [1, 1, 0.85], c1: [1, 0.8, 0.4], a0: 1, a1: 0, suma: true, blanda: true });
-    for (let i = 0; i < 4; i++) bola({ x: sx + rnd(-1, 1) * k, y: sy, z: sz + rnd(-1, 1) * k, vx: rnd(-5, 5) * k, vy: rnd(4, 10) * k, vz: rnd(-5, 5) * k,
+    if (neo) bolaNueva(sx, sy, sz, 11 * kk * k, { d: dd });
+    else for (let i = 0; i < 4; i++) bola({ x: sx + rnd(-1, 1) * k, y: sy, z: sz + rnd(-1, 1) * k, vx: rnd(-5, 5) * k, vy: rnd(4, 10) * k, vz: rnd(-5, 5) * k,
       t: 0, d: dd + i * 0.03, vida: rnd(0.5, 0.9), r0: 2 * kk * k, r1: rnd(7, 11) * kk * k, c0: [1, 0.9, 0.5], c1: D.fuegoC1, a0: 1, a1: 0, suma: true, sube: 4 });
     // y su chorro de chispas: las trazadoras que se cocinan
     for (let i = 0; i < 14; i++) { const b = rnd(0, 6.283), v = rnd(15, 40);
@@ -532,7 +568,7 @@ function derribo(e, k, suelo, D) {
 /** Un cuadro: `nuevos` = la cola de islas.js; `suelo(x, z)` para el rebote; `dt` en s. */
 export function frame(nuevos, dt, suelo) {
   if (!R.ped) return;
-  R.suelo = suelo;
+  R.suelo = suelo; alDia(); R.ped.material.size = nuevas() ? 1.5 : 3;   // (los pedacitos, finos: eran cuadraditos)
   R.tok = Math.min(TOK_MAX, R.tok + TOK_POR_S * dt);
   for (const e of nuevos) nuevo(e, suelo);
   if (R.sonda.length) { for (const e of R.sonda) nuevo(e, suelo); R.sonda.length = 0; }
@@ -552,6 +588,11 @@ export function frame(nuevos, dt, suelo) {
     s.material.color.setRGB(o.c0[0] + (o.c1[0] - o.c0[0]) * u, o.c0[1] + (o.c1[1] - o.c0[1]) * u, o.c0[2] + (o.c1[2] - o.c0[2]) * u);
     s.material.opacity = o.a0 + (o.a1 - o.a0) * u;
     s.visible = true;
+    if (o.fam) {   // (la bola nueva: el cuadro que toca, y al final se va)
+      const q = (o.t - o.d) / o.lento, TT = HOJAS.T; let i = 0; while (i < TT.length - 1 && TT[i + 1] <= q) i++;
+      const t = cuadroTex(o.fam, i); if (t) s.material.map = t;
+      s.material.opacity = q < 1.5 ? 1 : Math.max(0, 1 - (q - 1.5) / (TT[TT.length - 1] - 1));
+    }
   }
   const P = R.ped.geometry.attributes.position, C = R.ped.geometry.attributes.color;
   let n = 0;

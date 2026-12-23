@@ -8,6 +8,7 @@ import { proj } from '../core/fx.js';
 import { recibe } from '../core/recibe.js';
 import { blanco } from '../core/blanco.js';
 import { luz } from './brillo.js';
+import { fuegoNuevo, trazadora, fogonazo, SUYA } from './fuego_nuevo.js';
 
 const COLA = 0.18;   // fraccion del recorrido que mide la cola
 
@@ -17,6 +18,7 @@ export function drawRecibe() {
   // LOS FOGONAZOS, sobre el buque: siguen al casco (la z es la del buque de este cuadro)
   for (const f of recibe.destellos) {
     const s = proj(f.x, f.y, blanco.z), k = Math.max(1, Math.min(3, s.k * 0.6));
+    if (fuegoNuevo()) { fogonazo(s.x, s.y, 2.4 + k * 1.6, (f.t * 11) % 1 * 0.8, SUYA, Math.round(Math.abs(f.x) * 90) + (f.t * 11 | 0)); continue; }   // (23/12, UPGRADE)
     const parpa = Math.sin(f.t * 90) > -0.3 ? 1 : 0.35;   // titila como un tiro de verdad
     ctx.globalAlpha = parpa;
     ctx.fillStyle = '#ffe9a8';
@@ -34,6 +36,7 @@ export function drawRecibe() {
     const f = Math.min(1, tr.t / tr.T), f0 = Math.max(0, f - COLA);
     const at = g => proj(tr.ox + (tr.dx - tr.ox) * g, tr.oy + (tr.dy - tr.oy) * g, tr.oz + (tr.dz - tr.oz) * g);
     const a = at(f), b = at(f0);
+    if (fuegoNuevo()) { trazadora(a, b, SUYA, { sem: Math.round(Math.abs(tr.dx * 37 + tr.dy * 11)) }); continue; }
     const w = Math.max(0.8, Math.min(2.5, a.k * 0.3));
     ctx.strokeStyle = 'rgba(232,132,42,0.7)'; ctx.lineWidth = w * 2;
     ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(a.x, a.y); ctx.stroke();

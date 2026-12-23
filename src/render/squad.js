@@ -6,6 +6,8 @@
 // (480x270, la llaman junto a drawPlane) y drawRelevo en la GRILLA DE DISEÑO (320x180, la llaman
 // dentro del ctx.scale(U) de las pantallas). Por eso los alias DW/DH de abajo.
 
+import { dibujaHoja } from './cuadro.js';
+import { bocaNueva } from './aviones_nuevos.js';
 import { ctx, px, DW, DH, PZ, U } from './ctx.js';
 import { plane } from '../core/state.js';
 import { run } from '../core/run.js';
@@ -26,6 +28,9 @@ import { iconoEn } from './iconos.js';
 import { SENAS } from '../data/blanco.js';
 import { SALIDA, GESTO_T } from '../data/senales.js';
 import { pose } from '../core/senales.js';
+import { drawCasco } from './piezas_avion.js';
+import { avionRoto } from './avion_roto.js';   // (23/12, UPGRADE: el que choca se parte por donde pego)
+import { fuegoPegado } from './explosion_nueva.js';
 
 /** La formacion detras del lider. `exit` = null durante el despegue; 0..1 durante la salida de
  *  plano (al CONTROL LIBRE: aceleran, crecen y pasan al costado de la camara — "te siguen ahi
@@ -82,9 +87,10 @@ export function drawAvionVuelo(key, x, y, z, bank = 0, pose = null) {
     const w = SHEET_FW * PLANE_SCALE * f * (pl.escala || 1), h = SHEET_FH * PLANE_SCALE * f * (pl.escala || 1);
     if (!Number.isFinite(s.x + s.y + w + h)) return;
     const smooth = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(pl.sheet8Img, sx, sy, sw, sh, s.x - w / 2, s.y - h / 2, w, h);
+    dibujaHoja(ctx, pl.sheet8Img, sx, sy, sw, sh, s.x - w / 2, s.y - h / 2, w, h);
     encimaHd(pl.sheet8Img, sx, sy, sw, sh, s.x - w / 2, s.y - h / 2, w, h, mezclaHd(w, k2));
     drawBorde(ctx, pl.sheet8Img, sx, sy, sw, sh, s.x - w / 2, s.y - h / 2, w, h);
+    if (!pl.sinTobera && bocaNueva(ctx)) tobera(0, 0, llama(), w / 84 * 2.4, true);   // UPGRADE
     ctx.imageSmoothingEnabled = smooth;
     return;   // (sin tobera, como el tonel del jugador)
   }
@@ -101,7 +107,7 @@ export function drawAvionVuelo(key, x, y, z, bank = 0, pose = null) {
   if (!Number.isFinite(s.x + s.y + w + h)) return;
   const sx = col * SHEET_FW * k2, sy = row * SHEET_FH * k2, sw = SHEET_FW * k2, sh = SHEET_FH * k2;
   const smooth = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(img, sx, sy, sw, sh, s.x - w / 2, s.y - h / 2, w, h);
+  dibujaHoja(ctx, img, sx, sy, sw, sh, s.x - w / 2, s.y - h / 2, w, h);
   encimaHd(img, sx, sy, sw, sh, s.x - w / 2, s.y - h / 2, w, h, mezclaHd(w, k2));
   drawBorde(ctx, img, sx, sy, sw, sh, s.x - w / 2, s.y - h / 2, w, h);
   const tb = AN.tob[row] && AN.tob[row][col];
@@ -150,7 +156,7 @@ export function drawCompaChancha(selPlane, c) {
   const smooth = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
   const sx = col * SHEET_FW * k2, sy = row * SHEET_FH * k2, sw = SHEET_FW * k2, sh = SHEET_FH * k2;
   drawShadow(x, y, z, f, { pk: pl.key, img: hoja, sx, sy, sw, sh, w, h });
-  ctx.drawImage(hoja, sx, sy, sw, sh, s.x - w / 2, s.y - h / 2, w, h);
+  dibujaHoja(ctx, hoja, sx, sy, sw, sh, s.x - w / 2, s.y - h / 2, w, h);
   encimaHd(hoja, sx, sy, sw, sh, s.x - w / 2, s.y - h / 2, w, h, mezclaHd(w, k2));
   drawBorde(ctx, hoja, sx, sy, sw, sh, s.x - w / 2, s.y - h / 2, w, h);
   const tb = AN.tob[row] && AN.tob[row][col];
@@ -171,7 +177,7 @@ export function drawEstacionado(key, x, y, z) {
   const w = SHEET_FW * PLANE_SCALE * f * (pl.escala || 1), h = SHEET_FH * PLANE_SCALE * f * (pl.escala || 1);
   drawShadow(x, y, z, f, hoja && { pk: pl.key, img: hoja, sx: col * SHEET_FW * (pl.px || 1), sy: row * SHEET_FH * (pl.px || 1), sw: SHEET_FW * (pl.px || 1), sh: SHEET_FH * (pl.px || 1), w, h });
   if (!drawTren(pl, 1, col, row, s.x - w / 2, s.y - h / 2, w, h)) { ctx.save(); ctx.translate(s.x, s.y); drawGear(1, U * f); ctx.restore(); }
-  if (hoja) ctx.drawImage(hoja, col * SHEET_FW * (pl.px || 1), row * SHEET_FH * (pl.px || 1), SHEET_FW * (pl.px || 1), SHEET_FH * (pl.px || 1), s.x - w / 2, s.y - h / 2, w, h);
+  if (hoja) dibujaHoja(ctx, hoja, col * SHEET_FW * (pl.px || 1), row * SHEET_FH * (pl.px || 1), SHEET_FW * (pl.px || 1), SHEET_FH * (pl.px || 1), s.x - w / 2, s.y - h / 2, w, h, 0);   // (0: el motor apagado)
   ctx.imageSmoothingEnabled = smooth;
 }
 
@@ -235,7 +241,7 @@ export function drawFormation({ selPlane, exit, extras }) {
       ctx.restore();
     }
     if (hoja) {
-      ctx.drawImage(hoja, col * SHEET_FW * (pl.px || 1), row * SHEET_FH * (pl.px || 1), SHEET_FW * (pl.px || 1), SHEET_FH * (pl.px || 1),
+      dibujaHoja(ctx, hoja, col * SHEET_FW * (pl.px || 1), row * SHEET_FH * (pl.px || 1), SHEET_FW * (pl.px || 1), SHEET_FH * (pl.px || 1),
         s.x - w / 2, s.y - h / 2, w, h);
       // la hoja de cerca fundida encima, como el lider (render/hojaHd.js)
       encimaHd(hoja, col * SHEET_FW * (pl.px || 1), row * SHEET_FH * (pl.px || 1), SHEET_FW * (pl.px || 1), SHEET_FH * (pl.px || 1),
@@ -293,7 +299,7 @@ export function drawFormation({ selPlane, exit, extras }) {
           const sx = c5 * SHEET_FW * k2, sy = r5 * SHEET_FH * k2, sw = SHEET_FW * k2, sh = SHEET_FH * k2, img = p2.sheet5Img;
           drawShadow(x, y, z, fA, { pk: p2.key, img, sx, sy, sw, sh, w: wA, h: hA });
           if (run.gear > 0.05 && !drawTren(p2, run.gear, (SHEET_NF - 1) / 2, 1, sAir.x - wA / 2, sAir.y - hA / 2, wA, hA)) { ctx.save(); ctx.translate(sAir.x, sAir.y); drawGear(run.gear, U * fA); ctx.restore(); }
-          ctx.drawImage(img, sx, sy, sw, sh, sAir.x - wA / 2, sAir.y - hA / 2, wA, hA);
+          dibujaHoja(ctx, img, sx, sy, sw, sh, sAir.x - wA / 2, sAir.y - hA / 2, wA, hA);
           encimaHd(img, sx, sy, sw, sh, sAir.x - wA / 2, sAir.y - hA / 2, wA, hA, mezclaHd(wA, k2));
           drawBorde(ctx, img, sx, sy, sw, sh, sAir.x - wA / 2, sAir.y - hA / 2, wA, hA);
           const tb = ANCLAS.fino.tob[r5] && ANCLAS.fino.tob[r5][c5];
@@ -312,7 +318,7 @@ export function drawFormation({ selPlane, exit, extras }) {
       if (!drawTren(p2, run.gear, col, row, s.x - w / 2, s.y - h / 2, w, h)) { ctx.save(); ctx.translate(s.x, s.y); drawGear(run.gear, U * f); ctx.restore(); }
       if (!hoja) continue;
       const k2 = p2.px || 1;
-      ctx.drawImage(hoja, col * SHEET_FW * k2, row * SHEET_FH * k2, SHEET_FW * k2, SHEET_FH * k2, s.x - w / 2, s.y - h / 2, w, h);
+      dibujaHoja(ctx, hoja, col * SHEET_FW * k2, row * SHEET_FH * k2, SHEET_FW * k2, SHEET_FH * k2, s.x - w / 2, s.y - h / 2, w, h);
       encimaHd(hoja, col * SHEET_FW * k2, row * SHEET_FH * k2, SHEET_FW * k2, SHEET_FH * k2, s.x - w / 2, s.y - h / 2, w, h, mezclaHd(w, k2));
       drawBorde(ctx, hoja, col * SHEET_FW * k2, row * SHEET_FH * k2, SHEET_FW * k2, SHEET_FH * k2, s.x - w / 2, s.y - h / 2, w, h);
       const tb = ANCLAS.base.tob[row] && ANCLAS.base.tob[row][col];
@@ -352,7 +358,7 @@ export function drawFallen({ selPlane, rv }) {
     const col = rv.cambio ? mid : Math.max(0, Math.min(SHEET_NF - 1, mid - rv.side * 2 + wob));
     const jx = rv.cambio ? 0 : Math.sin(rv.t * 31) * f * 0.7, jy = rv.cambio ? 0 : Math.cos(rv.t * 27) * f * 0.6;
     const w = SHEET_FW * PLANE_SCALE * f * (pl.escala || 1), h = SHEET_FH * PLANE_SCALE * f * (pl.escala || 1);
-    ctx.drawImage(hoja, col * SHEET_FW * (pl.px || 1), SHEET_FH * (pl.px || 1), SHEET_FW * (pl.px || 1), SHEET_FH * (pl.px || 1), s.x - w / 2 + jx, s.y - h / 2 + jy, w, h);
+    dibujaHoja(ctx, hoja, col * SHEET_FW * (pl.px || 1), SHEET_FH * (pl.px || 1), SHEET_FW * (pl.px || 1), SHEET_FH * (pl.px || 1), s.x - w / 2 + jx, s.y - h / 2 + jy, w, h);
     // LA LUZ DE BORDE, como cualquier avion en este cielo (autor, 3/10). La tobera NO: solo brilla con
     // poscombustion (regla del 18/8), y el que se retira —roto o cediendo el puesto— no la lleva.
     drawBorde(ctx, hoja, col * SHEET_FW * (pl.px || 1), SHEET_FH * (pl.px || 1), SHEET_FW * (pl.px || 1), SHEET_FH * (pl.px || 1), s.x - w / 2 + jx, s.y - h / 2 + jy, w, h);
@@ -376,6 +382,7 @@ export function drawDerribado(o) {
   // LOS RESTOS (8/12, core/fx.js stepArrastre): reventado, el casco queda quemado; en el mar se hunde y lo que queda abajo
   // de la linea del agua no se ve
   const resto = !!o.fin;
+  if (!o.seco && drawCasco(o)) { if (!resto && !o.arrastre) fuegoPegado(s.x, s.y, 4 * f, o.t || 0, 3); return; }   // (23/12, UPGRADE: en 3D, con lo que le falta)
   const sk = rosterActive() && L.idx != null ? skinOf(pilotName(L.idx), pl) : null;
   const hoja = sk ? sk.sheetImg : pl.sheetOk ? pl.sheetImg : null;
   const smooth = ctx.imageSmoothingEnabled;
@@ -387,16 +394,19 @@ export function drawDerribado(o) {
   }
   ctx.translate(s.x, s.y);
   ctx.rotate(o.roll);
-  if (hoja) {
+  if (o.roto && hoja) L.hoja = hoja;   // (los pedazos comparten `look`: salen de la misma hoja)
+  if (avionRoto(o, f)) { /* dibujado, con lo que le falta */ }
+  else if (hoja) {
     const col = (SHEET_NF - 1) / 2;
     const w = SHEET_FW * PLANE_SCALE * f * (pl.escala || 1), h = SHEET_FH * PLANE_SCALE * f * (pl.escala || 1);
-    ctx.drawImage(hoja, col * SHEET_FW * (pl.px || 1), SHEET_FH * (pl.px || 1), SHEET_FW * (pl.px || 1), SHEET_FH * (pl.px || 1), -w / 2, -h / 2, w, h);
+    dibujaHoja(ctx, hoja, col * SHEET_FW * (pl.px || 1), SHEET_FH * (pl.px || 1), SHEET_FW * (pl.px || 1), SHEET_FH * (pl.px || 1), -w / 2, -h / 2, w, h);
   } else if (pl.ready) {
     const w = 76 * PLANE_SCALE * f, h = w * pl.h / pl.w;
     ctx.drawImage(pl.img, -w / 2, -h / 2, w, h);
   }
   ctx.restore();
   ctx.imageSmoothingEnabled = smooth;
+  if (!resto && !o.seco && !o.arrastre) fuegoPegado(s.x, s.y, 5.5 * f, o.t || 0, 3);   // (23/12, UPGRADE: cae con el fuego nuevo encima)
 }
 
 /** ¿Es un relevo de AVERIADO con chapa? (campaña: nadie muere, el avion vuelve a la base). Ahi el titular
@@ -503,7 +513,7 @@ export function drawSenas(sn, selPlane) {
     const row = p.pitch > 0.33 ? 0 : p.pitch < -0.33 ? 2 : 1;
     const w = SHEET_FW * PLANE_SCALE * f * (pl.escala || 1), h = SHEET_FH * PLANE_SCALE * f * (pl.escala || 1);
     ctx.save(); ctx.translate(s.x, s.y); if (p.rot) ctx.rotate(p.rot);
-    ctx.drawImage(hoja, col * SHEET_FW * (pl.px || 1), row * SHEET_FH * (pl.px || 1), SHEET_FW * (pl.px || 1), SHEET_FH * (pl.px || 1), -w / 2, -h / 2, w, h);
+    dibujaHoja(ctx, hoja, col * SHEET_FW * (pl.px || 1), row * SHEET_FH * (pl.px || 1), SHEET_FW * (pl.px || 1), SHEET_FH * (pl.px || 1), -w / 2, -h / 2, w, h);
     // la luz de borde tambien aca: va adentro del giro, asi que el filo encendido sigue mirando al
     // cielo cuando el compañero se inclina para irse
     drawBorde(ctx, hoja, col * SHEET_FW * (pl.px || 1), row * SHEET_FH * (pl.px || 1), SHEET_FW * (pl.px || 1), SHEET_FH * (pl.px || 1), -w / 2, -h / 2, w, h);

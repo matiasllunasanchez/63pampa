@@ -4,7 +4,7 @@
 // global ni lo modifican — la seleccion la maneja el input; aca solo se dibuja.
 import * as glifos from './glifos.js';
 import { DEV } from '../core/dev.js';
-import { ctx, U, DW as W, DH as H, W as NW, H as NH, px, panel, titleFont, menuFont, descFont, labelFont, uiFont, wrapText, FONT_OTHERS, filaFont, rotuloChicoFont, fuenteCruda, SC, tinta, juanFont, lapiz, grano, GRAFITO_LAPIZ } from './ctx.js';
+import { ctx, U, DW as W, DH as H, W as NW, H as NH, px, panel, titleFont, menuFont, descFont, labelFont, uiFont, wrapText, FONT_OTHERS, filaFont, rotuloChicoFont, fuenteCruda, SC, tinta, juanFont, lapiz, grano, GRAFITO_LAPIZ, multiplica } from './ctx.js';
 import { drawMira } from './miras.js';
 import { marcoPixel } from './unaImagen.js';
 import { P, UI } from '../data/palette.js';
@@ -3599,7 +3599,8 @@ function estReloj(s) {
 }
 function estFecha(ts) { const d = new Date(ts), p = n => String(n).padStart(2, '0'); return p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + d.getFullYear(); }
 /** Una estrellita a lapiz: llena si `llena`, si no el contorno. */
-function estEstrella(cx, cy, r, llena) {
+function estEstrella(cx, cy, r, llena) { multiplica('estrella|' + cx + '|' + cy + '|' + r + '|' + !!llena, cx - r - 1, cy - r - 1, cx + r + 1, cy + r + 1, g => estEstrellaEn(g, cx, cy, r, llena)); }
+function estEstrellaEn(ctx, cx, cy, r, llena) {
   ctx.beginPath();
   for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; ctx.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); }
   ctx.closePath();
@@ -3638,9 +3639,10 @@ export function drawEstadisticas(w) {
     ctx.textAlign = 'right'; tinta(val, sx + sw, yy, UI.tinta, sem++);
     const x0 = sx + ctx.measureText(r).width + 4, x1 = sx + sw - ctx.measureText(val).width - 4;
     ctx.font = F(6); const xn = nota ? x1 - ctx.measureText(nota).width - 4 : x1;   // (la nota va sin puntos debajo)
-    ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = 'rgba(60, 45, 30, 0.35)';
-    for (let x = x0; x < xn; x += 3) ctx.fillRect(x, yy - 0.6, 0.7, 0.7);
-    ctx.restore();
+    if (xn > x0) multiplica('puntos|' + x0 + '|' + xn + '|' + yy, x0 - 1, yy - 2, xn + 2, yy + 2, g => {   // (22/12: horneados, render/ctx.js)
+      g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = 'rgba(60, 45, 30, 0.35)';
+      for (let x = x0; x < xn; x += 3) g.fillRect(x, yy - 0.6, 0.7, 0.7);
+      g.restore(); });
     if (nota) { ctx.font = F(6); ctx.textAlign = 'right'; tinta(nota, x1 - 2, yy, UI.sello, sem++); }
     ctx.textAlign = 'left'; yy += RH;
   };

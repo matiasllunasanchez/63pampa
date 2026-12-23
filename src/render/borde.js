@@ -24,10 +24,12 @@
 // des-girandola con el angulo de la transformacion: el filo encendido es siempre el que mira al
 // cielo, no el que miraba al cielo con el avion derecho.
 import { theme } from './theme.js';
+import { cieloDeLuz } from './climas_nuevos.js';
 import { cfg } from '../core/state.js';
 import { BORDE_ANCHO, BORDE_FUERZA, BORDE_CIELO, BORDE_CIELO_DEF, BORDE_DESTELLO, BORDE_LUZ, BORDE_NIEBLA, BORDE_VIDRIO } from '../data/tuning.js';
 import { luz } from './brillo.js';
 import { cuadro, dibujaHoja } from './cuadro.js';
+import { esAvionNuevo, vidrioNuevo } from './aviones_nuevos.js';
 
 // EL BRILLO DEPENDE DEL CLIMA (autor, 4/10: "el brillo no se refleja si hay niebla, hay que bajarle la
 // opacidad; si es noche, cambiar el color; si hay luna llena; y si es noche tormenta casi no tiene").
@@ -42,9 +44,9 @@ export function setNiebla(f) { niebla = Math.max(0, Math.min(1, +f || 0)); }
 
 /** El brillo de ESTE cielo y ESTE momento: cuanto ({fuerza}) y de que color (filo y destellos). */
 function atmosfera() {
-  const c = BORDE_CIELO[cfg.sky];
+  const sky = cieloDeLuz(), c = BORDE_CIELO[sky];
   const fuerza = BORDE_FUERZA * (c === undefined ? BORDE_CIELO_DEF : c) * (1 - BORDE_NIEBLA * niebla);
-  const L = BORDE_LUZ[cfg.sky] || BORDE_LUZ.sol;
+  const L = BORDE_LUZ[sky] || BORDE_LUZ.sol;
   const filo = L.filo || (theme.sky && theme.sky.sun);
   return { fuerza, filo, nucleo: L.nucleo, halo: L.halo };
 }
@@ -69,6 +71,8 @@ export function drawBorde(ctx, img, sx, sy, sw, sh, dx, dy, dw, dh, blando = fal
   // dibujado, y eso obliga al navegador a vaciar la cola de la GPU en cada avion. Una ronda de BORDE_RONDA lienzos por
   // tamaño: dentro de un cuadro ninguno se reescribe. (Y sin `willReadFrequently`: un lienzo de CPU tambien sincronizaba;
   // la unica lectura es la del vidrio, una vez por cuadro de hoja.)
+  // UPGRADE: el filo ya lo trae la copia iluminada (render/aviones_nuevos.js); aca queda solo el destello de la cabina
+  if (esAvionNuevo(img)) { if (blando) return; const v = vidrioNuevo(img, sx, sy, sw, sh); if (v) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 1; destelloCabina(ctx, img, sx, sw, sh, v, dx, dy, dw, dh, A, sw / 84); ctx.restore(); } return; }
   const clave = sw + 'x' + sh;
   let ronda = RONDAS.get(clave);
   if (!ronda) { ronda = { i: 0, l: [] }; RONDAS.set(clave, ronda); }
@@ -140,6 +144,7 @@ let filosHechos = 0;
 /** Cuantos filos horneados se hicieron desde que arranco (la regresion: no tiene que crecer cuadro a cuadro). */
 export const filosHorneados = () => filosHechos;
 export function drawBordeLiviano(ctx, img, sx, sy, sw, sh, dx, dy, dw, dh) {
+  if (esAvionNuevo(img)) return;   // UPGRADE: el filo ya lo trae la copia iluminada
   if (cfg.borde === 'off' || BORDE_FUERZA <= 0 || !img) return;
   const A = atmosfera();
   if (!A.filo || A.fuerza < 0.02) return;
@@ -283,6 +288,12 @@ function puntos(img, sx, sy, sw, sh, lx, ly, esc) {
   if (porImg.size > 400) porImg.clear();
   porImg.set(clave, lista);
   return lista;
+}
+/** Solo los destellos, sin el filo (render/elementos_nuevos.js: su filo ya va en la hoja). */
+export function brillos(ctx, img, sx, sy, sw, sh, dx, dy, dw, dh) {
+  if (cfg.borde === 'off' || BORDE_FUERZA <= 0) return; const A = atmosfera(); if (!A.filo || A.fuerza < 0.02) return;
+  const m = ctx.getTransform(), det = m.a * m.d - m.b * m.c || 1; let lx = m.c / det, ly = -m.a / det; const n = Math.hypot(lx, ly) || 1;
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; destellos(ctx, img, sx, sy, sw, sh, dx, dy, dw, dh, A, lx / n, ly / n, sw / 84); ctx.restore();
 }
 function destellos(ctx, img, sx, sy, sw, sh, dx, dy, dw, dh, A, lx, ly, esc, blando = false) {
   const D = BORDE_DESTELLO;

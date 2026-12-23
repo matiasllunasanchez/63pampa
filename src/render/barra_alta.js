@@ -12,9 +12,10 @@ import { ICONOS } from '../data/iconos.js';
 import { SILUETAS } from '../data/siluetas.js';
 import { kitSu } from './tablero_su.js';
 import { tinteMetal } from './unaImagen.js';
+import { saltar } from './nombres.js';
 
 const TAU = Math.PI * 2;
-/** Lo que presta hud.js una vez por cuadro: { su, sky, avion, tornillo, desgaste, azar, icono }. */
+/** Lo que presta hud.js una vez por cuadro: { su, sky, avion, tornillo, remache, desgaste, azar, icono }. */
 let K = { su: false, sky: false, avion: 'sky' }, noche = false, esc = 0, hojas = new Map();
 const TEMAS = new Map();   // las hojas de cada tablero (de dia, de noche), a la escala de ahora
 export function prestar(k) {
@@ -30,11 +31,11 @@ export const cuentaHojas = () => { let n = 0, px = 0; for (const t of TEMAS.valu
 
 // ---- LOS COLORES ----------------------------------------------------------------------------------------------------------
 const TINTE = { sky: [222, 196, 188], gris: [226, 154, 76], su: [226, 154, 76] }, tintes = new Map();
-/** Un color PINTADO (no encendido): de noche lo tiñe la luz del tablero de ese avion. */
-export function pintado(c) {
+/** Un color PINTADO (no encendido): de noche lo tiñe la luz del tablero de ese avion (`f`, cuanto). */
+export function pintado(c, f = 1) {
   if (!noche) return c;
-  const t = K.su ? 'su' : K.sky ? 'sky' : 'gris', id = t + c; let r = tintes.get(id);
-  if (!r) tintes.set(id, r = 'rgb(' + [1, 3, 5].map((q, i) => Math.round(parseInt(c.slice(q, q + 2), 16) * TINTE[t][i] / 255)).join(',') + ')');
+  const t = K.su ? 'su' : K.sky ? 'sky' : 'gris', id = t + c + f; let r = tintes.get(id);
+  if (!r) tintes.set(id, r = 'rgb(' + [1, 3, 5].map((q, i) => Math.round(parseInt(c.slice(q, q + 2), 16) * (1 - f + f * TINTE[t][i] / 255))).join(',') + ')');
   return r;
 }
 /** Una hoja horneada de w × h con `m` de margen alrededor. `dib(g, k)` dibuja con la esquina de la pieza en 0, 0. */
@@ -71,7 +72,7 @@ function ventana(g, k, [x, y, w, h, r = 1]) {
   const v = g.createLinearGradient(x, y, x + h * 0.9, y + h); v.addColorStop(0, 'rgba(255,255,255,0.07)'); v.addColorStop(0.5, 'rgba(255,255,255,0.015)'); v.addColorStop(0.51, 'rgba(255,255,255,0)'); g.fillStyle = v; g.fillRect(x, y, w, h);
   g.restore(); g.lineWidth = 1 / k; g.strokeStyle = 'rgba(0,0,0,0.8)'; forma(0); g.stroke();
 }
-/** La chapa: `vent` sus ventanas, `tor` sus tornillos [x, y], `sem` la semilla de su desgaste. */
+/** La chapa: `vent` sus ventanas, `tor` sus tornillos [x, y, radio], `sem` la semilla de su desgaste. */
 export function chapa(clave, x, y, w, h, vent, tor, sem) {
   pega(clave + ':' + w.toFixed(1) + 'x' + h.toFixed(1), x, y, w, h, 1, (g, k) => {
     const no = noche, C = chapaDe(), rnd = K.azar(sem * 97 + 5);
@@ -86,7 +87,7 @@ export function chapa(clave, x, y, w, h, vent, tor, sem) {
     g.lineWidth = 0.34; g.strokeStyle = no ? 'rgba(255,255,255,0.13)' : 'rgba(255,255,255,0.42)'; g.beginPath(); g.moveTo(0.2, h - 1.6); g.lineTo(0.2, 1.6); g.arcTo(0.2, 0.2, 1.6, 0.2, 1.4); g.lineTo(w - 1.6, 0.2); g.stroke();
     g.strokeStyle = 'rgba(0,0,0,0.55)'; g.beginPath(); g.moveTo(w - 0.2, 1.6); g.lineTo(w - 0.2, h - 1.6); g.arcTo(w - 0.2, h - 0.2, w - 1.6, h - 0.2, 1.4); g.lineTo(1.6, h - 0.2); g.stroke();
     for (const v of vent) ventana(g, k, v);
-    for (const [tx, ty] of tor) { K.tornillo(g, k, tx, ty, 0.95, rnd() * Math.PI, rnd() < 0.3); if (no) { g.fillStyle = 'rgba(14,14,16,0.62)'; g.beginPath(); g.arc(tx, ty, 1.35, 0, TAU); g.fill(); } }
+    for (const [tx, ty, tr = 0.95] of tor) { K.tornillo(g, k, tx, ty, tr, rnd() * Math.PI, rnd() < 0.3); if (no) { g.fillStyle = 'rgba(14,14,16,0.62)'; g.beginPath(); g.arc(tx, ty, tr + 0.4, 0, TAU); g.fill(); } }
   });
   cieloEn(x, y, w, h, vent);
 }
@@ -192,14 +193,16 @@ function camino(k) {
   for (const l of [...m.l, ...(m.r || [])]) { p.moveTo(l[0], l[1]); for (let i = 2; i < l.length; i += 2) p.lineTo(l[i], l[i + 1]); p.closePath(); }
   caminos.set(k, p); return p;
 }
-/** EL AVION QUE VOLAS, de arriba, en una caja de `l` de largo por `alto`. `modo` 'hueco' = solo el contorno; `sombra` = el halo oscuro que lo despega. */
-export function avion(cx, cy, l, col, { alto = 7, hueco = false, sombra = false, giro = 1 } = {}) {
-  const av = SILUETAS[K.avion] ? K.avion : 'sky', m = 1.5;
-  const c = hoja('avion:' + av + l + 'x' + alto + col + hueco + sombra, l, alto, m, (g, k) => {
+/** EL AVION QUE VOLAS, de arriba, en una caja de `l` de largo por `alto`. `modo` 'hueco' = solo el contorno; `sombra` = el halo oscuro que lo despega;
+ *  `gasta` = la pintura saltada, en mordidas por punto cuadrado; `cual` = otro avion. */
+export function avion(cx, cy, l, col, { alto = 7, hueco = false, sombra = false, giro = 1, gasta = 0, cual = '' } = {}) {
+  const av = cual || (SILUETAS[K.avion] ? K.avion : 'sky'), m = 1.5;
+  const c = hoja('avion:' + av + l + 'x' + alto + col + hueco + sombra + gasta, l, alto, m, (g, k) => {
     const m = SILUETAS[av], e = Math.min(l / m.w, alto / (m.r ? 0.62 : m.h)), regla = m.r ? 'nonzero' : 'evenodd';
     if (sombra) brillo(g, k, '#000', 0.5);
-    g.translate(l / 2, alto / 2); g.scale(e, e);
+    g.save(); g.translate(l / 2, alto / 2); g.scale(e, e);
     if (hueco) { g.strokeStyle = col; g.lineWidth = 0.4 / e; g.stroke(camino(av)); } else { g.fillStyle = col; g.fill(camino(av), regla); }
+    g.restore(); if (gasta) saltar(g, 0, 0, l, alto, l * alto * gasta, 733);
   });
   if (!c) return;
   const w = c.width / esc, h = c.height / esc, x = alPixel(cx - l / 2 - m), y = alPixel(cy - alto / 2 - m);
@@ -266,6 +269,66 @@ export const sombraTambor = (x, y, dw, dh, n) => pega('tambor:' + n + dw.toFixed
   const s = g.createLinearGradient(0, 0, 0, dh); s.addColorStop(0, 'rgba(0,0,0,0.8)'); s.addColorStop(0.26, 'rgba(0,0,0,0.08)'); s.addColorStop(0.45, 'rgba(255,255,255,0.12)');
   s.addColorStop(0.7, 'rgba(0,0,0,0.06)'); s.addColorStop(1, 'rgba(0,0,0,0.78)'); g.fillStyle = s; g.fillRect(0, 0, n * dw, dh);
   for (let i = 1; i < n; i++) { g.fillStyle = '#000'; g.fillRect(i * dw - 0.3, 0, 0.6, dh); g.fillStyle = 'rgba(255,255,255,0.14)'; g.fillRect(i * dw + 0.3, 0, 1 / 3, dh); }
+});
+
+// ---- LA REPISA DE LA ESCUADRILLA (22/12/2026, el autor: "el estilo de este no encaja con el resto de la UI creo") --------------------------
+// La misma de SECUNDARIA: un hueco de chapa oscura con las rayas grabadas y una lamparita por renglon. El numero, el avion y el indicativo van
+// PINTADOS, con la pintura gastada de los nombres de los relojes; el color del estado lo da la lamparita, no el dibujo entero.
+const HUECO = { B: 1.1, R: 2.1 };
+/** La chapa con su hueco; `rayas` = las alturas de las rayas grabadas entre renglones. */
+export function repisa(clave, x, y, w, h, rayas, sem) {
+  chapa(clave, x, y, w, h, [], [], sem);
+  pega('repisa:' + clave + w.toFixed(1) + 'x' + h.toFixed(1), x, y, w, h, 0, (g, k) => {
+    const { B, R: r } = HUECO, a = w - 2 * B, b = h - 2 * B, p = 1 / k, cam = q => q.roundRect(B, B, a, b, r);
+    g.lineWidth = 0.7; const f = g.createLinearGradient(0, 0, w, h); f.addColorStop(0, 'rgba(0,0,0,0.75)'); f.addColorStop(0.5, 'rgba(0,0,0,0.35)'); f.addColorStop(1, 'rgba(255,255,255,0.32)'); g.strokeStyle = f; g.beginPath(); cam(g); g.stroke();   // el canto: la luz viene de arriba a la izquierda
+    g.fillStyle = 'rgba(8,10,12,0.55)'; g.beginPath(); cam(g); g.fill();
+    g.save(); g.beginPath(); cam(g); g.clip();   // la sombra que tira el borde, corta: el hueco es angosto
+    for (const [dx, dy, l, f1] of [[0, 1, 2.4, 0.5], [1, 0, 1.7, 0.34]]) { const s = g.createLinearGradient(B, B, B + dx * l, B + dy * l); s.addColorStop(0, `rgba(0,0,0,${f1})`); s.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = s; g.fillRect(B, B, dx ? l : a, dy ? l : b); }
+    g.restore();
+    for (const yy of rayas) { g.fillStyle = 'rgba(0,0,0,0.45)'; g.fillRect(B + 0.9, yy, a - 1.8, p); g.fillStyle = 'rgba(255,255,255,0.08)'; g.fillRect(B + 0.9, yy + p, a - 1.8, p); }
+    for (const [rx, ry] of [[1.15, 1.15], [w - 1.15, 1.15], [1.15, h - 1.15], [w - 1.15, h - 1.15]]) K.remache(g, rx, ry);
+  });
+}
+/** La lamparita de SECUNDARIA (hud.js lampara), horneada: `col` null = apagada, un vidrio oscuro. */
+export const lamparita = (cx, cy, col, z = 0.72) => pega('lamparita:' + col + z, cx - 1.75 * z, cy - 1.75 * z, 3.5 * z, 3.5 * z, 2, g => {
+  g.translate(1.75 * z, 1.75 * z); g.scale(z, z); const disco = (r, c, dx = 0, dy = 0) => { g.fillStyle = c; g.beginPath(); g.arc(dx, dy, r, 0, TAU); g.fill(); };
+  disco(1.75, '#05070a'); g.strokeStyle = 'rgba(200,208,212,0.45)'; g.lineWidth = 0.35; g.beginPath(); g.arc(0, 0, 1.75, Math.PI * 0.1, Math.PI * 0.9); g.stroke();
+  if (!col) { disco(1.25, '#1d2226'); disco(0.4, 'rgba(255,255,255,0.22)', -0.45, -0.45); return; }
+  const h = g.createRadialGradient(0, 0, 0, 0, 0, 4.2); h.addColorStop(0, col + '73'); h.addColorStop(1, col + '00'); disco(4.2, h);
+  disco(1.25, col); disco(0.45, 'rgba(255,255,255,0.8)', -0.4, -0.4);
+});
+/** LA AMENAZA (22/12, el autor: "y esto hay qe mejorarlo tambien"): cinco lamparitas rojas en su chapa, `n` prendidas de a media (la media, a media
+ *  luz). En el Super Etendard, cinco casilleros del tubo. */
+export function amenaza(x, y, w, h, n, col) {
+  if (K.su) {
+    const vx = 1.2, vy = 1, vw = w - 2.4, vh = h - 2, bx = x + 3.2, by = y + 2.5, bw = w - 5.8, bh = h - 5;
+    negro('amenaza', x, y, w, h, [[vx, vy, vw, vh]]);
+    pega('amenCasillas' + bw.toFixed(1), bx, by, bw, bh, 0, g => { g.fillStyle = '#143a1c'; for (let i = 0; i < 5; i++) g.fillRect(i * bw / 5, 0, bw / 5 - 0.6, bh); });
+    barraLuz(bx, by, bw, bh, n / 5, col, 5); tuboVidrio(x + vx, y + vy, vw, vh); return;
+  }
+  const vx = 3.4, vw = w - 2 * vx;
+  chapa('amenaza', x, y, w, h, [[vx, 1.3, vw, h - 2.6, 0.8]], [[1.75, h / 2, 0.75], [w - 1.75, h / 2, 0.75]], 43);
+  for (let i = 0; i < 5; i++) {
+    const cx = x + vx + vw * (i + 0.5) / 5, cy = y + h / 2, k = Math.max(0, Math.min(1, n - i));
+    lamparita(cx, cy, null, 1); if (k > 0) { ctx.save(); ctx.globalAlpha *= k < 1 ? 0.5 : 1; lamparita(cx, cy, col, 1); ctx.restore(); }
+  }
+  luz(x + vx, y + 1.3, vw, h - 2.6, 0.9, 0.5);
+}
+/** El numero de un renglon, pintado: centrado en (cx, cy). */
+export const numeroPintado = (n, cx, cy, col, fuente) => pega('numero:' + n + col + fuente, cx - 2, cy - 2.6, 4, 5.2, 0, g => { g.font = fuente; g.textAlign = 'center'; g.fillStyle = col; g.fillText(String(n), 2, 4.35); saltar(g, 0.4, 0.6, 3.2, 4, 5, n * 389 + 7); });
+/** La banderita del Peru, pintada: va donde el numero. */
+export const banderaPeru = (cx, cy, down) => pega('bandera' + !!down, cx - 1.2, cy - 1.7, 2.1, 3.4, 0, g => { for (let i = 0; i < 3; i++) { g.fillStyle = down ? ['#4c4543', '#6d6f6e'][i % 2] : pintado(i % 2 ? '#efeae0' : '#cf3a30', 0.35); g.fillRect(i * 0.7, 0, 0.7, 3.4); } saltar(g, 0, 0, 2.1, 3.4, 5, 57); });
+/** El renglon del que vuela: la luz de su lamparita (en `lx`) que baña la chapa. */
+export function bañoLuz(x, y, w, h, lx, col) {
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  pega('baño:' + w.toFixed(1) + 'x' + h.toFixed(1) + col, x, y, w, h, 0, g => { g.fillStyle = col + '1c'; g.fillRect(0, 0, w, h); g.translate(lx - x, h / 2); g.scale(1, h / w * 0.62); const l = g.createRadialGradient(0, 0, 0, 0, 0, w); l.addColorStop(0, col + '68'); l.addColorStop(0.5, col + '26'); l.addColorStop(1, col + '00'); g.fillStyle = l; g.fillRect(-2 * w, -4 * w, 4 * w, 8 * w); });
+  ctx.restore();
+}
+/** La flecha del que vuela, desde afuera, con la punta en (x, cy). */
+export const flecha = (x, cy, col) => pega('flecha:' + col, x - 3, cy - 2.3, 3, 4.6, 1, (g, k) => {
+  const tri = d => { g.beginPath(); g.moveTo(3 + d * 1.5, 2.3); g.lineTo(-d * 0.6, 2.3 - 2.3 - d); g.lineTo(-d * 0.6, 2.3 + 2.3 + d); g.closePath(); };
+  g.save(); g.shadowColor = 'rgba(0,0,0,0.7)'; g.shadowBlur = 0.7 * k; g.shadowOffsetX = 0.2 * k; g.shadowOffsetY = 0.4 * k; g.fillStyle = '#0b1115'; tri(0.3); g.fill(); g.restore();
+  g.fillStyle = col; tri(0); g.fill(); g.save(); tri(0); g.clip(); const l = g.createLinearGradient(0, 0, 0, 4.6); l.addColorStop(0, 'rgba(255,255,255,0.4)'); l.addColorStop(0.5, 'rgba(255,255,255,0)'); l.addColorStop(1, 'rgba(0,0,0,0.35)'); g.fillStyle = l; g.fillRect(-1, -1, 5, 7); g.restore();
 });
 
 // ---- LAS LENGUETAS --------------------------------------------------------------------------------------------------------

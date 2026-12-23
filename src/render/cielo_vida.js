@@ -18,6 +18,7 @@ import { cam, cfg } from '../core/state.js';
 import { run } from '../core/run.js';
 import { NOCHE } from '../data/noche.js';
 import { VIDA_CIELO as V } from '../data/cielo.js';
+import { vidaNueva, bandadaLejos, avionAlto } from './vida_nueva.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 const esNoche = () => !!NOCHE.CIELOS[cfg.sky];
@@ -168,6 +169,11 @@ function saltar() {
  *  'cirro'. */
 export function drawVidaDia(capa) {
   if (esNoche()) return;
+  if (vidaNueva()) {   // (22/12, UPGRADE: los mismos, en fino — render/vida_nueva.js)
+    for (const b of bandadas) if (b.on && b.capa === capa) bandadaLejos(b, b.x - cam.x * PAR_LEJOS);
+    if (capa === 'cirro' && avion.on) avionAlto(avion.x - cam.x * PAR_LEJOS, avion.y, Math.sign(avion.vx), avion.estela, avion.largo);
+    return;
+  }
   const sk = theme.sky;
   for (const b of bandadas) {
     if (!b.on || b.capa !== capa) continue;

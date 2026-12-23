@@ -105,6 +105,7 @@ export function lucesEnemigo(o, fuerza) {
       break;
     }
     case 'mast': case 'lcu': {
+      if (o.real) { const b = a * 0.6; aura(o.x, 5, z, 16, b); for (let i = 0; i < 9; i++) if ((ph * 53 + i * 7) % 3 > 1) punto(o.x - 14 + i * 3, 4.2, z, CALIDA, 1.6, 0.5 * b); break; }   // (la fragata grande: ventanas a lo largo)
       const L = o.type === 'mast' ? 9 : 6, alto = o.type === 'mast' ? Math.max(h, 7) : Math.max(h * 0.6, 2.5);
       // (22/11, el autor: "pocas, mas tenues, no siempre rojas y verdes, combinalas; una roja arriba, variaban"):
       // la de tope ROJA (fija o latiendo, segun el barco), el par de los costados sorteado por barco, y de las tres

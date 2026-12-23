@@ -20,10 +20,12 @@ import { run } from '../core/run.js';
 import { PULSO, TOK_GLIFO, PULSO_CINE, PULSO_CINTA, PULSO_IMPACTO, PULSO_TEATRO, EXO_INTRO } from '../data/pulso.js';
 import { padInfo } from '../core/input.js';
 import { bargeGeom } from './world.js';
+import { drawExoPantalla } from './exo_pantalla.js';
 import * as momRender from '../legacy/momentum_render.js';
 import { drawCabina } from './cabina.js';
 import { nuevoReguero, humear, MISIL } from './reguero.js';
 import * as fuego from './fuego.js';
+import { explotaEnPantalla } from './explosion_nueva.js';   // (23/12, UPGRADE)
 import * as muni from './municion.js';
 // QUE SUELTA EL AVION EN EL PREMIO. El plan del PULSO dice bombas («el arma son las bombas, no un
 // misil», §3) y el catalogo horneado tiene las dos: cambiar de una a otra es esta palabra. Va en
@@ -115,6 +117,7 @@ const EXO = { blast: 2.3, focos: 1.45, llamas: 7, ancho: 2.4, alto: 1.6 };
  *  El primer intento la dibujaba con dos rectangulos grandes y a esta escala (el buque crece 2.4×)
  *  se veia literalmente un cuadrado naranja tapando media pantalla. */
 function estallido(x, y, r0, p) {
+  if (explotaEnPantalla(x, y, Math.max(2, r0 * 1.35), p, Math.round(r0 * 97 + 5))) return;
   const r = Math.max(2, r0 * (0.3 + p * 1.15));
   const a = Math.max(0, 1 - p);
   const rows = 9;
@@ -612,7 +615,7 @@ function drawExoPanel(Q, items, t) {
     ctx.fillStyle = listo ? E.LUZ : carga ? E.LUZ : E.MEDIA;
     ctx.fillText((carga && Math.sin(t * 9) > 0 ? '>' : ' ') + it.label, E.X + 6, y);
     // LA BARRA: una celda por tecla, se prende con cada acierto
-    const n = 3, cw = 22, bx = E.X + 86;
+    const n = it.n || 3, cw = 70 / n - 2, bx = E.X + 86;
     for (let c = 0; c < n; c++) {
       const on = it.f * n >= c + 1 - 1e-6;
       px(bx + c * (cw + 2), y - 6, cw, 7, on ? E.LUZ : E.APAGADA);
@@ -702,7 +705,7 @@ export function drawPulso(w) {
   // secuencia y el buque sean lo unico que compite por la mirada.
   // EN EL PREMIO SE ABRE: la concentracion se suelta junto con el tiempo (ver timeScale) — el
   // tunel era el esfuerzo, y el esfuerzo ya paso.
-  const vg = 0.72;
+  const vg = Q.exocet && EXO_INTRO.PANTALLA && Q.fase !== 'perdido' ? 0.2 : 0.72;   // (con la pantalla del Exocet no hace falta el tunel: lo que se lee tiene su propia luz)
   const g = ctx.createRadialGradient(W / 2, H / 2, H * 0.32, W / 2, H / 2, H * 0.95);
   g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(0,0,0,${vg.toFixed(3)})`);
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
@@ -782,6 +785,9 @@ export function drawPulso(w) {
   }
 
   if (cineFallo) return;   // …y en la perdida, menos todavia: el buque entero es todo el mensaje
+
+  // LA PANTALLA DEL EXOCET (23/12): todo en un tubo, con su propia entrada (render/exo_pantalla.js)
+  if (exoConfig && EXO_INTRO.PANTALLA) { drawExoPantalla(Q, w.exo || [], w.toks || [], Q.intro > 0 ? Q.introT : Infinity, EXO_INTRO, EXO_INTRO.PANTALLA); ctx.textAlign = 'center'; return; }
 
   // EL VELO (pedido del 14/9/2026): el MISMO de la pausa de dialogo en vuelo (game.js, `dlgPausa`).
   // Va aca —despues del mundo y de la cabina, antes de todo lo que hay que leer— porque la prueba

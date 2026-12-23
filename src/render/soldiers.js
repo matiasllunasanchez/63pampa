@@ -22,6 +22,8 @@
 // Hay una prueba en `npm run unit` que los compara: si el horneador cambia el encuadre y esto no,
 // el soldado flota o se entierra y no hay error de runtime que lo delate.
 import { HORNO_VIEJO } from '../data/horno.js';
+import { run } from '../core/run.js';
+import { elementoNuevo, dibujaElemento } from './elementos_nuevos.js';
 const SRC = '../assets/world/soldats/soldados.png';
 
 export const sheet = new Image();
@@ -67,6 +69,16 @@ export const SMOOTH = true;
 // que venia mirando a la derecha y se espejaba en todos los cuadros de todas las partidas.
 const flipIf = (ctx, x, dir) => { if (dir > 0) { ctx.translate(x, 0); ctx.scale(-1, 1); ctx.translate(-x, 0); } };
 
+// LA INFANTERIA DE UPGRADE (22/12, el autor: "Y los soldados tambien", "de ambos bandos"): la hoja fina de tools/blender/modelos_infanteria.py con
+// la luz del clima, como el resto de los elementos. La MISMA celda (24 de diseño, WU de lado, el piso en SUELO): mismo lugar y mismo tamaño.
+// Columnas: 0-7 la carrera · 8 cuerpo a tierra · 9 y 10 de guardia · 11 rodilla en tierra · 12 y 13 saluda.
+const FINA = { fw: FW, fh: FH, box: { x0: 0, x1: FW - 1, y0: 0, y1: 18.6 }, wu: WU };   // (vista desde arriba: el piso cae un poco mas alto en la celda)
+const F_PASOS = 8, F_TIERRA = 8, F_GUARDIA = 9, F_RODILLA = 11, F_SALUDA = 12;
+/** Lo que avanza el conscripto en un ciclo de piernas de la hoja fina: el pie que pisa queda quieto. La de siempre, 2,6 (render/world.js). */
+const ZANCADA = 2.6 / 1.75;
+function fina(ctx, col, fila, x, y, k, dir) { dibujaElemento(ctx, 'soldados', FINA, col, fila, x, { bottomY: y }, Math.max(k, 5 / WU), dir > 0); }
+const paso = ph => ((Math.floor(ph * F_PASOS / PASOS) % F_PASOS) + F_PASOS) % F_PASOS;
+
 /** LA CUENTA UNICA: pinta la celda (col, fila) apoyada por su linea de suelo en (x, y). */
 function celda(ctx, col, fila, x, y, k, dir) {
   const s = Math.max(5, k * WU);
@@ -80,18 +92,26 @@ function celda(ctx, col, fila, x, y, k, dir) {
 
 /** Soldado corriendo, de perfil hacia donde indica `dir`. `ph` es la fase del ciclo. */
 export function drawRunBack(ctx, x, y, k, ph, dir, bergen) {
+  if (elementoNuevo('soldados')) return fina(ctx, paso(ph * 1.2), bergen ? FILA_BERGEN : 0, x, y, k, dir);
   const col = ((ph | 0) % PASOS + PASOS) % PASOS;
   celda(ctx, col, bergen ? FILA_BERGEN : 0, x, y, k, dir);
 }
 
 /** Soldado cuerpo a tierra. */
 export function drawProne(ctx, x, y, k, dir, bergen) {
+  if (elementoNuevo('soldados')) return fina(ctx, F_TIERRA, bergen ? FILA_BERGEN : 0, x, y, k, dir);
   celda(ctx, COL_TIERRA, bergen ? FILA_BERGEN : 0, x, y, k, dir);
 }
 
 /** EL CONSCRIPTO ARGENTINO (fila 2): corriendo (fase `ph`) o quieto en una pose: `tendido` true (o 'tierra') cuerpo a
- *  tierra, 'guardia' parado con el FAL, 'rodilla' rodilla en tierra apuntando. */
-export function drawArgentino(ctx, x, y, k, ph, dir, tendido) {
+ *  tierra, 'guardia' parado con el FAL, 'rodilla' rodilla en tierra apuntando. `sem` (0..1): cual es, para que no hagan todos lo mismo. */
+export function drawArgentino(ctx, x, y, k, ph, dir, tendido, sem = 0) {
+  if (elementoNuevo('soldados')) {
+    if (!tendido) return fina(ctx, paso(ph * ZANCADA), FILA_ARGENTINO, x, y, k, dir);
+    if (tendido !== 'guardia') return fina(ctx, tendido === 'rodilla' ? F_RODILLA : F_TIERRA, FILA_ARGENTINO, x, y, k, dir);
+    if (sem > .55) return fina(ctx, F_SALUDA + (Math.floor(run.t * 4.5 + sem * 9) & 1), FILA_ARGENTINO, x, y, k, -dir);   // saluda al que sale, de cara a la pista
+    return fina(ctx, F_GUARDIA + (Math.floor(run.t * .31 + sem * 40) % 3 === 0 ? 1 : 0), FILA_ARGENTINO, x, y, k, dir);   // cada tanto mira para el otro lado
+  }
   const quieta = tendido === 'guardia' ? COL_GUARDIA : tendido === 'rodilla' ? COL_RODILLA : tendido ? COL_TIERRA : -1;
   const col = quieta >= COLS ? COL_TIERRA : quieta >= 0 ? quieta : ((ph | 0) % PASOS + PASOS) % PASOS;
   celda(ctx, col, FILA_ARGENTINO, x, y, k, dir);

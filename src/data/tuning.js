@@ -2927,7 +2927,10 @@ export const AVERIA_FOCO = {
 // como metralleta nomas. Te deberian dañar y te matan si te qedas quieto y no te moves nada.") Cada tiro que pega DAÑA
 // (DMG.death_aden en core/damage.js); en ESCUADRON, sin chapa, mata recien con MATA tiros en VENTANA segundos: quedarse
 // quieto dos rafagas seguidas.
-export const ADEN = { ESPERA: 0.35, AVISO: 0.6, N: 2, GAP: 0.14, T: 0.16, PASA: 0.45, R_X: 1.8, R_Y: 1.4, PTS: 60, MATA: 4, VENTANA: 8 };
+// (23/12, el autor: "disparen hacia mi pero qe tengan mala punteria… solo dañan un poco mi salud… primero disparen y luego tiren el misil como
+// para 'avisarme'"; "qe disparen 6 o 7 y pegen dentro de las ultimas 3 una bala, o dos") LA RAFAGA ES EL AVISO DEL MISIL: N tiros [min, max] hacia vos, y
+// PEGAN [min, max] de los ULTIMOS van bien (core/punteria_aden.js); los otros pasan al lado, a ERRA veces R_X/R_Y. Hasta que un Harrier no te disparo, no te tira el Sidewinder. (Lo de arriba del punto fijo ya no corre.)
+export const ADEN = { ESPERA: 0.3, AVISO: 0.25, N: [6, 7], GAP: 0.11, ULTIMOS: 3, PEGAN: [1, 2], ERRA: [1.6, 3], T: 0.16, PASA: 0.45, R_X: 1.8, R_Y: 1.4, PTS: 60, MATA: 4, VENTANA: 8 };
 
 // LO ALTO (14/11/2026, el autor: "que el avion pueda subir bastante mas de lo que sube hoy, y que se puedan
 // ver las nubes desde arriba asi, pasando lentamente, pero cuando se va MUUUUY arriba").

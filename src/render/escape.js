@@ -6,7 +6,9 @@ import { proj } from '../core/fx.js';
 import { escape, tiroEn } from '../core/escape.js';
 import { ESC, CAP } from '../data/blanco.js';
 import * as enemyArt from './enemies.js';
+import { poseHarrier, finHarrier } from './aviones_nuevos.js';
 import { plane } from '../core/state.js';
+import { fuegoNuevo, trazadora as rayaNueva, SUYA } from './fuego_nuevo.js';
 
 // LA TRAZADORA DE POPA, REHECHA (12/12: al autor las balas del buque cuando queda DETRAS le parecian muy falsas; las
 // de frente, mas o menos bien). Era un palo: la cola medía el 45 % de la profundidad (a 200 m, 90 m de
@@ -27,6 +29,7 @@ function trazadora(tr, pz) {
   const nace = Math.min(1, (zc - ESC.Z0) / 6), lejos = Math.max(0.35, Math.min(1, 1.6 - zc / (ESC.Z_MAX * 0.6)));
   const al = nace * lejos;
   if (al <= 0.02) return;
+  if (fuegoNuevo()) { rayaNueva(a, b, SUYA, { g: 1.1, al, sem: Math.round((tr.x || 0) * 53 + (tr.tx || 0) * 17) }); return; }
   // la raya, en tres pasadas como la de frente: el resplandor, el cuerpo naranja y el nucleo; cada una se afina
   // y se apaga hacia la cola (un gradiente a lo largo)
   const capa = (rgb, wa, wb, alfa) => {
@@ -74,7 +77,10 @@ export function drawCap(c) {
   for (let i = 0; i < 2; i++) {
     const x = -c.lado * CAP.ANCHO * (1 - 2 * f) + plane.x - c.lado * i * 6;
     const s = proj(x, CAP.Y + i * 1.5, CAP.Z + i * 8);
-    if (enemyArt.ready('harrier')) enemyArt.drawFrame(ctx, 'harrier', 0, (enemyArt.SHEETS.harrier.rows || 1) >= 5 ? 2 : 0, s.x, { centerY: s.y }, s.k, c.lado > 0, false, 0.25);
+    // UPGRADE: cruza de costado, con la trompa hacia donde va (la hoja de siempre lo muestra de frente)
+    const po = poseHarrier(-c.lado * 90, 0, 0);
+    if (po) { enemyArt.drawFrame(ctx, 'harrier_cola', 12, 4, s.x, { centerY: s.y }, s.k, po.espejo, false, 0); finHarrier(); }
+    else if (enemyArt.ready('harrier')) enemyArt.drawFrame(ctx, 'harrier', 0, (enemyArt.SHEETS.harrier.rows || 1) >= 5 ? 2 : 0, s.x, { centerY: s.y }, s.k, c.lado > 0, false, 0.25);
     else { ctx.fillStyle = '#2b2f33'; ctx.fillRect(s.x - 2, s.y - 1, 4, 2); }
   }
 }

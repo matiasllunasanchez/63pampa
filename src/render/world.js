@@ -12,7 +12,12 @@ import { dibujarFauna } from './fauna.js';
 import { luz } from './brillo.js';
 import { ctx, px, pxFino, W, H, HOR, F, PZ, SC, KSC } from './ctx.js';
 import { theme, applyTheme } from './theme.js';
-import { caraOla, labioOla, tonoCara } from './ola_cara.js';
+import { caraOla, labioOla, tonoCara, fondoCara } from './ola_cara.js';
+import { proa } from '../core/fragata.js';
+import { fogonazos, REAL, elementoNuevo, dibujaEstirado, dibujaTrinchera, alPieDelCasco, luzDeTope } from './elementos_nuevos.js';
+import { banderaDeCampo, banderaDeTecho, banderaDeBase, banderaNaval, banderaDelBlanco } from './banderas.js';   // (22/12, UPGRADE)
+import { vidaNueva, bandadaCerca, barcoLejos } from './vida_nueva.js';
+import { upgrade as upg_ } from '../core/upgrade.js';
 import { aguaNueva, penacho, TONOS, tonosDelClima } from './salpicadura.js';
 import { rocio } from './rocio.js';   // (11/12: la salpicadura en puntos)
 import { OLA_CARA } from '../data/ola_cara.js';
@@ -20,12 +25,14 @@ import { AGUA_DET, ORILLA, PLAYA_PUERTO } from '../data/agua_detalle.js';   // (
 import * as veg from './vegetacion.js';
 import * as soldierArt from './soldiers.js';
 import { buqueTx } from '../core/i18n.js';
+import { etiqueta } from './marcas.js';
 import { cam, cfg, S, plane } from '../core/state.js';
 import { run } from '../core/run.js';
 import { alfaVida } from '../core/vidaBarra.js';
 import { wake, obstacles, soldiers, missiles } from '../core/world.js';
 import { proj, piques } from '../core/fx.js';
 import { drawLiviano, drawFuegoMeteoro } from './estallido_avion.js';
+import { explotaPix, ondaNueva, columnaHumo, pedazoFino, explosionNueva } from './explosion_nueva.js';   // (23/12, UPGRADE)
 import { radarP } from '../core/radarPropio.js';   // el radar propio: la cuña solo con eco (15/10)
 import { hzWorld, tiltFade } from '../core/horizon.js';
 import { bendW, paredH } from '../core/zigzag.js';
@@ -33,6 +40,9 @@ import { setAntesPared, mez } from './paredes.js';
 import { recorteDetras, soltarRecorte, techoCol, techoTerreno, hayTerrenoFijo } from './oclusion.js';
 import { TIERRA, BASE, tierraLista, hayTierraALaVista } from './tierra_nueva.js';
 import { drawColinas, colinasPintadas, setMataLoma, pastoFade, setAntesRebanada } from './colinas.js';   // las lomadas de afuera del carril (30/9)
+import { drawTrozo } from './avion_roto.js';
+import { eyeccionNueva, dibujaEyectado, dibujaAsiento } from './eyeccion_nueva.js';
+import { drawPieza } from './piezas_avion.js';   // (23/12, UPGRADE: las partes de cada avion)
 import { drawDerribado, drawEstacionado } from './squad.js';   // el avion propio que se pierde (16/10)
 // EL MAR VIVE EN core/sea.js — puro, sin canvas ni stores — porque la colision de las olas tiene
 // que evaluar la MISMA superficie que se dibuja, y un sistema no puede importar del render.
@@ -58,13 +68,16 @@ import { NOCHE } from '../data/noche.js';
 import { formationSlots, puestoFormacion } from '../core/squad.js';
 import { PLANE_SCALE, navPrev } from './plane.js';
 import { SHIP_CLASS } from '../data/ships.js';
-import { hitbox, planeBox, hullReach, HULL_Y, SOLDIER, globoY, POSTE, radioPartes } from '../core/hitbox.js';
+import { hitbox, aEscala, partes, planeBox, hullReach, HULL_Y, SOLDIER, globoY, POSTE, radioPartes } from '../core/hitbox.js';
 import { inBank, fogVis, fogTop, fogFade, alfaCielo } from '../systems/fog.js';
 import { mvTight } from '../data/moves.js';
 import * as boomArt from './boom.js';
 import { drawColumna, PAL_AGUA, PAL_TIERRA } from './columna.js';
+import { fuegoNuevo, dibujaImpactos, salpicaTierra } from './fuego_nuevo.js';
+import { bombaDeArriba, slugNuevo } from './municion_nueva.js';
 import * as blastArt from './blast.js';
 import * as enemyArt from './enemies.js';
+import { poseJet, finHarrier } from './aviones_nuevos.js';
 import { contraluz } from './enemies.js';
 import * as momentum from '../legacy/momentum.js';
 import * as momRender from '../legacy/momentum_render.js';
@@ -627,8 +640,9 @@ function drawBaseVeg(dv, soloGente = false) {   // (soloGente: con la tierra nue
       // trotando en el lugar de la celda, de un lado a otro (va y viene: nunca aparece de la nada).
       if (h1 > 0.972 && Math.abs(wx) < R.hw + 30 && soldierArt.isReady()) {
         const dir = wx < 0 ? -1 : 1;
+        if (soloGente) ctx.globalAlpha = Math.min(1, camZ / 4, Math.max(0, (150 - camZ) / 40));   // (con la tierra nueva: enteros, sin transparencia; aparecen lejos)
         // (27/11, la hoja a 96 px con dos poses quietas): tendidos, de GUARDIA con el FAL y RODILLA EN TIERRA apuntando
-        if (h2 < 0.7) soldierArt.drawArgentino(ctx, s.x, s.y, s.k, 0, dir, h2 < 0.32 ? true : h2 < 0.52 ? 'guardia' : 'rodilla');
+        if (h2 < 0.7) soldierArt.drawArgentino(ctx, s.x, s.y, s.k, 0, dir, h2 < 0.32 ? true : h2 < 0.52 ? 'guardia' : 'rodilla', h3);
         else {
           // (27/11, el autor: "se mueven a una velocidad mas lenta de lo que se mueve su animacion de trote"): iban
           // 4,5 u en 6..10 s con las piernas a 9 cuadros por segundo — patinaban. Ahora trotan de verdad (TROTE_V) y
@@ -975,21 +989,26 @@ function drawTierraNueva(dv, alHorizonte) {
   ctx.globalAlpha = 1;
   if (geoOn || cfg.terrain === 'land') drawAlambre(dv, hayRelieve(cfg), geoOn);
   colinasPintadas(true);
-  if (BASE.hay) { drawBaseVeg(dv, true); drawEstacionados(dv); drawLucesPista(dv); ctx.globalAlpha = 1; }
+  if (BASE.hay) { drawBaseVeg(dv, true); drawBanderaBase(dv); drawEstacionados(dv); drawLucesPista(dv); ctx.globalAlpha = 1; }
+}
+/** LA BANDERA DE LA BASE (22/12): al costado de la pista, entre los estacionados. Todas las bases de las que se sale son argentinas. */
+function drawBanderaBase(dv) {
+  const R = RUNWAYS[cfg.runway] || RUNWAYS[0], z = 54 - dv; if (!upg_('elementos') || z < 3 || 54 > cfg.coast - PORT_AMP - 20) return;
+  const s = proj((R.hw || (R.ground === 'asphalt' ? 16 : 7)) + 8, cfg.cliff ? PORT_H : 0, z); banderaDeBase(s.x, s.y, s.k);
 }
 // LO QUE ESTA PARADO EN EL CAMPO (`h` > 0: tira sombra) y lo que lo cruza volando (`h` < 0: solo baja la luz alrededor)
 const campoN = [], ALTO_CAMPO = { tree: 6, soldier: 1.8, tel: 9, poste: 8, mast: 12 }, NO_CAMPO = { ola: 1, salpica: 1, boom: 1, aro: 1 };
 function cosasDelCampo(dv) {
   campoN.length = 0;
-  for (const o of obstacles) { if (!(o.z > 4) || o.z > 380 || NO_CAMPO[o.type] || o.done === true && o.boomT !== undefined || !Number.isFinite(o.x)) continue;
+  for (const o of obstacles) { if (!(o.z > 4) || o.z > 380 || NO_CAMPO[o.type] || o.type === 'flag' && upg_('elementos') || o.done === true && o.boomT !== undefined || !Number.isFinite(o.x)) continue;
     if (!esTierraEn(o.x, dv + o.z)) continue;
     const vuela = VUELA[o.type] || (o.y || 0) > 5 + (o.gy || 0);
-    campoN.push({ x: o.x, z: o.z, hw: Math.min(8, VUELA[o.type] || o.hw || o.r || 1.6), h: vuela ? -4 : Math.min(14, o.h || ALTO_CAMPO[o.type] || 3) }); }
+    campoN.push({ x: o.x, z: o.z, hw: Math.min(8, VUELA[o.type] || o.hw || o.r || (o.type === 'trench' && upg_('elementos') ? 3.2 : 1.6)), h: vuela ? -4 : Math.min(14, o.h || ALTO_CAMPO[o.type] || (o.type === 'trench' ? 1.4 : 3)) }); }
   return campoN.sort((a, b) => a.z - b.z);
 }
 // LO QUE HAY QUE VER SOBRE EL AGUA (22/12): lo que apoya en ella (`h` > 0: lleva reflejo y linea de flotacion) y lo que la
 // cruza volando (`h` < 0: solo se apaga el sol alrededor). De cerca a lejos, con tope
-const anchoApoya = o => { if (o.type !== 'mast') return APOYA[o.type]; const s = ((o.ph || 0) * 7.13) % 1; return s < 0.15 ? 3 : s < 0.30 ? 3.6 : 5.5; };   // (el mismo sorteo de barco de drawObstacle: pesquero, costero, fragata)
+const anchoApoya = o => { if (o.real) return 29; if (upg_('elementos') && o.type === 'mast') return 3; if (o.type !== 'mast') return APOYA[o.type]; const s = ((o.ph || 0) * 7.13) % 1; return s < 0.15 ? 3 : s < 0.30 ? 3.6 : 5.5; };   // (el mismo sorteo de barco de drawObstacle: pesquero, costero, fragata)
 const APOYA = { mast: 5.5, lcu: 4.2 }, VUELA = { helo: 5, jet: 5, balloon: 3, birds: 4, radiosonda: 2, fuel: 1.5, bomb: 1.5 };
 const cosasN = [];
 function pieGigante() { const o = obstacles.find(o => o.type === 'ola' && o.kind === 'gigante' && o.z > 0.35); return o ? Math.max(Math.min(3.2, o.z * 0.6), o.z - o.wz * 1.25) : 0; }
@@ -1236,6 +1255,7 @@ export function drawSea(alHorizonte) {
 // (3/10, el autor: "los efectos de las balas en el suelo no se ven"): ya no van con el suelo — las
 // matas y las lomadas los tapaban. Los llama game.js despues de los obstaculos, antes de la niebla.
 export function drawPiques() {
+  dibujaImpactos();   // (23/12, UPGRADE: los chispazos de las balas en la chapa — render/fuego_nuevo.js)
   const C = PIQUE;
   for (let i = piques.length - 1; i >= 0; i--) {
     const p = piques[i], edad = run.t - p.t0, vida = C.VIDA * (0.7 + 0.3 * p.alto), z = p.wz - run.dist;
@@ -1251,6 +1271,7 @@ export function drawPiques() {
     const abajo = Math.max(1, k * C.BOCA * p.ancho);
     const arriba = Math.max(1.4, k * C.ABRE * p.ancho) * (0.7 + 0.3 * sube + 0.4 * u);   // la V se abre
     if (aguaNueva() && !p.tierra) { penacho(s, { t: edad, vida, x: p.x + p.t0 * 7 }, Math.max(6, Math.min(C.ALTO_PX, k * C.ALTO * p.alto)) / k, { ancho: Math.max(1.2, k * C.ABRE * p.ancho) / k, subeT: C.SUBE, caeT: vida * 0.6, denso: 0.7 }); continue; }
+    if (p.tierra && fuegoNuevo()) { salpicaTierra(s, edad, vida, Math.max(6, Math.min(C.ALTO_PX, k * C.ALTO * p.alto)) / k, Math.max(1.2, k * C.ABRE * p.ancho) / k, Math.round(p.x * 71 + p.t0 * 977), p.rgb === PIQUE.ARENA.rgb ? 'arena' : 'turba'); continue; }
     const rgb = p.rgb;   // el agua, o el color de ESE suelo (arena, turba)
     // el penacho: una V corta, opaca abajo y que se pierde arriba
     const g = ctx.createLinearGradient(0, s.y, 0, s.y - alto);
@@ -1423,6 +1444,7 @@ function drawFleet() {
   for (let i = 0; i < 3; i++) {
     const bx = W * 0.66 + i * 62 - cam.x * 1.6 + Math.sin(i * 3.7) * 14;
     if (bx < W * 0.58) continue;                       // nunca sobre la tierra (la orilla serpentea)
+    if (vidaNueva() && barcoLejos(i, bx)) continue;    // (22/12, UPGRADE: render/vida_nueva.js)
     const bw = 30 - i * 5;
     px(bx, HOR - 2.5, bw, 2.5, '#39424a');                          // casco
     px(bx + bw * 0.32, HOR - 5, bw * 0.2, 2.5, '#465059');          // superestructura
@@ -2543,7 +2565,7 @@ function olasConCresta() {
 // derrama la espuma hacia adelante. De lejos queda una raya blanca fina sobre el mar: se la
 // identifica desde que nace.
 function crestas(olas, dv, clima) {
-  const C = OLA_CRESTA, blanco = theme.water.spark;
+  const C = OLA_CRESTA, nueva = marNuevoVa && upg_('elementos'), blanco = nueva ? TONOS[0] : theme.water.spark, espuma2 = nueva ? TONOS[1] : P.foam;
   const hayTierra = hayTerrenoFijo();
   for (const o of olas) {
     const camZ = o.z;
@@ -2599,14 +2621,15 @@ function crestas(olas, dv, clima) {
         const ab = Math.min(1, fade * C.CUERPO * (0.35 + 0.65 * fuerza)) * borde;
         // (11/12, el autor: "quiero que se vean asi"): la cara en franjas, con rayitas, lineas de espuma y destellos
         // (render/ola_cara.js; antes eran dos franjas lisas, agua media arriba y honda abajo)
+        const yH = Math.min(HOR + 1, base.y + 0.5);
+        if (nueva && s.y < yH) fondoCara(ctx, s.x - C.PASO_PX / 2, s.y, C.PASO_PX + 0.5, alto, yH, aparece * borde);   // (23/12: con el agua nueva, el fondo va ANTES de la cara)
         caraOla(ctx, s.x - C.PASO_PX / 2, s.y, C.PASO_PX + 0.5, alto, ab, Math.round(wx / paso), (o.ph * 1000) | 0, run.t);
         // LO QUE ASOMA POR ENCIMA DEL HORIZONTE VA OPACO (8/12, el autor: "las montañas del parallax a veces estan por
         // delante de la ola, mas que nada cuando voy rasante abajo"): volando bajo, la cresta de una ola LEJANA (mas alla
         // del campo de puntos, donde siluetaAgua no llega) queda mas alta que tus ojos y su cara pasa por encima del
         // horizonte — y con la transparencia del cuerpo las sierras (dibujadas antes) se veian a traves. Ahi la cara tapa
         // el fondo del todo; solo respeta el fundido de cuando aparece. Debajo del horizonte, igual que siempre.
-        const yH = Math.min(HOR + 1, base.y + 0.5);
-        if (s.y < yH) {
+        if (!nueva && s.y < yH) {
           const yM = s.y + alto * 0.45;
           ctx.globalAlpha = aparece * borde;
           pxFino(s.x - C.PASO_PX / 2, s.y, C.PASO_PX + 0.5, Math.min(yM, yH) - s.y, theme.water.mid);
@@ -2619,10 +2642,10 @@ function crestas(olas, dv, clima) {
       labioOla(ctx, s.x - C.PASO_PX / 2, s.y, C.PASO_PX + 0.5, g, rompe, af, Math.round(wx / paso), (o.ph * 1000) | 0, run.t, alto);
       // y debajo la espuma se deshace en la cara de la ola: una franja mas tenue
       ctx.globalAlpha = af * 0.4;
-      pxFino(s.x - C.PASO_PX / 2, s.y + rompe, C.PASO_PX + 0.5, Math.max(0.5, g * 0.6), P.foam);
+      pxFino(s.x - C.PASO_PX / 2, s.y + rompe, C.PASO_PX + 0.5, Math.max(0.5, g * 0.6), espuma2);
       if (hash2(Math.round(wx / paso), hervor) > 0.88) {          // la salpicadura que vuela del filo
         ctx.globalAlpha = fade * 0.75;
-        pxFino(s.x, s.y - g - (0.5 + hv * 1.5) * Math.min(2.5, 0.5 + k * 0.3), 0.5, 0.5, P.foam);   // (sube mas donde el borde esta alto)
+        pxFino(s.x, s.y - g - (0.5 + hv * 1.5) * Math.min(2.5, 0.5 + k * 0.3), 0.5, 0.5, espuma2);   // (sube mas donde el borde esta alto)
       }
     }
   }
@@ -2954,6 +2977,7 @@ function sobreElAgua(o, dibujar) {
   for (let i = 0; i <= N; i++) ctx.lineTo(xs[i], ys[i]);
   ctx.lineTo(xs[N] + 60, ys[N]); ctx.lineTo(xs[N] + 60, -400); ctx.closePath(); ctx.clip(); ctx.beginPath();
   contraluz.px = Math.max(0.5, Math.min(1.5, 0.35 + 0.12 * k)); try { dibujar(); } finally { contraluz.px = 0; } ctx.restore();
+  if (elementoNuevo('fragata')) return alPieDelCasco(ctx, u => { const q = (1.15 + u * 5.7), j = Math.min(N - 1, q | 0); return ys[j] + (ys[j + 1] - ys[j]) * (q - j); }, xs[0] + (xs[N] - xs[0]) * .144, xs[0] + (xs[N] - xs[0]) * .856, k, o);
   // la espuma: del ancho del casco, un pixel del mar de lejos, mas gruesa de cerca; late despacio
   const a0 = Math.min(1, (430 - o.z) / 80), g = Math.max(0.5, 0.22 * k), paso = Math.max(0.5, (xs[N - 1] - xs[1]) / 22);
   for (let x = xs[1], i = 0; x < xs[N - 1]; x += paso, i++) { const u = (x - xs[0]) / (xs[N] - xs[0]) * N, j = Math.min(N - 1, u | 0), y = ys[j] + (ys[j + 1] - ys[j]) * (u - j);
@@ -3419,14 +3443,14 @@ function dibujarObstaculo(o) {
     // CIVILES CADA TANTO (el autor, 4/10: "podriamos poner barcos pesqueros o mas civiles"): tres de
     // cada diez son un pesquero o un costero de las islas. Mismo obstaculo, misma caja: cambia el barco.
     const sorteo = (o.ph * 7.13) % 1;
-    const hoja = sorteo < 0.15 ? 'pesquero' : sorteo < 0.30 ? 'costero' : 'fragata';
+    const hoja = o.real ? 'fragata' : upg_('elementos') && elementoNuevo('pesquero') ? 'pesquero' : sorteo < 0.15 ? 'pesquero' : sorteo < 0.30 ? 'costero' : 'fragata';
     let topeY = base.y - SHIP_H * k;
     if (enemyArt.ready(hoja)) {
       enemyArt.drawFrame(ctx, hoja, 0, 0, base.x, { bottomY: base.y }, k, o.vx < 0);
-      const sh = enemyArt.SHEETS[hoja], b = sh.box;
+      const sh = o.real ? { ...enemyArt.SHEETS.fragata, ...REAL.fragata } : enemyArt.SHEETS[hoja], b = sh.box;
       topeY = base.y - (b.y1 - b.y0 + 1) * sh.wu * k / (b.x1 - b.x0 + 1);     // la luz, en el tope del barco
       // ESTELA de proa: la fragata NAVEGA (cfg.enemyMove) — sin espuma parece fondeada
-      if (o.vx) {
+      if (o.vx && !elementoNuevo(hoja)) {
         ctx.globalAlpha = 0.45;
         px(base.x - 5.6 * k, base.y - 0.3 * k, 11.2 * k, Math.max(1, 0.4 * k), P.foam);
         ctx.globalAlpha = 1;
@@ -3444,6 +3468,8 @@ function dibujarObstaculo(o) {
     // de 1 px se pierde contra el moteado del oleaje.
     const lit = 0.5 + 0.5 * Math.sin(run.t * 2.4 + o.ph);
     const ly = topeY;
+    if (o.real) { banderaNaval(base.x - proa(o) * 6.5 * k, base.y - 9.6 * k, 1.5 * k, o.z, -proa(o), o.ph || 0); fogonazos(ctx, o, base.x, base.y, k); }
+    if (elementoNuevo(hoja)) return luzDeTope(ctx, base.x + (o.real ? proa(o) * 5.3 * k : 0), ly, k, lit);
     ctx.globalAlpha = 0.3 * lit;
     px(base.x - 1.1 * k, ly - 1.1 * k, 2.2 * k, 2.2 * k, P.warn);                             // halo
     ctx.globalAlpha = 1;
@@ -3584,9 +3610,10 @@ function dibujarObstaculo(o) {
       // su velocidad lateral real — banquea hacia donde va, como un avion. Quieto, respira con
       // el seno de siempre.
       const roll = o.mvA ? Math.cos(run.t * o.mvW + o.ph) : Math.sin(run.t * 1.1 + o.ph);
-      const col = Math.round((roll * 0.5 + 0.5) * (enemyArt.SHEETS.jet.cols - 1));
+      const fino = poseJet(roll);   // UPGRADE: de a 2,5 grados y echado hacia donde va (la hoja de siempre lo inclina al reves)
+      const col = Math.round(((fino ? -roll : roll) * 0.5 + 0.5) * (enemyArt.SHEETS.jet.cols - 1));
       const fl = !!(o.hitT && run.t - o.hitT < 0.09);   // impacto: el sprite entero destella
-      enemyArt.drawFrame(ctx, 'jet', col, 0, s.x, { centerY: s.y }, kk, false, fl);
+      enemyArt.drawFrame(ctx, 'jet', col, 0, s.x, { centerY: s.y }, kk, false, fl); finHarrier();
       if (o.fireT && run.t - o.fireT < 0.1) {         // fogonazos en las raices del ala
         for (const sg of [-1, 1]) {
           px(s.x + sg * 1.9 * kk - 0.5 * kk, s.y - 0.2 * kk, kk, Math.max(1, 0.8 * kk), P.accent);
@@ -3648,6 +3675,7 @@ function dibujarObstaculo(o) {
         if (!enemyArt.ready(forma)) continue;
         const ex = pw / (b.x1 - b.x0 + 1), ey = ph / (b.y1 - b.y0 + 1);
         const col = (seed + p.i * 3) % sh.cols, fila = arenisca ? 1 : 0;
+        if (elementoNuevo(forma)) { dibujaEstirado(ctx, forma, sh, col, fila, base.x - hw + p.x0 * hw * 2 - b.x0 * ex, base.y - (b.y1 + 1) * ey, sh.fw * ex, sh.fh * ey, k); continue; }
         ctx.drawImage(sh.img, col * sh.fw, fila * sh.fh, sh.fw, sh.fh,
           base.x - hw + p.x0 * hw * 2 - b.x0 * ex, base.y - (b.y1 + 1) * ey, sh.fw * ex, sh.fh * ey);
       }
@@ -3753,7 +3781,7 @@ function dibujarObstaculo(o) {
     const col = Math.min(sh.cols - 1, (o.pose * sh.cols) | 0);   // la pose, sorteada al morir
     // los que escalaban por altura en vida siguen escalando por la MISMA altura muertos: un
     // edificio grande deja un derrumbe grande
-    const kk = sh.href && o.h ? k * o.h / sh.href : k;
+    const kk = (sh.href && o.h ? k * o.h / sh.href : k) * (o.esc || 1);
     ctx.globalAlpha = 0.3;
     px(base.x - sh.wu * 0.4 * k, base.y - 0.3 * k, sh.wu * 0.8 * k, Math.max(1, 0.5 * k), '#161d10');
     ctx.globalAlpha = 1;
@@ -3825,7 +3853,9 @@ function dibujarObstaculo(o) {
     if (enemyArt.ready(hj)) {
       // la hoja se escala por ALTURA (o.h varia 7.5-11.5 por spawn): k por el factor contra href
       const fl = !!(o.hitT && run.t - o.hitT < 0.09), sh = enemyArt.SHEETS[hj], c = hj === 'bldg' ? 0 : (o.col || 0);
-      enemyArt.drawFrame(ctx, hj, c % sh.cols, Math.min(sh.rows - 1, (c / sh.cols) | 0), base.x, { bottomY: base.y }, k * o.h / sh.href, false, fl);
+      const kh = k * o.h / sh.href * (aEscala(o) ? aEscala(o).esc : 1);
+      if (hj === 'bldg' && elementoNuevo('bldg')) banderaDeTecho(base.x + 1.75 * kh, base.y - 4.7 * kh, k, o.ph || 0);   // (el puesto es de ellos; la casa de una estancia, no)
+      enemyArt.drawFrame(ctx, hj, c % sh.cols, Math.min(sh.rows - 1, (c / sh.cols) | 0), base.x, { bottomY: base.y }, kh, false, fl);
     } else {
       px(base.x - 3 * k, base.y - bh, 6 * k, bh, '#6e6656');                        // paredes
       px(base.x - 3 * k, base.y - bh, 6 * k, Math.max(1, 0.16 * bh), '#7d7563');    // luz superior
@@ -3847,8 +3877,8 @@ function dibujarObstaculo(o) {
     // BARCAZA DE DESEMBARCO: casco chato en el agua, rampa hacia la playa (izquierda), timonera
     // atras y cascos de soldados asomando. Entra por el lado del mar.
     const base = proj(o.x, o.gy || 0, o.z);
-    ctx.globalAlpha = 0.5;                                                           // estela
-    px(base.x - 4.6 * k, base.y, 9.2 * k, Math.max(1, 0.4 * k), P.foam);
+    if (!elementoNuevo('lcu')) { ctx.globalAlpha = 0.5;                                                           // estela
+    px(base.x - 4.6 * k, base.y, 9.2 * k, Math.max(1, 0.4 * k), P.foam); }
     ctx.globalAlpha = 1;
     if (enemyArt.ready('lcu')) {
       // hoja en 3/4 con la rampa hacia la IZQUIERDA (la playa). La estela de arriba se queda.
@@ -3859,6 +3889,7 @@ function dibujarObstaculo(o) {
       const bob = Math.sin(run.t * 1.1 + o.ph) * (o.beached ? 0.12 : 0.3) * k;
       const fl = !!(o.hitT && run.t - o.hitT < 0.09);   // impacto: el sprite entero destella
       enemyArt.drawFrame(ctx, 'lcu', col, 0, base.x, { bottomY: base.y + bob }, k, false, fl);
+      if (elementoNuevo('lcu')) { const y = base.y + bob - (2.1 - (1 - col) * .25) * k; pxFino(base.x + 3.8 * k, y - 1.9 * k, Math.max(.5, .07 * k), 1.9 * k, '#1c1e20'); banderaNaval(base.x + 3.85 * k, y - 1.85 * k, .72 * k, o.z, 1, o.ph || 0); }   // (a popa, en su asta)
       drawHpBar(base.x, base.y - 3.6 * k, k, o);
       return;
     }
@@ -3932,6 +3963,7 @@ function dibujarObstaculo(o) {
   } else if (o.type === 'flag') {
     // MASTIL con bandera britanica FLAMEANDO: la Union Jack se dibuja por franjas onduladas.
     const base = proj(o.x, o.gy || 0, o.z), th = o.h * k;
+    if (upg_('elementos')) { banderaDeCampo(o, base, k); drawHpBar(base.x, base.y - th - 2 * k, k, o); return; }   // (22/12: render/banderas.js)
     px(base.x - 0.3 * k, base.y - th, Math.max(1, 0.6 * k), th, '#9aa2a6');                  // mastil
     px(base.x - 0.5 * k, base.y - th - 0.5 * k, k, Math.max(1, 0.5 * k), '#c8ced1');         // perilla
     const fw = 5.5 * k, fh = 3.2 * k, fy = base.y - th + 0.4 * k;
@@ -3954,7 +3986,7 @@ function dibujarObstaculo(o) {
     const hj = o.hoja && enemyArt.ready(o.hoja) ? o.hoja : 'depot';
     if (enemyArt.ready(hj)) {
       const fl = !!(o.hitT && run.t - o.hitT < 0.09);
-      enemyArt.drawFrame(ctx, hj, 0, 0, base.x, { bottomY: base.y }, k * o.h / enemyArt.SHEETS[hj].href, false, fl);
+      enemyArt.drawFrame(ctx, hj, 0, 0, base.x, { bottomY: base.y }, k * o.h / enemyArt.SHEETS[hj].href * (aEscala(o) ? aEscala(o).esc : 1), false, fl);
       drawHpBar(base.x, base.y - dh - 1.8 * k, k, o);
       return;
     }
@@ -4025,8 +4057,9 @@ function dibujarObstaculo(o) {
     }
     drawHpBar(base.x, base.y - 5.6 * k, k, o);
   } else if (o.type === 'bomb' && o.slug) {
-    drawSeaSlug(o, k);
+    if (!slugNuevo(o, k)) drawSeaSlug(o, k);
   } else if (o.type === 'bomb') {
+    if (bombaDeArriba(o, k)) return;
     // BOMBA cayendo: sombra que crece en el suelo (aviso) + cuerpo con aletas oscilando
     const sh2 = proj(o.x, o.gy || 0, o.z);
     const closeness = Math.max(0, 1 - o.y / 70);
@@ -4070,7 +4103,8 @@ function dibujarObstaculo(o) {
     // `pix` (el DERRIBO del avion): version en PIXEL ART por codigo, mas chica y con HUECOS —
     // la hoja frontal a escala grande tapaba los pedazos del avion rompiendose, que es
     // exactamente lo que ese momento tiene que dejar ver.
-    if (o.pix) {
+    if (o.pix && explotaPix(o)) { /* (la nueva) */ }
+    else if (o.pix) {
       const s = proj(o.x, o.y, o.z);
       const p = o.boomT / 1.25;
       if (p < 1) {
@@ -4116,7 +4150,10 @@ function dibujarObstaculo(o) {
       ctx.beginPath(); ctx.arc(s.x, s.y, R * (1 + gr * 0.8), 0, 6.2832); ctx.stroke();
       ctx.lineWidth = 1; ctx.globalAlpha = 1;
     }
+  } else if (o.type === 'humo') {
+    columnaHumo(o, o.humoT, o.humoMax);   // (con UPGRADE; sin el, la columna son particulas: core/fx.js)
   } else if (o.type === 'onda') {
+    if (ondaNueva(o)) return;
     // LA ONDA EXPANSIVA (PLAN_DESTRUCCION D3): el anillo que se abre. Dos anillos, no uno:
     //   · el de AIRE, a la altura del reventón, que es el frente de presión;
     //   · el de SUELO, aplastado contra el piso — polvo en tierra, corona de espuma en el mar.
@@ -4141,6 +4178,10 @@ function dibujarObstaculo(o) {
     ctx.globalAlpha = 1; ctx.lineWidth = 1;
   } else if (o.type === 'chunk' && o.liviano) {
     drawLiviano(o);     // el racimo, las esquirlas y la estela de humo del avion que revienta (13/12)
+  } else if (o.type === 'chunk' && o.pieza3d) {
+    drawPieza(o);
+  } else if (o.type === 'chunk' && o.trozo) {
+    drawTrozo(o);   // el ala o la cola que se le salio al que choco (23/12)
   } else if (o.type === 'chunk' && o.derribado) {
     drawDerribado(o);   // el avion propio que se pierde, entero hasta que revienta (16/10)
   } else if (o.type === 'chunk') {
@@ -4160,13 +4201,18 @@ function dibujarObstaculo(o) {
     // se desvanece también: te pasó por el ala, no es algo que estés mirando.
     const fade = Math.min(1, Math.max(0, ((o.vida || CHUNK_LIFE) - o.chunkT) / 0.5), Math.max(0, (o.z - 3) / 11));
     ctx.save();
-    if (fade < 1) ctx.globalAlpha = fade;
+    // (23/12, UPGRADE: el pedazo SALE del fogonazo; en el primer instante era un recorte oscuro sobre el fuego)
+    const sale = o.parte && !o.asiento && explosionNueva() ? Math.min(1, Math.max(0, (o.chunkT - 0.05) / 0.12)) : 1;
+    if (fade * sale < 1) ctx.globalAlpha = fade * sale;
     ctx.translate(s.x, s.y); ctx.rotate(o.spin);
     // LA PIEZA HORNEADA primero: si el pedazo tiene una y la hoja cargo, se dibuja el ala (o el
     // morro, o el tren) de verdad. Todo lo de abajo queda como respaldo — a esta resolucion un
     // rectangulo rotado nunca fue escombro de avion, era un cuadrado.
     if (o.parte && drawParte(ctx, o.parte, yawDe(o), r, colorDe(o))) {
       // dibujada
+    } else if ((o.asientoSolo || o.paraca) && eyeccionNueva()) {
+      // (23/12, UPGRADE) LA EYECCION NUEVA, en la pantalla y no en el pedazo: lleva su sombra y su reflejo (render/eyeccion_nueva.js)
+      ctx.rotate(-o.spin); ctx.translate(-s.x, -s.y); if (o.paraca) dibujaEyectado(o); else dibujaAsiento(o);
     } else if (o.asientoSolo && enemyArt.ready('eyectado')) {
       // EL ASIENTO VACIO que se separo al abrirse la cupula (core/fx.js): fila 2 de la hoja, con
       // los tumbos por cuadro como el asiento con piloto — la rotacion la trae la hoja, no el ctx.
@@ -4222,7 +4268,7 @@ function dibujarObstaculo(o) {
         px(-r * 0.7, -r * 0.55, r * 1.4, r * 1.1, o.c || '#3a4038');   // el bulto: tanque, cabina, rampa
         px(-r * 0.7, -r * 0.55, r * 1.4, Math.max(1, r * 0.2), o.c2 || '#5c6358');
       }
-    } else {
+    } else if (!pedazoFino(r, o)) {
       px(-r / 2, -r / 4, r, r / 2, o.c || '#3a4038');                 // el fragmento
       px(-r / 2, -r / 4, r, Math.max(1, r * 0.16), o.c2 || '#5c6358'); // canto al sol
     }
@@ -4230,7 +4276,7 @@ function dibujarObstaculo(o) {
     // dimensionado para el rectangulo, en un ala de 40 px quedaba un cuadrado naranja del tamaño
     // de una ventanilla, y volvia a meter en escena justo la forma que estas piezas vinieron a
     // sacar. Es lo primero que se ve al mirar la captura de cerca.
-    if (o.hot && Math.sin(o.spin * 3) > 0) {
+    if (o.hot && Math.sin(o.spin * 3) > 0 && (o.parte || !explosionNueva())) {
       const b = o.parte ? Math.max(1, r * 0.1) : Math.max(1, r * 0.2);
       px(o.parte ? r * 0.06 : r * 0.2, -b / 2, b, b, '#e07030');
     }
@@ -4248,6 +4294,7 @@ function dibujarObstaculo(o) {
     // tamaño (las de atras mas chicas: profundidad dentro de la bandada), y un bob vertical lento
     // desfasado — una bandada respira, no vuela clavada en una grilla.
     const s = proj(o.x, o.y, o.z);
+    if (vidaNueva()) { bandadaCerca(o, s, k); return; }          // (22/12, UPGRADE: aves de verdad, en fino — render/vida_nueva.js)
     const cuerpo = o.white ? '#eef2f0' : '#1e2422';
     const punta = o.white ? '#6d7b7d' : '#0d1110';
     const panza = o.white ? '#c9d4d2' : '#333b38';
@@ -4288,6 +4335,7 @@ function dibujarObstaculo(o) {
     // TRINCHERA ARGENTINA (decorado, margen izquierdo): bolsas, 3 soldados propios tirando —
     // sus fogonazos y trazas cuentan la batalla del otro lado. No colisiona.
     const base = proj(o.x, o.gy || 0, o.z);
+    if (elementoNuevo('trinchera')) { dibujaTrinchera(ctx, o, base, k); return; }   // (22/12, UPGRADE: render/elementos_nuevos.js)
     px(base.x - 3.4 * k, base.y - 1.0 * k, 6.8 * k, 1.0 * k, '#6b5f45');            // parapeto
     px(base.x - 3.4 * k, base.y - 1.0 * k, 6.8 * k, Math.max(1, 0.3 * k), '#7d7052');
     for (let i = 0; i < 3; i++) {                                                    // soldados propios (verde oliva)
@@ -4626,7 +4674,6 @@ export const bargeGeom = () => LAST_BARGE;
 const NOMBRE_SC = 0.28;
 let nombreVisT = -1;
 export const buqueALaVista = () => nombreVisT >= 0 && performance.now() - nombreVisT < 400;
-// SONDA (QUITAR antes de publicar). El TAMAÑO Y LA POSICION del buque tal como quedaron dibujados
 // este cuadro. Sin esto, "el buque no se sigue acercando" solo se puede discutir mirando: el
 // multiplicador del PULSO (`fx.grow`) puede estar creciendo y el buque igual no crecer en pantalla
 // —lo tapa el recorte del mar, o el `drop` ya lo saco del cuadro— y son cosas distintas.
@@ -4654,9 +4701,7 @@ function bargeDist(f) {
 // representa). La lee la sonda del handoff: es la mitad del pasillo de la comparacion que R3 pide.
 let LAST_BOW = null;
 export const bowGeom = () => LAST_BOW;
-// SONDA DEL HANDOFF (R3): el ultimo cuadro del pasillo, para comparar contra el primero de la
 // PASADA (__pship). Puro mirar — no cambia una regla, como toda la vara del rescate.
-// SONDAS DEL SUELO (PLAN_TIERRA_COSTA). `__tierra` devuelve la paleta ACTIVA del suelo —que es
 // justo lo que T1 vino a arreglar: antes era una constante y no habia nada que sondear—;
 // `__tierraset` cambia mapa y cielo pasando por applyTheme, como el menu, en vez de escribir el
 // tema a mano; y `__pasto` mide la inclinacion con la MISMA funcion que dobla los matojos.
@@ -4694,7 +4739,6 @@ if (typeof window !== 'undefined') {
     .filter(o => o.z > 0 && o.z < 400)
     .map(o => ({ t: o.type, gy: +(o.gy || 0).toFixed(2) })));
 }
-// SONDAS DE LA GEOGRAFIA (PLAN_GEOGRAFIA, QUITAR). `__geofilas` cuenta las filas de cada suelo que
 // pinto el ultimo cuadro — la prueba de que la tierra se ve venir. `__geo` es la foto de lo que hay
 // BAJO EL AVION, que vive aca porque es donde esta PZ.
 if (typeof window !== 'undefined') {
@@ -4754,8 +4798,7 @@ function drawBowApproach(g, objectiveShip) {
   // el nombre entra cuando el buque ya es una silueta y no una mota, y va sobre la perilla del
   // palo (de proa no hay eslora sobre la que apoyarlo)
   if (bw > 2.2) {
-    ctx.font = '9px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = P.warn; ctx.globalAlpha = 0.85;
-    ctx.fillText(buqueTx(objectiveShip), bx, waterY - Math.max(3, hTop) - 6);
+    etiqueta(buqueTx(objectiveShip), bx, waterY - Math.max(3, hTop) - 9, P.warn, { z: 5, pie: waterY - Math.max(3, hTop) - 2 });
     ctx.globalAlpha = 1;
   }
 }
@@ -4830,6 +4873,7 @@ export function drawCascoDelBuque(nombre, cx, len, deckY, uh, hullH, haze, fx) {
   // (22/12) DE CERCA, la misma hoja al doble de pixeles si la hay (`<hoja>_hd`: el portaaviones, que ahora mide 360 u)
   const fina = hoja + '_hd', cual = len >= HD_DESDE && enemyArt.SHEETS[fina] && enemyArt.ready(fina) ? fina : hoja;
   enemyArt.drawFrame(ctx, cual, col, 0, cx, { bottomY: waterY }, len, false, false, haze * 0.8);
+  if (!hundiendo) banderaDelBlanco(nombre, SHIP_CLASS[nombre] || 't42', cx, waterY, len, (1 - col) * 0.025);
   if (hundiendo) return;                      // el que se hunde ya no hace bigote de proa
   // EL AGUA (materia = codigo): bigote de proa y la flotacion picoteada, lo mas claro del buque.
   const u = Math.max(1, uh);
@@ -4998,8 +5042,7 @@ export function drawApproachBarge(objectiveDist, objectiveShip, fx, deProa, sinN
   // la prueba lo que hay que leer son las zonas.
   if (sc > NOMBRE_SC && S.state !== 'pulso' && !sinNombre) {   // ya cerca: nombre sobre el barco (con el A-4C de EL INVINCIBLE, no)
     nombreVisT = performance.now();
-    ctx.font = '9px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = P.warn; ctx.globalAlpha = 0.85;
-    ctx.fillText(buqueTx(objectiveShip), bx, by - uh * 4.6);
+    etiqueta(buqueTx(objectiveShip), bx, by - uh * 4.6, P.warn, { z: 5, pie: by - uh * 3.4 });
     ctx.globalAlpha = 1;
   }
 }
@@ -5187,6 +5230,7 @@ export function drawHitboxes() {
     if (o.type === 'bomb') { hbBox(o.x, o.y, o.z, 2.2, 2.4, HB); continue; }
     if (o.type === 'airboom' || o.type === 'salpica' || o.type === 'chunk' || o.type === 'sec' || o.type === 'humo'
       || o.type === 'resto' || o.type === 'campo') continue;   // FX puros y decorado: no colisionan
+    if (o.real) { for (const q of partes(o)) hbBox(q.x, q.oy, o.z, q.hw, q.hh, HB); continue; }
     const { hw, hh, oy } = hitbox(o);
     hbBox(o.x, oy, o.z, hw, hh, HB);
     // BARRIDO DEL CASCO: a ras del suelo lo vertical engancha aunque el centro no coincida.

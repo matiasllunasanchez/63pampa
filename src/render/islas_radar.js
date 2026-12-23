@@ -3,7 +3,7 @@
 // red del pasillo (render/world.js `drawRadarNet`); el nuestro, celeste. La onda que sale del centro, mas brillante.
 import { ctx, W, H, HOR } from './ctx.js';
 import { T, dec } from '../core/i18n.js';
-import { anilloCercania } from './cercania.js';
+import { anilloCercania, VER_CUADROS } from './cercania.js';
 import { RADAR_AMIGO_OP } from '../data/tuning.js';
 
 const COL = { gb: [96, 255, 120], arg: [140, 210, 255] };
@@ -78,6 +78,7 @@ export function drawAmenazas(L, t) {
       continue;
     }
     if (a.adelante && !a.misil && a.x > 8 && a.x < W - 8 && a.y > 8 && a.y < PISO_Y) {
+      if (!VER_CUADROS) continue;   // (23/12, a prueba: render/cercania.js. Los de atras y los de afuera siguen con su flecha)
       const r = 6;
       ctx.strokeStyle = ROJO; ctx.lineWidth = 1; ctx.globalAlpha = late;
       ctx.strokeRect(Math.round(a.x - r) + 0.5, Math.round(a.y - r) + 0.5, r * 2, r * 2);

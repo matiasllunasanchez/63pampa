@@ -4,6 +4,12 @@
 // un sistema) porque solo toca stores + paleta + las medidas del mundo: no necesita el closure
 // de game.js. Sacarlo del monolito es lo que permite que systems/collision.js sea un archivo.
 
+import { aEscala } from './hitbox.js';
+import { upgrade } from './upgrade.js';
+import { impacta } from './impactos.js';
+import { desarma, sueltaPieza, pasoPieza, claveDe, rotMat } from './piezas_avion.js';
+import { CORTES } from '../data/piezas_avion.js';
+import { tomaGolpe } from './rotura.js';   // (23/12: que parte del avion pego)
 import { S, cam, cfg, plane, stats } from './state.js';
 import { cartel } from './cartel.js';
 import { run } from './run.js';
@@ -187,7 +193,7 @@ export function explodeAt(x, y, z, big, noBall, noShake) {
     const a = Math.random() * 6.283, v = (14 + Math.random() * 55) * Math.min(1.6, s.k / 3 + 0.4);
     parts.push({
       x: s.x, y: s.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 15, life: 0.4 + Math.random() * 0.5,
-      c: Math.random() < 0.6 ? P.accent : (Math.random() < 0.5 ? P.warn : P.dim), r: Math.max(1, s.k * 0.35), atras,
+      c: Math.random() < 0.6 ? P.accent : (Math.random() < 0.5 ? P.warn : P.dim), r: upgrade('explosiones') ? Math.max(0.5, Math.min(1.5, s.k * 0.12)) : Math.max(1, s.k * 0.35), atras,
     });
   }
   // BOLA DE FUEGO de frente. Se empuja como 'airboom' (el mismo tipo que usa la bomba reventada
@@ -195,6 +201,7 @@ export function explodeAt(x, y, z, big, noBall, noShake) {
   // `done: true` la deja fuera de toda colision — es puro dibujo.
   // `noBall`: el que llama pone su propia bola (el derribo usa una version PIXEL mas chica que
   // no tape los pedazos del avion) — aca quedan las chispas, el sacudon y el ducking.
+  if (noBall && upgrade('fuego')) impacta(x, y, z, 'choque', big ? 1.3 : 0.9);   // (23/12: la que pega y no estalla, el golpe seco contra la chapa)
   if (!noBall) obstacles.push({ type: 'airboom', x, y, z, boomT: 0, scale: big ? 0.85 : 0.42, done: true });
   // `noShake`: el que llama pone SU sacudon. Lo usa morir() desde D3, que lo escala por distancia —
   // el sacudon fijo de aca hacia que una explosion a 300 m se sintiera igual que una al lado.
@@ -486,6 +493,7 @@ function formaDeVariante(o, A, r, cs) {
  *  lona — tierra que se levanta lenta y se queda flotando. */
 export function chispazo(x, y, z, clase) {
   if (!clase) return;
+  if (upgrade('fuego')) { impacta(x, y, z, clase === 'metal' ? 'choque' : 'tierra', clase === 'metal' ? 1 : 2.2); return; }   // (23/12: el chispazo dibujado, core/impactos.js)
   const s = proj(x, y, z);
   const metal = clase === 'metal';
   for (let i = 0, n = metal ? 14 : 18; i < n; i++) {
@@ -581,7 +589,7 @@ export function morir(o, imp, depth, killer) {
   // la barcaza dos finales, y si se eligieran al dibujar, el resto parpadearia entre poses.
   if (r.resto) obstacles.push({
     type: 'resto', done: true, hoja: r.resto, x: o.x, z: o.z, y: 0,
-    gy: o.gy || 0, h: o.h, pose: Math.random(), flip: Math.random() < 0.5,
+    gy: o.gy || 0, h: o.h, esc: aEscala(o) ? aEscala(o).esc : 1, pose: Math.random(), flip: Math.random() < 0.5,
   });
   // D4 — EL ENCADENAMIENTO. Solo lo que revienta GRANDE prende a sus vecinos, y solo hasta
   // CHAIN_DEPTH saltos: sin las dos condiciones, un campamento denso se enciende entero de una vez
@@ -687,7 +695,7 @@ export function estallidoAvion(x, y, z, { vz = 0, esc = 1, meteoros = null, raci
       b.push({ dx: Math.cos(a) * d, dy: Math.sin(a) * d * 0.8, r: R.R * esc * (0.45 + Math.random() * 0.4) * (i === 0 ? 1.25 : 1),
         t0: i === 0 ? 0 : Math.random() * 0.16, ph: Math.random() * 6.28 });
     }
-    obstacles.push({ type: 'chunk', done: true, liviano: 'racimo', chunkT: 0, vida: R.DUR, x, y, z,
+    obstacles.push({ type: 'chunk', done: true, liviano: 'racimo', esc, vz0: vz, chunkT: 0, vida: R.DUR, x, y, z,
       vx: 0, vy: 0.4, vz, b });
   }
   for (let i = 0; i < nQ; i++) {
@@ -711,6 +719,13 @@ export function estallidoAvion(x, y, z, { vz = 0, esc = 1, meteoros = null, raci
       c: '#3c4146', c2: '#6a7178', grav: M.G / 30, parte: partes.length ? partes[(Math.random() * partes.length) | 0] : null,
       humoT: 0, ph: Math.random() * 6.28 });
   }
+}
+/** El humo de la parte que arde: una bocanada cada tanto, que queda en el mundo. */
+function humeaPieza(o, dt) {
+  if (o.chunkT > o.fuego || o.hundida || o.z < 3) return; const B = EA.METEOROS.BOCANADA, ala = /^ala/.test(o.q.p), cada = ala ? 0.045 : 0.05; o.humoT += dt;
+  // (el ala larga un hilo, por donde se corto, y queda atras: que se vea el ala y no el humo)
+  const l = ala ? (o.q.p === 'alaD' ? -1 : 1) * 1.1 : 0;
+  while (o.humoT >= cada) { o.humoT -= cada; lugarLiviano(1); bocanada(o.x + o.R[0] * l, o.y + o.R[3] * l + 0.1, o.z + 0.6, B.R0 * (ala ? 0.45 : 1), B.R1 * (o.quieta ? 1.3 : ala ? 0.42 : 0.9), B.VIDA, !ala); }
 }
 /** La estela del meteoro: una bocanada cada HUMO_CADA s donde esta (que el mundo se lleva), mas chica y caliente al nacer. */
 function humearMeteoro(o, dt) {
@@ -770,9 +785,12 @@ export function derribar(av, tipo, look) {
   };
   // EL GOLPE: o la bola de fuego (sigue cayendo, roto y en llamas) o el fuego que prende
   // (13/12) el golpe que lo rompe larga su racimo, chatarra y un pedazo encendido; el avion sigue cayendo en llamas
-  if (explota) { explodeAt(o.x, o.y, o.z, true, true, true); estallidoAvion(o.x, o.y, o.z, { vz: D.VZ, esc: 0.8, esquirlas: 0.8, meteoros: 1 }); }
-  else if (!seco) { boom(0.18, true); chispazoFuego(o); }
+  if (explota) { explodeAt(o.x, o.y, o.z, true, true, true); estallidoAvion(o.x, o.y, o.z, { vz: upgrade('explosiones') ? Math.max(D.VZ, run.spd * 0.97) : D.VZ, esc: 0.8, esquirlas: 0.8, meteoros: 1 }); }
+  else if (!seco) { boom(0.18, true); chispazoFuego(o); impacta(o.x, o.y, PZ + 2, 'choque', 1, o); }
   obstacles.push(o);
+  if (claveDe(look) && !seco) { o.wz = run.dist + PZ; o.d0 = run.dist; o.vw = run.spd; }
+  // (23/12, UPGRADE) el golpe que lo rompe se lleva una parte: un ala o la deriva, y de ese lado rola
+  if (explota) { const d = Math.random(); if (d < 0.7) pierde(o, dir > 0 ? 'der' : 'izq', 0.35 + d * 0.5, { x: dir * 8, y: 8, z: -4 }); else pierde(o, 'cola', 1, { x: -dir * 5, y: 10, z: -5 }); }
   return o;
 }
 function chispazoFuego(o) {
@@ -790,13 +808,16 @@ function stepDerribado(o, dt) {
   const D = DERRIBO;
   o.t += dt;
   o.vy = Math.max(D.VY_MAX, o.vy - D.G * dt);
+  // (23/12, UPGRADE) SE LO VE CAER: el mundo sigue avanzando y el que caia quedaba atras de la camara en un tercio de segundo. Va por delante, a la marcha de
+  // la camara y un poco mas (`vw`, en el mundo), hasta que revienta o toca
+  if (o.wz != null) { const v = dt > 0 ? (run.dist - o.d0) / dt : 0; o.d0 = run.dist; o.vw = v + D.VZ * 1.6; o.wz += o.vw * dt; o.z = o.wz - run.dist - o.vz * dt; }
   o.x += o.vx * dt; o.y += o.vy * dt; o.z += o.vz * dt;
   o.roll += o.dir * D.ROLL * (o.seco ? 0.3 : 1) * dt;   // el seco planea: rola apenas
   // EL FUEGO Y EL HUMO: llamas pegadas al avion y la columna negra que deja atras (el seco no arde)
   const s = proj(o.x, o.y, o.z);
   if (!o.seco) for (let i = 0; i < 3; i++) parts.push({ x: s.x + (Math.random() - 0.5) * s.k * 1.2, y: s.y + (Math.random() - 0.5) * s.k * 0.6,
     vx: (Math.random() - 0.5) * 14, vy: -8 - Math.random() * 18, life: 0.18 + Math.random() * 0.2,
-    c: ['#fff1b0', '#ffc24a', '#ff7a2a'][i], r: Math.max(1, s.k * (0.35 - i * 0.07)) });
+    c: ['#fff1b0', '#ffc24a', '#ff7a2a'][i], r: upgrade('explosiones') ? 0.5 : Math.max(1, s.k * (0.35 - i * 0.07)) });
   // (13/12) LA COLUMNA NEGRA queda en el MUNDO: bocanadas que no se mueven con la camara, asi la estela dibuja por donde cayo
   if (!o.seco) {
     o.humoT = (o.humoT || 0) + dt;
@@ -814,7 +835,7 @@ function stepDerribado(o, dt) {
     obstacles.push({
       type: 'chunk', done: true, chunkT: 0, paraca: true,
       x: o.x, y: o.y + 0.5, z: o.z + 1,
-      vx: -o.dir * 2, vy: 9, vz: o.vz, spin: 0, vspin: 0, size: 0.95, hot: false,
+      vx: -o.dir * 2, vy: 9, vz: o.wz != null ? o.vw * 0.8 : o.vz, ...(o.wz != null ? { mundo: true, wz: o.wz + 1 } : null), spin: 0, vspin: 0, size: 0.95, hot: false,
       c: '#d8d2c4', c2: '#8f959b', grav: 0.1, vida: 7, ph: 0, parte: null, arg: true,
     });
   }
@@ -826,7 +847,7 @@ function stepDerribado(o, dt) {
     explodeAt(o.x, o.y, o.z, true, true, true);
     estallidoAvion(o.x, o.y, o.z, { vz: o.vz });
     boom(0.25, true);
-    despiece({ type: 'plane', x: o.x, y: o.y, z: o.z }, { imp: { vz: o.vz, vy: estalla ? 4 : 8 } });
+    if (!desarma(o.look, { x: o.x, y: o.y, wz: run.dist + o.z, vx: o.vx, vy: estalla ? o.vy * 0.5 : 6, vw: o.vw || run.spd, R: rotMat(caboDe(o), 0, -o.roll), w: [0, 0, -o.dir * DERRIBO.ROLL] }, o.roto)) despiece({ type: 'plane', x: o.x, y: o.y, z: o.z }, { imp: { vz: o.vz, vy: estalla ? 4 : 8 } });
     if (toca) columnaBomba(o.x, o.y, o.z, !tierra);
     o.fin = true;
   }
@@ -855,11 +876,44 @@ export function arrastrar(av, look, pared, alFin) {
     spin: 0, vspin: 0, size: 1, grav: 0, ph: 0, parte: null, tEyecta: Infinity,
   };
   obstacles.push(o);
+  const g = tomaGolpe(av.vx, pared); if (g) rompeParte(o, g);   // (con UPGRADE: se rompe por donde pego)
+  impacta(o.x, o.y, PZ + 2, 'choque', 2.2, o);   // (23/12, UPGRADE: el golpe contra lo que chocaste — render/fuego_nuevo.js)
   // LOS PEDAZOS QUE YA SALIERON (los del objeto que chocaste, que se rompio un instante antes —
   // collision.js `morir`—) pasan a vivir en el MUNDO y duran mas: quedan tirados ahi y se ven pasar
   anclarPedazos(o.x, PZ, 14);
   return o;
 }
+/** Hacia donde apunta la trompa del que cae: sigue su camino. */
+const caboDe = o => Math.max(-0.75, Math.min(0.4, o.vy * 0.04));
+/** LE FALTA UNA PARTE MAS (23/12, UPGRADE, los aviones con partes propias): sale la pieza en 3D, de su lugar. `k`: izq | der | cola | trompa. */
+function pierde(o, k, corte = 1, e = { x: 0, y: 8, z: 0 }) {
+  const k3 = claveDe(o.look); if (!k3) return false; const r = o.roto = o.roto || { izq: 0, der: 0, cola: 0, trompa: 0 }; if (r[k]) return false; r[k] = corte; o.rotoV = (o.rotoV || 0) + 1;
+  const R = rotMat(o.cab != null ? o.cab : caboDe(o), o.gui || 0, -o.roll), q = k === 'der' || k === 'izq' ? { p: k === 'der' ? 'alaD' : 'alaI', a: corte * CORTES[k3].span, b: 9 } : k === 'cola' ? { p: 'deriva' } : { p: 'punta' };
+  const de = o.wz != null ? o : { ...o, wz: run.dist + o.z, vw: run.spd };
+  sueltaPieza(k3, o.look, { ...de, R, w: [0, 0, -(o.vroll != null ? o.vroll : o.dir * DERRIBO.ROLL)] }, q, e); return true;
+}
+/** SE ROMPE POR DONDE PEGO (23/12, el autor: "si colisiona un ala, romper esa ala, y asi"): el ala o la cola sale volando entera (render/avion_roto.js
+ *  la corta del mismo avion) y lo que queda cae distinto. No toca cuanto dura la caida ni a que velocidad avanza: la camara y la eyeccion, igual. */
+function rompeParte(o, g) {
+  const r = o.roto = o.roto || { izq: 0, der: 0, cola: 0, trompa: 0 }, k = g.parte === 'ala' ? (g.lado > 0 ? 'der' : 'izq') : g.parte;
+  if (k === 'panza' || r[k]) return; r[k] = g.corte || 1;
+  const k3 = claveDe(o.look); o.rotoV = (o.rotoV || 0) + 1; o.semR = o.semR || 1 + obstacles.length * 7 + (run.dist | 0) % 997;
+  // (en el aire sigue con lo que traia: se lo ve partirse, frena recien al tocar; contra una pared, rebota como siempre)
+  if (o.rotoV === 1 && !o.toques) { if (o.vw > 0) o.vw = Math.max(o.vw, run.spd * 0.98); o.vy = Math.max(o.vy, g.parte === 'ala' ? 4 : 3); }
+  if (k === 'trompa') { if (k3) { r.trompa = 0; pierde(o, 'trompa', 1, { x: o.dir * 4, y: 9, z: -o.vw * 0.1 }); } soltarPedazo(o, 5); return; }
+  const L0 = k === 'cola' ? 0 : g.lado; if (k3) {   // (23/12, con partes propias: sale la pieza de verdad, en 3D)
+    if (L0 && o.rotoV === 1) { o.dir = L0; o.vroll = L0 * ARRASTRE.ROLL0 * 1.25; o.vx = L0 * ARRASTRE.DERIVA * 1.3; }
+    const c = r[k]; r[k] = 0; o.rotoV--; pierde(o, k, c, { x: L0 * 5 + (L0 ? 0 : 1.5), y: 9, z: -o.vw * 0.03 }); soltarPedazo(o, 3); return;
+  }
+  const L = k === 'cola' ? 0 : g.lado, c = Math.cos(o.roll), s = Math.sin(o.roll), d = L * 1.8;
+  if (L && o.rotoV === 1) { o.dir = L; o.vroll = L * ARRASTRE.ROLL0 * 1.25; o.vx = L * ARRASTRE.DERIVA * 1.3; }   // (sin un ala, rola y se va para ese lado)
+  obstacles.push({ type: 'chunk', done: true, chunkT: 0, mundo: true, trozo: L || 'cola', corte: r[k], look: o.look, semR: L > 0 ? o.semR + 5 : o.semR, rotoV: 0,
+    x: o.x + d * c, y: Math.max(0.4, o.y - d * s + (L ? 0 : 1.2)), z: o.wz - run.dist, wz: o.wz, vx: o.vx + L * 5 + (L ? 0 : 1.5), vy: Math.max(7, o.vy * 0.6 + 8), vz: o.vw * 0.8,
+    spin: o.roll, vspin: (L || o.dir) * 6.5, size: 1, hot: true, grav: 0.85, vida: ARRASTRE.RESTOS, ph: 0, parte: null });
+  soltarPedazo(o, 3);
+}
+/** Donde quedo el muñon que arde: en el ala rota, o en el medio si no falta ninguna. En unidades de mundo, girado con el avion. */
+function munon(o) { const r = o.roto; if (!r || (!r.izq && !r.der)) return [0, 0]; const l = r.der && (!r.izq || o.dir > 0) ? r.der : -r.izq, d = l * 1.5; return [d * Math.cos(o.roll), d * Math.sin(o.roll)]; }
 /** Pasa al mundo los pedazos recien nacidos cerca de (x, z): quedan donde caen y duran `A.RESTOS` s. */
 function anclarPedazos(x, z, r) {
   for (const c of obstacles) {
@@ -894,8 +948,15 @@ function stepArrastre(o, dt) {
   const suelo = (tierra ? alturaSuelo(o.x, wz) : 0) + 0.45;
   o.vy -= A.G * dt;
   o.x += o.vx * dt; o.y += o.vy * dt; o.wz += o.vw * dt;
+  if (o.roto && o.y > suelo) {   // EN EL AIRE, LO QUE LE FALTA MANDA: sin un ala rola cada vez mas para ese lado; sin las dos, da vueltas parejo; sin cola, se bambolea
+    const r = o.roto, falta = (r.der ? 1 : 0) - (r.izq ? 1 : 0);
+    o.vroll += falta * 9 * dt; o.vx += falta * 5 * dt; if (r.cola) o.vroll += Math.sin(o.t * 11) * 34 * dt;
+    o.vroll = Math.max(-11, Math.min(11, o.vroll));
+  }
   o.roll += o.vroll * dt;
-  const s = proj(o.x, o.y, o.wz - run.dist);
+  // (23/12) la trompa sigue el camino —sube al picar, se clava al caer— y arrastrandose se cruza
+  o.cab = (o.cab || 0) + (Math.max(-0.7, Math.min(0.5, o.vy * 0.045)) - (o.cab || 0)) * Math.min(1, dt * 5); o.gui = (o.gui || 0) + o.dir * (o.toques ? 1.5 : 0.35) * dt;
+  const s = proj(o.x, o.y, o.wz - run.dist), mu = munon(o), mx = mu[0] * s.k, my = mu[1] * s.k;
   let pisa = false;
   if (o.y <= suelo) {
     o.y = suelo;
@@ -910,6 +971,10 @@ function stepArrastre(o, dt) {
       run.shake = Math.max(run.shake, 5);
       golpeArrastre(o, s, tierra, 14);
       soltarPedazo(o, 1 + (Math.random() < 0.5 ? 1 : 0));
+      // (23/12, con partes propias) cada golpe le arranca algo mas, y se lo ve: la deriva si cayo panza arriba o de cola, la trompa si se clavo
+      if (claveDe(o.look)) { const inv = Math.cos(o.roll) < 0.2; if (o.toques === 1) { if (!pierde(o, inv || o.cab > 0 ? 'cola' : 'trompa', 1, { x: -o.dir * 5, y: 9, z: o.vw * 0.05 })) pierde(o, 'cola', 1, { x: -o.dir * 4, y: 9, z: 0 }); } else pierde(o, 'cola', 1, { x: o.dir * 5, y: 8, z: 0 }); }
+      // y EL ALA QUE PEGA CONTRA EL PISO tambien se parte: la que venia abajo
+      const baja = Math.sin(o.roll); if (o.roto && Math.abs(baja) > 0.4) { const l = baja > 0 ? 1 : -1; if (!o.roto[l > 0 ? 'der' : 'izq']) { rompeParte(o, { parte: 'ala', lado: l, corte: 0.5 + (o.semR || 3) % 5 * 0.05 }); impacta(o.x + l * 1.6 * Math.cos(o.roll), o.y, o.wz - run.dist, tierra ? 'tierra' : 'metal', 1.6); } }
     } else o.vy = 0;
   }
   if (pisa) {
@@ -924,14 +989,15 @@ function stepArrastre(o, dt) {
     if (Math.random() < dt * A.PEDAZO_S * k) soltarPedazo(o, 1);
   }
   // EL FUEGO Y EL HUMO, siempre: viene roto
-  for (let i = 0; i < 2; i++) parts.push({ x: s.x + (Math.random() - 0.5) * s.k * 1.2, y: s.y + (Math.random() - 0.5) * s.k * 0.5,
+  for (let i = 0; i < 2; i++) parts.push({ x: s.x + mx + (Math.random() - 0.5) * s.k * 1.2, y: s.y + my + (Math.random() - 0.5) * s.k * 0.5,
     vx: (Math.random() - 0.5) * 14, vy: -8 - Math.random() * 18, life: 0.18 + Math.random() * 0.2,
     c: ['#fff1b0', '#ffc24a', '#ff7a2a'][i + (Math.random() < 0.5 ? 1 : 0)], r: Math.max(1, s.k * (0.32 - i * 0.07)) });
-  if (Math.random() < 0.8) parts.push({ x: s.x + (Math.random() - 0.5) * s.k, y: s.y,
+  if (Math.random() < (o.roto ? 0.45 : 0.8)) parts.push({ x: s.x + mx + (Math.random() - 0.5) * s.k, y: s.y + my,
     vx: (Math.random() - 0.5) * 10, vy: -14 - Math.random() * 12, life: 0.9 + Math.random() * 0.5,
     c: Math.random() < 0.6 ? '#2b2b28' : '#4a4a42', r: Math.max(1.4, s.k * 0.5) });
   // EL FINAL: casi quieto en el piso (o se acabo el tiempo) → revienta ahi
   if ((pisa && Math.abs(o.vw) < A.PARA && o.t > A.MIN_T) || o.t > A.MAX_T) {
+    if (claveDe(o.look)) o.roto = o.roto || {};
     o.fin = true;
     o.hunde = !tierra && !(cfg.coast > 0 && wz < cfg.coast); o.vw = 0;   // (en la pista no se hunde) o.vx = 0; o.vroll = 0; o.vida = Math.max(o.vida, o.t + A.RESTO_S + 2);
     o.z = o.wz - run.dist;
@@ -983,7 +1049,10 @@ function soltarPedazo(o, n) {
  *  caliente. Vivia adentro del bloque de estado 'dead' de game.js, donde solo podia correr para
  *  los restos del jugador; ahora la llaman los dos lados — el mundo en vuelo (collision.js) y el
  *  mundo detenido (game.js) — porque desde D0 hay escombro ajeno cayendo mientras se juega. */
+const pisoDe = (x, wz) => (esTierraEn(x, wz) ? [alturaSuelo(x, wz), true] : [0, false]);
+function golpePieza(o, tierra, k) { const s = proj(o.x, o.y, o.z); golpeArrastre({ ...o, vw: 40 * k }, s, tierra, Math.round(3 + 9 * k)); if (k > 0.6 && o.toques < 3) { impacta(o.x, o.y, o.z, tierra ? 'tierra' : 'metal', k, o); boom(0.04 * k, true); } }
 export function stepChunk(o, dt) {
+  if (o.pieza3d) { pasoPieza(o, dt, pisoDe, golpePieza); humeaPieza(o, dt); return; }   // (23/12: las partes del avion, core/piezas_avion.js)
   if (o.arrastre) { stepArrastre(o, dt); return; }    // el avion que choco y se arrastra (4/12)
   if (o.derribado) { stepDerribado(o, dt); return; }   // el avion propio que se pierde (16/10)
   if (o.liviano) { stepLiviano(o, dt); return; }        // racimo, esquirla o bocanada del avion que revienta (13/12)
@@ -1029,6 +1098,14 @@ export function stepChunk(o, dt) {
   o.vy -= 30 * (o.grav || 1) * dt; o.vz *= Math.max(0, 1 - dt * 0.75);
   o.spin += (o.vspin + (o.vspin2 || 0)) * dt;
   if (o.mundo) { if (o.y <= 0.05) { o.vz *= Math.max(0, 1 - dt * 3); o.vx *= Math.max(0, 1 - dt * 3); o.vspin *= Math.max(0, 1 - dt * 3); } o.wz = o.z + run.dist; }
+  // (23/12, UPGRADE) EL PARACAIDAS QUE TOCA no rebota: queda en el mundo, flotando o parado, y la tela se desarma (render/eyeccion_nueva.js)
+  if (o.paraca && upgrade('fuego')) {
+    const wz = run.dist + o.z, piso = esTierraEn(o.x, wz) ? alturaSuelo(o.x, wz) : 0;
+    if (o.toco !== undefined || (o.vy < 0 && o.y <= piso)) {
+      if (o.toco === undefined) { o.toco = o.chunkT; o.mundo = true; o.wz = wz; o.vida = Math.max(o.vida || CHUNK_LIFE, o.toco + 3); }
+      o.y = piso; o.vx = o.vy = o.vz = 0; return;
+    }
+  }
   if (o.y <= 0) {
     // EL SEGUNDO ACTO: tocar el suelo es el final de la caida, no un rebote mas
     if (o.acto2) { o.acto2 = false; o.espiral = false; explodeAt(o.x, 0.5, o.z, false); boom(0.12); }
@@ -1075,7 +1152,7 @@ export function stepDestruccion(o, dt) {
     // LA COLUMNA: la pira sigue tirando humo despues de que se apago todo lo demas. Sube y se
     // abre con la altura, como el humo de verdad.
     o.humoT += dt;
-    if (Math.random() < 0.55) {
+    if (Math.random() < 0.55 && !upgrade('explosiones')) {   // (con UPGRADE la dibuja render/explosion_nueva.js)
       const hs = proj(o.x + (Math.random() - 0.5) * 2, 0.5, o.z);
       const viejo = o.humoT / o.humoMax;
       parts.push({

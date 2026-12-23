@@ -17,7 +17,13 @@
 import { ctx } from './ctx.js';
 import { siluetaAvion } from './plane.js';
 import { chispasPedidas } from '../core/fx.js';
+import { fuegoNuevo, chispazoEn, halo, SUYA } from './fuego_nuevo.js';
 
+const NUEVA_T = 1.0;   // (23/12, UPGRADE: el chispazo con rebotes, su bocanada y la brasa que queda en el agujero)
+function chispaNueva(c, t, e) {
+  const r = 9 * c.k * e, v = 1 - t / NUEVA_T; chispazoEn(c.x, c.y, r, t, c.sem, { n: 6 + Math.round(c.k * 7), dura: 0.45, humo: 0.55, fino: 0.5 });
+  halo(c.x, c.y, r * 0.34, SUYA.rgb, v * v * (0.7 + 0.3 * Math.sin(t * 50 + c.sem))); ctx.fillStyle = '#ffd9a0'; ctx.globalAlpha = v * v; ctx.beginPath(); ctx.arc(c.x, c.y, 0.35 * c.k * e, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+}
 const VIDA = [0.28, 0.16, 0.5, 0.32, 0.9];
 const vivas = [];
 const lienzo = typeof document !== 'undefined' ? document.createElement('canvas') : null;
@@ -99,7 +105,7 @@ export function drawChispasAvion(dt) {
     const [u, v] = puntoEnChapa(s), va = Math.floor(Math.random() * 5);
     // el tamaño con el daño: un roce (1) chico, un golpe de 10 entero, de 25 para arriba casi el doble
     const k = Math.max(0.55, Math.min(1.8, 0.45 + Math.sqrt(n) * 0.3));
-    const c = { u, v, var: va, k, t: 0, giro: Math.random() * Math.PI * 2 };
+    const c = { u, v, var: va, k, t: 0, giro: Math.random() * Math.PI * 2 }; c.sem = Math.round(c.giro * 9973) + 1;
     if (va === 0) c.rayos = Array.from({ length: 5 + (Math.random() * 3 | 0) }, () => ({ a: Math.random() * Math.PI * 2, l: 2.5 + Math.random() * 2.5 }));
     if (va === 2) c.gotas = Array.from({ length: 3 + (Math.random() * 3 | 0) }, (_, i) => ({ vx: (Math.random() - 0.5) * 30, vy: -8 - Math.random() * 14, c: i }));
     if (va === 4) c.gotas = Array.from({ length: 2 + (Math.random() * 2 | 0) }, (_, i) => ({ vx: (Math.random() - 0.5) * 3, vy: 2 + Math.random() * 3, c: i }));
@@ -107,12 +113,12 @@ export function drawChispasAvion(dt) {
     if (vivas.length > 12) vivas.shift();
   }
   if (!vivas.length) return;
-  for (let i = vivas.length - 1; i >= 0; i--) { vivas[i].t += dt; if (vivas[i].t >= VIDA[vivas[i].var]) vivas.splice(i, 1); }
+  for (let i = vivas.length - 1; i >= 0; i--) { vivas[i].t += dt; if (vivas[i].t >= (fuegoNuevo() ? NUEVA_T : VIDA[vivas[i].var])) vivas.splice(i, 1); }
   if (!s) return;
   ctx.save();
   ctx.setTransform(s.m);
   const e = Math.max(0.5, Math.abs(s.dw) / 84) * 1.8;   // (1,8: a 1 se perdian en la chapa — medido en la pista)
-  for (const c of vivas) { c.x = s.dx + c.u * s.dw; c.y = s.dy + c.v * s.dh; dibujar(c, c.t, e); }
+  for (const c of vivas) { c.x = s.dx + c.u * s.dw; c.y = s.dy + c.v * s.dh; if (fuegoNuevo()) chispaNueva(c, c.t, e); else dibujar(c, c.t, e); }
   ctx.restore();
 }
 // SONDA (17/12): `__chispa(n)` pide una chispa de daño n sin recibir el golpe — QUITAR al cerrar

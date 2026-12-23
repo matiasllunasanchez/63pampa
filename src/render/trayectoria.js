@@ -11,6 +11,7 @@ import { ctx } from './ctx.js';
 import { proj } from '../core/fx.js';
 import { zVista } from '../core/blanco.js';
 import { luz } from './brillo.js';
+import { miraBombaNueva, caidaNueva } from './mira_bombardeo.js';
 
 // LA LUZ DE LA MIRA (8/10, el autor: "un efecto de iluminacion desde el avion hacia el objetivo, casi
 // como una luz que arranca del avion, pasa por el trayecto de la bomba y cae en el centro del circulo
@@ -42,6 +43,7 @@ const ROJO = { luz: [150, 165, 172], css: '170,184,190' };
 let previa = false;
 export function drawTrayectoria(tr, listo, verde) {
   const est = verde === true ? 2 : verde | 0;
+  if (miraBombaNueva()) { caidaNueva(tr, listo, est, ARO_R); return; }   // (23/12, UPGRADE)
   enVerde = est > 0; previa = est === 1;
   verde = est === 2;
   if (!tr || !tr.pts.length) return;

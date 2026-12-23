@@ -26,7 +26,7 @@ import { T, tx } from '../core/i18n.js';
 import { MOVES } from '../data/moves.js';
 import { SHIP_CLASS } from '../data/ships.js';
 import { EXO_INTRO, PULSO, PULSO_CINE, PULSO_CINTA, PULSO_TEATRO, COMPASES, REMATE, PULSO_IMPACTO, PULSO_CLASE, CLASE_DEF, TOK_GLIFO } from '../data/pulso.js';
-import { beatFor, barsFor, errFor, poolFor, armar, parSecsFor, sellosDe, puntosDe, sellosN } from '../core/pulso.js';
+import { exoCombos, beatFor, barsFor, errFor, poolFor, armar, parSecsFor, sellosDe, puntosDe, sellosN } from '../core/pulso.js';
 import * as cine from './cine.js';
 import { beep, engineOff, duck } from './audio.js';
 
@@ -77,7 +77,8 @@ export function setCfg(c) {
 
 /** ¿La prueba es la del EXOCET? Entra aparte porque la carga se resuelve despues de setCfg (setRunObjective). */
 const EXOCET_PERDON = 3;   // las teclas que se pueden errar cargando las coordenadas del Exocet
-export function setExocet(v) { if (carry) carry.exocet = !!v; }
+/** `lanza` = { km, k }: desde donde se lanzo (game.js lanzaK). Se congela al entrar: cada lanzamiento trae el suyo. */
+export function setExocet(v, lanza) { if (carry) { carry.exocet = !!v; carry.lanza = (v && lanza) || null; } }
 
 /** EL BUQUE de esta corrida. Entra aparte de setCfg() y no dentro porque el orden de armado del
  *  run es reset() → setRunObjective(): cuando se configura la prueba, el objetivo todavia es el de
@@ -119,7 +120,7 @@ export function enter(desdePasillo, conf) {
   const c = conf || carry || {};
   carry = { t01: c.t01 || 0, campaign: !!c.campaign, owned: c.owned || [], off: c.off || null,
             ship: c.ship || '', tries: (carry && carry.tries) || 0, flak: (carry && carry.flak) || 0,
-            bombas: c.bombas || 0, exocet: !!c.exocet };   // (sin esta linea el `pulsoBombas` de la mision se perdia aca)
+            bombas: c.bombas || 0, exocet: !!c.exocet, lanza: c.lanza || null };   // (sin esta linea el `pulsoBombas` de la mision se perdia aca)
   Q = {
     t: 0,                                 // reloj REAL de la prueba
     fase: 'prueba',                       // 'prueba' | 'exito' | 'fallo'
@@ -147,6 +148,7 @@ export function enter(desdePasillo, conf) {
     hb: 0, hbDub: -1, hbT: 0, hbPer: PULSO_TEATRO.HB[0],             // EL LATIDO (Q5): reloj, segundo golpe pendiente, fase 0..1
     shake: 0,
     desdePasillo: !!desdePasillo,
+    lanza: carry.lanza,                   // { km, k } del lanzamiento: de ahi sale el largo de la combinacion
     exocet: carry.exocet,                 // el premio vuela RECTO y al ras (render/pulso.js)
     errado: false,                        // el Exocet salio con las coordenadas mal: va para otro lado
     // LA ENTRADA (7/12, data/pulso.js EXO_INTRO): con el Exocet, el velo, la pantalla que se llena y PREPARADOS, LISTOS,
@@ -178,15 +180,15 @@ function armarSecuencia() {
 
 // LA CONFIGURACION DEL EXOCET (23/11, el autor: "cada tecla que yo ponga aparezca arriba una pantallita medio digital
 // verde que vaya poniendo CHECKS de 'DISTANCIA LISTA, POTENCIA LISTA'… 3 aciertos llena barra"). En vez de piruetas,
-// un COMPAS POR ITEM de EXO_TECLAS flechas: cada acierto llena 1/EXO_TECLAS de la barra de ese item, y el remate lanza.
+// un COMPAS POR ITEM: cada acierto llena una celda de la barra de ese item, y el remate lanza. Cuantas flechas y cuales, segun
+// la distancia del lanzamiento (23/12, core/pulso.js exoCombos). ALTURA era POTENCIA: el Exocet es un cohete de combustible
+// solido, no se regula; lo que si llevaba es un radioaltimetro.
 // El avance de cada barra se DERIVA de bi/ti (exoItems) — guardarlo aparte seria otra copia esperando a desincronizarse.
-export const EXO_ITEMS = ['distancia', 'rumbo', 'potencia'];
-export const EXO_TECLAS = 3;
-const EXO_TOKS = ['u', 'd', 'l', 'r'];
+export const EXO_ITEMS = ['distancia', 'rumbo', 'altura'];
 function armarExocet() {
-  Q.bars = EXO_ITEMS.map(k => {
-    const toks = [];
-    for (let i = 0; i < EXO_TECLAS; i++) toks.push(EXO_TOKS[Math.floor(Math.random() * EXO_TOKS.length)]);
+  const combos = exoCombos(Q.lanza ? Q.lanza.k : 0.5);
+  Q.bars = EXO_ITEMS.map((k, i) => {
+    const toks = combos[i];
     return { seq: toks.join(''), toks, label: T('exo_item_' + k), item: k, dir: 1, move: null };
   });
   Q.bars.push({ seq: REMATE.seq, toks: ['Z'], label: T('exo_lanzar'), remate: true });
@@ -196,7 +198,7 @@ function armarExocet() {
 export function exoItems() {
   if (!Q || !Q.exocet) return [];
   return Q.bars.filter(b => b.item).map((b, i) => ({
-    key: b.item, label: b.label,
+    key: b.item, label: b.label, n: b.toks.length,
     f: i < Q.bi ? 1 : i === Q.bi ? Q.ti / b.toks.length : 0,
   }));
 }
@@ -319,7 +321,8 @@ function cerrarCompas() {
  *  (el Exocet sale en el pasillo; lo demas cierra el objetivo). */
 function exito() {
   const secs = Q.t - Q.tSel;
-  const par = parSecsFor(Q.bars.length, Q.beatMax);
+  // (el par del sello RAPIDO, a la medida del largo: con 9 flechas da lo de siempre)
+  const par = parSecsFor(Q.bars.length * (Q.exocet ? (cinta().length - 1) / 9 : 1), Q.beatMax);
   const sellos = sellosDe({ errs: Q.errs, secs, par });
   Q.premio = { secs, par, sellos, n: sellosN(sellos), pts: puntosDe(PULSO_IMPACTO.pts, sellos) };
   Q.fase = 'pasillo';
