@@ -4,7 +4,7 @@
 // donde estas exactamente (latitud, longitud, altura, rumbo, el lugar mas cercano) y las teclas.
 import { ctx, W as NW, H as NH, uiFont, titleFont } from './ctx.js';
 import { P } from '../data/palette.js';
-import { T } from '../core/i18n.js';
+import { T, dec } from '../core/i18n.js';
 
 const X0 = 8, Y0 = 26, MW = 300, MH = NH - Y0 - 10;
 // EL OBJETIVO DESTACADO (21/11): medio lado del cuadro (px), cada cuanto sale el aro (s) y cuanto se abre (px)
@@ -102,7 +102,7 @@ export function drawMapaIslas(d, t, clicVa = false) {
       ctx.fillStyle = P.acento; ctx.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 2);
       // (el nombre a la derecha; si no entra, a la izquierda)
       ctx.font = 'bold 6px monospace';
-      const txt = d.obj.n + ' ' + (d.obj.d / 1000).toFixed(1) + ' km', w = ctx.measureText(txt).width;
+      const txt = d.obj.n + ' ' + dec(d.obj.d / 1000) + ' km', w = ctx.measureText(txt).width;
       const lx = x + r + 4 + w > m.x + m.w ? x - r - 4 - w : x + r + 4;
       nombre(txt, Math.round(lx), Math.round(y) + 2, P.acento);
     }
@@ -156,9 +156,9 @@ export function drawMapaIslas(d, t, clicVa = false) {
   linea(T('mapaAlt', { a: d.alt, s: d.suelo }), P.dim);
   linea(T('mapaRumbo', { r: d.rumbo }), P.dim);
   y += 4;
-  if (d.cerca) linea(T('mapaCerca', { n: d.cerca.n, d: (d.cerca.d / 1000).toFixed(1) }), P.dim, 5);
-  if (d.obj && d.obj.vivo) { y += 4; linea(T('mapaObjetivo'), P.acento, 7); linea(d.obj.n + '  ' + (d.obj.d / 1000).toFixed(1) + ' km', P.acento); }
-  if (d.marca) { y += 4; linea(T('mapaMarca'), '#ffe14d', 7); linea(d.marca.n + '  ' + (d.marca.d / 1000).toFixed(1) + ' km', '#ffe14d'); }
+  if (d.cerca) linea(T('mapaCerca', { n: d.cerca.n, d: dec(d.cerca.d / 1000) }), P.dim, 5);
+  if (d.obj && d.obj.vivo) { y += 4; linea(T('mapaObjetivo'), P.acento, 7); linea(d.obj.n + '  ' + dec(d.obj.d / 1000) + ' km', P.acento); }
+  if (d.marca) { y += 4; linea(T('mapaMarca'), '#ffe14d', 7); linea(d.marca.n + '  ' + dec(d.marca.d / 1000) + ' km', '#ffe14d'); }
   if (d.cursor) { y += 4; linea(T('mapaCursor'), '#ffffff', 7); if (d.cursor.punto) linea(d.cursor.punto.n, '#ffffff'); linea(d.cursor.lat, P.foam); linea(d.cursor.lon, P.foam); linea(d.cursor.h + ' m', P.dim); }
   y = NH - 46;
   const dev2 = typeof window !== 'undefined' && !!window.RASANTE_DEV;

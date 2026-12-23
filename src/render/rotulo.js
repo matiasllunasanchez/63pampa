@@ -1,4 +1,6 @@
 // LAS LETRAS DE ARCADE — rotulos grandes con relleno en degrade y contorno grueso.
+// LOS ROTULOS GRANDES. Desde el 23/12/2026, lisos y con la letra del logo (ver ESTILOS); lo que sigue cuenta de donde vienen.
+//
 //
 // Referencia del autor (23/9/2026): el "MISSION 1 COMPLETE!" y el "IN ▼" de un arcade de los
 // noventa (docs/produccion/REFERENCIAS_ARCADE.md). Dos estilos, uno por referencia:
@@ -12,7 +14,8 @@
 // del MUNDO (480x270) y el buffer lo agrandaba en pixeles gordos; ahora se hornea a la del BUFFER (x SC) y se pega a su medida de
 // mundo, asi sale tan nitido como el resto con la nitidez alta. El horneado es { width, height } en pixeles de MUNDO (lo que miden
 // todos los calculos de lugar) + `img`, el lienzo grande: se pega con `pega`/`pegaTira`, nunca con drawImage directo.
-import { ctx, px, W, H, SC, menuFont, rotuloFont, rotuloChicoFont } from './ctx.js';
+import { ctx, px, W, H, SC, menuFont, titleFont, rotuloFont, rotuloChicoFont } from './ctx.js';
+import { TRAZO, AIRE as AIRE_LOGO, ALTO } from './estilo.js';
 import { fuerzaUI, azarUI, puntoMundo } from './temblor.js';
 import { crearChispazos } from '../core/chispazo.js';
 import { drawChispazos, manchaLuz, golpeLuz } from './chispazo.js';
@@ -30,51 +33,18 @@ function pegaTira(c, sx, sy, sw, sh, x, y, w, h) {
   ctx.imageSmoothingEnabled = sm;
 }
 
+// LISOS Y CON LA LETRA DEL LOGO (23/12/2026, el autor: "Probemos a ponerle el amarillo del juego con la letra de rasante"): los degrades se
+// fueron. `col` el relleno; `borde` el contorno que los despega del cielo y del agua (`filo`, el de adentro, ahora es el mismo); `estela`, las
+// rayas de viento del que vuela. Amarillo del logo lo nuestro, rojo solo el peligro, hueso lo que no salio.
+const LOGO_AMARILLO = '#ffc441', NEGRO = '#14100a';
 const ESTILOS = {
-  fuego: {
-    stops: [[0, '#fff6a8'], [0.28, '#ffd02c'], [0.6, '#f27a18'], [1, '#b41d0c']],
-    borde: '#1c0804', filo: '#701408',
-    estela: ['#fff6a8', '#f7a020'],   // las rayas de viento del rotulo que vuela, en su color
-  },
-  hielo: {
-    stops: [[0, '#ffffff'], [0.46, '#eef4ff'], [0.54, '#a8c6ff'], [1, '#3a66dc']],
-    borde: '#0a1034', filo: '#223a94',
-    estela: ['#ffffff', '#a8c6ff'],
-  },
-  // EL DE "LE DISTE! ESCAPA YA!" (autor, 7/10: "un texto similar a RASANTE, de otro color"): el
-  // verde de la señal de soltar (la flecha `verde` de abajo), de claro a oscuro, con su filo.
-  verde: {
-    stops: [[0, '#f0ffe8'], [0.3, '#b6f5a4'], [0.62, '#4fbf52'], [1, '#1f6e2a']],
-    borde: '#0b2410', filo: '#14501c',
-    estela: ['#e6ffd8', '#7fe07a'],
-  },
-  // EL "¡ESCAPÁ YA!" (autor, 7/10: "y luego ESCAPÁ YA!, en rojo"): rojo de alarma, de claro a oscuro
-  rojo: {
-    stops: [[0, '#ffe2d8'], [0.3, '#ff8a70'], [0.62, '#e8321e'], [1, '#8c0e08']],
-    borde: '#240402', filo: '#5c0a06',
-    estela: ['#ffd0c4', '#ff6a50'],
-  },
-  // EL "¡MUY LARGA! ¡FALLASTE!" (autor, 7/10: "como el LE DISTE pero en gris, mas chico"): acero,
-  // de claro a oscuro, sin color — el que no le pego no se lleva un color de premio ni de alarma
-  gris: {
-    stops: [[0, '#f4f5f6'], [0.32, '#c9ced3'], [0.64, '#8b939b'], [1, '#4c535a']],
-    borde: '#101315', filo: '#2c3136',
-    estela: ['#e8eaec', '#a4abb2'],
-  },
-  // EL "MOMENTUM NIVEL 1 / 2" (29/11, el autor: "marcarlo mas grande, con el mismo estilo de ESCAPA o RASANTE"): el
-  // amarillo del momentum (la barrita del HUD, #e8cf3d), de claro a oscuro, con su filo
-  momentum: {
-    stops: [[0, '#fffbe2'], [0.3, '#fff08a'], [0.62, '#e8cf3d'], [1, '#8a6c06']],
-    borde: '#1a1403', filo: '#5a4605',
-    estela: ['#fff6c0', '#f0dc5a'],
-  },
-  // LAS LINEAS CHICAS del nombre del avion (autor, 27/9: "en blanco"): relleno liso, con el mismo
-  // contorno casi negro del fuego para que se despeguen del cielo y del agua.
-  blanco: {
-    stops: [[0, '#ffffff'], [1, '#ffffff']],
-    borde: '#1c0804', filo: '#1c0804',
-    estela: ['#ffffff', '#ffffff'],
-  },
+  fuego: { col: LOGO_AMARILLO, borde: NEGRO, filo: NEGRO, estela: ['#ffe09a', LOGO_AMARILLO] },      // el nombre del que entra
+  hielo: { col: LOGO_AMARILLO, borde: NEGRO, filo: NEGRO, estela: ['#ffe09a', LOGO_AMARILLO] },      // RASANTE
+  verde: { col: LOGO_AMARILLO, borde: NEGRO, filo: NEGRO, estela: ['#ffe09a', LOGO_AMARILLO] },      // ¡ESTALLÓ!
+  momentum: { col: LOGO_AMARILLO, borde: NEGRO, filo: NEGRO, estela: ['#ffe09a', LOGO_AMARILLO] },   // CONCENTRACIÓN
+  rojo: { col: '#ea4a32', borde: '#1c0604', filo: '#1c0604', estela: ['#ff9a86', '#ea4a32'] },       // ¡ESCAPÁ!, ¡FALLASTE!
+  gris: { col: '#e6e3d6', borde: NEGRO, filo: NEGRO, estela: ['#ffffff', '#c9c6ba'] },               // ¡NO IMPACTÓ!
+  blanco: { col: '#ffffff', borde: NEGRO, filo: NEGRO, estela: ['#ffffff', '#ffffff'] },             // las lineas chicas
 };
 
 const CACHE = new Map();
@@ -94,8 +64,14 @@ const padDe = tam => borde(tam) + 2;
  *  entre el nombre del avion y el piloto de abajo. */
 const CAJA = 0.36, SUB_AIRE = 2;
 
-function hornear(txt, estilo, tam, fuente, esp = 0) {
-  const font = (fuente || menuFont)(tam);
+/** La letra de un rotulo grande es la del LOGO (el trazo y el aire de render/estilo.js); las lineas chicas, la suya. */
+const esLogo = fuente => fuente === rotuloFont;
+function letraDe(tam, fuente, esp = 0) {
+  if (!esLogo(fuente)) return { font: (fuente || menuFont)(tam), esp, trazo: 0 };
+  const z = tam / ALTO; return { font: titleFont(z), esp: z * AIRE_LOGO, trazo: z * TRAZO };   // (el aire pedido por `esp` ya lo trae)
+}
+function hornear(txt, estilo, tam, fuente, esp0 = 0) {
+  const { font, esp, trazo } = letraDe(tam, fuente, esp0);
   const key = txt + '|' + estilo + '|' + font + '|' + esp;
   let c = CACHE.get(key);
   if (c) return c;
@@ -111,10 +87,8 @@ function hornear(txt, estilo, tam, fuente, esp = 0) {
   // EL CONTORNO, de afuera hacia adentro: el grueso casi negro y un filo del color del estilo.
   g.lineWidth = grueso; g.strokeStyle = e.borde; g.strokeText(txt, cx, cy);
   g.lineWidth = Math.max(1, Math.round(tam * 0.1)); g.strokeStyle = e.filo; g.strokeText(txt, cx, cy);
-  // EL RELLENO, en degrade vertical sobre el alto de las letras.
-  const gr = g.createLinearGradient(0, cy - tam * 0.5, 0, cy + tam * 0.5);
-  for (const [f, col] of e.stops) gr.addColorStop(f, col);
-  g.fillStyle = gr; g.fillText(txt, cx, cy);
+  g.fillStyle = g.strokeStyle = e.col; g.fillText(txt, cx, cy);
+  if (trazo) { g.lineJoin = 'miter'; g.miterLimit = 4; g.lineWidth = trazo; g.strokeText(txt, cx, cy); }
   CACHE.set(key, c);
   return c;
 }
@@ -157,8 +131,7 @@ function hornearLogo(estilo, tam) {
     const t = document.createElement('canvas'); t.width = w * K; t.height = h * K;
     const g = t.getContext('2d'); g.scale(K, K); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
     g.drawImage(LOGO_LETRAS, 0, 0, w, h); g.globalCompositeOperation = 'source-in';
-    if (col) g.fillStyle = col;
-    else { const gr = g.createLinearGradient(0, h / 2 - tam * 0.5, 0, h / 2 + tam * 0.5); for (const [f, k] of e.stops) gr.addColorStop(f, k); g.fillStyle = gr; }
+    g.fillStyle = col || e.col;
     g.fillRect(0, 0, w, h);
     return t;
   };
@@ -287,13 +260,13 @@ const RAYOS = crearChispazos({ max: 6, cada: 0.05, cadaGrande: 0.4 });
 /** EL BORDE DE LAS LETRAS y su silueta sola, del mismo horneado: { luz, tmp, borde: [x, y, nx, ny] desde el centro, con la normal hacia
  *  afuera }. Se lee una vez por palabra, de un lienzo propio que se tira (nunca del canvas del juego). */
 const BORDES = new WeakMap();
-function bordeLetras(c, txt, font) {
+function bordeLetras(c, txt, letra) {
   let b = BORDES.get(c);
   if (b) return b;
   const w = c.width, h = c.height;
   const silueta = () => {
     const l = document.createElement('canvas'); l.width = w; l.height = h;
-    const g = l.getContext('2d'); g.font = font; g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillStyle = '#fff'; g.fillText(txt, w / 2, h / 2);
+    const g = l.getContext('2d'); g.font = letra.font; g.letterSpacing = letra.esp + 'px'; g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillStyle = '#fff'; g.fillText(txt, w / 2 + letra.esp / 2, h / 2);
     return l;
   };
   const d = silueta().getContext('2d').getImageData(0, 0, w, h).data, hay = (x, y) => x >= 0 && y >= 0 && x < w && y < h && d[(y * w + x) * 4 + 3] > 120 ? 1 : 0, pts = [];
@@ -410,7 +383,7 @@ export function drawRotuloSobrecarga(txt, x2, t, tamano, tamano2) {
   ctx.save(); ctx.translate(xX, y2); ctx.scale(pulso, pulso);
   pega(c2, -Math.round(c2.width / 2), -Math.round(c2.height / 2));
   // …Y LOS RAYOS, de letra a letra y entre los dos renglones, con la luz donde pegan
-  const b1 = bordeLetras(c1, txt, rotuloFont(tam)), b2 = bordeLetras(c2, x2, rotuloFont(tam2)), vivos = RAYOS.paso(t, naceRayo(b1.borde, b2.borde, y2 - y1, tam2 * CAJA));
+  const b1 = bordeLetras(c1, txt, letraDe(tam, rotuloFont)), b2 = bordeLetras(c2, x2, letraDe(tam2, rotuloFont)), vivos = RAYOS.paso(t, naceRayo(b1.borde, b2.borde, y2 - y1, tam2 * CAJA));
   luzLetras(b1, vivos, t, 0, y1 - y2); luzLetras(b2, vivos, t, 0, 0);
   drawChispazos(vivos, t, 1.5, 1.8);
   ctx.restore();

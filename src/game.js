@@ -46,7 +46,7 @@ import { BRUMA, GOTA_NOCHE } from './data/tuning.js';
 import { ALTO, VERT_MODOS, SALITRE, FALLA_ALERTA, duraFallaAlerta, PENA_MUERTE, TEMPO_MANO, motorSon, REGULADOR, TURBO_K, GAS_ZONAS, PUNTOS_K } from './data/tuning.js';
 import { BUSQ } from './data/busqueda.js';
 import { DMG_MODES } from './core/damage.js';
-import { L, T, getLang, setLang, applyChrome, txEscenas, setCtrlReg } from './core/i18n.js';
+import { L, T, getLang, setLang, applyChrome, txEscenas, setCtrlReg, dec } from './core/i18n.js';
 setCtrlReg(() => cfg.vert === 'reg');   // (9/12: la tabla de CONTROLES dice los mandos del REGULADOR cuando esta puesto)
 import { multOf, wrapChars } from './core/util.js';
 import { pos as aguPos, ancho as aguAncho, margen as aguMargen, ventana as aguVentana } from './core/aguante.js';
@@ -11990,7 +11990,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
           ctx.globalAlpha = a; ctx.fillStyle = c;
           for (let i = 0; i < 6; i++) ctx.fillRect(x + (lado > 0 ? -i : i - 1) + (lado > 0 ? 0 : 0), y - i, 1, i * 2 + 1);
           ctx.globalAlpha = 1; ctx.font = '5px monospace'; ctx.textAlign = lado > 0 ? 'right' : 'left';
-          ctx.fillText(n + ' ' + (dist / 1000).toFixed(1) + ' km', lado > 0 ? x - 8 : x + 8, y + 2); ctx.textAlign = 'left';
+          ctx.fillText(n + ' ' + dec(dist / 1000) + ' km', lado > 0 ? x - 8 : x + 8, y + 2); ctx.textAlign = 'left';
         };
         if (ob && ob.atras) { if (ob.dist > 400) flechaBorde(ob.lado, ob.n, ob.dist); }   // (encima no hace falta)
         else if (ob) {
@@ -12003,7 +12003,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
               ctx.fillRect(sx < 0 ? ex : ex - 3, ey, 4, 1); ctx.fillRect(ex, sy < 0 ? ey : ey - 2, 1, 3);
             }
             ctx.font = '5px monospace'; ctx.textAlign = 'center';
-            ctx.fillText(ob.n + ' ' + (ob.dist / 1000).toFixed(1) + ' km', Math.round(q.x), Math.round(q.y + k * 0.7 + 7));
+            ctx.fillText(ob.n + ' ' + dec(ob.dist / 1000) + ' km', Math.round(q.x), Math.round(q.y + k * 0.7 + 7));
             ctx.textAlign = 'left';
           }
         }
@@ -12402,7 +12402,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         // del mundo Y del HUD, debajo de las cajas de voz. Va junto con la congelada de frame(): el
         // mundo quieto sin nada que lo explique se lee como un cuelgue, y el velo es lo que dice
         // "esto es una escena, no se te colgo el juego".
-        if (charla.hablando()) { ctx.fillStyle = VELO_DLG; ctx.fillRect(0, 0, W, H); }
+        // (23/12, el autor: "La propuesta de QUIEN HABLA tambien hagamosla"): la charla ya no apaga el mundo; el velo queda para señalar un reloj
         // EL NEGRO DEL FIN DEL ATAQUE (LA SUELTA): en el mismo escalon que el velo de la charla —
         // encima del mundo y del HUD, DEBAJO de la radio—, que es lo que deja leer a Puma sobre el
         // negro. El fundido de mision de siempre (`fadeT`) va al final de todo y taparia la voz.
@@ -12649,10 +12649,13 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
           a.w = mid - 0.5 - a.x; b.x = mid + 0.5; b.w = bx1 - b.x;
         }
         const zonas = [...marcoDe.values()];
-        ctx.fillStyle = VELO_DLG;
-        ctx.beginPath(); ctx.rect(0, 0, W, H);
-        for (const z of zonas) ctx.rect(z.x * U, z.y * U, z.w * U, z.h * U);
-        ctx.fill('evenodd');
+        // (23/12) SOLO SI SEÑALA ALGO —un reloj, el mando, una lamina—: una linea sola no apaga la pantalla
+        if (zonas.length || (lecFoco && (lecFoco.mando || lecFoco.demo))) {
+          ctx.fillStyle = VELO_DLG;
+          ctx.beginPath(); ctx.rect(0, 0, W, H);
+          for (const z of zonas) ctx.rect(z.x * U, z.y * U, z.w * U, z.h * U);
+          ctx.fill('evenodd');
+        }
         marcasTutorial(dlgT);
         // …y un marco que respira alrededor de cada una: el ojo tiene que llegar ahi antes que al texto
         if (zonas.length) {
@@ -13258,7 +13261,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     if (typeof window !== 'undefined') window.__crFin = (fin, cuenta) => { const c = crSys.actual(); if (!crSys.corre()) return null; if (cuenta != null) c.cuenta = cuenta; if (fin === 'tiempo') c.t = c.seg; crCerrar(fin); return fin; };
     if (typeof window !== 'undefined') window.__aroTipo = t => { arosSys.fijarTipo(t); return t || null; };   // (QUITAR) los aros nuevos de un solo tipo
     if (typeof window !== 'undefined') window.__aros = () => JSON.stringify({ on: arosOn(), modo: vientosModo, tipo: destrezaTipo, score: Math.round(run.score || 0), ...arosSys.estado(), sub: subMenu });
-    if (typeof window !== 'undefined') window.__arosLista = () => arosSys.visibles().map(o => { if (!o.id) o.id = Math.random().toString(36).slice(2, 7); return { id: o.id, x: +o.x.toFixed(1), y: +o.y.toFixed(1), wz: Math.round(run.dist + o.z), tierra: esTierraEn(o.x, run.dist + o.z), piso: +alturaSuelo(o.x, run.dist + o.z).toFixed(1), cerca: obstacles.filter(b => (b.type === 'cliff' || b.type === 'tree') && Math.abs(b.z - o.z) < 15).map(b => b.type[0] + Math.round(b.x)).join(' ') }; });
+    if (typeof window !== 'undefined') window.__arosLista = () => arosSys.visibles().map(o => { if (!o.id) o.id = Math.random().toString(36).slice(2, 7); return { id: o.id, x: +o.x.toFixed(1), y: +o.y.toFixed(1), z: +o.z.toFixed(1), mult: o.mult || 0, wz: Math.round(run.dist + o.z), tierra: esTierraEn(o.x, run.dist + o.z), piso: +alturaSuelo(o.x, run.dist + o.z).toFixed(1), cerca: obstacles.filter(b => (b.type === 'cliff' || b.type === 'tree') && Math.abs(b.z - o.z) < 15).map(b => b.type[0] + Math.round(b.x)).join(' ') }; });
     if (typeof window !== 'undefined') window.__aroGuia = (dx = 0) => { const o = arosSys.visibles().filter(a => !a.paso && a.z > 0).sort((a, b) => a.z - b.z)[0]; if (!o) return null; czAlto = o.y; czAltoX = o.x + dx; return JSON.stringify({ x: +o.x.toFixed(1), y: +o.y.toFixed(1), z: Math.round(o.z), tipo: o.tipo }); };
     if (typeof window !== 'undefined') window.__sobrevuelo = n => {
       if (n != null) selPlane = ((n | 0) % PLANES.length + PLANES.length) % PLANES.length;
@@ -14131,6 +14134,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // que el tipeo, el auto-avance y el tope duro de la charla tienen que correr con `raw`.
       if (charla.hablando()) {
         chvT += raw;
+        fadeT = Math.max(0, fadeT - raw);   // (23/12: como en la pausa del dialogo; si no, el fundido de entrada quedaba a medias y apagaba toda la charla)
         engineOff();            // igual que la pausa: el motor no ruge con el mundo quieto
         tickRadio(raw, true);   // ver la nota de arriba: el unico tickRadio del vuelo vive en update()
         pasoCharla(raw);

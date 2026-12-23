@@ -7,7 +7,7 @@ import { UI } from '../data/palette.js';
 // EL LOGO ES MAS GORDO Y MAS ABIERTO que Kirana al natural (22/12, el autor: "¿es necesaria la sombra en los textos PAUSA y
 // demas? porque difieren del titulo"). Medido sobre el SVG: con este trazo y este aire, la letra queda igual a la del logo; el
 // trazo agranda la altura, y ALTO la devuelve al cuerpo pedido.
-const TRAZO = 0.0536, AIRE = 0.1657, ALTO = 1.067;
+export const TRAZO = 0.0536, AIRE = 0.1657, ALTO = 1.067;
 function letraLogo(size) { const z = size / ALTO; ctx.font = titleFont(z); ctx.letterSpacing = z * AIRE + 'px'; return z; }
 /** El ancho que ocupa `txt` como titulo (sin el aire que sobra despues de la ultima letra). */
 export function anchoTitulo(txt, size) {

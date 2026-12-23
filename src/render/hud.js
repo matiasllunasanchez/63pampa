@@ -10,7 +10,7 @@
 
 import { crearChispazos } from '../core/chispazo.js';
 import { drawChispazos, manchaLuz, golpeLuz } from './chispazo.js';
-import { ctx, px, DW as W, DH as H, PZ, U, SC, SC_BASE, avisoFont, uiFont, labelFont, filaFont } from './ctx.js';
+import { ctx, px, DW as W, DH as H, PZ, U, SC, SC_BASE, avisoFont, uiFont, labelFont, filaFont, menuFont } from './ctx.js';
 import { enCabina } from '../core/cabina.js';
 import { CABINA_ANCLAS } from '../data/cabina_anclas.js';
 /** LA PLACA, ADENTRO DEL TABLERO (22/12, el autor: "los indicadores esten DENTRO del avion"): en primera persona, lo que `fn`
@@ -49,6 +49,10 @@ import { plane, cfg, S } from '../core/state.js';
 import { fuerzaUI, azarUI, puntoUI } from './temblor.js';
 import { nocheDe, tableroNoche } from './noche.js';
 import { tinteMetal, filoMetal } from './unaImagen.js';
+import { RENGLON, mandoDe, ventana, fondoSelector, frenteSelector } from './selector_sec.js';
+import { avisoDe } from '../core/aviso.js';
+import { TONOS } from '../data/avisos.js';
+import { tituloLogo, anchoTitulo } from './estilo.js';
 import { esSkyhawk, lamparaSkyhawk, lamparaCabina, TINTE_SKY, CHAPA_SKY, ROTULO_SKY, BOLA_SKY } from './luz_skyhawk.js';
 import { cargaDe } from '../data/cargas.js';
 import { AROS, ARO_DORADO } from '../data/vientos.js';
@@ -62,7 +66,7 @@ import { proj, puntosArriba, danoVuela, saludGolpe } from '../core/fx.js';
 import { scrapeLimit, speedTarget } from '../core/physics.js';
 import { effects } from '../core/damage.js';
 import { letreros } from '../core/letrero.js';
-import { T, tx, buqueTx } from '../core/i18n.js';
+import { T, tx, buqueTx, dec } from '../core/i18n.js';
 import { AGU, ancho as anchoSector, pos as posInd, ventana as ventanaAgu,
   concentracion as concSeg } from '../core/aguante.js';
 import { P, RADAR_VERDE, RADAR_OPACO, RADAR_GRIS, colDefensa } from '../data/palette.js';
@@ -359,7 +363,7 @@ function giroVuelta(vuelve) {
 
 // LOS KM DE LA RUTA (PLAN_NAFTA_ALCANCE N1). Con `ruta` la barra dice km REALES —«520 / 700»— y
 // sin decimales: a esa escala el decimal es ruido. Sin ruta, los metros del pasillo de siempre.
-const kmTxt = km => (km >= 100 ? Math.round(km).toString() : km.toFixed(1));
+const kmTxt = km => (km >= 100 ? Math.round(km).toString() : dec(km));
 
 /** UN SIGNO DE PREGUNTA de 3×5 pixeles (las zonas del Neptune y la punta de su barra), esquina arriba-izquierda en (x, y). */
 function pregunta(x, y, col) {
@@ -387,7 +391,7 @@ export function drawObjectiveBar(objectiveDist, objectiveShip, kind, vuelta, sol
     cinta({
       rot: T('hud_home'), prog: Math.max(0, Math.min(1, ruta ? ruta.casaFr : falta / vuelta.total)),
       meta: 'distancia', flip,
-      a: ruta ? kmTxt(fR) : (falta / 1000).toFixed(1), b: (ruta ? kmTxt(ruta.blanco) : (vuelta.total / 1000).toFixed(1)),
+      a: ruta ? kmTxt(fR) : dec(falta / 1000), b: (ruta ? kmTxt(ruta.blanco) : dec(vuelta.total / 1000)),
       uni: 'km', uniCol: P.warn, boost: run.boost, zonaRadar,
     });
     return;
@@ -403,8 +407,8 @@ export function drawObjectiveBar(objectiveDist, objectiveShip, kind, vuelta, sol
     prog: Math.max(0, Math.min(1, reg != null ? reg : ruta ? ruta.fr : run.dist / objectiveDist)),
     meta: esBuque ? 'buque' : 'distancia',
     buque: esBuque ? (ICONO_BUQUE_NOMBRE[objectiveShip] || ICONO_BUQUE[SHIP_CLASS[objectiveShip]] || 'buque_t42') : null,
-    a: ruta ? kmTxt(Math.min(ruta.pos, ruta.blanco)) : km.toFixed(1),
-    b: (ruta ? kmTxt(ruta.blanco) : (objectiveDist / 1000).toFixed(1)), flip: flipR,
+    a: ruta ? kmTxt(Math.min(ruta.pos, ruta.blanco)) : dec(km),
+    b: (ruta ? kmTxt(ruta.blanco) : dec(objectiveDist / 1000)), flip: flipR,
     // 'km' en MINUSCULA y del color del total: mas chica sin bajar de cuerpo, y es ademas el simbolo
     // correcto del kilometro (el SI no lo escribe en mayuscula)
     uni: 'km', uniCol: P.warn,
@@ -419,7 +423,7 @@ export function drawObjectiveBar(objectiveDist, objectiveShip, kind, vuelta, sol
  *  cinta (de ahi cuelga la radio). El record se ve donde termina la corrida. */
 export function drawCorridaBar() {
   // (19/12, el autor via DEMO) los PTS van en su esquina; aca los km, en una placa de su ancho, al medio de la fila
-  cinta({ icono: 'avion', a: (Math.max(0, run.dist) / 1000).toFixed(1), uni: 'km', uniCol: P.dim, boost: run.boost, justa: '999.9' });
+  cinta({ icono: 'avion', a: dec(Math.max(0, run.dist) / 1000), uni: 'km', uniCol: P.dim, boost: run.boost, justa: dec(999.9) });
 }
 
 /** LA CINTA DE VIENTOS · DESTREZA: los aros pasados, y los puntos (con la racha si hay). */
@@ -430,7 +434,8 @@ export function drawArosBar(a) {
   // su propio panel arriba a la izquierda (drawPanelAros); la radio, sin cinta, cuelga como en LAS ISLAS
   if (a.cr) { drawPanelCR(a); return; }   // (CONTRARRELOJ, 21/12: el reloj y los aros de la apuesta)
   if (a.destreza !== false) { drawPanelAros(a); return; }
-  cinta({ aros: true, rot: T('hud_vientosKm', { n: a.km.toFixed(1) }), icono: 'avion',
+  if (conChapa('BARRA')) { drawCorridaBar(); enZona('pts', puntosA); return; }   // (23/12: los km y los puntos, en las mismas chapas que POR LA PATRIA)
+  cinta({ aros: true, rot: T('hud_vientosKm', { n: dec(a.km) }), icono: 'avion',
     a: String(Math.floor(a.score)), uni: T('hud_pts'), uniCol: P.dim, boost: run.boost });
 }
 
@@ -449,7 +454,45 @@ function aroChico(cx, cy, r, col) {
  *  los PUNTOS y debajo el aro con cuantos van — el aro identico a los del mundo, del tipo que se juega (SOLO ATRAVESAR el
  *  amarillo con el sol, SOLO DISPAROS el rojo con la mira, AMBAS mitad y mitad; render/world.js `aroIcono`). LA RACHA ya no
  *  vive aca: entra y sale de costado (drawRachaAros). */
+/** EL ARO Y SU CUENTA, en una ventana de la chapa: el aro del mundo a la izquierda y el numero encendido. Devuelve donde termina. */
+function cuentaAro(x, y, tipo, txt, col, cuerpo = 6.4) {
+  ctx.save(); ctx.translate(x + 4.2, y); ctx.scale(1 / U, 1 / U); aroIcono(0, 0, 3.4 * U, tipo); ctx.restore();
+  ctx.font = alta.esSu() ? kitSu.fT(cuerpo) : `bold ${cuerpo}px monospace`; ctx.textAlign = 'left'; ctx.fillStyle = col; ctx.fillText(txt, x + 11, y + cuerpo * 0.34); return x + 11 + ctx.measureText(txt).width;
+}
+/** LAS CHAPAS DE DESTREZA (23/12, el autor: "quedaron con la caja lisa anterior y con otra jerarquía de números… corrigamos estos"): arriba el
+ *  contador de puntos de todos los modos; debajo, colgada, la de los aros con la mejor racha. */
+const FILA_AROS = 12;
+function arosA(a) {
+  puntosA(FILA_AROS + 1);
+  const su = alta.esSu(), VF = kitSu.VF, w = anchoEsqA(), x = W - MARGEN - w, y = MARGEN + FILA_A + 1, h = FILA_AROS, py = y + h / 2; cajaA(x, y, w, h); marcaPanelDer(y + h);
+  if (su) alta.negro('aros', x, y, w, h, [[1.5, 1.2, w - 3, h - 2.4]]); else alta.chapa('aros', x, y, w, h, [[4.4, 1.6, w - 8.8, h - 3.2, 0.6]], [[2, h / 2], [w - 2, h / 2]], 13);
+  cuentaAro(x + 6.5, py, a.tipo || 'ambos', String(a.pasados || 0), su ? VF.cl : P.accent);
+  const oro = (a.rachaMax || 0) > AROS.VERDES, n = 'x' + (a.rachaMax || 0), xd = x + w - 7;
+  ctx.textAlign = 'right'; ctx.font = su ? kitSu.fT(6.4) : 'bold 6.4px monospace'; ctx.fillStyle = su ? (oro ? VF.amb : VF.cl) : oro ? ARO_DORADO.tubo : alta.pintado('#fff1e8'); ctx.fillText(n, xd, py + 2.2);
+  const wn = ctx.measureText(n).width; ctx.font = su ? kitSu.fT(4.6) : '4.6px monospace'; ctx.fillStyle = su ? VF.md : alta.pintado('#aeb9bd'); ctx.fillText(T('hud_best', { n: '' }).trim(), xd - wn - 2.4, py + 2.2);
+  if (su) alta.tuboVidrio(x + 1.5, y + 1.2, w - 3, h - 2.4); else alta.luz(x + 4.4, y + 1.6, w - 8.8, h - 3.2, 0.15);
+  ctx.textAlign = 'left'; ctx.font = F_ROT;
+}
+/** LA CHAPA DEL CONTRARRELOJ: el reloj en ruedas de tambor, como los puntos, y al lado el aro con los cobrados sobre los que pide la apuesta. */
+function contrarrelojA(c) {
+  const su = alta.esSu(), VF = kitSu.VF, w = anchoEsqA(), x = W - MARGEN - w, y = MARGEN, h = FILA_A, s = Math.max(0, Math.ceil(c.quedan)), min = String(Math.floor(s / 60)), seg = String(s % 60).padStart(2, '0');
+  const apurado = s <= 10 && !c.fin, prende = Math.floor(performance.now() / 250) % 2, listo = c.cuenta >= c.aros, cuenta = (c.cuenta || 0) + '/' + c.aros; cajaA(x, y, w, h); marcaPanelDer(y + h);
+  if (su) {
+    alta.negro('cr', x, y, w, h, [[1.5, 1.2, w - 3, h - 2.4]]); cuentaAro(x + 5, y + 7.5, 'ambos', cuenta, listo ? VF.cl : VF.luz);
+    ctx.font = kitSu.fT(10); ctx.textAlign = 'right'; ctx.fillStyle = apurado ? (prende ? VF.roja : VF.md) : VF.cl; ctx.fillText(min + ':' + seg, x + w - 5, y + 10.9); alta.tuboVidrio(x + 1.5, y + 1.2, w - 3, h - 2.4);
+    ctx.textAlign = 'left'; ctx.font = F_ROT; return;
+  }
+  const dw = 7, dh = 10.2, dp = 2.8, wr = (min.length + 2) * dw + dp, xd = x + w - 5 - wr, yd = y + 7.5 - dh / 2, col = apurado ? (prende ? '#ff4a32' : '#ffb0a6') : P.accent, tira = alta.tiraDigitos('cr' + col, dw, dh, col, NUMEROS.fam);
+  alta.chapa('cr' + min.length, x, y, w, h, [[xd - x - 0.6, yd - y - 0.3, wr + 1.2, dh + 0.6, 0.6], [4.4, 1.8, w - wr - 13, 11.4, 0.6]], alta.orejas(w, h), 7);
+  ctx.fillStyle = '#0d1113'; ctx.fillRect(xd, yd, wr, dh);
+  [...min, ...seg].forEach((d, i) => { if (!tira) return; const k = tira.height / (dh * 11); ctx.drawImage(tira, 0, d * dh * k, tira.width, dh * k, xd + i * dw + (i >= min.length ? dp : 0), yd, dw, dh); });
+  alta.sombraTambor(xd, yd, dw, dh, min.length); alta.sombraTambor(xd + min.length * dw + dp, yd, dw, dh, 2);
+  ctx.fillStyle = col; for (const q of [-1.9, 1.3]) ctx.fillRect(xd + min.length * dw + dp / 2 - 0.6, y + 7.5 + q, 1.2, 1.2);
+  alta.luz(xd, yd, wr, dh, 0.9, 0.9); cuentaAro(x + 6, y + 7.5, 'ambos', cuenta, listo ? RADAR_VERDE.cerca : alta.pintado('#fff1e8')); alta.luz(x + 4.4, y + 1.8, w - wr - 13, 11.4, 0.15);
+  ctx.textAlign = 'left'; ctx.font = F_ROT;
+}
 function drawPanelAros(a) {
+  if (conChapa('BARRA')) { enZona('pts', () => arosA(a)); drawRachaAros(a); return; }   // (lo de abajo, en la cabina)
   const pts = String(Math.floor(a.score)), cuenta = String(a.pasados || 0);
   // LA MEJOR RACHA de la corrida (6/12, el autor: "aca tambien poner un indicador de mayor racha"), chica abajo
   const mejorR = T('hud_best', { n: '' }).trim(), mejorN = 'x' + (a.rachaMax || 0);
@@ -479,6 +522,7 @@ function drawPanelAros(a) {
 /** EL PANEL DEL CONTRARRELOJ (21/12), en el lugar del de DESTREZA: arriba el RELOJ que baja (en rojo y titilando los
  *  ultimos 10 s) y debajo el aro con los cobrados sobre los que pide la apuesta. Sin puntos ni racha: se juega la apuesta. */
 function drawPanelCR(a) {
+  if (conChapa('BARRA')) { enZona('pts', () => contrarrelojA(a.cr)); return; }   // (lo de abajo, en la cabina)
   const c = a.cr, s = Math.max(0, Math.ceil(c.quedan)), reloj = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
   const cuenta = (c.cuenta || 0) + '/' + c.aros, apurado = s <= 10 && !c.fin;
   ctx.font = 'bold 14px monospace';
@@ -642,7 +686,7 @@ export function drawLanding(d) {
   // las tres cifras, en una fila. Se usa `tabular` a mano (monospace) para que no bailen.
   const fila = [
     { r: T('land_hud_spd'), v: Math.round(d.spd), ok: d.spdOk },
-    { r: T('land_hud_vy'), v: d.vy.toFixed(1), ok: d.vyOk },
+    { r: T('land_hud_vy'), v: dec(d.vy), ok: d.vyOk },
     { r: T('land_hud_gear'), v: d.gear >= 0.999 ? T('land_hud_si') : d.gear > 0 ? '· ·' : T('land_hud_no'), ok: d.gearOk },
   ];
   const x0 = W / 2 - 54;
@@ -1627,7 +1671,7 @@ function rutaA(o) {
 
 /** LOS PUNTOS: un contador de tambor que gira hasta el numero (nunca mas de medio segundo); en el Super Etendard, siete segmentos. */
 let tamborV = null, tamborT = 0;
-function puntosA() {
+function puntosA(baja = 0) {   // (`baja`: cuanto se corre el "+N" si cuelga otra chapa abajo)
   const w = anchoEsqA(), x = W - MARGEN - w, y = MARGEN, h = FILA_A, meta = Math.floor(ptsMostrado()), ahora = performance.now(); cajaA(x, y, w, h); marcaPanelDer(y + h);
   if (tamborV == null || meta < tamborV) tamborV = meta;
   const dt = Math.min(0.1, (ahora - tamborT) / 1000); tamborT = ahora; tamborV = Math.min(meta, tamborV + Math.max(dt * 6, (meta - tamborV) * Math.min(1, dt * 7)));
@@ -1637,7 +1681,8 @@ function puntosA() {
     ctx.font = kitSu.fT(5.4); ctx.textAlign = 'right'; ctx.fillStyle = VF.md; ctx.fillText(T('hud_pts'), x + w - 5, y + 11.2); const xn = x + w - 7 - ctx.measureText(T('hud_pts')).width;
     ctx.textAlign = 'left'; const nw = kitSu.seg7(String(v), xn, y + 3.7, 7.6, VF.cl, n);
     if (turbo) { ctx.save(); ctx.globalAlpha *= lat; kitSu.testigo(x + 4, y + 4, 11, 7, VF.amb, true); ctx.font = kitSu.fT(5.6); ctx.textAlign = 'center'; ctx.fillStyle = '#1a0f00'; ctx.fillText(tx, x + 9.5, y + 9.5); ctx.restore(); }
-    alta.tuboVidrio(x + 1.5, y + 1.2, w - 3, h - 2.4); ctx.textAlign = 'left'; ptsEn(xn - nw, y + 10.5, nw, true, { x: x + w - AMEN_W - 5, y: y + h + 6.2 }); return;
+    else { ctx.save(); ctx.globalAlpha *= 0.3; kitSu.testigo(x + 4, y + 4, 11, 7, VF.md, false); ctx.font = kitSu.fT(5.6); ctx.textAlign = 'center'; ctx.fillStyle = VF.md; ctx.fillText(tx, x + 9.5, y + 9.5); ctx.restore(); }   // (23/12: apagado, se adivina que es)
+    alta.tuboVidrio(x + 1.5, y + 1.2, w - 3, h - 2.4); ctx.textAlign = 'left'; ptsEn(xn - nw, y + 10.5, nw, true, { x: x + w - AMEN_W - 5, y: y + h + 6.2 + baja }); return;
   }
   const dw = Math.min(7, (w - 36) / n), dh = 10.2, xd = x + w - 16.5 - n * dw, yd = y + 7.5 - dh / 2;
   alta.chapa('pts' + n, x, y, w, h, [[xd - x - 0.6, yd - y - 0.3, n * dw + 1.2, dh + 0.6, 0.6], [5, 4, 12.5, 7, 0.6]], alta.orejas(w, h), 7);
@@ -1649,9 +1694,9 @@ function puntosA() {
     gira = d === 9 ? gira : 0; p10 *= 10;
   }
   alta.sombraTambor(xd, yd, dw, dh, n); alta.luz(xd, yd, n * dw, dh, 0.9, 0.9);
-  ctx.save(); if (turbo) ctx.globalAlpha *= lat; alta.vidrio(x + 5.3, y + 4.3, 11.9, 6.4, turbo ? '#ff9a3a' : null); if (turbo) { ctx.font = 'bold 6px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#241000'; ctx.fillText(tx, x + 11.2, y + 9.7); } ctx.restore();
+  ctx.save(); if (turbo) ctx.globalAlpha *= lat; alta.vidrio(x + 5.3, y + 4.3, 11.9, 6.4, turbo ? '#ff9a3a' : null); ctx.font = 'bold 6px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = turbo ? '#241000' : alta.pintado('#4d575c'); ctx.fillText(tx, x + 11.2, y + 9.7); ctx.restore();   // (23/12, el autor: "parece un agujero": apagado queda el x1,5 grabado en el vidrio)
   ctx.font = 'bold 5px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = alta.deNoche() ? alta.pintado('#c9d0d0') : '#eef0e8'; ctx.fillText(T('hud_pts'), x + w - 9.7, y + 9.4); ctx.textAlign = 'left';
-  const nw = String(v).length * dw; ptsEn(xd + n * dw - nw, y + 10.5, nw, true, { x: x + w - AMEN_W - 5, y: y + h + 6.2 });
+  const nw = String(v).length * dw; ptsEn(xd + n * dw - nw, y + 10.5, nw, true, { x: x + w - AMEN_W - 5, y: y + h + 6.2 + baja });
 }
 
 /** UNA FILA DE MISIL que te engancha: su silueta (con el fogonazo al salir), el nombre y la carga. El color dice CUAL es, el mismo de su zona
@@ -1814,16 +1859,8 @@ const AVISO_ALA_H = 13;
 function drawAvisoAlarmas(x, y, w) {
   for (const { c, k } of cartelesAhora(performance.now() / 1000)) {
     if (c.pestana !== 'alarmas' || k <= 0) continue;
-    const x0 = x - Math.round((w + x) * (1 - k)), col = c.col || P.warn, lineas = [c.txt, c.sub].filter(Boolean).map(t => t.replace(/[!¡]/g, '').trim());
-    plate(x0, y, w, AVISO_ALA_H); bordePlaca(x0, y, w, AVISO_ALA_H, col);
-    ctx.save(); ctx.textAlign = 'center'; ctx.fillStyle = col;
-    lineas.forEach((t, i) => {
-      let f = 5; ctx.font = 'bold ' + labelFont(f);   // (la letra de las lenguetas: a este cuerpo la de los avisos se empasta)
-      const tw = ctx.measureText(t).width; if (tw > w - 6) ctx.font = 'bold ' + labelFont(f *= (w - 6) / tw);
-      const yy = y + (lineas.length < 2 ? 8.4 : i ? 11 : 6);
-      ctx.lineWidth = 0.32; ctx.lineJoin = 'round'; ctx.strokeStyle = col; ctx.fillText(t, x0 + w / 2, yy); ctx.strokeText(t, x0 + w / 2, yy);
-    });
-    ctx.restore();
+    const m = medAviso(c, 0.78, w); m.h = AVISO_ALA_H; m.fija = true;   // (23/12: la misma caja de los demas avisos, a la medida de la columna)
+    dibAviso(c, m, x - (w + x) * (1 - k), y);
     return;
   }
 }
@@ -1890,7 +1927,7 @@ function drawAvisoMedio(enPista) {
 }
 function drawOdo(x, y) {
   const km = Math.max(0, run.dist) / 1000;
-  const ent = String(Math.floor(km)), dec = Math.floor((km - Math.floor(km)) * 10);
+  const ent = String(Math.floor(km)), decimo = Math.floor((km - Math.floor(km)) * 10);
   plate(x, y, 46, 12);
   const ly = y + 9;
   ctx.textAlign = 'left';
@@ -1900,9 +1937,9 @@ function drawOdo(x, y) {
   // la ventanita del tambor: un recuadro apenas mas oscuro que la placa, del alto del digito
   px(x + 3 + wEnt, y + 2, 10, 8, '#141b20');
   ctx.font = '7px monospace'; ctx.fillStyle = ODO_DEC;
-  ctx.fillText('.' + dec, x + 4 + wEnt, ly);
+  ctx.fillText(dec(0.1)[1] + decimo, x + 4 + wEnt, ly);
   ctx.font = F_ROT; ctx.fillStyle = P.dim; ctx.textAlign = 'right';
-  ctx.fillText('KM', x + 43, ly);   // simbolo de unidad: es el mismo en los dos idiomas
+  ctx.fillText('km', x + 43, ly);   // simbolo de unidad: es el mismo en los dos idiomas
 }
 
 // EL RITMO DEL TABLERO. Un instrumento mide INSTR de alto (rotulo + barra, ver bar()) y entre uno y
@@ -2681,7 +2718,7 @@ function drawCartel() {
   if (!enCabina() && lista.some(a => a.c.id === 'tut')) lista = [...lista.filter(a => a.c.id === 'tut'), ...lista.filter(a => a.c.id !== 'tut')];
   if (enCabina()) {
     let alto = 0;
-    for (const a of lista) if (a.k > 0) alto += ((a.c.glifos && a.c.glifos.length) || a.c.okF != null || a.c.espera ? FILA_H + (a.c.sub ? CUENTA_H : 0) + 2 : (a.c.sub ? 12 + (a.c.alerta ? 8 : 4) + 2 : 12) + 2) * a.k;
+    for (const a of lista) if (a.k > 0) alto += (a.c.id !== 'tut' ? medAviso(a.c, 1, 0, 104).h + 2 : (a.c.glifos && a.c.glifos.length) || a.c.okF != null || a.c.espera ? FILA_H + (a.c.sub ? CUENTA_H : 0) + 2 : (a.c.sub ? 12 + (a.c.alerta ? 8 : 4) + 2 : 12) + 2) * a.k;
     techo = H - 3 - pisoCabina.alto - alto;
   } else pilaX = null;   // (13/12: la pila ya no va al centro — no hay avion que esquivar)
   const techoIni = techo;
@@ -2766,9 +2803,56 @@ function esquivaAvion(techo, lista) {
   const abajo = Math.ceil(b.y1) + 4;
   return abajo + alto > CUADROS_Y - 4 ? techo : abajo;                       // debajo; si no entra, se queda
 }
+// ---------- EL AVISO, UNA SOLA CAJA (23/12/2026, el autor, sobre el boceto: "ordenemos los avisos… pueden aparecer desde la derecha e irse") --------
+// La chapa oscura de siempre, una barra del color de su tono, el signo, el titulo con la letra del logo y una linea chica. Entra corriendo desde
+// el borde derecho y se va por ahi. Que tono lleva y cuales no salen: data/avisos.js. La consigna del tutorial (`tut`) sigue con su linea propia.
+const AV = { T: 6.4, S: 4.7, FT: 7.2, FS: 5.4, BARRA: 2, SIGNO: 10, PAD: 5, MIN: 94, MAX: 150 };
+const SIGNO = { dato: '¡', propio: '¡', cuidado: '!', peligro: '!!' };
+/** Un texto en uno o dos renglones que entren en `max` (`mide` = su ancho); si ni asi entra, se achica. Devuelve { l, k, w }. */
+function enRenglones(txt, max, mide) {
+  const w = mide(txt); if (w <= max) return { l: [txt], k: 1, w };
+  const pal = txt.split(' '); let m = { l: [txt], w };
+  for (let i = 1; i < pal.length; i++) { const l = [pal.slice(0, i).join(' '), pal.slice(i).join(' ')], q = Math.max(mide(l[0]), mide(l[1])); if (q < m.w) m = { l, w: q }; }
+  const k = Math.min(1, max / m.w); return { l: m.l, k, w: m.w * k };
+}
+/** Que dice y cuanto mide. `z` = la escala; `ancho` = fijo (el de las alarmas), si no se abraza al texto. */
+function medAviso(c, z = 1, ancho = 0, tope = AV.MAX) {
+  const v = avisoDe(c.txt, c.sub, c.col, c.alerta), gl = c.glifos && c.glifos.length ? c.glifos : null, wS = gl ? glifos.medir(gl, GLIFO_H) + 5 : AV.SIGNO * z;
+  const aire = (AV.BARRA + AV.PAD) * z + wS, max = (ancho || tope) - aire - AV.PAD * z;   // (con el mismo aire a la derecha)
+  const t = enRenglones(v.tit, max, s => anchoTitulo(s, AV.T * z)); ctx.font = menuFont(AV.S * z);
+  const s = v.sub ? enRenglones(v.sub, max, q => ctx.measureText(q).width) : null;
+  const h = (12 + (t.l.length - 1) * AV.FT + (s ? 5 + (s.l.length - 1) * AV.FS : 0) + (c.prog != null ? 4.5 : 0)) * z;
+  return { v, gl, wS, t, s, z, aire, w: ancho || Math.max(enCabina() ? 0 : AV.MIN, Math.ceil(Math.max(t.w, s ? s.w : 0) + aire + AV.PAD)), h: Math.max(h, gl ? GLIFO_H + 5 : 0) };
+}
+function dibAviso(c, m, x, y) {
+  const { v, z, w, h, t, s } = m, col = TONOS[v.tono] || TONOS.dato, n0 = placas.length, late = v.tono === 'peligro' ? 0.5 + 0.5 * Math.sin(performance.now() / 110) : 0, a0 = ctx.globalAlpha;
+  plate(x, y, w, h); if (placas.length > n0 && !m.fija) placas[n0].cartel = true;
+  if (late) { ctx.globalAlpha = a0 * 0.16 * late; ctx.fillStyle = col; ctx.fillRect(x + 1, y + 1, w - 2, h - 2); ctx.globalAlpha = a0; }   // (el peligro late: la caja no se mueve)
+  ctx.fillStyle = col; ctx.fillRect(x + FINO, y + FINO, AV.BARRA * z, h - 2 * FINO);
+  const cx = x + (AV.BARRA + AV.PAD / 2) * z + m.wS / 2 - (m.gl ? 0 : z), ty = y + 8.4 * z, tx1 = x + m.aire;
+  if (c.okF != null) {
+    ctx.save(); ctx.translate(cx, y + h / 2); ctx.strokeStyle = CUENTA_VERDE; ctx.lineWidth = 1.5; ctx.lineCap = ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(-2.8, 0.2); ctx.lineTo(-0.8, 2.2); ctx.lineTo(2.9, -2); ctx.stroke(); ctx.restore();
+  } else if (m.gl) glifos.dibujar(m.gl, cx - (m.wS - 5) / 2, y + (h - GLIFO_H) / 2, GLIFO_H, performance.now() / 1000);
+  else if (c.ico === 'engranaje') engranaje(cx, y + h / 2, col);
+  else tituloLogo(SIGNO[v.tono] || '¡', cx, y + h / 2 + 3 * z, 8.4 * z, col, 'center');
+  t.l.forEach((l, i) => tituloLogo(l, tx1, ty + i * AV.FT * z, AV.T * z * t.k, col));
+  if (s) { ctx.font = menuFont(AV.S * z * s.k); ctx.textAlign = 'left'; ctx.fillStyle = TONOS.dato; s.l.forEach((l, i) => ctx.fillText(l, tx1, ty + ((t.l.length - 1) * AV.FT + AV.FS + i * AV.FS) * z)); }
+  if (c.prog != null) { const bw = w - m.aire - 4, by = y + h - 4.6; ctx.fillStyle = '#2a3236'; ctx.fillRect(tx1, by, bw, 1.8); ctx.fillStyle = col; ctx.fillRect(tx1, by, bw * Math.max(0, Math.min(1, c.prog)), 1.8); }
+}
+/** Uno de la pila; devuelve lo que ocupo de alto. En la cabina no corre: se funde, adentro de su ventana. */
+function drawAviso({ c, k }, techo) {
+  const cab = enCabina(), m = medAviso(c, 1, 0, cab ? 104 : AV.MAX), x = cab ? W / 2 - m.w / 2 : W - VOZ_DER.MARGEN - m.w;
+  if (c.y == null) c.y = techo; c.y += (techo - c.y) * 0.25;
+  pilaW = Math.max(pilaW, m.w); pilaIzq = Math.min(pilaIzq, x);
+  ctx.save(); if (cab) ctx.globalAlpha *= Math.max(0, Math.min(1, k));
+  dibAviso(c, m, cab ? x : x + (1 - k) * (m.w + VOZ_DER.MARGEN + 2), Math.abs(techo - c.y) < 0.2 ? techo : c.y);
+  ctx.restore(); return m.h;
+}
 /** Los carteles toman la medida de la placa del radar: en el pasillo, fuera de la cabina, con la placa ya dibujada. */
 const enPlacaRadar = () => !islasHud && !enCabina() && !!cajaZona;
 function drawUnCartel(a, techo) {
+  if (a.c.id !== 'tut') return drawAviso(a, techo);
   // la letra de los avisos no tiene raya (—): quedaba un hueco en «EN RADAR — AL AGUA»
   // …y SIN SIGNOS (28/9, el autor): la caja ya dice que es un aviso — los "! … !" y "¡…!" y los
   // "~ … ~" de cuando eran textos sueltos sobraban adentro.
@@ -4042,7 +4126,7 @@ function drawBrujula(x, y, b) {
       ctx.lineTo(tx - Math.cos(t + 0.5) * 4, ty - Math.sin(t + 0.5) * 4);
       ctx.closePath(); ctx.fill();
       ctx.font = uiFont(NUMEROS.fam, 4.5, ''); ctx.fillStyle = oc;
-      if (b.dist != null) ctx.fillText((b.dist / 1000).toFixed(1) + 'km', cx, y + CUADRO - 3);
+      if (b.dist != null) ctx.fillText(dec(b.dist / 1000) + ' km', cx, y + CUADRO - 3);
     }
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
     if (b.titila && Math.sin(performance.now() / 90) > 0) bordePlaca(x, y, CUADRO, CUADRO, P.accent);
@@ -5776,7 +5860,7 @@ const TANQUE_VERDE = '#5c6a48';
 // con su LAMPARA a la izquierda, el icono chico y la cantidad. La lampara de lo elegido se prende en ambar (verde cuando es el
 // momento de soltar, azul si esta fijo, roja y titilando si se trabo); las otras quedan apagadas, un vidrio oscuro. Sin elegir
 // ('nada') no hay ninguna prendida. La de las chafitas, en azul, prendida mientras quede alguna (es el apoyo: sale con su tecla).
-const LAMP_K = 0.72, SEL_FH = 5.6, SEL_Y0 = 6.5;   // (21/12, el autor: "el alto mas chico, no hace falta q sea tan grande")
+const LAMP_K = 0.72, SEL_FH = RENGLON.FH, SEL_Y0 = RENGLON.Y0;   // (21/12, el autor: "el alto mas chico, no hace falta q sea tan grande")
 const LUZ = { amb: '#ffb43a', verde: '#7dff8a', azul: '#62c8ff', roja: '#ff4a2a' };
 function lampara(cx, cy, col, on) {
   ctx.save(); ctx.translate(cx, cy); ctx.scale(LAMP_K, LAMP_K); ctx.translate(-cx, -cy);   // (21/12: "la luz… mas chico")
@@ -5813,24 +5897,13 @@ function datosEstante(h) {
 function estanteLuces(h) {
   const r = h.rack, c = cargaDe(cfg.carga), x = X_RACK, y = CUADROS_Y, w = RACK_W;
   const verde = !!(r && h.sueltaYa && titilaSuelta());
-  // la chapita del selector: hundida en la chapa (sombra arriba y a la izquierda, filo de luz abajo), con un remache en cada esquina
-  {
-    const cv = hornoHud('selector', w, CUADRO, (g, k) => {
-      const p1 = 1 / k;
-      g.fillStyle = 'rgba(8,10,12,0.55)'; g.beginPath(); g.roundRect(0, 0, w, CUADRO, RADIO_MARCO); g.fill();
-      const a = g.createLinearGradient(0, 0, 0, 2); a.addColorStop(0, 'rgba(0,0,0,0.5)'); a.addColorStop(1, 'rgba(0,0,0,0)');
-      g.save(); g.beginPath(); g.roundRect(0, 0, w, CUADRO, RADIO_MARCO); g.clip(); g.fillStyle = a; g.fillRect(0, 0, w, 2); g.restore();
-      g.lineWidth = p1; g.strokeStyle = 'rgba(0,0,0,0.6)'; g.beginPath(); g.roundRect(p1 / 2, p1 / 2, w - p1, CUADRO - p1, RADIO_MARCO); g.stroke();
-      g.strokeStyle = 'rgba(255,255,255,0.14)'; g.beginPath(); g.moveTo(RADIO_MARCO, CUADRO - p1 / 2); g.lineTo(w - RADIO_MARCO, CUADRO - p1 / 2); g.stroke();
-      for (let i = 1; i < 3; i++) { const yy = SEL_Y0 + i * SEL_FH; g.fillStyle = 'rgba(0,0,0,0.45)'; g.fillRect(1.5, yy - 0.5, w - 3, p1); g.fillStyle = 'rgba(255,255,255,0.07)'; g.fillRect(1.5, yy - 0.5 + p1, w - 3, p1); }
-      for (const [rx, ry] of [[1.6, 1.6], [w - 1.6, 1.6], [1.6, CUADRO - 1.6], [w - 1.6, CUADRO - 1.6]]) remache(g, rx, ry);
-    });
-    if (cv) ctx.drawImage(cv, x, y, w, CUADRO);
-  }
   plate(x, y, w, CUADRO, 'nada');   // (la cuenta de placas del HUD: el lugar existe)
   // QUE HAY
   const { nTanq, hayTanq, exo, nBomba, hayBomba, nCh, hayCh, atasc, sel, nom } = datosEstante(h);
   const colSel = atasc && sel === 1 ? (Math.sin(run.t * 14) > 0 ? LUZ.roja : '#5a1a10') : verde ? LUZ.verde : run.secFija ? LUZ.azul : LUZ.amb;
+  // LA CHAPA, las ventanitas y el mando, segun el avion (23/12: render/selector_sec.js)
+  const mando = mandoDe(h.avionKey), [vx, vw, vc] = ventana(mando);
+  fondoSelector(mando, x, y, w, CUADRO, sel, colSel, hornoHud, remache);
   // EL NOMBRE de lo elegido, arriba
   const rot = sel === 0 ? T('estanteTanques') : sel === 1 ? nom : '';
   ctx.font = 'bold 3.5px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = sel >= 0 ? colSel : P.dim;
@@ -5841,10 +5914,11 @@ function estanteLuces(h) {
   const fila = (i, ico, n, hay, on, col, colIco) => {
     const cy = y + SEL_Y0 + i * SEL_FH + SEL_FH / 2;
     lampara(x + 2.6, cy, col, on);
-    if (hay && n > 0) digito(x + 4.7, cy - 15 * FINO * 0.4 / 2, n, P.acento, 0.4);   // (21/12, el autor: "el 0 no hace falta nunca, es vacio no cero")
+    if (hay && n > 4) { ctx.font = 'bold 2.6px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = P.acento; ctx.fillText(String(n | 0), x + 5.55, cy + 0.9, 2.2); ctx.textAlign = 'left'; }   // (23/12: el 12 del Hercules se salia del renglon)
+    else if (hay && n > 0) digito(x + 4.7, cy - 15 * FINO * 0.4 / 2, n, P.acento, 0.4);   // (21/12, el autor: "el 0 no hace falta nunca, es vacio no cero")
     const k = (SEL_FH - 1.4) / 5;   // (el icono fino mide 5 de alto)
-    ctx.save(); ctx.beginPath(); ctx.rect(x + 6.6, cy - SEL_FH / 2 + 0.6, w - 8, SEL_FH - 1.2); ctx.clip();
-    const icx = x + 12.6;
+    ctx.save(); ctx.beginPath(); ctx.rect(x + vx, cy - SEL_FH / 2 + 0.6, vw, SEL_FH - 1.2); ctx.clip();
+    const icx = x + vc;
     // (21/12, el autor: "Si el espacio esta vacio dejar el espacio vacio con alguna representacion de espacio vacio no el misil gris"):
     // sin nada colgado (o sin ese pilon), el PILON PELADO —la barra con sus dos ganchos abiertos—, nada con forma de arma
     if (!(n > 0) || !hay) {
@@ -5853,7 +5927,7 @@ function estanteLuces(h) {
       // (21/12, el autor: "y si esta seleccionado qe diga palabra VACIO sobre el espacio ese")
       if (hay && on && ico !== 'chapitas') {
         ctx.font = 'bold 2.8px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = P.acento;   // ("letra vacio en amarillo")
-        ctx.fillText(T('estanteVacio'), icx, cy + 1.5, w - 9); ctx.textAlign = 'left';
+        ctx.fillText(T('estanteVacio'), icx, cy + 1.5, vw - 1); ctx.textAlign = 'left';
       }
       return;
     }
@@ -5867,6 +5941,7 @@ function estanteLuces(h) {
   fila(0, 'tanque', nTanq, hayTanq, sel === 0, colSel, hayTanq && nTanq > 0 ? TANQUE_VERDE : '#5a6268');
   fila(1, exo ? 'exocet' : 'bomba', nBomba, hayBomba, sel === 1, colSel, nBomba > 0 ? (verde ? SUELTA_COL : '#e6e9ea') : '#5a6268');
   fila(2, 'chapitas', nCh, hayCh, nCh > 0, LUZ.azul, '#7fc6d8');   // (la azul, prendida solo si quedan — 22/12, el autor: "si no hay chaff la luz debe estar apagada")
+  frenteSelector(mando, x, y, sel, hornoHud);
   // la recarga de la bomba (las islas): una rayita bajo su renglon
   if (run.bombaRecarga > 0) { px(x + 5.6, y + 18.4, 11.4, 0.6, '#2a3036'); px(x + 5.6, y + 18.4, Math.max(0.6, 11.4 * run.bombaRecarga), 0.6, P.warn); }
   if (atasc) atascoEstante(x + 11.3, y + 15.5, Math.max(0, 1 - (run.t - (run.atascoT ?? -9)) / 0.9));

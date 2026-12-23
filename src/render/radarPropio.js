@@ -21,7 +21,7 @@ import { RADAR_PROPIO, buqueRadar } from '../data/radar_propio.js';
 // lineas del tubo) metido adentro de una elipse que crece: tenue en el medio, fuerte en el borde, y el
 // centro se va corriendo hacia el horizonte — hacia adelante — mientras se abre.
 const VELO = 0.85;        // la mezcla del borde (el radar verde entra a 0,35-0,6; sobre el mar oscuro hace falta mas)
-const LUZ = 0.16;         // y un poco de luz azul SUMADA: sin ella, de noche o en la bruma el velo no se ve
+const LUZ = 0.27;         // y un poco de luz azul SUMADA: sin ella, de noche o en la bruma el velo no se ve
 export function drawRadarOndas() {
   if (!radarP.tiene || !radarP.ondas.length) return;
   const s = proj(plane.x, plane.y, PZ);
@@ -52,23 +52,37 @@ export function drawRadarOndas() {
     ctx.globalCompositeOperation = 'lighter';
     ctx.globalAlpha = a * LUZ;
     ctx.fill();
-    // LAS LINEAS DEL TUBO, adentro de la burbuja (las mismas del velo verde: una cada dos filas)
-    ctx.clip();
-    ctx.setTransform(ctx.getTransform().scale(1, 1 / k));
-    ctx.globalCompositeOperation = 'source-over';
-    ctx.globalAlpha = a * 0.14;
-    ctx.fillStyle = '#000';
-    const top = Math.floor(-rad * k), bot = Math.ceil(rad * k);
-    for (let y = top; y < bot; y += 2) ctx.fillRect(-rad, y, rad * 2, 1);
     ctx.restore();
-    // EL CANTO, encendido: lo que hace que se lea como frente que avanza
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.globalAlpha = a * 0.7;
-    ctx.strokeStyle = `rgb(${r},${g},${b})`; ctx.lineWidth = 1.2;
-    ctx.beginPath(); ctx.ellipse(x0, cy, rad, rad * k, 0, 0, Math.PI * 2); ctx.stroke();
+    // EL CANTO (23/12/2026, el autor: "[mejorá] … y el que lanza el superetendard"): antes, una elipse de un solo trazo. Ahora el frente tiene cuerpo —el
+    // resplandor, el azul y el filo casi blanco— y atras le sigue un segundo pulso, mas chico y flojo. Fuerte adelante, donde esta el blanco
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    const frente = ctx.createLinearGradient(0, cy - rad * k, 0, cy + rad * k);
+    for (const [t, al] of [[0, 1], [0.45, 0.75], [1, 0.12]]) frente.addColorStop(t, `rgba(${r},${g},${b},${al})`);
+    const claro = ctx.createLinearGradient(0, cy - rad * k, 0, cy + rad * k); claro.addColorStop(0, 'rgba(226,243,255,1)'); claro.addColorStop(0.5, 'rgba(180,222,255,0.5)'); claro.addColorStop(1, 'rgba(180,222,255,0)');
+    const trazo = (q, w, al, c) => { ctx.globalAlpha = a * al; ctx.lineWidth = w; ctx.strokeStyle = c; ctx.beginPath(); ctx.ellipse(x0, cy, rad * q, rad * q * k, 0, 0, Math.PI * 2); ctx.stroke(); };
+    trazo(1, 8, 0.2, frente); trazo(1, 3.4, 0.45, frente); trazo(1, 1, 0.9, claro); if (u > 0.12) trazo(0.84, 1.4, 0.22, frente);
     ctx.restore();
+    ondaMar(e, a, alcance, r, g, b);
   }
+}
+
+/** LA MISMA ONDA SOBRE EL AGUA (23/12): un anillo en el mundo, que se va del avion hacia el horizonte con su estela. Es lo que la hace salir
+ *  HACIA ADELANTE y no quedarse como un circulo pegado a la pantalla. */
+const MAR_R = 330, MAR_N = 26, MAR_ESTELA = 7;
+function ondaMar(e, a, alcance, r, g, b) {
+  const R1 = 6 + Math.pow(e, 1.5) * MAR_R * alcance, borde = R2 => { const L = []; for (let i = 0; i <= MAR_N; i++) { const th = -1.45 + 2.9 * i / MAR_N, p = proj(plane.x + Math.sin(th) * R2, 0, PZ + Math.cos(th) * R2); L.push(p.x, p.y); } return L; };
+  const ancho = 5 + R1 * 0.16; let ant = borde(R1);
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgb(${r},${g},${b})`;
+  const filo = ant;
+  for (let n = 1; n <= MAR_ESTELA; n++) {
+    const q = borde(Math.max(1, R1 - ancho * n / MAR_ESTELA * 2));
+    ctx.globalAlpha = a * 0.6 * Math.pow(1 - (n - 1) / MAR_ESTELA, 1.6); ctx.beginPath(); ctx.moveTo(ant[0], ant[1]);
+    for (let i = 2; i < ant.length; i += 2) ctx.lineTo(ant[i], ant[i + 1]);
+    for (let i = q.length - 2; i >= 0; i -= 2) ctx.lineTo(q[i], q[i + 1]);
+    ctx.closePath(); ctx.fill(); ant = q;
+  }
+  ctx.strokeStyle = '#d6ecff'; ctx.lineWidth = 0.8; ctx.globalAlpha = a * 0.75; ctx.beginPath(); ctx.moveTo(filo[0], filo[1]); for (let i = 2; i < filo.length; i += 2) ctx.lineTo(filo[i], filo[i + 1]); ctx.stroke();
+  ctx.restore();
 }
 
 /** LOS HARRIER EN EL RADAR (15/10): la misma flechita azul de la marca del blanco, encima de cada caza que

@@ -42,6 +42,10 @@ export function T(key, p) {
   return s;
 }
 
+/** UN NUMERO CON DECIMALES como se escribe en cada idioma (23/12, el autor: "En castellano corresponde coma: 0,3 km"). La unidad va aparte,
+ *  con un espacio: dec(km) + ' km'. */
+export const dec = (v, n = 1) => { const s = Number(v).toFixed(n); return LANG === 'es' ? s.replace('.', ',') : s; };
+
 /** Traduce un TEXTO DE DATOS (cartas, album, libro, tutorial...) que se escribio en castellano en su
  *  propio archivo. Acepta: un string (lo busca en data/en/), un { es, en } (elige), un array (traduce
  *  cada uno) o cualquier otra cosa (la devuelve igual). En castellano devuelve el texto tal cual; si

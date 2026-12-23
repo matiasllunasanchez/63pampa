@@ -1,8 +1,8 @@
 // LAS ISLAS REALES — LA RED DEL RADAR EN LAS VISTAS DEL PASILLO (20/11). Los tramos vienen ya proyectados de
 // systems/islas/islas.js `redRadar` (via game.js): [x0, y0, x1, y1, alfa, onda, …]. El de ellos en verde, como la
 // red del pasillo (render/world.js `drawRadarNet`); el nuestro, celeste. La onda que sale del centro, mas brillante.
-import { ctx, W, H } from './ctx.js';
-import { T } from '../core/i18n.js';
+import { ctx, W, H, HOR } from './ctx.js';
+import { T, dec } from '../core/i18n.js';
 import { anilloCercania } from './cercania.js';
 import { RADAR_AMIGO_OP } from '../data/tuning.js';
 
@@ -22,16 +22,34 @@ export function drawRedIslas(R) {
   if (!R || !R.tramos.length) return;
   // (20/12, el autor via DEMO: "en ISLAS el radar amigo bajar a opacidad 20%"): el nuestro, el 20 % del 0,7 de antes (systems/islas/radar3d.js)
   const c = COL[R.bando] || COL.gb, T = R.tramos, k = R.bando === 'arg' ? RADAR_AMIGO_OP : R.visto ? 1 : 0.7;
-  ctx.lineWidth = 1;
-  let ult = null;
+  // (23/12/2026, el autor: "[mejorá] los efectos radar, tanto del buque como el amigo"): la red, mas fina; y la ONDA que nace en el centro, con cuerpo
+  // —un resplandor ancho y sumado, y el filo casi blanco—: es ella la que dice de donde sale. La red propia sigue a su opacidad de siempre (RADAR_AMIGO_OP); su onda sube un poco mas
+  ctx.save(); ctx.lineWidth = 0.6;
+  let ult = null; const amiga = R.bando === 'arg', piso = amiga ? 1 : 0.3;   // (la amiga es tan tenue que no se amontona: entera)
   for (let i = 0; i < T.length; i += 6) {
-    const a = T[i + 4] * k, o = T[i + 5];
-    const m = Math.min(255, 1 + o * 0.6);
+    // contra el horizonte las lineas se amontonan: ahi cada una pesa menos, y la malla se abre a medida que se acerca
+    const a = T[i + 4] * k * (piso + (1 - piso) * Math.min(1, Math.abs((T[i + 1] + T[i + 3]) / 2 - HOR) / 34)), o = T[i + 5], m = Math.min(255, 1 + o * 0.6);
     const col = rgbaDe(Math.min(255, c[0] * m) | 0, Math.min(255, c[1] * m) | 0, Math.min(255, c[2] * m) | 0, a.toFixed(3));
     if (col !== ult) { ctx.strokeStyle = col; ult = col; }   // (21/12) el mismo color no se vuelve a fijar
     ctx.beginPath(); ctx.moveTo(T[i], T[i + 1]); ctx.lineTo(T[i + 2], T[i + 3]); ctx.stroke();
   }
-  ctx.lineWidth = 1;
+  // la onda, en tres escalones de fuerza: un solo camino por escalon (de lejos hay miles de tramos). LO LEJANO VA APARTE Y FLOJO: contra el
+  // horizonte los tramos se amontonan en dos pixeles y, sumados, parecian un rayo blanco. El largo en pantalla dice que tan lejos esta
+  ctx.globalCompositeOperation = 'lighter'; const kO = amiga ? Math.min(1, RADAR_AMIGO_OP * 3.6) : k * 0.6;
+  for (const lejos of [true, false]) for (const [o0, o1, al] of [[0.15, 0.45, 0.3], [0.45, 0.75, 0.6], [0.75, 9, 1]]) {
+    ctx.beginPath(); let hay = false;
+    for (let i = 0; i < T.length; i += 6) {
+      if (T[i + 5] < o0 || T[i + 5] >= o1 || T[i + 4] <= 0.2) continue;
+      if ((Math.abs(T[i + 2] - T[i]) + Math.abs(T[i + 3] - T[i + 1]) < 16 || Math.abs((T[i + 1] + T[i + 3]) / 2 - HOR) < 12) !== lejos) continue;
+      ctx.moveTo(T[i], T[i + 1]); ctx.lineTo(T[i + 2], T[i + 3]); hay = true;
+    }
+    if (!hay) continue;
+    ctx.strokeStyle = `rgb(${c})`;
+    if (lejos) { ctx.lineWidth = 0.6; ctx.globalAlpha = kO * al * (amiga ? 0.6 : 0.35); ctx.stroke(); continue; }
+    ctx.lineWidth = 3.4; ctx.globalAlpha = kO * al * 0.24; ctx.stroke();
+    ctx.strokeStyle = amiga ? '#bfe4ff' : '#8dff9a'; ctx.lineWidth = 0.8; ctx.globalAlpha = kO * al * 0.7; ctx.stroke();
+  }
+  ctx.restore();
 }
 
 // LOS HARRIERS QUE TE PERSIGUEN (systems/islas/islas.js `amenazas`): adelante y en cuadro, un recuadro rojo con la
@@ -43,7 +61,7 @@ export function drawAmenazas(L, t) {
   ctx.font = '5px monospace'; ctx.textAlign = 'center';
   const late = 0.65 + 0.35 * Math.sin(t * 10);
   for (const a of L) {
-    const km = a.misil ? a.n + ' ' + a.seg.toFixed(1) + ' s' : a.dist >= 1000 ? (a.dist / 1000).toFixed(1) + ' km' : Math.round(a.dist) + ' m';
+    const km = a.misil ? a.n + ' ' + dec(a.seg) + ' s' : a.dist >= 1000 ? dec(a.dist / 1000) + ' km' : Math.round(a.dist) + ' m';
     // EL MISIL QUE TE VIENE, AL MINIMO (4/12, el autor: "estan demasiado marcados con cuadrados, no se lee nada… el texto
     // debe aparecer 1 segundo apenas es visible el misil y debe irse"; "los indicadores de donde viene y nombres deben ir AL
     // MINIMO"). De donde viene lo dicen el fogonazo y el humo en el que lo tiro y su estela (teatro.js, proyectiles3d.js):

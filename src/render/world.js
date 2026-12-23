@@ -45,6 +45,7 @@ import { tierraH, tierraPend, hayRelieve, pedreroAt, turbalAt, ruido } from '../
 import { geoActiva, sueloEn, orillaS, ladoEn, playaCerca, playaClase, alturaSuelo, escalaRelieve, bajioFila, bajioEn,
   esTierraEn, geo, geoExterna } from '../core/geografia.js';
 import { P, LAND, CLAND, SKY_ASTRO, RADAR_VERDE } from '../data/palette.js';
+import { estampaAro, espesorAro, haloAro } from './aro_pieza.js';   // (23/12: los aros, piezas con volumen)
 import { ARO_COL, ARO_DORADO, ARO_TELA } from '../data/vientos.js';   // (5/12: los aros de DESTREZA — tipos y colores)
 import { luzDelCielo } from './borde.js';   // (6/12: el brillo del sol de los aviones, en los recortes de lona)
 import { CHUNK_LIFE, ONDA_T, ONDA_R, EYEC_ASIENTO_T } from '../data/despiece.js';
@@ -3123,7 +3124,8 @@ MALV.img.src = '../assets/ui/malvinas.webp';
  *  de la bandera — cejas que bajan en la nariz, ojos con iris, fosas, labios, menton. `R` es el radio del disco; por
  *  tamaño en pantalla: chico (R < 2.5, icono del HUD) disco y rayos de linea; medio, rayos y ojos; grande (R >= 6), la cara. */
 const SOL_ORO = ARO_COL.pasa.sol, SOL_CANTO = ARO_COL.pasa.solOsc;
-function solDeMayo(cx, cy, R, a) {
+const lienzo = () => ctx;
+function solDeMayo(cx, cy, R, a, ctx = lienzo()) {   // (23/12: en cualquier lienzo — render/aro_pieza.js lo hornea)
   ctx.globalAlpha = a;
   if (R < 2.5) {
     ctx.strokeStyle = SOL_ORO; ctx.lineWidth = Math.max(0.8, R * 0.3);
@@ -3200,60 +3202,19 @@ function solDeMayo(cx, cy, R, a) {
   ctx.lineCap = 'butt'; ctx.lineJoin = 'miter';
   ctx.globalAlpha = a;
 }
-/** LA MIRA: las cuatro marcas que cruzan el aro (de adentro hacia afuera) y el punto del medio (o, con `sinPunto`, nada:
- *  en los multiplicadores el medio lo ocupan las Malvinas). */
-function miraAro(cx, cy, rx, ry, tubo, a, sinPunto) {
-  const C = ARO_COL.tiro;
-  ctx.globalAlpha = a; ctx.strokeStyle = C.tubo; ctx.lineWidth = Math.max(1, tubo * 0.8);
-  const i0 = 0.55, i1 = 1.3;
-  ctx.beginPath();
-  ctx.moveTo(cx - rx * i1, cy); ctx.lineTo(cx - rx * i0, cy); ctx.moveTo(cx + rx * i0, cy); ctx.lineTo(cx + rx * i1, cy);
-  ctx.moveTo(cx, cy - ry * i1); ctx.lineTo(cx, cy - ry * i0); ctx.moveTo(cx, cy + ry * i0); ctx.lineTo(cx, cy + ry * i1);
-  ctx.stroke();
-  if (!sinPunto) { ctx.fillStyle = C.tubo; ctx.beginPath(); ctx.arc(cx, cy, Math.max(1, tubo * 0.9), 0, Math.PI * 2); ctx.fill(); }
-}
-/** Un medio (o el entero) de un aro: el canto oscuro, el cuerpo, la luz arriba y la sombra abajo, entre los angulos a0 y a1. */
-function tuboAro(cx, cy, rx, ry, tubo, a, C, prendido, a0, a1) {
-  ctx.globalAlpha = a;
-  ctx.lineWidth = tubo + 2; ctx.strokeStyle = 'rgba(4,8,4,0.85)';
-  ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, a0, a1); ctx.stroke();
-  ctx.lineWidth = tubo; ctx.strokeStyle = prendido ? (C.prendido || C.velo) : C.tubo;
-  ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, a0, a1); ctx.stroke();
-  if (tubo >= 2) {
-    ctx.lineWidth = Math.max(1, tubo * 0.35);
-    ctx.strokeStyle = C.luz; ctx.globalAlpha = a * 0.8;
-    ctx.beginPath(); ctx.ellipse(cx, cy - tubo * 0.2, rx, ry, 0, Math.max(a0, Math.PI * 1.08), Math.min(a1 < a0 ? a1 + Math.PI * 2 : a1, Math.PI * 1.92)); ctx.stroke();
-    ctx.strokeStyle = C.sombra; ctx.globalAlpha = a * 0.45;
-    ctx.beginPath(); ctx.ellipse(cx, cy + tubo * 0.2, rx, ry, 0, Math.max(a0, Math.PI * 0.1), Math.min(a1, Math.PI * 0.9)); ctx.stroke();
-  }
-}
-/** El recorte a una mitad de la pantalla alrededor de `cx` (izquierda o derecha), para los AMBOS. */
-function mitad(cx, izq) { ctx.beginPath(); if (izq) ctx.rect(-9999, -9999, cx + 9999, 29999); else ctx.rect(cx, -9999, 9999, 29999); ctx.clip(); }
-
-/** EL CUERPO DEL ARO en pantalla (sin la sombra ni el xN): el velo, el tubo y el medio de su tipo — el sol (o las Malvinas)
- *  del amarillo, la mira del rojo, mitad y mitad en AMBOS. Lo usan el aro del mundo y el icono del HUD (`aroIcono`). */
-function pintarAro(cx, cy, rx, ry, tubo, a, tipo, prendido, mult, si) {
-  const CP = ARO_COL.pasa, CT = ARO_COL.tiro;
-  const medio = (col, img) => {
-    if (mult && img) {
-      const iw = img.width, ih = img.height, sc = Math.min(rx * 1.05 / iw, ry * 0.8 / ih);
-      ctx.globalAlpha = a * (prendido ? 0.95 : 0.85);
-      ctx.drawImage(img, cx - iw * sc / 2, cy - ry * 0.22 - ih * sc / 2, iw * sc, ih * sc);
-    } else if (col === 'pasa') solDeMayo(cx, cy, Math.min(rx, ry) * 0.3, a);
-  };
-  const lado = (t, izq) => {
-    const Cx = t === 'tiro' ? CT : CP;
-    ctx.save();
-    if (izq !== undefined) mitad(cx, izq);
-    ctx.globalAlpha = a * (t === 'tiro' ? (si ? 0.18 : 0.12) : (si ? 0.3 : 0.22)); ctx.fillStyle = Cx.velo;   // el velo (el del sol, amarillo y un poco mas: 6/12)
-    ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
-    tuboAro(cx, cy, rx, ry, tubo, a, Cx, prendido, 0, Math.PI * 2);
-    if (t === 'tiro') { miraAro(cx, cy, rx, ry, tubo, a, mult); if (mult) medio('tiro', MALV.tiro); }
-    else medio('pasa', MALV.pasa);
-    ctx.restore();
-  };
-  if (tipo === 'ambos') { lado('pasa', true); lado('tiro', false); }
-  else lado(tipo || 'pasa');
+const AROS_DIB = { sol: solDeMayo, get pasa() { return MALV.pasa; }, get tiro() { return MALV.tiro; } };
+/** EL ARO SOLO, sin velo ni dibujo: el que sigue de largo entero despues de que la lona estalla. */
+function cantoAro(cx, cy, rx, ry, a, tipo, mult) { estampaAro(ctx, 'canto', tipo || 'pasa', !!mult, cx, cy, rx, ry, a, Math.abs(ctx.getTransform().a) || 1, AROS_DIB); }
+/** EL CUERPO DEL ARO en pantalla (sin la sombra ni el xN). Lo usan el aro del mundo y el icono del HUD (`aroIcono`).
+ *  (23/12, el autor: "mejora visualmente los aros, tanto de disparo como de atravezar y combinado"): las piezas con volumen de render/aro_pieza.js.
+ *  `atras` { x, y, k }: el mismo aro ESPESOR metros mas alla, para la cara de adentro. */
+const ARO_ESPESOR = 1.3;
+function pintarAro(cx, cy, rx, ry, tubo, a, tipo, prendido, mult, si, atras) {
+  const t = tipo || 'pasa', e = Math.abs(ctx.getTransform().a) || 1;
+  estampaAro(ctx, 'medio', t, mult, cx, cy, rx, ry, a * (si ? 1 : 0.95), e, AROS_DIB);
+  if (atras && rx > 5) espesorAro(ctx, t, cx, cy, rx, ry, atras.x, atras.y, atras.k, tubo, a);
+  if (prendido) haloAro(ctx, t, cx, cy, rx, ry, a * (0.75 + 0.25 * Math.sin(run.t * 9)));
+  estampaAro(ctx, 'canto', t, mult, cx, cy, rx, ry, a, e, AROS_DIB);
 }
 /** EL ICONO DEL HUD (5/12, el autor: "el indicador de aros debe ser identico a los aros que se dibujan"): el mismo aro
  *  del mundo, de frente y a `r` de radio, del tipo que se esta jugando — con el grosor del tubo en la misma proporcion
@@ -3378,10 +3339,8 @@ function dibujarAro(o) {
     const rx = r * Math.max(0.55, Math.cos(Math.atan((c.x - W / 2) / F))), ry = r * Math.max(0.55, Math.cos(Math.atan((c.y - HOR) / F)));
     const tubo = Math.max(1, 0.42 * c.k), ves = (o.vela ?? 1);
     ctx.save();
-    if (o.tipo === 'ambos') {
-      ctx.save(); mitad(c.x, true); tuboAro(c.x, c.y, rx, ry, tubo, ves, ARO_COL.pasa, true, 0, Math.PI * 2); ctx.restore();
-      ctx.save(); mitad(c.x, false); tuboAro(c.x, c.y, rx, ry, tubo, ves, ARO_COL.tiro, true, 0, Math.PI * 2); ctx.restore();
-    } else tuboAro(c.x, c.y, rx, ry, tubo, ves, o.mult ? ARO_DORADO : ARO_COL[o.tipo] || ARO_COL.pasa, true, 0, Math.PI * 2);
+    const f = proj(o.x, o.y, o.z + ARO_ESPESOR); if (rx > 5) espesorAro(ctx, o.tipo || 'pasa', c.x, c.y, rx, ry, f.x, f.y, f.k / c.k, tubo, ves);
+    cantoAro(c.x, c.y, rx, ry, ves, o.tipo, o.mult);
     ctx.restore();
     brilloAro(o, c.x, c.y, rx, ry, tubo, ves);
     return;
@@ -3417,7 +3376,8 @@ function dibujarAro(o) {
   }
   const prendido = si || (o.alin && o.z < 140);
   const mult = !!o.mult;
-  pintarAro(c.x, c.y, rx, ry, tubo, a, tipo, prendido, mult, si);
+  const fondo = proj(o.x, o.y, o.z + ARO_ESPESOR);
+  pintarAro(c.x, c.y, rx, ry, tubo, a, tipo, prendido, mult, si, si ? null : { x: fondo.x, y: fondo.y, k: fondo.k / k });
   brilloAro(o, c.x, c.y, rx, ry, tubo, a);
   // EL MULTIPLICADOR, abajo de las Malvinas y adentro del aro
   // (6/12, el autor: "el numero nomas no me gusta como se acerca"): el tamaño iba de a pixel entero y topeaba en 14 — crecia a
@@ -5133,7 +5093,7 @@ export function drawObjectiveMarker(objectiveDist, info) {
   }
   // CON RADAR, EL CONTACTO SE ROTULA (15/10, el autor: "el radar debe marcarme a distancia donde esta el
   // enemigo con flechitas azules y nombres arriba, en este caso el del objetivo final")
-  if (conRadar) { ctx.restore(); marcaRadar(mx, off, info && info.nombre, info && info.km != null ? info.km + ' KM' : null, fade, exo ? EXO_COL : RADAR_COL); return; }
+  if (conRadar) { ctx.restore(); marcaRadar(mx, off, info && info.nombre, info && info.km != null ? info.km + ' km' : null, fade, exo ? EXO_COL : RADAR_COL); return; }
   if (off === 0) {
     const bob = Math.sin(run.t * 2) * 1.2, ty = HOR - 14 + bob;
     ctx.beginPath();                                    // cuña apuntando hacia abajo, al horizonte
@@ -5351,72 +5311,76 @@ export function drawRadarNet(techo, forzar) {
   // tonel, del giro libre o del banqueo.
   const lean = tiltFade(hzWorld());
   if (lean < 0.02) return;
-  const col = inside ? NET_ADENTRO : NET_AFUERA;
-  const pulse = (inside ? 0.55 + 0.45 * Math.abs(Math.sin(run.t * 6)) : 1) * netVis * lean;
-  // el BARRIDO recorre la profundidad en bucle; `sweepZ` es donde esta ahora
+  const pulse = (inside ? 0.8 + 0.2 * Math.abs(Math.sin(run.t * 6)) : 0.85) * netVis * lean;
   // NADA TRASPASA LA OLA GIGANTE (14/11, el autor: "el radar se ve por encima de la ola"): la malla termina
   // en su cara — lo de atras queda escondido detras de la pared
   let Z1 = NET_Z1;
   for (const g of gigVis) Z1 = Math.min(Z1, g.z - 1);
-  const sweepZ = NET_Z1 - ((run.t / SWEEP_DUR) % 1) * (NET_Z1 - NET_Z0);
-
-  // SUPERFICIE: el techo se rellena tenue para que se lea como un PLANO y no como un puñado de
-  // lineas sueltas. Es lo que hace visible "la zona": por encima de esta chapa te detectan.
-  if (Z1 > NET_Z0 + 2) {
-  const nl = proj(-FLY_X, A, NET_Z0), nr = proj(FLY_X, A, NET_Z0);
-  const fl = proj(-FLY_X, A, Z1), fr = proj(FLY_X, A, Z1);
-  ctx.fillStyle = col;
-  ctx.globalAlpha = (inside ? 0.13 : 0.07) * pulse;
-  ctx.beginPath();
-  ctx.moveTo(nl.x, nl.y); ctx.lineTo(nr.x, nr.y); ctx.lineTo(fr.x, fr.y); ctx.lineTo(fl.x, fl.y);
-  ctx.closePath(); ctx.fill();
-
-  ctx.strokeStyle = col; ctx.lineWidth = 1;
-  // TRAVESAÑOS (lineas de z constante). Se anclan al mundo con run.dist: el primero no esta a una
-  // distancia fija de la camara sino en el proximo multiplo de NET_STEP del terreno.
-  const off = run.dist % NET_STEP;
-  for (let z = NET_Z0 - off; z <= Z1; z += NET_STEP) {
-    if (z < NET_Z0) continue;
-    const l = proj(-FLY_X, A, z), r = proj(FLY_X, A, z);
-    // el travesaño mas cercano al barrido se enciende: es el frente de onda del radar
-    const d = Math.abs(z - sweepZ);
-    const hot = Math.max(0, 1 - d / 34);
-    ctx.globalAlpha = (0.32 + hot * 0.6) * pulse;
-    ctx.beginPath(); ctx.moveTo(l.x, l.y); ctx.lineTo(r.x, r.y); ctx.stroke();
-  }
-  // LARGUEROS (lineas de x constante) fugando al horizonte
-  ctx.globalAlpha = 0.34 * pulse;
-  for (let x = -FLY_X; x <= FLY_X; x += 9.5) {
-    const a = proj(x, A, NET_Z0), b = proj(x, A, Z1);
-    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-  }
-  // BORDES del techo: los dos largueros extremos, bien marcados — son "la linea que no hay que cruzar"
-  ctx.globalAlpha = 0.8 * pulse;
-  for (const sgn of [-1, 1]) {
-    const a = proj(sgn * FLY_X, A, NET_Z0), b = proj(sgn * FLY_X, A, Z1);
-    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-  }
-  // FRENTE DE BARRIDO: la linea viva, mas gruesa, con estela hacia atras (como el haz del radar)
-  for (let i = 0; i < 5; i++) {
-    const z = sweepZ + i * 7;
-    if (z > Z1) break;
-    const l = proj(-FLY_X, A, z), r = proj(FLY_X, A, z);
-    ctx.globalAlpha = (0.55 - i * 0.11) * pulse;
-    ctx.beginPath(); ctx.moveTo(l.x, l.y); ctx.lineTo(r.x, r.y); ctx.stroke();
-  }
-  }
+  if (Z1 > NET_Z0 + 2) hazBuque(A, Z1, pulse, inside);
   // LINEA DE UMBRAL a la profundidad del AVION: "por encima de esto, te ven". Es la lectura que
   // convierte la malla en informacion util y no en decoracion. Solo entra en pantalla cuando el
   // avion se acerca al techo — a PZ la escala es enorme (9.6 px por unidad) y lejos del umbral la
   // linea queda fuera del cuadro, que es justo cuando no hace falta.
-  const t0 = proj(-FLY_X, A, PZ), t1 = proj(FLY_X, A, PZ);
-  if (t0.y > -4 && t0.y < H + 4) {
-    ctx.globalAlpha = pulse;
-    ctx.setLineDash([6, 4]);
-    ctx.beginPath(); ctx.moveTo(t0.x, t0.y); ctx.lineTo(t1.x, t1.y); ctx.stroke();
-    ctx.setLineDash([]);
+  const y = proj(0, A, PZ).y;
+  if (y > -4 && y < H + 4) {
+    const px0 = proj(plane.x, A, PZ).x, q = ctx.createLinearGradient(0, 0, W, 0), m = Math.max(0.05, Math.min(0.95, px0 / W));
+    q.addColorStop(0, 'rgba(141,255,154,0.12)'); q.addColorStop(m, 'rgba(141,255,154,1)'); q.addColorStop(1, 'rgba(141,255,154,0.12)');
+    ctx.fillStyle = q; ctx.globalAlpha = pulse * 0.16; ctx.fillRect(0, y - 1.5, W, 3); ctx.globalAlpha = pulse * 0.9; ctx.fillRect(0, y - 0.3, W, 0.6);
+    // la graduacion, clavada al mundo: al moverte de costado corre, y se lee que esa linea esta AHI y no en el vidrio
+    ctx.globalAlpha = pulse * 0.7;
+    for (let x = -120; x <= 120; x += 4) { const p = proj(x, A, PZ); if (p.x > 0 && p.x < W) ctx.fillRect(p.x - 0.25, y, 0.5, x % 20 === 0 ? 4 : 1.8); }
   }
   ctx.globalAlpha = 1;
+}
+
+// EL HAZ DEL BUQUE (23/12/2026, el autor: "[mejorá] los efectos radar, tanto del buque como el amigo, y el que lanza el superetendard"). Antes era una
+// rejilla de cuadrados que no salia de ningun lado. Ahora sale del BUQUE, que esta al fondo del pasillo: los anillos de distancia nacen en el, los
+// rayos se abren hacia vos y el haz de la antena barre de lado a lado dejando su estela, como en una pantalla de radar tirada a la altura del techo.
+// Los anillos siguen CLAVADOS AL MUNDO (corren con run.dist). Que barra es la firma del radar que TE BUSCA; el tuyo y el amigo son ondas que salen.
+const HAZ_ZC = 330, HAZ_ANG = 0.4, HAZ_ESTELA = 0.2, HAZ_N = 12, HAZ_RAYOS = 0.04;
+/** Un punto del techo: a R metros del buque, con rumbo `th` (0 = derecho hacia vos). */
+const enHaz = (A, th, R) => proj(Math.sin(th) * R, A, HAZ_ZC - Math.cos(th) * R);
+function hazBuque(A, Z1, pulse, inside) {
+  const r0 = th => (HAZ_ZC - Z1) / Math.cos(th), r1 = th => (HAZ_ZC - NET_Z0) / Math.cos(th);
+  const vuelta = run.t / SWEEP_DUR, ida = Math.floor(vuelta) % 2 === 0, f = vuelta % 1, sent = ida ? 1 : -1, tb = sent * (f * 2 - 1) * (HAZ_ANG + HAZ_ESTELA * 0.5);
+  ctx.save(); ctx.lineCap = 'butt';
+  // EL PLANO: apenas un velo, mas cargado hacia el horizonte
+  const yl = proj(0, A, Z1).y, yc = proj(0, A, NET_Z0).y, q = ctx.createLinearGradient(0, yl, 0, yc);
+  q.addColorStop(0, 'rgba(63,174,82,0.34)'); q.addColorStop(0.25, 'rgba(63,174,82,0.12)'); q.addColorStop(1, 'rgba(63,174,82,0.03)');
+  const cuna = (a, b) => { const p = enHaz(A, a, r0(a)), u = enHaz(A, b, r0(b)), v = enHaz(A, b, r1(b)), w = enHaz(A, a, r1(a)); ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(u.x, u.y); ctx.lineTo(v.x, v.y); ctx.lineTo(w.x, w.y); ctx.closePath(); };
+  ctx.globalAlpha = pulse * (inside ? 1 : 0.6); ctx.fillStyle = q; cuna(-HAZ_ANG, HAZ_ANG); ctx.fill();
+  // LOS ANILLOS de distancia y LOS RAYOS, finos: la luz se la da el haz al pasar
+  ctx.strokeStyle = RADAR_VERDE.eje; ctx.lineWidth = 0.7;
+  const off = ((run.dist % NET_STEP) + NET_STEP) % NET_STEP;
+  for (let R = Math.ceil((HAZ_ZC - Z1 - off) / NET_STEP) * NET_STEP + off; R < HAZ_ZC - NET_Z0; R += NET_STEP) {
+    ctx.globalAlpha = pulse * (0.35 + 0.5 * R / HAZ_ZC); ctx.beginPath(); let hay = false;
+    for (let th = -HAZ_ANG; th <= HAZ_ANG + 1e-6; th += HAZ_ANG / 14) { if (R < r0(th) || R > r1(th)) { hay = false; continue; } const p = enHaz(A, th, R); if (hay) ctx.lineTo(p.x, p.y); else ctx.moveTo(p.x, p.y); hay = true; }
+    ctx.stroke();
+  }
+  ctx.globalAlpha = pulse * 0.42; ctx.beginPath();
+  for (let i = -10; i <= 10; i++) { const th = i * HAZ_RAYOS, a = enHaz(A, th, r0(th)), b = enHaz(A, th, r1(th)); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); }
+  ctx.stroke();
+  // EL HAZ: la estela en gajos que se apagan hacia atras, y el filo encendido
+  ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = NET_AFUERA;
+  for (let i = 0; i < HAZ_N; i++) {
+    const a = Math.max(-HAZ_ANG, Math.min(HAZ_ANG, tb - sent * i / HAZ_N * HAZ_ESTELA)), b = Math.max(-HAZ_ANG, Math.min(HAZ_ANG, tb - sent * (i + 1) / HAZ_N * HAZ_ESTELA));
+    if (Math.abs(a - b) < 1e-4) continue;
+    ctx.globalAlpha = pulse * 0.5 * Math.pow(1 - i / HAZ_N, 1.5); cuna(a, b); ctx.fill();
+  }
+  if (Math.abs(tb) < HAZ_ANG) {
+    const a = enHaz(A, tb, r0(tb)), b = enHaz(A, tb, r1(tb));
+    for (const [w, al, c] of [[4, 0.16, NET_AFUERA], [1.8, 0.4, NET_AFUERA], [0.7, 0.95, NET_ADENTRO]]) { ctx.globalAlpha = pulse * al; ctx.lineWidth = w; ctx.strokeStyle = c; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+  }
+  // DE DONDE SALE: la antena, un punto de luz en el fondo
+  const s = proj(0, A, Z1), g = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, 16), gol = 0.55 + 0.45 * Math.max(0, 1 - Math.abs(tb) * 6);
+  g.addColorStop(0, 'rgba(200,255,205,0.9)'); g.addColorStop(0.18, 'rgba(95,208,110,0.45)'); g.addColorStop(1, 'rgba(63,174,82,0)');
+  if (Z1 === NET_Z1) { ctx.globalAlpha = pulse * gol; ctx.fillStyle = g; ctx.save(); ctx.translate(s.x, s.y); ctx.scale(1, 0.4); ctx.translate(-s.x, -s.y); ctx.fillRect(s.x - 16, s.y - 16, 32, 32); ctx.restore(); }
+  // TE TOCO: cuando el haz pasa por tu rumbo y estas arriba, el eco vuelve de vos
+  if (inside) {
+    const mio = Math.atan2(plane.x, HAZ_ZC - PZ), dt = (tb - mio) * sent / (2 * (HAZ_ANG + HAZ_ESTELA * 0.5)) * SWEEP_DUR;
+    if (dt >= 0 && dt < 0.7) { const u = dt / 0.7, c = proj(plane.x, A, PZ), r = 8 + 46 * (1 - (1 - u) * (1 - u)); ctx.strokeStyle = NET_ADENTRO; ctx.lineWidth = 1.2 * (1 - u) + 0.3; ctx.globalAlpha = pulse * (1 - u) * 0.9; ctx.beginPath(); ctx.ellipse(c.x, c.y, r, r * 0.2, 0, 0, Math.PI * 2); ctx.stroke(); }
+  }
+  ctx.restore();
 }
 
 // ---------- LA VISION DEL RADAR ----------
@@ -5482,12 +5446,17 @@ export function drawRadarEscaneo(t) {
   // LA LINEA, mientras barre: el frente encendido y una estela corta que se apaga hacia atras,
   // como el haz de una pantalla de radar
   if (t < ESC_BARRE) {
-    ctx.save();
-    for (let i = 5; i >= 0; i--) {
-      ctx.globalAlpha = 0.95 * (1 - i / 6);
-      ctx.fillStyle = i ? RADAR_VERDE.cerca : RADAR_VERDE.punta;
-      ctx.fillRect(xL - 2 - i * 3, 0, i ? 3 : 2, H);
-    }
+    // (23/12: la estela, un degrade largo y sumado en vez de seis franjas; y el filo con su resplandor)
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    const L = 78, q = ctx.createLinearGradient(xL - L, 0, xL, 0);
+    q.addColorStop(0, 'rgba(63,174,82,0)'); q.addColorStop(0.7, 'rgba(63,174,82,0.14)'); q.addColorStop(1, 'rgba(95,208,110,0.5)');
+    ctx.fillStyle = q; ctx.fillRect(xL - L, 0, L, H);
+    const d = ctx.createLinearGradient(xL, 0, xL + 10, 0); d.addColorStop(0, 'rgba(95,208,110,0.35)'); d.addColorStop(1, 'rgba(95,208,110,0)');
+    ctx.fillStyle = d; ctx.fillRect(xL, 0, 10, H);
+    // los ecos: lo que el haz acaba de tocar queda encendido un momento
+    ctx.fillStyle = RADAR_VERDE.punta;
+    for (let i = 0; i < 26; i++) { const ex = (i * 97.3 + 31) % W, ey = HOR - 26 + (i * 53.7) % (H - HOR - 40), u = (xL - ex) / 90; if (u < 0 || u > 1) continue; ctx.globalAlpha = 0.75 * (1 - u) * (1 - u); const r = 1 + (i % 3) * 0.5; ctx.fillRect(ex - r * 1.6, ey - r / 2, r * 3.2, r); }
+    ctx.globalAlpha = 0.95; ctx.fillRect(xL - 1, 0, 1.2, H);
     ctx.restore();
   }
 }

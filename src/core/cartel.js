@@ -16,8 +16,9 @@
 // dure lo que avisan (el PELIGRO del roce) y se van cuando se termina.
 // `queda`: los segundos que se queda cada cartel (null = CARTEL_QUEDA). LAS ISLAS lo ponen en 3 (21/11, el autor:
 // "que queden 3 segs y se vayan hacia la derecha")
+import { avisoDe } from './aviso.js';
 export const carteles = { vivos: [], queda: null };
-export const CARTEL_ENTRA = 0.22, CARTEL_QUEDA = 2.2, CARTEL_SALE = 0.28;
+export const CARTEL_ENTRA = 0.3, CARTEL_QUEDA = 2.2, CARTEL_SALE = 0.3;   // (23/12: entran corriendo desde la derecha, un poco mas largo)
 const durDe = () => CARTEL_ENTRA + (carteles.queda ?? CARTEL_QUEDA) + CARTEL_SALE;
 // (22/11, el autor: "son una banda de cards cuando aparecen 3 juntas, te tapan la mitad de la pantalla"): DOS a la vez
 const TOPE = 2;
@@ -44,6 +45,9 @@ const SOLTAR_T = 1;   // lo que queda un sostenido despues de apagarse   // cuan
  *  y la segunda linea va grande y en `o.subCol` (el desenlace de la suelta, el PELIGRO). */
 export function cartel(txt, col, sub, o) {
   if (!txt) return;
+  // (23/12, el autor: "ordenemos los avisos, la mayoria no sirve") los que repiten otra cosa no salen: data/avisos.js. Los de `pestana`
+  // tienen su propio lugar y salen siempre
+  if (!(o && o.pestana) && avisoDe(txt, sub, col, o && o.alerta).tono === 'calla') return;
   const v = carteles.vivos;
   const ya = v.find(x => x.txt === txt && x.sub === (sub || null) && !x.id);
   if (ya) { ya.t0 = -1; return; }

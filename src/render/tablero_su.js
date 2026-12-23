@@ -13,7 +13,7 @@
 // LO QUIETO VA HORNEADO (K.horno): panel, adornos, caras, numeros y vidrios. Por cuadro van agujas, numeros y luces.
 import { tinteMetal, filoMetal } from './unaImagen.js';
 import { ctx as LIENZO, DW as W, DH as H, U, SC, fuenteCruda } from './ctx.js';
-import { T } from '../core/i18n.js';
+import { T, dec } from '../core/i18n.js';
 import { cfg, plane } from '../core/state.js';
 import { run } from '../core/run.js';
 import { inp } from '../core/input.js';
@@ -256,7 +256,7 @@ function rumbo(x, y, w, b) {
   if (b.obj == null) return;
   const c = b.rojo ? VF.roja : VF.amb, q = Math.max(x + 4, Math.min(x + w - 4, xc + dif(b.obj) * G)), yt = y + 4.4;
   brasa('flecha' + c, q, yt, 4.5, 5.5, 4.5, 2.5, () => { ctx.fillStyle = c; glow(c, 1); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-2.2, -3); ctx.lineTo(2.2, -3); ctx.fill(); });
-  if (b.dist != null) txtF((b.dist / 1000).toFixed(1) + 'km', x + w - 1, y + C - 2.6, 4.4, c, 'right');
+  if (b.dist != null) txtF(dec(b.dist / 1000) + ' km', x + w - 1, y + C - 2.6, 4.4, c, 'right');
 }
 function horizonte(cx, cy, w, h) {
   const a = -attitude(), po = Math.max(-1, Math.min(1, plane.pitch)) * 6; ctx.save(); ctx.beginPath(); ctx.rect(cx - w / 2, cy - h / 2, w, h); ctx.clip(); ctx.translate(cx, cy); ctx.rotate(a); ctx.translate(0, po);

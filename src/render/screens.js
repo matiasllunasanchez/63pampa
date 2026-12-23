@@ -1664,7 +1664,12 @@ export function txtGlifos(s, x, y) {
 /** Dibuja lo que sigue a la escala de los dialogos (DLG_K), anclado en (ax, ay); `escRect` pasa un rectangulo a lo que se ve. */
 function escalaDesde(ax, ay) { ctx.save(); ctx.translate(ax, ay); ctx.scale(DLG_K, DLG_K); ctx.translate(-ax, -ay); }
 const escRect = (ax, ay, x, y, w, h) => ({ x: ax + (x - ax) * DLG_K, y: ay + (y - ay) * DLG_K, w: w * DLG_K, h: h * DLG_K });
+/** LA CAJA DE LO QUE SE DICE VOLANDO (23/12/2026, el autor: "La propuesta de QUIEN HABLA tambien hagamosla"): el mismo fondo, el mismo canto de
+ *  chapa y el retrato del mismo lado —contra la derecha, con el nombre arriba del texto— en la radio, en la charla y en la grande del tutorial,
+ *  que sale solo con el juego parado. El que habla desde mi cara (drawVozPropia) lleva el canto amarillo: es la unica diferencia, y dice quien. */
+const VOZ_MARCO = { fondo: '#0a0e11', fondoA: 0.95, borde: '#59636a', luz: '#1c262e' };
 export function cajaVN(o) {
+  const vuelo = !o.papel;   // (en tierra, el papel; volando, la de VOZ_MARCO)
   const ease = o.ease === undefined ? 1 : o.ease;
   // FIJA ARRIBA A LA DERECHA (13/12, el autor: la caja del tutorial "se mueve a distintos lugares"; tiene que quedar
   // fija arriba a la derecha, debajo de la cinta del objetivo): `der` — mas angosta, re-partida a su ancho
@@ -1705,7 +1710,7 @@ export function cajaVN(o) {
   // historia la caja suma una fila propia abajo para ANTERIOR / SIGUIENTE (promptAvanzar), asi no comparten lugar con
   // nada. La radio en vuelo no tiene esos controles y no la pide.
   const PIE = o.pie ? maq ? 13 : 10 : 0;
-  const bh = en ? Math.max(PAD_R + PS + ALTO_NOMBRE - 0.5, 6 + rows * FILA) : Math.max(conCara ? PAD_R * 2 + PS + ALTO_NOMBRE : 30, 12 + rows * FILA + accN * 7) + PIE;
+  const bh = en ? Math.max(PAD_R + PS + ALTO_NOMBRE - 0.5, 6 + rows * FILA) : Math.max(conCara ? PAD_R * 2 + PS + (vuelo ? 0 : ALTO_NOMBRE) : 30, 12 + rows * FILA + accN * 7 + (vuelo ? 6 + (o.continuar ? 7 : 0) : 0)) + PIE;
   // `arriba`: la caja cuelga del techo en vez de apoyarse en el piso. La pide la pausa de una LECCION
   // cuando lo que se esta enfocando es la fila de relojes de abajo — la caja la taparia entera.
   const by = en ? en.piso - bh + (1 - ease) * (H - en.piso + bh) : der ? VOZ_DER.Y   // (sin deslizarse: queda clavada en su lugar)
@@ -1720,7 +1725,7 @@ export function cajaVN(o) {
   if (o.papel) fichaPapel(bx, by, bw, bh, 1.5);
   if (en) { ctx.strokeStyle = acento; ctx.lineWidth = 0.7; ctx.strokeRect(bx + 1.7, by + 1.7, bw - 3.4, bh - 3.4); }   // (sobre otra hoja: con marco propio)
   else if (o.papel) { /* la ficha ya esta: la chapa encima dejaba a JUAN en lapiz sobre negro (22/12) */ }
-  else if (LOOK.una) marcoPixel(bx, by, bw, bh, { fondo: UI.negro, borde: UI.chapaLuz, luz: UI.chapaSombra, sombra: UI.chapaSombra });   // (UNA SOLA IMAGEN)
+  else if (LOOK.una) marcoPixel(bx, by, bw, bh, VOZ_MARCO);   // (UNA SOLA IMAGEN)
   else {
     ctx.fillStyle = UI.chapaSombra; ctx.fillRect(bx, by, bw, bh); ctx.fillStyle = UI.chapaLuz; ctx.fillRect(bx, by, bw, 0.67);
     ctx.fillStyle = UI.negro; ctx.fillRect(bx + 1.67, by + 1.67, bw - 3.33, bh - 3.33);
@@ -1728,11 +1733,11 @@ export function cajaVN(o) {
   anotaVoz(bx, by, bw, bh);
   let tx0 = bx + 10, nameX = null;
   if (conCara) {
-    const px0 = bx + 6, py0 = by + PAD_R, ps = PS;
+    const px0 = vuelo ? bx + bw - PAD_R - PS : bx + 6, py0 = by + PAD_R, ps = PS;
     busto(o.cara, px0, py0, ps);   // (sin retrato, la silueta)
     if (LOOK.una) marcoPixel(px0, py0, ps, ps, { borde: acento, bordeA: 0.8 });
     else { ctx.globalAlpha = 0.7; ctx.strokeStyle = acento; ctx.strokeRect(px0 + 0.5, py0 + 0.5, ps - 1, ps - 1); ctx.globalAlpha = 1; }
-    tx0 = px0 + ps + 8; nameX = px0 + ps / 2;
+    if (!vuelo) { tx0 = px0 + ps + 8; nameX = px0 + ps / 2; }
   }
   // EL NOMBRE VA SIEMPRE PEGADO DEBAJO DEL BUSTO, no al fondo del panel. Colgado del fondo se
   // despegaba del retrato apenas la caja crecia con los renglones, y quedaban el busto arriba y
@@ -1745,7 +1750,7 @@ export function cajaVN(o) {
       const nw = ctx.measureText(o.personaje).width;
       if (!en) px(nameX - nw / 2, nameY + 2, nw, 1, acento);
     } else {
-      ctx.textAlign = 'left'; ctx.fillText(o.personaje, tx0, by + 9);
+      ctx.textAlign = 'left'; ctx.fillText(o.personaje, tx0, by + 9.5);
     }
   }
   // LA ACCION — que esta haciendo el que habla, arriba de lo que dice y en otro tono.
@@ -1789,7 +1794,7 @@ export function cajaVN(o) {
     dy = acc.length * 7 + 2;                                   // + el aire que la separa del dialogo
   }
   // la linea (los renglones ya vienen partidos por quien llama)
-  const ty0 = en ? by + (bh - (wrap.length - 1) * FILA) / 2 + 2.5 : (conCara ? by + PAD_R + 6 : by + 13) + dy;   // primer renglon a la altura del busto
+  const ty0 = en ? by + (bh - (wrap.length - 1) * FILA) / 2 + 2.5 : (vuelo ? by + (o.personaje ? 18 : 11) : conCara ? by + PAD_R + 6 : by + 13) + dy;   // primer renglon a la altura del busto
   // TODO A LA IZQUIERDA, dialogo y narracion por igual (pedido de Matias, 29/8/2026).
   //
   // La narracion venia CENTRADA, con este argumento: no la dice nadie, asi que no se alinea contra
@@ -1824,7 +1829,7 @@ export function cajaVN(o) {
   if (o.cursor && Math.sin(t * 14) > -0.5) px(curX, curY - 5, 3, 6, acento);
   // EL DIALOGO QUE FRENA EL JUEGO dice como se sigue (21/11, el autor: "aclarar al final del dialogo, como tiene la
   // campaña, PRESIONAR CUALQUIER TECLA PARA CONTINUAR"): abajo a la derecha, cuando la linea ya termino de escribirse
-  if (o.continuar && o.cursor) continuar(bx + bw - 8, by + bh - 5, t, 'right', 6);
+  if (o.continuar && o.cursor) continuar(bx + bw - 8 - (vuelo && conCara ? PS + PAD_R : 0), by + bh - 5, t, 'right', 6);
   // LA BARRITA DE TIEMPO. Solo la radio en vuelo la trae, y ocupa el lugar del "OK": las dos
   // contestan la misma pregunta —cuanto falta para la proxima linea— y la radio la contesta sola
   // porque el jugador tiene las manos en el avion y no puede apretar nada.
@@ -2074,15 +2079,16 @@ function dibujarOtroCabina(v, k) {
 }
 function cajaOtroCabina(v, k, e, { x, y, total, alto, tw }) {
   ctx.save();
-  ctx.globalAlpha = 0.92 * e; ctx.fillStyle = '#070b0f'; ctx.fillRect(x, y, total, alto); anotaVoz(x, y, total, alto);
-  ctx.globalAlpha = e; ctx.strokeStyle = '#3a4c58'; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, total - 1, alto - 1);
+  ctx.globalAlpha = VOZ_MARCO.fondoA * e; ctx.fillStyle = VOZ_MARCO.fondo; ctx.fillRect(x, y, total, alto); anotaVoz(x, y, total, alto);
+  ctx.globalAlpha = e; ctx.strokeStyle = VOZ_MARCO.borde; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, total - 1, alto - 1);
   const cy = y + Math.round((alto - CAB_CARA) / 2);
-  ctx.fillStyle = '#0d1319'; ctx.fillRect(x + 2, cy, CAB_CARA, CAB_CARA);
+  const xc = x + total - 2 - CAB_CARA;
+  ctx.fillStyle = '#0d1319'; ctx.fillRect(xc, cy, CAB_CARA, CAB_CARA);
   const im = v.cara ? portraitImg(v.cara) : null;
-  if (im) ctx.drawImage(im, x + 2, cy, CAB_CARA, CAB_CARA);
-  ctx.globalAlpha = 0.7 * e; ctx.strokeStyle = P.acento; ctx.strokeRect(x + 2.5, cy + 0.5, CAB_CARA - 1, CAB_CARA - 1);
+  if (im) ctx.drawImage(im, xc, cy, CAB_CARA, CAB_CARA);
+  ctx.globalAlpha = 0.7 * e; ctx.strokeStyle = P.acento; ctx.strokeRect(xc + 0.5, cy + 0.5, CAB_CARA - 1, CAB_CARA - 1);
   ctx.globalAlpha = e;
-  const tx = x + 2 + CAB_CARA + CAB_PAD;
+  const tx = x + CAB_PAD;
   ctx.textAlign = 'left';
   if (v.personaje) { ctx.font = 'bold 5px monospace'; ctx.fillStyle = P.acento; ctx.fillText(v.personaje, tx, y + 7); }
   ctx.font = '5px monospace'; ctx.fillStyle = P.ink;
@@ -2113,7 +2119,7 @@ function dibujarOtro(v, k, yo) {
   ctx.font = 'bold 5px monospace';
   ancho = Math.max(ancho, ctx.measureText(v.personaje || '').width);
   // (25/11) con tres renglones la caja crece por abajo lo que haga falta; con uno o dos queda del alto del retrato
-  const alto = Math.max(CHV_CARA, 12 + (v.wrap.length - 1) * OTRO_FILA + 5), tw = Math.min(W - 2 * VOZ.margen - CHV_CARA - VOZ.aire, Math.ceil(ancho) + OTRO_PAD * 2);
+  const alto = Math.max(CHV_CARA, 13.5 + (v.wrap.length - 1) * OTRO_FILA + 5), tw = Math.min(W - 2 * VOZ.margen - CHV_CARA - VOZ.aire, Math.ceil(ancho) + OTRO_PAD * 2);
   // EN DOS TIEMPOS (pedido del autor, 12/9): PRIMERO ENTRA EL RETRATO desde el borde, y recien
   // cuando esta puesto SALE EL TEXTO de atras de el, hacia la izquierda. Al irse pasa al reves: el
   // texto se guarda detras del retrato y despues el retrato se va. Es el gesto de alguien que
@@ -2137,22 +2143,22 @@ function dibujarOtro(v, k, yo) {
   escalaDesde(ax, ay);
   ctx.save();
   ctx.beginPath(); ctx.rect(0, y - 1, caraX - VOZ.aire, alto + 2); ctx.clip();   // sale DE ATRAS del retrato
-  if (LOOK.una) { marcoPixel(bx, y, tw, alto, { fondo: '#070b0f', fondoA: 0.94, borde: '#4a6070', luz: '#1c262e' }); anotaVoz(bx, y, tw, alto); }
+  if (LOOK.una) { marcoPixel(bx, y, tw, alto, VOZ_MARCO); anotaVoz(bx, y, tw, alto); }
   else {
-    ctx.globalAlpha = 0.94; ctx.fillStyle = '#070b0f'; ctx.fillRect(bx, y, tw, alto); anotaVoz(bx, y, tw, alto);
-    ctx.globalAlpha = 1; ctx.strokeStyle = '#3a4c58'; ctx.strokeRect(bx + 0.5, y + 0.5, tw - 1, alto - 1);
+    ctx.globalAlpha = VOZ_MARCO.fondoA; ctx.fillStyle = VOZ_MARCO.fondo; ctx.fillRect(bx, y, tw, alto); anotaVoz(bx, y, tw, alto);
+    ctx.globalAlpha = 1; ctx.strokeStyle = VOZ_MARCO.borde; ctx.strokeRect(bx + 0.5, y + 0.5, tw - 1, alto - 1);
   }
   ctx.globalAlpha = 1;
   ctx.textAlign = 'left';
   if (v.personaje) {
     ctx.font = 'bold 5px monospace'; ctx.fillStyle = P.acento;
-    ctx.fillText(v.personaje, bx + OTRO_PAD, y + 6);
+    ctx.fillText(v.personaje, bx + OTRO_PAD, y + 7.5);
   }
   // EL TIPEO ES DEL MOTOR: `typed` cuenta sobre el texto ENTERO y se va gastando renglon por renglon
   ctx.font = '5px monospace'; ctx.fillStyle = P.ink;
   let left = v.typed == null ? Infinity : v.typed;      // la radio no se tipea: llega entera
   for (let i = 0; i < v.wrap.length && left > 0; i++) {
-    txtGlifos(v.wrap[i].slice(0, left), bx + OTRO_PAD, y + 12 + i * OTRO_FILA);
+    txtGlifos(v.wrap[i].slice(0, left), bx + OTRO_PAD, y + 13.5 + i * OTRO_FILA);
     left -= v.wrap[i].length + 1;                       // +1: el espacio que se comio el wrap
   }
   // la barrita de tiempo de la radio, al ras del borde de abajo: es la unica forma honesta de decir

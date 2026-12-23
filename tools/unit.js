@@ -5162,3 +5162,16 @@ test('LIMITE DE FPS: uno de cada n cuadros, parejos, en cada monitor', async () 
   const a = corre(144, 'mitad'), b = corre(60, 'mitad', a), c = corre(144, 'mitad', b);   // la ventana cambia de monitor
   assert.ok(Math.abs(b.fps - 60) < 0.6 && Math.abs(c.fps - 72) < 0.6, `al cambiar de monitor: ${b.fps.toFixed(1)} y ${c.fps.toFixed(1)}`);
 });
+
+// LOS AVISOS EN VUELO (23/12, data/avisos.js): la tabla va por la clave del texto; si alguien renombra una, el aviso perderia su tono sin que se note
+test('AVISOS: cada clave existe en los dos idiomas, el tono es de los cuatro y lo callado no sale', async () => {
+  const { AVISOS, TONOS } = await import('../src/data/avisos.js'), { STRINGS } = await import('../src/data/strings.js'), { avisoDe } = await import('../src/core/aviso.js');
+  for (const [k, a] of Object.entries(AVISOS)) {
+    for (const l of ['es', 'en']) assert.ok(STRINGS[l][k] !== undefined, `${k} no esta en strings.js (${l})`);
+    assert.ok(a.tono === 'calla' || TONOS[a.tono], `${k}: tono desconocido «${a.tono}»`);
+    for (const p of ['tit', 'sub']) if (a[p]) assert.ok(a[p].es && a[p].en, `${k}.${p}: falta un idioma`);
+  }
+  assert.equal(avisoDe(STRINGS.es.fogIn).tono, 'dato', 'el banco de niebla es un dato');
+  assert.equal(avisoDe(STRINGS.es.tanques_fuera).tono, 'calla', 'los tanques ya se ven caer');
+  assert.equal(avisoDe('UN TEXTO QUE NO ESTÁ EN LA TABLA').tono, 'dato', 'lo desconocido sale igual, como dato');
+});
