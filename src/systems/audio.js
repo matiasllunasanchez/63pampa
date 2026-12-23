@@ -9,7 +9,7 @@ import { SFXB, SFX_DEF } from '../data/sfx.js';
 import { RAS_MUS, RAS_AGUA, BANDA_ALT, METRALLAS, BALA_AGUA } from '../data/tuning.js';
 import { AUDIO_BLOQUEADO } from '../data/sonido.js';
 import { DURA } from '../data/voces.js';
-import { MEZCLA, FOCO_RADAR, EXPLOSIONES_MAX, METRALLA_TONO, BUS_DE, PERILLAS_SONIDO, VOL_FABRICA } from '../data/mezcla.js';
+import { MEZCLA, FOCO_RADAR, EXPLOSIONES_MAX, CHAPUZON, METRALLA_TONO, BUS_DE, PERILLAS_SONIDO, VOL_FABRICA } from '../data/mezcla.js';
 
 let lastState = 'modeselect';   // ultimo estado conocido, para las llamadas que no lo reciben
 
@@ -364,7 +364,7 @@ export function sfxOne(key, vol, forzar, rate) {
   try { a.currentTime = t0; } catch (e) { }   // offset: arranca N segundos adentro del sample
   // (`rate`: el tono — el trueno de la ola baja de tono con la distancia; sin el, el de siempre)
   a.preservesPitch = false; a.playbackRate = rate || 1;
-  playFaded(a, v, d.fi || 0, d.fo || 0, t0);
+  playFaded(a, v, d.fi || 0, d.fo || 0, t0, d.fin);
   return true;
 }
 
@@ -442,7 +442,7 @@ export function sfxStop(key, fo) {
 // antemano: en el primer play `duration` todavia puede ser NaN, y asi el fundido de salida
 // simplemente no aplica esa vez en lugar de reventar la cuenta.
 let fadeTok = 0;
-function playFaded(a, vol, fi, fo, t0) {
+function playFaded(a, vol, fi, fo, t0, fin) {   // (`fin`: el segundo del archivo donde termina, si la cola es silencio)
   a.volume = fi > 0 ? 0 : vol;
   a.play().catch(() => { });
   if (!fi && !fo) return;
@@ -451,7 +451,8 @@ function playFaded(a, vol, fi, fo, t0) {
   const tok = a.fadeTok = ++fadeTok;
   const tick = () => {
     if (a.fadeTok !== tok || a.paused || a.ended) return;
-    const t = a.currentTime, d = a.duration;
+    const t = a.currentTime, d = fin || a.duration;
+    if (fin && t >= fin) { a.pause(); return; }
     let g = 1;
     if (fi > 0) g = Math.min(g, (t - t0) / fi);
     if (fo > 0 && d > 0) g = Math.min(g, (d - t) / fo);   // d NaN (aun sin metadata) → sin salida
@@ -485,14 +486,45 @@ if (typeof window !== 'undefined') window.__sfxdbg = () => {
 };
 /** TU BALA EN EL AGUA (18/12, el autor via DEMO): un golpe corto (data/sfx.js balaAgua, alternados), por la cercania `z`,
  *  con tope (BALA_AGUA.DT) y azar (PROB, TONO): la rafaga larga suena a agua y no a un tambor */
-export function balaAlAgua(z) {
+export function balaAlAgua(z, vol = 1) {
   const ahora = performance.now() / 1000;
   if (ahora - balaAguaT < BALA_AGUA.DT || Math.random() > BALA_AGUA.PROB) return;
   balaAguaT = ahora;
   const d = SFX_DEF.balaAgua;
-  sfxOne('balaAgua', d.v * BALA_AGUA.V * cercania(z), false, 1 + (Math.random() * 2 - 1) * BALA_AGUA.TONO);
+  sfxOne('balaAgua', d.v * BALA_AGUA.V * vol * cercania(z), false, 1 + (Math.random() * 2 - 1) * BALA_AGUA.TONO);
 }
 let balaAguaT = -1;
+/** ALGO CAYO AL AGUA (23/12, el autor: "todo lo que genere splashs"): `tam` 1 chico, 2 medio, 3 grande; `z` a cuantos metros de la camara.
+ *  Lo llama quien levanta la salpicadura (core/fx.js y las islas); aca se junta y suena una vez por cuadro, la mas fuerte de cada grupo
+ *  (`pasoChapuzones`). Los numeros, en data/mezcla.js CHAPUZON. La espuma de las olas, la lluvia y tu rociada no pasan por aca. */
+const chapCola = [], chapSuena = [], chapVistos = [];
+let chapUlt = '', chapT = -1e9, chapV = 0;
+export function chapuzon(tam, z) { if (!muted && z > -120 && chapCola.length < 40) chapCola.push({ tam, z: Math.abs(z || 0) }); }   // (lo que quedo atras tambien se aleja; a mas de 120 m, nada)
+function pasoChapuzones() {
+  if (!chapCola.length) return;
+  let m = null;
+  for (const q of chapCola) { const C = CHAPUZON[q.tam]; q.v = C.v * cercania(q.z / C.LEJOS); if (!m || q.v > m.v) m = q; }
+  chapCola.length = 0;
+  const C = CHAPUZON[m.tam], ahora = performance.now() / 1000;
+  if (ahora - chapT < (m.tam === 1 ? CHAPUZON.JUNTO_CHICO : CHAPUZON.JUNTO) && m.v <= chapV * 1.25) return;   // (la misma caida, o un pedazo del mismo grupo)
+  for (let i = chapSuena.length - 1; i >= 0; i--) if (chapSuena[i].a.paused || chapSuena[i].a.ended) chapSuena.splice(i, 1);
+  if (chapSuena.length >= CHAPUZON.VOCES) {   // LLENO: entra solo si es mas fuerte que la mas floja, y la corta
+    let f = 0; for (let i = 1; i < chapSuena.length; i++) if (chapSuena[i].v < chapSuena[f].v) f = i;
+    if (chapSuena[f].v >= m.v) return;
+    const s = chapSuena.splice(f, 1)[0]; s.a.fadeTok = ++fadeTok; s.a.pause();
+  }
+  const roto = k => { const p = sfxPool[SFX_DEF[k].f[0]]; return !!p && p.a.some(a => a && a.error); };
+  const hay = C.son.filter(k => k !== chapUlt && sfxSrc(k) && !roto(k));
+  // el primero de la lista es el de su tamaño: sale siempre que no haya sido el anterior
+  const k = hay[0] === C.son[0] ? hay[0] : hay[(Math.random() * hay.length) | 0];
+  if (!k || !sfxOne(k, SFX_DEF[k].v * m.v, false, C.tono * (0.95 + Math.random() * 0.1))) return;
+  chapUlt = k; chapT = ahora; chapV = m.v;
+  const p = sfxPool[SFX_DEF[k].f[0]], a = p.a[(p.i - 1) % 3];
+  for (let i = chapSuena.length - 1; i >= 0; i--) if (chapSuena[i].a === a) chapSuena.splice(i, 1);
+  chapSuena.push({ a, v: m.v });
+  chapVistos.push({ k, tam: m.tam, z: Math.round(m.z || 0), v: +a.volume.toFixed(3) }); if (chapVistos.length > 30) chapVistos.shift();
+}
+if (typeof window !== 'undefined') window.__chapuz = () => { const s = JSON.stringify(chapVistos); chapVistos.length = 0; return s; };   // (sonda: lo que sono desde la ultima vez)
 /** EL SONIDO DE UN BALAZO EN EL AGUA (21/11, el autor: "sonidos de agua aleatorios por cada efecto de agua que aparece"):
  *  uno de los dos salpicones, a volumen al azar; `cerca` 0..1 lo sube cuanto mas cerca cayo */
 export function salpicon(cerca = 0.5) { sfxOne('agua' + ((Math.random() * 2) | 0), Math.min(1, (0.55 + 0.45 * cerca) * (0.8 + Math.random() * 0.2))); }
@@ -501,6 +533,7 @@ export function salpicon(cerca = 0.5) { sfxOne('agua' + ((Math.random() * 2) | 0
 const slowPrev = {};
 export function updateSfx(dt, w) {
   for (const k of SFX_LOOP_KEYS) sfxTgt[k] = 0;
+  pasoChapuzones();
   // EL FOCO DEL RADAR (data/mezcla.js): te estan pintando (DETECTANDO) o el verde suena cerca del techo
   focoMeta = muted || enPausa ? 0 : Math.max(detOn ? 1 : 0, rvOn ? rvCerca : 0);
   tickFoco(dt);

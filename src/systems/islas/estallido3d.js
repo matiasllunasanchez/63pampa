@@ -10,6 +10,7 @@ import { HORNO_VIEJO } from '../../data/horno.js';
 import { PARTES_HOJA } from '../../data/despiece.js';
 import { P as PAL } from '../../data/palette.js';
 import { marco } from './islas.js';
+import { chapuzon } from '../audio.js';
 import { upgrade } from '../../core/upgrade.js';
 import { HOJAS } from '../../core/hojas_explosion.js';   // (23/12, UPGRADE: las explosiones nuevas)
 const THREE = window.THREE || null;
@@ -171,6 +172,7 @@ function pasoPartes(dt, suelo) {
       const h = suelo(o.x, o.z);
       if (o.y < h + o.tam * 0.25) {
         if (h <= 0.5) {   // EL MAR: se hunde con un chapuzon
+          suenaAgua(1, o.x, o.z);
           bola({ x: o.x, y: h + 1, z: o.z, vx: 0, vy: rnd(8, 14), vz: 0, t: 0, d: 0, vida: 0.9, r0: 2, r1: 7 + o.tam,
             c0: [0.95, 0.97, 1], c1: [0.8, 0.85, 0.88], a0: 0.9, a1: 0, suma: false, g: 14 });
           s.userData.v = null; s.visible = false; continue;
@@ -250,7 +252,7 @@ function nuevo(e, suelo) {
   if (imp) { imp(e, e.esc || 1, suelo); return; }
   const k = e.esc || 1, agua = e.tipo === 'agua';
   // EL AGUA: la columna (28/11), no la bola de rocio
-  if (agua) { columnaAgua(e, k * 1.1); return; }
+  if (agua) { if (!e.callado) suenaAgua(3, e.x, e.z); columnaAgua(e, k * 1.1); return; }
   if (e.tipo === 'avion') despiece(e);
   const neo = nuevas(), piso = neo ? suelo(e.x, e.z) : 0;
   if (neo && !agua) reventon(e, 30 * k, { suelo: e.tipo !== 'avion' && e.y - piso < 6 * k + 2, piso: Math.max(0, piso) });
@@ -312,6 +314,7 @@ function pasoChapas(dt, suelo) {
       const h = suelo(o.x, o.z);
       if (o.y < h + o.tam * 0.2) {
         if (h <= 0.5) {   // al mar: un chapuzon chico (las grandes) y se hunde
+          if (o.tam > 1.6) suenaAgua(1, o.x, o.z);
           if (o.tam > 1.6) bola({ x: o.x, y: h + 0.5, z: o.z, vx: 0, vy: rnd(5, 9), vz: 0, t: 0, d: 0, vida: 0.6, r0: 1, r1: 2.5 + o.tam,
             c0: [0.95, 0.97, 1], c1: [0.8, 0.85, 0.88], a0: 0.85, a1: 0, suma: false, g: 14 });
           s.userData.v = null; s.visible = false; continue;
@@ -366,7 +369,9 @@ function pasoEmisores(dt) {
   }
 }
 /** El chapuzon de lo que pega en la linea de flotacion. */
-function salpicadura(e, k, n) { columnaAgua(e, k * 0.55, n / 12); }
+/** Su sonido, por la distancia en el mapa (se ve de mas lejos que en el pasillo: un cuarto). */
+export function suenaAgua(tam, x, z) { const m = marco(); chapuzon(tam, Math.hypot(x - m.x, z - m.z) * 0.25); }
+function salpicadura(e, k, n) { suenaAgua(3, e.x, e.z); columnaAgua(e, k * 0.55, n / 12); }
 /** LA COLUMNA DE AGUA EN 3D (28/11, el autor: "las tres del agua en pasillo e isla"): la misma que dibuja el pasillo
  *  (render/columna.js), hecha de bocanadas — un TALLO angosto que sube de golpe, la CORONA que se abre arriba y cae, el
  *  ANILLO de espuma que se abre en el agua y las GOTAS con gravedad. `k` la escala (1 = la de una bomba), `m` cuanto. */

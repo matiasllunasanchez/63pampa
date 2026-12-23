@@ -272,13 +272,13 @@ export function paso(dt, P, pz, boom, jugando) {
     if (T.salpT <= 0) {
       T.salpT = 0.18 + rnd() * 0.35;
       const d = 60 + rnd() * 260, l = (rnd() - 0.5) * 90, x = P.x + sy * d + cy * l, z = P.z - cy * d + sy * l;
-      if (enAgua(x, z)) { boom(x, 0, z, 0.35 + rnd() * 0.3, 'agua'); salpicon(1 - Math.min(1, (d + Math.abs(l)) / 350)); }
+      if (enAgua(x, z)) { boom(x, 0, z, 0.35 + rnd() * 0.3, 'agua', 0, 0, true); salpicon(1 - Math.min(1, (d + Math.abs(l)) / 350)); }
     }
     if (T.columnaT <= 0) {
       T.columnaT = 2.2 + rnd() * 1.6;
       // la columna cae SOBRE tu rumbo, un poco adelante: castiga volar derecho, como el 4,5" del pasillo
       const d = 140 + rnd() * 200, l = (rnd() - 0.5) * 30, x = P.x + sy * d + cy * l, z = P.z - cy * d + sy * l;
-      if (enAgua(x, z)) { boom(x, 0, z, 1.6, 'agua'); sfxOne('aguaColumna', 0.8 + rnd() * 0.2); }
+      if (enAgua(x, z)) { boom(x, 0, z, 1.6, 'agua', 0, 0, true); sfxOne('aguaColumna', 0.8 + rnd() * 0.2); }
     }
     break;
   }

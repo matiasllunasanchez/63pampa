@@ -110,6 +110,9 @@ const MODOS = {
   // claramente y extender el blur quiza hacia el extremo derecho" / "en general en el poder rasante"): en el rasante el
   // foco se corre del avion hacia el centro (`corre`), es mas ancho (`nitido`/`alcance`, y el tunel con el), y una BANDA
   // nitida sigue al horizonte de punta a punta (`horiz`: medio alto nitido y el fundido, en pixeles de mundo)
+  // LA VELOCIDAD SOLA (23/12, el autor: "a partir del 80% de potencia y/o cierta velocidad deberia haber algo de blur en los costados"): el mismo
+  // barrido, corto y solo en los bordes; crece con la potencia y se convierte en el del turbo sin saltos (`mezcla`, abajo). Casi no oscurece.
+  velocidad: { estirado: 1.20, a: 0.10, dentro: 130, fuera: 300, col: '4,7,12', nitido: 78, alcance: 236 },
   rasante:  { estirado: 1.45, a: 0.42, dentro: 110, fuera: 300, col: '207,227,223', corre: 0.55, nitido: 60, alcance: 260, horiz: [10, 26], derecha: [0.62, 0.7] },
 };
 
@@ -147,12 +150,23 @@ export const BLUR_DBG = { t: 0, m: 0, r: 0, modo: '' };
 // LAS DOS INTENSIDADES VIVAS, 0..1 — la unica memoria del modulo. Van separadas y no en una sola
 // porque el turbo y el momentum pueden estar puestos AL MISMO TIEMPO, y ahi el marco tiene que ser
 // el del momentum aunque el barrido ya lo estuviera poniendo el turbo.
-let fT = 0, fM = 0, fR = 0;
+let fT = 0, fM = 0, fR = 0, fV = 0;
 let a = null, b = null, ga = null, gb = null;   // lienzos auxiliares, a media resolucion
 
 /** ¿Esta activo el desenfoque? Unico lugar que sabe cual es el valor apagado. */
 const desenfoqueOn = () => cfg.desenfoque !== 'off';
 
+/** Del caracter de la velocidad sola al del turbo, segun cuanto turbo entro. */
+function mezcla(u) {
+  const V = MODOS.velocidad, T = { ...MODOS.turbo, nitido: NITIDO, alcance: ALCANCE }, o = { col: V.col };
+  for (const k of ['estirado', 'a', 'dentro', 'fuera', 'nitido', 'alcance']) o[k] = V[k] + (T[k] - V[k]) * u;
+  return o;
+}
+/** CUANTA VELOCIDAD, 0..1: la potencia del REGULADOR del 80 al 100 %, o ir rapido de verdad con cualquier manejo (150 → 215 m/s). `gas` null = sin palanca. */
+export function golpeDeVelocidad(gas, spd) {
+  const r = (v, a, b) => Math.max(0, Math.min(1, (v - a) / (b - a)));
+  return Math.max(gas == null ? 0 : (0.35 + 0.65 * r(gas, 0.8, 1)) * (gas >= 0.8 ? 1 : 0) * r(spd, 45, 80), r(spd, 150, 215));
+}
 function lienzos() {
   if (a) return;
   a = document.createElement('canvas'); a.width = W * SC; a.height = H * SC;
@@ -178,18 +192,19 @@ function lienzos() {
  *  salto y de que cada uno traiga su marco. Van por parametro y no leyendo `run.boost` para que el
  *  PODER RASANTE pueda encender el mismo barrido el dia que se quiera.
  */
-export function drawDesenfoque(turbo, momento, ras) {
+export function drawDesenfoque(turbo, momento, ras, vel = 0) {
   const on = desenfoqueOn();
   const lim = v => on ? Math.max(0, Math.min(1, v || 0)) : 0;
   fT += (lim(turbo) - fT) * RAMPA;
   fM += (lim(momento) - fM) * RAMPA;
   fR += (lim(ras) - fR) * RAMPA;
+  fV += ((momento || ras ? 0 : lim(vel) * 0.72) - fV) * RAMPA * 0.6;   // (los otros dos traen su propio marco)
   BLUR_DBG.t = +fT.toFixed(3); BLUR_DBG.m = +fM.toFixed(3); BLUR_DBG.r = +fR.toFixed(3);
   // EL BARRIDO ES UNO SOLO. Los estados pueden pisarse (turbo adentro del momentum), y sumarlos
   // llevaria el cuadro a negro: manda el que este mas presente, y el suyo es el caracter que se ve.
-  const f = Math.max(fT, fM, fR);
-  if (f < 0.004) { fT = fM = fR = 0; BLUR_DBG.modo = ''; return; }
-  const MOD = f === fM ? MODOS.momentum : f === fR ? MODOS.rasante : MODOS.turbo;
+  const f = Math.max(fT, fM, fR, fV);
+  if (f < 0.004) { fT = fM = fR = fV = 0; BLUR_DBG.modo = ''; return; }
+  const MOD = f === fM ? MODOS.momentum : f === fR ? MODOS.rasante : fV > 0.01 ? mezcla(fT) : MODOS.turbo;
   BLUR_DBG.modo = MOD === MODOS.momentum ? 'momentum' : MOD === MODOS.rasante ? 'rasante' : 'turbo';
   lienzos();
 

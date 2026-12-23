@@ -5,11 +5,18 @@
 import { ctx } from './ctx.js';
 import { luz } from './brillo.js';
 import { techoGigante } from './world.js';
+import { upgrade } from '../core/upgrade.js';
 
 function trazo(pts, a, ancho) {
   ctx.beginPath();
   ctx.moveTo(pts[0][0], pts[0][1]);
   for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+  // (23/12, UPGRADE) el resplandor se abre de a poco alrededor de un nucleo fino, en vez de un borde celeste parejo
+  if (upgrade('cielo')) {
+    ctx.save(); ctx.lineJoin = 'round'; ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = '#6f8dff';
+    for (const [w, k] of [[14, 0.05], [8, 0.08], [4, 0.16], [2.2, 0.3]]) { ctx.globalAlpha = a * k; ctx.lineWidth = ancho * w * 0.8; ctx.stroke(); }
+    ctx.restore(); ctx.globalAlpha = a; ctx.strokeStyle = '#f7f9ff'; ctx.lineWidth = ancho * 0.75; ctx.stroke(); return;
+  }
   ctx.globalAlpha = a * 0.45; ctx.strokeStyle = '#9fb4ff'; ctx.lineWidth = ancho + 2; ctx.stroke();
   ctx.globalAlpha = a; ctx.strokeStyle = '#f4f6ff'; ctx.lineWidth = ancho; ctx.stroke();
 }

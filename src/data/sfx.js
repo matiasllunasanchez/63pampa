@@ -60,6 +60,13 @@ export const SFX_DEF = {
   // salpicones (highpass y -18 LUFS); systems/audio.js `balaAlAgua` los alterna y les pone tope (BALA_AGUA, data/tuning.js)
   balaAgua: { f: ['ammo/near_gunshot_attack/water_splashs/bala_agua_0.mp3', 'ammo/near_gunshot_attack/water_splashs/bala_agua_1.mp3', 'ammo/near_gunshot_attack/water_splashs/bala_agua_2.mp3', 'ammo/near_gunshot_attack/water_splashs/bala_agua_3.mp3'], v: 0.5, alt: true },
   aguaColumna: { f: ['ammo/near_gunshot_attack/water_splashs/freesound_community-water-explosion-1-87160.mp3'], v: 0.2 },
+  // LO QUE CAE AL AGUA (23/12, el autor: "te agrege sonidos de splashes … todo lo que genere splashs"): cuatro golpes de agua que elige
+  // systems/audio.js `chapuzon` por el tamaño de la salpicadura. `offset` saltea lo que tarda cada archivo en llegar a su golpe (0,31 / 0,06 /
+  // 0,27 / 0,51 s), para que caiga con la columna dibujada; `fin`: el grande trae 8 s y desde los 4 es casi silencio
+  splashGrande: { f: ['terrain/splashes/soumages-big-waterspalsh-374842.mp3'], v: 0.9, offset: 0.12, fin: 4, fo: 0.6 },
+  splashSeco: { f: ['terrain/splashes/freesound_community-splash-by-blaukreuz-6261.mp3'], v: 0.75 },
+  splashA: { f: ['ammo/near_gunshot_attack/water_splashs/universfield-water-splash-02-352021.mp3'], v: 1, offset: 0.12 },   // (los de agua0 y agua1, con su golpe adelantado)
+  splashB: { f: ['ammo/near_gunshot_attack/water_splashs/universfield-water-splash-199583.mp3'], v: 0.9, offset: 0.33 },
   body: { f: ['body/body_hit0.wav', 'body/body_hit1.wav', 'body/body_hit2.wav', 'body/body_hit3.wav'], v: 0.75 },
   // explosiones por contexto
   // (7/12, el autor: "el volumen de la explosion del avion esta MUY ALTA con respecto al resto"): los archivos de la extra

@@ -13,7 +13,9 @@ import { run } from '../core/run.js';
 import { CH_BOX, CH_DERIVA_V } from '../data/tuning.js';
 // el verde de "esta entrando nafta": el mismo de la suelta, que en este juego quiere decir "ahora si"
 const CAJA_VERDE = '#7fe07a';
-import { snapshot } from '../systems/chancha.js';
+import { snapshot, compaCarga } from '../systems/chancha.js';
+import { upgrade } from '../core/upgrade.js';
+import { helices, dibujaCita } from './manguera_nueva.js';
 import * as enemyArt from './enemies.js';
 import { flechaIn } from './rotulo.js';
 
@@ -58,7 +60,9 @@ export function drawChancha() {
   // hace leer como helice son LAS PALAS — cuatro, como la Hamilton Standard del C-130 —, finas y
   // girando a una velocidad que el ojo sigue, con el barrido apenas insinuado y el cubo al centro.
   const HEL_D = 2.64;                                  // diametro del disco, en unidades de mundo
-  for (let i = 0; i < 4; i++) {
+  const nuevo = hoja && upgrade('aviones');   // (23/12, UPGRADE: helices, mangueras y canastas al pixel del mar y con la luz del clima, render/manguera_nueva.js)
+  if (nuevo) helices([0, 1, 2, 3].map(i => { const a = enemyArt.anclaje('chancha', i, s.x, { centerY: s.y }, k, bank); return { x: a.x, y: a.y, r: Math.max(1.5, HEL_D * k / 2) }; }));
+  else for (let i = 0; i < 4; i++) {
     const a = hoja ? enemyArt.anclaje('chancha', i, s.x, { centerY: s.y }, k, bank) : null;
     const f = [-0.34, -0.19, 0.19, 0.34][i];
     const hx = a ? a.x : s.x + w * f;
@@ -108,6 +112,8 @@ export function drawChancha() {
   const pi = hoja ? enemyArt.anclaje('chancha', 5, s.x, { centerY: s.y }, k, bank) : null;
   const oD = pd || { x: s.x + w * 0.37, y: bodyY + h * 0.2 };
   const oI = pi || { x: 2 * s.x - oD.x, y: oD.y };
+  if (nuevo) dibujaCita(c, oD, oI, compaCarga());
+  else {
   // (23/11) LAS DOS CARGAN: cada canasta va donde esta en el MUNDO (la de babor ya no es un espejo en pantalla),
   // porque la caja de cualquiera de las dos tiene que estar exactamente donde se la ve. `c.lado` dice cual es la
   // de la cita ahora (la mas cercana); la otra se ve igual, solo un poco mas tenue.
@@ -120,6 +126,7 @@ export function drawChancha() {
   manguera(oD, bD, k, c.lado > 0 ? flujo : null);
   canasta(bO, false, 0.85);
   canasta(b, c.conn, 1);
+  }
 
   // LA CAJA — donde hay que meterse y SOSTENERSE (pedido del autor 24/9). Tres estados, y el color es
   // todo el mensaje:

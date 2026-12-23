@@ -23,7 +23,7 @@ import { FAUNA, FAUNA_VISTA } from '../data/fauna.js';
 import { FLY_X, SPAWN_Z } from '../data/tuning.js';
 import { T } from '../core/i18n.js';
 import { P } from '../data/palette.js';
-import { sfxOne } from './audio.js';
+import { sfxOne, chapuzon } from './audio.js';   // (chapuzon: la ballena que sale y la que cae; el delfin suena con su pique)
 
 const bichos = [];
 const prox = {};
@@ -310,8 +310,8 @@ export function step(dt, siembra, PZ) {
     o.u = u;
     o.y = B.C0 + (B.C1 - B.C0) * Math.sin(Math.PI * u);
     // el agua que levanta al salir y al volver a entrar
-    if (!o.salpico && o.y + B.MEDIO > 0) { o.salpico = true; (grande(o.sp) ? espumaRompe : piqueAgua)(o.x, 0, o.z); }
-    if (o.salpico && !o.entro && u > 0.5 && o.y + B.MEDIO * 0.3 < 0) { o.entro = true; (grande(o.sp) ? espumaRompe : piqueAgua)(o.x, 0, o.z); }
+    if (!o.salpico && o.y + B.MEDIO > 0) { o.salpico = true; if (grande(o.sp)) chapuzon(3, o.z); (grande(o.sp) ? espumaRompe : piqueAgua)(o.x, 0, o.z); }
+    if (o.salpico && !o.entro && u > 0.5 && o.y + B.MEDIO * 0.3 < 0) { o.entro = true; if (grande(o.sp)) chapuzon(3, o.z); (grande(o.sp) ? espumaRompe : piqueAgua)(o.x, 0, o.z); }
     // LA CAJA: de costado cuando cae (la ballena despues de la cumbre), parada al subir
     const ancho = grande(o.sp) && o.modo === 'salta' ? (u > 0.6 ? B.ANCHO_H : B.ANCHO_V) : B.ANCHO;
     const arriba = o.y + (grande(o.sp) && o.modo === 'salta' && u > 0.6 ? B.MEDIO * 0.5 : B.MEDIO);

@@ -465,8 +465,8 @@ function bombas(dt, m) {
 // camaras"): las del pasillo son de pantalla (core/fx.js, con `proj`) y desde arriba no se veian. Estas van en el
 // MAPA: se anotan aca y las dibuja systems/islas/estallido3d.js (three-arena.js las toma cada cuadro).
 const ESTALLIDOS = [];
-export function estallido(x, y, z, esc = 1, tipo = 'fuego', vx = 0, vz = 0) {
-  if (ESTALLIDOS.length < 16) ESTALLIDOS.push({ x, y, z, esc, tipo, vx, vz });
+export function estallido(x, y, z, esc = 1, tipo = 'fuego', vx = 0, vz = 0, callado = false) {   // (`callado`: el agua que ya trae su sonido)
+  if (ESTALLIDOS.length < 16) ESTALLIDOS.push({ x, y, z, esc, tipo, vx, vz, callado });
 }
 /** Los estallidos nuevos de este cuadro (y se vacia la cola). */
 export function tomarEstallidos() { const o = ESTALLIDOS.slice(); ESTALLIDOS.length = 0; return o; }

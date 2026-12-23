@@ -238,6 +238,7 @@ export function estelaVuelo(dt, o) {
   const seco0 = !!(o.pista || o.tierra);
   const rayaI = seco0 ? 0 : canto * Math.max(0, Math.min(1, 1 - altPunta / C.ALT));
   const tipX = plane.x + Math.sign(sn || 1) * semi * Math.abs(Math.cos(fi));
+  const poderAgua = !!o.ras && Math.abs(run.t - run.rocioRasT) < 0.25;   // (el surco de la punta tambien es suyo)
   run.cantoAgua = seco0 ? 0 : canto * Math.max(0, Math.min(1, 1 - alt / ESTELA_ALT));
   if (lowI > 0 && !o.pista && !o.tierra) {
     // LA ESTELA DENSA (16/12, el autor: "con la concentracion vi una estela en el agua que me encanto"): la estela siembra un
@@ -249,7 +250,7 @@ export function estelaVuelo(dt, o) {
     for (let j = n - 1; j >= 0; j--) {
       const f = j / n;   // 0 = ahora · cerca de 1 = el cuadro anterior
       wake.push({ x: plane.x + (estelaX - plane.x) * f || plane.x, z: PZ - paso * f, i: lowI * (1 - C.APAGA * canto), seed: Math.random() * 100, d: run.derrapeAgua || 0,   // seed: motas estables · d: patinazo del derrape
-        tx: tipX, ti: rayaI, tl: Math.sign(sn || 1) });
+        tx: tipX, ti: poderAgua ? 0 : rayaI, tl: Math.sign(sn || 1) });
     }
     while (wake.length > 150) wake.shift();
     estelaX = plane.x;
@@ -269,14 +270,15 @@ export function estelaVuelo(dt, o) {
   // pero no esta atado, porque la densidad del rocio no tiene por que seguir a otro efecto.
   // (16/12, LA ESTELA DENSA) en camara lenta las gotas viven mas cuadros y se juntan muchas mas en pantalla: bien pegado al
   // agua y sin la concentracion, nacen ESTELA_DENSA.ROCIO veces mas para la misma nube
+  const aguaRas = !!o.ras && Math.abs(run.t - run.rocioRasT) < 0.25;   // (23/12: el agua del poder la dibuja render/rociada_ras.js)
   const densa = alt <= ESTELA_DENSA.ALT && !run.tempoVisual ? ESTELA_DENSA.ROCIO : 1;
-  const nSpray = Math.round((alt < 2.8 ? 6 : alt < BANDA_ALT ? 3 : alt < 7 ? 1 : 0) * (o.mas || 1) * (1 - C.APAGA * canto) * densa);
+  const nSpray = aguaRas ? 0 : Math.round((alt < 2.8 ? 6 : alt < BANDA_ALT ? 3 : alt < 7 ? 1 : 0) * (o.mas || 1) * (1 - C.APAGA * canto) * densa);
   // LA PUNTA QUE CORTA EL AGUA (CANTO_AGUA): una cortina fina que sale de la punta de abajo, para arriba y hacia afuera
   // (16/12, el autor: "el chorro del ala no sigue los 45°") CON EL PODER, el agua se barre por el eje de la hoja (AGUA_RAS_GRADOS)
   // girado con el ala alabeada en pantalla (run.alaGiro, render/plane.js): ni la cortina ni el rocio caen derecho
   const giroA = o.ras && run.t - run.alaT < 0.25 ? (run.alaGiro || 0) : 0;
   const gB = o.ras ? AGUA_RAS_GRADOS * Math.PI / 180 + giroA : 0, bX = -Math.sin(gB), bY = Math.cos(gB);
-  if (rayaI > 0.05 && !seco0) {
+  if (rayaI > 0.05 && !seco0 && !aguaRas) {
     const sT = proj(tipX, 0, PZ), lado = Math.sign(sn || 1), n = Math.round(C.GOTAS * rayaI + Math.random() * 0.8);
     for (let i = 0; i < n; i++) parts.push({
       x: sT.x + (Math.random() - 0.5) * 2, y: sT.y - 1,

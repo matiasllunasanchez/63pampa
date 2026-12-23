@@ -25,6 +25,8 @@ import { drawCono, drawVaporAla, drawCruce, drawParpadeo } from './mach.js';
 import { luz } from './brillo.js';
 import { drawBorde } from './borde.js';
 import { aguaNueva, rociada, manojo, conElMar } from './salpicadura.js';
+import { rociadaRas } from './rociada_ras.js';
+import { fuegoNuevo, fuegoDeCanon } from './fuego_nuevo.js';
 import { levanta } from './choque_agua.js';
 import { miraVuelo } from './miras.js';
 import { anchorSpray, drawSpray } from './rain.js';
@@ -660,6 +662,19 @@ const FOGON = ['#cf4d16', '#f07c22', '#ffb43c', '#ffe08a', '#fff6d8'];
 // Con la de ORO (31,5/s) queda prendido toda la rafaga, cambiando de estrella en cada cuadro.
 const FOGON_DUR = 0.05;
 const fogonOn = () => run.tiroT < FOGON_DUR;
+// CON EL PODER (23/12, UPGRADE): a 45 grados la boca de este lado asoma adelante del ala; la del otro, detras de la trompa. Lo que se corre el cañon
+// hacia adelante, en fraccion del cuadro. `RAS_TIRA`: para donde apunta en el dibujo (rad)
+const RAS_BOCA = { X: 0.17, Y: 0.0 }, RAS_TIRA = -0.2;
+const bocaEn = (tx, ty, spW, spH, B, ras) => { const v = ras && fuegoNuevo(); return [tx * spW * B.raiz + (v ? RAS_BOCA.X * spW : 0), ty * spH * B.raiz + B.dy * spH + (v ? RAS_BOCA.Y * spH : 0)]; };
+/** El fuego de los cañones con el poder: `cerca` = el de este lado (va ENCIMA del ala), si no el del otro (debajo del avion). */
+let tirosRas = 0, tAntes = 9;
+function fuegoRas(spW, spH, tp, key, cerca) {
+  if (!tp) return;
+  if (!cerca) { if (run.tiroT < tAntes) tirosRas++; tAntes = run.tiroT; }
+  if (run.tiroT > 0.45) return;
+  const B = bocasDe(key), P = [[tp[0], tp[1]], [tp[2], tp[3]]].map(([x, y]) => bocaEn(x, y, spW, spH, B, true)).sort((a, b) => b[1] - a[1]), q = P[cerca ? 0 : 1], met = METRALLAS[run.metralla] || METRALLAS[1];
+  fuegoDeCanon(q[0], q[1], RAS_TIRA, spW / 84, run.tiroT, tirosRas, met.cad, 0.8 + 0.2 * met.fogon);
+}
 function fogonazos(spW, spH, tp, key) {
   if (!tp) return;
   const B = bocasDe(key);
@@ -678,7 +693,7 @@ function marcarBocas(spW, spH, tp, key, ras) {
   if (!tp) { bocasRas.t = -1; return; }
   const B = bocasDe(key);
   const m = ctx.getTransform();
-  bocasRas.pts = [[tp[0], tp[1]], [tp[2], tp[3]]].map(([tx, ty]) => m.transformPoint(new DOMPoint(tx * spW * B.raiz, ty * spH * B.raiz + B.dy * spH)));
+  bocasRas.pts = [[tp[0], tp[1]], [tp[2], tp[3]]].map(([tx, ty]) => m.transformPoint(new DOMPoint(...bocaEn(tx, ty, spW, spH, B, ras))));
   bocasRas.key = key; bocasRas.ras = !!ras; bocasRas.t = performance.now();
 }
 function estrellaFogon(x, y, k) {
@@ -1070,7 +1085,8 @@ function estelaMomentum(img, sx, sy, sw, sh, dW, dH, s, zP) {
 
 /** La mira del cañon se guarda por el buque (ver drawPlane): blanco en el mar adelante y el mouse quieto. No en la
  *  escolta del A-4C (6/12: ahi tu trabajo es el cañon — game.js run.miraCanon). Exportada para la regresion. */
-export const miraPorBuque = (mouse = false) => blanco.on && blanco.z > 0 && !mouse && !run.miraCanon;
+// (23/12, el autor: "la mira con joystick no esta"): en CICLO el buque esta puesto desde el arranque, a 8 km: se guarda recien cuando termina de aparecer y se marca
+export const miraPorBuque = (mouse = false) => blanco.on && blanco.z > 0 && blanco.z < BL_BLANCO.APARECE_Z && !mouse && !run.miraCanon;
 export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
   if (silueta) siluetaPrev = silueta;
   silueta = null;
@@ -1114,8 +1130,12 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
   // CON EL MAR NUEVO (22/12) las barras son gotas (render/salpicadura.js); la V que queda flotando la pinta el mar
   const nueva = aguaNueva() && !seco && S.state === 'play';
   if (S.state === 'play') levanta(nueva || seco ? churn : 0, seco);
+  // (23/12) CON EL PODER, su propia agua: a 45 grados, en los ejes de la hoja (render/rociada_ras.js). `rocioRasT`: las gotas sueltas del
+  // vuelo (systems/vuelo.js) se callan, que salian en el eje de la otra camara
+  const aguaRas = nueva && !!ras && !dz;
+  if (aguaRas) { run.rocioRasT = run.t; conElMar(() => rociadaRas(plane.x, zP, plane.y, { u: camScale / 2, turbo: run.boost ? 1.25 : 1, giro: run.t - run.alaT < 0.25 ? (run.alaGiro || 0) : 0, fuerza: Math.max(0.6, cantoK), puntas: run.t - run.alaT < 0.25 ? [[run.alaLx, run.alaLy], [run.alaRx, run.alaRy]] : null, base: estelaBase })); }
   if (nueva && churn > 0) {
-    conElMar(() => rociada(plane.x, zP, churn, Math.max(0, 1 - plane.y / CORTINA_ALT) * cantoK, { turbo: run.boost ? ROCIADA_TURBO : 1, corte: ras ? ROCIADA_RAS_CORTE : 0, punta: TIP_X / sh.k }));
+    if (!aguaRas) conElMar(() => rociada(plane.x, zP, churn, Math.max(0, 1 - plane.y / CORTINA_ALT) * cantoK, { turbo: run.boost ? ROCIADA_TURBO : 1, corte: ras ? ROCIADA_RAS_CORTE : 0, punta: TIP_X / sh.k }));
     if (run.scrapeT > 0 && run.scrapeVib > 0) for (let i = 0, er = Math.min(1, run.scrapeVib), f = Math.floor(run.t * 30); i < 16; i++) {   // el roce: el agua explota bajo la panza
       const q = Math.sin(i * 12.9898 + f * 78.233) * 43758.5453, r = q - Math.floor(q); ctx.globalAlpha = er * (0.5 + 0.5 * r);
       manojo(sh.x + (((i * 0.618) % 1) - 0.5) * 32, sh.y - 1 - r * 9, 2.4 - r, i * 7 + f, r < 0.3 ? 2 : r < 0.7 ? 1 : 0); }
@@ -1761,7 +1781,9 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
     // del ala tambien con la hoja del poder RASANTE.
     // La LLAMA del turbo va ENCIMA: sale de la tobera, que apunta a la camara.
     // (el Hercules tira con UN cañon, desde el centro: una sola estrella, grande, bajo la panza)
-    if (fogonOn() && !hoja4) { if (run.canon) estrellaFogon(0, spH * 0.08, spW / 84 * 0.7 * (run.canon.gordo || 1)); else fogonazos(spW, spH, AN.tips[rowPose][colPose], pl.key); }
+    const canonRas = ras && !hoja4 && !run.canon && fuegoNuevo(), puntasRas = canonRas && AN.tips[rowPose] ? AN.tips[rowPose][colPose] : null;
+    if (canonRas) fuegoRas(spW, spH, puntasRas, pl.key, false);
+    else if (fogonOn() && !hoja4) { if (run.canon) estrellaFogon(0, spH * 0.08, spW / 84 * 0.7 * (run.canon.gordo || 1)); else fogonazos(spW, spH, AN.tips[rowPose][colPose], pl.key); }
     if (!hoja4 && !run.canon) marcarBocas(spW, spH, AN.tips[rowPose] && AN.tips[rowPose][colPose], pl.key, ras);   // (17/12) de donde salen las trazadoras (render/ammo.js)
     // DEBAJO del sprite: la pata nace dentro del ala y solo se ve lo que asoma. El tren horneado va
     // con la hoja BASE (y las skins, misma celula); con las otras hojas, o sin la capa, el dibujado
@@ -1787,6 +1809,7 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
     // (25/11: y la HOJA 3, la del poder RASANTE a 45° — `sheet3_hd`; su cuadro es el doble del base, de ahi el PX * 2)
     const aHd = conBase ? mezclaHd(dW, PX) : (F3 === SHEET3_FW && !hoja4 && !esq) ? mezclaHd(dW, PX * 2) : 0;   // (la 10 ya es de cerca)
     if (aHd) encimaHd(img, sx4, sy4, FW4, FH4, -dW / 2, -dH / 2, dW, dH, aHd);
+    if (canonRas) fuegoRas(spW, spH, puntasRas, pl.key, true);
     // LAS PALAS DE LOS HELICOPTEROS, girando (18/11): la hoja trae el rotor sin palas y el horno midio, pose
     // por pose, el cubo y la elipse por donde giran (`AN.rot`, tools/blender/hornear.py)
     if (AN.rot && !hoja4 && img !== hoja2) rotores(dW, dH, AN.rot[rowPose] && AN.rot[rowPose][colPose], AN.rotn);

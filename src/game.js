@@ -158,6 +158,7 @@ import { blanco, balaTope, cajaSistema, sistemasATiro, altoEn, zVista } from './
 import { drawTrayectoria, drawLineaExocet } from './render/trayectoria.js';
 const BL_ALT_IDEAL = BL_BLANCO.ALT_IDEAL;
 import { drawBlanco, drawBlancoHud, SEMAFORO } from './render/blanco.js';
+import { precalentaBuques } from './render/buques_nuevos.js';
 import { letreros } from './core/letrero.js';
 import { drawLetrero, letreroCaja } from './render/letrero.js';
 import { seTocan, lugarLibre } from './core/hueco.js';
@@ -224,7 +225,7 @@ import { decir as decirRadio, apuntar as apuntarRadio, callar as callarRadio, ti
 import { armaDeMuerte } from './data/armamento.js';   // (17/12: la caja de la muerte nombra el arma)
 import { PLANES, SHEET_FW, SHEET_FH, SHEET_NF, SHEET_ROWS, cargarHojas, PACK_APOYO } from './data/planes.js';
 import { TIP_DBG } from './render/plane.js';   // QUITAR con __tipdbg
-import { drawDesenfoque, BLUR_DBG } from './render/desenfoque.js';   // BLUR_DBG: QUITAR con __blurdbg
+import { drawDesenfoque, golpeDeVelocidad, BLUR_DBG } from './render/desenfoque.js';   // BLUR_DBG: QUITAR con __blurdbg
 import { drawBrillo, inicioLuz, luz } from './render/brillo.js';
 import { lucesEnemigo } from './render/luces_enemigos.js';
 import { drawNubesAltas, nubesAltas } from './render/nubes_altas.js';
@@ -5550,6 +5551,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
           piso: alturaBlanco(),
           // como ENCONTRO la mision al buque (PLAN_DEFENSAS_BUQUE F5): [{ tipo, estado, n? }]
           sistemasIniciales: curMission() && curMission().sistemasIniciales });
+      if (hayBlanco) precalentaBuques(objectiveShip, blanco.escolta && blanco.escolta.nombre);   // (23/12: la malla del buque se arma aca y no cuando asoma)
       // LA NAFTA COMO ALCANCE (PLAN_NAFTA_ALCANCE N3): el tanque se llena segun la carga YA RESUELTA
       // (la bomba del buque incluida). Va despues de la suelta por eso mismo. EN TODAS LAS MISIONES
       // Y MODOS desde el 30/9 (lo que cuelga pesa y se suelta igual en cualquiera); la cuenta en km,
@@ -11144,7 +11146,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
           if (piqueRafT <= 0) {
             piqueRafT = 0.1 + Math.random() * 0.25;
             const dz = 12 + Math.random() * 70, dx = (Math.random() - 0.5) * 40;
-            piqueAgua(plane.x + dx, 0, PZ + dz);
+            piqueAgua(plane.x + dx, 0, PZ + dz, true);
             salpiconSfx(1 - Math.min(1, (dz + Math.abs(dx)) / 100));   // (su sonido, mas fuerte cuanto mas cerca)
           }
         } else piqueRafT = 0;
@@ -11417,7 +11419,8 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       let turboHecho = false;   // (el barrido del turbo ya se dibujo debajo de la cabina: ver enCabina mas abajo)
       const drawTurbo = () => drawDesenfoque(S.state === 'play' && run.boost && run.fuel > 0 ? 1 : 0,
         S.state === 'play' && (tempo.active() || blancoSys.lento()) ? 1 : 0,   // + el MOMENTUM OBLIGADO de la suelta
-        S.state === 'play' && rasante.active() ? 1 : 0);
+        S.state === 'play' && rasante.active() ? 1 : 0,
+        S.state === 'play' ? golpeDeVelocidad(cfg.vert === 'reg' ? run.throttle || 0 : null, run.spd) : 0);
       if (zoomOn) {
         const zc = proj(plane.x, plane.y, PZ);
         ctx.save();
@@ -11581,9 +11584,11 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       solSombra(solPant, run.solTapado || 0);   // (11/12: la sombra de los aviones cae del lado opuesto al sol)
       preparaLuces(islas.enPasillo() ? null : nocheDe(cfg.sky), hzW ? { a: hzW, cx: W / 2 + cm.x, cy: H / 2 + cm.y } : null);   // (las luces de noche, por detras de lo que tengan delante: render/delante.js)
       mirarDelante(); drawNubesCielo(zfx, solPant); dejarDelante();
-      // LOS RAYOS DE LA TORMENTA, al fondo: despues del cielo y las nubes, antes de las sierras (render/rayos.js)
-      if (cfg.sky === 'storm') drawRayos(rayosVivos());
-      drawFrenteMuro();   // la pared del FRENTE DE TORMENTA, con el fondo (render/frente.js)
+      const rayosA = cfg.sky === 'storm' ? rayosVivos() : [];
+      drawFrenteMuro(rayosA, solPant);   // la pared del FRENTE DE TORMENTA y su techo, con el fondo (render/frente.js)
+      // LOS RAYOS DE LA TORMENTA, al fondo: despues del cielo y las nubes, antes de las sierras (render/rayos.js). (23/12: y delante del techo
+      // de la tormenta, que los tapaba)
+      if (rayosA.length) drawRayos(rayosA);
       // ¿LA PARED TAPA EL SOL? (23/11: "una vez que la nube tapa el sol el reflejo debe dejar de estar"): lo de la pared
       // en pantalla, o la sombra del frente encima. Lo leen la aureola, el camino del sol en el agua y el frio
       run.solTapado = Math.max((run.frente && run.frente.tapaSol) || 0, solTapado(solPant));
@@ -12184,7 +12189,12 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       const pintaPart = p => { ctx.globalAlpha = Math.min(1, p.life * 2); if (aguaNueva() && esAgua(p.c)) conElMar(() => gota(p)); else if (!particulaFina(p)) pxFino(p.x, p.y, p.r, p.r, p.c); };
       const aguaAntes = pega() && aguaNueva() && !islas.enPasillo() && S.state !== 'momentum' && S.state !== 'arena' && S.state !== 'pasada' && obstacles.some(yaPaso);   // el rocio de la estela cae del otro lado de lo que ya cruzaste
       if (aguaAntes) { for (const p of parts) if (!p.fondo && !p.atras && esAgua(p.c)) pintaPart(p); ctx.globalAlpha = 1; }
-      if (pega()) sinAtras(() => dibujaCerca(world.drawObstacle));   // (render/choque_agua.js)
+      if (pega()) {   // (render/choque_agua.js)
+        // (23/12, el autor: el barco quedaba derecho con el mar inclinado) lo que ya cruzaste gira con el mundo, como antes de cruzarlo
+        if (mundoGira) { ctx.save(); const hcx = W / 2 + cm.x, hcy = H / 2 + cm.y; ctx.translate(hcx, hcy); ctx.rotate(hzW); ctx.translate(0, hzP); ctx.translate(-hcx, -hcy); }
+        sinAtras(() => dibujaCerca(world.drawObstacle));
+        if (mundoGira) ctx.restore();
+      }
       drawCaza(false);
       // LOS HARRIER MARCADOS POR EL RADAR PROPIO (15/10): la flechita azul y el nombre, encima de todo el mundo
       if (S.state === 'play') { drawRadarBuques(); drawRadarCazas(caza.snapshot(), zvCaza); }

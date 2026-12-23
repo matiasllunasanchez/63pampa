@@ -10,9 +10,9 @@ import { run } from '../core/run.js';
 import { estallidos } from '../core/world.js';
 import { solAhora } from './mar_nuevo.js';
 
-const COSTADO = { fragata: 3.1, pesquero: 1.5, costero: 1.7, lcu: 1.9 };   // m de mundo de chapa que devuelve el mar
+const COSTADO = { fragata: 3.1, pesquero: 1.5, costero: 1.7, lcu: 1.0 };   // m de mundo de chapa que devuelve el mar
 // LO CHICO SE QUEMABA (22/12): en un soldado de treinta pixeles el filo es media figura. Cuanto del filo y del vaho lleva cada uno; el resto, entero
-export const FILO = { eyectado: .30, paracaidas: .40, soldados: .34, trinchera: .34, manpad: .5, aa: .7, ballena: .45, orca: .45, delfin: .42, tonina: .42, albatros: .34, pinguino: .38, lobo: .38, elefante: .38, oveja: .34, caballo: .36 };
+export const FILO = { lcu: .42, eyectado: .30, paracaidas: .40, soldados: .34, trinchera: .34, manpad: .5, aa: .7, ballena: .45, orca: .45, delfin: .42, tonina: .42, albatros: .34, pinguino: .38, lobo: .38, elefante: .38, oveja: .34, caballo: .36 };
 const ANCHO = 62;                                                           // hasta donde llega el sol a lo ancho, en px de pantalla
 const lienzo = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
 let L = null, redes = null;

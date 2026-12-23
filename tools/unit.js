@@ -5242,3 +5242,15 @@ test('gotas del vidrio: de tamaños bien distintos — muchas minimas, pocas gor
   const { tamanoGota } = await import('../src/render/gotas_vidrio.js'), T = Array.from({ length: 4000 }, () => tamanoGota(1, 2.4)).sort((a, b) => a - b);
   assert.ok(T[2000] < 1, `la del medio mide ${T[2000]}`); assert.ok(T[3800] > T[2000] * 3, 'las gordas, al menos el triple que la del medio'); assert.ok(T[3999] <= 4.8 && T[0] >= 0.35);
 });
+
+// LOS BUQUES CON CUERPO (23/12/2026): render/buques_nuevos.js + assets/world/buques/*.bin (tools/blender/buques_malla.py)
+test('buques: cada buque del juego tiene su malla entera, con el tamaño y el alto que dice su perfil de choque', async () => {
+  const { inflateSync } = await import('node:zlib'), { SHIP_CLASS } = await import('../src/data/ships.js'), { PERFIL } = await import('../src/data/blanco.js');
+  const f = readFileSync(new URL('../src/render/buques_nuevos.js', import.meta.url), 'utf8'), archivo = Object.fromEntries([...f.matchAll(/(\w+): '\.\.\/(assets\/world\/buques\/\w+\.bin)'/g)].map(m => [m[1], m[2]])), quien = Object.fromEntries([...f.matchAll(/'([A-ZÁ ]+)': \['(\w+)', '\w*'\]/g)].map(m => [m[1], m[2]]));
+  for (const [n, clase] of Object.entries(SHIP_CLASS)) {
+    assert.ok(quien[n], `${n} no tiene malla`); const b = inflateSync(readFileSync(new URL('../' + archivo[quien[n]], import.meta.url))), nv = b.readUInt32LE(4), ni = b.readUInt32LE(8), nl = b.readUInt32LE(12), E = b.readFloatLE(16);
+    assert.equal(b.toString('latin1', 0, 4), 'RBQ1'); assert.equal(b.length, 48 + nv * 14 + ni * 4 + nl * 14, `${n}: el archivo esta cortado`);
+    let x0 = 0, x1 = 0, y1 = 0; for (let i = 0; i < nv; i++) { const o = 48 + i * 14; if (b[o + 9] === 19) continue; const x = b.readInt16LE(o) / 100 / E; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y1 = Math.max(y1, b.readInt16LE(o + 2) / 100 / E); }
+    assert.ok(Math.abs(x0 + .5) < .02 && Math.abs(x1 - .5) < .02, `${n}: va de ${x0.toFixed(3)} a ${x1.toFixed(3)}`); const alto = Math.max(...PERFIL[clase]); assert.ok(y1 < alto + .02 && y1 > alto * .6, `${n}: ${y1.toFixed(3)} de alto, el choque dice ${alto}`);
+  }
+});

@@ -34,6 +34,16 @@ export const FOCO_RADAR = { musica: 0.4, vuelo: 0.6, ambiente: 0.6, entra: 0.3, 
 /** Cuantas explosiones pueden sonar a la vez: cinco juntas saturan y no se distingue ninguna. */
 export const EXPLOSIONES_MAX = 3;
 
+/** LO QUE CAE AL AGUA (23/12, systems/audio.js `chapuzon`): por tamaño (1 chico: un pedazo, el piloto, un delfin · 2 medio: un misil · 3 grande:
+ *  una bomba, un avion, la ballena): volumen, tono, a cuanto se oye (LEJOS divide la distancia) y cuales suenan. VOCES: cuantos a la vez;
+ *  JUNTO: s en que varias salpicaduras son una (gana la mas fuerte); entre chicas, JUNTO_CHICO. */
+export const CHAPUZON = {
+  VOCES: 4, JUNTO: 0.12, JUNTO_CHICO: 0.4,
+  1: { v: 0.5, tono: 1.12, LEJOS: 1.5, son: ['splashA', 'splashB', 'splashSeco'] },
+  2: { v: 0.9, tono: 1, LEJOS: 2.5, son: ['splashSeco', 'splashB', 'splashA'] },
+  3: { v: 1, tono: 0.92, LEJOS: 5, son: ['splashGrande', 'splashB', 'aguaColumna'] },
+};
+
 /** La metralla cambia apenas de tono en cada rafaga (±3%): el mismo loop siempre igual cansa. */
 export const METRALLA_TONO = 0.03;
 
@@ -43,7 +53,7 @@ export const BUS_DE = {
   waterNear: 'vuelo', waveFly: 'vuelo', graze: 'vuelo', swoosh: 'vuelo',
   ambRain: 'ambiente', ambStorm: 'ambiente', olaGigante: 'ambiente', truenoDoble: 'enemigo', truenoLargo: 'enemigo', truenoCorto: 'enemigo', ambWarFar: 'ambiente', ambWarNear: 'ambiente', ambWind: 'ambiente',
   exXheavy: 'enemigo', exHeavy: 'enemigo', exHeavyDist: 'enemigo', exMedium: 'enemigo', exSmall: 'enemigo', exXsmall: 'enemigo', copo: 'enemigo', deathPlane: 'enemigo',
-  lanzaMisil: 'enemigo', balasCerca: 'enemigo', agua0: 'enemigo', agua1: 'enemigo', aguaColumna: 'enemigo', chapa0: 'enemigo', chapa1: 'enemigo', chapa2: 'enemigo', chapa3: 'enemigo',
+  lanzaMisil: 'enemigo', balasCerca: 'enemigo', agua0: 'enemigo', agua1: 'enemigo', aguaColumna: 'enemigo', splashGrande: 'enemigo', splashSeco: 'enemigo', splashA: 'enemigo', splashB: 'enemigo', chapa0: 'enemigo', chapa1: 'enemigo', chapa2: 'enemigo', chapa3: 'enemigo',
   radarAzul: 'atencion', radarDetecta: 'atencion', radarVerde: 'atencion', radarVerdeInicio: 'atencion',
   radarDetectando: 'atencion', exocetSale: 'atencion', errorExocet: 'voz',   // (23/11, el autor: "mas alto": va con la radio, a pleno)
   alarm: 'atencion', planeFail: 'atencion', switch1: 'atencion', switch2: 'atencion', switch3: 'atencion',

@@ -28,6 +28,8 @@ import { miraBombaNueva, reglaBuque, SOLTA } from './mira_bombardeo.js';
 import { nocheDe, luzNoche } from './noche.js';
 import { reflejoLuz, nucleoLuz } from './luces_enemigos.js';
 import { detras } from './oclusion.js';
+import { buqueConMalla, drawBuqueNuevo, puntoDelBuque, palosDelBuque, altoDelBuque } from './buques_nuevos.js';
+import { banderaNaval } from './banderas.js';
 // EL VERDE DE LA SUELTA, el mismo que titila en el tablero (SUELTA_COL de render/hud.js).
 // (27/11, el autor: "cuando esta para disparar NO VERDE, sino amarillo como la mira del avion"): el acento de la mira
 const VERDE_SUELTA = '#e8a33d';
@@ -43,12 +45,18 @@ const perfectoLate = () => Math.floor(performance.now() / 1000 * PERFECTO.TITILA
  *  esta mas lejos queda detras de el, y lo que esta mas cerca —una isla, una ladera, una loma, una ola— lo
  *  tapa con su propio filo (render/oclusion.js). */
 const CUERPO_N = 4, CUERPO_MAX = 36, CUERPO_MANGA = 0.12;   // las capas del cuerpo del buque, y su manga (ancho) como fraccion de la eslora
+let conMalla = false;
+/** Un punto del casco en pantalla: el buque con cuerpo va terciado de lejos. */
+const enCasco = (x, y, z) => (conMalla ? puntoDelBuque(blanco.nombre, x, y, blanco.z, z) : proj(x, y, z));
+/** Lo macizo en esa columna: de la malla si esta, del perfil si no. */
+const altoVisto = x => (conMalla ? altoDelBuque(blanco.nombre, x) : altoEn(x));
 export function drawBlanco() {
   if (!blanco.on) return;
   if (blanco.z > BL.VISIBLE_Z || blanco.z < PZ * 0.5) return;
   const z = zVista(blanco.z), s = proj(BL.X, blanco.base, z), m = BL.LEN * s.k * 0.7 + 8;
+  conMalla = blanco.tipo === 'buque' && buqueConMalla(blanco.nombre);   // (23/12: con UPGRADE, el buque con cuerpo: render/buques_nuevos.js)
   if (blanco.impacto && blanco.impacto.pasa) detras(s.x - m, s.x + m, s.y - BL.LEN * s.k * 0.6 - 8, s.y + 4, z, () => columnaDelOtroLado(z));
-  detras(s.x - m, s.x + m, s.y - BL.LEN * s.k * 0.6 - 8, s.y + 4, z, dibujarBlanco);
+  detras(s.x - m, s.x + m, s.y - BL.LEN * s.k * 0.6 - 8, s.y + (conMalla ? BL.LEN * s.k * 0.4 : 4), z, dibujarBlanco);
   if (blanco.impacto) detras(s.x - m, s.x + m, s.y - BL.LEN * s.k * 0.6 - 24, s.y + 4, z, () => drawBombaClavada(z));   // (19/12: un cerro adelante tambien la tapa)
 }
 /** LA BOMBA CLAVADA (17/12, el autor via DEMO: "si le pega y no explota no se ve nada"): la que toco el casco sin estallar
@@ -120,6 +128,10 @@ function dibujarBlanco() {
   // Mientras aparece es MUCHO mas espesa — la niebla del pedido— y cae hasta la de siempre.
   const haze = Math.max(Math.max(0, Math.min(0.35, (blanco.z - 600) / BL.VISIBLE_Z)), 0.8 * (1 - apE));
   drawEscolta(apE, haze);
+  if (conMalla) {
+    drawBuqueNuevo(blanco.nombre, BL.X, blanco.base, blanco.z, z, apE, 0.8 * (1 - apE), blanco.marcas, blanco.sistemas.filter(q => q.estado === 'fuera').map(cajaSistema));
+    banderaDelNuevo(blanco.nombre, BL.X, blanco.z, z, apE);
+  }
   ctx.save();
   ctx.globalAlpha = apE;
   ctx.beginPath(); ctx.rect(-80, -200, W + 160, s.y + 1 + 200); ctx.clip();
@@ -132,7 +144,7 @@ function dibujarBlanco() {
     enemyArt.drawFrame(ctx, est.hoja, 0, 0, s.x, { bottomY: s.y }, len, false, false);
     if (haze > 0.01) { ctx.globalAlpha = apE * haze; enemyArt.drawFrame(ctx, est.hoja, 0, 0, s.x, { bottomY: s.y }, len, false, true); ctx.globalAlpha = apE; }
   } else if (est) drawEstructura(est, s.x, len, s.y, k, haze);
-  else {
+  else if (!conMalla) {
     // EL CUERPO (21/11, el autor: "veo que el barco es una plancha 2D, ¿no podemos agregarle algo de cuerpo?"): el mismo
     // casco repetido hacia atras —CUERPO_N capas hasta la manga del buque, cada una mas lejos y mas oscura— se lee como
     // la cubierta y el costado del otro lado. Despues, el casco de siempre adelante
@@ -156,7 +168,7 @@ function dibujarBlanco() {
   // encima y con un alfa que se apaga al acercarse, es lo que lo separa del agua.
   const claro = Math.max(0, Math.min(0.55, (blanco.z - 350) / 1600));
   const hoja = 'buque_' + blanco.clase;
-  if (!est && claro > 0.01 && enemyArt.ready(hoja)) {
+  if (!est && !conMalla && claro > 0.01 && enemyArt.ready(hoja)) {
     ctx.globalAlpha = claro * apE;
     enemyArt.drawFrame(ctx, hoja, 0, 0, s.x, { bottomY: s.y }, len, false, true);
     ctx.globalAlpha = 1;
@@ -177,10 +189,10 @@ function dibujarBlanco() {
       // alternan a un lado y al otro del impacto, cada uno un poco mas lejos; montados en la cubierta
       const lado = j === 0 ? 0 : (j % 2 ? 1 : -1) * Math.ceil(j / 2);
       const fxw = m.x + lado * BL.LEN * 0.045;
-      const h = altoEn(fxw);
+      const h = altoVisto(fxw);
       if (h < 0) continue;
       const fy = j === 0 ? m.y : blanco.base + Math.min(h, BL.LEN * 0.09);
-      llama(proj(fxw, fy, z), u * (j === 0 ? 1 : 0.8), i * 7 + j);
+      llama(enCasco(fxw, fy, z), u * (j === 0 ? 1 : 0.8), i * 7 + j);
     }
   }
   // LOS MARINEROS: puntitos que corren por la cubierta, lejos del fuego, desde el primer impacto.
@@ -191,9 +203,9 @@ function dibujarBlanco() {
       const base = ((i * 0.618) % 1) - 0.5;                       // repartidos por la eslora
       const corre = (run.t - t0) * (0.05 + (i % 3) * 0.02) * huye;
       const xw = BL.X + Math.max(-0.47, Math.min(0.47, base + corre)) * BL.LEN;
-      const h = altoEn(xw);
+      const h = altoVisto(xw);
       if (h < 0) continue;
-      const pie = proj(xw, blanco.base + Math.min(h, BL.LEN * 0.07), z);
+      const pie = enCasco(xw, blanco.base + Math.min(h, BL.LEN * 0.07), z);
       const alto = Math.max(2, k * 1.8), ancho = Math.max(1, k * 0.6);
       const paso = Math.sin(run.t * 18 + i) > 0 ? 1 : 0;           // el trote: sube y baja un pixel
       px(pie.x - ancho / 2, pie.y - alto - paso, ancho, alto, '#1c2226');
@@ -206,11 +218,18 @@ function dibujarBlanco() {
 /** LA ESCOLTA (decision D5 del autor, 20/10: se VE). El buque que cubria al blanco —la Brilliant con
  *  la Glasgow, el Broadsword con la Coventry— a un costado del pasillo y un poco detras: de ahi salen
  *  sus Sea Wolf (systems/seawolf.js). Va antes del blanco porque esta mas lejos. No se cañonea. */
+/** La bandera de atras, en el palo de la malla (solo los HMS: ver render/banderas.js). */
+function banderaDelNuevo(nombre, x, z, zd, a) {
+  if (!nombre.startsWith('HMS ')) return; const q = palosDelBuque(nombre, blanco.base, z, zd, x); if (!q || a < 0.5) return;
+  banderaNaval(q.palo.x, q.palo.y, q.alto * q.palo.k, 135 / q.palo.k, 1, x);
+}
 function drawEscolta(apE, haze) {
   const e = blanco.escolta;
   if (!e || blanco.z + ESCOLTA.DZ < PZ * 2) return;
   const z = zVista(blanco.z + ESCOLTA.DZ);
-  const s = proj(BL.X + e.lado * ESCOLTA.X, blanco.base, z), k = s.k;
+  const xe = BL.X + e.lado * ESCOLTA.X;
+  if (buqueConMalla(e.nombre)) { drawBuqueNuevo(e.nombre, xe, blanco.base, blanco.z + ESCOLTA.DZ, z, apE, 0.8 * (1 - apE) + 0.08); banderaDelNuevo(e.nombre, xe, blanco.z + ESCOLTA.DZ, z, apE); return; }
+  const s = proj(xe, blanco.base, z), k = s.k;
   const len = BL.LEN * k, uh = Math.max(0.5, BL.LEN * 0.03 * k), hullH = uh * 1.5;
   ctx.save();
   ctx.globalAlpha = apE;
@@ -242,7 +261,7 @@ function drawSistemas(z, apE) {
     const sis = blanco.sistemas[i];
     if (SISTEMAS[sis.tipo].eterno) continue;
     const c = cajaSistema(sis);
-    const p = proj(c.x, c.y, z), k = p.k;
+    const p = enCasco(c.x, c.y, z), k = p.k;
     const hw = Math.max(2, c.hx * k), hh = Math.max(2, c.hy * k);
     ctx.globalAlpha = apE;
     // EL HUMO: dibujado, no particulas (el render no escribe en los stores del mundo)
@@ -313,7 +332,7 @@ function lucesNoche(z, k, ap, esBase) {
     const xw = BL.X + ((i + 0.5) / N - 0.5) * BL.LEN * 0.86, h = altoEn(xw);
     if (h < 0) continue;
     const [hex, rgb] = PALETA_BUQUE[['ambar', 'ambar', 'calida', 'fria'][dado(i + 11) % 4]];
-    const p = proj(xw, blanco.base + Math.min(h, BL.LEN * 0.05) * 0.45, z);
+    const p = enCasco(xw, blanco.base + Math.min(h, BL.LEN * 0.05) * 0.45, z);
     nucleoLuz(p.x, p.y, r * 0.42, rgb, 0.6 * TENUE * ap);
     luzNoche(ctx, p.x, p.y, 2 + k * 0.5, rgb, 0.12 * TENUE * ap);   // (22/11: halos chicos)
     // (y el buque las refleja en el agua — 22/10, "que reboten bien"; la base esta en tierra: no)
@@ -325,14 +344,15 @@ function lucesNoche(z, k, ap, esBase) {
   // LA ANTENA (22/11, el autor: "a los barcos crearles una antena larga, alta, con luz roja chiquita"): un palo fino
   // que sale de lo mas alto del perfil, y la roja arriba de todo, chiquita
   // (23/11: cortita y desde el perfil — en los buques chicos el minimo de BL.LEN la dejaba flotando)
-  const ant = esBase ? 0 : Math.max(0.8, alto * 0.3);
+  const tope = !esBase && conMalla ? palosDelBuque(blanco.nombre, blanco.base, blanco.z, z) : null;   // (el buque con cuerpo ya trae su palo)
+  const ant = esBase || tope ? 0 : Math.max(0.8, alto * 0.3);
   if (ant > 0) {
     const pb = proj(xAlto, blanco.base + alto, z), pa = proj(xAlto, blanco.base + alto + ant, z);
     ctx.save(); ctx.strokeStyle = '#46525a'; ctx.lineWidth = Math.max(0.5, k * 0.1);
     ctx.beginPath(); ctx.moveTo(pb.x, pb.y); ctx.lineTo(pa.x, pa.y); ctx.stroke(); ctx.restore();
   }
   if (late) {
-    const pt = proj(xAlto, blanco.base + alto + (ant || BL.LEN * 0.01), z), rgb = PALETA_BUQUE.roja[1];
+    const pt = tope ? tope.tope : proj(xAlto, blanco.base + alto + (ant || BL.LEN * 0.01), z), rgb = PALETA_BUQUE.roja[1];
     nucleoLuz(pt.x, pt.y - r / 2, r * (esBase ? 0.5 : 0.35), rgb, (esBase ? 1 : 0.8 * TENUE) * ap);
     luzNoche(ctx, pt.x, pt.y, 2.5 + k * 0.6, rgb, (esBase ? 0.4 : 0.2 * TENUE) * ap);
     if (!esBase) reflejoLuz(pt.x, pt.y, proj(xAlto, blanco.base, z).y, k, PALETA_BUQUE.roja[0], rgb, 0.35 * TENUE * ap);
@@ -343,7 +363,7 @@ function lucesNoche(z, k, ap, esBase) {
       const xw = BL.X + f * BL.LEN, h = altoEn(xw);
       if (h < 0) return;
       const [c, rgb] = PALETA_BUQUE[par[j]];
-      const p = proj(xw, blanco.base + Math.min(h, BL.LEN * 0.06), z);
+      const p = enCasco(xw, blanco.base + Math.min(h, BL.LEN * 0.06), z);
       nucleoLuz(p.x, p.y, r * 0.42, rgb, 0.7 * TENUE * ap);
       luzNoche(ctx, p.x, p.y, 2 + k * 0.5, rgb, 0.15 * TENUE * ap);
       reflejoLuz(p.x, p.y, proj(xw, blanco.base, z).y, k, c, rgb, 0.35 * TENUE * ap);

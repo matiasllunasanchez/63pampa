@@ -12,7 +12,7 @@ import { plane, cfg, stats } from '../core/state.js';
 import { run } from '../core/run.js';
 import { RAS_LIBRE } from '../data/tuning.js';
 import * as rasante from './rasante.js';
-import { geoActiva, geoPorPunto, esTierraEn, alturaSuelo } from '../core/geografia.js';   // G1: agua o tierra, por punto
+import { geoActiva, geoPorPunto, esTierraEn, alturaSuelo, sueloEn, orillaS, ladoEn } from '../core/geografia.js';   // G1: agua o tierra, por punto
 // AVERIAS: los impactos por DISPARO (bomba, misil, trazadora) pueden no matar, segun el modelo
 // de vida elegido en OPCIONES. Chocar algo sigue matando siempre — ver core/damage.js.
 import * as dmg from './damage.js';
@@ -300,13 +300,15 @@ export function collisionSystem(dt) {
     // BARCAZA navegando: entra de la derecha hacia la playa; al TOCAR la costa encalla y
     // desembarca su patrulla (que sale corriendo hacia la izquierda)
     if (o.type === 'lcu' && o.sailing) {
-      o.x -= 7 * dt;
-      const sh = shoreAt(run.dist + o.z);
-      if (o.x <= sh + 1.5) {
-        o.sailing = false; o.beached = true;
+      // (23/12, el autor: barcazas "pegadas" en el pasto): la orilla es la que se DIBUJA. En las costas con tramos (core/geografia.js) la playa se
+      // corre y puede quedar del otro lado, y esta seguia mirando la de siempre: encallaba en el campo
+      const wzL = run.dist + o.z, tramo = geoActiva() && sueloEn(wzL) === 'coast', la = tramo ? ladoEn(wzL) : 1, sh = tramo ? orillaS(wzL) : shoreAt(wzL);
+      o.lado = la; o.x -= la * 7 * dt;
+      if (la * o.x <= sh + 1.5) {
+        o.sailing = false; o.beached = true; if (tramo) o.x = la * (sh + 1.5);
         for (let i = 0; i < 2 + (Math.random() * 3 | 0); i++) soldiers.push({
-          x: sh - SAND_W - 1 - Math.random() * 4, z: o.z + (Math.random() * 14 - 7),
-          ph: Math.random() * 6, dir: -1, v: 9,
+          x: la * (sh - SAND_W - 1 - Math.random() * 4), z: o.z + (Math.random() * 14 - 7),
+          ph: Math.random() * 6, dir: -la, v: 9,
         });
       }
     }

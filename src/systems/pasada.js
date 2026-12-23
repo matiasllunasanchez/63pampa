@@ -41,7 +41,7 @@ import { T } from '../core/i18n.js';
 import { P } from '../data/palette.js';
 import { MOM_LAYOUTS, SHIP_CLASS } from '../data/ships.js';
 import { W, HOR } from '../render/ctx.js';
-import { boom, beep, sfxOne, duck, engineFly } from './audio.js';
+import { boom, beep, sfxOne, duck, engineFly, chapuzon } from './audio.js';
 import * as world3D from './three-arena.js';
 import { forward, stepFlight, drifting, stepVel, mandoPasillo, mirar, planeo } from '../core/aero.js';
 import { AR } from '../data/arena.js';
@@ -398,12 +398,14 @@ function dropOne(turbo) {
  *  OJO CON EL CASCO: el rayo puede pegarle a una pieza SIN zona (la chapa) y eso NO es agua — es
  *  un impacto. Confundirlos hacia que una bomba bien puesta en el medio del buque contara como
  *  fallada. Adentro del casco, la que cobra es la zona mas cercana. */
+/** Lo que cae al agua, por su distancia al avion (en la arena se ve de mas lejos que en el pasillo: un cuarto). */
+const alAgua = (tam, x, z) => chapuzon(tam, Math.hypot(A.pos.x - x, A.pos.z - z) * 0.25);
 function bombHit(f, hit) {
   f.life = 0;
   const enAgua = !hit;
   const zoneId = hit ? (hit.zone || nearestZone(f.x, f.y, f.z)) : null;
   A.fx.push({ k: 'splash', x: f.x, y: Math.max(0, f.y), z: f.z, vr: enAgua ? 22 : 34, life: enAgua ? 0.9 : 1.1, T: 0 });
-  if (enAgua) { boom(0.08); if (!sfxOne('exSmall')) beep(120, 0.16, 'sawtooth', 0.05, 60); return; }
+  if (enAgua) { alAgua(3, f.x, f.z); boom(0.08); if (!sfxOne('exSmall')) beep(120, 0.16, 'sawtooth', 0.05, 60); return; }
   // R5: PUNCH DEL IMPACTO — zoom-punch, onda, shake grande. El impacto contra el buque tiene que
   // sentirse FINAL: no es un chapoteo, es lo que viniste a hacer.
   A.zoomPunch = 1;
@@ -751,7 +753,7 @@ function stepOleada(dt) {
     if (!w.dropped && w.t >= PS.WAVE_T * 0.5) {
       w.dropped = 1;
       const p = wavePos(w);
-      A.fx.push({ k: 'splash', x: p.x, y: 0, z: p.z, vr: 26, life: 0.9, T: 0 });
+      A.fx.push({ k: 'splash', x: p.x, y: 0, z: p.z, vr: 26, life: 0.9, T: 0 }); alAgua(3, p.x, p.z);
       const viva = zones.filter(z => z.hp > 0);
       if (Math.random() < PS.WING_HIT_P && viva.length) {
         // ABLANDAN, NO REMATAN. Si queda UNA sola zona viva, la bomba del compañero la deja en
@@ -1147,7 +1149,7 @@ function stepFx(dt) {
       if (f.T < f.wait) continue;                       // todavia viene bajando el proyectil
       const dt0 = f.T - f.wait;
       if (dt0 <= dt) {                                  // el cuadro en que revienta
-        A.fx.push({ k: 'splash', x: f.x, y: 0, z: f.z, vr: 30, life: 1.0, T: 0 });
+        A.fx.push({ k: 'splash', x: f.x, y: 0, z: f.z, vr: 30, life: 1.0, T: 0 }); alAgua(3, f.x, f.z);
         if (!sfxOne('exSmall')) boom(0.09);
         const dh = Math.hypot(A.pos.x - f.x, A.pos.z - f.z);
         A.colSum += dh; A.colN++;                       // sonda del calor: la media de la metralla
@@ -1297,7 +1299,7 @@ function stepFx(dt) {
         // larga, el pique la manda POR SOBRE la cubierta y sigue de largo, a la vista.
         if (f.sapito && !f.skipped) {
           f.skipped = 1; f.y = 0.5; f.vy = Math.abs(f.vy) * BOMB.SKIP_V;
-          A.fx.push({ k: 'splash', x: f.x, y: 0, z: f.z, vr: 12, life: 0.5, T: 0 });
+          A.fx.push({ k: 'splash', x: f.x, y: 0, z: f.z, vr: 12, life: 0.5, T: 0 }); alAgua(2, f.x, f.z);
           if (!sfxOne('waterNear')) beep(300, 0.08, 'sine', 0.04, 500);
           continue;
         }

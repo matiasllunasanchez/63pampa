@@ -36,6 +36,7 @@ import { explotaPix, ondaNueva, columnaHumo, pedazoFino, explosionNueva } from '
 import { radarP } from '../core/radarPropio.js';   // el radar propio: la cuña solo con eco (15/10)
 import { hzWorld, tiltFade } from '../core/horizon.js';
 import { bendW, paredH } from '../core/zigzag.js';
+import { gigNueva, filoGigante, pintaGigante } from './ola_gigante.js';
 import { setAntesPared, mez } from './paredes.js';
 import { recorteDetras, soltarRecorte, techoCol, techoTerreno, hayTerrenoFijo } from './oclusion.js';
 import { TIERRA, BASE, tierraLista, hayTierraALaVista } from './tierra_nueva.js';
@@ -2375,7 +2376,9 @@ export function sombraGigante() {
     if (o.type !== 'ola' || o.kind !== 'gigante' || !(o.z > 0)) continue;
     // (14/11, el autor: "el usuario debe sentir oscuridad y no entender muy bien que pasa, hasta notar que es una
     // OLA GIGANTE"): la oscuridad llega ANTES que la ola se entienda — empieza apenas se levanta (900 m)
-    const cerca = Math.max(0, Math.min(1, (900 - o.z) / 820)), arriba = Math.max(0, Math.min(1, (o.h - cam.y + 6) / 10));
+    const cerca = Math.max(0, Math.min(1, (900 - o.z) / 820)); let arriba = Math.max(0, Math.min(1, (o.h - cam.y + 6) / 10));
+    // (23/12, la ola nueva: al subir la oscuridad se iba de golpe. Se abre de a poco, y una vez descubierta deja verla)
+    if (marNuevoVa) arriba = Math.max(0, Math.min(1, (o.hMax - cam.y + 34) / 40)) * (1 - 0.6 * (o.revelada ? Math.min(1, (run.t - (o.reveladaT ?? run.t)) / 0.8) : 0));
     s = Math.max(s, cerca * cerca * (3 - 2 * cerca) * arriba);
   }
   return s;
@@ -2451,6 +2454,7 @@ function olasGigantes(dv, zCorte = 0) {
     const pasa = Math.max(0, Math.min(1, (cam.y - o.hMax) / GIG_TRANSICION)), piso = 0.35 - 0.75 * pasa * pasa * (3 - 2 * pasa);
     const sobre = Math.max(piso, Math.min(1, (o.h - cam.y) / 12));
     const pxLejos = (6 + 64 * crece * crece * (3 - 2 * crece)) * sobre;
+    const nueva = marNuevoVa && gigNueva();   // (23/12) la pared de agua: render/ola_gigante.js
     const cerca = Math.max(0, Math.min(1, (z - 40) / 110));      // 0 a 40 m (real) … 1 desde 150 m (la de lejos)
     const tops = [], bots = [];
     for (let i = 0; i <= N; i++) {
@@ -2459,7 +2463,7 @@ function olasGigantes(dv, zCorte = 0) {
       const on = 0.96 + 0.05 * Math.sin(x * 0.045 + o.ph) + 0.04 * Math.sin(x * 0.13 + run.t * 0.9 + o.ph * 2);
       const real = proj(x, o.h * on, z);
       const yLejos = HOR - pxLejos * on;
-      tops.push({ x: real.x, y: Math.min(real.y, real.y + (yLejos - real.y) * cerca) });
+      tops.push({ x: real.x, wx: x, y: nueva ? filoGigante(real.y, x, z, o, crece) : Math.min(real.y, real.y + (yLejos - real.y) * cerca) });
       const xf = cam.x - bendW(zf) + (proj(x, 0, z).x - W / 2) * zf / F;   // la misma columna, al pie de adelante
       bots.push(proj(xf, 0, zf));
     }
@@ -2475,6 +2479,7 @@ function olasGigantes(dv, zCorte = 0) {
     ctx.closePath();
     gigVis.push({ z, tops, bots });
     const rv = o.revelada ? Math.min(1, (run.t - (o.reveladaT ?? run.t)) / 0.6) : 0;   // 0 negro … 1 descubierta
+    if (nueva) { ctx.restore(); pintaGigante(tops, bots, z, k, rv, fg); ctx.globalAlpha = 1; ctx.beginPath(); continue; }
     const cara = rv * fg;
     // (28/11, el autor: "la ola gigante es diferente al color del agua del juego"): EL COLOR DEL AGUA DE VERDAD —
     // el que quedo pintado en el mar al pie de la ola (raster, hondura y puntos), promediado a lo ancho. Antes era
@@ -3888,8 +3893,8 @@ function dibujarObstaculo(o) {
       const col = o.beached ? 1 : sw2 > 0.4 ? 2 : sw2 < -0.4 ? 0 : 1;
       const bob = Math.sin(run.t * 1.1 + o.ph) * (o.beached ? 0.12 : 0.3) * k;
       const fl = !!(o.hitT && run.t - o.hitT < 0.09);   // impacto: el sprite entero destella
-      enemyArt.drawFrame(ctx, 'lcu', col, 0, base.x, { bottomY: base.y + bob }, k, false, fl);
-      if (elementoNuevo('lcu')) { const y = base.y + bob - (2.1 - (1 - col) * .25) * k; pxFino(base.x + 3.8 * k, y - 1.9 * k, Math.max(.5, .07 * k), 1.9 * k, '#1c1e20'); banderaNaval(base.x + 3.85 * k, y - 1.85 * k, .72 * k, o.z, 1, o.ph || 0); }   // (a popa, en su asta)
+      const la = o.lado || 1; enemyArt.drawFrame(ctx, 'lcu', col, 0, base.x, { bottomY: base.y + bob }, k, la < 0, fl);
+      if (elementoNuevo('lcu')) { const y = base.y + bob - (2.1 - (1 - col) * .25) * k; pxFino(base.x + la * 3.8 * k, y - 1.9 * k, Math.max(.5, .07 * k), 1.9 * k, '#1c1e20'); banderaNaval(base.x + la * 3.85 * k, y - 1.85 * k, .72 * k, o.z, 1, o.ph || 0); }   // (a popa, en su asta)
       drawHpBar(base.x, base.y - 3.6 * k, k, o);
       return;
     }

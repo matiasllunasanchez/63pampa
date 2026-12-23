@@ -69,6 +69,23 @@ export function fogonazo(x, y, r, u, pal, sem) {
   ctx.restore(); ctx.globalAlpha = 1;
 }
 
+/** EL CAÑON CON EL PODER RASANTE (23/12, el autor: "fijate si pueden mejorar mas que nada desde el poder de rasante"). Con el avion grande y a 45
+ *  grados el fogonazo quedaba tapado por el ala. Lenguas de fuego hacia adelante (`a` = para donde tira), la luz en la chapa y el humo que se
+ *  queda atras. `t` = desde el ultimo tiro (s); `n` = que tiro es (cada uno sale distinto); `u` = pixeles por unidad del avion. */
+export function fuegoDeCanon(x, y, a, u, t, n, cad, fuerza = 1) {
+  const cx = Math.cos(a), cy = Math.sin(a); ctx.save();
+  for (let j = 0; j < Math.min(6, n); j++) { const e = t + j / cad; if (e > 0.4) break; const w = e / 0.4, h = h1(n - j, 5);
+    copo(x + cx * u * 2 - u * (70 * e) , y + cy * u * 2 - u * (3 + 9 * h) * w, u * (1.6 + 5 * w), 1, (n - j) * 7, 0.34 * (1 - w) * (1 - w), false); }
+  if (t < 0.055) { const v = 1 - t / 0.055, L = u * (9 + 5 * h1(n, 1)) * fuerza * (0.55 + 0.45 * v);
+    halo(x + cx * L * 0.35, y + cy * L * 0.35, L * 1.5, TUYA.rgb, 0.85 * v); halo(x - cx * L * 0.5, y - u, L * 1.1, [255, 170, 90], 0.45 * v);
+    for (const [q, w, col] of [[1, 0.20, TUYA.cola], [0.74, 0.15, TUYA.cuerpo], [0.48, 0.09, TUYA.alma]]) { ctx.fillStyle = col; ctx.globalAlpha = q === 1 ? 0.8 : 1;
+      for (let i = -1; i < 2; i++) { const b = a + i * (0.42 + 0.2 * h1(n, i + 9)), l = L * q * (i ? 0.45 + 0.2 * h1(n, i + 3) : 1), px = -Math.sin(b), py = Math.cos(b), g = L * w * (i ? 0.6 : 1);
+        ctx.beginPath(); ctx.moveTo(x - px * g * 0.4, y - py * g * 0.4); ctx.lineTo(x + Math.cos(b) * l * 0.35 - px * g, y + Math.sin(b) * l * 0.35 - py * g); ctx.lineTo(x + Math.cos(b) * l, y + Math.sin(b) * l); ctx.lineTo(x + Math.cos(b) * l * 0.35 + px * g, y + Math.sin(b) * l * 0.35 + py * g); ctx.lineTo(x + px * g * 0.4, y + py * g * 0.4); ctx.closePath(); ctx.fill(); } } }
+  ctx.restore(); ctx.globalAlpha = 1;
+}
+/** La luz de la trazadora en el agua, cuando va pegada: una mancha achatada que corre debajo. */
+export function reflejoDeBala(s, alto, k) { const a = 0.5 * Math.max(0, 1 - alto / 11); if (a < 0.03) return; ctx.save(); ctx.translate(s.x, s.y); ctx.scale(1, 0.34); halo(0, 0, Math.max(3, Math.min(16, k * 1.9)), TUYA.rgb, a); ctx.restore(); }
+
 // ---------------- EL IMPACTO ----------------
 /** UN CHISPAZO en pantalla, de `r` pixeles de alcance, en la edad `t`: el destello, los rebotes que saltan, frenan y caen, y la bocanada. */
 export function chispazoEn(x, y, r, t, sem, { n = 12, dura = 0.42, humo = 1, sesgo = 0, pal = TUYA, fino = 1 } = {}) {

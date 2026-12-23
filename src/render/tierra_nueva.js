@@ -238,8 +238,12 @@ void main(){
   vec3 L=CIELO*(1.05+.35*N.y)*1.25+SOL*lam*2.9*luz;
   vec3 b=c*L; b+=c*SOL*haciaSol*fibra*1.05*luz*(1.+gr*.9);
   float charco=0.; float hondon=vF.z*(1.-smoothstep(.25,1.1,al.x)); b*=1.-.22*hondon; b*=1.-.42*so; b*=1.-.16*cerca-.18*ha;
-  // LOS CHARCOS DEL CAMPO: agua quieta en lo bajo, con el cielo adentro. A media luz: no compiten con lo que se choca
-  if(hondon>.05&&u>40.){ float ch=rz(q*vec2(.0625,.03125)+41.,128).x*.7+rz(q*.1875+9.,768).x*.3; float en=smoothstep(.70,.735,ch*.9+hondon*.12); if(en>.5){ charco=1.; float re=racimo(q*vec2(.22,1.3)+uT*.15,pg,4.); vec3 V2=reflect(V,vec3(0.,1.,0.)); float s=pow(max(dot(reflect(V,vec3(0.,1.,0.)),uS),0.),90.); b=mix(uCh1,uCh2,step(.64,re+.10*pow(max(V2.y,0.),.5)))+uBrillo*vec3(.38,.355,.385)*step(.70,re)*(.25+s)*luz; b*=1.-.25*cerca; if(en<.80) b=vec3(.105,.080,.075)*uLz; } }
+  // LOS CHARCOS DEL CAMPO: agua quieta y turbosa en lo bajo. De arriba se ve el fondo oscuro; de lejos, el cielo que refleja. La orilla
+  // es barro mojado con el pasto metido adentro (23/12, el autor: la laguna celeste "desentona con el pasto")
+  if(hondon>.05&&u>40.){ float ch=rz(q*vec2(.0625,.03125)+41.,128).x*.7+rz(q*.1875+9.,768).x*.3; float w=ch*.9+hondon*.12+((gA-.5)*.030+(gB-.5)*.022)*(1.-smoothstep(.3,1.6,pie.y)); float ba=smoothstep(.655,.712,w);
+    b=mix(b,vec3(.098,.078,.060)*L*(1.+gr*.5),ba*.80); if(w>.717){ charco=1.; float ho=smoothstep(.717,.80,w); float re=rz(q*vec2(.55,2.1)+vec2(uT*.25,uT*.6),2048).x*.6+rz(q*vec2(1.7,5.5)-uT*.4,4096).x*.4; float lej=smoothstep(.5,3.,pie.y);
+      float fr=.24+.76*pow(1.-clamp(-V.y+(re-.5)*.10*(1.-lej),0.,1.),4.); vec3 fo=mix(vec3(.150,.118,.080),vec3(.050,.052,.050),ho)*L*.62; vec3 ci=mix(uCh1,uCh2,.35+.45*smoothstep(.40,.75,re)); float s=pow(max(dot(reflect(V,normalize(vec3((re-.5)*.12,1.,(re-.5)*.10))),uS),0.),90.);
+      b=mix(fo,ci,fr*.86)+uBrillo*(.10+.9*s)*s*luz*.6; b*=1.-.25*cerca; b*=mix(.55,1.,smoothstep(.717,.732,w)); } }
   // LA PLAYA: arena seca, mojada donde ya llego el agua, y el fondo que se adivina
   float an=vA.z!=0.?${f1(GEO_PLAYA)}:${f1(SAND_W)}, bd=(rz(q*.25+3.,1024).x-.5)*3.+(rz(q*.875+3.,3584).x-.5)*1.4;
   if(u<an+3.){ float ar=1.-smoothstep(an-.5,an+1.,u+bd); float moj=1.-smoothstep(an*.45,an*${f1(RESACA_MAX)}+.6,u); vec3 A=mix(vec3(.53,.47,.375),vec3(.22,.185,.165),moj)*(1.+gr*.30);

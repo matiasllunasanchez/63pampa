@@ -13,6 +13,8 @@ import { run } from '../core/run.js';
 import { FRENTE } from '../data/tuning.js';
 import { ruido } from '../core/tierra.js';
 import { nubeSuelta } from './nubes_cielo.js';
+import { upgrade } from '../core/upgrade.js';
+import { drawTormentaNueva, tapaTormenta, TORM } from './tormenta_nueva.js';
 
 const suave = u => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
 const X0 = -80, X1 = W + 80, PASO = 4;
@@ -108,8 +110,10 @@ function drawTechoTormenta(adentro) {
   ctx.restore();
 }
 
-export function drawFrenteMuro() {
+/** `rayos` (los que caen ahora) y `sol` (en pantalla) los usa la tormenta con volumen (23/12, render/tormenta_nueva.js; con UPGRADE). */
+export function drawFrenteMuro(rayos, sol) {
   const fr = run.frente;
+  TORM.activa = false; if (upgrade('cielo') && drawTormentaNueva(rayos, sol)) { ultimo = null; return; }
   drawTechoTormenta(!!(fr && fr.adentro));
   if (!fr || fr.muro == null) { ultimo = null; return; }
   const d = Math.max(30, fr.muro), k = F / d;
@@ -180,6 +184,7 @@ export function drawFrenteMuro() {
  *  destello y el reflejo en el agua se apagan (23/11, el autor: "una vez que la nube tapa el sol el reflejo debe dejar
  *  de estar"). */
 export function solTapado(sol) {
+  if (TORM.activa) return tapaTormenta(sol);
   if (!ultimo || !sol) return 0;
   let techo = ultimo.yBase - ultimo.alto * 0.28;   // la base maciza
   for (const p of ultimo.posiciones) {

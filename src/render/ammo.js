@@ -23,7 +23,8 @@ import { zVista } from '../core/blanco.js';
 const proj = (x, y, z) => projReal(x, y, zVista(z));
 import { luzNoche } from './noche.js';
 import { bocasRas } from './plane.js';
-import { fuegoNuevo, trazadora, TUYA } from './fuego_nuevo.js';
+import { fuegoNuevo, trazadora, reflejoDeBala, TUYA } from './fuego_nuevo.js';
+import { cfg } from '../core/state.js';
 
 // del nucleo encendido al rescoldo. El indice 0 es la cabeza; de ahi para atras, enfriando.
 const HOT = ['#fffdf2', '#ffeeb4', '#ffcf62', '#f59a2e', '#cf6418', '#8d3d10'];
@@ -48,6 +49,7 @@ function at(b, z) {
 //   · UN TRAZO RECTO: RAS_TRAZA.LARGO m de mundo de la cola a la cabeza, en pixeles enteros, que se afina y se apaga
 //     hacia atras. Recien salida, la cola arranca en la boca.
 const RAS_TRAZA = { LARGO: 12, N: 6, VIEJA_MS: 120, ANCHO: 0.2, CABEZA: 0.26, MIN: 2 };
+const RAS_LARGO = 24;   // (23/12, UPGRADE) con el poder el avion es el doble de grande: la raya tambien
 let bocasT = -2, bocasDis = null;
 function bocasDiseno() {
   if (bocasRas.t < 0 || performance.now() - bocasRas.t > RAS_TRAZA.VIEJA_MS) return null;
@@ -102,8 +104,9 @@ export function drawBullet(b) {
   const bo = b.path && b.lado !== undefined ? bocasDiseno() : null;
   const en = bo ? enBoca(b, bo) : (z => { const q = at(b, z); return proj(q.x, q.y, z); });
   if (fuegoNuevo()) {   // (23/12, UPGRADE: la raya de luz, tambien con la camara a 45 grados — render/fuego_nuevo.js)
-    const ras = bo && bocasRas.ras, B = en(b.z), A = en(Math.max(b.path ? b.z0 : PZ + 1, b.z - (ras ? RAS_TRAZA.LARGO : 9)));
-    trazadora(B, A, TUYA, { g: b.gordo || 1, sem: Math.round((b.x0 || 0) * 97 + (b.ty || 0) * 31) }); luzNoche(ctx, B.x, B.y, 4 + B.k * 0.8, [255, 180, 90], 0.55); return;
+    const ras = bo && bocasRas.ras, B = en(b.z), A = en(Math.max(b.path ? b.z0 : PZ + 1, b.z - (ras ? RAS_LARGO : 9)));
+    if (ras && cfg.terrain !== 'land') { const q = at(b, b.z); reflejoDeBala(proj(q.x, 0.2, b.z), q.y, B.k); }
+    trazadora(B, A, TUYA, { g: (b.gordo || 1) * (ras ? 1.8 : 1), chispas: ras ? 1.8 : 1, sem: Math.round((b.x0 || 0) * 97 + (b.ty || 0) * 31) }); luzNoche(ctx, B.x, B.y, 4 + B.k * 0.8, [255, 180, 90], 0.55); return;
   }
   if (bo && bocasRas.ras) { drawBulletRas(b, en); return; }
   // ESTELA, de atras hacia adelante para que lo caliente quede encima de lo frio

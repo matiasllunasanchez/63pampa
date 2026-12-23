@@ -272,6 +272,7 @@ function polvoDelCampo(dv) {
 }
 function pintaParedes(mat, bendW, campo) {
   if (!prP || !volando()) return;
+  if (!campo && Math.abs(run.t - run.rocioRasT) < 0.15) return;   // (23/12) con el poder el agua sale en el eje de su camara: render/rociada_ras.js
   let hay = 0; for (let i = 2; i < PZ; i++) hay = Math.max(hay, vE[i * 4 + 1]); if (hay < 0.08) return;
   const P = MAR.pared; let n = 0;
   const pon = (x, h, z, b, d, v, f, c) => { pared[n++] = x; pared[n++] = h; pared[n++] = z; pared[n++] = b; pared[n++] = d; pared[n++] = v; pared[n++] = f; pared[n++] = c; };

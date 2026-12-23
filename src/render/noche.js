@@ -21,6 +21,7 @@ import { NOCHE } from '../data/noche.js';
 import { tapaHorizonte } from './paredes.js';
 import { tapaColinas } from './colinas.js';
 import { techoGigante, trazarGigantes, oscuroGigante } from './world.js';
+import { gigPintada } from './ola_gigante.js';
 import { siluetaAvion } from './plane.js';
 import { drawVidaNoche, cajasVida } from './cielo_vida.js';
 import { nuevoCuadro, detras, dejar } from './delante.js';
@@ -128,7 +129,7 @@ export function drawNoche(n, astro, giro) {
       gd.globalCompositeOperation = 'source-over'; gd.drawImage(M.c, 0, 0);
       gd.restore();
       const og = oscuroGigante();
-      if (og > 0.01) { gd.fillStyle = banda(og); gd.fillRect(-D.width, hy, D.width * 3, D.height * 2); }
+      if (og > 0.01 && !gigPintada()) { gd.fillStyle = banda(og); gd.fillRect(-D.width, hy, D.width * 3, D.height * 2); }
     }
     gd.restore();
   }

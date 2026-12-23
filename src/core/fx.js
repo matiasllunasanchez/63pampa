@@ -24,7 +24,7 @@ import { recetaDe, CHUNKS_MAX, CHUNK_LIFE, SEC_N, SEC_T,
 
 import { W, HOR, F, PZ } from '../render/ctx.js';
 import { bendW } from './zigzag.js';
-import { boom, duck } from '../systems/audio.js';
+import { boom, duck, chapuzon, balaAlAgua } from '../systems/audio.js';
 
 /** Proyeccion pseudo-3D: mundo (x,y,z) → pantalla. Devuelve tambien `k` (escala en esa z).
  *  Es la primitiva mas usada del juego (~40 sitios): la lee todo el render y las colisiones. */
@@ -217,6 +217,7 @@ export function explodeAt(x, y, z, big, noBall, noShake) {
 // __columnaEn (sonda): una columna de bomba (o un pique) delante del avion, para verla sin tirar la bomba
 if (typeof window !== 'undefined') window.__columnaEn = (x = 0, dz = 40, chica = false) => { const z = dz; if (chica) piqueAgua(+x, 1, z); else columnaBomba(+x, 1, z, true); return 'ok'; };
 export function columnaBomba(x, y, z, agua) {
+  if (agua) chapuzon(3, z);   // (23/12: todo lo que levanta agua suena — systems/audio.js)
   // (28/11, el autor: "las tres del agua en pasillo e isla"): la columna de render/columna.js, alta y blanca en el agua;
   // en el suelo, de TIERRA —mas baja, mas ancha y mas rapida—. Objeto del mundo (`salpica`): avanza con el pasillo
   obstacles.push(agua
@@ -226,7 +227,7 @@ export function columnaBomba(x, y, z, agua) {
 
 /** UN PIQUE: la columna chica de una trazadora que cae al agua (el escape, PLAN_VUELTA_REAL V2).
  *  La hermana menor de `columnaBomba`: pocas gotas, baja, y se va rapido. */
-export function piqueAgua(x, y, z) {
+export function piqueAgua(x, y, z, callado) {   // (`callado`: el que llama ya le puso su sonido)
   // (17/12, el autor: "sobre TIERRA, las balas del buque levantan agua del suelo"): el suelo bajo el pique decide. En
   // tierra, terrones y polvo —la columna chica en la paleta de TIERRA, nacida en el suelo, mas ancha y con mas terrones—
   const wz = run.dist + z;
@@ -234,6 +235,7 @@ export function piqueAgua(x, y, z) {
     obstacles.push({ type: 'salpica', x, y: alturaSuelo(x, wz) + 0.2, z, boomT: 0, dur: 0.9, alto: 2.6, h: 2.6, ancho: 1.2, gotas: 22, subeT: 0.08, caeT: 0.5, rocio: 0.4, tierra: true, sem: Math.random() * 99, done: true });
     return;
   }
+  if (!callado) chapuzon(1, z);
   // (28/11) la columna chica de render/columna.js, como objeto del mundo: avanza con el agua y se queda en el rebobinado
   obstacles.push({ type: 'salpica', x, y, z, boomT: 0, dur: 0.75, alto: 3.2, h: 3.2, ancho: 0.6, gotas: 8, subeT: 0.1, caeT: 0.4, sem: Math.random() * 99, done: true });
 }
@@ -280,6 +282,7 @@ export function piqueMunicion(x, z, tipo = 'bala') {
   // similar al agua pero con el color de tierra"): sin terrones ni nube de polvo. El penacho lo dibuja
   // render/world.js (`drawPiques`) con el color de ese suelo.
   if (tierra) return;
+  if (tipo === 'misil') chapuzon(2, z); else if (tipo !== 'balaRas') balaAlAgua(z, 0.6);   // (la 'balaRas' ya suena: systems/collision.js)
   const s = proj(x, y0, z), k = s.k;
   const techo = Math.min(PIQUE.ALTO_PX, k * PIQUE.ALTO * alto) * PIQUE.GOTAS_ALTO;
   // LAS GOTAS (o los TERRONES) DE LOS COSTADOS: en diagonal, hacia afuera y arriba, mas bajas que el penacho
@@ -969,7 +972,7 @@ function stepArrastre(o, dt) {
       o.vroll += o.dir * A.ROLL_TOQUE * (0.6 + Math.random() * 0.8);   // (para el mismo lado: da vueltas, no se sacude)
       boom(0.08 + Math.min(0.1, -o.vy * 0.01), true);
       run.shake = Math.max(run.shake, 5);
-      golpeArrastre(o, s, tierra, 14);
+      golpeArrastre(o, s, tierra, 14); if (!tierra) chapuzon(2, o.wz - run.dist);
       soltarPedazo(o, 1 + (Math.random() < 0.5 ? 1 : 0));
       // (23/12, con partes propias) cada golpe le arranca algo mas, y se lo ve: la deriva si cayo panza arriba o de cola, la trompa si se clavo
       if (claveDe(o.look)) { const inv = Math.cos(o.roll) < 0.2; if (o.toques === 1) { if (!pierde(o, inv || o.cab > 0 ? 'cola' : 'trompa', 1, { x: -o.dir * 5, y: 9, z: o.vw * 0.05 })) pierde(o, 'cola', 1, { x: -o.dir * 4, y: 9, z: 0 }); } else pierde(o, 'cola', 1, { x: o.dir * 5, y: 8, z: 0 }); }
@@ -1050,7 +1053,7 @@ function soltarPedazo(o, n) {
  *  los restos del jugador; ahora la llaman los dos lados — el mundo en vuelo (collision.js) y el
  *  mundo detenido (game.js) — porque desde D0 hay escombro ajeno cayendo mientras se juega. */
 const pisoDe = (x, wz) => (esTierraEn(x, wz) ? [alturaSuelo(x, wz), true] : [0, false]);
-function golpePieza(o, tierra, k) { const s = proj(o.x, o.y, o.z); golpeArrastre({ ...o, vw: 40 * k }, s, tierra, Math.round(3 + 9 * k)); if (k > 0.6 && o.toques < 3) { impacta(o.x, o.y, o.z, tierra ? 'tierra' : 'metal', k, o); boom(0.04 * k, true); } }
+function golpePieza(o, tierra, k) { if (!tierra && !o.mojo) { o.mojo = true; chapuzon(k > 1 ? 2 : 1, o.z); } const s = proj(o.x, o.y, o.z); golpeArrastre({ ...o, vw: 40 * k }, s, tierra, Math.round(3 + 9 * k)); if (k > 0.6 && o.toques < 3) { impacta(o.x, o.y, o.z, tierra ? 'tierra' : 'metal', k, o); boom(0.04 * k, true); } }
 export function stepChunk(o, dt) {
   if (o.pieza3d) { pasoPieza(o, dt, pisoDe, golpePieza); humeaPieza(o, dt); return; }   // (23/12: las partes del avion, core/piezas_avion.js)
   if (o.arrastre) { stepArrastre(o, dt); return; }    // el avion que choco y se arrastra (4/12)
@@ -1102,11 +1105,12 @@ export function stepChunk(o, dt) {
   if (o.paraca && upgrade('fuego')) {
     const wz = run.dist + o.z, piso = esTierraEn(o.x, wz) ? alturaSuelo(o.x, wz) : 0;
     if (o.toco !== undefined || (o.vy < 0 && o.y <= piso)) {
-      if (o.toco === undefined) { o.toco = o.chunkT; o.mundo = true; o.wz = wz; o.vida = Math.max(o.vida || CHUNK_LIFE, o.toco + 3); }
+      if (o.toco === undefined) { if (!esTierraEn(o.x, wz)) chapuzon(1, o.z); o.toco = o.chunkT; o.mundo = true; o.wz = wz; o.vida = Math.max(o.vida || CHUNK_LIFE, o.toco + 3); }
       o.y = piso; o.vx = o.vy = o.vz = 0; return;
     }
   }
   if (o.y <= 0) {
+    if (!o.mojo && (geoPorPunto() ? !esTierraEn(o.x, run.dist + o.z) : cfg.terrain === 'sea')) { o.mojo = true; chapuzon(o.acto2 ? 3 : 1, o.z); }
     // EL SEGUNDO ACTO: tocar el suelo es el final de la caida, no un rebote mas
     if (o.acto2) { o.acto2 = false; o.espiral = false; explodeAt(o.x, 0.5, o.z, false); boom(0.12); }
     o.y = 0; o.vy = -o.vy * 0.32; o.vz *= 0.6; o.vx *= 0.6; o.vspin *= 0.5;

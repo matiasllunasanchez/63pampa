@@ -47,7 +47,7 @@ const matasDe = (col, row) => col < 8 ? [0, 1, 2, 3].map(i => [(i * .475 + [.05,
 const PIE = { manpad: 37.75, aa: 37.5 };
 // A CONTRALUZ (23/12): el sol y la luna van siempre adelante, asi que el costado que se ve esta del lado de la sombra. Cuanto de la luz pierde el casco; la
 // chapa gris clara quedaba casi blanca. El filo de arriba y lo que devuelve el mar (luz_elementos.js) siguen, y son los que lo separan del agua.
-const CONTRA = { fragata: .9, pesquero: .55, costero: .6, lcu: .66 };
+const CONTRA = { fragata: .9, pesquero: .55, costero: .6, lcu: .92 };   // (23/12, la barcaza: "demasiado brillosas, parecen pegadas")
 const HUNDE = { fragata: .12, pesquero: .15, costero: .15, lcu: .55 };   // m
 // (rutas enteras: tools/build_web.py las busca asi)
 const RUTAS = {
@@ -218,16 +218,20 @@ let casco = null;
  *  si navega, el bigote de proa y la estela. `linea(u)` = la altura del agua en pantalla a la fraccion u del ancho; `x0`, `x1`: sus puntas. */
 export function alPieDelCasco(ctx, linea, x0, x1, k, o) {
   const c = casco; casco = null; if (!c) return; if (o.real) x0 = c.cx - (proa(o) > 0 ? 28.6 : 24.6) * k, x1 = c.cx + (proa(o) > 0 ? 24.6 : 28.6) * k; const a0 = ctx.globalAlpha, ancho = x1 - x0, y0 = linea(.5);
-  ctx.save(); ctx.imageSmoothingEnabled = false; ctx.translate(c.cx, 0); if (c.flip) ctx.scale(-1, 1); reflejo(ctx, c.im, c.izq, y0, c.W, c.H, c.base, a0); ctx.restore();
+  // LA PARTE QUE ESTA EN LA ARENA (23/12, la barcaza encallada: "parecen pegadas sticker"): ahi no hay reflejo ni espuma, hay sombra. `seco(x)`, por columna
+  const vara = o.type === 'lcu' && !o.sailing, seco = x => vara && esTierraEn((x - 240) * o.z / 135 + cam.x - bendW(o.z), run.dist + o.z);
+  let w0 = x0, w1 = x1; if (vara) { const P = 16; while (w0 < x1 && seco(w0)) w0 += ancho / P; while (w1 > w0 && seco(w1)) w1 -= ancho / P;
+    const g = Math.max(.5, .16 * k); ctx.fillStyle = '#17130c'; for (let x = x0; x < x1; x += .5) { if (!seco(x)) continue; const h = h1(Math.floor(x * 2 - x0 * 2), 5); ctx.globalAlpha = a0 * .62; ctx.fillRect(x, linea((x - x0) / ancho) - g * .6, .5, g * (1.3 + h)); ctx.globalAlpha = a0 * .26; ctx.fillRect(x, linea((x - x0) / ancho), .5, g * (3.2 + 2.4 * h)); } ctx.globalAlpha = a0; }
+  ctx.save(); if (vara) { ctx.beginPath(); ctx.rect(w0, -400, Math.max(0, w1 - w0), 1200); ctx.clip(); } ctx.imageSmoothingEnabled = false; ctx.translate(c.cx, 0); if (c.flip) ctx.scale(-1, 1); reflejo(ctx, c.im, c.izq, y0, c.W, c.H, c.base, a0); ctx.restore();
   const sem = ((o.ph || 0) * 1000) | 0, q = Math.floor(run.t * 6), al = Math.min(1, (430 - o.z) / 80); if (al <= 0) return;
   // el cuello: granos sueltos y no una regla. De lejos, una raya cortada
   const N = Math.max(6, Math.round(ancho * 2)), gr = Math.min(2.2, .16 * k);
   for (let i = 0; i < N; i++) { const u = (i + .5) / N, x = x0 + u * ancho, m = Math.floor(x * .5 + sem), hu = h1(Math.floor(i / 3), sem + (q >> 1)), hv = h1(i, sem + q);
-    if (hu < .16) continue; ctx.globalAlpha = a0 * al * (.7 + .3 * hv); const y = linea(u);
+    if (hu < .16 || seco(x)) continue; ctx.globalAlpha = a0 * al * (.7 + .3 * hv); const y = linea(u);
     pxFino(x, y - .5 - (hu > .62 && gr > .8 ? .5 : 0), .5, hu > .62 && gr > .8 ? 1 : .5, TONOS[hv > .3 ? 0 : 1]);
     if (gr > .6 && hu > .5) { ctx.globalAlpha *= .6; pxFino(x + (hu - .5) * 2, y + gr * hv, .5 + (hu > .8 ? .5 : 0), .5, TONOS[hv > .5 ? 1 : 2]); } }
-  const v = o.type === 'lcu' ? (o.sailing ? 1 : .35) : o.vx ? 1 : .35, lado = o.type === 'lcu' ? -1 : o.vx < 0 ? -1 : 1;
-  ctx.globalAlpha = a0 * al; espumaDeCasco(ctx, (x0 + x1) / 2, y0, ancho / 2, k, lado, v, sem); ctx.globalAlpha = a0;
+  const v = o.type === 'lcu' ? (o.sailing ? 1 : .35) : o.vx ? 1 : .35, lado = o.type === 'lcu' ? -(o.lado || 1) : o.vx < 0 ? -1 : 1;
+  ctx.globalAlpha = a0 * al; if (!vara) espumaDeCasco(ctx, (x0 + x1) / 2, y0, ancho / 2, k, lado, v, sem); ctx.globalAlpha = a0;
 }
 // EL REFLEJO: el barco dado vuelta, en rayas de un pixel que el agua corre de costado y apaga al alejarse del casco
 function reflejo(ctx, im, izq, y, W, H, base, a0) {
