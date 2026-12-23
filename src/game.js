@@ -14092,7 +14092,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     const DT_TOPE = 0.1, DT_PASO = 1 / 30;   // (7/12: ver `raw` abajo)
     function frameCuerpo(now) {
       // (28/11, PLAN_OPTIMIZACION P2) las hojas del avion elegido, apenas se elige: en vuelo ya estan (una vez; despues no hace nada)
-      cargarHojas(PLANES[selPlane]); preparaPiezas(PLANES[selPlane]); preparaAvion(PLANES[selPlane], capasDe(cfg.carga), squad.rosterActive() ? (squad.pilotName(alMando(run)) || '').toLowerCase() : '');   // (…y las nuevas, con UPGRADE)
+      cargarHojas(PLANES[selPlane]); preparaPiezas(PLANES[selPlane]); preparaAvion(PLANES[selPlane], capasDe(cfg.carga), squad.rosterActive() ? (squad.pilotName(alMando(run)) || '').toLowerCase() : '', squad.rosterActive() && run.lives > 1 ? (squad.pilotName(detras(run)) || '').toLowerCase() : '');   // (…y las nuevas, con UPGRADE)
       // el telon del cordon: se arma al entrar al climax y se abre solo (raw: es cinematica, no
       // la toca la camara lenta del MOMENTUM)
       // EL PISO EN CERO NO ES ADORNO: `last` se siembra con performance.now() y el `now` del PRIMER

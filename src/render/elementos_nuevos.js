@@ -105,16 +105,30 @@ const CACHE = new Map(), TOPE = 420, gasto = { t: -1, ms: 0 };
 export const medida = { armados: 0, ms: 0 };
 const lim = v => (v < 0 ? 0 : v > 255 ? 255 : v);
 
-/** La copia de un cuadro a `n` pasos de tercio de octava, iluminada con el clima de ahora. Devuelve [imagen, velo de bruma]. */
+// LA PRIMERA VEZ QUE APARECE UNA HOJA ENORME (23/12: la ballena, la orca, el Sea King, los soldados, los postes): leerla la decodificaba entera adentro del cuadro, 7 a 15 ms.
+// Se arma aparte (el archivo a un bitmap; `decode()` no alcanza) y se dibuja cuando esta, uno o dos cuadros despues y todavia lejos. Si ya se la estaba viendo no
+// se saltea nunca: se lee en el momento, como siempre. El bitmap se suelta a los 8 s sin uso.
+const DESPIERTA = {}, ENORME = 1.3e6, DURA = 8000;
+function despierta(k) {
+  const im = IMG[k]; if (im.naturalWidth * im.naturalHeight < ENORME || typeof fetch !== 'function' || typeof createImageBitmap !== 'function') return true;
+  const T = performance.now(), d = DESPIERTA[k] || (DESPIERTA[k] = { b: null, pide: 0, falla: false, visto: -1e9 });
+  if (d.b || d.falla || T - d.visto < 300) return true;
+  if (!d.pide) { d.pide = T; fetch(im.currentSrc || im.src).then(r => r.blob()).then(b => createImageBitmap(b)).then(b => { d.b = b; d.pide = 0; d.visto = Math.max(d.visto, performance.now()); suelta(d); }, () => { d.falla = true; }); }
+  return T - d.pide > 120;                        // (que no quede sin dibujar por esperar)
+}
+function suelta(d) { setTimeout(() => { if (performance.now() - d.visto < DURA) return suelta(d); d.b.close(); d.b = null; }, DURA); }
+
+/** La copia de un cuadro a `n` pasos de tercio de octava, iluminada con el clima de ahora. Devuelve [imagen, velo de bruma], o null si su hoja se esta leyendo. */
 function copia(k, s, e, col, row, n, C, arena = false) {
   const kc = C.mezcla < 1 ? C.antes + '>' + C.nombre + Math.round(C.mezcla * 8) : C.nombre, cola = '|' + kc + (arena ? '|a' : ''), id = k + '|' + col + '|' + row + '|' + n + cola;
   let r = CACHE.get(id); if (r) { CACHE.delete(id); CACHE.set(id, r); return r; }
   // SIN TIRONES: armar una copia lleva tiempo. Si en este cuadro ya se armaron varias, va por ahora la del tamaño vecino (se arma en el que sigue)
   if (gasto.t !== run.t) { gasto.t = run.t; gasto.ms = 0; }
   if (gasto.ms > 2.5) for (const m of [n - 1, n + 1, n - 2, n + 2]) { const v = CACHE.get(k + '|' + col + '|' + row + '|' + m + cola); if (v) return v; }
+  if (!despierta(k)) return null;
   const rel = typeof window !== 'undefined' && window.__p0 ? window.__p0 : () => performance.now(), t0 = rel(), fw = s.fw * e, fh = s.fh * e, f = 2 ** (-n / 3), w = Math.max(2, Math.round(fw * f)), h = Math.max(2, Math.round(fh * f));
   if (!lee || lee[0].width < fw || lee[0].height < fh) lee = lienzo(Math.max(fw, 256), Math.max(fh, 192), true);
-  lee[1].clearRect(0, 0, fw, fh); lee[1].drawImage(IMG[k], col * fw, row * fh, fw, fh, 0, 0, fw, fh);
+  lee[1].clearRect(0, 0, fw, fh); lee[1].drawImage(DESPIERTA[k] && DESPIERTA[k].b || IMG[k], col * fw, row * fh, fw, fh, 0, 0, fw, fh);
   const S = lee[1].getImageData(0, 0, fw, fh).data, [c, x] = lienzo(w, h), [c2, x2] = lienzo(w, h), [c3, x3] = lienzo(w, h), lista = [], E = x3.createImageData(w, h), D = x.createImageData(w, h), V = x2.createImageData(w, h), d = D.data, v = V.data;
   // 1. achicar por promedio, con el borde duro (lo fino, como un mastil, sobrevive: alcanza con un tercio del pixel)
   const ax = fw / w, ay = fh / h, dentro = new Uint8Array(w * h);
@@ -165,7 +179,8 @@ export function dibujaElemento(ctx, k, s, col, row, cx, { bottomY, centerY }, k2
   if (bottomY !== undefined) bottomY += (HUNDE[k] || 0) * k2;   // se mete en el agua: el recorte de sobreElAgua lo corta en la linea
   const top = bottomY !== undefined ? bottomY - (b.y1 + 1) * esc : centerY - (b.y0 + ch / 2) * esc, izq = -(b.x0 + cw / 2) * esc;
   const C = clima(), n = Math.max(0, Math.min(14, Math.ceil(-3 * Math.log2(Math.max(1e-3, esc * 2 / e)) - 0.05)));
-  const z = 135 / k2, a0 = ctx.globalAlpha, [im, velo, r] = copia(k, s, e, col, row, n, C, k === 'soldados' && enArena(cx, z));
+  const z = 135 / k2, a0 = ctx.globalAlpha, cop = copia(k, s, e, col, row, n, C, k === 'soldados' && enArena(cx, z));
+  if (!cop) return; const [im, velo, r] = cop; if (DESPIERTA[k]) DESPIERTA[k].visto = performance.now();
   if (r.som && bottomY !== undefined) sombraEnElPiso(ctx, r, cx, bottomY, izq, W, H, (b.y1 + 1) / s.fh, z, flip, C, a0);
   ctx.save(); ctx.imageSmoothingEnabled = false; ctx.translate(cx, 0); if (flip) ctx.scale(-1, 1);
   if (bottomY !== undefined && HUNDE[k]) casco = { im, r, top, izq, cx, flip, W, H, base: (b.y1 + 1) / s.fh };

@@ -16,26 +16,34 @@ const F = 96, NV = 10, FILAS = ['mk17', 'brp', 'tanque', 'paracaidas', 'seacat',
 const hoja = new Image(); hoja.src = '../assets/ammo/fina.png';
 let datos = null, lista = null, clave = '', deQue = null;
 export const medida = { pintadas: 0, dibujos: 0 };
-/** La hoja con la luz de este clima. Son 96 px por cuadro: se pinta de una (unos pocos milisegundos, y solo si cambio el cielo). */
+// (23/12: se leia y se pintaba entera, los 80 cuadros, con el primer misil y en cada paso de un cambio de clima: 20 ms. Se lee al cargar, y se pinta el cuadro que se dibuja)
+function lee() { if (datos) return true; if (!hoja.complete || !hoja.naturalWidth) return false; const c = document.createElement('canvas'); c.width = AN; c.height = AL * 2; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(hoja, 0, 0); datos = g.getImageData(0, 0, AN, AL * 2).data; return true; }
+hoja.onload = () => { if (upgrade('fuego')) lee(); };
+const hechas = new Uint8Array(NV * FILAS.length); let luz = null;
+/** La hoja con la luz de este clima. Cada cuadro (96 px) se pinta la primera vez que hace falta, y de nuevo si cambio el cielo. */
 function pinta() {
   const C = clima(), key = C.nombre + (C.mezcla < 1 ? (C.mezcla * 4 | 0) : ''); if (key === clave) return lista;
-  if (!datos) { if (!hoja.complete || !hoja.naturalWidth) return null; const c = document.createElement('canvas'); c.width = AN; c.height = AL * 2; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(hoja, 0, 0); datos = g.getImageData(0, 0, AN, AL * 2).data; }
-  const c = document.createElement('canvas'); c.width = AN; c.height = AL; const g = c.getContext('2d'), im = g.createImageData(AN, AL), D = im.data, S = C.elS, L = C.elL, E = C.elF, con = C.astro ? 1 : 0;
-  for (let i = 0, n = AN * AL * 4; i < n; i += 4) {
-    const a = datos[i + 3]; if (a < 40) continue;
+  if (!lee()) return null;
+  const c = document.createElement('canvas'); c.width = AN; c.height = AL; luz = { g: c.getContext('2d'), S: [...C.elS], L: [...C.elL], E: [...C.elF], con: C.astro ? 1 : 0 }; hechas.fill(0);
+  clave = key; lista = c; medida.pintadas++; return c;
+}
+function pintaCuadro(col, fila) {
+  const { g, S, L, E, con } = luz, im = g.createImageData(F, F), D = im.data, n = AN * AL * 4;
+  for (let y = 0; y < F; y++) for (let x = 0; x < F; x++) {
+    const i = ((fila * F + y) * AN + col * F + x) * 4, d = (y * F + x) * 4, a = datos[i + 3]; if (a < 40) continue;
     const nx = datos[n + i] / 127.5 - 1, ny = datos[n + i + 1] / 127.5 - 1, nz = datos[n + i + 2] / 127.5 - 1;
     // el cielo de arriba, el sol alto que roza el lomo, y el filo: lo que casi no te mira agarra el contraluz
     const cie = 0.62 + 0.38 * ny, sol = Math.max(0, ny * 0.86 + nx * 0.22 + 0.10) * (0.55 + 0.25 * con), filo = Math.max(0, 1 - Math.abs(nz)) ** 2.2 * (0.35 + 0.65 * Math.max(0, ny + 0.45)) * E[3] * (con ? 0.95 : 0.35);
     const q = v => Math.round(v * 14) / 14, k1 = q(cie), k2 = q(sol), k3 = q(Math.min(1, filo));   // en escalones, como el resto del dibujo fino
-    for (let j = 0; j < 3; j++) { const v = datos[i + j] * (S[j] * k1 * 1.05 + L[j] * k2) + 4; D[i + j] = v + (255 * E[j] - v) * k3 * 0.8; }
-    D[i + 3] = a;
+    for (let j = 0; j < 3; j++) { const v = datos[i + j] * (S[j] * k1 * 1.05 + L[j] * k2) + 4; D[d + j] = v + (255 * E[j] - v) * k3 * 0.8; }
+    D[d + 3] = a;
   }
-  g.putImageData(im, 0, 0); clave = key; lista = c; medida.pintadas++; return c;
+  g.putImageData(im, col * F, fila * F); hechas[fila * NV + col] = 1;
 }
 export function municionNueva() { if (!upgrade('fuego')) return false; deQue = pinta(); return !!deQue; }
 /** Un cuadro: `fila` por nombre, `v` 0..1 (0 = de punta, 1 = de costado), centrado en (x, y), a `e` pixeles por metro, girado `giro`. */
 export function pieza(fila, v, x, y, e, giro = 0, alfa = 1, ex = 1, ey = 1) {
-  const f = FILAS.indexOf(fila), c = Math.max(0, Math.min(NV - 1, Math.round(v * (NV - 1)))), m = MEDIO[f] * e; if (!deQue || m < 0.6) return; medida.dibujos++;
+  const f = FILAS.indexOf(fila), c = Math.max(0, Math.min(NV - 1, Math.round(v * (NV - 1)))), m = MEDIO[f] * e; if (!deQue || m < 0.6) return; medida.dibujos++; if (!hechas[f * NV + c]) pintaCuadro(c, f);
   ctx.save(); ctx.globalAlpha *= alfa; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.translate(Math.round(x * SC) / SC, Math.round(y * SC) / SC); if (giro) ctx.rotate(giro); if (ex !== 1 || ey !== 1) ctx.scale(ex, ey);
   ctx.drawImage(deQue, c * F, f * F, F, F, -m, -m, m * 2, m * 2); ctx.restore();
 }

@@ -177,3 +177,44 @@ Medido sobre `8a1907e9` en la M4 Pro, a 1920 de ancho, con otro chat renderizand
 Nada crece sin parar. Las copias chicas de aviones y elementos se siguen juntando hasta su tope, sin pesar.
 
 Sin probar: Windows, sesiones largas, sonido, pantalla completa, y por separado la eyección y el reabastecimiento.
+
+## Tercera ronda (23/12, 10:00 a 13:30; sale en la 0.32.1)
+
+Medido sobre `1ba4495e` (0.32.0) en la misma Mac, pantalla a 120 cuadros, ventana escondida y muda. "Peor cuadro" es el trabajo del juego en ese cuadro.
+
+| Qué | Antes | Después |
+|---|---|---|
+| Prender RASANTE en CICLO con Skyhawk, 6 veces | 74, 76 y 77 ms en 3; 11 a 15 en las otras | 10 a 14, y una de 22 |
+| Prender RASANTE en CICLO con Dagger, 6 veces | 12 a 16 ms, y una de 25 | 9 a 15 |
+| Prender RASANTE en PATRIA, 6 veces | 70, 76 y 77 ms en 3; 13 a 17 en las otras | 9 a 13 |
+| Prender RASANTE en el tutorial, 6 veces | 11 a 12 ms, y una de 19 | 11 a 12 |
+| Lo mismo en el tutorial, CPU ÷4 | 57, 62 y 321 ms | 39 y 42 |
+| Leer la hoja de una ballena, una orca o un Sea King por primera vez | 9 a 15 ms dentro del cuadro | fuera del cuadro |
+| Primer misil, y cada paso de un cambio de clima | 8 a 9 ms solo de lectura, más pintar 80 dibujos | se lee al cargar y se pinta el dibujo que se usa |
+| Cuadros de más de 12 ms en 45 s de PATRIA, 2 vuelos | 4 y 3 | 1 y 1 |
+| Entra el relevo | un cuadro con el avión **viejo**, 18 ms (71 con CPU ÷4), con el perfilador | con el nuevo, leído antes |
+
+- **RASANTE.** No eran las hojas ni la placa. La función que arma la pose (`aviones_nuevos.js copia`) corría sin compilar la primera vez que veía esa
+  cámara: la misma pose, 70 ms y después 1. Ahora se ejercita antes, una pose cada 40 ms: 40 con el avión elegido (la mitad sin achicar) y, ya en vuelo, ocho
+  de esa cámara, primero chicas y después al tamaño real. Con el perfilador prendido aparecen además 150 ms entre cuadros: son del perfilador.
+  **El primer arreglo no alcanzaba:** ejercitaba a 143 px y el poder dibuja a 283, que va por otro camino del código. Siete medidas en PATRIA no lo mostraron,
+  porque el tirón aparece al azar; lo delató la sesión larga (107 a 129 ms) y se reprodujo en CICLO.
+- **Hojas enormes.** `Image.decode()` no evita la decodificación al leerla en un lienzo de CPU; leer el archivo a un `ImageBitmap`, sí (13 → 1,5 ms). El
+  elemento aparece uno o dos cuadros después, lejos. Mismos píxeles en las cinco hojas (0 diferencias). El bitmap se suelta a los 8 s sin uso.
+- **Munición.** Misma cuenta cuadro por cuadro: 0 bytes distintos en dos climas.
+- **Entrar a LAS ISLAS: no se tocó.** El cuadro de 140 a 160 ms sigue, pero cae con el cartel CARGANDO LAS ISLAS quieto en pantalla (capturado): no se ve.
+- **Salpicaduras:** seis juntas, peor cuadro 11 ms, mediana de 1,5 a 2,2. **Chancha** (pedido, cita, conexión y salida): mediana 1,5, peor 9 ms; para que viniera
+  se levantó su límite de velocidad en una copia de prueba. **Derribo y eyección:** 16 a 20 ms la primera vez (código sin compilar), 8 a 10 la segunda; no se tocó.
+- **Recolección de memoria:** unos 3 ms por pasada. Las pausas de 26 ms que se ven perfilando son del perfilador.
+- **Paquete 0.32.0 de amigos (Mac), solo leído:** carga en 0,7 s, dos vueltas de cuatro niveles sin errores, 1017 → 976 MB; tiene el tirón de 77 ms al prender
+  RASANTE. Se abrió su contenido con el Electron del repo, no la aplicación misma.
+
+**Sesión de una hora** (con el primer arreglo): 121 partidas cambiando modo, avión y clima. Del minuto 6 al 60, huella del juego 1433 → 1447 MB (máximo 1577),
+placa 1319 → 1241 (máximo 1356), mediana del cuadro 2,4 → 3,0 ms (osciló entre 2,4 y 3,1). No crece sin parar. **Repetida 13 minutos con el arreglo final**, despegando a mano en
+CICLO: 26 partidas, peor cuadro 21 ms, sin errores. El poder estaba prendido al final de 9 de las 26; en las otras no se comprobó.
+
+**Con LÍMITE DE FPS en 60**, prendiendo RASANTE en CICLO, 2 veces: 162 cuadros en 2,7 s (60 por segundo), peor cuadro 13 y 14 ms, ninguno se atrasó más de 2 ms.
+
+Sin probar: Windows y sonido.
+
+Pruebas del árbol: 350 de unidad y 73 de regresión, sin fallos.

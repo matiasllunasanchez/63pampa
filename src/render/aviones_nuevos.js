@@ -124,14 +124,33 @@ function lista(f) {
   return true;
 }
 /** EL AVION ELEGIDO, LEIDO ANTES DE VERLO (23/12, UPGRADE prendido de fabrica): si se piden recien al dibujarlo, los primeros cuadros en la pista salen con
- *  el dibujo de antes. La llama game.js en cada cuadro, desde el menu: el avion, sus ruedas y la carga que lleva. `pinta`: la del piloto, si hay. */
-export function preparaAvion(pl, cargas, pinta) {
+ *  el dibujo de antes. La llama game.js en cada cuadro, desde el menu: el avion, sus ruedas y la carga que lleva. `pinta`: la del piloto, si hay.
+ *  `sigue`: la del que entraria si cae o si cambias (23/12: al relevo se le veia un cuadro el dibujo de antes, y decodificarlo eran 18 ms). */
+export function preparaAvion(pl, cargas, pinta, sigue) {
   const m = upgrade('aviones') && pl && /planes\/([a-z0-9-]+)\/sheet\.png/.exec(pl.sheet || ''); if (!m) return;
   const T = ahora(), b = m[1] + '/', faltan = [], cual = pinta && porId(b + 'skin_' + pinta) ? 'skin_' + pinta : 'sheet';
   // (y los que despegan con el: sus variantes, y TERO, que es la pintura del tutorial)
-  for (const n of [cual + '5', cual, 'tren5', 'tren', ...cargas.map(c => 'carga_' + c + '5'), 'variante1', 'variante2', 'variante3', 'variante4', 'skin_tero5', 'skin_tero']) {
+  for (const n of [cual + '5', cual, ...(sigue ? ['skin_' + sigue + '5', 'skin_' + sigue] : []), 'tren5', 'tren', ...cargas.map(c => 'carga_' + c + '5'), 'variante1', 'variante2', 'variante3', 'variante4', 'skin_tero5', 'skin_tero']) {
     const f = porId(b + n); if (!f) continue; const h = f.h || (f.h = hoja(f.id)); h.t = T; if (!h.pide) faltan.push(f.id); }
-  if (faltan.length) adelanta(faltan);
+  if (faltan.length) adelanta(faltan); else calienta(b, cual, cargas);
+}
+// EL TIRON AL PRENDER RASANTE (23/12): la primera pose de esa camara tardaba 70 ms y la misma, despues, 1: era codigo que el motor todavia no habia compilado.
+// Se ejercita antes, una pose cada 40 ms: chicas con el avion elegido (una de cada dos SIN achicar, que es otro camino: con el avion grande el poder va por ese) y,
+// ya en vuelo y con las hojas del poder leidas, ocho de esas, primero chicas y despues al tamaño en que se van a ver. Una vez por pintura.
+const TIBIO = { k: 0, e: 0, raiz: '', sig: 0 }, ENTRA = [['10', 9], ['10', 10], ['10', 11], ['10', 8], ['y', 6], ['y', 5], ['y', 4], ['y', 8]], CRECE = 1.985;   // (CRECE: cuanto mas grande se ve en el poder que en vuelo, medido)
+/** A que ancho se arma la copia: en dieciseisavos de octava, y entero si casi llega. */
+const talla = (quiere, fw) => quiere >= fw * .98 ? fw : Math.max(4, Math.round(fw * 2 ** (Math.round(Math.log2(quiere / fw) * 16) / 16)));
+function calienta(b, cual, cargas) {
+  const T = ahora(); if (T < TIBIO.sig) return; const hay = L => L.map(porId).filter(f => f && (f.h || (f.h = hoja(f.id))).d);
+  if (TIBIO.k < 40) {
+    const L = hay([cual, ...cargas.map(c => 'carga_' + c)].map(n => b + n + '5')); if (!L.length) return;
+    const k = TIBIO.k++, f = L[(k >> 1) % L.length]; copia(f, (k * 5) % 13, k % 9, k % 2 ? f.F.fw : Math.round(f.F.fw * (.24 + (k % 5) * .02)), k % 4 ? 0 : k % 32);
+  } else {
+    if (!ULT || T - ULT.t > 100 || ULT.perfil) return; const raiz = ULT.pose[0].raiz, N = ENTRA.length; if (TIBIO.raiz !== raiz) { TIBIO.raiz = raiz; TIBIO.e = 0; } if (TIBIO.e >= N * 2) return;
+    const [v, r] = ENTRA[TIBIO.e % N], L = hay([raiz, ...CUELGA.keys()].map(n => n + v)); if (!L.length) return;
+    const chica = TIBIO.e++ < N; for (const f of L) copia(f, 6, r, chica ? Math.round(f.F.fw * .3) : talla(ULT.quiere * CRECE, f.F.fw), 0);
+  }
+  TIBIO.sig = T + 40;
 }
 /** ¿Este dibujo lo hace la pieza nueva? (lo preguntan `encimaHd` y `drawBorde`) */
 export const esAvionNuevo = img => { if (!upgrade('aviones')) return false; const f = ficha(img); return !!f && lista(f); };
@@ -493,7 +512,7 @@ export function dibujaAvion(c, img, sx, sy, sw, sh, dx, dy, dw, dh, fuerza) {
   if (f.K !== f0.K) { const e = f.K / f0.K; dx += dw * (1 - e) / 2; dy += dh * (1 - e) / 2; dw *= e; dh *= e; }
   const m = c.getTransform(), fw = f.F.fw;
   // el tamaño justo, en pasos de 1/16 de octava: el turbo o la camara lo achican de a poco y no hay que armar una copia por cuadro
-  const quiere = dw * Math.hypot(m.a, m.b) / (SC / 2), n = quiere >= fw * .98 ? fw : Math.max(4, Math.round(fw * 2 ** (Math.round(Math.log2(quiere / fw) * 16) / 16)));
+  const quiere = dw * Math.hypot(m.a, m.b) / (SC / 2), n = talla(quiere, fw);
   const mar = mundo(), r = copia(f, col, row, n, giro(m, mar || RECTA)), [im, X, Y, w, h] = r, nh = n * sh / sw, sm = c.imageSmoothingEnabled;
   const izq = dx + X / n * dw, top = dy + Y / nh * dh, W = w / n * dw, H = h / nh * dh, propio = !f.capa && !f.enemigo;
   const vivo = ahora() - MOTOR.t < 300, fu = fuerza != null ? fuerza : vivo ? MOTOR.f : .8, az = fuerza != null || !vivo ? 0 : MOTOR.az, e = propio && f.boca ? salida(f, row, col) : null, k = e ? suave(.30, .85, e[4]) : 0;
@@ -507,7 +526,7 @@ export function dibujaAvion(c, img, sx, sy, sw, sh, dx, dy, dw, dh, fuerza) {
     const cor = e ? dw / f.K / 84 * 2.4 * 1.2 * (1 - k) : 0, lx = e ? dx + e[0] * dw + e[2] * cor : 0, ly = e ? dy + e[1] * dh * sw / sh + e[3] * cor : 0, al = c.globalAlpha, cx = m.a * (dx + dw / 2) + m.c * (dy + dh / 2) + m.e, cy = m.b * (dx + dw / 2) + m.d * (dy + dh / 2) + m.f;
     // (una copia transparente encima del mismo avion —un fundido, un fantasma— no cuenta)
     if (!(ULT && al < ULT.a && Math.hypot(cx - ULT.cx, cy - ULT.cy) < 4 && ahora() - ULT.t < 12))
-      ULT = { r, m, perfil: f.perfil, a: al, izq, top, W, H, px, py, X: m.a * lx + m.c * ly + m.e, Y: m.b * lx + m.d * ly + m.f, cx, cy, boca: r[8], k, pose: [f, row, col], t: ahora() }; medida.en = ULT;
+      ULT = { r, m, quiere, perfil: f.perfil, a: al, izq, top, W, H, px, py, X: m.a * lx + m.c * ly + m.e, Y: m.b * lx + m.d * ly + m.f, cx, cy, boca: r[8], k, pose: [f, row, col], t: ahora() }; medida.en = ULT;
   }
   if (!f.capa && c.globalCompositeOperation === 'source-over') brilla(c, f, r, m, mar, izq, top, W, H); c.imageSmoothingEnabled = sm;
   return true;
