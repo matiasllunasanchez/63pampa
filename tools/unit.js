@@ -4765,6 +4765,25 @@ test('combos: ninguno se dispara a mitad de camino de otro, con cualquier mano',
   for (const c of fijos) assert.deepEqual(tocar(c), { c, k: c.length }, `${c} completo`);
 });
 
+// VOLAR CON EL STICK NO PIDE PIRUETAS (23/12, el autor: "el joystick de XBOX tiene MUCHISIMA sensibilidad, moverse con el L a los
+// costados hace piruetas casi siempre"): core/toque_stick.js con trazas de los ejes a 60 lecturas por segundo
+test('stick: volar, corregir y temblar no dan toques seguidos; el golpe a proposito si', async () => {
+  const { crearToqueStick } = await import('../src/core/toque_stick.js');
+  const toques = (f, dur, zona) => { const g = crearToqueStick(); let s = ''; for (let i = 0; i < dur * 60; i++) s += g.lee(...f(i / 60), zona).join(''); return s; };
+  let sem = 5; const tiembla = () => { sem = (sem * 1664525 + 1013904223) >>> 0; return (sem / 4294967296 - 0.5) * 0.12; };
+  const golpe = (t, t0) => Math.max(0, Math.min(1, (t - t0) / 0.04, (t0 + 0.15 - t) / 0.04));   // ida, tope y vuelta en 0,15 s
+  for (const zona of [0.2, 0.35, 0.5]) {
+    assert.equal(toques(t => [0.65 * Math.sin(t * 12.57), 0.2 * Math.sin(t * 3)], 6, zona), '', `zona ${zona}: el zigzag de volar`);
+    assert.equal(toques(t => [0.4 + 0.25 * Math.sin(t * 31.4), 0], 6, zona), '', `zona ${zona}: las correcciones chicas`);
+    for (const c of [zona, 0.35]) for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1]])
+      assert.equal(toques(() => [x * (c + tiembla()), y * (c + tiembla())], 6, zona), '', `zona ${zona}: el temblor en ${c}`);
+    assert.ok(toques(() => [0.8 + tiembla(), 0], 6, zona).length <= 1, `zona ${zona}: temblar afuera es un solo toque`);
+    for (const [x, y, d] of [[1, 0, 'r'], [-1, 0, 'l'], [0, 1, 'd'], [0, -1, 'u'], [0.94, 0.34, 'r'], [-0.94, -0.34, 'l']])
+      assert.equal(toques(t => { const a = golpe(t, 0.1) + golpe(t, 0.3); return [x * a, y * a]; }, 0.8, zona), d + d, `zona ${zona}: el doble golpe a ${d}`);
+    assert.equal(toques(t => { const a = Math.PI / 2 - Math.min(1, t / 0.6) * 1.5 * Math.PI; return [Math.cos(a), Math.sin(a)]; }, 0.7, zona), 'drul', `zona ${zona}: la O del TONEL BARRIL por el borde`);
+  }
+});
+
 // LAS VOCES DE LOS PILOTOS (19/12): las reglas de core/voces.js, con una partida larga al azar (sorteo con semilla)
 test('voces: nunca dos a la vez, 2 a 6 s de descanso, sin repetir, calladas escondido y sin compañero', async () => {
   const { crearVoces, grupoRelevo, cayoAlguien } = await import('../src/core/voces.js');

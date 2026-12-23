@@ -1494,6 +1494,25 @@ test('LIMITE DE FPS: la misma distancia en el mismo tiempo, y el mando no pierde
   } finally { limiteFps.fijar('no'); w.__trailerInmortal = false; cuadros(120); }
 });
 
+// VOLAR CON EL STICK NO HACE PIRUETAS (23/12): el mando de verdad, contra el juego entero (core/toque_stick.js y core/input.js)
+test('mando: corregir el rumbo con cualquiera de los dos sticks no hace toneles; el doble golpe si, y el vuelo sigue desde la zona muerta', async () => {
+  const { inp } = await import('../src/core/input.js'), { run } = await import('../src/core/run.js');
+  const nav = globalThis.navigator, antes = nav.getGamepads, axes = [0, 0, 0, 0];
+  const gp = { index: 0, connected: true, id: 'prueba', mapping: 'standard', axes, buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
+  w.__trailerInmortal = true;
+  try {
+    volar('survival'); nav.getGamepads = () => [gp];
+    const vuela = (seg, f) => { let n = 0, ant = run.mv; for (let i = 0; i < seg * 60; i++) { f(i / 60); run.fuel = 100; cuadros(1); if (run.mv && run.mv !== ant) n++; ant = run.mv; } axes.fill(0); cuadros(90); return n; };
+    const golpe = (t, t0) => Math.max(0, Math.min(1, (t - t0) / 0.04, (t0 + 0.15 - t) / 0.04));
+    for (const e of [0, 2]) {
+      assert.equal(vuela(3, t => { axes[e] = 0.35 + 0.25 * Math.sin(t * 31.4); }), 0, `eje ${e}: corregir hizo una pirueta`);
+      assert.equal(vuela(1, t => { axes[e] = golpe(t, 0.1) + golpe(t, 0.3); }), 1, `eje ${e}: el doble golpe no hizo el tonel`);
+    }
+    axes[0] = 0.4; axes[1] = -0.4; cuadros(2);
+    assert.ok(inp.r && inp.u && inp.flojoU, 'el stick a 0,4 tiene que volar igual que siempre');
+  } finally { axes.fill(0); cuadros(2); nav.getGamepads = antes; w.__trailerInmortal = false; cuadros(120); }
+});
+
 // LA MIRA DEL SUPER ETENDARD (22/12, el autor: "el super etendard en mision de libro de vuelo tiene mira de skyhawk")
 test('la mira del Super Etendard es la suya en todos los modos, y los demas llevan la de OPCIONES', async () => {
   const { miraVuelo } = await import('../src/render/miras.js');

@@ -10740,7 +10740,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // dispara. Solo mientras la trompa YA esta plantada (`COBRA.SUBE`): antes de eso el avion
       // todavia la esta levantando y convertir ahi daria un salto de pose.
       if (damage.fx().moves) {
-        const u = inp.u > 0.3, d = inp.d > 0.3;
+        const u = inp.u > 0.3 && !inp.flojoU, d = inp.d > 0.3 && !inp.flojoD;   // (23/12: con el mando, un toque es ir afuera — core/toque_stick.js)
         const flU = u && !uAntes, flD = d && !dAntes;
         if (moves.enCobraPlantada()) {
           // (25/11) ARRIBA tres veces y no ARRIBA-ABAJO: EL TIRABUZON AL CIELO (data/moves.js `cielo`)

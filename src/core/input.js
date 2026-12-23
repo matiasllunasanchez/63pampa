@@ -20,6 +20,7 @@ import { S, cfg } from './state.js';
 import { STICK_FONDO, MIRA_MANDA, REGULADOR } from '../data/tuning.js';
 import { run } from './run.js';
 import { limiteFps } from './limite_fps.js';
+import { crearToqueStick } from './toque_stick.js';
 import { getLang } from './i18n.js';
 import { W, H } from '../render/ctx.js';
 import { audio } from '../systems/audio.js';
@@ -46,7 +47,10 @@ export const inp = { l: 0, r: 0, u: 0, d: 0, rise: 0, sink: 0, brake: 0, mant: 0
   // EL STICK IZQUIERDO AL FONDO (2/12, data/tuning.js STICK_FONDO): 0 hasta DESDE, y de ahi a ±1 en el tope. +Y = arriba
   fondoX: 0, fondoY: 0,
   // (3/12) el stick izquierdo de costado, analogico (-1..1): lo usa CONTROL MIRA para mover la mira de a poco o rapido
-  stickX: 0 };
+  stickX: 0,
+  // (23/12) el stick izquierdo del mando esta corrido para arriba / abajo pero SIN llegar a ser un toque de pirueta
+  // (core/toque_stick.js): vuela, y las piruetas de game.js que cuentan toques de `u` / `d` no lo cuentan. Con el teclado, siempre 0
+  flojoU: 0, flojoD: 0 };
 export const mouse = { x: W / 2, y: H * 0.4, on: false };
 // EL PUNTERO DE LOS MENUS (13/11): donde esta el mouse, SIEMPRE — `mouse` es la mira, que se suelta y se apaga
 // sola; para un hover de menu hace falta la posicion cruda. `t` = cuando se movio por ultima vez (ms).
@@ -916,7 +920,8 @@ export function initInput(cv, a) {
   const axDz = () => cfg.zonaMuerta || 0.35;  // zona muerta de los sticks (vuelo/menus) — OPCIONES → ZONA MUERTA (6/12)
   const padHeld = { l: 0, r: 0, u: 0, d: 0, fire: false, turbo: false, msl: false, rollAx: 0, camAx: 0, rbMira: false, rbCancel: false, rbPulso: 0, ruedaT: null, ruedaAbre: false };
   const RUEDA_ABRE_MS = 220;   // ▼ mantenido mas que esto abre la rueda del secundario (menos: un toque, rota uno)
-  const rPrev = { L: 0, R: 0, U: 0, D: 0 };    // stick DERECHO: flanco de cada direccion (combos)
+  const rPrev = { L: 0, R: 0, U: 0, D: 0 };    // stick DERECHO: flanco de cada direccion (EL PULSO)
+  const toqueIzq = crearToqueStick(), toqueDer = crearToqueStick();   // los toques de combo de cada stick (23/12, core/toque_stick.js)
   let btnPrev = [];                            // estado previo de botones (flanco)
   let padLast = performance.now();             // para el dt del movimiento fluido de la mira
   let capsPrev = null;
@@ -995,7 +1000,7 @@ export function initInput(cv, a) {
     const gp = padInfo.hotas ? hotasComoPad(crudo, JUEGO_ST.includes(S.state) && !(a.isPaused && a.isPaused())
       && !(a.isDlgPausa && a.isDlgPausa()) && !(a.isCharla && a.isCharla())) : crudo;
     padInfo.conectado = !!gp;
-    if (!gp) { btnPrev = []; padLast = performance.now(); requestAnimationFrame(pollGamepad); return; }
+    if (!gp) { inp.flojoU = inp.flojoD = 0; btnPrev = []; padLast = performance.now(); requestAnimationFrame(pollGamepad); return; }
     readPadKind(gp);
     const now = performance.now();
     const dt = Math.min(0.05, (now - padLast) / 1000);   // para el movimiento fluido de la mira
@@ -1138,12 +1143,17 @@ export function initInput(cv, a) {
         const cz = { u: down(12), d: down(13), l: down(14), r: down(15) };
         for (const k in cz) { if (cz[k] && !padHeld['cz' + k]) a.pulsoTap(k); padHeld['cz' + k] = cz[k]; }
       } else for (const k of ['u', 'd', 'l', 'r']) padHeld['cz' + k] = 1;   // al entrar, una cruceta ya apretada no cuenta
-      if (teclea) {
+      // (23/12) el toque ya no es el cruce de la zona muerta: hay que ir afuera y volver (core/toque_stick.js). EL PULSO no hace
+      // piruetas, se teclea contra reloj: ahi sigue como siempre
+      const tq = toqueIzq.lee((gp.axes[0] || 0) * sgX, (gp.axes[1] || 0) * (cfg.invY ? -1 : 1), axDz());
+      if (teclea && S.state === 'pulso') {
         if (dl && !padHeld.l) dirTap('l');
         if (dr && !padHeld.r) dirTap('r');
         if (du && !padHeld.u) dirTap('u');
         if (dd && !padHeld.d) dirTap('d');
-      }
+      } else if (teclea) for (const k of tq) dirTap(k);
+      setPad('flojoU', du && !toqueIzq.fuera.u ? 1 : 0);
+      setPad('flojoD', dd && !toqueIzq.fuera.d ? 1 : 0);
       // EL FONDO DEL STICK (2/12): hasta STICK_FONDO.DESDE todo igual que siempre; de ahi al tope, un extra (systems/flight.js)
       const fondo = v => Math.sign(v) * Math.max(0, Math.min(1, (Math.abs(v) - STICK_FONDO.DESDE) / (1 - STICK_FONDO.DESDE)));
       setPad('fondoX', S.state === 'play' ? fondo(lx) : 0);
@@ -1346,16 +1356,18 @@ export function initInput(cv, a) {
       const rx = rueda ? 0 : ax(2), ry = rueda ? 0 : ax(3);
       setPad('rollAx', rx * sgX);   // (EJE X invertido: el rolido tambien, como Q/E — 6/12)
       setPad('camAx', miraStick || frenoCombo || aux ? 0 : ry);   // (REGULADOR: con LT el vertical es el gas)   // (abajo del todo es la mira de la bomba; con LT, arriba es el freno: no mueven la camara)
-      // Y ADEMAS DAN TOQUES: cada cruce de la zona muerta es un tap en MAYUSCULA para el detector
-      // de combos. Es lo que hace que las maniobras que ROLAN se pidan con la mano que rola.
-      if (teclea) {
-        const rNow = { L: rx < 0 ? 1 : 0, R: rx > 0 ? 1 : 0, U: ry < 0 && !aux ? 1 : 0, D: ry > 0 && !aux ? 1 : 0 };   // (REGULADOR: con LT el vertical es el gas, no pide piruetas)
-        for (const k in rNow) { if (rNow[k] && !rPrev[k]) dirTap(k); rPrev[k] = rNow[k]; }
+      // Y ADEMAS DAN TOQUES: cada ida afuera es un tap en MAYUSCULA para el detector de combos, con la
+      // misma regla que el izquierdo (en EL PULSO, cada cruce de la zona muerta). Es lo que hace que las maniobras que ROLAN se pidan con la mano que rola.
+      if (teclea) {   // (REGULADOR: con LT el vertical es el gas, no pide piruetas)
+        const rNow = { L: rx < 0 ? 1 : 0, R: rx > 0 ? 1 : 0, U: ry < 0 && !aux ? 1 : 0, D: ry > 0 && !aux ? 1 : 0 };
+        const tqD = toqueDer.lee(rx, aux ? 0 : ry, axDz());
+        if (S.state !== 'pulso') for (const k of tqD) dirTap(k.toUpperCase());
+        for (const k in rNow) { if (rNow[k] && !rPrev[k] && S.state === 'pulso') dirTap(k); rPrev[k] = rNow[k]; }
       }
     } else {
-      for (const f of ['l', 'r', 'u', 'd', 'fire', 'turbo', 'msl', 'tanq', 'brake', 'mant', 'gasAx', 'rollAx', 'camAx', 'apunta', 'miraBaja', 'ras', 'fondoX', 'fondoY', 'stickX', 'auxGas', 'hatX', 'hatY']) setPad(f, 0);   // soltar el vuelo
+      for (const f of ['l', 'r', 'u', 'd', 'fire', 'turbo', 'msl', 'tanq', 'brake', 'mant', 'gasAx', 'rollAx', 'camAx', 'apunta', 'miraBaja', 'ras', 'fondoX', 'fondoY', 'stickX', 'auxGas', 'hatX', 'hatY', 'flojoU', 'flojoD']) setPad(f, 0);   // soltar el vuelo
       padHeld.l1 = false; padSec = null;
-      rPrev.L = rPrev.R = rPrev.U = rPrev.D = 0;   // volver a jugar con el stick sostenido = un toque nuevo
+      rPrev.L = rPrev.R = rPrev.U = rPrev.D = 0; toqueIzq.limpia(); toqueDer.limpia();   // volver a jugar con el stick sostenido = un toque nuevo
       // navegacion de menus por FLANCO (cruceta o stick)
       const nu = down(12) || ax(1) < -0.5, nd = down(13) || ax(1) > 0.5;
       const nl = down(14) || ax(0) < -0.5, nr = down(15) || ax(0) > 0.5;
