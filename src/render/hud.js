@@ -906,6 +906,15 @@ function relojSalud(x, y, bru) { if (SU) { SU.salud = pasoSalud(); placaSu(x); r
 // EL GOLPE (17/12, el autor via DEMO): con cada golpe que saca vida (core/fx.js danoAlReloj, el mismo que larga las chispas
 // en la chapa) el reloj se prende en rojo —borde y agujas— medio segundo, y la aguja de la chapa BAJA hasta el valor nuevo
 // en vez de saltar (`saludVis`, que persigue a la integridad cuando baja; cuando sube —reparado, otra salida— salta).
+// LA RESTA DEL ESCUDO de la corrida (23/12, el autor: "el escudo quedan quitalo, de ultima pongamoslo en el indicador de escudo y la resta en
+// rojo"): cuando el poder RASANTE gasta uno, adentro de la SALUD sale "−1" en rojo y despues los que quedan. Segundos de cada cosa.
+const RESTA_ESCUDO = { MENOS: 0.9, QUEDAN: 1.5 };
+/** { txt, rojo } de lo que se muestra ahora, o null. */
+function restaEscudo() {
+  const t = run.rasGolpeTipo === 'escudo' ? run.t - run.rasGolpeT : -1, n = run.rasEscudos | 0;
+  if (!(t >= 0 && t < RESTA_ESCUDO.MENOS + RESTA_ESCUDO.QUEDAN)) return null;
+  return t < RESTA_ESCUDO.MENOS ? { txt: '−1', rojo: true } : { txt: String(Math.min(99, n)), rojo: n <= 0 };
+}
 const GOLPE_SALUD = { T: 0.55, BAJA: 9 };   // s del rojo; que tan rapido baja la aguja (por s, exponencial: ~0,35 s)
 let saludVis = null, saludUlt = 0;
 /** Lo que marca la SALUD este cuadro: { total 0..1 (null si no corre), golpe, temp }. Mueve la aguja: se llama UNA vez por cuadro. */
@@ -918,12 +927,12 @@ function pasoSalud() {
   const total = saludVis;
   const golpe = saludGolpe.t0 >= 0 && ahoraG - saludGolpe.t0 < GOLPE_SALUD.T * 1000;
   const temp = amarilla();
-  return { total, golpe, temp };
+  return { total, golpe, temp, resta: restaEscudo() };
 }
 function relojSaludFila(x, y) {
   plate(x, y, CUADRO, CUADRO);
   const cx = x + 13, cy = y + 13, r = 10;
-  const { total, golpe, temp } = pasoSalud();
+  const { total, golpe, temp, resta } = pasoSalud();
   const rozando = run.scrapeVib > 0.6;
   const arriba = f => Math.PI + Math.PI * f;              // 180 → 360, por arriba
   const abajo = f => Math.PI - Math.PI * f;               // 180 → 0, por abajo
@@ -967,7 +976,8 @@ function relojSaludFila(x, y) {
   }
   // SIN CRUZ (22/12, el autor: "teniendo el texto debajo, el icono de la cruz arriba es innecesario y confuso, quitarlo"): era de
   // cuando el reloj no tenia el rotulo SALUD. Queda el icono de abajo a la izquierda, que la escala le deja libre (ver `libre`).
-  if (total !== null) iconoEn(x + 3, y + 22, 'escudo', P.accent);
+  if (resta) { ctx.save(); ctx.textAlign = 'center'; ctx.font = uiFont(NUMEROS.fam, 6, ''); ctx.fillStyle = resta.rojo ? '#ff5340' : P.accent; ctx.fillText(resta.txt, cx, cy + 7.4); ctx.restore(); }
+  if (total !== null) iconoEn(x + 3, y + 22, 'escudo', resta && resta.rojo ? '#ff5340' : P.accent);
   else iconoEn(x + 3.5, y + 22.5, 'ola', P.accent);
   // CRITICO: la chapa en el ultimo escalon, el escudo en su rojo, o rozando ahora mismo
   if (golpe) bordePlaca(x, y, CUADRO, CUADRO, '#ff5340');   // (17/12: el golpe, fijo, sin titilar)

@@ -412,8 +412,8 @@ function armas(x, y, w, h, falla) {
 // ---- LA FILA --------------------------------------------------------------------------------------------------------------
 const N25 = ['25', '50', '75'], NCOMB = ['¼', '½', '¾'], ZONA_GAS = ['#6f9fc0', '#7fa650', '#d4ad33', '#c8452f'];
 function salud(x, y, s) {
-  const soloRoce = s.total === null, baja = !soloRoce && s.total <= 0.25, roza = run.scrapeVib > 0.6, escBajo = s.temp < 0.35 || roza, colE = escBajo ? VF.roja : VF.amb;
-  relojSu(x, y, { v: soloRoce ? s.temp : s.total, nums: N25, sect: [[0, soloRoce ? 0.35 : 0.25, VF.roja]], arco: soloRoce ? null : [s.temp, colE], txt: String(Math.round((soloRoce ? s.temp : s.total) * 100)), uni: '%',
+  const soloRoce = s.total === null, baja = !soloRoce && s.total <= 0.25, roza = run.scrapeVib > 0.6, escBajo = s.temp < 0.35 || roza, re = s.resta, colE = escBajo || re && re.rojo ? VF.roja : VF.amb;   // `resta`: el escudo de la corrida que se gasto (render/hud.js restaEscudo)
+  relojSu(x, y, { v: soloRoce ? s.temp : s.total, nums: N25, sect: [[0, soloRoce ? 0.35 : 0.25, VF.roja]], arco: soloRoce ? null : [s.temp, colE], txt: re ? re.txt : String(Math.round((soloRoce ? s.temp : s.total) * 100)), uni: re ? '' : '%', colTxt: re ? (re.rojo ? '#ff5340' : VF.amb) : null,
     alarma: baja || escBajo, aro: s.golpe ? '#ff5340' : null, colAguja: s.golpe ? '#ff5340' : soloRoce ? VF.amb : null,
     // el dibujo de la medida de adentro: el escudo, o el agua cuando la salud no corre
     centro: (cx, cy) => { const q = cy + 1.9; ctx.fillStyle = ctx.strokeStyle = colE; ctx.lineWidth = 0.55; ctx.beginPath();

@@ -14346,8 +14346,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // (RAS_LIBRE, 15/12) EL ESCUDO que se gasto, o LA CUENTA de la corrida que termino
       { const g = rasante.ultimoGolpe();
         if (g) { run.rasGolpeT = run.t; run.rasGolpeTipo = g; }   // (para el dibujo: la recuperacion del golpe, VISUALES)
-        if (g === 'escudo') { beep(700, 0.12, 'square', 0.05, -200); run.shake = Math.min(8, run.shake + 3);
-          const sp = proj(plane.x, plane.y, PZ); golpeTexto(sp.x, sp.y - 14, T('ras_escudo', { n: rasante.escudosQuedan() }), P.accent); }
+        if (g === 'escudo') { beep(700, 0.12, 'square', 0.05, -200); run.shake = Math.min(8, run.shake + 3); run.rasEscudos = rasante.escudosQuedan(); }   // (23/12, el autor: "el escudo quedan quitalo… en el indicador de escudo y la resta en rojo") el cartel tapaba el avion: la resta sale en el reloj de SALUD (render/hud.js restaEscudo)
         else if (g && rasante.libre() && rasante.ultimaDuracion() > 2) {
           // LA CUENTA de la corrida: cuanto duro y cuantos roces
           const c = rasCorrida.cuenta();

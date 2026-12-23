@@ -840,7 +840,7 @@ export const STRINGS = {
     bl_hundido: '¡HUNDIDO!', bl_averiado: 'AVERIADO', bl_dormida: 'NO DESPERTÓ', bl_falla: 'NO EXPLOTÓ', bl_fallacaida: 'NO EXPLOTÓ', bl_tarde: 'EXPLOTÓ TARDE',
     bl_corta: 'CORTA', bl_larga: 'LARGA', sq_teBajo: '{c}', bl_cerca: '¡CERCA!', bl_pasada: '¡PASASTE!', bl_perdidos: 'PUNTOS PERDIDOS', exo_ciclo_sale: '¡EXOCET EN CAMINO!', itb_sale: '¡EXOCET DESDE TIERRA!', neptune_ubico: 'EL NEPTUNE LO UBICÓ', bl_reencare: 'SIGUE A FLOTE · OTRA PASADA',
     // LA CORRIDA DEL RASANTE (RAS_LIBRE, 15/12)
-    ras_cuenta: 'RASANTE · {s} S · {n} ROCES', ras_cuenta_sub: 'MEJOR CADENA ×{c}', ras_escudos: '+{n} ESCUDOS', ras_escudo: 'ESCUDO · QUEDAN {n}',
+    ras_cuenta: 'RASANTE · {s} S · {n} ROCES', ras_cuenta_sub: 'MEJOR CADENA ×{c}', ras_escudos: '+{n} ESCUDOS',
     rot_rasante: 'RASANTE', rot_mom1: 'CONCENTRACIÓN', rot_mom2: 'CONCENTRACIÓN MÁXIMA', rot_momMax: 'MÁXIMA',   // (29/11)
     rot_escapa: '¡ESCAPA!',   // (21/11: era ¡ESCAPEN YA!; sin tilde: la letra del rotulo grande no trae vocales acentuadas)
     // LOS DOS MENSAJES DE LA BOMBA (19/12, el autor via DEMO): primero si le pegaste, despues que paso
@@ -2261,7 +2261,7 @@ export const STRINGS = {
     death_estallido: 'You flew into the blast', death_onda: 'The blast wave brought you down',
     bl_hundido: 'SUNK!', bl_averiado: 'DAMAGED', bl_dormida: 'DIDN\'T ARM', bl_falla: 'DUD', bl_fallacaida: 'DUD', bl_tarde: 'LATE BLAST',
     bl_corta: 'SHORT', bl_larga: 'LONG', sq_teBajo: '{c}', bl_cerca: 'CLOSE!', bl_pasada: 'CLEARED!', bl_perdidos: 'POINTS LOST', exo_ciclo_sale: 'EXOCET AWAY!', itb_sale: 'EXOCET FROM SHORE!', neptune_ubico: 'THE NEPTUNE FOUND IT', bl_reencare: 'STILL AFLOAT · GO AROUND',
-    ras_cuenta: 'LOW PASS · {s} S · {n} NEAR MISSES', ras_cuenta_sub: 'BEST CHAIN ×{c}', ras_escudos: '+{n} SHIELDS', ras_escudo: 'SHIELD · {n} LEFT',
+    ras_cuenta: 'LOW PASS · {s} S · {n} NEAR MISSES', ras_cuenta_sub: 'BEST CHAIN ×{c}', ras_escudos: '+{n} SHIELDS',
     rot_rasante: 'RASANTE', rot_mom1: 'FOCUS', rot_mom2: 'MAXIMUM FOCUS', rot_momMax: 'MAX',
     rot_escapa: 'GET OUT!',
     rot_impacto: 'HIT!', rot_impactoExo: 'THE EXOCET HIT!', itb_radio: 'An Exocet missile has been launched from land.', rot_estallo: 'IT BLEW UP!', rot_noEstallo: 'IT DIDN\'T EXPLODE!', rot_atraveso: 'WENT RIGHT THROUGH', rot_noImpacto: 'NO HIT!', rot_alAgua: 'FELL INTO THE WATER', rot_enTierra: 'FELL ON LAND',
