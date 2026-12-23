@@ -1615,3 +1615,24 @@ test('CARA DEL PILOTO: seria tirando, con turbo, apuntando y esquivando, aunque 
     assert.notEqual(vio, -1, n + ': ' + gesto());
   }
 });
+
+// ---- CAMBIAR DE PILOTO VOLANDO ALTO (23/12, el autor: "jugando por la patria se desaparecio el avion"): el que entraba caia a 11 m en 2 s y la
+// camara no llegaba. Alto se queda a tu altura; bajo, se acomoda en el pasillo como siempre
+test('CAMBIO DE PILOTO: alto o bajo, el avion que entra no se sale de cuadro', async () => {
+  const { plane, S, cam } = await import('../src/core/state.js'), mundo = await import('../src/core/run.js');
+  for (const h of [12, 40, 150, 600]) {
+    volar('survival'); assert.ok(mundo.run.lives > 1, 'sin escuadrilla no hay cambio');
+    w.__alto(h); cuadros(2); w.__cambiar(); assert.equal(S.state, 'relevo', h + ' m: no cambio');
+    let peor = 0; assert.notEqual(hasta(() => { peor = Math.max(peor, cam.y - plane.y); return S.state === 'play'; }, 300), -1, h + ' m: no volvio al vuelo');
+    assert.ok(peor < 25, h + ' m: la camara quedo ' + Math.round(peor) + ' m arriba'); assert.ok(h < 100 ? plane.y < 14 : Math.abs(plane.y - h) < 15, h + ' m: quedo a ' + Math.round(plane.y));
+  }
+});
+// …Y EN MEDIO DE UNA PIRUETA ("al entrar el relevo… por un toquesito"): el que entra no hereda la maniobra ni su acercamiento de camara
+test('RELEVO: en medio de una pirueta, el que entra arranca limpio y no pegado al lente', async () => {
+  const { cobraDz } = await import('../src/systems/moves.js'), mundo = await import('../src/core/run.js');
+  for (const mv of ['cobra', 'mortal', 'derrape']) for (const como of ['cae', 'cambia']) {
+    volar('survival'); w.__alt(30); w.__mv(mv, 1); assert.notEqual(hasta(() => cobraDz() < -1, 120), -1, mv + ': no se acerco');
+    if (como === 'cae') w.__morir('death_sidewinder'); else w.__cambiar();
+    assert.equal(estado(), 'relevo', mv + ' ' + como); assert.equal(cobraDz(), 0, `${mv}, ${como}: quedo a ${cobraDz().toFixed(1)}`); assert.equal(mundo.run.mv, null, mv + ' ' + como);
+  }
+});

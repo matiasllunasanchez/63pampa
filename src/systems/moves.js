@@ -175,6 +175,15 @@ export function stepCobraCam(dt) {
   stepDerrapeCam(dt);
 }
 export const cobraDz = () => camDz;
+/** OTRO AVION TOMA EL MANDO (23/12, el autor: "al entrar el relevo" desaparecio el avion "por un toquesito"): la maniobra y su camara eran del que se
+ *  fue. En el relevo nadie corre `stepCobraCam`, y el que entraba quedaba pegado al lente —fuera de cuadro o sin dibujar— hasta ~1,1 s.
+ *  La llama systems/squad.js. */
+export function soltarManiobra() {
+  camDz = camV = camLib = 0;
+  if (run.mv) run.rollCd = 0;
+  run.mv = null; run.mvT = 0; run.mvFase = ''; run.mvPose = 0; run.mvRoll = 0; run.mvExtra = 0; run.mvGiro = 0; run.mvSteep = 0; run.mvCobra = 0; run.mvMortal = 0; run.mvFreno = 0;
+  run.mvVert = 0; run.mvVertG = 0; run.mvTonelV = null; run.mvPicada = false; run.mvBajaYa = false; run.derrapeAgua = 0;
+}
 
 // LA CAMARA SE QUEDA QUIETA EN EL DERRAPE (4/10). En vuelo la camara persigue 0,86 de la x del avion
 // (systems/vuelo.js), y con eso los cruces de borde a borde casi no se veian: corria el MUNDO, no el

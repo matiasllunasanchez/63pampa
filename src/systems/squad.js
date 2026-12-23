@@ -24,6 +24,7 @@ import { PZ } from '../render/ctx.js';
 import { beep, sfxOne } from './audio.js';
 import { voces, cayoAlguien, CAMBIO } from '../core/voces.js';
 import { resetAguante } from './aguante.js';
+import { soltarManiobra } from './moves.js';
 import { RELEVO_WRECK, REBOBINA_T, RELEVO_GRACE, RELEVO_DUR, RELEVO_AHORRO, pilotIdx, relevoPhase, callsign, naftaCompanero,
   filaOk, filaDeVidas, CAMBIO_CD, cambioEntraDz } from '../core/squad.js';
 
@@ -166,6 +167,7 @@ export function cambiar() {
 export function startCambio() {
   const c = cambiar();
   if (!c) return null;
+  soltarManiobra();
   const wx = plane.x, wy = Math.max(2, plane.y), side = wx > 0 ? -1 : 1;
   const t0 = RELEVO_WRECK * 0.5;
   rv = {
@@ -175,7 +177,9 @@ export function startCambio() {
     // entra por su carril, apenas corrido hacia el lado con mas aire (el tuyo se corre al otro), a
     // tu misma altura: viene de atras, no de arriba
     x0: wx + side * 4, y0: wy,
-    x2: wx + side * 2, y2: Math.max(6, Math.min(11, wy)),
+    // (23/12, el autor: "jugando por la patria se desaparecio el avion"): ALTO se queda a tu altura. Bajaba a 11 m desde donde
+    // fuera en 2 s, la camara no llegaba y desde 150 m el avion quedaba ~1,7 s fuera de cuadro
+    x2: wx + side * 2, y2: wy > CAMBIO_ALTO ? wy : Math.max(6, Math.min(11, wy)),
     said: false,
   };
   plane.x = rv.x0; plane.y = rv.y0;
@@ -266,7 +270,7 @@ export function startRelevo(cause, spent, perdido) {
   run.sosten = 1; run.gasTopeT = 0; run.gasSube = false; run.vertHold = 0; run.vertDir = 0;
   run.heat = 0; run.overheat = false;                   // canon propio, frio
   run.rollCd = 0;
-  run.mv = null; run.mvT = 0; run.mvRoll = 0; run.mvGiro = 0; run.mvSteep = 0; run.mvCobra = 0; run.mvMortal = 0; run.mvFreno = 0;
+  soltarManiobra();
   run.bloodSplat = 0;
   run.gear = 0;                                         // llega volando: tren recogido
   run.spd = Math.max(56, Math.min(run.spd, 110));       // entra a velocidad de crucero
@@ -290,6 +294,7 @@ export function startRelevo(cause, spent, perdido) {
  *  t² anterior era un codazo, playtest 4/8) y encima lleva el TAMBALEO del avion roto: bamboleo
  *  vertical y lateral que crece con el tiempo. La comparte el render y la estela de humo. */
 const RELEVO_DY_RESTOS = 12;   // m: mas lejos que esto en altura, el que entra no pasa por los restos
+const CAMBIO_ALTO = 45;   // m: cambiando de piloto mas arriba que esto, el que entra se queda a tu altura (mas abajo baja al pasillo, y la camara llega)
 
 export function fallenPos(r) {
   // EN EL CAMBIO el reloj arranca en `t0` (ver startCambio), el avion va SANO y "BAJA LA VELOCIDAD Y
