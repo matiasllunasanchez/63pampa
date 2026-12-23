@@ -13,7 +13,7 @@ import { run } from '../core/run.js';
 import { agua } from './mar_nuevo.js';
 import { TONOS } from './salpicadura.js';
 
-export const RAS_AGUA = { LLENA: 3, NADA: 7.5, N: 1150, LARGO: 125, ALTO: 30, ABRE: 0.17, HOJA: [-0.95, 0.3], COSTADO: [0.86, 0.36], CASCO: 34, MEDIO: 11, BRUMA: 60, PUNTA: 7 };
+export const RAS_AGUA = { LLENA: 3, NADA: 7.5, N: 1150, LARGO: 125, ALTO: 30, ABRE: 0.17, HOJA: [-0.95, 0.3], COSTADO: [0.86, 0.36], CASCO: 34, MEDIO: 11, BRUMA: 60, PUNTA: 7, CERCA: 1.25 };   // CERCA: cuanto mas lleva el lado que da a la camara (contra el mar oscuro se perdia)
 const h1 = (a, b) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 let nubes = null, tonoN = '';
 // la bruma: una nube blanda del color de la espuma de este clima
@@ -32,11 +32,12 @@ export function rociadaRas(x, zP, alto, { u = 1, turbo = 1, giro = 0, fuerza = 1
   const L0 = C.LARGO * u * kL; ctx.save(); ctx.lineCap = 'butt';
   // donde quedan las puntas del ala sobre el agua, en los ejes del mar: la cortina del ala que baja se corre hacia ella
   const m = puntas && base ? ctx.getTransform().invertSelf().multiplySelf(base) : null, PT = m ? puntas.map(p => m.transformPoint(new DOMPoint(p[0], p[1]))) : [];
-  const baja = PT.length ? (PT[0].y > PT[1].y ? PT[0] : PT[1]) : null, lb = baja && baja.x > G.x ? 1 : -1, inc = Math.min(1, Math.abs(Math.sin(giro)) * 1.6);
+  const baja = PT.length ? (PT[0].y > PT[1].y ? PT[0] : PT[1]) : null, inc = Math.min(1, Math.abs(Math.sin(giro)) * 1.6);
   for (const lado of [-1, 1]) {
-    // (la punta de abajo casi roza: ese lado levanta mas)
-    const f = f0 * (1 + (lado === lb ? 0.45 : -0.6) * inc), L = C.LARGO * u * kL, H = C.ALTO * u * kA * (0.45 + 0.55 * f) * (lado < 0 ? 0.85 : 1) * (1 - 0.3 * inc);
-    const corre = baja && lado === lb ? inc * 0.55 : 0, ox = G.x + (corre ? (baja.x - G.x) * corre : 0), oy = G.y + (corre ? (baja.y - G.y) * corre : 0);
+    // (la punta de abajo casi roza: ese lado levanta mas. 23/12: la de abajo es SIEMPRE la que da a la camara, para los dos lados que se incline;
+    // inclinado a la izquierda se tomaba la otra, y de este lado quedaba una rayita)
+    const f = f0 * (lado > 0 ? C.CERCA + (1.45 - C.CERCA) * inc : 1 - 0.25 * inc), L = C.LARGO * u * kL, H = C.ALTO * u * kA * (0.45 + 0.55 * f) * (lado < 0 ? 0.85 : 1) * (1 - 0.3 * inc);
+    const corre = baja && lado > 0 ? inc * (baja.x < G.x ? 1 : 0.55) : 0, ox = G.x + (corre ? (baja.x - G.x) * corre : 0), oy = G.y + (corre ? (baja.y - G.y) * corre : 0);
     // un punto de la cortina: `c` = donde del casco nacio (0 cola, 1 trompa), `e` = su edad 0..1, `r`,`q` = su azar
     const donde = (c, e, r, q) => {
       const at = L * e * (0.7 + 0.5 * q) - C.CASCO * u * (c - 0.35), ab = (C.MEDIO * (0.55 + 0.6 * r) + L * C.ABRE * e * (0.55 + 0.9 * r)) * u * lado, cerca = 1 + 0.45 * e;
@@ -46,11 +47,11 @@ export function rociadaRas(x, zP, alto, { u = 1, turbo = 1, giro = 0, fuerza = 1
     // LA BRUMA del cuerpo de la cortina
     const nb = nube(); ctx.imageSmoothingEnabled = false;
     for (let i = 0; i < C.BRUMA; i++) { const s = i * 5 + (lado > 0 ? 900 : 0), v = T * (2.2 + 0.6 * h1(s, 1)) + h1(s, 2), e = v - Math.floor(v), n = Math.floor(v), [px, py] = donde(h1(s, n + 3), e * 0.9, h1(s, n + 4), 0.35 + 0.4 * h1(s, n + 5)), d = (9 + 19 * e) * u;
-      ctx.globalAlpha = Math.min(1, f) * 0.6 * Math.min(1, e * 6) * (1 - e); ctx.drawImage(nb, px - d / 2, py - d * 0.36, d, d * 0.72); }
+      ctx.globalAlpha = Math.min(1, f) * (lado > 0 ? 0.85 : 0.6) * Math.min(1, e * 6) * (1 - e); ctx.drawImage(nb, px - d / 2, py - d * 0.36, d, d * 0.72); }
     // LAS GOTAS, cada una una rayita en el sentido en que va: por tono, de la sombra a la luz
     const N = Math.round(C.N * f * (0.75 + 0.25 * kL) * (0.8 + 0.2 * turbo));
     for (let tono = 2; tono >= 0; tono--) for (let viejo = 1; viejo >= 0; viejo--) {
-      ctx.strokeStyle = TONOS[tono]; ctx.globalAlpha = viejo ? 0.5 : 0.92; ctx.lineWidth = Math.max(1 / SC, (tono ? 0.42 : 0.6) * Math.sqrt(u)); ctx.beginPath();
+      ctx.strokeStyle = TONOS[lado > 0 ? tono >> 1 : tono]; ctx.globalAlpha = viejo ? (lado > 0 ? 0.68 : 0.5) : 0.92; ctx.lineWidth = Math.max(1 / SC, (tono ? 0.42 : 0.6) * Math.sqrt(u)); ctx.beginPath();
       for (let i = tono; i < N; i += 3) { const s = i * 3 + (lado > 0 ? 5000 : 0), v = T * (2 + 1.1 * h1(s, 1)) + h1(s, 2), e = v - Math.floor(v); if ((e > 0.6) !== !!viejo) continue; const n = Math.floor(v);
         if (h1(s, n + 9) < (e - 0.55) * 1.7) continue;                          // atras se va raleando
         const c = h1(s, n + 3), r = h1(s, n + 4), q = h1(s, n + 5), [x1, y1] = donde(c, e, r, q), [x0, y0] = donde(c, Math.max(0, e - 0.009 - 0.009 * q), r, q);
