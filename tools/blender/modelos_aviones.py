@@ -168,6 +168,7 @@ def avion(T, K, F):
         P = dict(P, marcas=list(P.get('marcas', [])) + [dict(disco=(ex, ez, er * f), color=c)
                                                          for f, c in ((1.0, M.CELESTE), (0.66, M.BLANCO), (0.33, M.CELESTE))])
     # EL DETALLE DE LA CHAPA (9/12, como el A-4B: modelos.detalle_chapa), con la geometria sacada de esta ficha
+    if F.get('det_linea'): M.DET_LINEA = F['det_linea']
     if F.get('detalle'): P = dict(P, detalle=M.detalle_de(S))
     piel = mat_pintura(K, 'pintura', P)
     Pa = S.get('pintura_alas', dict(P, marcas=[m for m in P.get('marcas', []) if m.get('disco')]))
@@ -567,7 +568,7 @@ FICHAS['mb339'] = dict(
     tanques=[dict(x=5.30, y=-0.32 + 5.30 * td(6), z=-0.20, largo=2.20, r=0.25)],
     deriva=[(0.50, 2.90, 2.30, 0.10, 0.0), (2.50, 4.70, 1.00, 0.10, 0.0)],
     estab=[(0.0, 3.70, 1.35, 0.10, 0.28), (2.05, 4.20, 0.70, 0.10, 0.30)],
-    fuego=(0.20, 5.35, 0.27),
+    fuego=(0.20, 5.41, 0.27),   # (22/12: en 5,35 quedaba detras del anillo, que cierra en 5,40: el fuego no se veia)
     extras=[dict(tipo='loft', nombre='anillo_tobera', mat='metal', est=[(5.20, 0.33, 0.33, 0.20), (5.40, 0.30, 0.30, 0.20)])],
     pintura=dict(arriba=['#7a6446', '#56603f'], corte=0.5, escala=0.35, panza='#d8dcdc',
                  marcas=[dict(z=(-5.7, -5.2), color='#2a2f2c', arriba=False)]),
@@ -813,6 +814,9 @@ RAS_PITCH_MEDIDO = {'pucara': 11.5, 'mb339': 10.5, 'learjet': 12.5, 'citation': 
                     'aerostar': 11.5, 'commander': 12}
 for _k, _p in RAS_PITCH_MEDIDO.items():
     FICHAS[_k] = dict(FICHAS[_k], detalle=True, ras_pitch=_p)
+# (22/12, UPGRADE de aviones) LA CHAPA tambien en los que faltaban. `det_linea`: el ancho de la linea, segun a cuantas veces se dibuja cada uno
+for _k, _e in (('guarani', 1.3), ('neptune', 1.8), ('skyvan', 1.4), ('t34c', 1.0)):
+    FICHAS[_k] = dict(FICHAS[_k], detalle=True, det_linea=0.030 / _e)
 
 # LA CABINA POR DENTRO (10/12, el autor: "transparencia a los vidrios de todos los aviones o la mayoria… un pseudopiloto"):
 # los que tienen BURBUJA de verdad y se vuelan — el Pucara y el MB-339 (tandem: dos burbujas, un piloto en cada una) y el

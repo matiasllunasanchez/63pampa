@@ -17,7 +17,7 @@
 #   · EL CAMUFLAJE NO SON CAJAS APOYADAS: es ruido en el espacio del modelo cortado en dos tonos
 #     (marron y verde) en las caras que miran arriba, y la panza CELESTE en las que miran abajo. Se
 #     pinta solo sobre cualquier pieza, y sigue al avion cuando rola.
-import bpy, bmesh, math
+import bpy, bmesh, math, os
 from mathutils import Vector
 
 # la paleta del A-4 de la FAA (CAMO_FAA de tools/models/planes.js)
@@ -394,9 +394,9 @@ def _rango(N, L, v, lo, hi):
 #     y el hollin del escape por debajo, hacia la cola
 #   · LA SOMBRA EN LOS RINCONES: oclusion ambiental (raiz del ala, pilones, tomas), cortada en una banda dura
 # Lo pide la ficha con `detalle` (el A-4B y sus pinturas).
-DET_LINEA = 0.022          # media anchura de una linea de panel, en unidades del modelo
-DET_OSCURO = 0.84          # cuanto deja una linea (factor) (9/12, el autor: mas suaves; era 0,70)
-DET_TAPA = 0.89            # cuanto deja el borde de una tapa (era 0,80)
+DET_LINEA = float(os.environ.get('DET_LINEA', '0.022'))          # media anchura de una linea de panel, en unidades del modelo
+DET_OSCURO = float(os.environ.get('DET_OSCURO', '0.84'))          # cuanto deja una linea (factor) (9/12, el autor: mas suaves; era 0,70)
+DET_TAPA = float(os.environ.get('DET_TAPA', '0.89'))            # cuanto deja el borde de una tapa (era 0,80)
 DET_AO = (0.32, 0.62)      # (distancia de la oclusion, factor en el rincon)
 VIDRIOS_PINTADOS = ('#25404d',)   # el color de los vidrios PINTADOS (modelos_aviones.VIDRIO): el detalle no los cruza
 def _maximo(N, L, a, b):

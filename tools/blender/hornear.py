@@ -104,6 +104,18 @@ if VISTA == 'cobra':
     PITCHES = [40, 75, 100, 130, 160, 190, 220, 250, 280, 310, 335, 25]
     FW = FH = int(arg('--px', str(round(84 * COBRA_K))))
     CAM = dict(CAM, ref=CAM['ref'] * COBRA_K)
+# LAS POSES DE EN MEDIO (22/12, el autor: "se estan pisando dos movimientos?"). El juego tiene una pose cada 30° en la cobra y el mortal, y salta
+# de ±14° a ±32° en las trepadas; para tapar el salto funde la pose anterior con la nueva, y se ven dos aviones a la vez.
+#   `--vista vuelta`: la vuelta entera de trompa a cola cada 5° (72 columnas, UNA fila), sin alabeo, con el cuadro y la camara de la hoja 4
+#   `--vista media`: los cabeceos entre la fina y la empinada, con los 13 alabeos de las dos: 26, 20, -20 y -26
+if VISTA == 'vuelta':
+    PITCHES = [0]
+    ANGLES = list(range(0, 360, 5))
+    FW = FH = int(arg('--px', str(round(84 * COBRA_K))))
+    CAM = dict(CAM, ref=CAM['ref'] * COBRA_K)
+if VISTA == 'media':
+    PITCHES = [26, 20, -20, -26]
+    ANGLES = list(range(-60, 61, 10))
 # `--vista tonelv`: LA HOJA 6 (sheet6.png), EL TONEL EN VERTICAL (21/11): el avion con la trompa al cielo
 # (cabeceo 90°) girando sobre su eje largo, la vuelta entera cada 15° (24 columnas, UNA fila). Columna 0 =
 # la cara de la fila de 100° de la cobra (la que mira a la camara sin girar); columna c = tonel c*15° en el
@@ -184,6 +196,30 @@ if VISTA == 'rasvert':
     ANGLES = [0, 10, 20, 30, 40, 50]
     FW = FH = int(arg('--px', '504'))
     CAM = dict(CAM, ref=CAM['ref'] * COBRA_K)
+# LAS DOS VUELTAS QUE FALTABAN DESDE LA CAMARA DEL PODER (22/12, el autor, de la cobra invertida en RASANTE: "ahi esta raro"): saltaba de la vista
+# de costado a la de cola, porque ese dibujo no existia. Las dos con el cuadro, la grilla de 6 x 6 y la camara de `rasvert`, una pose cada 10°:
+#   `--vista invras`  : panza arriba, la vuelta entera de cabeceo (la COBRA MORTAL INVERTIDA)
+#   `--vista vertras` : trompa al cielo, girando sobre su eje (la G SOSTENIDA y el TIRABUZON AL CIELO con Q/E); la pose 0 es la de 90° de `rasvert`
+if VISTA in ('invras', 'vertras'):
+    PITCHES = [0, 60, 120, 180, 240, 300]
+    ANGLES = [0, 10, 20, 30, 40, 50]
+    CAM = dict(CAM, ref=CAM['ref'] * COBRA_K)
+# EL GIRO SOBRE EL EJE CON LA TROMPA LEVANTADA (22/12, el autor: "que puedas girar sobre tu eje en cualquier pirueta"): la vuelta entera cada 10°
+#   `--vista girocola` (r): desde la camara de atras, los cabeceos que la hoja 8 no tiene
+#   `--vista giroras`  (p): desde la camara del poder; las compensaciones se apagan hacia la vertical, como en `rasvert`
+#   `--vista vueltagiro` (g) y `rasgiro1`..`3` (j, k, q): lo mismo con la trompa en cualquier lado de la vuelta entera, de 45° a 315° cada 13,5°, girado
+#   cada 12°; con el cuadro grande de la cobra. La del poder va en tres hojas (arriba, de espaldas, abajo): entera pesa mucho para leerla de una vez
+GIRO_VUELTA = [45 + 13.5 * i for i in range(21)]
+if VISTA == 'girocola':
+    PITCHES = [20, -20, -26]
+    ANGLES = [-t for t in range(0, 360, 10)]
+if VISTA == 'giroras':
+    PITCHES = [0, 7, 14, 20, 25, 32, -7, -14, -20, -26, -32]
+    ANGLES = [-t for t in range(0, 360, 10)]
+if VISTA == 'vueltagiro' or VISTA.startswith('rasgiro'):
+    PITCHES = GIRO_VUELTA if VISTA == 'vueltagiro' else GIRO_VUELTA[7 * (int(VISTA[-1]) - 1):7 * int(VISTA[-1])]
+    ANGLES = [-t for t in range(0, 360, 12)]
+    CAM = dict(CAM, ref=CAM['ref'] * COBRA_K)
 # `--vista rasesq` (15/12, PRUEBA para la corrida de esquive del poder RASANTE): poses sueltas desde la camara de la hoja 3,
 # con GUIÑADA. `RASESQ='[[cabeceo, alabeo, guinada], ...]'` (grados); una fila, una columna por pose. La guiñada gira
 # sobre el eje vertical del avion antes del cabeceo y el alabeo (+ = trompa a la izquierda de la pantalla... a medir).
@@ -204,11 +240,16 @@ if VISTA == 'rasesq':
 ESQ_FILAS = ([(0, y, list(range(-60, 61, 10))) for y in (-20, -10, 10, 20)]
              + [(p, 0, list(range(-60, 61, 10))) for p in (28, 21, 14, 7, 0, -7, -14, -21, -28)]
              + [(p, 0, list(range(-90, 91, 15))) for p in (14, 0, -14)])
-if VISTA == 'esquive':
+# `--vista escalera` (22/12): LO QUE FALTABA ENTRE LAS FILAS DE LA 10. El juego fundia una fila con la vecina, a 7° una de otra, y se veian dos aviones
+# a la vez (lo mismo que en la vista de cola, 25/11). Son los cabeceos de en medio, +24,5 a -24,5 cada 7°, y las dos medias guiñadas de la deriva
+if VISTA == 'escalera':
+    ESQ_FILAS = ([(p, 0, list(range(-60, 61, 10))) for p in (24.5, 17.5, 10.5, 3.5, -3.5, -10.5, -17.5, -24.5)]
+                 + [(0, y, list(range(-60, 61, 10))) for y in (-5, 5)])
+if VISTA in ('esquive', 'escalera'):
     PITCHES = list(range(len(ESQ_FILAS)))
     ANGLES = list(range(13))
-if VISTA in ('ras', 'rastonel', 'rasvert', 'rasesq', 'esquive'):
-    FW = FH = int(arg('--px', '504' if VISTA == 'rasvert' else '336' if VISTA == 'esquive' else '168'))
+if VISTA in ('ras', 'rastonel', 'rasvert', 'rasesq', 'esquive', 'escalera', 'invras', 'vertras', 'giroras', 'rasgiro1', 'rasgiro2', 'rasgiro3'):
+    FW = FH = int(arg('--px', '504' if VISTA in ('rasvert', 'invras', 'vertras', 'rasgiro1', 'rasgiro2', 'rasgiro3') else '336' if VISTA in ('esquive', 'escalera') else '168'))
     _d = math.hypot(CAM['pos'][1] - CAM['lookY'], CAM['pos'][2])
     _e, _a = math.radians(RAS_ELEV), math.radians(RAS_YAW)
     CAM = dict(CAM, pos=(_d * math.cos(_e) * math.sin(_a), CAM['lookY'] + _d * math.sin(_e), _d * math.cos(_e) * math.cos(_a)))
@@ -325,6 +366,9 @@ MEJORA = set(('ao', 'banda') if _MEJ == '1' else [m for m in _MEJ.split(',') if 
 if 'banda' in MEJORA:   # un medio-claro entre el medio y la luz: el cuerpo se lee redondo y no en dos planos
     BANDAS = BANDAS[:2] + [(0.40, (0.95, 0.95, 0.94))] + BANDAS[2:]
 AO_DIST, AO_CORTE, AO_OSC = (float(x) for x in os.environ.get('AO', '0.6,0.75,0.72').split(','))   # oclusion: alcance (unidades del modelo), donde corta y cuanto oscurece
+# LUZ=1 (muestra 22/12): el color SIN luz + una hoja de relieve `_n` (R, G = hacia donde mira la cara; B = rincones, 255 = emite)
+LUZ = os.environ.get('LUZ') == '1'
+if LUZ: MEJORA.add('ao'); AO_OSC = 1.0; BANDAS = [(p_, (1.0, 1.0, 1.0)) for p_, _ in BANDAS]; RIM = (0, 0, 0)
 FILO_SOL = (0.30, 0.27, 0.20)                    # el filo del sol: borde de canto del lado iluminado
 
 def dir_blender(v3):
@@ -471,6 +515,7 @@ def mat_emisivo(nombre, color_hex):
     nt = m.node_tree; N = nt.nodes
     N.clear()
     out = N.new('ShaderNodeOutputMaterial')
+    m['emite'] = 1
     em = N.new('ShaderNodeEmission'); em.inputs['Color'].default_value = (*lin(color_hex), 1)
     nt.links.new(em.outputs[0], out.inputs['Surface'])
     return m
@@ -543,6 +588,32 @@ def mat_profundidad():
     em = N.new('ShaderNodeEmission'); Lk.new(mr.outputs['Result'], em.inputs['Color'])
     out = N.new('ShaderNodeOutputMaterial'); Lk.new(em.outputs['Emission'], out.inputs['Surface'])
     return m
+
+def mat_relieve(raiz):
+    for ob in raiz.children_recursive:
+        if ob.type != 'MESH': continue
+        emite = any(m and m.get('emite') for m in ob.data.materials)
+        ob.color = (1 if emite else 0, 0, 0, 1)
+    m = bpy.data.materials.new('relieve'); m.use_nodes = True
+    N, Lk = m.node_tree.nodes, m.node_tree.links
+    for n in list(N): N.remove(n)
+    geo = N.new('ShaderNodeNewGeometry'); se = N.new('ShaderNodeSeparateXYZ'); Lk.new(geo.outputs['Normal'], se.inputs[0])
+    def med(o):
+        a = N.new('ShaderNodeMath'); a.operation = 'MULTIPLY_ADD'; Lk.new(o, a.inputs[0]); a.inputs[1].default_value = .5; a.inputs[2].default_value = .5; return a.outputs[0]
+    at = N.new('ShaderNodeAttribute'); at.attribute_name = 'oclu'
+    es = N.new('ShaderNodeMath'); es.operation = 'MULTIPLY'; Lk.new(at.outputs['Fac'], es.inputs[0]); es.inputs[1].default_value = .8
+    oi = N.new('ShaderNodeObjectInfo'); sc_ = N.new('ShaderNodeSeparateColor'); Lk.new(oi.outputs['Color'], sc_.inputs[0])
+    mx = N.new('ShaderNodeMath'); mx.operation = 'MAXIMUM'; Lk.new(es.outputs[0], mx.inputs[0]); Lk.new(sc_.outputs[0], mx.inputs[1])
+    co = N.new('ShaderNodeCombineColor'); Lk.new(med(se.outputs['X']), co.inputs[0]); Lk.new(med(se.outputs['Z']), co.inputs[1]); Lk.new(mx.outputs[0], co.inputs[2])
+    em = N.new('ShaderNodeEmission'); Lk.new(co.outputs[0], em.inputs['Color'])
+    out = N.new('ShaderNodeOutputMaterial'); Lk.new(em.outputs[0], out.inputs['Surface'])
+    return m
+
+def render_relieve(mn, ruta):
+    sc = bpy.context.scene; vl = bpy.context.view_layer
+    vl.material_override = mn; sc.view_settings.view_transform = 'Raw'; sc.render.filepath = ruta
+    bpy.ops.render.render(write_still=True)
+    vl.material_override = None; sc.view_settings.view_transform = 'Standard'
 
 SOLO_FILAS = {int(x) for x in os.environ['SOLO_FILAS'].split(',')} if os.environ.get('SOLO_FILAS') else None
 
@@ -634,6 +705,10 @@ def rayas_vidrio(raiz, vidrios, ruta):
             if r and len(buenos) >= len(r) * 2 / 3: pix += buenos
     img = bpy.data.images.load(ruta, check_existing=False)
     w, h = img.size
+    if not pix and not os.environ.get('LENTO'):    # (22/12: sin rayas, la misma cuenta de abajo en bloque: era la mitad del tiempo de cada pose)
+        import numpy as np
+        v = np.empty(w * h * 4, np.float32); img.pixels.foreach_get(v); a = v[3::4]; a[(a > 0) & (a < 1)] = 1
+        img.pixels.foreach_set(v); img.filepath_raw = ruta; img.file_format = 'PNG'; img.save(); bpy.data.images.remove(img); return
     px = list(img.pixels)
     # EL VIDRIO NO DEJA VER EL FONDO DEL JUEGO: donde la burbuja no tiene nada atras (el borde, fuera del fondo de la
     # cabina) el vidrio translucido salia con alfa parcial y el cielo o el mar se veian a traves. El resto del cuadro es
@@ -652,6 +727,7 @@ def hornear(raiz):
     sc = bpy.context.scene
     os.makedirs(OUT, exist_ok=True)
     mz = mat_profundidad() if PROFUNDIDAD else None
+    mn = mat_relieve(raiz) if LUZ else None
     L, R = puntas(raiz) if not CAPA else (Vector((0, 0, 0)), Vector((0, 0, 0)))
     tips = []
     # LOS ROTORES de los helicopteros (modelos_aviones._helicoptero): por pose, donde caen el cubo y la punta
@@ -662,11 +738,22 @@ def hornear(raiz):
         for col, a in enumerate(ANGLES):
             # LA POSE, como en three: rotation.x = cabeceo, rotation.z = alabeo, orden XYZ
             dp, dr = (RAS_PITCH, RAS_ROLL) if VISTA in ('ras', 'rastonel') else (0, 0)
-            if VISTA in ('rasesq', 'esquive'):
-                if VISTA == 'esquive': _p, _y, _b = ESQ_FILAS[row][0], ESQ_FILAS[row][1], ESQ_FILAS[row][2][col]
+            if VISTA in ('rasesq', 'esquive', 'escalera'):
+                if VISTA != 'rasesq': _p, _y, _b = ESQ_FILAS[row][0], ESQ_FILAS[row][1], ESQ_FILAS[row][2][col]
                 else: _p, _b, _y = RASESQ[col]
                 raiz.matrix_basis = (Matrix.Rotation(math.radians(_y), 4, 'Y') @ Matrix.Rotation(math.radians(_p + RAS_PITCH), 4, 'X')
                                      @ Matrix.Rotation(math.radians(_b + RAS_ROLL), 4, 'Z'))
+            elif VISTA == 'vuelta':
+                raiz.matrix_basis = Matrix.Rotation(math.radians(a), 4, 'X')      # (la columna es el cabeceo)
+            elif VISTA == 'invras':
+                th = pa + a; k = math.cos(math.radians(th))
+                raiz.matrix_basis = (Matrix.Rotation(math.radians(RAS_PITCH * k), 4, 'X') @ Matrix.Rotation(math.radians(180 + RAS_ROLL * k), 4, 'Z')
+                                     @ Matrix.Rotation(math.radians(th), 4, 'X'))
+            elif VISTA == 'giroras' or VISTA.startswith('rasgiro'):
+                k = math.cos(math.radians(pa))
+                raiz.matrix_basis = Matrix.Rotation(math.radians(pa + RAS_PITCH * k), 4, 'X') @ Matrix.Rotation(math.radians(a + RAS_ROLL * k), 4, 'Z')
+            elif VISTA == 'vertras':
+                raiz.matrix_basis = Matrix.Rotation(math.radians(90), 4, 'X') @ Matrix.Rotation(math.radians(-(pa + a)), 4, 'Z')
             elif VISTA == 'rasvert':
                 # (la hoja 9: la columna suma cabeceo, no alabeo — ver `--vista rasvert`)
                 th = pa + a
@@ -696,9 +783,11 @@ def hornear(raiz):
             # `SOLO_FILAS=11` (8/12): renderiza solo esas filas — las demas ya estan en OUT de la horneada anterior; las anclas
             # (tips) se calculan igual para todas, asi el json sale entero
             if SOLO_FILAS and row not in SOLO_FILAS: continue
+            if os.environ.get('SEGUIR') and os.path.exists(os.path.join(OUT, 'f_%d_%d_z.png' % (row, col))): continue   # (retoma una tanda cortada)
             sc.render.filepath = os.path.join(OUT, 'f_%d_%d.png' % (row, col))
             bpy.ops.render.render(write_still=True)
             if VIDRIOS: rayas_vidrio(raiz, VIDRIOS, sc.render.filepath)
+            if mn: render_relieve(mn, os.path.join(OUT, 'f_%d_%d_n.png' % (row, col)))
             if mz:
                 vl = bpy.context.view_layer
                 vl.material_override = mz

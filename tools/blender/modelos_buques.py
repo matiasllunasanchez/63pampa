@@ -442,3 +442,73 @@ def TI_hueso():
     spec = importlib.util.spec_from_file_location('modelos_bl_tierra_bq', os.path.join(AQUI, 'modelos_tierra.py'))
     m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
     return m.hueso
+
+# ============================ LA FRAGATA A TAMAÑO REAL (22/12, muestra) ============================
+# Tipo 21 con el detalle de un buque de 117 m: 1 unidad = 11,7 m, una cubierta = 0,21. La escala la dan las cosas chicas: ojos de buey,
+# barandas, botes, balsas y cubiertas marcadas. La señas: cañon Mk 8 a proa, Exocet delante del puente bajo y corrido, palo mayor con el
+# radar 992 arriba y el 978 abajo, la chimenea grande, el palo de popa, el hangar con el Seacat encima y la cubierta de vuelo.
+def fragata_real(T, K):
+    raiz = _raiz(T, 'Fragata real')
+    franco, manga, C = 0.50, 1.08, 0.21
+    casco(raiz, pintura_casco(K, franco=franco, faja=0.05, numero=numero(-L * 0.415, (0.5, 0.8, 0.8, 0.8))), L, manga, franco, 0.10, 0.015, arrufo=0.30, nu=80, nv=12)
+    sup, met, osc = K['mat_cel']('sup', GRIS_SUP), K['mat_cel']('metal', METAL), K['mat_cel']('ojo', '#2c343a')
+    cla, raya = K['mat_cel']('claro', '#8b959b'), K['mat_cel']('raya', '#525b61')
+    def ojos(x, y, z0, z1, n, a=0.026, h=0.030):
+        for sg in (-1, 1):
+            for i in range(n): pieza('ojo', raiz, osc, (0.012, h, a), (sg * x, y, z0 + (z1 - z0) * i / max(1, n - 1)))
+    def piso(nom, y, z0, z1, ancho, alto, linea=True):
+        bloque(nom, raiz, sup, (0, y + alto / 2, (z0 + z1) / 2), (ancho, alto, z1 - z0), bisel=0.012)
+        if linea:                                              # la cubierta de arriba asoma: una linea clara y su sombra
+            pieza('canto', raiz, cla, (ancho + 0.03, 0.014, z1 - z0 + 0.03), (0, y + alto, (z0 + z1) / 2))
+            pieza('sombra', raiz, raya, (ancho + 0.006, 0.016, z1 - z0), (0, y + alto - 0.018, (z0 + z1) / 2))
+    def baranda(x, y, z0, z1):
+        for sg in (-1, 1):
+            pieza('pasamano', raiz, cla, (0.008, 0.008, z1 - z0), (sg * x, y + 0.085, (z0 + z1) / 2))
+            for i in range(int((z1 - z0) / 0.16) + 1): pieza('candelero', raiz, cla, (0.007, 0.085, 0.007), (sg * x, y + 0.042, z0 + i * 0.16))
+    # el casco: el nudillo y los ojos de buey en dos filas
+    def media(z, v):
+        u = (z + L / 2) / L; return manga / 2 * (1.0 if u < 0.78 else 1 - 0.12 * (u - 0.78) / 0.22) * (0.84 + 0.16 * v)
+    for i in range(34):
+        z = -L * 0.12 + L * 0.56 * i / 33
+        for sg in (-1, 1): pieza('ojo', raiz, osc, (0.02, 0.024, 0.022), (sg * media(z, 0.75), franco * 0.62, z))
+    baranda(manga * 0.42, franco + 0.06, -L * 0.30, -L * 0.17); baranda(manga * 0.45, franco, L * 0.32, L * 0.485)
+    torreta(raiz, K, franco + 0.07, -L * 0.325, 0.135)
+    pieza('rompeolas', raiz, sup, (0.7, 0.06, 0.02), (0, franco + 0.06, -L * 0.285))
+    for sg in (-1, 1):
+        for k in (0, 1):
+            ex = loft('exocet', [(0, 0.045, 0.045, 0), (-0.36, 0.036, 0.036, 0)], raiz, K['mat_cel']('exocet', '#5e676d'), n=8, expo=3.0, cerrar=(True, True))
+            ex.rotation_euler = (0.22, sg * 0.3, 0); ex.location = (sg * (0.14 + k * 0.12), franco + 0.09 + k * 0.02, -L * 0.225)
+    # la caseta corrida, de banda a banda; el puente bajo y panoramico; el cuarto de radio
+    y1 = franco; piso('caseta', y1, -L * 0.205, L * 0.225, manga * 0.95, C); ojos(manga * 0.478, y1 + 0.12, -L * 0.195, L * 0.215, 26)
+    y2 = y1 + C; piso('puente', y2, -L * 0.185, -L * 0.055, manga * 0.80, C); piso('caseta2', y2, -L * 0.055, L * 0.115, manga * 0.62, C * 0.85)
+    for sg in (-1, 1): pieza('vidrios', raiz, K['mat_cel']('vidrio', '#1d2a33'), (0.012, 0.062, L * 0.045), (sg * (manga * 0.402), y2 + 0.13, -L * 0.158))
+    for sg in (-1, 1):
+        for i in range(6): pieza('parante', raiz, sup, (0.018, 0.066, 0.010), (sg * (manga * 0.403), y2 + 0.13, -L * 0.180 + i * 0.09))
+    ventanal(raiz, K, 0, y2 + 0.13, -L * 0.186, manga * 0.74, 0.06); ojos(manga * 0.402, y2 + 0.11, -L * 0.122, -L * 0.065, 5); ojos(manga * 0.312, y2 + 0.10, -L * 0.045, L * 0.105, 9)
+    y3 = y2 + C; piso('radio', y3, -L * 0.150, -L * 0.075, manga * 0.46, C * 0.8); baranda(manga * 0.38, y3, -L * 0.180, -L * 0.058)
+    elipsoide('rtn10', (0, y3 + C * 0.8 + 0.10, -L * 0.135), (0.10, 0.11, 0.10), raiz, K['mat_cel']('radomo', RADOMO), seg=16, anillos=10)
+    # el palo mayor, en torre: angosto, con sus plataformas
+    zm = -L * 0.090; yb = y3 + C * 0.8
+    columna('torre', raiz, sup, 0, zm, [(yb, 0.12, 0.13), (yb + 0.55, 0.08, 0.085), (yb + 0.95, 0.04, 0.045)], inclina=0.05)
+    for dy, w in ((0.30, 0.34), (0.55, 0.28), (0.78, 0.18)): pieza('plataforma', raiz, met, (0.22, 0.014, w), (0, yb + dy, zm))
+    pieza('r978', raiz, met, (0.05, 0.040, 0.24), (0, yb + 0.36, zm - 0.13)); pieza('r992', raiz, met, (0.05, 0.075, 0.36), (0, yb + 1.02, zm + 0.03))
+    poste('punta', raiz, met, 0, yb + 1.05, yb + 1.45, zm + 0.05, 0.012, 0.006, seg=6)
+    for sg in (-1, 1): pieza('verga', raiz, met, (0.012, 0.012, 0.42), (sg * 0.10, yb + 0.62, zm))
+    # la chimenea: grande, con su rejilla y el sombrerete
+    zc = L * 0.045; chimenea(raiz, K, 0, y2 + C * 0.85, zc, manga * 0.23, 0.40, 0.52, inclina=0.22)
+    for sg in (-1, 1):
+        for i in range(4): pieza('rejilla', raiz, raya, (0.012, 0.018, 0.34), (sg * manga * 0.232, y2 + C * 0.85 + 0.09 + i * 0.045, zc + 0.03))
+    # botes, balsas y palo de popa
+    for sg in (-1, 1):
+        elipsoide('bote', (sg * manga * 0.42, y2 + 0.09, L * 0.012), (0.07, 0.065, 0.32), raiz, K['mat_cel']('bote', '#b9bfbd'), seg=12, anillos=8)
+        for dz in (-0.22, 0.22): pieza('pescante', raiz, met, (0.02, 0.20, 0.02), (sg * manga * 0.44, y2 + 0.10, L * 0.012 + dz))
+        for i in range(6): elipsoide('balsa', (sg * manga * 0.44, y2 + 0.045, L * 0.075 + i * 0.125), (0.035, 0.035, 0.050), raiz, K['mat_cel']('balsa', '#d9dcd8'), seg=8, anillos=6)
+    zp = L * 0.118; poste('palo_popa', raiz, met, 0, y2, y2 + 0.98, zp, 0.035, 0.012); pieza('verga', raiz, met, (0.012, 0.012, 0.30), (0.03, y2 + 0.66, zp)); pieza('verga', raiz, met, (0.012, 0.012, 0.20), (0.03, y2 + 0.82, zp))
+    # el hangar, con su puerta, el Seacat y su director
+    piso('hangar', y2, L * 0.128, L * 0.225, manga * 0.62, C * 1.15); ojos(manga * 0.312, y2 + 0.10, L * 0.14, L * 0.215, 4)
+    yh = y2 + C * 1.15; bloque('seacat', raiz, met, (0, yh + 0.055, L * 0.190), (0.20, 0.07, 0.10), bisel=0.01)
+    for k in (-1, 1): pieza('misil', raiz, K['mat_cel']('misil', MISIL), (0.03, 0.03, 0.17), (0.09, yh + 0.09 + k * 0.022, L * 0.190), (0.25, 0, 0))
+    elipsoide('rtn10b', (0, yh + 0.09, L * 0.150), (0.085, 0.09, 0.085), raiz, K['mat_cel']('radomo', RADOMO), seg=14, anillos=8)
+    # la cubierta de vuelo queda despejada; a popa, la bandera
+    poste('asta', raiz, met, 0, franco, franco + 0.30, L * 0.488, 0.010, 0.007, seg=6)
+    return raiz

@@ -110,6 +110,7 @@ HOJAS = {
     # Y los CIVILES que salen en su lugar cada tanto: el pesquero y el costero de las islas.
     **{k: dict(fw=64, fh=48, dist=16, lookY=1.3, clipY=0, baseYaw=0, quarter=-math.pi / 2, cols=1, frames=[dict(modelo=m)])
        for k, m in (('fragata', 'bl:t21'), ('pesquero', 'bl:pesquero'), ('costero', 'bl:costero'))},
+    'fragata_real': dict(fw=64, fh=48, dist=21.0, lookY=1.9, clipY=0, baseYaw=0, quarter=-math.pi / 2, cols=1, frames=[dict(modelo='bl:fragata_real')]),
     'lcu': dict(fw=72, fh=48, dist=17, lookY=0.9, quarter=-0.55, cols=3, nivelado=1,
                 frames=[dict(modelo='bl:lcu', roll=a) for a in (-0.09, 0, 0.09)]),
     # ---------------- FASE 4: TIERRA ----------------
@@ -290,6 +291,15 @@ HOJAS = {
     'harrier_pasa': dict(fw=168, fh=168, pos=(0, 2.4, 12.5), fov=40.8078, lookY=0.15, cols=13, nueva=True,
                          frames=[dict(modelo='bl:harrier:atras', rots=[('Y', y * R), ('X', p * R), ('Z', a * R)])
                                  for y in range(0, 61, 10) for p in (10.5, 0, -10.5) for a in range(-60, 61, 10)]),
+    # (22/12, el autor: "el harrier tambien qe tenga buena movilidad... sirve qe este bien horneado") LA VUELTA ENTERA: de cola (0°) a
+    # de frente (180°) de a 5°, y en cada una los 25 alabeos de harrier_cola. Con esta el costado y la vuelta en U pasan de a 5° en
+    # vez de a 10 y a 15. Solo UPGRADE (`_up.png`), sin hoja vieja: la elige `poseHarrier` (render/aviones_nuevos.js). El otro lado, espejado
+    'harrier_giro': dict(fw=168, fh=168, pos=(0, 2.4, 12.5), fov=40.8078, lookY=0.15, cols=25, nueva=True, cajas=False,
+                         frames=[dict(modelo='bl:harrier:atras' if y <= 95 else 'bl:harrier', rots=[('Y', y * R), ('Z', a * R)])
+                                 for y in range(0, 181, 5) for a in range(-60, 61, 5)]),
+    # (22/12) EL GR.3 QUE VIENE DE FRENTE, con la misma camara que `jet`: 25 alabeos (±30° de a 2,5) en vez de 5 de a 15. Solo UPGRADE
+    'jet_fino': dict(fw=128, fh=96, dist=16, lookY=0.2, cols=25, nueva=True, cajas=False,
+                     frames=[dict(modelo='bl:caza', roll=a * R) for a in [x / 2 for x in range(-60, 61, 5)]]),
     # ---------------- FASE 6: LOS SOLDADOS Y LA EYECCION (4/10/2026, tools/blender/modelos_soldados.py) ----------------
     # LA INFANTERIA: el encuadre de tools/bake_soldiers.html — la celda es una VENTANA FIJA de 2,9 unidades
     # con el suelo en la fila 20 (el juego ancla por la celda, no por una caja), de perfil mirando a la
@@ -311,6 +321,22 @@ HOJAS = {
                      frames=[dict(modelo=m, rots=[]) for b, bando in ((0, 'brit'), (1, 'brit'), (0, 'arg'))
                              for m in ['bl:soldado_corre:%d:%d:%s' % (i, b, bando) for i in range(6)]
                              + ['bl:soldado_tierra:%d:%s' % (b, bando), 'bl:soldado_guardia:%s' % bando, 'bl:soldado_rodilla:%s' % bando]]),
+    # LOS QUE ATIENDEN LAS ARMAS, con la infanteria nueva (22/12): el mismo encuadre que `manpad` y `aa`. Y la posicion argentina de la costa
+    'manpad_up': dict(contorno=False, fw=48, fh=48, pos=(0, 3.8090, 8.5418), lookY=0.7, quarter=0.45, cols=2, frames=[dict(modelo='bl:manpad_up:%r' % a) for a in (0.7, 1.0)]),
+    'aa_up': dict(contorno=False, fw=48, fh=48, pos=(0, 5.2991, 13.4074), lookY=1.2, quarter=0.45, cols=2, frames=[dict(modelo='bl:nido_up:%r' % a) for a in (0.55, 0.8)]),
+    # los tres de tierra modelados de nuevo (modelos_fauna_fina.py); mismas camaras y columnas que `lobo`, `elefante` y `oveja`
+    **{k + '_up': dict(contorno=False, fw=64, fh=64, dist=d, lookY=ly, cols=8, nueva=True,
+               frames=[dict(modelo='bl:%s_up:%.3f:%d' % (k, i / 4, alt), rots=[('Y', yaw)]) for yaw in (math.pi / 2 + 0.35, 0.9, math.pi - 0.5) for alt in (0, 1) for i in range(4)])
+       for (k, d, ly) in (('lobo', 6.0, 0.45), ('elefante', 8.6, 0.5))},
+    'oveja_up': dict(contorno=False, fw=32, fh=32, dist=4.2, lookY=0.45, cols=8, nueva=True,
+                  frames=[dict(modelo='bl:oveja_up:' + m, rots=[('Y', yaw + dy)]) for yaw in (math.pi / 2 + 0.35, 0.9, math.pi - 0.5)
+                          for (m, dy) in [('camina:%.3f' % (i / 4), 0) for i in range(4)] + [('pasta:%.3f' % (i / 3), 0) for i in range(3)] + [('parada', 0.5)]]),
+    'trinchera': dict(contorno=False, fw=88, fh=36, pos=(0, 3.6855, 7.7605), fov=24, lookY=0.55, cols=1, frames=[dict(modelo='bl:trinchera', rots=[])]),
+    # LA INFANTERIA DE UPGRADE (22/12, modelos_infanteria.py): el mismo encuadre que `soldados`, 192 px de celda (la hoja es de 48 al cuadruple).
+    # Columnas 0-7 la carrera · 8 cuerpo a tierra · 9 y 10 de guardia · 11 rodilla en tierra · 12 y 13 saluda. Filas: boina verde, bordo con bergen, conscripto
+    'soldados_up': dict(fw=48, fh=48, pos=(0, 3.2999, 6.4103), fov=24, lookY=0.9667, cols=14, cajas=False,
+                        frames=[dict(modelo=m, rots=[]) for q in ('verde', 'bordo', 'arg')
+                                for m in ['bl:inf_corre:%d:%s' % (i, q) for i in range(8)] + ['bl:inf_pose:%s:%s' % (p, q) for p in ('tierra', 'guardia', 'guardia2', 'rodilla', 'saluda', 'saluda2')]]),
     # LA EYECCION: el encuadre de bake_enemies.html. Filas 0 (el argentino) y 1 (el britanico): 4 cuadros
     # del asiento dando tumbos y 3 bajo la cupula hamacandose; fila 2, el asiento VACIO cayendo aparte.
     # El punto 0 es EL ARNES (el origen del modelo): el juego ancla los dos actos ahi.

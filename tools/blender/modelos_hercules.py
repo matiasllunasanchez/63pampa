@@ -84,14 +84,18 @@ def hercules_bombardero(T, K):
     # cabina?"): el PARABRISAS inclinado, que baja del techo de la cabina hasta el radomo, y las ventanas
     # laterales del puesto de pilotaje, pintados de vidrio sobre la chapa
     VIDRIO = '#25404d'
-    piel = mat_pintura(K, 'pintura', dict(arriba=[VERDE, ARENA], corte=0.55, escala=0.20, panza=PANZA, ola=(-0.62, 0.13, 0.95),
+    # (22/12, UPGRADE de aviones) LA CHAPA, como los cazas: la geometria sale de las mismas medidas de abajo (sin la escala)
+    M.DET_LINEA = 0.042
+    CH = M.detalle_de(dict(fuselaje=[(-7.48, 0.62, 0.55, -0.22), (-6.10, 1.29, 1.28, 0.0), (2.50, 1.31, 1.30, 0.0), (5.40, 1.10, 0.95, 0.38), (8.70, 0.18, 0.16, 1.06)],
+                           ala=[(0.0, -2.15, 3.10, 0.14, 1.62), (5.0, -1.99, 2.49, 0.14, 1.62), (11.0, -1.80, 1.75, 0.14, 1.62)], cabinas=[((0, 0.8, -6.80), (1, 1, 0.70))]))
+    piel = mat_pintura(K, 'pintura', dict(detalle=CH, arriba=[VERDE, ARENA], corte=0.55, escala=0.20, panza=PANZA, ola=(-0.62, 0.13, 0.95),
                                           marcas=[dict(z=(-7.40, -6.78), y=(0.30, 1.30), color=VIDRIO, arriba=False),     # el parabrisas
                                                   dict(z=(-6.80, -6.20), y=(0.62, 0.98), color=VIDRIO, arriba=False),     # las laterales
                                                   dict(z=(-6.52, -6.46), y=(0.55, 1.05), color=VERDE, arriba=False),     # el parante
                                                   # la PUERTA de la tripulacion, solo a babor, detras de la cabina
                                                   dict(x=(-1.6, -0.9), z=(-6.05, -5.62), y=(-1.05, 0.15), sim=False, color='#23291f', arriba=False)]))
     # LAS ESCARAPELAS arriba de cada ala (celeste, blanco, celeste)
-    alas = mat_pintura(K, 'alas', dict(arriba=[VERDE, ARENA], corte=0.58, escala=0.20, panza='#7d8580',
+    alas = mat_pintura(K, 'alas', dict(detalle=CH, arriba=[VERDE, ARENA], corte=0.58, escala=0.20, panza='#7d8580',
                                        marcas=[dict(disco=(7.6, -0.95, 0.80 * f), color=c)
                                                for f, c in ((1.0, M.CELESTE), (0.66, M.BLANCO), (0.33, M.CELESTE))]))
     # LA BANDERA en lo alto de la deriva (la foto de la plataforma)

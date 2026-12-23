@@ -117,7 +117,7 @@ def construir(fuente, T):
     # los modelos hechos en Blender: los aviones enemigos (modelos_enemigos.py), los helicopteros
     # (modelos_helos.py), los buques (modelos_buques.py), lo de tierra (modelos_tierra.py), los restos (modelos_restos.py) y las partes y la municion
     # (modelos_partes.py)
-    for archivo in ('modelos_enemigos.py', 'modelos_helos.py', 'modelos_buques.py', 'modelos_tierra.py', 'modelos_restos.py', 'modelos_partes.py', 'modelos_fuego.py', 'modelos_soldados.py', 'modelos_vegetacion.py', 'modelos_cartas.py', 'modelos_fauna.py', 'modelos_libro.py', 'modelos_campo.py', 'modelos_costa.py', 'modelos_sonda.py'):
+    for archivo in ('modelos_enemigos.py', 'modelos_helos.py', 'modelos_buques.py', 'modelos_tierra.py', 'modelos_restos.py', 'modelos_partes.py', 'modelos_fuego.py', 'modelos_soldados.py', 'modelos_infanteria.py', 'modelos_vegetacion.py', 'modelos_cartas.py', 'modelos_fauna.py', 'modelos_fauna_fina.py', 'modelos_libro.py', 'modelos_campo.py', 'modelos_costa.py', 'modelos_sonda.py'):
         mod = _cargar(archivo[:-3] + '_bl', archivo)
         if hasattr(mod, nom): return getattr(mod, nom)(T, K, *args)
     raise KeyError('no hay modelo de Blender que se llame ' + nom)
@@ -193,6 +193,9 @@ if __name__ == '__main__':
         H.guardar(T, primero)
     else:
         os.makedirs(OUT, exist_ok=True)
+        rel = {}; mz = H.mat_profundidad() if H.LUZ else None      # (LUZ=1: el relieve y la profundidad de cada cuadro, para los aviones enemigos de UPGRADE)
+        if H.LUZ:
+            for q in fuentes.values(): mostrar(q); posar(q, S['frames'][S.get('nivelado', 0)]); bpy.context.view_layer.update(); H.oclusion_vertices(q)
         parte, partes = (int(x) for x in H.arg('--parte', '0/1').split('/'))   # (22/12) `--parte 0/4`: un cuarto de los cuadros, para hornear en paralelo
         for i, fr in enumerate(S['frames']):
             if i % partes != parte: continue
@@ -201,6 +204,11 @@ if __name__ == '__main__':
             bpy.context.view_layer.update()
             sc.render.filepath = os.path.join(OUT, 'f_%d.png' % i)
             bpy.ops.render.render(write_still=True)
+            if H.LUZ:
+                if raiz.name not in rel: rel[raiz.name] = H.mat_relieve(raiz)
+                H.render_relieve(rel[raiz.name], os.path.join(OUT, 'f_%d_n.png' % i))
+                vl = bpy.context.view_layer; vl.material_override = mz; sc.render.filepath = os.path.join(OUT, 'f_%d_z.png' % i)
+                bpy.ops.render.render(write_still=True); vl.material_override = None
         json.dump({'puntos': puntos(T), 'cuadros': [puntos(T, fr) for fr in S['frames']] if S.get('puntos') else []},
                   open(os.path.join(OUT, 'puntos.json'), 'w'))
         print('HORNEADO', OUT)
