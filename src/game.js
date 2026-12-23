@@ -352,9 +352,8 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
 
     // EL FONDO alrededor del juego (render/ambiente.js), con el de fabrica; si hay uno guardado lo
     // pone loadOpts() al leer la fila de OPCIONES
-    // SIN FICHIN (22/12, el autor: "quiero que siempre vaya directo a pantalla completa… y que no haga ese frenado que hace desde fichin
-    // a pantalla"): el arranque se ve desde el primer cuadro al tamaño final. El frenado era el gabinete acercandose y saliendo:
-    // unos 3 segundos en los que el juego cambiaba de tamaño en cada cuadro.
+    // EL FICHIN, SOLO AL ARRANCAR (22/12, el autor: "me gustaba cuando aparecia al inicio… hacer zoom directo a la pantalla, no pasar por un
+    // freno"): el gabinete y su acercamiento, uno solo, son de render/fichin.js; el fondo elegido ya esta puesto detras.
     setFondo(cfg.fondo);
     // EL ARRANQUE (render/arranque.js): negro, el tubo que se prende, el BIOS, INSERTE FICHA, la ficha y PRESIONE CUALQUIER TECLA.
     // La musica de la portada espera a que el jugador "continue".

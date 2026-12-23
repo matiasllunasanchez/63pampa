@@ -293,7 +293,7 @@
       linear-gradient(to bottom, transparent 55%, rgba(0, 0, 0, .08) 55%) 0 0 / 100% calc(100% / 180);
   }
 
-  /* EL ARRANQUE (render/arranque.js): negro con el tubo apagado → el tubo SE
+  /* EL ARRANQUE (render/arranque.js): negro → se funde el gabinete con el tubo apagado → el tubo SE
      PRENDE como un televisor. Las clases del body ya vienen del HTML, asi el primer pintado es negro.
      El fundido (1.4s) es ARRANQUE.FUNDE: si se cambia uno, el otro. */
   #arranque {
@@ -309,7 +309,43 @@
     opacity: 1;
     transition: none;
   }
-  /* DURANTE EL ARRANQUE, TODO NEGRO alrededor (22/12, sin el fichin): en una pantalla que no es 16:9 el resplandor de la portada, que ya
+  /* EL FICHIN DEL ARRANQUE (render/fichin.js pone el tamaño, el lugar y el movimiento, y lo saca al terminar): encima del resplandor,
+     debajo del juego. la imagen se pinta una vez en un lienzo y crece como esta */
+  #fichin {
+    position: fixed;
+    z-index: 0;
+    pointer-events: none;
+    will-change: scale, translate, opacity;
+  }
+  #fichin canvas {
+    background: none;
+    image-rendering: pixelated;
+    cursor: none;
+  }
+  body.con-fichin .stage {
+    z-index: 1;
+    overflow: hidden;
+    border-color: transparent;
+    box-shadow: none;
+    will-change: scale, translate;
+  }
+  /* el resplandor entra en fundido cuando el juego ya llego a su lugar: en el camino, negro */
+  body.con-fichin { background: #000; }
+  body.con-fichin #ambiente { opacity: 0; }
+  body.con-fichin > header, body.con-fichin > footer { visibility: hidden; }
+  /* EL ENSAYO del acercamiento, detras del telon (fichin.js): casi opaco y no del todo, para que la placa dibuje lo que tapa */
+  body.arranque-negro.fichin-ensayo #arranque { opacity: .998; }
+  body.arranque-apagado.fichin-ensayo .stage { visibility: visible; }
+  /* la forma de tubo del juego: las esquinas tapadas de negro y el borde hundido en sombra; se va de a poco con el acercamiento */
+  #fichin-borde {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    border-radius: 3% / 5%;
+    box-shadow: inset 0 0 36px 8px rgba(0, 0, 0, .7), 0 0 0 200px #000;
+    pointer-events: none;
+  }
+  /* DURANTE EL ARRANQUE, TODO NEGRO alrededor (22/12): en una pantalla que no es 16:9 el resplandor de la portada, que ya
      corre abajo, asomaba arriba y abajo del BIOS. Aparece en fundido cuando el arranque termina */
   body.arranque-negro, body.arranque-apagado, body.arranque-bios { background: #000; }
   body.arranque-negro #ambiente,

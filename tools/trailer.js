@@ -146,7 +146,7 @@ async function hastaLaPortada() {
   // esta en la portada debajo del BIOS desde el primer cuadro, y mientras el arranque corre se
   // come TODO el teclado (core/input.js consulta `arranqueActivo`). Volver antes es la trampa
   // perfecta: el guion aprieta Enter, nadie lo escucha y los planos del lobby salen quietos.
-  const corriendo = () => js(`String(document.body.classList.contains('arranque-bios'))`);
+  const corriendo = () => js(`String(/arranque-|con-fichin/.test(document.body.className))`);
   for (let i = 0; i < 60 * 60; i++) {
     await js(`window.__tr.cuadro(${(1000 / FPS).toFixed(4)}, false)`);
     if (i % 15 === 14) {

@@ -1,6 +1,6 @@
-// EL ARRANQUE (pedido del autor, 3/10/2026; desde el 22/12 sin el gabinete alrededor: a pantalla completa de entrada). Al abrir el programa:
+// EL ARRANQUE (pedido del autor, 3/10/2026; el gabinete alrededor es de render/fichin.js). Al abrir el programa:
 //
-//   1. NEGRO, el tubo apagado.
+//   1. NEGRO, y se FUNDE el gabinete con el tubo apagado.
 //      Ya desde aca suena el BOOTING de la PC (autor, 16/10): fuerte bajo el BIOS, bajito desde INSERTE
 //      FICHA, y se va con la portada.
 //   2. El tubo SE PRENDE como un televisor (la animacion es de styles.css, el sonido de audio.js).
@@ -9,7 +9,8 @@
 //      (el mp3, `alCargado`), y cuando termina el cartel CAMBIA por PRESIONE CUALQUIER TECLA PARA
 //      CONTINUAR, en el mismo lugar (autor, 4/10: primero el cartel, despues el sonido).
 //   6. La tecla ES la ficha (autor, 3/10: "que el sonido de ficha suene cuando presiono enter"):
-//      suena la moneda, aparece CREDITO 1, y enseguida la portada de siempre, con su musica.
+//      suena la moneda y EN ESE INSTANTE empieza el acercamiento, uno solo, del gabinete a la pantalla completa (22/12). En el camino
+//      las letras se funden a la portada, con su musica. Hasta que termina, las teclas no hacen nada.
 //
 // Es DOM y un canvas propio (#bios, encima del juego y adentro de su caja), no el canvas del juego:
 // el juego ya corre debajo desde el primer cuadro y esto solo decide que se ve. El #bios se dibuja en
@@ -17,7 +18,7 @@
 // es muy baja"): las cuentas siguen en 320x180 y las letras salen nitidas. El estado vive en clases del <body> que ya vienen puestas desde el HTML,
 // asi el primer pintado ya es negro:
 //   arranque-negro    el telon negro (#arranque) tapa todo
-//   arranque-apagado  el tubo esta apagado: no se ve nada
+//   arranque-apagado  el tubo esta apagado: no se ve nada adentro del gabinete
 //   arranque-bios     el #bios tapa al juego
 //
 // SOLO EN EL JUEGO DE VERDAD. La pantalla espera una tecla y se queda con todas mientras corre, asi
@@ -30,6 +31,7 @@
 // solo cuenta EN el aviso, y ahi es la ficha. Las teclas, los clics y los botones del mando no llegan
 // al juego mientras esto corre.
 import { cv, fuenteCruda } from './ctx.js';
+import { montarFichin, ensayarFichin, acercarFichin, quitarFichin } from './fichin.js';
 import { SFX_DEF } from '../data/sfx.js';
 import { PLANES } from '../data/planes.js';
 import { T, getLang, setLang, applyChrome } from '../core/i18n.js';
@@ -38,14 +40,15 @@ const N_SONIDOS = new Set(Object.values(SFX_DEF).flatMap(d => d.f || [])).size;
 
 /** Los tiempos, en segundos. FUNDE es el de styles.css (#arranque): si se cambia uno, el otro. */
 export const ARRANQUE = {
-  NEGRO: 0.4, FUNDE: 1.4, ESPERA: 0.45,   // telon, su fundido y el tubo apagado (desde el 22/12, todo negro)
+  NEGRO: 0.4, FUNDE: 1.4, ESPERA: 0.45,   // telon, fundido del gabinete, tubo apagado a la vista
   PRENDE: 0.8,                            // la animacion del tubo
   BIOS_DESDE: 0.5,                        // desde que prende el tubo hasta la primera letra
   LINEA: 0.2, MEMORIA: 0.7, CARGA: 0.9,   // cada renglon, el conteo de memoria, los puntos de CARGANDO
   VACIO: 0.7,                             // el BIOS se borra y queda negro antes del cartel
   SUENA: 0.45,                            // INSERTE FICHA solo, hasta que suena el insert coin
   FICHA: 0.45 + 1.25,                     // …y lo que dura el sonido (1,23 s): ahi cambia al aviso
-  CREDITO: 0.9,                           // de la ficha a la portada: lo que dura la moneda
+  CREDITO: 0.35,                          // de la ficha a que las letras se empiecen a fundir a la portada
+  ZOOM: 1.2,                              // (mas que CREDITO + APAGA) el acercamiento, del gabinete a la pantalla completa: arranca CON la ficha
   APAGA: 0.3,                             // el fundido del #bios al continuar (styles.css)
 };
 
@@ -481,6 +484,7 @@ export function arrancar({ alEmpezar, alPrender, alFinBios, alCargado, alFicha, 
     return;
   }
   activo = true;
+  montarFichin();
   // EL NOMBRE, la primera vez: todo el arranque espera a que se escriba (el telon sigue negro debajo)
   // (8/12, el autor: "pantalla inicial antes de apodo elegir lenguaje, luego apodo, primera vez — pantallas diferentes"):
   // antes del apodo, su propia pantalla del IDIOMA, solo si todavia no se eligio ninguno
@@ -523,16 +527,24 @@ export function arrancar({ alEmpezar, alPrender, alFinBios, alCargado, alFicha, 
     ficha = true;
     if (alFicha) alFicha();
     pasarA('credito');
-    despues(ARRANQUE.CREDITO, terminar);
+    acercarFichin(ARRANQUE.ZOOM);
+    despues(ARRANQUE.CREDITO, mostrar);
+    despues(ARRANQUE.ZOOM, terminar);
   };
+  // la portada, en el medio del acercamiento. Las letras se funden y su lienzo queda, invisible, hasta que el juego llega: en el camino no se
+  // saca ni se pone nada
+  const mostrar = () => { b.classList.add('arranque-sale'); if (alTerminar) alTerminar(); };
+  // …y recien con el juego en su lugar las teclas son suyas (la que sigue apretada, no: su repeticion saltearia la portada)
   const terminar = () => {
     if (!activo) return;
     activo = false;
     relojes.forEach(clearTimeout);
     ['keydown', 'pointerdown'].forEach(ev => window.removeEventListener(ev, tecla, true));
-    b.classList.add('arranque-sale');
-    setTimeout(() => b.classList.remove('arranque-bios', 'arranque-sale'), ARRANQUE.APAGA * 1000);
-    if (alTerminar) alTerminar();
+    const traga = e => { if (e.repeat) { e.stopImmediatePropagation(); e.preventDefault(); } };
+    window.addEventListener('keydown', traga, true);
+    window.addEventListener('keyup', () => window.removeEventListener('keydown', traga, true), { capture: true, once: true });
+    b.classList.remove('arranque-bios', 'arranque-sale');
+    quitarFichin();
   };
   // CUALQUIER TECLA: solo en el aviso ("PRESIONE CUALQUIER TECLA"), y ahi ES LA FICHA. Antes de eso se
   // traga y no hace nada — la secuencia no se adelanta. No llega al juego: si no, la misma tecla
@@ -547,8 +559,10 @@ export function arrancar({ alEmpezar, alPrender, alFinBios, alCargado, alFicha, 
   }
   ['keydown', 'pointerdown'].forEach(ev => window.addEventListener(ev, tecla, true));
 
-  despues(ARRANQUE.NEGRO, () => b.classList.remove('arranque-negro'));
-  despues(ARRANQUE.NEGRO + ARRANQUE.FUNDE + ARRANQUE.ESPERA, prender);
+  ensayarFichin(ARRANQUE.ZOOM, [ARRANQUE.CREDITO, ARRANQUE.CREDITO + ARRANQUE.APAGA], () => {
+    despues(ARRANQUE.NEGRO, () => b.classList.remove('arranque-negro'));
+    despues(ARRANQUE.NEGRO + ARRANQUE.FUNDE + ARRANQUE.ESPERA, prender);
+  });
 
   // el largo del BIOS: cada renglon dura LINEA, y los de memoria y carga lo suyo
   const durRenglon = tipo => tipo === 'mem' ? ARRANQUE.MEMORIA : tipo === 'carga' ? ARRANQUE.CARGA : ARRANQUE.LINEA;
