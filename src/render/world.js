@@ -30,7 +30,7 @@ import { cam, cfg, S, plane } from '../core/state.js';
 import { run } from '../core/run.js';
 import { alfaVida } from '../core/vidaBarra.js';
 import { wake, obstacles, soldiers, missiles } from '../core/world.js';
-import { proj, piques } from '../core/fx.js';
+import { proj, projEn, piques } from '../core/fx.js';
 import { drawLiviano, drawFuegoMeteoro } from './estallido_avion.js';
 import { explotaPix, ondaNueva, columnaHumo, pedazoFino, explosionNueva } from './explosion_nueva.js';   // (23/12, UPGRADE)
 import { radarP } from '../core/radarPropio.js';   // el radar propio: la cuña solo con eco (15/10)
@@ -47,7 +47,7 @@ import { drawPieza } from './piezas_avion.js';   // (23/12, UPGRADE: las partes 
 import { drawDerribado, drawEstacionado } from './squad.js';   // el avion propio que se pierde (16/10)
 // EL MAR VIVE EN core/sea.js — puro, sin canvas ni stores — porque la colision de las olas tiene
 // que evaluar la MISMA superficie que se dibuja, y un sistema no puede importar del render.
-import { seaH as seaBase, seaHFila, seaHConFila, olaBump, climaDe, resaca } from '../core/sea.js';
+import { seaH as seaBase, seaHFila, topeFila, topeOla, seaHConFila, olaBump, climaDe, resaca } from '../core/sea.js';
 // EL RELIEVE (T3): hermano de core/sea.js. Lo que levanta el pasto y las estructuras aca es lo
 // mismo que decide el choque contra el suelo en systems/flight.js.
 import { tierraH, tierraPend, hayRelieve, pedreroAt, turbalAt, ruido } from '../core/tierra.js';
@@ -1956,6 +1956,7 @@ function marLejano(dv, farZ, clima, landVisible, coastMode, geoOn) {
 const SIL = { PASO_PX: 2, FILA: 0.035, TECHO_M: 6, DESDE_Z: 3 };
 const silY = new Float32Array(W + 1), silZ = new Float32Array(W + 1);
 let silZMin = Infinity;
+const silOlas = [], silP = { x: 0, y: 0, k: 0 };   // las olas que llegan a la fila, y el punto proyectado (reusados)
 let silHay = false;
 function siluetaAgua(dv, olas, clima, landVisible, geoOn, sinPintar) {
   silHay = false;
@@ -1976,14 +1977,25 @@ function siluetaAgua(dv, olas, clima, landVisible, geoOn, sinPintar) {
     }
     const k = F / camZ, cx = cam.x - bendW(camZ), paso = SIL.PASO_PX / k, half = (W / 2 + 4) / k;
     const filaMar = seaHFila(wz, run.t);
+    // (23/12, OPTIMIZACION punto 6: era lo mas caro de volar bajo, del 13 al 23 % del cuadro) LO MAS ALTO QUE PUEDE LLEGAR EL AGUA EN ESTA FILA: los
+    // dos senos de la fila, los otros tres en su tope, y cada ola en su cresta. Si ni asi asoma sobre tus ojos, o la columna ya tiene agua mas alta, no
+    // hay nada que medir. Es un tope, no una aproximacion: el resultado es el mismo numero. Lo cuida tools/unit.js
+    let tope = 0; silOlas.length = 0;
+    for (let i = 0; i < olas.length; i++) { const o = olas[i], g = topeOla(o, dv + o.z - wz); if (g > 1e-18) { silOlas.push(o); tope += g; } }   // (menos que eso no cambia ni el ultimo bit)
+    const base = topeFila(filaMar, clima); tope += (sinPintar ? 1 + Math.max(0, base - 1) : base) + 1e-6;
+    if (tope <= cam.y) continue;
+    const yTope = projEn(silP, 0, tope, camZ).y;
     for (let wx = Math.max(xL, cx - half); wx < Math.min(xR, cx + half); wx += paso) {
+      const sx = projEn(silP, wx, 0, camZ).x;
+      const c0 = Math.max(0, Math.floor(sx - SIL.PASO_PX / 2)), c1 = Math.min(W, Math.ceil(sx + SIL.PASO_PX / 2));
+      let falta = false; for (let c = c0; c <= c1; c++) if (yTope < silY[c]) { falta = true; break; }
+      if (!falta) continue;
       let h;
-      if (sinPintar) h = alturaMarNuevo(wx, wz, run.t, olas, dv, clima);
-      else { h = seaHConFila(filaMar, wx, wz, run.t, clima); for (let i = 0; i < olas.length; i++) { const o = olas[i]; h += olaBump(o, wx - o.x, dv + o.z - wz); } }
+      if (sinPintar) h = alturaMarNuevo(wx, wz, run.t, silOlas, dv, clima);
+      else { h = seaHConFila(filaMar, wx, wz, run.t, clima); for (let i = 0; i < silOlas.length; i++) { const o = silOlas[i]; h += olaBump(o, wx - o.x, dv + o.z - wz); } }
       if (h <= cam.y) continue;
-      const sp = proj(wx, h, camZ);
+      const sp = projEn(silP, wx, h, camZ);
       if (sp.y >= HOR) continue;
-      const c0 = Math.max(0, Math.floor(sp.x - SIL.PASO_PX / 2)), c1 = Math.min(W, Math.ceil(sp.x + SIL.PASO_PX / 2));
       for (let c = c0; c <= c1; c++) if (sp.y < silY[c]) { silY[c] = sp.y; silZ[c] = camZ; silHay = true; if (camZ < silZMin) silZMin = camZ; }
     }
   }

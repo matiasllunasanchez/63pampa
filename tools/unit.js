@@ -5254,3 +5254,23 @@ test('buques: cada buque del juego tiene su malla entera, con el tamaño y el al
     assert.ok(Math.abs(x0 + .5) < .02 && Math.abs(x1 - .5) < .02, `${n}: va de ${x0.toFixed(3)} a ${x1.toFixed(3)}`); const alto = Math.max(...PERFIL[clase]); assert.ok(y1 < alto + .02 && y1 > alto * .6, `${n}: ${y1.toFixed(3)} de alto, el choque dice ${alto}`);
   }
 });
+
+// OPTIMIZACION (23/12/2026): lo que se saltea no puede cambiar lo que se ve
+test('el agua: el tope de una fila y el de una ola nunca quedan por debajo de la altura real', async () => {
+  const { seaHFila, seaHConFila, topeFila, topeOla, olaBump } = await import('../src/core/sea.js');
+  let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;   // (sorteo fijo: siempre los mismos casos)
+  for (let i = 0; i < 20000; i++) {
+    const wz = r() * 5000, t = r() * 300, wx = r() * 600 - 300, cl = ['calm', 'wind', 'storm', undefined][i % 4], f = seaHFila(wz, t);
+    assert.ok(seaHConFila(f, wx, wz, t, cl) <= topeFila(f, cl) + 1e-9);
+    const o = { h: r() * 14, wz: i % 3 ? 2 + r() * 9 : 0, hw: i % 2 ? 5 + r() * 40 : 0, gapX: r() * 20 - 10, gapW: i % 5 ? 0 : 3 + r() * 9 }, dz = r() * 80 - 40;
+    assert.ok(olaBump(o, wx, dz) <= topeOla(o, dz) + 1e-9);
+  }
+});
+test('LAS ISLAS: el hilo aparte pasa a media precision igual que three', async () => {
+  const { WORKER_SRC } = await import('../src/systems/islas/mundo.js'), { DataUtils } = await import('three');
+  let sale = null; const yo = {}; new Function('self', 'postMessage', WORKER_SRC)(yo, d => { sale = d.u; });
+  const f = new Float32Array(200000); for (let i = 0; i < f.length; i++) f[i] = (i % 2 ? -1 : 1) * 2 ** ((i % 4000) / 100 - 28) * (1 + (i % 97) / 97);
+  f[0] = 0; f[1] = -0; f[2] = 65504; f[3] = 1; const v = f.map(x => Math.max(-65504, Math.min(65504, x)));
+  yo.onmessage({ data: { cmd: 'media', f: v } });
+  for (let i = 0; i < v.length; i++) if (sale[i] !== DataUtils.toHalfFloat(v[i])) assert.fail(`${v[i]}: ${sale[i]} != ${DataUtils.toHalfFloat(v[i])}`);
+});

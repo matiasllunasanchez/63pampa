@@ -421,11 +421,6 @@ function dataTex(data, w, h, type, wrap) {
   t.needsUpdate = true;
   return t;
 }
-function aMedia(f32) {
-  const u = new Uint16Array(f32.length);
-  for (let i = 0; i < f32.length; i++) u[i] = THREE.DataUtils.toHalfFloat(f32[i]);
-  return u;
-}
 const vec = () => new THREE.Vector3();
 
 /** Arma la malla de pantalla completa la primera vez que el mundo esta listo. null si todavia no. */
@@ -434,9 +429,9 @@ export function crear(escena) {
   if (!THREE || !mundo.listo()) return null;
   const X = mundo.texturas();
   const U = {
-    uHeight: { value: dataTex(aMedia(X.HD), mundo.MAP_NX, mundo.MAP_NZ, THREE.HalfFloatType, THREE.ClampToEdgeWrapping) },
+    uHeight: { value: dataTex(X.HD, mundo.MAP_NX, mundo.MAP_NZ, THREE.HalfFloatType, THREE.ClampToEdgeWrapping) },
     uBiome: { value: dataTex(X.BIO, mundo.MAP_NX, mundo.MAP_NZ, THREE.UnsignedByteType, THREE.ClampToEdgeWrapping) },
-    uDetail: { value: dataTex(aMedia(X.DD), mundo.N, mundo.N, THREE.HalfFloatType, THREE.RepeatWrapping) },
+    uDetail: { value: dataTex(X.DD, mundo.N, mundo.N, THREE.HalfFloatType, THREE.RepeatWrapping) },
     uCloud: { value: dataTex(X.CL, mundo.CN, mundo.CN, THREE.UnsignedByteType, THREE.RepeatWrapping) },
     uMap: { value: new THREE.Vector2(mundo.MAP_W, mundo.MAP_D) }, uOrg: { value: new THREE.Vector2() },
     uCam: { value: vec() }, uCR: { value: vec() }, uCU: { value: vec() }, uCF: { value: vec() },

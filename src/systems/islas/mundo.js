@@ -180,7 +180,7 @@ export function cargar() {
       DD[o + 2] = (D[((j + 1) % N) * N + i] - D[((j - 1 + N) % N) * N + i]) / (2 * dc);
     }
     // normales, sombras horneadas y bioma del mapa; cada worker recibe sus filas y un margen
-    const HD = new Float32Array(MAP_NX * MAP_NZ * 4), BIO = new Uint8Array(MAP_NX * MAP_NZ * 4);
+    const HD = new Uint16Array(MAP_NX * MAP_NZ * 4), BIO = new Uint8Array(MAP_NX * MAP_NZ * 4);
     const PAD = 24;
     await runWorkers(nW, k => {
       const [r0, r1] = rowsOf(k, MAP_NZ), rs = Math.max(0, r0 - PAD), re = Math.min(MAP_NZ, r1 + PAD);
@@ -190,7 +190,8 @@ export function cargar() {
       (k, d) => { const r0 = rowsOf(k, MAP_NZ)[0]; HD.set(d.out, r0 * MAP_NX * 4); BIO.set(d.bio, r0 * MAP_NX * 4); },
       p => { M.prog = 0.3 + p * 0.7; });
     M.HT = H; M.DT = D; M.HMAX = mx + detAmp(mx) + 4;
-    M.tex = { HD, BIO, DD, CL };
+    let DM = null; await runWorkers(1, () => [{ cmd: 'media', f: DD }, [DD.buffer]], (k, d) => { DM = d.u; }, () => {});
+    M.tex = { HD, BIO, DD: DM, CL };   // (23/12: HD y DD ya en media precision, como las quiere la placa: systems/islas/terreno3d.js)
     M.prog = 1; M.estado = 'listo';
   })().catch(e => { console.error('ISLAS: no cargo el mundo', e); M.estado = 'fallo'; });
   return M.prom;
@@ -296,12 +297,24 @@ function terrainWorker() {
       }
       if (((j - m.r0) & 7) === 7) postMessage({ type: 'p', v: (j - m.r0 + 1) / rows });
     }
-    postMessage({ type: 'done', out, bio }, [out.buffer, bio.buffer]);
+    const hd = aMedia(out); postMessage({ type: 'done', out: hd, bio }, [hd.buffer, bio.buffer]);
+  }
+  // DE 32 A 16 BITS (23/12, OPTIMIZACION punto 9): en el hilo del juego eran 60 ms de golpe al entrar a LAS ISLAS. La misma cuenta que
+  // THREE.DataUtils.toHalfFloat (da los mismos 16 bits: tools/unit.js), que aca no se puede importar
+  function aMedia(f32) {
+    const B = new Uint32Array(512), S = new Uint32Array(512);
+    for (let i = 0; i < 256; i++) { const e = i - 127; let b, s;
+      if (e < -27) { b = 0; s = 24; } else if (e < -14) { b = 0x400 >> (-e - 14); s = -e - 1; } else if (e <= 15) { b = (e + 15) << 10; s = 13; } else { b = 0x7c00; s = e < 128 ? 24 : 13; }
+      B[i] = b; B[i | 256] = b | 0x8000; S[i] = S[i | 256] = s; }
+    const u = new Uint16Array(f32.length), v = new Float32Array(1), w = new Uint32Array(v.buffer);
+    for (let i = 0; i < f32.length; i++) { const x = f32[i]; v[0] = x < -65504 ? -65504 : x > 65504 ? 65504 : x; const f = w[0], e = f >>> 23; u[i] = B[e] + ((f & 0x7fffff) >> S[e]); }
+    return u;
   }
   self.onmessage = e => {
     const m = e.data;
-    if (m.cmd === 'height') doHeight(m);
+    if (m.cmd === 'media') { const u = aMedia(m.f); postMessage({ type: 'done', u }, [u.buffer]); }
+    else if (m.cmd === 'height') doHeight(m);
     else if (m.cmd === 'derive') doDerive(m);
   };
 }
-const WORKER_SRC = "'use strict';(" + terrainWorker.toString() + ')();';
+export const WORKER_SRC = "'use strict';(" + terrainWorker.toString() + ')();';

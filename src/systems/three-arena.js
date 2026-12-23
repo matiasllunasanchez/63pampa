@@ -303,7 +303,7 @@ export function frame(w) {
     if (pas && islasCam.vista() === islasCam.CABINA) espejoAtras(rr, w, A);
     islas3d.frame(A3.cam, w, A, res);
     if (fino) { islas3d.agranda(fk); fino.crear(A3.scene, islas3d.uniforms(), DET_AMP_GLSL, islasCam.RENDER_W, islasCam.RENDER_H); fino.frame(rr, dtI * (w.vel || 0), { avion: A.pos, ras: Math.max(0, 1 - (py - Math.max(islasSuelo(px, pz), 0)) / 14), viento: Math.hypot(...vientoMapa()), pista: islasPista(), cosas: teatroEscena() }); islas3d.ver(false); fino.ver(true); avion3d.pintura(fino.uniforms()); pista3d.luz(fino.luzPista()); }
-    rr.render(A3.scene, A3.cam);
+    A3.scene.matrixWorldAutoUpdate = false; ubicaVisibles(A3.scene, false); rr.render(A3.scene, A3.cam); A3.scene.matrixWorldAutoUpdate = true;
     A3.on = true;
     return true;
   }
@@ -502,6 +502,18 @@ function espejoAtras(rr, w, A) {
   A3.espejoOk = true;
 }
 /** EL CUADRO DE ATRAS para los espejos de la cabina (islas), o null fuera de ellas. */
+// (23/12, OPTIMIZACION punto 8) DONDE ESTA CADA COSA, solo de lo que se dibuja: three rehace en cada cuadro la matriz de TODA la escena, tambien de lo
+// oculto por lejos (bases, buques y bichos de todo el mapa). Es su misma cuenta (Object3D.updateMatrixWorld), sin entrar en lo invisible: al volver a
+// verse se rehace en ese mismo cuadro
+function ubicaVisibles(o, fuerza) {
+  if (!o.visible) return;
+  if (o.matrixAutoUpdate) o.updateMatrix();
+  if (o.matrixWorldNeedsUpdate || fuerza) {
+    if (o.parent === null) o.matrixWorld.copy(o.matrix); else o.matrixWorld.multiplyMatrices(o.parent.matrixWorld, o.matrix);
+    o.matrixWorldNeedsUpdate = false; fuerza = true;
+  }
+  const h = o.children; for (let i = 0; i < h.length; i++) ubicaVisibles(h[i], fuerza);
+}
 export function espejo() { return A3.on && A3.espejoOk ? A3.espejoCv : null; }
 
 export function view() { return A3.islasPasillo && A3.on ? useRenderer(islasCam.RENDER_W * A3.fk, islasCam.RENDER_H * A3.fk).domElement : useRenderer(AW, AH).domElement; }

@@ -36,6 +36,10 @@ export function seaHConFila(fila, wx, wz, t, clima) {
   const amp = SEA_WIND_AMP * (clima === 'storm' ? 1.6 : 1);
   return base + Math.sin(wx * 0.115 + wz * 0.165 - t * 2.4) * amp;
 }
+/** LO MAS ALTO que puede dar `seaHConFila` en esa fila, en cualquier x (los tres senos que faltan, en su tope), y LO MAS ALTO de una ola a `dzRel` de su
+ *  cresta (`olaBump` en su mejor x). Para saltear lo que no puede verse (render/world.js `siluetaAgua`): si se toca un seno de arriba, se toca aca. */
+export const topeFila = (fila, clima) => fila + 0.5 + 0.35 + (!clima || clima === 'calm' ? 0 : SEA_WIND_AMP * (clima === 'storm' ? 1.6 : 1));
+export const topeOla = (o, dzRel) => { const wz = o.wz || OLA_WZ; return Math.max(0, o.h) * Math.exp(-(dzRel * dzRel) / (2 * wz * wz)); };
 export function seaH(wx, wz, t, clima) {
   const base = 1.0
     + Math.sin(wz * 0.035 - t * 1.1) * 0.9           // marejada larga que rueda hacia la camara

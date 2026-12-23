@@ -85,22 +85,28 @@ void main(){ vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2); gl_Position=vec4(p*2
 
 let roto = false; const hechos = new Map();   // cielo -> sus tres imagenes
 const PX_MAX = 3;   // cuantos cielos quedan guardados (cada uno, unos 6 MB)
+// EL HORNO, UNO SOLO (23/12, OPTIMIZACION punto 9): armar el contexto, compilar y tirarlo costaba mas que pintar el cielo, y el frente de tormenta lo pide en
+// pleno vuelo. Queda armado para el proximo
+let horno = null;
+function armaHorno() {
+  const cv = document.createElement('canvas'); cv.width = AN * 2; cv.height = ALTO * 2;
+  const gl = cv.getContext('webgl2', { alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true, antialias: false }); if (!gl) return null;
+  const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) console.error('cielo nuevo: ' + gl.getShaderInfoLog(x)); return x; };
+  const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, VERT)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FRAG)); gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) return null;
+  gl.useProgram(p); gl.bindVertexArray(gl.createVertexArray()); return { cv, gl, p };
+}
 /** Hornea el cielo `n` si falta. El frente de tormenta lo pide por adelantado (game.js `precargarCielo`): no se hornea en pleno cruce. */
 export function horneaCielo(n) {
   if (hechos.has(n) || roto) return; const D = CIELOS[n]; if (!D) return;
-  const cv = document.createElement('canvas'); cv.width = AN * 2; cv.height = ALTO * 2;
-  const gl = cv.getContext('webgl2', { alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true, antialias: false });
-  if (!gl) { roto = true; return; }
-  const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) console.error('cielo nuevo: ' + gl.getShaderInfoLog(x)); return x; };
-  const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, VERT)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FRAG)); gl.linkProgram(p);
-  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { roto = true; return; }
-  gl.useProgram(p); gl.bindVertexArray(gl.createVertexArray()); const u = q => gl.getUniformLocation(p, q);
+  if (!horno || horno.gl.isContextLost()) horno = armaHorno();
+  if (!horno) { roto = true; return; }
+  const { cv, gl, p } = horno, u = q => gl.getUniformLocation(p, q);
   gl.uniform3fv(u('uG[0]'), D.g); gl.uniform1fv(u('uY[0]'), D.y); gl.uniform3fv(u('uAs'), D.as); gl.uniform3fv(u('uHa1'), D.ha1); gl.uniform3fv(u('uHa2'), D.ha2); gl.uniform4fv(u('uSolP'), D.astro); gl.uniform3fv(u('uTo'), D.tope);
   gl.uniform3fv(u('uAlt[0]'), D.altas); gl.uniform4fv(u('uNu'), D.nu); gl.uniform3fv(u('uBan[0]'), D.ban); gl.uniform1f(u('uEstre'), D.estre);
   const saca = (capa, alto) => { gl.viewport(0, 0, AN * 2, ALTO * 2); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.uniform1i(u('uCapa'), capa); gl.drawArrays(gl.TRIANGLES, 0, 3);
     const k = document.createElement('canvas'); k.width = AN * 2; k.height = alto * 2; k.getContext('2d').drawImage(cv, 0, (ALTO - alto) * 2, AN * 2, alto * 2, 0, 0, AN * 2, alto * 2); return k; };
   hechos.set(n, [saca(0, ALTO), ...BANCOS.map(b => saca(b.capa, b.alto))]);
-  const l = gl.getExtension('WEBGL_lose_context'); if (l) l.loseContext();
   for (const k of hechos.keys()) if (hechos.size > PX_MAX && k !== n && k !== cfg.sky && k !== clima().antes) hechos.delete(k);
 }
 /** ¿El cielo es el nuevo? (la primera vez que aparece cada clima, lo hornea) */

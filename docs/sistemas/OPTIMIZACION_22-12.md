@@ -147,3 +147,33 @@ Volando en PATRIA con el Skyhawk, con el poder prendido, las dos versiones a la 
 | Huella tras 7 cambios de avión | 1309 MB | 999 MB |
 
 En una cuarta corrida (CPU ÷4) la hoja nueva no llegó a tiempo y se usó la vieja: 184 y 197 ms de peor cuadro, sin ahorro de copias.
+
+## Puntos 6 a 11, con UPGRADE prendido (23/12, 03:50 a 04:25, sin commitear)
+
+Medido sobre `8a1907e9` en la M4 Pro, a 1920 de ancho, con otro chat renderizando video parte del tiempo. Los tiempos se intercalaron viejo y nuevo.
+
+| # | Qué | Antes | Después |
+|---|---|---|---|
+| 6 | Corte del agua en la pista de CICLO (`siluetaAgua`) | 0,92 ms por cuadro | 0,02 |
+| 6 | Lo mismo, volando bajo con olas | 0,55 a 0,68 ms | 0,08 a 0,11 |
+| 8 | Cuadro entero en LAS ISLAS, CPU del juego | 4,43 y 4,63 ms | 3,28 y 3,32 |
+| 9 | Peor cuadro al entrar a LAS ISLAS | 223 a 356 ms | 177 |
+| 9 | Hornear un cielo al cambiar el clima (después del primero) | 11 a 19 ms | menos de 1 |
+
+- **6.** Por fila se calcula lo más alto que puede llegar el agua; si no asoma sobre los ojos, o la columna ya tiene agua más alta, no se mide.
+  Comparado número a número con la cuenta vieja en unos 2.900 cortes, a alturas de 1,2 a 14 m y con olas de 3 a 14 m: 0 diferencias.
+- **7.** No se tocó: el mar viejo solo corre con UPGRADE apagado.
+- **8.** El radar no mide ni dibuja lo que cae fuera del cuadro, y arma el color por número. three rehacía la posición de unas 3.300 piezas
+  ocultas por cuadro: ahora solo las 530 que se ven (0 diferencias). El radar, en 24 cuadros: 389 valores distintos entre unos 50 millones, el
+  peor por 3 sobre 255.
+- **9.** El relieve se convierte a 16 bits en el hilo de carga (mismos bits que three) y el cielo reusa su contexto (mismos píxeles en los seis
+  climas). Quedan los programas de la placa al entrar a LAS ISLAS (unos 40 ms) y la primera aparición de cada bicho (15 a 19 ms, una vez).
+- **10.** Descartado: sin las hojas de carga del ala la memoria del menú no baja (907 MB con ellas, 934 a 939 sin ellas).
+- **11.** Solo lista, nada sacado. Los repetidos idénticos de más de 200 KB ya son 22 MB (eran 12) por las hojas nuevas de los tres Skyhawk.
+  `sea_waves.mp3` pesa 14,4 MB y sigue sin que nadie lo nombre.
+
+**Fugas con UPGRADE prendido**, huella del juego en MB del primer al último pase: PATRIA ×7, 1208 a 969; 10 aviones ×3, 1704 a 1401; LAS ISLAS ×4,
+1195 a 1193; 8 climas ×3, 1027 a 644; morir y reiniciar ×8, 1378 a 1166 en el séptimo; menús ×4, 981 a 825; tutorial ×3, 1041 a 986; libro ×3, 1208 a 1000.
+Nada crece sin parar. Las copias chicas de aviones y elementos se siguen juntando hasta su tope, sin pesar.
+
+Sin probar: Windows, sesiones largas, sonido, pantalla completa, y por separado la eyección y el reabastecimiento.

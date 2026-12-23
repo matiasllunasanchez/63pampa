@@ -11,7 +11,7 @@
 // EL LUGAR MAS CERCANO aparece en pantalla al acercarse (orientacion sin flechas). Los nombres son los que
 // usa Dusk Patrol para 1982 y estan A VERIFICAR (ver LUGARES).
 import { popups } from '../../core/world.js';
-import { popup, explodeAt, columnaBomba, proj } from '../../core/fx.js';
+import { popup, explodeAt, columnaBomba, proj, projEn } from '../../core/fx.js';
 import { cartel, cartelSostenido, carteles } from '../../core/cartel.js';
 import { T, getLang, tx, buqueTx } from '../../core/i18n.js';
 import { sfxOne } from '../audio.js';
@@ -905,6 +905,7 @@ export const radaresEscena = () => (enPasillo() && I.puesto ? { lista: teatro.ra
  *  Devuelve los tramos YA PROYECTADOS (pixeles) con su alfa: los dibuja render/islas_radar.js. (Desde arriba la
  *  dibuja radar3d.js: en estas vistas el mar del pasillo va encima del 3D.) */
 const RED_OUT = [];   // (21/12) la salida de redRadar, reusada: la dibuja render/islas_radar.js en el mismo cuadro
+const RED_P = { x: 0, y: 0, k: 0 }, RED_IZQ = camara.RENDER_X - 4, RED_DER = camara.RENDER_X + camara.RENDER_W + 4, RED_PIE = camara.RENDER_Y + camara.RENDER_H + 4;   // (el lienzo con margen de camara.js: con el cuadro girado, no se ve mas que eso)
 const RED_ANILLO = 400, RED_PASO = 120, RED_RAYOS = 96, RED_LEJOS = 4500, RED_CERCA = 1200, ONDA_V = 2500, ONDA_CADA = 5000;
 export function redRadar(t) {
   if (!vistaPasillo() || !I.puesto) return null;
@@ -915,30 +916,37 @@ export function redRadar(t) {
   // (21/12, RENDIMIENTO: sin un objeto por punto ni por alfa; el arreglo de salida se reusa) — LA MISMA CUENTA, en el
   // mismo orden: el punto anterior vive en variables sueltas (pv = no hay) y el actual en qx/qy/qrc/qd
   const out = RED_OUT; out.length = 0;
-  let pv = false, px = 0, py = 0, prc = 0, pd = 0, qx = 0, qy = 0, qrc = 0, qd = 0;
+  let pv = false, px = 0, prc = 0, pd = 0, qx = 0, qrc = 0, qd = 0;
+  let pa = 0, pb = 0, pc = 0, py = NaN, qa = 0, qb = 0, qc = 0;   // (de cada punto: su x y su z en el mapa y su distancia adelante; `py`, su altura en pantalla si ya se hizo)
   const pto = (x, zz) => {
     const dx = x - P3.x, dz = zz - P3.z, d = sy * dx - cy * dz;
     if (d < 4) return false;
-    const y = Math.max(mundo.sueloH(x, zz), 0) + RADAR_BAJO - P3.g;
-    const s = proj(plane.x + cy * dx + sy * dz, y, d + pz);
-    qx = s.x; qy = s.y; qrc = Math.hypot(x - r.x, zz - r.z); qd = Math.hypot(dx, dz);
+    qx = projEn(RED_P, plane.x + cy * dx + sy * dz, 0, d + pz).x; qrc = Math.hypot(x - r.x, zz - r.z); qd = Math.hypot(dx, dz);
+    qa = x; qb = zz; qc = d + pz;
     return true;
   };
+  // (23/12, OPTIMIZACION punto 8) LA ALTURA SE BUSCA DESPUES: es lo caro (leer el relieve), y el costado de la pantalla en que cae un punto no depende de ella.
+  // El tramo que tiene las dos puntas afuera del mismo lado no se ve nunca (RED_IZQ, RED_DER): ni se mide ni se dibuja
+  const alto = (x, zz, c) => projEn(RED_P, 0, Math.max(mundo.sueloH(x, zz), 0) + RADAR_BAJO - P3.g, c).y;
   // el tramo del punto anterior al actual, con el alfa del ANTERIOR (como antes: `alfa(a)`)
   const tramo = () => {
+    if ((px < RED_IZQ && qx < RED_IZQ) || (px > RED_DER && qx > RED_DER)) return NaN;
     const lejos = 1 - Math.max(0, Math.min(1, (pd - RED_CERCA) / (RED_LEJOS - RED_CERCA)));
     const dd = (((prc - t * ONDA_V) % ONDA_CADA) + ONDA_CADA) % ONDA_CADA;
     const onda = Math.exp(-dd * dd / 90000) + Math.exp(-(ONDA_CADA - dd) * (ONDA_CADA - dd) / 90000);
     const borde = prc > r.r - 400 ? 1 : 0;
     const a = lejos * Math.min(1, 0.55 + 0.9 * onda + 0.6 * borde);
-    if (a > 0.02) out.push(px, py, qx, qy, a, onda);
+    if (!(a > 0.02)) return NaN;
+    const y0 = py === py ? py : alto(pa, pb, pc), y1 = alto(qa, qb, qc);
+    if (!(y0 > RED_PIE && y1 > RED_PIE)) out.push(px, y0, qx, y1, a, onda);
+    return y1;
   };
   // un paso del recorrido: el punto nuevo, cortado si cae lejos; si hay anterior, el tramo; y el nuevo pasa a anterior
   const paso = (x, zz) => {
     const hay = pto(x, zz);
     if (hay && qd > RED_LEJOS) { pv = false; return; }
-    if (hay && pv) tramo();
-    pv = hay; if (hay) { px = qx; py = qy; prc = qrc; pd = qd; }
+    const y = hay && pv ? tramo() : NaN;
+    pv = hay; if (hay) { px = qx; py = y; pa = qa; pb = qb; pc = qc; prc = qrc; pd = qd; }
   };
   const D = Math.hypot(P3.x - r.x, P3.z - r.z), th = Math.atan2(P3.z - r.z, P3.x - r.x);
   // los ANILLOS cerca tuyo
