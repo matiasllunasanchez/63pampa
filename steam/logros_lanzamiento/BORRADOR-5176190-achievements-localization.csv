@@ -1,0 +1,39 @@
+api_name,field,english,latam
+CABINA_A4,name,THE SKYHAWK COCKPIT,LA CABINA DEL SKYHAWK
+CABINA_A4,description,Finish the tutorial.,Terminá el tutorial.
+RASANTE,name,RASANTE FLIGHT,EL VUELO RASANTE
+RASANTE,description,Trigger the RASANTE power for the first time outside the tutorial.,Activá el poder RASANTE por primera vez fuera del tutorial.
+TANQUES_SOLTADOS,name,DID YOU REALLY WANT TO DO THAT?,¿REALMENTE QUERÍAS HACER ESO?
+TANQUES_SOLTADOS,description,Drop your fuel tanks once.,Soltá los tanques de combustible una vez.
+CARTA_ORO,name,EL DORADO,EL DORADO
+CARTA_ORO,description,Get a gold card.,Conseguí una carta de oro.
+QUE_TOCASTE,name,WHAT DID YOU PRESS?,¿QUÉ TOCASTE?
+QUE_TOCASTE,description,You pressed something you weren't supposed to.,Tocaste algo que no tenías que tocar.
+MISIL_EXOCET,name,THE EXOCET,EL EXOCET
+MISIL_EXOCET,description,Hit your target with an Exocet.,Acertá un lanzamiento de Exocet.
+MISION_R5,name,ATTACK ON THE INVINCIBLE,ATAQUE AL INVENCIBLE
+MISION_R5,description,Complete this flight-log sortie.,Cumplí esta salida del libro de vuelo.
+CABINA_HARRIER,name,THE SEA HARRIER COCKPIT,LA CABINA DEL SEA HARRIER
+CABINA_HARRIER,description,Shoot down 20 Sea Harriers.,Derribá 20 Sea Harrier.
+BOMBAS_ERRADAS,name,THEY REALLY DID MISS A LOT,REALMENTE ERRABAN MUCHÍSIMO
+BOMBAS_ERRADAS,description,Miss with 10 bombs.,Errá 10 bombas.
+SALITRE,name,SALT ON THE GLASS,LA SAL EN EL VIDRIO
+SALITRE,description,Let the sea salt crust over your windscreen 5 times.,Que la sal del mar te tape el parabrisas 5 veces.
+FRIO,name,THE SOUTH ATLANTIC COLD,EL FRÍO DEL ATLÁNTICO SUR
+FRIO,description,Pick up ice on your wings with 3 different aircraft.,Juntá hielo en las alas con 3 aviones distintos.
+CHANCHA,name,THE CHANCHA,LA CHANCHA
+CHANCHA,description,Refuel in flight 10 times.,Cargá combustible en vuelo 10 veces.
+EYECCION,name,THE EJECTION,LA EYECCIÓN
+EYECCION,description,Eject 20 times.,Eyectate 20 veces.
+CHAFITAS1,name,CHAFF,CHAFITAS
+CHAFITAS1,description,Divert 50 missiles with chaff.,Desviá 50 misiles con chafitas.
+SALTO,name,WAVE HOP,SALTO DE OLA
+SALTO,description,Perform a WAVE HOP 50 times.,Hacé un SALTO DE OLA 50 veces.
+PAZ_CORTA,name,AH! YOU LIKE TO ZONE OUT,¡AH! TE GUSTA DISOCIAR
+PAZ_CORTA,description,Fly 100 minutes in PEACE.,Volá 100 minutos en PAZ.
+CARTAS_25,name,BUILDING THE DECK,ARMANDO EL MAZO
+CARTAS_25,description,Pick 25 different upgrade cards.,Elegí 25 cartas de mejora distintas.
+MANIOBRAS_TODAS,name,THE DRIBBLER,EL GAMBETEADOR
+MANIOBRAS_TODAS,description,Pick every manoeuvre card at least once.,Elegí alguna vez todas las cartas de maniobra.
+FAUNA_TODA,name,THE COMPLETE CRITTERDEX,LA BICHODEX COMPLETA
+FAUNA_TODA,description,Spot every species of wildlife.,Avistá todas las especies de la fauna.
