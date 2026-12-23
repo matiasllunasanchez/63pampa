@@ -8926,7 +8926,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // morir es fracaso (no se cumplio el objetivo): sin estrellas.
       deadStars = gameMode === 'survival' ? starsFor(Math.floor(run.score), SURVIVAL_PAR) : 0;
       if (estadCorria) estadFin(false, deadStars);   // (las ESTADISTICAS, 21/12)
-      deadBg = (Math.random() * screens.LOSE_BG_N) | 0;
+      deadBg = (Math.random() * screens.LOSE_BG_N) | 0; screens.preparaLose(deadBg);
       factIdx = (factIdx + 1) % L().facts.length;
       // campaña: el ultimo avion tampoco explota — la escuadrilla entera quedo averiada y la
       // mision se pierde (la pantalla de fin lo dice); en arcade, el derribo clasico

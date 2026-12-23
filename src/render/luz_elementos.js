@@ -16,6 +16,14 @@ export const FILO = { edificio: .42, lcu: .42, eyectado: .30, paracaidas: .40, s
 const ANCHO = 62;                                                           // hasta donde llega el sol a lo ancho, en px de pantalla
 const lienzo = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
 let L = null, redes = null;
+// UN LIENZO POR CAPA, DE UNA RONDA (23/12, el autor: "en por la patria cuando hay muchos enemigos hay bajones"). Con uno solo para todas, cada capa
+// lo reescribia despues de que la anterior ya se habia puesto, y el navegador lo copiaba entero cada vez: cinco copias por enemigo y por cuadro.
+// Mismos pixeles (la misma cura que render/borde.js, 3/12). Por tamaño, de a potencias de dos.
+const RONDA = 32, rondas = new Map(), pot = v => Math.max(64, 2 ** Math.ceil(Math.log2(v)));
+function otro(w, h) {
+  const W = pot(w), H = pot(h), k = W * 65536 + H; let r = rondas.get(k); if (!r) rondas.set(k, r = { i: 0, l: [] });
+  r.i = (r.i + 1) % (W * H > 131072 ? RONDA / 2 : RONDA); return L = r.l[r.i] || (r.l[r.i] = lienzo(W, H));
+}
 // LA RED: dos dibujos de crestas finas que se corren en contra; donde se cruzan, prende. Tres gruesos, para que de cerca no quede un moteado
 function armaRedes() {
   redes = [14, 9, 6].map(f => [0, 1].map(m => { const [c, x] = lienzo(256, 64), D = x.createImageData(256, 64), P = Math.PI * 2;
@@ -41,9 +49,9 @@ const h1 = (a, b) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 66
 /** `r`: la copia (elementos_nuevos.js) { im, filo, lista, w, h, y0, y1 } · el resto, como quedo puesta en pantalla (`izq` ya con el giro de `flip`). */
 export function ilumina(ctx, k, r, izq, top, W, H, cx, flip, k2, C, base) {
   if (W < 10) return; const { w, h, y0, y1 } = r, px = W / w, alto = y1 - y0 + 2, a0 = ctx.globalAlpha;
-  if (!redes) armaRedes(); if (!L || L[0].width < w || L[0].height < h) L = lienzo(Math.max(w, 768), Math.max(h, 256));
-  const x = L[1], R = ANCHO / px, sol = solAhora.f, sx = ((solAhora.x - cx) * (flip ? -1 : 1) - izq) / px, F = [0, 1, 2].map(i => C.elF[i] * 255), vuela = base === undefined, g = FILO[k] ?? 1;
-  const nuevo = () => { x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.clearRect(0, y0, w, alto); }, llena = g => { x.fillStyle = g; x.fillRect(0, y0, w, alto); };
+  if (!redes) armaRedes(); let x = null;
+  const R = ANCHO / px, sol = solAhora.f, sx = ((solAhora.x - cx) * (flip ? -1 : 1) - izq) / px, F = [0, 1, 2].map(i => C.elF[i] * 255), vuela = base === undefined, g = FILO[k] ?? 1;
+  const nuevo = () => { x = otro(w, h)[1]; x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.clearRect(0, y0, w, alto); }, llena = g => { x.fillStyle = g; x.fillRect(0, y0, w, alto); };
   const recorta = q => { x.globalCompositeOperation = 'destination-in'; x.drawImage(q, 0, 0); }, pone = (a, modo) => { ctx.globalCompositeOperation = modo || 'source-over'; ctx.globalAlpha = a0 * a; ctx.drawImage(L[0], 0, y0, w, alto, izq, top + y0 * H / h, W, alto * H / h); };
   const lejos = Math.max(0, Math.min(1, (330 - 135 / k2) / 160)), cl = F.map(v => v + (255 - v) * .42);   // cerca del sol el filo se pone casi blanco
   // 1. EL VAHO
@@ -71,7 +79,7 @@ export function ilumina(ctx, k, r, izq, top, W, H, cx, flip, k2, C, base) {
 }
 /** Un fuego en (X, Y) de pantalla que alcanza `rad` px ilumina la chapa. Se dibuja con la misma transformacion que la copia. */
 export function fuego(ctx, r, izq, top, W, H, cx, flip, X, Y, rad, a) {
-  if (!L || a <= .02) return; const { w, h, y0, y1 } = r, px = W / w, alto = y1 - y0 + 2, x = L[1]; x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.clearRect(0, y0, w, alto);
+  if (a <= .02) return; const { w, h, y0, y1 } = r, px = W / w, alto = y1 - y0 + 2, x = otro(w, h)[1]; x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.clearRect(0, y0, w, alto);
   x.fillStyle = mancha(x, ((X - cx) * (flip ? -1 : 1) - izq) / px, (Y - top) * h / H, Math.max(2, rad / px), [255, 168, 84], .85); x.fillRect(0, y0, w, alto); x.globalCompositeOperation = 'destination-in'; x.drawImage(r.im, 0, 0);
   const g0 = ctx.globalAlpha, m0 = ctx.globalCompositeOperation; ctx.globalAlpha = Math.min(1, a); ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(L[0], 0, y0, w, alto, izq, top + y0 * H / h, W, alto * H / h); ctx.globalAlpha = g0; ctx.globalCompositeOperation = m0;
 }

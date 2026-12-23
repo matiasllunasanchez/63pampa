@@ -118,11 +118,22 @@ export const ppalSeg = (i, def) => PPAL_SEG[((i | 0) % PPAL_BG_N + PPAL_BG_N) % 
 // las letras. El lobby usa uno mas bajo — ahi la foto casi no compite con texto.
 const END_VEIL = 0.78;
 
+// LA FOTO DE LA DERROTA, LEIDA DE ANTES (23/12): se decodificaba al dibujarla por primera vez, en pleno juego: hasta 445 ms de tiron unos tres segundos
+// despues de chocar (CPU a un cuarto) con la mas pesada. Ahora se lee aparte desde el choque; si no llego a tiempo, se dibuja la de siempre.
+const FOTO_LISTA = { de: null, bmp: null };
+/** Pide la foto de derrota `idx` (game.js, al sortearla). */
+export function preparaLose(idx) {
+  const i = ((idx | 0) % LOSE_BG.length + LOSE_BG.length) % LOSE_BG.length, de = LOSE_BG[i]; if (FOTO_LISTA.de === de || !LOSE_SRC[i] || typeof createImageBitmap !== 'function') return;
+  if (FOTO_LISTA.bmp) FOTO_LISTA.bmp.close(); FOTO_LISTA.de = de; FOTO_LISTA.bmp = null;
+  if (!/\.png$/.test(LOSE_SRC[i])) return;   // (las pesadas son las png; un jpg leido del archivo cambia apenas de color, y adelantarlo no gano nada medido)
+  fetch(LOSE_SRC[i]).then(r => r.blob()).then(b => createImageBitmap(b)).then(b => { if (FOTO_LISTA.de === de) FOTO_LISTA.bmp = b; else b.close(); }).catch(() => {});
+}
+
 /** Dibuja una imagen cubriendo la pantalla (cover: llena sin deformar, recortando el sobrante). */
 function cover(img, a) {
   if (!img || !img.naturalWidth) return false;
   const s = Math.max(W / img.naturalWidth, H / img.naturalHeight);
-  const w = img.naturalWidth * s, h = img.naturalHeight * s;
+  const w = img.naturalWidth * s, h = img.naturalHeight * s; if (FOTO_LISTA.de === img && FOTO_LISTA.bmp) img = FOTO_LISTA.bmp;
   ctx.globalAlpha = a;
   ctx.imageSmoothingEnabled = true;   // se BAJA de ~1024px: suavizar evita el aliasing feo
   ctx.drawImage(img, (W - w) / 2, (H - h) / 2, w, h);

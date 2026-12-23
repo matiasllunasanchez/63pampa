@@ -93,7 +93,11 @@ if(mejor&&mejor.length>4){let sx=0,sy=0;for(const e of mejor){sx+=e[0];sy+=e[1];
 let nr=0,nt=0;for(let q=0;q<R*K;q++)nr+=caja[q*5+4];const ren=new Int32Array(nr*3);nr=0;for(let q=0;q<R*K;q++){const o=caja[q*5],a=caja[q*5+3],l=caja[q*5+4];caja[q*5]=nr;for(let j=0;j<l;j++){let i0=0,i1=a;while(i0<a&&!d[(o+j*a+i0)*3])i0++;while(i1>i0&&!d[(o+j*a+i1-1)*3])i1--;const b=(o+j*a)*3;d.copyWithin(nt*3,b+i0*3,b+i1*3);ren.set([nt-i0,i0,i1],nr*3);nr++;nt+=i1-i0;}}
 const e_=d.slice(0,nt*3);
 postMessage({id,d:e_,ren,caja,pal,cols:K,boca,vid},[e_.buffer,ren.buffer,caja.buffer,pal.buffer,boca.buffer,vid.buffer]);};`;
-const imagen = src => { const i = new Image(); i.src = src; return i.decode().then(() => createImageBitmap(i, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })); };
+// DEL ARCHIVO, NO DE LA IMAGEN (23/12, el autor: "CUANDO CHOCAS a veces bajan los FPS"): al caer se leen las hojas del que sigue, y pedir el bitmap a un `Image`
+// la decodifica de nuevo en el hilo del juego (60 a 200 ms por hoja con la CPU ÷4). Del archivo la decodifica aparte. Mismos pixeles; si no se puede, como antes.
+const CRUDA = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' };
+const deImagen = src => { const i = new Image(); i.src = src; return i.decode().then(() => createImageBitmap(i, CRUDA)); };
+const imagen = src => typeof fetch !== 'function' ? deImagen(src) : fetch(src).then(r => r.blob()).then(b => createImageBitmap(b, CRUDA)).catch(() => deImagen(src));
 function leeHoja(id, ok) {
   const nom = '../assets/' + (id.startsWith('enemies/') ? 'world/' : 'planes/') + id + '_up', F = FICHAS_AV[id], t0 = ahora();
   Promise.all([imagen(nom + '.png'), imagen(F.n ? '../assets/planes/' + F.n + '_up_n.png' : nom + '_n.png')]).then(([c, n]) => {

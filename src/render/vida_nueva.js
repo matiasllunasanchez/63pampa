@@ -27,14 +27,14 @@ function figura(sp, n, pose, rumbo, cabeceo, banqueo, haz, osc) {
   rumbo = g(rumbo); banqueo = g(banqueo); haz = g(haz);
   return guarda([sp, n, pose, rumbo, cabeceo, banqueo, haz, osc, nombreClima(C)].join(), () => {
     const r = tornea(AVES[sp], n, pose, rumbo, cabeceo, banqueo, { s: C.elS, l: C.elL, f: C.elF, a: C.elA, haz, hazC: C.sierra.hz.map(v => v / 255), osc, pleno: !C.dia ? false : !C.astro || C.elF[3] > .97 });
-    return { n, w: r.w, h: r.h, x: r.x, y: r.y, im: lienzo(r.w, r.h, r.im), fi: lienzo(r.w, r.h, r.fi) }; });
+    return { n, w: r.w, h: r.h, x: r.x, y: r.y, im: lienzo(r.w, r.h, r.im), fi: null, borde: r.fi }; });
 }
 const SOL_R = 78;   // a que distancia del sol (px) se encienden los bordes
 /** La pone con el centro del cuerpo en (X, Y), clavada en la grilla fina. `e`: solo lo muy grande se estira. */
 function pone(r, X, Y, e = .5) {
   const x = Math.round((X - r.x * e) * 2) / 2, y = Math.round((Y - r.y * e) * 2) / 2, w = r.w * e, h = r.h * e; ctx.imageSmoothingEnabled = false; ctx.drawImage(r.im, x, y, w, h);
   if (solAhora.f > .05) { const d = Math.hypot(X - solAhora.x, Y - solAhora.y) / SOL_R; if (d < 1.6) { const a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * solAhora.f * .9 * Math.exp(-d * d * 1.6); if (!pone.t || pone.k !== nombreClima(clima())) { pone.k = nombreClima(clima()); pone.t = new Map(); }
-    let f = pone.t.get(r); if (!f) { const F = clima().elF; f = lienzo(r.w, r.h); const q = f.getContext('2d'); q.drawImage(r.fi, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = `rgb(${F.slice(0, 3).map(v => Math.round(255 * (v + (1 - v) * .4))).join()})`; q.fillRect(0, 0, r.w, r.h); if (pone.t.size > 300) pone.t.clear(); pone.t.set(r, f); }
+    let f = pone.t.get(r); if (!f) { const F = clima().elF; f = lienzo(r.w, r.h); const q = f.getContext('2d'); q.drawImage(r.fi || (r.fi = lienzo(r.w, r.h, r.borde)), 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = `rgb(${F.slice(0, 3).map(v => Math.round(255 * (v + (1 - v) * .4))).join()})`; q.fillRect(0, 0, r.w, r.h); if (pone.t.size > 300) pone.t.clear(); pone.t.set(r, f); }
     ctx.drawImage(f, x, y, w, h); ctx.globalAlpha = a0; } }
 }
 

@@ -1636,3 +1636,26 @@ test('RELEVO: en medio de una pirueta, el que entra arranca limpio y no pegado a
     assert.equal(estado(), 'relevo', mv + ' ' + como); assert.equal(cobraDz(), 0, `${mv}, ${como}: quedo a ${cobraDz().toFixed(1)}`); assert.equal(mundo.run.mv, null, mv + ' ' + como);
   }
 });
+// LOS BAJONES CON MUCHOS ENEMIGOS (23/12): la luz de cada barco o helicoptero va en capas, y ninguna puede volver a escribir un lienzo que ya se
+// puso en ese cuadro — el navegador lo copia entero cada vez, y con ocho camiones eran 16 ms por cuadro
+test('LUZ DE LOS ENEMIGOS: cada capa en su lienzo, sin reescribir uno ya puesto', async () => {
+  const { ilumina } = await import('../src/render/luz_elementos.js'), { solAhora } = await import('../src/render/mar_nuevo.js'), { clima } = await import('../src/render/climas_nuevos.js');
+  const f0 = solAhora.f, x0 = solAhora.x, puestos = []; solAhora.f = 1; solAhora.x = 240;
+  const g = new Proxy({ globalAlpha: 1 }, { get: (o, k) => k in o ? o[k] : k === 'drawImage' ? im => { if (puestos[puestos.length - 1] !== im) puestos.push(im); } : () => {}, set: (o, k, v) => { o[k] = v; return true; } });
+  const im = document.createElement('canvas'), r = { im, filo: im, lista: [50, 10, 52, 10], w: 100, h: 60, y0: 5, y1: 55 };
+  try { for (let i = 0; i < 4; i++) ilumina(g, 'fragata', r, -50, 80, 100, 60, 240, false, 2, clima(), .9); } finally { solAhora.f = f0; solAhora.x = x0; }
+  assert.ok(puestos.length >= 12, 'capas puestas: ' + puestos.length); assert.equal(new Set(puestos).size, puestos.length, 'un lienzo se reescribio');
+});
+// EL CHOQUE (23/12, "CUANDO CHOCAS a veces bajan los FPS"): las hojas del que sigue se decodifican del ARCHIVO. Pedirle el bitmap a un <img> las vuelve a
+// decodificar en el hilo del juego: hasta 200 ms por hoja, justo al caer. La imagen queda solo de respaldo
+test('HOJAS DE LOS AVIONES: se leen del archivo, no de la imagen', async () => {
+  const fs = await import('node:fs'), s = fs.readFileSync(new URL('../src/render/aviones_nuevos.js', import.meta.url), 'utf8');
+  assert.match(s, /fetch\(src\)\.then\(r => r\.blob\(\)\)\.then\(b => createImageBitmap\(b, CRUDA\)\)/);
+});
+test('CHOCAR EL ULTIMO AVION: las piezas se dibujan en pasos chicos y la foto de derrota se lee de antes', async () => {
+  const fs = await import('node:fs'), lee = f => fs.readFileSync(new URL('../src/' + f, import.meta.url), 'utf8');
+  const s = lee('render/piezas_avion.js'), i = s.indexOf('function arte('), arte = s.slice(i, s.indexOf('\n}\n', i));
+  assert.ok(i > 0 && /triangulo\(/.test(arte) && /renglon\(/.test(arte), 'arte reparte el trabajo');
+  assert.ok(!/for \(let x/.test(arte), 'arte no recorre pixeles: una vuelta larga adentro termina interpretada (300 a 460 ms)');
+  assert.match(lee('game.js'), /deadBg = [^;]+; screens\.preparaLose\(deadBg\);/);
+});

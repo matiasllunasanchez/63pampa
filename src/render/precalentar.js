@@ -9,6 +9,7 @@
 // decodifica y sube); de las gigantes se pide su bitmap, que se arma fuera del hilo del juego (render/cuadro.js); de la hoja
 // de cerca del poder se recortan sus cuadros con la MISMA cuenta que `encimaHd`; y el borde de cada cuadro de la hoja 3 deja
 // listas sus caches (render/borde.js). No dibuja nada en el lienzo del juego ni usa el azar: el cuadro en pantalla es el mismo.
+import { eyeccionNueva } from './eyeccion_nueva.js';
 import { hojaHd } from './hojaHd.js';
 import { precalentarBorde } from './borde.js';
 import { cuadro as cuadroHd, residente, esGigante, soltarHojas } from './cuadro.js';
@@ -108,6 +109,8 @@ export function precalentarAvion(pl, sk) {
       cola.push(conVieja(im, () => { if (!lista(im)) return im.complete || ++intentos > 400; if (esGigante(im)) residente(im); return true; }));
     }
   }
+  // la hoja del que se eyecta: se leia entera en el primer salto, en medio de la explosion (23/12, el autor: "CUANDO CHOCAS a veces bajan los FPS")
+  if (upg && !eyectado) { eyectado = true; nuevo = true; let n = 0; cola.push(() => eyeccionNueva() || ++n > 400); }
   if (nuevo && !corriendo) { corriendo = true; setTimeout(paso, 50); }
 }
-let ultCarga = null;
+let ultCarga = null, eyectado = false;

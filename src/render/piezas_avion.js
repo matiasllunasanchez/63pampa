@@ -81,21 +81,27 @@ const LIENZOS = []; let tic = 0, IMG = null;   // (los lienzos se reusan: el que
 function lienzo(g) { let l = LIENZOS.find(l => l.de === g) || LIENZOS.find(l => tic - l.de.tic > 60); if (!l) { const cv = document.createElement('canvas'); cv.width = cv.height = N; LIENZOS.push(l = { cv, x: cv.getContext('2d'), de: g }); } if (l.de !== g) { l.de.a = null; l.de = g; } return l; }
  export const medidaPz = { n: 0, ms: 0, cupo: 2 };   // (`cupo`: cuantos dibujos nuevos por cuadro, como mucho)
 let cuadro = NaN, hechos = 0;
-/** Arma una pieza en un lienzo: `R` la pose, `kk` pixeles por metro, `c` el punto que va al medio. */
-function arte(M, L, q, C, R, kk, c, K, quema, sem, g0) {
-  const SS = kk > 14 ? 1 : 2, MM = N * SS, P = M.P, Qn = M.Q, m = MM / 2, f0 = kk * SS, D = 20.5; let lx = MM, ly = MM, hx = 0, hy = 0; zb.fill(-1, 0, MM * MM);
-  const pasa = (i, j) => { const x = P[i] - c[0], y = P[i + 1] - c[1], z = P[i + 2] - c[2], Z = R[6] * x + R[7] * y + R[8] * z, f = D / (D - Z); XY[j] = m + (R[0] * x + R[1] * y + R[2] * z) * f0 * f; XY[j + 1] = m - (R[3] * x + R[4] * y + R[5] * z) * f0 * f; XY[j + 2] = f; };
-  for (let e = 0; e < L.length; e += 2) { const t = L[e], mix = L[e + 1], o = t * 9; pasa(o, 0); pasa(o + 3, 3); pasa(o + 6, 6);
-    const ax = XY[0], ay = XY[1], bx = XY[3], by = XY[4], cx = XY[6], cy = XY[7], ar = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax); if (Math.abs(ar) < 1e-4) continue;
-    const x0 = Math.max(0, Math.ceil(Math.min(ax, bx, cx) - 0.5)), x1 = Math.min(MM - 1, Math.floor(Math.max(ax, bx, cx) - 0.5)), y0 = Math.max(0, Math.ceil(Math.min(ay, by, cy) - 0.5)), y1 = Math.min(MM - 1, Math.floor(Math.max(ay, by, cy) - 0.5)); if (x1 < x0 || y1 < y0) continue;
-    const I = 1 / ar, za = XY[2], zB = XY[5], zc = XY[8];
-    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const X = x + 0.5, Y = y + 0.5, v = ((X - ax) * (cy - ay) - (Y - ay) * (cx - ax)) * I, w = ((bx - ax) * (Y - ay) - (by - ay) * (X - ax)) * I, u = 1 - v - w; if (u < 0 || v < 0 || w < 0) continue;
-      const z = u * za + v * zB + w * zc, k = y * MM + x; if (z <= zb[k]) continue;
-      if (mix && adentro(q, C, u * P[o] + v * P[o + 3] + w * P[o + 6], u * P[o + 1] + v * P[o + 4] + w * P[o + 7], u * P[o + 2] + v * P[o + 5] + w * P[o + 8]) < 0) continue;
-      zb[k] = z; qm[k] = mix; qt[k] = t; qv[k * 2] = v; qv[k * 2 + 1] = w; if (x < lx) lx = x; if (x > hx) hx = x; if (y < ly) ly = y; if (y > hy) hy = y; } }
-  if (hx < lx) return null; if (!IMG) IMG = new ImageData(N, N); const d = IMG.data; d.fill(0);
-  const { sol, f: F, a: ag } = K, Ls = K.s, Ll = K.l, i0 = Math.max(1, lx / SS | 0), i1 = Math.min(N - 2, hx / SS | 0), j0 = Math.max(1, ly / SS | 0), j1 = Math.min(N - 2, hy / SS | 0);
-  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { let n = 0, r = 0, g = 0, b = 0, nx = 0, ny = 0, nz = 0, br = 0;
+// EN PASOS CHICOS A PROPOSITO (23/12): era una sola funcion con los dos bucles adentro, y cuando el motor descartaba su version compilada en plena vuelta
+// terminaba el dibujo interpretado: 300 a 460 ms de tiron al chocar el ultimo avion (CPU a un cuarto), contra 13 cuando salia bien. Partida, la vuelta
+// siguiente ya entra compilada. La cuenta es la misma, numero por numero.
+const CAJA = [0, 0, 0, 0];   // (lo que ocupa la pieza: x y x y)
+/** Un punto de la malla, a la pantalla. */
+function pasa(P, i, j, R, c, f0, m) { const D = 20.5, x = P[i] - c[0], y = P[i + 1] - c[1], z = P[i + 2] - c[2], Z = R[6] * x + R[7] * y + R[8] * z, f = D / (D - Z); XY[j] = m + (R[0] * x + R[1] * y + R[2] * z) * f0 * f; XY[j + 1] = m - (R[3] * x + R[4] * y + R[5] * z) * f0 * f; XY[j + 2] = f; }
+/** Un triangulo, punto por punto: en cada uno queda el que esta mas cerca. */
+function triangulo(P, t, mix, q, C, MM) {
+  const o = t * 9;
+  const ax = XY[0], ay = XY[1], bx = XY[3], by = XY[4], cx = XY[6], cy = XY[7], ar = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax); if (Math.abs(ar) < 1e-4) return;
+  const x0 = Math.max(0, Math.ceil(Math.min(ax, bx, cx) - 0.5)), x1 = Math.min(MM - 1, Math.floor(Math.max(ax, bx, cx) - 0.5)), y0 = Math.max(0, Math.ceil(Math.min(ay, by, cy) - 0.5)), y1 = Math.min(MM - 1, Math.floor(Math.max(ay, by, cy) - 0.5)); if (x1 < x0 || y1 < y0) return;
+  const I = 1 / ar, za = XY[2], zB = XY[5], zc = XY[8];
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const X = x + 0.5, Y = y + 0.5, v = ((X - ax) * (cy - ay) - (Y - ay) * (cx - ax)) * I, w = ((bx - ax) * (Y - ay) - (by - ay) * (X - ax)) * I, u = 1 - v - w; if (u < 0 || v < 0 || w < 0) continue;
+    const z = u * za + v * zB + w * zc, k = y * MM + x; if (z <= zb[k]) continue;
+    if (mix && adentro(q, C, u * P[o] + v * P[o + 3] + w * P[o + 6], u * P[o + 1] + v * P[o + 4] + w * P[o + 7], u * P[o + 2] + v * P[o + 5] + w * P[o + 8]) < 0) continue;
+    zb[k] = z; qm[k] = mix; qt[k] = t; qv[k * 2] = v; qv[k * 2 + 1] = w; if (x < CAJA[0]) CAJA[0] = x; if (x > CAJA[2]) CAJA[2] = x; if (y < CAJA[1]) CAJA[1] = y; if (y > CAJA[3]) CAJA[3] = y; }
+}
+/** Un renglon del dibujo: el color, el tizne y la luz del clima. */
+function renglon(d, j, i0, i1, SS, MM, M, q, C, R, K, quema, sem) {
+  const P = M.P, Qn = M.Q, { sol, a: ag } = K, Ls = K.s, Ll = K.l;
+  for (let i = i0; i <= i1; i++) { let n = 0, r = 0, g = 0, b = 0, nx = 0, ny = 0, nz = 0, br = 0;
     for (let y = j * SS; y < j * SS + SS; y++) for (let x = i * SS; x < i * SS + SS; x++) { const k = y * MM + x; if (zb[k] < 0) continue; n++;
       const t = qt[k], o = t * 9, v = qv[k * 2], w = qv[k * 2 + 1], u = 1 - v - w, X = u * P[o] + v * P[o + 3] + w * P[o + 6], Y = u * P[o + 1] + v * P[o + 4] + w * P[o + 7], Z = u * P[o + 2] + v * P[o + 5] + w * P[o + 8];
       let a = u * Qn[o] + v * Qn[o + 3] + w * Qn[o + 6], e = u * Qn[o + 1] + v * Qn[o + 4] + w * Qn[o + 7], h = u * Qn[o + 2] + v * Qn[o + 5] + w * Qn[o + 8], vx = R[0] * a + R[1] * e + R[2] * h, vy = R[3] * a + R[4] * e + R[5] * h, vz = R[6] * a + R[7] * e + R[8] * h; const den = vz < -0.12; if (den) { vx = -vx; vy = -vy; vz = -vz; } nx += vx; ny += vy; nz += vz; if (n > 1) continue;   // (el color, una vez por pixel; las normales, en los cuatro puntos)
@@ -111,7 +117,19 @@ function arte(M, L, q, C, R, kk, c, K, quema, sem, g0) {
     let t = 0.36 + 0.40 * ny + 0.46 * Math.max(0, nx * sol[0] + ny * sol[1] + nz * sol[2]) + 0.06 * nz; t = Math.round(lim(t, 0, 1) * 6) / 6; const reb = ny < -0.15 ? Math.min(0.34, (-ny - 0.15) * 0.5) : 0;
     let z = r * (Ls[0] + (Ll[0] - Ls[0]) * t); d[o] = z + (ag[0] * 255 - z) * reb; z = g * (Ls[1] + (Ll[1] - Ls[1]) * t); d[o + 1] = z + (ag[1] * 255 - z) * reb; z = b * (Ls[2] + (Ll[2] - Ls[2]) * t); d[o + 2] = z + (ag[2] * 255 - z) * reb;
     if (br && q.vivo) { d[o] = 255; d[o + 1] = 132 + 60 * h1(i, j); d[o + 2] = 44; } }
-  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const o = (j * N + i) * 4; if (!d[o + 3]) continue; if (!d[o - N * 4 + 3]) for (let e = 0; e < 3; e++) d[o + e] += (F[e] * 255 - d[o + e]) * F[3] * 0.7; else if (!d[o + N * 4 + 3]) for (let e = 0; e < 3; e++) d[o + e] *= 0.6; }
+}
+/** El filo de luz de arriba y la sombra de abajo, en un renglon. */
+function filo(d, j, i0, i1, F) {
+  for (let i = i0; i <= i1; i++) { const o = (j * N + i) * 4; if (!d[o + 3]) continue; if (!d[o - N * 4 + 3]) for (let e = 0; e < 3; e++) d[o + e] += (F[e] * 255 - d[o + e]) * F[3] * 0.7; else if (!d[o + N * 4 + 3]) for (let e = 0; e < 3; e++) d[o + e] *= 0.6; }
+}
+/** Arma una pieza en un lienzo: `R` la pose, `kk` pixeles por metro, `c` el punto que va al medio. */
+function arte(M, L, q, C, R, kk, c, K, quema, sem, g0) {
+  const SS = kk > 14 ? 1 : 2, MM = N * SS, P = M.P, m = MM / 2, f0 = kk * SS; CAJA[0] = CAJA[1] = MM; CAJA[2] = CAJA[3] = 0; zb.fill(-1, 0, MM * MM);
+  for (let e = 0; e < L.length; e += 2) { const t = L[e], o = t * 9; pasa(P, o, 0, R, c, f0, m); pasa(P, o + 3, 3, R, c, f0, m); pasa(P, o + 6, 6, R, c, f0, m); triangulo(P, t, L[e + 1], q, C, MM); }
+  const [lx, ly, hx, hy] = CAJA; if (hx < lx) return null; if (!IMG) IMG = new ImageData(N, N); const d = IMG.data; d.fill(0);
+  const i0 = Math.max(1, lx / SS | 0), i1 = Math.min(N - 2, hx / SS | 0), j0 = Math.max(1, ly / SS | 0), j1 = Math.min(N - 2, hy / SS | 0);
+  for (let j = j0; j <= j1; j++) renglon(d, j, i0, i1, SS, MM, M, q, C, R, K, quema, sem);
+  for (let j = j0; j <= j1; j++) filo(d, j, i0, i1, K.f);
   const w = i1 - i0 + 1, h = j1 - j0 + 1; const l = lienzo(g0); l.x.clearRect(0, 0, w + 1, h + 1); l.x.putImageData(IMG, -i0, -j0, i0, j0, w, h); return [l.cv, i0 - N / 2, j0 - N / 2, w, h];
 }
 /** La inclinacion con que la camara ve algo segun donde esta: abajo del horizonte se le ve el lomo; a un costado, el flanco. */
