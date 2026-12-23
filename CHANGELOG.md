@@ -16,6 +16,15 @@ anterior y se sube el número que corresponde:
 - **Y (menor):** contenido o funciones nuevas (modos, aviones, mecánicas, pantallas).
 - **Z (parche):** solo arreglos y ajustes, sin nada nuevo.
 
+## 0.32.1 — 23/12/2026 (Steam BuildID: pendiente)
+
+Solo rendimiento: el juego se ve y se juega igual. Medido en una Mac, sin sonido; en Windows no se midió.
+
+- **RASANTE:** se corrigió un tirón que a veces aparecía al prenderse.
+- **Animales grandes, helicópteros, soldados y postes:** su dibujo se lee aparte, sin frenar el cuadro. Pueden asomar uno o dos cuadros más tarde, todavía lejos.
+- **Misiles y bombas:** el primero en aparecer y los cambios de clima cuestan menos.
+- **Relevo:** el avión que entra ya está leído, y no se ve por un instante con el dibujo de antes.
+
 ## 0.32.0 — 23/12/2026 (Steam BuildID: 27625408)
 
 - **UPGRADE, prendido de fábrica:** mar, cielo, tierra, aviones, enemigos, buques, explosiones, fuego y lluvia dibujados de nuevo, con la luz de cada clima. Se apaga en OPCIONES → VIDEO.
