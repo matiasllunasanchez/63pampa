@@ -11,6 +11,7 @@
 // Cada una es un pixel nitido mas un resplandor (`luz` de render/brillo.js): el resplandor es el que abre la
 // oscuridad de la noche (render/noche.js la usa de mascara) y el que atraviesa la niebla. Se apagan con la
 // distancia — de lejos serian ruido — y no hay nada que hacer de dia y sin niebla.
+import { techoCol } from './oclusion.js';
 import { ctx, F, px } from './ctx.js';
 import { proj } from '../core/fx.js';
 import { run } from '../core/run.js';
@@ -72,6 +73,9 @@ const sobreAgua = (x, z) => !esTierraEn(x, run.dist + z);
 /** Un punto de luz en el mundo (x, y, z) con su color; `r` del resplandor en metros, `a` su fuerza. */
 function punto(x, y, z, [hex, rgb], r, a) {
   const p = proj(x, y, z), k = F / z;
+  // (23/12, el autor: "porque en los acantilados hay luces?"): lo que tapa el terreno de adelante no se dibuja (world.js drawObstacle), pero su
+  // luz seguia encima de la roca. Cada luz se tapa sola, por su columna
+  const techo = techoCol(p.x, z); if (techo !== null && p.y > techo) return;
   nucleoLuz(p.x, p.y, Math.max(0.7, k * 0.22), rgb, Math.min(1, a * 2));
   luz(ctx, p.x, p.y, Math.max(2.5, r * k * 0.55), rgb, Math.min(1, a * 0.45));   // (22/11: el halo, chico)
   if (y > 0.3 && sobreAgua(x, z)) reflejoLuz(p.x, p.y, proj(x, 0, z).y, k, hex, rgb, a);
