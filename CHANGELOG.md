@@ -16,7 +16,7 @@ anterior y se sube el número que corresponde:
 - **Y (menor):** contenido o funciones nuevas (modos, aviones, mecánicas, pantallas).
 - **Z (parche):** solo arreglos y ajustes, sin nada nuevo.
 
-## 0.32.0 — 23/12/2026 (Steam BuildID: pendiente)
+## 0.32.0 — 23/12/2026 (Steam BuildID: 27625408)
 
 - **UPGRADE, prendido de fábrica:** mar, cielo, tierra, aviones, enemigos, buques, explosiones, fuego y lluvia dibujados de nuevo, con la luz de cada clima. Se apaga en OPCIONES → VIDEO.
 - **Tormenta:** el frente tiene volumen, hay olas gigantes y gotas en el vidrio.
