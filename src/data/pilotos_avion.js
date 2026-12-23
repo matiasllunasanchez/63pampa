@@ -25,13 +25,16 @@ const CHANCHA = { nombre: 'LA CHANCHA', caras: { neutro: 'chancha_cab_escucha', 
 import { pilotosDe } from './pilotos_generales.js';
 
 // (6/12: los Skyhawk sortean entre los suyos, PILOTOS_SKYHAWK; el resto, entre los generales)
-const elegido = new Map();
+const elegido = new Map(), ultimo = new Map();   // (23/12, el autor: "trata de no repetir y darme variedad"): `ultimo` = el de la corrida anterior, que no vuelve a salir enseguida
 let tAnterior = Infinity;
 /** El piloto de ESTA corrida para ese pozo: se sortea cuando el reloj de la corrida vuelve a empezar (`t` baja). */
 function sortearGrande(t, pozo) {
   if (!(t >= tAnterior)) elegido.clear();
   tAnterior = t;
-  if (!elegido.has(pozo)) elegido.set(pozo, pozo[Math.floor(Math.random() * pozo.length)]);
+  if (!elegido.has(pozo)) {
+    const otros = pozo.length > 1 ? pozo.filter(p => p !== ultimo.get(pozo)) : pozo, p = otros[Math.floor(Math.random() * otros.length)];
+    elegido.set(pozo, p); ultimo.set(pozo, p);
+  }
   return elegido.get(pozo);
 }
 const GRANDE = 'grande';   // marca: el piloto se sortea (pilotoDelAvion)

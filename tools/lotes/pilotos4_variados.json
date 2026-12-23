@@ -1,0 +1,62 @@
+[
+ {
+  "out": "assets/source/retratos/pixel/pilotos4/oficial_cab_base.png",
+  "prompt": "Same detailed 16-bit portrait art style, outline and shading as the reference image, but a different man, different pose, different framing, different clothes and background. Head and shoulders portrait of a 1982 argentine airman in flight, calm serious expression, mouth closed, likable, small argentine light blue and white flag patch, no text, no letters. Seen almost from the front, about 50, silver hair combed back, thin grey mustache, gold rimmed aviator sunglasses, light headset over one ear, light blue shirt with dark tie under a brown leather flight jacket with sheepskin collar. Transport aircraft cockpit with side window and sunset orange light.",
+  "refs": [
+   "assets/source/retratos/pixel/cab_caza/gallego_cab_base.png"
+  ],
+  "style": "rd_core__default",
+  "w": 108,
+  "h": 108
+ },
+ {
+  "out": "assets/source/retratos/pixel/pilotos4/mascara_cab_base.png",
+  "prompt": "Same detailed 16-bit portrait art style, outline and shading as the reference image, but a different man, different pose, different framing, different clothes and background. Head and shoulders portrait of a 1982 argentine airman in flight, calm serious expression, mouth closed, likable, small argentine light blue and white flag patch, no text, no letters. Seen in three quarter view facing right, about 29, white helmet with dark visor half lowered, black rubber oxygen mask covering nose and mouth, only intense dark brown eyes and thick eyebrows visible, orange immersion suit. Narrow jet cockpit, dark stormy blue sky behind.",
+  "refs": [
+   "assets/source/retratos/pixel/cab_caza/gallego_cab_base.png"
+  ],
+  "style": "rd_core__default",
+  "w": 108,
+  "h": 108
+ },
+ {
+  "out": "assets/source/retratos/pixel/pilotos4/gorro_cab_base.png",
+  "prompt": "Same detailed 16-bit portrait art style, outline and shading as the reference image, but a different man, different pose, different framing, different clothes and background. Head and shoulders portrait of a 1982 argentine airman in flight, calm serious expression, mouth closed, likable, small argentine light blue and white flag patch, no text, no letters. Seen in three quarter view facing right, about 31, curly dark hair coming out under a navy blue wool cap, big headphones, trimmed black beard, thick turtleneck sweater under an olive parka with fur hood, breath visible in the cold. Old patrol plane cabin with round window and grey sea outside.",
+  "refs": [
+   "assets/source/retratos/pixel/cab_caza/gallego_cab_base.png"
+  ],
+  "style": "rd_core__default",
+  "w": 108,
+  "h": 108
+ },
+ {
+  "out": "assets/source/retratos/pixel/pilotos4/nocturno_cab_base.png",
+  "prompt": "Same detailed 16-bit portrait art style, outline and shading as the reference image, but a different man, different pose, different framing, different clothes and background. Head and shoulders portrait of a 1982 argentine airman in flight, calm serious expression, mouth closed, likable, small argentine light blue and white flag patch, no text, no letters. Seen in profile facing left, about 36, dark brown skin, shaved, strong nose, black helmet with matte finish, green instrument glow lighting the face from below, starry night outside the canopy, dark blue flight suit with yellow life vest.",
+  "refs": [
+   "assets/source/retratos/pixel/cab_caza/gallego_cab_base.png"
+  ],
+  "style": "rd_core__default",
+  "w": 108,
+  "h": 108
+ },
+ {
+  "out": "assets/source/retratos/pixel/pilotos4/abuelo_cab_base.png",
+  "prompt": "Same detailed 16-bit portrait art style, outline and shading as the reference image, but a different man, different pose, different framing, different clothes and background. Head and shoulders portrait of a 1982 argentine airman in flight, calm serious expression, mouth closed, likable, small argentine light blue and white flag patch, no text, no letters. Seen from the front, slightly tilted head, about 55, big bald forehead, bushy white sideburns and white eyebrows, round reading glasses low on the nose, headset with microphone, checkered scarf around the neck, grey-green overalls. Small propeller plane cockpit, green pampas and yellow morning sky outside.",
+  "refs": [
+   "assets/source/retratos/pixel/cab_caza/gallego_cab_base.png"
+  ],
+  "style": "rd_core__default",
+  "w": 108,
+  "h": 108
+ },
+ {
+  "out": "assets/source/retratos/pixel/pilotos4/pibe_cab_base.png",
+  "prompt": "Same detailed 16-bit portrait art style, outline and shading as the reference image, but a different man, different pose, different framing, different clothes and background. Head and shoulders portrait of a 1982 argentine airman in flight, calm serious expression, mouth closed, likable, small argentine light blue and white flag patch, no text, no letters. Seen in three quarter view facing right, about 20, skinny, messy brown hair falling over the forehead, thin fuzz mustache, big light brown eyes, no helmet, leather flight cap with goggles up on the forehead and white silk scarf, khaki flight suit. Training plane open sliding canopy, white clouds and pale sky.",
+  "refs": [
+   "assets/source/retratos/pixel/cab_caza/gallego_cab_base.png"
+  ],
+  "style": "rd_core__default",
+  "w": 108,
+  "h": 108
+ }
+]

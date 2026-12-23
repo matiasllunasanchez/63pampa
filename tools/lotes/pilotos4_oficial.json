@@ -1,0 +1,37 @@
+[
+ {
+  "in": "assets/source/retratos/pixel/pilotos4/oficial_cab_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/oficial_cab_sonrisa.png",
+  "prompt": "keep everything identical: same man, same face and features, same silver hair and mustache, same headset, same leather jacket, shirt and tie, same flag patches, same cockpit and sunset background, same framing, same art style and colors. Change ONLY the facial expression, very clear and readable at small size: warm confident grin showing teeth, head slightly raised, cheeks lifted"
+ },
+ {
+  "in": "assets/source/retratos/pixel/pilotos4/oficial_cab_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/oficial_cab_preocupado.png",
+  "prompt": "keep everything identical: same man, same face and features, same silver hair and mustache, same headset, same leather jacket, shirt and tie, same flag patches, same cockpit and sunset background, same framing, same art style and colors. Change ONLY the facial expression, very clear and readable at small size: worried: sunglasses slid down the nose showing anxious eyes, eyebrows tilted up, mouth tense, one sweat drop"
+ },
+ {
+  "in": "assets/source/retratos/pixel/pilotos4/oficial_cab_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/oficial_cab_ceno.png",
+  "prompt": "keep everything identical: same man, same face and features, same silver hair and mustache, same headset, same leather jacket, shirt and tie, same flag patches, same cockpit and sunset background, same framing, same art style and colors. Change ONLY the facial expression, very clear and readable at small size: deadly serious and focused: hard frown over the sunglasses, jaw clenched, mouth a tight straight line, no smile, no teeth"
+ },
+ {
+  "in": "assets/source/retratos/pixel/pilotos4/oficial_cab_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/oficial_cab_roto.png",
+  "prompt": "keep everything identical: same man, same face and features, same silver hair and mustache, same headset, same leather jacket, shirt and tie, same flag patches, same cockpit and sunset background, same framing, same art style and colors. Change ONLY the facial expression, very clear and readable at small size: terrified: sunglasses crooked and falling off, wide open eyes, mouth open shouting, hair messed up"
+ },
+ {
+  "in": "assets/source/retratos/pixel/pilotos4/oficial_cab_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/oficial_cab_pirueta.png",
+  "prompt": "keep everything identical: same man, same face and features, same silver hair and mustache, same headset, same leather jacket, shirt and tie, same flag patches, same cockpit and sunset background, same framing, same art style and colors. Change ONLY the facial expression, very clear and readable at small size: straining under heavy G force: cheeks pulled down, teeth clenched, eyes squeezed shut behind the sunglasses, neck tense, face reddish"
+ },
+ {
+  "in": "assets/source/retratos/pixel/pilotos4/oficial_cab_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/oficial_cab_euforia.png",
+  "prompt": "keep everything identical: same man, same face and features, same silver hair and mustache, same headset, same leather jacket, shirt and tie, same flag patches, same cockpit and sunset background, same framing, same art style and colors. Change ONLY the facial expression, very clear and readable at small size: euphoric laughter: head tilted back, mouth wide open laughing, one fist raised next to the face"
+ },
+ {
+  "in": "assets/source/retratos/pixel/pilotos4/oficial_cab_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/oficial_cab_mareado.png",
+  "prompt": "keep everything identical: same man, same face and features, same silver hair and mustache, same headset, same leather jacket, shirt and tie, same flag patches, same cockpit and sunset background, same framing, same art style and colors. Change ONLY the facial expression, very clear and readable at small size: comically dizzy: sunglasses hanging from one ear, spiral eyes, pale greenish face, wobbly mouth"
+ }
+]

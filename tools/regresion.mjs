@@ -1598,3 +1598,20 @@ test('ROTURA: el ala que pega es la que se rompe y para ese lado rola; sin UPGRA
     }
   } finally { UPGRADE.on = UPGRADE.pedido = CON_UPGRADE; }
 });
+
+// ---- LA CARA DEL QUE VUELA, SERIA EN ACCION (23/12, el autor: "si estan disparando la cara es SERIA, y si ponen turbo o estan
+// apuntando la bomba o estan esquivando tambien"): data/gestos.js enAccion, dibujada por render/hud.js drawPiloto
+test('CARA DEL PILOTO: seria tirando, con turbo, apuntando y esquivando, aunque haya festejo', async () => {
+  const mundo = await import('../src/core/run.js'), gesto = () => (hud.pilotoCaja() || {}).gesto;
+  const casos = { tirando: 'Space', turbo: 'KeyC', apuntando: 'ArrowDown', esquivando: null };
+  for (const [n, k] of Object.entries(casos)) {
+    volar('survival'); const r = () => mundo.run;
+    assert.notEqual(hasta(() => gesto() && gesto() !== 'serio', 400), -1, n + ': sin hacer nada queda ' + gesto() + ' ' + JSON.stringify({ g: r().gatilloAntes, b: r().boost, a: r().apuntaBomba, m: r().misilD, e: r().esquivoT, t: r().t }));
+    if (n === 'turbo') { r().throttle = 1; r().abCarga = 1; }
+    r().score += 1000;   // (un derribo: antes la sonrisa le ganaba)
+    if (k) tecla('keydown', k);
+    const vio = hasta(() => { if (!k) r().esquivoT = r().t; return gesto() === 'serio'; }, 30);
+    if (k) tecla('keyup', k);
+    assert.notEqual(vio, -1, n + ': ' + gesto());
+  }
+});

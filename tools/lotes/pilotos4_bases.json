@@ -1,0 +1,52 @@
+[
+ {
+  "in": "assets/source/retratos/pixel/casco/tero_casco_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/pelado_cab_base.png",
+  "prompt": "keep the same goggles, same flight suit with the argentine light blue and white flag patch, same fighter cockpit canopy and blue sky background, same pose, same art style and colors. Keep the same white helmet but paint one light blue stripe along its middle. Replace the pilot's face with a clearly different man, very different from the original face, a 1982 argentine air force pilot, likable, calm serious neutral expression with closed mouth: about 38, long bony face, big hooked nose, thick black eyebrows joined in the middle, five o'clock shadow, olive skin"
+ },
+ {
+  "in": "assets/source/retratos/pixel/casco/tero_casco_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/rubio_cab_base.png",
+  "prompt": "keep the same goggles, same flight suit with the argentine light blue and white flag patch, same fighter cockpit canopy and blue sky background, same pose, same art style and colors. Keep the same white helmet but paint one light blue stripe along its middle. Replace the pilot's face with a clearly different man, very different from the original face, a 1982 argentine air force pilot, likable, calm serious neutral expression with closed mouth: about 27, square jaw, straight blond eyebrows, long blond sideburns, green eyes, sunburnt fair skin, small scar on the chin"
+ },
+ {
+  "in": "assets/source/retratos/pixel/casco/tero_casco_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/mendocino_cab_base.png",
+  "prompt": "keep the same goggles, same flight suit with the argentine light blue and white flag patch, same fighter cockpit canopy and blue sky background, same pose, same art style and colors. Keep the same white helmet but paint one light blue stripe along its middle. Replace the pilot's face with a clearly different man, very different from the original face, a 1982 argentine air force pilot, likable, calm serious neutral expression with closed mouth: about 33, round face, thick horseshoe black mustache down to the chin, tanned skin, crinkled brown eyes, double chin"
+ },
+ {
+  "in": "assets/source/retratos/pixel/casco/tero_casco_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/correntino_cab_base.png",
+  "prompt": "same art style and colors, same pose, same flight suit with the argentine light blue and white flag patch, blue sky background. Change the white helmet into a matte olive green flight helmet with the dark visor raised. Replace the pilot's face with a clearly different man, very different from the original face, a 1982 argentine pilot, likable, calm serious neutral expression with closed mouth: about 26, tan brown skin, slim face, thin pencil mustache, big dark almond eyes, prominent ears hidden by the helmet, dimpled chin"
+ },
+ {
+  "in": "assets/source/retratos/pixel/casco/tero_casco_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/entrerriano_cab_base.png",
+  "prompt": "same art style and colors, same pose, same flight suit with the argentine light blue and white flag patch, blue sky background. Change the white helmet into a matte olive green flight helmet with the dark visor raised. Replace the pilot's face with a clearly different man, very different from the original face, a 1982 argentine pilot, likable, calm serious neutral expression with closed mouth: about 42, reddish brown full mustache and long reddish sideburns, freckled ruddy skin, light brown eyes, wrinkles around the eyes, broad nose"
+ },
+ {
+  "in": "assets/source/retratos/pixel/casco/tero_casco_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/salteno_cab_base.png",
+  "prompt": "same art style and colors, same pose, same flight suit with the argentine light blue and white flag patch, blue sky background. Change the white helmet into a matte olive green flight helmet with the dark visor raised. Replace the pilot's face with a clearly different man, very different from the original face, a 1982 argentine pilot, likable, calm serious neutral expression with closed mouth: about 30, copper brown skin, andean features, high cheekbones, wide nose, clean shaven, thick straight black eyebrows, small dark eyes"
+ },
+ {
+  "in": "assets/source/retratos/pixel/casco/tero_casco_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/polaco_cab_base.png",
+  "prompt": "same art style and colors, same pose, same flight suit with the argentine light blue and white flag patch. Change the helmet into a matte olive green helicopter crew helmet with a thin boom microphone in front of the mouth, no goggles, and change the background into a military helicopter cabin with a big window showing a grey cloudy sky. Replace the pilot's face with a clearly different man, very different from the original face, a 1982 argentine army helicopter pilot, likable, calm serious neutral expression with closed mouth: about 35, pale skin, light grey eyes, blond bushy walrus mustache, long narrow face, sunken cheeks"
+ },
+ {
+  "in": "assets/source/retratos/pixel/casco/tero_casco_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/pampeano_cab_base.png",
+  "prompt": "same art style and colors, same pose, same flight suit with the argentine light blue and white flag patch. Change the helmet into a matte olive green helicopter crew helmet with a thin boom microphone in front of the mouth, no goggles, and change the background into a military helicopter cabin with a big window showing a grey cloudy sky. Replace the pilot's face with a clearly different man, very different from the original face, a 1982 argentine army helicopter pilot, likable, calm serious neutral expression with closed mouth: about 45, weathered tanned skin with deep wrinkles, grey stubble, grey eyebrows, crooked broken nose, squinting brown eyes"
+ },
+ {
+  "in": "assets/source/retratos/pixel/casco/tero_casco_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/turquito_cab_base.png",
+  "prompt": "same art style and colors, same pose, same flight suit with the argentine light blue and white flag patch. Change the helmet into a matte olive green helicopter crew helmet with a thin boom microphone in front of the mouth, no goggles, and change the background into a military helicopter cabin with a big window showing a grey cloudy sky. Replace the pilot's face with a clearly different man, very different from the original face, a 1982 argentine army helicopter pilot, likable, calm serious neutral expression with closed mouth: about 24, olive skin, very thick black eyebrows, large nose, dark stubble shadow, big black eyes, full lips"
+ },
+ {
+  "in": "assets/source/retratos/pixel/cab_caza/cordobes_cab_base.png",
+  "out": "assets/source/retratos/pixel/cab_caza/cordobes_cab_neutro.png",
+  "prompt": "keep everything identical: same pilot, same face and features, same freckles, same skin tone, same helmet, same goggles position, same flight suit and flag patch, same background, same art style and colors. Change ONLY the mouth and eyes to a calm neutral serious expression, mouth closed, no smile, no teeth"
+ }
+]

@@ -27,15 +27,34 @@ export const PILOTOS_GENERALES = [
 // en los modos sueltos y como numerales de las salidas del libro con A-4. Cabina de caza (cab_caza/): el Cordobes, el
 // Chaqueño y el Gallego (este nacio en cabina grande y se paso a la de caza con la misma cara).
 export const PILOTOS_SKYHAWK = [
-  { nombre: 'CORDOBES', caras: de('piloto_cordobes_cab') },
+  { nombre: 'CORDOBES', caras: { ...de('piloto_cordobes_cab'), neutro: 'piloto_cordobes_cab_calmo' } },   // (23/12: la neutra vieja sonreia)
   { nombre: 'CHAQUENO', caras: de('piloto_chaqueno_cab') },
   { nombre: 'GALLEGO', caras: de('piloto_gallego_cab') },
 ];
 export const SKYHAWKS = ['sky', 'a4c', 'a4q'];
-/** El pozo de pilotos para un avion (clave de data/planes.js): los Skyhawk tienen el suyo. */
-export const pilotosDe = key => SKYHAWKS.includes(key) ? PILOTOS_SKYHAWK : PILOTOS_GENERALES;
 
-const POR_NOMBRE = Object.fromEntries(PILOTOS_GENERALES.concat(PILOTOS_SKYHAWK).map(p => [p.nombre, p]));
+// LA TANDA DE LA VARIEDAD (23/12, el autor: "quiero hacer mas packs de pilotos, variedad, estilo argentino 1982", "trata de no
+// repetir y darme variedad", "packs de emociones de cada cara"): nueve, con otra pose, ropa, cabina y luz cada uno, y los OCHO
+// gestos (los cinco de siempre y los tres de las piruetas). Fuentes: assets/source/retratos/pixel/pilotos4/.
+const de8 = n => { const b = 'piloto_' + n + '_cab'; return { ...de(b), pirueta: b + '_pirueta', euforia: b + '_euforia', mareado: b + '_mareado' }; };
+const N = Object.fromEntries(['oficial', 'mascara', 'gorro', 'nocturno', 'abuelo', 'pibe', 'mendocino', 'entrerriano', 'polaco']
+  .map(n => [n, { nombre: n.toUpperCase(), caras: de8(n) }]));
+export const PILOTOS_VARIOS = Object.values(N);
+
+// DONDE VUELA CADA UNO: por la cabina y la ropa que se le ven (el del casco de helicoptero no va en un Dagger). Los generales
+// siguen en todos; los de los Skyhawk, solo en los suyos.
+const POZOS = [
+  { aviones: SKYHAWKS, pilotos: PILOTOS_SKYHAWK.concat(N.mascara, N.nocturno, N.mendocino) },
+  { aviones: ['pucara', 'mb339', 'pampa', 't34c'], pilotos: PILOTOS_GENERALES.concat(N.entrerriano, N.pibe, N.nocturno) },
+  { aviones: ['chinook_faa', 'chinook_ej', 'uh1h', 'bell212', 'puma_ej', 'puma_pna', 'a109'], pilotos: PILOTOS_GENERALES.concat(N.polaco, N.entrerriano) },
+  { aviones: ['neptune', 'learjet', 'citation', 'merlin', 'mu2', 'aerostar', 'commander', 'guarani', 'skyvan'], pilotos: PILOTOS_GENERALES.concat(N.oficial, N.gorro, N.abuelo) },
+];
+const REACTORES = PILOTOS_GENERALES.concat(N.mascara, N.nocturno, N.mendocino);   // Dagger, Mirage, Super Etendard
+/** El pozo de pilotos para un avion (clave de data/planes.js): siempre el MISMO array por avion (data/pilotos_avion.js lo usa de clave). */
+export const pilotosDe = key => (POZOS.find(p => p.aviones.includes(key)) || { pilotos: REACTORES }).pilotos;
+
+export const PILOTOS_TODOS = PILOTOS_GENERALES.concat(PILOTOS_SKYHAWK, PILOTOS_VARIOS);
+const POR_NOMBRE = Object.fromEntries(PILOTOS_TODOS.map(p => [p.nombre, p]));
 
 /** Las caras de un piloto general por su nombre, o null si no es uno de ellos. */
 export const carasGeneral = nombre => (POR_NOMBRE[nombre] || {}).caras || null;

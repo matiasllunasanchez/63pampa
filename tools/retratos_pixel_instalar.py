@@ -97,6 +97,15 @@ nuevos += [('piloto_%s_cab_%s' % (n, e), os.path.join(SRC, 'cab_grande', '%s_cab
 # Los dos de CABINA DE CAZA (6/12, mas tarde): el Flaco y el Tano, al pozo de data/pilotos_generales.js.
 nuevos += [('piloto_%s_cab_%s' % (n, e), os.path.join(SRC, 'cab_caza', '%s_cab_%s.png' % (n, g)))
            for n in ('flaco', 'tano', 'cordobes', 'chaqueno', 'gallego') for e, g in CAB_G.items()]   # (+ los 3 de los Skyhawk)
+# (23/12) la neutra seria del Cordobes: su base sonreia volando tranquilo
+nuevos += [('piloto_cordobes_cab_calmo', os.path.join(SRC, 'cab_caza', 'cordobes_cab_neutro.png'))]
+# (23/12) LA TANDA DE LA VARIEDAD (pilotos4/): nueve pilotos con los ocho gestos
+P4 = 'oficial mascara gorro nocturno abuelo pibe mendocino entrerriano polaco'.split()
+P4_OTRO = {k: k[1].replace('neutro', 'base') + '_b' for k in [('oficial', 'ceno'), ('mascara', 'sonrisa'), ('gorro', 'ceno'), ('polaco', 'pirueta'),
+  ('nocturno', 'pirueta'), ('nocturno', 'mareado'), ('nocturno', 'roto'), ('mendocino', 'neutro'), ('mendocino', 'pirueta'),
+  ('mendocino', 'mareado'), ('mendocino', 'roto')]}   # (los corregidos a mano: fondo, bandera y antiparras)
+nuevos += [('piloto_%s_cab_%s' % (n, g), os.path.join(SRC, 'pilotos4', '%s_cab_%s.png' % (n, P4_OTRO.get((n, g), 'base' if g == 'neutro' else g))))
+           for n in P4 for g in 'neutro sonrisa preocupado ceno roto pirueta euforia mareado'.split()]
 # Caricatura (6/12, noche): caras NUEVAS del tutorial y gestos de pirueta de Tero (render/hud.js gestoDeseado).
 nuevos += [('turco_radio_' + g, R3('turco_radio_' + g)) for g in
            'ceja orgullo carcajada ojos_cielo sonrisa_escondida resoplido refunfuna grito_comico'.split()]
@@ -124,7 +133,8 @@ for n, src in nuevos: shutil.copy2(src, os.path.join(DST, n + '.png'))
 from PIL import Image
 for n, src in nuevos:
     # (y el mismo dia, a los tres de los Skyhawk, que salen de la misma base: "si, recortalos")
-    if n.startswith(('isaac_casco_', 'ureta_casco_', 'piloto_cordobes_cab_', 'piloto_chaqueno_cab_', 'piloto_gallego_cab_')):
+    if n.startswith(('isaac_casco_', 'ureta_casco_', 'piloto_cordobes_cab_', 'piloto_chaqueno_cab_', 'piloto_gallego_cab_',
+                     'piloto_mendocino_cab_', 'piloto_entrerriano_cab_', 'piloto_polaco_cab_')):
         Image.open(src).crop((6, 0, 102, 96)).resize((108, 108), Image.NEAREST).save(os.path.join(DST, n + '.png'))
     elif n.startswith(('francisco_casco_', 'collavino_casco_')):
         Image.open(src).convert('RGB').resize((108, 108), Image.NEAREST).save(os.path.join(DST, n + '.png'))

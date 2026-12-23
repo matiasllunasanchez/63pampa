@@ -4533,6 +4533,32 @@ test('pilotos: todo avion tiene su cara en POR LA PATRIA, CICLO y las islas', as
   assert.deepEqual(sin, [], 'aviones sin cara: ' + sin.join(', '));
 });
 
+// (23/12, el autor: "trata de no repetir y darme variedad")
+test('pilotos: dos corridas seguidas nunca tocan con el mismo', async () => {
+  const { pilotoDelAvion } = await import('../src/data/pilotos_avion.js');
+  for (const k of ['sky', 'dagger']) {
+    let antes = null; const vistos = new Set();
+    for (let i = 0; i < 200; i++) { const p = pilotoDelAvion(k, 0.1); assert.equal(pilotoDelAvion(k, 5), p, 'cambio en plena corrida'); assert.notEqual(p, antes); vistos.add(p.nombre); antes = p; }
+    assert.ok(vistos.size >= 3, k);
+  }
+});
+
+// (23/12, el autor: "si estan disparando la cara es SERIA, y si ponen turbo o estan apuntando la bomba o estan esquivando tambien")
+test('pilotos: tirando, con turbo, apuntando o esquivando, la cara es seria', async () => {
+  const { enAccion, caraGesto, GESTOS_ORDEN, ESQUIVA } = await import('../src/data/gestos.js');
+  const { PILOTOS_TODOS } = await import('../src/data/pilotos_generales.js');
+  const quieto = { t: 50, esquivoT: -9, misilD: Infinity };
+  assert.ok(!enAccion(quieto) && !enAccion({ t: 0 }), 'volando tranquilo no');
+  for (const x of [{ gatilloAntes: true }, { boost: true }, { apuntaBomba: true }, { apuntaTanque: true }, { misilD: ESQUIVA.MISIL - 1 }, { esquivoT: 49.5 }])
+    assert.ok(enAccion({ ...quieto, ...x }), JSON.stringify(x));
+  const i = g => GESTOS_ORDEN.indexOf(g);
+  for (const g of ['sonrisa', 'euforia', 'pirueta', 'mareado', 'preocupado', 'roto', 'neutro']) assert.ok(i('serio') < i(g), 'serio le gana a ' + g);
+  assert.ok(i('golpe') < i('serio'));
+  for (const p of PILOTOS_TODOS) for (const g of GESTOS_ORDEN) { const c = caraGesto(p.caras, g);
+    if (!c) assert.ok(['pirueta', 'mareado', 'euforia'].includes(g), p.nombre + ' sin ' + g);
+    else assert.ok(readFileSync(new URL('../assets/portraits/' + c + '.png', import.meta.url)).length, p.nombre + ' ' + g); }
+});
+
 // (30/11, el autor: "rolar aumenta la probabilidad de esquivar? DEBERIA")
 test('esquive: rolar suma, mas rapido suma mas, y no se apila con la pirueta', () => {
   const b = perfilDe('sky').esquive;

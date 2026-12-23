@@ -9801,6 +9801,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
           const d = Math.hypot(m.x - plane.x, m.y - plane.y, m.z - PZ);
           if (d < dm) dm = d;
         }
+        run.misilD = dm;   // (23/12: la cara seria del que esquiva, data/gestos.js enAccion)
         misilCerca(dm); }
       // LA TORMENTA: relampagos, rayos y truenos mientras se vuela (systems/tormenta.js)
       // EL FRENTE DE TORMENTA (systems/frente.js): cambia el cielo escondido en su niebla (o en el blanco de la capa)

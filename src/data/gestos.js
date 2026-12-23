@@ -29,7 +29,19 @@ export const GESTOS = ['roto', 'preocupado', 'sonrisa', 'ceno', 'neutro'];
 const PIRUETAS = ['pirueta', 'euforia', 'mareado'];
 export const GESTOS_EXTRA = { tero_casco: PIRUETAS, isaac_casco: PIRUETAS, ureta_casco: PIRUETAS,
   francisco_casco: PIRUETAS, collavino_casco: PIRUETAS };
-export const GESTOS_ORDEN = ['roto', 'preocupado', 'pirueta', 'mareado', 'euforia', 'sonrisa', 'ceno', 'neutro'];
+export const GESTOS_ORDEN = ['golpe', 'serio', 'roto', 'preocupado', 'pirueta', 'mareado', 'euforia', 'sonrisa', 'ceno', 'neutro'];
+
+// EN ACCION, SERIO (23/12, el autor: "si estan disparando la cara es SERIA, y si ponen turbo o estan apuntando la bomba o
+// estan esquivando tambien"): con el gatillo, la mira de la bomba, el turbo o un misil encima manda `serio`, arriba de la
+// sonrisa, el festejo y las alertas largas. Solo lo corta un GOLPE recien recibido (`golpe`, la cara de preocupado).
+// `serio` es el retrato `ceno` de cada uno; SERIO_PROPIO, los que tienen otro mejor (el `ceno` de Tero aprieta los dientes).
+export const SERIO_PROPIO = { tero_casco: 'tero_casco_preocupado' };
+export const ESQUIVA = { MISIL: 220, RECIEN: 1.2 };   // metros a los que un misil cuenta como encima; segundos despues de un esquive
+/** El retrato de `g` entre las caras de un piloto (o null). */
+export const caraGesto = (caras, g) => (g === 'serio' ? caras.serio || caras.ceno : g === 'golpe' ? caras.preocupado : caras[g]) || null;
+/** ¿Esta en accion? `r` = run (core/run.js). Pura. */
+export const enAccion = r => !!(r.gatilloAntes || r.apuntaBomba || r.apuntaTanque || r.boost)
+  || (r.misilD ?? Infinity) < ESQUIVA.MISIL || r.t - (r.esquivoT ?? -99) < ESQUIVA.RECIEN;
 export const EUFORIA_T = 2.2, MAREADO_T = 2.5, MAREO_ENTRE = 3;   // segundos (incluyen GESTO_SOSTEN: bajar desde `pirueta` espera); MAREO_ENTRE = dos piruetas mas juntas que esto
 
 // Segundos minimos antes de BAJAR a un gesto menos urgente. Sin esto, un roce de un cuadro o una

@@ -93,7 +93,7 @@ import { dibTiro, baño, TINTE_BAÑO } from './canon_metal.js';
 import { dibBoca, dibCanto, dibSombra, dibVidrio, dibBola, SOMBRA_AGUJA } from './caja_reloj.js';
 import { SHIP_CLASS } from '../data/ships.js';
 import { carasGeneral } from '../data/pilotos_generales.js';
-import { CARA_PILOTO, GESTOS, GESTO_SOSTEN, SONRISA_PTS, SONRISA_T, GESTOS_EXTRA, GESTOS_ORDEN, EUFORIA_T } from '../data/gestos.js';
+import { CARA_PILOTO, GESTOS, GESTO_SOSTEN, SONRISA_PTS, SONRISA_T, GESTOS_EXTRA, GESTOS_ORDEN, EUFORIA_T, SERIO_PROPIO, caraGesto, enAccion } from '../data/gestos.js';
 import { radio, visible as radioVisible } from '../core/radioVN.js';
 import { radarP } from '../core/radarPropio.js';
 import { siluetaAvion } from './plane.js';
@@ -4340,10 +4340,13 @@ const pilotoMareado = () => run.t < (run.mareoBloq ?? -99)
   || ((run.mareoN || 0) >= MAREO.CARA && (!!run.mv || run.t - (run.mareoFin ?? -99) <= MAREO.RESET));
 let piruCaraT = -9, euforiaT = 0, mareadoT = 0;   // la ultima pirueta vista (run.pirueta.t) y lo que queda de cada cara
 function gestoDeseado(caras) {
-  if (dmgShown() && run.integ <= 30) return 'roto';
   const p = run.pirueta;
   // (18/12: el MAREO ya no sale de dos piruetas juntas — lo da la racha, `pilotoMareado`: cada pirueta cerrada festeja)
   if (p && p.t !== piruCaraT) { euforiaT = EUFORIA_T; piruCaraT = p.t; }
+  if (golpeT > 0) return 'golpe';
+  // (23/12) tirando, apuntando, con turbo o esquivando: SERIO (data/gestos.js enAccion). Una pirueta tambien, en los que no tienen su cara
+  if (enAccion(run) || (run.mv && !caras.pirueta)) return 'serio';
+  if (dmgShown() && run.integ <= 30) return 'roto';
   // LA PANZA bajo 50 %: volar a un metro con el margen de roce casi agotado dejaba la cara neutra
   // hasta el cuadro en que el avion ya tocaba el agua (se vio en la captura a 1,2 m).
   //
@@ -4351,13 +4354,13 @@ function gestoDeseado(caras) {
   // la nafta por debajo de la mitad queda naranja el resto de la mision: mirando ESTADO, la cara se
   // quedaba preocupada para siempre (la sonda lo mostro: seguia preocupada 2,5 s despues de soltar el
   // turbo). La nafta ya tiene su propio umbral, abajo, en 25 %.
-  if (golpeT > 0 || run.scrapeVib > 0.6 || run.detection > 0.3 || amarilla() < 0.5
+  if (run.scrapeVib > 0.6 || run.detection > 0.3 || amarilla() < 0.5
       || (cfg.fuelOn && run.fuel < 25)) return 'preocupado';
   if (caras.pirueta && run.mv) return 'pirueta';
   if (caras.mareado && (mareadoT > 0 || pilotoMareado())) return 'mareado';   // (18/12: el MAREO de la racha, systems/moves.js)
   if (caras.euforia && euforiaT > 0) return 'euforia';
   if (sonrisaT > 0) return 'sonrisa';
-  if (run.boost || run.overheat || run.heat > 0.5 || run.rasLevel > 0) return 'ceno';
+  if (run.overheat || run.heat > 0.5 || run.rasLevel > 0) return 'ceno';
   return 'neutro';
 }
 
@@ -4369,7 +4372,10 @@ function carasDe(nombre, delAvion) {
   const gen = carasGeneral(nombre);   // los pilotos generales del libro de vuelo (data/pilotos_generales.js)
   if (gen) return gen;
   const base = CARA_PILOTO[sinTilde(nombre)];
-  return base ? Object.fromEntries(GESTOS.concat(GESTOS_EXTRA[base] || []).map(g => [g, base + '_' + g])) : null;
+  if (!base) return null;
+  const c = Object.fromEntries(GESTOS.concat(GESTOS_EXTRA[base] || []).map(g => [g, base + '_' + g]));
+  if (SERIO_PROPIO[base]) c.serio = SERIO_PROPIO[base];
+  return c;
 }
 
 /** Dibuja la cara y devuelve el x donde sigue el tablero (sin cara: el mismo x, no queda hueco). */
@@ -4766,7 +4772,7 @@ function drawPiloto(charlaVoz, delAvion, avionNombre) {
   // el sacudon tambien lo sufre el piloto: medio pixel (render/temblor.js)
   const sobre = (run.tempoVisual || 0) === 2 && (run.tempoRel || 1) > 1;   // (30/11: la sobrecarga del MOMENTUM X2 la sacude)
   const j = run.shake > 2 || sobre ? puntoUI(azarUI(14) * 2 * fuerzaUI()) : 0;
-  const cara = retrato(caras[gesto]) ? caras[gesto] : caras.neutro;
+  const quien = caraGesto(caras, gesto), cara = quien && retrato(quien) ? quien : caras.neutro;
   const im = retrato(cara);
   if (im) fotoPiloto(im, x + 2 + j, y + 2);
   else silueta(x + 2, y + 2, PILOTO.cara);

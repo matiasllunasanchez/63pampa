@@ -1,0 +1,282 @@
+[
+ {
+  "in": "assets/source/retratos/pixel/pilotos4/mascara_cab_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/mascara_cab_ceno.png",
+  "prompt": "keep everything identical: same man, same face and features, same skin tone, same headgear, same clothes and flag patches, same fully painted background, same framing, same art style and colors. Change ONLY the facial expression, very clear and readable at small size: deadly focused narrowed eyes, thick eyebrows pressed down in a hard frown, oxygen mask still on"
+ },
+ {
+  "in": "assets/source/retratos/pixel/pilotos4/mascara_cab_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/mascara_cab_sonrisa.png",
+  "prompt": "keep everything identical: same man, same face and features, same skin tone, same headgear, same clothes and flag patches, same fully painted background, same framing, same art style and colors. Change ONLY the facial expression, very clear and readable at small size: oxygen mask unclipped and hanging to one side of the chin, relaxed half smile with closed lips, friendly eyes"
+ },
+ {
+  "in": "assets/source/retratos/pixel/pilotos4/mascara_cab_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/mascara_cab_euforia.png",
+  "prompt": "keep everything identical: same man, same face and features, same skin tone, same headgear, same clothes and flag patches, same fully painted background, same framing, same art style and colors. Change ONLY the facial expression, very clear and readable at small size: oxygen mask unclipped and hanging, shouting with joy with wide open mouth, eyes bright, thumb up in front of the chest"
+ },
+ {
+  "in": "assets/source/retratos/pixel/pilotos4/mascara_cab_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/mascara_cab_preocupado.png",
+  "prompt": "keep everything identical: same man, same face and features, same skin tone, same headgear, same clothes and flag patches, same fully painted background, same framing, same art style and colors. Change ONLY the facial expression, very clear and readable at small size: oxygen mask on, eyebrows tilted up, wide anxious eyes looking sideways, sweat drops on the brow"
+ },
+ {
+  "in": "assets/source/retratos/pixel/pilotos4/mascara_cab_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/mascara_cab_pirueta.png",
+  "prompt": "keep everything identical: same man, same face and features, same skin tone, same headgear, same clothes and flag patches, same fully painted background, same framing, same art style and colors. Change ONLY the facial expression, very clear and readable at small size: oxygen mask on, eyes squeezed shut with effort, deep wrinkles between the eyebrows, sweat, helmet pushed down by heavy G force"
+ },
+ {
+  "in": "assets/source/retratos/pixel/pilotos4/mascara_cab_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/mascara_cab_mareado.png",
+  "prompt": "keep everything identical: same man, same face and features, same skin tone, same headgear, same clothes and flag patches, same fully painted background, same framing, same art style and colors. Change ONLY the facial expression, very clear and readable at small size: oxygen mask hanging loose, spiral eyes, pale greenish face, tongue slightly out"
+ },
+ {
+  "in": "assets/source/retratos/pixel/pilotos4/mascara_cab_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/mascara_cab_roto.png",
+  "prompt": "keep everything identical: same man, same face and features, same skin tone, same headgear, same clothes and flag patches, same fully painted background, same framing, same art style and colors. Change ONLY the facial expression, very clear and readable at small size: oxygen mask on and fogged up, eyes huge and terrified with tiny pupils, eyebrows high"
+ },
+ {
+  "in": "assets/source/retratos/pixel/pilotos4/gorro_cab_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/gorro_cab_ceno.png",
+  "prompt": "keep everything identical: same man, same face and features, same skin tone, same headgear, same clothes and flag patches, same fully painted background, same framing, same art style and colors. Change ONLY the facial expression, very clear and readable at small size: stern concentrated stare, one eyebrow lower than the other, lips pressed tight inside the beard, no smile"
+ },
+ {
+  "in": "assets/source/retratos/pixel/pilotos4/gorro_cab_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/gorro_cab_sonrisa.png",
+  "prompt": "keep everything identical: same man, same face and features, same skin tone, same headgear, same clothes and flag patches, same fully painted background, same framing, same art style and colors. Change ONLY the facial expression, very clear and readable at small size: sideways smirk with one raised eyebrow, winking"
+ },
+ {
+  "in": "assets/source/retratos/pixel/pilotos4/gorro_cab_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/gorro_cab_euforia.png",
+  "prompt": "keep everything identical: same man, same face and features, same skin tone, same headgear, same clothes and flag patches, same fully painted background, same framing, same art style and colors. Change ONLY the facial expression, very clear and readable at small size: roaring with laughter, cap pushed back, eyes closed, all teeth showing"
+ },
+ {
+  "in": "assets/source/retratos/pixel/pilotos4/gorro_cab_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/gorro_cab_preocupado.png",
+  "prompt": "keep everything identical: same man, same face and features, same skin tone, same headgear, same clothes and flag patches, same fully painted background, same framing, same art style and colors. Change ONLY the facial expression, very clear and readable at small size: biting the lower lip, eyebrows tilted up, eyes looking up nervously, cold sweat"
+ },
+ {
+  "in": "assets/source/retratos/pixel/pilotos4/gorro_cab_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/gorro_cab_pirueta.png",
+  "prompt": "keep everything identical: same man, same face and features, same skin tone, same headgear, same clothes and flag patches, same fully painted background, same framing, same art style and colors. Change ONLY the facial expression, very clear and readable at small size: teeth clenched hard, one eye shut, cheeks stretched to the side, veins on the neck"
+ },
+ {
+  "in": "assets/source/retratos/pixel/pilotos4/gorro_cab_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/gorro_cab_mareado.png",
+  "prompt": "keep everything identical: same man, same face and features, same skin tone, same headgear, same clothes and flag patches, same fully painted background, same framing, same art style and colors. Change ONLY the facial expression, very clear and readable at small size: cheeks puffed out holding back nausea, spiral eyes, greenish face"
+ },
+ {
+  "in": "assets/source/retratos/pixel/pilotos4/gorro_cab_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/gorro_cab_roto.png",
+  "prompt": "keep everything identical: same man, same face and features, same skin tone, same headgear, same clothes and flag patches, same fully painted background, same framing, same art style and colors. Change ONLY the facial expression, very clear and readable at small size: mouth wide open screaming, eyes popping, headphones slipping off"
+ },
+ {
+  "in": "assets/source/retratos/pixel/pilotos4/nocturno_cab_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/nocturno_cab_ceno.png",
+  "prompt": "keep everything identical: same man, same face and features, same skin tone, same headgear, same clothes and flag patches, same fully painted background, same framing, same art style and colors. Change ONLY the facial expression, very clear and readable at small size: fierce concentrated profile, eyebrow pressed down, jaw muscle clenched, lips tight"
+ },
+ {
+  "in": "assets/source/retratos/pixel/pilotos4/nocturno_cab_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/nocturno_cab_sonrisa.png",
+  "prompt": "keep everything identical: same man, same face and features, same skin tone, same headgear, same clothes and flag patches, same fully painted background, same framing, same art style and colors. Change ONLY the facial expression, very clear and readable at small size: calm satisfied closed mouth smile in profile, eye slightly narrowed"
+ },
+ {
+  "in": "assets/source/retratos/pixel/pilotos4/nocturno_cab_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/nocturno_cab_euforia.png",
+  "prompt": "keep everything identical: same man, same face and features, same skin tone, same headgear, same clothes and flag patches, same fully painted background, same framing, same art style and colors. Change ONLY the facial expression, very clear and readable at small size: profile with mouth wide open cheering, white teeth, eye closed with joy"
+ },
+ {
+  "in": "assets/source/retratos/pixel/pilotos4/nocturno_cab_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/nocturno_cab_preocupado.png",
+  "prompt": "keep everything identical: same man, same face and features, same skin tone, same headgear, same clothes and flag patches, same fully painted background, same framing, same art style and colors. Change ONLY the facial expression, very clear and readable at small size: profile with raised eyebrow and wide eye glancing back, swallowing hard, sweat drop running down the temple"
+ },
+ {
+  "in": "assets/source/retratos/pixel/pilotos4/nocturno_cab_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/nocturno_cab_pirueta.png",
+  "prompt": "keep everything identical: same man, same face and features, same skin tone, same headgear, same clothes and flag patches, same fully painted background, same framing, same art style and colors. Change ONLY the facial expression, very clear and readable at small size: profile with head pressed back against the seat, teeth clenched, eye squeezed shut"
+ },
+ {
+  "in": "assets/source/retratos/pixel/pilotos4/nocturno_cab_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/nocturno_cab_mareado.png",
+  "prompt": "keep everything identical: same man, same face and features, same skin tone, same headgear, same clothes and flag patches, same fully painted background, same framing, same art style and colors. Change ONLY the facial expression, very clear and readable at small size: profile with spiral eye, drooping mouth, greenish face, small stars around the helmet"
+ },
+ {
+  "in": "assets/source/retratos/pixel/pilotos4/nocturno_cab_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/nocturno_cab_roto.png",
+  "prompt": "keep everything identical: same man, same face and features, same skin tone, same headgear, same clothes and flag patches, same fully painted background, same framing, same art style and colors. Change ONLY the facial expression, very clear and readable at small size: profile with mouth open in a scream, eye huge and white, sweat flying"
+ },
+ {
+  "in": "assets/source/retratos/pixel/pilotos4/abuelo_cab_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/abuelo_cab_ceno.png",
+  "prompt": "keep everything identical: same man, same face and features, same skin tone, same headgear, same clothes and flag patches, same fully painted background, same framing, same art style and colors. Change ONLY the facial expression, very clear and readable at small size: severe grandfather look over the round glasses, white bushy eyebrows pressed down, mouth a tight line, no smile"
+ },
+ {
+  "in": "assets/source/retratos/pixel/pilotos4/abuelo_cab_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/abuelo_cab_sonrisa.png",
+  "prompt": "keep everything identical: same man, same face and features, same skin tone, same headgear, same clothes and flag patches, same fully painted background, same framing, same art style and colors. Change ONLY the facial expression, very clear and readable at small size: tender grandfather smile, eyes crinkled into lines, rosy cheeks"
+ },
+ {
+  "in": "assets/source/retratos/pixel/pilotos4/abuelo_cab_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/abuelo_cab_euforia.png",
+  "prompt": "keep everything identical: same man, same face and features, same skin tone, same headgear, same clothes and flag patches, same fully painted background, same framing, same art style and colors. Change ONLY the facial expression, very clear and readable at small size: laughing out loud with a gap between the teeth, glasses bouncing up above the nose, tears of laughter"
+ },
+ {
+  "in": "assets/source/retratos/pixel/pilotos4/abuelo_cab_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/abuelo_cab_preocupado.png",
+  "prompt": "keep everything identical: same man, same face and features, same skin tone, same headgear, same clothes and flag patches, same fully painted background, same framing, same art style and colors. Change ONLY the facial expression, very clear and readable at small size: white eyebrows tilted up, glasses fogged on one side, mouth twisted to a side, sweat on the bald head"
+ },
+ {
+  "in": "assets/source/retratos/pixel/pilotos4/abuelo_cab_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/abuelo_cab_pirueta.png",
+  "prompt": "keep everything identical: same man, same face and features, same skin tone, same headgear, same clothes and flag patches, same fully painted background, same framing, same art style and colors. Change ONLY the facial expression, very clear and readable at small size: whole face wrinkled and squashed downwards by heavy G force, glasses sliding to the tip of the nose, teeth clenched"
+ },
+ {
+  "in": "assets/source/retratos/pixel/pilotos4/abuelo_cab_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/abuelo_cab_mareado.png",
+  "prompt": "keep everything identical: same man, same face and features, same skin tone, same headgear, same clothes and flag patches, same fully painted background, same framing, same art style and colors. Change ONLY the facial expression, very clear and readable at small size: spiral eyes behind crooked glasses, greenish face, scarf loose, silly wavy mouth"
+ },
+ {
+  "in": "assets/source/retratos/pixel/pilotos4/abuelo_cab_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/abuelo_cab_roto.png",
+  "prompt": "keep everything identical: same man, same face and features, same skin tone, same headgear, same clothes and flag patches, same fully painted background, same framing, same art style and colors. Change ONLY the facial expression, very clear and readable at small size: glasses flying off the face, eyes huge, mouth open in terror, white hair standing on the sides"
+ },
+ {
+  "in": "assets/source/retratos/pixel/pilotos4/pibe_cab_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/pibe_cab_ceno.png",
+  "prompt": "keep everything identical: same man, same face and features, same skin tone, same headgear, same clothes and flag patches, same fully painted background, same framing, same art style and colors. Change ONLY the facial expression, very clear and readable at small size: trying to look tough and grown up, eyebrows pressed down, chin forward, mouth firmly closed, very serious"
+ },
+ {
+  "in": "assets/source/retratos/pixel/pilotos4/pibe_cab_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/pibe_cab_sonrisa.png",
+  "prompt": "keep everything identical: same man, same face and features, same skin tone, same headgear, same clothes and flag patches, same fully painted background, same framing, same art style and colors. Change ONLY the facial expression, very clear and readable at small size: shy crooked smile with blushing cheeks"
+ },
+ {
+  "in": "assets/source/retratos/pixel/pilotos4/pibe_cab_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/pibe_cab_euforia.png",
+  "prompt": "keep everything identical: same man, same face and features, same skin tone, same headgear, same clothes and flag patches, same fully painted background, same framing, same art style and colors. Change ONLY the facial expression, very clear and readable at small size: jumping with joy, huge open smile, sparkling eyes, both fists up near the face"
+ },
+ {
+  "in": "assets/source/retratos/pixel/pilotos4/pibe_cab_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/pibe_cab_preocupado.png",
+  "prompt": "keep everything identical: same man, same face and features, same skin tone, same headgear, same clothes and flag patches, same fully painted background, same framing, same art style and colors. Change ONLY the facial expression, very clear and readable at small size: big wet eyes, trembling lower lip, eyebrows tilted up"
+ },
+ {
+  "in": "assets/source/retratos/pixel/pilotos4/pibe_cab_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/pibe_cab_pirueta.png",
+  "prompt": "keep everything identical: same man, same face and features, same skin tone, same headgear, same clothes and flag patches, same fully painted background, same framing, same art style and colors. Change ONLY the facial expression, very clear and readable at small size: cheeks blown sideways by acceleration, eyes half shut, scarf flying straight back, teeth clenched"
+ },
+ {
+  "in": "assets/source/retratos/pixel/pilotos4/pibe_cab_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/pibe_cab_mareado.png",
+  "prompt": "keep everything identical: same man, same face and features, same skin tone, same headgear, same clothes and flag patches, same fully painted background, same framing, same art style and colors. Change ONLY the facial expression, very clear and readable at small size: spiral eyes, goggles fallen crooked over one eye, greenish face, dopey half open mouth"
+ },
+ {
+  "in": "assets/source/retratos/pixel/pilotos4/pibe_cab_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/pibe_cab_roto.png",
+  "prompt": "keep everything identical: same man, same face and features, same skin tone, same headgear, same clothes and flag patches, same fully painted background, same framing, same art style and colors. Change ONLY the facial expression, very clear and readable at small size: screaming with hands on both cheeks, eyes wide open, hair standing up"
+ },
+ {
+  "in": "assets/source/retratos/pixel/pilotos4/mendocino_cab_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/mendocino_cab_ceno.png",
+  "prompt": "keep everything identical: same man, same face and features, same skin tone, same headgear, same clothes and flag patches, same fully painted background, same framing, same art style and colors. Change ONLY the facial expression, very clear and readable at small size: hard cold stare, black eyebrows forming a V, mustache pressed down, no teeth"
+ },
+ {
+  "in": "assets/source/retratos/pixel/pilotos4/mendocino_cab_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/mendocino_cab_sonrisa.png",
+  "prompt": "keep everything identical: same man, same face and features, same skin tone, same headgear, same clothes and flag patches, same fully painted background, same framing, same art style and colors. Change ONLY the facial expression, very clear and readable at small size: big mustache lifted by a broad hearty smile, round red cheeks"
+ },
+ {
+  "in": "assets/source/retratos/pixel/pilotos4/mendocino_cab_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/mendocino_cab_euforia.png",
+  "prompt": "keep everything identical: same man, same face and features, same skin tone, same headgear, same clothes and flag patches, same fully painted background, same framing, same art style and colors. Change ONLY the facial expression, very clear and readable at small size: belly laugh with open mouth under the mustache, head thrown back, eyes shut"
+ },
+ {
+  "in": "assets/source/retratos/pixel/pilotos4/mendocino_cab_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/mendocino_cab_preocupado.png",
+  "prompt": "keep everything identical: same man, same face and features, same skin tone, same headgear, same clothes and flag patches, same fully painted background, same framing, same art style and colors. Change ONLY the facial expression, very clear and readable at small size: mustache drooping, eyebrows tilted up, eyes looking down at the instruments, double chin tense, sweat"
+ },
+ {
+  "in": "assets/source/retratos/pixel/pilotos4/mendocino_cab_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/mendocino_cab_pirueta.png",
+  "prompt": "keep everything identical: same man, same face and features, same skin tone, same headgear, same clothes and flag patches, same fully painted background, same framing, same art style and colors. Change ONLY the facial expression, very clear and readable at small size: face red as a tomato, cheeks puffed holding the breath, eyes bulging with effort"
+ },
+ {
+  "in": "assets/source/retratos/pixel/pilotos4/mendocino_cab_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/mendocino_cab_mareado.png",
+  "prompt": "keep everything identical: same man, same face and features, same skin tone, same headgear, same clothes and flag patches, same fully painted background, same framing, same art style and colors. Change ONLY the facial expression, very clear and readable at small size: spiral eyes, greenish face, mustache messy and crooked"
+ },
+ {
+  "in": "assets/source/retratos/pixel/pilotos4/mendocino_cab_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/mendocino_cab_roto.png",
+  "prompt": "keep everything identical: same man, same face and features, same skin tone, same headgear, same clothes and flag patches, same fully painted background, same framing, same art style and colors. Change ONLY the facial expression, very clear and readable at small size: mouth wide open screaming, mustache bristling, eyes popping out"
+ },
+ {
+  "in": "assets/source/retratos/pixel/pilotos4/entrerriano_cab_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/entrerriano_cab_ceno.png",
+  "prompt": "keep everything identical: same man, same face and features, same skin tone, same headgear, same clothes and flag patches, same fully painted background, same framing, same art style and colors. Change ONLY the facial expression, very clear and readable at small size: menacing squint with one eye narrower, reddish eyebrows pressed down, mustache still, no smile"
+ },
+ {
+  "in": "assets/source/retratos/pixel/pilotos4/entrerriano_cab_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/entrerriano_cab_sonrisa.png",
+  "prompt": "keep everything identical: same man, same face and features, same skin tone, same headgear, same clothes and flag patches, same fully painted background, same framing, same art style and colors. Change ONLY the facial expression, very clear and readable at small size: mischievous smile showing one gold tooth, eyes wrinkled at the corners"
+ },
+ {
+  "in": "assets/source/retratos/pixel/pilotos4/entrerriano_cab_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/entrerriano_cab_euforia.png",
+  "prompt": "keep everything identical: same man, same face and features, same skin tone, same headgear, same clothes and flag patches, same fully painted background, same framing, same art style and colors. Change ONLY the facial expression, very clear and readable at small size: shouting a joyful war cry, mouth wide open to the sky, eyes shut, arm raised"
+ },
+ {
+  "in": "assets/source/retratos/pixel/pilotos4/entrerriano_cab_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/entrerriano_cab_preocupado.png",
+  "prompt": "keep everything identical: same man, same face and features, same skin tone, same headgear, same clothes and flag patches, same fully painted background, same framing, same art style and colors. Change ONLY the facial expression, very clear and readable at small size: blowing air out with rounded lips, eyebrows tilted up, sweat running down the red sideburns"
+ },
+ {
+  "in": "assets/source/retratos/pixel/pilotos4/entrerriano_cab_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/entrerriano_cab_pirueta.png",
+  "prompt": "keep everything identical: same man, same face and features, same skin tone, same headgear, same clothes and flag patches, same fully painted background, same framing, same art style and colors. Change ONLY the facial expression, very clear and readable at small size: growling with clenched teeth showing under the mustache, nose wrinkled, eyes almost shut"
+ },
+ {
+  "in": "assets/source/retratos/pixel/pilotos4/entrerriano_cab_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/entrerriano_cab_mareado.png",
+  "prompt": "keep everything identical: same man, same face and features, same skin tone, same headgear, same clothes and flag patches, same fully painted background, same framing, same art style and colors. Change ONLY the facial expression, very clear and readable at small size: spiral eyes, tongue hanging out under the mustache, greenish face, helmet tilted"
+ },
+ {
+  "in": "assets/source/retratos/pixel/pilotos4/entrerriano_cab_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/entrerriano_cab_roto.png",
+  "prompt": "keep everything identical: same man, same face and features, same skin tone, same headgear, same clothes and flag patches, same fully painted background, same framing, same art style and colors. Change ONLY the facial expression, very clear and readable at small size: frozen in shock, face turned white, eyes round, jaw dropped"
+ },
+ {
+  "in": "assets/source/retratos/pixel/pilotos4/polaco_cab_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/polaco_cab_ceno.png",
+  "prompt": "keep everything identical: same man, same face and features, same skin tone, same headgear, same clothes and flag patches, same fully painted background, same framing, same art style and colors. Change ONLY the facial expression, very clear and readable at small size: ice cold serious stare, pale grey eyes narrowed, blond eyebrows down, mouth hidden by the mustache, no smile"
+ },
+ {
+  "in": "assets/source/retratos/pixel/pilotos4/polaco_cab_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/polaco_cab_sonrisa.png",
+  "prompt": "keep everything identical: same man, same face and features, same skin tone, same headgear, same clothes and flag patches, same fully painted background, same framing, same art style and colors. Change ONLY the facial expression, very clear and readable at small size: small dry smile lifting only one side of the walrus mustache, soft eyes"
+ },
+ {
+  "in": "assets/source/retratos/pixel/pilotos4/polaco_cab_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/polaco_cab_euforia.png",
+  "prompt": "keep everything identical: same man, same face and features, same skin tone, same headgear, same clothes and flag patches, same fully painted background, same framing, same art style and colors. Change ONLY the facial expression, very clear and readable at small size: unexpected explosive laughter, mouth wide open, eyes shut, face flushed pink"
+ },
+ {
+  "in": "assets/source/retratos/pixel/pilotos4/polaco_cab_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/polaco_cab_preocupado.png",
+  "prompt": "keep everything identical: same man, same face and features, same skin tone, same headgear, same clothes and flag patches, same fully painted background, same framing, same art style and colors. Change ONLY the facial expression, very clear and readable at small size: eyes wide looking at the side window, eyebrows tilted up, sunken cheeks, sweat drop on the nose"
+ },
+ {
+  "in": "assets/source/retratos/pixel/pilotos4/polaco_cab_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/polaco_cab_pirueta.png",
+  "prompt": "keep everything identical: same man, same face and features, same skin tone, same headgear, same clothes and flag patches, same fully painted background, same framing, same art style and colors. Change ONLY the facial expression, very clear and readable at small size: long face stretched downwards by G force, teeth clenched, eyes squeezed, mustache flattened"
+ },
+ {
+  "in": "assets/source/retratos/pixel/pilotos4/polaco_cab_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/polaco_cab_mareado.png",
+  "prompt": "keep everything identical: same man, same face and features, same skin tone, same headgear, same clothes and flag patches, same fully painted background, same framing, same art style and colors. Change ONLY the facial expression, very clear and readable at small size: spiral eyes, cheeks green, microphone bent over the nose, limp mouth"
+ },
+ {
+  "in": "assets/source/retratos/pixel/pilotos4/polaco_cab_base.png",
+  "out": "assets/source/retratos/pixel/pilotos4/polaco_cab_roto.png",
+  "prompt": "keep everything identical: same man, same face and features, same skin tone, same headgear, same clothes and flag patches, same fully painted background, same framing, same art style and colors. Change ONLY the facial expression, very clear and readable at small size: shouting into the microphone in panic, eyes huge and white, mustache standing up"
+ }
+]
