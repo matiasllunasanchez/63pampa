@@ -16,7 +16,7 @@ anterior y se sube el número que corresponde:
 - **Y (menor):** contenido o funciones nuevas (modos, aviones, mecánicas, pantallas).
 - **Z (parche):** solo arreglos y ajustes, sin nada nuevo.
 
-## 0.31.0 — 22/12/2026
+## 0.31.0 — 22/12/2026 (Steam BuildID: 27599352)
 
 - **Super Étendard:** tablero propio, negro con pantalla verde, y su mira, verde y de esquinas rectas, en todos los modos.
 - **Barra de arriba nueva:** radar, distancia al blanco y puntos en placas de metal con tornillos; en el Super Étendard, pantallas verdes. En la distancia se ve la silueta del avión que volás y la de un buque.

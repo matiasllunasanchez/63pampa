@@ -36,3 +36,4 @@
 ## La línea de Juan (en el juego desde el 22/12, con el OK del autor)
 
 - JUAN, en LO QUE PASÓ, hoja 1: «La hora en que encontraron las balsas no la tengo segura: las fuentes no coinciden.» / "I'm not sure what time they found the rafts: the sources don't agree." Sale de PREGUNTAS_HISTORICAS.md (de 09:55 a 13:20, según la fuente).
+- **22/12, después: sin el recuadro.** El autor: "el dialogo de juan se confunde con la hoja… Se supone qe la hoja escrita es por juan". La duda quedó en la nota 1, como «(?)» al lado de «las 9». Para aliviar el texto, la nota 2 perdió «hasta que lo tomó el radar del destructor Piedra Buena» / "until the radar of the destroyer Piedra Buena got it", que sigue entero en `largo` (el álbum).

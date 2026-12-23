@@ -1,0 +1,149 @@
+# Optimización general, fase 1: solo medir (22/12/2026)
+
+Pedido del autor, vía DEMO (22/12): "que repases todo el juego de punta a punta y optimices todo lo que se pueda optimizar para
+que consuma la menor cantidad de recursos posibles sin sacrificar la calidad visual". En esta fase no se tocó código del juego.
+
+## Cómo se midió
+
+- Copia de `main` de las 19:16 del 22/12 (8fb65807 más los cambios sin commitear de los otros chats), con el `electron/main.js`
+  real, escondida y muda. Mac del autor, monitor de 120 Hz, lienzo de 1920×1080.
+- **Memoria:** repitiendo cada pantalla o modo de 3 a 12 veces y contando heap, lienzos, imágenes, copias residentes, listeners,
+  timers, nodos de audio, objetos WebGL y la huella de memoria de los procesos.
+- **Tiempos:** 20:06 a 20:20, con la Mac tranquila (carga de 8 a 3) y de a una prueba. Los de antes, con carga de 50 a 125, se
+  descartaron. Son una corrida de 6 s por caso (4 s en los menús): una diferencia de menos de 1 ms puede ser ruido.
+- "Juego" = CPU del hilo del juego por cuadro. "Placa" = CPU del proceso de Chrome que le habla a la placa, no el tiempo de la GPU.
+- `tools/fuga.js` y `tools/perf.js` andan, pero no atienden el canal `pantalla-escala`; en `perf.js` el arranque dio 31 s, contra
+  0,8 s con el `main.js` real y la Mac tranquila.
+
+## Lista ordenada
+
+| # | Qué | Costo medido | Causa | Arreglo propuesto | Riesgo visual |
+|---|---|---|---|---|---|
+| 1 | **Fuga al cambiar de avión** | Huella del juego: 1,0 GB en el menú → 3,7 GB tras 10 aviones. Sin las copias: 1,1 GB | `render/cuadro.js residente`: copia fija de cada hoja gigante (hasta 94 MB cada una) que no se libera. Entró el 21/12 con el arreglo del tirón de RASANTE | Al cambiar de avión, cerrar las copias que no usan el avión actual, los relevos ni la escuadrilla. Las del avión en vuelo quedan | Ninguno en la imagen; hay que cuidar que no vuelva el tirón al prender RASANTE |
+| 2 | **ESTADÍSTICAS y CAMPAÑA lentas** | ESTADÍSTICAS 24 fps y 14 ms de placa; CAMPAÑA 87 fps; los otros menús, 120 | `ctx.js tinta`: el título va letra por letra con mezcla `multiply` y sombra, en cada cuadro. Sin `multiply`, ESTADÍSTICAS pasó de ~33 a ~70 fps (con la Mac cargada) | Hornear el título sobre la hoja una sola vez | Bajo: comparar capturas |
+| 3 | **Cabina vieja al arrancar** | Lienzo de 79 MB más ~0,2 a 0,5 s de CPU | `legacy/momentum_render.js` carga y lee `cockpitv3` siempre; según el comentario de `render/pulso.js` ya no la pide ninguna misión | Cargarla recién si se usa | Ninguno |
+| 4 | **Lista que crece sin tope** | ~2200 entradas por vuelta en el tutorial, ~550 en LAS ISLAS | `screens.js vozZ` suma en cada cuadro con diálogo y solo se vacía en `cajasVoz()` | Sacar las viejas al sumar | Ninguno |
+| 5 | **La pausa** | 4,4 ms de juego + 6,0 de placa: lo mismo que volar | Redibuja el mundo quieto en cada cuadro | Guardar el cuadro quieto y dibujar encima solo el menú | Bajo: ver qué sigue animado en la pausa |
+| 6 | **La pista en CICLO** | 5,7 + 10,9 ms, el momento más caro para la placa | La formación y sus hojas de cerca (31 % del cuadro) y el pasto de la base (14 %). Con UPGRADE, la luz de los soldados (`ilumina`, 27 %) | Guardar hechas las piezas que no cambian | Bajo |
+| 7 | **Mar de siempre** | 47 % del cuadro de vuelo; ~14 000 rectángulos por cuadro en todo el dibujo | `drawSeaDots`, punto por punto | Agrupar puntos del mismo color. El buffer propio puede variar ±1 por canal | Medio: comparar píxel a píxel |
+| 8 | **Radar de LAS ISLAS** | 20 a 23 % del cuadro, más 9 a 10 % de la cuenta | ~3000 tramos, cada uno con su trazo | Agrupar por color; no recalcular lo que no se movió | Bajo: las uniones |
+| 9 | **Tirones sueltos** | Entrar a LAS ISLAS: 180 a 210 ms. Primer tramo de vuelo: 15 a 60 ms. RASANTE: peor cuadro 14 ms | Texturas y programas 3D la primera vez; hornear el frente de tormenta y el cielo nuevo | Prepararlos durante la carga. El cielo nuevo guarda 3 climas y rehornea los demás | Ninguno |
+| 10 | **Memoria del menú** | ~2,1 GB (1,0 del juego + 1,1 a 1,2 de la placa) con 409 megapíxeles de imágenes pedidas | 288 son de 71 hojas del A-4, pedidas en el menú | Pedir cada carga del ala al elegirla. No se midió cuánto baja | Bajo: que no aparezca tarde |
+| 11 | **Peso del instalador** | 698 MB de contenido | Ver abajo | Ver abajo | Ninguno en lo listado |
+
+## Fugas: qué quedó plano
+
+Se estabilizan desde la primera o segunda vuelta: POR LA PATRIA (12 vueltas), CICLO (8), r5 y r6 (6), LAS ISLAS (6), muerte y
+relevo (6), los 8 climas (3), 18 pantallas de menú (5), pausa (6). Sin timers, listeners ni nodos de audio acumulados.
+
+- **Cambiar de avión es la fuga que importa.** Repetir los mismos 10 no suma más; cada avión nuevo sí. Hay 27 en la lista.
+- **UPGRADE:** en 8 vueltas de PATRIA los lienzos chicos siguieron subiendo (819 a 1920), pero suman 0,5 megapíxeles y sus cachés
+  tienen tope (420 y 700). La memoria no creció. Falta una corrida más larga para ver el tope.
+
+## Costo por cuadro (ms de CPU: juego + placa)
+
+| Escena | Como viene | Con UPGRADE |
+|---|---|---|
+| Despejado | 4,4 + 6,0 | 2,3 + 4,2 |
+| Amanecer | 4,2 + 5,0 | 2,3 + 4,1 |
+| Sol | 4,2 + 5,3 | 2,2 + 3,6 |
+| Nublado | 4,0 + 5,6 | 2,0 + 3,3 |
+| Atardecer | 4,2 + 6,0 | 3,2 + 4,4 |
+| Tormenta con lluvia | 5,0 + 6,3 | 2,6 + 4,0 |
+| Noche | 4,7 + 6,2 | 3,3 + 4,6 |
+| Luna | 4,3 + 5,7 | 2,8 + 4,5 |
+| Libro, r5 | 6,2 + 6,6 | 4,1 + 4,7 |
+| Tutorial, etapa 3 | 4,4 + 5,8 | 2,5 + 3,5 |
+| LAS ISLAS | 5,0 + 4,0 | 5,0 + 4,0 |
+| Poder RASANTE | 6,0 + 5,3 | 5,2 + 4,9 |
+| CICLO, en la pista (clima al azar) | 5,7 + 10,9 | 5,2 + 10,4 |
+
+- **UPGRADE es más barato que el dibujo de siempre** en los 8 climas de PATRIA. En LAS ISLAS da igual.
+- En vuelo, todos los modos dieron 119 a 120 fps en esta Mac.
+- **UNA SOLA IMAGEN** apagada ahorró 0,4 a 1,4 ms entre las dos columnas. **NITIDEZ BAJA**, 1,3 ms en despejado y 2,6 en r5.
+- **Reposo:** el menú principal usa cerca de un núcleo entero (0,97) a 120 cuadros por segundo; la pausa, 1,3.
+- **Carga:** 0,8 s hasta que la página termina de cargar, con los archivos ya en la memoria del sistema. No es un arranque en frío.
+
+## Un interruptor general
+
+Con estos números **no propongo ninguno todavía**: ningún efecto solo cambia muchísimo el costo, y lo más pesado se puede
+abaratar sin tocar la imagen. Ya están NITIDEZ, UPGRADE y el límite de FPS.
+
+## Peso en disco
+
+De los 698 MB: aviones 259, música y capas ~156, efectos ~142. Candidatos a sacar **del paquete**, sin borrarlos del repo:
+
+- `node_modules/three`, 14,5 MB: el juego usa la copia de `src/vendor`.
+- Los fuentes de `src` que ya están dentro de `game.bundle.js`, hasta 10 MB.
+- 12 MB de archivos repetidos idénticos: hay que apuntar los dos nombres al mismo.
+- `sea_waves.mp3`, 13,7 MB, y dos fondos del fichín, 1,3 MB: no encontré quién los use. Confirmar antes.
+
+Son unos 50 MB. Los `.wav` (71 MB) se podrían comprimir, pero eso cambia el sonido: decide el autor, escuchando.
+
+## Lo que no se midió
+
+- **Windows**, en nada. Tampoco pantalla completa, el sonido encendido, ni una sesión de horas.
+- CONTRARRELOJ y DESTREZA en vuelo (la prueba no pasó de sus menús), ARENA y PASADA.
+- El tiempo real de la GPU, y las pinturas de los aviones.
+
+## Orden para la fase 2
+
+1. Fugas y arranque: 1, 3 y 4. 2. Menús y pausa: 2 y 5. 3. Tirones: 9. 4. Pista, radar y mar: 6, 8 y 7. 5. Memoria del menú y peso: 10 y 11.
+
+En cada paso, captura de antes y después, y se repite la medición.
+
+## Fase 2, primera parte: puntos 1 a 5 (22/12, 22:30 a 23:45, sin commitear)
+
+El autor, vía DEMO: "Sí, que arranque". La Mac estuvo cargada por horneados de otro chat: los tiempos se compararon intercalando lo
+viejo y lo nuevo en la misma ventana, o corriendo los dos a la vez. Valen como comparación, no como número suelto.
+
+| # | Qué | Antes | Después |
+|---|---|---|---|
+| 1 | Huella del juego tras volar 10 aviones | 3716 MB | 1140 MB |
+| 1 | Copias de hojas gigantes | 720 megapíxeles, creciendo | 61 al terminar, sin acumular |
+| 1 | RASANTE al volver a un avión ya soltado, CPU ÷4: peor cuadro (vuelto a medir el 23/12) | 224 ms | 196 ms |
+| 2 | ESTADÍSTICAS (Mac cargada) | 6 fps, 147 ms de placa por cuadro | 48 fps, 21 ms |
+| 2 | CAMPAÑA (Mac cargada) | 23 fps | 53 fps |
+| 2 | RANKING (Mac cargada) | 25 fps | 48 fps |
+| 3 | Carga de la página | 2,1 a 2,3 s | 1,0 a 1,1 s |
+| 4 | Lista de voces tras 2 tutoriales | unas 4500 entradas | 12 |
+| 5 | Pausa en PATRIA, juego + placa | 1,99 núcleos | 0,54 |
+| 5 | Pausa en LAS ISLAS, juego + placa | 1,97 núcleos | 0,54 |
+
+- **La causa del punto 2 no era solo el título:** era toda la tinta sobre papel (`ctx.js tinta`), más los puntos y las estrellas de las
+  tablas. Se hornean con `multiplica` la segunda vez que se piden igual.
+- **Punto 3:** la cabina la dibujan ARENA, PASADA y EL PULSO sin Exocet, los tres apartados. No se sacó: se carga al dibujarla.
+- **Punto 5:** en la pausa seguían andando alarmas, radar y grano debajo del velo. Por eso el mundo se vuelve a dibujar cada 50 ms, y no
+  una sola vez.
+- **Imagen**, con el reloj clavado, en la vista de siempre, con UPGRADE y con NITIDEZ BAJA: pausa, 0 diferencias en 5 escenas; menús, hasta
+  2 niveles de 255, y hasta 6 en menos de 400 píxeles de ESTADÍSTICAS.
+- **Llaves para comparar:** `window.__sinHornear` y `window.__sinFotoPausa` vuelven al dibujo viejo.
+
+**Corrección (23/12):** la primera medición de RASANTE de esta tabla (136 → 56 ms) no valía. La sonda `__ciclo` deja el avión en la pista
+esperando gas y el poder nunca se prendía. Para volar hay que usar `__patria` y comprobar `__rsdbg().on`. La memoria de los 10 aviones
+también se midió con `__ciclo`, o sea en la pista.
+
+## Punto 12: las hojas viejas con UPGRADE prendido (23/12, hecho, sin commitear)
+
+El autor: "Hacelo ahora". Con UPGRADE se seguían preparando las hojas gigantes viejas aunque no se dibujaran.
+
+- `precalentar.js`: si la hoja nueva ya está, la vieja no se prepara. Si está en camino, se espera; si no llega en 8 s o el avión no la
+  tiene, se prepara la vieja como siempre. Al cambiar UPGRADE se vuelve a preparar lo que haga falta.
+- `aviones_nuevos.js`: `hojaNueva` pone las del avión que se vuela al frente de la fila y evita que se suelten; `cajaNueva` da el
+  contorno de una pose.
+- `hud.js`: los carteles esquivan al avión midiendo su contorno, y para eso abrían la hoja vieja justo al prenderse el poder. Sin
+  prepararla antes, eso era un tirón de 474 ms (1562 con CPU ÷4). En las hojas grandes ahora sale de la nueva: hasta 1,8 % de diferencia
+  en la hoja 3 y 0,6 % en la 9 y la 10. En las chicas la diferencia llegaba al 20 %, así que siguen como antes.
+
+Volando en PATRIA con el Skyhawk, con el poder prendido, las dos versiones a la vez:
+
+| Qué | Antes | Después |
+|---|---|---|
+| Copias de hojas viejas | 143 a 197 MB | 0 |
+| Huella del juego | 1609 a 1814 MB | 1072 a 1275 MB |
+| Huella de la placa | 982 a 1039 MB | 747 a 799 MB |
+| Peor cuadro del poder | 43 y 124 ms | 66 y 109 ms |
+| Peor cuadro del poder, CPU ÷4 | 158 ms | 156 ms |
+| Huella tras 7 cambios de avión | 1309 MB | 999 MB |
+
+En una cuarta corrida (CPU ÷4) la hoja nueva no llegó a tiempo y se usó la vieja: 184 y 197 ms de peor cuadro, sin ahorro de copias.

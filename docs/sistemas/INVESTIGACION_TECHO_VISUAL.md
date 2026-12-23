@@ -359,7 +359,7 @@ acantilados 47,1 → 20,9; costa 74,3 → 16,7.
 ## 15. En el juego, apagado (22/12/2026)
 
 El autor pidió pasarlo al juego. El mar, el cielo y la tierra nuevos ya están en `src/`, **apagados de fábrica y sin commitear**. Se
-prenden en OPCIONES → Video → **UPGRADE** (`rasante_upgrade`), al instante y sin reiniciar.
+prenden en OPCIONES → Video → **UPGRADE** (`rasante_upgrade2`, prendido de fábrica desde el 23/12), al instante y sin reiniciar.
 
 **UPGRADE junta todas las mejoras visuales nuevas** (el autor: *"encapsulemos todo lo nuevo"*, *"que vayamos agregando acá"*). Hoy
 son tres: mar, cielo y tierra. La lista está en `core/upgrade.js`; la próxima mejora se anota ahí y no lleva una opción propia.
