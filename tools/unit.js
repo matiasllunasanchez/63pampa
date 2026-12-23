@@ -5313,3 +5313,37 @@ test('LAS ISLAS: el hilo aparte pasa a media precision igual que three', async (
   yo.onmessage({ data: { cmd: 'media', f: v } });
   for (let i = 0; i < v.length; i++) if (sale[i] !== DataUtils.toHalfFloat(v[i])) assert.fail(`${v[i]}: ${sale[i]} != ${DataUtils.toHalfFloat(v[i])}`);
 });
+
+// EL TUTORIAL (23/12/2026)
+test('tutorial: las chafitas tiradas antes de la explicacion no dan el paso por hecho', async () => {
+  const tut = await import('../src/systems/tutorial.js'), dt = 0.1, foto = (q, nube) => ({ alt: 10, misilVivo: true, hud: true, enVuelo: true, chafQ: q, chafitas: nube });
+  tut.empezar([{ dice: 'X', chafitas: 3, sigue: [{ chafitas: true, consigna: 'tutC_chafitas' }] }, { dice: 'Y' }]);
+  for (let i = 0; i < 30; i++) tut.tick(dt, foto(3, true), {});   // la nube vieja sigue en el aire, sin gastar ninguna
+  assert.equal(tut.estado().id, 'X'); assert.equal(tut.consigna().hecho, false);
+  tut.tick(dt, foto(2, true), {}); assert.equal(tut.consigna().hecho, true);
+});
+test('tutorial: antes del buque hay una charla de radio que no frena y tiene su ingles', async () => {
+  const { TUTORIAL_ETAPAS, TUT_SCENES } = await import('../src/data/tutorial.js'), p = TUTORIAL_ETAPAS[2].pasos, k = p.findIndex(q => q.dice === 'TUT3_CHARLA');
+  assert.equal(p[k + 1].dice, 'TUT3_BLANCO'); assert.ok(p[k].acerca > 1 && !p[k].sigue);
+  for (const l of TUT_SCENES.TUT3_CHARLA.lineas) { assert.ok(l.ingame, l.es); assert.ok(l.en, l.es); }
+});
+// LOS SONIDOS QUE SE CORTABAN (23/12/2026, el autor: "cuando exploto la bomba en el tutorial la bomba se corto el sonido")
+test('audio: el dialogo deja terminar la explosion, la pausa la frena y la retoma, y una copia libre se usa antes que cortar', async () => {
+  const quita = [], pon = (k, v) => { const d = Object.getOwnPropertyDescriptor(globalThis, k); quita.push(() => d ? Object.defineProperty(globalThis, k, d) : delete globalThis[k]); Object.defineProperty(globalThis, k, { value: v, configurable: true, writable: true }); };
+  const todos = [], fijo = new Proxy(() => fijo, { get: (_, p) => p === Symbol.toPrimitive ? () => 0 : fijo, set: () => true });
+  pon('Audio', class { constructor(src) { Object.assign(this, { src, paused: true, ended: false, currentTime: 0, duration: 9, volume: 1 }); todos.push(this); } play() { this.paused = false; return Promise.resolve(); } pause() { this.paused = true; } addEventListener() { } });
+  pon('document', { getElementById: () => null, addEventListener() { }, createElement: () => fijo, querySelector: () => null });
+  pon('window', { addEventListener() { } }); pon('localStorage', { getItem: () => null, setItem() { } }); pon('requestAnimationFrame', () => 0);
+  try {
+    const a = await import('../src/systems/audio.js?cortes'), boom = () => todos.filter(x => /xheavy/.test(x.src)), suenan = () => boom().filter(x => !x.paused).length;
+    assert.equal(a.sfxOne('exXheavy', 1, true), true); a.sfxOne('lv1'); const lv = todos.find(x => /lv1/.test(x.src));
+    a.pausarAudio(true, false); assert.equal(suenan(), 1, 'el dialogo corto la bomba'); assert.ok(lv.paused, 'el motor se calla en el dialogo');
+    a.pausarAudio(true, true); assert.equal(suenan(), 0, 'la pausa calla todo');
+    a.pausarAudio(true, false); assert.equal(suenan(), 1, 'al volver al dialogo la bomba sigue'); assert.ok(lv.paused);
+    a.pausarAudio(false); assert.ok(!lv.paused, 'el motor sigue al cerrar el dialogo');
+    a.pausarAudio(true); a.pausarAudio(false, false, false); assert.equal(suenan(), 0, 'salir al menu no lo retoma');
+    a.sfxOne('exXheavy', 1, true); a.pausarAudio(true); a.cortarSonidos(); a.pausarAudio(false); assert.equal(suenan(), 0, 'reiniciar tampoco');
+    const v = (paused, t) => ({ paused, ended: false, currentTime: t });
+    assert.equal(a.copiaLibre({ i: 0, a: [v(false, 1), v(true, 0), v(false, 2)] }), 1); assert.equal(a.copiaLibre({ i: 0, a: [v(false, 1), v(false, 5), v(false, 2)] }), 1);
+  } finally { quita.reverse().forEach(f => f()); }
+});

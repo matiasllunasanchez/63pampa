@@ -325,7 +325,8 @@ export const ICONO_BUQUE = { t42: 'buque_t42', t21: 'buque_t21', log: 'buque_log
 /** EXCEPCIONES POR NOMBRE, cuando la clase del mundo es una aproximacion y el icono puede ser fiel.
  *  El Atlantic Conveyor era un PORTACONTENEDORES; el mundo lo dibuja con la hoja de desembarco
  *  (`log`) porque no hay otra, pero arriba si se puede decir la verdad. */
-export const ICONO_BUQUE_NOMBRE = { 'ATLANTIC CONVEYOR': 'buque_carga' };
+// (23/12: el casco de practica del tutorial, con el juego en ingles, llega con el nombre traducido y salia con la silueta de un destructor)
+export const ICONO_BUQUE_NOMBRE = { 'ATLANTIC CONVEYOR': 'buque_carga', 'PRACTICE HULL': 'buque_log' };
 
 // LOS METALES DEL CAÑON (9/10; las balas y la chapa, a trazo desde el 22/12: render/canon_metal.js): la METRALLA comun, la de PLATA y la de
 // ORO (data/upgrades.js). o borde · h luz · g cuerpo · s sombra · x el hueco del eje de la aguja · p los mismos tonos para la punta de la bala.

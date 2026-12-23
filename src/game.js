@@ -7465,7 +7465,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       upgConfirm: () => upgConfirm(),
       bancoNav: dir => bancoNav(dir),
       bancoLeer: dir => bancoLeerMas(dir),
-      aLaBase: () => aLaBase(),
+      aLaBase: () => aLaBase(), hayBase: () => suelto(),
       aLaBaseTodos: () => aLaBaseTodos(),
       bancoConfirm: () => bancoConfirm(),
       bancoSalir: () => bancoSalir(),
@@ -9453,7 +9453,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         if (tutMisilT > TUT_MISIL_S) { tutMisilT = 0; tirarMisilPractica(mp); }
       } else tutMisilT = 0;
       if ((run.misGolpe || 0) < tutMisGolpe) tutMisGolpe = run.misGolpe || 0;   // (una corrida nueva)
-      if (run.misGolpe > tutMisGolpe) { tutMisGolpe = run.misGolpe; decirTut(mp === 'cola' ? 'TUT2_MISIL_COLA_TEDIO' : 'TUT2_MISIL_FRENTE_TEDIO'); }
+      if (run.misGolpe > tutMisGolpe) { tutMisGolpe = run.misGolpe; if (!tutSys.pasoChafitas()) decirTut(mp === 'cola' ? 'TUT2_MISIL_COLA_TEDIO' : 'TUT2_MISIL_FRENTE_TEDIO'); }
       const a = tutSys.tick(dt, { alt: plane.y, techo: fases.techoRadar(RADAR_ALT), roza: run.scrapeVib > 0.6,
         misilVivo: missiles.some(m => m.practica && !m.done && m.z > 0 && m.t > 0.8),
         // (el mando rola con el stick derecho, que escribe rollAx y no rollL/rollR: cuenta igual — 18/11, "no puedo
@@ -9464,7 +9464,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         faltan: objectiveDist > 0 ? (objectiveDist - run.dist) / objectiveDist : 1, aterrizando: S.state === 'landing', tren: landDown, aterrizo: tutAterrizo,
         pausado: paused, secundaria: run.secundaria, secOps: ruedaOpciones(), momentum: tempo.active(), momentumLleno: !tempo.active() && tempo.meterVal() >= 1, chancha: tutChanchaOK, chanchaPedida: chancha.enCurso(),   /* (27/11: el paso se cumple con la carga HECHA, no al llamarla — "esperar a la chancha para seguir") */
         aguante: run.aguante === 1, aguN: run.aguN | 0, rasante: rasante.active(), sal: run.sal || 0, hielo: run.hielo || 0, temp: run.temp,
-        chafitas: chapitasSys.nubesEnElAire().length > 0,
+        chafitas: chapitasSys.nubesEnElAire().length > 0, chafQ: run.chapitas | 0,
         marca: islas.marcado(), objIslas: !!islas.objetivoDe() && !islas.objetivoDe().vivo,
         vert: cfg.vert,   // (el GAS MODO: el paso del sostén es solo de SUAVE)
         boost: !!run.boost, gas: run.throttle || 0, carga: run.abCarga ?? 1,   // (14/12: la poscombustion del REGULADOR, TUT1_TURBO_REG)
@@ -9525,7 +9525,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         ? lanzarCola({ x: plane.x + (Math.random() < 0.5 ? -3 : 3), y: plane.y + 1.5, z: PZ - 6 }, b)
         : lanzarFrente({ x: plane.x + (Math.random() * 4 - 2), y: Math.max(3, plane.y + 1), z: PZ + 260 }, b);
       m.practica = true;
-      if (modo === 'cola') { m.rompe = T('tut_rompe'); m.voz = 'PICHÓN'; }
+      if (modo === 'cola' && !tutSys.pasoChafitas()) { m.rompe = T('tut_rompe'); m.voz = 'PICHÓN'; }   // (23/12: con las chafitas, sin el grito de ¡PIRUETA!)
       missiles.push(m);
       sfxOne('lanzaMisil');
     }
@@ -10848,6 +10848,8 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       run.seLock = esSuper() && !!run.exoUbicado && !exoPil;   // (5/12: el SE con el blanco lockeado — su mira cuadrada, render/blanco.js)
       // EL BUQUE DEL TUTORIAL ESPERA (21/11): hasta que el tutorial llega al paso de la bomba, el odometro no deja que el
       // buque salga de la bruma (queda mas alla de BL.VISIBLE_Z: no se ve, asi que frenarlo no se nota)
+      // (23/12) …y en la charla de camino al buque la ruta corre mas rapido (`acerca`, data/tutorial.js)
+      if (libro && libro.tut && objectiveDist > 0 && tutSys.esperaBlanco() && S.state === 'play') run.dist += run.spd * dt * (tutSys.acerca() - 1);
       if (libro && libro.tut && objectiveDist > 0 && tutSys.esperaBlanco()) run.dist = Math.min(run.dist, objectiveDist - BL_BLANCO.VISIBLE_Z - 100);
       // (13/12, el autor via DEMO: en la etapa 3 "la bomba nunca llega"): la bomba soltada ANTES del paso del buque (probando la
       // rueda o el boton) vuelve al estante — sin ella el paso de la bomba no se podia cumplir
@@ -14187,7 +14189,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // frente; al salir de eso se corta (core/vibra.js vibraVivo). Menu, resultados, fin de mision y pausa: quieto
       vibraVivo(!paused && !dlgPausa && (PAUSABLE() || S.state === 'dead' || S.state === 'relevo') && (typeof document === 'undefined' || (!document.hidden && (!document.hasFocus || document.hasFocus()))));
       pasoRueda(raw);
-      pausarAudio(paused || dlgPausa, paused);   // la pausa calla todo; el dialogo calla los efectos pero deja la musica (systems/audio.js)
+      pausarAudio(paused || dlgPausa, paused, PAUSABLE());   // la pausa calla todo; el dialogo calla los efectos pero deja la musica (systems/audio.js)
       if (paused) {
         pauseT += raw;
         draw(); updateMusic(S.state, !!libro && !libro.tut); musicaCapas();

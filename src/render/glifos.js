@@ -24,6 +24,11 @@ const DIR_PAL = { izquierda: 'l', derecha: 'r', arriba: 'u', abajo: 'd', up: 'u'
 const CARA = new Set(['✕', '◯', '△', '▢', '□', 'A', 'B', 'X', 'Y']);
 const HOMBRO = /^(L1|R1|L2|R2|LB|RB|LT|RT|L3|R3|LS|RS|START|SELECT|OPTIONS|SHARE|MENU|VIEW|BACK)$/;
 
+/** EL DIBUJO DEL BUQUE CON LA MIRA lo presta render/mando.js (23/12): son las funciones del juego (blanco.js, barra_alta.js), y desde aca no
+ *  se pueden importar — este archivo se carga antes que ellas y daria la vuelta. `f(cx, cy, alto)`. */
+let buqueConMira = null;
+export const prestarBuque = f => { buqueConMira = f; };
+
 /** El texto de un mando → la lista de glifos. `pad` = es del joystick. */
 export function glifosDe(texto, pad) {
   const out = [];
@@ -295,18 +300,9 @@ export function dibujar(lista, x, y, h, t = 0, col = '#e8eef0', ritmo = false) {
       if (FLECHA[g.t]) flecha(cx + w / 2, y + (h - 2) / 2, FLECHA[g.t], 0.4, '#1c2226');
       else { ctx.font = FUENTE(h); ctx.fillStyle = '#1c2226'; ctx.fillText(g.t, cx + w / 2, y + (h - 2) / 2 + 0.5); }
     } else if (g.k === 'buque') {
-      // EL CASCO CON LA MIRA (29/11): la silueta gris del buque y encima la mira roja que titila — es cuando se suelta
-      const bx = cx + w / 2, by = my + h * 0.18, u = h / 10;
-      ctx.fillStyle = '#6f7d84';
-      ctx.beginPath(); ctx.moveTo(bx - 10 * u, by - u); ctx.lineTo(bx + 10 * u, by - u); ctx.lineTo(bx + 8 * u, by + 2 * u); ctx.lineTo(bx - 8.5 * u, by + 2 * u); ctx.closePath(); ctx.fill();
-      ctx.fillRect(bx - 3.5 * u, by - 3.5 * u, 6 * u, 2.6 * u); ctx.fillRect(bx - 0.5 * u, by - 6 * u, 1.2 * u, 2.6 * u);
-      const on = Math.floor(t * 1000 / 160) % 2 === 0, r = h * 0.42;
-      ctx.globalAlpha *= on ? 1 : 0.3; ctx.strokeStyle = '#ff2d1f';   // (22/12: roja, como la mira de verdad desde el 19/12)
-      ctx.lineWidth = 0.9;
-      ctx.beginPath(); ctx.arc(bx, my - u, r, 0, Math.PI * 2); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(bx - r - 1.5, my - u); ctx.lineTo(bx - r * 0.45, my - u); ctx.moveTo(bx + r * 0.45, my - u); ctx.lineTo(bx + r + 1.5, my - u);
-      ctx.moveTo(bx, my - u - r - 1.5); ctx.lineTo(bx, my - u - r * 0.45); ctx.moveTo(bx, my - u + r * 0.45); ctx.lineTo(bx, my - u + r + 1.5); ctx.stroke();
-      ctx.globalAlpha /= on ? 1 : 0.3;
+      // EL CASCO CON LA MIRA (29/11): la silueta del buque y encima la mira que titila — es cuando se suelta. (23/12: la silueta de la
+      // barra de la ruta y la mira verde del juego, con sus mismas funciones)
+      if (buqueConMira) buqueConMira(cx + w / 2, my, h);
     } else if (g.k === 'stick' && g.gestoR) {
       // EL GESTO DEL STICK DERECHO, PASO A PASO (16/12, el autor via DEMO): sin tocar, se anima solo —R, se hunde (R3),
       // sube—; con el R3 apretado de verdad queda R3 con el aro NARANJA y anima la subida; con el R3 y el stick arriba se

@@ -239,9 +239,15 @@ export function pintaAlisado(g, filas, x, y, w, h, col, col2 = col) {
   m.forEach((f, j) => f.forEach((v, i) => { if (v !== '#' && v !== '+') return; q.fillStyle = v === '+' ? col2 : col; q.fillRect(i, j, 1, 1); }));
   g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(c, x, y, w, h);
 }
+/** LA SILUETA DEL BUQUE de la ruta, con la linea de agua en `cy` y del `largo` que se pida (23/12: la misma en la lamina de la bomba y en
+ *  la tecla del tutorial, render/mando.js y glifos.js). */
+export function buqueA(cx, cy, n, col, largo = 12.4) {
+  const f = largo / 12.4, w = 13 * f, h = 6.4 * f;
+  pega('buque:' + n + col + (f === 1 ? '' : '@' + largo), cx - w / 2, cy - h, w, h, 0.5, g => { g.fillStyle = col; g.translate(w / 2, h - SILUETAS[n].h * largo * 1.12 / 2); g.scale(largo, largo * 1.12); g.fill(camino(n), 'evenodd'); });
+}
 /** Un icono de la ruta, con el mismo centro que `iconoEn`: el buque por su silueta, el puerto a trazo, los demas alisados. */
 export function iconoA(cx, cy, n, col, col2 = col) {
-  if (SILUETAS[n]) { pega('buque:' + n + col, cx - 6, cy - 3.6, 13, 6.4, 0.5, g => { const E = 12.4; g.fillStyle = col; g.translate(6.5, 6.4 - SILUETAS[n].h * E * 1.12 / 2); g.scale(E, E * 1.12); g.fill(camino(n), 'evenodd'); }); return; }
+  if (SILUETAS[n]) { buqueA(cx + 0.5, cy + 2.8, n, col); return; }
   const v = TRAZOS[n], d = ICONOS[n];
   if (v) pega('trazo:' + n + col + col2, cx + 0.5 - v[0] / 2, cy + 0.5 - v[1] / 2, v[0], v[1], 1, g => { g.fillStyle = col; v[2](g, col, col2); });
   else if (d && d.pix && !d.pal) { const w = d.pix[0].length, h = d.pix.length; pega('liso:' + n + col + col2, cx + 0.5 - w / 2, cy + 0.5 - h / 2, w, h, 0.5, g => pintaAlisado(g, d.pix, 0, 0, w, h, col, col2)); }

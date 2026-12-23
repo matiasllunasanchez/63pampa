@@ -272,6 +272,10 @@ const ETAPA3 = [
   // EL SECUNDARIO (18/11, "falta explicar cambio de bomba"): el estante, pasar a los tanques y volver a la bomba
   { dice: 'TUT3_SECUND', foco: ['rack', 'nafta'], teclas: ['Secund'],
     sigue: [{ secundaria: 'tanque', consigna: 'tutC_secTanque' }, { secundaria: 'bomba', consigna: 'tutC_secBomba' }], remate: 'TUT3_SECUND_OK' },
+  // LA CHARLA CAMINO AL BUQUE (23/12, el autor: "tarda mucho hasta llegar a la distancia del buque, poner alguna charla entretenida
+  // mientras tanto, o usar algunas de las que estan en otra parte"): eran ~36 s sin nada. Va por la radio, sin frenar ni pedir nada, y
+  // mientras tanto el camino se acorta (`acerca`: cuanto mas rapido corre la ruta — game.js). El buque espera a que terminen de hablar
+  { dice: 'TUT3_CHARLA', acerca: 2.2 },
   // (21/11, el autor: "para lanzarla, stick derecho para arriba y clic R3: eso tiene que explicar el tutorial")
   // (21/11, el autor: "la marca verde de buque debo mostrarla ahi"; "no tenes forma de medir segundos"): el foco va en
   // el SEMAFORO de la suelta (render/blanco.js), que dice cuando soltar sin contar nada
@@ -566,6 +570,13 @@ const LISTA = [
   escena('TUT3_SECUND',
     T(TURCO, 'turco_radio_escucha', 'Abajo a la derecha está lo que podés soltar: la luz amarilla marca lo elegido. Si largás los tanques ganás velocidà, pero perdés combustible y se apagan sus luces verdes.')),
   escena('TUT3_SECUND_OK', T(TURCO, 'turco_radio_desconfiado', 'Bien. No largués los tanques en vez de la bomba. No seas abombao')),
+  // (23/12) es LA CHARLA DEL INVENTO de la campaña (data/story.js M03_INVENTO), textual; la segunda, cortada en el primer punto
+  escena('TUT3_CHARLA',
+    B(TURCO, 'turco_radio_grito', 'Bajate de ahí, chango. Va a hace\' cagada.'),
+    B(PICHON, 'pichon_radio_explicando', 'Es que mire... si le corremos la toma dos dedos y le sacamos este peso muerto de acá, en la salida del rasante gana empuje.'),
+    B(TURCO, 'turco_radio_resoplido', 'No, changuito... Bajate.'),
+    B(PICHON, 'pichon_radio_verguenza', 'Perdón... Ya me bajo...'),
+    B(TURCO, 'turco_radio_ceja', 'A ver... mostrame...')),
   escena('TUT3_NAFTA',
     T(PICHON, 'pichon_radio_preocupado', 'Mirá el combustible: queda poco. Lo gastan la poscombustión, la potencia alta y volar al ras.')),
   escena('TUT3_CHANCHA',

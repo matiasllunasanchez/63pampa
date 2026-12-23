@@ -647,21 +647,13 @@ function bombita(x, y, col) {
   px(x - 3, y - 1, 6, 3, col); px(x + 3, y, 1, 1, col);
   px(x - 5, y - 2, 1, 5, col); px(x - 4, y, 1, 1, col);
 }
-function ejesSuelta(h, vis) {
-  if (blanco.z > BL.VISIBLE_Z || blanco.z < PZ) return;
-  const armado = !!h.listo;
-  // (solo cerca: desde ASOMA antes de la ventana, con fundido; si te pasaste de cerca se va igual)
-  const fd = armado ? 1 : h.ejeD > 0 ? Math.max(0, Math.min(1, (EJES.ASOMA - h.ejeD) / 60)) : Math.max(0, Math.min(1, (EJES.ASOMA + h.ejeD) / 60));
-  const apM = vis * fd * Math.min(1, 3 * Math.max(0, (BL.VISIBLE_Z - blanco.z) / (BL.VISIBLE_Z - BL.APARECE_Z)));
-  if (apM <= 0) return;
-  const z = zVista(blanco.z);
-  const s = proj(BL.X, blanco.base, z);
-  const bot = s.y + 1, top = Math.min(bot - 8, proj(BL.X, blanco.base + altoEn(BL.X) * 0.55, z).y);
-  const cx = Math.round(s.x), cy = Math.round((top + bot) / 2);   // (el mismo centro que la mira)
+/** EL DIBUJO DE LA REGLA, suelto del buque (23/12): lo usan el juego y la lamina de la bomba del tutorial (render/mando.js), asi no se
+ *  vuelven a separar. `ejeD` = la distancia que falta para la ventana; `armado` = soltar ahora pega; `previa` = ya casi. */
+export function reglaSuelta(cx, cy, armado, ejeD, previa, apM) {
   const { LARGO, ZONA, BARRA } = EJES, zonaCol = armado ? PERFECTO.COL : ZONA_COL;   // (19/12: armada, roja como la mira)
   // (armado manda: en el borde de la ventana las dos cuentas pueden diferir un cuadro, y la zona no puede mentir)
-  const off = Math.round(armado ? ZONA - 2 : ZONA + EJES.ABRE * (1 - Math.exp(-Math.abs(h.ejeD) / EJES.K)));
-  const nueva = miraBombaNueva(); if (nueva) reglaBuque(cx, cy, { largo: LARGO, zona: armado ? 15 : ZONA + 4, off: armado ? 18 : off + 5, alto: armado ? 11 : BARRA + 1, est: armado ? 2 : h.previa ? 1 : 0, alfa: apM });   // (23/12, UPGRADE)
+  const off = Math.round(armado ? ZONA - 2 : ZONA + EJES.ABRE * (1 - Math.exp(-Math.abs(ejeD) / EJES.K)));
+  const nueva = miraBombaNueva(); if (nueva) reglaBuque(cx, cy, { largo: LARGO, zona: armado ? 15 : ZONA + 4, off: armado ? 18 : off + 5, alto: armado ? 11 : BARRA + 1, est: armado ? 2 : previa ? 1 : 0, alfa: apM });   // (23/12, UPGRADE)
   if (!nueva) {
   ctx.save();
   // el eje, leve y gris
@@ -683,9 +675,24 @@ function ejesSuelta(h, vis) {
   }
   ctx.restore();
   }
+}
+/** …y LA MIRA DE SOLTÁ, la verde que titila: la misma en los dos lados. */
+export function miraSuelta(cx, cy, a) { return drawMiraBrillo(cfg.mira, cx, cy, 22, (perfectoLate() ? 1 : PERFECTO.BAJA) * a, PERFECTO.COL, PERFECTO.NUCLEO); }
+function ejesSuelta(h, vis) {
+  if (blanco.z > BL.VISIBLE_Z || blanco.z < PZ) return;
+  const armado = !!h.listo;
+  // (solo cerca: desde ASOMA antes de la ventana, con fundido; si te pasaste de cerca se va igual)
+  const fd = armado ? 1 : h.ejeD > 0 ? Math.max(0, Math.min(1, (EJES.ASOMA - h.ejeD) / 60)) : Math.max(0, Math.min(1, (EJES.ASOMA + h.ejeD) / 60));
+  const apM = vis * fd * Math.min(1, 3 * Math.max(0, (BL.VISIBLE_Z - blanco.z) / (BL.VISIBLE_Z - BL.APARECE_Z)));
+  if (apM <= 0) return;
+  const z = zVista(blanco.z);
+  const s = proj(BL.X, blanco.base, z);
+  const bot = s.y + 1, top = Math.min(bot - 8, proj(BL.X, blanco.base + altoEn(BL.X) * 0.55, z).y);
+  const cx = Math.round(s.x), cy = Math.round((top + bot) / 2);   // (el mismo centro que la mira)
+  reglaSuelta(cx, cy, armado, h.ejeD, h.previa, apM);
   // EN TIERRA, el costado sigue con su flecha (el casco del buque cruza el pasillo entero; la explanada no)
   if (h.lado) {
-    ctx.save(); ctx.globalAlpha = apM;
+    const { LARGO } = EJES; ctx.save(); ctx.globalAlpha = apM;
     flechaLado(h.lado > 0 ? cx - LARGO - 4 : cx + LARGO + 4, cy, 1, 'blanco', h.lado);
     ctx.restore();
   }
@@ -743,7 +750,7 @@ function mira(vis, perfecto) {
   // dibujo tenido de un solo tono: apagarla a medias late igual y no la despinta.
   const late = Math.floor(performance.now() / 160) % 2 === 0;
   // MIRA_SIZE del avion es 17: 22 es "un poco mas grande" sin taparle el casco que hay que ver.
-  if (perfecto && !run.seLock) { drawMiraBrillo(cfg.mira, s.x, Math.round((top + bot) / 2), 22, (perfectoLate() ? 1 : PERFECTO.BAJA) * vis, PERFECTO.COL, PERFECTO.NUCLEO); return; }
+  if (perfecto && !run.seLock) { miraSuelta(s.x, Math.round((top + bot) / 2), vis); return; }
   if (!run.seLock) drawMira(cfg.mira, s.x, Math.round((top + bot) / 2), 22, (late ? 1 : 0.55) * vis, VERDE_SUELTA);   // (lockeado la pone `corchetes`)
 }
 

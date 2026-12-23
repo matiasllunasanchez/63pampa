@@ -348,17 +348,26 @@ export function truenoOla(z) {
   return sfxOne(key, (0.75 + 1.5 * cerca) * 0.3, true, rate);
 }
 
+const GRANDES = ['exXheavy', 'exHeavy'];
+/** Cual de las 3 copias de un archivo usar (23/12): la primera LIBRE desde la que toca; si suenan las tres, la que mas avanzo. (Antes iba
+ *  por turno y cortaba una que sonaba aunque hubiera otra libre.) Una frenada por la pausa (`espera`) no esta libre. */
+export function copiaLibre(pool) {
+  const suena = a => a && !a.ended && (!a.paused || a.espera);
+  for (let j = 0; j < 3; j++) { const i = (pool.i + j) % 3; if (!suena(pool.a[i])) return i; }
+  let m = 0; for (let i = 1; i < 3; i++) if (pool.a[i].currentTime > pool.a[m].currentTime) m = i;
+  return m;
+}
 export function sfxOne(key, vol, forzar, rate) {
   const d = sfxSrc(key); if (!d || muted) return false;
   // (`forzar`: la explosion de MI avion no la saltea el tope — 21/10: es la que tiene que sonar siempre)
-  if (!forzar && key.startsWith('ex') && key !== 'exocetSale' && explosionesSonando() >= EXPLOSIONES_MAX) return true;   // ya hay bastantes
+  // (23/12: las GRANDES tampoco: son una bomba, un buque o un deposito, y se ven enteras)
+  if (!forzar && !GRANDES.includes(key) && key.startsWith('ex') && key !== 'exocetSale' && explosionesSonando() >= EXPLOSIONES_MAX) return true;   // ya hay bastantes
   const rel = d.alt
     ? d.f[(sfxTurn[key] = ((sfxTurn[key] || 0) + 1)) % d.f.length]
     : d.f[(Math.random() * d.f.length) | 0];
   const pool = sfxPool[rel] || (sfxPool[rel] = { i: 0, a: [] });
-  let a = pool.a[pool.i % 3];
-  if (!a) a = pool.a[pool.i % 3] = new Audio(SFXB + rel);
-  pool.i++;
+  const cual = copiaLibre(pool), a = pool.a[cual] || (pool.a[cual] = new Audio(SFXB + rel));
+  pool.i = cual + 1;   // (la ultima usada es siempre (i - 1) % 3: lo lee pasoChapuzones)
   const v = Math.min(1, (vol !== undefined ? vol : d.v) * (d.k ?? 1) * gainDe(key));   // (`k`: el recorte del archivo, data/sfx.js exXheavy)
   const t0 = d.offset || 0;
   try { a.currentTime = t0; } catch (e) { }   // offset: arranca N segundos adentro del sample
@@ -419,6 +428,7 @@ export function sfxStop(key, fo) {
   for (const rel of d.f) {
     const pool = sfxPool[rel]; if (!pool) continue;
     for (const a of pool.a) {
+      if (a) a.espera = false;   // (frenada por la pausa: ya no vuelve)
       if (!a || a.paused) continue;
       const tok = a.fadeTok = ++fadeTok, v0 = a.volume, t0 = performance.now();
       const tick = () => {
@@ -443,14 +453,15 @@ export function sfxStop(key, fo) {
 // simplemente no aplica esa vez en lugar de reventar la cuenta.
 let fadeTok = 0;
 function playFaded(a, vol, fi, fo, t0, fin) {   // (`fin`: el segundo del archivo donde termina, si la cola es silencio)
-  a.volume = fi > 0 ? 0 : vol;
+  a.volume = fi > 0 ? 0 : vol; a.espera = false;
   a.play().catch(() => { });
   if (!fi && !fo) return;
   // TOKEN: el pool REUSA los elementos, y si el mismo vuelve a sonar antes de terminar quedarian
   // dos rampas peleandose el volumen del mismo <audio>. La vieja se corta sola al ver otro token.
   const tok = a.fadeTok = ++fadeTok;
   const tick = () => {
-    if (a.fadeTok !== tok || a.paused || a.ended) return;
+    if (a.fadeTok !== tok || a.ended || (a.paused && !a.espera)) return;
+    if (a.espera) { requestAnimationFrame(tick); return; }   // (en la pausa el fundido espera con el sonido)
     const t = a.currentTime, d = fin || a.duration;
     if (fin && t >= fin) { a.pause(); return; }
     let g = 1;
@@ -839,7 +850,7 @@ function postcombustion(dt, on) {
 export function cortarLoop(k) { sfxTgt[k] = 0; const a = sfxLoopA[k]; if (a) { if (!a.paused) a.pause(); a.volume = 0; try { a.currentTime = 0; } catch (e) { } } }
 export function cortarSonidos() {
   for (const k of SFX_LOOP_KEYS) { sfxTgt[k] = 0; const a = sfxLoopA[k]; if (a) { if (!a.paused) a.pause(); a.volume = 0; try { a.currentTime = 0; } catch (e) { } } }
-  for (const rel in sfxPool) for (const a of sfxPool[rel].a) if (a && !a.paused) { a.pause(); try { a.currentTime = 0; } catch (e) { } }
+  for (const rel in sfxPool) for (const a of sfxPool[rel].a) if (a) { a.espera = false; if (!a.paused) { a.pause(); try { a.currentTime = 0; } catch (e) { } } }
   if (rvA && !rvA.paused) rvA.pause();
   if (detA && !detA.paused) { detA.pause(); detOn = false; }
   if (mcG && AC) mcG.gain.setTargetAtTime(0, AC.currentTime, 0.02);
@@ -853,20 +864,35 @@ export function cortarSonidos() {
 // Con el juego en pausa update() no corre, asi que los loops de ambiente (la batalla en tierra, el viento,
 // la lluvia, el agua) quedaban sonando con el ultimo volumen que tenian. Ahora la pausa calla TODO: la
 // musica (updateMusic lee `enPausa`), los loops, la zona de radar y los one-shots que esten sonando. Al
-// volver, los loops y la musica retoman solos en el cuadro siguiente; los one-shots no (eran un instante).
+// volver, los loops y la musica retoman solos en el cuadro siguiente.
+// LOS ONE-SHOTS (23/12, el autor: "cuando exploto la bomba en el tutorial la bomba se corto el sonido"): el dialogo que congela los
+// mataba a la mitad, y la explosion mas larga dura 10 s. Ahora, en un DIALOGO lo que ya estaba sonando termina; en la PAUSA se
+// frena todo como siempre y al volver sigue donde estaba. Los que son motor o radar (CONTINUOS) se frenan en los dos y despues siguen.
+const CONTINUOS = ['lv1', 'radarDetecta', 'radarAzul', 'exocetSale'];
 let enPausa = false, musPausa = false;
+function frenarOneShots(todos) {
+  const cont = new Set(CONTINUOS.flatMap(k => SFX_DEF[k].f));
+  for (const rel in sfxPool) if (todos || cont.has(rel)) for (const a of sfxPool[rel].a) if (a && !a.paused && !a.ended) { a.espera = true; a.pause(); }
+}
+/** Lo que freno la pausa sigue (`sigue`), o se olvida si ya no se esta volando. `cont`: los continuos quedan frenados (hay un dialogo debajo). */
+function soltarOneShots(sigue, cont) {
+  const no = new Set(cont ? CONTINUOS.flatMap(k => SFX_DEF[k].f) : []);
+  for (const rel in sfxPool) if (!no.has(rel)) for (const a of sfxPool[rel].a) if (a && a.espera) { a.espera = false; if (sigue && !muted) a.play().catch(() => { }); }
+}
 /** Lo pide game.js en cada cuadro con el estado de la pausa. Idempotente.
  *  `musica`: si tambien se calla la musica. La pausa real la calla; el dialogo que congela el juego
- *  (tutorial, consignas) calla solo los efectos y deja seguir la musica (autor, 19/11). */
-export function pausarAudio(v, musica = v) {
+ *  (tutorial, consignas) calla solo los efectos y deja seguir la musica (autor, 19/11).
+ *  `sigue`: si al soltar la pausa se sigue volando (si se salio al menu, lo frenado no vuelve). */
+export function pausarAudio(v, musica = v, sigue = true) {
   v = !!v; musica = !!musica && v;
   const cambioMus = musica !== musPausa;
   musPausa = musica;
+  if (v && (cambioMus || !enPausa)) { if (musica) frenarOneShots(true); else { soltarOneShots(sigue, true); frenarOneShots(false); } }
+  else if (!v && enPausa) soltarOneShots(sigue, false);
   if (v === enPausa) { if (cambioMus) updateMusic(lastState); return; }
   enPausa = v;
   if (v) {
     for (const k of SFX_LOOP_KEYS) { const a = sfxLoopA[k]; if (a && !a.paused) a.pause(); }
-    for (const rel in sfxPool) for (const a of sfxPool[rel].a) if (a && !a.paused) a.pause();
     if (rvA && !rvA.paused) rvA.pause();
     if (detA && !detA.paused) { detA.pause(); detOn = false; }
     if (mcG && AC) mcG.gain.setTargetAtTime(0, AC.currentTime, 0.02);   // el silbido del misil que viene

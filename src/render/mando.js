@@ -8,7 +8,9 @@
 // No sabe si hay un joystick enchufado: se lo dicen (`pad`).
 import { AGU } from '../core/aguante.js';
 import { cfg } from '../core/state.js';
-import { drawMira } from './miras.js';
+import { reglaSuelta, miraSuelta } from './blanco.js';
+import { buqueA } from './barra_alta.js';
+import { ICONO_BUQUE } from '../data/iconos.js';
 import { ctx, DW as W, DH as H } from './ctx.js';
 import { P } from '../data/palette.js';
 import { T, getLang } from '../core/i18n.js';
@@ -535,6 +537,12 @@ export function drawDemoRasante({ t = 0, a = 1, y0 = 24, pad = true, foco = 0, a
 // Es un dibujo animado con `t`; `pad` elige el mando o el teclado.
 /** El alto del panel de la lamina de la bomba (4/12: cinco renglones de nota; game.js lo pinta con este alto). */
 export const BOMBA_ALTO = 62;
+const BUQUE_LAMINA = ICONO_BUQUE.log;   // el casco de practica es de esta clase (data/ships.js)
+// …y el mismo buque con su mira, para la tecla «⛴» (render/glifos.js)
+glifos.prestarBuque((cx, cy, h) => {
+  const a0 = ctx.globalAlpha; buqueA(cx, cy + h * 0.32, BUQUE_LAMINA, P.warn, h * 1.9);
+  ctx.save(); ctx.translate(cx, cy); ctx.scale(h / 22, h / 22); miraSuelta(0, 0, a0); ctx.restore(); ctx.globalAlpha = a0;
+});
 export function drawDemoBomba({ t = 0, a = 1, y0 = 34, pad = false, padTxt = null }) {
   // (9/12, los controles nuevos del REGULADOR: RB mantenido es la mira y □ / X suelta): el boton dibujado en vez del stick
   const reg = pad, boton = (txt, x, y) => glifos.dibujar(glifos.glifosDe(padTxt ? padTxt(txt) : txt, true), x, y - 6.5, 13, t, '#e8eef0');
@@ -596,22 +604,16 @@ export function drawDemoBomba({ t = 0, a = 1, y0 = 34, pad = false, padTxt = nul
   else if (pad) { stick(xs[0] + 14, yB, abajo, false); ctx.textAlign = 'left'; ctx.font = 'bold 8px monospace'; ctx.fillStyle = AMA; ctx.fillText('▼', xs[0] + 28, yB + 1); }
   else tecla(xs[0] + 14, yB, '↓', foco === 1 && tl > 0.3);
   nota(1, pad && padTxt ? padTxt(T('demoBomba1p')) : T(pad ? 'demoBomba1p' : 'demoBomba1k'));
-  // 2 · MOMENTO EXACTO: la mira sobre el buque, en verde como la de verdad (render/blanco.js PERFECTO, 19/12; aca desde el 22/12)
-  const ROJA = '#3dff5e';   // (23/12: VERDE, el de render/mira_bombardeo.js SOLTA)
+  // 2 · MOMENTO EXACTO: LO MISMO QUE SE VE EN EL JUEGO (23/12, el autor: "hay que usar el indicador que esta hoy para la bomba, actualmente
+  // esta el viejo"; "la misma silueta del barco de arriba"): la regla con sus flechas que se cierran y la mira verde, llamando a las
+  // funciones de render/blanco.js, sobre la silueta de la barra de la ruta (render/barra_alta.js). Achicado para entrar en la columna
   titulo(2, T('demoBomba2'));
-  ctx.globalAlpha = alfa(2);
-  // (27/11, el autor: "NO TITILA EL NOMBRE, titila la mira… el jugador va a mirar la mira del buque"): un casco chico con
-  // la MISMA mira que se marca sobre el buque (la de OPCIONES), titilando en amarillo
-  const titila = foco === 2 && Math.floor(t * 1000 / 160) % 2 === 0;
-  const bxS = xs[1] + 30, byS = yB + 2;
-  ctx.fillStyle = '#5d6a71';
-  ctx.beginPath(); ctx.moveTo(bxS - 18, byS - 1); ctx.lineTo(bxS + 18, byS - 1); ctx.lineTo(bxS + 14, byS + 3); ctx.lineTo(bxS - 15, byS + 3); ctx.closePath(); ctx.fill();
-  ctx.fillRect(bxS - 6, byS - 5, 10, 4); ctx.fillRect(bxS - 1, byS - 9, 2, 4);
-  const ga = ctx.globalAlpha;
-  if (!drawMira(cfg.mira, bxS, byS - 2, 17, (titila ? 1 : 0.35) * ga, ROJA)) {
-    ctx.strokeStyle = ROJA; ctx.globalAlpha = (titila ? 1 : 0.35) * ga; ctx.strokeRect(bxS - 7, byS - 9, 14, 14);
-  }
-  ctx.globalAlpha = ga;
+  const E2 = 0.5, bxS = xs[1] + CW / 2, byS = yB + 1.5, cierra = foco === 2 ? Math.min(1, tl / 1.3) : 1, armado = cierra >= 1, a2 = alfa(2);
+  ctx.globalAlpha = a2; buqueA(bxS, byS + 3.5, BUQUE_LAMINA, P.warn, 26);
+  ctx.save(); ctx.translate(bxS, byS); ctx.scale(E2, E2);
+  reglaSuelta(0, 0, armado, 260 * (1 - cierra), cierra > 0.6, a2);
+  if (armado) miraSuelta(0, 0, a2);
+  ctx.restore(); ctx.globalAlpha = a2;
   nota(2, T('demoBomba2n'));
   // 3 · SOLTÁ: el clic del stick (R3) o ENTER
   titulo(3, T('demoBomba3'));

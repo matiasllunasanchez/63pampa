@@ -129,6 +129,11 @@ export function esperaBlanco() {
   return k >= 0 && i < k;
 }
 
+/** CAMINO AL BUQUE (23/12): cuanto mas rapido corre la ruta en el paso de la charla (`acerca`); 1 en los demas. */
+export const acerca = () => (!fin && pasos[i] && pasos[i].acerca) || 1;
+/** ¿El paso en curso es el de LAS CHAFITAS? El misil de practica no pide ahi la pirueta (23/12, game.js). */
+export const pasoChafitas = () => !fin && !!(pasos[i] && pasos[i].chafitas);
+
 /** Para las sondas y los fixtures. */
 /** La linea de la intro que se esta mostrando (1, 2, 3…), o 0 — la lamina del RASANTE enfoca su paso (27/11). */
 export const lineaIntro = () => (fase === 'intro' ? linea : 0);
@@ -234,7 +239,9 @@ function cumple(c, s, dt) {
   if (c.pasado != null) return !!s.climaxHecho && 1 - s.faltan >= 1 + c.pasado;
   if (c.chanchaPedida) return !!s.chanchaPedida || !!s.chancha;   // (28/11) ya viene en camino
   if (c.chancha) return !!s.chancha;
-  if (c.chafitas) return !!s.chafitas;                               // LAS CHAFITAS: una nube en el aire
+  // LAS CHAFITAS: una nube en el aire, tirada EN ESTE PASO (23/12: la que habias tirado antes de la explicacion lo daba por hecho
+  // solo). `chafQ` = las cargas que quedan: tiene que bajar
+  if (c.chafitas) { vistos.chafQ = Math.max(vistos.chafQ || 0, s.chafQ || 0); return !!s.chafitas && (s.chafQ || 0) < vistos.chafQ; }
   return true;
 }
 
