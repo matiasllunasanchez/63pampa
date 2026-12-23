@@ -17,24 +17,27 @@ const THREE = window.THREE || null;
 const VS = /* glsl */`
 in vec3 position; in vec3 color; in vec3 normal;
 uniform mat4 modelMatrix; uniform mat4 viewMatrix; uniform mat4 projectionMatrix;
-out vec3 vW; out vec3 vN; out vec3 vC;
-void main(){ vec4 w = modelMatrix*vec4(position,1.0); vW = w.xyz; vN = mat3(modelMatrix)*normal; vC = color;
+out vec3 vW; out vec3 vN; out vec3 vC; flat out float vQ;
+void main(){ vQ = fract(dot(modelMatrix[3].xz, vec2(0.0731, 0.1137))); vec4 w = modelMatrix*vec4(position,1.0); vW = w.xyz; vN = mat3(modelMatrix)*normal; vC = color;
   gl_Position = projectionMatrix*viewMatrix*w; }`;
 const FS = /* glsl */`
 precision highp float;
-in vec3 vW; in vec3 vN; in vec3 vC;
+in vec3 vW; in vec3 vN; in vec3 vC; flat in float vQ;
 uniform vec3 cameraPosition; uniform vec3 uSun; uniform vec3 uHaze;
 uniform vec3 uPal[84];
 out vec4 oCol;
 ${PALETA_GLSL}
 // CON UPGRADE (22/12, render/islas_finas.js, pintura): la luz y el aire del clima, a tonos y sin trama. uFino = 0: el dibujo de siempre
-uniform float uFino,uBruma,uOscuro,uFlash,uAmb,uSolT; uniform vec3 uB1,uB2,uLz,uTopeT;
+uniform float uFino,uBruma,uOscuro,uFlash,uAmb,uSolT,uFarol; uniform vec3 uB1,uB2,uLz,uTopeT;
 vec3 fino(vec3 c, vec3 n){
   vec3 V = vW - cameraPosition; float t = length(V); V /= t;
+  // LAS VENTANAS de las estructuras (23/12, exportar_estructuras.py): vienen marcadas (numero / 16, 0, 2). De dia, vidrio; de noche o con tormenta, algunas prendidas
+  float farol = 0.0;
+  if (c.b > 1.5) { float w = fract(c.r*16.0*0.377 + vQ*7.0); c = vec3(0.13,0.18,0.21) + uB2*0.12; farol = c.r < 9.0 && w < 0.62 ? uFarol*(0.72 + 0.45*fract(w*9.0)) : 0.0; }
   float cie = n.y*0.5 + 0.5, sol = max(dot(n, uSun), 0.0);
   vec3 L = uLz*(0.40 + 0.74*cie)*min(1.12, 0.74 + 0.16*uAmb) + vec3(1.0,0.80,0.52)*uSolT*sol*1.15 + uLz*0.22*max(dot(n, normalize(uSun*vec3(1.0,0.0,1.0))), 0.0);
   float filo = pow(1.0 - max(dot(n, -V), 0.0), 3.0)*max(n.y + 0.25, 0.0);
-  c = c*L + uB2*filo*0.22;
+  c = c*L + uB2*filo*0.22; c = mix(c, vec3(1.0,0.66,0.27), min(farol, 1.0)*0.95);
   float fd = 1.0 - exp(-t*0.00026*uBruma*mix(0.40, mix(0.60, 1.25, clamp((uBruma - 0.6)/1.2, 0.0, 1.0)), exp(-max(vW.y, 0.0)/200.0)));
   c = mix(c, mix(uB1, uB2, smoothstep(0.05, 0.75, fd)), fd);
   float l = max(dot(c, vec3(0.30,0.55,0.15)), 0.001), q = floor(sqrt(l)*15.0 + 0.5)/15.0; c *= q*q/l;
@@ -73,7 +76,7 @@ const V = { glow: null, nucleo: null, luz: null, hilos: null, tips: null, tip: [
 const REACTORES = ['sky', 'a4q', 'a4c', 'dagger', 'mirage', 'supere', 'pampa', 'mb339'];
 const ROTOR_W = 14;           // rad/s de las palas (de verdad son ~30; a 60 cuadros eso no se lee: parpadea)
 const GEO = {}, PEDIDA = {};
-const PINTA = {}; for (const k of ['uBruma', 'uOscuro', 'uFlash', 'uAmb', 'uSolT']) PINTA[k] = { value: 0 }; for (const k of ['uB1', 'uB2', 'uLz', 'uTopeT']) PINTA[k] = { value: [0, 0, 0] };
+const PINTA = {}; for (const k of ['uBruma', 'uOscuro', 'uFlash', 'uAmb', 'uSolT', 'uFarol']) PINTA[k] = { value: 0 }; for (const k of ['uB1', 'uB2', 'uLz', 'uTopeT']) PINTA[k] = { value: [0, 0, 0] };
 /** CON UPGRADE todo lo que comparte este dibujo (buques, bases, soldados) toma la luz del clima y pierde el contorno negro. `U`: los uniforms
  *  de render/islas_finas.js, o null: como siempre. */
 export function pintura(U) {
@@ -351,6 +354,7 @@ export const envergadura = () => (V.cuerpo && V.cuerpo.geometry.userData.enverga
 
 /** OTRA MALLA con el mismo dibujo que el avion (el objetivo: systems/islas/objetivo3d.js): un grupo nuevo con
  *  su cuerpo y su contorno, o null mientras la malla no llego o el avion todavia no armo los materiales. */
+export const pedir = clave => { malla(clave); };   // (que este lista antes de que haga falta)
 export function grupoDe(clave) {
   const g = malla(clave);
   if (!g || !V.mat) return null;

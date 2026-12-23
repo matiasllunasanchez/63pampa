@@ -16,6 +16,7 @@ import { ctx, F, px } from './ctx.js';
 import { proj } from '../core/fx.js';
 import { run } from '../core/run.js';
 import { luz } from './brillo.js';
+import { upgrade } from '../core/upgrade.js';
 import { esTierraEn } from '../core/geografia.js';
 
 const ROJO = ['#ff4a3a', [255, 70, 50]], VERDE = ['#4aff7a', [70, 255, 120]], BLANCO = ['#f4f8ff', [230, 240, 255]];
@@ -147,6 +148,7 @@ export function lucesEnemigo(o, fuerza) {
       punto(o.x + 0.5, gy + 1.0, z, ROJO, 1.2, 0.4 * a);                                      // el piloto de la consola
       break;
     case 'depot': case 'bldg': case 'tent':
+      if (upgrade('elementos')) break;   // (23/12: prenden sus ventanas de verdad, render/edificios_nuevos.js)
       aura(o.x, gy + h * 0.5, z, 3.5, a);
       for (let i = 0; i < 2; i++) if (((i + Math.floor(ph)) & 3) !== 0) punto(o.x + (i - 0.5) * 2.2, gy + h * 0.45, z, AMBAR, 1.8, 0.45 * a);
       break;

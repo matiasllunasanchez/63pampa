@@ -10,6 +10,7 @@ import { RAMPA } from './tierra_nueva.js';
 import { clima, climaDeIslas } from './climas_nuevos.js';
 import { imagenesDelCielo } from './cielo_nuevo.js';
 import { upgrade } from '../core/upgrade.js';
+import { oscuridad } from './edificios_nuevos.js';
 const THREE = window.THREE || null;
 
 export const FINO = 2, CHICO = 2;   // pixeles por pixel del juego en el cuadro fino; y cuantos del juego por pixel del chico
@@ -228,7 +229,7 @@ export const vaFina = () => !T.roto && upgrade('tierra') && upgrade('mar') && up
 /** La malla fina sobre la escena, con los uniforms del terreno de siempre (compartidos: el mapa, la camara, el clima). */
 export function crear(escena, U0, DET, w, h) {
   if (T.malla) return T.malla;
-  const luz = { uAmb: { value: 1 }, uSolT: { value: 1 } }; for (const k of ['uRef', 'uHondo', 'uCuerpo', 'uBrillo', 'uEsp', 'uLz', 'uTope', 'uTopeT', 'uB1', 'uB2', 'uCh1', 'uCh2', 'uRA']) luz[k] = { value: null };
+  const luz = { uAmb: { value: 1 }, uSolT: { value: 1 }, uFarol: { value: 0 } }; for (const k of ['uRef', 'uHondo', 'uCuerpo', 'uBrillo', 'uEsp', 'uLz', 'uTope', 'uTopeT', 'uB1', 'uB2', 'uCh1', 'uCh2', 'uRA']) luz[k] = { value: null };
   const mio = { uK: { value: FINO * CHICO }, uMv: { value: 0 }, uEst: { value: 0 }, uCm: { value: 1 }, uAstro: { value: 0 }, uChico: { value: null } }; for (const k of ['uCi0', 'uCi1', 'uCi2', 'uCj0', 'uCj1', 'uCj2']) mio[k] = { value: null };
   T.U = { ...U0, ...luz, ...mio, uCo: { value: T.co }, uBu: { value: T.bu }, uBv: { value: T.bv }, uNc: { value: 0 }, uNb: { value: 0 } };
   const cw = Math.ceil(w / CHICO), chh = Math.ceil(h / CHICO);
@@ -248,7 +249,7 @@ export function crear(escena, U0, DET, w, h) {
  *  {x, z}, ras: 0..1 cuanto acuesta el pasto, viento: m/s, pista: { x, z, rot, ancho } o null }. */
 export function frame(r, mv, q) {
   const U = T.U, c = clima(); U.uRef.value = c.ref; U.uHondo.value = c.hondo; U.uCuerpo.value = c.cuerpo; U.uBrillo.value = c.brillo; U.uEsp.value = c.esp; U.uLz.value = c.lz; U.uTope.value = c.tope; U.uTopeT.value = c.topeT;
-  U.uB1.value = c.b1; U.uB2.value = c.b2; U.uAmb.value = c.amb; U.uSolT.value = c.sol; U.uRA.value = c.rampa; U.uCh1.value = c.ch1; U.uCh2.value = c.ch2; U.uMv.value = mv;
+  U.uB1.value = c.b1; U.uB2.value = c.b2; U.uAmb.value = c.amb; U.uSolT.value = c.sol; U.uFarol.value = oscuridad(c); U.uRA.value = c.rampa; U.uCh1.value = c.ch1; U.uCh2.value = c.ch2; U.uMv.value = mv;
   const a = cieloTex(c.nombre), b = c.antes ? cieloTex(c.antes) : a; if (!a) { T.roto = true; return; }
   for (let i = 0; i < 3; i++) { U['uCi' + i].value = a[i]; U['uCj' + i].value = (b || a)[i]; } U.uCm.value = c.antes ? c.mezcla : 1;
   const p = U.uCam.value, f = U.uCF.value, l = Math.hypot(f.x, f.z) || 1, m = LADO * PASO / 2 - 12; U.uCel.value.set(Math.floor((p.x + f.x / l * m) / PASO) - LADO / 2, Math.floor((p.z + f.z / l * m) / PASO) - LADO / 2);

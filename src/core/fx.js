@@ -593,6 +593,7 @@ export function morir(o, imp, depth, killer) {
   if (r.resto) obstacles.push({
     type: 'resto', done: true, hoja: r.resto, x: o.x, z: o.z, y: 0,
     gy: o.gy || 0, h: o.h, esc: aEscala(o) ? aEscala(o).esc : 1, pose: Math.random(), flip: Math.random() < 0.5,
+    de: o.hoja || null, colDe: o.col || 0,   // (que edificio era: su resto es el de esa casa, render/edificios_nuevos.js)
   });
   // D4 — EL ENCADENAMIENTO. Solo lo que revienta GRANDE prende a sus vecinos, y solo hasta
   // CHAIN_DEPTH saltos: sin las dos condiciones, un campamento denso se enciende entero de una vez

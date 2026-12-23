@@ -5255,6 +5255,26 @@ test('buques: cada buque del juego tiene su malla entera, con el tamaño y el al
   }
 });
 
+test('edificios: cada casa y cada resto tiene su archivo, del tamaño que dice la tabla, y se apoya en el mismo piso que la hoja de siempre', async () => {
+  const { CAJAS } = await import('../src/data/cajas.js'), f = readFileSync(new URL('../src/render/edificios_nuevos.js', import.meta.url), 'utf8');
+  const H = [...f.matchAll(/(\w+): \['\.\.\/(assets\/world\/enemies\/edificios\/\w+\.png)', (\d+), (\d+), (\d+), (\d+), (\d+)(?:, (\d+))?\]/g)].map(m => [m[1], m[2], ...m.slice(3).map(v => (v ? +v : 5))]);
+  assert.equal(H.length, 58);   // el puesto y sus 3 restos; 6 casas y 3 restos de cada una; las demas estructuras, 20, y sus 10 restos
+  // (cada resto se ubica con la hoja del edificio entero)
+  const DE = { bldg: 'bldg', resto_puesto: 'bldg', resto_casa: 'casa_campo', resto_deposito: 'depot', resto_carpa: 'tent', resto_camion: 'radar', resto_tanque: 'tanque_comb', resto_esquila: 'galpon_esquila', resto_costa: 'galpon_costa', resto_pcampo: 'puesto_campo', resto_faro: 'faro' };
+  for (const [k, ruta, , y, w, h, e, giros] of H) {
+    const b = readFileSync(new URL('../' + ruta, import.meta.url)); assert.deepEqual([b.readUInt32BE(16), b.readUInt32BE(20)], [w * e * giros, h * e * 2], k);
+    const q = k.replace(/_\d+$/, ''), c = CAJAS[DE[q] || q]; assert.ok(c, k); const piso = c.box.y1 + 1; assert.ok(Math.abs(y + h - piso) <= (q === 'muelle' ? 4 : 3), `${k}: termina en ${y + h} y el piso esta en ${piso}`);
+  }
+});
+
+test('LAS ISLAS: cada estructura fina y su rota tienen su malla, y miden lo mismo que la de antes', async () => {
+  const lee = k => { const s = readFileSync(new URL(`../assets/mallas/${k}.js`, import.meta.url), 'utf8'), M = JSON.parse(s.slice(s.indexOf(']=') + 2, s.lastIndexOf(';'))); const a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9]; M.pos.forEach((v, i) => { a[i % 3] = Math.min(a[i % 3], v); b[i % 3] = Math.max(b[i % 3], v); }); assert.equal(M.pos.length, M.tris * 9); assert.equal(M.col.length, M.tris * 3); return b.map((v, i) => v - a[i]); };
+  const f = readFileSync(new URL('../src/systems/islas/teatro3d.js', import.meta.url), 'utf8'), F = [...f.matchAll(/(\w+): \['(\w+_fina)', '(\w+_rota)', ([\d.]+)\]/g)];
+  assert.equal(F.length, 4);   // (el puesto tiene ademas bolsas y turba alrededor: el cuerpo mide igual, la malla llega un poco mas lejos)
+  for (const [, m, fina, rota, largo] of F) { const v = lee(m), n = lee(fina); lee(rota); assert.ok(Math.abs(Math.max(v[0], v[2]) - largo) < .01, m); const q = Math.max(n[0], n[2]) / largo; assert.ok(q > .85 && q < 1.5, `${m}: ${Math.max(n[0], n[2])} contra ${largo}`); }
+  const v = lee('base_costera'), n = lee('base_costera_fina'); lee('base_costera_rota'); for (const i of [0, 2]) assert.ok(Math.abs(n[i] / v[i] - 1) < .1, `base ${i}: ${n[i]} contra ${v[i]}`);
+});
+
 // OPTIMIZACION (23/12/2026): lo que se saltea no puede cambiar lo que se ve
 test('el agua: el tope de una fila y el de una ola nunca quedan por debajo de la altura real', async () => {
   const { seaHFila, seaHConFila, topeFila, topeOla, olaBump } = await import('../src/core/sea.js');

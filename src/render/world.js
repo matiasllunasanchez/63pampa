@@ -69,6 +69,7 @@ import { NOCHE } from '../data/noche.js';
 import { formationSlots, puestoFormacion } from '../core/squad.js';
 import { PLANE_SCALE, navPrev } from './plane.js';
 import { SHIP_CLASS } from '../data/ships.js';
+import { edificioNuevo, dibujaEdificio, giroDe, restoNuevo } from './edificios_nuevos.js';
 import { hitbox, aEscala, partes, planeBox, hullReach, HULL_Y, SOLDIER, globoY, POSTE, radioPartes } from '../core/hitbox.js';
 import { inBank, fogVis, fogTop, fogFade, alfaCielo } from '../systems/fog.js';
 import { mvTight } from '../data/moves.js';
@@ -3782,6 +3783,7 @@ function dibujarObstaculo(o) {
     // como el resto: un rectangulo en el pasto no cuenta nada.
     if (!enemyArt.ready(o.hoja)) return;
     const base = proj(o.x, o.gy || 0, o.z), sh = enemyArt.SHEETS[o.hoja], c = o.col || 0;
+    if (edificioNuevo(o.hoja, c)) { dibujaEdificio(ctx, o, o.hoja, c, sh, base.x, base.y, k * (o.esc || 1), k, false); return; }
     enemyArt.drawFrame(ctx, o.hoja, c % sh.cols, Math.min(sh.rows - 1, (c / sh.cols) | 0), base.x, { bottomY: base.y }, k * (o.esc || 1), o.flip);
   } else if (o.type === 'resto') {
     // EL RESTO (PLAN_HORNEADO B1): lo que quedo de algo que rompiste. No tiene estado, no colisiona
@@ -3802,10 +3804,13 @@ function dibujarObstaculo(o) {
     ctx.globalAlpha = 0.3;
     px(base.x - sh.wu * 0.4 * k, base.y - 0.3 * k, sh.wu * 0.8 * k, Math.max(1, 0.5 * k), '#161d10');
     ctx.globalAlpha = 1;
-    enemyArt.drawFrame(ctx, o.hoja, col, 0, base.x, { bottomY: base.y }, kk, o.flip);
+    const rn = restoNuevo(o), se = rn && enemyArt.SHEETS[rn[2]];
+    if (rn) dibujaEdificio(ctx, o, rn[0], rn[1], se, base.x, base.y, (se.href && o.h ? k * o.h / se.href : k) * (o.esc || 1), k, false);
+    else enemyArt.drawFrame(ctx, o.hoja, col, 0, base.x, { bottomY: base.y }, kk, o.flip);
   } else if (o.type === 'tent') {
     // CARPA britanica: lona olivo a dos aguas, entrada oscura. Arrasable a ras (no mata).
     const base = proj(o.x, o.gy || 0, o.z);
+    if (edificioNuevo('tent', 0)) { dibujaEdificio(ctx, o, 'tent', 0, enemyArt.SHEETS.tent, base.x, base.y, k, k, false); return; }
     ctx.globalAlpha = 0.25;
     px(base.x - 3 * k, base.y - 0.3 * k, 6 * k, Math.max(1, 0.5 * k), '#161d10');   // sombra
     ctx.globalAlpha = 1;
@@ -3871,8 +3876,10 @@ function dibujarObstaculo(o) {
       // la hoja se escala por ALTURA (o.h varia 7.5-11.5 por spawn): k por el factor contra href
       const fl = !!(o.hitT && run.t - o.hitT < 0.09), sh = enemyArt.SHEETS[hj], c = hj === 'bldg' ? 0 : (o.col || 0);
       const kh = k * o.h / sh.href * (aEscala(o) ? aEscala(o).esc : 1);
+      if (edificioNuevo(hj, o.col)) { if (hj === 'bldg') banderaDeTecho(base.x + (giroDe(o).flip ? -1 : 1) * 1.75 * kh, base.y - 4.7 * kh, k, o.ph || 0); dibujaEdificio(ctx, o, hj, o.col, sh, base.x, base.y, kh, k, fl); }
+      else {
       if (hj === 'bldg' && elementoNuevo('bldg')) banderaDeTecho(base.x + 1.75 * kh, base.y - 4.7 * kh, k, o.ph || 0);   // (el puesto es de ellos; la casa de una estancia, no)
-      enemyArt.drawFrame(ctx, hj, c % sh.cols, Math.min(sh.rows - 1, (c / sh.cols) | 0), base.x, { bottomY: base.y }, kh, false, fl);
+      enemyArt.drawFrame(ctx, hj, c % sh.cols, Math.min(sh.rows - 1, (c / sh.cols) | 0), base.x, { bottomY: base.y }, kh, false, fl); }
     } else {
       px(base.x - 3 * k, base.y - bh, 6 * k, bh, '#6e6656');                        // paredes
       px(base.x - 3 * k, base.y - bh, 6 * k, Math.max(1, 0.16 * bh), '#7d7563');    // luz superior
@@ -4003,7 +4010,9 @@ function dibujarObstaculo(o) {
     const hj = o.hoja && enemyArt.ready(o.hoja) ? o.hoja : 'depot';
     if (enemyArt.ready(hj)) {
       const fl = !!(o.hitT && run.t - o.hitT < 0.09);
-      enemyArt.drawFrame(ctx, hj, 0, 0, base.x, { bottomY: base.y }, k * o.h / enemyArt.SHEETS[hj].href * (aEscala(o) ? aEscala(o).esc : 1), false, fl);
+      const kd = k * o.h / enemyArt.SHEETS[hj].href * (aEscala(o) ? aEscala(o).esc : 1);
+      if (edificioNuevo(hj, 0)) dibujaEdificio(ctx, o, hj, 0, enemyArt.SHEETS[hj], base.x, base.y, kd, k, fl);
+      else enemyArt.drawFrame(ctx, hj, 0, 0, base.x, { bottomY: base.y }, kd, false, fl);
       drawHpBar(base.x, base.y - dh - 1.8 * k, k, o);
       return;
     }
@@ -4029,7 +4038,8 @@ function dibujarObstaculo(o) {
       // para mirar hacia donde va.
       const col = ((run.t * 3 + o.ph) | 0) % 4;
       const fl = !!(o.hitT && run.t - o.hitT < 0.09);   // impacto: el sprite entero destella
-      enemyArt.drawFrame(ctx, 'radar', col, 0, base.x, { bottomY: base.y }, k, o.vx < 0, fl);
+      if (edificioNuevo('radar', col)) dibujaEdificio(ctx, o, 'radar', col, enemyArt.SHEETS.radar, base.x, base.y, k, k, fl);
+      else enemyArt.drawFrame(ctx, 'radar', col, 0, base.x, { bottomY: base.y }, k, o.vx < 0, fl);
       drawHpBar(base.x, base.y - 6.2 * k, k, o);
       return;
     }

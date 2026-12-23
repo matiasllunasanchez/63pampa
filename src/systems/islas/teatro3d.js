@@ -7,10 +7,11 @@
 // visto desde 145 m es medio pixel.
 //
 // De lejos se apagan (LEJOS): los soldados primero; los buques, lo ultimo.
-import { grupoDe } from './avion3d.js';
+import { grupoDe, pedir } from './avion3d.js';
 import { pose } from './soldados.js';
 import * as mundo from './mundo.js';
 import { ahora as climaAhora } from './clima.js';
+import { upgrade } from '../../core/upgrade.js';
 
 const THREE = window.THREE || null;
 
@@ -18,6 +19,9 @@ const MEDIDA = { harrier: 14.5, t21: 117, t42: 125, log: 126, nido_rapier: 12, m
   deposito: 14, puesto: 8, pucara: 14.25, herc: 29.8, mb339: 10.97 };
 const ALTO = { soldado_corre: 3.4 };   // (×1,9: exagerado para que se lea)
 // LO DE TIERRA, EXAGERADO (como el pasillo): a la medida real una carpa desde la vista de arriba era un punto
+// CON UPGRADE, LAS ESTRUCTURAS FINAS (23/12, tools/blender/exportar_estructuras.py): la entera, la rota, y el largo en planta de la malla de
+// antes, que es el que fija el tamaño (asi miden lo mismo y el choque de teatro.js no se entera)
+const FINA = { carpa: ['carpa_fina', 'carpa_rota', 3.8104], deposito: ['deposito_fina', 'deposito_rota', 5.59], puesto: ['puesto_fina', 'puesto_rota', 3.44], radar: ['radar_fina', 'radar_rota', 6.1756] };
 const EXAGERA = { nido_rapier: 2, manpad: 2.2, camion_aa: 2, radar: 2, carpa: 2, deposito: 1.8, puesto: 2, harrier: 1.3 };
 const LEJOS = { soldado: 2500, pieza: 9000, buque: 22000, avion: 14000, trinchera: 4000, bandera: 6000 };
 const K = {};
@@ -25,6 +29,7 @@ let escena = null;
 
 function escala(clave, g) {
   if (K[clave]) return K[clave];
+  for (const m in FINA) if (clave === FINA[m][0] || clave === FINA[m][1]) return (K[clave] = MEDIDA[m] * (EXAGERA[m] || 1) / FINA[m][2]);
   const geo = g.children[0].geometry;
   geo.computeBoundingBox();
   const b = geo.boundingBox, sx = b.max.x - b.min.x, sy = b.max.y - b.min.y, sz = b.max.z - b.min.z;
@@ -169,14 +174,19 @@ export function frame(sc, E, cazas, cam, cha) {
   escena = sc;
   if (!E) return;
   for (const e of E.piezas) {
-    const g = grupo(e, e.malla);
+    const F = upgrade('elementos') ? FINA[e.malla] : null;
+    // (la rota entra a mitad del derrumbe, tapada por la explosion)
+    if (!e.vivo && e.__cae == null) e.__cae = performance.now(); else if (e.vivo) e.__cae = null;
+    const rota = F && !e.vivo && performance.now() - e.__cae > DERRUMBE_S * 450, g = grupo(e, F ? F[rota ? 1 : 0] : e.malla) || grupo(e, e.malla);
     if (!g || !lejos(g, cam, e.x, e.g, e.z, LEJOS.pieza)) continue;
     g.position.set(e.x, e.g, e.z); g.rotation.set(0, -e.rot, 0);
     // la pieza rota queda aplastada y ladeada — pero NO DE GOLPE (23/11, el autor: "hoy el edificio desaparece
     // completamente, si va a desaparecer que sea con una explosion acorde o que se incendie"): se DERRUMBA en
     // DERRUMBE_S (se hunde y se ladea mientras la explosion de estallido3d.js la tapa) y queda CARBONIZADA —
     // sus materiales se oscurecen hasta el negro quemado — con el fuego y el humo que le dejo el derribo encima.
-    const k = escala(e.malla, g);
+    if (F && e.vivo) pedir(F[1]);
+    const k = escala(e.__gk, g);
+    if (rota && e.__gk === F[1]) { g.scale.set(k, k, k); continue; }
     if (e.vivo) { g.scale.set(k, k, k); continue; }
     const ud = g.userData;
     if (ud.caeT == null) { ud.caeT = performance.now(); quemar(g); }
