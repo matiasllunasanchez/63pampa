@@ -16,6 +16,23 @@ anterior y se sube el número que corresponde:
 - **Y (menor):** contenido o funciones nuevas (modos, aviones, mecánicas, pantallas).
 - **Z (parche):** solo arreglos y ajustes, sin nada nuevo.
 
+## 0.32.0 — 23/12/2026 (Steam BuildID: pendiente)
+
+- **UPGRADE, prendido de fábrica:** mar, cielo, tierra, aviones, enemigos, buques, explosiones, fuego y lluvia dibujados de nuevo, con la luz de cada clima. Se apaga en OPCIONES → VIDEO.
+- **Tormenta:** el frente tiene volumen, hay olas gigantes y gotas en el vidrio.
+- **Volar al ras** levanta agua a los costados del avión, y en tierra, polvo y pasto.
+- **Piruetas** con más poses, para que el giro sea continuo.
+- **Choque y eyección** nuevos, y carga de combustible en vuelo con manguera y canasta.
+- **Sonidos** de agua para bombas, disparos y animales, y de las llaves del selector de armas.
+- **Nueve pilotos nuevos,** y cara seria cuando estás en acción.
+- **RASANTE:** el escudo que gastaste se ve en el reloj de SALUD, y ya no hay un cartel sobre el avión.
+- **Avisos en vuelo** en una sola caja, con un color según la gravedad.
+- **Miras, radares y selector de armas** rediseñados.
+- **Menús:** la misma letra en todos, HISTORIA y el libro de vuelo en papel, y la base con sus aviones en DIFICULTAD.
+- **Arranque:** el fichín, rehecho en pixel art.
+- **Rendimiento:** menos memoria al cambiar de avión, menús y pausa más livianos, y LAS ISLAS con menos trabajo por cuadro y un tirón más corto al entrar.
+- **Arreglos:** las luces de los enemigos ya no se ven a través de la roca; la mira del cañón ya no queda oculta en CICLO desde el despegue.
+
 ## 0.31.0 — 22/12/2026 (Steam BuildID: 27599352)
 
 - **Super Étendard:** tablero propio, negro con pantalla verde, y su mira, verde y de esquinas rectas, en todos los modos.
