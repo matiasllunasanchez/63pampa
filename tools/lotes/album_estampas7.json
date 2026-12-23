@@ -1,0 +1,20 @@
+[
+ {
+  "out": "assets/source/album/estampas/mision_r6_c.png",
+  "prompt": "A grey green and blue camouflaged SP-2H Neptune naval patrol aircraft flying low under heavy dark storm clouds over a raging South Atlantic sea, searching for orange covered inflatable life rafts with survivors inside. Two propeller engines and two small jet pods under the wings, wing tip tanks, long tail boom behind the fin, tall fin, glazed nose, light blue and white Argentine roundels. A thin white smoke marker rises from the water. Clean dark outline, flat shaded volumes, muted colors, dramatic and technically accurate, no text, no letters.",
+  "input": "assets/source/album/estampas/maqueta_r6.png",
+  "strength": 0.3,
+  "style": "rd_core__default",
+  "w": 192,
+  "h": 144
+ },
+ {
+  "out": "assets/source/album/estampas/mision_r6_d.png",
+  "prompt": "A grey green and blue camouflaged SP-2H Neptune naval patrol aircraft flying low under heavy dark storm clouds over a raging South Atlantic sea, searching for orange covered inflatable life rafts with survivors inside. Two propeller engines and two small jet pods under the wings, wing tip tanks, long tail boom behind the fin, tall fin, glazed nose, light blue and white Argentine roundels. A thin white smoke marker rises from the water. Clean dark outline, flat shaded volumes, muted colors, dramatic and technically accurate, no text, no letters.",
+  "input": "assets/source/album/estampas/maqueta_r6.png",
+  "strength": 0.5,
+  "style": "rd_core__default",
+  "w": 192,
+  "h": 144
+ }
+]

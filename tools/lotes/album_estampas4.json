@@ -1,0 +1,62 @@
+[
+ {
+  "out": "assets/source/album/estampas/canon_c.png",
+  "prompt": "A 20 mm fighter jet cannon removed from the aircraft, exact side view, laid diagonally: a very long thin smooth plain steel barrel twice as long as the body, a plain rectangular box receiver with no grips, no stock, no trigger, no bipod and no sights, a round drum shaped belt feeder on top of the receiver, a straight belt of large brass 20 mm shells hanging down from the feeder. Aircraft internal gun, not an infantry machine gun. Clean dark outline, flat shaded volumes, muted military colors, strong readable silhouette, highly detailed and technically accurate. On a plain white background, whole object inside the frame with wide margins, no ground, no shadow, no text, no letters.",
+  "style": "rd_core__default",
+  "w": 128,
+  "h": 128,
+  "remove_bg": true
+ },
+ {
+  "out": "assets/source/album/estampas/canon_d.png",
+  "prompt": "Close-up of the wing root of a sand and dark green camouflaged A-4 Skyhawk jet: the long thin steel barrel of the 20 mm cannon sticks forward out of the wing leading edge next to the fuselage and the air intake, soot stains behind the muzzle, an open access panel shows the belt of big brass 20 mm shells jammed inside. Only this cut-out section of the aircraft is shown. Clean dark outline, flat shaded volumes, muted military colors, strong readable silhouette, highly detailed and technically accurate. On a plain white background, whole object inside the frame with wide margins, no ground, no shadow, no text, no letters.",
+  "style": "rd_core__default",
+  "w": 128,
+  "h": 128,
+  "remove_bg": true,
+  "refs": [
+   "assets/source/album/libro/a4c_b.png"
+  ]
+ },
+ {
+  "out": "assets/source/album/estampas/canon_e.png",
+  "prompt": "An open gun bay in the wing root of a camouflaged jet fighter seen from above at three-quarter angle: inside lies a long 20 mm aircraft cannon with a slim steel barrel pointing forward, a round belt feeder, a metal feed chute full of large brass shells, and one bent shell jammed crosswise. The removed panel with screws lies beside it. Clean dark outline, flat shaded volumes, muted military colors, strong readable silhouette, highly detailed and technically accurate. On a plain white background, whole object inside the frame with wide margins, no ground, no shadow, no text, no letters.",
+  "style": "rd_core__default",
+  "w": 128,
+  "h": 128,
+  "remove_bg": true,
+  "refs": [
+   "assets/source/album/libro/a4c_b.png"
+  ]
+ },
+ {
+  "out": "assets/source/album/estampas/trabada_a.png",
+  "prompt": "A dark green 1000 pound iron bomb with a yellow band hanging crooked under the wing of a sand and dark green camouflaged jet: the rear hook of the bomb rack has released and the tail of the bomb droops down, but the front hook is still holding it. Side view, close-up of the wing pylon, the bomb rack with its two steel hooks and the bomb. Only this cut-out section of the wing is shown. Clean dark outline, flat shaded volumes, muted military colors, strong readable silhouette, highly detailed and technically accurate. On a plain white background, whole object inside the frame with wide margins, no ground, no shadow, no text, no letters.",
+  "style": "rd_core__default",
+  "w": 128,
+  "h": 128,
+  "remove_bg": true,
+  "refs": [
+   "assets/source/album/libro/a4c_b.png"
+  ]
+ },
+ {
+  "out": "assets/source/album/estampas/trabada_b.png",
+  "prompt": "A sand and dark green camouflaged A-4 Skyhawk jet flying, seen from the side and slightly below, with one big dark green bomb with a yellow band still stuck under its belly on the pylon, hanging tilted nose down, half released. Clean dark outline, flat shaded volumes, muted military colors, strong readable silhouette, highly detailed and technically accurate. On a plain white background, whole object inside the frame with wide margins, no ground, no shadow, no text, no letters.",
+  "style": "rd_core__default",
+  "w": 128,
+  "h": 128,
+  "remove_bg": true,
+  "refs": [
+   "assets/source/album/libro/a4c_b.png"
+  ]
+ },
+ {
+  "out": "assets/source/album/estampas/trabada_c.png",
+  "prompt": "Detail of an aircraft bomb rack seen from the front quarter: a grey steel ejector rack with two hooks, one hook open and the other jammed shut on the suspension lug of a dark green iron bomb with a yellow band, the bomb hanging at a steep angle from the single jammed hook. Clean dark outline, flat shaded volumes, muted military colors, strong readable silhouette, highly detailed and technically accurate. On a plain white background, whole object inside the frame with wide margins, no ground, no shadow, no text, no letters.",
+  "style": "rd_core__default",
+  "w": 128,
+  "h": 128,
+  "remove_bg": true
+ }
+]

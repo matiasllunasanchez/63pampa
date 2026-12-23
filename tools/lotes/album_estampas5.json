@@ -1,0 +1,55 @@
+[
+ {
+  "out": "assets/source/album/estampas/canon_f.png",
+  "prompt": "A 20 mm aircraft cannon removed from a jet fighter, lying diagonally: long smooth steel barrel, a gas tube above it, a rectangular machined steel receiver, a round feeder on top and a curved belt of big brass 20 mm shells feeding into it. Machined metal highlights, bolts and rivets. Aircraft internal gun, no grips, no stock, no trigger. Clean dark outline, flat shaded volumes, muted military colors, strong readable silhouette, highly detailed and technically accurate. On a plain white background, whole object inside the frame with wide margins, no ground, no shadow, no text, no letters.",
+  "input": "assets/source/album/estampas/maqueta_canon.png",
+  "strength": 0.4,
+  "style": "rd_core__default",
+  "w": 128,
+  "h": 128,
+  "remove_bg": true
+ },
+ {
+  "out": "assets/source/album/estampas/canon_g.png",
+  "prompt": "A 20 mm aircraft cannon removed from a jet fighter, lying diagonally: long smooth steel barrel, a gas tube above it, a rectangular machined steel receiver, a round feeder on top and a curved belt of big brass 20 mm shells feeding into it. Machined metal highlights, bolts and rivets. Aircraft internal gun, no grips, no stock, no trigger. Clean dark outline, flat shaded volumes, muted military colors, strong readable silhouette, highly detailed and technically accurate. On a plain white background, whole object inside the frame with wide margins, no ground, no shadow, no text, no letters.",
+  "input": "assets/source/album/estampas/maqueta_canon.png",
+  "strength": 0.6,
+  "style": "rd_core__default",
+  "w": 128,
+  "h": 128,
+  "remove_bg": true
+ },
+ {
+  "out": "assets/source/album/estampas/fallas_b.png",
+  "prompt": "A parked sand and dark green camouflaged A-4 Skyhawk jet with its landing gear down, seen from the side at three-quarter angle, the whole aircraft visible, engine access panel open on the rear fuselage, a mechanic in green overalls standing on a small yellow ladder reaching into it with a tool, a red toolbox beside the wheel. Clean dark outline, flat shaded volumes, muted military colors, strong readable silhouette, highly detailed and technically accurate. On a plain white background, whole object inside the frame with wide margins, no ground, no shadow, no text, no letters.",
+  "refs": [
+   "assets/source/album/libro/a4c_b.png"
+  ],
+  "style": "rd_core__default",
+  "w": 128,
+  "h": 128,
+  "remove_bg": true
+ },
+ {
+  "out": "assets/source/album/estampas/fallas_c.png",
+  "prompt": "A sand and dark green camouflaged A-4 Skyhawk jet on the ground with the tail section removed and the grey jet engine pulled halfway out on a trolley, one mechanic in overalls working on it, the cockpit, nose and wing clearly visible. Clean dark outline, flat shaded volumes, muted military colors, strong readable silhouette, highly detailed and technically accurate. On a plain white background, whole object inside the frame with wide margins, no ground, no shadow, no text, no letters.",
+  "refs": [
+   "assets/source/album/libro/a4c_b.png"
+  ],
+  "style": "rd_core__default",
+  "w": 128,
+  "h": 128,
+  "remove_bg": true
+ },
+ {
+  "out": "assets/source/album/estampas/fallas_d.png",
+  "prompt": "The front half of a camouflaged A-4 Skyhawk jet with open canopy, landing gear down, bullet holes patched with bare metal squares on the fuselage, an open panel with loose wires, a mechanic in overalls kneeling on the wing root repairing it with a wrench. Clean dark outline, flat shaded volumes, muted military colors, strong readable silhouette, highly detailed and technically accurate. On a plain white background, whole object inside the frame with wide margins, no ground, no shadow, no text, no letters.",
+  "refs": [
+   "assets/source/album/libro/a4c_b.png"
+  ],
+  "style": "rd_core__default",
+  "w": 128,
+  "h": 128,
+  "remove_bg": true
+ }
+]

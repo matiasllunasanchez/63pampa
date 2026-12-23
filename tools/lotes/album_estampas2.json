@@ -1,0 +1,180 @@
+[
+ {
+  "out": "assets/source/album/estampas/espoletas_b.png",
+  "prompt": "Close view of an olive green aerial bomb pointing left with a yellow ring near the front. At the very tip of its pointed nose, exactly on the axis of the bomb, a round steel mechanical fuze is screwed in with a small two-blade propeller vane on its front end. A mechanic gloved hand turns the fuze with a wrench. Clean dark outline, flat shaded volumes, muted military colors, strong readable silhouette, highly detailed and technically accurate. On a plain white background, whole object inside the frame with wide margins, no ground, no shadow, no text, no letters.",
+  "style": "rd_core__default",
+  "w": 128,
+  "h": 128,
+  "remove_bg": true
+ },
+ {
+  "out": "assets/source/album/estampas/rasante_b.png",
+  "prompt": "A sand and dark green camouflaged A-4 Skyhawk like the reference racing left to right just one metre above a strip of dark blue sea with waves, side view, a tall long white curtain of spray rising from the water behind the jet. The strip of sea fills the bottom of the picture. Clean dark outline, flat shaded volumes, muted military colors, strong readable silhouette, highly detailed and technically accurate. On a plain white background, whole object inside the frame with wide margins, no ground, no shadow, no text, no letters.",
+  "style": "rd_core__default",
+  "w": 128,
+  "h": 128,
+  "remove_bg": true,
+  "refs": [
+   "assets/source/album/libro/a4c_b.png"
+  ]
+ },
+ {
+  "out": "assets/source/album/estampas/fallas_b.png",
+  "prompt": "The open engine bay in the rear fuselage of a camouflaged jet, side view: two round access doors hanging open, a cylindrical jet engine with pipes and cables inside, dark oil dripping, a mechanic in olive overalls seen from behind on a small step ladder working inside with a wrench, a lit work lamp. Clean dark outline, flat shaded volumes, muted military colors, strong readable silhouette, highly detailed and technically accurate. On a plain white background, whole object inside the frame with wide margins, no ground, no shadow, no text, no letters.",
+  "style": "rd_core__default",
+  "w": 128,
+  "h": 128,
+  "remove_bg": true
+ },
+ {
+  "out": "assets/source/album/estampas/vuelta_b.png",
+  "prompt": "An A-4 Skyhawk like the reference parked on its landing gear between two flights: a big olive green military fuel tanker truck, as long as the jet, parked right behind it with a thick hose connected to the fuselage, and two mechanics in front pushing a low trolley with one large green bomb. Clean dark outline, flat shaded volumes, muted military colors, strong readable silhouette, highly detailed and technically accurate. On a plain white background, whole object inside the frame with wide margins, no ground, no shadow, no text, no letters.",
+  "style": "rd_core__default",
+  "w": 128,
+  "h": 128,
+  "remove_bg": true,
+  "refs": [
+   "assets/source/album/libro/a4c_b.png"
+  ]
+ },
+ {
+  "out": "assets/source/album/estampas/tracker_b.png",
+  "prompt": "Grumman S-2 Tracker carrier aircraft, land plane, side three-quarter view in flight: short deep fuselage with a blunt rounded nose and flat bottom, wide cockpit with bulged side windows, straight wings mounted on top of the fuselage, two big round radial engine nacelles under the wings reaching far back, tall rectangular single tail fin, a thin tail boom sting, light grey paint, small light blue and white round insignia. Not a seaplane. Clean dark outline, flat shaded volumes, muted military colors, strong readable silhouette, highly detailed and technically accurate. On a plain white background, whole object inside the frame with wide margins, no ground, no shadow, no text, no letters.",
+  "style": "rd_core__default",
+  "w": 128,
+  "h": 128,
+  "remove_bg": true
+ },
+ {
+  "out": "assets/source/album/estampas/terreno_b.png",
+  "prompt": "A worn paper chart unfolded on a table showing exactly the islands of the reference silhouette, same coastline and same orientation, land in pale ochre and sea in light blue, two pencil flight lines crossing, a metal ruler, a pencil and an old round stopwatch lying on the edges of the chart. Clean dark outline, flat shaded volumes, muted military colors, strong readable silhouette, highly detailed and technically accurate. On a plain white background, whole object inside the frame with wide margins, no ground, no shadow, no text, no letters.",
+  "style": "rd_core__default",
+  "w": 128,
+  "h": 128,
+  "remove_bg": true,
+  "refs": [
+   "assets/source/album/estampas/refs/islas.png"
+  ]
+ },
+ {
+  "out": "assets/source/album/estampas/mision_r6_b.png",
+  "prompt": "The twin-engine naval patrol plane of the reference flying low under heavy dark clouds, over several orange round life rafts on a stormy dark sea, a column of white marker smoke rising beside the rafts. Clean dark outlines, flat shaded volumes, muted cold South Atlantic palette, dramatic but realistic composition of a real 1982 event, one clear focal point. No text, no letters, no watermark, no faces in close-up.",
+  "style": "rd_core__default",
+  "w": 192,
+  "h": 144,
+  "refs": [
+   "assets/source/album/estampas/refs/neptune.png"
+  ]
+ },
+ {
+  "out": "assets/source/album/estampas/mision_r1_b.png",
+  "prompt": "The white anti-ship missile of the reference flying perfectly level a couple of metres above the waves with a bright flame at its tail, big in the foreground, heading to the right toward the grey destroyer of the second reference on the horizon. Low rain clouds. Clean dark outlines, flat shaded volumes, muted cold South Atlantic palette, dramatic but realistic composition of a real 1982 event, one clear focal point. No text, no letters, no watermark, no faces in close-up.",
+  "style": "rd_core__default",
+  "w": 192,
+  "h": 144,
+  "refs": [
+   "assets/source/historieta/invincible/refs/exocet.png",
+   "assets/source/album/estampas/refs/t42.png"
+  ]
+ },
+ {
+  "out": "assets/source/album/estampas/mision_r2_b.png",
+  "prompt": "Wide side view of the grey destroyer of the reference filling the frame. A small jagged black hole in the middle of its hull near the waterline with bent plates, light grey smoke coming out. On the far side, behind the ship, a tall white column of water where a bomb has just burst in the sea. Clean dark outlines, flat shaded volumes, muted cold South Atlantic palette, dramatic but realistic composition of a real 1982 event, one clear focal point. No text, no letters, no watermark, no faces in close-up.",
+  "style": "rd_core__default",
+  "w": 192,
+  "h": 144,
+  "refs": [
+   "assets/source/album/estampas/refs/t42.png"
+  ]
+ },
+ {
+  "out": "assets/source/album/estampas/mision_aermacchi_b.png",
+  "prompt": "The small straight-wing jet trainer of the reference, brown and green camouflage, flying low and turning around a brown treeless headland; beyond it a narrow bay full of anchored grey warships and landing ships, tracer lines rising from them. Clean dark outlines, flat shaded volumes, muted cold South Atlantic palette, dramatic but realistic composition of a real 1982 event, one clear focal point. No text, no letters, no watermark, no faces in close-up.",
+  "style": "rd_core__default",
+  "w": 192,
+  "h": 144,
+  "refs": [
+   "assets/source/album/estampas/refs/mb339.png"
+  ]
+ },
+ {
+  "out": "assets/source/album/estampas/mision_patin_b.png",
+  "prompt": "The dark green helicopter of the reference, with a single main rotor of only two blades, hovering so low that its landing skid is sunk in the rough cold sea, a man in the water clinging to the skid, a mechanic reaching down from the open side door, spray. Clean dark outlines, flat shaded volumes, muted cold South Atlantic palette, dramatic but realistic composition of a real 1982 event, one clear focal point. No text, no letters, no watermark, no faces in close-up.",
+  "style": "rd_core__default",
+  "w": 192,
+  "h": 144,
+  "refs": [
+   "assets/source/album/estampas/refs/uh1h.png"
+  ]
+ },
+ {
+  "out": "assets/source/album/estampas/mision_howard_b.png",
+  "prompt": "A hillside seen from behind a soldier in olive green coat and helmet who aims a thick shoulder-launched missile tube at the sky; a small missile with a continuous white smoke trail climbs from the tube to a grey jump jet flying low over the bay, one of its wings breaking off. A small settlement by the water. Clean dark outlines, flat shaded volumes, muted cold South Atlantic palette, dramatic but realistic composition of a real 1982 event, one clear focal point. No text, no letters, no watermark, no faces in close-up.",
+  "style": "rd_core__default",
+  "w": 192,
+  "h": 144
+ },
+ {
+  "out": "assets/source/album/estampas/mision_scouts_b.png",
+  "prompt": "Two small helicopters like the reference, round glass nose, thin tail boom, skids and exposed engine on top, dark olive, flying very low over brown hills under a thick low cloud ceiling, tracer lines passing close to them. Clean dark outlines, flat shaded volumes, muted cold South Atlantic palette, dramatic but realistic composition of a real 1982 event, one clear focal point. No text, no letters, no watermark, no faces in close-up.",
+  "style": "rd_core__default",
+  "w": 192,
+  "h": 144,
+  "refs": [
+   "assets/source/album/estampas/refs/scout.png"
+  ]
+ },
+ {
+  "out": "assets/source/album/estampas/mision_glamorgan_b.png",
+  "prompt": "Night on a dark coastal road: a long ribbed metal box, tilted only slightly upwards on a flatbed trailer, seen from the side; a white missile has just left it almost horizontally toward the sea on the right, with a long bright orange flame lighting the trailer, the ground and three crouching men. Far away on the horizon the dark outline of a ship. Clean dark outlines, flat shaded volumes, muted cold South Atlantic palette, dramatic but realistic composition of a real 1982 event, one clear focal point. No text, no letters, no watermark, no faces in close-up.",
+  "style": "rd_core__default",
+  "w": 192,
+  "h": 144,
+  "refs": [
+   "assets/source/historieta/invincible/refs/exocet.png"
+  ]
+ },
+ {
+  "out": "assets/source/album/estampas/mision_r5_b.png",
+  "prompt": "The light aircraft carrier of the reference seen from the side, with its ski-jump ramp at the bow, long island and two funnels, hit amidships and burning with a tall column of black smoke. In the sky above the sea two camouflaged A-4 Skyhawks like the second reference fly away low, small. Clean dark outlines, flat shaded volumes, muted cold South Atlantic palette, dramatic but realistic composition of a real 1982 event, one clear focal point. No text, no letters, no watermark, no faces in close-up.",
+  "style": "rd_core__default",
+  "w": 192,
+  "h": 144,
+  "refs": [
+   "assets/source/historieta/invincible/refs/invincible.png",
+   "assets/source/album/libro/a4c_b.png"
+  ]
+ },
+ {
+  "out": "assets/source/album/estampas/buque_glasgow_b.png",
+  "prompt": "The grey Type 42 destroyer of the references seen from the stern quarter: flight deck and hangar close to us, aft white round radome, one wide funnel, big double bedstead lattice radar on top of the forward mast. Three-quarter view at sea, small waves and a white bow wave, whole ship inside the frame, large in the picture. Clean dark outlines, flat shaded volumes, muted cold South Atlantic palette, dramatic but realistic composition of a real 1982 event, one clear focal point. No text, no letters, no watermark, no faces in close-up.",
+  "style": "rd_core__default",
+  "w": 192,
+  "h": 144,
+  "refs": [
+   "assets/source/album/estampas/refs/t42.png",
+   "assets/source/album/estampas/buque_sheffield.png"
+  ]
+ },
+ {
+  "out": "assets/source/album/estampas/buque_ardent_b.png",
+  "prompt": "The 1970s grey Type 21 frigate of the reference: long low hull with raised bow, one round gun turret on the foredeck, a square bridge with a row of windows, a tall thin mast with radar, one broad funnel leaning backwards, a hangar and flight deck aft. Three-quarter view at sea, small waves and a white bow wave, whole ship inside the frame, large in the picture. Clean dark outlines, flat shaded volumes, muted cold South Atlantic palette, dramatic but realistic composition of a real 1982 event, one clear focal point. No text, no letters, no watermark, no faces in close-up.",
+  "style": "rd_core__default",
+  "w": 192,
+  "h": 144,
+  "refs": [
+   "assets/source/album/estampas/refs/t21.png"
+  ]
+ },
+ {
+  "out": "assets/source/album/estampas/buque_invincible_b.png",
+  "prompt": "The light aircraft carrier of the references: long flat flight deck ending at the bow in an upward curved ski-jump ramp clearly visible, a long island with two separate funnels, a mast and white round radomes, a few small dark grey jump jets parked on deck. Three-quarter view at sea, small waves and a white bow wave, whole ship inside the frame, large in the picture. Clean dark outlines, flat shaded volumes, muted cold South Atlantic palette, dramatic but realistic composition of a real 1982 event, one clear focal point. No text, no letters, no watermark, no faces in close-up.",
+  "style": "rd_core__default",
+  "w": 192,
+  "h": 144,
+  "refs": [
+   "assets/source/historieta/invincible/refs/invincible.png",
+   "assets/source/album/estampas/refs/cv.png"
+  ]
+ }
+]

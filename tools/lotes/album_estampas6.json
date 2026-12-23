@@ -1,0 +1,29 @@
+[
+ {
+  "out": "assets/source/album/estampas/seadart_a.png",
+  "prompt": "A British naval twin-arm surface to air missile launcher from 1982: a round grey pedestal with two arms raised at 45 degrees, each arm holding one long slim white guided missile with a pointed nose cone inside a ring shaped air intake, thin long fins along the body and a thicker booster at the tail. Clean dark outline, flat shaded volumes, muted military colors, strong readable silhouette, highly detailed and technically accurate. On a plain white background, whole object inside the frame with wide margins, no ground, no shadow, no text, no letters.",
+  "style": "rd_core__default",
+  "w": 128,
+  "h": 128,
+  "remove_bg": true
+ },
+ {
+  "out": "assets/source/album/estampas/seadart_b.png",
+  "prompt": "One long slim white naval guided missile just leaving a grey twin-arm ship launcher, seen from the side at a steep climbing angle, bright booster flame and smoke, ring shaped air intake at the nose, long thin fins, second missile still on the other arm. Clean dark outline, flat shaded volumes, muted military colors, strong readable silhouette, highly detailed and technically accurate. On a plain white background, whole object inside the frame with wide margins, no ground, no shadow, no text, no letters.",
+  "style": "rd_core__default",
+  "w": 128,
+  "h": 128,
+  "remove_bg": true
+ },
+ {
+  "out": "assets/source/album/estampas/fallas_e.png",
+  "prompt": "A parked sand and dark green camouflaged A-4 Skyhawk jet with its landing gear down, three-quarter side view, the whole aircraft visible, an open access panel on the fuselage, a mechanic in green overalls standing on a small ladder reaching into it with a tool, a red toolbox beside the wheel. Clean dark outline, flat shaded volumes, muted military colors, strong readable silhouette, highly detailed and technically accurate. On a plain white background, whole object inside the frame with wide margins, no ground, no shadow, no text, no letters.",
+  "refs": [
+   "assets/source/album/libro/a4c_b.png"
+  ],
+  "style": "rd_core__default",
+  "w": 128,
+  "h": 128,
+  "remove_bg": true
+ }
+]

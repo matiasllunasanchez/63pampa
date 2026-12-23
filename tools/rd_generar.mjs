@@ -41,6 +41,7 @@ async function generar(t) {
   const cuerpo = { prompt: t.prompt, prompt_style: t.style || 'rd_core__default', width: t.w, height: t.h, num_images: 1, upload_outputs: true };
   if (t.refs && t.refs.length) cuerpo.reference_images = t.refs.map(b64);
   if (t.seed != null) cuerpo.seed = t.seed;
+  if (t.remove_bg) cuerpo.remove_bg = true;   // (19/12, las estampitas: el dibujo suelto, sin fondo)
   // (13/12) MAQUETA: una imagen de partida (los aviones del juego pegados sobre un fondo) que el modelo redibuja (img2img)
   if (t.input) cuerpo.input_image = b64(t.input);
   if (t.strength != null) cuerpo.strength = t.strength;

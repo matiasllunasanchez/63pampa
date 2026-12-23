@@ -1,0 +1,50 @@
+[
+ {
+  "out": "assets/source/album/estampas/mision_aermacchi_c.png",
+  "prompt": "The jet trainer of the reference, exactly the same aircraft: sharply pointed solid black-tipped nose with no hole in it, long two-seat bubble canopy, straight wings with tip tanks, small air intakes at the wing roots, brown and green camouflage. It flies low past a brown treeless headland; beyond it a narrow bay full of anchored grey warships and landing ships, tracer lines rising from them. Clean dark outlines, flat shaded volumes, muted cold South Atlantic palette, dramatic but realistic composition of a real 1982 event, one clear focal point. No text, no letters, no watermark, no faces in close-up.",
+  "style": "rd_core__default",
+  "w": 192,
+  "h": 144,
+  "refs": [
+   "assets/source/album/estampas/refs/mb339.png"
+  ]
+ },
+ {
+  "out": "assets/source/album/estampas/rasante_c.png",
+  "prompt": "A sand and dark green camouflaged A-4 Skyhawk like the reference racing just one metre above a dark blue sea, side view, the jet large in the picture, a tall long white curtain of spray rising from the water behind it, pale grey sky. Clean dark outlines, flat shaded volumes, muted cold South Atlantic palette, dramatic but realistic composition of a real 1982 event, one clear focal point. No text, no letters, no watermark, no faces in close-up.",
+  "style": "rd_core__default",
+  "w": 128,
+  "h": 128,
+  "refs": [
+   "assets/source/album/libro/a4c_b.png"
+  ]
+ },
+ {
+  "out": "assets/source/album/estampas/vuelta_c.png",
+  "prompt": "An airfield apron: an A-4 Skyhawk like the reference parked on its landing gear in the middle, seen from the side; in the background behind it an olive green fuel tanker truck with a hose running to the jet; in front two mechanics push a low trolley with one large green bomb toward the wing. Grey concrete, pale sky. Clean dark outlines, flat shaded volumes, muted cold South Atlantic palette, dramatic but realistic composition of a real 1982 event, one clear focal point. No text, no letters, no watermark, no faces in close-up.",
+  "style": "rd_core__default",
+  "w": 128,
+  "h": 128,
+  "refs": [
+   "assets/source/album/libro/a4c_b.png"
+  ]
+ },
+ {
+  "out": "assets/source/album/estampas/tracker_c.png",
+  "prompt": "A stubby twin-engine propeller naval patrol land plane flying, side view from the left: tall short fuselage with a flat belly and a blunt snub nose, two side by side cockpit windows high above the nose, straight wing on top of the fuselage, one big round radial engine nacelle hanging under each wing, very tall squared single fin, a thin horizontal pole sticking out behind the tail, landing gear retracted, light grey paint with a small light blue, white and light blue round insignia. Clean dark outline, flat shaded volumes, muted military colors, strong readable silhouette, highly detailed and technically accurate. On a plain white background, whole object inside the frame with wide margins, no ground, no shadow, no text, no letters.",
+  "style": "rd_core__default",
+  "w": 128,
+  "h": 128,
+  "remove_bg": true
+ },
+ {
+  "out": "assets/source/album/estampas/buque_invincible_c.png",
+  "prompt": "The light aircraft carrier of the references seen from the front quarter: in the foreground the bow, where the flat flight deck curves strongly upward into a big ski-jump ramp; behind it the long flat deck with a few small dark grey jump jets, and on the side a long island with two separate funnels, a mast and white round radomes. At sea, small waves and a white bow wave, whole ship inside the frame. Clean dark outlines, flat shaded volumes, muted cold South Atlantic palette, dramatic but realistic composition of a real 1982 event, one clear focal point. No text, no letters, no watermark, no faces in close-up.",
+  "style": "rd_core__default",
+  "w": 192,
+  "h": 144,
+  "refs": [
+   "assets/libro/fotos/invincible.png"
+  ]
+ }
+]

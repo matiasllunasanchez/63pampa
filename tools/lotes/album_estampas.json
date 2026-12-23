@@ -1,0 +1,357 @@
+[
+ {
+  "out": "assets/source/album/estampas/eyeccion.png",
+  "prompt": "An ejection seat firing out of a small attack jet cockpit: the pilot strapped upright in a tall boxy seat with helmet and oxygen mask, legs tucked, bright rocket flame and white smoke column under the seat, a shattered clear canopy tumbling beside it. Clean dark outline, flat shaded volumes, muted military colors, strong readable silhouette, highly detailed and technically accurate. On a plain white background, whole object inside the frame with wide margins, no ground, no shadow, no text, no letters.",
+  "style": "rd_core__default",
+  "w": 128,
+  "h": 128,
+  "remove_bg": true
+ },
+ {
+  "out": "assets/source/album/estampas/seacat.png",
+  "prompt": "A naval missile launcher: a pale sea-green boxy pedestal with two arms, carrying four short stubby white missiles pointing up, each with a red nose tip and four big swept black cruciform wings in the middle, thin black guard rails around them. Clean dark outline, flat shaded volumes, muted military colors, strong readable silhouette, highly detailed and technically accurate. On a plain white background, whole object inside the frame with wide margins, no ground, no shadow, no text, no letters.",
+  "style": "rd_core__default",
+  "w": 128,
+  "h": 128,
+  "remove_bg": true
+ },
+ {
+  "out": "assets/source/album/estampas/seawolf.png",
+  "prompt": "A light grey naval missile launcher: a chunky pedestal mount with six rectangular box tubes, three stacked on each side of a central column, lids open, one slim white pointed missile with long narrow fins leaving the top tube with a short flame. Clean dark outline, flat shaded volumes, muted military colors, strong readable silhouette, highly detailed and technically accurate. On a plain white background, whole object inside the frame with wide margins, no ground, no shadow, no text, no letters.",
+  "style": "rd_core__default",
+  "w": 128,
+  "h": 128,
+  "remove_bg": true
+ },
+ {
+  "out": "assets/source/album/estampas/radar.png",
+  "prompt": "The top of a grey British destroyer: a mast carrying a very large rectangular double bedstead radar antenna made of open lattice, two grids stacked one above the other, and beside it a big smooth white spherical radome on the superstructure. Clean dark outline, flat shaded volumes, muted military colors, strong readable silhouette, highly detailed and technically accurate. On a plain white background, whole object inside the frame with wide margins, no ground, no shadow, no text, no letters.",
+  "style": "rd_core__default",
+  "w": 128,
+  "h": 128,
+  "remove_bg": true
+ },
+ {
+  "out": "assets/source/album/estampas/espoletas.png",
+  "prompt": "Close view of the nose of an olive green aerial bomb with a yellow ring, a metal mechanical fuze screwed in the tip with a small propeller vane and a graduated dial, a mechanic hand with a wrench adjusting it. Clean dark outline, flat shaded volumes, muted military colors, strong readable silhouette, highly detailed and technically accurate. On a plain white background, whole object inside the frame with wide margins, no ground, no shadow, no text, no letters.",
+  "style": "rd_core__default",
+  "w": 128,
+  "h": 128,
+  "remove_bg": true
+ },
+ {
+  "out": "assets/source/album/estampas/metralla.png",
+  "prompt": "A sand and dark green camouflaged A-4 Skyhawk jet seen from the front and slightly below, firing two cannons placed at the wing roots next to the fuselage, two bright muzzle flashes and tracer lines, brass shell cases falling under the wings, a long refuelling probe on the nose. Clean dark outline, flat shaded volumes, muted military colors, strong readable silhouette, highly detailed and technically accurate. On a plain white background, whole object inside the frame with wide margins, no ground, no shadow, no text, no letters.",
+  "style": "rd_core__default",
+  "w": 128,
+  "h": 128,
+  "remove_bg": true,
+  "refs": [
+   "assets/source/album/libro/a4c_b.png"
+  ]
+ },
+ {
+  "out": "assets/source/album/estampas/canon.png",
+  "prompt": "A dismounted 20 mm aircraft autocannon lying diagonally: long slim steel barrel, compact dark receiver, a curved metal link belt of big brass 20 mm rounds feeding into it, one bent cartridge jammed in the open breech. Clean dark outline, flat shaded volumes, muted military colors, strong readable silhouette, highly detailed and technically accurate. On a plain white background, whole object inside the frame with wide margins, no ground, no shadow, no text, no letters.",
+  "style": "rd_core__default",
+  "w": 128,
+  "h": 128,
+  "remove_bg": true
+ },
+ {
+  "out": "assets/source/album/estampas/fideos.png",
+  "prompt": "An old heavy cast metal pasta cutting machine with rollers and a big hand crank, a sheet of shiny silver aluminium foil going in at the top and coming out at the bottom as many thin silver ribbons piling up like noodles. Clean dark outline, flat shaded volumes, muted military colors, strong readable silhouette, highly detailed and technically accurate. On a plain white background, whole object inside the frame with wide margins, no ground, no shadow, no text, no letters.",
+  "style": "rd_core__default",
+  "w": 128,
+  "h": 128,
+  "remove_bg": true
+ },
+ {
+  "out": "assets/source/album/estampas/chafitas.png",
+  "prompt": "A homemade paper wrapped cartridge tied with adhesive tape, burst open, spilling a cloud of short thin silver aluminium strips, a small bundle of strips beside it. Clean dark outline, flat shaded volumes, muted military colors, strong readable silhouette, highly detailed and technically accurate. On a plain white background, whole object inside the frame with wide margins, no ground, no shadow, no text, no letters.",
+  "style": "rd_core__default",
+  "w": 128,
+  "h": 128,
+  "remove_bg": true
+ },
+ {
+  "out": "assets/source/album/estampas/chapa.png",
+  "prompt": "A curved camouflaged aircraft fuselage panel with bullet holes, patched with a new bare aluminium plate held by neat rows of rivets, a rivet gun resting on it. Clean dark outline, flat shaded volumes, muted military colors, strong readable silhouette, highly detailed and technically accurate. On a plain white background, whole object inside the frame with wide margins, no ground, no shadow, no text, no letters.",
+  "style": "rd_core__default",
+  "w": 128,
+  "h": 128,
+  "remove_bg": true
+ },
+ {
+  "out": "assets/source/album/estampas/chapa_entera.png",
+  "prompt": "A freshly repaired sand and dark green A-4 Skyhawk parked on tall landing gear, seen in three-quarter front view, clean and whole, a ladder at the cockpit and one mechanic in overalls wiping the fuselage. Clean dark outline, flat shaded volumes, muted military colors, strong readable silhouette, highly detailed and technically accurate. On a plain white background, whole object inside the frame with wide margins, no ground, no shadow, no text, no letters.",
+  "style": "rd_core__default",
+  "w": 128,
+  "h": 128,
+  "remove_bg": true,
+  "refs": [
+   "assets/source/album/libro/a4c_b.png"
+  ]
+ },
+ {
+  "out": "assets/source/album/estampas/fallas.png",
+  "prompt": "An open maintenance hatch on the side of a camouflaged jet showing pipes, cables and a jet engine casing with an oil leak, a mechanic arm in work sleeve reaching in with a wrench, a lit work lamp hanging from the hatch. Clean dark outline, flat shaded volumes, muted military colors, strong readable silhouette, highly detailed and technically accurate. On a plain white background, whole object inside the frame with wide margins, no ground, no shadow, no text, no letters.",
+  "style": "rd_core__default",
+  "w": 128,
+  "h": 128,
+  "remove_bg": true
+ },
+ {
+  "out": "assets/source/album/estampas/vuelta.png",
+  "prompt": "A camouflaged A-4 Skyhawk on the ground being turned around fast: a small military fuel truck with a hose connected to the jet, two ground crew pushing a low trolley with a green bomb under the wing. Clean dark outline, flat shaded volumes, muted military colors, strong readable silhouette, highly detailed and technically accurate. On a plain white background, whole object inside the frame with wide margins, no ground, no shadow, no text, no letters.",
+  "style": "rd_core__default",
+  "w": 128,
+  "h": 128,
+  "remove_bg": true,
+  "refs": [
+   "assets/source/album/libro/a4c_b.png"
+  ]
+ },
+ {
+  "out": "assets/source/album/estampas/concentracion.png",
+  "prompt": "A jet pilot helmet with dark visor and oxygen mask seen from the side front, the visor reflecting a grey ship and the sea, water drops suspended motionless in the air around it. Clean dark outline, flat shaded volumes, muted military colors, strong readable silhouette, highly detailed and technically accurate. On a plain white background, whole object inside the frame with wide margins, no ground, no shadow, no text, no letters.",
+  "style": "rd_core__default",
+  "w": 128,
+  "h": 128,
+  "remove_bg": true
+ },
+ {
+  "out": "assets/source/album/estampas/rasante.png",
+  "prompt": "A sand and dark green camouflaged A-4 Skyhawk flying extremely low just above dark sea water, side view, a long white wake of spray raised behind it, the shadow almost touching the jet. Clean dark outline, flat shaded volumes, muted military colors, strong readable silhouette, highly detailed and technically accurate. On a plain white background, whole object inside the frame with wide margins, no ground, no shadow, no text, no letters.",
+  "style": "rd_core__default",
+  "w": 128,
+  "h": 128,
+  "remove_bg": true,
+  "refs": [
+   "assets/source/album/libro/a4c_b.png"
+  ]
+ },
+ {
+  "out": "assets/source/album/estampas/radar_malvinas.png",
+  "prompt": "A transportable military ground radar: a big tall curved rectangular antenna reflector of open mesh in three panels with a vertical feed column in front, standing on a turntable with four spread stabilizer legs, olive green, a small equipment shelter with cables beside it. Clean dark outline, flat shaded volumes, muted military colors, strong readable silhouette, highly detailed and technically accurate. On a plain white background, whole object inside the frame with wide margins, no ground, no shadow, no text, no letters.",
+  "style": "rd_core__default",
+  "w": 128,
+  "h": 128,
+  "remove_bg": true
+ },
+ {
+  "out": "assets/source/album/estampas/radar_guardia.png",
+  "prompt": "A radar operator seen from behind with headphones, sitting at a grey console with one large round green glowing radar screen with a sweep line and a few blips. Clean dark outline, flat shaded volumes, muted military colors, strong readable silhouette, highly detailed and technically accurate. On a plain white background, whole object inside the frame with wide margins, no ground, no shadow, no text, no letters.",
+  "style": "rd_core__default",
+  "w": 128,
+  "h": 128,
+  "remove_bg": true
+ },
+ {
+  "out": "assets/source/album/estampas/tracker.png",
+  "prompt": "A Grumman S-2 Tracker naval patrol aircraft in flight, three-quarter side view: short fat fuselage, high straight wings, two big radial piston engines with propellers, tall single tail, light grey upper and white paint with a small light blue and white roundel. Clean dark outline, flat shaded volumes, muted military colors, strong readable silhouette, highly detailed and technically accurate. On a plain white background, whole object inside the frame with wide margins, no ground, no shadow, no text, no letters.",
+  "style": "rd_core__default",
+  "w": 128,
+  "h": 128,
+  "remove_bg": true
+ },
+ {
+  "out": "assets/source/album/estampas/guerra_elec.png",
+  "prompt": "A 1970s electronic warfare receiver rack in grey metal with knobs, dials and a small round green oscilloscope showing a jagged signal, a pair of headphones hanging in front, a coiled cable. Clean dark outline, flat shaded volumes, muted military colors, strong readable silhouette, highly detailed and technically accurate. On a plain white background, whole object inside the frame with wide margins, no ground, no shadow, no text, no letters.",
+  "style": "rd_core__default",
+  "w": 128,
+  "h": 128,
+  "remove_bg": true
+ },
+ {
+  "out": "assets/source/album/estampas/kit.png",
+  "prompt": "A pilot survival kit laid out: a small one-man orange inflatable raft half unfolded, a red hand flare, a signalling mirror, a sheathed knife, a small yellow radio beacon with antenna and a water pouch. Clean dark outline, flat shaded volumes, muted military colors, strong readable silhouette, highly detailed and technically accurate. On a plain white background, whole object inside the frame with wide margins, no ground, no shadow, no text, no letters.",
+  "style": "rd_core__default",
+  "w": 128,
+  "h": 128,
+  "remove_bg": true
+ },
+ {
+  "out": "assets/source/album/estampas/terreno.png",
+  "prompt": "A worn paper chart of a group of two big islands full of inlets, unfolded on a table, with pencil flight lines, a metal ruler, a pencil and an old round stopwatch on top. Clean dark outline, flat shaded volumes, muted military colors, strong readable silhouette, highly detailed and technically accurate. On a plain white background, whole object inside the frame with wide margins, no ground, no shadow, no text, no letters.",
+  "style": "rd_core__default",
+  "w": 128,
+  "h": 128,
+  "remove_bg": true
+ },
+ {
+  "out": "assets/source/album/estampas/itb.png",
+  "prompt": "An improvised land missile launcher: a flatbed trailer with wheels carrying two long grey ribbed rectangular metal missile containers side by side tilted upwards, one lid open showing a white missile nose, wooden wedges under the wheels, cables running to a small generator. Clean dark outline, flat shaded volumes, muted military colors, strong readable silhouette, highly detailed and technically accurate. On a plain white background, whole object inside the frame with wide margins, no ground, no shadow, no text, no letters.",
+  "style": "rd_core__default",
+  "w": 128,
+  "h": 128,
+  "remove_bg": true
+ },
+ {
+  "out": "assets/source/album/estampas/mision_r6.png",
+  "prompt": "A twin-engine naval patrol plane circling low under heavy clouds over orange round life rafts on a stormy sea, a column of marker smoke rising beside them. Clean dark outlines, flat shaded volumes, muted cold South Atlantic palette, dramatic but realistic composition of a real 1982 event, one clear focal point. No text, no letters, no watermark, no faces in close-up.",
+  "style": "rd_core__default",
+  "w": 192,
+  "h": 144
+ },
+ {
+  "out": "assets/source/album/estampas/mision_r1.png",
+  "prompt": "A long white sea-skimming missile flying just above the waves toward a distant grey destroyer with a double bedstead radar on its mast, seen from behind the missile, low rain clouds. Clean dark outlines, flat shaded volumes, muted cold South Atlantic palette, dramatic but realistic composition of a real 1982 event, one clear focal point. No text, no letters, no watermark, no faces in close-up.",
+  "style": "rd_core__default",
+  "w": 192,
+  "h": 144
+ },
+ {
+  "out": "assets/source/album/estampas/mision_r2.png",
+  "prompt": "A green bomb punching through the side of a grey British destroyer near the waterline and out the other side, torn metal around the hole, a tall white water column where the bomb bursts in the sea just beyond the ship, no fire on board. Clean dark outlines, flat shaded volumes, muted cold South Atlantic palette, dramatic but realistic composition of a real 1982 event, one clear focal point. No text, no letters, no watermark, no faces in close-up.",
+  "style": "rd_core__default",
+  "w": 192,
+  "h": 144
+ },
+ {
+  "out": "assets/source/album/estampas/mision_aermacchi.png",
+  "prompt": "View over the nose of a small jet coming around a brown treeless headland: a narrow bay full of anchored grey warships and landing ships, tracer lines rising. Clean dark outlines, flat shaded volumes, muted cold South Atlantic palette, dramatic but realistic composition of a real 1982 event, one clear focal point. No text, no letters, no watermark, no faces in close-up.",
+  "style": "rd_core__default",
+  "w": 192,
+  "h": 144
+ },
+ {
+  "out": "assets/source/album/estampas/mision_pucara2.png",
+  "prompt": "A lonely stone farmhouse on brown treeless hills hit by rockets with smoke rising, two small straight-wing twin propeller planes diving out of a cloud behind a hill. Clean dark outlines, flat shaded volumes, muted cold South Atlantic palette, dramatic but realistic composition of a real 1982 event, one clear focal point. No text, no letters, no watermark, no faces in close-up.",
+  "style": "rd_core__default",
+  "w": 192,
+  "h": 144
+ },
+ {
+  "out": "assets/source/album/estampas/mision_r3.png",
+  "prompt": "A slim grey Type 21 frigate with one funnel burning at the stern and listing in a narrow strait between brown hills, thick black smoke, low rain clouds. Clean dark outlines, flat shaded volumes, muted cold South Atlantic palette, dramatic but realistic composition of a real 1982 event, one clear focal point. No text, no letters, no watermark, no faces in close-up.",
+  "style": "rd_core__default",
+  "w": 192,
+  "h": 144
+ },
+ {
+  "out": "assets/source/album/estampas/mision_dagger3.png",
+  "prompt": "Three open white parachutes with small pilots descending over brown treeless hills under drizzle, thin missile smoke trails crossing the grey sky. Clean dark outlines, flat shaded volumes, muted cold South Atlantic palette, dramatic but realistic composition of a real 1982 event, one clear focal point. No text, no letters, no watermark, no faces in close-up.",
+  "style": "rd_core__default",
+  "w": 192,
+  "h": 144
+ },
+ {
+  "out": "assets/source/album/estampas/mision_patin.png",
+  "prompt": "A dark green UH-1H Huey helicopter hovering so low that its landing skid is sunk in rough cold sea, a man in the water clinging to the skid, a mechanic reaching down from the open door, spray. Clean dark outlines, flat shaded volumes, muted cold South Atlantic palette, dramatic but realistic composition of a real 1982 event, one clear focal point. No text, no letters, no watermark, no faces in close-up.",
+  "style": "rd_core__default",
+  "w": 192,
+  "h": 144
+ },
+ {
+  "out": "assets/source/album/estampas/mision_howard.png",
+  "prompt": "A soldier in olive green coat and helmet on a brown hillside seen from behind firing a shoulder-launched missile tube, smoke trail climbing toward a tiny low jet, small settlement by the water. Clean dark outlines, flat shaded volumes, muted cold South Atlantic palette, dramatic but realistic composition of a real 1982 event, one clear focal point. No text, no letters, no watermark, no faces in close-up.",
+  "style": "rd_core__default",
+  "w": 192,
+  "h": 144
+ },
+ {
+  "out": "assets/source/album/estampas/mision_sancarlos.png",
+  "prompt": "A bay surrounded by brown hills with several grey ships firing a dense curtain of tracers and shell bursts into the sky, tall water columns from bombs, view from the sea level. Clean dark outlines, flat shaded volumes, muted cold South Atlantic palette, dramatic but realistic composition of a real 1982 event, one clear focal point. No text, no letters, no watermark, no faces in close-up.",
+  "style": "rd_core__default",
+  "w": 192,
+  "h": 144
+ },
+ {
+  "out": "assets/source/album/estampas/mision_conveyor.png",
+  "prompt": "A big container ship with a flat foredeck and white superstructure at the stern burning at dusk on the open sea, orange glow and huge black smoke. Clean dark outlines, flat shaded volumes, muted cold South Atlantic palette, dramatic but realistic composition of a real 1982 event, one clear focal point. No text, no letters, no watermark, no faces in close-up.",
+  "style": "rd_core__default",
+  "w": 192,
+  "h": 144
+ },
+ {
+  "out": "assets/source/album/estampas/mision_pradera.png",
+  "prompt": "A small settlement with red and white roofs on a flat grassy isthmus between two inlets at a grey dawn, trenches, smoke columns and tracers across the field. Clean dark outlines, flat shaded volumes, muted cold South Atlantic palette, dramatic but realistic composition of a real 1982 event, one clear focal point. No text, no letters, no watermark, no faces in close-up.",
+  "style": "rd_core__default",
+  "w": 192,
+  "h": 144
+ },
+ {
+  "out": "assets/source/album/estampas/mision_scouts.png",
+  "prompt": "Two small dark British Scout helicopters flying very low over brown hills under a thick low cloud ceiling, tracer lines passing close to them. Clean dark outlines, flat shaded volumes, muted cold South Atlantic palette, dramatic but realistic composition of a real 1982 event, one clear focal point. No text, no letters, no watermark, no faces in close-up.",
+  "style": "rd_core__default",
+  "w": 192,
+  "h": 144
+ },
+ {
+  "out": "assets/source/album/estampas/mision_r5.png",
+  "prompt": "A British light aircraft carrier with a ski-jump ramp at the bow and a long island with two funnels, hit amidships and burning with a tall column of black smoke, two small camouflaged A-4 Skyhawk jets like the reference escaping low over the rough sea in the foreground. Clean dark outlines, flat shaded volumes, muted cold South Atlantic palette, dramatic but realistic composition of a real 1982 event, one clear focal point. No text, no letters, no watermark, no faces in close-up.",
+  "style": "rd_core__default",
+  "w": 192,
+  "h": 144,
+  "refs": [
+   "assets/source/album/libro/a4c_b.png"
+  ]
+ },
+ {
+  "out": "assets/source/album/estampas/mision_fenix.png",
+  "prompt": "High altitude sky above a sea of clouds, two white missile smoke trails climbing steeply toward two tiny white business jets leaving contrails. Clean dark outlines, flat shaded volumes, muted cold South Atlantic palette, dramatic but realistic composition of a real 1982 event, one clear focal point. No text, no letters, no watermark, no faces in close-up.",
+  "style": "rd_core__default",
+  "w": 192,
+  "h": 144
+ },
+ {
+  "out": "assets/source/album/estampas/mision_r4.png",
+  "prompt": "A grey 1960s British frigate with a tall lattice-free mast, a twin gun turret forward and one funnel, alone in a strait between brown hills, brown smoke coming from the stern, water columns around it. Clean dark outlines, flat shaded volumes, muted cold South Atlantic palette, dramatic but realistic composition of a real 1982 event, one clear focal point. No text, no letters, no watermark, no faces in close-up.",
+  "style": "rd_core__default",
+  "w": 192,
+  "h": 144
+ },
+ {
+  "out": "assets/source/album/estampas/mision_glamorgan.png",
+  "prompt": "Night launch from a dark beach: a missile leaving a long metal box on a flatbed trailer with a bright flame lighting sand and a few crouching men, a distant ship on the dark horizon. Clean dark outlines, flat shaded volumes, muted cold South Atlantic palette, dramatic but realistic composition of a real 1982 event, one clear focal point. No text, no letters, no watermark, no faces in close-up.",
+  "style": "rd_core__default",
+  "w": 192,
+  "h": 144
+ },
+ {
+  "out": "assets/source/album/estampas/mision_hermanas.png",
+  "prompt": "A rocky hill crest with a startled soldier throwing himself to the ground as a camouflaged A-4 Skyhawk passes right above him, grass flattened by the air. Clean dark outlines, flat shaded volumes, muted cold South Atlantic palette, dramatic but realistic composition of a real 1982 event, one clear focal point. No text, no letters, no watermark, no faces in close-up.",
+  "style": "rd_core__default",
+  "w": 192,
+  "h": 144,
+  "refs": [
+   "assets/source/album/libro/a4c_b.png"
+  ]
+ },
+ {
+  "out": "assets/source/album/estampas/buque_sheffield.png",
+  "prompt": "Type 42 destroyer: a short high grey warship, one gun turret on the bow, twin-arm missile launcher behind it, tall forward superstructure with a big double bedstead lattice radar on the mast, two white spherical radomes fore and aft, one wide funnel in the middle, helicopter hangar at the stern. Three-quarter view at sea, calm grey water, whole ship inside the frame. Clean dark outlines, flat shaded volumes, muted cold South Atlantic palette, dramatic but realistic composition of a real 1982 event, one clear focal point. No text, no letters, no watermark, no faces in close-up.",
+  "style": "rd_core__default",
+  "w": 192,
+  "h": 144
+ },
+ {
+  "out": "assets/source/album/estampas/buque_glasgow.png",
+  "prompt": "The same Type 42 destroyer class seen from the stern quarter: helicopter flight deck and hangar close to us, aft white spherical radome, one wide funnel, double bedstead lattice radar on the forward mast. Three-quarter view at sea, calm grey water, whole ship inside the frame. Clean dark outlines, flat shaded volumes, muted cold South Atlantic palette, dramatic but realistic composition of a real 1982 event, one clear focal point. No text, no letters, no watermark, no faces in close-up.",
+  "style": "rd_core__default",
+  "w": 192,
+  "h": 144
+ },
+ {
+  "out": "assets/source/album/estampas/buque_ardent.png",
+  "prompt": "Type 21 frigate: a long low elegant yacht-like grey warship, one gun turret on the bow, four box missile launchers in front of a glassy bridge, a slim mast, one broad raked funnel, small missile launcher over the hangar. Three-quarter view at sea, calm grey water, whole ship inside the frame. Clean dark outlines, flat shaded volumes, muted cold South Atlantic palette, dramatic but realistic composition of a real 1982 event, one clear focal point. No text, no letters, no watermark, no faces in close-up.",
+  "style": "rd_core__default",
+  "w": 192,
+  "h": 144
+ },
+ {
+  "out": "assets/source/album/estampas/buque_invincible.png",
+  "prompt": "Light aircraft carrier: long flat flight deck with a ski-jump ramp on the bow, a long island on the starboard side with two separate funnels and two white radomes, a few small dark grey jump jets parked on deck. Three-quarter view at sea, calm grey water, whole ship inside the frame. Clean dark outlines, flat shaded volumes, muted cold South Atlantic palette, dramatic but realistic composition of a real 1982 event, one clear focal point. No text, no letters, no watermark, no faces in close-up.",
+  "style": "rd_core__default",
+  "w": 192,
+  "h": 144
+ },
+ {
+  "out": "assets/source/album/estampas/buque_plymouth.png",
+  "prompt": "Type 12 Rothesay class frigate: 1960s grey warship with a raised bow, a twin 4.5 inch gun turret forward, a stepped bridge, a tall plated foremast with radar, one funnel, helicopter hangar aft. Three-quarter view at sea, calm grey water, whole ship inside the frame. Clean dark outlines, flat shaded volumes, muted cold South Atlantic palette, dramatic but realistic composition of a real 1982 event, one clear focal point. No text, no letters, no watermark, no faces in close-up.",
+  "style": "rd_core__default",
+  "w": 192,
+  "h": 144
+ }
+]
