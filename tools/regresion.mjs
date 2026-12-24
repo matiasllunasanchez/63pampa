@@ -1672,6 +1672,27 @@ test('RELEVO: en medio de una pirueta, el que entra arranca limpio y no pegado a
     assert.equal(estado(), 'relevo', mv + ' ' + como); assert.equal(cobraDz(), 0, `${mv}, ${como}: quedo a ${cobraDz().toFixed(1)}`); assert.equal(mundo.run.mv, null, mv + ' ' + como);
   }
 });
+// EL HORIZONTE NO SALTA EN LAS MANIOBRAS (23/12, el autor, con un video): entrando ladeado y con el stick yendo y viniendo, el mundo nunca gira
+// de golpe. Se descuenta el giro propio de la pirueta (mvRoll). JINK, BREAK TURN y el derrape rolan a su ritmo, mas brusco. Antes, en las que trepan o bajan eran 33° en un cuadro
+test('HORIZONTE: en ninguna maniobra el mundo pega un salto', async () => {
+  const { MOVES } = await import('../src/data/moves.js'), { hzWorld } = await import('../src/core/horizon.js'), { run } = await import('../src/core/run.js'), { soltarManiobra } = await import('../src/systems/moves.js'), { cfg } = await import('../src/core/state.js');
+  const dif = (a, b) => { const d = Math.abs(a - b) * 180 / Math.PI % 360; return Math.min(d, 360 - d); };
+  const lado = d => { tecla('keyup', d > 0 ? 'KeyA' : 'KeyD'); tecla('keydown', d > 0 ? 'KeyD' : 'KeyA'); };
+  const m0 = cfg.moves; volar('survival'); cfg.moves = true;
+  try {
+    for (const mv of Object.keys(MOVES)) {
+      soltarManiobra(); run.rollCd = 99; w.__alt(40); lado(1); cuadros(20); w.__alt(40); run.rollCd = 0; run.mareoN = 0; run.fuel = 100; w.__mv(mv, 1);
+      assert.equal(run.mv, mv, mv + ': no arranco');
+      let a = hzWorld();
+      for (let i = 0; i < 70; i++) {
+        if (i % 12 === 0) lado(i / 12 % 2 ? 1 : -1);
+        const r = run.mvRoll || 0; run.integ = 100; cuadros(1);
+        const b = hzWorld(), s = dif(a, b) - dif(run.mvRoll || 0, r); a = b;
+        assert.ok(s < (['jink', 'breakt', 'derrape'].includes(mv) ? 8 : 5), `${mv}, cuadro ${i}: el mundo salto ${s.toFixed(1)}°`);
+      }
+    }
+  } finally { cfg.moves = m0; soltarManiobra(); tecla('keyup', 'KeyA'); tecla('keyup', 'KeyD'); }
+});
 // LOS BAJONES CON MUCHOS ENEMIGOS (23/12): la luz de cada barco o helicoptero va en capas, y ninguna puede volver a escribir un lienzo que ya se
 // puso en ese cuadro — el navegador lo copia entero cada vez, y con ocho camiones eran 16 ms por cuadro
 test('LUZ DE LOS ENEMIGOS: cada capa en su lienzo, sin reescribir uno ya puesto', async () => {

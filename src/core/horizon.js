@@ -104,12 +104,12 @@ export const spriteRoll = () => run.mvRoll;
  *  aparece girando a la izquierda.
  *
  *  Los terminos SE SUMAN (girar libre boca abajo y ENCIMA tirar un tonel son dos vueltas, no una),
- *  con una sola excepcion: durante una pirueta el banqueo continuo no se cuenta. Es que el alabeo
- *  del sprite durante la maniobra ya no significa lo que significa volando derecho, y sumarlo
- *  metia un temblor en el angulo justo cuando el mundo esta dando la vuelta. */
+ *  y el banqueo tambien (23/12): antes una pirueta lo borraba, y al entrar el mundo saltaba lo que
+ *  estuviera inclinado. Ya no hace falta: las que giran piden bank 0 y llega de a poco
+ *  (systems/moves.js), asi que se apaga solo, sin salto y sin temblor. */
 export function horizonRoll(mode, roll, bank, free, zz) {
   if (!mode) return 0;
-  const b = mode >= HZ_ALL && !roll ? Math.max(-1, Math.min(1, bank)) * BANK_TILT : 0;
+  const b = mode >= HZ_ALL ? Math.max(-1, Math.min(1, bank)) * BANK_TILT : 0;
   // LA CURVA DEL ZIGZAG inclina el mundo con la MISMA compuerta que el banqueo continuo
   // (mode >= HZ_ALL, que es el default). Va con esa compuerta y no con una propia por dos
   // razones: en FIJO no se inclina nada —la salida del que se marea vale igual con el pasillo
@@ -161,7 +161,7 @@ export const hzSprite = () => { const r = spriteRoll(); return hzMode() && r ? -
  *  de esto, para no marear. Durante una PIRUETA los dos son exactamente el mismo numero. */
 export const attitude = () => {
   const r = spriteRoll();
-  return libre() + (r || Math.max(-1, Math.min(1, plane.bank)) * BANK_FULL);
+  return libre() + r + Math.max(-1, Math.min(1, plane.bank)) * BANK_FULL;
 };
 
 // ---------- GIRO LIBRE ([Q] / [E], modo LIBRE) ----------

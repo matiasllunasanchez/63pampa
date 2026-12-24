@@ -185,8 +185,9 @@ test('horizonte EN PIRUETAS: el alabeo continuo no lo mueve; TOTAL si', () => {
   near(horizonRoll(HZ_ALL, 0, -0.5), BANK_TILT * 0.5);
 });
 
-test('horizonte: la pirueta MANDA sobre el alabeo, y el alabeo esta acotado', () => {
-  near(horizonRoll(HZ_ALL, 2, 1), -2);          // durante el tonel el banqueo no agrega nada
+test('horizonte: la pirueta y el alabeo se suman (sin salto al entrar), y el alabeo esta acotado', () => {
+  near(horizonRoll(HZ_ALL, 2, 1), -2 - BANK_TILT);   // (23/12: borrarlo de golpe al entrar hacia saltar el mundo; la maniobra lo lleva a 0 de a poco)
+  near(horizonRoll(HZ_ALL, 2, 0), -2);
   near(horizonRoll(HZ_ALL, 0, 9), -BANK_TILT);  // un bank fuera de rango no puede volcar el mundo
 });
 
@@ -220,9 +221,9 @@ test('horizonte: el giro libre NO gira el mundo, en ningun modo', () => {
   near(horizonRoll(HZ_FREE, 1, 0, 2), -1);                     // la pirueta si, el giro libre no
 });
 
-test('horizonte: en LIBRE el banqueo sigue sumando; en pirueta no', () => {
+test('horizonte: en LIBRE el banqueo sigue sumando, tambien en pirueta', () => {
   near(horizonRoll(HZ_FREE, 0, 1, Math.PI), -BANK_TILT);
-  near(horizonRoll(HZ_FREE, 0.5, 1, Math.PI), -0.5);           // la pirueta anula el banqueo
+  near(horizonRoll(HZ_FREE, 0.5, 1, Math.PI), -0.5 - BANK_TILT);
 });
 
 // La RED DE RADAR se funde cuando el mundo se inclina (render/world.js la consulta). El borde que

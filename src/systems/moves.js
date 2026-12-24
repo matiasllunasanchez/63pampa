@@ -276,6 +276,9 @@ export function cortarCielo() {
 /** Hasta donde trepa: arriba de la capa de nubes, sin pasar el techo de LO ALTO. */
 const techoCielo = () => Math.min(ALTO.TECHO - 5, ALTO.NUBES + ALTO.ESPESOR + CIELO.SOBRE);
 
+// las que ya llevan su alabeo de a poco, con su propio ritmo
+const ROLA_SOLA = new Set(['jink', 'breakt', 'derrape']);
+
 // perfil suave 0→1→0 (campana) — la base de los empujes que entran y salen con peso
 const bell = p => Math.sin(Math.PI * Math.max(0, Math.min(1, p)));
 
@@ -305,6 +308,7 @@ export function movesSystem(dt, inp, act) {
   // Campana: cero al entrar y al salir, pico en el medio — asi la maniobra no arranca ni termina
   // con un tiron lateral, y no deja velocidad colgada al devolver el control.
   const drift = M.drift ? dir * M.drift * bell(p) : 0;
+  const bankA = B.bank || 0, llega = ROLA_SOLA.has(E.mv);
 
   switch (E.mv) {
     case 'splits': {
@@ -737,6 +741,12 @@ export function movesSystem(dt, inp, act) {
       break;
     }
   }
+
+  // EL ALABEO LLEGA, NO SALTA (23/12/2026, el autor, con un video: "a veces y mas con joysticks con mucha sensibilidad en los
+  // sticks hace eso, no deberia"): cada maniobra pide su alabeo y se lo daban entero en un cuadro — el dibujo del avion lo suaviza,
+  // pero el horizonte (core/horizon.js) lo copia, y el mundo pegaba un salto de hasta 33°. Ahora entra con el mismo peso que en el
+  // vuelo comun (systems/vuelo.js). La velocidad de costado no se toca: se esquiva igual. (En el ultimo cuadro no: ese ya lo suaviza el vuelo)
+  if (!llega) B.bank = E.mvT >= M.dur ? bankA : bankA + (B.bank - bankA) * Math.min(1, dt * 9);
 
   // estelas de viento de la maniobra (las mismas del tonel): venden el tiron
   if (Math.random() < 0.6) {
