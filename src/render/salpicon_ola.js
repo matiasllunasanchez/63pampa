@@ -10,6 +10,7 @@ import { obstacles } from '../core/world.js';
 import { plane } from '../core/state.js';
 import { TONOS } from './salpicadura.js';
 import { clima } from './climas_nuevos.js';
+import { upgrade } from '../core/upgrade.js';
 import { pintaGota } from './lluvia_nueva.js';
 import { tamanoGota, juntaGotas, tiembla } from './gotas_vidrio.js';
 
@@ -65,6 +66,9 @@ function prepara() {
   if (!horno && falta > 0) horno = hornea(--falta);
   if (horno && horno.next().done) horno = null;
 }
+
+/** EN EL DESPEGUE (24/12): las laminas quedan hechas antes de llegar al mar, de a pedacitos igual que en vuelo. Los mismos colores: si la luz cambia, se rehacen solas. */
+export function preparaSalpicon() { if (upgrade('lluvia')) prepara(); }
 
 /** Cuanto se acerca la ola `o` de ese lado, 0..1: 1 = la cresta te roza. Arriba de la cresta cuenta la altura; en la brecha, lo lejos que quede la pared. */
 function cerca(o, lado, bulto) {

@@ -2637,6 +2637,16 @@ const ADI_SKY = ['#5b93b8', '#3c6c8e', '#2d5574'], ADI_GND = ['#86603a', '#6b4a2
 const ADI_LINE = '#f2f7fb', ADI_ARO = '#0a0e11', ADI_ESCALA = '#8c9ca4';
 const ADI_ALABEO = [-60, -30, -20, -10, 10, 20, 30, 60].map(g => g * Math.PI / 180);   // las marcas de arriba
 
+// (24/12, OPTIMIZACION_24-12) cuanto hay de cada pixel de la bola a su centro: no cambia nunca, y rehacerlo dejaba ~90 KB de basura por cuadro
+let adiGrilla = null;
+function grillaAdi(ox, oy, i0, i1, j0, j1) {
+  const g = adiGrilla; if (g && g.ox === ox && g.oy === oy && g.i0 === i0 && g.i1 === i1 && g.j0 === j0 && g.j1 === j1) return g;
+  const n = i1 - i0, dx = new Float64Array(n), dy = new Float64Array(j1 - j0), rr = new Float64Array(n * (j1 - j0));
+  for (let i = i0; i < i1; i++) dx[i - i0] = (i + 0.5) * FINO - ox;
+  for (let j = j0; j < j1; j++) { dy[j - j0] = (j + 0.5) * FINO - oy; for (let i = 0; i < n; i++) rr[(j - j0) * n + i] = Math.hypot(dx[i], dy[j - j0]); }
+  return (adiGrilla = { ox, oy, i0, i1, j0, j1, n, dx, dy, rr });
+}
+
 function drawADI() {
   if (SU) return;   // (el horizonte va en la pantalla)
   const { cx, cy, r } = ADI, ByN = skyFila ? BOLA_SKY : null, SKY = ByN ? ByN.cielo : ADI_SKY, GND = ByN ? ByN.tierra : ADI_GND;   // (22/12: los Skyhawk, blanco y negro)
@@ -2652,12 +2662,13 @@ function drawADI() {
   const ox = cx, oy = cy, R = r + 0.5;
   const i0 = Math.floor((ox - R) / FINO), i1 = Math.ceil((ox + R) / FINO);
   const j0 = Math.floor((oy - R) / FINO), j1 = Math.ceil((oy + R) / FINO);
+  const { n: gN, dx: gX, dy: gY, rr: gR } = grillaAdi(ox, oy, i0, i1, j0, j1);
   for (let j = j0; j < j1; j++) {
     let tramo = null, desde = i0;
     for (let i = i0; i <= i1; i++) {
       let col = null;
       if (i < i1) {
-        const dx = (i + 0.5) * FINO - ox, dy = (j + 0.5) * FINO - oy, rr = Math.hypot(dx, dy);
+        const dx = gX[i - i0], dy = gY[j - j0], rr = gR[(j - j0) * gN + i - i0];
         if (rr <= R) {
           const d = -dx * sa + dy * ca - po;      // distancia con signo al horizonte (+ = tierra)
           const t = dx * ca + dy * sa;            // a lo largo del horizonte

@@ -22,6 +22,8 @@ function indice() {
     if (AVISOS[k]) moldes.unshift(m); else moldes.push(m);
   }
 }
+/** AL ARMAR LA CORRIDA (24/12): el indice ya hecho. Se armaba con el primer cartel, que suele ser el del impacto: 3,5 ms en el peor cuadro. */
+export function preparaAvisos() { if (!fijos) indice(); }
 function busca(t) {
   if (!fijos) indice();
   const n = norma(t), f = fijos.get(n); if (f) return { ...f, val: [] };

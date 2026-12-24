@@ -754,6 +754,10 @@ export function drawDemoBomba({ t = 0, a = 1, y0 = 34, pad = false, padTxt = nul
   ctx.restore();
 }
 
+/** AL ARMAR LA ETAPA DE LA BOMBA (24/12): la lamina dibujada una vez, invisible, asi las letras se buscan en la carga y no cuando aparece (medido: un cuadro
+ *  de 24 a 33 ms). `escala` = los px de buffer por unidad de la lamina, para que sean las mismas letras. */
+export function calientaDemoBomba({ escala, pad, padTxt }) { ctx.save(); ctx.setTransform(escala, 0, 0, escala, 0, 0); drawDemoBomba({ t: 0, a: 0, y0: 100, pad, padTxt }); ctx.restore(); }
+
 /** Una palabra chica y fina ESTIRADA letra por letra al ancho `ancho`, centrada en (cx, y) — el RASANTE de arriba de
  *  PERFECTO (27/11). */
 export function rotuloEstirado(txt, cx, y, ancho, fuente, col) {

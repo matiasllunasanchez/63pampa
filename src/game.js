@@ -25,7 +25,8 @@ import { modoEnCuarentena, MODOS_RAPIDOS, MODOS_EN_CUARENTENA } from './data/cua
 import { UPGRADES, nextUpgrades, moveAllowed, loadoutAt, ofertaTrasMision, chafitasDe, metrallaDe, cintaDe, bombaDeLibreta, APAGABLES, siliconadoDe } from './data/upgrades.js';
 import { stepSalitre } from './systems/salitre.js';
 import { drawSalitre, drawLavado, vidrioSeco } from './render/salitre.js';
-import { tomaSalpicon } from './render/salpicon_ola.js';
+import { tomaSalpicon, preparaSalpicon } from './render/salpicon_ola.js';
+import { preparaAvisos } from './core/aviso.js';
 import { brumaPaso, drawBruma, brumaVelo, brumaSonda } from './render/bruma.js';
 import { drawCarril } from './render/carril.js';
 import { VOL_FABRICA } from './data/mezcla.js';
@@ -223,7 +224,7 @@ import { audio, beep, boom, sfxOne, sfxSrc, setMuted, isMuted, updateSfx, update
 import * as world3D from './legacy/three-world.js';
 import { cv, ctx, W, H, DW, DH, HOR, F, PZ, SC, px, panel, U, pxFino, avisoFont, labelFont, probarFuente, setPZ, titleFont, setEscalaModo } from './render/ctx.js';
 import * as screens from './render/screens.js';
-import { drawMando, drawDemoRasante, drawDemoBomba, BOMBA_ALTO } from './render/mando.js';
+import { drawMando, drawDemoRasante, drawDemoBomba, calientaDemoBomba, BOMBA_ALTO } from './render/mando.js';
 import { decir as decirRadio, apuntar as apuntarRadio, callar as callarRadio, tickRadio, radio as radioBox, restante as radioRest, visible as radioVis, log as radioLog, retener as retenerRadio, ocupada as radioOcupada } from './core/radioVN.js';
 import { armaDeMuerte } from './data/armamento.js';   // (17/12: la caja de la muerte nombra el arma)
 import { PLANES, SHEET_FW, SHEET_FH, SHEET_NF, SHEET_ROWS, cargarHojas, PACK_APOYO } from './data/planes.js';
@@ -5684,6 +5685,8 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
           // como ENCONTRO la mision al buque (PLAN_DEFENSAS_BUQUE F5): [{ tipo, estado, n? }]
           sistemasIniciales: curMission() && curMission().sistemasIniciales });
       if (hayBlanco) precalentaBuques(objectiveShip, blanco.escolta && blanco.escolta.nombre);   // (23/12: la malla del buque se arma aca y no cuando asoma)
+      // (24/12, OPTIMIZACION_24-12) lo que se armaba en pleno ataque, aca: el indice de los carteles y las letras de la lamina de la bomba
+      preparaAvisos(); if (libro && libro.tut && hayBlanco) calientaDemoBomba({ escala: SC * U, pad: padActivo(), padTxt: padTexto });
       // LA NAFTA COMO ALCANCE (PLAN_NAFTA_ALCANCE N3): el tanque se llena segun la carga YA RESUELTA
       // (la bomba del buque incluida). Va despues de la suelta por eso mismo. EN TODAS LAS MISIONES
       // Y MODOS desde el 30/9 (lo que cuelga pesa y se suelta igual en cualquiera); la cuenta en km,
@@ -11528,6 +11531,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       verEyeccion();
       setNiebla(fogFade());   // el brillo del filo se apaga en la niebla (render/borde.js)
       preparaExplosiones(S.state !== 'play');   // (UPGRADE: las explosiones, con la luz de este cielo)
+      if (S.state === 'takeoff') preparaSalpicon();   // (24/12: el salpicon de la ola, antes de llegar al mar)
       inicioLuz();   // la capa de luz del resplandor arranca vacia (ver render/brillo.js)
       ctx.setTransform(SC, 0, 0, SC, 0, 0);   // buffer 2×: todo el dibujo sigue en coords 320×180
       // EL SACUDON SALE DEL RELOJ DEL JUEGO, no de Math.random (18/11, "en la pausa a veces el avion queda temblando"):

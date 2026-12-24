@@ -289,6 +289,9 @@ function simular(px, py, vy, vx, spd, zBuque, extra, acc) {
   // cambias a mitad de la ventana, se recalcula sola al cuadro siguiente — y ver el numero caer de
   // 3 a 1 al meter turbo es el juego diciendote lo que el turbo cuesta.
   const a = acc || 0;
+  // SIN BASURA (24/12, OPTIMIZACION_24-12): el piso de un BUQUE se lee una vez y el choque se resuelve al SALIR del bucle. Con
+  // cualquiera de las dos cosas adentro, el motor de Electron 43 guardaba un numero por paso: ~900 KB por cuadro al acercarse al buque
+  const fijo = blanco.tipo !== 'estructura', piso = fijo ? blanco.base : 0; let llega = false;
   for (let i = 0; i < 240; i++) {
     const zAntes = z, zsAntes = zs;
     t += dt;
@@ -302,13 +305,7 @@ function simular(px, py, vy, vx, spd, zBuque, extra, acc) {
     zs -= s * dt;
     v -= BOMBA_G * Math.min(1, t / BOMBA_PLANEO) * dt; y += v * dt;
     x += vx * dt;
-    if (zAntes < zsAntes && z >= zs) {
-      const h = altoEn(x);
-      if (h < 0) return 'costado';
-      if (y > blanco.base + h) return 'larga';
-      if (t < blanco.armaT) return 'dormida';
-      return zonaEn(x);
-    }
+    if (zAntes < zsAntes && z >= zs) { llega = true; break; }
     // CONTRA EL SUELO DE VERDAD, el mismo contra el que detona la bomba (collision.js): el agua de un
     // buque, o —delante de una estructura— la tierra con sus lomas. Suponerla plana a la altura de
     // la base prometia en verde una bomba que despues se comia una loma antes de la explanada.
@@ -316,7 +313,12 @@ function simular(px, py, vy, vx, spd, zBuque, extra, acc) {
     // mucha holgura (la dificultad FACIL) la luz se prendia a ~600 m prometiendo un impacto que la bomba real nunca
     // alcanzaba: se borraba en el camino. Medido: siete de ocho sueltas en verde, erradas.
     if (z >= SPAWN_Z) return 'larga';
-    if (y <= pisoEn(x, z - zs)) return 'corta';
+    if (y <= (fijo ? piso : pisoEn(x, z - zs))) return 'corta';
   }
-  return 'corta';
+  if (!llega) return 'corta';
+  const h = altoEn(x);
+  if (h < 0) return 'costado';
+  if (y > blanco.base + h) return 'larga';
+  if (t < blanco.armaT) return 'dormida';
+  return zonaEn(x);
 }

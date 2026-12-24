@@ -46,6 +46,17 @@ function hexA(c, k) {
   return v;
 }
 
+// UN DEGRADADO POR COLOR (24/12, OPTIMIZACION_24-12): de ese color a nada, entre 0 y 1; cada fila lo estira a su lugar con la transformacion.
+// El alfa va en 256 escalones, asi que hay pocos distintos. Se creaban 512 por cuadro, y esa memoria hacia trabajar al recolector.
+const VELOS = new Map();
+function velo(col, k) {
+  const c = hexA(col, k); let g = VELOS.get(c); if (g !== undefined) return g;
+  if (VELOS.size > 600) VELOS.clear();   // (la luz del cielo cambia el color)
+  if (c.length === 9 && c.endsWith('00')) g = null;   // no se ve: no se dibuja
+  else { g = ctx.createLinearGradient(0, 0, 1, 0); g.addColorStop(0, c); g.addColorStop(1, hexA(col, 0)); }
+  VELOS.set(c, g); return g;
+}
+
 /** ¿Esta activo el marco? Unico lugar del codigo que sabe que 'off' es el valor apagado. */
 // ...y se apaga solo cuando hay PAREDES (zigzag Z3): la ladera ya dice donde termina el carril,
 // y un velo encima de una montaña es una montaña borrosa. Con los acantilados POR TRAMO de la
@@ -72,6 +83,7 @@ export function drawMarco() {
 
   if (cam.y <= 0.1) return;   // camara al ras: la fila no tiene profundidad y la cuenta se dispara
 
+  const M = ctx.getTransform(), { a: ma, b: mb, c: mc, d: md, e: me, f: mf } = M;
   // UNA SOLA PASADA, del cielo al primer plano. El cielo se hizo primero por bandas (ahi no hay
   // perspectiva que seguir, solo opacidad) y se veian los escalones: diez lineas horizontales
   // cruzando las sierras. Ahora comparte el bucle — y de paso empalma sin costura con el suelo,
@@ -102,16 +114,13 @@ export function drawMarco() {
     if (rL > 0) {
       // el alfa cae con lo que queda de velo: donde la cuña se cierra, en vez de terminar en una
       // astilla dura, se apaga
-      const gl = ctx.createLinearGradient(xL - rL, 0, xL, 0);
-      gl.addColorStop(0, hexA(col, aL * aFade * Math.min(1, rL / reachMax)));
-      gl.addColorStop(1, hexA(col, 0));
-      ctx.fillStyle = gl; ctx.fillRect(-OVER, y, xL + OVER, 1);
+      const g = velo(col, aL * aFade * Math.min(1, rL / reachMax)), x0 = xL - rL;
+      if (g) { ctx.setTransform(ma * rL, mb * rL, mc, md, ma * x0 + me, mb * x0 + mf); ctx.fillStyle = g; ctx.fillRect((-OVER - x0) / rL, y, (xL + OVER) / rL, 1); }
     }
     if (rR > 0) {
-      const gr = ctx.createLinearGradient(xR + rR, 0, xR, 0);
-      gr.addColorStop(0, hexA(col, aR * aFade * Math.min(1, rR / reachMax)));
-      gr.addColorStop(1, hexA(col, 0));
-      ctx.fillStyle = gr; ctx.fillRect(xR, y, W + OVER - xR, 1);
+      const g = velo(col, aR * aFade * Math.min(1, rR / reachMax)), x0 = xR + rR;   // (espejado: de afuera hacia el carril)
+      if (g) { ctx.setTransform(-ma * rR, -mb * rR, mc, md, ma * x0 + me, mb * x0 + mf); ctx.fillStyle = g; ctx.fillRect((x0 - W - OVER) / rR, y, (W + OVER - xR) / rR, 1); }
     }
   }
+  ctx.setTransform(M);
 }
