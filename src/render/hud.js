@@ -1596,7 +1596,7 @@ function radarA(x, y, n, prog, fuera, propio, bandera) {
       }
       reloj(ax + 0.5, y + 10.7, aw - 1, 1.2, VF.roja, VF.off); ctx.restore();
     }
-    alta.tuboVidrio(x + 1.5, y + 1.2, tw, h - 2.4); alta.foco(x + w - 7, y + 7.5, 3.1, prende ? (n > 0 ? '#ff4a2a' : azul ? '#62c8ff' : '#7dff6a') : null);
+    alta.tuboVidrio(x + 1.5, y + 1.2, tw, h - 2.4); alta.tubito(x + w - 8.6, y + 1.8, 3.4, 11.4, prende ? (n > 0 ? '#ff4a2a' : azul ? '#62c8ff' : '#7dff6a') : null);
     chapitasRadar(x + 5, y + 3); ctx.textAlign = 'left'; return;
   }
   const xt = x + 17.5, wt = w - 28.5, cx = x + 10.3, cy = y + 7.5, apagado = fuera && !n;
@@ -1618,7 +1618,8 @@ function radarA(x, y, n, prog, fuera, propio, bandera) {
     }
     reloj(xt + 2, y + 11, wt - 4, 1.1, '#ff3b26', '#2a3236'); ctx.restore();
   }
-  alta.foco(x + w - 7, y + 7.5, 3, prende ? (n > 0 ? '#ff3b26' : azul ? '#5ab4ff' : '#58e06a') : null);
+  // (23/12, el autor: "la luz de abajo esta desalineada con las de arriba… usaria otro estilo de luz, algo tipo tubito o fusible", "vertical"): del alto de la ventana
+  alta.tubito(x + w - 8.7, y + 1.8, 3.4, 11.4, prende ? (n > 0 ? '#ff3b26' : azul ? '#5ab4ff' : '#58e06a') : null);
   alta.luz(xt, y + 1.8, wt, 11.4, 0.1); chapitasRadar(x + 5, y + 3); ctx.textAlign = 'left';
 }
 

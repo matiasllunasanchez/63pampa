@@ -117,6 +117,24 @@ export function foco(cx, cy, r, col, base = '#2f3a36') {
     g.fillStyle = `rgba(255,255,255,${col ? 0.5 : 0.2})`; g.beginPath(); g.ellipse(c - r * 0.28, c - r * 0.45, r * 0.42, r * 0.22, -0.5, 0, TAU); g.fill();
   });
 }
+/** UN TUBITO PARADO, como un fusible: vidrio entre dos casquillos de metal y el filamento adentro. `col` null = apagado. (x, y) su esquina. */
+export function tubito(x, y, w, h, col) {
+  pega('tubito:' + w + 'x' + h + col, x, y, w, h, w * 1.1, (g, k) => {
+    const no = noche, t = h * 0.17, r = w * 0.3, my = h / 2;
+    if (col) { g.save(); g.translate(w / 2, my); g.scale(1, (h * 0.5 + w) / (w * 1.5)); const l = g.createRadialGradient(0, 0, w * 0.3, 0, 0, w * 1.5); l.addColorStop(0, col + 'aa'); l.addColorStop(1, col + '00'); g.fillStyle = l; g.fillRect(-w * 1.5, -w * 1.5, w * 3, w * 3); g.restore(); }
+    g.fillStyle = '#0a0c0d'; g.beginPath(); g.roundRect(-0.3, -0.3, w + 0.6, h + 0.6, r + 0.3); g.fill();
+    // el vidrio: redondo de lado a lado, mas claro en el medio
+    const v = g.createLinearGradient(0, 0, w, 0); for (const [q, c] of col ? [[0, col + '88'], [0.3, col], [0.55, col], [1, col + '66']] : [[0, '#101516'], [0.35, '#2c3536'], [1, '#0c1011']]) v.addColorStop(q, c);
+    g.fillStyle = v; g.fillRect(0.15, t * 0.8, w - 0.3, h - t * 1.6);
+    if (col) { const c = g.createRadialGradient(w / 2, my, 0, w / 2, my, h * 0.36); c.addColorStop(0, 'rgba(255,255,255,0.75)'); c.addColorStop(0.5, 'rgba(255,255,255,0.18)'); c.addColorStop(1, 'rgba(0,0,0,0.22)'); g.fillStyle = c; g.fillRect(0.15, t * 0.8, w - 0.3, h - t * 1.6); }
+    // el filamento
+    g.save(); if (col) brillo(g, k, col, 0.8); g.strokeStyle = col ? '#fff6ea' : '#6d7475'; g.lineWidth = col ? 0.5 : 0.28; g.beginPath(); g.moveTo(w / 2, t); for (let i = 1; i < 8; i++) g.lineTo(w / 2 + (i % 2 ? 1 : -1) * w * 0.11, t + (h - 2 * t) * i / 8); g.lineTo(w / 2, h - t); g.stroke(); g.restore();
+    g.fillStyle = `rgba(255,255,255,${col ? 0.55 : 0.22})`; g.fillRect(w * 0.2, t * 1.25, w * 0.13, h - t * 2.5);      // el reflejo del vidrio
+    // los casquillos, con su canaleta
+    const m = g.createLinearGradient(0, 0, w, 0); for (const [q, c] of no ? [[0, '#222326'], [0.35, '#5a5c60'], [1, '#17181a']] : [[0, '#59636a'], [0.32, '#d3dade'], [0.6, '#8d979c'], [1, '#3a4247']]) m.addColorStop(q, c);
+    for (const y0 of [0, h - t]) { g.fillStyle = m; g.beginPath(); g.roundRect(0, y0, w, t, y0 ? [0, 0, r, r] : [r, r, 0, 0]); g.fill(); g.fillStyle = 'rgba(0,0,0,0.42)'; g.fillRect(0, y0 ? y0 - 0.12 : t - 0.12, w, 0.24); g.fillRect(0, y0 + t * 0.48, w, 0.16); }
+  });
+}
 /** Un cartelito de acrilico con la luz atras: `col` null = apagado, un vidrio ahumado. */
 export function vidrio(x, y, w, h, col, r = 0.7) {
   pega('vid:' + w.toFixed(2) + 'x' + h.toFixed(2) + col, x, y, w, h, 2, (g, k) => {
