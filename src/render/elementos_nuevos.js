@@ -7,6 +7,7 @@
 //      rebota abajo y el FILO encendido arriba, que mide un pixel a cualquier distancia: es lo que mantiene legible al obstaculo.
 //   3. EL AIRE. De lejos se mezclan con la bruma, hasta un tope.
 //   4. EL AGUA. Reflejo partido y espuma de proa.
+import { marca } from '../core/marcas.js';
 import { upgrade } from '../core/upgrade.js';
 import { run } from '../core/run.js';
 import { clima } from './climas_nuevos.js';
@@ -113,7 +114,7 @@ function despierta(k) {
   const im = IMG[k]; if (im.naturalWidth * im.naturalHeight < ENORME || typeof fetch !== 'function' || typeof createImageBitmap !== 'function') return true;
   const T = performance.now(), d = DESPIERTA[k] || (DESPIERTA[k] = { b: null, pide: 0, falla: false, visto: -1e9 });
   if (d.b || d.falla || T - d.visto < 300) return true;
-  if (!d.pide) { d.pide = T; fetch(im.currentSrc || im.src).then(r => r.blob()).then(b => createImageBitmap(b)).then(b => { d.b = b; d.pide = 0; d.visto = Math.max(d.visto, performance.now()); suelta(d); }, () => { d.falla = true; }); }
+  if (!d.pide) { d.pide = T; marca('decodifica ' + k); fetch(im.currentSrc || im.src).then(r => r.blob()).then(b => createImageBitmap(b)).then(b => { d.b = b; d.pide = 0; d.visto = Math.max(d.visto, performance.now()); suelta(d); }, () => { d.falla = true; }); }
   return T - d.pide > 120;                        // (que no quede sin dibujar por esperar)
 }
 function suelta(d) { setTimeout(() => { if (performance.now() - d.visto < DURA) return suelta(d); d.b.close(); d.b = null; }, DURA); }

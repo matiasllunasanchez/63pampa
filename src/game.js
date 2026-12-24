@@ -254,6 +254,7 @@ import { drawAureola, AURA_NORMAL, AURA_DBG } from './render/aureola.js';   // A
 import * as menus from './render/menus.js';
 import { drawMapaIslas, marco as marcoMapa } from './render/islas_mapa.js';
 import { drawRedIslas, drawAmenazas } from './render/islas_radar.js';
+import { marca } from './core/marcas.js';
 import * as rendimiento from './render/rendimiento.js';   // (21/12) rendimiento.txt y el contador de FPS
 import { sigueCamara, UI_CORRE, conUI } from './render/temblor.js';
 import { LOOK, pantalla as unaPantalla, luzTablero, cieloDelMetal } from './render/unaImagen.js';   // (21/12) UNA SOLA IMAGEN, de prueba
@@ -14641,7 +14642,18 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       limiteFps.entorno(true, 0); pedir(); setInterval(pedir, 3000);
     }
     // EL MODO PARA EL INFORME DE RENDIMIENTO: el menu, o el modo de juego (y LAS ISLAS en 3D aparte, que es otro dibujo)
+    const TUT_REND = TUTORIAL_ETAPAS.map((e, k) => 'tutorial etapa ' + (k + 1)), EN_VUELO_REND = new Set(['play', 'takeoff', 'landing', 'relevo', 'dead']);
+    /** Donde estaba, para la linea de un tiron: se arma solo cuando hubo uno. */
+    const dondeRendimiento = () => S.state + (S.state === 'play' && dlgPausa ? ' (dialogo)' : '') + (run.t > 0 ? ' · vuelo ' + Math.floor(run.t / 60) + ':' + String(Math.floor(run.t % 60)).padStart(2, '0') : '') +
+      (libro ? ' · ' + (libro.tut ? 'tutorial ' : 'libro ') + (libro.k + 1) : '') + ' · ' + ((PLANES[selPlane] || {}).key || '?') + ' · ' + cfg.terrain + ' ' + cfg.sky;
+    // lo que cambia de un cuadro a otro queda anotado (core/marcas.js); los nombres se arman una vez
+    const ESTADO_MARCA = {}; let estadoAntes = '', golpeAntes = 0;
+    function marcasCuadro() {
+      if (S.state !== estadoAntes) { marca(ESTADO_MARCA[S.state] || (ESTADO_MARCA[S.state] = 'pasa a ' + S.state)); estadoAntes = S.state; }
+      if ((run.golpeN | 0) !== golpeAntes) { if ((run.golpeN | 0) > golpeAntes) marca('un golpe al avion'); golpeAntes = run.golpeN | 0; }
+    }
     const claveRendimiento = () => {
+      if (libro && libro.tut && EN_VUELO_REND.has(S.state)) return TUT_REND[libro.k] || 'tutorial';   // (23/12: la etapa con su nombre, no «cycle»)
       if (S.state !== 'play') return S.state === 'title' || S.state === 'options' ? 'menu' : S.state;
       return gameMode + (islas.enPasillo() && arena3D.isOn() ? '·islas3D' : '');
     };
@@ -14651,7 +14663,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       ultCuadro = now;
       // (21/12, RENDIMIENTO) cuanto tarda el cuadro y cada cuanto llega, por modo: render/rendimiento.js
       const t0Cuadro = performance.now();
-      try { frameCuerpo(now); rendimiento.cuadro(now, performance.now() - t0Cuadro, claveRendimiento(), S.state === 'play' && rasante.active()); }
+      try { frameCuerpo(now); marcasCuadro(); rendimiento.cuadro(now, performance.now() - t0Cuadro, claveRendimiento(), S.state === 'play' && rasante.active(), dondeRendimiento); }
       catch (e) {
         erroresCuadro++;
         const nota = { t: Date.now(), estado: S.state, msg: String(e && e.message), pila: String(e && e.stack).slice(0, 2000) };

@@ -6,6 +6,7 @@
 
 import { aEscala } from './hitbox.js';
 import { upgrade } from './upgrade.js';
+import { marca } from './marcas.js';
 import { impacta } from './impactos.js';
 import { desarma, sueltaPieza, pasoPieza, claveDe, rotMat } from './piezas_avion.js';
 import { CORTES } from '../data/piezas_avion.js';
@@ -184,6 +185,7 @@ export function polvoSuelo(x, z, prob) {
 }
 
 export function explodeAt(x, y, z, big, noBall, noShake) {
+  if (big) marca('explosion grande');
   const s = proj(x, y, z);
   // LO QUE REVIENTA DETRAS DEL AVION VA DETRAS (9/12, el autor: "acaba de explotar el misil en el agua y se ve POR ENCIMA del
   // avion" / "cuando eso ocurre detras"): las chispas son de pantalla, sin z; `atras` las manda a la pasada de antes del avion

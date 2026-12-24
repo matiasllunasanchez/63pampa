@@ -15,6 +15,7 @@
 // Cirros finos arriba de todo.
 //
 // Se hornea de nuevo solo cuando cambia el cielo (los tonos salen de theme.sky). Por cuadro no se aloca nada.
+import { marca } from '../core/marcas.js';
 import { ctx, W, HOR } from './ctx.js';
 import { theme } from './theme.js';
 import { cam, cfg } from '../core/state.js';
@@ -152,6 +153,7 @@ let horneadoDe = '';
 function hornearSiCambio() {
   const sk = theme.sky, clave = sk.horizon + sk.skyMid + sk.skyTop + sk.sun;
   if (clave === horneadoDe) return;
+  marca('hornea las nubes');
   horneadoDe = clave;
   for (const L of capas) {
     const tonos = tonosDe(L.C.bruma);

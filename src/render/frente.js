@@ -7,6 +7,7 @@
 // y antes de las sierras (las sierras quedan delante).
 //
 // LA NIEBLA DEL CRUCE y LO OSCURO (drawFrenteNiebla): encima del mundo y debajo del HUD.
+import { marca } from '../core/marcas.js';
 import { ctx, W, H, HOR, F } from './ctx.js';
 import { cam } from '../core/state.js';
 import { run } from '../core/run.js';
@@ -54,6 +55,7 @@ function nubeTormenta(w, h, sem, tonos) {
   return { cv, luz, halo, suave, w: cv.width, h: cv.height, T };
 }
 function hornearMuro() {
+  marca('hornea la tormenta');
   let sem = 4417;
   // DEL TAMAÑO DE LAS DEL CIELO (23/11: grandes —190 x 100— la receta se leia como roca): ATRAS, las mas anchas y
   // oscuras; ADELANTE, mas chicas. Muchas: la pared y el techo se arman repitiendolas en filas

@@ -15,6 +15,7 @@
 //
 // Entra por render/cuadro.js `dibujaHoja`; render/hojaHd.js y render/borde.js se corren cuando el avion ya salio de aca.
 import { upgrade } from '../core/upgrade.js';
+import { marca } from '../core/marcas.js';
 import { run } from '../core/run.js';
 import { estallidos } from '../core/world.js';
 import { proj } from '../core/fx.js';
@@ -99,10 +100,10 @@ const CRUDA = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' };
 const deImagen = src => { const i = new Image(); i.src = src; return i.decode().then(() => createImageBitmap(i, CRUDA)); };
 const imagen = src => typeof fetch !== 'function' ? deImagen(src) : fetch(src).then(r => r.blob()).then(b => createImageBitmap(b, CRUDA)).catch(() => deImagen(src));
 function leeHoja(id, ok) {
-  const nom = '../assets/' + (id.startsWith('enemies/') ? 'world/' : 'planes/') + id + '_up', F = FICHAS_AV[id], t0 = ahora();
+  const nom = '../assets/' + (id.startsWith('enemies/') ? 'world/' : 'planes/') + id + '_up', F = FICHAS_AV[id], t0 = ahora(); marca('lee la hoja ' + id);
   Promise.all([imagen(nom + '.png'), imagen(F.n ? '../assets/planes/' + F.n + '_up_n.png' : nom + '_n.png')]).then(([c, n]) => {
     if (!obrero) { obrero = new Worker(URL.createObjectURL(new Blob([TRABAJO], { type: 'text/javascript' }))); obrero.onmessage = e => { const f = pedidos.get(e.data.id); pedidos.delete(e.data.id); if (f) f(e.data); }; }
-    const k = ++nPed; pedidos.set(k, d => { medida.leidas.push([id, Math.round(ahora() - t0), +(d.d.length / 1048576).toFixed(1)]); ok(d); }); obrero.postMessage({ id: k, c, n, w: F.w, h: F.h, fuego: !/^enemies|carga_|tren/.test(id), vidrio: !/carga_|tren|neptune|skyvan|chancha|resto/.test(id) }, [c, n]);
+    const k = ++nPed; pedidos.set(k, d => { marca('termina de leer la hoja ' + id); medida.leidas.push([id, Math.round(ahora() - t0), +(d.d.length / 1048576).toFixed(1)]); ok(d); }); obrero.postMessage({ id: k, c, n, w: F.w, h: F.h, fuego: !/^enemies|carga_|tren/.test(id), vidrio: !/carga_|tren|neptune|skyvan|chancha|resto/.test(id) }, [c, n]);
   }).catch(e => { console.warn('aviones: no se pudo leer ' + id, e); ok(null); });
 }
 // (los pixeles se guardan por NOMBRE, no por imagen: asi se pueden pedir antes de que el juego dibuje la hoja por primera vez)

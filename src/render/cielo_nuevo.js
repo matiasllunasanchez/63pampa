@@ -4,6 +4,7 @@
 //
 // SE HORNEA UNA VEZ en la placa (tres imagenes: el fondo con el sol y las nubes altas, y dos bancos de nubes que dan la
 // vuelta) y por cuadro son unos pocos drawImage. El contexto de la placa se suelta al terminar.
+import { marca } from '../core/marcas.js';
 import { upgrade } from '../core/upgrade.js';
 import { ctx, W, HOR } from './ctx.js';
 import { cfg, cam } from '../core/state.js';
@@ -101,6 +102,7 @@ export function horneaCielo(n) {
   if (hechos.has(n) || roto) return; const D = CIELOS[n]; if (!D) return;
   if (!horno || horno.gl.isContextLost()) horno = armaHorno();
   if (!horno) { roto = true; return; }
+  marca('hornea un cielo');
   const { cv, gl, p } = horno, u = q => gl.getUniformLocation(p, q);
   gl.uniform3fv(u('uG[0]'), D.g); gl.uniform1fv(u('uY[0]'), D.y); gl.uniform3fv(u('uAs'), D.as); gl.uniform3fv(u('uHa1'), D.ha1); gl.uniform3fv(u('uHa2'), D.ha2); gl.uniform4fv(u('uSolP'), D.astro); gl.uniform3fv(u('uTo'), D.tope);
   gl.uniform3fv(u('uAlt[0]'), D.altas); gl.uniform4fv(u('uNu'), D.nu); gl.uniform3fv(u('uBan[0]'), D.ban); gl.uniform1f(u('uEstre'), D.estre);

@@ -1740,3 +1740,20 @@ test('CUADRO: algo roto en el mundo se saltea y se anota una vez; lo demas se di
   pintaCapas(g, capas, (...a) => avisos.push(a)); pintaCapas(g, capas, (...a) => avisos.push(a));
   assert.deepEqual(hechas, ['lejos', 'T', 'cerca', 'lejos', 'T', 'cerca']); assert.equal(avisos.length, 1); assert.match(String(avisos[0]), /bala/);
 });
+// EL INFORME DE RENDIMIENTO (23/12, primeros datos de Windows): los peores tirones con lo que paso antes, y la cuenta de toda la sesion
+test('rendimiento: 20 tirones separados 1 s, con lo que paso antes; la cuenta es de toda la sesion y la ventana tapada no suma', async () => {
+  const { marca } = await import('../src/core/marcas.js'), R = await import('../src/render/rendimiento.js?limpio'), p0 = performance.now;   // (una copia aparte: sin los cuadros de los demas tests)
+  let t = 1e9, llamadas = 0; performance.now = () => t; Object.defineProperty(document, 'hidden', { value: false, configurable: true, writable: true });
+  const cuadro = iv => { t += iv; R.cuadro(t, 5, 'tutorial etapa 3', false, () => { llamadas++; return 'play · a4c'; }); };
+  try {
+    for (let i = 0; i < 4000; i++) cuadro(16.7);
+    assert.equal(llamadas, 0, 'sin tirones no arma ningun texto');
+    marca('explosion grande'); cuadro(90); cuadro(60);   // (pegados: es uno solo, el de 90)
+    for (let k = 0; k < 30; k++) { for (let i = 0; i < 70; i++) cuadro(16.7); cuadro(34 + k); }
+    document.hidden = true; cuadro(800); document.hidden = false;
+    const L = R.informe().split('\n'), T = L.filter(l => /^#\d+ \d\d:/.test(l)), ms = T.map(l => +l.match(/· ([\d.]+) ms entre/)[1]);
+    assert.deepEqual(ms, [90, ...Array.from({ length: 19 }, (_, k) => 63 - k)]);
+    assert.match(T[0], /5\.0 de trabajo · tutorial etapa 3 · play · a4c · explosion grande/);
+    assert.match(L.find(l => l.startsWith('tutorial etapa 3')), / 32 \/ 32 \/ 15$/);
+  } finally { performance.now = p0; document.hidden = false; }
+});

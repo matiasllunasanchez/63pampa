@@ -302,6 +302,13 @@ function salir() {
 // (src/render/rendimiento.js) y aca se le suma lo que solo sabe Electron — la placa, si la aceleracion esta prendida,
 // el refresco del monitor— y se escribe <userData>/rendimiento.txt. Es lo que un jugador con el juego lento nos manda.
 let gpuBasica = null;
+// LAS ULTIMAS SESIONES (23/12): al primer informe de esta, el de la anterior pasa a rendimiento-1.txt, ese a -2 y ese a -3; el mas viejo se pisa
+let informeRotado = false;
+function rotarInformes() {
+  if (informeRotado) return; informeRotado = true;
+  const f = n => path.join(app.getPath('userData'), 'rendimiento' + (n ? '-' + n : '') + '.txt');
+  for (let n = 2; n >= 0; n--) { try { if (fs.existsSync(f(n))) fs.renameSync(f(n), f(n + 1)); } catch (err) { /* el informe nunca frena el juego */ } }
+}
 app.whenReady().then(() => app.getGPUInfo('basic').then(i => { gpuBasica = i; }).catch(() => {}));
 ipcMain.on('rendimiento-guardar', (e, texto) => {
   try {
@@ -326,6 +333,7 @@ ipcMain.on('rendimiento-guardar', (e, texto) => {
       String(texto || ''),
       '',
     ].join('\n');
+    rotarInformes();
     fs.writeFileSync(path.join(app.getPath('userData'), 'rendimiento.txt'), out);
   } catch (err) { console.error('[RASANTE] rendimiento.txt:', err && err.message); }
 });
