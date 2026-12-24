@@ -21,6 +21,7 @@ anterior y se sube el número que corresponde:
 - **Logros:** el juego ya cuenta los 19 del lanzamiento. Todavía no se probaron con Steam de verdad.
 - **Isla, con UPGRADE:** puesto británico, casas, depósitos, carpa, radar, galpones, faro, muelle y corrales dibujados de nuevo, con la luz de cada clima. Lo que se destruye deja sus restos, y algunas ventanas se encienden con poca luz. En LAS ISLAS también se rehicieron la carpa, el depósito, el puesto, el radar y la base costera.
 - **Tutorial:** la R tira las chafitas, hay una charla por radio mientras te acercás al buque, y la lámina de la bomba muestra la misma mira que el juego.
+- **De noche:** el avión y el tablero ya no desaparecen al tirar con una torre o una bandera enfrente. Pasaba en Windows con la 0.32.1.
 - **Fallas:** el aviso del arranque explica por qué algunos aviones salen con fallas, y la estampita LAS FALLAS cuenta la historia.
 - **CONTRARRELOJ:** los aros suben y bajan de a poco, para que siempre se pueda llegar.
 - **Horizonte:** el mundo ya no pega un salto al mover el stick en medio de una maniobra.

@@ -1268,7 +1268,7 @@ export function flightSystem(dt, deps) {
       tx = plane.x + (run.miraFX || 0) * kF; ty = plane.y + (run.miraFY || 0) * kF;
       let td = 5.6;
       for (const o of obstacles) {
-        if (o.hp === undefined || o.z <= PZ + 3 || o.z > 210) continue;
+        if (o.hp === undefined || o.y === undefined || o.z <= PZ + 3 || o.z > 210) continue;   // (sin `y`: la torre y la bandera, que el cañon no toca — la bala quedaba sin altura)
         const d = Math.abs(o.x - tx);
         if (d < td) { td = d; ty = o.y; }
       }

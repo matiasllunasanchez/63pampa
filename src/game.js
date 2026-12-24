@@ -207,6 +207,7 @@ function vientoPaso() {
   vientoTan += (tQuiere - vientoTan) * Math.min(1, d * 8);
 }
 import { drawBullet } from './render/ammo.js';
+import { pintaCapas } from './render/capas.js';
 import * as hud from './render/hud.js';
 import { etiqueta } from './render/marcas.js';
 import * as world from './render/world.js';
@@ -11784,18 +11785,17 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       const capasMundo = [];
       const ola = tomaSalpicon(); if (ola > 0) salpiconSfx(ola * ola);   // (23/12: la ola que te salpica la pantalla, mas fuerte cuanto mas cerca — render/salpicon_ola.js)
       const pego = pasoChoque(); if (pego > 0) { salpiconSfx(0.5 + 0.5 * pego); run.shake = Math.min(6, run.shake + 0.8); }   // (el agua del avion contra los cascos: render/choque_agua.js; lo que ya cruzaste va DESPUES del avion)
-      for (const o of all) if (o.z > 3 && !yaPaso(o)) capasMundo.push({ z: o.z, f: () => world.tapaAgua(o.z, () => { world.drawObstacle(o); if (lucesK > 0) lucesEnemigo(o, lucesK); if (macizo(o)) dibujaGolpes(o); }) });
+      for (const o of all) if (o.z > 3 && !yaPaso(o)) capasMundo.push({ z: o.z, que: o.type, f: () => world.tapaAgua(o.z, () => { world.drawObstacle(o); if (lucesK > 0) lucesEnemigo(o, lucesK); if (macizo(o)) dibujaGolpes(o); }) });
       if (pega()) capasMundo.push({ z: PZ + 0.01, f: () => dibujaGotas(PZ, 1e4) });
       if (!nubeVuelo) {
         drawCaza(true, capasMundo);   // (la cola, primera pasada: los Harrier y sus estelas mas lejos que el avion)
-        for (const m of missiles) if (m.z > 3) capasMundo.push({ z: m.z, f: () => pintarMisil(m) });
-        for (const b of bullets) capasMundo.push({ z: b.z, f: () => pintarBala(b) });
-        for (const pm of pmissiles) capasMundo.push({ z: pm.z, f: () => pintarBomba(pm) });
+        for (const m of missiles) if (m.z > 3) capasMundo.push({ z: m.z, que: 'misil', f: () => pintarMisil(m) });
+        for (const b of bullets) capasMundo.push({ z: b.z, que: 'bala', f: () => pintarBala(b) });
+        for (const pm of pmissiles) capasMundo.push({ z: pm.z, que: 'bomba', f: () => pintarBomba(pm) });
         // (12/12) las trazadoras de popa que ya te pasaron: con su profundidad, no encima del avion ni de la ola
         if (S.state === 'play' && blancoSys.escapando()) capasTirosPopa(PZ, capasMundo, (sx, sy, z) => { const tg = techoCol(sx, z); return tg !== null && sy > tg; });
       }
-      capasMundo.sort((a, b) => b.z - a.z);
-      for (const c of capasMundo) c.f();
+      pintaCapas(ctx, capasMundo);
       // LO ALTO (14/11): la capa de nubes vista desde arriba tapa todo lo de abajo; adentro, el blanco
       // (render/nubes_altas.js). Lo que vuela cerca —cazas, misiles, el avion— va encima
       drawNubesAltas();

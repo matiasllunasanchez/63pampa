@@ -100,6 +100,7 @@ function drawBulletRas(b, en) {
 
 /** Dibuja una trazadora del jugador. `b` es un elemento de core/world.js `bullets`. */
 export function drawBullet(b) {
+  if (!Number.isFinite(b.x + b.y + b.z)) return;   // (23/12: una bala sin posicion cortaba el cuadro de noche — luz() no la acepta)
   // (las del avion que se dibujo —traen `lado`—; las de los compañeros salen de su propio caño en el mundo)
   const bo = b.path && b.lado !== undefined ? bocasDiseno() : null;
   const en = bo ? enBoca(b, bo) : (z => { const q = at(b, z); return proj(q.x, q.y, z); });

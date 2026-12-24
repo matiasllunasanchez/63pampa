@@ -1681,12 +1681,14 @@ test('HORIZONTE: en ninguna maniobra el mundo pega un salto', async () => {
   const m0 = cfg.moves; volar('survival'); cfg.moves = true;
   try {
     for (const mv of Object.keys(MOVES)) {
+      volar('survival'); cfg.moves = true;   // (un vuelo por maniobra: a los 25 s aparecen el banco y el relevo)
       soltarManiobra(); run.rollCd = 99; w.__alt(40); lado(1); cuadros(20); w.__alt(40); run.rollCd = 0; run.mareoN = 0; run.fuel = 100; w.__mv(mv, 1);
       assert.equal(run.mv, mv, mv + ': no arranco');
       let a = hzWorld();
       for (let i = 0; i < 70; i++) {
         if (i % 12 === 0) lado(i / 12 % 2 ? 1 : -1);
-        const r = run.mvRoll || 0; run.integ = 100; cuadros(1);
+        obstacles.length = missiles.length = 0;   // (un choque al azar pasa al relevo, que es otra escena: no es un salto)
+        const r = run.mvRoll || 0; run.integ = 100; cuadros(1); assert.equal(estado(), 'play', mv + ': se corto el vuelo');
         const b = hzWorld(), s = dif(a, b) - dif(run.mvRoll || 0, r); a = b;
         assert.ok(s < (['jink', 'breakt', 'derrape'].includes(mv) ? 8 : 5), `${mv}, cuadro ${i}: el mundo salto ${s.toFixed(1)}°`);
       }
@@ -1715,4 +1717,25 @@ test('CHOCAR EL ULTIMO AVION: las piezas se dibujan en pasos chicos y la foto de
   assert.ok(i > 0 && /triangulo\(/.test(arte) && /renglon\(/.test(arte), 'arte reparte el trabajo');
   assert.ok(!/for \(let x/.test(arte), 'arte no recorre pixeles: una vuelta larga adentro termina interpretada (300 a 460 ms)');
   assert.match(lee('game.js'), /deadBg = [^;]+; screens\.preparaLose\(deadBg\);/);
+});
+// LA BALA SIN ALTURA (23/12, el registro de Windows de la 0.32.1): la torre y la bandera tienen vida pero no `y` (se paran en el suelo con su `h`). La
+// punteria automatica les copiaba la altura: la bala iba a ninguna parte y, de noche, el cuadro se cortaba antes de dibujar el avion y el tablero
+test('CAÑON: con una torre o una bandera enfrente, de noche, las balas tienen altura y el cuadro se dibuja entero', async () => {
+  const { bullets, obstacles } = await import('../src/core/world.js'), { plane } = await import('../src/core/state.js'), { inp } = await import('../src/core/input.js'), sky = cfg.sky;
+  volar('survival'); cfg.sky = 'night';
+  try {
+    for (const type of ['tower', 'flag']) {
+      obstacles.length = 0; bullets.length = 0;
+      obstacles.push({ type, x: plane.x, h: 18, z: 150, hp: 3, hpMax: 3, done: false, ph: 0 });
+      inp.fire = true; let vistas = 0;
+      for (let i = 0; i < 20; i++) { cuadros(1); for (const b of bullets) { vistas++; assert.ok(Number.isFinite(b.x) && Number.isFinite(b.y) && Number.isFinite(b.ty), type + ': bala sin posicion, ty ' + b.ty); } }
+      inp.fire = false; assert.ok(vistas > 0, type + ': no tiro');
+    }
+  } finally { inp.fire = false; cfg.sky = sky; bullets.length = 0; obstacles.length = 0; }
+});
+test('CUADRO: algo roto en el mundo se saltea y se anota una vez; lo demas se dibuja igual', async () => {
+  const { pintaCapas } = await import('../src/render/capas.js'), hechas = [], avisos = [], g = { getTransform: () => 'T', setTransform: t => hechas.push(t) };
+  const capas = [{ z: 1, f: () => hechas.push('cerca') }, { z: 5, que: 'bala', f: () => { throw new TypeError('non-finite'); } }, { z: 9, f: () => hechas.push('lejos') }];
+  pintaCapas(g, capas, (...a) => avisos.push(a)); pintaCapas(g, capas, (...a) => avisos.push(a));
+  assert.deepEqual(hechas, ['lejos', 'T', 'cerca', 'lejos', 'T', 'cerca']); assert.equal(avisos.length, 1); assert.match(String(avisos[0]), /bala/);
 });

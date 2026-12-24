@@ -2023,7 +2023,7 @@ export function tapaAgua(z, dibujar) {
   ctx.save(); ctx.beginPath(); ctx.moveTo(-200, -400);
   for (let c = 0; c <= W; c++) { const y = silY[c] < HOR + 1 && silZ[c] < z ? silY[c] : H + 60; if (c === 0) ctx.lineTo(-200, y); ctx.lineTo(c, y); }
   ctx.lineTo(W + 200, H + 60); ctx.lineTo(W + 200, -400); ctx.closePath(); ctx.clip();
-  dibujar(); ctx.restore();
+  try { dibujar(); } finally { ctx.restore(); }   // (23/12: si falla, el recorte no queda puesto para lo que sigue)
 }
 function drawSeaDots(landVisible, coastMode, geoOn) {
   const SPX = 0.93, SPZ = 1.0, farZ = SEA_FAR_Z;  // densidad x4, y ademas /U al subir la resolucion
