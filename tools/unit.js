@@ -5380,6 +5380,14 @@ test('tutorial: las chafitas tiradas antes de la explicacion no dan el paso por 
   assert.equal(tut.estado().id, 'X'); assert.equal(tut.consigna().hecho, false);
   tut.tick(dt, foto(2, true), {}); assert.equal(tut.consigna().hecho, true);
 });
+test('tutorial: el poder RASANTE se explica como es hoy (no te hace invencible) y el cartel pide la altura de verdad', async () => {
+  const { RAS_LIBRE, PERF_ALT } = await import('../src/data/tuning.js'), { STRINGS } = await import('../src/data/strings.js'), { AGU } = await import('../src/core/aguante.js');
+  const lee = f => readFileSync(new URL(f, import.meta.url), 'utf8');
+  if (RAS_LIBRE.ON) for (const t of [lee('../src/data/tutorial.js').replace(/^\s*\/\/.*$/gm, ''), STRINGS.es.demoRas3n, STRINGS.es.demoRas3ok, STRINGS.en.demoRas3n, STRINGS.en.demoRas3ok])
+    assert.ok(!/indestruct|invencible|invincible|nadie te toca/i.test(t), t.length < 200 ? t : 'data/tutorial.js');
+  assert.ok(STRINGS.es.tutC_perfecto.includes(String(PERF_ALT).replace('.', ',') + ' METROS POR ' + AGU.CARGA), STRINGS.es.tutC_perfecto);
+  assert.ok(STRINGS.en.tutC_perfecto.includes(PERF_ALT + ' METERS FOR ' + AGU.CARGA), STRINGS.en.tutC_perfecto);
+});
 test('tutorial: antes del buque hay una charla de radio que no frena y tiene su ingles', async () => {
   const { TUTORIAL_ETAPAS, TUT_SCENES } = await import('../src/data/tutorial.js'), p = TUTORIAL_ETAPAS[2].pasos, k = p.findIndex(q => q.dice === 'TUT3_CHARLA');
   assert.equal(p[k + 1].dice, 'TUT3_BLANCO'); assert.ok(p[k].acerca > 1 && !p[k].sigue);

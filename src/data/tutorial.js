@@ -537,12 +537,13 @@ const LISTA = [
     T(TURCO, 'turco_radio_grito', 'Lanzá chaff para perderlo. Si la luz azul está prendida, te quedan.'),
     B(PICHON, 'pichon_radio_ruborizado', 'Chafitas, Turco. Les puse de nombre chafitas.')),
   escena('TUT2_CHAFITAS_OK', T(TURCO, 'turco_radio_sonrisa_escondida', 'Que dice? Chafitas…')),
+  // (23/12, el autor: "esta diciendo de que es indestructible. Eso lo habiamos cambiado"): lo que hace hoy — RAS_LIBRE, data/tuning.js
   escena('TUT2_RASANTE',
     // (27/11, el autor, textual; los segundos son AGU.CARGA de core/aguante.js —el autor escribio 6, el juego pide 4—; va como numero por el lint de capas)
     T(PICHON, 'pichon_radio_explicando', `Cuando te mantengas en rasante aparecerá una barra naranja: PERFECTO. Si mantenés esa altura por ${CARGA_PERF} segundos, podés armar el RASANTE perfecto.`),
     T(TURCO, 'turco_radio_escucha', 'Luego de los 4 segundos, aparece otra barra con una zona amarilla. Presioná ⟦RASANTE⟧ cuando la aguja pase esa zona. Cada acierto es una carga.'),
-    T(PICHON, 'pichon_radio_explicando', 'Cada acierto llena una carga del poder RASANTE. Una vez que lo completás, se lanza la habilidad y te vas a sentir indestructible por unos segundos.')),
-  escena('TUT2_RASANTE_OK', T(PICHON, 'pichon_radio_risa', '¡Eso es RASANTE! Nadie te toca mientras dura.')),
+    T(PICHON, 'pichon_radio_explicando', 'Cada acierto llena una carga del poder RASANTE. Cuando lo completás, el radar te pierde y el cañón tira solo. Pero esquivá: los golpes duelen igual.')),
+  escena('TUT2_RASANTE_OK', T(PICHON, 'pichon_radio_risa', '¡Eso es RASANTE! El radar no te ve. Vos esquivá.')),
   escena('TUT2_RAS_ESQUIVA',
     T(TURCO, 'turco_radio_desconfiado', 'No te hace inmortal: esquivá los globos en rasante.')),
   escena('TUT2_RAS_ESQUIVA_OK', T(TURCO, 'turco_radio_aprueba', 'Más aciertos, más rasante. Ese es el negocio.')),

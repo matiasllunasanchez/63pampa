@@ -15,7 +15,7 @@ import { radio, restante, visible, log, bloque as radioBloque } from '../core/ra
 import { run } from '../core/run.js';
 import { sinceReady, txtOf, luegoDe, palabrasVisibles } from '../core/dialogue.js';
 import { PLACA_DE_CUADRO } from '../data/placas.js';
-import { HUD_TECHO, HUD_TECHO_DER, cintaCaja, vozMin, VOZ, pilotoCaja, sinTilde, pisoCabina, enPanel, VOZ_DER, slotDer, DLG_K } from './hud.js';
+import { HUD_TECHO, HUD_TECHO_DER, cintaCaja, vozMin, VOZ, pilotoCaja, sinTilde, pisoCabina, enPanel, marcoVoz, VOZ_MARCO, VOZ_DER, slotDer, DLG_K } from './hud.js';
 import { enCabina } from '../core/cabina.js';
 import { padActivo, padTexto } from '../core/input.js';
 import { retrato, busto } from './retratos.js';
@@ -376,7 +376,7 @@ function franja(y0, y1, a) {
  *  delante. `align`: 'center' (centrado en `x`) o 'right' (termina en `x`). `y` = la linea de base del texto. */
 export function continuar(x, y, t, align = 'center', px0 = 8) {
   ctx.save();
-  ctx.font = 'bold ' + labelFont(px0); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.font = labelFont(px0); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';   // (23/12, el autor, en la tele: "un fibron demasiado gordo"): sin negrita, la letra trae un solo peso
   const txt = T('continuePrompt'), wt = ctx.measureText(txt).width, h = Math.round(px0 * 1.05);
   // (2/12, feedback de Mario: "el boton de continuar deberia coincidir con lo que estoy indicando"): ya no es una tecla en
   // blanco — el boton que acepta: ✕ (A en Xbox) en el mando, ENTER en el teclado. Late en acento, como antes se apretaba
@@ -385,7 +385,6 @@ export function continuar(x, y, t, align = 'center', px0 = 8) {
   const x0 = align === 'right' ? x - total : x - total / 2;
   glifos.dibujar(gl, x0, y - h + 1, h, t, (t * 1.25) % 1 < 0.22 ? P.acento : '#e8eef0');
   ctx.fillStyle = P.acento; ctx.fillText(txt, x0 + wk + gap, y);
-  ctx.strokeStyle = P.acento; ctx.lineWidth = 0.3; ctx.strokeText(txt, x0 + wk + gap, y);   // (mas negrita)
   ctx.restore();
 }
 function bloque(lines, y, lh, color) {
@@ -1678,7 +1677,6 @@ const escRect = (ax, ay, x, y, w, h) => ({ x: ax + (x - ax) * DLG_K, y: ay + (y 
 /** LA CAJA DE LO QUE SE DICE VOLANDO (23/12/2026, el autor: "La propuesta de QUIEN HABLA tambien hagamosla"): el mismo fondo, el mismo canto de
  *  chapa y el retrato del mismo lado —contra la derecha, con el nombre arriba del texto— en la radio, en la charla y en la grande del tutorial,
  *  que sale solo con el juego parado. El que habla desde mi cara (drawVozPropia) lleva el canto amarillo: es la unica diferencia, y dice quien. */
-const VOZ_MARCO = { fondo: '#0a0e11', fondoA: 0.95, borde: '#59636a', luz: '#1c262e' };
 export function cajaVN(o) {
   const vuelo = !o.papel;   // (en tierra, el papel; volando, la de VOZ_MARCO)
   const ease = o.ease === undefined ? 1 : o.ease;
@@ -1736,11 +1734,7 @@ export function cajaVN(o) {
   if (o.papel) fichaPapel(bx, by, bw, bh, 1.5);
   if (en) { ctx.strokeStyle = acento; ctx.lineWidth = 0.7; ctx.strokeRect(bx + 1.7, by + 1.7, bw - 3.4, bh - 3.4); }   // (sobre otra hoja: con marco propio)
   else if (o.papel) { /* la ficha ya esta: la chapa encima dejaba a JUAN en lapiz sobre negro (22/12) */ }
-  else if (LOOK.una) marcoPixel(bx, by, bw, bh, VOZ_MARCO);   // (UNA SOLA IMAGEN)
-  else {
-    ctx.fillStyle = UI.chapaSombra; ctx.fillRect(bx, by, bw, bh); ctx.fillStyle = UI.chapaLuz; ctx.fillRect(bx, by, bw, 0.67);
-    ctx.fillStyle = UI.negro; ctx.fillRect(bx + 1.67, by + 1.67, bw - 3.33, bh - 3.33);
-  }
+  else marcoVoz(bx, by, bw, bh);
   anotaVoz(bx, by, bw, bh);
   let tx0 = bx + 10, nameX = null;
   if (conCara) {
@@ -1985,7 +1979,8 @@ function cajaVozPropia(o, { bx, by, w, h, techo }) {
  *  version del aparato que se esta usando — esto solo dibuja. `y` es el techo de la fila. */
 const MARGEN_TECLAS = 4;
 export function teclasLeccion(items, y, t = 0, hasta = null) {
-  const ALTO = 11, PAD = 4, GAP = 6, SEP = 4, GH = 8;
+  const pie = !!(hasta && hasta.w);   // (23/12) el pie del dialogo
+  const ALTO = pie ? 17 : 11, PAD = pie ? 5 : 4, GAP = pie ? 0 : 6, SEP = 4, GH = pie ? 10 : 8;
   // (21/11, el autor: "no uses la palabra STICK: mostra una perilla, o en teclado dibuja una tecla") — si el item
   // trae `glifos` (render/glifos.js), la tecla va dibujada en vez de escrita
   const medir = it => {
@@ -2008,6 +2003,25 @@ export function teclasLeccion(items, y, t = 0, hasta = null) {
   if (bajo) { slotDer.abajo = Math.max(slotDer.abajo, y + ALTO); slotDer.t = performance.now(); }   // (lo que se apile despues va debajo)
   ctx.save();
   ctx.textAlign = 'left';
+  // EL PIE DEL DIALOGO (23/12, el autor: "el cartel de disparar cañon y esquivar quedo como medio alejado de la UI"): una sola
+  // tira pegada abajo de la caja, con su mismo marco y su ancho; cada mando en su parte, separadas por una linea
+  if (pie) {
+    const pw = Math.max(hasta.w, total + 4), px0 = Math.max(MARGEN_TECLAS, hasta.x + hasta.w - pw);
+    marcoVoz(px0, y, pw, ALTO); anotaVoz(px0, y, pw, ALTO);
+    x = px0 + (pw - total) / 2;
+    ctx.textBaseline = 'middle';
+    items.forEach((it, i) => {
+      const m = ms[i], my = y + ALTO / 2;
+      if (it.mas) { ctx.font = '7px monospace'; ctx.fillStyle = P.acento; ctx.textAlign = 'center'; ctx.fillText('+', x + m.w / 2, my); ctx.textAlign = 'left'; x += m.w; return; }
+      if (i && !items[i - 1].mas) { ctx.fillStyle = UI.chapa; ctx.fillRect(x - 0.25, y + 5, 0.5, ALTO - 10); }
+      ctx.font = '5px monospace'; ctx.fillStyle = P.ink; ctx.fillText(it.rot, x + PAD, my + 0.3);
+      if (it.glifos) glifos.dibujar(it.glifos, x + PAD + m.a + SEP, y + (ALTO - GH) / 2, GH, t);
+      else { ctx.font = '6px monospace'; ctx.fillStyle = P.acento; ctx.fillText(it.tecla, x + PAD + m.a + SEP, my + 0.3); }
+      x += m.w;
+    });
+    ctx.restore();
+    return;
+  }
   items.forEach((it, i) => {
     const m = ms[i];
     if (it.mas) { ctx.font = 'bold 8px monospace'; ctx.fillStyle = P.ink; ctx.textAlign = 'center'; ctx.fillText('+', x + m.w / 2, y + 8); ctx.textAlign = 'left'; x += m.w + GAP; return; }

@@ -12820,13 +12820,14 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         // arriba de los relojes de abajo, debajo de lo de arriba (la ruta), sobre una placa para que se lea
         if (lecFoco && lecFoco.foco.length) {
           ctx.save(); ctx.scale(U, U);
-          ctx.font = 'bold ' + labelFont(3.5); ctx.textAlign = 'center';   // (la mitad y en negrita, 19/11)
+          ctx.textAlign = 'center';   // (23/12, el autor, en la tele: "un fibron demasiado gordo"): sin negrita ni repaso, y mas grande
           lecFoco.foco.forEach(id => {
             const m = marcoDe.get(id);
             if (!m) return;
             const z = { x: m.x + PADZ, y: m.y + PADZ, w: m.w - 2 * PADZ, h: m.h - 2 * PADZ };   // (el marco ya partido con su vecino)
             // (21/11, el autor: "dice MACH y ya es brujula"): en las islas ese reloj es la brujula
-            const txt = T(id === 'mach' && islas.activa() ? 'foco_brujula' : 'foco_' + id), w = ctx.measureText(txt).width + 3;
+            const txt = T(id === 'mach' && islas.activa() ? 'foco_brujula' : 'foco_' + id);
+            let fz = 4.5; ctx.font = labelFont(fz); while (fz > 3 && ctx.measureText(txt).width > z.w) { fz -= 0.25; ctx.font = labelFont(fz); }
             const cx = z.x + z.w / 2, abajo = z.y > DH / 2, y = abajo ? z.y - PADZ - 2 : z.y + z.h + PADZ + 5;
             // (4/12, el autor, con ALTURA pisado por VIENTO FUERTE: "conviene que ALTURA TAPE lo que tiene atras… el ancho
             // total del cuadrado para enmarcarlo"): la placa va opaca, del ancho del marco y pegada a el, tapando la lengueta
@@ -12836,7 +12837,6 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
             ctx.globalAlpha = 0.55 + 0.45 * Math.sin(dlgT * 5); ctx.strokeStyle = P.accent; ctx.lineWidth = 1;
             ctx.strokeRect(px0, abajo ? py0 : z.y - PADZ, pw, abajo ? z.y + z.h + PADZ - py0 : py1 - (z.y - PADZ));
             ctx.globalAlpha = 0.85 + 0.15 * Math.sin(dlgT * 5); ctx.fillStyle = P.accent; ctx.fillText(txt, cx, y);
-            ctx.strokeStyle = P.accent; ctx.lineWidth = 0.28; ctx.strokeText(txt, cx, y);   // (mas negrita, 21/11)
             ctx.globalAlpha = 1;
           });
           ctx.restore();
@@ -12854,7 +12854,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         // tablero: con la caja arriba va justo encima de la fila de relojes; con la caja abajo, arriba de todo)
         // LA BOMBA EN GRANDE (27/11): el stick derecho (o la ↓ y ENTER) mientras explican la suelta
         if (lecFoco && lecFoco.demo === 'bomba') { const y0 = arriba ? DH - 42 - BOMBA_ALTO : 30; ctx.fillStyle = '#05080ad0'; ctx.fillRect(0, y0, DW, BOMBA_ALTO); drawDemoBomba({ t: performance.now() / 1000, a: Math.min(1, dlgT / 0.3), y0, pad: padActivo(), padTxt: padTexto }); }
-        if (lecFoco && lecFoco.demo === 'rasante') { const y0 = arriba ? DH - 36 - 58 : 8; ctx.fillStyle = '#05080ad0'; ctx.fillRect(0, y0, DW, 50); drawDemoRasante({ t: performance.now() / 1000, a: Math.min(1, dlgT / 0.3), y0, pad: padActivo(), foco: tutSys.lineaIntro(),
+        if (lecFoco && lecFoco.demo === 'rasante') { const y0 = arriba ? DH - 36 - 58 : 8; drawDemoRasante({ t: performance.now() / 1000, a: Math.min(1, dlgT / 0.3), y0, pad: padActivo(), foco: tutSys.lineaIntro(),
           atras: tutSys.puedeVolver() ? glifosDe(padActivo() ? padTexto('◯') : '←', padActivo()) : null,
           toque: glifosDe(padActivo() ? padTexto(T('ctrlRasanteP')) : T('ctrlRasanteK'), padActivo()) }); }   // (2/12: el toque es R1/RB · 5)   // (29/11: ◯ / ← vuelve al paso anterior)
         const caja = screens.cajaVN({
@@ -12870,7 +12870,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
             const tecla = pad ? padTexto(T('ctrl' + id + 'P')) : T('ctrl' + id + 'K');
             return { rot: T('ctrl' + id), tecla, glifos: glifosDe(tecla, pad) }; });
           screens.teclasLeccion(items, arriba ? caja.by + caja.bh + 4 : caja.by - 15, performance.now() / 1000,
-            der ? { cx: caja.bx + caja.bw / 2, y: caja.by + caja.bh + 4 } : null);   // (16/12, el autor via DEMO: centradas DEBAJO de la caja fija, no al costado)
+            der ? { cx: caja.bx + caja.bw / 2, x: caja.bx, w: caja.bw, y: caja.by + caja.bh - 1 } : null);   // (16/12, el autor via DEMO: centradas DEBAJO de la caja fija, no al costado)
         }
         // EL ROTULO DEL DESPEGUE, ENCIMA DEL VELO (21/11, el autor: "el juego arranca en pausa, te muestra el texto en
         // amarillo sobre el velo, luego el dialogo, y cuando desaparece el dialogo de pausa se va el lugar y la fecha")

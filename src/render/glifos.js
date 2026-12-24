@@ -226,12 +226,16 @@ export function teclaGenerica(x, y, h, t, pad) {
 }
 /** El icono del stick (el del dibujo del mando de CONTROLES y del tutorial, render/mando.js): circulo oscuro, aro claro
  *  y la letra (L / R) en blanco, centrado en (x, y) con radio `r`. `aro`: el color del aro (amarillo mientras se aprieta). */
-export function letraStick(n, x, y, r, aro = '#c9ced2') {
+export function letraStick(n, x, y, r, aro = '#c9ced2', ox = 0, oy = 0) {
+  // (23/12, el autor: "mejorar el stick para que se entienda que es un stick"): el POZO queda quieto y adentro se mueve el HONGO
+  // —su sombra, el canto con luz arriba y la copa hundida con la letra—, corrido (ox, oy)
   ctx.save();
-  ctx.fillStyle = '#26292c'; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = aro; ctx.lineWidth = r * 0.16; ctx.beginPath(); ctx.arc(x, y, r * 0.78, 0, Math.PI * 2); ctx.stroke();
-  ctx.fillStyle = '#ffffff'; ctx.font = 'bold ' + (r * 1.05).toFixed(2) + 'px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText(n, x, y + r * 0.05);
+  const c = (dx, dy, k, col) => { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x + dx, y + dy, r * k, 0, Math.PI * 2); ctx.fill(); };
+  c(0, 0, 1, '#7f8a90'); c(0, 0, 0.88, '#0b0e10');
+  c(ox * 0.8, oy * 0.8 + r * 0.14, 0.74, 'rgba(0,0,0,0.7)');
+  c(ox, oy, 0.74, '#3d464b'); c(ox, oy - r * 0.05, 0.69, aro); c(ox, oy, 0.56, '#23292d');
+  ctx.fillStyle = '#ffffff'; ctx.font = (r * (n.length > 1 ? 0.72 : 0.92)).toFixed(2) + 'px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(n, x + ox, y + oy + r * 0.05);
   ctx.restore();
 }
 const AIRE = 1;   // (21/11, "linea visual mas corta": menos aire entre mandos)
@@ -320,7 +324,7 @@ export function dibujar(lista, x, y, h, t = 0, col = '#e8eef0', ritmo = false) {
         else { oy = -kU * Math.max(0, 1 - (p - 0.85) / 0.1); }
       }
       if (aro !== '#c9ced2') { ctx.strokeStyle = aro; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(sx, my + oy * 0.5, r + 1.2, 0, Math.PI * 2); ctx.stroke(); }
-      letraStick(lab, sx, my + oy * 0.5, r, aro);
+      letraStick(lab, sx, my, r, aro, 0, oy * 0.7);
     } else if (g.k === 'stick' && g.r3) {
       // EL STICK HUNDIDO (R3), en grande: el aro, el hongo amarillo que se hunde y vuelve, y R3 bien legible
       const r = h * 0.7 - 0.5, sx = cx + w / 2, sy = my;
@@ -360,7 +364,7 @@ export function dibujar(lista, x, y, h, t = 0, col = '#e8eef0', ritmo = false) {
         ox = d === 'l' ? -k : d === 'r' ? k : 0; oy = d === 'u' ? -k : d === 'd' ? k : 0;
       }
       // (corrido un poco hacia donde va; apretado o hundido, con el aro amarillo — hundido dice R3)
-      letraStick(hunde ? g.lado + '3' : g.lado, sx + ox * 0.5, my + oy * 0.5, r, hunde || aprieta ? P.acento : '#c9ced2');
+      letraStick(hunde ? g.lado + '3' : g.lado, sx, my, r, hunde || aprieta ? P.acento : '#c9ced2', ox * 0.7, oy * 0.7);
       if (g.veces > 1) { ctx.font = FUENTE(h); ctx.fillStyle = P.acento; ctx.fillText('×' + g.veces, cx + w - 4, my + 0.5); }
     } else if (g.k === 'cara') {
       const r = h / 2 - 0.5;

@@ -14,6 +14,7 @@ import { ICONO_BUQUE } from '../data/iconos.js';
 import { ctx, DW as W, DH as H } from './ctx.js';
 import { P } from '../data/palette.js';
 import { T, getLang } from '../core/i18n.js';
+import { marcoVoz } from './hud.js';
 import { PERF_ALT } from '../data/tuning.js';
 import { padInfo, hotasVivo } from '../core/input.js';
 // (8/12, revision de Steam: en ingles la barra decia ESPACIO) el rotulo de la tecla en el idioma activo
@@ -458,9 +459,13 @@ export function drawDemoRasante({ t = 0, a = 1, y0 = 24, pad = true, foco = 0, a
   // 2"): `foco` es la linea que se esta diciendo — su paso al 100 %, los otros apagados. 0 = todos
   ctx.save();
   ctx.textBaseline = 'middle';
-  const CW = 78, GAP = 10, x1 = (W - (CW * 3 + GAP * 2)) / 2, xs = [x1, x1 + CW + GAP, x1 + 2 * (CW + GAP)];
-  const yT = y0 + 6, yB = y0 + 20, yC = y0 + 31;
-  const alfa = k => a * (foco && foco !== k ? 0.22 : 1);
+  const CW = 78, GAP = 10, x1 = (W - (CW * 3 + GAP * 2)) / 2 - 17, xs = [x1, x1 + CW + GAP, x1 + 2 * (CW + GAP)];
+  // (23/12, el autor: "esos carteles hay que mejorarlos un poco") una caja con el marco del dialogo, y el paso del que se habla sobre
+  // un fondo mas claro con su filo de color
+  ctx.globalAlpha = a; marcoVoz(4, y0, W - 8, 54);
+  if (foco) { ctx.fillStyle = 'rgba(255,255,255,0.06)'; ctx.fillRect(xs[foco - 1] - 4, y0 + 2, CW + 8, 50); ctx.fillStyle = foco === 1 ? P.acento : ORO; ctx.fillRect(xs[foco - 1] - 4, y0 + 2, CW + 8, 1); }
+  const yT = y0 + 9, yB = y0 + 22, yC = y0 + 32;
+  const alfa = k => a * (foco && foco !== k ? 0.4 : 1);
   // los relojes de cada paso, independientes: el que esta en foco anima su parte desde cero
   const CARGA = AGU.CARGA, t1 = t % (CARGA + 1.2), lleno1 = Math.min(1, t1 / CARGA);
   // (30/11, el autor: "la velocidad del gas en azul debe ser mas lenta"): ida y vuelta en 2,5 s (era 1,25)

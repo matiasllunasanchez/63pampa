@@ -52,7 +52,7 @@ import { cajaMuerte } from '../data/derrotas.js';   // (16/12: la causa corta de
 import { plane, cfg, S } from '../core/state.js';
 import { fuerzaUI, azarUI, puntoUI } from './temblor.js';
 import { nocheDe, tableroNoche } from './noche.js';
-import { tinteMetal, filoMetal } from './unaImagen.js';
+import { tinteMetal, filoMetal, LOOK, marcoPixel } from './unaImagen.js';
 import { esSkyhawk, lamparaSkyhawk, lamparaCabina, TINTE_SKY, CHAPA_SKY, BOLA_SKY } from './luz_skyhawk.js';
 import { nombrePintado, textoPintado, saltar } from './nombres.js';
 import { altoCartel, anchoCartel, dibujaCartel } from './cartel_muerte.js';
@@ -73,7 +73,7 @@ import { letreros } from '../core/letrero.js';
 import { T, tx, buqueTx, dec } from '../core/i18n.js';
 import { AGU, ancho as anchoSector, pos as posInd, ventana as ventanaAgu,
   concentracion as concSeg } from '../core/aguante.js';
-import { P, RADAR_VERDE, RADAR_OPACO, RADAR_GRIS, colDefensa } from '../data/palette.js';
+import { P, UI, RADAR_VERDE, RADAR_OPACO, RADAR_GRIS, colDefensa } from '../data/palette.js';
 import { ALTO, FALLA_ALERTA, duraFallaAlerta, VIENTO_ALTO, TANQUE_INTERNO_KM, TANQUE_EXTRA_KM, GAS_TOPE, REGULADOR, TURBO_K, GAS_ZONAS, MAREO } from '../data/tuning.js';
 import { va as vientoAltoEst } from '../core/vientoAlto.js';
 import { velMuesca, turboEn } from '../core/muescas.js';
@@ -2793,6 +2793,14 @@ export const slotDer = { abajo: 0, t: 0, cx: null, w: 0 };
 /** EL TAMAÑO DE LOS DIALOGOS (16/12, el autor via DEMO: "achicar el texto de los dialogos un ~20 %, y las cajas con el"): la caja de
  *  la pausa (cajaVN), la radio en vuelo y la de la cabina se dibujan a esta escala, todo junto —letra, retrato, margenes—, desde su
  *  esquina de apoyo (render/screens.js escalaDesde) */
+/** EL MARCO DE LA VOZ (23/12: en un solo lugar): la caja del dialogo, el pie con sus teclas y la consigna del tutorial llevan el
+ *  mismo — fondo oscuro y filo de chapa. */
+export const VOZ_MARCO = { fondo: '#0a0e11', fondoA: 0.95, borde: '#59636a', luz: '#1c262e' };
+export function marcoVoz(x, y, w, h) {
+  if (LOOK.una) { marcoPixel(x, y, w, h, VOZ_MARCO); return; }   // (UNA SOLA IMAGEN)
+  ctx.fillStyle = UI.chapaSombra; ctx.fillRect(x, y, w, h); ctx.fillStyle = UI.chapaLuz; ctx.fillRect(x, y, w, 0.67);
+  ctx.fillStyle = UI.negro; ctx.fillRect(x + 1.67, y + 1.67, w - 3.33, h - 3.33);
+}
 export const DLG_K = 0.8;   // (cx: el centro de la ultima caja; queda aunque la voz se vaya)
 /** Hasta donde llega lo FIJO de arriba a la derecha (el panel de DESTREZA, drawPanelAros; la placa AMENAZA, drawOleada):
  *  la pila de carteles arranca debajo. Un cuadro de atraso; si en el mismo cuadro anotan dos, manda el mas bajo. */
@@ -2990,13 +2998,13 @@ function drawUnCartel(a, techo) {
   // …Y EN UNA SOLA FILA, A LA IZQUIERDA DEL TEXTO (21/11, el autor: "el icono o el stick va del lado izquierdo del texto
   // que me indica que tengo que hacer, se pone VERDE y despues es un CHECK cuando cumplo"): [mando] TEXTO cuenta
   const gl = a.c.glifos && a.c.glifos.length ? a.c.glifos : null;
-  const fila = !!gl || c.okF != null || !!c.espera;
+  const fila = !!gl || c.okF != null || !!c.espera || !enCabina();   // (23/12: la consigna sin mandos, tambien en la linea fina)
   // LA CONSIGNA DEL TUTORIAL, UNA LINEA FINA (16/12, el autor via DEMO: "las cajas son muy grandes y el espacio esta mal
   // distribuido"; "UNA linea fina, en secciones, nada de bloque gordo"): [mando + lo que hace] | cuenta. El mando va pegado a su
   // accion —con `partes`, cada mando con su palabra: [R3] +60 % + [L] DESPEGA—, la cuenta en la MISMA linea, mas chica y en otro
   // color, separada por una rayita; cumplida, los mandos se tiñen de verde y la ultima seccion es el check
   const fuera = fila && a.c.id === 'tut' && !enCabina();
-  const L_PX = 6.5, L_CTA = 5.5, L_SEP = 3, L_MAS = 8, L_DIV = 9, L_PAD = 4, L_CHK = 9;
+  const L_PX = 6.5, L_CTA = 5.5, L_SEP = 3, L_MAS = 8, L_DIV = 9, L_PAD = 5, L_CHK = 9;
   const L_H = GLIFO_H + 4;
   let segs = null, wCta = 0, wChk = 0;
   if (fuera) {
@@ -3061,7 +3069,7 @@ function drawUnCartel(a, techo) {
   const y = Math.round(a.c.y);
   ctx.save();
   ctx.globalAlpha = corre ? 1 : Math.max(0, Math.min(1, k));
-  { const n0 = placas.length; plate(x, y, w, h); if (placas.length > n0) placas[n0].cartel = true; }   // (30/11: la consigna no se vela en el foco)
+  { const n0 = placas.length; plate(x, y, w, h); if (placas.length > n0) placas[n0].cartel = true; if (fuera) marcoVoz(x, y, w, h); }   // (30/11: la consigna no se vela en el foco)
   // LA ALERTA (8/10): la caja late en su color, el borde va doble, y dos flechas a los costados
   // apuntan a la caja titilando — lo que antes hacia el rotulo grande, adentro del cuadrado de arriba
   const late = c.alerta ? 0.5 + 0.5 * Math.sin(performance.now() / 70) : 0;
@@ -3077,7 +3085,8 @@ function drawUnCartel(a, techo) {
       }
     }
   }
-  bordePlaca(x, y, w, h, col);
+  // (23/12, el autor: "esos carteles hay que mejorarlos") la consigna lleva el marco del dialogo y su color en un canto a la izquierda
+  if (fuera) { ctx.fillStyle = col; ctx.fillRect(x + 1.2, y + 1.7, 1.3, h - 3.4); } else bordePlaca(x, y, w, h, col);
   if (c.espera && c.okF == null) loaderBorde(x, y, w, h, col);
   if (c.prog != null) {
     const bw = w - 8, p = Math.max(0, Math.min(1, c.prog));
@@ -4470,14 +4479,14 @@ function drawAvisosCaja() {
     // texto en DOS RENGLONES si no entra en uno ("BAJA" / "ALTURA"), y la letra se achica si aun asi no entra
     const w = z.w;
     // (19/11, el autor: "mas chico, como el texto de ALTURA en el tutorial, igual"): la misma letra que los rotulos
-    let fs = 3.5; ctx.font = 'bold ' + labelFont(fs);
+    let fs = 4; ctx.font = labelFont(fs);   // (23/12: sin la negrita inventada, que empastaba)
     let filas = [a.txt];
     if (ctx.measureText(a.txt).width > w - 3 && a.txt.includes(' ')) {
       const p = a.txt.split(' '), m = Math.ceil(p.length / 2);
       filas = [p.slice(0, m).join(' '), p.slice(m).join(' ')];
     }
     const ancho = () => Math.max(...filas.map(f => ctx.measureText(f).width));
-    while (fs > 2.5 && ancho() > w - 3) { fs -= 0.25; ctx.font = 'bold ' + labelFont(fs); }
+    while (fs > 2.5 && ancho() > w - 3) { fs -= 0.25; ctx.font = labelFont(fs); }
     const LH = 4.5, hh = filas.length * LH + 1, x = z.x;
     a.hh = e * (hh + 1);   // lo que asoma ahora (el de arriba sube con el)
     // el de ARRIBA de la pila sale de atras del de abajo (su alto, si sigue vivo)
@@ -4508,7 +4517,7 @@ function drawPirueta() {
   if (vida < 0 || resto < -PIRU_SUBE) return;
   const u = Math.max(0, Math.min(1, Math.min(vida, resto + PIRU_SUBE) / PIRU_SUBE)), e = 1 - Math.pow(1 - u, 3);
   ctx.save();
-  ctx.font = 'bold ' + labelFont(4);
+  ctx.font = labelFont(4);
   const t2 = p.salvo ? T('esquivo') : null;
   const tw = Math.max(ctx.measureText(p.txt).width, t2 ? ctx.measureText(t2).width : 0);
   const IC = 10, hh = t2 ? 15 : 10, w = Math.max(PILOTO.lado, Math.ceil(tw) + IC + 6);

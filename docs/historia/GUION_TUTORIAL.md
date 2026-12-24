@@ -139,13 +139,13 @@
 
 - `TUT2_RASANTE_010` **PICHÓN** *(pausa)*: Cuando te mantengas en rasante aparecerá una barra naranja: PERFECTO. Si mantenés esa altura por 4 segundos, podés armar el RASANTE perfecto.
 - `TUT2_RASANTE_020` **EL TURCO** *(pausa)*: Luego de los 4 segundos, aparece otra barra con una zona azul. Presioná ⟦RASANTE⟧ cuando la aguja pase esa zona. Cada acierto es una carga.
-- `TUT2_RASANTE_030` **PICHÓN** *(pausa)*: Cada acierto llena una carga del poder RASANTE. Una vez que lo completás, se lanza la habilidad y te vas a sentir indestructible por unos segundos.
+- `TUT2_RASANTE_030` **PICHÓN** *(pausa)*: Cada acierto llena una carga del poder RASANTE. Cuando lo completás, el radar te pierde y el cañón tira solo. Pero esquivá: los golpes duelen igual.
 
-*El cartel le pide al jugador: «VOLÁ RASANTE PERFECTO POR 4 SEGUNDOS», después «PARA ACTIVAR EL RASANTE, APRETÁ CUANDO LA AGUJA PASA POR EL AZUL».*
+*El cartel le pide al jugador: «VOLÁ A MENOS DE 7,5 METROS POR 4 SEGUNDOS», después «PARA ACTIVAR EL RASANTE, APRETÁ CUANDO LA AGUJA PASA POR EL AZUL».*
 
 *Al cumplir:*
 
-- `TUT2_RASANTE_OK_010` **PICHÓN** *(radio, al cumplir)*: ¡Eso es RASANTE! Nadie te toca mientras dura.
+- `TUT2_RASANTE_OK_010` **PICHÓN** *(radio, al cumplir)*: ¡Eso es RASANTE! El radar no te ve. Vos esquivá.
 
 ### Paso 13 · TUT1_TABLERO
 
