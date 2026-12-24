@@ -378,6 +378,15 @@ export function sfxOne(key, vol, forzar, rate) {
   return true;
 }
 
+/** Un sonido que se pide TODOS los cuadros mientras algo dura (23/12, el viento del roce): arranca, y no se repite hasta que el ultimo lleve
+ *  `cada` segundos sonando, asi suena entero y el que sigue entra cuando ese se va apagando. false = no hay samples (como sfxOne). */
+export function sfxCada(key, cada) {
+  const d = sfxSrc(key); if (!d || muted) return false;
+  for (const rel of d.f) for (const a of (sfxPool[rel] ? sfxPool[rel].a : []))
+    if (a && !a.ended && (!a.paused || a.espera) && a.currentTime - (d.offset || 0) < cada) return true;
+  return sfxOne(key);
+}
+
 /** EL INTERRUPTOR (23/12, data/sfx.js switch1…3): algo se PRENDE o se APAGA. Uno de los tres al azar, nunca el mismo dos veces seguidas.
  *   si    el pitido de antes: suena si no hay samples (build web) o si el archivo no cargo
  *   vol   multiplica el volumen; tono: 1 = tal cual, menos = mas grave (apagado, o un arma que no te queda)

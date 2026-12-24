@@ -5423,6 +5423,9 @@ test('audio: el dialogo deja terminar la explosion, la pausa la frena y la retom
     a.pausarAudio(false); assert.ok(!lv.paused, 'el motor sigue al cerrar el dialogo');
     a.pausarAudio(true); a.pausarAudio(false, false, false); assert.equal(suenan(), 0, 'salir al menu no lo retoma');
     a.sfxOne('exXheavy', 1, true); a.pausarAudio(true); a.cortarSonidos(); a.pausarAudio(false); assert.equal(suenan(), 0, 'reiniciar tampoco');
+    const viento = () => todos.filter(x => /wave_fly/.test(x.src) && !x.paused);
+    for (let i = 0; i < 30; i++) assert.equal(a.sfxCada('waveFly', 2.5), true); assert.equal(viento().length, 1, 'el roce repite el viento cada cuadro');
+    viento()[0].currentTime = 2.6; a.sfxCada('waveFly', 2.5); assert.equal(viento().length, 2, 'si el roce sigue, entra otra rafaga');
     const v = (paused, t) => ({ paused, ended: false, currentTime: t });
     assert.equal(a.copiaLibre({ i: 0, a: [v(false, 1), v(true, 0), v(false, 2)] }), 1); assert.equal(a.copiaLibre({ i: 0, a: [v(false, 1), v(false, 5), v(false, 2)] }), 1);
   } finally { quita.reverse().forEach(f => f()); }

@@ -118,7 +118,7 @@ import * as momentum from '../legacy/momentum.js';
 import * as arena from './arena.js';
 import * as pasada from './pasada.js';
 import * as pulso from './pulso.js';
-import { engineFly, sfxOne, sfxSrc, beep, boom } from './audio.js';
+import { engineFly, sfxOne, sfxCada, sfxSrc, beep, boom } from './audio.js';
 import * as dmg from './damage.js';
 import { vibraAgua, vibraCanon } from '../core/vibra.js';   // (26/11: el mando — el agua y el cañon)
 import { applyEnergy, applyDrag, ENERGY_DRAG, ENERGY_K, ENERGY_MAX, SPD_MIN, speedTarget, windFactor, pitchTarget, scrapeLimit,
@@ -1050,7 +1050,8 @@ export function flightSystem(dt, deps) {
       vy: -30 - Math.random() * 70, life: 0.35,
       c: (geoActiva() || geoExterna.on ? onDirt : cfg.terrain === 'land') ? P.accent : P.crest, r: 1.4
     });
-    if (!sfxOne('waveFly')) beep(90 + Math.random() * 60, 0.05, 'sawtooth', 0.05);
+    // (23/12, el autor: una rafaga entera y no una por cuadro: volvia a empezar ~30 veces en un tercio de segundo)
+    if (!sfxCada('waveFly', 2.5)) beep(90 + Math.random() * 60, 0.05, 'sawtooth', 0.05);
     // (el aviso "! SUBI !" lo dibuja el HUD mientras run.scrapeVib este alto: es un estado
     //  persistente, no un evento — antes se disparaba como popup ~30 veces por segundo)
   } else {
