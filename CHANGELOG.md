@@ -16,6 +16,12 @@ anterior y se sube el número que corresponde:
 - **Y (menor):** contenido o funciones nuevas (modos, aviones, mecánicas, pantallas).
 - **Z (parche):** solo arreglos y ajustes, sin nada nuevo.
 
+## 0.34.1 — 24/12/2026 (Steam BuildID: —)
+
+La 0.34.0 con un solo ajuste. Probado con un mando simulado, no con uno real.
+
+- **Mando, en REGULADOR:** con R3 apretado, el stick derecho solo sube y baja la potencia: el costado no rola ni hace piruetas. Al soltar R3, el rolido espera a que el stick vuelva al centro.
+
 ## 0.34.0 — 23/12/2026 (Steam BuildID: —)
 
 Probada en una Mac. En Windows, todavía no.
