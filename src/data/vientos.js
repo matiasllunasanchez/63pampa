@@ -126,16 +126,24 @@ export const PUNTOS_VIENTOS = { TIEMPO: 5, KM: 100, RASANTE: 12, RAS_ALTO: 6, PI
 //   CADA_ESCALERA  los metros entre aro y aro mientras la linea sube o baja (mas largos: menos aros en la trepada)
 //   VE_M      de un aro al siguiente se cuentan a lo sumo estos metros: el aro aparece a SPAWN_Z (320 m) y despues de un
 //             respiro el jugador recien empieza a subir o bajar cuando lo ve (y algo tarda en reaccionar)
+//   PEND_SUBE, PEND_BAJA, PEND_CAMBIA  LA LINEA SUAVE (23/12, de un amigo que lo probo: "de repente se va muy arriba, muy abajo, y se
+//             pierden puntos porque no se llega"). Metros que la linea sube o baja, a lo sumo, por metro de recorrido, y cuanto
+//             puede cambiar esa pendiente de un aro al siguiente: empieza y termina de subir de a poco. Medido en Node con el
+//             vuelo real: con 23 m por aro (0,09) el REGULADOR trepando perdia velocidad y no llegaba
+//   MUEVE_PEND  con la linea mas inclinada que esto, el aro que se mueve va solo de costado (y nunca dos
+//             seguidos que suban y bajen: se sumarian)
 //   LLEGO     a cuantos m de su nivel la serie ya llego (antes, el aro es de la escalera)
 //   SOMBRA_ALTO  mas alto que esto el aro no dibuja la sombra (el hilo hasta el piso va siempre, 6/12)
 export const AROS = { R: 4.5, X: 26, SERIE: [5, 8], CADA: [150, 190], RESPIRO: [600, 900], PRIMERO: 500,
   ONDA_X: [6, 14], PASO: [0.5, 0.8], PTS: 100, VERDES: 5,
   NIVELES: {
-    ras: { P: 0.55, ALTO: [6, 10], ONDA_Y: [1.5, 3.5] },
-    loma: { P: 0.27, ALTO: [18, 48], ONDA_Y: [4, 9] },
-    nube: { P: 0.18, ALTO: [-0.6, 0.25], ONDA_Y: [6, 14] },
+    // (23/12: la subida a las nubes, mas suave, lleva el doble de aros: sale menos seguido — nube 0,18 → 0,12)
+    ras: { P: 0.58, ALTO: [6, 10], ONDA_Y: [1.5, 3.5] },
+    loma: { P: 0.3, ALTO: [18, 48], ONDA_Y: [4, 9] },
+    nube: { P: 0.12, ALTO: [-0.6, 0.25], ONDA_Y: [6, 14] },
   },
-  PRIMERO_NIVEL: 'ras', TREPA_K: 0.4, BAJA_K: 0.35, BAJA_SPD: 1.5, LAT_V: 15, LAT_K: 0.4, VY_TOPE: 30, CADA_ESCALERA: [230, 280], VE_M: 250, LLEGO: 20, EXTRA: 30, SOMBRA_ALTO: 40 };
+  PRIMERO_NIVEL: 'ras', TREPA_K: 0.4, BAJA_K: 0.35, BAJA_SPD: 1.5, LAT_V: 15, LAT_K: 0.4, VY_TOPE: 30, CADA_ESCALERA: [230, 280], VE_M: 250,
+  PEND_SUBE: 0.05, PEND_BAJA: 0.045, PEND_CAMBIA: 0.02, MUEVE_PEND: 0.02, LLEGO: 20, EXTRA: 30, SOMBRA_ALTO: 40 };
 
 // EL ARCOIRIS (6/12, el autor: "metamos ARCOIRIS en el ambiente con las nubes y demas… naturalmente acorde, no tanto en
 // cualquier lado"; systems/arcoiris.js, render/arcoiris.js). Solo donde puede haber uno: con sol (de dia, sin tormenta, sin

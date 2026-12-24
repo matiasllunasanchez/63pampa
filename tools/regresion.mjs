@@ -92,6 +92,23 @@ test('aros de DESTREZA: 5 verdes de 100, el 6to x6, el 7mo x7; errar vuelve al p
   } finally { w.__trailerInmortal = false; }
   assert.equal(JSON.parse(w.__aros()).on, true, 'DESTREZA sin aros');
   aros.reset();
+  // LA LINEA SUAVE (23/12, de un amigo que lo probo: "se va muy arriba, muy abajo, y se pierden puntos porque no se llega"): de un
+  // aro al siguiente nunca mas que la pendiente tope, sin quiebres, y nunca dos seguidos que se muevan para arriba y abajo
+  {
+    const { run } = await import('../src/core/run.js'), { AROS } = await import('../src/data/vientos.js');
+    const d0 = run.dist, v0 = run.spd, vistos = [], ya = new Set(); run.spd = 100;
+    for (let i = 0; i < 60 * 1500; i++) { run.dist += 100 / 60; aros.step(1 / 60, true, -1e9);
+      for (const o of aros.visibles()) if (!ya.has(o)) { ya.add(o); vistos.push(o.mov ? { ...o, y: o.mov.y0 } : { ...o }); } }
+    run.dist = d0; run.spd = v0; aros.reset();
+    assert.ok(vistos.length > 300, `sembro ${vistos.length} aros en 150 km`);
+    let techo = 0;
+    for (let i = 1; i < vistos.length; i++) {
+      const a = vistos[i - 1], b = vistos[i], m = Math.min(b.wz - a.wz, AROS.VE_M), dy = b.y - a.y; techo = Math.max(techo, b.y);
+      if (b.y - b.g > b.r + 0.31) assert.ok(dy <= AROS.PEND_SUBE * m + 0.1 && dy >= -AROS.PEND_BAJA * m - 0.1, `salto de ${dy.toFixed(1)} m en ${m.toFixed(0)} m`);
+      const v = o => o.mov && o.mov.forma !== 'horiz'; assert.ok(!(v(a) && v(b)), 'dos aros seguidos que suben y bajan');
+    }
+    assert.ok(techo > 60, `la linea quedo chata (${techo.toFixed(0)} m)`);
+  }
   // un aro justo en la profundidad del avion: centrado (lo agarra) o corrido 20 m (lo erra); devuelve lo que pago
   const aro = agarra => {
     aros.visibles().length = 0;

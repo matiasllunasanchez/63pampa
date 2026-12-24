@@ -96,6 +96,16 @@ export function alcanzable(y, m, spd, sube) {
   return y;
 }
 
+/** LA PENDIENTE del aro siguiente (23/12, AROS.PEND_*): lo que la linea sube por metro para ir hacia `resto` metros mas arriba (o
+ *  abajo) en pasos de `m`, viniendo con `antes`. Nunca mas que el tope, nunca un quiebre, y afloja antes de llegar para no
+ *  pasarse. Puro: lo usa la prueba de tools/regresion.mjs. */
+export function pendiente(resto, m, antes) {
+  const C = AROS.PEND_CAMBIA, tope = resto > 0 ? AROS.PEND_SUBE : AROS.PEND_BAJA, r = Math.abs(resto) / Math.max(1, m);
+  // con cambios de C por aro, desde la pendiente p se frena en p²/(2C) pasos: la mas alta que todavia llega sin pasarse
+  const p = Math.sign(resto) * Math.min(tope, r, Math.sqrt(C * C / 4 + 2 * C * r) - C / 2);
+  return Math.max(-AROS.PEND_BAJA, Math.min(AROS.PEND_SUBE, Math.max(antes - C, Math.min(antes + C, p))));
+}
+
 /** El proximo aro de la serie, o null si aca no puede ir (barrera, isla, callejon cerrado). */
 function lugar(R = AROS.R) {
   const wz = run.dist + SPAWN_Z;
@@ -128,16 +138,22 @@ function lugar(R = AROS.R) {
   const piso = esTierraEn(x, wz) ? alturaSuelo(x, wz) : 0;
   const quiere = piso + Math.max(R + 0.3, s.alto + s.ampY * Math.sin(s.fase * 0.7 + 1));
   // LA ESCALERA (6/12): de un nivel a otro la linea sube o baja lo que se alcanza desde el aro anterior — nunca un salto
-  let y = quiere;
+  let y = quiere, pend = 0;
   if (ult) {
     const m = Math.min(wz - ult.wz, AROS.VE_M), spd = Math.max(run.spd || 0, 130);
-    y = Math.max(alcanzable(ult.y, m, spd, false), Math.min(alcanzable(ult.y, m, spd, true), quiere));
+    // (23/12) ademas de alcanzable, SUAVE: la pendiente cambia de a poco. Despues de un respiro la linea arranca pareja
+    const sube = alcanzable(ult.y, m, spd, true), baja = alcanzable(ult.y, m, spd, false);
+    y = Math.max(baja, Math.min(sube, ult.y + pendiente(quiere - ult.y, m, wz - ult.wz > AROS.RESPIRO[0] * 0.9 ? 0 : ult.pend || 0) * m));
+    // el suelo que sube mas rapido que la linea: aca no va aro, y la linea sigue subiendo hasta alcanzarlo
+    if (piso + R + 0.3 > sube) { ult = { ...ult, y: sube, wz: wz - 30, pend: 0 }; return null; }
+    y = Math.max(piso + R + 0.3, y);
+    pend = (y - ult.y) / Math.max(1, m);
   }
   y = Math.max(piso + R + 0.3, Math.min(ALTO.TECHO - 20, y));
   // los aros de la escalera no cuentan para el largo de la serie (hasta EXTRA): la serie llega a su nivel y ahi juega
   const llego = Math.abs(y - quiere) < AROS.LLEGO;
   if (llego || s.extra >= AROS.EXTRA) s.quedan--; else s.extra++;
-  return { x, y, piso, escalera: !llego, lo, hi, corrido: !!obs };
+  return { x, y, piso, pend, escalera: !llego, lo, hi, corrido: !!obs };
 }
 
 /** CONTRARRELOJ (21/12, data/contrarreloj.js): los aros solo se CUENTAN — no pagan puntos ni hay dorados; lo que se juega es
@@ -179,7 +195,7 @@ function sembrar() {
   // QUE SE MUEVA: no si lo corrio un poste (se le iria encima) ni en la escalera entre niveles
   let mov = null;
   if (!quieto && !c.corrido && !c.escalera && Math.random() < V.MUEVE) {
-    const forma = sortear(V.FORMAS), amp = rr(V.AMP[0], V.AMP[1]);
+    const forma = Math.abs(c.pend) > AROS.MUEVE_PEND || (ult && ult.sube) ? 'horiz' : sortear(V.FORMAS), amp = rr(V.AMP[0], V.AMP[1]);
     // la ESE va mas rapido por el camino que su seno de costado: se la frena para que el tope siga siendo VEL
     const w = V.VEL / amp / (forma === 'ese' ? Math.SQRT2 : 1);
     mov = { forma, amp, w, fase: rr(0, Math.PI * 2), x0: c.x, y0: c.y, lo: c.lo, hi: c.hi, piso: c.piso, t: 0 };
@@ -188,7 +204,7 @@ function sembrar() {
     sombra: c.y - c.piso < AROS.SOMBRA_ALTO };   // (6/12: alto, sin sombra; el hilo al piso va igual — render/world.js)
   if (mov) mover(o, 0);
   aros.push(o);
-  ult = { x: c.x, y: c.y, wz, escalera: c.escalera };
+  ult = { x: c.x, y: c.y, wz, pend: c.pend, escalera: c.escalera, sube: !!mov && mov.forma !== 'horiz' };
   return true;
 }
 /** Corre un aro que se mueve: su recorrido, sin salirse del pasillo ni meterse en el piso. */
