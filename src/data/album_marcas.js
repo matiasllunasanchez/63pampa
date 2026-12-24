@@ -46,6 +46,7 @@ export const MARCAS = {
   amigo: ['h', 'a más de setecientos kilómetros del blanco'],
   siliconado: ['h', 'dejaba salitre'],
   reparacion: ['h', 'El 9 de mayo pasaron los ocho a la base de Río Grande'],
+  fallas: ['h', 'cerca de uno de cada tres aviones no llegaba al blanco'],
   tallerLiv: ['h', 'cerca de uno de cada tres aviones que salían se volvía'],
   destrabar: ['h', 'la bomba que no se desprende del soporte'],
   tallerPes: ['h', 'las bombas se trababan en el soporte'],

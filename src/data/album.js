@@ -245,7 +245,7 @@ export const GUERRA = ORDEN_GUERRA.map(k => {
     // (el dibujo nuevo reemplaza al que tenia: albumIcono mira foto, sprite, buque, arte, en ese orden)
     return { ...t, ...(d ? { arte: null, buque: null, sprite: null, ...d } : {}), de: DE_TEMA[t.id] || [], tipo: 'tema', cat: 'temas' }; }
   const n = NUEVAS[k];
-  return { ...deLee(n), desc: '', ...n, id: 'est:' + k, marca: n.lee, tipo: 'tema', cat: 'temas',
+  return { ...deLee(n), desc: '', ...n, id: 'est:' + k, marca: n.marca || n.lee, tipo: 'tema', cat: 'temas',
     prox: k === 'fenix' && !AVIONES_FENIX.some(a => AVIONES_ABIERTOS.includes(a)) };   // (se gana volando uno del Fénix)
 });
 const AVIONES_EST = AVIONES_ALBUM.map(k => ({ ...AVIONES.find(a => a.plane === k), de: DE_AVION[k] || [], prox: !AVIONES_ABIERTOS.includes(k) }));

@@ -922,6 +922,13 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     /** Para el banco: ¿hay algo que el TALLER pueda arreglar? */
     const hayFallas = hasta => (run.fallasFlota || []).some(f => Object.values(f || {}).some(g => g > 0 && g <= hasta));
     const hayTotal = () => (run.fallasFlota || []).some(f => Object.values(f || {}).some(g => g >= 3));
+    /** SE ARRANCA CON FALLAS, Y SE EXPLICA (23/12/2026, el autor: "deberiamos explicar porqe siempre arrancaban con fallas… Para que no
+     *  parezca un error"; "1 de cada 3 se volvía", docs/sistemas/FALLAS_1982.md): el aviso del arranque lleva siempre esa segunda linea, y la
+     *  primera vez destapa la estampita LAS FALLAS, que lo cuenta entero. `lista`: las fallas del avion, si va uno solo. */
+    function avisoArranqueFallas(clave, lista) {
+      cartel(T(clave), P.warn, (lista ? lista + ' · ' : '') + T('fallas_vuelven'), { ico: 'engranaje' });
+      albumDescubrir('est:fallas', true);
+    }
     /** VOLVER A LA BASE [R]: el que vuela se retira (la cinematica del cambio) y entra el siguiente; el que se
      *  fue vuelve REPARADO Y LLENO a los BASE_T segundos. Mientras tanto no es vida: si cae el ultimo, se
      *  pierde. El ultimo no se puede mandar. */
@@ -981,7 +988,8 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       for (const n of van) { run.lives--; (run.enBase = run.enBase || []).push({ n, t: BASE_T }); }
       tallerMsg = van.length;
       tallerVan = van.slice();
-      if (queda !== null) avisarFallas(queda);
+      if (queda !== null && van.length) avisarFallas(queda);
+      else if (queda !== null) avisoArranqueFallas('falla_avion', textoFallas(fallasDe(queda), getLang()));   // (23/12: vuela uno solo)
     }
     let esperaPend = false;   // (19/12) blanco nuevo del CICLO: falta que los que esperan con fallas lo digan
     let esquirlasVistas = 0;
@@ -1000,6 +1008,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         // (13/12, el autor via DEMO) sin cartel: lo dicen las lenguetas de cada avion en la placa (render/hud.js tagFalla)
         run.fallasAlerta = tallerVan.map((n, k) => ({ n, t: run.t + FALLA_ALERTA.ANTES + k * FALLA_ALERTA.PASO, son: false }));
         tallerMsg = 0;
+        run.fallasAlerta.porque = true;   // (23/12: vuelve un aviso, el que explica por que; sale cuando terminan las lenguetas, que en la cabina se pisaban)
       }
       for (const a of (run.fallasAlerta || [])) if (!a.son && run.t >= a.t) { a.son = true; sfxOne(FALLA_ALERTA.SFX); }
       // LOS QUE ESPERAN CON FALLAS LO DICEN EN CADA BLANCO NUEVO (19/12, el autor via DEMO: "Sí, que salga"): cada uno saca CON FALLAS de
@@ -1011,7 +1020,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       }
       // (19/12) la de CON FALLAS sola se guarda si ese avion deja de esperar: tomo el mando, cayo o se fue al taller (ahi hablan sus avisos)
       if (run.fallasAlerta && run.fallasAlerta.some(a => a.solo)) { const esperan = falladosEnFila(); run.fallasAlerta = run.fallasAlerta.filter(a => !a.solo || esperan.includes(a.n)); }
-      if (run.fallasAlerta && run.fallasAlerta.every(a => run.t > a.t + duraFallaAlerta(a))) run.fallasAlerta = null;
+      if (run.fallasAlerta && run.fallasAlerta.every(a => run.t > a.t + duraFallaAlerta(a))) { if (run.fallasAlerta.porque) avisoArranqueFallas('base_despegue'); run.fallasAlerta = null; }
       // UNA BAHIA EN EL TALLER (16/12, el autor via DEMO: "todos empiezan a reparar en el mismo momento"; eligio UNA BAHIA): se
       // reparan de a uno, en el orden en que llegaron a la base; el resto espera EN COLA (b.cola, render/hud.js) y su reloj no
       // corre. Vuelven escalonados, BASE_T s uno del otro
@@ -1370,6 +1379,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     // EL ALCANCE DEL RADAR ENEMIGO: el del pasillo (la ruta), o en LAS ISLAS la zona de un radar britanico
     let islasArribaAntes = false;
     let fallasFrioHechas = false;   // LAS ISLAS: ya se tiro el dado del arranque en frio en esta corrida
+    let fallasAviso = null;   // (23/12) el aviso de esas fallas, que espera su turno: { t, clave, tx }
     let climaAntes = null;   // cfg.rain / cfg.sky de antes de entrar a las islas (se devuelven al salir)
     function climaIslas() {
       const c = islas.enPasillo() ? islas.climaAhora() : null;
@@ -5744,7 +5754,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       { const pf = perfilDe(avSel && avSel.key); run.machMax = pf.machMax; run.machAfter = pf.machAfter; run.latK = pf.lateral; run.alarmaRef = pf.alarmaRef; }
       { const pf = perfilDe(avSel && avSel.key); run.esquiveBase = pf.esquive; run.esquiveClase = pf.maniobras; vientoAltoEst.rayoK = pf.rayo; }   // EL ESQUIVE de ESTE avion (data/perfiles.js)
       frio.reiniciar(); frio.avion(perfilDe(avSel && avSel.key).frio);   // EL FRIO de ESTE avion (data/perfiles.js `frio`)
-      fallasFrioHechas = false;
+      fallasFrioHechas = false; fallasAviso = null;
       run.canon = (avSel && avSel.canon) || null;
       run.arma = canonDe(avSel && avSel.key);   // (18/12) el cañon de cada avion: data/canones.js — las cartas lo multiplican
       run.calibre = calibreDe(avSel && avSel.key);   // 20 o 30 mm contra los sistemas del buque (PLAN_DEFENSAS_BUQUE)
@@ -9799,8 +9809,10 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         const fk = perfilDe(PLANES[selPlane] && PLANES[selPlane].key).fallasK * k;
         run.fallasFlota[alMando(run)] = tirarFallas({}, Math.random, fk, noTiene());
         const tx = textoFallas(fallasDe(alMando(run)), getLang());
-        if (tx) cartel(T(k > 1 ? 'frioArranque' : 'falla_avion'), P.warn, tx);
+        // (23/12) espera a que se vaya ZONA DE RADAR ARGENTINO, que entra en el mismo momento y lo sacaba de la pila
+        if (tx) fallasAviso = { t: run.t + 4.5, clave: k > 1 ? 'frioArranque' : 'falla_avion', tx };
       }
+      if (fallasAviso && islas.enPasillo() && S.state === 'play' && run.t >= fallasAviso.t) { avisoArranqueFallas(fallasAviso.clave, fallasAviso.tx); fallasAviso = null; }
       if (islas.enPasillo()) run.falCanon = falla('canon');   // el banco suelto: umbrales de puntos y la apertura en un momento seguro
       // (…recien AL SALIR de la zona sin radar del arranque — 18/10, el autor: "en POR LA PATRIA se escucha el
       // radar apenas arranca, en la zona fuera de radar, y no se ve": el sonido salia al empezar a volar y
