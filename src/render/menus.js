@@ -603,7 +603,7 @@ export function drawTitle(w) {
   // HOMENAJE: es lo ultimo que se lee antes de empezar, y va en la manuscrita — es la razon de
   // ser del juego, no un pie de pagina (ver docs/REFERENCIAS.md). Antes vivia perdido abajo de
   // la pantalla de eleccion de avion.
-  ctx.fillStyle = P.ink; ctx.globalAlpha = 0.8; ctx.font = fuenteCruda('EmbolismSpark', 15);   // (20/12) su letra de antes, con las tildes dibujadas
+  ctx.fillStyle = P.ink; ctx.globalAlpha = 0.8; ctx.font = fuenteCruda('ShadowsTwo', 15);   // (24/12) a mano, como su letra de antes (Embolism Spark), con las tildes de verdad
   ctx.fillText(T('homage'), NW / 2, NH - 42); ctx.globalAlpha = 1;
   if (Math.sin(w.t * 3.2) > -0.35) {                       // parpadeo lento: invita sin apurar
     ctx.fillStyle = P.acento; ctx.font = labelFont(11);    // mas chico: no le gana al homenaje
@@ -622,7 +622,7 @@ const DESC_PX = 15;
 // fija (FONTS.desc en ctx.js). Los cuerpos van por familia: comparar todas al mismo "px" engaña,
 // porque la altura de la x cambia mucho de una a otra.
 const DESC_TRY = null;   // FONT_OTHERS para volver a comparar una familia por renglon
-const TRY_PX = { EmbolismSpark: 15, GlimpRThin: 14, GlimpRThinItalic: 14, SmoothElegant: 16 };
+const TRY_PX = { ShadowsTwo: 15, GlimpRThin: 14, GlimpRThinItalic: 14, SmoothElegant: 16 };
 const rowFamily = i => DESC_TRY ? DESC_TRY[i % DESC_TRY.length] : null;
 /** Fuente de la descripcion `i`. Se usa para MEDIR y para DIBUJAR — el resalte de la fila se
  *  ajusta al contenido, asi que si los dos lados no usan la misma, el recuadro deja de calzar. */
@@ -721,7 +721,7 @@ export function drawModeSelect(w) {
       insignia(x, y, wn + (Math.max(wn, wd) - wn) * abreE, col);
     }
     ctx.textAlign = 'left';
-    ctx.fillStyle = col; ctx.font = menuFont(NOMBRE_PX);   // OtflagSans (la misma con la que se midio)
+    ctx.fillStyle = col; ctx.font = menuFont(NOMBRE_PX);   // SpecialGothic (la misma con la que se midio)
     ctx.fillText(enMayus(opts[i].name), x, y);
     // LA NOTIFICACION (22/11, el autor: "solo ALBUM y una notificacion roja: circulo rojo arriba a la derecha y un numero
     // blanco adentro con un poco de aire"): pegada a la esquina de arriba del nombre

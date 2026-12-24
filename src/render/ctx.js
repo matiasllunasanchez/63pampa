@@ -58,12 +58,12 @@ export const U = W / DW;   // 1.5 — factor de la grilla de diseño a la de mun
 
 export const cv = document.getElementById('g');
 export const ctx = cv.getContext('2d');
-// LAS TILDES DE EMBOLISM SPARK (25/11, el autor: "dibujarlas encima"). Esa letra (FONTS.desc: el homenaje y el texto
-// corrido de los menus) trae la "á" pero la dibuja IGUAL que la "a" (tools/glifos.js): el texto dice "caídos" y se lee
-// "caidos". En vez de cambiar la letra, cada vez que se escribe con ella se le dibuja la marca encima a la vocal: el acento
+// LAS TILDES DIBUJADAS ENCIMA (25/11, el autor: "dibujarlas encima"). Nacieron para Embolism Spark, que escribia "caidos" por
+// "caídos"; desde el 24/12 el homenaje va en Shadows Into Light Two, que trae las suyas, y esto queda para los avisos en
+// Gomarice (abajo). Se escribe la vocal pelada y se le dibuja la marca encima: el acento
 // (una rayita inclinada), la virgulilla de la eñe y la dieresis. La posicion sale de medir el texto hasta esa letra, con
 // la alineacion y el `maxWidth` de la llamada; las alturas son fracciones del cuerpo de la letra.
-const TILDE_FUENTE = 'EmbolismSpark', CON_MARCA = /[áéíóúÁÉÍÓÚñÑüÜ]/;
+const CON_MARCA = /[áéíóúÁÉÍÓÚñÑüÜ]/;
 const MARCA = { á: 'a', é: 'e', í: 'i', ó: 'o', ú: 'u', Á: 'A', É: 'E', Í: 'I', Ó: 'O', Ú: 'U', ñ: 'n', Ñ: 'N', ü: 'u', Ü: 'U' };
 // (22/12: en una funcion, para ponerselas tambien al lienzo donde se hornea la tinta — `multiplica`, mas abajo)
 function ponMarcas(ctx) {
@@ -78,11 +78,12 @@ ctx.measureText = function (txt) {
   const t = String(txt);
   return medirNativo(CON_MARCA.test(t) && ctx.font.includes(AVISO_FUENTE) ? pelada(t) : txt);
 };
-// LA "í" DE OTFLAG SANS (13/12, el autor: "se ve como una l con tilde"). En grande la letra la dibuja bien, pero al cuerpo
+// LA "í" DE LA LETRA DE LECTURA (13/12, el autor: "se ve como una l con tilde"; era Otflag Sans, y el 24/12 se midio que
+// Special Gothic hace lo mismo). En grande la letra la dibuja bien, pero al cuerpo
 // de los menus (8-9 px de diseño) el acento se pega al palito y se lee una "l" alta. Se escribe la "ı" sin punto (la letra
-// la trae, mismo ancho) y el acento se dibuja aparte, con aire sobre la altura de la x (0.525 del cuerpo)
-const I_FUENTE = 'OtflagSans';
-function fillTextIOtflag(t, x, y, maxW) {
+// la trae, mismo ancho) y el acento se dibuja aparte, con aire sobre la altura de la x (la mitad del cuerpo)
+const I_FUENTE = 'SpecialGothic';
+function fillTextI(t, x, y, maxW) {
   const m = /(\d+(?:\.\d+)?)px/.exec(ctx.font), s = m ? +m[1] : 10;
   const sin = t.replace(/í/g, 'ı');
   if (maxW === undefined) fillTextNativo(sin, x, y); else fillTextNativo(sin, x, y, maxW);
@@ -102,10 +103,10 @@ function fillTextIOtflag(t, x, y, maxW) {
 }
 ctx.fillText = function (txt, x, y, maxW) {
   const t = String(txt);
-  if (t.includes('í') && ctx.font.includes(I_FUENTE)) { fillTextIOtflag(t, x, y, maxW); return; }
+  if (t.includes('í') && ctx.font.includes(I_FUENTE)) { fillTextI(t, x, y, maxW); return; }
   const marcas = CON_MARCA.test(t), aviso = marcas && ctx.font.includes(AVISO_FUENTE), sale = aviso ? pelada(t) : txt;
   if (maxW === undefined) fillTextNativo(sale, x, y); else fillTextNativo(sale, x, y, maxW);
-  if (!marcas || !(aviso || ctx.font.includes(TILDE_FUENTE))) return;
+  if (!aviso) return;
   const m = /(\d+(?:\.\d+)?)px/.exec(ctx.font), s = m ? +m[1] : 10;
   const total = ctx.measureText(t).width, k = maxW !== undefined && total > maxW ? maxW / total : 1;
   const al = ctx.textAlign, x0 = al === 'center' ? x - total * k / 2 : (al === 'right' || al === 'end') ? x - total * k : x;
@@ -272,10 +273,10 @@ export function panel() { ctx.fillStyle = '#0d1216b8'; ctx.fillRect(0, 0, W, H);
 //   SIMPLES (assets/fonts/simple/) — de lectura: para el texto que hay que LEER, no mirar.
 // Se cargan todas, se usen o no: tenerlas listas es lo que permite comparar una contra otra en
 // pantalla sin tocar el CSS ni el empaquetado.
-export const FONT_BRAND = ['Kirana', 'OtflagSans', 'Gomarice', 'MalvinasSans', 'AirborneGP', 'JosefinSans'];
+export const FONT_BRAND = ['Kirana', 'SpecialGothic', 'Gomarice', 'MalvinasSans', 'AirborneGP', 'JosefinSans'];
 export const FONT_SIMPLE = ['Opencare', 'Vegabond', 'Kabur', 'Mayorice', 'SpecialElite', 'JustAnotherHand', 'CaveatMedium', 'FlexiVGA'];   // (la maquina de escribir, 20/12)
 // assets/fonts/simple/others/ — la tanda en prueba (ver DESC_TRY en render/menus.js)
-export const FONT_OTHERS = ['EmbolismSpark', 'SmoothElegant',
+export const FONT_OTHERS = ['ShadowsTwo', 'SmoothElegant',
   'Capsmall', 'CapsmallClean', 'OperationNapalm', 'OperationNapalmItalic', 'USSRStencil'];   // la tercera tanda (13/10)
 // assets/fonts/panel/ui_game/ — candidatas para los numeros de los relojes (12/10)
 export const FONT_PANEL = ['CosmicSuperHuman', 'CCSuperHuman', 'Wiltype', 'Thernaly', 'Unitblock'];
@@ -290,20 +291,22 @@ if (typeof document !== 'undefined' && document.fonts && document.fonts.load) {
 /** Fuente `fam` al tamaño pedido; hasta que carga (o si `fam` es null) devuelve el monospace de
  *  siempre — el texto nunca queda con una metrica rara a medio cargar. */
 // TRES LETRAS Y NADA MAS (19/12, docs/proyecto/ANALISIS_UI_PARECE_IA.md): el ESTARCIDO de los titulos y carteles
-// (OperationNapalm), la de LECTURA, de palo seco como la de los paneles (OtflagSans), y la MANO de Juan y de Mateo (Mayorice).
+// (OperationNapalm), la de LECTURA, de palo seco como la de los paneles (SpecialGothic), y la MANO de Juan y de Mateo (Mayorice).
 // Aparte quedan el logotipo (Kirana), los numeros de los relojes (NUMEROS.fam) y la frase del mapa (MalvinasSans).
-// (23/12: Cochocib y GlimpR ya no van en el build, por la licencia; 'GlimpRThin' queda como nombre de rol y sale en OtflagSans)
+// (23/12: Cochocib y GlimpR ya no van en el build, por la licencia; 'GlimpRThin' queda como nombre de rol y sale en la de lectura)
+// (24/12: tampoco van Otflag Sans ni Embolism Spark, por la licencia. En su lugar, Special Gothic y Shadows Into Light Two, OFL las dos:
+// styles.css las ajusta para que ocupen lo mismo, asi los tamaños del juego no cambian)
 // Las que se pedian antes se traducen aca, con el factor que conserva el ancho que ocupaban: sacar un renglon la devuelve.
 const FAMILIAS = {
   JustAnotherHand: ['JustAnotherHand', 1.35],
   CaveatMedium: ['CaveatMedium', 1.1],   // (20/12, "achicala u poco nomas") la mano de Juan: a igual cuerpo sale mas chica que las otras manos   // (20/12) a igual cuerpo sale tres cuartos de las otras manos
-  EmbolismSpark: ['OtflagSans', 1], GlimpRThin: ['OtflagSans', 0.96], GlimpRThinItalic: ['OtflagSans', 0.96],
-  SmoothElegant: ['OtflagSans', 1], CapsmallClean: ['OtflagSans', 1], JosefinSans: ['OtflagSans', 1.1],
+  GlimpRThin: ['SpecialGothic', 0.96], GlimpRThinItalic: ['SpecialGothic', 0.96],
+  SmoothElegant: ['SpecialGothic', 1], CapsmallClean: ['SpecialGothic', 1], JosefinSans: ['SpecialGothic', 1.1],
   Gomarice: ['OperationNapalm', 0.78], AirborneGP: ['OperationNapalm', 1],
 };
 // …Y EL MONOSPACE DEL SISTEMA (unos 260 `ctx.font = '…px monospace'`, distinto en cada computadora) se traduce al escribir
 // `font`, en cualquier lienzo: la de lectura a 1,2 — el alto de mayuscula del monospace, y un poco mas angosta, asi lo que
-// entraba sigue entrando—. Sin negrita: la familia trae un solo peso y la negrita inventada empasta.
+// entraba sigue entrando—. Sin negrita, como hasta ahora.
 const MONO_K = 1.2, MONO = new Map();
 const reMono = /^(?:bold |normal )?([\d.]+) ?px monospace$/;
 if (typeof CanvasRenderingContext2D !== 'undefined') {
@@ -312,9 +315,9 @@ if (typeof CanvasRenderingContext2D !== 'undefined') {
     configurable: true, enumerable: d.enumerable, get: d.get,
     set(v) {
       let q = v;
-      if (fontReady.OtflagSans && typeof v === 'string' && v.endsWith('monospace')) {
+      if (fontReady.SpecialGothic && typeof v === 'string' && v.endsWith('monospace')) {
         q = MONO.get(v);
-        if (!q) { const m = reMono.exec(v); q = m ? Math.round(m[1] * MONO_K * 100) / 100 + 'px OtflagSans' : v; if (MONO.size < 400) MONO.set(v, q); }
+        if (!q) { const m = reMono.exec(v); q = m ? Math.round(m[1] * MONO_K * 100) / 100 + 'px SpecialGothic' : v; if (MONO.size < 400) MONO.set(v, q); }
       }
       d.set.call(this, q);
     },
@@ -425,8 +428,8 @@ export function uiFont(fam, size, weight) {
 // QUE FAMILIA VA EN CADA ROL. Cambiar una es una palabra; null vuelve al monospace de siempre.
 const FONTS = {
   title: 'Kirana',      // logotipo RASANTE (alternativa ya probada: 'Gomarice')
-  menu: 'OtflagSans',   // nombres de las opciones del menu de modo
-  desc: 'EmbolismSpark',// texto corrido del menu (probadas: Opencare, Vegabond, Cochocib,
+  menu: 'SpecialGothic',// nombres de las opciones del menu de modo
+  desc: 'SpecialGothic',// texto corrido del menu (probadas: Opencare, Vegabond, Cochocib,
                         // Kabur, Mayorice, GlimpR thin/italic, SmoothElegant)
   label: 'GlimpRThin',  // rotulos de seccion ("ELEGI MODO DE JUEGO")
   // LA LINEA DE DETALLE DE CADA FILA de los menus (la de abajo del nombre: "BLOQUEADA · se habilita…",

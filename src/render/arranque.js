@@ -392,7 +392,7 @@ function pedirBienvenida(listo) {
   img.style.cssText = 'display:block;border:.3vh solid #ffc441;box-sizing:border-box;';
   marco.append(img);
   const txt = document.createElement('div');
-  txt.style.cssText = 'grid-column:2;grid-row:1;font-family:OtflagSans,sans-serif;color:#d6dee1;font-size:2.75vh;line-height:1.45;letter-spacing:.02em;';
+  txt.style.cssText = 'grid-column:2;grid-row:1;font-family:SpecialGothic,sans-serif;color:#d6dee1;font-size:2.75vh;line-height:1.45;letter-spacing:.02em;';
   const hola = document.createElement('div');
   hola.textContent = T('bienv_hola');
   hola.style.cssText = 'grid-column:2;grid-row:2;justify-self:end;font-family:Kirana,monospace;font-weight:bold;font-size:3.6vh;color:#ffc441;';

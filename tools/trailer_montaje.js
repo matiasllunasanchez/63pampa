@@ -38,10 +38,10 @@ const inicio = {};
 { let t = 0; for (const p of GUION) { if (p.solo) continue; inicio[p.id] = t; t += p.dur; } inicio.__fin = t; }
 
 const HTML = `<!doctype html><html><head><meta charset="utf-8"><style>
-@font-face { font-family: 'OtflagSans'; src: url('../assets/fonts/OtflagSans-Medium.otf'); }
+@font-face { font-family: 'SpecialGothic'; src: url('../assets/fonts/special_gothic/SpecialGothic-Variable.ttf'); font-weight: 500 600; font-stretch: 85%; size-adjust: 98.6%; }
 @font-face { font-family: 'Kirana'; src: url('../assets/fonts/KIRANAlight.ttf'); }
 </style></head><body style="margin:0;background:transparent">
-<div style="font-family:OtflagSans">.</div><div style="font-family:Kirana">.</div></body></html>`;
+<div style="font-family:SpecialGothic">.</div><div style="font-family:Kirana">.</div></body></html>`;
 
 async function textos() {
   fs.mkdirSync(DIR, { recursive: true });
@@ -52,7 +52,7 @@ async function textos() {
   const salidas = [];
   for (const [i, t] of TEXTOS.entries()) {
     const png = await win.webContents.executeJavaScript(`(async () => {
-      await document.fonts.load('80px OtflagSans'); await document.fonts.load('80px Kirana'); await document.fonts.ready;
+      await document.fonts.load('80px SpecialGothic'); await document.fonts.load('80px Kirana'); await document.fonts.ready;
       const W = ${W}, H = ${H}, L = ${JSON.stringify(t.lineas)}, cierre = ${!!t.cierre};
       const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
       // la franja de abajo: un degrade a negro que deja leer sobre cualquier plano (y tapa el APRETA UNA TECLA del
@@ -61,7 +61,7 @@ async function textos() {
       g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.45, 'rgba(0,0,0,0.72)'); g.addColorStop(1, 'rgba(0,0,0,0.9)');
       x.fillStyle = g; x.fillRect(0, H - alto, W, alto);
       const tam = cierre ? 54 : 86, sep = tam * 1.12;
-      x.font = tam + 'px OtflagSans'; x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+      x.font = tam + 'px SpecialGothic'; x.textAlign = 'center'; x.textBaseline = 'alphabetic';
       if ('letterSpacing' in x) x.letterSpacing = (cierre ? 8 : 4) + 'px';
       const y0 = H - 70 - (L.length - 1) * sep;
       L.forEach((l, k) => {

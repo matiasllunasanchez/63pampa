@@ -26,15 +26,22 @@
     font-display: block;
   }
 
+  /* LA LETRA DE LECTURA (24/12): Special Gothic en lugar de Otflag Sans, por la licencia. OFL 1.1, (c) 2023 The Special Gothic
+     Project Authors — el texto al lado, en assets/fonts/special_gothic/. Es UN archivo variable: `font-stretch` la clava en el ancho
+     de Otflag (85 %) y `size-adjust` en su alto de mayuscula, asi los tamaños pedidos en el juego siguen valiendo. El peso va de 500
+     (el normal) a 600 (el que sale al pedir "bold": negrita de verdad, del grueso que tenia la inventada). */
   @font-face {
-    font-family: 'OtflagSans';
-    src: url('../assets/fonts/OtflagSans-Medium.otf') format('opentype');
+    font-family: 'SpecialGothic';
+    src: url('../assets/fonts/special_gothic/SpecialGothic-Variable.ttf') format('truetype');
+    font-weight: 500 600;
+    font-stretch: 85%;
+    size-adjust: 98.6%;
     font-display: block;
   }
 
   /* (5/12: "NUEVO RÉCORD" salia "NUEVO R CORD") Gomarice trae VACIAS las letras con tilde, la Ñ, los ¡ ¿ y varios signos (+ % ( ) · … « » las comillas y las rayas) — el caracter
      esta pero sin dibujo, y el navegador no busca otra fuente para un caracter que la fuente dice tener. Se le saca ese
-     rango (unicode-range) y esas letras las pone OtflagSans, la otra de palo grueso y angosta (la del menu), bajo el mismo
+     rango (unicode-range) y esas letras las pone SpecialGothic, la otra de palo grueso y angosta (la del menu), bajo el mismo
      nombre de familia: el juego sigue pidiendo 'Gomarice' y nada cambia en el codigo. */
   @font-face {
     font-family: 'Gomarice';
@@ -44,7 +51,10 @@
   }
   @font-face {
     font-family: 'Gomarice';
-    src: url('../assets/fonts/OtflagSans-Medium.otf') format('opentype');
+    src: url('../assets/fonts/special_gothic/SpecialGothic-Variable.ttf') format('truetype');
+    font-weight: 500 600;
+    font-stretch: 85%;
+    size-adjust: 98.6%;
     font-display: block;
     unicode-range: U+0022-0023, U+0025-0026, U+0028-002B, U+003C-003E, U+0040, U+005B-005E, U+0060, U+007B-007E, U+00A1-00A4, U+00A6-00B4, U+00B6-00FF, U+0152-0153, U+0160-0161, U+0178, U+017D-017E, U+0192, U+02C6, U+02DC, U+2013-2014, U+2018-201A, U+201C-201E, U+2020-2022, U+2026, U+2030, U+2039-203A, U+20AC, U+2122;
   }
@@ -115,9 +125,12 @@
   }
 
   /* assets/fonts/simple/others/ — la tanda que se esta probando ahora en el menu de modos */
+  /* EL HOMENAJE DE LA PORTADA (24/12): Shadows Into Light Two en lugar de Embolism Spark, por la licencia. OFL 1.1, (c) 2012 Kimberly
+     Geswein — el texto al lado, en assets/fonts/shadows_into_light_two/. `size-adjust`: el ancho de renglon que ocupaba la otra. */
   @font-face {
-    font-family: 'EmbolismSpark';
-    src: url('../assets/fonts/simple/others/Embolism Spark.ttf') format('truetype');
+    font-family: 'ShadowsTwo';
+    src: url('../assets/fonts/shadows_into_light_two/ShadowsIntoLightTwo-Regular.ttf') format('truetype');
+    size-adjust: 80%;
     font-display: block;
   }
 

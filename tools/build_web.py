@@ -299,7 +299,7 @@ def main():
     # Las descartadas se BORRAN del CSS: si quedara el @font-face sin embeber, la pagina pediria
     # un archivo que no existe. El juego no se rompe — uiFont() cae al monospace cuando la familia
     # no cargo (ver render/ctx.js), asi que en la web el banco de pruebas simplemente no se ve.
-    WEB_FONTS = {'Kirana', 'OtflagSans', 'EmbolismSpark'}
+    WEB_FONTS = {'Kirana', 'SpecialGothic', 'ShadowsTwo'}
     def keep_face(m):
         fam = re.search(r"font-family:\s*'([^']+)'", m.group(0))
         return m.group(0) if fam and fam.group(1) in WEB_FONTS else ''

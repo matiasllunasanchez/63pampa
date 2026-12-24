@@ -35,7 +35,7 @@ const C = 26, ETQ = 3.4;
 const VF = { luz: '#c8ffb8', cl: '#7dff6a', md: '#3fb545', os: '#1f5f2a', off: '#0f2a16', fondo: '#04120a', amb: '#ffb43a', roja: '#ff4a2a', rojo2: '#c8301a', azul: '#62c8ff' };
 const BLANCO = '#eef3f1', NOCHE_COL = '#b98a4e';
 const TAU = Math.PI * 2;
-const fT = s => fuenteCruda('FlexiVGA', s), fN = s => fuenteCruda('OtflagSans', s);
+const fT = s => fuenteCruda('FlexiVGA', s), fN = s => fuenteCruda('SpecialGothic', s);
 const glow = (c, k) => { ctx.shadowColor = c; ctx.shadowBlur = k * U * SC; };
 const sinGlow = () => { ctx.shadowBlur = 0; };
 // LAS BRASAS (22/12): cada resplandor (`shadowBlur`) se difumina UNA vez, en un lienzo aparte, y despues se pega. Dibujados en cada
