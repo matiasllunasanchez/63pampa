@@ -922,6 +922,7 @@ export function initInput(cv, a) {
   const padHeld = { l: 0, r: 0, u: 0, d: 0, fire: false, turbo: false, msl: false, rollAx: 0, camAx: 0, rbMira: false, rbCancel: false, rbPulso: 0, ruedaT: null, ruedaAbre: false };
   const RUEDA_ABRE_MS = 220;   // ▼ mantenido mas que esto abre la rueda del secundario (menos: un toque, rota uno)
   const rPrev = { L: 0, R: 0, U: 0, D: 0 };    // stick DERECHO: flanco de cada direccion (EL PULSO)
+  let derSuelto = true;   // (24/12) falso desde que se aprieta R3 en REGULADOR hasta que, ya sin R3, el stick der. vuelve al centro
   const toqueIzq = crearToqueStick(), toqueDer = crearToqueStick();   // los toques de combo de cada stick (23/12, core/toque_stick.js)
   let btnPrev = [];                            // estado previo de botones (flanco)
   let padLast = performance.now();             // para el dt del movimiento fluido de la mira
@@ -1196,6 +1197,9 @@ export function initInput(cv, a) {
       // (8/12, el autor: "R3 GAS: arriba sube gas, abajo baja gas, solo SI ESTA R3 mantenido"; "quitamos el gas del lado
       // izquierdo dejando LB libre por ahora"): EL AUXILIAR ES EL R3 — PARA PROBARLO —; el R3 ya no dispara y el LB queda libre
       const reg = regulador(), aux = reg && down(11);
+      // CON R3, EL STICK DER. ES SOLO LA POTENCIA (24/12, el autor: "mientras presionas R3 el eje qe funciona en R es solo arriba y abajo, y no los
+      // laterales"): el costado no rola ni pide maniobras, y en diagonal cuenta lo vertical. El HOTAS y EL PULSO, como estaban
+      const soloVert = aux && !padInfo.hotas && S.state !== 'pulso';
       // (REGULADOR, 7/12, el autor: "concentracion en X; el disparo en R3 y tambien en LB; el freno al L3"): la concentracion
       // es □ / X; LB y R3 disparan como ✕; L3 frena, y el rasante del L3 pasa a LT + L3
       // (9/12, el autor: "invertir y poner CONCENTRACION en RB y bomba en LB"): RB activa la concentracion; LB es la mira
@@ -1274,11 +1278,10 @@ export function initInput(cv, a) {
       // vuelo"; "el juego se volvio bastante complejo"): mientras se aprieta, el avion se queda donde esta
       // (systems/flight.js vertLibre). En ESTABLE no cambia nada: soltar ya clava la altura.
       setPad('mant', !reg && down(6) ? 1 : 0);
-      // (arriba sube; analogico: a medias, despacio. El mismo stick rola: solo cuenta si el vertical MANDA, asi rolar en
-      // diagonal no toca el gas)
+      // (arriba sube; analogico: a medias, despacio. Con la rueda del secundario abierta, solo si el vertical MANDA)
       { const gy = ax(3), gx = Math.abs(gp.axes[2] || 0);
         setPad('gasAx', padInfo.hotas ? (reg && S.state !== 'pulso' ? hotasGasAx() : 0)   // (HOTAS: la palanca ES la potencia)
-          : aux && S.state !== 'pulso' && Math.abs(gy) > gx ? -gy : 0); }
+          : aux && S.state !== 'pulso' && (Math.abs(gy) > gx || (soloVert && !padHeld.ruedaAbre)) ? -gy : 0); }
       // (7/12, el autor: "cuando apretas LB el indicador de gas debe prenderse mientras esta apretado"): render/hud.js gasArco
       setPad('auxGas', aux && S.state === 'play' ? 1 : 0);
       setPad('d', dd);                                         // picada (bajar)
@@ -1354,14 +1357,17 @@ export function initInput(cv, a) {
       // Son ANALOGICOS: el eje entra tal cual (-1..1) en vez de recortado a ±1, asi el mando rola
       // y panea mas rapido cuanto mas lo empujas — algo que el teclado no puede dar.
       const rueda = !!padHeld.ruedaAbre;   // (con la rueda del secundario abierta el stick der. elige: no rola ni panea)
-      const rx = rueda ? 0 : ax(2), ry = rueda ? 0 : ax(3);
+      // (24/12) al soltar R3 con el stick todavia afuera no rola ni pide nada: espera a que vuelva al centro
+      if (soloVert) derSuelto = false; else if (!ax(2) && !ax(3)) derSuelto = true;
+      const quieto = !derSuelto && S.state !== 'pulso';
+      const rx = rueda || quieto ? 0 : ax(2), ry = rueda ? 0 : ax(3);
       setPad('rollAx', rx * sgX);   // (EJE X invertido: el rolido tambien, como Q/E — 6/12)
       setPad('camAx', miraStick || frenoCombo || aux ? 0 : ry);   // (REGULADOR: con LT el vertical es el gas)   // (abajo del todo es la mira de la bomba; con LT, arriba es el freno: no mueven la camara)
       // Y ADEMAS DAN TOQUES: cada ida afuera es un tap en MAYUSCULA para el detector de combos, con la
       // misma regla que el izquierdo (en EL PULSO, cada cruce de la zona muerta). Es lo que hace que las maniobras que ROLAN se pidan con la mano que rola.
       if (teclea) {   // (REGULADOR: con LT el vertical es el gas, no pide piruetas)
         const rNow = { L: rx < 0 ? 1 : 0, R: rx > 0 ? 1 : 0, U: ry < 0 && !aux ? 1 : 0, D: ry > 0 && !aux ? 1 : 0 };
-        const tqD = toqueDer.lee(rx, aux ? 0 : ry, axDz());
+        const tqD = toqueDer.lee(rx, aux || quieto ? 0 : ry, axDz());
         if (S.state !== 'pulso') for (const k of tqD) dirTap(k.toUpperCase());
         for (const k in rNow) { if (rNow[k] && !rPrev[k] && S.state === 'pulso') dirTap(k); rPrev[k] = rNow[k]; }
       }

@@ -1757,3 +1757,27 @@ test('rendimiento: 20 tirones separados 1 s, con lo que paso antes; la cuenta es
     assert.match(L.find(l => l.startsWith('tutorial etapa 3')), / 32 \/ 32 \/ 15$/);
   } finally { performance.now = p0; document.hidden = false; }
 });
+
+// CON R3 EL STICK DERECHO ES SOLO LA POTENCIA (24/12, el autor: "mientras presionas R3 el eje qe funciona en R es solo arriba y abajo, y no los laterales")
+test('mando, REGULADOR: con R3 la diagonal mueve la potencia y no rola ni pide piruetas; al soltarlo espera al centro; sin R3 rola como siempre', async () => {
+  const { inp } = await import('../src/core/input.js'), { run } = await import('../src/core/run.js'), { cfg } = await import('../src/core/state.js');
+  const nav = globalThis.navigator, antes = nav.getGamepads, vert0 = cfg.vert, axes = [0, 0, 0, 0];
+  const gp = { index: 0, connected: true, id: 'prueba', mapping: 'standard', axes, buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
+  const r3 = si => { gp.buttons[11].pressed = si; }, pon = (x, y) => { axes[2] = x; axes[3] = y; run.fuel = 100; cuadros(1); };
+  // el doble golpe al costado: el que sin R3 es un tonel
+  const doble = () => { let n = 0, ant = run.mv; for (let i = 0; i < 60; i++) { pon((i > 5 && i < 14) || (i > 17 && i < 26) ? 1 : 0, 0); if (run.mv && run.mv !== ant) n++; ant = run.mv; } for (let i = 0; i < 90; i++) pon(0, 0); return n; };
+  w.__trailerInmortal = true;
+  try {
+    volar('survival'); cfg.vert = 'reg'; nav.getGamepads = () => [gp]; pon(0, 0);
+    for (const x of [-0.95, 0.95]) {
+      r3(true); pon(x, 0.5); assert.equal(inp.gasAx, -0.5, 'en diagonal no baja la potencia'); assert.equal(inp.rollAx, 0, 'con R3 rola');
+      const g = run.throttle; for (let i = 0; i < 20; i++) pon(x, -0.7); assert.equal(inp.gasAx, 0.7); assert.ok(run.throttle > g, 'la potencia no subio'); assert.equal(inp.rollAx, 0);
+      pon(x, 0); assert.ok(!inp.gasAx, 'el costado solo mueve la potencia');
+      r3(false); for (let i = 0; i < 30; i++) { pon(x, -0.7); assert.equal(inp.rollAx, 0, 'al soltar R3 rola antes de volver al centro'); assert.ok(!run.mv, 'al soltar R3 hizo una pirueta'); }
+      pon(0, 0); pon(x, 0); assert.ok(Math.abs(inp.rollAx) > 0.9, 'despues del centro no rola'); for (let i = 0; i < 90; i++) pon(0, 0);
+    }
+    r3(true); assert.equal(doble(), 0, 'con R3 el doble golpe hizo un tonel'); r3(false); pon(0, 0);
+    assert.equal(doble(), 1, 'sin R3 el doble golpe no hizo el tonel');
+    pon(0.9, -0.5); assert.ok(inp.rollAx && !inp.gasAx, 'sin R3 cambio el rolido');
+  } finally { r3(false); axes.fill(0); cuadros(2); nav.getGamepads = antes; cfg.vert = vert0; w.__trailerInmortal = false; cuadros(120); }
+});
