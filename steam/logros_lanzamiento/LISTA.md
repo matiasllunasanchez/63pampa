@@ -2,7 +2,7 @@
 
 Aprobados por el autor el 22/12/2026. Sale de docs/planillas/LOGROS_LANZAMIENTO.xlsx.
 
-**No publicar en Steamworks hasta que el juego dé estos logros con estas condiciones:** hoy `src/data/logros.js` tiene las viejas.
+**23/12/2026: el juego ya da los 19 con estas condiciones** (`src/data/logros_lanzamiento.js`), sin probar con Steam de verdad. La última columna es la foto del 22/12.
 
 | # | API name | Oculto | Nombre | Condición | Name | Condition | ¿Lo da el juego hoy? |
 |---|---|---|---|---|---|---|---|

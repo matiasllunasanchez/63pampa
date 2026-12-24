@@ -4696,6 +4696,63 @@ test('logros: API names unicos y validos, bajo el tope de Steam, y cada estampit
   assert.ok(g(['rasante', 'fauna:orca', 'fauna:lobo', 'splits']).includes('ALBUM_MITAD') && !g(['rasante', 'splits']).includes('ALBUM_MITAD'));
 });
 
+// LOS 19 DEL LANZAMIENTO (23/12/2026, data/logros_lanzamiento.js + systems/logros_cuentas.js)
+const conGuardado = async f => {
+  const d = Object.getOwnPropertyDescriptor(globalThis, 'localStorage'), m = new Map(), ls = { escrito: 0, getItem: k => (m.has(k) ? m.get(k) : null), setItem(k, v) { this.escrito++; m.set(k, String(v)); } };
+  Object.defineProperty(globalThis, 'localStorage', { value: ls, configurable: true, writable: true });
+  const c = await import('../src/systems/logros_cuentas.js'); c.releer();
+  try { await f(c, ls, m); } finally { if (d) Object.defineProperty(globalThis, 'localStorage', d); else delete globalThis.localStorage; }
+};
+test('logros del lanzamiento: son los 19, cada uno con una sola condicion y los textos cargados en Steamworks', async () => {
+  const { LANZAMIENTO } = await import('../src/data/logros_lanzamiento.js'), { SUELTOS } = await import('../src/data/logros.js');
+  assert.equal(LANZAMIENTO.length, 19); assert.equal(new Set(LANZAMIENTO.map(l => l.api)).size, 19);
+  for (const l of LANZAMIENTO) {
+    assert.equal([l.vista, l.regla, l.cuenta].filter(Boolean).length, 1, l.api);
+    if (l.regla) assert.ok(SUELTOS.some(s => s.api === l.api), 'sin regla en data/logros.js: ' + l.api);
+    if (l.cuenta) assert.ok(l.meta >= 1, l.api);
+  }
+  assert.deepEqual(LANZAMIENTO.filter(l => l.oculto).map(l => l.api), ['QUE_TOCASTE', 'CABINA_HARRIER', 'EYECCION']);
+  const csv = new URL('../steam/logros_lanzamiento/BORRADOR-5176190-achievements-localization.csv', import.meta.url);
+  if (!existsSync(csv)) return;
+  const filas = readFileSync(csv, 'utf8').trim().split(/\r?\n/).slice(1).map(x => (x.match(/("([^"]|"")*"|[^,]*)(,|$)/g) || []).map(c => c.replace(/,$/, '').replace(/^"|"$/g, '').replace(/""/g, '"')));
+  assert.equal(filas.length, 38);
+  for (const [api, campo, en, es] of filas) {
+    const l = LANZAMIENTO.find(x => x.api === api); assert.ok(l, 'en el CSV y no en el juego: ' + api);
+    assert.deepEqual(campo === 'name' ? l.name : l.desc, { es, en }, api + ' ' + campo);
+  }
+});
+test('logros del lanzamiento: uno menos no lo da, el justo si, y avisa una sola vez', async () => {
+  const { LANZAMIENTO, ganadosLanzamiento } = await import('../src/data/logros_lanzamiento.js');
+  const da = (c, api) => ganadosLanzamiento(c.leer(), new Set(), []).includes(api);
+  for (const l of LANZAMIENTO.filter(x => x.cuenta)) await conGuardado(c => {
+    const uno = l.cuenta === 'hielo' ? i => c.distinto('hielo', 'avion' + i) : l.cuenta === 'pazSegs' ? () => c.tiempo('pazSegs', 1) : () => c.sumar(l.cuenta);
+    for (let i = 1; i < l.meta; i++) assert.equal(uno(i), false, l.api + ' antes de tiempo');
+    assert.equal(da(c, l.api), false, l.api + ' con uno menos');
+    assert.equal(uno(l.meta), true, l.api + ' al llegar'); assert.ok(da(c, l.api), l.api);
+    assert.equal(uno(l.meta + 1), false, l.api + ' avisa dos veces'); assert.ok(da(c, l.api));
+    assert.deepEqual(ganadosLanzamiento(c.leer(), new Set(), []), [l.api], 'da otro ademas de ' + l.api);
+  });
+});
+test('logros del lanzamiento: las estampitas no los dan, salvo los que dicen eso', async () => {
+  const { ganadosLanzamiento } = await import('../src/data/logros_lanzamiento.js');
+  const g = v => ganadosLanzamiento({}, new Set(v), [{ id: 'metralla2', cat: 'cartas', nivel: 1 }, { id: 'metralla3', cat: 'cartas', nivel: 2 }, { id: 'splits', cat: 'cartas' }, { id: 'loyo', cat: 'cartas' },
+    { id: 'fauna:orca', cat: 'fauna' }, { id: 'fauna:lobo', cat: 'fauna' }, ...Array.from({ length: 25 }, (_, i) => ({ id: 'c' + i, cat: 'cartas' }))]);
+  assert.deepEqual(g(['rasante', 'est:tanques', 'misil_exocet', 'salitre', 'frio', 'chancha', 'eyeccion', 'chafitas1', 'salto', 'mision:r1']), []);
+  assert.deepEqual(g(['cabina_a4', 'mision:r5', 'cabina_harrier']), ['CABINA_A4', 'MISION_R5', 'CABINA_HARRIER']);
+  assert.deepEqual(g(['metralla2']), []); assert.deepEqual(g(['metralla3']), ['CARTA_ORO']);
+  assert.deepEqual(g(['splits']), []); assert.deepEqual(g(['splits', 'loyo']), ['MANIOBRAS_TODAS']);
+  assert.deepEqual(g(['fauna:orca']), []); assert.deepEqual(g(['fauna:orca', 'fauna:lobo']), ['FAUNA_TODA']);
+  const c = n => Array.from({ length: n }, (_, i) => 'c' + i); assert.deepEqual(g(c(24)), []); assert.deepEqual(g(c(25)), ['CARTAS_25']);
+});
+test('logros del lanzamiento: queda guardado, lo de antes se toma una vez, y el tiempo no escribe por cuadro', () => conGuardado((c, ls) => {
+  c.sembrar({ eyecciones: 19, tanques: 1, pazSegs: 900 }); c.sembrar({ eyecciones: 50 });
+  assert.equal(c.leer().eyecciones, 19); assert.equal(c.sumar('eyecciones'), true);
+  c.distinto('hielo', 'sky'); let n = ls.escrito; c.distinto('hielo', 'sky'); assert.equal(ls.escrito, n, 'el mismo avion no suma ni escribe');
+  for (let i = 0; i < 60 * 25; i++) c.tiempo('pazSegs', 1 / 60);
+  assert.ok(ls.escrito - n <= 2, 'escribio ' + (ls.escrito - n) + ' veces en 25 s'); c.guardar(); n = ls.escrito; c.guardar(); assert.equal(ls.escrito, n);
+  const e = c.releer(); assert.ok(Math.abs(e.pazSegs - 925) < 0.01); assert.deepEqual(e.hielo, ['sky']); assert.equal(e.eyecciones, 20);
+}));
+
 // LAS ESTAMPITAS (21/12/2026, data/album_lista.js + systems/album_hechos.js)
 test('album: la lista combinada, sus dibujos y lo que se gana volando', async () => {
   const { NUEVAS, ORDEN_GUERRA, DIBUJO_TEMA, DE_TEMA, MISIONES_ALBUM, DIBUJO_BUQUE } = await import('../src/data/album_lista.js');

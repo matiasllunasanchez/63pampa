@@ -1031,7 +1031,7 @@ export function collisionSystem(dt) {
     // cruza. A los misiles se los baja a tiros (las balas, mas arriba).)
     // EL BUQUE DE LA SUELTA (systems/blanco.js): si la bomba cruzo el casco este cuadro, el sistema
     // la juzga —armada, dormida, larga— y la da por terminada. Sin buque en el pasillo no hace nada.
-    if (blancoSys.golpe(pm, z0)) { pm.z = 9999; continue; }
+    if (blancoSys.golpe(pm, z0)) { pm.pego = true; pm.z = 9999; continue; }
     // CONTRA LA SUPERFICIE, sea la que sea. Antes esto estaba gateado a tierra y la bomba soltada
     // sobre el mar simplemente se hundia sin pasar nada: el `prune` de abajo se la comia en y < -3.
     // Con el tiro oblicuo eso se volvio inaceptable — la suelta es AHORA el gesto central del arma,

@@ -38,7 +38,7 @@
     "lint:state": "node tools/lint_state.js",
     "check": "npm run syntax && npm run lint:state && npm run lint:layers && npm run build:game && npm run unit && npm run regresion && npm run feel && npm run smoke && npm run cine && npm run libro",
     "check:conocidos": "npm run tutorial ; npm run maniobras ; npm run rasante ; npm run caza ; npm run build:web && SMOKE_SRC=\"$PWD/dist-web/index.html\" npm run smoke:web",
-    "regresion": "node --test tools/regresion.mjs",
+    "regresion": "node --test tools/regresion.mjs tools/logros_juego.mjs",
     "hooks": "git config core.hooksPath tools/hooks",
     "build:three": "esbuild tools/three-entry.mjs --bundle --format=iife --global-name=THREE --minify --legal-comments=none --outfile=src/vendor/three.global.js",
     "build:web": "python3 tools/build_web.py",

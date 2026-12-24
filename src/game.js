@@ -35,7 +35,8 @@ import { leeDe } from './data/cartas_lee.js';
 import { ALBUM, REGISTRO, ALBUM_KEY, ALBUM_CATS, ALBUM_AVION_S, destapadas, fundir, cuentan } from './data/album.js';
 import { AVIONES_FENIX, AVIONES_ABIERTOS } from './data/album_lista.js';
 import * as hechosSys from './systems/album_hechos.js';
-import { logrosGanados, LOGROS } from './data/logros.js';
+import { LANZAMIENTO, ganadosLanzamiento } from './data/logros_lanzamiento.js';
+import * as logrosCuentas from './systems/logros_cuentas.js';   // (23/12: los 19 del lanzamiento)
 import { FAUNA_VISTA } from './data/fauna.js';
 import { pasoMuesca, muescaDe } from './core/muescas.js';
 import { descPlano } from './data/desc_iconos.js';
@@ -1786,6 +1787,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       }
       run.cargaTanque = 0;
       if (!(libro && libro.tut)) albumDescubrir('est:tanques');   // (el ALBUM, 21/12)
+      logroCuenta('tanques');
       beep(240, 0.12, 'square', 0.06, 90);
       run.shake = Math.max(run.shake, 1.5);
       const gana = Math.round((velRelativa(naftaSys.colgadoAhora(bombasAhora)) / velAntes - 1) * 100);
@@ -2016,6 +2018,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       if (!(run.chapitasMax > 0)) { beep(150, 0.06, 'square', 0.03); return; }
       if (!alcanza('chapitas')) return;   // USAR CUESTA (16/10)
       const r = chapitasSys.soltar(plane.x, plane.y, PZ, visto);
+      for (const m of r || []) logroCuenta('chafitas');   // (los que tomo la nube: cada misil se va una sola vez)
       if (!r) { beep(150, 0.09, 'square', 0.05); cartel(T('chapitas_nada'), P.dim); return; }
       cobrar('chapitas'); vibraSuelta('chafitas');
       run.spd = Math.max(34, run.spd * (1 - CHAPITAS.FRENO));          // el freno abierto
@@ -2478,10 +2481,27 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       if (!FULL || !st || !st.logro) return null;
       try { return st.estado().activo ? st : null; } catch (e) { return null; }
     }
+    // (23/12) SOLO LOS 19 DEL LANZAMIENTO (data/logros_lanzamiento.js): los demas de data/logros.js todavia no se piden
+    const logrosTengo = () => ganadosLanzamiento(logrosCuentas.leer(), albumVistos, REGISTRO);
+    /** ¿Lo que pasa ahora cuenta para un logro? Ni la demo, ni el tutorial, ni las herramientas; JUEGO RAPIDO (VIENTOS, LAS ISLAS) si. */
+    const logroVale = () => FULL && !(libro && libro.tut) && !(sinRastro() && (testBack !== 'quickmenu' || subMenu === 'dev'));
+    /** UN HECHO para los logros. `id`: para los que cuentan cosas distintas. */
+    function logroCuenta(c, id) { if (logroVale() && (id ? logrosCuentas.distinto(c, id) : logrosCuentas.sumar(c))) logrosAlDia(); }
+    let logroSal = false, logroCarga = false, logroMv = null, logroExo = null;   // (ya se conto: la sal de este vuelo, esta visita de la Chancha; la pirueta que corre; el Exocet en el aire)
+    const logroBombas = new WeakSet(), logroEyec = () => logroCuenta('eyecciones');
+    /** Cada cuadro del vuelo: los hechos que se ven mirando el estado. */
+    function logrosVuelo(dt) {
+      if (!logroSal && (run.sal || 0) >= SALITRE.AVISO) { logroSal = true; logroCuenta('salitre'); }
+      if ((run.hielo || 0) > 0.15 && PLANES[selPlane]) logroCuenta('hielo', PLANES[selPlane].key);
+      if (logroMv === 'salto' && run.mv !== 'salto' && run.mvT >= MOVES.salto.dur) logroCuenta('salto');   // (terminada: la que se corta no llega a `dur`)
+      logroMv = run.mv || null;
+      if (logroExo && logroExo.pego) { logroExo = null; logroCuenta('exocet'); }
+      if (S.state === 'play' && logroVale() && estadMision() === 'vientos_paz' && logrosCuentas.tiempo('pazSegs', dt)) logrosAlDia();
+    }
     function logrosAlDia() {
       const st = logrosSteam(); if (!st) return;
       let falto = false;
-      for (const api of logrosGanados(albumVistos, REGISTRO, { lista: ALBUM, vistos: albumDest })) {
+      for (const api of logrosTengo()) {
         if (logrosDados.has(api)) continue;
         if (st.logro(api)) logrosDados.add(api); else falto = true;
       }
@@ -2489,6 +2509,9 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     }
     /** Cada cuadro: la primera vez pone los logros al dia; despues, solo si quedo alguno sin aceptar. */
     function logrosTic(ahora) {
+      if (paused || S.state !== 'play') logrosCuentas.guardar();
+      if (!logrosProx && FULL) { const e = estad.leer(), paz = e.misiones.vientos_paz;   // (lo que ya tenia el que jugaba de antes)
+        logrosCuentas.sembrar({ eyecciones: e.eyecciones, tanques: albumVistos.has('est:tanques') ? 1 : 0, pazSegs: paz ? paz.tMax : 0 }); }
       if (ahora < logrosProx || logrosIntentos > 10) return;
       const primera = !logrosProx;
       logrosProx = ahora + 30000;
@@ -2712,7 +2735,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // (los nombres cortos: los del ranking no entran en la hoja)
       const arcade = ['patria', 'ciclo', 'vientos', 'vientos_pasa', 'vientos_tiro', 'vientos_paz', 'contrarreloj', 'islas'].map(id => ({ id, nombre: T('est_m_' + id) }));
       menus.drawEstadisticas({ tab: estadTab, t: run.t, datos: estad.leer(), muestra: estadMuestra, puntos: estadMuestra ? 1843260 : puntosCuenta, arcade,
-        estampitas: [albumDest.size, cuentan(ALBUM, albumDest).length], logros: [logrosGanados(albumVistos, REGISTRO, { lista: ALBUM, vistos: albumDest }).length, LOGROS.length],
+        estampitas: [albumDest.size, cuentan(ALBUM, albumDest).length], logros: [logrosTengo().length, LANZAMIENTO.length],
         tutorial: [TUTORIAL_ETAPAS.filter((e, k) => etapaHecha(k)).length, TUTORIAL_ETAPAS.length] });
     }
     /** FIN DE UNA CORRIDA: sube la mision, con su avion, y el total de la cuenta (solo libro de vuelo y modos sueltos). */
@@ -4267,7 +4290,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       if (!blancoSys.tomarExocet()) return;
       // (sale con el MOTOR PRENDIDO y a ras del agua: al ras, la caida de la bomba lo reventaba debajo del avion)
       const b = bombaSale();
-      pmissiles.push({ ...b, guia: true, directo: !!directo, t: 1, y: Math.max(2, b.y), vy: 0 });
+      pmissiles.push(logroExo = { ...b, guia: true, directo: !!directo, t: 1, y: Math.max(2, b.y), vy: 0 });
       if (directo) { cartel(T('exo_ciclo_sale'), '#ff4a3a', nombreObjetivo()); vibraSuelta('bomba'); }
       run.mslCd = 0.5; run.cargaBomba = 0;
       beep(90, 0.12, 'square', 0.05, 55); boom(0.04, true);
@@ -4662,7 +4685,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       if (pego) {
         // (5/12, el autor: "sacala" — la regla de la zona): cualquier parte del casco paga entero; el cartel dice donde pego
         cartel(T('exo_justo'), P.accent, nombreZonaExo(zn));
-        run.exoRes = 'casco';
+        run.exoRes = 'casco'; logroCuenta('exocet');
       } else {
         // ERRO: en el CICLO pierde lo que le iba a pagar el hundido; en el libro, la mision (abajo, terminarExoPil)
         if (gameMode === 'cycle') run.score = Math.max(0, run.score - BL_BLANCO.PTS_HUNDIDO);
@@ -7104,7 +7127,8 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // LAS FALLAS Y LA BASE son de la corrida (resetRun no los conoce: sin esto pasaban a la campaña)
       if (!encadena) { run.fallasFlota = null; run.enBase = null; run.fallasAlerta = null; run.esquirlas = 0; run.esquirlaT = undefined; }
       // LA SAL DEL PARABRISAS es de la salida (systems/salitre.js): el blanco encadenado del CICLO la conserva
-      if (!encadena) { run.sal = 0; run.salAviso = false; run.lavaK = 0; }
+      if (!encadena) { run.sal = 0; run.salAviso = false; run.lavaK = 0; logroSal = false; }
+      logroCarga = false; logroMv = null; logroExo = null;
       // Y EL AGUA DEL VIDRIO TAMBIEN (17/12, el autor via DEMO: en la pista, quieto, ya llovia en el vidrio): el rocio, la nube y
       // las gotas de la salida anterior a ras se quedaban, y `sobreAgua` seguia en true hasta el primer cuadro de vuelo
       if (!encadena) { run.mojaK = 0; run.nubeK = 0; run.sobreAgua = false; vidrioSeco(); }
@@ -7732,7 +7756,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         cartel('ZOOM ' + (3 - z) + '/3', P.accent);
       },
       // [F9], sin mencion en ningun lado: la cabina de LAS ISLAS, en construccion (islas.js)
-      cabinaOculta: () => { if (S.state === 'play' && !paused && islas.enPasillo() && !cfg.devcam && !eyecVista) islas.cabinaOculta(); },
+      cabinaOculta: () => { if (S.state === 'play' && !paused && islas.enPasillo() && !cfg.devcam && !eyecVista) { islas.cabinaOculta(); logroCuenta('queTocaste'); } },   // (…y el UNICO lugar que da el logro oculto: para mudarlo, mudar esta llamada)
       cycleCamera: () => {
         // en el ARENA la misma tecla conmuta cabina ↔ tercera persona (decision del prompt:
         // toggle EN VIVO, no una opcion de menu)
@@ -8163,6 +8187,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     function eyectar(enTierra, aPedido) {
       if (eyectoPend) return;   // (ya salto: el avion vacio no tiene a quien eyectar)
       albumDescubrir('eyeccion');   // (el ALBUM, 22/11)
+      logroCuenta('eyecciones');
       let rescate;
       if (islas.enPasillo()) rescate = !!enTierra;   // (LAS ISLAS: sobre tierra caes entre los tuyos; en el agua, no)
       else if (rutaSys.hay()) {
@@ -8298,7 +8323,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         // explosion"): el avion sin nafta no se esfuma — planea apagado, el piloto se eyecta y cae al
         // agua. En campaña sigue siendo el que vuelve a la base en reserva (el guion).
         const seVe = !squad.rosterActive();
-        if (seVe) derribar(plane, 'seco', avionPropio());
+        if (seVe) derribar(plane, 'seco', avionPropio()).alEyectar = logroEyec;
         relevoDesde('death_seco', 'seco', seVe);
         setState('relevo');
       } else eyectar();
@@ -8684,7 +8709,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     // jugador — pero la partida sigue, asi que nada de aca puede tocar la maquina de estados.
     // COMO CAYO EL AVION, para los tests de regresion (tools/regresion.mjs, sonda __derribolog): que se llamo, en orden
     const derriboLog = [];
-    const derribarLog = (p, t, a) => { derriboLog.push('derribo:' + t); return derribar(p, t, a); };
+    const derribarLog = (p, t, a) => { derriboLog.push('derribo:' + t); const c = derribar(p, t, a); c.alEyectar = logroEyec; return c; };
     function crashFX(tipo, at) {
       derriboLog.push('crash:' + tipo);
       // `at` (4/12, el ARRASTRE): revienta donde quedo el avion que se arrastro ({x, y, z}) y no donde estaba el tuyo
@@ -8796,7 +8821,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       eyecArrT = pide ? eyecArrT + dt : 0;
       if (eyecArrT < ARRASTRE.EYEC_T) return;
       eyecArrT = 0; a.eyecto = true; eyecCam = { t0: performance.now() / 1000, v: Math.max(0, a.vw) * 0.5 };   // (16/12: la camara frena para verlo)
-      albumDescubrir('eyeccion');
+      albumDescubrir('eyeccion'); if (!a.yaSalto) logroCuenta('eyecciones');
       beep(900, 0.08, 'square', 0.05, -300); boom(0.06, true);
       obstacles.push({ type: 'chunk', done: true, chunkT: 0, paraca: true, mundo: true,
         x: a.x, y: a.y + 0.8, z: a.wz - run.dist, wz: a.wz, vx: -a.dir * 2, vy: 12, vz: Math.max(0, a.vw) * 0.5,
@@ -8821,6 +8846,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       beep(180, 0.5, 'sawtooth', 0.06, 40);
       arrastre = arrastrar({ x: plane.x, y: plane.y, vx: plane.vx, vy: plane.vy, roll: run.mvRoll || 0 }, avionPropio(),
         ARRASTRE_PARED.test(cause || ''), o => crashFX('choque', o));
+      arrastre.yaSalto = /eyecto/.test(cause || '');   // (el que se eyecto antes de caer ya conto para el logro)
       return arrastre;
     }
 
@@ -10160,7 +10186,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
           }
           else if (islasExo && (sig === 'objective' || (sig && (sig.spent || sig.death)))) {
             islasExo = false;
-            if (sig === 'objective') { cobrarPulso(); islas.exocetLlego(); }
+            if (sig === 'objective') { cobrarPulso(); if (islas.exocetLlego()) logroCuenta('exocet'); }
             else cartel(T('islasExoPerdido'), P.warn, T('islasExoPerdidoSub'));
             setState('play'); fadeT = 0.6;
           }
@@ -10871,7 +10897,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       damage.humoAveria(dt);   // el avion roto larga humo (por debajo de AVERIA_HUMO de integridad)
       // EL ROTULO QUE PASA VOLANDO (render/rotulo.js): en el cuadro en que el poder RASANTE se
       // prende —y con el, cambia la camara—, la palabra cruza la pantalla. Reloj de pared.
-      { const ra = rasante.active(); if (ra && !rasPrev) { rotuloT0 = performance.now(); rasCorrida.resetCorrida();
+      { const ra = rasante.active(); if (ra && !rasPrev) { rotuloT0 = performance.now(); rasCorrida.resetCorrida(); logroCuenta('rasante');
           // (RAS_LIBRE) los escudos que trajo la aguja
           if (rasante.libre() && rasante.escudosQuedan() > 0) cartel(T('ras_escudos', { n: rasante.escudosQuedan() }), P.accent); }   // (17/12: directo a la pila — por `popup` su "+N" volaba al puntaje como si fueran puntos)
         rasPrev = ra; }
@@ -10890,7 +10916,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       if (obstacles.some(o => o.type === 'manpad' && !o.done && o.z > PZ && o.z < 300)) albumDescubrir('antiaereo');
       if (radarP.on) albumDescubrir('radar_sue');
       if (S.state === 'play') albumVolando(dt);
-      albumHechos(dt);
+      albumHechos(dt); logrosVuelo(dt);
       { const bl = blancoSys.estado(); if (bl.hundido && bl.nombre) albumDescubrir('buque:' + bl.nombre); }
       if (missiles.some(m => m.tipo === 'dart' && !m.done)) albumDescubrir('seadart');
       { const res = blancoSys.estado().res; if (res === 'falla' || res === 'fallacaida' || res === 'dormida') albumDescubrir('espoletas'); }
@@ -10988,7 +11014,9 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         // otro lado del negro, igual que la linea de la vuelta en volverDelBlanco().
         const av = avisosMision();
         { const im = blancoSys.estado().impacto; if (im && im.n !== impVisto) { impVisto = im.n; golpeSinEstallar(im); } }
-        for (const r of blancoSys.resultados()) tiroDice(r);
+        for (const r of blancoSys.resultados()) { tiroDice(r);
+          // (los LOGROS: una bomba errada, una vez cada una; ni los tanques ni el Exocet)
+          if ((r.k === 'larga' || r.k === 'corta' || r.k === 'costado') && r.pm && !r.pm.tanque && !r.pm.guia && !r.pm.exocet && !logroBombas.has(r.pm)) { logroBombas.add(r.pm); logroCuenta('bombasErradas'); } }
         for (const c of blancoSys.cues()) {
           // ¡LE ERRASTE! antes del negro (8/10): la pasada que se fue SIN SOLTAR. Si solto, ya se dijo como salio (`tiroDice`, 19/12)
           if (c === 'errado' && (blancoSys.perdida() || !blancoSys.estado().juzgada)) errarT0 = performance.now();
@@ -14387,6 +14415,8 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       if (ch.carga > 0) run.fuel = Math.min(100, run.fuel + ch.carga * [1, 0.6, 0.35, 0][falla('reabast')]);
       // (16/12) la nafta IDEAL de los numerales (systems/flight.js) carga con la chancha, y al LLENO queda en 100
       if (run.fuelIdeal != null) { if (ch.carga > 0) run.fuelIdeal = Math.min(100, run.fuelIdeal + ch.carga); if (ch.sig === 'lleno') run.fuelIdeal = 100; }
+      if (!chancha.activa()) logroCarga = false;   // (una por visita: soltarse y volver a engancharse es la misma)
+      else if (ch.carga > 0 && !logroCarga && falla('reabast') < 3) { logroCarga = true; logroCuenta('chancha'); }
       if (ch.rum) beep(58, 0.3, 'sawtooth', 0.028);                    // los motores del Hercules
       if (ch.bomba) beep(190, 0.05, 'square', 0.03, 40);               // la bomba de transferencia
       if (ch.sig) chanchaRadio(ch.sig);
