@@ -16,7 +16,7 @@ anterior y se sube el número que corresponde:
 - **Y (menor):** contenido o funciones nuevas (modos, aviones, mecánicas, pantallas).
 - **Z (parche):** solo arreglos y ajustes, sin nada nuevo.
 
-## 0.33.0 — 23/12/2026 (Steam BuildID: pendiente)
+## 0.33.0 — 23/12/2026 (Steam BuildID: 27639590)
 
 - **Logros:** el juego ya cuenta los 19 del lanzamiento. Todavía no se probaron con Steam de verdad.
 - **Isla, con UPGRADE:** puesto británico, casas, depósitos, carpa, radar, galpones, faro, muelle y corrales dibujados de nuevo, con la luz de cada clima. Lo que se destruye deja sus restos, y algunas ventanas se encienden con poca luz. En LAS ISLAS también se rehicieron la carpa, el depósito, el puesto, el radar y la base costera.
