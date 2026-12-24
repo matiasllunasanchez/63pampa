@@ -218,7 +218,7 @@ export const COMBO = {
 /** Las que salen con CUALQUIER mano (el primer switch del dispatcher): se dibujan con la izquierda y el menu lo dice. */
 export const CUALQUIER_MANO = ['tonel', 'barrel', 'gsost'];
 /** El combo de `id` para dibujarlo: con el freno de ese mando. `reg`: el modo REGULADOR (SHIFT y el stick son el gas: frena otro boton). */
-export const comboDe = (id, pad, reg) => COMBO[id] && COMBO[id].replace(/\[FRENO\]/g, pad ? (reg ? '[L3]' : '[L2+der↑]') : reg ? '[G]' : '[SHIFT+↑]');
+export const comboDe = (id, pad, reg, nuevo = false) => COMBO[id] && COMBO[id].replace(/\[FRENO\]/g, pad ? (reg ? (nuevo ? '[□]' : '[L3]') : '[L2+der↑]') : reg ? '[Z]' : '[SHIFT+↑]');
 /** El mismo, escrito con las teclas (el menu de DEV). */
 const WASD = { '↑': 'W', '↓': 'S', '←': 'A', '→': 'D' };
 const comboEscrito = id => (comboDe(id, false, true) || '—').replace(/izq([↑↓←→])/g, (_, f) => WASD[f]).replace(/der([↑↓←→])/g, '$1');

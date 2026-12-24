@@ -12,6 +12,8 @@
 // Todo en la grilla del HUD (320x180): `h` es el alto de la fila (8-10 px). Sin estado: se parsea y se dibuja.
 import { ctx } from './ctx.js';
 import { P, UI } from '../data/palette.js';
+import * as B from './botones.js';
+import { padInfo, mandoNuevo } from '../core/input.js';
 import { T, getLang } from '../core/i18n.js';
 // las palabras sueltas entre mandos («o», «y») se escriben en el idioma activo AL DIBUJAR: adentro la lista sigue
 // diciendo 'o' / 'y', que es lo que miran los separadores de `apretados`
@@ -73,6 +75,7 @@ export function glifosDe(texto, pad) {
         const veces = Math.max(1, ...Object.values(cuenta));
         // «stick der R3» (29/11): el stick HUNDIDO, mas grande y con R3 adentro — sin el boton R3 aparte
         if (/\b[RL][3S]\b/.test(g)) { out.push({ k: 'stick', lado, dirs: [], veces: 1, r3: true }); return; }
+        if (padInfo.hotas && lado === 'R' && dirs.length && dirs.every(d => d === 'u' || d === 'd')) { out.push({ k: 'hombro', t: 'HAT' }); return; }   // (24/12: el stick derecho, en el HOTAS, es el giro para rolar y el HAT para mirar)
         out.push({ k: 'stick', lado, dirs, veces });
         return;
       }
@@ -81,6 +84,8 @@ export function glifosDe(texto, pad) {
         const m = /[▲▼◀▶◄►]/.exec(g); out.push({ k: 'cruceta', dir: m ? { '▲': 'u', '▼': 'd', '◀': 'l', '▶': 'r', '◄': 'l', '►': 'r' }[m[0]] : 'u' });
         return;
       }
+      // (24/12) los del HOTAS van con SU nombre (core/input.js HOTAS_TXT): el cañon decia R2, que en ese aparato son las chafitas
+      if (/^(GATILLO|TRIGGER|PALANCA|THROTTLE|SE|ST|○)$/.test(g)) { out.push({ k: 'hombro', t: g }); return; }
       if (/^gatillo|^trigger/.test(low)) { out.push({ k: 'hombro', t: 'R2' }); return; }
       for (const p of pal) {
         if (HOMBRO.test(p)) out.push({ k: 'hombro', t: p });
@@ -103,9 +108,13 @@ export function glifosDe(texto, pad) {
     }
     const nota = /^\(?(mantenida|mantener|sostener|held|hold)\)?$/i;
     const notaFin = pal2.length > 1 && nota.test(pal2[pal2.length - 1]) ? pal2.pop().replace(/[()]/g, '') : null;
-    const esTecla = p => p === '+' || FLECHA[p] || p.length <= 2 || PALABRAS_TECLA.has(p.toUpperCase()) || / /.test(p);
+    // (24/12) «mantener ↓» se escribe adelante y la tecla se dibuja, como en el joystick
+    const notaIni = pal2.length > 1 && nota.test(pal2[0]) ? pal2.shift() : null;
+    const RATON = { CLIC_IZQ: 'izq', CLIC_DER: 'der', CLIC_RUEDA: 'med', RUEDITA: 'rueda', WHEEL: 'rueda' };   // (24/12) lo del mouse va DIBUJADO: el mouse con lo que se toca prendido
+    const esTecla = p => p === '+' || RATON[p] || FLECHA[p] || p.length <= 2 || PALABRAS_TECLA.has(p.toUpperCase()) || / /.test(p);
     if (!pal2.every(esTecla)) { out.push({ k: 'txt', t: g }); return; }
-    for (const p of pal2) out.push(p === '+' ? { k: 'txt', t: '+' } : { k: 'tecla', t: p });
+    if (notaIni) out.push({ k: 'txt', t: notaIni });
+    for (const p of pal2) out.push(p === '+' ? { k: 'txt', t: '+' } : RATON[p] ? { k: 'raton', b: RATON[p], t: p } : { k: 'tecla', t: p });
     if (notaFin) out.push({ k: 'txt', t: notaFin });
   });
   return out;
@@ -142,7 +151,7 @@ export function comboGlifos(str, pad, mouse = false) {
       // (13/12: «[L2+der↑]» — el «der↑» de adentro es el STICK derecho, no texto: se escribe como en CONTROLES)
       if (pad && /[+]/.test(adentro)) gl.push(...glifosDe(adentro.replace(/(izq|der)\s*([↑↓←→])/g, 'stick $1 $2').replace(/\+/g, ' + '), true));
       else if (adentro === '◄' || adentro === '►') gl.push({ k: 'cruceta', dir: adentro === '◄' ? 'l' : 'r' });
-      else gl.push(pad && HOMBRO.test(adentro) ? { k: 'hombro', t: adentro } : { k: 'tecla', t: adentro });
+      else gl.push(pad && CARA.has(adentro) ? { k: 'cara', t: adentro } : pad && HOMBRO.test(adentro) ? { k: 'hombro', t: adentro } : { k: 'tecla', t: adentro });
     } else if (k.startsWith('mirar')) {
       const d = FLECHA[k.slice(-1)];
       gl.push(pad ? { k: 'stick', lado: 'R', dirs: [d], veces: 1, hold: true } : { k: 'tecla', t: k.slice(-1), hold: true });
@@ -161,7 +170,7 @@ export function comboGlifos(str, pad, mouse = false) {
 // amarillo en la tecla"): los mandos se APRIETAN solos, en orden y al tiempo real del juego — un toque cada 0,2 s (el
 // detector de combos acepta hasta 0,28 s entre toques, core/input.js `COMBO_WIN`), los unidos con «+» juntos, lo que
 // se sostiene (`hold`, «sostener») queda apretado, y una pausa antes de volver a empezar.
-const APRETABLE = new Set(['tecla', 'stick', 'cara', 'hombro', 'cruceta', 'rola']);
+const APRETABLE = new Set(['tecla', 'raton', 'stick', 'cara', 'hombro', 'cruceta', 'rola']);
 function apretados(lista, t) {
   // (21/11, el autor: "las teclas que son O hacerlas A LA VEZ; si es una sola tecla el efecto de apretar no hace falta,
   // queda estatica"): la lista se parte en ALTERNATIVAS (la barrita · o la «o»), y todas corren JUNTAS en el mismo reloj.
@@ -207,22 +216,9 @@ const FUENTE = h => `bold ${Math.max(4, Math.round(h * 0.55))}px monospace`;
  *  en blanco (o un boton redondo sin simbolo) que se aprieta sola una y otra vez. `x, y` arriba a la izquierda; devuelve
  *  el ancho. */
 export function teclaGenerica(x, y, h, t, pad) {
-  const aprieta = (t * 1.25) % 1 < 0.22;
-  ctx.save();
-  if (pad) {
-    const r = h / 2 - 0.5, cx = x + h / 2, my = y + h / 2 + (aprieta ? 0.6 : 0);
-    ctx.fillStyle = '#1c2226'; ctx.beginPath(); ctx.arc(cx, y + h / 2 + 1, r, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = aprieta ? P.acento : '#2b3337'; ctx.beginPath(); ctx.arc(cx, my, r, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = '#7f9099'; ctx.lineWidth = 0.8; ctx.stroke();
-  } else {
-    const w = h * 1.5, dy = aprieta ? 1 : 0;
-    ctx.fillStyle = '#5b666c'; redondo(x, y + 1, w, h - 1, 1.6); ctx.fill();
-    ctx.fillStyle = aprieta ? P.acento : '#d9dfe2'; redondo(x, y + dy, w, h - 2 - dy, 1.6); ctx.fill();
-    ctx.restore();
-    return w;
-  }
-  ctx.restore();
-  return h;
+  const on = (t * 1.25) % 1 < 0.22, n = B.enPx(h), w = pad ? n : B.enPx(h * 1.5);
+  B.poner(pad ? B.cara(n, '', on) : B.tecla(w, n, on), x, y + (pad && on ? B.PX : 0));
+  return w * B.PX;
 }
 /** El icono del stick (el del dibujo del mando de CONTROLES y del tutorial, render/mando.js): circulo oscuro, aro claro
  *  y la letra (L / R) en blanco, centrado en (x, y) con radio `r`. `aro`: el color del aro (amarillo mientras se aprieta). */
@@ -245,7 +241,61 @@ const AIRE = 1;   // (21/11, "linea visual mas corta": menos aire entre mandos)
 const esTinta = col => { const m = /^#([0-9a-f]{6})$/i.exec(col || ''); if (!m) return false; const n = parseInt(m[1], 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) < 140; };   // (la carta rota, #8f846c, es papel; el gris de los fondos oscuros, #8a969c para arriba, no)
 let enPapel = false;
 /** Cuanto mide cada glifo de ancho, con el alto `h`. */
+// EL PIXEL ART (24/12, render/botones.js): las teclas y el mouse siempre; los del joystick, con su distribucion nueva o con el HOTAS
+const enPixel = g => g.k === 'tecla' || g.k === 'raton' || (mandoNuevo() && (g.k === 'stick' || g.k === 'cara' || g.k === 'hombro' || g.k === 'cruceta'));
+const FLE = n => (enPapel || n > 16 ? 7 : 5);   // la flechita del stick: sobre papel, mas grande y en tinta
+const forma = t => (padInfo.hotas ? '' : t);   // en el HOTAS, L1 o R2 son botones comunes: sin forma de gatillo
+const clicStick = g => g.k === 'hombro' && /^[LR]3$/.test(g.t) && !padInfo.hotas;   // L3 / R3 es el stick hundido: su cabeza amarilla
+function anchoPixel(g, h) {
+  const n = B.enPx(h);
+  if (g.k === 'raton') return B.anchoRaton(n, g.b) * B.PX;
+  if (g.k === 'cara' || g.k === 'cruceta' || clicStick(g)) return n * B.PX;
+  if (g.k === 'stick') return ((g.r3 ? B.enPx(h * 1.3) : n) + (g.dirs.some(d => d === 'l' || d === 'r') ? FLE(n) + 3 : 0)) * B.PX + (g.veces > 1 ? 8 : 0);
+  ctx.font = FUENTE(h);
+  if (g.k === 'hombro') return (B.anchoHombro(forma(g.t), n) || B.enPx(ctx.measureText(g.t).width) + 7) * B.PX;
+  return Math.max(n, FLECHA[g.t] ? 0 : B.enPx(ctx.measureText(g.t).width) + 6) * B.PX;
+}
+/** Uno en pixel art con su esquina en (x, y): `on` apretado, `w` su ancho. */
+function dibujarPixel(g, x, y, w, h, t, on, ritmo) {
+  const n = B.enPx(h), y0 = y + (h - n * B.PX) / 2, my = y + h / 2, cx = x + w / 2, baja = on ? B.PX : 0;
+  if (g.k === 'raton') return B.poner(B.raton(n, g.b, on), x, y0 + baja);
+  if (g.k === 'cara') return B.poner(B.cara(n, g.t, on), x, y0 + baja);
+  if (g.k === 'cruceta') return B.poner(B.cruceta(n, g.dir, on), x, y0 + baja);
+  if (clicStick(g)) return B.poner(B.cabeza(n, g.t, on), x, y0 + baja);
+  const texto = (dy, col) => { ctx.font = FUENTE(h); ctx.fillStyle = col; ctx.fillText(g.t, cx, my + dy); };
+  if (g.k === 'hombro') {
+    if (/^○$/.test(g.t)) return B.poner(B.cara(n, g.t, on), cx - n * B.PX / 2, y0 + baja);
+    const W = Math.round(w / B.PX); B.poner(B.hombro(W, n, forma(g.t), on), x, y0 + baja); if (!B.anchoHombro(forma(g.t), n)) texto(0.4 + baja, on ? '#14100a' : '#ffffff'); return;
+  }
+  if (g.k === 'tecla') {
+    const W = Math.round(w / B.PX), cap = n > 11 ? 2 : 1, yc = y0 + (n - cap) * B.PX / 2 + (on ? B.PX : 0); B.poner(B.tecla(W, n, on), x, y0);
+    if (FLECHA[g.t]) { const f = B.flecha(FLECHA[g.t], n > 15 ? 7 : 5, '#14100a'); B.poner(f, cx - f.width * B.PX / 2, yc - f.height * B.PX / 2); } else { ctx.font = FUENTE(h); ctx.fillStyle = '#14100a'; ctx.fillText(g.t, cx, yc + 0.35); }
+    return;
+  }
+  // EL STICK: el pozo quieto y la cabeza amarilla que va hacia donde se mueve. Con las mismas animaciones de siempre
+  const N = g.r3 ? B.enPx(h * 1.3) : n, sx = x + (w - (g.veces > 1 ? 8 : 0)) / 2, dirs = g.dirs || []; let d = null, k = 0, clic = false, prende = on;
+  if (g.gestoR) {   // sin tocar se anima solo; con el R3 apretado de verdad anima la subida; con los dos, queda arriba
+    d = dirs[0] || 'u'; const p = (t * (g.est === 1 ? 0.9 : 0.55)) % 1; prende = g.est === 2;
+    if (g.est === 2) { clic = true; k = 1; } else if (g.est === 1) { clic = true; k = p < 0.5 ? p * 2 : 2 - p * 2; } else { clic = p >= 0.2 && p < 0.85; k = p < 0.45 ? 0 : p < 0.85 ? Math.min(1, (p - 0.45) / 0.15) : Math.max(0, 1 - (p - 0.85) / 0.1); }
+  } else if (g.r3) clic = prende = (t * 1.1) % 1 < 0.45;
+  else if (g.vivo) { d = dirs[0]; k = 1; prende = true; }
+  else if (ritmo && !g.mantiene) { d = dirs[0]; k = on ? 1 : 0; clic = on && !dirs.length; }
+  else if (g.mantiene && dirs.length) { const p = (t * 0.55) % 1; d = dirs[0]; k = p < 0.12 ? p / 0.12 : p < 0.86 ? 1 : Math.max(0, (1 - p) / 0.14); clic = prende = !!g.clic && p > 0.45 && p < 0.66; }
+  else if (dirs.length) { d = dirs[Math.floor(t * 1.4) % dirs.length]; k = Math.min(1, (t * 1.4 % 1) * 3); }
+  const ux = d === 'l' ? -k : d === 'r' ? k : 0, uy = d === 'u' ? -k : d === 'd' ? k : 0, x1 = sx - N * B.PX / 2, y1 = my - N * B.PX / 2, col = enPapel ? UI.tinta : P.acento;
+  if (padInfo.hotas) B.poner(B.stickHotas(N, g.lado === 'R' ? 0 : Math.round(ux * 2) / 2, g.lado === 'R' ? 0 : Math.round(uy * 2) / 2, g.lado === 'R', prende), x1, y1);
+  else {
+    const c = Math.round(N * 0.8) + ((N - Math.round(N * 0.8)) % 2), m = (N - c) / 2, paso = Math.max(1, Math.round(N * 0.14)), hunde = clic ? 2 : 0;
+    B.poner(B.pozo(N, clic), x1, y1); B.poner(B.cabeza(c - hunde, clic || g.r3 ? g.lado + '3' : g.lado, prende), x1 + (m + hunde / 2 + Math.round(ux * paso)) * B.PX, y1 + (m + hunde / 2 + Math.round(uy * paso)) * B.PX);
+  }
+  for (const q of dirs) {
+    const f = B.flecha(q, FLE(N), col), r = N * B.PX / 2 + 0.5, fw = f.width * B.PX, fh = f.height * B.PX;
+    B.poner(f, q === 'l' ? sx - r - fw : q === 'r' ? sx + r : sx - fw / 2, q === 'u' ? my - r - fh + 0.6 : q === 'd' ? my + r - 0.6 : my - fh / 2);
+  }
+  if (g.veces > 1) { ctx.font = FUENTE(h); ctx.fillStyle = col; ctx.fillText('×' + g.veces, x + w - 4, my + 0.5); }
+}
 function ancho(g, h) {
+  if (enPixel(g)) return anchoPixel(g, h);
   if (g.k === 'sep') { ctx.font = `bold ${Math.max(4, Math.round(h * 0.6))}px monospace`; return Math.max(6, Math.ceil(ctx.measureText(T('glOacc')).width + 2)); }   // la «ó» entre alternativas (22/11, el autor: "la letra ó con acento en vez del |")
   if (g.k === 'stick') return g.r3 ? Math.ceil(h * 1.4) : h + (g.dirs.length ? (enPapel ? 8 : 2) : 0) + (g.veces > 1 ? 8 : 0);
   if (g.k === 'buque') return Math.ceil(h * 2.2);
@@ -291,18 +341,13 @@ export function dibujar(lista, x, y, h, t = 0, col = '#e8eef0', ritmo = false) {
     // `vivo` (5/12, el autor: el W / stick arriba del despegue se prende mientras se sostiene, como el reloj del gas):
     // el mando que el jugador TIENE apretado ahora se dibuja apretado, sin ritmo
     const w = ancho(g, h), aprieta = !!(ap && ap.has(i)) || !!g.vivo;
+    if (enPixel(g)) { dibujarPixel(g, cx, y, w, h, t, aprieta, !!ap); cx += w; return; }
     // apretada: hundida un punto
     if (aprieta && g.k !== 'stick') y += 1;
     const my = y + h / 2;
     if (g.k === 'sep') {
       ctx.font = `bold ${Math.max(4, Math.round(h * 0.6))}px monospace`; ctx.fillStyle = '#9aa7ad';
       ctx.fillText(T('glOacc'), cx + w / 2, my + 0.5);
-    } else if (g.k === 'tecla') {
-      // LA TECLA: la tapa clara, el borde de abajo mas oscuro (la profundidad) y la letra
-      ctx.fillStyle = '#5b666c'; redondo(cx, y + 1, w, h - 1, 1.6); ctx.fill();
-      ctx.fillStyle = aprieta ? P.acento : '#d9dfe2'; redondo(cx, y, w, h - (aprieta ? 3 : 2), 1.6); ctx.fill();
-      if (FLECHA[g.t]) flecha(cx + w / 2, y + (h - 2) / 2, FLECHA[g.t], 0.4, '#1c2226');
-      else { ctx.font = FUENTE(h); ctx.fillStyle = '#1c2226'; ctx.fillText(g.t, cx + w / 2, y + (h - 2) / 2 + 0.5); }
     } else if (g.k === 'buque') {
       // EL CASCO CON LA MIRA (29/11): la silueta del buque y encima la mira que titila — es cuando se suelta. (23/12: la silueta de la
       // barra de la ruta y la mira verde del juego, con sus mismas funciones)

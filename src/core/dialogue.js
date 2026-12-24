@@ -70,7 +70,7 @@ export function txtOf(ln) {
   // dicen lineas sin pasar por startSeq, y quedaban en el 'es' de arranque aunque el juego estuviera en ingles
   const lang = idioma ? idioma() : dlg.lang;
   if (ln.kb && mando) {
-    if (!mando.pad()) return ln.kb[lang] || ln.kb.es || '';
+    if (!mando.pad()) { const k = ln.kb[lang] || ln.kb.es || ''; return mando.tec ? mando.tec(k) : k; }   // (24/12: con la mano en el mouse, lo del mouse)
     return mando.txt(ln[lang] || ln.es || '');
   }
   return ln[lang] || ln.es || '';
@@ -80,7 +80,7 @@ let idioma = null;
 export function usarIdioma(f) { idioma = f; }
 // quien dice si hay joystick y como se llaman sus botones (game.js le pasa core/input: este modulo no lee el input)
 let mando = null;
-export function usarMando(pad, txt) { mando = { pad, txt }; }
+export function usarMando(pad, txt, tec) { mando = { pad, txt, tec }; }
 
 // TECHO DEL SILENCIO (decision del autor, 19/8/2026 — jugando el guion de M1).
 //

@@ -41,7 +41,7 @@ import { descTrozos, descPlano } from '../data/desc_iconos.js';
 import { iconoEn, bordeIcono } from './iconos.js';
 import { retrato, silueta } from './retratos.js';
 import { drawMando } from './mando.js';
-import { padActivo, padTexto } from '../core/input.js';
+import { padActivo, padTexto, padInfo, mandoPos, mandoNuevo } from '../core/input.js';
 // (13/12, el autor via DEMO) LOS PIES siguen al ultimo mando que se toco: con joystick, la variante `…Pad` (en
 // nomenclatura PlayStation; padTexto la pasa a Xbox o al HOTAS)
 const pie = k => padActivo() ? padTexto(T(k + 'Pad')) : T(k);
@@ -1882,8 +1882,8 @@ export function drawControles(w) {
   if (w.velo !== false) veloAncho(0.42);
   const cat = CTRL_CATEGORIAS[(w.tab + CTRL_N) % CTRL_N], padTxt = w.padTxt || (t => t);
   // (21/11: el titulo a la izquierda para dejarle la derecha al switch TECLADO ↔ JOYSTICK)
-  tituloFoto('optSecCtrl', 37, 230);
-  switchMando(!!w.joy, w.foco === 'switch');
+  tituloFoto('optSecCtrl', 37, 150);
+  switchMando(mandoPos(), w.foco === 'switch');
   // LAS PESTAÑAS: todas a la vista, la elegida encendida y subrayada
   ctx.font = letraPestania();
   const anchos = CTRL_CATEGORIAS.map(c => ctx.measureText(enMayus(T('ctrlCat_' + c.id))).width), sep = 25;
@@ -1905,7 +1905,7 @@ export function drawControles(w) {
     // CENTRADA en lo que queda (23/11, el autor: "centralo"): lo que ocupa cada lamina en la grilla de diseño —el joystick,
     // el PNG y sus rotulos de y 37 a 118; el teclado entero con su leyenda y lo del mouse, de 36 a 156— va al medio del hueco (34 a 178).
     // El recorte arranca justo arriba de eso: el titulo propio de la lamina (EL JOYSTICK…) aca no va
-    const [c0, c1] = w.joy ? [34, 118] : [36, 156], baja = (34 + 178) / 2 - (c0 + c1) / 2;
+    const [c0, c1] = w.joy ? [34, 118] : [36, mandoPos() ? 146 : 140], baja = (34 + 178) / 2 - (c0 + c1) / 2;
     const oy = 66 - 34 * k + baja * k, techo = Math.max(66, oy + (c0 - 1) * k);
     ctx.save(); ctx.beginPath(); ctx.rect(0, techo, NW, NH - 14 - techo); ctx.clip();
     ctx.translate((NW - W * k) / 2, oy); ctx.scale(k, k);
@@ -1952,7 +1952,7 @@ export function drawControles(w) {
   } else {
     ctx.textAlign = 'left'; ctx.fillStyle = P.dim; ctx.font = labelFont(7);
     ctx.fillText(enMayus(T('ctrlColAccion')), xa, 78);
-    ctx.textAlign = 'right'; ctx.fillText(enMayus(T(w.joy ? 'optColPad' : 'optColKb')), xv, 78);
+    ctx.textAlign = 'right'; ctx.fillText(enMayus(w.joy ? (padInfo.hotas ? 'HOTAS' : T('optColPad')) : T(mandoPos() ? 'ctrlSwRaton' : 'optColKb')), xv, 78);
     const filas = cat.filas.filter(k => k !== 'MantBaja' || cfg.vert === 'reg');   // (22/12: bajar la potencia, solo con el REGULADOR)
     // 18 de alto por fila, salvo que no entren con las notas abajo: entonces se aprietan (MOVILIDAD tiene nueve)
     const rh = Math.min(18, Math.floor((NH - 34 - cat.notas.length * 11 - 6 - 96 + 11) / Math.max(1, filas.length)));
@@ -1979,16 +1979,17 @@ export function drawControles(w) {
 
 /** EL SWITCH TECLADO ↔ JOYSTICK (21/11): grande, arriba a la derecha del titulo, con la perilla del lado elegido.
  *  Se mueve con ▲ ▼ (game.js `mandoCambiar`) y cambia TODO el juego, no solo esta pantalla. */
-function switchMando(joy, foco) {
-  const w = 150, h = 20, x = NW - 40 - w, y = 20, m = w / 2;
+function switchMando(pos, foco) {
+  // (24/12, el autor: "El teclado deberia ser SOLO TECLADO o mano izquierda teclado mano derecha mouse"): tres posiciones
+  const w = 234, h = 20, x = NW - 40 - w, y = 20, m = w / 3;
   ctx.fillStyle = '#141c20'; ctx.fillRect(x, y, w, h);
   ctx.strokeStyle = '#3a464c'; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
   // la perilla: el lado elegido encendido
-  const kx = joy ? x + m : x;
-  ctx.fillStyle = P.acento; ctx.globalAlpha = 0.9; ctx.fillRect(kx + 2, y + 2, m - 4, h - 4); ctx.globalAlpha = 1;
+  ctx.fillStyle = P.acento; ctx.globalAlpha = 0.9; ctx.fillRect(x + m * pos + 2, y + 2, m - 4, h - 4); ctx.globalAlpha = 1;
   ctx.font = letraPestania(); ctx.textAlign = 'center';
-  ctx.fillStyle = joy ? P.dim : '#0b1013'; ctx.fillText(enMayus(T('ctrlSwTeclado')), x + m / 2, y + 14);
-  ctx.fillStyle = joy ? '#0b1013' : P.dim; ctx.fillText(enMayus(T('ctrlSwJoy')), x + m + m / 2, y + 14);
+  ['ctrlSwTeclado', 'ctrlSwRaton', 'ctrlSwJoy'].forEach((k, i) => {
+    ctx.fillStyle = i === pos ? '#0b1013' : P.dim; ctx.fillText(enMayus(i === 2 && padInfo.hotas ? 'HOTAS' : T(k)), x + m * (i + 0.5), y + 14, m - 8);
+  });
   // ELEGIDO (con el cursor encima): el marco en acento, latiendo, y abajo como se cambia
   if (foco) {
     ctx.globalAlpha = 0.6 + 0.4 * Math.sin(performance.now() / 160); ctx.strokeStyle = P.acento; ctx.lineWidth = 1.2;
@@ -2002,7 +2003,7 @@ function switchMando(joy, foco) {
 const PIR_VIS = 7, PIR_RH = 22;
 export const pirScrollMax = () => Math.max(0, Object.keys(MOVES).length - PIR_VIS);
 /** COMO SE HACE una pirueta, en palabras cortas (debajo de su nombre en CONTROLES → PIRUETAS). */
-const comboPara = (id, joy, padTxt) => { const s = comboDe(id, joy, cfg.vert === 'reg'); return joy ? padTxt(s) : s; };
+const comboPara = (id, joy, padTxt) => { const s = comboDe(id, joy, cfg.vert === 'reg', mandoNuevo()); return joy ? padTxt(s) : s; };
 function ritmoPirueta(fuente, cg, id) {
   // (de la PRIMERA forma: si hay otra, se ve dibujada al lado, despues de la «o»)
   const s = String(fuente || '').split('·')[0], partes = [], c1 = cg.uno || cg;

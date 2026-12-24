@@ -17,11 +17,12 @@
 // "el jugador confirmo" y el motor decide que significa. El estado de menu/camara vive en game.js.
 
 import { S, cfg } from './state.js';
-import { STICK_FONDO, MIRA_MANDA, REGULADOR } from '../data/tuning.js';
+import { STICK_FONDO, MIRA_MANDA, REGULADOR, MANDO_NUEVO } from '../data/tuning.js';
 import { run } from './run.js';
 import { limiteFps } from './limite_fps.js';
 import { crearToqueStick } from './toque_stick.js';
-import { getLang } from './i18n.js';
+import { crearToqueGas, crearPareja, crearTocaOMantiene } from './mandos.js';
+import { getLang, setCtrlAparato } from './i18n.js';
 import { W, H } from '../render/ctx.js';
 import { audio } from '../systems/audio.js';
 
@@ -64,26 +65,27 @@ export const flags = { anyPress: false, startReq: false, backReq: false, zTanq: 
 // 'dead' las usa para REINTENTAR SI / NO), asi que las parejas de la eyeccion —←+→ o Q+E— se siguen aparte, en cualquier estado
 const EYEC_TECLAS = new Set(['ArrowLeft', 'ArrowRight', 'KeyQ', 'KeyE']);
 const eyecTec = new Set();
-// LA POTENCIA CON EL TECLADO (22/12, el autor: "la potencia deberia bajar y subir con un boton manteniendo como si fuese R3 y
-// flechita arriba y abajo y sino en mouse con la ruedita"; "potencia es shift + arriba o abajo y sino shift y ruedita"): SHIFT izq
-// mantenido es el R3, y ↑ ↓ o la ruedita suben y bajan (antes SHIFT la subia y TAB la bajaba). La flecha apretada con SHIFT es DE LA POTENCIA hasta soltarla: no mira, no apunta la bomba, ni cuenta
-// para las piruetas, aunque se suelte SHIFT primero. `inp.gasRueda` es lo que pidio la ruedita (fraccion de la palanca).
-const gasTec = { shift: false, u: false, d: false };
-const gasFlechaDe = new Set();   // las flechas que se apretaron para la potencia
-const GAS_FLECHA = { ArrowUp: 'u', ArrowDown: 'd' };
+// LA POTENCIA CON EL TECLADO (24/12, CONTROLES_ANALISIS.md): [R] la sube y [F] la baja, con el indice y sin soltar WASD (eran SHIFT izq +
+// ↑ ↓: las dos manos para una sola cosa, y ↓ es tambien la mira). De corrido, sin escalones (el autor, 12/12: que pueda quedar en 74 o 76). Con la mano en el mouse, ademas la RUEDITA. `inp.gasRueda`: la fraccion de palanca que se pidio de una.
+const gasTec = { u: false, d: false };
+const GAS_TECLA = { KeyR: 'u', KeyF: 'd' };
 const GAS_ESTADOS = new Set(['play', 'takeoff', 'landing']);
 function gasTeclado() {
-  const on = gasTec.shift && regulador() && GAS_ESTADOS.has(S.state);
+  const on = nuevo();
   inp.gasUp = on && gasTec.u ? 1 : 0; inp.gasDn = on && gasTec.d ? 1 : 0;
-  inp.auxGas = on && S.state === 'play' ? 1 : 0;
+  inp.auxGas = (inp.gasUp || inp.gasDn) && S.state === 'play' ? 1 : 0;
 }
+// EL GATILLO (24/12): apretado con la mira puesta SUELTA EL ARMA SECUNDARIA; sin la mira es el cañon. Lo que es se decide AL APRETAR y no
+// cambia hasta soltar: sacar la mira con el gatillo apretado no arranca a tirar. Uno por dedo: `tec` (ESPACIO), `raton` (clic izquierdo)
+const gat = { tec: null, raton: null, freno: null };
+let ratonPrev = 0;   // los botones del mouse que estaban apretados (ver `ratonBotones`)
 const eyecPar = () => (eyecTec.has('ArrowLeft') && eyecTec.has('ArrowRight')) || (eyecTec.has('KeyQ') && eyecTec.has('KeyE'));
 // (6/12, el gas trabado): al perder el foco con una tecla apretada (Alt-Tab, el overlay) el keyup no llega y quedaba pegada
-addEventListener('blur', () => { gasTec.shift = gasTec.u = gasTec.d = false; eyecTec.clear(); flags.tecEyect = false;
+addEventListener('blur', () => { gasTec.u = gasTec.d = false; gat.tec = gat.raton = gat.freno = null; ratonPrev = 0; flags.qTanq = false; eyecTec.clear(); flags.tecEyect = false;
   for (const k of ['l', 'r', 'u', 'd', 'mant', 'gasUp', 'gasDn', 'gasAx', 'gasRueda', 'auxGas', 'turbo', 'fire', 'msl', 'tanq', 'brake', 'apunta', 'miraBaja']) if (k in inp) inp[k] = typeof inp[k] === 'boolean' ? false : 0; });
 // LA RUEDITA del secundario: cuanto desplazamiento es un paso, y cuanto esperar entre pasos (ms)
 const RUEDA_PASO = 40, RUEDA_ESPERA = 160;
-// …y en el REGULADOR, SHIFT izq + la ruedita es LA POTENCIA (22/12): adelante sube, atras baja. MUESCA es lo que mueve una muesca entera
+// …y en el REGULADOR la ruedita es LA POTENCIA (22/12; sola, sin SHIFT, desde el 24/12): adelante sube, atras baja. MUESCA es lo que mueve una muesca entera
 // (100 px); la primera despues de una pausa mueve al menos MINIMO (en Mac una muesca lenta manda 4 px); TOPE, lo que se junta
 const RUEDA_GAS = { MUESCA: 0.05, MINIMO: 0.025, PAUSA_MS: 120, TOPE: 0.25 };
 // en Mac, con el desplazamiento «natural», la ruedita llega dada vuelta (electron/main.js lo averigua)
@@ -108,17 +110,31 @@ let fijoIni = null;
 // (2/12, el autor: "si conectas un joystick en el medio de la partida te sigue mostrando teclado"): elegir en el switch de
 // CONTROLES lo dejaba FIJO para siempre y ya no se detectaba nada. Clave nueva: todos vuelven a AUTOMATICO, y OPCIONES →
 // MANDO (game.js) lo elige a la vista: AUTOMATICO / TECLADO / JOYSTICK
-try { fijoIni = localStorage.getItem('rasante_mando2'); } catch (e) { /* sin almacenamiento: queda en automatico */ }
-export const padInfo = { kind: 'ps', id: '', conectado: false, hotas: false, uso: null, fijo: fijoIni === 'pad' || fijoIni === 'teclado' ? fijoIni : null };
+let ratonIni = null;
+try { fijoIni = localStorage.getItem('rasante_mando2'); ratonIni = localStorage.getItem('rasante_raton'); } catch (e) { /* sin almacenamiento: queda en automatico */ }
+export const padInfo = { kind: 'ps', id: '', conectado: false, hotas: false, uso: null, fijo: fijoIni === 'pad' || fijoIni === 'teclado' ? fijoIni : null,
+  raton: ratonIni === 'si' ? true : ratonIni === 'no' ? false : null };   // null: solo, segun lo que se mueva; false: SOLO TECLADO, el mouse no vuela
 /** ¿Se le muestran al jugador los mandos del JOYSTICK? (21/11, el autor: "que se asuma si se esta usando el joystick
  *  o el teclado"): manda EL ULTIMO QUE SE TOCO —una tecla pasa a teclado, un boton o un stick del mando pasa a
  *  joystick—. Antes de tocar nada, si hay mando conectado se asume el mando. */
 export const padActivo = () => padInfo.fijo ? padInfo.fijo === 'pad' : padInfo.conectado && padInfo.uso !== 'teclado';
 /** EL SWITCH de CONTROLES (21/11, el autor: "un selector grande TECLADO ↔ JOYSTICK, y que cambie todo"): lo elegido
  *  manda en TODO el juego (carteles, tutorial, pausa, controles) y queda guardado; deja de adivinar por el ultimo toque. */
-export function mandoCambiar() {
-  setMandoModo(padActivo() ? 'teclado' : 'pad');
+// (24/12, el autor: "El teclado deberia ser SOLO TECLADO o mano izquierda teclado mano derecha mouse"; "Sino deshabilitamos el mouse?"): TRES
+// posiciones. En SOLO TECLADO el mouse no vuela ni dispara; con MOUSE se prende al moverlo
+export const ratonActivo = () => !padActivo() && (padInfo.raton == null ? !!cfg.aim : padInfo.raton);
+export const mandoPos = () => padActivo() ? 2 : ratonActivo() ? 1 : 0;
+export function mandoCambiar(dir = 1) {
+  const n = (mandoPos() + (dir < 0 ? 2 : 1)) % 3;
+  if (n < 2) {
+    padInfo.raton = n === 1; if (!padInfo.raton) cfg.aim = false;
+    try { localStorage.setItem('rasante_raton', padInfo.raton ? 'si' : 'no'); } catch (e) { /* vale por esta sesion */ }
+  }
+  setMandoModo(n === 2 ? 'pad' : 'teclado');
 }
+/** ¿El joystick usa la distribucion del 24/12? El HOTAS, siempre. */
+export const mandoNuevo = () => MANDO_NUEVO || padInfo.hotas;
+setCtrlAparato(k => padActivo() || /P$/.test(k) ? (mandoNuevo() ? 'Nue' : '') : ratonActivo() ? 'Mou' : '');
 /** OPCIONES → MANDO (2/12): 'auto' (el ultimo que se toco) · 'teclado' · 'pad'. Se guarda. */
 export function setMandoModo(m) {
   padInfo.fijo = m === 'pad' || m === 'teclado' ? m : null;
@@ -144,29 +160,36 @@ const esHotas = g => !!g && HOTAS_RE.test(g.id || '');
 /** el hat (0..7 desde arriba en sentido horario; -1 suelto): Chromium lo da como un eje que fuera de [-1, 1] es "suelto" */
 function hotasHat(v) { if (v == null || Math.abs(v) > 1.05) return -1; return Math.round((v + 1) * 3.5) & 7; }
 const JUEGO_ST = ['play', 'takeoff', 'momentum', 'arena', 'pasada', 'pulso', 'landing'];
+const seHotas = crearTocaOMantiene(0.5);
+let eyecArmada = null;   // (la presta initInput: game.js sabe si la eyeccion esta preparada)
 // `vuela`: en vuelo de verdad (ni pausa ni dialogo ni charla) — ahi el hat mueve la mira; afuera es la cruceta de los menus
 function hotasComoPad(g, vuela) {
   const b = i => !!(g.buttons[i] && g.buttons[i].pressed);
   const juego = vuela, reg = regulador();
   const h = hotasHat(g.axes.length > 9 ? g.axes[9] : g.axes[g.axes.length - 1]);
   const hu = h === 7 || h === 0 || h === 1, hr = h >= 1 && h <= 3, hd = h >= 3 && h <= 5, hl = h >= 5 && h <= 7;
-  const p = new Array(17).fill(false);
+  const p = new Array(18).fill(false);
   p[0] = b(HB.CRUZ) || (juego && !reg && b(HB.GATILLO));   // ✕ = A (acertar rasante / aceptar); sin REGULADOR el gatillo es la A
   p[1] = juego ? b(HB.R2) : b(HB.CIRC);           // en vuelo R2 = chafitas (◯); en los menus ○ vuelve
-  p[2] = b(HB.L1);                                // L1 del stick = SOLTAR ARMA SECUNDARIA (□ del mando)
   p[3] = b(HB.TRI);                               // △ = radar
-  p[4] = reg && b(HB.GATILLO);                    // gatillo = cañon (LB en REGULADOR)
   p[5] = b(HB.R3);                                // R3 del stick = concentracion (RB)
   p[6] = b(HB.L3);                                // L3 del stick = mira de la bomba (LT)
-  p[7] = juego && b(HB.CIRC);                     // ○ = poscombustion (RT)
   p[9] = b(HB.ST);                                // ST = pausa (START)
-  p[10] = juego && b(HB.CUAD);                    // □ = freno (L3 en REGULADOR)
+  if (juego && reg) {
+    // (24/12) el pulgar SOSTIENE la mira (L3) y el INDICE suelta con el gatillo: antes la mira y la suelta (L1) eran del mismo pulgar.
+    // L1 sigue soltando, para el que ya lo tenia aprendido (17: no es un boton del mando estandar)
+    p[7] = b(HB.GATILLO); p[17] = b(HB.L1);
+    p[4] = b(HB.CIRC);                            // ○ = poscombustion (LB)
+    p[2] = b(HB.CUAD);                            // □ = freno (y el tren al aterrizar)
+    // SE: un toque llama al Hercules —no tenia boton—; mantenido medio segundo, lo de la cruceta ◄ (preparar la eyeccion, a la base)
+    const se = seHotas(b(HB.SE), performance.now() / 1000);
+    p[8] = se.toque; p[14] = se.mantiene;
+  } else { p[2] = b(HB.L1); p[7] = juego && b(HB.CIRC); p[10] = juego && b(HB.CUAD); }
   // EL HAT MUEVE LA MIRA (9/12, el autor: "es complicado apuntar en diagonal, deberia poderse manejar la mira un poco con el
   // stick de arriba"; "elegi vos" donde va lo que hacia): en vuelo el hat ya no es la cruceta (lo lee pollGamepad como
-  // `hatX`/`hatY`); lo de la cruceta pasa a ✕ (▲ eyectar, con la eyeccion preparada), L2 (▼ la rueda del secundario: un toque,
-  // el siguiente) y SE (◄ preparar la eyeccion). La camara y el Hercules (►) quedan sin boton en el HOTAS.
-  // En los menus y la pausa el hat sigue siendo la cruceta
-  if (juego) { p[12] = S.state === 'play' && b(HB.CRUZ); p[13] = b(HB.L2); p[14] = b(HB.SE); }
+  // `hatX`/`hatY`); lo de la cruceta pasa a ✕ (▲ eyectar, con la eyeccion preparada), L2 (la rueda del secundario: un toque,
+  // el siguiente) y SE. En los menus y la pausa el hat sigue siendo la cruceta
+  if (juego) { p[12] = S.state === 'play' && b(HB.CRUZ) && !!(eyecArmada && eyecArmada()); p[reg ? 15 : 13] = b(HB.L2); if (!reg) p[14] = b(HB.SE); }
   else { p[12] = hu; p[13] = hd; p[14] = hl; p[15] = hr; p[8] = b(HB.SE); }
   const tw = g.axes[5] || 0, rk = g.axes[6] || 0;
   const roll = Math.abs(tw) >= Math.abs(rk) ? tw : rk;
@@ -206,6 +229,10 @@ const KEYMAP = {
   // (22/11: ya no en vuelo — R/F son botones del teclado-joystick; la camara libre del MODO CAMARA las sigue
   // leyendo, ver `KEYMAP_LIBRE`)
 };
+// (24/12) VOLANDO CON EL REGULADOR ESTO CAMBIO: la mano izquierda es UNA sola, con la derecha en las flechas o en el mouse —Q E rolan · R F
+// potencia · SHIFT poscombustion · ESPACIO gatillo (con la mira, suelta) · Z freno · X concentracion · C chafitas · V toque del rasante ·
+// G radar · T a la base (Y, todos) · 1 2 arma · 3 Hercules—. Ver `nuevo`, `teclasNuevas` y docs/sistemas/CONTROLES_ANALISIS.md. Lo que sigue
+// cuenta como era, y sigue asi en los otros GAS MODO.
 // EL TECLADO ES UN JOYSTICK (22/11, el autor: "la mano izquierda sobre WASD y la derecha sobre las flechitas, para
 // generar lo mismo que los sticks; todo el resto alrededor de estas teclas"). Con la MIRA FIJA las dos manos estan
 // en el teclado y cada tecla es un boton del mando:
@@ -238,6 +265,9 @@ const flechaMira = c => c === 'ArrowDown' && !cfg.aim && S.state === 'play';
 const libre = () => cfg.aim || cfg.devcam;   // la mano derecha en el mouse (o la camara libre): Q E R F, las de siempre
 // EL MODO REGULADOR (7/12; 22/12): SHIFT izq + ↑ ↓ (o + la ruedita) mueven el gas, ver gasTeclado; TAB no hace nada (el secundario queda en [Z])
 const regulador = () => cfg.vert === 'reg';
+/** LA DISTRIBUCION DEL 24/12 (docs/sistemas/CONTROLES_ANALISIS.md): volando con el REGULADOR. Los otros GAS MODO, el 3D y la camara libre de
+ *  DEV siguen con las teclas de antes. */
+const nuevo = () => regulador() && !cfg.devcam && GAS_ESTADOS.has(S.state);
 const devcamLibre = () => !!cfg.devcam;   // la camara libre de DEV: R/F suben y bajan la camara (no chafitas ni radar)
 const KEYMAP_DEVCAM = { KeyR: 'rise', KeyF: 'sink', KeyQ: 'rollL', KeyE: 'rollR' };
 // EJE Y UNIFICADO (cfg.invY). Se da vuelta ACA, donde la tecla y el stick se traducen a `inp`, y
@@ -255,7 +285,7 @@ const vyField0 = f => cfg.invY && S.state !== 'pulso' && (f === 'u' || f === 'd'
 const INV_X = { l: 'r', r: 'l', rollL: 'rollR', rollR: 'rollL' };
 const vyField = f => { const g = vyField0(f); return cfg.invX && S.state !== 'pulso' && INV_X[g] ? INV_X[g] : g; };
 const keyField = c => flechaMira(c) ? undefined : vyField(KEYMAP[c] !== undefined ? KEYMAP[c]
-  : libre() && (cfg.devcam ? KEYMAP_DEVCAM : KEYMAP_LIBRE)[c] !== undefined ? (cfg.devcam ? KEYMAP_DEVCAM : KEYMAP_LIBRE)[c] : (cfg.aim ? ARROW_FLY : ARROW_STICK)[c]);
+  : (libre() || nuevo()) && (cfg.devcam ? KEYMAP_DEVCAM : KEYMAP_LIBRE)[c] !== undefined ? (cfg.devcam ? KEYMAP_DEVCAM : KEYMAP_LIBRE)[c] : (cfg.aim ? ARROW_FLY : ARROW_STICK)[c]);
 // ALT / OPTION + IZQUIERDA o DERECHA = ROLAR EN EL LUGAR (autor, 8/10: "manteniendo alguna tecla puedo
 // hacer el giro sobre el eje de ROLL sin moverme para los costados — ALT u OPTION en mac"). Con ALT
 // apretado, lo que iba a esquivar ('l'/'r', de las flechas o de A/D) pasa a ser el giro libre
@@ -273,10 +303,11 @@ const TAPTOK = { l: 'l', r: 'r', u: 'u', d: 'd', rollL: 'L', rollR: 'R', camU: '
   rise: 'D', sink: 'U' };
 const isConfirm = c => c === 'Enter' || c === 'Space' || c === 'KeyX' || c === 'KeyK';
 const isBack = c => c === 'Escape' || c === 'Backspace';
-const isFire = c => (c === 'KeyX' && !cfg.aim) || c === 'KeyK' || c === 'Space';   // (X con mouse es el momentum; CTRL der ya no: ver conAlt)
+const isFire = c => (c === 'KeyX' && !cfg.aim && !nuevo()) || c === 'KeyK' || c === 'Space';   // (X con mouse es el momentum; CTRL der ya no: ver conAlt)
 // (22/11: SHIFT izq paso a ser LT —mantener altura—. 23/11, el autor: "en teclado la poscombustion tiene que ser SHIFT
 // derecho y lanzar la bomba ENTER": SHIFT der es el RT en vuelo, y ENTER el R3)
-const isTurbo = c => c === 'KeyC' || (c === 'ShiftRight' && S.state === 'play');
+// (24/12: SHIFT izq, el meñique que ya esta ahi; el derecho queda de respaldo y [C] pasa a las chafitas)
+const isTurbo = c => nuevo() ? c === 'ShiftLeft' || c === 'ShiftRight' : c === 'KeyC' || (c === 'ShiftRight' && S.state === 'play');
 const esR3 = c => c === 'Enter' || c === 'NumpadEnter';
 const FLECHA_TOK = { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r' };
 const isLeft = c => c === 'ArrowLeft' || c === 'KeyA';
@@ -286,6 +317,7 @@ const isDown = c => c === 'ArrowDown' || c === 'KeyS';
 
 /** Instala todos los listeners. `cv` es el canvas; `a` es el objeto de acciones (callbacks). */
 export function initInput(cv, a) {
+  eyecArmada = a.eyecArmada || null;
   // COMBOS DE PIRUETAS: secuencias de toques direccionales (l/r/u/d) encadenados. El detector es
   // UNO solo para teclado y joystick: guarda los ultimos toques FRESCOS en un buffer y le pasa la
   // secuencia a game.js, que decide que maniobra es — aca no se sabe de maniobras.
@@ -339,8 +371,40 @@ export function initInput(cv, a) {
     if (!repeat && S.state === 'pulso') a.pulsoTap('Z');
   }
   function secundarioArriba() { inp.msl = false; if (flags.qTanq) { flags.qTanq = false; inp.tanq = false; } }
+  /** El gatillo `q` (ver `gat`). `rep`: es la repeticion de una tecla sostenida, que nunca suelta un arma. */
+  function gatilloAbajo(q, rep = false) {
+    if (!gat[q]) {
+      const mira = S.state === 'play' && !!inp.apunta;
+      if (mira && rep) return;
+      gat[q] = mira ? 'sec' : 'canon';
+      if (mira) secundarioAbajo(false);
+    }
+    if (gat[q] === 'canon') inp.fire = true;
+  }
+  function gatilloArriba(q) {
+    const era = gat[q]; gat[q] = null;
+    if (era === 'sec') secundarioArriba();
+    else if (gat.tec !== 'canon' && gat.raton !== 'canon') inp.fire = false;
+  }
+  /** LOS BOTONES DEL MOUSE, UNO POR UNO (24/12): con un boton ya apretado el navegador NO manda pointerdown para el segundo —llega como un
+   *  pointermove con `buttons` cambiado (W3C Pointer Events, «chorded buttons»)—, asi que clic derecho + clic izquierdo no soltaba nada.
+   *  `vale`: si lo recien apretado cuenta (en un menu o un dialogo no; soltar cuenta siempre). */
+  function ratonBotones(botones, vale) {
+    const antes = ratonPrev; ratonPrev = botones;
+    const cambio = bit => (botones & bit) === (antes & bit) ? 0 : botones & bit ? 1 : -1, izq = cambio(1), der = cambio(2), med = cambio(4);
+    if (der > 0 && vale) { if (S.state === 'play') inp.apunta = true; else a.launchMissile(); }
+    if (izq > 0 && vale) gatilloAbajo('raton');
+    // el clic de la ruedita ELIGE el arma que sigue; en los otros GAS MODO la suelta, como antes
+    if (med > 0 && vale) { if (nuevo()) a.secundariaPaso(1); else secundarioAbajo(false); }
+    if (izq < 0) gatilloArriba('raton');
+    if (der < 0 && !inp.miraBaja) inp.apunta = false;
+    if (med < 0 && !nuevo()) secundarioArriba();
+  }
+  /** ¿Lo que se aprieta con el mouse es del vuelo? (con la pausa, un dialogo o una charla abiertos, el clic es de ellos) */
+  const ratonVale = () => padInfo.raton !== false && (S.state === 'play' || S.state === 'momentum' || S.state === 'arena') && !(a.isPaused && a.isPaused()) && !(a.isDlgPausa && a.isDlgPausa()) && !(a.isCharla && a.isCharla());
   /** CON O SIN MOUSE, SOLO (23/11): `on` la prende (se movio el mouse o hubo clic en vuelo), `false` la apaga (flechas). */
   function autoMouse(on) {
+    if (on && padInfo.raton === false) return;   // (24/12: SOLO TECLADO)
     if (S.state !== 'play' && S.state !== 'arena' && S.state !== 'pasada' && S.state !== 'momentum') return;
     if (!!cfg.aim === on) return;
     cfg.aim = on; if (!on) mouse.on = false;
@@ -349,20 +413,6 @@ export function initInput(cv, a) {
   addEventListener('keydown', e => {
     if (EYEC_TECLAS.has(e.code)) { eyecTec.add(e.code); flags.tecEyect = eyecPar(); }   // (la eyeccion en cualquier estado, 5/12)
     if (/^Arrow/.test(e.code) && !e.repeat) autoMouse(false);   // (23/11: tocar las flechas vuelve a la configuracion de teclado)
-    // LA POTENCIA (gasTeclado): SHIFT izq y las flechas se siguen siempre, aunque la tecla cierre un dialogo
-    if (e.code === 'ShiftLeft' && !gasTec.shift) {
-      gasTec.shift = true;
-      // (la flecha que ya estaba apretada pasa a ser de la potencia: suelta la mirada o la mira de la bomba)
-      if (regulador() && GAS_ESTADOS.has(S.state)) for (const c in GAS_FLECHA) if (gasTec[GAS_FLECHA[c]]) {
-        gasFlechaDe.add(c); inp[ARROW_FLY[c]] = 0; inp[ARROW_STICK[c]] = 0;
-        if (c === 'ArrowDown' && inp.miraBaja) { inp.apunta = false; inp.miraBaja = false; }
-      }
-      gasTeclado();
-    }
-    if (GAS_FLECHA[e.code] && !e.repeat) {
-      gasTec[GAS_FLECHA[e.code]] = true;
-      if (gasTec.shift && regulador() && GAS_ESTADOS.has(S.state)) gasFlechaDe.add(e.code);
-    }
     padInfo.uso = 'teclado';
     audio();
     readCaps(e);                                                          // CAPS LOCK gobierna la mira
@@ -601,7 +651,7 @@ export function initInput(cv, a) {
     // VOLVER A LA BASE [R] (PLAN_FALLAS, modos sueltos): el que vuela se retira y vuelve reparado mas tarde
     // …y con SHIFT, todos los que tienen fallas (los de la fila, y el que vuela si queda alguien sano)
     // (23/12: donde no hay base —tutorial, campaña— la R sigue de largo y larga las chafitas, como dice su cartel «R ó H»)
-    if (e.code === 'KeyR' && !e.repeat && S.state === 'play' && a.aLaBase && (!a.hayBase || a.hayBase())) { (e.shiftKey && a.aLaBaseTodos ? a.aLaBaseTodos : a.aLaBase)(); e.preventDefault(); return; }
+    if (!nuevo() && e.code === 'KeyR' && !e.repeat && S.state === 'play' && a.aLaBase && (!a.hayBase || a.hayBase())) { (e.shiftKey && a.aLaBaseTodos ? a.aLaBaseTodos : a.aLaBase)(); e.preventDefault(); return; }
     if (S.state === 'banco') {                                           // EL BANCO SUELTO: elegir UNA carta
       // las cartas van en fila: izquierda / derecha pasan de carta; arriba / abajo leen (con la tecla
       // apretada sigue bajando: el repeat del teclado)
@@ -636,7 +686,6 @@ export function initInput(cv, a) {
     // la tecla escribe, no de la tecla: asi A/D dan 'l'/'r' o 'L'/'R' segun en que vida esten.
     // ALT solo no hace nada (y no le deja el foco al menu de la ventana)
     if (e.code === 'AltLeft' || e.code === 'AltRight') { e.preventDefault(); return; }
-    if (GAS_FLECHA[e.code] && gasFlechaDe.has(e.code)) { gasTeclado(); if (!e.repeat) flags.anyPress = true; e.preventDefault(); return; }
     const kf0 = keyField(e.code), kf = conAlt(kf0);
     // ALT apretado o soltado CON la tecla sostenida: la repeticion trae el otro campo, y el que quedo
     // escrito se apaga — si no, el avion seguiria corriendose (o rolando) solo
@@ -649,9 +698,9 @@ export function initInput(cv, a) {
     // avanzar se cancelarian y la tecla no haria nada.
     if (!e.repeat && (e.code === 'ArrowLeft' || e.code === 'Backspace')) flags.backReq = true;
     if (kf !== undefined) { inp[kf] = 1; if (!e.repeat) flags.anyPress = true; e.preventDefault(); }
-    if (isFire(e.code)) { inp.fire = true; if (!e.repeat) flags.anyPress = true; e.preventDefault(); }
+    if (isFire(e.code)) { gatilloAbajo('tec', e.repeat); if (!e.repeat) flags.anyPress = true; e.preventDefault(); }
     if (isTurbo(e.code)) { inp.turbo = true; if (!e.repeat) flags.anyPress = true; }
-    if (e.code === 'KeyV' && !e.repeat) a.cycleCamera();                 // la camara
+    if (e.code === 'KeyV' && !e.repeat && !nuevo()) a.cycleCamera();     // la camara
     if (e.code === 'F9' && !e.repeat && a.cabinaOculta) { a.cabinaOculta(); e.preventDefault(); return; }   // (22/12) OCULTA a proposito: no va en CONTROLES ni en ningun texto
     // EL ZOOM DE LA VISTA DE ARRIBA de las islas (19/11): [+] acerca, [-] aleja (fuera de ahi no hace nada)
     if ((e.code === 'Equal' || e.code === 'NumpadAdd') && !e.repeat && a.zoomCam) a.zoomCam(-1);
@@ -661,19 +710,20 @@ export function initInput(cv, a) {
     // ↑↓↓, en game.js). Y [G] ya no es el reparto de energia (que paso al boton del poder del modo,
     // [3] / cruceta ↑, el de la Chancha): es EL FRENO del arena y la pasada, que antes vivia en [F]
     // — y [F] en el pasillo es la mira de la bomba. El pasillo no tiene freno: la tecla ahi no hace nada.
-    if (e.code === 'KeyG') inp.brake = 1;
+    if (e.code === 'KeyG' && !nuevo()) inp.brake = 1;
     // EL TREN [T] — solo lo escucha la aproximacion final (§4 del plan de las cinco fases). La
     // tecla estaba libre y es la inicial de TREN, que en un juego en español es la mnemotecnia
     // buena; el resto del vuelo la accion se ignora sola.
-    if (e.code === 'KeyT' && !e.repeat) a.gearToggle();
+    if (e.code === 'KeyT' && !e.repeat) { if (nuevo() && S.state === 'play') { if (a.aLaBase && (!a.hayBase || a.hayBase())) a.aLaBase(); } else a.gearToggle(); }
     // EL RADAR PROPIO [Y] (15/10): la tecla estaba libre; R ya es la camara. Solo lo usan los aviones con radar.
-    if (e.code === 'KeyY' && !e.repeat && a.radarToggle) a.radarToggle();
+    if (e.code === 'KeyY' && !e.repeat && a.radarToggle && !nuevo()) a.radarToggle();
     // [Z] / TAB = EL SECUNDARIO ELEGIDO (9/10, el autor: "1 tanque, 2 bomba, 3 chafitas", y la ruedita):
     // en el pasillo suelta lo que este elegido. Los TANQUES se portan como la [B] (mantener apunta,
     // soltar tira), la BOMBA como siempre y las CHAFITAS salen al apretar. Fuera del pasillo (arena,
     // pulso, pasada) [Z] es la bomba de siempre. `zTanq` recuerda que esta [Z] es la de los tanques,
     // para soltarlos al levantarla aunque mientras tanto se haya cambiado de secundario.
     if (e.code === 'Tab' && regulador()) e.preventDefault();
+    else if (e.code === 'KeyZ' && nuevo()) teclaFreno(e.repeat);
     else if (e.code === 'KeyZ' || e.code === 'Tab') {
       const sec = S.state === 'play' ? a.secundaria() : 'bomba';
       if (sec === 'tanque') { inp.tanq = true; flags.zTanq = true; }
@@ -686,20 +736,22 @@ export function initInput(cv, a) {
     // (y ENTER, 23/11: con la mano derecha en el teclado es el gatillo de la bomba — y con el que se lanza el Exocet)
     if (!e.repeat && S.state === 'pulso' && (e.code === 'KeyZ' || e.code === 'Tab' || esR3(e.code))) a.pulsoTap('Z');
     // ---- EL TECLADO-JOYSTICK (22/11, ver KEYMAP_LIBRE arriba) ----
-    if (!libre()) {
+    if (nuevo()) teclasNuevas(e);
+    else if (!libre()) {
       // Q = LB: el secundario elegido, igual que [Z]
       if (e.code === 'KeyQ') { secundarioAbajo(e.repeat); e.preventDefault(); }
       if (!e.repeat && e.code === 'KeyE') a.tempoToggle();                              // Y: momentum
     } else if (!e.repeat && e.code === 'KeyX') a.tempoToggle();                         // CON MOUSE: X es el momentum
-    if (!devcamLibre() && !e.repeat && e.code === 'KeyR' && S.state === 'play') a.chapitas();   // B: chafitas (con o sin mouse)
-    if (!devcamLibre() && !e.repeat && e.code === 'KeyF' && a.radarToggle) a.radarToggle();     // X: radar (con o sin mouse)
-    if (e.code === 'ShiftLeft') { if (regulador()) { if (S.state === 'play') inp.ras = true; } else inp.mant = 1; }   // LT: mantener la altura (REGULADOR: el R3 de la potencia, gasTeclado)
+    if (!nuevo() && !devcamLibre() && !e.repeat && e.code === 'KeyR' && S.state === 'play') a.chapitas();   // B: chafitas (con o sin mouse)
+    if (!nuevo() && !devcamLibre() && !e.repeat && e.code === 'KeyF' && a.radarToggle) a.radarToggle();     // X: radar (con o sin mouse)
+    if (e.code === 'ShiftLeft' && !regulador()) inp.mant = 1;   // LT: mantener la altura (en el REGULADOR es la poscombustion, isTurbo)
     if (flechaMira(e.code)) { inp.apunta = true; inp.miraBaja = true; e.preventDefault(); if (!e.repeat) dirTap('D'); }   // ↓ mantenida: la mira de la bomba (y su toque, para las piruetas)
     // ENTER = R3: con la mira puesta tira la bomba (el gatillo); sin mira, el secundario como [Z]
     if (esR3(e.code) && S.state === 'play' && !e.repeat) {   // (solo el primer toque: las repeticiones del ENTER que cerro un dialogo no tiran nada)
       // (27/11, el autor: "el R3 no lanza la bomba, lanza el arma secundaria: estoy seleccionando los tanques y no lanza
       // nada"): sin mira, ENTER/R3 suelta EL SECUNDARIO ELEGIDO, igual que [Z] — bomba, tanques o chafitas
-      if (inp.apunta) { inp.fire = true; flags.r3Fire = true; }
+      if (nuevo()) secundarioAbajo(false);
+      else if (inp.apunta) { inp.fire = true; flags.r3Fire = true; }
       else {
         const sec = a.secundaria();
         if (sec === 'tanque') { inp.tanq = true; flags.r3Tanq = true; }
@@ -742,45 +794,65 @@ export function initInput(cv, a) {
     // EL PACK DE SEÑALES (data/senales.js): 6, 7, 8, 9 y 0
     if (!e.repeat) { const m = /^Digit([06789])$/.exec(e.code); if (m) a.senal(m[1]); }
   });
+  /** [Z] = EL FRENO; con la mira puesta, suelta lo elegido (como □ / X en el mando). Lo que es se decide al apretar. */
+  function teclaFreno(rep) {
+    if (!gat.freno) {
+      const mira = S.state === 'play' && !!inp.apunta;
+      if (mira && rep) return;
+      gat.freno = mira ? 'sec' : 'freno';
+      if (mira) secundarioAbajo(false);
+    }
+    if (gat.freno === 'freno') inp.brake = 1;
+  }
+  /** LO DEMAS DE LA MANO IZQUIERDA (24/12), igual con la derecha en las flechas o en el mouse. Q E rolan (KEYMAP_LIBRE), ESPACIO es el
+   *  gatillo y SHIFT la poscombustion; aca va el resto. */
+  function teclasNuevas(e) {
+    const c = e.code;
+    if (GAS_TECLA[c]) { gasTec[GAS_TECLA[c]] = true; gasTeclado(); if (!e.repeat) flags.anyPress = true; e.preventDefault(); }
+    if (e.repeat) return;
+    if (c === 'KeyX') a.tempoToggle();
+    if (c === 'KeyC' && S.state === 'play') a.chapitas();
+    if (c === 'KeyG' && a.radarToggle) a.radarToggle();
+    if (c === 'KeyV' && S.state === 'play') inp.ras = true;
+    if (c === 'KeyY' && S.state === 'play' && a.aLaBaseTodos && (!a.hayBase || a.hayBase())) a.aLaBaseTodos();   // ([T], el que vuela: arriba, con el tren)
+  }
   addEventListener('keyup', e => {
     if (eyecTec.delete(e.code)) flags.tecEyect = eyecPar();
-    if (e.code === 'ShiftLeft' || GAS_FLECHA[e.code]) {
-      if (e.code === 'ShiftLeft') gasTec.shift = false; else { gasTec[GAS_FLECHA[e.code]] = false; gasFlechaDe.delete(e.code); }
-      gasTeclado();
-    }
+    if (GAS_TECLA[e.code] && gasTec[GAS_TECLA[e.code]]) { gasTec[GAS_TECLA[e.code]] = false; gasTeclado(); }
     readCaps(e);
     // (la ruedita no tiene keyup: su suelta va en el pointerup)
     if (KEYMAP[e.code] !== undefined) inp[vyField(KEYMAP[e.code])] = 0;
     // las FLECHAS se sueltan en SUS DOS VIDAS. Si la mira cambia con la tecla apretada, el keyup
     // llegaria con la otra vida activa y el campo viejo quedaria clavado en 1 — el avion doblando solo.
-    if (ARROW_FLY[e.code]) { inp[ARROW_FLY[e.code]] = 0; inp[ARROW_STICK[e.code]] = 0; }
+    if (ARROW_FLY[e.code]) { inp[ARROW_FLY[e.code]] = 0; inp[ARROW_STICK[e.code]] = 0; inp[vyField(ARROW_FLY[e.code])] = 0; inp[vyField(ARROW_STICK[e.code])] = 0; }   // (24/12: y con el EJE X invertido, el campo que escribio de verdad)
     // …y A/D tambien sueltan su giro de ALT
     if (e.code === 'KeyA') inp.rollL = 0;
     if (e.code === 'KeyD') inp.rollR = 0;
     // LOS VERTICALES SE SUELTAN LOS DOS, por la misma razon que las flechas: si el eje se invierte
     // (△) con la tecla apretada, el keydown escribio un campo y el keyup limpiaria el otro.
     if (KEYMAP[e.code] === 'u' || KEYMAP[e.code] === 'd') { inp.u = 0; inp.d = 0; }
-    if (isFire(e.code)) inp.fire = false;
-    if (isTurbo(e.code)) inp.turbo = false;
+    if (e.code === 'Space' || e.code === 'KeyK' || (e.code === 'KeyX' && !nuevo())) gatilloArriba('tec');   // (soltar la concentracion, [X], no corta el cañon)
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || (e.code === 'KeyC' && !nuevo())) inp.turbo = false;
+    if (e.code === 'KeyZ' && gat.freno) { if (gat.freno === 'sec') secundarioArriba(); else inp.brake = 0; gat.freno = null; }
     if (e.code === 'KeyZ' || e.code === 'Tab') { inp.msl = false; if (flags.zTanq) { flags.zTanq = false; inp.tanq = false; } }
     if (e.code === 'KeyB') inp.tanq = false;
-    if (e.code === 'Digit5') inp.ras = false;
-    if (e.code === 'KeyF') inp.apunta = false;
+    if (e.code === 'Digit5' || e.code === 'KeyV') inp.ras = false;
     if (e.code === 'KeyG' || e.code === 'Numpad4') inp.brake = 0;
     // EL RADAR SE SOSTIENE (23/11, el autor: "que el radar sea activable mientras se presiona la tecla, si se suelta se
     // desactiva"): soltar F / Y lo apaga
-    if ((e.code === 'KeyF' || e.code === 'KeyY') && a.radarSoltar) a.radarSoltar();
-    if (e.code === 'ArrowDown') { inp.apunta = false; inp.miraBaja = false; }
-    if (e.code === 'ShiftLeft') { inp.mant = 0; if (regulador()) inp.ras = false; }
-    if (e.code === 'KeyQ') secundarioArriba();
-    if (e.code === 'KeyQ') inp.rollL = 0; if (e.code === 'KeyE') inp.rollR = 0;   // (con mouse Q/E rolan: se sueltan)
+    if ((e.code === 'KeyG' || (!nuevo() && (e.code === 'KeyF' || e.code === 'KeyY'))) && a.radarSoltar) a.radarSoltar();
+    if (e.code === 'ArrowDown') { inp.apunta = !!(ratonPrev & 2); inp.miraBaja = false; }
+    if (e.code === 'ShiftLeft') inp.mant = 0;
+    if (e.code === 'KeyQ' && !nuevo()) secundarioArriba();
+    if (KEYMAP_LIBRE[e.code]) { inp[KEYMAP_LIBRE[e.code]] = 0; inp[vyField(KEYMAP_LIBRE[e.code])] = 0; }   // (con mouse Q/E rolan: se sueltan)
     if (e.code === 'KeyR') inp.rise = 0; if (e.code === 'KeyF') inp.sink = 0;      // (la camara libre de DEV)
-    if (esR3(e.code)) { inp.msl = false; if (flags.r3Fire) { flags.r3Fire = false; inp.fire = false; } if (flags.r3Tanq) { flags.r3Tanq = false; inp.tanq = false; } }
+    if (esR3(e.code)) { secundarioArriba(); if (flags.r3Fire) { flags.r3Fire = false; inp.fire = false; } if (flags.r3Tanq) { flags.r3Tanq = false; inp.tanq = false; } }
   });
 
   // tactil: arrastre a la izquierda = volar; derecha arriba = fuego; derecha abajo = turbo
   cv.addEventListener('pointerdown', e => {
     e.preventDefault(); cv.focus(); audio(); flags.anyPress = true;
+    if (e.pointerType === 'mouse' && !ratonVale()) ratonPrev = e.buttons || 0;   // (el clic del menu no puede llegar al vuelo como un disparo)
     const p = canvasPos(e);
     if (S.state === 'title') { a.startTitle(); return; }                 // PORTADA: cualquier tap
     // EL MAPA DE LAS ISLAS (pausa): click izquierdo = marcar el objetivo; derecho o RUEDITA = ir ahi (teletransporte)
@@ -802,14 +874,8 @@ export function initInput(cv, a) {
     }
     // PC (mouse): click izq = canon sostenido, click der = misil — en juego y momentum
     if (e.pointerType === 'mouse' && (S.state === 'play' || S.state === 'momentum' || S.state === 'arena')) {
-      // …y en el PASILLO el derecho es LA MIRA, como [F]: mantenido apunta, y la bomba la tira
-      // ESPACIO mientras apuntas (27/9). Se anota como zona de puntero, asi el pointerup (ptrEnd) lo
-      // levanta solo. (El click izquierdo con el derecho apretado no llega: el navegador no manda
-      // pointerdown para el segundo boton de un mouse.)
-      autoMouse(true);
-      if (e.button === 2) { if (S.state === 'play') { zonePtr.set(e.pointerId, 'apunta'); inp.apunta = true; } else a.launchMissile(); }
-      else if (e.button === 1) { secundarioAbajo(false); zonePtr.set(e.pointerId, 'secundario'); }   // el clic de la ruedita
-      else { zonePtr.set(e.pointerId, 'fire'); inp.fire = true; }
+      // en el PASILLO el derecho es LA MIRA: mantenido apunta, y con el puesto el izquierdo suelta (`ratonBotones`)
+      autoMouse(true); ratonBotones(e.buttons || [1, 4, 2][e.button] || 0, ratonVale());
       return;
     }
     if (p.x < W * 0.62) { steerPtr = e.pointerId; pointer.steer = p; }
@@ -834,6 +900,7 @@ export function initInput(cv, a) {
     // Con la mira FIJA, mouse.x/y se queda donde la solto: es el ancla contra la que se mide
     // MIRA_SUELTA, asi un movimiento lento (muchos eventos chicos) tambien la suelta.
     if (e.pointerType === 'mouse') {
+      if ((e.buttons || 0) !== ratonPrev) ratonBotones(e.buttons || 0, ratonVale());
       const p = canvasPos(e);
       puntero.x = p.x; puntero.y = p.y; puntero.t = performance.now();
       if (a.mapaAbierto && a.mapaAbierto()) a.mapaHover(p.x, p.y);
@@ -862,8 +929,9 @@ export function initInput(cv, a) {
     if (a.optRueda && a.optRueda(e.deltaY)) { e.preventDefault(); return; }
     if (S.state !== 'play') return;
     e.preventDefault();
+    if (padInfo.raton === false) return;
     const ahora = performance.now();
-    if (gasTec.shift && regulador()) {   // SHIFT + RUEDITA: la potencia (22/12). Sola sigue eligiendo el secundario
+    if (nuevo()) {   // LA RUEDITA ES LA POTENCIA (24/12; antes con SHIFT, que ahora es la poscombustion)
       if (a.isPaused() || (a.isDlgPausa && a.isDlgPausa())) return;
       const dy = e.deltaY || e.deltaX;   // (con SHIFT apretado puede llegar de costado)
       if (!dy) return;
@@ -881,8 +949,8 @@ export function initInput(cv, a) {
   cv.addEventListener('contextmenu', e => e.preventDefault());          // click derecho = misil, sin menu
   function ptrEnd(e) {
     if (e.pointerId === steerPtr) { steerPtr = null; pointer.steer = null; }
+    if (e.pointerType === 'mouse') ratonBotones(e.type === 'pointercancel' ? 0 : e.buttons || 0, false);
     const z = zonePtr.get(e.pointerId);
-    if (z === 'secundario') { zonePtr.delete(e.pointerId); secundarioArriba(); return; }
     if (z) { zonePtr.delete(e.pointerId); if (![...zonePtr.values()].includes(z)) inp[z] = false; }
   }
   cv.addEventListener('pointerup', ptrEnd);
@@ -924,6 +992,7 @@ export function initInput(cv, a) {
   const rPrev = { L: 0, R: 0, U: 0, D: 0 };    // stick DERECHO: flanco de cada direccion (EL PULSO)
   let derSuelto = true;   // (24/12) falso desde que se aprieta R3 en REGULADOR hasta que, ya sin R3, el stick der. vuelve al centro
   const toqueIzq = crearToqueStick(), toqueDer = crearToqueStick();   // los toques de combo de cada stick (23/12, core/toque_stick.js)
+  const toqueCruz = crearToqueGas(), pareja = crearPareja(); let rolX = null, rolRT = null;   // (24/12: que es cada boton, decidido al apretarlo)
   let btnPrev = [];                            // estado previo de botones (flanco)
   let padLast = performance.now();             // para el dt del movimiento fluido de la mira
   let capsPrev = null;
@@ -1015,7 +1084,10 @@ export function initInput(cv, a) {
     // despues no es un flanco nuevo.
     if (a.bloqueado && a.bloqueado()) { btnPrev = pressed; requestAnimationFrame(pollGamepad); return; }
     const down = i => pressed[i];
-    flags.padEyectTodo = !!(down(4) && down(5));   // L1+R1 en CUALQUIER estado: la eyeccion del arrastre (5/12, game.js)
+    // L1+R1: la eyeccion. (24/12) VOLANDO tienen que ser de verdad una pareja (core/mandos.js crearPareja): LB se mantiene (la poscombustion) y
+    // RB se toca (la concentracion), y no puede eyectar por usar las dos. Fuera del vuelo —el arrastre, 5/12— alcanza con las dos
+    const juntos = pareja(!!down(4), !!down(5), now / 1000);
+    flags.padEyectTodo = S.state === 'play' && nuevo() && mandoNuevo() ? juntos : !!(down(4) && down(5));
     const hit = i => pressed[i] && !btnPrev[i];                 // flanco de subida
     const ax = i => { const v = gp.axes[i] || 0; return Math.abs(v) < axDz() ? 0 : v; };
     // (16/12) lo que tiene apretado el jugador en el stick derecho, para que el glifo de la consigna lo muestre (render/glifos.js gestoR)
@@ -1059,7 +1131,7 @@ export function initInput(cv, a) {
     // PAUSA DE DIALOGO con el mando: ✕ / ◯ / Start aceptan, y el vuelo se SUELTA igual que en la
     // pausa — si no, al reanudar queda un eje clavado del cuadro en que se congelo.
     if (inGame && a.isDlgPausa && a.isDlgPausa() && !a.isPaused()) {
-      for (const f of ['l', 'r', 'u', 'd', 'fire', 'turbo', 'msl', 'brake', 'mant', 'gasAx', 'rollAx', 'camAx', 'apunta', 'miraBaja']) setPad(f, 0);
+      for (const f of ['l', 'r', 'u', 'd', 'fire', 'turbo', 'msl', 'brake', 'mant', 'gasAx', 'gasUp', 'gasDn', 'rollAx', 'camAx', 'apunta', 'miraBaja']) setPad(f, 0);
       // ✕ acepta la linea; START PAUSA (18/11) — antes la aceptaba, y en el tutorial (casi todo dialogo) START
       // no pausaba nunca. ◯ no acepta: es volver.
       if (hit(0)) a.dlgAceptar();
@@ -1072,14 +1144,14 @@ export function initInput(cv, a) {
     }
     // la CHARLA EN VUELO con el mando: los mismos botones completan y pasan de linea
     if (inGame && a.isCharla && a.isCharla()) {
-      for (const f of ['l', 'r', 'u', 'd', 'fire', 'turbo', 'msl', 'brake', 'mant', 'gasAx', 'rollAx', 'camAx', 'apunta', 'miraBaja']) setPad(f, 0);
+      for (const f of ['l', 'r', 'u', 'd', 'fire', 'turbo', 'msl', 'brake', 'mant', 'gasAx', 'gasUp', 'gasDn', 'rollAx', 'camAx', 'apunta', 'miraBaja']) setPad(f, 0);
       if (hit(0) || hit(1) || hit(9)) a.charlaTecla();
       btnPrev = pressed;
       requestAnimationFrame(pollGamepad);
       return;
     }
     if (inGame && a.isPaused()) {
-      for (const f of ['l', 'r', 'u', 'd', 'fire', 'turbo', 'msl', 'brake', 'mant', 'gasAx', 'rollAx', 'camAx', 'apunta', 'miraBaja']) setPad(f, 0);
+      for (const f of ['l', 'r', 'u', 'd', 'fire', 'turbo', 'msl', 'brake', 'mant', 'gasAx', 'gasUp', 'gasDn', 'rollAx', 'camAx', 'apunta', 'miraBaja']) setPad(f, 0);
       // EL MAPA DE LAS ISLAS con el mando: el stick mueve el cursor de corrido (la cruceta, de a paso), ✕ marca,
       // △ va ahi, ▢ borra la marca, L1/R1 saltan de punto
       if (a.mapaAbierto && a.mapaAbierto()) {
@@ -1130,7 +1202,7 @@ export function initInput(cv, a) {
       const cl = down(14), cr = down(15);
       if (enPasillo) {
         // (18/11: ◄ queda libre y ► es la Chancha; el secundario rota con ▲ — ver abajo)
-        if (cr && !padHeld.secR) a.modePower();
+        if (cr && !padHeld.secR && !(nuevo() && mandoNuevo())) a.modePower();
       }
       padHeld.secL = cl; padHeld.secR = cr;
       // LA CRUCETA YA NO VUELA (18/11, el autor: "las flechas no tienen que replicar el stick izquierdo — liberar esos
@@ -1197,6 +1269,15 @@ export function initInput(cv, a) {
       // (8/12, el autor: "R3 GAS: arriba sube gas, abajo baja gas, solo SI ESTA R3 mantenido"; "quitamos el gas del lado
       // izquierdo dejando LB libre por ahora"): EL AUXILIAR ES EL R3 — PARA PROBARLO —; el R3 ya no dispara y el LB queda libre
       const reg = regulador(), aux = reg && down(11);
+      // LA DISTRIBUCION DEL 24/12 (docs/sistemas/CONTROLES_ANALISIS.md), volando con el REGULADOR:
+      //   LT la mira · RT el gatillo (cañon; con LT, suelta) · LB poscombustion · RB concentracion · X freno (con LT, suelta) · B chafitas ·
+      //   A el toque del rasante · Y radar · cruceta ▲ ▼ potencia, ► el arma, ◄ preparar la eyeccion · SELECT el Hercules
+      const nv = nuevo() && mandoNuevo(), enJuego = S.state === 'play', arma = !!(a.eyecArmada && a.eyecArmada());
+      const mirando = nv && enJuego && down(6) && !aux && !padHeld.rbCancel;
+      if (!down(7)) rolRT = null; else if (!rolRT) rolRT = mirando ? 'sec' : 'canon';
+      if (!down(2)) rolX = null; else if (!rolX) rolX = mirando ? 'sec' : 'freno';
+      { const r = toqueCruz.lee(nv && down(12) && !(enJuego && arma), nv && down(13), run.throttle || 0, now / 1000);
+        setPad('gasUp', r.sube ? 1 : 0); setPad('gasDn', r.baja ? 1 : 0); if (r.salto) inp.gasRueda = r.salto; }
       // CON R3, EL STICK DER. ES SOLO LA POTENCIA (24/12, el autor: "mientras presionas R3 el eje qe funciona en R es solo arriba y abajo, y no los
       // laterales"): el costado no rola ni pide maniobras, y en diagonal cuenta lo vertical. El HOTAS y EL PULSO, como estaban
       const soloVert = aux && !padInfo.hotas && S.state !== 'pulso';
@@ -1211,7 +1292,7 @@ export function initInput(cv, a) {
       // solo el disparo en el trigger"): mientras corre la carga (systems/aguante.js `activo`) ▲ o ✕ aciertan la aguja, y ✕
       // deja de disparar (el cañon queda en LT, ver 'fire'). ▲ con la eyeccion preparada sigue siendo EYECTAR
       const enAgu = S.state === 'play' && !!(a.aguActivo && a.aguActivo());
-      setPad('ras', enAgu && (down(0) || (down(12) && !(a.eyecArmada && a.eyecArmada()))));
+      setPad('ras', enAgu && (down(0) || (!nv && down(12) && !arma)));   // (24/12: ▲ es la potencia; el toque queda en ✕ / A)
       if (hit(3) && S.state === 'play' && a.radarToggle) a.radarToggle();
       // (y se SOSTIENE: soltar △ / Y lo apaga — 23/11)
       if (!down(3) && padHeld.radar && a.radarSoltar) a.radarSoltar();
@@ -1231,8 +1312,9 @@ export function initInput(cv, a) {
       // (9/12, el autor: "cruceta ABAJO = SELECCIONAR ARMA SECUNDARIA: abre la rueda, el stick der. en el medio elige y al
       // soltar ▼ queda"): LA RUEDA PASO DE ▲ A ▼. ▲ es ahora EYECTAR (con la eyeccion preparada con ◄, ver abajo)
       if (enPasillo) {
-        if (hit(13)) { padHeld.ruedaT = performance.now(); padHeld.ruedaAbre = false; }
-        if (down(13) && padHeld.ruedaT != null) {
+        const bR = nv ? 15 : 13;   // (24/12: la rueda pasa a ►; ▲ ▼ son la potencia)
+        if (hit(bR)) { padHeld.ruedaT = performance.now(); padHeld.ruedaAbre = false; }
+        if (down(bR) && padHeld.ruedaT != null) {
           const rx0 = ax(2), ry0 = ax(3);
           if (Math.hypot(rx0, ry0) > 0.5 || performance.now() - padHeld.ruedaT > RUEDA_ABRE_MS) padHeld.ruedaAbre = true;
           if (padHeld.ruedaAbre && a.ruedaSec) a.ruedaSec(true, rx0, ry0);
@@ -1247,7 +1329,7 @@ export function initInput(cv, a) {
       if (hit(12)) { const ya = S.state === 'play' && a.eyectarPad && a.eyectarPad(); if (!ya && !enPasillo) a.modePower(); }
       // SELECT / BACK / VIEW = LA CAMARA (lo mismo que [V]; 23/11, el autor: "cambiar camara ponerlo en el SELECT del
       // joystick"). En el ARENA y en la PASADA conmuta CABINA ↔ TERCERA PERSONA en vivo.
-      if (hit(8)) a.cycleCamera();
+      if (hit(8)) { if (nv && enJuego) a.modePower(); else a.cycleCamera(); }   // (24/12: el Hercules; la camara tiene una sola vista en vuelo)
       // (CRUCETA ABAJO fue EL CAMBIO DE PILOTO del 18/11 al 9/12: ▼ paso a ser la rueda del secundario y el cambio de piloto
       // quedo sin boton en el mando — en el teclado sigue en NUM 2 / P)
       // L3 = CORTAR RASANTE (el clic del stick que vuela: la salida de emergencia queda bajo el pulgar)
@@ -1283,7 +1365,7 @@ export function initInput(cv, a) {
         setPad('gasAx', padInfo.hotas ? (reg && S.state !== 'pulso' ? hotasGasAx() : 0)   // (HOTAS: la palanca ES la potencia)
           : aux && S.state !== 'pulso' && (Math.abs(gy) > gx || (soloVert && !padHeld.ruedaAbre)) ? -gy : 0); }
       // (7/12, el autor: "cuando apretas LB el indicador de gas debe prenderse mientras esta apretado"): render/hud.js gasArco
-      setPad('auxGas', aux && S.state === 'play' ? 1 : 0);
+      setPad('auxGas', (aux || padHeld.gasUp || padHeld.gasDn) && S.state === 'play' ? 1 : 0);
       setPad('d', dd);                                         // picada (bajar)
       // LA BOMBA CON EL STICK DERECHO (18/11, el autor: "el arriba del stick derecho, la mira de la bomba; y R3 el
       // lanzamiento"): stick der. ▲ = la mira (como mantener [F]: se ve la caida) y R3 = tirarla. Con la mira puesta
@@ -1306,8 +1388,9 @@ export function initInput(cv, a) {
       } else { padHeld.rbMira = false; padHeld.rbCancel = false; }
       const miraStick = S.state === 'play' && (reg ? padHeld.rbMira : ax(3) > 0.5), r3 = !reg && down(11) && S.state === 'play';   // (REGULADOR: R3 es el freno)
       setPad('apunta', miraStick); setPad('miraBaja', miraStick && !reg);
-      setPad('fire', !(reg && padHeld.rbMira) && ((down(0) && !enAgu) || (reg && S.state === 'play' && down(4)) || (r3 && miraStick)));   // (REGULADOR: con la mira de RB, A no suelta la bomba — 9/12)  // ✕ (A) = metralleta (R3 con la mira = la bomba); R1 es MOMENTUM desde el 23/11
-      setPad('turbo', down(7));                                // turbo (gatillo)
+      setPad('fire', nv ? (down(0) && !enAgu && !padHeld.rbMira) || (enJuego && rolRT === 'canon')
+        : !(reg && padHeld.rbMira) && ((down(0) && !enAgu) || (reg && S.state === 'play' && down(4)) || (r3 && miraStick)));   // ✕ (A) = metralleta (R3 con la mira = la bomba)
+      setPad('turbo', down(nv ? 4 : 7));                       // turbo (24/12: LB; en los otros modos, el gatillo)
       // L1 (□ tambien) = EL SECUNDARIO ELEGIDO en el pasillo, como [Z]: la bomba, los TANQUES (mantener
       // apunta, soltar tira) o las CHAFITAS (al apretar). Lo elegido se TOMA al apretar y se sostiene
       // hasta soltar: cambiar con la cruceta a mitad de una mira no tira nada solo. Fuera del pasillo,
@@ -1315,8 +1398,8 @@ export function initInput(cv, a) {
       // (□ ya no repite a L1: en el pasillo es el radar, en el aterrizaje el tren; en el Pulso sigue rematando)
       // (27/11, el autor: "LB no tiene que lanzar bomba, quitemos eso"): en el pasillo el secundario sale SOLO con □ / X (y
       // R3); L1 queda para la eyeccion (L1+R1) y el Pulso. Fuera del pasillo (arena, pasada) L1 sigue siendo el misil
-      const l1 = S.state === 'play' ? down(2) : down(4);   // (REGULADOR tambien, 9/12: □ / X estaba vacia y es SOLTAR ARMA SECUNDARIA)
-      flags.padEyect = down(4) && down(5);   // L1+R1 juntos = EYECCION (LAS ISLAS sin nafta: game.js `islasSeco`)
+      const l1 = nv ? enJuego && (rolRT === 'sec' || rolX === 'sec' || (padInfo.hotas && !!pressed[17])) : S.state === 'play' ? down(2) : down(4);   // (REGULADOR tambien, 9/12: □ / X estaba vacia y es SOLTAR ARMA SECUNDARIA)
+      flags.padEyect = nv ? juntos : down(4) && down(5);   // L1+R1 juntos = EYECCION (LAS ISLAS sin nafta: game.js `islasSeco`)
       // (27/11, el autor: "el R3 lanza el arma secundaria: con los tanques elegidos no lanza nada"): R3 sin la mira entra
       // por el MISMO camino que □ — lo elegido se toma al apretar —, asi suelta bomba, tanques o chafitas
       // (8/12, el autor: "A ... con RB ... va a ser LANZAMIENTO DE ARMA SECUNDARIA"): en REGULADOR, RB mantenido apunta y A
@@ -1335,7 +1418,7 @@ export function initInput(cv, a) {
       // ◯ (B) = EL FRENO en el 3D (lo leen ARENA y PASADA; 18/11: L2 paso a ser el gas). En el pasillo ◯ son las chafitas.
       // (la cruceta ◄ fue el freno del pasillo hasta el 23/11: el freno es LT + stick derecho arriba y ◄ paso a la EYECCION)
       // (REGULADOR, 7/12, el autor: "el freno es el R3"): R3 mantenido
-      setPad('brake', S.state === 'arena' || S.state === 'pasada' ? (down(1) ? 1 : 0) : enPasillo && (frenoCombo || (reg && down(10))) ? 1 : 0);
+      setPad('brake', S.state === 'arena' || S.state === 'pasada' ? (down(1) ? 1 : 0) : nv ? (rolX === 'freno' && enPasillo ? 1 : 0) : enPasillo && (frenoCombo || (reg && down(10))) ? 1 : 0);
       // CRUCETA ◄ = PREPARAR EYECCION / EYECTAR (23/11, el autor: "para eyectar, debe ser presionar dos veces la flecha
       // izquierda"): el primer toque la arma, el segundo te saca del avion (game.js `eyeccionPad`)
       // (9/12, el autor: "IZQUIERDA = PREPARAR EYECCION, ARRIBA = EYECTAR; preparar dura un rato y apretar de nuevo la
@@ -1372,7 +1455,7 @@ export function initInput(cv, a) {
         for (const k in rNow) { if (rNow[k] && !rPrev[k] && S.state === 'pulso') dirTap(k); rPrev[k] = rNow[k]; }
       }
     } else {
-      for (const f of ['l', 'r', 'u', 'd', 'fire', 'turbo', 'msl', 'tanq', 'brake', 'mant', 'gasAx', 'rollAx', 'camAx', 'apunta', 'miraBaja', 'ras', 'fondoX', 'fondoY', 'stickX', 'auxGas', 'hatX', 'hatY', 'flojoU', 'flojoD']) setPad(f, 0);   // soltar el vuelo
+      for (const f of ['l', 'r', 'u', 'd', 'fire', 'turbo', 'msl', 'tanq', 'brake', 'mant', 'gasAx', 'gasUp', 'gasDn', 'rollAx', 'camAx', 'apunta', 'miraBaja', 'ras', 'fondoX', 'fondoY', 'stickX', 'auxGas', 'hatX', 'hatY', 'flojoU', 'flojoD']) setPad(f, 0);   // soltar el vuelo
       padHeld.l1 = false; padSec = null;
       rPrev.L = rPrev.R = rPrev.U = rPrev.D = 0; toqueIzq.limpia(); toqueDer.limpia();   // volver a jugar con el stick sostenido = un toque nuevo
       // navegacion de menus por FLANCO (cruceta o stick)
@@ -1530,14 +1613,23 @@ export function initInput(cv, a) {
 // puede escribir cualquiera de los dos
 // (9/12) con el HOTAS los carteles nombran SUS botones: cada boton del mando estandar → el del HOTAS que hace lo mismo
 // (ver `hotasComoPad`; los textos estan escritos para el REGULADOR, el default). Una sola pasada, asi □ → L1 y L3 → □ no se pisan
-const HOTAS_TXT = { LB: 'GATILLO', L1: 'GATILLO', RB: 'R3', R1: 'R3', LT: 'L3', L2: 'L3', RT: '○', R2: '○', L3: '□', R3: 'PALANCA',
-  '□': 'L1', '◯': 'R2', cruceta: 'hat', 'd-pad': 'hat' };
-const HOTAS_CRUZ = { '▲': '✕', '▼': 'L2', '◄': 'SE', '►': '—' };
+// (24/12: el gatillo es el RT, la mira L3, ○ la poscombustion y □ el freno, como en el mando; SE un toque = Hercules)
+const HOTAS_TXT = { LB: '○', L1: '○', RB: 'R3', R1: 'R3', LT: 'L3', L2: 'L3', RT: 'GATILLO', R2: 'GATILLO', L3: '—', R3: 'PALANCA',
+  '◯': 'R2', SELECT: 'SE', START: 'ST', cruceta: 'hat', 'd-pad': 'hat' };
+const HOTAS_CRUZ = { '▲': 'PALANCA', '▼': 'PALANCA', '◄': 'SE', '►': 'L2' };
 const HOTAS_TXT_EN = { GATILLO: 'TRIGGER', PALANCA: 'THROTTLE' };
+/** Lo mismo para una linea del teclado: con la mano derecha en el mouse, ↓ es el clic derecho y ESPACIO el izquierdo. */
+export function tecTexto(t) {
+  if (!ratonActivo()) return t;
+  return getLang() === 'en' ? t.replace(/\b(hold(?:ing)?) ↓/gi, '$1 right click').replace(/\bwith SPACE\b/g, 'with left click')
+    : t.replace('↓ apretada y, sin soltarla', 'el clic derecho apretado y, sin soltarlo').replace(/(mantené|soltar) ↓/g, '$1 el clic derecho').replace(/con ESPACIO/g, 'con el clic izquierdo');
+}
 export function padTexto(t) {
-  if (padInfo.hotas) return String(t).replace(/(cruceta|d-pad) ?([▲▼◄►])/g, (m, c, d) => HOTAS_CRUZ[d])
-    .replace(/\b(LB|L1|RB|R1|LT|L2|RT|R2|L3|R3)\b|□|◯|cruceta|d-pad/g, m => {
-    const r = HOTAS_TXT[m]; return getLang() === 'en' && HOTAS_TXT_EN[r] || r; });
+  // (24/12) con que se suelta la bomba apuntando: el gatillo, o □ en la distribucion de siempre
+  t = String(t).replace(/\{suelta\}/g, regulador() && mandoNuevo() ? 'RT' : '□');
+  // (24/12: DE UNA PASADA, la cruceta tambien — con dos, «cruceta ►» → L2 → L3)
+  if (padInfo.hotas) return String(t).replace(/(?:cruceta|d-pad) ?([▲▼◄►])|\b(?:LB|L1|RB|R1|LT|L2|RT|R2|L3|R3|SELECT|START)\b|◯|cruceta|d-pad/g, (m, d) => {
+    const r = d ? HOTAS_CRUZ[d] : HOTAS_TXT[m]; return getLang() === 'en' && HOTAS_TXT_EN[r] || r; });
   if (padInfo.kind !== 'xbox') return String(t)
     .replace(/\bLB\b/g, 'L1').replace(/\bRB\b/g, 'R1').replace(/\bLT\b/g, 'L2').replace(/\bRT\b/g, 'R2');
   return String(t)

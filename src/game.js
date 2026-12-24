@@ -60,7 +60,7 @@ import { SCENES, SECUENCIAS } from './data/story.js';
 // lo que dicen el Turco y el Pichon en el TUTORIAL vive en su archivo, y se resuelve como cualquier escena
 Object.assign(SCENES, TUT_SCENES);
 // (5/12) las lineas del tutorial que nombran un mando eligen su variante por el aparato activo (core/dialogue.js txtOf)
-dialogue.usarMando(padActivo, padTextoIn);
+dialogue.usarMando(padActivo, padTextoIn, tecTexto);
 dialogue.usarIdioma(getLang);   // (8/12, revision de Steam: las lineas en el idioma activo, tambien las del tutorial)
 import { S, setState, cfg, cam, plane, stats, resetPlane, resetStats, CTRL_DIRECT, CTRL_BANK, CTRL_MIRA } from './core/state.js';
 import { hzWorld, stepHorizon } from './core/horizon.js';
@@ -181,7 +181,7 @@ import { DEFENSAS } from './data/defensas.js';
 import { drawPersec, drawCinta, cintaRect, drawAmenazasExo } from './render/persec.js';
 import { drawChancha } from './render/chancha.js';
 import { crearMiraBaja } from './core/mirada.js';
-import { inp, mouse, pointer, puntero, flags, padInfo, padActivo, mandoCambiar, setMandoModo, mandoModo, initInput , padTexto as padTextoIn } from './core/input.js';
+import { inp, mouse, pointer, puntero, flags, padInfo, padActivo, mandoCambiar, setMandoModo, mandoModo, initInput , padTexto as padTextoIn, tecTexto } from './core/input.js';
 import { flightSystem } from './systems/flight.js';
 import { drawPlane, anguloPose, acercaRas9 } from './render/plane.js';
 import { drawChispasAvion } from './render/chispas.js';
@@ -1273,7 +1273,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     // OPCIONES; `optCtrl` = OPCIONES tiene la pantalla de controles abierta encima
     let ctrlTab = 0, optCtrl = false;
     function ctrlTabMover(dir) {
-      if (ctrlFoco === 'switch') { mandoCambiar(); interruptor({ si: () => beep(640, 0.06, 'square', 0.05) }); return; }   // en el switch, ◄ ► lo cambian
+      if (ctrlFoco === 'switch') { mandoCambiar(dir); interruptor({ si: () => beep(640, 0.06, 'square', 0.05) }); return; }   // en el switch, ◄ ► lo cambian
       ctrlTab = (ctrlTab + dir + menus.CTRL_N) % menus.CTRL_N; ctrlScroll = 0; beep(520, 0.05, 'square', 0.04);
     }
     // EL SWITCH ES UNA OPCION QUE SE ELIGE Y SE ACCIONA (21/11, el autor: "cambiar de teclado a joystick puede ser con

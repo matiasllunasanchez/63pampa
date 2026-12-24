@@ -1479,7 +1479,7 @@ function promptCuaderno(w, d, last) {
     ctx.fillText(T('backPrompt'), 4, base);
     // (2/12: con el mando, su boton — ◯ —, no la flecha del teclado)
     if (padActivo()) glifos.dibujar(mandoAvanza(-1), 4 + ctx.measureText(T('backPrompt')).width + 3, y, LADO_TECLA);
-    else dibujarTeclaFlecha(4 + ctx.measureText(T('backPrompt')).width + 3, y, LADO_TECLA, -1);
+    else glifos.dibujar([{ k: 'tecla', t: '←' }], 4 + ctx.measureText(T('backPrompt')).width + 3, y, LADO_TECLA);
     ctx.globalAlpha = 1;
   }
   // SIGUIENTE pegado al derecho. Parpadea al habilitarse y desaparece mientras corre un `hold`
@@ -1491,7 +1491,7 @@ function promptCuaderno(w, d, last) {
   ctx.globalAlpha = ultima ? 1 : 0.62;
   ctx.textAlign = 'right';
   ctx.fillText(T(ultima ? 'startPrompt' : 'nextPrompt'), xI - 3, base);
-  if (glP) glifos.dibujar(glP, xI, y, LADO_TECLA); else dibujarTeclaFlecha(xI, y, LADO_TECLA, 1);
+  glifos.dibujar(glP || [{ k: 'tecla', t: '→' }], xI, y, LADO_TECLA);
   ctx.globalAlpha = 1;
 }
 
@@ -1518,22 +1518,6 @@ function promptCuaderno(w, d, last) {
  *  Se dibuja SIEMPRE que haya algo atras, aunque el avance este cerrado por un `hold`: el silencio
  *  impide adelantarse, no volver a leer. Si desapareciera junto con la de avanzar, el jugador
  *  aprenderia que "durante la pausa no hay controles", que es lo contrario de lo que pasa. */
-function dibujarTeclaFlecha(x, y, lado, dir, color) {
-  const r = Math.max(1.5, lado * 0.23);
-  ctx.save();
-  ctx.strokeStyle = color || P.acento; ctx.lineWidth = lado < 8 ? 0.7 : 1;
-  ctx.beginPath();
-  if (ctx.roundRect) ctx.roundRect(x + 0.5, y + 0.5, lado - 1, lado - 1, r);
-  else ctx.rect(x + 0.5, y + 0.5, lado - 1, lado - 1);
-  ctx.stroke();
-  const cx = x + lado / 2, cy = y + lado / 2, p2 = lado * 0.23;
-  ctx.fillStyle = color || P.acento;                 // la punta mira segun `dir`: -1 izq, +1 der
-  ctx.beginPath();
-  ctx.moveTo(cx + dir * p2 * 1.3, cy);
-  ctx.lineTo(cx - dir * p2, cy - p2); ctx.lineTo(cx - dir * p2, cy + p2);
-  ctx.closePath(); ctx.fill();
-  ctx.restore();
-}
 
 // LA MEDIDA DE LA TECLA, una sola para los dos controles: ANTERIOR y SIGUIENTE son el mismo glifo
 // espejado, asi que con tamaños distintos se leerian como dos controles de sistemas distintos.

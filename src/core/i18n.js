@@ -33,9 +33,12 @@ export function L() { return STRINGS[LANG] || STRINGS.es; }
  *  tenga su `ctrl…Reg` usa esa — asi la pausa, el tutorial y los consejos dicen los mandos de verdad. game.js la prende. */
 let ctrlReg = () => false;
 export const setCtrlReg = f => { ctrlReg = f; };
+// (24/12) …y antes que esa, la del aparato de ahora (core/input.js): `ctrl…Mou` con la mano derecha en el mouse, `ctrl…Nue` con el HOTAS
+let ctrlApa = () => '';
+export const setCtrlAparato = f => { ctrlApa = f; };
 export function T(key, p) {
   let s = null;
-  if (typeof key === 'string' && key.startsWith('ctrl') && ctrlReg()) s = L()[key + 'Reg'] ?? STRINGS.es[key + 'Reg'] ?? null;
+  if (typeof key === 'string' && key.startsWith('ctrl') && ctrlReg()) for (const x of [ctrlApa(key), 'Reg']) if (s == null && x) s = L()[key + x] ?? STRINGS.es[key + x] ?? null;
   if (s == null) s = L()[key];
   if (s == null) s = (STRINGS.es[key] != null ? STRINGS.es[key] : key);   // fallback a es, luego a la clave
   if (p) for (const k in p) s = s.split('{' + k + '}').join(p[k]);

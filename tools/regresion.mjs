@@ -1215,9 +1215,9 @@ test('MODO REGULADOR: la palanca se queda donde la dejas, manda la velocidad, la
     volarReg();
     w.__alt(30);
     run.throttle = 1; cuadros(30);
-    // (12/12) LA PALANCA ES CONTINUA: un toque corto de SHIFT + ↓ la baja un poco (no salta a la zona de abajo); mantenido baja
-    tecla('keydown', 'ShiftLeft'); tecla('keydown', 'ArrowDown'); cuadros(3); tecla('keyup', 'ArrowDown'); tecla('keyup', 'ShiftLeft'); cuadros(10);
-    assert.ok(run.throttle > 0.85 && run.throttle < 0.99, `un toque de SHIFT + ↓ no la bajo un poco (${run.throttle.toFixed(2)})`);
+    // (12/12) LA PALANCA ES CONTINUA: un toque corto de [F] (24/12; antes SHIFT + ↓) la baja un poco (no salta a la zona de abajo); mantenida baja
+    tecla('keydown', 'KeyF'); cuadros(3); tecla('keyup', 'KeyF'); cuadros(10);
+    assert.ok(run.throttle > 0.85 && run.throttle < 0.99, `un toque de F no la bajo un poco (${run.throttle.toFixed(2)})`);
     run.throttle = 0.5; cuadros(30);
     const mitad = run.throttle;
     assert.ok(Math.abs(mitad - 0.5) < 1e-6, `la palanca en 50 no se quedo en 50 (${mitad.toFixed(2)})`);
@@ -1228,10 +1228,10 @@ test('MODO REGULADOR: la palanca se queda donde la dejas, manda la velocidad, la
     assert.ok(Math.abs(plane.y - y0) < 3, `con gas a medias se fue de altura (${y0.toFixed(1)} → ${plane.y.toFixed(1)})`);
     // la velocidad sigue a la palanca: a fondo mas rapido que a medias
     const vMedia = run.spd;
-    tecla('keydown', 'ShiftLeft'); cuadros(60); assert.ok(Math.abs(run.throttle - mitad) < 1e-6, 'SHIFT solo movio la palanca');
-    tecla('keydown', 'ArrowUp'); cuadros(90); tecla('keyup', 'ArrowUp'); tecla('keyup', 'ShiftLeft');
-    assert.ok(run.throttle >= 0.999, `SHIFT + ↑ no la llevo a 100 (${run.throttle.toFixed(2)})`);
-    // SHIFT + RUEDITA (22/12): lo que junta core/input.js en `gasRueda` corre la palanca una vez, y se gasta
+    tecla('keydown', 'ArrowUp'); cuadros(60); tecla('keyup', 'ArrowUp'); assert.ok(Math.abs(run.throttle - mitad) < 1e-6, '↑ (mirar) movio la palanca');
+    tecla('keydown', 'KeyR'); cuadros(90); tecla('keyup', 'KeyR');
+    assert.ok(run.throttle >= 0.999, `R no la llevo a 100 (${run.throttle.toFixed(2)})`);
+    // LA RUEDITA (22/12): lo que junta core/input.js en `gasRueda` corre la palanca una vez, y se gasta
     { const { inp } = await import('../src/core/input.js'); inp.gasRueda = -0.05; cuadros(20);
       assert.ok(Math.abs(run.throttle - 0.95) < 1e-6 && inp.gasRueda === 0, `la ruedita no la bajo 5 (${run.throttle.toFixed(3)})`); }
     run.throttle = 1; cuadros(240);
@@ -1241,22 +1241,22 @@ test('MODO REGULADOR: la palanca se queda donde la dejas, manda la velocidad, la
     // (13/12: todo el tramo del turbo con el cielo limpio — a un avion caido no le prende: el relevo deja la palanca en 0.85)
     const limpio = n => { for (let i = 0; i < n; i++) { missiles.length = 0; obstacles.length = 0; w.__czfin(); run.fuel = Math.max(run.fuel, 50); w.__alt(40); cuadros(1); } };
     run.throttle = 0.5; run.abCarga = 1; run.abVacio = false; limpio(240);
-    tecla('keydown', 'KeyC'); limpio(30);
+    tecla('keydown', 'ShiftLeft'); limpio(30);
     assert.ok(!run.boost, 'con la palanca en 50 la poscombustion prendio');
-    tecla('keyup', 'KeyC'); w.__alt(40); run.throttle = 0.6; run.abCarga = 1; run.abVacio = false; limpio(30);
-    tecla('keydown', 'KeyC'); limpio(30);
+    tecla('keyup', 'ShiftLeft'); w.__alt(40); run.throttle = 0.6; run.abCarga = 1; run.abVacio = false; limpio(30);
+    tecla('keydown', 'ShiftLeft'); limpio(30);
     assert.ok(run.boost, `con la palanca en 60 (zona 3) la poscombustion no prendio (${estado()} ${JSON.parse(w.__seawolf()).causa || ''}, gas ${run.throttle.toFixed(2)})`);
     // (la zona 4 recalienta a los 6 s: se arranca frio y se mide dentro de esos 6 s)
     // (13/12: a veces un misil o un obstaculo lo bajaba en la espera — estado relevo — y el turbo no prendia: el cielo despejado)
     // (13/12 bis: tambien los Harrier de la cola y la nafta — en la suite entera seguia cayendo de a ratos, gas 0.85 = el relevo)
-    tecla('keyup', 'KeyC'); w.__alt(40); run.throttle = 1; run.regCalor = 0; run.abCarga = 1; run.abVacio = false; limpio(150);
+    tecla('keyup', 'ShiftLeft'); w.__alt(40); run.throttle = 1; run.regCalor = 0; run.abCarga = 1; run.abVacio = false; limpio(150);
     const vSin = run.spd;
-    tecla('keydown', 'KeyC'); limpio(90);
+    tecla('keydown', 'ShiftLeft'); limpio(90);
     assert.ok(run.boost, `con la palanca en 100 la poscombustion no prendio (${estado()} ${JSON.parse(w.__seawolf()).causa || ''}, gas ${run.throttle.toFixed(2)}, carga ${run.abCarga.toFixed(2)}, vacio ${run.abVacio}, corte ${run.regCorte}, mv ${run.mv && run.mv.id})`);
     assert.ok(run.spd > vSin * 1.15, `la poscombustion no acelero (${vSin.toFixed(0)} → ${run.spd.toFixed(0)})`);
-    tecla('keyup', 'KeyC'); const cg = run.abCarga; cuadros(30);
+    tecla('keyup', 'ShiftLeft'); const cg = run.abCarga; cuadros(30);
     assert.ok(Math.abs(run.abCarga - cg) < 1e-6, `en la zona 4 el turbo recargo (${cg.toFixed(2)} → ${run.abCarga.toFixed(2)})`);
-    tecla('keyup', 'KeyC'); cuadros(10);
+    tecla('keyup', 'ShiftLeft'); cuadros(10);
     // (alto, y sin mirar la palanca al final: si toca el agua, el relevo entra con la palanca arriba)
     run.throttle = 0; w.__alt(80); cuadros(10);
     const yA = plane.y, vA = run.spd; cuadros(240);
@@ -1266,9 +1266,9 @@ test('MODO REGULADOR: la palanca se queda donde la dejas, manda la velocidad, la
     volarReg();   // (la perdida de arriba puede haber terminado en el agua)
     run.regCorte = false; run.regCalor = 0.98; run.throttle = 1; w.__alt(80); cuadros(60);
     assert.ok(run.regCorte && run.throttle === 0, `a fondo no se recalento (calor ${run.regCalor.toFixed(2)}, gas ${run.throttle})`);
-    tecla('keydown', 'ShiftLeft'); tecla('keydown', 'ArrowUp'); cuadros(30); tecla('keyup', 'ArrowUp'); tecla('keyup', 'ShiftLeft');
+    tecla('keydown', 'KeyR'); cuadros(30); tecla('keyup', 'KeyR');
     assert.equal(run.throttle, 0, 'recalentado, la palanca subio');
-  } finally { cfg.vert = vert0; for (const k of ['ArrowUp', 'ArrowDown', 'ShiftLeft', 'KeyC']) tecla('keyup', k); }
+  } finally { cfg.vert = vert0; for (const k of ['ArrowUp', 'KeyR', 'KeyF', 'ShiftLeft']) tecla('keyup', k); }
 });
 
 // EL INGLES NO SE CAE (17/12, el autor via DEMO: "que todos los textos del juego sigan bien traducidos ES/EN"). Lo que se

@@ -4897,7 +4897,7 @@ test('piruetas: lo que dibuja el menu es lo que hay que apretar', async () => {
     const c = NOM[g.t] || 'Key' + g.t;   // (tocar una flecha devuelve la derecha al teclado: siempre es la mano derecha)
     return TOK[FIJAS[c] || FLECHAS[c] || (mouse && QE[c])];
   };
-  const FRENO = { kbreg: 'G', kb: 'SHIFT+↑', padreg: 'L3' }, hechas = new Set();
+  const FRENO = { kbreg: 'Z', kb: 'SHIFT+↑', padreg: 'L3' }, hechas = new Set();
   for (const pad of [true, false]) for (const reg of [true, false]) for (const mouse of pad ? [false] : [false, true]) for (const id of Object.keys(MOVES)) {
     const str = comboDe(id, pad, reg), dice = `${id} ${pad ? 'joystick' : 'teclado'}${mouse ? ' con mouse' : ''}${reg ? ' REGULADOR' : ''}`;
     assert.ok(str, `${id}: sin combo en data/moves.js`);
@@ -4907,7 +4907,7 @@ test('piruetas: lo que dibuja el menu es lo que hay que apretar', async () => {
       if (id === 'derrape') { const t = gl.filter(g => g.k !== 'txt').map(g => toque(g, mouse)).join(''); assert.ok(t === 'LrRl' || t === 'RlLr', `${dice}: ${t}`); continue; }
       let toques = gl.filter(g => g.k === 'tecla' || g.k === 'stick');
       if (freno) {
-        if (!pad || reg) { const f = gl.find(g => g.k === 'tecla' || g.k === 'hombro'); assert.equal(f.t, FRENO[(pad ? 'pad' : 'kb') + (reg ? 'reg' : '')], dice); if (f.k === 'tecla') toques = toques.slice(1); }
+        if (!pad || reg) { const f = gl.find(g => g.k === 'tecla' || g.k === 'hombro' || g.k === 'cara'); assert.equal(f.t, FRENO[(pad ? 'pad' : 'kb') + (reg ? 'reg' : '')], dice); if (f.k === 'tecla') toques = toques.slice(1); }
         else { assert.equal(gl[0].t, 'L2'); toques = toques.filter((g, i) => !(i === 0 && g.lado === 'R')); }
         // (adentro del freno el juego mira `inp.u` / `inp.d`: la mano izquierda)
         assert.equal(toques.map(g => toque(g, mouse)).join(''), { cobra: '', mortal: 'ud', cobrainv: 'd', cielo: 'uuu', barrena: 'ddd' }[id], dice); continue;
@@ -5439,4 +5439,19 @@ test('audio: el dialogo deja terminar la explosion, la pausa la frena y la retom
     const v = (paused, t) => ({ paused, ended: false, currentTime: t });
     assert.equal(a.copiaLibre({ i: 0, a: [v(false, 1), v(true, 0), v(false, 2)] }), 1); assert.equal(a.copiaLibre({ i: 0, a: [v(false, 1), v(false, 5), v(false, 2)] }), 1);
   } finally { quita.reverse().forEach(f => f()); }
+});
+
+// ---- LAS PIEZAS DE LOS MANDOS (24/12, core/mandos.js; docs/sistemas/CONTROLES_ANALISIS.md)
+test('mandos: el toque de potencia va a la zona que sigue, mantenida queda donde se suelta, y corregir no salta', async () => {
+  const { crearToqueGas, crearPareja, crearTocaOMantiene } = await import('../src/core/mandos.js');
+  const toca = (gas, sube, seg) => { const q = crearToqueGas(); q.lee(sube, !sube, gas, 0); return +(gas + q.lee(false, false, gas, seg).salto).toFixed(3); };
+  assert.equal(toca(0.6, true, 0.1), 0.75); assert.equal(toca(0.6, false, 0.1), 0.5); assert.equal(toca(0.75, true, 0.1), 1); assert.equal(toca(0.75, false, 0.1), 0.5);
+  assert.equal(toca(1, true, 0.1), 1); assert.equal(toca(0, false, 0.1), 0); assert.equal(toca(0.6, true, 0.5), 0.6, 'mantenida no salta');
+  const q = crearToqueGas(); q.lee(true, false, 0.6, 0); assert.equal(q.lee(false, true, 0.6, 0.1).salto, 0);
+  const p = crearPareja(); assert.ok(!p(true, false, 0)); assert.ok(!p(true, true, 2), 'uno mantenido y el otro recien tocado'); assert.ok(p(true, true, 2.7)); p(false, false, 3); p(true, false, 4); assert.ok(p(true, true, 4.1));
+  const m = crearTocaOMantiene(0.5); m(true, 0); assert.ok(m(false, 0.2).toque); m(true, 1); assert.ok(m(true, 1.6).mantiene); assert.ok(!m(false, 1.7).toque);
+});
+test('glifos: el gatillo del HOTAS no se dibuja como R2 (alla son las chafitas)', async () => {
+  const { glifosDe } = await import('../src/render/glifos.js');
+  assert.deepEqual(glifosDe('L3 + GATILLO', true).map(g => g.t), ['L3', '+', 'GATILLO']); assert.equal(glifosDe('gatillo', true)[0].t, 'R2');
 });
