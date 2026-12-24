@@ -12184,7 +12184,9 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // (arriba del techo de nubes de la busqueda no llueve: es el cielo limpio — 26/11)
       if (!(islas.enMar() && plane.y > BUSQ.TOPE + 20)) drawRain();
       // EL VIENTO SE VE (13/12): rafagas que cruzan para el lado al que te empuja el viento de costado (render/viento.js)
-      drawViento(S.state === 'play' && !geoExterna.on ? vientoAltoEst.deriva || 0 : 0);
+      { const vuela = S.state === 'play' && !geoExterna.on;
+        drawViento(vuela ? vientoAltoEst.deriva || 0 : 0, S.state === 'play', vuela && vientoAltoEst.avisa > 0 && arosOn()
+          ? arosSys.visibles().filter(o => !o.paso && o.z > PZ).map(o => { const c = proj(o.x, o.y, o.z); return { x: c.x, y: c.y, r: o.r * c.k }; }) : []); }
 
       // CAMPAÑA: durante el relevo, el averiado se ve YENDOSE (banqueado, chico, con humo).
       // Va antes que drawPlane: esta mas lejos — pintor correcto respecto del que entra.

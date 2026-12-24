@@ -2969,6 +2969,11 @@ export const ALTO = {
 //   TURB      sacudida a intensidad 1: m/s de temblor en la posicion (TURB_MS) y el shake de pantalla (TURB_SHAKE)
 //   CORR      LA CORRENTADA descendente: aparece desde intensidad CORR.DESDE, cada [CADA] s (dividido la intensidad),
 //             dura [DURA] s y te hunde a HUNDE m/s a intensidad 1 (con el gas se pelea: la trepada alta da 75 m/s)
+//             (23/12, el autor: "no esta mal la corriente pero debe avisarte el juego o se tiene que notar que es viento"):
+//             AVISA s antes de empujar ya salen la lengueta CORRENTADA, el soplido y las rayas que caen (render/viento.js);
+//             en DESTREZA no empuja si un aro va a llegar ARO_S s despues, que es cuando mas hundido estas (medido: ahi es
+//             donde se erraba; esperar a que pase el aro era peor, el siguiente caia justo): espera avisada, hasta ESPERA s.
+//             (lento cuesta mas volver a subir: la ventana llega hasta los ARO_M m). En CONTRARRELOJ no hay
 //   AVISO     intensidad desde la que el altimetro saca VIENTO FUERTE de atras de su caja (la correntada siempre)
 //   CLIMA     el multiplicador del dia: calmo (cfg.wind apagado), ventoso, tormenta (lluvia >= 2 o cielo de tormenta).
 //             Una mision puede pisarlo con `vientoAlto: n` en sus fases (libro_vuelo `ida`)
@@ -3006,7 +3011,7 @@ export const VIENTO_ALTO = {
   FRENTE: 0.22, FRENTE_VAR: 0.35,
   LADO: 7, LADO_PER: 26,
   TURB_MS: 3.2, TURB_SHAKE: 2.6,
-  CORR: { DESDE: 0.25, CADA: [5, 11], DURA: [1.6, 3], HUNDE: 24 },
+  CORR: { DESDE: 0.25, CADA: [5, 11], DURA: [1.6, 3], HUNDE: 24, AVISA: 0.8, ARO_S: [0.6, 1.75], ARO_M: 180, ESPERA: 2.5 },
   AVISO: 0.4,
   CLIMA: { calmo: 0.6, ventoso: 1, tormenta: 1.4 },
 };

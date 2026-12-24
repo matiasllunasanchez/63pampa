@@ -4464,7 +4464,7 @@ function drawAvisosCaja() {
   // EL VIENTO (26/11, systems/vientoAlto.js): sale de atras del ALTIMETRO, que es donde se lee la altura que lo causa.
   // La correntada en naranja mientras te hunde; arriba de VIENTO_ALTO.AVISO, VIENTO FUERTE; el viento en contra de un
   // tramo (`viento: true`) dice lo suyo — antes era un cartel titilando arriba al centro
-  { const va = vientoAltoEst, corr = va.corr > 0.15;
+  { const va = vientoAltoEst, corr = va.avisa > 0;   // (23/12: sale AVISA s antes de que empuje)
     avisoSostenido('alt~v', corr || va.k >= VIENTO_ALTO.AVISO || run.windF < 0.97,
       corr ? T('vaCorr') : va.k >= VIENTO_ALTO.AVISO ? T('vaFuerte') : T('vaFrente'), corr ? P.warn : P.crest, 'alt'); }
   // EL RAYO CERCA (26/11): DESCARGA sale de atras del altimetro, en el blanco azulado del rayo (el radar dice lo suyo en su reloj)

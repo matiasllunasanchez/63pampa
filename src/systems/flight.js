@@ -110,6 +110,8 @@ import { multOf } from '../core/util.js';
 import { movesSystem, mvAllowsFire, mvAllowsTurbo, mvTurboForzado, mvLegado, derrapeLead } from './moves.js';
 import { stepVuelo, estelaVuelo } from './vuelo.js';
 import { paso as vaPaso, climaK } from './vientoAlto.js';
+import { aroEntre } from './aros.js';
+import { corre as crCorre } from './contrarreloj.js';
 import * as zigzag from './zigzag.js';
 import { enPared, enBarrera, paredCara, pared as paredCfg } from '../core/zigzag.js';
 import * as momentum from '../legacy/momentum.js';
@@ -375,7 +377,7 @@ export function flightSystem(dt, deps) {
   run.windF = windFactor(run.windT, vientoAca);
   // EL VIENTO DE ALTURA (systems/vientoAlto.js, data/tuning.js VIENTO_ALTO): frente, costado, correntadas y turbulencia
   // que crecen con la altura, en TODO el pasillo. Abajo del carril vale nada y el vuelo es el de siempre.
-  const va = vaPaso(dt, plane.y, climaK(cfg, fsVal('vientoAlto', null)), Math.random, cfg.sky === 'storm' ? 1 : 0);
+  const va = vaPaso(dt, plane.y, climaK(cfg, fsVal('vientoAlto', null)), Math.random, cfg.sky === 'storm' ? 1 : 0, crCorre(), (a, b) => aroEntre(PZ, a, b));   // (23/12: CONTRARRELOJ, sin correntadas)
   if (va.altiFalla && run.t >= va.altiHasta) va.altiFalla = 0;   // el altimetro que quemo un rayo vuelve solo (systems/tormenta.js)
   // AFTERBURNER SOSTENIDO: aguantar BOOST + RASANTE acumula tiempo; cada AFTER_STEP s sube un
   // escalón (hasta AFTER_MAX). Cada escalón multiplica la velocidad (AFTER_GAIN) y levanta el
@@ -511,11 +513,12 @@ export function flightSystem(dt, deps) {
   // ráfagas visibles cruzando el cielo
   if (run.windT > 0.8 && Math.random() < (run.windT / 6) * 0.9)
     gusts.push({ x: W + 10, y: 4 + Math.random() * (HOR + 26), v: 260 + Math.random() * 170, len: 10 + Math.random() * 18, life: 2 });
-  // (las del viento de altura van PARA DONDE SOPLA: se ve de que lado te empuja; en la correntada caen)
-  if (va.k > 0.1 && Math.random() < va.k * 0.7) {
-    const der = va.lado >= 0, cae = va.corr > 0.3;
+  // (las del viento de altura van PARA DONDE SOPLA: se ve de que lado te empuja; con la correntada callan, que ahi el aire
+  // CAE y lo dibuja render/viento.js — 23/12)
+  if (va.k > 0.1 && !va.avisa && Math.random() < va.k * 0.7) {
+    const der = va.lado >= 0;
     gusts.push({ x: der ? -10 : W + 10, y: 4 + Math.random() * (HOR + 26), v: (der ? -1 : 1) * (200 + Math.random() * 160),
-      vy: cae ? 60 + Math.random() * 60 : 0, len: 10 + Math.random() * 18, life: 2 });
+      len: 10 + Math.random() * 18, life: 2 });
   }
   gusts.forEach(g => { g.x -= g.v * dt; if (g.vy) g.y += g.vy * dt; g.life -= dt; });
   prune(gusts, g => g.x > -32 && g.x < W + 32 && g.life > 0);

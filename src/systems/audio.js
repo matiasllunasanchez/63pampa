@@ -7,6 +7,7 @@
 // entra por parametro. Asi el modulo no depende del closure de game.js y se puede probar solo.
 import { SFXB, SFX_DEF } from '../data/sfx.js';
 import { RAS_MUS, RAS_AGUA, BANDA_ALT, METRALLAS, BALA_AGUA } from '../data/tuning.js';
+import { va as vientoAlto } from '../core/vientoAlto.js';
 import { AUDIO_BLOQUEADO } from '../data/sonido.js';
 import { DURA } from '../data/voces.js';
 import { MEZCLA, FOCO_RADAR, EXPLOSIONES_MAX, CHAPUZON, METRALLA_TONO, BUS_DE, PERILLAS_SONIDO, VOL_FABRICA } from '../data/mezcla.js';
@@ -614,6 +615,8 @@ export function updateSfx(dt, w) {
         else sfxTgt.ambWind = SFX_DEF.ambWind.v;
       }
     }
+    // LA CORRENTADA SE OYE (23/12): el soplido del viento crece con el aviso y sigue mientras hunde (systems/vientoAlto.js)
+    if (w.state === 'play' && !rasOn && vientoAlto.avisa > 0) sfxTgt.ambWind = SFX_DEF.ambWind.v * (0.6 + 0.4 * vientoAlto.avisa);
     if (w.state === 'momentum') sfxTgt.alarm = SFX_DEF.alarm.v;           // alarma durante el momentum
     // LA CAMARA LENTA: el reloj del MOMENTUM y el slow_3 de la COBRA, cada uno desde el principio al prenderse
     if (w.tempo) sfxTgt.momClock = SFX_DEF.momClock.v;

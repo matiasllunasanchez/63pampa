@@ -43,6 +43,9 @@ const anclar = () => { for (const o of aros) { if (o.wz == null) o.wz = run.dist
 export const visibles = () => { anclar(); return aros; };
 export const estado = () => ({ racha, pasados, vivos: aros.length, pts: ptsAros, prox: multAro(racha + 1), multMax, dorados, rachaMax, tipo: tipoFijo || 'ambos' });
 
+/** ¿Hay un aro sin pasar entre `a` y `b` metros adelante del avion (a `PZ`)? La correntada lo mira (systems/vientoAlto.js, 23/12). */
+export const aroEntre = (PZ, a, b) => aros.some(o => { const d = (o.wz == null ? o.z : o.wz - run.dist) - PZ; return !o.paso && d > a && d < b; });
+
 /** LOS QUE VIENEN, en orden: cada aro sin pasar sabe que numero de la racha seria si se lo agarra (y si es dorado). */
 function numerar() {
   let n = racha;

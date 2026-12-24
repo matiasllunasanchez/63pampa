@@ -5214,6 +5214,20 @@ test('chancha: la altura solo la veda EN ZONA DE RADAR, en todos los modos (20/1
   } finally { run.dist = d0; fases.setFases(null, 0); ruta.setRuta(null, null, 0); }
 });
 
+// LA CORRENTADA AVISA (23/12, el autor: "debe avisarte el juego o se tiene que notar que es viento. En contrarreloj lo sacaria")
+test('la correntada avisa antes de empujar, no empuja con un aro en lo mas hondo y en CONTRARRELOJ no existe', async () => {
+  const { paso, reset } = await import('../src/systems/vientoAlto.js');
+  const { VIENTO_ALTO: { CORR } } = await import('../src/data/tuning.js');
+  const vuela = (sinCorr, hayAro) => { reset(); let av = 0, n = 0, antes = 0, min = 9, max = 0;
+    for (let i = 0; i < 60 * 600; i++) { const e = paso(1 / 60, 600, 1, Math.random, 0, sinCorr, hayAro);
+      if (e.hunde > 0) { if (!antes) { n++; min = Math.min(min, av); max = Math.max(max, av); } antes = 1; av = 0; } else { antes = 0; av = e.avisa > 0 ? av + 1 / 60 : 0; } }
+    reset(); return { n, min, max }; };
+  const a = vuela(false, null), b = vuela(false, () => true), c = vuela(true, null);
+  assert.ok(a.n > 20 && a.min >= CORR.AVISA - 0.05, `${a.n} correntadas, aviso minimo ${a.min.toFixed(2)} s`);
+  assert.ok(b.n > 20 && b.min >= CORR.AVISA + CORR.ESPERA - 0.05 && b.max <= CORR.AVISA + CORR.ESPERA + 0.1, `con aros siempre: aviso ${b.min.toFixed(2)}-${b.max.toFixed(2)} s`);
+  assert.equal(c.n, 0, 'CONTRARRELOJ con correntadas');
+});
+
 // CONTRARRELOJ (21/12, data/contrarreloj.js — los numeros aprobados por el autor): la apuesta es el 10 % de los puntos con
 // tope y minimo, paga x0,5 / x1 / x3 / x8 neto, llegar a los aros gana en el acto, el reloj vencido o el derribo pierden lo
 // apostado, y la tabla local guarda solo las ganadas, de mayor a menor.

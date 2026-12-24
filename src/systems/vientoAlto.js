@@ -9,6 +9,7 @@
 import { VIENTO_ALTO as VA, TORMENTA_ELEC as TE } from '../data/tuning.js';
 import { vibrar } from '../core/vibra.js';
 import { va as est } from '../core/vientoAlto.js';
+import { run } from '../core/run.js';
 
 let t = 0, corrT = 0, corrDur = 0, corrProx = 6, temX = 0, temY = 0, vibT = 0;
 
@@ -31,8 +32,10 @@ export function climaK(cfg, mision) {
 }
 
 /** Un paso. `y` la altura del avion; `k0` el clima; `rnd` (opcional) para medir sin azar; `torm` 1 con tormenta
- *  electrica (su turbulencia propia, a cualquier altura, y el sacudon de cada trueno). Devuelve el estado. */
-export function paso(dt, y, k0, rnd = Math.random, torm = 0) {
+ *  electrica (su turbulencia propia, a cualquier altura, y el sacudon de cada trueno); `sinCorr` sin correntadas
+ *  (CONTRARRELOJ); `hayAro(a, b)` si hay un aro sin pasar entre
+ *  esos metros adelante. Devuelve el estado. */
+export function paso(dt, y, k0, rnd = Math.random, torm = 0, sinCorr = false, hayAro = null) {
   t += dt;
   const k = capa(y) * k0;
   est.k = k;
@@ -44,14 +47,19 @@ export function paso(dt, y, k0, rnd = Math.random, torm = 0) {
   est.lado = Math.sin(t * w) * 0.8 + 0.35 * Math.sin(t * w * 3.3 + 0.7);
   est.deriva = VA.LADO * k * est.lado;
   // la correntada
-  est.hunde = 0; est.corr = 0;
-  if (corrDur > 0) {
+  est.hunde = 0; est.corr = 0; est.avisa = 0;
+  if (sinCorr) { corrDur = 0; corrT = 0; corrProx = VA.CORR.CADA[0]; }
+  else if (corrDur > 0) {
     corrT += dt;
     if (corrT >= corrDur || k < VA.CORR.DESDE * 0.5) { corrDur = 0; corrT = 0; }
-    else { est.corr = Math.sin(Math.PI * corrT / corrDur); est.hunde = VA.CORR.HUNDE * k * est.corr; }
+    else { est.avisa = 1; est.corr = Math.sin(Math.PI * corrT / corrDur); est.hunde = VA.CORR.HUNDE * k * est.corr; }
   } else if (k >= VA.CORR.DESDE) {
+    // EL AVISO (23/12): los ultimos AVISA s de la espera ya se ven y se oyen; si el empuje dejaria al avion en lo mas hondo
+    // justo en un aro, la correntada se queda avisando un poco mas
     corrProx -= dt;
-    if (corrProx <= 0) {
+    if (corrProx <= VA.CORR.AVISA) est.avisa = Math.min(1, 1 - corrProx / VA.CORR.AVISA);
+    if (corrProx <= 0 && corrProx > -VA.CORR.ESPERA && hayAro && hayAro(run.spd * VA.CORR.ARO_S[0], Math.max(VA.CORR.ARO_M, run.spd * VA.CORR.ARO_S[1]))) { /* espera */ }
+    else if (corrProx <= 0) {
       corrDur = VA.CORR.DURA[0] + rnd() * (VA.CORR.DURA[1] - VA.CORR.DURA[0]); corrT = 0;
       corrProx = (VA.CORR.CADA[0] + rnd() * (VA.CORR.CADA[1] - VA.CORR.CADA[0])) / Math.max(0.3, k);
     }
@@ -74,4 +82,4 @@ export function paso(dt, y, k0, rnd = Math.random, torm = 0) {
 
 /** Para el HUD y las sondas: el ultimo estado. */
 export const vientoAlto = () => est;
-export function reset() { t = 0; corrT = 0; corrDur = 0; corrProx = 6; temX = temY = 0; Object.assign(est, { k: 0, frenoVel: 1, deriva: 0, hunde: 0, corr: 0, lado: 0, temX: 0, temY: 0, shake: 0 }); }
+export function reset() { t = 0; corrT = 0; corrDur = 0; corrProx = 6; temX = temY = 0; Object.assign(est, { k: 0, frenoVel: 1, deriva: 0, hunde: 0, corr: 0, avisa: 0, lado: 0, temX: 0, temY: 0, shake: 0 }); }
