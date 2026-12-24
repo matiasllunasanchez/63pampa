@@ -60,6 +60,12 @@ const HOJAS = {
   tent: ['../assets/world/enemies/edificios/tent.png', 0, 15, 48, 20, 5],
   turba_0: ['../assets/world/enemies/edificios/turba_0.png', 7, 9, 33, 16, 5, 1],
   turba_1: ['../assets/world/enemies/edificios/turba_1.png', 3, 7, 43, 20, 5, 1],
+  // los globos con carita del tutorial, y el liso (tools/blender/globo_fino.py): los "giros" son las cinco poses del vaiven, de un lado al otro
+  globo_cara_0: ['../assets/world/enemies/globos/cara_0.png', 6, 9, 34, 32, 7],
+  globo_cara_1: ['../assets/world/enemies/globos/cara_1.png', 6, 9, 34, 32, 7],
+  globo_cara_2: ['../assets/world/enemies/globos/cara_2.png', 6, 9, 34, 32, 7],
+  globo_cara_3: ['../assets/world/enemies/globos/cara_3.png', 6, 9, 34, 32, 7],
+  globo_liso: ['../assets/world/enemies/globos/liso.png', 6, 9, 34, 32, 7],
   // lo que queda del puesto y de cada casa: tres poses
   resto_puesto_0: ['../assets/world/enemies/edificios/resto_puesto_0.png', 11, 9, 41, 30, 6],
   resto_puesto_1: ['../assets/world/enemies/edificios/resto_puesto_1.png', 16, 13, 37, 26, 6],
@@ -88,7 +94,7 @@ const IMG = {}, PIX = {}, clave = (hoja, col) => (HOJAS[hoja] ? hoja : hoja + '_
 /** Cuanto pide prender la luz el cielo de ahora: 0 de dia, 1 de noche (tambien lo usan LAS ISLAS). */
 export const oscuridad = (C = clima()) => (OSCURO[C.nombre] || 0) * C.mezcla + (C.antes ? OSCURO[C.antes] || 0 : 0) * (1 - C.mezcla);
 const OSCURO = { night: 1, moon: 1, storm: .85, dusk: .75, dawn: .30 };   // cuanto pide prender la luz cada cielo
-const EN_AGUA = new Set(['muelle']);   // sin matas ni tierra pisada al pie
+const EN_AGUA = new Set(['muelle', 'globo_cara_0', 'globo_cara_1', 'globo_cara_2', 'globo_cara_3', 'globo_liso']);   // sin matas ni tierra pisada al pie
 // que resto deja cada uno: el archivo, cuantas poses tiene, y la ficha con la que se ubica
 const RESTO = { bldg: ['resto_puesto', 3], casa_campo: ['resto_casa', 3], depot: ['resto_deposito', 1], tanque_comb: ['resto_tanque', 1], tent: ['resto_carpa', 1], radar: ['resto_camion', 1], galpon_esquila: ['resto_esquila', 2],
   galpon_costa: ['resto_costa', 2], puesto_campo: ['resto_pcampo', 1], faro: ['resto_faro', 1] };
@@ -156,6 +162,7 @@ function mascara(sem, cu) {
 const VISTO = new WeakMap();
 /** De que lado se lo ve y con que giro: se decide al verlo por primera vez y el giro no va y viene por un temblor de la camara. */
 export function giroDe(o) {
+  if (o.type === 'balloon') { const v = (Math.sin(run.t * 1.2 + (o.ph || 0) * 3) + 1) * 2.5; let s = VISTO.get(o); if (!s) VISTO.set(o, s = { flip: false, j: 2, sem: 0 }); if (Math.abs(v - .5 - s.j) > .62) s.j = Math.max(0, Math.min(4, v | 0)); return s; }   // (el vaiven, sin titilar entre dos poses; no se espeja: la carita)
   if (o.type === 'campo') return { flip: !!o.flip, j: 0, sem: 0 };          // (el muelle y los corrales, como se los puso)
   const dx = o.x - cam.x, g = DESDE + Math.atan2(Math.abs(dx), Math.max(4, o.z)); let s = VISTO.get(o); if (!s) VISTO.set(o, s = { flip: dx < 0, j: 0, sem: (Math.abs(o.x * 37.7) + (o.col || 0) * 911 + (o.h || 0) * 53 + (run.dist + o.z) * 3.1) | 0 });
   let j = 0; for (let i = 1; i < GIROS.length; i++) if (g > (GIROS[i] + GIROS[i - 1]) / 2 + (i > s.j ? .02 : -.02)) j = i; s.j = j; if (o.vx) { s.flip = o.vx < 0; s.j = 3; } return s;     // (el que rueda mira para donde va)

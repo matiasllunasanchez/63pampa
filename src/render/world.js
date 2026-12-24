@@ -3107,6 +3107,14 @@ function firPunto(p, dir, D, r) {
   const th = (p - 0.62) / 0.38 * Math.PI * 2;
   return [dir * (D + r * Math.sin(th)), r * (1 - Math.cos(th))];
 }
+/** EL GLOBO NUEVO: el cable sale de donde se juntan las amarras y cae con su panza hasta el ancla; claro del lado del cielo, oscuro del otro. */
+function dibujaGlobo(o, hoja, s, base, k) {
+  const sh = enemyArt.SHEETS.balloon, b = sh.box, e = sh.wu * k / (b.x1 - b.x0 + 1), g = giroDe(o).j - 2, nx = s.x + g * .18 * k, ny = s.y + NUDO_GLOBO * k, a = Math.max(.35, .075 * k);
+  const mx = (nx + base.x) / 2 + (base.x - nx) * .16, my = (ny + base.y) / 2 + (base.y - ny) * .10;
+  ctx.save(); ctx.lineCap = 'round'; for (const [c, w, d] of [['#23282b', a, 0], ['#8d8a7c', a * .42, -a * .22]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(nx + d, ny); ctx.quadraticCurveTo(mx + d, my, base.x + d, base.y); ctx.stroke(); } ctx.restore();
+  dibujaEdificio(ctx, o, hoja, 0, sh, s.x, s.y + (b.y1 - b.y0 + 1) / 2 * e, k, k, !!(o.hitT && run.t - o.hitT < 0.09));
+}
+const NUDO_GLOBO = 2.45;   // m del centro del globo al nudo de las amarras
 function firuletesViento(o, oy, k) {
   const racha = o.racha === undefined ? 0.5 : o.racha, dir = o.viento;
   ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#ffffff';
@@ -3501,6 +3509,9 @@ function dibujarObstaculo(o) {
     // LA RAFAGA (26/11, el globo con `viento` del tutorial): rayitas blancas que cruzan de costado, a la altura del globo
     // y del avion, para el lado que sopla
     if (o.viento) firuletesViento(o, oy, k);
+    // (23/12, el autor: "los globos de practica en el tutorial parecen un papel"): inflados, con sus costuras y sus amarras; el choque no cambia
+    const nuevoG = o.practica ? 'globo_cara_' + (o.cara === undefined ? o.cara = caraGlobo++ % 4 : o.cara) : 'globo_liso';
+    if (edificioNuevo(nuevoG, 0)) { dibujaGlobo(o, nuevoG, s, base, k); return; }
     ctx.strokeStyle = P.bodyDark; ctx.beginPath();
     ctx.moveTo(s.x, s.y + 1.6 * k); ctx.lineTo(base.x, base.y); ctx.stroke();
     // LOS GLOBOS DEL TUTORIAL llevan CARITAS de aerosol (18/11: "Vos les dibujaste las caritas"): una de las

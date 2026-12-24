@@ -5358,6 +5358,16 @@ test('edificios: cada casa y cada resto tiene su archivo, del tamaño que dice l
   }
 });
 
+test('globos del tutorial: cada carita y el liso tienen su archivo, con sus cinco poses, y el dibujo tapa la elipse que choca', async () => {
+  const { CAJAS } = await import('../src/data/cajas.js'), { GLOBO } = await import('../src/core/hitbox.js'), f = readFileSync(new URL('../src/render/edificios_nuevos.js', import.meta.url), 'utf8');
+  const H = [...f.matchAll(/(globo_\w+): \['\.\.\/(assets\/world\/enemies\/globos\/\w+\.png)', (\d+), (\d+), (\d+), (\d+), (\d+)\]/g)]; assert.equal(H.length, 5);
+  const b = CAJAS.balloon.box, m = 5.6 / (b.x1 - b.x0 + 1);   // metros por pixel del cuadro de siempre (render/enemies.js: 5,6 m de ancho)
+  for (const [, k, ruta, x, y, w, h, e] of H) {
+    const g = readFileSync(new URL('../' + ruta, import.meta.url)); assert.deepEqual([g.readUInt32BE(16), g.readUInt32BE(20)], [w * e * 5, h * e * 2], k);
+    assert.ok((24 - x) * m >= GLOBO.A && (+x + +w - 24) * m >= GLOBO.A && ((b.y0 + b.y1 + 1) / 2 - y) * m >= GLOBO.B && (+y + +h - (b.y0 + b.y1 + 1) / 2) * m >= GLOBO.B, k);
+  }
+});
+
 test('LAS ISLAS: cada estructura fina y su rota tienen su malla, y miden lo mismo que la de antes', async () => {
   const lee = k => { const s = readFileSync(new URL(`../assets/mallas/${k}.js`, import.meta.url), 'utf8'), M = JSON.parse(s.slice(s.indexOf(']=') + 2, s.lastIndexOf(';'))); const a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9]; M.pos.forEach((v, i) => { a[i % 3] = Math.min(a[i % 3], v); b[i % 3] = Math.max(b[i % 3], v); }); assert.equal(M.pos.length, M.tris * 9); assert.equal(M.col.length, M.tris * 3); return b.map((v, i) => v - a[i]); };
   const f = readFileSync(new URL('../src/systems/islas/teatro3d.js', import.meta.url), 'utf8'), F = [...f.matchAll(/(\w+): \['(\w+_fina)', '(\w+_rota)', ([\d.]+)\]/g)];
