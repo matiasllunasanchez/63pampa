@@ -96,6 +96,8 @@
       "assets/world/**/*",
       "assets/photos/**/*",
       "assets/fonts/**/*",
+      "!assets/fonts/simple/Cochocib*",
+      "!assets/fonts/simple/others/GlimpR-*",
       "assets/music/**/*",
       "!assets/music/web/**/*",
       "!assets/music/{epics_instrumental,suno_capas,soundtrack/opcionales,original/olds,original/campana}/**/*",

@@ -88,12 +88,6 @@
   }
 
   @font-face {
-    font-family: 'Cochocib';
-    src: url('../assets/fonts/simple/Cochocib Script Free.otf') format('opentype');
-    font-display: block;
-  }
-
-  @font-face {
     font-family: 'Kabur';
     src: url('../assets/fonts/simple/Kabur.ttf') format('truetype');
     font-display: block;
@@ -124,18 +118,6 @@
   @font-face {
     font-family: 'EmbolismSpark';
     src: url('../assets/fonts/simple/others/Embolism Spark.ttf') format('truetype');
-    font-display: block;
-  }
-
-  @font-face {
-    font-family: 'GlimpRThin';
-    src: url('../assets/fonts/simple/others/GlimpR-CondensedThin.ttf') format('truetype');
-    font-display: block;
-  }
-
-  @font-face {
-    font-family: 'GlimpRThinItalic';
-    src: url('../assets/fonts/simple/others/GlimpR-CondensedThinItalic.ttf') format('truetype');
     font-display: block;
   }
 

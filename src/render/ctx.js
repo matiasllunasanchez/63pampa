@@ -273,9 +273,9 @@ export function panel() { ctx.fillStyle = '#0d1216b8'; ctx.fillRect(0, 0, W, H);
 // Se cargan todas, se usen o no: tenerlas listas es lo que permite comparar una contra otra en
 // pantalla sin tocar el CSS ni el empaquetado.
 export const FONT_BRAND = ['Kirana', 'OtflagSans', 'Gomarice', 'MalvinasSans', 'AirborneGP', 'JosefinSans'];
-export const FONT_SIMPLE = ['Opencare', 'Vegabond', 'Cochocib', 'Kabur', 'Mayorice', 'SpecialElite', 'JustAnotherHand', 'CaveatMedium', 'FlexiVGA'];   // (la maquina de escribir, 20/12)
+export const FONT_SIMPLE = ['Opencare', 'Vegabond', 'Kabur', 'Mayorice', 'SpecialElite', 'JustAnotherHand', 'CaveatMedium', 'FlexiVGA'];   // (la maquina de escribir, 20/12)
 // assets/fonts/simple/others/ — la tanda en prueba (ver DESC_TRY en render/menus.js)
-export const FONT_OTHERS = ['EmbolismSpark', 'GlimpRThin', 'GlimpRThinItalic', 'SmoothElegant',
+export const FONT_OTHERS = ['EmbolismSpark', 'SmoothElegant',
   'Capsmall', 'CapsmallClean', 'OperationNapalm', 'OperationNapalmItalic', 'USSRStencil'];   // la tercera tanda (13/10)
 // assets/fonts/panel/ui_game/ — candidatas para los numeros de los relojes (12/10)
 export const FONT_PANEL = ['CosmicSuperHuman', 'CCSuperHuman', 'Wiltype', 'Thernaly', 'Unitblock'];
@@ -292,6 +292,7 @@ if (typeof document !== 'undefined' && document.fonts && document.fonts.load) {
 // TRES LETRAS Y NADA MAS (19/12, docs/proyecto/ANALISIS_UI_PARECE_IA.md): el ESTARCIDO de los titulos y carteles
 // (OperationNapalm), la de LECTURA, de palo seco como la de los paneles (OtflagSans), y la MANO de Juan y de Mateo (Mayorice).
 // Aparte quedan el logotipo (Kirana), los numeros de los relojes (NUMEROS.fam) y la frase del mapa (MalvinasSans).
+// (23/12: Cochocib y GlimpR ya no van en el build, por la licencia; 'GlimpRThin' queda como nombre de rol y sale en OtflagSans)
 // Las que se pedian antes se traducen aca, con el factor que conserva el ancho que ocupaban: sacar un renglon la devuelve.
 const FAMILIAS = {
   JustAnotherHand: ['JustAnotherHand', 1.35],
