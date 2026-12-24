@@ -16,7 +16,20 @@ anterior y se sube el número que corresponde:
 - **Y (menor):** contenido o funciones nuevas (modos, aviones, mecánicas, pantallas).
 - **Z (parche):** solo arreglos y ajustes, sin nada nuevo.
 
-## 0.32.1 — 23/12/2026 (Steam BuildID: pendiente)
+## 0.33.0 — 23/12/2026 (Steam BuildID: pendiente)
+
+- **Logros:** el juego ya cuenta los 19 del lanzamiento. Todavía no se probaron con Steam de verdad.
+- **Isla, con UPGRADE:** puesto británico, casas, depósitos, carpa, radar, galpones, faro, muelle y corrales dibujados de nuevo, con la luz de cada clima. Lo que se destruye deja sus restos, y algunas ventanas se encienden con poca luz. En LAS ISLAS también se rehicieron la carpa, el depósito, el puesto, el radar y la base costera.
+- **Tutorial:** la R tira las chafitas, hay una charla por radio mientras te acercás al buque, y la lámina de la bomba muestra la misma mira que el juego.
+- **Fallas:** el aviso del arranque explica por qué algunos aviones salen con fallas, y la estampita LAS FALLAS cuenta la historia.
+- **CONTRARRELOJ:** los aros suben y bajan de a poco, para que siempre se pueda llegar.
+- **Horizonte:** el mundo ya no pega un salto al mover el stick en medio de una maniobra.
+- **Mando:** corregir el rumbo con el stick ya no dispara toneles. La pirueta pide mover el stick hasta afuera y volver.
+- **Relevo:** el avión que entra ya no desaparece si el anterior cayó en medio de una pirueta.
+- **Sonido:** una explosión ya no se corta cuando aparece un diálogo, y al salir de la pausa sigue donde estaba.
+- **Rendimiento:** menos tirones con muchos enemigos y al chocar con el último avión. Medido en una Mac; en Windows no se midió.
+
+## 0.32.1 — 23/12/2026 (Steam BuildID: 27631471)
 
 Solo rendimiento: el juego se ve y se juega igual. Medido en una Mac, sin sonido; en Windows no se midió.
 
