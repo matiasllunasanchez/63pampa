@@ -58,8 +58,8 @@ export const NUEVAS = {
       en: 'Sometimes the gun jams on its own, without overheating. Let go and wait for it to come back.' } },
   fallas: { lee: 'tallerLiv', ...obj('fallas_a4'), grupo: 'taller', de: ['tallerLiv'],
     name: { es: 'LAS FALLAS', en: 'THE FAULTS' },
-    que: { es: 'Algunos aviones ya arrancan con fallas. Puede fallar la carga de combustible en vuelo, la suelta de las bombas, los cañones o el altímetro. En la escuadrilla, los que fallan al salir van a la base a repararse. Después los podés mandar vos, y las cartas de TALLER también los arreglan.',
-      en: 'Some aircraft start out with faults. In-flight refuelling, bomb release, the guns or the altimeter can fail. In the flight, those that fail on the way out go back to base. Later you can send them yourself, and WORKSHOP cards fix them too.' },
+    que: { es: 'Un avión puede fallar en la pista, en vuelo o al cargar combustible: la sonda, las bombas, los cañones o el altímetro. Los que esperan van solos a la base a repararse. El que volás lo mandás vos. Las cartas de TALLER también arreglan.',
+      en: 'An aircraft can fail on the runway, in flight or while refuelling: the probe, the bombs, the guns or the altimeter. Those waiting in the flight go back to base on their own. You send the one you fly, and WORKSHOP cards fix them too.' },
     // (23/12, el autor: "Tambien hay qe contar qe despegaban pero se tenian qe volver por fallas"; las cuentas, docs/sistemas/FALLAS_1982.md)
     marca: 'fallas', dato: { es: 'UNO DE CADA TRES NO LLEGABA', en: 'ONE IN THREE NEVER GOT THERE' },
     historia: { es: 'En los relatos de la guerra, las fallas eran cosa común: cerca de uno de cada tres aviones no llegaba al blanco por eso. Algunos ni podían despegar. Otros despegaban igual y en vuelo se tenían que volver, en los A-4 casi siempre por problemas para cargar combustible. A otros se les trababan las bombas justo cuando tenían que soltarlas, o los cañones. La noche del 12 de junio, dos Canberra se volvieron por el altímetro.',

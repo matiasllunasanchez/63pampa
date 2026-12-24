@@ -28,9 +28,10 @@ import { iconoEn } from './iconos.js';
 import { SENAS } from '../data/blanco.js';
 import { SALIDA, GESTO_T } from '../data/senales.js';
 import { pose } from '../core/senales.js';
+import { motorPista, salidaAire } from '../data/fallas_momento.js';
 import { drawCasco } from './piezas_avion.js';
 import { avionRoto } from './avion_roto.js';   // (23/12, UPGRADE: el que choca se parte por donde pego)
-import { fuegoPegado } from './explosion_nueva.js';
+import { fuegoPegado, copo, explosionNueva } from './explosion_nueva.js';
 
 /** La formacion detras del lider. `exit` = null durante el despegue; 0..1 durante la salida de
  *  plano (al CONTROL LIBRE: aceleran, crecen y pasan al costado de la camara — "te siguen ahi
@@ -189,6 +190,26 @@ export const DESP_POSE = { DESDE: 2, RAMPA: 6, X: 0.5, Y: 0.25, BANK: 0.22, PITC
  *  de run.spd (parado = 0). */
 export const CABECEO_FILA = { RODANDO: 30, ALTO: 1.5 };
 const cabeceaFila = () => plane.pitch > 0.33 && ((run.spd || 0) > CABECEO_FILA.RODANDO || plane.y > CABECEO_FILA.ALTO);
+/** UNA BOCANADA del motor que se ahoga (23/12): gris claro con su sombra abajo, en pixeles enteros, que crece y se deshace. */
+export function humoMotor(q, alfa = 1) {
+  const s = proj(q.x, q.y, q.z), u = q.chunkT / q.vida, R = Math.min(26, (q.r0 + (q.r1 - q.r0) * Math.sqrt(u)) * s.k);
+  if (!(s.k > 0) || R < 0.5) return;
+  const a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * alfa * 0.8 * (1 - u * u) * Math.min(1, Math.max(0, (q.z - 2.5) / 3));
+  // EL HUMO DE LAS EXPLOSIONES NUEVAS (23/12, el autor: "y el humo mas real, usa la tecnica de las explosiones de hoy"): las bocanadas simuladas en
+  // Blender, con la luz de este cielo (render/explosion_nueva.js copo). Sin la hoja, los discos de siempre
+  if (explosionNueva()) {
+    ctx.save(); copo(s.x, s.y, R * 2.7, 1, Math.floor(q.ph * 1000), Math.min(1, ctx.globalAlpha * 1.15), false); ctx.restore();
+    ctx.globalAlpha = a0; return;
+  }
+  // DE NOCHE (23/12): mas claro y mas lleno, que se vea contra la pista; es humo iluminado por la pista, sin brillo propio
+  const nz = (run.lucesK || 0) > 0.3, C = nz ? ['#b4bcc2', '#e2e7ea', '#ffffff'] : ['#777d82', '#a9afb2', '#c9cdcd'];
+  if (nz) ctx.globalAlpha = Math.min(1, ctx.globalAlpha * 1.2);
+  const disco = (cx, cy, r, c) => { ctx.fillStyle = c; for (let j = -Math.ceil(r); j <= r; j++) { const w = Math.sqrt(Math.max(0, r * r - j * j)); if (w > 0.3) ctx.fillRect(Math.round(cx - w), Math.round(cy + j), Math.round(w * 2), 1); } };
+  const dx = Math.cos(q.ph) * R * 0.45, dy = Math.sin(q.ph) * R * 0.3;
+  disco(s.x, s.y, R, C[0]); disco(s.x + dx, s.y + dy - R * 0.2, R * 0.75, C[0]);
+  disco(s.x - R * 0.12, s.y - R * 0.22, R * 0.72, C[1]); disco(s.x + dx - R * 0.1, s.y + dy - R * 0.45, R * 0.45, C[2]);
+  ctx.globalAlpha = a0;
+}
 export function drawFormation({ selPlane, exit, extras }) {
   const pl = PLANES[selPlane];
   const slots = formationSlots(run.squad);
@@ -205,12 +226,30 @@ export function drawFormation({ selPlane, exit, extras }) {
     let z = PZ + pu.dz;
     let x = pu.x;
     let y = pu.y;
-    if (exit !== null && exit !== undefined) {
+    // LOS QUE NO DESPEGAN (23/12, data/fallas_momento.js; run.tierra lo arma game.js): prenden, tosen, se apagan y quedan en la pista,
+    // y el mundo se los lleva hacia atras. Sin nadie en tierra, todo como siempre
+    const tz = run.tierra && run.tierra.orden ? run.tierra : null, num = tz ? tz.orden[1 + i] : detras(run, 1 + i), falla = !!tz && tz.ns.includes(num);
+    const u = falla ? tz.u[num] : null, quieto = !!u;   // (desde que tose o se queda: antes rueda como los demas)
+    const motor = tz ? motorPista(tz, num) : null, mal = falla && tz.marcas[num] !== undefined, aire = quieto && u.aire;
+    let alabeo = 0;
+    if (aire) {   // SE VUELVE EN VUELO: humea en su puesto, se abre para su lado y sale de cuadro. Nunca hacia el medio
+      const v = salidaAire(u.tau), lado = Math.sign(slots[i].dx || 1);
+      if (v.fin) { for (const q of tz.humo) if (q.n === num) humoMotor(q); continue; }
+      x += lado * v.x; y += v.y; alabeo = lado * v.alabeo;
+    } else if (quieto) {
+      const p0 = u.p || (u.p = { x, y: Math.max(0.8, y), dz: pu.dz });   // (su linea queda fija: frena derecho; si ya se habia despegado, apoya)
+      p0.y = Math.max(0.8, p0.y - 0.03);
+      x = p0.x; y = p0.y; z = PZ + p0.dz - u.atras;
+      tz.pos[num] = { x, y, z };
+      if (z < 3.8) { for (const q of tz.humo) if (q.n === num) humoMotor(q); continue; }
+    } else if (falla && tz.forma[num] === 'aire' && exit !== null && exit !== undefined) {   // (todavia sano: aguanta en su puesto)
+    } else if (exit !== null && exit !== undefined) {
       z -= exit * exit * 11;               // se vienen encima (crecen): pasan el plano de camara
       y += exit * 2.4;                     // levantan un poco al pasar
       x += Math.sign(slots[i].dx || 1) * exit * 5;   // se abren: nadie atraviesa al jugador
       if (z < 3.8) continue;               // ya quedo detras de la camara
     }
+    if (tz) tz.pos[num] = { x, y, z };
     const s = proj(x, y, z);
     const f = s.k / kRef;
     // LA SOMBRA, LA MISMA QUE LA TUYA. Es el dibujo de render/plane.js llamado con la escala de
@@ -228,16 +267,17 @@ export function drawFormation({ selPlane, exit, extras }) {
     // solo tiene que verse lo que asoma por debajo.
     // El TREN HORNEADO (drawTren, 9/10) con el mismo cuadro y rectangulo que el sprite; sin la capa,
     // el dibujado de siempre.
-    const hoja = hojaDe(pl, detras(run, 1 + i));
-    const col = (SHEET_NF - 1) / 2;                      // nivelados: la formacion no banquea
-    const row = cabeceaFila() ? 0 : 1;                   // pero acompañan el cabeceo del lider (rodando o en el aire)
+    const hoja = hojaDe(pl, num);
+    const col = Math.round((SHEET_NF - 1) / 2 * (1 - alabeo * 0.75));   // nivelados: la formacion no banquea (salvo el que se vuelve)
+    const row = !quieto && cabeceaFila() ? 0 : 1;        // pero acompañan el cabeceo del lider (rodando o en el aire)
     const w = SHEET_FW * PLANE_SCALE * f * (pl.escala || 1), h = SHEET_FH * PLANE_SCALE * f * (pl.escala || 1);
     // (la sombra, con la silueta de ESTE compañero — 11/12, data/sombra.js)
     drawShadow(x, y, z, f, hoja && { pk: pl.key, img: hoja, sx: col * SHEET_FW * (pl.px || 1), sy: row * SHEET_FH * (pl.px || 1), sw: SHEET_FW * (pl.px || 1), sh: SHEET_FH * (pl.px || 1), w, h });
-    if (!drawTren(pl, run.gear, col, row, s.x - w / 2, s.y - h / 2, w, h)) {
+    const tren = quieto && !aire ? 1 : run.gear;
+    if (!drawTren(pl, tren, col, row, s.x - w / 2, s.y - h / 2, w, h)) {
       ctx.save();
       ctx.translate(s.x, s.y);
-      drawGear(run.gear, U * f);
+      drawGear(tren, U * f);
       ctx.restore();
     }
     if (hoja) {
@@ -251,18 +291,19 @@ export function drawFormation({ selPlane, exit, extras }) {
       // intensidad de tu tobera, porque despegan a la par. Se van con la formacion al CONTROL LIBRE.
       drawBorde(ctx, hoja, col * SHEET_FW * (pl.px || 1), row * SHEET_FH * (pl.px || 1), SHEET_FW * (pl.px || 1), SHEET_FH * (pl.px || 1), s.x - w / 2, s.y - h / 2, w, h);
       const tb = ANCLAS.base.tob[row] && ANCLAS.base.tob[row][col];
-      if (tb && !pl.sinTobera) { ctx.save(); ctx.translate(s.x, s.y); tobera(tb[0] * w, tb[1] * h, llama(), w / 84 * 2.4); ctx.restore(); }
+      if (tb && !pl.sinTobera) { ctx.save(); ctx.translate(s.x, s.y); tobera(tb[0] * w, tb[1] * h, mal ? motor.luz : motor ? Math.max(llama(), motor.luz) : llama(), w / 84 * 2.4); ctx.restore(); }
       // LAS LUCES DE TODA LA ESCUADRILLA EN EL DESPEGUE, SI ES DE NOCHE (13/11, el autor: "que las luces se
       // muestren en todo el escuadron durante el despegue, siempre que sea de noche"): las mismas del lider
       // (render/plane.js navLuces), en las puntas medidas de esta pose y a la escala de este compañero
       const tp = ANCLAS.base.tips[row] && ANCLAS.base.tips[row][col];
       // (EN la punta, sin el TIP_OUT de la estela: ese la saca afuera del ala a proposito)
-      if ((run.lucesK || 0) > 0.02 && tp) navLuces(s.x + tp[0] * w, s.y + tp[1] * h, s.x + tp[2] * w, s.y + tp[3] * h,
+      if ((run.lucesK || 0) > 0.02 && tp && !(mal && motor.apagado)) navLuces(s.x + tp[0] * w, s.y + tp[1] * h, s.x + tp[2] * w, s.y + tp[3] * h,
         s.x, s.y, run.lucesK, x, z, f, i * 1.9 + 0.7, [plane.x, PZ]);
     } else if (pl.ready) {
       const w = 76 * PLANE_SCALE * f, h = w * pl.h / pl.w;
       ctx.drawImage(pl.img, s.x - w / 2, s.y - h / 2, w, h);
     }
+    if (tz) for (const q of tz.humo) if (q.n === num) humoMotor(q);
   }
   // LOS QUE DESPEGAN CON VOS (`extras`, 23/11): las filas de ATRAS de la formacion, con su propio avion (la hoja base,
   // sin pinturas), al ritmo del resto: el mismo puesto, el mismo tren y la misma salida de plano

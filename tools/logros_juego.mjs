@@ -92,7 +92,8 @@ else {
     tecla('keydown', 'KeyQ'); tecla('keydown', 'KeyE'); cuadros(150); tecla('keyup', 'KeyQ'); tecla('keyup', 'KeyE'); assert.equal(lleva('eyecciones') - a, 1);
   });
   test('CHANCHA: una por visita aunque te sueltes', () => prueba('CHANCHA', 'chancha', 10, () => {
-    volar(); w.__chafuel(true); w.__chaset(9999, 300); run.score = 99999; w.__chaput(0, 30); w.__chacall(); run.fuel = 30;
+    // (23/12: el avion, con la sonda sana: si le tocaba SONDA ROTA, se rompia al engancharse y no cargaba nada, como tiene que ser)
+    volar(); w.__fallas({}); w.__fallasPend([]); w.__chafuel(true); w.__chaset(9999, 300); run.score = 99999; w.__chaput(0, 30); w.__chacall(); run.fuel = 30;
     const cargando = n => { let c = 0; return hasta(() => { w.__chacalma(); const s = JSON.parse(w.__chadbg()); if (s.fase === 'cita') { w.__chaput(s.bx, s.by); run.spd = 80; } else w.__chaput(0, 30); const f = run.fuel; cuadros(1); if (run.fuel > f) c++; return c >= n; }, 6000); };
     assert.notEqual(cargando(20), -1, 'no cargo: ' + w.__chadbg());
     w.__chagolpe(); cuadros(3); run.shake = 0; run.fuel = 30; assert.notEqual(cargando(20), -1, 'no volvio a cargar');

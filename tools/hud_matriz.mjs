@@ -176,7 +176,7 @@ test('la cabina: las placas de afuera, adentro del tablero', () => {
     for (const id of COMUNES) assert.ok(hud.cajasHud().some(b => b.id === id), `${nombre}: falta ${id}`);
     w.__primeraPersona(true);
     try {
-      cuadros(1);
+      cuadros(15);   // (23/12: lo que tardan las lenguetas en correrse para el martillito, FALLA_ALERTA.SALE; con un cuadro solo se miraba a mitad de camino)
       for (const id of COMUNES) {
         const suyas = hud.cajasHud().filter(b => b.id === id);
         assert.ok(suyas.length, `${nombre} ×${sq}: en la cabina falta ${id}`);

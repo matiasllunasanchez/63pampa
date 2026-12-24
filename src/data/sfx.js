@@ -140,6 +140,7 @@ export const SFX_DEF = {
   insertCoin: { f: ['general/insert_coin.mp3'], v: 0.5 },
   // LA ESCUADRILLA CON FALLAS (23/11, el autor lo dejo en assets/sfx/general/engine/): suena con cada avion que se marca en
   // la placa (FALLA_ALERTA). Medido -15 dB de media; a la mitad de como sonaba
+  motorTose: { f: ['general/engine/engine_fail.mp3'], v: 0.4 },   // (23/12: el que no despega — data/fallas_momento.js EN_TIERRA)
   planeFail: { f: ['general/engine/plane_fail.mp3'], v: 0.5 },   // (sonaba a 1: la mitad)
   // LAS PANTALLAS (autor, 16/10). `booting` es el arranque de la PC antes de que prenda el tubo: el
   // archivo dura dos minutos: fuerte bajo el BIOS, bajito desde INSERTE FICHA y se va con la portada.

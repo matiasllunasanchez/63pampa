@@ -1600,7 +1600,7 @@ function radarA(x, y, n, prog, fuera, propio, bandera) {
     chapitasRadar(x + 5, y + 3); ctx.textAlign = 'left'; return;
   }
   const xt = x + 17.5, wt = w - 28.5, cx = x + 10.3, cy = y + 7.5, apagado = fuera && !n;
-  alta.chapa('radar', x, y, w, h, [[4.4, 1.6, 11.8, 11.8, 'o'], [17.5, 1.8, wt, 11.4], [w - 10.3, 4.2, 6.6, 6.6, 'o']], alta.orejas(w, h), 3);
+  alta.chapa('radar', x, y, w, h, [[4.4, 1.6, 11.8, 11.8, 'o'], [17.5, 1.8, wt, 11.4], [w - 9.2, 1.3, 4.4, 12.4, 1.4]], alta.orejas(w, h), 3);
   const nuestro = propio || (bandera === 'arg' && !n), V = nuestro ? RADAR_AZUL : apagado ? { ...RADAR_GRIS, aro: alta.pintado('#56646b'), lejos: alta.pintado('#3f4a50') } : n > 0 || (det && lat) ? RADAR_VERDE : RADAR_OPACO;
   alta.pantallaRadar(cx, cy, 4.9, V, apagado ? null : run.t * RADAR_GIRO, apagado ? '' : nuestro ? 'rgba(40,90,150,0.25)' : 'rgba(40,130,60,0.22)');
   if (contacto) alta.punto(cx + 2.1, cy - 2.1, 0.95, visto ? '#ff4a32' : '#8a2618', visto ? 1 : 0);
@@ -4417,6 +4417,13 @@ export function chanchaReaviso() { delete avisos['nafta~ch']; const c = chSnap()
 export function avisoCaja(id, txt, col = P.warn, dur = AVISO_T, base) {
   avisos[id] = { txt, col, t0: avisoReloj(), hasta: dur, sost: false, ...(base ? { base, nivel: 1 } : {}) };
 }
+/** FALLA, desde el reloj de lo que fallo (23/12, el autor: "un aviso desde SALUD o desde donde falle: FALLA"): la lengueta de siempre de ese reloj, en
+ *  el rojo de CON FALLAS. `sistema`: el de data/fallas.js; sin un reloj a la vista, sale de SALUD. Que fallo exactamente lo dice el aviso. */
+const FALLA_RELOJ = { reabast: 'nafta', bombas: 'rack', canon: 'canon', altimetro: 'alt' };
+export function avisoFalla(sistema) {
+  const z = FALLA_RELOJ[sistema], base = z && zonaHud(z) ? z : 'salud';
+  avisoCaja(base + '~fa', T('falla_reloj'), FALLA_ROJO, 3, base);
+}
 // LA PILA DE SALUD (19/11, el autor: "que salgan de ultima 2, una arriba de la otra"): un golpe nuevo con el
 // anterior todavia arriba lo EMPUJA un piso (queda en `id~1`, encima) y el nuevo sale de atras de la caja.
 // El tercero pisa al de arriba: se ven siempre los dos ultimos.
@@ -4491,11 +4498,14 @@ function drawAvisosCaja() {
     a.hh = e * (hh + 1);   // lo que asoma ahora (el de arriba sube con el)
     // el de ARRIBA de la pila sale de atras del de abajo (su alto, si sigue vivo)
     const abajo = a.nivel ? avisos[a.base] : null;
-    const y0 = z.y - (abajo && abajo.hh ? abajo.hh : 0);
+    let y0 = z.y - (abajo && abajo.hh ? abajo.hh : 0);
+    // (FALLA sube arriba de todo lo que ese reloj ya este diciendo: no lo tapa)
+    if (id.endsWith('~fa')) for (const o in avisos) if (o !== id && avisos[o].base === a.base && avisos[o].hh) y0 -= avisos[o].hh;
     const y = Math.round(y0 - e * (hh + 1));
     ctx.save();
     ctx.beginPath(); ctx.rect(0, 0, W, y0); ctx.clip();           // sale DE ATRAS del canto de la caja
     ctx.fillStyle = '#0a0e11ee'; ctx.fillRect(x, y, w, hh + 2);
+    if (id.endsWith('~fa') && y0 - y > 1) anota('fallaReloj', x, y, w, y0 - y);   // (la matriz del HUD: que no pise a nadie)
     // (sin borde: 19/11, el autor: "quitemosle borde, dejemos la letra en rojo")
     ctx.fillStyle = a.col; ctx.textAlign = 'center';
     // MAS NEGRITA (21/11, el autor: "los textos chicos como BAJA ALTURA deben ser mas negrita"): la letra de los rotulos

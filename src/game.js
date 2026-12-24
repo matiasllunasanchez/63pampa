@@ -30,6 +30,7 @@ import { brumaPaso, drawBruma, brumaVelo, brumaSonda } from './render/bruma.js';
 import { drawCarril } from './render/carril.js';
 import { VOL_FABRICA } from './data/mezcla.js';
 import { tirarFallas, esquirla as tirarEsquirla, estadoAvion, reparar as repararFallas, textoFallas, BASE_T, FALLAS_K } from './data/fallas.js';
+import { MOMENTO, EN_TIERRA, repartirSalida, repartirTirada, toca as tocaFalla, aparece as apareceFalla, motorPista, ordenPista, desfaseTos, pasoSeQueda, repartirFormas, salidaAire } from './data/fallas_momento.js';
 import { ofertaSuelta, precioDe, TIENDA_N, CARTAS as CARTAS_SUELTAS, BANCO_KM, momentumDe, soporteDe, espoletasDe, potenciaDe, escudoDe, bombaSuelta, abDuraDe, abEsperaDe } from './data/banco_suelto.js';
 import { leeDe } from './data/cartas_lee.js';
 import { ALBUM, REGISTRO, ALBUM_KEY, ALBUM_CATS, ALBUM_AVION_S, destapadas, fundir, cuentan } from './data/album.js';
@@ -879,33 +880,122 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     const falla = id => (suelto() || islas.enPasillo() ? fallasDe(alMando(run))[id] || 0 : 0);   // (y en LAS ISLAS: el arranque en frio)
     /** Los sistemas que este avion no tiene y por eso no se le rompen (18/12: el Hercules, sin cañon). */
     const noTiene = () => (run.sinCanon ? ['canon'] : []);
-    /** UNA SALIDA NUEVA: cada avion tira su dado (suma a lo que ya traia; los de la base vuelven sanos). */
-    function tirarFlota() {
-      if (!run.fallasFlota) run.fallasFlota = [];
+    /** UNA SALIDA NUEVA: cada avion tira su dado (suma a lo que ya traia; los de la base vuelven sanos). Los dados son los de siempre;
+     *  lo que sale queda ESCONDIDO en `fallasPend` hasta su momento (23/12, data/fallas_momento.js), salvo los que ya fallan en la pista.
+     *  `inicio`: la corrida empieza (en CICLO, un blanco nuevo no). Las escuadrillas chicas, topeadas ahi mismo (tirarSalida). */
+    let fallasPend = [], fallasReloj = 0, fallasUlt = -99, fallasDijo = false, fallasCargo = false;
+    function tirarFlota(inicio = false) {
+      if (inicio) { fallasPend = []; fallasReloj = 0; fallasUlt = -99; fallasDijo = false; fallasCargo = false; run.tierra = null; }
       // (…y EL FRIO EN LA BASE las hace mas probables — data/frio.js ARRANQUE: los fluidos y los retenes)
       const fk = perfilDe(PLANES[selPlane] && PLANES[selPlane].key).fallasK * frio.arranqueK(frio.tempPasillo(cfg, 0));   // el A-4 falla mas, el Super Etendard menos
-      const antes = run.fallasFlota.map(f => ({ ...(f || {}) }));
-      const kT = Math.min(FALLAS_K.TOPE_K, fk * FALLAS_K.ESCALA);   // (23/11: 1 de cada 4, a lo sumo 1 de cada 3 — data/fallas.js)
-      for (let i = 0; i < run.squad; i++) run.fallasFlota[i] = tirarFallas(run.fallasFlota[i] || {}, Math.random, kT, noTiene());
-      if (run.squad <= 3) acotarFlota(antes);
+      const r = repartirSalida(run.fallasFlota || [], fallasPend, run.squad, { k: Math.min(FALLAS_K.TOPE_K, fk * FALLAS_K.ESCALA), sin: noTiene(),   // (23/11: 1 de cada 4, a lo sumo 1 de cada 3 — data/fallas.js)
+        reloj: fallasReloj, inicio, lider: alMando(run) });
+      run.fallasFlota = r.vis; fallasPend = r.pend;
+      // LOS QUE NO DESPEGAN: la escena de la pista (render/squad.js drawFormation), si hay pista. Al taller se van recien despegados, como siempre
+      if (inicio && r.pista.length && run.squad > 1 && cfg.start !== 'air' && !cfg.cliff) run.tierra = { ...repartirFormas(r.pista), orden: null, pos: {}, u: {}, humo: [], t: 0, t0: null, tAlto: null, tAire: null, spd: 0, son: 0, sale: 0, marcas: {}, bocanadas: {} };
     }
-    /** LAS FALLAS EN LAS ESCUADRILLAS CHICAS (21/11, el autor: "en 3 puede haber fallas en 1 o a veces 2, pero en 1 no,
-     *  o una falla menor curable con tarjeta"). Solo lo NUEVO de esta salida: lo que ya traia (las esquirlas del
-     *  CICLO) queda. Con 3: falla nueva en uno, y con FALLAS_DOS en dos — nunca en los tres. Con 1: ninguna, o una
-     *  sola MENOR (grado 1: la arregla el TALLER del banco). */
-    const FALLAS_DOS = 0.2;
-    function acotarFlota(antes) {
-      const F = run.fallasFlota, nueva = i => Object.keys(F[i] || {}).some(id => (F[i][id] || 0) > ((antes[i] || {})[id] || 0));
-      if (run.squad === 1) {
-        if (!nueva(0)) return;
-        const f = F[0], id = Object.keys(f).find(k => (f[k] || 0) > ((antes[0] || {})[k] || 0));
-        F[0] = { ...(antes[0] || {}) };
-        if (!F[0][id]) F[0][id] = 1;
-        return;
+    /** FALLA EL QUE VOLAS (23/12, el autor: "el avion largando humo si, y que un aviso desde SALUD o desde donde falle: FALLA"): una bocanada corta para
+     *  atras y para abajo —nunca sobre la mira ni pegada al lente— y la lengueta FALLA en su reloj, en el mismo cuadro. */
+    function fallaMia(sistema) { if (!enCabina()) { run.humoMio = { t: 0, sale: 0, p: [] }; humoMioSuelta(run.humoMio); } hud.avisoFalla(sistema); }
+    function humoMioSuelta(h) {
+      const E = EN_TIERRA; h.p.push({ chunkT: 0, vida: 0.75 + Math.random() * 0.3, ox: (Math.random() - 0.5) * 0.35, oy: -0.25, x: plane.x, y: plane.y - 0.25, z: PZ - 0.8, vx: (Math.random() - 0.5) * 0.7, vy: -E.MIO.BAJA * (0.7 + Math.random() * 0.6),
+        r0: 0.22, r1: 0.55 + Math.random() * 0.25, ph: Math.random() * 6.28 });
+    }
+    function stepHumoMio(dt) {
+      const h = run.humoMio, M = EN_TIERRA.MIO; if (!h) return;
+      h.t += dt; h.sale += dt;
+      while (h.t < M.DURA && h.sale >= M.CADA) { h.sale -= M.CADA; humoMioSuelta(h); }
+      // (va con el avion: picando, suelto en el aire quedaba ARRIBA, sobre la mira)
+      for (const q of h.p) { q.chunkT += dt; q.ox += q.vx * dt; q.oy += q.vy * dt; q.x = plane.x + q.ox; q.y = plane.y + q.oy; q.z -= Math.min(9, (run.spd || 0) * (1 - M.V)) * dt; }
+      h.p = h.p.filter(q => q.chunkT < q.vida && q.z > M.CERCA);
+      if (h.t >= M.DURA && !h.p.length) run.humoMio = null;
+    }
+    /** LA MARCA EN LA BARRA (23/12, el autor: "se debe informar de inmediato en la barra de la izquierda del escuadron"; reemplaza la regla del
+     *  13/12 de no marcar a nadie en la pista): la fila del numeral `n` pasa a CON FALLAS, cruje, y ese avion se va al taller. En el mismo cuadro que
+     *  su primera bocanada. Al que vuela y al ultimo no se los manda: solo se marcan. */
+    function marcaPista(n) {
+      const z = run.tierra; if (z.marcas[n] !== undefined) return;
+      z.marcas[n] = run.t;
+      const i = (run.orden || []).indexOf(n), va = i > 0 && run.lives > 1;
+      const pq = (run.fallasAlerta || []).porque; (run.fallasAlerta = (run.fallasAlerta || []).filter(a => a.n !== n)).push({ n, t: run.t, son: true, solo: !va }); if (pq) run.fallasAlerta.porque = true;
+      sfxOne(FALLA_ALERTA.SFX);
+      if (va) { run.orden.splice(i, 1); run.lives--; (run.enBase = run.enBase || []).push({ n, t: BASE_T, cola: run.enBase.length > 0 }); }
+    }
+    /** LA ESCENA DE LA PISTA, un cuadro: el reloj, la tos del motor, la marca y el humo de cada uno (que el mundo se lleva). */
+    function stepTierra(dt) {
+      const z = run.tierra; if (!z) return;
+      const E = EN_TIERRA, vuela = S.state === 'play';
+      if ((S.state !== 'takeoff' && !vuela) || (vuela && squad.exitState() === null && !z.ns.some(n => z.u[n] && z.u[n].aire && !salidaAire(z.u[n].tau).fin))) {
+        for (const n of z.ns) marcaPista(n);   // (si la escena se corto antes, el que faltaba se marca igual)
+        run.tierra = null; return;
       }
-      const tope = Math.random() < FALLAS_DOS ? 2 : 1;
-      let n = 0;
-      for (let i = 0; i < run.squad; i++) if (nueva(i) && ++n > tope) F[i] = { ...(antes[i] || {}) };
+      if (!z.orden) {   // (sin carrera se rueda desde el primer cuadro: ninguno falla parado)
+        if (!carrera) { for (const n of z.ns) if (z.forma[n] === 'quieta') z.forma[n] = 'rueda'; }
+        z.orden = ordenPista(run.orden || [], z.ns, z.forma);
+      }
+      z.t += dt; z.sale += dt;
+      const rueda = run.dist > 0.01 ? run.spd : 0, acc = dt > 0 ? (rueda - z.spd) / dt : 0; z.spd = rueda;
+      if (z.t0 === null && rueda >= E.RUEDA_V) z.t0 = z.t;
+      if (z.tAlto === null && (plane.y >= E.ALTO_Y || vuela)) z.tAlto = z.t;
+      if (z.tAire === null && vuela) z.tAire = z.t + E.AIRE_T;
+      const bocanada = n => { const p = z.pos[n], u = z.u[n];
+        if (z.bocanadas[n] === undefined) z.bocanadas[n] = run.t;
+        z.humo.push({ liviano: 'humo', n, chunkT: 0, vida: E.VIDA[0] + Math.random() * (E.VIDA[1] - E.VIDA[0]), x: p.x + (Math.random() - 0.5) * 0.3, y: p.y + 0.1, z: p.z - 0.6 - Math.random() * 0.5, v: u ? u.v : 0,
+          vx: Math.sign(p.x - plane.x) * Math.random() * 0.6, vy: 0.7 + Math.random() * 0.8, r0: u && u.tau !== null ? 0.32 : 0.22, r1: 0.7 + Math.random() * 0.45, fuego: false, ph: Math.random() * 6.28 }); };
+      const ki = {};   // (cuantos de su misma forma van antes: fallan de a uno)
+      for (const n of z.ns) {
+        const f = z.forma[n], k = ki[f] = (ki[f] ?? -1) + 1, son = z.ns.filter(m => z.forma[m] === f).length, u = z.u[n], lag = desfaseTos(k, son);
+        if (u) { if (u.aire) { u.tau += dt; u.v = rueda; } else pasoSeQueda(u, dt, rueda, acc); }
+        else if (f === 'quieta' && rueda > 0) z.u[n] = { v: 0, atras: rueda * dt, tau: null };
+        const ya = z.marcas[n] !== undefined, toca = f === 'quieta' ? z.t >= E.TOSE + k * 0.5 || rueda > 0 : f === 'rueda' ? z.t0 !== null && z.t - z.t0 >= lag
+          : f === 'alto' ? z.tAlto !== null && z.t - z.tAlto >= lag : z.tAire !== null && z.t - z.tAire >= Math.min(k * E.AIRE_DESFASE, 0.6);
+        if (ya || !toca || !z.pos[n]) continue;
+        // LA PRIMERA BOCANADA, LA TOS Y LA MARCA, JUNTAS
+        if (f !== 'quieta') z.u[n] = { v: rueda, atras: 0, tau: 0, aire: f === 'aire' }; else (z.tos = z.tos || {})[n] = z.t;
+        marcaPista(n); bocanada(n); if (z.son++ < 2) sfxOne('motorTose');   // (dos toses a lo sumo: con mas es un ruido solo)
+      }
+      const larga = z.sale >= E.HUMO_CADA; if (larga) z.sale = 0;
+      if (larga) for (const n of z.ns) {
+        const u = z.u[n]; if (!z.pos[n] || z.marcas[n] === undefined || (u && u.aire && salidaAire(u.tau).fin)) continue;
+        for (let j = u && u.tau !== null ? 3 : 1; j > 0; j--) if (Math.random() <= motorPista(z, n).humo) bocanada(n);
+      }
+      // (el humo sale con la velocidad del avion y la va perdiendo; se abre siempre hacia AFUERA: nunca tapa el medio de la pista)
+      for (const q of z.humo) { q.chunkT += dt; q.x += q.vx * dt; q.y += q.vy * dt; q.v *= Math.exp(-E.ARRASTRE * dt); q.z -= (rueda - q.v) * dt; }
+      z.humo = z.humo.filter(q => q.chunkT < q.vida && q.z > 2.5);
+    }
+    /** ¿Un momento tranquilo para que algo se rompa? El mismo del banco, sin RASANTE ni cartas por abrir. En pleno combate esa calma puede no
+     *  llegar en minutos: si la falla ya espero MOMENTO.PACIENCIA s (`apura`), alcanza con no estar esquivando, con ningun misil cerca, lejos de la
+     *  corrida de bombardeo, de la Chancha y del Exocet. */
+    const calmaFalla = apura => !rasante.active() && ((bancoPend <= 0 && bancoSeguro()) || (apura && S.state === 'play' && !paused && !dlgPausa
+      && !charla.hablando() && !run.mv && !exoPil && !chancha.activa() && !blancoSys.escapando() && !(blanco.on && blanco.z < 400)
+      && !missiles.some(m => !m.done && Math.abs(m.z - PZ) < MOMENTO.MISIL_M)));
+    /** LA FALLA QUE TOCA (23/12): de a una, separadas MOMENTO.SEPARA s, en un momento tranquilo — salvo la sonda, que se rompe al cargar. El que
+     *  espera en la fila y falla se va solo al taller, como el que fallaba al despegar; el que vuela sigue, y decide el jugador. */
+    function stepFallasVuelo(dt) {
+      fallasReloj += dt;
+      const vuela = alMando(run), fila = !islas.enPasillo() && run.orden && run.orden.length ? run.orden : [vuela];
+      if (!fallasPend.some(p => p && p.length)) return;
+      // el caido no guarda nada: si vuelve (el AVION AMIGO) vuelve sano
+      fallasPend.forEach((p, n) => { if (p && p.length && !fila.includes(n) && !(run.enBase || []).some(b => b.n === n)) fallasPend[n] = []; });
+      // CARGO LA ESCUADRILLA: a los que esperan, la sonda les falla cuando la Chancha se va
+      if (fallasCargo && !chancha.activa()) { fallasCargo = false; let k = 0;
+        for (const n of fila) for (const p of fallasPend[n] || []) if (p.cuando === 'chancha') p.t = Math.min(p.t, fallasReloj + 3 + MOMENTO.SEPARA * k++); }
+      const q = tocaFalla(fallasPend, fallasReloj, { vuela, valen: fila, carga: n => n === vuela && fallasCargo });
+      if (!q) return;
+      const cargando = q.n === vuela && q.p.cuando === 'chancha' && fallasCargo;
+      if (!cargando && (run.tierra || fallasReloj - fallasUlt < MOMENTO.SEPARA || (run.fallasAlerta || []).length || !calmaFalla(fallasReloj - q.p.t > MOMENTO.PACIENCIA))) return;
+      fallasUlt = fallasReloj; fallasPend[q.n] = fallasPend[q.n].filter(p => p !== q.p);
+      // NUNCA PIERDE LA PARTIDA SOLA: el ultimo avion, solo una menor; y si el que vuela esta muy roto, el unico que lo cubre no se va
+      const espera = q.n !== vuela, queda = espera && run.lives <= 2 && estadoAvion(fallasDe(vuela)) === 'muchas', menor = queda || (!espera && run.lives < 2);
+      run.fallasFlota[q.n] = apareceFalla(fallasDe(q.n), q.p, menor);
+      const g = fallasDe(q.n)[q.p.id]; if (!g) return;
+      const tx = textoFallas({ [q.p.id]: g }, getLang()), nom = espera ? squad.pilotName(q.n) : null;
+      // (el mio: el reloj ya dice FALLA; el aviso dice QUE fallo, sin repetirlo)
+      if (!espera) { cartel(tx, P.warn, fallasDijo ? null : T('fallas_vuelven'), { ico: 'engranaje' }); fallaMia(q.p.id); }
+      else cartel(T('falla_avion'), P.warn, nom + ': ' + tx + (fallasDijo ? '' : ' · ' + T('fallas_vuelven')), { ico: 'engranaje' });
+      fallasDijo = true; albumDescubrir('est:fallas', true);
+      run.fallasAlerta = [{ n: q.n, t: run.t, son: false, solo: !espera || queda }];
+      if (espera && !queda) { run.orden.splice(run.orden.indexOf(q.n), 1); run.lives--; (run.enBase = run.enBase || []).push({ n: q.n, t: BASE_T }); }
     }
     /** LA LENGUETA DE UN AVION (17/12, el autor via DEMO: "todo cartel de un avion de la escuadrilla sale de SU fila, como
      *  CON FALLAS / EN REPARACION"): en vez de la pila de arriba a la derecha, `txt` (y `sub`, en el mismo renglon) sale de la
@@ -928,7 +1018,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
      *  primera vez destapa la estampita LAS FALLAS, que lo cuenta entero. `lista`: las fallas del avion, si va uno solo. */
     function avisoArranqueFallas(clave, lista) {
       cartel(T(clave), P.warn, (lista ? lista + ' · ' : '') + T('fallas_vuelven'), { ico: 'engranaje' });
-      albumDescubrir('est:fallas', true);
+      albumDescubrir('est:fallas', true); fallasDijo = true; fallasUlt = fallasReloj;
     }
     /** VOLVER A LA BASE [R]: el que vuela se retira (la cinematica del cambio) y entra el siguiente; el que se
      *  fue vuelve REPARADO Y LLENO a los BASE_T segundos. Mientras tanto no es vida: si cae el ultimo, se
@@ -999,7 +1089,11 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       if (!suelto()) { run.falCanon = 0; return; }
       // LOS FALLADOS SE VAN AL TALLER RECIEN DESPEGADOS (13/12, el autor via DEMO: "cuando despega toda la escuadrilla, ninguno
       // puede figurar en el taller"): en la pista y en la carrera despega la escuadrilla entera; al tomar el mando se van
-      if (tallerPend) { tallerPend = false; tallerAlDespegar(); }
+      // (23/12: los que fallan en la escena del despegue se marcan y se van solos, cada uno en su momento — stepTierra; aca, el resto y el aviso)
+      if (tallerPend && !(run.tierra && !Object.keys(run.tierra.marcas).length)) { tallerPend = false; const z = run.tierra;
+        if (run.fallasAlerta && run.fallasAlerta.length) run.fallasAlerta.porque = true; else if (z || run.enBase && run.enBase.length) avisoArranqueFallas('base_despegue');   // (el aviso, cuando se guardan las lenguetas)
+        if (!z) tallerAlDespegar(); }
+      stepFallasVuelo(dt);
       run.falCanon = falla('canon');
       // (23/11, el autor: "dejar solo ESCUADRILLA CON FALLAS, y que visualmente te muestre arriba a la izquierda de a uno
       // cuantos fallaron, con una forma visual de color de un solo momento, y un sonido de roto; que no sea texto ni toast"):
@@ -1020,7 +1114,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         run.fallasAlerta = falladosEnFila().map((n, k) => ({ n, t: run.t + FALLA_ALERTA.ANTES + k * FALLA_ALERTA.PASO, son: true, solo: true }));
       }
       // (19/12) la de CON FALLAS sola se guarda si ese avion deja de esperar: tomo el mando, cayo o se fue al taller (ahi hablan sus avisos)
-      if (run.fallasAlerta && run.fallasAlerta.some(a => a.solo)) { const esperan = falladosEnFila(); run.fallasAlerta = run.fallasAlerta.filter(a => !a.solo || esperan.includes(a.n)); }
+      if (run.fallasAlerta && run.fallasAlerta.some(a => a.solo)) { const esperan = falladosEnFila(); const pq = run.fallasAlerta.porque; run.fallasAlerta = run.fallasAlerta.filter(a => !a.solo || esperan.includes(a.n) || (a.n === alMando(run) && estadoAvion(fallasDe(a.n)) !== 'bien')); if (pq) run.fallasAlerta.porque = true; }
       if (run.fallasAlerta && run.fallasAlerta.every(a => run.t > a.t + duraFallaAlerta(a))) { if (run.fallasAlerta.porque) avisoArranqueFallas('base_despegue'); run.fallasAlerta = null; }
       // UNA BAHIA EN EL TALLER (16/12, el autor via DEMO: "todos empiezan a reparar en el mismo momento"; eligio UNA BAHIA): se
       // reparan de a uno, en el orden en que llegaron a la base; el resto espera EN COLA (b.cola, render/hud.js) y su reloj no
@@ -1031,7 +1125,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         b.t -= dt;
         if (b.t > 0) continue;
         run.enBase.splice(run.enBase.indexOf(b), 1);
-        run.fallasFlota[b.n] = {};
+        run.fallasFlota[b.n] = {}; fallasPend[b.n] = [];
         (run.flota = run.flota || [])[b.n] = { fuel: 100, tanque: null, integ: 100, escudo: 1, escudoT: 0, msl: run.mslMax || 1,
           chapitas: run.chapitasMax, gastoRef: run.gastoLider };
         run.lives++; run.orden.push(b.n);
@@ -1046,6 +1140,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         run.fallasFlota[n] = r.fallas;
         beep(160, 0.12, 'sawtooth', 0.05, -60);
         tagAvion(n, T('falla_esquirla'), P.warn, textoFallas({ [r.sistema]: r.fallas[r.sistema] || 3 }, getLang()));
+        fallaMia(r.sistema);
       }
     }
 
@@ -5794,7 +5889,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       if (suelto() && run.sinCanon && !run.nuncaCanon && pichon.includes('canon')) run.sinCanon = false;
       libretaEnRun();
       // LAS FALLAS: corrida nueva, cada avion tira su dado (siguienteBlanco tira la suya despues de traer la flota)
-      if (suelto() && !encadena) { tirarFlota(); esquirlasVistas = 0; tallerPend = true; esperaPend = false; }   // (13/12: al taller recien despegados, ver stepFallas)
+      if (suelto() && !encadena) { tirarFlota(true); esquirlasVistas = 0; tallerPend = true; esperaPend = false; }   // (13/12: al taller recien despegados, ver stepFallas)
       topeColgado();
       if (run.mslMax) run.msl = run.mslMax;
       // MUSICA: campaña usa game.mp3; ciclo y supervivencia mantienen la pista elegida en el
@@ -7136,7 +7231,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // la de la ultima campaña, MOMENTUM incluido). El salto de un blanco al otro del ciclo no cuenta.
       if (suelto() && !encadena) { director.reiniciar(); oleadaVista = 0; pichon = []; cartasRun = []; bancoProx = bancoKm(); bancoPend = 0; bancoOffer = null; run.chanchaGratis = 0; run.itbN = 0; run.neptuneN = 0; itbBlanco = itbMisil = null; run.peru = null; run.peruHud = null; }
       // LAS FALLAS Y LA BASE son de la corrida (resetRun no los conoce: sin esto pasaban a la campaña)
-      if (!encadena) { run.fallasFlota = null; run.enBase = null; run.fallasAlerta = null; run.esquirlas = 0; run.esquirlaT = undefined; }
+      if (!encadena) { run.fallasFlota = null; fallasPend = []; run.tierra = null; run.humoMio = null; run.enBase = null; run.fallasAlerta = null; run.esquirlas = 0; run.esquirlaT = undefined; }
       // LA SAL DEL PARABRISAS es de la salida (systems/salitre.js): el blanco encadenado del CICLO la conserva
       if (!encadena) { run.sal = 0; run.salAviso = false; run.lavaK = 0; logroSal = false; }
       logroCarga = false; logroMv = null; logroExo = null;
@@ -9808,12 +9903,18 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         const t = islas.climaAhora().temp, k = frio.arranqueK(t);
         if (!run.fallasFlota) run.fallasFlota = [];
         const fk = perfilDe(PLANES[selPlane] && PLANES[selPlane].key).fallasK * k;
-        run.fallasFlota[alMando(run)] = tirarFallas({}, Math.random, fk, noTiene());
-        const tx = textoFallas(fallasDe(alMando(run)), getLang());
+        const yo = alMando(run); fallasPend = []; fallasReloj = 0; fallasUlt = -99; fallasDijo = false; fallasCargo = false;
+        run.fallasFlota[yo] = tirarFallas({}, Math.random, fk, noTiene());
+        // (23/12) el dado es el mismo; salvo en el LIBRO, la mayoria aparece despues, en vuelo (data/fallas_momento.js)
+        if (!libro) { const r = repartirTirada(run.fallasFlota[yo], { inicio: true }); run.fallasFlota[yo] = r.vis; fallasPend[yo] = r.pend; }
+        const tx = textoFallas(fallasDe(yo), getLang());
         // (23/12) espera a que se vaya ZONA DE RADAR ARGENTINO, que entra en el mismo momento y lo sacaba de la pila
         if (tx) fallasAviso = { t: run.t + 4.5, clave: k > 1 ? 'frioArranque' : 'falla_avion', tx };
       }
       if (fallasAviso && islas.enPasillo() && S.state === 'play' && run.t >= fallasAviso.t) { avisoArranqueFallas(fallasAviso.clave, fallasAviso.tx); fallasAviso = null; }
+      if (islas.enPasillo() && fallasFrioHechas && !libro && S.state === 'play') { stepFallasVuelo(dt);
+        for (const a of (run.fallasAlerta || [])) if (!a.son && run.t >= a.t) { a.son = true; sfxOne(FALLA_ALERTA.SFX); }
+        if (run.fallasAlerta && run.fallasAlerta.every(a => run.t > a.t + duraFallaAlerta(a))) run.fallasAlerta = null; }
       if (islas.enPasillo()) run.falCanon = falla('canon');   // el banco suelto: umbrales de puntos y la apertura en un momento seguro
       // (…recien AL SALIR de la zona sin radar del arranque — 18/10, el autor: "en POR LA PATRIA se escucha el
       // radar apenas arranca, en la zona fuera de radar, y no se ve": el sonido salia al empezar a volar y
@@ -9955,6 +10056,8 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       }
 
       // EL DESPEGUE JUGABLE: la carrera con el gas (core/despegue.js) en vez de la animacion
+      if (run.humoMio) stepHumoMio(dt);
+      if (run.tierra) stepTierra(dt);   // (23/12: los que no despegan)
       if (S.state === 'takeoff' && carrera) { pasoDespegue(dt); return; }
       // LAS ETAPAS SIN CARRERA (2 y 3) TAMBIEN ARRANCAN EN PAUSA (21/11, el autor: "en las etapas debe arrancar en pausa con
       // el texto amarillo arriba y el primer dialogo de pausa"): el tutorial corre desde la pista, y el rotulo se va al
@@ -10001,6 +10104,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
           const slots = formationSlots(run.squad);
           for (let i = 0; i < slots.length; i++) {
             const pu = puestoFormacion(slots, i, plane.x, plane.y, run.t);
+            if (run.tierra && run.tierra.orden && run.tierra.marcas[run.tierra.orden[1 + i]] !== undefined) continue;   // (el que no despega no levanta polvo)
             if (pu.y < 2.5) polvo(pu.x, PZ + pu.dz, 0.45);
           }
         }
@@ -12246,6 +12350,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       for (const m of missiles) if (m.tipo === 'aim9' && m.z < PZ) drawAim9(m);
       // …Y LAS CHAPITAS: la nube sale del avion y se queda atras, entre vos y la camara
       drawChapitas();
+      if (run.humoMio) for (const q of run.humoMio.p) squadRender.humoMotor(q, Math.max(0, Math.min(1, (q.z - EN_TIERRA.MIO.CERCA) / (EN_TIERRA.MIO.LEJOS - EN_TIERRA.MIO.CERCA))));   // (23/12: fallo el mio)
       // …Y LA RAFAGA: el aro del punto fijado y los tiros que todavia vienen de atras (render/aden.js)
       for (const a of caza.avisosAden()) drawAvisoAden(a);
       for (const a of islas.avisosAden()) drawAvisoAden(a);   // (LAS ISLAS: los Harriers del mapa, harriers.js)
@@ -12259,8 +12364,8 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         // que se vean al menos y desaparezcan como el resto… van a suceder estos despegues compuestos"): el avion elegido
         // del libro declara `despeganCon` ([{ plane, n }]) y van en las filas de atras de la formacion, con su dibujo
         const acomp = acompDespegue();
-        if ((run.squad > 1 || acomp) && cfg.start !== 'air' && !islas.enPasillo() && (S.state === 'takeoff' || (S.state === 'play' && ex !== null)))
-          squadRender.drawFormation({ selPlane, exit: S.state === 'play' ? Math.min(1, ex / squad.EXIT_T) : null, extras: acomp });
+        if ((run.squad > 1 || acomp) && cfg.start !== 'air' && !islas.enPasillo() && (S.state === 'takeoff' || (S.state === 'play' && (ex !== null || run.tierra))))
+          squadRender.drawFormation({ selPlane, exit: S.state === 'play' ? ex === null ? 1 : Math.min(1, ex / squad.EXIT_T) : null, extras: acomp });
       }
 
       // líneas de velocidad — MAS TENUES (8/10, el autor: "transparencia al 50%; algunas mas fuertes si
@@ -13719,6 +13824,8 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     if (typeof window !== 'undefined') {
       window.__puntos = n => { run.score = +n; return run.score; };
       // las fallas: fijar las del avion que vuela (o del numeral n) y leer la escuadrilla
+      // (23/12) lo escondido y la escena de la pista: leerlo, o poner `pend[n]` = [{ id, g, cuando, t }] a mano
+      window.__fallasPend = (q, n) => { if (q) fallasPend[n === undefined ? alMando(run) : n] = q; return JSON.stringify({ pend: fallasPend, reloj: +fallasReloj.toFixed(1), tierra: run.tierra && { ns: run.tierra.ns, t: +run.tierra.t.toFixed(2), humo: run.tierra.humo.length, forma: run.tierra.forma, marcas: run.tierra.marcas, bocanadas: run.tierra.bocanadas, orden: run.tierra.orden, u: run.tierra.u, pos: run.tierra.pos } }); };
       window.__fallas = (f, n) => { if (!run.fallasFlota) run.fallasFlota = []; run.fallasFlota[n === undefined ? alMando(run) : n] = f || {};
         return JSON.stringify({ flota: run.fallasFlota, base: run.enBase, lives: run.lives, orden: run.orden, manda: alMando(run), falCanon: run.falCanon }); };
       // LA ALERTA DE LA ESCUADRILLA CON FALLAS a mano: el cartel y el golpe sobre los numerales `ns` (sin mandarlos al taller)
@@ -14423,6 +14530,8 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         else if (rp.sig === 'sinCarga') { beep(220, 0.1, 'square', 0.04, -60); hud.avisoCaja('radarP', T('radar_sin'), P.dim, 2); }
         else if (rp.sig === 'falla') beep(160, 0.18, 'sawtooth', 0.05, -90);   // (26/11: la falla la dice el reloj del radar, no un cartel)
         else if (rp.sig === 'bajo') cartel(T('radar_bajo'), '#5ab4ff', T('radar_bajo_sub')); }
+      // LA SONDA SE ROMPE AL CARGAR (23/12, stepFallasVuelo): antes de la primera gota, asi la cuenta de siempre ya la ve
+      if (ch.carga > 0 && !fallasCargo && fallasPend.length) { fallasCargo = true; stepFallasVuelo(0); }
       // (LA SONDA FLOJA, PLAN_FALLAS: carga mas lento — leve al 60%, media al 35%)
       if (ch.carga > 0) run.fuel = Math.min(100, run.fuel + ch.carga * [1, 0.6, 0.35, 0][falla('reabast')]);
       // (16/12) la nafta IDEAL de los numerales (systems/flight.js) carga con la chancha, y al LLENO queda en 100

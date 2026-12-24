@@ -1371,7 +1371,8 @@ test('CICLO: al pasar de blanco, CON FALLAS en los que esperan fallados y en nad
   const { FALLA_ALERTA, duraFallaAlerta } = await import('../src/data/tuning.js');
   const tags = () => hud.cajasHud().filter(c => c.id === 'tag').length;
   const nuevoBlanco = () => {
-    run.fallasFlota = []; run.enBase = []; run.tagsAvion = []; run.derribadoTag = null;
+    // (23/12) lo que sale del dado queda escondido hasta su momento (data/fallas_momento.js): los que esperan fallados ya lo estaban
+    run.fallasFlota = [0, 1, 2, 3, 4].map(i => (i && Math.random() < 0.3 ? { canon: 1 } : {})); run.enBase = []; run.tagsAvion = []; run.derribadoTag = null;
     run.squad = 5; run.lives = 5; run.orden = [0, 1, 2, 3, 4];
     w.__cartaExo();   // (cumple el objetivo: en CICLO, otro blanco — siguienteBlanco tira el dado — y sus cartas)
     // LAS CARTAS PRIMERO: con el banco abierto no sale ninguna (run.t corre igual: se consumian atras de las cartas)
