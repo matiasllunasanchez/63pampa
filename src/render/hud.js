@@ -48,6 +48,7 @@ import { cartelesAhora, cartel } from '../core/cartel.js';
 import { avisoDe } from '../core/aviso.js';
 import { TONOS } from '../data/avisos.js';
 import { tituloLogo, anchoTitulo } from './estilo.js';
+import * as chapaRota from './chapa_rota.js';   // (24/12: los avisos de fallas)
 import { cajaMuerte } from '../data/derrotas.js';   // (16/12: la causa corta del avion perdido; 17/12: en dos partes)
 import { plane, cfg, S } from '../core/state.js';
 import { fuerzaUI, azarUI, puntoUI } from './temblor.js';
@@ -2842,7 +2843,7 @@ function drawCartel() {
   if (!enCabina() && lista.some(a => a.c.id === 'tut')) lista = [...lista.filter(a => a.c.id === 'tut'), ...lista.filter(a => a.c.id !== 'tut')];
   if (enCabina()) {
     let alto = 0;
-    for (const a of lista) if (a.k > 0) alto += (a.c.id !== 'tut' ? medAviso(a.c, 1, 0, 104).h + 2 : (a.c.glifos && a.c.glifos.length) || a.c.okF != null || a.c.espera ? FILA_H + (a.c.sub ? CUENTA_H : 0) + 2 : (a.c.sub ? 12 + (a.c.alerta ? 8 : 4) + 2 : 12) + 2) * a.k;
+    for (const a of lista) if (a.k > 0) alto += (a.c.chapa ? chapaRota.medir(a.c.txt, a.c.sub).h + 2 : a.c.id !== 'tut' ? medAviso(a.c, 1, 0, 104).h + 2 : (a.c.glifos && a.c.glifos.length) || a.c.okF != null || a.c.espera ? FILA_H + (a.c.sub ? CUENTA_H : 0) + 2 : (a.c.sub ? 12 + (a.c.alerta ? 8 : 4) + 2 : 12) + 2) * a.k;
     techo = H - 3 - pisoCabina.alto - alto;
   } else pilaX = null;   // (13/12: la pila ya no va al centro — no hay avion que esquivar)
   const techoIni = techo;
@@ -2964,6 +2965,15 @@ function dibAviso(c, m, x, y) {
   if (s) { ctx.font = menuFont(AV.S * z * s.k); ctx.textAlign = 'left'; ctx.fillStyle = TONOS.dato; s.l.forEach((l, i) => ctx.fillText(l, tx1, ty + ((t.l.length - 1) * AV.FT + AV.FS + i * AV.FS) * z)); }
   if (c.prog != null) { const bw = w - m.aire - 4, by = y + h - 4.6; ctx.fillStyle = '#2a3236'; ctx.fillRect(tx1, by, bw, 1.8); ctx.fillStyle = col; ctx.fillRect(tx1, by, bw * Math.max(0, Math.min(1, c.prog)), 1.8); }
 }
+/** LAS FALLAS, PINTADAS EN LA CHAPA ROTA (24/12, render/chapa_rota.js). Entra y se va como los demas; en la cabina se funde en su ventana. */
+function drawAvisoChapa({ c, k }, techo) {
+  const v = avisoDe(c.txt, c.sub, c.col, c.alerta), m = chapaRota.medir(v.tit, v.sub), cab = enCabina(), x = cab ? W / 2 - m.w / 2 : W - VOZ_DER.MARGEN - m.w;
+  if (c.y == null) c.y = techo; c.y += (techo - c.y) * 0.25;
+  pilaW = Math.max(pilaW, m.w); pilaIzq = Math.min(pilaIzq, x);
+  const px = cab ? x : x + (1 - k) * (m.w + VOZ_DER.MARGEN + 6), y = Math.abs(techo - c.y) < 0.2 ? techo : c.y, n0 = placas.length;
+  plate(px, y, m.w, m.h, 'nada'); if (placas.length > n0) placas[n0].cartel = true;
+  ctx.save(); if (cab) ctx.globalAlpha *= Math.max(0, Math.min(1, k)); chapaRota.dibujar(v.tit, v.sub, px, y, m); ctx.restore(); return m.h;
+}
 /** Uno de la pila; devuelve lo que ocupo de alto. En la cabina no corre: se funde, adentro de su ventana. */
 function drawAviso({ c, k }, techo) {
   const cab = enCabina(), m = medAviso(c, 1, 0, cab ? 104 : AV.MAX), x = cab ? W / 2 - m.w / 2 : W - VOZ_DER.MARGEN - m.w;
@@ -2976,6 +2986,7 @@ function drawAviso({ c, k }, techo) {
 /** Los carteles toman la medida de la placa del radar: en el pasillo, fuera de la cabina, con la placa ya dibujada. */
 const enPlacaRadar = () => !islasHud && !enCabina() && !!cajaZona;
 function drawUnCartel(a, techo) {
+  if (a.c.chapa) return drawAvisoChapa(a, techo);
   if (a.c.id !== 'tut') return drawAviso(a, techo);
   // la letra de los avisos no tiene raya (—): quedaba un hueco en «EN RADAR — AL AGUA»
   // …y SIN SIGNOS (28/9, el autor): la caja ya dice que es un aviso — los "! … !" y "¡…!" y los

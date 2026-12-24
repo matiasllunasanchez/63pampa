@@ -992,8 +992,8 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       const g = fallasDe(q.n)[q.p.id]; if (!g) return;
       const tx = textoFallas({ [q.p.id]: g }, getLang()), nom = espera ? squad.pilotName(q.n) : null;
       // (el mio: el reloj ya dice FALLA; el aviso dice QUE fallo, sin repetirlo)
-      if (!espera) { cartel(tx, P.warn, fallasDijo ? null : T('fallas_vuelven'), { ico: 'engranaje' }); fallaMia(q.p.id); }
-      else cartel(T('falla_avion'), P.warn, nom + ': ' + tx + (fallasDijo ? '' : ' · ' + T('fallas_vuelven')), { ico: 'engranaje' });
+      if (!espera) { cartel(tx, P.warn, null, { ico: 'engranaje', chapa: true }); fallaMia(q.p.id); }
+      else cartel(T('falla_avion'), P.warn, nom + ': ' + tx, { ico: 'engranaje', chapa: true });
       fallasDijo = true; albumDescubrir('est:fallas', true);
       run.fallasAlerta = [{ n: q.n, t: run.t, son: false, solo: !espera || queda }];
       if (espera && !queda) { run.orden.splice(run.orden.indexOf(q.n), 1); run.lives--; (run.enBase = run.enBase || []).push({ n: q.n, t: BASE_T }); }
@@ -1018,7 +1018,9 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
      *  parezca un error"; "1 de cada 3 se volvía", docs/sistemas/FALLAS_1982.md): el aviso del arranque lleva siempre esa segunda linea, y la
      *  primera vez destapa la estampita LAS FALLAS, que lo cuenta entero. `lista`: las fallas del avion, si va uno solo. */
     function avisoArranqueFallas(clave, lista) {
-      cartel(T(clave), P.warn, (lista ? lista + ' · ' : '') + T('fallas_vuelven'), { ico: 'engranaje' });
+      // (24/12, el autor: "qe sea una chapa rota y oxicdada de avion con la letra de pintura gastada"; y el "1 de cada 3", afuera: "eso es una nota
+      // historica no aglo del juego" — lo cuenta Juan)
+      cartel(T(clave), P.warn, lista || null, { ico: 'engranaje', chapa: clave === 'base_despegue' || clave === 'falla_avion' });
       albumDescubrir('est:fallas', true); fallasDijo = true; fallasUlt = fallasReloj;
     }
     /** VOLVER A LA BASE [R]: el que vuela se retira (la cinematica del cambio) y entra el siguiente; el que se
