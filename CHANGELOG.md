@@ -16,6 +16,18 @@ anterior y se sube el número que corresponde:
 - **Y (menor):** contenido o funciones nuevas (modos, aviones, mecánicas, pantallas).
 - **Z (parche):** solo arreglos y ajustes, sin nada nuevo.
 
+## 0.34.0 — 23/12/2026 (Steam BuildID: —)
+
+Probada en una Mac. En Windows, todavía no.
+
+- **Fallas:** ahora aparecen en distintos momentos: en la pista, al despegar, en vuelo o al cargar combustible, con humo y un aviso en el momento.
+- **Corrientes de aire:** las que hunden el avión avisan antes de empujar: se ven caer y se oyen. En CONTRARRELOJ ya no aparecen.
+- **Globos del tutorial, con UPGRADE:** dibujados de nuevo: inflados, con costuras, amarras y caritas pintadas con aerosol.
+- **Radar:** la luz del costado es un tubito vertical, alineado con la ventana.
+- **Sonido:** al rozar el agua o el piso, la ráfaga de viento suena entera en vez de volver a empezar a cada instante.
+- **Letras:** dos fuentes que no se usaban, Cochocib y GlimpR, ya no van en el juego. Se sumaron las licencias que faltaban de otras cinco.
+- **Informe de rendimiento:** `rendimiento.txt` suma los 20 peores tirones con la hora y lo que pasaba, y guarda las tres sesiones anteriores. No sale de la computadora del jugador.
+
 ## 0.33.0 — 23/12/2026 (Steam BuildID: 27639590)
 
 - **Logros:** el juego ya cuenta los 19 del lanzamiento. Todavía no se probaron con Steam de verdad.
