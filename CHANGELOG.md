@@ -16,7 +16,7 @@ anterior y se sube el número que corresponde:
 - **Y (menor):** contenido o funciones nuevas (modos, aviones, mecánicas, pantallas).
 - **Z (parche):** solo arreglos y ajustes, sin nada nuevo.
 
-## 0.36.0 — 24/12/2026 (Steam BuildID: —)
+## 0.36.0 — 24/12/2026 (Steam BuildID: 27663945)
 
 Reemplaza a la 0.35.0 y trae todo lo suyo. Probada en una Mac. En Windows y con mandos de verdad, todavía no.
 
