@@ -16,6 +16,15 @@ anterior y se sube el número que corresponde:
 - **Y (menor):** contenido o funciones nuevas (modos, aviones, mecánicas, pantallas).
 - **Z (parche):** solo arreglos y ajustes, sin nada nuevo.
 
+## 0.36.0 — 24/12/2026 (Steam BuildID: —)
+
+Reemplaza a la 0.35.0 y trae todo lo suyo. Probada en una Mac. En Windows y con mandos de verdad, todavía no.
+
+- **Guardar o descartar en OPCIONES:** los cambios se ven y se oyen en el momento, y al salir de una sección el juego pregunta si guardarlos. Si los descartás, todo vuelve a como estaba. Vale desde el menú y desde la pausa.
+- **CONTROLES:** la configuración del joystick o del teclado que estás usando dice EN USO. Mirar otra no la cambia: se elige con USAR ESTA.
+- **Sonidos de las piruetas, a prueba:** las maniobras de costado, las de subir y bajar, el freno y la picada tienen cada una su sonido. Dos toneles seguidos suenan distinto.
+- **Reabastecimiento:** el compañero que carga en la otra manguera se acerca, corrige y emboca la canasta como un avión de verdad. Enganchado se mueve igual que el tuyo.
+
 ## 0.35.0 — 24/12/2026 (Steam BuildID: —)
 
 Probada en una Mac. En Windows, todavía no. Los controles nuevos se probaron con mandos simulados: falta un joystick y un HOTAS de verdad.
