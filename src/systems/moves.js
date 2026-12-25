@@ -292,18 +292,15 @@ export function movesSystem(dt, inp, act) {
   if (E.gsTV && E.mv !== 'gsost') { E.mvTonelV = null; E.gsTV = false; }
   if (!E.mv) return;
   const M = MOVES[E.mv];
-  // LA PIRUETA DEL JUGADOR CORRE EN SEGUNDOS DE VERDAD (25/12, el autor: "cuando hago el derrape en concentracion el avion se
-  // vuelve incontrolable, patinando como si estuviese en hielo"). El avion integra asi la posicion (systems/vuelo.js), pero el reloj de
-  // la maniobra era el del mundo: duraba 3,3 veces mas a velocidad normal, o sea recorria 3,3 veces mas. Ahora recorre y tarda
-  // lo mismo que sin concentracion. `dtM`, el del mundo: las gotas y la barra del radar.
-  const dtM = dt; if (B === plane) dt *= run.tempoRel || 1;
   E.mvT += dt;
   const p = E.mvT / M.dur;
   const dir = E.mvDir;
   // LAS QUE PERSIGUEN UNA ALTURA (el mortal, la cobra invertida, el salto, el tirabuzon al cielo) piden la velocidad que
-  // llega en ESTE paso: `(objetivo - y) / dt`, y tiene que ser el MISMO paso con que se integra la posicion: con otro, el
-  // avion se pasaba del objetivo ×3, rebotaba y en el mortal terminaba a ±3000 m (9/12, con la concentracion)
-  const dtY = dt, dtX = dt;
+  // llega en ESTE paso: `(objetivo - y) / dt`. Con el MOMENTUM (la concentracion, camara lenta) el avion del jugador integra
+  // la altura en segundos de VERDAD (`run.tempoRel`) y el costado con `run.tempoMano` (systems/vuelo.js), asi que el paso
+  // real es mas largo que `dt`: el avion se pasaba del objetivo ×3, rebotaba cada vez mas y en el mortal terminaba a
+  // ±3000 m —la pantalla se rompia— (9/12, medido en RASANTE con la concentracion). Se divide por el paso de verdad.
+  const dtY = dt * (B === plane ? (run.tempoRel || 1) : 1), dtX = dt * (B === plane ? (run.tempoMano || 1) : 1);
 
   // el eje libre: media palanca sobre lo que la maniobra impone
   const sx = M.steer === 'x' ? (inp.r - inp.l) * 30 * STEER_F : 0;
@@ -519,7 +516,7 @@ export function movesSystem(dt, inp, act) {
       const kk = B.y < D.SPRAY_ALT ? canto * (1 - B.y / D.SPRAY_ALT) : 0;
       if (B === plane) run.derrapeAgua = agua ? kk : 0;          // la estela lo marca como patinazo
       if (B === plane && kk > 0.05) {
-        const adentro = -E.mvLado, f60 = dtM * 60;
+        const adentro = -E.mvLado, f60 = dt * 60;
         const sp0 = proj(B.x, 0, PZ);
         const acompana = B.vx * sp0.k * (1 - D.CAM_SIGUE);
         const color = () => agua ? (Math.random() < 0.45 ? '#f4fbff' : Math.random() < 0.6 ? P.foam : P.crest)
@@ -652,7 +649,7 @@ export function movesSystem(dt, inp, act) {
       B.vx = sx * 1.6;                                       // lateral CASI pleno: esquivas a ras
       B.bank = B.vx / 40; B.pitch = B.y > tgt + 2 ? -0.6 : 0;
       E.scrapeT = 0;
-      E.detection = Math.max(0, E.detection - dtM * 0.85);
+      E.detection = Math.max(0, E.detection - dt * 0.85);
       break;
     }
     case 'salto': {

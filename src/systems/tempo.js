@@ -47,7 +47,6 @@ export function toggle(nivel) {
   // (2/12, el autor: "si usas las dos cargas… mientras las dos esten activas el momentum es 1"): la segunda carga ya no
   // baja a lo LENTO — se suma a la que corre, en el mismo nivel 1, y se gastan en fila (dura el doble). `fase` 2 queda
   // sin uso (nivelFase nunca la devuelve)
-  // (25/12: el mundo SI baja a TEMPO_SCALE mientras corren las dos —ver scale()—; el avion ya vuela normal en las dos)
   if (on && fase === 1 && fin >= 1) { fin -= 1; doble = true; return 'mas'; }
   if (on) { on = false; fase = 0; doble = false; meter = fin; return 'off'; }
   if (meter < 1) return 'empty';
@@ -86,8 +85,7 @@ export function tick(dt, inPlay, nivel, rapido = 1) {   // (`rapido`: el tutoria
 }
 
 /** multiplicador del dt del mundo: 1 en tiempo real, TEMPO_SCALE con el poder lanzado. */
-// (25/12) la MAXIMA (las dos cargas en fila) baja el mundo a TEMPO_SCALE; se gastan de a una, asi que dura lo mismo que antes
-export const scale = () => (on ? (doble || fase === 2 ? TEMPO_SCALE : TEMPO_SUAVE) : 1);
+export const scale = () => (on ? (fase === 2 ? TEMPO_SCALE : TEMPO_SUAVE) : 1);
 /** 1 suave, 2 lento, 0 apagado (para el cartel y el HUD). */
 export const nivelFase = () => (on ? fase : 0);
 /** (2/12, el autor: "la concentracion 2 me sacaste la sepia") lo que se VE: 2 con las dos cargas en fila (sepia, estela,

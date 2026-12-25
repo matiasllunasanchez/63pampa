@@ -274,7 +274,7 @@ function vertLibre(dt, G, TH, DIVE) {
     plane.vy += (tgt * reac - plane.vy) * Math.min(1, dt * VERT_FIJA.RESP);
     if (mant) sinGasT = 0;   // al soltarlo, SUAVE arranca su planeo de nuevo (no cae de golpe)
   } else {
-    const r = reac / (run.tempoMano || 1); plane.vy += ((gas ? TH * r : 0) - G - (inp.d ? DIVE * r : 0)) * dt;
+    plane.vy += ((gas ? TH * reac : 0) - G - (inp.d ? DIVE * reac : 0)) * dt;
   }
   // (2/12, STICK_FONDO: con el stick al fondo el tope general tambien se estira, o cortaria el extra a ras del mar)
   const kF = 1 + STICK_FONDO.VEL * Math.abs(inp.fondoY || 0);
@@ -327,12 +327,6 @@ export function flightSystem(dt, deps) {
   // estela, racha, puntaje, colisiones — sigue corriendo igual: la maniobra vive DENTRO del
   // mundo, no lo pausa.
   movesSystem(dt, inp);
-  // EL RELOJ DEL AVION (30/11, el autor: "completo control de avion y velocidad como si volara normalmente"; 25/12, entero): segundos de
-  // VERDAD con la CONCENTRACION (`run.tempoRel` = 1/escala, game.js). Todo lo que hace el AVION va con el —mando, piruetas y su
-  // descanso, camara—; lo que hace el mundo, con `dt`
-  const dtL = dt * (run.tempoRel || 1);
-  // (el descanso de las piruetas —el mareo— tambien: sus marcas se cuentan en `run.t`, que es del mundo)
-  if (dtL > dt) { run.mareoFin = (run.mareoFin ?? -99) - (dtL - dt); run.mareoBloq = (run.mareoBloq ?? -99) - (dtL - dt); }
   // velocidad — el multiplicador y la racha rasante aceleran el avión
   // AVERIAS (core/damage.js): el escalon de daño puede sacarte el turbo y bajar la punta. En el
   // modo de siempre ('squad') y en el visual, `av` es nominal y esto no cambia nada.
@@ -593,17 +587,18 @@ export function flightSystem(dt, deps) {
   // EL TURBO SACRIFICA REACCION (8/10, TURBO en data/tuning.js): con la poscombustion prendida la
   // respuesta de costado y vertical cae a TURBO.REACCION — cuesta mas arrancar, frenar y cambiar de
   // altura. Entra y sale suave (REAC_RATE); los topes de velocidad no cambian.
-  reacT += ((run.boost ? TURBO.REACCION : 1) - reacT) * Math.min(1, dtL * TURBO.REAC_RATE);
+  reacT += ((run.boost ? TURBO.REACCION : 1) - reacT) * Math.min(1, dt * TURBO.REAC_RATE);
   // (REGULADOR, 7/12): los mandos muerden con la velocidad (run.regAut, arriba) — la aceleracion aca, los topes abajo
-  // (25/12) con la CONCENTRACION el mando responde un poco antes (TEMPO_MANO); los topes de velocidad no cambian. En GAS NORMAL
-  // la vertical queda como siempre (vertLibre): alli el empuje pelea contra la gravedad y no es respuesta sino mas motor
-  reac = reacT * (run.regAut || 1) * (run.tempoMano || 1);
+  reac = reacT * (run.regAut || 1);
   // LA MIRA SE ADELANTA CON EL STICK AL FONDO (2/12, STICK_FONDO): va y vuelve suave; suelto, vuelve al centro.
   // La leen el dibujo de la mira (render/plane.js) y el cañon (abajo)
-  { const kM = Math.min(1, dtL * STICK_FONDO.RESP);
+  { const kM = Math.min(1, dt * STICK_FONDO.RESP);
     // (9/12, HOTAS: el hat del stick la corre un poco mientras se lo mantiene — core/input.js hatX/hatY)
     run.miraFX = (run.miraFX || 0) + ((inp.fondoX || 0) * STICK_FONDO.MIRA_X + (inp.hatX || 0) * STICK_FONDO.HAT_X - (run.miraFX || 0)) * kM;
     run.miraFY = (run.miraFY || 0) + ((inp.fondoY || 0) * STICK_FONDO.MIRA_Y + (inp.hatY || 0) * STICK_FONDO.HAT_Y - (run.miraFY || 0)) * kM; }
+  // EL MANDO EN EL MOMENTUM (27/11; 30/11, el autor: "completo control de avion y velocidad como si volara normalmente"):
+  // corre en segundos de VERDAD (`run.tempoRel` = 1/escala, game.js) — costado, altura y gas, como sin momentum
+  const dtL = dt * (run.tempoRel || 1);
   // LOS DOS STICKS DE COSTADO (REGULADOR, 7/12, el autor: "la logica de los sticks sumados para subir y bajar aplicalo para
   // la derecha e izquierda"): el der (el rolido) en el mismo sentido que el izq estira empuje y tope, como en la altura
   const dirX = Math.sign(inp.stickX || (inp.r - inp.l) || 0);
@@ -669,7 +664,7 @@ export function flightSystem(dt, deps) {
   // estelas de viento viven ahora en `systems/moves.js` como las de cualquier otra pirueta; lo
   // unico que queda aca es el orden: la rafaga manda sobre el vx que acaba de escribir el control.
   // El perfil de colision se sigue encogiendo mientras rola — eso lo dice `tight` en el catalogo.
-  run.rollCd = Math.max(0, run.rollCd - dtL);
+  run.rollCd = Math.max(0, run.rollCd - dt);
   // CAYENDO SIN SOSTEN (1/12, el autor: "cuando se le acaba el sosten y empieza a bajar no te das cuenta que estas bajando"):
   // 0..1, cuanto se nota la caida — la leen el dibujo (la trompa abajo y el viento que sube, render/plane.js) y el silbido
   // (systems/audio.js silbidoCaida). Solo en SUAVE (en ESTABLE el sosten es siempre 1) y con nafta: sin nafta es SECO_CAE
@@ -679,9 +674,9 @@ export function flightSystem(dt, deps) {
   if (rollVx !== null) plane.vx = rollVx;
   // EL TIRON DE LA BOMBA RASANTE (16/12, RAS_LIBRE.BUQUE): soltada con el poder, el avion trepa solo por encima del buque
   if (run.tironT > 0) {
-    run.tironT -= dtL;
+    run.tironT -= dt;
     if (plane.y >= RAS_LIBRE.BUQUE.TIRON_ALT) run.tironT = 0;
-    else plane.vy += (RAS_LIBRE.BUQUE.TIRON_VY - plane.vy) * Math.min(1, dtL * 8);
+    else plane.vy += (RAS_LIBRE.BUQUE.TIRON_VY - plane.vy) * Math.min(1, dt * 8);
   }
   // LA AYUDA DEL RASANTE (25/11, RAS_ASIST): con el poder, lo que se te viene encima te corre de costado
   if (rasante.active() && !rasante.libre() && !run.mv) plane.vx = Math.max(-34, Math.min(34, plane.vx + asistRasante() * dt));
@@ -812,7 +807,7 @@ export function flightSystem(dt, deps) {
     // con CONTROL DIRECTO el alabeo es solo la pose: topa en ALABEO_DIRECTO (el del jink, core/horizon.js)
     bankTgt = Math.max(-1, Math.min(1, steerV)) * (cfg.control === CTRL_BANK ? 1 : ALABEO_DIRECTO);
     const vin = inp.u - (agu.enPiso(PZ) ? 0 : inp.d) || (run.gasSube ? 1 : 0);   // -1 pica / 0 / +1 trepa (3/12: el gas a fondo trepa como ↑)
-    run.pitchHold = vin !== 0 ? run.pitchHold + dtL : 0;
+    run.pitchHold = vin !== 0 ? run.pitchHold + dt : 0;
     // (en ESTABLE y SUAVE la trompa sigue el ARRANQUE del stick: VERT_STICK.POSE_*)
     pitchTgt = cfg.vert !== 'gas' ? pitchTarget(vin, run.pitchHold, plane.vy, VERT_STICK.POSE_DEMORA, VERT_STICK.POSE_RAMPA)
       : pitchTarget(vin, run.pitchHold, plane.vy);
@@ -820,7 +815,7 @@ export function flightSystem(dt, deps) {
   const panMano = inp.camAx || (inp.camD + inp.rise) - (inp.camU + (inp.apunta ? 0 : inp.sink));   // [F] apuntando no mueve la camara
   stepVuelo(dt, {
     bank: bankTgt, pitch: pitchTgt, boost: run.boost,
-    pan: cfg.vert === 'reg' ? panRegulador(dtL, panMano) : panMano,
+    pan: cfg.vert === 'reg' ? panRegulador(dt, panMano) : panMano,
     // LA CAMARA DEL PODER RASANTE (RF-04). `cam()` devuelve null cuando el poder no esta puesto,
     // y ahi la cama de vuelo usa el encuadre de siempre — que es lo que hace que `feel` de
     // identico con el poder apagado.

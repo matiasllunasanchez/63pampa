@@ -18,6 +18,7 @@ export const PIEZAS = {
   fuego: true,   // bombas, balas, misiles, sus impactos y la mira de bombardeo (render/fuego_nuevo.js, render/municion_nueva.js, render/mira_bombardeo.js)
   lluvia: true,   // la lluvia en profundidad y el agua en el vidrio (render/lluvia_nueva.js)
   velocidad: true,   // las rayas del aire a fondo (render/velocidad_nueva.js)
+  barrera: true,  // lo supersonico: la campana de vapor, el manto de las alas, el cruce de Mach 1 y su golpe en el agua (render/transonico_nuevo.js)
   mira: true,     // la mira: linea fina y nitida, y avisa cuando le diste (render/mira_nueva.js)
 };
 // `pedido` es lo elegido en OPCIONES; `on`, lo que se dibuja. Se igualan al arrancar cada mision (game.js `reset`): cambiarlo en la

@@ -22,6 +22,7 @@ import { hzSprite, hzWorld } from '../core/horizon.js';
 import { P } from '../data/palette.js';
 import { SOMBRA } from '../data/sombra.js';
 import { sombraVolador } from './sombras.js';   // (11/12: la sombra con la silueta del avion)
+import { alasEn } from './transonico_nuevo.js';
 import { drawCono, drawVaporAla, drawCruce, drawParpadeo } from './mach.js';
 import { luz } from './brillo.js';
 import { drawBorde } from './borde.js';
@@ -45,7 +46,7 @@ import { ALA_PX, ROCIADA_ABRE, ROCIADA_BAJA, ROCIADA_RAS_ABRE, ROCIADA_ALT,
          CORTINA_ABRE, CORTINA_ANCHO, CORTINA_BAJA, CORTINA_RAS_ABRE, CORTINA_N, CORTINA_ALT,
          ROCIADA_TURBO, CORTINA_TURBO, CANTO_AGUA,
          ROCIADA_VERTICE, ROCIADA_FILAS, ROCIADA_REVUELTO, ROCIADA_REVUELTO_V,
-         ROCIADA_RAS_CORTE, AVERIA_TAMBALEO, PIQUE, DERRAPE, METRALLAS, TEMPO_ESTELA, SECO_CAE, RAS_LIBRE, ESQ_CAB } from '../data/tuning.js';
+         ROCIADA_RAS_CORTE, AVERIA_TAMBALEO, PIQUE, DERRAPE, METRALLAS, TEMPO_ESTELA, TEMPO_SCALE, TEMPO_SUAVE, SECO_CAE, RAS_LIBRE, ESQ_CAB } from '../data/tuning.js';
 import { skinOf } from '../data/skins.js';
 import { mezclaHd, encimaHd } from './hojaHd.js';
 import { precalentarAvion } from './precalentar.js';
@@ -1051,10 +1052,9 @@ let estelaReloj = 0, estelaBase = null, estelaDist = 0;   // (estelaBase: la tra
 function estelaMomentum(img, sx, sy, sw, sh, dW, dH, s, zP) {
   const nv = S.state === 'play' ? (run.tempoVisual || 0) : 0;
   if (!nv) { estelaHist.length = 0; estelaReloj = 0; return; }
-  const E = TEMPO_ESTELA, N = E.N[nv];
-  const dtR = 0.3 * Math.min(0.05, (run.dtReal || 0.016) * (run.tempoRel || 1));   // (25/12) el reloj de pared por 0,3: el ritmo de las copias que aprobo el autor (el mundo iba a 0,3), sin atarlo a la escala
+  const E = TEMPO_ESTELA, N = E.N[nv], dtR = Math.min(0.05, run.dtReal || 0.016);
   estelaReloj += dtR;
-  estelaDist += (run.spd || 0) * dtR * 0.3;
+  estelaDist += (run.spd || 0) * dtR * (nv === 2 ? TEMPO_SCALE : TEMPO_SUAVE);
   if (!estelaHist.length || estelaReloj >= E.PASO[nv]) {
     estelaReloj = 0; estelaHist.unshift({ x: plane.x, y: plane.y, d: estelaDist });
     if (estelaHist.length > N + 1) estelaHist.length = N + 1;
@@ -1101,7 +1101,7 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
   // alabeo — rayan la pantalla, no el avion. Por eso se dibujan aca arriba, antes del save() que
   // traslada y rota. Su reloj es propio y corre con el dt real: el cruce no se dilata con el
   // MOMENTUM porque es una cosa que le pasa a la camara, no al mundo.
-  drawCruce(s.x, s.y, Math.min(0.05, run.dtReal || 0.016));
+  drawCruce(s.x, s.y, Math.min(0.05, run.dtReal || 0.016), plane.x, plane.y, zP, geoPorPunto() ? esTierraEn(plane.x, run.dist + PZ) : cfg.terrain === 'land');
   // la sombra con la silueta del cuadro ANTERIOR (la de este se elige mas abajo): su tamaño y su giro respecto del mundo
   let sprS = null;
   if (siluetaPrev && estelaBase) {
@@ -1618,7 +1618,7 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
   // EL CONO TRANSONICO (PLAN_TRANSONICO V2), DETRAS del sprite: es aire condensado alrededor del
   // avion, asi que el avion va adentro de la nube y no tapado por ella. Va aca —antes de las tres
   // ramas de dibujo— para que salga igual con hoja, con sprite viejo o con el fallback de rects.
-  if (alive) drawCono(spW, spH, run.spd, run.t);
+  if (alive) { alasEn(puntasNuevas(), spW, spH, bank); drawCono(spW, spH, run.spd, run.t); }
   if (alive) drawParpadeo(spW, spH, run.spd, run.t);   // Mach 1: el halo que titila (render/mach.js)
   // media altura del CUERPO del avion (sin el aire del frame): a esto se pega la llama del turbo
   if (hoja9D) {

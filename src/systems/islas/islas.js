@@ -300,12 +300,10 @@ export function pasoPasillo(dt) {
   const derrapa = run.mv === 'derrape';
   if (derrapa) pide *= 0.15;
   // LAS MANIOBRAS DE LAS ISLAS (`maniobra`): la media vuelta y la vertical mandan sobre el rumbo y la altura
-  // (25/12) EN SEGUNDOS DE VERDAD, como en el pasillo: con la CONCENTRACION el avion vira y maniobra normal, y el mapa pasa lento
-  const dtA = dt * (run.tempoRel || 1);
-  const man = pasoManiobra(dtA, dt);
+  const man = pasoManiobra(dt);
   // (CON HIELO EN LAS ALAS cuesta virar: el viraje pierde hasta HIELO.CONTROL — systems/frio.js)
-  P3.giro += (pide * (1 - HIELO.CONTROL * (run.hielo || 0)) - P3.giro) * Math.min(1, dtA / GIRO_T);
-  if (!(man && man.rumbo)) P3.yaw += P3.giro * dtA;
+  P3.giro += (pide * (1 - HIELO.CONTROL * (run.hielo || 0)) - P3.giro) * Math.min(1, dt / GIRO_T);
+  if (!(man && man.rumbo)) P3.yaw += P3.giro * dt;
   run.islasLead = -(P3.giro / GIRO_MAX) * LEAD_X;   // (lo suma la camara en systems/flight.js)
   if (!derrapa) {
     // LO QUE CORRIO EL DERRAPE PASA AL MAPA: el avion y la camara quedan donde estaban en el mundo (P3 se corre lo que
@@ -750,7 +748,7 @@ function soltarPose() {
   P3.manPitch = 0; P3.manRoll = 0;
 }
 /** Un cuadro de la maniobra en curso: corre el rumbo, la altura y la pose; devuelve { rumbo, avanza } o null. */
-function pasoManiobra(dt, dtM = dt) {   // `dt` el del avion, `dtM` el del mundo (lo que avanza sobre el mapa)
+function pasoManiobra(dt) {
   const M = P3.man;
   P3.manPitch = 0; P3.manRoll = 0;
   if (!M) { manDzV += (0 - manDzV) * Math.min(1, dt * 3); return null; }
@@ -781,7 +779,7 @@ function pasoManiobra(dt, dtM = dt) {   // `dt` el del avion, `dtM` el del mundo
       giro += Math.PI * e;
       P3.yaw = M.yaw0 + Math.PI * e * M.lado;
       // el avance va por la vuelta, en el rumbo de entrada: cos(vuelta) — adelante, cero en la vertical, atras al pasarla
-      const v = run.spd * U * VEL_MAPA * dtM, c = Math.cos(gv * Math.PI / 180);
+      const v = run.spd * U * VEL_MAPA * dt, c = Math.cos(gv * Math.PI / 180);
       P3.x += Math.sin(M.yaw0) * v * c; P3.z -= Math.cos(M.yaw0) * v * c;
       avanza = 0;
       M.gv = gv;

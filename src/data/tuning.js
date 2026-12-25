@@ -642,22 +642,15 @@ export const CH_SALIDA = 2.6;    // s que tarda en irse por arriba una vez que t
 
 // (25/11, el autor: "no esta ralentizando lo suficiente, duplicar la lentitud"): las dos fases a la MITAD de la
 // velocidad que tenian — eran 0.6 la suave y 0.35 la lenta
-// (25/12, el autor: "casi como el efecto de Quicksilver en X-Men… con concentracion maxima es esa, y con concentracion comun
-// es la mitad o un poquito menos, pero que te permita frenar el tiempo y resolver alguna situacion"): era 0.175 (y sin uso
-// desde el 2/12: la maxima corria a TEMPO_SUAVE) y 0.3
-export const TEMPO_SCALE = 0.10;   // CONCENTRACION MAXIMA (las dos cargas): el mundo casi quieto
+export const TEMPO_SCALE = 0.175;   // el mundo a ~1/6: el lento de verdad
 // EL PRIMER NIVEL (21/11, systems/tempo.js): mas suave que el de siempre; el segundo toque baja a TEMPO_SCALE
-export const TEMPO_SUAVE = 0.22;
+export const TEMPO_SUAVE = 0.3;
 // EL AVION GANA AL TIEMPO, por nivel (28/11, el autor: "en el momentum 1 el avion solo debe moverse mas rapido… y el
 // nivel 2 mas todavia"): la velocidad de COSTADO del avion en segundos de verdad, contra la normal. El mundo va lento;
 // el avion, mas rapido que sin momentum. (game.js run.tempoMano, systems/vuelo.js)
 // (30/11, el autor: "completo control de avion… como si volara normalmente, solo que el tiempo esta lento"): igual que sin
 // momentum en los dos niveles — el avion vuela normal y el mundo va lento
-// (25/12, el autor: "el avion se vuelve incontrolable… patinando como si estuviese en hielo"): TODO lo del avion —vuelo, piruetas,
-// camara— corre en segundos de verdad (`run.tempoRel`), y la ventaja no es ir mas rapido sino RESPONDER antes: cuanto mas
-// muerden el arranque y el freno del mando, por lo que se ve (0 apagada, 1 comun, 2 maxima). Los topes de velocidad son los
-// de siempre: frena en menos lugar, no se pasa. (game.js run.tempoMano, systems/flight.js)
-export const TEMPO_MANO = [1, 1.15, 1.25];
+export const TEMPO_MANO = [1, 1, 1];
 // LA ESTELA ESTROBOSCOPICA del avion con momentum (render/plane.js): copias que quedan donde estuvo, cada PASO s de
 // reloj de pared, N por nivel, con alfa que se apaga
 // (16/12, el autor: "ni las note"; mas fuertes): ATRAS_K m de pantalla por m de mundo, con tope ATRAS (las copias quedan

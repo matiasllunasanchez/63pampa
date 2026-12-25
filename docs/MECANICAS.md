@@ -311,13 +311,13 @@ La nota es **justificada**, **débil** o **sin razón**.
 
 ### CONCENTRACIÓN / MOMENTUM (tecla 4, la cámara lenta del jugador)
 
-- **Qué es:** parte el tiempo del mundo: el mundo va a x0,22 (común) o x0,10 (máxima, las dos cargas) y todo lo del avión —mando, piruetas, cámara— corre en segundos de verdad. El mando responde un 15 % / 25 % antes, con los mismos topes de velocidad (`TEMPO_MANO`). (25/12/2026)
+- **Qué es:** parte el tiempo del mundo: el mundo va a x0,3 y el avión vuela normal (`TEMPO_MANO = [1,1,1]`).
 - **Cómo se dispara:** tecla 4. La barra junta hasta **2 cargas**, que se llenan con **tiempo de vuelo** (no con puntos): 14 s por carga al nivel 0, bajando hasta 7 s con mejoras. Cada carga dura 4,8 s (nivel 0) y llega hasta 8 s. Un segundo toque con la otra carga lista las encadena (dura el doble; se ve sepia, "CONCENTRACIÓN MÁXIMA"). Otro toque lo corta y se pierde lo que se estaba gastando. Fuera del pasillo jugable no carga.
 - **Qué cuesta:** en los modos sueltos (PATRIA, CICLO), 800 puntos por lanzarlo (`COSTOS.momentum`). Además, **los puntos que ganás adentro valen menos**: x0,75, y x0,5 en la máxima (`PUNTOS_K.CONC`, `game.js:13255`).
 - **Qué da:** tiempo de reacción para esquivar, apuntar o acertar la ventana de suelta. El comentario de `BL.VENTANA` dice que el ralentí del clímax es a propósito "el MOMENTUM, que la use si quiere".
 - **Con qué se conecta:** no se lanza durante el lento del clímax (`blancoSys.lento()`). Muerte, relevo o clímax lo cortan, pero la carga sobrevive. La mejora del banco (nivel) acorta la recarga.
 - **Por modo:** gratis fuera de los modos sueltos. En el tutorial hay una veda propia (`tutVeda('momentum')`).
-- **Refs:** `systems/tempo.js`, `data/tuning.js:626-673` (TEMPO_SCALE 0,10, TEMPO_SUAVE 0,22, TEMPO_NIVELES), `game.js:7033-7039`, `data/tuning.js:446`.
+- **Refs:** `systems/tempo.js`, `data/tuning.js:626-673` (TEMPO_SCALE 0,175 ya sin uso, TEMPO_SUAVE 0,3, TEMPO_NIVELES), `game.js:7033-7039`, `data/tuning.js:446`.
 - **¿Está justificada?** (1) Cuándo gastar una carga: ante un muro de misiles, en la suelta. (2) Ganás margen; perdés puntos (800 + entre 25 y 50 % de lo que hagas adentro). (3) Un jugador hábil probablemente no lo usaría: no da nada que no sea supervivencia, y encima resta. **Débil:** es un "botón de pánico" que cobra doble y no abre ninguna jugada nueva (depende del juego, no verificado).
 
 ### El lento automático del clímax (la suelta sobre el buque)

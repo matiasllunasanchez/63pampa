@@ -13,14 +13,18 @@
 import { ctx, px } from './ctx.js';
 import { P } from '../data/palette.js';
 import { cfg } from '../core/state.js';
+import { run } from '../core/run.js';
 import { conoAmt, vaporAmt, parpadeoAmt } from '../core/mach.js';
-import { CONO_HZ, PARPADEO_HZ, PARPADEO_APAGA } from '../data/tuning.js';
+import { upgrade } from '../core/upgrade.js';
+import { campanaNueva, mantoNuevo, huella, cruceNuevo, T_CRUCE } from './transonico_nuevo.js';
+import { CONO_HZ, PARPADEO_HZ, PARPADEO_APAGA, M_CONO, A_MAR, KMH_U } from '../data/tuning.js';
 
 /** LA RESPIRACION del cono. El regimen transonico es INESTABLE: la nube se forma, se aprieta,
  *  revienta y se rehace. Sin esto el cono es una calcomania pegada al avion — que es exactamente
  *  lo que el plan §5.3 prohibe.
  *
  *  Dos senos desfasados y no uno: con uno solo el latido es un metronomo, y se nota. */
+const SPD_VAPOR = M_CONO * A_MAR / KMH_U;   // en 'solo vapor' el manto no suma lo del cono
 const respira = t => 0.78 + 0.16 * Math.sin(t * CONO_HZ * 6.283) + 0.06 * Math.sin(t * CONO_HZ * 2.7);
 
 /** EL CONO (V2): la nube de Prandtl-Glauert envolviendo el fuselaje.
@@ -35,6 +39,7 @@ const respira = t => 0.78 + 0.16 * Math.sin(t * CONO_HZ * 6.283) + 0.06 * Math.s
  */
 export function drawCono(spW, spH, spd, t) {
   if (cfg.mach !== 'todo') return;   // 'vapor' deja solo lo veridico; 'off' apaga todo
+  if (upgrade('barrera')) return campanaNueva(spd, t);   // (25/12: la campana nueva trae adentro el parpadeo de Mach 1)
   const k = conoAmt(spd);
   if (k <= 0.01) return;
   const r = respira(t);
@@ -78,7 +83,7 @@ function nube(rx, ry, pared, ancho, a, t, hz, paso = 0.75) {
  *  de las alas tienen su propio salto, desfasado, para que no prenda todo junto como una lampara. */
 const hashP = n => { const h = Math.sin(n * 12.9898 + 4.1) * 43758.5453; return h - Math.floor(h); };
 export function drawParpadeo(spW, spH, spd, t) {
-  if (cfg.mach !== 'todo') return;
+  if (cfg.mach !== 'todo' || upgrade('barrera')) return;
   const k = parpadeoAmt(spd);
   if (k <= 0.01) return;
   const salto = Math.floor(t * PARPADEO_HZ);
@@ -119,6 +124,7 @@ export function drawParpadeo(spW, spH, spd, t) {
  */
 export function drawVaporAla(spW, spH, spd, g, t) {
   if (cfg.mach === 'off') return;
+  if (upgrade('barrera')) return mantoNuevo(cfg.mach === 'todo' ? spd : Math.min(spd, SPD_VAPOR), g, t);
   const k = vaporAmt(spd, g);
   if (k <= 0.02) return;
   const N = 5;
@@ -166,9 +172,12 @@ const CRUCE_T = 1.1;
  *   · EL ESTALLIDO DE VAPOR: la campana de condensacion aparece de golpe, densa, y se abre y se deshace en jirones.
  *   · LAS RAYAS, cortas y pocas: la velocidad, no fuegos artificiales.
  *  @param dt segundos reales del cuadro (el reloj es propio, no el del mundo dilatado) */
-export function drawCruce(cx, cy, dt) {
+export function drawCruce(cx, cy, dt, x, y, zP, seco) {
+  const nuevo = upgrade('barrera');
+  if (nuevo && cfg.mach === 'todo') huella(x, y, zP, run.spd, run.t, seco);
   if (cruceT < 0) return;
   cruceT += dt;
+  if (nuevo) { if (cruceT > T_CRUCE) cruceT = -1; else cruceNuevo(cruceT, cx, cy, x, y, zP, seco); return; }
   if (cruceT > CRUCE_T) { cruceT = -1; return; }
   onda(cx, cy, cruceT, 1);
   if (cruceT > 0.09) onda(cx, cy, cruceT - 0.09, 0.55);
