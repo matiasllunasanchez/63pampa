@@ -16,6 +16,28 @@ anterior y se sube el número que corresponde:
 - **Y (menor):** contenido o funciones nuevas (modos, aviones, mecánicas, pantallas).
 - **Z (parche):** solo arreglos y ajustes, sin nada nuevo.
 
+## 0.35.0 — 24/12/2026 (Steam BuildID: —)
+
+Probada en una Mac. En Windows, todavía no. Los controles nuevos se probaron con mandos simulados: falta un joystick y un HOTAS de verdad.
+
+- **Joystick:** tres configuraciones a elegir en CONTROLES. La 1 es nueva (R3 elige el arma), la 2 es la de siempre y viene puesta, y la PERSONALIZADA se arma botón por botón.
+- **Teclado, mouse y HOTAS:** SOLO TECLADO, TECLADO + MOUSE y JOYSTICK / HOTAS, con láminas y botones dibujados de nuevo. El teclado también se puede personalizar.
+- **Buques, con UPGRADE:** se rompen donde pega el golpe: palos, radares, chimeneas, grúas. Hay marineros en cubierta que tiran y apagan el fuego. Si la bomba abre un agujero grande que lo atraviesa, se puede pasar por ahí.
+- **Bombas:** ¡LE ERRASTE! sale debajo del avión y dice por qué, y cada resultado tiene su explicación y su sonido.
+- **Exocet:** cuando le pegan se ve el daño en el misil y suena una alarma, en vez de un cartel.
+- **Disparos:** salpican al pegar en una ola y levantan tierra en los cerros. Puentes dibujados de nuevo.
+- **Eyección en los modos de puntos:** se puede saltar cuando uno quiera, y saltar a tiempo suma puntos.
+- **CICLO:** si chocás contra el buque, el avión que sigue ataca al mismo.
+- **PERDISTE:** se turnan Juan, Pichón y el Turco. Las frases del Turco están a prueba.
+- **LAS ISLAS:** la vista se elige en OPCIONES: de atrás, primera persona o desde arriba.
+- **Tutorial:** textos más cortos, sin olas mientras se aprende a volar rasante, y los controles en carteles aparte. En LAS ISLAS se cuenta cada cosa cuando pasa.
+- **Música de ATAQUE AL INVENCIBLE:** ÚLTIMA CHANCE, en tres versiones, a prueba. La 3 acompaña los momentos de la misión.
+- **Cartas:** dibujos nuevos.
+- **Fallas:** los avisos van en una chapa rota y oxidada.
+- **Letras:** Special Gothic y Shadows Into Light Two reemplazan a dos cuya licencia no dejaba claro el uso comercial.
+- **Rendimiento:** la etapa 3 del tutorial arma antes lo que hacía al atacar y usa menos memoria. Medido en una Mac.
+- **Ícono nuevo.** El arranque muestra la versión real del juego.
+
 ## 0.34.1 — 24/12/2026 (Steam BuildID: —)
 
 La 0.34.0 con un solo ajuste. Probado con un mando simulado, no con uno real.
