@@ -198,6 +198,7 @@ import { drawChispasAvion } from './render/chispas.js';
 import { solSombra } from './render/sombras.js';
 import { drawVientoAvion, resetVientoAvion, vientoAvionEstado } from './render/vientoAvion.js';
 import { bombaCae, misilNuevo, enciende } from './render/municion_nueva.js';   // (23/12, UPGRADE)
+import { hayVelo, porDelante, conOpacidad } from './render/fx_cerca.js';
 import { fuegoNuevo, dibujaImpactos, trazadora as rayaNueva, SUYA } from './render/fuego_nuevo.js';
 import { drawExocet, drawZonaExo, drawExocetVuelo } from './render/exocet.js';   // (5/12: el Exocet pilotable)
 import { drawRadarSE } from './render/radarSE.js';   // (5/12: el radar del Super Etendard marca todo)
@@ -274,7 +275,7 @@ const VUELO_UNA = ['play', 'takeoff', 'relevo', 'momentum', 'arena', 'pasada', '
 import { stepRain, stepSpray, drawRain, RAIN_N, modoNieve, lluviaRapida } from './render/rain.js';
 import { drawViento } from './render/viento.js';
 import { geoExterna } from './core/geografia.js';
-import { stepFog, resetFog, inBank, bankLeft, tookEntry, takeExit, fogFade, fogVis } from './systems/fog.js';
+import { stepFog, resetFog, inBank, bankLeft, tookEntry, takeExit, fogFade, fogVis, fogTop } from './systems/fog.js';
 import * as ruedaLento from './core/rueda_lento.js';
 import { FOG_MOTOR, RAS_LIBRE, alarmaK, KMH_U, CH_VEL, CH_MODO } from './data/tuning.js';
 import { setNiebla, luzDelCielo } from './render/borde.js';
@@ -9620,6 +9621,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     const RELEVO_ATRAS = { M: 350, MIN: 600, VER: 0.7, VUELA: 0.8, CERCA: 4 };
     const RELEVO_NEGRO = { VER: 0.6, BAJA: 0.45 };   // s despues del primer tiempo · s hasta el negro (vuelve con el fundido de 1,4 s)
     let reencareD = null, negroRelevo = 0;
+    const fxCerca = [];   // (25/12) lo que revienta cerca, en este cuadro: se pinta delante de la niebla (render/fx_cerca.js)
     /** EL QUE ENTRA, mientras la camara vuelve para atras (RELEVO_CORTE 'atras'): null = no se dibuja; un numero = el corrimiento
      *  de profundidad con que se dibuja (negativo: mas cerca del lente). Fuera de ese relevo, 0. */
     function entraAtras() {
@@ -12189,7 +12191,13 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       const capasMundo = [];
       const ola = tomaSalpicon(); if (ola > 0) salpiconSfx(ola * ola);   // (23/12: la ola que te salpica la pantalla, mas fuerte cuanto mas cerca — render/salpicon_ola.js)
       const pego = pasoChoque(); if (pego > 0) { salpiconSfx(0.5 + 0.5 * pego); run.shake = Math.min(6, run.shake + 0.8); }   // (el agua del avion contra los cascos: render/choque_agua.js; lo que ya cruzaste va DESPUES del avion)
-      for (const o of all) if (o.z > 3 && !yaPaso(o) && !(eyecVista && o === eyecVista.o)) capasMundo.push({ z: o.z, que: o.type, f: () => world.tapaAgua(o.z, () => { world.drawObstacle(o); if (lucesK > 0) lucesEnemigo(o, lucesK); if (macizo(o)) dibujaGolpes(o); }) });
+      // (25/12) el fuego, el humo y los pedazos de cerca van tambien DESPUES de la niebla y de las nubes, enteros: render/fx_cerca.js
+      const nieblaYa = { fade: fogFade(), vis: fogVis(), techo: fogTop() }, velo = !islas.enPasillo() && veilNow() <= 0 && hayVelo(nieblaYa, nubeVuelo);
+      for (const o of all) if (o.z > 3 && !yaPaso(o) && !(eyecVista && o === eyecVista.o)) {
+        const capa = { z: o.z, que: o.type, f: () => world.tapaAgua(o.z, () => { world.drawObstacle(o); if (lucesK > 0) lucesEnemigo(o, lucesK); if (macizo(o)) dibujaGolpes(o); }) }, k = velo ? porDelante(o, nieblaYa) : 0;
+        if (k > 0.01) fxCerca.push({ ...capa, f: () => conOpacidad(ctx, k, capa.f) });
+        if (k < 0.99) capasMundo.push(capa);
+      }
       if (pega()) capasMundo.push({ z: PZ + 0.01, f: () => dibujaGotas(PZ, 1e4) });
       if (!nubeVuelo) {
         drawCaza(true, capasMundo);   // (la cola, primera pasada: los Harrier y sus estelas mas lejos que el avion)
@@ -12449,6 +12457,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // igual si el fondo lo pone three) pero ADENTRO del giro: es aire del mundo, rola con el.
       if (!islas.enPasillo()) drawFrenteNiebla();   // la niebla del cruce del FRENTE y su penumbra (render/frente.js)
       if (S.state !== 'arena' && S.state !== 'momentum' && !islas.enPasillo()) world.drawVeil(veilNow());
+      if (fxCerca.length) { pintaCapas(ctx, fxCerca); fxCerca.length = 0; }
 
       // NIEBLA DE GUERRA (cfg.marco, render/marco.js): el velo de los COSTADOS, lo que no es
       // pasillo. Mismo lugar que el cordon —afuera del bloque 2D, adentro del giro— y por la
