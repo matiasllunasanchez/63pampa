@@ -19,6 +19,9 @@ const ESPERA = 1.4;       // segundos entre un paso y el siguiente
 const ESPERA_0 = 0;       // …y antes del primero: NINGUNO (21/11, el autor: "el juego deberia arrancar en pausa")
 const OK_T = 1.1;         // el tilde de una consigna cumplida, antes de pasar a la siguiente
 
+// LA CHARLA DEL VUELO LIBRE (24/12, `charla` del paso): lo ya dicho en la etapa, la escena a medio decir, el silencio que va y lo que paso recien
+const CHARLA_CALMA = 12, CHARLA_VALE = 8;   // s de silencio antes de un tema `calma`; s que un suceso espera a que la radio se calle
+let dichas = new Set(), charlaVa = null, silencio = 0, sucesos = {};
 let tp = 0;   // segundos de practica del paso en curso
 let trabaL = 0;   // lineas ya dichas de `alTrabar` en el paso en curso
 let pasos = [], i = 0, fase = 'espera', t = 0, linea = 0, sub = 0, okT = 0, acum = 0, vistos = {}, base = {}, fin = true;
@@ -36,8 +39,15 @@ let ultAlt = 0;   // la altura de la ultima foto (consigna `alto`)   // (1/12, e
  *  morir, se retoma en el paso donde se cayo). */
 export function empezar(lista, desde = 0) {
   pasos = lista || []; i = Math.max(0, Math.min(desde | 0, Math.max(0, pasos.length - 1))); fin = !pasos.length;
+  if (!(desde > 0)) dichas = new Set();   // (REINTENTAR no repite lo ya contado)
+  charlaVa = null; silencio = 0; sucesos = {}; cartelVa = null;
   entrar();
 }
+// EL CONTROL DE UNA LINEA DE RADIO (24/12, el autor: "Los controles se muestran en mensajes separados"): `cartel: [clave, tecla]` en el paso o en
+// un tema de la charla — sale con la linea y queda hasta que la radio se calla, CARTEL_MIN s como poco
+const CARTEL_MIN = 4;
+let cartelVa = null;
+const conCartel = c => { if (c) cartelVa = { clave: c[0], teclas: c.slice(1), t: 0 }; };
 function entrar() { trabaL = 0; fase = 'espera'; t = 0; linea = 0; sub = 0; okT = 0; acum = 0; dentro = 0; vistos = {}; }
 
 /** ¿Hay un tutorial corriendo y sin terminar? */
@@ -75,6 +85,7 @@ export const misilPractica = () => (!fin && fase === 'practica' && okT <= 0 && p
 /** Lo que el jugador tiene que hacer AHORA, o null: { clave, n, prog, hecho }. `n` es el numero de la
  *  condicion (la altura, los segundos, los obstaculos) y `prog` cuanto lleva, si es de las que se cuentan. */
 export function consigna() {
+  if (!fin && cartelVa && (fase !== 'practica' || pasos[i].libre)) return { clave: cartelVa.clave, n: null, prog: null, hecho: false, ok: 0, tp: 0, teclas: cartelVa.teclas, segs: false, mantener: false };
   if (fin || fase !== 'practica') return null;
   const c = (pasos[i].sigue || [])[sub];
   if (!c) return null;
@@ -257,12 +268,31 @@ function llego(q, s) {
   return true;
 }
 
+/** La linea de la charla que toca ahora, o null. Una por vez, y nunca con la radio ocupada. */
+function charlar(p, s, dt, escenas) {
+  const q = s.isla || {};
+  for (const c of p.charla) if (q[c.si]) sucesos[c.si] = c.queda ? CHARLA_VALE : dt; else if (sucesos[c.si] > 0) sucesos[c.si] -= dt;   // (`queda`: lo de la bomba pasa en un cuadro)
+  if (s.radio) { silencio = 0; return null; }
+  silencio += dt;
+  if (!charlaVa) {
+    const c = p.charla.find(c => !dichas.has(c.id) && (c.calma ? q[c.si] && silencio >= CHARLA_CALMA && !q.peligro
+      : sucesos[c.si] > 0 || (c.o && tp >= c.o && silencio >= CHARLA_CALMA && !q.peligro)));
+    if (!c) return null;
+    dichas.add(c.id); charlaVa = { id: c.id, n: 0 }; conCartel(c.cartel);
+  }
+  const ls = (escenas[charlaVa.id] || {}).lineas || [], ln = ls[charlaVa.n++] || null;
+  if (charlaVa.n >= ls.length) charlaVa = null;
+  silencio = 0;
+  return ln;
+}
+
 /** Un cuadro. `s` = { alt, techo, roza, inp, pasados }; `escenas` = SCENES (para leer las lineas).
  *  Devuelve null o una accion: { tipo: 'decir', linea, foco, teclas } · { tipo: 'mundo', paso } ·
  *  { tipo: 'radio', linea } · { tipo: 'fin', linea }. */
 export function tick(dt, s, escenas) {
   if (fin) return null;
   ultAlt = s.alt || 0; ultRoza = !!s.roza; ultVert = s.vert || null; ultS = s;
+  if (cartelVa && (cartelVa.t += dt) >= CARTEL_MIN && !s.radio) cartelVa = null;
   const p = pasos[i];
   // EL PASO DE UN SOLO MODO (`vert`, 23/11: el sostén de SUAVE): con otro GAS MODO se saltea entero
   if (fase === 'espera' && p.vert && !p.vert.includes(s.vert)) {
@@ -289,7 +319,7 @@ export function tick(dt, s, escenas) {
     if (linea < ls.length) {
       const ln = ls[linea++];
       // (la charla que no enseña va por la radio en vuelo y no frena: data/tutorial.js `B`)
-      if (ln.ingame) return { tipo: 'radio', linea: ln };
+      if (ln.ingame) { conCartel(p.cartel); return { tipo: 'radio', linea: ln }; }
       return { tipo: 'decir', linea: ln, foco: p.foco || [], teclas: teclasDe(p), mando: !!p.mando, demo: p.demo || null };
     }
     fase = 'practica'; tp = 0; sub = 0; acum = 0; dentro = 0; vistos = {}; okT = 0; base = { pasados: s.pasados, rotos: s.rotos, esquivados: s.esquivados || 0, misEsq: { ...(s.misEsq || {}) } };
@@ -303,6 +333,7 @@ export function tick(dt, s, escenas) {
       const ls = (escenas[p.alTrabar] || {}).lineas || [];
       if (trabaL < ls.length) return { tipo: 'radio', linea: ls[trabaL++] };
     }
+    if (p.charla) { const ln = charlar(p, s, dt, escenas); if (ln) return { tipo: 'radio', linea: ln }; }
     const c = (p.sigue || [])[sub];
     if (c) {
       if (okT > 0) {

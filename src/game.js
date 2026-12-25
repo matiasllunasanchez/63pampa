@@ -1666,7 +1666,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     function curMission() { return NIVELES[curLevel]; }
     // LOS AVISOS POR RADIO DE UNA MISION (los de M1: radar, agua, vuelta…) son de la CAMPAÑA: curLevel queda en 0
     // fuera de ella y en POR LA PATRIA hablaba Puma de M1 ("Hoy es gratis; mañana no", 21/11)
-    const avisosMision = () => (gameMode === 'campaign' && curMission() ? curMission().avisos : null);
+    const avisosMision = () => ((gameMode === 'campaign' || (libro && libro.tut)) && curMission() ? curMission().avisos : null);   // (el tutorial, 24/12: no es 'campaign' y sus avisos del buque no sonaban nunca)
     /** Indice de una mision por su id ('m4') o por su numero. -1 si no existe: quien llama decide
      *  que hacer con eso (la sonda contesta null; el selector no puede llegar con un id invalido). */
     const misIdx = id => typeof id === 'number'
@@ -9764,6 +9764,8 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         marca: islas.marcado(), objIslas: !!islas.objetivoDe() && !islas.objetivoDe().vivo,
         vert: cfg.vert,   // (el GAS MODO: el paso del sostén es solo de SUAVE)
         boost: !!run.boost, gas: run.throttle || 0, carga: run.abCarga ?? 1,   // (14/12: la poscombustion del REGULADOR, TUT1_TURBO_REG)
+        // (24/12) lo que pasa en LAS ISLAS, para la charla del vuelo libre de la etapa 4
+        isla: (q => q && Object.assign(q, { medioTanque: cfg.fuelOn && run.fuel <= 50, roto: run.integ <= TUT_ROTO }))(islas.paraCharla()),
         radio: radioOcupada(),   // (la que habla y la que espera turno: la pausa no se abre encima de ninguna)
         // (el tablero entero en pantalla: el paso que marca indicadores lo espera — systems/tutorial.js)
         hud: (S.state === 'play' || S.state === 'landing' || (S.state === 'takeoff' && !!carrera)) && hudEntra >= 1 }, SCENES);

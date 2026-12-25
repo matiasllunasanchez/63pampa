@@ -64,6 +64,8 @@ const envolver = a => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.P
 
 export function reiniciar() { H.length = 0; ult = null; chocado = false; }
 export const activo = () => H.some(h => h.fase !== 'cae');
+/** ¿Alguno te persigue AHORA? (los que vuelven a su circulo no) */
+export const cazando = () => H.some(h => h.fase === 'caza');
 /** Los de la PAC `c`: cuantos vuelan (persiguiendo o volviendo) y cuantos bajaste. */
 export function estadoDe(c) {
   let vivos = 0, bajados = 0, cayendo = 0;

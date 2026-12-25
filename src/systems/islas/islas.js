@@ -130,7 +130,7 @@ export const progreso = () => mundo.progreso();
  *  semilla } }. Sin teatro, sin base, sin correa del borde (fuera del mapa todo es agua) y con LA BUSQUEDA
  *  (systems/islas/busqueda.js). La puerta es game.js `empezarBusqueda`. */
 export function activar(on = true, tut = false, mar = null) {
-  I.on = !!on; I.tut = !!on && !!tut; I.mar = on ? mar : null; I.puesto = false; I.lugar = null;
+  I.on = !!on; I.tut = !!on && !!tut; I.mar = on ? mar : null; I.puesto = false; I.lugar = null; I.tutTraba = I.tutNoEst = I.tutLejos = false;
   busqueda.apagar(); if (!on) geoExterna.on = false;
   objetivo.reiniciar(); teatro.reiniciar(); MARCA.on = false; P3.man = null; soltarPose(); manDzV = 0; clima.reiniciar(); frio.reiniciar();
   if (I.on) mundo.cargar();
@@ -438,7 +438,7 @@ function bombas(dt, m) {
     if (pm.bengala) { aMundo(pm.x, 0, pm.z, _b); objetivo.soltada(pm, _b.x, _b.z, P3.yaw, P3.g); continue; }   // (la bengala no se traba)
     // LA BOMBA TRABADA (21/11, el autor: "tambien hay probabilidades normales de que se trabe la bomba"): no sale del
     // soporte — sigue colgada (vuelve al estante) y se puede volver a intentar
-    if (!I.mar && Math.random() < BOMBA.TRABA) { pmissiles.splice(i, 1); run.msl = (run.msl || 0) + 1; cartel(T('islasTrabada'), P.warn, T('islasTrabadaSub')); continue; }
+    if (!I.mar && Math.random() < BOMBA.TRABA) { pmissiles.splice(i, 1); run.msl = (run.msl || 0) + 1; I.tutTraba = true; cartel(T('islasTrabada'), P.warn, T('islasTrabadaSub')); continue; }
     aMundo(pm.x, 0, pm.z, _b);
     objetivo.soltada(pm, _b.x, _b.z, P3.yaw, P3.g);
   }
@@ -867,6 +867,7 @@ function avisosRadar(dt) {
     // diga LE DISTE A SHEFFIELD"): el nombre recien aca; si era nuestro, se sabe tarde
     else if (e.k === 'le_diste') {
       const amigo = e.bando === 'arg';
+      if (!amigo && ['rebota', 'atraviesa', 'queda'].includes(e.res)) I.tutNoEst = true;   // (la charla del tutorial)
       const sub = amigo ? T('islasEraNuestro') : T('islasGolpe_' + e.res, { d: e.dano || 0 });
       cartel(T(e.res === 'cerca' ? 'islasCasiA' : 'islasLeDiste', { n: buqueTx(tx(e.n)) }), amigo ? P.warn : e.res === 'detona' || e.res === 'exocet_hunde' ? '#7fe07a' : P.accent, sub, { alerta: e.res !== 'balas' && e.res !== 'cerca' });
       if (!amigo && e.res !== 'balas' && e.res !== 'cerca') run.score += e.res === 'detona' || e.res === 'exocet_hunde' ? 6000 : 800;
@@ -975,6 +976,18 @@ export const radarZonaGb = () => enPasillo() && I.puesto && !!teatro.zona().gb;
 /** La zona en la que estas para la EYECCION: 'gb' (radar britanico), 'arg' (el nuestro) o 'neutral'. */
 export const zonaBando = () => { const z = teatro.zona(); return z.gb ? 'gb' : z.arg ? 'arg' : 'neutral'; };
 export const radarZonaArg = () => enPasillo() && I.puesto && !!teatro.zona().arg && !teatro.zona().gb;
+
+/** LO QUE PASA EN LAS ISLAS, para la charla del tutorial (24/12, data/tutorial.js `charla`). Los dos sucesos de la bomba se leen una vez. */
+const CHARLA_BUQUE = 6000, CHARLA_PISTA = 2500, CHARLA_LEJOS = 5000;   // m
+export function paraCharla() {
+  if (!enPasillo() || !I.puesto) return null;
+  const m = teatro.misilCerca(P3.x, P3.z, CHARLA_BUQUE), d = I.pista ? Math.hypot(P3.x - I.pista.x, P3.z - I.pista.z) : 1e9;
+  if (d > CHARLA_LEJOS) I.tutLejos = true;
+  const encima = harriers.cazando(), vienen = teatro.vienen(), o = { tierra: P3.g > 0.3, cat: m === 'cat', wolf: m === 'wolf', encima, vienen,
+    trabada: !!I.tutTraba, noEstallo: !!I.tutNoEst, pista: !!I.tutLejos && d < CHARLA_PISTA, peligro: encima || vienen || !!m };
+  I.tutTraba = I.tutNoEst = false;
+  return o;
+}
 
 /** El avion esta sobre tierra (la eyeccion: caes entre los tuyos o al agua). */
 export const sobreTierra = () => enPasillo() && P3.g > 0.3;

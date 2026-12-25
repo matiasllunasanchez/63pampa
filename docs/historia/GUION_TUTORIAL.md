@@ -93,7 +93,7 @@
 
 *Momento: Al terminar el paso anterior.*
 
-- `TUT1_PAUSA_010` **EL TURCO** *(radio en vuelo)*: Si te olvidás de algo, apretá ⟦PAUSA⟧: en CONTROLES ta todo ordenao.
+- `TUT1_PAUSA_010` **EL TURCO** *(radio en vuelo)*: Si te olvidás de algo, podés pausar. Ahí ta to ordenao.
 
 ### Paso 9 · TUT1_PICADA
 
@@ -112,8 +112,7 @@
 *Momento: Al terminar el paso anterior.*
 
 - `TUT1_RASANTE_010` **PICHÓN** *(pausa)*: Ahora bajá hasta casi tocar el agua: a menos de 5 metros.
-- `TUT1_RASANTE_020` **EL TURCO** *(radio en vuelo)*: ¡OJO! Si la tocás a esa velocidá, te hace pingo. Así que cuidado con las olas.
-- `TUT1_RASANTE_030` **PICHÓN** *(radio en vuelo)*: Si viene una ola, esquivala de costado o subí un toque y volvé a bajar.
+- `TUT1_RASANTE_020` **EL TURCO** *(radio en vuelo)*: ¡OJO! Si la tocás a esa velocidá, te hace pingo.
 
 *El cartel le pide al jugador: «VOLÁ A 5 METROS O MENOS DEL AGUA POR 8 SEGUNDOS».*
 
@@ -138,14 +137,14 @@
 *Momento: Al terminar el paso anterior.*
 
 - `TUT2_RASANTE_010` **PICHÓN** *(pausa)*: Cuando te mantengas en rasante aparecerá una barra naranja: PERFECTO. Si mantenés esa altura por 4 segundos, podés armar el RASANTE perfecto.
-- `TUT2_RASANTE_020` **EL TURCO** *(pausa)*: Luego de los 4 segundos, aparece otra barra con una zona azul. Presioná ⟦RASANTE⟧ cuando la aguja pase esa zona. Cada acierto es una carga.
+- `TUT2_RASANTE_020` **EL TURCO** *(pausa)*: Luego de los 4 segundos, aparece otra barra con una zona amarilla. Dale justo cuando la aguja pase esa zona. Cada acierto es una carga.
 - `TUT2_RASANTE_030` **PICHÓN** *(pausa)*: Cada acierto llena una carga del poder RASANTE. Cuando lo completás, el radar te pierde y el cañón tira solo. Pero esquivá: los golpes duelen igual.
 
 *El cartel le pide al jugador: «VOLÁ A MENOS DE 7,5 METROS POR 4 SEGUNDOS», después «PARA ACTIVAR EL RASANTE, APRETÁ CUANDO LA AGUJA PASA POR EL AZUL».*
 
 *Al cumplir:*
 
-- `TUT2_RASANTE_OK_010` **PICHÓN** *(radio, al cumplir)*: ¡Eso es RASANTE! El radar no te ve. Vos esquivá.
+- `TUT2_RASANTE_OK_010` **PICHÓN** *(radio, al cumplir)*: ¡Eso es RASANTE! El radar no te ve. Si viene una ola, esquivala de costado o subí un toque.
 
 ### Paso 13 · TUT1_TABLERO
 
@@ -197,7 +196,7 @@
 
 *Si el cañón se traba de tanto tirar (una vez en el paso):*
 
-- `TUT2_CALOR_010` **PICHÓN** *(radio en vuelo)*: Se trabó: tiraste de corrido y se calentó. Se enfría solo. Ráfagas cortas, Tero.
+- `TUT2_CALOR_010` **PICHÓN** *(radio en vuelo)*: Se trabó, ya se destraba solo. Mantené un momento y soltá: ni de corrido ni de a un tiro, Tero.
 - `TUT2_CALOR_020` **PICHÓN** *(radio en vuelo)*: La temperatura afecta al cañón: por ejemplo, el frío lo traba.
 
 *Al cumplir:*
@@ -221,9 +220,7 @@
 
 *Momento: Al terminar el paso anterior.*
 
-- `TUT2_TONEL_010` **PICHÓN** *(pausa)*
-  - Joystick: Para esquivar los obstáculos de frente podés hacer una pirueta. Probá tocar dos veces el stick izquierdo para el mismo lado.
-  - Teclado: Para esquivar los obstáculos de frente podés hacer una pirueta. Probá tocar dos veces A, o dos veces D: la misma tecla.
+- `TUT2_TONEL_010` **PICHÓN** *(pausa)*: Para esquivar los obstáculos de frente podés hacer una pirueta. Probá un tonel: una vuelta entera, para el lado que quieras.
 
 *El cartel le pide al jugador: «TONEL: 2 TOQUES BIEN RÁPIDOS PARA EL MISMO LADO».*
 
@@ -235,7 +232,7 @@
 
 *Momento: Al terminar el paso anterior.*
 
-- `TUT2_MISIL_FRENTE_010` **PICHÓN** *(radio en vuelo)*: ¡Eso es un tonel! Hay más de veinte piruetas: las ves todas en la pausa, en CONTROLES.
+- `TUT2_MISIL_FRENTE_010` **PICHÓN** *(radio en vuelo)*: ¡Eso es un tonel! Hay más de veinte piruetas: las ves todas en la pausa.
 - `TUT2_MISIL_FRENTE_020` **PICHÓN** *(pausa)*: Sidewinder de frente: viene derecho a donde estabas.
 - `TUT2_MISIL_FRENTE_030` **PICHÓN** *(pausa)*: Correte al costado, o hacé una pirueta cuando lo tengas encima.
 
@@ -260,6 +257,7 @@
 *Cada vez que el misil de práctica le pega al jugador:*
 
 - `TUT2_MISIL_COLA_TEDIO_010` **PICHÓN** *(radio en vuelo)*: Muy temprano o muy tarde. Esperá el grito. Ahí va otro.
+- `TUT2_MISIL_COLA_TEDIO_010` **PICHÓN** *(radio en vuelo)*: Muy temprano o muy tarde. Esperá el grito. Ahí va otro.
 
 *Al cumplir:*
 
@@ -276,7 +274,6 @@
 
 *Cada vez que el misil de práctica le pega al jugador:*
 
-- `TUT2_MISIL_COLA_TEDIO_010` **PICHÓN** *(radio en vuelo)*: Muy temprano o muy tarde. Esperá el grito. Ahí va otro.
 
 *Al cumplir:*
 
@@ -286,8 +283,9 @@
 
 *Momento: Al terminar el paso anterior.*
 
-- `TUT2_MOMENTUM_010` **PICHÓN** *(pausa)*: La concentración: un toque y el tiempo se pone lento, y vos te movés más rápido. Hay dos cargas: se llenan de a una. Con las dos llenas, otro toque y te dura el doble.
-- `TUT2_MOMENTUM_020` **EL TURCO** *(radio en vuelo)*: Como cuando uno se concentra en serio, vago: todo pasa despacito.
+- `TUT2_MOMENTUM_010` **PICHÓN** *(radio en vuelo)*: Otra forma: con el misil atrás, prendé la poscombustión de golpe y puede que te pierda.
+- `TUT2_MOMENTUM_020` **PICHÓN** *(pausa)*: La concentración: la activás y el tiempo se pone lento, y vos te movés más rápido. Hay dos cargas: se llenan de a una. Con las dos llenas, activala otra vez y te dura el doble.
+- `TUT2_MOMENTUM_030` **EL TURCO** *(radio en vuelo)*: Como cuando uno se concentra en serio, vago: todo pasa despacito.
 
 *El cartel le pide al jugador: «ANDÁ POR DEBAJO DE LOS 10 METROS», después «ACTIVÁ LA CONCENTRACIÓN», después «ESQUIVÁ 2 GLOBOS CON EL TIEMPO LENTO», después «ESPERÁ QUE LA BARRA SE LLENE SOLA».*
 
@@ -360,10 +358,8 @@
 
 *Momento: Al terminar el paso anterior. Espera a que falte menos del 35 % del camino al buque.*
 
-- `TUT3_BLANCO_010` **PICHÓN** *(pausa)*
-  - Joystick: Ahí está el buque. Ponete a su altura, mantené LT para ver la caída y, cuando la mira del buque se ponga amarilla y titile, ¡soltá la bomba con □!
-  - Teclado: Ahí está el buque. Ponete a su altura, apuntá la caída y, cuando la mira del buque se ponga amarilla y titile, ¡soltá la bomba con ENTER!
-- `TUT3_BLANCO_020` **PICHÓN** *(radio en vuelo)*: Sobre el buque, dos barritas se acercan a la zona amarilla. Cuando entran, sale la mira: ¡soltá!
+- `TUT3_BLANCO_010` **PICHÓN** *(pausa)*: Ahí está el buque. Ojo: esto no es un misil, es una bomba, y cae. Subí a unos 12 metros, apuntá y, sin dejar de apuntar, ¡soltala cuando la mira titile en verde!
+- `TUT3_BLANCO_020` **PICHÓN** *(radio en vuelo)*: Desde muy abajo toca el agua antes de llegar. Y en amarillo todavía no: esperá el verde.
 - `TUT3_BLANCO_030` **PICHÓN** *(radio en vuelo)*: Si errás, otra pasada. El casco no se va.
 
 *El cartel le pide al jugador: «BOMBARDEÁ EL BUQUE», después «PEGALE AL BUQUE».*
@@ -416,16 +412,14 @@
 
 *Momento: Al empezar la etapa.*
 
-- `TUT4_HOLA_010` **EL TURCO** *(pausa)*: Esto es Malvinas, Tero. Usá lo que sabés: evitá los radares, los Harrier y no te la pongás contra nada.
-- `TUT4_HOLA_020` **EL TURCO** *(pausa)*: Buscá la base costera, apuntá con la caída de la bomba y ¡largala!
+- `TUT4_HOLA_010` **EL TURCO** *(pausa)*: Esto es Malvinas, Tero. Buscá la base costera y largale la bomba. Te quiero mucho.
 
 ### Paso 2 · TUT4_RADAR
 
 *Momento: Al terminar el paso anterior.*
 
-- `TUT4_RADAR_010` **PICHÓN** *(pausa)*: El cartel de arriba dice tu zona: radar inglés, radar nuestro o fuera de radar.
-- `TUT4_RADAR_020` **PICHÓN** *(pausa)*: En zona inglesa, arriba de 20 metros te ven. Y si te ven, salen los Harrier a perseguirte.
-- `TUT4_RADAR_030` **EL TURCO** *(radio en vuelo)*: Ya sabés: esquivá el misil o bajalos.
+- `TUT4_RADAR_010` **PICHÓN** *(pausa)*: Arriba dice en qué radar estás. En el inglés, a más de 20 metros te ven y salen los Harrier.
+- `TUT4_RADAR_020` **EL TURCO** *(radio en vuelo)*: Ya sabés: esquivá el misil o bajalos de un hondazo.
 
 ### Paso 3 · TUT4_BLANCO
 
@@ -443,12 +437,28 @@
 
 *Momento: Al terminar el paso anterior.*
 
-- `TUT4_FIN_010` **EL TURCO** *(pausa)*: Ya conocés las islas. Otra estrellita.
-- `TUT4_FIN_020` **PICHÓN** *(radio en vuelo)*: Ahora sí, lo sabés todo.
+- `TUT4_FIN_010` **EL TURCO** *(radio en vuelo)*: Ya conocés las islas. Otra estrellita.
+- `TUT4_FIN_020` **PICHÓN** *(radio en vuelo)*: Ahora sí, lo principal lo sabés.
 
 *Al cumplir:*
 
 - `TUT4_FIN_OK_010` **EL TURCO** *(radio, al cumplir)*: Volvé entero, changuito. Hay mate.
+
+### Paso 5 · TUT4_LIBRE: la charla del vuelo libre
+
+*Radio en vuelo, sin frenar. Cada tema una sola vez, cuando pasa lo suyo.*
+
+- `TUT4_RELIEVE_CH_010` **PICHÓN** *(radio en vuelo)*: Los 20 metros se cuentan desde el suelo.
+- `TUT4_CHANCHA_010` **PICHÓN** *(radio en vuelo)*: La Chancha acá es gratis. Llamala a menos de 460.
+- `TUT4_VISTO_010` **PICHÓN** *(radio en vuelo)*: ¡Te vieron! Diez segundos abajo de 20 metros.
+- `TUT4_ENCIMA_010` **EL TURCO** *(radio en vuelo)*: ¡Pa' Puerto Argentino, vago! En nuestro radar no se meten.
+- `TUT4_SEACAT_010` **PICHÓN** *(radio en vuelo)*: ¡Sea Cat! Las chafitas no sirven: quebrá temprano.
+- `TUT4_SEAWOLF_010` **PICHÓN** *(radio en vuelo)*: ¡Sea Wolf! Quebrá de costado a último momento.
+- `TUT4_TRABADA_010` **EL TURCO** *(radio en vuelo)*: Se ha trabao. Tirala de nuevo, vago.
+- `TUT4_NO_ESTALLO_010` **PICHÓN** *(radio en vuelo)*: Le diste, pero no estalló: así no se hunde.
+- `TUT4_PISTA_010` **PICHÓN** *(radio en vuelo)*: Acá no se aterriza. En ARCADE sí: cargás y mejorás.
+- `TUT4_EYECCION_010` **EL TURCO** *(radio en vuelo)*: Si el avión no da más, saltá antes de pegar, vago.
+- `TUT4_EYECCION_020` **PICHÓN** *(radio en vuelo)*: En nuestra zona paga mucho más que en la enemiga.
 
 ## AVISOS (en las 4 etapas)
 
@@ -511,9 +521,7 @@
 ### TUT1_SAL_BAJA
 
 - `TUT1_SAL_BAJA_010` **EL TURCO** *(pausa)*: Limpito el vidrio, ura. Ahora bajá vertical, que acá arriba te ven.
-- `TUT1_SAL_BAJA_020` **PICHÓN** *(pausa)*
-  - Joystick: Igual que para subir, pero al revés: la COBRA con L2 y el stick derecho arriba, y con la trompa parada, el stick izquierdo abajo tres veces.
-  - Teclado: Igual que para subir, pero al revés: la COBRA con SHIFT izquierdo y ↑, y con la trompa parada, S tres veces.
+- `TUT1_SAL_BAJA_020` **PICHÓN** *(pausa)*: Igual que para subir, pero al revés: primero la COBRA y, con la trompa parada, en picada.
 
 ### TUT1_HIELO
 
@@ -560,7 +568,7 @@
 
 ### TUT3_PIRUETAS
 
-- `TUT3_PIRUETAS_010` **PICHÓN** *(pausa)*: Hay más piruetas: están en CONTROLES, en la pausa.
+- `TUT3_PIRUETAS_010` **PICHÓN** *(pausa)*: Hay más piruetas: las ves todas en la pausa.
 - `TUT3_PIRUETAS_020` **EL TURCO** *(radio en vuelo)*: Volvé entero, no desfigurao.
 
 ### TUT3_PIRUETAS_OK
@@ -609,9 +617,3 @@
 
 - `TUT4_MAPA_OK_010` **EL TURCO** *(pausa)*: Ahora seguí la brújula.
 
-### TUT4_EYECCION
-
-- `TUT4_EYECCION_010` **EL TURCO** *(pausa)*
-  - Joystick: Si el avión no da más, eyectate: con la cruceta ◄ la preparás y con ▲ saltás. O L1 y R1 juntos.
-  - Teclado: Si el avión no da más, eyectate: mantené ← y → a la vez, o Q y E juntas.
-- `TUT4_EYECCION_020` **PICHÓN** *(radio en vuelo)*: En tierra te rescatan. En el mar es otra historia.

@@ -44,6 +44,17 @@ export const RED_ARG_T = 5; // s: la nuestra, al entrar a la zona (el cartel, 3 
 export const fuegoCerca = () => !!(T.armado && T.fuego && T.fuegoT > 0);
 /** (sonda) el buque britanico vivo mas cercano a (x, z) */
 export const buqueCerca = (x, z) => T.buques.filter(b => b.vivo && b.bando === 'gb').sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0] || null;
+/** El misil de defensa ('cat' | 'wolf') del buque britanico vivo mas cercano que lo lleve, a menos de `r` m de (x, z); o null. */
+export function misilCerca(x, z, r) {
+  let q = null, d0 = r;
+  for (const b of T.buques) {
+    const M = b.vivo && b.bando === 'gb' && (DEFENSA[b.clase] || DEFENSA.log).medio, a = M && (b.def || M.arma), d = Math.hypot(b.x - x, b.z - z);
+    if ((a === 'cat' || a === 'wolf') && d < d0) { d0 = d; q = a; }
+  }
+  return q;
+}
+/** ¿Viene una PAC que te vio hace poco? (la que ya te perdio esta volviendo) */
+export const vienen = () => T.pac.some(c => c.estado === 'vector') && T.vistoT <= PAC_OLVIDA;
 const T = { armado: false, piezas: [], buques: [], pac: [], soldados: [], trincheras: [], banderas: [], t: 0, radares: [], zona: { gb: null, arg: null, visto: false }, vistoT: 99, eventos: [] };
 let semilla = 1;
 const rnd = () => ((semilla = (semilla * 16807) % 2147483647) / 2147483647);
