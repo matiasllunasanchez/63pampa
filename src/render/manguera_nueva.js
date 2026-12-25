@@ -124,7 +124,7 @@ export function dibujaCita(c, oD, oI, co) {
     const m = { x: x + vx + f[0] * k1, y: y + vy + f[1] * k1, z: c.bz + f[2] * k1 }, tx = ix * 0.9 - (f[3] || 0) * k1, ty = iy * 0.9 - 0.10 * (1 - k1), n = Math.hypot(tx, ty, 1), ac = { x: m.x - tx / n * LARGO, y: m.y - ty / n * LARGO, z: m.z + LARGO / n };
     cano(l > 0 ? oD : oI, c.z, ac, l, k1, flujo); embudo(m, tx, ty, k1 > 0.9); acs[l] = ac; };
   const pt = enTrompa(plane.x, plane.y, PZ); una(c.bx, c.by, c.lado, k, c.conn ? pt : null, c.cargando ? c.t : null);
-  una(c.ox, c.by, -c.lado, kc, co && co.lado !== c.lado ? enTrompa(co.x, co.y, co.z) : null, E.toco[-c.lado] ? c.t + 0.4 : null);
+  una(c.ox, c.by, -c.lado, kc, co && co.va && co.lado !== c.lado ? enTrompa(co.x, co.y, co.z) : null, E.toco[-c.lado] ? c.t + 0.4 : null);
   if (k > 0.05 && c.conn) lanza({ x: pt.lx, y: pt.y, z: pt.z }, plane.x, plane.y, PZ);
   // EL ROCIO: al conectar, al soltar (mas) y un hilito mientras pasa
   E.goteo += dt; const gotea = E.goteo > 0.16; if (gotea) E.goteo = 0;

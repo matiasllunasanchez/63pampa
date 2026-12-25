@@ -7,6 +7,7 @@
 // Recibe `selPlane` (que avion eligio el jugador — estado de menu, vive en game.js) y `viewMouse`
 // (resuelve la mira segun la camara — la camara sigue en game.js). El resto lo lee de los stores.
 
+import { flotar } from '../core/vaiven.js';
 import { costraHielo } from './escarcha.js';
 import { blanco } from '../core/blanco.js';
 import { BL as BL_BLANCO } from '../data/blanco.js';
@@ -74,7 +75,7 @@ let boostSc = 1;   // factor animado del achique por turbo
 //   · HISTERESIS en las filas: se entra a trepada/picada pasado FILA_ENTRA y se sale recien bajo
 //     FILA_SALE — en el borde ya no titila entre dos poses.
 //   · FUNDIDO de fila: al cambiar de cabeceo, el frame viejo se apaga encima del nuevo en FILA_FUNDE s.
-const ALABEO_RAD = 1.05;                       // el alabeo a fondo que traen los frames (~60°, ver muzzles)
+export const ALABEO_RAD = 1.05;                       // el alabeo a fondo que traen los frames (~60°, ver muzzles)
 // (25/11, el autor: "cuando el avion baja y sube siento que el cambio de sprites es demasiado brusco"): el fundido entre dos
 // cabeceos duraba 0,11 s; con 0,32 s se veian DOS AVIONES SUPERPUESTOS ("cuando bajo y subo a veces veo doble aviones") —
 // 0,16 s en S: el de antes se apaga rapido al principio y no queda el fantasma
@@ -225,11 +226,6 @@ function poseEsquive(bank, vy) {
   return null;
 }
 
-const BOB_Y  = 1.5;    // amplitud del bob vertical (px)
-const BOB_X  = 0.75;    // amplitud de la deriva horizontal (px) — desfasada del bob → flota en "8"
-// (8/10, el autor: "un balanceo leve en el eje longitudinal mientras vuela, para que no parezca tan
-// estatico"): era 0.026 y rapido —se leia como temblor—; ahora ~2,6° y LENTO, el aire que mece el ala
-const WOBBLE = 0.045;  // amplitud del balanceo de alabeo (rad, ~2.6°)
 
 /** LA LLAMA DE LA TURBINA. Una sola llama, con INTENSIDAD — no dos efectos distintos.
  *
@@ -1332,16 +1328,13 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
   ctx.save();
   // VUELO VIVO (nunca queda congelado): bob vertical de dos frecuencias + deriva horizontal
   // desfasada (flota en "8") + micro-oscilacion de alabeo de dos armonicos (respira, no es un
-  // metronomo). Todo se apaga fuera de 'play'. Perillas: BOB_Y / BOB_X / WOBBLE (arriba).
+  // metronomo). Todo se apaga fuera de 'play'. Perillas: BOB_Y / BOB_X / WOBBLE (core/vaiven.js `flotar`).
   const alive = S.state === 'play';
-  const bobY = alive ? Math.sin(run.t * 3.1) * BOB_Y * 0.6 + Math.sin(run.t * 1.7) * BOB_Y * 0.4 : 0;
-  const bobX = alive ? Math.sin(run.t * 2.3 + 1.1) * BOB_X : 0;
-  // tres senos desparejos: una ola larga (~7 s) que mece, una media que la desordena y el pulso
-  // rapido de antes, chiquito — nunca se repite igual y nunca se lee como metronomo
+  const fv = alive ? flotar(run.t) : null, bobY = fv ? fv.y : 0, bobX = fv ? fv.x : 0;
   // el vaiven es del AIRE: en el carreteo del despegue el avion va quieto sobre las ruedas, y el vaiven
   // entra a la par que se recoge el tren (autor, 8/10)
   const enAire = S.state === 'takeoff' ? 1 - run.gear : 1;
-  const wob  = alive ? (Math.sin(run.t * 0.9) * 0.55 + Math.sin(run.t * 1.7 + 0.7) * 0.3 + Math.sin(run.t * 3.7) * 0.15) * WOBBLE * enAire : 0;
+  const wob  = fv ? fv.rol * enAire : 0;
   // EL TAMBALEO DEL AVION ROTO (pedido del autor 1/10): con la integridad en AVERIA_HUMO o menos, las
   // alas se bambolean — dos senos rapidos y desparejos, que no lean como el vaiven de siempre — y
   // crece hacia el cero. Va sumado a `wob`, asi lo ve tambien la estela de punta de ala.

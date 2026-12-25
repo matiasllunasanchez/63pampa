@@ -14,6 +14,7 @@
 // arriba, deriva lento, y meterse en la caja detras de la canasta es pilotaje. Ella no abandona
 // jamas — no muere, no aborta, no colisiona. El eslabon debil de la cita sos vos.
 
+import { colgado, flotar } from '../core/vaiven.js';
 import { CH_CHARGE, CH_MIN_T, CH_ETA, CH_ALT, CH_BOX, CH_RATE, CH_WINDOW, CH_SPD_F,
   CH_Z, CH_HOSE_X, CH_HOSE_Y, CH_HOSE_Z, CH_DERIVA, CH_DERIVA_V, CH_SALIDA, CH_ENGANCHE, CH_RATE_TRABADO, CH_BAJADA_T, CH_BAJADA_H, CH_APARECE_Y, CH_VEL } from '../data/tuning.js';
 
@@ -58,11 +59,60 @@ let lado = 1;
 // EL COMPAÑERO CARGA A LA PAR (25/11, el autor: "mientras yo recargo, el otro super etendard tambien tiene que estar
 // recargando a la par, apenas recargo; y apenas salgo el otro sale y se vuelve para atras"): con alguien mas en la fila
 // (`e.compa`), apenas enganchas entra desde atras a LA OTRA manguera, y apenas te soltas se suelta y cae para atras.
-// `compa` 0..1 es cuanto llego (0 = detras de la camara, 1 = en la canasta); `compaAnc`, la canasta donde va, que
-// se queda quieta mientras se aleja aunque ella ya se este yendo.
-const COMPA_ENTRA = 1.3, COMPA_SALE = 1.8;
-let compa = 0, compaAnc = null;
-export const compaCarga = () => (compa > 0 && compaAnc ? { k: compa, ...compaAnc } : null);
+// VUELA DE VERDAD (24/12, el autor: "se mueve re duro re poco, tiene que moverse exactamente igual a mi cuando esta recargando, bambolear, y
+// sostenerse en el aire naturalmente"): antes iba por un riel (0..1). Ahora es un avion que PERSIGUE su lugar: entra desde atras, se para un
+// momento detras de la canasta, corrige y la emboca; enganchado lo mueve LA MISMA cuenta que a vos (core/vaiven.js, con su propio reloj: nunca
+// en espejo) mas las correcciones de su piloto; al soltarte se tira derecho para atras, y recien despues se abre. Se inclina por lo que acelera.
+//   `r` / `v`  donde esta respecto de la canasta y a que velocidad (m, m/s) · `anc` la canasta donde va, que se queda quieta mientras se aleja
+//   aunque ella ya se este yendo · `va` esta yendo o enganchado · `emb` ya emboca · `puesto` ya la toco
+const COMPA = { DESDE: [7, -3, -12.5], ESPERA: [0.8, -0.5, -1.9], ATRAS: [0.5, -0.5, -4], SALE: [8, -3.5, -20], ATRAS_T: 0.55,   // (de costado: hacia su lado)
+  W: [3.4, 3.2, 3.3], AMORT: 0.8, SALE_K: 0.62,         // con que fuerza va a su lugar, cuanto se pasa al llegar y que tranquilo se va
+  ERR: [0.18, 0.12, 0.14], CADA: 0.9, SUELTO: 2.6,       // m que se corre y cada cuanto corrige; sin enganchar, mas
+  LEAN_V: 0.07, LEAN_A: 0.035, NOSE_V: 0.07, NOSE_A: 0.02, LEAN: 0.5, NOSE: 0.35, POSE_T: 0.13,
+  RELOJ: 0.94, DESF: 11.7, PX_M: 9.6 };                 // su reloj (otro ritmo y otra fase que el tuyo); px por metro a su distancia
+let compa = null;
+const azar = n => { const h = Math.sin(n * 127.1 + 311.7) * 43758.5453; return (h - Math.floor(h)) * 2 - 1; };
+/** El error de su piloto en el eje `e`: un punto nuevo cada CADA s, al que va suave. Nunca se repite. */
+function errorDe(t, e) { const u = t / COMPA.CADA + e * 0.37, i = Math.floor(u), f = u - i, a = azar(i + e * 57), b = azar(i + 1 + e * 57); return (a + (b - a) * f * f * (3 - 2 * f)) * COMPA.ERR[e]; }
+const tope = (v, m) => Math.max(-m, Math.min(m, v));
+function pasoCompa(dt, quiere) {
+  if (quiere && !(compa && compa.lado !== -lado)) {   // (si todavia se va de la otra canasta, primero se va)
+    const o = canasta(-lado);
+    if (!compa) compa = { r: [-lado * COMPA.DESDE[0], COMPA.DESDE[1], COMPA.DESDE[2]], v: [0, 0, 0], a: [0, 0, 0], t: COMPA.DESF, sale: 0, bank: 0, pitch: 0 };
+    if (!compa.va) { if (compa.anc) for (const [e, k] of ['x', 'y', 'z'].entries()) compa.r[e] += compa.anc[k] - o[k]; compa.va = true; compa.emb = compa.puesto = false; compa.cerca = compa.k = 0; compa.sale = 0; compa.lado = -lado; }
+    compa.anc = o;
+  } else if (compa) { compa.va = false; compa.sale += dt; }
+  const c = compa; if (!c) return;
+  const m = !c.va ? (c.sale < COMPA.ATRAS_T ? COMPA.ATRAS : COMPA.SALE) : c.emb ? null : COMPA.ESPERA, K = COMPA;
+  for (let q = Math.max(1, Math.ceil(dt / 0.012)), h = dt / q; q > 0; q--) {
+    c.t += h;
+    for (let e = 0; e < 3; e++) {
+      const w = K.W[e] * (c.va ? 1 : K.SALE_K), meta = (m ? m[e] * (e ? 1 : c.lado) : 0) + errorDe(c.t, e) * (c.puesto && c.va ? 1 : K.SUELTO);
+      c.a[e] = w * w * (meta - c.r[e]) - 2 * K.AMORT * w * c.v[e];
+      c.v[e] += c.a[e] * h; c.r[e] += c.v[e] * h;
+    }
+    const s = 1 - Math.exp(-h / K.POSE_T);
+    c.bank += (tope(c.v[0] * K.LEAN_V + c.a[0] * K.LEAN_A, K.LEAN) - c.bank) * s;
+    c.pitch += (tope(c.v[1] * K.NOSE_V + c.a[1] * K.NOSE_A, K.NOSE) - c.pitch) * s;
+    c.cerca += ((c.puesto && c.va ? 1 : 0) - c.cerca) * (1 - Math.exp(-h * 3));
+  }
+  const d = (x, y, z) => Math.hypot(c.r[0] - x, c.r[1] - y, c.r[2] - z);
+  if (c.va && !c.emb && d(m[0] * c.lado, m[1], m[2]) < 0.75) c.emb = true;
+  if (c.emb && !c.puesto && d(0, 0, 0) < 0.6) c.puesto = true;
+  // la canasta se le arrima a la lanza de a poco, sin saltos (de 0,7 a 1 en la cuenta de render/manguera_nueva.js)
+  const kM = !c.emb ? 0 : c.puesto ? 1 : 0.7 + 0.3 * Math.max(0, 1 - d(0, 0, 0) / 1.9);
+  c.k = kM < 0.7 ? 0 : Math.min(kM, Math.max(0.7, c.k) + 0.6 * dt);
+  if (!c.va && c.anc.z + c.r[2] < 1.5) compa = null;      // ya quedo detras de la camara
+}
+/** El compañero para el dibujo, o null: donde esta (mundo), su pose con la convencion del jugador, `rol` el balanceo (radianes de pantalla), `gas`
+ *  lo que empuja, `va` si va a la canasta o esta en ella, y `k` lo que la manguera necesita (de 0,7 a 1: se arrima; 1, puesta). */
+export function compaCarga() {
+  const c = compa; if (!c) return null;
+  const t = c.t * COMPA.RELOJ, g = colgado(t), f = flotar(t), q = c.cerca;
+  return { lado: c.lado, va: c.va, k: c.va ? c.k : 0,
+    x: c.anc.x + c.r[0] + g.x * q + f.x / COMPA.PX_M, y: c.anc.y + c.r[1] + g.y * q + f.y / COMPA.PX_M, z: c.anc.z + c.r[2],
+    bank: tope(c.bank + g.bank * q, 1), pitch: c.pitch + g.pitch * q, rol: f.rol, gas: 1 + tope(c.a[2] * 0.05, 0.3) };
+}
 export function centrar(on) { centrada = !!on; }
 // LA ALTURA EN LAS ISLAS (20/11, el autor: "la Chancha no aparecio; debe aparecer sobrevolando mi avion desde
 // arriba y bajar a una altura coherente"): CH_ALT es la del pasillo (48 m), y sobre el mapa real volas a cientos
@@ -172,16 +222,13 @@ export function tick(dt, e) {
     // pidio, vino, y el que no estaba fue el avion. La barra vuelve a cargar desde el score del
     // momento en que se vuelve, como en tempo.js.
     if (fase !== 'idle') { fase = 'idle'; conn = false; trabado = false; espera = false; rasa = false; }
-    compa = 0; compaAnc = null;
+    compa = null;
     lastScore = -1;
     return out;
   }
   if (lastScore < 0) lastScore = e.score;
   // el compañero: entra mientras estes enganchado a ella, sale apenas no
-  const compaQuiere = !!e.compa && fase === 'cita' && conn && !centrada;
-  if (compaQuiere) { const o = canasta(-lado); compaAnc = { x: o.x, y: o.y, z: o.z, lado: -lado }; }
-  compa = Math.max(0, Math.min(1, compa + (compaQuiere ? dt / COMPA_ENTRA : -dt / COMPA_SALE)));
-  if (compa <= 0) compaAnc = null;
+  pasoCompa(dt, !!e.compa && fase === 'cita' && conn && !centrada);
   // la barra se carga con puntos mientras ella NO esta en el aire: lo que se gana durante la cita
   // no adelanta la proxima (con ruta se la puede volver a llamar, y se cobraria sola)
   if (!usada && fase === 'idle' && meter < 1 && e.score > lastScore) {
@@ -339,7 +386,7 @@ export function resetChancha() {
   atrasZ = 0; rapido = false;
   fase = 'idle'; meter = 0; usada = false; usos.ida = 0; usos.vuelta = 0; reserva = 1; lastScore = -1; espera = false;
   etaT = 0; winT = 0; salT = 0; pedidoT = 0; conn = false; connT = 0; trabado = false; x = 0; citaT = 0; lado = 1;
-  compa = 0; compaAnc = null;
+  compa = null;
   rumT = 0; bombaT = 0; base = 0; rasa = false;
 }
 
@@ -348,6 +395,6 @@ if (typeof window !== 'undefined') {
   window.__chadbg = () => JSON.stringify({
     fase, meter: +meter.toFixed(3), usada, usos: { ...usos }, conn, trabado, reserva: +reserva.toFixed(3),
     eta: +etaT.toFixed(1), win: +winT.toFixed(1), connT: +connT.toFixed(1),
-    x: +x.toFixed(1), bx: +canasta().x.toFixed(1), by: +canasta().y.toFixed(1), caja: CH_BOX, rasa, compa: +compa.toFixed(2),
+    x: +x.toFixed(1), bx: +canasta().x.toFixed(1), by: +canasta().y.toFixed(1), caja: CH_BOX, rasa, compa: compa ? +compa.k.toFixed(2) : 0,
   });
 }

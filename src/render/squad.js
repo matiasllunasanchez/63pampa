@@ -15,7 +15,7 @@ import { proj } from '../core/fx.js';
 import { T } from '../core/i18n.js';
 import { P } from '../data/palette.js';
 import { PLANES, SHEET_FW, SHEET_FH, SHEET_NF } from '../data/planes.js';
-import { tobera, llama, PLANE_SCALE, drawGear, drawTren, drawShadow, navLuces } from './plane.js';
+import { tobera, llama, PLANE_SCALE, ALABEO_RAD, drawGear, drawTren, drawShadow, navLuces } from './plane.js';
 import { drawBorde } from './borde.js';
 import { ANCLAS } from '../data/anclas.js';
 import { drawSquadPips, cajaAviso } from './hud.js';
@@ -116,52 +116,38 @@ export function drawAvionVuelo(key, x, y, z, bank = 0, pose = null) {
   ctx.imageSmoothingEnabled = smooth;
 }
 
-/** EL COMPAÑERO EN LA OTRA MANGUERA (systems/chancha.js `compaCarga`, 25/11): entra desde atras —detras de la camara,
- *  abajo y abierto hacia su lado— hasta la canasta de la Chancha que no usas, y al soltarte vuelve para atras por el
- *  mismo camino. Es el numeral que te sigue en la fila, con su pintura; nivelado, con la tobera como la tuya. */
-/** EL BAMBOLEO DEL COMPAÑERO EN LA CANASTA (13/12): metros de vaiven de costado y de alto (chicos: la sonda no sale de la
- *  canasta), alabeo y cabeceo del vaiven (en la escala de la pose: 1 = a fondo), la sacudida de la turbulencia y cuanto
- *  se inclina al entrar o salir de costado. */
-export const COMPA_BAMBOLEO = { X: 0.12, Y: 0.08, BANK: 0.1, PITCH: 0.08, TURB: 0.05, ENTRA: 0.35 };
+/** EL COMPAÑERO EN LA OTRA MANGUERA. Como vuela lo dice systems/chancha.js (`compaCarga`): aca se dibuja COMO EL TUYO (render/plane.js) — la columna
+ *  por alabeo y lo que falta hasta el angulo real girado en pantalla, asi nunca salta de una pose a otra; el cabeceo con la misma demora para
+ *  cambiar de fila. Es el numeral que te sigue en la fila, con su pintura. */
+let filaCo = 4, filaCoT = -9;
 export function drawCompaChancha(selPlane, c) {
   const pl = PLANES[selPlane];
-  if (!c || !pl) return;
-  const u = c.k * c.k * (3 - 2 * c.k);                        // suave en las dos puntas
-  // (13/12, el autor: "el compañero en la otra manguera esta completamente quieto y rigido; deberia moverse como mi avion
-  // y bambolearse un poco"): un vaiven chico —lo justo para no salirse de la canasta—, la sacudida de la turbulencia y,
-  // al entrar y al salir, el alabeo hacia donde se mueve (la pose con la convencion del jugador, como la escolta)
-  const t = performance.now() / 1000, CB = COMPA_BAMBOLEO;
-  const dx = Math.sin(t * 0.9) * CB.X + Math.sin(t * 2.3 + 1) * CB.X * 0.4, dy = Math.sin(t * 1.3 + 2) * CB.Y;
-  const du = 6 * c.k * (1 - c.k);                             // cuanto se esta moviendo (0 quieto en la canasta)
-  const bank = Math.max(-1, Math.min(1, -c.lado * du * CB.ENTRA + Math.cos(t * 0.9) * CB.BANK
-    + Math.sin(t * 6.1) * CB.TURB + Math.sin(t * 3.7 + 0.5) * CB.TURB * 0.6));
-  const pitch = Math.cos(t * 1.3 + 2) * CB.PITCH + Math.sin(t * 5.3) * CB.TURB * 0.5 + du * 0.15;
-  const x = c.x + c.lado * 7 * (1 - u) + dx * u, y = c.y - 3 * (1 - u) + dy * u, z = c.z - (c.z - 1.5) * (1 - u);
-  if (z < 3.8) return;                                        // todavia (o ya) detras de la camara
-  const kRef = proj(0, 0, PZ).k, s = proj(x, y, z), f = s.k / kRef;
+  if (!c || !pl || c.z < 3.8) return;                         // (todavia, o ya, detras de la camara)
+  const { x, y, z, bank, pitch } = c, kRef = proj(0, 0, PZ).k, s = proj(x, y, z), f = s.k / kRef;
   let hoja = hojaDe(pl, detras(run, 1));
   if (!hoja) return;
   // con la pintura de siempre, la HOJA FINA del jugador (13 alabeos x 9 cabeceos); con skin o variante, la base (9 x 3)
-  const fina = hoja === pl.sheetImg && pl.sheet5Ok && ANCLAS.fino;
-  let col, row, AN = ANCLAS.base;
+  const fina = hoja === pl.sheetImg && pl.sheet5Ok && ANCLAS.fino, NF = fina ? FINO_NF_V : SHEET_NF;
+  const col = Math.max(0, Math.min(NF - 1, Math.round((1 - bank) / 2 * (NF - 1)))), resto = (bank - (1 - 2 * col / (NF - 1))) * ALABEO_RAD;
+  const g = 14 * Math.max(-1, Math.min(1, pitch / 0.7));
+  let row = 1, AN = ANCLAS.base;
   if (fina) {
-    const g = 14 * Math.max(-1, Math.min(1, pitch / 0.7));
-    col = Math.round((1 - bank) / 2 * (FINO_NF_V - 1));
-    row = FINO_GRADOS_V.reduce((m, v, i) => Math.abs(v - g) < Math.abs(FINO_GRADOS_V[m] - g) ? i : m, 0);
-    hoja = pl.sheet5Img; AN = ANCLAS.fino;
-  } else {
-    col = Math.max(0, Math.min(SHEET_NF - 1, Math.round((SHEET_NF - 1) / 2 * (1 - bank)))); row = 1;
+    if (Math.abs(run.t - filaCoT) >= 0.35 && Math.abs(g - FINO_GRADOS_V[filaCo]) > 2.625) { filaCo = FINO_GRADOS_V.reduce((m, v, i) => Math.abs(v - g) < Math.abs(FINO_GRADOS_V[m] - g) ? i : m, 0); filaCoT = run.t; }
+    row = filaCo; hoja = pl.sheet5Img; AN = ANCLAS.fino;
   }
   const k2 = pl.px || 1;
   const w = SHEET_FW * PLANE_SCALE * f * (pl.escala || 1), h = SHEET_FH * PLANE_SCALE * f * (pl.escala || 1);
+  if (!Number.isFinite(s.x + s.y + w + h)) return;
   const smooth = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
   const sx = col * SHEET_FW * k2, sy = row * SHEET_FH * k2, sw = SHEET_FW * k2, sh = SHEET_FH * k2;
-  drawShadow(x, y, z, f, { pk: pl.key, img: hoja, sx, sy, sw, sh, w, h });
-  dibujaHoja(ctx, hoja, sx, sy, sw, sh, s.x - w / 2, s.y - h / 2, w, h);
-  encimaHd(hoja, sx, sy, sw, sh, s.x - w / 2, s.y - h / 2, w, h, mezclaHd(w, k2));
-  drawBorde(ctx, hoja, sx, sy, sw, sh, s.x - w / 2, s.y - h / 2, w, h);
+  drawShadow(x, y, z, f, { pk: pl.key, img: hoja, sx, sy, sw, sh, w, h, rot: bank * ALABEO_RAD, cab: g * Math.PI / 180, rumbo: bank * 0.3 });
+  ctx.save(); ctx.translate(s.x, s.y - pitch * 1.8 * f); ctx.rotate(c.rol + resto);
+  dibujaHoja(ctx, hoja, sx, sy, sw, sh, -w / 2, -h / 2, w, h);
+  encimaHd(hoja, sx, sy, sw, sh, -w / 2, -h / 2, w, h, mezclaHd(w, k2));
+  drawBorde(ctx, hoja, sx, sy, sw, sh, -w / 2, -h / 2, w, h);
   const tb = AN.tob[row] && AN.tob[row][col];
-  if (tb && !pl.sinTobera) { ctx.save(); ctx.translate(s.x, s.y); tobera(tb[0] * w, tb[1] * h, llama(), w / 84 * 2.4); ctx.restore(); }
+  if (tb && !pl.sinTobera) tobera(tb[0] * w, tb[1] * h, llama() * c.gas, w / 84 * 2.4);
+  ctx.restore();
   ctx.imageSmoothingEnabled = smooth;
 }
 

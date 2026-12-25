@@ -289,7 +289,8 @@ import { glifosDe, usarTeclaPropia } from './render/glifos.js';
 import { control, controles, enVivo } from './render/control.js';
 import { pitchTarget, applyEnergy, applyDrag, scrapeLimit, speedTarget, windFactor,
          PITCH_LERP, SCRAPE_RECOVER, SCRAPE_LIFT, AFTER_STEP, AFTER_MAX } from './core/physics.js';
-import { BOMBA_CARGA_T, BOMBA_CARGA_VZ, CH_VAIVEN, CH_AJUSTE, CH_IMAN, ITB } from './data/tuning.js';
+import { BOMBA_CARGA_T, BOMBA_CARGA_VZ, CH_AJUSTE, CH_IMAN, ITB } from './data/tuning.js';
+import { colgado } from './core/vaiven.js';
 import { BOMBA_EYECTOR, BOMBA_ENVION, BOMBA_PANZA, BOMBA_DERIVA, SPAWN_Z as BOMBA_Z_TOPE, TQ_ALA_X, CH_ETA_RUTA, CH_ROJO, NAFTA_DURA, CH_ROJO_EN, RADAR_TRAS_CHANCHA, CH_ALT, CH_ETA, CHAPITAS, BORDE_DESTELLO, CH_SIEMPRE } from './data/tuning.js';
 import { LAND_APPROACH_M, LAND_ALT0, LAND_SPD_MIN, LAND_SPD_MAX, LAND_SPD_OK, LAND_REG,
          LAND_VY_SUAVE, LAND_VY_DURO, LAND_PITCH_OK, LAND_GEAR_DRAG, LAND_GEAR_MIN_T,
@@ -14800,16 +14801,11 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       if (trabadoAhora) {
         const cs = chancha.snapshot();
         if (cs) {
-          // …Y COLGADO SE MUEVE (CH_VAIVEN, data/tuning.js): no queda clavado como una foto
-          const V = CH_VAIVEN, t = run.t;
-          const sx = Math.sin(t * 1.3) * 0.55 + Math.sin(t * 2.9 + 1.1) * 0.3 + Math.sin(t * 6.1 + 2.3) * 0.15;
-          const sy = Math.sin(t * 1.7 + 0.4) * 0.5 + Math.sin(t * 3.7 + 2.0) * 0.32 + Math.sin(t * 7.3) * 0.18;
-          const fase = (t % V.TIRON_CADA) / V.TIRON_CADA;            // el tiron de la manguera: un golpe que se apaga
-          const tiron = fase < 0.12 ? Math.sin(fase / 0.12 * Math.PI) : 0;
-          plane.x = cs.bx + sx * V.X; plane.y = cs.by + sy * V.Y - tiron * V.TIRON * 0.4;
+          // …Y COLGADO SE MUEVE (core/vaiven.js `colgado`, CH_VAIVEN): no queda clavado como una foto. El compañero, con la misma cuenta
+          const q = colgado(run.t);
+          plane.x = cs.bx + q.x; plane.y = cs.by + q.y;
           plane.vx = 0; plane.vy = 0;
-          plane.bank = (Math.sin(t * 1.9 + 0.7) * 0.6 + Math.sin(t * 4.3) * 0.4) * V.BANK + sx * V.BANK * 0.5;
-          plane.pitch = (Math.sin(t * 2.3 + 1.5) * 0.7 + Math.sin(t * 5.2) * 0.3) * V.PITCH - tiron * V.PITCH;
+          plane.bank = q.bank; plane.pitch = q.pitch;
           // EL AJUSTE (CH_AJUSTE): no aparece en el embudo — va hasta ahi, rapido y frenando, inclinado hacia donde se corre
           if (trabaK < 1 && trabaDe) {
             const A = CH_AJUSTE;
