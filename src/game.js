@@ -324,6 +324,7 @@ import { cartel, cartelSostenido, tickCarteles, limpiarCarteles, carteles } from
 import { CARA_DE_RADIO, decirLinea, setVozLibro } from './core/voz.js';
 import { tickAvisoAim9, resetAvisoAim9 } from './systems/avisoAim9.js';   // (6/12) un compañero avisa el Sidewinder en la cola
 import { derrota, esChoque, tipoDerribo } from './data/derrotas.js';
+import { hablaFin } from './data/consejos.js';
 import { SOBREVUELO, EYECCION_PREMIO, ISLAS_BOMBAS } from './data/islas_teatro.js';
 import { DEV, FULL, TODO, SUPPORTER } from './core/dev.js';
 import { defensaDe } from './data/defensas.js';
@@ -6768,6 +6769,8 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     const SURVIVAL_PAR = 6000;
     let deathCause, deathT, deadStars = 0, factIdx = 0, best = 0;
     let deathPorque = { que: null, hist: null };
+    let consPerdido = 0;   // lo que ya llevaba perdido el CICLO (cuentaCiclo es de toda la sesion) en la derrota anterior
+    let deathHabla = null;   // (24/12) quien habla en esta derrota y que dice (data/consejos.js), o null: la nota de Juan
     let ultimaCausa = null;   // POR QUE PERDISTE (data/derrotas.js): claves de strings
     // ilustracion de fin sorteada al terminar (no por cuadro: si no, parpadearia)
     let deadBg = 0, winBg = 0;
@@ -9177,6 +9180,15 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       setState('dead'); deathCause = cause; deathT = 0; retrySel = 0;   // (REINTENTAR arranca siempre en SI)
       // …y POR QUE: la bomba errada se explica por su ultimo veredicto sobre el buque
       deathPorque = derrota(cause, blancoSys.estado().res, blancoSys.estado().bomba);
+      // …Y QUIEN LO CUENTA: Juan, Pichón o el Turco, por turnos (24/12, data/consejos.js): la cuenta sigue de una partida a la otra
+      deathHabla = null;
+      if (suelto()) {
+        let g = {}; try { g = JSON.parse(localStorage.getItem('rasante_habla_fin')) || {}; } catch (e) { }
+        const n = Math.max(0, g.n | 0);
+        deathHabla = hablaFin(n, g.ult, { modo: gameMode, causa: cause, perdio: blancoSys.cuentaCiclo.perdido > consPerdido, eyecto: run.eyecArr > 0, fallas: Object.values(run.fallasFlota || {}).some(f => estadoAvion(f) !== 'bien') });
+        consPerdido = blancoSys.cuentaCiclo.perdido;
+        if (deathHabla) try { localStorage.setItem('rasante_habla_fin', JSON.stringify({ n: n + 1, ult: deathHabla.voz === 'juan' ? g.ult : { ...(typeof g.ult === 'object' && g.ult), [deathHabla.voz]: deathHabla.id } })); } catch (e) { }
+      }
       // …Y SI SE ERRO PERO SE DEJO DAÑO (D3 del autor, 20/10): la mision se pierde igual, pero la
       // pantalla no dice solo "erraste" — dice lo que la escuadrilla le saco al buque.
       if (erroSuelta(cause)) {
@@ -12936,8 +12948,8 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         // `best` en CERO fuera de POR LA PATRIA: es el mismo criterio que ya usa `stars` —lo que no
         // es de este modo llega apagado y el render no tiene que saber en que modo esta.
         screens.drawDead({ eyecArr: run.eyecArr, eyecArrPts: run.eyecArrPts,
-          vientos: run.puntosVientos ? { ...puntosV.desglose(), aros: arosOn() ? arosSys.estado() : null } : null, /* (4/12: el desglose de VIENTOS) */ score: run.score, best: gameMode === 'survival' ? best : chillDef() ? vientosBest : 0, deathCause, deathT, factIdx, t: run.t, porque: deathPorque,
-          libro: !!libro,
+          vientos: run.puntosVientos ? { ...puntosV.desglose(), aros: arosOn() ? arosSys.estado() : null } : null, /* (4/12: el desglose de VIENTOS) */ score: run.score, best: gameMode === 'survival' ? best : chillDef() ? vientosBest : 0, deathCause, deathT, factIdx, t: run.t, porque: deathPorque, habla: deathHabla, mandoConsejo,
+          libro: !!libro, rescatado: /eyecto_salvo/.test(deathCause || ''),
           reveal: Math.min(1, (deathT - DEATH_REVEAL) / 0.35), stars: deadStars, awardT: deathT - DEATH_REVEAL - 0.2, bg: deadBg,
           out: squad.rosterActive() && !run.puntosVientos,   // (4/12: en VIENTOS el titulo es DERRIBADO)   // campaña: la escuadrilla quedo fuera de combate, no "derribado"
           // …y el PULSO tiene su propio titular: no te derribaron, erraste la mano. La mision se

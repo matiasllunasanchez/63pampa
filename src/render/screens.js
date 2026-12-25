@@ -23,6 +23,7 @@ import { retrato, busto } from './retratos.js';
 import { LOOK, marcoPixel } from './unaImagen.js';
 import { caraJuan, renglonesJuan, altoJuan } from './juan.js';
 import { JUAN } from '../data/libro_mapa.js';
+import { QUIEN_FIN } from '../data/consejos.js';
 import { trazosDe, largoDe, duraPaso, notaDe, PAUSA_ESQ } from '../core/esquema.js';
 
 // Segundos que la pantalla de victoria espera antes de traer la frase de cierre. No es un valor
@@ -469,7 +470,7 @@ function notaHistorica(txt, yFondo, yMin) {
   Object.assign(NOTA_INFO, { renglones: lines.length, lado, alto: bh, lugar, salio: bh <= lugar });
   // (5/12, "nada cortado abajo"): si entre lo de arriba y el pie no entra entera, no sale — antes se corria para abajo y
   // tapaba el REINTENTAR
-  if (yMin + 8 + bh > yFondo) return;
+  if (yMin + 8 + bh > yFondo) return false;
   const by = Math.max(yMin + 8, yFondo - bh);
   ctx.save();
   // la ficha
@@ -493,6 +494,17 @@ function notaHistorica(txt, yFondo, yMin) {
   ctx.restore();
   caraJuan(bx + 6, by + 3, lado, UI.sello);
   ctx.textAlign = 'center';
+  return true;
+}
+
+/** PICHÓN Y EL TURCO en el lugar de la nota de Juan (24/12, data/consejos.js): la misma caja de dialogo del tutorial, apoyada en `yFondo`.
+ *  Devuelve false si no entra. */
+function hablaPiloto(h, yFondo, yMin, mando) {
+  if (yFondo - 50 * DLG_K < yMin) return false;   // (lo mas que mide con dos o tres renglones)
+  cajaVN({ ...QUIEN_FIN[h.dice], wrap: [T(h.txt)], der: true, piso: yFondo, barra: null });
+  const m = h.accion && mando && mando(h.accion);
+  if (m) teclasLeccion([m], yFondo + 2.5, performance.now() / 1000);   // (el control, aparte: el personaje no lo nombra)
+  return true;
 }
 
 export function drawDead(w) {
@@ -590,7 +602,9 @@ export function drawDead(w) {
   // seccion visual que las diferencie"): un recuadro propio con su rotulo, entre el puntaje y el pie.
   // El dato de ESTE caso si lo hay (data/derrotas.js); si no, uno al azar.
   ctx.font = notaFont();
-  notaHistorica(pq.hist ? T(pq.hist) : L().facts[w.factIdx], PIE_Y - 7, yFinPuntaje + 8);
+  // (24/12) …O PICHÓN, O EL TURCO, por turnos (data/consejos.js). La de Juan que no entra ni arrimandose al puntaje le deja el lugar a Pichón
+  const h = w.habla, nota = k => notaHistorica(k ? T(k) : L().facts[w.factIdx], PIE_Y - 7, yFinPuntaje + 8) || notaHistorica(k ? T(k) : L().facts[w.factIdx], PIE_Y - 7, yFinPuntaje + 4);
+  if (!(h && h.voz !== 'juan' && hablaPiloto(h, PIE_Y - 7, yFinPuntaje + 4, w.mandoConsejo)) && !(h && h.hist && nota(h.hist)) && !nota(pq.hist) && h) hablaPiloto(h, PIE_Y - 7, yFinPuntaje + 4, w.mandoConsejo);
 
   // el pie: la foto apenas mas oscura (22/12; antes, una franja negra con un filete)
   oscurecePie();
@@ -1647,6 +1661,7 @@ export function txtGlifos(s, x, y) {
  *  @param o.barra      0..1, la barrita de tiempo restante (null = no va)
  *  @param o.parpadeo   reloj para los parpadeos (segundos)
  *  @param o.papel      true = JUAN, a lapiz en su ficha · 'maquina' = LA CAMPAÑA (22/12): la misma ficha, escrita a maquina
+ *  @param o.piso       con `der`: la misma caja, centrada y apoyada en `piso` (PERDISTE, 24/12)
  *  @param o.en         { x, w, piso, busto }: la caja chica, apoyada en `piso` y encima de otra cosa (Juan en LO QUE PASÓ)
  */
 /** LA VOZ DEL TUTORIAL, FIJA (13/12): la caja de la pausa y la radio en vuelo en el MISMO lugar, arriba a la derecha,
@@ -1693,7 +1708,7 @@ export function cajaVN(o) {
   const en = o.en, PS = en ? en.busto : 36, PAD_R = en ? 3.5 : 4;                      // lado del busto y su margen contra el borde
   const ALTO_NOMBRE = 9;                         // el renglon del nombre + su subrayado
   const FILA = o.papel && !maq ? 9.5 : 8;                // alto de renglon del cuerpo (la letra de Juan, mas grande)
-  const bw = en ? en.w : der ? anchoDer : W - 12, bx = en ? en.x : der ? W - anchoDer - VOZ_DER.MARGEN : 6;
+  const bw = en ? en.w : der ? anchoDer : W - 12, bx = en ? en.x : der ? (o.piso ? (W - anchoDer) / 2 : W - anchoDer - VOZ_DER.MARGEN) : 6;
   const accN = o.accion ? wrapChars(o.accion, 70).length : 0;
   // EL PIE (29/11, el autor: ANTERIOR se pisaba con el nombre bajo el busto y con el tercer renglon): en el modo
   // historia la caja suma una fila propia abajo para ANTERIOR / SIGUIENTE (promptAvanzar), asi no comparten lugar con
@@ -1702,11 +1717,11 @@ export function cajaVN(o) {
   const bh = en ? Math.max(PAD_R + PS + ALTO_NOMBRE - 0.5, 6 + rows * FILA) : Math.max(conCara ? PAD_R * 2 + PS + (vuelo ? 0 : ALTO_NOMBRE) : 30, 12 + rows * FILA + accN * 7 + (vuelo ? 6 + (o.continuar ? 7 : 0) : 0)) + PIE;
   // `arriba`: la caja cuelga del techo en vez de apoyarse en el piso. La pide la pausa de una LECCION
   // cuando lo que se esta enfocando es la fila de relojes de abajo — la caja la taparia entera.
-  const by = en ? en.piso - bh + (1 - ease) * (H - en.piso + bh) : der ? VOZ_DER.Y   // (sin deslizarse: queda clavada en su lugar)
+  const by = en ? en.piso - bh + (1 - ease) * (H - en.piso + bh) : der ? (o.piso ? o.piso - bh : VOZ_DER.Y)   // (sin deslizarse: queda clavada en su lugar)
     : o.arriba ? 6 - (1 - ease) * (bh + 16) : (H - bh - 6) + (1 - ease) * (bh + 16);
   // (16/12) A LA ESCALA DE LOS DIALOGOS (DLG_K): la del tutorial desde su esquina de arriba a la derecha; la de arriba desde el
   // centro de su borde de arriba; la de abajo desde el centro de su borde de abajo
-  const ax = der ? bx + bw : bx + bw / 2, ay = der || o.arriba ? by : by + bh;
+  const ax = der && !o.piso ? bx + bw : bx + bw / 2, ay = (der && !o.piso) || o.arriba ? by : by + bh;
   if (en) ctx.save(); else escalaDesde(ax, ay);
   // panel oscuro con doble borde, el estilo de expediente del juego
   // (19/12) los dos materiales de la interfaz: `papel` (Juan, en tierra) una ficha; lo demas, una chapa con su filo
@@ -1828,7 +1843,7 @@ export function cajaVN(o) {
   // esta el borde, la cuenta viviria en dos lados y se despegarian a la primera correccion.
   ctx.restore();
   const r = en ? { x: bx, y: by, w: bw, h: bh } : escRect(ax, ay, bx, by, bw, bh);
-  if (der) { slotDer.abajo = r.y + r.h; slotDer.t = performance.now(); slotDer.cx = r.x + r.w / 2; slotDer.w = r.w; }   // (los carteles se apilan debajo: hud.js drawCartel)
+  if (der && !o.piso) { slotDer.abajo = r.y + r.h; slotDer.t = performance.now(); slotDer.cx = r.x + r.w / 2; slotDer.w = r.w; }   // (los carteles se apilan debajo: hud.js drawCartel)
   return { bx: r.x, by: r.y, bw: r.w, bh: r.h };
 }
 
