@@ -280,6 +280,24 @@ for (const d of [5000, 600, 30, -100]) {
   });
 }
 
+// (24/12, el autor: en CICLO, si chocas el buque, el que sigue vuelve "al mismo"): el casco como quedo, el choque a la vista, un avion menos y
+// lugar para apuntar; el que choca varias veces no junta puntos por el choque; y el que lo pasa sigue yendo a otro limpio (3/12)
+test('CICLO: chocar el buque deja el mismo buque, con el agujero, para el que sigue', async t => {
+  const { blanco: b } = await import('../src/core/blanco.js'), { run } = await import('../src/core/run.js');
+  volar('cycle'); w.__vidas(4);
+  t.after(() => { w.__trailerInmortal = false; });
+  const a = JSON.parse(w.__cicloRelevo(400)), lugar = () => JSON.parse(w.__cicloRelevo());
+  for (const n of [1, 2]) {
+    const v = run.lives;
+    assert.notEqual(hasta(() => { const l = lugar(); w.__trailerInmortal = l.bz > 40; if (l.st === 'relevo') return true; w.__alt(4); }, 1200), -1, 'no choco');   // (hasta el buque no lo baja nadie: aca se mira el choque)
+    assert.ok(run.lives < v, 'el choque no costo el avion'); assert.notEqual(hasta(() => lugar().st === 'play', 1200), -1, 'no entro el siguiente');
+    const c = lugar(); assert.deepEqual([c.ship, c.obj, c.km], [a.ship, a.obj, a.km], 'cambio el buque'); assert.ok(c.bz > 1500, `sin lugar para apuntar: ${c.bz} m`);
+    assert.equal(b.marcas.filter(m => m.avion).length, n, 'el choque no quedo en el casco'); assert.ok(b.huecos.length > 0); assert.equal(b.cumplido, false); assert.ok(!b.escapando);
+    w.__cicloRelevo(400);
+    if (b.huecos.some(h => h.k === 3)) break;   // (el segundo lo abrio de lado a lado: por ahi ya se pasa)
+  }
+});
+
 // ─── ERRAR LA BOMBA NO ES UN DERRIBO ────────────────────────────────────────────────────────────────────────────
 // (memoria rasante-errar-no-es-derribo: pasa el siguiente de la fila o se pierde la mision; nunca se rompe el avion)
 for (const vidas of [1, 3]) {
@@ -310,6 +328,70 @@ test('una sola tecla (Q) no eyecta', () => {
   w.__morir('death_mast');
   tecla('keydown', 'KeyQ'); cuadros(60); tecla('keyup', 'KeyQ');
   assert.equal(JSON.parse(w.__eyecArr()).eyecto, false); assert.equal(JSON.parse(w.__eyecArr()).n, antes);
+});
+
+// ─── LA EYECCION A PEDIDO EN PAZ ────────────────────────────────────────────────────────────────────────────────
+// (24/12, el autor: "quise eyectar en paz y no me deja" → "Si, en PAZ"): sostenida 0,6 s con combustible, sale el piloto y el avion vacio
+// cae hasta tocar. Y despues: "replicalo a los otros modos de puntos, si eyectas sacas un extra de puntos qe si te estrellas"
+// → DESTREZA, POR LA PATRIA y CICLO. CONTRARRELOJ no (es una apuesta)
+const eyecSt = () => JSON.parse(w.__eyec());
+const sostener = (par, n) => { for (const k of par) tecla('keydown', k); cuadros(n); for (const k of par) tecla('keyup', k); };
+const Q_E = ['KeyQ', 'KeyE'], FLECHAS = ['ArrowLeft', 'ArrowRight'];
+test('PAZ: la eyeccion a pedido, con combustible: sale el piloto, el avion vacio cae y recien al tocar se termina', async () => {
+  const { run } = await import('../src/core/run.js'), { plane } = await import('../src/core/state.js'), { obstacles } = await import('../src/core/world.js'), { flags } = await import('../src/core/input.js');
+  const rk = await import('../src/systems/puntosVientos.js');
+  // (Q+E rolan volando con el REGULADOR o con el mouse; sin mouse, en los otros GAS MODO, la pareja son las flechas: core/input.js)
+  const vert0 = cfg.vert, aim0 = cfg.aim;
+  try { for (const [como, vert, aim] of [['Q+E', 'reg', 0], ['Q+E', 'reg', 1], ['Q+E', 'gas', 1], ['← + →', 'reg', 0], ['← + →', 'gas', 0], ['L1+R1', 'reg', 0]]) {
+    vientos(); cfg.vert = vert; cfg.aim = aim; w.__alt(60); cuadros(5);
+    const pide = n => { if (como === 'L1+R1') { flags.padEyect = true; cuadros(n); flags.padEyect = false; } else sostener(como === 'Q+E' ? Q_E : FLECHAS, n); };
+    const pilotos = () => obstacles.filter(o => o.paraca && o.arg).length;
+    pide(20); assert.equal(eyecSt().eyecto, false, `${como}: un toque de 1/3 s eyecto`);
+    cuadros(20); assert.ok(run.fuel > 50, 'sin combustible: la prueba no mira nada');
+    w.__alt(60); pide(45); assert.equal(eyecSt().eyecto, true, `${como} sostenidas no eyectaron`);
+    assert.equal(estado(), 'play', 'el avion no siguio cayendo'); assert.equal(pilotos(), 1);
+    w.__derribolog(true);
+    const pts = run.score, y0 = plane.y, seg = rk.desglose().seg;
+    for (const k of Q_E) tecla('keydown', k);   // (seguir apretando no saca otro piloto)
+    let baja = plane.y, sube = 0;
+    const n = hasta(() => { sube = Math.max(sube, plane.y - baja); baja = Math.min(baja, plane.y); if (estado() === 'play') { assert.deepEqual(w.__derribolog(), [], 'el avion revento en el aire'); run.fuel = 100; } return estado() === 'dead'; }, 60 * 40);
+    assert.ok(n > 60, `${como}: tardo ${n} cuadros en caer desde ${y0.toFixed(0)} m`); assert.ok(baja < 6, `termino a ${baja.toFixed(1)} m de altura`);
+    assert.ok(sube < 3, 'el avion vacio trepo: ' + sube.toFixed(1));
+    assert.ok(pilotos() <= 1, 'hay mas de un piloto'); assert.deepEqual(w.__derribolog(), ['arrastre']);
+    cuadros(60); for (const k of Q_E) tecla('keyup', k); cuadros(60 * 4);
+    assert.ok(Math.abs(rk.desglose().seg - seg) < 0.05, 'el avion vacio siguio sumando tiempo'); assert.equal(run.eyecArr, 1, 'se pago mas de una eyeccion');
+    assert.ok(pts >= 2500 && Math.abs(run.score - pts) < 1, `el avion vacio movio los puntos: ${pts} → ${run.score}`); assert.match(w.__deathdbg(), /^death_eyecto_salvo_(mar|tierra)$/);
+    assert.equal(estado(), 'dead');
+    cfg.vert = vert0; cfg.aim = aim0;
+  } } finally { cfg.vert = vert0; cfg.aim = aim0; }
+});
+test('la eyeccion a pedido en DESTREZA, PATRIA y CICLO: paga mas que estrellarse y saltar arrastrandose, una sola vez', async () => {
+  const { run } = await import('../src/core/run.js'), { EYECCION_PUNTOS, ARRASTRE } = await import('../src/data/tuning.js'), vert0 = cfg.vert;
+  const arma = m => { cfg.vert = vert0; if (m === 'destreza') { cfg.start = ARRANQUE; w.__rapido('destreza_ambas'); assert.notEqual(despegarJugable(), -1); } else volar(m); cfg.vert = 'reg'; w.__alt(60); cuadros(5); };
+  const premio = g => Math.round(ARRASTRE.EYEC_PTS + g * EYECCION_PUNTOS.PARTE);
+  try { for (const m of ['destreza', 'survival', 'cycle']) {
+    // el ultimo avion: cae vacio y termina con el piloto rescatado
+    arma(m); if (m !== 'destreza') w.__vidas(1); run.score = 20000; run.eyecBase = 0;
+    let antes = 0; for (const k of Q_E) tecla('keydown', k); assert.notEqual(hasta(() => { if (!eyecSt().eyecto) antes = run.score; w.__chacalma(); return eyecSt().eyecto; }, 60), -1, m + ': no eyecto');
+    const queda = run.score; assert.ok(Math.abs(queda - antes - premio(antes)) < 400, `${m}: el premio ${antes} → ${queda}`);
+    assert.notEqual(hasta(() => estado() === 'dead', 60 * 30), -1, m + ': no termino'); cuadros(120); for (const k of Q_E) tecla('keyup', k);
+    assert.equal(run.eyecArr, 1, m); assert.ok(Math.abs(run.score - queda) < 1, `${m}: ${queda} → ${run.score}`); assert.match(w.__deathdbg(), /^death_eyecto_salvo_/);
+    if (m === 'destreza') continue;
+    // con otro en la fila: entra el siguiente, y seguir apretando no lo tira tambien
+    arma(m); w.__vidas(3); run.score = 20000; run.eyecBase = 10000; for (const k of Q_E) tecla('keydown', k);
+    assert.notEqual(hasta(() => estado() === 'relevo', 60), -1, m + ': no hubo relevo'); assert.equal(run.eyecArr, 1); assert.ok(run.score >= 20000 + premio(10000) - 1 && run.score < 20000 + premio(10000) + 400, `${m}: ${run.score}`);
+    const vidas = run.lives; assert.equal(vidas, 2); assert.notEqual(hasta(() => estado() === 'play', 60 * 15), -1); w.__trailerInmortal = true; try { cuadros(90); } finally { w.__trailerInmortal = false; }
+    assert.equal(estado(), 'play'); assert.equal(eyecSt().eyecto, false, m + ': tiro tambien al siguiente'); assert.equal(run.lives, vidas); assert.equal(run.eyecArr, 1);
+    for (const k of Q_E) tecla('keyup', k); cuadros(5);
+  } } finally { cfg.vert = vert0; for (const k of Q_E) tecla('keyup', k); }
+});
+test('la eyeccion a pedido no existe en CONTRARRELOJ ni en el libro', async () => {
+  const cr = await import('../src/systems/contrarreloj.js'), vert0 = cfg.vert;
+  // (con el REGULADOR rolan las dos parejas de teclas)
+  const nada = que => { cfg.vert = 'reg'; w.__alt(60); w.__trailerInmortal = true; try { for (const par of [Q_E, FLECHAS]) { sostener(par, 90); assert.equal(eyecSt().eyecto, false, que); assert.equal(estado(), 'play', que); } } finally { cfg.vert = vert0; w.__trailerInmortal = false; } };
+  cfg.start = ARRANQUE; w.__rapido('destreza_ambas'); assert.notEqual(despegarJugable(), -1);
+  cr.elegir({ seg: 180, nivel: 'extrema' }); cr.apostar(100000); try { assert.ok(cr.corre()); nada('CONTRARRELOJ'); } finally { cr.soltar(); }
+  w.__libroVolar('r1', 0); assert.notEqual(hasta(() => estado() === 'play', 4000, () => { tecla('keydown', 'Enter'); tecla('keyup', 'Enter'); }), -1); nada('LIBRO');
 });
 
 // ─── LA FILA DEL TABLERO ────────────────────────────────────────────────────────────────────────────────────────
@@ -521,6 +603,14 @@ test('Exocet del SE en r5: stick abajo todo el vuelo, el agua no lo revienta, pe
   assert.equal(fin, 'pego', `el misil no pego (${fin})`);
   assert.ok(ymin > 0.3, `se hundio (y ${ymin})`);
   assert.equal(estado(), 'results', 'la mision no cerro');
+});
+// (24/12, el autor: "los textos de LE DIERON AL EXOCET NO VAN, directamente le hacemos efectos o chispas y daños fisicos al misil y lanzamos alarma abajo
+// a la derecha de salud"): aguanta lo mismo (cuatro golpes, el quinto lo revienta), el golpe no detiene nada y al terminar no queda nada prendido
+test('Exocet del SE: cuatro golpes quedan marcados en el misil, el quinto lo revienta y no queda daño para el siguiente', async () => {
+  exocetDelSE(); assert.notEqual(hasta(() => calma() || !!exo().exo, 180), -1, 'el misil no llego a las manos');
+  const { run: R } = await import('../src/core/run.js'); assert.equal(R.exoGolpes, 0);
+  for (let i = 1; i <= 4; i++) { assert.equal(w.__exoGolpe(), i); assert.ok(R.t - R.exoGolpeT < 0.01); for (let k = 0; k < 12; k++) { calma(); w.__exoPos(0, 9); cuadros(1); } assert.ok(exo().exo, `se perdio con ${i}`); assert.equal(estado(), 'play'); }
+  w.__exoGolpe(); assert.equal(R.exoGolpes, 0); assert.equal(R.exoPil, false); assert.match(String(R.exoFin), /^choque/);
 });
 // (6/12, el autor, EL INVINCIBLE: "una vez que estalla termina la mision, actualmente esta pasando al Super Etendard y no es
 // asi"): despues del impacto no vuelve el SE — ni se dibuja ni se maneja (la camara queda sola sobre el estallido) y cierra
@@ -1469,6 +1559,7 @@ test('la cabina en construccion: ninguna pantalla la nombra y la tecla de camara
   for (const l of ['es', 'en']) {
     for (const [k, v] of Object.entries(STRINGS[l])) {
       if (typeof v !== 'string' || /^arena_v/.test(k)) continue;   // (arena_v*: el ARENA viejo, solo en MODO DEV)
+      if (k === 'optVistaIslas_cabina') { assert.ok(!/\bF9\b/i.test(v)); continue; }   // (24/12, el autor: "en opciones directamente, medio escondido": la unica que la nombra, y sin la tecla)
       assert.ok(!/primera persona|first.person|\bF9\b/i.test(v), `${l}.${k} la nombra: ${v.slice(0, 80)}`);
       if (/^(ctrl|cam[A-Z]|opt|pageFooter)/.test(k)) assert.ok(!/cabina|cockpit/i.test(v), `${l}.${k} la nombra: ${v.slice(0, 80)}`);
     }
@@ -1759,8 +1850,9 @@ test('rendimiento: 20 tirones separados 1 s, con lo que paso antes; la cuenta es
 });
 
 // CON R3 EL STICK DERECHO ES SOLO LA POTENCIA (24/12, el autor: "mientras presionas R3 el eje qe funciona en R es solo arriba y abajo, y no los laterales")
-test('mando, REGULADOR: con R3 la diagonal mueve la potencia y no rola ni pide piruetas; al soltarlo espera al centro; sin R3 rola como siempre', async () => {
-  const { inp } = await import('../src/core/input.js'), { run } = await import('../src/core/run.js'), { cfg } = await import('../src/core/state.js');
+test('mando, REGULADOR: con R3 la diagonal mueve la potencia y no rola ni pide piruetas; al soltarlo espera al centro; sin R3 rola como siempre', async t => {
+  const { inp, padInfo } = await import('../src/core/input.js'), { run } = await import('../src/core/run.js'), { cfg } = await import('../src/core/state.js');
+  const conf0 = padInfo.conf; padInfo.conf = 'clasica'; t.after(() => { padInfo.conf = conf0; });   // (24/12: en la nueva, R3 elige el arma — tools/controles.mjs)
   const nav = globalThis.navigator, antes = nav.getGamepads, vert0 = cfg.vert, axes = [0, 0, 0, 0];
   const gp = { index: 0, connected: true, id: 'prueba', mapping: 'standard', axes, buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
   const r3 = si => { gp.buttons[11].pressed = si; }, pon = (x, y) => { axes[2] = x; axes[3] = y; run.fuel = 100; cuadros(1); };

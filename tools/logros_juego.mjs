@@ -91,6 +91,18 @@ else {
     volar(); w.__vidas(1); w.__alt(12); const a = lleva('eyecciones'); cfg.fuelOn = true; for (let i = 0; i < 1500 && estado() === 'play'; i++) { run.fuel = 0; cuadros(1); }
     tecla('keydown', 'KeyQ'); tecla('keydown', 'KeyE'); cuadros(150); tecla('keyup', 'KeyQ'); tecla('keyup', 'KeyE'); assert.equal(lleva('eyecciones') - a, 1);
   });
+  test('EYECCION: a pedido en PAZ, una sola por avion, y la corrida se anota una vez', () => {
+    cfg.start = ARRANQUE; w.__rapido('vientos_paz'); despegar(); sano(20); cuadros(5); const a = lleva('eyecciones'), vert = cfg.vert; cfg.vert = 'reg';
+    const E = 'rasante_estadisticas', antes = localStorage.getItem(E); let anota = 0; const set = localStorage.setItem; localStorage.setItem = function (k, v) { if (/estad/.test(k)) anota++; return set.call(this, k, v); };
+    tecla('keydown', 'KeyQ'); tecla('keydown', 'KeyE'); cuadros(60 * 12); tecla('keyup', 'KeyQ'); tecla('keyup', 'KeyE'); localStorage.setItem = set; cfg.vert = vert;
+    assert.equal(estado(), 'dead'); assert.equal(lleva('eyecciones') - a, 1); assert.equal(anota, 1, `la corrida se anoto ${anota} veces`);
+  });
+  test('EYECCION: en PAZ, enganchado a la Chancha, el avion vacio se suelta y cae', () => {
+    cfg.start = ARRANQUE; w.__rapido('vientos_paz'); despegar(); const vert = cfg.vert; w.__fallas({}); w.__fallasPend([]); w.__chafuel(true); w.__chaset(9999, 300); run.score = 99999; w.__chaput(0, 60); w.__chacall(); run.fuel = 30;
+    assert.notEqual(hasta(() => { const s = JSON.parse(w.__chadbg()); if (s.fase === 'cita') { w.__chaput(s.bx, s.by); run.spd = 80; } else w.__chaput(0, 60); return chancha.estaTrabado(); }, 6000), -1, 'no se engancho: ' + w.__chadbg());
+    cfg.vert = 'reg'; tecla('keydown', 'KeyQ'); tecla('keydown', 'KeyE'); cuadros(50); tecla('keyup', 'KeyQ'); tecla('keyup', 'KeyE'); assert.ok(JSON.parse(w.__eyec()).eyecto, 'no eyecto');
+    const n = hasta(() => estado() === 'dead', 60 * 30); cfg.vert = vert; assert.notEqual(n, -1, 'el avion vacio nunca cayo'); assert.equal(run.fuel, 0);
+  });
   test('CHANCHA: una por visita aunque te sueltes', () => prueba('CHANCHA', 'chancha', 10, () => {
     // (23/12: el avion, con la sonda sana: si le tocaba SONDA ROTA, se rompia al engancharse y no cargaba nada, como tiene que ser)
     volar(); w.__fallas({}); w.__fallasPend([]); w.__chafuel(true); w.__chaset(9999, 300); run.score = 99999; w.__chaput(0, 30); w.__chacall(); run.fuel = 30;

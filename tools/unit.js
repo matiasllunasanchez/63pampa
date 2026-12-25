@@ -5100,6 +5100,72 @@ test('carteles del centro: ¡FALLASTE! PRÓXIMO BLANCO sale ultimo; ¡ESCAPA!, �
   for (const l of ['es', 'en']) { assert.ok(STRINGS[l].rot_fallaste && STRINGS[l].rot_proximo, l); assert.ok(!STRINGS[l].cicloErrado, 'nunca los dos'); }
 });
 
+test('¡LE ERRASTE! va pegado debajo del avion: nunca encima, no tiembla, y arriba solo si abajo no entra', async () => {
+  const { debajoDe, PEGADO } = await import('../src/core/letrero.js');
+  const o = { arriba: 13, abajo: 23, techo: 46, centro: 135, piso: 200, libre: () => true }, av = c => ({ y0: c - 15, y1: c + 15 });
+  for (let c = 40; c < 240; c++) {
+    const y = debajoDe(av(c), null, o); if (y == null) continue;
+    assert.ok(y - o.arriba > c + 15 || y + o.abajo < c - 15, 'encima del avion, a ' + c);
+    assert.ok(y + o.abajo <= o.piso && y - o.arriba >= o.techo, 'fuera de su franja, a ' + c);
+    if (c + 15 + PEGADO.AIRE + 36 <= 200) assert.ok(y > c, 'abajo entra y se fue arriba, a ' + c);
+  }
+  // elige y se queda: ni el cabeceo ni el avion que trepa y se va por arriba lo mueven; si se le viene encima, baja
+  const y0 = debajoDe(av(110), null, o); assert.equal(y0, 110 + 15 + PEGADO.AIRE + 13);
+  for (const d of [-130, -60, -10, -4, 3, 5]) assert.equal(debajoDe(av(110 + d), y0, o), y0);
+  assert.equal(debajoDe(av(20), null, o), 135, 'con el avion arriba de todo, al centro'); assert.ok(debajoDe(av(120), y0, o) > y0);
+  // en el borde no va y viene: arriba se queda hasta que abajo sobra lugar
+  let y = debajoDe(av(144), null, o); assert.ok(y < 144); y = debajoDe(av(142), y, o); assert.ok(y < 142); assert.ok(debajoDe(av(120), y, o) > 120);
+  // el tablero o el dialogo en el medio: baja hasta el primer lugar libre
+  assert.equal(debajoDe(av(90), null, { ...o, libre: q => q > 140 }), 141);
+});
+
+test('PERDISTE: Juan, Pichón y el Turco por turnos, cada uno con lo suyo, cada regla solo en su modo, y lo que dicen es lo que hace el juego', async () => {
+  const { hablaFin, CONSEJOS, QUIEN_FIN, VOCES_FIN } = await import('../src/data/consejos.js'), { STRINGS } = await import('../src/data/strings.js'), fs = await import('node:fs');
+  const { multOf } = await import('../src/core/util.js'), { COSTOS } = await import('../src/data/modos_sueltos.js'), { MODOS_JUGABLES } = await import('../src/data/cuarentena.js');
+  const TU = await import('../src/data/tuning.js'), de = id => CONSEJOS.find(q => q.id === id);
+  const corre = c => { let ult = {}; return [...Array(36).keys()].map(n => { const h = hablaFin(n, ult, c);
+    if (h.voz !== 'juan') { assert.notEqual(h.id, ult[h.voz], 'el mismo dos veces seguidas'); assert.equal(de(h.id).voz, h.voz, 'cada uno con lo suyo'); ult = { ...ult, [h.voz]: h.id }; }
+    else { const p = hablaFin(n + 1, ult, c); assert.notEqual(h.id, p.id, 'el de repuesto no es el que viene'); }
+    return h; }); };
+  const ids = c => [...new Set(corre(c).filter(h => h.voz !== 'juan').map(h => h.id))].sort();
+  const sin = MODOS_JUGABLES.map(m => m.id).filter(m => !CONSEJOS.some(q => q.modos.includes(m)));
+  assert.ok(sin.length); for (const modo of sin) for (const n of [0, 1, 2]) assert.equal(hablaFin(n, null, { modo, causa: 'death_missile' }), null, modo);
+  corre({ modo: 'survival', causa: 'death_missile' }).forEach((h, n) => assert.equal(h.voz, VOCES_FIN[n % 3]));
+  // sin nada puntual que decir, salen todos los que van con ese modo
+  assert.deepEqual(ids({ modo: 'survival', causa: 'death_mast' }), CONSEJOS.filter(q => q.modos.includes('survival')).map(q => q.id).sort());
+  assert.deepEqual(ids({ modo: 'cycle', causa: 'death_mast' }), CONSEJOS.map(q => q.id).sort());
+  assert.ok(!ids({ modo: 'survival', causa: 'death_sea' }).includes('ras'), 'al que toco el agua no');
+  assert.ok(!ids({ modo: 'cycle', causa: 'death_land', eyecto: true }).includes('eyeccion'), 'al que ya salto no se le dice');
+  assert.ok(TU.ARRASTRE.EYEC_PTS > 0 && TU.ARRASTRE.MIN_T > TU.ARRASTRE.EYEC_T, 'alcanza a saltar arrastrandose');
+  assert.ok(!ids({ modo: 'survival', causa: 'death_sidewinder' }).includes('turbo'), 'ya lo dice el por que');
+  // el de esa muerte, primero
+  const M = 'cycle'; for (const [n, c, id] of [[1, { perdio: true, causa: 'death_seacat' }, 'pasada'], [1, { causa: 'death_aden' }, 'harrier'], [1, { causa: 'death_land' }, 'eyeccion'], [1, { causa: 'death_seadart' }, 'turbo'], [2, { causa: 'death_seadart' }, 'alarma'], [2, { causa: 'death_seco' }, 'chancha'], [2, { causa: 'death_mast', fallas: true }, 'base']])
+    assert.equal(hablaFin(n, null, { modo: M, ...c }).id, id);
+  // los que se volvian por fallas: lo cuenta Juan, y la nota de la causa tambien sale
+  const f = corre({ modo: 'cycle', causa: 'death_seco' }).filter(h => h.voz === 'juan').map(h => !!h.hist); assert.ok(f.includes(true) && f.includes(false));
+  assert.ok(!corre({ modo: 'cycle', causa: 'death_missile' }).some(h => h.hist));
+  const claves = CONSEJOS.flatMap(q => typeof q.txt === 'string' ? [q.txt] : Object.values(q.txt));
+  for (const l of ['es', 'en']) for (const k of ['hist_volvian', ...claves]) { const x = STRINGS[l][k]; assert.ok(x && (k === 'hist_volvian' || x.length < 130), l + ' ' + k); assert.ok(!/nafta/i.test(x), k);
+    assert.ok(!/⟦|\b(bot[oó]n|tecla|stick|mouse|cruceta|gatillo|button|key|trigger|d-pad|[LR][BT12]|SHIFT|[QWRTSDF])\b/.test(x), k + ' nombra un control'); }
+  for (const v in QUIEN_FIN) assert.ok(fs.existsSync(new URL(`../assets/portraits/${QUIEN_FIN[v].cara}.png`, import.meta.url)), v);
+  // las cuentas que se dicen
+  assert.equal(multOf(4) / multOf(16.5), 10); assert.ok(multOf(5) < 10); assert.ok(COSTOS.chancha > 0 && COSTOS.momentum > 0 && COSTOS.chapitas > 0);
+  assert.ok(TU.CH_VEL.MAX_KMH >= 460 && TU.CH_VEL.MAX_KMH < 470); assert.ok(TU.BOOST_PIERDE.P >= 0.5 && TU.BOOST_PIERDE.P < 1);
+  assert.ok(TU.alarmaK(1.5, false) > TU.alarmaK(1, false)); assert.ok(['cobra', 'derrape'].every(m => TU.CAZA_MV_FUERZA.includes(m)));
+});
+
+test('cartas: ningun texto nombra un boton o una tecla (24/12); el control lo dibuja la carta, aparte', async () => {
+  const { LEE } = await import('../src/data/cartas_lee.js'), { EN } = await import('../src/data/en/index.js'), { CARTAS } = await import('../src/data/banco_suelto.js');
+  const BOTON = /\((?:[A-Z]|\d)\)|\b(?:ESPACIO|SPACE|ENTER|SHIFT|START|SELECT|[LR][123]|[LR][BT])\b|[□◯✕△]|\b[A-Z] ?[+\/] ?[A-Z□]\b|\b(?:con|with) [A-Z]\b(?!\.)/;
+  for (const k in LEE) { const q = LEE[k].que; if (typeof q !== 'string') continue; assert.ok(!BOTON.test(q), k + ': ' + q); assert.ok(EN[q], 'sin ingles: ' + k); assert.ok(!BOTON.test(EN[q]), k + ': ' + EN[q]); }
+  assert.equal(CARTAS.find(c => c.id === 'rescate').mando, 'EYECTAR'); assert.equal(CARTAS.find(c => c.id === 'canon').tecla, 'X / ESPACIO');
+});
+
+test('carteles del centro: el tiro que acerto va con el verde de la mira (24/12), no con el amarillo del logo', () => {
+  const rot = readFileSync(new URL('../src/render/rotulo.js', import.meta.url), 'utf8');
+  assert.ok(/import \{ SOLTA \} from '\.\/mira_bombardeo\.js';/.test(rot) && /verde: \{ col: SOLTA\.col,/.test(rot));
+});
+
 test('voces: la interferencia es el comodin de todo cambio de avion', async () => {
   const { crearVoces, grupoRelevo, CAMBIO } = await import('../src/core/voces.js'), { GRUPOS } = await import('../src/data/voces.js');
   for (const g of ['misil', 'bala', 'choque', 'fuel']) assert.equal(GRUPOS[g].ruidointerferencia, 2, g);
@@ -5337,7 +5403,7 @@ test('gotas del vidrio: de tamaños bien distintos — muchas minimas, pocas gor
 // LOS BUQUES CON CUERPO (23/12/2026): render/buques_nuevos.js + assets/world/buques/*.bin (tools/blender/buques_malla.py)
 test('buques: cada buque del juego tiene su malla entera, con el tamaño y el alto que dice su perfil de choque', async () => {
   const { inflateSync } = await import('node:zlib'), { SHIP_CLASS } = await import('../src/data/ships.js'), { PERFIL } = await import('../src/data/blanco.js');
-  const f = readFileSync(new URL('../src/render/buques_nuevos.js', import.meta.url), 'utf8'), archivo = Object.fromEntries([...f.matchAll(/(\w+): '\.\.\/(assets\/world\/buques\/\w+\.bin)'/g)].map(m => [m[1], m[2]])), quien = Object.fromEntries([...f.matchAll(/'([A-ZÁ ]+)': \['(\w+)', '\w*'\]/g)].map(m => [m[1], m[2]]));
+  const f = readFileSync(new URL('../src/render/buques_nuevos.js', import.meta.url), 'utf8'), archivo = Object.fromEntries([...f.matchAll(/(\w+): '\.\.\/(assets\/world\/buques\/\w+\.bin)'/g)].map(m => [m[1], m[2]])), quien = Object.fromEntries(Object.entries((await import('../src/data/piezas_buque.js')).QUIEN).map(([n, q]) => [n, q[0]]));
   for (const [n, clase] of Object.entries(SHIP_CLASS)) {
     assert.ok(quien[n], `${n} no tiene malla`); const b = inflateSync(readFileSync(new URL('../' + archivo[quien[n]], import.meta.url))), nv = b.readUInt32LE(4), ni = b.readUInt32LE(8), nl = b.readUInt32LE(12), E = b.readFloatLE(16);
     assert.equal(b.toString('latin1', 0, 4), 'RBQ1'); assert.equal(b.length, 48 + nv * 14 + ni * 4 + nl * 14, `${n}: el archivo esta cortado`);
@@ -5412,6 +5478,104 @@ test('tutorial: el poder RASANTE se explica como es hoy (no te hace invencible) 
   assert.ok(STRINGS.es.tutC_perfecto.includes(String(PERF_ALT).replace('.', ',') + ' METROS POR ' + AGU.CARGA), STRINGS.es.tutC_perfecto);
   assert.ok(STRINGS.en.tutC_perfecto.includes(PERF_ALT + ' METERS FOR ' + AGU.CARGA), STRINGS.en.tutC_perfecto);
 });
+test('tutorial: antes de lanzar el poder RASANTE no hay olas (24/12)', async () => {
+  const { TUTORIAL_ETAPAS } = await import('../src/data/tutorial.js'), p = TUTORIAL_ETAPAS[0].pasos, k = p.findIndex(q => q.dice === 'TUT2_RASANTE');
+  assert.ok(k > 0); for (const q of p.slice(0, k + 1)) assert.ok(!q.obstacles, q.dice);
+  assert.ok(p.find(q => q.libre).obstacles > 0, 'el vuelo libre se quedo sin olas');
+});
+test('tutorial: el cañon avisa de los toques sueltos, y la poscombustion contra el misil se cuenta DESPUES de la pirueta (24/12)', async () => {
+  const { TUTORIAL_ETAPAS, TUT_SCENES } = await import('../src/data/tutorial.js'), e = TUTORIAL_ETAPAS[1], ids = e.pasos.map(p => p.dice);
+  for (const [t, re] of [[TUT_SCENES.TUT2_CALOR.lineas[0].es, /de a un tiro/], [TUT_SCENES.TUT2_CALOR.lineas[0].en, /one shot/], [e.consejos.es[0], /de a un tiro/], [e.consejos.en[0], /single shots/]]) assert.match(t, re);
+  const dice = id => TUT_SCENES[id].lineas.findIndex(l => /poscombusti/i.test(l.es)), con = ids.filter(id => dice(id) >= 0);
+  assert.deepEqual(con, ['TUT2_MOMENTUM']);   // prenderla con el misil atras cumple TUT2_MISIL_COLA: antes, se saltearia la pirueta
+  assert.ok(ids.indexOf('TUT2_MOMENTUM') > ids.indexOf('TUT2_MISIL_COLA'));
+  const l = TUT_SCENES.TUT2_MOMENTUM.lineas[dice('TUT2_MOMENTUM')]; assert.ok(l.ingame && l.en && !/%/.test(l.es));
+});
+test('tutorial: LAS ISLAS, en vuelo frases cortas y las pausas, las menos (24/12)', async () => {
+  // el autor: "no puede leer un textazo A MENOS qe se pause"; "tienen qe ser los menos porqe sino estas todo el tiempo pausando el tutorial"
+  const { TUT_SCENES, TUTORIAL_ETAPAS } = await import('../src/data/tutorial.js'), TOPE = { 4: 2 };   // (las etapas 1 a 3 quedan como estaban: "qedo conforme")
+  const corta = l => { assert.ok(l.es.length <= 65, l.id + ' ' + l.es.length + ': ' + l.es); assert.ok(l.en.length <= 75, l.id + ' en ' + l.en.length + ': ' + l.en); };
+  for (const e of TUTORIAL_ETAPAS.filter(e => TOPE[e.etapa])) {
+    let pausas = 0;
+    for (const p of e.pasos) {
+      for (const id of [p.dice, p.alTrabar, ...(p.charla || []).map(c => c.id)]) for (const l of (TUT_SCENES[id] || {}).lineas || []) { if (l.ingame) corta(l); else pausas++; }
+      if (p.remate) corta(TUT_SCENES[p.remate].lineas[0]);
+    }
+    assert.ok(pausas <= TOPE[e.etapa], `etapa ${e.etapa}: ${pausas} pausas`);
+  }
+});
+test('dialogos: ningun personaje nombra un control, y el boton va en su propio cartel (24/12)', async () => {
+  // el autor: "Literalmente ningun chat de dialogo deberia estar atado a los controles"; "Los controles se muestran en mensajes separados"
+  const { TUT_SCENES, TUTORIAL_ETAPAS } = await import('../src/data/tutorial.js'), { SCENES: CUENTO } = await import('../src/data/story.js');
+  const B0 = '(?<![\\p{L}\\d-])', B1 = '(?![\\p{L}\\d])';
+  const re = {
+    es: new RegExp(`⟦|\\{suelta\\}|[←→↑↓✕◯□△▲▼]|${B0}(?:stick|joystick|cruceta|gatillos?|bot[oó]n(?:es)?|teclas?|teclado|mouse|rueditas?|clics?|apret(?:á|ás|ar|alo|ala)|presion(?:á|a|ás|ar|ado|alo)|puls(?:á|ar)|dos veces (?:[A-Z]|el)|(?:un|otro) toque y)${B1}`, 'iu'),
+    en: new RegExp(`⟦|\\{suelta\\}|[←→↑↓✕◯□△▲▼]|${B0}(?:joystick|(?:the|left|right) stick|d-pad|triggers?|buttons?|keys?|keyboard|gamepad|controller|mouse|click|press(?:ing)?|tap(?:ping)?|(?:one|another) tap)${B1}`, 'iu'),
+  };
+  const nombre = new RegExp(`${B0}(?:[LR][123BT]|SHIFT|CTRL|ESC|ENTER|ESPACIO|SPACE|START|CONTROLES|CONTROLS|(?:mantené|tocá|hold|hit) [A-Z])${B1}`, 'u');
+  const malo = (t, l) => re[l].test(t) || nombre.test(t);
+  // la regla misma: lo que habia lo agarra, y los giros de siempre pasan
+  for (const t of ['mantené LT para apuntar', 'dos veces A, o dos veces D', 'apretá ⟦PAUSA⟧', 'un toque y el tiempo se pone lento', 'soltala con {suelta}']) assert.ok(malo(t, 'es'), t);
+  for (const t of ['hold LT to aim', 'tapping the left stick twice', 'drop it with SPACE', 'one tap and time slows']) assert.ok(malo(t, 'en'), t);
+  for (const t of ['subí un toque', 'La flecha roja dice de dónde']) assert.ok(!malo(t, 'es'), t);
+  assert.ok(!malo('Pichón, stick to me.', 'en'));
+  let n = 0;
+  for (const sc of [...Object.values(TUT_SCENES), ...Object.values(CUENTO)]) for (const ln of sc.lineas || []) {
+    assert.ok(!ln.kb, ln.id + ': una sola redaccion para todos los aparatos');
+    for (const l of ['es', 'en']) if (ln[l]) { n++; assert.ok(!malo(ln[l], l), ln.id + ' ' + l + ': ' + ln[l]); }
+  }
+  assert.ok(n > 400, 'miro ' + n);
+  // y no se pierde ningun control: cada momento lo tiene en su mensaje
+  const paso = id => TUTORIAL_ETAPAS.flatMap(e => e.pasos).find(p => p.dice === id);
+  const mando = p => [...(p.teclas || []), ...(p.sigue || []).flatMap(c => c.teclas || []), ...(p.cartel || []).slice(1)];
+  for (const [id, t] of [['TUT1_PAUSA', 'Pause'], ['TUT2_TONEL', 'Tonel'], ['TUT2_RASANTE', 'Rasante'], ['TUT2_MOMENTUM', 'Tempo'], ['TUT3_BLANCO', 'BombaBuque']]) assert.ok(mando(paso(id)).includes(t), id);
+  // el cartel sale con la linea y se va cuando la radio se calla
+  const tut = await import('../src/systems/tutorial.js'), tic = radio => tut.tick(0.1, { hud: true, enVuelo: true, alt: 30, radio, inp: {} }, TUT_SCENES);
+  tut.empezar([paso('TUT1_PAUSA'), { dice: 'TUT1_PICADA', sigue: [{ altBajo: 1, consigna: 'tutC_baja' }] }]);
+  let a = null; for (let i = 0; i < 80 && !a; i++) a = tic(false);
+  assert.equal(a.tipo, 'radio'); assert.deepEqual([tut.consigna().clave, tut.consigna().teclas], ['tutC_verMandos', ['Pause']]);
+  for (let i = 0; i < 60; i++) tic(true); assert.equal(tut.consigna().clave, 'tutC_verMandos', 'mientras habla');
+  tic(false); assert.ok(!tut.consigna() || tut.consigna().clave !== 'tutC_verMandos', 'y se va');
+  tut.empezar([paso('TUT4_LIBRE')]); let dijo = false;
+  for (let i = 0; i < 200 && !dijo; i++) { const b = tut.tick(0.1, { hud: true, enVuelo: true, alt: 30, radio: false, inp: {}, isla: { roto: true } }, TUT_SCENES); dijo = !!b && b.linea === TUT_SCENES.TUT4_EYECCION.lineas[0]; }
+  assert.ok(dijo); assert.deepEqual([tut.consigna().clave, tut.consigna().teclas], ['tutC_eyecta', ['Eyecta']]);
+  tut.empezar([]);
+});
+test('tutorial: LAS ISLAS cuenta cada tema una vez, cuando pasa, sin pisar la radio ni frenar (24/12)', async () => {
+  const { TUTORIAL_ETAPAS, TUT_SCENES } = await import('../src/data/tutorial.js'), tut = await import('../src/systems/tutorial.js');
+  const pasos = TUTORIAL_ETAPAS[3].pasos, p = pasos.find(q => q.libre), k = pasos.indexOf(p);
+  for (const c of p.charla) for (const l of TUT_SCENES[c.id].lineas) { assert.ok(l.ingame && l.en, c.id); assert.ok(!/nafta|⟦|cruceta|[LR]1|%/.test(l.es), l.es); }
+  assert.match(TUT_SCENES.TUT4_EYECCION.lineas[1].es, /nuestra zona paga mucho más que en la enemiga/);
+  const { EYECCION_PREMIO: E } = await import('../src/data/islas_teatro.js'); assert.ok(E.arg > E.neutral && E.neutral > E.gb);   // lo que la linea promete
+  const quien = l => Object.keys(TUT_SCENES).find(id => TUT_SCENES[id].lineas.includes(l));
+  const corre = (seg, isla, radio = false) => { const o = []; for (let i = 0; i < seg * 10; i++) { const a = tut.tick(0.1, { hud: true, enVuelo: true, alt: 30, isla, radio }, TUT_SCENES); if (a && a.tipo === 'radio') o.push(quien(a.linea)); } return o; };
+  const arranca = d => { tut.empezar(pasos, d); corre(4, {}); assert.ok(tut.libre()); };
+  tut.empezar(pasos, 0); arranca(k);
+  assert.deepEqual(corre(5, { tierra: true }), [], 'el tema tranquilo espera el silencio');
+  assert.deepEqual(corre(30, { tierra: true }), ['TUT4_RELIEVE_CH'], 'una sola vez');
+  assert.deepEqual(corre(30, { medioTanque: true, peligro: true }), [], 'con alguien encima no se charla');
+  assert.deepEqual(corre(2, { encima: true, vienen: true }, true), [], 'con la radio ocupada, nada');
+  assert.deepEqual(corre(1, { encima: true }), ['TUT4_ENCIMA']);
+  corre(0.1, { trabada: true }, true); assert.deepEqual(corre(1, {}), ['TUT4_TRABADA'], 'lo de la bomba espera a la radio');
+  corre(0.1, { noEstallo: true }, true); corre(9, {}, true); assert.deepEqual(corre(1, {}), [], 'viejo, ya no');
+  assert.deepEqual(corre(1, { roto: true }), ['TUT4_EYECCION', 'TUT4_EYECCION']);
+  arranca(k); assert.deepEqual(corre(30, { tierra: true, roto: true }), [], 'REINTENTAR no repite');
+  tut.empezar(pasos, 0); arranca(k); assert.deepEqual(corre(245, {}), ['TUT4_EYECCION', 'TUT4_EYECCION'], 'a los 4 minutos se cuenta igual');
+  tut.empezar([]);
+});
+test('la bomba errada dice por que, y en el tutorial la radio dice que corregir', async () => {
+  const { alSoltar, motivo, corrige } = await import('../src/core/guia_bomba.js'), { STRINGS } = await import('../src/data/strings.js');
+  const tut = readFileSync(new URL('../src/data/tutorial.js', import.meta.url), 'utf8'), h = o => ({ enAtaque: true, listo: false, alt: 0, ejeD: 60, ...o });
+  // muy bajo gana a muy antes: desde ahi el verde no llega nunca
+  for (const [o, ras, k, clave] of [[{ alt: 1, ejeD: 400 }, false, 'corta', 'rot_ibasBajo'], [{ ejeD: 400 }, false, 'corta', 'rot_muyAntes'], [{}, false, 'corta', 'rot_antes'], [{ alt: 1 }, true, 'corta', 'rot_antes'],
+    [{ ejeD: -40 }, false, 'larga', 'rot_soltoTarde'], [{ alt: -1 }, false, 'larga', 'rot_ibasAlto'], [{ listo: true }, false, 'corta', 'rot_corta'], [{ ejeD: -40 }, false, 'costado', 'rot_costado']]) {
+    const m = motivo(k, alSoltar(h(o), ras)); assert.equal(m, clave);
+    for (const l of ['es', 'en']) assert.ok(STRINGS[l][m], l + ' ' + m);
+  }
+  for (const m of ['rot_ibasBajo', 'rot_ibasAlto', 'rot_muyAntes', 'rot_soltoTarde', 'rot_sinSoltar', 'rot_sinMira', null]) {
+    const banco = tut.match(new RegExp(corrige(m) + ": '(\\w+)'")); assert.ok(banco && tut.includes(`banco('${banco[1]}'`), 'sin linea de radio: ' + m);
+  }
+});
 test('tutorial: antes del buque hay una charla de radio que no frena y tiene su ingles', async () => {
   const { TUTORIAL_ETAPAS, TUT_SCENES } = await import('../src/data/tutorial.js'), p = TUTORIAL_ETAPAS[2].pasos, k = p.findIndex(q => q.dice === 'TUT3_CHARLA');
   assert.equal(p[k + 1].dice, 'TUT3_BLANCO'); assert.ok(p[k].acerca > 1 && !p[k].sigue);
@@ -5441,6 +5605,184 @@ test('audio: el dialogo deja terminar la explosion, la pausa la frena y la retom
   } finally { quita.reverse().forEach(f => f()); }
 });
 
+// LA MUSICA PROPIA DEL INVENCIBLE (24/12/2026, el autor: «puestas en secuencia» · «que me permita cambiar entre estas 3 nada mas»)
+test('audio: la salida con musica propia arranca cada vez con la que sigue, desde cero, y a mano solo se mueve entre las suyas', async () => {
+  const { LIBRO_VUELO } = await import('../src/data/libro_vuelo.js'), lista = LIBRO_VUELO.find(m => m.id === 'r5').musica;
+  assert.equal(lista[0], 'invencible/ultima_chance_3.m4a', 'arranca por la que sigue los momentos');
+  for (const m of lista) assert.ok(existsSync(new URL('../assets/music/' + m, import.meta.url)), m);
+  assert.deepEqual(LIBRO_VUELO.filter(m => m.musica).map(m => m.id), ['r5'], 'las demas salidas, como siempre');
+  const quita = [], pon = (k, v) => { const d = Object.getOwnPropertyDescriptor(globalThis, k); quita.push(() => d ? Object.defineProperty(globalThis, k, d) : delete globalThis[k]); Object.defineProperty(globalThis, k, { value: v, configurable: true, writable: true }); };
+  const fijo = new Proxy(() => fijo, { get: (_, p) => p === Symbol.toPrimitive ? () => 0 : fijo, set: () => true }), todos = [];
+  pon('Audio', class { constructor(src) { Object.assign(this, { paused: true, volume: 1, oye: {} }); this.src = src || ''; todos.push(this); } get src() { return this.s; } set src(v) { this.s = v; this.currentTime = 0; /* (como el de verdad: cargar vuelve a cero) */ } play() { this.paused = false; return Promise.resolve(); } pause() { this.paused = true; } addEventListener(e, f) { this.oye[e] = f; } cloneNode() { return new globalThis.Audio(this.src); } });
+  pon('document', { getElementById: () => null, addEventListener() { }, createElement: () => fijo, querySelector: () => null });
+  const CHAMOIDE = '../assets/music/original/instrumental/chamoide.m4a';
+  pon('window', { addEventListener() { } }); pon('localStorage', { getItem: k => k === 'rasante_tema_fijo' ? CHAMOIDE : null, setItem() { } }); pon('requestAnimationFrame', () => 0);
+  try {
+    const a = await import('../src/systems/audio.js?propia');
+    assert.equal(a.temaMenuNombre(), 'CHAMOIDE', 'con un tema fijo en OPCIONES');
+    a.setRunMusic(false, 0, undefined, false, 'lista:original/instrumental/fenretardo.mp3|original/instrumental/chamoide.m4a', true, false); a.updateMusic('play'); a.updateMusic('campmenu'); a.updateMusic('libroavion', true);   // viene del tutorial y pasa por los menus
+    const vuela = l => { a.setRunMusic(false, 0, undefined, false, l && 'propia:' + l.join('|'), true, true); a.updateMusic('takeoff'); return a.currentTrackName(); };
+    const tres = ['invencible/ultima_chance_1.m4a', 'invencible/ultima_chance_2.m4a', 'invencible/ultima_chance_3.m4a'], n = i => 'ÚLTIMA CHANCE ' + i;
+    assert.deepEqual([1, 2, 3, 4].map(() => vuela(tres)), [n(1), n(2), n(3), n(1)]);
+    const suena = todos.find(x => /ultima_chance/.test(x.src)); assert.ok(suena);
+    suena.currentTime = 80; vuela(tres); assert.equal(suena.currentTime, 0, 'reiniciar arranca de cero');
+    assert.equal(a.musicaFija(), false); assert.equal(a.musicaPropiaElegible(), true);
+    a.nextTrack(); assert.equal(a.currentTrackName(), n(3)); a.nextTrack(); assert.equal(a.currentTrackName(), n(1)); a.prevTrack(); assert.equal(a.currentTrackName(), n(3));
+    suena.currentTime = 260; suena.oye.ended(); assert.equal(a.currentTrackName(), n(3), 'al terminar se repite la misma'); assert.equal(suena.currentTime, 0);
+    const relleno = new Set(Array.from({ length: 40 }, () => vuela(null))); assert.ok(relleno.size > 3, 'sin musica propia, al azar del resto');
+    vuela(null); assert.equal(a.musicaPropiaElegible(), false); assert.equal(a.musicaFija(), true); assert.ok(!/CHANCE/.test(a.currentTrackName()), 'otra salida no la hereda');
+    // LA MEZCLA DE LA SALIDA CON MUSICA PROPIA (24/12: "la musica se escucha poco"): mas alta que la de relleno, y el radar casi no la baja
+    const nivel = l => { vuela(l); a.updateSfx(9, { state: 'results' }); return a.volumenMusicaJuego(); };
+    const comun = nivel(null), suya = nivel(tres); assert.ok(suya > comun * 1.2, `${suya} ${comun}`);
+    a.detectando(true); a.updateSfx(9, { state: 'results' }); assert.ok(a.volumenMusicaJuego() > suya * 0.85, 'con el radar encima'); a.detectando(false); a.updateSfx(9, { state: 'results' });
+    const una = [tres[1]]; assert.equal(vuela(una), n(2)); assert.equal(vuela(una), n(2)); assert.equal(a.musicaFija(), true, 'con una sola no se cambia'); a.nextTrack(); assert.equal(a.currentTrackName(), n(2));
+  } finally { quita.reverse().forEach(f => f()); }
+});
+
+// LA MUSICA POR MOMENTOS (24/12/2026, a prueba)
+test('momentos: la mision avanza en orden, la configuracion fallida vuelve al radar y perder corta todo', async () => {
+  const { momentoDe, hastaBorde, ORDEN_MOMENTOS } = await import('../src/core/momentos.js'), { MUSICA_MOMENTOS } = await import('../src/data/musica_momentos.js');
+  const corre = fotos => { let m = null; const v = []; for (const f of fotos) { const n = momentoDe(f, m); if (n !== m) v.push(n); m = n; } return v; };
+  const se = [{ estado: 'takeoff', alto: true }, { estado: 'play', alto: true }, { estado: 'play', alto: false }, { estado: 'play', alto: true }, { estado: 'pulso' }, { estado: 'play', lanzado: true }, { estado: 'momentum', lanzado: true }, { estado: 'play', lanzado: true, pego: true }, { estado: 'results' }];
+  assert.deepEqual(corre(se), ['pista', 'alto', 'radar', 'config', 'lanza', 'impacto']);
+  assert.deepEqual(corre([...se.slice(0, 3), { estado: 'play', lanzado: true }, { estado: 'results', lanzado: true }]), ['pista', 'alto', 'radar', 'lanza', 'impacto'], 'el A-4C, sin configuracion');
+  assert.deepEqual(corre([...se.slice(0, 5), { estado: 'play' }, { estado: 'pulso' }]), ['pista', 'alto', 'radar', 'config', 'radar', 'config']);
+  assert.deepEqual(corre([...se.slice(0, 6), { estado: 'dead', lanzado: true }, { estado: 'play' }]).slice(-2), ['lanza', 'muerte']);
+  assert.ok(Math.abs(hastaBorde(1.9, 2) - 0.1) < 1e-9); assert.ok(Math.abs(hastaBorde(1.97, 2) - 2.03) < 1e-9, 'sin aire para agendar: al otro');
+  for (const p of Object.values(MUSICA_MOMENTOS)) {
+    for (const a of Object.values(p.capas)) assert.ok(existsSync(new URL('../src/' + p.base + a, import.meta.url)), a);
+    for (const m of ORDEN_MOMENTOS.slice(0, -1)) {
+      const q = p.momentos[m]; if (q.region) assert.ok(p.regiones[q.region], m);
+      if (q.sigue) assert.ok(p.regiones[q.sigue].loop, m); else assert.ok(p.regiones[q.region], m);
+      assert.deepEqual(Object.keys(q.capas), Object.keys(p.capas), m);
+    }
+    // LA VOZ DESDE EL ARRANQUE (24/12, el autor: "no escuco el vocal"); solo se calla al configurar el Exocet
+    for (const m of ['pista', 'alto', 'radar', 'lanza']) { assert.equal(p.momentos[m].capas.voz, 1, m); assert.ok(!p.sinVoz.includes(p.momentos[m].region), m); }
+    assert.ok(p.vozHablando >= 0.5);
+  }
+});
+
+// LOS BALAZOS EN EL BUQUE (23/12/2026, el autor: "obvio que la vida del buque es infinita con las balas y solo depende de la bomba")
+test('buque: las balas dejan marca y nunca lo hunden, tampoco ya hundido por el Exocet, y se borran con el blanco', async () => {
+  const { blanco, resetBlanco, armarSistemas, altoEn } = await import('../src/core/blanco.js'), sis = await import('../src/systems/blanco.js'), { run } = await import('../src/core/run.js');
+  resetBlanco(true, 'HMS ARDENT', 't21', 'buque'); armarSistemas('HMS ARDENT'); blanco.z = 300; blanco.zPrev = 302;
+  const tira = (x, y) => sis.balaBuque({ x, y, z: 301 }, 295, 1);
+  for (let i = 0; i < 3000; i++) { const x = -39 + (i * 7.31) % 78; assert.ok(tira(x, blanco.base + Math.max(0, altoEn(x)) * ((i % 10) / 10))); }
+  assert.equal(blanco.dano, 0); assert.equal(blanco.hundido, false); assert.ok(blanco.balazos.length > 8 && blanco.balazos.length <= 34, String(blanco.balazos.length));
+  for (const b of blanco.balazos) { assert.ok(b.d > 0 && b.d <= 1); assert.ok(b.hoyos.length <= 28 && b.hoyos.every(Number.isFinite)); }
+  blanco.hundido = true; const pts = run.score, est = blanco.sistemas.map(q => q.dano).join();
+  assert.equal(tira(0, blanco.base + 1), 'visto'); assert.equal(run.score, pts); assert.equal(blanco.sistemas.map(q => q.dano).join(), est);
+  assert.equal(tira(0, 200), false); blanco.escapando = true; assert.equal(tira(0, blanco.base + 1), false);
+  resetBlanco(true, 'HMS ARDENT', 't21', 'buque'); assert.equal(blanco.balazos.length, 0); resetBlanco(false);
+});
+
+// LOS AGUJEROS (23/12/2026, el autor: "si la bomba no explota, impacto sin fuego, solo destruccion" · "si el avion choca con el barco, tambien daño")
+test('buque: la bomba que no estalla deja agujero sin fuego, la que estalla los dos, y el choque del avion marca sin sacarle vida', async () => {
+  const { blanco, resetBlanco, armarSistemas } = await import('../src/core/blanco.js'), sis = await import('../src/systems/blanco.js'), { obstacles } = await import('../src/core/world.js');
+  const arma = () => { resetBlanco(true, 'HMS ARDENT', 't21', 'buque'); armarSistemas('HMS ARDENT'); blanco.z = 100; blanco.zPrev = 102; obstacles.length = 0; };
+  arma(); assert.equal(sis.golpe({ x: 4, y: blanco.base + 2, z: 101, t: 0 }, 99), true);   // sin tiempo de armarse: no estalla
+  assert.equal(blanco.huecos.length, 1); assert.equal(blanco.huecos[0].k, 0); assert.equal(blanco.marcas.length, 0); assert.ok(!obstacles.some(o => o.type === 'airboom' || o.type === 'sec'));
+  arma(); sis.golpe({ x: 4, y: blanco.base + 2, z: 101, t: 9, exocet: true }, 99); assert.equal(blanco.huecos[0].k, 3); assert.equal(blanco.marcas.length, 1);
+  arma(); for (let i = 0; i < 20; i++) sis.chocaAvion(-20 + i * 2, blanco.base + 3); assert.equal(blanco.dano, 0); assert.equal(blanco.hundido, false); assert.equal(blanco.huecos.length, 8);
+  const n = blanco.marcas.length; sis.chocaAvion(500, 3); assert.equal(blanco.marcas.length, n);
+  resetBlanco(true, 'HMS ARDENT', 't21', 'buque'); assert.equal(blanco.huecos.length, 0); resetBlanco(false); obstacles.length = 0;
+});
+
+// EL TEXTO BLANCO DE CADA BOMBA (24/12/2026, el autor: "todo tiene que quedar explicado brevemente en el texto blanco")
+test('buque: cada resultado de la bomba tiene su explicacion en español y en ingles, y entra en el letrero', async () => {
+  const { cuentaGolpe } = await import('../src/core/blanco.js'), txt = (await import('node:fs')).readFileSync(new URL('../src/data/strings.js', import.meta.url), 'utf8');
+  for (const k of ['explota', 'estallaTarde', 'atraviesa', 'falla', 'fallacaida', 'dormida']) for (const arde of [true, false]) for (const est of [true, false]) {
+    const c = cuentaGolpe(k, arde, est); assert.ok(c.sub, k);
+    for (const clave of [c.txt, c.sub]) { const v = [...txt.matchAll(new RegExp('\\b' + clave + ": '((?:[^'\\\\]|\\\\.)*)'", 'g'))]; assert.equal(v.length, 2, clave); assert.ok(v.every(m => m[1].length <= 44), clave); }
+  }
+  assert.equal(cuentaGolpe('atraviesa', false, false).sub, 'rot_subAtraveso'); assert.equal(cuentaGolpe('falla', false, false).sub, 'rot_subAdentro'); assert.equal(cuentaGolpe('seco'), null);
+});
+
+// LO QUE SE ROMPE DEL BUQUE (24/12/2026, el autor: "que varie las zonas donde rompe y si la bomba pega arriba, que rompa mastil y demas")
+test('buque: el golpe rompe lo que tiene cerca, no baja la vida, y por donde estaba el palo se pasa', async () => {
+  const { blanco, resetBlanco, altoEn, rompeBuque } = await import('../src/core/blanco.js'), { PIEZAS, QUIEN } = await import('../src/data/piezas_buque.js'), { pose, rotaDe } = await import('../src/core/piezas_buque.js'), { BL } = await import('../src/data/blanco.js'), { SHIP_CLASS } = await import('../src/data/ships.js'), { run } = await import('../src/core/run.js');
+  const t0 = run.t; run.t = 100;
+  for (const nombre of Object.keys(QUIEN)) {
+    const D = PIEZAS[QUIEN[nombre][0]]; assert.ok(D.piezas.length <= 12, nombre);
+    D.piezas.forEach((q, i) => {
+      for (const que of ['bomba', 'exocet', 'avion', 'seca']) {
+        run.t = 100; resetBlanco(true, nombre, SHIP_CLASS[nombre] || 't42'); const e = BL.LEN / D.E, x = BL.X + q.x * e, y = blanco.base + (q.corte + q.tope) / 2 * e, antes = altoEn(x);
+        rompeBuque(x, y, que); assert.equal(blanco.dano, 0); assert.equal(blanco.hundido, false); if (que !== 'seca') assert.ok(rotaDe(blanco.rotas, D, i), nombre + ' ' + q.tipo + ' ' + que);
+        rompeBuque(x, y, que); rompeBuque(x, y, 'exocet'); assert.ok(blanco.rotas.length <= D.piezas.length && new Set(blanco.rotas.map(r => r.i)).size === blanco.rotas.length);
+        for (const r of blanco.rotas) if (r.modo === 'vuela' || r.modo === 'mar') { assert.ok(r.agua > 0 && r.agua < 5, nombre + ' cae al agua ' + r.agua); assert.equal(pose(r, D.piezas[r.i], 30), null); }
+        run.t = 130; for (let u = 0.01; u < 1; u += 0.02) { const h = altoEn(BL.X + (u - 0.5) * BL.LEN); assert.ok(h >= 0 && Number.isFinite(h)); } if (que !== 'seca' && q.tipo === 'palo') assert.ok(altoEn(x) <= antes + 1e-6);
+      }
+    });
+  }
+  // la Ardent sin el palo de proa: a esa altura antes se chocaba y ahora se pasa; el casco sigue estando
+  run.t = 100; resetBlanco(true, 'HMS ARDENT', 't21'); const x = BL.X - 12, antes = altoEn(x); blanco.rotas.push({ i: 0, modo: 'vuela', t: 0, s: 1, dir: 1, th: 1, th0: 0, v: [1, 1, 1], w: [0, 0, 0], agua: 1 }, { i: 1, modo: 'vuela', t: 0, s: 1, dir: 1, th: 1, th0: 0, v: [1, 1, 1], w: [0, 0, 0], agua: 1 });
+  assert.ok(antes > 25 && altoEn(x) < 13 && altoEn(x) > 8, antes + ' ' + altoEn(x)); resetBlanco(true, 'HMS ARDENT', 't21'); assert.equal(altoEn(x), antes); resetBlanco(false); run.t = t0;
+});
+
+// POR DONDE SE PASA (24/12/2026, el autor: "si es un agujero grande y atravesó si, pero tiene que haber agujeros donde si no atravesó no se puede; si entra el
+// skyhawk ahi explota y termina de agujerear el buque")
+test('buque: se pasa solo por el agujero grande que lo atraveso, y el avion que se mete en uno ciego lo termina de abrir', async () => {
+  const { blanco, resetBlanco, altoEn, golpeaCasco, pasoEn, anotaHueco, cuentaGolpe } = await import('../src/core/blanco.js'), { QUIEN } = await import('../src/data/piezas_buque.js'), { BL } = await import('../src/data/blanco.js'), { SHIP_CLASS } = await import('../src/data/ships.js'), { BOMBAS } = await import('../src/data/bombas.js');
+  for (const n of Object.keys(QUIEN)) for (const b of Object.values(BOMBAS)) {
+    const arma = () => resetBlanco(true, n, SHIP_CLASS[n] || 't42'), V = b.vano, y0 = blanco.base;
+    // abierto y grande: arriba de la cubierta, y en la proa a cualquier altura
+    arma(); assert.equal(golpeaCasco(0, 12, 'bomba', 0, V), true, n); assert.ok(pasoEn(0, 12) && pasoEn(3, 10) && pasoEn(-3, 14), n); assert.ok(!pasoEn(V * 1.6, 12), n + ' al costado'); assert.ok(!pasoEn(0, 1.5), n + ' por abajo'); assert.equal(blanco.paso, true);
+    if (altoEn(0) > 12 + V * 1.2 + 3) assert.ok(!pasoEn(0, 12 + V * 1.2), n + ' por arriba');
+    arma(); const px = -BL.LEN * 0.3; assert.equal(golpeaCasco(px, 3, 'bomba', 0, V), true, n + ' proa'); assert.ok(pasoEn(px, 5));
+    // ciego: en el medio y abajo no se pasa; el avion que se mete lo abre y el que sigue pasa. La vida no se toca
+    arma(); assert.equal(golpeaCasco(0, 4, 'bomba', 0, V), false, n); assert.ok(![2, 4, 6, 9].some(y => pasoEn(0, y)), n + ' ciego'); assert.equal(blanco.paso, false);
+    assert.equal(golpeaCasco(1, 6, 'avion', 1), true); assert.ok(pasoEn(0, 6), n + ' lo abrio el avion'); assert.equal(blanco.dano, 0); assert.equal(blanco.hundido, false);
+    // chico: la que no estallo, aunque haya atravesado, y el avion contra el casco sano
+    arma(); anotaHueco(0, 10, 1, 0); anotaHueco(20, 5, 0, 0); golpeaCasco(-10, 8, 'avion', 0); assert.ok(![[0, 10], [20, 5], [-10, 8]].some(([x, y]) => pasoEn(x, y)), n + ' chico'); assert.equal(blanco.paso, null);
+    // el Exocet, siempre; y el agujero abierto no se olvida aunque le sigan pegando
+    arma(); assert.equal(golpeaCasco(0, 3, 'exocet', 0), true); for (let i = 0; i < 20; i++) anotaHueco(-20 + i, 4, 0, i); assert.ok(blanco.huecos.length <= 8 && pasoEn(0, 6), n + ' exocet');
+    arma(); assert.ok(!pasoEn(0, 12));
+  }
+  resetBlanco(false);
+  assert.equal(cuentaGolpe('explota', true, false, true).sub, 'rot_subArdePaso'); assert.equal(cuentaGolpe('explota', false, false, false).sub, 'rot_subFlotaCiego'); assert.equal(cuentaGolpe('explota', true, true, true).sub, 'rot_subArdeE');
+  const txt = (await import('node:fs')).readFileSync(new URL('../src/data/strings.js', import.meta.url), 'utf8');
+  for (const c of ['rot_subArdePaso', 'rot_subArdeCiego', 'rot_subFlotaPaso', 'rot_subFlotaCiego']) { const v = [...txt.matchAll(new RegExp('\\b' + c + ": '((?:[^'\\\\]|\\\\.)*)'", 'g'))]; assert.equal(v.length, 2, c); assert.ok(v.every(m => m[1].length <= 44), c); }
+});
+
+// LA QUE ROMPE UNA PIEZA Y SIGUE AL MAR (24/12/2026, el autor: "Sí, cambialo")
+test('buque: la que rompe un mastil, un radar, la chimenea, la grua o un contenedor sin estallar lo dice con su nombre; la que atraviesa el casco, como siempre', async () => {
+  const { blanco, resetBlanco, corteEn, rompeBuque, piezaRota, cuentaGolpe } = await import('../src/core/blanco.js'), { PIEZAS, QUIEN } = await import('../src/data/piezas_buque.js'), { BL } = await import('../src/data/blanco.js'), { SHIP_CLASS } = await import('../src/data/ships.js');
+  const SUB = { palo: 'rot_subPalo', radar: 'rot_subRadar', chimenea: 'rot_subChimenea', grua: 'rot_subGrua', carga: 'rot_subCarga' }, vistos = new Set(), txt = (await import('node:fs')).readFileSync(new URL('../src/data/strings.js', import.meta.url), 'utf8');
+  for (const n of Object.keys(QUIEN)) { const D = PIEZAS[QUIEN[n][0]];
+    for (const q of D.piezas.filter(p => !p.mats)) {
+      resetBlanco(true, n, SHIP_CLASS[n] || 't42'); const e = BL.LEN / D.E, x = BL.X + q.x * e, y = blanco.base + (q.corte + (q.tope - q.corte) * 0.75) * e;
+      assert.ok(corteEn(x, y) >= 0, n + ' ' + q.tipo); rompeBuque(x, y, 'seca'); assert.equal(piezaRota(x, y), q.tipo, n + ' ' + q.tipo); vistos.add(q.tipo);
+      assert.equal(cuentaGolpe('atraviesa', false, false, null, q.tipo).sub, SUB[q.tipo]); assert.equal(cuentaGolpe('atraviesa', false, false, null, q.tipo).txt, 'rot_noEstallo');
+    }
+    resetBlanco(true, n, SHIP_CLASS[n] || 't42'); assert.equal(piezaRota(BL.X - BL.LEN * 0.45, blanco.base + 3), null);
+  }
+  assert.deepEqual([...vistos].sort(), Object.keys(SUB).sort()); assert.equal(cuentaGolpe('atraviesa', false, false, null, null).sub, 'rot_subAtraveso'); assert.equal(cuentaGolpe('falla', false, false, null, 'palo').sub, 'rot_subAdentro');
+  for (const c of Object.values(SUB)) { const v = [...txt.matchAll(new RegExp('\\b' + c + ": '([^']*)'", 'g'))]; assert.equal(v.length, 2, c); assert.ok(v.every(m => m[1].length <= 44), c); }
+  resetBlanco(false);
+});
+
+// LOS MARINEROS (24/12/2026, el autor: "soldados y marinos en el barco corriendo y que tambien mueran y/o que disparen desde el buque al avion", "y arreglan")
+test('buque: los marineros caminan por la cubierta, tiran, caen y van al fuego; sus tiros rozan al que sigue derecho y erran al que se mueve', async () => {
+  const { gente, sinGente, tripula, mueve, alcanza, lugar } = await import('../src/core/marineros.js'), { CUBIERTA, MARINEROS: M } = await import('../src/data/marineros.js'), { PIEZAS, QUIEN, mallaDe } = await import('../src/data/piezas_buque.js'), { SHIP_CLASS } = await import('../src/data/ships.js'), { blanco, resetBlanco } = await import('../src/core/blanco.js');
+  let s = 7; const azar = () => (s = (s * 16807) % 2147483647) / 2147483647, anda = (seg, t0, z, g = [], h = [], r = []) => { let t = t0, tiros = 0; for (; t < t0 + seg; t += 1 / 60) { mueve(1 / 60, t, z, g, h, [0, 12], azar, r); tiros += gente.filter(p => p.tiro).length; } return [t, tiros]; };
+  for (const k of Object.keys(PIEZAS)) { assert.ok(CUBIERTA[k], k); for (const [a, b, y] of CUBIERTA[k]) assert.ok(b > a && Math.abs(a) < PIEZAS[k].E / 2 && b < PIEZAS[k].E / 2 && y > 3 && y <= PIEZAS[k].cub * 1.5, k); }
+  for (const n of Object.keys(QUIEN)) {
+    sinGente(); tripula(n, SHIP_CLASS[n] || 't42'); if (n === 'CASCO DE PRÁCTICA') { assert.equal(gente.length, 0); continue; }
+    assert.equal(gente.length, PIEZAS[mallaDe(n)].E > 200 ? M.N_GRANDE : M.N, n); const enPie = () => gente.every(p => p.m || p.x >= p.T[0] - 1e-6 && p.x <= p.T[1] + 1e-6 && p.y === p.T[2]);
+    const x0 = gente.map(p => p.x); let [t, tiros] = anda(4, 0, 200); assert.ok(tiros > 0, n + ' tiran'); assert.ok(enPie(), n); assert.ok(gente.some((p, i) => Math.abs(p.x - x0[i]) > 3), n + ' corren');
+    // la bala baja a uno solo y queda en cubierta; la bomba, a los que tiene cerca, que terminan en el mar. Nadie los reemplaza
+    const uno = gente[0]; assert.ok(alcanza(uno.x, uno.y + 1, 'bala', t) >= 1); assert.equal(lugar(uno, t + 9).y, uno.y);
+    const c = gente[Math.floor(gente.length / 2)], antes = gente.filter(p => p.m).length, cayeron = alcanza(c.x, c.y, 'bomba', t); assert.ok(cayeron >= 1 && antes + cayeron < gente.length, n + ' quedan vivos'); const bajo = c.m && !c.m.bala ? c : gente.find(p => p.m && !p.m.bala); assert.ok(lugar(bajo, t + 0.3).y > 0); assert.equal(lugar(bajo, t + 6), null);
+    const muertos = gente.filter(p => p.m).length; tripula(n, SHIP_CLASS[n] || 't42'); assert.equal(gente.filter(p => p.m).length, muertos);
+    // al fuego va la cuadrilla, y nadie queda parado adentro del agujero nuevo
+    const h = { x: c.x, y: c.y, r: 8 }; [t] = anda(9, t, 200, [{ x: c.x, y: c.y }], [h]); assert.ok(gente.some(p => p.obra && p.obra.agua) || !gente.some(p => p.arregla && !p.m), n + ' apagan'); assert.ok(enPie(), n);
+  }
+  // POCOS TIROS Y POCO DAÑO: en una pasada entera (420 a 34, a 105 u/s), derecho roza alguna y nunca pasa de 25 de 100; moviendose, menos de la mitad
+  const pasada = mov => { let n = 0; for (let i = 0; i < 30; i++) { sinGente(); tripula('HMS SHEFFIELD', 't42'); let z = 420, t = 0; while (z > 34) { n += mueve(1 / 60, t, z, [], [], [mov ? Math.sin(t * 2) * 9 : 0, 12], azar) ? 1 : 0; t += 1 / 60; z -= 105 / 60; } } return n / 30 * M.DAÑO; };
+  const derecho = pasada(false), moviendo = pasada(true); assert.ok(derecho > 1 && derecho < 25 && moviendo < derecho * 0.6, derecho + ' ' + moviendo); if (process.env.VER) console.log('daño por pasada', derecho.toFixed(1), moviendo.toFixed(1));
+  resetBlanco(true, 'HMS ARDENT', 't21'); assert.equal(gente.length, 0); tripula('HMS ARDENT', 't21'); alcanza(0, 6, 'exocet', 0); assert.equal(blanco.dano, 0); assert.equal(blanco.marcas.length, 0); resetBlanco(false);
+});
+
 // ---- LAS PIEZAS DE LOS MANDOS (24/12, core/mandos.js; docs/sistemas/CONTROLES_ANALISIS.md)
 test('mandos: el toque de potencia va a la zona que sigue, mantenida queda donde se suelta, y corregir no salta', async () => {
   const { crearToqueGas, crearPareja, crearTocaOMantiene } = await import('../src/core/mandos.js');
@@ -5454,4 +5796,70 @@ test('mandos: el toque de potencia va a la zona que sigue, mantenida queda donde
 test('glifos: el gatillo del HOTAS no se dibuja como R2 (alla son las chafitas)', async () => {
   const { glifosDe } = await import('../src/render/glifos.js');
   assert.deepEqual(glifosDe('L3 + GATILLO', true).map(g => g.t), ['L3', '+', 'GATILLO']); assert.equal(glifosDe('gatillo', true)[0].t, 'R2');
+});
+test('sonidos de la bomba: cada uno existe, tiene su grupo, y al pegar manda la explosion', async () => {
+  const { TIRO_SON, TIRO_SON_ON } = await import('../src/data/tiro_son.js'), { SFX_DEF } = await import('../src/data/sfx.js'), { BUS_DE, MEZCLA } = await import('../src/data/mezcla.js');
+  for (const [k, d] of Object.entries(TIRO_SON)) {
+    assert.ok(!k.startsWith('ex'), k + ': las que empiezan con ex cuentan para el tope de explosiones');
+    for (const f of d.f) assert.ok(existsSync(new URL('../assets/sfx/' + f, import.meta.url)), 'falta ' + f);
+    assert.ok(MEZCLA[d.bus] !== undefined && BUS_DE[k] === d.bus, k + ' sin grupo'); assert.ok(d.v * MEZCLA[d.bus] <= 1, k + ' pasa de 1');
+    assert.equal(!!SFX_DEF[k], TIRO_SON_ON, k);
+  }
+  assert.ok(SFX_DEF.bombaAtascada && SFX_DEF.exXheavy && SFX_DEF.chapa0, 'los de antes siguen, para volver atras');
+});
+test('Exocet herido: la alarma se apura con cada golpe y no sube de volumen, y el cartel ya no existe', async () => {
+  const { EXO_PIL, EXO_ALARMA: A } = await import('../src/data/tuning.js'), { SFX_DEF } = await import('../src/data/sfx.js'), { readFileSync } = await import('node:fs');
+  const q = EXO_PIL.VIDA - 1; assert.equal(A.LATE.length, EXO_PIL.VIDA); assert.equal(A.REPITE.length, EXO_PIL.VIDA);
+  for (let i = 1; i < q; i++) assert.ok(A.LATE[i] > A.LATE[i + 1], 'titila mas rapido cuanto menos le queda');
+  assert.ok(A.REPITE[1] > 0 && A.REPITE[1] < A.REPITE[2] && !A.REPITE[q], 'el ritmo se apura al final y con un golpe no insiste'); assert.ok(A.VOL <= 1 && SFX_DEF.planeFail, 'nunca mas fuerte que las fallas del avion');
+  for (const f of ['game.js', 'data/strings.js']) assert.ok(!readFileSync(new URL('../src/' + f, import.meta.url), 'utf8').includes('exo_golpe'), f);
+});
+
+// MI CONFIGURACION DEL JOYSTICK (24/12): core/mando_mio.js
+test('mando_mio: asignar cambia el boton con la que lo tenia, y nada queda pisado', async () => {
+  const { mio, bMio, asigna } = await import('../src/core/mando_mio.js'), m = () => mio.mapa; bMio.reinicia();
+  assert.equal(asigna('Gun', [2]), 'Msl'); assert.deepEqual([m().Gun, m().Rasante, m().Msl], [[2], [2], [0]]);   // el rasante sigue al cañon
+  bMio.reinicia(); assert.equal(asigna('Rasante', [1]), 'Chapitas'); assert.deepEqual([m().Gun, m().Chapitas], [[0], []]);   // ✕ lo sigue usando el cañon: sin boton
+  bMio.reinicia(); assert.equal(asigna('Rasante', [7]), null); assert.equal(asigna('Gun', [9]), null); assert.equal(asigna('Gun', []), null); assert.deepEqual(m().Gun, [0]);
+  bMio.reinicia();
+});
+test('mando_mio: con la combinacion completa no salen los botones sueltos; el toque corto cuenta y lo que ya estaba sigue', async () => {
+  const { mio, bMio, asigna, crearTraductor, crearGrabador, ACCIONES: A } = await import('../src/core/mando_mio.js'); bMio.reinicia();
+  const tr = crearTraductor(); let t = 0; const lee = (...is) => { const b = []; for (const i of is) b[i] = true; t += 1 / 60; const o = tr.lee(b, t); return Object.keys(A).filter(a => o[A[a]]); };
+  asigna('Msl', [6, 2]); asigna('Brake', [2]);
+  assert.deepEqual(lee(6), ['MiraB']); assert.deepEqual(lee(6, 2), ['MiraB', 'Msl']); assert.deepEqual(lee(2), []); assert.deepEqual(lee(), []);
+  assert.deepEqual(lee(2), []); assert.deepEqual(lee(), ['Brake']); assert.deepEqual(lee(), []);   // menos que la espera: igual sale, una vez
+  for (let i = 0; i < 6; i++) lee(2); assert.deepEqual(lee(2), ['Brake']); assert.deepEqual(lee(6, 2), ['MiraB', 'Msl', 'Brake']); lee();
+  const g = crearGrabador(), b = (...is) => { const o = []; for (const i of is) o[i] = true; return o; };
+  g.empieza(); assert.equal(g.lee(b(0)), null); assert.equal(g.lee(b()), null); g.lee(b(6)); g.lee(b(6, 2)); g.lee(b(6)); assert.deepEqual(g.lee(b()), [6, 2]);
+  g.empieza(); g.lee(b()); assert.equal(g.lee(b(9)), 'fijo'); bMio.reinicia();
+});
+test('mando_mio: en la pantalla PERSONALIZADA todo es borrador: CANCELAR lo devuelve y GUARDAR lo deja', async () => {
+  const { mio, bMio, asigna } = await import('../src/core/mando_mio.js'); bMio.reinicia();
+  bMio.empieza(); assert.ok(!bMio.cambio()); asigna('Gun', [2]); assert.ok(bMio.cambio()); bMio.termina(false); assert.deepEqual([mio.mapa.Gun, mio.mapa.Msl], [[0], [2]]);
+  bMio.empieza(); asigna('Gun', [2]); bMio.termina(true); assert.deepEqual(mio.mapa.Gun, [2]); assert.ok(!bMio.cambio()); bMio.reinicia();
+});
+test('mando_mio: DESHACER vuelve un cambio por vez, y cuenta lo distinto y lo que falta', async () => {
+  const { mio, bMio, asigna } = await import('../src/core/mando_mio.js'); bMio.reinicia(); bMio.empieza();
+  assert.ok(!bMio.hayPasos()); asigna('Rasante', [1]); assert.equal(bMio.cuantas(), 2); assert.deepEqual(bMio.faltan(), ['Chapitas']); asigna('Boost', [5]); assert.equal(bMio.cuantas(), 4);
+  assert.ok(bMio.deshace()); assert.deepEqual([mio.mapa.Boost, bMio.cuantas()], [[4], 2]); bMio.reinicia(); assert.equal(bMio.cuantas(), 0); bMio.deshace(); bMio.deshace(); assert.equal(bMio.cuantas(), 0); assert.ok(!bMio.deshace()); bMio.termina(false);
+});
+test('PERSONALIZADA: con una accion sin boton no se guarda ni se cierra; lo guardado de antes incompleto se arregla solo (24/12)', async () => {
+  const { mio, bMio, asigna } = await import('../src/core/mando_mio.js'); bMio.reinicia(); bMio.empieza();
+  asigna('Rasante', [1]); assert.equal(bMio.termina(true), false); assert.ok(bMio.cambio(), 'se cerro'); assert.deepEqual(mio.mapa.Chapitas, []);
+  assert.equal(bMio.termina(false), true); assert.deepEqual(bMio.faltan(), []);
+  bMio.empieza(); asigna('Rasante', [1]); asigna('Chapitas', [0, 1]); assert.equal(bMio.termina(true), true); bMio.reinicia();
+  const ls = globalThis.localStorage, g = JSON.parse(JSON.stringify(mio.mapa)); g.Rasante = [1]; g.Chapitas = [];
+  globalThis.localStorage = { getItem: k => k === 'rasante_mando_mio' ? JSON.stringify(g) : null, setItem() {} };
+  try { const v = await import('../src/core/mando_mio.js?viejo'); assert.deepEqual([v.bMio.faltan(), v.mio.mapa.Chapitas, v.mio.mapa.Rasante], [[], [1], [0]]); } finally { globalThis.localStorage = ls; }
+});
+test('tec_mio: las teclas se intercambian, nunca queda una accion sin tecla, y los textos dicen las propias (24/12)', async () => {
+  const { tec, bTec, asignaTec, traduceTec, textoTec, ACC_TEC } = await import('../src/core/tec_mio.js'), { STRINGS } = await import('../src/data/strings.js'); bTec.reinicia(); bTec.empieza();
+  for (const a in ACC_TEC) for (const b in ACC_TEC) { asignaTec(a, ACC_TEC[b]); assert.deepEqual(bTec.faltan(), []); assert.equal(new Set(Object.values(tec.mapa).map(x => x[0])).size, Object.keys(ACC_TEC).length); }
+  bTec.reinicia(); assert.equal(asignaTec('Chapitas', 'KeyL'), null); assert.deepEqual([traduceTec('KeyL'), traduceTec('KeyC'), traduceTec('ArrowUp')], ['KeyC', '', 'ArrowUp']);
+  assert.equal(asignaTec('Gun', 'KeyV'), 'Rasante'); assert.deepEqual([traduceTec('KeyV'), traduceTec('Space')], ['Space', 'KeyV']);
+  assert.equal(textoTec('↓ + ESPACIO'), '↓ + V'); assert.equal(textoTec('C'), 'L'); assert.equal(asignaTec('Boost', 'ShiftRight'), null); assert.equal(textoTec('SHIFT izq'), 'SHIFT der');
+  for (const c of ['Escape', 'Enter', 'ArrowUp', 'KeyM', 'KeyN', 'F9', 'ControlLeft']) assert.equal(asignaTec('Gun', c), false, c);
+  for (const l of ['es', 'en']) for (const a in ACC_TEC) assert.ok(STRINGS[l]['tec_' + a], l + a);
+  assert.equal(bTec.termina(false), true); bTec.reinicia();
 });
