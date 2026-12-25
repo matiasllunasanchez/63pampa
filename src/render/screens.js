@@ -500,7 +500,9 @@ export function drawDead(w) {
   const rev = w.reveal == null ? 1 : w.reveal;
   ctx.save();
   ctx.globalAlpha = rev;
-  drawEndBg(LOSE_BG, w.bg || 0, rev, 0.34);   // ilustracion de derrota (antes: velo sobre el mundo)
+  // (24/12) los modos de puntos, el piloto rescatado: los Skyhawk sobre el mar, no un memorial
+  if (w.rescatado) drawEndBg(WIN_BG, winBgDe('win5'), rev, 0.34);
+  else drawEndBg(LOSE_BG, w.bg || 0, rev, 0.34);   // ilustracion de derrota (antes: velo sobre el mundo)
   ctx.globalAlpha = rev;                // drawEndBg deja el alfa en 1
   ctx.textAlign = 'center';
   // ORDEN DE LECTURA: el TITULAR arriba de todo — es lo que pasó — y debajo el resto en orden de
@@ -523,7 +525,7 @@ export function drawDead(w) {
   const finArriba = que.length ? yQue + (que.length - 1) * 9 : 40 + (causa.length - 1) * 11;
   franja(14, finArriba + 40, 0.66);
   // (22/12) como el logo; sin hoja a proposito: que perder no se vea igual que cumplir
-  const tit = T(w.perdido ? 'dead_pulso' : w.out ? 'dead_out' : 'dead');
+  const tit = T(w.rescatado ? 'dead_rescate' : w.perdido ? 'dead_pulso' : w.out ? 'dead_out' : 'dead');
   tituloLogo(tit, W / 2, 26, Math.min(17, 17 * (W - 40) / anchoTitulo(tit, 17)), P.acento, 'center');
   ctx.font = finFont(9); bloque(causa, 40, 11, P.ink);
   ctx.font = finFont(7); bloque(que, yQue, 9, P.foam);

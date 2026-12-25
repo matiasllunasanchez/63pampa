@@ -3242,6 +3242,9 @@ export const duraFallaAlerta = a => FALLA_ALERTA.BEAT + FALLA_ALERTA.TAG1 + FALL
 // se conservan… siempre que siga la partida"): al perder un avion y seguir con el siguiente se va PARTE del puntaje
 // (una tajada y no un fijo: el puntaje de una corrida va de cientos a cientos de miles). Eyectarse no la cobra.
 export const PENA_MUERTE = { PARTE: 0.35 };
+// SALTAR A TIEMPO PAGA (24/12, el autor: "si eyectas sacas un extra de puntos qe si te estrellas"), en los modos de puntos: ARRASTRE.EYEC_PTS
+// (lo mismo que saltar ya arrastrandose, asi nunca conviene chocar primero) mas esta PARTE de lo que gano ese avion
+export const EYECCION_PUNTOS = { PARTE: 0.1 };
 
 
 // ---------- LA VIBRACION DEL MANDO (26/11/2026, el autor: "vibracion cuando el avion choca o toca el agua, con variantes;

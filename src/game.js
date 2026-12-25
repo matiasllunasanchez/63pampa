@@ -47,7 +47,7 @@ import { tx as txDato, buqueTx } from './core/i18n.js';   // (el ingles de las c
 import { perfilDe, puedeManiobra, capacidadesDe, frenaAlRas } from './data/perfiles.js';
 import * as frio from './systems/frio.js';
 import { BRUMA, GOTA_NOCHE } from './data/tuning.js';
-import { ALTO, VERT_MODOS, SALITRE, FALLA_ALERTA, duraFallaAlerta, PENA_MUERTE, TEMPO_MANO, motorSon, REGULADOR, TURBO_K, GAS_ZONAS, PUNTOS_K } from './data/tuning.js';
+import { ALTO, VERT_MODOS, SALITRE, FALLA_ALERTA, duraFallaAlerta, PENA_MUERTE, EYECCION_PUNTOS, TEMPO_MANO, motorSon, REGULADOR, TURBO_K, GAS_ZONAS, PUNTOS_K } from './data/tuning.js';
 import { BUSQ } from './data/busqueda.js';
 import { DMG_MODES } from './core/damage.js';
 import { L, T, getLang, setLang, applyChrome, txEscenas, setCtrlReg, dec } from './core/i18n.js';
@@ -7998,7 +7998,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // (9/12, el autor: "IZQUIERDA = PREPARAR EYECCION, ARRIBA = EYECTAR; si en 5 s no se eyecta se apaga; apretar
       // PREPARAR de nuevo la cancela"): ◄ arma / desarma, ▲ eyecta. Antes era ◄ dos veces
       eyeccionPad: () => {
-        if (S.state !== 'play' || !(islas.enPasillo() || secoAhora())) return;   // (y cayendo sin nafta, en todos los modos)
+        if (S.state !== 'play' || !((eyectaCuandoQuiera() && !suelto()) || secoAhora())) return;   // (y cayendo sin nafta, en todos los modos)
         if (eyecArmT > 0) { eyecArmT = 0; beep(260, 0.08, 'square', 0.05); return; }   // (cancelada)
         eyecArmT = EYEC_ARMA_S; beep(520, 0.08, 'square', 0.05);   // (la alarma sale del recuadro del piloto: hud.js)
       },
@@ -8252,7 +8252,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       if (Number.isFinite(lleva.gas)) run.throttle = lleva.gas;
       if (lleva.spd > 0) run.spd = lleva.spd;
       // EL ESCAPE: del objetivo vencido se sale con la alarma alta, y baja a medida que te escondes
-      run.score = lleva.score; run.lives = lleva.lives; run.squad = lleva.squad;
+      run.score = run.eyecBase = lleva.score; run.lives = lleva.lives; run.squad = lleva.squad;
       run.estrellas = lleva.est;   // (28/11: el ESCAPÁ ya se jugo antes —se llega sin estrellas—; antes se arrancaba con 3)
       if (lleva.orden.length === run.lives) run.orden = lleva.orden;
       run.enBase = lleva.base; run.fallasFlota = lleva.fallas;
@@ -8350,12 +8350,29 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     // debe salir el piloto. Si tenia que explotar por una colision que lo haga, pero recien acabo de eyectarme y no solo
     // no eyecto sino que exploto el avion"): sale el piloto, el motor se apaga, y el avion sigue cayendo hasta que toca
     // algo — RECIEN AHI revienta y se cobra la eyeccion (`eyectoPend`, en onDeath): el relevo o el final.
+    /** LA EYECCION A PEDIDO EN LOS MODOS DE PUNTOS (24/12, el autor: "quise eyectar en paz y no me deja" → PAZ; y despues: "replicalo a
+     *  los otros modos de puntos, si eyectas sacas un extra de puntos qe si te estrellas"): VIENTOS (PAZ y DESTREZA), POR LA PATRIA y
+     *  CICLO. CONTRARRELOJ no: es una apuesta, y perder el avion la pierde. LAS ISLAS tiene la suya, con su premio por zona. */
+    const enPuntos = () => { if (islas.enPasillo()) return false; const m = chillDef(); return (!!m && m.id === 'vientos' && !crSys.actual()) || suelto(); };
+    /** El premio de saltar a tiempo: lo del arrastre, mas una parte de lo que gano ESTE avion (data/tuning.js EYECCION_PUNTOS). */
+    function premioEyeccion() {
+      const n = Math.round(ARRASTRE.EYEC_PTS + Math.max(0, run.score - (run.eyecBase || 0)) * EYECCION_PUNTOS.PARTE), k = run.puntosK;
+      run.puntosK = 1; run.score += n; run.puntosK = k;   // (el turbo no lo multiplica)
+      run.eyecArr++; run.eyecArrPts += n;
+      cartel(T('islasEyectado'), P.accent, T('eyecArr', { n: n.toLocaleString('es-AR') }));
+    }
+    const VACIO_PAZ = { PLANEA: 1.5, G: 12, VMAX: 75 };   // el avion vacio: s que planea · m/s² con que se clava · m/s a los que llega
+    const cruzNo = () => suelto() && !secoAhora();   // (PATRIA y CICLO: ◄ ya manda a la base a los que tienen fallas — se salta con LB + RB)
+    const eyectaCuandoQuiera = () => islas.enPasillo() || enPuntos();
+    const enTierraAhora = () => (islas.enPasillo() ? islas.sobreTierra() : esTierraEn(plane.x, run.dist + PZ));
     function eyectar(enTierra, aPedido) {
       if (eyectoPend) return;   // (ya salto: el avion vacio no tiene a quien eyectar)
       albumDescubrir('eyeccion');   // (el ALBUM, 22/11)
       logroCuenta('eyecciones');
+      const puntos = enPuntos(), seco = secoAhora(), salvo = t => 'death_eyecto_salvo_' + (seco ? 'seco_' : '') + (t ? 'tierra' : 'mar');
       let rescate;
-      if (islas.enPasillo()) rescate = !!enTierra;   // (LAS ISLAS: sobre tierra caes entre los tuyos; en el agua, no)
+      if (puntos) rescate = enTierraAhora();
+      else if (eyectaCuandoQuiera()) rescate = !!enTierra;   // (LAS ISLAS: sobre tierra caes entre los tuyos; en el agua, no)
       else if (rutaSys.hay()) {
         const d = rutaSys.dato(), pos = rutaSys.pos();
         const aCosta = pos <= d.blancoKm ? pos : 2 * d.blancoKm - pos;   // ida: lo volado; vuelta: lo que falta
@@ -8367,19 +8384,23 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       }
       beep(900, 0.08, 'square', 0.05, -300); boom(0.06, true);
       run.eyecArma = 0;
-      if (islas.enPasillo()) {
+      eyecSuelta = true;   // (seguir apretando no eyecta tambien al que entra)
+      const paz = puntos && !canRelevo(vidasJugables());   // (con otro avion en la fila, el relevo de abajo)
+      if (islas.enPasillo() || paz) {
         // el piloto sale (la pieza del paracaidas, como abajo) y el avion queda cayendo, vacio y sin motor
         const piloto = { type: 'chunk', done: true, chunkT: 0, paraca: true, x: plane.x, y: plane.y + 0.5, z: PZ + 4,
           vx: 0, vy: 6, vz: 5, spin: 0, vspin: 0, size: 0.95, hot: false, c: '#d8d2c4', c2: '#8f959b', grav: 0.1, vida: 9, soltoAsiento: true, ph: 0, parte: null, arg: true };
         obstacles.push(piloto);
         // (20/12, el autor via DEMO: "no se ve al piloto") LA CAMARA SE QUEDA CON EL — core/eyeccion_islas.js. Desde la cabina sale
         // a la de atras, como al morir: adentro del avion vacio no hay nada que ver
-        if (cabina.on) islas.vistaAtras();
-        eyecVista = Object.assign(nuevaVista(plane.x - cam.x), { o: piloto, g: islas.marco().g, ms: performance.now() });
+        if (cabina.on) { if (paz) cabina.on = false; else islas.vistaAtras(); }
+        eyecVista = Object.assign(nuevaVista(plane.x - cam.x), { o: piloto, g: paz ? 0 : islas.marco().g, paz, ms: performance.now() });
         run.fuel = 0; run.boost = false;
-        const causa = aPedido ? (rescate ? 'death_eyecto_islas_tierra' : 'death_eyecto_islas_mar') : (rescate ? 'death_eyecto_tierra' : 'death_eyecto_mar');
-        eyectoPend = { causa, relevo: !!aPedido && canRelevo(vidasJugables()) };
+        const causa = paz ? salvo(rescate)   // (24/12: en los modos de puntos lo rescatan siempre)
+          : aPedido ? (rescate ? 'death_eyecto_islas_tierra' : 'death_eyecto_islas_mar') : (rescate ? 'death_eyecto_tierra' : 'death_eyecto_mar');
+        eyectoPend = { causa, paz, relevo: !!aPedido && canRelevo(vidasJugables()) };
         cartelSostenido('islasSeco', false); cartelSostenido('islasEyecta', false);
+        if (paz) { premioEyeccion(); eyectoPend.pts = run.score; return; }
         // LOS PUNTOS SEGUN DONDE SALTASTE (data/islas_teatro.js EYECCION_PREMIO): enemiga, se conservan; neutral, algo;
         // la nuestra, mas
         const zona = islas.zonaBando(), premio = EYECCION_PREMIO[zona] || 0;
@@ -8392,10 +8413,11 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // salta: `derribar` 'seco'), entra el siguiente de la fila y el puntaje queda entero — es la otra cara de PENA_MUERTE
       if (aPedido && canRelevo(vidasJugables())) {
         const caido = derribar(plane, 'seco', avionPropio());
-        relevoDesde(rescate ? 'death_eyecto_islas_tierra' : 'death_eyecto_islas_mar', undefined, true);
+        if (puntos) premioEyeccion();
+        relevoDesde(puntos ? salvo(rescate) : rescate ? 'death_eyecto_islas_tierra' : 'death_eyecto_islas_mar', undefined, true);
         relevoSuelto(caido);
         setState('relevo');
-        if (penaMuerteVa()) popup(W / 2, 50, T('eyecPuntosOk'), P.accent, true);   // (17/12: sin pena no hay puntos que salvar)
+        if (!puntos && penaMuerteVa()) popup(W / 2, 50, T('eyecPuntosOk'), P.accent, true);   // (17/12: sin pena no hay puntos que salvar)
         return;
       }
       // EL PARACAIDAS: la misma pieza que usan los pilotos enemigos que alcanzan a salir (core/fx.js)
@@ -8417,7 +8439,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
      *  a casa con la reserva y el compañero asume con lo que ahorro atras (naftaCompanero); si
      *  era el ultimo, eyeccion. No hay decision del jugador. */
     /** LAS ISLAS SIN NAFTA: el aviso y la eyeccion a pedido. Devuelve true si eyecto (la corrida termino). */
-    let eyectaT = 0;
+    let eyectaT = 0, eyecSuelta = false;   // (eyecSuelta: ya salto uno, hay que soltar los mandos para el siguiente)
     const EYECCION_T = 0.6;
     // la cruceta ◄ ARMA la eyeccion por EYEC_ARMA_S (9/12: 5 s, el autor) y ▲, adentro de ese rato, eyecta
     const EYEC_ARMA_S = 5;
@@ -8425,9 +8447,13 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     // LOS MANDOS DE LA EYECCION DIBUJADOS (7/12, el autor: "indicadores claros segun teclado o mouse con los respectivos
     // botones dibujados tal como esta en todos lados"): con mando la cruceta ◄ dos veces o LB + RB; con la mano en el mouse
     // Q + E, con la mano en las flechas ← + → (core/input.js: KEYMAP_LIBRE / ARROW_STICK)
-    const glifosEyecta = () => padActivo()
-      ? [{ k: 'cruceta', dir: 'l' }, { k: 'txt', t: '›' }, { k: 'cruceta', dir: 'u' }, { k: 'sep' }, ...glifosDe('LB + RB', true)]
-      : glifosDe(cfg.aim ? 'Q + E' : '← + →', false);
+    // (24/12) `cruz`: con el camino de la cruceta; `antes`: «mantener». Los hombros, con el nombre de ESE mando (padTexto: PlayStation, Xbox, HOTAS)
+    const glifosEyecta = (cruz = !cruzNo(), antes = '') => padActivo()
+      ? !cruz ? glifosDe(antes + padTexto('LB + RB'), true) : [{ k: 'cruceta', dir: 'l' }, { k: 'txt', t: '›' }, { k: 'cruceta', dir: 'u' }, { k: 'sep' }, ...glifosDe(antes + padTexto('LB + RB'), true)]
+      : glifosDe(antes + (cfg.aim ? (tecMia() ? teclaMia('Q') + ' + ' + teclaMia('E') : 'Q + E') : '← + →'), false);
+    /** EL MANDO DE UN CONSEJO DE PERDISTE (24/12, data/consejos.js `accion`): aparte de lo que dice el personaje, y leido en cada cuadro — cambia
+     *  con el control que se esta usando y su configuracion. */
+    const mandoConsejo = a => (a === 'eyectar' ? { rot: T('ctrlEyecta'), glifos: glifosEyecta(false, getLang() === 'en' ? 'hold ' : 'mantener ') } : null);
     function islasSeco() {
       cartelSostenido('islasSeco', true, T('islasEyectate'), P.warn, { alerta: true, glifos: glifosEyecta() }, T('islasSinNafta'));
       if (!((inp.rollL && inp.rollR) || flags.padEyect || eyecPadYa)) return false;
@@ -9224,14 +9250,17 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // EL AVION VACIO TOCO ALGO (la eyeccion de las islas, `eyectoPend`): ahora si revienta, y lo que se cobra es la
       // eyeccion — el relevo con los puntos enteros, o el final
       if (eyectoPend) {
-        const e = eyectoPend; eyectoPend = null;
+        const e = eyectoPend; eyectoPend = null; if (e.pts != null) run.score = e.pts;
         missiles.length = 0;
         islas.estallarAvion(tipoDerribo(cause) === 'misil', cause === 'death_sea');
+        // (PAZ: el choque del pasillo, donde se ve el avion. Marcado `eyecto`: Q+E en el arrastre no saca otro piloto ni vuelve a pagar)
+        const lejos = e.paz && eyecVista ? eyecVista.atras : 0, choco = () => { if (e.paz && arrastre) { arrastre.eyecto = true; arrastre.wz += lejos; arrastre.z += lejos; } };
         if (e.relevo && canRelevo(vidasJugables())) {
+          if (e.paz) { choqueArrastre(e.causa); choco(); }
           relevoEspera = Math.min(1.5, faltaVer(eyecVista));   // (el fundido del relevo espera a que se vea al piloto)
           relevoDesde(e.causa, undefined, true);
           setState('relevo');
-        } else { die(e.causa); deathT = -Math.max(0, faltaVer(eyecVista) - MUERTE_NEGRO); }   // (el fundido espera: que se lo haya visto)
+        } else { die(e.causa); choco(); deathT = -Math.max(0, faltaVer(eyecVista) - MUERTE_NEGRO); }   // (el fundido espera: que se lo haya visto)
         return;
       }
       // LA MISION QUE NO DEJA CAER EL AVION (`sinMuerte` de data/missions.js, hoy el tutorial). Solo
@@ -9362,6 +9391,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     // (systems/flight.js). No la sobra del caido ni un piso: con CICLO_CADA 4 llega a la chancha cerca del rojo, como un jugador normal
     function relevoDesde(...a) {
       spdMuerte = run.spd;
+      run.eyecBase = run.score;   // (el premio de saltar mide lo que gano cada avion)
       const r = squad.startRelevo(...a);
       if (gameMode === 'cycle' && cfg.fuelOn && !islas.activa() && run.fuelIdeal != null) run.fuel = Math.max(0, run.fuelIdeal);
       return r;
@@ -11034,6 +11064,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       puntosArriba.on = gameMode === 'survival' || (gameMode === 'cycle' && suelto()) || islas.enPasillo() || (!!chillDef() && !enCabina());   // (los +N van al marcador; 6/12: VIENTOS tambien — PAZ en su cinta, DESTREZA al lado de la placa)
       // (el avion vacio: nadie lo maneja — sin gas, sin poscombustion, sin cañon; cae)
       if (eyectoPend) { inp.u = 0; inp.turbo = false; inp.fire = false; inp.mant = 0; }
+      if (eyectoPend && eyectoPend.paz) { run.fuel = 0; inp.l = inp.r = inp.d = 0; chancha.despedir(); }   // (PAZ: ni la Chancha lo carga ni las teclas lo doblan)
       if (exoPil) { inp.fire = false; inp.msl = false; }   // (el Exocet no tira)
       if (exoMira) { inp.u = 0; inp.turbo = false; inp.fire = false; inp.msl = false; inp.mant = 0; }   // (despues del impacto no hay avion)
       if (tutVeda('canon')) inp.fire = false;   // (29/11: el cañon, vedado en la etapa 1 del tutorial — se enseña en la 2)
@@ -11106,6 +11137,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       { const bl = blancoSys.estado(); if (bl.hundido && bl.nombre) albumDescubrir('buque:' + bl.nombre); }
       if (missiles.some(m => m.tipo === 'dart' && !m.done)) albumDescubrir('seadart');
       { const res = blancoSys.estado().res; if (res === 'falla' || res === 'fallacaida' || res === 'dormida') albumDescubrir('espoletas'); }
+      if (fs && !fs.death && eyectoPend && eyectoPend.paz) { onDeath('death_sea'); return; }   // (el avion vacio no gana la mision)
       if (fs === 'momentum' || fs === 'arena' || fs === 'pasada') {
         // FUNDIDO CORTO AL CRUZAR AL CLIMAX (playtest 16/8). RF-01 pedia CERO corte, y la fase se
         // construyo y se midio asi — pero jugandolo, el autor pidio lo contrario y tiene razon: la
@@ -11146,20 +11178,32 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // planea hasta el suelo (o el agua: islas.js lo cobra como choque). Mientras cae, Q+E / L1+R1 eyecta.
       if (eyecArmT > 0) eyecArmT = Math.max(0, eyecArmT - dt);
       run.eyecArma = eyecArmT / EYEC_ARMA_S;   // (lo lee el recuadro del piloto: EYECCION PREPARADA)
-      if (!islas.enPasillo() && !secoAhora()) { eyecArmT = 0; eyecPadYa = false; run.eyecArma = 0; }
-      if (eyectoPend) cartelSostenido('islasSeco', false);   // (el avion vacio cae: nada que avisar ni a quien eyectar)
+      if (!eyectaCuandoQuiera() && !secoAhora()) { eyecArmT = 0; eyecPadYa = false; run.eyecArma = 0; }
+      if (eyectoPend) {
+        cartelSostenido('islasSeco', false);   // (el avion vacio cae: nada que avisar ni a quien eyectar)
+        // (PAZ: el agua y el suelo no los cobra islas.js — lo mismo que secoCayendo)
+        // …y se viene abajo: planeando tardaba 50 s desde 460 m. Mientras se mira al piloto planea; despues baja la trompa y se clava
+        if (eyectoPend.paz) {
+          run.score = eyectoPend.pts;   // (el avion vacio no gana ni pierde puntos)
+          const e = eyectoPend, V = VACIO_PAZ; e.t = (e.t || 0) + dt; e.v = Math.min(V.VMAX, Math.max(0, e.t - V.PLANEA) * V.G);
+          plane.y -= e.v * dt; plane.pitch = Math.min(plane.pitch, -Math.min(1, e.v / 25));
+          if (!eyecVista) cam.y += (Math.min(cam.y, plane.y + 8) - cam.y) * Math.min(1, dt * 10);
+          const wz = run.dist + PZ, tierra = esTierraEn(plane.x, wz); if (plane.y <= (tierra ? alturaSuelo(plane.x, wz) + 0.5 : 0) + 0.6) { onDeath(tierra ? 'death_land' : 'death_sea'); return; }
+        }
+      }
       else if (cfg.fuelOn && run.fuel <= 0 && islas.enPasillo()) { if (islasSeco()) return; }
       else if (secoAhora()) { if (secoCayendo()) return; }
       else cartelSostenido('islasSeco', false);
       // LA EYECCION A PEDIDO EN LAS ISLAS (20/11, el autor: "como me eyecto en teclado? agregar tambien"): con nafta
       // tambien —un avion roto, un Harrier encima—, Q+E juntas (L1+R1) SOSTENIDAS EYECCION_T s. Sostenido y no al
       // toque: Q y E son el rolido, y apretarlas juntas un instante no tiene que tirarte del avion.
-      if (islas.enPasillo() && !eyectoPend && !(cfg.fuelOn && run.fuel <= 0)) {
-        if (eyecPadYa) { eyecPadYa = false; eyectaT = 0; cartelSostenido('islasEyecta', false); eyectar(islas.sobreTierra(), true); return; }
-        const pide = (inp.rollL && inp.rollR) || flags.padEyect;
+      if (eyectaCuandoQuiera() && !eyectoPend && !(cfg.fuelOn && run.fuel <= 0)) {
+        if (eyecPadYa) { eyecPadYa = false; eyectaT = 0; cartelSostenido('islasEyecta', false); eyectar(enTierraAhora(), true); return; }
+        const pideYa = (inp.rollL && inp.rollR) || flags.padEyect; if (!pideYa) eyecSuelta = false;
+        const pide = pideYa && !eyecSuelta && !exoPil && !vir && !virVid;
         eyectaT = pide ? eyectaT + dt : 0;
         cartelSostenido('islasEyecta', pide, T('islasEyectando'), P.warn, { alerta: true, glifos: glifosEyecta() });
-        if (eyectaT >= EYECCION_T) { eyectaT = 0; cartelSostenido('islasEyecta', false); eyectar(islas.sobreTierra(), true); return; }
+        if (eyectaT >= EYECCION_T) { eyectaT = 0; cartelSostenido('islasEyecta', false); eyectar(enTierraAhora(), true); return; }
       }
       // LLEGASTE A CASA (PLAN_MISION_CINCO_FASES §11): la VUELTA se termino. En una mision sin
       // fases esto es siempre falso y el pasillo cierra donde cerro siempre — en el objetivo.
@@ -11168,7 +11212,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // EL ATERRIZAJE, APAGADO POR AHORA (18/11, el autor: "la mecanica de aterrizaje quitemosla del tutorial y del juego;
       // despues la mejoramos"): al llegar a casa se cierra la mision como VOLVISTE A SALVO. `ATERRIZAJE` la vuelve a prender.
       // (en el TUTORIAL no se cierra por llegar: la etapa termina con sus pasos)
-      if (fases.llegaste() && !blancoSys.escapando() && !vir && !virVid && !(libro && libro.tut)) {
+      if (fases.llegaste() && !eyectoPend && !blancoSys.escapando() && !vir && !virVid && !(libro && libro.tut)) {
         if (ATERRIZAJE) iniciarAterrizaje(); else { volvioSalvo = true; finishObjective(); }
         return;
       }
@@ -11392,9 +11436,9 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         }
       }   // (la ULTI: inalcanzable, RAS_ASIST)
       // LA FAUNA DEL MAR (4/12, systems/fauna.js): ballenas y delfines; siembra donde siembra el pasillo, salta y choca
-      if (arosOn()) arosSys.step(dt, faunaSiembra && !islas.activa(), PZ);
+      if (arosOn() && !eyectoPend) arosSys.step(dt, faunaSiembra && !islas.activa(), PZ);
       if (crSys.corre() && crSys.paso(dt, arosSys.estado().pasados)) { crCerrar(); return; }   // (CONTRARRELOJ: llego o se acabo el tiempo)
-      if (run.puntosVientos) puntosV.step(dt, faunaSys.visibles(), PZ);   // (tiempo, km, rasante, piruetas, fauna)   // (los aros de VIENTOS · DESTREZA, systems/aros.js)
+      if (run.puntosVientos && !eyectoPend) puntosV.step(dt, faunaSys.visibles(), PZ);   // (tiempo, km, rasante, piruetas, fauna)   // (los aros de VIENTOS · DESTREZA, systems/aros.js)
       { const fz = faunaSys.step(dt, faunaSiembra && !islas.activa(), PZ); faunaSiembra = false;
         if (fz && fz.death && !rasante.aguanta(run.t)) { onDeath(fz.death); return; } }
       // LAS ESTAMPITAS DE FAUNA (5/12, data/album.js FAUNA_ALBUM): la especie que se ve en pantalla, en el pasillo o en
@@ -11547,20 +11591,22 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     function verEyeccion() {
       const v = eyecVista;
       if (!v) return;
-      if (v.fin || !islas.vistaPasillo() || (!eyectoPend && S.state === 'play')) { eyecVista = null; cam.atras = 0; relevoEspera = 0; return; }
-      const ms = performance.now(), dt = paused ? 0 : Math.min(0.05, (ms - v.ms) / 1000), o = v.o, g = islas.marco().g;
+      if (v.fin || !(v.paz || islas.vistaPasillo()) || (!eyectoPend && S.state === 'play')) { eyecVista = null; cam.atras = 0; relevoEspera = 0; return; }
+      const ms = performance.now(), dt = paused ? 0 : Math.min(0.05, (ms - v.ms) / 1000), o = v.o, g = v.paz ? 0 : islas.marco().g;
       v.ms = ms;
       pasoVista(v, dt, run.spd, !!eyectoPend);
-      cam.atras = v.atras;
+      cam.atras = v.paz ? 0 : v.atras;   // (PAZ: el mar y la tierra del pasillo no saben de `cam.atras` — ahi se corre solo el avion, `vacioDz`)
       // el piloto no se mueve con el carril: cuelga delante de la camara; su altura es sobre el mapa, no sobre el suelo del avion
       o.y -= g - v.g; v.g = g;
-      o.y = Math.max(o.y, islas.sueloDetras(v.atras + PZ - v.z, v.atras + PZ) + 1.2);
+      o.y = Math.max(o.y, (v.paz ? (esTierraEn(o.x, run.dist + v.z) ? alturaSuelo(o.x, run.dist + v.z) : 0) : islas.sueloDetras(v.atras + PZ - v.z, v.atras + PZ)) + 1.2);
       o.x = cam.x + v.lado; o.z = v.z;
       // (muerto, nadie mueve la camara: si el avion choco mientras ella volvia, baja sola hasta la explosion)
       if (!eyectoPend && v.u > 0) cam.y += (plane.y + 6 - cam.y) * Math.min(1, dt * 6);
       else cam.y += (o.y + EYEC_VISTA.ALTO - cam.y) * (1 - v.u);
       if (geoExterna.campo) geoExterna.campo.pz = PZ + v.atras;
     }
+    /** PAZ: los metros que el avion vacio se aleja mientras la camara mira al piloto (solo el dibujo, como `cambioDz`). */
+    const vacioDz = () => (eyecVista && eyecVista.paz && eyectoPend ? eyecVista.atras : 0);
     /** Dibuja `f` con la camara en su lugar (lo que ya viene medido desde ella). */
     const sinAtras = f => { const a = cam.atras; cam.atras = 0; f(); cam.atras = a; };
     // LA BRUMA DEL MAR (20/12, render/bruma.js): donde puede haber — volando el pasillo sobre el mar, sin tormenta ni lluvia fuerte
@@ -11959,7 +12005,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       const capasMundo = [];
       const ola = tomaSalpicon(); if (ola > 0) salpiconSfx(ola * ola);   // (23/12: la ola que te salpica la pantalla, mas fuerte cuanto mas cerca — render/salpicon_ola.js)
       const pego = pasoChoque(); if (pego > 0) { salpiconSfx(0.5 + 0.5 * pego); run.shake = Math.min(6, run.shake + 0.8); }   // (el agua del avion contra los cascos: render/choque_agua.js; lo que ya cruzaste va DESPUES del avion)
-      for (const o of all) if (o.z > 3 && !yaPaso(o)) capasMundo.push({ z: o.z, que: o.type, f: () => world.tapaAgua(o.z, () => { world.drawObstacle(o); if (lucesK > 0) lucesEnemigo(o, lucesK); if (macizo(o)) dibujaGolpes(o); }) });
+      for (const o of all) if (o.z > 3 && !yaPaso(o) && !(eyecVista && o === eyecVista.o)) capasMundo.push({ z: o.z, que: o.type, f: () => world.tapaAgua(o.z, () => { world.drawObstacle(o); if (lucesK > 0) lucesEnemigo(o, lucesK); if (macizo(o)) dibujaGolpes(o); }) });
       if (pega()) capasMundo.push({ z: PZ + 0.01, f: () => dibujaGotas(PZ, 1e4) });
       if (!nubeVuelo) {
         drawCaza(true, capasMundo);   // (la cola, primera pasada: los Harrier y sus estelas mas lejos que el avion)
@@ -12377,7 +12423,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         if (hzW) ctx.restore();
       }
       if (!rasante.enCabina() && !enCabina() && !(islas.enPasillo() && !islas.vistaPasillo())
-        && !exoMira && entraAtras() !== null && (chase || exoFondo || ((S.state !== 'dead' || caida) && S.state !== 'momentum' && S.state !== 'arena' && S.state !== 'pasada' && S.state !== 'pulso'))) (exoPil ? () => drawExocet(squadZoom(), exoTraspasoDz()) : drawPlane)(selPlane, viewMouse, squadZoom() * rasante.zoom(), rasante.active(), squad.cambioDz() + (entraAtras() || 0) + moves.cobraDz() * acercaRas9(selPlane, rasante.active()) + turboDz() + islas.manDz());
+        && !exoMira && entraAtras() !== null && (chase || exoFondo || ((S.state !== 'dead' || caida) && S.state !== 'momentum' && S.state !== 'arena' && S.state !== 'pasada' && S.state !== 'pulso'))) (exoPil ? () => drawExocet(squadZoom(), exoTraspasoDz()) : drawPlane)(selPlane, viewMouse, squadZoom() * rasante.zoom(), rasante.active(), squad.cambioDz() + (entraAtras() || 0) + moves.cobraDz() * acercaRas9(selPlane, rasante.active()) + turboDz() + islas.manDz() + vacioDz());
       // EL QUE SALTO EN LAS ISLAS (20/12): alla no corre la pasada de obstaculos del pasillo, donde vive el paracaidas — nunca se
       // dibujo. Va aca, mas cerca que el avion vacio, que se aleja (`verEyeccion`)
       if (eyecVista && eyecVista.o.z > 3) sinAtras(() => world.drawObstacle(eyecVista.o));
@@ -14628,10 +14674,10 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       { const pasos = Math.max(1, Math.ceil(raw / DT_PASO - 1e-6)); for (let i = 0; i < pasos; i++) update(dt / pasos); }
       // TRABADO A LA CANASTA: despues del vuelo, el avion vuelve a donde esta el embudo. Se puede soltar
       // el control — va colgado, cargando — hasta que un toque de direccion lo suelta (chancha.js).
-      const trabadoAhora = chancha.estaTrabado() && S.state === 'play';
+      const vacioPaz = !!(eyectoPend && eyectoPend.paz), trabadoAhora = chancha.estaTrabado() && S.state === 'play' && !vacioPaz;   // (el avion vacio no queda colgado de la canasta)
       // LA CAJA TE ACOMODA (CH_IMAN, data/tuning.js): mientras se llena la barrita del enganche, sin tocar nada, el avion se
       // va solo al centro de la canasta; cualquier direccion manda sobre esto
-      if (!trabadoAhora && S.state === 'play') {
+      if (!trabadoAhora && S.state === 'play' && !vacioPaz) {
         const cs = chancha.snapshot();
         if (cs && cs.conn && !inp.l && !inp.r && !inp.u && !inp.d && !inp.rise && !inp.sink) {
           // (12/12, el autor via DEMO, para probar: "que se vaya solo al centro, suave, no de golpe"): no andaba — la MIRA

@@ -261,7 +261,7 @@ export function resetRun() {
     integ: 100, escudo: 1, escudoT: 0, hurtT: 0,
     fuel: 100, abCarga: 1, abVacio: false, tanque: null, naftaCap: 0, fuelSync: 100, naftaKm: false, naftaCap0: 0, gastoK: 1, chapitas: 0, chapitasMax: 0, chapitasOnda: 0, secundaria: 'bomba', secFija: false, heat: 0, overheat: false, detection: 0, radarVisto: false, radarWave: 0, radarSeen: false, estrellas: 0, dartsEsq: 0, climaxHecho: 0, boost: false, gasVis: 0, throttle: cfg.vert === 'reg' ? REGULADOR.ARRANCA : 0, regCalor: 0, regCorte: false,   // (REGULADOR, 7/12: la palanca arriba; el despegue la pisa)
    
-    eyecArr: 0, eyecArrPts: 0,   // (la eyeccion del ARRASTRE, 5/12: cuantos pilotos salvaste y lo que sumaron)
+    eyecArr: 0, eyecArrPts: 0, eyecBase: 0,   // (la eyeccion del ARRASTRE, 5/12: cuantos pilotos salvaste y lo que sumaron)
     score: 0, mult: 1, multShow: 1, streak: 0, rasLevel: 0, graceT: 0, rasAlto: -9,
     aguante: 0, aguN: 0, aguSec: 0, aguF: 0, aguHold: 0, aguY: 0, aguGolpe: -9, aguErr: -9, aguVen: 0, aguGra: 0,
     alaLx: 0, alaLy: 0, alaRx: 0, alaRy: 0, alaT: -9, alaGiro: 0,
