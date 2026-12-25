@@ -958,7 +958,7 @@ export function drawOptions(w) {
     if (on) insignia(x, y, xv - x, AC);   // (22/12) la linea va del nombre al valor: dice de quien es
     ctx.globalAlpha = r.off ? 0.4 : 1;
     ctx.textAlign = 'left'; ctx.fillStyle = on ? AC : (r.dev ? OPT_DEV_APAGADO : P.ink); ctx.font = letraNombre();
-    ctx.fillText(enMayus(r.label), x, y);
+    ctx.fillText(enMayus(r.label), x, y); const wl = ctx.measureText(enMayus(r.label)).width;
 
     // EL VALOR, a la derecha. Tomado: en una caja, con ◄ ► a los costados (son la accion disponible)
     ctx.font = letraNombre();
@@ -1003,6 +1003,8 @@ export function drawOptions(w) {
       ctx.textAlign = 'right'; ctx.fillStyle = on ? AC : P.dim; ctx.font = letraNombre();
       ctx.fillText(r.value + (r.open ? '  ›' : ''), xr, y);
     }
+    // SIN GUARDAR / EN USO (24/12): al lado del nombre, si entra
+    if (r.marca) { ctx.textAlign = 'left'; ctx.font = labelFont(7); ctx.fillStyle = AC; const t = enMayus(r.marca); if (x + wl + 8 + ctx.measureText(t).width < xl - (ed ? fl + 8 : 0) - (r.preview ? 26 : 8)) ctx.fillText(t, x + wl + 8, y); }
     // VISTA PREVIA: la mira se elige VIÉNDOLA, no leyendo un número
     if (r.preview === 'mira') drawMira(r.raw, xl - (ed ? fl : 0) - 12, y - 3.5, 13, on ? 1 : 0.55);
     ctx.globalAlpha = 1;
@@ -1887,7 +1889,8 @@ export function drawControles(w) {
   const cat = CTRL_CATEGORIAS[(w.tab + CTRL_N) % CTRL_N], padTxt = w.padTxt || (t => t);
   // (21/11: el titulo a la izquierda para dejarle la derecha al switch TECLADO ↔ JOYSTICK)
   tituloFoto('optSecCtrl', 37, 150);
-  const conf = !!cat.lamina && (w.joy ? confElegible() : confTecElegible()), suya = w.joy ? mandoMio() : tecMia();
+  const conf = !!cat.lamina && (w.joy ? confElegible() : confTecElegible()), suya = w.joy ? mandoMio() : tecMia(), mira = w.joy ? padInfo.conf : padInfo.confTec, enUso = w.enUso || mira, previa = mira !== enUso;
+  CONF_HIT.length = 0;
   switchMando(mandoPos(), w.foco === 'switch');
   // LAS PESTAÑAS: todas a la vista, la elegida encendida y subrayada
   ctx.font = letraPestania();
@@ -1916,7 +1919,7 @@ export function drawControles(w) {
     ctx.translate((NW - W * k) / 2, oy); ctx.scale(k, k);
     drawMando({ pad: !!w.joy, t: performance.now() / 1000, completo: true });
     ctx.restore();
-    if (conf) { selectorConf(w.foco === 'conf', w.joy ? CONFS : CONFS_TEC, w.joy ? padInfo.conf : padInfo.confTec, w.joy ? 78 : 69); if (suya && w.foco !== 'switch') botonArmar(w.joy ? bMio : bTec, w.joy); }
+    if (conf) { selectorConf(w.foco === 'conf', w.joy ? CONFS : CONFS_TEC, mira, enUso, w.joy ? 78 : 69); if ((suya || previa) && w.foco !== 'switch') botonArmar(w.joy ? bMio : bTec, w.joy, suya ? 'mioArmar' : 'confUsar'); }
     yFin = NH;
   } else if (cat.piruetas) {
     // DOS COLUMNAS de piruetas: el nombre y, debajo, como se pide
@@ -1958,7 +1961,7 @@ export function drawControles(w) {
   } else {
     ctx.textAlign = 'left'; ctx.fillStyle = P.dim; ctx.font = labelFont(7);
     ctx.fillText(enMayus(T('ctrlColAccion')), xa, 78);
-    ctx.textAlign = 'right'; ctx.fillText(enMayus(w.joy ? (padInfo.hotas ? 'HOTAS' : confElegible() ? T('optColPad') + ' · ' + T('mandoConf_' + padInfo.conf) : T('optColPad')) : T(mandoPos() ? 'ctrlSwRaton' : 'optColKb')), xv, 78);
+    ctx.textAlign = 'right'; ctx.fillText(enMayus(w.joy ? (padInfo.hotas ? 'HOTAS' : confElegible() ? T('optColPad') + ' · ' + T('mandoConf_' + padInfo.conf) + (previa ? ' · ' + T('confPrevia') : '') : T('optColPad')) : T(mandoPos() ? 'ctrlSwRaton' : 'optColKb')), xv, 78);
     const filas = cat.filas.filter(k => k !== 'MantBaja' || cfg.vert === 'reg');   // (22/12: bajar la potencia, solo con el REGULADOR)
     // 18 de alto por fila, salvo que no entren con las notas abajo: entonces se aprietan (MOVILIDAD tiene nueve)
     const rh = Math.min(18, Math.floor((NH - 34 - cat.notas.length * 11 - 6 - 96 + 11) / Math.max(1, filas.length)));
@@ -1979,7 +1982,7 @@ export function drawControles(w) {
   cat.notas.forEach((n, i) => ctx.fillText('· ' + (w.joy && mandoMio() ? padTxt(mioTexto(T(n))) : T(n)), xa, Math.min(NH - 34, yFin + 4) + i * 11));
   ctx.globalAlpha = 1;
   ctx.textAlign = 'center'; ctx.fillStyle = '#b4c0c5'; ctx.font = labelFont(7);
-  ctx.fillText(pie(w.foco === 'switch' ? 'ctrlHintSw' : w.foco === 'conf' && conf ? (suya ? 'ctrlHintConfMia' : 'ctrlHintConf') : conf ? 'ctrlHintDisp' : cat.piruetas ? 'ctrlHintPir' : 'ctrlHint'), NW / 2, NH - 10);
+  ctx.fillText(pie(w.foco === 'switch' ? 'ctrlHintSw' : w.foco === 'conf' && conf ? (suya ? 'ctrlHintConfMia' : previa ? 'ctrlHintConf' : 'ctrlHintConfEnUso') : conf ? 'ctrlHintDisp' : cat.piruetas ? 'ctrlHintPir' : 'ctrlHint'), NW / 2, NH - 10);
   ctx.textAlign = 'left';
 }
 
@@ -2005,21 +2008,28 @@ function switchMando(pos, foco) {
   ctx.textAlign = 'left';
 }
 
-/** LA CONFIGURACION DEL JOYSTICK (24/12, el autor: "tiene que estar cerca del joystick, llamando claramente la atencion porque es literalmente lo
- *  que esta siendo presentado en la pantalla"; "CONFIGURACION 1: ESTA"): arriba del dibujo, grande, todas a la vista y la elegida encendida. */
-function selectorConf(foco, lista, elegida, y) {
+/** LA CONFIGURACION (24/12, el autor: "tiene que estar cerca del joystick, llamando claramente la atencion porque es literalmente lo que esta siendo
+ *  presentado en la pantalla"): arriba del dibujo, grande y todas a la vista. (24/12, despues: "cuando selecciono la configuracion no queda claro cual
+ *  esta activa"): la que esta EN USO va llena y con su tilde; la que solo se esta mirando, en marco y dice VISTA PREVIA. Es texto y forma, no solo color. */
+export const CONF_HIT = [];   // [{ x, y, w, h, id }] de cada una, para el clic
+function selectorConf(foco, lista, mira, enUso, y) {
   const w = 118, h = 21, sep = 6, x0 = (NW - lista.length * w - (lista.length - 1) * sep) / 2, late = 0.6 + 0.4 * Math.sin(performance.now() / 160);
   ctx.textAlign = 'center';
   lista.forEach((c, i) => {
-    const x = x0 + i * (w + sep), on = c === elegida;
-    ctx.fillStyle = on ? P.acento : 'rgba(20,28,32,0.9)'; ctx.fillRect(x, y, w, h);
-    if (!on) { ctx.strokeStyle = '#3a464c'; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1); }
-    ctx.font = labelFont(12); ctx.fillStyle = on ? '#0b1013' : P.body; ctx.fillText(enMayus(T('mandoConf_' + c)), x + w / 2, y + 15, w - 10);
+    const x = x0 + i * (w + sep), usa = c === enUso, ve = c === mira && !usa, tag = usa ? T('confEnUso') : ve ? T('confPrevia') : '';
+    CONF_HIT.push({ x, y, w, h, id: c });
+    ctx.fillStyle = usa ? P.acento : 'rgba(20,28,32,0.9)'; ctx.fillRect(x, y, w, h);
+    if (!usa) { ctx.strokeStyle = ve ? P.acento : '#3a464c'; ctx.lineWidth = ve ? 1.6 : 1; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1); }
+    ctx.fillStyle = usa ? '#0b1013' : ve ? P.acento : P.body; ctx.font = labelFont(tag ? 10 : 12); ctx.fillText(enMayus(T('mandoConf_' + c)), x + w / 2, y + (tag ? 10.5 : 15), w - 10);
+    if (!tag) return;
+    ctx.font = labelFont(7); const tw = ctx.measureText(enMayus(tag)).width, xt = x + w / 2 + (usa ? 4.5 : 0); ctx.fillText(enMayus(tag), xt, y + 18.5);
+    if (usa) { ctx.strokeStyle = '#0b1013'; ctx.lineWidth = 1.5; const q = xt - tw / 2 - 9; ctx.beginPath(); ctx.moveTo(q, y + 16); ctx.lineTo(q + 2, y + 18.2); ctx.lineTo(q + 6, y + 13.4); ctx.stroke(); }   // la tilde, dibujada
   });
   if (foco) {
+    // las flechas de los costados y el subrayado de la que se mira
     ctx.fillStyle = P.acento; ctx.font = labelFont(10); ctx.globalAlpha = late; ctx.fillText('◄', x0 - 11, y + 14); ctx.fillText('►', NW - x0 + 11, y + 14);
-    ctx.strokeStyle = P.acento; ctx.lineWidth = 1.2; ctx.strokeRect(x0 - 3, y - 3, NW - 2 * x0 + 6, h + 6); }
-  ctx.globalAlpha = 1; ctx.textAlign = 'left';
+    ctx.strokeStyle = P.acento; ctx.lineWidth = 1.4; ctx.strokeRect(x0 + lista.indexOf(mira) * (w + sep) - 2.5, y - 2.5, w + 5, h + 5); }
+  ctx.globalAlpha = 1; ctx.lineWidth = 1; ctx.textAlign = 'left';
 }
 
 /** LA PANTALLA PERSONALIZADA (24/12, el autor: "una pantalla aparte EXCLUSIVA de esto, con un boton de GUARDAR y CANCELAR"): sin pestañas ni
@@ -2073,9 +2083,9 @@ function pasosMio(b, joy) {
   ctx.textAlign = 'left';
 }
 /** Con MI CONFIGURACION elegida: el boton que la abre para armarla, abajo a la derecha del joystick. */
-function botonArmar({ m }, joy) {
+function botonArmar({ m }, joy, texto) {
   const ok = m.aviso && m.aviso.guardado && performance.now() - m.aviso.t < 2000, pad = joy && padInfo.conectado;
-  const gl = glifos.glifosDe(pad ? padTexto('✕') : 'ENTER', pad), g = glifos.medir(gl, 13), t = ok ? T('mioGuardada') : enMayus(T('mioArmar')), y = 224, h = 20;
+  const gl = glifos.glifosDe(pad ? padTexto('✕') : 'ENTER', pad), g = glifos.medir(gl, 13), t = ok ? T('mioGuardada') : enMayus(T(texto)), y = 224, h = 20;
   ctx.font = labelFont(10); const wt = ctx.measureText(t).width, w = g + wt + 22, x = NW - 46 - w;
   ctx.fillStyle = ok ? P.acento : '#2a2410'; ctx.fillRect(x, y, w, h); ctx.strokeStyle = P.acento; ctx.lineWidth = 1.4; ctx.strokeRect(x, y, w, h);
   if (ok) { ctx.textAlign = 'center'; ctx.fillStyle = '#0b1013'; ctx.fillText(t, x + w / 2, y + 14); ctx.textAlign = 'left'; return; }
@@ -2656,7 +2666,7 @@ export function drawPause(w) {
     ctx.textAlign = 'left';
     return;
   }
-  if (w.view === 'controls') { veloTablero(); drawControles({ tab: w.ctrlTab | 0, scroll: w.ctrlScroll | 0, foco: w.ctrlFoco, edita: w.edita, padTxt: w.padTxt, joy: w.joy, velo: false }); return; }
+  if (w.view === 'controls') { veloTablero(); drawControles({ tab: w.ctrlTab | 0, scroll: w.ctrlScroll | 0, foco: w.ctrlFoco, edita: w.edita, enUso: w.enUso, padTxt: w.padTxt, joy: w.joy, velo: false }); return; }
   ctx.textAlign = 'center';
   tituloLogo((w.titulo || T('pauseTitle')).toUpperCase(), NW / 2, 56, 20, P.acento, 'center');
 
@@ -3604,6 +3614,7 @@ function hojaAviso({ sel, titulo, texto, sub, botones }) {
   // el texto, a maquina y del cuerpo de siempre: si no entra, en dos renglones (22/12; antes se achicaba)
   [...lt, ...ls].forEach((l, i) => { ctx.font = maqDetalle(); tinta(l, NW / 2, y + 45 + i * 11 + (i >= lt.length ? 2 : 0), i < lt.length ? UI.tinta : UI.tintaBaja, 2 + i * 3); });
   respuestas(botones, sel, y + h - 15);
+  return y + h;
 }
 // EL AVISO DE REINICIO (3/12, el autor: "si requiere reinicio que un modal confirme luego del cambio para que aplique y
 // reinicie el juego"): al salir de OPCIONES con VSYNC o SIN BORDES cambiados. game.js `avisoReinicio`.
@@ -3615,6 +3626,13 @@ export function drawAvisoReinicio({ sel }) {
 /** UPGRADE cambiado en la pausa (22/12): se aplica al arrancar una mision. Sin `reinicia` (CONTRARRELOJ) solo avisa. */
 export function drawAvisoUpgrade({ sel, reinicia }) {
   hojaAviso({ sel: reinicia ? sel : 0, titulo: T('avisoUpgTitulo'), texto: T('avisoUpgTexto'), sub: T('avisoUpgSub'), botones: reinicia ? ['avisoUpgSi', 'avisoUpgNo'] : ['avisoUpgNo'] });
+}
+/** GUARDAR O DESCARTAR (24/12, game.js `opcSale`): que cambio, y las dos respuestas. ESC / ◯ no elige ninguna: se queda, con los cambios. */
+export function drawAvisoGuarda({ sel, que }) {
+  const lista = que.slice(0, 4).join(', ') + (que.length > 4 ? ' +' + (que.length - 4) : '');
+  const y = hojaAviso({ sel, titulo: T('avisoGuardaTitulo'), texto: T('avisoGuardaTexto', { q: lista }), sub: T('avisoGuardaSub'), botones: ['avisoGuardaSi', 'avisoGuardaNo'] });
+  ctx.textAlign = 'center'; ctx.font = labelFont(7); const t = pie('avisoGuardaPie'), w = ctx.measureText(t).width + 16;
+  ctx.fillStyle = '#0b1013'; ctx.fillRect(NW / 2 - w / 2, y + 5, w, 13); ctx.fillStyle = '#b4c0c5'; ctx.fillText(t, NW / 2, y + 14); ctx.textAlign = 'left';   // (con su placa: abajo hay una lamina con textos)
 }
 /** RESTAURAR VALORES (12/12): la misma caja, CANCELAR de entrada */
 export function drawAvisoRestaurar({ sel }) {   // (21/12) en papel

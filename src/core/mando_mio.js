@@ -4,6 +4,7 @@
 // Cada accion tiene un boton o una COMBINACION de hasta tres. En vuelo, lo apretado se traduce a los botones de la CONFIGURACION 1 y el resto de
 // core/input.js no se entera. Los sticks, START (la pausa) y L1 + R1 (la eyeccion) son fijos. No escucha nada: se prueba en Node.
 import { getLang } from './i18n.js';
+import { poner } from './guardado.js';
 
 /** accion → el boton de la configuracion 1 que la hace (`RAS`: solo el toque del rasante). El orden es el que se recorre si algo queda sin boton. */
 export const RAS = 20;
@@ -42,7 +43,7 @@ export function crearBorrador(m, sel0, fabrica, guarda) {
     termina(si) { if (si) { if (b.faltan().length) return false; guarda(); } else if (antes != null) m.mapa = JSON.parse(antes); m.v++; antes = null; limpia(); return true; } };
   return b;
 }
-export const bMio = crearBorrador(mio, 'Gun', deFabrica, () => { try { localStorage.setItem(CLAVE, JSON.stringify(mio.mapa)); } catch (e) { /* vale por esta sesion */ } });
+export const bMio = crearBorrador(mio, 'Gun', deFabrica, () => poner(CLAVE, JSON.stringify(mio.mapa)));
 
 const incluye = (g, c) => c.every(i => g.includes(i)), mismo = (p, q) => p.length > 0 && p.length === q.length && incluye(p, q);
 // el toque del rasante es un momento aparte del cañon (mientras corre la aguja, ese boton no dispara): pueden compartir

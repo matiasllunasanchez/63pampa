@@ -4,6 +4,7 @@
 // el mouse (la mano derecha), ENTER, ESC, M y N son fijos. No escucha nada: se prueba en Node.
 import { getLang } from './i18n.js';
 import { crearBorrador } from './mando_mio.js';
+import { poner } from './guardado.js';
 
 /** accion → la tecla de la configuracion 1 que la hace (`e.code`: la posicion, no la letra). */
 export const ACC_TEC = { Izq: 'KeyA', Der: 'KeyD', Gas: 'KeyW', Dive: 'KeyS', RolIzq: 'KeyQ', RolDer: 'KeyE', Mant: 'KeyR', MantBaja: 'KeyF', Boost: 'ShiftLeft', Brake: 'KeyZ',
@@ -18,7 +19,7 @@ try {   // lo guardado vale entero o no vale: todas las acciones, sin repetir te
   const g = JSON.parse(localStorage.getItem(CLAVE)), l = g && IDS.map(a => g[a] && g[a][0]);
   if (l && l.every(teclaVale) && new Set(l).size === l.length) IDS.forEach((a, i) => { tec.mapa[a] = [l[i]]; });
 } catch (e) { /* de fabrica */ }
-export const bTec = crearBorrador(tec, 'Gun', deFabrica, () => { try { localStorage.setItem(CLAVE, JSON.stringify(tec.mapa)); } catch (e) { /* vale por esta sesion */ } });
+export const bTec = crearBorrador(tec, 'Gun', deFabrica, () => poner(CLAVE, JSON.stringify(tec.mapa)));
 
 /** Le da a `ac` esa tecla; la que la tenia se queda con la que `ac` deja. Devuelve la otra (null si no era de nadie; false si es una tecla fija). */
 export function asignaTec(ac, code) {

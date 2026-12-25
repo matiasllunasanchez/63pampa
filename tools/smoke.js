@@ -242,6 +242,8 @@ app.whenReady().then(async () => {
   await tap(win, 'Down'); await tap(win, 'Right');                // mover el cursor y ALTERNAR
   await tap(win, 'Escape');
   await sleep(400);
+  await tap(win, 'Right'); await tap(win, 'Return');              // (24/12) con un cambio hecho pregunta: DESCARTAR (core/guardado.js)
+  await sleep(400);
   const back = await win.webContents.executeJavaScript('JSON.parse(__pausedbg()).state');
   if (back === 'options') pass('ESC vuelve a OPCIONES');
   else fail(`ESC no volvio a OPCIONES (estado: ${back})`);

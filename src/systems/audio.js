@@ -7,6 +7,7 @@
 // entra por parametro. Asi el modulo no depende del closure de game.js y se puede probar solo.
 import { FRENO_SLOW } from '../data/piruetas_son.js';
 import { SFXB, SFX_DEF } from '../data/sfx.js';
+import { poner } from '../core/guardado.js';
 import { TIRO_SON, TIRO_JUNTOS } from '../data/tiro_son.js';
 import { RAS_MUS, RAS_AGUA, BANDA_ALT, METRALLAS, BALA_AGUA } from '../data/tuning.js';
 import { va as vientoAlto } from '../core/vientoAlto.js';
@@ -164,17 +165,23 @@ const delFiltro = src => !filtroVoz || conVoz(src) === (filtroVoz === 'vocal');
 export function temaMenuAjustar() {
   if (!temaMenu || delFiltro(temaMenu)) return;
   temaMenu = null;
-  try { localStorage.setItem(TEMA_KEY, ''); } catch (e) { }
+  poner(TEMA_KEY, '');
   curTrack = null; updateMusic(lastState);
 }
 export function temaMenuPaso(d) {
   const l = [null, ...MUSIC_VUELO.filter(delFiltro)], i = l.indexOf(temaMenu);
   temaMenu = l[((i + d) % l.length + l.length) % l.length];
-  try { localStorage.setItem(TEMA_KEY, temaMenu || ''); } catch (e) { }
+  poner(TEMA_KEY, temaMenu || '');
+  temaMenuSuena();
+}
+function temaMenuSuena() {
   if (temaMenu) { misionSrc = temaMenu; musMision.src = temaMenu; }
   curTrack = null;
   updateMusic(lastState);
 }
+/** El elegido (su archivo, o null) y como volver a uno: DESCARTAR en OPCIONES (24/12). */
+export const temaMenuSrc = () => temaMenu;
+export function temaMenuPon(src) { temaMenu = src; poner(TEMA_KEY, src || ''); temaMenuSuena(); }
 /** Carga en musMision una pista de MUSIC_MISION al azar, distinta de la anterior. */
 // EL AZAR CON EXTRAS (`musica: 'azar:carpeta/archivo|…'` — 22/11, el autor: "misty mountains y todos los temas
 // originales en el mapa de islas libre, de forma aleatoria"): el mismo sorteo de music/original con esas pistas sumadas
@@ -1170,7 +1177,7 @@ export function setMuted(v, sinGuardar) {
   // con el bloqueo puesto el boton no destraba nada, pero lo que se GUARDA es lo que el jugador
   // eligio: al levantar el bloqueo, cada uno vuelve a como lo tenia
   muted = AUDIO_BLOQUEADO || v;
-  if (!sinGuardar) try { localStorage.setItem('rasante_muted', v ? '1' : '0'); } catch (e) { }
+  if (!sinGuardar) poner('rasante_muted', v ? '1' : '0');
   const b = document.getElementById('snd'); if (b) b.classList.toggle('muted', muted);
   if (muted) { musLobby.pause(); musStory.pause(); PLAYLIST.forEach(m => m.pause()); if (eng) eng.g.gain.value = 0; tirosCallan(0.05); }
   else { startMusicOnce(); updateMusic(lastState); }

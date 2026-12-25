@@ -232,9 +232,10 @@ ipcMain.on('pantalla-completa', (e, v) => {
 });
 // (2/12) EL MODO: 'completa' | 'ventana' | 'sinbordes'. Se guarda para el proximo arranque y se aplica lo que se pueda ya;
 // devuelve true si hace falta reiniciar (pasar a o desde SIN BORDES cambia el marco, y eso solo al crear la ventana)
-ipcMain.on('pantalla-modo', (e, modo) => {
+// (24/12) `prueba`: se esta probando en OPCIONES, sin GUARDAR todavia: se aplica pero no se escribe
+ipcMain.on('pantalla-modo', (e, modo, prueba) => {
   const w = BrowserWindow.fromWebContents(e.sender);
-  guardarPantalla({ modo });
+  if (!prueba) guardarPantalla({ modo });
   if (!w) { e.returnValue = false; return; }
   const disp = screen.getDisplayMatching(w.getBounds());
   if (modo === 'sinbordes') {

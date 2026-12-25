@@ -16,6 +16,7 @@
 // reciben como callbacks en initInput(). Asi el modulo de input no depende del motor: le avisa
 // "el jugador confirmo" y el motor decide que significa. El estado de menu/camara vive en game.js.
 
+import { poner } from './guardado.js';   // (24/12) en OPCIONES, al disco recien con GUARDAR
 import { S, cfg } from './state.js';
 import { STICK_FONDO, MIRA_MANDA, REGULADOR, MANDO_NUEVO } from '../data/tuning.js';
 import { run } from './run.js';
@@ -142,7 +143,7 @@ export function mandoCambiar(dir = 1) {
   const n = (mandoPos() + (dir < 0 ? 2 : 1)) % 3;
   if (n < 2) {
     padInfo.raton = n === 1; if (!padInfo.raton) cfg.aim = false;
-    try { localStorage.setItem('rasante_raton', padInfo.raton ? 'si' : 'no'); } catch (e) { /* vale por esta sesion */ }
+    poner('rasante_raton', padInfo.raton ? 'si' : 'no');
   }
   setMandoModo(n === 2 ? 'pad' : 'teclado');
 }
@@ -161,7 +162,7 @@ export const mioTexto = t => mandoMio() ? textoMio(t) : t;
 export const confElegible = () => MANDO_NUEVO && !padInfo.hotas;
 export function setMandoConf(v) {
   padInfo.conf = CONFS.includes(v) ? v : CONF_FABRICA;
-  try { localStorage.setItem('rasante_mando_conf', padInfo.conf); } catch (e) { /* vale por esta sesion */ }
+  poner('rasante_mando_conf', padInfo.conf);
 }
 export const mandoConfCambiar = (dir = 1) => setMandoConf(CONFS[(CONFS.indexOf(padInfo.conf) + (dir < 0 ? CONFS.length - 1 : 1)) % CONFS.length]);
 // LA DEL TECLADO (24/12, el autor: "hagamoslo con teclado tambien"): la 1 o la PERSONALIZADA (core/tec_mio.js), con la mano derecha en las flechas o en el mouse
@@ -170,14 +171,14 @@ export const tecMia = () => padInfo.confTec === 'mia' && cfg.vert === 'reg';
 export const confTecElegible = () => cfg.vert === 'reg';
 export function tecConfCambiar(dir = 1) {
   padInfo.confTec = CONFS_TEC[(CONFS_TEC.indexOf(padInfo.confTec) + (dir < 0 ? CONFS_TEC.length - 1 : 1)) % CONFS_TEC.length];
-  try { localStorage.setItem('rasante_tec_conf', padInfo.confTec); } catch (e) { /* vale por esta sesion */ }
+  poner('rasante_tec_conf', padInfo.confTec);
 }
 setCtrlMio((s, k) => k.endsWith('K') ? (tecMia() && k !== 'ctrlInvK' ? textoTec(s) : s) : mandoMio() ? textoMio(s, k) : s);
 setCtrlAparato(k => padActivo() || /P$/.test(k) ? (padInfo.hotas ? 'Nue' : joyNuevo() ? 'Joy' : '') : ratonActivo() ? 'Mou' : '');
 /** OPCIONES → MANDO (2/12): 'auto' (el ultimo que se toco) · 'teclado' · 'pad'. Se guarda. */
 export function setMandoModo(m) {
   padInfo.fijo = m === 'pad' || m === 'teclado' ? m : null;
-  try { localStorage.setItem('rasante_mando2', padInfo.fijo || 'auto'); } catch (e) { /* no se guarda: vale por esta sesion */ }
+  poner('rasante_mando2', padInfo.fijo || 'auto');
 }
 export const mandoModo = () => padInfo.fijo || 'auto';
 const XBOX_RE = /xbox|xinput|x-?box|045e|microsoft/i;

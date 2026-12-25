@@ -21,7 +21,7 @@ contextBridge.exposeInMainWorld('RASANTE_SCROLL_NATURAL', process.argv.includes(
 contextBridge.exposeInMainWorld('rasanteVentana', {
   pantallaCompleta: v => ipcRenderer.send('pantalla-completa', !!v),
   // (2/12) completa / ventana / sinbordes: devuelve true si se aplica al reiniciar
-  modo: m => ipcRenderer.sendSync('pantalla-modo', String(m)),
+  modo: (m, prueba) => ipcRenderer.sendSync('pantalla-modo', String(m), !!prueba),
   tamano: (w, h) => ipcRenderer.send('ventana-tamano', w, h),
   vsync: on => ipcRenderer.send('pantalla-vsync', !!on),
   escala: () => ipcRenderer.sendSync('pantalla-escala'),   // (22/12) la del sistema, sin el zoom de la pagina (render/ctx.js escalaPantalla)

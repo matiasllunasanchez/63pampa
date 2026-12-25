@@ -188,8 +188,9 @@ import { DEFENSAS } from './data/defensas.js';
 import { drawPersec, drawCinta, cintaRect, drawAmenazasExo } from './render/persec.js';
 import { drawChancha } from './render/chancha.js';
 import { crearMiraBaja } from './core/mirada.js';
-import { bMio } from './core/mando_mio.js';
-import { bTec, teclaMia } from './core/tec_mio.js';
+import { mio, bMio } from './core/mando_mio.js';
+import * as guardado from './core/guardado.js';   // (24/12) las OPCIONES: nada al disco hasta GUARDAR
+import { tec, bTec, teclaMia } from './core/tec_mio.js';
 import { inp, mouse, pointer, puntero, flags, padInfo, padActivo, mandoCambiar, confElegible, mandoConfCambiar, setMandoConf, CONFS, CONF_FABRICA, tecConfCambiar, confTecElegible, tecMia, mandoMio, mioTexto, setMandoModo, mandoModo, initInput , padTexto as padTextoIn, tecTexto } from './core/input.js';
 import { flightSystem } from './systems/flight.js';
 import { drawPlane, anguloPose, acercaRas9 } from './render/plane.js';
@@ -224,7 +225,7 @@ import * as world from './render/world.js';
 import { drawMarco } from './render/marco.js';
 import * as soldierArt from './render/soldiers.js';
 import { theme, applyTheme, pasoTema } from './render/theme.js';
-import { temaMenuNombre, temaMenuPaso, temaMenuAjustar, musicaFija, musicaPropiaElegible, propiaSuena, setFiltroVoz, misilCerca, setNivel, currentTrackName, retenerMusica, sonidoTubo, sonidoFicha, arranquePc, zumbido, sonidoCarga, zonaRadar, pausarAudio, sortearPista, detectando, salpicon as salpiconSfx, silbidoCaida } from './systems/audio.js';
+import { temaMenuNombre, temaMenuSrc, temaMenuPon, temaMenuPaso, temaMenuAjustar, musicaFija, musicaPropiaElegible, propiaSuena, setFiltroVoz, misilCerca, setNivel, currentTrackName, retenerMusica, sonidoTubo, sonidoFicha, arranquePc, zumbido, sonidoCarga, zonaRadar, pausarAudio, sortearPista, detectando, salpicon as salpiconSfx, silbidoCaida } from './systems/audio.js';
 import { drawCarga, CARGA, CARGA_T } from './render/carga.js';
 import { audio, beep, boom, sfxOne, sfxSrc, setMuted, isMuted, updateSfx, updateMusic, engineFly,
          engineOff, engineRumble, duck, tickDuck, setRunMusic, prevTrack, nextTrack,
@@ -1290,6 +1291,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     // (24/12) en DISPOSICION con el joystick, ▼ baja a su CONFIGURACION (core/input.js CONFS), que esta arriba del dibujo
     const hayConf = () => (padActivo() ? confElegible() : confTecElegible()) && !!(CTRL_CATEGORIAS[ctrlTab] && CTRL_CATEGORIAS[ctrlTab].lamina);
     function ctrlTabMover(dir) {
+      opcMira();
       if (ctrlFoco === 'mio' && edi) { mioNav(dir, 0); return; }
       if (ctrlFoco === 'conf' && hayConf()) { (padActivo() ? mandoConfCambiar : tecConfCambiar)(dir); interruptor({ si: () => beep(640, 0.06, 'square', 0.05) }); return; }
       if (ctrlFoco === 'switch') { mandoCambiar(dir); interruptor({ si: () => beep(640, 0.06, 'square', 0.05) }); return; }   // en el switch, ◄ ► lo cambian
@@ -1305,11 +1307,23 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     // abierta (el joystick o el teclado): tocar el otro aparato no la cambia ni la cierra
     let edi = null;
     const confSuya = () => padActivo() ? mandoMio() : tecMia();
+    const confMira = () => padActivo() ? padInfo.conf : padInfo.confTec;   // la que se esta MIRANDO; la que esta EN USO: confEnUso()
+    /** ENTER sobre la que se mira (24/12, el autor: "no queda claro cual esta activa"): queda EN USO y guardada. La PERSONALIZADA abre su pantalla, y su
+     *  GUARDAR la deja en uso. */
+    function confUsa() {
+      if (confSuya()) { mioAbre(); return; }
+      if (confMira() === confEnUso()) { beep(300, 0.06, 'square', 0.04); return; }
+      guardado.guarda(padActivo() ? CONF_ITEMS.pad : CONF_ITEMS.tec); interruptor({ si: () => beep(760, 0.08, 'square', 0.05) });
+    }
+    const CONF_ITEMS = { pad: ['conf', 'mio'], tec: ['confTec', 'tec'] };
     function mioAbre() { edi = padActivo() ? bMio : bTec; edi.empieza(); ctrlFoco = 'mio'; beep(600, 0.06, 'square', 0.05); }
     /** GUARDAR / CANCELAR: cierra la pantalla y vuelve al selector de CONTROLES. Con una accion sin boton GUARDAR no cierra: avisa y lleva el cursor a ella. */
     function mioCierra(si) {
       const m = edi.m; if (!edi.termina(si)) { m.sel = edi.faltan()[0]; m.aviso = { faltan: edi.faltan(), t: performance.now() }; beep(300, 0.1, 'square', 0.05); return; }
-      edi = null; ctrlFoco = 'conf'; if (si) { m.aviso = { guardado: true, t: performance.now() }; interruptor({ si: () => beep(760, 0.08, 'square', 0.05) }); } else beep(400, 0.06, 'square', 0.05);
+      const pad = edi === bMio; edi = null; ctrlFoco = 'conf';
+      if (si) guardado.guarda(pad ? CONF_ITEMS.pad : CONF_ITEMS.tec);   // (este GUARDAR ya es la respuesta: al salir de CONTROLES no se vuelve a preguntar)
+      else if (pad) setMandoConf(guardado.base('conf')); else if (padInfo.confTec !== guardado.base('confTec')) tecConfCambiar();   // CANCELAR: vuelve la que estaba en uso
+      if (si) { m.aviso = { guardado: true, t: performance.now() }; interruptor({ si: () => beep(760, 0.08, 'square', 0.05) }); } else beep(400, 0.06, 'square', 0.05);
     }
     function mioNav(dx, dy) {
       const m = edi.m; if (m.graba) return;
@@ -1335,8 +1349,8 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       if (edi.cambio()) { m.sel = m.mapa[m.sel] ? 'guardar' : 'Gun'; m.aviso = null; beep(500, 0.05, 'square', 0.04); } else mioCierra(false);
       return true; }
     function ctrlEnter() { if (ctrlFoco === 'mio' && edi) { mioEnter(); return true; }
-      if (ctrlFoco === 'lista' && hayConf() && confSuya()) { mioAbre(); return true; }   // (el boton ARMAR de la lamina)
-      if (ctrlFoco === 'conf' && hayConf()) { if (confSuya()) mioAbre(); else ctrlTabMover(1); return true; } if (ctrlFoco !== 'switch') return false; mandoCambiar(); interruptor({ si: () => beep(640, 0.06, 'square', 0.05) }); return true; }
+      if (ctrlFoco === 'lista' && hayConf() && (confSuya() || confMira() !== confEnUso())) { confUsa(); return true; }   // (el boton de la lamina: PERSONALIZAR o USAR ESTA)
+      if (ctrlFoco === 'conf' && hayConf()) { confUsa(); return true; } if (ctrlFoco !== 'switch') return false; mandoCambiar(); interruptor({ si: () => beep(640, 0.06, 'square', 0.05) }); return true; }
     // PIRUETAS ES UNA LISTA CON SCROLL (21/11, el autor: "un listado, mas espacio a cada una en una linea sola, con
     // scroll vertical"): ahi ▲▼ (y la ruedita) recorren la lista; en las otras pestañas ▲▼ es el switch TECLADO/JOYSTICK
     let ctrlScroll = 0;
@@ -2830,7 +2844,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       if (m === 'tutorial') { campIr('tutorial'); setState('campmenu'); beep(600, 0.08, 'square', 0.05); }
       else if (m === 'campaign') { campIr('raiz'); setState('campmenu'); beep(600, 0.08, 'square', 0.05); }
       else if (m === 'quick' || m === 'dev') { subMenu = m; quickSel = 0; setState('quickmenu'); beep(600, 0.08, 'square', 0.05); }
-      else if (m === 'options') { optCtrl = false; optEdit = false; optSec = null; optRow = 0; setState('options'); beep(600, 0.06, 'square', 0.05); }
+      else if (m === 'options') { optCtrl = false; optEdit = false; optSec = null; optRow = 0; setState('options'); opcMira(); beep(600, 0.06, 'square', 0.05); }
       else if (m === 'album') {
         // abre en la primera NUEVA, si hay (asi el aviso lleva directo a lo que se gano)
         const k = ALBUM.findIndex(e => albumNuevos.has(e.id)); albumZoom = false;
@@ -3590,7 +3604,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     function musicaToggle() {
       if (musicaOn()) { musicaAntes = volSel.musica; volSel.musica = 0; } else volSel.musica = musicaAntes || VOL_FABRICA.musica;
       setNivel('musica', volSel.musica / 10);
-      try { localStorage.setItem('rasante_vol_musica', JSON.stringify(volSel.musica)); } catch (e) { }
+      guardado.poner('rasante_vol_musica', JSON.stringify(volSel.musica));
       interruptor({ tono: musicaOn() ? 1 : 0.85, si: () => beep(musicaOn() ? 620 : 300, 0.06, 'square', 0.05) });
     }
     // EL LADO DE LA MUSICA, en la placa del tema de OPCIONES (9/12, el autor: "tambien poder cambiar solo instrumental,
@@ -3607,13 +3621,13 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       if (v === 'off') { if (musicaOn()) musicaToggle(); return; }
       if (!musicaOn()) musicaToggle();
       cfg.musicaVuelo = v; setFiltroVoz(v); temaMenuAjustar();
-      try { localStorage.setItem('rasante_musica_vuelo', JSON.stringify(v)); } catch (e) { }
+      guardado.poner('rasante_musica_vuelo', JSON.stringify(v));
     }
     // EL GAS MODO (22/11, playtest): tambien en OPCIONES de la pausa, para probarlo volando (◄ ► o ENTER)
     function gasPaso(dir) {
       const n = VERT_MODOS.length;
       cfg.vert = VERT_MODOS[(VERT_MODOS.indexOf(cfg.vert) + dir + n) % n];
-      try { localStorage.setItem('rasante_vert', JSON.stringify(cfg.vert)); } catch (e) { }
+      guardado.poner('rasante_vert', JSON.stringify(cfg.vert));
       beep(520, 0.05, 'square', 0.04);
     }
     const pauseRows = () => [
@@ -3644,8 +3658,13 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     function pauseToggle() {
       // (18/11: TAMBIEN encima de un dialogo congelado — START y ESC pausan siempre; el dialogo espera debajo)
       if (!paused && (!PAUSABLE() || cfg.devcam)) return;
+      if (paused && avisoGuardaTecla('atras')) return;
       if (paused && pauseView === 'controls' && mioAtras()) return;   // (START en la pantalla PERSONALIZADA: como ◯)
-      if (paused && (avisoUpgTecla('atras') || (pauseView === 'opciones' && avisoUpgToca()))) return;   // (START: el aviso de UPGRADE primero)
+      if (paused && avisoUpgTecla('atras')) return;
+      if (paused && enOpciones()) { opcSale(pausaCambia, true); return; }   // (START: primero si se guarda, y el aviso de UPGRADE)
+      pausaCambia();
+    }
+    function pausaCambia() {
       paused = !paused;
       if (paused) {
         pauseSel = 0; pauseView = 'menu'; pauseMsgT = -9;
@@ -3722,6 +3741,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       beep(600, 0.06, 'square', 0.05);
     }
     function pauseNav(dir) {
+      if (avisoGuarda) return;
       if (pauseView === 'mapa') { mapaMover(0, dir * MAPA_PASO); return; }
       if (pauseView === 'menu') { const n = pauseRows().length; pauseSel = (pauseSel + dir + n) % n; }
       else if (pauseView === 'opciones') { if (optEdit || avisoRestaurar || avisoUpg) return; optMouse = false; const f = pausaFilas(), n = f.length; opcSel = Math.min(opcSel, n - 1);
@@ -3736,6 +3756,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     }
     /** Izquierda / derecha en la pausa: en VER CARTAS, pasar de carta (en el menu no hacen nada). */
     function pauseLado(dir) {
+      if (avisoGuardaTecla('lado')) return;
       if (pauseView === 'mapa') { mapaMover(dir * MAPA_PASO * 0.6, 0); return; }
       if (pauseView === 'controls') { ctrlTabMover(dir); return; }
       if (pauseView === 'menu') { const r = pauseRows()[pauseSel]; if (r && r.id === 'clima') { islas.climaPaso(dir); beep(520, 0.05, 'square', 0.04); return; } }
@@ -3764,12 +3785,16 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     }
     /** REINICIAR la mision desde la pausa. */
     function pausaReinicia() {
+      guardado.cierra();   // (antes de rearmar la mision: lo que ella ponga en cfg no es un cambio del jugador)
       paused = false;
       if (dlgPausa) { dlgPausa = false; lecFoco = null; callarRadio(); retenerRadio(false); }
       reintentarMuerte();
       beep(600, 0.09, 'square', 0.05);
     }
+    /** De CONTROLES (o VER CARTAS, el mapa, GUARDAR) a lo de atras. */
+    function pausaVuelve() { ctrlFoco = 'lista'; pauseView = pauseView === 'controls' && ctrlDeOpc ? 'opciones' : 'menu'; ctrlDeOpc = false; beep(400, 0.06, 'square', 0.05); }
     function pauseConfirm() {
+      if (avisoGuardaTecla('ok')) return;
       if (avisoUpgTecla('ok')) return;
       if (pauseView === 'opciones') {
         const f = pausaFilas(), r0 = f[Math.min(opcSel, f.length - 1)];
@@ -3778,21 +3803,22 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         if (!optEdit && r0 && r0.open === 'apodo') { abrirApodo(); return; }
         if (!optEdit && r0 && r0.open === 'secc') { pauSecIr(r0.secc); return; }
         if (!optEdit && r0 && r0.open === 'controles') { pauseView = 'controls'; ctrlDeOpc = true; ctrlFoco = 'lista'; beep(600, 0.06, 'square', 0.05); }
-        else if (optEdit || (r0 && !r0.head)) { optEditar(r0); if (!optEdit) avisoUpgToca(); }   // (8/12) ENTER toma el valor de la fila, o lo suelta
+        else if (optEdit || (r0 && !r0.head)) optEditar(r0);   // (8/12) ENTER toma el valor de la fila, o lo suelta
         return;
       }
       if (pauseView === 'controls' && ctrlEnter()) return;
-      if (pauseView === 'controls' || pauseView === 'cartas') { ctrlFoco = 'lista'; pauseView = pauseView === 'controls' && ctrlDeOpc ? 'opciones' : 'menu'; ctrlDeOpc = false; beep(400, 0.06, 'square', 0.05); return; }
+      if (pauseView === 'controls') { opcSale(pausaVuelve); return; }
+      if (pauseView === 'cartas') { pausaVuelve(); return; }
       if (pauseView === 'save') { doSave(); return; }
       // ENTER en el mapa: si hay cursor, el avion va ahi y se sigue volando
       // ENTER en el mapa: MARCA EL OBJETIVO ahi (19/11; el salto paso a I / △ / click derecho)
       if (pauseView === 'mapa') { if (mapaClicVa()) mapaSaltar(); else mapaMarcar(); return; }
       const r = pauseRows()[pauseSel];
       if (r.id === 'resume') pauseToggle();
-      else if (r.id === 'controls') { pauseView = 'controls'; ctrlDeOpc = false; beep(600, 0.06, 'square', 0.05); }
+      else if (r.id === 'controls') { pauseView = 'controls'; ctrlDeOpc = false; opcMira(); beep(600, 0.06, 'square', 0.05); }
       else if (r.id === 'clima') { islas.climaPaso(1); beep(520, 0.05, 'square', 0.04); }
       else if (r.id === 'mapa') { pauseView = 'mapa'; mapaCur = null; beep(600, 0.06, 'square', 0.05); }
-      else if (r.id === 'opciones') { pauseView = 'opciones'; optEdit = false; pauSec = null; opcSel = 0; beep(600, 0.06, 'square', 0.05); }
+      else if (r.id === 'opciones') { pauseView = 'opciones'; opcMira(); optEdit = false; pauSec = null; opcSel = 0; beep(600, 0.06, 'square', 0.05); }
       else if (r.id === 'cartas') { pauseView = 'cartas'; cartasSel = 0; cartasCrece = 0; cartasLeer = cartasLeerV = 0; beep(600, 0.06, 'square', 0.05); }
       else if (r.id === 'save') { pauseView = 'save'; saveSel = 0; beep(600, 0.06, 'square', 0.05); }
       else if (r.id === 'terminar') { tutTermina = true; tutFinT = 0; pauseToggle(); }   // (25/11, el autor: "apreté terminar etapa y no me sacó"): sale ya, sin los 4 s de vuelo del final
@@ -3810,13 +3836,14 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       }
     }
     function pauseBack() {
+      if (avisoGuardaTecla('atras')) return;
       if (avisoUpgTecla('atras')) return;
       if (pauseView === 'opciones' && avisoRestaurarTecla('atras')) return;
-      if (pauseView === 'opciones' && optEdit) { optEdit = false; beep(420, 0.05, 'square', 0.04); avisoUpgToca(); return; }
-      if (pauseView === 'opciones' && avisoUpgToca()) return;
-      if (pauseView === 'opciones' && pauSec) { pauSecIr(null); return; }   // (13/12) de la seccion a la lista
+      if (pauseView === 'opciones' && optEdit) { optEdit = false; beep(420, 0.05, 'square', 0.04); return; }
+      if (pauseView === 'opciones' && pauSec) { opcSale(() => pauSecIr(null)); return; }   // (13/12) de la seccion a la lista
       if (pauseView === 'controls' && mioAtras()) return;
-      if (pauseView !== 'menu') { ctrlFoco = 'lista'; pauseView = pauseView === 'controls' && ctrlDeOpc ? 'opciones' : 'menu'; ctrlDeOpc = false; beep(400, 0.06, 'square', 0.05); return; }
+      if (enOpciones()) { opcSale(pausaVuelve); return; }
+      if (pauseView !== 'menu') { pausaVuelve(); return; }
       pauseToggle();                       // ESC sobre el menu raiz = reanudar
     }
     /** VER CARTAS (18/10, el autor: "ver todas las seleccionadas hasta el momento… separar en dos grupos,
@@ -6142,7 +6169,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       { desc: 'optdPantalla', label: () => T('optPantalla') + (pantallaReinicia ? ' · ' + T('optAlReiniciar') : ''), opts: ['completa', 'ventana', 'sinbordes'],
         names: () => [T('optPantalla_completa'), T('optPantalla_ventana'), T('optPantalla_sinbordes')],
         get: () => cfg.pantalla, save: 'rasante_pantalla', def: 'completa',
-        set: v => { cfg.pantalla = v; const rv = window.rasanteVentana; if (!rv) return; if (rv.modo) pantallaReinicia = !!rv.modo(v); else rv.pantallaCompleta(v === 'completa'); aplicarTamano(); } },
+        set: v => { cfg.pantalla = v; const rv = window.rasanteVentana; if (!rv) return; if (rv.modo) { pantallaReinicia = !!rv.modo(v, guardado.abierto()); if (guardado.abierto()) guardado.hace('pantalla.modo', () => rv.modo(v)); } else rv.pantallaCompleta(v === 'completa'); aplicarTamano(); } },
       // EL TAMAÑO DE LA VENTANA (2/12): solo en VENTANA — en completa y sin bordes manda el monitor
       // clave '2': la primera se grabo con 1280×720 de fabrica; con la nueva todos arrancan en DISPOSITIVO
       { desc: 'optdTamano', label: () => T('optTamano'), opts: TAMANOS, names: () => TAMANOS.map(t => t === 'dispositivo' ? T('optTamano_disp') + ' ' + screen.width + '×' + screen.height : t),
@@ -6174,7 +6201,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         get: () => cfg.limFps || 'no', save: 'rasante_limite_fps', set: v => { cfg.limFps = v; limiteFps.fijar(v); } },
       { desc: 'optdVsync', label: () => T('optVsync') + ' · ' + T('optAlReiniciar'), opts: ['si', 'no'], names: yesNo,
         def: 'si', get: () => cfg.vsync || (window.rasanteVentana && window.rasanteVentana.vsyncGuardado === false ? 'no' : 'si'), save: 'rasante_vsync',
-        set: v => { cfg.vsync = v; if (window.rasanteVentana && window.rasanteVentana.vsync) window.rasanteVentana.vsync(v === 'si'); } },
+        set: v => { cfg.vsync = v; if (window.rasanteVentana && window.rasanteVentana.vsync) guardado.hace('pantalla.vsync', () => window.rasanteVentana.vsync(v === 'si')); } },
 
       // EL FONDO ALREDEDOR DEL JUEGO (3/10): lo que llena el marco que queda cuando la ventana no es 16:9 — negro o el resplandor del
       // propio juego. (22/12: el fichin se saco; el que lo tenia guardado cae en el de fabrica, porque loadOpts ignora lo que no esta en `opts`)
@@ -6486,7 +6513,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     // clave y el mismo conjunto: es el mismo interruptor.
     const MOVES_OFF_KEY = 'rasante_piruetas_off';
     function saveMovesOff() {
-      try { localStorage.setItem(MOVES_OFF_KEY, JSON.stringify(Object.keys(cfg.movesOff))); } catch (e) { }
+      guardado.poner(MOVES_OFF_KEY, JSON.stringify(Object.keys(cfg.movesOff)));
     }
     function loadMovesOff() {
       try {
@@ -6571,7 +6598,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       if (r.bar) { const j = Math.max(0, Math.min(r.opts.length - 1, i + dir)); if (j === i) return; i = j; }
       else i = ((i + dir) % r.opts.length + r.opts.length) % r.opts.length;
       r.set(r.opts[i]);
-      if (r.save) { try { localStorage.setItem(r.save, JSON.stringify(r.opts[i])); } catch (e) { } }
+      if (r.save) guardado.poner(r.save, JSON.stringify(r.opts[i]));
     }
     function optChange(dir) { rowChange(optFilas()[optRow], dir); }
     /** El sonido de cambiar la fila `r` (23/12): si es SI/NO, un interruptor (mas grave al apagar); las demas, el pitido de siempre. */
@@ -6592,7 +6619,8 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       if (r.paso) return { label: r.label(), value: r.value().replace(/^◄ | ►$/g, ''), desc };   // (la pista de la pausa)
       let i = r.opts.findIndex(o => o === r.get()); if (i < 0) i = 0;
       return { label: r.label(), value: r.names()[i], preview: r.preview, raw: r.opts[i], desc,
-        bar: r.bar ? { v: i, n: r.opts.length - 1 } : null, off: !!(r.off && r.off()), dev };
+        bar: r.bar ? { v: i, n: r.opts.length - 1 } : null, off: !!(r.off && r.off()), dev,
+        marca: guardado.distinto(r.desc === 'optdMandoConf' ? 'conf' : r.save || r.desc || r) ? T('optSinGuardar') : r.desc === 'optdMandoConf' ? T('confEnUso') : '' };
     }
     // LAS OPCIONES DE LA PAUSA (6/12, el autor: "mejoremos este panel mas completo como las opciones del menu inicial"): las
     // MISMAS filas de OPT_ROWS —JUEGO, SONIDO, CONTROL y AMBIENTE—, sin las que no se pueden tocar en pleno vuelo: las que
@@ -6624,6 +6652,50 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       return out;
     }
     const pausaEsHead = r => !!(r && r.head);
+    // GUARDAR O DESCARTAR (24/12, el autor: "en todas las opciones deberia haber un guardar cambios antes de salir y sino vuelve donde estaba";
+    // core/guardado.js). Al irse de una SECCION, de CONTROLES o de OPCIONES —del menu o de la pausa— con algo cambiado, pregunta; sin cambios, sale.
+    // Los valores que no son una fila van aca abajo. El APODO tiene su propia pantalla con su aceptar, y la PISTA de la pausa no es una preferencia.
+    function itemsOpc() {
+      const aim0 = cfg.aim, musica0 = musicaAntes, txt = r => String(r.label()).split(' · ')[0], vistos = new Set();
+      const filas = [...OPT_ROWS, ...(DEV ? mejRows() : [])].filter(r => r.opts && r.get && r.set && r.desc !== 'optdMandoConf' && !vistos.has(r) && vistos.add(r));
+      return [
+        ...filas.map(r => ({ id: r.save || r.desc || r, nombre: () => txt(r), get: r.get, set: r.set, claves: r.save ? [r.save] : [] })),
+        { id: 'raton', nombre: () => T('optMando'), get: () => padInfo.raton, set: v => { padInfo.raton = v; cfg.aim = v === false ? false : aim0; }, claves: ['rasante_raton'] },
+        { id: 'conf', nombre: () => T('optMandoConf'), get: () => padInfo.conf, set: v => setMandoConf(v), claves: ['rasante_mando_conf'] },
+        { id: 'confTec', nombre: () => T('optTecConf'), get: () => padInfo.confTec, set: v => { if (padInfo.confTec !== v) tecConfCambiar(); }, claves: ['rasante_tec_conf'] },
+        { id: 'mio', nombre: () => T('mioTitulo'), get: () => JSON.stringify(mio.mapa), set: v => { mio.mapa = JSON.parse(v); mio.v++; }, claves: ['rasante_mando_mio'] },
+        { id: 'tec', nombre: () => T('tecTitulo'), get: () => JSON.stringify(tec.mapa), set: v => { tec.mapa = JSON.parse(v); tec.v++; }, claves: ['rasante_tec_mio'] },
+        { id: 'tema', nombre: () => T('optTemaMenu'), get: temaMenuSrc, set: v => { temaMenuPon(v); musicaAntes = musica0; }, claves: [] },
+      ];
+    }
+    const enOpciones = () => S.state === 'options' || S.state === 'mejoras' || (paused && (pauseView === 'opciones' || pauseView === 'controls'));
+    /** Abre o cierra el borrador segun la pantalla. Tambien corre en cada cuadro: irse por otro camino sin guardar es descartar. */
+    function opcMira() {
+      if (enOpciones()) guardado.abre(itemsOpc()); else if (guardado.abierto()) { avisoGuarda = null; if (edi) { edi.termina(false); edi = null; } guardado.cierra(); }
+    }
+    let avisoGuarda = null;   // { sel, va, start, que } mientras pregunta
+    /** Irse de una pantalla de opciones: `va` es a donde. `start`: se va derecho al vuelo (START). */
+    function opcSale(va, start = false) {
+      opcMira(); const c = guardado.cambios();
+      if (!c.length) { guardado.guarda(); va(); opcMira(); return; }
+      optEdit = false; avisoRestaurar = null; avisoGuarda = { sel: 0, va, start, que: [...new Set(c.map(i => i.nombre()))] }; beep(300, 0.1, 'square', 0.05);
+    }
+    /** 0 GUARDAR · 1 DESCARTAR · -1 se queda donde estaba, con los cambios. */
+    function avisoGuardaElegir(sel) {
+      const a = avisoGuarda; if (!a) return; avisoGuarda = null;
+      if (sel < 0) { beep(400, 0.06, 'square', 0.05); return; }
+      if (sel === 0) { guardado.guarda(); beep(700, 0.08, 'square', 0.05); } else { guardado.descarta(); beep(400, 0.06, 'square', 0.05); }
+      if (a.start && avisoUpgToca()) return;   // (START con UPGRADE cambiado: primero si se reinicia la mision)
+      a.va(); opcMira(); if (!a.start) avisoUpgToca();
+    }
+    /** Las teclas mientras pregunta. Devuelve true si se la comio. */
+    function avisoGuardaTecla(k) {
+      if (!avisoGuarda) return false;
+      if (k === 'lado') { avisoGuarda.sel = 1 - avisoGuarda.sel; beep(520, 0.05, 'square', 0.04); } else if (k === 'ok') avisoGuardaElegir(avisoGuarda.sel); else if (k === 'atras') avisoGuardaElegir(-1);
+      return true;
+    }
+    /** Cual configuracion esta EN USO (la guardada); la que se esta mirando es padInfo.conf / confTec. */
+    const confEnUso = () => { const id = padActivo() ? 'conf' : 'confTec'; return guardado.abierto() ? guardado.base(id) : padInfo[id]; };
     // EL AVISO DE REINICIO (3/12, el autor: "si requiere reinicio que un modal confirme luego del cambio para que aplique
     // y reinicie el juego"): VSYNC y pasar a/desde SIN BORDES se aplican al crear la ventana (electron/main.js). Al SALIR de
     // OPCIONES con alguno de los dos pendiente, REINICIAR AHORA o DESPUES (render/menus.js drawAvisoReinicio). DESPUES no
@@ -6676,10 +6748,10 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       for (const r of [...OPT_TODAS, MEJ_MASTER]) {
         if (!r.opts || !r.set || !('def' in r)) continue;
         try { if (r.get() !== r.def) r.set(r.def); } catch (e) { }
-        if (r.save) try { localStorage.removeItem(r.save); } catch (e) { }
+        if (r.save) guardado.quitar(r.save);
       }
       // las que se guardan fuera de `save`: la mira movil (core/input.js) y las piruetas apagadas (DEV)
-      try { localStorage.removeItem('rasante_mira_modo'); } catch (e) { }
+      guardado.quitar('rasante_mira_modo');
       for (const k in cfg.movesOff) delete cfg.movesOff[k];
       if (DEV) saveMovesOff();
     }
@@ -6698,11 +6770,13 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       return true;
     }
     /** ENTER en OPCIONES. Hay filas que ABREN una sub-pantalla; el resto sale, como siempre. */
+    const ctrlCierra = () => { optCtrl = false; ctrlFoco = 'lista'; beep(400, 0.06, 'square', 0.05); };
     function optConfirm() {
+      if (avisoGuardaTecla('ok')) return;
       if (avisoReinicio) { avisoReinicioElegir(avisoReinicio.sel); return; }
       const r = optFilas()[optRow];
       if (optCtrl && ctrlEnter()) return;
-      if (optCtrl) { optCtrl = false; ctrlFoco = 'lista'; beep(400, 0.06, 'square', 0.05); return; }
+      if (optCtrl) { opcSale(ctrlCierra); return; }
       if (avisoRestaurarTecla('ok')) return;
       if (r && r.open === 'controles') { optCtrl = true; ctrlFoco = 'lista'; beep(600, 0.06, 'square', 0.05); return; }
       if (r && r.open === 'restaurar') { abrirRestaurar(); return; }
@@ -6733,7 +6807,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       }
     }
     function mejChange(dir) { rowChange(mejRows()[mejSel], dir); }
-    function mejBack() { setState('options'); beep(400, 0.06, 'square', 0.05); }
+    function mejBack() { if (avisoGuardaTecla('atras')) return; opcSale(() => { setState('options'); beep(400, 0.06, 'square', 0.05); }); }
 
     /** Relee lo guardado. Se valida contra `opts`: un valor viejo o corrupto no puede meter en
      *  `cfg` algo que la fila no ofrece, que es como se cuelan los estados imposibles. */
@@ -7749,14 +7823,14 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       ctrlRueda: dy => {
         // (29/11, el autor: "si el texto no entra, scroll hacia abajo"): en la tarjeta de mision la rueda corre el texto
         if ((S.state === 'story' || S.state === 'epilogue') && screens.tarjetaScroll(dy / 8)) return true;
-        const visible = (S.state === 'options' && optCtrl) || (paused && pauseView === 'controls');
+        const visible = !avisoGuarda && ((S.state === 'options' && optCtrl) || (paused && pauseView === 'controls'));
         if (!visible || !(CTRL_CATEGORIAS[ctrlTab] && CTRL_CATEGORIAS[ctrlTab].piruetas)) return false;
         ctrlRuedaAcum += dy;
         while (Math.abs(ctrlRuedaAcum) >= 40) { ctrlNav(ctrlRuedaAcum > 0 ? 1 : -1); ctrlRuedaAcum -= 40 * Math.sign(ctrlRuedaAcum); }
         return true;
       },
-      optNav: dir => { if (avisoReinicio || avisoRestaurar) return; if (optCtrl) { ctrlNav(dir); return; } if (optEdit) return; optNav(dir); beep(500, 0.04, 'square', 0.03); },
-      optChange: dir => { if (avisoReinicio) { avisoReinicio.sel = 1 - avisoReinicio.sel; beep(520, 0.05, 'square', 0.04); return; }
+      optNav: dir => { if (avisoReinicio || avisoRestaurar || avisoGuarda) return; if (optCtrl) { ctrlNav(dir); return; } if (optEdit) return; optNav(dir); beep(500, 0.04, 'square', 0.03); },
+      optChange: dir => { if (avisoGuardaTecla('lado')) return; if (avisoReinicio) { avisoReinicio.sel = 1 - avisoReinicio.sel; beep(520, 0.05, 'square', 0.04); return; }
         if (avisoRestaurarTecla('lado')) return;
         if (optCtrl) { ctrlTabMover(dir); return; }
         if (!optEdit) { if (dir > 0) optConfirm(); return; }   // ► sobre la fila = entrar (igual que A / ENTER); ◄ no hace nada
@@ -7764,14 +7838,14 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // ESC en OPCIONES: si estan abiertos los CONTROLES, los cierra (devuelve true); si no, sale como siempre —con el aviso
       // de reinicio si hay un cambio que lo pide (ESC sobre el aviso = DESPUES)
       optBack: () => {
+        if (avisoGuardaTecla('atras')) return true;
         if (avisoReinicio) { avisoReinicioElegir(1); return true; }
         if (avisoRestaurarTecla('atras')) return true;
         if (optCtrl && mioAtras()) return true;
-        if (optCtrl) { optCtrl = false; ctrlFoco = 'lista'; beep(400, 0.06, 'square', 0.05); return true; }
+        if (optCtrl) { opcSale(ctrlCierra); return true; }
         if (optEdit) { optEdit = false; beep(420, 0.05, 'square', 0.04); return true; }   // B / ESC suelta el valor
-        if (optSec) { optSecIr(null); return true; }   // (13/12) adentro de una seccion, B / ESC vuelve a la lista
-        const p = reinicioPend(); if (p && p !== reinicioVisto) { avisoReinicio = { sel: 0 }; beep(300, 0.1, 'square', 0.05); return true; }
-        return false;
+        if (optSec) { opcSale(() => optSecIr(null)); return true; }   // (13/12) adentro de una seccion, B / ESC vuelve a la lista
+        opcSale(optSalir); return true;
       },
       optConfirm,
       // EL MOUSE EN OPCIONES (8/12): pasar por encima marca la fila; un click la toma (o abre su pantalla); con el valor
@@ -7779,6 +7853,14 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // Devuelve true si el puntero era de las opciones. Vale tambien para las de la pausa (mismo dibujo, menus.OPT_HIT)
       cartasPuntero: (x, y, clic) => cartasPuntero(x, y, clic),   // (22/12) VER CARTAS, el banco y la tienda
       optPuntero: (x, y, click) => {
+        const boton = () => menus.AVISO_TUT_HIT.findIndex(q => x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h);
+        if (avisoGuarda) { const b = boton(); if (b >= 0) { avisoGuarda.sel = b; if (click) avisoGuardaElegir(b); } return true; }
+        // (24/12) en CONTROLES, el selector de la CONFIGURACION: un clic en una la muestra; en la que ya se esta mirando, la usa
+        if ((S.state === 'options' && optCtrl) || (paused && pauseView === 'controls')) {
+          const c = click && ctrlFoco !== 'mio' && hayConf() && menus.CONF_HIT.find(q => x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h);
+          if (c) { ctrlFoco = 'conf'; if (c.id === confMira()) confUsa(); else { for (let i = 0; i < CONFS.length && confMira() !== c.id; i++) (padActivo() ? mandoConfCambiar : tecConfCambiar)(1); beep(640, 0.06, 'square', 0.05); } }
+          return true;
+        }
         // el aviso de RESTAURAR: un click en un boton lo elige; el resto de la pantalla no hace nada mientras esta
         if (avisoRestaurar && (S.state === 'options' || paused)) {
           if (click) { const b = menus.AVISO_TUT_HIT.findIndex(q => x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h); if (b >= 0) avisoRestaurarElegir(b); }
@@ -7822,7 +7904,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       },
       // la RUEDITA en OPCIONES: con el valor tomado lo corre; si no, pasa de fila
       optRueda: dy => {
-        if ((avisoRestaurar && (S.state === 'options' || paused)) || (avisoUpg && paused)) return true;
+        if (avisoGuarda || (avisoRestaurar && (S.state === 'options' || paused)) || (avisoUpg && paused)) return true;
         const enOpc = S.state === 'options' && !optCtrl && !avisoReinicio, enPausa = paused && pauseView === 'opciones';
         if (!enOpc && !enPausa) return false;
         optRuedaAcum += dy;
@@ -7833,8 +7915,8 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         }
         return true;
       },
-      mejNav: dir => { mejNav(dir); beep(500, 0.04, 'square', 0.03); },
-      mejChange: dir => { mejChange(dir); sonFila(mejRows()[mejSel]); },
+      mejNav: dir => { if (avisoGuarda) return; mejNav(dir); beep(500, 0.04, 'square', 0.03); },
+      mejChange: dir => { if (avisoGuardaTecla('lado')) return; mejChange(dir); sonFila(mejRows()[mejSel]); },
       mejBack,
       startTitle: () => { if (S.state !== 'title') return; modeSel = 0; setState('modeselect');   // (3/12, el autor: "apenas entro al juego, seleccionar siempre el primer item del menu")
         beep(620, 0.07, 'square', 0.05); },
@@ -8031,7 +8113,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // reproductor está activo — el motor ignora el cambio en historia/lobby.
       // (con la MUSICA EN CAPAS puesta, N y M cambian de pista en capas — para comparar volando)
       trackPrev: () => { if (capasPista) otraPistaCapas(-1); else if (canPickMusic()) prevTrack(); },
-      trackNext: () => { if (S.state === 'options' && musicaOn()) { temaMenuPaso(1); beep(520, 0.05, 'square', 0.04); return; } if (capasPista) otraPistaCapas(1); else if (canPickMusic()) nextTrack(); },
+      trackNext: () => { if (avisoGuarda) return; if (S.state === 'options' && musicaOn()) { temaMenuPaso(1); beep(520, 0.05, 'square', 0.04); return; } if (capasPista) otraPistaCapas(1); else if (canPickMusic()) nextTrack(); },
       // [M] = EL MAPA (21/11): en vuelo con mapa (las islas) abre la pausa directo en el mapa; con el mapa abierto, cierra
       mapaTecla: () => {
         if (paused && pauseView === 'mapa') { paused = false; pauseView = 'menu'; beep(400, 0.06, 'square', 0.05); return; }
@@ -9830,6 +9912,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
           paused = true; pauseSel = 0; pauseView = 'controls'; ctrlDeOpc = false; pauseMsgT = -9;
           ctrlTab = Math.max(0, CTRL_CATEGORIAS.findIndex(c => c.id === a.paso.abre));
           if (a.paso.abre === 'mapa') { pauseView = 'mapa'; mapaCur = null; }   // LAS ISLAS: el MAPA de la pausa (marcar)
+          opcMira();
           engineOff(); beep(430, 0.07, 'square', 0.05, -80);
         }
       }
@@ -11732,6 +11815,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       const g = fotoP.getContext('2d'); g.globalCompositeOperation = 'copy'; g.drawImage(cv, 0, 0); fotoT = performance.now();
     }
     function draw() {
+      opcMira();
       if (fotoPausa()) { drawEncima(); return; }
       setPZ(enCabina() ? CABINA.PZ : CABINA.PZ_AFUERA);
       brumaPaso(brumaPuede(), chillDef() ? BRUMA.CADA_CHILL : BRUMA.CADA_M);
@@ -13093,7 +13177,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         cartas: pauseView === 'cartas' ? cartasDeLaCorrida() : null, lee: leeDe,
         cartasSel, cartasCrece: (cartasCrece = Math.min(1, cartasCrece + 0.12)), cartasLeer: (cartasLeerV += (cartasLeer - cartasLeerV) * 0.22),
         alto: (m, n) => { cartasLeerMax = m; cartasN = n; },
-        saveRows: pauseSaveRows(), t: pauseT, msg: pauseT - pauseMsgT, ctrlTab, ctrlScroll, ctrlFoco, edita: edi, padTxt: padActivo() ? padTexto : null, joy: padActivo(),
+        saveRows: pauseSaveRows(), t: pauseT, msg: pauseT - pauseMsgT, ctrlTab, ctrlScroll, ctrlFoco, edita: edi, enUso: confEnUso(), padTxt: padActivo() ? padTexto : null, joy: padActivo(),
         tema: pauseView === 'menu' ? temaPausa() : null,   // la placa del tema, arriba a la derecha (9/12)
       });
       // PAUSA DE DIALOGO: velo y CAJA DE LAS PANTALLAS, sin una sola fila de menu. El mundo queda
@@ -13210,9 +13294,10 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         tema: { nombre: musicaOn() ? temaMenuNombre() : '', cambia: musicaOn(), modo: musModoTxt(), apagada: !musicaOn() },   // la placa del tema, arriba a la derecha (9/12)
       });
       // LOS CONTROLES abiertos desde OPCIONES: en su lugar, sobre la misma foto (22/12)
-      if (S.state === 'options' && optCtrl) menus.drawControles({ tab: ctrlTab, scroll: ctrlScroll, foco: ctrlFoco, edita: edi, padTxt: padActivo() ? padTxt : null, joy: padActivo() });
+      if (S.state === 'options' && optCtrl) menus.drawControles({ tab: ctrlTab, scroll: ctrlScroll, foco: ctrlFoco, edita: edi, enUso: confEnUso(), padTxt: padActivo() ? padTxt : null, joy: padActivo() });
       if (S.state === 'options' && avisoReinicio) menus.drawAvisoReinicio({ sel: avisoReinicio.sel, t: performance.now() / 1000 });
       if (avisoUpg && paused) menus.drawAvisoUpgrade(avisoUpg);
+      if (avisoGuarda) menus.drawAvisoGuarda(avisoGuarda);
       if (avisoRestaurar && (S.state === 'options' || (paused && pauseView === 'opciones'))) menus.drawAvisoRestaurar({ sel: avisoRestaurar.sel, t: performance.now() / 1000, enJuego: !!paused });
       // MEJORAS DEL PICHON: mismo snapshot de solo lectura que OPCIONES. `card` se resuelve acá
       // (es una función en la fila) para que el render siga sin tocar nada del juego.
@@ -13409,9 +13494,11 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // CONTROLES abiertos en la pestaña `tab`, para fotografiarlos: __controles(0)
       window.__upg = () => ({ on: UPGRADE.on, pedido: UPGRADE.pedido, aviso: avisoUpg && { ...avisoUpg } });   // sonda del aviso de UPGRADE
       window.__filaOpc = () => ((paused ? pausaFilas()[opcSel] : optFilas()[optRow]) || {}).save || null;   // (la fila marcada, en OPCIONES o en la pausa)
-      window.__opciones = sec => { setState('options'); optCtrl = false; optEdit = false; optSec = sec || null; optRow = sec ? 1 : 0; return S.state; };
+      window.__guarda = () => ({ abierto: guardado.abierto(), cambios: guardado.cambios().map(i => typeof i.id === 'string' ? i.id : i.nombre()), aviso: avisoGuarda && { sel: avisoGuarda.sel, que: avisoGuarda.que }, enUso: confEnUso(), mira: confMira(),
+        fila: (r => r && { id: r.save || r.desc || null, open: r.open || null, val: r.get ? r.get() : null, puede: filaEditable(r) })(paused ? pausaFilas()[opcSel] : S.state === 'mejoras' ? mejRows()[mejSel] : optFilas()[optRow]) });   // el borrador de las opciones
+      window.__opciones = sec => { setState('options'); opcMira(); optCtrl = false; optEdit = false; optSec = sec || null; optRow = sec ? 1 : 0; return S.state; };
       window.__optHit = () => JSON.stringify(menus.OPT_HIT.map(h => ({ ...h, fila: (optFilas()[h.i] || {}).save || null })));   // (8/12) donde quedo cada fila, para probar el mouse   // OPCIONES, para capturas
-      window.__controles = tab => { setState('options'); optCtrl = true; ctrlTab = tab | 0; return ctrlTab; };
+      window.__controles = tab => { setState('options'); opcMira(); optCtrl = true; ctrlTab = tab | 0; return ctrlTab; };
       window.__edita = () => ctrlFoco !== 'mio' || !edi ? null : edi === bMio ? 'joy' : 'tec';   // que PERSONALIZADA esta abierta
       window.__juan = (li, t) => { if (libroIntro) { if (li != null) libroIntro.li = li; libroIntro.fijo = t == null ? null : t; } return libroIntro && JSON.stringify({ ...libroIntro, n: introDe(libroIntro.k).intro.length, tarda: introDe(libroIntro.k).intro.map((l, i) => Math.max((l[getLang()] || l.es).length / TYPE_CPS, tardaLinea(introDe(libroIntro.k), i))) }); };   // (18/12: clavar a JUAN en la linea `li` a los `t` segundos, para capturas)
       window.__pantalla = st => { if (st === 'campmenu') campIr('raiz'); setState(st); return S.state; };

@@ -8,6 +8,7 @@
 // codigo. Si falta una clave en el idioma activo, T() cae al español y despues a la clave cruda,
 // asi que un idioma incompleto nunca deja la pantalla en blanco.
 import { STRINGS } from '../data/strings.js';
+import { poner } from './guardado.js';
 import { EN } from '../data/en/index.js';
 
 let LANG = 'es';
@@ -92,7 +93,7 @@ export function txEscenas(scenes) {
 }
 
 export function setLang(l) {
-  if (STRINGS[l]) { LANG = l; try { localStorage.setItem('rasante_lang', l); } catch (e) { } }
+  if (STRINGS[l]) { LANG = l; poner('rasante_lang', l); }
 }
 
 /** Rota al siguiente idioma disponible (tecla [L]) y repinta el chrome de la pagina. */
