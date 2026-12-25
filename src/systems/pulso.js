@@ -28,7 +28,7 @@ import { SHIP_CLASS } from '../data/ships.js';
 import { EXO_INTRO, PULSO, PULSO_CINE, PULSO_CINTA, PULSO_TEATRO, COMPASES, REMATE, PULSO_IMPACTO, PULSO_CLASE, CLASE_DEF, TOK_GLIFO } from '../data/pulso.js';
 import { exoCombos, beatFor, barsFor, errFor, poolFor, armar, parSecsFor, sellosDe, puntosDe, sellosN } from '../core/pulso.js';
 import * as cine from './cine.js';
-import { beep, engineOff, duck } from './audio.js';
+import { beep, beepError, engineOff, duck } from './audio.js';
 
 // El estado de la prueba. Se REEMPLAZA entero al entrar (no es un store compartido: nadie mas lo
 // lee por referencia — el render lo pide con state()).
@@ -278,7 +278,7 @@ export function tap(tok) {
 function errar() {
   Q.errs++;
   Q.shake = Math.min(5, Q.shake + 2);
-  beep(150, 0.14, 'sawtooth', 0.06, -60);
+  beepError(150, 0.14, 0.06, -60);
   // LA TECLA ERRADA SE PONE ROJA, y queda ahi: es lo ultimo que se ve de la prueba. No se reinicia
   // el compas ni se sigue — el rojo ES el final, y el reloj de ROJO_T es nada mas el tiempo de
   // que se lea antes de que arranque lo que viene.
@@ -372,7 +372,7 @@ function fallar(motivo) {
   // la cuenta se guarda ACA y no en el re-encare: el 2º fallo no re-encara — sale a la cinematica
   // del relevo y vuelve por enter(), asi que si no se anotara aca, perder un avion borraria el flak
   if (carry) { carry.tries = Q.tries; carry.flak = Math.min(PULSO.FLAK_T.length - 1, Q.tries); }
-  beep(120, 0.4, 'sawtooth', 0.07, -80);
+  beepError(120, 0.4, 0.07, -80);
 }
 
 /** EL EXOCET CON LAS COORDENADAS MAL CARGADAS: sale igual —ya no hay vuelta atras—, se ve irse rozando
@@ -420,10 +420,10 @@ export function update(dtReal, dtMundo) {
     if (Q.beatT >= Q.beatMax) {
       // (en el Exocet agotar la barra es una falla mas, de las tres que se perdonan)
       if (Q.exocet) { Q.errs++; Q.errIdx = idxCinta(); Q.errT = 0; Q.motivo = 'pulso_fallo_t';
-        Q.shake = Math.min(5, Q.shake + 2); beep(150, 0.16, 'sawtooth', 0.06, -60);
+        Q.shake = Math.min(5, Q.shake + 2); beepError(150, 0.16, 0.06, -60);
         if (perdona()) return null; Q.ci = Q.errIdx; Q.fase = 'rojo'; return null; }
       if (PULSO.UN_ERROR_PIERDE) { Q.errIdx = idxCinta(); Q.errT = 0; Q.ci = Q.errIdx; Q.fase = 'rojo';
-        Q.motivo = 'pulso_fallo_t'; beep(150, 0.16, 'sawtooth', 0.06, -60); return null; }
+        Q.motivo = 'pulso_fallo_t'; beepError(150, 0.16, 0.06, -60); return null; }
       fallar('pulso_fallo_t');
     }
     return null;

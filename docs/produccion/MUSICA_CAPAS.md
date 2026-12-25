@@ -110,6 +110,17 @@ pegar** en `PISTAS_CAPAS` (con la escalera por papel: bajo siempre, colchón y r
 desde 0,25, líder desde 0,45, percusión desde 0,5, voces y efectos arriba). Después, `CAPAS_PRUEBA =
 'suno1'` y a volar.
 
+## Prueba 3 — por momentos de la misión (24/12/2026, a prueba)
+
+ATAQUE AL INVENCIBLE con ÚLTIMA CHANCE 3: la canción corre en su orden y cantada, y manda **el momento de la
+misión** en cuánto pesa cada capa y en el salto al lanzar (pista, vuelo alto, zona de radar, configuración, lanzamiento, impacto), no la intensidad.
+
+- Qué suena en cada momento: `src/data/musica_momentos.js`. El momento sale de `src/core/momentos.js`; el reproductor es
+  `src/systems/momentos.js`.
+- **Sumar otra canción con sus stems:** los pasos están arriba de todo en `tools/musica_momentos.py`.
+- **La música del libro de vuelo:** una salida con `musica` (`src/data/libro_vuelo.js`) suena siempre con la suya, sin
+  importar el tema de OPCIONES; sin ella, una al azar de las de vuelo.
+
 ## Herramientas
 
 - `tools/musica_capas.py` — mide la grilla (librosa) y codifica stems (Demucs o Suno). Necesita el

@@ -29,7 +29,7 @@ import { tomaSalpicon, preparaSalpicon } from './render/salpicon_ola.js';
 import { preparaAvisos } from './core/aviso.js';
 import { brumaPaso, drawBruma, brumaVelo, brumaSonda } from './render/bruma.js';
 import { drawCarril } from './render/carril.js';
-import { VOL_FABRICA } from './data/mezcla.js';
+import { VOL_FABRICA, ERRORES } from './data/mezcla.js';
 import { tirarFallas, esquirla as tirarEsquirla, estadoAvion, reparar as repararFallas, textoFallas, BASE_T, FALLAS_K } from './data/fallas.js';
 import { MOMENTO, EN_TIERRA, repartirSalida, repartirTirada, toca as tocaFalla, aparece as apareceFalla, motorPista, ordenPista, desfaseTos, pasoSeQueda, repartirFormas, salidaAire } from './data/fallas_momento.js';
 import { ofertaSuelta, precioDe, TIENDA_N, CARTAS as CARTAS_SUELTAS, BANCO_KM, momentumDe, soporteDe, espoletasDe, potenciaDe, escudoDe, bombaSuelta, abDuraDe, abEsperaDe } from './data/banco_suelto.js';
@@ -139,6 +139,9 @@ import { drawCopos } from './render/copos.js';
 import * as capas from './systems/capas.js';
 import { intensidadCruda, suavizar } from './core/intensidad.js';
 import { PISTAS_CAPAS, CAPAS_PRUEBA } from './data/musica_capas.js';
+import * as momMus from './systems/momentos.js';
+import { momentoDe } from './core/momentos.js';
+import { MUSICA_MOMENTOS, MOMENTO_ROTULO } from './data/musica_momentos.js';
 import { drawArtilleria } from './render/artilleria.js';
 import { drawZonaSW, drawEngancheSW, drawMisilSW, drawHumoSW } from './render/seawolf.js';
 import { va as vientoAltoEst } from './core/vientoAlto.js';
@@ -220,7 +223,7 @@ import * as world from './render/world.js';
 import { drawMarco } from './render/marco.js';
 import * as soldierArt from './render/soldiers.js';
 import { theme, applyTheme, pasoTema } from './render/theme.js';
-import { temaMenuNombre, temaMenuPaso, temaMenuAjustar, musicaFija, setFiltroVoz, misilCerca, setNivel, currentTrackName, retenerMusica, sonidoTubo, sonidoFicha, arranquePc, zumbido, sonidoCarga, zonaRadar, pausarAudio, sortearPista, detectando, salpicon as salpiconSfx, silbidoCaida } from './systems/audio.js';
+import { temaMenuNombre, temaMenuPaso, temaMenuAjustar, musicaFija, musicaPropiaElegible, propiaSuena, setFiltroVoz, misilCerca, setNivel, currentTrackName, retenerMusica, sonidoTubo, sonidoFicha, arranquePc, zumbido, sonidoCarga, zonaRadar, pausarAudio, sortearPista, detectando, salpicon as salpiconSfx, silbidoCaida } from './systems/audio.js';
 import { drawCarga, CARGA, CARGA_T } from './render/carga.js';
 import { audio, beep, boom, sfxOne, sfxSrc, setMuted, isMuted, updateSfx, updateMusic, engineFly,
          engineOff, engineRumble, duck, tickDuck, setRunMusic, prevTrack, nextTrack,
@@ -2983,7 +2986,28 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         climax: blanco.on && (blanco.lento || blanco.negroT >= 0) && !blanco.hundido,
         escape: !!blanco.escapando, salud: cfg.dmgMode === 'squad' ? null : run.integ };
     }
-    function musicaCapas() { if (capasPista) capas.actualizar(intens); }
+    function musicaCapas() { if (capasPista) capas.actualizar(intens); musicaMomentos(); }
+    // LA MUSICA POR MOMENTOS (24/12, a prueba: data/musica_momentos.js). Se decodifica al abrir la salida; suena solo en vuelo
+    let momMusica = null;
+    const MOM_ESTADOS = ['takeoff', 'play', 'pulso', 'momentum', 'relevo', 'landing', 'dead', 'results'];
+    function musicaMomentos() {
+      const m = libro && !libro.tut ? libroDef() : null, lista = (m && m.musica) || [];
+      if (!lista.some(x => MUSICA_MOMENTOS[x])) { if (momMus.enMemoria()) momMus.soltar(); momMusica = null; return; }
+      momMus.preparar(lista.find(x => MUSICA_MOMENTOS[x]));
+      const cual = libro.av != null && MOM_ESTADOS.includes(S.state) ? propiaSuena() : null;
+      if (libro.av != null && MOM_ESTADOS.includes(S.state)) momMusica = momentoDe({ estado: S.state, alto: run.dist < objectiveDist * finTransito(),
+        lanzado: exoR5 || !!exoSalida || !!exoPil || libroEnTramo() === 'escolta', pego: exoR5 && exoSaleT >= 0 }, momMusica);
+      if (!cual || !MUSICA_MOMENTOS[cual]) { if (momMus.cualSuena()) momMus.parar(); return; }
+      momMus.actualizar(cual, momMusica, { pausa: paused, hablando: radioVis() });
+    }
+    /** El rotulo del momento, abajo del tablero de arriba (MOMENTO_ROTULO: a prueba). */
+    function drawMomento() {
+      const mm = momMus.momentoActual(); if (!mm || paused) return;
+      ctx.save(); ctx.font = 'bold 7px monospace'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+      const t = 'MÚSICA: ' + { pista: 'PISTA', alto: 'VUELO ALTO', radar: 'ZONA DE RADAR', config: 'CONFIGURACIÓN', lanza: 'LANZAMIENTO', impacto: 'IMPACTO', muerte: 'FUNDIDO' }[mm];
+      ctx.globalAlpha = 0.6; px(6, 33, ctx.measureText(t).width + 6, 10, '#0b1014'); ctx.globalAlpha = 1;
+      ctx.fillStyle = P.accent; ctx.fillText(t, 9, 40.5); ctx.restore();
+    }
     /** [N]/[M] en SMALL CON MUSICA: la pista en capas anterior o siguiente del catalogo, sin salir. */
     function otraPistaCapas(dir) {
       const ids = Object.keys(PISTAS_CAPAS);
@@ -4136,7 +4160,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       selPlane = Math.max(0, PLANES.findIndex(p => p.key === av.plane));
       cfg.carga = av.carga;
       if (av.squad) cfg.squad = av.squad;   // cada avion trae su escuadrilla (la de la salida si no dice)
-      reset(); setRunObjective();
+      reset(); setRunObjective(); momMus.parar(); momMusica = null;   // (la musica por momentos, de cero)
       run.t = 0; fadeT = 1.0; sfxOne('lv1');
       setState(afterBrief());
       if (S.state === 'takeoff') rotLibro = armarRotulo();
@@ -4443,8 +4467,8 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
      *  esta, un doble zumbido grave. */
     function exocetSinBlanco() {
       run.mslCd = 0.6;
-      // (25/11, el autor: "sonido de exocet sin blanco reducir a la mitad")
-      if (EXOCET_ERROR) sfxOne(EXOCET_ERROR, 0.5, true);
+      // (25/11, el autor: "sonido de exocet sin blanco reducir a la mitad"; 24/12, otra vez alto: data/mezcla.js ERRORES)
+      if (EXOCET_ERROR) sfxOne(EXOCET_ERROR, ERRORES.exocet, true);
       else { beep(150, 0.09, 'square', 0.025); setTimeout(() => beep(110, 0.14, 'square', 0.025), 120); }
       cartel(T('exocet_sin_blanco'), P.warn, T('exocet_sin_blanco_sub'));
     }
@@ -5974,6 +5998,8 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         gameMode === 'campaign' ? (curMission() || {}).musica
           // (el TUTORIAL corre como 'cycle': su tema fijo de music/original llega igual — 21/11, karera2 en la etapa 1)
           : libro && libro.tut && /^(original|lista):/.test((curMission() || {}).musica || '') ? curMission().musica
+          // UNA SALIDA DEL LIBRO CON MUSICA PROPIA (24/12: EL INVENCIBLE, `musica` en data/libro_vuelo.js)
+          : libro && !libro.tut && (libroDef() || {}).musica ? 'propia:' + libroDef().musica.join('|')
           // LAS ISLAS LIBRES (22/11, el autor: "misty mountains y todos los temas originales en el mapa de islas libre de
           // forma aleatoria, no en tutorial"): music/original + Misty al azar, y al terminar otra
           : islas.activa() && !libro ? 'azar:original/vocales/misty_malvinas.m4a'
@@ -7508,7 +7534,8 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     // la que corresponde y [N]/[M] (L3/R3 fuera de vuelo) no hacen nada.
     // LA MUSICA SE CAMBIA EN TODO MENOS LA CAMPAÑA (19/11, el autor: tutorial, ciclo, por la patria y el libro de vuelo)
     // (9/12, el autor: "seleccionable para todos los modos excepto libro de vuelo y campaña")
-    const canPickMusic = () => gameMode !== 'campaign' && !(libro && !libro.tut)
+    // (24/12: la salida con musica propia deja cambiar, solo entre las suyas)
+    const canPickMusic = () => gameMode !== 'campaign' && (!(libro && !libro.tut) || musicaPropiaElegible())
       && S.state !== 'title' && S.state !== 'modeselect' && S.state !== 'menu' && S.state !== 'options'
       && S.state !== 'mejoras' && S.state !== 'campmenu' && S.state !== 'quickmenu' && S.state !== 'pruebas' && S.state !== 'cines' && S.state !== 'misiones' && S.state !== 'saves' && S.state !== 'story'
       && S.state !== 'epilogue' && S.state !== 'dificultad' && S.state !== 'album' && S.state !== 'ranking' && S.state !== 'gracias' && S.state !== 'estadisticas';
@@ -13287,6 +13314,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // la carga del programa (campaña, al entrar a la mision) — tambien al final de todo
       if (cargaProgT > 0) drawCarga(CARGA_T - cargaProgT, 'RASANTE ' + (curLevel + 1));
       if (capasPista) drawMedidorCapas();
+      if (MOMENTO_ROTULO) drawMomento();
       // fundido desde negro (al salir de la historia hacia el despegue) — SIEMPRE al final
       if (fadeT > 0 || (negroRelevo > 0 && S.state === 'relevo')) {
         ctx.globalAlpha = Math.max(S.state === 'relevo' ? negroRelevo : 0, Math.min(1, fadeT / 1.4));
@@ -14385,6 +14413,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     // pieza; `__sis(i)` ademas pone el avion ENFRENTE de la pieza i (su x, y la altura clavada a la de la
     // pieza): es lo que deja medir "la rafaga la pasa a DAÑADO y despues a FUERA" sin pilotear a ojo.
     // LA MUSICA EN CAPAS (MUSICA_CAPAS.md) — QUITAR al cerrar la prueba: la intensidad, lo que suena y la foto
+    if (typeof window !== 'undefined') window.__momentos = () => JSON.stringify({ st: S.state, ...momMus.snapshot() });   // (QUITAR con la prueba)
     if (typeof window !== 'undefined') window.__capas = () => JSON.stringify(Object.assign({ intens: +intens.toFixed(2), pista: capasPista },
       capas.snapshot(), { foto: fotoIntensidad() }));
     if (typeof window !== 'undefined') window.__sisset = (i, e) => blancoSys.sisForzar(i, e);

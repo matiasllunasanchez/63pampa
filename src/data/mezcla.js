@@ -33,6 +33,18 @@ export const MEZCLA = {
  *  grupos bajan a esta fraccion. Entra en `entra` segundos y vuelve en `sale`. */
 export const FOCO_RADAR = { musica: 0.4, vuelo: 0.6, ambiente: 0.6, entra: 0.3, sale: 1.0 };
 
+/** LA MEZCLA DE UNA SALIDA CON MUSICA PROPIA (24/12, el autor, en ATAQUE AL INVENCIBLE: "la musica se escucha poco, el ambiente mucho").
+ *  Medido: con el radar encima la musica caia 8 dB y los piques en el agua le pasaban por arriba. Aca manda la cancion: `grupos` multiplica
+ *  a cada grupo y `foco` reemplaza a FOCO_RADAR. La radio no se toca. */
+export const MEZCLA_PROPIA = {
+  grupos: { musica: 1.35, ambiente: 0.55, enemigo: 0.5 },
+  foco: { musica: 0.9, vuelo: 0.6, ambiente: 0.6, enemigo: 0.7 },
+};
+
+/** LOS ERRORES (24/12, el autor: "el ruido del exocet es demasiado alto cuando tira error"): el del Exocet sin blanco (era 0.5; medido, 8 dB
+ *  sobre la musica) y la tecla errada o tarde al configurarlo, que ademas ahora sigue a la perilla UNIDAD. */
+export const ERRORES = { exocet: 0.2, tecla: 0.5 };
+
 /** Cuantas explosiones pueden sonar a la vez: cinco juntas saturan y no se distingue ninguna. */
 export const EXPLOSIONES_MAX = 3;
 

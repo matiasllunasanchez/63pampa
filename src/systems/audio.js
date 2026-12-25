@@ -11,7 +11,8 @@ import { RAS_MUS, RAS_AGUA, BANDA_ALT, METRALLAS, BALA_AGUA } from '../data/tuni
 import { va as vientoAlto } from '../core/vientoAlto.js';
 import { AUDIO_BLOQUEADO } from '../data/sonido.js';
 import { DURA } from '../data/voces.js';
-import { MEZCLA, FOCO_RADAR, EXPLOSIONES_MAX, CHAPUZON, METRALLA_TONO, BUS_DE, PERILLAS_SONIDO, VOL_FABRICA } from '../data/mezcla.js';
+import { MUSICA_MOMENTOS } from '../data/musica_momentos.js';
+import { MEZCLA, MEZCLA_PROPIA, ERRORES, FOCO_RADAR, EXPLOSIONES_MAX, CHAPUZON, METRALLA_TONO, BUS_DE, PERILLAS_SONIDO, VOL_FABRICA } from '../data/mezcla.js';
 
 let lastState = 'modeselect';   // ultimo estado conocido, para las llamadas que no lo reciben
 
@@ -138,6 +139,7 @@ const COLA_ARCHIVO = /\s+(short|inicio)$|\s*\(\d+\)$/i;
 const TITULOS = {
   misty_malvinas: 'MANTO DE NEBLINAS',   // (12/12, el autor)
   zona_rasante: 'ZONA RADAR',            // (12/12, el autor)
+  ultima_chance_1: 'ÚLTIMA CHANCE 1', ultima_chance_2: 'ÚLTIMA CHANCE 2', ultima_chance_3: 'ÚLTIMA CHANCE 3',   // (24/12, a prueba)
 };
 const nombreTema = src => TITULOS[decodeURIComponent(String(src).split('/').pop()).replace(/\.[^.]+$/, '').toLowerCase()] || decodeURIComponent(String(src).split('/').pop()).replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim().replace(COLA_ARCHIVO, '').trim().toUpperCase();
 /** LA MUSICA EN VUELO DEL JUGADOR (OPCIONES, 26/11, el autor: "permitir cambiar musica desde opciones, DENTRO de
@@ -214,6 +216,28 @@ function fijarLista(txt) {
   misionLista = l; listaIdx = 0; misionSrc = l[0]; musMision.src = l[0];
   return true;
 }
+// LA MUSICA PROPIA DE UNA SALIDA DEL LIBRO (`musica: [...]` en data/libro_vuelo.js → 'propia:a|b|c'; 24/12, el autor): cada
+// arranque o reinicio trae LA QUE SIGUE a la ultima que sono, desde cero; ◄ ► se mueven solo entre estas, y al terminar se
+// repite la misma. Con una sola en la lista es fija: no se puede cambiar
+let propia = null;
+const propiaUltima = new Map();   // por lista: la ultima que sono, en esta sesion del juego
+function ponerPropia(i) {
+  const n = propia.length, k = ((i % n) + n) % n;
+  propiaUltima.set(propia.join('|'), k);
+  misionSrc = musMision.src = propia[k];
+  capasOn = !!MUSICA_MOMENTOS[propiaSuena()];   // (la que va POR MOMENTOS la toca systems/momentos.js: esta queda callada)
+}
+/** Cual de las propias suena, como esta escrita en la lista ('invencible/….m4a'), o null. */
+export function propiaSuena() { return propia ? decodeURIComponent(misionSrc).replace('../assets/music/', '') : null; }
+function fijarPropia(txt) {
+  const l = txt.split('|').map(s => s.trim()).filter(Boolean).map(r => '../assets/music/' + r.split('/').map(encodeURIComponent).join('/'));
+  if (!l.length) return false;
+  propia = l;
+  ponerPropia((propiaUltima.get(l.join('|')) ?? -1) + 1);
+  return true;
+}
+/** Suena la musica propia de la salida y hay mas de una para elegir. */
+export function musicaPropiaElegible() { return enMision && !!propia && propia.length > 1; }
 musMision.addEventListener('ended', () => {
   // LA LISTA SIGUE SOLA (5/12, el autor: "cuando termina un tema arranca el siguiente al azar, sin silencio y sin repetir
   // el mismo seguido"): al terminar la vuelta se baraja de nuevo, y si el primero de la nueva es el que acaba de sonar,
@@ -298,8 +322,10 @@ export function setNivel(perilla, v) { if (perilla in nivelJugador) nivelJugador
 function perillaDe(bus) { for (const p in PERILLAS_SONIDO) if (PERILLAS_SONIDO[p].includes(bus)) return p; return 'unidad'; }
 /** Cuanto pesa un grupo AHORA (mezcla × jugador × foco del radar). */
 function busGain(bus) {
-  const foco = FOCO_RADAR[bus] !== undefined ? 1 - (1 - FOCO_RADAR[bus]) * focoRadar : 1;
-  return (MEZCLA[bus] !== undefined ? MEZCLA[bus] : MEZCLA.combate) * nivelJugador[perillaDe(bus)] * foco;
+  const suya = propia && !inLobby(lastState) ? MEZCLA_PROPIA : null;   // (la salida con musica propia: manda la cancion)
+  const F = suya ? suya.foco : FOCO_RADAR;
+  const foco = F[bus] !== undefined ? 1 - (1 - F[bus]) * focoRadar : 1;
+  return (MEZCLA[bus] !== undefined ? MEZCLA[bus] : MEZCLA.combate) * nivelJugador[perillaDe(bus)] * foco * (suya && suya.grupos[bus] || 1);
 }
 /** El multiplicador de un sonido del catalogo, por su grupo. */
 function gainDe(key) { return busGain(BUS_DE[key] || 'combate'); }
@@ -732,7 +758,7 @@ export function updateMusic(state, libro = lastLibro) {
   if (menuTema && !mismoSrc(musMision, temaMenu)) { misionSrc = temaMenu; musMision.src = temaMenu; }
   const want = state === 'story' || conLibro ? musStory : inLobby(state) ? (menuTema ? musMision : musLobby) : gm;
   for (const m of [musLobby, musStory, ...PLAYLIST, musMision]) if (m !== want && !m.paused) m.pause();
-  if (musicStarted && want.paused && (want !== musStory || MUSIC_STORY)) {
+  if (musicStarted && want.paused && (want !== musStory || MUSIC_STORY) && !(capasOn && want === gm)) {
     // entrar al lobby, arrancar un mapa o pasar a una cinematica REINICIA la pista: se vuelve a
     // escuchar desde el principio, no desde donde quedo la vez anterior.
     if (want !== curTrack) { try { want.currentTime = 0; } catch (e) { } }
@@ -1178,6 +1204,8 @@ export function beep(f, dur, type, vol, slide) {
     o.connect(g); g.connect(AC.destination); o.start(); o.stop(AC.currentTime + dur);
   } catch (e) { }
 }
+/** LA TECLA ERRADA (systems/pulso.js): un beep con el nivel de los errores y la perilla UNIDAD. */
+export function beepError(f, dur, vol, slide) { const v = vol * ERRORES.tecla * nivelJugador.unidad; if (v > 0) beep(f, dur, 'sawtooth', v, slide); }
 /** EL ARO DE VIENTOS · DESTREZA (4/12, el autor: "tiene que tener un sonido de feedback al contar"): dos notas
  *  limpias de campanita, la segunda una quinta arriba, que suben por la escala pentatonica con la racha (racha 1 = do).
  *  `racha` 0 = la racha que se corta: una nota grave que baja. */
@@ -1349,8 +1377,10 @@ export function setRunMusic(isCampaign, level, keep, prueba, pista, mision, excl
     const azar = typeof pista === 'string' && pista.startsWith('azar:') ? pista.slice(5) : null;
     azarPool = azar ? sinRepetir([...MUSIC_VUELO, ...azar.split('|').map(x => x.trim()).filter(Boolean)
       .map(r => '../assets/music/' + r.split('/').map(encodeURIComponent).join('/'))]) : null;
-    misionLista = null;
-    misionFija = lista ? fijarLista(lista) : !!fija && fijarMision(fija);
+    if (propia) capasOn = false;
+    misionLista = null; propia = null;
+    const suya = typeof pista === 'string' && pista.startsWith('propia:') ? pista.slice(7) : null;
+    misionFija = suya ? fijarPropia(suya) : lista ? fijarLista(lista) : !!fija && fijarMision(fija);
     // el tema que eligio el jugador en OPCIONES, salvo que la mision traiga el suyo
     elegido = !musicaExclusiva && !!temaMenu;
     if (elegido) { misionFija = false; misionLista = null; misionSrc = temaMenu; musMision.src = temaMenu; }
@@ -1393,6 +1423,11 @@ export function setTrack(i) {
 }
 // ◄ ► CON music/original SONANDO (17/10): no hay lista que recorrer — salta a otro tema al azar
 function saltarMision(dir = 1) {
+  if (musicaPropiaElegible()) {
+    ponerPropia(propia.indexOf(misionSrc) + dir); syncPlayerBtn();
+    if (musicStarted && !muted && !musPausa) musMision.play().catch(() => { });
+    return;
+  }
   // EN ORDEN (26/11): ◄ ► en la pausa recorren los temas uno por uno. VALE PARA ESTE VUELO (20/12, el autor: "me clavaste la
   // musica alambre todo el tiempo"): al terminar sigue el azar, y el proximo vuelo sortea de nuevo. Antes se repetia y quedaba
   // guardado como el tema de OPCIONES, para los menus y todos los vuelos. Dejar uno fijo se hace solo desde OPCIONES
@@ -1408,7 +1443,7 @@ function saltarMision(dir = 1) {
 // el tema FIJO de cada etapa, 21/11: "siempre, sin posibilidad de cambio")
 // LA MUSICA FIJA (13/12, el autor: con la musica que no se puede cambiar, las flechas de la placa en gris y sin efecto):
 // la del modo (campaña, libro de vuelo) o la que fija la mision (las etapas del tutorial)
-export function musicaFija() { return musicaExclusiva || (enMision && misionFija); }
+export function musicaFija() { return !musicaPropiaElegible() && (musicaExclusiva || (enMision && misionFija)); }
 export function nextTrack() { if (musicaFija()) return; if (enMision) return saltarMision(1); setTrack(trackIdx + 1); }
 export function prevTrack() { if (musicaFija()) return; if (enMision) return saltarMision(-1); setTrack(trackIdx - 1); }
 

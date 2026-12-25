@@ -467,6 +467,14 @@ const r5 = {
   pulsoBombas: 1, pulsoT01: 1,   // el ultimo Exocet; el Pulso de fines de mayo
   // (25/11, el autor: "GANASTE y de fondo… esta imagen"): el recuento con la ilustracion del ataque
   fondoRecuento: 'win_invincible',
+  // LA REGLA DE LA MUSICA DEL LIBRO (24/12, el autor: "todas las misiones de libro de vuelo deben tener un sountrack especifico igual
+  // q campaña, en caso de no tenerlo si rellenamos con el resto"): con `musica`, la salida suena siempre con la suya, sin importar el
+  // tema elegido en OPCIONES; sin `musica`, una al azar de las de vuelo. Que cancion va en cada salida lo decide el autor.
+  // LA MUSICA PROPIA DE LA SALIDA (24/12, el autor: probar estas tres «en secuencia… cada vez que arranque sea con una cancion
+  // diferente», y cambiar «entre estas 3 nada mas»). Desde assets/music. A PRUEBA: cuando elija, dejar UNA sola aca —con una
+  // sola suena siempre esa y ya no se puede cambiar (systems/audio.js, fijarPropia)—
+  // (24/12, mas tarde: arranca por la 3, que sigue los momentos de la mision — data/musica_momentos.js)
+  musica: ['invencible/ultima_chance_3.m4a', 'invencible/ultima_chance_1.m4a', 'invencible/ultima_chance_2.m4a'],
   cfg: cfgReal({ sky: 'cloudy', rain: 1, squad: 2 }),
   chanchaMinT: 40,
   chanchaVeces: { ida: 1, vuelta: 0 },
