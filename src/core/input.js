@@ -758,6 +758,7 @@ export function initInput(cv, a) {
     if (isTurbo(e.code)) { inp.turbo = true; if (!e.repeat) flags.anyPress = true; }
     if (e.code === 'KeyV' && !e.repeat && !nuevo()) a.cycleCamera();     // la camara
     if (e.code === 'F9' && !e.repeat && a.cabinaOculta) { a.cabinaOculta(); e.preventDefault(); return; }   // (22/12) OCULTA a proposito: no va en CONTROLES ni en ningun texto
+    if (e.code === 'F10' && !e.repeat && a.arribaOculta) { a.arribaOculta(); e.preventDefault(); return; }   // (24/12) idem: la vista de arriba de LAS ISLAS
     // EL ZOOM DE LA VISTA DE ARRIBA de las islas (19/11): [+] acerca, [-] aleja (fuera de ahi no hace nada)
     if ((e.code === 'Equal' || e.code === 'NumpadAdd') && !e.repeat && a.zoomCam) a.zoomCam(-1);
     if ((e.code === 'Minus' || e.code === 'NumpadSubtract') && !e.repeat && a.zoomCam) a.zoomCam(1);

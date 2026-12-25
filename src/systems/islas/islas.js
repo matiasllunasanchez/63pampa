@@ -1168,7 +1168,20 @@ export function cabinaOculta() {
 /** Morir o eyectarse en la cabina: la camara sale a la de atras (con su viaje). */
 export function vistaAtras() { camara.ir(camara.ATRAS); cabina.on = false; }
 /** Cada corrida y cada avion nuevo arrancan AFUERA: nadie queda en la cabina sin haber apretado la tecla. */
-export function sinCabina() { if (camara.vista() === camara.CABINA) camara.poner(camara.ATRAS); cabina.on = false; }
+/** …salvo que en OPCIONES se haya elegido otra (24/12, el autor: "permitamos cambiar la vista en islas, con teclas dificiles desde teclado o en
+ *  opciones directamente, medio escondido, primera persona, y vision desde arriba"). El tutorial va siempre de atras: sus lecciones se explican asi. */
+const VISTAS = { atras: camara.ATRAS, cabina: camara.CABINA, arriba: camara.ARRIBA };
+let elegida = 'atras';
+export const vistaElegida = () => elegida;
+export function elegirVista(v) {
+  if (!(v in VISTAS)) return; elegida = v;
+  if (enPasillo() && I.puesto && !I.tut && !P3.muerto) { camara.ir(VISTAS[v]); cabina.on = v === 'cabina'; }
+}
+/** [F10], sin cartel ni mencion, como la cabina: entra y sale de la vista de arriba. */
+export function arribaOculta() { if (I.tut) return; camara.ir(camara.vista() === camara.ARRIBA ? camara.ATRAS : camara.ARRIBA); cabina.on = false; }
+export function sinCabina() {
+  camara.poner(I.tut ? camara.ATRAS : VISTAS[elegida]); cabina.on = enPasillo() && I.puesto && camara.vista() === camara.CABINA;
+}
 
 /** El nombre del lugar mas cercano, cuando cambia. */
 export function lugares(A, dt) {

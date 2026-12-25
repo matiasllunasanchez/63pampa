@@ -6191,6 +6191,9 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // y al final ver los CONTROLES. La seccion VUELO ya no tiene encabezado propio
       ...FILAS_VUELO,
       { desc: 'optdControles', label: () => T('optSecCtrl'), value: () => T('optCtrlVer'), open: 'controles' },
+      // LA VISTA EN LAS ISLAS (24/12, el autor: "medio escondido"): al final de la seccion, sin nombrar las teclas ([F9] la cabina, [F10] desde arriba)
+      { desc: 'optdVistaIslas', label: () => T('optVistaIslas'), opts: ['atras', 'cabina', 'arriba'], def: 'atras', names: () => ['atras', 'cabina', 'arriba'].map(v => T('optVistaIslas_' + v)),
+        get: () => islas.vistaElegida(), set: v => islas.elegirVista(v), save: 'rasante_vista_islas' },
       // (8/12, el autor: "mejoras del Pichon no tiene sentido que este ahi, ocultar de la version full"): solo en DEV.
       // Fuera del DEV tampoco se releen sus interruptores (loadOpts): sin la pantalla, una pirueta o una carga apagada de
       // antes no se podria volver a prender — en el juego publicado van todas prendidas
@@ -7973,6 +7976,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       },
       // [F9], sin mencion en ningun lado: la cabina de LAS ISLAS, en construccion (islas.js)
       cabinaOculta: () => { if (S.state === 'play' && !paused && islas.enPasillo() && !cfg.devcam && !eyecVista) { islas.cabinaOculta(); logroCuenta('queTocaste'); } },   // (…y el UNICO lugar que da el logro oculto: para mudarlo, mudar esta llamada)
+      arribaOculta: () => { if (S.state === 'play' && !paused && islas.enPasillo() && !cfg.devcam && !eyecVista) islas.arribaOculta(); },   // [F10], idem: desde arriba
       cycleCamera: () => {
         // en el ARENA la misma tecla conmuta cabina ↔ tercera persona (decision del prompt:
         // toggle EN VIVO, no una opcion de menu)
