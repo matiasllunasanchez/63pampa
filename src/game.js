@@ -76,6 +76,8 @@ import { aguaNueva, esAgua, gota, conElMar } from './render/salpicadura.js';
 import { pasoChoque, pega, macizo, yaPaso, dibujaGolpes, dibujaGotas, dibujaCerca } from './render/choque_agua.js';
 import { piqueAgua, puntosArriba, columnaBomba, golpeTexto, danoAlReloj } from './core/fx.js';
 import { proj, popup, explodeAt, polvoSuelo, bloodBurst, despiece, morir, actaDe, stepDestruccion, capParts, MUERTES, derribar, arrastrar, onda, estallidoAvion } from './core/fx.js';
+import { piques } from './core/fx.js';
+import { impactos } from './core/impactos.js';
 import { ULTIMA_VARIANTE } from './core/fx.js';   // QUITAR con las sondas de v2
 import { CHUNK_LIFE, chunkSeFue, CHUNKS_MAX, ONDA_T, FLASH_T,
   forzarVariante, variantesDe, recetaDe, MORIBUNDO_MAX, DESPIECE } from './data/despiece.js';
@@ -7504,6 +7506,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       resetPlane();     // el avion a la posicion de arranque
       resetStats();     // los contadores del recuento final
       clearWorld();     // vacia el campo de obstaculos, balas, particulas…
+      piques.length = impactos.length = 0;   // …y el agua que levantaron las balas (25/12: al reintentar la etapa de las islas seguia ahi, parada en la pista)
       wingmv.limpiar();  // …y saca de escena a los actores: una pirueta ajena no sobrevive al reset
       teatro.limpiar();  // …y los tiros de utileria de EL TEATRO AEREO, por el mismo motivo
       momentum.resetMomentum();
