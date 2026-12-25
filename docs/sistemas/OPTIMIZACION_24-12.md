@@ -27,7 +27,7 @@ Pedido del autor (24/12): optimizar el juego "en su totalidad" "y mantenerlo opt
 |---|---|---|---|---|---|
 | 1 | **Tirón en la etapa 3, al salir la demostración de la bomba** | Un cuadro de 24 a 33 ms en todas las corridas; 105 a 150 ms con CPU ÷4. Igual en las tres versiones | `render/mando.js drawDemoBomba`: la primera vez que se escribe con esa letra (18,6 ms solo en `fillText`) | Escribir ese texto una vez en la carga | Ninguno |
 | 2 | **Poder RASANTE** | 4,8 a 4,9 ms, contra 1,6 a 2,4 de PATRIA. Con CPU ÷4: 33 a 46 fps, el modo más pesado. Igual en 0.34.1 | El mar (≈1,4 ms), el desenfoque (≈1 ms) y el tablero (≈0,9 ms) | No repetir la cuenta de la altura del mar en el mismo punto; revisar las copias del desenfoque | Mar: ninguno si la cuenta da lo mismo. Desenfoque: a comparar |
-| 3 | **Etapa 3 después del impacto** | De 2,1 a 4,3 ms, durante unos 4 s. Con CPU ÷4: 23 a 24 ms, o sea menos de 60 fps | Se suman tablero (≈0,9 ms), explosión, desenfoque, foco sobre los relojes (≈0,3 cada uno) y marco (≈0,2) | Guardar los degradados del marco y del tablero en vez de rehacerlos en cada cuadro; después, el foco y el desenfoque | Ninguno a bajo |
+| 3 | **Etapa 3 después del impacto** (revisado en la tercera tanda) | De 2,0 a 3,5 ms, durante unos 4 s | Muchas cosas chicas a la vez: explosión, carteles, agua, partículas. El desenfoque no es el culpable | Ninguno que se note en la Mac del autor | — |
 | 4 | **Pausas del recolector de memoria** (medido mejor en la fase 2) | Chicas: hasta 1 ms. Largas: 3,5 a 9 ms, 8 o 9 por ataque | Objetos temporales que se crean en cada cuadro. Las largas: disparador sin encontrar | Reutilizar los que más crean | Ninguno |
 | 5 | **Primera ola de CICLO** (corregido, ver fase 2) | Hasta 2 ms más por cuadro durante ~1 s, en vuelo | Se prepara el salpicón de la ola (`salpicon_ola.js hornea`) en vuelo | Prepararlo en el despegue | Ninguno |
 | 6 | **Buque dañado cerca (nuevo)** | 3,0 a 3,3 ms, contra 2,1 a 2,3 en 0.34.1. Sin límite de cuadros: 4,4 a 4,5 ms por cuadro, contra 3,7 a 3,9 | Fuego, humo negro y balazos, dibujados pieza por pieza (`incendio.js`, `balazos`) | Guardar el humo ya teñido; menos cambios de estado | Bajo |
@@ -109,7 +109,7 @@ dañado, LAS ISLAS y CICLO.
 - Para tolerar una Mac cargada, corre la versión de referencia y la de hoy intercaladas y compara entre ellas. Si hay otro juego abierto, espera.
 - Se corre antes de cada versión y cuando un chat termina algo pesado. Nunca al commitear.
 
-## Fase 2, primera tanda (24/12, sin commitear)
+## Fase 2, primera tanda (24/12, e1c0f68d)
 
 Los tres arreglos que pasan trabajo a la carga: filas 1, 5 y 8. Se midió la carpeta de las 14:30 contra esa misma carpeta sin estos cambios.
 
@@ -126,7 +126,7 @@ Los tres arreglos que pasan trabajo a la carga: filas 1, 5 y 8. Se midió la car
 - **Imagen:** las seis láminas del salpicón tienen la misma huella de píxeles (en tormenta), y la lámina de la bomba se ve igual en las capturas.
 - **Pruebas:** unit, regresión (107 de 107), sintaxis y los dos lint, en verde. No se corrió el gate completo (`npm run check`).
 
-## Fase 2, segunda tanda: la memoria (24/12, sin commitear)
+## Fase 2, segunda tanda: la memoria (24/12, e1c0f68d)
 
 Ataque de la etapa 3. Tres arreglos, medidos contra la misma carpeta sin ellos:
 
@@ -155,3 +155,18 @@ Ataque de la etapa 3. Tres arreglos, medidos contra la misma carpeta sin ellos:
 - **El velo no es idéntico bit a bit:** en 60 cuadros de prueba cambia hasta el 0,2 % de los canales, por 1 nivel de 255 (2 en unos pocos puntos).
 - **Queda sin tocar:** las partículas (~100 KB por cuadro tras el impacto). Nacen con 64 formas distintas en ocho archivos.
 - **Pruebas:** unit (381), regresión y logros, sintaxis y los dos lint, en verde. No se corrió `npm run check` completo ni Windows.
+
+## Fase 2, tercera tanda: después del impacto (24/12, sin cambios en el juego)
+
+Se buscó qué suma los ~1,6 ms por cuadro que aparecen al pegarle al buque. **No se tocó código: nada de lo probado gana algo que se pueda medir.**
+
+- **Corrección sobre el desenfoque.** El perfil le carga 0,42 ms, pero medido solo cuesta 0,02 ms de hilo y 0,5 a 0,7 de placa. El resto es el
+  cuadro entero, que el motor termina de dibujar cuando se copia la pantalla. Lo mismo vale para el foco sobre los relojes. El ≈1 ms que la
+  fila 2 le atribuye en RASANTE tiene el mismo problema.
+- **Dos variantes del desenfoque, probadas aparte y descartadas:** saltear el centro que después se borra (imagen idéntica, sin ganancia clara) y hacerlo
+  en una sola pasada en la placa (difiere hasta 3 niveles de 255; en esta Mac gana en turbo y pierde en RASANTE). Con la placa simulada por
+  software, la segunda baja de 72–75 a 42–44 ms: puede servir si Windows muestra que el problema es la placa.
+- **La explosión:** 0,36 ms. Ahorrarle el guardado y la vuelta de estado en cada bola espejada no se distinguió del ruido (cinco pares de pasadas).
+- **Los seis arreglos de e1c0f68d no aceleran este tramo.** Intercalado con CPU ÷4, tres pares: 14 a 20 ms antes y 14 a 19 después. Lo que sí se
+  confirma es el tirón de 94 a 100 ms de la lámina, que ya no está.
+- **La carga de la Mac mueve estos números más que cualquier arreglo que queda:** la misma versión dio de 7,5 a 9,8 ms según el momento.
