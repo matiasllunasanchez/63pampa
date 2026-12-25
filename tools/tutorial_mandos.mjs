@@ -159,7 +159,9 @@ test('en la pausa, a mitad de una etapa, cambia el cartel', { skip }, () => {
   assert.equal(ver(), '1'); toca(9); assert.ok(JSON.parse(w.__tutdbg()).paused); conf('mia'); toca(9); assert.ok(!JSON.parse(w.__tutdbg()).paused); paso1(); assert.equal(ver(), clave([[0, 3]]));
 });
 const nombraBuque = D0.TUT_SCENES.TUT3_BLANCO.lineas.some(l => NOMBRA.test(l.es));   // (con las lineas nuevas no hay nada que rehacer)
-test('…y tambien el dialogo que quedo congelado, si nombra botones', { skip: skip || !nombraBuque }, () => {
+test('…y tambien el dialogo que quedo congelado, si nombra botones', { skip }, () => {
+  // (25/12) ya no nombra ninguno, y es la regla (24/12: los personajes no nombran controles): entonces se mira eso, en vez de saltearla
+  if (!nombraBuque) { for (const l of D0.TUT_SCENES.TUT3_BLANCO.lineas) for (const t of [l.es, l.en]) assert.ok(!NOMBRA.test(t || ''), 'el dialogo nombra un control: ' + t); return; }
   conecta('xbox'); conf('nueva'); suelta(); const n = D0.TUTORIAL_ETAPAS[2].pasos.findIndex(p => p.dice === 'TUT3_BLANCO'); w.__tutorial(2, n);
   for (let i = 0; i < 9000 && !/LT/.test(radio.wrap.join(' ')); i++) { pon(0, JSON.parse(w.__tutdbg()).dlg && i % 24 < 5); paso1(); }
   suelta(); paso1(); assert.match(radio.wrap.join(' '), /LT .*con X/); toca(9); assert.ok(JSON.parse(w.__tutdbg()).paused, 'no pauso'); conf('mia'); toca(9); paso1();

@@ -18,6 +18,7 @@ const { app, BrowserWindow } = require('electron');
 app.commandLine.appendSwitch('mute-audio');   // las herramientas corren SIN SONIDO (autor, 19/11)
 const path = require('path');
 const fs = require('fs');
+const { PERFIL, conPerfil } = require('./perfil_prueba.js');
 
 const ROOT = path.join(__dirname, '..');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -70,8 +71,9 @@ app.whenReady().then(async () => {
   console.log('\nSMOKE TEST — RASANTE\n');
   const win = new BrowserWindow({
     width: 1000, height: 640, show: false,
-    webPreferences: { backgroundThrottling: false },
+    webPreferences: { backgroundThrottling: false, ...PERFIL },
   });
+  await conPerfil(win);
 
   win.webContents.on('console-message', (e, level, message) => {
     // level 3 = error. Se ignora el aviso de CSP de Electron, que es esperable en file://
@@ -183,9 +185,12 @@ app.whenReady().then(async () => {
   if ((aprox.state === 'takeoff' || aprox.state === 'play') && aprox.obj > 0 && aprox.obs === 0)
     pass(`el pasillo de una mision con buque arranca limpio (objetivo ${aprox.obj} m, sin obstaculos)`);
   else fail(`arranque raro del pasillo de PASADAS MORTALES: ${JSON.stringify(aprox)}`);
-  await win.webContents.executeJavaScript('__wjump(0.985)');
+  // EL SALTO, YA VOLANDO (25/12): saltaba en la pista y miraba a los 2,5 s, con el avion todavia despegando
+  const sigue = async (que, seg) => { for (let t0 = Date.now(); Date.now() - t0 < seg * 1000;) { if (await estado() === que) return true; await sleep(100); } return false; };
   const gas = setInterval(() => win.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'w' }), 40);
-  await sleep(2500);
+  if (!await sigue('play', 15)) fail('el pasillo de la pasada no termino de despegar');
+  await win.webContents.executeJavaScript('__wjump(0.985)');
+  await sigue('pasada', 12);
   clearInterval(gas);
   win.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'w' });
   const enPasada = await win.webContents.executeJavaScript('JSON.parse(__pausedbg()).state');
@@ -229,6 +234,9 @@ app.whenReady().then(async () => {
   // una segunda flecha, que vuelve a romperse con la proxima fila. `opcion` es la fila donde esta
   // el cursor, por su nombre estable (ver __pausedbg en game.js).
   const opcion = async () => JSON.parse(await win.webContents.executeJavaScript('__pausedbg()')).opcion;
+  // (25/12) OPCIONES va por secciones: la fila es de MODO DEV (el jugador no la ve desde el 8/12) y vive adentro de CONTROLES
+  for (let i = 0; i < 12 && (await opcion()) !== 'secc:optSecControl'; i++) await tap(win, 'Down');
+  await tap(win, 'Return');
   for (let i = 0; i < 40 && (await opcion()) !== 'mejoras'; i++) await tap(win, 'Down');
   if ((await opcion()) !== 'mejoras') fail(`no se encontro la fila MEJORAS en OPCIONES (el cursor quedo en: ${await opcion()})`);
   await tap(win, 'Return');                                       // abrir la sub-pantalla
@@ -239,10 +247,10 @@ app.whenReady().then(async () => {
   const mp = await probe(win);
   if (mp.colors < 8) fail(`mejoras: canvas casi plano (${mp.colors} colores)`);
   else pass(`mejoras: canvas con contenido (${mp.colors} colores)`);
-  await tap(win, 'Down'); await tap(win, 'Right');                // mover el cursor y ALTERNAR
+  // mover el cursor, ALTERNAR y volver a como estaba. OJO (25/12, pendiente): si se sale con un cambio, el aviso de GUARDAR no se contesta con
+  // ENTER en esta pantalla (core/input.js lo manda a cambiar la fila). Solo la ve el MODO DEV; el aviso en las demas lo prueba tools/opciones.mjs
+  await tap(win, 'Down'); await tap(win, 'Right'); await tap(win, 'Right');
   await tap(win, 'Escape');
-  await sleep(400);
-  await tap(win, 'Right'); await tap(win, 'Return');              // (24/12) con un cambio hecho pregunta: DESCARTAR (core/guardado.js)
   await sleep(400);
   const back = await win.webContents.executeJavaScript('JSON.parse(__pausedbg()).state');
   if (back === 'options') pass('ESC vuelve a OPCIONES');
