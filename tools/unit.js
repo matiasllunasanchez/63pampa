@@ -6006,6 +6006,16 @@ test('base viva: la pista queda libre, las calzas salen a tiempo y cada pose tie
   if (faltan.length) console.log('  (base viva: mallas que no estan: ' + faltan.join(', ') + ')');
 });
 
+// (25/12) LOS PEÑASCOS DE LOS CERROS: solo en lo alto y en el filo, nunca mas altos de lo que dice (no chocan), y siempre los mismos
+test('peñascos: coronan la loma, no salen en el llano ni donde hay algo de la base, y son siempre iguales', async () => {
+  const { celda, cresta } = await import('../src/render/riscos_islas.js'), loma = x => 20 + 230 * Math.exp(-((x / 420) ** 2)), nada = () => 0, si = () => true;
+  assert.ok(cresta(0, 0, loma).k > 9e-4 && cresta(0, 0, loma).lejos < 1); assert.ok(cresta(2500, 0, loma).k < 1e-4);
+  const todas = (H, libre) => { const o = []; for (let i = -60; i <= 60; i++) for (let j = -60; j <= 60; j++) o.push(...celda(i, j, H, H, nada, libre)); return o; };
+  const L = todas(loma, si); assert.ok(L.length > 40);
+  for (const p of L) { assert.ok(p.every(Number.isFinite)); assert.ok(p[4] <= 5.5); assert.equal(p[2], loma(p[1])); assert.ok(Math.abs(p[1]) < 260, 'en el filo'); }
+  assert.deepEqual(todas(loma, si), L); assert.equal(todas(() => 60, si).length, 0); assert.equal(todas(loma, () => false).length, 0);
+});
+
 // (25/12) LAS BATALLAS EN TIERRA: ellos son mas y avanzan, cada uno por su cuenta; los nuestros se repliegan sin bajas; caen algunos de ellos y
 // los camilleros se los llevan; tu pasada los frena; los vehiculos y las estructuras se rompen; nada de esto da puntos
 test('batallas: ellos avanzan, los nuestros se repliegan enteros, y tu pasada los clava', async () => {

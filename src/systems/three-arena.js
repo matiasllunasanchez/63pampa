@@ -52,6 +52,7 @@ import { AR } from '../data/arena.js';   // LOOK_MAX: cuanto inclina la camara e
 // prende, el mundo de la escena deja de ser el ring sobre el mar y pasa a ser el mapa real.
 import * as islas3d from './islas/terreno3d.js';
 import { DET_AMP_GLSL } from './islas/mundo.js';
+import * as mundo from './islas/mundo.js';
 import * as islasCam from './islas/camara.js';
 import * as avion3d from './islas/avion3d.js';
 import * as proy3d from './islas/proyectiles3d.js';
@@ -302,7 +303,7 @@ export function frame(w) {
     if (w.fino) { w.fino.ver(false); avion3d.pintura(null); pista3d.luz(null); }
     if (pas && islasCam.vista() === islasCam.CABINA) espejoAtras(rr, w, A);
     islas3d.frame(A3.cam, w, A, res);
-    if (fino) { islas3d.agranda(fk); fino.crear(A3.scene, islas3d.uniforms(), DET_AMP_GLSL, islasCam.RENDER_W, islasCam.RENDER_H); fino.frame(rr, dtI * (w.vel || 0), { avion: A.pos, ras: Math.max(0, 1 - (py - Math.max(islasSuelo(px, pz), 0)) / 14), viento: Math.hypot(...vientoMapa()), pista: islasPista(), cosas: teatroEscena() }); islas3d.ver(false); fino.ver(true); avion3d.pintura(fino.uniforms()); pista3d.luz(fino.luzPista()); }
+    if (fino) { islas3d.agranda(fk); fino.crear(A3.scene, islas3d.uniforms(), DET_AMP_GLSL, islasCam.RENDER_W, islasCam.RENDER_H); fino.frame(rr, dtI * (w.vel || 0), { avion: A.pos, ras: Math.max(0, 1 - (py - Math.max(islasSuelo(px, pz), 0)) / 14), viento: Math.hypot(...vientoMapa()), pista: islasPista(), cosas: teatroEscena(), mundo }); islas3d.ver(false); fino.ver(true); avion3d.pintura(fino.uniforms()); pista3d.luz(fino.luzPista()); }
     A3.scene.matrixWorldAutoUpdate = false; ubicaVisibles(A3.scene, false); rr.render(A3.scene, A3.cam); A3.scene.matrixWorldAutoUpdate = true;
     A3.on = true;
     return true;

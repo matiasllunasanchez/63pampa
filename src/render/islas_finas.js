@@ -11,6 +11,7 @@ import { clima, climaDeIslas } from './climas_nuevos.js';
 import { imagenesDelCielo } from './cielo_nuevo.js';
 import { upgrade } from '../core/upgrade.js';
 import { oscuridad } from './edificios_nuevos.js';
+import * as riscos from './riscos_islas.js';
 const THREE = window.THREE || null;
 
 export const FINO = 2, CHICO = 2;   // pixeles por pixel del juego en el cuadro fino; y cuantos del juego por pixel del chico
@@ -39,6 +40,23 @@ float cbot(float c){ return CB+34.*(1.-c)*(1.-c); }
 bool inCloud(vec3 q){ float c=cov(q.xz); return c>.03&&q.y<ctopAt(q.xz,c)&&q.y>cbot(c); }
 vec3 rayo(vec2 fc,float foc){ return normalize(uCF+((fc.x-uPP.x)/uFoc)*uCR*foc+((fc.y-uPP.y)/uFoc)*uCU*foc); }
 `;
+// LO QUE SIGUE AL TERRENO: lo comparten el suelo y el pasto (que no crece en el agua ni en la roca). Va despues de rz
+const FORMA = `// LA FORMA DEL TERRENO (25/12, el autor: "suelo y cerros"): del mapa salen el fondo de cada cañadon y el filo de cada loma, y con eso se decide QUE hay
+// en cada lugar. Antes lo decidian manchas al azar y el campo parecia una tela camuflada. Devuelve: x metros al fondo del cañadon, y cuanto se
+// curva para arriba (1/m), z metros al filo, w cuanto se curva para abajo; hm, la altura media de alrededor
+vec4 forma(vec2 q,float h0,out float hm,out vec2 gs){ const float E=110.; vec2 m=muv(q); 
+  #define HH(x,y) textureLod(uHeight,m+vec2(x,y)*E/uMap,0.).r
+  float e=HH(1.,0.),w=HH(-1.,0.),s=HH(0.,1.),n=HH(0.,-1.),k=HH(1.,1.)+HH(-1.,-1.)-HH(1.,-1.)-HH(-1.,1.); hm=(e+w+s+n)*.25; gs=vec2(e-w,s-n)/(2.*E);
+  float a=(e+w-2.*h0)/(E*E),b=k/(4.*E*E),d=(s+n-2.*h0)/(E*E),r=length(vec2((a-d)*.5,b)),l1=(a+d)*.5+r,l2=(a+d)*.5-r,an=.5*atan(2.*b,a-d+1e-9); vec2 v=vec2(cos(an),sin(an));
+  return vec4(l1>1e-5?dot(gs,v)/l1:1e4,l1,l2<-1e-5?dot(gs,vec2(-v.y,v.x))/l2:1e4,-l2); }
+// EL AGUA DEL CAMPO: x cuanto hay, y la orilla de turba pelada, z la franja verde, w cerca de una laguna. px: metros por pixel
+vec4 mojado(vec2 q,float h,vec4 F,float ps,float px,float ga,float gb){
+  // EL ARROYO en el fondo del cañadon: mas ancho cuanto mas hondo; ni en una olla cerrada ni cruzando un filo
+  float cur=abs(F.x+(rz(q*.021).x-.5)*30.+(rz(q*.085+4.).x-.5)*9.),an=(1.+3.*smoothstep(3e-4,1.6e-3,F.y))*(.7+.6*rz(q*.05).x),fi=smoothstep(2.5e-4,7e-4,F.w)*(1.-smoothstep(20.,80.,abs(F.z))),va=smoothstep(2.4e-4,4.4e-4,F.y)*smoothstep(3.,7.,h)*(1.-smoothstep(130.,185.,h))*(1.-smoothstep(.5,1.,-F.w/mix(7e-4,1.6e-4,smoothstep(70.,150.,h))))*(1.-fi); an*=.25+.75*va;
+  float ag=va*(1.-smoothstep(an,an+max(.5,px*1.2),cur))*min(1.,an*1.6/px);
+  // LAS LAGUNAS del llano
+  float lg=rz(q*.0125+50.).x*.72+rz(q*.047+13.).x*.28-.745,pl=(1.-smoothstep(.03,.075,ps))*(1.-smoothstep(3e-4,8e-4,F.w))*smoothstep(4.,9.,h)*(1.-smoothstep(170.,230.,h)); if(pl<.4) lg=-1.;
+  return vec4(max(ag,smoothstep(0.,.006+.0006*px,lg)),va*(1.-smoothstep(an+1.,an+3.5+ga*3.,cur)),va*(1.-smoothstep(8.,34.,cur+(gb-.5)*16.)),smoothstep(-.045,-.012,lg)); }`;
 // ------------------------------------------------------------------------------------------------ EL CUADRO CHICO
 // r: hasta donde se avanza sin que el suelo entre en el cono del pixel chico · g: donde empieza la nube (o -1)
 const FS_CHICO = DET => `${comun(DET)}
@@ -92,39 +110,50 @@ float sombra(vec2 p){ float s=0.; vec2 d=normalize(uSun.xz); for(int i=0;i<uNc;i
     if(uSolT>.05&&l>-c.z&&l<L) s=max(s,uSolT*1.4*(1.-smoothstep(c.z*.55,c.z*.80+.4+l*.03,a))*(1.-smoothstep(L*.45,L,l))*smoothstep(-c.z,0.,l)); } return min(s,1.); }
 vec3 espuma(vec3 c,float e){ return e>.62?vec3(.86,.74,.60)*uEsp:e>.42?vec3(.64,.55,.47)*uEsp:mix(c,vec3(.46,.41,.38)*uEsp,.75); }
 
+${FORMA}
+// una huella: la linea donde un ruido grande vale la mitad, en metros
+float linea(vec2 q,float f,float s){ vec3 r=rz(q*f+s); return abs(r.x-.5)/max(length(r.yz)*f,f*.35); }
+
 vec3 suelo(vec3 p,float t,vec3 rd,vec2 pie){
   vec2 uv=muv(p.xz),q=p.xz; vec4 hs=textureLod(uHeight,uv,0.),dd=textureLod(uDetail,q/uTile,0.),bio=textureLod(uBiome,uv,0.); float a=detAmp(hs.r),h=hs.r+a*dd.r;
   vec3 cn=vec3(hs.g,sqrt(max(1.-hs.g*hs.g-hs.b*hs.b,1e-4)),hs.b); vec2 g=-cn.xz/cn.y+a*dd.gb; float emp=length(g);
   // el pasto de cerca tiene sus propias lomitas
   float fino=1.-smoothstep(.15,.9,pie.y*.22); if(fino>0.){ vec3 l1=rz(q*.14),l2=rz(q*.37+9.); g+=(l1.yz*.14*1.1+l2.yz*.37*.32)*fino*smoothstep(1.,6.,h); }
   float gr0=max(uMv*.10,0.); vec2 pg=vec2(max(sqrt(pie.x*pie.y),gr0));
-  float gA=racimo(q,pg,4.5),gB=racimo(q+57.,pg,15.),mo=motas(q,pg,9.,.42); float gr=.34*(smoothstep(.57,.60,gA)-smoothstep(.43,.40,gA))+.26*(smoothstep(.57,.60,gB)-smoothstep(.43,.40,gB))+mo*.36; gr*=mix(1.,.45,smoothstep(400.,2500.,t));
+  float gA=racimo(q,pg,4.5),gB=racimo(q+57.,pg,15.),mo=motas(q,pg,9.,.42); float gr=.34*(smoothstep(.57,.60,gA)-smoothstep(.43,.40,gA))+.26*(smoothstep(.57,.60,gB)-smoothstep(.43,.40,gB))+mo*.36; gr*=mix(1.,.38,smoothstep(1.2,9.,pie.y));   // (el grano es para de cerca: a media distancia era el camuflado)
+  float hv; vec2 gs; vec4 F=forma(q,hs.r,hv,gs); float ps=length(gs),bajo=smoothstep(1.5e-4,9e-4,F.y),filo=smoothstep(1.5e-4,9e-4,F.w)*(1.-smoothstep(25.,95.,abs(F.z))),llano=1.-smoothstep(.035,.085,ps);
   // LO QUE CRECE: el mapa (brezal, tono del pasto, rios de piedra) y encima los manchones del pasillo
-  vec2 ca=campo(q); float lejos=smoothstep(.5,4.,pie.y*.11); ca.x=clamp(mix(ca.x,.5,lejos*.6)*.75+(bio.g-.5)*1.1+.20,0.,1.); float brezo=smoothstep(.50,.72,bio.r+(gB-.5)*.25);
+  vec2 ca=campo(q); float lejos=smoothstep(.5,4.,pie.y*.11); 
+  // (la loma seca y clara, la ladera de pasto, el bajo humedo y oscuro; el manchon al azar queda para de cerca. Los parches grandes, por potrero)
+  float gran=rz(q*.0042+3.).x*.65+rz(q*.0105+8.).x*.35, seco=.46+.55*(gran-.5)+(bio.g-.5)*.7+.26*filo-.42*bajo*(1.-smoothstep(30.,120.,abs(F.x)))+.9*(ps-.10); ca.x=clamp(mix(ca.x*.75+(bio.g-.5)*1.1+.20,seco,mix(.62,.90,lejos)),0.,1.); float brezo=smoothstep(.50,.72,bio.r+(gB-.5)*.25);
   int m=1; vec3 turba=vec3(.125,.108,.088),pasto=vec3(.42,.375,.205),verde=vec3(.195,.215,.120),murt=vec3(.235,.135,.100),piedra=vec3(.47,.46,.44);
-  vec3 c=mix(mix(turba,verde,smoothstep(0.,.45,ca.x)),pasto,smoothstep(.4,1.,ca.x)); { float bo=(gB-.5)*.35; m=ca.x+bo>.34?1:2; }
-  float mu=max(ca.y*(1.-lejos)*.9,brezo*(.55+.45*ca.y)); c=mix(c,murt,mu*.55); if(mu+(gB-.5)*.45>.62) m=0;
+  vec3 c=mix(mix(turba,verde,smoothstep(0.,.45,ca.x)),pasto,smoothstep(.4,1.,ca.x)); { float bo=(gB-.5)*mix(.35,.16,lejos); m=ca.x+bo>.34?1:2; }
+  float mu=max(ca.y*(1.-lejos)*.9,brezo*mix(.55+.45*ca.y,.42,lejos)); c=mix(c,murt,mu*.55); if(mu+(gB-.5)*.45>.62) m=0;
   float fibra=(.35+.65*ca.x)*(1.-.6*mu);
   c=mix(c,turba*1.25,smoothstep(.42,.80,emp)*.6);
+  vec4 mj=mojado(q,h,F,ps,pg.x,gA,gB); float ag=mj.x,rib=mj.z; c=mix(c,vec3(.215,.225,.115)*(.85+gr*.4),rib*.70); if(rib>.5) m=2; c=mix(c,turba*.80,max(mj.y*min(1.,3./pg.x),mj.w*.85));
+  // LAS HUELLAS: dos surcos de barro que cruzan el campo, solo donde se puede andar
+  float hu=linea(q,.0031,21.),sur=abs(hu-.95),hh=smoothstep(.45,.60,rz(q*.0017+70.).x)*(1.-smoothstep(.10,.17,ps))*step(4.,h)*(1.-ag); c=mix(c,turba*1.15,hh*max((1.-smoothstep(.30,.30+pg.x*.8+.12,sur))*min(1.,.7/pg.x),.45*(1.-smoothstep(1.4,2.2+pg.x,hu))*min(1.,3./pg.x)));
   // LA PIEDRA: los rios de piedra del mapa y lo que asoma en las cuestas
-  float pe=max(smoothstep(.58,.74,bio.b*.7+rz(q/90.).x*.42+(gA-.5)*.22),smoothstep(.50,.72,emp+(rz(q*.05).x-.5)*.5+(gA-.5)*.2)*smoothstep(20.,60.,h)); pe=max(pe,smoothstep(300.,430.,h+(rz(q*.011).x-.5)*150.)*.8);
+  float pe=max(smoothstep(.58,.74,bio.b*.7+rz(q/90.).x*.42+(gA-.5)*.22),smoothstep(.50,.72,emp+(rz(q*.05).x-.5)*.5+(gA-.5)*.2)*smoothstep(20.,60.,h)); float man=rz(q*.019+6.).x*.6+rz(q*.061+2.).x*.4; pe=max(pe,smoothstep(.52,.66,man+.20*filo-.08+(gA-.5)*.14)*filo*smoothstep(90.,200.,h)); pe=max(pe,smoothstep(.56,.70,man+(ps-.36)*1.1+(gA-.5)*.14)*smoothstep(60.,150.,h)*smoothstep(.16,.26,ps)); pe*=1.-max(ag,rib*.8); pe=max(pe,smoothstep(300.,430.,h+(rz(q*.011).x-.5)*150.)*.8);
   if(pe>.05){ float vv=1.-smoothstep(.30,.9,pg.x); vec2 w=q*vec2(1.1,.9)+rz(q*.8).yz*.12; ivec2 b=ivec2(floor(w)); float d1=9.,d2=9.,id=.5; if(vv>0.) for(int j=-1;j<2;j++)for(int i=-1;i<2;i++){ ivec2 s=b+ivec2(i,j); float A=h2(s),E=h2(s+ivec2(57,113)); vec2 r=vec2(s)+vec2(A,E)-w; float d=dot(r,r); if(d<d1){d2=d1;d1=d;id=A;}else d2=min(d2,d); }
-    float bl=smoothstep(.05,.30,sqrt(d2)-sqrt(d1)); vec3 pc=piedra*mix(.86+gr*.5,(.46+.52*id)*mix(.25,1.,bl),vv); float en=smoothstep(.30,.60,pe+(mix(gB,id,vv)-.5)*.45); c=mix(c,pc,en); fibra*=1.-en; if(en>.5) m=3; }
+    float bl=smoothstep(.05,.30,sqrt(d2)-sqrt(d1)); float hc=h+dot(q,vec2(.21,.13))+(rz(q*.03).x-.5)*5.,capa=smoothstep(.62,.74,fract(hc/6.5))*(1.-smoothstep(.88,.98,fract(hc/6.5)))*min(1.,2.6/pg.x); vec3 pc=piedra*.62*(1.-.42*capa)*(1.+.12*filo)*mix(.86+gr*.5,(.46+.52*id)*mix(.25,1.,bl),vv); float en=smoothstep(.30,.60,pe+(mix(gB,id,vv)-.5)*.45); c=mix(c,pc,en); fibra*=1.-en; if(en>.5) m=3; }
   c*=max(.35,1.+gr*.85);
   // LA LUZ. El sol del pasillo cuando lo hay; y con el cielo tapado, la claridad que viene de su lado: es lo que le da bulto a las lomas
   vec2 gl2=-cn.xz/cn.y*1.5+a*dd.gb*1.7+(g-(-cn.xz/cn.y+a*dd.gb))*1.; vec3 N=normalize(vec3(-g.x,1.,-g.y)),Nl=normalize(vec3(-gl2.x,1.,-gl2.y));
-  float R1=130.,R2=360.; vec2 mu0=muv(q); float hm=0.; for(int i=0;i<4;i++){ vec2 d=i==0?vec2(1,0):i==1?vec2(-1,0):i==2?vec2(0,1):vec2(0,-1); hm+=textureLod(uHeight,mu0+d*R1/uMap,0.).r*.14+textureLod(uHeight,mu0+(d+d.yx*vec2(1,-1))*.707*R2/uMap,0.).r*.11; }
+  float R2=360.; vec2 mu0=muv(q); float hm=hv*.56; for(int i=0;i<4;i++){ vec2 d=i==0?vec2(1,0):i==1?vec2(-1,0):i==2?vec2(0,1):vec2(0,-1); hm+=textureLod(uHeight,mu0+(d+d.yx*vec2(1,-1))*.707*R2/uMap,0.).r*.11; }
   float cav=clamp((hs.r-hm)/30.,-1.,1.),ao=1.+.16*max(cav,0.)-.36*max(-cav,0.),sh=mix(.55,1.,hs.a)*cloudSh(p);
   float lado=clamp(.5+(dot(Nl,uSun)-uSun.y)*1.5,0.,1.); float lam=max(dot(N,uSun),0.),haciaSol=pow(max(dot(rd,uSun),0.),5.),luz=uSolT*sh;
   vec3 L=vec3(.31,.285,.325)*uAmb*(1.05+.35*N.y)*1.42*mix(.52,1.32,lado)*ao*mix(.72,1.,sh)+SOL*lam*2.9*luz; vec3 b=c*L; b+=c*SOL*haciaSol*fibra*1.05*luz*(1.+gr*.9);
   b*=1.-.55*sombra(q);
   // LA NIEVE en lo alto, y los manchones a reparo
   float nv=smoothstep(uNieveH,uNieveH+60.,h+(rz(q*.013).x-.5)*110.+(gB-.5)*50.)*(1.-smoothstep(.55,.85,emp)),nieve=step(.5,nv+(gA-.5)*.5);
+  if(ag>.5){ float br=rz(q*.7+vec2(uTime*.5,0.)).x; b=mix(uCuerpo*.80,reflejo(.10+.30*max(-rd.y,0.)+.10*br),.46)*vec3(.92,.90,.86)*mix(.72,1.,sh); nieve=0.; }
   // LA COSTA: arena seca, mojada, y lo que deja cada ola
   vec2 pc; float pend,u=costa(q,pc,pend); float roca=smoothstep(.22,.42,pend+(rz(pc*.03).x-.5)*.25),an=ARENA,bd=(rz(q*.25+3.).x-.5)*3.+(rz(q*.875+3.).x-.5)*1.4;
   if(u<an+4.&&roca<.5){ if(u+bd<an){ m=4; nieve=0.; float moj=1.-smoothstep(an*.45,an*.62+.6,u); vec3 A=mix(vec3(.53,.47,.375),vec3(.22,.185,.165),moj)*(1.+gr*.30); b=A*L*.92; } }
   else if(u<9.&&roca>=.5){ m=3; b=piedra*(.40+.45*gB)*L*(.45+.55*smoothstep(0.,6.,u)); }
-  b=rampa(b,nieve>.5?3:m); if(nieve>.5){ float l=dot(b,vec3(.30,.55,.15)); float k=clamp((lado-.5)*1.1+.34+(gA-.5)*1.3+(rz(q*vec2(.05,.12)).x-.5)*.6+gr*.34+(ao-1.)*1.6-(1.-sh)*.45,0.,.999); k=floor(k*6.)/5.; b=mix(vec3(.47,.53,.61),vec3(.94,.96,.98),k)*min(1.,.50+.26*uAmb); }
+  if(ag<=.5||nieve>.5) b=rampa(b,nieve>.5?3:m); if(nieve>.5){ float l=dot(b,vec3(.30,.55,.15)); float k=clamp((lado-.5)*1.1+.34+(gA-.5)*1.3+(rz(q*vec2(.05,.12)).x-.5)*.6+gr*.34+(ao-1.)*1.6-(1.-sh)*.45,0.,.999); k=floor(k*6.)/5.; b=mix(vec3(.47,.53,.61),vec3(.94,.96,.98),k)*min(1.,.50+.26*uAmb); }
   if(u<an+1.&&roca<.5){ vec4 le=resaca(pc,an); float d=le.x-u,gm=max(.14,pie.y*.6),n=rz(q*1.3).x*.6+rz(q*3.7+5.).x*.4;
     if(d>0.){ vec3 w=mix(uCuerpo*1.1,vec3(.235,.205,.185)*uLz,.55); float sube=(1.-smoothstep(.55*gm*3.,1.35*gm*3.+1.5*n,d))*(.60+.42*n),nl=rz(q*.95+7.).x*.65+rz(q*2.7).x*.35,enc=step(abs(2.*nl-1.)*(1.+.30*d),.30)*step(d,6.)*(d<1.6?.66:.46),baja=(1.-smoothstep(.4*gm*3.,1.1*gm*3.+.2,d))*step(.38,n)*.66;
       float e=max(mix(baja,sube,le.y),le.y*enc); b=e>.22?espuma(w,e):w; }
@@ -193,12 +222,15 @@ const campoG = `vec3 rzv(vec2 p){ vec2 i=floor(p),f=p-i; f=f*f*(3.-2.*f); ivec2 
 vec2 campo(vec2 q){ float a=rzv(q*.03125).x*.6+rzv(q*.109375+31.).x*.4,b=rzv(q*.046875+77.).x*.65+rzv(q*.15625+5.).x*.35; return vec2(smoothstep(.34,.66,a),smoothstep(.60,.72,b)); }`;
 const H2 = `float h2(ivec2 p){ uint n=uint(p.x)*374761393u^uint(p.y)*668265263u; n=(n^(n>>13))*1274126177u; return float((n^(n>>16))&0xffffffu)/16777215.; }`;
 const VS_G = DET => `${comun(DET)} ${H2} ${campoG}
+vec3 rz(vec2 p){ return rzv(p); }
+${FORMA}
 in vec2 aC; uniform mat4 projectionMatrix,viewMatrix; uniform ivec2 uCel; uniform vec4 uPis; uniform vec3 uAvi; uniform float uVie,uK,uPiL; out vec2 vU; flat out vec4 vG; flat out vec4 vS; out vec3 vW;
 void main(){ gl_Position=vec4(2.,2.,2.,1.); ivec2 c=uCel+ivec2(aC); float h=h2(c),h_=h2(c+ivec2(1013,-271)),h3=h2(c+ivec2(-577,977)); vec2 q=(vec2(c)+.5+(vec2(h_,h3)-.5)*1.5)*${PASO.toFixed(1)};
   vec3 f=normalize(vec3(uCF.x,0.,uCF.z)); vec2 r=q-uCam.xz; float z=dot(r,f.xz),x=r.x*-f.z+r.y*f.x; if(z<1.8||z>${Z_PASTO.toFixed(1)}||abs(x)>z*2.65+4.) return;
   vec4 hs=textureLod(uHeight,muv(q),0.),bio=textureLod(uBiome,muv(q),0.); if(hs.r<1.6||length(hs.gb)>.52) return; float al=hgt(q);
   vec2 pr=q-uPis.xy; float sy=sin(uPis.z),cy=cos(uPis.z); if(uPis.w>0.&&abs(cy*pr.x+sy*pr.y)<uPis.w&&abs(sy*pr.x-cy*pr.y)<uPiL) return;
   vec2 ca=campo(q); ca.x=clamp(ca.x*.75+(bio.g-.5)*1.1+.20,0.,1.); float br=smoothstep(.50,.72,bio.r); ca.y=max(ca.y,br*.8); if(h>.42+.58*ca.x+.15*ca.y) return; if(bio.b*.7+vnoise(q/90.)*.42>.66+h3*.1) return; if(hs.r>uNieveH+(h3-.5)*80.) return;
+  { float hv; vec2 gs; vec4 F=forma(q,hs.r,hv,gs),mj=mojado(q,al,F,length(gs),.1,.5,.5); if(mj.x+mj.y*.7>.35+.3*h3) return; }
   float mu=step(.5,ca.y)*step(h3,.42),alt=(mu>.5?.30+.22*h_:.42+.42*h_+.55*ca.x*h3)*smoothstep(1.6,3.5,hs.r),an=mu>.5?.95:.80+.45*h_; alt*=(1.-smoothstep(${(Z_PASTO * 0.62).toFixed(1)},${Z_PASTO.toFixed(1)},z))*smoothstep(1.8,4.5,z); if(alt<.05) return;
   // el viento, y el avion que lo acuesta al pasar a ras
   float v=uVie*(.35+.65*(.5+.5*sin(q.x*.11+q.y*.07-uTime*2.6))); vec2 da=q-uAvi.xy; float ax=da.x*-f.z+da.y*f.x,az=dot(da,f.xz),pa=uAvi.z*exp(-ax*ax/18.)*smoothstep(1.5,-1.5,az)*smoothstep(-26.,-2.,az);
@@ -243,7 +275,12 @@ export function crear(escena, U0, DET, w, h) {
   const g = new THREE.InstancedBufferGeometry(), cel = new Float32Array(LADO * LADO * 2); for (let i = 0; i < LADO * LADO; i++) { cel[i * 2] = i % LADO; cel[i * 2 + 1] = i / LADO | 0; }
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(18), 3)); g.setAttribute('aC', new THREE.InstancedBufferAttribute(cel, 2)); g.instanceCount = LADO * LADO;
   T.matP = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VS_G(DET), fragmentShader: FS_G(DET), uniforms: T.U, side: THREE.DoubleSide, fog: false });
-  T.pasto = new THREE.Mesh(g, T.matP); T.pasto.frustumCulled = false; T.pasto.renderOrder = -90; escena.add(T.pasto); return T.malla;
+  T.pasto = new THREE.Mesh(g, T.matP); T.pasto.frustumCulled = false; T.pasto.renderOrder = -90; escena.add(T.pasto);
+  riscos.crear(escena, T.U, comun(DET), `${H2}
+vec3 rz(vec2 p){ vec2 i=floor(p),f=p-i; vec2 u=f*f*(3.-2.*f); ivec2 a=ivec2(i); return vec3(mix(mix(h2(a),h2(a+ivec2(1,0)),u.x),mix(h2(a+ivec2(0,1)),h2(a+ivec2(1,1)),u.x),u.y),0.,0.); }
+vec3 rz(vec2 p,int per){ return rz(p); }
+${RAMPA}`);
+  return T.malla;
 }
 /** Un cuadro: la luz del clima, el cielo y la pasada chica. Va despues de que el terreno copio la camara. `mv` = metros por cuadro; `q` = { avion:
  *  {x, z}, ras: 0..1 cuanto acuesta el pasto, viento: m/s, pista: { x, z, rot, ancho } o null }. */
@@ -263,9 +300,10 @@ export function frame(r, mv, q) {
     for (const [, b] of cerca) { if (nb >= MAXB) break; bu.set([b.x, b.z, b.largo / 2, b.manga / 2], nb * 4); T.bv.set([Math.sin(b.rot), Math.cos(b.rot)], nb++ * 2); }
   }
   U.uNc.value = nc; U.uNb.value = nb;
+  riscos.frame(p, q.mundo, E, q.pista);
   const rt = r.getRenderTarget(); r.setRenderTarget(T.chico); r.render(T.esc, T.cam); r.setRenderTarget(rt);
 }
 /** La luz de este clima para la pista (una imagen pintada a pleno dia). */
 export function luzPista() { const c = clima(), k = Math.min(1, 0.52 + c.amb * 0.13 + c.sol * 0.25); return c.lz.map((v, i) => Math.min(1.15, (0.5 + 0.5 * v) * k * [1, 0.99, 0.97][i])); }
 export const uniforms = () => T.U;
-export function ver(on) { if (T.malla) T.malla.visible = T.pasto.visible = on; }
+export function ver(on) { if (T.malla) { T.malla.visible = T.pasto.visible = on; riscos.ver(on); } }
