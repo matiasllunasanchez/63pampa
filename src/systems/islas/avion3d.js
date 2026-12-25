@@ -81,7 +81,7 @@ const PINTA = {}; for (const k of ['uBruma', 'uOscuro', 'uFlash', 'uAmb', 'uSolT
  *  de render/islas_finas.js, o null: como siempre. */
 export function pintura(U) {
   if (!V.mat) return;
-  V.mat.uniforms.uFino.value = U ? 1 : 0; V.matBorde.visible = !U;
+  V.mat.uniforms.uFino.value = U ? 1 : 0; V.matBorde.visible = !U; if (V.matBordeN) V.matBordeN.visible = !U;
   if (U) for (const k in PINTA) PINTA[k].value = U[k].value;
 }
 
@@ -361,6 +361,22 @@ export function grupoDe(clave) {
   const grupo = new THREE.Group(), c = new THREE.Mesh(g, V.mat), b = new THREE.Mesh(g, V.matBorde);
   b.renderOrder = 1; c.renderOrder = 2; grupo.add(b); grupo.add(c);
   return grupo;
+}
+
+/** LA MISMA MALLA REPETIDA `n` veces de una pasada (25/12, la gente de las batallas: batalla3d.js): [borde, cuerpo], que comparten las
+ *  posiciones, o null si todavia no llego. Con los mismos uniforms: toma la luz del clima igual que el resto. */
+const repetido = vs => vs.replace('uniform mat4 modelMatrix;', 'uniform mat4 modelMatrix; in mat4 instanceMatrix;').replace(/modelMatrix(?=\*|\)|\[)/g, '(modelMatrix*instanceMatrix)');
+export function instancias(clave, n) {
+  const g = malla(clave);
+  if (!g || !V.mat) return null;
+  if (!V.matN) {
+    const de = (m, vs) => new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: repetido(vs), fragmentShader: m.fragmentShader, side: m.side, fog: false, uniforms: m.uniforms });
+    V.matN = de(V.mat, VS); V.matBordeN = de(V.matBorde, VS_BORDE);
+  }
+  V.matBordeN.visible = V.matBorde.visible;
+  const c = new THREE.InstancedMesh(g, V.matN, n), b = new THREE.InstancedMesh(g, V.matBordeN, n);
+  b.instanceMatrix = c.instanceMatrix; b.renderOrder = 1; c.renderOrder = 2; b.frustumCulled = c.frustumCulled = false;
+  return [c, b];
 }
 
 export function ver(on) { if (V.grupo) V.grupo.visible = on; }

@@ -5963,3 +5963,38 @@ test('relevo: cuando la camara vuelve a buscar al que sigue, el que cae queda do
     Math.random = azar; obstacles.length = 0; run.dist = dist; run.spd = spd; PA.LISTAS.clear(); for (const [k, v] of eran) PA.LISTAS.set(k, v);
   }
 });
+
+// (25/12) LAS BATALLAS EN TIERRA: ellos son mas y avanzan, cada uno por su cuenta; los nuestros se repliegan sin bajas; caen algunos de ellos y
+// los camilleros se los llevan; tu pasada los frena; los vehiculos y las estructuras se rompen; nada de esto da puntos
+test('batallas: ellos avanzan, los nuestros se repliegan enteros, y tu pasada los clava', async () => {
+  const b = await import('../src/systems/islas/batalla.js'), { PELEA, COSAS } = await import('../src/data/islas_batallas.js');
+  // (la copia de `npm run check` solo trae los assets que estan en git: sin NINGUNA de las nuevas no se mira; si falta una suelta, avisa)
+  const esta = k => existsSync(new URL('../assets/mallas/' + k + '.js', import.meta.url)), alguna = esta('bt_scimitar') || esta('bt_caido_arg'), poses = new Set();
+  const hay = k => assert.ok(!alguna || esta(k), 'falta la malla ' + k);
+  const correr = (seg, pasa) => {
+    const L = b.crear(), B = L[0]; let n = 0, corren = new Set();
+    for (let t = 0; t < seg; t += 1 / 30) {
+      const cerca = pasa && t % 20 < 1; b.paso(L, 1 / 30, { x: B.x + (cerca ? 0 : 1200), z: B.z - B.fz * -100, alto: cerca ? 40 : 900 }, (x, y, z, e, tipo) => { n++; assert.ok(isFinite(x + y + z + e) && tipo); });
+      assert.ok(B.tiros.length <= PELEA.TIROS); for (const o of B.gente) { const k = b.pose(o); if (k) poses.add(k); assert.ok(isFinite(o.x + o.z + o.g)); }
+      corren.add(B.grupos[0].gente.filter(o => o.v > 0).length);
+    }
+    return { L, B, n, corren, i: b.informe(L)[0] };
+  };
+  const solo = correr(260), con = correr(40, true), sin = correr(40);
+  assert.ok(solo.i.arg === 42, 'sin bajas nuestras: ' + solo.i.arg); assert.equal(solo.i.linea, 1, 'se replegaron');
+  assert.ok(solo.i.gb >= 88 && solo.i.gb < 98, 'caen algunos, a lo sumo una decena: ' + solo.i.gb); assert.ok(solo.i.llevados > 0, 'los camilleros se llevan heridos');
+  assert.ok(solo.B.gente.every(o => o.bando !== 'arg' || o.linea === 1), 'todos llegaron a la segunda linea'); assert.ok(solo.n > 0, 'caen morteros');
+  assert.ok(solo.corren.size >= 6, 'no corren todos juntos: ' + [...solo.corren]); assert.ok(solo.i.rotas.includes('landrover'), 'el 105 le da a un Land Rover'); assert.ok(poses.size >= 18, 'poses: ' + poses.size);
+  for (const k of poses) hay(k); for (const c of Object.values(COSAS)) { hay(c.malla); if (c.rota) hay(c.rota); } for (const k of ['bt_cam_brit_0', 'bt_cam_brit_3', 'bt_cam_arg_0', 'bt_cam_arg_3', 'bt_caido_arg']) hay(k);
+  const s = r => r.B.grupos.reduce((a, G) => a + G.s, 0) / r.B.grupos.length;
+  assert.ok(s(con) < s(sin) - 15, `tu pasada los frena: ${s(con).toFixed(0)} contra ${s(sin).toFixed(0)}`);
+  // darle a uno de los nuestros avisa; darle a uno de ellos no; y con la mitad caida el grupo corta el ataque
+  const L = b.crear(), B = L[0], arg = B.gente.find(o => o.bando === 'arg' && o.pozo), G = B.grupos[0]; let mal = 0;
+  assert.ok(b.bala(L, arg.x, arg.z, arg.g + 1, () => mal++) && !arg.vivo); assert.equal(mal, 1);
+  for (const o of G.gente.slice(0, 4)) assert.ok(b.bala(L, o.x, o.z, o.g + 1, () => mal++)); assert.equal(mal, 1);
+  b.paso(L, 1 / 30, { x: B.x, z: B.z, alto: 900 }, () => {}); assert.ok(G.roto && G.clavado > 0);
+  // el blindado aguanta la rafaga corta y no la larga; una bomba rompe la carpa nuestra y avisa
+  const c = B.cosas.find(q => q.que === 'scimitar'), tiro = () => b.bala(L, c.x, c.z, c.g + 2, () => mal++);
+  for (let i = 0; i < 13; i++) tiro(); assert.ok(c.vivo); tiro(); assert.ok(!c.vivo); assert.equal(mal, 1);
+  const q = B.cosas.find(o => o.que === 'carpa' && o.s > 0); b.bomba(L, q.x, q.z, () => mal++); assert.ok(!q.vivo); assert.equal(mal, 2, 'la bomba en los nuestros tambien avisa');
+});

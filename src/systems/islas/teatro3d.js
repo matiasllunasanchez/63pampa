@@ -12,6 +12,7 @@ import { pose } from './soldados.js';
 import * as mundo from './mundo.js';
 import { ahora as climaAhora } from './clima.js';
 import { upgrade } from '../../core/upgrade.js';
+import * as batalla3d from './batalla3d.js';
 
 const THREE = window.THREE || null;
 
@@ -105,6 +106,13 @@ function texBandera(bando) {
     x.strokeStyle = '#f6b40e'; x.lineWidth = 1.5;
     for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; x.beginPath(); x.moveTo(48 + Math.cos(a) * 6, 30 + Math.sin(a) * 6); x.lineTo(48 + Math.cos(a) * 9, 30 + Math.sin(a) * 9); x.stroke(); }
     x.fillStyle = '#c8840a'; x.fillRect(46, 28, 1, 1); x.fillRect(49, 28, 1, 1); x.fillRect(47, 32, 2, 1);
+  } else if (bando === 'ru') {
+    // LA DEL REINO UNIDO (25/12, la que el autor eligio el 22/12 para el pasillo): en las batallas. Las bases y los buques siguen con la de Inglaterra
+    cv.width = 100; cv.height = 60;
+    x.fillStyle = '#012169'; x.fillRect(0, 0, 100, 60);
+    for (const [col, g] of [['#ffffff', 12], ['#c8102e', 5]]) { x.strokeStyle = col; x.lineWidth = g; x.beginPath(); x.moveTo(0, 0); x.lineTo(100, 60); x.moveTo(100, 0); x.lineTo(0, 60); x.stroke(); }
+    x.fillStyle = '#ffffff'; x.fillRect(40, 0, 20, 60); x.fillRect(0, 20, 100, 20);
+    x.fillStyle = '#c8102e'; x.fillRect(44, 0, 12, 60); x.fillRect(0, 24, 100, 12);
   } else {
     cv.width = 100; cv.height = 60;
     x.fillStyle = '#ffffff'; x.fillRect(0, 0, 100, 60);
@@ -233,6 +241,7 @@ export function frame(sc, E, cazas, cam, cha) {
       flamea(b.__g, E.t, b.fase, fuerza);
     }
   }
+  { const c = climaAhora(); batalla3d.frame(sc, E.batallas, cam, { bandera: grupoBandera, flamea, trinchera: mallaTrinchera, viento: c ? [c.vx, c.vz] : [6, 0] }); }
   for (const c of E.pac) {
     c.__gs = c.__gs || [{}, {}];
     for (let i = 0; i < 2; i++) {
@@ -264,6 +273,7 @@ export function apagar(E) {
   if (!E) return;
   for (const o of [...E.piezas, ...E.buques, ...(E.trincheras || []), ...(E.banderas || [])]) if (o.__g) o.__g.visible = false;
   for (const s of E.soldados) for (const g of Object.values(s.__p || {})) if (g) g.visible = false;
+  batalla3d.apagar(E.batallas);
   for (const c of E.pac) for (const o of c.__gs || []) if (o.__g) o.__g.visible = false;
   for (const o of frame.cazas || []) if (o.__g) o.__g.visible = false;
   if (frame.cha && frame.cha.__g) frame.cha.__g.visible = false;
