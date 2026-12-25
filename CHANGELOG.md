@@ -16,6 +16,21 @@ anterior y se sube el número que corresponde:
 - **Y (menor):** contenido o funciones nuevas (modos, aviones, mecánicas, pantallas).
 - **Z (parche):** solo arreglos y ajustes, sin nada nuevo.
 
+## 0.37.0 — 25/12/2026 (Steam BuildID: —)
+
+Para probar en Windows. Se revisó con pruebas automáticas en una Mac. Lo nuevo todavía no se jugó, y no se probó en Windows ni con un joystick de verdad.
+
+- **RASANTE:** la barra toma los toques en los bordes de la zona. Hasta completar la palabra se puede bajar para esquivar sin que se corte, y al soltar el avión vuelve a su altura.
+- **Concentración:** el avión se controla como siempre y el mundo va más lento que antes.
+- **LAS ISLAS:** batalla en tierra en Puerto San Carlos, con soldados que se mueven cada uno por su cuenta y vehículos y construcciones que se rompen. No da puntos ni te tiran.
+- **Supersónico, con UPGRADE:** efectos nuevos: vapor alrededor del avión y sobre las alas, la nube que revienta al cruzar Mach 1 y el golpe que corre por el agua.
+- **Niebla, con UPGRADE:** toma el color de cada cielo y el radar del buque la ilumina al pasar. El color, en LAS ISLAS, sigue igual.
+- **Explosiones:** las de cerca se ven enteras: la niebla y las nubes ya no las tapan.
+- **Relevo:** los restos del avión derribado quedan donde cayó y no siguen a la cámara.
+- **Cámara:** en el pasillo ya no queda bajo la tierra.
+- **Horizonte:** desde 1500 m, el campo ya no hace ruido de televisor.
+- **Falla conocida, de antes:** en LAS ISLAS, una bomba soltada sobre un terreno más alto que el blanco puede no romper nada.
+
 ## 0.36.0 — 24/12/2026 (Steam BuildID: 27663945)
 
 Reemplaza a la 0.35.0 y trae todo lo suyo. Probada en una Mac. En Windows y con mandos de verdad, todavía no.
