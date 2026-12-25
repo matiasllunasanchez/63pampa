@@ -37,6 +37,7 @@
     "romper": "electron tools/fixture_romper.js",
     "lint:state": "node tools/lint_state.js",
     "check": "npm run syntax && npm run lint:state && npm run lint:layers && npm run build:game && npm run unit && npm run regresion && npm run feel && npm run smoke && npm run cine && npm run libro",
+    "rendimiento": "node tools/rendimiento.js",
     "check:conocidos": "npm run tutorial ; npm run maniobras ; npm run rasante ; npm run caza ; npm run build:web && SMOKE_SRC=\"$PWD/dist-web/index.html\" npm run smoke:web",
     "regresion": "node --test tools/regresion.mjs tools/logros_juego.mjs",
     "hooks": "git config core.hooksPath tools/hooks",

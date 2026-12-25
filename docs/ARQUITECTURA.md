@@ -389,6 +389,7 @@ Lo que queda es genuinamente el pegamento:
 | `unit` | la física pura, con casos de borde (`node:test`, cero dependencias) |
 | `feel` | la *sensación* — importa las fórmulas REALES de `core/physics.js`, no las re-implementa |
 | `smoke` | abre el juego en Electron y falla si el canvas queda en blanco, **deja de cambiar**, no suena o tira error de consola — en menú, PASILLO, derribado, ARENA, combate y mouse. Con three.js cargado (siempre en Electron y en el build web) entra a la fase ARENA nueva, no al fallback en riel de `momentum.js` |
+| `rendimiento` | **el juego no se puso más pesado que la última versión con tag** (24/12). Corre las dos intercaladas en seis escenas, escondidas y mudas, y si algo empeoró dice en qué función. Unos 8 minutos con la Mac libre: antes de cada versión o después de un trabajo pesado, nunca al commitear. No reemplaza el `rendimiento.txt` de Windows (`tools/rendimiento.js`) |
 | `build:web` + `smoke:web` | lo mismo sobre el build web autocontenido |
 
 Y los **fixtures**, que corren aparte porque son minutos de juego real:

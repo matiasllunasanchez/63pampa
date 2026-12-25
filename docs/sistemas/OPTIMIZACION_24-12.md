@@ -105,7 +105,7 @@ el quilombo, y recién entonces 2, 6 y 7. Uno por vez, con medición antes y des
 **Para mantenerlo optimizado:** un comando nuevo (`npm run rendimiento`) con seis escenas fijas: PATRIA, RASANTE, ataque de la etapa 3, buque
 dañado, LAS ISLAS y CICLO.
 
-- Guarda números de referencia y dice qué empeoró, cuánto y en qué función.
+- Dice qué empeoró, cuánto y en qué función. (Hecho: ver el final.)
 - Para tolerar una Mac cargada, corre la versión de referencia y la de hoy intercaladas y compara entre ellas. Si hay otro juego abierto, espera.
 - Se corre antes de cada versión y cuando un chat termina algo pesado. Nunca al commitear.
 
@@ -170,3 +170,16 @@ Se buscó qué suma los ~1,6 ms por cuadro que aparecen al pegarle al buque. **N
 - **Los seis arreglos de e1c0f68d no aceleran este tramo.** Intercalado con CPU ÷4, tres pares: 14 a 20 ms antes y 14 a 19 después. Lo que sí se
   confirma es el tirón de 94 a 100 ms de la lámina, que ya no está.
 - **La carga de la Mac mueve estos números más que cualquier arreglo que queda:** la misma versión dio de 7,5 a 9,8 ms según el momento.
+
+## `npm run rendimiento` (24/12)
+
+Compara la carpeta de hoy con la última versión con tag, en seis escenas, con ventanas escondidas y mudas. Tarda unos 8 minutos con la Mac libre;
+si algo da distinto, lo confirma con cuatro rondas más. `tools/rendimiento.js` (las copias, la espera y la cuenta) y `tools/rendimiento_escenas.js`.
+
+- **Las dos versiones vuelan lo mismo:** el juego recibe un reloj de cuadros contados y el mismo azar. Con el reloj real, PATRIA mostraba otra cosa en
+  cada pasada y la memoria iba de 186 a 389 KB sin tocar nada.
+- **No acusa de más:** la v0.35.0 contra sí misma, tres rondas, no dio ningún «peor» en las seis escenas (`--mismo`).
+- **Encuentra lo que empeora:** con el dibujo del buque 0,6 ms más lento en una copia, acusó solo al buque (2,1 → 2,9 ms), dejó PATRIA en «igual» y
+  nombró `drawBuqueNuevo` (`--freno`).
+- **No molesta:** si alguien abre el juego o graba un video, corta la pasada en el acto y espera un minuto de calma.
+- **Lo que no ve:** Windows, lo que tarda la placa y las cargas. Un cambio menor a 0,3 ms o al 15 % del cuadro típico lo da por igual.
