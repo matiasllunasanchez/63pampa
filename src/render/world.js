@@ -6,6 +6,7 @@
 // sol, nubes, islas) y los loops de entidades del jugador siguen inline en el orquestador.
 
 import { upgrade } from '../core/upgrade.js';
+import { clima, enLasIslas } from './climas_nuevos.js';
 import { MAR, marNuevoListo, pintaMarNuevo, alturaMarNuevo, cuantoFondo } from './mar_nuevo.js';
 import { sombraVolador } from './sombras.js';
 import { dibujarFauna } from './fauna.js';
@@ -746,6 +747,26 @@ const FOG_C = '#7d8d96';
 const FOG_MID = '#6b7a83';
 const FOG_DEEP = '#586771';
 const FOG_RGB = hex2rgb(FOG_C), FOG_MID_RGB = hex2rgb(FOG_MID), FOG_DEEP_RGB = hex2rgb(FOG_DEEP);
+// LA NIEBLA TOMA EL COLOR DEL CIELO (25/12, UPGRADE `cielo`, a prueba): los tres grises se mezclan con el aire lejano del clima (`b2`) y despues cada uno
+// vuelve a SU luminancia. Cambia el tono, no el brillo ni ningun alfa: tapa lo mismo y el tablero se lee igual. LAS ISLAS siguen con la suya.
+// (Un resplandor mas, alrededor del sol, se probo y no se notaba: ya esta la aureola del cielo)
+export const NIEBLA = { tinte: 0.5 };
+const FOG_GRIS = { c: FOG_C, a: FOG_RGB, b: FOG_MID_RGB, d: FOG_DEEP_RGB };
+let fogT = FOG_GRIS, fogDe = null, fogK = -1;
+const aLineal = v => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+const aPantalla = v => Math.round(255 * Math.min(1, v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055));
+const lumLineal = c => c[0] * 0.2126 + c[1] * 0.7152 + c[2] * 0.0722;
+export function tinteNiebla(gris, aire, k) {
+  const m = gris.map((v, i) => aLineal(v + (aire[i] * 255 - v) * k)), q = lumLineal(gris.map(aLineal)) / lumLineal(m);
+  return m.map(v => aPantalla(v * q));
+}
+function coloresNiebla() {   // (una vez por cuadro; solo rehace la cuenta si cambio el clima)
+  if (!upgrade('cielo') || enLasIslas()) { fogT = FOG_GRIS; fogDe = null; return; }
+  const cl = clima(); if (cl === fogDe && fogK === NIEBLA.tinte) return;
+  fogDe = cl; fogK = NIEBLA.tinte;
+  const t = g => tinteNiebla(g, cl.b2, fogK), a = t(FOG_RGB);
+  fogT = { c: 'rgb(' + a.join(',') + ')', a, b: t(FOG_MID_RGB), d: t(FOG_DEEP_RGB) };
+}
 const FOG_BLEND = 3.5;   // unidades de mundo para pasar de "adentro" a "arriba del techo"
 // EL FILO DEL TECHO. Estas dos son la diferencia entre niebla y una losa gris: la cubierta vista
 // desde arriba terminaba en una RECTA de lado a lado con una banda clara encima, y eso no se lee
@@ -831,7 +852,7 @@ function fogInside() {
  *  con corte duro, que es la otra mitad de por que la niebla parecia un bloque. Mismo criterio que
  *  `groundCol` para el suelo: la niebla no tiene bandas, tiene profundidad. */
 function fogCol(f) {
-  const [a, b, t] = f < 0.5 ? [FOG_RGB, FOG_MID_RGB, f / 0.5] : [FOG_MID_RGB, FOG_DEEP_RGB, (f - 0.5) / 0.5];
+  const [a, b, t] = f < 0.5 ? [fogT.a, fogT.b, f / 0.5] : [fogT.b, fogT.d, (f - 0.5) / 0.5];
   return 'rgb(' + (a[0] + (b[0] - a[0]) * t | 0) + ',' + (a[1] + (b[1] - a[1]) * t | 0) + ',' + (a[2] + (b[2] - a[2]) * t | 0) + ')';
 }
 
@@ -840,7 +861,7 @@ function fogCol(f) {
 const LINT_PASOS = 6;
 function filaLinterna(y, c, hw, bw, aOut, aIn) {
   const x0 = -70, x1 = W + 70, iL = c - hw, iR = c + hw, oL = iL - bw, oR = iR + bw;
-  const tramo = (a, b, al) => { const l = Math.max(x0, a), r = Math.min(x1, b); if (r > l && al > 0.002) { ctx.globalAlpha = al; px(l, y, r - l, rowH, FOG_C); } };
+  const tramo = (a, b, al) => { const l = Math.max(x0, a), r = Math.min(x1, b); if (r > l && al > 0.002) { ctx.globalAlpha = al; px(l, y, r - l, rowH, fogT.c); } };
   tramo(x0, oL, aOut); tramo(oR, x1, aOut); tramo(iL, iR, aIn);
   for (let i = 0; i < LINT_PASOS; i++) {
     const u = (i + 0.5) / LINT_PASOS, s = u * u * (3 - 2 * u), al = aOut + (aIn - aOut) * s, w = bw / LINT_PASOS;
@@ -854,6 +875,7 @@ export function drawFog() {
   // difuminado en vez de encenderse en un metro (ver fogFade en systems/fog.js).
   const fade = fogFade();
   if (fade <= 0.002) return;
+  coloresNiebla();
   const inside = fogInside();
   const yEnd = rowEnd();
   const vis = fogVis();
@@ -933,7 +955,7 @@ export function drawFog() {
       // ...SALVO EN UN CAÑON, donde arriba del horizonte no hay cielo sino ROCA A TREINTA METROS
       // (ver FOG_CALLE). El perfil vive en systems/fog.js porque es puro y ahi se puede probar.
       const t = Math.max(0, Math.min(1, (HOR - y) / FOG_CALLE));
-      filaCanon(y, 1, FOG_C, c => velo * alfaCielo(u, t, c));
+      filaCanon(y, 1, fogT.c, c => velo * alfaCielo(u, t, c));
     }
   }
   ctx.globalAlpha = 1;

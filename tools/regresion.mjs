@@ -1876,3 +1876,16 @@ test('mando, REGULADOR: con R3 la diagonal mueve la potencia y no rola ni pide p
     pon(0.9, -0.5); assert.ok(inp.rollAx && !inp.gasAx, 'sin R3 cambio el rolido');
   } finally { r3(false); axes.fill(0); cuadros(2); nav.getGamepads = antes; cfg.vert = vert0; w.__trailerInmortal = false; cuadros(120); }
 });
+
+// (25/12, la niebla toma el color de cada cielo) SOLO el tono: con otro brillo taparia distinto y el tablero se leeria peor
+test('NIEBLA: teñida con cualquier cielo conserva el brillo de cada gris', async () => {
+  const { tinteNiebla, NIEBLA } = await import('../src/render/world.js'), { clima } = await import('../src/render/climas_nuevos.js'), { cfg } = await import('../src/core/state.js');
+  const lin = v => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4, lum = c => lin(c[0]) * 0.2126 + lin(c[1]) * 0.7152 + lin(c[2]) * 0.0722, era = cfg.sky;
+  try {
+    for (const sky of ['dusk', 'dawn', 'clear', 'sun', 'cloudy', 'storm', 'night', 'moon']) { cfg.sky = sky;
+      for (const g of [[125, 141, 150], [107, 122, 131], [88, 103, 113]]) {
+        const t = tinteNiebla(g, clima().b2, NIEBLA.tinte), d = Math.abs(lum(t) / lum(g) - 1);
+        assert.ok(d < 0.015, `${sky}: ${g} → ${t} cambia el brillo ${(d * 100).toFixed(1)} %`); assert.notDeepEqual(t, g, sky + ': no tomo el color del cielo');
+      } }
+  } finally { cfg.sky = era; }
+});
