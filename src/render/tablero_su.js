@@ -11,6 +11,8 @@
 // radar redondo y el arma con tres pulsadores. Los demas botones son de adorno: apagados siempre, sin nombre.
 //
 // LO QUIETO VA HORNEADO (K.horno): panel, adornos, caras, numeros y vidrios. Por cuadro van agujas, numeros y luces.
+import { DAL, DAL_COL } from '../core/daltonico.js';
+import { signo, rombo } from './daltonico.js';
 import { ventanaKm, cajaKm } from './ventana_km.js';
 import { tinteMetal, filoMetal } from './unaImagen.js';
 import { ctx as LIENZO, DW as W, DH as H, U, SC, fuenteCruda } from './ctx.js';
@@ -272,7 +274,7 @@ function rumbo(x, y, w, b) {
   linF([[x + 2, yb], [x + w - 2, yb]], VF.md, 0.5); linF([[xc - 1.6, yb + 2.6], [xc, yb + 0.4], [xc + 1.6, yb + 2.6]], VF.luz, 0.8);
   if (b.obj == null) return;
   const c = b.rojo ? VF.roja : VF.amb, q = Math.max(x + 4, Math.min(x + w - 4, xc + dif(b.obj) * G)), yt = y + 4.4;
-  brasa('flecha' + c, q, yt, 4.5, 5.5, 4.5, 2.5, () => { ctx.fillStyle = c; glow(c, 1); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-2.2, -3); ctx.lineTo(2.2, -3); ctx.fill(); });
+  brasa('flecha' + c + DAL.on, q, yt, 4.5, 5.5, 4.5, 2.5, () => { ctx.fillStyle = c; glow(c, 1); if (DAL.on && b.rojo) { rombo(ctx, 0, 0.4, Math.PI / 2, 4.4, 1.9); return; } ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-2.2, -3); ctx.lineTo(2.2, -3); ctx.fill(); });
 }
 /** (25/12) LOS KM, en su ventanita sobre el canto de la pantalla (render/ventana_km.js): abajo se encimaban con el horizonte. */
 function kmSu(cx, y, b) {
@@ -290,7 +292,8 @@ function horizonte(cx, cy, w, h) {
   ctx.strokeStyle = VF.md; ctx.lineWidth = 0.6; sinGlow(); ctx.beginPath(); for (const q of [-5, 5]) { ctx.moveTo(-6, q); ctx.lineTo(-3, q); ctx.moveTo(3, q); ctx.lineTo(6, q); } ctx.stroke(); ctx.restore();
   linF([[cx - 6, cy], [cx - 2.4, cy], [cx - 1.2, cy + 1.6], [cx, cy], [cx + 1.2, cy + 1.6], [cx + 2.4, cy], [cx + 6, cy]], VF.luz, 0.9);
 }
-const COL_ALT = { mal: () => (late(4) ? VF.roja : '#d8341c'), radar: () => (late(4) ? VF.luz : VF.md), suelta: () => VF.luz, bajo: () => VF.amb, '': () => VF.cl };
+const COL_ALT = {   // (con el modo daltonico, `radar` va en azul: ver altura)
+  mal: () => (late(4) ? VF.roja : '#d8341c'), radar: () => (late(4) ? VF.luz : VF.md), suelta: () => VF.luz, bajo: () => VF.amb, '': () => VF.cl };
 /** La columna de la altura con su resplandor: de una columna entera horneada, la punta de arriba y lo que haga falta del pie. */
 function columna(bx, by, bh, val, c) {
   const k = escala(), m = 1.5, hv = bh * val; if (!(hv > 0)) return;
@@ -300,7 +303,7 @@ function columna(bx, by, bh, val, c) {
   ctx.drawImage(im, 0, 0, w, punta, x, top / k, w / k, punta / k); ctx.drawImage(im, 0, H1 - (alto - punta), w, alto - punta, x, (top + punta) / k, w / k, (alto - punta) / k);
 }
 function altura(x, y, o, d) {
-  const L = SU_TERCIO, falla = d.falla.alt | 0, c = COL_ALT[o.est]();
+  const L = SU_TERCIO, falla = d.falla.alt | 0, dalR = DAL.on && o.est === 'radar', c = dalR ? (late(4) ? DAL_COL.radarClaro : DAL_COL.radar) : COL_ALT[o.est]();
   if (falla >= 3) { ctx.save(); ctx.translate(x + 4, y); rajas(); ctx.restore(); noFunciona(x + L / 2, y + 12.4, L - 6); return; }
   seg7(o.txt, x + L - 4, y + 4.2, 9.4, c, 3); txtF('m', x + L - 4, y + 18.6, 4, VF.md, 'right');
   // LA REGLA: la altura llena la columna; a su derecha, lo que hay en cada altura
@@ -308,8 +311,13 @@ function altura(x, y, o, d) {
   const val = lim(o.val + (o.tiembla || 0) * 0.3);
   ctx.fillStyle = VF.off; ctx.fillRect(bx, by - bh, 2.8, bh); columna(bx, by, bh, val, c);
   for (const [a, b, col] of o.zonas || []) tramo(bx + 3.2, 0.9, a, b, col === K.rojo ? VF.roja : col === K.suelta ? (late(3) ? VF.luz : VF.cl) : VF.amb);   // agua, rasante y la altura de soltar
+  if (DAL.on) {   // EL MODO DALTONICO: dientes en el tramo de peligro, y el signo del aviso
+    for (const [a, b, col] of o.zonas || []) if (col === K.rojo) { const n = Math.max(2, Math.round((Y(a) - Y(b)) / 0.9)), p = (Y(a) - Y(b)) / n; ctx.fillStyle = DAL_COL.peligro; for (let i = 0; i < n; i++) { const q = Y(b) + i * p; ctx.beginPath(); ctx.moveTo(bx + 3, q); ctx.lineTo(bx + 5.6, q + p / 2); ctx.lineTo(bx + 3, q + p); ctx.fill(); } }
+    const s = o.est === 'mal' ? 'mal' : o.aviso || (o.est === 'radar' || o.est === 'suelta' ? o.est : '');
+    if (s) { ctx.save(); ctx.translate(x + (d.fija ? 20.6 : 16), y + 17); ctx.scale(1.25, 1.25); signo(ctx, s, s === 'radar' ? DAL_COL.radarClaro : s === 'mal' ? '#ffffff' : VF.amb); ctx.restore(); }
+  }
   if (o.radar) {   // la zona de radar: del techo para arriba, se levanta con el escaneo
-    const h = o.radar.desde + (1 - o.radar.desde) * lim(o.radar.crece); ctx.globalAlpha = o.radar.on ? (late(4) ? 0.95 : 0.55) : 0.45; tramo(bx + 3.2, 0.9, o.radar.desde, h, VF.cl); ctx.globalAlpha = 1;
+    const h = o.radar.desde + (1 - o.radar.desde) * lim(o.radar.crece); ctx.globalAlpha = o.radar.on ? (late(4) ? 0.95 : 0.55) : 0.45; tramo(bx + 3.2, 0.9, o.radar.desde, h, DAL.on ? DAL_COL.radar : VF.cl); ctx.globalAlpha = 1;
     linF([[bx - 0.6, Y(o.radar.desde)], [bx + 6.4, Y(o.radar.desde)]], VF.luz, 0.8); txtF('RADAR', x + L - 4, y + 23.4, 3.8, o.radar.on ? c : VF.md, 'right');
   }
   // las marcas sueltas: el limite del RASANTE, el salto al buque, las nubes (una nubecita) y los bordes de la zona de gasto
@@ -336,7 +344,7 @@ function pantalla(x, y, d) {
   });
   if (run.boost) tercio(x, y, L, VF.cl);
   // se prende SOLO el tercio que avisa
-  if (falla >= 3) tercio(xa, y, L, '#8a2a1e'); else if (a.est === 'mal') tercio(xa, y, L, parpa(3)); else if (falla) tercio(xa, y, L, late(2) ? '#d08a2e' : '#7a5120'); else if (a.aviso === 'suelta' || (a.aviso === 'radar' && late(4))) tercio(xa, y, L, VF.cl); else if (d.fija) tercio(xa, y, L, VF.amb);
+  if (falla >= 3) tercio(xa, y, L, '#8a2a1e'); else if (a.est === 'mal') tercio(xa, y, L, parpa(3)); else if (falla) tercio(xa, y, L, late(2) ? '#d08a2e' : '#7a5120'); else if (a.aviso === 'suelta' || (a.aviso === 'radar' && late(4))) tercio(xa, y, L, !DAL.on ? VF.cl : a.aviso === 'radar' ? DAL_COL.radar : VF.amb); else if (d.fija) tercio(xa, y, L, VF.amb);
 }
 
 // ---- EL RADAR PROPIO Y EL DETECTOR ----------------------------------------------------------------------------------------

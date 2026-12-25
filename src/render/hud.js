@@ -103,6 +103,8 @@ import { siluetaAvion } from './plane.js';
 import { dibujaHoja } from './cuadro.js';   // (21/12) las hojas gigantes, desde su bitmap
 import { esNoche } from '../data/noche.js';
 import { upgrade } from '../core/upgrade.js';
+import { DAL, DAL_COL } from '../core/daltonico.js';   // (25/12) el modo daltonico: colores que se separan, y un dibujo en cada aviso
+import { lampDal, dientes, rombo, signoFila } from './daltonico.js';
 import { drawPanelExo, drawTableroExo, cajasExo } from './tablero_exocet.js';   // (23/12) el del misil que volas
 import { drawPanelSu, drawTableroSu, SU_TERCIO, SU_ANCHO, kitSu } from './tablero_su.js';   // (22/12) el tablero negro del Super Etendard
 import * as alta from './barra_alta.js';   // (22/12) la chapa de la fila de arriba, los misiles y la escuadrilla
@@ -1025,7 +1027,11 @@ const prestaSu = () => ({ kmTxt: kmTxtBru, kmCaja: c => anota('brujula', c.x, c.
   enFoco: id => (focoK.get(id) || 0) > 0 || sinEtiqueta.includes(id) });
 const tinteNoche = n => skyFila ? TINTE_SKY : n.tablero;
 /** LA LUZ DE NOCHE DEL TABLERO, despues de dibujar el HUD (game.js): el ambar de siempre o, en los Skyhawk, la lamparita de cada reloj. */
-export function luzDeNoche(n) { if (!n) return; lamparasDeNoche(n); cieloDeNoche(); }
+export function luzDeNoche(n) { if (!n) return; lamparasDeNoche(n); cieloDeNoche(); lampDalNoche(); }
+/** (el modo daltonico) la lamparita prendida del altimetro es una luz: la noche no la apaga. */
+function lampDalNoche() {
+  const x = xVuelo(2); if (DAL.on && avisoDal && !suFila && !enCabina() && placas.some(c => c.x === x && c.y === CUADROS_Y)) lampDal(x, CUADROS_Y, CUADRO, avisoDal, hornoHud);
+}
 /** (UNA SOLA IMAGEN) De noche la claridad del cielo cae sobre las placas y el marco del piloto DESPUES de las lamparas, mas baja que en la
  *  chapa. No toca lo que asoma en las esquinas (la luz de la Chancha, el escudo, la brujula chica) ni los relojes en alarma. */
 const CIELO_PLACA = 0.6;
@@ -1784,7 +1790,7 @@ function columnaA() {
     const est = down ? 'caido' : rojo ? 'falla' : base ? (base.cola ? 'cola' : 'taller') : sqVistas.has(i) ? 'falla' : vuela ? 'vuela' : 'activo', E = SQ_EST[est], late = est === 'taller' ? parpadeo(1 - base.t / BASE_T) : 1;
     if (su) {
       if (!vuela && i < n - 1) { ctx.fillStyle = 'rgba(63,181,69,0.25)'; ctx.fillRect(xf + 0.6, cy + R / 2 - 0.1, wf - 1.2, 0.2); }
-      renglonTubo(i, cy, VF[E.tubo] || E.tubo, down, late, vuela, xf, wf, R);
+      renglonTubo(i, cy, VF[E.tubo] || E.tubo, down, late, vuela, xf, wf, R, false, E.signo);
     } else renglonPintado(i, cy, E, down, late, vuela, xf, wf, R);
     if (vuela) alta.flecha(X - 0.3, cy, SQ_EST.vuela.luz);   // la flecha, desde afuera
     luces[i] = E.luz;
@@ -1800,8 +1806,8 @@ function columnaA() {
  *  apagado" y "lo pintado se pone del color de la luz". `luz`, la lamparita; `pinta`, el numero y el avion; `tubo`, el Super Etendard. El que vuela con
  *  fallas: su luz va en rojo, y el renglon y la flecha siguen en azul. */
 const SQ_EST = {
-  vuela: { luz: '#62c8ff', pinta: '#8fd2ff', tubo: '#a8e4ff' }, activo: { luz: '#7dff8a', pinta: '#8fb765', tubo: 'cl' }, falla: { luz: '#ff4a2a', pinta: '#d9563c', tubo: 'roja' },
-  cola: { luz: '#ffd23c', pinta: '#e9b93f', tubo: '#ffd23c' }, taller: { luz: '#ffd23c', pinta: '#e9b93f', tubo: '#ffd23c' },
+  vuela: { luz: '#62c8ff', pinta: '#8fd2ff', tubo: '#a8e4ff' }, activo: { luz: '#7dff8a', pinta: '#8fb765', tubo: 'cl' }, falla: { luz: '#ff4a2a', pinta: '#d9563c', tubo: 'roja', signo: 'falla' },
+  cola: { luz: '#ffd23c', pinta: '#e9b93f', tubo: '#ffd23c', signo: 'cola' }, taller: { luz: '#ffd23c', pinta: '#e9b93f', tubo: '#ffd23c', signo: 'cola' },
   caido: { luz: null, pinta: '#696f72', tubo: '#2c6a3a' },
 };
 /** Un renglon: el centro del numero, del avion y de la lamparita desde el borde del hueco; `L`, el largo del avion; `NEGRO`, la silueta del caido. */
@@ -1824,7 +1830,7 @@ function parpadeo(u) {
   return Math.max(0, Math.min(1, 1 + 2.6 * Math.cos(fase * Math.PI * 2)));
 }
 /** UN RENGLON DE LA REPISA: el numero y el avion en pintura gastada, y su lamparita. El que vuela, con la luz de la suya sobre la chapa. */
-function renglonPintado(i, cy, { luz, pinta }, down, late, vuela, xf, wf, R, peru) {
+function renglonPintado(i, cy, { luz, pinta, signo }, down, late, vuela, xf, wf, R, peru) {
   const P_ = SQ_P, xs = xf + P_.AVION, lx = xf + P_.LUZ, col = alta.pintado(pinta, 0.35);   // (de noche la alumbra su propia lamparita: apenas se tiñe)
   if (vuela) alta.bañoLuz(xf, cy - R / 2, wf, R, lx, SQ_EST.vuela.luz);
   if (peru) alta.banderaPeru(xf + P_.NUM, cy, down); else alta.numeroPintado(i + 1, xf + P_.NUM, cy, col, uiFont(NUMEROS.fam, 5, ''));
@@ -1832,15 +1838,17 @@ function renglonPintado(i, cy, { luz, pinta }, down, late, vuela, xf, wf, R, per
   if (down) tacha(xs - 0.2, cy, col);
   if (late < 1) alta.lamparita(lx, cy, null);
   if (late > 0) { ctx.save(); ctx.globalAlpha *= late; alta.lamparita(lx, cy, luz); ctx.restore(); }
+  if (DAL.on) signoFila(lx, cy, signo);
 }
 /** …y en el tubo del Super Etendard, todo encendido. */
-function renglonTubo(i, cy, col, down, late, vuela, xf, wf, R, peru) {
+function renglonTubo(i, cy, col, down, late, vuela, xf, wf, R, peru, signo) {
   const P_ = SQ_P, xs = xf + P_.AVION, lx = xf + P_.LUZ;
   if (vuela) alta.bañoLuz(xf, cy - R / 2, wf, R, lx, SQ_EST.vuela.luz);
   if (peru) alta.banderaPeru(xf + P_.NUM, cy, down); else { ctx.font = kitSu.fT(5.4); ctx.textAlign = 'center'; ctx.fillStyle = col; ctx.fillText(String(i + 1), xf + P_.NUM, cy + 1.75); ctx.textAlign = 'left'; }
   alta.avion(xs, cy, peru ? 4.9 : 5.6, col, { alto: 4.5, hueco: down, cual: peru && 'mirage' });
   if (down) { tacha(xs, cy, col); return; }
   if (late > 0) { ctx.save(); ctx.globalAlpha *= late; alta.punto(lx, cy, 0.85, col, 0.8); ctx.restore(); }
+  if (DAL.on) signoFila(lx, cy, signo);
 }
 /** LOS DOS DEL PERU, arriba de la columna y en la misma repisa: la banderita en vez del numero, la luz segun la salud del avion (verde, amarilla, roja
  *  que titila; apagada, el que cayo) y al pie la barra del tiempo que les queda. `yPie`: el canto de arriba de lo que tiene abajo. */
@@ -1851,7 +1859,7 @@ function filasPeruA(yPie) {
   h.mir.forEach((m, k) => {
     const cy = y + K + R * (k + 0.5), est = !m.vivo ? 'caido' : m.hp > 0.6 ? 'activo' : m.hp > 0.3 ? 'cola' : 'falla', late = est === 'falla' && Math.sin(run.t * 8) < -0.2 ? 0 : 1;
     const E = m.vivo && m.golpe && Math.sin(run.t * 40) > 0 ? { ...SQ_EST[est], pinta: '#ffffff', tubo: '#ffffff' } : SQ_EST[est];
-    if (su) renglonTubo(k, cy, VF[E.tubo] || E.tubo, !m.vivo, late, false, xf, wf, R, true); else renglonPintado(k, cy, E, !m.vivo, late, false, xf, wf, R, true);
+    if (su) renglonTubo(k, cy, VF[E.tubo] || E.tubo, !m.vivo, late, false, xf, wf, R, true, E.signo); else renglonPintado(k, cy, E, !m.vivo, late, false, xf, wf, R, true);
   });
   const by = y + 2 * (R + K) - 0.25; ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(xf + 1.2, by, wf - 2.4, 0.7); alta.barraLuz(xf + 1.2, by, wf - 2.4, 0.7, h.queda, LUZ.azul);
   if (su) alta.tuboVidrio(X, y, Wc, H);
@@ -3404,6 +3412,7 @@ function alTablero(x, y, fn, cy = 16) {
   return r;
 }
 
+let avisoDal = null;   // (el modo daltonico) lo que dice el marco del altimetro, para su lamparita
 function reloj(x, y, o) { if (SU) { SU[x === xVuelo(0) ? 'vel' : 'alt'] = o; return; } return alTablero(x, y, () => relojFila(x, y, o)); }
 // ---- LAS FALLAS EN LOS RELOJES (PLAN_FALLAS, modos sueltos; data/fallas.js) ----
 /** El grado de la falla `id` del avion que vuela (0 sano). Solo hay fallas en los modos sueltos. */
@@ -3441,9 +3450,11 @@ function escalaReloj(cx, cy, r, ang, zonas, met, o, R0, radarHasta, g = ctx) {
   for (let i = 0; i <= 12; i++) {
     const f = i / 12, larga = i % 3 === 0;
     const z = zonas.find(([d, h]) => f >= d && f <= h);
+    if (DAL.on && z && z[2] === P.warn) continue;   // (van los dientes)
     const col = z ? z[2] : larga ? (met ? met.h : ESCALA_LARGA) : (met ? met.s : ESCALA_COL);
     marcaFina(cx, cy, ang(f), larga ? r - 1.6 : r - 0.7, r + 0.6, larga ? 2 : 1, col, g);
   }
+  if (DAL.on) for (const z of zonas) if (z[2] === P.warn) dientes(g, cx, cy, r, ang, z[0], z[1]);
   // LAS MARCAS LARGAS: un punto de la escala que importa por si solo (Mach 1, el techo del radar).
   // Cruzan el aro para afuera y para adentro: se ven aunque caigan entre dos marcas comunes.
   for (const [f, col] of o.marcas || []) marcaFina(cx, cy, ang(f), r - 2.6, r + 1.2, 2, col, g);
@@ -3531,17 +3542,17 @@ function relojFila(x, y, o) {
       const tubo = Math.sin(t * 37) * Math.sin(t * 23) > 0.82 ? 0.55 : 1;   // el titileo cortito, de vez en cuando
       ctx.save(); ctx.lineCap = 'butt';
       ctx.globalCompositeOperation = 'lighter';
-      ctx.strokeStyle = RADAR_NEON_HALO;
+      ctx.strokeStyle = DAL.on ? DAL_COL.radarHalo : RADAR_NEON_HALO;
       ctx.globalAlpha = RADAR_BANDA_A * ((on ? 0.32 : 0.18) + resp * (on ? 0.3 : 0.14));
       ctx.lineWidth = 3.2; ctx.beginPath(); ctx.arc(cx, cy, rb, a0, a1); ctx.stroke();
       ctx.globalAlpha = RADAR_BANDA_A * (on ? 0.5 : 0.3) * tubo;
       ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(cx, cy, rb, a0, a1); ctx.stroke();
       ctx.globalCompositeOperation = 'source-over';
       ctx.globalAlpha = RADAR_BANDA_A * tubo;
-      ctx.strokeStyle = on && Math.sin(t * 14) > 0 ? RADAR_NEON_CLARO : RADAR_NEON;
+      ctx.strokeStyle = on && Math.sin(t * 14) > 0 ? (DAL.on ? DAL_COL.radarClaro : RADAR_NEON_CLARO) : DAL.on ? DAL_COL.radar : RADAR_NEON;
       ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(cx, cy, rb, a0, a1); ctx.stroke();
       // las chispitas que corren hacia arriba por la banda
-      ctx.globalAlpha = RADAR_BANDA_A; ctx.strokeStyle = RADAR_NEON_CLARO; ctx.lineWidth = 1.4;
+      ctx.globalAlpha = RADAR_BANDA_A; ctx.strokeStyle = DAL.on ? DAL_COL.radarClaro : RADAR_NEON_CLARO; ctx.lineWidth = 1.4;
       const n = 3, v = on ? 0.9 : 0.35;
       for (let k = 0; k < n; k++) {
         const u = ((t * v + k / n) % 1 + 1) % 1, f = R0.desde + (hasta - R0.desde) * u, a = ang(f);
@@ -3557,7 +3568,7 @@ function relojFila(x, y, o) {
   // LA ESCALA SE PINTA UNA VEZ (28/11, PLAN_OPTIMIZACION P4): las marcas, las marcas largas y las franjas no cambian de
   // un cuadro al otro (son ~110 marquitas por reloj); se dibujan en un lienzo aparte la primera vez y despues se pega
   // ese lienzo. Solo cuando se puede pegar al pixel exacto (ver `escalaGuardada`); si no, como siempre.
-  const claveEscala = escalaGuardable() ? JSON.stringify([x, y, o.metal || '', zonas, o.marcas || 0, o.franjas || 0,
+  const claveEscala = escalaGuardable() ? JSON.stringify([x, y, DAL.on, o.metal || '', zonas, o.marcas || 0, o.franjas || 0,
     R0 ? [R0.desde, radarHasta] : 0]) : null;
   if (!claveEscala || !escalaGuardada(claveEscala, x, y, g => escalaReloj(cx, cy, r, ang, zonas, met, o, R0, radarHasta, g))) {
     escalaReloj(cx, cy, r, ang, zonas, met, o, R0, radarHasta);
@@ -3783,6 +3794,7 @@ function naftaArco(x, y, o) {
     ctx.globalAlpha = o.carga[2]; ctx.strokeStyle = SUELTA_COL;
     ctx.beginPath(); ctx.arc(cx, cy, R - 1.7, ang(o.carga[0]), ang(o.carga[1])); ctx.stroke(); ctx.globalAlpha = 1;
   }
+  if (DAL.on) dientes(ctx, cx, cy, R, ang, 0, Math.min(1, o.bingo ?? 0.25));
   // las marcas cada cuarto (el cuarto de abajo en rojo: la reserva), y el BINGO con ruta
   for (let k = 0; k <= 4; k++) {
     const a = ang(k / 4), r0 = k === 4 ? R - 3.2 : R - 1.2;
@@ -4271,11 +4283,11 @@ function drawBrujula(x, y, b) {
     if (b.obj !== null) {
       const t = angDe(b.obj), tx = cx + Math.cos(t) * (r + 0.5), ty = cy + Math.sin(t) * (r + 0.5);
       const oc = b.rojo ? '#ff3b2a' : P.accent;   // (23/11: el blanco del Exocet ubicado, en ROJO)
-      ctx.fillStyle = oc; ctx.beginPath();
+      ctx.fillStyle = oc; if (DAL.on && b.rojo) rombo(ctx, tx, ty, t, 5.4, 2); ctx.beginPath(); if (!(DAL.on && b.rojo)) {
       ctx.moveTo(tx, ty);
       ctx.lineTo(tx - Math.cos(t - 0.5) * 4, ty - Math.sin(t - 0.5) * 4);
       ctx.lineTo(tx - Math.cos(t + 0.5) * 4, ty - Math.sin(t + 0.5) * 4);
-      ctx.closePath(); ctx.fill();
+      ctx.closePath(); ctx.fill(); }
     }
     kmBrujula(cx, y, b);
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
@@ -4312,6 +4324,7 @@ function brujulaChica(x, y, b) {
     ctx.strokeStyle = '#000'; ctx.lineWidth = 1.8; aguja();
     ctx.strokeStyle = col; ctx.lineWidth = 1.05; aguja();
     ctx.lineCap = 'butt';
+    if (DAL.on && b.rojo) { ctx.fillStyle = col; rombo(ctx, cx + c * r, cy + s * r, t, 2.6, 1.15); }
     ctx.fillStyle = col; ctx.beginPath(); ctx.arc(cx, cy, 0.75, 0, Math.PI * 2); ctx.fill();
   }
   // EL NORTE: la letra, clara, adentro del aro (encima de la aguja: siempre se lee)
@@ -7066,7 +7079,7 @@ export function drawHUD(h) {
     ...(altRojo || altTit ? { icoCol: altEnRojo ? P.warn : undefined } : {}),
     rafaga: run.rafagas ? { desde: fA(run.rafagas.desde), lleno: fA(run.rafagas.lleno), act: run.rafagas.act } : null,
     radar: radarOn ? { desde: fA(techo), crece: h.radarScan == null ? 1 : h.radarScan, on: enRadar } : null,
-    col: altRojo || altTit ? (altEnRojo ? P.warn : P.foam) : rozando ? (Math.sin(run.t * 30) > 0 ? P.warn : '#7d2f1e') : enRadar ? (latido ? RADAR_VERDE.punta : RADAR_VERDE.onda) : enSuelta ? SUELTA_COL : plane.y <= BANDA_ALT ? P.accent : P.foam,
+    col: altRojo || altTit ? (altEnRojo ? P.warn : P.foam) : rozando ? (Math.sin(run.t * 30) > 0 ? P.warn : '#7d2f1e') : enRadar ? (DAL.on ? DAL_COL.radarClaro : latido ? RADAR_VERDE.punta : RADAR_VERDE.onda) : enSuelta ? SUELTA_COL : plane.y <= BANDA_ALT ? P.accent : P.foam,
     zonas: [[0, fA(1.2), P.warn], [fA(1.2) + 0.01, fA(BANDA_ALT), P.accent]].concat(sa ? [[fA(sa[0]), fA(sa[1]), SUELTA_COL]] : []),
     // sin marca de techo FUERA DE RADAR: no hay techo (PLAN_NAFTA_ALCANCE N2)
     marcas: divNafta.concat(h.fueraRadar || h.sinRadar ? [] : [[fA(techo), RADAR_VERDE.eje]]).concat(sa ? [[fA(sa[0]), SUELTA_COL]] : [])
@@ -7078,8 +7091,9 @@ export function drawHUD(h) {
     // …y EL BORDE DE LA PLACA en verde, FIJO mientras estes en altura de soltar (se lee de reojo sin
     // buscar la aguja, como el borde del turbo en el velocimetro) y TITILANDO cuando ademas es el
     // momento de soltar: el mismo latido que la cinta y el estante.
-    borde: altRojo || altTit ? (altEnRojo ? P.warn : null) : h.sueltaYa ? (titilaSuelta() ? SUELTA_COL : null) : enRadar ? (latido ? RADAR_VERDE.punta : RADAR_VERDE.lejos) : enSuelta ? SUELTA_COL : null,
-    txt: String(Math.round(altVista)), uni: 'm', txtCol: altRojo || altTit ? (altEnRojo ? P.warn : P.dim) : rozando ? P.warn : enRadar ? RADAR_VERDE.punta : P.dim }, gAl));
+    borde: altRojo || altTit ? (altEnRojo ? P.warn : null) : h.sueltaYa ? (titilaSuelta() ? SUELTA_COL : null) : enRadar ? (DAL.on ? DAL_COL.radar : latido ? RADAR_VERDE.punta : RADAR_VERDE.lejos) : enSuelta ? SUELTA_COL : null,
+    txt: String(Math.round(altVista)), uni: 'm', txtCol: altRojo || altTit ? (altEnRojo ? P.warn : P.dim) : rozando ? P.warn : enRadar ? (DAL.on ? DAL_COL.radarClaro : RADAR_VERDE.punta) : P.dim }, gAl));
+  avisoDal = gAl >= 3 ? null : altRojo || altTit ? 'mal' : h.sueltaYa ? (titilaSuelta() ? 'suelta' : null) : enRadar ? 'radar' : enSuelta ? 'suelta' : null;
   // LA ALTURA TRABADA (LAS ISLAS desde arriba, autor 19/11: "marcar locked o un candado en el marcador de
   // altura"): desde la vista cenital la altura queda clavada, y el reloj lo dice con un CANDADO en la punta
   // de arriba a la derecha y el borde fijo en el color del candado
@@ -7186,6 +7200,7 @@ export function drawHUD(h) {
   }
   if (!enCabina() && !suFila) vidriosFila();
   bordesAvisos();   // el borde de la caja con cartel titila (19/11)
+  if (DAL.on && !suFila) alTablero(xVuelo(2), CUADROS_Y, () => lampDal(xVuelo(2), CUADROS_Y, CUADRO, avisoDal, hornoHud));   // (encima del marco)
   if (!enCabina() && !suFila) etiquetasFila(h);   // (17/12) el nombre de cada reloj, debajo
   // EN CABINA, LAS MANOS VAN DELANTE DE LOS RELOJES (21/11): la palanca tapaba el reloj de abajo al medio al reves
   // (el HUD va escalado a su grilla de diseño: las manos se dibujan en la del mundo, como la cabina)

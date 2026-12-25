@@ -26,6 +26,8 @@ import * as enemyArt from './enemies.js';
 import { drawMira, drawMiraBrillo, miraEsquinas, VERDE_LOCK } from './miras.js';
 import * as fuego from './fuego.js';
 import { miraBombaNueva, reglaBuque, SOLTA } from './mira_bombardeo.js';
+import { DAL, DAL_COL } from '../core/daltonico.js';
+import { flechasSolta } from './daltonico.js';
 import { nocheDe, luzNoche } from './noche.js';
 import { reflejoLuz, nucleoLuz } from './luces_enemigos.js';
 import { detras } from './oclusion.js';
@@ -688,7 +690,11 @@ export function reglaSuelta(cx, cy, armado, ejeD, previa, apM) {
   }
 }
 /** …y LA MIRA DE SOLTÁ, la verde que titila: la misma en los dos lados. */
-export function miraSuelta(cx, cy, a) { return drawMiraBrillo(cfg.mira, cx, cy, 22, (perfectoLate() ? 1 : PERFECTO.BAJA) * a, PERFECTO.COL, PERFECTO.NUCLEO); }
+export function miraSuelta(cx, cy, a) {
+  // (25/12, el modo daltonico) celeste, y con dibujo: cuatro flechas que se cierran sobre el blanco
+  if (DAL.on) { const r = drawMiraBrillo(cfg.mira, cx, cy, 22, (perfectoLate() ? 1 : 0.75) * a, DAL_COL.solta, DAL_COL.soltaNucleo); flechasSolta(cx, cy, 12, a, performance.now() / 1000); return r; }
+  return drawMiraBrillo(cfg.mira, cx, cy, 22, (perfectoLate() ? 1 : PERFECTO.BAJA) * a, PERFECTO.COL, PERFECTO.NUCLEO);
+}
 function ejesSuelta(h, vis) {
   if (blanco.z > BL.VISIBLE_Z || blanco.z < PZ) return;
   const armado = !!h.listo;

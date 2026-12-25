@@ -7,6 +7,8 @@
 import { ctx, SC } from './ctx.js';
 import { upgrade } from '../core/upgrade.js';
 import { proj } from '../core/fx.js';
+import { DAL, DAL_COL } from '../core/daltonico.js';
+import { flechasSolta } from './daltonico.js';
 import { zVista } from '../core/blanco.js';
 import { halo } from './fuego_nuevo.js';
 import { municionNueva, pieza } from './municion_nueva.js';
@@ -15,15 +17,17 @@ import { municionNueva, pieza } from './municion_nueva.js';
 export const SOLTA = { col: '#3dff5e', nucleo: '#c9ffd2' };
 export const miraBombaNueva = () => upgrade('fuego');
 const ESTADO = [{ c: '#e9eff0', rgb: [200, 216, 222], a: .62 }, { c: '#ffbe4d', rgb: [255, 178, 70], a: .92 }, { c: SOLTA.col, rgb: [70, 255, 110], a: 1 }], FILO = '#0a0d10';
+/** El color de cada estado. En el modo daltonico (25/12) el SOLTÁ va en celeste, y ademas lleva flechas. */
+const SOLTA_DAL = { c: DAL_COL.solta, rgb: DAL_COL.soltaRgb, a: 1 }, colorDe = est => (est === 2 && DAL.on ? SOLTA_DAL : ESTADO[est]);
 const seg = () => performance.now() / 1000, px1 = () => 1 / SC;
 /** El mismo trazo dos veces: el filo oscuro y la linea. El de SOLTÁ lleva el alma casi blanca y el verde por afuera, mas grueso. */
 function traza(hace, w, col, a, filo = .55) {
-  if (col === ESTADO[2].c) { for (const [c, q, v] of [[FILO, w + 3, .75], [col, w + 1.7, 1], ['#fffaf0', w * .8, 1]]) { ctx.globalAlpha = a * v; ctx.strokeStyle = c; ctx.lineWidth = q; hace(); ctx.stroke(); } return; }
+  if (col === ESTADO[2].c || col === SOLTA_DAL.c) { for (const [c, q, v] of [[FILO, w + 3, .75], [col, w + 1.7, 1], ['#fffaf0', w * .8, 1]]) { ctx.globalAlpha = a * v; ctx.strokeStyle = c; ctx.lineWidth = q; hace(); ctx.stroke(); } return; }
   ctx.globalAlpha = a * filo; ctx.strokeStyle = FILO; ctx.lineWidth = w + 2 * Math.max(px1(), .5); hace(); ctx.stroke(); ctx.globalAlpha = a; ctx.strokeStyle = col; ctx.lineWidth = w; hace(); ctx.stroke(); }
 
 /** LA CAIDA. `tr` = trayectoria(); `listo`: saldria si soltas ahora; `est`: 0 todavia no, 1 preparate, 2 soltá. */
 export function caidaNueva(tr, listo, est, aroR) {
-  if (!tr || !tr.pts.length) return; const E = ESTADO[est], T = seg(), late = est === 2 ? .72 + .28 * Math.sin(T * 6 * Math.PI * 2) : 1, a = (listo === false ? .5 : 1) * E.a;
+  if (!tr || !tr.pts.length) return; const E = colorDe(est), T = seg(), late = est === 2 ? .72 + .28 * Math.sin(T * 6 * Math.PI * 2) : 1, a = (listo === false ? .5 : 1) * E.a;
   const pts = tr.pts.map(p => proj(p.x, p.y, p.z)); if (tr.fin) pts.push(proj(tr.fin.x, tr.fin.y, tr.buque ? zVista(tr.fin.z) : tr.fin.z)); if (pts.length < 2) return;
   const l = [0]; for (let i = 1; i < pts.length; i++) l.push(l[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y)); const L = l[l.length - 1] || 1;
   const en = d => { let i = 1; while (i < l.length - 1 && l[i] < d) i++; const u = (d - l[i - 1]) / Math.max(1e-6, l[i] - l[i - 1]), p = pts[i - 1], q = pts[i]; return [p.x + (q.x - p.x) * u, p.y + (q.y - p.y) * u, q.x - p.x, q.y - p.y]; };
@@ -44,6 +48,7 @@ export function caidaNueva(tr, listo, est, aroR) {
     const r0 = est === 2 ? .52 : est ? .68 : .80; for (let i = 0; i < 4; i++) { const an = i * Math.PI / 2, q = Math.cos(an), s = Math.sin(an); traza(() => { ctx.beginPath(); ctx.moveTo(c.x + q * rx * r0, c.y + s * ry * r0); ctx.lineTo(c.x + q * rx * 1.16, c.y + s * ry * 1.16); }, g * 1.15, E.c, a * late); }
     if (w >= .5) { const v = (w - .5) / .5; ctx.globalAlpha = (1 - v) * a * .9; ctx.strokeStyle = E.c; ctx.lineWidth = 1.4 * (1 - v) + .5; arco(.2 + 1.35 * (1 - (1 - v) * (1 - v)), 0, 7); ctx.stroke(); }
     halo(c.x, c.y, rx * .55, E.rgb, (est === 2 ? .75 * late : est ? .45 : .22) * a);
+    if (DAL.on && est === 2) flechasSolta(c.x, c.y, rx + 2, a, T, Math.max(.45, ry / rx), Math.max(3, Math.min(6, rx * .2)));
     ctx.globalAlpha = 1; ctx.fillStyle = FILO; ctx.beginPath(); ctx.arc(c.x, c.y, 1.7, 0, 7); ctx.fill(); ctx.fillStyle = est ? '#fff6e6' : E.c; ctx.beginPath(); ctx.arc(c.x, c.y, 1.1, 0, 7); ctx.fill();
   }
   ctx.restore(); ctx.globalAlpha = 1;
@@ -52,7 +57,7 @@ export function caidaNueva(tr, listo, est, aroR) {
 /** SOBRE EL BUQUE: la regla de la distancia con la ZONA de suelta en el medio y dos flechas que vienen de afuera y se cierran sobre ella. `off` = cuanto
  *  les falta (px del mundo); `zona` = media zona; `est` como arriba; `alfa` = el fundido. La mira redonda del centro la pone render/blanco.js. */
 export function reglaBuque(cx, cy, { largo, zona, off, alto, est, alfa }) {
-  const E = ESTADO[est], T = seg(), late = est === 2 ? .7 + .3 * Math.sin(T * 6 * Math.PI * 2) : 1, x0 = cx + .5, y0 = cy + .5; ctx.save(); ctx.lineCap = 'butt';
+  const E = colorDe(est), T = seg(), late = est === 2 ? .7 + .3 * Math.sin(T * 6 * Math.PI * 2) : 1, x0 = cx + .5, y0 = cy + .5; ctx.save(); ctx.lineCap = 'butt';
   // la regla: se apaga hacia las puntas, con sus divisiones
   for (const d of [-1, 1]) { const g = ctx.createLinearGradient(x0 + d * zona, 0, x0 + d * largo, 0); g.addColorStop(0, 'rgba(232,238,240,.8)'); g.addColorStop(1, 'rgba(232,238,240,0)'); ctx.globalAlpha = alfa * .8; ctx.fillStyle = 'rgba(10,13,16,.35)'; ctx.fillRect(Math.min(x0 + d * zona, x0 + d * largo * .8), y0 - .9, largo * .8 - zona, 1.8); ctx.fillStyle = g; ctx.fillRect(Math.min(x0 + d * zona, x0 + d * largo), y0 - .35, largo - zona, .7);
     for (let i = 1; i <= 6; i++) { const x = x0 + d * (zona + (largo - zona) * i / 7), h = i % 2 ? 1.2 : 2.2; ctx.globalAlpha = alfa * .75 * (1 - i / 7.5); ctx.fillStyle = '#e8eef0'; ctx.fillRect(x - .3, y0 - h, .6, h * 2); } }

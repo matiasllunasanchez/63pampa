@@ -270,6 +270,7 @@ import { drawRedIslas, drawAmenazas } from './render/islas_radar.js';
 import { marca } from './core/marcas.js';
 import * as rendimiento from './render/rendimiento.js';   // (21/12) rendimiento.txt y el contador de FPS
 import { sigueCamara, UI_CORRE, conUI } from './render/temblor.js';
+import { DAL } from './core/daltonico.js';   // (25/12) el modo daltonico
 import { LOOK, pantalla as unaPantalla, luzTablero, cieloDelMetal } from './render/unaImagen.js';   // (21/12) UNA SOLA IMAGEN, de prueba
 // cuanto sol hay por cielo (el reflejo en los vidrios) y en que estados va la pantalla de UNA SOLA IMAGEN
 const SOL_CIELO = { sun: 1, clear: 1, dusk: 0.8, dawn: 0.9, cloudy: 0.3, storm: 0.1, night: 0.5, moon: 0.7 };
@@ -6222,6 +6223,9 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       { desc: 'optdCrt', label: () => T('optCrt'), opts: ['si', 'no'], names: yesNo, def: 'si',
         get: () => cfg.crt, set: v => { cfg.crt = v; document.body.classList.toggle('crt-si', v === 'si'); } },
       FILA_TEMBLOR,
+      // EL MODO DALTONICO (25/12, el autor: "Falta un modo daltonico al juego"): colores que se separan y un dibujo en cada aviso (core/daltonico.js)
+      { desc: 'optdDaltonico', label: () => T('optDaltonico'), opts: ['no', 'si'], names: () => [T('optNo'), T('optYes')], def: 'no',
+        get: () => (DAL.on ? 'si' : 'no'), save: 'rasante_daltonico', set: v => { DAL.on = v === 'si'; } },
 
       // EL SONIDO (18/10): MUSICA, AMBIENTE (el mundo y los enemigos) y UNIDAD (tu avion), data/mezcla.js
       { head: 'optSecSonido' },
