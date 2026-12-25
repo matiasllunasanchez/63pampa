@@ -14,7 +14,7 @@
 import './shim_dom.mjs';
 import { cuadros, tecla } from './shim_dom.mjs';
 import { LOOK as LOOK_UNA } from '../src/render/unaImagen.js';
-import { test } from 'node:test';
+import { test } from './partes.mjs';
 import assert from 'node:assert/strict';
 import { MODOS_NODE } from '../src/data/cuarentena.js';
 

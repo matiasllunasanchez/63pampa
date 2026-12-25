@@ -1,0 +1,7 @@
+#!/bin/sh
+# LA CORRIDA DIARIA (25/12/2026): con el primer commit del dia en `dev`, la regresion entera de fondo. No frena nada: si falla, avisa el
+# proximo commit. Ver tools/diaria.mjs
+[ "$(git symbolic-ref --short -q HEAD)" = dev ] || exit 0
+aca=$(cd "$(dirname "$0")/.." && pwd)
+git cat-file -e HEAD:tools/partes.mjs 2>/dev/null && [ -f "$aca/diaria.mjs" ] && node "$aca/diaria.mjs" larga
+exit 0

@@ -1,0 +1,9 @@
+#!/bin/sh
+# `main` SOLO RECIBE LO REVISADO (25/12/2026, el autor: "de que sirve correr tanto si hay fallas"). Vale para GitHub y para avanzar la rama de
+# esta maquina, que se hace asi y sin cambiar de rama:   npm run revisar && git push . dev:main
+aca=$(cd "$(dirname "$0")/.." && pwd)
+while read -r _ sha destino _; do
+  [ "$destino" = refs/heads/main ] || continue
+  node "$aca/diaria.mjs" revisado "$sha" || exit 1
+done
+exit 0

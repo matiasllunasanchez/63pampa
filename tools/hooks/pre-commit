@@ -1,22 +1,18 @@
 #!/bin/sh
-# EL PORTERO DE LOS COMMITS (5/12/2026, el autor: "Me desespera volver a errores viejos"): antes de cada commit que toque
-# src/ corre los tests de regresion (tools/regresion.mjs, ~25 s, el juego entero en Node). Si uno falla, no hay commit.
-# Instalado con `git config core.hooksPath tools/hooks` (npm run hooks). Saltearlo a sabiendas: git commit --no-verify
-if ! git diff --cached --name-only | grep -qE '^(src/|tools/regresion\.mjs|tools/shim_dom\.mjs|tools/hud_matriz\.mjs)'; then exit 0; fi
-echo "pre-commit: npm run regresion…"
-if ! npm run --silent regresion > /tmp/rasante_regresion.log 2>&1; then
-  grep -E '^✖|AssertionError' /tmp/rasante_regresion.log | head -20
-  echo "pre-commit: FALLO la regresion — commit frenado (log: /tmp/rasante_regresion.log)"
-  exit 1
+# EL PORTERO DE LOS COMMITS (5/12/2026, el autor: "Me desespera volver a errores viejos"). Desde el 25/12 hay dos ramas:
+#   dev   donde commitean todos: las pruebas rapidas (~10 s). La regresion entera corre una vez por dia, de fondo (post-commit)
+#   main  solo versiones terminadas: llega con todo revisado (pre-push); un commit directo ahi corre la regresion entera
+# Se prueba lo que se commitea, no la carpeta: lo que otro chat tiene a medio escribir no cuenta (tools/pruebas.mjs).
+# Instalado con `git config core.hooksPath tools/hooks` (npm run hooks).
+if ! git diff --cached --name-only | grep -qE '^(src/|package\.json|tools/[^/]*\.(js|mjs|py)$)'; then exit 0; fi
+aca=$(cd "$(dirname "$0")/.." && pwd)
+if ! git cat-file -e :tools/partes.mjs 2>/dev/null; then   # una rama de antes del 25/12: como siempre
+  node --test tools/regresion.mjs tools/logros_juego.mjs > /dev/null 2>&1 && HUD_RAPIDA=1 node --test tools/hud_matriz.mjs > /dev/null 2>&1 && exit 0
+  echo "pre-commit: FALLO la regresion o el HUD — commit frenado"; exit 1
 fi
-echo "pre-commit: regresion OK"
-# LA MATRIZ DEL HUD, version corta (17/12, el autor via DEMO: "no debe fallar, la UI completa debe ser consistente"): el peor
-# caso del HUD (escuadrilla de 8 con todas sus lenguetas, los Mirage del Peru, radar, SEA CAT, AMENAZA, pirueta) en dos
-# aviones; ~3 s. Si dos zonas se pisan o la escuadrilla se aprieta, no hay commit. La completa: npm run hud:matriz
-if ! HUD_RAPIDA=1 node --test tools/hud_matriz.mjs > /tmp/rasante_hud_matriz.log 2>&1; then
-  grep -E '^✖|AssertionError|×' /tmp/rasante_hud_matriz.log | head -20
-  echo "pre-commit: FALLO la matriz del HUD — commit frenado (log: /tmp/rasante_hud_matriz.log)"
-  exit 1
+node "$aca/pruebas.mjs" rapida indice || { echo "pre-commit: commit frenado"; exit 1; }
+if [ "$(git symbolic-ref --short -q HEAD)" = dev ]; then
+  node "$aca/diaria.mjs" aviso
 else
-  echo "pre-commit: matriz del HUD OK"
+  node "$aca/pruebas.mjs" regresion indice || { echo "pre-commit: commit frenado"; exit 1; }
 fi

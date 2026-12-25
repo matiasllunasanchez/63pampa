@@ -381,6 +381,20 @@ Lo que queda es genuinamente el pegamento:
 
 ## Las redes de seguridad (`npm run check` las corre todas)
 
+**Dos ramas (25/12).** Todos commitean en `dev`, en la misma carpeta, apenas algo está aprobado. `main` recibe solo versiones terminadas. No hay
+fallas conocidas: si una prueba falla, no hay versión. Todo corre con `tools/pruebas.mjs`, repartido en varios procesos y sobre una **copia** de lo
+que se commitea: lo que otro chat tiene a medio escribir no molesta ni tapa.
+
+| cuándo | qué corre |
+|---|---|
+| commit en `dev` | lo rápido: el juego arma, sintaxis, `unit`, capas y el HUD corto (`tools/hooks/pre-commit`) |
+| primer commit del día en `dev` | la regresión entera, de fondo y con **otro azar**. Si falla, avisa el commit siguiente y dice cómo repetirla igual (`tools/diaria.mjs`) |
+| antes de pasar a `main` | **todo**: `npm run revisar`, y después `git push . dev:main`, que avanza `main` sin cambiar de rama. Sin la revisión en verde de ese commit, `tools/hooks/pre-push` lo frena. No avanzarla con `git merge`: ese camino no pasa por el portero |
+| cuando quieras | `npm run regresion` y `npm run check` prueban la carpeta como está, sin commitear |
+
+El azar de las pruebas es fijo (`tools/partes.mjs`, `SEMILLA`). Una prueba nueva de la regresión saca `test` de `./partes.mjs`, no de `node:test`. Las
+que abren ventanas usan un perfil vacío (`tools/perfil_prueba.js`): no tocan tus partidas ni dependen de la corrida anterior.
+
 | comando | qué garantiza |
 |---|---|
 | `lint:state` | nadie reasigna un store compartido (los mutás, no los reemplazás) |
