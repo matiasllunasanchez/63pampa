@@ -3311,6 +3311,16 @@ test('vuelta real: la fase del escape tapa a la vuelta y no se anuncia', async (
   fases.setFases(null, 0); run.dist = 0;
 });
 
+test('tutorial: correr la meta (rutaX) adelanta la ruta sin tocar el odometro', async () => {
+  const fases = await import('../src/systems/fases.js');
+  fases.setFases([{ tipo: 'rasante', hasta: 0.85 }, { tipo: 'blanco', hasta: 1 }, { tipo: 'vuelta', hasta: 2 }], 1000);
+  run.dist = 600; run.rutaX = 0;
+  assert.equal(fases.tipo(), 'rasante'); assert.equal(fases.finVuelta(), 2000);
+  run.rutaX = 300;                                         // la charla acerco el buque 300 m
+  assert.equal(fases.tipo(), 'blanco'); assert.equal(run.dist, 600); assert.equal(fases.finVuelta(), 1700);
+  fases.setFases(null, 0); run.dist = 0; run.rutaX = 0;
+});
+
 test('vuelta real: las estrellas se llenan de golpe y bajan con el reloj que se pida', async () => {
   const est = await import('../src/systems/estrellas.js');
   const { EST_MAX, EST_PERDER_S } = await import('../src/data/tuning.js');

@@ -46,8 +46,10 @@ let tapa = null;
 export function tapar(f) { tapa = f ? { idx: -2, tipo: f.tipo || 'vuelta', hasta: Infinity, val: (k, fb) => (Object.prototype.hasOwnProperty.call(f, k) ? f[k] : fb) } : null; }
 export const tapada = () => !!tapa;
 
+/** Lo hecho de la ruta, en metros de la meta DECLARADA: el odometro mas lo que se corrio la meta (`run.rutaX`, la charla del tutorial). */
+const hecho = () => run.dist + (run.rutaX || 0);
 /** La fase vigente ahora mismo, o null (= manda el cfg plano). */
-export const vigente = () => tapa || faseAt(run.dist, objetivo, lista);
+export const vigente = () => tapa || faseAt(hecho(), objetivo, lista);
 
 /** ¿ESTA MISION SIGUE DESPUES DEL BUQUE? Es la pregunta que decide si el climax cierra la mision
  *  o si todavia falta volver, y por eso vive aca y no en game.js: la contesta la DATA.
@@ -78,12 +80,12 @@ export const hayVuelta = () => hayFases() && lista[lista.length - 1].hasta > 1;
 /** ¿YA SE VOLO TODO? Cierto cuando la corrida paso el ultimo `hasta` de una mision con vuelta: no
  *  queda fase, y eso quiere decir que llegaste a casa. En una mision sin fases es SIEMPRE falso —
  *  ahi el final lo sigue decidiendo el objetivo, como siempre. */
-export const llegaste = () => hayVuelta() && run.dist > objetivo * lista[lista.length - 1].hasta;
+export const llegaste = () => hayVuelta() && hecho() > objetivo * lista[lista.length - 1].hasta;
 
 /** EN QUE METRO SE TERMINA EL VUELO (0 si la mision no tiene vuelta). Lo pide el HUD para poder
  *  contar el regreso: sin este numero, la barra de objetivo sigue sumando pasada la meta y termina
  *  diciendo «2.8 / 2.2 km», que no es una ruta sino un error de lectura. */
-export const finVuelta = () => (hayVuelta() ? objetivo * lista[lista.length - 1].hasta : 0);
+export const finVuelta = () => (hayVuelta() ? objetivo * lista[lista.length - 1].hasta - (run.rutaX || 0) : 0);
 
 /** El TIPO vigente, o null. Es lo que preguntan los que solo quieren saber "¿esto es un filo?"
  *  sin pedir un valor — el HUD y las sondas, no los sistemas de juego. */
@@ -124,7 +126,7 @@ function techoFase(base) {
   const techoAnt = anterior ? anterior.val('radar', base) : base;
   if (!(techo < techoAnt)) return techo;                 // no baja: nada que rampear
   const desde = f.idx > 0 ? lista[f.idx - 1].hasta * objetivo : 0;
-  const t = Math.max(0, Math.min(1, (run.dist - desde) / FILO_RAMPA_M));
+  const t = Math.max(0, Math.min(1, (hecho() - desde) / FILO_RAMPA_M));
   return techoAnt + (techo - techoAnt) * t;
 }
 
@@ -183,7 +185,7 @@ export function dbg(cfg, radarAlt) {
     tipo: f ? f.tipo : null,
     hasta: f ? f.hasta : null,
     n: lista ? lista.length : 0,
-    p: objetivo > 0 ? +(run.dist / objetivo).toFixed(3) : null,
+    p: objetivo > 0 ? +(hecho() / objetivo).toFixed(3) : null,
     dist: Math.round(run.dist), obj: Math.round(objetivo),
     cfg: cfg ? { obstacles: cfg.obstacles, caza: cfg.caza, bombs: cfg.bombs } : null,
     obstacles: val('obstacles', cfg ? cfg.obstacles : null),

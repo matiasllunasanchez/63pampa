@@ -410,15 +410,15 @@ export function drawObjectiveBar(objectiveDist, objectiveShip, kind, vuelta, sol
   // mira para atras y los km bajan
   const reg = busca && busca.regreso != null ? busca.regreso : null;
   const flipR = flip;
-  const km = (reg != null ? reg * objectiveDist : Math.max(0, run.dist)) / 1000;
+  const km = (reg != null ? reg * objectiveDist : Math.max(0, run.dist + (run.rutaX || 0))) / 1000;   // (rutaX, 25/12: lo que se corrio la meta en la charla del tutorial)
   const esBuque = kind !== 'distance';
   cinta({
     nombre: esBuque && objectiveShip !== T('ciclo_objetivo') ? buqueTx(objectiveShip) : null,   // (sin la palabra OBJETIVO; el CICLO no dice que buque es)
-    prog: Math.max(0, Math.min(1, reg != null ? reg : ruta ? ruta.fr : run.dist / objectiveDist)),
+    prog: Math.max(0, Math.min(1, reg != null ? reg : ruta ? ruta.fr : (run.dist + (run.rutaX || 0)) / (objectiveDist + (run.rutaX || 0)))),
     meta: esBuque ? 'buque' : 'distancia',
     buque: esBuque ? (ICONO_BUQUE_NOMBRE[objectiveShip] || ICONO_BUQUE[SHIP_CLASS[objectiveShip]] || 'buque_t42') : null,
     a: ruta ? kmTxt(Math.min(ruta.pos, ruta.blanco)) : dec(km),
-    b: (ruta ? kmTxt(ruta.blanco) : dec(objectiveDist / 1000)), flip: flipR,
+    b: (ruta ? kmTxt(ruta.blanco) : dec((objectiveDist + (run.rutaX || 0)) / 1000)), flip: flipR,
     // 'km' en MINUSCULA y del color del total: mas chica sin bajar de cuerpo, y es ademas el simbolo
     // correcto del kilometro (el SI no lo escribe en mayuscula)
     uni: 'km', uniCol: P.warn,
