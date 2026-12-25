@@ -69,7 +69,7 @@
 - `TUT1_ROLAR_010` **PICHÓN** *(pausa)*: Rolar: girás sobre tu eje. El horizonte te dice cómo quedaste.
 - `TUT1_ROLAR_020` **EL TURCO** *(radio en vuelo)*: Y volvé derecho, que me mareo.
 
-*El cartel le pide al jugador: «SOSTENÉ EL ROLIDO A CADA LADO».*
+*El cartel le pide al jugador: «ROLÁ A LA IZQUIERDA Y SOSTENÉ», después «AHORA ROLÁ A LA DERECHA Y SOSTENÉ».*
 
 *Al cumplir:*
 
@@ -233,14 +233,15 @@
 *Momento: Al terminar el paso anterior.*
 
 - `TUT2_MISIL_FRENTE_010` **PICHÓN** *(radio en vuelo)*: ¡Eso es un tonel! Hay más de veinte piruetas: las ves todas en la pausa.
-- `TUT2_MISIL_FRENTE_020` **PICHÓN** *(pausa)*: Sidewinder de frente: viene derecho a donde estabas.
-- `TUT2_MISIL_FRENTE_030` **PICHÓN** *(pausa)*: Correte al costado, o hacé una pirueta cuando lo tengas encima.
+- `TUT2_MISIL_FRENTE_020` **PICHÓN** *(radio en vuelo)*: ¡Misil de frente! Esquivalo.
 
 *El cartel le pide al jugador: «ESQUIVÁ 1 SIDEWINDER DE FRENTE».*
 
-*Cada vez que el misil de práctica le pega al jugador:*
+*Si el misil de práctica le pega, una por golpe; con la tercera se pasa igual:*
 
-- `TUT2_MISIL_FRENTE_TEDIO_010` **PICHÓN** *(radio en vuelo)*: Te dio. Correte antes. Ahí viene otro.
+- `TUT2_MISIL_FRENTE_NO1_010` **PICHÓN** *(radio en vuelo)*: No, así no. Correte al costado.
+- `TUT2_MISIL_FRENTE_NO2_010` **PICHÓN** *(pausa)*: Así tampoco. Va derecho a donde estabas: correte bien al costado y quedate ahí. O hacé una pirueta cuando lo tengas encima.
+- `TUT2_MISIL_FRENTE_NO3_010` **PICHÓN** *(radio en vuelo)*: Dejá, ya te va a salir. Seguimos.
 
 *Al cumplir:*
 
@@ -250,20 +251,37 @@
 
 *Momento: Al terminar el paso anterior.*
 
-- `TUT2_MISIL_COLA_010` **PICHÓN** *(radio en vuelo)*: Tenés un Sidewinder detrás: te persigue por calor. ¡Hacé otra pirueta para esquivarlo!
+- `TUT2_MISIL_COLA_010` **PICHÓN** *(radio en vuelo)*: ¡Sidewinder atrás! Frená de golpe, que se pasa de largo.
 
-*El cartel le pide al jugador: «EVADÍ AL SIDEWINDER PERSECUTOR».*
+*El cartel le pide al jugador: «FRENÁ PARA ESQUIVAR EL MISIL». Con otra pirueta lo esquiva, pero no cuenta: sale otro.*
 
 *Cada vez que el misil de práctica le pega al jugador:*
 
-- `TUT2_MISIL_COLA_TEDIO_010` **PICHÓN** *(radio en vuelo)*: Muy temprano o muy tarde. Esperá el grito. Ahí va otro.
-- `TUT2_MISIL_COLA_TEDIO_010` **PICHÓN** *(radio en vuelo)*: Muy temprano o muy tarde. Esperá el grito. Ahí va otro.
+- `TUT2_MISIL_COLA_TEDIO_010` **PICHÓN** *(radio en vuelo)*: Te alcanzó. Frená antes de que llegue. Ahí va otro.
 
 *Al cumplir:*
 
 - `TUT2_MISIL_COLA_OK_010` **EL TURCO** *(radio, al cumplir)*: ¡Se fue de largo! Ya está.
 
-### Paso 7 · TUT2_CHAFITAS
+### Paso 7 · TUT2_MORTAL
+
+*Momento: Al terminar el paso anterior.*
+
+- `TUT2_MORTAL_010` **PICHÓN** *(radio en vuelo)*: ¡Viene otro! Ahora combiná: frená, subí y bajá enseguida.
+
+*El cartel le pide al jugador: «FRENÁ», «SUBÍ», «BAJÁ», cada uno con su mando.*
+
+*Si frena sin dar la vuelta, o el misil le pega, una por intento; con la tercera se pasa igual:*
+
+- `TUT2_MORTAL_NO1_010` **PICHÓN** *(radio en vuelo)*: No, así no. Apenas frena, subí y bajá.
+- `TUT2_MORTAL_NO2_010` **PICHÓN** *(radio en vuelo)*: Así tampoco. Más rápido: con la trompa arriba, subí y bajá.
+- `TUT2_MORTAL_NO3_010` **PICHÓN** *(radio en vuelo)*: Dejá, ya te va a salir. Seguimos.
+
+*Al cumplir:*
+
+- `TUT2_MORTAL_OK_010` **PICHÓN** *(radio, al cumplir)*: ¡Eso es un mortal! Las piruetas se combinan.
+
+### Paso 8 · TUT2_CHAFITAS
 
 *Momento: Al terminar el paso anterior. Espera a que el misil de práctica esté en la cola.*
 
@@ -279,7 +297,7 @@
 
 - `TUT2_CHAFITAS_OK_010` **EL TURCO** *(radio, al cumplir)*: Eso, vago.
 
-### Paso 8 · TUT2_MOMENTUM
+### Paso 9 · TUT2_MOMENTUM
 
 *Momento: Al terminar el paso anterior.*
 
@@ -287,15 +305,7 @@
 - `TUT2_MOMENTUM_020` **PICHÓN** *(pausa)*: La concentración: la activás y el tiempo se pone lento, y vos te movés más rápido. Hay dos cargas: se llenan de a una. Con las dos llenas, activala otra vez y te dura el doble.
 - `TUT2_MOMENTUM_030` **EL TURCO** *(radio en vuelo)*: Como cuando uno se concentra en serio, vago: todo pasa despacito.
 
-*El cartel le pide al jugador: «ANDÁ POR DEBAJO DE LOS 10 METROS», después «ACTIVÁ LA CONCENTRACIÓN», después «ESQUIVÁ 2 GLOBOS CON EL TIEMPO LENTO», después «ESPERÁ QUE LA BARRA SE LLENE SOLA».*
-
-### Paso 9 · TUT2_MOMENTUM_LISTO
-
-*Momento: Al terminar el paso anterior.*
-
-- `TUT2_MOMENTUM_LISTO_010` **PICHÓN** *(pausa)*: Se llenó otra vez. Lanzalo y esquivá los globos.
-
-*El cartel le pide al jugador: «ANDÁ POR DEBAJO DE LOS 10 METROS», después «ACTIVÁ LA CONCENTRACIÓN», después «ESQUIVÁ 2 GLOBOS CON EL TIEMPO LENTO».*
+*El cartel le pide al jugador: «ANDÁ POR DEBAJO DE LOS 10 METROS», después «ACTIVÁ LA CONCENTRACIÓN», después «ESQUIVÁ 2 GLOBOS CON CONCENTRACIÓN».*
 
 *Al cumplir:*
 
@@ -354,12 +364,18 @@
 
 - `TUT3_SECUND_OK_010` **EL TURCO** *(radio, al cumplir)*: Bien. No largués los tanques en vez de la bomba.
 
+### Paso 3 bis · TUT3_QUE_ES
+
+*Momento: Al terminar el paso anterior. Con el dibujo «misil o bomba».*
+
+- `TUT3_QUE_ES_010` **PICHÓN** *(pausa)*: Esto no es un misil: es una bomba, y cae.
+
 ### Paso 4 · TUT3_BLANCO
 
 *Momento: Al terminar el paso anterior. Espera a que falte menos del 35 % del camino al buque.*
 
-- `TUT3_BLANCO_010` **PICHÓN** *(pausa)*: Ahí está el buque. Ojo: esto no es un misil, es una bomba, y cae. Subí a unos 12 metros, apuntá y, sin dejar de apuntar, ¡soltala cuando la mira titile en verde!
-- `TUT3_BLANCO_020` **PICHÓN** *(radio en vuelo)*: Desde muy abajo toca el agua antes de llegar. Y en amarillo todavía no: esperá el verde.
+- `TUT3_BLANCO_010` **PICHÓN** *(pausa)*: Ahí está el buque. Subí a unos 12 metros, apuntá y, sin dejar de apuntar, ¡soltala cuando la mira titile en verde!
+- `TUT3_BLANCO_020` **PICHÓN** *(radio en vuelo)*: Desde muy abajo toca el agua antes de llegar. Y en blanco todavía no: esperá el verde.
 - `TUT3_BLANCO_030` **PICHÓN** *(radio en vuelo)*: Si errás, otra pasada. El casco no se va.
 
 *El cartel le pide al jugador: «BOMBARDEÁ EL BUQUE», después «PEGALE AL BUQUE».*
@@ -425,7 +441,7 @@
 
 *Momento: Al terminar el paso anterior.*
 
-- `TUT4_BLANCO_010` **PICHÓN** *(radio en vuelo)*: La brújula te dice ande queda la base.
+- `TUT4_BLANCO_010` **PICHÓN** *(radio en vuelo)*: La brújula te dice dónde queda la base.
 
 *El cartel le pide al jugador: «SOLTÁ LA BOMBA SOBRE LA BASE COSTERA», después «ROMPÉ LA BASE COSTERA».*
 

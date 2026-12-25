@@ -1934,7 +1934,7 @@ El juego hoy:
 **Sin verificar.** Es testimonio de Ureta, que contó Matías el 20/12. Matías confirmó que está en el mismo video, cerca de las 3:20:00 (aproximado, según Matías): https://www.youtube.com/watch?v=7WGVVCZrKuc Ver `TESTIMONIO_URETA.md`, punto 4:
 - La franja se agregó después de que el fuego propio derribara a dos aviones argentinos.
 - Después los repintaron en un "celeste verde" híbrido, hecho con las pinturas que tenían los vecinos de San Julián.
-- San Julián fue declarada ciudad histórica, alrededor de 2022.
+- San Julián fue declarada ciudad histórica, alrededor de 2022. **Corregido el 25/12:** el título es "Ciudad Heroica", del 22/9/2022 (ver "San Julián: darle importancia").
 
 Referencia que mandó Matías: una maqueta a escala, no una fuente primaria. Camuflaje arena y marrón arriba, panza turquesa ("celeste verde"), tanques de ala y franja en la deriva, escarapela argentina, sin franjas amarillas a la vista.
 
@@ -1977,6 +1977,31 @@ Preguntas:
 - ~~¿De dónde sale la historia de las pinturas de San Julián?~~ Cerrada: la cuenta Ureta (ver arriba).
 - ¿Qué A-4 se repintaron, y desde cuándo?
 - ¿Cuál era el color real de la panza? (Ver también "La pintura del A-4C — 6/12".)
+
+## San Julián: darle importancia (Matías, 25/12)
+
+**Pedido de Matías, 25/12:** "darle importancia a san julian", y enseguida "ureta dice". Es una idea anotada: no se cambió nada del juego. Faltan las palabras de Ureta y el minuto del video.
+
+**Verificado en fuentes oficiales (leídas el 25/12):**
+- El 22/9/2022 la Fuerza Aérea la declaró **"Ciudad Heroica"**, no "ciudad histórica". Fue por la hospitalidad de sus habitantes en 1982. [argentina.gob.ar](https://www.argentina.gob.ar/noticias/el-sello-de-un-vinculo-inquebrantable-puerto-san-julian-fue-declarada-ciudad-heroica-de-la) · [Ámbito](https://www.ambito.com/informacion-general/guerra-malvinas/puerto-san-julian-fue-declarada-ciudad-heroica-la-fuerza-aerea-argentina-n5542406)
+- La misma nota oficial llama a los sanjulianenses "la segunda familia" del personal desplegado.
+- La Base Aérea Militar San Julián tenía 16 A-4C, 6 Dagger, un Learjet 35 A, dos helicópteros, un radar TPS-44 y una batería de 20 mm. El jefe era el comodoro Carlos A. Maiztegui. [La Fuerza Aérea en Malvinas, cap. 5](https://www.argentina.gob.ar/sites/default/files/2023/10/la-fuerza-aerea-en-malvinas-cap0-5.pdf). También pasaron por ahí escuadrones de A-4B. [Acto del 1/5/2022](https://www.argentina.gob.ar/node/313573)
+- El 1/5/1982 a las 15:45 salió de ahí la escuadrilla TORNO: tres Dagger (Dimeglio, Aguirre Faget y Román). Según la Fuerza Aérea, fueron los primeros en localizar, atacar y averiar buques de la flota. [argentina.gob.ar](https://www.argentina.gob.ar/node/423810)
+- El aeropuerto lleva el nombre del capitán José Daniel Vázquez, caído en la guerra.
+
+**No encontrado:** ninguna fuente sobre la pintura de los vecinos. Sigue siendo solo testimonio de Ureta.
+
+**El juego hoy:** en `src/`, San Julián aparece una sola vez, en la ficha del A-4C (`src/data/planes.js`). Ninguna salida del libro despega de ahí: son todas de Río Grande o Río Gallegos.
+
+**Ideas, sin aprobar, en el orden que recomienda + INVESTIGACIONES:**
+1. Que la salida pendiente "LOS A-4C SOBRE SAN CARLOS" (`src/data/libro_vuelo.js`) despegue de San Julián, con el rótulo de la base. Falta fijar la fecha.
+2. Una estampita del álbum para la Ciudad Heroica: el pueblo que recibió a los pilotos.
+3. La pintura "celeste verde" en el A-4C, contada como testimonio.
+4. A futuro, la salida de TORNO del 1° de mayo.
+
+Preguntas:
+- ¿Qué dice Ureta de San Julián, textual, y en qué minuto?
+- ¿Qué hicieron los vecinos, en concreto (alojamiento, comida, pintura)?
 
 ## La cabina del Super Étendard en mayo de 1982 — 22/12
 

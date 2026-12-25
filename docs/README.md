@@ -11,6 +11,7 @@ de trabajo**:
 | **[sistemas/](sistemas/)** | specs de gameplay: maniobras, velocidad, combustible, alturas, escuadrón, ARENA | [PLAN_MINUTOS_SAGRADOS.md](sistemas/PLAN_MINUTOS_SAGRADOS.md) |
 | **[proyecto/](proyecto/)** | gestión: roadmap, estado, inventario de arte, plan de campaña | [ROADMAP.md](proyecto/ROADMAP.md) |
 | **[publicacion/](publicacion/)** | salida al mundo: Electron/Steam, antipiratería | [PLAN_ELECTRON_STEAM.md](publicacion/PLAN_ELECTRON_STEAM.md) |
+| **[explicar/](explicar/)** | para contar el juego: qué es real y qué es licencia, la tecnología, y cómo exponerlo | [EL_PROYECTO.md](explicar/EL_PROYECTO.md) · [LICENCIAS_Y_REALIDAD.md](explicar/LICENCIAS_Y_REALIDAD.md) · [TECNOLOGIA.md](explicar/TECNOLOGIA.md) |
 | **[ARQUITECTURA.md](ARQUITECTURA.md)** *(raíz)* | el mapa del código — el único doc suelto, porque es la puerta de todo lo demás | — |
 | [_archivo/](_archivo/) | históricos y supersedidos — se consultan, no se borran | — |
 

@@ -207,6 +207,19 @@ La nota es **justificada**, **débil** o **sin razón**.
 - **Qué la sube / baja:** el nivel solo sube con los km. La parte de alarma baja al perder estrellas (ver arriba). **En cambio (GENERAL):** el decaimiento con la velocidad; no lo leí.
 - **¿Está justificada?** (1) Por sí sola, ninguna: es un reloj. Las decisiones están en la parte de la alarma. (2) —. (3) No. **Justificada como medidor, no como mecánica.**
 
+### El haz del radar (25/12)
+
+- El haz sale del buque: de adelante al ir, de atrás al escapar (`core/haz_radar.js`). La línea y el tinte siguen diciendo cuándo te ven.
+- Con el buque hundido no hay haz **ni detección** (`flight.js`, `run.radarVisto`).
+
+### Olas y columnas de agua: lo que se atraviesa (25/12)
+
+- **La columna de agua del cañón y la de la bomba se atraviesan: no dañan.** La del cañón además sacude y corre el avión unos 3 m (`COLUMNA`, `core/cruce.js`). El agua se abre a los costados y moja el vidrio.
+- **La ola común se abre a cañonazos** (`core/brecha.js`, `BRECHA`): 8 tiros seguidos al mismo lugar (menos de 1 s de ráfaga) abren un hueco de unos 12 m que dura 2 s. Por el hueco se pasa sin daño y empapado. La gigante no se abre, ni las olas de la corrida del poder RASANTE.
+- **La ola que rozás** salpica desde la cresta; al vidrio llegan después unas gotas.
+- **La ola gigante** mide 45 m (`OLA_GIGANTE.H`; eran 27 hasta el 25/12). Se dibuja a su altura real, la que choca, con cara, labio y lomo. Al subir se la ve desde arriba. Trepar de 4 a 46 m lleva 2,6 s; el cartel avisa entre 6 y 15 s antes, según la velocidad. Con el poder RASANTE la salta sola.
+- **Al cruzar humo, polvo o nubes** queda un surco; es solo visual, y en LAS ISLAS está apagado.
+
 ### Roce con el agua, ALTURA BAJA y PELIGRO (el riesgo)
 
 - **Qué es:** tocar el agua (o la tierra) gasta un margen de roce de `scrapeLimit`: 0,85 s lento → 0,18 s a fondo, ×0,55 con turbo (`core/physics.js:58-66`).
@@ -235,6 +248,7 @@ La nota es **justificada**, **débil** o **sin razón**.
 
 - **Qué es:** volar bajo sobre el mar, con el aire a 6 °C o menos (`SAL_T`), junta una costra de sal que tapa la vista desde los bordes. Bajo 4,5 m pega entera; entre 4,5 y 9 m, menos (`SALITRE`, `data/tuning.js:2982`; `systems/salitre.js:10`). Se llena en 170 s y tapa como mucho el 80 % de la pantalla (`TAPA`).
 - **Cómo se limpia:** adentro de la capa de nubes en 6 s; bajo la lluvia en 75 s.
+- **La estampita SILICONADO** se gana solo eligiendo la carta (25/12), no por volar con sal.
 - **Siliconado M-60:** es una carta (`data/upgrades.js:99`, banco suelto) que deja la sal en 0 para siempre (`siliconadoDe(pichon)`, `game.js:10011`).
 - **¿Está justificada?** (1) Cada tanto subir a las nubes a lavar (te ven) o seguir medio ciego, o ganarse la carta. (2) Se arriesga la visión. (3) Sí, en corridas largas al ras. **Justificada** (aparece recién después de mucho rasante, así que en corridas cortas no pesa).
 
@@ -274,7 +288,7 @@ La nota es **justificada**, **débil** o **sin razón**.
 ### Aterrizaje
 
 - **En el pasillo está apagado:** `const ATERRIZAJE = false` (`game.js:6313`, desde el 18/11). Al llegar a casa la misión cierra como VOLVISTE A SALVO (`:10099-10100`). La lógica de la corta final sigue escrita (`LAND_*`, `data/tuning.js:2589-2622`), pero no corre.
-- **En LAS ISLAS sí está:** aterrizar en la BAM Malvinas (alineado ±25°, bajo, sin caer a más de 12 m/s, `islas_teatro.js:141`; `systems/islas/islas.js:381`) llena la nafta, las bombas y las chafitas, y abre la tienda (`game.js:665-672`).
+- **En LAS ISLAS sí está:** aterrizar en la BAM Malvinas (alineado ±35°, bajo, sin caer a más de 32 m/s) frena solo, llena la nafta, las bombas y las chafitas, y deja abrir la tienda desde la PAUSA (`game.js` `aterrizar`, 25/12).
 - **¿Está justificada?** En el pasillo: **sin razón hoy**, porque está apagado. En las islas: **justificada** (es la única manera de reponer todo y comprar).
 
 ---
@@ -296,6 +310,17 @@ La nota es **justificada**, **débil** o **sin razón**.
 - **Refs:** `core/aguante.js:29-200` (AGU, `mult` :131, `ventana` :145), `systems/aguante.js:86-161`, `systems/flight.js:842-900`.
 - **¿Está justificada?** (1) Hay que decidir cuándo tocar y cuándo dejar pasar el azul para mirar el mundo. Eso compite con esquivar y disparar. (2) Si te sale, ganás hasta x40 y el poder; si errás, perdés la racha (no te morís). (3) Sí: sin la aguja, volar al ras sería quedarse abajo y listo. **Justificada:** es lo que convierte "volar bajo" en una habilidad, y además es el motor del poder.
 
+### El poder RASANTE como minijuego (25/12, EN PRUEBA, sin aprobar)
+
+- **Interruptor:** `RAS_JUEGO.ON` en `data/tuning.js`. Con `false` vuelve la corrida de esquive de abajo. Vale solo en el pasillo: ni en el tutorial ni en LAS ISLAS.
+- **Qué es:** el avión vuela, esquiva, salta las olas y dispara solo, y nada lo toca. El jugador juega la aguja; de costado lo puede empujar.
+- **Dura hasta que te equivocás:** sin tope de tiempo. Un error lo termina, salvo con la palabra congelada; un doble toque a menos de 0,15 s de acertar no cuenta. Acertar llena la palabra; sin tocar se apaga letra por letra (0,8 s, hasta 0,45 s) y vacía también termina. La aguja se apura con cada acierto (`VEL_K`, hasta `VEL_TOPE`). A 1200 m del buque devuelve el mando para que sueltes vos. **Al errar no desaparece de una:** la aguja queda clavada en rojo con una cruz donde tocaste, dice ERRASTE (o SE APAGÓ si se vació), y la palabra se parte y cae (`RAS_JUEGO.ROTO`); a los 0,65 s se va el poder. Al terminar, tirón hacia arriba y 1,8 s en que nada pega.
+- **Piruetas solas (`RAS_JUEGO.PIR`):** cada acierto saca una (tonel, de canto, panza arriba), el centro una mayor (barril, doble tonel) y congelar, un triple con trepada; los esquives grandes también. No gastan combustible, no marean y no cuentan como del jugador. El avión se alinea solo con lo que puede bajar a tiros.
+- **Congelar:** 3 aciertos seguidos en el centro de la zona (uno más cada vez) congelan la palabra 3,5 s: errar no cuesta y los puntos valen doble. Los aciertos de más con que se llenó la palabra lo arrancan congelado (0,5 s cada uno).
+- **Las olas:** cuando el avión salta una, la aguja cambia de sentido.
+- **Con un buque adelante** (1200 m) se termina solo, para que la bomba la tire el jugador.
+- **Refs:** `core/ras_letras.js` (la regla), `systems/rasJuego.js` (el piloto), `systems/flight.js` (`pasoJuego`, `finJuego`).
+
 ### El poder RASANTE (la corrida de esquive)
 
 - **Qué es:** con `RAS_LIBRE.ON = true` (lo que hay hoy) es una "corrida": el mar se llena de filas de fragatas y olas con una sola salida garantizada (`rasCorrida.patron`). El resorte te devuelve a 2,4 m y la cámara baja. Hay 4 niveles de dificultad que entran a los 0/8/18/30 s.
@@ -311,10 +336,15 @@ La nota es **justificada**, **débil** o **sin razón**.
 
 ### CONCENTRACIÓN / MOMENTUM (tecla 4, la cámara lenta del jugador)
 
+- **Entrada (25/12):** el mundo no frena de golpe: baja de a poco en 1,5 s (`TEMPO_ENTRA_S`), y la segunda carga baja desde donde esté. El avión responde normal todo el tramo. Los misiles van con el reloj del mundo, también en LAS ISLAS (`core/carril_lento.js`).
+
 - **Qué es:** parte el tiempo del mundo: el mundo va a x0,22 (común) o x0,10 (máxima, las dos cargas) y todo lo del avión —mando, piruetas, cámara— corre en segundos de verdad. El mando responde un 15 % / 25 % antes, con los mismos topes de velocidad (`TEMPO_MANO`). (25/12/2026)
 - **Cómo se dispara:** tecla 4. La barra junta hasta **2 cargas**, que se llenan con **tiempo de vuelo** (no con puntos): 14 s por carga al nivel 0, bajando hasta 7 s con mejoras. Cada carga dura 4,8 s (nivel 0) y llega hasta 8 s. Un segundo toque con la otra carga lista las encadena (dura el doble; se ve sepia, "CONCENTRACIÓN MÁXIMA"). Otro toque lo corta y se pierde lo que se estaba gastando. Fuera del pasillo jugable no carga.
 - **Qué cuesta:** en los modos sueltos (PATRIA, CICLO), 800 puntos por lanzarlo (`COSTOS.momentum`). Además, **los puntos que ganás adentro valen menos**: x0,75, y x0,5 en la máxima (`PUNTOS_K.CONC`, `game.js:13255`).
 - **Qué da:** tiempo de reacción para esquivar, apuntar o acertar la ventana de suelta. El comentario de `BL.VENTANA` dice que el ralentí del clímax es a propósito "el MOMENTUM, que la use si quiere".
+- **Lo que ve el piloto (25/12):** apenas la lanza y por 2 s, a mano, en tiza (`render/foco_piloto.js`), un círculo y el nombre de los tres enemigos más cercanos de adelante, con los segundos que le faltan al misil, los metros del Harrier o EN TU LÍNEA si vas a chocar (los puntos no se muestran). Mientras dura, el mundo suena más lejos y se oye al piloto: en la común, un reloj que se va frenando y, pasada la mitad de la barra, la respiración de a poco; en la máxima, de la respiración se pasa al latido (la entrada a la máxima es gradual, 2,8 s: mundo, sepia, estela y sonido juntos). La respiración y el latido se aceleran con el misil más cercano. El tablero entero se va de foco mientras dura y solo queda nítido, con más luz, lo que importa para sobrevivir (salud, combustible, cañón, altura, hielo, el radar que te ve y todo reloj en alarma o con una falla). La radio, el ambiente y las alarmas bajan y suenan más lentos (`FOCO_CONC`); queda entero lo que importa en ese momento: el misil que viene o, si no hay, el radar que te está viendo o la alarma del buque. En LAS ISLAS marca solo misiles y Harriers.
+- **El cañón no frena tanto como el mundo (25/12):** las balas van a un cuarto de lo que frena todo lo demás (`CONC_BALA`), el gatillo responde en el cuadro y un tiro suelto no traba. En la máxima, los nombres en tiza se redibujan en hasta 10 blancos.
+- **La mira se engancha (25/12, `core/enganche.js`):** en concentración, si la mira pasa cerca de un avión, helicóptero o pieza que el cañón puede bajar, se le pega y las balas van adonde va a estar. El círculo y el nombre de ese se borran. Cuando cae, pasa sola al siguiente cercano; se suelta llevando la mira lejos. A los misiles no se engancha: el cañón no los baja. El buque de la suelta queda como siempre.
 - **Con qué se conecta:** no se lanza durante el lento del clímax (`blancoSys.lento()`). Muerte, relevo o clímax lo cortan, pero la carga sobrevive. La mejora del banco (nivel) acorta la recarga.
 - **Por modo:** gratis fuera de los modos sueltos. En el tutorial hay una veda propia (`tutVeda('momentum')`).
 - **Refs:** `systems/tempo.js`, `data/tuning.js:626-673` (TEMPO_SCALE 0,10, TEMPO_SUAVE 0,22, TEMPO_NIVELES), `game.js:7033-7039`, `data/tuning.js:446`.
@@ -339,8 +369,8 @@ La nota es **justificada**, **débil** o **sin razón**.
 ### Bomba: mira, suelta y espoleta
 
 - **Cómo se usa:** con la mira levantada (RB / ↓ / clic derecho / F) se ve la caída y el gatillo suelta. Apretar el botón de bomba sin mira **no suelta nada** y muestra **SIN PREPARAR** durante 1,4 s (`SIN_PREP_S`, `flight.js:1305-1321`). La rueda de secundarios tiene "nada" como seguro.
-- **Física:** la gravedad entra de a poco (`BOMBA_PLANEO`), con eyector 100, un envión del 15 % de la velocidad y la deriva lateral a medias. "Frenar y tirar del morro" estira el tiro. La carga tipo granada (mantener = más lejos, `BOMBA_CARGA_*`) figura en tuning; si sigue activa con el esquema de mira + gatillo, (no verificado).
-- **Contra el buque:** hay **espoleta**: menos de 0,5 s de caída (0,2 s con la Snakeye) y la bomba llega dormida. Altura ideal: 8–18 m; arriba de 20, el radar te ve. La ventana de suelta dura 0,85–2 s puros, y la misión le suma holgura según la dificultad (tutorial 340 … experto 0). La cuenta 3-2-1 avisa.
+- **Física:** es un tiro oblicuo (25/12): sale con la velocidad del avión, sin empuje propio hacia adelante (`BOMBA_ENVION` 0), y cae con `BOMBA_G` 22. Cargar el tiro la lanza un poco hacia arriba (`vyLanza`). Se suelta más cerca del buque que antes; el tiempo para soltar quedó parecido. La deriva lateral va a medias. "Frenar y tirar del morro" estira el tiro. La carga tipo granada (mantener = más lejos, `BOMBA_CARGA_*`) figura en tuning; si sigue activa con el esquema de mira + gatillo, (no verificado).
+- **Contra el buque:** hay **espoleta**: menos de 0,5 s de caída (0,2 s con la Snakeye) y la bomba llega dormida. Altura ideal: 8–18 m; arriba de 20, el radar te ve. La ventana de suelta dura 0,85–2 s puros, y la misión le suma holgura según la dificultad (`HOLGURA`: tutorial 75 … experto 0). La cuenta 3-2-1 avisa.
 - **Las bombas** (`data/bombas.js`):
   - **MK-17** (500 kg): detona entre 10 y 50 % aun bien tirada (frustración a propósito, histórico), con 3 fallidas seguidas máximo; holgura x0,5; se traba al soltar el 12 % de las veces. Es la de la campaña hasta M7.
   - **BRP-250:** detona siempre; si no pega en la zona de máquinas, hacen falta dos; holgura x1,4; se traba el 6 %. Es la de la campaña desde M7, y la de pruebas y ciclo.
@@ -350,6 +380,12 @@ La nota es **justificada**, **débil** o **sin razón**.
 - **Refs:** `data/tuning.js:100-157`, `data/blanco.js:57-162`, `data/bombas.js`, `systems/flight.js:1281-1326`, `game.js:7815-7850`.
 - **¿Está justificada?** (1) A qué altura y en qué momento soltar: alto arma pero te ve el radar; bajo es seguro pero la bomba llega dormida. (2) Ganás el hundimiento (3000) o la avería (600); arriesgás el radar y los palos. (3) Sí, es el núcleo. **Justificada.** La diferencia entre MK-17 y BRP no es una decisión del jugador en campaña (la pone la fecha): es dificultad histórica.
 
+### La cámara de la bomba y la bomba trabada (25/12)
+
+- **La cámara** (`render/caida_bomba.js`, `BOMBA_CAMARA`) queda alta y a un costado, y deja ver la curva entera. No persigue a la bomba. Es solo dibujo.
+- **Trabada:** el disco muestra la bomba con una cruz roja y la chapa BOMBA TRABADA; al soltarse, BOMBA DESTRABADA. La carta se llama DESTRABAR.
+- **Si morís con la bomba en el aire,** la bomba sigue y cuenta; si con eso hundís el buque con el último avión, es victoria.
+
 ### Errar la bomba
 
 - **Qué pasa:** errar **nunca rompe el avión** (`erroSuelta`, `game.js:8100`, guardas en `onDeath`). Sale "¡LE ERRASTE!", fundido, y entra el **siguiente de la fila** a 2200 m del buque (`BL.FILA_M`) con su bomba. Si no queda nadie, derrota. En CICLO, una bomba que no pegó pero pasó cerca paga 250, pasarle por encima 300 y una armada que no estalló 400 (`PTS_CERCA/PASADA/FALLA`). Al errar, los Harriers que te seguían se despejan.
@@ -357,7 +393,7 @@ La nota es **justificada**, **débil** o **sin razón**.
 
 ### Secundarios (rueda) y tanques
 
-- **Rueda:** tanque / bomba / exocet / nada (`game.js:1835`). Solo ofrece lo que el avión lleva.
+- **Rueda:** tanque / bomba / exocet / nada (`game.js:1835`). Solo ofrece lo que el avión lleva. En el mando y el HOTAS el botón solo abre el círculo: hay que mantenerlo y señalar (stick derecho, o el hat); un toque corto lo cierra sin cambiar nada (25/12).
 - **Tanques:** dan nafta, pesan y frenan (arrastre +0,1). **Soltarlos** aliviana el avión y además funciona como **señuelo**: cada misil guiado en el aire se va contra el tanque más cercano y pagan 150 (`SENUELO_TQ`, `tuning.js:1308`). Si el tanque toca el agua antes, el misil pasa de largo.
 - **¿Está justificada?** (1) Soltarlos ya (velocidad + salvarte de un misil) o guardar la nafta. (2) Ganás velocidad o esquivar un misil; perdés alcance. (3) Sí. **Justificada.**
 
@@ -386,7 +422,7 @@ La nota es **justificada**, **débil** o **sin razón**.
 
 ### Maniobras, combos y esquive
 
-- **Qué es:** más de 20 piruetas de 3–4 toques (`data/moves.js:67-166`). Durante la maniobra el control se pierde salvo un eje (`steer`). Las `tight` encogen el perfil de choque, y el roce con estilo paga **250 en vez de 75** (`collision.js:490`). Mortal + ↓↓ = picada (`MORTAL_PICADA`). La cobra y el mortal frenan.
+- **Qué es:** más de 20 piruetas de 3–4 toques (`data/moves.js:67-166`). Durante la maniobra el control se pierde salvo un eje (`steer`). Las `tight` encogen el perfil de choque, y el roce con estilo paga **250 en vez de 75** (`collision.js:490`). Mortal + ↓↓ = picada (`MORTAL_PICADA`). La cobra y el mortal frenan. **El turbo sigue prendido en todas** si ya venías con él, y se corta en las dos cobras (25/12).
 - **Esquive** (`core/esquive.js`, `data/perfiles.js:50-72`): la chance de que un disparo que te alcanzó pase de largo. Base: (esquive del avión + 0,25) × velocidad relativa (tope 1,7), multiplicada por (1 + 2 × bono de la pirueta), con **tope de 75 %**. Rolar con Q/E da hasta 0,3 de bono. Los aviones pesados aprovechan el 60 % del bono. Solo vale contra disparos y misiles, no contra choques.
 - **Sidewinder:** **cualquier pirueta lo pierde** (`AIM9.COLA_SIEMPRE`).
 - **¿Está justificada?** (1) Gastar control a cambio de esquive o roce. (2) Ganás esquive y puntos de estilo; arriesgás chocar sin mando. (3) Sí para tonel, mortal, barril y derrape (bono 0,35–0,5). **Débil** el catálogo: hay unas 22 con efectos casi iguales (varias con bono 0,1–0,15, como climb, dive, popup y mask) y no está claro por qué elegir una sobre otra (depende del juego, no verificado).
@@ -396,12 +432,12 @@ La nota es **justificada**, **débil** o **sin razón**.
 | Amenaza | Qué la resuelve |
 |---|---|
 | **Sea Harrier + Sidewinder** (AIM-9, térmico, de cola o de frente) | pirueta (lo pierde siempre), bengala, tanques de señuelo, cañón |
-| **Sea Dart** (radar, de lejos; tope de 6 en el aire) | volar bajo 20 m (`RADAR_ALT`), chafitas. La "guía cortada a los 2 s" como forma de esquivarlo (no verificado en el código) |
+| **Sea Dart** (radar, de lejos; tope de 6 en el aire) | volar bajo 20 m (`RADAR_ALT`), chafitas. Los últimos 0,6 s vuela sin guía (`RADAR_DART.SOLO`, `collision.js`): va derecho a donde estabas, así que un cambio de carril justo ahí lo hace pasar de largo; si no te movés, pega |
 | **Sea Wolf** (alrededor del buque de la suelta, 600 u, una salva cada 0,6 s) | quiebre lateral en el tramo ciego (95 u), chafitas, cambiar de piloto con misiles en el aire |
 | **Sea Cat** (operador a ojo) | las chafitas **no** sirven; queda el esquive y la maniobra (no verificado más allá de `porRadar`) |
 | **AA / metralla del buque** (34 de daño) | esquive, escudo de chapa, sacar sistemas con el cañón |
 | **Helicópteros** (2 de vida) | cañón (no verificado qué arma tienen) |
-| **Radiosonda** (globo que sube y deriva, reemplaza a los globos de barrera, que están ocultos con `GLOBOS_OCULTOS`) | esquivarla (`tuning.js:2923-2935`). Si choca y mata, no está verificado |
+| **Radiosonda** (globo que sube y deriva, reemplaza a los globos de barrera, que están ocultos con `GLOBOS_OCULTOS`) | esquivarla (`tuning.js`, `RADIOSONDA`; desde el 25/12 la caja nunca arranca pegada al agua). Tiene estampita (`est:radiosonda`). Si choca y mata, no está verificado |
 
 ### Daño: salud, escudo de chapa y escalones
 
@@ -540,7 +576,7 @@ La nota es **justificada**, **débil** o **sin razón**.
   - **sin razón posible:** ESCUADRÓN FÉNIX ("desvía la próxima oleada"): `run.fenix` se lee en `flight.js`, pero no verifiqué qué hace.
 
 ### La tienda de LAS ISLAS
-- **Qué es:** aterrizás en la pista de la BAM Malvinas (alineado ±25°, a menos de 3 m, bajando a menos de 12 m/s) y se abre una tienda con 5 cartas del banco suelto con precio (`TIENDA_N`, `abrirTienda`, `game.js:670-676`; `src/data/islas_teatro.js:128-141`). Aterrizar también recarga nafta, bombas y chafitas.
+- **Qué es:** aterrizás en la pista de la BAM Malvinas (alineado ±35°, a menos de 3 m, bajando a menos de 32 m/s), el avión frena solo y, desde la PAUSA, se abre la tienda. En Puerto Argentino abre siempre; en otro lado la opción va en gris y dice dónde. La oferta cambia cada 12 km volados (`TIENDA_ROTA_KM`) y lo que no te alcanza va en gris: hasta 5 cartas del banco suelto con precio (`TIENDA_N`, `abrirTienda`, `game.js:670-676`; `src/data/islas_teatro.js:128-141`). Aterrizar también recarga nafta, bombas y chafitas.
 - **Precios** (`precioDe`, `banco_suelto.js:255-262`): armas 1500, defensa 1200, alcance 1300, poderes 2000, piruetas 1000, taller 1000, inteligencia 1800. Las mejoras de un ítem cuestan ×1,6 y las de uso ×0,7, redondeado a 100.
 - **¿Está justificada?** Decisión: volver a la base (tiempo, aterrizaje difícil) para convertir puntos en poder, o seguir cazando. **justificada**. Lo que gastás no baja ningún ranking, porque LAS ISLAS no sube puntos.
 
@@ -621,6 +657,10 @@ La nota es **justificada**, **débil** o **sin razón**.
 
 ### LAS ISLAS (sobrevuelo libre)
 - **Objetivo:** sin objetivo único. Juntás puntos destruyendo blancos británicos: radar 1200, Rapier 1000, Harrier 1500, soldado 120… Lo argentino resta 800 (`PUNTOS`, `FUEGO_AMIGO`, `islas_teatro.js:132-134`). Bajar un avión da 1500; hundir un buque, 6000 (`systems/islas/islas.js:854, 868`).
+- **Al entrar (25/12):** velo negro hasta que el paisaje está dibujado; el vuelo y el reloj esperan.
+- **Viaje rápido (25/12, `core/viaje.js`):** solo volando. Llega nivelado, por encima de lo que haya adelante, y 3 s sin misiles.
+- **Mapa (25/12):** flechas, Q/E, cruceta y L1/R1 recorren todos los lugares en ronda; WASD, stick y mouse mueven el cursor.
+- **Banderas (25/12):** quedan pocas argentinas (terminal, 4 puestos, buques y algunos pozos de San Carlos), cada una gastada distinto. Donde hay una, el puesto es nuestro.
 - **Economía:** aterrizás en la BAM Malvinas para comprar en la tienda y recargar. La nafta dura unos 5 minutos (`NAFTA_ISLAS`). Una sola bomba (`ISLAS_BOMBAS`). Solo A-4B o A-4Q. La eyección paga según la zona.
 - **Puntos fuera de la corrida:** como es corrida de herramienta (`S.test`), no suma a la cuenta ni sube al ranking.
 - **¿Fuerza decisiones distintas?** Sí: elegir blancos, cuándo volver a comprar y dónde eyectarse son decisiones de mapa abierto que el pasillo no tiene. **justificada**. Como no hay marcador que guarde nada, la motivación a largo plazo es **débil**.
