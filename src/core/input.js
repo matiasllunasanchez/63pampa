@@ -48,6 +48,8 @@ export const inp = { l: 0, r: 0, u: 0, d: 0, rise: 0, sink: 0, brake: 0, mant: 0
   // EL TOQUE DEL RASANTE (2/12, feedback de Mario: "definitivamente cambiar el boton de rasante"): R1 (RB) acierta la
   // aguja — antes era SUBIR, que ademas te subia. Lo lee systems/aguante.js por flanco
   ras: false,
+  // …y cuantos toques van (25/12): apretar y soltar entre dos cuadros dejaba `ras` en false y el toque se perdia sin aviso
+  rasN: 0,
   // EL STICK IZQUIERDO AL FONDO (2/12, data/tuning.js STICK_FONDO): 0 hasta DESDE, y de ahi a ±1 en el tope. +Y = arriba
   fondoX: 0, fondoY: 0,
   // (3/12) el stick izquierdo de costado, analogico (-1..1): lo usa CONTROL MIRA para mover la mira de a poco o rapido
@@ -848,7 +850,7 @@ export function initInput(cv, a) {
     if (e.code === 'KeyH' && !e.repeat && S.state === 'play') a.chapitas();
     // (2/12, el autor) el 5 = EL TOQUE DEL RASANTE, como R1/RB en el mando: acertar la aguja en el azul (systems/aguante.js).
     // Antes cortaba el poder; ahora eso queda solo en el mando (L3)
-    if (e.code === 'Digit5' && S.state === 'play') inp.ras = true;
+    if (e.code === 'Digit5' && S.state === 'play') { inp.ras = true; if (!e.repeat) inp.rasN++; }
     // EL PACK DE SEÑALES (data/senales.js): 6, 7, 8, 9 y 0
     if (!e.repeat) { const m = /^Digit([06789])$/.exec(e.code); if (m) a.senal(m[1]); }
   });
@@ -871,7 +873,7 @@ export function initInput(cv, a) {
     if (c === 'KeyX') a.tempoToggle();
     if (c === 'KeyC' && S.state === 'play') a.chapitas();
     if (c === 'KeyG' && a.radarToggle) a.radarToggle();
-    if (c === 'KeyV' && S.state === 'play') inp.ras = true;
+    if (c === 'KeyV' && S.state === 'play') { inp.ras = true; inp.rasN++; }
     if (c === 'KeyY' && S.state === 'play' && a.aLaBaseTodos && (!a.hayBase || a.hayBase())) a.aLaBaseTodos();   // ([T], el que vuela: arriba, con el tren)
   }
   addEventListener('keyup', e0 => {
@@ -1101,7 +1103,7 @@ export function initInput(cv, a) {
   }
 
   // escribe un control de vuelo del pad en `inp`, y lo LIMPIA al soltar — sin pisar al teclado
-  function setPad(f, v) { if (v || padHeld[f]) inp[f] = v; padHeld[f] = v; }
+  function setPad(f, v) { if (f === 'ras' && v && !padHeld[f]) inp.rasN++; if (v || padHeld[f]) inp[f] = v; padHeld[f] = v; }
   let padSec = null;   // el secundario que tomo L1 al apretarse (ver abajo)
   const ejesPrev = [];   // que ejes pasaban la mitad en el cuadro anterior
   let padUlt = null;   // el index del ultimo mando tocado (HOTAS + joystick a la vez)

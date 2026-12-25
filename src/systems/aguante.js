@@ -24,17 +24,25 @@
 // indicador adentro del azul.
 //
 // LAS DOS SALIDAS LIMPIAS —picar, o aguantar el gas apretado un segundo— no castigan: el jugador
-// esta diciendo "me llevo lo que gane".
+// esta diciendo "me llevo lo que gane". (25/12, el autor: bajar no corta HASTA COMPLETAR LA PALABRA: antes de eso ↓ baja el
+// avion para esquivar y no toca la barra; al soltar, vuelve a su altura. Con la palabra completa, picar sale como siempre)
 import { run } from '../core/run.js';
-import { plane } from '../core/state.js';
+import { plane, cfg } from '../core/state.js';
 import { inp } from '../core/input.js';
-import { AGU, ancho, vel, mult, nivel, pos, dentro, sector, ventana, castigo, concentracion, hayFlow } from '../core/aguante.js';
-import { RAS_ALT, BANDA_ALT } from '../data/tuning.js';
+import { AGU, ancho, vel, mult, nivel, toca, sector, ventana, castigo, concentracion, hayFlow } from '../core/aguante.js';
+import { RAS_ALT, BANDA_ALT, OLA_CRESTA, OLA_SPD } from '../data/tuning.js';
+import { obstacles } from '../core/world.js';
+import { olaBump, seaH as seaBase, climaDe } from '../core/sea.js';
+import { esTierraEn, alturaSuelo } from '../core/geografia.js';
 
 const CLAVO = 12;           // rate del resorte que clava la altura: duro, que de eso se trata
+const BAJA_VY = 9;          // m/s con los que ↓ lo baja (y con los que vuelve al soltar)
 
-let prevU = false;          // el gas del cuadro anterior, para el flanco
+let prevU = false;          // el toque del cuadro anterior, para el flanco
+let prevN = 0;              // …y cuantos toques iban (inp.rasN): uno que entro y salio entre dos cuadros tambien cuenta
 let armado = false;         // el indicador entro al sector y todavia nadie lo toco
+let fuera = 9;              // s desde que la aguja dejo la zona (0 = la toca): lo que llega tarde por la pantalla y el mando
+let previo = 9, previo2 = 9;   // s desde el toque anterior y desde el que le sigue para atras: el machaque no paga (AGU.SEGUIDO)
 // EL DEDO QUE YA VENIA. Al estado se entra casi siempre CON EL GAS APRETADO —es como te mantenias
 // a ras—, asi que hasta que el jugador lo suelte no cuenta nada: ni el flanco (seria un toque que
 // no dio) ni el reloj de la salida (lo sacaria solo al segundo de haber entrado). Se limpia en
@@ -54,10 +62,30 @@ export const armadoDbg = () => armado;
 /** La altura a la que el estado clava el avion. La lee el vuelo (vertClavado). */
 export const alturaClavada = () => run.aguY;
 
+/** Cuanto lo bajo el jugador con ↓ desde la altura clavada (m, <= 0) — ver vertClavado. */
+let baja = 0;
+/** Hasta donde lo baja ↓: RAS_ALT sobre el mar —arriba de la marejada, que llega a 1,9— o sobre la tierra que tiene abajo y la que
+ *  viene en el proximo medio segundo, o la OLA que llega (una loma o una ola que se pasaba por arriba no se lo lleva puesto por haber
+ *  bajado). Nunca mas arriba que la altura clavada. */
+function pisoBaja(PZ) {
+  let s = 0;
+  for (const t of [0, 0.15, 0.3, 0.5]) { const z = run.dist + PZ + run.spd * t; if (esTierraEn(plane.x, z)) s = Math.max(s, alturaSuelo(plane.x, z)); }
+  let p = s + RAS_ALT;
+  for (const o of obstacles) {
+    if (o.type !== 'ola' || o.done || o.z < PZ - 8 || o.z > PZ + (run.spd + OLA_SPD) * 0.7) continue;
+    const h = olaBump(o, plane.x - o.x, 0);
+    if (h > 0.25) p = Math.max(p, seaBase(plane.x, run.dist + PZ, run.t, climaDe(cfg)) + h + (OLA_CRESTA.GROSOR + OLA_CRESTA.GROSOR_H * o.h) * 1.35 + 0.4);
+  }
+  return Math.min(run.aguY, p);
+}
+/** ¿Esta apretando ↓ pero ya no hay mas para bajar? (la trompa no se queda abajo: systems/flight.js) */
+export const enPiso = PZ => activo() && plane.y <= pisoBaja(PZ) + 0.15;
+
 export function resetAguante() {
+  baja = 0;
   run.aguante = 0; run.aguN = 0; run.aguSec = 0; run.aguF = 0; run.aguHold = 0;
   run.aguY = 0; run.aguGolpe = -9; run.aguErr = -9; run.aguVen = 0; run.aguGra = 0;
-  prevU = false; armado = false; esperandoSoltar = false; flowSeg = 0;
+  prevU = false; armado = false; fuera = previo = previo2 = 9; esperandoSoltar = false; flowSeg = 0;
 }
 
 function entrar() {
@@ -73,10 +101,10 @@ function entrar() {
   // estado — el jugador acababa de entrar y ya habia fallado. Arrancar del otro lado le da media
   // barra de carrera (~0,5 s a la velocidad de entrada) SIEMPRE, sin depender de la suerte.
   run.aguF = run.aguSec + w / 2 < 0.5 ? 1 : 0;
-  armado = false;
+  armado = false; fuera = previo = previo2 = 9;
   // LA ALTURA SE CLAVA DONDE ESTAS, pero no mas abajo que el ras del poder: la marejada llega a
   // 1,9 y clavarse debajo de eso es rozar para siempre. Arriba, el techo de la banda.
-  run.aguY = Math.max(RAS_ALT, Math.min(BANDA_ALT, plane.y));
+  run.aguY = Math.max(RAS_ALT, Math.min(BANDA_ALT, plane.y)); baja = 0;
 }
 
 function salir() {
@@ -102,11 +130,11 @@ function acertar() {
   run.aguN++;
   run.aguGolpe = run.t;
   run.aguVen = ventana(run.aguN);             // acertar RELLENA la ventana, que es todo el punto
-  run.aguSec = sector(ancho(run.aguN) * (run.aguAncho || 1), Math.random(), run.aguSec);
-  // EL SECTOR NUEVO ARRANCA DESARMADO, incluso si cae justo donde ya esta el indicador: si se
-  // armara ahi, el jugador tendria que acertar una pasada que ya empezo —a veces con un cuadro de
-  // margen— y eso es una moneda, no dificultad. Se arma cuando el indicador entre de nuevo.
-  armado = false;
+  const w = ancho(run.aguN) * (run.aguAncho || 1);
+  run.aguSec = sector(w, Math.random(), run.aguSec, run.aguF);
+  // LA ZONA NUEVA NO NACE SOBRE LA AGUJA (25/12): core/aguante.js `sector`. Si no hubo otro lugar (la zona ancha de una carta),
+  // vale desde ya: un toque adentro de una zona que se ve siempre paga.
+  fuera = toca(run.aguF, run.aguSec, w) ? 0 : 9; armado = fuera === 0;
 }
 
 /** Un cuadro del aguante. `enBanda` es "la altura sigue siendo de PERFECTO".
@@ -115,8 +143,8 @@ export function tickAguante(dt, enBanda) {
   // (2/12) EL TOQUE ya no es el gas/SUBIR: es su boton propio (`inp.ras`, R1/RB). SUBIR sigue siendo la salida de
   // aguantarlo un segundo (abajo)
   const u = !!inp.u, toque = !!inp.ras;
-  const flanco = toque && !prevU;
-  prevU = toque;
+  const flanco = toque && !prevU || (inp.rasN | 0) > prevN;
+  prevU = toque; prevN = inp.rasN | 0;
 
   if (!activo()) {
     // LA PUERTA: cuatro segundos de PERFECTO. `run.streak` los cuenta en el vuelo, con su gracia
@@ -134,7 +162,8 @@ export function tickAguante(dt, enBanda) {
   // SALIRSE A PROPOSITO. Picar es inequivoco y sale ya. Aguantar el gas apretado un segundo es la
   // otra puerta — pero SOLO si la apretada empezo despues de entrar: si contara la que ya venia,
   // entrar con el gas puesto te sacaria solo un segundo despues, sin que el jugador pida nada.
-  if (inp.d) { salir(); return 'sale'; }
+  // (25/12, el autor: "Sí, que no corte"): …pero recien con la palabra completa. Antes, ↓ es esquivar (vertClavado)
+  if (inp.d && hayFlow(run.aguN)) { salir(); return 'sale'; }
   run.aguHold = u && !esperandoSoltar ? run.aguHold + dt : 0;
   if (run.aguHold >= AGU.SALIR_S) { salir(); return 'sale'; }
 
@@ -143,17 +172,22 @@ export function tickAguante(dt, enBanda) {
   if (!enBanda) { salir(); return 'sale'; }
 
   const w = ancho(run.aguN) * (run.aguAncho || 1);
-  const antes = pos(run.aguF);
-  run.aguF += vel(run.aguN) * dt;
-  const ahora = pos(run.aguF);
-  const estabaDentro = dentro(antes, run.aguSec, w);
-  const estaDentro = dentro(ahora, run.aguSec, w);
+  // SE JUZGA LO QUE EL JUGADOR VIO (25/12): la aguja del cuadro ya dibujado, antes de moverla, y con su ancho (core/aguante.js
+  // `toca`). La zona sigue valiendo AGU.TARDE segundos despues de que la aguja salio: es la demora de la pantalla y del mando,
+  // y va en segundos para que sea la misma a 60, 75 o 144 Hz.
+  const estaDentro = toca(run.aguF, run.aguSec, w) || fuera <= AGU.TARDE + 1e-6;
+  previo += dt; previo2 += dt;
+  const seguido = previo2 < AGU.SEGUIDO;
+  if (flanco) { previo2 = previo; previo = 0; }
   // EL ARMADO ya no decide la falla —eso lo hace la ventana— y queda para una sola cosa: que una
   // pasada se cobre UNA vez. Se arma al entrar al sector y se desarma con el toque.
-  if (!estabaDentro && estaDentro) armado = true;
+  run.aguF += vel(run.aguN) * dt;
+  const antes = fuera; fuera = toca(run.aguF, run.aguSec, w) ? 0 : fuera + dt;
+  const cobrable = armado && !seguido;        // …la pasada que el jugador vio, no la que empieza en este cuadro
+  if (fuera === 0 && antes > 0) armado = true;
 
-  if (flanco && run.aguGra <= 0) {
-    if (estaDentro && armado) {
+  if (flanco && (run.aguGra <= 0 || estaDentro)) {   // (la gracia de la entrada perdona lo errado; lo acertado vale)
+    if (estaDentro && cobrable) {
       acertar();
       // EL TOPE TERMINA LA RACHA Y DISPARA EL FLOW. Pasado `CONC_TOPE` un acierto ya no compra
       // nada —la concentracion no sube— asi que seguir seria pedirle al jugador que toque gratis.
@@ -161,7 +195,7 @@ export function tickAguante(dt, enBanda) {
       if (concentracion(run.aguN) >= AGU.CONC_TOPE) { salir(); return 'lleno'; }
       return 'acierta';
     }
-    if (estaDentro) return null;                           // pasada ya cobrada: ni paga ni castiga
+    if (estaDentro) return null;                           // pasada ya cobrada, o el tercer toque seguido: ni paga ni castiga
     // TOCAR AFUERA DEL AZUL QUEMA RELOJ, no mata. La ventana es la unica moneda del estado, asi
     // que el error se cobra ahi: si lo que quedaba no alcanza para pagarlo, se cierra y ES la
     // falla — pero es la MISMA falla de siempre, y el jugador la vio venir en la barra.
@@ -189,9 +223,13 @@ export const nivelAguante = () => nivel(run.aguN);
 /** EL RESORTE QUE CLAVA LA ALTURA. No es el del poder rasante —ese es blando y te deja trepar con
  *  el gas, porque ahi el gas sigue siendo gas— : aca el gas es el METRONOMO, y lo que el aguante
  *  paga es justamente que el avion deje de rebotar con cada pulso. De primer orden, como el otro:
- *  la vertical deseada es proporcional al error y no puede pasarse de largo. */
-export function vertClavado(dt) {
-  const tgt = Math.max(-20, Math.min(18, (run.aguY - plane.y) * CLAVO));
-  plane.vy += (tgt - plane.vy) * Math.min(1, dt * CLAVO);
+ *  la vertical deseada es proporcional al error y no puede pasarse de largo.
+ *  (25/12) CON ↓ EL AVION BAJA, hasta `pisoBaja`, y al soltar vuelve a su altura. */
+export function vertClavado(dt, PZ) {   // (PZ: la profundidad del avion, la pasa el vuelo)
+  const piso = pisoBaja(PZ);
+  baja = inp.d ? Math.max(piso - run.aguY, baja - BAJA_VY * Math.min(1, inp.d) * dt) : Math.min(0, baja + BAJA_VY * dt);
+  const tgt = Math.max(-20, Math.min(18, (run.aguY + baja - plane.y) * CLAVO));
+  // (25/12: quien entra ya bajando frena mas fuerte al llegar al piso, para no hundirse en la marejada)
+  plane.vy += (tgt - plane.vy) * Math.min(1, dt * (plane.vy < tgt && plane.y + plane.vy * 0.12 < piso ? 40 : CLAVO));
   plane.vy = Math.max(-20, Math.min(18, plane.vy));
 }

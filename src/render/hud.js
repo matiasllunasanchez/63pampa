@@ -72,7 +72,7 @@ import { scrapeLimit, speedTarget } from '../core/physics.js';
 import { effects } from '../core/damage.js';
 import { letreros } from '../core/letrero.js';
 import { T, tx, buqueTx, dec } from '../core/i18n.js';
-import { AGU, ancho as anchoSector, pos as posInd, ventana as ventanaAgu,
+import { AGU, ancho as anchoSector, pos as posInd, posAguja, ventana as ventanaAgu,
   concentracion as concSeg } from '../core/aguante.js';
 import { P, UI, RADAR_VERDE, RADAR_OPACO, RADAR_GRIS, colDefensa } from '../data/palette.js';
 import { EXO_PIL, EXO_ALARMA } from '../data/tuning.js';
@@ -2441,7 +2441,7 @@ const PODER_H = 7, PODER_W = CUADRO - 2;   // el relleno, adentro de la placa de
 const ONDA_W = 8, ONDA_S = 1.5;      // ancho de la cresta y segundos que tarda en cruzar
 const GLIFO = 3;                     // lo que mide una letra del rotulo (5 px monospace)
 const RAS_BAR = 2.6, RAS_PIE = 0.9, RAS_FINA = 1.1;   // (22/12) el alto del medidor de la racha, de su reloj y de la barra de la carga
-const RACHA_W = 26;                  // los px utiles de la barra de racha (27/11: 24 → 20, para no pisar el avion; 4/12: 44, la
+const RACHA_W = AGU.BARRA;                  // los px utiles de la barra de racha (27/11: 24 → 20, para no pisar el avion; 4/12: 44, la
                                      // misma barra y los mismos casilleros que el demo del tutorial — render/pulsoRas.js —; 4/12 despues, el autor: "es muy
                                      // grande, la mitad de tamaño, sacrifica pixeles o calidad": 22, y todo el cartelito a la mitad)
 // EL TITILEO DEL TOQUE ERRADO: cuanto dura y a que ritmo. 0,4 s a ~9,5 Hz son unos cuatro
@@ -6675,7 +6675,7 @@ export function drawHUD(h) {
       sectorZona(bx, by - 1, RACHA_W, RAS_BAR, run.aguSec, w, golpe ? '#ffffff' : ORO);
       // el indicador pasa a CLARO: sobre el surco oscuro, el negro de antes desaparecia. Sobresale
       // 1 px arriba y abajo para leerse como una aguja que cruza y no como un pedazo de la barra.
-      agujaToque(bx + Math.round(posInd(run.aguF) * (RACHA_W - 1)) + 0.5, by - 1, RAS_BAR, errado ? P.accent : '#ffffff');
+      agujaToque(bx + posAguja(run.aguF) * RACHA_W, by - 1, RAS_BAR, errado ? P.accent : '#ffffff');
       // EL TEMPORIZADOR DE LA VENTANA, debajo del pulso. Es lo que el estado se sostiene SOLO —el
       // avion va clavado como un crucero mientras le quede— y acertar el azul lo vuelve a llenar.
       // Se VACIA en vez de crecer, que es el mismo idioma que el reloj del escondite: lo que se

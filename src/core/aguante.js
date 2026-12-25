@@ -34,7 +34,16 @@ export const AGU = {
   // SEC_MIN subio de 0,16 a 0,24 y NO es una decision suelta: es lo que paga la velocidad de
   // abajo. El margen es ancho/2·vel, asi que acelerar el indicador sin ensanchar el piso del
   // sector lo dejaba en 38 ms —menos de dos cuadros y medio— o sea una moneda.
-  SEC0: 0.36, SEC_MIN: 0.24, SEC_K: 0.025,
+  // (25/12, el autor: "es dificil"): hasta completar la palabra (CONC_MIN) se cierra apenas (SEC_K0: 0,36 → 0,30; antes ya
+  // estaba en 0,24 en la quinta letra), y los aciertos de mas la llevan al piso
+  SEC0: 0.36, SEC_MIN: 0.24, SEC_K0: 0.0086, SEC_K: 0.025,
+  // LO QUE SE VE ES LO QUE VALE (25/12, el autor: "a veces estoy pegandle en los extremos… y le erra siempre"): se juzga la aguja
+  // DIBUJADA y no su centro exacto. La barra mide BARRA px y la cabeza de la aguja, con su borde, AGUJA px para cada lado
+  // (render/pulsoRas.js, agujaToque): si toca la zona, es acierto. TARDE son los segundos que la zona sigue valiendo despues de
+  // que la aguja salio, por la demora de la pantalla y del mando. SEGUIDO: el tercer toque en menos de esos segundos
+  // no paga — sin esto, con los bordes generosos, machacar completaba la palabra; corregir una vez, rapido, si paga.
+  // VIAJE: lo que como minimo le falta a la aguja para tocar la zona nueva (fraccion de la barra)
+  BARRA: 26, AGUJA: 1.64, TARDE: 0.034, SEGUIDO: 0.56, VIAJE: 0.04,
   // LA VELOCIDAD del indicador —la barrita negra—, en VUELTAS por segundo (una vuelta = ida y
   // vuelta). Cada vuelta cruza el sector DOS veces, o sea que 1,5 vueltas/s pone una pasada cada
   // ~0,33 s.
@@ -120,7 +129,7 @@ export const AGU = {
 };
 
 /** El ancho del sector azul con `n` aciertos encima. */
-export const ancho = n => Math.max(AGU.SEC_MIN, AGU.SEC0 - n * AGU.SEC_K);
+export const ancho = n => Math.max(AGU.SEC_MIN, AGU.SEC0 - Math.min(n, AGU.CONC_MIN) * AGU.SEC_K0 - Math.max(0, n - AGU.CONC_MIN) * AGU.SEC_K);
 
 /** Vueltas por segundo del indicador con `n` aciertos encima. */
 // (27/11, el autor: "que sea accesible el RASANTE… que no sea imposible la velocidad"): hasta completar la palabra
@@ -177,13 +186,37 @@ export const pos = f => { const u = ((f % 2) + 2) % 2; return u <= 1 ? u : 2 - u
 /** ¿La posicion `p` cae adentro del sector que arranca en `s` y mide `w`? */
 export const dentro = (p, s, w) => p >= s && p <= s + w;
 
+/** DONDE SE DIBUJA el centro de la aguja (0..1 de la barra) para la fase `f`: en puntos enteros de la barra, como la pinta el HUD. */
+export const posAguja = f => (Math.round(pos(f) * (AGU.BARRA - 1)) + 0.5) / AGU.BARRA;
+
+/** ¿La aguja DIBUJADA toca la zona que arranca en `s` y mide `w`? */
+export const toca = (f, s, w) => dentro(posAguja(f), s - AGU.AGUJA / AGU.BARRA, w + 2 * AGU.AGUJA / AGU.BARRA);
+
+/** Los tramos `T` ([desde, hasta]) sin lo que hay entre `a` y `b`. */
+const quita = (T, a, b) => T.flatMap(([x, y]) => [[x, Math.min(y, a)], [Math.max(x, b), y]].filter(([p, q]) => q >= p));
+/** El sorteo de `sector` cuando hay una aguja que esquivar. */
+function sectorLibre(w, r, prev, f) {
+  const tope = Math.max(0, 1 - w), aire = AGU.AGUJA / AGU.BARRA + AGU.VIAJE, p = posAguja(f), u = Math.max(0, Math.min(1, r));
+  const libres = quita([[0, tope]], p - w - aire, p + aire); if (!libres.length) return sector(w, r, prev);
+  const lejos = quita(libres, prev - AGU.SEP, prev + AGU.SEP), largo = lejos.reduce((s, [a, b]) => s + b - a, 0);
+  if (!lejos.length) return libres.flat().sort((a, b) => Math.abs(b - prev) - Math.abs(a - prev))[0];
+  let x = u * largo; for (const [a, b] of lejos) { if (x <= b - a) return a + x; x -= b - a; }
+  return lejos[lejos.length - 1][1];
+}
+
 /** UN SECTOR NUEVO, LEJOS DEL ANTERIOR (pedido: "nunca debe estar en el mismo sector").
  *
  *  `r` es el sorteo (0..1) y `prev` el arranque del sector que habia (negativo = no habia). El
  *  hueco prohibido alrededor de `prev` se SALTEA mapeando `r` sobre lo que queda libre, en vez de
  *  sortear de nuevo hasta que caiga bien: un rechazo puede no terminar nunca, y con la barra casi
- *  llena de sector (los primeros aciertos) el espacio libre es justo. */
-export function sector(w, r, prev) {
+ *  llena de sector (los primeros aciertos) el espacio libre es justo.
+ *
+ *  `f` es la fase de la aguja (25/12, el autor: "estoy acertando en los extremos, pero no me lo está tomando"): la zona nueva
+ *  caia a veces ENCIMA de la aguja y ahi el toque no contaba. Ahora nace siempre lejos de ella; si con eso no queda lugar a
+ *  AGU.SEP de la anterior, manda la aguja y se elige lo mas separado que haya. Solo con la zona ensanchada por una carta puede
+ *  no haber ningun lugar libre: en ese caso cae encima, y el toque paga (systems/aguante.js). */
+export function sector(w, r, prev, f = null) {
+  if (f !== null) return sectorLibre(w, r, prev, f);
   const tope = Math.max(0, 1 - w);                    // el arranque mas a la derecha posible
   const u = Math.max(0, Math.min(1, r));
   if (prev === null || prev === undefined || prev < 0) return u * tope;

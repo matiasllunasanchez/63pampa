@@ -181,7 +181,7 @@ export function stepVuelo(dt, o) {
   // el dibujo pasa a la pose empinada trompa abajo (render/plane.js, la hoja 2). Con histeresis para que no titile
   // (21/11, el autor: "solo si mantengo el stick izquierdo hacia ABAJO 3 segundos sin parar"): la picada (inp.d, S o
   // stick izq ↓) sostenida PICADA_T s seguidos; soltarla un instante vuelve a contar de cero
-  picadaT = inp.d > 0.3 && !run.mv ? picadaT + dt : 0;
+  picadaT = inp.d > 0.3 && !run.mv && !run.aguante ? picadaT + dt : 0;   // (25/12: con la barra de RASANTE va clavado, no pica)
   run.picada = !run.mv && !enCabina() && picadaT >= PICADA_T;
   if (cam.y < piso) cam.y = piso;
   if (!enCabina()) { camaraSobreTierra(dt, pisoT); if (!geoExterna.on) camaraFueraDeLaPared(); }

@@ -620,7 +620,7 @@ export function flightSystem(dt, deps) {
     // decision explicita del jugador (tecla 6) y ademas le deja el gas para trepar; el aguante,
     // mientras dure, usa el gas de metronomo (ver systems/aguante.js, vertClavado).
     if (rasante.active()) vertRasante(dtL, inp, G, TH, DIVE);
-    else if (agu.activo()) agu.vertClavado(dtL);
+    else if (agu.activo()) agu.vertClavado(dtL, PZ);
     else {
       vertLibre(dtL, G, TH, DIVE);
     }
@@ -639,7 +639,7 @@ export function flightSystem(dt, deps) {
     run.miraFX = run.miraX - plane.x;
     const G = 22, TH = 55, DIVE = 30;
     if (rasante.active()) vertRasante(dtL, inp, G, TH, DIVE);
-    else if (agu.activo()) agu.vertClavado(dtL);
+    else if (agu.activo()) agu.vertClavado(dtL, PZ);
     else vertLibre(dtL, G, TH, DIVE);
   } else {
     // (2/12, STICK_FONDO) el stick al fondo empuja un poco mas y deja ir un poco mas rapido de costado
@@ -655,7 +655,7 @@ export function flightSystem(dt, deps) {
     // decision explicita del jugador (tecla 6) y ademas le deja el gas para trepar; el aguante,
     // mientras dure, usa el gas de metronomo (ver systems/aguante.js, vertClavado).
     if (rasante.active()) vertRasante(dtL, inp, G, TH, DIVE);
-    else if (agu.activo()) agu.vertClavado(dtL);
+    else if (agu.activo()) agu.vertClavado(dtL, PZ);
     else {
       vertLibre(dtL, G, TH, DIVE);
     }
@@ -806,7 +806,7 @@ export function flightSystem(dt, deps) {
         : ((inp.r - inp.l) * 0.9 + (plane.vx / 30) * 0.35);
     // con CONTROL DIRECTO el alabeo es solo la pose: topa en ALABEO_DIRECTO (el del jink, core/horizon.js)
     bankTgt = Math.max(-1, Math.min(1, steerV)) * (cfg.control === CTRL_BANK ? 1 : ALABEO_DIRECTO);
-    const vin = inp.u - inp.d || (run.gasSube ? 1 : 0);   // -1 pica / 0 / +1 trepa (3/12: el gas a fondo trepa como ↑)
+    const vin = inp.u - (agu.enPiso(PZ) ? 0 : inp.d) || (run.gasSube ? 1 : 0);   // -1 pica / 0 / +1 trepa (3/12: el gas a fondo trepa como ↑)
     run.pitchHold = vin !== 0 ? run.pitchHold + dt : 0;
     // (en ESTABLE y SUAVE la trompa sigue el ARRANQUE del stick: VERT_STICK.POSE_*)
     pitchTgt = cfg.vert !== 'gas' ? pitchTarget(vin, run.pitchHold, plane.vy, VERT_STICK.POSE_DEMORA, VERT_STICK.POSE_RAMPA)

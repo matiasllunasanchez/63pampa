@@ -1877,6 +1877,108 @@ test('mando, REGULADOR: con R3 la diagonal mueve la potencia y no rola ni pide p
   } finally { r3(false); axes.fill(0); cuadros(2); nav.getGamepads = antes; cfg.vert = vert0; w.__trailerInmortal = false; cuadros(120); }
 });
 
+// ---- LA BARRA DE RASANTE ES JUSTA (25/12, el autor: "es dificil y a veces estoy pegandle en los extremos casi en RASAN y le erra siempre") ----
+// Lo que se ve tocando la zona dorada es acierto, igual a 60, 75 y 144 Hz; una pasada paga una vez; machacar pierde.
+const AG = await import('../src/core/aguante.js'), AGS = await import('../src/systems/aguante.js');
+const { run: runAg } = await import('../src/core/run.js'), { plane: planeAg } = await import('../src/core/state.js'), { inp: inpAg } = await import('../src/core/input.js');
+/** Con el estado recien abierto y la zona en el medio, corre `f` y deja todo como estaba. */
+function enBarra(hz, f) {
+  const guarda = { ...runAg }, y0 = planeAg.y, i0 = { u: inpAg.u, d: inpAg.d, ras: inpAg.ras };
+  try {
+    AGS.resetAguante(); inpAg.u = inpAg.d = 0; inpAg.ras = false; planeAg.y = 3; runAg.t = 0; runAg.streak = AG.AGU.CARGA; runAg.aguAncho = 1; runAg.tutRasAuto = false;
+    const paso = (toque = false) => { inpAg.ras = toque; runAg.t += 1 / hz; return AGS.tickAguante(1 / hz, true); };
+    assert.equal(paso(), 'entra'); runAg.aguSec = 0.3; runAg.aguF = 0; runAg.aguGra = 0;
+    f(paso);
+  } finally { AGS.resetAguante(); Object.assign(runAg, guarda); planeAg.y = y0; Object.assign(inpAg, i0); }
+}
+const centroAg = () => AG.pos(runAg.aguF), finAg = () => 0.3 + AG.ancho(0);
+for (const hz of [60, 75, 144]) test(`rasante: a ${hz} Hz, tocar la zona con la aguja en el borde es acierto, y lejos no`, () => {
+  enBarra(hz, paso => {   // entrando: la cabeza ya toca y el centro todavia no
+    while (!AG.toca(runAg.aguF, 0.3, AG.ancho(0))) paso();
+    assert.ok(centroAg() < 0.3, `el centro ya estaba adentro: ${centroAg()}`); assert.equal(paso(true), 'acierta');
+  });
+  enBarra(hz, paso => {   // saliendo: el centro ya se fue, y un toque que llega 15 ms tarde
+    while (centroAg() <= finAg()) paso();
+    assert.ok(AG.toca(runAg.aguF, 0.3, AG.ancho(0))); while (AG.toca(runAg.aguF, 0.3, AG.ancho(0))) paso();
+    for (let t = 1 / hz; t < 0.015; t += 1 / hz) paso();
+    assert.equal(paso(true), 'acierta');
+  });
+  enBarra(hz, paso => { while (centroAg() <= finAg() + 0.25) paso(); assert.equal(paso(true), 'castigo', 'lejos de la zona tiene que costar'); });
+  enBarra(hz, paso => { while (centroAg() < 0.15) paso(); assert.equal(paso(true), 'castigo', 'antes de la zona tiene que costar'); });
+});
+test('rasante: una pasada paga una sola vez, y machacar no completa la palabra', () => {
+  enBarra(60, paso => { while (centroAg() < 0.45) paso(); assert.equal(paso(true), 'acierta'); paso(); assert.notEqual(paso(true), 'acierta'); assert.equal(runAg.aguN, 1); });
+  for (const cada of [4, 6, 8, 10, 12, 15]) for (let k = 0; k < 25; k++) enBarra(60, paso => {
+    for (let i = 0; i < 3600 && AGS.activo(); i++) { paso((i + k) % cada < 2); assert.ok(runAg.aguN < AG.AGU.CONC_MIN, `un toque cada ${cada} cuadros completo la palabra`); }
+    assert.ok(!AGS.activo(), `un toque cada ${cada} cuadros sostuvo el estado un minuto`);
+  });
+});
+test('rasante: hasta completar la palabra la zona casi no se achica y la aguja no se apura', () => {
+  assert.ok(AG.ancho(AG.AGU.CONC_MIN) > 0.29 && AG.ancho(5) > 0.31); assert.equal(AG.vel(AG.AGU.CONC_MIN), AG.vel(0)); assert.ok(AG.ancho(15) < 0.25);
+});
+// (25/12, el autor: "estoy acertando en los lugares de los extremos, pero no me lo está tomando"): despues de un acierto la zona nueva
+// caia a veces encima de la aguja, y ahi el toque no contaba
+test('rasante: la zona nueva nunca nace sobre la aguja, y un toque adentro de la zona siempre paga (en las puntas y en el rebote)', () => {
+  for (const hz of [60, 75, 144]) for (let k = 0; k < 400; k++) enBarra(hz, paso => {
+    const n = k % 12, w0 = AG.ancho(n); runAg.aguN = n; runAg.aguSec = k % 3 === 0 ? 0 : k % 3 === 1 ? 1 - w0 : (k * 0.137 % 1) * (1 - w0); runAg.aguF = runAg.aguSec + w0 / 2 < 0.5 ? 1 : 0;   // punta, punta, cualquiera
+    const dentro = () => AG.toca(runAg.aguF, runAg.aguSec, AG.ancho(runAg.aguN));
+    while (!dentro()) paso(); for (let i = Math.floor((k * 0.71 % 1) * 0.1 * hz); i > 0 && dentro(); i--) paso();   // …en cualquier punto de la zona
+    if (!dentro()) return; const antes = runAg.aguSec; assert.equal(paso(true), 'acierta');
+    assert.ok(!dentro(), `nacio sobre la aguja: zona ${runAg.aguSec}, aguja ${centroAg()}`); assert.notEqual(runAg.aguSec, antes);
+    runAg.aguVen = 9; let i = 0; while (!dentro()) { paso(); assert.ok(++i < 2 * hz, 'la aguja nunca llego'); }
+    const p0 = centroAg(); for (let j = Math.floor((k * 0.37 % 1) * 0.12 * hz); j > 0; j--) paso();                 // …entrando, por el medio o ya de rebote
+    if (dentro()) assert.equal(paso(true), 'acierta', `adentro y no lo tomo: zona ${runAg.aguSec}, aguja ${p0} → ${centroAg()}`);
+  });
+});
+test('rasante: con la zona ensanchada por una carta tambien paga siempre', () => {
+  for (let k = 0; k < 400; k++) enBarra(60, paso => {
+    runAg.aguAncho = 1.4; const dentro = () => AG.toca(runAg.aguF, runAg.aguSec, AG.ancho(runAg.aguN) * 1.4);
+    for (let v = 0; v < 4; v++) { while (!dentro()) paso(); for (let i = 0; i < 22; i++) paso(); while (!dentro()) paso(); assert.equal(paso(true), 'acierta'); }
+  });
+});
+test('rasante: un toque que entra y sale entre dos cuadros no se pierde ([5], en el juego)', () => {
+  const n = inpAg.rasN; volar('survival'); AGS.resetAguante(); planeAg.y = 3; runAg.streak = AG.AGU.CARGA; cuadros(1);
+  tecla('keydown', 'Digit5'); tecla('keyup', 'Digit5'); assert.equal(inpAg.ras, false); assert.equal(inpAg.rasN, n + 1);
+  enBarra(60, paso => { while (centroAg() < 0.45) paso(); inpAg.rasN++; assert.equal(paso(false), 'acierta'); assert.equal(paso(false), null); });
+});
+
+// (25/12, el autor: "Sí, que no corte"): hasta completar la palabra, bajar no cierra la barra ni pierde letras; el avion baja igual
+test('rasante: bajar no corta hasta completar la palabra, el avion baja para esquivar, no toca el mar ni una loma y al soltar vuelve', async () => {
+  const { obstacles } = await import('../src/core/world.js'), { esTierraEn, alturaSuelo, setGeografia } = await import('../src/core/geografia.js'), { PZ } = await import('../src/render/ctx.js');
+  const suelo = () => esTierraEn(planeAg.x, runAg.dist + PZ) ? alturaSuelo(planeAg.x, runAg.dist + PZ) : 0;
+  // un vuelo de 150 cuadros con la barra abierta y la palabra a medias; `abajo` = hasta que cuadro se aprieta ↓. Los margenes son por el aire
+  const vuela = (y0, yaBajando, abajo, tierra) => {
+    const o = []; let sem = 7; Math.random = () => (sem = sem * 16807 % 2147483647) / 2147483647;   // (el mismo mundo con y sin ↓)
+    volar('survival'); setGeografia(tierra ? [{ hasta: 1, suelo: 'tierra' }] : null, 1e5); AGS.resetAguante(); planeAg.x = 0; planeAg.y = y0; planeAg.vy = yaBajando ? -14 : 0; runAg.streak = AG.AGU.CARGA; inpAg.d = yaBajando ? 1 : 0;
+    obstacles.length = 0; cuadros(1); assert.ok(AGS.activo(), `no abrio a ${y0} m`); runAg.aguN = 4;
+    for (let i = 0; i < 150 && AGS.activo(); i++) { inpAg.d = i < abajo ? 1 : 0; runAg.aguVen = 3; obstacles.length = 0; cuadros(1); o.push({ y: planeAg.y, s: suelo(), n: runAg.aguN, clavo: runAg.aguY, roce: runAg.scrapeT, picada: runAg.picada }); }
+    return o;
+  };
+  const azar = Math.random;
+  try {
+    for (const [y0, tierra] of [[2.6], [3.5], [4.4], [3.5, true], [4.4, true]]) for (const yaBajando of tierra ? [false] : [false, true]) {
+      const sin = vuela(y0, false, 0, tierra), con = vuela(y0, yaBajando, 90, tierra), de = `${y0} m, ${tierra ? 'tierra' : 'mar'}, ${yaBajando ? 'ya bajando' : 'nivelado'}`;
+      assert.ok(con.length >= sin.length, `${de}: bajar corto la barra en el cuadro ${con.length} (sin tocar, ${sin.length})`);
+      const tr = con.slice(0, sin.length - 1);
+      assert.ok(tr.every(q => q.n === 4), `${de}: perdio letras`); assert.ok(tr.every(q => !q.roce && !q.picada), `${de}: rozo o quedo en pose de picada`);
+      if (tierra) assert.ok(tr.some(q => q.s > 1), `${de}: no habia lomas`);
+      assert.ok(tr.every(q => q.y - q.s > (q.s ? 0.6 : 1.9)), `${de}: se hundio a ${Math.min(...tr.map(q => q.y - q.s))}`);
+      const q = tr[25]; if (q) assert.ok(q.y < Math.max(2.4, Math.min(q.clavo, q.s + 2.4)) + 0.4, `${de}: con ↓ no bajo, ${q.y}`);
+      const z = con[149]; if (z) assert.ok(Math.abs(z.y - z.clavo) < 0.4, `${de}: al soltar no volvio, ${z.y} y era ${z.clavo}`);
+    }
+    // UNA OLA DE FRENTE que clavado se pasa por arriba: con ↓ apretado tampoco se la come
+    const ola = (k, abajo) => {
+      let sem = 11 + k; Math.random = () => (sem = sem * 16807 % 2147483647) / 2147483647; volar('survival'); setGeografia(null, 0); AGS.resetAguante(); runAg.t += k * 0.7; planeAg.x = 0; planeAg.y = 4.4; planeAg.vy = 0;
+      runAg.streak = AG.AGU.CARGA; inpAg.d = 0; obstacles.length = 0; cuadros(1); runAg.aguN = 3;
+      const o = { type: 'ola', kind: 'marejada', h: 2.5, x: 0, z: PZ + runAg.spd * 1.2, done: false, ph: 0 };
+      for (let i = 0; i < 110; i++) { obstacles.length = 0; if (!o.done && o.z > -10) obstacles.push(o); inpAg.d = abajo; runAg.aguVen = 3; cuadros(1); if (estado() !== 'play' || !AGS.activo()) return false; }
+      return true;
+    };
+    let pasan = 0; for (let k = 0; k < 6; k++) if (ola(k, 0)) { pasan++; assert.ok(ola(k, 1), `ola ${k}: con ↓ se la comio`); } assert.ok(pasan >= 3, `solo ${pasan} olas se pasaban por arriba`);
+  } finally { Math.random = azar; setGeografia(null, 0); inpAg.d = 0; AGS.resetAguante(); }
+  enBarra(60, paso => { runAg.aguN = AG.AGU.CONC_MIN - 1; inpAg.d = 1; assert.notEqual(paso(), 'sale'); runAg.aguN = AG.AGU.CONC_MIN; assert.equal(paso(), 'sale', 'con la palabra completa bajar cierra, como siempre'); });
+});
+
 // (25/12, la niebla toma el color de cada cielo) SOLO el tono: con otro brillo taparia distinto y el tablero se leeria peor
 test('NIEBLA: teñida con cualquier cielo conserva el brillo de cada gris', async () => {
   const { tinteNiebla, NIEBLA } = await import('../src/render/world.js'), { clima } = await import('../src/render/climas_nuevos.js'), { cfg } = await import('../src/core/state.js');

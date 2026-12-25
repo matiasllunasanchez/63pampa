@@ -58,6 +58,11 @@ Medido jugando (cifras de la sonda `__agudbg`):
 | multiplicador | x10 | x25 | x34 | **x40** (tope) | x40 |
 | escalón de la física | 0 | **4** (tope) | 4 | 4 | 4 |
 
+> **Desde el 25/12/2026** la tabla de arriba quedó vieja en el ancho. Hasta completar la palabra (7 aciertos) la zona va de
+> 0,36 a 0,30 y después baja hasta 0,24. Se juzga la aguja **dibujada** (`toca`): si la cabeza roza la zona, es acierto, y
+> la zona sigue valiendo 34 ms después de que la aguja salió (`TARDE`). El tercer toque en menos de 0,56 s no paga
+> (`SEGUIDO`). La zona nueva nunca nace sobre la aguja (`VIAJE`). Además, en la gracia de la entrada un toque adentro de la zona sí paga. La ventana no cambió.
+
 **La escalada se mide en pasadas salteables, no en segundos**, y ese es el error fácil de cometer: al
 acelerar el indicador las pasadas llegan más seguido, así que una ventana **fija** dejaría saltear
 cada vez **más** — la dificultad iría para atrás. Por eso `VEN_K` tiene que achicar la ventana más
@@ -101,7 +106,8 @@ Hay **una sola** forma de perder: que la ventana llegue a cero.
 | tocar adentro de una pasada ya cobrada | **nada**: no paga ni castiga |
 | tocar en el primer medio segundo | **nada**: es la gracia de la entrada (ver abajo) |
 | rozar el agua o el suelo | **falla** (`flight.js`, el bloque del roce) |
-| picar (`S`) | **salida limpia**: se corta, sin castigo |
+| picar (`S`) **antes** de completar la palabra (25/12) | **no corta**: el avión baja hasta 2,4 m sobre el mar o el suelo (más arriba si viene una loma o una ola) y al soltar vuelve a su altura |
+| picar (`S`) con la palabra completa | **salida limpia**: se corta, sin castigo |
 | aguantar el gas 1 s | **salida limpia**: «me llevo lo que gané» |
 | perder la altura | se corta, sin castigo — puede pasarte por una ola o una pirueta |
 | relevo del escuadrón | el estado no se hereda (`systems/squad.js`) |
