@@ -378,7 +378,8 @@ test('la eyeccion a pedido en DESTREZA, PATRIA y CICLO: paga mas que estrellarse
     assert.equal(run.eyecArr, 1, m); assert.ok(Math.abs(run.score - queda) < 1, `${m}: ${queda} → ${run.score}`); assert.match(w.__deathdbg(), /^death_eyecto_salvo_/);
     if (m === 'destreza') continue;
     // con otro en la fila: entra el siguiente, y seguir apretando no lo tira tambien
-    arma(m); w.__vidas(3); run.score = 20000; run.eyecBase = 10000; for (const k of Q_E) tecla('keydown', k);
+    // (24/12: sin fallas pendientes: a veces otro de la fila se iba al taller justo ahi y descontaba uno, que esta bien pero no es lo que se prueba)
+    arma(m); for (const n of run.orden || []) w.__fallasPend([], n); w.__vidas(3); run.score = 20000; run.eyecBase = 10000; for (const k of Q_E) tecla('keydown', k);
     assert.notEqual(hasta(() => estado() === 'relevo', 60), -1, m + ': no hubo relevo'); assert.equal(run.eyecArr, 1); assert.ok(run.score >= 20000 + premio(10000) - 1 && run.score < 20000 + premio(10000) + 400, `${m}: ${run.score}`);
     const vidas = run.lives; assert.equal(vidas, 2); assert.notEqual(hasta(() => estado() === 'play', 60 * 15), -1); w.__trailerInmortal = true; try { cuadros(90); } finally { w.__trailerInmortal = false; }
     assert.equal(estado(), 'play'); assert.equal(eyecSt().eyecto, false, m + ': tiro tambien al siguiente'); assert.equal(run.lives, vidas); assert.equal(run.eyecArr, 1);
@@ -1656,21 +1657,23 @@ test('UPGRADE: en OPCIONES va en el acto; en la pausa avisa y no cambia el mundo
   const pd = () => JSON.parse(w.__pausedbg()), u = () => w.__upg();
   /** Baja hasta la fila de UPGRADE en la pantalla abierta y le cambia el valor (ENTER, ►, ENTER). */
   const cambiar = () => { for (let i = 0; i < 40 && w.__filaOpc() !== 'rasante_upgrade2'; i++) pulsar('ArrowDown'); assert.equal(w.__filaOpc(), 'rasante_upgrade2', 'no esta la fila UPGRADE'); pulsar('Enter'); pulsar('ArrowRight'); pulsar('Enter'); };
+  const guardar = () => { assert.ok(!u().aviso, 'aviso antes de guardar'); pulsar('Escape'); assert.ok(w.__guarda().aviso, 'no pregunto si guardar'); pulsar('Enter'); };   // (24/12) core/guardado.js
   const enPausa = () => { pulsar('Escape'); assert.ok(pd().paused, 'no se pauso'); for (let k = pd().pausaFilas.indexOf('opciones'); k > 0; k--) pulsar('ArrowDown'); pulsar('Enter');
     for (let k = pd().pausaFilas.indexOf(T('optSecPantalla')); k > 0; k--) pulsar('ArrowDown'); pulsar('Enter'); cambiar(); };
   UPGRADE.on = UPGRADE.pedido = false;
   try {
     w.__opciones('optSecPantalla'); cambiar();
     assert.deepEqual(u(), { on: true, pedido: true, aviso: null }, 'desde OPCIONES no se prendio en el acto');
+    pulsar('Escape'); assert.ok(w.__guarda().aviso, 'no pregunto si guardar'); pulsar('Enter'); pulsar('Escape');   // (24/12) GUARDAR, y a los menus
     volar('survival'); assert.equal(UPGRADE.on, true, 'la mision no arranco con UPGRADE');
-    enPausa();
+    enPausa(); guardar();
     assert.ok(u().aviso, 'la pausa no aviso que hay que reiniciar'); assert.equal(u().on, true, 'cambio el mundo a mitad de vuelo');
     pulsar('Enter');   // SEGUIR ASI, marcado de entrada
     assert.deepEqual(u(), { on: true, pedido: false, aviso: null });
     for (let k = 0; k < 4 && pd().paused; k++) pulsar('Escape');
     assert.ok(!pd().paused && !u().aviso, 'el aviso volvio a salir'); assert.equal(u().on, true);
     volar('survival'); assert.equal(u().on, false, 'la mision siguiente no tomo lo elegido');
-    enPausa(); assert.ok(u().aviso); pulsar('ArrowLeft'); pulsar('Enter');   // REINICIAR MISION
+    enPausa(); guardar(); assert.ok(u().aviso); pulsar('ArrowLeft'); pulsar('Enter');   // REINICIAR MISION
     assert.ok(!pd().paused, 'no reinicio'); assert.deepEqual(u(), { on: true, pedido: true, aviso: null });
   } finally { UPGRADE.on = UPGRADE.pedido = CON_UPGRADE; try { localStorage.removeItem('rasante_upgrade2'); } catch (e) { } }
 });

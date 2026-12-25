@@ -5863,3 +5863,53 @@ test('tec_mio: las teclas se intercambian, nunca queda una accion sin tecla, y l
   for (const l of ['es', 'en']) for (const a in ACC_TEC) assert.ok(STRINGS[l]['tec_' + a], l + a);
   assert.equal(bTec.termina(false), true); bTec.reinicia();
 });
+test('guardado: con el borrador abierto nada va al disco hasta GUARDAR; DESCARTAR y cerrar vuelven todo (24/12)', async () => {
+  const G = await import('../src/core/guardado.js'), ls = globalThis.localStorage, d = {}; globalThis.localStorage = { getItem: k => d[k] ?? null, setItem(k, v) { d[k] = String(v); }, removeItem(k) { delete d[k]; } };
+  try {
+    const v = { a: 1, b: 1 }, it = k => ({ id: k, nombre: () => k, get: () => v[k], set: x => { v[k] = x; G.poner(k, String(x)); }, claves: [k] }), pon = (k, x) => it(k).set(x); let otro = 0;
+    pon('a', 1); assert.equal(d.a, '1', 'sin borrador escribe en el acto'); G.quitar('a'); assert.equal(d.a, undefined);
+    G.abre([it('a'), it('b')]); assert.deepEqual(G.cambios(), []); pon('a', 2); pon('b', 5); G.hace('x', () => otro++); assert.deepEqual([d, otro, G.base('a'), G.distinto('a'), G.cambios().length], [{}, 0, 1, true, 2]);
+    G.abre([]); assert.equal(G.cambios().length, 2, 'abrir dos veces perdio el borrador');
+    G.guarda(['a']); assert.deepEqual([d, G.distinto('a'), G.distinto('b')], [{ a: '2' }, false, true], 'guardar uno solo');
+    G.descarta(); assert.deepEqual([v, d, otro, G.abierto()], [{ a: 2, b: 1 }, { a: '2' }, 0, true]);
+    pon('b', 9); G.hace('x', () => otro++); G.guarda(); assert.deepEqual([d, otro, G.cambios().length], [{ a: '2', b: '9' }, 1, 0]);
+    pon('b', 3); G.cierra(); assert.deepEqual([v.b, d.b, G.abierto()], [9, '9', false], 'irse sin guardar');
+  } finally { globalThis.localStorage = ls; }
+});
+
+test('piruetas: cada una tiene su sonido, el golpe cae adentro de la maniobra y el segundo tonel seguido es el doble', async () => {
+  const { PIRUETA_SON, SONES, TONEL_DOBLE } = await import('../src/data/piruetas_son.js');
+  const { entrada, cual } = await import('../src/systems/piruetas_son.js');
+  const { MOVES } = await import('../src/data/moves.js');
+  const { SFX_DEF } = await import('../src/data/sfx.js');
+  const { BUS_DE } = await import('../src/data/mezcla.js');
+  for (const id in MOVES) assert.ok(SONES[PIRUETA_SON[id]], 'sin sonido: ' + id);
+  for (const n in SONES) { const s = SONES[n], d = SFX_DEF[s.k]; assert.equal(BUS_DE[s.k], 'vuelo'); assert.ok(existsSync(new URL('../assets/sfx/' + d.f[0], import.meta.url)), n); }
+  for (const id in MOVES) { const s = SONES[PIRUETA_SON[id]], e = entrada(s, MOVES[id].dur); assert.ok(e >= s.desde && s.pico - e <= MOVES[id].dur, id); }
+  assert.equal(cual({ id: 'tonel' }, 10), PIRUETA_SON.tonel);
+  assert.equal(cual({ id: 'tonel' }, 11), TONEL_DOBLE.son);
+  assert.equal(cual({ id: 'tonel' }, 20), PIRUETA_SON.tonel);
+  assert.equal(cual({ id: 'tonel' }, 1), PIRUETA_SON.tonel, 'otra partida: el reloj vuelve a cero');
+});
+
+// ================= EL COMPAÑERO QUE CARGA AL LADO TUYO (24/12) =================
+test('chancha: el compañero se mueve colgado como vos, sin saltos, y se va cuando te soltas', async () => {
+  const ch = await import('../src/systems/chancha.js'), { colgado, flotar } = await import('../src/core/vaiven.js');
+  const DT = 1 / 60, desv = a => { const m = a.reduce((q, v) => q + v, 0) / a.length; return Math.sqrt(a.reduce((q, v) => q + (v - m) ** 2, 0) / a.length); };
+  ch.resetChancha(); assert.equal(ch.pedir({ fuelOn: true, enPasillo: true, viva: true, t: 999, siempre: true, eta: 1, kmh: 300 }), 'ok');
+  const paso = (suelta, lejos) => { const s = ch.snapshot() || { bx: 0, by: 0 }; ch.tick(DT, { inPlay: true, score: 0, planeX: lejos ? 90 : s.bx, planeY: s.by, fuel: 10, kmh: 300, compa: true, suelta }); return ch.compaCarga(); };
+  let c = null, antes = null, salto = 0; const G = [], Y = [], vG = [], vY = [];
+  for (let i = 0; i < 60 * 17; i++) {   // (antes de que ella se seque)
+    c = paso(false, false); if (!c) continue;
+    if (antes) salto = Math.max(salto, Math.abs(c.bank - antes.bank));
+    antes = c; if (c.k < 1) continue;
+    const s = ch.snapshot(), t = 50 + i * DT, g = colgado(t), f = flotar(t);
+    assert.ok(Math.hypot(c.x - s.ox, c.y - s.by, c.z - s.bz) < 1.2, 'enganchado no se va de la canasta');
+    G.push(c.bank * 1.05 + c.rol); Y.push(c.y - s.by); vG.push(g.bank * 1.05 + f.rol); vY.push(g.y + f.y / 9.6);
+  }
+  assert.ok(G.length > 60 * 12, 'llega a la canasta y se queda');
+  for (const [a, b, n] of [[G, vG, 'el balanceo'], [Y, vY, 'el sube y baja']]) { const r = desv(a) / desv(b); assert.ok(r > 0.75 && r < 1.7, n + ' del tamaño del tuyo: ' + r.toFixed(2)); }
+  assert.ok(salto < 0.12, 'nunca salta de una inclinacion a otra: ' + salto.toFixed(3));
+  paso(true, true); for (let i = 0; i < 60 * 5 && c; i++) c = paso(false, true);
+  assert.equal(c, null, 'al soltarte se va'); ch.resetChancha();
+});
