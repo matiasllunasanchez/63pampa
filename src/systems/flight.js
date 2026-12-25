@@ -28,7 +28,7 @@ import { T } from '../core/i18n.js';
 import { P } from '../data/palette.js';
 import { W, H, HOR, F, PZ } from '../render/ctx.js';
 import { pasoMuesca, muescaDe, velMuesca, cargaMuesca, turboEn } from '../core/muescas.js';
-import { RAS_CORRIDA, RAS_LIBRE } from '../data/tuning.js';
+import { RAS_CORRIDA, RAS_LIBRE, RAS_JUEGO } from '../data/tuning.js';
 import { ESQ_CAB, TURBO, ALTO, RAS_ASIST, ISLAS_BOMBA_RECARGA, SIN_PREP_S, STICK_FONDO, MIRA_MANDA, GAS_TOPE, RADAR_DART, EXO_PIL, REGULADOR, CAM_REG, RAFAGAS, CH_MODO } from '../data/tuning.js';
 import { rafagasNuevo, rafagasPaso } from '../core/rafagas.js';
 import { hitbox } from '../core/hitbox.js';
@@ -74,6 +74,51 @@ function asistRasante() {
   }
   return a;
 }
+/** EL MINIJUEGO DEL RASANTE (25/12, RAS_JUEGO): la aguja, y lo que se oye y se siente. */
+function finJuego() {
+  const j = run.rj;
+  if (j) run.rjFin = { s: Math.round(j.t), n: j.ac, pts: j.pts || 0, t: run.t };
+  run.tironT = RAS_JUEGO.FIN_TIRON_S; run.shake = Math.min(8, run.shake + 4); run.rj = null;
+  rasante.terminaJuego(run.t, RAS_JUEGO.FIN_GRACIA);
+}
+function pasoJuego(dt) {
+  if (!run.rj) rasJuego.entrar(rasante.juntado());
+  // SE ROMPIO: la aguja queda clavada donde erro y el avion acusa el golpe; recien despues se va el poder
+  if (run.rj.roto >= 0) {
+    run.rj.roto += dt; run.shake = Math.max(run.shake, 3.2 * (1 - run.rj.roto / RAS_JUEGO.ROTO.AVISA));
+    if (run.rj.roto >= RAS_JUEGO.ROTO.AVISA) finJuego();
+    return;
+  }
+  const j = run.rj, z0 = { sec: j.sec, w: rasJuego.anchoZona() }, sig = rasJuego.tick(dt); run.rasLevel = nivelAgu(Math.round(j.n * 4 / RAS_JUEGO.LETRAS));   // (con mas letras, mas rapido)
+  const bien = sig === 'acierta' || sig === 'centro' || sig === 'congela';
+  if (bien) {
+    run.rasLuz = { t: run.t, ok: true, n: sig === 'congela' ? 3 : sig === 'centro' ? 2 : 1, f: j.fVio, ...z0 }; rasJuego.festeja(sig);
+    const tono = Math.min(7, 1 + j.ac % 8);   // (la palabra queda llena: el tono sube con la seguidilla)
+    beep(420 + tono * 110, 0.12, 'square', 0.055, 700 + tono * 110);
+    const pts = RAS_JUEGO.PUNTOS * (sig !== 'acierta' || j.hielo > 0 ? 2 : 1), sp = proj(plane.x, plane.y, PZ);
+    run.score += pts; j.pts = (j.pts || 0) + pts; popup(sp.x + 60, sp.y - 26, '+' + pts, sig === 'acierta' ? P.foam : P.accent);
+    if (sig === 'congela') { cartel(T('ras_hielo'), '#bfeaff'); beep(1500, 0.3, 'sine', 0.06, 900); }
+  } else if (sig) {
+    run.rasLuz = { t: run.t, ok: false, f: j.fVio, ...z0 };
+    if (sig === 'erra') beep(190, 0.06, 'square', 0.05, 150);
+    else if (sig === 'apaga') beep(260, 0.1, 'square', 0.04, 190);
+    run.shake = Math.min(6, run.shake + 0.8);
+  }
+  if (rasJuego.tomarPirueta()) sfxOne('waveFly');
+  // AL BORDE: tiembla, suena la alarma y la panza salpica
+  const b = rasJuego.borde(), g = proj(plane.x, 0, PZ);
+  if (b > 0) {
+    run.shake = Math.max(run.shake, 0.7 + 1.8 * b);
+    run.rjAlarma = (run.rjAlarma || 0) - dt; if (run.rjAlarma <= 0) { run.rjAlarma = 0.75 - 0.45 * b; beep(880, 0.07, 'square', 0.03 + 0.02 * b, 660); }
+    if (run.sobreAgua && Math.random() < b * dt * 40) parts.push({ x: g.x + (Math.random() - 0.5) * 16, y: g.y, vx: (Math.random() - 0.5) * 90, vy: -40 - Math.random() * 70 * b, life: 0.35, c: P.crest, r: 1.4 });
+  }
+  if (sig === 'fin') {
+    if (run.sobreAgua) { for (let i = 0; i < 26; i++) parts.push({ x: g.x + (Math.random() - 0.5) * 26, y: g.y, vx: (Math.random() - 0.5) * 150, vy: -50 - Math.random() * 120, life: 0.5, c: P.crest, r: 1.6 }); sfxOne('waterNear'); }
+    j.roto = 0; run.rjRoto = { t: run.t, f: j.fVio, sec: j.sec, w: rasJuego.anchoZona(), erro: j.tMal === j.t };
+    run.shake = Math.min(8, run.shake + 4); rasJuego.suelta();
+    beep(150, 0.32, 'sawtooth', 0.07, 60); if (!sfxOne('chapa0')) beep(1900, 0.09, 'square', 0.04, 500);
+  }
+}
 /** ¿Hay algo para tirarle adelante? (la ULTI dispara sola) */
 function algoAdelante() {
   for (const o of obstacles) {
@@ -104,10 +149,11 @@ import * as rasante from '../systems/rasante.js';
 import { radarP } from '../core/radarPropio.js';
 import { RADAR_PROPIO } from '../data/radar_propio.js';
 import * as agu from './aguante.js';
-import { AGU } from '../core/aguante.js';
+import { AGU, ancho, mult as multAgu, nivel as nivelAgu } from '../core/aguante.js';
+import * as rasJuego from './rasJuego.js';
 // BOOST_LIFT y CAM_PAN se mudaron a systems/vuelo.js con la camara que los usa.
 import { multOf } from '../core/util.js';
-import { movesSystem, mvAllowsFire, mvAllowsTurbo, mvTurboForzado, mvLegado, derrapeLead } from './moves.js';
+import { movesSystem, mvAllowsFire, mvAllowsTurbo, mvTurboForzado, mvSigueTurbo, mvLegado, derrapeLead } from './moves.js';
 import { stepVuelo, estelaVuelo } from './vuelo.js';
 import { paso as vaPaso, climaK } from './vientoAlto.js';
 import { aroEntre } from './aros.js';
@@ -341,7 +387,9 @@ export function flightSystem(dt, deps) {
   // (28/11) LA CARGA DE LA POSCOMBUSTION (AB_CARGA): el turbo del jugador la gasta; vacia, espera a VUELVE
   // (REGULADOR, 7/12): la poscombustion anda siempre y multiplica la velocidad del gas de ese momento (regK, abajo)
   const regV = cfg.vert === 'reg';
-  const abQuiere = inp.turbo && mvAllowsTurbo();
+  // (25/12, el autor: "deberia mantenerse el turbo si estoy en turbo y nunca lo suelto"): el que ya venia prendido sigue en toda pirueta; prenderlo EN el
+  // medio sigue siendo de las que lo permiten. La cobra lo corta (es el freno)
+  const abQuiere = inp.turbo && (mvAllowsTurbo() || (run.boost && mvSigueTurbo()));
   // (16/12, el autor via DEMO: "tengo carga y no prende; no hace falta que este llena: con cualquier carga tiene que prender y
   // durar menos"): vaciada, se vuelve a prender con SOLTAR y APRETAR otra vez si hay algo de carga (mantenido no tartamudea)
   if (run.abVacio && (run.abCarga >= AB_CARGA.VUELVE || (!inp.turbo && run.abCarga > 0))) run.abVacio = false;
@@ -545,7 +593,7 @@ export function flightSystem(dt, deps) {
   // y nunca dijo nada de la canasta. Meterle `chAvance()` seria cambiarle el ritmo de los bidones
   // a LA CHANCHA de arriba, que no es de este item.
   // (RAS_LIBRE, 15/12) LA CORRIDA RINDE: lo volado con el poder puesto cuenta KM_K hacia el objetivo (y la ruta)
-  run.dist += run.spd * dt * chAvance() * cvAvance() * (rasante.active() && rasante.libre() ? RAS_CORRIDA.KM_K : 1);
+  run.dist += run.spd * dt * chAvance() * cvAvance() * (rasante.corrida() ? RAS_CORRIDA.KM_K : 1);
   run.fuelDist += run.spd * dt * cvAvance();
 
   // OBJETIVO cumplido. Segun el tipo de meta (ver GOALS):
@@ -684,7 +732,9 @@ export function flightSystem(dt, deps) {
     else plane.vy += (RAS_LIBRE.BUQUE.TIRON_VY - plane.vy) * Math.min(1, dtL * 8);
   }
   // LA AYUDA DEL RASANTE (25/11, RAS_ASIST): con el poder, lo que se te viene encima te corre de costado
-  if (rasante.active() && !rasante.libre() && !run.mv) plane.vx = Math.max(-34, Math.min(34, plane.vx + asistRasante() * dt));
+  if (rasante.juego()) { if (!run.rj) rasJuego.entrar(rasante.juntado()); rasJuego.vuela(dt, PZ); }   // (25/12, RAS_JUEGO: el minijuego — vuela solo)
+  else if (rasJuego.enPirueta()) rasJuego.gira(dt);   // (la que quedo a medias, hasta quedar derecho)
+  else if (rasante.active() && !rasante.libre() && !run.mv) plane.vx = Math.max(-34, Math.min(34, plane.vx + asistRasante() * dt));
   // throttle (palanca de gas): sube al dar gas, baja al soltar — solo indicador visual
   // (23/11, el autor: "usar la de GAS y mostrar el casteo ahi: cuando llega a 100 de gas esa barra se carga"): en SUAVE la
   // palanca la mueve LT (mantener), no ↑ — ↑ ↓ ya son subir y bajar como los costados
@@ -850,7 +900,7 @@ export function flightSystem(dt, deps) {
   // EL X10 TERMINA EN `BANDA_ALT` PERO PERFECTO LLEGA MAS ARRIBA (15/9, pedido del autor): son dos
   // techos distintos y esta es la primera vez que no coinciden. `run.mult` ya salio de la banda,
   // arriba; lo que sigue —la carga y el sosten del estado— usa el suyo.
-  const enPerfecto = alt <= PERF_ALT;
+  const enPerfecto = alt <= PERF_ALT || agu.saltando();   // (25/12: la ola que se salta sola no corta la racha)
   // …PERO LA BANDA SOLO CUENTA SI LA ESTAS VOLANDO VOS (13/9). Con el flow puesto el avion se
   // queda al ras SOLO —el resorte lo asienta en 2,4—, asi que `enBanda` seria verdadero gratis:
   // medido, el PERFECTO se cargaba entero y el estado se abria a los seis segundos CON EL PODER
@@ -864,15 +914,17 @@ export function flightSystem(dt, deps) {
   run.vedaRas = veda;   // (17/12: el cartelito de PERFECTO dice POR QUE no carga — render/hud.js)
   // (16/12, RAS_LIBRE.BUQUE, el autor via DEMO aprobo la propuesta (b)): la CORRIDA ya puesta NO se apaga encarando el buque —
   // te lleva hasta la suelta y el tiron te saca por encima (game.js); la veda sigue sin dejar CARGAR el poder ahi
-  if (veda && rasante.active() && !rasante.libre()) rasante.toggle();
+  if (veda && rasante.juego()) finJuego();   // (el minijuego devuelve el mando antes del buque)
+  else if (veda && rasante.active() && !rasante.libre()) rasante.toggle();
   const bandaAMano = cfg.poderes !== false && enPerfecto && !rasante.active() && !run.exoPil && !veda;   // (5/12: el Exocet no carga RASANTE)
   if (bandaAMano) { run.streak = Math.min(AGU.CARGA, run.streak + dt); run.graceT = 0.45; }
   else if (run.graceT > 0 && enPerfecto) run.graceT -= dt;
   else { run.streak = 0; run.rasLevel = 0; }
+  const zAntes = { f: run.aguF, sec: run.aguSec, w: ancho(run.aguN) * (run.aguAncho || 1) };   // (la zona que se toco, antes de que se corra)
   const sigAgu = agu.tickAguante(dt, bandaAMano);
   // (2/12) la luz del toque: verde el acierto, rojo el error (la dibuja game.js)
-  if (sigAgu === 'entra' || sigAgu === 'acierta') run.rasLuz = { t: run.t, ok: true };
-  else if (sigAgu === 'castigo' || sigAgu === 'falla') run.rasLuz = { t: run.t, ok: false };
+  if (sigAgu === 'entra' || sigAgu === 'acierta') run.rasLuz = { t: run.t, ok: true, n: sigAgu === 'entra' ? 0 : 1, ...zAntes };
+  else if (sigAgu === 'castigo' || sigAgu === 'falla') run.rasLuz = { t: run.t, ok: false, ...zAntes };
   if (sigAgu === 'entra' || sigAgu === 'acierta') {
     run.rasLevel = agu.nivelAguante();
     stats.bestRas = Math.max(stats.bestRas, run.rasLevel);   // mejor escalon alcanzado
@@ -922,7 +974,9 @@ export function flightSystem(dt, deps) {
   // (25/11: la ULTI dura RAS_ASIST.DUR fijos — "que dure menos"; antes, SEG_ACIERTO s por acierto)
   // (27/11: dura los SEGUNDOS JUNTADOS —un acierto, un segundo, las letras de RASANTE— y no RAS_ASIST.DUR fijos)
   if (flowSeg > 0 && cfg.poderes !== false && !run.exoPil) rasante.lanzar(flowSeg);
-  run.multShow = agu.activo() ? agu.multAguante() : run.mult;
+  if (rasante.juego()) pasoJuego(dt);
+  else if (run.rj) finJuego();   // (se corto a mano, o llego al tope)
+  run.multShow = agu.activo() ? agu.multAguante() : run.rj ? Math.max(run.mult, multAgu(run.rj.ac)) : run.mult;
   // (en VIENTOS DEL ATLANTICO no: sus puntos los lleva systems/puntosVientos.js, rubro por rubro — `run.puntosVientos`)
   const pasivo = run.puntosVientos ? 0 : (run.boost ? 2 : 1) * 12 * run.multShow * dt;
   run.ptsPasivo = (run.ptsPasivo || 0) + pasivo;   // (9/12: el bono de TURBO de game.js no lo cuenta)
@@ -1087,7 +1141,7 @@ export function flightSystem(dt, deps) {
   // Lo unico que hace es ANOTAR si el avion esta donde lo verian; quien habla es el orquestador,
   // que es el que sabe de personajes (los sistemas no llaman hacia arriba).
   // (LAS ISLAS: solo adentro de la zona de un radar britanico — data/islas_teatro.js RADARES; afuera no te ve nadie)
-  run.radarVisto = alt > techoRadar(RADAR_ALT) && !sinRadarArriba(RADAR_ALT) && !islasSinRadar() && (!islasEnPasillo() || islasZonaGb());   // (las islas sin radar: nadie te avisa)
+  run.radarVisto = alt > techoRadar(RADAR_ALT) && !sinRadarArriba(RADAR_ALT) && !islasSinRadar() && (!islasEnPasillo() || islasZonaGb()) && !(blanco.on && blanco.hundido);   // (las islas sin radar: nadie te avisa)
   // (LAS ISLAS con el radar apagado: lo mismo que el radar por voz, no carga nada — systems/islas)
   // (y SIN RADAR, `cfg.radar === 'off'`: el tablero ya lo escondia, pero la barra cargaba igual — EL RESCATE DEL BELGRANO)
   if (cfg.radar === 'voz' || cfg.radar === 'off' || islasSinRadar()) run.detection = 0;
@@ -1098,7 +1152,7 @@ export function flightSystem(dt, deps) {
     // (LA CHANCHA FRENA EL MUNDO, 29/11 — CH_SIEMPRE.FRENA, game.js `run.chanchaFrena`: mientras viene y en la cita la barra
     // no carga, y no sale ninguna oleada nueva de Sea Dart)
     // (RAS_LIBRE, 15/12) EN LA CORRIDA EL RADAR NO TE VE: la barra solo baja (tu propio radar prendido te sigue delatando)
-    if (rasante.active() && rasante.libre()) run.detection -= dt / 0.9;
+    if (rasante.corrida()) run.detection -= dt / 0.9;
     else if (run.radarVisto && !run.chanchaFrena) run.detection += dt / ((cfg.detCargaS || 1.4) * (run.detK || 1)) * radarBuque(); else if (!run.chanchaFrena) run.detection -= dt / 0.9 * (run.trackerK || 1);
     // EL RADAR PROPIO TE DELATA (15/10): prendido, los buques escuchan la emision — aunque vueles al ras
     // (26/11: FUERA DEL ALCANCE de su radar —la ruta, antes de la linea— no hay nadie que escuche: no delata. EL SHEFFIELD
@@ -1197,7 +1251,8 @@ export function flightSystem(dt, deps) {
     run.rasCabTiro = !run.mv && Math.abs(run.rasCab) > C.ENTRA ? run.rasCab : 0;
   } else { run.rasCab = undefined; run.rasCabTiro = 0; }
   // (EL FRIO en las islas: el neumatico del cañon del A-4B recarga lento — systems/islas/islas.js `run.frioCanon`)
-  run.fireT -= dt * (1 - 0.5 * (run.frioCanon || 0));
+  const conc = (run.tempoRel || 1) > 1.001, dtB = dt * (run.balaRel || 1);   // (25/12) el reloj de tus balas: en la concentracion, algo mas rapido que el mundo
+  run.fireT -= dtB * (1 - 0.5 * (run.frioCanon || 0));
   run.tiroT += dt;
   // CON LA MIRA DE LA BOMBA PUESTA el gatillo es de la bomba, no del cañon (ver abajo)
   // (sin cañon —`sinCanon` en data/planes.js, los aviones que no tenian armas— el gatillo no dispara)
@@ -1207,19 +1262,22 @@ export function flightSystem(dt, deps) {
   if (ulti) { run.heat = 0; run.overheat = false; }
   const gatillo = (inp.fire || (ulti && algoAdelante())) && !inp.apunta && !run.sinCanon && !(run.falCanon >= 3);
   const met = METRALLAS[run.metralla] || METRALLAS[1];   // comun, plata u oro (data/tuning.js)
-  run.heat -= dt * (gatillo ? GUN_COOL_FIRE : GUN_COOL_IDLE);
+  run.heat -= dtB * (gatillo ? GUN_COOL_FIRE : GUN_COOL_IDLE);
   if (run.heat < 0) run.heat = 0;
   if (run.overheat && run.heat < GUN_RESET) { run.overheat = false; run.trabado = false; }
   // LA DE ORO CALIENTA (autor, 9/10): con el gatillo apretado los caños giran `calienta` s antes del
   // primer tiro — lo mismo que tarda su sonido en empezar a disparar. Soltar o recalentar los para, y
   // el sonido vuelve a arrancar del giro (systems/audio.js).
   run.giro = gatillo && !run.overheat ? run.giro + dt : 0;
+  // CONCENTRADO, EL TIRO SALE EN EL CUADRO DEL CLIC (25/12, el autor: "deberia poder dispararlas apenas cliqueo yo"): sin lo que falte de la cadencia ni el giro
+  // de la de ORO, y el tiro suelto no se traba (elegir cada tiro es la idea)
+  if (conc && gatillo && !run.gatilloAntes) run.fireT = Math.min(run.fireT, 0);
   // EL TIRO SUELTO SE TRABA (12/12, TIRO_SUELTO): al soltar despues de una rafaga cortita, a veces se traba
   { const TS = TIRO_SUELTO;
     if (!gatillo && run.gatilloAntes && !ulti && !run.overheat && (run.rafagaN | 0) >= 1) {
       if (run.rafagaN <= TS.MAX) {
-        run.sueltos = (run.sueltos | 0) + 1;
-        if (Math.random() < Math.min(TS.TOPE, TS.BASE + TS.PASO * (run.sueltos - 1)) * (run.arma || CANONES.colt20).traba) {   // (18/12: el DEFA, a gas, se traba menos)
+        run.sueltos = conc ? 0 : (run.sueltos | 0) + 1;
+        if (!conc && Math.random() < Math.min(TS.TOPE, TS.BASE + TS.PASO * (run.sueltos - 1)) * (run.arma || CANONES.colt20).traba) {   // (18/12: el DEFA, a gas, se traba menos)
           run.overheat = true; run.trabado = true; run.heat = Math.max(run.heat, 1); run.sueltos = 0; beep(140, 0.3, 'sawtooth', 0.05);   // (13/12: TRABADO, no recalentado — el HUD lo dice)
         }
       } else run.sueltos = 0;
@@ -1238,10 +1296,10 @@ export function flightSystem(dt, deps) {
   const cadArma = met.cad * arma.cad / M1.cad, cintaArma = (CINTAS[run.cinta] || CINTAS[1]) * arma.cinta / CINTAS[1];
   // UN SOLO CAÑON (la falla MEDIA): la mitad de los tiros, todos del mismo lado
   const cad = (cn ? cn.cad : cadArma) * (run.falCanon === 2 ? 0.5 : 1);
-  if (gatillo && !run.overheat && run.giro >= (cn ? 0 : met.calienta) && run.fireT <= 0 && mvAllowsFire()) {
+  if (gatillo && !run.overheat && run.giro >= (cn || conc ? 0 : met.calienta) && run.fireT <= 0 && mvAllowsFire()) {
     // la cadencia ARRASTRA el resto, de a lo sumo un cuadro: con `fireT = 1 / cad` cada tiro esperaba
     // el cuadro entero que sobraba, y a 60 fps la de 18 tiros/s tiraba 15
-    run.fireT = Math.max(run.fireT, -dt) + 1 / cad; run.tiroT = 0; run.rafagaN = (run.rafagaN | 0) + 1;
+    run.fireT = Math.max(run.fireT, -dtB) + 1 / cad; run.tiroT = 0; run.rafagaN = (run.rafagaN | 0) + 1;
     stats.shots++;   // denominador de la PRECISION del recuento
     const vm = deps.viewMouse();
     // DOS CAÑONES, uno por lado, TURNANDOSE. Antes salia todo de un punto en el centro del avion.
@@ -1253,7 +1311,8 @@ export function flightSystem(dt, deps) {
     // Las dos lineas CONVERGEN en el punto apuntado, como un armamento reglado de verdad: salen
     // separadas del avion y se juntan alla adelante.
     let tx, ty, zt = 0;
-    if (vm.on) {
+    const eng = deps.enganche ? deps.enganche(PZ + 3, (cn ? cn.vel : arma.vel) * (run.balaRel || 1)) : null;   // (25/12: la concentracion engancho la mira — core/enganche.js)
+    if (eng) { tx = eng.x; ty = eng.y; zt = eng.z; } else if (vm.on) {
       // MIRA CON MOUSE (PC): desproyecta el cursor al mundo a z=110. La bala SALE DEL CAÑON
       // y vuela en linea RECTA 3D que pasa por el punto apuntado (trayectoria balistica,
       // no lerp: se ve nacer en el avion y viajar hacia la mira)
@@ -1266,7 +1325,7 @@ export function flightSystem(dt, deps) {
         const kb = F / zVista(blanco.z);
         const wx = (vm.x - W / 2) / kb + cam.x, wy = cam.y - (vm.y - HOR) / kb;
         if (Math.abs(wx - BL.X) <= BL.LEN / 2 + 3 && wy >= blanco.base - 2 && wy <= blanco.base + BL.LEN * 0.4) {
-          tx = wx; ty = wy; zt = zEncuentro(cn ? cn.vel : 300);
+          tx = wx; ty = wy; zt = zEncuentro((cn ? cn.vel : 300) * (run.balaRel || 1));
         }
       }
     } else {
@@ -1290,12 +1349,12 @@ export function flightSystem(dt, deps) {
           const c = cajaSistema(sis), d = Math.abs(c.x - plane.x);
           if (d < c.hx + 2.5 && d < bd) { bd = d; c0 = c; }
         }
-        if (c0) { ty = c0.y; zt = zEncuentro(cn ? cn.vel : 300); }
+        if (c0) { ty = c0.y; zt = zEncuentro((cn ? cn.vel : 300) * (run.balaRel || 1)); }
       }
     }
     // (17/12) CON EL PODER, LA TROMPA MANDA: la bala sale por la recta del cabeceo dibujado (picando, al agua de adelante; la
     // misma recta que la mira). Con la mira del mouse apunta el mouse, como siempre
-    if (run.rasCabTiro && !vm.on) ty = plane.y + Math.tan(run.rasCabTiro * Math.PI / 180) * ((zt || 110) - PZ - 3);
+    if (run.rasCabTiro && !vm.on && !eng) ty = plane.y + Math.tan(run.rasCabTiro * Math.PI / 180) * ((zt || 110) - PZ - 3);
     // LA DISPERSION del arma (18/12, data/canones.js `disp`): el Pucara y los pods abren la rafaga alrededor de la mira
     if (!cn && arma.disp) { tx += (Math.random() - 0.5) * 8 * arma.disp; ty = Math.max(0, ty + (Math.random() - 0.5) * 8 * arma.disp); }
     const bala = { x: bx, y: plane.y, z: PZ + 3, x0: bx, y0: plane.y, z0: PZ + 3, tx, ty, path: true, lado: cn ? 0 : gunSide };   // (`lado`: de que boca sale, render/ammo.js)

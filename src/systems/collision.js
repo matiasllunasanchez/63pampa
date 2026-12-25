@@ -8,9 +8,10 @@
 // señal { death: causa } y el orquestador (game.js) llama a die(). Asi el modulo no depende del
 // flujo de muerte, que vive en otro lado. Sin choque fatal devuelve false.
 
+import { tiroALaOla, pasoBrecha, porLaBrecha } from '../core/brecha.js';
 import { plane, cfg, stats } from '../core/state.js';
 import { run } from '../core/run.js';
-import { RAS_LIBRE } from '../data/tuning.js';
+import { RAS_LIBRE, RADAR_DART } from '../data/tuning.js';
 import * as rasante from './rasante.js';
 import { geoActiva, geoPorPunto, esTierraEn, alturaSuelo, sueloEn, orillaS, ladoEn, geoExterna } from '../core/geografia.js';   // G1: agua o tierra, por punto
 // AVERIAS: los impactos por DISPARO (bomba, misil, trazadora) pueden no matar, segun el modelo
@@ -159,6 +160,7 @@ export function collisionSystem(dt) {
     // LA OLA NO SE METE EN TIERRA (6/12, el autor: "a veces hay olas y fauna de agua en tierra OJOOO… cuando ESTOY ENTRANDO en
     // la zona de tierra pero mi avion esta sobre el agua"): rueda hacia vos mas rapido que el mundo, asi que la que nacio en el
     // agua llega a la tierra que hay entre ella y el avion. Ahi rompe y se acaba (el suelo, donde esta ELLA, no el avion)
+    if (o.type === 'ola') pasoBrecha(o, run.t);
     if (o.type === 'ola' && esTierraEn(o.x || 0, run.dist + o.z)) { o.z = -99; o.done = true; continue; }
     // ESCOMBRO EN VUELO (PLAN_DESTRUCCION D0): el pedazo ademas de retroceder con el mundo lleva
     // SU inercia — el `vz` es velocidad RELATIVA al mundo, por eso se suma encima del scroll. Es
@@ -331,6 +333,8 @@ export function collisionSystem(dt) {
       // asi que pasar por el hueco sale gratis sin un solo `if` extra.
       if (o.type === 'ola') {
         const hAqui = olaBump(o, plane.x - o.x, 0);
+        // (25/12) por el hueco que abriste a cañonazos: te empapas; el borde raspa, no mata
+        const brecha = porLaBrecha(o, plane.x) && plane.y < o.h + 3; if (brecha) run.brechaPaso = plane.x;
         // MANTENER RASANTE TE SALVA DE LAS OLAS (8/10, el autor: "mantener rasante debe evitar daños de
         // olas, no de objetos como barcazas"): con el poder o el estado RASANTE la ola se atraviesa —
         // espuma y sacudon, sin cara que mate ni cresta que cobre. Lo demas sigue chocando igual.
@@ -350,7 +354,7 @@ export function collisionSystem(dt) {
           // (7/12) MATA EL CUERPO QUE SE VE: el mar de fondo ahi + el bulto (antes solo la cara, el 55 % de abajo: a 2,4 m una
           // marejada de 3 se cruzaba con un roce). Lo que roza es la ESPUMA de arriba (OLA_CRESTA, la de render/oclusion.js)
           const base = seaBase(plane.x, run.dist + PZ, run.t, climaDe(cfg)), espuma = (OLA_CRESTA.GROSOR + OLA_CRESTA.GROSOR_H * o.h) * 1.35;
-          if (plane.y < base + hAqui) return { death: 'death_sea' };
+          if (plane.y < base + hAqui && !brecha) return { death: 'death_sea' };
           if (plane.y < base + hAqui + espuma) {
             // CRESTA: cepillarla cuesta margen de roce — el sistema que ya existe (core/physics),
             // no uno nuevo. Si el margen ya estaba gastado, esta te cobra la cuenta.
@@ -709,7 +713,7 @@ export function collisionSystem(dt) {
       // `boost`: LA POSCOMBUSTION, que con quiebres bruscos lo va atrasando hasta perderte (la otra
       // salida de atras, ademas de la maniobra en la zona — ver `evasion` en core/aim9.js)
       let ev = pasoAim9(m, dt, { x: plane.x, y: plane.y, vx: plane.vx, vy: plane.vy || 0,
-        spd: run.spd, pz: PZ, maniobra: !!run.mv, tight: mvTight(run.mv), boost: run.boost });
+        spd: run.spd, pz: PZ, maniobra: !!run.mv, tight: mvTight(run.mv), boost: run.boost, rel: run.tempoRel || 1 });
       if (m.turboPierde) { m.turboPierde = false; if (!ev) ev = 'pierde'; }   // (lo perdio la poscombustion de golpe: arriba)
       // LA ZONA: ahora una pirueta lo pierde. El grito lo armo quien lo tiro (systems/caza.js), que
       // es el que sabe si el duelo es mudo — sin texto, no se dice nada y queda el misil latiendo.
@@ -811,6 +815,14 @@ export function collisionSystem(dt) {
     // trazadora (fuego de tierra): mas rapida y casi recta — se esquiva moviendose, no girando
     const trk = m.tracer ? 0.7 : 1;
     m.z -= (run.spd + (m.tracer ? 150 : 85)) * dt;
+    // EL SEA DART SE QUEDA SIN GUIA (25/12, RADAR_DART.SOLO): de aca al final sigue derecho, al punto donde estabas
+    if (m.tipo === 'dart' && !m.recta && !m.sinBlanco && !m.done) {
+      const falta = (m.z - PZ - 1.2) / (run.spd + 85);
+      if (falta > 0 && falta <= RADAR_DART.SOLO) {
+        const tope = v => Math.max(-RADAR_DART.LAT, Math.min(RADAR_DART.LAT, v));
+        m.recta = true; m.kx = tope((plane.x - m.x) / falta); m.ky = tope((plane.y - m.y) / falta);
+      }
+    }
     // (`ox`/`oy`: el error de punteria del montaje del buque — systems/artilleria.js. Sin el, el guiado
     // se comia la dispersion y toda trazadora iba al centro del avion)
     if (m.recta) { m.x += m.kx * dt; m.y += m.ky * dt; }   // (la trazadora de la fragata grande: derecho a donde estabas, systems/fragata.js)
@@ -865,7 +877,7 @@ export function collisionSystem(dt) {
   // balas
   for (const b of bullets) {
     const z0 = b.z;
-    b.z += (b.vel || 300) * dt;   // (el cañon del Hercules tira mas lento: `vel`)
+    b.z += (b.vel || 300) * dt * (run.balaRel || 1);   // (el cañon del Hercules tira mas lento: `vel`)
     if (b.path) {
       // balistica recta (mira con mouse): interpola desde el AVION hacia el punto apuntado
       // en funcion del avance en z; pasa exacto por la mira a z=110 y sigue derecho
@@ -883,6 +895,10 @@ export function collisionSystem(dt) {
         if (zi < 0) continue;
         const f = rel(zi), mia = b.lado !== undefined && rasante.active();
         b.enOla = true; piqueMunicion(b.x0 + (b.tx - b.x0) * f, zi, mia ? 'balaRas' : 'bala', { ola: o, y: Math.max(PIQUE.Y, b.y0 + (b.ty - b.y0) * f) });
+        if (b.lado !== undefined && tiroALaOla(o, b.x0 + (b.tx - b.x0) * f, run.t, b.dano || 1)) {   // LA BRECHA (core/brecha.js)
+          for (let i = -2; i <= 2; i++) piqueMunicion((o.x || 0) + o.brA + i * 2.4, zi, 'balaRas', { ola: o, y: Math.max(PIQUE.Y, o.h * (0.9 - 0.15 * Math.abs(i))) });
+          if (!sfxOne('waterNear')) boom(0.1);
+        }
         if (mia) balaAlAgua(zi);
         break;
       }
@@ -989,6 +1005,62 @@ export function collisionSystem(dt) {
   }
   prune(bullets, b => b.z < balaTope());   // 240; con el buque a tiro, hasta su casco (core/blanco.js)
 
+  stepBombas(dt);
+  return false;
+}
+
+/** UN TANQUE SOLTADO LE PEGA AL ENEMIGO `o` (PLAN_NAFTA_ALCANCE N6). La regla de cuanto hace vive
+ *  en core/nafta.js (`golpeTanque`); aca se aplica: puntos, muerte o daño, y la onda de la nafta
+ *  encendida sobre los vecinos si el lleno le pego a algo explosivo. */
+function pegaTanque(pm, o) {
+  const g = golpeTanque(pm.tanque, o.type, o.hp);
+  const s = proj(o.x, o.y, o.z);
+  if (g.mata) {
+    const pts = (o.type === 'helo' ? 300 : o.type === 'jet' ? 250 : 150) + 100;
+    run.score += pts; stats.air++; if (o.type === 'jet') stats.harriers++;
+    popup(s.x, s.y - 8, '+' + pts, P.accent);
+    morir(o, { vz: 60, vy: 6 }, 0, 'misil');
+    o.z = -99; o.done = true; o.hp = 0;
+  } else {
+    o.hp -= g.dano; o.hitT = run.t;                         // (hitT: el fogonazo y la barra de vida del render)
+    explodeAt(o.x, o.y, o.z, false, true, true);           // el golpe seco: chispas, sin bola
+    // (27/11, el autor: "TOCADO quitar"): el golpe ya se ve en las chispas y se oye
+    beep(300, 0.06, 'square', 0.05, -120);
+  }
+  if (pm.tanque === 'lleno') { explodeAt(o.x, o.y, o.z, true); run.shake = Math.min(6, run.shake + 1.6); }
+  if (!g.explota) return;
+  // LA ONDA: la nafta encendida alcanza a lo que este cerca, y a eso lo mata sin mas.
+  boom(0.12);
+  for (const v of obstacles) {
+    if (v === o || v.done || v.hp === undefined) continue;
+    if (Math.abs(v.x - o.x) > TQ_ONDA_X || Math.abs(v.z - o.z) > TQ_ONDA_Z) continue;
+    const sv = proj(v.x, v.y, v.z);
+    run.score += 150; popup(sv.x, sv.y - 8, '+150', P.warn);
+    morir(v, { vz: 40, vy: 8 }, 1, 'misil');
+    v.z = -99; v.done = true; v.hp = 0;
+  }
+}
+
+/** CONTACTO PERDIDO (16/12, RAS_LIBRE.SIGILO): al entrar a la corrida, TODOS los misiles guiados que vienen te pierden —lo mismo
+ *  que la tirada del turbo de arriba, sin tirada—. Devuelve cuantos perdieron la guia. */
+export function perderGuia() {
+  let n = 0;
+  for (const m of missiles) {
+    if (m.done || m.cebo || m.senuelo || m.sinBlanco || m.tracer || m.tipo === 'aden') continue;
+    if (m.tipo === 'aim9') { if (perderPorTurbo(m)) { m.turboPierde = true; n++; } continue; }
+    if (m.z <= PZ) continue;
+    m.sinBlanco = true; m.sinGuia = true;
+    m.kx = (m.x >= plane.x ? 1 : -1) * RAS_LIBRE.SIGILO.KICK;
+    m.vx = (m.vx || 0) + m.kx; n++;
+  }
+  return n;
+}
+
+/** LAS BOMBAS (Y EL EXOCET) DEL JUGADOR, un cuadro. En vuelo, sin nada mas. `post` = { v, adv }: el que la solto YA MURIO (25/12, el autor: "si la bomba la
+ *  lanzo y en el proceso de que esta cayendo me muero, no me informan si pego… pareciera que se borra completamente la bomba"): sigue con la velocidad del
+ *  avion que la solto (`v`), haga lo que haga la camara, que en este cuadro avanzo `adv`. Lo llama game.js `pasoBombaPostuma`. */
+export function stepBombas(dt, post = null) {
+  const V = post ? post.v : run.spd, sigue = post ? post.v : 0;
   // EL EXOCET: CAE este rato antes de prender el motor, despues acelera (ACEL, u/s²) hasta REL por encima
   // de tu velocidad, a RAS de altura; el humo dura HUMO_T
   const EXOCET = { CAE: 0.45, ACEL: 260, REL: 170, REL_GUIA: 650, RAS: 2.0, HUMO_T: 0.9 };
@@ -996,6 +1068,7 @@ export function collisionSystem(dt) {
   // MISILES DEL JUGADOR — viajan hacia el horizonte y destruyen blancos aéreos.
   // IMPORTANTE: nunca se chequean contra el hitbox del avión (no pueden causar la muerte del jugador).
   for (const pm of pmissiles) {
+    if (post) pm.z -= post.adv;   // (lo que avanzo la camara: de ahi en mas, todo contra el mundo)
     const z0 = pm.z;
     // TIRO OBLICUO. `pm.vz` es la velocidad de la bomba EN EL MUNDO; el mundo viene hacia la camara
     // a `run.spd`, asi que lo que avanza en pantalla es la DIFERENCIA. Sostener la velocidad la deja
@@ -1011,12 +1084,12 @@ export function collisionSystem(dt) {
       // la bomba: un misil no se queda atras.
       pm.motor = true;
       // (el GUIADO de EL SHEFFIELD sale con el buque todavia lejos —hasta 4 km de pasillo—: va mucho mas rapido, o tardaba 14 s)
-      pm.vz = pm.rel != null ? run.spd + pm.rel   // (la ITB, 20/12: la velocidad se la regula game.js itbLanza para pegarle a la vista)
-        : pm.guia ? Math.min(run.spd + EXOCET.REL_GUIA, pm.vz + EXOCET.ACEL * 3 * dt) : Math.min(run.spd + EXOCET.REL, pm.vz + EXOCET.ACEL * dt);
+      pm.vz = pm.rel != null ? V + pm.rel   // (la ITB, 20/12: la velocidad se la regula game.js itbLanza para pegarle a la vista)
+        : pm.guia ? Math.min(V + EXOCET.REL_GUIA, pm.vz + EXOCET.ACEL * 3 * dt) : Math.min(V + EXOCET.REL, pm.vz + EXOCET.ACEL * dt);
       pm.vy += ((EXOCET.RAS - pm.y) * 3 - pm.vy) * Math.min(1, dt * 4); pm.y += pm.vy * dt;
       // (el DIRECTO del CICLO sale de cualquier altura: al bajar a rozar el agua se pasaba de largo y la tocaba — medido desde 25 m)
       if (pm.directo && pm.y < EXOCET.RAS) { pm.y = EXOCET.RAS; pm.vy = Math.max(0, pm.vy); }
-      pm.z += (pm.vz - run.spd) * dt;
+      pm.z += (pm.vz - V + sigue) * dt;
       // GUIADO (EL SHEFFIELD, 26/11, el autor: "se lanza solo si la secuencia es correcta y despues apunta solo"): el que
       // sale del Pulso va al centro del casco; el de la suelta comun sigue derecho a la linea en que lo soltaste
       // (la ITB, 20/12: mientras te pasa sigue derecho a tu costado; recien adelante tuyo dobla al casco)
@@ -1024,9 +1097,9 @@ export function collisionSystem(dt) {
       pm.humoT = (pm.humoT || 0) + dt;
       if (pm.humoT > 0.04) { pm.humoT = 0; (pm.humo = pm.humo || []).push({ x: pm.x, y: pm.y, wz: run.dist + pm.z, t: 0 }); }
     } else {
-      const rel = Math.min(BOMBA_REL_MAX + (pm.extra || 0), pm.vz - run.spd);
-      pm.z += rel * dt;
-      pm.vy -= BOMBA_G * Math.min(1, pm.t / BOMBA_PLANEO) * dt; pm.y += pm.vy * dt;                              // la caida (el planeo: la gravedad entra de a poco)
+      const rel = Math.min(BOMBA_REL_MAX + (pm.extra || 0), pm.vz - V);
+      pm.z += (rel + sigue) * dt;
+      pm.vy -= BOMBA_G * (pm.g || 1) * Math.min(1, pm.t / BOMBA_PLANEO) * dt; pm.y += pm.vy * dt;                              // la caida (el planeo: la gravedad entra de a poco)
     }
     if (pm.humo) { for (const h of pm.humo) h.t += dt; while (pm.humo.length && pm.humo[0].t > EXOCET.HUMO_T) pm.humo.shift(); }
     pm.x += (pm.vx || 0) * dt;                                                // la deriva heredada
@@ -1084,7 +1157,8 @@ export function collisionSystem(dt) {
       if (pm.exocet && !enTierra && pm.y < EXOCET_PISO) { pm.y = EXOCET_PISO; if (pm.vy < 0) pm.vy = 0; }
       // (LA ITB, 13/12: el Exocet de tierra vuela de costado, a veces sobre la costa — no revienta contra nada: va al casco)
       if (pm.itb) { if (pm.y < gy + EXOCET_PISO) { pm.y = gy + EXOCET_PISO; if (pm.vy < 0) pm.vy = 0; } continue; }
-      let detonate = pm.y <= (enTierra ? gy + 0.3 : 1.0);
+      // (25/12: EN LAS ISLAS el piso es el del mapa debajo de la BOMBA, no el de donde la soltaste: `pm.piso`, systems/islas/objetivo.js `paso`)
+      let detonate = pm.y <= (pm.piso ?? (enTierra ? gy + 0.3 : 1.0));
       if (!detonate) for (const sd of soldiers) { if (!sd.dead && Math.abs(sd.z - pm.z) < 6 && Math.abs(sd.x - pm.x) < 4) { detonate = true; break; } }
       // EL TANQUE VACIO CONTRA LA SUPERFICIE no revienta: salpica y se hunde. El lleno si — es nafta
       // encendida — y hace lo de la bomba de abajo (columna, soldados), que es lo que se ve.
@@ -1095,8 +1169,9 @@ export function collisionSystem(dt) {
       }
       if (detonate) {
         blancoSys.corta(pm, enTierra);   // si habia buque adelante: se quedo corta; si ya lo paso, donde cayo
-        explodeAt(pm.x, enTierra ? gy : 1, pm.z, true); run.shake = Math.min(6, run.shake + 1.6);
-        columnaBomba(pm.x, enTierra ? gy : 1, pm.z, !enTierra);   // lo que levanta: agua o tierra
+        const yS = pm.piso ?? (enTierra ? gy : 1);   // (en las islas, a la altura del agua del mapa)
+        explodeAt(pm.x, yS, pm.z, true); run.shake = Math.min(6, run.shake + 1.6);
+        columnaBomba(pm.x, yS, pm.z, pm.piso !== undefined || !enTierra);   // lo que levanta: agua o tierra
         let hit = 0;
         for (const sd of soldiers) {
           if (!sd.dead && Math.abs(sd.z - pm.z) < 11 && Math.abs(sd.x - pm.x) < 10) {
@@ -1133,54 +1208,6 @@ export function collisionSystem(dt) {
   // (el Exocet GUIADO sale con el buque todavia lejos, mas alla de SPAWN_Z: vive hasta pegarle — EL SHEFFIELD, 26/11)
   // (24/12: CON EL BUQUE ADELANTE, la bomba vive hasta el casco. Soltada de lejos pasaba SPAWN_Z en el aire y se borraba antes de tocar el agua:
   // ni columna ni cartel, y errar por apurado no se explicaba)
-  prune(pmissiles, pm => (pm.z < SPAWN_Z || (blancoSys.estado().on && !pm.tanque && pm.z < blancoSys.estado().z) || ((pm.guia || pm.lejos) && pm.z < 9000)) && pm.y > -3);
-
-  return false;
-}
-
-/** UN TANQUE SOLTADO LE PEGA AL ENEMIGO `o` (PLAN_NAFTA_ALCANCE N6). La regla de cuanto hace vive
- *  en core/nafta.js (`golpeTanque`); aca se aplica: puntos, muerte o daño, y la onda de la nafta
- *  encendida sobre los vecinos si el lleno le pego a algo explosivo. */
-function pegaTanque(pm, o) {
-  const g = golpeTanque(pm.tanque, o.type, o.hp);
-  const s = proj(o.x, o.y, o.z);
-  if (g.mata) {
-    const pts = (o.type === 'helo' ? 300 : o.type === 'jet' ? 250 : 150) + 100;
-    run.score += pts; stats.air++; if (o.type === 'jet') stats.harriers++;
-    popup(s.x, s.y - 8, '+' + pts, P.accent);
-    morir(o, { vz: 60, vy: 6 }, 0, 'misil');
-    o.z = -99; o.done = true; o.hp = 0;
-  } else {
-    o.hp -= g.dano; o.hitT = run.t;                         // (hitT: el fogonazo y la barra de vida del render)
-    explodeAt(o.x, o.y, o.z, false, true, true);           // el golpe seco: chispas, sin bola
-    // (27/11, el autor: "TOCADO quitar"): el golpe ya se ve en las chispas y se oye
-    beep(300, 0.06, 'square', 0.05, -120);
-  }
-  if (pm.tanque === 'lleno') { explodeAt(o.x, o.y, o.z, true); run.shake = Math.min(6, run.shake + 1.6); }
-  if (!g.explota) return;
-  // LA ONDA: la nafta encendida alcanza a lo que este cerca, y a eso lo mata sin mas.
-  boom(0.12);
-  for (const v of obstacles) {
-    if (v === o || v.done || v.hp === undefined) continue;
-    if (Math.abs(v.x - o.x) > TQ_ONDA_X || Math.abs(v.z - o.z) > TQ_ONDA_Z) continue;
-    const sv = proj(v.x, v.y, v.z);
-    run.score += 150; popup(sv.x, sv.y - 8, '+150', P.warn);
-    morir(v, { vz: 40, vy: 8 }, 1, 'misil');
-    v.z = -99; v.done = true; v.hp = 0;
-  }
-}
-
-/** CONTACTO PERDIDO (16/12, RAS_LIBRE.SIGILO): al entrar a la corrida, TODOS los misiles guiados que vienen te pierden —lo mismo
- *  que la tirada del turbo de arriba, sin tirada—. Devuelve cuantos perdieron la guia. */
-export function perderGuia() {
-  let n = 0;
-  for (const m of missiles) {
-    if (m.done || m.cebo || m.senuelo || m.sinBlanco || m.tracer || m.tipo === 'aden') continue;
-    if (m.tipo === 'aim9') { if (perderPorTurbo(m)) { m.turboPierde = true; n++; } continue; }
-    if (m.z <= PZ) continue;
-    m.sinBlanco = true; m.sinGuia = true;
-    m.kx = (m.x >= plane.x ? 1 : -1) * RAS_LIBRE.SIGILO.KICK;
-    m.vx = (m.vx || 0) + m.kx; n++;
-  }
-  return n;
+  // (25/12: …Y EN LAS ISLAS vive hasta el suelo del mapa, que puede estar mas abajo que el de la suelta. 9999 = ya reventó)
+  prune(pmissiles, pm => pm.piso !== undefined ? pm.z < 9000 && pm.y > -3000 : (pm.z < SPAWN_Z || (blancoSys.estado().on && !pm.tanque && pm.z < blancoSys.estado().z) || ((pm.guia || pm.lejos) && pm.z < 9000)) && pm.y > -3);
 }

@@ -577,7 +577,7 @@ function estalla(x, y, grande) {
     x: x + (i % 2 ? 1 : -1) * (junto ? 1 + i * 1.1 + rnd() * 2 : 4 + i * 4 + rnd() * 4), y: B + 2 + rnd() * 10, z: blanco.z,
     t: pronto ? 0.03 + i * 0.05 : 0.1 + i * 0.13 + rnd() * 0.08, grande: i < 4,
   });
-  obstacles.push({ type: 'humo', done: true, x, y: B - AGUA, z: blanco.z, humoT: 0, humoMax: 8 });
+  obstacles.push({ type: 'humo', done: true, x, y: B - AGUA, z: blanco.z, humoT: 0, humoMax: 40 });   // (25/12, el autor: "el humo se hizo grande y en unos segundos desaparecio")
   explotaBomba(); run.shake = Math.min(9, run.shake + 5);
 }
 
@@ -637,6 +637,20 @@ export function corta(pm, tierra) {
   cuentaCiclo.cercaZ = Math.round(blanco.z - pm.z);
   if (blanco.z - pm.z <= BL.CERCA_Z) cerca(pm.x, blanco.base, pm.z);
 }
+
+/** EL QUE LA SOLTO YA MURIO (25/12): el buque sigue su suerte mientras la bomba cae —se hunde, revienta la que tarda—, sin cruce ni camara lenta. */
+export function sinPiloto(dt) {
+  blanco.zPrev = blanco.z;
+  if (blanco.hundido) blanco.sinkT += dt;
+  tarde(dt); blanco.lento = blanco.lentoPend = false;
+  return blanco.tardeT >= 0;
+}
+/** LA CAMARA QUE SIGUE A LA BOMBA (25/12, game.js pasoCamBomba): el buque corrido lo que la camara se adelanto; y al volver al avion, si le pegaste, la
+ *  camara lenta del cruce espera a que el buque este cerca (`LENTO_EXO`), en vez de correr todo el camino. */
+export function correr(dz) { blanco.z -= dz; blanco.zPrev -= dz; }
+export function trasCamara() { if (blanco.cumplido && blanco.z >= PZ) blanco.lentoPend = true; }
+/** …y con el ULTIMO avion no queda quien cruce a cobrar: lo que hizo esa bomba se paga al resolverse. */
+export function cobrarPostuma() { if (blanco.ciclo && !cobrado && enJuego > 0) { const k = run.puntosK; run.puntosK = 1; run.score += enJuego; run.puntosK = k; cuentaCiclo.cobrado += enJuego; enJuego = 0; } }
 
 /** Un cuadro. Devuelve 'hundido' (el ataque termino y lo hundiste), 'reencare' (termino sin
  *  hundirlo y arranca otra pasada) o { fallo } (se acabaron las pasadas). Las tres llegan DESPUES

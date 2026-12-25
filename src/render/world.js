@@ -7,7 +7,7 @@
 
 import { upgrade } from '../core/upgrade.js';
 import { clima, enLasIslas } from './climas_nuevos.js';
-import { MAR, marNuevoListo, pintaMarNuevo, alturaMarNuevo, cuantoFondo } from './mar_nuevo.js';
+import { MAR, marNuevoListo, pintaMarNuevo, alturaMarNuevo, cuantoFondo, aguaAdelante } from './mar_nuevo.js';
 import { sombraVolador } from './sombras.js';
 import { dibujarFauna } from './fauna.js';
 import { luz } from './brillo.js';
@@ -28,6 +28,8 @@ import * as soldierArt from './soldiers.js';
 import { buqueTx } from '../core/i18n.js';
 import { etiqueta } from './marcas.js';
 import { cam, cfg, S, plane } from '../core/state.js';
+import { origenHaz, pasoHaz, haz, HAZ } from '../core/haz_radar.js';
+import { blanco as blancoHaz } from '../core/blanco.js';
 import { run } from '../core/run.js';
 import { alfaVida } from '../core/vidaBarra.js';
 import { wake, obstacles, soldiers, missiles } from '../core/world.js';
@@ -37,7 +39,7 @@ import { explotaPix, ondaNueva, columnaHumo, pedazoFino, explosionNueva } from '
 import { radarP } from '../core/radarPropio.js';   // el radar propio: la cuña solo con eco (15/10)
 import { hzWorld, tiltFade } from '../core/horizon.js';
 import { bendW, paredH } from '../core/zigzag.js';
-import { gigNueva, filoGigante, pintaGigante } from './ola_gigante.js';
+import { gigNueva, filoGigante, pintaGigante, gigantesADibujar } from './ola_gigante.js';
 import { setAntesPared, mez } from './paredes.js';
 import { recorteDetras, soltarRecorte, techoCol, techoTerreno, hayTerrenoFijo } from './oclusion.js';
 import { TIERRA, BASE, tierraLista, hayTierraALaVista } from './tierra_nueva.js';
@@ -888,7 +890,8 @@ function jirones() {
   }
   g.putImageData(I, 0, 0); return c;
 }
-function radarEnNiebla(fade, inside) {
+function radarEnNiebla(fade_, inside) {
+  const fade = fade_ * haz.k, V = HAZ[haz.de || 'adelante'], HAZ_ANG = V.ang, HAZ_ESTELA = V.ang * 0.5, kA = V.ang / HAZ.adelante.ang, X0 = V.s > 0 ? plane.x : 0;   // (del buque, este adelante o ya atras)
   const A = hazA; hazA = 0;
   if (!A || !upgrade('cielo') || enLasIslas()) return;
   const adentro = inside > 0.5, lean = Math.min(1, Math.max(0, 3 - Math.abs(hzWorld()) / .3)) * fade * Math.abs(inside * 2 - 1); if (lean < 0.02) return;   // (sigue al ladearse, no como la reja; en un tonel, no. Al cruzar el techo, uno se va y entra el otro)
@@ -905,8 +908,8 @@ function radarEnNiebla(fade, inside) {
   const banda = (dh, lado, al, hasta) => {
     if (dh < 0.5 || Z1 < 30) return; const zs = [], Y = z => (HOR + lado * dh * F / z - HU_Y0) / HU_P;
     for (let z = 12; z < Z1; z *= 1.16) zs.push(z); zs.push(Z1);
-    const pts = zs.map(z => { const wz = z + run.dist, c = proj(0, 0, z).x; return { z, y: Y(z), c: (c + 70) / HU_P, q: (HAZ_ZC - z) * F / z / HU_P, des: HUMO.desvia * (Math.sin(wz * .11) * .5 + Math.sin(wz * .29 + run.t * .5) * .3 + Math.sin(wz * .053) * .6) }; });
-    const th = (i, d) => tope(i < 0 ? tb + sent * HUMO.halo : tb - sent * i * (HUMO.ancho + d * .6)), x = (i, p) => p.c + Math.tan(th(i, p.des)) * p.q;
+    const pts = zs.map(z => { const wz = z + run.dist, c = proj(X0, 0, z).x; return { z, y: Y(z), c: (c + 70) / HU_P, q: Math.abs(V.zc - z) * F / z / HU_P, des: HUMO.desvia * (Math.sin(wz * .11) * .5 + Math.sin(wz * .29 + run.t * .5) * .3 + Math.sin(wz * .053) * .6) }; });
+    const th = (i, d) => tope(i < 0 ? tb + sent * HUMO.halo * kA : tb - sent * i * (HUMO.ancho + d * .6) * kA), x = (i, p) => p.c + Math.tan(th(i, p.des)) * p.q;
     for (let i = -1; i < n; i++) {
       if (Math.abs(th(i, 0) - th(i + 1, 0)) < 1e-4) continue;
       g.globalAlpha = i < 0 ? .4 : L[i]; g.beginPath(); for (const p of pts) g.lineTo(x(i, p), p.y); for (let k = pts.length - 1; k >= 0; k--) g.lineTo(x(i + 1, pts[k]), pts[k].y); g.fill();
@@ -917,7 +920,7 @@ function radarEnNiebla(fade, inside) {
     const ya = Math.max(0, Math.floor(lado > 0 ? Y(Z1) : Y(12))), yb = Math.min(HU_H, Math.ceil(lado > 0 ? Y(12) : Y(Z1)), Math.ceil(((lado > 0 ? HOR + hasta : HOR) - HU_Y0) / HU_P));
     for (let y = ya; y < yb;) {
       const u = lado * (HU_Y0 + y * HU_P + 1 - HOR); if (u < 1) { y++; continue; } const z = dh * F / u, alto = u > 18 ? 2 : 1, e = al * Math.min(1, Math.max(0, (Z1 - z) / 40)) * Math.min(1, Math.max(0, (z - 10) / 14)) * (hasta < 99 ? Math.max(0, 1 - u / hasta) : 1);
-      if (e > 0.03) { const k = F / z, w = HU_N * k / HU_P * HU_TX, ce = (proj(0, 0, z).x + 70) / HU_P, x0 = ce + der * k / HU_P, Q = (HAZ_ZC - z) * k / HU_P, xa = Math.max(0, ce + ta * Q), xb = Math.min(HU_W, ce + tc * Q), sy = m((z + run.dist) / HU_TX) | 0; t.globalAlpha = Math.round(e * 8) / 8 || .1; for (let q = x0 + Math.floor((xa - x0) / w) * w; q < xb; q += w) t.drawImage(humoR, 0, sy, HU_N, 1, q, y, w, alto); }
+      if (e > 0.03) { const k = F / z, w = HU_N * k / HU_P * HU_TX, ce = (proj(X0, 0, z).x + 70) / HU_P, x0 = (proj(0, 0, z).x + 70) / HU_P + der * k / HU_P, Q = Math.abs(V.zc - z) * k / HU_P, xa = Math.max(0, ce + ta * Q), xb = Math.min(HU_W, ce + tc * Q), sy = m((z + run.dist) / HU_TX) | 0; t.globalAlpha = Math.round(e * 8) / 8 || .1; for (let q = x0 + Math.floor((xa - x0) / w) * w; q < xb; q += w) t.drawImage(humoR, 0, sy, HU_N, 1, q, y, w, alto); }
       y += alto;
     }
     y0 = Math.min(y0, ya); y1 = Math.max(y1, yb);
@@ -1073,7 +1076,7 @@ function drawTierraNueva(dv, alHorizonte) {
   silHay = false; if (mar) siluetaAgua(dv, olas, clima, false, true, true);
   const flota = cfg.terrain === 'coast' && !geoOn;
   const entre = alHorizonte || flota ? () => { if (flota) trasElAgua(drawFleet); if (alHorizonte) trasElAgua(alHorizonte); ctx.globalAlpha = 1; } : null;
-  gigEmpieza(); const og = gigPend && obstacles.find(o => o.type === 'ola' && o.kind === 'gigante' && o.z > 0.35), gig = og ? { z: og.z, pinta: () => { olasGigantes(run.dist, 0); gigPend = false; ctx.globalAlpha = 1; const v = gigVis[gigVis.length - 1]; if (v) gig.alto = cam.y + (HOR - v.tops[v.tops.length >> 1].y) * v.z / F; } } : null;
+  gigEmpieza(); const og = gigPend && gigLista.find(o => o.z > 0.35 || o.cola), gig = og ? { z: Math.max(0.36, og.z), pinta: () => { olasGigantes(run.dist, 0); gigPend = false; ctx.globalAlpha = 1; const v = gigVis[gigVis.length - 1]; if (v) gig.alto = cam.y + (HOR - v.tops[v.tops.length >> 1].y) * v.z / F; } } : null;
   pintaMarNuevo(dv, clima, conC, MAR.sol, run.solTapado, bendW, cosasDelAgua(dv, clima), pieGigante(), piques,
     { agua: mar, entre, gig, cosas: cosasDelCampo(dv), viento: PASTO_LEAN[clima] || 0 });
   if (mar) crestas(conC, dv, clima);
@@ -1102,7 +1105,7 @@ function cosasDelCampo(dv) {
 const anchoApoya = o => { if (o.real) return 29; if (upg_('elementos') && o.type === 'mast') return 3; if (o.type !== 'mast') return APOYA[o.type]; const s = ((o.ph || 0) * 7.13) % 1; return s < 0.15 ? 3 : s < 0.30 ? 3.6 : 5.5; };   // (el mismo sorteo de barco de drawObstacle: pesquero, costero, fragata)
 const APOYA = { mast: 5.5, lcu: 4.2 }, VUELA = { helo: 5, jet: 5, balloon: 3, birds: 4, radiosonda: 2, fuel: 1.5, bomb: 1.5 };
 const cosasN = [];
-function pieGigante() { const o = obstacles.find(o => o.type === 'ola' && o.kind === 'gigante' && o.z > 0.35); return o ? Math.max(Math.min(3.2, o.z * 0.6), o.z - o.wz * 1.25) : 0; }
+function pieGigante() { const o = obstacles.find(o => o.type === 'ola' && o.kind === 'gigante' && o.z > 0.35); return o && !gigNueva() ? Math.max(Math.min(3.2, o.z * 0.6), o.z - o.wz * 1.25) : 0; }   // (25/12: la nueva trae su sombra; esta oscurecia tambien el mar de atras, que desde arriba se ve)
 function cosasDelAgua(dv, clima) {
   cosasN.length = 0;
   for (const o of obstacles) { if (!(o.z > 4) || o.z > 420) continue;
@@ -2451,13 +2454,17 @@ export function techoGigante(sx, camZ = Infinity) {
 /** Traza en `c` (escalado a `sx`,`sy`) el contorno de cada ola gigante dibujada en este cuadro — render/noche.js
  *  lo usa para que la noche no le aclare la cara con la franja del horizonte. Devuelve si trazo algo. */
 export function trazarGigantes(c, sx, sy) {
+  let hay = false;
   for (const g of gigVis) {
+    // LA NUEVA (25/12), solo lo que asoma del horizonte: ahi la franja clara es del cielo de atras. Mas abajo la noche es la del mar, sin escalon al pie
+    if (g.nueva) { if (g.tops.some(p => p.y < HOR)) { hay = true; g.tops.forEach((p, i) => (i ? c.lineTo : c.moveTo).call(c, p.x * sx, Math.min(HOR, p.y) * sy)); for (let i = g.tops.length - 1; i >= 0; i--) c.lineTo(g.tops[i].x * sx, HOR * sy); c.closePath(); } continue; }
+    hay = true;
     c.moveTo(g.tops[0].x * sx, g.tops[0].y * sy);
     for (const p of g.tops) c.lineTo(p.x * sx, p.y * sy);
     for (let i = g.bots.length - 1; i >= 0; i--) c.lineTo(g.bots[i].x * sx, Math.min(H + 60, g.bots[i].y) * sy);
     c.closePath();
   }
-  return gigVis.length > 0;
+  return hay;
 }
 /** CUANTO SE COME LA OLA GIGANTE LA LUZ DEL HORIZONTE, 0..1: de que se levanta (1000 m) a que esta encima (350 m). La
  *  BRUMA de los costados (render/marco.js) se apaga con esto (14/11, el autor: "la niebla de los costados en la
@@ -2530,16 +2537,34 @@ function aguaAlPie(bots) {
 // LA OLA GIGANTE, EN SU PROFUNDIDAD (11/12): el mar ya no la pinta de una; la van pintando las lomas y las islas a medida
 // que bajan de lejos a cerca (colinas.js `setAntesRebanada`) — cada ola cuando le toca —, y lo que quede, mas cerca que
 // todo el terreno, `olasGigantesResto` despues de las islas (game.js)
-let gigN = 0, gigPend = false;
-function gigEmpieza() { gigN++; gigVis.length = 0; gigPend = obstacles.some(o => o.type === 'ola' && o.kind === 'gigante'); }
+let gigN = 0, gigPend = false, gigLista = [];   // (25/12: la lista trae ademas el lomo de la que ya pasaste, `cola` — render/ola_gigante.js)
+function gigEmpieza() { gigN++; gigVis.length = 0; gigLista = gigantesADibujar(obstacles); if (!marNuevoVa) gigLista = gigLista.filter(o => !o.cola); gigPend = gigLista.length > 0; }
 setAntesRebanada(z => { if (gigPend) olasGigantes(run.dist, z); });
 setAntesPared(z => { if (gigPend) olasGigantes(run.dist, z); });
 export function olasGigantesResto() { if (gigPend) olasGigantes(run.dist, 0); gigPend = false; }
+/** LAS OLAS COMUNES MAS CERCA QUE EL PIE DE LA GIGANTE (25/12), otra vez encima: todo lo que esta por debajo de sus crestas en la pantalla esta mas cerca. */
+function olasDelante(zPie, dv) {
+  const cerca = olasConCresta().filter(o => o.z < zPie); if (!cerca.length) return;
+  const clima = climaDe(cfg);
+  ctx.save(); ctx.beginPath();
+  for (const o of cerca) {
+    const k = F / o.z, x0 = cam.x - bendW(o.z);
+    ctx.moveTo(-10, H + 60);
+    for (let sx = -10; sx <= W + 10; sx += 4) {
+      const wx = x0 + (sx - W / 2) / k, a = olaBump(o, wx - o.x, 0), y = proj(wx, 1 + (seaBase(wx, dv + o.z, run.t, clima) - 1) * cuantoFondo(a / o.h) + a, o.z).y;
+      ctx.lineTo(sx, Math.min(H + 60, y));
+    }
+    ctx.lineTo(W + 10, H + 60); ctx.closePath();
+  }
+  ctx.clip(); aguaAdelante(); ctx.restore();
+  crestas(cerca, dv, clima); ctx.globalAlpha = 1;
+}
 function olasGigantes(dv, zCorte = 0) {
-  for (const o of obstacles) {
+  for (const o of gigLista) {
     // (22/11, el autor: "la ola gigante se corta cuando esta cerca: o te choca o la esquivas, pero no debe desaparecer"):
     // se dibujaba hasta z 4 y en CABINA el choque se mide a PZ+1,5 = 3,1 m — se borraba justo antes del golpe. Ahora
     // sigue hasta pegarse a la camara: pasada por arriba, su cresta se va sola por abajo de la pantalla
+    if (o.cola) { if (zCorte || !gigNueva()) continue; pintaGigante(o, 1, Math.min(1, run.fgzTormenta || 0), MAR.sol, bendW); ctx.globalAlpha = 1; ctx.beginPath(); continue; }
     if (o.type !== 'ola' || o.kind !== 'gigante' || !(o.z > 0.35) || o.z <= zCorte || o._gigN === gigN) continue;
     o._gigN = gigN;
     const z = o.z, k = F / z, zf = Math.max(Math.min(3.2, z * 0.6), z - o.wz * 1.25);
@@ -2567,7 +2592,7 @@ function olasGigantes(dv, zCorte = 0) {
       const on = 0.96 + 0.05 * Math.sin(x * 0.045 + o.ph) + 0.04 * Math.sin(x * 0.13 + run.t * 0.9 + o.ph * 2);
       const real = proj(x, o.h * on, z);
       const yLejos = HOR - pxLejos * on;
-      tops.push({ x: real.x, wx: x, y: nueva ? filoGigante(real.y, x, z, o, crece) : Math.min(real.y, real.y + (yLejos - real.y) * cerca) });
+      tops.push({ x: real.x, wx: x, y: nueva ? (fi => proj(x, fi.y, Math.max(0.35, z + fi.dz)).y)(filoGigante(o, x)) : Math.min(real.y, real.y + (yLejos - real.y) * cerca) });
       const xf = cam.x - bendW(zf) + (proj(x, 0, z).x - W / 2) * zf / F;   // la misma columna, al pie de adelante
       bots.push(proj(xf, 0, zf));
     }
@@ -2581,9 +2606,9 @@ function olasGigantes(dv, zCorte = 0) {
     for (const p of tops) ctx.lineTo(p.x, p.y);
     for (let i = bots.length - 1; i >= 0; i--) ctx.lineTo(bots[i].x, Math.min(H + 60, bots[i].y));
     ctx.closePath();
-    gigVis.push({ z, tops, bots });
+    gigVis.push({ z, tops, bots, nueva });
     const rv = o.revelada ? Math.min(1, (run.t - (o.reveladaT ?? run.t)) / 0.6) : 0;   // 0 negro … 1 descubierta
-    if (nueva) { ctx.restore(); pintaGigante(tops, bots, z, k, rv, fg); ctx.globalAlpha = 1; ctx.beginPath(); continue; }
+    if (nueva) { ctx.restore(); pintaGigante(o, rv, fg, MAR.sol, bendW); ctx.globalAlpha = 1; olasDelante(zf, dv); ctx.beginPath(); continue; }
     const cara = rv * fg;
     // (28/11, el autor: "la ola gigante es diferente al color del agua del juego"): EL COLOR DEL AGUA DE VERDAD —
     // el que quedo pintado en el mar al pie de la ola (raster, hondura y puntos), promediado a lo ancho. Antes era
@@ -2871,11 +2896,19 @@ function drawHpBar(sx, sy, k, o) {
   if (!o.hpMax || o.hpMax <= 1) return;
   const a = alfaVida(o.hitT, run.t);
   if (a <= 0) return;
-  const w = 7 * k, h = Math.max(1, 0.5 * k), f = Math.max(0, o.hp / o.hpMax);
-  ctx.globalAlpha = a;
-  px(sx - w / 2, sy, w, h, '#0a0e11cc');
-  px(sx - w / 2, sy, w * f, h, P.warn);        // SIEMPRE roja: la barra es "enemigo", no un semaforo
-  ctx.globalAlpha = 1;
+  // (25/12, el autor: "me gusta, pero menos infantil o menos gorda"): una regla fina de instrumento, sin chapita, brillo ni topes ("las barritas blancas no hace falta") — un tramo por golpe
+  // que aguanta, y lo perdido queda en un hilo. El que se acaba de perder pega un destello blanco y se apaga. (Sobre un filo oscuro: se lee en cielo y mar)
+  const n = Math.min(8, Math.round(o.hpMax)), w = Math.max(12, Math.min(40, 6.2 * k)), h = Math.max(1.1, Math.min(1.9, 0.3 * k)), x = sx - w / 2, sep = Math.max(0.7, h * 0.45), medio = sy + h / 2;
+  if (o.hpT !== o.hitT) { o.hpAntes = o.hpAhora === undefined ? o.hpMax : o.hpAhora; o.hpT = o.hitT; } o.hpAhora = o.hp;
+  const cw = (w - sep * (n - 1)) / n, vale = o.hpMax / n, cae = Math.max(0, 1 - (run.t - o.hitT) / 0.35), f = (v, i) => Math.max(0, Math.min(1, (v - i * vale) / vale));
+  const pasada = (g, hilo, lleno) => {
+    ctx.fillStyle = hilo; ctx.fillRect(x - g, medio - 0.2 - g, w + 2 * g, 0.4 + 2 * g);
+    ctx.fillStyle = lleno; for (let i = 0; i < n; i++) { const u = f(o.hp, i); if (u > 0) ctx.fillRect(x + i * (cw + sep) - g, sy - g, cw * u + 2 * g, h + 2 * g); }
+  };
+  ctx.globalAlpha = a * 0.6; pasada(0.5, '#0a0e11', '#0a0e11');
+  ctx.globalAlpha = a; pasada(0, 'rgba(232,238,240,0.45)', P.warn);   // SIEMPRE roja: la barra es "enemigo", no un semaforo
+  if (cae > 0) { ctx.globalAlpha = a * cae; ctx.fillStyle = '#ffffff'; for (let i = 0; i < n; i++) { const u = f(o.hp, i), v = f(o.hpAntes, i); if (v > u) ctx.fillRect(x + i * (cw + sep) + cw * u, sy, cw * (v - u), h); } }
+  ctx.globalAlpha = 1; ctx.lineWidth = 1; ctx.beginPath();
 }
 
 // ---- PERILLAS de las aeronaves enemigas (puro render: no tocan hitboxes ni puntaje) ----
@@ -3098,13 +3131,17 @@ export function drawObstacle(o) {
   if (marNuevoVa && APOYA[o.type] && o.z > 4) return sobreElAgua(o, () => drawObstacle0(o));
   return drawObstacle0(o);
 }
+const FX_CAJA = { humo: 26, onda: 40, salpica: 26 };   // (m de medio ancho y de alto: ver drawObstacle0)
 function drawObstacle0(o) {
   // (13/11: TODO obstaculo se recorta contra el terreno de adelante — laderas, islas, lomadas y olas —, no
   // solo el antiaereo de ladera; el filo es por columna, con la forma de la tierra: render/oclusion.js)
   if (o.type === 'ola' || !(o.z > 8)) return dibujarObstaculo(o);
   const kk = F / o.z, gy = o.gy || 0, y = o.y != null ? o.y : gy, h = o.h || 3;
-  const sx = proj(o.x, gy, o.z).x, med = (Math.max(o.w || 0, h, 5) * 1.3) * kk + 4;
-  let yBase = HOR + (cam.y - Math.min(gy, y)) * kk, yTop = HOR + (cam.y - (Math.max(gy, y) + h + 3)) * kk, x0 = sx - med, x1 = sx + med;
+  // (25/12, el autor: "la explosion quedo cortada de los costados, se nota que el espacio es rectangular"): los fuegos y el humo no traen su medida y se
+  // recortaban con la caja minima, 13 m. Aca va lo que ocupa cada uno, con su resplandor (`ab`: lo que ademas baja de su centro)
+  const fx = o.type === 'boom' ? boomArt.H_WORLD * 1.3 * (o.escala || 1) : o.type === 'airboom' ? blastArt.SIZE * 1.5 * (o.scale || 1) : o.type === 'chunk' ? 30 * (o.esc || 1) : FX_CAJA[o.type] || 0, ab = o.type === 'boom' ? 0 : fx * 0.7;
+  const sx = proj(o.x, gy, o.z).x, med = Math.max(Math.max(o.w || 0, h, 5) * 1.3, fx) * kk + 4;
+  let yBase = HOR + (cam.y - Math.min(gy, y - ab)) * kk, yTop = HOR + (cam.y - (Math.max(gy, y) + Math.max(h, fx) + 3)) * kk, x0 = sx - med, x1 = sx + med;
   if (o.type === 'poles') {   // (6/12) la caja abarca el tendido entero: con la del poste solo, el cable se cortaba en su borde
     const c = posteCaja(o);
     x0 = Math.min(x0, c.x0); x1 = Math.max(x1, c.x1); yTop = Math.min(yTop, c.y0); yBase = Math.max(yBase, c.y1);
@@ -5468,6 +5505,7 @@ export function drawRadarNet(techo, forzar) {
   // DENTRO de la zona: la malla se enciende y late. Es el mismo dato que la barra del HUD, pero
   // puesto donde el jugador esta mirando (el avion), no en un rincon.
   const inside = plane.y > A;
+  const hz = pasoHaz(origenHaz(blancoHaz, PZ), run.t);   // de donde sale: del buque, adelante o ya atras (core/haz_radar.js, 25/12)
   // MODO 1 (AL ENTRAR, default): solo se ve estando dentro. MODO 2: siempre. …Y `forzar` (0..1), la
   // respiracion del ESCANEO al entrar a la zona de radar: se ve aunque no estes arriba (ver ESC_*).
   const want = Math.max(cfg.radarNet === 2 || inside ? 1 : 0, forzar || 0);
@@ -5491,7 +5529,7 @@ export function drawRadarNet(techo, forzar) {
   // en su cara — lo de atras queda escondido detras de la pared
   let Z1 = NET_Z1;
   for (const g of gigVis) Z1 = Math.min(Z1, g.z - 1);
-  if (Z1 > NET_Z0 + 2) hazBuque(A, Z1, pulse, inside);
+  if (Z1 > NET_Z0 + 2 && hz.k > 0.01) hazBuque(A, Z1, pulse * hz.k, inside, HAZ[hz.de]);   // (hundido: sin haz. Queda la linea de abajo, que dice cuando te ven)
   // LINEA DE UMBRAL a la profundidad del AVION: "por encima de esto, te ven". Es la lectura que
   // convierte la malla en informacion util y no en decoracion. Solo entra en pantalla cuando el
   // avion se acerca al techo — a PZ la escala es enorme (9.6 px por unidad) y lejos del umbral la
@@ -5512,31 +5550,36 @@ export function drawRadarNet(techo, forzar) {
 // rejilla de cuadrados que no salia de ningun lado. Ahora sale del BUQUE, que esta al fondo del pasillo: los anillos de distancia nacen en el, los
 // rayos se abren hacia vos y el haz de la antena barre de lado a lado dejando su estela, como en una pantalla de radar tirada a la altura del techo.
 // Los anillos siguen CLAVADOS AL MUNDO (corren con run.dist). Que barra es la firma del radar que TE BUSCA; el tuyo y el amigo son ondas que salen.
-const HAZ_ZC = 330, HAZ_ANG = 0.4, HAZ_ESTELA = 0.2, HAZ_N = 12, HAZ_RAYOS = 0.04;
-/** Un punto del techo: a R metros del buque, con rumbo `th` (0 = derecho hacia vos). */
-const enHaz = (A, th, R) => proj(Math.sin(th) * R, A, HAZ_ZC - Math.cos(th) * R);
-function hazBuque(A, Z1, pulse, inside) {
-  const r0 = th => (HAZ_ZC - Z1) / Math.cos(th), r1 = th => (HAZ_ZC - NET_Z0) / Math.cos(th);
+const HAZ_N = 12;
+// (25/12: pasado el buque sale de ATRAS y se abre hacia adelante — `V`, core/haz_radar.js. `r0` = el borde del fondo, `r1` = el de aca)
+function hazBuque(A, Z1, pulse, inside, V) {
+  const HAZ_ANG = V.ang, HAZ_ESTELA = V.ang * 0.5, HAZ_RAYOS = V.ang * 0.1, atras = V.s > 0, X0 = atras ? plane.x : 0;
+  /** Un punto del techo: a R metros de la antena, con rumbo `th` (0 = derecho hacia vos, o hacia donde escapas). */
+  const enHaz = (A, th, R) => proj(X0 + Math.sin(th) * R, A, V.zc + V.s * Math.cos(th) * R);
+  const r0 = th => Math.abs(V.zc - Z1) / Math.cos(th), r1 = th => Math.abs(V.zc - V.z0) / Math.cos(th);
   const vuelta = run.t / SWEEP_DUR, ida = Math.floor(vuelta) % 2 === 0, f = vuelta % 1, sent = ida ? 1 : -1, tb = sent * (f * 2 - 1) * (HAZ_ANG + HAZ_ESTELA * 0.5);
   ctx.save(); ctx.lineCap = 'butt';
   // EL PLANO: apenas un velo, mas cargado hacia el horizonte
-  const yl = proj(0, A, Z1).y, yc = proj(0, A, NET_Z0).y, q = ctx.createLinearGradient(0, yl, 0, yc);
-  q.addColorStop(0, 'rgba(63,174,82,0.34)'); q.addColorStop(0.25, 'rgba(63,174,82,0.12)'); q.addColorStop(1, 'rgba(63,174,82,0.03)');
+  const yl = proj(0, A, Z1).y, yc = proj(0, A, V.z0).y, q = ctx.createLinearGradient(0, yl, 0, yc);
+  // (la que se aleja se pierde a lo lejos: con el borde seco quedaba un trapecio cortado contra el mar)
+  const tinta = c => { if (!atras) return c; const g = ctx.createLinearGradient(0, yl, 0, yc); g.addColorStop(0, c + '00'); g.addColorStop(0.05, c + '66'); g.addColorStop(0.2, c); return g; };
+  q.addColorStop(0, atras ? 'rgba(63,174,82,0)' : 'rgba(63,174,82,0.34)'); q.addColorStop(0.25, 'rgba(63,174,82,0.12)'); q.addColorStop(1, atras ? 'rgba(63,174,82,0.30)' : 'rgba(63,174,82,0.03)');
   const cuna = (a, b) => { const p = enHaz(A, a, r0(a)), u = enHaz(A, b, r0(b)), v = enHaz(A, b, r1(b)), w = enHaz(A, a, r1(a)); ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(u.x, u.y); ctx.lineTo(v.x, v.y); ctx.lineTo(w.x, w.y); ctx.closePath(); };
   ctx.globalAlpha = pulse * (inside ? 1 : 0.6); ctx.fillStyle = q; cuna(-HAZ_ANG, HAZ_ANG); ctx.fill();
   // LOS ANILLOS de distancia y LOS RAYOS, finos: la luz se la da el haz al pasar
-  ctx.strokeStyle = RADAR_VERDE.eje; ctx.lineWidth = 0.7;
+  ctx.strokeStyle = tinta(RADAR_VERDE.eje); ctx.lineWidth = 0.7;
   const off = ((run.dist % NET_STEP) + NET_STEP) % NET_STEP;
-  for (let R = Math.ceil((HAZ_ZC - Z1 - off) / NET_STEP) * NET_STEP + off; R < HAZ_ZC - NET_Z0; R += NET_STEP) {
-    ctx.globalAlpha = pulse * (0.35 + 0.5 * R / HAZ_ZC); ctx.beginPath(); let hay = false;
-    for (let th = -HAZ_ANG; th <= HAZ_ANG + 1e-6; th += HAZ_ANG / 14) { if (R < r0(th) || R > r1(th)) { hay = false; continue; } const p = enHaz(A, th, R); if (hay) ctx.lineTo(p.x, p.y); else ctx.moveTo(p.x, p.y); hay = true; }
+  const Ra = atras ? 0 : V.zc - Z1, Rb = atras ? (Z1 - V.zc) / Math.cos(HAZ_ANG) : V.zc - NET_Z0, fase = atras ? NET_STEP - off : off;
+  for (let R = Math.ceil((Ra - fase) / NET_STEP) * NET_STEP + fase; R < Rb; R += NET_STEP) {
+    ctx.globalAlpha = pulse * (atras ? 0.85 - 0.5 * R / Rb : 0.35 + 0.5 * R / V.zc); ctx.beginPath(); let hay = false;
+    for (let th = -HAZ_ANG; th <= HAZ_ANG + 1e-6; th += HAZ_ANG / 14) { if (R < Math.min(r0(th), r1(th)) || R > Math.max(r0(th), r1(th))) { hay = false; continue; } const p = enHaz(A, th, R); if (hay) ctx.lineTo(p.x, p.y); else ctx.moveTo(p.x, p.y); hay = true; }
     ctx.stroke();
   }
   ctx.globalAlpha = pulse * 0.42; ctx.beginPath();
   for (let i = -10; i <= 10; i++) { const th = i * HAZ_RAYOS, a = enHaz(A, th, r0(th)), b = enHaz(A, th, r1(th)); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); }
   ctx.stroke();
   // EL HAZ: la estela en gajos que se apagan hacia atras, y el filo encendido
-  ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = NET_AFUERA;
+  ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = tinta(NET_AFUERA);
   for (let i = 0; i < HAZ_N; i++) {
     const a = Math.max(-HAZ_ANG, Math.min(HAZ_ANG, tb - sent * i / HAZ_N * HAZ_ESTELA)), b = Math.max(-HAZ_ANG, Math.min(HAZ_ANG, tb - sent * (i + 1) / HAZ_N * HAZ_ESTELA));
     if (Math.abs(a - b) < 1e-4) continue;
@@ -5544,15 +5587,15 @@ function hazBuque(A, Z1, pulse, inside) {
   }
   if (Math.abs(tb) < HAZ_ANG) {
     const a = enHaz(A, tb, r0(tb)), b = enHaz(A, tb, r1(tb));
-    for (const [w, al, c] of [[4, 0.16, NET_AFUERA], [1.8, 0.4, NET_AFUERA], [0.7, 0.95, NET_ADENTRO]]) { ctx.globalAlpha = pulse * al; ctx.lineWidth = w; ctx.strokeStyle = c; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+    for (const [w, al, c] of [[4, 0.16, NET_AFUERA], [1.8, 0.4, NET_AFUERA], [0.7, 0.95, NET_ADENTRO]]) { ctx.globalAlpha = pulse * al; ctx.lineWidth = w; ctx.strokeStyle = tinta(c); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
   }
   // DE DONDE SALE: la antena, un punto de luz en el fondo
-  const s = proj(0, A, Z1), g = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, 16), gol = 0.55 + 0.45 * Math.max(0, 1 - Math.abs(tb) * 6);
+  const s = proj(X0, A, atras ? V.z0 : Z1), g = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, 16), gol = 0.55 + 0.45 * Math.max(0, 1 - Math.abs(tb) * 6);
   g.addColorStop(0, 'rgba(200,255,205,0.9)'); g.addColorStop(0.18, 'rgba(95,208,110,0.45)'); g.addColorStop(1, 'rgba(63,174,82,0)');
-  if (Z1 === NET_Z1) { ctx.globalAlpha = pulse * gol; ctx.fillStyle = g; ctx.save(); ctx.translate(s.x, s.y); ctx.scale(1, 0.4); ctx.translate(-s.x, -s.y); ctx.fillRect(s.x - 16, s.y - 16, 32, 32); ctx.restore(); }
+  if (atras || Z1 === NET_Z1) { ctx.globalAlpha = pulse * gol; ctx.fillStyle = g; ctx.save(); ctx.translate(s.x, s.y); ctx.scale(1, 0.4); ctx.translate(-s.x, -s.y); ctx.fillRect(s.x - 16, s.y - 16, 32, 32); ctx.restore(); }
   // TE TOCO: cuando el haz pasa por tu rumbo y estas arriba, el eco vuelve de vos
   if (inside) {
-    const mio = Math.atan2(plane.x, HAZ_ZC - PZ), dt = (tb - mio) * sent / (2 * (HAZ_ANG + HAZ_ESTELA * 0.5)) * SWEEP_DUR;
+    const mio = Math.atan2(plane.x - X0, Math.abs(V.zc - PZ)), dt = (tb - mio) * sent / (2 * (HAZ_ANG + HAZ_ESTELA * 0.5)) * SWEEP_DUR;
     if (dt >= 0 && dt < 0.7) { const u = dt / 0.7, c = proj(plane.x, A, PZ), r = 8 + 46 * (1 - (1 - u) * (1 - u)); ctx.strokeStyle = NET_ADENTRO; ctx.lineWidth = 1.2 * (1 - u) + 0.3; ctx.globalAlpha = pulse * (1 - u) * 0.9; ctx.beginPath(); ctx.ellipse(c.x, c.y, r, r * 0.2, 0, 0, Math.PI * 2); ctx.stroke(); }
   }
   ctx.restore();

@@ -12,7 +12,7 @@
 //
 // LO QUIETO VA HORNEADO (K.horno): panel, adornos, caras, numeros y vidrios. Por cuadro van agujas, numeros y luces.
 import { DAL, DAL_COL } from '../core/daltonico.js';
-import { signo, rombo } from './daltonico.js';
+import { signo, rombo, lampCh } from './daltonico.js';
 import { ventanaKm, cajaKm } from './ventana_km.js';
 import { tinteMetal, filoMetal } from './unaImagen.js';
 import { ctx as LIENZO, DW as W, DH as H, U, SC, fuenteCruda } from './ctx.js';
@@ -383,7 +383,7 @@ function detector(x, y, h) {
 // ---- LA CHANCHA Y LOS TANQUES, en los rincones del reloj de combustible -----------------------------------------------------
 function chancha(x, y, c) {
   const gx = x + 3.8, gy = y + 3.8, r = 3.2, col = c.lista ? VF.cl : c.col;
-  ctx.fillStyle = '#0a0c0d'; ctx.beginPath(); ctx.arc(gx, gy, r + 0.8, 0, TAU); ctx.fill(); ctx.lineWidth = 0.8; ctx.strokeStyle = '#26302d'; ctx.beginPath(); ctx.arc(gx, gy, r, 0, TAU); ctx.stroke();
+  lampCh(gx, gy, r, c.lista ? VF.cl : null, K.horno); ctx.lineWidth = 0.8; ctx.strokeStyle = '#26302d'; ctx.beginPath(); ctx.arc(gx, gy, r, 0, TAU); ctx.stroke();
   const gota = () => { ctx.lineWidth = 0.8; ctx.strokeStyle = ctx.fillStyle = col; ctx.beginPath(); ctx.arc(0, 0, r, -Math.PI / 2, -Math.PI / 2 + TAU * lim(c.f)); ctx.stroke();
     if (c.num != null) { ctx.font = fN(c.num >= 10 ? 3 : 3.6); ctx.textAlign = 'center'; ctx.fillText(String(c.num), 0, 1.2); ctx.textAlign = 'left'; }
     else { ctx.beginPath(); ctx.moveTo(0, -1.9); ctx.quadraticCurveTo(2.3, 1.4, 0, 1.6); ctx.quadraticCurveTo(-2.3, 1.4, 0, -1.9); ctx.fill(); } };

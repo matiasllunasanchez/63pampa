@@ -229,8 +229,8 @@ function hotasComoPad(g, vuela) {
   } else { p[2] = b(HB.L1); p[7] = juego && b(HB.CIRC); p[10] = juego && b(HB.CUAD); }
   // EL HAT MUEVE LA MIRA (9/12, el autor: "es complicado apuntar en diagonal, deberia poderse manejar la mira un poco con el
   // stick de arriba"; "elegi vos" donde va lo que hacia): en vuelo el hat ya no es la cruceta (lo lee pollGamepad como
-  // `hatX`/`hatY`); lo de la cruceta pasa a ✕ (▲ eyectar, con la eyeccion preparada), L2 (la rueda del secundario: un toque,
-  // el siguiente) y SE. En los menus y la pausa el hat sigue siendo la cruceta
+  // `hatX`/`hatY`); lo de la cruceta pasa a ✕ (▲ eyectar, con la eyeccion preparada), L2 (la rueda del secundario:
+  // mantenido, el hat señala) y SE. En los menus y la pausa el hat sigue siendo la cruceta
   if (juego) { p[12] = S.state === 'play' && b(HB.CRUZ) && !!(eyecArmada && eyecArmada()); p[reg ? 15 : 13] = b(HB.L2); if (!reg) p[14] = b(HB.SE); }
   else { p[12] = hu; p[13] = hd; p[14] = hl; p[15] = hr; p[8] = b(HB.SE); }
   const tw = g.axes[5] || 0, rk = g.axes[6] || 0;
@@ -505,6 +505,8 @@ export function initInput(cv, a) {
       // EL MAPA DE LAS ISLAS: las flechas se SOSTIENEN (el cursor corre), Q/E saltan de punto, I va ahi, SUPR borra
       if (a.mapaAbierto && a.mapaAbierto()) {
         if (e.code === 'KeyQ' || e.code === 'KeyE') { if (!e.repeat) a.mapaPunto(e.code === 'KeyQ' ? -1 : 1); e.preventDefault(); return; }
+        // (25/12, el autor: "tambien probemos con flechas del teclado y cruceta del joystick"): LAS FLECHAS pasan de lugar en lugar; W A S D, el stick y el mouse mueven el cursor
+        if (/^Arrow/.test(e.code)) { if (!e.repeat) a.mapaPunto(isUp(e.code) || isLeft(e.code) ? -1 : 1); e.preventDefault(); return; }
         if (e.code === 'KeyI') { if (!e.repeat) a.mapaSaltar(); e.preventDefault(); return; }
         if (e.code === 'Delete') { if (!e.repeat) a.mapaBorrar(); e.preventDefault(); return; }
         if (e.repeat && (isUp(e.code) || isDown(e.code) || isLeft(e.code) || isRight(e.code))) {
@@ -1049,7 +1051,7 @@ export function initInput(cv, a) {
   // pista) van por FLANCO (una pulsacion = una accion), igual que el teclado.
   const axDz = () => cfg.zonaMuerta || 0.35;  // zona muerta de los sticks (vuelo/menus) — OPCIONES → ZONA MUERTA (6/12)
   const padHeld = { l: 0, r: 0, u: 0, d: 0, fire: false, turbo: false, msl: false, rollAx: 0, camAx: 0, rbMira: false, rbCancel: false, rbPulso: 0, ruedaT: null, ruedaAbre: false };
-  const RUEDA_ABRE_MS = 220;   // ▼ mantenido mas que esto abre la rueda del secundario (menos: un toque, rota uno)
+  const RUEDA_ABRE_MS = 160;   // la rueda del secundario: soltar antes de esto es un toque, y no elige nada (25/12; antes rotaba uno)
   const rPrev = { L: 0, R: 0, U: 0, D: 0 };    // stick DERECHO: flanco de cada direccion (EL PULSO)
   let derSuelto = true;   // (24/12) falso desde que se aprieta R3 en REGULADOR hasta que, ya sin R3, el stick der. vuelve al centro
   const toqueIzq = crearToqueStick(), toqueDer = crearToqueStick();   // los toques de combo de cada stick (23/12, core/toque_stick.js)
@@ -1165,7 +1167,7 @@ export function initInput(cv, a) {
     const hit = i => act[i] && !actPrev[i];                 // flanco de subida
     const ax = i => { const v = gp.axes[i] || 0; return Math.abs(v) < axDz() ? 0 : v; };
     // (16/12) lo que tiene apretado el jugador en el stick derecho, para que el glifo de la consigna lo muestre (render/glifos.js gestoR)
-    padInfo.r3 = !!pressed[11]; padInfo.ry = ax(3);
+    padInfo.r3 = !!pressed[11]; padInfo.ry = ax(3); padInfo.rx = ax(2);
     // primera pulsacion del pad: DESBLOQUEA el audio (el navegador no lo hace con el gamepad, solo
     // con teclado/mouse/tactil → sin esto, jugando SOLO con joystick no sonaba la metralla ni la musica)
     if (pressed.some((p, i) => p && !btnPrev[i])) audio();
@@ -1228,17 +1230,15 @@ export function initInput(cv, a) {
     }
     if (inGame && a.isPaused()) {
       for (const f of ['l', 'r', 'u', 'd', 'fire', 'turbo', 'msl', 'brake', 'mant', 'gasAx', 'gasUp', 'gasDn', 'rollAx', 'camAx', 'apunta', 'miraBaja']) setPad(f, 0);
-      // EL MAPA DE LAS ISLAS con el mando: el stick mueve el cursor de corrido (la cruceta, de a paso), ✕ marca,
-      // △ va ahi, ▢ borra la marca, L1/R1 saltan de punto
+      // EL MAPA DE LAS ISLAS con el mando: el stick mueve el cursor de corrido, ✕ marca,
+      // △ va ahi, ▢ borra la marca, L1/R1 y la cruceta (25/12) saltan de punto
       if (a.mapaAbierto && a.mapaAbierto()) {
         const sx = ax(0), sy = ax(1), z = 0.18, vel = 0.35 / 60;
         const fx = Math.abs(sx) > z ? sx * Math.abs(sx) : 0, fy = Math.abs(sy) > z ? sy * Math.abs(sy) : 0;
         if (fx || fy) a.mapaStick(fx * vel * 0.6, fy * vel);
         const nu = down(12), nd = down(13), nl = down(14), nr = down(15);
-        if (nu && !nav.u) a.pauseNav(-1);
-        if (nd && !nav.d) a.pauseNav(1);
-        if (nl && !nav.l) a.pauseLado(-1);
-        if (nr && !nav.r) a.pauseLado(1);
+        if ((nu && !nav.u) || (nl && !nav.l)) a.mapaPunto(-1);
+        if ((nd && !nav.d) || (nr && !nav.r)) a.mapaPunto(1);
         if (hit(0)) a.pauseConfirm();
         if (hit(1)) a.pauseBack();
         if (hit(2)) a.mapaBorrar();
@@ -1396,16 +1396,20 @@ export function initInput(cv, a) {
         if (hit(bR)) { padHeld.ruedaT = performance.now(); padHeld.ruedaAbre = false; }
         if (down(bR) && padHeld.ruedaT != null) {
           const rx0 = ax(2), ry0 = ax(3);
-          if (Math.hypot(rx0, ry0) > 0.5 || performance.now() - padHeld.ruedaT > RUEDA_ABRE_MS) padHeld.ruedaAbre = true;
-          if (padHeld.ruedaAbre && a.ruedaSec) a.ruedaSec(true, rx0, ry0);
+          // (25/12, el autor: "el R3 debe permitir abrir el circulo de selector unicamente; que permita presionarlo y soltarlo rapido y
+          // switchear de arma confunde"): se abre apenas se aprieta, y un toque corto la cierra SIN cambiar nada. El HOTAS no tiene
+          // stick derecho: señala con el hat (la mira se queda quieta mientras tanto)
+          const hx = padInfo.hotas ? inp.hatX : 0, hy = padInfo.hotas ? -inp.hatY : 0;
+          if (padInfo.hotas) { setPad('hatX', 0); setPad('hatY', 0); }
+          if (performance.now() - padHeld.ruedaT > RUEDA_ABRE_MS) padHeld.ruedaAbre = true;
+          if (a.ruedaSec) a.ruedaSec(true, padInfo.hotas ? hx : rx0, padInfo.hotas ? hy : ry0);
         } else if (padHeld.ruedaT != null) {
-          if (!padHeld.ruedaAbre) a.secundariaPaso(-1);
-          else if (a.ruedaSec) a.ruedaSec(false);
+          if (a.ruedaSec) a.ruedaSec(false, 0, 0, !padHeld.ruedaAbre);
           padHeld.ruedaT = null; padHeld.ruedaAbre = false;
         }
         // ► EL CAMBIO DE PILOTO (24/12): solo si el pulgar no viene de otra flecha (de la potencia a ► hay un milimetro)
         if (joy && hit(15) && !down(12) && !down(13) && !down(14)) a.cambioPiloto();
-      } else if (padHeld.ruedaT != null) { if (padHeld.ruedaAbre && a.ruedaSec) a.ruedaSec(false, 0, 0, true); padHeld.ruedaT = null; padHeld.ruedaAbre = false; }
+      } else if (padHeld.ruedaT != null) { if (a.ruedaSec) a.ruedaSec(false, 0, 0, true); padHeld.ruedaT = null; padHeld.ruedaAbre = false; }
       // ▲ = EYECTAR (9/12, el autor: "cruceta IZQUIERDA = PREPARAR EYECCION, ARRIBA = EYECTAR"): solo con la eyeccion
       // preparada (game.js `eyectarPad` devuelve false si no lo estaba); fuera del pasillo sigue siendo el poder del modo
       if (hit(12)) { const ya = S.state === 'play' && a.eyectarPad && a.eyectarPad(); if (!ya && !enPasillo) a.modePower(); }
@@ -1521,7 +1525,7 @@ export function initInput(cv, a) {
       //
       // Son ANALOGICOS: el eje entra tal cual (-1..1) en vez de recortado a ±1, asi el mando rola
       // y panea mas rapido cuanto mas lo empujas — algo que el teclado no puede dar.
-      const rueda = !!padHeld.ruedaAbre;   // (con la rueda del secundario abierta el stick der. elige: no rola ni panea)
+      const rueda = padHeld.ruedaT != null;   // (con la rueda del secundario abierta el stick der. elige: no rola ni panea)
       // (24/12) al soltar R3 con el stick todavia afuera no rola ni pide nada: espera a que vuelva al centro
       if (soloVert || (joy && rueda)) derSuelto = false; else if (!ax(2) && !ax(3)) derSuelto = true;
       const quieto = !derSuelto && S.state !== 'pulso';

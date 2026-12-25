@@ -30,7 +30,7 @@ import { run } from '../core/run.js';
 import { plane, cfg } from '../core/state.js';
 import { inp } from '../core/input.js';
 import { AGU, ancho, vel, mult, nivel, toca, sector, ventana, castigo, concentracion, hayFlow } from '../core/aguante.js';
-import { RAS_ALT, BANDA_ALT, OLA_CRESTA, OLA_SPD } from '../data/tuning.js';
+import { RAS_ALT, BANDA_ALT, OLA_CRESTA, OLA_SPD, OLA_GIGANTE } from '../data/tuning.js';
 import { obstacles } from '../core/world.js';
 import { olaBump, seaH as seaBase, climaDe } from '../core/sea.js';
 import { esTierraEn, alturaSuelo } from '../core/geografia.js';
@@ -81,8 +81,33 @@ function pisoBaja(PZ) {
 /** ¿Esta apretando ↓ pero ya no hay mas para bajar? (la trompa no se queda abajo: systems/flight.js) */
 export const enPiso = PZ => activo() && plane.y <= pisoBaja(PZ) + 0.15;
 
+// LAS OLAS LAS SALTA SOLO (25/12, el autor: "que el avion, mientras se hace en rasante, tenga cierta capacidad para esquivar de forma vertical las olas… y vos te
+// puedas concentrar en el rasante"; la gigante, "tambien la salta solo"): mientras juntas letras. Subir para pasarla no corta la racha.
+const SALTO = { S: 0.55, SUBE: 13, AIRE: 1.1, VY: 22, BAJA: 15 };   // S: s de anticipo · SUBE: m/s con los que cuenta · AIRE: m por encima de la cresta · VY / BAJA: topes
+let enSalto = false;
+/** La altura que pide la ola que llega (0 = ninguna). `v` de acercamiento: el de collision.js. */
+function pideOla(PZ) {
+  let alto = 0;
+  for (const o of obstacles) {
+    if (o.type !== 'ola' || o.done) continue;
+    const gig = o.kind === 'gigante', dz = o.z - PZ, u = gig ? Math.max(0, Math.min(1, (OLA_GIGANTE.Z_NACE - o.z) / (OLA_GIGANTE.Z_NACE - OLA_GIGANTE.Z_LLENA))) : 0,
+      v = gig ? run.spd * (OLA_GIGANTE.VEL[0] + (OLA_GIGANTE.VEL[1] - OLA_GIGANTE.VEL[0]) * u * u) : run.spd + OLA_SPD;   // (la gigante viene despacio de lejos)
+    if (dz < -(o.wz || 8) * 2 || dz > v * 4) continue;
+    const t = Math.max(0, dz) / Math.max(20, v), H = gig ? { ...o, h: Math.max(o.h, o.hMax || 0) } : o;
+    const h = Math.max(olaBump(H, plane.x - o.x, Math.min(0, dz)), olaBump(H, plane.x + plane.vx * Math.min(t, 0.5) - o.x, Math.min(0, dz)));
+    if (h <= 0.25) continue;
+    const pide = seaBase(plane.x, run.dist + PZ, run.t, climaDe(cfg)) + h + (OLA_CRESTA.GROSOR + OLA_CRESTA.GROSOR_H * o.h) * 1.35 + (gig ? 1.2 : 0) + SALTO.AIRE;
+    if (t < SALTO.S + Math.max(0, pide - run.aguY) / SALTO.SUBE) alto = Math.max(alto, pide);
+  }
+  return alto;
+}
+/** ¿Esta arriba por una ola? La altura de PERFECTO se le perdona hasta que vuelve. */
+export const saltando = () => activo() && enSalto;
+/** Vuelve de una carta o de la pausa: el boton que la cerro no es un toque de la aguja, y un respiro para retomarla. */
+export function vuelve(s) { prevU = !!inp.ras; prevN = inp.rasN | 0; esperandoSoltar = !!inp.u; if (activo()) run.aguGra = Math.max(run.aguGra, s); }
+
 export function resetAguante() {
-  baja = 0;
+  baja = 0; enSalto = false;
   run.aguante = 0; run.aguN = 0; run.aguSec = 0; run.aguF = 0; run.aguHold = 0;
   run.aguY = 0; run.aguGolpe = -9; run.aguErr = -9; run.aguVen = 0; run.aguGra = 0;
   prevU = false; armado = false; fuera = previo = previo2 = 9; esperandoSoltar = false; flowSeg = 0;
@@ -104,7 +129,7 @@ function entrar() {
   armado = false; fuera = previo = previo2 = 9;
   // LA ALTURA SE CLAVA DONDE ESTAS, pero no mas abajo que el ras del poder: la marejada llega a
   // 1,9 y clavarse debajo de eso es rozar para siempre. Arriba, el techo de la banda.
-  run.aguY = Math.max(RAS_ALT, Math.min(BANDA_ALT, plane.y)); baja = 0;
+  run.aguY = Math.max(RAS_ALT, Math.min(BANDA_ALT, plane.y)); baja = 0; enSalto = false;
 }
 
 function salir() {
@@ -227,9 +252,11 @@ export const nivelAguante = () => nivel(run.aguN);
  *  (25/12) CON ↓ EL AVION BAJA, hasta `pisoBaja`, y al soltar vuelve a su altura. */
 export function vertClavado(dt, PZ) {   // (PZ: la profundidad del avion, la pasa el vuelo)
   const piso = pisoBaja(PZ);
+  const ola = pideOla(PZ), alza = ola > run.aguY + 0.2;
+  if (alza) enSalto = true; else if (plane.y < run.aguY + 0.8) enSalto = false;
   baja = inp.d ? Math.max(piso - run.aguY, baja - BAJA_VY * Math.min(1, inp.d) * dt) : Math.min(0, baja + BAJA_VY * dt);
-  const tgt = Math.max(-20, Math.min(18, (run.aguY + baja - plane.y) * CLAVO));
+  const tgt = Math.max(enSalto ? -SALTO.BAJA : -20, Math.min(enSalto ? SALTO.VY : 18, (Math.max(run.aguY + baja, ola) - plane.y) * (enSalto ? 5 : CLAVO)));
   // (25/12: quien entra ya bajando frena mas fuerte al llegar al piso, para no hundirse en la marejada)
   plane.vy += (tgt - plane.vy) * Math.min(1, dt * (plane.vy < tgt && plane.y + plane.vy * 0.12 < piso ? 40 : CLAVO));
-  plane.vy = Math.max(-20, Math.min(18, plane.vy));
+  plane.vy = Math.max(-20, Math.min(enSalto ? SALTO.VY : 18, plane.vy));
 }

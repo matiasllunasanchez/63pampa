@@ -539,7 +539,10 @@ function corchetes(listo, alt, previa, lado, vis) {
   // (en TIERRA, ademas, encima de la zona marcada: `lado`)
   const bienAlto = !alt && !lado;
   const lock = !!run.seLock;
-  const COL = lock ? VERDE_LOCK : bienAlto ? CORCHETE_VERDE : '#e8eef0';
+  // EL EXOCET SIN UBICAR (25/12, el autor: "no queda claro que significa EN LA MIRA del super etendard… no me deja tirar ahi, ¿entonces?"): la altura no tiene
+  // nada que ver con ese misil. Mientras el radar no lo ubico, el corchete va blanco y dice lo que falta
+  const sinUbicar = !lock && !!run.soloExocet;
+  const COL = lock ? VERDE_LOCK : bienAlto && !sinUbicar ? CORCHETE_VERDE : '#e8eef0';
   // EL MISMO APARECER DEL BUQUE (drawBlanco), tres veces mas rapido: enteros al primer tercio
   const apM = vis * Math.min(1, 3 * Math.max(0, (BL.VISIBLE_Z - blanco.z) / (BL.VISIBLE_Z - BL.APARECE_Z)));
   if (apM <= 0) return;
@@ -564,6 +567,12 @@ function corchetes(listo, alt, previa, lado, vis) {
     etiqueta(buqueTx(blanco.nombre) || T('obj_fijado'), cx, top - 2, VERDE_LOCK);
     const late = Math.floor(performance.now() / 160) % 2 === 0;
     miraLock(cx, Math.round((top + bot) / 2), late ? 1 : 0.75);
+    ctx.globalAlpha = 1;
+    return;
+  }
+  if (sinUbicar) {
+    ctx.globalAlpha = apM;
+    if (!run.exoGastado) etiqueta(T('bl_faltaRadar'), cx, top - 2, '#e8eef0', { fuerte: true });
     ctx.globalAlpha = 1;
     return;
   }
@@ -628,7 +637,7 @@ export function drawBlancoHud(h, forzar) {
   // LA MIRA SOLO EN VERDE: en la ventana de distancia Y a buena altura. Antes adentro de los
   // corchetes iba tambien una cuenta atras en numeros; el autor los saco el 26/9 ("quitemos los
   // numeros dentro"), asi que lo que queda es binario y se lee de un golpe: o hay mira, o no hay.
-  if (h.listo) mira(vis, !exo);
+  if (h.listo && !(exo && run.soloExocet && !run.seLock)) mira(vis, !exo);
 }
 /** Cuanto se ve la mira de la bomba, 0..1: `run.apuntaBomba` (el mismo dato que la curva de la caida) con un fundido corto. */
 const MIRA_FUNDE_S = 0.1;
@@ -694,6 +703,14 @@ export function miraSuelta(cx, cy, a) {
   // (25/12, el modo daltonico) celeste, y con dibujo: cuatro flechas que se cierran sobre el blanco
   if (DAL.on) { const r = drawMiraBrillo(cfg.mira, cx, cy, 22, (perfectoLate() ? 1 : 0.75) * a, DAL_COL.solta, DAL_COL.soltaNucleo); flechasSolta(cx, cy, 12, a, performance.now() / 1000); return r; }
   return drawMiraBrillo(cfg.mira, cx, cy, 22, (perfectoLate() ? 1 : PERFECTO.BAJA) * a, PERFECTO.COL, PERFECTO.NUCLEO);
+}
+/** LA MISMA REGLA Y LA MISMA MIRA SOBRE UN BLANCO DE LAS ISLAS (25/12): `m` = islas.js `miraBomba()`, (x, y) = el blanco en pantalla. Aparece a la
+ *  misma distancia que la del pasillo. */
+export function drawMiraIslas(m, x, y) {
+  const armado = m.est === 2, a = armado ? 1 : Math.max(0, Math.min(1, (EJES.ASOMA - Math.abs(m.falta)) / 60)); if (a <= 0) return;
+  const cx = Math.round(x), cy = Math.round(y);
+  reglaSuelta(cx, cy, armado, m.falta, m.est === 1, a);
+  if (armado) miraSuelta(cx, cy, a);
 }
 function ejesSuelta(h, vis) {
   if (blanco.z > BL.VISIBLE_Z || blanco.z < PZ) return;

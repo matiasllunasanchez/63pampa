@@ -33,6 +33,15 @@ export const MEZCLA = {
  *  grupos bajan a esta fraccion. Entra en `entra` segundos y vuelve en `sale`. */
 export const FOCO_RADAR = { musica: 0.4, vuelo: 0.6, ambiente: 0.6, entra: 0.3, sale: 1.0 };
 
+/** EL MUNDO SE ALEJA CON LA CONCENTRACION (25/12): mientras se oye el pecho del piloto (core/pecho.js) estos grupos bajan a esta fraccion. La radio y
+ *  las alarmas tambien (25/12, el autor: "radio y alarmas bajan y relentizan su sonido y solo llaman la atencion las alarmas que traigan alguna
+ *  importancia"): solo queda entero lo que importa AHORA —lo dice game.js: el misil que viene; si no hay, el radar que te esta viendo o la alarma del
+ *  buque— y la falla del avion (SIEMPRE). `lento`: a que velocidad suenan los grupos que se alejan; `hondo`: en la concentracion maxima. */
+// (25/12, el autor: "la musica debe bajarse a 0, no mutearse de una, y bastante mas rapido… muy concentrado en los sonidos del avion y de lo que esta
+// sucediendo y no de todo el resto"): la musica a cero en rampa; el avion y el combate quedan; el resto, casi mudo. Vuelve de a poco (`sale`).
+export const FOCO_CONC = { musica: 0, vuelo: 0.7, ambiente: 0.12, combate: 0.8, enemigo: 0.4, atencion: 0.12, voz: 0.2, entra: 0.35, sale: 1.4,
+  LENTOS: ['ambiente', 'enemigo', 'atencion', 'voz'], lento: 0.7, hondo: 0.5, SIEMPRE: ['planeFail'] };
+
 /** LA MEZCLA DE UNA SALIDA CON MUSICA PROPIA (24/12, el autor, en ATAQUE AL INVENCIBLE: "la musica se escucha poco, el ambiente mucho").
  *  Medido: con el radar encima la musica caia 8 dB y los piques en el agua le pasaban por arriba. Aca manda la cancion: `grupos` multiplica
  *  a cada grupo y `foco` reemplaza a FOCO_RADAR. La radio no se toca. */

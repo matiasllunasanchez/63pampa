@@ -34,12 +34,16 @@ const LUZ = {
   clear:  { oro: .62, o: [1, .94, .74], sol: [.38, .86, .10], s: [.52, .61, .74], l: [1.20, 1.18, 1.12], f: [1, .98, .90, .75], a: [.18, .30, .36] },
   sun:    { oro: .62, o: [1, .95, .76], sol: [.38, .86, .10], s: [.54, .65, .80], l: [1.26, 1.24, 1.16], f: [1, .99, .92, .75], a: [.14, .32, .42] },
   cloudy: { oro: 0, o: [1, 1, 1], sol: [0, 1, .10], s: [.62, .67, .72], l: [1.06, 1.09, 1.09], f: [.86, .90, .90, .55], a: [.24, .31, .34] },
-  storm:  { oro: 0, o: [1, 1, 1], sol: [0, 1, .10], s: [.92, 1.08, 1.22], l: [1.95, 2.12, 2.26], f: [.95, 1, 1, 1], a: [.26, .36, .44] },
-  night:  { oro: .42, o: [.80, .90, 1], sol: [-.35, .85, -.25], s: [.70, .86, 1.12], l: [1.42, 1.64, 1.96], f: [.88, .96, 1, 1], a: [.20, .30, .46] },
+  // DE NOCHE Y EN TORMENTA, CON SU COLOR Y NO BLANCOS (25/12, el autor: "muy blancos, como con talco encima"): la luz venia subida para ganarle al velo oscuro
+  // (render/noche.js) y con el filo casi blanco se comia la pintura. Se leen por el filo, apagado, y por lo que miran al cielo. (Era l 1,95–2,26 y 1,42–1,96, filo a 1)
+  storm:  { oro: 0, o: [1, 1, 1], sol: [0, 1, .10], s: [.66, .76, .86], l: [1.50, 1.60, 1.70], f: [.74, .82, .88, .66], a: [.18, .25, .31] },
+  night:  { oro: .20, o: [.62, .74, .92], sol: [-.35, .85, -.25], s: [.50, .60, .78], l: [1.12, 1.24, 1.44], f: [.60, .72, .90, .60], a: [.14, .21, .34] },
+  // el temporal de LAS ISLAS: ahi no hay velo oscuro encima, asi que es un nublado mas cerrado
+  temporal: { oro: 0, o: [1, 1, 1], sol: [0, 1, .10], s: [.54, .60, .66], l: [.98, 1.03, 1.06], f: [.78, .83, .85, .50], a: [.20, .26, .30] },
 };
 LUZ.moon = LUZ.night;
 // LAS ISLAS son otro mundo: el mapa en 3D, sin el mar nuevo ni su sol, y con su propio clima, casi siempre cubierto
-const ISLA = { cloudy: { nombre: 'cloudy', mezcla: 1 }, storm: { nombre: 'storm', mezcla: 1 }, clear: { nombre: 'clear', mezcla: 1 } };
+const ISLA = { cloudy: { nombre: 'cloudy', mezcla: 1 }, storm: { nombre: 'temporal', mezcla: 1 }, clear: { nombre: 'clear', mezcla: 1 } };
 function cielo() { if (!geoExterna.on) return clima(); const v = geoExterna.clima; return v && v.tormenta > .5 ? ISLA.storm : v && v.id === 'despejado' ? ISLA.clear : ISLA.cloudy; }
 // la transformacion con la que se dibujo el mar en este cuadro: la camara la inclina. null = no hay mar nuevo (LAS ISLAS): derecha, y sin sol
 const RECTA = { a: SC, b: 0, c: 0, d: SC, e: 0, f: 0 }; let marM = null, marT = -1e9;
@@ -449,6 +453,21 @@ export function puntasNuevas() {
   const P = ULT && ULT.pose && ahora() - ULT.t < 60 && PUNTA3D[ULT.pose[0].id.split('/')[0]]; if (!P) return null; const [f, r, k] = ULT.pose;
   return [-1, 1].flatMap(l => { const o = mira(f.F.v, f.perfil, r, k, P[3], l * P[0], P[1], P[2]); return [(o[0] - .5) * f.K, (o[1] - .5) * f.K]; });
 }
+/** PINTAR SOBRE LA CHAPA DEL AVION RECIEN DIBUJADO, en la pose que sea (25/12, el autor: "se estan viendo esos cuadrados alrededor del avion que cada vez que
+ *  doblo se van moviendo para el lado contrario"): los remiendos caian donde estaba el ala en las hojas de antes. `pinta(x, punto, k)` dibuja en los pixeles
+ *  del avion: `punto(u, z)` = donde cae el ala a `u` (-1 izquierda · +1 derecha) y `z` m hacia la trompa; `k` = pixeles por unidad del juego. Lo que no cae
+ *  sobre el avion se recorta. Devuelve false si el avion no lo dibujo esta pieza. */
+let SOBRE = null;
+export function sobreLaChapa(c, pinta) {
+  const U = ULT && ahora() - ULT.t < 12 && ULT.pose ? ULT : null, P = U && PUNTA3D[U.pose[0].id.split('/')[0]]; if (!P) return false;
+  const [f, r, k] = U.pose, [im, , , w, h] = U.r; if (!SOBRE) SOBRE = document.createElement('canvas'); if (SOBRE.width < w || SOBRE.height < h) { SOBRE.width = Math.max(SOBRE.width, w); SOBRE.height = Math.max(SOBRE.height, h); }
+  const x = SOBRE.getContext('2d'), X0 = U.r[1], Y0 = U.r[2], n = U.fw;
+  x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.clearRect(0, 0, SOBRE.width, SOBRE.height);
+  pinta(x, (u, z = 0, y = 0) => { const o = mira(f.F.v, f.perfil, r, k, P[3], u * P[0], P[1] + y, P[2] - z); return [o[0] * n - X0, o[1] * n - Y0]; }, 1 / U.px);
+  x.globalAlpha = 1; x.globalCompositeOperation = 'destination-in'; x.beginPath(); x.save(); x.drawImage(im, 0, 0, w, h, 0, 0, w, h); x.restore();
+  const m = c.getTransform(), sm = c.imageSmoothingEnabled; c.setTransform(U.m); c.imageSmoothingEnabled = false; c.drawImage(SOBRE, 0, 0, w, h, U.izq, U.top, U.W, U.H); c.setTransform(m); c.imageSmoothingEnabled = sm;
+  return true;
+}
 /** Las puntas de ala panza arriba, como en data/anclas_ras.js: [izq x, y, der x, y] desde el centro del cuadro. */
 export function puntasPoder(img, k) {
   const f = ficha(img), P = f && PUNTA3D[f.id.split('/')[0]]; if (!P) return null;
@@ -513,6 +532,9 @@ export function dibujaAvion(c, img, sx, sy, sw, sh, dx, dy, dw, dh, fuerza) {
   const f0 = ficha(img); if (!f0 || !(dw > 0)) return false;
   if (f0.capa) CUELGA.set(f0.raiz, ahora());
   const [f, row, col] = pasa(f0, Math.round(sy / sh), Math.round(sx / sw)); if (PASO && PASO.todo && f0.capa && f.F.v !== PASO.v) return true;   // (lo que cuelga todavia no llego en esta pose: antes que dibujarlo torcido, no va)
+  // LO QUE CUELGA, SIEMPRE EN LA POSE DEL CUERPO RECIEN DIBUJADO (25/12, el autor: "el avion se desengancha… giro a la izquierda y el elemento baja hacia la
+  // derecha"): la hoja del cuerpo y la de la carga llegan por separado, y con una sola lista quedaban en dos poses distintas. Sin su pose, no va
+  if (f0.capa) { const U = ULT && ahora() - ULT.t < 12 ? ULT.pose : null; if (U ? !lista(f) ? f !== f0 || U[0].F.v !== f0.F.v : U[0].F.v !== f.F.v || U[1] !== row || U[2] !== col : f !== f0) return true; }
   if (!lista(f)) { if (!f.capa) ULT = null; return false; }
   if (f.K !== f0.K) { const e = f.K / f0.K; dx += dw * (1 - e) / 2; dy += dh * (1 - e) / 2; dw *= e; dh *= e; }
   const m = c.getTransform(), fw = f.F.fw;
@@ -531,7 +553,7 @@ export function dibujaAvion(c, img, sx, sy, sw, sh, dx, dy, dw, dh, fuerza) {
     const cor = e ? dw / f.K / 84 * 2.4 * 1.2 * (1 - k) : 0, lx = e ? dx + e[0] * dw + e[2] * cor : 0, ly = e ? dy + e[1] * dh * sw / sh + e[3] * cor : 0, al = c.globalAlpha, cx = m.a * (dx + dw / 2) + m.c * (dy + dh / 2) + m.e, cy = m.b * (dx + dw / 2) + m.d * (dy + dh / 2) + m.f;
     // (una copia transparente encima del mismo avion —un fundido, un fantasma— no cuenta)
     if (!(ULT && al < ULT.a && Math.hypot(cx - ULT.cx, cy - ULT.cy) < 4 && ahora() - ULT.t < 12))
-      ULT = { r, m, quiere, perfil: f.perfil, a: al, izq, top, W, H, px, py, X: m.a * lx + m.c * ly + m.e, Y: m.b * lx + m.d * ly + m.f, cx, cy, boca: r[8], k, pose: [f, row, col], t: ahora() }; medida.en = ULT;
+      ULT = { r, m, quiere, perfil: f.perfil, a: al, izq, top, W, H, px, py, X: m.a * lx + m.c * ly + m.e, Y: m.b * lx + m.d * ly + m.f, cx, cy, boca: r[8], k, fw: n, pose: [f, row, col], t: ahora() }; medida.en = ULT;
   }
   if (!f.capa && c.globalCompositeOperation === 'source-over') brilla(c, f, r, m, mar, izq, top, W, H); c.imageSmoothingEnabled = sm;
   return true;

@@ -117,6 +117,7 @@ export const EN_TIERRA = {
   RUEDA_V: 13, DESFASE: 0.2, DESFASE_MAX: 0.7,                        // el primero tose a esta velocidad; los otros, uno atras del otro (en total, a lo sumo MAX s)
   AHOGO: 0.9, FRENA: 12, CEDE: 1.2,                                   // s tosiendo; u/s² con el motor apagado; s en que el empuje se le va del todo
   MIO: { DURA: 0.7, CADA: 0.05, V: 0.93, BAJA: 1.1, LEJOS: 11.5, CERCA: 8 },   // la bocanada del que volas: s, cada cuanto, parte de su velocidad que lleva, u/s para abajo, y entre que z se apaga (nunca llega al lente)
+  CRECE: 1.8,                                                 // s desde la primera bocanada hasta el golpe final (el humo va de hilito a gordo)
   HUMO_CADA: 0.05, VIDA: [1.1, 1.9], ARRASTRE: 1.4,           // (ARRASTRE: cuanto tarda el humo en perder la velocidad del avion, 1/s)
 };
 /** COMO FALLA CADA UNO: { ns, forma } con los numerales en el orden en que van a fallar. */

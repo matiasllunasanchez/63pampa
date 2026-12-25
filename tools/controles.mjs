@@ -77,7 +77,7 @@ for (const id of [MANDO, 'DualSense Wireless Controller (STANDARD GAMEPAD Vendor
   pon(12, 1); corre(25); const g = run.throttle; pon(12, 0); corre(6); assert.ok(g > 0.6 && Math.abs(run.throttle - g) < 0.05, `mantener ▲: ${g} → ${run.throttle}`);
   pon(4, 1); corre(30); assert.ok(inp.turbo, 'LB'); pon(5, 1); corre(3); assert.ok(!flags.padEyect, 'LB mantenido + toque de RB preparo la eyeccion'); pon(5, 0); pon(4, 0); corre(5);
   pon(4, 1); pon(5, 1); corre(3); assert.ok(flags.padEyect, 'LB y RB a la vez no cuentan'); assert.equal(S.state, 'play'); pon(4, 0); pon(5, 0); corre(3);
-  const s = run.secundaria; ap(11); assert.notEqual(run.secundaria, s, 'el toque de R3 no cambio el arma'); run.secundaria = 'bomba';
+  const s = run.secundaria; ap(11); assert.equal(run.secundaria, s, 'el toque de R3 cambio el arma'); run.secundaria = 'bomba';
   const g3 = run.throttle; pon(11, 1); corre(2); axes[3] = 1; corre(12); assert.ok(!inp.rollAx && !inp.camAx && !inp.gasAx, 'con la rueda abierta el stick der. vuela'); pon(11, 0); corre(3); assert.ok(!inp.camAx && !inp.rollAx, 'al soltar R3 se fue la vista'); axes[3] = 0; corre(3);
   assert.notEqual(run.secundaria, 'bomba', 'la rueda no eligio'); assert.ok(Math.abs(run.throttle - g3) < 1e-6, 'R3 movio la potencia'); run.secundaria = 'bomba';
   pon(12, 1); corre(2); ap(15); pon(12, 0); corre(2); assert.equal(S.state, 'play', '► viniendo de ▲ cambio de piloto');
@@ -107,7 +107,7 @@ test('mando, configuracion clasica', t => {
   ap(10, () => assert.ok(inp.brake, 'L3 no frena')); corre(90);
   const g = run.throttle; ap(12); corre(8); assert.ok(Math.abs(run.throttle - g) < 0.02, '▲ movio la potencia');
   pon(11, 1); axes[3] = -1; corre(15); assert.ok(run.throttle > g + 0.02, 'R3 + stick no movio la potencia'); pon(11, 0); axes[3] = 0; corre(5);
-  const s = run.secundaria; ap(13); assert.notEqual(run.secundaria, s, '▼ no cambio el arma'); ap(15); assert.equal(S.state, 'play', '► cambio de piloto');
+  const s = run.secundaria; ap(13); assert.equal(run.secundaria, s, 'el toque de ▼ cambio el arma'); ap(15); assert.equal(S.state, 'play', '► cambio de piloto');
   assert.equal(padTexto('LT + {suelta}'), 'LT + X'); assert.equal(comboDe('cobra', true, true, false).includes('□'), false);
 });
 test('SOLO TECLADO: el mouse no apunta, no tira ni mueve la potencia; con TECLADO + MOUSE, si', () => {
@@ -182,4 +182,16 @@ test('joystick: quien nunca eligio arranca con la 2, la de hoy; al que ya eligio
     globalThis.localStorage = { getItem: k => k === 'rasante_mando_conf' ? g : null, setItem() {}, removeItem() {} };
     assert.equal((await import('../src/core/input.js?conf=' + g)).padInfo.conf, v, String(g));
   } } finally { globalThis.localStorage = ls; }
+});
+// (25/12, el autor: "el R3 debe permitir abrir el circulo de selector unicamente; que permita presionarlo y soltarlo rapido y switchear de arma confunde")
+test('un toque del selector abre el circulo y lo cierra sin cambiar el arma; mantenido y señalando, elige (mando y HOTAS)', { skip: !MANDO_NUEVO }, () => {
+  for (const [id, b] of [[MANDO, 11], [HOTAS, 9]]) {
+    conecta(id); corre(20); run.secundaria = 'bomba';
+    pon(b, 1); corre(3); assert.ok(w.__ruedaK() > 0, id + ': no se abrio'); pon(b, 0); corre(3); assert.equal(run.secundaria, 'bomba', id + ': el toque cambio el arma');
+    if (id === MANDO) { axes[2] = -1; pon(b, 1); corre(3); pon(b, 0); axes[2] = 0; corre(3); assert.equal(run.secundaria, 'bomba', 'el toque con el stick corrido cambio el arma'); }
+    pon(b, 1); corre(40); pon(b, 0); corre(3); assert.equal(run.secundaria, 'bomba', id + ': mantenido sin señalar cambio el arma');
+    const lado = v => { if (id === MANDO) axes[3] = v; else axes[9] = v ? 0.143 : 3.28; };
+    pon(b, 1); corre(30); lado(1); corre(5); lado(0); pon(b, 0); corre(5); assert.notEqual(run.secundaria, 'bomba', id + ': señalando no eligio');
+    run.secundaria = 'bomba';
+  }
 });

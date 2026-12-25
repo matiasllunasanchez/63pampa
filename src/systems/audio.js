@@ -14,7 +14,8 @@ import { va as vientoAlto } from '../core/vientoAlto.js';
 import { AUDIO_BLOQUEADO } from '../data/sonido.js';
 import { DURA } from '../data/voces.js';
 import { MUSICA_MOMENTOS } from '../data/musica_momentos.js';
-import { MEZCLA, MEZCLA_PROPIA, ERRORES, FOCO_RADAR, EXPLOSIONES_MAX, CHAPUZON, METRALLA_TONO, BUS_DE, PERILLAS_SONIDO, VOL_FABRICA } from '../data/mezcla.js';
+import { PECHO, apuro, cadaLatido, cadaResp, cadaTic, capas, tictac, latir, respirar } from '../core/pecho.js';
+import { MEZCLA, MEZCLA_PROPIA, ERRORES, FOCO_RADAR, FOCO_CONC, EXPLOSIONES_MAX, CHAPUZON, METRALLA_TONO, BUS_DE, PERILLAS_SONIDO, VOL_FABRICA } from '../data/mezcla.js';
 
 let lastState = 'modeselect';   // ultimo estado conocido, para las llamadas que no lo reciben
 
@@ -329,16 +330,32 @@ let focoRadar = 0, focoMeta = 0;   // 0..1: cuanto protagonismo tiene el radar a
 export function setNivel(perilla, v) { if (perilla in nivelJugador) nivelJugador[perilla] = Math.max(0, Math.min(1, +v || 0)); }
 function perillaDe(bus) { for (const p in PERILLAS_SONIDO) if (PERILLAS_SONIDO[p].includes(bus)) return p; return 'unidad'; }
 /** Cuanto pesa un grupo AHORA (mezcla × jugador × foco del radar). */
-function busGain(bus) {
+function busGain(bus, importa) {
   const suya = propia && !inLobby(lastState) ? MEZCLA_PROPIA : null;   // (la salida con musica propia: manda la cancion)
   const F = suya ? suya.foco : FOCO_RADAR;
   const foco = F[bus] !== undefined ? 1 - (1 - F[bus]) * focoRadar : 1;
-  return (MEZCLA[bus] !== undefined ? MEZCLA[bus] : MEZCLA.combate) * nivelJugador[perillaDe(bus)] * foco * (suya && suya.grupos[bus] || 1);
+  return (MEZCLA[bus] !== undefined ? MEZCLA[bus] : MEZCLA.combate) * nivelJugador[perillaDe(bus)] * foco * (FOCO_CONC[bus] !== undefined && !importa ? 1 - (1 - FOCO_CONC[bus]) * focoConc : 1) * (suya && suya.grupos[bus] || 1);
 }
+let focoConc = 0;   // 0..1: cuanto se alejo el mundo por la concentracion (`pechoPiloto`)
 /** El multiplicador de un sonido del catalogo, por su grupo. */
-function gainDe(key) { return busGain(BUS_DE[key] || 'combate'); }
+function gainDe(key) { return busGain(BUS_DE[key] || 'combate', importaYa(key)); }
+// LO QUE SE ALEJA TAMBIEN SE PONE LENTO (25/12, data/mezcla.js FOCO_CONC): la radio, el ambiente y las alarmas que no importan suenan como de lejos y
+// graves. `concSalva`: los sonidos que importan ahora (los manda game.js por `pechoPiloto`).
+let concSalva = [], concHondo = 0, lentoAntes = 1;
+const importaYa = key => concSalva.includes(key) || FOCO_CONC.SIEMPRE.includes(key);
+function tickLento() {
+  const r = 1 - (1 - (FOCO_CONC.lento + (FOCO_CONC.hondo - FOCO_CONC.lento) * concHondo)) * focoConc;
+  if (r === 1 && lentoAntes === 1) return; lentoAntes = r;
+  const pon = (a, key) => { if (!a) return; const q = (a.tono || 1) * (key && importaYa(key) ? 1 : r); if (Math.abs(a.playbackRate - q) > 0.004 || r === 1) { a.preservesPitch = false; a.playbackRate = q; } };
+  for (const k in SFX_DEF) { if (!FOCO_CONC.LENTOS.includes(BUS_DE[k])) continue; for (const rel of SFX_DEF[k].f || []) { const p = sfxPool[rel]; if (p) for (const a of p.a) pon(a, k); } }
+  for (const k of SFX_LOOP_KEYS) if (FOCO_CONC.LENTOS.includes(BUS_DE[k])) pon(sfxLoop(k), k);
+  pon(vozA, 'pilot'); pon(rvA, 'radarVerde'); pon(detA, 'radarDetectando');
+}
 /** El foco del radar sigue a su meta con rampa (entra rapido, vuelve despacio). */
 function tickFoco(dt) {
+  // (el de la concentracion no se queda pegado: si nadie lo pide hace 0,2 s, vuelve solo)
+  { const pide = pecho.on && !muted && !enPausa && performance.now() - pecho.visto < 200 ? 1 : 0; focoConc = Math.max(0, Math.min(1, focoConc + (pide ? dt / FOCO_CONC.entra : -dt / FOCO_CONC.sale))); }
+  tickLento();
   const T = focoMeta > focoRadar ? FOCO_RADAR.entra : FOCO_RADAR.sale;
   focoRadar += (focoMeta - focoRadar) * Math.min(1, dt / Math.max(0.01, T) * 3);
 }
@@ -409,7 +426,8 @@ export function sfxOne(key, vol, forzar, rate, desde) {
   const t0 = desde ?? d.offset ?? 0;
   try { a.currentTime = t0; } catch (e) { }   // offset: arranca N segundos adentro del sample
   // (`rate`: el tono — el trueno de la ola baja de tono con la distancia; sin el, el de siempre)
-  a.preservesPitch = false; a.playbackRate = rate || 1;
+  a.preservesPitch = false; a.tono = rate || 1;   // (`tono`: el suyo, aparte de lo lento de la concentracion)
+  a.playbackRate = a.tono * (lentoAntes < 1 && FOCO_CONC.LENTOS.includes(BUS_DE[key]) && !importaYa(key) ? lentoAntes : 1);
   playFaded(a, v, d.fi || 0, d.fo || 0, t0, d.fin);
   return true;
 }
@@ -487,6 +505,19 @@ export function vozPilotoNivel(x) {
   vozK = x; if (!vozA || vozA.paused) return;
   const v = Math.min(1, sfxSrc('pilot').v * gainDe('pilot') * x);
   vozA.volume += (v - vozA.volume) * 0.2;
+}
+/** Corta la voz que este sonando, con un fundido corto (en seco se oye un clic). */
+export function vozPilotoCorta(fo = 0.12) {
+  const a = vozA; if (!a || a.paused) return;
+  vozA = null;
+  const tok = a.fadeTok = ++fadeTok, v0 = a.volume, t0 = performance.now();
+  const tick = () => {
+    if (a.fadeTok !== tok) return;
+    const u = (performance.now() - t0) / 1000 / fo;
+    if (u >= 1) { a.volume = 0; a.pause(); return; }
+    a.volume = v0 * (1 - u); requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
 }
 
 /** Apaga un one-shot que este sonando (todas sus variantes y copias del pool) con un fundido de
@@ -1112,7 +1143,7 @@ export function misilCerca(d) {
   }
   const u = on ? Math.max(0, Math.min(1, (MC.lejos - d) / (MC.lejos - MC.cerca))) : 0, t = AC.currentTime;
   mcF.frequency.setTargetAtTime(MC.f0 + (MC.f1 - MC.f0) * u * u, t, 0.05);
-  mcG.gain.setTargetAtTime(MC.max * u * u * busGain('enemigo'), t, on ? 0.04 : 0.12);
+  mcG.gain.setTargetAtTime(MC.max * u * u * busGain('enemigo', true), t, on ? 0.04 : 0.12);
 }
 
 /** EL TRUENO (systems/tormenta.js): sintetizado — no hay muestra en assets/sfx. Ruido marron por un pasabajos:
@@ -1274,6 +1305,54 @@ export function boom(vol, hi) {
   } catch (e) { }
 }
 
+/** EL FIBRON DEL PILOTO CONCENTRADO (25/12, el autor: "¿y ruido de fibra o fibron?"; render/foco_piloto.js): el roce de la punta mientras se dibuja cada
+ *  marca — una vuelta larga (el circulo) y los toques cortos de la letra—. Sintetizado: ruido por un filtro angosto que se corre con la mano, y un
+ *  chillido apenas. `n` marcas, una atras de otra cada `paso` s. */
+export function fibron(n = 1, paso = 0.16, vol = 0.09) {
+  if (!AC || muted) return;
+  try {
+    const sr = AC.sampleRate, dur = 0.85, v = vol * nivelJugador.ambiente; if (!(v > 0)) return;
+    for (let j = 0; j < n; j++) {
+      const buf = AC.createBuffer(1, Math.round(sr * dur), sr), d = buf.getChannelData(0), s0 = Math.random() * 6;
+      for (let i = 0; i < d.length; i++) {
+        const t = i / sr, u = (t - 0.38) / 0.45, c = u < 0 ? Math.sin(Math.PI * Math.min(1, t / 0.38)) * (0.8 + 0.2 * Math.sin(t * 34 + s0)) : u < 1 ? Math.pow(Math.abs(Math.sin(u * Math.PI * 6 + s0)), 0.6) * 0.75 * (1 - u * 0.5) : 0;
+        d[i] = ((Math.random() * 2 - 1) + 0.12 * Math.sin(t * 6283 * (2.1 + 0.25 * Math.sin(t * 19 + s0)))) * c;
+      }
+      const s = AC.createBufferSource(), g = AC.createGain(), fl = AC.createBiquadFilter(), t0 = AC.currentTime + j * paso;
+      fl.type = 'bandpass'; fl.Q.value = 1.4; fl.frequency.setValueAtTime(2300, t0); fl.frequency.linearRampToValueAtTime(3400, t0 + 0.2); fl.frequency.linearRampToValueAtTime(2500, t0 + 0.38); fl.frequency.linearRampToValueAtTime(3000, t0 + dur);
+      g.gain.value = v * (1 - 0.15 * j); s.buffer = buf; s.connect(fl); fl.connect(g); g.connect(AC.destination); s.start(t0);
+    }
+  } catch (e) { }
+}
+/** EL RELOJ, LA RESPIRACION Y EL LATIDO DEL PILOTO CONCENTRADO (25/12, core/pecho.js `capas`: cual pesa cuanto). Se llama todos los cuadros: `on` =
+ *  concentrado y volando, `m` = metros al misil mas cercano, `max` = la maxima, `g` = gastado de la carga, `h` = cuanto de la maxima llego. Va en segundos
+ *  de VERDAD: el mundo se frena, el corazon no. Al salir se apaga en 0,3 s. El reloj se calla si esta el del autor (`concReloj`). */
+const pecho = { on: false, visto: 0, p: 0, t0: 0, tic: 0, lat: 0, resp: 0, g: 0, c: null, sale: null, via: null, ruido: null, n: 0, nt: 0, nr: 0 };
+export function pechoPiloto(on, m, max = false, g = 0, h = 0, salva = []) {
+  if (on) { concSalva = salva; concHondo = h; }
+  if (!AC) return;
+  try {
+    const ya = performance.now(), dt = Math.min(0.1, (ya - pecho.visto) / 1000), t = AC.currentTime; pecho.visto = ya;
+    on = on && !muted && !enPausa;
+    if (on !== pecho.on) {
+      pecho.on = on;
+      if (on) {   // (una salida nueva por concentracion: el fundido de la anterior no la toca)
+        pecho.sale = AC.createGain(); pecho.sale.gain.value = nivelJugador.ambiente; pecho.sale.connect(AC.destination);
+        pecho.via = {}; for (const k of ['reloj', 'resp', 'lat']) { const v = pecho.via[k] = AC.createGain(); v.gain.value = k === 'reloj' ? 1 : 0; v.connect(pecho.sale); }
+        pecho.t0 = t; pecho.nt = 0; pecho.tic = t + 0.05; pecho.resp = pecho.lat = 0; pecho.p = apuro(m); pecho.g = 0;
+      } else if (pecho.sale) { const s = pecho.sale; pecho.sale = pecho.via = null; s.gain.setTargetAtTime(0, t, 0.1); setTimeout(() => s.disconnect(), 700); }
+    }
+    if (!on) return;
+    if (!max) pecho.g = g;   // (al sumar la segunda carga la barra vuelve a llenarse: vale lo que iba)
+    const q = apuro(m), c = pecho.c = capas(pecho.g, max, h); pecho.p += (q - pecho.p) * Math.min(1, dt / (q > pecho.p ? PECHO.SUBE : PECHO.BAJA));
+    for (const k in pecho.via) pecho.via[k].gain.setTargetAtTime(c[k], t, 0.12);
+    if (!pecho.ruido) { const b = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; pecho.ruido = b; }
+    if (t >= pecho.tic - 0.03) { const s = Math.max(t, pecho.tic); if (!sfxSrc('concReloj')) tictac(AC, pecho.via.reloj, pecho.ruido, s, pecho.nt % 2, PECHO.V_RELOJ); pecho.nt++; pecho.tic = s + cadaTic(s - pecho.t0, h); }
+    if (c.resp > 0.02 && t >= pecho.resp - 0.03) { const s = Math.max(t, pecho.resp); respirar(AC, pecho.via.resp, pecho.ruido, s, pecho.p, PECHO.V_RESP); pecho.nr++; pecho.resp = s + cadaResp(pecho.p); }
+    if (c.lat > 0.02 && t >= pecho.lat - 0.03) { const s = Math.max(t, pecho.lat); latir(AC, pecho.via.lat, s, pecho.p, PECHO.V_LAT); pecho.n++; pecho.lat = s + cadaLatido(pecho.p); }
+  } catch (e) { }
+}
+if (typeof window !== 'undefined') window.__pecho = () => JSON.stringify({ on: pecho.on, p: +pecho.p.toFixed(2), tics: pecho.nt, resp: pecho.nr, latidos: pecho.n, capas: pecho.c && Object.values(pecho.c).map(v => +v.toFixed(2)).join('/'), mundo: +(1 - focoConc).toFixed(2) });
 /** LA BOMBA QUE PERFORA LA CHAPA SIN ESTALLAR (23/12, el autor: "ruido de golpe de metal perforado"): los golpes de chapa del juego, mas
  *  graves y encimados —el golpe, el desgarro y el retumbe del casco hueco—. `vol` 0..1. */
 export function chapaPerforada(vol = 1) {

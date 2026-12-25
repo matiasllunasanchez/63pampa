@@ -178,7 +178,7 @@ export const CABECEO_FILA = { RODANDO: 30, ALTO: 1.5 };
 const cabeceaFila = () => plane.pitch > 0.33 && ((run.spd || 0) > CABECEO_FILA.RODANDO || plane.y > CABECEO_FILA.ALTO);
 /** UNA BOCANADA del motor que se ahoga (23/12): gris claro con su sombra abajo, en pixeles enteros, que crece y se deshace. */
 export function humoMotor(q, alfa = 1) {
-  const s = proj(q.x, q.y, q.z), u = q.chunkT / q.vida, R = Math.min(26, (q.r0 + (q.r1 - q.r0) * Math.sqrt(u)) * s.k);
+  const s = proj(q.x, q.y, q.z), u = q.chunkT / q.vida, R = Math.min(q.tope || 26, (q.r0 + (q.r1 - q.r0) * Math.sqrt(u)) * s.k);
   if (!(s.k > 0) || R < 0.5) return;
   const a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * alfa * 0.8 * (1 - u * u) * Math.min(1, Math.max(0, (q.z - 2.5) / 3));
   // EL HUMO DE LAS EXPLOSIONES NUEVAS (23/12, el autor: "y el humo mas real, usa la tecnica de las explosiones de hoy"): las bocanadas simuladas en

@@ -23,6 +23,8 @@ const OK_T = 1.1;         // el tilde de una consigna cumplida, antes de pasar a
 const CHARLA_CALMA = 12, CHARLA_VALE = 8;   // s de silencio antes de un tema `calma`; s que un suceso espera a que la radio se calle
 let dichas = new Set(), charlaVa = null, silencio = 0, sucesos = {};
 let tp = 0;   // segundos de practica del paso en curso
+let mvAnt = null, medias = 0;   // (25/12) la pirueta del cuadro anterior, y las veces que `desde` termino sin combinarse
+let fallos = 0, fallosV = 0, golpesV = 0;   // NO, ASI NO (`fallo` del paso): las veces que fallo, las ya dichas y la ultima cuenta de `s.golpes`
 let trabaL = 0;   // lineas ya dichas de `alTrabar` en el paso en curso
 let pasos = [], i = 0, fase = 'espera', t = 0, linea = 0, sub = 0, okT = 0, acum = 0, vistos = {}, base = {}, fin = true;
 // EL TIEMPO SEGUIDO ADENTRO del rasante (30/11, el autor: "vola por los 5 metros debe ponerse en verde cuando llega a menos
@@ -48,7 +50,7 @@ export function empezar(lista, desde = 0) {
 const CARTEL_MIN = 4;
 let cartelVa = null;
 const conCartel = c => { if (c) cartelVa = { clave: c[0], teclas: c.slice(1), t: 0 }; };
-function entrar() { trabaL = 0; fase = 'espera'; t = 0; linea = 0; sub = 0; okT = 0; acum = 0; dentro = 0; vistos = {}; }
+function entrar() { trabaL = 0; fallos = fallosV = medias = 0; mvAnt = null; fase = 'espera'; t = 0; linea = 0; sub = 0; okT = 0; acum = 0; dentro = 0; vistos = {}; }
 
 /** ¿Hay un tutorial corriendo y sin terminar? */
 export const activo = () => !fin;
@@ -79,8 +81,13 @@ export function chanchaEspera() {
 }
 /** ¿Esta etapa enseña la nafta? (la 3; en las otras la nafta solo baja de adorno, con un piso alto — 27/11) */
 export const ensenaNafta = () => pasos.some(p => p.nafta != null);
+/** (25/12) ¿Todavia no se enseño la concentracion en esta etapa? Con RASANTE andando desde el despegue, su boton espera al paso que la explica. */
+export const momentumEspera = () => !fin && pasos.slice(fase === 'practica' ? i + 1 : i).some(p => (p.llena || []).includes('momentum'));
 export const naftaPendiente = () => !fin && pasos.slice(i).some(p => p.nafta != null);
-export const misilPractica = () => (!fin && fase === 'practica' && okT <= 0 && pasos[i] && (pasos[i].sigue || [])[sub] ? pasos[i].misil || null : null);
+export const misilPractica = () => (!fin && fase === 'practica' && okT <= 0 && fallosV >= fallos && pasos[i] && (pasos[i].sigue || [])[sub] ? pasos[i].misil || null : null);
+
+/** ¿El paso en curso se explica al fallar (`fallo`)? Entonces game.js no dice su linea de «te dio». */
+export const explicaFallo = () => !fin && !!(pasos[i] && pasos[i].fallo);
 
 /** Lo que el jugador tiene que hacer AHORA, o null: { clave, n, prog, hecho }. `n` es el numero de la
  *  condicion (la altura, los segundos, los obstaculos) y `prog` cuanto lleva, si es de las que se cuentan. */
@@ -113,14 +120,15 @@ export function consigna() {
     if (m.gasMax != null) return gas <= m.gasMax + ok5 ? { hecha: true, dir: null } : { hecha: false, dir: 'd' };
     if (m.vuelo) return { hecha: !!ultS.enVuelo, dir: null };
     if (m.boost) return { hecha: !!ultS.boost, dir: null };
+    if (m.mv) return { hecha: m.mv.includes(ultS.mv), dir: null };   // (25/12) lo ya hecho de una combinacion de piruetas
     if (m.altSobre != null) return { hecha: (ultS.alt || 0) > m.altSobre, dir: null };
     return { hecha: false, dir: null };
   };
   const partes = c.partes ? c.partes.map(([id, rot, m]) => ({ id, rot, ...estadoDe(m) }))
     // (una consigna de UNA potencia —`gasBajo`, la carga del -25 %— es una parte sola con su gesto)
     : c.gasBajo != null ? [{ id: (c.teclas || [])[0] || 'Mant', rot: null, ...estadoDe({ gasMax: c.gasBajo }) }] : null;
-  return { clave: c.consigna, n, prog, hecho: okT > 0, ok: okT > 0 ? okT / OK_T : 0, tp, teclas: c.teclas || teclasDe(pasos[i]), segs: c.bajoTecho != null, partes,
-    mantener: c.bajoTecho != null && c.techo != null && okT <= 0 && dentro >= MANTENER_T };
+  return { clave: c.consigna, n, prog, hecho: okT > 0, ok: okT > 0 ? okT / OK_T : 0, tp, teclas: c.teclas || teclasDe(pasos[i]), segs: c.bajoTecho != null, partes, lado: c.lado || null,
+    mantener: c.bajoTecho != null && c.techo != null && okT <= 0 && dentro >= MANTENER_T, secundaria: c.secundaria || null };
 }
 
 /** ¿Faltan pasos ANTES de la aproximacion final? Mientras si, game.js no deja empezar el aterrizaje: la vuelta
@@ -204,6 +212,12 @@ function cumple(c, s, dt) {
   if (c.esquiva != null) { acum = (s.esquivados || 0) - (base.esquivados || 0); return acum >= c.esquiva; }
   // EL SIDEWINDER ESQUIVADO (23/11, el autor: "el tutorial debe explicarme como esquivar un misil de frente con piruetas, o
   // desde atras; tiene que tener ambas cosas"): `misil: 'frente' | 'cola'`, `n` cuantos (1 si no dice)
+  // (`con`: solo cuenta el que se esquivo con ESA pirueta; con otra, sale otro misil)
+  if (c.misil && c.con) {
+    const k = ((s.misEsq || {})[c.misil] || 0) - ((base.misEsq || {})[c.misil] || 0), a = vistos.mk || 0;
+    if (k > a && s.mv === c.con) acum += k - a;
+    vistos.mk = k; return acum >= (c.n || 1);
+  }
   if (c.misil) { acum = ((s.misEsq || {})[c.misil] || 0) - ((base.misEsq || {})[c.misil] || 0); return acum >= (c.n || 1); }
   // EL CALOR: hay que trabarlo (overheat) y esperar a que se destrabe
   if (c.calienta) { if (s.overheat) vistos.over = true; return !!vistos.over && !s.overheat; }
@@ -322,6 +336,7 @@ export function tick(dt, s, escenas) {
       if (ln.ingame) { conCartel(p.cartel); return { tipo: 'radio', linea: ln }; }
       return { tipo: 'decir', linea: ln, foco: p.foco || [], teclas: teclasDe(p), mando: !!p.mando, demo: p.demo || null };
     }
+    golpesV = s.golpes || 0;
     fase = 'practica'; tp = 0; sub = 0; acum = 0; dentro = 0; vistos = {}; okT = 0; base = { pasados: s.pasados, rotos: s.rotos, esquivados: s.esquivados || 0, misEsq: { ...(s.misEsq || {}) } };
     return { tipo: 'mundo', paso: p };
   }
@@ -332,6 +347,24 @@ export function tick(dt, s, escenas) {
     if (p.alTrabar && (trabaL > 0 || s.overheat) && !s.radio) {
       const ls = (escenas[p.alTrabar] || {}).lineas || [];
       if (trabaL < ls.length) return { tipo: 'radio', linea: ls[trabaL++] };
+    }
+    // NO, ASI NO (25/12, el autor via DEMO: "lo dejas resolver con poco y si falla explicas un poco más pero antes diciendo NO, ASI
+    // NO… volver a interceder y sino pasar"): `fallo` = una escena por intento fallado, en orden. Su linea va por radio (`B`) o en
+    // pausa (`T`); con la ultima, el paso se da por hecho, sin remate. Mientras falta decirla no sale otro misil (misilPractica)
+    if (p.fallo) {
+      // (una combinacion a medias tambien es un intento: la pirueta `desde` termino sin pasar a la otra)
+      const q = (p.sigue || [])[sub];
+      if (q && q.desde && mvAnt === q.desde && !s.mv) medias++;
+      mvAnt = s.mv || null;
+      const g = (s.golpes || 0) + medias;
+      if (g > golpesV && okT <= 0 && fallos < p.fallo.length) fallos++;
+      golpesV = g;
+      if (fallosV < fallos) {
+        if (s.radio) return null;
+        const ln = ((escenas[p.fallo[fallosV++]] || {}).lineas || [])[0];
+        if (fallosV >= p.fallo.length) { i++; if (i >= pasos.length) { fin = true; return { tipo: 'fin', linea: ln }; } entrar(); return { tipo: 'radio', linea: ln }; }
+        return ln.ingame ? { tipo: 'radio', linea: ln } : { tipo: 'decir', linea: ln, foco: p.foco || [], teclas: teclasDe(p), mando: false, demo: null };
+      }
     }
     if (p.charla) { const ln = charlar(p, s, dt, escenas); if (ln) return { tipo: 'radio', linea: ln }; }
     const c = (p.sigue || [])[sub];

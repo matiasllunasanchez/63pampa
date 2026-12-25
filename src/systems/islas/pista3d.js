@@ -78,6 +78,16 @@ function textura() {
   }
   // la pintura sucia: grano del asfalto encima de la linea
   for (let i = 0; i < 9000; i++) { x.globalAlpha = 0.25; x.fillStyle = '#5c6164'; x.fillRect((rnd() * W) | 0, (rnd() * H) | 0, 1, 1); }
+  // LOS BORDES COMIDOS (25/12, el autor: "el borde de las pistas mas irregular, con tierra y roturas; ambos extremos igual que en Por la
+  // Patria"): tierra que se mete sobre el asfalto y mordidas hasta el pasto, en los dos costados y en las dos puntas
+  const mancha = (cx, cy, rx, ry) => { x.beginPath(); for (let a = 0; a < 14; a++) { const g = a / 14 * Math.PI * 2, q = 0.6 + rnd() * 0.5; x.lineTo(cx + Math.cos(g) * rx * q, cy + Math.sin(g) * ry * q); } x.closePath(); x.fill(); };
+  const TIERRA = ['#5a4c38', '#6a5a42', '#4c4232'];
+  for (const lado of [0, W]) for (let y = 0; y < H; y += (1 + rnd() * 4) * my) { x.globalAlpha = 0.35 + rnd() * 0.5; x.fillStyle = TIERRA[(rnd() * 3) | 0]; mancha(lado, y, (0.8 + rnd() * rnd() * 5) * mx, (1 + rnd() * 5) * my); }
+  for (const p of [0, H]) for (let i = 0; i < 90; i++) { x.globalAlpha = 0.35 + rnd() * 0.5; x.fillStyle = TIERRA[(rnd() * 3) | 0]; mancha(rnd() * W, p, (1 + rnd() * 5) * mx, (2 + rnd() * 16) * my); }
+  x.globalCompositeOperation = 'destination-out'; x.globalAlpha = 1;
+  for (const lado of [0, W]) for (let y = 0; y < H; y += (0.6 + rnd() * 2.2) * my) mancha(lado, y, (0.3 + rnd() * rnd() * 2.6) * mx, (0.6 + rnd() * 2.6) * my);
+  for (const p of [0, H]) for (let i = 0; i < 120; i++) mancha(rnd() * W, p, (0.8 + rnd() * 3.4) * mx, (1 + rnd() * rnd() * 13) * my);
+  x.globalCompositeOperation = 'source-over';
   x.globalAlpha = 1;
   const t = new THREE.CanvasTexture(c);
   t.magFilter = THREE.NearestFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8;
@@ -107,7 +117,7 @@ export function luz(c) { if (R.g) { if (c) R.g.material.color.setRGB(c[0], c[1],
 export function frame(escena, p) {
   if (!THREE) return;
   if (!R.g && p) {
-    R.g = new THREE.Mesh(armarGeo(p), new THREE.MeshBasicMaterial({ map: textura(), side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 }));
+    R.g = new THREE.Mesh(armarGeo(p), new THREE.MeshBasicMaterial({ map: textura(), side: THREE.DoubleSide, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 }));
     R.g.renderOrder = 1; escena.add(R.g); R.en = p.x + ',' + p.z;
   }
   if (!R.g) return;

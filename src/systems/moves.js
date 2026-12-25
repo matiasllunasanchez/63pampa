@@ -130,6 +130,8 @@ export function romperGuia(id) {
  *  actores son escena, no gameplay), asi que no tiene a quien contestarle. */
 export const mvAllowsFire = () => !run.mv || MOVES[run.mv].fire;
 export const mvAllowsTurbo = () => !run.mv || MOVES[run.mv].turbo;
+/** ¿El turbo que ya venia prendido y no se solto sigue durante la maniobra? Todas menos las dos cobras (25/12). */
+export const mvSigueTurbo = () => run.mv !== 'cobra' && run.mv !== 'cobrainv';
 /** ¿La maniobra PRENDE la poscombustion sola? El DASH del break turn (5/10, "quiza debe activar turbo"). */
 export const mvTurboForzado = () => run.mv === 'breakt' && run.mvFase === 'dash';
 

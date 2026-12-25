@@ -7,9 +7,9 @@
 //   20 MM / 40 MM      rafagas de trazadoras desde el montaje, con su dispersion
 //   CUBIERTA           el granizo de ametralladoras y fusiles: presion, casi no pega, no se apaga
 //
-// MISMA REGLA DEL LIMITE que todos los sistemas: `step()` devuelve señal —{ golpe: causa } si una
-// columna te agarro, 'roce' si te paso cerca, 'salva' si el 4,5" tiro— y game.js decide (el daño lo
-// cobra damage.js, el cañonazo lo suena audio.js). Sin audio adentro, el modulo corre en Node: lo usa
+// MISMA REGLA DEL LIMITE que todos los sistemas: `step()` devuelve señal —{ cruza } si atravesaste una
+// columna (25/12: ya no lastima, la partis en dos; sacude y corre el avion: core/cruce.js), 'roce' si te paso cerca, 'salva' si el 4,5" tiro— y game.js decide (el empujon, la
+// sacudida y el ruido). Sin audio adentro, el modulo corre en Node: lo usa
 // la medicion de balance (tools/balance_defensas.js). Las
 // trazadoras van a `missiles` como las de tierra: las mueve y las juzga collision.js.
 import { plane } from '../core/state.js';
@@ -75,7 +75,7 @@ export function step(dt, e) {
     c.t += dt; c.zPrev = c.z; c.z -= run.spd * dt;
     if (c.zPrev > PZ && c.z <= PZ && c.t > 0.12) {
       const d = Math.abs(plane.x - c.x), h = C.alto * Math.min(1, c.t / 0.25);
-      if (d < C.r && plane.y < h) señal = { golpe: 'death_45' };
+      if (d < C.r && plane.y < h) { señal = { cruza: { x: c.x, dx: plane.x - c.x, alto: h } }; c.partida = true; }
       else if (d < C.roce && !señal) señal = 'roce';
     }
   }
@@ -110,7 +110,7 @@ export function step(dt, e) {
 /** LO QUE VE EL RENDER: las columnas (x, z, altura de 0 a 1, edad) y los fogonazos en la torre. */
 export function snapshot() {
   return {
-    cols: cols.map(c => ({ x: c.x, z: c.z, u: Math.max(0, Math.min(1, c.t / 0.25)), t: c.t, vida: c.vida })),
+    cols: cols.filter(c => !c.partida).map(c => ({ x: c.x, z: c.z, u: Math.max(0, Math.min(1, c.t / 0.25)), t: c.t, vida: c.vida })),
     fog: fogonazos.map(f => ({ x: f.x, u: f.t / 0.35 })),
     alto: C.alto,
   };

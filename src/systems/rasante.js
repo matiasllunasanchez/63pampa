@@ -23,7 +23,7 @@
 // el fuego matan igual) y no asiste: ↑ responde siempre, con la fuerza de siempre.
 
 import { RAS_ALT, RAS_SPRING, RAS_CEIL, RAS_DUR, RAS_CAM, RAS_CAMS,
-  RAS_LATIDO, RAS_LAT_T, RAS_LIBRE, RAS_CORRIDA } from '../data/tuning.js';
+  RAS_LATIDO, RAS_LAT_T, RAS_LIBRE, RAS_CORRIDA, RAS_JUEGO } from '../data/tuning.js';
 
 // LA BANDA DEL x10 termina en `BANDA_ALT` (data/tuning.js) y ese numero NO vive aca: lo mide
 // flight.js y el orquestador pasa `enBanda` ya resuelto. Si este modulo lo recalculara habria dos
@@ -64,9 +64,9 @@ export function toggle() {
 export function lanzar(segundos) {
   const s = Math.max(0, +segundos || 0);
   if (on || s <= 0) return null;
-  on = true; t = 0; dur = s; latT = 0; usos++;
+  on = true; t = 0; dur = s; latT = 0; usos++; juegoOn = RAS_JUEGO.ON && juegoPuede;
   // (RAS_LIBRE) LOS ESCUDOS: los aciertos de mas en la aguja perdonan golpes — cada ESCUDO_CADA por encima de las 7 letras
-  escudos = RAS_LIBRE.ON ? Math.floor(Math.max(0, s - RAS_CORRIDA.ESCUDO_DESDE) / RAS_CORRIDA.ESCUDO_CADA) : 0;
+  escudos = RAS_LIBRE.ON && !juegoOn ? Math.floor(Math.max(0, s - RAS_CORRIDA.ESCUDO_DESDE) / RAS_CORRIDA.ESCUDO_CADA) : 0;
   return 'on';
 }
 
@@ -86,6 +86,7 @@ export const topeDe = e => (e.tutorial ? RAS_LIBRE.TUT_S : e.islas ? RAS_LIBRE.I
  */
 export function tick(dt, e) {
   const out = { sig: null, latido: false };
+  if (e.quieto) return out;   // (25/12) eligiendo una carta: ni corre ni se apaga
   if (!e.inPlay) {
     // Salir del pasillo —muerte, relevo, climax, devcam— APAGA el poder. La CARGA sobrevive (es
     // de la corrida, como el score y como la barra del MOMENTUM), pero lo lanzado se pierde con
@@ -94,6 +95,7 @@ export function tick(dt, e) {
     return out;
   }
   if (e.tope) topeS = e.tope;
+  juegoPuede = !!e.juego;
   if (on) {
     t += dt;
     // EL LATIDO (RF-05). Va aca y no en el audio por el mismo motivo que las señales: este modulo
@@ -101,13 +103,14 @@ export function tick(dt, e) {
     // sonido. Y se acelera sobre el final —los ultimos tres segundos— porque es lo unico del poder
     // que avisa que se termina sin escribir un cartel: el cuerpo se entera antes que el ojo.
     if (RAS_LATIDO) {
-      const ritmo = RAS_LAT_T * (restante() < 3 ? 0.55 : 1);
+      const ritmo = RAS_LAT_T * (restante() < 3 || e.apura ? 0.55 : 1);   // (`apura`: el minijuego, con pocas letras)
       latT += dt;
       if (latT >= ritmo) { latT -= ritmo; out.latido = true; }
     }
     if (t >= dur && !RAS_LIBRE.ON) { on = false; t = 0; dur = 0; latT = 0; out.sig = 'end'; }
     // (RAS_LIBRE: el tope, MAX_S — 16/12; se va con la cuenta de la corrida, como al caer)
-    else if (RAS_LIBRE.ON && t >= (topeS = e.tope || RAS_LIBRE.MAX_S)) { ultimaT = t; golpeSig = 'fin'; on = false; t = 0; dur = 0; latT = 0; out.sig = 'end'; }
+    // (25/12, el autor: "deberia seguir hasta que el usuario se equivoca": el minijuego no tiene reloj)
+    else if (RAS_LIBRE.ON && !juegoOn && t >= (topeS = e.tope || RAS_LIBRE.MAX_S)) { ultimaT = t; golpeSig = 'fin'; on = false; t = 0; dur = 0; latT = 0; out.sig = 'end'; }
   }
   return out;
 }
@@ -121,7 +124,7 @@ let golpeSig = null, escudos = 0, ultimaT = 0;
 export const ultimaDuracion = () => ultimaT;
 export function aguanta(ahora, quien = 'choque') {
   if (!RAS_LIBRE.ON) return on;
-  if (ahora < graciaHasta) return true;
+  if (ahora < graciaHasta || juego()) return true;   // (en el minijuego nada te toca)
   if (on && escudos > 0) { escudos--; graciaHasta = ahora + RAS_LIBRE.GRACIA; golpeSig = 'escudo'; return true; }   // el escudo se gasta y sigue
   // (15/12, el autor: "los impactos son normales como el juego") sin escudo, el golpe es el de siempre — daño o muerte, y
   // el poder se apaga con el avion (`tick`, fuera del pasillo)
@@ -136,12 +139,25 @@ export const tiempo = () => (on ? t : 0);
 /** Cuanto se adensa la siembra ahora (1 = como siempre). */
 export const densidad = () => (on && RAS_LIBRE.ON ? Math.min(RAS_LIBRE.DENS_MAX, 1 + RAS_LIBRE.DENS_K * t) : 1);
 /** ¿Esta en la version de esquive (sin ayuda)? */
-export const libre = () => RAS_LIBRE.ON;
+export const libre = () => RAS_LIBRE.ON && !juego();
+// EL MINIJUEGO (25/12, RAS_JUEGO): se decide al lanzar y vale hasta que el poder se apaga. `corrida`: lo que comparten las dos versiones (la siembra, el radar)
+let juegoOn = false, juegoPuede = false;
+export const juego = () => on && juegoOn;
+export const corrida = () => on && (RAS_LIBRE.ON || juegoOn);
+/** Los aciertos con los que se lanzo. */
+export const juntado = () => dur;
+/** SIN LETRAS (o llego un buque): el poder se va y nada pega hasta `s` segundos despues. */
+export function terminaJuego(ahora, s) { if (juego()) toggle(); graciaHasta = ahora + s; }
+
+/** DE UN BUQUE AL SIGUIENTE (25/12, el autor: "tengo que seguir exactamente en el mismo punto que estaba antes"): el poder como esta, y ponerlo de nuevo
+ *  despues del reset. `ahora` = el reloj del que llama (run.t), que vuelve a cero. */
+export const foto = ahora => ({ on, t, dur, latT, usos, escudos, juegoOn, juegoPuede, gracia: graciaHasta - ahora });
+export function repon(f, ahora) { ({ on, t, dur, latT, usos, escudos, juegoOn, juegoPuede } = f); graciaHasta = f.gracia > 0 ? ahora + f.gracia : -1; }
 
 /** ¿El resorte y el colchon estan puestos? Lo pregunta `flight.js` (RF-01, RF-02). */
 export const active = () => on;
 /** Lo que queda del lanzamiento, en segundos — lo dibuja la PALABRA, que se va apagando. */
-export const restante = () => (on ? Math.max(0, (RAS_LIBRE.ON ? topeS : dur) - t) : 0);   // (RAS_LIBRE: contra el tope MAX_S)
+export const restante = () => (!on ? 0 : juegoOn ? topeS : Math.max(0, (RAS_LIBRE.ON ? topeS : dur) - t));   // (RAS_LIBRE: contra el tope MAX_S)
 /** Los segundos con los que arranco este lanzamiento: la palabra necesita los dos para saber que
  *  fraccion tiene que dibujar encendida. */
 export const duracion = () => (on && RAS_LIBRE.ON ? topeS : dur);

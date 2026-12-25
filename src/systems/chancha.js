@@ -291,11 +291,11 @@ export function tick(dt, e) {
   const golpe = !!e.golpe;
   // TRABADO, el avion esta en la canasta por definicion: no se mira la caja. Lo que lo suelta es el
   // jugador (`e.suelta`, un toque de direccion) o un golpe.
-  if (trabado && (e.suelta || golpe)) {
+  if (trabado && (e.suelta || golpe || e.pirueta)) {
     trabado = false; conn = false; connT = 0;
     out.sig = golpe ? 'golpe' : 'suelta';
   }
-  const dentro = trabado || (Math.abs(e.planeX - c.x) < CH_BOX && Math.abs(e.planeY - c.y) < CH_BOX);
+  const dentro = !e.pirueta && (trabado || (Math.abs(e.planeX - c.x) < CH_BOX && Math.abs(e.planeY - c.y) < CH_BOX));   // (25/12, el autor: una pirueta te saca directamente del cuadrado)
   if (dentro && !golpe && out.sig !== 'suelta') {
     if (!conn) { conn = true; connT = 0; out.sig = 'conecta'; }
     connT += dt;

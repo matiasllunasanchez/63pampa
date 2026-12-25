@@ -19,6 +19,7 @@ import * as objetivo from './objetivo.js';
 import * as teatro from './teatro.js';
 import { piso } from './pista.js';
 import { CABECERA, DESPEGA_ALTO, SE_FUE } from '../../data/islas_base.js';
+import { medir } from './mira.js';
 import { lanzamiento } from './proyectiles3d.js';
 import * as chancha from '../chancha.js';
 import * as harriers from './harriers.js';
@@ -34,11 +35,13 @@ import { P } from '../../data/palette.js';
 const MEDIO = 240;
 import { forward } from '../../core/aero.js';
 import * as mundo from './mundo.js';
+import { llegada, LLEGADA } from '../../core/viaje.js';
 import * as camara from './camara.js';
 import { run } from '../../core/run.js';
 import { S, plane, cam, cfg } from '../../core/state.js';
 import { cabina, CABINA, enCabina } from '../../core/cabina.js';
 import { bullets, missiles, pmissiles, streaks } from '../../core/world.js';
+import * as carrilLento from '../../core/carril_lento.js';
 import { geoExterna } from '../../core/geografia.js';
 import { inp } from '../../core/input.js';
 import { radarP } from '../../core/radarPropio.js';
@@ -104,7 +107,7 @@ export function irA(q) { I.ir = q; }
  *  `I.rueda`: en la pista · `I.despega`: en el aire pero bajo, sobre la pista · `I.sale`: todavia cerca de la base. */
 export function aCabecera() {
   const p = SOBREVUELO.pista;
-  I.rueda = I.despega = I.sale = true; teatro.aCabecera(); vistaAtras();
+  I.rueda = I.despega = I.sale = true; I.rot = null; teatro.aCabecera(); vistaAtras();
   I.ir = { lon: p.lon, lat: p.lat, rumbo: p.rumbo, cabecera: true, inicio: true };
 }
 /** ¿Rodando en la pista del mapa? */
@@ -130,6 +133,19 @@ function enPista(x, z) {
   const largo = sy * dx - cy * dz, lado = cy * dx + sy * dz;
   return Math.abs(largo) < q.largo / 2 && Math.abs(lado) < q.ancho / 2 + PISTA.margen ? { largo, lado } : null;
 }
+/** LA TIENDA SE PIDE EN LA PISTA (25/12, el autor: "en el puerto argentino, en el lugar donde se despega, que se pueda comprar por puntos"; "no deberia aparecer
+ *  sola, a demanda"): ¿el avion esta rodando o parado en la pista de la BAM Malvinas? (se abre desde la PAUSA) */
+export const enTienda = () => !!(I.on && I.libre && I.puesto && I.rueda && enPista(P3.x, P3.z));
+/** ATERRIZO (25/12, el autor: "deberiamos poder aterrizar en general si podemos despegar"): las ruedas en la pista, derecho por el eje, para el lado
+ *  en que venia. game.js lo frena solo (pasoDespegue `llega`) y de ahi se despega con la carrera de siempre. */
+export function aterrizar() {
+  I.rueda = I.despega = I.sale = true;
+  I.rot = Math.cos(P3.yaw - I.pista.rot) >= 0 ? I.pista.rot : I.pista.rot + Math.PI;
+}
+/** Los metros de pista que quedan adelante. */
+export function pistaQueda() { const q = enPista(P3.x, P3.z); return q ? I.pista.largo / 2 - q.largo * (Math.cos(P3.yaw - I.pista.rot) >= 0 ? 1 : -1) : 0; }
+/** Parado sobre el final: la trompa para el otro lado, que hay pista. */
+export function darVuelta() { I.rot = (I.rot ?? I.pista.rot) + Math.PI; P3.yaw = I.rot; P3.giro = 0; }
 // (25/11: tambien en el TUTORIAL, que arranca recien levantado de ella — la etapa 4; aterrizar sigue siendo del libre)
 /** La pista aunque no se dibuje (el pasto con UPGRADE no crece encima). */
 export const pistaSuelo = () => I.pista || null;
@@ -138,6 +154,9 @@ export const pistaEscena = () => (enPasillo() && (I.libre || I.tut) && I.pista ?
 export const sinRadar = () => enPasillo() && !I.radar;
 export const listo = () => mundo.listo();
 export const progreso = () => mundo.progreso();
+/** ¿El avion ya esta puesto en el mapa? · Los metros volados sobre el mapa (la TIENDA cambia sus cartas con esto). */
+export const ubicado = () => I.puesto;
+export const odometro = () => P3.od;
 
 /** Prende (o apaga) las islas para la PROXIMA entrada al arena, y empieza a cargar el mundo. */
 // `tut`: LA ETAPA 4 DEL TUTORIAL (20/11, el autor: "otra etapa que es cuando llega a la isla"): la unica puerta a
@@ -148,7 +167,7 @@ export const progreso = () => mundo.progreso();
 export function activar(on = true, tut = false, mar = null) {
   I.on = !!on; I.tut = !!on && !!tut; I.mar = on ? mar : null; I.puesto = false; I.lugar = null; I.tutTraba = I.tutNoEst = I.tutLejos = I.rueda = I.despega = I.sale = false;
   busqueda.apagar(); if (!on) geoExterna.on = false;
-  objetivo.reiniciar(); teatro.reiniciar(); MARCA.on = false; P3.man = null; soltarPose(); manDzV = 0; clima.reiniciar(); frio.reiniciar();
+  objetivo.reiniciar(); CADENA.length = 0; teatro.reiniciar(); MARCA.on = false; P3.man = null; soltarPose(); manDzV = 0; clima.reiniciar(); frio.reiniciar();
   if (I.on) mundo.cargar();
   return I.on;
 }
@@ -248,7 +267,7 @@ const VX_FONDO = 30;          // la velocidad de costado del pasillo con A/D apr
 /** ¿Las islas estan corriendo sobre el pasillo AHORA? Solo desde PRUEBAS (S.test) y en el vuelo. */
 /** ¿El TUTORIAL de las islas (la etapa 4)? (la bomba recarga el triple de rapido: ISLAS_BOMBA_RECARGA) */
 export const esTutorial = () => enPasillo() && I.tut;
-export const enPasillo = () => I.on && (!!S.test || I.tut || !!I.mar) && (S.state === 'play' || S.state === 'relevo' || S.state === 'dead' || (S.state === 'takeoff' && !!I.rueda));
+export const enPasillo = () => I.on && (!!S.test || I.tut || !!I.mar) && (S.state === 'play' || S.state === 'relevo' || S.state === 'dead' || (S.state === 'takeoff' && !!I.rueda) || (S.state === 'banco' && !!I.libre));   // (banco: atras de la TIENDA se sigue viendo la pista, 25/12)
 /** ¿Se esta mirando con LA CAMARA DEL PASILLO? (autor, 19/11: "TODO debe parecerse MUCHISIMO a pasillo").
  *  La vista de atras y la cabina son la camara exacta del pasillo —`proj()`: focal 135, horizonte en la fila
  *  96, el avion 14 m adelante (1,6 en cabina)— con el sprite del pasillo, sus efectos, su giro de mundo. Solo
@@ -310,7 +329,10 @@ export function pasoPasillo(dt) {
   { const c = geoExterna.campo || (geoExterna.campo = { h: mundo.sueloH, pista: (x, z) => !!enPista(x, z) });
     c.x = P3.x; c.z = P3.z; c.yaw = P3.yaw; c.g = P3.g; c.pz = enCabina() ? CABINA.PZ : CABINA.PZ_AFUERA; }
   // EL VIRAJE: lo de costado se vuelve rumbo, con peso
-  if (I.rueda) { plane.vx = 0; P3.yaw = I.pista.rot; }   // (en la carrera, derecho por el eje)
+  if (I.rueda) { plane.vx = 0; const r = I.rot ?? I.pista.rot, d = Math.atan2(Math.sin(r - P3.yaw), Math.cos(r - P3.yaw)); P3.yaw = Math.abs(d) < 0.002 ? r : P3.yaw + d * Math.min(1, dt * 4); P3.giro = 0;
+    // (el que toco de costado se acomoda al medio mientras frena; quieto no se corre)
+    const q = I.rot != null && run.spd > 0.5 ? enPista(P3.x, P3.z) : null;
+    if (q) { const c = -q.lado * Math.min(1, dt * 1.5); P3.x += Math.cos(I.pista.rot) * c; P3.z += Math.sin(I.pista.rot) * c; } }   // (en la carrera, derecho por el eje)
   let pide = Math.max(-1, Math.min(1, plane.vx / VX_FONDO)) * GIRO_MAX;
   // EL DERRAPE (Q+D y E+A, el del pasillo; 21/11, el autor: "no hace lo mismo que pasillo en isla, debe hacerlo"): IGUAL
   // QUE EN EL PASILLO — el avion cruza la pantalla de borde a borde con la camara casi quieta (moves.js `derrapeLead`),
@@ -321,10 +343,17 @@ export function pasoPasillo(dt) {
   // LAS MANIOBRAS DE LAS ISLAS (`maniobra`): la media vuelta y la vertical mandan sobre el rumbo y la altura
   // (25/12) EN SEGUNDOS DE VERDAD, como en el pasillo: con la CONCENTRACION el avion vira y maniobra normal, y el mapa pasa lento
   const dtA = dt * (run.tempoRel || 1);
+  const yaw0 = P3.yaw;
   const man = pasoManiobra(dtA, dt);
   // (CON HIELO EN LAS ALAS cuesta virar: el viraje pierde hasta HIELO.CONTROL — systems/frio.js)
   P3.giro += (pide * (1 - HIELO.CONTROL * (run.hielo || 0)) - P3.giro) * Math.min(1, dtA / GIRO_T);
   if (!(man && man.rumbo)) P3.yaw += P3.giro * dtA;
+  // LOS MISILES NO GIRAN CON TU NARIZ EN LA CONCENTRACION (25/12, core/carril_lento.js): lo que viraste de mas se les descuenta
+  if (run.tempoRel > 1 && missiles.length) {
+    const d = P3.yaw - yaw0;
+    carrilLento.girar(missiles, Math.atan2(Math.sin(d), Math.cos(d)) * (1 - 1 / run.tempoRel), { x: plane.x, pz: enCabina() ? CABINA.PZ : CABINA.PZ_AFUERA, dist: run.dist, lat: (dx, dz) => misilLat(dx, dz, run.spd) });
+  }
+  carrilLento.endereza(missiles, dt);
   run.islasLead = -(P3.giro / GIRO_MAX) * LEAD_X;   // (lo suma la camara en systems/flight.js)
   if (!derrapa) {
     // LO QUE CORRIO EL DERRAPE PASA AL MAPA: el avion y la camara quedan donde estaban en el mundo (P3 se corre lo que
@@ -332,6 +361,7 @@ export function pasoPasillo(dt) {
     if (P3.derrapaba && plane.x) {
       const cy0 = Math.cos(P3.yaw), sy0 = Math.sin(P3.yaw);
       P3.x += cy0 * plane.x; P3.z += sy0 * plane.x; cam.x -= plane.x;
+      carrilLento.correr(missiles, plane.x);   // (25/12: los misiles quedan donde estaban; antes se corrian con vos y lo esquivado volvia a apuntarte)
     }
     plane.x = 0;
   }
@@ -392,6 +422,8 @@ export function pasoPasillo(dt) {
   if (I.sale && Math.hypot(P3.x - I.pista.x, P3.z - I.pista.z) > SE_FUE) I.sale = false;
   const g = I.despega && enP ? piso(I.pista, enP.largo, mundo.sueloH) : Math.max(mundo.sueloH(P3.x, P3.z), 0), dg = g - P3.g;
   P3.g = g;
+  if (P3.paz > 0) { P3.paz = S.state === 'play' ? P3.paz - dt : 0; missiles.length = 0; }   // (recien llegado no le tiran: sobre un buque lo bajaban antes de poder hacer nada)
+  if (P3.llega > 0) { P3.llega = S.state !== 'play' || inp.d ? 0 : P3.llega - dt; if (P3.llega > 0 && plane.y - dg < P3.llegaAlto - g) { plane.y = P3.llegaAlto - g + dg; plane.vy = Math.max(0, plane.vy); } }   // (el VIAJE RAPIDO)
   if (I.despega) { cam.y += dg; plane.y += dg; if (S.state === 'play' && plane.y - dg < RUEDAS) { plane.y = RUEDAS + dg; plane.vy = Math.max(0, plane.vy); } }   // (rodando se sube y se baja CON la pista)
   plane.y -= dg;
   chancha.corrimiento(-dg);   // (la Chancha tambien mantiene su altura sobre el mar)
@@ -403,7 +435,7 @@ export function pasoPasillo(dt) {
   // y en una loma era subirla solo. En las islas tocar la tierra es chocar; el agua sigue con su roce.
   // (y ya no hay roce que lo levante — flight.js `geoExterna.sinRoce`—: tocar la tierra es chocar, en todas las vistas)
   // EL ATERRIZAJE EN LA BAM MALVINAS (el sobrevuelo): sobre la pista, bajo, alineado con ella (para cualquiera de las dos
-  // cabeceras) y sin caer a pique = aterrizaste — game.js abre la TIENDA. Desalineado o a pique, sigue siendo tierra
+  // cabeceras) y sin caer a pique = aterrizaste — frena solo y queda en la pista (game.js aterrizar). Desalineado o a pique, sigue siendo tierra
   if (S.state === 'play' && I.libre && !I.despega && enPista(P3.x, P3.z)) {
     const alto = Math.min(plane.y, P3.g + plane.y - I.pista.h);
     if (alto < ATERRIZA_ALTO) {
@@ -457,6 +489,7 @@ export function mallaDe(clave, numeral) {
 // LAS BOMBAS SOBRE EL MAPA (systems/islas/objetivo.js): las nuevas del pasillo se anotan con su punto de suelta,
 // y las que pegan (la base o la tierra) se sacan del pasillo con su estallido.
 const _b = { x: 0, y: 0, z: 0 }, _geo = { x: 0, y: 0, z: 0 };
+const CADENA = [];   // los estallidos que faltan de la base que cae
 function bombas(dt, m) {
   for (let i = pmissiles.length - 1; i >= 0; i--) {
     const pm = pmissiles[i];
@@ -468,13 +501,20 @@ function bombas(dt, m) {
     aMundo(pm.x, 0, pm.z, _b);
     objetivo.soltada(pm, _b.x, _b.z, P3.yaw, P3.g);
   }
+  for (let i = CADENA.length - 1; i >= 0; i--) { const c = CADENA[i]; if ((c.t -= dt) > 0) continue; CADENA.splice(i, 1);
+    estallido(c.x, c.y, c.z, c.k, c.tipo); sfxOne('exHeavy', 0.7, true); run.shake = Math.min(6, run.shake + 1.2); }
   const golpes = objetivo.paso(dt, new Set(pmissiles), m);
   for (const { pm, que, x, z, alto } of golpes) {
     // LA BENGALA DEL HUMO (26/11, el autor: "el humo con una bengala puesta en la caida como una bomba cualquiera"): donde
     // toca el agua (o lo que sea) nace el humo de la busqueda; no estalla
     if (pm.bengala) { if (!pm.marco) busqueda.humoEn(x, z); const j = pmissiles.indexOf(pm); if (j >= 0) pmissiles.splice(j, 1); continue; }
     // LA EXPLOSION EN 3D (estallido3d.js): la ven todas las camaras, tambien la de arriba
-    estallido(x, alto, z, que === 'blanco' ? 2.2 : que === 'agua' ? 0.8 : 1, que === 'agua' ? 'agua' : 'fuego');
+    // (25/12, el autor: la de la base era "medio trucha", chica y el edificio cambiaba "en un parpadeo"): la bomba detona y despues revienta
+    // la base por partes (`cadena`), mientras objetivo3d.js la derrumba
+    if (que === 'blanco') { const O = objetivo.OBJ, en = l => [O.x - Math.sin(O.rot) * l, O.z + Math.cos(O.rot) * l];
+      estallido(x, alto, z, 1.6, 'detona');
+      for (const [t, l, k, tipo] of [[0.35, -26, 2.2, 'nafta'], [0.8, 24, 1.9, 'casa'], [1.35, 44, 2.1, 'fierro'], [2.1, -46, 1.9, 'fierro'], [3, 6, 2.6, 'nafta']]) { const [cx, cz] = en(l); CADENA.push({ t, x: cx, z: cz, y: O.g + 5, k, tipo }); }
+    } else estallido(x, alto, z, que === 'agua' ? 0.8 : 1, que === 'agua' ? 'agua' : 'fuego');
     if (que === 'agua') continue;   // (el agua la resolvio el pasillo: la bomba ya no esta)
     // EL SONIDO DE LA BOMBA (21/11, "usar los sonidos grandes de bombas grandes, dos"): la extra pesada y la pesada
     sfxOne('exXheavy', que === 'blanco' ? 1 : 0.8, true); setTimeout(() => sfxOne('exHeavy', 0.8, true), 160);
@@ -548,6 +588,12 @@ function misilesQueVienen(pz) {
 }
 /** EL AVISO de la rafaga de los Harriers (el punto fijado) para el dibujo del pasillo. */
 export const avisosAden = () => (enPasillo() ? harriers.avisos() : []);
+/** LOS HARRIERS, EN EL CARRIL (25/12): donde los ve el pasillo, para las marcas de la concentracion (render/foco_piloto.js). */
+export function harriersCarril() {
+  if (!enPasillo() || !I.puesto) return [];
+  const pz = enCabina() ? CABINA.PZ : CABINA.PZ_AFUERA, sy = Math.sin(P3.yaw), cy = Math.cos(P3.yaw);
+  return harriers.escena().filter(h => !h.cae).map(h => { const dx = h.x - P3.x, dz = h.z - P3.z; return { x: plane.x + cy * dx + sy * dz, y: h.y - P3.g, z: sy * dx - cy * dz + pz }; });
+}
 /** ¿El avion ya revento? (three-arena.js deja de dibujar la malla) */
 export const avionMuerto = () => P3.muerto;
 
@@ -590,13 +636,14 @@ export function brujula() {
 /** A donde apunta todo (brujula, marca del pasillo): la marca del jugador, o la base costera viva, o nada.
  *  (En MAR ABIERTO, lo que diga la busqueda: el centro de la zona o el humo de las balsas.) */
 function blanco() {
-  if (MARCA.on) return MARCA;
+  if (MARCA.on) return { ...MARCA, mia: true };
   if (I.mar) { const b = busqueda.blanco(); return b ? { x: b.x, z: b.z, g: 0, n: T(b.n || 'busq_humo_marca') } : null; }
   const O = objetivo.OBJ;
   return O.on && O.vivo ? { x: O.x, z: O.z, g: O.g, n: T('islasObjetivoCorto') } : null;
 }
 /** LA MARCA del objetivo en las vistas del pasillo: donde cae en el carril (la cuenta de `aMundo`, al reves),
  *  con su distancia y su nombre, o null si quedo atras. */
+const VISTA_OBJ = 6000;   // m: mas lejos, ni a la vista se rotula
 export function objetivoPasillo() {
   const O = blanco();
   if (!vistaPasillo() || !O) return null;
@@ -605,7 +652,10 @@ export function objetivoPasillo() {
   const d = sy * dx - cy * dz, l = cy * dx + sy * dz;
   // ATRAS (o de costado): sin punto en pantalla — la flecha al borde del lado por donde hay que girar
   if (d < 30) return { atras: true, lado: l >= 0 ? 1 : -1, dist: Math.hypot(dx, dz), n: O.n };
-  return { x: plane.x + l, y: O.g - P3.g + 12, z: d + pz, dist: Math.hypot(dx, dz), n: O.n };
+  // ¿SE VE? (25/12, el autor: "el nombre del objetivo no debe verse a traves del terreno"): del avion al blanco, contra el relieve
+  const largo = Math.hypot(dx, dz), y0 = P3.g + plane.y + 2, y1 = O.g + 18; let visto = largo < VISTA_OBJ;
+  for (let k = 1, n = 48; visto && k < n; k++) { const u = k / n; if (largo * (1 - u) > 70 && mundo.sueloH(P3.x + dx * u, P3.z + dz * u) > y0 + (y1 - y0) * u) visto = false; }
+  return { x: plane.x + l, y: O.g - P3.g + 12, z: d + pz, dist: largo, n: O.n, visto, mia: !!O.mia };
 }
 
 /** Marca el objetivo del jugador en (u, v) del mapa, con su nombre. */
@@ -654,7 +704,7 @@ export function mapaDatos(cursor) {
   if (cur) {
     let best = null, bd = PEGA;
     for (const q of puntos) { const dd = Math.hypot(q.u - cur.u, (q.v - cur.v) * asp); if (dd < bd) { bd = dd; best = q; } }
-    cur.punto = best;
+    cur.punto = puntos[cur.i] || best;   // (el elegido con el salto se queda elegido aunque otro este mas cerca: 25/12)
   }
   // LA GUIA DEL TUTORIAL en el mapa (21/11, el autor: "dentro del mapa no me dice donde quiere ir o marcar, ni como
   // hacerlo"): mientras no marcaste nada, la base costera resaltada y como se marca (render/islas_mapa.js)
@@ -667,13 +717,29 @@ export function mapaDatos(cursor) {
     rumbo: Math.round(((P3.yaw * 180 / Math.PI) % 360 + 360) % 360), cerca,
   };
 }
-/** El mapa lleva al avion a (u, v), con su rumbo y a 40 m sobre lo que haya ahi. */
+/** ¿Se puede pedir el VIAJE RAPIDO? Solo volando (25/12, el autor: en la pista "me dejaba el avion en el piso"): ni en la carrera ni parado. */
+export const puedeViajar = () => enPasillo() && I.puesto && S.state === 'play' && !I.rueda && !P3.muerto;
+/** El rumbo de brujula del avion hasta (u, v) del mapa. */
+export function rumboA(u, v) { const o = mundo.org(), [ax, az] = mapa.deUV(u, v); return Math.atan2(ax - o[0] - P3.x, -(az - o[1] - P3.z)); }
+/** El mapa lleva al avion a (u, v), SIEMPRE VOLANDO (25/12): mirando para donde viajo, nivelado, con velocidad y por encima de todo lo que tenga
+ *  adelante (core/viaje.js `llegada`). Antes quedaba a 40 m del suelo de abajo: con un cerro adelante, chocaba. */
 export function mapaIr(u, v) {
-  if (!enPasillo() || !I.puesto) return;
-  const o = mundo.org(), [ax, az] = mapa.deUV(u, v);
-  P3.x = ax - o[0]; P3.z = az - o[1];
-  P3.g = Math.max(mundo.sueloH(P3.x, P3.z), 0); plane.y = 40; plane.vy = 0;
+  if (!puedeViajar()) return false;
+  const o = mundo.org(), [ax, az] = mapa.deUV(u, v); let x = ax - o[0], z = az - o[1];
+  // (adentro de un radar britanico llega por debajo de lo que ve: a 40 m le tiraban en el acto)
+  const K = teatro.radares().some(r => r.bando !== 'arg' && Math.hypot(r.x - x, r.z - z) < r.r) ? { ...LLEGADA, ALTO: RADAR_BAJO - 4 } : LLEGADA;
+  const rumbo = Math.hypot(x - P3.x, z - P3.z) > 200 ? rumboA(u, v) : P3.yaw, choca = (a, b, alto) => objetivo.choca(a, b, alto) || !!teatro.choca(a, b, alto);
+  if (choca(x, z, 5)) { x += Math.cos(rumbo) * AL_LADO; z += Math.sin(rumbo) * AL_LADO; }   // (un buque: al costado, no encima)
+  const q = llegada(x, z, rumbo, mundo.sueloH, choca, K);
+  P3.x = x; P3.z = z; P3.yaw = q.yaw; P3.giro = 0; P3.man = null; soltarPose(); P3.altFija = null; I.despega = I.sale = false;
+  P3.g = Math.max(mundo.sueloH(x, z), 0); plane.y = q.alto - P3.g;
+  plane.x = plane.vx = plane.vy = plane.bank = plane.pitch = 0; cam.x = 0; cam.y = plane.y + 1.4;
+  run.mv = null; run.freeRoll = 0; run.throttle = Math.max(run.throttle || 0, 0.6); run.spd = Math.max(run.spd, LLEGA_SPD); missiles.length = 0;
+  P3.sostiene = 0; P3.llega = P3.paz = LLEGA_S; P3.llegaAlto = q.alto;
+  return true;
 }
+// recien llegado: la velocidad de minima, y cuantos segundos no baja solo (hasta que pidas bajar)
+const LLEGA_SPD = 95, LLEGA_S = 3, AL_LADO = 140;   // (m)
 
 /** EL CLIMA SOBRE EL AVION (systems/islas/clima.js, data/islas_clima.js): el viento lo corre sobre el mapa y lo
  *  sacude con sus rafagas; el frio y la humedad le juntan HIELO, que pesa (hay que darle gas para sostenerse) y se va
@@ -744,6 +810,7 @@ let manDzV = 0;
 /** La maniobra de las islas en curso (la vuelta o la vertical), para su sonido (systems/piruetas_son.js). */
 export const maniobraEnCurso = () => enPasillo() && P3.man ? { id: P3.man.k, t: P3.man.t, dur: P3.man.dur } : null;
 export const fuegoBuque = () => enPasillo() && !I.mar && teatro.fuegoCerca();
+export const soltarManDz = () => { manDzV = 0; };
 export const manDz = () => (enPasillo() ? manDzV : 0);
 /** El combo `seq` (game.js `combo`): true si arranco una maniobra de las islas, false si la consume sin hacer nada,
  *  null si no es de las islas (sigue el pasillo). `puede(id)` = si el avion la hace (data/perfiles.js). */
@@ -1068,7 +1135,7 @@ export function proyectiles() {
   const add = (o, k, dz) => {
     if (o.done || o.x == null || o.z == null) return;
     if (k === 'bala') return addBala(o);
-    const p = aMundo(o.x, o.y || 0, o.z, {}), c = aMundo(o.x, o.y || 0, o.z + dz, {});
+    const p = aMundo(o.x, o.y || 0, o.z, {}), c = aMundo(o.x - Math.sin(o.desv || 0) * dz, o.y || 0, o.z + Math.cos(o.desv || 0) * dz, {});
     // LA ESTELA DE LOS MISILES: por donde PASO en el mapa (no en el carril, que gira con el avion)
     let h = null;
     if (k === 'misil' || k === 'propio') {
@@ -1158,27 +1225,42 @@ let ARO = null;
 const _aro = {};
 // Devuelve la caida RECORTADA donde pega (en el marco del pasillo), para que la curva y el aro blanco de la mira
 // (render/trayectoria.js) terminen en el mismo lugar que el aro del suelo — antes eran dos marcas en dos lugares
-export function aroBomba(tr, armaT = 0) {
+// (25/12) …y LA MIRA DEL PASILLO sobre las bases y los buques: `miraBomba()` dice si soltar ahora pega (mira.js). El aro del suelo lleva su color:
+// antes era ambar o rojo segun la espoleta, pero en las islas la espoleta no se mira y la bomba baja pega igual
+let MB = { est: 0, blanco: null, falta: 0 };
+const MIRA_LEJOS = 1500, MIRA_PREVIA = 2.5;   // m a la redonda que se miran · s antes de la ventana en que se avisa (el BL.PREVIA_S del buque del pasillo)
+export function aroBomba(tr) {
+  MB = { est: 0, blanco: null, falta: 0 };
   if (!tr || !enPasillo() || !I.puesto) { ARO = null; return tr; }
-  let hit = null, t = tr.t, out = tr;
+  let hit = null, out = tr; const camino = [];
   const pts = tr.pts || [];
   for (let k = 0; k < pts.length; k++) {
     const p = pts[k];
-    aMundo(p.x, 0, p.z, _aro);
-    if (_aro.y > 0.3 && P3.g + p.y <= _aro.y + 0.3) {
-      hit = { x: _aro.x, y: _aro.y, z: _aro.z }; t = (k * 3 + 1) / 60;
-      out = { ...tr, pts: pts.slice(0, k + 1), fin: { x: p.x, y: _aro.y - P3.g, z: p.z }, buque: false, t };
+    aMundo(p.x, 0, p.z, _aro); camino.push({ x: _aro.x, z: _aro.z, alto: P3.g + p.y });
+    if (P3.g + p.y <= (_aro.y > 0.3 ? _aro.y + 0.3 : 1)) {   // (la tierra o el agua, como objetivo.js `paso`)
+      hit = { x: _aro.x, y: _aro.y, z: _aro.z };
+      out = { ...tr, pts: pts.slice(0, k + 1), fin: { x: p.x, y: _aro.y - P3.g, z: p.z }, buque: false };
       break;
     }
   }
   if (!hit) {
     if (!tr.fin) { ARO = null; return tr; }
     aMundo(tr.fin.x, 0, tr.fin.z, _aro); hit = { x: _aro.x, y: _aro.y, z: _aro.z };
+    camino.push({ x: _aro.x, z: _aro.z, alto: P3.g + tr.fin.y });
   }
-  ARO = { x: hit.x, y: hit.y + 0.4, z: hit.z, armada: (t || 0) >= armaT };
+  const O = objetivo.paraMira(), blancos = teatro.paraMira(hit.x, hit.z, MIRA_LEJOS); if (O) blancos.push(O);
+  MB = medir({ camino, yaw: P3.yaw, piso: -1e9, previa: MIRA_PREVIA * run.spd, blancos, sueloH: mundo.sueloH });
+  ARO = { x: hit.x, y: hit.y + 0.4, z: hit.z, est: MB.est };
   return out;
 }
-export const aro = () => (enPasillo() ? ARO : null);
+// (en las vistas del pasillo el aro ya lo dibuja la curva, render/mira_bombardeo.js: el del mapa es para la de arriba)
+export const aro = () => (enPasillo() && !vistaPasillo() ? ARO : null);
+/** La mira de la bomba: { est: 0 | 1 | 2, falta (m), punto } — `punto` { x, y, z } es el blanco en el carril, para `proj`, o null. */
+export function miraBomba() {
+  const b = MB.blanco; if (!b || !vistaPasillo()) return { est: MB.est, falta: MB.falta, punto: null };
+  const pz = enCabina() ? CABINA.PZ : CABINA.PZ_AFUERA, dx = b.x - P3.x, dz = b.z - P3.z, sy = Math.sin(P3.yaw), cy = Math.cos(P3.yaw), d = sy * dx - cy * dz;
+  return { est: MB.est, falta: MB.falta, base: b.tipo === 'base', punto: d < 20 ? null : { x: plane.x + cy * dx + sy * dz, y: b.y - P3.g + b.h * 0.4, z: d + pz } };
+}
 /** LA MIRA de la vista de arriba: adelante del avion, en su rumbo (la dibuja proyectiles3d.js). */
 // (a una distancia que va con el zoom, `d`: asi cae siempre en el mismo lugar de la pantalla, arriba del avion)
 export function mira(d = 60) {
@@ -1279,6 +1361,8 @@ if (typeof window !== 'undefined') {
     return activar(on);
   };
 }
+// SONDA (25/12): la mira de la bomba de este cuadro
+if (typeof window !== 'undefined') window.__miraIslas = () => JSON.stringify({ est: MB.est, falta: Math.round(MB.falta), q: MB.blanco && MB.blanco.tipo, g: Math.round(P3.g), y: +plane.y.toFixed(1) });
 // SONDA (21/11, los espejos de la cabina): dos Harriers en la cola, a `d` metros atras y un poco arriba, persiguiendo
 if (typeof window !== 'undefined') window.__harrierCola = (d = 250) => {
   if (!enPasillo() || !I.puesto) return false;

@@ -96,7 +96,7 @@ export const CARTAS = [
     desc: 'Arregla fallas leves de 3', quote: 'Cinta, alambre y una noche sin dormí. Ha quedao joya.' },
   // (3/12, el autor: "si no existe la carta, crearla, con una llave inglesa y la bomba: DESATASCAR TODAS LAS BOMBAS DEL
   // ESCUADRON"): solo se ofrece con una bomba atascada (game.js `puede.atascada`)
-  { id: 'destrabar', grupo: 'taller', name: 'DESATASCAR', uso: true, pide: 'atascada', peso: 3,
+  { id: 'destrabar', grupo: 'taller', name: 'DESTRABAR', uso: true, pide: 'atascada', peso: 3,
     desc: 'Destraba las bombas de la escuadrilla', quote: 'Un golpe de llave en el gancho y ha salío. Ahora sí, tirala, ura.' },
   { id: 'tallerPes', grupo: 'taller', name: 'TALLER PESADO', uso: true, pide: 'tallerPes', peso: 2,
     desc: 'Arregla una falla grave', quote: 'La pieza entera, vino en el Hercules. La he cambiao yo solito.' },
@@ -262,6 +262,13 @@ export function precioDe(c) {
 }
 /** Cuantas cartas muestra la tienda. */
 export const TIENDA_N = 5;
+/** LA OFERTA CAMBIA VOLANDO (25/12, el autor): cada cuantos km hay cartas nuevas (unos dos minutos). Entrar y salir no la mueve, esperar parado tampoco. */
+export const TIENDA_ROTA_KM = 12;
+/** La oferta al dia. `t` = la guardada ({ cartas, od, nueva }) o null; `od` = metros volados; `hacer()` = una nueva. */
+export function tiendaAlDia(t, od, hacer, km = TIENDA_ROTA_KM) {
+  if (t && od - t.od < km * 1000) return t;
+  return { cartas: hacer(), od, nueva: !!t };
+}
 
 /** El nivel de MOMENTUM que da la libreta (0 a 3): las cartas de MOMENTUM que se tienen. */
 export const momentumDe = owned => ['momentum1', 'momentum2', 'momentum3'].filter(id => tiene(owned, id)).length;

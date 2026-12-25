@@ -65,17 +65,17 @@ export function bombaCae(pm, { mk17 = false, tanque = false, frena = false, abre
   const h = pm._cam || (pm._cam = []), wz = run.dist + pm.z; if (!h.length || t - h[h.length - 1].t > 0.03) { h.push({ x: pm.x, y: pm.y, wz, t }); if (h.length > 16) h.shift(); }
   if (!pm._nace) pm._nace = { x: pm.x, y: pm.y + 0.4, wz, s: 1 + (Math.abs(pm.x * 911 + pm.y * 577) | 0) };
   ctx.save(); ctx.lineCap = 'round'; ctx.strokeStyle = '#f2f4f2';
-  for (let i = 1; i < h.length; i++) { const a = h[i - 1], b = h[i], za = a.wz - run.dist, zb = b.wz - run.dist, u = 1 - (t - b.t) / 0.5; if (u <= 0 || za < 3 || zb < 3) continue; const p = proj(a.x, a.y, za), q = proj(b.x, b.y, zb); ctx.globalAlpha = 0.34 * u; ctx.lineWidth = Math.max(0.5, Math.min(2.2, q.k * 0.10 * (1.6 - u))); ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke(); }
+  for (let i = 1; i < h.length; i++) { const a = h[i - 1], b = h[i], za = a.wz - run.dist, zb = b.wz - run.dist, u = 1 - (t - b.t) / 0.5; if (u <= 0 || za < 3 || zb < 3) continue; const p = proj(a.x, a.y, za), q = proj(b.x, b.y, zb); ctx.globalAlpha = (pm.cine ? 0.6 : 0.34) * u; ctx.lineWidth = Math.max(0.5, Math.min(2.2, q.k * 0.10 * (1.6 - u))); ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke(); }
   ctx.restore();
   // LA SUELTA: el cartucho del pilon la empuja — dos bocanadas que quedan donde estaba colgada
   if (t < NACE_T) { const o = pm._nace, z = o.wz - run.dist; if (z > 3) { const p = proj(o.x, o.y, z), u = t / NACE_T; for (let i = 0; i < 3; i++) copo(p.x + (i - 1) * p.k * (0.5 + u * 0.9), p.y - u * p.k * 0.3, p.k * (0.7 + 1.3 * u), 1, o.s + i, 0.5 * (1 - u), false); if (t < 0.07) halo(p.x, p.y, p.k * 1.3, TUYA.rgb, 0.8 * (1 - t / 0.07)); } }
   // CUANTO SE TUMBO: sale mirando para adelante y se va clavando de nariz; recien suelta cabecea un poco y se asienta
-  const rel = Math.max(5, pm.vz - run.spd), v0 = Math.atan2(Math.abs(Math.min(0, pm.vy)), rel * 0.12) / (Math.PI / 2), bambolea = Math.exp(-t * 2.2);
+  const rel = Math.max(5, pm.vz - run.spd), v0 = Math.atan2(Math.abs(Math.min(0, pm.vy)), Math.max(14, rel * 0.12)) / (Math.PI / 2), bambolea = Math.exp(-t * 2.2);
   const conPara = frena && t > abre, u = conPara ? Math.min(1, (t - abre) / infla) : 0, inf = 1 - (1 - u) * (1 - u);
   let v = Math.max(0.12, Math.min(1, v0 + Math.sin(t * 11) * 0.07 * bambolea)); if (conPara) v = Math.max(v, 0.62 * inf);
   const giro = Math.sin(t * 8.5) * 0.16 * bambolea + (tanque ? Math.sin(t * 3 + pm.x) * 0.5 * Math.min(1, t) : 0);
   // el tamaño es el de antes (legible de lejos): la hoja vieja tenia 2,95 m por cuadro
-  const e = Math.max(6, k * 3.6) * (tanque ? 1.0 : mk17 ? 1.15 : frena ? 0.95 : 1.05) / 2.95, x = s.x, y = s.y;
+  const e = Math.max(6, k * 3.6) * (pm.cine || 1) * (tanque ? 1.0 : mk17 ? 1.15 : frena ? 0.95 : 1.05) / 2.95, x = s.x, y = s.y;
   pieza(tanque ? 'tanque' : mk17 || !frena ? 'mk17' : 'brp', v, x, y, e, giro);
   if (conPara) {   // EL PARACAIDAS: se infla de golpe, rebota y tironea de la cola; la tela tapa cuando se lo ve de atras
     const a = v * Math.PI / 2, rebota = 1 + 0.16 * Math.sin(u * Math.PI * 2.4) * (1 - u), ep = e * (0.25 + 0.75 * inf) * rebota, bamb = Math.sin(t * 5.2) * 0.10;

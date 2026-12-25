@@ -69,7 +69,10 @@ void main(){ vec2 fc=gl_FragCoord.xy; vec3 rd=rayo(fc),ro=uCam; ivec2 ch=ivec2(f
    for(int i=0;i<32;i++){ if(inCloud(ro+rd*s)){ float a=sp,e=s; for(int k=0;k<5;k++){ float m=.5*(a+e); if(inCloud(ro+rd*m)) e=m; else a=m; } tc=e; break; } sp=s; s+=max(5.,s*.010); if(s>13000.) break; } }
     if(tc>=0.){ vec3 q=ro+rd*tc; float c=cov(q.xz),des=ruido(q.xz/14.); vec3 v=nube(q,rd,c,tc); float fd=1.-exp(-tc*.00030); fd=max(fd,smoothstep(5200.,10500.,tc)); v=mix(v,uAire,fd);
       // deshilachado: la nube finita se abre en hebras antes de cortarse
-      float al=smoothstep(.03,.20,c+(des-.5)*.24); al=max(al,smoothstep(1500.,4000.,tc)); if(ro.y<uCB) al*=mix(.90,1.,smoothstep(.1,.5,c)); al=floor(al*4.+.5)/4.; al*=smoothstep(2.,26.,tc); r=vec4(v,1.)*al*capa; } }
+      float al=smoothstep(.03,.20,c+(des-.5)*.24); al=max(al,smoothstep(1500.,4000.,tc)); if(ro.y<uCB) al*=mix(.90,1.,smoothstep(.1,.5,c)); al=floor(al*4.+.5)/4.; al*=smoothstep(2.,26.,tc);
+      // DESDE ABAJO, LO DE LEJOS SE ABRE HACIA EL HORIZONTE (25/12, el autor: "subí mucho y en el horizonte se ve como cuadrado, rotito"): al ras del
+      // horizonte el rayo roza la capa y la busqueda gruesa la dejaba en escalones; ahi quedan el cielo y las sierras de atras
+      if(uBajo>0.) al*=smoothstep(.012,.15,abs(rd.y)); r=vec4(v,1.)*al*capa; } }
   // EL AIRE LEJOS: abajo del horizonte el mar se pierde entre las nubes; arriba, la bruma tapa las sierras cuanto mas alto vas
   if(uCapa>0.){ float a=abajo>.5?smoothstep(4500.,12000.,(ro.y-uCB)/max(-rd.y,1e-4)):uLejos*(1.-smoothstep(.0,.40*max(uLejos,.05),rd.y))*.96; r+=vec4(uAire,1.)*a*uCapa*(1.-r.a); }
   // ADENTRO: gris claro con jirones que se vienen encima

@@ -163,7 +163,7 @@ export const BL = {
    *  aplana el modo: le pone un piso. */
   // (21/11, el autor: "es un margen muy muy chico el que se muestra la mira redonda"): el TUTORIAL tiene la suya, la
   // mas ancha de la tabla medida (340 → ~5,8 s a crucero)
-  HOLGURA: { tutorial: 340, facil: 280, normal: 135, dificil: 75, experto: 0 },
+  HOLGURA: { tutorial: 75, facil: 68, normal: 55, dificil: 28, experto: 0 },   // (25/12: eran 340/280/135/75, todo para adelante; ahora la mayor parte es arco: tuning.js BOMBA_LANZA)
 
 
   /** La luz de SOLTA: el HUD simula la bomba desde el estado actual del avion y prende verde

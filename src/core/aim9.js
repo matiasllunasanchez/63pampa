@@ -263,11 +263,18 @@ function pasoCola(m, dt, b, P) {
   // calcomania— y MUCHO MAS con la evasion: ese es el "mas delay" del pedido, y es lo que despues lo
   // deja corrido de tu avion.
   const k = clamp(dt / (P.COLA_LAG + P.EVA_LAG * m.eva), 0, 1);
-  m.ax += (b.x - m.ax) * k; m.ay += (b.y - m.ay) * k;
+  // CON LA CONCENTRACION (25/12, `b.rel` = 1/escala; el autor: "te 'miran' y deberian detenerse en el tiempo"): el avion se mueve en
+  // segundos de verdad y el camino estaba atado a el, asi que lo copiaba al instante. Lo que te moviste DE MAS contra el reloj del
+  // mundo queda como atraso (ofx, ofy) y lo descuenta a COLA_ALCANZA m/s del mundo. Sin concentracion es 0
+  if (b.rel > 1 && m.pbx !== undefined) { const f = 1 - 1 / b.rel; m.ofx = (m.ofx || 0) + (b.x - m.pbx) * f; m.ofy = (m.ofy || 0) + (b.y - m.pby) * f; }
+  m.pbx = b.x; m.pby = b.y;
+  if (m.ofx || m.ofy) { const a = P.COLA_ALCANZA * dt; m.ofx -= clamp(m.ofx, -a, a); m.ofy -= clamp(m.ofy, -a, a); }
+  const vex = b.x - (m.ofx || 0), vey = b.y - (m.ofy || 0);   // (donde te ve)
+  m.ax += (vex - m.ax) * k; m.ay += (vey - m.ay) * k;
   // el atraso BASE se apaga al llegar (en el ultimo tramo el misil ESTA en tu cola, no cerca); el
   // de la evasion NO se apaga: si al final todavia te viene persiguiendo atrasado, llega corrido
   const w = Math.max(1 - u * u, m.eva);
-  const bx = b.x + (m.ax - b.x) * w, by = b.y + (m.ay - b.y) * w;
+  const bx = vex + (m.ax - vex) * w, by = vey + (m.ay - vey) * w;
   // EL CAMINO. De costado y de altura cierra con (1-u)^2 —rapido al principio, fino al final: se
   // pone en tu cola enseguida y despues se te viene encima—, y de profundidad cierra parejo, que
   // es lo que en pantalla se lee como "se va acercando".

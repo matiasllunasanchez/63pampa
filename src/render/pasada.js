@@ -222,7 +222,7 @@ export function drawPasada(w) {
     }
     // ---- COLUMNA DE AGUA (RF-04) ----
     // Antes de reventar se ve la MARCA sobre el agua: es el telegrafo, y es lo que hace que la
-    // salva sea esquivable en vez de injusta. Despues, la columna sube — y mientras sube, mata.
+    // salva sea esquivable en vez de injusta. Despues, la columna sube; se la puede atravesar (25/12).
     if (f.k === 'col') {
       // DELANTE DEL MORRO O NO SE DIBUJA. `project().vis` no alcanza: un punto que quedo ATRAS
       // igual proyecta, y con las coordenadas dadas vuelta — se veian columnas flotando en el

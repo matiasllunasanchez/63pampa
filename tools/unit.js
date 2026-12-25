@@ -2612,10 +2612,10 @@ test('suelta: la altura decide — al ras no arma, a 11 m y a tiro pega en maqui
   // a 11 m hay UNA ventana: muy cerca llega dormida, muy lejos cae corta, en el medio pega
   const a11 = d => predecir(0, 11, 0, 0, 60, 14 + d);
   assert.equal(a11(60), 'dormida');
-  assert.equal(a11(160), 'centro');
+  assert.equal(a11(90), 'centro');   // (25/12: la bomba ya no sale empujada como un misil — se suelta mas cerca)
   assert.equal(a11(400), 'corta');
   // corrida al costado: fuera de la eslora
-  assert.equal(predecir(BL.LEN, 11, 0, 0, 60, 14 + 160), 'costado');
+  assert.equal(predecir(BL.LEN, 11, 0, 0, 60, 14 + 90), 'costado');
   blanco.on = false;
 });
 
@@ -5509,7 +5509,7 @@ test('tutorial: el cañon avisa de los toques sueltos, y la poscombustion contra
   const { TUTORIAL_ETAPAS, TUT_SCENES } = await import('../src/data/tutorial.js'), e = TUTORIAL_ETAPAS[1], ids = e.pasos.map(p => p.dice);
   for (const [t, re] of [[TUT_SCENES.TUT2_CALOR.lineas[0].es, /de a un tiro/], [TUT_SCENES.TUT2_CALOR.lineas[0].en, /one shot/], [e.consejos.es[0], /de a un tiro/], [e.consejos.en[0], /single shots/]]) assert.match(t, re);
   const dice = id => TUT_SCENES[id].lineas.findIndex(l => /poscombusti/i.test(l.es)), con = ids.filter(id => dice(id) >= 0);
-  assert.deepEqual(con, ['TUT2_MOMENTUM']);   // prenderla con el misil atras cumple TUT2_MISIL_COLA: antes, se saltearia la pirueta
+  assert.deepEqual(con, ['TUT2_MOMENTUM']);   // prenderla con el misil atras lo esquiva: antes, le ganaria a la leccion del freno
   assert.ok(ids.indexOf('TUT2_MOMENTUM') > ids.indexOf('TUT2_MISIL_COLA'));
   const l = TUT_SCENES.TUT2_MOMENTUM.lineas[dice('TUT2_MOMENTUM')]; assert.ok(l.ingame && l.en && !/%/.test(l.es));
 });
@@ -6080,4 +6080,250 @@ test('fechas argentinas: cada dia dice lo suyo, las que se calculan caen bien y 
     assert.ok(!/bot[oó]n|tecla|nafta|button|\bkey\b/i.test(f.es + f.en), f.id);
     assert.ok(existsSync(new URL('../assets/portraits/' + f.cara + '.png', import.meta.url)), 'sin cara: ' + f.cara);
   }
+});
+
+test('la mira de la bomba en LAS ISLAS: verde solo si pega, blanco antes de la ventana, nada si no llega', async () => {
+  const { medir } = await import('../src/systems/islas/mira.js');
+  // el avion va al norte (yaw 0 = -z); la bomba cae de 20 m en 200 m
+  const camino = d => Array.from({ length: 21 }, (_, i) => ({ x: 0, z: d - i * 10, alto: 20 - 20 * (i / 20) ** 2 })), mar = () => 0;
+  const buque = { tipo: 'buque', x: 0, z: 0, rot: 0, ma: 8, ml: 50, techo: 10, y: 0, h: 10 }, m = (d, o = {}) => medir({ camino: camino(d), yaw: 0, piso: 1, previa: 150, blancos: [buque], sueloH: mar, ...o });
+  assert.equal(m(200).est, 2); assert.equal(m(230).est, 2);
+  const antes = m(300); assert.equal(antes.est, 1); assert.ok(antes.falta > 40 && antes.falta < 60, 'falta ' + antes.falta);
+  assert.equal(m(600).est, 0, 'muy lejos'); const tarde = m(50); assert.ok(tarde.est !== 2 && tarde.falta < 0, 'pasado');
+  assert.equal(m(300, { blancos: [{ ...buque, x: 300 }] }).blanco, null, 'al costado no se marca');
+  assert.equal(m(300, { piso: 15 }).blanco, null, 'lo que la bomba no alcanza nunca no se marca');
+  assert.deepEqual(m(200, { blancos: [] }), { est: 0, blanco: null, falta: 0 });
+  // en tierra, la onda sobre una pieza
+  const pieza = { tipo: 'pieza', x: 15, z: 0, rot: 0, ma: 4, ml: 4, techo: 6, y: 1, h: 4 };
+  assert.equal(m(200, { blancos: [pieza], sueloH: () => 1 }).est, 2); assert.equal(m(200, { blancos: [{ ...pieza, x: 38 }], sueloH: () => 1 }).est, 0);
+});
+
+test('misil contra bomba: la bomba sale despacio para abajo y cae cada vez mas rapido; la lamina tiene sus dos nombres', async () => {
+  const { STR } = await import('../src/data/strings.js').then(m => ({ STR: m.STRINGS || m.STR || m.default })), s = readFileSync(new URL('../src/render/misil_bomba.js', import.meta.url), 'utf8');
+  assert.match(s, /caida = u => u \* u/); if (STR) for (const l of ['es', 'en']) assert.ok(STR[l].demoQueMisil && STR[l].demoQueBomba, l);
+});
+test('tutorial: NO, ASI NO — al fallar explica de a poco, sin otro misil en el medio, y a la tercera pasa (25/12)', async () => {
+  const tut = await import('../src/systems/tutorial.js'), { TUTORIAL_ETAPAS, TUT_SCENES } = await import('../src/data/tutorial.js');
+  const p = TUTORIAL_ETAPAS[1].pasos, k = p.findIndex(q => q.dice === 'TUT2_MISIL_FRENTE'), id = l => l.id.replace(/_\d+$/, '');
+  assert.equal(p[k].fallo.length, 3); for (const f of p[k].fallo) assert.ok(TUT_SCENES[f].lineas.length === 1 && TUT_SCENES[f].lineas[0].en, f);
+  const s = { alt: 20, golpes: 5, misEsq: {}, enVuelo: true, inp: {}, vert: 'reg' };   // (golpes de antes del paso no cuentan)
+  const va = (n = 60) => { const r = []; for (let i = 0; i < n; i++) { const a = tut.tick(0.1, s, TUT_SCENES); if (a) r.push(a); } return r; };
+  const arranca = () => { s.golpes = 5; s.misEsq = {}; s.radio = false; tut.empezar(p.slice(k, k + 2)); const r = va(); assert.ok(r.every(a => a.tipo !== 'decir'), 'arranca con pausa'); assert.equal(tut.misilPractica(), 'frente'); };
+  arranca();
+  s.golpes++; s.radio = true; assert.deepEqual(va(5), []); assert.equal(tut.misilPractica(), null);   // la radio ocupada: espera, y sin otro misil
+  s.radio = false; let r = va(5); assert.deepEqual(r.map(a => [a.tipo, id(a.linea)]), [['radio', 'TUT2_MISIL_FRENTE_NO1']]); assert.equal(tut.misilPractica(), 'frente');
+  s.golpes++; r = va(5); assert.deepEqual(r.map(a => [a.tipo, id(a.linea)]), [['decir', 'TUT2_MISIL_FRENTE_NO2']]);
+  s.golpes++; r = va(3); assert.deepEqual(r.map(a => [a.tipo, id(a.linea)]), [['radio', 'TUT2_MISIL_FRENTE_NO3']]); assert.equal(tut.estado().id, 'TUT2_MISIL_COLA');
+  arranca(); s.golpes++; va(5); s.misEsq = { frente: 1 }; r = va(30);   // esquivarlo despues de un «no» cierra con el remate de siempre
+  assert.equal(id(r[0].linea), 'TUT2_MISIL_FRENTE_OK'); tut.empezar([]);
+});
+test('tutorial: EL FRENO esquiva el misil de atras y se combina con la vuelta; a la tercera sin combinarlo, se pasa (25/12)', async () => {
+  const tut = await import('../src/systems/tutorial.js'), { TUTORIAL_ETAPAS, TUT_SCENES } = await import('../src/data/tutorial.js');
+  const p = TUTORIAL_ETAPAS[1].pasos, k = p.findIndex(q => q.dice === 'TUT2_MISIL_COLA'), id = l => l.id.replace(/_\d+$/, '');
+  assert.equal(p[k + 1].dice, 'TUT2_MORTAL'); assert.ok(!p.some(q => q.dice === 'TUT2_MOMENTUM_LISTO'), 'la etapa no se alarga');
+  const s = { alt: 20, golpes: 0, misEsq: {}, enVuelo: true, inp: {}, vert: 'reg', mv: null };
+  const va = (n = 60) => { const r = []; for (let i = 0; i < n; i++) { const a = tut.tick(0.1, s, TUT_SCENES); if (a) r.push(a); } return r; };
+  const dichas = r => r.filter(a => a.linea).map(a => [a.tipo, id(a.linea)]);
+  tut.empezar(p.slice(k, k + 3)); assert.deepEqual(dichas(va()), [['radio', 'TUT2_MISIL_COLA']]); assert.equal(tut.misilPractica(), 'cola');
+  s.mv = 'tonel'; s.misEsq = { cola: 1 }; va(5); s.mv = null; va(5); assert.ok(!tut.consigna().hecho, 'con el tonel no cuenta');
+  s.mv = 'cobra'; s.misEsq = { cola: 2 }; va(2); assert.ok(tut.consigna().hecho, 'con el freno, si'); s.mv = null;
+  assert.deepEqual(dichas(va(60)), [['radio', 'TUT2_MISIL_COLA_OK'], ['radio', 'TUT2_MORTAL']]); assert.equal(tut.estado().id, 'TUT2_MORTAL');
+  const frena = luego => { s.mv = 'cobra'; let r = va(5); assert.deepEqual(tut.consigna().partes.map(q => q.hecha), [true, false, false]); if (luego) { s.mv = luego; r = r.concat(va(5)); } s.mv = null; return r.concat(va(5)); };
+  for (const n of [1, 2]) { assert.deepEqual(dichas(frena()), [['radio', 'TUT2_MORTAL_NO' + n]]); assert.equal(tut.misilPractica(), 'cola'); }
+  assert.deepEqual(dichas(frena()), [['radio', 'TUT2_MORTAL_NO3']]); assert.equal(tut.estado().id, 'TUT2_CHAFITAS');
+  tut.empezar(p.slice(k + 1, k + 3)); va(); frena(); const r = frena('mortal').concat(va(30)); assert.deepEqual(dichas(r), [['radio', 'TUT2_MORTAL_OK']]); tut.empezar([]);
+});
+
+test('LAS ISLAS: la bomba soltada desde un cerro revienta en el agua del mapa, no a la altura del cerro', async () => {
+  // (25/12: reventaba arriba del blanco, y a 320 m del avion se borraba en el aire)
+  const o = await import('../src/systems/islas/objetivo.js'), pm = { x: 0, y: 12, z: 30 };
+  o.soltada(pm, 0, 0, 0, 50); o.paso(1 / 60, new Set([pm]), 1);
+  assert.equal(pm.piso, -49, 'el agua esta 50 m mas abajo que el suelo de la suelta'); assert.ok(o.seguida(pm)); o.paso(1 / 60, new Set(), 1); assert.ok(!o.seguida(pm));
+  const c = readFileSync(new URL('../src/systems/collision.js', import.meta.url), 'utf8');
+  assert.match(c, /pm\.y <= \(pm\.piso \?\?/); assert.match(c, /pm\.piso !== undefined \? pm\.z < 9000/, 'la que ya revento (z 9999) se saca');
+});
+
+// ---------- EL PECHO DEL PILOTO CONCENTRADO (core/pecho.js, 25/12) ----------
+test('enganche: se engancha cerca, le pega al que cruza, salta al siguiente y se suelta', async () => {
+  const { engancheNuevo, enganchePaso, engancheTiro, ENGANCHE } = await import('../src/core/enganche.js');
+  const st = engancheNuevo(), F = 300, pinta = o => ({ ref: o, x: o.x, y: o.y, z: o.z, sx: 240 + o.x * F / o.z, sy: 135 - (o.y - 12) * F / o.z });
+  const lejos = { x: 60, y: 12, z: 150 };
+  assert.equal(enganchePaso(st, [pinta(lejos)], { x: 240, y: 135 }, 1 / 60, 1 / 60), false, 'lejos de la mira no se engancha');
+  assert.equal(engancheTiro(st, 13, 300), null);
+  // dos blancos que cruzan de costado y se acercan, en camara lenta (0,22): cada bala tiene que pasar adentro de la caja de pegar (5,6 x 3)
+  for (const lento of [0.22, 0.1]) {
+    const s = engancheNuevo(), a = { x: -10, y: 15, z: 190, vx: 22, vy: -3, vz: -75, hp: 3 }, b = { x: 25, y: 9, z: 230, vx: -18, vy: 2, vz: -75, hp: 3 };
+    let vivos = [a, b], balas = [], tiros = 0, pegan = 0, orden = [], fire = 0;
+    for (let i = 0; i < 60 * 12 && vivos.length; i++) {
+      const dt = lento / 60; for (const o of vivos) { o.x += o.vx * dt; o.y += o.vy * dt; o.z += o.vz * dt; }
+      enganchePaso(s, vivos.map(pinta), { x: 240, y: 135 }, dt, 1 / 60);
+      if (s.ref && orden.at(-1) !== s.ref) orden.push(s.ref);
+      fire -= dt; const e = engancheTiro(s, 13, 300);
+      if (e && fire <= 0 && i > 20) { fire = 1 / 9; tiros++; balas.push({ z: 13, e }); }
+      for (const q of balas) { const z0 = q.z; q.z += 300 * dt; for (const o of vivos) if (!q.ya && o.z >= z0 - 2 && o.z <= q.z + 2) { const f = (q.z - 13) / (q.e.z - 13), x = q.e.x * f, y = 12 + (q.e.y - 12) * f; if (Math.abs(x - o.x) < 5.6 && Math.abs(y - o.y) < 3) { q.ya = true; pegan++; o.hp--; } } }
+      vivos = vivos.filter(o => o.hp > 0);
+    }
+    assert.deepEqual(orden, [a, b], 'primero el de la mira, despues el otro'); assert.equal(vivos.length, 0); assert.ok(pegan >= 6 && tiros - pegan <= 6, tiros + ' tiros, ' + pegan + ' pegan');
+  }
+  const q = { x: 0, y: 12, z: 150 }; const s = engancheNuevo(); assert.equal(enganchePaso(s, [pinta(q)], { x: 250, y: 135 }, .01, .01), true);
+  enganchePaso(s, [pinta(q)], { x: 240 + ENGANCHE.SUELTA + 5, y: 135 }, .01, .01); assert.equal(s.ref, null, 'llevando la mira lejos se suelta');
+});
+test('pecho: el misil cerca apura el latido y la respiracion, y sin misil queda tranquilo', async () => {
+  const { apuro, cadaLatido, cadaResp, cadaTic, capas, PECHO } = await import('../src/core/pecho.js');
+  assert.equal(apuro(Infinity), 0, 'sin misil (run.misilD = Infinity)'); assert.equal(apuro(0), 1); assert.equal(apuro(PECHO.LEJOS), 0);
+  assert.ok(apuro(50) > apuro(200));
+  near(cadaLatido(0), 60 / 78); near(cadaLatido(1), 60 / 158); near(cadaResp(1), 1.9);
+  // LA COMUN: reloj solo hasta la mitad de la barra, despues la respiracion de a poco; nunca late
+  assert.deepEqual(capas(0.5), { reloj: 1, resp: 0, lat: 0 }); near(capas(0.75).resp, 0.5); assert.equal(capas(1).lat, 0);
+  // LA MAXIMA: de la respiracion al latido, sin saltos en ningun punto (ni al entrar con la barra a medias)
+  near(capas(0.8).resp, capas(0.8, true, 0).resp); near(capas(0.8).reloj, capas(0.8, true, 0).reloj);
+  assert.ok(capas(0, true, 0.35).resp > 0.8 && capas(0, true, 0.35).lat === 0); assert.ok(capas(0, true, 1).lat === 1 && capas(0, true, 1).resp < 0.35);
+  for (let h = 0; h < 1; h += 0.01) for (const k of ['reloj', 'resp', 'lat']) assert.ok(Math.abs(capas(0, true, h + 0.01)[k] - capas(0, true, h)[k]) < 0.04, k + ' salta en ' + h);
+  assert.ok(cadaTic(0) < cadaTic(3), 'el reloj se frena con el mundo');
+  assert.ok(cadaLatido(1) > 0.13 + 0.17, 'el lub-dub entra antes del latido que sigue');
+});
+test('la brecha: una rafaga sostenida abre la ola, se pasa, y se cierra; la gigante no', async () => {
+  const { tiroALaOla, pasoBrecha, porLaBrecha, BRECHA } = await import('../src/core/brecha.js'), { olaBump } = await import('../src/core/sea.js');
+  const o = { kind: 'marejada', x: 0, h: 3 }; let abrio = 0, t = 0;
+  for (; t < 1.5 && !abrio; t += 1 / 9) if (tiroALaOla(o, 4 + Math.sin(t * 20), t)) abrio = t; assert.ok(abrio > 0.6 && abrio < 1.3, 'abre a los ' + abrio);
+  pasoBrecha(o, abrio + 1); assert.ok(olaBump(o, o.gapX, 0) < 0.01 && olaBump(o, o.gapX + 4, 0) < 1 && olaBump(o, o.gapX + 25, 0) > 2.9); assert.ok(porLaBrecha(o, o.gapX + 5) && !porLaBrecha(o, o.gapX + 20));
+  pasoBrecha(o, abrio + 4); assert.equal(o.gapW, undefined); assert.ok(olaBump(o, 4, 0) > 2.9, 'se cerro');
+  const nat = { kind: 'marejada', x: 0, h: 3, gapX: -20, gapW: 9 }; let tn = 0; for (t = 0; t < 1.5 && !tn; t += 1 / 9) if (tiroALaOla(nat, 4, t)) tn = t;
+  pasoBrecha(nat, tn + 1); assert.ok(tn && Math.abs(nat.gapX - 4) < 1 && olaBump(nat, 4, 0) < 0.01, 'la que traia hueco tambien se abre'); pasoBrecha(nat, tn + 5); assert.ok(nat.gapX === -20 && nat.gapW === 9, 'y el suyo vuelve');
+  const lento = { kind: 'marejada', x: 0, h: 3 }; for (let i = 0; i < 20; i++) assert.ok(!tiroALaOla(lento, 4, i * 0.5), 'tiros sueltos no la abren');
+  const g = { kind: 'gigante', x: 0, h: 27 }; for (let i = 0; i < 40; i++) assert.ok(!tiroALaOla(g, 0, i / 20));
+  assert.ok(BRECHA.DURA === 2);
+});
+test('la bomba es un tiro oblicuo: casi a tu velocidad, cae con angulo, y el envion va en arco', async () => {
+  const { trayectoria } = await import('../src/core/balistica.js'), { blanco } = await import('../src/core/blanco.js'), T = await import('../src/data/tuning.js');
+  const on = blanco.on; blanco.on = false; const v = 130, tira = e => trayectoria({ x: 0, y: 14, z: 18, vz: v * (1 + T.BOMBA_ENVION) + T.BOMBA_EYECTOR + e, extra: e, vy: T.vyLanza(e), vx: 0 }, v, 1);
+  const a = tira(0), b = tira(40), n = a.pts.length, ang = (a.pts[n - 2].y - a.pts[n - 1].y) / (a.pts[n - 1].z - a.pts[n - 2].z); blanco.on = on;
+  assert.ok((a.fin.z - 18) / a.t < v * 1.25, 'no se adelanta como un misil'); assert.ok(Math.atan(ang) * 57.3 > 7, 'cae: ' + Math.atan(ang) * 57.3);
+  assert.ok(b.fin.z > a.fin.z * 1.25 && Math.max(...b.pts.map(p => p.y)) > 15, 'cargada, sube y llega mas lejos');
+});
+test('la camara de la bomba: la sigue, mira el resultado y vuelve exactamente al avion', async () => {
+  const { crea, paso } = await import('../src/render/caida_bomba.js'), { BOMBA_CAMARA: C } = await import('../src/data/tuning.js');
+  for (const [pego, salta, buque] of [[true, 0, 300], [false, 0, 300], [false, 0.4, 300], [true, 0, 60]]) {
+    const c = crea(3, 20); let t = 0, k = 1, dMax = 0, ant = 0;
+    for (; k >= 0 && t < 20; t += 1 / 60) { const z = 18 + 190 * t, f = (buque - z) / 190;
+      k = paso(c, 1 / 60, f > 0 ? { x: 0, y: 12, z, buque, falta: f } : null, pego, salta && t > salta);
+      assert.ok(Math.abs(c.d - ant) < 40, 'sin saltos'); ant = c.d; dMax = Math.max(dMax, c.d); assert.ok(c.d <= Math.max(0, buque - C.ANTES) + 1e-6, 'nunca encima del buque'); }
+    assert.equal(k, -1); near(c.d, 0); near(c.x, 3); near(c.y, 20); assert.ok(t < C.TOPE + 3); if (buque > 200 && !salta) assert.ok(dMax > 150);
+  }
+});
+test('RASANTE minijuego: dura mientras aciertes, y el primer error lo termina', async () => {
+  const L = await import('../src/core/ras_letras.js'), { RAS_JUEGO: J } = await import('../src/data/tuning.js'), A = await import('../src/core/aguante.js');
+  const vuela = (seg, toca) => { const j = L.crea(7, 0.3); for (let i = 0; i < seg * 60; i++) { const s = L.paso(j, 1 / 60, toca(j, i), (i * 0.37) % 1); if (s === 'fin') return { s: j.t, j }; } return { s: Infinity, j }; };
+  const bien = (j, i) => i % 2 === 0 && Math.abs(A.posAguja(j.f) - j.sec - L.zona(j.ac) / 2) < 0.06;
+  const largo = vuela(120, bien); assert.equal(largo.s, Infinity, 'pasa largo los 45 s de antes'); assert.ok(largo.j.ac > 60);
+  assert.ok(vuela(30, () => false).s < J.APAGA_S * J.LETRAS + 2, 'sin tocar se vacia');
+  const lejos = q => { q.gracia = 0; q.f = [0, 0.25, 0.5, 0.75].find(f => !A.toca(f, q.sec, L.zona(0))); };
+  const j = L.crea(7, 0.3); lejos(j); assert.equal(L.paso(j, 0.001, true), 'fin', 'errar termina');
+  const r = L.crea(7, 0.3); lejos(r); r.tOk = r.t; assert.notEqual(L.paso(r, 0.001, true), 'fin', 'el doble toque se perdona');
+  const h = L.crea(9, 0.3); lejos(h); assert.equal(L.paso(h, 0.001, true), 'erra', 'congelada perdona');
+  assert.ok(L.velJ(40) > L.velJ(5) && L.velJ(9999) === J.VEL_TOPE);
+});
+test('RASANTE minijuego: las piruetas arrancan y terminan derechas, sin saltos', async () => {
+  const { giroPir } = await import('../src/systems/rasJuego.js'), { RAS_JUEGO: J } = await import('../src/data/tuning.js');
+  for (const id of Object.keys(J.PIR)) { near(giroPir(id, 0), 0); assert.ok(Math.abs(giroPir(id, 1) - Math.round(giroPir(id, 1))) < 1e-9, id);
+    const n = Math.round(J.PIR[id].s * 60); for (let i = 0; i < n; i++) assert.ok(Math.abs(giroPir(id, (i + 1) / n) - giroPir(id, i / n)) < 0.08, id + ' salta'); }
+});
+test('LAS ISLAS: en el mapa se llega a TODOS los lugares, para los dos lados y en ronda', async () => {
+  const { lugarSigue } = await import('../src/core/viaje.js'), L = [0.1, 0.2, 0.2, 0.201, 0.5, 0.9].map((u, i) => ({ u, v: 0.3 + i * 1e-4 }));
+  for (const dir of [1, -1]) for (let ini = 0; ini < L.length; ini++) { const v = new Set(); let i = ini; for (let k = 0; k < L.length; k++) { i = lugarSigue(L, i, dir); v.add(i); } assert.equal(v.size, L.length); assert.equal(i, ini, 'vuelve al primero'); }
+  assert.equal(lugarSigue(L, -1, 1, 0.3), 4); assert.equal(lugarSigue(L, -1, -1, 0.3), 3); assert.equal(lugarSigue(L, -1, 1, 0.95), 0); assert.equal(lugarSigue(L, -1, -1, 0.05), 5); assert.equal(lugarSigue([], -1, 1), -1);
+});
+test('LAS ISLAS: el viaje rapido llega volando, por encima de los cerros y de los buques', async () => {
+  const { llegada, LLEGADA: K } = await import('../src/core/viaje.js');
+  const mar = llegada(0, 0, 1, () => -20); assert.deepEqual([mar.yaw, mar.alto], [1, K.ALTO]);
+  // un cerro de 300 m adelante (al norte): dobla y no trepa
+  const cerro = (x, z) => 20 + 300 * Math.exp(-(x * x + (z + 500) ** 2) / 40000), c = llegada(0, 0, 0, cerro); assert.ok(Math.abs(c.yaw) > 0.3 && c.alto <= cerro(0, 0) + K.COMODO);
+  // rodeado: por arriba de lo que tenga adelante
+  const pozo = (x, z) => Math.min(250, Math.hypot(x, z) * 0.5), p = llegada(0, 0, 0, pozo); assert.ok(p.alto >= 250 + K.ALTO);
+  for (const [f, q] of [[cerro, c], [pozo, p]]) for (let d = 0; d <= K.LEJOS; d += 10) assert.ok(f(Math.sin(q.yaw) * d, -Math.cos(q.yaw) * d) < q.alto - K.ALTO + 2, 'libre a ' + d);
+  // un buque alto en la linea, en todos los rumbos
+  const b = llegada(0, 0, 0, () => 0, (x, z, a) => Math.hypot(x, z) > 200 && a < 60); assert.ok(b.alto >= 60);
+});
+test('LA TIENDA: la oferta cambia volando, no por entrar y salir', async () => {
+  const { tiendaAlDia, TIENDA_ROTA_KM: KM } = await import('../src/data/banco_suelto.js'); let n = 0; const hacer = () => ['c' + n++];
+  let t = tiendaAlDia(null, 500, hacer); assert.deepEqual([t.cartas, t.nueva], [['c0'], false]);
+  assert.equal(tiendaAlDia(t, 500, hacer), t); assert.equal(tiendaAlDia(t, 500 + KM * 1000 - 1, hacer), t); assert.equal(n, 1);
+  t = tiendaAlDia(t, 500 + KM * 1000, hacer); assert.deepEqual([t.cartas, t.nueva, n], [['c1'], true, 2]);
+});
+test('LA COLUMNA DE AGUA (25/12): se atraviesa, no lastima; cerca, roza; por arriba o lejos, nada', async () => {
+  const art = await import('../src/systems/artilleria.js'), { plane } = await import('../src/core/state.js'), { run } = await import('../src/core/run.js'), { blanco } = await import('../src/core/blanco.js');
+  const { ARTILLERIA: { C45 } } = await import('../src/data/sistemas_buque.js');
+  const antes = [plane.x, plane.y, plane.vx, run.spd, { ...blanco }];
+  // una salva de verdad contra un avion quieto: cada columna que cruza se juzga corriendo el avion de costado
+  const cruza = (dx, y) => { art.reset(); Object.assign(blanco, { on: true, hundido: false, escapando: false, tipo: 'buque', z: 400, sistemas: [{ tipo: 'canon_45', nombre: 'MK8', estado: 'ok', x: 0, y: 0 }] });
+    Object.assign(plane, { x: 0, y: 6, vx: 0 }); run.spd = 90; const S = new Set(); let tiro = false;
+    for (let i = 0; i < 400; i++) { const c = art.snapshot().cols.filter(q => q.z > 14).sort((a, b) => a.z - b.z)[0]; if (c) { plane.x = c.x + dx; plane.y = y; }
+      const s = art.step(1 / 60, { pz: 14, activo: !tiro, k: 1 }); if (s === 'salva') tiro = true; if (s) S.add(s.cruza ? 'cruza' : s.golpe ? 'golpe' : s); }
+    return S; };
+  let S = cruza(1, 5); assert.ok(S.has('cruza') && !S.has('golpe'));
+  S = cruza((C45.r + C45.roce) / 2, 5); assert.ok(S.has('roce') && !S.has('golpe'));
+  S = cruza(0, C45.alto + 5); assert.ok(!S.has('cruza') && !S.has('golpe'));
+  art.reset(); [plane.x, plane.y, plane.vx, run.spd] = antes; Object.assign(blanco, antes[4]);
+});
+test('LA COLUMNA DE AGUA (25/12): el empujon corre lo mismo a cualquier cuadro por segundo, y termina', async () => {
+  const { empujon, pasoEmpujon } = await import('../src/core/cruce.js'), { COLUMNA: C } = await import('../src/data/tuning.js');
+  assert.equal(Math.sign(empujon(-2)), -1); assert.equal(Math.sign(empujon(2)), 1); assert.equal(Math.abs(empujon(0, -0.3)), C.EMPUJE);
+  for (const fps of [30, 60, 144]) { let v = empujon(1), x = 0, n = 0; while (v && n++ < 999) { const e = pasoEmpujon(v, 1 / fps); x += e.dx; v = e.v; } assert.equal(v, 0); near(x, C.EMPUJE * C.FRENA, 0.05); }
+});
+test('LA EXPLOSION EN EL CASCO (25/12): su reloj no salta al alejarse, y sin tope de tamaño se aclara', async () => {
+  const { correReloj, claro } = await import('../src/render/incendio.js'); const c = { e: 0, t: 0 }; let ant = 0;
+  for (let i = 1; i <= 120; i++) { const e = correReloj(c, i / 60, i > 20 && i < 60, 1); assert.ok(e >= ant && e - ant < 5.01 / 60 + 1e-9); ant = e; }   // (cerca y despues lejos: nunca vuelve atras)
+  assert.equal(claro(20, 30), 1); assert.ok(claro(60, 30) < claro(40, 30) && claro(40, 30) < 1);
+});
+
+// (25/12, el autor: "si los costados no aplican, no deberian tener color. Si aplican, tienen color") la zona pintada y la que vale son la misma
+test('rasante minijuego: toda la zona pintada vale, y un paso afuera no', async () => {
+  const L = await import('../src/core/ras_letras.js'), A = await import('../src/core/aguante.js');
+  for (const k of [1, 1.35]) for (const ac of [0, 6, 20]) for (const lado of [0, 0.02, 0.25, 0.5, 0.75, 0.98, 1, -1, 2]) {
+    const j = L.crea(7, 0.5, k), w = L.zona(ac, k);
+    j.ac = ac; j.sec = 0.3; j.gracia = 0; j.armado = true; j.t = 5;
+    const px = 3 / A.AGU.BARRA, meta = lado === -1 ? 0.3 - px : lado === 2 ? 0.3 + w + px : 0.3 + w * lado;
+    j.f = 0; for (let f = 0; f < 1; f += 0.0005) if (Math.abs(A.posAguja(f) - meta) < Math.abs(A.posAguja(j.f) - meta)) j.f = f;
+    const vio = j.f, sig = L.paso(j, 1 / 60, true, 0.5, k);
+    assert.equal(j.fVio, vio);
+    if (lado >= 0 && lado <= 1) assert.ok(sig === 'acierta' || sig === 'centro', `adentro ${lado} k${k} ac${ac}: ${sig}`);
+    else assert.equal(sig, 'fin', `afuera ${lado} k${k} ac${ac}`);
+  }
+});
+test('rasante y concentracion: elegir una carta no los toca, y pasar de buque los devuelve igual', async () => {
+  const R = await import('../src/systems/rasante.js'), C = await import('../src/systems/tempo.js');
+  const e = { inPlay: true, juego: true };
+  R.resetRasante(); R.tick(0.016, e); R.lanzar(7); R.tick(1, e);
+  const antes = R.foto(10); assert.ok(R.juego());
+  for (let i = 0; i < 200; i++) R.tick(0.016, { inPlay: false, quieto: true, juego: true });
+  assert.deepEqual(R.foto(10), antes);
+  R.resetRasante(); assert.ok(!R.active()); R.repon(antes, 0); assert.deepEqual(R.foto(0).on, true); assert.equal(R.tiempo(), antes.t);
+  R.tick(0.016, { inPlay: false }); assert.ok(!R.active()); R.resetRasante();   // (morir si lo apaga)
+  C.resetTempo(); C.llenar(2); C.toggle(2); C.tick(0.2, true, 0);
+  const c = C.foto(); for (let i = 0; i < 200; i++) C.tick(0.016, false, 0, 1, true);
+  assert.deepEqual(C.foto(), c); C.resetTempo(); C.repon(c); assert.deepEqual(C.foto(), c); C.resetTempo();
+});
+test('EL FONDO AL DOBLAR (25/12): igual hasta el 60% del tope, sin salto ni vuelta atras, y nunca lo pasa', async () => {
+  const { giroFondo, GIRO_TOPE } = await import('../src/core/fondo.js');
+  for (const tope of Object.values(GIRO_TOPE)) {
+    assert.equal(giroFondo(0, tope), 0); assert.equal(giroFondo(tope * 0.5, tope), tope * 0.5); let ant = 0;
+    for (let x = 1; x < 900; x++) { const y = giroFondo(x, tope); assert.ok(y >= ant && y - ant <= 1 + 1e-9 && y <= tope); assert.equal(giroFondo(-x, tope), -y); ant = y; }
+  }
+});
+test('EL HAZ DEL RADAR (25/12): de adelante hasta pasar el buque, de atras despues, y hundido no hay', async () => {
+  const { origenHaz, pasoHaz, HAZ, haz } = await import('../src/core/haz_radar.js'), PZ_ = 16, b = (z, hundido, on = true) => ({ on, z, zPrev: z, hundido });
+  assert.equal(origenHaz(b(0, false), PZ_), 'adelante');          // sin poner todavia (o sin buque): la flota, al fondo
+  assert.equal(origenHaz(b(900, false), PZ_), 'adelante'); assert.equal(origenHaz(b(PZ_, false), PZ_), 'adelante');
+  assert.equal(origenHaz(b(15.9, false), PZ_), 'atras'); assert.equal(origenHaz(b(-400, false, false), PZ_), 'atras');   // (terminado el escape, sigue atras)
+  assert.equal(origenHaz(b(300, true), PZ_), ''); assert.equal(origenHaz(b(-20, true), PZ_), '');
+  // en pantalla, los dos se abren al alejarse de la antena
+  const ancho = (V, z) => Math.tan(V.ang) * Math.abs(V.zc - z) / z;
+  assert.ok(ancho(HAZ.adelante, 20) > ancho(HAZ.adelante, 200)); assert.ok(ancho(HAZ.atras, 200) > ancho(HAZ.atras, 20));
+  assert.ok(HAZ.atras.zc < PZ_ && HAZ.atras.z0 > HAZ.atras.zc);
+  // el cambio: se apaga uno y recien ahi entra el otro; un salto de reloj lo pone de una
+  pasoHaz('adelante', 100); assert.equal(haz.k, 1); let t = 100, minimo = 1;
+  for (let i = 0; i < 60; i++) { t += 1 / 60; const h = pasoHaz('atras', t); minimo = Math.min(minimo, h.k); if (h.de === 'adelante') assert.ok(h.k < 1); }
+  assert.ok(haz.de === 'atras' && haz.k === 1 && minimo < 0.06);
+  for (let i = 0; i < 60; i++) pasoHaz('', t += 1 / 60); assert.ok(haz.de === '' && haz.k === 0);
+  pasoHaz('adelante', 2); assert.ok(haz.de === 'adelante' && haz.k === 1);
 });

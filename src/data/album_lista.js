@@ -115,6 +115,15 @@ export const NUEVAS = {
     name: 'CONOCER EL TERRENO',
     que: { es: 'Pasar rozando la tierra: cuanto más cerca de la loma, menos te ven.',
       en: 'Skim the ground: the closer to the hill, the less they see you.' } },
+  // (25/12, el autor: "el globo meteorologico tambien haria una estampita"). La fuente: argentina.gob.ar, nota de la Fuerza Aerea sobre los meteorologos en
+  // Malvinas (los comodoros García y Rabiolo y el suboficial mayor Cuervo). Que en la guerra se soltaran globos desde las islas NO esta verificado: no se dice
+  radiosonda: { sprite: { src: 'world/enemies/radiosonda', n: 3, fr: 1 }, grupo: 'inteligencia', de: [],
+    name: { es: 'EL GLOBO METEOROLÓGICO', en: 'THE WEATHER BALLOON' }, desc: '',
+    que: { es: 'Sube con una cajita que mide el aire. Contra el globo o la caja te rompés. Pasando por el medio cortás la cuerda y sumás puntos.',
+      en: 'It climbs with a small box that measures the air. Hit the balloon or the box and you crash. Fly between them to cut the string and score.' },
+    dato: { es: 'EL PRONÓSTICO DEL 1º DE MAYO', en: 'THE FORECAST FOR 1 MAY' },
+    historia: { es: 'El 30 de abril la niebla tapaba la costa y parecía que no se iba a poder volar. A las seis de la tarde los meteorólogos avisaron que desde media mañana se abría, y acertaron: el 1º de mayo la Fuerza Aérea entró en combate por primera vez. En Puerto Argentino, los observadores miraban el tiempo entre los bombardeos y lo mandaban al continente.',
+      en: 'On 30 April fog covered the coast and it looked as if nobody would fly. At six in the evening the meteorologists said it would clear from mid-morning, and they were right: on 1 May the Argentine Air Force went into combat for the first time. In Puerto Argentino, observers watched the weather between bombardments and sent it to the mainland.' } },
   concentracion: { ...obj('concentracion'), grupo: 'poderes', de: ['momentum1', 'momentum2', 'momentum3'],
     name: { es: 'LA CONCENTRACIÓN', en: 'CONCENTRATION' }, desc: '',
     que: { es: 'El mundo va más lento y vos apuntás a velocidad normal. Dura unos segundos.',
@@ -128,7 +137,7 @@ export const NUEVAS = {
 export const ORDEN_GUERRA = [':rasante', ':salitre', 'siliconado', ':frio', ':chancha', 'kc130', 'tanques',
   ':espoletas', 'brp', 'snakeye', 'soporte', 'bombaTrabada', 'metralla', 'colt', 'fallas',
   ':misil_exocet', ':radar_sue', 'itb', 'fideos', 'chafitas', 'bengalas',
-  ':radar', 'radarMalvinas', 'tampoco', 'tracker', 'guerraElec', 'terreno', 'mirage', 'fenix',
+  ':radar', 'radarMalvinas', 'tampoco', 'tracker', 'guerraElec', 'terreno', 'radiosonda', 'mirage', 'fenix',
   ':seadart', ':seacat', ':seawolf', ':sidewinder', ':antiaereo', ':eyeccion', 'concentracion', ':cabina_harrier', ':cabina_a4'];
 
 /** LOS AVIONES con estampita: los que tienen una historia de la guerra para contar. Los demas se vuelan igual. */

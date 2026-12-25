@@ -7,6 +7,7 @@
 // Recibe `selPlane` (que avion eligio el jugador — estado de menu, vive en game.js) y `viewMouse`
 // (resuelve la mira segun la camara — la camara sigue en game.js). El resto lo lee de los stores.
 
+import { engancheAviso } from '../core/enganche.js';
 import { flotar } from '../core/vaiven.js';
 import { costraHielo } from './escarcha.js';
 import { blanco } from '../core/blanco.js';
@@ -34,7 +35,8 @@ import { miraVuelo } from './miras.js';
 import { anchorSpray, drawSpray } from './rain.js';
 import { HORNO_VIEJO } from '../data/horno.js';
 import { PLANES, SHEET_NF, SHEET_FW, SHEET_FH, SHEET_BODY_H, SHEET3_FW, SHEET3_FH, SHEET4_FW, SHEET4_FH, SHEET4_K, bocasDe } from '../data/planes.js';
-import { motor, bocaNueva, bocaEncima, vueltaLista, enCamino, trompaEn, poseSuelta, finPose, cuerpoNuevo, posePoder, medioPoder, puntasPoder, actitud, poseActitud, puntasNuevas, girando } from './aviones_nuevos.js';
+import { motor, bocaNueva, bocaEncima, vueltaLista, enCamino, trompaEn, poseSuelta, finPose, cuerpoNuevo, posePoder, medioPoder, puntasPoder, actitud, poseActitud, puntasNuevas, sobreLaChapa, girando, estampaAvion } from './aviones_nuevos.js';
+import { upgrade } from '../core/upgrade.js';
 import { ANCLAS as ANCLAS_A4 } from '../data/anclas.js';
 import { ANCLAS_AVION } from '../data/anclas_aviones.js';
 import { ANCLAS_RAS } from '../data/anclas_ras.js';
@@ -371,6 +373,10 @@ export function tobera(x, y0, f, esc, forzar) {
 /** La intensidad de ESTE cuadro, suavizada. Sin la rampa, apretar turbo hacia SALTAR la llama de
  *  3 a 9 px en un cuadro y se leia como un parpadeo, no como una aceleracion. */
 let flameF = 0, toberaAz = 0, gasVisF = 0;
+let miraLibreUlt = null, engAct = null;
+/** Donde quedo la mira LIBRE en el ultimo cuadro (null si no hay mira) y el enganche de la concentracion que la corre (core/enganche.js). */
+export const miraLibre = () => { const m = miraLibreUlt; miraLibreUlt = null; return m; };   // (se lee una vez: sin un cuadro nuevo no hay mira)
+export const miraEnganche = st => { engAct = st; };
 let miraMezcla = 0, miraT = -1;   // la mira entre fija (0) y el cursor (1) — ver el final de drawPlane
 const MIRA_IR = 0.1, MIRA_VUELVE = 0.4;   // s: soltarse hacia el cursor / volver a fija
 /** La intensidad de la tobera de ESTE cuadro, para el escuadron: despegan con vos, a la par. */
@@ -851,8 +857,36 @@ const PARCHES = [
  *                horizontales mientras el ala se para, que es cuando mas se los mira.
  *  @param n      `nivel()` de core/desgaste.js — a 0 esta funcion no dibuja NADA
  */
+const PARCHE_Z = [0.42, 0.7, 0.3, 0.42, 0.9, 0.35, 0.55, 0, 0.3, 0.55, 0.62, 0.5];   // cuanto adelante del borde de atras del ala va cada uno (m)
+/** …SOBRE EL AVION NUEVO (25/12): los mismos doce, puestos en el ala de la pose que se dibujo y recortados contra el avion. */
+function parchesNuevos(mw, n) {
+  return sobreLaChapa(ctx, (x, punto, k) => {
+    const pon = (px0, py0, w, h, c) => { x.fillStyle = c; x.fillRect(px0, py0, w, h); };
+    PARCHES.forEach((p, i) => {
+      const a = (n - p.desde) / RAMPA; if (a <= 0 || i === 7) return;   // (el del estabilizador, no: no se sabe donde cae)
+      const al = Math.min(1, a), [cx, cy] = punto(p.u, PARCHE_Z[i]), [ex, ey] = punto(p.u + 0.1, PARCHE_Z[i]);
+      const w = Math.max(1, Math.round(p.w * mw * k * Math.min(1, Math.hypot(ex - cx, ey - cy) / Math.max(1, mw * k * 0.032)))), h = Math.max(1, Math.round(p.h * mw * k)), m = (ey - cy) / ((ex - cx) || 1);
+      // (pegado al ala: cada columna baja lo que baja el ala ahi) · SIN FORMA DE CUADRADO (25/12, el autor: "mejoralos tambien para que no se vean cuadrados"): el
+      // borde es mordido y las puntas se afinan; deja ver la chapa y la luz de abajo, y solo la costura y los remaches van firmes
+      const med = Math.max(1, (w - 1) / 2);
+      for (let j = 0; j < w; j++) {
+        const d = j - (w >> 1), q = Math.abs(j - (w - 1) / 2) / med, r1 = azarP(i, j), r2 = azarP(i, j + 40), top = cy - h / 2 + Math.max(-6, Math.min(6, m * d));
+        const come = p.tipo === 'mancha' ? q * q * h * 0.45 + r1 * 0.9 : (q > 0.99 ? h * 0.28 : 0) + (r1 > 0.72 ? 1 : 0), qx = Math.round(cx) + d;
+        const y0 = Math.round(top + come), y1 = Math.round(top + h - (p.tipo === 'mancha' ? q * q * h * 0.35 + r2 * 0.9 : r2 > 0.8 ? 1 : 0)), alto = Math.max(h < 2 ? 1 : 0, y1 - y0);
+        if (p.tipo === 'remaches') { if (j % 2 === 0) { x.globalAlpha = al * 0.7; pon(qx, Math.round(top + h / 2), 1, 1, PIEL.remache); } continue; }
+        if (!alto) continue;
+        if (p.tipo === 'mancha') { x.globalAlpha = al * (0.62 - 0.22 * q); pon(qx, y0, 1, alto, azarP(i, 0) < 0.5 ? PIEL.verde : PIEL.primer); if (r2 > 0.62) { x.globalAlpha = al * 0.35; pon(qx, y1, 1, 1, PIEL.hollin); } continue; }
+        x.globalAlpha = al * 0.5; pon(qx, y0, 1, alto, PIEL.chapa);
+        if (alto > 1 && r1 < 0.6) { x.globalAlpha = al * 0.35; pon(qx, y0, 1, 1, PIEL.brillo); }
+        if (alto > 1 && (j === 0 || j === w - 1 || j % 4 === 2)) { x.globalAlpha = al * 0.55; pon(qx, y1 - 1, 1, 1, PIEL.remache); }   // los remaches del borde
+      }
+    });
+  });
+}
+
 function parches(mw, mh, T, n, AN) {
   if (!(n > 0.001)) return;                       // celula recien salida de fabrica: no hay overlay
+  if (parchesNuevos(mw, n)) return;
   // LAS TRES VARAS SALEN DE LA HOJA QUE SE ESTA DIBUJANDO, no de constantes.
   //   punta  donde cae la punta del ala en la pose nivelada: el cero contra el que estan medidas
   //          las `v` de la tabla
@@ -1044,6 +1078,25 @@ export const siluetaAvion = () => silueta;
 // LA ESTELA ESTROBOSCOPICA DEL MOMENTUM (28/11, el autor: "debe tener un efecto motion blur / estroboscopico, y el
 // nivel 2 mas todavia"): el avion deja COPIAS donde estuvo —una cada TEMPO_ESTELA.PASO s de reloj de pared—, en frio y
 // apagandose. Se guarda la posicion de MUNDO y se proyecta con la camara de ahora: la estela es el camino del avion.
+// (25/12) LA COPIA YA FILTRADA, por vista del avion y por cuan desenfocada va: con `ctx.filter` en cada pase la maxima costaba 7 ms por cuadro. Se hornea una vez
+// en un lienzo chico, con aire alrededor para el desenfoque, y despues es un drawImage pelado
+const ESTELA_NIV = 5, estelaCopias = new Map(), estelaIds = new WeakMap(); let estelaId = 0;
+/** `W`x`H`: el tamaño en px del lienzo del juego; `px`: lo que se desenfoca la ultima, tambien en px. Devuelve { cv, ex, ey }: el lienzo y su aire, en
+ *  fracciones del ancho y del alto del avion. */
+function estelaCopia(img, sx, sy, sw, sh, W, H, niv, px) {
+  if (!estelaIds.has(img)) estelaIds.set(img, ++estelaId);
+  const Wq = Math.max(16, Math.ceil(W / 24) * 24), q = Wq / W, Hq = Math.round(H * q);   // (en pasos: la camara lo cambia de a poco y no hay que hornear por cuadro)
+  const id = [estelaIds.get(img), sx, sy, Wq, Hq, niv].join('|'); let c = estelaCopias.get(id);
+  if (c) { estelaCopias.delete(id); estelaCopias.set(id, c); return c; }   // (la ultima usada, al final)
+  const r = px * q * Math.pow(niv / (ESTELA_NIV - 1), 1.2), a = Math.ceil(Wq * 0.2 + r * 3), capa = document.createElement('canvas'), cv = document.createElement('canvas');
+  capa.width = cv.width = Wq + a * 2; capa.height = cv.height = Hq + a * 2;
+  const p = capa.getContext('2d'), g = cv.getContext('2d'); p.imageSmoothingEnabled = false; p.translate(a, a);
+  const nuevo = estampaAvion(p, img, sx, sy, sw, sh, Wq, Hq); if (!nuevo) dibujaHoja(p, img, sx, sy, sw, sh, 0, 0, Wq, Hq);
+  g.filter = (r > 0.3 ? `blur(${r.toFixed(1)}px) ` : '') + 'brightness(1.25) hue-rotate(160deg) saturate(0.6)'; g.drawImage(capa, 0, 0);
+  c = { cv, ex: a / Wq, ey: a / Hq };
+  if (nuevo || !upgrade('aviones')) { estelaCopias.set(id, c); if (estelaCopias.size > 40) estelaCopias.delete(estelaCopias.keys().next().value); }   // (con la hoja nueva todavia cargando no se guarda)
+  return c;
+}
 const estelaHist = [];   // [{x, y, d}], la mas nueva primero (d: metros de mundo recorridos al dejarla)
 let estelaReloj = 0, estelaBase = null, estelaDist = 0;   // (estelaBase: la transformada del mundo al entrar a drawPlane)
 // (16/12, el autor: "ni las note"): las copias solo se corrian de COSTADO, y volando derecho quedaban todas debajo del
@@ -1052,33 +1105,50 @@ let estelaReloj = 0, estelaBase = null, estelaDist = 0;   // (estelaBase: la tra
 function estelaMomentum(img, sx, sy, sw, sh, dW, dH, s, zP) {
   const nv = S.state === 'play' ? (run.tempoVisual || 0) : 0;
   if (!nv) { estelaHist.length = 0; estelaReloj = 0; return; }
-  const E = TEMPO_ESTELA, N = E.N[nv];
+  const E = TEMPO_ESTELA, h2 = nv === 2 ? run.tempoHondo || 0 : 0, va = l => (nv === 2 ? l[1] + (l[2] - l[1]) * h2 : l[nv]), Nf = va(E.N), N = Math.ceil(Nf);   // (25/12: a la MAXIMA se llega de a poco)
   const dtR = 0.3 * Math.min(0.05, (run.dtReal || 0.016) * (run.tempoRel || 1));   // (25/12) el reloj de pared por 0,3: el ritmo de las copias que aprobo el autor (el mundo iba a 0,3), sin atarlo a la escala
   estelaReloj += dtR;
   estelaDist += (run.spd || 0) * dtR * 0.3;
-  if (!estelaHist.length || estelaReloj >= E.PASO[nv]) {
-    estelaReloj = 0; estelaHist.unshift({ x: plane.x, y: plane.y, d: estelaDist });
-    if (estelaHist.length > N + 1) estelaHist.length = N + 1;
+  // (25/12, el autor, con una captura girando: "nunca tan separado, ahi entran como 3 aviones"): ademas del reloj manda la DISTANCIA — nunca mas de E.SEPARA de avion
+  // entre una y otra, ni entre la primera y vos. Si en un cuadro se corrio mas que eso, se siembran las del medio
+  const suelta = (x, y, d) => { estelaReloj = 0; estelaHist.unshift({ x, y, d }); if (estelaHist.length > N + 1) estelaHist.length = N + 1; };
+  if (!estelaHist.length) suelta(plane.x, plane.y, estelaDist);
+  else {
+    const h = estelaHist[0], L = Math.hypot(plane.x - h.x, plane.y - h.y), n = Math.min(N, Math.floor(L / (E.SEPARA * dW / s.k)));
+    if (n) for (let i = 1; i <= n; i++) suelta(h.x + (plane.x - h.x) * i / n, h.y + (plane.y - h.y) * i / n, h.d + (estelaDist - h.d) * i / n);
+    else if (estelaReloj >= va(E.PASO)) suelta(plane.x, plane.y, estelaDist);
   }
   const m = ctx.getTransform(), a0 = ctx.globalAlpha, op0 = ctx.globalCompositeOperation;
-  for (let i = Math.min(N, estelaHist.length - 1); i >= 1; i--) {
-    const h = estelaHist[i], z = zP - Math.min(E.ATRAS, (estelaDist - h.d) * E.ATRAS_K);
-    if (z < 4) continue;
-    const q = proj(h.x, h.y, z);
-    const dx = q.x - s.x, dy = q.y - s.y, sc = q.k / s.k;
-    if (dx * dx + dy * dy < 1 && Math.abs(sc - 1) < 0.02) continue;   // quieto: no hay estela que mostrar
-    const b = estelaBase || m;
+  // (25/12, el autor: "cerca del avion queda nitido y de a poco va quedando difuminado a medida que va quedando atras… gaussiano de movimiento"): cada copia
+  // se reparte en PASES a lo largo de su propio camino (el corrido) y se desenfoca, las dos cosas segun cuan atras esta (`u`)
+  const b = estelaBase || m, ult = estelaHist.length - 1;
+  const pone = f => {   // la transformada de la copia numero `f` (con decimales: entre dos). false: no hay que dibujarla
+    const c = Math.max(0, Math.min(ult, f)), i0 = Math.floor(c), h = estelaHist[i0], h1 = estelaHist[Math.min(ult, i0 + 1)], k = c - i0;
+    const z = zP - Math.min(E.ATRAS, (estelaDist - (h.d + (h1.d - h.d) * k)) * E.ATRAS_K); if (z < 4) return false;
+    const q = proj(h.x + (h1.x - h.x) * k, h.y + (h1.y - h.y) * k, z), dx = q.x - s.x, dy = q.y - s.y, sc = q.k / s.k;
+    if (dx * dx + dy * dy < 1 && Math.abs(sc - 1) < 0.02) return false;   // quieto: no hay estela que mostrar
     ctx.setTransform(m.a * sc, m.b * sc, m.c * sc, m.d * sc, m.e + b.a * dx + b.c * dy, m.f + b.b * dx + b.d * dy);
-    const k = 1 - (i - 1) / N;
-    ctx.filter = 'brightness(1.25) hue-rotate(160deg) saturate(0.6)';
-    ctx.globalCompositeOperation = 'source-over';
-    ctx.globalAlpha = a0 * E.ALFA[nv] * k;
-    dibujaHoja(ctx, img, sx, sy, sw, sh, -dW / 2, -dH / 2, dW, dH);
-    ctx.globalCompositeOperation = 'lighter';   // el brillo: la copia se suma a lo de atras
-    ctx.globalAlpha = a0 * E.BRILLO[nv] * k;
-    dibujaHoja(ctx, img, sx, sy, sw, sh, -dW / 2, -dH / 2, dW, dH);
+    return true;
+  };
+  // (la numero 0, la recien soltada, solo si ya te corriste de ella: derecho queda debajo del avion y no suma)
+  const lejos0 = Math.hypot(plane.x - estelaHist[0].x, plane.y - estelaHist[0].y) > E.SEPARA * 0.4 * dW / s.k;
+  for (let i = Math.min(N, ult); i >= (lejos0 ? 0 : 1); i--) {
+    const k = Math.min(1, Math.max(0, 1 - (i - 1) / Nf)), u = Math.max(0, Math.min(1, (i - 1) / Math.max(1, Nf - 1))), n = 1 + Math.round((E.PASES - 1) * u);
+    if (k <= 0) continue;
+    const e = Math.hypot(b.a, b.b), co = estelaCopia(img, sx, sy, sw, sh, dW * e, dH * e, Math.round(u * (ESTELA_NIV - 1)), E.DESENFOQUE * e), ax = co.ex * dW, ay = co.ey * dH;
+    const copia = () => ctx.drawImage(co.cv, -dW / 2 - ax, -dH / 2 - ay, dW + ax * 2, dH + ay * 2);
+    for (let j = 0; j < n; j++) {
+      if (!pone(i + (n > 1 ? (j / (n - 1) - 0.5) * E.CORRIDO * u : 0))) continue;
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = a0 * va(E.ALFA) * k / Math.pow(n, 0.75);
+      copia();
+      if (j !== n >> 1) continue;
+      ctx.globalCompositeOperation = 'lighter';   // el brillo: la copia se suma a lo de atras
+      ctx.globalAlpha = a0 * va(E.BRILLO) * k * (1 - 0.5 * u);
+      copia();
+    }
   }
-  ctx.filter = 'none'; ctx.globalAlpha = a0; ctx.globalCompositeOperation = op0; ctx.setTransform(m);
+  ctx.globalAlpha = a0; ctx.globalCompositeOperation = op0; ctx.setTransform(m);
 }
 
 /** La mira del cañon se guarda por el buque (ver drawPlane): blanco en el mar adelante y el mouse quieto. No en la
@@ -1635,6 +1705,7 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
     funde('h9', hoja9D, sx9, sy9, n9, n9, -dW9 / 2, -dH9 / 2, dW9, dH9, 0);
     drawBorde(ctx, hoja9D, sx9, sy9, n9, n9, -dW9 / 2, -dH9 / 2, dW9, dH9);
     silueta = { img: hoja9D, sx: sx9, sy: sy9, sw: n9, sh: n9, dx: -dW9 / 2, dy: -dH9 / 2, dw: dW9, dh: dH9, m: ctx.getTransform(), t: performance.now() };
+    if (nivel() > 0.001) parchesNuevos(spW, nivel());   // (los remiendos no se borran al girar)
     dibujarCarga(pl, 8, sx9, sy9, n9, n9, dW9, dH9);
     if (inv9) silueta = cuerpoNuevo(silueta);
     finPose();
@@ -1661,6 +1732,7 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
     // (9/12, el autor: "cuando las alas estan congeladas y hago freno o este efecto las alas dejan de estar congeladas"):
     // el hielo va en TODAS las ramas de dibujo, no solo en la de la hoja base
     if ((run.hielo || 0) > 0.04) costraHielo(ctx, imgTV, sxT, syT, FWt, FHt, dWt, dHt, run.hielo);
+    if (nivel() > 0.001) parchesNuevos(spW, nivel());   // (los remiendos no se borran al girar)
     dibujarCarga(pl, h6 ? 5 : 3, sxT, syT, FWt, FHt, dWt, dHt);
     finPose();
     if (!pl.sinTobera && bocaNueva(ctx)) tobera(0, 0, ff, spW / 84 * 2.4, true);   // UPGRADE: girando la turbina sigue prendida
@@ -1687,6 +1759,7 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
     funde(rtPasillo ? 'h8' : 'h7', imgRT, sxR, syR, FWr, FHr, -spW / 2, -spH / 2, spW, spH, rotAp);
     drawBorde(ctx, imgRT, sxR, syR, FWr, FHr, -spW / 2, -spH / 2, spW, spH);
     if ((run.hielo || 0) > 0.04) costraHielo(ctx, imgRT, sxR, syR, FWr, FHr, spW, spH, run.hielo);   // (9/12: el rolido tambien)
+    if (nivel() > 0.001) parchesNuevos(spW, nivel());   // (los remiendos no se borran al girar)
     dibujarCarga(pl, rtPasillo ? 7 : 6, sxR, syR, FWr, FHr, spW, spH);
     if (actN) { silueta = cuerpoNuevo({ img: imgRT, sx: sxR, sy: syR, sw: FWr, sh: FHr, dx: -spW / 2, dy: -spH / 2, dw: spW, dh: spH, m: ctx.getTransform(), t: performance.now() }); finPose(); }
     const frenaN = actN && run.mv === 'cobra' ? (run.mvCobra || 0) : 0;   // (en la cobra, a fondo, como en su hoja)
@@ -1986,10 +2059,12 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
   // (30/11, el autor: "la mira del mouse desaparecio, si empiezo a mover el mouse no esta… en el Sheffield"): con el
   // MOUSE MOVIENDOSE la mira vuelve aunque haya buque — en el Sheffield el blanco esta prendido casi toda la mision y el
   // mouse se quedaba sin mira. Quieto, se guarda como antes y manda la marca del barco.
+  miraLibreUlt = null;
   const miraBuque = miraPorBuque(viewMouse().on);   // tambien ardiendo: el final no lleva mira
   // …ni mientras se apunta la bomba o los tanques (27/9): la marca de donde caen cae justo ahi
   // adelante y la mira del cañon la tapaba entera
-  if (S.state === 'play' && !miraBuque && !run.apuntaBomba && !run.apuntaTanque) {
+  // (25/12: …ni en el minijuego del RASANTE: el avion tira solo y la mira caia sobre las letras)
+  if (S.state === 'play' && !miraBuque && !run.apuntaBomba && !run.apuntaTanque && !run.rj) {
     const vm = viewMouse();
     // MIRA FIJA: acompaña al CABECEO — si la trompa sube, el punto de mira sube; si pica, baja.
     // Se corre el punto en coordenadas de MUNDO (no en pantalla) para que la perspectiva lo
@@ -2016,8 +2091,15 @@ export function drawPlane(selPlane, viewMouse, camScale, ras, dz) {
     // con dos rayitas (21/11: la grande tapaba lo que viene). El tamaño sigue a `em`: mouse → entera, quieto → mitad
     // (3/12, el autor: "la mira se agranda unicamente si moves el mouse; quieto vuelve al estilo joystick aunque estes en
     // teclado, la idea quiza es usar solo teclado"): con teclado igual que con joystick — a la mitad, y entera con el mouse
-    const tam = MIRA_SIZE * (0.5 + 0.5 * em);
-    if (!miraVuelo(pl.key, cfg.mira, c.x, c.y, tam, 0.7 + 0.2 * em)) {
+    miraLibreUlt = { x: c.x, y: c.y };
+    // (25/12, la concentracion) enganchada: va sobre el blanco, y al llegar se cierra de un golpe
+    const ek = engAct ? engAct.k : 0; if (ek > 0) { c.x = engAct.sx; c.y = engAct.sy; }
+// (25/12, el autor: "cada vez que voy autoapuntando… se tiene que engrosar y agrandar y despues achicar… mira grande, mira chica, que se ajusta y se
+    // afina"): `av` 1 → 0. Enganchada queda algo mas gruesa que suelta: es la misma mira estampada corrida, no otra
+    const av = ek > 0 ? engancheAviso(engAct) : 0, gr = ek > 0 ? 0.25 + 1.15 * av : 0;
+    const tam = ek > 0 ? Math.round((MIRA_SIZE * (0.62 + 0.38 * em) * (1 + 1.7 * av)) * 2) / 2 : MIRA_SIZE * (0.5 + 0.5 * em);
+    if (gr) for (const [i, j] of [[-gr, 0], [gr, 0], [0, -gr], [0, gr]]) miraVuelo(pl.key, cfg.mira, c.x + i, c.y + j, tam, 0.85);
+    if (!miraVuelo(pl.key, cfg.mira, c.x, c.y, tam, Math.min(1, 0.7 + 0.2 * em + 0.3 * ek))) {
       ctx.globalAlpha = 0.7;
       px(c.x - 5, c.y, 3, 1.5, P.accent); px(c.x + 3, c.y, 3, 1.5, P.accent);
       px(c.x, c.y - 5, 1.5, 3, P.accent); px(c.x, c.y + 3, 1.5, 3, P.accent);

@@ -30,6 +30,8 @@ function silueta(clave, archivo, buque) {
   const rot = palas.map(([rx, , rz, R, n]) => { const L = []; for (let i = 0; i < n; i++) { const a = Math.PI / 4 + i * 2 * Math.PI / n, c = Math.cos(a), s = Math.sin(a), an = R * 0.045, ox = -rz, oy = rx, R2 = R * 0.86; L.push([[ox - s * an, oy + c * an], [ox + c * R2 - s * an, oy + s * R2 + c * an], [ox + c * R2 + s * an, oy + s * R2 - c * an], [ox + s * an, oy - c * an]].map(([x, y]) => [r3((x - cx) / lado), r3((y - cy) / lado)]).flat()); } return L; }).flat();
   return { ...(rot.length ? { r: rot } : {}), w: r3((x1 - x0) / lado), h: r3((y1 - y0) / lado), l: loops, palas };
 }
+// DE COSTADO (25/12, la lamina del misil contra la bomba): LADO=a4c,supere__exocet node tools/siluetas.js  las imprime, y no escribe nada
+if (process.env.LADO) { for (const k of process.env.LADO.split(',')) { const { w, h, l } = silueta(k, M + k + '.js', true); console.log(`  ${k}: {w:${w},h:${h},l:${JSON.stringify(l)}},`); } process.exit(0); }
 const out = {}; for (const k of AV) out[k] = silueta(k, M + k + '.js', false);
 for (const k in BU) if (BU[k] !== 'cv') out[k] = silueta(BU[k], M + BU[k] + '.js', true); else if (process.env.CV) out[k] = silueta('cv', path.resolve(process.env.CV), true);
 const previo = fs.existsSync(VIEJO) ? fs.readFileSync(VIEJO, 'utf8') : '';

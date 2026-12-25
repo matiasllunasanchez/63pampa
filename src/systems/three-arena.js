@@ -223,7 +223,7 @@ function palette(w) {
 
 /** Un frame del arena. `w` trae el estado del avion, la paleta y seaH. false ⇒ no hay 3D. */
 export function frame(w) {
-  A3.on = false; A3.islasPasillo = false;
+  const seguidos = A3.seguidos | 0; A3.on = false; A3.islasPasillo = false; A3.seguidos = 0;
   // LA ESCENA SE COMPARTE con la fase PASADA (SPEC_MODO_PASADA §3): es el mismo mar, el mismo
   // buque y la misma camara puesta donde esta el avion. Lo que cambia entre las dos fases es el
   // reglamento, que vive en los sistemas — este modulo solo recibe un avion y lo dibuja.
@@ -305,7 +305,7 @@ export function frame(w) {
     islas3d.frame(A3.cam, w, A, res);
     if (fino) { islas3d.agranda(fk); fino.crear(A3.scene, islas3d.uniforms(), DET_AMP_GLSL, islasCam.RENDER_W, islasCam.RENDER_H); fino.frame(rr, dtI * (w.vel || 0), { avion: A.pos, ras: Math.max(0, 1 - (py - Math.max(islasSuelo(px, pz), 0)) / 14), viento: Math.hypot(...vientoMapa()), pista: islasPista(), cosas: teatroEscena(), mundo }); islas3d.ver(false); fino.ver(true); avion3d.pintura(fino.uniforms()); pista3d.luz(fino.luzPista()); }
     A3.scene.matrixWorldAutoUpdate = false; ubicaVisibles(A3.scene, false); rr.render(A3.scene, A3.cam); A3.scene.matrixWorldAutoUpdate = true;
-    A3.on = true;
+    A3.on = true; A3.seguidos = avion3d.enCamino() ? 0 : seguidos + 1;
     return true;
   }
   A3.sea.visible = true;
@@ -468,6 +468,8 @@ function mirarCam(A) {
 // ---------- interfaz para el juego ----------
 export function available() { return has3D && !A3.failed; }
 export function isOn() { return A3.on; }
+/** ¿LAS ISLAS YA SE VEN ENTERAS? (25/12): tres cuadros seguidos dibujados y ninguna malla en camino. El velo de entrada (game.js `velo`) espera esto. */
+export const asentado = () => !available() || A3.seguidos >= 3;
 const ESPEJO_W = 64, ESPEJO_H = 128;   // el cuadro de atras: los dos espejos (altos, 1:4) se reparten su mitad izquierda y derecha
 function espejoAtras(rr, w, A) {
   if (!A3.espejoRT) {

@@ -114,7 +114,7 @@ export function crear(escena) {
   R.mira.renderOrder = 7; R.mira.frustumCulled = false; R.mira.visible = false;
   escena.add(R.mira);
   // EL ARO DE LA CAIDA (27/11): un anillo plano en el suelo donde cae la bomba (islas.js `aro`), con una cruz al centro.
-  // AMARILLO si cae armada —el de la mira—, ROJO si se soltaria tan bajo que la espoleta no arma
+  // Del color de la mira (25/12): gris todavia no, blanco preparate, verde soltá
   const ga = new THREE.RingGeometry(9, 11.5, 48); ga.rotateX(-Math.PI / 2);
   R.aro = new THREE.Mesh(ga, new THREE.MeshBasicMaterial({ color: 0xe8a33d, fog: false, depthTest: false, transparent: true, opacity: 0.9, side: THREE.DoubleSide }));
   const gc = new THREE.BufferGeometry();
@@ -130,8 +130,8 @@ export function frame(lista, visible, mira = null, zoom = 1, dt = 1 / 60, medio 
   if (!R.puntos) return;
   R.aro.visible = visible && !!aro;
   if (aro) {
-    const late = aro.armada ? 0.65 + 0.35 * Math.abs(Math.sin(performance.now() / 160)) : 0.85;
-    const col = aro.armada ? 0xe8a33d : 0xff4a3a;
+    const late = aro.est === 2 ? 0.65 + 0.35 * Math.abs(Math.sin(performance.now() / 160)) : aro.est ? 1 : 0.7;
+    const col = [0xaab8bf, 0xffffff, 0x3dff5e][aro.est || 0];
     R.aro.material.color.setHex(col); R.aroCruz.material.color.setHex(col);
     R.aro.material.opacity = late; R.aro.position.set(aro.x, aro.y, aro.z);
   }

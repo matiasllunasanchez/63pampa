@@ -334,7 +334,7 @@ function olaAlLado() {
 /** EL VIDRIO SECO al salir (17/12, el autor via DEMO: en la pista, quieto, ya tenia gotas — las de la salida anterior a ras) */
 export function vidrioSeco() { gotas.length = 0; racimos.length = 0; salpicones.length = 0; furia = 0; lavaUlt = 0; vidrioSecoLluvia(); salpiconSeco(); baldazoSeco(); }
 /** El agua del vidrio: la de volar bajo, la de la nube y, con UPGRADE, la de la lluvia. */
-export function drawLavado(k, luz = 1) { lavado(k, luz); if (upgrade('lluvia')) { drawVidrioLluvia(luz); drawSalpiconOla(luz, olaBulto); if ((run.sal || 0) > 0.03) preparaBaldazo(); drawBaldazo(); } }
+export function drawLavado(k, luz = 1) { lavado(k, luz); if (upgrade('lluvia')) { drawVidrioLluvia(luz); drawSalpiconOla(luz, olaBulto); if ((run.sal || 0) > 0.03) preparaBaldazo(); } drawBaldazo(); }
 function lavado(k, luz) {
   const moja = run.mojaK || 0, nube = run.nubeK || 0, sil = !!run.siliconado;
   const lava = k || 0;   // el lavado de la sal (run.lavaK)

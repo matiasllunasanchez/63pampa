@@ -51,7 +51,7 @@ export const controles = (lista, vivo = null) => vivo && lista.includes(vivo) ? 
  *  2 el R3 y hacia donde va), sin el R3 suelto al lado. `dir`: hacia donde se pide, si no es la de la accion. */
 export function enVivo(gl, dir) {
   const i = gl ? gl.findIndex(g => g.k === 'stick' && g.lado === 'R' && g.mantiene && g.clic) : -1; if (i < 0) return gl;
-  const d = dir || (gl[i].dirs || [])[0] || 'u', ry = padInfo.ry || 0, est = padInfo.r3 ? ((d === 'd' ? ry > 0.3 : ry < -0.3) ? 2 : 1) : 0;
+  const d = dir || (gl[i].dirs || [])[0] || 'u', ry = padInfo.ry || 0, rx = padInfo.rx || 0, est = padInfo.r3 ? ((d === 'd' ? ry > 0.3 : d === 'r' ? rx > 0.3 : d === 'l' ? rx < -0.3 : ry < -0.3) ? 2 : 1) : 0;
   return gl.filter((g, j) => !(j === i + 1 && g.k === 'hombro')).map((g, j) => j === i ? { ...g, dirs: [d], gestoR: true, est } : g);
 }
 /** Prende los dibujos (no las palabras ni las barritas): lo que se esta apretando. */

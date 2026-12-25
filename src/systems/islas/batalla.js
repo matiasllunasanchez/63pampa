@@ -7,7 +7,7 @@
 // cae. EL QUE CAE queda en el suelo, y si es un herido lo van a buscar los camilleros. TU PASADA clava a los que tenes abajo un rato.
 //
 // APARTE DEL TEATRO A PROPOSITO: con azar propio (el resto de las islas se arma igual que siempre) y sin eventos de puntos.
-import { BATALLAS, COSAS, TEMPLE, PELEA as P } from '../../data/islas_batallas.js';
+import { BATALLAS, COSAS, TEMPLE, BANDERA_POZOS, PELEA as P } from '../../data/islas_batallas.js';
 import * as mundo from './mundo.js';
 
 const ASOMA = 1.9, ABAJO = 4.4, ZANCADA = 1.7;   // (los de soldados.js: cuanto se hunde en el pozo, y los metros por ciclo de carrera)
@@ -45,8 +45,9 @@ export function crear() {
         // (de este a oeste mirando al ataque: asi el parapeto alto, que va a la izquierda del recorrido, queda adelante)
         const pts = [B.en(s + q, l - 7), B.en(s - q, l), B.en(s + q, l + 7)];
         B.pozos.push({ s, l, k }); B.trincheras.push({ pts });
-        const [x, z] = B.en(s + 5, l + 9);
-        B.banderas.push({ x, z, g: alto(x, z), bando: 'arg', esc: i === (n >> 1) ? 0.8 : 0.42, fase: rnd() * 6.283 });
+        // (25/12, el autor: "no puede haber banderas super impecables en cualquier lado": una cada BANDERA_POZOS pozos, contando desde el del medio, y gastada)
+        const [x, z] = B.en(s + 5, l + 9), fase = rnd() * 6.283, m = i - (n >> 1);
+        if (m % BANDERA_POZOS === 0) B.banderas.push({ x, z, g: alto(x, z), bando: 'arg', esc: m ? 0.42 : 0.8, fase, estado: ['rota', 'jirones', 'agujereada'][(k + B.banderas.length) % 3], sem: 20 + k * 10 + i });
       }
     });
     // ---- LOS NUESTROS: los del mortero, los del 105, las ametralladoras en su nido, el jefe, el de la radio, los que acarrean, y los pozos ----

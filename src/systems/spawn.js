@@ -1012,7 +1012,7 @@ if (typeof window !== 'undefined') window.__olaGiganteDbg = () => JSON.stringify
 const soloPermitido = () => (run.soloMar === 'ola' ? ['ola'] : run.soloMar ? ['ola', 'birds'] : listaCon(val('solo', null), nivelEst()));
 let rasFalta = 0, rasGx = null, rasOn = false;
 function corridaRasante(dt) {
-  const on = rasante.active() && rasante.libre();
+  const on = rasante.corrida();
   if (!on) { rasOn = false; return false; }
   if (!rasOn) { rasOn = true; rasFalta = RAS_CORRIDA.LLEGADA; rasGx = plane.x; }   // el aire de la llegada
   // LA ZONA DEL BUQUE (16/12, RAS_LIBRE.BUQUE): con el blanco adelante a menos de ZONA, la corrida no siembra — queda el buque

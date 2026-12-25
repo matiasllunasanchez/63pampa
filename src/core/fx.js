@@ -795,7 +795,7 @@ export function derribar(av, tipo, look) {
   if (explota) { explodeAt(o.x, o.y, o.z, true, true, true); estallidoAvion(o.x, o.y, o.z, { vz: upgrade('explosiones') ? Math.max(D.VZ, run.spd * 0.97) : D.VZ, esc: 0.8, esquirlas: 0.8, meteoros: 1 }); }
   else if (!seco) { boom(0.18, true); chispazoFuego(o); impacta(o.x, o.y, PZ + 2, 'choque', 1, o); }
   obstacles.push(o);
-  if (claveDe(look) && !seco) { o.wz = run.dist + PZ; o.d0 = run.dist; o.vw = run.spd; }
+  if (claveDe(look) && !seco) { o.wz = run.dist + PZ; o.d0 = run.dist; o.vw = o.vwBase = run.spd; soltarPedazo(o, Math.round(D.GOLPE * (explota ? 1.6 : 1))); }
   // (23/12, UPGRADE) el golpe que lo rompe se lleva una parte: un ala o la deriva, y de ese lado rola
   if (explota) { const d = Math.random(); if (d < 0.7) pierde(o, dir > 0 ? 'der' : 'izq', 0.35 + d * 0.5, { x: dir * 8, y: 8, z: -4 }); else pierde(o, 'cola', 1, { x: -dir * 5, y: 10, z: -5 }); }
   return o;
@@ -820,7 +820,7 @@ function stepDerribado(o, dt) {
   // (25/12, el autor: "arrastro el avion que acababa de morir hacia el otro avion anterior") …MIENTRAS LA CAMARA VA PARA ADELANTE. Cuando vuelve a buscar al
   // que venia atras (game.js, el rebobinado) copiaba esa marcha y se iba para atras con ella: ahi se suelta (`libre`) y cae en su lugar, con lo que traia
   if (o.wz != null) { const v = dt > 0 ? (run.dist - o.d0) / dt : 0; o.d0 = run.dist; if (v < 0) o.libre = o.lejos = true;
-    if (o.libre) o.vw *= Math.exp(-D.FRENA * dt); else o.vw = v + D.VZ * 1.6; o.wz += o.vw * dt; o.z = o.wz - run.dist - o.vz * dt; }
+    if (o.libre) o.vw *= Math.exp(-D.FRENA * dt); else o.vw = Math.max(v + D.VZ * 1.6, (o.vwBase || 0) * D.SUYA); o.wz += o.vw * dt; o.z = o.wz - run.dist - o.vz * dt; }
   o.x += o.vx * dt; o.y += o.vy * dt; o.z += o.vz * dt;
   o.roll += o.dir * D.ROLL * (o.seco ? 0.3 : 1) * dt;   // el seco planea: rola apenas
   // EL FUEGO Y EL HUMO: llamas pegadas al avion y la columna negra que deja atras (el seco no arde)
@@ -834,6 +834,8 @@ function stepDerribado(o, dt) {
     const B = EA.METEOROS.BOCANADA;
     while (o.humoT >= EA.METEOROS.HUMO_CADA) { o.humoT -= EA.METEOROS.HUMO_CADA; lugarLiviano(1); bocanada(o.x, o.y, o.z, B.R0 * 1.6, B.R1 * 1.8, B.VIDA * 1.2, true); }
   }
+  // SE VA DESINTEGRANDO: los pedazos quedan atras con el mundo (25/12)
+  if (o.wz != null && !o.seco) { o.pedT = (o.pedT || 0) + dt * D.PEDAZOS; while (o.pedT >= 1) { o.pedT--; soltarPedazo(o, 1); } }
   const wz = run.dist + o.z;
   const tierra = esTierraEn(o.x, wz);
   const suelo = tierra ? alturaSuelo(o.x, wz) + 0.5 : 1;

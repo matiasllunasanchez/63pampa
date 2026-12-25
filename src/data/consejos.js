@@ -20,7 +20,7 @@ export const CONSEJOS = [
   { id: 'ras', voz: 'pichon', modos: SUELTOS, txt: 'cons_ras', no: PISO },
   { id: 'turbo', voz: 'pichon', modos: SUELTOS, txt: 'cons_turbo', no: ['death_sidewinder'], justo: c => RADAR.includes(c.causa) },   // (con el Sidewinder ya lo dice el por que)
   { id: 'poderes', voz: 'pichon', modos: SUELTOS, txt: { survival: 'cons_poderesPatria', cycle: 'cons_poderesCiclo' } },   // (en el CICLO la Chancha no se paga)
-  { id: 'base', voz: 'turco', modos: SUELTOS, txt: 'cons_base', justo: c => c.fallas },
+  { id: 'base', voz: 'turco', modos: SUELTOS, txt: 'cons_base', accion: 'base', justo: c => c.fallas },
   { id: 'alarma', voz: 'turco', modos: SUELTOS, txt: 'cons_alarma', justo: c => RADAR.includes(c.causa) },
   { id: 'chancha', voz: 'turco', modos: SUELTOS, txt: 'cons_chancha', justo: c => SECO.includes(c.causa) },
 ];

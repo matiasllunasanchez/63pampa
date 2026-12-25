@@ -267,7 +267,7 @@ function polvoDelCampo(dv) {
   while (huella.length && (huella[0].wz < dv - 2 || huella[huella.length - 1].wz > wz + 1)) huella.shift();
   const u = huella[huella.length - 1]; if (!u || wz - u.wz > 0.4) huella.push({ wz, x: plane.x, p: piso, f: tierra && volando() && !enLaPista(plane.x, PZ) ? Math.max(0, Math.min(1, (5.5 - (plane.y - piso)) / 3.5)) : 0 });
   vE.fill(0); let j = 0;
-  for (let i = 0; i < N_EST; i++) { while (j < huella.length - 1 && huella[j + 1].wz - dv <= i) j++; const a = huella[j]; if (!a) continue; vE[i * 4] = a.x; vE[i * 4 + 1] = a.wz - dv > i + 1.5 ? 0 : a.f; vE[i * 4 + 3] = 1; }
+  for (let i = 0; i < N_EST; i++) { while (j < huella.length - 1 && huella[j + 1].wz - dv <= i) j++; const a = huella[j]; if (!a) continue; vE[i * 4] = a.x + correEstela(i); vE[i * 4 + 1] = a.wz - dv > i + 1.5 ? 0 : a.f; vE[i * 4 + 3] = 1; }
   return piso;
 }
 function pintaParedes(mat, bendW, campo) {
@@ -346,6 +346,10 @@ export function alturaMarNuevo(wx, wz, t, olas, dv, clima) {
   for (let i = 0; i < olas.length; i++) { const o = olas[i], b = olaBump(o, wx - (o.x || 0), dv + o.z - wz); s += b; if (b / o.h > fr) fr = b / o.h; }
   return 1 + (seaH(wx, wz, t, clima) - 1) * cuantoFondo(fr) + s;
 }
+// LA ESTELA SALE DERECHA DEL AVION (25/12, el autor: "las lineas de atras del avion en el agua estan yendo cada una para cualquier lado"). La camara
+// sigue al avion al 86 %: volando a un costado lo mira corrida y la perspectiva abria la estela en diagonal, con un brazo parado y el otro acostado.
+// Se corre a `z` lo que falta para verla desde atras del avion; el camino de los virajes queda. Con el poder no: su camara es otra (rociada_ras.js)
+export const correEstela = (z, x = plane.x, zP = PZ) => (Math.abs(run.t - run.rocioRasT) < 0.15 ? 0 : (x - cam.x) * (z / zP - 1));
 // LA ESPUMA QUE FLOTA: se arma una vez por cuadro de lo que ya existe (la estela, las columnas de agua y los piques)
 const vE = new Float32Array(N_EST * 4), vPu = new Float32Array(N_EST * 2), vA = new Float32Array(MAX_AROS * 4);
 function espumaQueFlota(piques, dv) {
@@ -356,8 +360,8 @@ function espumaQueFlota(piques, dv) {
     const a = wake[j]; if (!a) { vE[i * 4] = plane.x; vE[i * 4 + 3] = 1; continue; }
     const b = wake[Math.min(j + 1, wake.length - 1)], u = b.z > a.z ? Math.max(0, Math.min(1, (i - a.z) / (b.z - a.z))) : 0;
     const hay = i < wake[0].z - 3 ? 0 : i > wake[wake.length - 1].z + 1.5 && i < PZ - 1 ? 0 : 1;
-    vE[i * 4] = a.x + (b.x - a.x) * u; vE[i * 4 + 1] = Math.min(1, (a.i + (b.i - a.i) * u) * 1.5) * hay; vE[i * 4 + 2] = (a.d || 0) * hay; vE[i * 4 + 3] = tb;
-    vPu[i * 2] = (a.tx || 0) + ((b.tx || 0) - (a.tx || 0)) * u; vPu[i * 2 + 1] = (a.ti || 0) * hay;
+    const cx = correEstela(i); vE[i * 4] = a.x + (b.x - a.x) * u + cx; vE[i * 4 + 1] = Math.min(1, (a.i + (b.i - a.i) * u) * 1.5) * hay; vE[i * 4 + 2] = (a.d || 0) * hay; vE[i * 4 + 3] = tb;
+    vPu[i * 2] = (a.tx || 0) + ((b.tx || 0) - (a.tx || 0)) * u + cx; vPu[i * 2 + 1] = (a.ti || 0) * hay;
   }
   let n = 0; const pon = (x, z, r, a) => { if (n < MAX_AROS && z > 2 && z < 300 && a > 0.05) vA.set([x, z, r, a], n++ * 4); };
   for (const o of obstacles) if (o.type === 'salpica' && !o.tierra) { const u = o.boomT / o.dur; if (u >= 0 && u < 1) pon(o.x, o.z, o.ancho * (1.2 + Math.min(2.4, o.boomT * 2.2)), (1 - u * u) * Math.min(1, o.boomT * 12)); }
@@ -367,6 +371,7 @@ function espumaQueFlota(piques, dv) {
 const vp = new Float32Array(MAX_OLAS * 4), vc = new Float32Array(MAX_COSAS * 4);
 
 export function pintaMarNuevo(dv, clima, olas, sol, tapado, bendW, cosas, pieGig = 0, piques = [], tierra = null) {
+  aguaGva = false;
   const t = run.t, T2 = Math.PI * 2, m = v => ((v % T2) + T2) % T2;
   const amp = clima === 'calm' || !clima ? 0 : SEA_WIND_AMP * (clima === 'storm' ? 1.6 : 1);
   const zN = 0.75, zL = Math.max(6000, cam.y * F / 0.2), r = Math.pow(zL / zN, 1 / FILAS);
@@ -408,6 +413,7 @@ export function pintaMarNuevo(dv, clima, olas, sol, tapado, bendW, cosas, pieGig
   if (tierra) {
     // LO DEL HORIZONTE (el buque de la aproximacion, la flota) va ENTRE el agua y la tierra: los cerros lo tapan. Se vuelca el
     // agua, se dibuja el, y la tierra se pinta sola (con la profundidad del agua puesta) para el segundo volcado
+    if (tierra.agua && tierra.gig) guardaAgua();
     if (tierra.agua && (tierra.entre || tierra.gig)) { vuelca(cw, ch); if (tierra.entre) tierra.entre(); gl.clear(gl.COLOR_BUFFER_BIT); } else if (tierra.entre) tierra.entre();
     const av = [(M.a * ax + M.c * ay + M.e) / cw * AN, (M.b * ax + M.d * ay + M.f) / ch * AL, 130, 56];
     const pinta = (zc, gig) => pintaTierra({ zc, gig, dv, mat, S: [sx / sl, sy / sl, 1 / sl], sol: sol ? 1 - Math.min(1, tapado || 0) : 0, avion: av, AN, AL, bendW, cosas: tierra.cosas, viento: tierra.viento });
@@ -419,4 +425,10 @@ export function pintaMarNuevo(dv, clima, olas, sol, tapado, bendW, cosas, pieGig
   if (!MAR.prueba) { pintaParedes(mat, bendW); if (tierra) { const piso = polvoDelCampo(dv); if (TIERRA.polvo) pintaParedes(mat, bendW, { piso }); } }
   vuelca(cw, ch);
 }
+// EL AGUA DE ESTE CUADRO, OTRA VEZ (25/12, el autor: "la ola gigante se superpone a olas chicas mas cercanas"): la gigante se pinta despues del mar, asi
+// que las olas de adelante de su pie se vuelven a poner encima (render/world.js `olasDelante`, que recorta por sus crestas). Con tierra a la vista el
+// lienzo se limpia en el medio: ahi se guarda una copia, y solo si hay gigante. No lee el lienzo del juego
+let aguaG = null, aguaGva = false;
+function guardaAgua() { if (!aguaG || aguaG.width !== cv.width) { aguaG = document.createElement('canvas'); aguaG.width = cv.width; aguaG.height = cv.height; } const g = aguaG.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height); g.drawImage(cv, 0, 0); aguaGva = true; }
+export function aguaAdelante() { const c = aguaGva ? aguaG : cv; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = false; ctx.drawImage(c, 0, 0, ctx.canvas.width, ctx.canvas.height); ctx.restore(); }
 function vuelca(cw, ch) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = false; ctx.drawImage(cv, 0, 0, cw, ch); ctx.restore(); }

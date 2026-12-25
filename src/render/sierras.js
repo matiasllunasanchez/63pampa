@@ -29,8 +29,10 @@ const mezcla = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
 
 // LA CORDILLERA LEJANA: anchas, bajas, palidas; se corren poco con la camara
 // (25/11: el paralaje del fondo bajo ~40%, "el fondo se mueve mucho cuando te moves vos" — era 1,6 y 2,2)
-const LEJOS = { n: 4, par: 1.0, bruma: 0.62 };
-const ISLA_PAR = 1.4, ISLA_GIRO = 0.7;   // las islas de adelante: cuanto se corren con la camara y con el rumbo
+// (25/12, el autor: "no siento que el parallax este funcionando correctamente": el fondo se corria MAS que un buque a 300 m)
+const LEJOS = { n: 4, par: 0.3, bruma: 0.62 };
+export const COSTA_PAR = LEJOS.par;   // lo que esta en esa costa (las luces de noche, render/noche.js)
+const ISLA_PAR = 0.42;   // las islas de adelante: cuanto se corren con la camara (con el rumbo, igual que todo lo lejano: core/fondo.js, 25/12)
 const lejanas = Array.from({ length: LEJOS.n }, (_, i) => ({
   x: (i + Math.random() * 0.6) / LEJOS.n, w: 110 + Math.random() * 90, h: 7 + Math.random() * 7,
   seed: (Math.random() * 9973) | 0,
@@ -141,14 +143,14 @@ export function drawSierras(isles, zfx, sol) {
   ctx.imageSmoothingEnabled = false;
   const perL = W + 260;
   for (const s of lejanas) {
-    const cx = ((s.x * perL - cam.x * LEJOS.par - zfx * 0.5) % perL + perL) % perL - 130;
+    const cx = ((s.x * perL - cam.x * LEJOS.par - zfx) % perL + perL) % perL - 130;
     if (cx + s.w < -70 || cx > W + 70) continue;
     una(s, cx, sol);
   }
   for (const s of isles) {
     // (la cuenta vieja de game.js; EL PARALLAX MAS SUAVE — 22/11, el autor: "la isla que esta mas cerca, menos violenta
     // al moverse": era cam.x * 3.5 y el giro entero; sigue por encima de la cordillera (1,6) para que se lea mas cerca)
-    const ix = ((s.x - cam.x * ISLA_PAR - zfx * ISLA_GIRO) % (W + 160) + W + 160) % (W + 160) - 80;
+    const ix = ((s.x - cam.x * ISLA_PAR - zfx) % (W + 160) + W + 160) % (W + 160) - 80;
     una(s, ix, sol);
   }
   ctx.imageSmoothingEnabled = prevSm;

@@ -32,6 +32,7 @@
 //
 // ESCALA: 1 unidad = 1 METRO (systems/three-arena.js).
 
+import { COLUMNA } from '../data/tuning.js';
 import { setState, cam, cfg, plane, stats } from '../core/state.js';
 import { run } from '../core/run.js';
 import { reloj } from '../core/vidaBarra.js';
@@ -587,7 +588,7 @@ function fireCat() {
  *
  *  Sacude, suena y deja un numero EN EL LUGAR donde casi te toca — no en el tablero. El premio
  *  tiene que estar donde estuvo el peligro o no se aprende de donde salio. */
-const ROCE_COL = 150, ROCE_TRAZ = 90;    // la columna mata y el chorro no: el puntaje lo dice
+const ROCE_COL = 150, ROCE_TRAZ = 90;    // (25/12: la columna ya no mata, se atraviesa; el roce sigue pagando lo mismo)
 function roce(x, y, z, pts) {
   run.score += pts; stats.grazes++; A.roces++;
   run.shake = Math.min(6, run.shake + 1.2);
@@ -1155,13 +1156,13 @@ function stepFx(dt) {
         A.colSum += dh; A.colN++;                       // sonda del calor: la media de la metralla
         if (dh < PS.COL_R * 3) run.shake = Math.min(6, run.shake + 1.4);
       }
-      // LETAL MIENTRAS SUBE, no para siempre: la columna es agua y cae sola.
+      // SE ATRAVIESA MIENTRAS SUBE (25/12: ya no mata, igual que en el pasillo — systems/artilleria.js): sacude y salpica.
       if (!f.hit && dt0 > 0 && dt0 < 0.55 && A.doneT <= 0 && !A.spent && A.pos.y < 70) {
         const dh = Math.hypot(A.pos.x - f.x, A.pos.z - f.z);
         if (dh < PS.COL_R) {
           f.hit = 1;
-          if (golpe('death_aa')) death = { death: 'death_aa' };
-        // EL ROCE (R2): por fuera del radio letal y adentro de NEARMISS_R. Pasar entre dos columnas
+          run.shake = Math.min(8, run.shake + COLUMNA.SACUDE); sfxOne('splashGrande', COLUMNA.VOL, true, COLUMNA.TONO);
+        // EL ROCE (R2): por fuera de la columna y adentro de NEARMISS_R. Pasar entre dos columnas
         // de la horquilla es la maniobra que este modo tiene para ofrecer, y hasta ahora no pagaba
         // nada — o sea que lo optimo era volar por donde no pasaba nada.
         } else if (!f.roce && dh < PS.COL_R + PS.NEARMISS_R) { f.roce = 1; roce(f.x, 12, f.z, ROCE_COL); }

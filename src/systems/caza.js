@@ -112,6 +112,9 @@ const entre = ([lo, hi]) => lo + rnd() * (hi - lo);
 // mira el dibujo (convencion 2). Si algun dia se rehornea el sprite con otra envergadura, este
 // numero se toca a mano y a proposito.
 const CAZA_SEMI = 4.6;
+// DONDE NACE EL VAPOR DE LAS PUNTAS (25/12, el autor: "las lineas en los extremos del Harrier escapando estan muy separadas de las alas"): el avion se
+// dibuja con 4,2 de envergadura (render/enemies.js, harrier_cola), o sea 2,1 de media ala; salia a CAZA_SEMI, mas del doble
+const ESTELA_SEMI = 2.0;
 
 const miIndicativo = () => pilotName(alMando(run));
 
@@ -386,6 +389,7 @@ function stepFx(dt) {
   let n = 0;
   for (let i = 0; i < C.fx.length; i++) {
     const f = C.fx[i];
+    if (f.pv && !(f.pv.life > 0 && f.pv.z > 1)) f.pv = null;   // (el hilo se corta donde ya se apago)
     if (f.life > 0 && f.z < CAZA_Z_LEJOS + 30 && f.z > 1) C.fx[n++] = f;
   }
   C.fx.length = n;
@@ -402,10 +406,14 @@ function stepFx(dt) {
   if (C.estT <= 0) {
     C.estT = 0.045;
     const ang = C.bank * 0.95;
-    const ca = Math.cos(ang) * CAZA_SEMI, sa = Math.sin(ang) * CAZA_SEMI;
-    for (const s of [-1, 1]) C.fx.push({
-      k: 'estela', x: C.x + s * ca, y: C.y - s * sa, z: C.z,
-      vida0: 0.8, life: 0.8, r: 0.2 + rnd() * 0.12,
+    // (girando en la vuelta en U las alas se ven de canto: las puntas se arriman al fuselaje)
+    const semi = ESTELA_SEMI * (C.fase === 'recola' && C.dur > 0 ? Math.abs(Math.cos(Math.PI * Math.min(1, C.t / C.dur))) : 1);
+    const ca = Math.cos(ang) * semi, sa = Math.sin(ang) * semi, ant = C.puntas || [];
+    // `pv`: la bocanada anterior de la MISMA punta, para que el dibujo sea un hilo y no cuadraditos sueltos (render/caza.js)
+    C.puntas = [-1, 1].map((s, i) => {
+      const a = ant[i], f = { k: 'estela', x: C.x + s * ca, y: C.y - s * sa, z: C.z, vida0: 0.8, life: 0.8, r: 0.2 + rnd() * 0.12, pv: null };
+      if (a && a.life > 0 && Math.abs(a.z - f.z) < 25 && Math.abs(a.x - f.x) < 6 && Math.abs(a.y - f.y) < 6) f.pv = a;
+      C.fx.push(f); return f;
     });
   }
   if (C.humo) {

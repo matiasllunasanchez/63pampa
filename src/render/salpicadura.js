@@ -9,7 +9,7 @@
 //   3. LO QUE VUELA VA ACA; LO QUE FLOTA (estela, anillos de espuma) VA EN EL MAR (render/mar_nuevo.js), con su perspectiva.
 import { upgrade } from '../core/upgrade.js';
 import { ctx, W, SC, PZ, F } from './ctx.js';
-import { MAR, agua } from './mar_nuevo.js';
+import { MAR, agua, correEstela } from './mar_nuevo.js';
 import { proj } from '../core/fx.js';
 import { run } from '../core/run.js';
 import { clima } from './climas_nuevos.js';
@@ -109,7 +109,7 @@ export function rociada(x, zP, churn, cortina, { turbo = 1, corte = 0, punta = 5
         const s = j * 2 + capa * 500 + (sg > 0 ? 250 : 0), vuelta = T * (2.6 + h1(s, 1)) + h1(s, 2), ed = vuelta - Math.floor(vuelta), f = Math.floor(vuelta);
         const r = h1(s, f * 2 + 3), q = h1(s, f * 2 + 4), z = zP + 0.6 - ed * largo; if (z < 3) continue;
         const fuera = capa ? punta * (0.62 + 0.3 * r) + ed * 2.2 * (0.5 + q) : (1.3 + r * 0.7 + ed * largo * agua.abre * (0.8 + 0.4 * q));
-        const h = 4 * ed * (1 - ed) * alt * (0.35 + q) + 0.04, p = proj(x + sg * fuera, h, z);
+        const h = 4 * ed * (1 - ed) * alt * (0.35 + q) + 0.04, p = proj(x + sg * fuera + correEstela(z, x, zP), h, z);
         const g = Math.max(capa ? 0.75 : 0.5, Math.min(1.5, p.k * 0.05 * (0.6 + r)));
         ctx.globalAlpha = Math.min(1, fz * 1.4) * (1 - ed * ed) * (capa ? 0.95 : 0.8);
         grano(p.x, p.y + (p.x - eje.x) * corte + inclina, g, g * 0.8);

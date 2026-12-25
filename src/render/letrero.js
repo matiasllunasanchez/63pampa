@@ -16,11 +16,12 @@ const CENTRO = H * 0.3, CENTRO_TIRO = CENTRO + Math.round(H * 0.15);
  *  de LAS ISLAS) no: ahi abajo esta el panel de instrumentos, y siguen a la altura de siempre. */
 const CENTRO_BAJO = Math.round(H * 0.64);
 /** Cuanto se agranda cada cartel del centro en el rediseño (ver drawLetrero). */
-const LETRERO_K = { tiro: 8 / 9, escapa: 4 / 3, proximo: 4 / 3, relevo: 4 / 3, momentum: 4 / 3 };
+const LETRERO_K = { tiro: 0.52, escapa: 4 / 3, proximo: 4 / 3, relevo: 4 / 3, momentum: 4 / 3 };
 /** …y sus lineas chicas (la del relevo, "Próximo piloto…", quedo en 12) y MÁXIMA, el segundo renglon de CONCENTRACIÓN. */
-const SUB_K = { tiro: 8 / 9 }, MAXIMA_K = 7 / 6;
+const SUB_K = { tiro: 0.68 }, MAXIMA_K = 7 / 6;
 /** LOS DE LA BOMBA, UN TERCIO MAS CHICOS Y PEGADOS DEBAJO DEL AVION (24/12, el autor via DEMO: "achicalos 1/3 y ponelos un poco mas arriba casi
- *  centro un poco mas abajo demi avion"; nacio en ¡LE ERRASTE! y despues "Sí, todos iguales"). El tamaño: el `tiro` de LETRERO_K y SUB_K. */
+ *  centro un poco mas abajo demi avion"; nacio en ¡LE ERRASTE! y despues "Sí, todos iguales"). El tamaño: el `tiro` de LETRERO_K y SUB_K.
+ *  (25/12, el autor: "reducir el tamaño del texto y mostrarlo en vez de contarlo"): de 8/9 a 0,52; lo muestra la caida en camara lenta (render/caida_bomba.js) */
 const vaCerca = l => l.id === 'tiro';
 const pref = id => enCabina() ? (id === 'tiro' ? CENTRO_TIRO : CENTRO) : CENTRO_BAJO;
 

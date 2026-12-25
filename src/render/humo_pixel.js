@@ -17,7 +17,7 @@ export const red = v => Math.round(v / PIX) * PIX;
 // ---------------- EL COPO ----------------
 const RADIOS = [1, 2, 3, 4, 5, 6, 8, 10, 13, 17, 22, 29, 38], COPOS = new Map(); let copoK = '';
 // [sombra, luz]: el humo del cohete tira a rojizo (la estela del Sidewinder fue roja siempre: asi se la reconoce), el de la bengala es gris
-const TINTA = { rojo: [[118, 66, 60], [240, 206, 192]], gris: [[104, 106, 112], [232, 232, 228]], plata: [[132, 142, 154], [244, 248, 252]] };
+const TINTA = { rojo: [[118, 66, 60], [240, 206, 192]], gris: [[104, 106, 112], [232, 232, 228]], plata: [[132, 142, 154], [244, 248, 252]], negro: [[26, 26, 30], [112, 110, 108]] };
 /** Un copo de humo de radio `r` (unidades de pantalla) en (x, y). `cal` 0..3: cuanto lo enciende el fuego. */
 export function copo(x, y, r, sem, cal, tinta, alfa, K, kid) {
   if (alfa < .02 || r < .4) return;

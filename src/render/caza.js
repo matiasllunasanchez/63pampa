@@ -28,7 +28,9 @@ import { proj } from '../core/fx.js';
 import { P } from '../data/palette.js';
 import * as enemyArt from './enemies.js';
 import { snapshot } from '../systems/caza.js';
-import { poseHarrier, finHarrier } from './aviones_nuevos.js';
+import { poseHarrier, finHarrier, luzAhora } from './aviones_nuevos.js';
+import { copo } from './humo_pixel.js';
+import { upgrade } from '../core/upgrade.js';
 
 const PH_DARK = 0.5, PH_SQUASH = 0.74;
 
@@ -36,6 +38,8 @@ function drawHumo(f) {
   const s = proj(f.x, f.y, zv(f.z));
   const edad = 1 - Math.min(1, f.life / 2.2);
   const w = Math.max(1, s.k * f.r * (0.5 + edad * 1.6));
+  // (25/12, el autor: "el Harrier que pasa por atras larga humo de cuadraditos viejo"): el mismo copo del Sidewinder y del chaff, en oscuro
+  if (upgrade('elementos')) { const [K, kid] = luzAhora(); copo(s.x, s.y, Math.min(19, w * 0.62), (f.sem ??= (Math.random() * 1e4) | 0), 0, 'negro', Math.min(0.8, f.life * 0.6), K, kid); return; }
   ctx.globalAlpha = Math.min(0.55, f.life * 0.4);
   px(s.x - w / 2, s.y - w / 2, w, w, edad < 0.4 ? '#20262a' : P.dim);
   ctx.globalAlpha = 1;
@@ -52,6 +56,12 @@ function drawEstela(f) {
   const edad = 1 - Math.min(1, f.life / (f.vida0 || 1.3));
   const w = Math.max(1, s.k * f.r * (0.5 + edad * 1.7));
   ctx.globalAlpha = Math.min(0.5, f.life * 0.6) * (1 - edad * 0.6);
+  // EL HILO (25/12): hasta la bocanada anterior de esa misma punta. Las que no tienen (el golpe del pase) siguen sueltas
+  if (f.pv) {
+    const q = proj(f.pv.x, f.pv.y, zv(f.pv.z));
+    if (q.k > 0.01) { ctx.strokeStyle = edad < 0.25 ? EST[0] : edad < 0.55 ? EST[1] : EST[2]; ctx.lineWidth = Math.min(4, Math.max(0.5, w * 0.6)); ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(q.x, q.y); ctx.stroke(); }
+    ctx.globalAlpha = 1; return;
+  }
   px(s.x - w / 2, s.y - w / 2, w, w, edad < 0.25 ? EST[0] : edad < 0.55 ? EST[1] : EST[2]);
   ctx.globalAlpha = 1;
 }

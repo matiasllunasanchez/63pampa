@@ -22,6 +22,8 @@ import { explota, explosionNueva } from './explosion_nueva.js';
 import { T } from '../core/i18n.js';
 import { PIX, lim, lienzo, h1, red, copo, fuego, piso, reflejo } from './humo_pixel.js';
 
+// EL TAMAÑO DE CERCA (25/12, el autor: "los siento demasiado grandes"): el real mide 2,9 m, ~1,4 unidades contra los aviones; iba a 2,2 (LARGO)
+const CERCA = .7;
 const N = 200, SS = 2, M = N * SS, LARGO = 2.2, RAD = .088;
 // ---------------- EL MODELO: el eje es z, de la cola (0) a la nariz (LARGO). Vertice = x, y, z, normal, parte, s (0 nariz .. 1 cola), dato ----------------
 const CUERPO = 0, ALETA = 1, ALA = 2, BOCA = 3, V = [], TRI = [];
@@ -93,6 +95,8 @@ function modela(E, s, esc, K, rojo) {
 
 // ---------------- LA ESTELA ----------------
 let serie = 0;
+/** Donde estaba el misil hace `e` segundos, en pantalla (25/12, el autor: el humo se queda en el aire; "si bajo, no debe bajar conmigo"). */
+function dondeEstaba(m, e, s) { const tr = m.tr; if (tr) for (let i = tr.length - 1; i >= 0; i--) if (tr[i].e >= e) return tr[i].z > 2.3 ? proj(tr[i].x, tr[i].y, tr[i].z) : s; return s; }
 function estela(m, fin, s, K, kid) {
   const tr = m.tr; if (!tr || !tr.length) return; const fr = m.modo === 'frente', V0 = AIM9.ESTELA_VIDA; let ae = 0, ax = fin[0], ay = fin[1], ar = 1.2, n = 0, az = m.z, ult = false; const px = [m.x, m.y];
   for (let i = tr.length - 1; i >= 0 && n < 190 && !ult; i--) { let p = tr[i]; if (p.n === undefined) p.n = serie++;
@@ -128,14 +132,14 @@ export function aim9Nuevo(m) {
   const s = proj(m.x, m.y, m.z), k = s.k; if (!(k > 0)) return true;
   const [K, kid] = luzAhora(), fr = m.modo === 'frente', E = ejes(m), sm = ctx.imageSmoothingEnabled, sd = m.seed || 0, aviso = fr && m.aviso > 0;
   // DE LEJOS se agranda para que se lo vea venir, y el tamaño igual crece con la cercania (3/12, el autor: "de lejos tiene el mismo tamaño mientras se acerca")
-  const pi = 1 - .62 * lim((m.z - 20) / 210, 0, 1), esc = Math.max(1, (fr ? 6.6 * pi : 2.1) / (.415 * k));
+  const pi = 1 - .62 * lim((m.z - 20) / 210, 0, 1), esc = Math.max(CERCA, (fr ? 5 * pi : 2.1) / (.415 * k));
   ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = 1;
   const zona = m.modo === 'cola' && m.zona && m.fase === 'guia', la = .80 + .20 * Math.sin(run.t * (zona ? 44 : 22) + sd), po = (zona ? 1.4 : 1) * la * (m.fase === 'perdido' && m.t > 3 ? .6 : 1), cola = punto(E, s, esc, 0, 0, 0), kc = cola[2] * esc, cx = s.x + cola[0], cy = s.y + cola[1];
   sombra(m, E, esc); reflejo(m.x, m.y, m.z, 1.5, .75 * po, undefined, (sd * 100) | 0);
   estela(m, [cx, cy], s, K, kid);
   if (fr) { // DE PUNTA la estela queda escondida atras: el humo que lo envuelve, en copos que se abren, y el fuego del motor alrededor
-    const ar = aviso ? Math.min(1, .35 + (1 - m.aviso / 1.5) * .65) : 1, R = Math.max(12 * pi, 1.5 * k) * ar;
-    for (let i = 0; i < 12; i++) { const p = ((run.t * .9 + i / 12 + sd) % 1 + 1) % 1, a = sd * 7 + i * 2.39996, d = R * (.10 + .80 * p); copo(s.x + Math.cos(a) * d, s.y + Math.sin(a) * d * .8, R * (.22 + .30 * p), i, p < .16 ? 2 : p < .34 ? 1 : 0, 'rojo', .82 * Math.pow(1 - p, 1.2) * Math.min(1, p * 8), K, kid); }
+    const ar = aviso ? Math.min(1, .35 + (1 - m.aviso / 1.5) * .65) : 1, R = Math.max(10 * pi, 1.1 * k) * ar;
+    for (let i = 0; i < 12; i++) { const p = ((run.t * .9 + i / 12 + sd) % 1 + 1) % 1, a = sd * 7 + i * 2.39996, d = R * (.10 + .80 * p), o = dondeEstaba(m, p / .9, s); copo(o.x + Math.cos(a) * d, o.y + Math.sin(a) * d * .8, R * (.22 + .30 * p), i, p < .16 ? 2 : p < .34 ? 1 : 0, 'rojo', .82 * Math.pow(1 - p, 1.2) * Math.min(1, p * 8), K, kid); }
     const rf = Math.max(4.2 * pi, .50 * k) * la / PIX; fuego([s.x / PIX, s.y / PIX, rf, .05, s.x / PIX, s.y / PIX, rf * 1.35, .55], sd); }
   if (aviso && (!run.misilRotulo || run.misilRotulo === m)) run.misilRotulo = m; if (fr && !aviso && run.misilRotulo === m) run.misilRotulo = true;
   // el chorro: si la cola mira para aca va encima del misil; si no, detras

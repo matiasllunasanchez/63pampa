@@ -805,7 +805,8 @@ test('escolta (A-4C, r5): el Exocet pega en el casco, despues la pasada con 3 bo
     w.__trailerInmortal = true;   // (la artilleria del buque tira de verdad: aca se mira el camino, no la punteria)
     let soltadas = 0;
     assert.notEqual(hasta(() => { const x = exo(), su = JSON.parse(w.__suelta());
-      if (!esc().esc) { if (x.bz > bzMax + 5) negro++; bzMax = Math.min(bzMax, x.bz); }
+      if (!esc().esc && !w.__caida()) { if (x.bz > bzMax + 5) negro++;   // (25/12: mientras la camara va y vuelve con la bomba, `bz` es de la camara; al volver, el buque esta donde lo dejaste)
+        bzMax = Math.min(bzMax, x.bz); }
       if (x.bz > 150) { w.__alt(12); if (su.listo && su.msl > 0) { w.__bomba(); } } else w.__alt(45);
       soltadas = 3 - su.msl; return esc().esc || estado() !== 'play'; }, 60 * 40), -1, 'el cruce no abrio el escape');
     assert.ok(esc().esc, `al cruzarlo no arranco el escape (${estado()}, ${JSON.stringify(esc())})`);
@@ -2044,6 +2045,27 @@ test('concentracion: mover los dos sticks a un lado y al otro no arma un derrape
     assert.equal(mv === 'derrape', sale, `nivel ${nivel}, ${espera} cuadros entre los dos: ${mv}`);
   }
 });
+// (25/12, el autor: "los misiles que te tiran durante la concentracion te 'miran' y deberian detenerse en el tiempo"): el de la cola
+// estaba atado a tu posicion y te copiaba en segundos de verdad
+test('concentracion: el misil de la cola te sigue con el reloj del mundo, y sin ella igual que siempre', async () => {
+  const { lanzarCola, pasoAim9 } = await import('../src/core/aim9.js'), { AIM9 } = await import('../src/data/tuning.js');
+  const corre = rel => { const b = { x: 0, y: 10, vx: 30, vy: 0, spd: 80, pz: 12, rel }, m = lanzarCola({ x: 0, y: 10, z: 4 }, b); m.u = 0.95; let max = 0;
+    pasoAim9(m, 1 / 60 / rel, b);
+    for (let i = 0; i < 12; i++) { const x0 = m.x; b.x += 0.5; pasoAim9(m, 1 / 60 / rel, b); max = Math.max(max, Math.abs(m.x - x0)); if (m.fase !== 'guia') break; } return { max, m, b }; };
+  const lento = corre(10); assert.ok(lento.max < 0.2, `con el mundo a 1/10 se corrio ${lento.max.toFixed(2)} m en un cuadro`);
+  assert.equal(corre(1).m.ofx || 0, 0, 'sin concentracion no hay atraso');
+  assert.ok(AIM9.COLA_ALCANZA > 0);
+});
+test('concentracion: en LAS ISLAS el misil queda en su lugar del mapa aunque vires, y despues te vuelve a buscar', async () => {
+  const { girar, endereza, correr } = await import('../src/core/carril_lento.js');
+  const enMapa = (o, yaw, pz) => { const d = o.z - pz; return [Math.sin(yaw) * d + Math.cos(yaw) * o.x, -Math.cos(yaw) * d + Math.sin(yaw) * o.x]; };
+  const m = { x: 20, y: 5, z: 412, lat: 25, tipo: 'dart' }, cola = { tipo: 'aim9', modo: 'cola', fase: 'guia', x: 3, z: 5 }, a = enMapa(m, 0.3, 12);
+  girar([m, cola], 0.5, { x: 0, pz: 12, lat: dx => Math.abs(dx) });
+  const b = enMapa(m, 0.8, 12); assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-6, `se corrio ${Math.hypot(a[0] - b[0], a[1] - b[1])} m`);
+  assert.deepEqual([cola.x, cola.z], [3, 5]); assert.ok(m.lat > 100, 'no puede volver a buscarte'); assert.ok(m.desv);
+  for (let i = 0; i < 60; i++) endereza([m], 1 / 60); assert.equal(m.desv, 0);
+  const x = m.x; correr([m], 14); assert.equal(m.x, x - 14);
+});
 
 // (25/12, la niebla toma el color de cada cielo) SOLO el tono: con otro brillo taparia distinto y el tablero se leeria peor
 test('NIEBLA: teñida con cualquier cielo conserva el brillo de cada gris', async () => {
@@ -2056,4 +2078,60 @@ test('NIEBLA: teñida con cualquier cielo conserva el brillo de cada gris', asyn
         assert.ok(d < 0.015, `${sky}: ${g} → ${t} cambia el brillo ${(d * 100).toFixed(1)} %`); assert.notDeepEqual(t, g, sky + ': no tomo el color del cielo');
       } }
   } finally { cfg.sky = era; }
+});
+
+// (25/12, el autor: "el superetendard tenia vision del objetivo… pero al quererlo alcanzar con el minijuego dice que la distancia no es correcta hasta
+// que realmente estuve a la distancia normal") LA CARTA DEL NEPTUNE ubica el blanco desde el arranque del tramo, no recien en la zona azul
+test('CICLO, Super Etendard: con EL NEPTUNE el Exocet sale desde el arranque del tramo; sin la carta, recien ubicado; una carta, un blanco', () => {
+  const busca = () => JSON.parse(w.__busca()), exo = () => JSON.parse(w.__exo());
+  const tramo = (carta, f) => {
+    w.__ciclo('supere', 'cycle'); hasta(() => estado() === 'play'); cuadros(20); w.__vidas(3); w.__alt(20);
+    if (carta) w.__bancoDar('neptune');
+    w.__dist(f * JSON.parse(w.__dist(1)).obj); cuadros(4);
+    assert.ok(JSON.parse(w.__cicloRelevo()).dist < busca().z[0], 'la prueba va antes de la zona azul');
+    const ub = busca().ub; tecla('keydown', 'KeyZ'); cuadros(4); tecla('keyup', 'KeyZ'); cuadros(4);
+    return ub;
+  };
+  for (const f of [0.06, 0.15, 0.27]) {
+    assert.equal(tramo(false, f), false, `sin la carta, al ${f * 100} % no esta ubicado`); assert.equal(estado(), 'play', 'sin la carta no se lanza');
+    assert.equal(tramo(true, f), true, `con la carta, al ${f * 100} % ya esta ubicado`); assert.equal(estado(), 'pulso', `con la carta, al ${f * 100} % lanza`);
+  }
+  // …y desde ahi el misil llega: la combinacion, y volarlo derecho hasta el casco
+  w.__pulsoTodo(); hasta(() => !!exo().exo, 300); assert.ok(exo().exo, 'el misil quedo en tus manos');
+  hasta(() => { w.__exoPos(0, 5); return !exo().exo; }, 3600);
+  assert.equal(exo().res, 'casco', 'el misil llega al buque desde el arranque del tramo');
+  // UNA CARTA, UN BLANCO: el tramo que sigue vuelve a buscarse con el radar
+  w.__ciclo('supere', 'cycle'); hasta(() => estado() === 'play'); w.__bancoDar('neptune'); cuadros(5); assert.ok(busca().ub);
+  w.__blancoYa(); hasta(() => { if (estado() === 'banco') { w.__bancoAbrir(['vuelta']); cuadros(90); w.__bancoElegir(0); } return estado() === 'play'; }, 1200); cuadros(30);
+  assert.equal(busca().ub, false, 'la carta ya se gasto en el blanco anterior');
+});
+// EL RASANTE COMO MINIJUEGO (25/12, RAS_JUEGO en data/tuning.js; en prueba)
+test('rasante minijuego: errar lo termina, tres centros congelan, la aguja da vuelta en el lugar y sin tocar se termina solo', async () => {
+  const L = await import('../src/core/ras_letras.js'), A = await import('../src/core/aguante.js'), { RAS_JUEGO: J } = await import('../src/data/tuning.js');
+  const corre = (decide, tope = 60) => { const j = L.crea(7, 0.5), sig = []; let t = 0; while (t < tope) { const s = L.paso(j, 1 / 60, decide(j, t), 0.37); t += 1 / 60; if (s) sig.push(s); if (s === 'fin') break; } return { j, t, sig }; };
+  const nadie = corre(() => false); assert.ok(nadie.sig.at(-1) === 'fin' && nadie.t > 6 && nadie.t < 13, `sin tocar dura ${nadie.t}`);
+  const mal = corre(j => j.gracia <= 0 && !A.toca(j.f, j.sec, L.zona(j.ac)) && Math.round(j.t * 60) % 6 === 0); assert.ok(mal.t < 3, `errando siempre dura ${mal.t}`);
+  const bien = corre(j => Math.abs(A.posAguja(j.f) - j.sec - L.zona(j.ac) / 2) < 0.04, 6); assert.ok(bien.sig.includes('congela'), 'tres centros no congelaron'); assert.equal(bien.j.n, J.LETRAS);
+  const h = L.crea(7, 0.5); h.gracia = 0; h.hielo = 1; h.f = h.sec > 0.4 ? 0.02 : 0.98; h.fuera = 9; assert.equal(L.paso(h, 1 / 60, true, 0.5), 'erra'); assert.equal(h.n, J.LETRAS, 'congelada, errar no cuesta');
+  const v = L.crea(7, 0.9); v.f = 0.2; v.sec = 0.6; const p0 = A.pos(v.f); L.daVuelta(v); L.paso(v, 1 / 60, false); assert.ok(A.pos(v.f) < p0 && p0 - A.pos(v.f) < 0.05, 'dio vuelta y no salto');
+});
+test('rasante minijuego: el avion vuela solo sin tocar una fragata, nada lo daña, y sin letras devuelve el mando subiendo', async () => {
+  const ras = await import('../src/systems/rasante.js'), { run } = await import('../src/core/run.js'), { plane } = await import('../src/core/state.js'), { obstacles } = await import('../src/core/world.js'), { PZ } = await import('../src/render/ctx.js'), { MAST_CASCO } = await import('../src/systems/rasCorrida.js');
+  volar('patria'); cuadros(30); const integ = run.integ; w.__rasLanzar(7); cuadros(1); assert.ok(ras.juego() && run.rj, 'no arranco el minijuego');
+  let toco = 0, i = 0; const vistos = new Set();
+  for (; i < 60 * 14 && ras.active(); i++) { cuadros(1); for (const o of obstacles) if (o.type === 'mast' && !vistos.has(o) && o.z <= PZ + 1.5) { vistos.add(o); if (o.z > PZ - 20 && plane.y < 6.5 && Math.abs(plane.x - o.x) < MAST_CASCO) toco++; } }
+  assert.ok(!ras.active(), 'sin tocar la aguja no se termino'); assert.equal(estado(), 'play'); assert.equal(toco, 0); assert.ok(run.integ >= integ, 'lo dañaron');
+  const y0 = plane.y; cuadros(35); assert.ok(plane.y > y0 + 3, `no subio al devolver el mando: ${y0} → ${plane.y}`); assert.equal(run.rj, null);
+});
+// (25/12, el autor, por la ola gigante en el RASANTE: "También la salta solo")
+test('rasante minijuego: la ola gigante la salta solo, sin tocarla', async () => {
+  const ras = await import('../src/systems/rasante.js'), { run } = await import('../src/core/run.js'), { plane } = await import('../src/core/state.js'), { PZ } = await import('../src/render/ctx.js'), { obstacles } = await import('../src/core/world.js'), { olaBump } = await import('../src/core/sea.js');
+  for (const vel of [45, 75, 105]) {
+  volar('patria'); cuadros(30); w.__rasLanzar(7); cuadros(1); assert.ok(ras.juego() && run.rj, 'no arranco el minijuego');
+  obstacles.length = 0; w.__olaGigante(PZ + 520); const o = obstacles.find(q => q.kind === 'gigante'); let alto = 0, margen = 99;
+  for (let i = 0; i < 60 * 16 && o.z > PZ - 30; i++) { run.rj && (run.rj.n = Math.max(run.rj.n, 6), run.rj.fuera = 0); run.spd = vel; cuadros(1); assert.equal(estado(), 'play', `lo trago a z ${o.z.toFixed(0)} con y ${plane.y.toFixed(1)}`);
+    alto = Math.max(alto, plane.y); if (Math.abs(o.z - PZ) < 3) margen = Math.min(margen, plane.y - olaBump(o, plane.x - o.x, 0)); }
+  assert.ok(o.z <= PZ, 'la ola no llego'); assert.ok(alto > o.h * 0.9 && margen > 1.2, `alto ${alto.toFixed(1)}, ola ${o.h.toFixed(1)}, margen ${margen.toFixed(1)}`);
+  assert.ok(ras.active(), 'se corto el minijuego antes de la ola'); console.log('GIG', vel, alto.toFixed(1), o.h.toFixed(1), margen.toFixed(1));
+  }
 });

@@ -43,6 +43,7 @@ function mover(B, dt) {
     }
   }
   for (const r of B.ruedan) {
+    if (r.rota) continue;
     const L = Math.abs(r.a - r.de), q = Math.sign(r.a - r.de) * r.ida; r.d += dt * r.v; if (r.d > L) { r.d = 0; r.ida = -r.ida; }
     const s = r.ida > 0 ? r.de + Math.sign(r.a - r.de) * r.d : r.a - Math.sign(r.a - r.de) * r.d; va(B, r, s, r.l + (r.ida > 0 ? 0 : 5), q, 0);
   }
@@ -51,6 +52,7 @@ function mover(B, dt) {
 export function paso(B, dt, P) {
   if (!B || Math.hypot(P.x - B.x, P.z - B.z) > VIVE) return;
   B.t += dt; B.susto = Math.max(0, B.susto - dt); B.v = P.v;
+  for (const c of B.cosas) if (c.rota) c.cae += dt; for (const c of B.ruedan) if (c.rota) c.cae += dt;
   if (B.susto > 0) return;
   mover(B, dt);
   for (const o of B.gente) {
@@ -67,8 +69,17 @@ export function paso(B, dt, P) {
     }
   }
 }
-/** Una bomba cerca: todos al piso unos segundos. */
-export function bomba(B, x, z) { if (B && Math.hypot(x - B.x, z - B.z) < SUSTO + 200) B.susto = 6; }
+/** Una bomba cerca: todos al piso unos segundos, y lo que estaba ahi se rompe (25/12, el autor: "destruir cualquier estructura del suelo").
+ *  Devuelve lo que se rompio, para que teatro.js ponga el estallido y el fuego amigo. */
+export function bomba(B, x, z) {
+  if (!B || Math.hypot(x - B.x, z - B.z) > SUSTO + 1000) return [];
+  if (Math.hypot(x - B.x, z - B.z) < SUSTO + 200) B.susto = 6;
+  const rotas = [...B.cosas, ...B.ruedan].filter(c => !c.rota && c.k !== 'bv_pozo' && Math.hypot(c.x - x, c.z - z) < (c.k === 'bv_terminal' ? 14 : 5) + 22);
+  for (const c of rotas) { c.rota = true; c.cae = 0; }
+  return rotas;
+}
+/** Lo que queda en pie de la cabecera, para la mira. */
+export const enPie = B => (B ? [...B.cosas, ...B.ruedan].filter(c => !c.rota && c.k !== 'bv_pozo') : []);
 /** El avion vuelve a la cabecera: los de las calzas, otra vez en su lugar. */
 export function otraVez(B) { if (!B) return; B.t = 0; for (const o of B.gente) if (o.rol === 'calza') { const [, s, l] = GENTE[o.i]; o.s = s; o.l = l; o.llego = false; o.v = 0; [o.x, o.z, o.g] = B.en(s, l); } }
 /** Que malla lleva cada uno ahora (null = no se ve). */

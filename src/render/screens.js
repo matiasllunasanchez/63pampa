@@ -458,15 +458,19 @@ const notaFont = () => juanFont(9.5);   // (20/12: la nota la escribe JUAN, con 
 // LA CUENTA JUAN (18/12, el autor via DEMO): su cara a la izquierda y el texto al lado, siguiendo por abajo si es largo. El
 // recuadro no crece por la cara mas de lo que hay: si con ella no entra, la cara se achica, y la nota sale igual que antes.
 export const NOTA_INFO = { renglones: 0, lado: 0, alto: 0, lugar: 0, salio: false };   // (sonda: la ultima nota dibujada)
-function notaHistorica(txt, yFondo, yMin) {
-  const bw = FIN_TXT.ancho + 4, bx = (W - bw) / 2;
+function mideNota(txt, yFondo, yMin) {
   const lugar = yFondo - yMin - 8;
   let lado, LH, pie, lines, bh;
-  for ([lado, LH, pie] of [[22, 10, 4], [18, 10, 4], [14, 10, 4], [10, 10, 4], [10, 9, 0]]) {   // (la ultima: renglones apretados)
+  for ([lado, LH, pie] of [[22, 10, 4], [18, 10, 4], [14, 10, 4], [10, 10, 4], [10, 9, 0], [10, 8, 0]]) {   // (las ultimas: renglones apretados)
     lines = renglonesJuan(txt, FIN_TXT.ancho - 16, lado, Math.ceil((altoJuan(lado) - 4) / LH));
     bh = Math.max(8 + lines.length * LH + pie, altoJuan(lado) + 5);
     if (bh <= lugar) break;
   }
+  return { lado, LH, lines, bh, lugar, entra: bh <= lugar };
+}
+function notaHistorica(txt, yFondo, yMin) {
+  const bw = FIN_TXT.ancho + 4, bx = (W - bw) / 2;
+  const { lado, LH, lines, bh, lugar } = mideNota(txt, yFondo, yMin);
   Object.assign(NOTA_INFO, { renglones: lines.length, lado, alto: bh, lugar, salio: bh <= lugar });
   // (5/12, "nada cortado abajo"): si entre lo de arriba y el pie no entra entera, no sale — antes se corria para abajo y
   // tapaba el REINTENTAR
@@ -543,15 +547,23 @@ export function drawDead(w) {
   ctx.font = finFont(7); bloque(que, yQue, 9, P.foam);
   const baja = Math.max(0, finArriba - 54 + 11);
 
-  const hasAward = w.stars > 0 && w.awardT >= 0;
+  // (25/12, el autor: "me apareció… una nota histórica o algo así, y de repente desapareció") LA PANTALLA SE ACOMODA UNA SOLA VEZ: el lugar de las
+  // estrellas se guarda desde el primer cuadro. Antes bajaban el puntaje al salir (0,2 s despues) y la nota, que ya no entraba, se iba
+  const hasAward = w.stars > 0;
   // POR LA PATRIA: la corrida ENTERA fue el "nivel" → se premia con estrellas segun el puntaje.
   // w.stars viene de game.js (0 en los demas modos, donde el derribado es fracaso y no se premian).
   const yAward = 62 + baja;
-  if (hasAward) drawAward(W / 2, yAward, w.stars, w.awardT, w.t, 1.25);
+  if (hasAward && w.awardT >= 0) drawAward(W / 2, yAward, w.stars, w.awardT, w.t, 1.25);
 
   // PUNTAJE — chico y PEGADO al galardon (autor, 16/10): es el pie del premio, no un segundo titular
   const yScore = hasAward ? yAward + 20 : 66 + baja;
   let yFinPuntaje = yScore;
+  // …y si con el record en su renglon la nota no entra, el record va al lado del puntaje (25/12)
+  const PIE_Y = H - 21, h = w.habla;
+  const textoNota = !h || h.voz === 'juan' ? T((h && h.hist) || pq.hist || '') || L().facts[w.factIdx] : null;
+  ctx.font = notaFont();
+  const entraNota = y => (textoNota ? mideNota(textoNota, PIE_Y - 7, y + 4).entra : PIE_Y - 7 - 50 * DLG_K >= y + 4);
+  const yEyec = yScore + (w.eyecArr > 0 ? 11 : 0), juntos = w.best > 0 && !w.vientos && !entraNota(yEyec + 13) && entraNota(yEyec);
   // VIENTOS DEL ATLANTICO (5/12, el autor: "organizame esta informacion que esta forma de mostrar la info es HORRIBLE,
   // aplica UX"): el puntaje grande con el record debajo, y el desglose en una tabla por grupos (ver tablaVientos)
   let bestHecho = false;
@@ -571,7 +583,14 @@ export function drawDead(w) {
     yFinPuntaje = tablaVientos(w.vientos, yFinPuntaje + 4);
   } else {
     ctx.fillStyle = P.ink; ctx.font = menuFont(10);
-    ctx.fillText(T('scoreLabel', { n: Math.floor(w.score) }), W / 2, yScore);
+    const sc = T('scoreLabel', { n: Math.floor(w.score) });
+    if (juntos) {
+      const supera = Math.floor(w.score) >= w.best, rec = supera ? T('newRecord') : T('bestDead', { n: w.best }), a = ctx.measureText(sc).width;
+      ctx.font = avisoFont(8); const b = ctx.measureText(rec).width, x = W / 2 - (a + 10 + b) / 2;
+      ctx.textAlign = 'left'; ctx.fillStyle = supera ? P.acento : P.dim; ctx.fillText(rec, x + a + 10, yScore);
+      ctx.fillStyle = P.ink; ctx.font = menuFont(10); ctx.fillText(sc, x, yScore); ctx.textAlign = 'center';
+      bestHecho = true;
+    } else ctx.fillText(sc, W / 2, yScore);
   }
   // EL RECORD, SOLO SI HAY UNO. `best` llega en CERO fuera de POR LA PATRIA —el unico modo que lo
   // hace y el unico que lo muestra— y tambien en una partida nueva. Antes el cero pasaba igual y la
@@ -595,15 +614,14 @@ export function drawDead(w) {
 
   // EL PIE (autor, 16/10: "mas espacio con el texto de abajo, que deberia ser un footer"): una
   // franja propia al fondo, separada por un filete, con reintentar al centro y volver al menu a la
-  // derecha. Nada del cuerpo baja de PIE_Y.
-  const PIE_Y = H - 21;
+  // derecha. Nada del cuerpo baja de PIE_Y (arriba).
 
   // LA NOTA HISTORICA (autor, 16/10: "todas las notas historicas deben estar indicadas con una
   // seccion visual que las diferencie"): un recuadro propio con su rotulo, entre el puntaje y el pie.
   // El dato de ESTE caso si lo hay (data/derrotas.js); si no, uno al azar.
   ctx.font = notaFont();
   // (24/12) …O PICHÓN, O EL TURCO, por turnos (data/consejos.js). La de Juan que no entra ni arrimandose al puntaje le deja el lugar a Pichón
-  const h = w.habla, nota = k => notaHistorica(k ? T(k) : L().facts[w.factIdx], PIE_Y - 7, yFinPuntaje + 8) || notaHistorica(k ? T(k) : L().facts[w.factIdx], PIE_Y - 7, yFinPuntaje + 4);
+  const nota = k => notaHistorica(k ? T(k) : L().facts[w.factIdx], PIE_Y - 7, yFinPuntaje + 8) || notaHistorica(k ? T(k) : L().facts[w.factIdx], PIE_Y - 7, yFinPuntaje + 4);
   if (!(h && h.voz !== 'juan' && hablaPiloto(h, PIE_Y - 7, yFinPuntaje + 4, w.mandoConsejo)) && !(h && h.hist && nota(h.hist)) && !nota(pq.hist) && h) hablaPiloto(h, PIE_Y - 7, yFinPuntaje + 4, w.mandoConsejo);
 
   // el pie: la foto apenas mas oscura (22/12; antes, una franja negra con un filete)

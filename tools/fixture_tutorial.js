@@ -176,6 +176,8 @@ async function volar(k) {
     if (clave === 'tutC_momentum') await tap('4', 400);
     if (clave === 'tutC_chancha') await tap('J', 400);
     if (clave === 'tutC_chafitas') await tap('H', 400);   // (21/11: el paso de las chafitas)
+    if (clave === 'tutC_misCola') await tap('Z', 900);   // (25/12) EL FRENO, y combinado con la vuelta: el mortal
+    if (clave === 'tutC_mortal') { await sostener('alt', null); await tap('Z', 300); await tap('W', 90); await tap('S', 1500); }
     if (clave === 'tutC_tonel') { await sostener('lado', null); await tap('Left', 70); await tap('Left', 70); await tap('Left', 600); }
     if (clave === 'tutC_salJunta') await sostener('alt', s.alt < 2.5 ? 'W' : null);   // (22/11) juntar sal al ras
     // (29/11) LA SAL SE LAVA CON LA PIRUETA VERTICAL: subir (el tirabuzon al cielo) y bajar (la barrena), por la sonda
@@ -201,7 +203,7 @@ async function volar(k) {
       if (clave === 'tutC_calienta') await sostener('fuego', s.over ? null : 'X');
       else await sostener('fuego', null);
       if (clave === 'tutC_esquivar') { await tap('A', 250); await tap('D', 250); }
-      else if (clave === 'tutC_rolar') { key('Left', true); await sleep(600); key('Left', false); await sleep(200); key('Right', true); await sleep(600); key('Right', false); await sleep(200); }   // (21/11: rolar pide SOSTENER 0,4 s)
+      else if (clave === 'tutC_rolarIzq' || clave === 'tutC_rolarDer') { key('Left', true); await sleep(600); key('Left', false); await sleep(200); key('Right', true); await sleep(600); key('Right', false); await sleep(200); }   // (21/11: rolar pide SOSTENER 0,4 s)
       else if (clave === 'tutC_turbo') { key('Shift', true); await sleep(400); key('Shift', false); }
     }
     await sleep(60);

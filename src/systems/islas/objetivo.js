@@ -32,6 +32,9 @@ export function choca(x, z, alto) {
   return Math.abs(ex * c + ez * s) <= MEDIO_X && Math.abs(-ex * s + ez * c) <= MEDIO_Z;
 }
 
+/** La base como blanco de la mira (mira.js), o null. */
+export const paraMira = () => (OBJ.on && OBJ.vivo ? { tipo: 'base', x: OBJ.x, z: OBJ.z, rot: OBJ.rot, ma: MEDIO_X, ml: MEDIO_Z, techo: OBJ.g + TECHO, y: OBJ.g, h: TECHO } : null);
+
 export function reiniciar() { OBJ.on = false; OBJ.vivo = true; OBJ.cayoT = 0; BOMBAS.clear(); }
 
 /** Pone la base en la tierra plana mas cercana a (x0, z0). Devuelve true si encontro lugar. */
@@ -89,6 +92,8 @@ export function paso(dt, vivas, m) {
       }
     }
     const suelo = mundo.sueloH(b.x, b.z);
+    // DONDE REVIENTA, en la altura del pasillo (systems/collision.js): sobre el mar, el agua; sobre la tierra, nunca ahi: la resuelve la linea de abajo
+    pm.piso = suelo > 0.3 ? -1e9 : 1 - b.g0;
     if (suelo > 0.3 && alto <= suelo + 0.3) { out.push({ pm, que: 'tierra', x: b.x, z: b.z, alto: suelo }); BOMBAS.delete(pm); }
   }
   if (!OBJ.vivo) OBJ.cayoT += dt;

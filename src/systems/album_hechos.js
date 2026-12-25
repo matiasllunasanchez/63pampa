@@ -49,7 +49,7 @@ export function paso(h, dt) {
       if (h.bomba === 'snakeye') out.push('est:snakeye');
       if (!v.visto && h.conRadar !== false) out.push('est:tampoco');
     }
-    if (h.sal) out.push('est:siliconado');
+    // (25/12, el autor: "acabo de ganar la estampita de silicona y no elegi la carta"): la sal en el vidrio da la del SALITRE; la de la silicona, solo la carta
   }
   if (v.hundido && !h.hundido) v.visto = false;   // (en el CICLO, el buque siguiente es otra llegada)
   v.hundido = !!h.hundido;

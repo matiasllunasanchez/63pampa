@@ -101,6 +101,9 @@ function camaraFueraDeLaPared() {
 
 let turboZ = 0, alza = 0;
 export const turboDz = () => turboZ;
+/** Lo que la camara de vuelo traia del avion anterior, a cero (25/12, el autor: "si muero cerca de la pantalla por algun zoom, cuando revivo el avion esta
+ *  super cerca de la pantalla"). La llama game.js `camaraDeCero`, con las demas. */
+export const soltarCamara = () => { turboZ = alza = 0; };
 export function stepVuelo(dt, o) {
   o = o || {};
   // (25/12) EL AVION Y SU CAMARA EN SEGUNDOS DE VERDAD, EL MUNDO EN LOS SUYOS. Con la CONCENTRACION el avion ya corria de costado y de

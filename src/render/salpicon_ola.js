@@ -7,14 +7,17 @@
 // devuelve `tomaSalpicon` (render no importa systems).
 import { ctx, W, H, SC, PZ } from './ctx.js';
 import { obstacles } from '../core/world.js';
-import { plane } from '../core/state.js';
+import { plane, S as S1 } from '../core/state.js';
 import { TONOS } from './salpicadura.js';
 import { clima } from './climas_nuevos.js';
 import { upgrade } from '../core/upgrade.js';
 import { pintaGota } from './lluvia_nueva.js';
 import { tamanoGota, juntaGotas, tiembla } from './gotas_vidrio.js';
+import { saltaOla, preparaCruce } from './cruce.js';
 
-const S = { LEJOS: 9, LADOS: [0, 5, 10, 16], MINIMO: 0.08, LAMINA: 0.45, VAR: 3, LIMPIO: [0.27, 0.27, 0.45] };   // LEJOS: a cuantos metros de la cresta deja de salpicar
+// (25/12, el autor: "la ola se deberia generar sobre la ola misma y sobre el avion"): el agua salta de la CRESTA y le pasa por encima al avion
+// (render/cruce.js `saltaOla`); al vidrio llegan TARDE s despues unas pocas gotas, en los bordes. LAMINA en 9 = nunca (era 0.45)
+const S = { TARDE: 0.2, POCAS: 0.35, LEJOS: 9, LADOS: [0, 5, 10, 16], MINIMO: 0.08, LAMINA: 9, VAR: 3, LIMPIO: [0.27, 0.27, 0.45] };   // LEJOS: a cuantos metros de la cresta deja de salpicar
 const TAU = Math.PI * 2, AN = 132, AL = 84, G = Math.max(1, SC / 2);                          // la lamina horneada: px del mundo y puntos por px
 const azar = (a, b) => a + Math.random() * (b - a);
 const afuera = (x, y) => Math.hypot((x - W / 2) / (W * S.LIMPIO[0]), (y - H * S.LIMPIO[2]) / (H * S.LIMPIO[1]));
@@ -81,11 +84,11 @@ function salpica(lado, c) {
     const y = H * azar(0.36, 0.7), x = W / 2 + lado * W * azar(0.37, 0.45);
     laminas.push({ x, y, an: Math.atan2(y - H * 0.5, (x - W / 2) * 1.2), v: Math.random() * S.VAR | 0, e: (0.55 + 0.6 * c) * azar(0.85, 1.1), t: -0.05 * (i - 1), d: 0.42 + 0.3 * c, da: lado });   // (`da`: a la izquierda va espejada, asi el brillo queda siempre arriba)
   }
-  for (let i = Math.round(3 + 17 * c * c); i > 0; i--) {
+  for (let i = Math.round((3 + 17 * c * c) * S.POCAS); i > 0; i--) {
     const a = azar(-0.95, 0.75), q = azar(1.05, 1.6), x = W / 2 + lado * Math.cos(a) * q * W * S.LIMPIO[0], y = H * S.LIMPIO[2] + Math.sin(a) * q * H * S.LIMPIO[1];
-    gotas.push({ x, y, r: Math.min(5.5, tamanoGota(1, 1.5 + 1.3 * c)), co: azar(0.4, 1.5), v: azar(10, 60 + 120 * c), ac: azar(60, 260), t: -Math.random() * 0.12, d: azar(0.45, 0.95), k: Math.random() * 3 | 0 });
+    gotas.push({ x, y, r: Math.min(5.5, tamanoGota(1, 1.5 + 1.3 * c)), co: azar(0.4, 1.5), v: azar(10, 60 + 120 * c), ac: azar(60, 260), t: -S.TARDE - Math.random() * 0.12, d: azar(0.45, 0.95), k: Math.random() * 3 | 0 });
   }
-  for (let i = Math.round(8 + 30 * c); i > 0; i--) rayas.push({ a: lado > 0 ? azar(-0.9, 0.9) : Math.PI + azar(-0.9, 0.9), q: azar(1, 1.5), v: azar(1.6, 3.4), t: -Math.random() * 0.16, d: azar(0.16, 0.34), l: azar(0.05, 0.16), k: Math.random() < 0.4 ? 0 : 1 });
+  for (let i = Math.round((8 + 30 * c) * S.POCAS); i > 0; i--) rayas.push({ a: lado > 0 ? azar(-0.9, 0.9) : Math.PI + azar(-0.9, 0.9), q: azar(1, 1.5), v: azar(1.6, 3.4), t: -S.TARDE - Math.random() * 0.16, d: azar(0.16, 0.34), l: azar(0.05, 0.16), k: Math.random() < 0.4 ? 0 : 1 });
 }
 
 /** Lo fuerte del ultimo salpicon (0 = ninguno), una sola vez: el que lo pide lo hace sonar. */
@@ -99,10 +102,14 @@ export function drawSalpiconOla(luz, bulto) {
     const antes = o.salpDz, dz = o.z - PZ; o.salpDz = dz;
     if (o.salpico || !(Math.abs(dz) <= 2 || (antes > 0 && dz < 0))) continue;   // (la cresta cruza entre dos cuadros: se mira el cruce)
     o.salpico = true; const rompe = o.breakT ? 1.2 : 1, i = Math.min(1, cerca(o, -1, bulto) * rompe), d = Math.min(1, cerca(o, 1, bulto) * rompe);
-    if (i > S.MINIMO) salpica(-1, i); if (d > S.MINIMO) salpica(1, d);
+    for (const [lado, c] of [[-1, i], [1, d]]) if (c > S.MINIMO) {
+      salpica(lado, c); let l0 = 0, q0 = 1e9;   // (el punto de la cresta mas cerca del avion, de ese lado)
+      for (const l of [0, 1.5, 3, 5, 7.5, 10]) { const h = bulto(o, plane.x + lado * l, 0), q = Math.hypot(plane.y - h, l * 0.8); if (h > 0.6 && q < q0) { q0 = q; l0 = l; } }
+      if (q0 < 1e9 && S1.state === 'play') saltaOla(lado, c, plane.x + lado * Math.max(0.6, l0), bulto(o, plane.x + lado * l0, 0));
+    }
     sonido = Math.max(sonido, i, d);
   }
-  if (hay) prepara();
+  if (hay) { prepara(); preparaCruce(); }
   const ya = performance.now() / 1000, dt = ult ? Math.min(0.05, ya - ult) : 0; ult = ya;
   if (!laminas.length && !gotas.length && !rayas.length) return;
   const cx = W / 2, cy = H * 0.5, sm = ctx.imageSmoothingEnabled; luz = Math.max(0.75, luz);

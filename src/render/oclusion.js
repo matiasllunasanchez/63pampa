@@ -21,11 +21,11 @@ import { cam, cfg } from '../core/state.js';
 import { run } from '../core/run.js';
 import { obstacles } from '../core/world.js';
 import { pared, paredH, paredXAt, paredCara, bendW } from '../core/zigzag.js';
-import { alturaSuelo, geo, islaAltura, rampaTierra, islaEn, sueloEn } from '../core/geografia.js';
+import { alturaSuelo, geo, islaAltura, rampaTierra, islaEn, sueloEn, escalaRelieve } from '../core/geografia.js';
 import { olaBump, seaH as seaBase, climaDe } from '../core/sea.js';
-import { GEO_ISLA_Z, COLINA_Z, COLINA_X0, OLA_CRESTA } from '../data/tuning.js';
+import { GEO_ISLA_Z, COLINA_Z, COLINA_X0, OLA_CRESTA, TIERRA_AMP } from '../data/tuning.js';
 import { techoColinasCol, hayColinas, tierraAdentro } from './colinas.js';
-import { colinaH } from '../core/tierra.js';
+import { colinaH, hayRelieve } from '../core/tierra.js';
 import { techoGigante } from './world.js';
 
 const ZMAX = 2000;
@@ -36,8 +36,11 @@ const ZMAX = 2000;
 let cuadroT = -1, cuadroD = -1, cuadroCX = NaN, cuadroCY = NaN;
 const Z = [], K = [], BEND = [], WZ = [];
 const PIE_I = [], CRE_I = [], GY_I = [], H_I = [], PIE_D = [], CRE_D = [], GY_D = [], H_D = [];
-const COL = [], COSTA = [], RAMPA = [], ISLAS = [];
-let hayPared = false, hayCol = false, hayIsla = false, clima = 'calm';
+const COL = [], COSTA = [], RAMPA = [], ISLAS = [], RELIEVE = [];
+// EL SUELO DEL CARRIL TAMBIEN TAPA (25/12, el autor: "muy rasante en tierra se ve el barco por encima de la tierra"): se contaban laderas, islas y las lomas
+// de afuera, y no la ondulacion que tenes adelante. Solo con el ojo cerca del suelo: de mas arriba no llega a tapar nada
+const RELIEVE_OJO = 6;
+let hayRel = false, hayPared = false, hayCol = false, hayIsla = false, clima = 'calm';
 const columnas = new Map();   // columna (2 px) -> { n: muestras hechas, min: Float32Array }
 
 function armarCuadro() {
@@ -45,6 +48,7 @@ function armarCuadro() {
   columnas.clear();
   Z.length = 0;
   const dv = run.dist, p = !!pared();
+  const bajo = cam.y < TIERRA_AMP + RELIEVE_OJO; hayRel = false;
   hayPared = p; hayCol = hayColinas(); hayIsla = geo.islas.length > 0; clima = climaDe(cfg);
   for (let z = 4; z < ZMAX; z += Math.max(3, z * 0.04)) {
     const i = Z.length, wz = dv + z;
@@ -57,6 +61,7 @@ function armarCuadro() {
     const rampa = hayCol && z < COLINA_Z ? rampaTierra(wz) : 0;
     COL[i] = rampa > 0.01 && !islaEn(wz);
     RAMPA[i] = rampa; COSTA[i] = COL[i] && sueloEn(wz) === 'coast';
+    RELIEVE[i] = bajo && (geo.tramos === null ? hayRelieve(cfg) : escalaRelieve(wz) > 0 && !islaEn(wz)); if (RELIEVE[i]) hayRel = true;
     ISLAS[i] = hayIsla && z < GEO_ISLA_Z ? geo.islas.filter(r => r.d0 < wz && r.d1 > wz) : null;
   }
 }
@@ -92,11 +97,13 @@ function columna(sx, hasta) {
       const h = islaAltura(x, WZ[i], r);
       if (h > 0.05) { const y = HOR + (cam.y - h) * k; if (y < t) t = y; }
     }
+    const suelo = RELIEVE[i] ? alturaSuelo(x, WZ[i]) : 0;
+    if (suelo > 0.05) { const y = HOR + (cam.y - suelo) * k; if (y < t) t = y; }
     // LAS LOMADAS de la tierra (fuera del carril, y no donde manda la ladera)
     if (COL[i] && Math.abs(x) >= COLINA_X0 && !((x < 0 ? H_I[i] : H_D[i]) > 0)) {
       const ta = tierraAdentro(x, WZ[i], COSTA[i]);
       if (ta > 0) {
-        const h = colinaH(x, WZ[i]) * RAMPA[i] * ta;
+        const h = suelo + colinaH(x, WZ[i]) * RAMPA[i] * ta;
         if (h > 0.05) { const y = HOR + (cam.y - h) * k; if (y < t) t = y; }
       }
     }
@@ -111,7 +118,8 @@ export function hayTerrenoFijo() { return !!pared() || geo.islas.length > 0 || h
 
 /** ¿Hay algo que pueda tapar en este cuadro? La pregunta barata antes de todo. */
 export function hayTerreno() {
-  return !!pared() || geo.islas.length > 0 || hayColinas() || obstacles.some(o => o.type === 'ola' && o.z > 3);   // (la gigante es una 'ola')
+  if (run.t !== cuadroT || run.dist !== cuadroD || cam.x !== cuadroCX || cam.y !== cuadroCY) armarCuadro();
+  return !!pared() || geo.islas.length > 0 || hayColinas() || hayRel || obstacles.some(o => o.type === 'ola' && o.z > 3);   // (la gigante es una 'ola')
 }
 
 /** EL FILO DEL TERRENO por delante de la profundidad `camZ`, en la columna de pantalla `sx`: la `y` de
@@ -122,7 +130,7 @@ export function techoCol(sx, camZ) {
   let lo = 0, hi = Z.length;
   while (lo < hi) { const m = (lo + hi) >> 1; if (Z[m] < camZ - 1) lo = m + 1; else hi = m; }
   let t = Infinity;
-  if (lo > 0 && (hayPared || hayIsla || hayCol)) t = columna(sx, lo).min[lo - 1];
+  if (lo > 0 && (hayPared || hayIsla || hayCol || hayRel)) t = columna(sx, lo).min[lo - 1];
   // LAS OLAS que pasan por delante (son pocas y se mueven: sin guardar)
   for (const w of obstacles) {
     if (w.type !== 'ola' || !(w.z > 3) || w.z >= camZ - 1 || w.kind === 'gigante') continue;   // (la gigante: abajo)
@@ -168,7 +176,7 @@ export function recorteDetras(x0, x1, yTop, yBase, camZ) {
   let toca = false;
   for (const x of [x0, (x0 + x1) / 2, x1]) { const t = techoCol(x, camZ); if (t !== null && t < yBase) { toca = true; break; } }
   if (!toca) return 'libre';
-  const ancho = Math.max(1, x1 - x0), paso = Math.max(2, ancho / 18);
+  const ancho = Math.max(1, x1 - x0), paso = Math.max(2, Math.min(5, ancho / 18));   // (25/12: con la caja de una explosion los escalones quedaban a la vista)
   const xs = [], ts = [];
   let alguno = false, todos = true;
   for (let x = x0; x <= x1 + 0.01; x += paso) {

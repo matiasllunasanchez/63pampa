@@ -34,8 +34,8 @@ const CIELOS = {
 };
 CIELOS.moon = { ...CIELOS.night, g: [.64,.75,.88, .52,.62,.76, .37,.46,.61, .25,.33,.47, .16,.22,.35, .09,.13,.23] };
 const cieloDe = () => CIELOS[cfg.sky] || CIELOS.dusk;
-/** Los bancos: alto de la tira, cuanto se corren con la camara y con el rumbo, y cuanto los lleva el viento (px/s). */
-const BANCOS = [{ capa: 1, alto: 30, par: 0.6, giro: 0.5, deriva: 0.35 }, { capa: 2, alto: 96, par: 1.0, giro: 0.8, deriva: 1.0 }];
+/** Los bancos: alto de la tira, cuanto se corren con la camara (con el rumbo, lo mismo que el cielo: core/fondo.js, 25/12), y cuanto los lleva el viento (px/s). */
+const BANCOS = [{ capa: 1, alto: 30, par: 0.22, deriva: 0.35 }, { capa: 2, alto: 96, par: 0.34, deriva: 1.0 }];
 
 const FRAG = `#version 300 es
 precision highp float; precision highp int; uniform int uCapa; uniform float uAlto; out vec4 o;
@@ -146,7 +146,7 @@ export function drawCieloNuevo(par, giro, M) {
 /** Un banco de nubes (0 el lejano, 1 el de cerca): una tira que da la vuelta. */
 export function drawBancoNuevo(i, zfx) {
   const b = BANCOS[i], sm = ctx.imageSmoothingEnabled, a0 = ctx.globalAlpha, caps = capasDeAhora(); ctx.imageSmoothingEnabled = false;
-  const x0 = enMedio((((-cam.x * b.par - run.t * b.deriva - zfx * b.giro) % AN) + AN) % AN) - AN;
+  const x0 = enMedio((((-cam.x * b.par - run.t * b.deriva - zfx) % AN) + AN) % AN) - AN;
   caps.forEach(([ims, al], c) => { ctx.globalAlpha = a0 * (caps.length > 1 && !c ? 1 - caps[1][1] : al); const im = ims[i + 1];
     for (let x = x0; x < W + 90; x += AN) if (x + AN > -90) ctx.drawImage(im, x, HOR + 1 - b.alto, AN, b.alto); });
   ctx.imageSmoothingEnabled = sm; ctx.globalAlpha = a0;

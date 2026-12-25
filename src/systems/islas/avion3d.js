@@ -76,13 +76,16 @@ const V = { glow: null, nucleo: null, luz: null, hilos: null, tips: null, tip: [
 const REACTORES = ['sky', 'a4q', 'a4c', 'dagger', 'mirage', 'supere', 'pampa', 'mb339'];
 const ROTOR_W = 14;           // rad/s de las palas (de verdad son ~30; a 60 cuadros eso no se lee: parpadea)
 const GEO = {}, PEDIDA = {};
+let EN_CAMINO = 0;
+/** Las mallas pedidas que todavia no llegaron (25/12: el velo de entrada a las islas espera a que esten — three-arena.js `asentado`). */
+export const enCamino = () => EN_CAMINO;
 const PINTA = {}; for (const k of ['uBruma', 'uOscuro', 'uFlash', 'uAmb', 'uSolT', 'uFarol']) PINTA[k] = { value: 0 }; for (const k of ['uB1', 'uB2', 'uLz', 'uTopeT']) PINTA[k] = { value: [0, 0, 0] };
 /** CON UPGRADE todo lo que comparte este dibujo (buques, bases, soldados) toma la luz del clima y pierde el contorno negro. `U`: los uniforms
  *  de render/islas_finas.js, o null: como siempre. */
 export function pintura(U) {
   if (!V.mat) return;
   V.mat.uniforms.uFino.value = U ? 1 : 0; V.matBorde.visible = !U; if (V.matBordeN) V.matBordeN.visible = !U;
-  if (U) for (const k in PINTA) PINTA[k].value = U[k].value;
+  V.fina = U; if (U) for (const k in PINTA) PINTA[k].value = U[k].value;
 }
 
 /** La malla de `clave`, o null si todavia no llego (la pide la primera vez). */
@@ -93,7 +96,7 @@ function malla(clave) {
   if (!PEDIDA[clave]) {
     PEDIDA[clave] = true;
     const sc = document.createElement('script');
-    sc.src = '../assets/mallas/' + clave + '.js';
+    sc.src = '../assets/mallas/' + clave + '.js'; EN_CAMINO++; sc.onload = sc.onerror = () => { EN_CAMINO--; };
     document.head.appendChild(sc);
   }
   return null;
@@ -348,6 +351,8 @@ function armarRotores(lista) {
   V.grupo.add(V.rotores);
 }
 
+/** La luz del clima que se esta usando (los uniforms de render/islas_finas.js), o null sin UPGRADE. (25/12, luz3d.js) */
+export const luzFina = () => V.fina || null;
 /** La envergadura del avion que vuela (m): la camara de atras se aleja segun el tamaño (un Hercules no se
  *  sigue a la distancia de un A-4). */
 export const envergadura = () => (V.cuerpo && V.cuerpo.geometry.userData.envergadura) || 8.4;

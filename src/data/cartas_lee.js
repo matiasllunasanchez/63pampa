@@ -146,7 +146,7 @@ export const LEE = {
     historia: 'La Armada llevó a la guerra sus ocho A-4Q. El 9 de mayo pasaron los ocho a la base de Río Grande.',
   },
   destrabar: {
-    que: 'La bomba atascada en el soporte se destraba y se puede volver a soltar. Solo se ofrece cuando hay una bomba atascada.',
+    que: 'La bomba trabada en el soporte se destraba y se puede volver a soltar. Solo se ofrece cuando hay una bomba trabada.',
     dato: 'LA BOMBA QUE NO SALE',
     historia: 'Invento del juego: la bomba que no se desprende del soporte al soltarla y hay que destrabar.',
   },

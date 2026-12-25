@@ -89,8 +89,10 @@ export function nubesAltas(camY = cam.y) {
   const capa = Math.max(0, Math.min(1, (sobre - ALTO.ESPESOR * 0.3) / (ALTO.ENTRA_YA || 120)));
   const blanco = Math.max(0, 1 - Math.abs(sobre) / ALTO.ESPESOR);
   // `bajo`: cuanto se la ve ya desde ABAJO al subir (23/12, render/nubes_volumen.js); lejos de la capa manda el cielo pintado
-  const bajo = upgrade('cielo') && sobre < 0 ? Math.max(0, Math.min(1, (camY / ALTO.NUBES - 0.42) / 0.30)) : 0;
-  return { capa, blanco, bajo };
+  // (25/12: y se apaga al llegar a la base, 60 m debajo del centro, mientras entra el blanco: rozandola de canto se veia en escalones)
+  const bajo = upgrade('cielo') && sobre < 0 ? Math.max(0, Math.min(1, (camY / ALTO.NUBES - 0.42) / 0.30)) * Math.max(0, Math.min(1, (-58 - sobre) / 32)) : 0;
+  // `tapa`: cuanto esconde el horizonte el mar de nubes visto desde arriba (25/12: las luces de la costa, render/noche.js)
+  return { capa, blanco, bajo, tapa: capa * Math.max(0, Math.min(1, sobre / 260)) };
 }
 
 /** La capa (desde arriba) o el blanco (adentro). Va despues del mundo de abajo y antes de lo que vuela

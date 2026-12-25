@@ -15,7 +15,7 @@ import {
 import * as aero from '../src/core/aero.js';
 import { AR } from '../src/data/arena.js';
 import * as tempo from '../src/systems/tempo.js';
-import { TEMPO_SCALE, TEMPO_SUAVE, TEMPO_NIVELES, tempoNivel } from '../src/data/tuning.js';
+import { TEMPO_SCALE, TEMPO_SUAVE, TEMPO_ENTRA_S, TEMPO_ENTRA_MAX_S, TEMPO_NIVELES, tempoNivel } from '../src/data/tuning.js';
 
 const G = 22, TH = 55, DIVE = 30;   // gravedad, empuje y picada (game.js)
 const DT = 1 / 60;
@@ -250,12 +250,17 @@ console.log('\nmomentum — el especial del pasillo (tecla 4, se carga con TIEMP
   check(`se carga en ${N0.cast} s (nivel 0)`, t, N0.cast, 0.05);
   check(`aviso 'ready' UNA sola vez`, readies, 1, 0);
   // (21/11: DOS NIVELES — el primer toque lanza SUAVE, el segundo baja a TEMPO_SCALE sin cortar)
-  if (tempo.toggle(0) === 'on' && tempo.scale() === TEMPO_SUAVE)
+  if (tempo.toggle(0) === 'on' && tempo.active())
     console.log(`  ✓ ${'llena se LANZA (suave)'.padEnd(42)} escala ${TEMPO_SUAVE}`);
   else { bad++; console.log('  ✗ la barra llena no lanza'); }
   // el lanzamiento dura `dur` segundos REALES y se corta solo; el tiempo que pasa lanzado NO
   // recarga la barra que se esta gastando
-  t = 0;
+  // (25/12) LA ENTRADA: el mundo baja de a poco, sin saltos ni rebotes, y llega a lo suave en TEMPO_ENTRA_S
+  t = 0; let baja = true, salto = 0;
+  while (tempo.scale() > TEMPO_SUAVE + 1e-9 && t < 5) { const a = tempo.scale(); tempo.tick(DT, true, 0); t += DT; if (tempo.scale() >= a) baja = false; salto = Math.max(salto, 1 - tempo.scale() / a); }
+  check('el mundo tarda en frenar (s)', t, TEMPO_ENTRA_S, 0.05);
+  if (baja && salto < 0.05) console.log(`  ✓ ${'baja parejo, sin saltos'.padEnd(42)}`);
+  else { bad++; console.log(`  ✗ la entrada salta (${salto.toFixed(3)}) o rebota`); }
   while (tempo.active() && t < 10) { tempo.tick(DT, true, 0); t += DT; }
   check(`el lanzamiento dura ${N0.dur} s (nivel 0)`, t, N0.dur, 0.05);
   // (con DOS CARGAS lo que sobro al llenar la primera queda: unas milesimas, no una carga)
@@ -272,10 +277,14 @@ console.log('\nmomentum — el especial del pasillo (tecla 4, se carga con TIEMP
   tempo.toggle(0);
   // (2/12) el segundo toque suma la otra carga y se gastan en fila: dura el doble. (25/12, el autor: "con concentracion maxima es
   // esa [Quicksilver], y con concentracion comun es la mitad"): y el mundo baja a TEMPO_SCALE
-  if (tempo.toggle(0) === 'mas' && tempo.scale() === TEMPO_SCALE && tempo.active())
+  const mas = tempo.toggle(0); t = 0;
+  let saltoM = 0, bajaM = tempo.hondura() === 0;   // (25/12: a la maxima se llega de a poco, y lo que se ve con ella)
+  while (t < TEMPO_ENTRA_MAX_S + DT / 2) { const a = tempo.scale(), h = tempo.hondura(); tempo.tick(DT, true, 0); t += DT; saltoM = Math.max(saltoM, 1 - tempo.scale() / a, tempo.hondura() - h); if (tempo.scale() > a) bajaM = false; }
+  if (bajaM && saltoM < 0.05 && tempo.hondura() === 1) console.log(`  ✓ ${'a la maxima, de a poco y sin saltos'.padEnd(42)} ${TEMPO_ENTRA_MAX_S} s`);
+  else { bad++; console.log(`  ✗ la entrada a la maxima salta (${saltoM.toFixed(3)})`); }
+  if (mas === 'mas' && Math.abs(tempo.scale() - TEMPO_SCALE) < 1e-9 && tempo.active())
     console.log(`  ✓ ${'dos cargas: otro toque, la MAXIMA'.padEnd(42)} escala ${TEMPO_SCALE}`);
   else { bad++; console.log('  ✗ el segundo toque no bajo a la maxima'); }
-  t = 0;
   while (tempo.active() && t < 20) { tempo.tick(DT, true, 0); t += DT; }
   check(`las dos juntas duran ${2 * N0.dur} s`, t, 2 * N0.dur, 0.05);
   check('…y se gastan las dos', tempo.meterVal(), 0, 0.001);

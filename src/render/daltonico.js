@@ -27,6 +27,19 @@ export function lampDal(x, y, L, id, horno) {
   });
   if (im) ctx.drawImage(im, x + L - DESDE - R - m, y + DESDE - R - m, s, s);
 }
+/** LA LUZ DE LA CHANCHA (25/12, el autor: "el indicador de altura tiene una luz arriba a la derecha que me parece bien; deberia tener el mismo indicador la
+ *  chancha en la parte de la gasolina"): la misma lamparita —hueco, aro, vidrio—, en su lugar de siempre. `R` = el aro que se llena; `col`, prendida. */
+export function lampCh(x, y, R, col, horno) {
+  const c = R + 2, s = 2 * c, im = horno('lampch:' + R + ':' + (col || ''), s, s, (g, k) => {
+    const disco = (r, f) => { g.fillStyle = f; g.beginPath(); g.arc(c, c, r, 0, TAU); g.fill(); };
+    g.save(); g.shadowColor = 'rgba(0,0,0,0.7)'; g.shadowBlur = 0.9 * k; g.shadowOffsetX = 0.2 * k; g.shadowOffsetY = 0.4 * k; disco(R + 1, '#14181a'); g.restore();
+    disco(R + 1, luz(g, s, ['#b9c0c2', '#6a7276', '#23292c'])); disco(R + 0.62, '#090c0e');
+    if (col) { const h = g.createRadialGradient(c, c, 0.3, c, c, R + 0.6); h.addColorStop(0, col + '18'); h.addColorStop(1, col + '80'); disco(R + 0.6, h); }
+    dibHundido(g, k, s, q => { q.moveTo(c + R + 0.6, c); q.arc(c, c, R + 0.6, 0, TAU); }, col ? 0.15 : 0.9);
+    g.save(); g.beginPath(); g.arc(c, c, R + 0.6, 0, TAU); g.clip(); g.fillStyle = 'rgba(255,255,255,0.12)'; g.beginPath(); g.ellipse(c - 0.6, c - 1.7, 2.1, 0.9, -0.5, 0, TAU); g.fill(); g.restore();
+  });
+  if (im) ctx.drawImage(im, x - c, y - c, s, s);
+}
 /** EL PELIGRO EN DIENTES, por el borde de la escala: se lee sin el color. `d`..`h` = el tramo, 0..1. */
 export function dientes(g, cx, cy, r, ang, d, h) {
   const a0 = ang(Math.max(0, d)), a1 = ang(Math.min(1, h)), n = Math.max(2, Math.round((a1 - a0) * r / 1.35)), p = (a, q) => [cx + Math.cos(a) * q, cy + Math.sin(a) * q];

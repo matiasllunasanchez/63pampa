@@ -11,7 +11,7 @@ import { run } from './run.js';
 import { piezasDe, rompe, altoRoto, enPieza, queRompio } from './piezas_buque.js';
 import { sinGente } from './marineros.js';
 import { geo, alturaSuelo, esTierraEn } from './geografia.js';
-import { BOMBA_G, BOMBA_PLANEO, BOMBA_EYECTOR, BOMBA_ENVION, BOMBA_REL_MAX, SPAWN_Z } from '../data/tuning.js';
+import { BOMBA_G, BOMBA_PLANEO, vyLanza, BOMBA_EYECTOR, BOMBA_ENVION, BOMBA_REL_MAX, SPAWN_Z } from '../data/tuning.js';
 
 export const blanco = {
   on: false,          // hay buque en este pasillo
@@ -353,7 +353,7 @@ export function holgura(px, py, vy, vx, spd, zBuque, tope, acc) {
  *  systems/collision.js mueve de verdad. `extra` es el envion de la holgura (0 = balistica pura). */
 function simular(px, py, vy, vx, spd, zBuque, extra, acc) {
   const vz = spd * (1 + BOMBA_ENVION) + BOMBA_EYECTOR + extra;
-  let x = px, y = py, z = 18, v = vy, t = 0, zs = zBuque, s = spd;   // 18 = PZ + 4, donde nace la bomba
+  let x = px, y = py, z = 18, v = vy + vyLanza(extra), t = 0, zs = zBuque, s = spd;   // 18 = PZ + 4, donde nace la bomba
   const dt = 1 / 60;
   // LA ACELERACION ENTRA EN LA CUENTA (26/9/2026). Medido: soltando al principio de la ventana con
   // el avion todavia acelerando (108 -> 139 durante el vuelo de la bomba) la bomba se quedaba

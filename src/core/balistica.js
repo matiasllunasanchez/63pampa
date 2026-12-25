@@ -23,7 +23,7 @@ export function trayectoria(b, spd, suelo) {
     const zwAntes = zw;
     t += dt;
     z += Math.min(BOMBA_REL_MAX + (b.extra || 0), b.vz - spd) * dt;
-    vy -= BOMBA_G * Math.min(1, t / BOMBA_PLANEO) * dt; y += vy * dt;
+    vy -= BOMBA_G * (b.g || 1) * Math.min(1, t / BOMBA_PLANEO) * dt; y += vy * dt;
     x += (b.vx || 0) * dt;
     zw = z + spd * t;
     if (i % 3 === 0) pts.push({ x, y, z: zw });

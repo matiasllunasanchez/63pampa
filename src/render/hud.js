@@ -37,7 +37,7 @@ export function enPanel(id, x, y, w, h, fn, parte = null, corta = true) {
 }
 import { drawManos } from './cabina.js';
 import * as glifos from './glifos.js';
-import { barraCaja, sectorZona, agujaToque, logoLetras, logoPie, palabraLogo, ORO, ORO_CLARO } from './pulsoRas.js';
+import { barraCaja, sectorZona, agujaToque, logoLetras, logoRoto, logoPie, palabraLogo, ORO, ORO_CLARO } from './pulsoRas.js';
 const GLIFO_H = 9;
 const FILA_H = 17;   // (22/11, el autor: "agrandemos la zona negra para que la flecha del stick se vea": la flecha sale 2 px por arriba y abajo de la perilla)   // el alto de un cartel con mando: una sola fila (mando · texto · cuenta)   // el alto de la fila de mandos dibujados de un cartel (render/glifos.js)
 const GLIFO_CUENTA = '4px monospace';   // (sin uso desde el 30/11: la cuenta va abajo, ver CUENTA_PX)
@@ -75,7 +75,8 @@ import { T, tx, buqueTx, dec } from '../core/i18n.js';
 import { AGU, ancho as anchoSector, pos as posInd, posAguja, ventana as ventanaAgu,
   concentracion as concSeg } from '../core/aguante.js';
 import { P, UI, RADAR_VERDE, RADAR_OPACO, RADAR_GRIS, colDefensa } from '../data/palette.js';
-import { EXO_PIL, EXO_ALARMA } from '../data/tuning.js';
+import { EXO_PIL, EXO_ALARMA, RAS_JUEGO } from '../data/tuning.js';
+import { apagaS as apagaRas } from '../core/ras_letras.js';
 import { ALTO, FALLA_ALERTA, duraFallaAlerta, VIENTO_ALTO, TANQUE_INTERNO_KM, TANQUE_EXTRA_KM, GAS_TOPE, REGULADOR, TURBO_K, GAS_ZONAS, MAREO } from '../data/tuning.js';
 import { va as vientoAltoEst } from '../core/vientoAlto.js';
 import { velMuesca, turboEn } from '../core/muescas.js';
@@ -104,7 +105,7 @@ import { dibujaHoja } from './cuadro.js';   // (21/12) las hojas gigantes, desde
 import { esNoche } from '../data/noche.js';
 import { upgrade } from '../core/upgrade.js';
 import { DAL, DAL_COL } from '../core/daltonico.js';   // (25/12) el modo daltonico: colores que se separan, y un dibujo en cada aviso
-import { lampDal, dientes, rombo, signoFila } from './daltonico.js';
+import { lampDal, lampCh, dientes, rombo, signoFila } from './daltonico.js';
 import { drawPanelExo, drawTableroExo, cajasExo } from './tablero_exocet.js';   // (23/12) el del misil que volas
 import { drawPanelSu, drawTableroSu, SU_TERCIO, SU_ANCHO, kitSu } from './tablero_su.js';   // (22/12) el tablero negro del Super Etendard
 import * as alta from './barra_alta.js';   // (22/12) la chapa de la fila de arriba, los misiles y la escuadrilla
@@ -1015,6 +1016,7 @@ export function placasHud() {
 let SU = null, suFila = false;
 let exoFila = false;                 // (23/12) volas el EXOCET: la fila es la del misil (render/tablero_exocet.js), lo haya lanzado el avion que sea
 let skyFila = false;                 // (22/12) el avion de este cuadro es un Skyhawk: horizonte blanco y negro, lamparitas rojas de noche
+export const pideOjo = new Set();   // (25/12) los relojes en alarma O con una falla (por su x): en la concentracion quedan nitidos (render/foco_piloto.js)
 const enAlarma = new Set();          // …y los relojes en alarma de este cuadro (por su x): de noche quedan a plena luz
 const enSu = () => suFila && !enCabina();
 const ZONA_EXO = { salud: 'misil', nafta: 'misil', vel: 'vel', alt: 'alt', horizonte: 'busca', brujula: 'busca', blanco: 'blanco' };
@@ -2278,6 +2280,11 @@ const FOCO_TODOS = ['salud', 'nafta', 'mach', 'vel', 'horizonte', 'alt', 'gas', 
 // FOCO_TRANS s, y el velo del resto entra y sale igual. Una zona que deja el foco se achica de a poco y se va velando
 // mientras tanto. Y LOS CARTELES DE ARRIBA (la consigna) no se velan nunca: son lo que hay que hacer
 const FOCO_TRANS = 0.35;
+/** Las cajas del tablero de este cuadro, para sacarlo de foco (render/foco_piloto.js): sin carteles ni la cara del piloto. */
+export function cajasUI() {
+  const cp = cajaPiloto && (cajaPiloto.panel || { x: cajaPiloto.x, y: cajaPiloto.y });
+  return (enCabina() ? FOCO_TODOS.map(zonaHud).filter(Boolean) : placasLuz()).filter(c => !c.cartel && !(cp && c.x === cp.x && c.y === cp.y));
+}
 const focoK = new Map();   // id -> k
 let focoVel = 0, focoT = -1;
 const suave = v => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
@@ -2864,7 +2871,7 @@ function drawCartel() {
   if (!enCabina() && lista.some(a => a.c.id === 'tut')) lista = [...lista.filter(a => a.c.id === 'tut'), ...lista.filter(a => a.c.id !== 'tut')];
   if (enCabina()) {
     let alto = 0;
-    for (const a of lista) if (a.k > 0) alto += (a.c.chapa ? chapaRota.medir(a.c.txt, a.c.sub).h + 2 : a.c.id !== 'tut' ? medAviso(a.c, 1, 0, 104).h + 2 : (a.c.glifos && a.c.glifos.length) || a.c.okF != null || a.c.espera ? FILA_H + (a.c.sub ? CUENTA_H : 0) + 2 : (a.c.sub ? 12 + (a.c.alerta ? 8 : 4) + 2 : 12) + 2) * a.k;
+    for (const a of lista) if (a.k > 0) alto += (vaEnChapa(a.c) ? medChapa(a.c).h + 2 : a.c.id !== 'tut' ? medAviso(a.c, 1, 0, 104).h + 2 : (a.c.glifos && a.c.glifos.length) || a.c.okF != null || a.c.espera ? FILA_H + (a.c.sub ? CUENTA_H : 0) + 2 : (a.c.sub ? 12 + (a.c.alerta ? 8 : 4) + 2 : 12) + 2) * a.k;
     techo = H - 3 - pisoCabina.alto - alto;
   } else pilaX = null;   // (13/12: la pila ya no va al centro — no hay avion que esquivar)
   const techoIni = techo;
@@ -2986,14 +2993,19 @@ function dibAviso(c, m, x, y) {
   if (s) { ctx.font = menuFont(AV.S * z * s.k); ctx.textAlign = 'left'; ctx.fillStyle = TONOS.dato; s.l.forEach((l, i) => ctx.fillText(l, tx1, ty + ((t.l.length - 1) * AV.FT + AV.FS + i * AV.FS) * z)); }
   if (c.prog != null) { const bw = w - m.aire - 4, by = y + h - 4.6; ctx.fillStyle = '#2a3236'; ctx.fillRect(tx1, by, bw, 1.8); ctx.fillStyle = col; ctx.fillRect(tx1, by, bw * Math.max(0, Math.min(1, c.prog)), 1.8); }
 }
-/** LAS FALLAS, PINTADAS EN LA CHAPA ROTA (24/12, render/chapa_rota.js). Entra y se va como los demas; en la cabina se funde en su ventana. */
+/** (25/12) de que chapa es el avion: la del Super Etendard, metalica y azul; la del A-4Q de la Armada, blanca; las demas, la verde de siempre. */
+const PINTA_AVION = { supere: 'azul', a4q: 'blanca' }; let pintaAvion = 'verde';
+const vaEnChapa = c => c.chapa || (c.id !== 'tut' && !(c.glifos && c.glifos.length) && c.okF == null && c.prog == null);
+const medChapa = (c, v = avisoDe(c.txt, c.sub, c.col, c.alerta)) => chapaRota.medir(v.tit, v.sub, c.chapa ? {} : { max: enCabina() ? 104 : 128, sig: v.tono === 'peligro' ? '!!' : v.tono === 'cuidado' ? '!' : '' });
+/** LOS AVISOS, PINTADOS EN UNA CHAPA DEL AVION (25/12, los de estado); los de fallas, en LA CHAPA ROTA (24/12, render/chapa_rota.js). Entra y se va como los demas; en la cabina se funde en su ventana. */
 function drawAvisoChapa({ c, k }, techo) {
-  const v = avisoDe(c.txt, c.sub, c.col, c.alerta), m = chapaRota.medir(v.tit, v.sub), cab = enCabina(), x = cab ? W / 2 - m.w / 2 : W - VOZ_DER.MARGEN - m.w;
+  const v = avisoDe(c.txt, c.sub, c.col, c.alerta), cab = enCabina(), m = medChapa(c, v), x = cab ? W / 2 - m.w / 2 : W - VOZ_DER.MARGEN - m.w;
   if (c.y == null) c.y = techo; c.y += (techo - c.y) * 0.25;
   pilaW = Math.max(pilaW, m.w); pilaIzq = Math.min(pilaIzq, x);
   const px = cab ? x : x + (1 - k) * (m.w + VOZ_DER.MARGEN + 6), y = Math.abs(techo - c.y) < 0.2 ? techo : c.y, n0 = placas.length;
-  plate(px, y, m.w, m.h, 'nada'); if (placas.length > n0) placas[n0].cartel = true;
-  ctx.save(); if (cab) ctx.globalAlpha *= Math.max(0, Math.min(1, k)); chapaRota.dibujar(v.tit, v.sub, px, y, m); ctx.restore(); return m.h;
+  plate(px, y, m.w, m.h, 'nada'); if (placas.length > n0) placas[n0].cartel = placas[n0].propia = true;   // (`propia`: la hoja ya trae su luz de noche)
+  ctx.save(); if (cab) ctx.globalAlpha *= Math.max(0, Math.min(1, k)); chapaRota.dibujar(v.tit, v.sub, px, y, m, { pinta: pintaAvion, tono: c.chapa ? 'cuidado' : v.tono, oxido: c.chapa ? 1 : chapaRota.oxidoDe(v.tit), late: v.tono === 'peligro' ? 0.5 + 0.5 * Math.sin(performance.now() / 110) : 0 });
+  ctx.restore(); return m.h;
 }
 /** Uno de la pila; devuelve lo que ocupo de alto. En la cabina no corre: se funde, adentro de su ventana. */
 function drawAviso({ c, k }, techo) {
@@ -3007,7 +3019,7 @@ function drawAviso({ c, k }, techo) {
 /** Los carteles toman la medida de la placa del radar: en el pasillo, fuera de la cabina, con la placa ya dibujada. */
 const enPlacaRadar = () => !islasHud && !enCabina() && !!cajaZona;
 function drawUnCartel(a, techo) {
-  if (a.c.chapa) return drawAvisoChapa(a, techo);
+  if (vaEnChapa(a.c)) return drawAvisoChapa(a, techo);
   if (a.c.id !== 'tut') return drawAviso(a, techo);
   // la letra de los avisos no tiene raya (—): quedaba un hueco en «EN RADAR — AL AGUA»
   // …y SIN SIGNOS (28/9, el autor): la caja ya dice que es un aviso — los "! … !" y "¡…!" y los
@@ -3271,7 +3283,7 @@ function bordePlaca(x, y, w, h, col) {
 // el MARCO DE LA PLACA y titila con el mismo reloj que el del cartel: con cartel o sin el, es un solo borde. (bordePlaca, el de
 // los estados que no son alarma —turbo, carga, hielo—, sigue prendiendo el labio)
 function bordeCritico(x, y, w, h) {
-  enAlarma.add(x);
+  enAlarma.add(x); pideOjo.add(x);
   if (Math.floor(performance.now() / 140) % 2) return;
   if (enTablero) { bordePlaca(x, y, w, h, P.warn); return; }   // (en la cabina, el aro: el mismo que dibuja bordesAvisos)
   ctx.save(); ctx.strokeStyle = P.warn; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1); ctx.restore();
@@ -3433,6 +3445,7 @@ function conFalla(o, g) {
 function marcaFalla(x, y, g) {
   if (!g) return;
   if (SU) { SU.falla[x === X_CANON ? 'canon' : 'alt'] = g; return; }
+  pideOjo.add(x);
   if (g >= 3) enAlarma.add(x);   // (NO FUNCIONA se lee tambien de noche)
   alTablero(x, y, () => {
     if (g >= 3) {
@@ -4807,14 +4820,15 @@ function eyeccionPreparada(x, y) {
 // propio (TERO, ESTEBAN…) llevan el suyo
 /** LA SOBRECARGA DEL MOMENTUM X2 sobre la cara del piloto: velo ambar que parpadea, borde que late y rayos del marco. */
 const RAYOS_PILOTO = crearChispazos({ max: 4, cada: 0.08, cadaGrande: 0.55, semilla: 23 });
-function pilotoSobrecarga(x, y) {
+function pilotoSobrecarga(x, y, hondo = 1) {   // (`hondo` 0..1: cuanto de la maxima llego, 25/12)
   const L = PILOTO.lado, A = PILOTO.cara + 4, r = Math.random();
   ctx.save();
-  ctx.globalAlpha = r < 0.15 ? 0.45 : 0.16 + 0.1 * Math.random();
+  ctx.globalAlpha = (r < 0.15 ? 0.45 : 0.16 + 0.1 * Math.random()) * hondo;
   px(x + 2, y + 2, PILOTO.cara, PILOTO.cara, '#ffd24a');
-  ctx.globalAlpha = 0.6 + 0.4 * Math.random();
+  ctx.globalAlpha = (0.6 + 0.4 * Math.random()) * hondo;
   ctx.strokeStyle = '#fff08a'; ctx.lineWidth = 0.6; ctx.strokeRect(x + 0.5, y + 0.5, L - 1, A - 1);
   ctx.globalAlpha = 1;
+  if (hondo < 0.6) { ctx.restore(); return; }   // (los rayos, cuando ya casi llego)
   // LOS RAYOS DEL MARCO (19/12: los mismos del cartel, render/chispazo.js): trepan de un lado al otro o se escapan para afuera
   const t = performance.now() / 1000, marco = f => {   // el punto a `f` vueltas del marco, y su normal
     const d = ((f % 1) + 1) % 1 * 2 * (L + A);
@@ -4863,7 +4877,7 @@ function drawPiloto(charlaVoz, delAvion, avionNombre) {
   plate(x, y, PILOTO.lado, PILOTO.alto, 'cara');
   // el sacudon tambien lo sufre el piloto: medio pixel (render/temblor.js)
   const sobre = (run.tempoVisual || 0) === 2 && (run.tempoRel || 1) > 1;   // (30/11: la sobrecarga del MOMENTUM X2 la sacude)
-  const j = run.shake > 2 || sobre ? puntoUI(azarUI(14) * 2 * fuerzaUI()) : 0;
+  const j = run.shake > 2 || sobre ? puntoUI(azarUI(14) * 2 * fuerzaUI() * (run.shake > 2 ? 1 : run.tempoHondo ?? 1)) : 0;
   const quien = caraGesto(caras, gesto), cara = quien && retrato(quien) ? quien : caras.neutro;
   const im = retrato(cara);
   if (im) fotoPiloto(im, x + 2 + j, y + 2);
@@ -4875,7 +4889,7 @@ function drawPiloto(charlaVoz, delAvion, avionNombre) {
   if (!exoFila) pilotoHelado(x + 2, y + 2, PILOTO.cara, run.hielo || 0);
   // MOMENTUM X2 (30/11, el autor: "y el avatar del jugador con ese efecto similar de sobrecarga de energia"): la cara
   // tiembla, se tiñe de ambar a golpes y le saltan rayos del marco
-  if ((run.tempoVisual || 0) === 2 && (run.tempoRel || 1) > 1) pilotoSobrecarga(x, y);
+  if ((run.tempoVisual || 0) === 2 && (run.tempoRel || 1) > 1) pilotoSobrecarga(x, y, run.tempoHondo ?? 1);
   barritaMomentum(x + 2, y + 2 + PILOTO.cara + 1, PILOTO.cara);
   // CUANDO HABLA, el marco se prende: la linea sale de aca y el ojo tiene que saber de donde
   // …POR CUALQUIERA DE LAS DOS VOCES: la radio y la charla. Antes miraba solo la radio, asi que en
@@ -5014,7 +5028,7 @@ function chanchaGota(f, col, lista, num) {
   const { x: cx, y: cy, r: R } = num != null ? CH_NAFTA_CUENTA : CH_NAFTA;
   if (lista) { col = CH_LISTA.COL; chHalo(cx, cy, R); }
   ctx.save();
-  ctx.globalAlpha = 0.8; ctx.fillStyle = '#0a0e11'; ctx.beginPath(); ctx.arc(cx, cy, R + 1, 0, Math.PI * 2); ctx.fill();
+  ctx.globalAlpha = 1; lampCh(cx, cy, R, lista ? CH_LISTA.COL : null, hornoHud);   // (25/12: la misma lamparita del altimetro, render/daltonico.js)
   ctx.globalAlpha = lista ? 1 : 0.4; ctx.lineWidth = 0.75; ctx.strokeStyle = col;
   ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
   ctx.globalAlpha = 1;
@@ -6600,7 +6614,9 @@ export function drawHUD(h) {
   // (6/12, el autor: en la pista "aparecio RASANTE PERFECTO… y queda congelado": quieto en el suelo esta debajo de
   // PERF_ALT, pero ahi no se carga nada) — `h.enPista`, la carrera del despegue
   // (17/12, el autor via DEMO: la veda de 1200 m sigue, pero adentro el cartelito NO aparece — `run.vedaRas`, systems/flight.js)
-  if (cfg.poderes !== false && !run.exoPil && !h.enPista && !(run.vedaRas && !ras.on && !run.aguante) && (run.aguante || plane.y <= PERF_ALT || ras.on)) {   // (5/12: el Exocet no tiene RASANTE)   // sin poderes, ni el cartel
+  // LA RACHA ROTA (25/12): el cartelito se queda hasta que terminan de caer los pedazos, aunque el poder ya se haya ido
+  const roto = run.rjRoto && run.t >= run.rjRoto.t && run.t - run.rjRoto.t < RAS_JUEGO.ROTO.MARCA ? run.rjRoto : null;
+  if (cfg.poderes !== false && !run.exoPil && !h.enPista && (roto || !(run.vedaRas && !ras.on && !run.aguante) && (run.aguante || plane.y <= PERF_ALT || ras.on))) {   // (5/12: el Exocet no tiene RASANTE)   // sin poderes, ni el cartel
     // proj() devuelve coordenadas de MUNDO (grilla 480x270) y el HUD razona en la de DISEÑO
     // (320x180): hay que dividir por U. Es el unico punto del HUD anclado al mundo.
     const pw = proj(plane.x, plane.y, PZ);
@@ -6611,7 +6627,7 @@ export function drawHUD(h) {
     // temporizador de la ventana. Todo el cartelito subio 2 px para hacerle lugar al tercero.
     // (27/11, el autor: "que la barra rasante al lado del avion no pase por encima del mismo… corramos un poco mas lejos la
     // barra flotante, para que no pise la animacion del avion"): mas afuera, y mas todavia con el poder puesto (el avion crece)
-    const bx = s.x + (ras.on ? 44 : 32), by = s.y - 7;
+    const bx = s.x + (ras.on || roto ? 44 : 32), by = s.y - 7;
     const enEstado = run.aguante === 1;
     // EL DESTELLO DEL ACIERTO: la palabra y el sector se van al claro por un pestañeo. Es el
     // unico "si" que da el estado, y tiene que caber en el tiempo que queda hasta el proximo.
@@ -6639,7 +6655,9 @@ export function drawHUD(h) {
     //   · en el flow         → la misma barra, vaciandose
     // Lo que NO puede pasar es lo que se veia antes: decir PERFECTO con el poder puesto, y dibujar
     // la barrita naranja de carga encima. Son estados distintos y ahora el `else if` lo garantiza.
-    const enFlow = ras.on;
+    // EL MINIJUEGO (25/12, RAS_JUEGO; core/ras_letras.js): con el poder puesto las letras son la vida y la aguja sigue. Lo mismo que la racha, con SU estado:
+    // congelada, la palabra va en hielo y abajo corre lo que le queda; al borde, la ultima letra titila
+    const rj = ras.on && !roto ? run.rj : null, enFlow = ras.on && !rj && !roto;
     // LA BARRA SE MUDO ARRIBA DE MOMENTUM (pedido del autor, 23/9: "que deje de estar al lado del
     // avion"). Aca quedan la PALABRA y el PULSO; lo que se llena y se gasta —la concentracion y el
     // flow— va en su barra del tablero, con la forma que tenia antes del 13/9 (ver barraPoder mas
@@ -6666,7 +6684,11 @@ export function drawHUD(h) {
       // reemplaza por el logo"; en la carga, "RASANTE arriba, barra en medio mas finita, y abajo PERFECTO con misma fuente mas chica"):
       // las letras no se mueven de lugar entre un estado y otro; lo que cambia es lo de abajo
       const yL = by - 4.3 - RACHA_W * 0.124;
-      if (enFlow) {
+      if (roto) logoRoto(bx, yL, RACHA_W, run.t - roto.t, RAS_JUEGO.ROTO.AVISA, RAS_JUEGO.ROTO.CAE, roto.erro ? '#ff3b24' : '#8d979c', roto.erro ? '#ffb09c' : '#d5dcdf');
+      else if (rj) {
+        const peligro = rj.hielo <= 0 && rj.n <= RAS_JUEGO.BORDE, tit = peligro && Math.sin(run.t * (9 + 4 * (RAS_JUEGO.BORDE - rj.n))) < 0;
+        logoLetras(bx, yL, RACHA_W, rj.n - (tit ? 0.65 : 0), rj.t - rj.tOk < 0.12, rj.hielo > 0 ? run.t : null, rj.hielo > 0);
+      } else if (enFlow) {
         const fr = Math.max(0, Math.min(1, ras.dur > 0 ? ras.resta / ras.dur : 0));
         logoLetras(bx, yL, RACHA_W, nL * fr, false, run.t);   // ("destellos brillosos de a partes como si estuviese hecho de oro el logo")
         logoPie(bx, yL, RACHA_W, fr, run.t, ras.dur - ras.resta);
@@ -6674,10 +6696,33 @@ export function drawHUD(h) {
       else { logoLetras(bx, yL, RACHA_W); palabraLogo(pal, bx + RACHA_W / 2, by - 0.07, 2.2, RACHA_W); }   // (22/12: PERFECTO de punta a punta, y tan lejos de la barra como RASANTE)
     }
     // EL GOLPE DEL TOQUE (3/12, run.rasLuz de systems/flight.js): e va de 0 a 1 en RAS_LUZ_S; al errar, la barra TIEMBLA
-    const RAS_LUZ_S = 0.4, rl = run.rasLuz && !enFlow ? run.rasLuz : null, rlE = rl ? (run.t - rl.t) / RAS_LUZ_S : 1;
+    const RAS_LUZ_S = 0.4, rl = run.rasLuz && !enFlow && !roto ? run.rasLuz : null, rlE = rl ? (run.t - rl.t) / RAS_LUZ_S : 1;
     const rlVivo = rlE >= 0 && rlE < 1, rlJx = rlVivo && !rl.ok ? puntoUI(azarUI(15) * 4 * (1 - rlE) * fuerzaUI()) : 0;
     ctx.save(); ctx.translate(rlJx, rlVivo && !rl.ok ? puntoUI(azarUI(16) * 2 * (1 - rlE) * fuerzaUI()) : 0);
-    if (enFlow) {
+    if (roto) {
+      // DONDE ERRO: la barra tiembla, la aguja queda clavada en rojo con su cruz y la zona donde habia que tocar titila
+      const u = run.t - roto.t, K = RAS_JUEGO.ROTO, a = Math.min(1, (K.MARCA - u) / 0.35), ax = bx + posAguja(roto.f) * RACHA_W, tm = Math.max(0, 1 - u / 0.4);
+      ctx.save(); ctx.globalAlpha *= a; ctx.translate(Math.sin(u * 85) * 2.2 * tm, Math.sin(u * 61) * 1.1 * tm);
+      barraCaja(bx, by - 1, RACHA_W, RAS_BAR, undefined, undefined, 0, true, RAS_PIE);
+      if (u > 0.5 || Math.floor(u * 14) % 2 === 0) sectorZona(bx, by - 1, RACHA_W, RAS_BAR, roto.sec, roto.w, ORO);
+      if (roto.erro) {
+        agujaToque(ax, by - 1, RAS_BAR, '#ff3b24');
+        const cy = by - 1 + RAS_BAR / 2, r = 3.4 + 3 * Math.max(0, 1 - u / 0.14);
+        for (const [c, g] of [['#07090a', 2.6], ['#ff3b24', 1.3]]) { ctx.strokeStyle = c; ctx.lineWidth = g; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(ax - r, cy - r); ctx.lineTo(ax + r, cy + r); ctx.moveTo(ax + r, cy - r); ctx.lineTo(ax - r, cy + r); ctx.stroke(); }
+      }
+      // (25/12, el autor: "la palabra erraste no hace falta… mientras le dejes por unos segundos el lugar donde apreto": la aguja clavada y la zona, solas)
+      ctx.restore();
+    } else if (rj) {
+      const w = anchoSector(rj.ac) * (run.aguAncho || 1), hielo = rj.hielo > 0, ok = rj.t - rj.tOk < 0.12, mal = rj.t - rj.tMal < AGU_ERR_T && Math.sin(rj.t * AGU_ERR_HZ) > 0;
+      const vy = barraCaja(bx, by - 1, RACHA_W, RAS_BAR, undefined, undefined, 0, true, RAS_PIE), cw = w * RAS_JUEGO.CENTRO;
+      sectorZona(bx, by - 1, RACHA_W, RAS_BAR, rj.sec, w, ok ? '#ffffff' : hielo ? '#8fd3f2' : ORO);
+      if (!hielo) sectorZona(bx, by - 1, RACHA_W, RAS_BAR, rj.sec + (w - cw) / 2, cw, '#fff3c4', '#ffffff');   // el centro: tres seguidos congelan
+      agujaToque(bx + posAguja(rj.f) * RACHA_W, by - 1, RAS_BAR, mal ? P.accent : rj.t - rj.tVuelta < 0.25 ? '#8fd3f2' : '#ffffff');   // (celeste: acaba de cambiar de sentido)
+      const fr = Math.max(0, Math.min(1, hielo ? rj.hielo / (rj.hieloMax || 1) : rj.apaga / apagaRas(rj.t)));
+      alta.barraLuz(bx, vy, RACHA_W, RAS_PIE, Math.max(0.04, fr), hielo ? '#8fd3f2' : P.accent);
+      // LOS CENTROS SEGUIDOS que hacen falta para congelarla (25/12: se veian como puntos sueltos): un casillero por cada uno, se llenan de hielo
+      if (!hielo) for (let i = 0, N = RAS_JUEGO.CADENA + rj.hielos; i < N; i++) { const y = by + RAS_BAR - 1.4 - i * 2.4; px(bx + RACHA_W + 2, y, 2.4, 1.9, '#07090a'); px(bx + RACHA_W + 2.4, y + 0.4, 1.6, 1.1, i < rj.centro ? '#bfeaff' : '#3a4a52'); }
+    } else if (enFlow) {
       // EN EL FLOW NO HAY NADA MAS QUE LA BARRA: ni pulso, ni ventana, ni carga. La racha se
       // termino —o es barra o es poder— y el cartel se simplifica igual que se te simplifica la
       // cabeza. Ese vaciarse del cartelito ES el aviso de en que estado estas.
@@ -6689,7 +6734,7 @@ export function drawHUD(h) {
       // punta. Hay que darle un toque de gas mientras pasa por el azul; el sector se corre en
       // cada acierto y se va cerrando, y el indicador acelera. La barra dice las tres cosas que
       // el jugador necesita —donde, cuando y cuanto margen— sin un solo numero.
-      const w = anchoSector(run.aguN);
+      const w = anchoSector(run.aguN) * (run.aguAncho || 1);   // (25/12: con la carta que la ensancha se dibujaba mas angosta de lo que valia)
       // SURCO OSCURO Y SECTOR AZUL. El carril era BLANCO y el sector azul encima, y con la barra de
       // concentracion —tambien azul— justo arriba, el cartelito se leia al reves: lo encendido
       // parecia ser el carril y lo apagado el sector. Ahora el azul es SIEMPRE el poder y lo que
@@ -6724,28 +6769,12 @@ export function drawHUD(h) {
     // clickeas en el error, particulas negras y temblar la barra, aguja roja, y en acierto aguja amarilla"):
     //   ACIERTO: la zona azul PARPADEA (azul ↔ blanco) y larga chispas azules y blancas alrededor; la aguja, amarilla
     //   ERROR:   la barra tiembla (arriba, el translate), salen particulas NEGRAS de donde paso la aguja; la aguja, roja
-    if (rlVivo) {
-      const ok = rl.ok, e = rlE;
-      const zx = enEstado ? bx + Math.round(RACHA_W * run.aguSec) : bx, zw = enEstado ? Math.max(1, Math.round(RACHA_W * anchoSector(run.aguN))) : RACHA_W;
-      const hx = enEstado ? bx + Math.min(RACHA_W - 1, Math.round(posInd(run.aguF) * (RACHA_W - 1))) : bx + Math.round(RACHA_W / 2);
-      ctx.save();
-      if (ok && Math.floor(e * 8) % 2 === 0) { ctx.globalAlpha = 0.9 * (1 - e); ctx.fillStyle = '#ffffff'; ctx.fillRect(zx, by - 1, zw, RAS_BAR); }   // el parpadeo
-      // las particulas: salen del borde de la zona (acierto) o de la aguja (error), se abren y se apagan
-      const N = ok ? 12 : 9, cx = ok ? zx + zw / 2 : hx, cy = by + 1.5;
-      for (let i = 0; i < N; i++) {
-        const ang = i / N * 6.2832 + (rl.t * 7.3 % 6.2832), v = (ok ? 7 : 5) * (0.6 + 0.4 * Math.sin(i * 2.7 + rl.t));
-        const ox = ok ? Math.cos(ang) * (zw / 2 + 1) : 0, oy = ok ? Math.sin(ang) * 2.5 : 0;
-        const x = cx + ox + Math.cos(ang) * v * e, y = cy + oy + Math.sin(ang) * v * e * 0.7 + (ok ? 0 : 4 * e * e);   // (las negras caen)
-        ctx.globalAlpha = 1 - e;
-        px(Math.round(x), Math.round(y), ok || i % 3 ? 1 : 2, 1, ok ? (i % 2 ? ORO : '#ffffff') : (i % 2 ? '#0b0f12' : '#2a2f33'));
-      }
-      // la aguja del golpe, encima de la de siempre
-      // (9/12, el autor: "cuando erro poder rasante la barra se va pero el palito aguja vertical se queda unos segundos mas en el
-      // aire"): con el estado ya cerrado (la falla) no hay barra — la aguja tampoco; quedan solo las particulas
-      ctx.globalAlpha = 1; if (enEstado || ok) agujaToque(hx + 0.5, by - 1, RAS_BAR, ok ? '#ffd24a' : '#ff3b24', rlJx);
-      ctx.restore();
-    }
+    // (25/12, el autor: "mas particulas… algo mas parecido a dorado. O chispas"): CHISPAS — trazos que salen rapido de donde estaba la aguja, se curvan y se
+    // enfrian de blanco a oro y a naranja; en el centro, mas; al congelar, un estallido. Errar: pocas y rojas
+    const gl = run.rasLuz; if (gl && gl.f != null && run.t >= gl.t) chispasRas(bx + posAguja(gl.f) * RACHA_W, by - 1 + RAS_BAR / 2, run.t - gl.t, gl.ok ? gl.n || 1 : 0, gl.t);
+    if (rlVivo && rl.ok && rl.w > 0 && Math.floor(rlE * 8) % 2 === 0) { ctx.save(); ctx.globalAlpha *= 0.55 * (1 - rlE); ctx.fillStyle = '#ffffff'; ctx.fillRect(bx + RACHA_W * rl.sec, by - 1, RACHA_W * rl.w, RAS_BAR); ctx.restore(); }   // el parpadeo de la zona que tocaste
   }
+  rasAlPuntaje();
   // borde encendido según la racha
   if (run.rasLevel > 0) {
     ctx.globalAlpha = 0.05 * run.rasLevel + Math.max(0, Math.sin(run.t * 6)) * 0.04 * run.rasLevel;
@@ -6757,7 +6786,7 @@ export function drawHUD(h) {
   // horizonte artificial, en el centro del grupo del vuelo (ver ADI)
   exoFila = !!(h.exo && run.exoPil) && upgrade('aviones') && !enCabina();
   suFila = (h.avionKey === 'supere' || exoFila) && !enCabina();
-  skyFila = esSkyhawk(h.avionKey); enAlarma.clear();
+  skyFila = esSkyhawk(h.avionKey); pintaAvion = PINTA_AVION[h.avionKey] || 'verde'; enAlarma.clear(); pideOjo.clear();
   SU = suFila ? { falla: {}, h } : null;
   if (exoFila) drawPanelExo(prestaSu());   // (23/12) el misil por dentro
   else if (SU) drawPanelSu(prestaSu());   // (22/12) el Super Etendard: panel negro
@@ -7277,6 +7306,30 @@ function iconoVacio(x, y, col) {
   px(x - 7, y + 1, 1, 1, col); px(x - 7, y + 3, 1, 1, col); px(x + 6, y + 1, 1, 1, col); px(x + 6, y + 3, 1, 1, col);
   ctx.restore();
 }
+/** LA BOMBA NO SALE (25/12, el autor: "cada vez que vos queres tirar la bomba, te aparece el selector… ¡pam! bomba atascada… y se va"): el selector de armas se abre
+ *  solo en la bomba, con ella torcida en su soporte y la cruz encima. `t`: s desde que apretaste. No cambia el arma ni frena nada. */
+export const TRABA_S = 0.95;
+/** (a un tamaño fijo: con el del cuadro, que tiembla, hornearia una por cuadro) */
+const hornoTraba = (clave, w, h, dib) => { ctx.save(); ctx.setTransform(14, 0, 0, 14, 0, 0); const c = hornoHud('traba:' + clave, w, h, dib); ctx.restore(); return c; };
+export function drawTrabada(t) {
+  if (!(t >= 0 && t < TRABA_S)) return;
+  const cx = Math.round(W / 2), cy = Math.round(H / 2) - 4, R = 33, u = fuerzaUI();
+  const entra = Math.min(1, t / 0.07), sale = Math.min(1, (TRABA_S - t) / 0.18), k = 1 + 0.35 * (1 - entra) * (1 - entra), g = Math.max(0, 1 - t / 0.4);
+  ctx.save(); ctx.globalAlpha = entra * sale;
+  ctx.translate(cx + Math.sin(t * 95) * 2.6 * g * u, cy + Math.sin(t * 71 + 1) * 1.6 * g * u); ctx.scale(k, k);
+  ctx.fillStyle = 'rgba(8,12,16,0.82)'; ctx.beginPath(); ctx.arc(0, 0, R, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = MUERTE_ROJO; ctx.lineWidth = 1.6; ctx.stroke();
+  // el soporte, la bomba torcida que no suelta y la cruz
+  ctx.fillStyle = '#5e676d'; ctx.fillRect(-11, -25, 22, 2.5); ctx.fillRect(-7, -23, 2, 7); ctx.fillRect(5, -23, 2, 7);
+  ctx.save(); ctx.translate(0, -7); ctx.rotate(0.16 + Math.sin(t * 60) * 0.1 * g); ctx.scale(3.3, 3.3); bombaPieza(bombaCual, 0, 0, hornoTraba); ctx.restore();
+  ctx.lineCap = 'round';
+  for (const [c, w] of [['#14181c', 5], [MUERTE_ROJO, 2.8]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(-7, -14); ctx.lineTo(7, 0); ctx.moveTo(7, -14); ctx.lineTo(-7, 0); ctx.stroke(); }
+  // la palabra, en su placa: mas ancha que el disco, se lee de reojo
+  const tx = T('bl_trabada'); ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center';
+  const w = Math.ceil(ctx.measureText(tx).width) + 12;
+  ctx.fillStyle = MUERTE_ROJO; ctx.fillRect(-w / 2, 10, w, 15); ctx.fillStyle = '#fff'; ctx.fillText(tx, 0, 21.5);
+  ctx.textAlign = 'left'; ctx.restore();
+}
 export function drawRuedaSec(r) {
   if (!r || !r.ops || !r.ops.length) return;
   const cx = Math.round(W / 2), cy = Math.round(H / 2) - 4, n = r.ops.length, R = RUEDA.R, HUB = RUEDA.HUB;
@@ -7316,7 +7369,7 @@ export function drawRuedaSec(r) {
   r.ops.forEach((o, i) => {
     const b = bloqueRueda(n, i, o), x = cx + b.x, yi = cy + b.yIco, sel = o.k === r.sel, vacio = o.n === 0;
     const letra = (t, tx, ty, f, neg) => { ctx.font = (neg ? 'bold ' : '') + f + 'px monospace'; ctx.fillText(t, tx, ty + f * 0.36); };   // (ty = el medio de las mayusculas)
-    ctx.textAlign = 'center'; ctx.fillStyle = sel ? col : '#aab3b9';
+    ctx.textAlign = 'center'; ctx.fillStyle = o.traba ? MUERTE_ROJO : sel ? col : '#aab3b9';
     letra(o.nombre, x, cy + b.yNom, RUEDA.F_NOM, sel);
     // (21/12, el autor: "usar el mismo dibujo para el selector circular"): la lampara del selector del tablero, a la izquierda del nombre
     if (o.k !== 'nada') { ctx.font = 'bold ' + RUEDA.F_NOM + 'px monospace'; const nw = ctx.measureText(o.nombre).width; ctx.save(); ctx.translate(x - nw / 2 - 3.2, cy + b.yNom); ctx.scale(1.4, 1.4); lampara(0, 0, col, sel); ctx.restore(); ctx.fillStyle = sel ? col : '#aab3b9'; }
@@ -7329,7 +7382,7 @@ export function drawRuedaSec(r) {
       ctx.save(); ctx.translate(x, yi); ctx.rotate(Math.PI / 2); ctx.scale(1.02, 1.02);
       if (vacio) { ctx.globalAlpha = 0.85; pilonPieza(0, 0, hornoGirado); }
       else if (o.k === 'tanque') tanquePieza(0, 0, nivelTanques(), sel, plane.bank, run.t, hornoGirado);
-      else if (o.k === 'bomba') bombaPieza(bombaCual, 0, 0, hornoGirado);
+      else if (o.k === 'bomba') { bombaPieza(bombaCual, 0, 0, hornoGirado); if (o.traba) { ctx.strokeStyle = MUERTE_ROJO; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(-6, -6); ctx.lineTo(6, 6); ctx.moveTo(6, -6); ctx.lineTo(-6, 6); ctx.stroke(); } }
       else iconoEn(-0.5, -0.5, o.k, null, undefined, false);
       ctx.restore();
     }
@@ -7417,5 +7470,34 @@ export function cajaAviso(txt, col, cx, y, alfa = 1) {
   plate(x, y, w, h); bordePlaca(x, y, w, h, col);
   ctx.globalAlpha = alfa * 0.14; ctx.fillStyle = col; ctx.fillRect(x + 1, y + 1, w - 2, h - 2); ctx.globalAlpha = alfa;
   ctx.fillStyle = col; ctx.textAlign = 'center'; ctx.fillText(t, cx, y + 9);
+  ctx.restore();
+}
+
+// ---------- LAS CHISPAS DE RASANTE (25/12) ----------
+const CHISPA = { N: [9, 20, 34, 52], VIDA: 0.62, VEL: 62, CAE: 46, ROCE: 3.2 }, CHISPA_COL = [[255, 255, 246], [255, 226, 120], [255, 166, 44], [214, 72, 18]];
+function colorChispa(e, mal) { if (mal) return e < 0.35 ? '#ff8a6a' : '#b3261a'; const k = Math.min(2.999, e * 3), i = k | 0, f = k - i, a = CHISPA_COL[i], b = CHISPA_COL[i + 1]; return `rgb(${a.map((v, q) => Math.round(v + (b[q] - v) * f)).join()})`; }
+/** `s` segundos desde el toque; `n` 0 error · 1 acierto · 2 centro · 3 congela. Puro: cada una sale de su numero, no guarda nada. */
+function chispasRas(x, y, s, n, semilla) {
+  if (s > CHISPA.VIDA * 1.35) return;
+  ctx.save(); ctx.lineCap = 'round'; const a0 = ctx.globalAlpha;
+  const az = i => { const v = Math.sin(i * 127.1 + semilla * 311.7) * 43758.5453; return v - Math.floor(v); };
+  for (let i = 0; i < CHISPA.N[n]; i++) {
+    const r1 = az(i), r2 = az(i + 71), r3 = az(i + 143), vida = CHISPA.VIDA * (0.55 + 0.8 * r2), e = s / vida; if (e >= 1) continue;
+    const ang = -Math.PI / 2 + (r1 - 0.5) * (n ? 4.6 : 5.6), v = CHISPA.VEL * (n ? 0.7 + 0.18 * n : 0.5) * (0.35 + 0.9 * r3), K = CHISPA.ROCE;
+    const donde = t => { const d = (1 - Math.exp(-K * t)) / K; return [x + Math.cos(ang) * v * d, y + Math.sin(ang) * v * d * 0.85 + CHISPA.CAE * t * t * (0.6 + 0.8 * r2)]; };
+    const [x1, y1] = donde(s), [x0, y0] = donde(Math.max(0, s - 0.045 - 0.03 * r3));
+    ctx.globalAlpha = a0 * (e < 0.6 ? 1 : (1 - e) / 0.4); ctx.strokeStyle = colorChispa(e, !n); ctx.lineWidth = (i % 4 ? 0.55 : 0.95) * (1 - 0.5 * e);
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+  }
+  ctx.restore();
+}
+// LO GANADO SUBE AL PUNTAJE (25/12, el autor: "convertirse los aciertos en puntajes y irse para arriba a la parte de puntajes"): ya esta cobrado, esto lo muestra
+const SUBE_S = 1.15;
+function rasAlPuntaje() {
+  const F = run.rjFin; if (!F) return;
+  const s = run.t - F.t; if (!(s >= 0 && s < SUBE_S) || !(F.pts > 0)) { if (s < 0 || s >= SUBE_S) run.rjFin = null; return; }
+  const p = proj(plane.x, plane.y, PZ), x0 = p.x / U + 44 + RACHA_W / 2, y0 = p.y / U - 16, e = Math.max(0, (s - 0.3) / (SUBE_S - 0.3)), k = e * e * (3 - 2 * e), x1 = W * 0.9, y1 = 13;
+  ctx.save(); ctx.globalAlpha *= Math.min(1, s / 0.12) * (e > 0.85 ? (1 - e) / 0.15 : 1);
+  palabraLogo('+' + F.pts, x0 + (x1 - x0) * k, y0 + (y1 - y0) * k - Math.sin(k * Math.PI) * 8, 6 - 2.4 * k, 0, '#ffd24a', '#fff3c4');
   ctx.restore();
 }

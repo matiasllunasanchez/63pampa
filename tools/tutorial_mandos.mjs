@@ -25,9 +25,9 @@ w.__trailerInmortal = true; const skip = !MANDO_NUEVO;
 const MIA = { Gun: [2], Gun2: [3], Rasante: [2], MiraB: [7], Msl: [7, 1], Secund: [10], Chapitas: [0, 3], Especial: [0], Boost: [5], Tempo: [4], Brake: [11], Mant: [13], MantBaja: [12], EyectaPrep: [15], Cambio: [14], Chancha: [6, 8] };
 const FIJOS = { Gas: [['L']], Dive: [['L']], Fly: [['L']], Roll: [['R']], Tonel: [['L']], Pause: [[9]] };
 const TABLA = {
-  nueva: { Gun: [[0], [7]], Mant: [[12]], MantBaja: [[13]], Boost: [[4]], Tempo: [[5]], Chapitas: [[1]], Chancha: [[8]], Secund: [[11, 'R']], Rasante: [[0]], BombaBuque: [[6, 2]], TiraB: [[6, 2]], MiraB: [[6]], suelta: [[2]] },
-  clasica: { Gun: [[0], [4]], Mant: [['R', 11]], MantBaja: [['R', 11]], Boost: [[7]], Tempo: [[5]], Chapitas: [[1]], Chancha: [[15]], Secund: [[13, 'R']], Rasante: [[12], [0]], BombaBuque: [[6, 2]], TiraB: [[2]], MiraB: [[6]], suelta: [[2]] },
-  mia: { Gun: [[2], [3]], Mant: [[13]], MantBaja: [[12]], Boost: [[5]], Tempo: [[4]], Chapitas: [[0, 3]], Chancha: [[6, 8]], Secund: [[10, 'R']], Rasante: [[2]], BombaBuque: [[7, 1]], TiraB: [[7, 1]], MiraB: [[7]], suelta: [[1]] },
+  nueva: { Gun: [[0], [7]], Mant: [[12]], MantBaja: [[13]], Boost: [[4]], Tempo: [[5]], Chapitas: [[1]], Chancha: [[8]], Secund: [[11, 'R']], Rasante: [[0]], Brake: [[10]], BombaBuque: [[6, 2]], TiraB: [[6, 2]], MiraB: [[6]], suelta: [[2]] },
+  clasica: { Gun: [[0], [4]], Mant: [['R', 11]], MantBaja: [['R', 11]], Boost: [[7]], Tempo: [[5]], Chapitas: [[1]], Chancha: [[15]], Secund: [[13, 'R']], Rasante: [[12], [0]], Brake: [[10]], BombaBuque: [[6, 2]], TiraB: [[2]], MiraB: [[6]], suelta: [[2]] },
+  mia: { Gun: [[2], [3]], Mant: [[13]], MantBaja: [[12]], Boost: [[5]], Tempo: [[4]], Chapitas: [[0, 3]], Chancha: [[6, 8]], Secund: [[10, 'R']], Rasante: [[2]], Brake: [[11]], BombaBuque: [[7, 1]], TiraB: [[7, 1]], MiraB: [[7]], suelta: [[1]] },
 };
 const PS = { '✕': 0, '◯': 1, '□': 2, '△': 3, L1: 4, R1: 5, L2: 6, R2: 7 }, XB = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7 }, COM = { SELECT: 8, START: 9, L3: 10, R3: 11 }, CRUZ = { '▲': 12, '▼': 13, '◄': 14, '►': 15 };
 const PADS = { ps: 'DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)', xbox: 'Xbox 360 Controller (STANDARD GAMEPAD)' };
@@ -111,7 +111,7 @@ function abre(k, id) {
   assert.fail(`${id}: no llego a practicarse (${JSON.stringify(st())} ${S.state})`);
 }
 const D0 = process.env.TUT_DATOS ? await import('../src/data/tutorial.js') : D;
-/** Aprieta lo que muestra el cartel hasta que la consigna se cumple. `modo`: 'tiene' (mantener) · 'toque' (y soltar) · 'lados' · 'doble'. */
+/** Aprieta lo que muestra el cartel hasta que la consigna se cumple. `modo`: 'tiene' (mantener) · 'toque' (y soltar) · 'lados' · 'doble' · 'elige' (sostener el boton y señalar). */
 function cumple(modo, max = 1200, antes) {
   const e0 = st(), cl = tut.consigna()?.clave, listo = () => { const e = st(), c = tut.consigna(); return e.fin || e.paso !== e0.paso || e.sub !== e0.sub || (c && c.hecho); };
   let dicho = '';
@@ -123,6 +123,7 @@ function cumple(modo, max = 1200, antes) {
     if (modo === 'tiene') aprieta(a);
     else if (modo === 'lados') aprieta(a, i % 160 < 80 ? 'l' : 'r');
     else if (modo === 'toque') { if (i % 40 < 8) aprieta(a.filter(m => m.b != null)); }
+    else if (modo === 'elige') { if (i % 90 < 45) aprieta(i % 90 < 15 ? a.filter(m => m.b != null) : a); }   // el boton sostenido, despues el stick, y soltar
     else if (modo === 'suelta') { const [mira, ...tira] = a; aprieta([mira]); if (i > 60 && i % 40 < 8) aprieta(tira); }
     else if (modo === 'doble') { const f = i % 90; if (f < 5 || (f >= 9 && f < 14)) aprieta(a, 'r'); }
     paso1();
@@ -134,7 +135,10 @@ const CASOS = process.env.TUT_CASO ? [process.env.TUT_CASO] : ['nueva', 'clasica
 for (const c of CASOS) {
   const caso = (nombre, f) => test(`en vuelo · ${c} · ${nombre}`, { skip }, () => { conecta(c === 'clasica' ? 'ps' : 'xbox'); conf(c); f(); });
   caso('etapa 1: despegar', () => { suelta(); w.__tutorial(0); for (let i = 0; i < 9000 && !(st().id === 'TUT1_DESPEGUE' && st().fase === 'practica' && cartelTut()); i++) { pon(0, JSON.parse(w.__tutdbg()).dlg && i % 24 < 5); paso1(); } cumple('tiene', 2500); });
-  caso('etapa 1: subir, rolar', () => { abre(0, 'TUT1_GAS'); cumple('tiene'); abre(0, 'TUT1_ROLAR'); cumple('lados'); });
+  caso('etapa 1: subir, rolar', () => { abre(0, 'TUT1_GAS'); cumple('tiene'); abre(0, 'TUT1_ROLAR'); cumple('tiene'); cumple('tiene'); });   // (25/12: un lado por vez, y el dibujo muestra solo ese)
+  caso('etapa 2: despegar primero', () => { suelta(); w.__tutorial(1); for (let i = 0; i < 9000 && !(st().id === 'TUT2_DESPEGUE' && st().fase === 'practica' && cartelTut()); i++) { pon(0, JSON.parse(w.__tutdbg()).dlg && i % 24 < 5); paso1(); }
+    suelta(); for (let i = 0; i < 600; i++) paso1(); assert.equal(st().id, 'TUT2_DESPEGUE'); assert.equal(S.state, 'takeoff'); assert.ok(run.dist < 1, 'rodo solo: ' + run.dist);   // (sin tocar nada, espera)
+    cumple('tiene', 2500); assert.equal(S.state, 'play'); });
   caso('etapa 1: poscombustion y cargarla', () => { abre(0, 'TUT1_TURBO_REG'); run.throttle = 0.3; cumple('tiene', 2500, alto(60)); assert.equal(tut.consigna()?.clave, 'tutC_cargaTurbo'); run.throttle = 0.9; cumple('tiene', 2500, alto(60)); });
   caso('etapa 1: el toque del rasante', () => {
     abre(0, 'TUT2_RASANTE'); for (let i = 0; i < 1500 && tut.consigna()?.clave !== 'tutC_activaRas'; i++) { w.__alt(4); paso1(); }
@@ -143,10 +147,18 @@ for (const c of CASOS) {
   });
   caso('etapa 2: el cañon', () => { abre(1, 'TUT2_CANON'); for (const a of deDibujos(dibujos()).filter(x => x[0].b != null)) { suelta(); for (let i = 0; i < 6; i++) paso1(); assert.ok(!inp.fire); aprieta(a); for (let i = 0; i < 9; i++) paso1(); assert.ok(inp.fire, 'no tira: ' + JSON.stringify(a)); } });
   caso('etapa 2: el tonel', () => { abre(1, 'TUT2_TONEL'); cumple('doble', 1500, alto(20)); });
+  // (25/12) EL FRENO: esquiva el misil de atras; con otra pirueta tambien, pero no cuenta. Y combinado con la vuelta, el mortal
+  caso('etapa 2: el freno', () => { abre(1, 'TUT2_MISIL_COLA'); const n0 = (run.misEsq || {}).cola || 0; let k = 0; for (let i = 0; i < 900 && ((run.misEsq || {}).cola || 0) === n0; i++) { suelta(); w.__alt(20); k = i % 90; if (missiles.some(m => m.practica) && (k < 5 || (k >= 9 && k < 14))) axes[0] = 1; paso1(); }
+    assert.ok(run.misEsq.cola > n0, 'el tonel no lo esquivo'); assert.equal(st().id, 'TUT2_MISIL_COLA'); assert.ok(!tut.consigna().hecho, 'conto otra pirueta');
+    suelta(); for (let i = 0; i < 600 && (run.mv || !missiles.some(m => m.practica && m.fase === 'guia')); i++) { w.__alt(20); paso1(); }
+    cumple('toque', 900, alto(20)); });
+  caso('etapa 2: el mortal, frenando y dando la vuelta', () => { abre(1, 'TUT2_MORTAL'); const [fr, su, ba] = cartelTut().partes.map(p => deDibujos(p.gl)[0]); let vio = false;
+    for (let i = 0; i < 600 && st().id === 'TUT2_MORTAL' && !tut.consigna()?.hecho; i++) { suelta(); if (i < 6) aprieta(fr); else if (i >= 25 && i < 33) aprieta(su); else if (i >= 38 && i < 46) aprieta(ba); paso1(); vio ||= run.mv === 'mortal'; }
+    suelta(); assert.ok(vio, 'no salio el mortal'); assert.ok(tut.consigna()?.hecho, 'no se cumplio'); });
   caso('etapa 2: las chafitas', () => { abre(1, 'TUT2_CHAFITAS'); cumple('toque', 600, alto(20)); });
   caso('etapa 2: la concentracion', () => { abre(1, 'TUT2_MOMENTUM'); cumple('tiene', 900); assert.equal(tut.consigna()?.clave, 'tutC_momentum'); cumple('toque', 600, alto(8)); });
   caso('etapa 3: el radar', () => { abre(2, 'TUT3_RADAR'); cumple('tiene'); cumple('tiene'); });
-  caso('etapa 3: elegir el arma', () => { abre(2, 'TUT3_SECUND'); cumple('toque', 900, alto(12)); assert.equal(tut.consigna()?.clave, 'tutC_secBomba'); cumple('toque', 900, alto(12)); });
+  caso('etapa 3: elegir el arma', () => { abre(2, 'TUT3_SECUND'); cumple('elige', 900, alto(12)); assert.equal(tut.consigna()?.clave, 'tutC_secBomba'); cumple('elige', 900, alto(12)); });   // (25/12: el toque ya no cambia el arma)
   caso('etapa 3: la bomba', () => { abre(2, 'TUT3_BLANCO'); run.secundaria = 'bomba'; cumple('suelta', 900, alto(12)); });
   caso('etapa 3: la Chancha', () => { suelta(); const n = D0.TUTORIAL_ETAPAS[2].pasos.findIndex(p => p.dice === 'TUT3_CHANCHA'); w.__tutorial(2, n, true); for (let i = 0; i < 9000 && !(st().id === 'TUT3_CHANCHA' && st().fase === 'practica' && cartelTut()); i++) { pon(0, JSON.parse(w.__tutdbg()).dlg && i % 24 < 5); w.__alt(12); paso1(); } cumple('toque', 900, alto(12)); });
   // (la etapa 4 no se vuela aca: en Node el mundo de las islas no carga. El 24/12 se probo en Electron: la bomba sale con las tres)

@@ -115,7 +115,7 @@ export function frame(sc, L, cam, H) {
     for (const b of B.banderas) {
       if (d >= VE.bandera) { if (b.__g) b.__g.visible = false; continue; }
       if (!b.__g) { b.__g = H.bandera(b); b.__g.scale.setScalar(b.esc); sc.add(b.__g); }
-      b.__g.visible = true; b.__g.position.set(b.x, b.g, b.z); b.__g.rotation.set(0, rumbo + Math.sin(B.t * 0.5 + b.fase) * 0.15, 0); H.flamea(b.__g, B.t, b.fase, fuerza);
+      b.__g.visible = true; b.__g.position.set(b.x, b.g, b.z); b.__g.rotation.set(0, rumbo + Math.sin(B.t * 0.5 + b.fase) * 0.15, 0); H.flamea(b.__g, B.t, b.fase, fuerza, d);
     }
   }
   humo(sc, L, cam, H.viento);

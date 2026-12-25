@@ -16,6 +16,7 @@ import { cv, ctx, W, H, HOR, F, px } from './ctx.js';
 import { cam, cfg, S } from '../core/state.js';
 import { geoActiva, geoPorPunto, esTierraEn } from '../core/geografia.js';
 import { run } from '../core/run.js';
+import { fondo } from '../core/fondo.js';
 import { capaLuz, luz } from './brillo.js';
 import { NOCHE } from '../data/noche.js';
 import { tapaHorizonte } from './paredes.js';
@@ -26,6 +27,8 @@ import { siluetaAvion } from './plane.js';
 import { drawVidaNoche, cajasVida } from './cielo_vida.js';
 import { nuevoCuadro, detras, dejar } from './delante.js';
 import { girado } from '../core/cajas.js';
+import { nubesAltas } from './nubes_altas.js';
+import { COSTA_PAR } from './sierras.js';
 
 /** Que noche hace con el cielo `sky` (null = de dia, no se oscurece nada). */
 export const nocheDe = sky => NOCHE.CIELOS[sky] || null;
@@ -167,8 +170,11 @@ export function drawNoche(n, astro, giro) {
   // (el REFLEJO DE LA LUNA ya no va aca: va DEBAJO de los aviones — ver `drawReflejoLuna`)
   // LAS LUCES LEJANAS, encima de la oscuridad: puntos chicos y nitidos con un halo minimo
   // (19/12: por DETRAS de los aviones, los buques y lo que tengan delante — render/delante.js)
+  // (25/12: arriba de las nubes la costa no se ve: sus luces tampoco — quedaban como cuadraditos flotando en la bruma)
+  const costa = 1 - Math.max(nubesAltas().tapa, nubesAltas().blanco);
   detras(() => {
   ctx.save();
+  if (costa > 0.02)
   for (const l of lejanas) {
     const x = xLejana(l);
     if (x < -4 || x > W + 4) continue;
@@ -177,7 +183,7 @@ export function drawNoche(n, astro, giro) {
     // montañas que deberian taparlas"): estan lejos, asi que cualquier ladera del callejon que cubra esa
     // columna por encima de ellas las esconde (la cara o la meseta de arriba).
     if (tapada(x, y)) continue;
-    let al = n.lejanas;
+    let al = n.lejanas * costa;
     if (l.parpa) al *= 0.35 + 0.65 * Math.max(0, Math.sin(run.t * 2.2 + l.ph));
     const [cr, cg, cb] = l.c;
     ctx.globalAlpha = al * 0.25;
@@ -193,7 +199,8 @@ export function drawNoche(n, astro, giro) {
   ctx.restore();   // el giro
 }
 
-const xLejana = l => W / 2 + (l.x - cam.x * 0.25) * 0.45;
+// (25/12: van con la costa que alumbran, la cordillera de render/sierras.js; con un paso propio, nueve veces menor, se deslizaban por encima)
+const xLejana = l => W / 2 + l.x * 0.45 - cam.x * COSTA_PAR - fondo.giro;
 /** Al empezar el mundo: donde van a caer las luces de este cuadro, para juntar lo que se les pone delante. */
 export function preparaLuces(n, giro) {
   if (!n) { nuevoCuadro(null); return; }

@@ -767,7 +767,7 @@ export function drawDemoRasante({ t = 0, a = 1, y0 = 24, pad = true, foco = 0, a
 // queda abajo, o la ↓ mantenida), 2 SOLTÁ (el clic del stick, R3, o ENTER) y 3 CUÁNDO (el nombre del casco en amarillo).
 // Es un dibujo animado con `t`; `pad` elige el mando o el teclado.
 /** El alto del panel de la lamina de la bomba (4/12: cinco renglones de nota; game.js lo pinta con este alto). */
-export const BOMBA_ALTO = 62;
+export const BOMBA_ALTO = 84;   // (25/12, el autor: "mas espacio para esa seccion")
 const BUQUE_LAMINA = ICONO_BUQUE.log;   // el casco de practica es de esta clase (data/ships.js)
 // …y el mismo buque con su mira, para la tecla «⛴» (render/glifos.js)
 glifos.prestarBuque((cx, cy, h) => {
@@ -780,8 +780,8 @@ export function drawDemoBomba({ t = 0, a = 1, y0 = 34 }) {
   // fondo del circulo gris claro, que parezca un stick"): 1 APUNTÁ → 2 MOMENTO EXACTO → 3 SOLTÁ, de a uno, 2,6 s cada uno
   ctx.save();
   ctx.textBaseline = 'middle';
-  const CW = 78, GAP = 10, x1 = (W - (CW * 3 + GAP * 2)) / 2, xs = [x1, x1 + CW + GAP, x1 + 2 * (CW + GAP)];
-  const yT = y0 + 6, yB = y0 + 20, yC = y0 + 33;
+  const CW = 94, GAP = 9, x1 = (W - (CW * 3 + GAP * 2)) / 2, xs = [x1, x1 + CW + GAP, x1 + 2 * (CW + GAP)];
+  const yT = y0 + 7, yB = y0 + 24, yC = y0 + 41;
   const PASO = 2.6, foco = 1 + Math.floor(t / PASO) % 3, tl = t % PASO;   // el paso en foco y su reloj
   const alfa = k => a * (k === foco ? 1 : 0.22);
   const AMA = P.acento;
@@ -794,7 +794,7 @@ export function drawDemoBomba({ t = 0, a = 1, y0 = 34 }) {
     ctx.fillText(s, xs[k - 1], yT);
   };
   const nota = (k, txt) => {
-    ctx.globalAlpha = alfa(k); ctx.textAlign = 'left'; ctx.font = '4.2px monospace'; ctx.fillStyle = '#c9d3d7';
+    ctx.globalAlpha = alfa(k); ctx.textAlign = 'left'; ctx.font = '5.2px monospace'; ctx.fillStyle = '#c9d3d7';
     const filas = [];
     for (const parrafo of String(txt).split('\n')) {
       let fila = '';
@@ -804,7 +804,7 @@ export function drawDemoBomba({ t = 0, a = 1, y0 = 34 }) {
       }
       filas.push(fila);
     }
-    filas.forEach((l, i) => ctx.fillText(l, xs[k - 1], yC + i * 5.2));
+    filas.forEach((l, i) => ctx.fillText(l, xs[k - 1], yC + i * 6.6));
   };
   ctx.globalAlpha = a; ctx.font = 'bold 7px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#5d6a71';
   ctx.fillText('►', xs[1] - GAP / 2, yB); ctx.fillText('►', xs[2] - GAP / 2, yB);

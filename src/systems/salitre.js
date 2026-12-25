@@ -19,7 +19,7 @@ export function stepSalitre(dt, agua, siliconado) {
   const cayendo = run.baldeT >= 0 && run.t - run.baldeT < S.BALDE_S * 1.2;
   if (siliconado) sal = 0;
   else if (cayendo) sal -= dt / S.BALDE_S;
-  else if (agua && y < S.ALT[1]) sal += dt / S.LLENO_S * (y < S.ALT[0] ? 1 : (S.ALT[1] - y) / (S.ALT[1] - S.ALT[0]));
+  else if (agua && y < S.SAL_ALT[1]) sal += dt / S.LLENO_S * (y < S.SAL_ALT[0] ? 1 : (S.SAL_ALT[1] - y) / (S.SAL_ALT[1] - S.SAL_ALT[0]));
   // LA LAVA EL AGUA (19/11): la nube, rapido; la lluvia, de a poco. Subir sin nube no despega nada
   else if (Math.abs(y - ALTO.NUBES) < ALTO.ESPESOR) sal -= dt / S.NUBE_S;
   else if (cfg.rain > 0) sal -= dt / S.LIMPIA_S;

@@ -101,8 +101,12 @@ void main(){
   if(vN.z<-.15) for(int i=0;i<uNh;i++){ vec2 d=vP.xy-uHueco[i].xy; float R=uHueco[i].z, K=uHueco[i].w, L=length(d); if(L>R*2.4) continue;
     if(K>2.5) continue; float s=float(i)*13., an=atan(d.y,d.x), pi=no(vec2(cos(an),sin(an))*2.6+s)*.55+abs(fract(an*(K>1.5?1.75:1.27)+s*.31)-.5)*.62, k=L/(R*(.62+.75*pi));
     if(k<1.){ vec3 a=vec3(.030,.034,.040); a+=vec3(.075,.080,.085)*max(step(abs(fract((vP.y+s)/(R*.62))-.5),.07),.7*step(abs(fract(vP.x/(R*.80)+.3)-.5),.05))*(1.-k*.4);
+        // LO QUE HAY ADENTRO (25/12, el autor: "se ve hueco: escombros y relleno, con sombra y brillo"): plano, en el mismo pixel. Vigas caidas y la pila de chapa retorcida, con su canto iluminado
+        { vec2 e=d/R; float vg=min(abs(fract((e.x*.8+e.y*1.1+s)*1.7)-.5),abs(fract((e.x*1.2-e.y*.7+s*.7)*1.3)-.5)+.03), vv=step(vg,.045)*step(.35,no(e*2.3+s)); a=mix(a,vec3(.12,.085,.065)+vec3(.10,.09,.08)*step(vg,.018),vv*.85);
+          float pf=-.42+.55*no(vec2(e.x*2.6+s,s))+.22*no(vec2(e.x*7.+s,3.)), en=pf-e.y; if(en>0.){ float q=no(vec2(e.x*6.,e.y*7.)+s), q2=no(vec2(e.x*6.+.35,e.y*7.+.45)+s); vec3 ch=mix(vec3(.10,.105,.11),mix(vec3(.25,.15,.09),vec3(.23,.24,.25),step(.5,no(e*3.1+s+9.))),smoothstep(.3,.7,q));
+            ch*=.45+1.1*clamp(q-q2+.25,0.,.8); ch+=vec3(.17,.155,.135)*(1.-smoothstep(0.,.09,en))*step(.45,q); ch*=mix(1.,.45,smoothstep(.1,.9,en)); a=ch; } }
         if(K>.5&&K<1.5) a=mix(uB2*.70,a,smoothstep(.44,.50,length((d-R*vec2(.10,.04))*vec2(.85,1.25))/R+(no(d*3.4/R+s)-.5)*.42));   // la que lo atraveso: se ve el cielo del otro lado
-        if(K>1.5){ float ll=no(vec2(vP.x*2.2/R*2.,vP.y*2./R-uT*2.6)+s); a+=vec3(1.,.36,.07)*(.25+.95*ll)*smoothstep(1.,-.5,d.y/R)*uHuecoT[i].x; }
+        if(K>1.5){ float ll=no(vec2(vP.x*2.2/R*2.,vP.y*2./R-uT*2.6)+s); a+=vec3(1.,.36,.07)*(.12+.80*ll*ll)*(1.-smoothstep(-.5,.7,d.y/R))*uHuecoT[i].x; }
         a*=mix(1.,.45,smoothstep(.75,1.,k)*step(0.,d.y)); o=a; em=vec3(0.); }
     else if(k<1.34){ float cr=no(vec2(an*4.6+s,s)); o=mix(o,c*uElS*(K>1.5?.34:1.)*(d.y<0.?1.30:.62)*(.62+.62*cr),.85); em=vec3(0.); }
     else { float q=1.-smoothstep(1.3,2.2,k+(no(vP.xy*7./R+s)-.5)*.9); o*=1.-(K>1.5?.60:.34)*q; } }

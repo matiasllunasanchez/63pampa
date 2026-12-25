@@ -7,13 +7,15 @@
 // visto desde 145 m es medio pixel.
 //
 // De lejos se apagan (LEJOS): los soldados primero; los buques, lo ultimo.
-import { grupoDe, pedir } from './avion3d.js';
+import { grupoDe, pedir, luzFina } from './avion3d.js';
 import { pose } from './soldados.js';
 import * as mundo from './mundo.js';
 import { ahora as climaAhora } from './clima.js';
 import { upgrade } from '../../core/upgrade.js';
 import * as batalla3d from './batalla3d.js';
 import * as base3d from './base3d.js';
+import * as luz3d from './luz3d.js';
+import { crear as grupoBandera, flamea } from './bandera3d.js';   // (LAS BANDERAS, 25/12)
 
 const THREE = window.THREE || null;
 
@@ -91,60 +93,6 @@ function mallaTrinchera(t) {
   m.renderOrder = 2;
   return m;
 }
-// ---- LAS BANDERAS (teatro.js `banderas`): un mastil blanco y el paño que flamea con el viento del clima. La
-// argentina, celeste y blanca con el sol; la de ellos, la de INGLATERRA (21/11, el autor: "la bandera es INGLATERRA, no
-// esa": la cruz roja de San Jorge sobre blanco, no la Union Jack). Exageradas como todo lo de tierra.
-const BAND = { MASTIL: 18, ANCHO: 9, SEG: 12 };
-const TEX = {};
-function texBandera(bando) {
-  if (TEX[bando]) return TEX[bando];
-  const cv = document.createElement('canvas'), x = cv.getContext('2d');
-  if (bando === 'arg') {
-    cv.width = 96; cv.height = 60;
-    x.fillStyle = '#74acdf'; x.fillRect(0, 0, 96, 60);
-    x.fillStyle = '#ffffff'; x.fillRect(0, 20, 96, 20);
-    x.fillStyle = '#f6b40e'; x.beginPath(); x.arc(48, 30, 6, 0, Math.PI * 2); x.fill();
-    x.strokeStyle = '#f6b40e'; x.lineWidth = 1.5;
-    for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; x.beginPath(); x.moveTo(48 + Math.cos(a) * 6, 30 + Math.sin(a) * 6); x.lineTo(48 + Math.cos(a) * 9, 30 + Math.sin(a) * 9); x.stroke(); }
-    x.fillStyle = '#c8840a'; x.fillRect(46, 28, 1, 1); x.fillRect(49, 28, 1, 1); x.fillRect(47, 32, 2, 1);
-  } else if (bando === 'ru') {
-    // LA DEL REINO UNIDO (25/12, la que el autor eligio el 22/12 para el pasillo): en las batallas. Las bases y los buques siguen con la de Inglaterra
-    cv.width = 100; cv.height = 60;
-    x.fillStyle = '#012169'; x.fillRect(0, 0, 100, 60);
-    for (const [col, g] of [['#ffffff', 12], ['#c8102e', 5]]) { x.strokeStyle = col; x.lineWidth = g; x.beginPath(); x.moveTo(0, 0); x.lineTo(100, 60); x.moveTo(100, 0); x.lineTo(0, 60); x.stroke(); }
-    x.fillStyle = '#ffffff'; x.fillRect(40, 0, 20, 60); x.fillRect(0, 20, 100, 20);
-    x.fillStyle = '#c8102e'; x.fillRect(44, 0, 12, 60); x.fillRect(0, 24, 100, 12);
-  } else {
-    cv.width = 100; cv.height = 60;
-    x.fillStyle = '#ffffff'; x.fillRect(0, 0, 100, 60);
-    x.fillStyle = '#ce1124'; x.fillRect(43, 0, 14, 60); x.fillRect(0, 23, 100, 14);
-  }
-  const t = new THREE.CanvasTexture(cv);
-  t.magFilter = THREE.NearestFilter; t.minFilter = THREE.LinearFilter;
-  if ('colorSpace' in t && THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace;
-  return (TEX[bando] = t);
-}
-function grupoBandera(b) {
-  const g = new THREE.Group(), alto = BAND.ANCHO * (b.bando === 'arg' ? 0.625 : 0.6);   // (la de Inglaterra es 3:5)
-  const mastil = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.3, BAND.MASTIL, 6), new THREE.MeshBasicMaterial({ color: '#d9d6cc' }));
-  mastil.position.y = BAND.MASTIL / 2; g.add(mastil);
-  const geo = new THREE.PlaneGeometry(BAND.ANCHO, alto, BAND.SEG, 1);
-  geo.translate(BAND.ANCHO / 2 + 0.25, BAND.MASTIL - alto / 2 - 0.3, 0);
-  const pano = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: texBandera(b.bando), side: THREE.DoubleSide }));
-  g.add(pano);
-  g.userData.geo = geo; g.userData.x0 = Float32Array.from(geo.attributes.position.array);
-  return g;
-}
-function flamea(g, t, fase, fuerza) {
-  const a = g.userData.geo.attributes.position, x0 = g.userData.x0;
-  for (let i = 0; i < a.count; i++) {
-    const x = x0[i * 3] - 0.25, k = x / BAND.ANCHO;   // (pegado al mastil no se mueve; la punta, lo que mas)
-    a.array[i * 3 + 2] = Math.sin(x * 0.7 - t * (4 + fuerza * 0.4) + fase) * (0.35 + 0.08 * fuerza) * k;
-    a.array[i * 3 + 1] = x0[i * 3 + 1] - k * k * Math.max(0, 1.2 - fuerza * 0.12);   // (sin viento, cae)
-  }
-  a.needsUpdate = true;
-}
-
 /** El grupo de `o` (lo crea cuando su malla llego). */
 function grupo(o, clave) {
   if (o.__g && o.__gk === clave) return o.__g;
@@ -180,7 +128,7 @@ function quemar(g) {
 /** Un cuadro. `E` = teatro.js `escena()`; `cazas` = los Harriers del duelo en el mapa (solo desde arriba: en las
  *  vistas del pasillo los dibuja el pasillo); `cam` = la camara de three. */
 export function frame(sc, E, cazas, cam, cha) {
-  escena = sc;
+  escena = sc; luz3d.toma(luzFina());
   if (!E) return;
   for (const e of E.piezas) {
     const F = upgrade('elementos') ? FINA[e.malla] : null;
@@ -235,11 +183,11 @@ export function frame(sc, E, cazas, cam, cha) {
     }
     const c = climaAhora(), vx = c ? c.vx : 6, vz = c ? c.vz : 0, fuerza = Math.min(12, Math.hypot(vx, vz)), rumbo = -Math.atan2(vz, vx);
     for (const b of E.banderas || []) {
-      if (!b.__g) { b.__g = grupoBandera(b); escena.add(b.__g); }
+      if (!b.__g) { b.__g = grupoBandera(b); b.__g.scale.setScalar(b.esc || 1); escena.add(b.__g); }
       if (!lejos(b.__g, cam, b.x, b.g, b.z, LEJOS.bandera)) continue;
       b.__g.position.set(b.x, b.g, b.z);
       b.__g.rotation.set(0, rumbo + Math.sin(E.t * 0.5 + b.fase) * 0.15, 0);
-      flamea(b.__g, E.t, b.fase, fuerza);
+      flamea(b.__g, E.t, b.fase, fuerza, Math.hypot(b.x - cam.position.x, b.z - cam.position.z), !!b.b);
     }
   }
   { const c = climaAhora(); batalla3d.frame(sc, E.batallas, cam, { bandera: grupoBandera, flamea, trinchera: mallaTrinchera, viento: c ? [c.vx, c.vz] : [6, 0] }); }

@@ -120,6 +120,24 @@ export function glifosDe(texto, pad) {
   return out;
 }
 
+/** SOLO EL LADO QUE SE PIDE (25/12): del mando de rolar —dos teclas, o un stick con izquierda y derecha—, el que va a `lado`. */
+export function soloLado(gl, lado) {
+  const grupos = [[]]; for (const g of gl) { if (g.k === 'sep') grupos.push([]); else grupos[grupos.length - 1].push(g); }
+  return grupos.flatMap((gr, i) => {
+    const tec = gr.filter(g => g.k === 'tecla'), saca = tec.length === 2 ? tec[lado === 'l' ? 1 : 0] : null;
+    return [...(i ? [{ k: 'sep' }] : []), ...gr.filter(g => g !== saca).map(g => (g.k === 'stick' && (g.dirs || []).includes(lado) ? { ...g, dirs: [lado] } : g))];
+  });
+}
+/** ELEGIR EN EL CIRCULO DEL ARMA (25/12): el toque solo no cambia nada, asi que se dibuja el boton SOSTENIDO y el stick (o el HAT del HOTAS) hacia
+ *  `dir`, donde esta la opcion. Con R3, que es ese mismo stick, es UN gesto: se hunde y va. Las teclas eligen directo y quedan igual. */
+export function eligeCon(gl, dir) {
+  const st = gl.find(g => g.k === 'stick'), boton = gl.filter(g => g.k === 'hombro' || g.k === 'cruceta' || g.k === 'cara').map(g => ({ ...g, vivo: true }));
+  if (!boton.length) return gl;
+  if (padInfo.hotas) return [...boton, { k: 'txt', t: '+' }, { k: 'hombro', t: 'HAT' }, { k: 'txt', t: { u: '▲', r: '►', d: '▼', l: '◄' }[dir] }];
+  if (!st) return gl;
+  if (boton.length === 1 && boton[0].t === st.lado + '3') return [{ ...st, dirs: [dir], mantiene: true, clic: true }, { k: 'hombro', t: boton[0].t }];
+  return [...boton, { k: 'txt', t: '+' }, { ...st, dirs: [dir] }];
+}
 // LAS PIRUETAS DIBUJADAS (21/11, el autor: "un listado prolijo con todas las combinaciones, con los sticks y las
 // presiones de botones o teclas, con velocidad, veces o mantener: tiene que ser claro"). El combo de data/moves.js
 // (`comboDe`) → glifos, con LA MANO de cada toque (19/12): «izq↓» es el stick L o la tecla S, «der←» el stick R o la flecha ←

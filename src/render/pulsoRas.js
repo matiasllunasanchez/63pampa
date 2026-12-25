@@ -91,16 +91,35 @@ export const logoListo = () => !!LOGO;
 /** LAS LETRAS DEL LOGO, de `w` de ancho: solo las primeras `nL` (22/12, el autor: "sin letras… por cada acierto aparece la R con la
  *  fuente del logo y asi"): no hay letras apagadas. `nL` con decimales = la ultima, a medio irse. `golpe` = la ultima recien puesta;
  *  `oro` = el reloj, con el logo completo en uso: metal, y los destellos de `destellos`. */
-export function logoLetras(x, y, w, nL = 7, golpe = false, oro = null) {
+export function logoLetras(x, y, w, nL = 7, golpe = false, oro = null, hielo = false) {   // (`hielo`, 25/12: la palabra congelada)
   if (!LOGO) { if (nL >= 1) palabraLuz('RASANTE'.slice(0, Math.ceil(nL)), x + w / 2, y + w * 0.124, w * 0.15, ORO, w); return; }
   const a0 = ctx.globalAlpha;
   LOGO.letras.forEach((p, i) => {
     const a = Math.min(1, nL - i); if (a <= 0) return;
     const nueva = golpe && i === Math.ceil(nL) - 1;
-    ctx.globalAlpha = a0 * a; pieza((oro === null ? 'L' : 'O') + i, p, x, y, w, nueva ? '#fff3c4' : ORO, oro !== null ? METAL : nueva ? '#ffffff' : ORO_CLARO, nueva ? 1.4 : 0.7);
+    ctx.globalAlpha = a0 * a; pieza((hielo ? 'H' : oro === null ? 'L' : 'O') + i, p, x, y, w, hielo ? '#6fc4ea' : nueva ? '#fff3c4' : ORO, hielo ? '#f2fcff' : oro !== null ? METAL : nueva ? '#ffffff' : ORO_CLARO, nueva ? 1.4 : 0.7);
   });
   ctx.globalAlpha = a0;
   if (oro !== null) destellos(x, y, w, nL, oro);
+}
+/** LA PALABRA SE ROMPE (25/12): `s` segundos desde el error. Primero se pone roja y tiembla con la grieta puesta; despues cada letra se parte en
+ *  dos y los pedazos caen girando hasta `fin`. */
+export function logoRoto(x, y, w, s, avisa, fin, col = '#ff3b24', claro = '#ffb09c') {
+  if (!LOGO || s >= fin) return;
+  const a0 = ctx.globalAlpha, cae = Math.max(0, s - avisa * 0.45), e = cae / (fin - avisa * 0.45), abre = Math.min(1, s / 0.08) * w * 0.008;
+  LOGO.letras.forEach((p, i) => {
+    const cx = x + (p.x + p.w / 2) * w, cy = y + p.h * w / 2, pw = p.w * w + 3, ph = p.h * w + 3, t = Math.max(0, cae - (i * 5 % 7) * 0.035);
+    for (const lado of [-1, 1]) {
+      ctx.save(); ctx.globalAlpha = a0 * Math.max(0, 1 - Math.max(0, e - 0.55) / 0.45);
+      const tiembla = cae > 0 ? 0 : Math.sin(s * 90 + i * 2) * w * 0.006;
+      ctx.translate(cx + lado * (abre + t * w * (0.1 + 0.05 * (i % 3))) + tiembla, cy + (lado > 0 ? 0.6 : 0.4) * t * t * w * 2.6 - t * w * 0.16);
+      ctx.rotate(lado * t * (1.6 + (i * 3 % 4) * 0.7));
+      // la grieta: un corte en zigzag por el medio de la letra
+      ctx.beginPath(); ctx.moveTo(lado * pw, -ph); ctx.lineTo(pw * 0.12, -ph); ctx.lineTo(pw * 0.12, -ph * 0.2); ctx.lineTo(-pw * 0.14, 0); ctx.lineTo(pw * 0.1, ph * 0.2); ctx.lineTo(-pw * 0.08, ph); ctx.lineTo(lado * pw, ph); ctx.closePath(); ctx.clip();
+      pieza('R' + i, p, -(p.x + p.w / 2) * w, -(p.y + p.h / 2) * w, w, col, claro, 0.7); ctx.restore();
+    }
+  });
+  ctx.globalAlpha = a0;
 }
 /** LOS DESTELLOS DEL ORO (22/12, el autor: "destellos brillosos de a partes como si estuviese hecho de oro el logo"): un reflejo en
  *  diagonal que cruza las letras una vez por RONDA, y chispazos sueltos que saltan de un canto a otro. El reflejo se hornea en PASOS

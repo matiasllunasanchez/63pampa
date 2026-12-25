@@ -108,6 +108,14 @@ function tierraCerca(x, z, rad, max = 900) {
   }
   return null;
 }
+/** Donde va el mastil al lado de una pieza `tipo` de la base: afuera de ella, en suelo parejo, sin pisar otra ni la pista. */
+function junto(base, tipo) {
+  for (const e of T.piezas) if (e.base === base && e.tipo === tipo) for (let i = 0; i < 12; i++) {
+    const a = e.rot + i * 2.4, d = e.r + 6 + (i >> 2) * 3, x = e.x + Math.cos(a) * d, z = e.z + Math.sin(a) * d, h = plano(x, z, 3);
+    if (h >= 0 && !sobrePista(x, z, 3) && !T.piezas.some(q => q !== e && Math.hypot(q.x - x, q.z - z) < q.r + 3)) return [x, z, h];
+  }
+  return null;
+}
 const hondo = (x, z) => { const o = mundo.org(); return mundo.mapH(x + o[0], z + o[1]); };
 /** Agua cerca de (x, z) para un buque de `largo` m con rumbo `rot`: agua en el centro y en proa y popa. En la
  *  BAHIA (`bahia`) alcanza con que no sea tierra: en el DEM la Bahia San Carlos es un canal bajo. */
@@ -170,10 +178,14 @@ export function armar() {
     }
     // LA BANDERA de la base (21/11, el autor: "que haya banderas tanto argentinas como britanicas en las bases")
     // (y las nuestras, ademas, en los costados de la base: 21/11, "banderas argentinas en los otros lados")
+    // (25/12, el autor: "tienen que estar en lugares logicos. No puede haber 3 banderas super impecables en cualquier lado": las nuestras, una al
+    // lado de un puesto o un galpon y solo donde lo dice BASES `bandera`. La cuenta al azar queda igual: corrida, moveria todo lo que nace despues)
     for (let i = 0, nb = b.bando === 'arg' ? 3 : 1; i < nb; i++) {
       const a = rnd() * 6.283, d = i ? b.r * 0.7 : 0, p = tierraCerca(cx + Math.cos(a) * d, cz + Math.sin(a) * d, 4, 300);
-      if (p) T.banderas.push({ x: p[0], z: p[1], g: p[2], bando: b.bando, fase: rnd() * 6.283 });
+      if (!p) continue;
+      const fase = rnd() * 6.283; if (b.bando !== 'arg') T.banderas.push({ x: p[0], z: p[1], g: p[2], bando: b.bando, fase, estado: 'usada', sem: T.banderas.length });
     }
+    if (b.bandera) { const p = junto(base, b.bandera.junto); if (p) T.banderas.push({ x: p[0], z: p[1], g: p[2], bando: b.bando, fase: T.banderas.length * 1.7, esc: b.bandera.esc, estado: b.bandera.estado, sem: T.banderas.length, base }); }
     T.bases = T.bases || []; T.bases.push(base);
   }
   for (const s of BUQUES) {
@@ -187,7 +199,7 @@ export function armar() {
       hund: 0, humoT: 0, golpeT: -99 };
     T.buques.push(b);
     // SU PABELLON (la bandera la llevaban: en todas las dificultades), a popa
-    T.banderas.push({ b, x: b.x, z: b.z, g: 0, bando: b.bando, fase: rnd() * 6.283 });
+    T.banderas.push({ b, x: b.x, z: b.z, g: 0, bando: b.bando, fase: rnd() * 6.283, estado: b.bando === 'arg' ? 'lavada' : 'usada', sem: T.buques.length });
   }
   for (const r of RADARES) {
     // (los radios, al mapa achicado: mundo.ESCALA, 2/12)
@@ -199,9 +211,9 @@ export function armar() {
     const [x, z] = mundo.lonLatLocal(c.lon, c.lat);
     T.pac.push({ n: c.n, x, z, r: c.r, alt: c.alt, forma: c.forma, s: rnd() * 6.283, quedan: 2, estado: 'orbita', t: 0, cay: 0, bajados: 0, aviones: [{}, {}] });
   }
-  // LA BASE VIVA de la cabecera (25/12, base.js), con sus dos banderas
+  // LA BASE VIVA de la cabecera (25/12, base.js), con su bandera al lado del edificio
   T.baseViva = base.crear(pistaT, mundo.sueloH, (x, z, g, r) => T.piezas.some(e => Math.hypot(e.x - x, e.z - z) < e.r + r));
-  BANDERAS_BASE.forEach(([s, l], i) => { const [x, z, g] = T.baseViva.en(s, l); if (g > 0.5) T.banderas.push({ x, z, g, bando: 'arg', fase: i * 2 }); });
+  BANDERAS_BASE.forEach(([s, l, estado, esc], i) => { const [x, z, g] = T.baseViva.en(s, l); if (g > 0.5) T.banderas.push({ x, z, g, bando: 'arg', fase: i * 2, estado, esc, sem: 3 + i }); });
   T.batallas = batalla.crear();   // LAS BATALLAS EN TIERRA (25/12, batalla.js)
 }
 const ARMA_CD = tipo => (ARMAS[tipo] ? ARMAS[tipo].cada : 3);
@@ -596,7 +608,8 @@ export function impacto(x, z, boom) {
   const m0 = muertos();
   soldados.bomba(T.soldados, x, z, 25, rnd);
   contarSoldados(m0);
-  batalla.bomba(T.batallas, x, z, amigo); base.bomba(T.baseViva, x, z);
+  batalla.bomba(T.batallas, x, z, amigo);
+  { const rotas = base.bomba(T.baseViva, x, z); for (const c of rotas) boom(c.x, c.g + 2, c.z, c.k === 'bv_terminal' ? 1.5 : 0.8, /cisterna|tambores|bombas|uh1h/.test(c.k) ? 'nafta' : /carpa|terminal|cajones|nido/.test(c.k) ? 'casa' : 'fierro'); if (rotas.length) amigo('PUERTO ARGENTINO'); }
 }
 // (le diste a uno de los nuestros en una batalla: el cartel de siempre, sin tocar los puntos; una vez cada tanto)
 function amigo(n) { if (T.t - (T.amigoT ?? -99) > 8) { T.amigoT = T.t; T.eventos.push({ k: 'fuego_amigo', n }); } }
@@ -605,6 +618,15 @@ const muertos = () => { const o = { gb: 0, arg: 0 }; for (const s of T.soldados)
 function contarSoldados(m0) {
   const m1 = muertos();
   for (const b of ['gb', 'arg']) for (let i = m0[b]; i < m1[b]; i++) T.eventos.push({ k: 'destruido', tipo: 'soldado', bando: b });
+}
+
+/** Lo que una bomba puede romper a menos de `r` m de (x, z), para la mira (mira.js): los cascos y las piezas de pie, de cualquier bando. */
+export function paraMira(x, z, r) {
+  const o = []; if (!T.armado) return o;
+  for (const b of T.buques) if (b.vivo && Math.hypot(b.x - x, b.z - z) < r) o.push({ tipo: 'buque', x: b.x, z: b.z, rot: b.rot, ma: b.manga * 0.6, ml: b.largo * 0.5, techo: b.h, y: 0, h: b.h });
+  for (const e of T.piezas) if (e.vivo && Math.hypot(e.x - x, e.z - z) < r) o.push({ tipo: 'pieza', x: e.x, z: e.z, rot: 0, ma: e.r, ml: e.r, techo: e.g + 0.3, y: e.g, h: e.h });
+  for (const c of base.enPie(T.baseViva)) if (Math.hypot(c.x - x, c.z - z) < r) { const q = c.k === 'bv_terminal' ? 14 : 5; o.push({ tipo: 'pieza', x: c.x, z: c.z, rot: 0, ma: q, ml: q, techo: c.g + 0.3, y: c.g, h: q }); }
+  return o;
 }
 
 /** Lo que dibuja teatro3d.js (y el mapa de la pausa). */

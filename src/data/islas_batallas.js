@@ -34,6 +34,7 @@ export const COSAS = {
   gazelle: { malla: 'bt_gazelle_rota', k: 4.2, humo: 0.45 },
   corral: { malla: 'bt_corral', k: 3.2 }, turba: { malla: 'bt_turba', k: 2.4 }, nido: { malla: 'bt_nido', k: 2.3 },
 };
+export const BANDERA_POZOS = 4;   // una bandera nuestra cada tantos pozos, contando desde el del medio (25/12: habia una en cada uno)
 // COMO PELEA CADA UNO DE LOS NUESTROS (docs/historia/PREGUNTAS_HISTORICAS.md, "LA COLIMBA DE MATEO": no todos con la misma instruccion).
 //   firme   apunta y tira poco · alto   rafagas largas que se van altas · guarda   casi siempre abajo, asoma cada tanto
 export const TEMPLE = { firme: 0.42, alto: 0.33, guarda: 0.25 };

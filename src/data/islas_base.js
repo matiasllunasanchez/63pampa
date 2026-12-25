@@ -11,7 +11,7 @@ export const COSAS = [
   // [malla, s, l, giro, escala, radio]
   ['bv_bombas', 9, 12.5, 200, 1.1, 0], ['bv_cisterna', 24, 17, 12, 1.1, 0], ['bv_tambores', 16, -15, 70, 1.1, 0], ['bv_jeep', 27, -17, 160, 1.1, 0], ['bt_cajones', 20, -17.5, 30, 1.4, 0],
   ['bv_tambores', 44, 20, 0, 1.1, 0], ['bt_cajones', 50, 17, 20, 1.4, 0], ['bt_cajones', 53, 20, 80, 1.4, 0], ['bv_camion', 66, 19, 180, 1.1, 0], ['bv_pozo', 84, -15, 40, 1, 0],
-  ['bv_aa20', 46, -29, -20, 1.15, 5], ['bv_aa20', 190, 32, 25, 1.15, 5], ['bv_torre', 112, -52, 90, 1.35, 14], ['bv_jeep', 96, -36, 60, 1.1, 5], ['bv_camion', 134, -38, 5, 1.1, 7],
+  ['bv_aa20', 46, -29, -20, 1.15, 5], ['bv_aa20', 190, 32, 25, 1.15, 5], ['bv_terminal', 112, -52, 90, 1.35, 14], ['bv_jeep', 96, -36, 60, 1.1, 5], ['bv_camion', 134, -38, 5, 1.1, 7],
   ['carpa_fina', 84, 38, 80, 2, 6], ['carpa_fina', 100, 41, 95, 2, 6], ['carpa_fina', 116, 38, 88, 2, 6], ['bt_nido', 34, -25, 0, 1.4, 0], ['bt_nido', 140, 26, 0, 1.4, 0], ['uh1h', 172, -44, 40, 0, 10],
 ];
 export const HELI = 12.7;          // m de largo del UH-1H (su malla va por medida, no por escala)
@@ -30,4 +30,5 @@ export const ACARREAN = [{ de: [62, 18], a: [53, 16.5], n: 4, v: 1.5 }, { de: [1
 export const FILAS = [{ de: [230, 20.5], a: [34, 23.5], n: 9, v: 3.1, paso: 2.3 }, { de: [60, 30], a: [330, 31], n: 6, v: 2.9, paso: 2.4 }];
 // LOS QUE ANDAN por el camino de tierra del costado, ida y vuelta: [malla, l, desde s, hasta s, m/s, escala]
 export const RUEDAN = [['bv_jeep', -30, 20, 520, 11, 1.1], ['bv_camion', -33, 480, -30, 8, 1.1]];
-export const BANDERAS = [[36, -27], [124, -46]];
+// LA BANDERA de la base: una sola, al frente del edificio (25/12: habia otra suelta al lado del cañon). [s, l, estado (islas_teatro.js), escala]
+export const BANDERAS = [[124, -44, 'lavada', 0.72]];

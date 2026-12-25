@@ -18,6 +18,7 @@ import { EXPLO, EXPLO_W, EXPLO_H, EXPLO_PX } from '../data/explosiones.js';
 import { ctx, SC, PZ } from './ctx.js';
 import { clima, enLasIslas } from './climas_nuevos.js';
 import { luz } from './brillo.js';
+import { corre } from '../core/cruce.js';
 
 const hoja = new Image();
 hoja.src = '../assets/world/explosions/fina.png';
@@ -96,7 +97,7 @@ const enQue = t => { let i = 0; while (i < N - 1 && T[i + 1] <= t) i++; return i
 function cuadro(fam, i, x, y, e, alfa, espejo) {
   const [sx, sy, w, h, ox, oy] = EXPLO[fam].f[i];
   if (w < 2 || alfa <= 0.01) return;
-  medida.dibujos++; ctx.globalAlpha = Math.min(1, alfa); ctx.imageSmoothingEnabled = e * SC < 0.8;
+  medida.dibujos++; ctx.globalAlpha = Math.min(1, alfa); ctx.imageSmoothingEnabled = e * SC < 0.8 || e * SC > 8;
   const W = w * e, H = h * e, X = x + (espejo ? -(ox + w) : ox) * e, Y = y + oy * e;
   if (!espejo) { ctx.drawImage(lista.c, sx, sy, w, h, X, Y, W, H); return; }
   ctx.save(); ctx.translate(X + W, Y); ctx.scale(-1, 1); ctx.drawImage(lista.c, sx, sy, w, h, 0, 0, W, H); ctx.restore();
@@ -179,7 +180,7 @@ export function explota(o, t, D, { suelo = false, v = null, frena = 1.1, colas: 
   const t0 = performance.now(), dura = T[N - 1] + 0.5; if (t >= dura) return true;
   const s = proj(o.x, o.y, o.z); if (!(s.k > 0)) return true;
   const sem = semDe(o), fam = suelo ? SUELO[sem % SUELO.length] : AIRE[sem % AIRE.length], esp = (sem >> 3) & 1, k = s.k;
-  const f0 = lento > 1.2 ? 2.3 : 1.25, fin = t < f0 ? 1 : Math.max(0, 1 - (t - f0) / (dura - f0)), S = D * k, tapa = S < 150 ? 1 : Math.max(0.6, 1 - (S - 150) / 400), a = alfa * fin * cerca(o.z) * tapa, e = Math.min(S, 250) / (EXPLO_PX * (suelo ? 0.80 : 0.74));   // (pegada a la camara no tapa el pasillo ni se hace de bloques: tope de tamaño, y se transparenta)
+  const f0 = lento > 1.2 ? 2.3 : 1.25, fin = t < f0 ? 1 : Math.max(0, 1 - (t - f0) / (dura - f0)), S = D * k, SM = Math.min(S, 900), tapa = S < 150 ? 1 : S < 250 ? 1 - (S - 150) / 400 : 0.75 * Math.pow(250 / S, 1.2), a = alfa * fin * cerca(o.z) * tapa, e = SM / (EXPLO_PX * (suelo ? 0.80 : 0.74));   // (pegada a la camara no tapa el pasillo: se transparenta. 25/12: ya no tiene tope de tamaño a los 250 px, que la dejaba igual al alejarte)
   const fl = t < 0.09 ? 1 : Math.pow(Math.max(0, 1 - (t - 0.09) / 0.75), 1.6);
   ctx.save();
   resplandor(o, D, fl * alfa);
@@ -197,7 +198,7 @@ export function explota(o, t, D, { suelo = false, v = null, frena = 1.1, colas: 
   }
   bola(fam, t, s.x, s.y, e, a, esp);
   if (suelo && D * k > 12) pollera(o, sem, D, k, t, a);
-  if (suelo && S > 12 && t > 0.1) for (let i = 0; i < 7; i++) { const u = (i / 6 - 0.5) * 2, R = Math.min(S, 250), d = R * (0.13 + h1(sem + 5, i) * 0.09) * Math.min(1, t * 3); copo(s.x + u * R * 0.21, s.y - d * 0.24, d, 0.6 + t * 0.5, sem + i * 3, a * 0.95, false); }   // el pie, tapado por el polvo o el vapor que levanta
+  if (suelo && S > 12 && t > 0.1) for (let i = 0; i < 7; i++) { const u = (i / 6 - 0.5) * 2, R = SM, d = R * (0.13 + h1(sem + 5, i) * 0.09) * Math.min(1, t * 3); copo(s.x + u * R * 0.21, s.y - d * 0.24, d, 0.6 + t * 0.5, sem + i * 3, a * 0.95, false); }   // el pie, tapado por el polvo o el vapor que levanta
   chispas(sem, s.x, s.y - (suelo ? D * 0.15 * k : 0), D, k, t, nCh, alfa * cerca(o.z));
   if (t < 0.13) { ctx.globalCompositeOperation = 'lighter'; fogon(s.x, s.y - (suelo ? D * 0.15 * k : 0), D * k * (0.55 + t * 3.4), alfa * (1 - t / 0.13)); }
   ctx.restore(); ctx.globalAlpha = 1;
@@ -234,15 +235,15 @@ export function columnaHumo(o, t, max) {
   for (let i = n0; i <= n1; i++) {
     const nace = i * cada; if (nace > max - 0.6) break;
     const ed = t - nace, u = ed / vida, fuerza = 1 - 0.55 * nace / max, y = y0 + 0.6 + (ed * 5.2 - ed * ed * 0.55) * (0.8 + h1(sem, i) * 0.4), x = o.x + (h1(sem + 1, i) - .5) * 1.4 + ed * ed * 0.5 * (sem & 1 ? 1 : -1) + Math.sin(i * 1.3 + ed) * 0.35, p = proj(x, y, o.z);
-    copo(p.x, p.y, (1.5 + 5.2 * Math.sqrt(u)) * fuerza * p.k, ed * 0.8, sem + i, 0.92 * (1 - u * u) * Math.min(1, (max - t) / 0.8 + 0.15) * cer, i % 3 !== 0);
+    copo(p.x + (corre(o, x) - x) * p.k, p.y, (1.5 + 5.2 * Math.sqrt(u)) * fuerza * p.k, ed * 0.8, sem + i, 0.92 * (1 - u * u) * Math.min(1, (max - t) / 0.8 + 0.15) * cer, i % 3 !== 0);
   }
   ctx.restore(); ctx.globalAlpha = 1; return true;
 }
 /** EL FUEGO PEGADO a un pedazo encendido (coordenadas de pantalla, `r` = radio). */
-export function fuegoPegado(x, y, r, t, sem) {
+export function fuegoPegado(x, y, r, t, sem, alfa = 1) {
   if (!explosionNueva()) return false;
   sem |= 0; const i = 4 + Math.floor(t * 18 + sem) % 4;
-  cuadro(AIRE[Math.abs(sem) % AIRE.length], i, x, y, r * 2.2 / (EXPLO_PX * 0.6), 1, Math.floor(t * 9) & 1); ctx.globalAlpha = 1; return true;
+  cuadro(AIRE[Math.abs(sem) % AIRE.length], i, x, y, r * 2.2 / (EXPLO_PX * 0.6), alfa, Math.floor(t * 9) & 1); ctx.globalAlpha = 1; return true;
 }
 if (typeof window !== 'undefined') window.__explo = () => ({ ...medida, clima: lista && lista.nombre, listo: !!lista });
 
@@ -266,7 +267,10 @@ export function explotaPix(o) {
 /** El avion que revienta en el aire, con la velocidad que traia. */
 export function explotaAvion(o) {
   if (!explosionNueva()) return false;
-  const s = proj(o.x, o.y, o.z), D = Math.max(13 * (o.esc || 1), s.k > 0 ? 20 / s.k : 0);
+  const s = proj(o.x, o.y, o.z);
+  // (de lejos, 20 px como minimo para que se vea; ese minimo solo baja: si la camara se aleja la bola se achica con lo demas — 25/12)
+  if (s.k > 0) o.dMin = Math.min(o.dMin || 1e9, 20 / s.k);
+  const D = Math.max(13 * (o.esc || 1), o.dMin || 0);
   return explota(o, o.chunkT, D, { v: o.vz0 > 3 ? { x: 0, y: 0, z: o.vz0 } : null, frena: 0.25, colas: 5, chispas: 34 });
 }
 /** Sonda: `__explota('grande', x, y, z)`. Tipos: grande, chica, bomba, avion, choque, columna. Sirve tambien con UPGRADE apagado. */

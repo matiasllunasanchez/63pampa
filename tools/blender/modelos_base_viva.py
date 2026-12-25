@@ -6,7 +6,7 @@ import os, sys
 AQUI = os.path.dirname(os.path.abspath(__file__))
 GENTE = {'bv_senal_0': 800, 'bv_senal_1': 800, 'bv_senal_2': 800, 'bv_mec_0': 700, 'bv_mec_1': 700, 'bv_mec_corre_0': 700, 'bv_mec_corre_2': 700, 'bv_mec_corre_4': 700,
          'bv_saluda_0': 760, 'bv_saluda_1': 760, 'bv_pala_0': 800, 'bv_pala_1': 800, 'bv_mira': 700}
-COSAS = {'bv_cisterna': 1700, 'bv_camion': 1600, 'bv_bombas': 800, 'bv_aa20': 1500, 'bv_torre': 1500, 'bv_tambores': 700, 'bv_pozo': 500, 'bv_jeep': 900}
+COSAS = {'bv_cisterna': 1700, 'bv_camion': 1600, 'bv_bombas': 800, 'bv_aa20': 1500, 'bv_torre': 1500, 'bv_terminal': 2400, 'bv_tambores': 700, 'bv_pozo': 500, 'bv_jeep': 900}
 if __name__ == '__main__':
     import subprocess
     from concurrent.futures import ThreadPoolExecutor
@@ -148,6 +148,36 @@ def bv_torre(T, K):
     TI.bolsas(g, K, [(-3.75, .18 + .30 * j, -6.4 + i * .62 + (j % 2) * .3) for j in range(4) for i in range(9)]) if False else None
     for j in range(4):
         for i in range(8): bloque('bolsa', g, K['mat_cel']('bol%d' % ((i + j) % 2), ('#8a7c58', '#a4956e')[(i + j) % 2]), (-3.85, .16 + .28 * j, -6.6 + i * .66 + (j % 2) * .33), (.42, .27, .64), bisel=.07)
+    return g
+def bv_terminal(T, K):
+    # EL EDIFICIO DEL AEROPUERTO, OTRA VEZ (25/12, el autor: "el edificio al lado del aeropuerto es muy cuadrado"): cuerpos de distinto alto con techo a dos
+    # aguas, la torre con la cabina octogonal de vidrios inclinados, chimeneas, alero, tanque de agua, bolsas y la pared remendada. Reemplaza a bv_torre
+    g = vacio(T, 'terminal'); M = K['mat_cel']; w, w2, w3 = M('tw', '#d2cebf'), M('tw2', '#aaa593'), M('tw3', '#bfb8a4'); r, r2 = M('tr', '#83402f'), M('tr2', '#6a3428'); n = M('tn', '#2a2f31'); vid = M('tv', '#6f9199'); cla = M('tcl', '#b9d2d4'); ox = M('tox', '#6f5a44'); BL = [M('bol0', '#8a7c58'), M('bol1', '#a4956e')]
+    def dos_aguas(x, z, ax, az, y, sube, mat):
+        an = math.atan2(sube, ax / 2); L = math.hypot(ax / 2, sube) + .45
+        for s in (-1, 1): pieza('agua', g, mat, (L, .16, az + .7), (x + s * (ax / 4 + .1), y + sube / 2 - .06, z), (0, 0, -s * an))
+        for s in (-1, 1):
+            for i in range(5): pieza('timpano', g, w3, (ax * (1 - (i + .5) / 5), sube / 5, .14), (x, y + sube * (i + .5) / 5, z + s * (az / 2 - .07)))
+        pieza('cumbrera', g, r2, (.3, .14, az + .8), (x, y + sube + .05, z))
+    bloque('cuerpo', g, w, (0, 1.5, -3.4), (6.2, 3.0, 10.4), bisel=.04); dos_aguas(0, -3.4, 6.2, 10.4, 3.0, 1.7, r)
+    bloque('ala', g, w3, (.7, 1.2, 6.6), (4.6, 2.4, 5.2), bisel=.04); dos_aguas(.7, 6.6, 4.6, 5.2, 2.4, 1.1, r2)
+    bloque('galpon', g, w2, (3.9, 1.0, -5.0), (2.4, 2.0, 5.0), bisel=.03); pieza('techog', g, ox, (2.9, .12, 5.4), (4.0, 2.18, -5.0), (0, 0, -.16))
+    for x, a, b in ((0, -8.7, 1.9), ): bloque('zocalo', g, w2, (0, .2, -3.4), (6.36, .4, 10.6), bisel=.02)
+    for i in range(4):
+        z = -7.6 + i * 2.3
+        if i != 2: pieza('marco', g, w2, (.1, 1.35, 1.5), (-3.13, 1.75, z)); pieza('vidrio', g, vid, (.06, 1.1, 1.24), (-3.19, 1.75, z)); pieza('cruz', g, w2, (.05, 1.1, .08), (-3.23, 1.75, z)); pieza('alfeizar', g, w3, (.3, .1, 1.7), (-3.2, 1.04, z))
+        else: pieza('puerta', g, n, (.08, 2.1, 1.4), (-3.14, 1.15, z)); pieza('alero', g, r2, (1.5, .1, 2.3), (-3.8, 2.5, z), (0, 0, .14)); [hueso('palo', g, w2, (-4.4, 0, z + s), (-4.4, 2.4, z + s), .06, .06, seg=6) for s in (-1, 1)]
+    for z in (5.2, 7.8): pieza('vidrio', g, n, (.08, .9, 1.0), (-1.63, 1.4, z)); pieza('tabla', g, ox, (.1, .16, 1.3), (-1.68, 1.5, z), (.35, 0, 0)); pieza('tabla', g, ox, (.1, .16, 1.3), (-1.68, 1.25, z), (-.25, 0, 0))
+    hueso('fuste', g, w, (.5, 0, 2.7), (.5, 5.9, 2.7), 1.85, 1.6, seg=8); hueso('faja', g, r2, (.5, 5.75, 2.7), (.5, 6.0, 2.7), 2.25, 2.25, seg=8)
+    hueso('cabina', g, vid, (.5, 6.0, 2.7), (.5, 7.5, 2.7), 1.95, 2.45, seg=8); hueso('brillo', g, cla, (.5, 6.95, 2.7), (.5, 7.2, 2.7), 2.29, 2.37, seg=8)
+    for i in range(8): a = (i + .5) * math.pi / 4; hueso('parante', g, w, (.5 + 1.97 * math.cos(a), 6.0, 2.7 + 1.97 * math.sin(a)), (.5 + 2.47 * math.cos(a), 7.5, 2.7 + 2.47 * math.sin(a)), .08, .08, seg=5)
+    hueso('techo', g, r, (.5, 7.5, 2.7), (.5, 7.68, 2.7), 2.85, 2.85, seg=8); hueso('techo2', g, r2, (.5, 7.68, 2.7), (.5, 8.25, 2.7), 2.6, .5, seg=8)
+    hueso('antena', g, n, (.5, 8.2, 2.7), (.5, 11.6, 2.7), .06, .02, seg=5); hueso('antena', g, n, (-.7, 7.9, 3.6), (-.7, 10.2, 3.6), .04, .02, seg=5); pieza('cruceta', g, n, (1.3, .05, .05), (.5, 10.4, 2.7))
+    for z in (-6.6, -1.0): bloque('chimenea', g, w2, (.9, 4.6, z), (.6, 1.5, .6), bisel=.03); hueso('cano', g, n, (.9, 5.3, z), (.9, 5.75, z), .16, .16, seg=8)
+    hueso('tanque', g, ox, (3.3, 3.5, 7.4), (3.3, 5.0, 7.4), .85, .85, seg=12); [hueso('pata', g, n, (3.3 + sx * .7, 0, 7.4 + sz * .7), (3.3 + sx * .5, 3.5, 7.4 + sz * .5), .07, .07, seg=5) for sx in (-1, 1) for sz in (-1, 1)]
+    for y, z, h, l in ((2.4, -4.4, .7, 1.1), (.8, -8.0, .8, 1.3), (1.9, .9, .9, .8)): pieza('parche', g, w3, (.06, h, l), (-3.12, y, z))
+    for j in range(4):
+        for i in range(8 - j // 2): bloque('bolsa', g, BL[(i + j) % 2], (-4.0 + .1 * ((i * 7 + j) % 3), .16 + .28 * j, -8.2 + i * .66 + (j % 2) * .33), (.42, .27, .64), bisel=.07)
     return g
 def bv_tambores(T, K):
     # los tambores de 200 litros: seis parados y dos tirados

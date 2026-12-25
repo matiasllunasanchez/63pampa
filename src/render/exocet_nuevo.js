@@ -180,7 +180,8 @@ function estela(s, fin, sc, K, kid, pz) {
   const t = run.t, a0 = ctx.globalAlpha, F0 = proj(plane.x, plane.y, pz - .9); let ax = null, ay = 0, ar = 0;
   for (let i = P.length - 1; i >= 0; i--) { const e = P[i], ed = t - e.t, u = ed / E.VIDA, z = pz - (pz - E.Z_FIN) * Math.pow(u, .9), g = h1(e.n, 3), q = proj(e.x + (g - .5) * ed * .9, e.y + (h1(e.n, 5) - .4) * ed * .55, z); if (q.k <= 0) continue;
     // arranca donde termina el fuego y se va arrimando al camino que hizo el misil
-    const p = Math.exp(-ed * 5), x = q.x + (s.x + fin[0] * PIX * sc - F0.x) * p, y = q.y + (s.y + fin[1] * PIX * sc - F0.y) * p;
+    if (e.ox === undefined) { e.ox = s.x + fin[0] * PIX * sc - F0.x; e.oy = s.y + fin[1] * PIX * sc - F0.y; }   // (25/12: de donde salio, fijo: antes seguia la cola del misil de AHORA y bajaba con vos)
+    const p = Math.exp(-ed * 5), x = q.x + e.ox * p, y = q.y + e.oy * p;
     const r = Math.min(E.R_MAX, (E.R0 + ed * E.ABRE) * (.82 + .36 * g) * q.k * .5) * sc; if (r < .8) continue;
     // si quedo lejos del anterior (un viraje cerrado), los del medio
     const dist = ax === null ? 0 : Math.hypot(x - ax, y - ay), m = Math.min(9, Math.max(1, Math.ceil(dist / Math.max(1, Math.min(r, ar) * .55))));

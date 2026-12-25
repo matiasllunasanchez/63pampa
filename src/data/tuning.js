@@ -105,7 +105,7 @@ export const SPAWN_Z = 320;
 
 /** La gravedad de la bomba. Es el 26 que ya estaba, pero escrito a mano adentro de collision.js —
  *  ahora vive donde vive el tuneo. Subirla acorta todos los arcos por igual. */
-export const BOMBA_G = 18;
+export const BOMBA_G = 22;
 
 /** EL PLANEO (23/9: "tiene que ir horizontal, no hacia abajo apenas puede"). Los primeros
  *  BOMBA_PLANEO segundos la gravedad entra de a poco, de 0 a BOMBA_G: la bomba sale DERECHO como
@@ -117,7 +117,9 @@ export const BOMBA_PLANEO = 0.4;
  *  factor de la velocidad a proposito — con un factor, a 490 (el techo real de `run.spd` con
  *  afterburner: `280 + afterTier*AFTER_CAP`) la bomba se iba 550 unidades adelante, o sea mas
  *  alla de SPAWN_Z, a caer donde todavia no nacio nada. */
-export const BOMBA_EYECTOR = 100;   // 23/9: de 20 a 100 — sale disparada hacia adelante, como el misil
+// (23/9: de 20 a 100, "sale disparada hacia adelante, como el misil". 25/12, el autor: "si la bomba esta lanzandose como misil esta mal… tiene mas caida, tiro
+// oblicuo"): sale casi a TU velocidad y cae el doble de empinada. Con la gravedad en 22 y la holgura para ARRIBA (BOMBA_LANZA) la ventana dura lo mismo
+export const BOMBA_EYECTOR = 30;
 
 /** LA CARGA, COMO UNA GRANADA (27/9: "cuanto mas tiempo mantengo, mas lejos se extiende"). Con la
  *  tecla apretada la carga sube de 0 a 1 en BOMBA_CARGA_T segundos, y al soltar la bomba (o el
@@ -125,12 +127,17 @@ export const BOMBA_EYECTOR = 100;   // 23/9: de 20 a 100 — sale disparada haci
  *  techo relativo (`extra`), o el integrador se lo recortaria. Un toque seco es la suelta de siempre.
  *  La mira (render/trayectoria.js) crece mientras cargas. */
 export const BOMBA_CARGA_T = 1.2;
-export const BOMBA_CARGA_VZ = 150;
+export const BOMBA_CARGA_VZ = 60;   // (25/12: era 150, y todo para adelante)
+
+/** LO QUE SE LE PIDE DE MAS VA PARA ARRIBA (25/12): soltarla antes de tiempo —la holgura— o cargarla la LANZA, y llega mas lejos porque hace un arco mas alto, no
+ *  porque salga empujada como un cohete. Por cada unidad/s de envion, cuanta para arriba; y el tope. */
+export const BOMBA_LANZA = { K: 0.25, TOPE: 14 };
+export const vyLanza = envion => Math.min(BOMBA_LANZA.TOPE, Math.max(0, envion) * BOMBA_LANZA.K);
 
 /** EL ENVION DE LA VELOCIDAD (23/9): la fraccion de `run.spd` que la bomba se lleva DE MAS al
  *  soltarse. Sin esto, al ras y plano daba igual venir a 280 o a 490 — y el pedido era "si voy en
  *  velocidad, mejor". Es chico a proposito: 0.15 a 490 son 73 extra, lejos del techo de abajo. */
-export const BOMBA_ENVION = 0.15;
+export const BOMBA_ENVION = 0;   // (25/12: era 0,15 — la inercia ya es tu velocidad entera; de mas, era empuje)
 
 /** TECHO DE LA SEPARACION respecto del mundo, en unidades/s. Frenar de 490 a 62 daria una
  *  diferencia de 428 y la bomba aterrizaria mas alla de la linea de siembra — el jugador
@@ -603,7 +610,9 @@ export const CH_AJUSTE = { T: 0.5, PASA: 1.1, LEAN: 0.5, NOSE: 0.35 };
 // acercando solo al centro sin tener que tocar nada. Si tocas algo priorizamos eso y se mueve. Si dejamos de tocar se
 // acerca solo al centro"): adentro de la caja, sin direccion apretada, el avion va hacia la canasta (K = 1/s)
 // (12/12: K 2,2 → 1,3 y VMAX 4 m/s, suave; y ahora anda — la mira lo devolvia, ver game.js. 13/12: OK del autor)
-export const CH_IMAN = { K: 1.3, VMAX: 4 };
+// (25/12, el autor: "un poco mas fuerte, que resista mas al movimiento del usuario y te lleve solo a cargar"): K 1,3 → 2,2, VMAX 4 → 7, y con una
+// direccion apretada sigue tirando a CONTRA de su fuerza (antes, nada). La pirueta lo corta
+export const CH_IMAN = { K: 2.2, VMAX: 7, CONTRA: 0.45 };
 export const CH_WINDOW = 30;     // s desde que aparece hasta que vira a casa
 export const CH_SPD_F = 0.75;    // factor del avance del mundo mientras estas conectado
 // GEOMETRIA DE LA CITA. No estan en el spec y hacen falta para dibujarla: el Hercules va
@@ -648,6 +657,17 @@ export const CH_SALIDA = 2.6;    // s que tarda en irse por arriba una vez que t
 export const TEMPO_SCALE = 0.10;   // CONCENTRACION MAXIMA (las dos cargas): el mundo casi quieto
 // EL PRIMER NIVEL (21/11, systems/tempo.js): mas suave que el de siempre; el segundo toque baja a TEMPO_SCALE
 export const TEMPO_SUAVE = 0.22;
+// TUS BALAS EN LA CONCENTRACION (25/12, el autor: "deberian salir lentas, pero no lo suficientemente lentas como esta el tiempo, sino un poquito mas
+// rapido"): cuanto se acercan a su velocidad de verdad. 0 = al ritmo del mundo; 1 = normales. Con 0,25 van a ~0,41 (la comun) y ~0,32 (la maxima), y la
+// cadencia, el calor y el tiro adelantado van con el mismo reloj (`run.balaRel`, game.js)
+export const CONC_BALA = 0.25;
+export const balaRel = escala => (escala + (1 - escala) * CONC_BALA) / escala;
+// LA ENTRADA (25/12, el autor: "el delay del relentizado quiza puede ser mas estirado. Que vaya haciendose mas lento mas tiempo"):
+// segundos DE VERDAD en que el mundo baja hasta su lento (antes, de golpe); la maxima baja desde donde este. El avion no lo siente
+export const TEMPO_ENTRA_S = 1.5;
+// …y a la MAXIMA (25/12, el autor: "la transicion entre concentracion y concentracion maxima debe ser paulatina… para darle tiempo a los sonidos y al
+// efecto a concentrar"): el mundo, la sepia, la estela, la sobrecarga y el pecho van juntos (systems/tempo.js `hondura`)
+export const TEMPO_ENTRA_MAX_S = 2.8;
 // EL AVION GANA AL TIEMPO, por nivel (28/11, el autor: "en el momentum 1 el avion solo debe moverse mas rapido… y el
 // nivel 2 mas todavia"): la velocidad de COSTADO del avion en segundos de verdad, contra la normal. El mundo va lento;
 // el avion, mas rapido que sin momentum. (game.js run.tempoMano, systems/vuelo.js)
@@ -662,7 +682,8 @@ export const TEMPO_MANO = [1, 1.15, 1.25];
 // reloj de pared, N por nivel, con alfa que se apaga
 // (16/12, el autor: "ni las note"; mas fuertes): ATRAS_K m de pantalla por m de mundo, con tope ATRAS (las copias quedan
 // atras del avion, hacia la camara), BRILLO el alfa de la pasada sumada
-export const TEMPO_ESTELA = { PASO: [0, 0.07, 0.06], N: [0, 5, 7], ALFA: [0, 0.55, 0.65], BRILLO: [0, 0.35, 0.45], ATRAS_K: 1.1, ATRAS: 11 };
+export const TEMPO_ESTELA = { PASO: [0, 0.07, 0.06], N: [0, 5, 7], ALFA: [0, 0.55, 0.65], BRILLO: [0, 0.35, 0.45], ATRAS_K: 1.1, ATRAS: 11,
+  DESENFOQUE: 1.7, CORRIDO: 1.3, PASES: 4, SEPARA: 0.27 };   // (25/12) la ultima copia: px de 480 que se desenfoca, cuantas copias de largo se corre y en cuantos pases; la primera, nitida. SEPARA: lo mas que se alejan dos copias, en anchos de la hoja del avion
 // MOMENTUM SE CARGA CON TIEMPO, NO CON PUNTOS (pedido del autor, 26/9/2026): "tiene que ser por
 // tiempo de casteo, y mejorar con cada mejora — tiene que tener un tiempo de casteo, no por puntos".
 //
@@ -926,6 +947,23 @@ export const RAS_ALT = 2.4;
 //     encima, mas fuerte cuanto mas cerca y mas centrado (systems/flight.js `asistRasante`);
 //   · DISPARA SOLO: el cañon tira cuando hay algo adelante (a menos de TIRO_Z m y TIRO_X de costado), sin recalentar.
 export const RAS_ASIST = { LEJOS: 75, FUERZA: 700, MARGEN: 3.5, DUR: 6, TIRO_Z: 140, TIRO_X: 9 };
+// EL RASANTE COMO MINIJUEGO (25/12, EN PRUEBA: el autor lo pidio para probar). Con ON, en el PASILLO (no en el tutorial ni en LAS ISLAS), el poder lo
+// vuela el avion solo y el jugador juega la aguja: core/ras_letras.js la regla, systems/rasJuego.js el piloto. ON false = el poder de siempre, intacto.
+//   DURA HASTA QUE TE EQUIVOCAS (sin reloj). VEL_K: cuanto se apura la aguja con cada acierto (vueltas/s), hasta VEL_TOPE
+//   ROTO (el autor: "que se note que es un error, que no desaparezca de una… que se rompa la racha"): AVISA s con la aguja clavada donde erro, y ahi se va el poder;
+//   a los CAE s terminaron de caer los pedazos de la palabra
+//   APAGA_S: sin tocar, cada cuantos segundos se apaga una letra (acertar llena la palabra); se hace la mitad cada APAGA_MITAD segundos de poder, hasta APAGA_MIN · GRACIA: s de aire al entrar
+//   CENTRO: que parte de la zona es el centro · CADENA: centros seguidos que CONGELAN la palabra HIELO_S segundos (uno mas cada vez) · HIELO_EXTRA: s de hielo de arranque
+//   por cada acierto de mas que trajo la palabra · BORDE: con cuantas letras empieza el peligro · ALT_*: metros sobre el agua con 1 y con 7 letras
+//   PUNTOS por acierto (×2 en el centro o congelado) · FIN_*: al quedarse sin letras, el tiron (s) y la gracia sin golpes (s) al devolver el mando
+//   MIRA_S / SALTO_S: con cuanta anticipacion esquiva y salta · LAT_* y VERT_K: que tan rapido · EMPUJE: hasta donde lo corre el jugador
+export const RAS_JUEGO = { ON: true, LETRAS: 7, APAGA_S: 0.8, APAGA_MITAD: 25, APAGA_MIN: 0.45, VEL_K: 0.02, VEL_TOPE: 3.6, REBOTE: 0.15, ROTO: { AVISA: 0.65, CAE: 1.5, MARCA: 2.8 }, VUELVE_S: 0.6, GRACIA: 0.6, CENTRO: 0.4, CADENA: 3, HIELO_S: 3.5, HIELO_EXTRA: 0.5,
+  BORDE: 3, ALT_MAX: 3.8, ALT_MIN: 1.9, TIEMBLA: 0.3, PUNTOS: 50, FIN_TIRON_S: 0.8, FIN_GRACIA: 1.8,
+  MIRA_S: 1.8, SALTO_S: 0.95, SALTO_AIRE: 1.4, MARGEN: 1.5, LAT_V: 30, LAT_K: 5, LAT_A: 170, VERT_K: 7, EMPUJE: 14, APUNTA: 0.05,
+  // LAS PIRUETAS que hace solo (25/12, el autor: "el avion DEBE hacer piruetas, giros sobre su eje, esquives. Debe jugar EPICAMENTE"): s = lo que dura, v = vueltas,
+  // alto = metros que sube en el medio. No son las del jugador: no gastan combustible ni marean. ESQUIVA: u de costado que pide un esquive con pirueta
+  PIR: { tonel: { s: 0.75, v: 1, alto: 0 }, cuchillo: { s: 0.95, v: 0, alto: 1 }, invertido: { s: 1.7, v: 1, alto: 2.5 }, barril: { s: 1.3, v: 1, alto: 8 }, doble: { s: 1.1, v: 2, alto: 1.5 }, triple: { s: 1.7, v: 3, alto: 10 } },
+  ESQUIVA: 5, PIR_ESPERA: 0.35 };
 // EL RASANTE COMO CORRIDA DE ESQUIVE (15/12, el autor: "el juego es ESQUIVAR cosas; el avion DISPARA SOLO, y el rasante dura
 // HASTA QUE CHOCAS CON ALGO"). Con ON: sin esquive automatico (lo manejas vos; al soltar, el resorte te devuelve al ras),
 // sin reloj — dura hasta que caes. Los impactos son LOS DEL JUEGO (15/12, el autor: "los impactos son normales como el
@@ -1126,7 +1164,8 @@ export const OLA_ROMP_Z = 60;       // z donde EMPIEZA A ROMPER (se enrula y rug
 //            vez mas seguidas y mas altas ("ir mostrando cada vez mas cantidad de olas y mas grandes hasta
 //            que de repente la gigante"); PREVIA_CADA el intervalo entre olas al empezar y al final (s);
 //            PREVIA_ALTO cuanto mas altas al final (x)
-export const OLA_GIGANTE = { H: 27, WZ: 22, Z_NACE: 1150, Z_LLENA: 330, H0: 0.18, CADA: [55, 110], D0: 900,
+//   (25/12, el autor: "Subila a 45" — era 27, con 22 de espesor; el espesor acompaña para que no quede una pared flaca)
+export const OLA_GIGANTE = { H: 45, WZ: 28, Z_NACE: 1150, Z_LLENA: 330, H0: 0.18, CADA: [55, 110], D0: 900,
   REVELA: 600, RAYOS: 3, RAYO: [1.0, 1.5], VEL: [0.14, 1], PREVIA: 28, PREVIA_CADA: [2.6, 0.8], PREVIA_ALTO: 2.2,
   // EN POR LA PATRIA Y CICLO (16/11, el autor: "en lugares aleatorios pero en momentos donde no hay enemigos,
   // generalmente donde arranca el siguiente nivel"): no va por reloj, se PIDE al arrancar un nivel —
@@ -2758,6 +2797,9 @@ export const DERRIBO = {
   ESTALLA_P: 0.45, ESTALLA_T: [0.5, 1.4],
   VY0: 4, G: 9, VY_MAX: -22, ROLL: 2.4, DERIVA: 4, VZ: 3, MAX_T: 3.2,
   FRENA: 0.8,   // 1/s: cuanto afloja su marcha el que cae cuando la camara lo deja (25/12)
+  // (25/12, el autor: "tiene que volar en billones de partes hacia atras y tiene que ir cayendo hacia adelante") CAMARA: a que parte de la marcha afloja para
+  // ver saltar al piloto (antes se clavaba en 0) · SUYA: que parte de su velocidad conserva · GOLPE / PEDAZOS: los que saltan al pegarle, y por segundo mientras cae
+  CAMARA: 0.75, SUYA: 0.97, GOLPE: 9, PEDAZOS: 9,
 };
 
 // EL ARRASTRE (4/12, el autor: "la fisica de la colision quiero mejorarla bastante, no me gusta que desaparezca
@@ -2835,6 +2877,7 @@ export const AIM9 = {
   // poco antes y todavia en curso al entrar, lo saca. Antes no sirve: todavia puede corregir.
   COLA_ZONA: 0.62,
   COLA_SIEMPRE: true,  // (26/11) una pirueta lo pierde en CUALQUIER momento de la persecucion (no solo en la zona)
+  COLA_ALCANZA: 25,    // (25/12) m/s del mundo con que descuenta lo que te corriste en la CONCENTRACION (core/aim9.js pasoCola)
   COLA_LAG: 0.16,      // s que el buscador se queda atras de lo que hace el avion (se lo ve corregir)
   COLA_WOB: 0.9,       // el cabeceo del buscador, en unidades; se apaga al llegar
   // PERDIDO: sigue de largo con lo que traia y se te adelanta hasta perderse.
@@ -3015,11 +3058,13 @@ export const GLOBOS_OCULTOS = { ON: true, JET: 0.25 };
 //   CADA   s entre uno y otro (su propio reloj, fuera de la mezcla) · Y  la altura del centro de la esfera al nacer, en tres
 //          franjas [peso, desde, hasta] (14/12, el autor: "variar sus alturas"): BAJO —la caja casi en el agua, se pasa
 //          por arriba o cortando—, MEDIO —hay que enhebrar la cuerda— y ALTO —se pasa por debajo de la caja—
+//          (25/12, el autor: "esta a la altura del agua pero no tanto… como si fuese un error"): la caja nacia a 1 m del agua. Ahora la mas baja nace
+//          a 6 y SUBE se nota (3 m/s, era 1,2): se lee que va para arriba, y por debajo se pasa al ras
 //   SUBE   m/s que sube · DERIVA  m/s de costado por cada unidad de viento de costado (run.vientoLado) · TECHO  se va
 //   ESFERA semi-ejes de la elipse (m) · PARA  alto del paracaidas · CUERDA  m de cuerda (la real, 15-30: acortada para que
 //          entre en la franja de vuelo) · CAJA  semi-lados de la cajita
 //   CORTE  cortar la cuerda pasando entre la esfera y la caja: puntos y la esfera que se escapa (m/s) · CAE  g de la caja
-export const RADIOSONDA = { CADA: [40, 70], Y: [[0.35, 14, 17], [0.4, 20, 28], [0.25, 32, 40]], SUBE: 1.2, DERIVA: 1.6, TECHO: 55,
+export const RADIOSONDA = { CADA: [40, 70], Y: [[0.35, 19, 22], [0.4, 23, 29], [0.25, 32, 40]], SUBE: 3, DERIVA: 1.6, TECHO: 55,
   ESFERA: { A: 1.6, B: 1.8 }, PARA: 0.8, CUERDA: 10, CAJA: { HW: 0.3, HH: 0.3 },
   CORTE: { PTS: 400, ESCAPA: 9 }, CAE: 14 };
 
@@ -3081,7 +3126,9 @@ export const BRUMA = { CADA_M: [6000, 11000], CADA_CHILL: [3500, 7000], NACE_Z: 
   ALTO: [4, 8], COPOS: 26, COPO: [10, 18], ALFA: 0.62, CERCA: [6, 15], TECHO_PX: 150, ABRE_M: 3, EMPUJE: 9, FRENA: 1.1, ASIENTA_S: 7, ROZA_M: 2,
   JIRONES: 22, JIRON_S: 9, JIRON_VIDA: 1.8, ROCIO_M: 3, VELO: 0.16 };
 export const GOTA_NOCHE = 0.55;   // (20/12) de noche las gotas del vidrio y sus destellos, a esta fraccion (render/salitre.js)
-export const SALITRE = { LLENO_S: 170, ALT: [BANDA_ALT, 9], NUBE_S: 6, BALDE_S: 1.1, BALDE_MIN: 0.05,   // (BALDE_*, 25/12: el baldazo al entrar a la nube: en cuanto se lleva la sal, y desde cuanta sal cae)
+// (25/12, el autor: "en PATRIA y CICLO el salitre no es una complicacion"): LLENO_S 170 → 110 y la sal se junta hasta SAL_ALT (era ALT, 4,5 y 9 m);
+// ALT queda para el agua que corre por el vidrio, que marca lo cerca que estas del mar
+export const SALITRE = { LLENO_S: 110, SAL_ALT: [6, 14], ALT: [BANDA_ALT, 9], NUBE_S: 6, BALDE_S: 1.1, BALDE_MIN: 0.05,   // (BALDE_*, 25/12: el baldazo al entrar a la nube: en cuanto se lleva la sal, y desde cuanta sal cae)
   LIMPIA_S: 75, AVISO: 0.16, TAPA: 0.6,
   OPACO: [0.55, 0.9], BORDE: 0.07, RUIDO: 0.2 };
 
@@ -3240,7 +3287,11 @@ export const VERT_SOSTEN = { LLENA_S: 0.45, DURA_S: 10, CAIDA: 3.4, SUBE_SIN: 0.
 // lugar ENCENDIENDOSE (el fogonazo y la nube del lanzamiento) antes de salir, para ver de donde viene; PASO, el escalonado
 // entre los de una misma oleada
 // PAR: los modos sueltos tiran de a dos como mucho por tanda; AZAR: el encendido de cada uno, al azar hasta AVISO+AZAR (3/12)
-export const RADAR_DART = { TOPE: 6, AVISO: 0.8, PASO: 0.15, PAR: 2, AZAR: 0.7 };
+// SOLO: EL PUNTO DEBIL DEL SEA DART (25/12, el autor, de la nota de Juan: "¿esto en el juego esta aplicado? Deberia"): dos segundos despues del lanzamiento
+// dejaba de recibir donde estaba el avion y seguia solo. En el pasillo todo el vuelo dura unos 2 s (0,8 a 1,5 encendiendose y 1,1 a 1,4 viniendo), asi que
+// el corte se cuenta al reves: los ultimos SOLO s va derecho al punto donde estabas. Seguir igual = te pega; quebrar en ese rato = pasa de largo.
+// LAT: lo mas que se cruza en ese tramo, m/s
+export const RADAR_DART = { TOPE: 6, AVISO: 0.8, PASO: 0.15, PAR: 2, AZAR: 0.7, SOLO: 0.6, LAT: 34 };
 export const GAS_TOPE = { UMBRAL: 0.99, S: 1, RAMPA: 0.5, SUBE: 1 };
 export const VERT_FIJA = { SUBE: 16, BAJA: 20, RESP: 6 };          // m/s al apretar, y que tan rapido llega / se clava
 export const VERT_PLANEO = { G: 3, TH: 12, CAIDA: 1.2, SUBE: 7, AMORT: 4, DEMORA: 1, DIVE: 30 };
@@ -3323,3 +3374,14 @@ export const ITB = { MIN_Z: 600, IMPACTA_Z: 1800, DETRAS: 10, LADO: 6, ALTO: 2.5
 /** LAS ISLAS: la opacidad del radar AMIGO, el celeste, en la cupula (systems/islas/radar3d.js) y en la red de las vistas del pasillo
  *  (render/islas_radar.js). 20/12, el autor via DEMO: "en ISLAS el radar amigo bajar a opacidad 20%" — el 20 % del 0,7 lleno. */
 export const RADAR_AMIGO_OP = 0.14;
+
+// LA COLUMNA DE AGUA SE ATRAVIESA (25/12, el autor: "el avion deberia dividir el agua en dos, como Moises, bien epicamente para el costado, escuchar un
+// splash muy grande y pasar"): ya no lastima (systems/artilleria.js, systems/pasada.js). EMPUJE m/s para el lado por el que entraste, que se frenan en
+// FRENA s: en total corre EMPUJE x FRENA = 3 m. SACUDE: el temblor. VOL y TONO: el splash (splashGrande). BAJA_MUS: s que se agacha la musica
+export const COLUMNA = { EMPUJE: 15, FRENA: 0.2, SACUDE: 4, VOL: 1, TONO: 0.92, BAJA_MUS: 0.7 };
+
+// LA CAMARA SIGUE A TU BOMBA (25/12, el autor: "ver la caida… como el Angry Birds… y despues que vaya hacia atras y retome en camara rapida con el avion";
+// render/caida_bomba.js). El avion espera donde la solto: la cuenta de la caida es la misma. DETRAS: m a la bomba, y QUEDA m/s
+// que se le va quedando; ARRIBA y COSTADO: m sobre la altura de la suelta y corrida al lado (se ve el arco); ANTES: hasta donde se acerca al buque; SIGUE: 1/s con que la alcanza; corre a K0, y los ultimos DESDE s antes de tocar a K; MIRA_*: s mirando el resultado (a K_MIRA); VUELVE: s hasta el avion;
+// GRANDE: cuanto mas grande se la dibuja mientras se la mira
+export const BOMBA_CAMARA = { ON: true, DETRAS: 11, QUEDA: 3.5, ARRIBA: 4.5, COSTADO: 5, ANTES: 50, PISO: 9, SIGUE: 9, K0: 0.8, DESDE: 0.7, K: 0.4, K_MIRA: 0.6, MIRA_PEGO: 1.5, MIRA_AGUA: 0.9, VUELVE: 0.6, TOPE: 7, GRANDE: 1.7 };

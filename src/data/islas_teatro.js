@@ -36,7 +36,7 @@ export const BASES = [
 
   // ---------------- LO NUESTRO ----------------
   { n: 'PUERTO ARGENTINO', bando: 'arg', lon: -57.860, lat: -51.692, r: 420,
-    piezas: { deposito: 4, carpa: 4, puesto: 2, canon: 2, camion: 3, soldados: 4 } },
+    piezas: { deposito: 4, carpa: 4, puesto: 2, canon: 2, camion: 3, soldados: 4 }, bandera: { junto: 'deposito', estado: 'remendada', esc: 0.8 } },
   // (23/11, el autor: "la pista no debe tener nada encima… quiza aviones estacionados alrededor nomas"): la pista de la
   // base queda LIMPIA (teatro.js no pone nada sobre SOBREVUELO.pista) y los aviones van ESTACIONADOS a sus costados
   // (`estacionados`: los MB-339A de la Armada, los Pucara y un Hercules), el resto de la base alrededor
@@ -44,18 +44,33 @@ export const BASES = [
     piezas: { deposito: 2, radar: 1, canon: 3, rapier: 1, camion: 2, soldados: 3 },
     estacionados: { mb339: 1, pucara: 1 } },   // (23/11: "son pocos, 1 o 2 y ahi nomas" — eran 3 + 4 + el Hercules)
   { n: 'PRADERA DEL GANSO', bando: 'arg', lon: -58.973, lat: -51.826, r: 320,
-    piezas: { deposito: 2, carpa: 3, canon: 2, pucara: 3, camion: 1, soldados: 3 } },
+    piezas: { deposito: 2, carpa: 3, canon: 2, pucara: 3, camion: 1, soldados: 3 }, bandera: { junto: 'deposito', estado: 'agujereada', esc: 0.75 } },
   { n: 'DARWIN', bando: 'arg', lon: -58.958, lat: -51.808, r: 200,
     piezas: { puesto: 2, carpa: 2, soldados: 2 } },
   { n: 'PUERTO YAPEYÚ', bando: 'arg', lon: -59.516, lat: -51.616, r: 260,
     piezas: { carpa: 4, puesto: 2, canon: 1, camion: 1, soldados: 3 } },
   { n: 'BAHÍA FOX', bando: 'arg', lon: -60.070, lat: -51.940, r: 260,
-    piezas: { carpa: 4, puesto: 2, canon: 1, soldados: 3 } },
+    piezas: { carpa: 4, puesto: 2, canon: 1, soldados: 3 }, bandera: { junto: 'puesto', estado: 'caida', esc: 0.7 } },
   { n: 'MONTE KENT', bando: 'arg', lon: -58.112, lat: -51.674, r: 200, piezas: { puesto: 2, soldados: 2 } },
-  { n: 'MONTE LONGDON', bando: 'arg', lon: -57.982, lat: -51.665, r: 180, piezas: { puesto: 2, soldados: 2 } },
+  { n: 'MONTE LONGDON', bando: 'arg', lon: -57.982, lat: -51.665, r: 180, piezas: { puesto: 2, soldados: 2 }, bandera: { junto: 'puesto', estado: 'jirones', esc: 0.6 } },
   { n: 'DOS HERMANAS', bando: 'arg', lon: -58.025, lat: -51.682, r: 180, piezas: { puesto: 1, soldados: 2 } },
   { n: 'ISLA BORBÓN', bando: 'arg', lon: -59.610, lat: -51.310, r: 200, piezas: { carpa: 2, puesto: 1, soldados: 1 } },
 ];
+
+// LAS BANDERAS NUESTRAS EN TIERRA (25/12, el autor: "tienen que estar en lugares logicos… una en un puesto avanzado o en alguna parte particular…
+// puede estar rota… esta en la intemperie en medio de una guerra"): pocas, y cada una al lado de una pieza de su base (`junto`). La de la BAM va al
+// frente del edificio (data/islas_base.js BANDERAS). ⚠ Son puestos del juego: no se afirma que ahi haya flameado una.
+// EL ESTADO (lo pinta systems/islas/bandera3d.js): `lavada` y `mugre` 0..1 · `punta` cuanto se comio el viento, y `tajos` de hasta `largo` (la
+// bandera mide 96 x 60) · `agujeros`, `parches` · `baja`: m que se corrio para abajo porque se corto la driza. El sol no se toca nunca.
+export const BANDERA_ESTADO = {
+  usada: { lavada: 0.10, mugre: 0.3, punta: 1, tajos: 0, largo: 0, agujeros: 0, parches: 0 },
+  lavada: { lavada: 0.18, mugre: 0.7, punta: 3, tajos: 2, largo: 4, agujeros: 1, parches: 0 },
+  remendada: { lavada: 0.24, mugre: 1, punta: 3.5, tajos: 2, largo: 8, agujeros: 3, parches: 3 },
+  agujereada: { lavada: 0.16, mugre: 1.3, punta: 4, tajos: 3, largo: 8, agujeros: 9, parches: 1 },
+  rota: { lavada: 0.20, mugre: 1.2, punta: 7, tajos: 4, largo: 16, agujeros: 5, parches: 0 },
+  jirones: { lavada: 0.28, mugre: 1.4, punta: 10, tajos: 6, largo: 20, agujeros: 6, parches: 1 },
+  caida: { lavada: 0.26, mugre: 1, punta: 5, tajos: 3, largo: 12, agujeros: 3, parches: 1, baja: 4.5 },
+};
 
 // LOS BUQUES. `malla`: t21 (fragata Tipo 21), t42 (destructor Tipo 42), log (logistico / de desembarco). `rumbo` en
 // grados (0 = norte). Los de piquete patrullan despacio (`patrulla`: metros de ida y vuelta). `clase` dice sus armas
@@ -138,7 +153,8 @@ export const FUEGO_AMIGO = -800;
 // Morir sin eyectarse cuesta PENA_MUERTE (data/tuning.js).
 export const EYECCION_PREMIO = { gb: 0, neutral: 500, arg: 1500 };
 export const PISTA = { largo: 1250, ancho: 45, margen: 12 };
-export const ATERRIZA_RUMBO = 25, ATERRIZA_ALTO = 3, ATERRIZA_VY = -12;
+// (25/12, medido: soltando el avion desde 10 m ya baja a 19 m/s; con -12 tocar la pista era casi siempre chocar)
+export const ATERRIZA_RUMBO = 35, ATERRIZA_ALTO = 3, ATERRIZA_VY = -32;
 
 export const DEFENSA = {
   t42: { largo: { arma: 'dart', alcance: 9000, tiro: 900, cada: 8 }, medio: { arma: 'misil', alcance: 4500, tiro: 700, cada: 6 }, corto: TRAZA },

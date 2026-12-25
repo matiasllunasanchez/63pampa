@@ -10,7 +10,7 @@ import { run } from '../core/run.js';
 import { plane, S } from '../core/state.js';
 import { obstacles, wake } from '../core/world.js';
 import { partesFragata, proa } from '../core/fragata.js';
-import { agua } from './mar_nuevo.js';
+import { agua, correEstela } from './mar_nuevo.js';
 import { TONOS } from './salpicadura.js';
 import { clima } from './climas_nuevos.js';
 import { SHEETS } from './enemies.js';
@@ -40,7 +40,7 @@ function caras(o) {
   const [hw, alto] = MACIZO[o.type]; return [{ x: o.x, hw, alto }];
 }
 /** Por donde pasa el eje de la estela a la profundidad `z` (la que quedo en el agua, no donde esta el avion ahora). */
-function eje(z) { let m = null, d = 2.5; for (const w of wake) { const q = Math.abs(w.z - z); if (q < d) { d = q; m = w; } } return m ? m.x : plane.x; }
+function eje(z) { let m = null, d = 2.5; for (const w of wake) { const q = Math.abs(w.z - z); if (q < d) { d = q; m = w; } } return (m ? m.x : plane.x) + correEstela(z); }
 const r = Math.random;
 /** Un cuadro. Lo llama game.js una vez, antes de dibujar el mundo. Devuelve con cuanta fuerza pego algo NUEVO (0 = nada): el ruido y la sacudida los pone game.js. */
 export function pasoChoque() {

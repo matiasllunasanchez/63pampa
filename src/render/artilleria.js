@@ -13,6 +13,7 @@ import { luzNoche } from './noche.js';
 import { drawColumna, PAL_TIERRA } from './columna.js';
 import { esTierraEn, alturaSuelo } from '../core/geografia.js';
 import { fuegoNuevo, fogonazo, SUYA } from './fuego_nuevo.js';
+import { preparaCruce } from './cruce.js';
 
 // LA COLUMNA, REHECHA (28/11): el dibujo vive en render/columna.js (lo comparten la bomba, los piques y la rompiente).
 export function drawArtilleria(a) {
@@ -22,6 +23,7 @@ export function drawArtilleria(a) {
   // (17/12, el autor: "si estas sobre TIERRA, los impactos levantan agua del suelo"): el suelo bajo CADA impacto decide —en
   // el agua la columna blanca; en tierra (o la tierra de una costa) un estallido de TIERRA: mas bajo y ancho, nace en el
   // suelo (las lomas) y despide el doble de terrones, con la nube de polvo de la paleta
+  if (blanco.on) preparaCruce();   // (25/12: por si la atravesas: el agua se arma antes, no en el cuadro del golpe)
   for (const c of cols) {
     const wz = run.dist + c.z;
     if (esTierraEn(c.x, wz)) drawColumna(proj(c.x, alturaSuelo(c.x, wz) + 0.2, zVista(c.z)), c, a.alto * 0.7,

@@ -21,7 +21,7 @@
 // resueltos por el orquestador (game.js sabe de S.state, cfg.devcam y las mejoras), y gracias a
 // eso tools/feeltest.js lo corre tal cual, como a core/aero.js.
 
-import { TEMPO_SCALE, TEMPO_SUAVE, tempoNivel } from '../data/tuning.js';
+import { TEMPO_SCALE, TEMPO_SUAVE, TEMPO_ENTRA_S, TEMPO_ENTRA_MAX_S, tempoNivel } from '../data/tuning.js';
 
 // DOS NIVELES (21/11, el autor: "momentum tiene que durar mas y tener dos niveles: uno, y si apretas otra vez es igual
 // de lento que ahora"): el primer toque parte el tiempo SUAVE (TEMPO_SUAVE); otro toque con el poder puesto lo lleva
@@ -36,6 +36,8 @@ let fase = 0;          // 1 = suave, 2 = lento (el de siempre); 0 apagado
 let doble = false;     // (2/12) CONCENTRACION MAXIMA: las dos cargas en fila — el mismo tiempo, el look del nivel 2
 let meter = 0;         // 0..CARGAS: las cargas juntadas (1,5 = una llena y media)
 let fin = 0;           // hasta donde baja la barra el lanzado EN CURSO (lo que queda guardado)
+// LA ENTRADA GRADUAL (25/12, TEMPO_ENTRA_S): `entra` 0..1 es cuanto bajo; `desde`, la escala que habia al lanzar (1, o la del primer nivel)
+let entra = 1, desde = 1;
 let dur = tempoNivel(0).dur;   // lo que dura una carga del lanzado EN CURSO (se fija al lanzar, ver toggle)
 
 /**
@@ -48,14 +50,14 @@ export function toggle(nivel) {
   // baja a lo LENTO — se suma a la que corre, en el mismo nivel 1, y se gastan en fila (dura el doble). `fase` 2 queda
   // sin uso (nivelFase nunca la devuelve)
   // (25/12: el mundo SI baja a TEMPO_SCALE mientras corren las dos —ver scale()—; el avion ya vuela normal en las dos)
-  if (on && fase === 1 && fin >= 1) { fin -= 1; doble = true; return 'mas'; }
+  if (on && fase === 1 && fin >= 1) { desde = scale(); entra = 0; fin -= 1; doble = true; return 'mas'; }
   if (on) { on = false; fase = 0; doble = false; meter = fin; return 'off'; }
   if (meter < 1) return 'empty';
   // LA DURACION SE FIJA AL LANZAR: si justo te llega una mejora con el especial corriendo, el que
   // ya lanzaste termina como empezo. Cambiarla en el aire haria saltar la barra que se vacia.
   dur = tempoNivel(nivel).dur;
   fin = meter - 1;
-  on = true; fase = 1; doble = false; return 'on';
+  on = true; fase = 1; doble = false; desde = 1; entra = 0; return 'on';
 }
 
 /**
@@ -68,13 +70,15 @@ export function toggle(nivel) {
  * FUERA DEL PASILLO NO CARGA: el reloj de casteo es tiempo de VUELO. Si cargara en el menu de
  * pausa, en una charla o en el negro de la suelta, bastaria con esperar quieto para tenerlo.
  */
-export function tick(dt, inPlay, nivel, rapido = 1) {   // (`rapido`: el tutorial recarga mas ligero, 27/11)
+export function tick(dt, inPlay, nivel, rapido = 1, quieto = false) {   // (`rapido`: el tutorial recarga mas ligero, 27/11)
+  if (quieto) return null;   // (25/12) eligiendo una carta: ni corre ni se corta
   if (!inPlay) {
     if (on) { on = false; fase = 0; doble = false; meter = fin; }
     return null;
   }
   let ready = null;
   if (on) {
+    entra = Math.min(1, entra + dt / (doble ? TEMPO_ENTRA_MAX_S : TEMPO_ENTRA_S));
     meter -= (fase === 2 ? 2 : 1) * dt / dur;
     if (meter <= fin) { meter = fin; on = false; fase = 0; doble = false; }  // se agoto: el mundo vuelve de golpe
   } else if (meter < CARGAS) {                  // lanzado no recarga: primero se gasta el super
@@ -85,14 +89,24 @@ export function tick(dt, inPlay, nivel, rapido = 1) {   // (`rapido`: el tutoria
   return ready;
 }
 
-/** multiplicador del dt del mundo: 1 en tiempo real, TEMPO_SCALE con el poder lanzado. */
+/** multiplicador del dt del mundo: 1 en tiempo real, hasta TEMPO_SUAVE / TEMPO_SCALE con el poder lanzado. */
 // (25/12) la MAXIMA (las dos cargas en fila) baja el mundo a TEMPO_SCALE; se gastan de a una, asi que dura lo mismo que antes
-export const scale = () => (on ? (doble || fase === 2 ? TEMPO_SCALE : TEMPO_SUAVE) : 1);
+// (25/12, la entrada) baja por PROPORCION —la misma fraccion de lento por segundo—, con la punta suave: se lo siente frenar todo el tramo
+export function scale() {
+  if (!on) return 1;
+  const meta = doble || fase === 2 ? TEMPO_SCALE : TEMPO_SUAVE;
+  return entra >= 1 ? meta : desde * Math.pow(meta / desde, entra * entra * (3 - 2 * entra));
+}
 /** 1 suave, 2 lento, 0 apagado (para el cartel y el HUD). */
 export const nivelFase = () => (on ? fase : 0);
 /** (2/12, el autor: "la concentracion 2 me sacaste la sepia") lo que se VE: 2 con las dos cargas en fila (sepia, estela,
  *  sobrecarga) aunque el tiempo y el mando sigan en el nivel 1 */
 export const nivelVisual = () => (on ? (doble ? 2 : fase) : 0);
+
+/** 0..1: cuanto de la MAXIMA llego ya (25/12). Lo que se ve y se oye de ella entra con esto, a la par del mundo que se frena. */
+export const hondura = () => (on && doble ? entra * entra * (3 - 2 * entra) : 0);
+/** 0..1: cuanto se gasto de la carga en curso (en la COMUN; en la maxima corren dos juntas y no se usa). */
+export const gastado = () => (on ? Math.max(0, Math.min(1, 1 - (meter - fin))) : 0);
 
 export const active = () => on;
 export const meterVal = () => meter;
@@ -100,7 +114,10 @@ export const meterVal = () => meter;
 /** arranque de partida: barra vacia, poder apagado. */
 /** Llena la barra (el TUTORIAL, para enseñarlo sin hacer esperar: data/tutorial.js `llena`). */
 export function llenar(n = 1) { meter = Math.max(meter, Math.min(CARGAS, n)); }
-export function resetTempo() { on = false; fase = 0; doble = false; meter = 0; fin = 0; dur = tempoNivel(0).dur; }
+/** De un buque al siguiente (25/12): el estado entero, para que reset() no corte la concentracion ni vacie la barra. */
+export const foto = () => ({ entra, desde, on, fase, doble, meter, fin, dur });
+export function repon(f) { ({ entra, desde, on, fase, doble, meter, fin, dur } = f); }
+export function resetTempo() { entra = 1; desde = 1; on = false; fase = 0; doble = false; meter = 0; fin = 0; dur = tempoNivel(0).dur; }
 
 // sondas para las pruebas headless (mismo patron que __adbg/__aset del arena)
 if (typeof window !== 'undefined') {

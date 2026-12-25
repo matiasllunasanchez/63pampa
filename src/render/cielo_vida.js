@@ -16,6 +16,7 @@ import { ctx, W, HOR, px, pxFino } from './ctx.js';
 import { theme } from './theme.js';
 import { cam, cfg } from '../core/state.js';
 import { run } from '../core/run.js';
+import { fondo } from '../core/fondo.js';
 import { NOCHE } from '../data/noche.js';
 import { VIDA_CIELO as V } from '../data/cielo.js';
 import { vidaNueva, bandadaLejos, avionAlto } from './vida_nueva.js';
@@ -23,6 +24,7 @@ import { vidaNueva, bandadaLejos, avionAlto } from './vida_nueva.js';
 const rnd = (a, b) => a + Math.random() * (b - a);
 const esNoche = () => !!NOCHE.CIELOS[cfg.sky];
 const PAR_LEJOS = 0.25;      // lo del cielo se corre poco con la camara: esta lejisimos (como las luces lejanas)
+const corrido = () => cam.x * PAR_LEJOS + fondo.giro;   // (y al doblar, con todo el fondo: core/fondo.js, 25/12)
 
 // ---- los pools ----
 const MAXP = 8;
@@ -53,7 +55,7 @@ function nuevaBandada(b) {
   const cerca = Math.random() < P.cerca;
   b.on = true; b.esc = cerca ? 2 : 1; b.capa = cerca ? 'sol' : 'lejos';
   b.vx = dir * rnd(P.vel[0], P.vel[1]) * (cerca ? 1.8 : 1);
-  b.x = cam.x * PAR_LEJOS + (dir > 0 ? -30 : W + 30);
+  b.x = corrido() + (dir > 0 ? -30 : W + 30);
   b.y = HOR - rnd(P.y[0], P.y[1]) * (cerca ? 1.6 : 1);
   b.n = Math.min(MAXP, Math.round(rnd(P.n[0], P.n[1])));
   b.ale = rnd(P.aleteo[0], P.aleteo[1]);
@@ -82,7 +84,7 @@ export function pasoVida() {
   for (const b of bandadas) {
     if (!b.on) continue;
     b.x += b.vx * dt;
-    const sx = b.x - cam.x * PAR_LEJOS;
+    const sx = b.x - corrido();
     if ((b.vx > 0 && sx > W + 60) || (b.vx < 0 && sx < -60)) b.on = false;
   }
   if (t >= prox.avion) {
@@ -90,7 +92,7 @@ export function pasoVida() {
     if (!avion.on && !tormenta) {
       const dir = Math.random() < 0.5 ? -1 : 1;
       avion.on = true; avion.vx = dir * rnd(V.AVION.vel[0], V.AVION.vel[1]);
-      avion.x = cam.x * PAR_LEJOS + (dir > 0 ? -20 : W + 20);
+      avion.x = corrido() + (dir > 0 ? -20 : W + 20);
       avion.y = HOR - rnd(V.AVION.y[0], V.AVION.y[1]);
       avion.estela = Math.random() < V.AVION.estela ? 1 : 0;
       avion.largo = rnd(V.AVION.largo[0], V.AVION.largo[1]); avion.ph = Math.random() * 3;
@@ -98,7 +100,7 @@ export function pasoVida() {
   }
   if (avion.on) {
     avion.x += avion.vx * dt;
-    const sx = avion.x - cam.x * PAR_LEJOS;
+    const sx = avion.x - corrido();
     if ((avion.vx > 0 && sx > W + 40 + avion.largo) || (avion.vx < 0 && sx < -40 - avion.largo)) avion.on = false;
   }
   // ---- de noche ----
@@ -108,7 +110,7 @@ export function pasoVida() {
     if (f) {
       const ang = rnd(0.35, 0.8), dir = Math.random() < 0.5 ? -1 : 1, v = rnd(V.FUGAZ.vel[0], V.FUGAZ.vel[1]);
       f.on = true; f.t = 0; f.vida = rnd(V.FUGAZ.vida[0], V.FUGAZ.vida[1]);
-      f.x = rnd(20, W - 20) + cam.x * PAR_LEJOS; f.y = rnd(4, HOR - 40);
+      f.x = rnd(20, W - 20) + corrido(); f.y = rnd(4, HOR - 40);
       f.vx = Math.cos(ang) * v * dir; f.vy = Math.sin(ang) * v;
     }
   }
@@ -118,21 +120,21 @@ export function pasoVida() {
     if (noche && !tormenta && !sat.on) {
       const dir = Math.random() < 0.5 ? -1 : 1, v = rnd(V.SATELITE.vel[0], V.SATELITE.vel[1]);
       sat.on = true; sat.t = 0;
-      sat.x = cam.x * PAR_LEJOS + (dir > 0 ? -10 : W + 10); sat.y = rnd(6, HOR - 45);
+      sat.x = corrido() + (dir > 0 ? -10 : W + 10); sat.y = rnd(6, HOR - 45);
       sat.vx = dir * v; sat.vy = rnd(-0.12, 0.12) * v;
       sat.flash = Math.random() < V.SATELITE.destello ? rnd(0.3, 0.7) * (W + 20) / v : -1;
     }
   }
   if (sat.on) {
     sat.t += dt; sat.x += sat.vx * dt; sat.y += sat.vy * dt;
-    const sx = sat.x - cam.x * PAR_LEJOS;
+    const sx = sat.x - corrido();
     if (sx < -20 || sx > W + 20 || sat.y < -5 || sat.y > HOR - 20) sat.on = false;
   }
   if (t >= prox.raro) {
     prox.raro = t + rnd(V.RARO.cada[0], V.RARO.cada[1]);
     if (noche && !tormenta && !raro.on && Math.random() < V.RARO.chance) {
       raro.on = true; raro.t = 0; raro.fase = 0;
-      raro.x = rnd(60, W - 60) + cam.x * PAR_LEJOS; raro.y = HOR - rnd(22, 50);
+      raro.x = rnd(60, W - 60) + corrido(); raro.y = HOR - rnd(22, 50);
       raro.quieta = rnd(V.RARO.quieta[0], V.RARO.quieta[1]);
       raro.saltos = Math.round(rnd(V.RARO.saltos[0], V.RARO.saltos[1]));
       raro.col = Math.random() < 0.5 ? 0 : 1;
@@ -170,14 +172,14 @@ function saltar() {
 export function drawVidaDia(capa) {
   if (esNoche()) return;
   if (vidaNueva()) {   // (22/12, UPGRADE: los mismos, en fino — render/vida_nueva.js)
-    for (const b of bandadas) if (b.on && b.capa === capa) bandadaLejos(b, b.x - cam.x * PAR_LEJOS);
-    if (capa === 'cirro' && avion.on) avionAlto(avion.x - cam.x * PAR_LEJOS, avion.y, Math.sign(avion.vx), avion.estela, avion.largo);
+    for (const b of bandadas) if (b.on && b.capa === capa) bandadaLejos(b, b.x - corrido());
+    if (capa === 'cirro' && avion.on) avionAlto(avion.x - corrido(), avion.y, Math.sign(avion.vx), avion.estela, avion.largo);
     return;
   }
   const sk = theme.sky;
   for (const b of bandadas) {
     if (!b.on || b.capa !== capa) continue;
-    const bx = b.x - cam.x * PAR_LEJOS;
+    const bx = b.x - corrido();
     ctx.globalAlpha = b.esc > 1 ? 0.85 : 0.6;
     ctx.fillStyle = b.esc > 1 ? '#20262c' : (sk.skyMid ? mezclaOsc(sk.skyMid) : '#3a4048');
     for (let i = 0; i < b.n; i++) {
@@ -193,7 +195,7 @@ export function drawVidaDia(capa) {
     }
   }
   if (capa === 'cirro' && avion.on) {
-    const x = avion.x - cam.x * PAR_LEJOS, y = avion.y, dir = Math.sign(avion.vx);
+    const x = avion.x - corrido(), y = avion.y, dir = Math.sign(avion.vx);
     // LA ESTELA de condensacion: una raya fina detras, que se abre y se apaga hacia atras
     if (avion.estela) {
       for (let s = 0; s < 8; s++) {
@@ -218,7 +220,7 @@ function mezclaOsc(c) {
 
 /** Donde esta ahora lo de noche: { x, y, r } (con aire: se pide un paso antes de moverlo). */
 export function cajasVida() {
-  const dx = cam.x * PAR_LEJOS, out = [];
+  const dx = corrido(), out = [];
   for (const f of fugaces) if (f.on) {   // (la cabeza y la mitad de la cola)
     const c = V.FUGAZ.cola / 2, t = Math.max(0, f.t - c);
     out.push({ x: f.x - dx + f.vx * t, y: f.y + f.vy * t, r: Math.hypot(f.vx, f.vy) * (c + 0.1) + 3 });
@@ -239,7 +241,7 @@ export function drawVidaNoche() {
   for (const f of fugaces) {
     if (!f.on) continue;
     const u = f.t / f.vida, env = Math.sin(Math.PI * Math.min(1, u));
-    const hx = f.x - cam.x * PAR_LEJOS + f.vx * f.t, hy = f.y + f.vy * f.t;
+    const hx = f.x - corrido() + f.vx * f.t, hy = f.y + f.vy * f.t;
     for (let s = 0; s < 10; s++) {
       const q = s / 10, tc = V.FUGAZ.cola * q;
       ctx.globalAlpha = env * (1 - q) * 0.9;
@@ -250,18 +252,18 @@ export function drawVidaNoche() {
   if (sat.on) {
     const fl = sat.flash > 0 ? Math.exp(-((sat.t - sat.flash) ** 2) / 0.6) : 0;
     ctx.globalAlpha = Math.min(1, 0.5 + fl * 0.5);
-    pxFino(sat.x - cam.x * PAR_LEJOS, sat.y, fl > 0.4 ? 1 : 0.5, fl > 0.4 ? 1 : 0.5, '#e8ecf4');
+    pxFino(sat.x - corrido(), sat.y, fl > 0.4 ? 1 : 0.5, fl > 0.4 ? 1 : 0.5, '#e8ecf4');
   }
   // EL AVION LEJANO, de noche: las luces de navegacion (roja y verde, parpadeo blanco)
   if (avion.on && cfg.sky !== 'storm') {
-    const x = avion.x - cam.x * PAR_LEJOS, y = avion.y;
+    const x = avion.x - corrido(), y = avion.y;
     ctx.globalAlpha = 0.8;
     pxFino(x - 1.5, y, 0.5, 0.5, '#ff4a3a'); pxFino(x + 1, y, 0.5, 0.5, '#4aff7a');
     if (((t + avion.ph) % 1.3) < 0.08) { ctx.globalAlpha = 1; pxFino(x - 0.5, y - 0.5, 1, 1, '#ffffff'); }
   }
   // LA LUZ EXTRAÑA: un punto con halo que late — ni avion (no parpadea a ritmo) ni estrella (se mueve a saltos)
   if (raro.on) {
-    const x = raro.x - cam.x * PAR_LEJOS, y = raro.y;
+    const x = raro.x - corrido(), y = raro.y;
     const entra = Math.min(1, raro.t / 0.6), late = 0.7 + 0.3 * Math.sin(t * 7.3);
     const sale = raro.fase === 2 ? Math.max(0, 1 - (raro.t - raro.tSalto) / 0.8) : 1;
     const col = raro.col ? '#a8ffcf' : '#ffc27a';
