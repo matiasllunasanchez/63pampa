@@ -27,6 +27,8 @@ import { beep, sfxOne, salpicon } from '../audio.js';
 import * as soldados from './soldados.js';
 import * as copos from '../copos.js';
 import * as batalla from './batalla.js';
+import * as base from './base.js';
+import { BANDERAS as BANDERAS_BASE } from '../../data/islas_base.js';
 import { lanzamiento } from './proyectiles3d.js';
 
 // LA HUELLA de cada pieza en metros (radio para balas y bombas, alto) y sus golpes
@@ -71,7 +73,7 @@ export function reiniciar() {
   const liberar = o => { if (o && o.__g) o.__g.traverse(m => { if (m.geometry) m.geometry.dispose(); if (m.material) m.material.dispose(); }); };
   for (const o of [...T.trincheras, ...T.banderas]) { fuera(o); liberar(o); }
   for (const B of T.batallas) for (const o of [...B.trincheras, ...B.banderas]) { fuera(o); liberar(o); }   // (las batallas, igual)
-  T.trincheras.length = T.banderas.length = T.batallas.length = 0;
+  T.trincheras.length = T.banderas.length = T.batallas.length = 0; T.baseViva = null;
   copos.reset(); coposT = 0;
   harriers.reiniciar();
   T.armado = false; T.piezas.length = T.buques.length = T.pac.length = T.soldados.length = T.radares.length = 0; T.t = 0; T.bases = [];
@@ -197,6 +199,9 @@ export function armar() {
     const [x, z] = mundo.lonLatLocal(c.lon, c.lat);
     T.pac.push({ n: c.n, x, z, r: c.r, alt: c.alt, forma: c.forma, s: rnd() * 6.283, quedan: 2, estado: 'orbita', t: 0, cay: 0, bajados: 0, aviones: [{}, {}] });
   }
+  // LA BASE VIVA de la cabecera (25/12, base.js), con sus dos banderas
+  T.baseViva = base.crear(pistaT, mundo.sueloH, (x, z, g, r) => T.piezas.some(e => Math.hypot(e.x - x, e.z - z) < e.r + r));
+  BANDERAS_BASE.forEach(([s, l], i) => { const [x, z, g] = T.baseViva.en(s, l); if (g > 0.5) T.banderas.push({ x, z, g, bando: 'arg', fase: i * 2 }); });
   T.batallas = batalla.crear();   // LAS BATALLAS EN TIERRA (25/12, batalla.js)
 }
 const ARMA_CD = tipo => (ARMAS[tipo] ? ARMAS[tipo].cada : 3);
@@ -445,6 +450,7 @@ export function paso(dt, P, pz, boom, jugando) {
   for (const b of T.bases || []) if (!b.visto && Math.hypot(b.x - P.x, b.z - P.z) < 4500) b.visto = true;
   // ---- LOS SOLDADOS: su tarea, y se cubren si pasas bajo ----
   soldados.paso(T.soldados, dt, P, rnd); T.ultP = P;
+  base.paso(T.baseViva, dt, { x: P.x, z: P.z, v: run.spd });
   batalla.paso(T.batallas, dt, { x: P.x, z: P.z, alto }, boom, sfxOne);
   // ---- LOS QUE TIRAN DESDE TIERRA: los soldados britanicos cerca y abajo (data/islas_teatro.js FUSILES) ----
   if (jugando) {
@@ -590,7 +596,7 @@ export function impacto(x, z, boom) {
   const m0 = muertos();
   soldados.bomba(T.soldados, x, z, 25, rnd);
   contarSoldados(m0);
-  batalla.bomba(T.batallas, x, z, amigo);
+  batalla.bomba(T.batallas, x, z, amigo); base.bomba(T.baseViva, x, z);
 }
 // (le diste a uno de los nuestros en una batalla: el cartel de siempre, sin tocar los puntos; una vez cada tanto)
 function amigo(n) { if (T.t - (T.amigoT ?? -99) > 8) { T.amigoT = T.t; T.eventos.push({ k: 'fuego_amigo', n }); } }
@@ -604,8 +610,10 @@ function contarSoldados(m0) {
 /** Lo que dibuja teatro3d.js (y el mapa de la pausa). */
 export function escena() {
   if (!T.armado) return null;
-  return { piezas: T.piezas, buques: T.buques, pac: T.pac, soldados: T.soldados, trincheras: T.trincheras, banderas: T.banderas, batallas: T.batallas, t: T.t };
+  return { piezas: T.piezas, buques: T.buques, pac: T.pac, soldados: T.soldados, trincheras: T.trincheras, banderas: T.banderas, batallas: T.batallas, baseViva: T.baseViva, t: T.t };
 }
+/** El avion otra vez en la cabecera. */
+export const aCabecera = () => base.otraVez(T.baseViva);
 export const bases = () => (T.armado ? T.bases || [] : []);
 
 // SONDA (consola y PRUEBAS): cuanto se armo y lo mas cercano a (x, z)

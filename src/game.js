@@ -729,13 +729,10 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       setState('banco'); engineOff();
       beep(660, 0.1, 'square', 0.05, 220);
     }
-    /** Salir de la tienda: de vuelta al aire, sobre la cabecera de la pista. */
+    /** Salir de la tienda: a la cabecera de la pista. */
     function salirTienda() {
       bancoOffer = null;
-      setState('play');
-      const p = SOBREVUELO.pista;
-      islas.irA({ lon: p.lon, lat: p.lat, alt: 45, rumbo: p.rumbo });
-      plane.vy = 0; fadeT = 1.4;
+      islasCabecera(); fadeT = 1.4;   // (25/12: se sale como se entro, despegando)
       beep(880, 0.12, 'square', 0.06);
     }
     function bancoSalir() { if (bancoOffer && bancoOffer.tienda && bancoT > 0.4) salirTienda(); }
@@ -3181,9 +3178,9 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         selPlane = Math.max(0, PLANES.findIndex(p => p.key === SOBREVUELO.aviones[0]));
         const a = pruebasApi();
         // (4/12, el autor: "el despegar de islas tiene un fade y pasa de pasillo a islas, no debe suceder eso, que arranque
-        // directamente en islas"): sin la carrera del pasillo — arranca EN LAS ISLAS, recien levantado de la BAM MALVINAS
-        // (como la etapa 4 del tutorial: el tren abajo, que se guarda solo), sin fundido
-        a.sonda('malvinas', true); a.sonda('malvinas', { radar: true }); a.avion(() => { a.patria({ fuelOn: true }); sobrevueloEnPuerto(); });
+        // directamente en islas"): sin la carrera del pasillo. (25/12: "arrancas ya volando, no: despegar normal") — la carrera es
+        // la de siempre pero sobre la pista del mapa, con la base alrededor (islasCabecera)
+        a.sonda('malvinas', true); a.sonda('malvinas', { radar: true }); a.avion(() => { a.patria({ fuelOn: true }); islasCabecera(); });
       }
       else goSurvival();
     }
@@ -3370,7 +3367,16 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       islas.irA({ lon: p.lon, lat: p.lat, alt: AIR_START_Y, rumbo: p.rumbo, inicio: true });
       run.gear = 1;
     }
+    /** EN LAS ISLAS SE DESPEGA DE LA PISTA DEL MAPA (25/12): la carrera de siempre, sin fundido ni cambio de mundo al levantar. */
+    function islasCabecera() {
+      carrera = nuevaCarrera(); carreraFallas = 0; run.throttle = 0; if (cfg.vert === 'reg') carrera.spd = 0;
+      toT = 0; toCount = 4; dspVisto = false; dspSale = 0; run.gear = 1; run.spd = 0;
+      run.regCalor = 0; run.regCorte = false; run.regFrenoG = null;   // (el motor arranca frio: con el calor del vuelo de antes se cortaba al levantar)
+      plane.x = plane.vx = plane.vy = plane.pitch = 0; plane.y = 1.2; cam.x = 0; cam.y = 4;
+      islas.aCabecera(); setState('takeoff');
+    }
     function llegarAPuerto() {
+      if (islas.rodando()) { islas.levanto(); return; }   // (ya esta en el mapa)
       const tut = libro && libro.tut && TUTORIAL_ETAPAS[libro.k] && TUTORIAL_ETAPAS[libro.k].desdePuerto;
       if (!(sobrevuelo || tut) || !islas.activa()) return;
       const p = SOBREVUELO.pista;
@@ -5638,7 +5644,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       else {
         // CICLO: la corrida se termino con la muerte; la que sigue es otra, con otro blanco
         if (gameMode === 'cycle' && suelto()) randomMission();
-        reset(); setRunObjective(true); conAuto = true; setState(afterBrief()); sfxOne('lv1');
+        reset(); setRunObjective(true); conAuto = true; if (sobrevuelo) islasCabecera(); else setState(afterBrief()); sfxOne('lv1');
       }
     }
     const retryListo = () => S.state === 'dead' ? deathT > DEATH_REVEAL + 0.3 : S.state === 'reintentar' && retryT > 0.4;
@@ -9698,6 +9704,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
      *  termina la pista antes, se vuelve a la cabecera con una linea de radio (en el tutorial, del Turco o
      *  del Pichon): no hay choque ni derrota en la pista. */
     function pasoDespegue(dt) {
+      const enMapa = islas.rodando(), largoP = enMapa ? islas.pistaLargo() : cfg.coast;   // (LAS ISLAS, 25/12: la pista del mapa)
       toT += dt;
       // (en el tutorial, quieto en la cabecera hasta que le piden el gas: tutSys.despegueEspera, 27/11)
       // LA CUENTA TAMBIEN EN EL DESPEGUE JUGABLE (5/12, el autor: "ponelo en los modos de juego, en etapa si queres no"):
@@ -9715,8 +9722,8 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
           // (REGULADOR, 7/12): la palanca como en vuelo — se queda donde la dejas (SHIFT / TAB, LB + stick der.)
           // (12/12) continua, como en vuelo (core/muescas.js)
           pasoMuesca(run, dt, { sube: !!inp.gasUp, baja: !!inp.gasDn, eje: inp.gasAx || 0, salto: inp.gasRueda || 0, barreS: REGULADOR.BARRE_S }); inp.gasRueda = 0;
-          pasoCarreraReg(carrera, dt, run.throttle, cfg.coast, !!inp.u);
-        } else pasoCarrera(carrera, dt, suaveD ? gasD : !!inp.u, cfg.coast, suaveD ? !!inp.u : true); }
+          pasoCarreraReg(carrera, dt, run.throttle, largoP, !!inp.u);
+        } else pasoCarrera(carrera, dt, suaveD ? gasD : !!inp.u, largoP, suaveD ? !!inp.u : true); }
       // (17/12, el autor via DEMO: "DESPEGANDO no aporta nada"): el cartel de la carrera se fue, en todos los modos
       // APOYADO SOBRE LAS RUEDAS (18/11, "la sombra en la pista esta demasiado adelante"): a 1,2 m, como el despegue
       // automatico (core/state.js resetPlane). A 0 el dibujo quedaba hundido en la pista y la sombra corrida
@@ -9735,14 +9742,15 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       plane.y += intento.dy;
       // (REGULADOR, 7/12): sin pista no se vuelve a la cabecera — el avion sigue tal cual, al ras del agua; si no levanta, el
       // roce (o la perdida, sin velocidad) hace lo suyo
-      if (carrera.sinPista && cfg.vert === 'reg') {
+      if (carrera.sinPista && cfg.vert === 'reg' && !enMapa) {
         carrera = null; setState('play'); squad.beginExit(!!acompDespegue()); llegarAPuerto();
         if (conAuto && suelto()) rutaSys.setLibre(run.dist + ARRANQUE.libreM);
         conAuto = false; autoAire = false;
         return;
       }
       if (carrera.sinPista) {
-        const sc = SCENES[(curMission().avisos || {}).pista];
+        if (enMapa) islas.aCabecera();
+        const sc = !enMapa && SCENES[(curMission().avisos || {}).pista];
         const ln = sc && sc.lineas[carreraFallas % sc.lineas.length];
         carreraFallas++;
         carrera = nuevaCarrera(); cortarLoop('arranque');   // (7/12: la carrera de nuevo, el arranque de nuevo)
@@ -9755,6 +9763,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       cam.x += (plane.x * 0.86 - cam.x) * Math.min(1, dt * 7);
       cam.y += (plane.y + 2.6 - cam.y) * Math.min(1, dt * 7);
       if (cam.y < 3.4) cam.y = 3.4;
+      if (enMapa) islas.pasoPasillo(dt);   // (el mapa pasa por abajo y la base se mueve)
       if (plane.y < 2.5 && run.spd > 12) polvoSuelo(plane.x, PZ, 0.6);
       engineFly(run.spd, false, 0.017 * Math.min(1, 0.3 + carrera.gas));
       // LA RADIO TAMBIEN CORRE EN LA CARRERA (21/11, el autor: "nunca frena y me dice que ejecutar para despegar; y nunca
@@ -10178,7 +10187,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       if (S.state === 'play' && !islas.enPasillo()) { stepTurboPts(dt); stepBanco(dt); stepFallas(dt); }
       // LAS ISLAS: EL ARRANQUE EN FRIO (data/frio.js ARRANQUE) — con la base helada se sale con fallas mas seguido
       // (30/11: NO EN EL TUTORIAL — la etapa 4 es en las islas y salia con el altimetro NO FUNCIONA a mitad de la leccion)
-      if (islas.enPasillo() && islas.listo() && !fallasFrioHechas && islas.climaAhora() && !(libro && libro.tut)) {
+      if (islas.enPasillo() && islas.listo() && S.state !== 'takeoff' && !fallasFrioHechas && islas.climaAhora() && !(libro && libro.tut)) {
         fallasFrioHechas = true;
         const t = islas.climaAhora().temp, k = frio.arranqueK(t);
         if (!run.fallasFlota) run.fallasFlota = [];
@@ -13835,11 +13844,11 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     if (typeof window !== 'undefined') window.__aros = () => JSON.stringify({ on: arosOn(), modo: vientosModo, tipo: destrezaTipo, score: Math.round(run.score || 0), ...arosSys.estado(), sub: subMenu });
     if (typeof window !== 'undefined') window.__arosLista = () => arosSys.visibles().map(o => { if (!o.id) o.id = Math.random().toString(36).slice(2, 7); return { id: o.id, x: +o.x.toFixed(1), y: +o.y.toFixed(1), z: +o.z.toFixed(1), mult: o.mult || 0, wz: Math.round(run.dist + o.z), tierra: esTierraEn(o.x, run.dist + o.z), piso: +alturaSuelo(o.x, run.dist + o.z).toFixed(1), cerca: obstacles.filter(b => (b.type === 'cliff' || b.type === 'tree') && Math.abs(b.z - o.z) < 15).map(b => b.type[0] + Math.round(b.x)).join(' ') }; });
     if (typeof window !== 'undefined') window.__aroGuia = (dx = 0) => { const o = arosSys.visibles().filter(a => !a.paso && a.z > 0).sort((a, b) => a.z - b.z)[0]; if (!o) return null; czAlto = o.y; czAltoX = o.x + dx; return JSON.stringify({ x: +o.x.toFixed(1), y: +o.y.toFixed(1), z: Math.round(o.z), tipo: o.tipo }); };
-    if (typeof window !== 'undefined') window.__sobrevuelo = n => {
+    if (typeof window !== 'undefined') window.__sobrevuelo = (n, pista) => {   // (`pista`: despegando, como se entra desde el menu)
       if (n != null) selPlane = ((n | 0) % PLANES.length + PLANES.length) % PLANES.length;
       prbTasks.length = 0; prbTrasAvion = null; islas.activar(false); prbNeutro();
       S.test = true; testBack = 'quickmenu'; sobrevuelo = true; islas.modoLibre(true);
-      const a = pruebasApi(); a.sonda('malvinas', true); a.sonda('malvinas', { radar: true }); a.patria({ fuelOn: true }); sobrevueloEnPuerto();
+      const a = pruebasApi(); a.sonda('malvinas', true); a.sonda('malvinas', { radar: true }); a.patria({ fuelOn: true }); if (pista) islasCabecera(); else sobrevueloEnPuerto();
       return PLANES[selPlane].key;
     };
     if (typeof window !== 'undefined') window.__mision = (id, o) => {

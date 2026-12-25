@@ -13,6 +13,7 @@ import * as mundo from './mundo.js';
 import { ahora as climaAhora } from './clima.js';
 import { upgrade } from '../../core/upgrade.js';
 import * as batalla3d from './batalla3d.js';
+import * as base3d from './base3d.js';
 
 const THREE = window.THREE || null;
 
@@ -242,6 +243,7 @@ export function frame(sc, E, cazas, cam, cha) {
     }
   }
   { const c = climaAhora(); batalla3d.frame(sc, E.batallas, cam, { bandera: grupoBandera, flamea, trinchera: mallaTrinchera, viento: c ? [c.vx, c.vz] : [6, 0] }); }
+  base3d.frame(sc, E.baseViva, cam);
   for (const c of E.pac) {
     c.__gs = c.__gs || [{}, {}];
     for (let i = 0; i < 2; i++) {
@@ -273,7 +275,7 @@ export function apagar(E) {
   if (!E) return;
   for (const o of [...E.piezas, ...E.buques, ...(E.trincheras || []), ...(E.banderas || [])]) if (o.__g) o.__g.visible = false;
   for (const s of E.soldados) for (const g of Object.values(s.__p || {})) if (g) g.visible = false;
-  batalla3d.apagar(E.batallas);
+  batalla3d.apagar(E.batallas); base3d.apagar();
   for (const c of E.pac) for (const o of c.__gs || []) if (o.__g) o.__g.visible = false;
   for (const o of frame.cazas || []) if (o.__g) o.__g.visible = false;
   if (frame.cha && frame.cha.__g) frame.cha.__g.visible = false;

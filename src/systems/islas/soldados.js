@@ -117,7 +117,7 @@ export function paso(lista, dt, P, rnd) {
     s.calma = Math.max(0, s.calma - dt);
     // ---- EL AVION PASA BAJO Y CERCA: corren a cubrirse, de costado a la pasada ----
     const dx = s.x - P.x, dz = s.z - P.z, dist = Math.hypot(dx, dz);
-    if (dist < ALARMA.R && alto - s.g < ALARMA.ALTO) {
+    if (dist < ALARMA.R && alto - s.g < ALARMA.ALTO && !(P.sale && s.bando === 'arg')) {   // (25/12: al que sale de su propia pista no le corren)
       // de que lado de tu pasada estan: para ese lado se van
       const lado = Math.sign(dx * fz - dz * fx) || 1;
       asustar(s, fz * lado, -fx * lado, rnd);

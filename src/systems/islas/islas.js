@@ -17,6 +17,8 @@ import { T, getLang, tx, buqueTx } from '../../core/i18n.js';
 import { sfxOne, balaAlAgua } from '../audio.js';
 import * as objetivo from './objetivo.js';
 import * as teatro from './teatro.js';
+import { piso } from './pista.js';
+import { CABECERA, DESPEGA_ALTO, SE_FUE } from '../../data/islas_base.js';
 import { lanzamiento } from './proyectiles3d.js';
 import * as chancha from '../chancha.js';
 import * as harriers from './harriers.js';
@@ -97,6 +99,20 @@ export function irA(q) { I.ir = q; }
 /** CORRIDA NUEVA: el suelo del mapa se suelta hasta el proximo cuadro de vuelo en las islas. Sin esto el campo del mapa
  *  (las matas de render/world.js `drawCampoIslas`) quedaba prendido de la corrida anterior y se pintaba ENCIMA de la
  *  pista en el despegue siguiente (23/11, el autor: "¿la pista tiene pasto?"). `pasoPasillo` lo vuelve a prender. */
+/** DESPEGAR DE LA PISTA DE VERDAD (25/12, el autor: "arrancas ya volando, no: despegar normal"): el avion en la cabecera de la BAM Malvinas,
+ *  parado. game.js corre la carrera de siempre (core/despegue.js) en el estado 'takeoff' y aca el mapa pasa por abajo.
+ *  `I.rueda`: en la pista · `I.despega`: en el aire pero bajo, sobre la pista · `I.sale`: todavia cerca de la base. */
+export function aCabecera() {
+  const p = SOBREVUELO.pista;
+  I.rueda = I.despega = I.sale = true; teatro.aCabecera(); vistaAtras();
+  I.ir = { lon: p.lon, lat: p.lat, rumbo: p.rumbo, cabecera: true, inicio: true };
+}
+/** ¿Rodando en la pista del mapa? */
+export const rodando = () => !!I.rueda;
+/** Las ruedas dejaron la pista: desde aca vuela el pasillo. */
+export function levanto() { I.rueda = false; }
+/** Los metros que tiene la carrera. */
+export const pistaLargo = () => PISTA.largo - CABECERA;
 export function soltarSuelo() { geoExterna.on = false; geoExterna.campo = null; }
 /** EL SOBREVUELO COMO JUEGO (23/11, data/islas_teatro.js PUNTOS / PISTA): sin la base costera como objetivo unico; los
  *  puntos salen de lo que destruis, y aterrizando en la pista de la BAM Malvinas se compra en la TIENDA (game.js). */
@@ -130,7 +146,7 @@ export const progreso = () => mundo.progreso();
  *  semilla } }. Sin teatro, sin base, sin correa del borde (fuera del mapa todo es agua) y con LA BUSQUEDA
  *  (systems/islas/busqueda.js). La puerta es game.js `empezarBusqueda`. */
 export function activar(on = true, tut = false, mar = null) {
-  I.on = !!on; I.tut = !!on && !!tut; I.mar = on ? mar : null; I.puesto = false; I.lugar = null; I.tutTraba = I.tutNoEst = I.tutLejos = false;
+  I.on = !!on; I.tut = !!on && !!tut; I.mar = on ? mar : null; I.puesto = false; I.lugar = null; I.tutTraba = I.tutNoEst = I.tutLejos = I.rueda = I.despega = I.sale = false;
   busqueda.apagar(); if (!on) geoExterna.on = false;
   objetivo.reiniciar(); teatro.reiniciar(); MARCA.on = false; P3.man = null; soltarPose(); manDzV = 0; clima.reiniciar(); frio.reiniciar();
   if (I.on) mundo.cargar();
@@ -206,6 +222,7 @@ const VEL_MAPA = 1 / U;   // 1:1 CON EL PASILLO (19/11, el autor: "equilibralos"
 // EL TURBO EMPUJA DE VERDAD (autor, 19/11: "mas turbo?"): con la poscombustion prendida el mapa pasa
 // TURBO_MAPA veces mas rapido (con la rampa de P3.turbo), y se suman lineas de velocidad largas.
 const TURBO_MAPA = 1;   // (el turbo del pasillo ya sube run.spd: encima, desparejaba los dos modos)
+const RUEDAS = 1.2;           // m: el avion apoyado (core/state.js resetPlane)
 const PARED = 6;              // un escalon de terreno de mas de esto en un cuadro, por debajo del avion, es pared
 const BANK_FULL = 60 * Math.PI / 180;
 const P3 = { x: 0, z: 0, yaw: 0, g: 0, giro: 0, turbo: 0, altFija: null, A: null, sostiene: 0, od: 0, muerto: false };
@@ -231,7 +248,7 @@ const VX_FONDO = 30;          // la velocidad de costado del pasillo con A/D apr
 /** ¿Las islas estan corriendo sobre el pasillo AHORA? Solo desde PRUEBAS (S.test) y en el vuelo. */
 /** ¿El TUTORIAL de las islas (la etapa 4)? (la bomba recarga el triple de rapido: ISLAS_BOMBA_RECARGA) */
 export const esTutorial = () => enPasillo() && I.tut;
-export const enPasillo = () => I.on && (!!S.test || I.tut || !!I.mar) && (S.state === 'play' || S.state === 'relevo' || S.state === 'dead');
+export const enPasillo = () => I.on && (!!S.test || I.tut || !!I.mar) && (S.state === 'play' || S.state === 'relevo' || S.state === 'dead' || (S.state === 'takeoff' && !!I.rueda));
 /** ¿Se esta mirando con LA CAMARA DEL PASILLO? (autor, 19/11: "TODO debe parecerse MUCHISIMO a pasillo").
  *  La vista de atras y la cabina son la camara exacta del pasillo —`proj()`: focal 135, horizonte en la fila
  *  96, el avion 14 m adelante (1,6 en cabina)— con el sprite del pasillo, sus efectos, su giro de mundo. Solo
@@ -245,8 +262,8 @@ export function pasoPasillo(dt) {
   if (!mundo.listo()) return null;
   if (P3.man) { run.mvEsq = 'isl_' + P3.man.k; run.mvEsqT = run.t; }   // LA PIRUETA cuenta para el esquive (systems/damage.js)
   if (!I.puesto) {
-    const A0 = { pos: { x: 0, y: 0, z: 0 }, yaw: 0 };
-    ubicar(A0);
+    const A0 = { pos: { x: 0, y: 0, z: 0 }, yaw: 0 }, q0 = I.ir && I.ir.cabecera ? I.ir : null; if (q0) I.ir = null;   // (la cabecera se pone abajo, con la pista armada)
+    ubicar(A0); I.ir = I.ir || q0;
     P3.x = A0.pos.x; P3.z = A0.pos.z; P3.yaw = A0.yaw; P3.g = Math.max(mundo.sueloH(P3.x, P3.z), 0);
     P3.ini = { x: P3.x, z: P3.z, yaw: P3.yaw };   // EL INICIO DE LA MISION: ahi reaparece el avion nuevo
     cabina.on = camara.vista() === camara.CABINA;
@@ -284,7 +301,8 @@ export function pasoPasillo(dt) {
       P3.sostiene = I.mar ? 0 : SOSTIENE_T; P3.altFija = null;
     }
   }
-  if (I.ir) { const q = I.ir; I.ir = null; const [x, z] = mundo.lonLatLocal(q.lon, q.lat); P3.x = x; P3.z = z; if (q.rumbo != null) P3.yaw = q.rumbo * Math.PI / 180; P3.g = Math.max(mundo.sueloH(x, z), 0); if (q.alt) plane.y = q.alt; if (q.inicio) P3.ini = { x, z, yaw: P3.yaw }; }
+  if (I.ir) { const q = I.ir; I.ir = null; const [x, z] = mundo.lonLatLocal(q.lon, q.lat); P3.x = x; P3.z = z; if (q.rumbo != null) P3.yaw = q.rumbo * Math.PI / 180; P3.g = Math.max(mundo.sueloH(x, z), 0); if (q.alt) plane.y = q.alt; if (q.inicio) P3.ini = { x, z, yaw: P3.yaw };
+    if (q.cabecera) { const v = CABECERA - I.pista.largo / 2; P3.x = I.pista.x + Math.sin(P3.yaw) * v; P3.z = I.pista.z - Math.cos(P3.yaw) * v; P3.g = piso(I.pista, v, mundo.sueloH); plane.y = RUEDAS; plane.vy = 0; cam.y = RUEDAS + 2.6; P3.sostiene = 0; P3.muerto = false; P3.giro = 0; P3.man = null; soltarPose(); } }
   geoExterna.on = true; geoExterna.sinRoce = true;
   carteles.queda = enCabina() ? null : 3;   // (los carteles de las islas: 3 s, render/hud.js `corre`)
   // EL CAMPO DEL PASILLO sobre el mapa (render/world.js `drawCampoIslas`): donde esta el carril en el mapa y el suelo
@@ -292,6 +310,7 @@ export function pasoPasillo(dt) {
   { const c = geoExterna.campo || (geoExterna.campo = { h: mundo.sueloH, pista: (x, z) => !!enPista(x, z) });
     c.x = P3.x; c.z = P3.z; c.yaw = P3.yaw; c.g = P3.g; c.pz = enCabina() ? CABINA.PZ : CABINA.PZ_AFUERA; }
   // EL VIRAJE: lo de costado se vuelve rumbo, con peso
+  if (I.rueda) { plane.vx = 0; P3.yaw = I.pista.rot; }   // (en la carrera, derecho por el eje)
   let pide = Math.max(-1, Math.min(1, plane.vx / VX_FONDO)) * GIRO_MAX;
   // EL DERRAPE (Q+D y E+A, el del pasillo; 21/11, el autor: "no hace lo mismo que pasillo en isla, debe hacerlo"): IGUAL
   // QUE EN EL PASILLO — el avion cruza la pantalla de borde a borde con la camara casi quieta (moves.js `derrapeLead`),
@@ -338,9 +357,9 @@ export function pasoPasillo(dt) {
   // EL TEATRO (teatro.js, docs/proyecto/PLAN_TEATRO_MALVINAS.md): las bases, los buques y las PAC del 24 de mayo
   if (!I.mar) teatro.armar();
   teatro.frenar(!!run.chanchaFrena);   // (la Chancha en camino: no sale ninguna PAC nueva, 29/11)
-  if (!I.mar) teatro.paso(dt, { x: P3.x, z: P3.z, g: P3.g, yaw: P3.yaw, y: plane.y }, enCabina() ? CABINA.PZ : CABINA.PZ_AFUERA, estallido, S.state === 'play');
+  if (!I.mar) teatro.paso(dt, { x: P3.x, z: P3.z, g: P3.g, yaw: P3.yaw, y: plane.y, sale: I.sale }, enCabina() ? CABINA.PZ : CABINA.PZ_AFUERA, estallido, S.state === 'play');
   balasAlSuelo();
-  if (!I.mar) avisosRadar(dt);
+  if (!I.mar && !I.rueda) avisosRadar(dt);   // (los carteles, cuando el avion ya es tuyo)
   tiempo(dt);
   // LA BUSQUEDA (mar abierto): lo que se ve, el humo que se suelta, los circulos
   if (I.mar && S.state === 'play') { busqueda.paso(dt, { x: P3.x, z: P3.z, yaw: P3.yaw, alto: P3.g + plane.y, suelta: I.humo, radar: radarP.on }); I.humo = false; }
@@ -367,8 +386,13 @@ export function pasoPasillo(dt) {
     }
   }
   // EL SUELO QUE SUBE se come la altura; el que baja te la devuelve (y la gravedad del pasillo hace el resto)
-  const g = Math.max(mundo.sueloH(P3.x, P3.z), 0), dg = g - P3.g;
+  // (…y EN LA CARRERA el piso es el asfalto que se ve, pista.js; al levantar sigue siendolo hasta DESPEGA_ALTO: recien ahi vuelve el del mapa)
+  const enP = I.despega ? enPista(P3.x, P3.z) : null;
+  if (I.despega && !I.rueda && (!enP || plane.y > DESPEGA_ALTO)) I.despega = false;
+  if (I.sale && Math.hypot(P3.x - I.pista.x, P3.z - I.pista.z) > SE_FUE) I.sale = false;
+  const g = I.despega && enP ? piso(I.pista, enP.largo, mundo.sueloH) : Math.max(mundo.sueloH(P3.x, P3.z), 0), dg = g - P3.g;
   P3.g = g;
+  if (I.despega) { cam.y += dg; plane.y += dg; if (S.state === 'play' && plane.y - dg < RUEDAS) { plane.y = RUEDAS + dg; plane.vy = Math.max(0, plane.vy); } }   // (rodando se sube y se baja CON la pista)
   plane.y -= dg;
   chancha.corrimiento(-dg);   // (la Chancha tambien mantiene su altura sobre el mar)
   cam.y -= dg;   // (la camara del pasillo mide su altura sobre el MISMO suelo: si no se corre con el, salta)
@@ -380,7 +404,7 @@ export function pasoPasillo(dt) {
   // (y ya no hay roce que lo levante — flight.js `geoExterna.sinRoce`—: tocar la tierra es chocar, en todas las vistas)
   // EL ATERRIZAJE EN LA BAM MALVINAS (el sobrevuelo): sobre la pista, bajo, alineado con ella (para cualquiera de las dos
   // cabeceras) y sin caer a pique = aterrizaste — game.js abre la TIENDA. Desalineado o a pique, sigue siendo tierra
-  if (S.state === 'play' && I.libre && enPista(P3.x, P3.z)) {
+  if (S.state === 'play' && I.libre && !I.despega && enPista(P3.x, P3.z)) {
     const alto = Math.min(plane.y, P3.g + plane.y - I.pista.h);
     if (alto < ATERRIZA_ALTO) {
       let d = P3.yaw - I.pista.rot; d = ((d % Math.PI) + Math.PI * 1.5) % Math.PI - Math.PI / 2;
@@ -914,7 +938,7 @@ const RED_OUT = [];   // (21/12) la salida de redRadar, reusada: la dibuja rende
 const RED_P = { x: 0, y: 0, k: 0 }, RED_IZQ = camara.RENDER_X - 4, RED_DER = camara.RENDER_X + camara.RENDER_W + 4, RED_PIE = camara.RENDER_Y + camara.RENDER_H + 4;   // (el lienzo con margen de camara.js: con el cuadro girado, no se ve mas que eso)
 const RED_ANILLO = 400, RED_PASO = 120, RED_RAYOS = 96, RED_LEJOS = 4500, RED_CERCA = 1200, ONDA_V = 2500, ONDA_CADA = 5000;
 export function redRadar(t) {
-  if (!vistaPasillo() || !I.puesto) return null;
+  if (!vistaPasillo() || !I.puesto || I.rueda) return null;   // (rodando en la pista, no)
   const z = teatro.zona();
   const r = teatro.radares().find(q => q.n === z.red);   // (teatro.js: encima del radar, o recien entrado a la nuestra)
   if (!r) return null;

@@ -2055,3 +2055,14 @@ Lo encontrado y las fuentes: [BATALLAS_TIERRA.md](BATALLAS_TIERRA.md). Queda por
 - **La instrucción de los soldados de esos combates** (clase 62 o 63): las páginas leídas no la dicen.
 
 **Decisión del autor:** pendiente.
+
+## La base de donde se despega en LAS ISLAS — 25/12/2026
+Lo que se ve alrededor de la pista es ambientación: nada de esto se verificó todavía. Queda por confirmar:
+- **Aviones de combate en la BAM Malvinas:** en el juego un A-4 despega de Puerto Argentino. Es una licencia del modo, igual que antes.
+- **La terminal y la torre:** la forma, los colores y de qué lado de la pista estaban en 1982.
+- **La antiaérea junto a la pista:** ¿había montajes dobles de 20 mm ahí, y dónde?
+- **Los vehículos:** qué camiones, cisternas y jeeps usaba la base.
+- **Helicópteros UH-1H** estacionados al lado de la pista.
+- **La ropa** de los mecánicos y del señalero.
+
+**Decisión del autor:** pendiente.

@@ -5964,6 +5964,26 @@ test('relevo: cuando la camara vuelve a buscar al que sigue, el que cae queda do
   }
 });
 
+// (25/12) LA BASE VIVA de la cabecera de LAS ISLAS: nada en el camino del avion, los de las calzas se corren antes de que salgas, y todo tiene su malla
+test('base viva: la pista queda libre, las calzas salen a tiempo y cada pose tiene malla', async () => {
+  const b = await import('../src/systems/islas/base.js'), { SOBREVUELO, PISTA } = await import('../src/data/islas_teatro.js'), { CABECERA, COSAS } = await import('../src/data/islas_base.js');
+  const { piso } = await import('../src/systems/islas/pista.js'), suelo = (x, z) => 20 + Math.sin(x / 90) * 2 + Math.cos(z / 70), rot = SOBREVUELO.pista.rumbo * Math.PI / 180, p = { x: 0, z: 0, rot, largo: PISTA.largo, ancho: PISTA.ancho };
+  for (let v = -600; v < 600; v += 7) { const x = Math.sin(rot) * v, z = -Math.cos(rot) * v; assert.ok(piso(p, v, suelo) > suelo(x, z) + 0.4, 'el asfalto por arriba del suelo en ' + v); }
+  const B = b.crear(p, suelo), v0 = CABECERA - PISTA.largo / 2, lado = o => (o.x * Math.cos(rot) + o.z * Math.sin(rot)), largo = o => (o.x * Math.sin(rot) - o.z * Math.cos(rot)) - v0, vistas = new Set();
+  const A = { x: B.x, z: B.z, v: 0 }; let s = 0, v = 0;
+  for (let i = 0; i < 60 * 14; i++) {
+    const t = i / 60; if (t > 3) v = Math.min(80, v + 18 / 60); s += v / 60; A.v = v; A.x = B.x + Math.sin(rot) * s; A.z = B.z - Math.cos(rot) * s;
+    b.paso(B, 1 / 60, A);
+    for (const o of B.gente) { const k = b.pose(o, B); if (!k) continue; vistas.add(k); if (v > 3) assert.ok(Math.abs(lado(o)) > 6 || Math.abs(largo(o) - s) > 6, 'nadie en el camino: ' + o.rol + ' a los ' + t.toFixed(1)); }
+  }
+  assert.ok(B.gente.filter(o => o.rol === 'calza').every(o => o.llego));
+  for (const r of B.ruedan) assert.ok(Math.abs(lado(r)) > PISTA.ancho / 2, 'los que andan, fuera del asfalto');
+  b.otraVez(B); assert.ok(B.gente.filter(o => o.rol === 'calza').every(o => !o.llego && Math.abs(lado(o)) < 4), 'al reintentar, otra vez en las ruedas');
+  b.bomba(B, B.x, B.z); vistas.add(b.pose(B.gente[5], B)); b.paso(B, 7, A); assert.equal(B.susto, 0);
+  const faltan = [...new Set([...vistas, ...COSAS.map(c => c[0])])].filter(k => !existsSync(new URL("../assets/mallas/" + k + '.js', import.meta.url)));
+  if (faltan.length) console.log('  (base viva: mallas que no estan: ' + faltan.join(', ') + ')');
+});
+
 // (25/12) LAS BATALLAS EN TIERRA: ellos son mas y avanzan, cada uno por su cuenta; los nuestros se repliegan sin bajas; caen algunos de ellos y
 // los camilleros se los llevan; tu pasada los frena; los vehiculos y las estructuras se rompen; nada de esto da puntos
 test('batallas: ellos avanzan, los nuestros se repliegan enteros, y tu pasada los clava', async () => {

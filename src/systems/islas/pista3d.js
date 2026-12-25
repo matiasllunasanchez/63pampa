@@ -3,6 +3,7 @@
 // numeros como bloques. Un poco arriba del suelo (el relieve fino del DEM la atravesaria) y sin escribir profundidad.
 import * as mundo from './mundo.js';
 import { PISTA } from '../../data/islas_teatro.js';
+import { PASOS, fila } from './pista.js';
 const THREE = window.THREE || null;
 const R = { g: null };
 
@@ -88,16 +89,13 @@ function textura() {
  *  la altura del centro se hundia donde el suelo sube. Ahora es una tira de PASOS tramos a lo largo, y cada fila de
  *  vertices toma la altura del suelo ahi (la mas alta de sus dos bordes) + ALTO_PISTA. Se arma en coordenadas del mapa
  *  y se rehace si la pista se mueve (el origen del mapa cambia al cargar). */
-const PASOS = 50, ALTO_PISTA = 0.9;
 function armarGeo(p) {
   const geo = new THREE.PlaneGeometry(1, 1, 1, PASOS);
   const pos = geo.attributes.position, sy = Math.sin(p.rot), cy = Math.cos(p.rot);
   for (let i = 0; i < pos.count; i++) {
     const u = pos.getX(i) * p.ancho, v = pos.getY(i) * p.largo;   // u de costado, v a lo largo
     const x = p.x + sy * v + cy * u, z = p.z - cy * v + sy * u;
-    const bx = cy * p.ancho / 2, bz = sy * p.ancho / 2;
-    const h = Math.max(0, mundo.sueloH(x, z), mundo.sueloH(p.x + sy * v + bx, p.z - cy * v + bz), mundo.sueloH(p.x + sy * v - bx, p.z - cy * v - bz));
-    pos.setXYZ(i, x, h + ALTO_PISTA, z);
+    pos.setXYZ(i, x, fila(p, v, mundo.sueloH), z);   // (pista.js: el mismo piso donde apoyan las ruedas)
   }
   pos.needsUpdate = true; geo.computeBoundingSphere();
   return geo;
