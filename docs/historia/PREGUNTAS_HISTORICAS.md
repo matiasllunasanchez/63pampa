@@ -2045,3 +2045,13 @@ Fuentes (todas leídas, salvo que se diga):
 **Falta:** el color de la pantalla y del HUD, la simbología, el indicador del BF y el panel del inercial. Una foto de una cabina argentina encendida, o un piloto o mecánico de la Escuadrilla, lo resolvería.
 
 **Decisión del autor:** pendiente.
+
+## Las batallas en tierra — 25/12/2026
+Lo encontrado y las fuentes: [BATALLAS_TIERRA.md](BATALLAS_TIERRA.md). Queda por confirmar:
+- **¿Hubo algún combate en tierra el 24 de mayo?** No apareció en lo leído.
+- **Puerto San Carlos, 21 de mayo:** ¿cuántos hombres sumaban las "dos compañías británicas", y de qué unidad eran?
+- **La sección Gato (Altura 234):** ¿se replegó entera o hubo capturados? La página del Ejército y el relato de su jefe en un blog no coinciden.
+- **Darwin:** ¿cuántos argentinos combatieron de verdad en la línea? Las cifras van de 643 a 1.600 según la fuente y a quién cuentan.
+- **La instrucción de los soldados de esos combates** (clase 62 o 63): las páginas leídas no la dicen.
+
+**Decisión del autor:** pendiente.
