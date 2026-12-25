@@ -5622,6 +5622,10 @@ test('audio: el dialogo deja terminar la explosion, la pausa la frena y la retom
     const viento = () => todos.filter(x => /wave_fly/.test(x.src) && !x.paused);
     for (let i = 0; i < 30; i++) assert.equal(a.sfxCada('waveFly', 2.5), true); assert.equal(viento().length, 1, 'el roce repite el viento cada cuadro');
     viento()[0].currentTime = 2.6; a.sfxCada('waveFly', 2.5); assert.equal(viento().length, 2, 'si el roce sigue, entra otra rafaga');
+    // el motor que se apaga (25/12): una vez, justo cuando la palanca llega a 0; no suena sin palanca, ni al frenar, ni fuera del vuelo
+    const apaga = () => todos.filter(x => /apagado/.test(x.src) && !x.paused).length, w = (gas, state = 'play') => a.updateSfx(0.016, { state, gas, plane: { y: 30 }, cfg: {}, soldiers: [], motorK: gas ? 1 : 0 });
+    w(0); w(0); assert.equal(apaga(), 0, 'arranca apagado y suena igual'); w(0.25, 'takeoff'); w(0, 'landing'); w(0); assert.equal(apaga(), 0, 'sono fuera del vuelo');
+    w(0.25); w(0); assert.equal(apaga(), 1, 'la palanca llego a 0 y no sono'); for (let i = 0; i < 5; i++) w(0); assert.equal(apaga(), 1, 'se repite');
     const v = (paused, t) => ({ paused, ended: false, currentTime: t });
     assert.equal(a.copiaLibre({ i: 0, a: [v(false, 1), v(true, 0), v(false, 2)] }), 1); assert.equal(a.copiaLibre({ i: 0, a: [v(false, 1), v(false, 5), v(false, 2)] }), 1);
   } finally { quita.reverse().forEach(f => f()); }

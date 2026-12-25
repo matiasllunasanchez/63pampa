@@ -104,6 +104,11 @@ export const SFX_DEF = {
   // engN/engN2. -19,1 LUFS el archivo contra -15,8 de normal.wav: 0.45 lo deja a la par del crucero. `desde0`: cada carrera
   // lo arranca del principio
   arranque: { f: ['flying/motor/starting_up.mp3'], v: 0.45, loop: true, desde0: true },
+  // EL MOTOR QUE SE APAGA (25/12, el autor: "audio de llevando el gas al 0 en avion, usar la parte que se apaga"): suena cuando la palanca llega a 0. Es la
+  // turbina cayendo; se usa la caida fuerte, de 4,8 a 9,3 s (termina cortada en seco: por eso el fundido). -11,9 LUFS contra -15,8 de normal.wav: 0.24 lo
+  // deja apenas arriba del crucero. De Pixabay, segun el nombre del archivo: "jet-engine-powering-down-101014" (freesound_community).
+  // (Para los helicopteros, guardado y todavia sin usar: flying/helicoptero.mp3, 12 s, "helecopter-slowing-down-and-speeding-looped-341996", kalsstockmedia)
+  motorApaga: { f: ['flying/motor/apagado.mp3'], v: 0.24, offset: 4.8, fin: 9.3, fi: 0.25, fo: 1.6 },
   turbo: { f: ['flying/motor/turbo.wav'], v: 0.45, loop: true },   // (18/10, el autor, dos veces: "mas bajo el turbo"; era 0.5, despues 0.3 y 0.2 — y con el grupo VUELO a 0.13 dejo de oirse: "el turbo no suena" (19/10) → 0.45)
   // LA POSCOMBUSTION (autor, 16/10), sumada al loop del turbo: al apretar, el ARRANQUE (5,6 s); si se
   // mantiene, el SOSTENIDO en loop, encimado 1 s con el final del arranque. Los maneja postcombustion()

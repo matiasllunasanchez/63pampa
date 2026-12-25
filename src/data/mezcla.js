@@ -63,7 +63,7 @@ export const METRALLA_TONO = 0.03;
 
 /** EL GRUPO DE CADA SONIDO del catalogo. Lo que no esta aca va a `combate`. */
 export const BUS_DE = {
-  engN: 'vuelo', engN2: 'vuelo', turbo: 'vuelo', abInicio: 'vuelo', abSostenido: 'vuelo', lv1: 'vuelo',
+  engN: 'vuelo', engN2: 'vuelo', turbo: 'vuelo', abInicio: 'vuelo', abSostenido: 'vuelo', lv1: 'vuelo', motorApaga: 'vuelo',
   waterNear: 'vuelo', waveFly: 'vuelo', graze: 'vuelo', swoosh: 'vuelo', pirFreno: 'vuelo', pirWosh1: 'vuelo', pirWosh2: 'vuelo', pirPicada: 'vuelo',
   ambRain: 'ambiente', ambStorm: 'ambiente', olaGigante: 'ambiente', truenoDoble: 'enemigo', truenoLargo: 'enemigo', truenoCorto: 'enemigo', ambWarFar: 'ambiente', ambWarNear: 'ambiente', ambWind: 'ambiente',
   ...Object.fromEntries(Object.entries(TIRO_SON).map(([k, d]) => [k, d.bus])),   // (24/12: data/tiro_son.js)

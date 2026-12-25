@@ -10296,6 +10296,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         // freno puesto y sin pedir gas, callado — aunque la palanca quede en FRENO_GAS para volver al soltar)
         arranque: S.state === 'takeoff' && (carrera ? !!carrera.oyeGas && !carrera.aire : ruedasAuto()),   // (8/12: tambien en el despegue automatico)   // (7/12: starting_up, data/sfx.js)
         motorK: cfg.vert === 'reg' ? (inp.brake && !inp.gasUp && !(inp.gasAx > 0) ? 0 : motorSon(run.throttle || 0)) : 1,
+        gas: cfg.vert === 'reg' ? run.throttle || 0 : 0,   // (25/12: al llegar a 0, el motor que se apaga)
         // (23/11: la condicion del cañon misma, systems/flight.js `gunVivo`; con la mira el gatillo LANZA — no suena el cañon)
         // (7/12: cada campo en su renglon — pegados detras de un comentario quedaban comentados y la metralla no sonaba)
         // (17/12, el autor: el cañon automatico del poder RASANTE tiraba MUDO — `inp.fire` lo dejaba afuera; `gunVivo` ya es el gatillo real)

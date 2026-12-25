@@ -612,6 +612,7 @@ export function salpicon(cerca = 0.5) { sfxOne('agua' + ((Math.random() * 2) | 0
 // `w` es un snapshot de solo lectura del mundo. Antes esto leia 7 variables del closure de
 // game.js; pasarlas explicitas deja el modulo probable por si solo y sin dependencias ocultas.
 const slowPrev = {};
+let gasPrev = 0, apagaSuena = false;   // la palanca del cuadro anterior, y si suena el motor que se apaga
 export function updateSfx(dt, w) {
   for (const k of SFX_LOOP_KEYS) sfxTgt[k] = 0;
   pasoChapuzones();
@@ -620,6 +621,12 @@ export function updateSfx(dt, w) {
   tickFoco(dt);
   const flying = w.state === 'play' || w.state === 'takeoff';
   if (!flying || muted) postcombustion(dt, false);
+  // LA PALANCA LLEGO A 0 (25/12, data/sfx.js motorApaga): el motor se apaga, una vez; si vuelve el gas o se deja de volar, se va en un fundido corto.
+  // `w.gas` es la palanca misma y no motorK, que tambien da 0 mientras se frena
+  { const vuela = w.state === 'play', g = vuela ? w.gas || 0 : 0;
+    if (apagaSuena && (!vuela || g > 0.005)) { sfxStop('motorApaga', 0.4); apagaSuena = false; }
+    if (vuela && gasPrev > 0.005 && g <= 0.005) apagaSuena = sfxOne('motorApaga');
+    gasPrev = g; }
   if (!flying) tirabaPrev = false;   // fuera de vuelo no hay rafaga que soltar (la descarga no suena al volver)
   if (!muted) {
     if (flying && w.plane) {
@@ -941,7 +948,7 @@ export function cortarSonidos() {
 // LOS ONE-SHOTS (23/12, el autor: "cuando exploto la bomba en el tutorial la bomba se corto el sonido"): el dialogo que congela los
 // mataba a la mitad, y la explosion mas larga dura 10 s. Ahora, en un DIALOGO lo que ya estaba sonando termina; en la PAUSA se
 // frena todo como siempre y al volver sigue donde estaba. Los que son motor o radar (CONTINUOS) se frenan en los dos y despues siguen.
-const CONTINUOS = ['lv1', 'radarDetecta', 'radarAzul', 'exocetSale'];
+const CONTINUOS = ['lv1', 'motorApaga', 'radarDetecta', 'radarAzul', 'exocetSale'];
 let enPausa = false, musPausa = false;
 function frenarOneShots(todos) {
   const cont = new Set(CONTINUOS.flatMap(k => SFX_DEF[k].f));
