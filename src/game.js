@@ -47,7 +47,7 @@ import { tx as txDato, buqueTx } from './core/i18n.js';   // (el ingles de las c
 import { perfilDe, puedeManiobra, capacidadesDe, frenaAlRas } from './data/perfiles.js';
 import * as frio from './systems/frio.js';
 import { BRUMA, GOTA_NOCHE } from './data/tuning.js';
-import { ALTO, VERT_MODOS, SALITRE, FALLA_ALERTA, duraFallaAlerta, PENA_MUERTE, EYECCION_PUNTOS, TEMPO_MANO, motorSon, REGULADOR, TURBO_K, GAS_ZONAS, PUNTOS_K } from './data/tuning.js';
+import { ALTO, VERT_MODOS, SALITRE, FALLA_ALERTA, duraFallaAlerta, PENA_MUERTE, EYECCION_PUNTOS, TEMPO_MANO, TEMPO_SCALE, motorSon, REGULADOR, TURBO_K, GAS_ZONAS, PUNTOS_K } from './data/tuning.js';
 import { BUSQ } from './data/busqueda.js';
 import { DMG_MODES } from './core/damage.js';
 import { L, T, getLang, setLang, applyChrome, txEscenas, setCtrlReg, dec } from './core/i18n.js';
@@ -11147,6 +11147,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // CON [W] es EL MORTAL, el freno con vuelta hacia atras; CON [S], la COBRA MORTAL INVERTIDA.
       // EL FRENO EN TECLADO (23/11): SHIFT izq (mantener altura, el LT) + ↑ (el stick der. ▲) — ademas de ◄ del numpad y [G]
       const frena = inp.brake || (inp.mant && inp.camU > 0.3);
+      const dtAv = dt * (run.tempoRel || 1);   // (25/12) el reloj del AVION: con la CONCENTRACION, segundos de verdad
       if (frena && !frenoAntes && damage.fx().moves) {
         // CON [S] sale la COBRA MORTAL INVERTIDA, que sigue siendo un acorde: la vuelta invertida no
         // tiene de donde encadenarse —arranca rolando panza arriba— asi que o se pide al entrar o no
@@ -11187,11 +11188,11 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         // mismo motivo que el resto de las maniobras: "las flechitas y WASD es lo mismo".
         const miraAr = inp.camU > 0.3 || inp.sink > 0.3 || (inp.camAx || 0) < -0.4;
         const miraAb = inp.camD > 0.3 || inp.rise > 0.3 || (inp.camAx || 0) > 0.4;
-        miraArT = miraAr ? miraArT + dt : 0;
-        miraAbT = miraAb ? miraAbT + dt : 0;
+        miraArT = miraAr ? miraArT + dtAv : 0;
+        miraAbT = miraAb ? miraAbT + dtAv : 0;
         if (miraArT >= MIRA_HOLD) { ascVent = MIRA_VENT; descVent = 0; descTaps = 0; }
         if (miraAbT >= MIRA_HOLD) { descVent = MIRA_VENT; ascVent = 0; ascTaps = 0; }
-        ascVent = Math.max(0, ascVent - dt); descVent = Math.max(0, descVent - dt);
+        ascVent = Math.max(0, ascVent - dtAv); descVent = Math.max(0, descVent - dtAv);
         if (!ascVent) ascTaps = 0;
         if (!descVent) descTaps = 0;
         // UN TOQUE PARA EL OTRO LADO DESARMA. Si mirabas arriba y picas, no querias subir: el
@@ -11204,7 +11205,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
           if (plane.y >= RADAR_ALT - CLIMB_NEAR) { if (mvOk('climbmax')) moves.startMove('climbmax', 1, FLY_TOP); }
           else if (mvOk('climb')) moves.startMove('climb', 1, RADAR_ALT);
         }
-        const bajaMira = miraBaja.step(dt, { mira: inp.miraBaja, tira: inp.fire || inp.msl || inp.tanq, baja: flD, sube: flU });
+        const bajaMira = miraBaja.step(dtAv, { mira: inp.miraBaja, tira: inp.fire || inp.msl || inp.tanq, baja: flD, sube: flU });
         if ((descVent && flD && ++descTaps >= 2) || bajaMira) {
           descVent = 0; descTaps = 0;
           // …y el espejo: ya debajo del radar, se va a la banda del x10; arriba, baja hasta el borde
@@ -11229,12 +11230,14 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         }
         qdAntes = qd; eaAntes = ea;
       }
-      derrapeArma = derrapeArma > 0 ? Math.max(0, derrapeArma - dt) : Math.min(0, derrapeArma + dt);
-      moves.stepCobraCam(dt);
+      // (25/12: en segundos de VERDAD. Con el reloj del mundo, en concentracion los 0,6 s del acorde eran 2 y pico: volar moviendo
+      // los dos sticks a los costados armaba un derrape sin querer)
+      derrapeArma = derrapeArma > 0 ? Math.max(0, derrapeArma - dtAv) : Math.min(0, derrapeArma + dtAv);
+      moves.stepCobraCam(dtAv);
       // EL SWOOSH: el avion (lo que se dibuja: el freno, la salida del turbo, el cambio de piloto) se viene
       // hacia la camara rapido → suena una vez, y descansa un momento antes de poder volver a sonar
-      { const dz = squad.cambioDz() + moves.cobraDz() + turboDz() + islas.manDz(), v = (dz - swooshDz) / Math.max(dt, 1e-4);
-        swooshT = Math.max(0, swooshT - dt);
+      { const dz = squad.cambioDz() + moves.cobraDz() + turboDz() + islas.manDz(), v = (dz - swooshDz) / Math.max(dtAv, 1e-4);
+        swooshT = Math.max(0, swooshT - dtAv);
         if (v < -SWOOSH_V && swooshVel >= -SWOOSH_V && swooshT <= 0 && !pirSon.ocupado(run.t)) { sfxOne('swoosh'); swooshT = 1.1; }
         swooshDz = dz; swooshVel = v; }
       frenoAntes = !!frena;
@@ -11752,7 +11755,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       prune(parts, p => p.life > 0); capParts();
       popups.forEach(p => { p.y -= p.vy * dt; p.life -= dt; });
       prune(popups, p => p.life > 0);
-      run.shake = Math.max(0, run.shake - dt * 10);
+      run.shake = Math.max(0, run.shake - dt * (run.tempoRel || 1) * 10);   // (25/12: el temblor es de tu cabina, no del mundo)
       run.bloodSplat = Math.max(0, run.bloodSplat - dt * 0.3);   // la mancha de sangre se desvanece (~3 s)
       if (run.boost) run.shake = Math.max(run.shake, 0.8 + (plane.y < 5 ? 0.7 : 0));
 
@@ -14740,7 +14743,9 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // nada en el juego usa reloj de pared, esto frena bombas, particulas y defensa en sincronia.
       // …y LA SUELTA: el MOMENTUM OBLIGADO desde que la bomba revienta en el casco hasta el cruce
       // (BL.LENTO, systems/blanco.js). Tambien compone multiplicando.
-      const dt = raw * lentoRueda * tempo.scale() * (S.state === 'pasada' ? pasada.slow() : 1) * (S.state === 'play' ? blancoSys.slow() : 1) * stepGuia(raw);
+      // (25/12: juntos nunca mas lento que la CONCENTRACION MAXIMA: con el impacto encima quedaba a 1/30)
+      const conc = tempo.scale(), mundoLento = Math.max(Math.min(conc, TEMPO_SCALE), conc * (S.state === 'play' ? blancoSys.slow() : 1));
+      const dt = raw * lentoRueda * (S.state === 'pasada' ? pasada.slow() : 1) * mundoLento * stepGuia(raw);
       // EL AVION GANA AL TIEMPO (27/11): con el momentum puesto, su movimiento de costado va (1/escala)^0.6 —2× en el
       // suave— para que esquivar en camara lenta sea mas facil y no igual (systems/vuelo.js)
       // (27/11, el autor: "el momentum nivel 2 debe dejarme mover igual de veloz al avion que el momentum 1… pero el
@@ -14749,13 +14754,12 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // (30/11, el autor: "en el momentum tengo que tener completo control de avion y velocidad como si volara normalmente,
       // solo que el tiempo esta lento"): el MANDO entero —costado, altura, gas y velocidad— corre en segundos de VERDAD
       run.tempoRel = tempo.active() ? 1 / tempo.scale() : 1;
-      // (28/11): y de COSTADO va MAS RAPIDO que sin momentum —TEMPO_MANO por nivel, en segundos de verdad— y mas en el 2
       run.tempoNivel = tempo.nivelFase();
       // (12/12) los puntos que se ganan: el turbo los multiplica TODOS (TURBO_K), la concentracion los achica (PUNTOS_K)
       run.puntosK = S.state !== 'play' ? 1 : (run.boost ? TURBO_K : 1) * (tempo.active() ? PUNTOS_K.CONC[tempo.nivelVisual() === 2 ? 1 : 0] : 1);   // (12/12: el turbo, multiplicador GENERAL — tambien lo pasivo)
       run.enTutorial = !!(libro && libro.tut);   // (3/12: la palabra MISIL sobre el de frente, solo en el tutorial — render/aim9.js)
       run.tempoVisual = tempo.nivelVisual();   // (2/12) la estela y la sobrecarga de CONCENTRACION MAXIMA
-      run.tempoMano = tempo.active() ? TEMPO_MANO[run.tempoNivel] / tempo.scale() : 1;
+      run.tempoMano = TEMPO_MANO[run.tempoVisual] || 1;   // (25/12) la ventaja: cuanto mas rapido RESPONDE el mando (systems/flight.js)
       // LA CHANCHA (SPEC_PODER_CHANCHA) va ACA y no adentro de update(): con el dt del MUNDO —el
       // ETA es tiempo de mision, asi que pedirla en camara lenta tiene que tardar lo mismo en
       // tiempo de juego— y en TODOS los estados, que es lo que le permite despedirse sola cuando

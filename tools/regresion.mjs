@@ -1979,6 +1979,72 @@ test('rasante: bajar no corta hasta completar la palabra, el avion baja para esq
   enBarra(60, paso => { runAg.aguN = AG.AGU.CONC_MIN - 1; inpAg.d = 1; assert.notEqual(paso(), 'sale'); runAg.aguN = AG.AGU.CONC_MIN; assert.equal(paso(), 'sale', 'con la palabra completa bajar cierra, como siempre'); });
 });
 
+// ─── LA CONCENTRACION: EL AVION VUELA NORMAL, EL MUNDO VA LENTO ──────────────────────────────
+// (25/12, el autor: "cuando hago el derrape en concentracion, el avion se vuelve incontrolable… patinando como si estuviese en
+// hielo"): la pirueta corria con el reloj del mundo y la posicion con el de verdad, y la camara lo perseguia en lento
+async function enConcentracion(nivel, haz) {
+  const { run } = await import('../src/core/run.js'), { plane, cam } = await import('../src/core/state.js');
+  const tempo = await import('../src/systems/tempo.js');
+  const viento = cfg.wind, nafta = cfg.fuelOn; cfg.wind = false; cfg.fuelOn = false; w.__trailerInmortal = true;
+  try {
+    tempo.resetTempo(); cuadros(1); w.__mvreset(30, 78); run.miraX = null; cam.x = 0; cuadros(30);
+    w.__mvreset(30, 78); run.miraX = null; cam.x = 0;
+    if (nivel) { tempo.llenar(2); tempo.toggle(10); if (nivel === 2) tempo.toggle(10); }
+    cuadros(1);
+    return haz({ run, plane, cam, tempo });
+  } finally { tempo.resetTempo(); w.__mvreset(30, 78); w.__trailerInmortal = false; cfg.wind = viento; cfg.fuelOn = nafta; cuadros(1); }
+}
+test('concentracion: cada pirueta recorre y tarda lo mismo que sin ella, y la camara la sigue igual', async () => {
+  const { MOVES } = await import('../src/data/moves.js');
+  // (el azar fijo: el clima de la corrida se sortea, y con viento el avion se sacude distinto cada vez, con o sin concentracion)
+  const azar = Math.random; let sem = 7; Math.random = () => (sem = sem * 16807 % 2147483647) / 2147483647;
+  try {
+  volar('survival');
+  const corre = (id, nivel) => enConcentracion(nivel, ({ run, plane, cam }) => {
+    w.__mv(id, 1); assert.equal(run.mv, id, `${id}: no arranco`); run.mvSeed = 4;
+    const o = []; let dura = 0;
+    for (let i = 0; i < Math.ceil(MOVES[id].dur * 60) + 20; i++) { cuadros(1); if (run.mv) dura = i + 1; o.push([plane.x, plane.y, plane.x - cam.x]); }
+    return { o, dura };
+  });
+  for (const id of ['derrape', 'tonel', 'barrel', 'jink', 'breakt', 'sturn', 'splits', 'spin', 'gsost', 'cobra', 'mortal', 'salto']) {
+    const a = await corre(id, 0);
+    for (const n of [1, 2]) {
+      const b = await corre(id, n), dif = k => Math.max(...a.o.map((q, i) => Math.abs(q[k] - b.o[i][k])));
+      assert.ok(Math.abs(a.dura - b.dura) <= 1, `${id}, nivel ${n}: tarda ${b.dura} cuadros y no ${a.dura}`);
+      assert.ok(dif(0) < 4, `${id}, nivel ${n}: se corre ${dif(0).toFixed(1)} m de mas`);
+      assert.ok(dif(1) < 4, `${id}, nivel ${n}: ${dif(1).toFixed(1)} m de altura de mas`);
+      assert.ok(dif(2) < 2, `${id}, nivel ${n}: la camara queda ${dif(2).toFixed(1)} m atras`);
+    }
+  }
+  } finally { Math.random = azar; }
+});
+test('concentracion: el mando responde apenas antes, con el mismo tope, y frena en menos lugar', async () => {
+  volar('survival');
+  const ctrl = cfg.control, vuela = n => enConcentracion(n, ({ plane }) => {
+    let tope = 0, medio = 0; tecla('keydown', 'KeyD');
+    for (let i = 1; i <= 60; i++) { cuadros(1); tope = Math.max(tope, plane.vx); if (i === 6) medio = plane.vx; }
+    tecla('keyup', 'KeyD'); const x0 = plane.x; cuadros(60); return { tope, medio, patina: plane.x - x0 };
+  });
+  cfg.control = 0;   // (la palanca directa; con LA MIRA MANDA el freno lo pone la mira)
+  try {
+    const a = await vuela(0), b = await vuela(1), c = await vuela(2);
+    assert.ok(b.medio > a.medio && c.medio > b.medio && c.medio < a.medio * 1.35, `respuesta ${a.medio} / ${b.medio} / ${c.medio}`);
+    for (const q of [b, c]) { assert.ok(Math.abs(q.tope - a.tope) < 0.5, `el tope cambio: ${q.tope} contra ${a.tope}`); assert.ok(q.patina <= a.patina + 0.1, `patina ${q.patina} contra ${a.patina}`); }
+  } finally { cfg.control = ctrl; }
+});
+test('concentracion: mover los dos sticks a un lado y al otro no arma un derrape (el acorde se cuenta en segundos de verdad)', async () => {
+  const { inp } = await import('../src/core/input.js');
+  volar('survival');
+  for (const nivel of [0, 1, 2]) for (const [espera, sale] of [[60, false], [12, true]]) {
+    cuadros(60);   // (que se desarme lo de la vuelta anterior)
+    const mv = await enConcentracion(nivel, ({ run }) => {
+      const cruza = (rol, lado, n) => { inp[rol] = 1; tecla('keydown', lado); cuadros(n); const m = run.mv; inp[rol] = 0; tecla('keyup', lado); return m; };
+      cruza('rollL', 'KeyD', 4); cuadros(espera); return cruza('rollR', 'KeyA', 2);
+    });
+    assert.equal(mv === 'derrape', sale, `nivel ${nivel}, ${espera} cuadros entre los dos: ${mv}`);
+  }
+});
+
 // (25/12, la niebla toma el color de cada cielo) SOLO el tono: con otro brillo taparia distinto y el tablero se leeria peor
 test('NIEBLA: teñida con cualquier cielo conserva el brillo de cada gris', async () => {
   const { tinteNiebla, NIEBLA } = await import('../src/render/world.js'), { clima } = await import('../src/render/climas_nuevos.js'), { cfg } = await import('../src/core/state.js');

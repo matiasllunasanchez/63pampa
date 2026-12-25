@@ -103,6 +103,10 @@ let turboZ = 0, alza = 0;
 export const turboDz = () => turboZ;
 export function stepVuelo(dt, o) {
   o = o || {};
+  // (25/12) EL AVION Y SU CAMARA EN SEGUNDOS DE VERDAD, EL MUNDO EN LOS SUYOS. Con la CONCENTRACION el avion ya corria de costado y de
+  // alto a velocidad normal, pero la camara, el alabeo y el cabeceo lo perseguian con el reloj LENTO: se iba al borde de la
+  // pantalla y se inclinaba tarde ("patinando como en hielo"). `dtM` queda para lo que empuja el mundo: el viento y la curva.
+  const dtM = dt; dt *= run.tempoRel || 1;
   turboZ += ((run.boost ? TURBO.ALEJA : 0) - turboZ) * Math.min(1, dt * TURBO.CAM_RATE);
   // (14/11: el techo de siempre ya no es el carril sino LO ALTO — data/tuning.js ALTO)
   const techo = o.techo === undefined ? ALTO.TECHO : o.techo;
@@ -117,11 +121,8 @@ export function stepVuelo(dt, o) {
   // Como el resto de lo que este modulo no conoce (el poder RASANTE, el techo de una cinematica),
   // llega POR PARAMETRO: la cama de vuelo no sabe que existe el zigzag. Sin el parametro vale 0,
   // y por eso una cinematica —o el juego con el pasillo recto— integra exactamente como siempre.
-  // (27/11, el autor: "esquivar con momentum es complicado… el avion deberia moverse mas rapido que el tiempo para que
-  // tenga sentido"): con el MOMENTUM puesto el desplazamiento de COSTADO va con `run.tempoMano` (game.js: >1 mientras el
-  // mundo va lento) — el avion esquiva a un ritmo mas cercano al real que lo que se le viene encima
-  plane.x += (plane.vx * (run.tempoMano || 1) + (o.deriva || 0)) * dt;
-  plane.y += (plane.vy * (run.tempoRel || 1) + (o.vyViento || 0)) * dt;   // (30/11: con momentum la altura tambien en segundos de verdad)   // (la correntada del viento de altura, systems/vientoAlto.js)
+  plane.x += plane.vx * dt + (o.deriva || 0) * dtM;
+  plane.y += plane.vy * dt + (o.vyViento || 0) * dtM;   // (la correntada del viento de altura, systems/vientoAlto.js)
   // EL TOPE LATERAL, que por omision es el carril de siempre. Lo levanta EL CALLEJON (zigzag Z3)
   // y por una razon de correccion, no de gusto: con paredes, la cara de la roca queda MAS AFUERA
   // que FLY_X, asi que el avion se frenaba contra el borde invisible de siempre y no podia tocar
