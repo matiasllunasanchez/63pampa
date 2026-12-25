@@ -34,6 +34,7 @@ const TOK_POR_S = 40, TOK_MAX = 24;
 const CHAPA_CELDAS = 4;
 // los colores (rgb 0..1)
 const GRIS_CHAPA = [[0.42, 0.44, 0.46], [0.3, 0.31, 0.33], [0.2, 0.21, 0.23], [0.52, 0.5, 0.46], [0.34, 0.3, 0.28]];
+const TERRON = [[0.29, 0.24, 0.16], [0.42, 0.34, 0.22], [0.19, 0.16, 0.11]];   // la turba
 const MADERA = [[0.55, 0.4, 0.22], [0.46, 0.44, 0.3], [0.62, 0.5, 0.3], [0.36, 0.26, 0.16]];
 
 // LAS PARTES DEL AVION (21/11, el autor: "las explosiones del avion deben tirar partes para todos lados, esto ya lo
@@ -433,6 +434,22 @@ const IMPACTOS = {
     // la nube de polvo marron: baja, se abre y se asienta
     for (let i = 0; i < 3; i++) bola({ x: e.x + rnd(-1, 1) * k, y: e.y + 0.5, z: e.z + rnd(-1, 1) * k, vx: rnd(-2, 2), vy: rnd(3, 7) * k, vz: rnd(-2, 2),
       t: 0, d: i * 0.05, vida: rnd(0.9, 1.4), r0: 1.5 * k, r1: rnd(5, 7) * k, c0: [0.45, 0.35, 0.22], c1: [0.55, 0.47, 0.36], a0: 0.7, a1: 0, suma: false, g: 4 });
+  },
+  // BALA CONTRA EL SUELO O LA MONTAÑA (24/12): sin madera ni lona — terrones oscuros en arco y el polvo claro que sube y se abre
+  terrones(e, k) {
+    const ficha = R.tok >= 1; if (ficha) R.tok -= 1;
+    for (let i = 0, n = ficha ? 14 : 5; i < n; i++) { const a = rnd(0, 6.283), v = rnd(2, 10) * k;
+      punto(e.x, e.y, e.z, Math.cos(a) * v - (e.vx || 0) * 0.12, rnd(8, 20) * k, Math.sin(a) * v - (e.vz || 0) * 0.12, rnd(0.5, 1.1), pick(TERRON)); }
+    for (let i = 0, n = ficha ? 4 : 1; i < n; i++) bola({ x: e.x + rnd(-0.8, 0.8) * k, y: e.y + 0.4, z: e.z + rnd(-0.8, 0.8) * k, vx: rnd(-1.5, 1.5), vy: rnd(6, 13) * k, vz: rnd(-1.5, 1.5),
+      t: 0, d: i * 0.03, vida: rnd(0.8, 1.3), r0: 1.4 * k, r1: rnd(4, 6.5) * k, c0: [0.62, 0.53, 0.39], c1: [0.66, 0.6, 0.5], a0: 0.85, a1: 0, suma: false, g: 9 });
+  },
+  // BALA AL AGUA: un surtidor fino que sube derecho y cae
+  gotas(e, k) {
+    const ficha = R.tok >= 1; if (ficha) R.tok -= 1;
+    for (let i = 0, n = ficha ? 12 : 5; i < n; i++) { const a = rnd(0, 6.283), v = rnd(0.5, 4) * k;
+      punto(e.x, 0.5, e.z, Math.cos(a) * v, rnd(9, 19) * k, Math.sin(a) * v, rnd(0.6, 1.2), Math.random() < 0.6 ? BLANCO_AGUA : GRIS_AGUA, 22); }
+    for (let i = 0, n = ficha ? 4 : 1; i < n; i++) bola({ x: e.x + rnd(-0.4, 0.4) * k, y: 0.5, z: e.z + rnd(-0.4, 0.4) * k, vx: 0, vy: rnd(8, 17) * k, vz: 0,
+      t: 0, d: i * 0.02, vida: rnd(0.7, 1.1), r0: 0.9 * k, r1: rnd(2.2, 3.6) * k, c0: BLANCO_AGUA, c1: GRIS_AGUA, a0: 0.95, a1: 0, suma: false, g: 22 });
   },
   // BOMBA QUE PERFORA: fogonazo seco, chapa para afuera y arriba, y el agujero queda echando vapor
   perfora(e, k, suelo) {

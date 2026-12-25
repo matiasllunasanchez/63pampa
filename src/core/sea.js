@@ -78,6 +78,20 @@ export function olaBump(o, wxRel, dzRel) {
   return o.h * gz * px2;
 }
 
+/** DONDE ENTRA UN TIRO EN UNA OLA (24/12, el autor: "los disparos sobre las olas no hacen efecto de agua"): el tiro barrio este cuadro de `z0` a `z1` (z de
+ *  obstaculo), con x e y en cada punto por `xEn(z)` / `yEn(z)`. Contra el MISMO bulto que se dibuja, en pasos de un metro, y desde BALA_OLA_MIN de alto (menos
+ *  que eso es el mar de siempre). La GIGANTE se dibuja como una pared inclinada y no como la gaussiana: ahi va esa rampa. Devuelve la z, o -1. */
+const BALA_OLA_MIN = 0.4;
+export function entraEnOla(o, z0, z1, xEn, yEn, dv, t, clima) {
+  const wz = o.wz || OLA_WZ, gig = o.kind === 'gigante', pie = o.z - wz * (gig ? 1.25 : 3);
+  const desde = Math.max(z0, pie), hasta = Math.min(z1, gig ? o.z : o.z + wz * 3);
+  for (let z = desde; z <= hasta; z = z < hasta ? Math.min(hasta, z + 1) : Infinity) {
+    const x = xEn(z), b = gig ? o.h * (z - pie) / (o.z - pie) : olaBump(o, x - (o.x || 0), o.z - z);
+    if (b > BALA_OLA_MIN && yEn(z) <= b + (gig ? 0 : seaH(x, dv + z, t, clima))) return z;
+  }
+  return -1;
+}
+
 /** LA SUPERFICIE COMPLETA: el mar base mas las olas vivas.
  *
  *  `olasVivas` lo arma el LLAMADOR una vez por frame y se lo pasa a todos los puntos. Nunca

@@ -43,17 +43,18 @@
 //   radio    cuanto rompe al reventar en el pasillo: todo lo destructible a esta distancia vuela
 //   onda     el radio de la explosion para el AVION que la atraviesa (ESTALLIDO en data/tuning.js)
 //   boquete  la media franja del buque que la explosion convierte en humo y fuego: por ahi se pasa
-//            en el cruce sin llevarse los palos (el resto de la silueta sigue matando)
+//            en el cruce sin llevarse los palos (el resto de la silueta sigue matando). Contra un buque con UPGRADE manda `vano`
+//   vano     (24/12) el radio del agujero que abre cuando ATRAVIESA el buque (core/blanco.js `golpeaCasco`): lo que se ve es por donde se pasa
 export const BOMBAS = {
   mk17: {
     nombre: 'MK-17', kg: 500, es: 'de origen inglés', en: 'British-made',
     armaT: 0.5, holgura: 0.5, pDet: [0.5, 0.1, 1.0, 0.5], racha: 3, tarde: 0.5, tardeT: [0.5, 1.1],
-    dano: { centro: 100, extremo: 100 }, grande: false, traba: 0.12, radio: 14, onda: 9, boquete: 10,
+    dano: { centro: 100, extremo: 100 }, grande: false, traba: 0.12, radio: 14, onda: 9, boquete: 10, vano: 7.5,
   },
   brp: {
     nombre: 'BRP-250', kg: 250, es: 'de origen español', en: 'Spanish-made',
     armaT: 0.5, holgura: 1.4, pDet: [0.5, 1, 1, 1], racha: 0, tarde: 0, tardeT: [0, 0],
-    dano: { centro: 100, extremo: 55 }, grande: true, traba: 0.06, radio: 10, onda: 8, boquete: 8,
+    dano: { centro: 100, extremo: 55 }, grande: true, traba: 0.06, radio: 10, onda: 8, boquete: 8, vano: 6.6,
   },
   // LA SNAKEYE (Mk 82 frenada, la de la Armada: el A-4Q contra la Ardent, 21/5). Las aletas la frenan:
   // arma ENSEGUIDA —se suelta bajo sin que te alcance— y casi siempre detona. Su precio: es la mas chica
@@ -62,7 +63,7 @@ export const BOMBAS = {
   snakeye: {
     nombre: 'MK-82 SNAKEYE', kg: 227, es: 'de origen estadounidense', en: 'US-made',
     armaT: 0.2, holgura: 0.8, pDet: [0.2, 0.9, 0.6, 1], racha: 0, tarde: 0, tardeT: [0, 0],
-    dano: { centro: 90, extremo: 45 }, grande: true, traba: 0.05, radio: 9, onda: 7, boquete: 7,
+    dano: { centro: 90, extremo: 45 }, grande: true, traba: 0.05, radio: 9, onda: 7, boquete: 7, vano: 6,
   },
 };
 

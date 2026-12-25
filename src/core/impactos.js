@@ -1,6 +1,6 @@
 // LOS IMPACTOS (23/12, el autor: "las balas con sus colores y sus impactos… quiza como chispazos"): donde pego algo, para que render/fuego_nuevo.js
 // lo dibuje. Solo se anota: no cambia daño, puntos ni tiempos, y no gasta azar del juego (la semilla sale de una cuenta).
-//   clase: 'metal' (chapa: chispas blancas y naranjas) · 'tierra' (terrones y polvo) · 'choque' (metal contra algo macizo, grande)
+//   clase: 'metal' (chapa: chispas blancas y naranjas) · 'hierro' (el puente: puro chispazo, casi sin humo) · 'tierra' (terrones y polvo) · 'choque' (metal contra algo macizo, grande)
 import { upgrade } from './upgrade.js';
 import { run } from './run.js';
 export const impactos = [];

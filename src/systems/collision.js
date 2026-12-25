@@ -12,7 +12,7 @@ import { plane, cfg, stats } from '../core/state.js';
 import { run } from '../core/run.js';
 import { RAS_LIBRE } from '../data/tuning.js';
 import * as rasante from './rasante.js';
-import { geoActiva, geoPorPunto, esTierraEn, alturaSuelo, sueloEn, orillaS, ladoEn } from '../core/geografia.js';   // G1: agua o tierra, por punto
+import { geoActiva, geoPorPunto, esTierraEn, alturaSuelo, sueloEn, orillaS, ladoEn, geoExterna } from '../core/geografia.js';   // G1: agua o tierra, por punto
 // AVERIAS: los impactos por DISPARO (bomba, misil, trazadora) pueden no matar, segun el modelo
 // de vida elegido en OPCIONES. Chocar algo sigue matando siempre — ver core/damage.js.
 import * as dmg from './damage.js';
@@ -45,7 +45,10 @@ import { cartel } from '../core/cartel.js';
 // sigue dando los mismos numeros — la ola no recalibra nada, solo adelanta donde esta el agua.
 import { scrapeLimit } from '../core/physics.js';
 // y la ALTURA se evalua contra el mismo bulto que dibuja el mar: una sola fuente de verdad
-import { olaBump, seaH as seaBase, climaDe } from '../core/sea.js';
+import { olaBump, seaH as seaBase, climaDe, entraEnOla } from '../core/sea.js';
+import { sueloDelTiro } from '../core/suelo_tiro.js';
+import { upgrade } from '../core/upgrade.js';
+import { chispazo } from '../core/fx.js';
 import { hitbox, planeBox, hullReach, HULL_Y, SOLDIER, isSoftStruct, globoToca, partes, radioToca, radioPartes } from '../core/hitbox.js';
 import { mvTight } from '../data/moves.js';
 // EL SIDEWINDER (30/9/2026): la cuenta de su vuelo, pura, y la voz de Puma que avisa cuando quebrar
@@ -871,6 +874,31 @@ export function collisionSystem(dt) {
       b.x = b.x0 + (b.tx - b.x0) * f;
       const yLibre = b.y0 + (b.ty - b.y0) * f;
       b.y = Math.max(0, yLibre);
+      // CONTRA LA OLA (24/12, el autor: "los disparos sobre las olas no hacen efecto de agua de disparo pegando con ola"): el tiro solo miraba el
+      // nivel del mar y la cruzaba como si no estuviera. Ahora revienta en la cara, donde entra, y desde ahi no se dibuja mas (`enOla`: game.js
+      // pintarBala). Lo que pega no cambia: lo que esta detras de la ola recibe el tiro como siempre
+      if (!b.hunde && !b.enOla) for (const o of obstacles) {
+        if (o.type !== 'ola' || !(o.h > 0)) continue;
+        const rel = z => (z - b.z0) / ((b.zt || 110) - b.z0), zi = entraEnOla(o, z0, b.z, z => b.x0 + (b.tx - b.x0) * rel(z), z => b.y0 + (b.ty - b.y0) * rel(z), run.dist, run.t, climaDe(cfg));
+        if (zi < 0) continue;
+        const f = rel(zi), mia = b.lado !== undefined && rasante.active();
+        b.enOla = true; piqueMunicion(b.x0 + (b.tx - b.x0) * f, zi, mia ? 'balaRas' : 'bala', { ola: o, y: Math.max(PIQUE.Y, b.y0 + (b.ty - b.y0) * f) });
+        if (mia) balaAlAgua(zi);
+        break;
+      }
+      // …Y CONTRA LA TIERRA (24/12: "contra todo lo que sea tierra o montaña"): la isla, la loma, la ladera, la barrera y el peñasco (en LAS ISLAS, con
+      // el relieve del mapa: systems/islas/islas.js `balasAlSuelo`)
+      if (!b.hunde && !b.enOla && !geoExterna.on) {
+        const den = (b.zt || 110) - b.z0;
+        for (let z = z0; z < b.z && !b.enOla; ) {
+          z = Math.min(b.z, z + 1.5);
+          const f = (z - b.z0) / den, x = b.x0 + (b.tx - b.x0) * f, y = b.y0 + (b.ty - b.y0) * f; let g = sueloDelTiro(x, y, run.dist + z);
+          if (!g) for (const o of obstacles) if (o.type === 'cliff' && o.z <= z && o.z > z - 1.5 && Math.abs(x - o.x) < o.hw && y < (o.gy || 0) + o.h) { g = { y, suelo: 'arena' }; break; }
+          if (!g) continue;
+          b.enOla = true;   // (ya pego: no se dibuja mas)
+          if (g.suelo === 'metal') { if (upgrade('fuego')) impacta(x, y, z - 0.5, 'hierro', b.dano || 1); else chispazo(x, y, z - 0.5, 'metal'); } else piqueMunicion(x, z - 0.5, b.lado !== undefined && rasante.active() ? 'balaRas' : 'bala', { y: g.y, suelo: g.suelo });
+        }
+      }
       // LA BALA QUE DA EN EL AGUA SALPICA (2/10) y se hunde unos metros mas alla — esos metros dejan
       // que todavia le pegue a lo que esta justo en la linea de flotacion
       // (en tierra, el suelo es la loma de ese punto, no el nivel del mar)
@@ -878,10 +906,11 @@ export function collisionSystem(dt) {
         // (18/12, el autor via DEMO) CON EL PODER RASANTE, TUS BALAS (`lado`: las del avion, flight.js) levantan un pique
         // mas grande y suenan al dar en el agua (systems/audio.js balaAlAgua, con tope)
         const tuyaRas = b.lado !== undefined && rasante.active();
-        b.hunde = b.z + PIQUE.BALA_SIGUE; piqueMunicion(b.x, b.z, tuyaRas ? 'balaRas' : 'bala');
-        if (tuyaRas && !esTierraEn(b.x, run.dist + b.z)) balaAlAgua(b.z);
+        b.hunde = b.z + PIQUE.BALA_SIGUE; if (!b.enOla && !geoExterna.on) piqueMunicion(b.x, b.z, tuyaRas ? 'balaRas' : 'bala');
+        if (!b.enOla && !geoExterna.on && tuyaRas && !esTierraEn(b.x, run.dist + b.z)) balaAlAgua(b.z);
       }
-      if (b.hunde && b.z > b.hunde) { b.z = 999; continue; }
+      b.yLibre = yLibre;
+      if (b.hunde && b.z > b.hunde && !(geoExterna.on && !b.enOla)) { b.z = 999; continue; }   // (en LAS ISLAS sigue hasta el suelo de verdad: el valle esta mas abajo)
     } else if (b.ty !== undefined) b.y += (b.ty - b.y) * Math.min(1, dt * 14);
     // LA BANDADA BALEADA (23/11, el autor: "si les disparo a los pajaros, algunos se deberian morir y el resto dispersar y
     // volar para cualquier lado"): uno o dos caen, los demas salen cada uno para su lado (render/world.js los dibuja)
@@ -925,7 +954,8 @@ export function collisionSystem(dt) {
     // EL BUQUE DE LA SUELTA (PLAN_DEFENSAS_BUQUE): la bala que cruza el casco le pega a un sistema —su
     // armamento real— o rebota en la chapa. `run.calibre`: 20 o 30 mm, segun el avion.
     // (18/12: `danoBuque` — sin el daño del arma, que contra el buque ya lo pone el calibre)
-    if (blancoSys.balaBuque(b, z0, (b.danoBuque || b.dano || 1) * (run.calibre || 1))) { b.z = 999; stats.hits++; continue; }
+    // ('visto', 23/12: el buque ya hundido — se ve, y no suma a la precision, como cuando seguia de largo)
+    { const r = blancoSys.balaBuque(b, z0, (b.danoBuque || b.dano || 1) * (run.calibre || 1)); if (r) { b.z = 999; if (r !== 'visto') stats.hits++; continue; } }
     for (const m of missiles) {
       // DE FRENTE SE CRUZAN EN EL MISMO CUADRO (26/11, el autor: "le estoy disparando al que viene de frente, deberian
       // llegar primero mis balas y explotarlo lejos"): el misil ya avanzo hacia vos este cuadro, asi que el tramo que
@@ -1101,7 +1131,9 @@ export function collisionSystem(dt) {
   // el corte sube de 240 a SPAWN_Z: con el tiro oblicuo la bomba puede adelantarse de verdad, y
   // 240 la borraba en pleno vuelo. Mas alla de donde nace el mundo no tiene sentido seguirla.
   // (el Exocet GUIADO sale con el buque todavia lejos, mas alla de SPAWN_Z: vive hasta pegarle — EL SHEFFIELD, 26/11)
-  prune(pmissiles, pm => (pm.z < SPAWN_Z || ((pm.guia || pm.lejos) && pm.z < 9000)) && pm.y > -3);
+  // (24/12: CON EL BUQUE ADELANTE, la bomba vive hasta el casco. Soltada de lejos pasaba SPAWN_Z en el aire y se borraba antes de tocar el agua:
+  // ni columna ni cartel, y errar por apurado no se explicaba)
+  prune(pmissiles, pm => (pm.z < SPAWN_Z || (blancoSys.estado().on && !pm.tanque && pm.z < blancoSys.estado().z) || ((pm.guia || pm.lejos) && pm.z < 9000)) && pm.y > -3);
 
   return false;
 }

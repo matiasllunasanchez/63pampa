@@ -2,7 +2,7 @@
 // con la letra del logo, y la ZONA DE RADAR tipeada en la letra del ZONA LIBRE DE RADAR (render/hud.js letrasAviso), mas grande.
 import { ctx, W, H, U, SC, filaFont } from './ctx.js';
 import { P } from '../data/palette.js';
-import { tipeo, LETRERO } from '../core/letrero.js';
+import { tipeo, LETRERO, debajoDe, PEGADO } from '../core/letrero.js';
 import { drawRotuloVuelo, drawRotuloSobrecarga, anchoRotulo, ROTULO_T, ROTULO_PAR, ROTULO_ESCAPE, ROTULO_CONC_MAX } from './rotulo.js';
 import { placasHud, slotDer, VOZ_DER, cajaAvionHud, cajaMuerteHud } from './hud.js';
 import { enCabina } from '../core/cabina.js';
@@ -16,9 +16,12 @@ const CENTRO = H * 0.3, CENTRO_TIRO = CENTRO + Math.round(H * 0.15);
  *  de LAS ISLAS) no: ahi abajo esta el panel de instrumentos, y siguen a la altura de siempre. */
 const CENTRO_BAJO = Math.round(H * 0.64);
 /** Cuanto se agranda cada cartel del centro en el rediseño (ver drawLetrero). */
-const LETRERO_K = { tiro: 4 / 3, escapa: 4 / 3, proximo: 4 / 3, relevo: 4 / 3, momentum: 4 / 3 };
+const LETRERO_K = { tiro: 8 / 9, escapa: 4 / 3, proximo: 4 / 3, relevo: 4 / 3, momentum: 4 / 3 };
 /** …y sus lineas chicas (la del relevo, "Próximo piloto…", quedo en 12) y MÁXIMA, el segundo renglon de CONCENTRACIÓN. */
-const SUB_K = { tiro: 4 / 3 }, MAXIMA_K = 7 / 6;
+const SUB_K = { tiro: 8 / 9 }, MAXIMA_K = 7 / 6;
+/** LOS DE LA BOMBA, UN TERCIO MAS CHICOS Y PEGADOS DEBAJO DEL AVION (24/12, el autor via DEMO: "achicalos 1/3 y ponelos un poco mas arriba casi
+ *  centro un poco mas abajo demi avion"; nacio en ¡LE ERRASTE! y despues "Sí, todos iguales"). El tamaño: el `tiro` de LETRERO_K y SUB_K. */
+const vaCerca = l => l.id === 'tiro';
 const pref = id => enCabina() ? (id === 'tiro' ? CENTRO_TIRO : CENTRO) : CENTRO_BAJO;
 
 /** Lo que hay en pantalla: las placas del tablero y la caja del dialogo. */
@@ -43,7 +46,7 @@ function libre(y0, y1, v) {
  *  queda ahi; si despues el avion se le mete abajo, elige de nuevo y va en un deslizamiento corto, sin saltar. */
 const SITIO = { AIRE: 6, ROCE: 1, TECHO: 46, PISO: H * 0.74, CORRE: 14, BAJO: 14 };   // BAJO: lo que cuesta mas ir debajo que arriba
 let sitio = null;   // { t0, meta, y, ult }
-function altura(l, pref, arriba, abajo, w, v) {
+function altura(l, pref, arriba, abajo, w, v, cerca = false) {
   const av = letreroCaja.avion = cajaAvionHud(), obst = av ? v.concat([av]) : v;
   const toca = (y, m) => obst.some(p => p.x0 < W / 2 + w / 2 + m && p.x1 > W / 2 - w / 2 - m && p.y1 > y - arriba - m && p.y0 < y + abajo + m);
   const busca = m => {
@@ -55,11 +58,22 @@ function altura(l, pref, arriba, abajo, w, v) {
     return mejor;
   };
   const ahora = performance.now();
-  if (!sitio || sitio.t0 !== l.llega + '|' + l.txt) sitio = { t0: l.llega + '|' + l.txt, meta: null, y: null, ult: ahora };
-  if (sitio.meta == null || toca(sitio.meta, SITIO.ROCE)) sitio.meta = busca(SITIO.AIRE) ?? busca(SITIO.ROCE) ?? sitio.meta ?? pref;
+  // (¡IMPACTÓ! y lo que paso despues, uno atras del otro: el segundo sale en el lugar del primero, sin salto)
+  const t0 = l.llega + '|' + l.txt, sigue = cerca && sitio && sitio.cerca && ahora - sitio.ult < 250;
+  if (!sitio || (sitio.t0 !== t0 && !sigue)) sitio = { t0, cerca, meta: null, y: null, ult: ahora };
+  sitio.t0 = t0;
+  // (el pegado al avion: en la cabina no hay avion que mirar y va como los demas)
+  if (cerca && av && !enCabina()) {
+    const libre = y => !v.some(p => p.x0 < W / 2 + w / 2 && p.x1 > W / 2 - w / 2 && p.y1 > y - arriba && p.y0 < y + abajo);
+    const y = debajoDe(av, sitio.meta, { arriba, abajo, techo: SITIO.TECHO, centro: Math.round(H * 0.5), piso: SITIO.PISO, libre });
+    if (y != null) sitio.meta = y;
+  }
+  else if (sitio.meta == null || toca(sitio.meta, SITIO.ROCE)) sitio.meta = busca(SITIO.AIRE) ?? busca(SITIO.ROCE) ?? sitio.meta ?? pref;
   if (sitio.y == null) sitio.y = sitio.meta;
   sitio.y += (sitio.meta - sitio.y) * (1 - Math.exp(-Math.min(0.1, (ahora - sitio.ult) / 1000) * SITIO.CORRE));
   sitio.ult = ahora;
+  // …y mientras se desliza, el avion que baja (o sube) lo empuja: no lo tapa ni un cuadro
+  if (cerca && av && !enCabina() && sitio.meta > (av.y0 + av.y1) / 2 && sitio.y > (av.y0 + av.y1) / 2) sitio.y = Math.min(Math.max(sitio.y, av.y1 + PEGADO.ROCE + arriba), Math.max(sitio.y, sitio.meta));
   return Math.round(sitio.y);
 }
 /** Donde quedo el ultimo (pruebas y el ESQUIVADO, que se corre de ahi): { x, y, w, h } en pantalla, o null; y el avion que esquivo. */
@@ -80,13 +94,13 @@ export function drawLetrero(l) {
   // letras; la linea chica del relevo vuelve a 12; CONCENTRACIÓN un tercio mas y MÁXIMA (ROTULO_CONC_MAX) un sexto
   // (21/12, el autor: "escapa mas grande como no impacto, proximo blanco mas chico, fallaste como no impacto tambien"):
   // ¡ESCAPA! y ¡FALLASTE! tambien al cuerpo de ¡ESTALLÓ! con el aire entre letras; PRÓXIMO BLANCO vuelve a su 12
-  const noImp = (l.id === 'tiro' && l.tam === ROTULO_PAR) || l.id === 'escapa' || l.id === 'proximo', K = l.id === 'momentum' && !sobrecarga ? 1 : LETRERO_K[l.id] || 1;   // (la CONCENTRACIÓN sola, como estaba)
+  const noImp = (l.id === 'tiro' && l.tam === ROTULO_PAR) || l.id === 'escapa' || l.id === 'proximo', cerca = vaCerca(l), K = l.id === 'momentum' && !sobrecarga ? 1 : LETRERO_K[l.id] || 1;   // (la CONCENTRACIÓN sola, como estaba)
   const tam = noImp ? Math.round(ROTULO_ESCAPE * K) : Math.round((l.tam || 0) * K), esp = noImp ? Math.round(tam * 0.08) : 0;
   const subK = SUB_K[l.id] || 1, subTam = sub && subK !== 1 ? Math.round((l.subTam || 12) * subK) : (l.subTam || 0);
   const tam2 = sobrecarga ? Math.round(ROTULO_CONC_MAX * MAXIMA_K) : 0;
-  const arriba = logo ? 15 : sobrecarga ? Math.round(22 * K) : Math.round(tam * 0.62) + 2, abajo = logo ? 15 : sobrecarga ? Math.round(20 * MAXIMA_K) : Math.round(tam * 0.5) + (sub ? Math.round(16 * subK) : 2);
+  const arriba = logo ? 15 : sobrecarga ? Math.round(22 * K) : Math.round(tam * 0.62) + 2, abajo = logo ? 15 : sobrecarga ? Math.round(20 * MAXIMA_K) : Math.round(tam * 0.5) + (sub || cerca ? Math.round(16 * subK) : 2);   // (los de la bomba guardan siempre el lugar de la linea chica: el que sigue la trae)
   const w = Math.max(logo ? 190 : anchoRotulo(l.txt, estilo, tam) + esp * l.txt.length, sobrecarga ? Math.round(110 * K) : 0, sub ? sub.length * 6 * (subTam || 12) / 12 : 0);
-  const y = altura(l, pref(l.id), arriba, abajo, w, cajas());
+  const y = altura(l, pref(l.id), arriba, abajo, w, cajas(), cerca);
   ctx.save(); ctx.translate(0, y - CENTRO);
   if (sobrecarga) drawRotuloSobrecarga(l.txt, sobrecarga, t, tam, tam2);
   else drawRotuloVuelo(l.txt, t, estilo, sub, null, tam, { logo, subTam, esp });

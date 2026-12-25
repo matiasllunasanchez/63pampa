@@ -106,11 +106,11 @@ export function dibujaImpactos(encima = false) {
     const o = impactos[i], av = o.pega && o.pega !== 'buque' ? o.pega : null; if (!!av !== encima && !(run.t - o.t0 > 1.2)) continue;   // (el del avion, en la pasada de encima: lo que chocaste ya esta mas cerca y lo taparia)
     const t = run.t - o.t0, dura = o.clase === 'tierra' ? 0.8 : o.clase === 'choque' ? 1.0 : 0.85, z = av ? Math.max(6, av.z) : o.pega === 'buque' ? blanco.z : o.wz - run.dist;
     if (t < 0 || t > dura || z < 3) { impactos.splice(i, 1); continue; }
-    const s = av ? proj(av.x, av.y, z) : proj(o.x, o.y, o.pega ? zVista(z) : z); if (s.x < -60 || s.x > 540) continue; medida.impactos++;
+    const s = av ? proj(av.x, av.y, z) : proj(o.x, o.y, o.pega || (blanco.on && Math.abs(z - blanco.z) < 6) ? zVista(z) : z); if (s.x < -60 || s.x > 540) continue; medida.impactos++;
     if (o.clase === 'tierra') { salpicaTierra(s, t, dura, 1.6 * o.k, 0.8 * o.k, o.s); continue; }
     // (un piso y un techo: de lejos tiene que verse, y de cerca no puede tapar al blanco)
     const r = Math.max(4.5, Math.min(30, s.k * 1.15)) * Math.sqrt(o.k) * (o.clase === 'choque' ? 1.7 : 1);
-    chispazoEn(s.x, s.y, r, t, o.s, o.clase === 'choque' ? { n: av ? 60 : 34, dura: 0.75, fino: av ? 0.6 : 1 } : { n: 9 + Math.round(o.k * 3) });
+    chispazoEn(s.x, s.y, r, t, o.s, o.clase === 'choque' ? { n: av ? 60 : 34, dura: 0.75, fino: av ? 0.6 : 1 } : o.clase === 'hierro' ? { n: 24, dura: 0.62, humo: 0.22, fino: 1.35 } : { n: 9 + Math.round(o.k * 3) });
     if (t < 0.1) luzNoche(ctx, s.x, s.y, r * 1.4, [255, 200, 120], 0.6 * (1 - t / 0.1));
   }
 }
@@ -118,7 +118,7 @@ export function dibujaImpactos(encima = false) {
 // ---------------- LA TIERRA QUE SALTA ----------------
 // las bocanadas de la explosion, teñidas: una vez por clima y por suelo
 const TINTAS = { turba: [132, 108, 80], arena: [206, 184, 142], negro: [74, 74, 80] }; let polvos = { v: -1 };
-function polvo(suelo, i) {
+export function polvo(suelo, i) {
   if (polvos.v !== HOJAS.version) polvos = { v: HOJAS.version };
   const key = suelo + i; if (polvos[key] !== undefined) return polvos[key];
   const b = HOJAS.copo && HOJAS.copo(i); if (!b) return null;   // (todavia no cargo la hoja)

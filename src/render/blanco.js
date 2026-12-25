@@ -4,6 +4,7 @@
 // y la MISMA hoja horneada que el buque de la aproximacion), y el HUD de la suelta, que es cabina
 // (va nivelado, sobre el avion). Ninguna de las dos decide nada: el HUD recibe su foto ya
 // calculada por systems/blanco.js (convencion 4 — el render no importa sistemas).
+import { drawMarineros, hayMarineros, cuerposEnCubierta } from './marineros.js';
 import { ctx, px, W, PZ, SC } from './ctx.js';
 import { proj } from '../core/fx.js';
 import { run } from '../core/run.js';
@@ -30,6 +31,9 @@ import { reflejoLuz, nucleoLuz } from './luces_enemigos.js';
 import { detras } from './oclusion.js';
 import { buqueConMalla, drawBuqueNuevo, puntoDelBuque, palosDelBuque, altoDelBuque } from './buques_nuevos.js';
 import { banderaNaval } from './banderas.js';
+import { incendio, balazos, perforado, pedazos } from './incendio.js';
+import { piezasDe } from '../core/piezas_buque.js';
+import { explosionNueva } from './explosion_nueva.js';
 // EL VERDE DE LA SUELTA, el mismo que titila en el tablero (SUELTA_COL de render/hud.js).
 // (27/11, el autor: "cuando esta para disparar NO VERDE, sino amarillo como la mira del avion"): el acento de la mira
 const VERDE_SUELTA = '#e8a33d';
@@ -49,7 +53,7 @@ let conMalla = false;
 /** Un punto del casco en pantalla: el buque con cuerpo va terciado de lejos. */
 const enCasco = (x, y, z) => (conMalla ? puntoDelBuque(blanco.nombre, x, y, blanco.z, z) : proj(x, y, z));
 /** Lo macizo en esa columna: de la malla si esta, del perfil si no. */
-const altoVisto = x => (conMalla ? altoDelBuque(blanco.nombre, x) : altoEn(x));
+const altoVisto = x => (conMalla ? (blanco.rotas.length ? Math.min(altoDelBuque(blanco.nombre, x), altoEn(x)) : altoDelBuque(blanco.nombre, x)) : altoEn(x));
 export function drawBlanco() {
   if (!blanco.on) return;
   if (blanco.z > BL.VISIBLE_Z || blanco.z < PZ * 0.5) return;
@@ -82,8 +86,10 @@ function drawBombaClavada(z) {
   const r = Math.max(2.2, 0.3 * k);           // el radio de la cola (una MK-17 tiene ~0,4 m; un poco mas, que se lea de lejos)
   const a = Math.min(1, edad * 8) * Math.min(1, (CLAVADA_T - edad) / 0.6);
   ctx.save(); ctx.globalAlpha *= a;
+  // (23/12: con UPGRADE el agujero es de la chapa —render/buques_nuevos.js— y el polvo, de incendio.js `perforado`: aca queda la cola)
+  const nueva = conMalla && explosionNueva(); if (nueva && im.pasa) { ctx.restore(); return; }
   // EL HUMO: bocanadas grises que suben y se abren, cada una con su fase
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < (nueva ? 0 : 6); i++) {
     const u = ((edad * 0.9 + i / 6) % 1), sube = u * (3.2 * k + 16), ab = r * (1.2 + u * 3.2);
     ctx.globalAlpha = a * (1 - u) * 0.55;
     ctx.fillStyle = i % 2 ? '#8a8f93' : '#5f6468';
@@ -91,7 +97,7 @@ function drawBombaClavada(z) {
   }
   ctx.globalAlpha = a;
   // EL DESTELLO DEL GOLPE (las primeras decimas): un aro blanco que se abre — el ojo va ahi antes que al rotulo
-  if (edad < 0.45) { const u = edad / 0.45; ctx.globalAlpha = a * (1 - u); ctx.strokeStyle = '#fff4d0'; ctx.lineWidth = 1.5;
+  if (edad < 0.45 && !nueva) { const u = edad / 0.45; ctx.globalAlpha = a * (1 - u); ctx.strokeStyle = '#fff4d0'; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.arc(s.x, s.y, r * (1.5 + u * 6), 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = a; }
   if (im.pasa) {   // la que lo atraveso no deja la cola afuera: el agujero, y el humo de antes
     ctx.fillStyle = '#0b0d0e'; ctx.beginPath(); ctx.ellipse(s.x, s.y, r * 1.3, r * 0.9, 0, 0, Math.PI * 2); ctx.fill();
@@ -100,7 +106,7 @@ function drawBombaClavada(z) {
   // LA COLA: el cono de atras, de canto (viene de arriba y de frente: la vemos inclinada hacia la camara)
   ctx.translate(s.x, s.y); ctx.rotate(-0.35);
   // el agujero de la chapa, negro, alrededor de donde entro
-  ctx.fillStyle = '#0b0d0e'; ctx.beginPath(); ctx.ellipse(0, 0, r * 1.5, r * 0.7, 0, 0, Math.PI * 2); ctx.fill();
+  if (!nueva) ctx.fillStyle = '#0b0d0e'; ctx.beginPath(); if (!nueva) ctx.ellipse(0, 0, r * 1.5, r * 0.7, 0, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#2b2f1c'; ctx.fillRect(-r, -r * 2.2, r * 2, r * 2.2);
   ctx.fillStyle = '#525c30'; ctx.fillRect(-r * 0.6, -r * 2.2, r * 1.2, r * 2.2);
   // las cuatro aletas en cruz, en la punta de afuera
@@ -129,8 +135,8 @@ function dibujarBlanco() {
   const haze = Math.max(Math.max(0, Math.min(0.35, (blanco.z - 600) / BL.VISIBLE_Z)), 0.8 * (1 - apE));
   drawEscolta(apE, haze);
   if (conMalla) {
-    drawBuqueNuevo(blanco.nombre, BL.X, blanco.base, blanco.z, z, apE, 0.8 * (1 - apE), blanco.marcas, blanco.sistemas.filter(q => q.estado === 'fuera').map(cajaSistema));
-    banderaDelNuevo(blanco.nombre, BL.X, blanco.z, z, apE);
+    drawBuqueNuevo(blanco.nombre, BL.X, blanco.base, blanco.z, z, apE, 0.8 * (1 - apE), blanco.marcas, blanco.sistemas.filter(q => q.estado === 'fuera').map(cajaSistema), blanco.balazos, blanco.huecos, blanco.rotas, explosionNueva() ? cuerposEnCubierta(k) : null);
+    if (!banderaCaida()) banderaDelNuevo(blanco.nombre, BL.X, blanco.z, z, apE);
   }
   ctx.save();
   ctx.globalAlpha = apE;
@@ -182,7 +188,9 @@ function dibujarBlanco() {
   // Nucleo que titila y humo negro que sube. Dibujado, no particulas: el render no escribe en los
   // stores del mundo.
   const u = Math.max(1.5, Math.min(6, k * 2));   // tope: encima del buque el humo era una mancha que tapaba el cuadro
-  for (let i = 0; i < blanco.marcas.length; i++) {
+  const nuevo = conMalla && explosionNueva();
+  if (nuevo) { const P = (x, y) => enCasco(x, y, z); balazos(P, apE, z); perforado(P, apE); blanco.marcas.forEach((m, i) => incendio(m, i, P, altoVisto, apE)); if (blanco.rotas.length) pedazos(z, apE); }
+  for (let i = 0; !nuevo && i < blanco.marcas.length; i++) {
     const m = blanco.marcas[i], tt = Math.max(0, run.t - m.t);
     const focos = 1 + Math.min(FUEGO_MAX, Math.floor(tt / FUEGO_CADA));
     for (let j = 0; j < focos; j++) {
@@ -197,7 +205,8 @@ function dibujarBlanco() {
   }
   // LOS MARINEROS: puntitos que corren por la cubierta, lejos del fuego, desde el primer impacto.
   // Solo cuando el buque ya esta cerca — de lejos serian ruido.
-  if (blanco.marcas.length && k > 0.5) {
+  if (nuevo && hayMarineros()) drawMarineros(enCasco, z, apE);
+  else if (blanco.marcas.length && k > 0.5 && !(nuevo && blanco.nombre === 'CASCO DE PRÁCTICA')) {
     const t0 = blanco.marcas[0].t, huye = blanco.marcas[0].x < BL.X ? 1 : -1;
     for (let i = 0; i < MARINEROS; i++) {
       const base = ((i * 0.618) % 1) - 0.5;                       // repartidos por la eslora
@@ -219,6 +228,8 @@ function dibujarBlanco() {
  *  la Glasgow, el Broadsword con la Coventry— a un costado del pasillo y un poco detras: de ahi salen
  *  sus Sea Wolf (systems/seawolf.js). Va antes del blanco porque esta mas lejos. No se cañonea. */
 /** La bandera de atras, en el palo de la malla (solo los HMS: ver render/banderas.js). */
+/** El palo que lleva la bandera ya no esta parado (24/12). */
+const banderaCaida = () => { const D = piezasDe(blanco.nombre, blanco.clase); return blanco.rotas.some(r => D.piezas[r.i].bandera); };
 function banderaDelNuevo(nombre, x, z, zd, a) {
   if (!nombre.startsWith('HMS ')) return; const q = palosDelBuque(nombre, blanco.base, z, zd, x); if (!q || a < 0.5) return;
   banderaNaval(q.palo.x, q.palo.y, q.alto * q.palo.k, 135 / q.palo.k, 1, x);

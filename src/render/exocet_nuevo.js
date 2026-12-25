@@ -14,6 +14,7 @@ import { plane } from '../core/state.js';
 import { proj } from '../core/fx.js';
 import { luz } from './brillo.js';
 import { luzAhora } from './aviones_nuevos.js';
+import { golpes, quema, corte, diente, herida, humoHerida, golpeYFuego } from './exocet_dano.js';   // (24/12) lo que le hacen los golpes
 
 const PIX = .5;                                      // un pixel del mar, en unidades del mundo
 const N = 200, SS = 2, M = N * SS;                   // el lienzo del misil y las muestras por pixel
@@ -26,8 +27,8 @@ function ruido(x, y) { const i = Math.floor(x), j = Math.floor(y), u = x - i, v 
 
 // ---------------- EL MODELO: la tobera en el origen, la trompa hacia -z. Vertice = x, y, z, normal, parte, s (0 trompa .. 1 cola), angulo ----------------
 const CUERPO = 0, ALA = 1, TIMON = 2, CANAL = 3, ARO = 4, BOCA = 5;
-const V = [], T = [];
-const vert = (x, y, z, nx, ny, nz, parte, s, g) => { V.push(x, y, z, nx, ny, nz, parte, s, g); return V.length / 9 - 1; };
+const V = [], T = [], ALETA = []; let aleta = 0;   // (ALETA: cual de las cuatro es, por vertice)
+const vert = (x, y, z, nx, ny, nz, parte, s, g) => { ALETA.push(aleta); V.push(x, y, z, nx, ny, nz, parte, s, g); return V.length / 9 - 1; };
 (function arma() {
   const L = 24, perfil = [];
   for (let i = 0; i <= 12; i++) { const u = i / 12; perfil.push([.205 * u, RAD * Math.pow(1 - Math.pow(1 - u, 2.1), .74)]); }
@@ -46,7 +47,7 @@ const vert = (x, y, z, nx, ny, nz, parte, s, g) => { V.push(x, y, z, nx, ny, nz,
     for (const l of [1, -1]) { const v = p.map(([s, h], i) => vert(...P(s, h, l, E[i]), -q * l, c * l, 0, parte, s, h)); T.push(v[0], v[1], v[2], v[0], v[2], v[3]); }
     for (let i = 0; i < 4; i++) { const k = (i + 1) % 4, a = p[i], b = p[k], ds = (b[0] - a[0]) * LARGO, dh = b[1] - a[1], m = Math.hypot(ds, dh) || 1, nh = ds / m, nz = -dh / m, n = [c * nh, q * nh, nz];
       const v = [[a, 1, E[i]], [b, 1, E[k]], [b, -1, E[k]], [a, -1, E[i]]].map(([o, l, e]) => vert(...P(o[0], o[1], l, e), ...n, parte, o[0], o[1] + 10)); T.push(v[0], v[1], v[2], v[0], v[2], v[3]); } };
-  for (let k = 0; k < 4; k++) { const g = Math.PI / 4 + k * Math.PI / 2;
+  for (let k = 0; k < 4; k++) { const g = Math.PI / 4 + k * Math.PI / 2; aleta = k;
     placa([[.585, RAD * .95], [.672, RAD + 2.05], [.735, RAD + 2.05], [.765, RAD * .95]], g, .12, .075, ALA);
     placa([[.900, RAD * .92], [.957, RAD + 1.18], [.992, RAD + 1.18], [.985, RAD * .92]], g, .10, .07, TIMON);
     // LAS CANALETAS, entre las alas
@@ -55,9 +56,9 @@ const vert = (x, y, z, nx, ny, nz, parte, s, g) => { V.push(x, y, z, nx, ny, nz,
 })();
 const NV = V.length / 9, NT = T.length / 3, G3 = new Float32Array(V), TR = new Uint16Array(T), XY = new Float32Array(NV * 3), NN = new Float32Array(NV * 3);
 
-/** El color sin luz de un punto. */
+/** El color sin luz de un punto. `n` = los golpes que lleva; `roto` = que tan cerca esta del borde arrancado de un ala (0..255). */
 const COL = [0, 0, 0];
-function pinta(parte, s, g) {
+function pinta(parte, s, g, n, roto) {
   let r = 230, v = 229, b = 221;                                     // el blanco del AM39
   if (parte === CUERPO) {
     const a = ((g / Math.PI * 180) % 360 + 360) % 360, a90 = a % 90;
@@ -71,9 +72,11 @@ function pinta(parte, s, g) {
   else if (parte === CANAL) { r = 205; v = 205; b = 197; }
   else if (parte === ARO) { r = 86; v = 78; b = 70; }
   COL[0] = r; COL[1] = v; COL[2] = b;
+  if (n && (parte === CUERPO || parte === CANAL)) quema(COL, s, parte === CANAL ? Math.PI / 2 : g, n);
+  else if (roto) { const t = roto / 255; COL[0] += (30 - r) * t; COL[1] += (27 - v) * t; COL[2] += (25 - b) * t; }
 }
 
-const zb = new Float32Array(M * M), qp = new Uint8Array(M * M), qs = new Float32Array(M * M), qg = new Float32Array(M * M), qn = new Float32Array(M * M * 3);
+const zb = new Float32Array(M * M), qp = new Uint8Array(M * M), qs = new Float32Array(M * M), qg = new Float32Array(M * M), qn = new Float32Array(M * M * 3), qr = new Uint8Array(M * M);
 let L1 = null, IMG = null, clave = '', sucio = [0, 0, M - 1, M - 1];   // `sucio`: lo que ocupo la pose anterior; se limpia solo eso
 /** Un punto del misil, en pixeles del lienzo. `R` = la matriz de la pose. */
 const punto = (R, x, y, z, k = 1) => { const X = R[0] * x + R[1] * y + R[2] * z, Y = R[3] * x + R[4] * y + R[5] * z, Z = R[6] * x + R[7] * y + R[8] * z, f = ESC * k * OJO / Math.max(1.5, OJO - Z); return [X * f, -Y * f, f / ESC]; };
@@ -84,7 +87,7 @@ function matriz(cab, gui, rol) {
   return [cg * A[0] - sg * A[6], cg * A[1] - sg * A[7], cg * A[2] - sg * A[8], A[3], A[4], A[5], sg * A[0] + cg * A[6], sg * A[1] + cg * A[7], sg * A[2] + cg * A[8]];
 }
 /** Arma el misil en su lienzo, con la luz `K`. */
-function modela(R, K, kk) {
+function modela(R, K, kk, golpeado = 0) {
   for (let y = sucio[1]; y <= sucio[3]; y++) zb.fill(-1e9, y * M + sucio[0], y * M + sucio[2] + 1);
   const mid = M / 2, f0 = ESC * SS * kk;
   for (let i = 0; i < NV; i++) { const o = i * 9, x = G3[o], y = G3[o + 1], z = G3[o + 2], nx = G3[o + 3], ny = G3[o + 4], nz = G3[o + 5];
@@ -96,10 +99,12 @@ function modela(R, K, kk) {
     if (Math.abs(ar) < 1e-4) continue;
     const x0 = Math.max(0, Math.ceil(Math.min(ax, bx, cx) - .5)), x1 = Math.min(M - 1, Math.floor(Math.max(ax, bx, cx) - .5)), y0 = Math.max(0, Math.ceil(Math.min(ay, by, cy) - .5)), y1 = Math.min(M - 1, Math.floor(Math.max(ay, by, cy) - .5));
     if (x1 < x0 || y1 < y0) continue; lx = Math.min(lx, x0); hx = Math.max(hx, x1); ly = Math.min(ly, y0); hy = Math.max(hy, y1);
-    const za = XY[a * 3 + 2], zB = XY[b * 3 + 2], zc = XY[c * 3 + 2], oa = a * 9, ob = b * 9, oc = c * 9, P = G3[oa + 6], I = 1 / ar;
+    const za = XY[a * 3 + 2], zB = XY[b * 3 + 2], zc = XY[c * 3 + 2], oa = a * 9, ob = b * 9, oc = c * 9, P = G3[oa + 6], I = 1 / ar, falta = golpeado && (P === ALA || P === TIMON) ? corte(P === TIMON, ALETA[a], golpeado) : 0;
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const X = x + .5, Y = y + .5, v = ((X - ax) * (cy - ay) - (Y - ay) * (cx - ax)) * I, w = ((bx - ax) * (Y - ay) - (by - ay) * (X - ax)) * I, u = 1 - v - w; if (u < 0 || v < 0 || w < 0) continue;
-      const z = u * za + v * zB + w * zc, q = y * M + x; if (z <= zb[q]) continue; zb[q] = z; qp[q] = P;
-      const pu = u * za / z, pv = v * zB / z, pw = w * zc / z; qs[q] = pu * G3[oa + 7] + pv * G3[ob + 7] + pw * G3[oc + 7]; qg[q] = pu * G3[oa + 8] + pv * G3[ob + 8] + pw * G3[oc + 8];
+      const z = u * za + v * zB + w * zc, q = y * M + x; if (z <= zb[q]) continue;
+      const pu = u * za / z, pv = v * zB / z, pw = w * zc / z; let roto = 0;
+      if (falta) { let alto = pu * G3[oa + 8] + pv * G3[ob + 8] + pw * G3[oc + 8]; if (alto > 9) alto -= 10; const queda = falta + diente(pu * G3[oa + 7] + pv * G3[ob + 7] + pw * G3[oc + 7]) - alto; if (queda < 0) continue; roto = 255 * lim(1 - queda / .55, 0, 1); }   // (el pedazo que se llevo el golpe)
+      zb[q] = z; qp[q] = P; qr[q] = roto; qs[q] = pu * G3[oa + 7] + pv * G3[ob + 7] + pw * G3[oc + 7]; qg[q] = pu * G3[oa + 8] + pv * G3[ob + 8] + pw * G3[oc + 8];
       qn[q * 3] = u * NN[a * 3] + v * NN[b * 3] + w * NN[c * 3]; qn[q * 3 + 1] = u * NN[a * 3 + 1] + v * NN[b * 3 + 1] + w * NN[c * 3 + 1]; qn[q * 3 + 2] = u * NN[a * 3 + 2] + v * NN[b * 3 + 2] + w * NN[c * 3 + 2]; } }
   // al pixel del mar, con el borde duro, y la luz (la misma cuenta que los aviones: render/aviones_nuevos.js `copia`)
   if (!L1) { L1 = lienzo(N, N); IMG = L1[1].createImageData(N, N); }
@@ -107,7 +112,7 @@ function modela(R, K, kk) {
   const { sol, f: F, a: ag } = K, tope = Math.min(1, 1.18 / K.l[1]), Ls = K.s.map(v => v * tope), Ll = K.l.map(v => v * tope);   // (con tormenta y de noche la luz de los aviones es mas fuerte, para chapa oscura: el blanco se quemaba)
   const i0 = Math.max(1, lx / SS | 0), i1 = Math.min(N - 2, hx / SS | 0), j0 = Math.max(1, ly / SS | 0), j1 = Math.min(N - 2, hy / SS | 0);
   for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { let n = 0, r = 0, v = 0, b = 0, nx = 0, ny = 0, nz = 0, boca = 0, cola = 0;
-    for (let y = j * SS; y < j * SS + SS; y++) for (let x = i * SS; x < i * SS + SS; x++) { const q = y * M + x; if (zb[q] < 0) continue; n++; pinta(qp[q], qs[q], qg[q]); r += COL[0]; v += COL[1]; b += COL[2]; nx += qn[q * 3]; ny += qn[q * 3 + 1]; nz += qn[q * 3 + 2]; if (qp[q] === BOCA) boca++; cola += qs[q]; }
+    for (let y = j * SS; y < j * SS + SS; y++) for (let x = i * SS; x < i * SS + SS; x++) { const q = y * M + x; if (zb[q] < 0) continue; n++; pinta(qp[q], qs[q], qg[q], golpeado, qr[q]); r += COL[0]; v += COL[1]; b += COL[2]; nx += qn[q * 3]; ny += qn[q * 3 + 1]; nz += qn[q * 3 + 2]; if (qp[q] === BOCA) boca++; cola += qs[q]; }
     if (n < 2) continue; const o = (j * N + i) * 4; d[o + 3] = 255;
     if (boca * 2 >= n) { d[o] = 255; d[o + 1] = 196; d[o + 2] = 104; d[o + 3] = 254; continue; }
     const m = Math.hypot(nx, ny, nz) || 1; nx /= m; ny /= m; nz /= m; r /= n; v /= n; b /= n; cola /= n;
@@ -192,14 +197,17 @@ export function exocetNuevo(s, cab, gui, rol, sc, pz = PZ) {
   // LA PERSPECTIVA: el misil apunta al horizonte, no a la camara. Abajo en la pantalla se le ve el lomo; corrido a un costado, el flanco
   const va = Math.atan2(s.y - F.y, foco) / G, vg = Math.atan2(F.x - s.x, foco) / G, paso = .75;
   const c = Math.round(lim(4 + lim(va, -20, 24) * .8 + cab * (cab > 0 ? 17 : 34), -34, 38) / paso) * paso, g = Math.round(lim(lim(vg, -30, 30) * .8 + gui * 24, -46, 46) / paso) * paso, r = Math.round(rol / G / 2.5) * 2.5;
-  const R = matriz(c * G, g * G, -r * G), esc = lim(sc / .85, .2, 3), k2 = kid + '|' + c + '|' + g + '|' + ((r % 360) + 360) % 360;
-  if (k2 !== clave) { clave = k2; modela(R, K, 1); }
+  const R = matriz(c * G, g * G, -r * G), esc = lim(sc / .85, .2, 3), k2 = kid + '|' + c + '|' + g + '|' + ((r % 360) + 360) % 360 + '|' + golpes();
+  if (k2 !== clave) { clave = k2; modela(R, K, 1, golpes()); }
   const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
   // el humo va PRIMERO: al bajar queda entre la camara y el misil, y lo escondia. Y el fuego sale por encima de donde nace
   const [fx, fy] = punto(R, 0, 0, 6.4); camino(); estela(s, [fx, fy], esc, K, kid, pz);
+  const en = i => { const [x, y] = punto(R, ...herida(i)); return [s.x + x * PIX * esc, s.y + y * PIX * esc]; };
+  humoHerida(P, en(golpes()), proj(plane.x, plane.y, pz), esc, pz);
   ctx.save(); ctx.translate(Math.round(s.x / PIX) * PIX, Math.round(s.y / PIX) * PIX); ctx.scale(esc, esc);
   ctx.drawImage(L1[0], -N / 2 * PIX, -N / 2 * PIX, N * PIX, N * PIX);
   const fin = fuego(R, 1); ctx.restore();
   luz(ctx, s.x + fin[0] * .2 * esc, s.y + fin[1] * .2 * esc, 30 * esc, [255, 150, 70], .8);
+  golpeYFuego(en, esc);
   ctx.imageSmoothingEnabled = sm;
 }

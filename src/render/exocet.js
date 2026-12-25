@@ -15,6 +15,7 @@ import { cuadro } from './cuadro.js';
 import { luz } from './brillo.js';
 import { upgrade } from '../core/upgrade.js';
 import { exocetNuevo } from './exocet_nuevo.js';
+import { danoHoja } from './exocet_dano.js';
 
 // EL TONEL (5/12, el autor: "el rol del misil se ve HORRIBLE, deberia verse desde atras, tiene que tener los mismos movimientos
 // que el avion, si lo rolas gira como si fuese un papel"): la vuelta entera sobre su eje horneada en Blender
@@ -228,6 +229,7 @@ export function drawExocet(camScale, dz = 0) {
   } else { px(-1.5, -6, 3, 10, '#d8d8d0'); px(-6, 1, 12, 1, '#a8a8a0'); llamaCola(0, VUELO.TOBERA * sc, 2.3 * sc, 0, 0); }
   ctx.restore();
   if (!dz) estela(camScale);   // (6/12: el humo ENCIMA del fuego y detras del misil — ver EST)
+  danoHoja(s.x, s.y + VUELO.TOBERA * sc, sc);   // (24/12: los golpes)
 }
 
 /** LA ZONA: el recuadro rojo sobre el tramo del casco elegido, con su nombre. `zona` es el indice de cuarto (0 = proa). */

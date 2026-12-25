@@ -12,12 +12,16 @@ import { run } from '../core/run.js';
 import { upgrade } from '../core/upgrade.js';
 import { impacta } from '../core/impactos.js';
 import { pmissiles, missiles, obstacles } from '../core/world.js';
-import { popup, explodeAt, columnaBomba, proj, onda, estallido } from '../core/fx.js';
+import { popup, explodeAt, columnaBomba, proj, onda, estallido, piqueAgua } from '../core/fx.js';
 import { T, tx } from '../core/i18n.js';
 import { P } from '../data/palette.js';
 import { BL } from '../data/blanco.js';
 import { BOMBA_PANZA, BOMBA_DERIVA, TURBO_K } from '../data/tuning.js';
-import { blanco, resetBlanco, altoEn, zonaEn, predecir, holgura, vyAlRas, AGUA, TIERRA, cajaSistema, sistemasATiro, zVista, armarSistemas } from '../core/blanco.js';
+import { blanco, resetBlanco, altoEn, zonaEn, predecir, holgura, vyAlRas, AGUA, TIERRA, cajaSistema, sistemasATiro, cascoATiro, anotaBalazo, anotaHueco, rompeBuque, corteEn, piezaRota, golpeaCasco, pasoEn, zVista, armarSistemas } from '../core/blanco.js';
+import { gente, tripula, mueve, alcanza } from '../core/marineros.js';
+import { MARINEROS } from '../data/marineros.js';
+import { golpeLeve } from './damage.js';
+import { piezasDe } from '../core/piezas_buque.js';
 import { SISTEMAS, estadoDe, topeCanon } from '../data/sistemas_buque.js';
 import { parts } from '../core/world.js';
 import { active as rasanteActivo, libre as rasanteLibre } from './rasante.js';
@@ -26,14 +30,24 @@ import { estructura } from '../data/estructuras.js';
 import { cargaDe } from '../data/cargas.js';
 import { bombaInfo, chanceDetona } from '../data/bombas.js';
 import { buqueTanque } from '../core/nafta.js';
-import { beep, boom, sfxOne } from './audio.js';
+import { beep, boom, sfxOne, cargarTiros } from './audio.js';
+import { TIRO_SON_ON } from '../data/tiro_son.js';
 /** LA BOMBA QUE PEGA (21/11, el autor: "la explosion de la bomba suena HORRIBLE: usar los sonidos grandes de bombas
  *  grandes, dos"): era un ruido blanco filtrado de 0,2 s. Ahora la extra pesada y, un pelito despues, la pesada encima
  *  — `forzar`: no la saltea el tope de explosiones simultaneas. El ruido de antes queda de cuerpo, por debajo. */
-function explotaBomba(k = 1) {
+// (24/12, a prueba: data/tiro_son.js) esperan al cartel: si sale con SU explosion, estas dos no van encima. El cartel de la bomba sale el cuadro
+// SIGUIENTE al del golpe (game.js lo lee antes de mover las bombas): por eso el margen, de tres cuadros
+const EXPLOTA_ESPERA = 3;   // cuadros (y no ms: con el reloj, el azar de las pruebas con semilla cambiaba segun la maquina)
+let explotaPend = 0, explotaN = 0;
+/** Lo pide game.js cuando ya salieron los carteles del cuadro; `yaSono`: el del resultado puso el suyo; `ya`: no va a haber cartel, sin esperar. */
+export function explotaResuelve(yaSono, ya) {
+  if (!explotaPend || (!yaSono && !ya && ++explotaN < EXPLOTA_ESPERA)) return;
+  const k = explotaPend; explotaPend = 0; if (!yaSono) explotaSuena(k);
+}
+function explotaBomba(k = 1) { if (TIRO_SON_ON) { if (!explotaPend) explotaN = 0; explotaPend = Math.max(explotaPend, k); boom(0.08); } else { explotaSuena(k); boom(0.08); } }
+function explotaSuena(k) {
   sfxOne('exXheavy', k, true);
   setTimeout(() => sfxOne('exHeavy', 0.85 * k, true), 160);
-  boom(0.08);
 }
 import { dado } from '../core/azar.js';
 const rnd = dado('blanco');   // el azar FIJO del libro de vuelo (core/azar.js)
@@ -83,7 +97,7 @@ export function preparar(on, nombre, objectiveDist, geo, carga, opts) {
   objetivo = objectiveDist;
   cargaId = carga;
   sinArmas = !!o.sinArmas;
-  if (on) armar();
+  if (on) { armar(); cargarTiros(); }
 }
 
 // ---------- LOS SISTEMAS DEL BUQUE (docs/sistemas/PLAN_DEFENSAS_BUQUE.md) ----------
@@ -160,7 +174,7 @@ export const eventosSistemas = () => sisEventos.splice(0);
 
 /** Chispas contra la chapa: en espacio de pantalla (como todas las `parts`), donde se DIBUJA el buque. */
 function chispas(x, y, n, col) {
-  if (upgrade('fuego')) { impacta(x, y, blanco.z, 'metal', col ? 0.7 : n > 1 ? 1.5 : 1, 'buque'); return; }   // (23/12)
+  if (upgrade('fuego')) { impacta(x, y, blanco.z, 'metal', col ? 1.25 : n > 1 ? 1.7 : 1.25, 'buque'); return; }   // (23/12)
   const p = proj(x, y, zVista(blanco.z));
   for (let i = 0; i < n; i++) parts.push({ x: p.x, y: p.y, vx: (Math.random() - 0.5) * 40, vy: -Math.random() * 30,
     life: 0.25 + Math.random() * 0.2, c: col || '#ffd27a', r: 1 });
@@ -170,19 +184,22 @@ function chispas(x, y, n, col) {
  *  20 mm (calibre y municion ya aplicados). Si cruzo el casco, pega en un sistema o en la chapa y
  *  devuelve true (collision.js la da por terminada). El cruce se mide igual que el de la bomba. */
 export function balaBuque(b, z0, d) {
-  if (!sistemasATiro()) return false;
+  if (!cascoATiro()) return false;
   if (!(z0 < blanco.zPrev && b.z >= blanco.z)) return false;
+  caen(b.x, b.y, 'bala');   // (la bala sigue: al marinero lo pasa, y pega en lo de atras)
+  // YA HUNDIDO (el Exocet pego primero): la bala pega y se ve, pero no cuenta ni rompe nada
+  if (!sistemasATiro()) { const h = altoEn(b.x); if (h < 0 || b.y > blanco.base + h) return false; anotaBalazo(b.x, b.y, d, run.t); chispas(b.x, b.y, 1, '#c9c2a8'); return 'visto'; }
   for (const sis of blanco.sistemas) {
     if (SISTEMAS[sis.tipo].eterno) continue;
     const c = cajaSistema(sis);
     if (Math.abs(b.x - c.x) > c.hx || Math.abs(b.y - c.y) > c.hy) continue;
     sis.hitT = run.t;
     if (sis.estado !== 'fuera') dañar(sis, d, 'canon');
-    chispas(b.x, b.y, sis.estado === 'fuera' ? 1 : 3);
+    chispas(b.x, b.y, sis.estado === 'fuera' ? 1 : 3); anotaBalazo(b.x, b.y, d, run.t);
     return true;
   }
   const h = altoEn(b.x);
-  if (h >= 0 && b.y <= blanco.base + h) { chispas(b.x, b.y, 1, '#c9c2a8'); return true; }   // la chapa: rebota
+  if (h >= 0 && b.y <= blanco.base + h) { chispas(b.x, b.y, 1, '#c9c2a8'); anotaBalazo(b.x, b.y, d, run.t); return true; }   // la chapa: rebota
   return false;
 }
 
@@ -310,13 +327,32 @@ export const cues = () => blanco.cues.splice(0);
  *  le paso a la bomba que toco el casco sin estallar —'falla', 'fallacaida', 'dormida' o 'tarde'— y donde. Lo leen game.js
  *  (el ruido y el temblor) y render/blanco.js (la bomba clavada que humea; con `pasa`, el agujero y la columna del otro lado). */
 let impactoN = 0;
-const impacto = (k, pm, pasa) => { blanco.impacto = { k, x: pm.x, y: Math.max(blanco.base + 1, pm.y), t: run.t, n: ++impactoN, pasa: !!pasa }; resultado(pasa ? 'atraviesa' : k, pm); };
+/** LO QUE SE ROMPE (24/12): solo con el buque de piezas a la vista; sin UPGRADE el dibujo es una hoja entera y tiene que chocarse entera. */
+const conPiezas = () => blanco.tipo === 'buque' && upgrade('explosiones') && upgrade('elementos');
+/** LOS MARINEROS (24/12, core/marineros.js): se mueven, tiran y caen; los que salen volando levantan su agua. No suman puntos; sus tiros rozan. */
+const alMetro = () => { const D = piezasDe(blanco.nombre, blanco.clase), e = BL.LEN / D.E; return [e, (x, y) => [(x - BL.X) / e, (y - blanco.base) / e]]; };
+const caen = (x, y, que) => { if (conPiezas() && gente.length) { const [, m] = alMetro(); alcanza(...m(x, y), que, run.t); } };
+function marineros(dt) {
+  if (!conPiezas() || blanco.z > 460) return;
+  tripula(blanco.nombre, blanco.clase); if (!gente.length) return;
+  const [e, m] = alMetro(), en = o => { const [x, y] = m(o.x, o.y); return { x, y, r: (o.r || 0) / e }; }, antes = gente.filter(p => p.m && p.m.mar);
+  const rozan = mueve(dt, run.t, blanco.z, blanco.marcas.map(en), blanco.huecos.filter(h => h.k > 1).map(en), [plane.x, plane.y], Math.random, blanco.sistemas.filter(q => q.estado === 'fuera').map(q => en(cajaSistema(q))));
+  if (rozan) golpeLeve('fusil', MARINEROS.DAÑO);
+  if (blanco.z > PZ) for (const p of gente) if (p.m && p.m.mar && !antes.includes(p)) piqueAgua(BL.X + (p.x + p.m.vx * (run.t - p.m.t)) * e, blanco.base, blanco.z - 1, true);
+}
+const rompeCosas = (x, y, que) => { caen(x, y, que); if (conPiezas() && rompeBuque(x, y, que) && (que === 'avion' || !TIRO_SON_ON)) sfxOne('chapa' + ((Math.random() * 4) | 0), 0.7, true); };
+const impacto = (k, pm, pasa) => {
+  // (24/12) en un palo, un radar o la chimenea no se queda clavada: lo rompe y sigue al mar; la que estalla despues cae a la cubierta
+  const c = conPiezas() ? corteEn(pm.x, pm.y) : -1; if (c >= 0) { if (k === 'tarde') { rompeCosas(pm.x, pm.y, 'seca'); pm.y = blanco.tardeY = c; } else pasa = true; }
+  blanco.impacto = { k, x: pm.x, y: Math.max(blanco.base + 1, pm.y), t: run.t, n: ++impactoN, pasa: !!pasa };
+  if (blanco.tipo !== 'estructura') { anotaHueco(pm.x, Math.max(blanco.base + 1, pm.y), pasa ? 1 : 0, run.t); rompeCosas(pm.x, pm.y, 'seca'); }   // (23/12: sin fuego — el agujero; la chapa que se perfora suena en game.js `golpeSinEstallar`)
+  resultado(pasa ? 'atraviesa' : k, pm, false, pasa && c >= 0 ? piezaRota(pm.x, pm.y) : null); };
 /** COMO SALIO, para los dos carteles del centro (19/12; game.js `tiroDice`). `k`: 'dormida' | 'falla' | 'fallacaida' | 'tarde' |
  *  'atraviesa' (pego sin estallar) · 'larga' | 'corta' | 'costado' (no le pego) · 'cayo' (la que no le pego, donde termino) ·
  *  'estallaTarde'. La que revienta no pasa por aca: la dice la camara lenta (`golpeK`). */
-function resultado(k, pm, tierra) {
+function resultado(k, pm, tierra, pieza = null) {
   if (k !== 'cayo' && k !== 'estallaTarde') blanco.juzgada = true;
-  blanco.resultados.push({ k, pm, tierra: !!tierra });
+  blanco.resultados.push({ k, pm, tierra: !!tierra, pieza });
 }
 /** Lo que falta decir, y se vacia. */
 export const resultados = () => blanco.resultados.splice(0);
@@ -418,7 +454,7 @@ export function golpe(pm, z0) {
     impacto('dormida', pm);
     cerca(pm.x, pm.y, blanco.z);
     explodeAt(pm.x, pm.y, blanco.z, false, true, true);
-    beep(1400, 0.05, 'square', 0.05, -600);
+    if (blanco.tipo === 'estructura') beep(1400, 0.05, 'square', 0.05, -600);
     return true;
   }
   const bi = bombaInfo(blanco.bomba);
@@ -430,7 +466,7 @@ export function golpe(pm, z0) {
     const r = sorteo(pm.t || 0);
     if (r !== 'explota') {
       explodeAt(pm.x, pm.y, blanco.z, false, true, true);   // chispas contra la chapa, nada mas
-      beep(900, 0.06, 'square', 0.05, -500);
+      if (blanco.tipo === 'estructura') beep(900, 0.06, 'square', 0.05, -500);   // (contra un buque suena la chapa: `impacto`)
       // (ver `lento` abajo: de atras no frena; y el Exocet guiado que pega LEJOS espera a LENTO_EXO, como el que estalla — 3/12)
       if (blanco.z >= PZ && pm.guia && blanco.z - PZ > LENTO_EXO) blanco.lentoPend = true;
       else if (blanco.z >= PZ) blanco.lento = true;
@@ -456,6 +492,7 @@ export function golpe(pm, z0) {
     }
   }
   blanco.golpeK = pm.tanque === 'vacio' ? 'seco' : 'explota'; blanco.juzgada = true;
+  blanco.golpeExo = !!pm.exocet;   // (24/12: para su sonido, con el cartel)
   blanco.golpeItb = !!pm.itb;   // (20/12: el Exocet de tierra se canta en el cuadro del impacto, sin esperar la camara lenta — game.js)
   if (pm.tanque === 'vacio') explodeAt(pm.x, pm.y, blanco.z, false, true, true);   // chapa contra chapa
   else estalla(pm.x, pm.y, !pm.tanque && (bi.grande || pm.exocet));
@@ -467,7 +504,9 @@ export function golpe(pm, z0) {
   if (blanco.z >= PZ && pm.guia && blanco.z - PZ > LENTO_EXO) blanco.lentoPend = true;
   else if (blanco.z >= PZ) blanco.lento = true;
   blanco.cumplido = true;
-  blanco.marcas.push({ x: pm.x, y: Math.max(blanco.base + 1, pm.y), t: run.t });
+  blanco.marcas.push({ x: pm.x, y: Math.max(blanco.base + 1, pm.y), t: run.t, exo: !!pm.exocet });
+  if (blanco.tipo !== 'estructura') { const yy = Math.max(blanco.base + 1, pm.y); if (conPiezas() && pm.tanque !== 'vacio') golpeaCasco(pm.x, yy, pm.exocet ? 'exocet' : 'bomba', run.t, bi.vano); else anotaHueco(pm.x, yy, 2, run.t, pm.exocet ? 1.5 * Math.sqrt(BL.LEN / BL.LEN_BASE) : 1); }
+  rompeCosas(pm.x, pm.y, pm.tanque === 'vacio' ? 'seca' : pm.exocet ? 'exocet' : 'bomba');
   // YA HUNDIDO (lo pego otro de la fila antes): el impacto suma puntos y fuego, nada mas
   if (blanco.hundido) {
     sumar(BL.PTS_AVERIA);
@@ -523,15 +562,20 @@ function estalla(x, y, grande) {
   estallido(x, Math.max(B + 1, y), blanco.z, bi.onda);
   blanco.boquetes.push({ x, r: bi.boquete });
   bombaSistemas(x, bi.boquete, true);
-  if (!grande) return;
+  // CONCENTRADO DONDE PEGO, Y MAS GRANDE (23/12, el autor: "concentrar la parte de fuego impacto y destruccion donde pega la bomba o el
+  // exocet (mas grande el impacto)"): con UPGRADE las secundarias revientan encima del impacto y no a lo largo de la eslora
+  const junto = agua && upgrade('explosiones');
+  if (!grande) { if (junto) obstacles.push({ type: 'airboom', x, y: Math.max(B + 3, y + 3), z: blanco.z, boomT: 0, scale: 1.9, done: true }); return; }
   onda(x, Math.max(B + 1, y), blanco.z);
   // LA BOLA GRANDE, bien por encima de la de siempre: a 130 de distancia la comun es un punto
-  obstacles.push({ type: 'airboom', x, y: Math.max(B + 3, y + 4), z: blanco.z, boomT: 0, scale: 2.4, done: true });
+  obstacles.push({ type: 'airboom', x, y: Math.max(B + 3, y + 4), z: blanco.z, boomT: 0, scale: junto ? 3.3 : 2.4, done: true });
   // …y las secundarias corriendo por la eslora, cada vez mas lejos del impacto
-  for (let i = 0; i < 7; i++) obstacles.push({
+  // (24/12: de cerca, pocas y enseguida: despues hay que ver si quedo paso)
+  const pronto = junto && blanco.z < 200;
+  for (let i = 0; i < (pronto ? 4 : 7); i++) obstacles.push({
     type: 'sec', done: true,
-    x: x + (i % 2 ? 1 : -1) * (4 + i * 4 + rnd() * 4), y: B + 2 + rnd() * 10, z: blanco.z,
-    t: 0.1 + i * 0.13 + rnd() * 0.08, grande: i < 4,
+    x: x + (i % 2 ? 1 : -1) * (junto ? 1 + i * 1.1 + rnd() * 2 : 4 + i * 4 + rnd() * 4), y: B + 2 + rnd() * 10, z: blanco.z,
+    t: pronto ? 0.03 + i * 0.05 : 0.1 + i * 0.13 + rnd() * 0.08, grande: i < 4,
   });
   obstacles.push({ type: 'humo', done: true, x, y: B - AGUA, z: blanco.z, humoT: 0, humoMax: 8 });
   explotaBomba(); run.shake = Math.min(9, run.shake + 5);
@@ -548,6 +592,15 @@ function exocetGrande(x, y) {
   run.shake = Math.min(10, run.shake + 3);
 }
 
+/** EL AVION QUE SE ESTRELLA CONTRA EL BUQUE (23/12, el autor: "si el avion choca con el barco, tambien daño"): el boquete y el combustible
+ *  ardiendo donde pego, para el que viene atras. SOLO SE VE: la vida del buque la decide la bomba. */
+export function chocaAvion(x, y) {
+  if (!blanco.on || blanco.tipo === 'estructura') return;
+  const h = altoEn(x); if (h < 0) return;
+  const yy = Math.max(blanco.base + 1, Math.min(blanco.base + h, y));
+  blanco.marcas.push({ x, y: yy, t: run.t, avion: true }); if (conPiezas()) golpeaCasco(x, yy, 'avion', run.t); else anotaHueco(x, yy, 2, run.t, 0.85); rompeCosas(x, yy, 'avion');
+}
+
 /** LA MK-17 QUE DETONA DESPUES: corre su reloj y, al cumplirse, revienta donde pego y lo hunde —
  *  este o no el buque todavia a la vista. */
 function tarde(dt) {
@@ -556,7 +609,7 @@ function tarde(dt) {
   if (blanco.tardeT > 0) return;
   blanco.tardeT = -1;
   if (blanco.hundido) return;
-  if (blanco.z > PZ) { estalla(blanco.tardeX, blanco.tardeY, false); blanco.marcas.push({ x: blanco.tardeX, y: blanco.tardeY, t: run.t }); }
+  if (blanco.z > PZ) { estalla(blanco.tardeX, blanco.tardeY, false); blanco.marcas.push({ x: blanco.tardeX, y: blanco.tardeY, t: run.t }); if (conPiezas()) golpeaCasco(blanco.tardeX, blanco.tardeY, 'bomba', run.t, bombaInfo(blanco.bomba).vano); else if (blanco.tipo !== 'estructura') anotaHueco(blanco.tardeX, blanco.tardeY, 2, run.t); rompeCosas(blanco.tardeX, blanco.tardeY, 'bomba'); }
   blanco.dano = Math.max(blanco.dano, 100);
   blanco.hundido = true; blanco.sinkT = 0;
   sumar(BL.PTS_HUNDIDO - (blanco.cobroBomba || BL.PTS_AVERIA));   // lo de la falla ya lo habia cobrado al pegar
@@ -566,8 +619,9 @@ function tarde(dt) {
   explotaBomba(); run.shake = Math.min(8, run.shake + 3);
 }
 
-/** `x` cae en una franja del casco que una explosion ya volo (ver `estalla`). */
-const enBoquete = x => blanco.boquetes.some(b => Math.abs(x - b.x) <= b.r);
+/** ¿Se pasa por ahi? (24/12) Contra un buque, solo por un agujero grande que lo ATRAVESO, y por adentro del agujero (core/blanco.js `pasoEn`). Una
+ *  estructura, o el buque sin el dibujo nuevo —donde no se ve el agujero—, como antes: la franja que volo la explosion (ver `estalla`). */
+const enBoquete = (x, y) => conPiezas() ? pasoEn(x, y) : blanco.boquetes.some(b => Math.abs(x - b.x) <= b.r);
 
 /** La bomba `pm` toco el agua. Si fue ANTES del buque, se lo dice: "corta" es la mitad de la
  *  lectura — sin esto errar por corto y errar por largo se ven igual. */
@@ -603,6 +657,7 @@ export function step(dt) {
   }
   blanco.zPrev = blanco.z;
   blanco.z -= run.spd * dt;
+  marineros(dt);
   // (CICLO: los aviones que habia cuando asomo — la PASADA LIMPIA es pasarlo sin perder ninguno)
   if (blanco.ciclo && blanco.vidasAsoma === -1 && blanco.z - PZ < BL.VISIBLE_Z) blanco.vidasAsoma = run.lives;
   // RED DE SEGURIDAD de la camara lenta obligada: con el buque ya detras del avion no hay cruce que la
@@ -689,7 +744,8 @@ export function step(dt) {
     // popa: por encima de lo que hay en esa franja, o por la proa o la popa, limpio. game.js lo
     // resuelve (explota; el siguiente de la fila vuelve a encarar, o se pierde).
     // (…salvo por un BOQUETE: donde revento una bomba se pasa entre el humo y el fuego)
-    const h = altoEn(plane.x), roce = h >= 0 && plane.y < blanco.base + h && !enBoquete(plane.x)
+    const yCruce = plane.y;   // (24/12: donde pego de verdad — mas abajo el choque lo levanta hasta el borde)
+    const h = altoEn(plane.x), roce = h >= 0 && plane.y < blanco.base + h && !enBoquete(plane.x, plane.y)
     // …y el piso del negro: donde quedaste, y si rozaste, del otro lado de los palos (en el escape
     // no hay negro ni piso: el avion es tuyo desde el primer cuadro)
     // (…y si le pegaste pero te comiste los palos, vuelve el camino de siempre: negro y 'hundido'
@@ -700,7 +756,7 @@ export function step(dt) {
     else if (roce) plane.y = Math.max(plane.y, blanco.base + h + 1);
     // (21/11, el autor: "me tengo que poder estrellar contra el buque"): antes, si ERRABAS, el piso del negro te pasaba
     // por encima de los palos y no habia choque. Ahora por debajo de la silueta SIEMPRE es choque, le hayas pegado o no
-    if (roce) { seña('roce'); return { roce: 'death_palos', escape }; }
+    if (roce) { seña('roce'); return { roce: 'death_palos', escape, y: yCruce }; }
     // CICLO: LO PASASTE LIMPIO (3/12, el autor: "si esquivamos va bien") — por encima de los palos y sin bajas desde que asomo
     pasadaLimpia();
     return escape ? 'escape' : acierto ? 'hundido' : null;
@@ -867,6 +923,10 @@ export function enFila(dM = BL.FILA_M) {
   blanco.dicho.asoma = 1;   // el buque ya esta encima: no hay "ahi esta"
   blanco.res = '';
 }
+
+/** CICLO: EL QUE ENTRA DESPUES DE UN CHOQUE ataca de nuevo el buque averiado —con su mira y su Exocet—, no solo lo cruza. El HUNDIDO no: queda
+ *  ardiendo, hay que pasarlo y escapar. */
+export function ataqueNuevo() { blanco.golpeK = null; blanco.lentoPend = false; if (!blanco.hundido) blanco.cumplido = false; }
 
 /** El buque, donde el odometro dice (lo usa el REBOBINADO del relevo, que mueve `run.dist` a mano). */
 export function alOdometro() { blanco.z = blanco.zPrev = PZ + objetivo - run.dist; }

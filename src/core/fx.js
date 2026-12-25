@@ -264,21 +264,22 @@ export const piques = [];
 // entre que no nacen y que nacen y no se dibujan
 if (typeof window !== 'undefined') window.__piques = () => JSON.stringify({ n: piques.length, tierra: piques.filter(p => p.tierra).length, parts: parts.length });
 if (typeof window !== 'undefined') window.__piqueEn = (x, z, tipo) => { piqueMunicion(+x, +z, tipo || 'bala'); return window.__piques(); };
-export function piqueMunicion(x, z, tipo = 'bala') {
+// (24/12) `en` { ola, y, suelo }: el tiro dio en la cara de una ola (el penacho nace a esa altura y viaja con ella) o contra tierra levantada, `suelo` 'turba' | 'arena'
+export function piqueMunicion(x, z, tipo = 'bala', en = null) {
   if (!(z > 2.5 && z < PIQUE.Z_MAX)) return;
   const T = PIQUE.TIPO[tipo] || PIQUE.TIPO.bala;
-  const wz = run.dist + z, tierra = esTierraEn(x, wz);
+  const wz = run.dist + z, tierra = en ? !!en.suelo : esTierraEn(x, wz);
   // EN TIERRA, MAS GRANDE (3/10, el autor: "los efectos de las balas en el suelo no se ven"): contra
   // el pasto y las matas el penacho del tamaño del agua se perdia
-  const enT = tierra ? PIQUE.TIERRA_X : 1;
+  const enT = tierra ? en && en.y > 3 ? PIQUE.LEVANTA_X : PIQUE.TIERRA_X : en && tipo !== 'balaRas' ? PIQUE.OLA_X : 1;
   const alto = T.alto * enT * (0.8 + Math.random() * 0.4), ancho = T.ancho * enT * (0.8 + Math.random() * 0.4);
   // EN TIERRA (2/10: "lo mismo del agua pero para la tierra, con mas particulas alrededor y color
   // marron segun tierra"): nace a la altura del SUELO (las lomas), con el color de ESE suelo —la arena
   // de una costa, la turba adentro— y en vez de gotas levanta terrones y una nube de polvo baja.
-  const arena = tierra && sueloEn(wz) === 'coast';
-  const y0 = tierra ? alturaSuelo(x, wz) + 0.2 : PIQUE.Y;
+  const arena = tierra && (en ? en.suelo : sueloEn(wz)) === (en ? 'arena' : 'coast');
+  const y0 = en ? en.y : tierra ? alturaSuelo(x, wz) + 0.2 : PIQUE.Y;
   const C = tierra ? (arena ? PIQUE.ARENA : PIQUE.TURBA) : null;
-  piques.push({ x, wz, y0, t0: run.t, alto, ancho, tierra, rgb: C ? C.rgb : PIQUE.AGUA_RGB });
+  piques.push({ x, wz, y0, t0: run.t, alto, ancho, tierra, rgb: C ? C.rgb : PIQUE.AGUA_RGB, ola: en && en.ola || null, dz: en && en.ola ? z - en.ola.z : 0 });
   if (piques.length > PIQUE.MAX) piques.shift();
   // EN TIERRA, SOLO EL PENACHO (3/10, el autor: "oculta las particulas de tierra y deja solo el efecto
   // similar al agua pero con el color de tierra"): sin terrones ni nube de polvo. El penacho lo dibuja

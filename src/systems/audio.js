@@ -6,6 +6,7 @@
 // Lo que necesita saber del juego (estado, config, avion...) NO lo lee de variables globales:
 // entra por parametro. Asi el modulo no depende del closure de game.js y se puede probar solo.
 import { SFXB, SFX_DEF } from '../data/sfx.js';
+import { TIRO_SON, TIRO_JUNTOS } from '../data/tiro_son.js';
 import { RAS_MUS, RAS_AGUA, BANDA_ALT, METRALLAS, BALA_AGUA } from '../data/tuning.js';
 import { va as vientoAlto } from '../core/vientoAlto.js';
 import { AUDIO_BLOQUEADO } from '../data/sonido.js';
@@ -376,6 +377,28 @@ export function sfxOne(key, vol, forzar, rate) {
   a.preservesPitch = false; a.playbackRate = rate || 1;
   playFaded(a, v, d.fi || 0, d.fo || 0, t0, d.fin);
   return true;
+}
+
+/** COMO SALIO LA BOMBA (24/12, data/tiro_son.js): los sonidos del autor, uno por cartel. UNO SOLO A LA VEZ: el que entra apaga al anterior con un
+ *  fundido corto, asi las colas largas (¡LE ERRASTE! dura 7 s) no se juntan. false = ese esta apagado, no hay samples o hay silencio: va lo de antes.
+ *  `casco`: 'cascoDentro' o 'cascoPaso', el golpe de la que no estalla, en el mismo instante (de cada uno hay dos, por turno). */
+const TIROS = Object.keys(TIRO_SON);
+let tiroOn = false, cascoN = 0;
+const tiroAnota = k => { if (typeof window !== 'undefined' && window.__tiros) window.__tiros.push([k, performance.now()]); };   // (sonda: que sono y cuando)
+export function tiroSuena(key, casco) {
+  const cual = casco ? casco + (1 + cascoN++ % 2) : null, van = [key, ...(TIRO_JUNTOS[key] || []), cual].filter(k => k && sfxSrc(k));
+  if (muted || !van.length) return false;
+  for (const k of TIROS) sfxStop(k, 0.15);
+  tiroOn = true;
+  for (const k of van) { tiroAnota(k); sfxOne(k, undefined, true); }
+  return !casco || van.includes(cual);   // (con el del casco sacado de la tabla, vuelve la chapa de antes)
+}
+/** Se dejo de volar (menu, recuento, derrota) o se puso el silencio: lo que quede sonando se apaga. */
+export function tirosCallan(fo = 0.5) { if (!tiroOn) return; tiroOn = false; for (const k of TIROS) sfxStop(k, fo); }
+/** Cargados de antes (al armar el blanco), para que el primero no llegue tarde. */
+export function cargarTiros() {
+  if (!SFXB || muted) return;
+  for (const k of TIROS) { const d = sfxSrc(k), rel = d && d.f[0]; if (!d || sfxPool[rel]) continue; const a = new Audio(SFXB + rel); a.preload = 'auto'; sfxPool[rel] = { i: 0, a: [a] }; }
 }
 
 /** Un sonido que se pide TODOS los cuadros mientras algo dura (23/12, el viento del roce): arranca, y no se repite hasta que el ultimo lleve
@@ -863,6 +886,7 @@ export function cortarLoop(k) { sfxTgt[k] = 0; const a = sfxLoopA[k]; if (a) { i
 export function cortarSonidos() {
   for (const k of SFX_LOOP_KEYS) { sfxTgt[k] = 0; const a = sfxLoopA[k]; if (a) { if (!a.paused) a.pause(); a.volume = 0; try { a.currentTime = 0; } catch (e) { } } }
   for (const rel in sfxPool) for (const a of sfxPool[rel].a) if (a) { a.espera = false; if (!a.paused) { a.pause(); try { a.currentTime = 0; } catch (e) { } } }
+  tiroOn = false;
   if (rvA && !rvA.paused) rvA.pause();
   if (detA && !detA.paused) { detA.pause(); detOn = false; }
   if (mcG && AC) mcG.gain.setTargetAtTime(0, AC.currentTime, 0.02);
@@ -1118,7 +1142,7 @@ export function setMuted(v, sinGuardar) {
   muted = AUDIO_BLOQUEADO || v;
   if (!sinGuardar) try { localStorage.setItem('rasante_muted', v ? '1' : '0'); } catch (e) { }
   const b = document.getElementById('snd'); if (b) b.classList.toggle('muted', muted);
-  if (muted) { musLobby.pause(); musStory.pause(); PLAYLIST.forEach(m => m.pause()); if (eng) eng.g.gain.value = 0; }
+  if (muted) { musLobby.pause(); musStory.pause(); PLAYLIST.forEach(m => m.pause()); if (eng) eng.g.gain.value = 0; tirosCallan(0.05); }
   else { startMusicOnce(); updateMusic(lastState); }
 }
 (() => {
@@ -1202,6 +1226,13 @@ export function boom(vol, hi) {
     g.gain.value = (vol || 0.12) * nivelJugador.ambiente;   // (7/12: el golpe sintetico tambien obedece a la perilla de AMBIENTE)
     s.buffer = buf; s.connect(fl); fl.connect(g); g.connect(AC.destination); s.start();
   } catch (e) { }
+}
+
+/** LA BOMBA QUE PERFORA LA CHAPA SIN ESTALLAR (23/12, el autor: "ruido de golpe de metal perforado"): los golpes de chapa del juego, mas
+ *  graves y encimados —el golpe, el desgarro y el retumbe del casco hueco—. `vol` 0..1. */
+export function chapaPerforada(vol = 1) {
+  sfxOne('chapa0', vol, true, 0.62); sfxOne('chapa2', vol, true, 0.5); sfxOne('chapa1', vol, true, 0.45);
+  boom(0.16 * vol); beep(82, 0.38, 'sine', 0.2 * vol * nivelJugador.ambiente, 34);
 }
 
 // ---------- interfaz para el resto del juego ----------

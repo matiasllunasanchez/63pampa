@@ -14,7 +14,7 @@ import { popups } from '../../core/world.js';
 import { popup, explodeAt, columnaBomba, proj, projEn } from '../../core/fx.js';
 import { cartel, cartelSostenido, carteles } from '../../core/cartel.js';
 import { T, getLang, tx, buqueTx } from '../../core/i18n.js';
-import { sfxOne } from '../audio.js';
+import { sfxOne, balaAlAgua } from '../audio.js';
 import * as objetivo from './objetivo.js';
 import * as teatro from './teatro.js';
 import { lanzamiento } from './proyectiles3d.js';
@@ -337,6 +337,7 @@ export function pasoPasillo(dt) {
   if (!I.mar) teatro.armar();
   teatro.frenar(!!run.chanchaFrena);   // (la Chancha en camino: no sale ninguna PAC nueva, 29/11)
   if (!I.mar) teatro.paso(dt, { x: P3.x, z: P3.z, g: P3.g, yaw: P3.yaw, y: plane.y }, enCabina() ? CABINA.PZ : CABINA.PZ_AFUERA, estallido, S.state === 'play');
+  balasAlSuelo();
   if (!I.mar) avisosRadar(dt);
   tiempo(dt);
   // LA BUSQUEDA (mar abierto): lo que se ve, el humo que se suelta, los circulos
@@ -1081,8 +1082,29 @@ function addBala(o) {
   const adv = (o.z - a.zp) + (P3.od - a.od), lat = o.x - a.xp;
   a.x += a.dx * adv - a.dz * lat; a.z += a.dz * adv + a.dx * lat;
   a.zp = o.z; a.xp = o.x; a.od = P3.od;
-  const y = P3.g + (o.y || 0);   // (a la altura del avion: el mismo suelo que `estadoA`)
+  a.y = P3.g + (o.yLibre !== undefined ? o.yLibre : o.y || 0);   // (a la altura del avion: el mismo suelo que `estadoA`; sin el piso plano del carril)
+  if (o.enOla) return;                  // (la que ya pego en el suelo o en el agua: `balasAlSuelo`)
+  const y = a.y;
   PROY.push({ k: 'bala', p: { x: a.x, y, z: a.z }, c: { x: a.x + a.dx * 6, y, z: a.z + a.dz * 6 }, h: null });
+}
+/** TUS TIROS CONTRA EL MAPA (24/12, el autor: "lo mismo para la tierra, contra todo lo que sea tierra o montaña, tanto en isla como en pasillo"): el
+ *  carril los juzgaba contra un piso plano y el relieve los dejaba pasar. Se recorre lo que avanzo cada uno desde el cuadro anterior contra la altura del
+ *  mapa: donde entra, tierra; donde no hay tierra y llega al cero, agua. Solo se ve: lo que pega (teatro.js, harriers.js) no cambia. */
+const TIRO_PASO = 5;
+function balasAlSuelo() {
+  for (const b of bullets) {
+    const a = b.__islasB; if (!a || b.done || b.enOla || a.y === undefined) continue;
+    const x0 = a.vx === undefined ? a.x : a.vx, z0 = a.vz === undefined ? a.z : a.vz, y0 = a.vy === undefined ? a.y : a.vy;
+    const n = Math.max(1, Math.min(12, Math.ceil(Math.hypot(a.x - x0, a.z - z0) / TIRO_PASO)));
+    for (let i = 1; i <= n; i++) {
+      const u = i / n, x = x0 + (a.x - x0) * u, z = z0 + (a.z - z0) * u, y = y0 + (a.y - y0) * u, h = mundo.sueloH(x, z);
+      if (y > Math.max(h, 0.3)) continue;
+      b.enOla = true;
+      if (h > 0.3) estallido(x, h + 0.2, z, 1, 'terrones', a.dx * 30, a.dz * 30); else { estallido(x, 0, z, 1, 'gotas'); balaAlAgua(b.z, 0.6); }
+      break;
+    }
+    a.vx = a.x; a.vz = a.z; a.vy = a.y;
+  }
 }
 /** EL ARO DE LA CAIDA EN EL SUELO (27/11, el autor: "no es claro como apuntar con la caida en ISLAS… marcar LITERALMENTE UN
  *  CIRCULO EN EL SUELO que es donde deberia caer, y a una altura minima para que la espoleta funcione"): game.js le pasa el

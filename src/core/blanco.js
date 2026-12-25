@@ -7,6 +7,9 @@
 import { BL, PERFIL } from '../data/blanco.js';
 import { SISTEMAS, SIS_ALCANCE, estadoDe } from '../data/sistemas_buque.js';
 import { armamentoDe } from '../data/armamento.js';
+import { run } from './run.js';
+import { piezasDe, rompe, altoRoto, enPieza, queRompio } from './piezas_buque.js';
+import { sinGente } from './marineros.js';
 import { geo, alturaSuelo, esTierraEn } from './geografia.js';
 import { BOMBA_G, BOMBA_PLANEO, BOMBA_EYECTOR, BOMBA_ENVION, BOMBA_REL_MAX, SPAWN_Z } from '../data/tuning.js';
 
@@ -26,7 +29,18 @@ export const blanco = {
   hundido: false,
   sinkT: 0,           // segundos desde que se hundio
   pasada: 0,          // cuantas pasadas se fallaron
-  marcas: [],         // donde le pegaron: { x, y, t } — el fuego se dibuja ahi
+  marcas: [],         // donde le pegaron: { x, y, t, exo } — el fuego se dibuja ahi
+  // LOS BALAZOS (23/12, el autor: "si le disparo con balas, que se vaya destruyendo de a poco, obvio que la vida del buque es infinita
+  // con las balas"): SOLO SE VEN. No tocan `dano` ni `hundido`: eso lo decide la bomba. Por zonas del casco (`anotaBalazo`)
+  balazos: [],
+  // LOS AGUJEROS (23/12, el autor: "si la bomba no explota, impacto sin fuego, solo destruccion y traspaso o agujero"): { x, y, t, r, k } ·
+  // k 3 = ATRAVESADO de lado a lado (24/12): se ve el mar del otro lado y por ahi se pasa (`pasoEn`)
+  // k 0 = la que no estallo · 1 = la que lo atraveso · 2 = revento ahi (o se estrello un avion): el boquete quemado. Solo se ven
+  huecos: [],
+  paso: null,         // la ultima que estallo, ¿abrio paso? (null = no se sabe: sin estallar, o sin el dibujo nuevo)
+  // LAS PIEZAS ROTAS (24/12, el autor: "si la bomba pega arriba, que rompa parte de las cosas de arriba, mastil y demas"): core/piezas_buque.js.
+  // No bajan la vida del buque, pero lo que ya no esta no se choca (`altoEn`)
+  rotas: [],
   res: '', resT: -9,  // el ultimo veredicto de una bomba, para el HUD
   // LAS SEÑAS DE PUMA: lo que el sistema quiere que se diga por radio ('asoma', 'sube', 'solta'…).
   // game.js las vacia cada cuadro y las pasa a la radio; `dicho` evita repetir una en la pasada.
@@ -88,7 +102,7 @@ export function resetBlanco(on, nombre, clase, tipo, base) {
   blanco.tipo = tipo === 'estructura' ? 'estructura' : 'buque';
   blanco.base = typeof base === 'number' ? base : AGUA;
   blanco.z = 0; blanco.zPrev = 0; blanco.dano = 0; blanco.hundido = false; blanco.sinkT = 0;
-  blanco.pasada = 0; blanco.marcas.length = 0; blanco.res = ''; blanco.resT = -9;
+  blanco.pasada = 0; blanco.marcas.length = 0; blanco.balazos.length = 0; blanco.huecos.length = 0; blanco.paso = null; blanco.rotas.length = 0; sinGente(); blanco.res = ''; blanco.resT = -9;
   blanco.resultados.length = 0; blanco.juzgada = false; blanco.golpeK = null; blanco.golpeItb = false;
   blanco.impacto = null;   // (17/12: la bomba que pego sin estallar — systems/blanco.js `impacto`)
   blanco.cues.length = 0; for (const k in blanco.dicho) delete blanco.dicho[k];
@@ -139,6 +153,69 @@ export function cajaSistema(s) {
 export const sistemasATiro = () => blanco.on && !blanco.hundido && !blanco.escapando && blanco.tipo === 'buque'
   && blanco.sistemas.length > 0 && blanco.z > PZ_MIN && blanco.z < SIS_ALCANCE;
 const PZ_MIN = 20;
+/** ¿Las balas tocan el casco? Lo mismo, pero tambien con el buque ya ardiendo: despues del Exocet seguian de largo, sin una chispa. */
+export const cascoATiro = () => blanco.on && !blanco.escapando && blanco.tipo === 'buque' && blanco.z > PZ_MIN && blanco.z < SIS_ALCANCE;
+const ZONA_U = 5, HOYOS = 14, POR_BALA = 0.14;
+/** LO QUE PASO CON LA BOMBA QUE PEGO, en el letrero (24/12, el autor: "todo tiene que quedar explicado brevemente en el texto blanco"): el
+ *  resultado `k` → { txt, estilo, sub } (claves de data/strings.js) o null. `arde`: quedo hundido · `est`: una estructura, no un buque · `pieza`: la que
+ *  rompio la que siguio al mar (`piezaRota`). */
+const SUB_PIEZA = { palo: 'rot_subPalo', radar: 'rot_subRadar', chimenea: 'rot_subChimenea', grua: 'rot_subGrua', carga: 'rot_subCarga' };
+export function cuentaGolpe(k, arde, est, paso = null, pieza = null) {
+  const e = est ? 'E' : '';
+  if (k === 'explota') return { txt: 'rot_estallo', estilo: 'verde', sub: (arde ? 'rot_subArde' : 'rot_subFlota') + (e || (paso === null ? '' : paso ? 'Paso' : 'Ciego')) };
+  if (k === 'estallaTarde') return { txt: 'rot_estallo', estilo: 'verde', sub: 'rot_subTarde' };
+  if (k === 'atraviesa') return { txt: 'rot_noEstallo', estilo: 'rojo', sub: SUB_PIEZA[pieza] || 'rot_subAtraveso' };
+  if (k === 'falla') return { txt: 'rot_noEstallo', estilo: 'rojo', sub: 'rot_subAdentro' + e };
+  if (k === 'fallacaida' || k === 'dormida') return { txt: 'rot_noEstallo', estilo: 'rojo', sub: 'rot_subAltura' + e };
+  return null;
+}
+const HUECOS = 8, HUECO_R = [1.9, 2.3, 4.6];
+/** UN AGUJERO en la chapa (`k`: ver `huecos`; `mas` = cuanto mas grande). Se guardan los ultimos HUECOS. */
+export function anotaHueco(x, y, k, t, mas = 1) {
+  const r = HUECO_R[k] * mas; blanco.huecos.push({ x, y: Math.max(y, blanco.base + r * 0.75), t, r, k });
+  if (blanco.huecos.length > HUECOS) blanco.huecos.splice(Math.max(0, blanco.huecos.findIndex(h => h.k !== 3)), 1);   // (el abierto no se olvida: por ahi se pasa)
+}
+const enHueco = (h, x, y, m) => { const dy = y - h.y; return Math.hypot(x - h.x, dy < 0 ? dy / BL.VANO_Y : dy) <= h.r * m; };
+/** ¿Una bomba que estalla en (x, y) atraviesa el buque? No en las maquinas (el medio) por debajo de la cubierta. */
+export function atraviesaEn(x, y) {
+  const D = piezasDe(blanco.nombre, blanco.clase); return !(zonaEn(x) === 'centro' && y < blanco.base + Math.min(6, D.cub * BL.LEN / D.E) + 1);   // (6: el Invincible es tan alto que la cubierta le queda a 25)
+}
+/** LO QUE LE HACE AL CASCO algo que revienta ahi: 'bomba' (`r`: su `vano`), 'exocet' o 'avion'. Deja un agujero ciego (k 2) o uno abierto (k 3). */
+export function golpeaCasco(x, y, que, t, r = 6.6) {
+  const E = Math.sqrt(BL.LEN / BL.LEN_BASE), previo = blanco.huecos.find(h => h.k === 2 && enHueco(h, x, y, 1.15)), practica = que === 'bomba' && blanco.unGolpe, abre = que === 'exocet' || !!previo || practica ||   // (el casco viejo del tutorial: lo atraviesa siempre, y ancho)
+     (que === 'bomba' && atraviesaEn(x, y));
+  if (que !== 'avion') blanco.paso = abre;
+  if (!abre) { anotaHueco(x, y, 2, t, que === 'avion' ? 0.85 : 1); return false; }
+  const R = que === 'exocet' ? 6.9 * E : que === 'avion' ? BL.VANO_AVION : practica ? BL.VANO_PRACTICA : r;
+  if (previo) { previo.k = 3; previo.r = Math.max(R, previo.r + 1.4); previo.y = Math.max(previo.y, blanco.base + 1 + previo.r * BL.VANO_Y); return true; }
+  blanco.huecos.push({ x, y: Math.max(y, blanco.base + 1 + R * BL.VANO_Y), t, r: R, k: 3 });
+  if (blanco.huecos.length > HUECOS) blanco.huecos.splice(Math.max(0, blanco.huecos.findIndex(h => h.k !== 3)), 1);
+  return true;
+}
+/** ¿Hay PASO en (x, y)? Adentro de un agujero abierto, con un poco de margen; y si arriba quedan menos de 2 de chapa, tambien por ahi. */
+export const pasoEn = (x, y) => blanco.huecos.some(h => h.k === 3 && (enHueco(h, x, y, BL.VANO_MARGEN) || (y > h.y && Math.abs(x - h.x) <= h.r && h.y + Math.sqrt(h.r * h.r - (x - h.x) ** 2) + 2 >= blanco.base + altoEn(x))));
+/** UN GOLPE QUE ROMPE COSAS en (x, y): `que`, ver data/piezas_buque.js ROMPE_R. */
+export function rompeBuque(x, y, que) {
+  if (blanco.tipo !== 'buque') return 0; const D = piezasDe(blanco.nombre, blanco.clase), e = BL.LEN / D.E;
+  return rompe(blanco.rotas, D, (x - BL.X) / e, (y - blanco.base) / e, que, run.t);
+}
+/** La altura (del mundo) donde se corta lo que hay en (x, y) si es una pieza —un palo, un radar, la chimenea—, o -1 si es el buque macizo. */
+export function corteEn(x, y) {
+  if (blanco.tipo !== 'buque') return -1; const D = piezasDe(blanco.nombre, blanco.clase), e = BL.LEN / D.E, c = enPieza(blanco.rotas, D, (x - BL.X) / e, (y - blanco.base) / e); return c < 0 ? -1 : blanco.base + c * e;
+}
+/** Que pieza rompio recien el golpe en (x, y) —'palo' | 'radar' | 'chimenea' | 'grua' | 'carga' (un contenedor)—, o null. */
+export function piezaRota(x, y) {
+  if (blanco.tipo !== 'buque') return null; const D = piezasDe(blanco.nombre, blanco.clase), e = BL.LEN / D.E; return queRompio(blanco.rotas, D, (x - BL.X) / e, (y - blanco.base) / e, run.t);
+}
+/** UN BALAZO en (x, y): suma en su zona del casco (cada 5 u a lo largo, 2 de alto). `d` = golpes de 20 mm. Tiene techo por construccion. */
+export function anotaBalazo(x, y, d, t) {
+  const c = Math.floor((x - BL.X + BL.LEN / 2) / ZONA_U), h = altoEn(x), z = c * 2 + (y > blanco.base + h * 0.5 ? 1 : 0);
+  let b = blanco.balazos.find(q => q.z === z);
+  if (!b) blanco.balazos.push(b = { z, x, y, d: 0, t, t0: t, tS: -1, s: 211 + z * 53, hoyos: [], n: 0 });
+  b.x += (x - b.x) * 0.2; b.y += (y - b.y) * 0.2; b.t = t;
+  const antes = b.d; b.d = Math.min(1, b.d + POR_BALA * Math.min(3, d)); if (antes < 0.4 && b.d >= 0.4) b.tS = t;
+  const i = (b.n++ % HOYOS) * 2; b.hoyos[i] = x; b.hoyos[i + 1] = y;
+}
 
 /** EL RADAR DEL BUQUE (PLAN_DEFENSAS_BUQUE, el 909 del Sea Dart): cuanto carga la barra del radar
  *  cuando subis CERCA de un buque que tiene Sea Dart (1 = como siempre). Con todos sus 909 FUERA —o su
@@ -157,7 +234,7 @@ export function radarBuque() {
 
 /** HASTA DONDE VIVE UNA BALA: 240 como siempre; con el buque a tiro, hasta pasar su casco. Lo leen la
  *  colision (el prune) y el dibujo de las trazadoras. */
-export const balaTope = () => sistemasATiro() ? Math.max(240, blanco.z + 6) : 240;
+export const balaTope = () => cascoATiro() ? Math.max(240, blanco.z + 6) : 240;
 
 /** Altura del casco (unidades de mundo, sobre la flotacion) en la coordenada lateral `x`, o -1 si
  *  `x` cae fuera de la eslora. Sale del perfil medido de la hoja horneada: pega donde se ve casco. */
@@ -165,7 +242,8 @@ export function altoEn(x) {
   const u = (x - (BL.X - BL.LEN / 2)) / BL.LEN;
   if (u < 0 || u >= 1) return -1;
   const p = PERFIL[blanco.clase];
-  return p[Math.min(p.length - 1, Math.floor(u * p.length))] * BL.LEN;
+  const h = p[Math.min(p.length - 1, Math.floor(u * p.length))] * BL.LEN; if (!blanco.rotas.length) return h;
+  const D = piezasDe(blanco.nombre, blanco.clase), e = BL.LEN / D.E; return altoRoto(blanco.rotas, D, (x - BL.X) / e, h / e, run.t) * e;   // (sin el palo, por ahi se pasa)
 }
 
 /** En que parte del casco cae `x`: 'centro' (la zona de maquinas, el blanco marcado) o 'extremo'. */

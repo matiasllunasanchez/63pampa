@@ -19,6 +19,7 @@ const PQ = { x: 0, y: 0, k: 0 };   // (21/12) el punto proyectado de las lomas, 
 import { bendW, paredH } from '../core/zigzag.js';
 import { colinaH, ruido } from '../core/tierra.js';
 import { esTierraEn, rampaTierra, islaEn, sueloEn, orillaS, ladoEn } from '../core/geografia.js';
+import { lomas } from '../core/suelo_tiro.js';
 import { theme } from './theme.js';
 import { caraLadera, tierraArriba, mez } from './paredes.js';
 import * as veg from './vegetacion.js';
@@ -73,6 +74,12 @@ export function tierraAdentro(x, wz, costa) {
   }
   return esTierraEn(x, wz) ? 1 : 0;
 }
+
+// LA ALTURA DE LA LOMADA EN UN PUNTO, para los tiros (24/12, core/suelo_tiro.js): la misma cuenta de `techoColinasCol`
+lomas.alto = (x, wz) => {
+  const rampa = rampaTierra(wz); if (rampa <= 0.01 || islaEn(wz) || paredH(wz, x < 0 ? -1 : 1) > 0) return 0;
+  const t = tierraAdentro(x, wz, sueloEn(wz) === 'coast'); return t > 0 ? colinaH(x, wz) * rampa * t : 0;
+};
 
 // EL CUADRO SE PINTA POR TRAMOS DE PROFUNDIDAD (30/9). Las lomadas van despues del suelo, pero las
 // ISLAS (render/islas.js) se dibujan mas tarde, despues del buque: una isla a un kilometro pintaba su

@@ -7,6 +7,8 @@
 // salteaban y sonaban a pleno: el radar, las pantallas, el Exocet, la voz—, y no habia nada que hiciera
 // lugar. Ahora todo sale por un GRUPO, y cuando el radar te esta mirando los demas se corren.
 
+import { TIRO_SON } from './tiro_son.js';
+
 /** CUANTO SUENA CADA GRUPO: multiplica el volumen propio de cada sonido (`v` en data/sfx.js). La musica
  *  multiplica el volumen base de cada pista (audio.js). */
 // EL BALANCE MEDIDO (21/11, el autor: "analiza la relacion del volumen de las cosas del juego y ajustalo"): ffmpeg
@@ -52,6 +54,7 @@ export const BUS_DE = {
   engN: 'vuelo', engN2: 'vuelo', turbo: 'vuelo', abInicio: 'vuelo', abSostenido: 'vuelo', lv1: 'vuelo',
   waterNear: 'vuelo', waveFly: 'vuelo', graze: 'vuelo', swoosh: 'vuelo',
   ambRain: 'ambiente', ambStorm: 'ambiente', olaGigante: 'ambiente', truenoDoble: 'enemigo', truenoLargo: 'enemigo', truenoCorto: 'enemigo', ambWarFar: 'ambiente', ambWarNear: 'ambiente', ambWind: 'ambiente',
+  ...Object.fromEntries(Object.entries(TIRO_SON).map(([k, d]) => [k, d.bus])),   // (24/12: data/tiro_son.js)
   exXheavy: 'enemigo', exHeavy: 'enemigo', exHeavyDist: 'enemigo', exMedium: 'enemigo', exSmall: 'enemigo', exXsmall: 'enemigo', copo: 'enemigo', deathPlane: 'enemigo',
   lanzaMisil: 'enemigo', balasCerca: 'enemigo', agua0: 'enemigo', agua1: 'enemigo', aguaColumna: 'enemigo', splashGrande: 'enemigo', splashSeco: 'enemigo', splashA: 'enemigo', splashB: 'enemigo', chapa0: 'enemigo', chapa1: 'enemigo', chapa2: 'enemigo', chapa3: 'enemigo',
   radarAzul: 'atencion', radarDetecta: 'atencion', radarVerde: 'atencion', radarVerdeInicio: 'atencion',

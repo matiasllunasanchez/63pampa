@@ -69,6 +69,7 @@ import { NOCHE } from '../data/noche.js';
 import { formationSlots, puestoFormacion } from '../core/squad.js';
 import { PLANE_SCALE, navPrev } from './plane.js';
 import { SHIP_CLASS } from '../data/ships.js';
+import { vistoEnElCasco } from './incendio.js';
 import { edificioNuevo, dibujaEdificio, giroDe, restoNuevo } from './edificios_nuevos.js';
 import { hitbox, aEscala, partes, planeBox, hullReach, HULL_Y, SOLDIER, globoY, POSTE, radioPartes } from '../core/hitbox.js';
 import { inBank, fogVis, fogTop, fogFade, alfaCielo } from '../systems/fog.js';
@@ -1260,8 +1261,10 @@ export function drawPiques() {
   dibujaImpactos();   // (23/12, UPGRADE: los chispazos de las balas en la chapa — render/fuego_nuevo.js)
   const C = PIQUE;
   for (let i = piques.length - 1; i >= 0; i--) {
-    const p = piques[i], edad = run.t - p.t0, vida = C.VIDA * (0.7 + 0.3 * p.alto), z = p.wz - run.dist;
-    if (edad < 0 || edad > vida || z < 2) { piques.splice(i, 1); continue; }
+    const p = piques[i], edad = run.t - p.t0, vida = C.VIDA * (0.7 + 0.3 * p.alto);
+    if (p.ola) p.wz = run.dist + p.ola.z + p.dz;   // (24/12: el que dio en una ola viaja con ella)
+    const z = p.wz - run.dist;
+    if (edad < 0 || edad > vida || z < 2 || p.ola && !(p.ola.z > 2)) { piques.splice(i, 1); continue; }
     const s = proj(p.x, p.y0, z), k = s.k;
     if (s.x < -40 || s.x > W + 40) continue;
     const u = edad / vida, t = Math.min(1, edad / C.SUBE), sube = 1 - (1 - t) * (1 - t);   // sale rapido y frena
@@ -3455,6 +3458,7 @@ function dibujarAro(o) {
 }
 
 function dibujarObstaculo(o) {
+  if (upgrade('explosiones') && !(o = vistoEnElCasco(o))) return;   // (23/12: lo que revienta en el buque, a la distancia a la que se dibuja el buque)
   if (o.type === 'fauna') return dibujarFauna(o);   // (4/12: la ballena y el delfin, render/fauna.js)
   if (o.type === 'aro') return dibujarAro(o);
   if (o.type === 'jiron') return dibujarJiron(o);   // (6/12, PRUEBA ARO_TELA)       // (4/12: los aros de VIENTOS · DESTREZA, systems/aros.js)

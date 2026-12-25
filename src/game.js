@@ -153,17 +153,18 @@ import { resetRecibe } from './core/recibe.js';
 import { drawRecibe } from './render/recibe.js';
 import { BL as BL_BLANCO, FASE_ESCAPE, SENAS, CIELO_VUELTA, CAP } from './data/blanco.js';
 import { esDisparo } from './core/esquive.js';   // (5/12: la vida del Exocet pilotable)
-import { EYEC_KM_CASA, EYEC_KM_ISLA, PARTS_FONDO_A, CAIDA, OLA_GIGANTE, ARRASTRE, EXO_PIL } from './data/tuning.js';
+import { EYEC_KM_CASA, EYEC_KM_ISLA, PARTS_FONDO_A, CAIDA, OLA_GIGANTE, ARRASTRE, EXO_PIL, EXO_ALARMA } from './data/tuning.js';
 import { conBombaCentral, bombasDe, bombasTope, tanquesDe, COLGADO_MAX, cargaDe, CARGAS_ELEGIBLES, CARGA_ELEGIBLE_DESDE, CARGA_BASE, cargaParaAvion, EXOCET_ALCANCE_KM, capasDe, capasAvion } from './data/cargas.js';
 import { AUDIO_BLOQUEADO } from './data/sonido.js';
 import { bingoKm, gastoKm, capacidadKm, colgadoDe, velRelativa, estadoTanque, proximoPilon, kmALitrosTanque } from './core/nafta.js';
 import { trayectoria } from './core/balistica.js';
-import { blanco, balaTope, cajaSistema, sistemasATiro, altoEn, zVista } from './core/blanco.js';
+import { blanco, balaTope, cajaSistema, sistemasATiro, altoEn, zVista, cuentaGolpe } from './core/blanco.js';
 import { drawTrayectoria, drawLineaExocet } from './render/trayectoria.js';
 const BL_ALT_IDEAL = BL_BLANCO.ALT_IDEAL;
 import { drawBlanco, drawBlancoHud, SEMAFORO } from './render/blanco.js';
 import { precalentaBuques } from './render/buques_nuevos.js';
 import { letreros } from './core/letrero.js';
+import * as guiaBomba from './core/guia_bomba.js';   // (24/12) por que se erro la bomba, y que corregir en el tutorial
 import { drawLetrero, letreroCaja } from './render/letrero.js';
 import { seTocan, lugarLibre } from './core/hueco.js';
 import { radarTotal, ROTULO, ROTULO_T, ROTULO_RELEVO, ROTULO_RELEVO_SUB, ROTULO_ESCAPE, ROTULO_PAR, ROTULO_PAR_SUB } from './render/rotulo.js';
@@ -304,7 +305,8 @@ import * as moves from './systems/moves.js';
 import * as squad from './systems/squad.js';
 import { voces } from './core/voces.js';
 import { VOCES } from './data/voces.js';
-import { vozPiloto, vozPilotoNivel, interruptor } from './systems/audio.js';
+import { vozPiloto, vozPilotoNivel, interruptor, chapaPerforada, tiroSuena, tirosCallan } from './systems/audio.js';
+import { TIRO_SON_ON } from './data/tiro_son.js';
 // TRAMOS (docs/sistemas/SPEC_TRAMOS.md): el guion de spawn por mision. El orquestador le pasa
 // la lista al empezar la corrida y despacha su radio; el sembrador y LA COLA la leen.
 import * as tramos from './systems/tramos.js';
@@ -2232,7 +2234,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     let kRojo = 0;        // LA CHANCHA AL ROJO: cuanto cuesta cada km del transito (0 = sin calcular todavia)
     // el relevo en curso viene de un CHOQUE CON EL BUQUE en el cruce: al terminar, re-encare
     let reencareTrasChoque = false;
-    let cicloSigueTrasRelevo = false;   // (CICLO: al terminar el relevo, el blanco siguiente en vez del mismo buque)
+    let choqueCiclo = false;   // …y en el CICLO: el que sigue lo ataca de nuevo (blancoSys.ataqueNuevo)
     /** El toque que suelta la sonda: un FLANCO de izquierda, derecha o abajo (ver chancha.tick). */
     let tironAntes = false;
     function tironSonda() {
@@ -4549,7 +4551,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       exoPil = { t: 0, zona: (Math.random() * EXO_PIL.ZONAS.length) | 0, fuel0: run.fuel, spd0: run.spd,
         x0: plane.x, y0: plane.y, z0: Math.max(1, bl.z - PZ), cine: false, techo: false };
       run.exoPil = true; run.mslCd = 0.5; run.cargaBomba = 0;
-      exoPil.golpes = 0; exoPil.golpeT = -9;
+      exoPil.golpes = 0; exoPil.golpeT = -9; run.exoGolpes = 0; run.exoGolpeT = -9; run.exoSem = (run.t * 977) | 0;   // (run.exo*: lo dibujan render/exocet_dano.js y la alarma del HUD)
       run.exoVelX = EXO_PIL.VEL_X; run.spd *= EXO_PIL.VEL_X;   // (sale ya al doble: no tiene que acelerar)
       plane.y = Math.max(2, plane.y); plane.vy = 0;
       beep(90, 0.12, 'square', 0.05, 55); boom(0.04, true);
@@ -4819,6 +4821,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     }
     /** Un cuadro de vuelo del misil (despues de flightSystem): el piso de velocidad, la nafta roja y el techo. */
     function pasoExoPil(dt) {
+      pasoExoAlarma();
       const e = exoPil; e.t += dt;
       // NADIE LO PERSIGUE DE ATRAS (el autor: "al exocet no le disparaban sidewinders, solo de frente de ultima esquivar, los
       // que estan atras no"): lo que venia de cola —Sidewinder, ADEN— se apaga; lo del buque, de frente, sigue
@@ -4871,10 +4874,9 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       e.golpeT = run.t;
       run.shake = Math.min(7, run.shake + 2.4); run.hurtT = 0.6;
       if (!sfxOne('exSmall')) boom(0.14);
-      const s = proj(plane.x, plane.y, PZ);
-      for (let i = 0; i < 10; i++) parts.push({ x: s.x, y: s.y, vx: (Math.random() - 0.5) * 160, vy: (Math.random() - 0.7) * 120,
-        life: 0.25 + Math.random() * 0.3, c: i % 2 ? '#ffd27a' : '#ff7a2a', r: 1 + Math.random() });
-      { const sp = proj(plane.x, plane.y, PZ); golpeTexto(sp.x, sp.y - 14, T('exo_golpe', { n: EXO_PIL.VIDA - e.golpes }), P.warn); }   // (15/12: junto al misil)
+      // (24/12, el autor: "los textos de LE DIERON AL EXOCET NO VAN": el golpe se ve en el misil y suena el error de las fallas del avion)
+      run.exoGolpes = e.golpes; run.exoGolpeT = run.t; if (e.golpes === 1) run.exoT1 = run.t;
+      exoAlarma();
       return true;
     }
     /** El misil termina (pego, erro, se quedo seco o choco): vuelve el avion, por encima del buque si esta encima. */
@@ -4883,9 +4885,12 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     // es asi"): el que pega con el SE NO devuelve el avion — la camara queda donde murio el misil, sube por encima del casco
     // y mira el estallido y la pasada de los A-4 hasta el recuento (exoSaleT). Sin avion, sin mando, sin fundido.
     let exoMira = null;   // { x, y } la camara sola, despues del impacto
+    /** El error de las fallas del avion, bajo y siempre igual; con dos y con un golpe de resto se repite, cada vez mas seguido (24/12, EXO_ALARMA). */
+    function exoAlarma() { const d = sfxSrc(FALLA_ALERTA.SFX); exoPil.suenaT = run.t; if (d) sfxOne(FALLA_ALERTA.SFX, d.v * EXO_ALARMA.VOL); }
+    function pasoExoAlarma() { if (!exoPil || !exoPil.golpes || S.state !== 'play') return; const cada = EXO_ALARMA.REPITE[EXO_PIL.VIDA - exoPil.golpes]; if (cada && run.t - exoPil.suenaT >= cada) exoAlarma(); }
     function terminarExoPil(motivo, causa) {
       const e = exoPil; if (!e) return;
-      exoPil = null; run.exoPil = false; run.exoVelX = 1; run.exoFin = motivo + (causa ? ':' + causa : '');
+      exoPil = null; run.exoPil = false; run.exoGolpes = 0; sfxStop(FALLA_ALERTA.SFX, 0.1); run.exoVelX = 1; run.exoFin = motivo + (causa ? ':' + causa : '');
       exoCerro = true;   // (el final del Exocet: sin radio de defensas — radioSistemas)
       // (el que no llego —derribado, contra el agua o un obstaculo, o seco— es un Exocet errado: mismo castigo)
       if (motivo === 'choque' || motivo === 'seco') {
@@ -4910,7 +4915,10 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         run.dist = Math.max(run.dist, objectiveDist + 1);
         missiles.length = 0; run.detection = 0;
       }
-      plane.y = bl.on ? Math.max(e.y0, bl.base + Math.max(0, altoEn(e.x0)) + 4) : e.y0;
+      // (24/12: el que pego cruza el buque enseguida y sin tocar nada baja unos metros y se corre: el margen es sobre lo mas alto de ALREDEDOR,
+      // no solo de esa linea — si no, chocaba solo contra el buque que acababa de hundir. "Luego mi avion pasa por encima")
+      const alto = !bl.on ? 0 : motivo === 'pego' ? Math.max(0, ...[-12, -9, -6, -3, 0, 3, 6, 9, 12].map(d => altoEn(e.x0 + d))) + 5 : Math.max(0, altoEn(e.x0));
+      plane.y = bl.on ? Math.max(e.y0, bl.base + alto + 4) : e.y0;
       fadeT = EXO_PIL.FADE;
       if (motivo === 'erro' && libro && !libro.tut) die('death_exocet_errado');
     }
@@ -6976,7 +6984,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     // LOS ROTULOS DE LA QUE ERRO, AL CENTRO (19/12, el autor via DEMO: "tiene que cruzar el medio de la pantalla"; en el cartel de
     // al lado no se entendia que habia pasado). Ocultos desde el 8/10, vuelven donde sale ¡LE DISTE Y EXPLOTÓ!. Van mas rapido
     // que un rotulo comun para terminar antes del negro: medido, de la larga al fundido hay 2,6 s o mas, y del ¡LE ERRASTE!, 1,4
-    const ERRASTE_VEL = 1.35;
+    const ERRASTE_VEL = 1;   // (24/12: era 1,35; ahora lleva el porque debajo y hay que leerlo)
     const errasteDura = () => ROTULO_T / ERRASTE_VEL * 1000;   // (ms)
     /** Hasta cuando (performance.now) lo cuentan los rotulos del tiro; 0 = ninguno. */
     const falloHasta = () => Math.max(tiroSec ? tiroSec.hasta : 0, errarT0 >= 0 ? errarT0 + errasteDura() : 0);
@@ -7015,14 +7023,14 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     const PROXIMO_HASTA = 0.4;   // la parte del tramo hasta la que tiene sentido
     function letrerosVuelo() {
       const ahora = performance.now() / 1000, pon = l => letreros.pon(l, ahora);
-      if (S.state !== 'play' && S.state !== 'relevo') { letreros.limpia(); for (const k in letT0) letT0[k] = -1; letRelevo = null; return; }
+      if (S.state !== 'play' && S.state !== 'relevo') { letreros.limpia(); for (const k in letT0) letT0[k] = -1; letRelevo = null; tiroResuelve(false, true); return; }
       const arranca = (k, t0) => { if (t0 < 0) { letT0[k] = -1; return false; } if (t0 === letT0[k]) return false; letT0[k] = t0; return true; };
       const enVuelo = S.state === 'play';
       if (!enVuelo) { for (const id of ['escapa', 'momentum', 'radar']) letreros.quita(id); if (!(tiroSec && tiroSec.acierto && performance.now() < tiroSec.hasta)) letreros.quita('tiro'); }
       if (arranca('rasante', rotuloT0)) pon({ id: 'rasante', txt: T('rot_rasante'), logo: true, dura: ROTULO_T });
       if (arranca('radar', radarT0)) pon({ id: 'radar', txt: T('radarEntra'), dura: radarTotal(world.ESC_BARRE), barre: world.ESC_BARRE });
       if (arranca('momentum', momT0)) pon({ id: 'momentum', txt: T('rot_mom1'), estilo: 'momentum', tam: ROTULO_PAR, sobrecarga: momNivel === 2 ? T('rot_momMax') : null, dura: ROTULO_T });
-      if (arranca('errar', errarT0)) pon({ id: 'tiro', estilo: 'rojo', tam: ROTULO_ESCAPE, txt: T('rot_erraste'), dura: ROTULO_T / ERRASTE_VEL });
+      if (arranca('errar', errarT0)) pon({ id: 'tiro', estilo: 'rojo', tam: ROTULO_ESCAPE, txt: T('rot_erraste'), sub: ultMotivo ? T(ultMotivo) : null, dura: ROTULO_T / ERRASTE_VEL, suena: ['tiroErro'] });
       // (19/12) la que se paso todavia viene cayendo: primero donde cayo, despues el ¡ESCAPA!
       if (escapaT0 >= 0 && letT0.escapa < 0 && tiroSec && !tiroSec.acierto && !tiroSec.cayo && pmissiles.includes(tiroSec.pm) && tiroSec.pm.z < 9999) escapaT0 = Math.max(escapaT0, performance.now() + 20);
       if (escapaT0 < 0 || escapaT0 <= performance.now()) if (arranca('escapa', escapaT0)) {
@@ -7044,6 +7052,9 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         }
       } else letRelevo = null;
       drawLetrero(letreros.paso(ahora));
+      // (24/12, data/tiro_son.js) el sonido entra en el cuadro en que se ve su cartel, una sola vez aunque el cartel vuelva; y lo de antes (la explosion, la
+      // chapa) suena solo si el cartel no puso el suyo
+      { const l = letreros.ahora(); let ya = false; if (l && l.suena) { ya = tiroSuena(l.suena[0], l.suena[1]); l.suena = null; } tiroResuelve(ya); }
     }
     /** El rotulo grande que esta cruzando: la franja { y0, y1 } de pantalla que ocupa, o null (el ESQUIVADO se corre de ahi). */
     function rotuloFranja() {
@@ -7054,29 +7065,59 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     // COMO SALIO LA BOMBA, EN DOS MENSAJES (19/12, el autor via DEMO: "son diferentes momentos de texto, el primero te dice si le
     // pegaste o no… y luego en otro mensaje similar, el restante"): ¡IMPACTÓ! o ¡NO IMPACTÓ! con el porque chico, y despues que paso.
     // `tiroSec`: la bomba que se esta contando { pm, acierto, hasta (performance.now) }
-    const TIRO_T = { UNO: 1, UNO_SUB: 1.2, DOS: 1.3, DOS_SUB: 1.6 };   // s de cada uno, con la entrada y la salida
+    const TIRO_T = { UNO: 1, UNO_SUB: 1.2, DOS: 1.3, DOS_SUB: 1.6, ERRO: 2.3 };   // s de cada uno, con la entrada y la salida
     let tiroSec = null;
+    // POR QUE SE ERRO (24/12): el motivo del ultimo ¡LE ERRASTE! (clave de texto) — lo lee tambien la OTRA PASADA del tutorial
+    let ultMotivo = null, sinMira = false, sinPrepAntes = 0, vioVerde = false, altUlt = 0;   // (vioVerde: la mira llego a ponerse verde en esta pasada; altUlt: 1 = venia bajo, -1 = alto)
+    /** Pasó sin que se viera caer una bomba: no la solto (o apreto sin la mira). Si la solto y todavia viene cayendo, no se inventa el motivo. */
+    const noSolto = () => blanco.dicho.sali ? null : sinMira ? 'rot_sinMira' : !vioVerde && altUlt > 0 ? 'rot_ibasBajo' : !vioVerde && altUlt < 0 ? 'rot_ibasAlto' : 'rot_sinSoltar';   // (sin verde no hubo cuando soltarla: el error fue la altura)
+    /** APRETAR SIN LA MIRA, con el buque cerca: la bomba no sale y se dice por que (antes, solo el SIN PREPARAR del estante). */
+    function stepSinMira() {
+      { const h = blancoSys.hud(); if (h && h.enAtaque && blanco.z - PZ < 900) { if (h.listo) vioVerde = true; altUlt = blanco.buenaAlt ? 0 : h.alt || 0; } }
+      const sp = run.sinPrep || 0, apreto = sp > sinPrepAntes; sinPrepAntes = sp;
+      if (!apreto || run.secundaria === 'tanque' || !(run.msl > 0) || cargaDe(cfg.carga).exocet) return;
+      const h = blancoSys.hud();
+      if (!h || !h.enAtaque || blanco.z - PZ > guiaBomba.GUIA.DESDE) return;
+      sinMira = true;
+      if (libro && libro.tut) { const av = avisosMision(); if (av) avisar(av, 'bl_errMira'); return; }   // (en el tutorial lo dice Pichón)
+      letreros.pon({ id: 'tiro', estilo: 'rojo', tam: ROTULO_ESCAPE, txt: T('rot_noSalio'), sub: T('rot_sinMira'), dura: TIRO_T.DOS_SUB, suena: ['tiroNoSalio'] }, performance.now() / 1000);
+    }
+    // EN EL TUTORIAL, CON LA MIRA EN VERDE EL TIEMPO SE FRENA (24/12, el autor: "ser mas didactico o quiza relentizar el tiempo"), hasta que la
+    // suelta. Lo que hay que hacer lo dice la radio (`avisos` de data/tutorial.js), no un texto flotante
+    let guiaK = 1;
+    function stepGuia(raw) {
+      const verde = S.state === 'play' && !!(libro && libro.tut) && !dlgPausa && !tempo.active() && runClimax() === 'suelta' && run.msl > 0 && !!(blancoSys.hud() || {}).listo;
+      const meta = verde ? guiaBomba.GUIA.LENTO : 1, paso = raw / guiaBomba.GUIA.ENTRA * (1 - guiaBomba.GUIA.LENTO);
+      guiaK = guiaK < meta ? Math.min(meta, guiaK + paso) : Math.max(meta, guiaK - paso);
+      return guiaK;
+    }
     function tiroDice(r) {
       const ahora = performance.now(), vivo = !!tiroSec && ahora < tiroSec.hasta;
-      const dice = (txt, estilo, dura, sub) => {
-        letreros.pon({ id: 'tiro', estilo, tam: txt === 'rot_noImpacto' ? ROTULO_PAR : ROTULO_ESCAPE, txt: T(txt), sub: sub ? T(sub) : null, dura }, ahora / 1000);
+      const dice = (txt, estilo, dura, sub, suena) => {   // (`suena`: [resultado, golpe en el casco], data/tiro_son.js)
+        letreros.pon({ id: 'tiro', estilo, tam: txt === 'rot_noImpacto' ? ROTULO_PAR : ROTULO_ESCAPE, txt: T(txt), sub: sub ? T(sub) : null, dura, suena }, ahora / 1000);
         tiroSec.hasta = Math.max(tiroSec.hasta, ahora) + dura * 1000;
       };
-      if (r.k === 'itb') { if (vivo) letreros.quita('tiro'); tiroSec = { pm: null, acierto: true, hasta: ahora }; dice('rot_impactoExo', 'verde', TIRO_T.DOS); return; }
+      if (r.k === 'itb') { if (vivo) letreros.quita('tiro'); tiroSec = { pm: null, acierto: true, hasta: ahora }; dice('rot_impactoExo', 'verde', TIRO_T.DOS_SUB, 'rot_subArde', ['tiroExocet']); return; }
       // LO QUE LLEGA DESPUES, de la misma bomba: donde cayo la que no le pego, o la que estallo tarde
-      if (r.k === 'cayo') { if (tiroSec && tiroSec.pm === r.pm) { tiroSec.cayo = true; dice(r.tierra ? 'rot_enTierra' : 'rot_alAgua', 'gris', TIRO_T.DOS); } return; }
-      if (r.k === 'estallaTarde') { if (!tiroSec) tiroSec = { pm: null, acierto: true, hasta: 0 }; dice('rot_estallo', 'verde', TIRO_T.DOS); return; }
+      if (r.k === 'cayo') { if (tiroSec && tiroSec.pm === r.pm && !tiroSec.cayo) { tiroSec.cayo = true; dice(r.tierra ? 'rot_enTierra' : 'rot_alAgua', 'gris', TIRO_T.DOS); } return; }
+      if (r.k === 'estallaTarde') { if (!tiroSec) tiroSec = { pm: null, acierto: true, hasta: 0 }; { const c = cuentaGolpe('estallaTarde'); dice(c.txt, c.estilo, TIRO_T.DOS_SUB, c.sub, ['tiroEstallo']); } return; }
       const erro = r.k === 'larga' || r.k === 'corta' || r.k === 'costado';
       // otra bomba mientras se cuenta una: solo la pisa si esta le pego y la de antes no
       if (vivo && (tiroSec.acierto || erro)) return;
       if (vivo) letreros.quita('tiro');
       tiroSec = { pm: r.pm, acierto: !erro, hasta: ahora };
-      if (erro) { dice('rot_noImpacto', 'rojo', TIRO_T.UNO_SUB, 'rot_' + r.k); return; }   // (CAYÓ AL AGUA, cuando cae: 'cayo')
-      dice('rot_impacto', 'verde', TIRO_T.UNO);
-      if (r.k === 'explota') dice('rot_estallo', 'verde', TIRO_T.DOS);
-      else if (r.k === 'atraviesa') dice('rot_atraveso', 'rojo', TIRO_T.DOS_SUB, 'rot_alAgua');
-      else if (r.k === 'falla') dice('rot_noEstallo', 'rojo', TIRO_T.DOS);
-      else if (r.k === 'fallacaida' || r.k === 'dormida') dice('rot_noEstallo', 'rojo', TIRO_T.DOS_SUB, 'rot_masAlto');
+      // ¡LE ERRASTE! y, en blanco debajo, que paso (24/12, el autor: "Le erraste es el principal", "y debajo el texto blanco de qe sucedio"). El
+      // CAYÓ AL AGUA que venia despues ya no va: lo cuenta el motivo. Los tanques y lo que se guia solo siguen con ¡NO IMPACTÓ!
+      if (erro && r.pm && !r.pm.tanque && !r.pm.guia && !r.pm.exocet) { ultMotivo = guiaBomba.motivo(r.k, r.pm.como); dice('rot_erraste', 'rojo', TIRO_T.ERRO, ultMotivo, ['tiroErro']); tiroSec.cayo = true; return; }
+      if (erro) { dice('rot_noImpacto', 'rojo', TIRO_T.UNO_SUB, 'rot_' + r.k, ['tiroNoImpacto']); return; }   // (CAYÓ AL AGUA, cuando cae: 'cayo')
+      // ¡IMPACTÓ! y despues que paso, con el porque en blanco debajo (24/12, el autor: "NO ESTALLO (quedo dentro del buque) o sino NO ESTALLO
+      // (atravezó el buque y cayo al mar)"): core/blanco.js `cuentaGolpe`
+      const est = blanco.tipo === 'estructura', cg = cuentaGolpe(r.k, blanco.hundido, est, blanco.paso, r.pieza);
+      // EL SONIDO ENTRA CON EL ¡IMPACTÓ! (24/12, el autor: "lo empezaria cuando aparece el IMPACTO o NO IMPACTO"); la tardia solo golpea: revienta con su ¡ESTALLÓ!
+      const son = [r.k === 'explota' ? (r.exo ? 'tiroExocet' : 'tiroEstallo') : r.k === 'seco' ? 'tiroVacio' : r.k === 'tarde' ? null : 'tiroNoEstallo',
+        est || r.k === 'explota' || r.k === 'seco' ? null : r.k === 'atraviesa' ? 'cascoPaso' : 'cascoDentro'];
+      if (cg) { dice('rot_impacto', 'verde', TIRO_T.UNO, null, son); dice(cg.txt, cg.estilo, TIRO_T.DOS_SUB, cg.sub); }
+      else dice('rot_impacto', 'verde', TIRO_T.UNO_SUB, r.k === 'seco' ? 'rot_subVacio' : est ? 'rot_subAdentroE' : 'rot_subAdentro', son);
       // ('tarde': el segundo, recien si estalla a la vista; 'seco', el tanque vacio: le pego y nada mas)
     }
     let escapaT0 = -1;   // el rotulo LE DISTE! ESCAPA YA! (cuando arranco, performance.now; -1 = no)
@@ -7084,9 +7125,16 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     // LA BOMBA QUE PEGA Y NO EXPLOTA (17/12, el autor via DEMO: "el dud es invisible"): systems/blanco.js deja `impacto` en
     // el blanco; aca suena el golpe de chapa y tiembla (los carteles: `tiroDice`)
     let impVisto = 0;
-    function golpeSinEstallar(im) {
-      if (!sfxOne('chapa' + ((Math.random() * 4) | 0), 1, true)) beep(1400, 0.08, 'square', 0.06, -600);
+    let chapaPend = null;   // (24/12, data/tiro_son.js) la chapa de antes espera a ver si el cartel trae su golpe
+    function chapaSuena() {
+      if (blanco.tipo === 'estructura') { if (!sfxOne('chapa' + ((Math.random() * 4) | 0), 1, true)) beep(1400, 0.08, 'square', 0.06, -600); }
+      else chapaPerforada(Math.max(0.5, Math.min(1, 1.15 - blanco.z / 900)));   // (23/12: la chapa que se perfora)
       setTimeout(() => { if (!paused) beep(58, 0.35, 'sine', 0.1, -22); }, 260);
+    }
+    /** Ya salieron los carteles del cuadro: lo de antes suena solo si el del resultado no puso el suyo. */
+    function tiroResuelve(ya, sinCartel) { if (chapaPend && !ya) chapaSuena(); chapaPend = null; blancoSys.explotaResuelve(ya, sinCartel); }
+    function golpeSinEstallar(im) {
+      if (TIRO_SON_ON) chapaPend = im; else chapaSuena();
       if (im.pasa) setTimeout(() => { if (!paused) sfxOne('aguaColumna', 1, true); }, 800);   // (la que lo atraveso: el agua del otro lado, con la columna)
       run.shake = Math.min(8, (run.shake || 0) + 2.5);
     }
@@ -7356,7 +7404,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       seawolfSys.reset();
       artilleria.reset(); coposSys.reset(); coposSfxT = 0;
       placaDefT = -1; sisRadioT = -9;
-      reencareTrasChoque = false; reencareD = null; cicloSigueTrasRelevo = false;
+      reencareTrasChoque = false; choqueCiclo = false; reencareD = null;
       limpiarCarteles();
       volvioSalvo = false;
       // …y lo mismo, sin parametro, en IDA Y VUELTA: es el banco de pruebas del pasillo largo
@@ -7377,7 +7425,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       estrellas.resetEstrellas();   // ni las estrellas de la corrida anterior: te buscan por lo que hiciste EN ESTA
       persec.resetPersec();   // PERSECUCION: idem con el lider
       islas.sinCabina();   // (22/12: toda corrida arranca afuera — ni la de la partida anterior ni la que se dejo al morir)
-      caida = null; derribo = null; arrastre = null; exoPil = null; exoCerro = false; exoPilPend = false; exoSalida = null; exoTras = null; exoR5 = false; exoSky = null; exoMira = null; escFin = null; escBl = false; escPas = false; run.exoPil = false;   // LA CAIDA EN LLAMAS (y el avion perdido) del derribo anterior
+      caida = null; derribo = null; arrastre = null; exoPil = null; run.exoGolpes = 0; exoCerro = false; exoPilPend = false; exoSalida = null; exoTras = null; exoR5 = false; exoSky = null; exoMira = null; escFin = null; escBl = false; escPas = false; run.exoPil = false;   // LA CAIDA EN LLAMAS (y el avion perdido) del derribo anterior
       // …y en el MODO PERSECUCION se arma de entrada, con el roster de la corrida como pool de
       // lideres. No es una mecanica que aparece: es de lo que se trata la partida.
       // PERSECUCION: se arma por MODO (N2, infinito) o por DATO DE MISION (N3, `persec` en
@@ -8849,6 +8897,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         } }
       // LA SUELTA: las bombas salen del ESTANTE (systems/blanco.js) — la del centro es la del buque y
       // no sale lejos de el. Si lo unico que queda es esa, la tecla no suelta y se dice por que.
+      const como = runClimax() === 'suelta' ? guiaBomba.alSoltar(blancoSys.hud(), blanco.buenaAlt) : null;   // (24/12: como venia AL SOLTAR, para decir por que erro)
       if (runClimax() === 'suelta') {
         if (!blancoSys.tomarBomba()) {
           if (blancoSys.bloqueada()) { hud.avisoCaja('rack~bl', T('bl_bloqueada'), P.warn, 2.2, 'rack');   // (18/12, el autor via DEMO: sale del SECUNDARIA, de abajo para arriba)
@@ -8859,7 +8908,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
           // cada intento, y el estante tiembla y echa humo (render/hud.js, `run.atascoT`)
           else if (blancoSys.trabada()) {
             cartel(T('bl_trabada'), P.warn, T('bl_trabadaSub'));
-            if (!sfxOne('bombaAtascada')) beep(120, 0.12, 'square', 0.05, -40);
+            if (!tiroSuena('tiroAtascada') && !sfxOne('bombaAtascada')) beep(120, 0.12, 'square', 0.05, -40);
             run.atascoT = run.t; run.shake = Math.max(run.shake, 1.5); run.mslCd = 0.5;
           }
           return;
@@ -8876,7 +8925,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // envion de mas para que soltarla un poco antes siga pegando — ver `holgura` en
       // core/blanco.js, que es donde esta explicado por que y cuanto. Fuera de la suelta es 0 y el
       // tiro oblicuo del 20/9 queda intacto, bit a bit.
-      { const b = bombaSale();
+      { const b = bombaSale(); b.como = como;
         // LA BOMBA RASANTE (16/12, RAS_LIBRE.BUQUE): soltada con el poder sobre el buque paga BONO, el avion tira solo
         // por encima del buque y la corrida termina ahi con su cuenta
         if (runClimax() === 'suelta' && rasante.active() && rasante.libre()) {
@@ -10655,8 +10704,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
           }
           if (squad.updateRelevo(dt) === 'done') {
             // …el que viene tras un CHOQUE EN EL CRUCE encara de nuevo el mismo buque (ver arriba)
-            if (reencareTrasChoque) { reencareTrasChoque = false; blancoSys.enFila(reencareD ?? undefined); caza.despejar(); fadeT = reencareD == null ? 0.55 : RELEVO_CORTE === 'negro' ? 1.4 : 0; reencareD = null; negroRelevo = 0; placaDefT = 1.4; }
-            if (cicloSigueTrasRelevo) { cicloSigueTrasRelevo = false; siguienteBlanco(true); return; }
+            if (reencareTrasChoque) { reencareTrasChoque = false; blancoSys.enFila(reencareD ?? undefined); if (choqueCiclo) { choqueCiclo = false; blancoSys.ataqueNuevo(); } caza.despejar(); fadeT = reencareD == null ? 0.55 : RELEVO_CORTE === 'negro' ? 1.4 : 0; reencareD = null; negroRelevo = 0; placaDefT = 1.4; }
             // lo que cruzo el plano del avion DURANTE la cinematica ya paso de largo: sin esto,
             // collision lo veria "sin resolver" en el primer frame y podria matar en el handoff
             for (const o of obstacles) if (o.z <= PZ + 1.5) o.done = true;
@@ -11226,7 +11274,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       if (runClimax() === 'suelta') {
         if (exoPil) exoPilCruce(dt);
         itbLanza();
-        const b = blancoSys.step(dt);
+        const b = blancoSys.step(dt); stepSinMira();
         // ¡LE DISTE! MIENTRAS DURA LA CAMARA LENTA (autor, 8/10): arranca con el impacto armado, en el
         // cartel de arriba; cuando la camara lenta termina (el cruce) sale grande el ¡ESCAPÁ YA!
         // (17/12, el autor via DEMO: "LE DISTE sale a la DERECHA; tiene que ir al CENTRO, y decir todo: LE DISTE Y EXPLOTÓ"): el
@@ -11235,7 +11283,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
           // EL EXOCET DE TIERRA, EN EL CUADRO DEL IMPACTO (20/12, el autor via DEMO: "el cartel… debe aparecer apenas impacta, y avisar qe
           // era exocet, es decir IMPACTÓ EL EXOCET!"): sin esperar la camara lenta, que con el buque lejos llega despues
           if (e.golpeK && e.golpeItb) { e.golpeItb = false; e.golpeK = null; tiroDice({ k: 'itb', pm: null }); voces.evento('buque'); }
-          if (e.golpeK && blancoSys.lento()) { tiroDice({ k: e.golpeK, pm: null }); voces.evento('buque'); e.golpeK = null; } }
+          if (e.golpeK && blancoSys.lento()) { tiroDice({ k: e.golpeK, pm: null, exo: e.golpeExo }); voces.evento('buque'); e.golpeK = null; } }
         // EL RECIBIMIENTO (las ametralladoras del buque que te erran, decoracion — systems/recibe.js) YA NO TIRA (13/12, el
         // autor via DEMO: "el barco me tira y no me hace daño ni suena"): el fuego del buque es el de verdad, la ARTILLERIA
         // (systems/artilleria.js: pega, cobra el daño y suena). Para volver: descomentar
@@ -11249,7 +11297,8 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
           if ((r.k === 'larga' || r.k === 'corta' || r.k === 'costado') && r.pm && !r.pm.tanque && !r.pm.guia && !r.pm.exocet && !logroBombas.has(r.pm)) { logroBombas.add(r.pm); logroCuenta('bombasErradas'); } }
         for (const c of blancoSys.cues()) {
           // ¡LE ERRASTE! antes del negro (8/10): la pasada que se fue SIN SOLTAR. Si solto, ya se dijo como salio (`tiroDice`, 19/12)
-          if (c === 'errado' && (blancoSys.perdida() || !blancoSys.estado().juzgada)) errarT0 = performance.now();
+          if (c === 'errado' && (blancoSys.perdida() || !blancoSys.estado().juzgada)) { errarT0 = performance.now(); ultMotivo = noSolto(); }
+          if (c === 'errado') { sinMira = false; vioVerde = false; }
           // OTRA PASADA del mismo avion (la mision da varias): tambien vuelve a encontrar el buque como lo dejo
           if (c === 'reencare') placaDefT = 1.6;
           // EN EL TUTORIAL errar no cuesta la bomba: la otra pasada vuelve a traer una (el casco espera)
@@ -11260,7 +11309,8 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
             run.dist -= TUT_REENCARE_EXTRA; blancoSys.alOdometro();
             tempo.llenar(); cartel(T('tutReencare'), P.accent, T('tutReencareSub'));
           }
-          if (av && av['bl_' + c]) avisar(av, 'bl_' + c);
+          const linea = c === 'errado' && av && av[guiaBomba.corrige(ultMotivo)] ? guiaBomba.corrige(ultMotivo) : 'bl_' + c;   // (24/12: al errar, el que corresponde y no uno al azar)
+          if (av && av[linea]) avisar(av, linea);
         }
         // EL CRUCE es el fin del ataque: se le pasa por encima al buque y corta a negro. Hundido,
         // cierra por el embudo de siempre (la vuelta si la mision la tiene, si no el recuento).
@@ -11298,6 +11348,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
           // atravieso el barco termina" — sin relevo que vuelva a encarar; el cruce abre el escape, abajo)
         }
         else if (b && b.roce) {
+          blancoSys.chocaAvion(plane.x, b.y === undefined ? plane.y : b.y);   // (23/12: queda la marca del choque)
           // (EN EL TUTORIAL el avion no se cae: el choque pega en la chapa, sacude y el buque vuelve a la fila — 21/11)
           if (sinMuerteAhora()) { explodeAt(plane.x, plane.y, PZ + 2, false); run.shake = Math.min(9, run.shake + 6); onDeath(b.roce); return; }
           // (en campaña el choque contra el buque revienta y se pierde la mision — ver onDeath)
@@ -11306,10 +11357,10 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
           if (canRelevo(vidasJugables())) {
             relevoDesde(b.roce); setState('relevo');
             reencareTrasChoque = true;   // al terminar la cinematica, el buque vuelve a la fila (abajo)
-            // (CICLO, 3/12, el autor: "tire la bomba, no estallo, pase por encima del barco y al horizonte aparece otro
-            // prendido fuego: no son instancias separadas, y deberian"): en el CICLO errar no se repite — el que entra va
-            // al blanco SIGUIENTE, no al mismo buque como lo dejo el anterior
-            if (gameMode === 'cycle' && suelto()) { reencareTrasChoque = false; cicloSigueTrasRelevo = true; relevoSuelto(null); }
+            // (CICLO, 24/12, el autor: si chocas, el que sigue vuelve "al mismo" buque, como quedo: por el agujero del choque se puede
+            // pasar. El que lo PASO, le haya pegado o no, sigue yendo a otro limpio — 3/12: "no son instancias separadas, y deberian").
+            // Lo que el que choco tenia en juego se pierde con el, como en cualquier derribo
+            if (gameMode === 'cycle' && suelto()) { choqueCiclo = true; blancoSys.perdidos(); }
           } else die(b.roce);
           return;
         }
@@ -11320,7 +11371,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         // recien despues ¡ESCAPÁ! — 19/12. Solo el rotulo: ni castigo ni avion. La que se solto ya dijo lo suyo,
         // y con una bomba todavia en el aire no se sabe)
         if (b === 'escape') { const e = blancoSys.estado();
-          if (e.ciclo && !e.cumplido && !e.hundido && !e.juzgada && !pmissiles.some(p => !p.tanque && !p.bengala)) errarT0 = performance.now(); }
+          if (e.ciclo && !e.cumplido && !e.hundido && !e.juzgada && !pmissiles.some(p => !p.tanque && !p.bengala)) { errarT0 = performance.now(); ultMotivo = noSolto(); } sinMira = false; }
         if (b === 'escape' || (b && b.escape)) empezarEscape();
         // …Y EL VIRAJE: sin estrellas, escapaste. Es la bisagra entre las dos mitades, y el pasillo
         // no la puede mostrar —no rota—, asi que la cuenta un video (ver `viraje`).
@@ -12147,7 +12198,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       if (S.state === 'play' && runClimax() === 'suelta') drawEngancheSW(seawolfSys.snapshot(PZ), plane, PZ);
       // balas (trazadoras hacia el horizonte) — ver render/ammo.js
       function pintarBala(b) {
-        if (b.z >= balaTope()) return;   // 240; con el buque a tiro, hasta su casco
+        if (b.z >= balaTope() || b.enOla) return;   // 240; con el buque a tiro, hasta su casco (y la que entro en una ola: systems/collision.js)
         drawBullet(b);
       }
       // LA BOMBA DEL JUGADOR (23/9: "que sea mas bomba"). Hasta aca se dibujaba como un Exocet
@@ -13687,6 +13738,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       window.__exoSky = () => JSON.stringify(exoSky && { t: +exoSky.t.toFixed(1), cayeron: exoSky.cayeron, bajados: exoSky.bajados, pasa: +exoSky.pasa.toFixed(2), tramo: +exoTramo().toFixed(2),
         sky: exoSky.sky.map(s => { const p = proj(s.x, s.y, s.z); return { vivo: s.vivo, x: +s.x.toFixed(1), y: +s.y.toFixed(1), z: Math.round(s.z - PZ), sx: Math.round(p.x), sy: Math.round(p.y), k: +p.k.toFixed(2) }; }), yo: (p => [Math.round(p.x), Math.round(p.y), +p.k.toFixed(2)])(proj(plane.x, plane.y, PZ)), W, PZ,
         vienen: obstacles.filter(o => o.exoSky && !o.done).map(o => ({ z: Math.round(o.z - PZ), x: +o.x.toFixed(1), b: o.blancoDe ?? -1 })) });   // (QUITAR)
+      window.__exoGolpe = (c = 'death_aa') => { if (exoPil) { exoPil.golpeT = -9; if (!exoAguanta(c)) terminarExoPil('choque', c); } return run.exoGolpes; };   // (24/12: un golpe al Exocet que volas)
       window.__exoLanza = () => { run.exoUbicado = true; lanzarExocet(); return window.__exo(); };
       window.__exoPos = (x, y) => { plane.x = +x; plane.y = +y; plane.vx = 0; plane.vy = 0; return window.__exo(); };   // (QUITAR) el blanco del Exocet ya ubicado
       window.__busca = () => JSON.stringify({ z: buscaZona(), dist: Math.round(run.dist), on: radarP.on, tiene: radarP.tiene, ub: run.exoUbicado, tramo: libroEnTramo(), solo: run.soloExocet, st: S.state, visto: run.radarVisto, carga: cfg.carga });
@@ -14527,6 +14579,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         // finalizo la reproduccion"): el DESPEGUE (`lv1`, 8,8 s, que tambien festeja el fin de etapa) se corta con un
         // fundido al dejar el vuelo y sus pantallas — en un menu no hay motor
         if (!['play', 'takeoff', 'results', 'landing', 'relevo', 'brief', 'story'].includes(S.state)) sfxStop('lv1', 0.4);
+        if (!['play', 'relevo', 'momentum', 'pulso', 'banco', 'dead'].includes(S.state)) tirosCallan();   // (24/12: las colas largas no salen de la mision)
         if (S.state === 'arena' || S.state === 'momentum') veilOut = VEIL_OUT;
         veilPrev = S.state;
       }
@@ -14536,7 +14589,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // nada en el juego usa reloj de pared, esto frena bombas, particulas y defensa en sincronia.
       // …y LA SUELTA: el MOMENTUM OBLIGADO desde que la bomba revienta en el casco hasta el cruce
       // (BL.LENTO, systems/blanco.js). Tambien compone multiplicando.
-      const dt = raw * lentoRueda * tempo.scale() * (S.state === 'pasada' ? pasada.slow() : 1) * (S.state === 'play' ? blancoSys.slow() : 1);
+      const dt = raw * lentoRueda * tempo.scale() * (S.state === 'pasada' ? pasada.slow() : 1) * (S.state === 'play' ? blancoSys.slow() : 1) * stepGuia(raw);
       // EL AVION GANA AL TIEMPO (27/11): con el momentum puesto, su movimiento de costado va (1/escala)^0.6 —2× en el
       // suave— para que esquivar en camara lenta sea mas facil y no igual (systems/vuelo.js)
       // (27/11, el autor: "el momentum nivel 2 debe dejarme mover igual de veloz al avion que el momentum 1… pero el

@@ -98,6 +98,8 @@ const RUTAS = {
 };
 const IMG = {};
 if (typeof Image !== 'undefined') for (const k in HOJAS) { IMG[k] = new Image(); IMG[k].src = RUTAS[k]; }
+/** La hoja fina de la infanteria, para vestirla de marinero (render/marineros.js). null si no llego. */
+export const hojaInfanteria = () => (IMG.soldados && IMG.soldados.complete && IMG.soldados.naturalWidth ? IMG.soldados : null);
 export const elementoNuevo = k => !!IMG[k] && upgrade('elementos') && IMG[k].complete && IMG[k].naturalWidth > 0;
 
 const lienzo = (w, h, lee) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d', lee ? { willReadFrequently: true } : undefined)]; };

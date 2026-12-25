@@ -8,6 +8,7 @@
 // (updateSfx, por contexto). En el BUILD WEB tools/build_web.py vacia SFXB → sfxSrc da
 // null, todo esto se apaga solo y quedan los beeps/osciladores de siempre (fallback).
 import { DURA } from './voces.js';
+import { TIRO_SON_ON, TIRO_SON } from './tiro_son.js';
 export const SFXB = '../assets/sfx/';
 export const SFX_DEF = {
   // LA CAMARA LENTA (18/10, el autor: "hay una carpeta slow: slow 3 para la pirueta del freno, slow 1 o slow 2
@@ -187,4 +188,5 @@ export const SFX_DEF = {
   switch1: { f: ['general/switches/soundreality-light-switch-156813.mp3'], v: 0.9, offset: 0.045 },
   switch2: { f: ['general/switches/dragon-studio-light-switch-on-382714.mp3'], v: 2.4, offset: 0.06 },
   switch3: { f: ['general/switches/dragon-studio-light-switch-382712.mp3'], v: 2.2, offset: 0.132 },
+  ...(TIRO_SON_ON ? TIRO_SON : {}),   // como salio la bomba (24/12, a prueba): data/tiro_son.js
 };

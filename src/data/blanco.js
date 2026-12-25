@@ -205,6 +205,13 @@ export const BL = {
   VIR_NEGRO: 3.0,
   VIR_FUNDE: 1.2,
 
+  /** EL AGUJERO POR DONDE SE PASA (24/12, el autor: "si es un agujero grande y atravesó, si"; "no deberia atravezarlo si la bomba no atraveso").
+   *  La bomba que estalla ATRAVIESA donde el buque es flaco —la proa, la popa y todo lo que esta arriba de la cubierta— y NO en la zona de
+   *  maquinas (CENTRO) por debajo de la cubierta: ahi queda un agujero ciego. El Exocet atraviesa siempre. Un segundo golpe adentro de un
+   *  agujero ciego (otra bomba, o el avion que se mete) lo termina de abrir. Unidades de mundo:
+   *    VANO_AVION  el radio del que abre un avion · VANO_Y  cuanto mas bajo que ancho, hacia abajo · VANO_MARGEN  lo que se perdona en el borde */
+  VANO_AVION: 6, VANO_PRACTICA: 10, VANO_Y: 0.8, VANO_MARGEN: 1.12,
+
   PTS_HUNDIDO: 3000,
   PTS_AVERIA: 600,
   /** CICLO DE MUERTE: NO HACE FALTA CLAVARLA (3/12, el autor: "si la clavamos mas puntos; si esquivamos va bien; si

@@ -75,6 +75,7 @@ import { T, tx, buqueTx, dec } from '../core/i18n.js';
 import { AGU, ancho as anchoSector, pos as posInd, ventana as ventanaAgu,
   concentracion as concSeg } from '../core/aguante.js';
 import { P, UI, RADAR_VERDE, RADAR_OPACO, RADAR_GRIS, colDefensa } from '../data/palette.js';
+import { EXO_PIL, EXO_ALARMA } from '../data/tuning.js';
 import { ALTO, FALLA_ALERTA, duraFallaAlerta, VIENTO_ALTO, TANQUE_INTERNO_KM, TANQUE_EXTRA_KM, GAS_TOPE, REGULADOR, TURBO_K, GAS_ZONAS, MAREO } from '../data/tuning.js';
 import { va as vientoAltoEst } from '../core/vientoAlto.js';
 import { velMuesca, turboEn } from '../core/muescas.js';
@@ -1013,7 +1014,7 @@ let exoFila = false;                 // (23/12) volas el EXOCET: la fila es la d
 let skyFila = false;                 // (22/12) el avion de este cuadro es un Skyhawk: horizonte blanco y negro, lamparitas rojas de noche
 const enAlarma = new Set();          // …y los relojes en alarma de este cuadro (por su x): de noche quedan a plena luz
 const enSu = () => suFila && !enCabina();
-const ZONA_EXO = { salud: 'misil', nafta: 'misil', vel: 'vel', alt: 'alt', horizonte: 'busca', brujula: 'busca' };
+const ZONA_EXO = { salud: 'misil', nafta: 'misil', vel: 'vel', alt: 'alt', horizonte: 'busca', brujula: 'busca', blanco: 'blanco' };
 const zonaSu = id => { if (exoFila) { const c = ZONA_EXO[id]; return c ? { ...cajasExo(prestaSu())[c], tercio: true } : null; }
   const xp = X_MACH, L = SU_TERCIO, z = (x, w) => ({ x, y: CUADROS_Y, w, h: CUADRO, tercio: true }), o = x => ({ x, y: CUADROS_Y, w: CUADRO, h: CUADRO, redondo: true });
   return id === 'vel' ? z(xp, L) : id === 'horizonte' || id === 'brujula' ? { ...z(xp + L, SU_ANCHO - 2 * L), grande: true } : id === 'alt' ? z(xp + SU_ANCHO - L, L)
@@ -4468,7 +4469,11 @@ const avisoVivo = id => { const a = avisos[id]; return !!a && avisoReloj() - a.t
 let abNiegaVisto = 0;   // (16/12) el ultimo turbo sin carga que ya salio de atras del velocimetro
 let rayoVisto = 0;   // el ultimo `rayoN` (core/vientoAlto.js) que ya salio de atras del altimetro
 function drawAvisosCaja() {
-  if (exoFila) { for (const id in avisos) delete avisos[id]; return; }   // (los avisos del avion no son del misil)
+  // LA SALUD DEL EXOCET (24/12): sale de atras de la ultima caja de la derecha y titila mas rapido cuanto menos le queda
+  const exoQ = EXO_PIL.VIDA - (run.exoGolpes | 0);
+  avisoSostenido('exo~sal', !!run.exoPil && exoQ < EXO_PIL.VIDA, T('foco_salud') + ' ' + Math.round(exoQ / EXO_PIL.VIDA * 100) + '%', FALLA_ROJO, exoFila ? 'blanco' : 'rack', true);
+  if (!run.exoPil) delete avisos['exo~sal'];   // (se fue el misil: no se queda sobre el tablero del avion)
+  if (exoFila) { for (const id in avisos) if (id !== 'exo~sal') delete avisos[id]; pintaAvisos(); return; }   // (los avisos del avion no son del misil)
   // los que mira el tablero solo: el CAÑON trabado, el ROCE del agua (el mismo ¡PELIGRO! BAJA ALTURA de arriba)
   avisoSostenido('canon', !!run.overheat && !run.sinCanon, T(run.trabado ? 'bar_trabado' : 'bar_overheat'));   // (13/12: trabado por rafagas cortas o falla ≠ recalentado)
   avisoSostenido('alt', run.scrapeVib > 0.6 || (S.state === 'play' && Math.round(plane.y) <= ALT_BAJA.TITILA), T('altBaja'));   // (7/12: ALTURA BAJA)
@@ -4496,6 +4501,9 @@ function drawAvisosCaja() {
   if ((vientoAltoEst.rayoN | 0) !== rayoVisto) { rayoVisto = vientoAltoEst.rayoN | 0; if (rayoVisto) avisoCaja('alt~r', vientoAltoEst.altiFalla ? T('vaRayoAlti') : T('vaRayo'), '#cfe0ff', 2.4, 'alt'); }
   // (15/12, el autor via DEMO: la causa del golpe ya no sale de atras de la caja: nace junto al avion y vuela con el "-N" —
   // danoVuelan— al reloj de SALUD)
+  pintaAvisos();
+}
+function pintaAvisos() {
   const ahora = avisoReloj();
   for (const id in avisos) {
     const a = avisos[id], z = zonaHud(a.base || id);
@@ -4531,9 +4539,14 @@ function drawAvisosCaja() {
     if (id.endsWith('~fa') && y0 - y > 1) anota('fallaReloj', x, y, w, y0 - y);   // (la matriz del HUD: que no pise a nadie)
     // (sin borde: 19/11, el autor: "quitemosle borde, dejemos la letra en rojo")
     ctx.fillStyle = a.col; ctx.textAlign = 'center';
+    if (id === 'exo~sal') {   // (el golpe la prende entera medio segundo; con uno solo, late entera)
+      const q = Math.max(1, Math.min(4, EXO_PIL.VIDA - (run.exoGolpes | 0))), on = (ahora * EXO_ALARMA.LATE[q]) % 1 < 0.55, pega = run.t - run.exoGolpeT < 0.45;
+      if (pega || (q === 1 && on)) { ctx.fillStyle = a.col; ctx.fillRect(x, y, w, hh + 2); a.tinta = '#170503'; } else { a.tinta = null; if (!on) ctx.globalAlpha *= 0.3; }
+      ctx.fillStyle = a.tinta || a.col;
+    }
     // MAS NEGRITA (21/11, el autor: "los textos chicos como BAJA ALTURA deben ser mas negrita"): la letra de los rotulos
     // no trae un peso bold de verdad, asi que se le pasa un trazo fino del mismo color por encima
-    ctx.strokeStyle = a.col; ctx.lineWidth = 0.32; ctx.lineJoin = 'round';
+    ctx.strokeStyle = a.tinta || a.col; ctx.lineWidth = 0.32; ctx.lineJoin = 'round';
     filas.forEach((f, i) => { ctx.fillText(f, x + w / 2, y + 5 + i * LH, w - 2); });   // (19/12: OtflagSans ya es gruesa, sin trazo encima)
     ctx.restore();
   }

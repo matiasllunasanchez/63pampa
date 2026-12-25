@@ -1282,6 +1282,8 @@ export const PIQUE = {
   TERRONES: 20, POLVO: 10,
   // …y mas grande que en el agua (3/10: "no se ven"), y con mas cuerpo al dibujarlo
   TIERRA_X: 1.7, TIERRA_A: 1,
+  OLA_X: 1.7,   // (24/12) …y en la cara de una ola, que se ve de frente
+  LEVANTA_X: 2.8,   // …y contra una ladera o un peñasco, que quedan lejos y son oscuros
   // (el penacho y el polvo CLAROS, de tierra seca levantada: oscuros, contra la turba no se veian)
   TURBA: { rgb: '168,146,108', terron: ['#4a3d2a', '#6b5638', '#2f281c', '#8a7652'], polvo: ['#a08a64', '#b39c74', '#8c7856'] },
   ARENA: { rgb: '196,180,140', terron: ['#7d7154', '#6a5f47', '#a89a78'], polvo: ['#b8a882', '#c8b890', '#a8996f'] },
@@ -2420,6 +2422,8 @@ export const ZZ_BARR_PUENTE = [13, 20];
 // equis tan aplastadas que a 130 m no se leian, y el puente entero quedaba como una regla
 // metalica cruzando el barranco. Con nueve, la celosia tiene proporcion de celosia.
 export const ZZ_BARR_GROSOR = 9;
+// LAS COLUMNAS del puente: a cuantos metros de la ladera y su medio ancho para los tiros (24/12). No chocan, como siempre.
+export const ZZ_PUENTE_PILAR = { ADENTRO: 8, SEMI: 3, MADERA: 9 };
 // EL ARCO DE ROCA: los dos cerros se cierran arriba y dejan un hueco CURVO. `ALTO` es la luz en el
 // centro (donde el arco es mas alto) y `ANCHO` el semiancho de la boca. Es la unica de las cuatro
 // pieles cuya colision no es una franja recta — el hueco es un arco, asi que la roca baja hacia
@@ -2773,6 +2777,11 @@ export const EXO_PIL = {
   PISO: 0.35,
   ZONAS: ['proa', 'puente', 'maquinas', 'popa'],
 };
+// LA ALARMA DEL EXOCET HERIDO (24/12, el autor: "lanzamos alarma abajo a la derecha de salud, con sonidos similares a los errores q usamos en el avion").
+// Por los golpes que le quedan (1..4): cuantas veces por segundo titila la lengueta (render/hud.js) y cada cuantos segundos se repite el error de las
+// fallas (0 = solo en el golpe). El autor: "el ruido del exocet es demasiado alto cuando tira error": la urgencia la da el RITMO, nunca el volumen, que
+// es siempre el mismo (VOL: la parte del de las fallas del avion) y queda por debajo de la musica. No cambia lo que aguanta (EXO_PIL).
+export const EXO_ALARMA = { LATE: [0, 5.5, 3.2, 2, 1.2], REPITE: [0, 1.1, 2.8, 0, 0], VOL: 0.55 };
 
 export const ARRASTRE = {
   VZ0: 0.85, PARED_REBOTE: 0.05, SALTO: 9, G: 30, REBOTE: 0.38, REBOTA_MIN: 4, PIERDE_TOQUE: 0.8,
