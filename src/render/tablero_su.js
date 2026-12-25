@@ -11,6 +11,7 @@
 // radar redondo y el arma con tres pulsadores. Los demas botones son de adorno: apagados siempre, sin nombre.
 //
 // LO QUIETO VA HORNEADO (K.horno): panel, adornos, caras, numeros y vidrios. Por cuadro van agujas, numeros y luces.
+import { ventanaKm, cajaKm } from './ventana_km.js';
 import { tinteMetal, filoMetal } from './unaImagen.js';
 import { ctx as LIENZO, DW as W, DH as H, U, SC, fuenteCruda } from './ctx.js';
 import { T, dec } from '../core/i18n.js';
@@ -272,7 +273,14 @@ function rumbo(x, y, w, b) {
   if (b.obj == null) return;
   const c = b.rojo ? VF.roja : VF.amb, q = Math.max(x + 4, Math.min(x + w - 4, xc + dif(b.obj) * G)), yt = y + 4.4;
   brasa('flecha' + c, q, yt, 4.5, 5.5, 4.5, 2.5, () => { ctx.fillStyle = c; glow(c, 1); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-2.2, -3); ctx.lineTo(2.2, -3); ctx.fill(); });
-  if (b.dist != null) txtF(dec(b.dist / 1000) + ' km', x + w - 1, y + C - 2.6, 4.4, c, 'right');
+}
+/** (25/12) LOS KM, en su ventanita sobre el canto de la pantalla (render/ventana_km.js): abajo se encimaban con el horizonte. */
+function kmSu(cx, y, b) {
+  if (!b || b.obj == null || b.dist == null) return;
+  const q = cajaKm(cx, y); K.kmCaja(q);
+  ventanaKm(cx, y, { tono: 'negro', horno: K.horno, tinte: tinteMetal, noche: esNoche(cfg.sky) ? '#c89a62' : null, numero: (x0, x1, base) => {
+    const c = b.rojo ? VF.roja : VF.amb, t = K.kmTxt(b.dist); ctx.font = fT(3.4); const wu = ctx.measureText('km').width; ctx.font = fT(4.8); const wt = ctx.measureText(t).width, i = (x0 + x1 - wt - wu - 0.8) / 2;
+    txtF(t, i, base, 4.8, c); txtF('km', i + wt + 0.8, base, 3.4, c); } });
 }
 function horizonte(cx, cy, w, h) {
   const a = -attitude(), po = Math.max(-1, Math.min(1, plane.pitch)) * 6; ctx.save(); ctx.beginPath(); ctx.rect(cx - w / 2, cy - h / 2, w, h); ctx.clip(); ctx.translate(cx, cy); ctx.rotate(a); ctx.translate(0, po);
@@ -461,6 +469,7 @@ export function drawTableroSu(d, k) {
   if (d.salud) salud(X.salud, y, d.salud);
   if (d.nafta) combustible(X.nafta, y, d.nafta, d);
   pantalla(X.pantalla, y, d);
+  kmSu(X.pantalla + SU_ANCHO / 2, y, d.bru);
   if (d.gas) potencia(X.gas, y, d.gas);
   if (d.radar) { radar(X.radar, y, !!(run.soloExocet && run.exoUbicado)); K.borde('radarP'); detector(X.radar + C - 4.4, y + 0.2, d.h); }
   canon(X.canon, y, d.canon, d);

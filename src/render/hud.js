@@ -92,6 +92,7 @@ import { icono, iconoEn, tonos } from './iconos.js';
 import { RUEDA, bloque as bloqueRueda } from '../core/rueda_texto.js';
 import { ICONO_BUQUE, ICONO_BUQUE_NOMBRE, CANON_METAL } from '../data/iconos.js';
 import { dibTiro, baño, TINTE_BAÑO } from './canon_metal.js';
+import { ventanaKm, cajaKm } from './ventana_km.js';   // (25/12) los km de la brujula, en su ventanita
 import { dibBoca, dibCanto, dibSombra, dibVidrio, dibBola, SOMBRA_AGUJA } from './caja_reloj.js';
 import { SHIP_CLASS } from '../data/ships.js';
 import { carasGeneral } from '../data/pilotos_generales.js';
@@ -1019,7 +1020,7 @@ const zonaSu = id => { if (exoFila) { const c = ZONA_EXO[id]; return c ? { ...ca
   const xp = X_MACH, L = SU_TERCIO, z = (x, w) => ({ x, y: CUADROS_Y, w, h: CUADRO, tercio: true }), o = x => ({ x, y: CUADROS_Y, w: CUADRO, h: CUADRO, redondo: true });
   return id === 'vel' ? z(xp, L) : id === 'horizonte' || id === 'brujula' ? { ...z(xp + L, SU_ANCHO - 2 * L), grande: true } : id === 'alt' ? z(xp + SU_ANCHO - L, L)
     : id === 'salud' ? o(X_SALUD) : id === 'nafta' ? o(X_NAFTA) : id === 'gas' ? o(xVuelo(3)) : id === 'canon' ? o(X_CANON) : id === 'radarP' && cajaRadarP ? o(X_CHANCHA) : null; };
-const prestaSu = () => ({ y: CUADROS_Y, rackW: RACK_W, X: { salud: X_SALUD, nafta: X_NAFTA, pantalla: X_MACH, gas: xVuelo(3), radar: X_CHANCHA, canon: X_CANON, rack: X_RACK },
+const prestaSu = () => ({ kmTxt: kmTxtBru, kmCaja: c => anota('brujula', c.x, c.y, c.w, c.h), y: CUADROS_Y, rackW: RACK_W, X: { salud: X_SALUD, nafta: X_NAFTA, pantalla: X_MACH, gas: xVuelo(3), radar: X_CHANCHA, canon: X_CANON, rack: X_RACK },
   horno: hornoHud, lampara, escarcha, copo: iconoHielo, humo: humoReloj, atasco: atascoEstante, cartucho: (cx, cy) => { ctx.save(); ctx.translate(cx, cy); ctx.scale(0.86, 0.86); cartuchoPieza(0, 0, hornoHud); ctx.restore(); }, tanquesCarga, estante: datosEstante, borde: bordeAviso, rojo: P.warn, suelta: SUELTA_COL,
   enFoco: id => (focoK.get(id) || 0) > 0 || sinEtiqueta.includes(id) });
 const tinteNoche = n => skyFila ? TINTE_SKY : n.tablero;
@@ -4224,6 +4225,20 @@ function centroLetra(l, font) {
   centroCache.set(clave, c);
   return c;
 }
+/** LOS KM AL OBJETIVO (25/12): en la ventanita que sale del canto de arriba de la placa (render/ventana_km.js), ya no sobre las letras. */
+const kmTxtBru = m => (m >= 99950 ? String(Math.round(m / 1000)) : dec(m / 1000));
+function kmBrujula(cx, y, b) {
+  if (b.obj == null || b.dist == null) return;
+  const cab = enTablero;
+  if (cab) { ctx.save(); ctx.translate(cx - 1, y + 0.3); ctx.scale(0.88, 0.88); ctx.translate(-cx, -y); }   // (entre el altimetro y el horizonte)
+  if (!cab) { const q = cajaKm(cx, y); anota('brujula', q.x, q.y, q.w, q.h); }
+  ventanaKm(cx, y, { tono: 'placa', suelto: cab, horno: hornoHud, tinte: cab ? null : tinteMetal, noche: !cab && esNoche(cfg.sky) ? (skyFila ? TINTE_SKY : nocheDe(cfg.sky).tablero) : null, cielo: CIELO_PLACA, numero: (x0, x1, base) => {
+    const c = b.rojo ? '#ff3b2a' : P.accent, t = kmTxtBru(b.dist); ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+    ctx.font = uiFont(NUMEROS.fam, 3.6, ''); const wu = ctx.measureText('km').width; ctx.font = uiFont(NUMEROS.fam, 5, ''); const wt = ctx.measureText(t).width, x = (x0 + x1 - wt - wu - 0.8) / 2;
+    ctx.fillStyle = c; ctx.fillText(t, x, base); ctx.font = uiFont(NUMEROS.fam, 3.6, ''); ctx.globalAlpha *= 0.75; ctx.fillText('km', x + wt + 0.8, base); ctx.globalAlpha /= 0.75;
+  } });
+  if (cab) ctx.restore();
+}
 function drawBrujula(x, y, b) {
   if (SU) { SU.bru = b; return; }
   alTablero(x, y, () => {
@@ -4261,9 +4276,8 @@ function drawBrujula(x, y, b) {
       ctx.lineTo(tx - Math.cos(t - 0.5) * 4, ty - Math.sin(t - 0.5) * 4);
       ctx.lineTo(tx - Math.cos(t + 0.5) * 4, ty - Math.sin(t + 0.5) * 4);
       ctx.closePath(); ctx.fill();
-      ctx.font = uiFont(NUMEROS.fam, 4.5, ''); ctx.fillStyle = oc;
-      if (b.dist != null) ctx.fillText(dec(b.dist / 1000) + ' km', cx, y + CUADRO - 3);
     }
+    kmBrujula(cx, y, b);
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
     if (b.titila && Math.sin(performance.now() / 90) > 0) bordePlaca(x, y, CUADRO, CUADRO, P.accent);
   });
