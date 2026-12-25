@@ -140,6 +140,7 @@ import * as capas from './systems/capas.js';
 import { intensidadCruda, suavizar } from './core/intensidad.js';
 import { PISTAS_CAPAS, CAPAS_PRUEBA } from './data/musica_capas.js';
 import * as momMus from './systems/momentos.js';
+import * as pirSon from './systems/piruetas_son.js';
 import { momentoDe } from './core/momentos.js';
 import { MUSICA_MOMENTOS, MOMENTO_ROTULO } from './data/musica_momentos.js';
 import { drawArtilleria } from './render/artilleria.js';
@@ -8845,7 +8846,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       if (S.state !== 'play' || !avionPuede('tonel')) return false;
       if (!moves.startMove('tonel', dir, 0, { mudo: true })) return false;
       run.rollDir = dir;                        // lo lee el horizonte giratorio (core/horizon.js)
-      sfxOne('waveFly');                        // rafaga de aire de la pirueta
+      if (!pirSon.tieneSon('tonel')) sfxOne('waveFly');   // rafaga de aire de la pirueta (24/12: con su sonido, data/piruetas_son.js, no va)
       // ROCE del aire al girar, A VECES. Siempre seria una firma sonora fija y el tonel pasaria a
       // sonar a animacion; que salga aleatorio lo mantiene vivo. Va mas bajo que el roce de verdad:
       // ese es el PREMIO por pasar cerca de algo y no puede confundirse con este adorno.
@@ -11147,7 +11148,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // hacia la camara rapido → suena una vez, y descansa un momento antes de poder volver a sonar
       { const dz = squad.cambioDz() + moves.cobraDz() + turboDz() + islas.manDz(), v = (dz - swooshDz) / Math.max(dt, 1e-4);
         swooshT = Math.max(0, swooshT - dt);
-        if (v < -SWOOSH_V && swooshVel >= -SWOOSH_V && swooshT <= 0) { sfxOne('swoosh'); swooshT = 1.1; }
+        if (v < -SWOOSH_V && swooshVel >= -SWOOSH_V && swooshT <= 0 && !pirSon.ocupado(run.t)) { sfxOne('swoosh'); swooshT = 1.1; }
         swooshDz = dz; swooshVel = v; }
       frenoAntes = !!frena;
       const fuelAntes = run.fuel;
@@ -14253,6 +14254,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     // QUITAR — dispara una PIRUETA a mano. Se tiran con COMBOS de gestos, asi que desde un
     // fixture no hay forma de pedir una sin reproducir el combo entero: sin esto, "la estela sale
     // en la maniobra" no se puede afirmar con un numero.
+    if (typeof window !== 'undefined') window.__pirSon = () => JSON.stringify(pirSon.estado());   // QUITAR con la prueba
     if (typeof window !== 'undefined') window.__mv = (id, dir, tgt) => {
       // 'tonel' entra por SU accion (startRoll) y no por startMove directo: la accion es la que
       // toca su firma sonora. De ahi para adentro es una pirueta como las otras — mismo reloj,
@@ -14545,6 +14547,9 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       vibraVivo(!paused && !dlgPausa && (PAUSABLE() || S.state === 'dead' || S.state === 'relevo') && (typeof document === 'undefined' || (!document.hidden && (!document.hasFocus || document.hasFocus()))));
       pasoRueda(raw);
       pausarAudio(paused || dlgPausa, paused, PAUSABLE());   // la pausa calla todo; el dialogo calla los efectos pero deja la musica (systems/audio.js)
+      // EL SONIDO DE LAS PIRUETAS (24/12, a prueba): la del pasillo o la de las islas
+      if (S.state === 'play') pirSon.preparar();
+      pirSon.paso(run.mv && MOVES[run.mv] ? { id: run.mv, t: run.mvT, dur: MOVES[run.mv].dur } : islas.maniobraEnCurso(), run.t, { vuela: S.state === 'play', quieto: paused || dlgPausa });
       if (paused) {
         pauseT += raw;
         draw(); updateMusic(S.state, !!libro && !libro.tut); musicaCapas();

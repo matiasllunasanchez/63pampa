@@ -5,6 +5,7 @@
 //
 // Lo que necesita saber del juego (estado, config, avion...) NO lo lee de variables globales:
 // entra por parametro. Asi el modulo no depende del closure de game.js y se puede probar solo.
+import { FRENO_SLOW } from '../data/piruetas_son.js';
 import { SFXB, SFX_DEF } from '../data/sfx.js';
 import { TIRO_SON, TIRO_JUNTOS } from '../data/tiro_son.js';
 import { RAS_MUS, RAS_AGUA, BANDA_ALT, METRALLAS, BALA_AGUA } from '../data/tuning.js';
@@ -385,7 +386,8 @@ export function copiaLibre(pool) {
   let m = 0; for (let i = 1; i < 3; i++) if (pool.a[i].currentTime > pool.a[m].currentTime) m = i;
   return m;
 }
-export function sfxOne(key, vol, forzar, rate) {
+/** `desde`: el segundo del archivo donde entra (si no, el `offset` del catalogo). */
+export function sfxOne(key, vol, forzar, rate, desde) {
   const d = sfxSrc(key); if (!d || muted) return false;
   // (`forzar`: la explosion de MI avion no la saltea el tope — 21/10: es la que tiene que sonar siempre)
   // (23/12: las GRANDES tampoco: son una bomba, un buque o un deposito, y se ven enteras)
@@ -397,7 +399,7 @@ export function sfxOne(key, vol, forzar, rate) {
   const cual = copiaLibre(pool), a = pool.a[cual] || (pool.a[cual] = new Audio(SFXB + rel));
   pool.i = cual + 1;   // (la ultima usada es siempre (i - 1) % 3: lo lee pasoChapuzones)
   const v = Math.min(1, (vol !== undefined ? vol : d.v) * (d.k ?? 1) * gainDe(key));   // (`k`: el recorte del archivo, data/sfx.js exXheavy)
-  const t0 = d.offset || 0;
+  const t0 = desde ?? d.offset ?? 0;
   try { a.currentTime = t0; } catch (e) { }   // offset: arranca N segundos adentro del sample
   // (`rate`: el tono — el trueno de la ola baja de tono con la distancia; sin el, el de siempre)
   a.preservesPitch = false; a.playbackRate = rate || 1;
@@ -422,9 +424,11 @@ export function tiroSuena(key, casco) {
 /** Se dejo de volar (menu, recuento, derrota) o se puso el silencio: lo que quede sonando se apaga. */
 export function tirosCallan(fo = 0.5) { if (!tiroOn) return; tiroOn = false; for (const k of TIROS) sfxStop(k, fo); }
 /** Cargados de antes (al armar el blanco), para que el primero no llegue tarde. */
-export function cargarTiros() {
+export function cargarTiros() { cargarSones(TIROS); }
+/** Lo mismo para cualquier lista del catalogo (las piruetas: systems/piruetas_son.js). */
+export function cargarSones(lista) {
   if (!SFXB || muted) return;
-  for (const k of TIROS) { const d = sfxSrc(k), rel = d && d.f[0]; if (!d || sfxPool[rel]) continue; const a = new Audio(SFXB + rel); a.preload = 'auto'; sfxPool[rel] = { i: 0, a: [a] }; }
+  for (const k of lista) { const d = sfxSrc(k), rel = d && d.f[0]; if (!d || sfxPool[rel]) continue; const a = new Audio(SFXB + rel); a.preload = 'auto'; sfxPool[rel] = { i: 0, a: [a] }; }
 }
 
 /** Un sonido que se pide TODOS los cuadros mientras algo dura (23/12, el viento del roce): arranca, y no se repite hasta que el ultimo lleve
@@ -678,7 +682,7 @@ export function updateSfx(dt, w) {
     if (w.state === 'momentum') sfxTgt.alarm = SFX_DEF.alarm.v;           // alarma durante el momentum
     // LA CAMARA LENTA: el reloj del MOMENTUM y el slow_3 de la COBRA, cada uno desde el principio al prenderse
     if (w.tempo) sfxTgt.momClock = SFX_DEF.momClock.v;
-    if (w.freno) sfxTgt.frenoSlow = SFX_DEF.frenoSlow.v;
+    if (w.freno) sfxTgt.frenoSlow = SFX_DEF.frenoSlow.v * FRENO_SLOW;   // (24/12: debajo del freno, data/piruetas_son.js)
     for (const [k, on] of [['momClock', !!w.tempo], ['frenoSlow', !!w.freno]]) {
       if (on && !slowPrev[k]) { const a = sfxLoop(k); if (a) try { a.currentTime = 0; } catch (e) { } }
       slowPrev[k] = on;

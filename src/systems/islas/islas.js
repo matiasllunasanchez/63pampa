@@ -715,6 +715,8 @@ const ENTRA_V = 0.4;           // lo que tarda la vertical en plantar la trompa 
 let manDzV = 0;
 /** Lo que la maniobra de las islas corre el dibujo del avion en profundidad (game.js lo suma a `drawPlane`). */
 /** ¿Un buque britanico te esta tirando de cerca? (el sonido del fuego del buque, como en el pasillo — teatro.js) */
+/** La maniobra de las islas en curso (la vuelta o la vertical), para su sonido (systems/piruetas_son.js). */
+export const maniobraEnCurso = () => enPasillo() && P3.man ? { id: P3.man.k, t: P3.man.t, dur: P3.man.dur } : null;
 export const fuegoBuque = () => enPasillo() && !I.mar && teatro.fuegoCerca();
 export const manDz = () => (enPasillo() ? manDzV : 0);
 /** El combo `seq` (game.js `combo`): true si arranco una maniobra de las islas, false si la consume sin hacer nada,

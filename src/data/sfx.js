@@ -19,6 +19,13 @@ export const SFX_DEF = {
   // (18/10, el autor: "cada vez que el avion se acerca a la camara reproducir swoosh.mp3": el freno, la salida
   // del turbo… — game.js lo dispara cuando el avion DIBUJADO se viene hacia la camara rapido)
   swoosh: { f: ['slow/swoosh.mp3'], v: 0.7 },
+  // LAS PIRUETAS (24/12, del autor; cual con cada una: data/piruetas_son.js). De Pixabay, segun DEMO: freno = "jet-pass-313229" (49053354), wosh1 =
+  // "fast-whoosh-118248" (studiokolomna), wosh2 = "fast-swoosh-06-567195" (universfield), picada = "aircraft-landing-zurich-international-airport-28774"
+  // (freesound_community). Los `v`, medidos para que los cuatro queden parejos y debajo de la musica
+  pirFreno: { f: ['flying/piruetas/freno.mp3'], v: 1, fi: 0.08 },
+  pirWosh1: { f: ['flying/piruetas/wosh1.mp3'], v: 2.4, fi: 0.03 },
+  pirWosh2: { f: ['flying/piruetas/wosh2.mp3'], v: 0.9, fi: 0.03, fo: 0.1, fin: 0.72 },
+  pirPicada: { f: ['flying/piruetas/picada.mp3'], v: 0.85, fi: 0.12, fo: 1.2, fin: 9.2 },
   // armas
   // LAS TRES METRALLAS (9/10, ver METRALLAS en data/tuning.js): un loop por cada una.
   gun: { f: ['ammo/machinegun_slow.mp3'], v: 1, loop: true, bucle: [0.33, 5.45], entra: 0.33 },   // (17/12, el autor: "apenas se oye al empezar": el archivo trae ~0,33 s casi mudo al principio y 0,07 al final — la rafaga entra y da vueltas por lo que suena)   // (18/10, el autor: metralletas mas bajas, 0.65 → 0.45; y despues, con el grupo de combate mas bajo: "las balas de base un poco mas altas" → 0.62, y "los cañones el doble" → 1)      // COMUN: la de siempre (+30%)

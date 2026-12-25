@@ -10,6 +10,7 @@
 // otras dos presentaciones. Todas comparten el cooldown (run.rollCd): no se encadenan sin pagar.
 
 const SPLITS_BAJA = { VY: 42, MAX_S: 4 };   // (12/12) la caida del SPLIT-S con altura objetivo: m/s y segundos de mas
+import { PIRUETA_SON } from '../data/piruetas_son.js';
 import { plane, cfg, S, stats } from '../core/state.js';
 import { run } from '../core/run.js';
 import { geoActiva, geoPorPunto, esTierraEn } from '../core/geografia.js';   // G1: agua o tierra, por punto
@@ -84,7 +85,7 @@ export function startMove(id, dir, tgt, act) {
   E.mvMudo = !!(act && act.mudo);
   if (B === plane) { run.mvDodge0 = stats.dodges || 0; romperGuia(id); }
   if (!(act && act.mudo)) {
-    sfxOne('waveFly');
+    if (B !== plane || !PIRUETA_SON[id]) sfxOne('waveFly');   // (24/12: la del jugador trae su sonido, data/piruetas_son.js)
     beep(430, 0.14, 'triangle', 0.05, 820);
   }
   return true;
