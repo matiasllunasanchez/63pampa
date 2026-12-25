@@ -214,7 +214,10 @@ void main(){
   float x=vP.x,z=vP.z,k=${f1(2 * F)}/z, u=adentro(vA,vB,x,z); if(u<-14.||z<uZc.x||z>uZc.y) discard;
   float ojo=max(uCam.y-vP.y,.6); vec2 pie=vec2(1./k,max(1./k,z*z/(${f1(2 * F)}*ojo))); vec2 q=vec2(x,mod(uDv,4096.)+z);
   vec3 al=altura(x,z,vF,vA,vB); vec2 g=u>0.?al.yz:vec2(0.); float alto=smoothstep(2.5,14.,al.x-(uBase.w>0.&&base(x,z)>0.?uBase.w:0.));
-  vec2 ca=campo(q);
+  // LEJOS O DE ALTO los manchones miden menos que un pixel: cada cuadro tocaba otro y titilaba como una tele sin señal (25/12). Cada tamaño se apaga en
+  // su media cuando no entra (la mancha mas chica primero); con la pantalla llena de campo de cerca es la cuenta de siempre
+  vec2 ca=campo(q); if(pie.y>2.5){ vec4 en=1.-smoothstep(.35,1.,pie.y*vec4(.03125,.109375,.046875,.15625));
+    float a=(rz(q*.03125,128).x-.5)*.6*en.x+(rz(q*.109375+31.,448).x-.5)*.4*en.y+.5, b2=(rz(q*.046875+77.,192).x-.5)*.65*en.z+(rz(q*.15625+5.,640).x-.5)*.35*en.w+.5; ca=mix(ca,vec2(smoothstep(.34,.66,a),mix(.18,smoothstep(.60,.72,b2),en.z)),smoothstep(2.5,3.,pie.y)); }
   // EL SUELO: turba oscura, pasto seco, murtilla; el grano se apaga cuando no entra en el pixel o corre mas rapido que el
   vec2 pg=vec2(pie.x,max(pie.y,uMv*.10)); float gA=racimo(q,pg,4.5), gB=racimo(q+57.,pg,15.), mo=motas(q,pg,9.,.42); float gr=.34*(smoothstep(.57,.60,gA)-smoothstep(.43,.40,gA))+.26*(smoothstep(.57,.60,gB)-smoothstep(.43,.40,gB))+mo*.36; /* tres tonos netos: base, luz y sombra (de corrido salian curvas de nivel) */ vec2 gg=vec2(0.); int m=1;
   vec3 turba=vec3(.125,.108,.088), pasto=vec3(.42,.375,.205), verde=vec3(.195,.215,.120), murt=vec3(.235,.135,.100), piedra=vec3(.47,.46,.44);
@@ -237,7 +240,7 @@ void main(){
   float luz=uSol*(1.-.62*cerca)*(1.-.9*so)*(1.-.55*ha);
   vec3 L=CIELO*(1.05+.35*N.y)*1.25+SOL*lam*2.9*luz;
   vec3 b=c*L; b+=c*SOL*haciaSol*fibra*1.05*luz*(1.+gr*.9);
-  float charco=0.; float hondon=vF.z*(1.-smoothstep(.25,1.1,al.x)); b*=1.-.22*hondon; b*=1.-.42*so; b*=1.-.16*cerca-.18*ha;
+  float charco=0.; float hondon=vF.z*(1.-smoothstep(.25,1.1,al.x))*(1.-smoothstep(4.,14.,pie.y)); b*=1.-.22*hondon; b*=1.-.42*so; b*=1.-.16*cerca-.18*ha;
   // LOS CHARCOS DEL CAMPO: agua quieta y turbosa en lo bajo. De arriba se ve el fondo oscuro; de lejos, el cielo que refleja. La orilla
   // es barro mojado con el pasto metido adentro (23/12, el autor: la laguna celeste "desentona con el pasto")
   if(hondon>.05&&u>40.){ float ch=rz(q*vec2(.0625,.03125)+41.,128).x*.7+rz(q*.1875+9.,768).x*.3; float w=ch*.9+hondon*.12+((gA-.5)*.030+(gB-.5)*.022)*(1.-smoothstep(.3,1.6,pie.y)); float ba=smoothstep(.655,.712,w);
@@ -430,17 +433,21 @@ export const ORILLA_GLSL = `${ISLA_GLSL}
 float adentro(vec4 a,float p2,float x,float z){ return max(a.x+a.y*x+a.z*(.6*sin(x*.045+a.w)+.4*sin(x*.13+p2)),max(isla(x,z).y,base(x,z))); }`;
 export const anchoArena = `(vA.z!=0.?7.:${f1(SAND_W)})`;
 
+// HASTA DONDE LLEGA (25/12, el autor: "si subis arriba de los 1500 metros, en el horizonte se empieza a ver todo como tele vieja"). Terminaba siempre a ZL:
+// de bajo queda pegado al horizonte, desde 1500 m terminaba 63 filas antes y de ahi para alla no se pintaba nada. Se estira con la altura, como el mar, hasta
+// medio pixel del horizonte; y arranca mas lejos (lo de cerca queda debajo de la pantalla), para que las mismas filas alcancen
+const lejosZ = () => Math.max(ZL, cam.y * F / 0.5), cercaZ = () => Math.max(Z0, (cam.y - 60) * F / 700);
 function comunes(U, dv, mat, S, sol, av, AN, AL, nc) {
   gl.uniform2f(U.uCam, cam.x, cam.y); gl.uniformMatrix3fv(U.uM, false, mat); gl.uniform1i(U.uFi, 0); islasAlSombreador(gl, U); gl.uniform1f(U.uT, run.t % 3600);
   const C = [COLINA_CELDA * 3, COLINA_CELDA, COLINA_CELDA * 0.3], q = C.map(c => dv / c);
   gl.uniform3i(U.uCi, ...q.map(Math.floor)); gl.uniform3f(U.uCf, ...q.map(v => v - Math.floor(v)));
   gl.uniform4f(U.uFt, m2(dv / TIERRA_LZ), m2(dv / TIERRA_LZ2), 0, 0); gl.uniform2f(U.uFc, m2(dv * 0.011), m2(dv * 0.031 - 1.7));
-  gl.uniform3f(U.uZr, ZL, 1 / Math.log(Math.pow(ZL / Z0, 1 / (NFI - 1))), NFI - 1);
+  const zl = lejosZ(); gl.uniform3f(U.uZr, zl, 1 / Math.log(Math.pow(zl / cercaZ(), 1 / (NFI - 1))), NFI - 1);
   gl.uniform3f(U.uS, ...S); gl.uniform1f(U.uSol, sol * clima().sol); climaAlSombreador(gl, U); gl.uniform4f(U.uAvion, ...av); gl.uniform2f(U.uRes, AN, AL); gl.uniform4fv(U['uCo[0]'], co); gl.uniform1i(U.uNc, nc);
 }
 /** Pinta la tierra en el lienzo del mar (misma profundidad). */
 export function pintaTierra({ dv, mat, S, sol, avion, AN, AL, bendW, cosas, viento, zc = [0, 1e9], gig = null }) {
-  llenaFilas(datos, NFI, ZL, Z0, dv, bendW, true); gl.activeTexture(gl.TEXTURE0); subeFilas(gl, tex, datos, NFI);
+  llenaFilas(datos, NFI, lejosZ(), cercaZ(), dv, bendW, true); gl.activeTexture(gl.TEXTURE0); subeFilas(gl, tex, datos, NFI);
   let nc = 0; for (const c of cosas) { if (nc >= MAXC) break; co.set([c.x, c.z, c.hw, c.h], nc++ * 4); }
   const piso = esTierraEn(plane.x, dv + PZ) ? alturaSuelo(plane.x, dv + PZ) : 0, alt = plane.y - piso, fz = !volando() || enLaPista(plane.x, PZ) ? 0 : Math.max(0, Math.min(1, (6 - alt) / 4)) * Math.min(1, (run.spd || 0) / 120);
   gl.useProgram(pr); comunes(U, dv, mat, S, sol, avion, AN, AL, nc);
