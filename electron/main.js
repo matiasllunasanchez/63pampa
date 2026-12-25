@@ -131,7 +131,9 @@ function createWindow() {
   win.__sinBordes = sinBordes;
   if (MAC && !sinBordes) win.setSimpleFullScreen(true);
   if (sinBordes) win.setBounds(disp.bounds);
-  win.loadFile(path.join(__dirname, '..', 'src', 'index.html'));
+  // (25/12) `--fecha=2027-01-01`: ver el mensaje de esa fecha en el menu sin cambiar el reloj; en el juego armado no existe
+  const fecha = app.isPackaged ? null : process.argv.find(a => /^--fecha=\d{4}-\d{2}-\d{2}$/.test(a));
+  win.loadFile(path.join(__dirname, '..', 'src', 'index.html'), fecha ? { search: fecha.slice(2) } : undefined);
 
   win.once('ready-to-show', () => win.show());
   // al cerrar, se anota en que monitor estaba (ver `monitorElegido`)

@@ -265,6 +265,7 @@ import { drawAtardecer } from './render/atardecer.js';   // (10-11/12: el atarde
 import { NOCHE } from './data/noche.js';
 import { drawAureola, AURA_NORMAL, AURA_DBG } from './render/aureola.js';   // AURA_DBG: QUITAR con __auradbg
 import * as menus from './render/menus.js';
+import { fechaDe, fechaAlEntrar, leeDia } from './data/fechas.js';   // los mensajes de las fechas argentinas (25/12)
 import { drawMapaIslas, marco as marcoMapa } from './render/islas_mapa.js';
 import { drawRedIslas, drawAmenazas } from './render/islas_radar.js';
 import { marca } from './core/marcas.js';
@@ -2831,6 +2832,38 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       try { localStorage.setItem(JUAN_BIENV_KEY, '1'); } catch (e) { }
     }
     if (typeof window !== 'undefined') window.__juanBienvenida = () => { juanBienvMiro = true; juanBienv = true; return true; };
+    // EL MENSAJE DE LA FECHA (25/12, el autor via DEMO): una vez por dia al entrar al menu principal, si hoy hay algo que decir
+    // (data/fechas.js). Espera a que se cierren la bienvenida y el aviso; se va solo o con cualquier boton, que ademas hace lo suyo.
+    // Para verlo sin cambiar el reloj: `npm run full-demo -- --fecha=2027-01-01`, `?fecha=…` en la url o `__fecha('2027-01-01')`
+    // en la consola. Forzado sale siempre, tambien uno apagado, y no cuenta como visto.
+    const FECHA_KEY = 'rasante_fecha_vista';
+    let fechaMsg = null, fechaMiro = false, fechaForzada = null;   // fechaMsg: { f, t0, fin }
+    try { fechaForzada = leeDia(new URLSearchParams(location.search).get('fecha')); } catch (e) { }
+    function fechaMira() {
+      if (fechaMiro) return; fechaMiro = true;
+      let que = null;
+      if (fechaForzada) que = { f: fechaDe(fechaForzada, true) };
+      else {
+        let visto = null; try { visto = localStorage.getItem(FECHA_KEY); } catch (e) { }
+        que = fechaAlEntrar(new Date(), visto);
+        if (que) try { localStorage.setItem(FECHA_KEY, que.dia); } catch (e) { }
+      }
+      if (que && que.f) fechaMsg = { f: que.f, t0: performance.now() / 1000, fin: menus.FECHA_DUR };
+    }
+    function fechaCierra() {   // (el toque que abrio el menu no la cierra: recien pasado un instante)
+      if (!fechaMsg) return; const t = performance.now() / 1000 - fechaMsg.t0;
+      if (t > 0.5) fechaMsg.fin = Math.min(fechaMsg.fin, t + 0.35);
+    }
+    function fechaPaso() {
+      if (S.state !== 'modeselect') { fechaMsg = null; fechaMiro = false; return; }
+      if (arranqueActivo() || juanBienv || avisoTut) return;
+      fechaMira();
+      if (fechaMsg && !menus.drawFecha({ f: fechaMsg.f, t: performance.now() / 1000 - fechaMsg.t0, fin: fechaMsg.fin })) fechaMsg = null;
+    }
+    if (typeof window !== 'undefined') {
+      window.addEventListener('keydown', fechaCierra); window.addEventListener('pointerdown', fechaCierra);
+      window.__fecha = s => { fechaForzada = leeDia(s); fechaMsg = null; fechaMiro = false; const f = fechaForzada && fechaDe(fechaForzada, true); return f ? f.quien + ': ' + f.es : null; };
+    }
     const TUT_BASICO = 3;
     const tutFaltan = () => [...Array(TUT_BASICO).keys()].filter(k => !etapaHecha(k));
     function avisoTutElegir(sel) {
@@ -7724,11 +7757,11 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     const exoVeda = h => { for (const k of EXO_VEDA) { const f = h[k]; if (typeof f === 'function') h[k] = (...a) => (exoPil ? undefined : f(...a)); } return h; };
     initInput(cv, exoVeda({
       bloqueado: arranqueActivo,   // el arranque del fichin se queda con el mando (render/arranque.js)
-      modeNav: dir => { if (juanBienv) return; if (avisoTut) { avisoTut.sel = 1 - avisoTut.sel; beep(520, 0.05, 'square', 0.04); return; } modeSel = (modeSel + dir + MODES.length) % MODES.length; beep(520, 0.05, 'square', 0.04); },
+      modeNav: dir => { fechaCierra(); if (juanBienv) return; if (avisoTut) { avisoTut.sel = 1 - avisoTut.sel; beep(520, 0.05, 'square', 0.04); return; } modeSel = (modeSel + dir + MODES.length) % MODES.length; beep(520, 0.05, 'square', 0.04); },
       albumNav, albumBack, albumCat, albumToque, albumOk,
       rankNav, rankToque, graciasBack, estadNav, estadVista, estadBack, estadToque,
       confirm: () => (juanBienv ? juanBienvCierra() : avisoTut ? avisoTutElegir(avisoTut.sel) : confirmMode()),
-      modeBack: () => { if (juanBienv) { juanBienvCierra(); return; } if (avisoTut) { avisoTut = null; beep(400, 0.06, 'square', 0.05); } },
+      modeBack: () => { fechaCierra(); if (juanBienv) { juanBienvCierra(); return; } if (avisoTut) { avisoTut = null; beep(400, 0.06, 'square', 0.05); } },
       // el tap y el menu estan los dos en coordenadas de MUNDO (480x270), asi que no hay
       // conversion. La geometria sale de menus.MODE_ROWS, la misma que usa el dibujo.
       modeSelect: (py, pxT) => {
@@ -13131,6 +13164,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // El fondo (drawPpalBg) si va escalado — es la grilla de diseño y cubre toda la pantalla.
       if (S.state === 'title') menus.drawTitle({ t: run.t });
       if (S.state === 'modeselect') { menus.drawModeSelect({ modeSel, t: run.t, albumNuevos: albumNuevos.size }); if (avisoTut) menus.drawAvisoTut({ sel: avisoTut.sel, faltan: tutFaltan(), t: performance.now() / 1000 }); if (!arranqueActivo()) juanBienvMira(); if (juanBienv) menus.drawJuanBienvenida(); }
+      fechaPaso();   // el mensaje de la fecha (25/12)
       if (S.state === 'ranking') {
         const ms = rankingSys.misiones(), mi = ms[rank.mi] || ms[0], avs = rankingSys.aviones();
         const av = rank.av > 0 ? mi.aviones[rank.av - 1] : null, pa = avs[rank.pa] || avs[0];

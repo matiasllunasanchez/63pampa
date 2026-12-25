@@ -6050,3 +6050,30 @@ test('batallas: ellos avanzan, los nuestros se repliegan enteros, y tu pasada lo
   for (let i = 0; i < 13; i++) tiro(); assert.ok(c.vivo); tiro(); assert.ok(!c.vivo); assert.equal(mal, 1);
   const q = B.cosas.find(o => o.que === 'carpa' && o.s > 0); b.bomba(L, q.x, q.z, () => mal++); assert.ok(!q.vivo); assert.equal(mal, 2, 'la bomba en los nuestros tambien avisa');
 });
+
+test('fechas argentinas: cada dia dice lo suyo, las que se calculan caen bien y sale una vez por dia', async () => {
+  const F = await import('../src/data/fechas.js'), d = s => F.leeDia(s), id = (s, todas = true) => { const f = F.fechaDe(d(s), todas); return f && f.id; };
+  // lo que se calcula, contra las fechas publicadas
+  assert.deepEqual([2024, 2025, 2026, 2027, 2032].map(y => { const p = F.pascua(y); return p.d + '/' + p.m; }), ['31/3', '20/4', '5/4', '28/3', '28/3']);
+  assert.deepEqual(['2027-02-07', '2027-02-08', '2027-02-09', '2027-02-10'].map(s => id(s)), [null, 'carnaval', 'carnaval', null]);
+  assert.equal(id('2028-02-29'), 'carnaval', 'el 29 de febrero gana el carnaval a los ñoquis'); assert.equal(id('2027-01-29'), 'noquis');
+  assert.deepEqual(['2027-10-10', '2027-10-17', '2028-10-15', '2027-10-24'].map(s => id(s)), [null, 'madre', 'madre', null]);
+  // prendidas: las que aprobo el autor; el silencio y lo apagado no dicen nada
+  assert.deepEqual(F.FECHAS.filter(f => f.activa).map(f => f.id), ['malvinas', 'fin_de_anio', 'anio_nuevo', 'reyes', 'mayo', 'bandera', 'independencia', 'san_martin']);
+  assert.deepEqual(['2026-12-30', '2026-12-31', '2027-01-01', '2027-01-03', '2027-01-04', '2027-01-06', '2027-04-02', '2026-12-25'].map(s => id(s, false)),
+    [null, 'fin_de_anio', 'anio_nuevo', 'anio_nuevo', null, 'reyes', 'malvinas', null]);
+  assert.deepEqual([id('2027-03-24'), id('2027-03-26')], [null, null], 'silencio'); assert.equal(id('2027-04-02'), 'malvinas');
+  // una vez por dia, y a la medianoche cambia
+  const antes = new Date(2026, 11, 31, 23, 59, 59), r = F.fechaAlEntrar(antes, null); assert.deepEqual([r.f.id, r.dia], ['fin_de_anio', '2026-12-31']);
+  assert.equal(F.fechaAlEntrar(antes, r.dia), null, 'ya salio hoy');
+  assert.equal(F.fechaAlEntrar(new Date(2027, 0, 1, 0, 0, 0), r.dia).f.id, 'anio_nuevo'); assert.equal(F.fechaAlEntrar(new Date(2027, 0, 2, 9), '2027-01-01').f.id, 'anio_nuevo');
+  assert.equal(d('2027-02-30'), null); assert.equal(d('hola'), null); assert.equal(d(null), null);
+  // PRENDIDAS CON ALGO PENDIENTE: la del Turco espera la revision tucumana antes de una version (25/12). Al resolverse, sale de la lista
+  assert.deepEqual(F.FECHAS.filter(f => f.activa && f.falta).map(f => f.id), ['independencia']);
+  // los textos: cortos, en los dos idiomas, sin controles, con su cara en el disco
+  for (const f of F.FECHAS.filter(q => !q.silencio)) {
+    assert.ok(f.es && f.en && f.quien, f.id); assert.ok(f.es.length <= 95 && f.en.length <= 95, f.id + ': larga');
+    assert.ok(!/bot[oó]n|tecla|nafta|button|\bkey\b/i.test(f.es + f.en), f.id);
+    assert.ok(existsSync(new URL('../assets/portraits/' + f.cara + '.png', import.meta.url)), 'sin cara: ' + f.cara);
+  }
+});

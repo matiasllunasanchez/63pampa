@@ -40,7 +40,8 @@ import { CONTRARRELOJ } from '../data/contrarreloj.js';   // (21/12: la apuesta 
 const VERSION = typeof __RASANTE_VERSION__ !== 'undefined' ? __RASANTE_VERSION__ : '';
 import { descTrozos, descPlano } from '../data/desc_iconos.js';
 import { iconoEn, bordeIcono } from './iconos.js';
-import { retrato, silueta } from './retratos.js';
+import { retrato, silueta, busto } from './retratos.js';
+import { marcoVoz } from './hud.js';
 import { drawMando } from './mando.js';
 import { padActivo, padTexto, padInfo, mandoPos, confElegible, confTecElegible, CONFS, CONFS_TEC, tecMia, mandoMio, mioTexto } from '../core/input.js';
 import { mio, bMio, nombreCombo } from '../core/mando_mio.js';
@@ -3543,6 +3544,40 @@ export function drawAvisoTut({ sel, faltan, t }) {
 // JUAN diciendo: … y boton ENTENDIDO"; "Only the first time"): sobre el menu de modos, la primera vez. game.js `juanBienv`.
 export function drawJuanBienvenida() {
   hojaJuan({ sel: 0, titulo: '', parrafos: String(T('juanBienvTexto')).split('\n'), sub: '', botones: ['juanBienvOk'] });
+}
+// EL MENSAJE DE LA FECHA (25/12, el autor via DEMO: "un mensaje apenas entramos al juego en el menu principal, solo dialogo o chiste"):
+// la caja de voz del vuelo —marco, cara, nombre y texto— abajo a la derecha, sin velo ni botones: el menu sigue andando. Un dia de
+// memoria lo dice Juan, en su papel y a lapiz. `t` = segundos desde que salio, `fin` = cuando se va. Devuelve false cuando termino.
+/** LA CINTA CELESTE Y BLANCA del 2 de abril: un lazo quieto prendido al papel, con el centro del nudo en (x, y + 9). */
+function cintaArgentina(x, y) {
+  ctx.save(); ctx.lineCap = 'butt'; ctx.lineJoin = 'round';
+  const punta = s => { ctx.beginPath(); ctx.moveTo(x + 6 * s, y + 21); ctx.quadraticCurveTo(x + 1 * s, y + 11, x - 4 * s, y + 5); ctx.quadraticCurveTo(x - 5 * s, y - 1, x, y - 1); };
+  for (const s of [1, -1]) for (const [col, g] of [['#3c6f94', 5.4], ['#74acdf', 4.6], ['#f4f4ee', 1.6]]) { punta(s); ctx.strokeStyle = col; ctx.lineWidth = g; ctx.stroke(); }
+  ctx.restore();
+}
+export const FECHA_DUR = 7;
+const FECHA_ENTRA = 0.35;
+export function drawFecha({ f, t, fin }) {
+  if (t >= fin) return false;
+  const k = Math.max(0, Math.min(1, t / FECHA_ENTRA, (fin - t) / FECHA_ENTRA)), e = 1 - (1 - k) * (1 - k);
+  const CARA = 36, PAD = 6, LH = f.sobria ? 11.5 : 10, MAX = f.sobria ? 165 : 185, letra = () => (f.sobria ? juanFont(12) : '7.5px monospace');
+  ctx.save(); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.font = letra();
+  const filas = []; let l = '';
+  for (const p of tx(f).split(' ')) { const q = l ? l + ' ' + p : p; if (l && ctx.measureText(q).width > MAX) { filas.push(l); l = p; } else l = q; }
+  filas.push(l);
+  const wt = Math.max(48, ...filas.map(q => ctx.measureText(q).width)) + (f.cinta ? 22 : 0), nombre = f.sobria ? 0 : 11;
+  const w = Math.ceil(PAD * 3 + CARA + wt), h = Math.ceil(Math.max(CARA + (f.sobria ? 5 : 0), nombre + filas.length * LH) + PAD * 2);
+  const x = Math.round(NW - (w + 10) * e), y = NH - 18 - h;
+  if (f.sobria) hojaPegada(x, y, w, h, { id: 'fecha|' + f.id, cintas: [] }); else marcoVoz(x, y, w, h);
+  if (f.sobria) caraJuan(x + PAD, y + PAD, CARA, UI.sello); else busto(f.cara, x + PAD, y + PAD, CARA);
+  if (f.cinta) cintaArgentina(x + w - 13, y + 4);
+  const tx0 = x + PAD * 2 + CARA, y0 = y + (h - nombre - filas.length * LH) / 2;
+  if (nombre) { ctx.font = 'bold 7px monospace'; ctx.fillStyle = P.acento; ctx.fillText(f.quien, tx0, y0 + 7); }
+  ctx.font = letra(); ctx.fillStyle = P.ink;
+  filas.forEach((q, i) => { const yy = y0 + nombre + (i + 0.75) * LH; if (f.sobria) lapiz(q, tx0, yy, null, i + q.length); else ctx.fillText(q, tx0, yy); });
+  ctx.restore();
+  return true;
 }
 /** LA HOJA DE JUAN: la misma hoja pegada del aviso, con su cara a la izquierda y lo que dice a LAPIZ en su letra (Caveat,
  *  ctx.js FONTS.juan), en parrafos; arriba, si hay, el titulo con resaltador. Debajo, las respuestas como en hojaAviso. */
