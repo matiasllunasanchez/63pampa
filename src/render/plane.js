@@ -45,7 +45,7 @@ import { ALA_PX, ROCIADA_ABRE, ROCIADA_BAJA, ROCIADA_RAS_ABRE, ROCIADA_ALT,
          CORTINA_ABRE, CORTINA_ANCHO, CORTINA_BAJA, CORTINA_RAS_ABRE, CORTINA_N, CORTINA_ALT,
          ROCIADA_TURBO, CORTINA_TURBO, CANTO_AGUA,
          ROCIADA_VERTICE, ROCIADA_FILAS, ROCIADA_REVUELTO, ROCIADA_REVUELTO_V,
-         ROCIADA_RAS_CORTE, AVERIA_TAMBALEO, PIQUE, DERRAPE, METRALLAS, TEMPO_ESTELA, TEMPO_SCALE, TEMPO_SUAVE, SECO_CAE, RAS_LIBRE, ESQ_CAB } from '../data/tuning.js';
+         ROCIADA_RAS_CORTE, AVERIA_TAMBALEO, PIQUE, DERRAPE, METRALLAS, TEMPO_ESTELA, SECO_CAE, RAS_LIBRE, ESQ_CAB } from '../data/tuning.js';
 import { skinOf } from '../data/skins.js';
 import { mezclaHd, encimaHd } from './hojaHd.js';
 import { precalentarAvion } from './precalentar.js';
@@ -1051,9 +1051,10 @@ let estelaReloj = 0, estelaBase = null, estelaDist = 0;   // (estelaBase: la tra
 function estelaMomentum(img, sx, sy, sw, sh, dW, dH, s, zP) {
   const nv = S.state === 'play' ? (run.tempoVisual || 0) : 0;
   if (!nv) { estelaHist.length = 0; estelaReloj = 0; return; }
-  const E = TEMPO_ESTELA, N = E.N[nv], dtR = Math.min(0.05, run.dtReal || 0.016);
+  const E = TEMPO_ESTELA, N = E.N[nv];
+  const dtR = 0.3 * Math.min(0.05, (run.dtReal || 0.016) * (run.tempoRel || 1));   // (25/12) el reloj de pared por 0,3: el ritmo de las copias que aprobo el autor (el mundo iba a 0,3), sin atarlo a la escala
   estelaReloj += dtR;
-  estelaDist += (run.spd || 0) * dtR * (nv === 2 ? TEMPO_SCALE : TEMPO_SUAVE);
+  estelaDist += (run.spd || 0) * dtR * 0.3;
   if (!estelaHist.length || estelaReloj >= E.PASO[nv]) {
     estelaReloj = 0; estelaHist.unshift({ x: plane.x, y: plane.y, d: estelaDist });
     if (estelaHist.length > N + 1) estelaHist.length = N + 1;
