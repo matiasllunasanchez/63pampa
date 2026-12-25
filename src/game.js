@@ -11312,7 +11312,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         if (exoPil) run.hielo = 0;   // (23/12, el autor: "algunos indicadores que no importan como el hielo") el misil no junta hielo: ni aviso ni peso
       }
       // (LA SAL, con el aire frio: data/frio.js SAL_T)
-      stepSalitre(dt * (frio.perfilAvion().sal ?? 1) * (libro && libro.tut ? run.salTutK || 1 : 1), run.sobreAgua && S.state !== 'takeoff' && frio.salOk(), siliconadoDe(pichon));   // (17/12, el autor via DEMO: el cartel SAL EN EL PARABRISAS no aportaba — la sal se ve en el vidrio)
+      if (stepSalitre(dt * (frio.perfilAvion().sal ?? 1) * (libro && libro.tut ? run.salTutK || 1 : 1), run.sobreAgua && S.state !== 'takeoff' && frio.salOk(), siliconadoDe(pichon)) === 'balde') salpiconSfx(1);   // (17/12, el autor via DEMO: el cartel SAL EN EL PARABRISAS no aportaba — la sal se ve en el vidrio)
       damage.humoAveria(dt);   // el avion roto larga humo (por debajo de AVERIA_HUMO de integridad)
       // EL ROTULO QUE PASA VOLANDO (render/rotulo.js): en el cuadro en que el poder RASANTE se
       // prende —y con el, cambia la camara—, la palabra cruza la pantalla. Reloj de pared.

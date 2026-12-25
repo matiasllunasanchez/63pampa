@@ -92,6 +92,7 @@ import { run } from '../core/run.js';
 import { upgrade } from '../core/upgrade.js';
 import { pintaGota, drawVidrioLluvia, vidrioSecoLluvia } from './lluvia_nueva.js';
 import { tamanoGota, juntaGotas, tiembla } from './gotas_vidrio.js';
+import { drawBaldazo, preparaBaldazo, baldazoSeco } from './baldazo.js';   // (25/12) el agua de la nube que se lleva la sal, con UPGRADE
 import { drawSalpiconOla, salpiconSeco } from './salpicon_ola.js';   // (23/12) el salpicon de la ola, con UPGRADE
 import { cv, SC, PZ } from './ctx.js';
 import { obstacles } from '../core/world.js';
@@ -331,9 +332,9 @@ function olaAlLado() {
   return null;
 }
 /** EL VIDRIO SECO al salir (17/12, el autor via DEMO: en la pista, quieto, ya tenia gotas — las de la salida anterior a ras) */
-export function vidrioSeco() { gotas.length = 0; racimos.length = 0; salpicones.length = 0; furia = 0; lavaUlt = 0; vidrioSecoLluvia(); salpiconSeco(); }
+export function vidrioSeco() { gotas.length = 0; racimos.length = 0; salpicones.length = 0; furia = 0; lavaUlt = 0; vidrioSecoLluvia(); salpiconSeco(); baldazoSeco(); }
 /** El agua del vidrio: la de volar bajo, la de la nube y, con UPGRADE, la de la lluvia. */
-export function drawLavado(k, luz = 1) { lavado(k, luz); if (upgrade('lluvia')) { drawVidrioLluvia(luz); drawSalpiconOla(luz, olaBulto); } }
+export function drawLavado(k, luz = 1) { lavado(k, luz); if (upgrade('lluvia')) { drawVidrioLluvia(luz); drawSalpiconOla(luz, olaBulto); if ((run.sal || 0) > 0.03) preparaBaldazo(); drawBaldazo(); } }
 function lavado(k, luz) {
   const moja = run.mojaK || 0, nube = run.nubeK || 0, sil = !!run.siliconado;
   const lava = k || 0;   // el lavado de la sal (run.lavaK)

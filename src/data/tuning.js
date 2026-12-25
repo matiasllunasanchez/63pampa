@@ -3081,7 +3081,8 @@ export const BRUMA = { CADA_M: [6000, 11000], CADA_CHILL: [3500, 7000], NACE_Z: 
   ALTO: [4, 8], COPOS: 26, COPO: [10, 18], ALFA: 0.62, CERCA: [6, 15], TECHO_PX: 150, ABRE_M: 3, EMPUJE: 9, FRENA: 1.1, ASIENTA_S: 7, ROZA_M: 2,
   JIRONES: 22, JIRON_S: 9, JIRON_VIDA: 1.8, ROCIO_M: 3, VELO: 0.16 };
 export const GOTA_NOCHE = 0.55;   // (20/12) de noche las gotas del vidrio y sus destellos, a esta fraccion (render/salitre.js)
-export const SALITRE = { LLENO_S: 170, ALT: [BANDA_ALT, 9], NUBE_S: 6, LIMPIA_S: 75, AVISO: 0.16, TAPA: 0.6,
+export const SALITRE = { LLENO_S: 170, ALT: [BANDA_ALT, 9], NUBE_S: 6, BALDE_S: 1.1, BALDE_MIN: 0.05,   // (BALDE_*, 25/12: el baldazo al entrar a la nube: en cuanto se lleva la sal, y desde cuanta sal cae)
+  LIMPIA_S: 75, AVISO: 0.16, TAPA: 0.6,
   OPACO: [0.55, 0.9], BORDE: 0.07, RUIDO: 0.2 };
 
 // ---------- EL FRENTE DE TORMENTA (18/11/2026, el autor; systems/frente.js, render/frente.js) ----------

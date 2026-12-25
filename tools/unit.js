@@ -3321,6 +3321,18 @@ test('tutorial: correr la meta (rutaX) adelanta la ruta sin tocar el odometro', 
   fases.setFases(null, 0); run.dist = 0; run.rutaX = 0;
 });
 
+test('la sal: el baldazo cae una vez por entrada a la nube y se la lleva', async () => {
+  const { stepSalitre } = await import('../src/systems/salitre.js');
+  const { ALTO } = await import('../src/data/tuning.js');
+  const y0 = plane.y, t0 = run.t; let n = 0;
+  const vuela = (y, s) => { plane.y = y; for (let i = 0; i < s * 60; i++) { run.t += 1 / 60; if (stepSalitre(1 / 60, false, false) === 'balde') n++; } };
+  run.t = 0; run.baldeT = -1; run.nubeAntes = false; run.salAviso = true; run.sal = 0.9;
+  vuela(60, 1); assert.equal(n, 0); assert.ok(run.sal > 0.89);
+  vuela(ALTO.NUBES, 1.5); assert.equal(n, 1); assert.equal(run.sal, 0);
+  vuela(60, 1); vuela(ALTO.NUBES, 1); assert.equal(n, 1, 'con el vidrio limpio no cae');
+  plane.y = y0; run.t = t0; run.sal = 0; run.baldeT = -1; run.nubeAntes = false;
+});
+
 test('vuelta real: las estrellas se llenan de golpe y bajan con el reloj que se pida', async () => {
   const est = await import('../src/systems/estrellas.js');
   const { EST_MAX, EST_PERDER_S } = await import('../src/data/tuning.js');
