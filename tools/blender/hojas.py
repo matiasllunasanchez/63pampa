@@ -228,8 +228,9 @@ HOJAS = {
     # LOS DIBUJOS DE LAS CARTAS DEL BANCO (18/10/2026, tools/blender/modelos_cartas.py): un cuadro por dibujo, en
     # el orden de ICONOS_CARTAS (el mismo que src/data/iconos_cartas.js). Cada modelo se posa y encuadra solo
     # (`rots` vacio); teleobjetivo de frente para que no se deformen. Con contorno: van sobre la carta.
+    # (24/12) EL JUEGO YA NO USA ESTA: la hoja es de 128 y la arma tools/cartas_hoja.py; esta sale aparte para no pisarla
     'cartas': dict(nueva=True, fw=96, fh=96, pos=(0, 0, 12), fov=18, lookY=0, cols=8, cajas=False,
-                   destino='assets/hud/cartas.png',
+                   destino='assets/source/hud/cartas_blender.png',
                    frames=[dict(modelo='bl:carta_' + k, rots=[]) for k in ICONOS_CARTAS]),
     # ---------------- EL FUEGO Y EL HUMO (4/10/2026, tools/blender/modelos_fuego.py) ----------------
     # HOJAS NUEVAS: hasta hoy el fuego y el humo se dibujaban por codigo con rectangulos. De frente y sin

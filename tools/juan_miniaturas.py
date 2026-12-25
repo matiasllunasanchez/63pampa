@@ -15,7 +15,7 @@ PALMA = (33, 92)     # donde apoya (centro, abajo), ya corrido
 AVIONES = {'sky': 'a4-skyhawk', 'dagger': 'iai-dagger', 'supere': 'super-etendard', 'a4q': 'a4q', 'a4c': 'a4c-skyhawk',
            'herc': 'hercules-bombardero', 'mirage': 'mirage-5p', 'pampa': 'pampa-63', 'pucara': 'ia58-pucara', 'mb339': 'mb-339a',
            'neptune': 'sp2h-neptune', 'learjet': 'learjet-35a', 'uh1h': 'uh-1h', 'a109': 'a109-hirundo', 't34c': 't34c-turbo-mentor'}
-CARTAS = {'brp': 3, 'snakeye': 4, 'exocet': 7}    # celda (96 px, de a 8) de assets/hud/cartas.png
+CARTAS = {'brp': 3, 'snakeye': 4, 'exocet': 7}    # celda (128 px, de a 8) de assets/hud/cartas.png
 BUQUES = {'t42': 'buque_t42', 't21': 'buque_t21', 'cv': 'buque_cv'}
 
 base = liso(Image.open(A('source/retratos/pixel/juan/mano_palma.png')))
@@ -44,7 +44,7 @@ def poner(clave, im, ancho, hunde=3):
 if __name__ == '__main__':
     for k, d in AVIONES.items(): poner(k, Image.open(A('planes', d, 'seleccion.png')).convert('RGBA'), 36)
     at = Image.open(A('hud/cartas.png')).convert('RGBA')
-    for k, n in CARTAS.items(): poner(k, at.crop((n % 8 * 96, n // 8 * 96, n % 8 * 96 + 96, n // 8 * 96 + 96)), 28)
+    for k, n in CARTAS.items(): poner(k, at.crop((n % 8 * 128, n // 8 * 128, n % 8 * 128 + 128, n // 8 * 128 + 128)), 28)
     for k, n in BUQUES.items():
         s = Image.open(A('world/enemies', n + '.png')).convert('RGBA')
         f = s.crop((240, 0, 480, 72)) if s.width == 720 else s

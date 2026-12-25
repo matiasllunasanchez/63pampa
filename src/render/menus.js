@@ -25,7 +25,7 @@ import { cuentaJuan } from '../data/juan_notas.js';
 import { TUTORIAL_ETAPAS } from '../data/tutorial.js';
 import { BANCO, loadoutAt } from '../data/upgrades.js';
 import { fmtDate } from '../systems/saves.js';
-import { iconoDe, ICONO_FW, ICONO_COLS, ICONOS } from '../data/iconos_cartas.js';
+import { iconoDe, cuadroIcono, iconoEscena, ICONOS } from '../data/iconos_cartas.js';
 import { capacidadesDe } from '../data/perfiles.js';
 import { CTRL_CATEGORIAS } from '../data/controles.js';
 import { cfg } from '../core/state.js';
@@ -254,11 +254,11 @@ function panelCapacidades(pl, R, m, kb, libro = false) {
   if (kSel >= 0 && kb.abre) sobre = kSel;
   const icono = (c, x, y, tam) => {
     if (!(CARTAS_IMG.complete && CARTAS_IMG.naturalWidth)) return;
-    const n = Math.max(0, ICONOS.indexOf(c.icono)), sx = (n % ICONO_COLS) * ICONO_FW, sy = Math.floor(n / ICONO_COLS) * ICONO_FW;
-    const suave = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = true;   // 96 → 11: achicado, no pixelado
+    const { sx, sy, l } = cuadroIcono(Math.max(0, ICONOS.indexOf(c.icono)));
+    const suave = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = true;   // 128 → 11: achicado, no pixelado
     // lo que NO tiene: en gris y apagado, sin tachar (13/11, el autor: "con baja opacidad solamente se entiende")
     if (!c.ok) { ctx.filter = 'grayscale(1)'; ctx.globalAlpha = 0.35; }
-    ctx.drawImage(CARTAS_IMG, sx, sy, ICONO_FW, ICONO_FW, x, y, tam, tam);
+    ctx.drawImage(CARTAS_IMG, sx, sy, l, l, x, y, tam, tam);
     ctx.filter = 'none'; ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = suave;
   };
   if (sobre >= 0) {
@@ -2111,9 +2111,9 @@ function gotaChancha(x, y, lado) {
 /** El dibujo de la carta `c` en el cuadro (x, y, lado), de la hoja horneada (la Chancha: el BIDON verde, horneado en
  *  Blender — tools/blender/modelos_cartas.py carta_bidon). */
 function dibujoCarta(c, x, y, lado) {
-  const n = iconoDe(c);
+  const { sx, sy, l } = cuadroIcono(iconoDe(c));
   if (!(CARTAS_IMG.complete && CARTAS_IMG.naturalWidth)) return;
-  ctx.drawImage(CARTAS_IMG, (n % ICONO_COLS) * ICONO_FW, Math.floor(n / ICONO_COLS) * ICONO_FW, ICONO_FW, ICONO_FW, x, y, lado, lado);
+  ctx.drawImage(CARTAS_IMG, sx, sy, l, l, x, y, lado, lado);
 }
 CARTAS_IMG.src = '../assets/hud/cartas.png';
 const CW = 150, CH = 204, C_PAD = 8;
@@ -2253,7 +2253,7 @@ function fotoCarta(u, cx, cy, w, h, ang, pie, col, gris) {
   ctx.fillStyle = '#f3ecd9'; ctx.fillRect(0, 0, w, h); ctx.strokeStyle = 'rgba(90,70,40,0.35)'; ctx.lineWidth = 0.4; ctx.strokeRect(0, 0, w, h);
   const iw = w - 2 * B, ih = h - B - Math.max(B, pie); ctx.save(); ctx.beginPath(); ctx.rect(B, B, iw, ih); ctx.clip();
   ctx.fillStyle = '#4b5a62'; ctx.fillRect(B, B, iw, ih); ctx.globalAlpha = 0.3; ctx.fillStyle = col; ctx.fillRect(B, B, iw, ih); ctx.globalAlpha = 0.25; ctx.fillStyle = '#12181b'; ctx.fillRect(B, B + ih * 0.66, iw, ih); ctx.globalAlpha = 1;
-  const lado = Math.min(ICONO_FW, ih * 1.06); if (gris) { ctx.filter = 'grayscale(1) brightness(1.1)'; ctx.globalAlpha = 0.75; }
+  const lado = iconoEscena(iconoDe(u)) ? Math.max(iw, ih) : Math.min(iw, ih * 1.06); if (gris) { ctx.filter = 'grayscale(1) brightness(1.1)'; ctx.globalAlpha = 0.75; }
   dibujoCarta(u, Math.round(B + iw / 2 - lado / 2), Math.round(B + ih / 2 - lado / 2), lado); ctx.filter = 'none'; ctx.globalAlpha = 1;
   // la copia: apenas virada, un brillo en diagonal, y rayitas
   ctx.fillStyle = 'rgba(190,140,60,0.07)'; ctx.fillRect(B, B, iw, ih);
@@ -2378,7 +2378,7 @@ function pintaMini(c, k, vis, gastada, tit) {
   const tb = miniBase(k), hc = tb + 4.6, ei = miniIco(k); ctx.fillStyle = col; ctx.fillRect(0, 0, w, hc);   // (todas las franjas de la mano, iguales)
   ctx.save(); ctx.translate(xi + 3.2, hc / 2); ctx.scale(ei, ei); iconoGrupo(c.grupo || 'armas', 0, 0, UI.papel); ctx.restore();
   ctx.fillStyle = UI.papel; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.font = filaFont(tit.t); ctx.fillText(tit.txt, miniX(c, k), hc / 2 + tit.t * 0.05); ctx.textBaseline = 'alphabetic';
-  const fy = hc + 1.5, fh = h - fy - 3, lado = Math.min(vis * 1.12, fh * 1.15, 96); ctx.fillStyle = '#f3ecd9'; ctx.fillRect(xi, fy, w - 2 * xi, fh); ctx.save(); ctx.beginPath(); ctx.rect(xi + 1.2, fy + 1.2, w - 2 * xi - 2.4, fh - 2.4); ctx.clip();
+  const fy = hc + 1.5, fh = h - fy - 3, lado = iconoEscena(iconoDe(c)) ? Math.max(an, fh) : Math.min(vis * 1.12, fh * 1.15, 96); ctx.fillStyle = '#f3ecd9'; ctx.fillRect(xi, fy, w - 2 * xi, fh); ctx.save(); ctx.beginPath(); ctx.rect(xi + 1.2, fy + 1.2, w - 2 * xi - 2.4, fh - 2.4); ctx.clip();
   ctx.fillStyle = '#4b5a62'; ctx.fillRect(0, fy, w, fh); ctx.globalAlpha = 0.3; ctx.fillStyle = col; ctx.fillRect(0, fy, w, fh); ctx.globalAlpha = 1; dibujoCarta(c, xi + an / 2 - lado / 2, fy + fh * 0.5 - lado / 2, lado); ctx.restore();
   if (c.uso) { ctx.strokeStyle = '#c8912c'; ctx.lineWidth = 1.4; ctx.strokeRect(0.7, 0.7, w - 1.4, h - 1.4); } else { ctx.strokeStyle = 'rgba(60,45,25,0.6)'; ctx.lineWidth = 0.6; ctx.strokeRect(0.3, 0.3, w - 0.6, h - 0.6); }
   if (gastada) { ctx.fillStyle = 'rgba(40,34,26,0.5)'; ctx.fillRect(0, hc, w, h - hc); ctx.fillStyle = 'rgba(40,34,26,0.25)'; ctx.fillRect(0, 0, w, hc); selloGoma(enMayus(T('cartas_usada')), xi + an / 2, fy + fh * 0.4, Math.max(5, 15.5 * k), -0.24, '#b02a1a', c.id, an + 4, 'rgba(240,230,206,0.8)'); }
@@ -3027,7 +3027,7 @@ function arteAviso(e) {
   let x = 0, y = 0, w = im.naturalWidth, h = im.naturalHeight;
   if (e.sprite) { w /= e.sprite.n; h /= e.sprite.filas || 1; x = w * e.sprite.fr; y = h * (e.sprite.fila || 0); }
   else if (e.buque) w /= 3;
-  else if (!pl) { const k = Math.max(0, e.arte ? ICONOS.indexOf(e.arte) : iconoDe(e)); w = h = ICONO_FW; x = (k % ICONO_COLS) * ICONO_FW; y = Math.floor(k / ICONO_COLS) * ICONO_FW; }
+  else if (!pl) { const q = cuadroIcono(Math.max(0, e.arte ? ICONOS.indexOf(e.arte) : iconoDe(e))); w = h = q.l; x = q.sx; y = q.sy; }
   const r = recorte(im, x, y, w, h);
   return { im: r.cv, x: r.x, y: r.y, w: r.w, h: r.h };
 }
@@ -3198,9 +3198,9 @@ export function albumIcono(e, cx, cy, lado) {   // (exportada, 18/12: tools/logr
   }
   if (e.arte) {
     if (!(CARTAS_IMG.complete && CARTAS_IMG.naturalWidth)) return;
-    const k = Math.max(0, ICONOS.indexOf(e.arte)), sx = (k % ICONO_COLS) * ICONO_FW, sy = Math.floor(k / ICONO_COLS) * ICONO_FW;
-    if (NITIDO) return pegarNitido(CARTAS_IMG, sx, sy, ICONO_FW, ICONO_FW, cx, cy, lado);
-    ctx.drawImage(CARTAS_IMG, sx, sy, ICONO_FW, ICONO_FW, Math.round(cx - lado / 2), Math.round(cy - lado / 2), lado, lado);
+    const { sx, sy, l } = cuadroIcono(Math.max(0, ICONOS.indexOf(e.arte)));
+    if (NITIDO) return pegarNitido(CARTAS_IMG, sx, sy, l, l, cx, cy, lado);
+    ctx.drawImage(CARTAS_IMG, sx, sy, l, l, Math.round(cx - lado / 2), Math.round(cy - lado / 2), lado, lado);
     return;
   }
   if (e.plane) {
@@ -3212,7 +3212,7 @@ export function albumIcono(e, cx, cy, lado) {   // (exportada, 18/12: tools/logr
     return;
   }
   if (e.tipo === 'carta') {
-    if (NITIDO) { const n = iconoDe(e); if (CARTAS_IMG.complete && CARTAS_IMG.naturalWidth) pegarNitido(CARTAS_IMG, (n % ICONO_COLS) * ICONO_FW, Math.floor(n / ICONO_COLS) * ICONO_FW, ICONO_FW, ICONO_FW, cx, cy, lado); return; }
+    if (NITIDO) { const { sx, sy, l } = cuadroIcono(iconoDe(e)); if (CARTAS_IMG.complete && CARTAS_IMG.naturalWidth) pegarNitido(CARTAS_IMG, sx, sy, l, l, cx, cy, lado); return; }
     dibujoCarta(e, Math.round(cx - lado / 2), Math.round(cy - lado / 2), lado);
   } else {
     ctx.save(); ctx.translate(cx, cy); const k = lado / 10; ctx.scale(k, k);
