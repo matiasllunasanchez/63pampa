@@ -39,6 +39,10 @@ export const piezaHorneada = n => !!n && PARTES_HOJA.includes(n);
 export const CHUNKS_MAX = 60;
 // segundos humeando antes de disolverse (el mismo reloj `chunkT` del derribo)
 export const CHUNK_LIFE = 4;
+// hasta que distancia vive un pedazo (m). Los de TU avion que cae, mas (`lejos`, 25/12): la camara que vuelve a buscar al que viene atras se aleja hasta ~450 y
+// lo borraba. SOLO esos: con todos los pedazos a 900 cambiaba la partida (la escolta del Exocet, tools/regresion.mjs)
+export const CHUNK_LEJOS = 235, CHUNK_LEJOS_TUYO = 900;
+export const chunkSeFue = o => o.z > (o.lejos ? CHUNK_LEJOS_TUYO : CHUNK_LEJOS);
 // EL AVION QUE REVIENTA (13/12, el autor con un video de choques en el aire: "quiero que las explosiones de mi avion y de
 // otro sean asi — los pedazos que salen volando, algunos grandes van prendidos fuego con estelas de humo, como mini
 // asteroides"). Tres capas que la bola de siempre no tenia (core/fx.js `estallidoAvion`, render/estallido_avion.js):

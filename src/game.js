@@ -77,7 +77,7 @@ import { pasoChoque, pega, macizo, yaPaso, dibujaGolpes, dibujaGotas, dibujaCerc
 import { piqueAgua, puntosArriba, columnaBomba, golpeTexto, danoAlReloj } from './core/fx.js';
 import { proj, popup, explodeAt, polvoSuelo, bloodBurst, despiece, morir, actaDe, stepDestruccion, capParts, MUERTES, derribar, arrastrar, onda, estallidoAvion } from './core/fx.js';
 import { ULTIMA_VARIANTE } from './core/fx.js';   // QUITAR con las sondas de v2
-import { CHUNK_LIFE, CHUNKS_MAX, ONDA_T, FLASH_T,
+import { CHUNK_LIFE, chunkSeFue, CHUNKS_MAX, ONDA_T, FLASH_T,
   forzarVariante, variantesDe, recetaDe, MORIBUNDO_MAX, DESPIECE } from './data/despiece.js';
 import { machNow, conoAmt, cruzo } from './core/mach.js';
 import * as momentum from './legacy/momentum.js';
@@ -10527,7 +10527,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
           stepDestruccion(o, dt);
         }
         prune(obstacles, o => !((o.type === 'airboom' || o.type === 'boom') && o.boomT > 6) && !(o.type === 'salpica' && o.boomT > o.dur)
-          && !(o.type === 'chunk' && (o.chunkT > (o.vida || CHUNK_LIFE) || o.z > 235))
+          && !(o.type === 'chunk' && (o.chunkT > (o.vida || CHUNK_LIFE) || chunkSeFue(o)))
           && !(o.type === 'humo' && o.humoT > o.humoMax)
           && !(o.type === 'onda' && o.ondaT > ONDA_T));
         engineOff();
@@ -10760,6 +10760,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
               if (rr0.t >= a) {
                 const w0 = objectiveDist - reencareD - Math.max(0, run.spd) * RELEVO_ATRAS.VUELA;   // donde esta el ahora
                 rr0.rebA = a; rr0.rebB = a + RELEVO_ATRAS.VUELA; rr0.reb = rr0.off = Math.max(0, run.dist - w0);
+                for (const o of obstacles) if (o.type === 'chunk') { o.lejos = true; if (o.derribado && !o.arrastre) o.libre = true; }   // (25/12: el que cae se queda donde murio — core/fx.js stepDerribado)
               }
             } else if (rr0.t >= rr0.rebB && rr0.t < RELEVO_DUR) rr0.t = RELEVO_DUR;   // la encontro: sigue el juego con el
             negroRelevo = 0;

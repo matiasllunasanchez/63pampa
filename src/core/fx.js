@@ -817,7 +817,10 @@ function stepDerribado(o, dt) {
   o.vy = Math.max(D.VY_MAX, o.vy - D.G * dt);
   // (23/12, UPGRADE) SE LO VE CAER: el mundo sigue avanzando y el que caia quedaba atras de la camara en un tercio de segundo. Va por delante, a la marcha de
   // la camara y un poco mas (`vw`, en el mundo), hasta que revienta o toca
-  if (o.wz != null) { const v = dt > 0 ? (run.dist - o.d0) / dt : 0; o.d0 = run.dist; o.vw = v + D.VZ * 1.6; o.wz += o.vw * dt; o.z = o.wz - run.dist - o.vz * dt; }
+  // (25/12, el autor: "arrastro el avion que acababa de morir hacia el otro avion anterior") …MIENTRAS LA CAMARA VA PARA ADELANTE. Cuando vuelve a buscar al
+  // que venia atras (game.js, el rebobinado) copiaba esa marcha y se iba para atras con ella: ahi se suelta (`libre`) y cae en su lugar, con lo que traia
+  if (o.wz != null) { const v = dt > 0 ? (run.dist - o.d0) / dt : 0; o.d0 = run.dist; if (v < 0) o.libre = o.lejos = true;
+    if (o.libre) o.vw *= Math.exp(-D.FRENA * dt); else o.vw = v + D.VZ * 1.6; o.wz += o.vw * dt; o.z = o.wz - run.dist - o.vz * dt; }
   o.x += o.vx * dt; o.y += o.vy * dt; o.z += o.vz * dt;
   o.roll += o.dir * D.ROLL * (o.seco ? 0.3 : 1) * dt;   // el seco planea: rola apenas
   // EL FUEGO Y EL HUMO: llamas pegadas al avion y la columna negra que deja atras (el seco no arde)
@@ -1062,7 +1065,11 @@ function golpePieza(o, tierra, k) { if (!tierra && !o.mojo) { o.mojo = true; cha
 export function stepChunk(o, dt) {
   if (o.pieza3d) { pasoPieza(o, dt, pisoDe, golpePieza); humeaPieza(o, dt); return; }   // (23/12: las partes del avion, core/piezas_avion.js)
   if (o.arrastre) { stepArrastre(o, dt); return; }    // el avion que choco y se arrastra (4/12)
-  if (o.derribado) { stepDerribado(o, dt); return; }   // el avion propio que se pierde (16/10)
+  if (o.derribado) {   // el avion propio que se pierde (16/10). Suelto (25/12, `libre`), lo que larga vive lejos como el: data/despiece.js chunkSeFue
+    const antes = o.libre ? new Set(obstacles) : null; stepDerribado(o, dt);
+    if (antes) for (const q of obstacles) if (q.type === 'chunk' && !antes.has(q)) q.lejos = true;
+    return;
+  }
   if (o.liviano) { stepLiviano(o, dt); return; }        // racimo, esquirla o bocanada del avion que revienta (13/12)
   o.chunkT += dt;
   if (o.meteoro) humearMeteoro(o, dt);

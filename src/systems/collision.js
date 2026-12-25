@@ -28,7 +28,7 @@ import { anotaGolpe } from '../core/rotura.js';   // (23/12: que parte del avion
 import { proj, popup, golpeTexto, explodeAt, bloodBurst, columnaBomba, morir, stepDestruccion, estallido, piqueMunicion, espumaRompe } from '../core/fx.js';
 import { ESTALLIDO, OLA_CRESTA } from '../data/tuning.js';
 import { bombaInfo } from '../data/bombas.js';
-import { CHUNK_LIFE, ONDA_T } from '../data/despiece.js';
+import { CHUNK_LIFE, chunkSeFue, ONDA_T } from '../data/despiece.js';
 import { sfxOne, sfxEn, beep, boom, duck, balaAlAgua } from '../systems/audio.js';
 import { T } from '../core/i18n.js';
 import { P } from '../data/palette.js';
@@ -583,7 +583,7 @@ export function collisionSystem(dt) {
   }
   prune(obstacles, o => (o.z > 2 || (o.kind === 'gigante' && o.z > 0.3)) && !((o.type === 'boom' || o.type === 'airboom') && o.boomT > 6)
     && !(o.type === 'salpica' && o.boomT > o.dur)
-    && !(o.type === 'chunk' && (o.chunkT > (o.vida || CHUNK_LIFE) || o.z > 235))
+    && !(o.type === 'chunk' && (o.chunkT > (o.vida || CHUNK_LIFE) || chunkSeFue(o)))
     && !(o.type === 'humo' && o.humoT > o.humoMax)
     && !(o.type === 'onda' && o.ondaT > ONDA_T));
 

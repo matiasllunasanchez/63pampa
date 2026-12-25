@@ -2750,6 +2750,7 @@ export const DERRIBO = {
   EXPLOTA: { misil: 0.65, bala: 0.25 }, P_EYECTA: 0.7, EYECTA_T: [0.3, 0.8],
   ESTALLA_P: 0.45, ESTALLA_T: [0.5, 1.4],
   VY0: 4, G: 9, VY_MAX: -22, ROLL: 2.4, DERIVA: 4, VZ: 3, MAX_T: 3.2,
+  FRENA: 0.8,   // 1/s: cuanto afloja su marcha el que cae cuando la camara lo deja (25/12)
 };
 
 // EL ARRASTRE (4/12, el autor: "la fisica de la colision quiero mejorarla bastante, no me gusta que desaparezca

@@ -5943,3 +5943,23 @@ test('camara: en el pasillo nunca queda bajo la tierra, ni mirando arriba ni con
   }
 });
 
+test('relevo: cuando la camara vuelve a buscar al que sigue, el que cae queda donde murio', async () => {
+  const { derribar, stepChunk } = await import('../src/core/fx.js'), { obstacles } = await import('../src/core/world.js'), { run } = await import('../src/core/run.js');
+  const PA = await import('../src/core/piezas_avion.js'), { PLANES } = await import('../src/data/planes.js'), { FAMILIA } = await import('../src/data/piezas_avion.js');
+  const { chunkSeFue } = await import('../src/data/despiece.js'), { upgrade } = await import('../src/core/upgrade.js');
+  if (!upgrade('aviones')) return;   // (con el dibujo de antes el que cae no lleva lugar en el mundo)
+  const eran = new Map(PA.LISTAS), dist = run.dist, spd = run.spd, azar = Math.random, DT = 1 / 60;
+  try {
+    for (const k of Object.values(FAMILIA)) PA.LISTAS.set(k, () => null);
+    Math.random = () => 0.75; run.spd = 150; run.dist = 5000; obstacles.length = 0;
+    const o = derribar({ x: 0, y: 40 }, 'misil', { sel: PLANES.findIndex((_, i) => PA.claveDe({ sel: i })) });
+    const paso = v => { run.dist += v * DT; stepChunk(o, DT); };
+    for (let i = 0; i < 24; i++) paso(150);
+    const murio = o.wz, c0 = run.dist;
+    for (let i = 0; i < 42; i++) { paso(-500); assert.ok(o.wz >= murio, 'no retrocede con la camara'); }
+    assert.ok(c0 - run.dist > 340 && o.z > 340 && !chunkSeFue(o) && chunkSeFue({ z: o.z }), 'queda lejos, adelante, y no se borra: ' + o.z.toFixed(0));
+    assert.ok(o.wz - murio < 110, 'sigue con su inercia, no sale disparado: ' + (o.wz - murio).toFixed(0));
+  } finally {
+    Math.random = azar; obstacles.length = 0; run.dist = dist; run.spd = spd; PA.LISTAS.clear(); for (const [k, v] of eran) PA.LISTAS.set(k, v);
+  }
+});
