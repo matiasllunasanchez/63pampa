@@ -870,6 +870,66 @@ function filaLinterna(y, c, hw, bw, aOut, aIn) {
   }
 }
 
+// EL RADAR EN LA NIEBLA (25/12, a prueba; el autor: "que rebote como rebotan los laseres en humo"): el haz del buque pasa rasando el techo del banco, y donde
+// pasa la niebla se enciende de verde, en jirones clavados al mundo. Es LUZ: solo suma, no tapa. Desde arriba, sobre la cubierta; desde adentro, un
+// resplandor difuso que cruza por encima (la reja no se dibuja). Sin niebla o sin radar no corre nada.
+const HUMO = { arriba: .46, adentro: .38, colas: [1, .7, .46, .27, .12], ancho: .08, halo: .03, desvia: .035 };
+const HU_P = 2, HU_W = (W + 140) / HU_P, HU_Y0 = -70, HU_H = 220, HU_N = 512, HU_TX = 1.1;   // (pixel de 2, de y = -70 a 370, que ladeado se ve mas abajo; HU_TX: metros por punto de jiron)
+const HU_APAGA = 'rgb(120,255,150)', HU_SUMA = RADAR_VERDE.eje;   // (primero saca lo naranja, multiplicando; despues suma el verde)
+let hazA = 0, humoL = null, humoT = null, humoR = null; const humoH = { k: -1, y: 0, h: 0 };
+/** Los jirones: ruido que se repite, en cuatro escalones de opacidad. Una sola vez. */
+function jirones() {
+  const c = document.createElement('canvas'); c.width = c.height = HU_N; const g = c.getContext('2d'), I = g.createImageData(HU_N, HU_N), d = I.data;
+  const h = (i, j, p, q) => { const v = Math.sin((i % p) * 127.1 + (j % p) * 311.7 + q * 74.7) * 43758.5453; return v - Math.floor(v); };
+  const rz = (x, y, p, q) => { x *= p / HU_N; y *= p / HU_N; const a = Math.floor(x), b = Math.floor(y), u = x - a, v = y - b, s = u * u * (3 - 2 * u), t = v * v * (3 - 2 * v), m = h(a, b, p, q), n = h(a + 1, b, p, q); return m + (n - m) * s + (h(a, b + 1, p, q) - m + (h(a + 1, b + 1, p, q) - h(a, b + 1, p, q) - n + m) * s) * t; };
+  for (let y = 0; y < HU_N; y++) for (let x = 0; x < HU_N; x++) {
+    const v = rz(x, y, 14, 1) * .45 + rz(x, y, 36, 2) * .33 + rz(x, y, 90, 3) * .22;
+    d[(y * HU_N + x) * 4 + 3] = 255 * (v < .38 ? .12 : v < .46 ? .36 : v < .54 ? .66 : 1);
+  }
+  g.putImageData(I, 0, 0); return c;
+}
+function radarEnNiebla(fade, inside) {
+  const A = hazA; hazA = 0;
+  if (!A || !upgrade('cielo') || enLasIslas()) return;
+  const adentro = inside > 0.5, lean = Math.min(1, Math.max(0, 3 - Math.abs(hzWorld()) / .3)) * fade * Math.abs(inside * 2 - 1); if (lean < 0.02) return;   // (sigue al ladearse, no como la reja; en un tonel, no. Al cruzar el techo, uno se va y entra el otro)
+  const vuelta = run.t / SWEEP_DUR, sent = Math.floor(vuelta) % 2 === 0 ? 1 : -1, tb = sent * ((vuelta % 1) * 2 - 1) * (HAZ_ANG + HAZ_ESTELA * 0.5);
+  if (!humoL) { const nuevo = () => { const c = document.createElement('canvas'); c.width = HU_W; c.height = HU_H; return c.getContext('2d'); }; humoL = nuevo(); humoT = nuevo(); humoR = jirones(); }
+  // (treinta veces por segundo: entre una y otra se pone la misma mancha)
+  const g = humoL, t = humoT, H_ = humoH, ya_ = Math.floor(run.t * 30) + (adentro ? .5 : 0), f = lean * (adentro ? HUMO.adentro : HUMO.arriba);
+  const pone = () => { if (H_.h < 1) return; ctx.save(); ctx.imageSmoothingEnabled = false; for (const [c, op, al] of [[t.canvas, 'multiply', f], [g.canvas, 'lighter', f * .8]]) { ctx.globalCompositeOperation = op; ctx.globalAlpha = Math.min(1, al); ctx.drawImage(c, 0, H_.y, HU_W, H_.h, -70, HU_Y0 + H_.y * HU_P, W + 140, H_.h * HU_P); } ctx.restore(); };
+  if (H_.k === ya_) { pone(); return; } H_.k = ya_;
+  t.globalCompositeOperation = 'source-over'; g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.clearRect(0, 0, HU_W, HU_H); g.fillStyle = HU_SUMA; t.clearRect(0, 0, HU_W, HU_H); t.imageSmoothingEnabled = false;
+  let Z1 = NET_Z1, y0 = HU_H, y1 = 0; for (const o of gigVis) Z1 = Math.min(Z1, o.z - 1);
+  const tope = v => Math.max(-HAZ_ANG, Math.min(HAZ_ANG, v)), L = HUMO.colas, n = L.length, m = v => ((v % HU_N) + HU_N) % HU_N, der = run.t * 1.5;
+  /** El abanico sobre un plano a `dh` de la camara (`lado` 1 abajo, -1 arriba): los escalones de la estela, y despues una tira de jirones por fila. */
+  const banda = (dh, lado, al, hasta) => {
+    if (dh < 0.5 || Z1 < 30) return; const zs = [], Y = z => (HOR + lado * dh * F / z - HU_Y0) / HU_P;
+    for (let z = 12; z < Z1; z *= 1.16) zs.push(z); zs.push(Z1);
+    const pts = zs.map(z => { const wz = z + run.dist, c = proj(0, 0, z).x; return { z, y: Y(z), c: (c + 70) / HU_P, q: (HAZ_ZC - z) * F / z / HU_P, des: HUMO.desvia * (Math.sin(wz * .11) * .5 + Math.sin(wz * .29 + run.t * .5) * .3 + Math.sin(wz * .053) * .6) }; });
+    const th = (i, d) => tope(i < 0 ? tb + sent * HUMO.halo : tb - sent * i * (HUMO.ancho + d * .6)), x = (i, p) => p.c + Math.tan(th(i, p.des)) * p.q;
+    for (let i = -1; i < n; i++) {
+      if (Math.abs(th(i, 0) - th(i + 1, 0)) < 1e-4) continue;
+      g.globalAlpha = i < 0 ? .4 : L[i]; g.beginPath(); for (const p of pts) g.lineTo(x(i, p), p.y); for (let k = pts.length - 1; k >= 0; k--) g.lineTo(x(i + 1, pts[k]), pts[k].y); g.fill();
+    }
+    // (la tira va solo donde llega el haz: `cual` dice de que punto a que punto, por la distancia)
+    const an0 = Math.min(th(-1, 0), th(n, 0)) - .1, an1 = Math.max(th(-1, 0), th(n, 0)) + .1, ta = Math.tan(an0), tc = Math.tan(an1);
+    // (de a dos filas donde la distancia ya casi no cambia)
+    const ya = Math.max(0, Math.floor(lado > 0 ? Y(Z1) : Y(12))), yb = Math.min(HU_H, Math.ceil(lado > 0 ? Y(12) : Y(Z1)), Math.ceil(((lado > 0 ? HOR + hasta : HOR) - HU_Y0) / HU_P));
+    for (let y = ya; y < yb;) {
+      const u = lado * (HU_Y0 + y * HU_P + 1 - HOR); if (u < 1) { y++; continue; } const z = dh * F / u, alto = u > 18 ? 2 : 1, e = al * Math.min(1, Math.max(0, (Z1 - z) / 40)) * Math.min(1, Math.max(0, (z - 10) / 14)) * (hasta < 99 ? Math.max(0, 1 - u / hasta) : 1);
+      if (e > 0.03) { const k = F / z, w = HU_N * k / HU_P * HU_TX, ce = (proj(0, 0, z).x + 70) / HU_P, x0 = ce + der * k / HU_P, Q = (HAZ_ZC - z) * k / HU_P, xa = Math.max(0, ce + ta * Q), xb = Math.min(HU_W, ce + tc * Q), sy = m((z + run.dist) / HU_TX) | 0; t.globalAlpha = Math.round(e * 8) / 8 || .1; for (let q = x0 + Math.floor((xa - x0) / w) * w; q < xb; q += w) t.drawImage(humoR, 0, sy, HU_N, 1, q, y, w, alto); }
+      y += alto;
+    }
+    y0 = Math.min(y0, ya); y1 = Math.max(y1, yb);
+  };
+  if (adentro) { const d = Math.max(5, A - cam.y); banda(d, -1, 1, 999); banda(d, 1, .5, 44); } else banda(cam.y - (fogTop() - 1), 1, 1, 999);
+  H_.y = y0; H_.h = y1 - y0; if (H_.h < 1) return;
+  // la misma mancha en dos colores: en `t` el que apaga lo naranja, en `g` el verde que suma
+  g.globalAlpha = 1; g.globalCompositeOperation = 'destination-in'; g.drawImage(t.canvas, 0, 0);
+  t.globalAlpha = 1; t.globalCompositeOperation = 'copy'; t.drawImage(g.canvas, 0, 0); t.globalCompositeOperation = 'source-in'; t.fillStyle = HU_APAGA; t.fillRect(0, 0, HU_W, HU_H);
+  pone();
+}
+
 export function drawFog() {
   // LA RAMPA MANDA. Todo lo que sigue se multiplica por ella, asi que el banco entra y sale
   // difuminado en vez de encenderse en un metro (ver fogFade en systems/fog.js).
@@ -958,6 +1018,12 @@ export function drawFog() {
       filaCanon(y, 1, fogT.c, c => velo * alfaCielo(u, t, c));
     }
   }
+  // con el radar encima, el borde de la pantalla se tiñe de verde (drawRadarTinte) y sobre la niebla naranja se leia oliva: ahi, y solo ahi, vuelve a su gris
+  if (fogT !== FOG_GRIS && tinteVis > 0.02 && deck > 0.01) {
+    ctx.save(); ctx.beginPath(); ctx.rect(-70, HOR + 1, W + 140, yEnd - HOR); ctx.clip(); ctx.globalCompositeOperation = 'color'; ctx.globalAlpha = Math.min(1, tinteVis * deck);
+    ctx.translate(W / 2, H / 2); ctx.scale(1, H / W); ctx.fillStyle = mascaraMarco(ctx, FOG_C); ctx.fillRect(-W, -W, W * 2, W * 2); ctx.restore();
+  }
+  radarEnNiebla(fade, inside);
   ctx.globalAlpha = 1;
 }
 
@@ -5398,6 +5464,7 @@ export function drawRadarNet(techo, forzar) {
   // el, sin cambiar de escena. Si este estado no estuviera, el climax se quedaria sin blanco.
   if (S.state !== 'play' && S.state !== 'takeoff' && S.state !== 'pulso') return;
   const A = techo === undefined ? RADAR_ALT : techo;
+  hazA = A;
   // DENTRO de la zona: la malla se enciende y late. Es el mismo dato que la barra del HUD, pero
   // puesto donde el jugador esta mirando (el avion), no en un rincon.
   const inside = plane.y > A;
