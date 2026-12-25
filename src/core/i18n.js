@@ -36,11 +36,15 @@ export const setCtrlReg = f => { ctrlReg = f; };
 // (24/12) …y antes que esa, la del aparato de ahora (core/input.js): `ctrl…Mou` con la mano derecha en el mouse, `ctrl…Nue` con el HOTAS
 let ctrlApa = () => '';
 export const setCtrlAparato = f => { ctrlApa = f; };
+// (24/12) …y con MI CONFIGURACION del joystick, los botones propios en las `ctrl…P` (core/mando_mio.js); y las teclas propias en las `ctrl…K` (core/tec_mio.js)
+let ctrlMio = null;
+export const setCtrlMio = f => { ctrlMio = f; };
 export function T(key, p) {
   let s = null;
   if (typeof key === 'string' && key.startsWith('ctrl') && ctrlReg()) for (const x of [ctrlApa(key), 'Reg']) if (s == null && x) s = L()[key + x] ?? STRINGS.es[key + x] ?? null;
   if (s == null) s = L()[key];
   if (s == null) s = (STRINGS.es[key] != null ? STRINGS.es[key] : key);   // fallback a es, luego a la clave
+  if (ctrlMio && typeof key === 'string' && /^ctrl[A-Z]\w*[PK]$/.test(key)) s = ctrlMio(s, key);
   if (p) for (const k in p) s = s.split('{' + k + '}').join(p[k]);
   return s;
 }

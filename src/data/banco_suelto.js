@@ -184,7 +184,7 @@ export const CARTAS = [
     rota: 'Tu avión no tiene sonda de reabastecimiento',
     desc: '{chancha} antes y más rápida',
     quote: 'El segundo Hercules ya despegó. Carguen tranquilos.' },
-  { id: 'rescate', grupo: 'defensa', name: 'KIT DE SUPERVIVENCIA',
+  { id: 'rescate', grupo: 'defensa', name: 'KIT DE SUPERVIVENCIA', mando: 'EYECTAR',   // (24/12: sin saber eyectarse, la carta no sirve; lo dibuja render/control.js)
     desc: '{avion} el eyectado vuelve',
     quote: 'Al que se eyecta lo vamos a buscar. A todos.' },
 

@@ -61,7 +61,8 @@ import { SCENES, SECUENCIAS } from './data/story.js';
 // lo que dicen el Turco y el Pichon en el TUTORIAL vive en su archivo, y se resuelve como cualquier escena
 Object.assign(SCENES, TUT_SCENES);
 // (5/12) las lineas del tutorial que nombran un mando eligen su variante por el aparato activo (core/dialogue.js txtOf)
-dialogue.usarMando(padActivo, padTextoIn, tecTexto);
+dialogue.usarMando(padActivo, t => padTextoIn(mioTexto(t)), tecTexto);
+usarTeclaPropia(t => tecMia() ? teclaMia(t) : t);
 dialogue.usarIdioma(getLang);   // (8/12, revision de Steam: las lineas en el idioma activo, tambien las del tutorial)
 import { S, setState, cfg, cam, plane, stats, resetPlane, resetStats, CTRL_DIRECT, CTRL_BANK, CTRL_MIRA } from './core/state.js';
 import { hzWorld, stepHorizon } from './core/horizon.js';
@@ -182,7 +183,9 @@ import { DEFENSAS } from './data/defensas.js';
 import { drawPersec, drawCinta, cintaRect, drawAmenazasExo } from './render/persec.js';
 import { drawChancha } from './render/chancha.js';
 import { crearMiraBaja } from './core/mirada.js';
-import { inp, mouse, pointer, puntero, flags, padInfo, padActivo, mandoCambiar, setMandoModo, mandoModo, initInput , padTexto as padTextoIn, tecTexto } from './core/input.js';
+import { bMio } from './core/mando_mio.js';
+import { bTec, teclaMia } from './core/tec_mio.js';
+import { inp, mouse, pointer, puntero, flags, padInfo, padActivo, mandoCambiar, confElegible, mandoConfCambiar, setMandoConf, CONFS, CONF_FABRICA, tecConfCambiar, confTecElegible, tecMia, mandoMio, mioTexto, setMandoModo, mandoModo, initInput , padTexto as padTextoIn, tecTexto } from './core/input.js';
 import { flightSystem } from './systems/flight.js';
 import { drawPlane, anguloPose, acercaRas9 } from './render/plane.js';
 import { drawChispasAvion } from './render/chispas.js';
@@ -224,8 +227,8 @@ import { audio, beep, boom, sfxOne, sfxSrc, setMuted, isMuted, updateSfx, update
 import * as world3D from './legacy/three-world.js';
 import { cv, ctx, W, H, DW, DH, HOR, F, PZ, SC, px, panel, U, pxFino, avisoFont, labelFont, probarFuente, setPZ, titleFont, setEscalaModo } from './render/ctx.js';
 import * as screens from './render/screens.js';
-import { drawMando, drawDemoRasante, drawDemoBomba, calientaDemoBomba, BOMBA_ALTO } from './render/mando.js';
-import { decir as decirRadio, apuntar as apuntarRadio, callar as callarRadio, tickRadio, radio as radioBox, restante as radioRest, visible as radioVis, log as radioLog, retener as retenerRadio, ocupada as radioOcupada } from './core/radioVN.js';
+import { drawMando, drawDemoRasante, drawDemoBomba, calientaDemoBomba, BOMBA_ALTO, itemsMio } from './render/mando.js';
+import { decir as decirRadio, redecir as redecirRadio, apuntar as apuntarRadio, callar as callarRadio, tickRadio, radio as radioBox, restante as radioRest, visible as radioVis, log as radioLog, retener as retenerRadio, ocupada as radioOcupada } from './core/radioVN.js';
 import { armaDeMuerte } from './data/armamento.js';   // (17/12: la caja de la muerte nombra el arma)
 import { PLANES, SHEET_FW, SHEET_FH, SHEET_NF, SHEET_ROWS, cargarHojas, PACK_APOYO } from './data/planes.js';
 import { TIP_DBG } from './render/plane.js';   // QUITAR con __tipdbg
@@ -277,7 +280,8 @@ import * as momRender from './legacy/momentum_render.js';
 import { miraVuelo } from './render/miras.js';
 import { drawCabina } from './render/cabina.js';
 let cabinaLuego = null;   // la cabina de este cuadro, a dibujar despues de los tintes del mundo
-import { glifosDe } from './render/glifos.js';
+import { glifosDe, usarTeclaPropia } from './render/glifos.js';
+import { control, controles, enVivo } from './render/control.js';
 import { pitchTarget, applyEnergy, applyDrag, scrapeLimit, speedTarget, windFactor,
          PITCH_LERP, SCRAPE_RECOVER, SCRAPE_LIFT, AFTER_STEP, AFTER_MAX } from './core/physics.js';
 import { BOMBA_CARGA_T, BOMBA_CARGA_VZ, CH_VAIVEN, CH_AJUSTE, CH_IMAN, ITB } from './data/tuning.js';
@@ -1275,7 +1279,11 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     // CONTROLES POR CATEGORIAS (17/11, menus.drawControles): la pestaña que se ve, compartida por la PAUSA y
     // OPCIONES; `optCtrl` = OPCIONES tiene la pantalla de controles abierta encima
     let ctrlTab = 0, optCtrl = false;
+    // (24/12) en DISPOSICION con el joystick, ▼ baja a su CONFIGURACION (core/input.js CONFS), que esta arriba del dibujo
+    const hayConf = () => (padActivo() ? confElegible() : confTecElegible()) && !!(CTRL_CATEGORIAS[ctrlTab] && CTRL_CATEGORIAS[ctrlTab].lamina);
     function ctrlTabMover(dir) {
+      if (ctrlFoco === 'mio' && edi) { mioNav(dir, 0); return; }
+      if (ctrlFoco === 'conf' && hayConf()) { (padActivo() ? mandoConfCambiar : tecConfCambiar)(dir); interruptor({ si: () => beep(640, 0.06, 'square', 0.05) }); return; }
       if (ctrlFoco === 'switch') { mandoCambiar(dir); interruptor({ si: () => beep(640, 0.06, 'square', 0.05) }); return; }   // en el switch, ◄ ► lo cambian
       ctrlTab = (ctrlTab + dir + menus.CTRL_N) % menus.CTRL_N; ctrlScroll = 0; beep(520, 0.05, 'square', 0.04);
     }
@@ -1284,17 +1292,57 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     // cambian, ▼ vuelve a la lista. Asi ▲▼ en PIRUETAS recorren sin pisarse con el switch.
     let ctrlFoco = 'lista';
     /** ENTER en CONTROLES: con el cursor en el switch, lo cambia (true); si no, false (y sigue lo de siempre). */
-    function ctrlEnter() { if (ctrlFoco !== 'switch') return false; mandoCambiar(); interruptor({ si: () => beep(640, 0.06, 'square', 0.05) }); return true; }
+    // LA PERSONALIZADA (24/12, core/mando_mio.js y core/tec_mio.js): se arma sobre el mismo dibujo. ▼ baja del selector a las acciones, las flechas van de
+    // una a otra y ENTER / ✕ graba la elegida: el jugador aprieta el boton, la combinacion o la tecla y queda en el borrador. `edi` es la que esta
+    // abierta (el joystick o el teclado): tocar el otro aparato no la cambia ni la cierra
+    let edi = null;
+    const confSuya = () => padActivo() ? mandoMio() : tecMia();
+    function mioAbre() { edi = padActivo() ? bMio : bTec; edi.empieza(); ctrlFoco = 'mio'; beep(600, 0.06, 'square', 0.05); }
+    /** GUARDAR / CANCELAR: cierra la pantalla y vuelve al selector de CONTROLES. Con una accion sin boton GUARDAR no cierra: avisa y lleva el cursor a ella. */
+    function mioCierra(si) {
+      const m = edi.m; if (!edi.termina(si)) { m.sel = edi.faltan()[0]; m.aviso = { faltan: edi.faltan(), t: performance.now() }; beep(300, 0.1, 'square', 0.05); return; }
+      edi = null; ctrlFoco = 'conf'; if (si) { m.aviso = { guardado: true, t: performance.now() }; interruptor({ si: () => beep(760, 0.08, 'square', 0.05) }); } else beep(400, 0.06, 'square', 0.05);
+    }
+    function mioNav(dx, dy) {
+      const m = edi.m; if (m.graba) return;
+      m.aviso = null; const it = itemsMio, yo = it.find(i => i.ac === m.sel) || it[0]; if (!yo) return;
+      let mejor = null, d = 1e9;
+      for (const i of it) { const a = (i.x - yo.x) * dx + (i.y - yo.y) * dy, b = Math.abs(dx ? i.y - yo.y : i.x - yo.x), c = a + b * (dx ? 1.2 : 2); if (i !== yo && a > (dx ? 30 : 1) && c < d) { d = c; mejor = i; } }
+      if (mejor) { m.sel = mejor.ac; beep(520, 0.04, 'square', 0.03); }
+    }
+    function mioEnter() {
+      const m = edi.m; if (m.graba) return;
+      if (m.sel === 'guardar') { mioCierra(true); return; }
+      if (m.sel === 'cancelar') { mioCierra(false); return; }
+      if (m.sel === 'deshacer') { if (edi.deshace()) { m.aviso = { deshizo: true, t: performance.now() }; beep(460, 0.07, 'square', 0.05); } else beep(300, 0.06, 'square', 0.04); return; }
+      if (m.sel === 'reinicia') { edi.reinicia(); m.aviso = { reinicio: true, t: performance.now() }; beep(400, 0.08, 'square', 0.05); return; }
+      m.graba = true; m.vivos = []; m.aviso = null; beep(640, 0.06, 'square', 0.05);
+    }
+    /** core/input.js: se solto lo apretado y ya esta en el borrador (`combo` null: con START o ESC, quedo como estaba). `otra`: la que tenia ese boton. */
+    function mioGrabado(ac, combo, otra) { if (!edi) return; edi.m.aviso = combo ? { ac, otra, t: performance.now() } : { cancela: true, t: performance.now() }; if (combo) interruptor({ si: () => beep(760, 0.08, 'square', 0.05) }); else beep(400, 0.06, 'square', 0.05); }
+    /** ESC / ◯ (y START) en la pantalla: primero deja de grabar; con cambios sin guardar va a GUARDAR, y de ahi vuelve al dibujo; sin
+     *  cambios, sale. Lo hecho se descarta SOLO con CANCELAR: apretar ◯ de mas no puede perderlo.
+     *  true = se lo comio. */
+    function mioAtras() { if (ctrlFoco !== 'mio' || !edi) return false; const m = edi.m; if (m.graba) { m.graba = false; m.vivos = []; mioGrabado(m.sel, null); return true; }
+      if (edi.cambio()) { m.sel = m.mapa[m.sel] ? 'guardar' : 'Gun'; m.aviso = null; beep(500, 0.05, 'square', 0.04); } else mioCierra(false);
+      return true; }
+    function ctrlEnter() { if (ctrlFoco === 'mio' && edi) { mioEnter(); return true; }
+      if (ctrlFoco === 'lista' && hayConf() && confSuya()) { mioAbre(); return true; }   // (el boton ARMAR de la lamina)
+      if (ctrlFoco === 'conf' && hayConf()) { if (confSuya()) mioAbre(); else ctrlTabMover(1); return true; } if (ctrlFoco !== 'switch') return false; mandoCambiar(); interruptor({ si: () => beep(640, 0.06, 'square', 0.05) }); return true; }
     // PIRUETAS ES UNA LISTA CON SCROLL (21/11, el autor: "un listado, mas espacio a cada una en una linea sola, con
     // scroll vertical"): ahi ▲▼ (y la ruedita) recorren la lista; en las otras pestañas ▲▼ es el switch TECLADO/JOYSTICK
     let ctrlScroll = 0;
     function ctrlNav(dir) {
+      if (ctrlFoco === 'conf' && !hayConf()) ctrlFoco = 'lista';
+      if (ctrlFoco === 'mio') { mioNav(0, dir); return; }
+      if (ctrlFoco === 'conf') { if (dir < 0) { ctrlFoco = 'lista'; beep(560, 0.04, 'square', 0.03); } return; }
       if (ctrlFoco === 'switch') { if (dir > 0) { ctrlFoco = 'lista'; beep(500, 0.04, 'square', 0.03); } return; }
       if (CTRL_CATEGORIAS[ctrlTab] && CTRL_CATEGORIAS[ctrlTab].piruetas && !(dir < 0 && ctrlScroll === 0)) {
         const n = Math.max(0, Math.min(menus.pirScrollMax(), ctrlScroll + dir));
         if (n !== ctrlScroll) { ctrlScroll = n; beep(520, 0.04, 'square', 0.03); }
         return;
       }
+      if (dir > 0 && hayConf()) { ctrlFoco = 'conf'; beep(500, 0.04, 'square', 0.03); return; }
       if (dir < 0) { ctrlFoco = 'switch'; beep(560, 0.05, 'square', 0.04); }
     }
     let ctrlRuedaAcum = 0;
@@ -3567,6 +3615,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     function pauseToggle() {
       // (18/11: TAMBIEN encima de un dialogo congelado — START y ESC pausan siempre; el dialogo espera debajo)
       if (!paused && (!PAUSABLE() || cfg.devcam)) return;
+      if (paused && pauseView === 'controls' && mioAtras()) return;   // (START en la pantalla PERSONALIZADA: como ◯)
       if (paused && (avisoUpgTecla('atras') || (pauseView === 'opciones' && avisoUpgToca()))) return;   // (START: el aviso de UPGRADE primero)
       paused = !paused;
       if (paused) {
@@ -3737,6 +3786,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       if (pauseView === 'opciones' && optEdit) { optEdit = false; beep(420, 0.05, 'square', 0.04); avisoUpgToca(); return; }
       if (pauseView === 'opciones' && avisoUpgToca()) return;
       if (pauseView === 'opciones' && pauSec) { pauSecIr(null); return; }   // (13/12) de la seccion a la lista
+      if (pauseView === 'controls' && mioAtras()) return;
       if (pauseView !== 'menu') { ctrlFoco = 'lista'; pauseView = pauseView === 'controls' && ctrlDeOpc ? 'opciones' : 'menu'; ctrlDeOpc = false; beep(400, 0.06, 'square', 0.05); return; }
       pauseToggle();                       // ESC sobre el menu raiz = reanudar
     }
@@ -6125,6 +6175,8 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // joystick), y si no, lo que elijas. Lo guarda core/input.js (no usa `save`: tiene su clave)
       { desc: 'optdMando', label: () => T('optMando'), opts: ['auto', 'teclado', 'pad'], def: 'auto', names: () => [T('optMando_auto'), T('optMando_teclado'), T('optMando_pad')],
         get: () => mandoModo(), set: v => setMandoModo(v) },
+      ...(confElegible() ? [{ desc: 'optdMandoConf', label: () => T('optMandoConf'), opts: CONFS, def: CONF_FABRICA, names: () => CONFS.map(c => T('mandoConf_' + c)),
+        get: () => padInfo.conf, set: v => setMandoConf(v) }] : []),
       ...FILAS_CONTROL,
       // MANDO Y VUELO en UNA seccion (13/12, el autor via DEMO): primero el mando, despues lo del vuelo (horizonte, mira),
       // y al final ver los CONTROLES. La seccion VUELO ya no tiene encabezado propio
@@ -7631,6 +7683,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       optBack: () => {
         if (avisoReinicio) { avisoReinicioElegir(1); return true; }
         if (avisoRestaurarTecla('atras')) return true;
+        if (optCtrl && mioAtras()) return true;
         if (optCtrl) { optCtrl = false; ctrlFoco = 'lista'; beep(400, 0.06, 'square', 0.05); return true; }
         if (optEdit) { optEdit = false; beep(420, 0.05, 'square', 0.04); return true; }   // B / ESC suelta el valor
         if (optSec) { optSecIr(null); return true; }   // (13/12) adentro de una seccion, B / ESC vuelve a la lista
@@ -8007,6 +8060,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         radarSuelto = true;
         if (radarP.on && run.t >= radarHasta) apagarRadar();   // (antes de cumplir lo de los toques lo apaga el cuadro: pasoRadarToque)
       },
+      mioGrabado,
       gearToggle: () => {
         if (S.state !== 'landing') return;
         landDown = !landDown;
@@ -9521,6 +9575,15 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
     /** Un cuadro del tutorial: le da al motor la foto del vuelo y hace lo que pide. Las lineas de un paso
      *  congelan el mundo con la MISMA pausa que las lecciones (velo, foco, teclas); el motor no se llama
      *  mientras el dialogo esta congelado, asi que cada linea sale cuando se acepto la anterior. */
+    const TUT_ROTO = 35;   // % de avion con el que se cuenta la eyeccion en LAS ISLAS
+    let tutLn = null;   // la ultima linea dicha y como se leyo: { ln, txt }
+    /** LA LINEA EN PANTALLA SIGUE A LA CONFIGURACION (24/12): el texto se arma al decirla; si en la PAUSA se cambio de mando o de botones, se rehace. */
+    function tutLineaAlDia() {
+      if (!tutLn || !libro || !libro.tut || paused) return;
+      const t = dialogue.txtOf(tutLn.ln); if (t === tutLn.txt) return;
+      if (radioBox.activa && radioBox.wrap.join(' ') === tutLn.txt.replace(/\s+/g, ' ').trim()) redecirRadio(t);
+      tutLn.txt = t;
+    }
     function stepTutorial(dt) {
       if (!libro || !libro.tut) return;
       if (tutFinT >= 0) { tutFinT -= dt; if (tutFinT < 0) tutFelicitar(); return; }
@@ -9610,7 +9673,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         // (el tablero entero en pantalla: el paso que marca indicadores lo espera — systems/tutorial.js)
         hud: (S.state === 'play' || S.state === 'landing' || (S.state === 'takeoff' && !!carrera)) && hudEntra >= 1 }, SCENES);
       if (!a) return;
-      const decirLn = ln => ln && decirRadio(ln.personaje + ': ' + dialogue.txtOf(ln), () => ln.cara);
+      const decirLn = ln => { if (ln) { const txt = dialogue.txtOf(ln); tutLn = { ln, txt }; decirRadio(ln.personaje + ': ' + txt, () => ln.cara); } };
       if (a.tipo === 'decir') {
         beep(430, 0.06, 'square', 0.04);
         decirLn(a.linea);
@@ -12886,7 +12949,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         cartas: pauseView === 'cartas' ? cartasDeLaCorrida() : null, lee: leeDe,
         cartasSel, cartasCrece: (cartasCrece = Math.min(1, cartasCrece + 0.12)), cartasLeer: (cartasLeerV += (cartasLeer - cartasLeerV) * 0.22),
         alto: (m, n) => { cartasLeerMax = m; cartasN = n; },
-        saveRows: pauseSaveRows(), t: pauseT, msg: pauseT - pauseMsgT, ctrlTab, ctrlScroll, ctrlFoco, padTxt: padActivo() ? padTexto : null, joy: padActivo(),
+        saveRows: pauseSaveRows(), t: pauseT, msg: pauseT - pauseMsgT, ctrlTab, ctrlScroll, ctrlFoco, edita: edi, padTxt: padActivo() ? padTexto : null, joy: padActivo(),
         tema: pauseView === 'menu' ? temaPausa() : null,   // la placa del tema, arriba a la derecha (9/12)
       });
       // PAUSA DE DIALOGO: velo y CAJA DE LAS PANTALLAS, sin una sola fila de menu. El mundo queda
@@ -12967,10 +13030,10 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         // (27/11: una franja de 56 que no se pisa con la caja —arriba o abajo— ni con las teclas que cuelgan de ella ni con el
         // tablero: con la caja arriba va justo encima de la fila de relojes; con la caja abajo, arriba de todo)
         // LA BOMBA EN GRANDE (27/11): el stick derecho (o la ↓ y ENTER) mientras explican la suelta
-        if (lecFoco && lecFoco.demo === 'bomba') { const y0 = arriba ? DH - 42 - BOMBA_ALTO : 30; ctx.fillStyle = '#05080ad0'; ctx.fillRect(0, y0, DW, BOMBA_ALTO); drawDemoBomba({ t: performance.now() / 1000, a: Math.min(1, dlgT / 0.3), y0, pad: padActivo(), padTxt: padTexto }); }
+        if (lecFoco && lecFoco.demo === 'bomba') { const y0 = arriba ? DH - 42 - BOMBA_ALTO : 30; ctx.fillStyle = '#05080ad0'; ctx.fillRect(0, y0, DW, BOMBA_ALTO); drawDemoBomba({ t: performance.now() / 1000, a: Math.min(1, dlgT / 0.3), y0 }); }
         if (lecFoco && lecFoco.demo === 'rasante') { const y0 = arriba ? DH - 36 - 58 : 8; drawDemoRasante({ t: performance.now() / 1000, a: Math.min(1, dlgT / 0.3), y0, pad: padActivo(), foco: tutSys.lineaIntro(),
-          atras: tutSys.puedeVolver() ? glifosDe(padActivo() ? padTexto('◯') : '←', padActivo()) : null,
-          toque: glifosDe(padActivo() ? padTexto(T('ctrlRasanteP')) : T('ctrlRasanteK'), padActivo()) }); }   // (2/12: el toque es R1/RB · 5)   // (29/11: ◯ / ← vuelve al paso anterior)
+          atras: tutSys.puedeVolver() ? control('VOLVER') : null,
+          toque: control('RASANTE') }); }   // (2/12: el toque es R1/RB · 5)   // (29/11: ◯ / ← vuelve al paso anterior)
         const caja = screens.cajaVN({
           personaje: radioBox.personaje, cara: radioBox.cara, wrap: radioBox.wrap,
           ease: radioBox.ease, cursor: dlgT > DLG_GRACIA && dlgTyped === Infinity, parpadeo: dlgT, barra: null, arriba, der, continuar: true,
@@ -12979,10 +13042,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         // LAS TECLAS: las pone el juego, no el personaje. Salen de la tabla de CONTROLES (la misma de
         // OPCIONES → CONTROLES) en su version de teclado o de mando, segun haya uno conectado.
         if (lecFoco && lecFoco.teclas.length && caja) {
-          const pad = padActivo();
-          const items = lecFoco.teclas.map(id => { if (id === '+') return { mas: true };   // (1/12: los dos juntos)
-            const tecla = pad ? padTexto(T('ctrl' + id + 'P')) : T('ctrl' + id + 'K');
-            return { rot: T('ctrl' + id), tecla, glifos: glifosDe(tecla, pad) }; });
+          const items = lecFoco.teclas.map(id => id === '+' ? { mas: true } : { rot: T('ctrl' + id), glifos: control(id) || [] });   // (1/12: el '+', los dos juntos)
           screens.teclasLeccion(items, arriba ? caja.by + caja.bh + 4 : caja.by - 15, performance.now() / 1000,
             der ? { cx: caja.bx + caja.bw / 2, x: caja.bx, w: caja.bw, y: caja.by + caja.bh - 1 } : null);   // (16/12, el autor via DEMO: centradas DEBAJO de la caja fija, no al costado)
         }
@@ -13006,7 +13066,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         tema: { nombre: musicaOn() ? temaMenuNombre() : '', cambia: musicaOn(), modo: musModoTxt(), apagada: !musicaOn() },   // la placa del tema, arriba a la derecha (9/12)
       });
       // LOS CONTROLES abiertos desde OPCIONES: en su lugar, sobre la misma foto (22/12)
-      if (S.state === 'options' && optCtrl) menus.drawControles({ tab: ctrlTab, scroll: ctrlScroll, foco: ctrlFoco, padTxt: padActivo() ? padTxt : null, joy: padActivo() });
+      if (S.state === 'options' && optCtrl) menus.drawControles({ tab: ctrlTab, scroll: ctrlScroll, foco: ctrlFoco, edita: edi, padTxt: padActivo() ? padTxt : null, joy: padActivo() });
       if (S.state === 'options' && avisoReinicio) menus.drawAvisoReinicio({ sel: avisoReinicio.sel, t: performance.now() / 1000 });
       if (avisoUpg && paused) menus.drawAvisoUpgrade(avisoUpg);
       if (avisoRestaurar && (S.state === 'options' || (paused && pauseView === 'opciones'))) menus.drawAvisoRestaurar({ sel: avisoRestaurar.sel, t: performance.now() / 1000, enJuego: !!paused });
@@ -13207,6 +13267,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       window.__opciones = sec => { setState('options'); optCtrl = false; optEdit = false; optSec = sec || null; optRow = sec ? 1 : 0; return S.state; };
       window.__optHit = () => JSON.stringify(menus.OPT_HIT.map(h => ({ ...h, fila: (optFilas()[h.i] || {}).save || null })));   // (8/12) donde quedo cada fila, para probar el mouse   // OPCIONES, para capturas
       window.__controles = tab => { setState('options'); optCtrl = true; ctrlTab = tab | 0; return ctrlTab; };
+      window.__edita = () => ctrlFoco !== 'mio' || !edi ? null : edi === bMio ? 'joy' : 'tec';   // que PERSONALIZADA esta abierta
       window.__juan = (li, t) => { if (libroIntro) { if (li != null) libroIntro.li = li; libroIntro.fijo = t == null ? null : t; } return libroIntro && JSON.stringify({ ...libroIntro, n: introDe(libroIntro.k).intro.length, tarda: introDe(libroIntro.k).intro.map((l, i) => Math.max((l[getLang()] || l.es).length / TYPE_CPS, tardaLinea(introDe(libroIntro.k), i))) }); };   // (18/12: clavar a JUAN en la linea `li` a los `t` segundos, para capturas)
       window.__pantalla = st => { if (st === 'campmenu') campIr('raiz'); setState(st); return S.state; };
       // LA LETRA DE LOS NUMEROS de los relojes, para comparar candidatas: __fuenteNum('Thernaly')
@@ -14275,8 +14336,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         // que tecla se tira el MOMENTUM")
         // (21/11, el autor: "repeti el texto con el movimiento del stick, y no uses la palabra STICK: mostra una perilla
         // igual a la del joystick, o en teclado dibuja una tecla"): la consigna lleva SIEMPRE los mandos del paso,
-        // DIBUJADOS (render/glifos.js), y abajo la cuenta si la hay — los segundos, con SEGS)
-        const pad = padActivo();
+        // DIBUJADOS (render/control.js), y abajo la cuenta si la hay — los segundos, con SEGS)
         // (21/11, el autor: "el icono va a la IZQUIERDA del texto, se pone VERDE y despues es un CHECK cuando cumplo"):
         // cumplida, la primera mitad del tilde los mandos en verde; la segunda, el check
         // (…"un poco mas transicional, no tan duro": `okF` 1→0 a lo largo del tilde, y hud.js funde mando → verde → check)
@@ -14289,13 +14349,12 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         // (1/12, el autor: "esperá que llegue la Chancha: cambiaría a verde cuando llega, y debería decir ubicate en la posición
         // de carga y quedate quieto hasta llenar combustible, con el relojito"): ya en la cita, el texto pasa a la carga y en verde
         const chS = espera && !(tc && tc.hecho) ? chancha.snapshot() : null, chLlego = !!chS && chS.fase === 'cita';
+        // (5/12, el autor) en la CARRERA, el W / stick arriba se PRENDE mientras se sostiene — como el reloj del gas
+        const enCarrera = S.state === 'takeoff' && inp.u ? 'Gas' : null;
         const gl = tc && tc.teclas && tc.teclas.length
           // (1/12, el autor: "el tutorial me dice LT o ARRIBA y no es asi, es ambos"): un '+' en `teclas` junta los dos mandos
           // (se aprietan a la vez); sin el, van separados — son alternativas
-          ? tc.teclas.flatMap((id, k) => id === '+' ? [{ k: 'txt', t: '+' }]
-            : [...(k && tc.teclas[k - 1] !== '+' ? [{ k: 'sep' }] : []), ...glifosDe(pad ? padTexto(T('ctrl' + id + 'P')) : T('ctrl' + id + 'K'), pad)
-              // (5/12, el autor) en la CARRERA, el W / stick arriba se PRENDE mientras se sostiene — como el reloj del gas
-              .map(g => id === 'Gas' && S.state === 'takeoff' && inp.u && g.k !== 'sep' && g.k !== 'txt' ? { ...g, vivo: true } : g)]) : null;
+          ? controles(tc.teclas, enCarrera) : null;
         // (21/11, el autor: "el texto BIEN es innecesario: un icono de CHECK a la izquierda del texto")
         // (30/11: cumplida tambien se ve, n / n en verde — render/hud.js CUENTA_VERDE)
         // (1/12, el autor: "nada que sea 1/1 tiene sentido mostrarlo"): con UNA sola vez no hay cuenta — alcanza el texto y su check
@@ -14309,21 +14368,16 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
         // jugador tiene apretado (render/glifos.js gestoR: 0 nada, 1 el R3, 2 el R3 y arriba) — sin el R3 suelto al lado —; y va a la
         // DERECHA de su palabra, con su seccion al final (el stick izquierdo a la izquierda, el derecho a la derecha)
         // (16/12) `dir`: hacia donde pide la potencia (systems/tutorial.js consigna: arriba o abajo del objetivo)
-        const gestoR = (lst, dir) => { const i = lst.findIndex(g => g.k === 'stick' && g.lado === 'R' && g.mantiene && g.clic);
-          if (i < 0) return lst;
-          const d = dir || (lst[i].dirs || [])[0] || 'u', ry = padInfo.ry || 0;
-          const est = padInfo.r3 ? ((d === 'd' ? ry > 0.3 : ry < -0.3) ? 2 : 1) : 0;
-          return lst.filter((g, j) => !(j === i + 1 && g.k === 'hombro')).map((g, j) => j === i ? { ...g, dirs: [d], gestoR: true, est } : g); };
         // (16/12, el autor via DEMO) cada parte lleva si ya esta HECHA (verde con su check, sin gesto) — render/hud.js
         const partesC = tc && tc.partes && !espera && !mant
-          ? tc.partes.map(p0 => { const id = p0.id, g0 = gestoR(glifosDe(pad ? padTexto(T('ctrl' + id + 'P')) : T('ctrl' + id + 'K'), pad)
-            .map(g => id === 'Gas' && S.state === 'takeoff' && inp.u && g.k !== 'sep' && g.k !== 'txt' ? { ...g, vivo: true } : g), p0.dir);
+          ? tc.partes.map(p0 => { const g0 = enVivo(controles([p0.id], enCarrera), p0.dir);
             return { gl: g0, txt: p0.rot ? T(p0.rot) : null, der: g0.some(g => g.gestoR), hecha: !!p0.hecha && !tc.hecho }; }).sort((p, q) => (p.der ? 1 : 0) - (q.der ? 1 : 0)) : null;
-        cartelSostenido('tut', !!tc && !(tutSys.libre() && tc.tp > 5) && (S.state === 'play' || S.state === 'landing' || (S.state === 'takeoff' && !!carrera)) && !dlgPausa && !paused, tc ? T(mant ? 'tutC_mantene' : chLlego ? 'tutC_chanchaCarga' : tc.clave, { n: tc.n }) : '', tc && tc.hecho || chLlego ? '#8fd16a' : mant ? '#f2c230' : P.accent, { glifos: espera || mant || !gl ? null : gestoR(gl), okF, espera: espera || mant, partes: partesC }, sub); }
+        cartelSostenido('tut', !!tc && !(tutSys.libre() && tc.tp > 5) && (S.state === 'play' || S.state === 'landing' || (S.state === 'takeoff' && !!carrera)) && !dlgPausa && !paused, tc ? T(mant ? 'tutC_mantene' : chLlego ? 'tutC_chanchaCarga' : tc.clave, { n: tc.n }) : '', tc && tc.hecho || chLlego ? '#8fd16a' : mant ? '#f2c230' : P.accent, { glifos: espera || mant || !gl ? null : enVivo(gl), okF, espera: espera || mant, partes: partesC }, sub); }
       // ¡PELIGRO! BAJA ALTURA ARRIBA, APAGADO PARA PROBAR (19/11, el autor: "por ahora quitemos el cartel de peligro
       // baja altura arriba y dejemos solo el que sale de cada control (comentemoslo, no lo borremos)"). Queda el del
       // altimetro (render/hud.js `avisoSostenido('alt', …)`). Para volver: descomentar la linea de abajo.
       // cartelSostenido('peligro', S.state === 'play' && run.scrapeVib > 0.6, T('scrape'), P.warn, { alerta: true, subCol: P.ink }, T('scrapeSub'));
+      tutLineaAlDia();
       tickCarteles(now / 1000);   // los carteles del pasillo (core/cartel.js): reloj de pared
       albumCabinas();   // (el ALBUM: la cabina del Sea Harrier, a los 20 Harrier bajados)
       logrosTic(now);   // (los LOGROS DE STEAM: al dia al arrancar, y los reintentos)

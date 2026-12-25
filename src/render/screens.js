@@ -4,6 +4,7 @@
 // estado global — asi se pueden dibujar en cualquier momento (util para probarlas sueltas) y se ve
 // de un vistazo de que dependen.
 import * as glifos from './glifos.js';
+import { control } from './control.js';
 import { fichaPapel, cintaAncha, hojaPegada } from './papel.js';
 import { ctx, KSC, U, DW as W, DH as H, px, wrapText, titleFont, menuFont, labelFont, handFont, juanFont, rotuloChicoFont, avisoFont, uiFont, tinta, lapiz, fuenteCruda } from './ctx.js';
 import { tituloLogo, anchoTitulo, entra, maquina, insignia, letraPestania } from './estilo.js';
@@ -1598,16 +1599,9 @@ function promptAvanzar(w, d, last, caja, estilo) {
 // LOS MANDOS ADENTRO DE UNA LINEA (4/12, el autor, sobre "apretá START, o ESC en el teclado": "debe decir START o ESC segun
 // tengas JOYSTICK o teclado, nada mas. y el dibujo de la tecla o el boton START"): una marca «⟦PAUSA⟧» en el texto de una
 // linea se dibuja como el boton START (con joystick) o la tecla ESC (teclado), en el renglon, con render/glifos.js
-const MANDO_EN_TXT = { PAUSA: pad => (pad ? padTexto('START') : 'ESC'),
-  RASANTE: pad => (pad ? padTexto(T('ctrlRasanteP')) : T('ctrlRasanteK')) };   // (R1 · RB en Xbox · 5 en el teclado)
 const GL_TXT_H = 7;
-// (5/12) cualquier otra marca es una accion de CONTROLES: «⟦Gun⟧» dibuja ctrlGunP con joystick o ctrlGunK con teclado
-const glifoMarca = k => {
-  const pad = padActivo(), f = MANDO_EN_TXT[k];
-  if (f) return glifos.glifosDe(f(pad), pad);
-  const txt = T('ctrl' + k + (pad ? 'P' : 'K'));
-  return txt && txt !== 'ctrl' + k + (pad ? 'P' : 'K') ? glifos.glifosDe(pad ? padTexto(txt) : txt, pad) : null;
-};
+// (5/12) cualquier marca es una accion: «⟦Gun⟧», «⟦PAUSA⟧»… (24/12: las dibuja render/control.js)
+const glifoMarca = control;
 // (pares: texto; impares: la marca. Una marca cortada por el tipeo no se muestra hasta que se completa)
 const trozos = s => String(s).replace(/⟦\w*$/, '').split(/⟦(\w+)⟧/);
 /** El ancho de un renglon con marcas (el `measureText` del resto). */

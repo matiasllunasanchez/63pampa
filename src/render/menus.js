@@ -3,6 +3,7 @@
 // Igual que las demas pantallas: reciben `w`, un snapshot chico de solo lectura. No leen estado
 // global ni lo modifican — la seleccion la maneja el input; aca solo se dibuja.
 import * as glifos from './glifos.js';
+import { control } from './control.js';
 import { DEV } from '../core/dev.js';
 import { ctx, U, DW as W, DH as H, W as NW, H as NH, px, panel, titleFont, menuFont, descFont, labelFont, uiFont, wrapText, FONT_OTHERS, filaFont, rotuloChicoFont, fuenteCruda, SC, tinta, juanFont, lapiz, grano, GRAFITO_LAPIZ, multiplica } from './ctx.js';
 import { drawMira } from './miras.js';
@@ -41,7 +42,9 @@ import { descTrozos, descPlano } from '../data/desc_iconos.js';
 import { iconoEn, bordeIcono } from './iconos.js';
 import { retrato, silueta } from './retratos.js';
 import { drawMando } from './mando.js';
-import { padActivo, padTexto, padInfo, mandoPos, mandoNuevo } from '../core/input.js';
+import { padActivo, padTexto, padInfo, mandoPos, confElegible, confTecElegible, CONFS, CONFS_TEC, tecMia, mandoMio, mioTexto } from '../core/input.js';
+import { mio, bMio, nombreCombo } from '../core/mando_mio.js';
+import { tec, bTec, nombreTec } from '../core/tec_mio.js';
 // (13/12, el autor via DEMO) LOS PIES siguen al ultimo mando que se toco: con joystick, la variante `…Pad` (en
 // nomenclatura PlayStation; padTexto la pasa a Xbox o al HOTAS)
 const pie = k => padActivo() ? padTexto(T(k + 'Pad')) : T(k);
@@ -1880,9 +1883,11 @@ function teclas(txt, xDer, y) {
 export function drawControles(w) {
   // (22/12) sobre la foto del menu, o sobre el vuelo si se abre en la pausa (`velo: false`: la pausa ya puso el suyo). Nada opaco: tapaba el dibujo
   if (w.velo !== false) veloAncho(0.42);
+  if (w.foco === 'mio' && w.edita) { drawPersonalizada(w.edita); return; }
   const cat = CTRL_CATEGORIAS[(w.tab + CTRL_N) % CTRL_N], padTxt = w.padTxt || (t => t);
   // (21/11: el titulo a la izquierda para dejarle la derecha al switch TECLADO ↔ JOYSTICK)
   tituloFoto('optSecCtrl', 37, 150);
+  const conf = !!cat.lamina && (w.joy ? confElegible() : confTecElegible()), suya = w.joy ? mandoMio() : tecMia();
   switchMando(mandoPos(), w.foco === 'switch');
   // LAS PESTAÑAS: todas a la vista, la elegida encendida y subrayada
   ctx.font = letraPestania();
@@ -1905,12 +1910,13 @@ export function drawControles(w) {
     // CENTRADA en lo que queda (23/11, el autor: "centralo"): lo que ocupa cada lamina en la grilla de diseño —el joystick,
     // el PNG y sus rotulos de y 37 a 118; el teclado entero con su leyenda y lo del mouse, de 36 a 156— va al medio del hueco (34 a 178).
     // El recorte arranca justo arriba de eso: el titulo propio de la lamina (EL JOYSTICK…) aca no va
-    const [c0, c1] = w.joy ? [34, 118] : [36, mandoPos() ? 146 : 140], baja = (34 + 178) / 2 - (c0 + c1) / 2;
+    const [c0, c1] = w.joy ? [34, 118] : [36, mandoPos() ? 146 : 140], baja = (34 + 178) / 2 - (c0 + c1) / 2 + (w.joy ? 0 : mandoPos() ? 8 : 4);   // (el teclado, mas abajo: arriba tiene su selector)
     const oy = 66 - 34 * k + baja * k, techo = Math.max(66, oy + (c0 - 1) * k);
     ctx.save(); ctx.beginPath(); ctx.rect(0, techo, NW, NH - 14 - techo); ctx.clip();
     ctx.translate((NW - W * k) / 2, oy); ctx.scale(k, k);
     drawMando({ pad: !!w.joy, t: performance.now() / 1000, completo: true });
     ctx.restore();
+    if (conf) { selectorConf(w.foco === 'conf', w.joy ? CONFS : CONFS_TEC, w.joy ? padInfo.conf : padInfo.confTec, w.joy ? 78 : 69); if (suya && w.foco !== 'switch') botonArmar(w.joy ? bMio : bTec, w.joy); }
     yFin = NH;
   } else if (cat.piruetas) {
     // DOS COLUMNAS de piruetas: el nombre y, debajo, como se pide
@@ -1952,7 +1958,7 @@ export function drawControles(w) {
   } else {
     ctx.textAlign = 'left'; ctx.fillStyle = P.dim; ctx.font = labelFont(7);
     ctx.fillText(enMayus(T('ctrlColAccion')), xa, 78);
-    ctx.textAlign = 'right'; ctx.fillText(enMayus(w.joy ? (padInfo.hotas ? 'HOTAS' : T('optColPad')) : T(mandoPos() ? 'ctrlSwRaton' : 'optColKb')), xv, 78);
+    ctx.textAlign = 'right'; ctx.fillText(enMayus(w.joy ? (padInfo.hotas ? 'HOTAS' : confElegible() ? T('optColPad') + ' · ' + T('mandoConf_' + padInfo.conf) : T('optColPad')) : T(mandoPos() ? 'ctrlSwRaton' : 'optColKb')), xv, 78);
     const filas = cat.filas.filter(k => k !== 'MantBaja' || cfg.vert === 'reg');   // (22/12: bajar la potencia, solo con el REGULADOR)
     // 18 de alto por fila, salvo que no entren con las notas abajo: entonces se aprietan (MOVILIDAD tiene nueve)
     const rh = Math.min(18, Math.floor((NH - 34 - cat.notas.length * 11 - 6 - 96 + 11) / Math.max(1, filas.length)));
@@ -1970,10 +1976,10 @@ export function drawControles(w) {
   }
   // LAS ACLARACIONES de la categoria, apagadas: se leen, no se tocan
   ctx.textAlign = 'left'; ctx.fillStyle = P.dim; ctx.font = letraNota(); ctx.globalAlpha = 0.8;
-  cat.notas.forEach((n, i) => ctx.fillText('· ' + T(n), xa, Math.min(NH - 34, yFin + 4) + i * 11));
+  cat.notas.forEach((n, i) => ctx.fillText('· ' + (w.joy && mandoMio() ? padTxt(mioTexto(T(n))) : T(n)), xa, Math.min(NH - 34, yFin + 4) + i * 11));
   ctx.globalAlpha = 1;
   ctx.textAlign = 'center'; ctx.fillStyle = '#b4c0c5'; ctx.font = labelFont(7);
-  ctx.fillText(pie(w.foco === 'switch' ? 'ctrlHintSw' : cat.piruetas ? 'ctrlHintPir' : 'ctrlHint'), NW / 2, NH - 10);
+  ctx.fillText(pie(w.foco === 'switch' ? 'ctrlHintSw' : w.foco === 'conf' && conf ? (suya ? 'ctrlHintConfMia' : 'ctrlHintConf') : conf ? 'ctrlHintDisp' : cat.piruetas ? 'ctrlHintPir' : 'ctrlHint'), NW / 2, NH - 10);
   ctx.textAlign = 'left';
 }
 
@@ -1999,11 +2005,88 @@ function switchMando(pos, foco) {
   ctx.textAlign = 'left';
 }
 
+/** LA CONFIGURACION DEL JOYSTICK (24/12, el autor: "tiene que estar cerca del joystick, llamando claramente la atencion porque es literalmente lo
+ *  que esta siendo presentado en la pantalla"; "CONFIGURACION 1: ESTA"): arriba del dibujo, grande, todas a la vista y la elegida encendida. */
+function selectorConf(foco, lista, elegida, y) {
+  const w = 118, h = 21, sep = 6, x0 = (NW - lista.length * w - (lista.length - 1) * sep) / 2, late = 0.6 + 0.4 * Math.sin(performance.now() / 160);
+  ctx.textAlign = 'center';
+  lista.forEach((c, i) => {
+    const x = x0 + i * (w + sep), on = c === elegida;
+    ctx.fillStyle = on ? P.acento : 'rgba(20,28,32,0.9)'; ctx.fillRect(x, y, w, h);
+    if (!on) { ctx.strokeStyle = '#3a464c'; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1); }
+    ctx.font = labelFont(12); ctx.fillStyle = on ? '#0b1013' : P.body; ctx.fillText(enMayus(T('mandoConf_' + c)), x + w / 2, y + 15, w - 10);
+  });
+  if (foco) {
+    ctx.fillStyle = P.acento; ctx.font = labelFont(10); ctx.globalAlpha = late; ctx.fillText('◄', x0 - 11, y + 14); ctx.fillText('►', NW - x0 + 11, y + 14);
+    ctx.strokeStyle = P.acento; ctx.lineWidth = 1.2; ctx.strokeRect(x0 - 3, y - 3, NW - 2 * x0 + 6, h + 6); }
+  ctx.globalAlpha = 1; ctx.textAlign = 'left';
+}
+
+/** LA PANTALLA PERSONALIZADA (24/12, el autor: "una pantalla aparte EXCLUSIVA de esto, con un boton de GUARDAR y CANCELAR"): sin pestañas ni
+ *  selector; los tres pasos, el joystick mas grande y los botones de abajo (render/mando.js pieMio). La maneja game.js (mioNav, mioEnter). */
+function drawPersonalizada(b) {
+  const m = b.m, joy = b === bMio;
+  tituloFoto(joy ? 'mioTitulo' : 'tecTitulo', 37, NW - 92);
+  pasosMio(b, joy);
+  const k = 1.36; ctx.save(); ctx.translate((NW - W * k) / 2, 97 - 34 * k); ctx.scale(k, k);
+  drawMando({ pad: joy, t: performance.now() / 1000, completo: true, edita: b });
+  ctx.restore();
+  ctx.textAlign = 'center'; ctx.fillStyle = '#b4c0c5'; ctx.font = labelFont(7); ctx.fillText(pie(m.graba ? (joy ? 'ctrlHintGraba' : 'ctrlHintGrabaTec') : m.mapa[m.sel] ? (joy ? 'ctrlHintMio' : 'ctrlHintTec') : 'ctrlHintBot'), NW / 2, NH - 6); ctx.textAlign = 'left';
+}
+/** ARMANDO MI CONFIGURACION (24/12, el autor: "veo la pantalla entera y no se entiende como se usa"): LOS TRES PASOS, en el lugar del selector y con
+ *  el de ahora encendido — elegir la accion, activarla, apretar los botones —, con lo elegido y lo apretado escrito adentro. Al soltar, como quedo. */
+function pasosMio(b, joy) {
+  const m = b.m, faltan = b.faltan(), nom = a => enMayus(T((joy ? 'mio_' : 'tec_') + a)), dibuja = c => joy ? glifos.glifosDe(padTexto(nombreCombo(c)), true) : glifos.glifosDe(nombreTec(c[0]), false);
+  const av = (!m.graba || (m.aviso && m.aviso.fija)) && m.aviso && (m.aviso.otra || m.aviso.faltan || performance.now() - m.aviso.t < 2600) ? m.aviso : !m.graba && !m.mapa[m.sel] && faltan.length ? { faltan } : null;
+  const x0 = 46, y = 54, h = 33, sep = 7, w = (NW - 2 * x0 - 2 * sep) / 3, late = 0.65 + 0.35 * Math.sin(performance.now() / 160), enBoton = !m.mapa[m.sel], hoy = m.graba ? 2 : enBoton ? -1 : 0;
+  ctx.textAlign = 'center';
+  if (av) {
+    const c = m.mapa[av.ac], xm = NW / 2, tot = NW - 2 * x0;
+    if (av.faltan) {   // con una accion sin boton no se puede guardar
+      ctx.fillStyle = '#2a1210'; ctx.fillRect(x0, y, tot, h); ctx.strokeStyle = '#ff6a5a'; ctx.lineWidth = 1.4; ctx.strokeRect(x0, y, tot, h);
+      ctx.fillStyle = '#ff6a5a'; ctx.font = labelFont(10); ctx.fillText(T('mioFaltan', { a: av.faltan.map(nom).join(' · ') }), xm, y + 14, tot - 16); ctx.fillStyle = P.ink; ctx.font = labelFont(8); ctx.fillText(T('mioFaltanIgual'), xm, y + 27, tot - 16); ctx.textAlign = 'left'; return;
+    }
+    ctx.fillStyle = P.acento; ctx.fillRect(x0, y, tot, h); ctx.fillStyle = '#0b1013'; ctx.font = labelFont(11);
+    const t1 = av.deshizo ? T('mioDeshizo') : av.reinicio ? T('mioReinicio') : av.fija ? T('tecFija') : av.cancela ? T('mioIgual') : T('mioListo', { a: nom(av.ac) }), gl = c && c.length && !av.cancela ? dibuja(c) : [], g = gl.length ? glifos.medir(gl, 13) + 8 : 0;
+    const wt = Math.min(tot - 20 - g, ctx.measureText(t1).width), y1 = av.otra ? y + 14 : y + 20.5, xi = xm - (wt + g) / 2;
+    ctx.textAlign = 'left'; ctx.fillText(t1, xi, y1, wt); if (g) glifos.dibujar(gl, xi + wt + 8, y1 - 10.5, 13, 0, '#0b1013'); ctx.textAlign = 'center'; ctx.fillStyle = '#0b1013';
+    if (av.otra) { const o = m.mapa[av.otra]; ctx.font = labelFont(8); ctx.fillText(T(o.length ? 'mioPaso' : 'mioSin', { a: nom(av.otra), b: joy ? padTexto(nombreCombo(o)) : nombreTec(o[0]) }), xm, y + 27.5, tot - 16); }
+    ctx.textAlign = 'left'; return;
+  }
+  if (enBoton && b.cambio()) {   // parado en los botones de abajo, con algo cambiado
+    ctx.fillStyle = '#2a2410'; ctx.fillRect(x0, y, NW - 2 * x0, h); ctx.strokeStyle = P.acento; ctx.lineWidth = 1.4; ctx.strokeRect(x0, y, NW - 2 * x0, h);
+    ctx.fillStyle = P.acento; ctx.font = labelFont(11); ctx.fillText(T('mioSinGuardar'), NW / 2, y + 20.5, NW - 2 * x0 - 16); ctx.textAlign = 'left'; return;
+  }
+  for (let k = 0; k < 3; k++) {
+    const x = x0 + k * (w + sep), xm = x + w / 2, on = k === hoy;
+    ctx.fillStyle = on ? '#2a2410' : 'rgba(14,20,24,0.92)'; ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = on ? P.acento : '#3a464c'; ctx.lineWidth = on ? 1.4 : 1; ctx.strokeRect(x, y, w, h);
+    ctx.fillStyle = on ? P.acento : P.body; ctx.font = labelFont(8); ctx.fillText((k + 1) + ' · ' + T(k === 2 && !joy ? 'tecPaso3' : 'mioPaso' + (k + 1)), xm, y + 11, w - 8);
+    if (k === 0) { ctx.fillStyle = on ? P.ink : P.body; ctx.font = labelFont(9); ctx.fillText(enBoton ? '—' : nom(m.sel), xm, y + 25, w - 10); }
+    else {
+      const gl = k === 1 ? glifos.glifosDe(padActivo() && padInfo.conectado ? padTexto('✕') : 'ENTER', padActivo() && padInfo.conectado) : m.vivos.length ? dibuja(m.vivos) : null;
+      if (gl) { ctx.globalAlpha = on || k === 1 ? 1 : 0.5; const g = glifos.medir(gl, 14); glifos.dibujar(gl, xm - g / 2, y + 15, 14); ctx.globalAlpha = 1; ctx.textAlign = 'center'; }
+      else { ctx.globalAlpha = on ? late : 0.8; ctx.fillStyle = on ? P.ink : P.dim; ctx.font = labelFont(on ? 9 : 8); ctx.fillText(T(!joy ? 'tecHasta' : on && !padInfo.conectado ? 'mioConecta' : 'mioHasta'), xm, y + 25, w - 10); ctx.globalAlpha = 1; }
+    }
+    if (k) { ctx.fillStyle = P.dim; ctx.font = labelFont(7); ctx.fillText('►', x - sep / 2, y + h / 2 + 2.5); }
+  }
+  ctx.textAlign = 'left';
+}
+/** Con MI CONFIGURACION elegida: el boton que la abre para armarla, abajo a la derecha del joystick. */
+function botonArmar({ m }, joy) {
+  const ok = m.aviso && m.aviso.guardado && performance.now() - m.aviso.t < 2000, pad = joy && padInfo.conectado;
+  const gl = glifos.glifosDe(pad ? padTexto('✕') : 'ENTER', pad), g = glifos.medir(gl, 13), t = ok ? T('mioGuardada') : enMayus(T('mioArmar')), y = 224, h = 20;
+  ctx.font = labelFont(10); const wt = ctx.measureText(t).width, w = g + wt + 22, x = NW - 46 - w;
+  ctx.fillStyle = ok ? P.acento : '#2a2410'; ctx.fillRect(x, y, w, h); ctx.strokeStyle = P.acento; ctx.lineWidth = 1.4; ctx.strokeRect(x, y, w, h);
+  if (ok) { ctx.textAlign = 'center'; ctx.fillStyle = '#0b1013'; ctx.fillText(t, x + w / 2, y + 14); ctx.textAlign = 'left'; return; }
+  glifos.dibujar(gl, x + 7, y + 3.5, 13); ctx.textAlign = 'left'; ctx.fillStyle = P.acento; ctx.font = labelFont(10); ctx.fillText(t, x + g + 14, y + 14);
+}
+
 // LA LISTA DE PIRUETAS: cuantas entran a la vista y el alto de cada una (game.js topea el scroll con pirScrollMax)
 const PIR_VIS = 7, PIR_RH = 22;
 export const pirScrollMax = () => Math.max(0, Object.keys(MOVES).length - PIR_VIS);
 /** COMO SE HACE una pirueta, en palabras cortas (debajo de su nombre en CONTROLES → PIRUETAS). */
-const comboPara = (id, joy, padTxt) => { const s = comboDe(id, joy, cfg.vert === 'reg', mandoNuevo()); return joy ? padTxt(s) : s; };
+const comboPara = (id, joy, padTxt) => { const s = comboDe(id, joy, cfg.vert === 'reg', padInfo.hotas); return joy ? padTxt(mioTexto(s)) : s; };
 function ritmoPirueta(fuente, cg, id) {
   // (de la PRIMERA forma: si hay otra, se ve dibujada al lado, despues de la «o»)
   const s = String(fuente || '').split('·')[0], partes = [], c1 = cg.uno || cg;
@@ -2150,9 +2233,7 @@ let mandoCarta = { pad: false, padTxt: t => t };
 function comoGlifos(u) {
   const { pad, padTxt } = mandoCarta;
   if (u.seq && COMBO[u.id]) return glifos.comboGlifos(comboPara(u.id, pad, padTxt), pad, cfg.aim).gl;
-  const id = TECLA_CTRL[u.tecla];
-  if (!id) return null;
-  return glifos.glifosDe(pad ? padTxt(T('ctrl' + id + 'P')) : T('ctrl' + id + 'K'), pad);
+  return control(u.mando || TECLA_CTRL[u.tecla] || '');   // (24/12: el componente; `mando`: la accion, en la carta)
 }
 /** EL ICONO DEL GRUPO de la carta, centrado en (cx, cy), ~9 px (22/11): ARMAS una bala, DEFENSA un escudo, ALCANCE
  *  la cruz del SOPORTE, PODERES un rayo, PIRUETAS la vuelta, TALLER la llave, INTELIGENCIA un ojo. */
@@ -2284,7 +2365,7 @@ function drawCartaBanco(u, x, y, k, on, t, rota) {
   ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.scale(k, k);
   if (img) ctx.drawImage(img, -M, -M, img.width / SC, img.height / SC); else pintaCarta(c, on, rota, no, gl);
   // las teclas o los botones, vivos: se aprietan solos
-  if (gl && gl.length) { const gw = glifos.medir(gl, 10, UI.tinta); glifos.dibujar(gl, Math.round(CW / 2 - gw / 2), yGl, 10, t, no ? '#8f846c' : UI.tinta, true); }
+  if (gl && gl.length) { const g0 = glifos.medir(gl, 10, UI.tinta), hG = Math.min(10, 10 * (CW - 18) / g0), gw = g0 * hG / 10; glifos.dibujar(gl, Math.round(CW / 2 - gw / 2), yGl + (10 - hG) / 2, hG, t, no ? '#8f846c' : UI.tinta, true); }
   ctx.restore();
 }
 const ALTOS = new Map();   // donde caen las teclas de cada carta horneada
@@ -2575,7 +2656,7 @@ export function drawPause(w) {
     ctx.textAlign = 'left';
     return;
   }
-  if (w.view === 'controls') { veloTablero(); drawControles({ tab: w.ctrlTab | 0, scroll: w.ctrlScroll | 0, foco: w.ctrlFoco, padTxt: w.padTxt, joy: w.joy, velo: false }); return; }
+  if (w.view === 'controls') { veloTablero(); drawControles({ tab: w.ctrlTab | 0, scroll: w.ctrlScroll | 0, foco: w.ctrlFoco, edita: w.edita, padTxt: w.padTxt, joy: w.joy, velo: false }); return; }
   ctx.textAlign = 'center';
   tituloLogo((w.titulo || T('pauseTitle')).toUpperCase(), NW / 2, 56, 20, P.acento, 'center');
 

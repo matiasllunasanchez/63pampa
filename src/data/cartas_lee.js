@@ -21,7 +21,7 @@
 export const LEE = {
   // ---------------- ARMAS ----------------
   metralla2: {
-    que: 'Duplica la cadencia del cañón: el doble de tiros por segundo con X o ESPACIO. Ojo que la cinta se gasta igual de rápido: recalienta antes si no soltás el gatillo.',
+    que: 'Duplica la cadencia del cañón: el doble de tiros por segundo. Ojo que la cinta se gasta igual de rápido: recalienta antes si no dejás de tirar.',
     dato: 'MIL TIROS POR MINUTO, EL COLT MK 12',
     historia: 'Los A-4 llevaban dos cañones Colt Mk 12 de 20 mm. Tiraban rápido pero eran caprichosos: se cargaban con un sistema neumático y se trababan. Hay un piloto que contó que se le callaron después de dos tiros. El cañón era el último recurso, no el arma del ataque.',
   },
@@ -41,7 +41,7 @@ export const LEE = {
     historia: 'En el A-4 la cinta no se alargaba: lo que entraba en el avión era lo que había. Por eso la cuenta de los pilotos era en segundos, no en balas. Acá la cinta crece porque es un juego; allá se volvía con los cañones vacios o trabados, y nadie los destrababa en vuelo.',
   },
   canon: {
-    que: 'A los aviones que no traen cañón (el Neptune, los del Fénix) les monta uno: aparece la metralla con X o ESPACIO, y recién ahí se ofrecen sus mejoras.',
+    que: 'A los aviones que no traen cañón (el Neptune, los del Fénix) les monta uno, y recién ahí se ofrecen sus mejoras.',
     dato: 'LICENCIA DEL JUEGO',
     historia: 'Invento del juego: el Neptune y los jets civiles del Escuadrón Fénix no llevaban armas. Su guerra era otra: buscar, guiar, engañar. La carta existe para que puedas volarlos igual, pero sabé que en 1982 esos tripulantes iban desarmados adentro de la zona de combate.',
   },
@@ -56,12 +56,12 @@ export const LEE = {
     historia: 'Licencia del juego, como la anterior. Lo que evoca: el piloto de ataque no iba a pelear con el cañón. Iba a tirar una bomba y volver. Cada bala que gastaba era una bala menos para la vuelta, cuando aparecían los Sea Harrier.',
   },
   brp: {
-    que: 'Cambia la MK-17 por la BRP-250 (Z / □): arma rápido y casi siempre explota. El precio: pesa la mitad, así que si pegás en la punta del buque rompe menos.',
+    que: 'Cambia la MK-17 por la BRP-250: arma rápido y casi siempre explota. El precio: pesa la mitad, así que si pegás en la punta del buque rompe menos.',
     dato: 'DESDE EL 25 DE MAYO, EXPLOTARON',
     historia: 'Bomba española de 250 kg. A las argentinas les rehicieron las espoletas en pocas semanas, con armeros y la Fábrica Militar de Aviones de Córdoba. Desde el 25 de mayo, prácticamente todas las bombas de la Fuerza Aérea explotaron. Ese día se hundió el Coventry.',
   },
   snakeye: {
-    que: 'La MK-82 frenada (Z / □): las aletas la frenan, arma enseguida y casi siempre detona. Es la más chica y se queda atrás: hay que soltarla bien encima del blanco.',
+    que: 'La MK-82 frenada: las aletas la frenan, arma enseguida y casi siempre detona. Es la más chica y se queda atrás: hay que soltarla bien encima del blanco.',
     dato: 'LA DEL A-4Q DE LA ARMADA',
     historia: 'La Snakeye trae aletas que se abren al soltarla: la bomba frena y el avión se aleja antes de que explote. Por eso se podía tirar bajo. La usaban los A-4Q de la Armada. El 21 de mayo, con ellas, hundieron a la fragata Ardent.',
   },
@@ -76,24 +76,24 @@ export const LEE = {
     historia: 'Las bombas españolas recibieron espoletas rehechas con un retardo de doce segundos después del golpe. Así se podía soltar bien bajo: la bomba se metía adentro del buque y reventaba cuando el avión ya estaba lejos.',
   },
   soporte1: {
-    que: 'Una bomba más colgada (Z / □): dos pasadas antes de quedarte sin nada. El precio es el peso: el avión acelera menos con la carga puesta.',
+    que: 'Una bomba más colgada: dos pasadas antes de quedarte sin nada. El precio es el peso: el avión acelera menos con la carga puesta.',
     dato: 'SIN CHANCHA, UNA SOLA BOMBA',
     historia: 'El A-4 tenía tres puntos para colgar. Sin reabastecer iban dos tanques y una sola bomba. Con el Hercules en el camino se podían llevar tres de 250 kg. Los A-4Q de la Armada colgaban soportes múltiples para las Snakeye. Cada bomba era combustible que no se llevaba.',
   },
   soporte2: {
-    que: 'Otra bomba más (Z / □): tres en el estante. El avión se pone pesado y lento para salir del pozo después de cada pasada.',
+    que: 'Otra bomba más: tres en el estante. El avión se pone pesado y lento para salir del pozo después de cada pasada.',
     dato: 'TRES DE 250 KG POR AVIÓN',
     historia: 'Con reabastecimiento, los A-4 llegaron a salir con tres bombas de 250 kg, como en el ataque del 8 de junio en Bahía Agradable. Más bombas era más peso, y más peso era menos alcance: todo dependía de que el Hercules estuviera donde tenía que estar.',
   },
   exocet: {
-    que: 'Solo Super Etendard. Cuelga un Exocet (Z / □): adentro de las 30 millas lo lanzás, cargás las coordenadas en la prueba, y bien hecho siempre pega. Mal hecho, se va al mar.',
+    que: 'Solo Super Etendard. Cuelga un Exocet: adentro de las 30 millas lo lanzás, cargás las coordenadas en la prueba, y bien hecho siempre pega. Mal hecho, se va al mar.',
     dato: 'CINCO AM39 EN TODA LA GUERRA',
     historia: 'Llegaron cinco Super Etendard y cinco Exocet AM39 antes de que Francia cortara la entrega. Volaban al ras, subían un momento, prendían el radar, y lanzaban. El 4 de mayo uno pegó en el HMS Sheffield; el 25 de mayo hundieron al Atlantic Conveyor.',
   },
 
   // ---------------- DEFENSA ----------------
   chafitas1: {
-    que: 'Una carga (H / círculo): una nube de aluminio que desvía los misiles de radar y una bengala para los de calor. Se suelta abriendo el freno: perdés velocidad.',
+    que: 'Una carga: una nube de aluminio que desvía los misiles de radar y una bengala para los de calor. Se suelta abriendo el freno: perdés velocidad.',
     dato: 'HECHAS CON UNA MÁQUINA DE FIDEOS',
     // (20/10, el autor: la carta de las primeras chafitas con la maquina de fideos, "detallando". Lo
     // verificado, de docs/historia/MEJORAS_PICHON.md §1; los nombres de las personas van en la placa del
@@ -101,17 +101,17 @@ export const LEE = {
     historia: 'Los aviones de la Fuerza Aérea no tenían chaff ni bengalas. Para los Canberra, sacaron del depósito los rollos de aluminio que envolvían sus escapes. Primero los cortaron a tijera unos chicos de escuela, pero no alcanzaba. Un suboficial propuso una máquina de hacer tallarines: la prestó la fábrica de pastas Nápoli, y le dieron a la manivela las 24 horas, durante casi una semana. Las tiras salían de 7 centímetros, la medida que calcularon para el radar que guiaba los misiles británicos. La máquina está hoy en la Sala Histórica de la II Brigada Aérea.',
   },
   chafitas2: {
-    que: 'Otro cartucho: dos cargas por avión (H / círculo). Cada carga es una nube y una bengala. Usalas cuando el misil ya salió, no antes.',
+    que: 'Otro cartucho: dos cargas por avión. Cada carga es una nube y una bengala. Usalas cuando el misil ya salió, no antes.',
     dato: 'EN EL FRENO, CON PAPEL HIGIÉNICO',
     historia: 'En los Mirage y los Dagger, el chaff iba en cartuchos hechos a mano, envueltos en papel higiénico, cerrados con cinta y metidos dentro del freno aerodinámico. La trampa: los pilotos abrían el freno para aflojar y mantener la formación, y el chaff se iba antes de tiempo.',
   },
   chafitas3: {
-    que: 'Tres cargas por avión (H / círculo). Con tres podés gastar una contra el Sea Dart al entrar y te quedan para la vuelta, donde esperan los Harrier.',
+    que: 'Tres cargas por avión. Con tres podés gastar una contra el Sea Dart al entrar y te quedan para la vuelta, donde esperan los Harrier.',
     dato: 'BENGALA: 500 GRADOS, 15 SEGUNDOS',
     historia: 'Las bengalas también eran caseras: pólvora que ardía a unos 500 grados durante quince segundos, colgada de un paracaidita. Más caliente que el escape del motor, así el Sidewinder se iba detrás de ella. En los Canberra salían de cartuchos de arranque de motor ya usados.',
   },
   chafitas4: {
-    que: 'El máximo: cuatro cargas por avión (H / círculo). Más no entran. Sigue costando velocidad cada vez que abrís el freno para soltar una.',
+    que: 'El máximo: cuatro cargas por avión. Más no entran. Sigue costando velocidad cada vez que abrís el freno para soltar una.',
     dato: 'UNA CADA 15 SEGUNDOS, EL 1 DE MAYO',
     historia: 'El 1 de mayo, un piloto argentino esquivó misiles Sidewinder soltando bengalas y chaff cada quince segundos, y es posible que eso le haya salvado la vida. Si sirvieron en general es difícil de medir; los que las fabricaron decían que se notaba.',
   },
@@ -156,7 +156,7 @@ export const LEE = {
     historia: 'Los aviones salían de bases en el continente, a más de setecientos kilómetros del blanco. Había varias bases y varios escuadrones repartidos por la costa patagónica. Con el embargo no llegaban aviones nuevos: lo que había al empezar era lo que había.',
   },
   rescate: {
-    que: 'Si un piloto se eyecta (Q+E / L1+R1, cayendo), al rato su avión vuelve a la escuadrilla. Sin la carta, eyectarse salva la vida pero no el lugar en la fila.',
+    que: 'Si un piloto se eyecta, al rato su avión vuelve a la escuadrilla. Sin la carta, eyectarse salva la vida pero no el lugar en la fila.',
     dato: 'EN EL AGUA HELADA, MINUTOS',
     historia: 'Eyectarse sobre el Atlántico Sur era otra pelea: en esa agua se aguanta minutos. Sobre tierra había más chances de que alguien te encontrara. Y los asientos eyectables de los A-4Q tenían los cartuchos vencidos y no siempre funcionaban.',
   },
@@ -195,39 +195,39 @@ export const LEE = {
     historia: 'Sin reabastecer, un A-4 salía con dos tanques en las alas y una sola bomba abajo. Más de setecientos kilómetros hasta el blanco, cinco a diez minutos sobre la zona, y combustible para una sola pasada. La vuelta era la parte más larga.',
   },
   chancha1: {
-    que: 'Una llamada al Hercules cisterna (J) sin pagarla con puntos. Subís, te enganchás a la canasta y cargás. Solo aviones con sonda.',
+    que: 'Una llamada al Hercules cisterna sin pagarla con puntos. Subís, te enganchás a la canasta y cargás. Solo aviones con sonda.',
     dato: 'DOS KC-130H EN TODA LA FUERZA',
     historia: 'Había solo dos Hercules cisterna. Los A-4 y los Super Etendard tenían sonda y podían cargar en vuelo; los Dagger, no. La cita se hacía lejos de la flota y alto, donde el radar británico no llegaba, para que los aviones llegaran al blanco y pudieran volver.',
   },
   kc130: {
-    que: 'Con la carta, la Chancha (J) llega en la mitad de tiempo y carga más rápido una vez enganchado. Solo aviones con sonda.',
+    que: 'Con la carta, la Chancha llega en la mitad de tiempo y carga más rápido una vez enganchado. Solo aviones con sonda.',
     dato: 'DOS CISTERNAS, Y SE RESERVARON LAS DOS',
     historia: 'Con dos cisternas en toda la guerra, cuántos aviones podían atacar lejos dependía de ellos. Para el ataque al Invencible del 30 de mayo se reservaron los dos. Sin los Hercules, buena parte de los ataques no habrían llegado.',
   },
 
   // ---------------- PODERES ----------------
   momentum1: {
-    que: 'El tiempo partido (4) se carga en 17 segundos en vez de 20 y dura 3,6 en vez de 3. El mundo va a un tercio; vos apuntás a velocidad normal.',
+    que: 'El tiempo partido se carga en 17 segundos en vez de 20 y dura 3,6 en vez de 3. El mundo va a un tercio; vos apuntás a velocidad normal.',
     dato: 'LICENCIA DEL JUEGO',
     historia: 'Invento del juego: nadie frena el tiempo. Lo que evoca es lo que cuentan los pilotos de la corrida final: a ras del agua y a cientos de kilómetros por hora, todo dura un segundo, y en ese segundo se ve todo.',
   },
   momentum2: {
-    que: 'El tiempo partido (4) se recarga en 14 segundos y dura 4,2. Más seguido, más largo.',
+    que: 'El tiempo partido se recarga en 14 segundos y dura 4,2. Más seguido, más largo.',
     dato: '420 NUDOS A 30 METROS',
     historia: 'Licencia del juego. La corrida final real era a unos 420 nudos —casi 780 km/h— a treinta metros del agua o menos. A esa velocidad, el buque pasaba de punto en el horizonte a estar encima en segundos.',
   },
   momentum3: {
-    que: 'El máximo: el tiempo partido (4) se recarga en 11 segundos y dura 4,8.',
+    que: 'El máximo: el tiempo partido se recarga en 11 segundos y dura 4,8.',
     dato: 'CINCO A DIEZ MINUTOS SOBRE EL BLANCO',
     historia: 'Licencia del juego. El tiempo real también era corto: horas de vuelo para tener cinco a diez minutos sobre la zona y una sola pasada. Todo se jugaba en esos minutos.',
   },
   rasante1: {
-    que: 'La banda amarilla del RASANTE (5) es un 40% más ancha: más fácil de sostener al ras y de cobrar el bonus de volar bajo.',
+    que: 'La banda amarilla del RASANTE es un 40% más ancha: más fácil de sostener al ras y de cobrar el bonus de volar bajo.',
     dato: 'HAY RELATOS DE PASADAS A 3 METROS',
     historia: 'Para no ser vistos por el radar de los buques, los pilotos argentinos volaban pegados al agua: quince a treinta metros, y hay relatos de pasadas a tres. La costra de sal en el parabrisas, después de horas al ras, dificultaba el aterrizaje.',
   },
   radar1: {
-    que: 'Prender el radar propio (Y) no cuesta puntos y se recarga el doble de rápido. Sigue delatándote mientras está prendido. Solo Super Etendard.',
+    que: 'Prender el radar propio no cuesta puntos y se recarga el doble de rápido. Sigue delatándote mientras está prendido. Solo Super Etendard.',
     dato: 'PRENDERLO ERA DELATARSE',
     historia: 'El 4 de mayo los Super Etendard volaron al ras con el radar Agave apagado. Cerca del blanco subieron, lo prendieron unos segundos para encontrar al buque, bajaron y lanzaron. Los buques escuchaban las emisiones: el radar prendido era una bengala.',
   },

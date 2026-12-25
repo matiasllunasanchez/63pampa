@@ -84,6 +84,7 @@ const BIOS = [
 ];
 /** El texto de un renglon del BIOS, en el idioma activo (con las cuentas puestas). */
 const biosTxt = k => (k === 'bios_jugador' ? T(k) + ': ' + nombreGuardado()
+  : k === 'bios_rom' ? T(k, { v: VERSION_JUEGO && 'v' + VERSION_JUEGO }).trim()   // (24/12, el autor: "al lado diga v y la version del juego")
   : k ? T(k, { n: k === 'bios_sonido' ? N_SONIDOS : PLANES.length }) : '');
 // LA CALIDAD DE CADA PANTALLA (veces la grilla de 320x180; todas pedidas por el autor el 4/10). RES: el BIOS,
 // a 1x — la grilla del juego, tosco a proposito ("bajale la calidad a la primera pantalla", "menos

@@ -16,10 +16,13 @@ import { P } from '../data/palette.js';
 import { T, getLang } from '../core/i18n.js';
 import { marcoVoz } from './hud.js';
 import { PERF_ALT } from '../data/tuning.js';
-import { padInfo, hotasVivo, mandoNuevo, ratonActivo } from '../core/input.js';
+import { mio, bMio, nombreCombo } from '../core/mando_mio.js';
+import { tec, bTec, nombreTec } from '../core/tec_mio.js';
+import { padInfo, hotasVivo, mandoNuevo, mandoPixel, mandoMio, tecMia, padTexto, ratonActivo } from '../core/input.js';
 // (8/12, revision de Steam: en ingles la barra decia ESPACIO) el rotulo de la tecla en el idioma activo
 const rotuloTecla = t => (t === 'ESPACIO' && getLang() === 'en' ? 'SPACE' : t);
 import * as glifos from './glifos.js';
+import { dibujaControl, prendido } from './control.js';
 import { barraCaja, sectorZona, agujaToque, logoLetras, logoPie, ORO } from './pulsoRas.js';
 
 const BORDE = '#7f9099', TINTA = '#1c2226';
@@ -44,7 +47,7 @@ const PAD = [
   { k: 'stick', t: 'R', x: 232, y: 103, dirs: 'udlr', ac: ['Roll', 'MiraB'], r3: true },
 ];
 // EL REGULADOR en el dibujo chico (9/12): LT la mira, LB el cañon
-const PAD_REG = () => mandoNuevo() ? { LT: ['MiraB'], LB: ['Boost'], RT: ['GunMira'] } : { LT: ['MiraB'], LB: ['Gun'] };   // (24/12)
+const PAD_REG = () => mandoNuevo() ? { LT: ['MiraB'], LB: ['Boost'], RT: ['Gun'] } : { LT: ['MiraB'], LB: ['Gun'] };   // (24/12)
 // una imagen y si ya cargo (en los tests no hay Image)
 const imagen = src => { const m = typeof Image !== 'undefined' ? new Image() : null, o = { m, ok: false }; if (m) { m.onload = () => { o.ok = true; }; m.src = src; } return o; };
 const IMG_HOTAS = imagen('../assets/ui/hotas.png'), IMG_TECLADO = imagen('../assets/ui/teclado.png');
@@ -63,7 +66,7 @@ const TECLAS = [
   { t: '↑', c: 11, f: 3, ac: 'Pan' }, { t: '←', c: 10, f: 4, ac: 'Roll' }, { t: '↓', c: 11, f: 4, ac: 'MiraB' }, { t: '→', c: 12, f: 4, ac: 'Roll' },
 ];
 // el color de cada familia de accion (vuelo, armas, el resto), igual en el teclado y en su leyenda
-const FAMILIA = { GunMira: 1, GasEyecta: 0, MantBaja: 0, FrenoTren: 0, GunRas: 1, Fly: 0, Gas: 0, RegAux: 0, GasSube: 0, GasBaja: 0, Dive: 0, Direccion: 0, Mant: 0, Brake: 0, Roll: 0, Pan: 0, Boost: 0, Gun: 1, Msl: 1, MiraB: 1, TiraB: 1, MiraSec: 1, RbSec: 1, Secund: 1, Chapitas: 1 };
+const FAMILIA = { GunMira: 1, GasEyecta: 0, MantBaja: 0, FrenoTren: 0, GunRas: 1, Fly: 0, Gas: 0, RegAux: 0, GasSube: 0, GasBaja: 0, Dive: 0, Direccion: 0, Mant: 0, Brake: 0, Roll: 0, Pan: 0, Boost: 0, Gun: 1, Msl: 1, MslMira: 1, MiraB: 1, TiraB: 1, MiraSec: 1, RbSec: 1, Secund: 1, Chapitas: 1 };
 const COLORES = [P.acento, '#ff6a5a', '#6fe3ff'];
 const colorDe = ac => COLORES[FAMILIA[ac] ?? 2];
 
@@ -77,7 +80,8 @@ function redondo(x, y, w, h, r) {
 
 /** La lamina entera. `pad` = joystick (si no, teclado); `t` = reloj (s) para el latido; `a` = alfa de entrada (0..1).
  *  `completo`: el TECLADO ENTERO, con las teclas que se usan resaltadas y el resto en gris (CONTROLES › DISPOSICION). */
-export function drawMando({ pad, t = 0, a = 1, completo = false }) {
+export function drawMando({ pad, t = 0, a = 1, completo = false, edita = false }) {
+  editando = !!edita; B = edita || (pad ? bMio : bTec);
   ctx.save();
   ctx.globalAlpha = a;
   ctx.textBaseline = 'middle';
@@ -88,7 +92,7 @@ export function drawMando({ pad, t = 0, a = 1, completo = false }) {
   ctx.textAlign = 'center';
   if (!completo) { ctx.font = 'bold 8px monospace'; ctx.fillStyle = '#ffd23f'; ctx.fillText(T('mandoNota'), W / 2, 13); }
   ctx.font = 'bold 7px monospace'; ctx.fillStyle = P.acento;
-  ctx.fillText(T(pad ? (padInfo.hotas ? 'mandoTituloHotas' : 'mandoTituloPad') : ratonActivo() ? 'mandoTituloRaton' : 'mandoTituloKb'), W / 2, 24);
+  if (!edita) ctx.fillText(T(pad ? (padInfo.hotas ? 'mandoTituloHotas' : 'mandoTituloPad') : ratonActivo() ? 'mandoTituloRaton' : 'mandoTituloKb'), W / 2, 24);
   // en el TUTORIAL la caja de voz queda fija arriba a la derecha y abajo esta el tablero: la lamina baja a la franja del medio (el HOTAS, que es el
   // mas alto, ademas se achica)
   if (!completo) { const k = pad && padInfo.hotas ? 0.84 : 1; ctx.translate(W / 2 * (1 - k), k < 1 ? 27.5 : pad ? 19 : 24); ctx.scale(k, k); }
@@ -214,11 +218,26 @@ function dibujarRaton(x, y) {
 }
 /** Las teclas que se usan, segun donde esta la mano derecha. */
 const teclasDe = raton => (raton ? TECLAS.filter(k => !FLECHA_ID[k.t]) : TECLAS);
+// EL TECLADO PERSONALIZADO (24/12, core/tec_mio.js): la accion → la fila de CONTROLES de la que toma el color y el nombre
+const FILA_TEC = { Izq: 'Fly', Der: 'Fly', RolIzq: 'Roll', RolDer: 'Roll', Tanque: 'Secund', Bomba: 'Secund', TallerT: 'Taller' };
+const idTecla = c => c === 'Space' ? 'SPACE' : c === 'ShiftLeft' ? 'LSHIFT' : c === 'ShiftRight' ? 'RSHIFT' : c === 'Tab' ? 'TAB' : c.replace('Numpad', 'N').replace(/^Key|^Digit/, '');
+/** La lista de acciones de la pantalla PERSONALIZADA: cada una con su tecla; el cursor (game.js mioNav) anda por aca. */
+function listaTec(yl) {
+  const ids = Object.keys(tec.mapa), cols = 4, cw = 74, xl = (W - cols * cw) / 2 + 2, alto = 7.9, filas = Math.ceil(ids.length / cols);
+  ids.forEach((ac, i) => {
+    const x = xl + Math.floor(i / filas) * cw, y = yl + (i % filas) * alto, gl = glifos.glifosDe(nombreTec(tec.mapa[ac][0]), false), wN = 19, txt = (bTec.distinta(ac) ? '● ' : '') + T('tec_' + ac);
+    ctx.textAlign = 'left'; ctx.font = 'bold 4.5px monospace'; const w = Math.min(cw - wN - 4, ctx.measureText(txt).width), on = elegida(ac, x + wN, y, w);
+    glifos.dibujar(gl, x + wN - 2.5 - glifos.medir(gl, 6.6), y - 3.3, 6.6); ctx.textAlign = 'left'; ctx.font = 'bold 4.5px monospace';
+    ctx.fillStyle = on ? TINTA : colorDe(FILA_TEC[ac] || ac); ctx.fillText(txt, x + wN, y, cw - wN - 4); itemsMio.push({ ac, x, y });
+  });
+}
 function dibujarTecladoCompleto() {
-  const raton = ratonActivo();
+  const raton = ratonActivo() && !editando;   // (armandola va el teclado entero: la mano derecha no se cambia)
   const K = KT, todo = raton ? 13.1 : 20.4, ancho = todo * K, x0 = raton ? 24 : Math.round((W - ancho) / 2 * 1.5) / 1.5, y0 = 38, png = IMG_TECLADO.ok;
   const usa = new Map();
-  for (const k of teclasDe(raton)) if (!usa.has(idDe(k))) usa.set(idDe(k), k.ac);
+  const suyo = editando || tecMia(), marca = editando ? idTecla((tec.mapa[tec.sel] || [''])[0]) : ''; if (editando) itemsMio.length = 0;
+  if (suyo) for (const ac in tec.mapa) usa.set(idTecla(tec.mapa[ac][0]), FILA_TEC[ac] || ac);
+  for (const k of teclasDe(raton)) if (!usa.has(idDe(k)) && (!suyo || FLECHA_ID[k.t] || k.t === 'ESC')) usa.set(idDe(k), k.ac);
   if (png) {   // (con el mouse: el bloque principal y el borde derecho del marco)
     const borde = 7, corte = Math.round(TE.x + todo * TE.paso), trozo = (sx, d, l) => ctx.drawImage(IMG_TECLADO.m, sx, 0, l, TE.h, x0 + (d - TE.x) * TE.e, y0 - TE.y * TE.e, l * TE.e, TE.h * TE.e);
     ctx.save(); ctx.imageSmoothingEnabled = false; if (raton) { trozo(0, 0, corte); trozo(TE.w - borde, corte, borde); } else trozo(0, 0, TE.w); ctx.restore();
@@ -227,13 +246,14 @@ function dibujarTecladoCompleto() {
   for (const k of COMPLETO) {
     if (k.c >= todo) continue;
     const ac = usa.get(k.id), x = x0 + k.c * K, y = y0 + k.f * K, w = (k.w || 1) * K - 1.6;
-    if (png) { const xs = x0 + Math.round(k.c * TE.paso) * TE.e, ws = ac ? teclaPrendida(k.id, xs, y) : (k.w || 1) * K; rotuloEn(k.t, xs, y, ws, ac, k.t.length > 2 ? 2.9 : 4); continue; }
+    if (png) { const xs = x0 + Math.round(k.c * TE.paso) * TE.e, ws = ac ? teclaPrendida(k.id, xs, y) : (k.w || 1) * K; rotuloEn(k.t, xs, y, ws, ac, k.t.length > 2 ? 2.9 : 4); if (k.id === marca) { ctx.strokeStyle = P.acento; ctx.lineWidth = 1.2; ctx.strokeRect(xs - 0.3, y - 0.3, ws, K - 0.4); } continue; }
     ctx.fillStyle = ac ? '#5b666c' : '#1d2428'; redondo(x, y + 1, w, K - 2.6, 1.4); ctx.fill();
     ctx.fillStyle = ac ? '#d9dfe2' : '#2b3439'; redondo(x, y, w, K - 3.4, 1.4); ctx.fill();
     if (ac) { ctx.fillStyle = colorDe(ac); ctx.fillRect(x + 1, y + K - 5.4, w - 2, 1.1); }
     ctx.textAlign = 'center'; ctx.font = `bold ${k.t.length > 2 ? 2.9 : 4}px monospace`; ctx.fillStyle = ac ? TINTA : '#56636a';
     ctx.fillText(rotuloTecla(k.t), x + w / 2, y + (K - 3.4) / 2);
   }
+  if (editando) { listaTec(y0 + K * 5 + 9.5); botonesMio(); return; }
   // LA LEYENDA, abajo: cada accion con su color y sus teclas (la tabla de CONTROLES)
   const vistos = [...new Set(teclasDe(raton).map(k => k.ac))], cols = 4, xl = raton ? 24 : x0, cw = (W - 2 * xl) / cols, yl = y0 + K * 5 + 9;
   ctx.textAlign = 'left';
@@ -386,10 +406,13 @@ const PUNTAS = [
 // bomba (LT + RB cancela), R3 el freno; LB la concentracion como siempre
 const PUNTAS_REG = { LT: ['MiraSec'], LB: ['Boost'],   // (9/12, el autor: "pasar los disparos a LB y la mira de bomba a LT")
   RB: ['Tempo'], R: ['Roll', 'Pan'],
-  // (24/12, docs/sistemas/CONTROLES_ANALISIS.md) apuntar con LT y soltar con RT; la potencia en la cruceta ▲ ▼; el freno en X
-  RT: ['GunMira'], X: ['FrenoTren'], A: ['Rasante'], '✚▲': ['GasEyecta'], '✚▼': ['MantBaja'], '✚►': ['Secund'], BACK: ['Chancha'] };   // (9/12, el autor: "CONCENTRACION en RB y bomba en LB")   // (9/12: RB solo mira; X suelta el secundario)   // (8/12: el gas paso al R3; LB libre)   // (R3: el freno — mandoR3Freno)
-const acPunta = p => cfg.vert === 'reg' && PUNTAS_REG[p.n] || p.ac;
-const FUENTE_P = 3.8, RENGLON = 4.4, ALTO_B = 7;
+  // (24/12, docs/sistemas/CONTROLES_ANALISIS.md) A y RT el cañon, X la bomba, L3 el freno, R3 la rueda de armas; la potencia en la cruceta ▲ ▼
+  RT: ['Gun'], X: ['MslMira'], A: ['GunRas'], '✚▲': ['GasEyecta'], '✚▼': ['MantBaja'], '✚►': ['Cambio'], BACK: ['Chancha'] };   // (9/12, el autor: "CONCENTRACION en RB y bomba en LB")   // (9/12: RB solo mira; X suelta el secundario)   // (8/12: el gas paso al R3; LB libre)   // (R3: el freno — mandoR3Freno)
+// …y con la configuracion CLASICA: LB el cañon, X suelta, L3 el freno, R3 + stick der. la potencia, la rueda en ▼
+const PUNTAS_REG_V = { LT: ['MiraSec'], LB: ['Gun'],   // (9/12, el autor: "pasar los disparos a LB y la mira de bomba a LT")
+  RB: ['Tempo'], R: ['Roll', 'Pan'] };   // (9/12, el autor: "CONCENTRACION en RB y bomba en LB")   // (9/12: RB solo mira; X suelta el secundario)   // (8/12: el gas paso al R3; LB libre)   // (R3: el freno — mandoR3Freno)
+const acPunta = p => cfg.vert === 'reg' && (mandoNuevo() ? PUNTAS_REG : PUNTAS_REG_V)[p.n] || p.ac;
+const FUENTE_P = 3.8, RENGLON = 4.4, ALTO_B = 7, FUENTE_L = FUENTE_P, RENGLON_L = RENGLON;
 /** El boton de un rotulo con el dibujo de siempre (render/botones.js): 'LT', '△', 'L' (el stick), '✚▲' (la cruceta), 'GATILLO'… */
 const botonDe = n => (n === 'L' || n === 'R' ? { k: 'stick', lado: n, dirs: [] } : n[0] === '✚' ? { k: 'cruceta', dir: { '▲': 'u', '▼': 'd', '◄': 'l', '►': 'r' }[n[1]] }
   : /^[✕○□△ABXY]$/.test(n) ? { k: 'cara', t: n } : { k: 'hombro', t: n });
@@ -408,16 +431,47 @@ function placa(txt, x, y, al) {
 const FLECHA_PAD = { Roll: '◄ ► ', Brake: '▲ ', MiraB: '▼ ', GasSube: '▲ ▼ ', Pan: '▲ ▼ ' };
 const TXT_PAD = { Brake: 'mandoFrenoLT', GasSube: 'ctrlMant' };   // (REGULADOR: ▲ ▼ GAS)
 // (el icono del stick, `letraStick`, vive en render/glifos.js: lo usan tambien las piruetas, las cartas y el HUD)
+// MI CONFIGURACION (24/12, core/mando_mio.js): los rotulos salen de lo que eligio el jugador, cada accion en SU boton (el ultimo de la combinacion, con
+// los otros adelante). `itemsMio`: donde quedo cada una, para moverse entre ellas en CONTROLES (game.js mioNav)
+const IDX = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, BACK: 8, START: 9, L: 10, R: 11, '✚▲': 12, '✚▼': 13, '✚◄': 14, '✚►': 15 };
+const DIBUJA_MIO = { Gun: 'Gun', Gun2: 'Gun', Mant: 'GasEyecta', MiraB: 'MiraSec' };
+let editando = false, B = bMio;   // `B`: el borrador que se dibuja (el joystick o el teclado)
+export const itemsMio = [];
+function lineasMio(p) {
+  const i = IDX[p.n], m = mio.mapa, out = [], stick = p.n === 'L' || p.n === 'R';
+  // (lo que no se puede cambiar, en la pantalla PERSONALIZADA va apagado y lo dice)
+  const fijo = editando ? ' · ' + T('mioFijo') : '';
+  if (p.n === 'START') return [[T('ctrlPause') + fijo, editando ? P.dim : colorDe('Pause')]];
+  if (stick) for (const ac of acPunta(p)) out.push([(p.flechas ? FLECHA_PAD[ac] || '' : '') + T('ctrl' + ac) + fijo, editando ? P.dim : colorDe(ac)]);
+  for (const ac in m) {
+    const c = m[ac]; if (c[c.length - 1] !== i) continue;
+    const antes = c.slice(0, -1).map(k => padTexto(nombreCombo([k])).replace(/^(cruceta|d-pad) /i, '') + ' + ').join('');
+    const d = DIBUJA_MIO[ac] || (ac === 'Msl' && !c.some(k => m.MiraB.includes(k)) ? 'MslMira' : ac);
+    out.push([(bMio.distinta(ac) ? '● ' : '') + antes + (stick && ac === 'Secund' && c.length === 1 && p.n === 'R' ? T('mandoR3Arma') : (stick ? p.n + '3: ' : '') + T('ctrl' + d) + (ac === 'Secund' ? ' + STICK R' : '')), colorDe(d), ac]);
+  }
+  return out;
+}
 function dibujarPadPng(ps) {
+  const suyo = mandoMio(); if (suyo) itemsMio.length = 0;
+  // en la pantalla PERSONALIZADA la letra es mas grande: 26 px en 1080p, el minimo de las guias de accesibilidad de Xbox para jugar lejos (XAG 101)
+  const FUENTE_P = editando ? 4.8 : FUENTE_L, RENGLON = editando ? 5.7 : RENGLON_L;
   const e = MI.e, EN = ps ? EN_PS : EN_XBOX;
   ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage((ps ? IMG_PS : IMG_XBOX).m, MI.x, MI.y, 168 * e, 124 * e); ctx.restore();
   const filas = PUNTAS.map(p => {
-    const [bx, by, yf] = EN[p.n], y = yf + 7, lineas = acPunta(p).map(ac => [(p.flechas ? FLECHA_PAD[ac] || '' : '') + T(p.flechas && TXT_PAD[ac] || 'ctrl' + ac), colorDe(ac)]);
-    if (p.r3) lineas.push(cfg.vert === 'reg' ? [T('mandoR3Gas'), colorDe('RegAux')] : [T('mandoR3'), colorDe('TiraB')]);
-    if (p.l3 && cfg.vert !== 'reg') lineas.push([T('mandoL3'), colorDe('Rasante')]);   // (24/12: L3 solo ya no hace nada — se apretaba sin querer)
+    const [bx, by, yf] = EN[p.n], y = yf + 7;
+    if (suyo) { const l = lineasMio(p); if (!l.length) l.push([T('mandoSinUso'), P.dim]); return { p, y: y - (l.length > 1 && p.n !== 'L' && p.n !== 'R' ? (l.length - 1) * RENGLON / 2 : 0), lineas: l, x: MI.x + bx * e, yb: MI.y + by * e }; }
+    const lineas = acPunta(p).map(ac => [(p.flechas ? FLECHA_PAD[ac] || '' : '') + T(p.flechas && TXT_PAD[ac] || 'ctrl' + ac), colorDe(ac)]);
+    if (p.r3) lineas.push(cfg.vert === 'reg' ? mandoNuevo() ? [T('mandoR3Arma'), colorDe('Secund')] : [T('mandoR3Gas'), colorDe('RegAux')] : [T('mandoR3'), colorDe('TiraB')]);
+    if (p.l3) lineas.push(cfg.vert === 'reg' ? ['L3: ' + T('ctrlBrake').toUpperCase(), colorDe('Brake')] : [T('mandoL3'), colorDe('Rasante')]);
     if (!lineas.length) lineas.push([T('mandoSinUso'), P.dim]);
     return { p, y, lineas, x: MI.x + bx * e, yb: MI.y + by * e };
   });
+  // con mas renglones en un boton, las filas de su columna se corren para no pisarse
+  if (suyo) for (const al of ['izq', 'der']) {
+    const c = filas.filter(f => f.p.al === al).sort((a, b) => a.y - b.y), fin = f => f.y + (f.lineas.length - 1) * RENGLON, D = Math.max(RENGLON * 1.35, 6.6);
+    for (let i = 1; i < c.length; i++) c[i].y = Math.max(c[i].y, fin(c[i - 1]) + D);
+    let tope = al === 'izq' ? 119 : 126; for (let i = c.length - 1; i >= 0; i--) { c[i].y = Math.min(c[i].y, tope - (c[i].lineas.length - 1) * RENGLON); tope = c[i].y - D; }
+  }
   // LAS LINEAS, de cada texto a su boton; los textos van despues, encima
   for (const { p, x, yb, y, lineas } of filas) {
     const pts = [];
@@ -438,14 +492,47 @@ function dibujarPadPng(ps) {
     // EL NOMBRE DEL BOTON (27/11, el autor: "agregar sobre la imagen del joystick cual es el RB, cual el LT, cual el stick
     // R y demas"): adelante del primer renglon, en una pastilla clara —como esta grabado en el mando—, y despues lo que hace
     const gl = [botonDe(ps && NOM_PS[p.n] || p.n)], wN = glifos.medir(gl, ALTO_B) + 2.6;
-    lineas.forEach(([txt, col], k) => {
+    lineas.forEach(([txt, col, ac], k) => {
       const y = y0 + k * RENGLON; ctx.font = (k ? '' : 'bold ') + FUENTE_P + 'px monospace';
       const w = wN + ctx.measureText(txt).width, x0 = p.al === 'izq' ? 94 - w : p.al === 'der' ? 226 : p.al === 'arrI' ? 157 - w : p.al === 'arrD' ? 164 : x - 3;
       if (!k) {
         glifos.dibujar(gl, x0, y - ALTO_B / 2, ALTO_B); ctx.textAlign = 'left';
       }
-      placa(txt, x0 + wN, y, 'left'); ctx.fillStyle = col; ctx.fillText(txt, x0 + wN, y);
+      if (suyo && ac) { itemsMio.push({ ac, x: x0 + wN + (w - wN) / 2, y }); if (elegida(ac, x0 + wN, y, w - wN)) col = TINTA; else placa(txt, x0 + wN, y, 'left'); } else placa(txt, x0 + wN, y, 'left');
+      ctx.fillStyle = col; ctx.fillText(txt, x0 + wN, y);
     });
+  }
+  if (suyo) pieMio(ps);
+}
+/** La accion con el cursor encima: su renglon entero encendido (y latiendo mientras se graba). */
+function elegida(ac, x, y, w) {
+  if (!editando || B.m.sel !== ac) return false;
+  ctx.save(); if (B.m.graba) ctx.globalAlpha *= 0.85 + 0.15 * Math.sin(performance.now() / 160); ctx.fillStyle = P.acento; ctx.fillRect(x - 1.5, y - 2.75, w + 3, 5.5); ctx.restore(); return true;
+}
+/** Abajo a la izquierda lo que quedo SIN BOTON; en la pantalla PERSONALIZADA, los botones GUARDAR / CANCELAR / RESTAURAR, y lo que se esta apretando,
+ *  marcado en el dibujo. */
+function pieMio(ps) {
+  const EN = ps ? EN_PS : EN_XBOX; ctx.font = 'bold ' + (editando ? 4.8 : FUENTE_P) + 'px monospace'; ctx.textAlign = 'left';
+  Object.keys(mio.mapa).filter(a => !mio.mapa[a].length).forEach((a, k) => {
+    const txt = T('mioSinBoton') + ': ' + T('mio_' + a), w = ctx.measureText(txt).width, x0 = 94 - w, y = 130 - k * 5.8, on = elegida(a, x0, y, w);
+    itemsMio.push({ ac: a, x: x0 + w / 2, y }); if (!on) placa(txt, x0, y, 'left'); ctx.fillStyle = on ? TINTA : '#ff6a5a'; ctx.fillText(txt, x0, y); });
+  if (!editando) return;
+  botonesMio();
+  // el boton que se esta apretando; y sin grabar, donde esta hoy la accion elegida
+  const marca = mio.graba ? mio.vivos : mio.mapa[mio.sel] || [];
+  for (const n in IDX) if (marca.includes(IDX[n])) { const [bx, by] = EN[n]; ctx.strokeStyle = P.acento; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.arc(MI.x + bx * MI.e, MI.y + by * MI.e, 5, 0, 7); ctx.stroke(); }
+}
+/** GUARDAR y CANCELAR juntos (cierran la pantalla); aparte, los que corrigen el borrador. Con una accion sin boton, GUARDAR va apagado. */
+function botonesMio() {
+  const m = B.m, faltan = B.faltan().length > 0, n = B.cuantas(), BOT = [['guardar', 62], ['cancelar', 54], ['deshacer', 54, 18], ['reinicia', 88]], y = 143, h = 11, late = 0.85 + 0.15 * Math.sin(performance.now() / 160); let x = W / 2 - (62 + 54 + 54 + 88 + 18 + 12) / 2;
+  ctx.textAlign = 'center'; ctx.font = 'bold 5.4px monospace';
+  for (const [id, w, aire] of BOT) {
+    if (aire) x += aire - 6;
+    const on = m.sel === id, vivo = id === 'guardar' ? B.cambio() && !faltan : id !== 'deshacer' || B.hayPasos(), a0 = ctx.globalAlpha; if (m.graba) ctx.globalAlpha *= 0.35;
+    ctx.save(); if (on) ctx.globalAlpha *= late; ctx.fillStyle = on ? P.acento : 'rgba(14,20,24,0.92)'; ctx.fillRect(x, y - h / 2, w, h); ctx.restore();
+    ctx.strokeStyle = on || (id === 'guardar' && vivo) ? P.acento : '#4a565c'; ctx.lineWidth = 0.8; ctx.strokeRect(x, y - h / 2, w, h);
+    ctx.fillStyle = on ? TINTA : !vivo ? P.dim : id === 'guardar' ? P.acento : P.body; ctx.fillText(T('mioBot_' + id) + (id === 'guardar' && n ? ' (' + n + ')' : ''), x + w / 2, y + 0.3); ctx.globalAlpha = a0;
+    if (vivo || on || id === 'guardar') itemsMio.push({ ac: id, x: x + w / 2, y }); x += w + 6;
   }
 }
 
@@ -480,8 +567,6 @@ const PUNTAS_V = [
 ];
 // EL MODO REGULADOR (7/12, core/input.js): LT es el auxiliar (con el stick der. vertical, el gas), RB mantener-y-soltar la
 // bomba (LT + RB cancela), R3 el freno; LB la concentracion como siempre
-const PUNTAS_REG_V = { LT: ['MiraSec'], LB: ['Gun'],   // (9/12, el autor: "pasar los disparos a LB y la mira de bomba a LT")
-  RB: ['Tempo'], R: ['Roll', 'Pan'] };   // (9/12, el autor: "CONCENTRACION en RB y bomba en LB")   // (9/12: RB solo mira; X suelta el secundario)   // (8/12: el gas paso al R3; LB libre)   // (R3: el freno — mandoR3Freno)
 const acPuntaV = p => cfg.vert === 'reg' && PUNTAS_REG_V[p.n] || p.ac;
 const DY_REG_V = { LB: -2.2 };   // (el RB de dos renglones sube un poco para no tocar la Y)
 function dibujarPadViejo() {
@@ -522,9 +607,9 @@ function dibujarPadViejo() {
 }
 
 function dibujarPad(t) {
-  if (!mandoNuevo() && IMG_VIEJO.ok) { dibujarPadViejo(); return; }
+  if (!mandoPixel() && IMG_VIEJO.ok) { dibujarPadViejo(); return; }
   const ps = padInfo.conectado && padInfo.kind === 'ps';
-  if (mandoNuevo() && (ps ? IMG_PS : IMG_XBOX).ok) { dibujarPadPng(ps); return; }
+  if (mandoPixel() && (ps ? IMG_PS : IMG_XBOX).ok) { dibujarPadPng(ps); return; }
   cuerpoXbox(160, 82);
   for (const b of PAD) {
     const xt = botonGrande(b, t);
@@ -689,9 +774,7 @@ glifos.prestarBuque((cx, cy, h) => {
   const a0 = ctx.globalAlpha; buqueA(cx, cy + h * 0.32, BUQUE_LAMINA, P.warn, h * 1.9);
   ctx.save(); ctx.translate(cx, cy); ctx.scale(h / 22, h / 22); miraSuelta(0, 0, a0); ctx.restore(); ctx.globalAlpha = a0;
 });
-export function drawDemoBomba({ t = 0, a = 1, y0 = 34, pad = false, padTxt = null }) {
-  // (9/12, los controles nuevos del REGULADOR: RB mantenido es la mira y □ / X suelta): el boton dibujado en vez del stick
-  const reg = pad, boton = (txt, x, y) => glifos.dibujar(glifos.glifosDe(padTxt ? padTxt(txt) : txt, true), x, y - 6.5, 13, t, '#e8eef0');
+export function drawDemoBomba({ t = 0, a = 1, y0 = 34 }) {
   // (27/11, el autor: "separarlo en partes… secuencialo con opacidad: parte 1 color, parte 2 color, parte 3 color, y el resto
   // sin movimiento y opacidad baja, para llamar la atencion en orden. Y el joystick debe ser claro, con la R adentro y el
   // fondo del circulo gris claro, que parezca un stick"): 1 APUNTÁ → 2 MOMENTO EXACTO → 3 SOLTÁ, de a uno, 2,6 s cada uno
@@ -725,14 +808,13 @@ export function drawDemoBomba({ t = 0, a = 1, y0 = 34, pad = false, padTxt = nul
   };
   ctx.globalAlpha = a; ctx.font = 'bold 7px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#5d6a71';
   ctx.fillText('►', xs[1] - GAP / 2, yB); ctx.fillText('►', xs[2] - GAP / 2, yB);
-  const tecla = (x, y, k, on) => glifos.dibujar([{ ...k, vivo: on }], x, y - 6.5, 13, t);   // (24/12: el mismo dibujo que en todo el juego)
-  const raton = !pad && ratonActivo(), APUNTA = raton ? { k: 'raton', b: 'der' } : { k: 'tecla', t: '↓' }, SUELTA = raton ? { k: 'raton', b: 'izq' } : { k: 'tecla', t: rotuloTecla('ESPACIO') };
   // 1 · APUNTÁ: el stick R abajo y sostenido (solo se mueve en su turno)
   titulo(1, T('demoBomba1'));
   ctx.globalAlpha = alfa(1);
-  if (reg) { boton('LT', xs[0] + 4, yB); ctx.textAlign = 'left'; ctx.font = 'bold 6px monospace'; ctx.fillStyle = AMA; ctx.fillText(T('demoBombaMant'), xs[0] + 28, yB + 1); }
-  else tecla(xs[0] + 7, yB, APUNTA, foco === 1 && tl > 0.3);
-  nota(1, pad && padTxt ? padTxt(T('demoBomba1p')) : T(pad ? 'demoBomba1p' : raton ? 'demoBomba1m' : 'demoBomba1k'));
+  // (24/12) el mando lo dibuja render/control.js, para cualquier aparato; los textos de la lamina no nombran botones
+  const w1 = dibujaControl('MIRA', xs[0] + 4, yB - 6.5, 13, t, { max: CW - 38, vivo: foco === 1 && tl > 0.3 ? prendido : null });
+  ctx.textAlign = 'left'; ctx.font = 'bold 6px monospace'; ctx.fillStyle = AMA; ctx.fillText(T('demoBombaMant'), xs[0] + 10 + w1, yB + 1);
+  nota(1, T('demoBomba1n'));
   // 2 · MOMENTO EXACTO: LO MISMO QUE SE VE EN EL JUEGO (23/12, el autor: "hay que usar el indicador que esta hoy para la bomba, actualmente
   // esta el viejo"; "la misma silueta del barco de arriba"): la regla con sus flechas que se cierran y la mira verde, llamando a las
   // funciones de render/blanco.js, sobre la silueta de la barra de la ruta (render/barra_alta.js). Achicado para entrar en la columna
@@ -748,9 +830,8 @@ export function drawDemoBomba({ t = 0, a = 1, y0 = 34, pad = false, padTxt = nul
   titulo(3, T('demoBomba3'));
   ctx.globalAlpha = alfa(3);
   const clic = foco === 3 && tl > 0.5 && tl < 1.4;
-  if (reg) { boton('LT', xs[2] + 2, yB); /* (24/12: con RT; en la distribucion de siempre, □) */ ctx.globalAlpha *= 0.9; ctx.textAlign = 'center'; ctx.font = 'bold 6px monospace'; ctx.fillStyle = '#c9d3d7'; ctx.fillText('+', xs[2] + 27, yB + 1); const wB = boton('{suelta}', xs[2] + 31, yB); ctx.textAlign = 'left'; ctx.fillStyle = clic ? AMA : '#c9d3d7'; if (wB < 20) ctx.fillText(T('demoBombaClic'), xs[2] + 34 + wB, yB + 1); }   // (GATILLO, del HOTAS, ocupa el renglon)
-  else { tecla(xs[2] + 1, yB, APUNTA, true); tecla(xs[2] + 21, yB, SUELTA, clic); }   // (24/12: la mira sigue apretada)
-  nota(3, pad && padTxt ? padTxt(T('demoBomba3p')) : T(pad ? 'demoBomba3p' : raton ? 'demoBomba3m' : 'demoBomba3k'));
+  dibujaControl('BOMBA', xs[2] + 2, yB - 6.5, 13, t, { max: CW - 4, vivo: clic ? prendido : null });   // (la mira sigue apretada: van los dos)
+  nota(3, T('demoBomba3n'));
   ctx.restore();
 }
 

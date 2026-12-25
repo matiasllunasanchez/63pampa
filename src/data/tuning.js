@@ -3124,9 +3124,9 @@ export const VERT_MODOS = ['gas', 'fija', 'planeo', 'planeo_m', 'reg'];
 // quiza el doble del normal, en un margen normal de 40 a 89 sonido normal, y menos del 40 bajito… y 0 nada cero"): el
 // volumen de las tomas de crucero por la palanca — 0 = mudo; hasta BAJO_HASTA, BAJO; de ahi a FONDO_DESDE, 1; arriba sube
 // hasta FONDO en el 100 %
-/** LA DISTRIBUCION NUEVA DEL JOYSTICK (24/12, docs/sistemas/CONTROLES_ANALISIS.md). El teclado, el mouse y el HOTAS ya la usan; el joystick
- *  (Xbox / PlayStation) la usa solo con esto en true: el autor lo esta probando ("El joystick voy a probarlo"). */
-export const MANDO_NUEVO = false;
+/** EL JOYSTICK NUEVO (24/12, docs/sistemas/CONTROLES_ANALISIS.md): sus dibujos y las DOS configuraciones a elegir, nueva y clasica (core/input.js
+ *  CONFS). En false, solo la de siempre con sus dibujos de siempre: el autor lo esta probando ("El joystick voy a probarlo"). */
+export const MANDO_NUEVO = true;
 export const RUEDA_LENTO = { ESCALA: 0.1, SUAVE_S: 0.15, VELO: 0.35 };   // (20/12, core/rueda_lento.js) el mundo con la rueda del secundario abierta: ESCALA de su velocidad (0 = pausa), lo que tarda en entrar y salir, y la opacidad del velo negro
 export const MOTOR_SON = { BAJO_HASTA: 0.4, BAJO: 0.4, FONDO_DESDE: 0.9, FONDO: 2.6 };   // (7/12: FONDO 2 → 2,6, "un poco mas alto el motor al 100%")
 /** El multiplicador del volumen del motor para la palanca `g` (0..1). */

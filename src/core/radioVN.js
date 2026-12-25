@@ -122,6 +122,14 @@ export function decir(raw, caraDe) {
   radio.activa = true;
   radio.ease = 0;
 }
+/** LA MISMA LINEA, CON OTRO TEXTO (24/12, el autor: el tutorial "deberia" seguir la configuracion del joystick): cambio con que se juega mientras
+ *  estaba en pantalla y ahora nombra otros botones. No la vuelve a empezar: sigue por donde iba. */
+export function redecir(txt) {
+  const antes = radio.wrap.join(' '), n = wrapChars(txt, ANCHO); if (n.join(' ') === antes) return false;
+  radio.wrap = n; radio.bloque = Math.min(radio.bloque, Math.max(0, Math.ceil(n.length / BLOQUE) - 1));
+  for (const e of log) if (e.txt.replace(/\s+/g, ' ').trim() === antes) e.txt = txt;
+  return true;
+}
 const BLOQUE = 3;            // los renglones que entran en la caja en vuelo (25/11, el autor: "agrandar para que entre una linea mas")
 // DOS VELOCIDADES (27/11, el autor: "que los dialogos in game sean el doble de rapido, salvo que tengan 2 o 3 lineas… mensajes
 // cortos y largos"): el de UN renglon dura la mitad; el de dos o tres, como siempre

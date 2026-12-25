@@ -19,6 +19,7 @@ import { TRAZO, AIRE as AIRE_LOGO, ALTO } from './estilo.js';
 import { fuerzaUI, azarUI, puntoMundo } from './temblor.js';
 import { crearChispazos } from '../core/chispazo.js';
 import { drawChispazos, manchaLuz, golpeLuz } from './chispazo.js';
+import { SOLTA } from './mira_bombardeo.js';
 const K = SC;
 const nuevoHd = (w, h) => { const img = document.createElement('canvas'); img.width = Math.ceil(w * K); img.height = Math.ceil(h * K); const g = img.getContext('2d'); g.scale(K, K);
   return { width: w, height: h, img, g }; };
@@ -35,12 +36,13 @@ function pegaTira(c, sx, sy, sw, sh, x, y, w, h) {
 
 // LISOS Y CON LA LETRA DEL LOGO (23/12/2026, el autor: "Probemos a ponerle el amarillo del juego con la letra de rasante"): los degrades se
 // fueron. `col` el relleno; `borde` el contorno que los despega del cielo y del agua (`filo`, el de adentro, ahora es el mismo); `estela`, las
-// rayas de viento del que vuela. Amarillo del logo lo nuestro, rojo solo el peligro, hueso lo que no salio.
+// rayas de viento del que vuela. Amarillo del logo lo nuestro, verde el tiro que acerto, rojo solo el peligro, hueso lo que no salio.
 const LOGO_AMARILLO = '#ffc441', NEGRO = '#14100a';
 const ESTILOS = {
   fuego: { col: LOGO_AMARILLO, borde: NEGRO, filo: NEGRO, estela: ['#ffe09a', LOGO_AMARILLO] },      // el nombre del que entra
   hielo: { col: LOGO_AMARILLO, borde: NEGRO, filo: NEGRO, estela: ['#ffe09a', LOGO_AMARILLO] },      // RASANTE
-  verde: { col: LOGO_AMARILLO, borde: NEGRO, filo: NEGRO, estela: ['#ffe09a', LOGO_AMARILLO] },      // ¡ESTALLÓ!
+  // ¡IMPACTÓ!, ¡ESTALLÓ!: el VERDE DE LA MIRA (24/12, el autor: "tiene sentido que sea verde porque asocias con la mira que acabas de ver")
+  verde: { col: SOLTA.col, borde: NEGRO, filo: NEGRO, estela: [SOLTA.nucleo, SOLTA.col] },
   momentum: { col: LOGO_AMARILLO, borde: NEGRO, filo: NEGRO, estela: ['#ffe09a', LOGO_AMARILLO] },   // CONCENTRACIÓN
   rojo: { col: '#ea4a32', borde: '#1c0604', filo: '#1c0604', estela: ['#ff9a86', '#ea4a32'] },       // ¡ESCAPÁ!, ¡FALLASTE!
   gris: { col: '#e6e3d6', borde: NEGRO, filo: NEGRO, estela: ['#ffffff', '#c9c6ba'] },               // ¡NO IMPACTÓ!

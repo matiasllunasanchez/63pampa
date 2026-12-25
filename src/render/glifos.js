@@ -13,7 +13,7 @@
 import { ctx } from './ctx.js';
 import { P, UI } from '../data/palette.js';
 import * as B from './botones.js';
-import { padInfo, mandoNuevo } from '../core/input.js';
+import { padInfo, mandoPixel } from '../core/input.js';
 import { T, getLang } from '../core/i18n.js';
 // las palabras sueltas entre mandos («o», «y») se escriben en el idioma activo AL DIBUJAR: adentro la lista sigue
 // diciendo 'o' / 'y', que es lo que miran los separadores de `apretados`
@@ -130,6 +130,9 @@ export function glifosDe(texto, pad) {
 // (izq/der NO se espejan: son la MANO —el stick—, no el lado al que va el avion)
 const ESPEJO = { '←': '→', '→': '←', Q: 'E', E: 'Q', A: 'D', D: 'A' };
 const MANO_IZQ = { '↑': 'W', '↓': 'S', '←': 'A', '→': 'D' }, RUEDA_QE = { '←': 'Q', '→': 'E' };
+// (24/12) con el teclado PERSONALIZADO, las teclas propias. Lo da vuelta core/input.js al dibujar: `f(tecla)`
+let teclaPropia = t => t;
+export const usarTeclaPropia = f => { teclaPropia = f; };
 const espejar = s => s.replace(/[←→QEAD]/g, c => ESPEJO[c] || c);
 export function comboGlifos(str, pad, mouse = false) {
   const alts = String(str || '').split('·').map(s => s.trim()).filter(Boolean);
@@ -151,13 +154,13 @@ export function comboGlifos(str, pad, mouse = false) {
       // (13/12: «[L2+der↑]» — el «der↑» de adentro es el STICK derecho, no texto: se escribe como en CONTROLES)
       if (pad && /[+]/.test(adentro)) gl.push(...glifosDe(adentro.replace(/(izq|der)\s*([↑↓←→])/g, 'stick $1 $2').replace(/\+/g, ' + '), true));
       else if (adentro === '◄' || adentro === '►') gl.push({ k: 'cruceta', dir: adentro === '◄' ? 'l' : 'r' });
-      else gl.push(pad && CARA.has(adentro) ? { k: 'cara', t: adentro } : pad && HOMBRO.test(adentro) ? { k: 'hombro', t: adentro } : { k: 'tecla', t: adentro });
+      else gl.push(pad && CARA.has(adentro) ? { k: 'cara', t: adentro } : pad && HOMBRO.test(adentro) ? { k: 'hombro', t: adentro } : { k: 'tecla', t: pad ? adentro : teclaPropia(adentro) });
     } else if (k.startsWith('mirar')) {
       const d = FLECHA[k.slice(-1)];
       gl.push(pad ? { k: 'stick', lado: 'R', dirs: [d], veces: 1, hold: true } : { k: 'tecla', t: k.slice(-1), hold: true });
     } else if (/^(izq|der)/.test(k) && !pad) {
       const f = k.slice(-1);
-      gl.push({ k: 'tecla', t: k.startsWith('izq') ? MANO_IZQ[f] : (mouse && RUEDA_QE[f]) || f });
+      gl.push({ k: 'tecla', t: k.startsWith('izq') ? teclaPropia(MANO_IZQ[f]) : mouse && RUEDA_QE[f] ? teclaPropia(RUEDA_QE[f]) : f });
     } else if (/^(izq|der)/.test(k)) gl.push({ k: 'stick', lado: k.startsWith('izq') ? 'L' : 'R', dirs: [FLECHA[k.slice(-1)]], veces: 1 });
     else if (k === '⟶') gl.push({ k: 'txt', t: '›' });
     else if (k === '+' || k === 'y') gl.push({ k: 'txt', t: k === 'y' && getLang() === 'en' ? 'and' : k });
@@ -242,7 +245,7 @@ const esTinta = col => { const m = /^#([0-9a-f]{6})$/i.exec(col || ''); if (!m) 
 let enPapel = false;
 /** Cuanto mide cada glifo de ancho, con el alto `h`. */
 // EL PIXEL ART (24/12, render/botones.js): las teclas y el mouse siempre; los del joystick, con su distribucion nueva o con el HOTAS
-const enPixel = g => g.k === 'tecla' || g.k === 'raton' || (mandoNuevo() && (g.k === 'stick' || g.k === 'cara' || g.k === 'hombro' || g.k === 'cruceta'));
+const enPixel = g => g.k === 'tecla' || g.k === 'raton' || (mandoPixel() && (g.k === 'stick' || g.k === 'cara' || g.k === 'hombro' || g.k === 'cruceta'));
 const FLE = n => (enPapel || n > 16 ? 7 : 5);   // la flechita del stick: sobre papel, mas grande y en tinta
 const forma = t => (padInfo.hotas ? '' : t);   // en el HOTAS, L1 o R2 son botones comunes: sin forma de gatillo
 const clicStick = g => g.k === 'hombro' && /^[LR]3$/.test(g.t) && !padInfo.hotas;   // L3 / R3 es el stick hundido: su cabeza amarilla

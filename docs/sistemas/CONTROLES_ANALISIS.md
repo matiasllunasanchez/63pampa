@@ -53,30 +53,34 @@ SHIFT derecho mantenido puede despertar las teclas de accesibilidad de Windows. 
 | Volar | W A S D | W A S D | stick izquierdo | stick |
 | Rolar | ← → o Q E | Q E | stick derecho | girar el stick |
 | **Apuntar** | mantener ↓ | mantener clic derecho | mantener LT / L2 | mantener L3 |
-| **Gatillo: cañón, o soltar si apuntás** | ESPACIO | clic izquierdo | RT / R2 | gatillo |
+| **Cañón** | ESPACIO | clic izquierdo | A o RT / ✕ o R2 | gatillo |
+| **Soltar el arma, apuntando** | ESPACIO | clic izquierdo | X / □ | gatillo |
 | Potencia | R sube, F baja | ruedita (o R F) | cruceta ▲ ▼ | palanca |
 | Poscombustión | SHIFT izquierdo | SHIFT izquierdo | LB / L1 | ○ |
-| Freno | Z | Z | X / □ | □ |
+| Freno | Z | Z | L3 | □ |
 | Concentración | X | X | RB / R1 | R3 |
 | Chafitas | C | C | B / ○ | R2 |
 | Radar | G | G | Y / △ | △ |
 | Acertar rasante | V | V | A / ✕ | ✕ |
-| Elegir el arma | 1 2 | clic de la ruedita (o 1 2) | cruceta ► | L2 |
+| Elegir el arma | 1 2 | clic de la ruedita (o 1 2) | R3 + stick derecho (un toque, la que sigue) | L2 |
+| Cambio de piloto | P | P | cruceta ► | — |
 | Hércules | 3 | 3 | SELECT | SE, un toque |
 | A la base | T; todos, Y | igual | cruceta ◄ | SE, mantenido |
 | Eyectarse | Q + E (o ← + →) | Q + E | L1 + R1 | ○ + R3 |
+
+**Dos configuraciones del joystick (24/12, pedido de Matías), a elegir en CONTROLES › DISPOSICIÓN y en OPCIONES.** La tabla es la CONFIGURACIÓN 1. **De fábrica viene la 2** (24/12, Matías: «La 2, la de hoy»): quien nunca eligió sigue con los botones que ya conoce. La CONFIGURACIÓN 2 es la de la 0.34.1: ✕ o L1 el cañón, R2 la poscombustión, R3 + stick la potencia, cruceta ▼ el arma, cruceta ► el Hércules. **PERSONALIZADA** la arma el jugador en su propia pantalla, sobre el mismo dibujo: elige la acción, la activa y aprieta un botón o una combinación de hasta tres. Es un borrador hasta GUARDAR; CANCELAR lo descarta y DESHACER vuelve un cambio por vez. Lo cambiado lleva un punto, lo que no se puede cambiar dice «fijo», y GUARDAR avisa una vez si quedó una acción sin botón (`src/core/mando_mio.js`). Parte de la 1. Son fijos los sticks, START (pausa) y L1 + R1 (eyección). Si el botón era de otra acción, se intercambian. Pendiente: contar en Steam cuál se usa.
 
 ### Por qué
 
 - **Teclado.** La mano izquierda es una sola, con la derecha en las flechas o en el mouse. No se despega de W A S D: el índice llega a R F G V, el meñique a SHIFT, el pulgar al ESPACIO.
 - **Mouse.** Cada dedo hace una cosa y la ruedita es la potencia.
-- **Joystick.** Los índices apuntan y disparan, los pulgares vuelan. En la cruceta, un toque lleva la potencia a la zona que sigue (25, 50, 75, 100) y mantenida la deja donde sueltes.
+- **Joystick** (segunda vuelta, 24/12, con Matías). Un botón, una cosa: el cañón y la bomba no comparten gatillo, porque ametrallando con R2 y levantando la mira, el toque siguiente gastaba una bomba. La contra: es el único mando donde soltar no es el mismo gatillo. En la cruceta, un toque lleva la potencia a la zona que sigue (25, 50, 75, 100) y mantenida la deja donde sueltes.
 - **HOTAS.** El pulgar sostiene la mira y el índice suelta. La palanca manda la potencia, y tirar el stick hacia atrás sube siempre.
 
 ### Qué no cambia
 
 Volar, rolar y las piruetas; las dos configuraciones del teclado; el HOTAS solo aparece si está conectado; la eyección con Q + E y L1 + R1.
-**Siguen andando como respaldo:** ENTER con la mira puesta, R3 + stick para la potencia, 5 para el rasante, H para las chafitas, L1 del HOTAS para soltar, y el teclado numérico.
+**Siguen andando como respaldo:** ENTER con la mira puesta, 5 para el rasante, H para las chafitas, L1 del HOTAS para soltar, y el teclado numérico.
 
 ### Lo que cuesta
 

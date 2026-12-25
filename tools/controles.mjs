@@ -16,6 +16,7 @@ const { MANDO_NUEVO } = await import('../src/data/tuning.js'), { comboDe } = awa
 const { missiles, obstacles } = await import('../src/core/world.js');
 [console.error, console.warn, console.log] = cons;
 const vert0 = cfg.vert; w.__trailerInmortal = true;
+const fabrica = padInfo.conf; padInfo.conf = 'nueva';   // (estos tests vuelan la 1; de fabrica viene la 2)
 
 let axes, bt; const limpiaPad = (n = 17, ax = 4) => { axes = Array(ax).fill(0); bt = Array.from({ length: n }, () => ({ pressed: false, value: 0 })); };
 const pon = (i, v) => { bt[i].pressed = !!v; bt[i].value = v ? 1 : 0; };
@@ -65,15 +66,23 @@ test('mouse: izquierdo cañon; con el derecho mantenido, el izquierdo suelta una
 });
 for (const id of [MANDO, 'DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)']) test('mando, distribucion nueva: ' + id, { skip: !MANDO_NUEVO }, () => {
   conecta(id); const ap = (i, f) => { pon(i, 1); corre(4); f && f(); pon(i, 0); corre(4); };
-  ap(7, () => assert.ok(inp.fire, 'RT no tira')); assert.ok(!inp.fire);
+  for (const b of [7, 0]) { ap(b, () => assert.ok(inp.fire, `${b} no tira`)); assert.ok(!inp.fire); }
   pon(6, 1); corre(4); assert.ok(inp.apunta, 'LT no apunta');
-  assert.equal(bombas(() => ap(7, () => assert.ok(!inp.fire))), 1, 'LT + RT'); assert.equal(bombas(() => ap(2, () => assert.ok(!inp.brake))), 1, 'LT + X'); pon(6, 0); corre(4);
-  ap(2, () => assert.ok(inp.brake, 'X no frena')); assert.ok(!inp.brake);
+  for (const b of [7, 0]) assert.equal(bombas(() => ap(b, () => assert.ok(!inp.fire))), 0, `apuntando, ${b} solto la bomba`);
+  assert.equal(bombas(() => ap(2, () => assert.ok(!inp.brake))), 1, 'LT + X'); pon(6, 0); corre(4);
+  pon(7, 1); corre(3); assert.equal(bombas(() => { pon(6, 1); corre(6); pon(6, 0); corre(4); }), 0, 'ametrallando, levantar la mira solto la bomba'); assert.ok(inp.fire, 'al bajar la mira no siguio el cañon'); pon(7, 0); corre(3);
+  assert.equal(bombas(() => ap(2, () => assert.ok(!inp.brake))), 0, 'X sin la mira solto (regla del 12/12)');
+  ap(10, () => assert.ok(inp.brake && !inp.fire, 'L3 no frena')); assert.ok(!inp.brake);
   corre(60); run.throttle = 0.6; ap(12); corre(8); assert.ok(Math.abs(run.throttle - 0.75) < 0.02, `toque ▲: ${run.throttle}`); ap(13); corre(8); assert.ok(Math.abs(run.throttle - 0.5) < 0.02, `toque ▼: ${run.throttle}`);
   pon(12, 1); corre(25); const g = run.throttle; pon(12, 0); corre(6); assert.ok(g > 0.6 && Math.abs(run.throttle - g) < 0.05, `mantener ▲: ${g} → ${run.throttle}`);
   pon(4, 1); corre(30); assert.ok(inp.turbo, 'LB'); pon(5, 1); corre(3); assert.ok(!flags.padEyect, 'LB mantenido + toque de RB preparo la eyeccion'); pon(5, 0); pon(4, 0); corre(5);
   pon(4, 1); pon(5, 1); corre(3); assert.ok(flags.padEyect, 'LB y RB a la vez no cuentan'); assert.equal(S.state, 'play'); pon(4, 0); pon(5, 0); corre(3);
-  ap(10, () => assert.ok(!inp.brake && !inp.fire, 'L3 solo hace algo')); const s = run.secundaria; ap(15); assert.notEqual(run.secundaria, s, '► no cambio el arma');
+  const s = run.secundaria; ap(11); assert.notEqual(run.secundaria, s, 'el toque de R3 no cambio el arma'); run.secundaria = 'bomba';
+  const g3 = run.throttle; pon(11, 1); corre(2); axes[3] = 1; corre(12); assert.ok(!inp.rollAx && !inp.camAx && !inp.gasAx, 'con la rueda abierta el stick der. vuela'); pon(11, 0); corre(3); assert.ok(!inp.camAx && !inp.rollAx, 'al soltar R3 se fue la vista'); axes[3] = 0; corre(3);
+  assert.notEqual(run.secundaria, 'bomba', 'la rueda no eligio'); assert.ok(Math.abs(run.throttle - g3) < 1e-6, 'R3 movio la potencia'); run.secundaria = 'bomba';
+  pon(12, 1); corre(2); ap(15); pon(12, 0); corre(2); assert.equal(S.state, 'play', '► viniendo de ▲ cambio de piloto');
+  corre(120); ap(15); assert.equal(S.state, 'relevo', '► no cambia de piloto');
+  assert.equal(padTexto('{suelta}'), id === MANDO ? 'X' : '□'); assert.ok(comboDe('cobra', true, true, false).includes('L3'));
 });
 test('HOTAS X: gatillo, mira y suelta en dedos distintos; la palanca manda; tirar hacia atras sube', () => {
   conecta(HOTAS); assert.ok(padInfo.hotas); corre(40);
@@ -89,12 +98,16 @@ test('los otros GAS MODO siguen como estaban', () => {   // ([R] ahi sigue siend
   cfg.vert = vert0; corre(5); con('KeyG', () => assert.ok(inp.brake, 'G')); con('KeyC', () => assert.ok(inp.turbo, 'C'));
   conecta(MANDO); pon(7, 1); corre(3); assert.deepEqual([inp.turbo, inp.fire], [true, false], 'RT = poscombustion'); pon(7, 0); corre(3);
 });
-test('mando con la distribucion de siempre (MANDO_NUEVO en false)', { skip: MANDO_NUEVO }, () => {
+test('mando, configuracion clasica', t => {
+  padInfo.conf = 'clasica'; t.after(() => { padInfo.conf = 'nueva'; });
   conecta(MANDO); corre(5); const ap = (i, f) => { pon(i, 1); corre(4); f && f(); pon(i, 0); corre(4); };
   ap(4, () => assert.ok(inp.fire, 'LB es el cañon')); assert.ok(!inp.fire);
   ap(7, () => assert.deepEqual([!!inp.turbo, !!inp.fire], [true, false], 'RT es la poscombustion'));
   pon(6, 1); corre(4); assert.ok(inp.apunta, 'LT no apunta'); assert.equal(bombas(() => ap(2)), 1, 'LT + X'); assert.equal(bombas(() => ap(7)), 0, 'RT no suelta'); pon(6, 0); corre(4);
+  ap(10, () => assert.ok(inp.brake, 'L3 no frena')); corre(90);
   const g = run.throttle; ap(12); corre(8); assert.ok(Math.abs(run.throttle - g) < 0.02, '▲ movio la potencia');
+  pon(11, 1); axes[3] = -1; corre(15); assert.ok(run.throttle > g + 0.02, 'R3 + stick no movio la potencia'); pon(11, 0); axes[3] = 0; corre(5);
+  const s = run.secundaria; ap(13); assert.notEqual(run.secundaria, s, '▼ no cambio el arma'); ap(15); assert.equal(S.state, 'play', '► cambio de piloto');
   assert.equal(padTexto('LT + {suelta}'), 'LT + X'); assert.equal(comboDe('cobra', true, true, false).includes('□'), false);
 });
 test('SOLO TECLADO: el mouse no apunta, no tira ni mueve la potencia; con TECLADO + MOUSE, si', () => {
@@ -104,4 +117,69 @@ test('SOLO TECLADO: el mouse no apunta, no tira ni mueve la potencia; con TECLAD
     raton('pointerup', { button: 0, buttons: 0 }); raton('wheel', { deltaY: 100, deltaMode: 0 }); corre(8); assert.ok(Math.abs(run.throttle - g) < 1e-6, 'la ruedita movio la potencia');
     padInfo.raton = true; raton('pointerdown', { button: 0, buttons: 1 }); corre(3); assert.ok(inp.fire && cfg.aim); raton('pointerup', { button: 0, buttons: 0 }); corre(3); assert.ok(!inp.fire);
   } finally { padInfo.raton = antes; cfg.aim = false; mouse.on = false; }   // (la vigia de la mira corre mientras `mouse.on`: sin esto el proceso no termina)
+});
+// (24/12) LA EYECCION A PEDIDO EN PAZ, con el mando: ◄ prepara y ▲ salta, o LB + RB sostenidos. El toque de RB con LB apretado, no. En PATRIA, LB + RB si y ◄ ▲ no (◄ manda a la base)
+const vientos = id => { pads = []; cfg.vert = vert0; cfg.start = 'runway'; w.__rapido(id); tecla('keydown', 'KeyW'); tecla('keydown', 'ShiftLeft'); for (let i = 0; i < 4000 && (i < 60 || S.state !== 'play'); i++) { cuadros(1); if (i % 20 === 0) { tecla('keydown', 'Enter'); cuadros(2); tecla('keyup', 'Enter'); } } tecla('keyup', 'KeyW'); tecla('keyup', 'ShiftLeft'); assert.equal(S.state, 'play'); cfg.vert = 'reg'; w.__alt(80); conecta(MANDO); corre(10); w.__alt(80); };
+const salto = () => JSON.parse(w.__eyec()).eyecto;
+test('PAZ, mando: ◄ y ▲, o LB + RB sostenidos, eyectan; un toque no; en PATRIA, solo LB + RB', () => {
+  const cruz = i => { pon(i, 1); corre(3); pon(i, 0); corre(3); };
+  vientos('vientos_paz'); cruz(12); assert.ok(!salto(), '▲ sin preparar eyecto'); cruz(14); assert.ok(JSON.parse(w.__eyec()).arma > 0, '◄ no la preparo'); assert.ok(!salto()); cruz(14); assert.equal(JSON.parse(w.__eyec()).arma, 0, '◄ otra vez no la cancelo'); cruz(14); cruz(12); assert.ok(salto(), '◄ ▲ no eyectaron');
+  vientos('vientos_paz'); pon(4, 1); corre(40); pon(5, 1); corre(12); pon(5, 0); corre(10); assert.ok(!salto(), 'LB mantenido + toque de RB eyecto'); pon(4, 0); corre(5);
+  pon(4, 1); pon(5, 1); corre(15); assert.ok(!salto(), 'LB + RB un toque eyecto'); corre(35); assert.ok(salto(), 'LB + RB sostenidos no eyectaron'); pon(4, 0); pon(5, 0);
+  pads = []; cfg.vert = vert0; w.__ciclo('sky', 'survival'); for (let i = 0; i < 900 && (i < 20 || S.state !== 'play'); i++) corre(1); assert.equal(S.state, 'play'); cfg.vert = 'reg'; w.__vidas(1); w.__alt(60); conecta(MANDO); corre(5); cruz(14); assert.equal(JSON.parse(w.__eyec()).arma, 0, '◄ preparo en PATRIA'); cruz(12); assert.ok(!salto()); w.__alt(60); pon(4, 1); pon(5, 1); corre(50); assert.ok(salto(), 'PATRIA: LB + RB no eyectaron'); pon(4, 0); pon(5, 0); corre(3); w.__ciclo('sky', 'survival');
+});
+test('el joystick cambia de configuracion en vuelo y los carteles lo siguen; el HOTAS no se entera', { skip: !MANDO_NUEVO }, async t => {
+  const { mandoConfCambiar, setMandoConf } = await import('../src/core/input.js'), { T } = await import('../src/core/i18n.js'), uso = padInfo.uso; t.after(() => { setMandoConf('nueva'); padInfo.uso = uso; });
+  conecta(MANDO); pon(4, 1); corre(3); assert.deepEqual([!!inp.fire, !!inp.turbo], [false, true], 'nueva: LB'); assert.match(T('ctrlGunP'), /RT/); assert.match(T('ctrlSecundP'), /R3/);
+  mandoConfCambiar(1); corre(3); assert.deepEqual([!!inp.fire, !!inp.turbo], [true, false], 'clasica: LB'); assert.match(T('ctrlGunP'), /LB/); assert.match(T('ctrlMantP'), /R3/); assert.equal(padInfo.conf, 'clasica');
+  pon(4, 0); corre(3); assert.ok(!inp.fire);
+  conecta(HOTAS); corre(5); pon(0, 1); corre(3); assert.ok(inp.fire, 'el gatillo del HOTAS'); pon(0, 0); corre(3); assert.equal(padTexto('{suelta}'), 'GATILLO');
+  mandoConfCambiar(1); assert.equal(padInfo.conf, 'mia'); mandoConfCambiar(1); assert.equal(padInfo.conf, 'nueva');
+});
+
+test('MI CONFIGURACION: de fabrica es la 1; con botones y combinaciones propias, vuela y los carteles los nombran', { skip: !MANDO_NUEVO }, async t => {
+  const { setMandoConf, mioTexto } = await import('../src/core/input.js'), { T } = await import('../src/core/i18n.js'), { mio, bMio, asigna } = await import('../src/core/mando_mio.js'), uso = padInfo.uso;
+  t.after(() => { bMio.reinicia(); setMandoConf('nueva'); padInfo.uso = uso; });
+  bMio.reinicia(); setMandoConf('mia'); conecta(MANDO); corre(5);
+  const ap = (is, f, n = 9) => { for (const i of is) pon(i, 1); corre(n); f && f(); for (const i of is) pon(i, 0); corre(4); };
+  ap([7], () => assert.ok(inp.fire, 'RT')); ap([0], () => assert.ok(inp.fire, 'A')); ap([10], () => assert.ok(inp.brake, 'L3')); ap([4], () => assert.ok(inp.turbo, 'LB'));
+  pon(6, 1); corre(4); assert.ok(inp.apunta); assert.equal(bombas(() => ap([2])), 1, 'LT + X'); pon(6, 0); corre(4);
+  assert.equal(T('ctrlGunP'), '✕  ·  RT'); assert.equal(T('ctrlMslP'), 'LT + □'); assert.match(T('ctrlSecundP'), /^R3 \+ /);
+  // la bomba en una combinacion con la mira (LT + B); X queda para las chafitas, que era lo de B
+  asigna('Chapitas', [2]); asigna('Msl', [6, 1]);
+  pon(6, 1); corre(4); assert.equal(bombas(() => ap([1], () => assert.ok(inp.apunta, 'la mira se cayo'))), 1, 'LT + B'); pon(6, 0); corre(4);
+  assert.equal(T('ctrlMslP'), 'LT + ◯'); assert.equal(padTexto(mioTexto('mantené LT y soltá con {suelta}')), 'mantené LT y soltá con B');
+  // tres botones juntos: la poscombustion; los sueltos (LB, A) no salen
+  asigna('Brake', [4]); asigna('Boost', [4, 5, 0]);
+  ap([4, 5, 0], () => { assert.ok(inp.turbo, 'LB + RB + A'); assert.ok(!inp.brake && !inp.fire, 'salio uno suelto'); });
+  ap([4], () => { assert.ok(inp.brake, 'LB solo'); assert.ok(!inp.turbo); });
+  // en la pausa mandan los botones de siempre
+  pon(9, 1); corre(3); pon(9, 0); corre(3); pon(1, 1); corre(3); pon(1, 0); corre(3); assert.equal(S.state, 'play');
+});
+test('teclado PERSONALIZADO: vuela con las teclas propias, las viejas no hacen nada y al soltar no queda nada pegado (24/12)', async t => {
+  const { tecConfCambiar } = await import('../src/core/input.js'), { T } = await import('../src/core/i18n.js'), { bTec, asignaTec } = await import('../src/core/tec_mio.js');
+  t.after(() => { bTec.reinicia(); padInfo.confTec = 'nueva'; }); bTec.reinicia(); padInfo.confTec = 'nueva'; tecConfCambiar();
+  asignaTec('Gun', 'KeyL'); asignaTec('RolIzq', 'KeyO'); asignaTec('Boost', 'KeyA');
+  con('KeyL', () => assert.ok(inp.fire, 'L no dispara')); assert.ok(!inp.fire); con('Space', () => assert.ok(!inp.fire, 'ESPACIO sigue disparando'));
+  con('KeyO', () => assert.ok(inp.rollL)); assert.ok(!inp.rollL); con('KeyQ', () => assert.ok(!inp.rollL));
+  con('KeyA', () => { assert.ok(inp.turbo); assert.ok(!inp.l); }); assert.ok(!inp.turbo); con('ShiftLeft', () => assert.ok(inp.l && !inp.turbo)); assert.ok(!inp.l);
+  tecla('keydown', 'ArrowDown'); corre(4); assert.equal(bombas(() => con('KeyL')), 1, 'con la mira, L no suelta la bomba'); tecla('keyup', 'ArrowDown');
+  assert.match(T('ctrlGunK'), /^L/); tecla('keydown', 'KeyO'); tecla('keydown', 'KeyE'); assert.ok(flags.tecEyect, 'O + E no eyecta'); tecla('keyup', 'KeyO'); tecla('keyup', 'KeyE'); assert.ok(!flags.tecEyect);
+});
+test('PERSONALIZADA: desde CONTROLES no se sale con una accion sin boton, por ningun lado (24/12)', async t => {
+  const { setMandoConf } = await import('../src/core/input.js'), { mio, bMio, asigna } = await import('../src/core/mando_mio.js'), { tec, bTec } = await import('../src/core/tec_mio.js'), menus = await import('../src/render/menus.js');
+  const k = c => { tecla('keydown', c); tecla('keyup', c); cuadros(2); }; t.after(() => { padInfo.fijo = null; padInfo.confTec = 'nueva'; bMio.reinicia(); bTec.reinicia(); setMandoConf('nueva'); });
+  setMandoConf('mia'); conecta(MANDO); padInfo.fijo = 'pad'; assert.ok(w.__controles, 'falta la sonda'); w.__controles(0); cuadros(2); k('ArrowDown'); k('Enter'); assert.equal(w.__edita(), 'joy');
+  asigna('Rasante', [1]); mio.sel = 'guardar'; k('Enter'); assert.equal(w.__edita(), 'joy', 'GUARDAR salio'); assert.equal(mio.sel, 'Chapitas');
+  for (let i = 0; i < 6; i++) { k('Escape'); mio.sel = 'guardar'; k('Enter'); assert.equal(w.__edita(), 'joy', 'se salio con ESC'); }
+  asigna('Chapitas', [0, 1]); mio.sel = 'guardar'; k('Enter'); assert.equal(w.__edita(), null); assert.deepEqual(mio.mapa.Rasante, [1]);
+  padInfo.fijo = 'teclado'; padInfo.confTec = 'mia'; k('Enter'); assert.equal(w.__edita(), 'tec'); tec.sel = 'Chapitas'; k('Enter'); assert.ok(tec.graba); k('KeyM'); assert.ok(tec.graba && tec.aviso.fija); k('KeyV');
+  assert.deepEqual([tec.graba, tec.mapa.Chapitas, tec.mapa.Rasante], [false, ['KeyV'], ['KeyC']]); tec.sel = 'guardar'; k('Enter'); assert.equal(w.__edita(), null);
+});
+test('joystick: quien nunca eligio arranca con la 2, la de hoy; al que ya eligio se le respeta (24/12)', async () => {
+  assert.equal(fabrica, 'clasica'); const ls = globalThis.localStorage;
+  try { for (const [g, v] of [[null, 'clasica'], ['nueva', 'nueva'], ['clasica', 'clasica'], ['mia', 'mia'], ['otra', 'clasica']]) {
+    globalThis.localStorage = { getItem: k => k === 'rasante_mando_conf' ? g : null, setItem() {}, removeItem() {} };
+    assert.equal((await import('../src/core/input.js?conf=' + g)).padInfo.conf, v, String(g));
+  } } finally { globalThis.localStorage = ls; }
 });
