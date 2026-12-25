@@ -26,7 +26,8 @@ import { CANTO_AGUA } from '../data/tuning.js';
 import { FLY_X, ALA_PX, ROCIO_ABRE, ROCIO_BAJA, ROCIO_RAS_ABRE, ROCIO_RAS_BAJA,
          ROCIO_BARRIDO, ROCIO_PUNTA, ROCIO_COLUMNA, ROCIO_RAS_COLUMNA,
          AGUA_RAS_GRADOS, ESTELA_ALT, ROCIO_TURBO, BANDA_ALT, RAS_POLVO, PIQUE } from '../data/tuning.js';
-import { sueloEn } from '../core/geografia.js';
+import { sueloEn, esTierraEn, alturaSuelo, geoExterna } from '../core/geografia.js';
+import { paredH, paredCara } from '../core/zigzag.js';
 import { PITCH_LERP } from '../core/physics.js';
 import { inp } from '../core/input.js';
 const CAM_ATRASO = 2.2;
@@ -69,7 +70,36 @@ export const CAM_PAN = 6;
  */
 // EL TURBO ALEJA AL AVION (8/10, TURBO en data/tuning.js): una profundidad de DIBUJO que entra y sale
 // suave con la poscombustion. game.js la suma al `dz` de drawPlane, como el acercamiento de la cobra.
-let turboZ = 0;
+// LA CAMARA NUNCA QUEDA BAJO LA TIERRA (25/12, el autor: "la camara termina por debajo de la tierra y se ve la nada misma"). Va PZ metros
+// detras del avion y su piso era fijo, contado desde el mar: con una loma de mas de 3 m se metia adentro. El piso sale ahora del
+// terreno: el de abajo de la camara, el que viene (una rampa de SUBE m por metro, para que suba antes y sin saltos) y el que hay entre ella y el
+// avion, que no lo tape. Sobre el mar y la tierra plana no manda nunca: ahi el encuadre es el de siempre.
+export const CAM_TIERRA = { AIRE: 2, SUBE: 0.35, VE: 56, PASO: 2, LINEA: 0.6, HASTA: 0.7, MIN: 0.9, PARED: 1.5 };
+const sueloA = (x, z) => (esTierraEn(x, run.dist + z) ? alturaSuelo(x, run.dist + z) : 0);
+export function pisoTerreno() {
+  if (geoExterna.on) return -Infinity;
+  const C = CAM_TIERRA; let p = -Infinity;
+  for (let z = 0; z <= C.VE; z += C.PASO) {
+    const u = z / PZ, g = sueloA(cam.x + (plane.x - cam.x) * Math.min(1, u), z);
+    if (g > 0) p = Math.max(p, g + C.AIRE - C.SUBE * z, u > 0 && u <= C.HASTA ? (g + C.LINEA - plane.y * u) / (1 - u) : -Infinity);
+  }
+  return p;
+}
+/** Sube la camara hasta el piso del terreno: suave, y de una sola vez si ya estaba adentro. */
+export function camaraSobreTierra(dt, piso = pisoTerreno()) {
+  if (cam.y < piso) cam.y += (piso - cam.y) * Math.min(1, dt * 14);
+  if (!geoExterna.on) { const g = sueloA(cam.x, 0); if (g > 0 && cam.y < g + CAM_TIERRA.MIN) cam.y = g + CAM_TIERRA.MIN; }
+}
+/** …ni adentro de la roca del cañon: el poder RASANTE la corre 10 m al costado. */
+function camaraFueraDeLaPared() {
+  const C = CAM_TIERRA;
+  for (const l of [-1, 1]) for (let z = 0; z <= 24; z += 4) {
+    const wz = run.dist + z; if (paredH(wz, l) <= cam.y) continue;
+    const lim = paredCara(wz, l, cam.y) - C.PARED + z * 0.5; if (l * cam.x > lim) cam.x = l * lim;
+  }
+}
+
+let turboZ = 0, alza = 0;
 export const turboDz = () => turboZ;
 export function stepVuelo(dt, o) {
   o = o || {};
@@ -137,19 +167,24 @@ export function stepVuelo(dt, o) {
   // medio segundo. Escribir una interpolacion aparte habria sido una segunda camara peleando con
   // la primera — el criterio de cierre pide "sin corte seco" y esto es exactamente eso, gratis.
   const camLift = (o.ras ? o.ras.lift : 2.6) + (o.boost ? BOOST_LIFT : 0) + run.camPan;
-  cam.y += (plane.y + camLift - cam.y) * Math.min(1, dt * 3.2);
+  const piso = o.ras ? o.ras.piso : 3.4, pisoT = enCabina() ? -Infinity : pisoTerreno();
+  // (25/12: lo que el terreno la levanta, `alza`; entra solo cuando pide mas que el piso de siempre y se va de a poco — en el mar y en lo plano es 0)
+  alza *= Math.exp(-dt * 2); if (alza < 0.01) alza = 0;
+  if (pisoT > piso) alza = Math.max(alza, pisoT - plane.y - camLift);
+  const mira = plane.y + camLift + alza;
+  cam.y += (mira - cam.y) * Math.min(1, dt * 3.2);
   // EL AVION NO SE VA DE CUADRO (21/11, el autor: "cuando bajo en el pasillo el avion se va de la parte visible: que se
   // mantenga en un limite"): el lerp llega tarde a proposito, pero en una picada fuerte (vy -20) la camara quedaba ~6 m
   // por arriba y el avion se salia por abajo. El atraso se topa en CAM_ATRASO (y al subir, igual)
-  cam.y = Math.max(plane.y + camLift - CAM_ATRASO, Math.min(plane.y + camLift + CAM_ATRASO, cam.y));
+  cam.y = Math.max(plane.y + camLift - CAM_ATRASO, Math.min(mira + CAM_ATRASO, cam.y));
   // LA PICADA SE VE (21/11, "poner la grafica del avion que baja en picada casi vertical"): bajando fuerte y sin pirueta,
   // el dibujo pasa a la pose empinada trompa abajo (render/plane.js, la hoja 2). Con histeresis para que no titile
   // (21/11, el autor: "solo si mantengo el stick izquierdo hacia ABAJO 3 segundos sin parar"): la picada (inp.d, S o
   // stick izq ↓) sostenida PICADA_T s seguidos; soltarla un instante vuelve a contar de cero
   picadaT = inp.d > 0.3 && !run.mv ? picadaT + dt : 0;
   run.picada = !run.mv && !enCabina() && picadaT >= PICADA_T;
-  const piso = o.ras ? o.ras.piso : 3.4;
   if (cam.y < piso) cam.y = piso;
+  if (!enCabina()) { camaraSobreTierra(dt, pisoT); if (!geoExterna.on) camaraFueraDeLaPared(); }
   // PRIMERA PERSONA (core/cabina.js): el ojo en el avion — sin retardo, sin piso, sin paneo
   if (enCabina()) { cam.x = plane.x; cam.y = plane.y + CABINA.OJO; }
 

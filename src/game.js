@@ -360,7 +360,7 @@ import { drawIslas } from './render/islas.js';   // PLAN_GEOGRAFIA G4: la tierra
 import * as charla from './systems/charla.js';
 import { FIELES } from './data/pilots.js';
 import * as squadRender from './render/squad.js';
-import { turboDz, estelaAtras } from './systems/vuelo.js';
+import { turboDz, estelaAtras, camaraSobreTierra } from './systems/vuelo.js';
 // LAS PIRUETAS DE ACTOR (PLAN_MANIOBRAS_FASES M1): un Fiel entra, vuela una maniobra y se va. Es
 // puesta en escena — no dispara, no choca y no toca al jugador (regla §3.7 del plan).
 import * as wingmv from './systems/wingmv.js';
@@ -10676,7 +10676,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
             // ultimo avion): la camara ya no frena con el que se arrastra ni se queda mirando la explosion — sigue a la marcha
             // del vuelo y los restos quedan atras con su propia inercia
             const adv = camEyec(spdMuerte || run.spd) * dt;   // (frena solo para ver al eyectado)
-            run.dist += adv; advMuerte = adv; partesConMundo(adv);
+            run.dist += adv; advMuerte = adv; partesConMundo(adv); camaraSobreTierra(dt);   // (25/12: el terreno sigue pasando por debajo de la camara)
             for (const o of obstacles) if (o.type !== 'chunk' && o.type !== 'airboom') o.z -= adv;
             for (const sd of soldiers) sd.z -= adv;
             faunaSys.alAvanzar(adv);
@@ -11784,6 +11784,7 @@ import { vibraSuelta, vibraChoque, vibraMotor, vibraVivo } from './core/vibra.js
       // (muerto, nadie mueve la camara: si el avion choco mientras ella volvia, baja sola hasta la explosion)
       if (!eyectoPend && v.u > 0) cam.y += (plane.y + 6 - cam.y) * Math.min(1, dt * 6);
       else cam.y += (o.y + EYEC_VISTA.ALTO - cam.y) * (1 - v.u);
+      camaraSobreTierra(dt);
       if (geoExterna.campo) geoExterna.campo.pz = PZ + v.atras;
     }
     /** PAZ: los metros que el avion vacio se aleja mientras la camara mira al piloto (solo el dibujo, como `cambioDz`). */

@@ -5913,3 +5913,33 @@ test('chancha: el compañero se mueve colgado como vos, sin saltos, y se va cuan
   paso(true, true); for (let i = 0; i < 60 * 5 && c; i++) c = paso(false, true);
   assert.equal(c, null, 'al soltarte se va'); ch.resetChancha();
 });
+
+// ================= LA CAMARA Y EL RELEVO (25/12) =================
+test('camara: en el pasillo nunca queda bajo la tierra, ni mirando arriba ni con RASANTE; en el mar no cambia nada', async () => {
+  const { stepVuelo, pisoTerreno } = await import('../src/systems/vuelo.js'), G = await import('../src/core/geografia.js');
+  const { cfg, plane, cam } = await import('../src/core/state.js'), { run } = await import('../src/core/run.js');
+  const { GEOGRAFIAS } = await import('../src/data/geografias.js'), { RAS_CAMS } = await import('../src/data/tuning.js');
+  const antes = { terrain: cfg.terrain, dist: run.dist, pan: run.camPan, t: run.t, px: plane.x, py: plane.y, vx: plane.vx, vy: plane.vy, cx: cam.x, cy: cam.y }, DT = 1 / 60;
+  const suelo = (x, z) => (G.esTierraEn(x, run.dist + z) ? G.alturaSuelo(x, run.dist + z) : 0);
+  try {
+    cfg.terrain = 'sea'; G.setGeografia(GEOGRAFIAS.km, 9000, 9000);
+    let enTierra = 0;
+    for (const o of [{}, { pan: -1 }, { ras: RAS_CAMS.cola }, { ras: RAS_CAMS.cola, pan: -1 }, { boost: true }]) for (const x of [-35, 0, 35]) {
+      Object.assign(plane, { x, y: 8, vx: 0, vy: 0 }); Object.assign(cam, { x, y: 10 }); run.dist = 0; run.camPan = 0;
+      for (let i = 0; run.dist < 9000; i++) {
+        run.dist += 130 * DT; run.t = i * DT;
+        const quiere = Math.max(suelo(plane.x, 16), suelo(plane.x, 36), suelo(plane.x, 56) - 1) + 1;   // a un metro del pasto
+        plane.vy = Math.max(-20, Math.min(26, (quiere - plane.y) * 5)); plane.y = Math.max(plane.y, suelo(plane.x, 16) + 0.5);
+        stepVuelo(DT, o);
+        const g = suelo(cam.x, 0); if (g <= 0) continue;
+        enTierra++; assert.ok(cam.y > g + 0.75, `camara a ${(cam.y - g).toFixed(2)} m del suelo en ${run.dist.toFixed(0)} con ${JSON.stringify(o)}`);
+      }
+    }
+    assert.ok(enTierra > 1000, 'paso por tierra');
+    G.setGeografia(null); assert.equal(pisoTerreno(), -Infinity, 'en mar abierto el terreno no manda');
+  } finally {
+    G.setGeografia(null); cfg.terrain = antes.terrain; run.dist = antes.dist; run.camPan = antes.pan; run.t = antes.t;
+    Object.assign(plane, { x: antes.px, y: antes.py, vx: antes.vx, vy: antes.vy }); Object.assign(cam, { x: antes.cx, y: antes.cy });
+  }
+});
+

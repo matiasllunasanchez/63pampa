@@ -25,6 +25,7 @@ import { beep, sfxOne } from './audio.js';
 import { voces, cayoAlguien, CAMBIO } from '../core/voces.js';
 import { resetAguante } from './aguante.js';
 import { soltarManiobra } from './moves.js';
+import { camaraSobreTierra } from './vuelo.js';
 import { RELEVO_WRECK, REBOBINA_T, RELEVO_GRACE, RELEVO_DUR, RELEVO_AHORRO, pilotIdx, relevoPhase, callsign, naftaCompanero,
   filaOk, filaDeVidas, CAMBIO_CD, cambioEntraDz } from '../core/squad.js';
 
@@ -347,6 +348,7 @@ export function updateRelevo(dt) {
     cam.y += (plane.y + 2.6 - cam.y) * Math.min(1, dt * 2.6);
   }
   if (cam.y < 3.4) cam.y = 3.4;
+  camaraSobreTierra(dt);   // (25/12: con el terreno que pasa por debajo — systems/vuelo.js)
 
   if (ph.beat === 'handoff') {
     if (!rv.said) {
